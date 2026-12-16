@@ -7,6 +7,7 @@ from pathlib import Path
 from mandalay_bay import CASINO_NAME
 from mandalay_bay.chips import ChipWallet
 from mandalay_bay.display import TerminalUI
+from mandalay_bay.guest_directory import configure_signatures_store, signatures_path_for_save_dir
 from mandalay_bay.hub import run_hub
 from mandalay_bay.casino_time import format_save_slot_play_times
 from mandalay_bay.saves import SaveLibrary, default_save_dir, run_save_picker
@@ -15,7 +16,11 @@ from mandalay_bay.session import PlayerSession
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
-        description=f"{CASINO_NAME} — digital casino adventure (blackjack, slots, sports book)"
+        prog="mandalay-bay",
+        description=(
+            f"{CASINO_NAME} — satirical Las Vegas resort simulator: eight casino floors, "
+            "hotel, pool complex, dining, MGM Rewards, and a five-slot save library."
+        ),
     )
     parser.add_argument("--chips", type=int, default=1000, help="Starting chip balance for new saves")
     parser.add_argument("--name", type=str, default="Guest", help="Default player name for new saves")
@@ -25,10 +30,50 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--list-saves", action="store_true", help="List save library and exit")
     parser.add_argument("--save-dir", type=str, help="Directory for save library files")
     parser.add_argument("--no-color", action="store_true", help="Disable ANSI colors")
-    parser.add_argument("--ascii", action="store_true", help="ASCII symbols instead of Unicode")
+    parser.add_argument(
+        "--ascii",
+        action="store_true",
+        help="ASCII-only output (automatic when the terminal encoding is not UTF-8)",
+    )
     parser.add_argument("--no-intro", action="store_true", help="Skip welcome screen")
     parser.add_argument("--save-label", type=str, help="Label when creating save via --slot --new-save")
     return parser
+
+
+class SlotLoadError(Exception):
+    """--slot N could not be loaded (empty or damaged slot)."""
+
+
+def _stream_is_utf8(stream) -> bool:
+    encoding = (getattr(stream, "encoding", None) or "").lower().replace("-", "").replace("_", "")
+    return encoding in {"utf8", "utf8sig"}
+
+
+def prepare_output_streams(args: argparse.Namespace) -> None:
+    """Never crash on a legacy console: fall back to ASCII and replace the rest."""
+    if _stream_is_utf8(sys.stdout):
+        return
+    args.ascii = True
+    for stream in (sys.stdout, sys.stderr):
+        reconfigure = getattr(stream, "reconfigure", None)
+        if reconfigure is not None:
+            try:
+                reconfigure(errors="replace")
+            except (ValueError, OSError):
+                pass
+
+
+def validate_flag_combinations(parser: argparse.ArgumentParser, args: argparse.Namespace) -> None:
+    if args.slot is None:
+        if args.new_save:
+            parser.error("--new-save needs --slot N (which slot to create).")
+        if args.save_label is not None:
+            parser.error("--save-label needs --slot N --new-save.")
+    elif args.no_save:
+        print(
+            f"warning: --no-save plays an ephemeral session; --slot {args.slot} is ignored.",
+            file=sys.stderr,
+        )
 
 
 def resolve_save_dir(args: argparse.Namespace) -> Path:
@@ -82,10 +127,12 @@ def resolve_session(args: argparse.Namespace, ui: TerminalUI, library: SaveLibra
         loaded = library.load_slot(args.slot)
         if loaded is None:
             if library.list_slots()[args.slot - 1].occupied:
-                ui.error(f"Could not load Slot {args.slot}; the save may be damaged.")
-            else:
-                ui.error(f"Slot {args.slot} is empty. Use --slot {args.slot} --new-save to create a save.")
-            return None
+                reason = library.last_load_error or "The save may be damaged."
+                raise SlotLoadError(
+                    f"Could not load Slot {args.slot}. {reason} "
+                    f"Use --slot {args.slot} --new-save to start over in that slot."
+                )
+            raise SlotLoadError(f"Slot {args.slot} is empty. Use --slot {args.slot} --new-save to create a save.")
         loaded.use_color = use_color
         loaded.use_unicode = use_unicode
         return loaded
@@ -103,6 +150,8 @@ def resolve_session(args: argparse.Namespace, ui: TerminalUI, library: SaveLibra
 def main(argv: list[str] | None = None) -> None:
     parser = build_parser()
     args = parser.parse_args(argv)
+    validate_flag_combinations(parser, args)
+    prepare_output_streams(args)
     save_dir = resolve_save_dir(args)
     try:
         library = SaveLibrary(save_dir=save_dir)
@@ -113,9 +162,17 @@ def main(argv: list[str] | None = None) -> None:
         print(format_save_library(library))
         sys.exit(0)
 
-    ui = TerminalUI(use_color=not args.no_color)
+    if args.no_save:
+        configure_signatures_store(in_memory=True)
+    else:
+        configure_signatures_store(path=signatures_path_for_save_dir(save_dir))
+
+    ui = TerminalUI(use_color=not args.no_color, use_unicode=not args.ascii)
     try:
         session = resolve_session(args, ui, library)
+    except SlotLoadError as exc:
+        print(f"{parser.prog}: error: {exc}", file=sys.stderr)
+        sys.exit(2)
     except (KeyboardInterrupt, EOFError):
         print(f"\n\nLeaving {CASINO_NAME}.")
         sys.exit(0)

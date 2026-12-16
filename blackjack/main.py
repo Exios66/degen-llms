@@ -6,6 +6,7 @@ import sys
 from blackjack.cards import Shoe
 from blackjack.config import GameConfig, make_bot_names, quick_play_config
 from blackjack.display import Display
+from blackjack.player import HumanPlayer, basic_strategy_decision
 from blackjack.table import Table
 
 
@@ -39,7 +40,11 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--bots", type=int, choices=range(0, 7), help="Simulated players (0-6)")
     parser.add_argument("--seat", type=int, help="Your seat number at the table")
     parser.add_argument("--s17", action="store_true", help="Dealer stands on soft 17")
-    parser.add_argument("--rounds", type=int, help="Play N rounds then exit (auto-bet min)")
+    parser.add_argument(
+        "--rounds",
+        type=int,
+        help="Auto-play N hands with basic strategy at the table minimum, then exit",
+    )
     parser.add_argument("--no-color", action="store_true", help="Disable ANSI colors")
     parser.add_argument("--ascii", action="store_true", help="ASCII card symbols")
     parser.add_argument("--verbose-shuffle", action="store_true", help="Print shoe shuffle id")
@@ -117,13 +122,27 @@ def custom_game_wizard() -> GameConfig:
     )
 
 
+def enable_autoplay(human: HumanPlayer, display: Display) -> None:
+    """--rounds demo mode: your seat bets the minimum and plays basic strategy."""
+    human._prompt_bet = lambda _bankroll, cfg: cfg.min_bet  # noqa: SLF001
+    human._prompt_insurance = lambda _max_insurance: False  # noqa: SLF001 — basic strategy declines
+
+    def decide_action(hand, state, config, *, is_first_action):
+        action = basic_strategy_decision(human, hand, state, config, is_first_action=is_first_action)
+        display.print(f"{human.name} (basic strategy): {action.name.lower()}")
+        return action
+
+    human.decide_action = decide_action
+
+
 def run_game(config: GameConfig, *, max_rounds: int | None = None) -> None:
     display = Display(config)
     shoe = Shoe(num_decks=config.num_decks, verbose_shuffle=config.verbose_shuffle)
     table = Table.from_config(config, display, shoe)
     human = table.human()
-    if max_rounds is not None:
-        human._prompt_bet = lambda _bankroll, cfg: cfg.min_bet  # noqa: SLF001
+    autoplay = max_rounds is not None
+    if autoplay:
+        enable_autoplay(human, display)
     rounds_played = 0
 
     display.banner("BLACKJACK")
@@ -133,6 +152,9 @@ def run_game(config: GameConfig, *, max_rounds: int | None = None) -> None:
 
     while True:
         if human.bankroll < config.min_bet:
+            if autoplay:
+                display.print(f"Bankroll below the ${config.min_bet:,} minimum after {rounds_played} round(s).")
+                break
             if display.prompt_rebuy(config.min_bet):
                 human.bankroll = config.min_bet * 50
                 display.print(f"Rebuy successful. Bankroll: ${human.bankroll:,}")
@@ -152,9 +174,11 @@ def run_game(config: GameConfig, *, max_rounds: int | None = None) -> None:
         rounds_played += 1
         display.status_bar(human.bankroll)
 
-        if max_rounds is not None and rounds_played >= max_rounds:
+        if autoplay and rounds_played >= max_rounds:
             display.print(f"Completed {max_rounds} round(s).")
             break
+        if autoplay:
+            continue
 
         if not display.prompt_continue():
             display.print("Thanks for playing!")

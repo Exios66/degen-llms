@@ -6,7 +6,7 @@ from unittest.mock import Mock
 
 import pytest
 
-from mandalay_bay.bank_account import BankAccount, buy_in_for_session, ensure_bank
+from mandalay_bay.bank_account import BankAccount, buy_in_for_session
 from mandalay_bay.chips import ChipWallet, TransactionKind
 from mandalay_bay.hotel import checkout_stay, ensure_hotel, extend_stay
 from mandalay_bay.pending_refunds import refund_slips
@@ -157,7 +157,7 @@ def test_failed_atomic_save_preserves_previous_slot(tmp_path, monkeypatch) -> No
 
 def test_save_picker_routes_delete_then_exit(tmp_path, monkeypatch) -> None:
     ui = Mock()
-    ui.menu_choice.side_effect = [6, 7]
+    ui.menu_choice.side_effect = [6, 0]  # Delete a save, then 0) Exit without playing
     delete_flow = Mock()
     monkeypatch.setattr("mandalay_bay.saves._delete_save_flow", delete_flow)
     library = SaveLibrary(tmp_path)

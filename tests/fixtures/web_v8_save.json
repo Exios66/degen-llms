@@ -1,0 +1,75 @@
+{
+  "version": 8,
+  "playerName": "WebAce",
+  "slotId": 2,
+  "slotLabel": "Web slot",
+  "wallet": {
+    "balance": 2475,
+    "transactions": [
+      {
+        "timestamp": "2026-12-16T23:11:23.467Z",
+        "kind": "wager",
+        "amount": -25,
+        "activity": "slots",
+        "description": "Spin",
+        "balanceAfter": 2475
+      }
+    ]
+  },
+  "useColor": true,
+  "useUnicode": true,
+  "activityStats": {},
+  "sportsbook": null,
+  "tradingDesk": null,
+  "arcade": null,
+  "progressivePools": {},
+  "horseRacingCustomNames": null,
+  "horseRacingNameOffset": 0,
+  "horseRacingSpriteOffset": 0,
+  "bank": null,
+  "staffOverrides": null,
+  "casinoTimeMs": 0,
+  "holdemEscrow": 0,
+  "hotel": {
+    "propertyId": "mandalay_bay",
+    "reservationCode": "MB-2746",
+    "roomType": "standard",
+    "wing": "south",
+    "floor": 23,
+    "roomNumber": 23023,
+    "nightsRemaining": 2,
+    "foundReservation": false,
+    "roomKeyActive": false,
+    "reachedRoom": false,
+    "hallwayProgress": 0,
+    "hallwayLog": [],
+    "carmenDeskLog": [],
+    "frontDeskVisits": 0,
+    "resortTime": 0,
+    "folioReviewed": false,
+    "lateCheckoutUsed": false,
+    "reservationConfirmedDesk": false,
+    "roomEvicted": false,
+    "roomAmenities": {
+      "tvChannel": null,
+      "channelsWatched": [],
+      "minibarPurchases": [],
+      "minibarTab": 0,
+      "phoneCalls": [],
+      "decisions": [],
+      "unlockedEvents": [],
+      "eventLog": [],
+      "amenityActions": 0,
+      "wakeUpScheduled": false,
+      "checkedOut": false
+    }
+  },
+  "worldCycle": {
+    "clockAnchorMs": 1797462683467,
+    "processedDay": 0,
+    "reservationConfirmedDesk": false,
+    "roomEvicted": false,
+    "overdueBalance": 0,
+    "lastRolloverMessages": []
+  }
+}

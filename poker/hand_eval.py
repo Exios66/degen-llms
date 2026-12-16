@@ -12,9 +12,9 @@ CLASS (0–9): hand category from high card through royal flush.
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from dataclasses import dataclass
 from itertools import combinations
-from typing import Iterable, Sequence
 
 from blackjack.cards import Card, Rank, Suit
 
@@ -200,11 +200,6 @@ def compare_scores(a: HandScore, b: HandScore) -> int:
     if ta < tb:
         return -1
     return 0
-
-
-def validate_against_dataset_class(cards: Sequence[Card], expected_class: int) -> bool:
-    """Check that five cards match the dataset CLASS label (for tests)."""
-    return evaluate_five_cards(list(cards)).hand_class == expected_class
 
 
 # Sample rows from poker-hand-testing.data (UCI/Kaggle dataset)

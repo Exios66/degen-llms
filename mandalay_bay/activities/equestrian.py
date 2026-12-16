@@ -467,7 +467,7 @@ class JumperActivity(Activity):
                         entry = next(e for e in card.entries if e.number == r.entry_number)
                         fault_str = "Clear" if r.faults == 0 else f"{r.faults} faults"
                         ui.print(f"  {pos}. #{r.entry_number} {entry.rider} / {entry.horse}  {fault_str}  {r.time_seconds}s")
-                    for slip, won, delta, result in settled:
+                    for slip, won, delta, _result in settled:
                         bt = slip["bet_type"]
                         if won:
                             ui.success(f"  WIN #{slip['entry']} {bt}: +{delta:,}")

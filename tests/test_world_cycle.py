@@ -5,7 +5,7 @@ from __future__ import annotations
 import time
 
 from mandalay_bay.chips import ChipWallet
-from mandalay_bay.hotel import ensure_hotel, find_reservation, find_reservation_at_desk
+from mandalay_bay.hotel import ensure_hotel
 from mandalay_bay.session import PlayerSession
 from mandalay_bay.world_cycle import (
     MS_PER_GAME_DAY,

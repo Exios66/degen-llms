@@ -92,7 +92,6 @@ def _generate_race(name_pool: list[str] | None = None) -> RaceCard:
 
 
 def _simulate_race(card: RaceCard) -> list[int]:
-    weights = [h.strength for h in card.horses]
     order: list[int] = []
     remaining = list(card.horses)
     while remaining:

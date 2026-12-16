@@ -4,7 +4,6 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
-from mandalay_bay.chips import ChipWallet, TransactionKind
 from mandalay_bay.rewards import RewardsState, has_unredeemed_comp, redeem_comp
 from mandalay_bay.session import PlayerSession
 
@@ -13,6 +12,9 @@ ROOM_TYPES = {
     "suite": {"label": "Panorama Suite", "wing": "east", "floor": 31, "comp_id": "suite_upgrade"},
     "penthouse": {"label": "Chairman Penthouse", "wing": "sky", "floor": 62, "comp_id": "penthouse_fantasy"},
 }
+
+# Upgrades only move up (docs/js/hotel.js ROOM_RANK).
+ROOM_RANK = {"standard": 0, "suite": 1, "penthouse": 2}
 
 
 @dataclass
@@ -80,12 +82,21 @@ class ReservationResult:
 
 
 def _generate_room_number(floor: int) -> int:
-    return floor * 1000 + 17
+    from blackjack.rng import SECURE_RANDOM
+
+    # docs/js/hotel.js generateRoomNumber: floor * 1000 + 10..38.
+    return floor * 1000 + SECURE_RANDOM.randint(10, 38)
+
+
+def _generate_reservation_code() -> str:
+    from blackjack.rng import SECURE_RANDOM
+
+    return f"MB-{SECURE_RANDOM.randint(1000, 9999)}"
 
 
 def default_hotel_state() -> HotelState:
     return HotelState(
-        reservation_code="MB-4821",
+        reservation_code=_generate_reservation_code(),
         room_number=_generate_room_number(23),
     )
 
@@ -257,6 +268,12 @@ def upgrade_room(session: PlayerSession, target: str) -> ActionResult:
     spec = ROOM_TYPES.get(target)
     if not spec:
         return ActionResult(False, "Unknown room type.")
+    if target == "standard":
+        return ActionResult(False, "You're already at baseline luxury.")
+    if ROOM_RANK.get(target, 0) <= ROOM_RANK.get(hotel.room_type, 0):
+        if hotel.room_type == target:
+            return ActionResult(False, f"You're already in the {spec['label']} — no upgrade needed.")
+        return ActionResult(False, f"The {spec['label']} is below your current room — upgrades don't move you down.")
     rewards: RewardsState | None = getattr(session, "rewards", None)
     comp_id = spec["comp_id"]
     if rewards and has_unredeemed_comp(rewards, comp_id):
@@ -274,7 +291,7 @@ def upgrade_room(session: PlayerSession, target: str) -> ActionResult:
         if not session.wallet.debit(cost, "hotel", "Penthouse upgrade"):
             return ActionResult(False, f"Need {fmt_chips(cost)}.")
         _apply_room(session, target, spec)
-        return ActionResult(True, f"Penthouse unlocked.")
+        return ActionResult(True, "Penthouse unlocked.")
     return ActionResult(False, "Earn comps or finish net-positive on the floor.")
 
 
@@ -369,7 +386,7 @@ def late_checkout(session: PlayerSession) -> ActionResult:
 
 
 def wake_up_call(session: PlayerSession) -> ActionResult:
-    import random
+    from blackjack.rng import SECURE_RANDOM
 
     hotel = ensure_hotel(session)
     if hotel.room_amenities is None:
@@ -380,7 +397,7 @@ def wake_up_call(session: PlayerSession) -> ActionResult:
         "Shark Reef feed narration: \"The sand tiger approaches… your alarm clock.\"",
         "Convention keynote: \"Synergy waits for no one. Especially not you.\"",
     ]
-    msg = random.choice(alarms)
+    msg = SECURE_RANDOM.choice(alarms)
     ra.wake_up_scheduled = False
     return ActionResult(True, msg)
 

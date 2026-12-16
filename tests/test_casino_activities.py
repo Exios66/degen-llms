@@ -43,8 +43,26 @@ def test_slot_catalog_filters() -> None:
     assert "luxor_obelisk" not in main
     assert len(salon) == 3
     assert "sphinx_spin" in luxor
-    assert salon_catalog_available("401k_contribution") is True
-    assert salon_catalog_available("penny") is False
+
+
+def test_salon_gate_matches_web_venue_rule() -> None:
+    """Web canEnterHighLimitSalon: 10k floor chips or the offshore marker."""
+    from mandalay_bay.activities.slots import salon_stake_tier
+    from mandalay_bay.chips import ChipWallet
+    from mandalay_bay.session import PlayerSession
+    from mandalay_bay.stakes import get_tier
+
+    poor = PlayerSession(wallet=ChipWallet(balance=600))
+    assert salon_catalog_available(poor) is False
+    rich = PlayerSession(wallet=ChipWallet(balance=10_000))
+    assert salon_catalog_available(rich) is True
+    from mandalay_bay.bank_account import ensure_bank
+
+    ensure_bank(poor).grant_perk("high_limit_marker")
+    assert salon_catalog_available(poor) is True
+    # A non-salon stake tier is bumped to High Limit, salon tiers are kept.
+    assert salon_stake_tier(get_tier("penny")).id == "high_limit"
+    assert salon_stake_tier(get_tier("401k_contribution")).id == "401k_contribution"
 
 
 def test_full_mgm_lineup_present() -> None:

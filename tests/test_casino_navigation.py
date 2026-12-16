@@ -25,7 +25,7 @@ class ScriptedUI(TerminalUI):
         try:
             return next(self._responses)
         except StopIteration:
-            raise AssertionError(f"Unexpected prompt: {context}")
+            raise AssertionError(f"Unexpected prompt: {context}") from None
 
     def prompt(self, text: str) -> str:
         return self._next(text)

@@ -4,6 +4,7 @@ from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
 
 from mandalay_bay.chips import ChipWallet, TransactionKind
+from mandalay_bay.rounding import round_half_up
 
 if TYPE_CHECKING:
     from mandalay_bay.session import PlayerSession
@@ -17,15 +18,15 @@ COMP_CATALOG: dict[str, dict[str, str]] = {
     },
     "slot_freeplay": {
         "title": "$10 Slot Free-Play",
-        "body": "Pearl tier voucher — flavor credit for the slot aisle.",
+        "body": "Pearl tier voucher — $10 chip credit for the slot aisle.",
     },
     "buffet_comp": {
         "title": "Buffet Comp",
-        "body": "Gold tier — the line moves faster when you're comped.",
+        "body": "Gold tier — one dining course on the house at resort restaurants.",
     },
     "room_night": {
         "title": "Standard Room Night",
-        "body": "Platinum tier — one night on the house (narrative comp).",
+        "body": "Platinum tier — one night on the house (extends your stay).",
     },
     "suite_upgrade": {
         "title": "Suite Upgrade",
@@ -57,9 +58,16 @@ TIERS: tuple[TierDef, ...] = (
 )
 
 
+def generate_member_id() -> str:
+    """Random member number like web defaultRewardsState (MB-100000..999999)."""
+    from blackjack.rng import SECURE_RANDOM
+
+    return f"MB-{SECURE_RANDOM.randint(100000, 999999)}"
+
+
 @dataclass
 class RewardsState:
-    member_id: str = "MB-000000"
+    member_id: str = field(default_factory=generate_member_id)
     tier: str = "sapphire"
     lifetime_wagered: int = 0
     unlocked_comps: list[str] = field(default_factory=lambda: ["welcome_drink"])
@@ -124,6 +132,41 @@ def redeem_comp(rewards: RewardsState, comp_id: str) -> bool:
     return True
 
 
+# Comps the rewards phone redeems directly; room comps go through the hotel desk.
+PHONE_REDEEMABLE_COMPS = ("welcome_drink", "slot_freeplay", "buffet_comp")
+SLOT_FREEPLAY_CHIPS = 10
+
+
+def redeem_phone_comp(session: PlayerSession, comp_id: str) -> str | None:
+    """Redeem a phone comp and apply its effect (web RewardsTracker.redeemComp).
+
+    Returns a description of the effect, or None when the comp is not
+    redeemable (locked, already used, or a room comp).
+    """
+    if comp_id not in PHONE_REDEEMABLE_COMPS:
+        return None
+    rewards = ensure_rewards(session)
+    if not redeem_comp(rewards, comp_id):
+        return None
+    if comp_id == "welcome_drink":
+        from mandalay_bay.intoxication import record_consumption
+
+        drink = record_consumption(session, "welcome_cocktail", source="comp")
+        note = f"Welcome cocktail poured (intox +{drink['added']})." if drink["ok"] else "Welcome cocktail noted."
+    elif comp_id == "slot_freeplay":
+        session.wallet.credit(SLOT_FREEPLAY_CHIPS, "rewards", "Pearl slot free-play", kind=TransactionKind.COMP)
+        note = f"+{SLOT_FREEPLAY_CHIPS} chips credited for the slot aisle."
+    else:
+        from mandalay_bay.dining import ensure_dining
+
+        dining = ensure_dining(session)
+        dining.buffet_comp_credits += 1
+        note = "One dining course credit unlocked — order at a resort restaurant."
+    if rewards.notifications:
+        rewards.notifications[0]["body"] += f" {note}"
+    return note
+
+
 def progress_to_next_tier(rewards: RewardsState) -> dict:
     nxt = next_tier(rewards.tier)
     if nxt is None:
@@ -131,7 +174,7 @@ def progress_to_next_tier(rewards: RewardsState) -> dict:
     current = tier_for_wagered(rewards.lifetime_wagered)
     span = nxt.min_wagered - current.min_wagered
     into = rewards.lifetime_wagered - current.min_wagered
-    pct = min(100, round((into / span) * 100)) if span > 0 else 100
+    pct = min(100, round_half_up((into / span) * 100)) if span > 0 else 100
     return {"pct": pct, "next": nxt, "remaining": max(0, nxt.min_wagered - rewards.lifetime_wagered)}
 
 

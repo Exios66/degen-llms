@@ -156,12 +156,50 @@ def sync_world_cycle(session: PlayerSession) -> dict:
                 messages.append(_apply_day_rollover(session, d))
             wc.processed_day = day_index
             wc.last_rollover_messages = messages[-3:]
+            # Queue for the CLI: any call site may sync (ensure_hotel does),
+            # so the next screen drains and shows these (report_world_cycle).
+            unseen = list(getattr(session, "_world_cycle_unseen", None) or [])
+            session._world_cycle_unseen = unseen + messages
         state = get_world_cycle_state(session)
         state["advanced"] = bool(messages)
         state["messages"] = messages
         return state
     finally:
         session._world_cycle_syncing = False
+
+
+def format_world_cycle_line(state: dict) -> str:
+    """'Day 3 · Neon dusk · 1h 12m until next day' for CLI headers."""
+    minutes = max(0, int(state["ms_until_next_day"]) // 60_000)
+    hours, mins = divmod(minutes, 60)
+    return f"Day {state['display_day']} · {state['phase']['label']} · {hours}h {mins:02d}m until next day"
+
+
+def drain_unseen_rollover_messages(session: PlayerSession) -> list[str]:
+    messages = list(getattr(session, "_world_cycle_unseen", None) or [])
+    session._world_cycle_unseen = []
+    return messages
+
+
+ROLLOVER_MESSAGES_SHOWN = 5
+
+
+def report_world_cycle(session: PlayerSession, ui) -> dict:
+    """Sync the day cycle and tell the player what it charged while they were away."""
+    state = sync_world_cycle(session)
+    messages = drain_unseen_rollover_messages(session)
+    if messages:
+        days = len(messages)
+        ui.print(f"While you were away: {days} resort day(s) rolled over.")
+        if days > ROLLOVER_MESSAGES_SHOWN:
+            ui.dim(f"  ... {days - ROLLOVER_MESSAGES_SHOWN} earlier day(s) — see the floor ledger.")
+        for msg in messages[-ROLLOVER_MESSAGES_SHOWN:]:
+            ui.dim(f"  {msg}")
+    ui.dim(format_world_cycle_line(state))
+    overdue = int(state.get("overdue_balance") or 0)
+    if overdue > 0:
+        ui.error(f"Overdue resort charges: {fmt_chips(overdue)} — room locked until settled at the front desk.")
+    return state
 
 
 def get_reservation_requirement(session: PlayerSession) -> dict:

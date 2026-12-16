@@ -4,7 +4,6 @@ from __future__ import annotations
 from mandalay_bay.activities.base import Activity, ActivityInfo
 from mandalay_bay.arcade_catalog import (
     ARCADE_GAMES,
-    CABINETS,
     REDEEM_OFFERS,
     payout_from_mult,
     tickets_from_score,
@@ -40,7 +39,7 @@ class ArcadeActivity(Activity):
         id="arcade",
         name="Mandalay Arcade",
         floor="Arcade Alley",
-        description="Vegas-styled CRT cabinets — skill play for chips and redeemable tickets.",
+        description="Vegas-styled CRT cabinets — Strip Cross, Neon Invaders, Breakout, Showgirl Beat.",
         min_bet=5,
     )
 
@@ -59,11 +58,11 @@ class ArcadeActivity(Activity):
                     "Play a cabinet",
                     "Ticket redeem shop",
                     "High scores",
-                    "Leave arcade",
                 ],
                 title="Arcade Alley:",
+                back_label="Leave arcade",
             )
-            if choice == 0 or choice == 4:
+            if choice == 0:
                 break
             if choice == 1:
                 net, count = self._play_loop(session, ui, state)
@@ -128,8 +127,8 @@ class ArcadeActivity(Activity):
                 if offer.kind == "flag" and offer.flag and state.flags.get(offer.flag):
                     status = " [owned]"
                 labels.append(f"{offer.label} — {offer.cost_tickets} tickets{status}")
-            pick = ui.menu_choice(labels + ["Back"], title="Redeem:")
-            if pick == 0 or pick == len(labels) + 1:
+            pick = ui.menu_choice(labels, title="Redeem:")
+            if pick == 0:
                 break
             offer = REDEEM_OFFERS[pick - 1]
             result = state.redeem(offer.id)

@@ -1,13 +1,12 @@
 from __future__ import annotations
 
 import json
-from copy import deepcopy
 from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
-from mandalay_bay.dealers import DEALER_ROSTER, DealerProfile, get_dealer_by_id
+from mandalay_bay.dealers import DEALER_ROSTER, DealerProfile
 
 if TYPE_CHECKING:
     from mandalay_bay.session import PlayerSession
@@ -168,10 +167,3 @@ def editable_staff_entries(session: PlayerSession | None = None) -> list[dict[st
             }
         )
     return entries
-
-
-def export_staff_overrides(session: PlayerSession) -> dict[str, dict[str, StaffOverride]] | None:
-    overrides = getattr(session, "staff_overrides", None)
-    if not overrides:
-        return None
-    return deepcopy(overrides)

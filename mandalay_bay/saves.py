@@ -4,13 +4,13 @@ import json
 import os
 import tempfile
 from dataclasses import asdict, dataclass
-from datetime import datetime, timezone
+from datetime import datetime, UTC
 from pathlib import Path
 
 from mandalay_bay.chips import ChipWallet, TransactionKind
 from mandalay_bay.display import TerminalUI, fmt_chips
 from mandalay_bay.casino_amenities import CasinoAmenitiesState, ensure_amenities
-from mandalay_bay.hotel import HotelState, RoomAmenitiesState, default_hotel_state, ensure_hotel
+from mandalay_bay.hotel import HotelState, RoomAmenitiesState, ensure_hotel
 from mandalay_bay.pool_complex import PoolComplexState, ensure_pool_complex
 from mandalay_bay.world_cycle import WorldCycleState, ensure_world_cycle
 from mandalay_bay.bank_account import BankAccount, BankTransaction, BankTransactionKind, ensure_bank
@@ -29,6 +29,35 @@ DEFAULT_STARTING_CHIPS = 1000
 #: through a CLI load/save round trip untouched so playing in the terminal
 #: never erases pixel-RPG progress written by docs/rpg/.
 WEB_ONLY_SAVE_KEYS = frozenset({"rpg", "rpg_data", "rpgData", "sportsbook"})
+
+#: camelCase keys only a browser (docs/js PlayerSession.toJSON) save carries.
+BROWSER_SAVE_MARKERS = frozenset({"playerName", "slotLabel", "activityStats", "worldCycle", "casinoTimeMs"})
+
+
+class SaveFormatError(ValueError):
+    """Save data is not a CLI save the terminal can load."""
+
+
+class BrowserSaveError(SaveFormatError):
+    """A browser (localStorage) save was handed to the CLI."""
+
+
+def _looks_like_browser_save(data: dict) -> bool:
+    if BROWSER_SAVE_MARKERS & data.keys():
+        return True
+    wallet = data.get("wallet")
+    txs = wallet.get("transactions") if isinstance(wallet, dict) else None
+    return isinstance(txs, list) and any(isinstance(tx, dict) and "balanceAfter" in tx for tx in txs)
+
+
+def _section(data: dict, key: str) -> dict | None:
+    """Return an optional save section; ``null`` counts as absent."""
+    value = data.get(key)
+    if value is None:
+        return None
+    if not isinstance(value, dict):
+        raise SaveFormatError(f"Save section '{key}' must be an object.")
+    return value
 
 
 def default_save_dir() -> Path:
@@ -58,6 +87,7 @@ class SaveLibrary:
         self.library_path = self.save_dir / "library.json"
         self._recent: list[int] = []
         self._summaries: dict[str, dict] = {}
+        self.last_load_error: str | None = None
         self._load_index()
 
     def _slot_path(self, slot_id: int) -> Path:
@@ -105,7 +135,7 @@ class SaveLibrary:
             "label": session.slot_label,
             "player_name": session.player_name,
             "balance": session.wallet.balance,
-            "updated_at": datetime.now(timezone.utc).isoformat(),
+            "updated_at": datetime.now(UTC).isoformat(),
             "casino_time_ms": session.casino_time_ms,
         }
 
@@ -157,16 +187,23 @@ class SaveLibrary:
         return ordered
 
     def load_slot(self, slot_id: int) -> PlayerSession | None:
+        """Load a slot, or return None and explain why in ``last_load_error``."""
+        self.last_load_error = None
         path = self._slot_path(slot_id)
         if not path.exists():
             return None
         try:
             data = json.loads(path.read_text(encoding="utf-8"))
         except (json.JSONDecodeError, UnicodeDecodeError, OSError):
+            self.last_load_error = "The save file is not readable JSON."
             return None
         try:
             session = session_from_dict(data)
+        except SaveFormatError as exc:
+            self.last_load_error = str(exc)
+            return None
         except (ValueError, TypeError, KeyError, AttributeError, OverflowError):
+            self.last_load_error = "The save file is damaged or from an incompatible version."
             return None
         session.slot_id = slot_id
         self._update_summary(session)
@@ -338,8 +375,14 @@ def session_from_dict(data: dict) -> PlayerSession:
     from mandalay_bay.chips import ChipTransaction
 
     if not isinstance(data, dict):
-        raise ValueError("Save data must be an object")
-    wallet_data = data.get("wallet", {})
+        raise SaveFormatError("Save data must be an object")
+    if _looks_like_browser_save(data):
+        raise BrowserSaveError(
+            "This looks like a browser save (web terminal / pixel RPG). Browser saves live in "
+            "localStorage and CLI saves are files; the two are separate and cannot be loaded "
+            "into each other."
+        )
+    wallet_data = _section(data, "wallet") or {}
     wallet = ChipWallet(balance=wallet_data.get("balance", DEFAULT_STARTING_CHIPS))
     wallet.transactions = []
     for raw in wallet_data.get("transactions", []):
@@ -355,7 +398,7 @@ def session_from_dict(data: dict) -> PlayerSession:
         )
 
     stats: dict[str, ActivityStats] = {}
-    for activity_id, raw in data.get("activity_stats", {}).items():
+    for activity_id, raw in (_section(data, "activity_stats") or {}).items():
         stats[activity_id] = ActivityStats(
             visits=raw.get("visits", 0),
             hands_or_bets=raw.get("hands_or_bets", 0),
@@ -370,11 +413,11 @@ def session_from_dict(data: dict) -> PlayerSession:
         activity_stats=stats,
         slot_id=data.get("slot_id"),
         slot_label=data.get("slot_label", ""),
-        progressive_pools=dict(data.get("progressive_pools", {})),
-        casino_time_ms=int(data.get("casino_time_ms", 0)),
+        progressive_pools=dict(data.get("progressive_pools") or {}),
+        casino_time_ms=int(data.get("casino_time_ms") or 0),
         arcade=data.get("arcade"),
     )
-    if "hotel" in data:
+    if _section(data, "hotel") is not None:
         hotel_data = dict(data["hotel"])
         ra_data = hotel_data.pop("room_amenities", None)
         session.hotel = HotelState(**hotel_data)
@@ -382,16 +425,16 @@ def session_from_dict(data: dict) -> PlayerSession:
             session.hotel.room_amenities = RoomAmenitiesState(**ra_data)
     else:
         ensure_hotel(session)
-    if "pool_complex" in data:
+    if _section(data, "pool_complex") is not None:
         session.pool_complex = PoolComplexState(**data["pool_complex"])
     else:
         ensure_pool_complex(session)
     data_version = data.get("version", 1)
-    if "rewards" in data:
+    if _section(data, "rewards") is not None:
         session.rewards = RewardsState(**data["rewards"])
     else:
         migrate_session_rewards(session, data_version)
-    if "amenities" in data:
+    if _section(data, "amenities") is not None:
         session.amenities = CasinoAmenitiesState(**data["amenities"])
     else:
         ensure_amenities(session)
@@ -400,11 +443,11 @@ def session_from_dict(data: dict) -> PlayerSession:
 
         session.gentlemans_club = data["gentlemans_club"]
         ensure_club(session)
-    if "world_cycle" in data:
+    if _section(data, "world_cycle") is not None:
         session.world_cycle = WorldCycleState(**data["world_cycle"])
     else:
         ensure_world_cycle(session)
-    if "bank" in data:
+    if _section(data, "bank") is not None:
         bank_data = data["bank"]
         bank = BankAccount(
             balance=bank_data.get("balance", 0),
@@ -429,7 +472,7 @@ def session_from_dict(data: dict) -> PlayerSession:
     if "staff_overrides" in data:
         set_staff_overrides(session, data["staff_overrides"])
     attach_intoxication_to_session(session, data)
-    if "dining" in data:
+    if _section(data, "dining") is not None:
         attach_dining_to_session(session, data)
     else:
         ensure_dining(session)
@@ -479,14 +522,11 @@ def run_save_picker(
             else:
                 options.append(f"New save in Slot {slot.slot_id} (empty)")
         options.append("Delete a save")
-        options.append("Exit without playing")
 
-        choice = ui.menu_choice(options, title="Save slots:")
+        choice = ui.menu_choice(options, title="Save slots:", back_label="Exit without playing")
         if choice == 0:
-            continue
-        if choice == len(options):
             return None
-        if choice == len(options) - 1:
+        if choice == len(options):
             _delete_save_flow(ui, library)
             continue
 
@@ -494,7 +534,8 @@ def run_save_picker(
         if slot.occupied:
             loaded = library.load_slot(slot.slot_id)
             if loaded is None:
-                ui.error(f"Could not load Slot {slot.slot_id}.")
+                reason = f" {library.last_load_error}" if library.last_load_error else ""
+                ui.error(f"Could not load Slot {slot.slot_id}.{reason}")
                 ui.pause()
                 continue
             loaded.use_color = use_color

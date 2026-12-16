@@ -70,7 +70,7 @@ def test_blackjack_activity_records_settled_stats_after_interrupt(monkeypatch):
 class QuickHandUI:
     def banner(self, *_a, **_k): pass
     def dim(self, *_args, **_k): pass
-    def error(self, message, **_k): assert False, message
+    def error(self, message, **_k): raise AssertionError(message)
     def success(self, *_a, **_k): pass
     def chip_line(self, *_a, **_k): pass
     def pause(self, *_a, **_k): pass
@@ -206,8 +206,8 @@ def test_racing_interrupt_refunds_open_ticket(monkeypatch, module_name, class_na
 
 
 @pytest.mark.parametrize("kind,choices", [
-    ("sports", [1, 1, 1, 1, 3, 3]),
-    ("predictions", [2, 1, 1, 5, 3]),
+    ("sports", [1, 1, 1, 1, 0, 3]),  # 0 = board Back, 3 = settle all
+    ("predictions", [2, 1, 1, 0, 3]),
 ])
 def test_sportsbook_interrupt_after_settlement_does_not_refund_paid_stake(monkeypatch, kind, choices):
     import mandalay_bay.activities.sportsbook as module
@@ -443,7 +443,7 @@ def test_craps_leave_returns_working_hardways_without_interrupt(monkeypatch):
 
         def menu_choice(self, *args, **kwargs):
             self._choices += 1
-            return 1 if self._choices == 1 else 4  # Pass Line, then leave
+            return 1 if self._choices == 1 else 0  # Pass Line, then leave (0)
 
     module.CrapsActivity().run(session, LeaveUI())
     # 10 won on the Pass Line point plus the 10 back from the working hardway.
@@ -532,7 +532,7 @@ def test_sportsbook_interrupt_at_settled_score_does_not_refund_losing_ticket(mon
     monkeypatch.setattr(module, "simulate_event_outcome", simulate)
     session = PlayerSession()
     # Board -> place wager -> moneyline -> home (loses) -> back -> settle all.
-    ui = InterruptUI([1, 1, 1, 2, 3, 3], "A at H:")
+    ui = InterruptUI([1, 1, 1, 2, 0, 3], "A at H:")
     with pytest.raises(KeyboardInterrupt):
         activity.run(session, ui)
     assert ui.interrupted
@@ -556,7 +556,7 @@ def test_sportsbook_interrupt_at_prediction_reveal_does_not_refund_losing_contra
 
     class PredictionUI(InterruptUI):
         def __init__(self):
-            super().__init__([2, 1, 1, 1, 2, 5, 3], "Lose market?")
+            super().__init__([2, 1, 1, 1, 2, 0, 3], "Lose market?")
             self._markets = iter([1, 2])
 
         def prompt_int(self, label, minimum, maximum, **kwargs):

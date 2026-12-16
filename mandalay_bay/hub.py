@@ -6,7 +6,7 @@ from mandalay_bay import CASINO_NAME
 from mandalay_bay.activities.registry import ACTIVITIES_BY_ID, ALL_ACTIVITIES, FLOOR_ORDER
 from mandalay_bay.chips import ChipTransaction
 from mandalay_bay.display import TerminalUI, fmt_chips
-from mandalay_bay.help_text import SECTIONS
+from mandalay_bay.help_text import GUIDE_TOPICS, SECTIONS, lobby_labels
 from mandalay_bay.bank_account import (
     BANK_RESORT_PURCHASES,
     OUTSIDE_EXPENSE_GROUPS,
@@ -29,11 +29,13 @@ from mandalay_bay.chip_limits import (
 )
 from mandalay_bay.casino_amenities_experience import run_casino_floor
 from mandalay_bay.hotel_experience import run_hotel_lobby
-from mandalay_bay.rewards import sync_rewards_from_wallet, tier_for_wagered
+from mandalay_bay.rewards import ensure_rewards, sync_rewards_from_wallet, tier_for_wagered
+from mandalay_bay.rewards_perks import apply_pit_boss_topup
 from mandalay_bay.rewards_experience import run_rewards_phone
 from mandalay_bay.session import PlayerSession
 from mandalay_bay.casino_time import format_play_time_summary, get_casino_time_ms, start_casino_clock
 from mandalay_bay.vegas_time import format_vegas_clock_label, format_vegas_time
+from mandalay_bay.world_cycle import report_world_cycle
 from mandalay_bay.staff_manifest import (
     clear_staff_override,
     editable_staff_entries,
@@ -58,13 +60,11 @@ RPG_PAGES_URL = "https://exios66.github.io/degen-llms/rpg/"
 def run_rpg_link(session: PlayerSession, ui: TerminalUI) -> None:
     ui.banner("Explore Resort (RPG)")
     ui.print("The pixel RPG open world runs in your web browser.")
-    if session.has_save_slot:
-        url = f"{RPG_PAGES_URL}?slot={session.slot_id}"
-        ui.print(f"\n  {url}")
-        ui.dim("Same save slot and chip wallet as this terminal session.")
-    else:
-        ui.print(f"\n  {RPG_PAGES_URL}?guest=1")
-        ui.dim("Guest mode — pick a save slot in the RPG title screen to persist progress.")
+    ui.print(f"\n  {RPG_PAGES_URL}")
+    ui.dim(
+        "Browser saves live in localStorage and are separate from CLI save files — "
+        "this terminal's slot and chips do not carry over."
+    )
     ui.pause()
 
 
@@ -85,45 +85,15 @@ def show_welcome(session: PlayerSession, ui: TerminalUI) -> None:
 
 def run_help(ui: TerminalUI) -> None:
     ui.banner("Casino Guide")
-    labels = [
-        "Overview & navigation",
-        "Blackjack rules & controls",
-        "Texas Hold'em guide",
-        "Roulette guide",
-        "Craps guide",
-        "Slot machine paytable",
-        "Lottery guide",
-        "Sports book & prediction markets",
-        "Trading floor guide",
-        "Arcade Alley guide",
-        "Horse racing guide",
-        "Chip economy",
-        "Save slots & library",
-        "View all sections",
-    ]
+    labels = [label for label, _ in GUIDE_TOPICS] + ["View all sections"]
     choice = ui.menu_choice(labels, title="What would you like to read?")
     if choice == 0:
         return
     if choice == len(labels):
-        for section in SECTIONS.values():
-            ui.print(section)
+        for _, key in GUIDE_TOPICS:
+            ui.print(SECTIONS[key])
     else:
-        keys = [
-            "overview",
-            "blackjack",
-            "holdem",
-            "roulette",
-            "craps",
-            "slots",
-            "lottery",
-            "sportsbook",
-            "trading_desk",
-            "arcade",
-            "horse_racing",
-            "chips",
-            "saves",
-        ]
-        ui.print(SECTIONS[keys[choice - 1]])
+        ui.print(SECTIONS[GUIDE_TOPICS[choice - 1][1]])
     ui.pause()
 
 
@@ -364,11 +334,11 @@ def run_staff_manifest(session: PlayerSession, ui: TerminalUI) -> None:
             + (" *" if entry["customized"] else "")
             for entry in entries
         ]
-        options.extend(["Reset all customizations", "Done"])
-        choice = ui.menu_choice(options, title="Edit staff member:")
-        if choice == 0 or choice == len(options):
+        options.append("Reset all customizations")
+        choice = ui.menu_choice(options, title="Edit staff member:", back_label="Done")
+        if choice == 0:
             break
-        if choice == len(options) - 1:
+        if choice == len(options):
             session.staff_overrides = None
             entries = editable_staff_entries(session)
             ui.success("Restored default staff manifest.")
@@ -420,6 +390,23 @@ def run_staff_manifest(session: PlayerSession, ui: TerminalUI) -> None:
     ui.pause()
 
 
+# Stats keys that are not casino activities (resort venues record visits too).
+RESORT_STAT_NAMES = {
+    "gentlemans_club": "Gentleman's Club — The Velvet Ledger",
+    "dining": "Resort dining",
+    "shopping": "Shopping",
+    "bar": "Full Service Bar",
+}
+
+
+def stat_display_name(activity_id: str) -> str:
+    """Human label for an ``activity_stats`` key (activity or resort venue)."""
+    activity = ACTIVITIES_BY_ID.get(activity_id)
+    if activity is not None:
+        return activity.info.name
+    return RESORT_STAT_NAMES.get(activity_id, activity_id)
+
+
 def run_stats(session: PlayerSession, ui: TerminalUI) -> None:
     ui.banner("Player Stats")
     ui.print(f"Player: {session.player_name}")
@@ -431,8 +418,7 @@ def run_stats(session: PlayerSession, ui: TerminalUI) -> None:
         ui.dim("No activity history yet.")
     else:
         for activity_id, stats in session.activity_stats.items():
-            info = ACTIVITIES_BY_ID.get(activity_id)
-            name = info.name if info else activity_id
+            name = stat_display_name(activity_id)
             ui.print(
                 f"  {name}: {stats.visits} visit(s), "
                 f"{stats.hands_or_bets} bet(s), net {stats.net_winnings:+,} chips"
@@ -456,7 +442,17 @@ def run_floor(
     choice = ui.menu_choice(options, title=f"{floor}:")
     if choice == 0:
         return
-    activities[choice - 1].run(session, ui)
+    activity = activities[choice - 1]
+    activity_id = activity.info.id
+    net_before = session.stat_for(activity_id).net_winnings
+    activity.run(session, ui)
+    # Leaving a pit game down is when the rewards-tier pit boss may comp you.
+    sitting_net = session.stat_for(activity_id).net_winnings - net_before
+    comp_line = apply_pit_boss_topup(session, activity_id, -sitting_net) if sitting_net < 0 else None
+    if comp_line:
+        ui.success(comp_line)
+        ensure_rewards(session).notifications.insert(0, {"title": "Pit Boss", "body": comp_line, "read": False})
+        ui.pause()
     _autosave(session, library)
 
 
@@ -498,27 +494,16 @@ def run_hub(
             ui.dim(f"Save slot {session.slot_id}: {session.slot_label}")
             ui.dim(format_play_time_summary(get_casino_time_ms(session)))
         ui.dim(format_vegas_clock_label())
+        # Settle resort days that elapsed while away before showing chips.
+        report_world_cycle(session, ui)
         ui.chip_line(session.wallet.balance)
         _bank_line(session, ui)
         _maybe_low_balance_notice(session, ui)
         ui.print()
 
-        lobby_options = (
-            [f"Explore {floor}" for floor in FLOOR_ORDER]
-            + [
-                "Casino Floor — shopping & bars",
-                "Cashier",
-                "Private Offshore Account",
-                "Staff Manifest",
-                "Player Stats",
-                "Save Game",
-                "Exit to Hotel",
-                "MGM Rewards",
-                "Explore Resort (RPG)",
-                "Casino Guide",
-                "Leave Casino",
-            ]
-        )
+        # Built from help_text.LOBBY_EXTRAS so the Casino Guide overview
+        # always shows the same numbering as this menu.
+        lobby_options = lobby_labels()
         choice = ui.menu_choice(
             lobby_options,
             title="Choose your adventure:",
@@ -528,33 +513,34 @@ def run_hub(
             continue
 
         floor_count = len(FLOOR_ORDER)
+        label = lobby_options[choice - 1]
         if choice <= floor_count:
             run_floor(session, ui, FLOOR_ORDER[choice - 1], library)
-        elif choice == floor_count + 1:
+        elif label.startswith("Casino Floor"):
             run_casino_floor(session, ui)
             _autosave(session, library)
-        elif choice == floor_count + 2:
+        elif label == "Cashier":
             run_cashier(session, ui)
             _autosave(session, library)
-        elif choice == floor_count + 3:
+        elif label == "Private Offshore Account":
             run_bank_account(session, ui)
             _autosave(session, library)
-        elif choice == floor_count + 4:
+        elif label == "Staff Manifest":
             run_staff_manifest(session, ui)
             _autosave(session, library)
-        elif choice == floor_count + 5:
+        elif label == "Player Stats":
             run_stats(session, ui)
-        elif choice == floor_count + 6:
+        elif label == "Save Game":
             _save_game(session, ui, library)
-        elif choice == floor_count + 7:
+        elif label == "Exit to Hotel":
             run_hotel_lobby(session, ui)
             _autosave(session, library)
-        elif choice == floor_count + 8:
+        elif label == "MGM Rewards":
             run_rewards_phone(session, ui)
             _autosave(session, library)
-        elif choice == floor_count + 9:
+        elif label == "Explore Resort (RPG)":
             run_rpg_link(session, ui)
-        elif choice == floor_count + 10:
+        elif label == "Casino Guide":
             run_help(ui)
         else:
             if ui.prompt_yes_no("Leave The Mandalay Bay?", default=False):

@@ -1,6 +1,6 @@
 import pytest
 
-from mandalay_bay.chips import ChipWallet, TransactionKind
+from mandalay_bay.chips import ChipWallet
 from mandalay_bay.session import PlayerSession
 
 

@@ -3,7 +3,6 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 
 from blackjack.cards import Card
-from blackjack.config import GameConfig
 from blackjack.hand import Hand
 
 

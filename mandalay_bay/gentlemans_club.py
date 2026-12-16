@@ -2,21 +2,25 @@
 
 from __future__ import annotations
 
-import random
+import time
 from dataclasses import dataclass, field
 from typing import Any
+from collections.abc import Callable
 
+from blackjack.rng import SECURE_RANDOM
 from mandalay_bay.rewards import tier_for_wagered
 from mandalay_bay.rewards_perks import tier_index
 
 CLUB_NAME = "The Velvet Ledger"
 GENTLEMANS_CLUB_MIN_REWARDS_TIER_IDX = 2
 
+# Keep in sync with RAIN_TIERS in docs/js/gentlemans-club.js. ``rapport`` is the
+# web host-representative phone rapport gain; the CLI has no phone contacts.
 RAIN_TIERS = [
-    {"id": "drizzle", "label": "Drizzle", "amount": 100},
-    {"id": "shower", "label": "Shower", "amount": 500},
-    {"id": "storm", "label": "Storm", "amount": 2000},
-    {"id": "monsoon", "label": "Monsoon", "amount": 10000},
+    {"id": "drizzle", "label": "Drizzle", "amount": 100, "tip_chance": 0.15, "tip_back": (20, 60), "rapport": 1},
+    {"id": "shower", "label": "Shower", "amount": 500, "tip_chance": 0.28, "tip_back": (80, 200), "rapport": 2},
+    {"id": "storm", "label": "Storm", "amount": 2000, "tip_chance": 0.4, "tip_back": (300, 900), "rapport": 4},
+    {"id": "monsoon", "label": "Monsoon", "amount": 10000, "tip_chance": 0.55, "tip_back": (1500, 5000), "rapport": 8},
 ]
 
 CLUB_DRINKS = [
@@ -174,14 +178,17 @@ def make_it_rain(session, tier_id: str) -> dict[str, Any]:
     if club.total_rained >= 5000:
         egg = egg or _discover_egg(session, "egg_velvet_ledger")
     session.record_visit("gentlemans_club")
-    tip = ""
-    if random.random() < 0.3:
-        tip_back = random.randint(20, min(500, tier["amount"] // 4 or 20))
+    tip = " The room drinks it in."
+    tip_back = 0
+    if SECURE_RANDOM.random() < tier["tip_chance"]:
+        low, high = tier["tip_back"]
+        tip_back = SECURE_RANDOM.randint(low, high)
         session.wallet.credit(tip_back, "gentlemans_club", "Crowd tips back")
         tip = f" The crowd throws ${tip_back:,} back."
     egg_line = " Something in the ledger underlined your name." if egg else ""
     return {
         "ok": True,
+        "tip_back": tip_back,
         "egg": egg,
         "message": f"You make it {tier['label'].lower()} — ${tier['amount']:,} in the air.{tip}{egg_line}",
     }
@@ -248,7 +255,7 @@ def play_tip_cascade(session, stop_at: float) -> dict[str, Any]:
     hit = 0.62 <= stop_at <= 0.78
     payout = 0
     if hit:
-        payout = random.randint(180, 320)
+        payout = SECURE_RANDOM.randint(180, 320)
         session.wallet.credit(payout, "gentlemans_club", "Tip Cascade win")
     egg = None
     if hit and abs(stop_at - 0.7) < 0.02:
@@ -280,7 +287,7 @@ def play_bottle_memory(session, sequence: list[str], guess: list[str]) -> dict[s
     correct = sequence == guess
     payout = 0
     if correct:
-        payout = random.randint(220, 400)
+        payout = SECURE_RANDOM.randint(220, 400)
         session.wallet.credit(payout, "gentlemans_club", "Bottle Memory win")
     egg = None
     if correct and all(v == "Ace" for v in sequence):
@@ -305,7 +312,7 @@ def play_felt_flip(session, call: str) -> dict[str, Any]:
         return {"ok": False, "message": f"Need ${ante} for Dante's felt."}
     club = ensure_club(session)
     club.minigames_played += 1
-    card = random.randint(1, 13)
+    card = SECURE_RANDOM.randint(1, 13)
     is_high = card >= 8
     win = (call == "high" and is_high) or (call == "low" and not is_high)
     payout = 0
@@ -332,40 +339,102 @@ def play_felt_flip(session, call: str) -> dict[str, Any]:
     }
 
 
-def _run_minigame_menu(session, ui, game_id: str | None = None) -> None:
+# Tip Cascade meter: sweeps 0 → 100% once every CASCADE_PERIOD_S seconds and
+# wraps. The green zone is 62–78% (play_tip_cascade); 70% ±2 is perfect.
+CASCADE_PERIOD_S = 2.0
+_clock: Callable[[], float] = time.monotonic
+
+
+def cascade_position(elapsed_s: float, period_s: float = CASCADE_PERIOD_S) -> float:
+    """Meter position (0.0–1.0) after ``elapsed_s`` seconds of rising rain."""
+    if period_s <= 0:
+        return 0.0
+    return (max(0.0, elapsed_s) % period_s) / period_s
+
+
+def start_bottle_memory() -> list[str]:
+    return [SECURE_RANDOM.choice(BOTTLE_LABELS) for _ in range(3)]
+
+
+def _clear_screen(ui) -> None:
+    """Hide the flashed bottle order before the player answers."""
+    if getattr(ui, "use_color", False):
+        ui.print("\033[2J\033[H")
+    else:
+        ui.print("\n" * 40)
+
+
+def _play_tip_cascade_cli(session, ui, clock: Callable[[], float]) -> dict[str, Any]:
+    ui.print(
+        f"The meter climbs 0 → 100% every {CASCADE_PERIOD_S:g} seconds, then wraps. "
+        "Stop it in the green zone (62–78%). Dead center (70%) is perfect."
+    )
+    ui.prompt("Press Enter to start the rain... ")
+    started = clock()
+    ui.prompt("Press Enter to STOP the cascade! ")
+    stop = cascade_position(clock() - started)
+    ui.dim(f"You stop the cascade at {stop * 100:.0f}%.")
+    return play_tip_cascade(session, stop)
+
+
+def _play_bottle_memory_cli(session, ui) -> dict[str, Any] | None:
+    seq = start_bottle_memory()
+    ui.print(f"Blair flashes: {' → '.join(seq)}")
+    ui.prompt("Memorize the order, then press Enter... ")
+    _clear_screen(ui)
+    ui.print("Blair turns the labels around.")
+    guess: list[str] = []
+    for position in ("First", "Second", "Third"):
+        pick = ui.menu_choice(list(BOTTLE_LABELS), title=f"{position} bottle:")
+        if pick == 0:
+            return None
+        guess.append(BOTTLE_LABELS[pick - 1])
+    ui.dim(f"You answer: {' → '.join(guess)}")
+    return play_bottle_memory(session, seq, guess)
+
+
+def _play_felt_flip_cli(session, ui) -> dict[str, Any] | None:
+    pick = ui.menu_choice(["High (8 through K)", "Low (A through 7)"], title="Dante: high or low?")
+    if pick == 0:
+        return None
+    call = "high" if pick == 1 else "low"
+    ui.dim(f"You call {call}.")
+    return play_felt_flip(session, call)
+
+
+def _run_minigame_menu(
+    session,
+    ui,
+    game_id: str | None = None,
+    *,
+    clock: Callable[[], float] | None = None,
+) -> None:
+    clock = clock or _clock
     while True:
         if game_id is None:
             ui.banner("Club Minigames")
             pick = ui.menu_choice(
-                ["Tip Cascade ($100)", "Bottle Memory ($150)", "Felt Flip ($250)", "Back"],
+                ["Tip Cascade ($100)", "Bottle Memory ($150)", "Felt Flip ($250)"],
                 title="Play:",
             )
-            if pick == 0 or pick == 4:
+            if pick == 0:
                 return
             game_id = ["tip_cascade", "bottle_memory", "felt_flip"][pick - 1]
 
         if game_id == "tip_cascade":
-            stop = random.uniform(0.55, 0.85)
-            ui.dim(f"You stop the cascade at {stop * 100:.0f}%.")
-            res = play_tip_cascade(session, stop)
+            res = _play_tip_cascade_cli(session, ui, clock)
         elif game_id == "bottle_memory":
-            seq = [random.choice(BOTTLE_LABELS) for _ in range(3)]
-            ui.print(f"Blair flashes: {' → '.join(seq)}")
-            ui.pause()
-            # CLI auto-guesses correctly ~60% for playability
-            guess = list(seq) if random.random() < 0.6 else [random.choice(BOTTLE_LABELS) for _ in range(3)]
-            ui.dim(f"You answer: {' → '.join(guess)}")
-            res = play_bottle_memory(session, seq, guess)
+            res = _play_bottle_memory_cli(session, ui)
         elif game_id == "felt_flip":
-            call = random.choice(["high", "low"])
-            ui.dim(f"You call {call}.")
-            res = play_felt_flip(session, call)
+            res = _play_felt_flip_cli(session, ui)
         else:
             return
 
+        game_id = None
+        if res is None:
+            continue
         ui.success(res["message"]) if res["ok"] else ui.error(res["message"])
         ui.pause()
-        game_id = None
 
 
 def run_gentlemans_club(session, ui) -> None:
@@ -394,11 +463,11 @@ def run_gentlemans_club(session, ui) -> None:
                 "The Ledger Bar",
                 "Minigames — cascade, bottles, felt",
                 "Club ledger — stats & secrets",
-                "Leave",
             ],
             title="Velvet Ledger:",
+            back_label="Leave",
         )
-        if choice == 0 or choice == 6:
+        if choice == 0:
             return
         if choice == 1:
             labels = [f"{t['label']} — ${t['amount']:,}" for t in RAIN_TIERS]
@@ -410,13 +479,13 @@ def run_gentlemans_club(session, ui) -> None:
             ui.pause()
         elif choice == 2:
             names = [e["name"] for e in CLUB_ENCOUNTERS]
-            pick = ui.menu_choice(names + ["Back"], title="Who do you approach?")
-            if pick == 0 or pick == len(names) + 1:
+            pick = ui.menu_choice(names, title="Who do you approach?")
+            if pick == 0:
                 continue
             enc = CLUB_ENCOUNTERS[pick - 1]
             opts = [c["label"] for c in enc["choices"]]
-            c_pick = ui.menu_choice(opts + ["Back"], title=enc["name"])
-            if c_pick == 0 or c_pick == len(opts) + 1:
+            c_pick = ui.menu_choice(opts, title=enc["name"])
+            if c_pick == 0:
                 continue
             res = run_club_encounter(session, enc["id"], c_pick - 1)
             ui.success(res["message"]) if res["ok"] else ui.error(res["message"])

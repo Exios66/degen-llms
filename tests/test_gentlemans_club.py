@@ -42,22 +42,29 @@ def test_gate_requires_gold_suite_or_phone() -> None:
 
 
 def test_phone_line_opens_rope() -> None:
-    session = _session(gold=True)
-    hotel = ensure_hotel(session)
-    hotel.reached_room = True
-    res = make_phone_call(session, "gentlemans_club")
-    assert res.ok is True
-    # Fresh low-tier guest who already called still gets in
+    # Matches docs/js/room-amenities.js: the club line has no tier gate, so a
+    # Sapphire guest in a checked-in room can call and then walk in.
     locked = _session()
+    assert can_enter_gentlemans_club(locked)["ok"] is False
     locked_hotel = ensure_hotel(locked)
     locked_hotel.reached_room = True
-    ra = ensure_room_amenities(locked_hotel)
-    ra.phone_calls.append("gentlemans_club")
+    res = make_phone_call(locked, "gentlemans_club")
+    assert res.ok is True
+    assert "gentlemans_club" in ensure_room_amenities(locked_hotel).phone_calls
     assert can_enter_gentlemans_club(locked)["ok"] is True
 
 
+def test_tier_gate_message_names_the_tier() -> None:
+    session = _session()
+    hotel = ensure_hotel(session)
+    hotel.reached_room = True
+    res = make_phone_call(session, "foundation_room")
+    assert res.ok is False
+    assert "Noir tier" in res.message
+
+
 def test_make_it_rain_and_bar(monkeypatch) -> None:
-    monkeypatch.setattr("mandalay_bay.gentlemans_club.random.random", lambda: 1.0)
+    monkeypatch.setattr("mandalay_bay.gentlemans_club.SECURE_RANDOM.random", lambda: 1.0)
     session = _session(gold=True)
     before = session.wallet.balance
     rain = make_it_rain(session, "shower")
@@ -95,3 +102,17 @@ def test_club_save_roundtrip() -> None:
     club = ensure_club(loaded)
     assert club.rain_count == 1
     assert "gc_martini" in club.drinks
+
+
+def test_rain_tip_back_uses_web_tier_table(monkeypatch) -> None:
+    """Monsoon tip-back follows docs/js/gentlemans-club.js RAIN_TIERS (1,500–5,000)."""
+    monkeypatch.setattr("mandalay_bay.gentlemans_club.SECURE_RANDOM.random", lambda: 0.0)
+    monkeypatch.setattr("mandalay_bay.gentlemans_club.SECURE_RANDOM.randint", lambda a, b: b)
+    session = _session(gold=True)
+    before = session.wallet.balance
+    rain = make_it_rain(session, "monsoon")
+    assert rain["tip_back"] == 5000
+    assert session.wallet.balance == before - 10_000 + 5000
+    # Above the tier's tip chance, nothing comes back.
+    monkeypatch.setattr("mandalay_bay.gentlemans_club.SECURE_RANDOM.random", lambda: 0.56)
+    assert make_it_rain(session, "monsoon")["tip_back"] == 0

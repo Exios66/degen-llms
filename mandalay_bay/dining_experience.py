@@ -40,8 +40,8 @@ def run_dining_lobby(session: PlayerSession, ui: TerminalUI) -> None:
             f"{v['name']} — {v['type']} ({v['price_range']})"
             for v in DINING_VENUES
         ]
-        choice = ui.menu_choice(options + ["Back"], title="Carmen's tables:")
-        if choice == 0 or choice == len(options) + 1:
+        choice = ui.menu_choice(options, title="Carmen's tables:")
+        if choice == 0:
             return
         run_dining_sitting(session, ui, DINING_VENUES[choice - 1]["id"])
 
@@ -83,8 +83,7 @@ def run_dining_sitting(session: PlayerSession, ui: TerminalUI, venue_id: str) ->
         }
         menu_opts = [f"{item['name']} (${item['price']}) [{item['kind']}]" for item in venue["menu"]]
         menu_opts.append(f"Change pace (now: {pace_labels[pace]})")
-        menu_opts.append("Close out tab")
-        choice = ui.menu_choice(menu_opts, title="Order:")
+        choice = ui.menu_choice(menu_opts, title="Order:", back_label="Close out tab")
         if choice == 0:
             result = settle_sitting(session, sitting, tip_percent=18)
             ui.success(result.message)
@@ -93,11 +92,6 @@ def run_dining_sitting(session: PlayerSession, ui: TerminalUI, venue_id: str) ->
         if choice == len(venue["menu"]) + 1:
             pace = _pick_pace(ui, pace)
             continue
-        if choice == len(venue["menu"]) + 2:
-            result = settle_sitting(session, sitting, tip_percent=18)
-            ui.success(result.message)
-            ui.pause()
-            return
         item = venue["menu"][choice - 1]
         result = order_and_consume(session, sitting, item["id"], pace=pace)
         if result.ok:

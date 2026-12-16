@@ -3,9 +3,10 @@
 from pathlib import Path
 
 from mandalay_bay.activities.registry import ACTIVITIES_BY_ID, FLOOR_ORDER
-from mandalay_bay.activities.arcade import ArcadeActivity, CABINETS, _apply_redeem_flag
+from mandalay_bay.activities.arcade import ArcadeActivity, _apply_redeem_flag
 from mandalay_bay.arcade_catalog import (
     ARCADE_GAMES,
+    CABINETS,
     payout_from_mult,
     tickets_from_score,
 )

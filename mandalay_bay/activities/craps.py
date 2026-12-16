@@ -64,11 +64,11 @@ class CrapsActivity(Activity):
                             "Pass Line",
                             "Don't Pass",
                             "One-roll props only (Field / Any Craps / Any Seven)",
-                            "Leave table",
                         ],
                         title="Line bet:",
+                        back_label="Leave table",
                     )
-                    if choice in (0, 4):
+                    if choice == 0:
                         break
                     line_kind = {1: "pass", 2: "dont", 3: None}[choice]
                     line_amount = 0

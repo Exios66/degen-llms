@@ -31,11 +31,11 @@ def run_casino_floor(session: PlayerSession, ui: TerminalUI) -> None:
                 "Resort dining — Aureole, Border Grill, Stripsteak",
                 "View shopping bag",
                 "Gentleman's Club — The Velvet Ledger",
-                "Back to lobby",
             ],
             title="On the casino floor:",
+            back_label="Back to lobby",
         )
-        if choice == 0 or choice == 6:
+        if choice == 0:
             return
         if choice == 1:
             run_shopping_mall(session, ui)
@@ -64,11 +64,10 @@ def run_shopping_mall(session: PlayerSession, ui: TerminalUI) -> None:
                 "Flagship Designer Row (casino floor)",
                 "Mandalay Place boutiques (sky bridge)",
                 "View shopping bag",
-                "Back",
             ],
             title="Browse:",
         )
-        if choice == 0 or choice == 4:
+        if choice == 0:
             return
         if choice == 1:
             _browse_zone(session, ui, FLAGSHIP_DESIGNER_STORES, "Flagship Designer Row")
@@ -83,8 +82,8 @@ def _browse_zone(session: PlayerSession, ui: TerminalUI, stores: tuple, zone_nam
         ui.banner(zone_name)
         ui.chip_line(session.wallet.balance)
         options = [f"{s.name} — {s.tagline}" for s in stores]
-        choice = ui.menu_choice(options + ["Back"], title=f"{zone_name} — select a store:")
-        if choice == 0 or choice == len(stores) + 1:
+        choice = ui.menu_choice(options, title=f"{zone_name} — select a store:")
+        if choice == 0:
             return
         _browse_store(session, ui, stores[choice - 1])
 
@@ -103,8 +102,8 @@ def _browse_store(session: PlayerSession, ui: TerminalUI, store) -> None:
             item_lines.append(f"{item.name} — {fmt_chips(item.price)}{owned}")
             item_lines.append(f"  {item.description}")
         options = [f"{item.name} ({fmt_chips(item.price)})" for item in store.items]
-        choice = ui.menu_choice(options + ["Back"], title=f"{store.name} — tender in chips:")
-        if choice == 0 or choice == len(store.items) + 1:
+        choice = ui.menu_choice(options, title=f"{store.name} — tender in chips:")
+        if choice == 0:
             return
         item = store.items[choice - 1]
         result = purchase_shop_item(session, item.id)
@@ -118,8 +117,8 @@ def run_bar_select(session: PlayerSession, ui: TerminalUI) -> None:
         ui.print("Three lounges on the Mandalay Bay casino floor — pick where you'd like to drink.")
         ui.print()
         options = [f"{b.name} — {b.location}" for b in CASINO_BARS]
-        choice = ui.menu_choice(options + ["Back"], title="Choose your bar:")
-        if choice == 0 or choice == len(CASINO_BARS) + 1:
+        choice = ui.menu_choice(options, title="Choose your bar:")
+        if choice == 0:
             return
         _run_bar_menu(session, ui, CASINO_BARS[choice - 1])
 
@@ -132,13 +131,15 @@ def _run_bar_menu(session: PlayerSession, ui: TerminalUI, bar) -> None:
         ui.print(bar.vibe)
         ui.print()
         options = [f"{d.name} — {fmt_chips(d.price)}" for d in bar.drinks]
-        choice = ui.menu_choice(options + ["Choose another bar", "Back to casino floor"], title="Full service menu:")
+        choice = ui.menu_choice(
+            options + ["Choose another bar"],
+            title="Full service menu:",
+            back_label="Back to casino floor",
+        )
         if choice == 0:
             return
         if choice == len(bar.drinks) + 1:
             run_bar_select(session, ui)
-            return
-        if choice == len(bar.drinks) + 2:
             return
         drink = bar.drinks[choice - 1]
         result = order_bar_drink(session, drink.id)
@@ -157,7 +158,7 @@ def _show_bag(session: PlayerSession, ui: TerminalUI) -> None:
     amenities = ensure_amenities(session)
     if amenities.bar_orders:
         ui.print("\nRecent bar orders:")
-        from mandalay_bay.casino_amenities import BAR_DRINKS_BY_ID, BARS_BY_ID
+        from mandalay_bay.casino_amenities import BAR_DRINKS_BY_ID
 
         for drink_id in amenities.bar_orders[-10:]:
             drink = BAR_DRINKS_BY_ID.get(drink_id)

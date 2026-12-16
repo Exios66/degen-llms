@@ -1,7 +1,6 @@
 """Text-mode arcade cabinets for the Python CLI."""
 from __future__ import annotations
 
-import random
 from typing import TYPE_CHECKING
 
 from blackjack.rng import SECURE_RANDOM
@@ -20,11 +19,10 @@ def play_strip_cross(ui: TerminalUI) -> tuple[int, bool, float]:
     lives = 3
     score = 0
     best_row = player_r
-    hazards: list[dict] = []
     lane_dirs = {
         8: 1, 7: -1, 6: 1, 4: -1, 3: 1, 2: -1,
     }
-    hazard_pos: dict[int, list[int]] = {r: [random.randint(0, cols - 1) for _ in range(2)] for r in lane_dirs}
+    hazard_pos: dict[int, list[int]] = {r: [SECURE_RANDOM.randint(0, cols - 1) for _ in range(2)] for r in lane_dirs}
 
     def render() -> None:
         ui.print("")

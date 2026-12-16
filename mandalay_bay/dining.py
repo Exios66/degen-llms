@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 
-import random
 from dataclasses import dataclass, field
-from typing import Any, Callable
+from typing import Any
+from collections.abc import Callable
 
+from blackjack.rng import SECURE_RANDOM
 from mandalay_bay.intoxication import get_intoxication_level, is_heightened_intoxication, record_consumption
+from mandalay_bay.rounding import round_half_up
 from mandalay_bay.session import PlayerSession
 
 FULLNESS_MAX = 100
@@ -198,6 +200,8 @@ class DiningState:
     venue_high_scores: dict[str, int] = field(default_factory=dict)
     unlocked_eggs: list[str] = field(default_factory=list)
     food_coma_hallway: bool = False
+    # MGM Rewards buffet comp: each credit pays for one food course.
+    buffet_comp_credits: int = 0
 
 
 @dataclass
@@ -236,10 +240,6 @@ _ITEMS_BY_ID = {
 }
 
 
-def default_dining_state() -> DiningState:
-    return DiningState()
-
-
 def ensure_dining(session: PlayerSession) -> DiningState:
     if not hasattr(session, "dining") or session.dining is None:
         session.dining = DiningState()
@@ -256,6 +256,7 @@ def attach_dining_to_session(session: PlayerSession, data: dict | None = None) -
         venue_high_scores=dict(raw.get("venue_high_scores", raw.get("venueHighScores", {}))),
         unlocked_eggs=list(raw.get("unlocked_eggs", raw.get("unlockedEggs", []))),
         food_coma_hallway=bool(raw.get("food_coma_hallway", raw.get("foodComaHallway", False))),
+        buffet_comp_credits=max(0, int(raw.get("buffet_comp_credits", raw.get("buffetCompCredits", 0)) or 0)),
     )
     return session.dining
 
@@ -346,7 +347,7 @@ def order_and_consume(
     pace: str = "pace",
     rng: Callable[[], float] | None = None,
 ) -> DiningResult:
-    rng = rng or random.random
+    rng = rng or SECURE_RANDOM.random
     if sitting.busted or sitting.closed:
         return DiningResult(ok=False, message="This sitting is over — settle the tab.")
     if sitting.pending_encounter:
@@ -363,10 +364,14 @@ def order_and_consume(
     item = entry[0]
     venue = get_venue(sitting.venue_id)
     assert venue is not None
-    if not session.wallet.debit(item["price"], "dining", f"{item['name']} @ {venue['name']}"):
+    dining_state = ensure_dining(session)
+    use_buffet_comp = dining_state.buffet_comp_credits > 0 and item["kind"] == "food"
+    if use_buffet_comp:
+        dining_state.buffet_comp_credits -= 1
+    elif not session.wallet.debit(item["price"], "dining", f"{item['name']} @ {venue['name']}"):
         return DiningResult(ok=False, message=f"Insufficient chips — {item['name']} is ${item['price']:,}.")
 
-    sitting.tab += item["price"]
+    sitting.tab += 0 if use_buffet_comp else item["price"]
     sitting.ordered_ids.append(item_id)
 
     satiation = int(item.get("satiation", 8))
@@ -374,16 +379,16 @@ def order_and_consume(
     score_gain = int(item.get("prestige", 1))
 
     if pace == "pace":
-        satiation = round(satiation * 0.7)
+        satiation = round_half_up(satiation * 0.7)
         composure_delta = 5
         message = f"You pace yourself through {item['name']}."
     elif pace == "clean_plate":
-        satiation = round(satiation * 1.05)
+        satiation = round_half_up(satiation * 1.05)
         score_gain += int(item.get("prestige", 1)) * 2
         composure_delta = -3
         message = f"You clean the plate — {item['name']} doesn't stand a chance."
     else:  # chase_shots
-        satiation = round(satiation * 0.55)
+        satiation = round_half_up(satiation * 0.55)
         composure_delta = -10
         score_gain += 5
         sitting.drinks_this_sitting += 1
@@ -457,7 +462,7 @@ def resolve_encounter(session: PlayerSession, sitting: DiningSitting, choice_id:
 def settle_sitting(session: PlayerSession, sitting: DiningSitting, tip_percent: int = 18) -> DiningResult:
     if sitting.closed:
         return DiningResult(ok=True, message="Tab already closed.", total=sitting.tab, score=sitting.score)
-    tip = max(0, round(sitting.tab * (min(30, max(0, tip_percent)) / 100)))
+    tip = max(0, round_half_up(sitting.tab * (min(30, max(0, tip_percent)) / 100)))
     if tip > 0 and session.wallet.debit(tip, "dining", "Dining tip"):
         sitting.tab += tip
     dining = ensure_dining(session)

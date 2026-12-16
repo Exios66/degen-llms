@@ -3,8 +3,7 @@ from __future__ import annotations
 from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
 
-from blackjack.bankroll import clamp_bet, compute_bot_bet
-from blackjack.cards import Card, Rank
+from blackjack.bankroll import compute_bot_bet
 from blackjack.config import GameConfig
 from blackjack.hand import Hand
 from blackjack.rules import Action, TableState, legal_actions
@@ -22,10 +21,6 @@ class PlayerHandState:
         if not self.hands:
             return None
         return self.hands[self.current_hand_index]
-
-    def all_finished(self) -> bool:
-        return all(h.is_finished or h.is_surrendered or h.is_bust for h in self.hands)
-
 
 class Player(ABC):
     def __init__(self, name: str, seat: int, bankroll: int) -> None:
@@ -109,6 +104,34 @@ class HumanPlayer(Player):
         return self._prompt_action(hand, legal, is_first_action)
 
 
+def basic_strategy_decision(
+    player: Player,
+    hand: Hand,
+    state: TableState,
+    config: GameConfig,
+    *,
+    is_first_action: bool,
+) -> Action:
+    """Basic-strategy play for ``hand`` among the actions legal for ``player``."""
+    legal = legal_actions(
+        hand,
+        state,
+        config,
+        is_first_action=is_first_action,
+        player_bankroll=player.bankroll,
+        num_active_hands=len(player.round_state.hands),
+    )
+    pair_rank = hand.cards[0].rank if hand.is_pair else None
+    return basic_strategy_action(
+        hand.value,
+        state.dealer_up_card,  # type: ignore[arg-type]
+        is_soft=hand.is_soft,
+        is_pair=hand.is_pair,
+        pair_rank=pair_rank,
+        legal=legal,
+    )
+
+
 class SimulatedPlayer(Player):
     def place_bet(self, config: GameConfig) -> int:
         return compute_bot_bet(self.bankroll, config)
@@ -124,20 +147,4 @@ class SimulatedPlayer(Player):
         *,
         is_first_action: bool,
     ) -> Action:
-        legal = legal_actions(
-            hand,
-            state,
-            config,
-            is_first_action=is_first_action,
-            player_bankroll=self.bankroll,
-            num_active_hands=len(self.round_state.hands),
-        )
-        pair_rank = hand.cards[0].rank if hand.is_pair else None
-        return basic_strategy_action(
-            hand.value,
-            state.dealer_up_card,  # type: ignore[arg-type]
-            is_soft=hand.is_soft,
-            is_pair=hand.is_pair,
-            pair_rank=pair_rank,
-            legal=legal,
-        )
+        return basic_strategy_decision(self, hand, state, config, is_first_action=is_first_action)

@@ -1,10 +1,11 @@
-from unittest.mock import MagicMock, patch
+from unittest.mock import patch
 
 from blackjack.config import GameConfig
 from blackjack.main import run_game
 
 
-def test_rounds_mode_auto_bets_minimum() -> None:
+def test_rounds_mode_auto_plays_every_round_at_minimum() -> None:
+    """--rounds N is a hands-off demo: min bets, no 'Play another hand?' prompt."""
     config = GameConfig(starting_bankroll=500, min_bet=10, max_bet=100, num_decks=1, num_bots=0)
 
     with patch("blackjack.main.Table") as mock_table_cls, patch(
@@ -29,4 +30,20 @@ def test_rounds_mode_auto_bets_minimum() -> None:
 
     prompt_bet = mock_human._prompt_bet
     assert prompt_bet(500, config) == 10
-    assert mock_table.play_round.call_count == 1
+    assert mock_human._prompt_insurance(5) is False
+    assert mock_table.play_round.call_count == 5
+    mock_display.prompt_continue.assert_not_called()
+
+
+def test_rounds_mode_runs_without_any_input(monkeypatch, capsys) -> None:
+    """End to end: a real table finishes N hands with no input at all."""
+    from blackjack.main import main
+
+    def no_input(_prompt=""):
+        raise AssertionError("--rounds must not prompt")
+
+    monkeypatch.setattr("builtins.input", no_input)
+    main(["--quick", "--bots", "2", "--rounds", "6", "--no-color", "--ascii"])
+    out = capsys.readouterr().out
+    assert out.count("RESULTS") == 6
+    assert "Completed 6 round(s)." in out

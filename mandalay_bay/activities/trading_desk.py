@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 from mandalay_bay.activities.base import Activity, ActivityInfo
-from mandalay_bay.pending_refunds import refund_slips, refund_trading_positions
+from mandalay_bay.pending_refunds import refund_trading_positions
 from mandalay_bay.session import PlayerSession
 from mandalay_bay.trading_desk import (
     drift_spot,
@@ -20,7 +20,7 @@ class TradingDeskActivity(Activity):
         id="trading_desk",
         name="Mandalay Markets",
         floor="Trading Floor",
-        description="Futures and call/put options on NYSE, commodities, and crypto.",
+        description="Futures and call/put options on NYSE equities, commodities, and crypto contracts.",
         min_bet=25,
     )
 

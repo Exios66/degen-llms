@@ -13,22 +13,12 @@ export async function loadCatalog() {
   return catalogCache;
 }
 
-export function loadCatalogSync(catalog) {
-  catalogCache = catalog;
-  return catalog;
-}
-
 export async function loadSportsScenarios() {
   if (scenariosCache) return scenariosCache;
   const res = await fetch(SCENARIOS_PATH);
   if (!res.ok) throw new Error(`Failed to load sports scenarios: ${res.status}`);
   scenariosCache = await res.json();
   return scenariosCache;
-}
-
-export function loadSportsScenariosSync(data) {
-  scenariosCache = data;
-  return data;
 }
 
 /** Materialize a stored scenario into a live board event. */
@@ -358,20 +348,4 @@ export function simulateEventOutcome(catalog, event, options = {}) {
   event.status = "final";
   event.settled = true;
   return event;
-}
-
-export function applyLiveFixture(event, fixture) {
-  const updated = { ...event, ...fixture, live: true };
-  if (fixture.homeScore != null) updated.homeScore = fixture.homeScore;
-  if (fixture.awayScore != null) updated.awayScore = fixture.awayScore;
-  if (fixture.status) updated.status = fixture.status;
-  if (fixture.homeScore != null && fixture.awayScore != null) {
-    updated.winner = fixture.homeScore > fixture.awayScore
-      ? updated.home
-      : fixture.awayScore > fixture.homeScore
-        ? updated.away
-        : null;
-    updated.settled = fixture.status === "final";
-  }
-  return updated;
 }

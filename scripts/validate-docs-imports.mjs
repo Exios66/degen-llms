@@ -41,6 +41,30 @@ for (const file of walkJs(docsJs)) {
 }
 if (!failed) ok("no inline ?v= imports in docs/js");
 
+// 1b) Outcome rolls use crypto.getRandomValues (docs/js/secure-random.js).
+// Math.random() may only remain where it is cosmetic; each allowed file has
+// an exact count so a new gameplay roll cannot slip in beside the old ones.
+const COSMETIC_MATH_RANDOM = {
+  "docs/js/arcade/gfx/fx.js": 6, // particle spread / speed / size jitter
+  "docs/js/arcade/games/showgirlBeat.js": 2, // screen-shake offsets
+  "docs/js/arcade/games/neonInvaders.js": 1, // background star twinkle phase
+  "docs/js/dealers.js": 1, // dealer quip text pick
+  "docs/js/phone-contacts.js": 1, // phone message id suffix
+};
+{
+  let rngFailures = 0;
+  for (const file of walkJs(docsJs)) {
+    const rel = path.relative(root, file).split(path.sep).join("/");
+    const count = (fs.readFileSync(file, "utf8").match(/Math\.random\(/g) ?? []).length;
+    const allowed = COSMETIC_MATH_RANDOM[rel] ?? 0;
+    if (count !== allowed) {
+      rngFailures += 1;
+      fail(`${rel} has ${count} Math.random() call(s); expected ${allowed}. Route outcome rolls through secure-random.js (or update the cosmetic allowlist with a reason).`);
+    }
+  }
+  if (!rngFailures) ok("Math.random() only in the cosmetic allowlist");
+}
+
 // 2) esbuild bundle — catches missing exports/paths across full graph.
 const bundleOut = path.join(root, ".tmp-validate-app-bundle.js");
 try {

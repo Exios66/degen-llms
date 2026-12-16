@@ -363,11 +363,3 @@ export function pickQuip(dealer, kind) {
   if (!pool?.length) return dealer.tagline;
   return pool[Math.floor(Math.random() * pool.length)];
 }
-
-/**
- * @param {string} dealerId
- * @returns {DealerProfile | undefined}
- */
-export function getDealerById(dealerId) {
-  return DEALER_ROSTER.find((d) => d.id === dealerId);
-}

@@ -26,21 +26,6 @@ export function drawPixels(ctx, x, y, grid, palette, scale = 2) {
   }
 }
 
-/**
- * Neon glow without relying solely on shadowBlur (expensive / soft).
- * Draws expanding translucent rects then the core fill.
- */
-export function drawNeonRect(ctx, x, y, w, h, color, glow = 3) {
-  for (let i = glow; i >= 1; i -= 1) {
-    ctx.fillStyle = withAlpha(color, 0.08 + (glow - i) * 0.06);
-    ctx.fillRect(x - i, y - i, w + i * 2, h + i * 2);
-  }
-  ctx.fillStyle = color;
-  ctx.fillRect(x, y, w, h);
-  ctx.fillStyle = withAlpha("#ffffff", 0.35);
-  ctx.fillRect(x + 1, y + 1, Math.max(1, w - 2), 2);
-}
-
 /** Soft neon ellipse / orb. */
 export function drawNeonOrb(ctx, cx, cy, r, color) {
   for (let i = 3; i >= 1; i -= 1) {

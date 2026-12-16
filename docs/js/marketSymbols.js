@@ -15,11 +15,6 @@ export async function loadMarketSymbols() {
   return symbolsCache;
 }
 
-export function loadMarketSymbolsSync(data) {
-  symbolsCache = data;
-  return data;
-}
-
 /** Unique underlyings from the trading catalog (futures marks). */
 export function underlyingsFromCatalog(catalog) {
   const map = new Map();

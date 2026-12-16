@@ -391,7 +391,3 @@ export function applyIntoxicationEffects(session, opts = {}) {
     clearSettleTimer();
   }
 }
-
-export function isConsumableItem(itemId) {
-  return Boolean(potencyFor(itemId));
-}

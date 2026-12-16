@@ -3,6 +3,7 @@
  * Mirrors the pixel RPG intro cadence: cinematic hold → fade out → save library.
  */
 import { CASINO_NAME } from "../core.js";
+import { PARODY_DISCLAIMER } from "./site-credits.js";
 
 const INTRO_AUTO_MS = 3400;
 const INTRO_OUT_MS = 480;
@@ -76,6 +77,7 @@ export function buildTitleSceneRenderer(ctx, opts) {
                 className: "cabinet-title-hint",
                 textContent: TOUCH ? "Tap to enter the floor" : "Press Start · Enter or click",
               }),
+              el("p", { className: "cabinet-title-disclaimer", textContent: PARODY_DISCLAIMER }),
             ]),
             el("div", { className: "cabinet-title-suits", "aria-hidden": "true" }, [
               el("span", { className: "suit suit-a", textContent: "♠" }),

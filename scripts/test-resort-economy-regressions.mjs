@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { createSlot, loadSlot, PlayerSession, saveSlot } from "../docs/js/core.js";
 import { buildFolioLines, ensureHotel, upgradeRoom } from "../docs/js/hotel.js";
-import { makeRoomDecision } from "../docs/js/room-amenities.js";
+import { getRoomAmenitiesSummary, makeRoomDecision } from "../docs/js/room-amenities.js";
 import {
   createBarRound,
   ensureBar,
@@ -11,6 +11,8 @@ import {
 } from "../docs/js/bar.js";
 import { ensurePoolComplex, playRingToss } from "../docs/js/pool-complex.js";
 import { applyPhoneEffect } from "../docs/js/phone-contacts.js";
+import { maybePitBossTopUp, TIER_EXPERIENCE } from "../docs/js/rewards-perks.js";
+import { TransactionKind } from "../docs/js/core.js";
 
 const storage = new Map();
 globalThis.localStorage = {
@@ -121,6 +123,42 @@ test("a rejected ring toss does not grant wave-pool progress", () => {
   session.wallet.credit(1_000, "test", "stack");
   assert.equal(playRingToss(session, 10, 0).ok, true);
   assert.equal(ensurePoolComplex(session).visitedZones.includes("wave_pool"), true);
+});
+
+test("pit-boss comps pay only pit games, follow the tier roll, and never exceed the loss", () => {
+  const session = new PlayerSession({ chips: 1_000 });
+  session.rewards = { ...(session.rewards ?? {}), lifetimeWagered: 1_000_000 };
+  const chairman = TIER_EXPERIENCE.chairman;
+  const before = session.wallet.balance;
+
+  // Roll above the tier chance, a winning sitting, or a non-pit venue: no comp.
+  assert.equal(maybePitBossTopUp(session, "blackjack", 5_000, chairman.pitTopupChance), null);
+  assert.equal(maybePitBossTopUp(session, "blackjack", 0, 0), null);
+  assert.equal(maybePitBossTopUp(session, "sportsbook", 5_000, 0), null);
+  assert.equal(session.wallet.balance, before);
+
+  const comp = maybePitBossTopUp(session, "craps", 50_000, 0);
+  assert.ok(comp, "a winning roll on a pit game comps chips");
+  assert.equal(comp.amount, chairman.pitTopupMin);
+  assert.equal(session.wallet.balance, before + comp.amount);
+  const tx = session.wallet.transactions.at(-1);
+  assert.equal(tx.kind, TransactionKind.COMP, "comps are not booked as wins");
+  assert.equal(tx.activity, "pit_boss");
+  assert.match(comp.line, /Pit boss comp/);
+
+  const capped = maybePitBossTopUp(session, "slots", 10, chairman.pitTopupChance / 2);
+  assert.equal(capped.amount, 10, "the comp is capped at the loss");
+
+  const sapphire = new PlayerSession({ chips: 1_000 });
+  assert.equal(maybePitBossTopUp(sapphire, "roulette", 5_000, 0), null);
+});
+
+test("the in-room summary shows no developer stub copy", () => {
+  const session = new PlayerSession({ chips: 1_000 });
+  const hotel = ensureHotel(session);
+  const summary = getRoomAmenitiesSummary(hotel);
+  assert.doesNotMatch(summary, /world phase|Use session/i);
+  assert.equal(summary, "The room awaits your bad decisions.");
 });
 
 console.log(`${cases} resort economy regression cases passed.`);

@@ -4,6 +4,7 @@
  */
 
 import { recordConsumption, getIntoxicationLevel, isHeightenedIntoxication } from "./intoxication-effects.js";
+import { secureRandom } from "./secure-random.js";
 
 export const FULLNESS_MAX = 100;
 export const COMPOSURE_MAX = 100;
@@ -311,10 +312,6 @@ export function getVenueById(venueId) {
   return VENUES_BY_ID[venueId] ?? null;
 }
 
-export function getMenuItem(itemId) {
-  return ITEMS_BY_ID[itemId]?.item ?? null;
-}
-
 export function createSitting(venueId) {
   return {
     venueId,
@@ -403,7 +400,7 @@ function applyEffect(session, sitting, effect = {}) {
   return notes;
 }
 
-function pickEncounter(sitting, session, rng = Math.random) {
+function pickEncounter(sitting, session, rng = secureRandom) {
   const pool = DINING_ENCOUNTERS.filter((e) => sitting.drinksThisSitting >= e.minDrinks);
   if (!pool.length) return null;
   const total = pool.reduce((s, e) => s + e.weight, 0);
@@ -419,7 +416,7 @@ function pickEncounter(sitting, session, rng = Math.random) {
  * Order and consume an item with a pacing choice.
  * @param {"pace" | "clean_plate" | "chase_shots"} pace
  */
-export function orderAndConsume(session, sitting, itemId, pace = "pace", rng = Math.random) {
+export function orderAndConsume(session, sitting, itemId, pace = "pace", rng = secureRandom) {
   if (sitting.busted || sitting.closed) {
     return { ok: false, message: "This sitting is over — settle the tab." };
   }
@@ -533,10 +530,6 @@ export function resolveEncounter(session, sitting, choiceId) {
   sitting.pendingEncounter = null;
   sitting.lastMessage = `${pending.title}: ${choice.label}. ${notes.join(" · ") || "Moment passes."}`;
   return { ok: true, message: sitting.lastMessage, notes };
-}
-
-export function dismissEncounter(session, sitting) {
-  return resolveEncounter(session, sitting, sitting.pendingEncounter?.choices?.[0]?.id ?? "pass");
 }
 
 /**

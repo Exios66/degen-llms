@@ -23,11 +23,6 @@ export async function loadTradingCatalog() {
   return catalogCache;
 }
 
-export function loadTradingCatalogSync(data) {
-  catalogCache = data;
-  return data;
-}
-
 export function filterContracts(contracts, { assetClass = "all", instrument = "all" } = {}) {
   return contracts.filter((c) => {
     if (assetClass !== "all" && c.assetClass !== assetClass) return false;

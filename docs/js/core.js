@@ -1,3 +1,4 @@
+import { secureRandom, secureRandomInt } from "./secure-random.js";
 import { attachRewardsToSession } from "./rewards.js";
 import { attachHotelToSession } from "./hotel.js";
 import { attachAmenitiesToSession } from "./casino-amenities.js";
@@ -157,6 +158,8 @@ export const TransactionKind = {
   WIN: "win",
   PUSH: "push",
   REFUND: "refund",
+  /** Promotional chips (pit-boss free play): not a win, not a buy-in. */
+  COMP: "comp",
 };
 
 export function fmtChips(amount) {
@@ -169,12 +172,7 @@ export function signedChips(value) {
   return fmtChips(0);
 }
 
-export function secureRandomInt(min, max) {
-  const range = max - min + 1;
-  const buf = new Uint32Array(1);
-  crypto.getRandomValues(buf);
-  return min + (buf[0] % range);
-}
+export { secureRandom, secureRandomInt };
 
 export function fisherYatesShuffle(arr) {
   for (let i = arr.length - 1; i > 0; i--) {
@@ -669,7 +667,7 @@ export const ACTIVITIES = {
     name: "Texas Hold'em",
     floor: "Table Games",
     minBet: 10,
-    description: "Full Hold'em vs AI opponents — pre-flop through showdown with UCI hand rankings.",
+    description: "No-limit Hold'em vs 4 AI opponents — full streets through showdown.",
   },
   roulette: {
     id: "roulette",
@@ -690,14 +688,14 @@ export const ACTIVITIES = {
     name: "Mandalay Bay Slots",
     floor: "Slot Machines",
     minBet: 1,
-    description: "Nearly 1,000 reel games from penny slots to high-limit progressives.",
+    description: "37 three-reel and video cabinets, from penny slots to linked progressives.",
   },
   lottery: {
     id: "lottery",
     name: "Mandalay Lottery",
     floor: "Lottery Counter",
     minBet: 2,
-    description: "Pick 3/4, Mega jackpot draws, and instant scratchers.",
+    description: "Pick 3/4, Mega/Powerball jackpot draws, and instant scratchers.",
   },
   sportsbook: {
     id: "sportsbook",

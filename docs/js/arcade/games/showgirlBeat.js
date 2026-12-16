@@ -2,9 +2,10 @@
 
 import { ARCADE_W as W, ARCADE_H as H, setupArcadeCanvas } from "../gfx/display.js";
 import { fillDither, fillStripeShade } from "../gfx/pixel.js";
-import { pulse01, easeOutBack } from "../gfx/anim.js";
+import { easeOutBack } from "../gfx/anim.js";
 import { createParticlePool } from "../gfx/fx.js";
 import { drawShowgirl, drawDrumPad, drawNoteOrb } from "../gfx/sprites.js";
+import { secureRandomInt } from "../../secure-random.js";
 
 export function createShowgirlBeat(canvas, api) {
   const ctx = setupArcadeCanvas(canvas);
@@ -30,7 +31,7 @@ export function createShowgirlBeat(canvas, api) {
 
   function newSequence() {
     const len = Math.min(3 + round, 7);
-    sequence = Array.from({ length: len }, () => Math.floor(Math.random() * 3));
+    sequence = Array.from({ length: len }, () => secureRandomInt(0, 2));
     step = 0;
   }
 

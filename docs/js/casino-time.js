@@ -12,10 +12,6 @@ export function stopCasinoClock() {
   casinoClockStart = null;
 }
 
-export function isCasinoClockRunning() {
-  return casinoClockStart != null;
-}
-
 /** @param {import("./core.js").PlayerSession} session */
 export function getCasinoTimeMs(session) {
   const stored = session.casinoTimeMs ?? 0;

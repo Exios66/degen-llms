@@ -151,22 +151,3 @@ export function createCardSpriteRow(cards, opts = {}) {
   lastRowSigs.set(rowId, nextSigs.join(","));
   return row;
 }
-
-/** Reset animation memory (e.g. when leaving a table). */
-export function resetCardSpriteRowMemory(rowId) {
-  if (rowId == null) lastRowSigs.clear();
-  else lastRowSigs.delete(rowId);
-}
-
-/**
- * HTML string variant for overlays that still use innerHTML composition.
- * Prefer createCardSpriteRow / createPlayingCardEl when possible.
- */
-export function playingCardHtml(card, opts = {}) {
-  const el = createPlayingCardEl(card, opts);
-  return el.outerHTML;
-}
-
-export function cardSpriteRowHtml(cards, opts = {}) {
-  return createCardSpriteRow(cards, opts).outerHTML;
-}

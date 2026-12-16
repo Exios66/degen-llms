@@ -202,8 +202,11 @@ export function buildSportsbookRenderers(ctx) {
       }
     }
 
+    // Option 4 only appears when a next slate would actually differ.
+    const canRotateSlate = runtime.sportsbook.canRotateSlate();
     const menuItems = runtime.sportsbook.activeTab === "sports"
-      ? ["Place sports wager", "Build parlay (2–4 legs)", "Settle all open positions", "Next scenario slate"]
+      ? ["Place sports wager", "Build parlay (2–4 legs)", "Settle all open positions",
+        ...(canRotateSlate ? ["Next scenario slate"] : [])]
       : ["Place prediction contract", "Refresh market prices", "Next prediction slate", "Settle all open positions"];
 
     return el("div", { className: "panel" }, [
@@ -219,6 +222,9 @@ export function buildSportsbookRenderers(ctx) {
       el("div", { className: "sportsbook-tabs" }, [tabSports, tabPredictions]),
       el("p", { className: "subtitle", textContent: runtime.sportsbook.activeTab === "sports" ? "Today's Board" : "Prediction Markets" }),
       board,
+      runtime.sportsbook.activeTab === "sports" && !canRotateSlate
+        ? el("p", { className: "dim", textContent: "Tonight's whale card is the only slate at the salon desk." })
+        : null,
       pendingEl,
       menu(menuItems, "Sports Book:", (choice) => {
         if (choice === 0) { leaveSportsbook(); return; }
@@ -226,7 +232,7 @@ export function buildSportsbookRenderers(ctx) {
           if (choice === 1) pushView("sportsbook-wager");
           else if (choice === 2) pushView("sportsbook-parlay");
           else if (choice === 3) pushView("sportsbook-settle");
-          else if (choice === 4) {
+          else if (choice === 4 && canRotateSlate) {
             runtime.sportsbook.refreshBoard(true);
             persist();
             render();

@@ -53,11 +53,34 @@ export function buildGentlemansClubRenderers(ctx) {
     ]);
   }
 
+  // Club actions re-render the whole view, so their result lines live in the
+  // shared runtime (newest last) instead of a log node that render() discards.
+  const CLUB_LOG_MAX = 6;
+  const localRuntime = {};
+
+  function clubLog() {
+    const runtime = ctx.runtime ?? localRuntime;
+    runtime.clubLog ??= [];
+    return runtime.clubLog;
+  }
+
   function logLine(log, result) {
-    log.appendChild(el("div", {
-      className: `line ${result.ok ? "success" : "error"}`,
-      textContent: result.message,
-    }));
+    if (!result?.message) return;
+    const lines = clubLog();
+    lines.push({ ok: Boolean(result.ok), message: result.message });
+    if (lines.length > CLUB_LOG_MAX) lines.splice(0, lines.length - CLUB_LOG_MAX);
+    log.appendChild(logEntry(lines.at(-1)));
+  }
+
+  function logEntry(entry) {
+    return el("div", {
+      className: `line ${entry.ok ? "success" : "error"}`,
+      textContent: entry.message,
+    });
+  }
+
+  function logArea() {
+    return el("div", { className: "log-area", "aria-live": "polite" }, clubLog().map(logEntry));
   }
 
   function renderClubHub() {
@@ -78,6 +101,7 @@ export function buildGentlemansClubRenderers(ctx) {
     }
 
     markClubVisit(session());
+    clubLog().length = 0;
     recordActivityVisit?.("gentlemans_club");
     persist?.();
     const sum = clubSummary(session());
@@ -112,7 +136,7 @@ export function buildGentlemansClubRenderers(ctx) {
   }
 
   function renderRain() {
-    const log = el("div", { className: "log-area" });
+    const log = logArea();
     return el("div", {}, [
       statusBanner(),
       banner("Make It Rain"),
@@ -153,7 +177,7 @@ export function buildGentlemansClubRenderers(ctx) {
         el("button", { className: "btn", textContent: "Back", onclick: () => goBack() }),
       ]);
     }
-    const log = el("div", { className: "log-area" });
+    const log = logArea();
     return el("div", {}, [
       statusBanner(),
       banner("The Ledger Bar"),
@@ -204,7 +228,7 @@ export function buildGentlemansClubRenderers(ctx) {
         el("button", { className: "btn", textContent: "Back", onclick: () => navigateTo("gentlemans-club-encounters") }),
       ]);
     }
-    const log = el("div", { className: "log-area" });
+    const log = logArea();
     return el("div", {}, [
       statusBanner(),
       banner(enc.name),
@@ -252,7 +276,7 @@ export function buildGentlemansClubRenderers(ctx) {
   }
 
   function renderMinigame({ gameId }) {
-    const log = el("div", { className: "log-area" });
+    const log = logArea();
 
     if (gameId === "tip_cascade") {
       let meter = 0;

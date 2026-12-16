@@ -2,8 +2,6 @@ import { secureRandomInt, fmtChips } from "./core.js";
 import { recordConsumption } from "./intoxication-effects.js";
 import { ensureHotel, isNetPositive, getRoomType } from "./hotel.js";
 import { resortRequirementsMet, hintForEvent, getSessionTierIndex } from "./resort-bridge.js";
-import { tierIndex } from "./rewards-perks.js";
-import { tierForWagered } from "./rewards.js";
 import { getWorldPhase } from "./world-cycle.js";
 
 /** @typedef {{ ok: boolean, message: string, unlock?: string }} AmenityResult */
@@ -384,8 +382,6 @@ export const ROOM_EVENTS = {
   },
 };
 
-const RESORT_TIME_LABELS = ["Dawn over the bay", "Midday chlorination", "Neon dusk", "2 AM clarity"];
-
 function defaultRoomAmenities(overrides = {}) {
   return {
     tvChannel: overrides.tvChannel ?? null,
@@ -461,21 +457,10 @@ export function filterMinibarItems(session, hotel) {
   return Object.values(MINIBAR_ITEMS).filter((item) => amenityAllowed(session, hotel, item));
 }
 
-export function getResortTimeOfDay(hotel) {
-  void hotel;
-  return { slot: 0, label: "Use session for world phase" };
-}
-
 /** @param {import("./core.js").PlayerSession} session */
 export function getSessionResortPhase(session) {
   const phase = getWorldPhase(session);
   return { slot: phase.id, label: phase.label };
-}
-
-export function advanceResortTime(hotel, steps = 1) {
-  void hotel;
-  void steps;
-  return { slot: 0, label: "Time advances with the real-world clock (2h = 1 day)" };
 }
 
 function eventRequirementsMet(session, hotel, event) {
@@ -645,20 +630,14 @@ export function getUnlockedEvents(hotel) {
   return ra.unlockedEvents.map((id) => ROOM_EVENTS[id]).filter(Boolean);
 }
 
-export function getLockedEvents(hotel) {
-  const ra = ensureRoomAmenities(hotel);
-  return Object.values(ROOM_EVENTS).filter((e) => !ra.unlockedEvents.includes(e.id));
-}
-
 export function getEventHint(eventId) {
   return hintForEvent(eventId);
 }
 
 export function getRoomAmenitiesSummary(hotel) {
   const ra = ensureRoomAmenities(hotel);
+  // The world-cycle box beside this summary already shows the resort phase.
   const parts = [];
-  const time = getResortTimeOfDay(hotel);
-  parts.push(time.label);
   if (ra.tvChannel) {
     const ch = TV_CHANNELS[ra.tvChannel];
     parts.push(`TV: ${ch?.label ?? ra.tvChannel}`);

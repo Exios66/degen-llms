@@ -67,7 +67,9 @@ export function machineGameNav(activeGame) {
     ["roulette", "ROULETTE"],
     ["craps", "CRAPS"],
   ];
-  return el("div", { className: "machine-game-nav" }, tabs.map(([id, label]) =>
+  // A static readout of the table family (the current game highlighted), not
+  // navigation: switching games mid-hand would need the hub's settle flow.
+  return el("div", { className: "machine-game-nav", "aria-hidden": "true" }, tabs.map(([id, label]) =>
     el("span", {
       className: `machine-game-tab${id === activeGame ? " machine-game-tab--active" : ""}`,
       textContent: label,
@@ -141,23 +143,36 @@ export function createViewStack({ persist = () => {}, render = () => {}, initial
  */
 export function createShell(ctx) {
   let statusMessage = null;
+  // Side notes (e.g. a pit-boss comp) that ride along with whatever status the
+  // caller shows next instead of being overwritten by it; once displayed, the
+  // next status message retires them.
+  let statusNotes = [];
 
   function showStatus(text, type = "success") {
+    statusNotes = statusNotes.filter((note) => !note.shown);
     statusMessage = { text, type };
     ctx.render();
   }
 
+  function addStatusNote(text) {
+    if (text) statusNotes.push({ text, shown: false });
+  }
+
   function clearStatus() {
     statusMessage = null;
+    statusNotes = [];
   }
 
   function statusBanner() {
-    if (!statusMessage) return null;
+    if (!statusMessage && !statusNotes.length) return null;
+    const type = statusMessage?.type ?? "success";
+    for (const note of statusNotes) note.shown = true;
+    const text = [statusMessage?.text, ...statusNotes.map((note) => note.text)].filter(Boolean).join(" · ");
     return el("div", {
-      className: `status-banner ${statusMessage.type}`,
+      className: `status-banner ${type}`,
       role: "status",
     }, [
-      el("span", { textContent: statusMessage.text }),
+      el("span", { textContent: text }),
       el("button", {
         className: "status-dismiss",
         textContent: "×",
@@ -247,6 +262,7 @@ export function createShell(ctx) {
     machineGameNav,
     machineLog,
     showStatus,
+    addStatusNote,
     clearStatus,
     statusBanner,
     chipLine,
@@ -264,6 +280,7 @@ export function createRuntime(overrides = {}) {
     stakeTier: null,
     venue: null,
     salonActivityMin: null,
+    clubLog: [],
     activeTableDealer: null,
     sportsbook: null,
     tradingDesk: null,

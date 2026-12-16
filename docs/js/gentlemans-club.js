@@ -7,6 +7,7 @@ import { recordConsumption } from "./intoxication-effects.js";
 import { adjustRapport } from "./phone-rapport.js";
 import { tierForWagered } from "./rewards.js";
 import { getEffectiveLifetimeWagered, getSessionTierIndex } from "./resort-bridge.js";
+import { secureRandom, secureRandomInt } from "./secure-random.js";
 
 /** @readonly */
 export const CLUB_NAME = "The Velvet Ledger";
@@ -130,7 +131,7 @@ export const CLUB_MINIGAMES = [
 ];
 
 function rnd(a, b) {
-  return a + Math.floor(Math.random() * (b - a + 1));
+  return secureRandomInt(a, b);
 }
 
 function ensureRpgFlags(session) {
@@ -202,7 +203,7 @@ export function makeItRain(session, tierId) {
 
   let tipBack = 0;
   let egg = null;
-  if (Math.random() < tier.tipChance) {
+  if (secureRandom() < tier.tipChance) {
     tipBack = rnd(tier.tipBack[0], tier.tipBack[1]);
     session.wallet.credit(tipBack, "gentlemans_club", "Crowd tips back");
   }

@@ -6,9 +6,11 @@ import {
   createGuestSession, PlayerSession, formatPlayTimeSummary, formatSaveSlotPlayTimes, getCasinoTimeMs,
 } from "./core.js";
 import { startCasinoClock, stopCasinoClock } from "./casino-time.js";
+import { parseLaunchChips } from "./chip-limits.js";
 import { formatVegasClockLabel } from "./vegas-time.js";
 import { onActivityVisit, syncContactIntros, onSessionSwing } from "./phone-contacts.js";
 import { applyIntoxicationEffects } from "./intoxication-effects.js";
+import { maybePitBossTopUp } from "./rewards-perks.js";
 
 window.addEventListener("mandalay:intoxication-settled", () => {
   persist();
@@ -47,8 +49,13 @@ import { buildVenueRenderers } from "./ui/venue-renderers.js";
 import { buildGentlemansClubRenderers } from "./ui/gentlemans-club-renderers.js";
 import { buildCashierRenderers } from "./ui/cashier-renderers.js";
 import { buildMetaRenderers } from "./ui/meta-renderers.js";
+import { buildGuideRenderers } from "./ui/guide-renderers.js";
+import { siteCredits } from "./ui/site-credits.js";
 
-const META_VIEWS = new Set(["title-intro", "save-picker", "save-create", "save-delete"]);
+const META_VIEWS = new Set(["title-intro", "save-picker", "save-create", "save-delete", "farewell", "casino-guide"]);
+
+/** A bare `?view=` link (no guest/slot) waits here until a visit starts. */
+let pendingDeepView = null;
 
 const app = document.getElementById("app");
 
@@ -87,7 +94,7 @@ const ctx = {
 };
 
 const shell = createShell(ctx);
-const { el, banner, menu, chipLine, statusBanner, showStatus, clearStatus, dealerPanel, videoMachine, machineLog, cardRow, cardTile, formatCardLabel } = shell;
+const { el, banner, menu, chipLine, statusBanner, showStatus, addStatusNote, clearStatus, dealerPanel, videoMachine, machineLog, cardRow, cardTile, formatCardLabel } = shell;
 Object.assign(ctx, shell);
 
 const skipTitle = shouldSkipCasinoTitle();
@@ -164,6 +171,13 @@ function recordActivityResult(activity, net, bets = 1) {
   session.recordResult(activity, net, bets);
   onSessionSwing(session, activity, net);
   clearActivityVisit(activity);
+  // Leaving a pit game down is the loss-settlement moment the rewards-tier
+  // pit-boss line promises a comp for.
+  const comp = net < 0 ? maybePitBossTopUp(session, activity, -net) : null;
+  if (comp) {
+    addStatusNote(comp.line);
+    rewardsPhone?.tracker.pushNotification("Pit Boss", comp.line);
+  }
 }
 
 function mountRewardsPhone() {
@@ -361,6 +375,9 @@ function enterCasino(nextSession) {
   syncContactIntros(nextSession);
   applyIntoxicationEffects(session);
   render();
+  const deepView = pendingDeepView;
+  pendingDeepView = null;
+  if (deepView) applyDeepView(deepView);
 }
 
 function returnToSavePicker() {
@@ -458,6 +475,12 @@ function renderSavePicker() {
       el("p", { className: "subtitle", textContent: "Save Library" }),
       el("p", { className: "dim", textContent: "Select a save slot to continue, create a new visit, or play as a guest:" }),
       el("p", { className: "dim", textContent: "Save slots are shared with Pixel RPG mode — wallet, hotel, and MGM Rewards carry over." }),
+      pendingDeepView
+        ? el("p", {
+          className: "success deep-link-hint",
+          textContent: `Pick a save or play as a guest — you'll go straight to ${pendingDeepView.replace(/-/g, " ")}.`,
+        })
+        : null,
     ]),
   ]);
 
@@ -491,7 +514,8 @@ function renderSavePicker() {
 
   const guestIdx = allSlots.length;
   const deleteIdx = allSlots.length + 1;
-  const exitIdx = allSlots.length + 2;
+  const guideIdx = allSlots.length + 2;
+  const exitIdx = allSlots.length + 3;
 
   menuList.appendChild(el("li", {}, [
     el("button", {
@@ -509,17 +533,16 @@ function renderSavePicker() {
   ]));
   menuList.appendChild(el("li", {}, [
     el("button", {
+      className: "menu-btn",
+      innerHTML: `<span class="num">${guideIdx + 1})</span> Casino Guide — rules & controls`,
+      onclick: () => pushView("casino-guide"),
+    }),
+  ]));
+  menuList.appendChild(el("li", {}, [
+    el("button", {
       className: "menu-btn back",
       innerHTML: `<span class="num">${exitIdx + 1})</span> Exit without playing`,
-      onclick: () => {
-        app.innerHTML = "";
-        app.appendChild(el("div", { className: "loading-screen" }, [
-          banner(CASINO_NAME),
-          el("p", { className: "subtitle", textContent: "See you next time" }),
-          el("p", { className: "dim", textContent: "Reload the page to return to the save library." }),
-          el("p", { className: "footer-note", textContent: `${CASINO_NAME} — digital casino` }),
-        ]));
-      },
+      onclick: () => pushView("farewell"),
     }),
   ]));
 
@@ -547,6 +570,7 @@ function renderSavePicker() {
   }
 
   panel.appendChild(el("p", { className: "footer-note", textContent: "Your most recent saves appear at the top of the library. Chips, hotel, and rewards sync between terminal and RPG." }));
+  container.appendChild(siteCredits(el));
   return container;
 
   function handleSlotChoice(slot) {
@@ -558,6 +582,24 @@ function renderSavePicker() {
     }
     pushView("save-create", { slotId: slot.slotId });
   }
+}
+
+function renderFarewell() {
+  return el("div", { className: "panel loading-screen" }, [
+    banner(CASINO_NAME),
+    el("p", { className: "subtitle", textContent: "See you next time" }),
+    el("p", { className: "dim", textContent: "The chips stay where you left them. The house always remembers." }),
+    el("ul", { className: "menu-list" }, [
+      el("li", {}, [
+        el("button", {
+          className: "menu-btn back",
+          innerHTML: '<span class="num">0)</span> Back to the save library',
+          onclick: () => { popToView("save-picker"); render(); },
+        }),
+      ]),
+    ]),
+    siteCredits(el),
+  ]);
 }
 
 function renderSaveCreate({ slotId }) {
@@ -644,21 +686,23 @@ function renderHub() {
   const dest = getCurrentDestination(session);
   const away = isAwayFromHome(session);
   const showLimo = away || isLimoUnlocked(session);
-  const floors = [
-    ...FLOOR_ORDER,
-    "Cashier",
-    "Private Offshore Account",
-    "Staff Manifest",
-    "Player Stats",
-    "Save Game",
-    "Exit to Hotel",
-    "Pool Complex — Mandalay Beach",
-    "Casino Amenities",
-    ...(showLimo ? ["Strip Ride — Limo / Uber / Lyft"] : []),
-    "Explore Resort (RPG)",
-    "Leave Casino",
+  // Keyed entries keep each option's action next to its label, so inserting a
+  // menu item cannot shift the numbers of the ones after it.
+  const entries = [
+    ...FLOOR_ORDER.map((floor) => ({ label: `Explore ${floor}`, run: () => pushView("floor", { floor }) })),
+    { label: "Cashier", run: () => pushView("cashier") },
+    { label: "Private Offshore Account", run: () => pushView("bank-account") },
+    { label: "Staff Manifest", run: () => pushView("staff-manifest") },
+    { label: "Player Stats", run: () => pushView("stats") },
+    { label: "Save Game", run: saveGame },
+    { label: "Exit to Hotel", run: () => { ensureHotel(session); pushView("hotel-lobby"); } },
+    { label: "Pool Complex — Mandalay Beach", run: () => { if (!openPoolComplexVisual("hub")) pushView("pool-complex"); } },
+    { label: "Casino Amenities", run: () => pushView("casino-floor") },
+    ...(showLimo ? [{ label: "Strip Ride — Limo / Uber / Lyft", run: () => pushView("strip-limo") }] : []),
+    { label: "Explore Resort (RPG)", run: exploreRpg },
+    { label: "Casino Guide — rules & controls", run: () => pushView("casino-guide") },
+    { label: "Leave Casino", run: () => pushView("leave") },
   ];
-  const options = floors.map((f) => (FLOOR_ORDER.includes(f) ? `Explore ${f}` : f));
 
   const wrap = el("div", {}, [
     statusBanner(),
@@ -667,11 +711,11 @@ function renderHub() {
     away
       ? el("span", { className: "strip-away-badge", textContent: `Visiting · ${dest.shortName}` })
       : null,
+    // The settings bar above already shows the save slot and the Vegas clock.
     session.slotId != null
-      ? el("p", { className: "dim", textContent: `Save: ${session.slotLabel || `Slot ${session.slotId}`}` })
+      ? null
       : el("p", { className: "dim", textContent: "Guest visit — progress is not saved" }),
     el("p", { className: "welcome-line", textContent: `Welcome, ${session.playerName}` }),
-    el("p", { className: "dim", textContent: formatVegasClockLabel() }),
     el("p", { className: "dim", textContent: dest.tagline }),
     chipLine(),
     el("div", { className: "hub-features panel" }, [
@@ -689,10 +733,10 @@ function renderHub() {
     el("div", { className: "panel" }, [
       el("p", { className: "subtitle", textContent: "Choose your adventure:" }),
       el("ul", { className: "menu-list" }, [
-        ...options.map((opt, i) => el("li", {}, [
+        ...entries.map((entry, i) => el("li", {}, [
           el("button", {
             className: "menu-btn",
-            innerHTML: `<span class="num">${i + 1})</span> ${opt}`,
+            innerHTML: `<span class="num">${i + 1})</span> ${entry.label}`,
             onclick: () => handleChoice(i + 1),
           }),
         ])),
@@ -705,7 +749,9 @@ function renderHub() {
         ]),
       ]),
     ]),
+    el("p", { className: "dim key-hint", textContent: "Keys: 1–9 pick · 0 / Esc back · P rewards phone" }),
     el("p", { className: "footer-note", textContent: session.slotId != null ? "Play in your browser — session saved locally" : "Guest mode — use Save Game or pick a slot to persist progress" }),
+    siteCredits(el, { rpgHref: rpgHref() }),
   ]);
   return wrap;
 
@@ -724,42 +770,27 @@ function renderHub() {
       returnToSavePicker();
       return;
     }
-    const limoOffset = showLimo ? 1 : 0;
-    if (choice <= FLOOR_ORDER.length) {
-      pushView("floor", { floor: FLOOR_ORDER[choice - 1] });
-    } else if (choice === FLOOR_ORDER.length + 1) {
-      pushView("cashier");
-    } else if (choice === FLOOR_ORDER.length + 2) {
-      pushView("bank-account");
-    } else if (choice === FLOOR_ORDER.length + 3) {
-      pushView("staff-manifest");
-    } else if (choice === FLOOR_ORDER.length + 4) {
-      pushView("stats");
-    } else if (choice === FLOOR_ORDER.length + 5) {
-      if (session.slotId != null) {
-        persist();
-        showStatus(`Game saved to ${session.slotLabel || `Slot ${session.slotId}`}.`);
-      } else {
-        showStatus("No save slot active — pick a slot at entry or play as guest.", "error");
-      }
-    } else if (choice === FLOOR_ORDER.length + 6) {
-      ensureHotel(session);
-      pushView("hotel-lobby");
-    } else if (choice === FLOOR_ORDER.length + 7) {
-      if (!openPoolComplexVisual("hub")) pushView("pool-complex");
-    } else if (choice === FLOOR_ORDER.length + 8) {
-      pushView("casino-floor");
-    } else if (showLimo && choice === FLOOR_ORDER.length + 9) {
-      pushView("strip-limo");
-    } else if (choice === FLOOR_ORDER.length + 9 + limoOffset) {
+    entries[choice - 1]?.run();
+  }
+
+  function saveGame() {
+    if (session.slotId != null) {
       persist();
-      const rpgUrl = session.slotId != null
-        ? `./rpg/?slot=${session.slotId}&skipIntro=1`
-        : "./rpg/?guest=1";
-      window.location.href = rpgUrl;
+      showStatus(`Game saved to ${session.slotLabel || `Slot ${session.slotId}`}.`);
     } else {
-      pushView("leave");
+      showStatus("No save slot active — pick a slot at entry or play as guest.", "error");
     }
+  }
+
+  function rpgHref() {
+    return session.slotId != null
+      ? `./rpg/?slot=${session.slotId}&skipIntro=1`
+      : "./rpg/?guest=1";
+  }
+
+  function exploreRpg() {
+    persist();
+    window.location.href = rpgHref();
   }
 }
 
@@ -789,6 +820,7 @@ function renderFloor({ floor }) {
   ]));
 
   return el("div", {}, [
+    statusBanner(),
     banner(isAwayFromHome(session) ? `${dest.shortName} · ${floor}` : `${floor}`),
     chipLine(),
     el("div", { className: "panel" }, [
@@ -893,6 +925,7 @@ const venueRenderers = buildVenueRenderers(ctx);
 const gentlemansClubRenderers = buildGentlemansClubRenderers(ctx);
 const cashierRenderers = buildCashierRenderers(ctx);
 const metaRenderers = buildMetaRenderers(ctx);
+const guideRenderers = buildGuideRenderers(ctx);
 const crapsRenderers = buildCrapsRenderers(ctx);
 const lotteryRenderers = buildLotteryRenderers(ctx);
 const renderTitleIntro = buildTitleSceneRenderer(ctx, {
@@ -907,6 +940,7 @@ const RENDERERS = {
   "save-picker": renderSavePicker,
   "save-create": renderSaveCreate,
   "save-delete": renderSaveDelete,
+  farewell: renderFarewell,
   hub: renderHub,
   floor: renderFloor,
   leave: renderLeave,
@@ -923,6 +957,7 @@ const RENDERERS = {
   ...gentlemansClubRenderers,
   ...cashierRenderers,
   ...metaRenderers,
+  ...guideRenderers,
   ...hotelRenderers,
   ...stripLimoRenderers,
   ...poolRenderers,
@@ -930,17 +965,43 @@ const RENDERERS = {
   "not-found": renderNotFound,
 };
 
+/**
+ * render() rebuilds #app, which drops keyboard focus to <body>. When the
+ * player was interacting inside #app (click, Tab, or a number key), put focus
+ * back on the same control — by label, then by position — or on the first
+ * menu option of a new screen. Renders that happen while focus is elsewhere
+ * (timers, overlays) leave focus alone.
+ */
+function captureAppFocus() {
+  const active = document.activeElement;
+  if (!(active instanceof HTMLElement) || !app.contains(active) || active.tagName !== "BUTTON") return null;
+  const buttons = [...app.querySelectorAll("button")];
+  return { view: viewStack.at(-1)?.name, index: buttons.indexOf(active), label: active.textContent };
+}
+
+function restoreAppFocus(prev) {
+  if (!prev) return;
+  const buttons = [...app.querySelectorAll("button")].filter((b) => !b.disabled);
+  const sameView = prev.view === viewStack.at(-1)?.name;
+  const target = (sameView && (buttons.find((b) => b.textContent === prev.label) ?? buttons[prev.index]))
+    || app.querySelector(".menu-btn:not([disabled])")
+    || buttons[0];
+  target?.focus({ preventScroll: true });
+}
+
 function render() {
   ensureStripTravel(session);
   applyDestinationTheme(session);
   const current = viewStack[viewStack.length - 1] ?? { name: "hub", data: {} };
   const fn = RENDERERS[current.name];
+  const focusBefore = captureAppFocus();
   app.innerHTML = "";
   if (fn) {
     app.appendChild(fn(current.data));
   } else {
     app.appendChild(renderNotFound({ requestedView: current.name }));
   }
+  restoreAppFocus(focusBefore);
   const reduceMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
   const slotsSpinning = runtime.slots?.spinning === true;
   const rouletteSpinning = runtime.roulette?.spinning === true;
@@ -971,34 +1032,43 @@ function applyDeepView(deepView) {
     }
     return;
   }
-  if (RENDERERS[deepView]) {
-    // Data-backed views need their payload. The floor list defaults to the
-    // first floor; a bare save-create deep link must not render a form for
-    // "Slot undefined" — that target slot is the payload, so land on the
-    // picker where the flow starts.
-    if (deepView === "floor") {
-      const floor = params.get("floor") ?? "";
-      pushView("floor", { floor: FLOOR_ORDER.includes(floor) ? floor : FLOOR_ORDER[0] });
-      return;
-    }
-    if (deepView === "save-create") {
-      pushView("save-picker");
-      return;
-    }
-    pushView(deepView, {});
+  if (!RENDERERS[deepView]) {
+    // A mistyped or retired link gets the themed "wrong floor" screen
+    // instead of silently landing on the hub.
+    pushView("not-found", { requestedView: deepView });
+    return;
   }
+  // Data-backed views need their payload. The floor list defaults to the
+  // first floor; a bare save-create deep link must not render a form for
+  // "Slot undefined" — that target slot is the payload, so land on the
+  // picker where the flow starts.
+  if (deepView === "floor") {
+    const floor = params.get("floor") ?? "";
+    pushView("floor", { floor: FLOOR_ORDER.includes(floor) ? floor : FLOOR_ORDER[0] });
+    return;
+  }
+  if (deepView === "save-create") {
+    pushView("save-picker");
+    return;
+  }
+  pushView(deepView, {});
 }
 
 function applyLaunchParams() {
   const params = new URLSearchParams(window.location.search);
+  // enterCasino() opens the requested ?view= once the visit exists.
+  pendingDeepView = params.get("view") || null;
   if (params.get("guest") === "1") {
     enterCasino(createGuestSession({
       playerName: params.get("name") || "Guest",
-      chips: Math.max(0, parseInt(params.get("chips") || "1000", 10)),
+      chips: parseLaunchChips(params.get("chips")),
     }));
-    applyDeepView(params.get("view"));
     return true;
   }
+  // A shared link like ?view=hotel-lobby (no guest/slot) has no visit yet:
+  // keep the destination pending until the visitor picks a save or plays as
+  // a guest. Save-library screens are already where that link starts.
+  if (META_VIEWS.has(pendingDeepView)) pendingDeepView = null;
   const slotParam = params.get("slot");
   if (slotParam) {
     const slotId = parseInt(slotParam, 10);
@@ -1010,7 +1080,6 @@ function applyLaunchParams() {
       const loaded = loadSlot(slotId);
       if (loaded) {
         enterCasino(loaded);
-        applyDeepView(params.get("view"));
         return true;
       }
       pushView("save-create", { slotId });
@@ -1034,10 +1103,41 @@ if (!applyLaunchParams()) {
   loadBundledHorseNames();
 }
 
+const OVERLAY_ROOT_IDS = ["arcade-overlay", "dining-overlay", "bar-overlay", "pool-overlay", "balcony-smoke-overlay"];
+
+function overlayOwnsKeys() {
+  if (rewardsPhone?.isOpen()) return true;
+  return OVERLAY_ROOT_IDS.some((id) => document.getElementById(id)?.getAttribute("aria-hidden") === "false");
+}
+
+/** Visible numbered menu option in #app whose label starts with `${digit})`. */
+function menuButtonForKey(key) {
+  const buttons = [...app.querySelectorAll(".menu-btn")].filter((b) => !b.disabled && b.offsetParent !== null);
+  if (key === "0" || key === "Escape") {
+    return buttons.find((b) => b.querySelector(".num")?.textContent.trim() === "0)")
+      ?? buttons.find((b) => b.classList.contains("back"))
+      ?? [...app.querySelectorAll("button")].find((b) => !b.disabled && /^back\b/i.test(b.textContent.trim()));
+  }
+  return buttons.find((b) => b.querySelector(".num")?.textContent.trim() === `${key})`);
+}
+
+/** Number keys drive the numbered terminal menus: 1–9 pick, 0 / Esc go back. */
+function handleMenuKey(e) {
+  if (!/^[0-9]$/.test(e.key) && e.key !== "Escape") return false;
+  if (viewStack.at(-1)?.name === "title-intro" || overlayOwnsKeys()) return false;
+  const button = menuButtonForKey(e.key);
+  if (!button) return false;
+  e.preventDefault();
+  button.focus({ preventScroll: true });
+  button.click();
+  return true;
+}
+
 document.addEventListener("keydown", (e) => {
   // Text entry and modified shortcuts belong to the focused control, not the casino.
   if (e.target instanceof Element && (e.target.closest("input, textarea, select, [contenteditable]:not([contenteditable='false'])"))) return;
   if (e.altKey || e.ctrlKey || e.metaKey || e.repeat) return;
+  if (handleMenuKey(e)) return;
   if (e.key === "p" || e.key === "P") {
     const inCasino = isInCasinoView();
     const blackjackNeedsP = viewStack.at(-1)?.name === "blackjack-play" && runtime.blackjackGame?.pendingAction;

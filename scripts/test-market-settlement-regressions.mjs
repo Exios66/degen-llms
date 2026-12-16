@@ -9,6 +9,7 @@ import { settleTicket } from "../docs/js/horse_racing.js";
 import { settleDressageTicket, settleJumperTicket } from "../docs/js/equestrian.js";
 import { resolvePick3, resolvePick4, resolveMega, validateMegaPicks, settlePendingLottery, scratchPrize } from "../docs/js/lottery.js";
 import { PlayerSession } from "../docs/js/core.js";
+import { SALON_SPORTS_SCENARIOS } from "../docs/js/salon-exclusives.js";
 
 let cases = 0;
 const test = (name, run) => { run(); cases++; console.log(`PASS ${name}`); };
@@ -176,6 +177,18 @@ test("scratch prize boundaries match the published weights", () => {
   assert.equal(scratchPrize(tiers, 0.5499), 0);
   assert.equal(scratchPrize(tiers, 0.55), 100);
   assert.equal(scratchPrize(tiers, 0.9999), 100);
+});
+
+test("next scenario slate is offered only when it would deal a new board", () => {
+  const main = new SportsbookState();
+  main.scenarioDb = scenarioDb;
+  assert.equal(main.canRotateSlate(), true, "main floor DB holds more than one board");
+  const salon = new SportsbookState();
+  salon.loadSalonBoard(SALON_SPORTS_SCENARIOS);
+  const before = salon.events.map((e) => e.scenarioId ?? e.label);
+  salon.refreshBoard(true);
+  assert.deepEqual(salon.events.map((e) => e.scenarioId ?? e.label), before, "salon card wraps to itself");
+  assert.equal(salon.canRotateSlate(), false, "so the salon desk hides the no-op option");
 });
 
 console.log(`${cases} market and wagering regression cases passed.`);

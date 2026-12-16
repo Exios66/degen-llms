@@ -58,7 +58,7 @@ TERMINAL_FLOWS = [
     ("dining", "hotel-dining", [".dining-card .btn.primary, .menu-list li:nth-child(1) .menu-btn"]),
     ("stake-tier", "hub", [
         '.menu-btn:has-text("Explore Slot Machines")',
-        '.menu-btn:has-text("Mandalay BaySlots")',
+        '.menu-btn:has-text("Mandalay Bay Slots")',
         '.menu-btn:has-text("Penny & Low Limit")',
     ]),
 ]

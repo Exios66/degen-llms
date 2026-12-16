@@ -848,11 +848,3 @@ export function getThread(session, contactId) {
 export function easterEggCount(session) {
   return ensurePhoneBook(session)?.easterEggs?.length ?? 0;
 }
-
-export function listEasterEggs(session) {
-  return [...(ensurePhoneBook(session)?.easterEggs ?? [])];
-}
-
-// Legacy exports for tests / external references
-export const TEXT_OPTIONS = {};
-export const CALL_SCRIPTS = {};

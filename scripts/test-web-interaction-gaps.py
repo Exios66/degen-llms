@@ -1,13 +1,19 @@
 #!/usr/bin/env python3
 """Browser regressions for interaction gaps the walkthrough suites leave open.
 
-Covers three confirmed defects:
+Covers confirmed defects (the terminal cases are listed at the bottom):
   * the Konami easter egg was unreachable because Phaser drops keydowns for
     captured arrow keys (the overworld now tracks it on the window event);
   * save creation accepted negative/huge starting chips and threw an uncaught
     ChipWallet error instead of rejecting the form;
   * the RPG's hosted High Limit Salon offered blackjack, hold'em, and roulette
-    entries the host had no renderer for, so the screen closed instantly.
+    entries the host had no renderer for, so the screen closed instantly;
+  * web terminal: junk ?chips= crashed boot; bare ?view= links were dropped and
+    unknown views fell through to the hub; number keys did nothing and focus
+    fell to <body> after every render; Velvet Ledger results vanished on
+    re-render; "Exit without playing" stranded the visitor; the blackjack
+    betting prompt had no Leave button; there was no in-app guide or project
+    credits; and 404.html lost its styles under nested URLs.
 
 Run with: python3 scripts/test-web-interaction-gaps.py
 """
@@ -183,6 +189,177 @@ def main() -> int:
              and "Private driver" in room_phone["text"],
              f"active={room_phone['active']} view={room_phone['view']!r}", errors)
         page.evaluate("() => { const h = window.__rpg.terminalHost; if (h.isActive()) h.close(); }")
+
+        # ── Web terminal: launch params ──────────────────────────────────────
+        context, page, errors = new_page()
+
+        def boot(query: str) -> str:
+            page.goto(f"{base}/index.html?{query}", wait_until="load")
+            page.wait_for_function("window.__casinoReady === true", timeout=15000)
+            page.wait_for_timeout(150)
+            return page.inner_text("#app")
+
+        boot("guest=1&chips=abc")
+        chips = page.locator(".chip-line").first.inner_text()
+        step("guest-junk-chips-boots", chips == "Floor chips: $1,000", f"chip line={chips!r}", errors)
+        boot("guest=1&chips=99999999999999")
+        chips = page.locator(".chip-line").first.inner_text()
+        step("guest-chips-capped", chips == "Floor chips: $1,000,000", f"chip line={chips!r}", errors)
+
+        text = boot("skipIntro=1&view=hotel-lobby")
+        step("bare-view-waits-on-library", "Save Library" in text and "hotel lobby" in text,
+             f"text={text[:160]!r}", errors)
+        page.click("#app .menu-btn:has-text('Play without saving')")
+        page.wait_for_timeout(300)
+        text = page.inner_text("#app")
+        step("bare-view-opens-after-guest", "Hotel" in page.locator("#app .banner h1").first.inner_text(),
+             f"banner={page.locator('#app .banner h1').first.inner_text()!r}", errors)
+        text = boot("guest=1&view=no-such-floor")
+        step("unknown-view-wrong-floor", "WRONG FLOOR" in text and "no-such-floor" in text,
+             f"text={text[:120]!r}", errors)
+        context.close()
+
+        # ── Web terminal: number-key menus and focus ─────────────────────────
+        context, page, errors = new_page()
+        page.goto(f"{base}/index.html?guest=1&chips=5000", wait_until="load")
+        page.wait_for_function("window.__casinoReady === true")
+        page.keyboard.press("1")
+        page.wait_for_timeout(200)
+        banner = page.locator("#app .banner h1").first.inner_text()
+        focused = page.evaluate("() => document.activeElement?.classList.contains('menu-btn')")
+        step("key-1-opens-floor", banner == "Table Games" and focused,
+             f"banner={banner!r} focus-on-menu={focused}", errors)
+        page.keyboard.press("Escape")
+        page.wait_for_timeout(200)
+        text = page.inner_text("#app")
+        step("key-esc-goes-back", "Choose your adventure" in text, f"text={text[:120]!r}", errors)
+        page.keyboard.press("Tab")
+        page.keyboard.press("0")
+        page.wait_for_timeout(200)
+        step("key-0-leaves-hub", "Save Library" in page.inner_text("#app"), "0 did not back out of the hub", errors)
+        page.goto(f"{base}/index.html?slot=4&new=1", wait_until="load")
+        page.wait_for_function("window.__casinoReady === true")
+        page.locator("input[type=text]").first.fill("")
+        page.locator("input[type=text]").first.type("1203")
+        page.wait_for_timeout(150)
+        typed = page.locator("input[type=text]").first.input_value()
+        step("digits-stay-in-inputs", typed == "1203" and "New Save" in page.inner_text("#app"),
+             f"input={typed!r}", errors)
+        context.close()
+
+        # ── Web terminal: guide, credits, farewell ───────────────────────────
+        context, page, errors = new_page()
+        page.goto(f"{base}/index.html?skipIntro=1", wait_until="load")
+        page.wait_for_function("window.__casinoReady === true")
+        hrefs = page.eval_on_selector_all(".site-credits a", "els => els.map(a => a.getAttribute('href'))")
+        credits = page.locator(".site-credits").inner_text()
+        step("library-credits",
+             "https://github.com/Exios66/degen-llms" in hrefs and "./rpg/" in hrefs
+             and "not affiliated with or endorsed by MGM Resorts" in credits,
+             f"hrefs={hrefs} credits={credits[:80]!r}", errors)
+        page.click("#app .menu-btn:has-text('Exit without playing')")
+        page.wait_for_timeout(200)
+        back = page.locator("#app .menu-btn:has-text('Back to the save library')")
+        step("farewell-has-way-back", back.count() == 1, "farewell screen has no way back", errors)
+        back.click()
+        page.wait_for_timeout(200)
+        step("farewell-returns-to-library", "Save Library" in page.inner_text("#app"), "did not return", errors)
+        page.goto(f"{base}/index.html?guest=1", wait_until="load")
+        page.wait_for_function("window.__casinoReady === true")
+        page.click("#app .menu-btn:has-text('Casino Guide')")
+        page.wait_for_timeout(200)
+        sections = page.locator(".casino-guide .guide-section").count()
+        guide = page.locator(".casino-guide").text_content()
+        step("guide-from-hub", sections >= 8 and "Blackjack" in guide and "Press P" in guide,
+             f"sections={sections}", errors)
+        page.keyboard.press("0")
+        page.wait_for_timeout(200)
+        step("guide-back-to-hub", "Choose your adventure" in page.inner_text("#app"), "guide Back failed", errors)
+        hub_links = page.eval_on_selector_all(".site-credits a", "els => els.map(a => a.getAttribute('href'))")
+        step("hub-credits", any(h.startswith("./rpg/") for h in hub_links)
+             and "https://github.com/Exios66/degen-llms" in hub_links, f"hrefs={hub_links}", errors)
+        context.close()
+
+        # ── Web terminal: blackjack bet prompt can leave the table ───────────
+        context, page, errors = new_page()
+        page.goto(f"{base}/index.html?guest=1&chips=5000&view=blackjack-menu", wait_until="load")
+        page.wait_for_function("window.__casinoReady === true")
+        page.locator("#app .menu-btn").first.click()
+        page.wait_for_timeout(300)
+        leave = page.get_by_role("button", name="Leave table", exact=True)
+        has_leave = leave.count() == 1 and page.get_by_role("button", name="Deal").count() == 1
+        if has_leave:
+            leave.click()
+            page.wait_for_timeout(250)
+        step("blackjack-bet-leave", has_leave and "Table Games" in page.inner_text("#app"),
+             f"leave buttons={leave.count()}", errors)
+        context.close()
+
+        # ── Web terminal: Velvet Ledger results survive the re-render ────────
+        context, page, errors = new_page()
+        page.goto(f"{base}/index.html?skipIntro=1", wait_until="load")
+        page.wait_for_function("window.__casinoReady === true")
+        page.evaluate("""async () => {
+          const core = await import('./js/core.js');
+          core.deleteSlot(5);
+          const s = core.createSlot(5, { playerName: 'Club', chips: 500000 });
+          s.rewards = s.rewards || {};
+          s.rewards.lifetimeWagered = 1200000;
+          core.saveSlot(s);
+        }""")
+        page.goto(f"{base}/index.html?slot=5&view=gentlemans-club-rain", wait_until="load")
+        page.wait_for_function("window.__casinoReady === true")
+        page.locator("#app .menu-btn").filter(has_text="$").first.click()
+        page.wait_for_timeout(300)
+        log = page.locator("#app .log-area").inner_text().strip()
+        step("club-rain-result-shown", bool(log), "log area empty after Make it rain", errors)
+        page.goto(f"{base}/index.html?slot=5&view=gentlemans-club-encounters", wait_until="load")
+        page.wait_for_function("window.__casinoReady === true")
+        page.locator("#app .menu-btn").first.click()
+        page.wait_for_timeout(200)
+        page.locator("#app .menu-btn").first.click()
+        page.wait_for_timeout(300)
+        log = page.locator("#app .log-area").inner_text().strip()
+        step("club-encounter-result-shown", bool(log), "log area empty after an encounter choice", errors)
+        page.evaluate("async () => (await import('./js/core.js')).deleteSlot(5)")
+        context.close()
+
+        # ── 404.html resolves assets from the site root under nested URLs ────
+        # GitHub Pages serves 404.html at whatever path was missing; check it
+        # both at a local root and under a *.github.io project path.
+        docs = Path(__file__).resolve().parents[1] / "docs"
+        not_found = (docs / "404.html").read_text()
+
+        def error_page_router(origin: str, root: str, missing: str):
+            def handle(route):
+                url = route.request.url
+                if url == missing:
+                    return route.fulfill(status=404, body=not_found, content_type="text/html")
+                if origin != base and url.startswith(origin + root):
+                    target = docs / url.split(root, 1)[1].split("?")[0]
+                    if target.is_file():
+                        return route.fulfill(status=200, path=str(target))
+                    return route.fulfill(status=404, body="missing")
+                if "fonts.googleapis.com" in url or "fonts.gstatic.com" in url:
+                    return route.abort()
+                return route.fallback()
+            return handle
+
+        context = browser.new_context()
+        for origin, root in ((base, "/"), ("https://exios66.github.io", "/degen-llms/")):
+            page = context.new_page()
+            missing = f"{origin}{root}rpg/maps/no-such-page"
+            page.route("**/*", error_page_router(origin, root, missing))
+            bad: list[str] = []
+            page.on("response", lambda r: bad.append(r.url) if r.status >= 400 and not r.url.endswith("no-such-page") else None)
+            page.goto(missing, wait_until="load")
+            bg = page.evaluate("() => getComputedStyle(document.body).backgroundColor")
+            links = page.evaluate("() => [...document.querySelectorAll('.error-actions a')].map(a => a.href)")
+            step(f"404-nested{root.rstrip('/').replace('/', '-') or '-root'}",
+                 bg != "rgba(0, 0, 0, 0)" and not bad and links == [f"{origin}{root}", f"{origin}{root}rpg/"],
+                 f"bg={bg} bad={bad[:2]} links={links}", [])
+            page.close()
+        context.close()
 
         browser.close()
         context.close()

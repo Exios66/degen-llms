@@ -56,9 +56,14 @@ export class RhythmOverlay extends OverlayBase {
     super.close();
   }
 
-  /** 1 / 2 / 3 play Kick / Snare / Hat while it is the player's turn. */
+  /**
+   * 1 / 2 / 3 play Kick / Snare / Hat while it is the player's turn. A held
+   * key's auto-repeat and modifier combos (Ctrl+1 switches browser tabs) are
+   * not beats.
+   */
   _handleKey(ev) {
     if (!this._active || this.phase !== "input") return;
+    if (ev.repeat || ev.ctrlKey || ev.metaKey || ev.altKey) return;
     const pad = ["1", "2", "3"].indexOf(ev.key);
     if (pad < 0) return;
     ev.preventDefault();

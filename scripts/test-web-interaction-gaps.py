@@ -13,7 +13,9 @@ Covers confirmed defects (the terminal cases are listed at the bottom):
     fell to <body> after every render; Velvet Ledger results vanished on
     re-render; "Exit without playing" stranded the visitor; the blackjack
     betting prompt had no Leave button; there was no in-app guide or project
-    credits; and 404.html lost its styles under nested URLs.
+    credits; and 404.html lost its styles under nested URLs. The parody
+    disclaimer must stay legible (AA contrast, 12px on phones) and the active
+    game tab's underline must not run under the separator before it.
 
 Run with: python3 scripts/test-web-interaction-gaps.py
 """
@@ -26,6 +28,21 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from smoke_test_helpers import free_port, serve  # noqa: E402
 
 IGNORED = ("favicon", "ERR_CONNECTION", "Failed to load resource: net::ERR", "AudioContext")
+
+
+def parse_rgb(css: str) -> tuple[float, float, float]:
+    """'rgb(1, 2, 3)' or 'rgba(1, 2, 3, 1)' -> (1, 2, 3)."""
+    parts = css[css.index("(") + 1 : css.index(")")].split(",")
+    return tuple(float(p) for p in parts[:3])  # type: ignore[return-value]
+
+
+def contrast(fg: tuple[float, float, float], bg: tuple[float, float, float]) -> float:
+    """WCAG 2 contrast ratio between two sRGB colors."""
+    def lum(rgb: tuple[float, float, float]) -> float:
+        lin = [c / 255 / 12.92 if c / 255 <= 0.03928 else ((c / 255 + 0.055) / 1.055) ** 2.4 for c in rgb]
+        return 0.2126 * lin[0] + 0.7152 * lin[1] + 0.0722 * lin[2]
+    hi, lo = sorted((lum(fg), lum(bg)), reverse=True)
+    return (hi + 0.05) / (lo + 0.05)
 
 
 def main() -> int:
@@ -280,6 +297,45 @@ def main() -> int:
              and "https://github.com/Exios66/degen-llms" in hub_links, f"hrefs={hub_links}", errors)
         context.close()
 
+        # ── Web terminal: disclaimer legibility, game-tab separator ──────────
+        # The parody disclaimer was ~2.6:1 grey at ~9px on phones, and the
+        # active game tab's underline ran under the "·" separator before it.
+        context = browser.new_context(viewport={"width": 390, "height": 844}, is_mobile=True)
+        page = context.new_page()
+        errors = []
+        page.on("pageerror", lambda e, errors=errors: errors.append(f"pageerror: {e}"))
+        page.goto(f"{base}/index.html", wait_until="load")
+        page.wait_for_selector(".cabinet-title-disclaimer", state="attached", timeout=10000)
+        probe = """sel => {
+            const el = document.querySelector(sel);
+            const cs = getComputedStyle(el);
+            return { color: cs.color, opacity: Number(cs.opacity), px: parseFloat(cs.fontSize) };
+        }"""
+        title = page.evaluate(probe, ".cabinet-title-disclaimer")
+        page.goto(f"{base}/index.html?skipIntro=1", wait_until="load")
+        page.wait_for_function("window.__casinoReady === true")
+        footer = page.evaluate(probe, ".site-credits-disclaimer")
+        bg = parse_rgb("rgb(10, 14, 20)")  # --bg behind both lines
+        for name, got in (("title", title), ("footer", footer)):
+            ratio = contrast(parse_rgb(got["color"]), bg)
+            step(f"disclaimer-legible-{name}",
+                 got["opacity"] == 1 and ratio >= 4.5 and got["px"] >= 12,
+                 f"{got} contrast={ratio:.2f}", errors)
+        page.goto(f"{base}/index.html?guest=1&chips=5000&view=roulette", wait_until="load")
+        page.wait_for_function("window.__casinoReady === true")
+        sep = page.evaluate("""() => {
+            const active = document.querySelector('.machine-game-tab--active');
+            if (!active || !active.previousElementSibling) return null;
+            const before = getComputedStyle(active, '::before');
+            return { content: before.content, display: before.display,
+                     underline: getComputedStyle(active).textDecorationLine };
+        }""")
+        step("game-tab-separator-not-underlined",
+             sep is not None and sep["content"] == '"·"' and sep["display"] == "inline-block"
+             and sep["underline"] == "underline",
+             f"separator={sep}", errors)
+        context.close()
+
         # ── Web terminal: blackjack bet prompt can leave the table ───────────
         context, page, errors = new_page()
         page.goto(f"{base}/index.html?guest=1&chips=5000&view=blackjack-menu", wait_until="load")
@@ -351,7 +407,10 @@ def main() -> int:
             missing = f"{origin}{root}rpg/maps/no-such-page"
             page.route("**/*", error_page_router(origin, root, missing))
             bad: list[str] = []
-            page.on("response", lambda r: bad.append(r.url) if r.status >= 400 and not r.url.endswith("no-such-page") else None)
+            page.on(
+                "response",
+                lambda r, bad=bad: bad.append(r.url) if r.status >= 400 and not r.url.endswith("no-such-page") else None,
+            )
             page.goto(missing, wait_until="load")
             bg = page.evaluate("() => getComputedStyle(document.body).backgroundColor")
             links = page.evaluate("() => [...document.querySelectorAll('.error-actions a')].map(a => a.href)")

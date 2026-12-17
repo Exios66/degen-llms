@@ -400,9 +400,23 @@ body {
 
 .rhythm-pad {
   min-height: 56px;
+  font-family: inherit;
   font-size: 10px;
+  background: var(--bg);
+  color: var(--text);
   border: 3px solid var(--border);
+  cursor: pointer;
   transition: background-color 80ms, transform 80ms;
+}
+
+.rhythm-pad:hover:not(:disabled),
+.rhythm-pad:focus-visible {
+  border-color: var(--gold);
+  color: var(--gold);
+}
+
+.rhythm-pad:disabled {
+  cursor: default;
 }
 
 .rhythm-pad--lit {
@@ -1071,13 +1085,20 @@ body {
   max-width: 46em;
   margin: 10px auto 0;
   text-align: center;
-  color: var(--dim);
+  /* Lighter than --dim: small text needs 4.5:1 on the panel and the intro glow. */
+  color: #a6957f;
   font-family: var(--font-mono, "JetBrains Mono", monospace);
   font-size: 11px;
   line-height: 1.4;
 }
 
-.character-creator__archetype-locked {
+/* The intro fades the disclaimer in after the title, like the "press Enter" hint. */
+.title-intro .title-disclaimer {
+  animation: titleFadeUp 0.6s ease 1.35s both;
+}
+
+.character-creator__archetype-locked,
+.character-creator__archetype-hint {
   margin: 0;
   font-family: var(--font-mono, "JetBrains Mono", monospace);
   font-size: 12px;

@@ -1,6 +1,11 @@
 #!/usr/bin/env node
-/** Export slot machine catalog from docs/js/slots.js for Python parity sync. */
-import { readFileSync, writeFileSync } from "node:fs";
+/**
+ * Export slot machine catalog from docs/js/slots.js for Python parity sync.
+ *
+ *   node scripts/export_slots_catalog.mjs          rewrite mandalay_bay/data/slots_catalog.json
+ *   node scripts/export_slots_catalog.mjs --check  exit 1 (writing nothing) if that file is stale
+ */
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -28,5 +33,19 @@ const out = mod.MACHINES.map((m) => ({
   destinationId: m.destinationId ?? null,
   homeOnly: Boolean(m.homeOnly),
 }));
-writeFileSync(join(root, "mandalay_bay/data/slots_catalog.json"), JSON.stringify(out, null, 2));
-console.log(`Exported ${out.length} machines`);
+const target = join(root, "mandalay_bay/data/slots_catalog.json");
+const json = JSON.stringify(out, null, 2);
+if (process.argv.includes("--check")) {
+  const current = existsSync(target) ? readFileSync(target, "utf8") : "";
+  if (current !== json) {
+    console.error(
+      "mandalay_bay/data/slots_catalog.json is stale versus docs/js/slots.js. "
+        + "Run: node scripts/export_slots_catalog.mjs",
+    );
+    process.exit(1);
+  }
+  console.log(`slots_catalog.json is current (${out.length} machines)`);
+} else {
+  writeFileSync(target, json);
+  console.log(`Exported ${out.length} machines`);
+}

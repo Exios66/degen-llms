@@ -5,8 +5,9 @@
  * pixel RPG's character creator (`rpg.archetypeChosen === true`). The
  * `archetype: "weekend_warrior"` that defaultRpgState() fills in for every
  * session is a sprite default, not a choice, so terminal-only sessions get no
- * perk. The mid-game wardrobe changes appearance only and cannot re-pick the
- * guest type, so perks cannot be swapped around.
+ * perk. Once a guest type is chosen, the mid-game wardrobe changes appearance
+ * only, so perks cannot be swapped around (a save that never chose one may
+ * pick it there, once).
  *
  * Dependency-free on purpose: bank-account.js, venues.js and the slots
  * settle paths import it, and core.js imports those.
@@ -21,7 +22,11 @@ export const HIGH_ROLLER_SALON_CHIP_MIN = 5_000;
 /** Weekend Warrior: +10% on the first winning slot spin. */
 export const FIRST_SPIN_BONUS_RATE = 0.1;
 
-/** Convention Goer: +10% bonus chips on every cashier buy-in. */
+/**
+ * Convention Goer: +10% bonus chips on cashier buy-ins of new money. Chips
+ * cashed out from the floor to the offshore account and bought back are not
+ * new money (see noteBankCashOut), so the round trip can't mint chips.
+ */
 export const BUY_IN_BONUS_RATE = 0.1;
 
 /**
@@ -31,7 +36,7 @@ export const BUY_IN_BONUS_RATE = 0.1;
 export const ARCHETYPE_PERKS = {
   weekend_warrior: { perk: "+10% first slot spin payout" },
   high_roller: { perk: "High Limit access at 5,000 chips" },
-  convention_goer: { perk: "10% cashier buy-in bonus" },
+  convention_goer: { perk: "10% buy-in bonus on new money" },
   local: { perk: "Back-hall shortcut unlocked" },
 };
 
@@ -85,13 +90,35 @@ export function applyFirstSpinBonus(session, win) {
 }
 
 /**
- * Convention Goer: +10% bonus chips (rounded down) on a successful cashier buy-in.
+ * Remember chips cashed out from the floor to the offshore account. A later
+ * bank buy-in spends this down first and earns no Convention Goer bonus on it.
+ * Bookkeeping lives with the other perk state, so it needs an RPG blob.
+ * @param {number} amount chips cashed out
+ */
+export function noteBankCashOut(session, amount) {
+  if (!(amount > 0) || !session?.rpg) return;
+  const state = perkState(session);
+  state.bankCashedOut = (state.bankCashedOut ?? 0) + Math.floor(amount);
+}
+
+/**
+ * Convention Goer: +10% bonus chips (rounded down) on a successful cashier
+ * buy-in of new money. Outside funds always count; a bank buy-in counts only
+ * for the part beyond chips previously cashed out to the bank.
  * @param {number} amount chips bought
+ * @param {"outside_funds" | "from_bank"} [source] buyInForSession's outcome
  * @returns {number} bonus chips credited (0 when the perk does not apply)
  */
-export function applyBuyInBonus(session, amount) {
+export function applyBuyInBonus(session, amount, source = "outside_funds") {
   if (!(amount > 0) || !hasArchetypePerk(session, "convention_goer")) return 0;
-  const bonus = Math.floor(amount * BUY_IN_BONUS_RATE);
+  let eligible = amount;
+  if (source === "from_bank") {
+    const state = perkState(session);
+    const recycled = Math.min(amount, state.bankCashedOut ?? 0);
+    state.bankCashedOut = (state.bankCashedOut ?? 0) - recycled;
+    eligible = amount - recycled;
+  }
+  const bonus = Math.floor(eligible * BUY_IN_BONUS_RATE);
   if (bonus <= 0) return 0;
   session.wallet.credit(bonus, "cashier", `Convention Goer buy-in bonus (+${Math.round(BUY_IN_BONUS_RATE * 100)}%)`, COMP_KIND);
   return bonus;

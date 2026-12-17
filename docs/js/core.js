@@ -95,17 +95,34 @@ export function migrateRpgState(rpg, legacyRpgData = null) {
   return merged;
 }
 
-/** True when a slot already has meaningful pixel-RPG progress. */
+/**
+ * A save from before `archetypeChosen` existed whose guest type differs from
+ * the `weekend_warrior` sprite default that defaultRpgState() fills in for
+ * every session. Only the character creator (or `?archetype=`) sets another
+ * one, so it was an explicit pick.
+ */
+export function hasLegacyArchetypePick(rpg) {
+  return Boolean(rpg && rpg.archetypeChosen == null && rpg.archetype
+    && rpg.archetype !== defaultRpgState().archetype);
+}
+
+/**
+ * True when a slot already has meaningful pixel-RPG progress.
+ *
+ * A blob's default archetype and flags alone don't count: defaultRpgState()
+ * fills in the archetype for every session, and terminal screens (club, bank,
+ * rewards, phone contacts, arcade) set `rpg.flags` without ever entering the
+ * overworld. Such a slot still runs the character creator on its first RPG visit.
+ */
 export function hasRpgProgress(rpg) {
   if (!rpg) return false;
-  if (rpg.archetype) return true;
+  if (rpg.archetypeChosen === true || hasLegacyArchetypePick(rpg)) return true;
   const visits = rpg.mapVisits && Object.keys(rpg.mapVisits).length > 0;
   const eggs = rpg.eggs && Object.keys(rpg.eggs).length > 0;
-  const flags = rpg.flags && Object.keys(rpg.flags).length > 0;
   const quests = rpg.quests && Object.values(rpg.quests).some(
     (q) => q?.complete || (q?.progress ?? 0) > 0,
   );
-  return visits || eggs || flags || quests;
+  return Boolean(visits || eggs || quests);
 }
 
 /** True when the session has casino-terminal progress worth carrying into RPG. */

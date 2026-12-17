@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
-"""One-shot authoring tool: emits docs/rpg/js/data/maps/*.json and npcs.json.
+"""Authoring tool: emits docs/rpg/js/data/maps/*.json and npcs.json.
 
-The JSON it writes is the source of truth; this script exists so the rooms
-could be written as readable Python literals instead of by hand.
+This script is the source for those files: the rooms and NPCs are written as
+readable Python literals here, and the output is deterministic (a second run
+is byte-identical). Change a room or NPC here and regenerate rather than
+hand-editing the JSON, or the next run will overwrite the edit.
 """
 from __future__ import annotations
 

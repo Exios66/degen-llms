@@ -49,8 +49,16 @@ const { WORLD_PHASES } = await import(join(jsRoot, "world-cycle.js"));
 const { phaseIdForWorldTime, worldTimeForDayProgress } = await import(
   join(rpgRoot, "js/systems/MapData.js"));
 const { PlayerSession, RPG_START_MAP, SAVE_VERSION, defaultRpgState,
-  bootstrapSessionForRpg, hasCasinoProfileProgress, isCasinoOnlyProfile } = await import(
+  bootstrapSessionForRpg, hasCasinoProfileProgress, hasRpgProgress, isCasinoOnlyProfile } = await import(
   join(here, "..", "docs", "js", "core.js"));
+const { buyInForSession, cashOutToBank, ensureBank } = await import(join(jsRoot, "bank-account.js"));
+const { TIER_EXPERIENCE } = await import(join(jsRoot, "rewards-perks.js"));
+const { settleArchetypeChoice } = await import(join(rpgRoot, "js/systems/SaveAdapter.js"));
+const { settleSitting } = await import(join(rpgRoot, "js/systems/OverlayBase.js"));
+const { BlackjackOverlay } = await import(join(rpgRoot, "js/systems/EncounterBridge.js"));
+const { HoldemOverlay } = await import(join(rpgRoot, "js/systems/overlays/HoldemOverlay.js"));
+const { RouletteOverlay } = await import(join(rpgRoot, "js/systems/overlays/RouletteOverlay.js"));
+const { RhythmOverlay } = await import(join(rpgRoot, "js/systems/overlays/RhythmOverlay.js"));
 
 const readJson = (rel) => JSON.parse(readFileSync(join(rpgRoot, rel), "utf8"));
 const dialogues = readJson("js/data/dialogues.json");
@@ -580,11 +588,33 @@ for (const [id, def] of Object.entries(quests)) {
   check(warrior.wallet.transactions.at(-1)?.kind === "comp", "perk chips should be booked as a comp");
   check(applyFirstSpinBonus(chosen("high_roller"), 250) === 0, "High Roller got the Weekend Warrior bonus");
 
-  // Convention Goer: +10% on every buy-in.
+  // Convention Goer: +10% on buy-ins of new money.
   const goer = chosen("convention_goer", 0);
   check(applyBuyInBonus(goer, 500) === 50 && goer.wallet.balance === 50, "Convention Goer buy-in bonus is not 10%");
-  check(applyBuyInBonus(goer, 1000) === 100, "Convention Goer bonus should apply on every buy-in");
+  check(applyBuyInBonus(goer, 1000) === 100, "Convention Goer bonus should apply on every new-money buy-in");
   check(applyBuyInBonus(chosen("weekend_warrior"), 500) === 0, "Weekend Warrior got the buy-in bonus");
+
+  // Cashing out to the bank and buying the same chips back is not new money:
+  // ten round trips must not mint chips (it used to pay +10% each time).
+  const looper = chosen("convention_goer", 10_000);
+  ensureBank(looper).balance = 0;
+  const worth = () => looper.wallet.balance + ensureBank(looper).balance;
+  const startWorth = worth();
+  for (let i = 0; i < 10; i += 1) {
+    check(cashOutToBank(looper, 9000), "cash-out to bank failed in the round-trip check");
+    const outcome = buyInForSession(looper, 9000);
+    check(outcome === "from_bank", `bank buy-in returned ${outcome}`);
+    check(applyBuyInBonus(looper, 9000, outcome) === 0, "a cash-out / buy-back round trip paid the Convention Goer bonus");
+  }
+  check(worth() === startWorth, `bank round trips changed chips + bank from ${startWorth} to ${worth()}`);
+  // Bank money that never came off the floor still counts, beyond what was recycled.
+  ensureBank(looper).balance += 2000;
+  const fresh = buyInForSession(looper, 1000);
+  check(applyBuyInBonus(looper, 1000, fresh) === 100, "fresh bank money should earn the buy-in bonus");
+  check(cashOutToBank(looper, 500), "cash-out to bank failed");
+  const mixed = buyInForSession(looper, 1500);
+  check(applyBuyInBonus(looper, 1500, mixed) === 100,
+    "a bank buy-in should earn the bonus only on the part beyond chips cashed out");
 
   // The shared engine actually calls the perks (the creator promises them).
   const src = (rel) => readFileSync(join(jsRoot, rel), "utf8");
@@ -596,8 +626,9 @@ for (const [id, def] of Object.entries(quests)) {
   check(/archetypeChosen = true/.test(creator) && /lockArchetype/.test(creator),
     "character creator must record the choice and support a locked wardrobe");
   const menuSrc = readFileSync(join(rpgRoot, "js/systems/MenuOverlay.js"), "utf8");
-  check(/Change outfit/.test(menuSrc) && /lockArchetype: true/.test(menuSrc),
-    "START menu Trainer Card has no locked wardrobe");
+  check(/Change outfit/.test(menuSrc) && /lockArchetype: chosen\b/.test(menuSrc)
+    && /chosenArchetype\(this\.session\) != null/.test(menuSrc),
+    "START menu wardrobe must lock the guest type once one is chosen");
 }
 
 // ── HUD clock vs. world phase ─────────────────────────────────────────────
@@ -679,6 +710,122 @@ for (const [collection, entries] of Object.entries(DEX_REGISTRY)) {
   check(fresh.mapId === RPG_START_MAP, "new games should start at the arrival map");
   check(MAP_IDS.includes(fresh.mapId), `start map "${fresh.mapId}" is not in the world`);
   check(connected(fresh.mapId, fresh.x, fresh.y), "new-game spawn is not walkable");
+}
+
+// Guest-type choice is decided once. A blob that reaches the overworld with
+// `archetypeChosen` unset and no rooms explored (a terminal slot that skipped
+// the creator) records false, and its first room visit must not promote the
+// default archetype to a chosen perk on the next load. Pre-flag saves that had
+// already explored still migrate to true.
+{
+  const skipped = new PlayerSession({ chips: 500 });
+  const rpg = skipped.ensureRpgState();
+  rpg.flags.club_visited = true;
+  check(rpg.archetypeChosen === undefined && Object.keys(rpg.mapVisits).length === 0, "fixture should be unchosen");
+  check(settleArchetypeChoice(rpg) === false, "an unexplored unchosen blob should settle to false");
+  rpg.mapVisits[RPG_START_MAP] = 1; // the first room visit after entering
+  const reloaded = PlayerSession.fromJSON(skipped.toJSON());
+  check(settleArchetypeChoice(reloaded.ensureRpgState()) === false && chosenArchetype(reloaded) === null,
+    "a guest type that was never chosen was promoted to a chosen perk on reload");
+
+  const legacy = new PlayerSession({ chips: 500 });
+  const old = legacy.ensureRpgState();
+  old.mapVisits = { main_resort: 3 };
+  check(settleArchetypeChoice(old) === true && chosenArchetype(legacy) === "weekend_warrior",
+    "a pre-flag save that had explored should keep its guest type");
+  old.archetypeChosen = false;
+  check(settleArchetypeChoice(old) === false, "a recorded choice must not be re-decided");
+  // Only the creator sets a non-default guest type, so a pre-flag one is a pick
+  // (and is RPG progress, so the slot loads straight into the overworld).
+  const picked = { ...defaultRpgState(), archetype: "high_roller" };
+  check(hasRpgProgress(picked), "a pre-flag non-default guest type should count as RPG progress");
+  check(settleArchetypeChoice(picked) === true, "a pre-flag non-default guest type should settle as chosen");
+
+  // Terminal screens set rpg.flags without entering the overworld; that alone
+  // isn't RPG progress, so the slot still gets the character creator.
+  const terminal = new PlayerSession({ chips: 500 });
+  terminal.ensureRpgState().flags.club_visited = true;
+  check(!hasRpgProgress(terminal.rpg), "terminal-only flags counted as RPG progress");
+  check(bootstrapSessionForRpg(terminal).needsCharacterSetup,
+    "a terminal slot with only flags skipped the character creator");
+  check(terminal.rpg.flags.club_visited === true, "bootstrap dropped the terminal's flags");
+  check(hasRpgProgress({ ...defaultRpgState(), archetypeChosen: true }), "a chosen guest type is RPG progress");
+  check(hasRpgProgress({ ...defaultRpgState(), mapVisits: { strip_sidewalk: 1 } }), "explored rooms are RPG progress");
+}
+
+// The RPG's own blackjack, hold'em and roulette tables pay the same pit-boss
+// comp as the web terminal when a sitting ends down (roll 0 always comps on a
+// tier that has the perk); winning sittings and the rhythm stage never do.
+{
+  const fakeRoot = () => ({ hidden: false, innerHTML: "", classList: { add() {}, remove() {} } });
+  const chairman = () => {
+    const s = new PlayerSession({ chips: 1000 });
+    s.rewards = { ...(s.rewards ?? {}), lifetimeWagered: 1_000_000 };
+    return s;
+  };
+  const minComp = TIER_EXPERIENCE.chairman.pitTopupMin;
+  check(TIER_EXPERIENCE.chairman.pitTopupChance > 0 && minComp > 0, "fixture tier should have pit-boss comps");
+
+  const shown = [];
+  const hooks = { onClose() {}, onPitBossComp: (comp) => shown.push(comp.line) };
+  const cases = [
+    ["blackjack", (s) => {
+      const o = new BlackjackOverlay(fakeRoot(), s, hooks);
+      o._active = true;
+      o.game = { phase: "complete", roundOverEarly: false, humanNet: -5000 };
+      return o;
+    }],
+    ["holdem", (s) => {
+      const o = new HoldemOverlay(fakeRoot(), s, hooks);
+      o._active = true;
+      o.handsPlayed = 3;
+      o.sessionNet = -5000;
+      return o;
+    }],
+    ["roulette", (s) => {
+      const o = new RouletteOverlay(fakeRoot(), s, hooks);
+      o._active = true;
+      o.spins = 4;
+      o.sessionNet = -5000;
+      return o;
+    }],
+  ];
+  for (const [id, make] of cases) {
+    const s = chairman();
+    const overlay = make(s);
+    overlay.pitBossRoll = 0;
+    const before = s.wallet.balance;
+    const seen = shown.length;
+    overlay.close();
+    check(s.wallet.balance === before + minComp, `${id}: a losing sitting paid no pit-boss comp`);
+    check(s.wallet.transactions.at(-1)?.kind === "comp", `${id}: the pit-boss comp should be booked as a comp`);
+    check(shown.length === seen + 1 && /Pit boss comp/.test(shown.at(-1)), `${id}: the comp was not shown`);
+    check((s.statFor(id).netWinnings ?? 0) === -5000, `${id}: the sitting's result was not recorded`);
+  }
+
+  const winner = chairman();
+  check(settleSitting(winner, "roulette", 400, 2, hooks, 0) === null && winner.wallet.balance === 1000,
+    "a winning sitting paid a pit-boss comp");
+  const stage = new RhythmOverlay(fakeRoot(), chairman(), hooks);
+  check(settleSitting(stage.session, stage.activityId, -100, 1, hooks, 0) === null,
+    "the House of Blues stage is not a pit game and should never comp");
+}
+
+// The rhythm stage's number keys: a held key's auto-repeat and modifier combos
+// (Ctrl/Cmd/Alt+1) are not beats.
+{
+  const pressed = [];
+  const fake = { _active: true, phase: "input", press: (pad) => pressed.push(pad) };
+  const key = (k, extra = {}) => RhythmOverlay.prototype._handleKey.call(fake, {
+    key: k, repeat: false, ctrlKey: false, metaKey: false, altKey: false, preventDefault() {}, ...extra,
+  });
+  key("1");
+  key("1", { repeat: true });
+  key("2", { ctrlKey: true });
+  key("2", { metaKey: true });
+  key("3", { altKey: true });
+  key("3");
+  check(JSON.stringify(pressed) === "[0,2]", `rhythm keys should ignore repeat and modifiers, got ${JSON.stringify(pressed)}`);
 }
 
 // A web-terminal save with no RPG blob must keep casino progress and be

@@ -1,4 +1,4 @@
-import { OverlayBase, actionRow } from "../OverlayBase.js";
+import { OverlayBase, actionRow, settleSitting } from "../OverlayBase.js";
 import { BET_TYPES, spinWheel, wheelColor, resolveBet, appendSpinHistory } from "../../../../js/roulette.js";
 
 export class RouletteOverlay extends OverlayBase {
@@ -139,7 +139,7 @@ export class RouletteOverlay extends OverlayBase {
 
   close() {
     const bets = Math.max(1, this.spins);
-    this.session.recordResult(this.activityId, this.sessionNet, bets);
+    settleSitting(this.session, this.activityId, this.sessionNet, bets, this.hooks, this.pitBossRoll);
     this.root.hidden = true;
     this.root.innerHTML = "";
     this.root.classList.remove("encounter-overlay--active");

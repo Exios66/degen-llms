@@ -2,7 +2,7 @@ import Phaser from "phaser";
 import { OverworldScene } from "./scenes/GameScenes.js";
 import { TitleScreen, renderHud } from "./scenes/TitleScreen.js";
 import { DialogueManager } from "./systems/DialogueManager.js";
-import { SaveAdapter } from "./systems/SaveAdapter.js";
+import { SaveAdapter, settleArchetypeChoice } from "./systems/SaveAdapter.js";
 import { defaultAppearance } from "./systems/CharacterAppearance.js";
 import {
   BlackjackOverlay,
@@ -111,6 +111,11 @@ function closeHooks() {
       renderHud(hudRoot, saveAdapter, questManager);
       rewardsPhone?.sync();
     },
+    // Leaving a pit game down can earn the same comp the web terminal pays.
+    onPitBossComp: (comp) => {
+      dialogue.showSystemMessage?.(comp.line, { speaker: "Pit Boss", durationMs: 3200 });
+      rewardsPhone?.tracker.pushNotification("Pit Boss", comp.line);
+    },
   };
 }
 
@@ -157,11 +162,7 @@ async function startOverworld(activeSession) {
   saveAdapter = new SaveAdapter(session);
   const rpg = saveAdapter.rpg;
   if (!rpg.archetype) rpg.archetype = rpg.playerSprite || "weekend_warrior";
-  // Saves from before `archetypeChosen` existed: a slot that has walked the
-  // overworld went through the character creator, so its guest type counts.
-  if (rpg.archetypeChosen == null && Object.keys(rpg.mapVisits ?? {}).length > 0) {
-    rpg.archetypeChosen = true;
-  }
+  settleArchetypeChoice(rpg);
   if (!rpg.appearance) rpg.appearance = defaultAppearance(rpg.archetype);
   if (rpg.worldTime == null) rpg.worldTime = 720;
   if (!rpg.reputation) rpg.reputation = { whales: 0, staff: 0, tourists: 0 };

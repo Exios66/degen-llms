@@ -13,8 +13,8 @@ import { tierForWagered } from "../rewards.js";
 import { applyBuyInBonus } from "../archetype-perks.js";
 
 /** Convention Goer perk: credit the bonus and return a status suffix ("" when none). */
-function buyInBonusNote(session, amount) {
-  const bonus = applyBuyInBonus(session, amount);
+function buyInBonusNote(session, amount, outcome) {
+  const bonus = applyBuyInBonus(session, amount, outcome);
   return bonus > 0 ? ` Convention Goer bonus: +${fmtChips(bonus)}.` : "";
 }
 
@@ -35,7 +35,7 @@ export function buildCashierRenderers(ctx) {
           if (choice === 1) {
             const outcome = buyInForSession(ctx.session, 500, { useOutsideFunds: true });
             const bonusNote = outcome === "from_bank" || outcome === "outside_funds"
-              ? buyInBonusNote(ctx.session, 500)
+              ? buyInBonusNote(ctx.session, 500, outcome)
               : "";
             persist();
             const bank = ensureBank(ctx.session);
@@ -104,7 +104,7 @@ export function buildCashierRenderers(ctx) {
               return;
             }
             const bonusNote = outcome === "from_bank" || outcome === "outside_funds"
-              ? buyInBonusNote(ctx.session, amount)
+              ? buyInBonusNote(ctx.session, amount, outcome)
               : "";
             persist();
             if (outcome === "from_bank") {

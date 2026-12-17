@@ -9,6 +9,8 @@ import { evaluateFiveUci, evaluateFiveCards, cardsFromUciRow, compareScores, DAT
 import { CrapsTable } from "../docs/js/craps.js";
 import { BET_TYPES, resolveBet } from "../docs/js/roulette.js";
 import { buildCrapsRenderers } from "../docs/js/ui/craps-renderers.js";
+import { PlayerSession } from "../docs/js/core.js";
+import { dealerShiftSeed, getOnDutyDealer, getSessionDealer } from "../docs/js/dealers.js";
 
 const c = (r, s = "spades") => makeCard(r, s);
 let cases = 0;
@@ -188,5 +190,15 @@ test("craps validates all wagers before debiting any chips", () => {
   }
   const h = crapsHarness(); h.inputs[0].value = "40"; h.inputs[1].value = "20"; h.roll();
   assert.equal(h.wallet.balance, 50); assert.equal(h.runtime.craps.lineBet, null);
+});
+test("dealer rotation follows table visits only, like the Python CLI", () => {
+  const session = new PlayerSession({ chips: 1_000 });
+  session.statFor("blackjack").visits = 3;
+  assert.equal(dealerShiftSeed(session, "blackjack"), 3);
+  // An RPG blob (even one carrying the never-advanced playTimeMinutes) must not
+  // shift the rotation away from mandalay_bay/dealers.py dealer_shift_seed.
+  session.ensureRpgState().playTimeMinutes = 7;
+  assert.equal(dealerShiftSeed(session, "blackjack"), 3);
+  assert.equal(getSessionDealer(session, "blackjack").id, getOnDutyDealer("blackjack", 3).id);
 });
 console.log(`${cases} table-game regression cases passed.`);

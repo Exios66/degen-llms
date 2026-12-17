@@ -1,4 +1,4 @@
-import { OverlayBase, actionRow } from "../OverlayBase.js";
+import { OverlayBase, actionRow, settleSitting } from "../OverlayBase.js";
 import { HoldemTable, BettingAction, STREET_ORDER } from "../../../../js/holdem/game.js";
 import { fmtChips } from "../../../../js/core.js";
 import { createCardSpriteRow } from "../../../../js/ui/card-sprites.js";
@@ -34,7 +34,7 @@ export class HoldemOverlay extends OverlayBase {
     // Cash out clears the reload marker set while the table was live.
     this.session.holdemEscrow = 0;
     const bets = Math.max(1, this.handsPlayed);
-    this.session.recordResult(this.activityId, this.sessionNet, bets);
+    settleSitting(this.session, this.activityId, this.sessionNet, bets, this.hooks, this.pitBossRoll);
     this.root.hidden = true;
     this.root.innerHTML = "";
     this.root.classList.remove("encounter-overlay--active");

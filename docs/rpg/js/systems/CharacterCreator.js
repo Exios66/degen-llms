@@ -16,8 +16,11 @@ import { drawCharacterToCanvas } from "./TextureFactory.js";
  *
  * New games pick a guest type (archetype), which sets the perk and marks it
  * as an explicit choice (`rpg.archetypeChosen`). The mid-game wardrobe passes
- * `lockArchetype: true`: it changes skin, hair and outfit only, so perks can't
- * be swapped around by re-picking the guest type.
+ * `lockArchetype: true` once a guest type is chosen: it changes skin, hair and
+ * outfit only, so perks can't be swapped around by re-picking the guest type.
+ * A save that never chose one (it skipped the creator) gets the wardrobe with
+ * `archetypeOptional: true`: the guest types are offered once, and saving only
+ * records one if the player actually clicked it.
  */
 export function renderCharacterCreator(root, {
   session,
@@ -25,6 +28,7 @@ export function renderCharacterCreator(root, {
   onBack,
   title = "Customize Your Guest",
   lockArchetype = false,
+  archetypeOptional = false,
   confirmLabel = "Save & enter resort →",
 }) {
   root.innerHTML = "";
@@ -32,6 +36,8 @@ export function renderCharacterCreator(root, {
   const state = {
     archetype: rpg.archetype || rpg.playerSprite || "weekend_warrior",
     appearance: { ...normalizeAppearance(rpg) },
+    // New games preselect the current type; an optional pick starts empty.
+    picked: !archetypeOptional,
   };
 
   const panel = document.createElement("div");
@@ -75,6 +81,11 @@ export function renderCharacterCreator(root, {
     perk.textContent = ` — ${archetypePerk(state.archetype)}. Guest type is set at check-in; the wardrobe changes your look only.`;
     locked.append(name, perk);
     archetypeRow.appendChild(locked);
+  } else if (archetypeOptional) {
+    const hint = document.createElement("p");
+    hint.className = "dim character-creator__archetype-hint";
+    hint.textContent = "No guest type yet. Pick one to unlock its perk; it stays set once saved.";
+    archetypeRow.appendChild(hint);
   }
   for (const a of lockArchetype ? [] : ARCHETYPES) {
     const btn = document.createElement("button");
@@ -84,6 +95,7 @@ export function renderCharacterCreator(root, {
     btn.innerHTML = `<strong>${a.name}</strong><br><span class="dim">${a.perk}</span>`;
     btn.onclick = () => {
       state.archetype = a.id;
+      state.picked = true;
       const defaults = defaultAppearance(a.id);
       state.appearance = { ...defaults };
       refresh();
@@ -119,7 +131,7 @@ export function renderCharacterCreator(root, {
   confirmBtn.textContent = confirmLabel;
   confirmBtn.onclick = () => {
     rpg.appearance = { ...state.appearance };
-    if (!lockArchetype) {
+    if (!lockArchetype && state.picked) {
       rpg.archetype = state.archetype;
       rpg.playerSprite = state.archetype;
       rpg.archetypeChosen = true;
@@ -139,7 +151,10 @@ export function renderCharacterCreator(root, {
     const palette = resolvePalette(state.appearance);
     drawCharacterToCanvas(previewCanvas, palette, "down", 0, 2);
     for (const btn of archetypeRow.querySelectorAll(".character-creator__archetype")) {
-      btn.classList.toggle("character-creator__archetype--active", btn.dataset.archetype === state.archetype);
+      btn.classList.toggle(
+        "character-creator__archetype--active",
+        state.picked && btn.dataset.archetype === state.archetype,
+      );
     }
     for (const swatch of panel.querySelectorAll(".character-creator__swatch")) {
       const group = swatch.dataset.group;

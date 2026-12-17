@@ -1,12 +1,14 @@
 #!/usr/bin/env python3
-"""One-shot authoring tool: merges the Phase 4 dialogue nodes into
+"""Authoring tool: merges the Phase 4 dialogue nodes into
 docs/rpg/js/data/dialogues.json.
 
-The JSON is the source of truth; this script exists so the new rooms could be
-written as readable Python literals instead of hand-edited into a 2,000-line
-JSON file. Re-running it is idempotent — nodes are replaced, never duplicated —
-and deterministic: a second run is byte-identical. A node defined here is
-overwritten on every run, so change it here rather than in the JSON.
+This script is the source for the dialogue nodes it defines, written as
+readable Python literals instead of hand-edited into a 2,000-line JSON file.
+Re-running it is idempotent (nodes are replaced, never duplicated) and
+deterministic (a second run is byte-identical). A node defined here is
+overwritten on every run, so change it here and re-run rather than editing the
+JSON. Dialogue nodes this script does not define live only in dialogues.json
+and are edited there.
 """
 from __future__ import annotations
 

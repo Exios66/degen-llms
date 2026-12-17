@@ -273,19 +273,26 @@ export class MenuOverlay {
     const portrait = body.querySelector(".menu-trainer-portrait");
     if (portrait) drawCharacterToCanvas(portrait, resolvePalette(normalizeAppearance(rpg)), "down", 0, 2);
     this._list(body, [
-      { label: "Change outfit", detail: "wardrobe", onSelect: () => this._go("wardrobe") },
+      {
+        label: "Change outfit",
+        detail: perk ? "wardrobe" : "wardrobe · pick a guest type",
+        onSelect: () => this._go("wardrobe"),
+      },
     ]);
   }
 
   /**
    * Mid-game wardrobe: the character creator with the guest type locked, so
-   * it changes the look only and perks can't be swapped.
+   * it changes the look only and perks can't be swapped. A save that never
+   * chose a guest type (it skipped the creator) may pick one here, once.
    */
   _renderWardrobe() {
+    const chosen = chosenArchetype(this.session) != null;
     renderCharacterCreator(this.root, {
       session: this.session,
       title: "Wardrobe",
-      lockArchetype: true,
+      lockArchetype: chosen,
+      archetypeOptional: !chosen,
       confirmLabel: "Save outfit",
       onComplete: () => {
         this.deps.onPersist?.();

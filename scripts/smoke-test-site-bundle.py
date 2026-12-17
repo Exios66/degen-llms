@@ -78,7 +78,7 @@ def main() -> int:
             ]:
                 page = browser.new_page()
                 errors: list[str] = []
-                page.on("pageerror", lambda e: errors.append(str(e)[:240]))
+                page.on("pageerror", lambda e, errors=errors: errors.append(str(e)[:240]))
                 script_requests: list[str] = []
                 page.on(
                     "request",

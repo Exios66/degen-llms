@@ -13,6 +13,7 @@ import { RouletteOverlay } from "./overlays/RouletteOverlay.js";
 import { HoldemOverlay } from "./overlays/HoldemOverlay.js";
 import { RhythmOverlay } from "./overlays/RhythmOverlay.js";
 import { VegasStripDriveOverlay } from "./overlays/VegasStripDriveOverlay.js";
+import { settleSitting } from "./OverlayBase.js";
 import { HOSTED_ENCOUNTERS, TABLE_STAKE_ACTIVITIES, prepareHostedState } from "./HostedEncounters.js";
 
 /**
@@ -22,7 +23,7 @@ export class BlackjackOverlay {
   /**
    * @param {HTMLElement} root
    * @param {import("../../../js/core.js").PlayerSession} session
-   * @param {{ onClose: (result: { net: number }) => void, onNatural21?: () => void }} hooks
+   * @param {{ onClose: (result: { net: number }) => void, onNatural21?: () => void, onPitBossComp?: (comp: { amount: number, line: string }) => void }} hooks
    */
   constructor(root, session, hooks) {
     this.root = root;
@@ -30,6 +31,8 @@ export class BlackjackOverlay {
     this.hooks = hooks;
     this.game = null;
     this.sessionNet = 0;
+    /** Pit-boss comp roll override (tests only; undefined uses the CSPRNG). */
+    this.pitBossRoll = undefined;
     this._active = false;
     this.dealerProfile = null;
     this.dealerName = "Dealer";
@@ -85,7 +88,7 @@ export class BlackjackOverlay {
       if (this.game.phase === "complete" && !this.game.roundOverEarly) {
         this.sessionNet += this.game.humanNet;
       }
-      this.session.recordResult("blackjack", this.sessionNet);
+      settleSitting(this.session, "blackjack", this.sessionNet, 1, this.hooks, this.pitBossRoll);
       this.game = null;
     }
     this.root.hidden = true;

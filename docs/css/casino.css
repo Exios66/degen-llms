@@ -700,8 +700,9 @@ body {
 }
 
 .site-credits-disclaimer {
+  /* Own grey (not --dim) so the small print still clears WCAG AA (~6:1 on --bg). */
+  color: #8b95a1;
   font-size: 0.72rem;
-  opacity: 0.85;
 }
 
 .key-hint {
@@ -2264,6 +2265,8 @@ body {
 
 .machine-game-tab + .machine-game-tab::before {
   content: "·";
+  /* inline-block keeps the active tab's underline off the separator. */
+  display: inline-block;
   margin-right: 0.35rem;
   color: var(--chrome);
 }
@@ -4812,10 +4815,9 @@ body {
 
 .cabinet-title-disclaimer {
   margin: 0.6rem 0 0;
-  color: var(--dim);
-  font-size: 0.62rem;
+  color: #8b95a1;
+  font-size: 0.75rem;
   letter-spacing: 0.02em;
-  opacity: 0.8;
 }
 
 .cabinet-title-suits {
@@ -5498,6 +5500,7 @@ body.arcade-overlay-active {
   .footer-note,
   .site-credits,
   .site-credits-disclaimer,
+  .cabinet-title-disclaimer,
   .machine-game-tab,
   .machine-brand,
   .machine-led,

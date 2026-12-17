@@ -799,6 +799,11 @@ export function buildTableRenderers(ctx) {
           render();
         },
       }));
+      actionBar.appendChild(el("button", {
+        className: "btn",
+        textContent: "Leave table",
+        onclick: () => finishBlackjack(true),
+      }));
     }
 
     if (game.pendingInsurance) {

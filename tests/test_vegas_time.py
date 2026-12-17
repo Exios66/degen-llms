@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import datetime, UTC
 
 from mandalay_bay.vegas_time import (
     format_vegas_clock_label,
@@ -14,7 +14,7 @@ from mandalay_bay.vegas_time import (
 
 
 def test_to_vegas_from_utc() -> None:
-    dt = datetime(2026, 7, 5, 3, 30, tzinfo=timezone.utc)
+    dt = datetime(2026, 7, 5, 3, 30, tzinfo=UTC)
     vegas = to_vegas(dt)
     assert vegas.hour == 20
     assert vegas.minute == 30
@@ -22,7 +22,7 @@ def test_to_vegas_from_utc() -> None:
 
 
 def test_format_vegas_time_uses_24_hour_clock() -> None:
-    dt = datetime(2026, 7, 5, 3, 30, 45, tzinfo=timezone.utc)
+    dt = datetime(2026, 7, 5, 3, 30, 45, tzinfo=UTC)
     assert format_vegas_time(dt) == "20:30:45"
 
 

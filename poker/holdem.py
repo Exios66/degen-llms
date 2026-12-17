@@ -7,7 +7,7 @@ from enum import Enum
 
 from blackjack.cards import Card, Rank, Shoe
 from blackjack.rng import SECURE_RANDOM
-from poker.hand_eval import HandScore, best_hand_from_cards, compare_scores
+from poker.hand_eval import HandScore, best_hand_from_cards
 
 
 class BettingAction(str, Enum):

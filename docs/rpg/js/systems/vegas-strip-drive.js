@@ -1,7 +1,10 @@
 /**
  * Retro arcade OutRun-lite: scanline pseudo-3D Strip drive with neon skyline,
  * traffic dodge, and tip pickups. Canvas-only — not Phaser tile art.
+ * Spawns (traffic vs. chip-tip pickups, lanes) use the browser CSPRNG because
+ * the pickups pay chips.
  */
+import { secureRandom } from "../../../js/secure-random.js";
 
 const W = 640;
 const H = 360;
@@ -27,7 +30,7 @@ function clamp(v, lo, hi) {
 }
 
 function rnd(a, b) {
-  return a + Math.random() * (b - a);
+  return a + secureRandom() * (b - a);
 }
 
 /**
@@ -142,12 +145,12 @@ export function createStripDriveGame(canvas, hooks = {}) {
   }
 
   function spawnEntity() {
-    const tip = Math.random() < 0.35;
+    const tip = secureRandom() < 0.35;
     // Prefer left / center / right lanes so traffic reads as a boulevard.
     const lanes = [-0.62, -0.2, 0.2, 0.62];
     entities.push({
       z: 1.25,
-      lane: tip ? rnd(-0.55, 0.55) : lanes[Math.floor(Math.random() * lanes.length)],
+      lane: tip ? rnd(-0.55, 0.55) : lanes[Math.floor(secureRandom() * lanes.length)],
       kind: tip ? "tip" : "car",
       w: tip ? 0.1 : 0.2,
     });

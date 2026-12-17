@@ -24,14 +24,18 @@ Each tier unlocks narrative comps:
 - Suite upgrade
 - Penthouse fantasy sequence
 
-Comps can cover hotel upgrades, room nights, and late checkout.
+Comps can cover hotel upgrades, room nights, and late checkout. Phone comps redeem from **MGM Rewards → comps**: the welcome drink records a cocktail, slot free-play adds 10 chips, and the buffet comp leaves a credit that pays for one food order. Room comps are redeemed at the hotel front desk.
+
+### Pit-boss comps
+
+Leave blackjack, Hold'em, roulette, craps, or slots down on the session and the pit boss may comp you some chips back. The chance rises with your tier (Sapphire never qualifies; 4% at Pearl up to 38% at Chairman), the comp never exceeds what you lost, and it is booked in the ledger as a **comp**, not a win. It shows in the status line and as a "Pit Boss" notification. Member ids are random (`MB-100000`–`MB-999999`).
 
 ## Perks that gate content
 
 | Perk | Gated by |
 |------|----------|
 | TV channels (House of Blues, etc.) | Gold+ |
-| Gentleman's Club / Velvet Ledger | Gold+ (or suite key / club phone line) |
+| Gentleman's Club / Velvet Ledger door | Gold+ (or suite key / club phone line; the club line itself has no tier gate) |
 | Foundation Room phone line | Noir+ |
 | Express checkout | Pearl+ |
 | Resort fee reduction | Platinum+ |

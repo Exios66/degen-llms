@@ -93,7 +93,7 @@ export class AudioManager {
   }
 
   /**
-   * @param {"foot_lobby"|"foot_carpet"|"foot_felt"|"foot_water"|"foot_vip"|"win"|"secret"|"click"|"denied"} kind
+   * @param {"foot_lobby"|"foot_carpet"|"foot_felt"|"foot_water"|"foot_vip"|"win"|"secret"|"click"|"denied"|"kick"|"snare"|"hat"} kind
    */
   sfx(kind) {
     if (!this.unlocked || !this.ctx || this.muted) return;
@@ -110,6 +110,10 @@ export class AudioManager {
       secret: { f: 880, d: 0.35, type: "sine" },
       click: { f: 400, d: 0.04, type: "square" },
       denied: { f: 110, d: 0.22, type: "sawtooth" },
+      // House of Blues rhythm pads
+      kick: { f: 70, d: 0.16, type: "sine" },
+      snare: { f: 220, d: 0.1, type: "sawtooth" },
+      hat: { f: 1400, d: 0.05, type: "square" },
     };
     const cfg = map[kind] ?? map.click;
     osc.type = cfg.type;

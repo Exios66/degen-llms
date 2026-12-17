@@ -108,8 +108,10 @@ test("Breakout center hits keep sideways motion", () => {
   assert.equal(paddleBounceVx(0.1, 0), 120);
 });
 test("Showgirl Beat ignores held-key auto-repeat", () => {
-  const originalRandom = Math.random;
-  Math.random = () => 0.5; // every note is SNARE
+  // Note picks come from the CSPRNG (docs/js/secure-random.js): a constant 1
+  // maps every note to index 1 (SNARE).
+  const realGetRandomValues = globalThis.crypto.getRandomValues;
+  globalThis.crypto.getRandomValues = (buf) => buf.fill(1);
   let lives = null; let ended = 0;
   const game = createShowgirlBeat(canvas, {
     onHud: (state) => { if (state.lives != null) lives = state.lives; },
@@ -125,6 +127,6 @@ test("Showgirl Beat ignores held-key auto-repeat", () => {
   assert.equal(lives, 2, "auto-repeat must not cost more lives");
   assert.equal(ended, 0);
   game.stop();
-  Math.random = originalRandom;
+  globalThis.crypto.getRandomValues = realGetRandomValues;
 });
 console.log(`${cases} arcade, slot, and dining regression cases passed.`);

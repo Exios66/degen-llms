@@ -6,8 +6,11 @@ from mandalay_bay.display import TerminalUI, fmt_chips
 from mandalay_bay.hotel import ensure_hotel, find_reservation, get_room_type, reservation_hint
 from mandalay_bay.rewards import (
     COMP_CATALOG,
+    PHONE_REDEEMABLE_COMPS,
     TIERS,
     ensure_rewards,
+    has_unredeemed_comp,
+    redeem_phone_comp,
     progress_to_next_tier,
     sync_rewards_from_wallet,
     tier_for_wagered,
@@ -40,7 +43,6 @@ def run_rewards_phone(session: PlayerSession, ui: TerminalUI) -> None:
                 "Reservation",
                 "Notifications",
                 "Resort offers",
-                "Back",
             ],
             title="Rewards phone:",
         )
@@ -103,11 +105,13 @@ def _show_perks(session: PlayerSession, ui: TerminalUI) -> None:
 
 
 def _show_comps(session: PlayerSession, ui: TerminalUI) -> None:
-    rewards = ensure_rewards(session)
-    ui.banner("My Comps")
-    if not rewards.unlocked_comps:
-        ui.dim("No comps yet — play the floor to earn tier rewards.")
-    else:
+    while True:
+        rewards = ensure_rewards(session)
+        ui.banner("My Comps")
+        if not rewards.unlocked_comps:
+            ui.dim("No comps yet — play the floor to earn tier rewards.")
+            ui.pause()
+            return
         for comp_id in rewards.unlocked_comps:
             meta = COMP_CATALOG.get(comp_id, {})
             title = meta.get("title", comp_id)
@@ -116,7 +120,22 @@ def _show_comps(session: PlayerSession, ui: TerminalUI) -> None:
             ui.print(f"  [{status}] {title}")
             if meta.get("body"):
                 ui.dim(f"    {meta['body']}")
-    ui.pause()
+            if not redeemed and comp_id not in PHONE_REDEEMABLE_COMPS:
+                ui.dim("    Redeem at the hotel front desk.")
+        redeemable = [c for c in PHONE_REDEEMABLE_COMPS if has_unredeemed_comp(rewards, c)]
+        if not redeemable:
+            ui.pause()
+            return
+        labels = [f"Redeem {COMP_CATALOG[c]['title']}" for c in redeemable]
+        pick = ui.menu_choice(labels, title="Redeem a comp:")
+        if pick == 0:
+            return
+        note = redeem_phone_comp(session, redeemable[pick - 1])
+        if note:
+            ui.success(note)
+        else:
+            ui.error("That comp is no longer available.")
+        ui.pause()
 
 
 def _show_reservation(session: PlayerSession, ui: TerminalUI) -> None:

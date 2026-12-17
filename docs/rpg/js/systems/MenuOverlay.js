@@ -5,6 +5,10 @@ import { getWorldCycleSummary } from "../../../js/world-cycle.js";
 import { DEX_COLLECTIONS, dexEntries, dexProgress } from "./Dex.js";
 import { bagContents, equipItem } from "./Inventory.js";
 import { EGG_REGISTRY, foundEggs } from "./EasterEggs.js";
+import { archetypeLabel, archetypePerk, normalizeAppearance, resolvePalette } from "./CharacterAppearance.js";
+import { renderCharacterCreator } from "./CharacterCreator.js";
+import { drawCharacterToCanvas } from "./TextureFactory.js";
+import { chosenArchetype } from "../../../js/archetype-perks.js";
 
 const DEX_LABELS = {
   reef: "Shark Reef species",
@@ -31,6 +35,7 @@ export class MenuOverlay {
    *   onPersist?: () => void,
    *   onClose?: () => void,
    *   onExit?: () => void,
+   *   onAppearanceChange?: () => void,
    * }} deps
    */
   constructor(root, session, deps) {
@@ -123,7 +128,8 @@ export class MenuOverlay {
       this.close();
       return;
     }
-    this._page = "root";
+    // The wardrobe returns to the Trainer Card it was opened from.
+    this._page = this._page === "wardrobe" ? "trainer" : "root";
     this._cursor = 0;
     this._render();
   }
@@ -140,6 +146,10 @@ export class MenuOverlay {
   }
 
   _render() {
+    if (this._page === "wardrobe") {
+      this._renderWardrobe();
+      return;
+    }
     this.root.innerHTML = "";
     const panel = document.createElement("div");
     panel.className = "encounter-panel menu-panel";
@@ -162,6 +172,7 @@ export class MenuOverlay {
       eggs: () => this._renderEggs(body),
       completion: () => this._renderCompletion(body),
       options: () => this._renderOptions(body),
+      exit: () => this._renderExitConfirm(body),
     };
     (renderers[this._page] ?? renderers.root)();
 
@@ -233,7 +244,7 @@ export class MenuOverlay {
       { label: "Resort Completion", detail: `${completion.percent}%`, onSelect: () => this._go("completion") },
       { label: "Options", onSelect: () => this._go("options") },
       { label: "Save Game", onSelect: () => this._save() },
-      { label: "Exit to Terminal", onSelect: () => this._exit() },
+      { label: "Exit to Terminal", onSelect: () => this._go("exit") },
     ]);
   }
 
@@ -242,15 +253,68 @@ export class MenuOverlay {
     const rep = rpg.reputation ?? {};
     const cycle = getWorldCycleSummary(this.session);
     const completion = getResortCompletion(this.session);
+    const archetype = rpg.archetype ?? "weekend_warrior";
+    const perk = chosenArchetype(this.session) ? archetypePerk(archetype) : "";
     body.innerHTML = `
-      <h3>${escapeHtml(this.session.playerName)}</h3>
-      <p class="dim">${rpg.archetype ?? "guest"} · ${escapeHtml(this.session.slotLabel || (this.session.slotId ? `Slot ${this.session.slotId}` : "Guest visit"))}</p>
+      <div class="menu-trainer-head">
+        <canvas class="menu-trainer-portrait" width="64" height="88" aria-hidden="true"></canvas>
+        <div>
+          <h3>${escapeHtml(this.session.playerName)}</h3>
+          <p class="dim menu-trainer-archetype">${escapeHtml(archetypeLabel(archetype))} · ${escapeHtml(this.session.slotLabel || (this.session.slotId ? `Slot ${this.session.slotId}` : "Guest visit"))}</p>
+          ${perk ? `<p class="dim menu-trainer-perk">Perk: ${escapeHtml(perk)}</p>` : ""}
+        </div>
+      </div>
       <p>Chips: ${fmtChips(this.session.wallet.balance)}</p>
       <p>Reputation — whales ${rep.whales ?? 0} · staff ${rep.staff ?? 0} · tourists ${rep.tourists ?? 0}</p>
       <p>Rooms explored: ${Object.keys(rpg.mapVisits ?? {}).length}</p>
       <p>Resort completion: ${completion.percent}% — ${completion.tagline}</p>
       <p class="dim">${cycle?.phaseLabel ?? ""} ${cycle?.dayLabel ?? ""}</p>
     `;
+    const portrait = body.querySelector(".menu-trainer-portrait");
+    if (portrait) drawCharacterToCanvas(portrait, resolvePalette(normalizeAppearance(rpg)), "down", 0, 2);
+    this._list(body, [
+      {
+        label: "Change outfit",
+        detail: perk ? "wardrobe" : "wardrobe · pick a guest type",
+        onSelect: () => this._go("wardrobe"),
+      },
+    ]);
+  }
+
+  /**
+   * Mid-game wardrobe: the character creator with the guest type locked, so
+   * it changes the look only and perks can't be swapped. A save that never
+   * chose a guest type (it skipped the creator) may pick one here, once.
+   */
+  _renderWardrobe() {
+    const chosen = chosenArchetype(this.session) != null;
+    renderCharacterCreator(this.root, {
+      session: this.session,
+      title: "Wardrobe",
+      lockArchetype: chosen,
+      archetypeOptional: !chosen,
+      confirmLabel: "Save outfit",
+      onComplete: () => {
+        this.deps.onPersist?.();
+        this.deps.onAppearanceChange?.();
+        this._status = "Outfit saved.";
+        this._go("trainer");
+      },
+      onBack: () => this.back(),
+    });
+  }
+
+  /** "Exit to Terminal" asks first: it is one ArrowUp away from the top item. */
+  _renderExitConfirm(body) {
+    const p = document.createElement("p");
+    p.textContent = this.session.slotId != null
+      ? "Leave the pixel resort for the web terminal? Your progress is saved first."
+      : "Leave the pixel resort for the web terminal? Guest visits are not saved.";
+    body.appendChild(p);
+    this._list(body, [
+      { label: "Stay in the resort", onSelect: () => this._go("root") },
+      { label: "Leave for the terminal", onSelect: () => this._exit() },
+    ]);
   }
 
   _renderQuests(body) {

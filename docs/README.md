@@ -2,7 +2,7 @@
 
 Complete documentation for the digital **resort simulator** — Python CLI, browser terminal, and pixel RPG.
 
-These Markdown guides are the Quarto source for the Posit Connect docs site. The GitHub Wiki (`wiki/`) mirrors the same topics for GitHub-native browsing.
+These Markdown guides are the source for the Quarto project docs site. The GitHub Wiki (`wiki/`) mirrors the same topics for GitHub-native browsing.
 
 ## Resort
 
@@ -31,7 +31,7 @@ These Markdown guides are the Quarto source for the Posit Connect docs site. The
 | [Lottery Counter](lottery.md) | Pick 3/4, Mega, scratchers |
 | [Sports Book](sportsbook.md) | Scenario DBs, parlays/futures, prediction markets |
 | [Trading Floor](trading-floor.md) | Futures & call/put options (NYSE, commodities, crypto) |
-| [Arcade Alley](arcade.md) | CRT cabinet overlays — Frogger, Invaders, Breakout, rhythm |
+| [Arcade Alley](arcade.md) | CRT cabinets — Strip Cross, Neon Invaders, Breakout, Showgirl Beat |
 | [Racing and Equestrian](racing.md) | Thoroughbred racing, dressage, show jumping |
 | [Resort Dining](dining.md) | Aureole / Border Grill / Stripsteak capacity challenge |
 
@@ -41,8 +41,8 @@ These Markdown guides are the Quarto source for the Posit Connect docs site. The
 |-------|-------------|
 | [Architecture](architecture.md) | Packages, data flow, activity system |
 | [Adding Activities](adding-activities.md) | How to plug in new games |
-| [Testing](testing.md) | Running tests, writing integration tests |
-| [RNG and Fairness](rng.md) | CSPRNG guarantees |
+| [Testing](testing.md) | Test suites, what CI runs, writing tests |
+| [RNG and Fairness](rng.md) | Where randomness comes from; parody slot math |
 | [Pixel RPG Simulator](pixel-rpg.md) | Overworld overview, encounters, systems |
 | [Pixel RPG GDD](rpg/GDD.md) | Full design doc (Phases 1–6 complete) |
 
@@ -55,6 +55,8 @@ python3 -m blackjack                 # Standalone blackjack
 python3 -m pytest -v                 # Run all tests
 ```
 
-In-game help: select **Casino Guide** from the main lobby.
+In-game help: **Casino Guide** — CLI lobby option 18; in the web terminal it is on the hub and the save library.
 
-**Live surfaces:** [Web terminal](https://exios66.github.io/degen-llms/) · [Pixel RPG](https://exios66.github.io/degen-llms/rpg/) · [Wiki](https://github.com/Exios66/degen-llms/wiki) · [Posit docs](https://019f9a67-d5c9-226b-b6b1-a86d1655be69.share.connect.posit.cloud/)
+**Live surfaces:** [Web terminal](https://exios66.github.io/degen-llms/) · [Pixel RPG](https://exios66.github.io/degen-llms/rpg/) · [Wiki](https://github.com/Exios66/degen-llms/wiki) · [Docs site](https://019f9a67-d5c9-226b-b6b1-a86d1655be69.share.connect.posit.cloud/)
+
+_Unofficial fan-made parody; not affiliated with or endorsed by MGM Resorts or any other brand named._

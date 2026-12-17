@@ -103,7 +103,3 @@ export function dexProgress(session, collection) {
   const entries = dexEntries(session, collection);
   return { found: entries.filter((e) => e.found).length, total: entries.length };
 }
-
-export function dexSummary(session) {
-  return DEX_COLLECTIONS.map((id) => ({ id, ...dexProgress(session, id) }));
-}

@@ -1,20 +1,64 @@
 [project]
 name = "degen-llms"
-version = "1.0.0"
-description = "The Mandalay Bay monorepo — digital resort simulator (CLI, web terminal, pixel RPG)"
+version = "1.3.0"
+description = "The Mandalay Bay — satirical Las Vegas resort simulator: Python CLI, browser terminal, and Phaser 3 pixel RPG"
 readme = "README.md"
 requires-python = ">=3.11"
-license = { text = "MIT" }
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [
+  { name = "Jack J. Burleson", email = "jackjburleson@users.noreply.github.com" },
+]
+maintainers = [
+  { name = "Jack J. Burleson", email = "jackjburleson@users.noreply.github.com" },
+]
+keywords = [
+  "casino",
+  "game",
+  "cli",
+  "vegas",
+  "resort",
+  "blackjack",
+  "slots",
+  "sportsbook",
+  "phaser",
+  "pixel-art",
+  "rpg",
+]
+classifiers = [
+  "Development Status :: 4 - Beta",
+  "Environment :: Console",
+  "Intended Audience :: End Users/Desktop",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Programming Language :: JavaScript",
+  "Topic :: Games/Entertainment",
+  "Topic :: Games/Entertainment :: Role-Playing",
+]
 
 # Publishable Mandalay Bay CLI package: mandalay-bay.toml
 #   bash scripts/build_mandalay_bay_package.sh
+
+[project.urls]
+Homepage = "https://exios66.github.io/degen-llms/"
+Documentation = "https://github.com/Exios66/degen-llms/wiki"
+Repository = "https://github.com/Exios66/degen-llms"
+Issues = "https://github.com/Exios66/degen-llms/issues"
+"Play (Web)" = "https://exios66.github.io/degen-llms/"
+"Pixel RPG" = "https://exios66.github.io/degen-llms/rpg/"
 
 [project.scripts]
 mandalay-bay = "mandalay_bay.main:main"
 blackjack = "blackjack.main:main"
 
+[project.optional-dependencies]
+dev = ["pytest>=8.0", "ruff>=0.6"]
+
 [build-system]
-requires = ["setuptools>=68"]
+# setuptools 77+ is needed for the SPDX `license` string and `license-files`.
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [tool.setuptools.packages.find]
@@ -28,9 +72,15 @@ mandalay_bay = ["data/*.json", "data/*.csv"]
 testpaths = ["tests"]
 pythonpath = ["."]
 
+[tool.ruff]
+target-version = "py311"
+extend-exclude = ["docs", "_freeze", "_site", "wiki"]
+
+[tool.ruff.lint]
+select = ["F", "E9", "B", "UP"]
+# UP042 would turn str-mixin enums into StrEnum, which changes str() output.
+ignore = ["UP042"]
+
 [tool.basedpyright]
 venvPath = "."
 venv = ".venv"
-
-[project.optional-dependencies]
-dev = ["pytest>=8.0"]

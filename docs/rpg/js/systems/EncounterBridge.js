@@ -3,16 +3,17 @@ import { fmtChips } from "../../../js/core.js";
 import { pickQuip } from "../../../js/dealers.js";
 import { effectiveTableStakes } from "../../../js/stakes.js";
 import {
-  HIGH_LIMIT_SALON_CHIP_MIN,
   canEnterFoundationRoom,
   canEnterHighLimitSalon,
-} from "../../../js/venues.js?v=__ASSET_SHA__";
-import { canEnterGentlemansClub } from "../../../js/gentlemans-club.js?v=__ASSET_SHA__";
+  highLimitSalonChipMin,
+} from "../../../js/venues.js";
+import { canEnterGentlemansClub } from "../../../js/gentlemans-club.js";
 import { createCardSpriteRow } from "../../../js/ui/card-sprites.js";
 import { RouletteOverlay } from "./overlays/RouletteOverlay.js";
 import { HoldemOverlay } from "./overlays/HoldemOverlay.js";
 import { RhythmOverlay } from "./overlays/RhythmOverlay.js";
 import { VegasStripDriveOverlay } from "./overlays/VegasStripDriveOverlay.js";
+import { settleSitting } from "./OverlayBase.js";
 import { HOSTED_ENCOUNTERS, TABLE_STAKE_ACTIVITIES, prepareHostedState } from "./HostedEncounters.js";
 
 /**
@@ -22,7 +23,7 @@ export class BlackjackOverlay {
   /**
    * @param {HTMLElement} root
    * @param {import("../../../js/core.js").PlayerSession} session
-   * @param {{ onClose: (result: { net: number }) => void, onNatural21?: () => void }} hooks
+   * @param {{ onClose: (result: { net: number }) => void, onNatural21?: () => void, onPitBossComp?: (comp: { amount: number, line: string }) => void }} hooks
    */
   constructor(root, session, hooks) {
     this.root = root;
@@ -30,6 +31,8 @@ export class BlackjackOverlay {
     this.hooks = hooks;
     this.game = null;
     this.sessionNet = 0;
+    /** Pit-boss comp roll override (tests only; undefined uses the CSPRNG). */
+    this.pitBossRoll = undefined;
     this._active = false;
     this.dealerProfile = null;
     this.dealerName = "Dealer";
@@ -85,7 +88,7 @@ export class BlackjackOverlay {
       if (this.game.phase === "complete" && !this.game.roundOverEarly) {
         this.sessionNet += this.game.humanNet;
       }
-      this.session.recordResult("blackjack", this.sessionNet);
+      settleSitting(this.session, "blackjack", this.sessionNet, 1, this.hooks, this.pitBossRoll);
       this.game = null;
     }
     this.root.hidden = true;
@@ -402,7 +405,7 @@ export class EncounterBridge {
 
     const tier = () => this.terminalHost?.runtime?.stakeTier ?? null;
     let gate = canEnterHighLimitSalon(this.session, tier());
-    if (gate.ok || this.session.wallet.balance < HIGH_LIMIT_SALON_CHIP_MIN) return gate;
+    if (gate.ok || this.session.wallet.balance < highLimitSalonChipMin(this.session)) return gate;
 
     if (await this.terminalHost?.pickStakeTier("blackjack")) {
       gate = canEnterHighLimitSalon(this.session, tier());

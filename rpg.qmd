@@ -2,18 +2,6 @@
 title: "The Pixel RPG"
 subtitle: "A walkable Mandalay Bay that mounts the terminal's own screens"
 date: last-modified
-abstract: |
-  The pixel RPG is the third playable surface of **The Mandalay Bay**: a Phaser 3
-  top-down overworld of twenty-eight authored rooms, laid over the exact same chip
-  wallet, save slot, and rule set as the Python CLI and the web terminal. This page
-  is generated from the live world data in `docs/rpg/js/data/` — every table below
-  is read from the JSON the game itself loads at boot.
-keywords:
-  - Phaser
-  - pixel RPG
-  - overworld
-  - quest design
-  - Mandalay Bay
 execute:
   # Every table here is read from js/data/, which changes without this file
   # changing. Freezing would publish last week's world.
@@ -23,7 +11,7 @@ execute:
 ::: {.github-access}
 <a class="github-btn" href="https://exios66.github.io/degen-llms/rpg/"><i class="bi bi-controller"></i> Launch the RPG</a>
 <a class="github-btn" href="https://github.com/Exios66/degen-llms/tree/main/docs/rpg"><i class="bi bi-github"></i> Source</a>
-<a class="github-btn" href="docs/rpg/GDD.md"><i class="bi bi-journal-code"></i> Design document</a>
+<a class="github-btn" href="docs/rpg/GDD.html"><i class="bi bi-journal-code"></i> Design document</a>
 :::
 
 ```{python}
@@ -34,9 +22,6 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
-
-import matplotlib.pyplot as plt
-import pandas as pd
 
 ROOT = Path.cwd()
 DATA = ROOT / "docs" / "rpg" / "js" / "data"
@@ -54,10 +39,32 @@ QUESTS = load("quests.json")
 EGGS = load("easter_eggs.json")
 TRIGGERS = load("triggers.json")
 
-WING_ORDER = [
-    "Arrival", "Casino", "Retail", "Bars", "Hotel", "Pool", "Attractions", "Back of house",
+# Display order for wings; any wing not listed here still appears, after these.
+KNOWN_WINGS = [
+    "Strip", "Arrival", "Casino", "Retail", "Bars", "Hotel", "Pool", "Attractions", "Back of house",
 ]
+WING_ORDER = KNOWN_WINGS + sorted(
+    {m.get("wing", "Unsorted") for m in MAPS.values()} - set(KNOWN_WINGS)
+)
+SLOT_MACHINES = len(json.loads((ROOT / "mandalay_bay" / "data" / "slots_catalog.json").read_text()))
+
+
+def md_table(headers, rows):
+    """Print a Markdown table (cells use output: asis)."""
+    lines = ["| " + " | ".join(headers) + " |", "|" + "---|" * len(headers)]
+    lines += ["| " + " | ".join(str(cell) for cell in row) + " |" for row in rows]
+    print("\n".join(lines) + "\n")
 ```
+
+The pixel RPG is the third way to play **The Mandalay Bay**: a Phaser 3
+top-down overworld of `{python} len(MAPS)` rooms and `{python} sum(len(v) for v in NPCS.values())` NPCs,
+running on the same chip wallet, browser save slot, and rules as the web
+terminal. Every count and table on this page is read from the JSON the game
+loads at boot (`docs/rpg/js/data/`).
+
+_Unofficial fan-made parody; not affiliated with or endorsed by MGM Resorts or any other brand named._
+
+![](wiki/images/pixel-rpg-overworld.png){fig-alt="Top-down pixel-art casino floor with gold walkways, slot machines, and NPCs"}
 
 # What it is
 
@@ -77,19 +84,20 @@ tuxedo-style pixel grids with a three-frame stride; the wardrobe recolors skin,
 hair, and outfit.
 
 ```{python}
-#| label: tbl-scale
-#| tbl-cap: "World size at render time, read from the authored JSON"
+#| output: asis
 
-pd.DataFrame(
+md_table(
+    ["Content", "Count"],
     [
-        {"Content": "Rooms", "Count": len(MAPS)},
-        {"Content": "NPCs", "Count": sum(len(v) for v in NPCS.values())},
-        {"Content": "Doors", "Count": sum(len(m.get("doors", [])) for m in MAPS.values())},
-        {"Content": "Dialogue nodes", "Count": len(DIALOGUES)},
-        {"Content": "Quests", "Count": len(QUESTS)},
-        {"Content": "Easter eggs", "Count": len(EGGS)},
-        {"Content": "Zone triggers", "Count": len(TRIGGERS)},
-    ]
+        ("Rooms", len(MAPS)),
+        ("Wings", len({m.get("wing") for m in MAPS.values()})),
+        ("NPCs", sum(len(v) for v in NPCS.values())),
+        ("Doors", sum(len(m.get("doors", [])) for m in MAPS.values())),
+        ("Dialogue nodes", len(DIALOGUES)),
+        ("Quests", len(QUESTS)),
+        ("Easter eggs", len(EGGS)),
+        ("Zone triggers", len(TRIGGERS)),
+    ],
 )
 ```
 
@@ -113,9 +121,10 @@ flowchart LR
   MENU --> HOST
 ```
 
-The four exceptions are the screens that read better in-world: blackjack,
-hold'em, roulette, and the House of Blues rhythm minigame. Those are the battle
-screens, and they still take their bet through the shared stake-tier picker.
+The exceptions are the screens that read better in-world: blackjack, hold'em,
+roulette, the House of Blues rhythm minigame (a call-and-response beat game),
+and the valet garage's Strip Drive arcade cabinet. Those are the battle screens;
+the table games still take their bet through the shared stake-tier picker.
 
 # The property
 
@@ -125,67 +134,47 @@ doorways open — then compiled into tile layers by `MapLoader.compileMap()` at
 boot.
 
 ```{python}
-#| label: tbl-wings
-#| tbl-cap: "Rooms, residents, and exits per wing"
+#| output: asis
 
-rows = []
-for mid, m in MAPS.items():
-    rows.append(
-        {
-            "Wing": m.get("wing", "Unsorted"),
-            "Room": m.get("label", mid),
-            "Map id": mid,
-            "NPCs": len(NPCS.get(mid, [])),
-            "Exits": len(m.get("doors", [])),
-            "Spawn": f"({m['spawn']['x']}, {m['spawn']['y']})",
-        }
-    )
-world = pd.DataFrame(rows)
-world["Wing"] = pd.Categorical(world["Wing"], categories=WING_ORDER, ordered=True)
-world = world.sort_values(["Wing", "Room"]).reset_index(drop=True)
-
-world.groupby("Wing", observed=True).agg(
-    Rooms=("Room", "count"), NPCs=("NPCs", "sum"), Exits=("Exits", "sum")
-).reset_index()
-```
-
-```{python}
-#| label: fig-wing-mix
-#| fig-cap: "Where the world's rooms and residents sit"
-
-summary = world.groupby("Wing", observed=True).agg(
-    Rooms=("Room", "count"), NPCs=("NPCs", "sum")
+wing_rank = {w: i for i, w in enumerate(WING_ORDER)}
+world = sorted(
+    (
+        (m.get("wing", "Unsorted"), m.get("label", mid), mid, len(NPCS.get(mid, [])), len(m.get("doors", [])))
+        for mid, m in MAPS.items()
+    ),
+    key=lambda r: (wing_rank[r[0]], r[1]),
 )
-fig, ax = plt.subplots(figsize=(8.4, 4.0))
-x = range(len(summary))
-ax.bar([i - 0.2 for i in x], summary["Rooms"], width=0.4, label="Rooms",
-       color="#C5050C", edgecolor="#7a0307")
-ax.bar([i + 0.2 for i in x], summary["NPCs"], width=0.4, label="NPCs",
-       color="#f0b429", edgecolor="#a8781a")
-ax.set_xticks(list(x))
-ax.set_xticklabels(summary.index, rotation=20, ha="right")
-ax.set_ylabel("Count")
-ax.spines["top"].set_visible(False)
-ax.spines["right"].set_visible(False)
-ax.legend(frameon=False)
-fig.tight_layout()
-plt.show()
+md_table(
+    ["Wing", "Rooms", "NPCs", "Exits"],
+    [
+        (
+            wing,
+            sum(1 for r in world if r[0] == wing),
+            sum(r[3] for r in world if r[0] == wing),
+            sum(r[4] for r in world if r[0] == wing),
+        )
+        for wing in WING_ORDER
+        if any(r[0] == wing for r in world)
+    ],
+)
 ```
 
-```{python}
-#| label: tbl-rooms
-#| tbl-cap: "Every room, its residents, and its exits"
+Every room, its residents, and its exits:
 
-world
+```{python}
+#| output: asis
+
+md_table(["Wing", "Room", "Map id", "NPCs", "Exits"], [(w, room, f"`{mid}`", n, d) for w, room, mid, n, d in world])
 ```
 
-Two doors are gated at the rope: the High Limit Salon checks chips and stake
-tier through `docs/js/venues.js`, and the Foundation Room wants Noir standing.
-Your own room door stops working while the folio is unpaid.
+Three doors are gated at the rope through `docs/js/venues.js`: the High Limit
+Salon checks chips (10,000, or 5,000 for a High Roller guest, or an offshore
+High Limit marker), the Foundation Room wants Noir standing, and the Velvet
+Ledger wants Gold+, a suite key, or the club phone line. Your own room door
+stops working while the folio is unpaid.
 
 ```{python}
-#| label: tbl-gated
-#| tbl-cap: "Gated doors and what they ask for"
+#| output: asis
 
 gates = []
 for mid, m in MAPS.items():
@@ -201,13 +190,13 @@ for mid, m in MAPS.items():
             conditions.append("a working room key")
         if conditions:
             gates.append(
-                {
-                    "From": MAPS[mid].get("label", mid),
-                    "To": MAPS.get(d["to"], {}).get("label", d["to"]),
-                    "Requires": ", ".join(conditions),
-                }
+                (
+                    MAPS[mid].get("label", mid),
+                    MAPS.get(d["to"], {}).get("label", d["to"]),
+                    ", ".join(conditions),
+                )
             )
-pd.DataFrame(gates)
+md_table(["From", "To", "Requires"], gates)
 ```
 
 # Trainers
@@ -216,42 +205,36 @@ An NPC with a `sight` cone notices you walking into it, crosses the room, says
 its piece, and drops straight into its encounter. Each one challenges you once.
 
 ```{python}
-#| label: tbl-trainers
-#| tbl-cap: "Line-of-sight challengers"
+#| output: asis
 
-trainers = [
-    {
-        "Who": npc["name"],
-        "Where": MAPS[mid].get("label", mid),
-        "Watches": npc["sight"].get("dir", npc.get("direction", "down")),
-        "Range": npc["sight"].get("range", 4),
-        "Encounter": npc.get("encounter", "conversation"),
-    }
+trainers = sorted(
+    (
+        MAPS[mid].get("label", mid),
+        npc["name"],
+        npc["sight"].get("dir", npc.get("direction", "down")),
+        npc["sight"].get("range", 4),
+        npc.get("encounter", "conversation"),
+    )
     for mid, roster in NPCS.items()
     for npc in roster
     if npc.get("sight")
-]
-pd.DataFrame(trainers).sort_values("Where").reset_index(drop=True)
+)
+md_table(["Where", "Who", "Watches", "Range", "Encounter"], trainers)
 ```
 
 Staff also keep schedules. NPCs carrying a `schedule` entry move with the world
 clock's day phase rather than standing in one spot forever:
 
 ```{python}
-#| label: tbl-schedules
-#| tbl-cap: "NPCs who move with the clock"
+#| output: asis
 
-scheduled = [
-    {
-        "Who": npc["name"],
-        "Where": MAPS[mid].get("label", mid),
-        "Phases": ", ".join(sorted(npc["schedule"])),
-    }
+scheduled = sorted(
+    (MAPS[mid].get("label", mid), npc["name"], ", ".join(sorted(npc["schedule"])))
     for mid, roster in NPCS.items()
     for npc in roster
     if npc.get("schedule")
-]
-pd.DataFrame(scheduled).sort_values("Where").reset_index(drop=True)
+)
+md_table(["Where", "Who", "Phases"], scheduled)
 ```
 
 # Quests
@@ -264,20 +247,20 @@ accepting a quest still counts — the derived value is banked and applied when
 you take the job.
 
 ```{python}
-#| label: tbl-quests
-#| tbl-cap: "The quest board from `js/data/quests.json`"
+#| output: asis
 
-pd.DataFrame(
+md_table(
+    ["Quest", "Given by", "Category", "Goal", "Reward"],
     [
-        {
-            "Quest": q["label"],
-            "Given by": q.get("giverName", q.get("giver", "—")),
-            "Category": q.get("category", "—"),
-            "Goal": q.get("target", 1),
-            "Reward": q.get("reward", "—"),
-        }
+        (
+            q["label"],
+            q.get("giverName", q.get("giver", "—")),
+            q.get("category", "—"),
+            q.get("target", 1),
+            q.get("reward", "—"),
+        )
         for q in QUESTS.values()
-    ]
+    ],
 )
 ```
 
@@ -289,28 +272,29 @@ completion.
 | Collection | Entries | Filled by |
 |------------|---------|-----------|
 | **Dex — Shark Reef** | 5 species | Photographing the reef |
-| **Dex — Slot floor** | 14 machines | Playing each machine once |
+| **Dex — Slot floor** | `{python} SLOT_MACHINES` machines | Playing each machine once |
 | **Dex — Staff met** | Every dealer and resort NPC | Talking to people |
 | **Bag** | Quest items, mall purchases, minibar tabs | Playing |
-| **Secrets** | 12 easter eggs | Poking at things |
+| **Secrets** | `{python} len(EGGS)` easter eggs | Poking at things |
 
 Easter eggs are **cosmetic only** — an egg never pays chips. That is a hard
 design rule, and the world-data checker enforces that every egg flag is
 actually reachable from something in the world.
 
-```{python}
-#| label: tbl-eggs
-#| tbl-cap: "The secrets board — hints only, no reveals"
+The secrets board — hints only, no reveals:
 
-pd.DataFrame(
-    [{"Secret": e["label"], "Hint": e["hint"]} for e in EGGS.values()]
-)
+```{python}
+#| output: asis
+
+md_table(["Secret", "Hint"], [(e["label"], e["hint"]) for e in EGGS.values()])
 ```
 
 # Time and money
 
-`docs/js/world-cycle.js` is the single clock for all three surfaces. Two real
-hours make one resort day, split into four phases. In the overworld that clock
+`docs/js/world-cycle.js` is the browser's single clock (the CLI runs the same
+rule in Python). Two real hours make one resort day, split into four phases —
+Dawn 05:00–11:00, Midday 11:00–17:00, Neon dusk 17:00–23:00, and 2 AM clarity
+23:00–05:00 on the HUD clock. In the overworld that clock
 tints the screen, walks NPCs to their scheduled positions, announces the day's
 rotating reservation requirement, posts daily resort charges to your wallet,
 and — if the folio goes unpaid — evicts you and stops the room door from
@@ -325,7 +309,7 @@ opening until you settle at the desk or win it back on the floor.
 | Shift | Run — faster once a host comps the golf cart at Platinum |
 | E / Enter / Space | Talk to whoever you are facing, advance dialogue |
 | Esc / X | START menu |
-| T | Trainer Card and wardrobe |
+| T | Trainer Card and wardrobe (outfit only; the guest type is set at check-in) |
 | P | MGM Rewards phone |
 | ↑↑↓↓←→←→BA | Retro palette |
 
@@ -341,21 +325,21 @@ signs name the zone you are standing in.
 
 # Saves
 
-The RPG writes into the same slot as the terminal and the CLI. `SAVE_VERSION`
-is **8**; `rpg` carries position, archetype, flags, quests, inventory, dex,
-eggs, map visits, options, and reputation. A v7 save migrates forward without
-renaming a key and keeps the map it was saved on. On the Python side,
-`mandalay_bay/saves.py` carries the web-only keys through a CLI load/save round
-trip untouched, so playing in the terminal never erases pixel progress.
+The RPG writes into the same browser save slot as the web terminal
+(`localStorage`). `SAVE_VERSION` is **8**; `rpg` carries position, archetype,
+flags, quests, inventory, dex, eggs, map visits, options, and reputation. A v7
+save migrates forward without renaming a key and keeps the map it was saved on.
+The Python CLI keeps its own save files; browser and CLI saves do not cross.
 
 # Extending it
 
-Full detail lives in the [Pixel RPG GDD](docs/rpg/GDD.md); the short version:
+Full detail lives in the [Pixel RPG GDD](docs/rpg/GDD.md). The authoring
+scripts are deterministic — two runs give byte-identical JSON. The short version:
 
 | To add… | Do this |
 |---------|---------|
 | A room | Add a record to `scripts/_author_maps.py`, regenerate, wire doors both ways |
-| An NPC | Add to the `NPCS` table plus a `*_greet` node in `dialogues.json` |
+| An NPC | Add to the `NPCS` table in `scripts/_author_maps.py` plus a `*_greet` node in `scripts/_author_dialogue.py`, then run both |
 | A quest | Add to `quests.json`, derive its progress in `QuestManager.syncDerived()` |
 | A casino screen | Build it in `docs/js/ui/` and route it from `HostedEncounters.js` — never twice |
 

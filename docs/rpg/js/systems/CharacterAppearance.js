@@ -1,7 +1,9 @@
 /**
  * Player appearance palettes and persistence helpers.
- * Archetype still controls gameplay perks; appearance controls the sprite look.
+ * Archetype (guest type) controls gameplay perks; appearance controls the sprite look.
+ * Perk rules live in docs/js/archetype-perks.js so the shared casino engine applies them.
  */
+import { ARCHETYPE_PERKS } from "../../../js/archetype-perks.js";
 
 export const SKIN_TONES = [
   { id: "fair", label: "Fair", light: 0xffe8d0, mid: 0xffd8b8, shade: 0xffc8a8 },
@@ -66,6 +68,8 @@ export const SPEAKER_PORTRAITS = {
   "Pavilion Paula": "npc_pink",
   "Tina": "npc_silver",
   "Tourist Tina": "npc_silver",
+  "Neighbor Ned": "npc_silver",
+  "Neighbor Nora": "npc_pink",
   "Carmen": "npc_pink",
   "Clerk Carmen": "npc_pink",
   "Sam": "npc_red",
@@ -151,8 +155,13 @@ export function archetypeLabel(id) {
 }
 
 export const ARCHETYPES = [
-  { id: "weekend_warrior", name: "Weekend Warrior", perk: "+10% first slot spin payout" },
-  { id: "high_roller", name: "High Roller", perk: "High Limit access at 5,000 chips" },
-  { id: "convention_goer", name: "Convention Goer", perk: "10% cashier buy-in bonus" },
-  { id: "local", name: "Local", perk: "Back-hall shortcut unlocked" },
-];
+  { id: "weekend_warrior", name: "Weekend Warrior" },
+  { id: "high_roller", name: "High Roller" },
+  { id: "convention_goer", name: "Convention Goer" },
+  { id: "local", name: "Local" },
+].map((a) => ({ ...a, perk: ARCHETYPE_PERKS[a.id]?.perk ?? "" }));
+
+/** Perk line for a guest type ("" when unknown). */
+export function archetypePerk(id) {
+  return ARCHETYPE_PERKS[id]?.perk ?? "";
+}

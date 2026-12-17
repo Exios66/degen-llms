@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
+from datetime import datetime, UTC
 from enum import Enum
 from typing import TYPE_CHECKING, Any
 
@@ -187,7 +187,7 @@ class BankAccount:
     ) -> None:
         self.transactions.append(
             BankTransaction(
-                timestamp=datetime.now(timezone.utc),
+                timestamp=datetime.now(UTC),
                 kind=kind,
                 amount=amount,
                 category=category,
@@ -328,13 +328,6 @@ def expense_category_label(category_id: str) -> str:
         if cid == category_id:
             return label
     return category_id.replace("_", " ").title()
-
-
-def expense_group_by_id(group_id: str) -> dict[str, Any] | None:
-    for group in OUTSIDE_EXPENSE_GROUPS:
-        if group["id"] == group_id:
-            return group
-    return None
 
 
 def is_known_expense_category(category_id: str) -> bool:

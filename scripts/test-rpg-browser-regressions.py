@@ -1,0 +1,205 @@
+#!/usr/bin/env python3
+"""Browser regressions for the pixel RPG (docs/rpg/) against a local static server.
+
+Covers the title-screen disclaimer and source link, the HUD clock vs. the
+world phase, the Trainer Card wardrobe (looks only, guest type locked), the
+"Exit to Terminal" confirmation, the House of Blues call-and-response
+minigame, easter eggs saving immediately, and the guest-type perks (High
+Roller salon floor, Convention Goer buy-in bonus, none for terminal-only
+sessions). Phaser loads from the jsDelivr CDN, so this needs network access
+(or a route that serves a local phaser.esm.js).
+
+Run with: python3 scripts/test-rpg-browser-regressions.py
+"""
+from __future__ import annotations
+
+import re
+from functools import partial
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from threading import Thread
+
+from playwright.sync_api import sync_playwright
+
+ROOT = Path(__file__).resolve().parents[1]
+
+HUD_PHASE_HOURS = {
+    "Dawn": range(5, 11),
+    "Midday": range(11, 17),
+    "Neon": range(17, 23),
+}
+
+
+class Quiet(SimpleHTTPRequestHandler):
+    def log_message(self, *_args):
+        pass
+
+
+def wait_for_overworld(page):
+    page.wait_for_function("window.__rpg && window.__rpg.scene && window.__rpg.scene.player",
+                           timeout=30000)
+    page.wait_for_timeout(500)
+
+
+def main() -> None:
+    server = ThreadingHTTPServer(("127.0.0.1", 0), partial(Quiet, directory=str(ROOT / "docs")))
+    Thread(target=server.serve_forever, daemon=True).start()
+    base = f"http://127.0.0.1:{server.server_port}/rpg/"
+    with sync_playwright() as p:
+        browser = p.chromium.launch(headless=True)
+
+        # ── Title screen ──────────────────────────────────────────────────
+        page = browser.new_page()
+        errors: list[str] = []
+        warnings: list[str] = []
+        page.on("pageerror", lambda e: errors.append(str(e)))
+        page.on("console", lambda m: warnings.append(m.text) if m.type == "warning" else None)
+        page.goto(base, wait_until="load")
+        page.wait_for_selector(".title-intro .title-disclaimer", timeout=10000)
+        assert "not affiliated" in page.inner_text(".title-intro .title-disclaimer")
+        page.keyboard.press("Enter")
+        page.wait_for_selector(".title-panel .title-disclaimer", timeout=10000)
+        assert page.locator(".title-link a[href='https://github.com/Exios66/degen-llms']").count() == 1
+        print("PASS title screen shows the parody disclaimer and the source link")
+        viewport = page.get_attribute("meta[name=viewport]", "content") or ""
+        assert "user-scalable" not in viewport and "maximum-scale" not in viewport, viewport
+        print("PASS viewport does not block pinch-zoom")
+        page.wait_for_timeout(5000)
+        preload = [w for w in warnings if "preload" in w]
+        assert not preload, preload
+        print("PASS map/dialogue preloads are consumed (no 'preloaded but not used' warning)")
+        assert not errors, errors
+        page.close()
+
+        # ── High Roller guest: HUD, salon perk, wardrobe, exit confirm, rhythm ──
+        page = browser.new_page()
+        errors = []
+        page.on("pageerror", lambda e: errors.append(str(e)))
+        page.goto(base + "?guest=1&archetype=high_roller&chips=6000", wait_until="load")
+        wait_for_overworld(page)
+        assert page.evaluate("__rpg.session.rpg.archetypeChosen === true")
+
+        hud = page.inner_text(".hud-time")
+        match = re.search(r"(\d+):(\d\d) · (.+)$", hud)
+        assert match, hud
+        hour, phase = int(match.group(1)), match.group(3)
+        ok = any(phase.startswith(k) and hour in v for k, v in HUD_PHASE_HOURS.items()) or (
+            phase.startswith("2 AM") and (hour >= 23 or hour < 5))
+        assert ok, hud
+        print(f"PASS HUD clock agrees with the phase label ({hud})")
+
+        gate = page.evaluate("""async () => {
+          const v = await import('../js/venues.js');
+          return v.canEnterHighLimitSalon(__rpg.session, null);
+        }""")
+        assert gate["ok"], gate
+        print("PASS High Roller enters the salon with 6,000 chips")
+
+        page.keyboard.press("t")
+        page.wait_for_selector("#menu-overlay .menu-trainer-archetype", timeout=5000)
+        card = page.inner_text("#menu-overlay")
+        assert "High Roller" in card and "high_roller" not in card, card
+        assert "Perk: High Limit access at 5,000 chips" in card, card
+        texture_before = page.evaluate("__rpg.scene.player.texture.key")
+        page.locator("#menu-overlay button", has_text="Change outfit").click()
+        page.wait_for_selector("#menu-overlay .character-creator", timeout=5000)
+        assert page.locator("#menu-overlay .character-creator__archetype").count() == 0
+        page.click("#menu-overlay .character-creator__swatch[data-group='outfit'][data-id='crimson']")
+        page.locator("#menu-overlay button", has_text="Save outfit").click()
+        page.wait_for_selector("#menu-overlay .menu-trainer-archetype", timeout=5000)
+        state = page.evaluate("({ o: __rpg.session.rpg.appearance.outfit, a: __rpg.session.rpg.archetype,"
+                              " t: __rpg.scene.player.texture.key })")
+        assert state["o"] == "crimson" and state["a"] == "high_roller", state
+        assert state["t"] != texture_before, (texture_before, state)
+        print("PASS T → Trainer Card → Change outfit changes the look, not the guest type")
+        page.keyboard.press("Escape")
+        page.keyboard.press("Escape")
+
+        page.keyboard.press("Escape")
+        page.wait_for_selector("#menu-overlay .menu-panel-list", timeout=5000)
+        page.keyboard.press("ArrowUp")
+        page.keyboard.press("Enter")
+        page.wait_for_timeout(300)
+        assert "/rpg/" in page.url, page.url
+        assert "Leave the pixel resort" in page.inner_text("#menu-overlay")
+        page.keyboard.press("Enter")  # "Stay in the resort"
+        page.wait_for_timeout(200)
+        assert "/rpg/" in page.url
+        page.keyboard.press("Escape")
+        print("PASS Exit to Terminal asks before leaving")
+
+        rhythm = "__rpg.encounters.overlays.rhythm"
+        page.evaluate(f"{rhythm}.beatMs = 40; void {rhythm}.open()")
+        page.wait_for_selector("#rhythm-overlay .rhythm-start", timeout=5000)
+        chips_before = page.evaluate("__rpg.session.wallet.balance")
+        page.click("#rhythm-overlay .rhythm-start")
+        page.wait_for_function(
+            "document.querySelectorAll('#rhythm-overlay .rhythm-beat--shown').length >= 1", timeout=5000)
+        print("PASS the band's pattern is shown beat by beat")
+        rounds = 0
+        while rounds < 6:
+            page.wait_for_function(f"['input', 'cleared'].includes({rhythm}.phase)", timeout=10000)
+            if page.evaluate(f"{rhythm}.phase") == "cleared":
+                break
+            for pad in page.evaluate(f"{rhythm}.sequence"):
+                page.click(f"#rhythm-overlay .rhythm-pad[data-pad='{pad}']")
+            rounds += 1
+        assert rounds == 4, rounds
+        assert page.evaluate("__rpg.session.wallet.balance") - chips_before == 30
+        print("PASS clearing four call-and-response rounds pays the $30 encore")
+        page.click("#rhythm-overlay .rhythm-start")
+        page.wait_for_function(f"{rhythm}.phase === 'input'", timeout=10000)
+        wrong = page.evaluate(f"({rhythm}.sequence[0] + 1) % 3")
+        page.click(f"#rhythm-overlay .rhythm-pad[data-pad='{wrong}']")
+        assert "Off beat" in page.inner_text("#rhythm-overlay .bj-status")
+        assert page.evaluate("__rpg.session.wallet.balance") - chips_before == 30
+        page.click("#rhythm-overlay button:has-text('Leave stage')")
+        print("PASS a missed beat ends the set without paying")
+        assert not errors, errors
+        page.close()
+
+        # ── Saved slot: eggs save at once; Convention Goer buy-in bonus ──
+        page = browser.new_page()
+        errors = []
+        page.on("pageerror", lambda e: errors.append(str(e)))
+        page.goto(base + "?skipIntro=1", wait_until="load")
+        page.evaluate("""async () => {
+          const core = await import('../js/core.js');
+          core.createSlot(1, { playerName: 'Regression', chips: 2000 });
+        }""")
+        page.goto(base + "?slot=1&skipIntro=1", wait_until="load")
+        page.locator("button", has_text="Customize guest").click(timeout=15000)
+        page.click(".character-creator__archetype[data-archetype='convention_goer']")
+        page.click(".character-creator__confirm")
+        wait_for_overworld(page)
+        page.evaluate("__rpg.scene._findEgg('konami_mode')")
+        assert page.evaluate("Object.values(localStorage).some((v) => v.includes('konami_mode'))")
+        print("PASS finding an easter egg saves the slot immediately")
+
+        page.evaluate("void __rpg.terminalHost.open({ view: 'cashier', title: 'CASHIER' })")
+        page.wait_for_selector("#terminal-overlay .menu-btn", timeout=5000)
+        before = page.evaluate("__rpg.session.wallet.balance")
+        page.locator("#terminal-overlay .menu-btn", has_text="Buy chips ($500 bundle)").click()
+        page.wait_for_timeout(300)
+        assert page.evaluate("__rpg.session.wallet.balance") - before == 550
+        assert "Convention Goer bonus" in page.inner_text("#terminal-overlay")
+        print("PASS Convention Goer gets +10% on a cashier buy-in")
+
+        perks = page.evaluate("""async () => {
+          const core = await import('../js/core.js');
+          const perks = await import('../js/archetype-perks.js');
+          const s = new core.PlayerSession({ chips: 1000 });
+          s.ensureRpgState();
+          return [perks.applyBuyInBonus(s, 500), perks.applyFirstSpinBonus(s, 100)];
+        }""")
+        assert perks == [0, 0], perks
+        print("PASS a terminal-only session's default archetype earns no perk")
+        assert not errors, errors
+        page.close()
+        browser.close()
+    server.shutdown()
+    print("\nAll RPG browser regressions passed.")
+
+
+if __name__ == "__main__":
+    main()

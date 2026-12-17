@@ -5,7 +5,6 @@ from __future__ import annotations
 from mandalay_bay.display import TerminalUI
 from mandalay_bay.pool_complex import (
     POOL_EVENTS,
-    POOL_ZONES,
     SHARK_SPECIES,
     beach_club_action,
     book_cabana,
@@ -40,9 +39,9 @@ def run_pool_complex(session: PlayerSession, ui: TerminalUI) -> None:
                 "Topless Beach Club — 21+ deck",
                 "Beach Rave — dance minigame",
                 "Event log",
-                "Back to hotel lobby",
             ],
             title="Pool complex:",
+            back_label="Back to hotel lobby",
         )
         if choice == 0:
             return
@@ -75,14 +74,14 @@ def _run_wave_pool(session: PlayerSession, ui: TerminalUI) -> None:
     while True:
         ui.banner("Wave Pool")
         pick = ui.menu_choice(
-            ["Catch the wave (timing)", "Ring toss ($10+)", "Back"],
+            ["Catch the wave (timing)", "Ring toss ($10+)"],
             title="Wave pool:",
         )
         if pick == 0:
             return
         if pick == 1:
             timing = ui.menu_choice(
-                ["Jump early", "Ride the crest", "Bail late", "Back"],
+                ["Jump early", "Ride the crest", "Bail late"],
                 title="Timing:",
             )
             if timing == 0:
@@ -97,7 +96,7 @@ def _run_wave_pool(session: PlayerSession, ui: TerminalUI) -> None:
                 ui.pause()
                 continue
             target = ui.menu_choice(
-                ["Inner tube", "Lifeguard tower", "Cabana post", "Back"],
+                ["Inner tube", "Lifeguard tower", "Cabana post"],
                 title="Target:",
             )
             if target == 0:
@@ -108,7 +107,7 @@ def _run_wave_pool(session: PlayerSession, ui: TerminalUI) -> None:
 def _run_hot_tubs(session: PlayerSession, ui: TerminalUI) -> None:
     enter_zone(session, "hot_tubs")
     pick = ui.menu_choice(
-        ["Overhear gossip (Steve Harvey rumor)", "Relax & soak", "Odds challenge", "Back"],
+        ["Overhear gossip (Steve Harvey rumor)", "Relax & soak", "Odds challenge"],
         title="Hot tubs:",
     )
     if pick == 0:
@@ -121,7 +120,7 @@ def _run_cabanas(session: PlayerSession, ui: TerminalUI) -> None:
     enter_zone(session, "cabanas")
     while True:
         pick = ui.menu_choice(
-            ["Book cabana ($200)", "Bottle service ($85)", "Nap", "People-watch", "Back"],
+            ["Book cabana ($200)", "Bottle service ($85)", "Nap", "People-watch"],
             title="Cabanas:",
         )
         if pick == 0:
@@ -139,7 +138,7 @@ def _run_cabanas(session: PlayerSession, ui: TerminalUI) -> None:
 def _run_shark_reef(session: PlayerSession, ui: TerminalUI) -> None:
     enter_zone(session, "shark_reef")
     labels = [s["label"] for s in SHARK_SPECIES.values()]
-    pick = ui.menu_choice(labels + ["Back"], title="Photograph species:")
+    pick = ui.menu_choice(labels, title="Photograph species:")
     if pick == 0:
         return
     species_id = list(SHARK_SPECIES.keys())[pick - 1]
@@ -149,7 +148,7 @@ def _run_shark_reef(session: PlayerSession, ui: TerminalUI) -> None:
 def _run_beach_club(session: PlayerSession, ui: TerminalUI) -> None:
     while True:
         pick = ui.menu_choice(
-            ["Enter / re-enter (cover $75)", "Pool bar ($18)", "Sun deck", "VIP rope ($50)", "Back"],
+            ["Enter / re-enter (cover $75)", "Pool bar ($18)", "Sun deck", "VIP rope ($50)"],
             title="Topless Beach Club (21+):",
         )
         if pick == 0:
@@ -169,7 +168,7 @@ def _run_beach_rave(session: PlayerSession, ui: TerminalUI) -> None:
     start_rave_dance(session)
     while True:
         pick = ui.menu_choice(
-            ["Fist pump", "Shuffling", "Glow spin", "Back"],
+            ["Fist pump", "Shuffling", "Glow spin"],
             title="Match the beat:",
         )
         if pick == 0:

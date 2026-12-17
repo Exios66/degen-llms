@@ -5,6 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from blackjack.rng import SECURE_RANDOM
+from mandalay_bay.rounding import round_half_up
 from mandalay_bay.stakes import get_tier_payout_boost
 
 # Corrected Powerball-style ranges (docs / real lottery feel).
@@ -157,13 +158,13 @@ def lottery_tier_scale(tier_id: str | None) -> float:
 
 def scaled_ticket_price(base_price: int, tier_id: str | None = None) -> int:
     scale = lottery_tier_scale(tier_id)
-    return max(1, int(round(base_price * scale)))
+    return max(1, round_half_up(base_price * scale))
 
 
 def scale_fixed_prize(prize: int, tier_id: str | None = None) -> int:
     if prize <= 0:
         return 0
-    return max(0, int(round(prize * lottery_tier_scale(tier_id))))
+    return max(0, round_half_up(prize * lottery_tier_scale(tier_id)))
 
 
 def ticket_kind(ticket_id: str) -> str:
@@ -355,13 +356,3 @@ def resolve_scratcher(
 
 def parse_pick_input(raw: str, digits: int) -> list[int] | None:
     return _parse_digits(raw, digits)
-
-
-def classify_lottery_win(win: int, price: int) -> str | None:
-    if win <= 0:
-        return None
-    if win >= price * 1000 or win >= 100_000:
-        return "jackpot"
-    if win >= price * 50 or win >= 1_000:
-        return "big"
-    return "small"

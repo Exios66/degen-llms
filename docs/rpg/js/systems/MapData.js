@@ -784,13 +784,29 @@ export const PHASE_KEYS = ["dawn", "midday", "dusk", "late"];
  * @param {number} [worldTimeMinutes] legacy footstep clock, used when no phase is given
  * @param {number} [phaseId] world-cycle phase index (0-3)
  */
+/**
+ * Minutes past midnight at which the world cycle's day starts (Dawn). The
+ * mirrored clock runs Dawn 05:00–11:00, Midday 11:00–17:00, Neon dusk
+ * 17:00–23:00 and "2 AM clarity" 23:00–05:00, so the HUD time and the phase
+ * label agree.
+ */
+export const WORLD_DAY_START_MINUTES = 300;
+
+/** Minutes past midnight for a world-cycle day progress in [0, 1). */
+export function worldTimeForDayProgress(dayProgress = 0) {
+  return Math.floor((dayProgress * 1440 + WORLD_DAY_START_MINUTES) % 1440);
+}
+
+/** World-cycle phase index (0 dawn … 3 late) for a mirrored clock time. */
+export function phaseIdForWorldTime(minutes = 720) {
+  return Math.floor((((minutes - WORLD_DAY_START_MINUTES) % 1440) + 1440) % 1440 / 360);
+}
+
 export function resolveNpcPosition(npc, worldTimeMinutes = 720, phaseId = null) {
   const schedule = npc.schedule;
   if (!schedule) return { x: npc.x, y: npc.y };
 
-  const idx = phaseId != null
-    ? phaseId
-    : (worldTimeMinutes >= 1200 || worldTimeMinutes < 360 ? 3 : 1);
+  const idx = phaseId != null ? phaseId : phaseIdForWorldTime(worldTimeMinutes);
   const byPhase = schedule[PHASE_KEYS[idx]];
   if (byPhase) return { x: byPhase.x, y: byPhase.y };
   if (idx >= 2 && schedule.night) return { x: schedule.night.x, y: schedule.night.y };

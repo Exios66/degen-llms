@@ -1,4 +1,24 @@
 import { fmtChips } from "../../../js/core.js";
+import { maybePitBossTopUp } from "../../../js/rewards-perks.js";
+
+/**
+ * Book a finished sitting, then roll the pit-boss comp the web terminal pays
+ * when a pit game (blackjack, hold'em, roulette, craps, slots) ends down.
+ * `hooks.onPitBossComp(comp)` shows it; `roll` is for tests (default: CSPRNG).
+ * @param {import("../../../js/core.js").PlayerSession} session
+ * @param {string} activityId
+ * @param {number} net
+ * @param {number} [bets]
+ * @param {{ onPitBossComp?: (comp: { amount: number, line: string }) => void }} [hooks]
+ * @param {number} [roll]
+ * @returns {{ amount: number, line: string } | null}
+ */
+export function settleSitting(session, activityId, net, bets = 1, hooks = {}, roll = undefined) {
+  session.recordResult(activityId, net, bets);
+  const comp = net < 0 ? maybePitBossTopUp(session, activityId, -net, roll) : null;
+  if (comp) hooks?.onPitBossComp?.(comp);
+  return comp;
+}
 
 /**
  * Shared DOM overlay helpers for RPG activity encounters.
@@ -7,7 +27,7 @@ export class OverlayBase {
   /**
    * @param {HTMLElement} root
    * @param {import("../../../js/core.js").PlayerSession} session
-   * @param {{ onClose?: (result: { net: number }) => void }} hooks
+   * @param {{ onClose?: (result: { net: number }) => void, onPitBossComp?: (comp: { amount: number, line: string }) => void }} hooks
    * @param {string} activityId
    */
   constructor(root, session, hooks, activityId) {
@@ -16,6 +36,8 @@ export class OverlayBase {
     this.hooks = hooks;
     this.activityId = activityId;
     this.sessionNet = 0;
+    /** Pit-boss comp roll override (tests only; undefined uses the CSPRNG). */
+    this.pitBossRoll = undefined;
     this._active = false;
     this._resolve = null;
   }
@@ -44,7 +66,7 @@ export class OverlayBase {
 
   close() {
     if (!this._active) return;
-    this.session.recordResult(this.activityId, this.sessionNet);
+    settleSitting(this.session, this.activityId, this.sessionNet, 1, this.hooks, this.pitBossRoll);
     this.root.hidden = true;
     this.root.innerHTML = "";
     this.root.classList.remove("encounter-overlay--active");

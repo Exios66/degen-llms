@@ -10,6 +10,7 @@ import {
 import { MACHINES, calculatePayout, contributeToProgressive, displaySymbol, progressivePool, randomSymbol, spinReels, tryJackpot } from "../slots.js";
 import { effectiveSlotStakes, getTier, getTierPayoutBoost } from "../stakes.js";
 import { consumeArcadeSlotVoucher, hasArcadeSlotVoucher } from "../arcade/state.js";
+import { applyFirstSpinBonus } from "../archetype-perks.js";
 
 export function buildSlotsRenderers(ctx) {
   const { el, banner, chipLine, pushView, popView, goBack, render, persist, recordActivityVisitOnce, clearActivityVisit, recordActivityResult } = ctx;
@@ -357,10 +358,13 @@ export function buildSlotsRenderers(ctx) {
       runtime.slots.lastWinAmount = outcome.win;
       if (outcome.win > 0) {
         ctx.session.wallet.credit(outcome.win, "slots", outcome.reason);
-        runtime.slots.sessionNet += outcome.voucher ? outcome.win : outcome.win - outcome.bet;
+        // Weekend Warrior (pixel RPG guest type): +10% on the first winning spin.
+        const perkBonus = applyFirstSpinBonus(ctx.session, outcome.win);
+        runtime.slots.sessionNet += (outcome.voucher ? outcome.win : outcome.win - outcome.bet) + perkBonus;
+        const reason = outcome.voucher ? `${outcome.reason} (arcade voucher)` : outcome.reason;
         runtime.slots.lastMessage = {
-          text: outcome.voucher ? `${outcome.reason} (arcade voucher)` : outcome.reason,
-          amount: outcome.win,
+          text: perkBonus > 0 ? `${reason} · Weekend Warrior first-win bonus +${fmtChips(perkBonus)}` : reason,
+          amount: outcome.win + perkBonus,
           type: outcome.isJackpot ? "jackpot-win" : "success",
           winTier: outcome.winTier,
         };

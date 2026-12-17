@@ -3,9 +3,6 @@
 export const ARCADE_W = 720;
 export const ARCADE_H = 840;
 
-/** Scale factor vs the original 360×420 cabinets. */
-export const ARCADE_SCALE = 2;
-
 /**
  * Size the canvas and lock nearest-neighbor sampling for crisp pixel art.
  * @param {HTMLCanvasElement} canvas

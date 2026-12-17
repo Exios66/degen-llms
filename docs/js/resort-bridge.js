@@ -22,21 +22,6 @@ export function getSessionTierIndex(session) {
   return tierIndex(tierForWagered(getEffectiveLifetimeWagered(session)).id);
 }
 
-/** @param {import("./core.js").PlayerSession} session */
-export function getPurchasedItemIds(session) {
-  return ensureAmenities(session).purchasedItems ?? [];
-}
-
-/** @param {import("./core.js").PlayerSession} session */
-export function getPoolUnlockedEvents(session) {
-  return ensurePoolComplex(session).unlockedEvents ?? [];
-}
-
-/** @param {import("./core.js").PlayerSession} session */
-export function getPoolVisitedZones(session) {
-  return ensurePoolComplex(session).visitedZones ?? [];
-}
-
 /**
  * Evaluate shared resort requirements used by room and pool events.
  * @param {import("./core.js").PlayerSession} session

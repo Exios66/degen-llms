@@ -9,6 +9,7 @@ import { tierIndex } from "./rewards-perks.js";
 import { getEffectiveLifetimeWagered } from "./resort-bridge.js";
 import { getRapport } from "./phone-rapport.js";
 import { getIntoxicationSummary, isHeightenedIntoxication } from "./intoxication-effects.js";
+import { salonChipMinForSession } from "./archetype-perks.js";
 
 export {
   GENTLEMANS_CLUB_MIN_REWARDS_TIER_IDX,
@@ -28,16 +29,26 @@ export const FOUNDATION_MIN_REWARDS_TIER_IDX = 4;
 export const FOUNDATION_MIN_HOST_RAPPORT = 15;
 
 /**
+ * Salon chip floor for this session: 10,000, or 5,000 for a High Roller
+ * chosen in the pixel RPG (see archetype-perks.js).
+ * @param {import("./core.js").PlayerSession} session
+ */
+export function highLimitSalonChipMin(session) {
+  return salonChipMinForSession(session, HIGH_LIMIT_SALON_CHIP_MIN);
+}
+
+/**
  * @param {import("./core.js").PlayerSession} session
  * @param {{ id: string } | null} stakeTier
  */
 export function canEnterHighLimitSalon(session, stakeTier) {
   const balance = session.wallet?.balance ?? 0;
   const hasMarker = Boolean(session.bank?.resortPerks?.high_limit_marker);
-  if (balance < HIGH_LIMIT_SALON_CHIP_MIN && !hasMarker) {
+  const chipMin = highLimitSalonChipMin(session);
+  if (balance < chipMin && !hasMarker) {
     return {
       ok: false,
-      reason: `High Limit salon requires at least ${HIGH_LIMIT_SALON_CHIP_MIN.toLocaleString()} chips on the floor (or an offshore High Limit marker).`,
+      reason: `High Limit salon requires at least ${chipMin.toLocaleString()} chips on the floor (or an offshore High Limit marker).`,
     };
   }
   const tierId = stakeTier?.id;

@@ -1,4 +1,5 @@
-import { secureRandomInt } from "./core.js";
+import { TransactionKind } from "./core.js";
+import { secureRandom } from "./secure-random.js";
 import { TIERS, tierForWagered } from "./rewards.js";
 
 /** @typedef {{ id: string, label: string, speedMultiplier: number, tagline: string, monthlyAmortizedCost: string, perks: string[], pitBossLine: string, pitTopupChance: number, pitTopupMin: number, pitTopupMax: number }} TierExperience */
@@ -146,12 +147,6 @@ export function getTierExperience(tierId) {
   return TIER_EXPERIENCE[tierId] ?? TIER_EXPERIENCE.sapphire;
 }
 
-/** @param {import("./core.js").PlayerSession} session */
-export function getSessionTierExperience(session) {
-  const wagered = session.rewards?.lifetimeWagered ?? 0;
-  return getTierExperience(tierForWagered(wagered).id);
-}
-
 /** @param {string} tierId */
 export function tierIndex(tierId) {
   const idx = TIERS.findIndex((t) => t.id === tierId);
@@ -178,20 +173,29 @@ export function rewardsTierId(session) {
   return tierForWagered(wagered).id;
 }
 
+/** Games a pit boss watches: the table games and the slot floor. */
+export const PIT_BOSS_ACTIVITIES = new Set(["blackjack", "holdem", "roulette", "craps", "slots"]);
+
 /**
- * Pit boss may comp free-play chips after a losing wager.
+ * Pit boss may comp free-play chips when you leave a pit game down. One roll
+ * in [0, 1) decides both the chance and the amount (same shape as
+ * mandalay_bay/rewards_perks.py maybe_pit_boss_topup), and the comp never
+ * exceeds the loss, so walking away cannot turn a sitting into profit.
  * @param {import("./core.js").PlayerSession} session
  * @param {string} activityId
  * @param {number} lossAmount
+ * @param {number} [roll] uniform in [0, 1); defaults to the CSPRNG
  * @returns {{ amount: number, line: string } | null}
  */
-export function maybePitBossTopUp(session, activityId, lossAmount) {
-  if (lossAmount <= 0) return null;
-  const tierId = rewardsTierId(session);
-  const exp = getTierExperience(tierId);
-  if (exp.pitTopupChance <= 0 || Math.random() >= exp.pitTopupChance) return null;
-  const amount = secureRandomInt(exp.pitTopupMin, exp.pitTopupMax);
-  session.wallet.credit(amount, "pit_boss", `Pit boss free play — ${activityId}`);
+export function maybePitBossTopUp(session, activityId, lossAmount, roll = secureRandom()) {
+  if (!(lossAmount > 0) || !PIT_BOSS_ACTIVITIES.has(activityId)) return null;
+  const exp = getTierExperience(rewardsTierId(session));
+  if (exp.pitTopupChance <= 0 || exp.pitTopupMax <= 0 || roll >= exp.pitTopupChance) return null;
+  const span = exp.pitTopupMax - exp.pitTopupMin;
+  const amountRoll = Math.min(0.999999, roll / exp.pitTopupChance);
+  const amount = Math.min(Math.floor(lossAmount), exp.pitTopupMin + Math.floor(amountRoll * (span + 1)));
+  if (amount <= 0) return null;
+  session.wallet.credit(amount, "pit_boss", `Pit boss free play — ${activityId}`, TransactionKind.COMP);
   return {
     amount,
     line: `Pit boss comp: +${amount.toLocaleString()} chips. "${exp.pitBossLine}"`,

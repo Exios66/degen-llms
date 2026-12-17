@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import datetime, UTC
 from zoneinfo import ZoneInfo
 
 VEGAS_TZ = ZoneInfo("America/Los_Angeles")
@@ -10,7 +10,7 @@ VEGAS_TZ = ZoneInfo("America/Los_Angeles")
 
 def to_vegas(dt: datetime) -> datetime:
     if dt.tzinfo is None:
-        dt = dt.replace(tzinfo=timezone.utc)
+        dt = dt.replace(tzinfo=UTC)
     return dt.astimezone(VEGAS_TZ)
 
 
@@ -25,7 +25,7 @@ def format_vegas_time(dt: datetime) -> str:
 
 
 def format_vegas_now() -> str:
-    return format_vegas_time(datetime.now(timezone.utc))
+    return format_vegas_time(datetime.now(UTC))
 
 
 def format_vegas_clock_label() -> str:

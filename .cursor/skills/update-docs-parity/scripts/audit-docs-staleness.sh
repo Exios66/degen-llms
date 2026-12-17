@@ -19,7 +19,7 @@ echo
 
 scan_paths=(
   README.md
-  CONTRIBUTING-POSIT.md
+  CREDITS.md
   CHANGELOG.md
   pyproject.toml
   mandalay-bay.toml
@@ -30,9 +30,9 @@ scan_paths=(
   _quarto.yml
   docs
   wiki
-  logs/README.md
+  dev-notes
+  scripts/README.md
   .cursor/skills/gh-pages-deploy-loop
-  .cursor/skills/sync-gh-pages
   .cursor/skills/sync-github-wiki
   .cursor/skills/posit-connect-publish
   .cursor/skills/publish-mandalay-bay-pypi
@@ -53,6 +53,10 @@ patterns=(
   'EnvironmentTextures'
   'Ongoing — Craps, lottery'
   '180\+ tests'
+  'PSYCH 755'
+  'CONTRIBUTING-POSIT'
+  'cursor\.com/dashboard'
+  'skills/sync-gh-pages'
 )
 
 tmp_hits="$(mktemp)"
@@ -62,11 +66,12 @@ for pat in "${patterns[@]}"; do
   if command -v rg >/dev/null 2>&1; then
     rg -n --hidden \
       -g '!**/.git/**' -g '!**/_site/**' -g '!**/_freeze/**' -g '!**/node_modules/**' \
+      -g '!dev-notes/audits/**' \
       -g "!${SKILL_DIR}/**" \
       -e "$pat" "${scan_paths[@]}" >>"$tmp_hits" 2>/dev/null || true
   else
     grep -RIn --exclude-dir=.git --exclude-dir=_site --exclude-dir=_freeze \
-      --exclude-dir=update-docs-parity \
+      --exclude-dir=update-docs-parity --exclude-dir=audits \
       -e "$pat" "${scan_paths[@]}" >>"$tmp_hits" 2>/dev/null || true
   fi
 done

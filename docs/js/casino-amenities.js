@@ -345,7 +345,3 @@ export function barForDrink(drinkId) {
 export function getStoreById(storeId) {
   return ALL_SHOP_STORES.find((s) => s.id === storeId) ?? null;
 }
-
-export function getBarById(barId) {
-  return CASINO_BARS.find((b) => b.id === barId) ?? null;
-}

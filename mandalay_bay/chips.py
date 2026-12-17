@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
+from datetime import datetime, UTC
 from enum import Enum
 from math import isfinite
 from numbers import Real
@@ -19,6 +19,9 @@ class TransactionKind(str, Enum):
     WIN = "win"
     PUSH = "push"
     REFUND = "refund"
+    # Promotional chips (pit-boss free play, comp vouchers): not a win, not a
+    # buy-in. Matches TransactionKind.COMP in docs/js/core.js.
+    COMP = "comp"
 
 
 @dataclass(frozen=True, slots=True)
@@ -45,7 +48,7 @@ class ChipWallet:
     def _record(self, kind: TransactionKind, amount: int, activity: str, description: str) -> None:
         self.transactions.append(
             ChipTransaction(
-                timestamp=datetime.now(timezone.utc),
+                timestamp=datetime.now(UTC),
                 kind=kind,
                 amount=amount,
                 activity=activity,
@@ -100,10 +103,6 @@ class ChipWallet:
         if not is_finite_amount(expected_balance) or expected_balance < 0:
             raise ValueError("Chip balance must remain finite and nonnegative")
         self.apply_delta(expected_balance - self.balance, activity, description)
-
-    def sync_balance(self, new_balance: int, activity: str, description: str) -> None:
-        """Legacy alias for reconcile."""
-        self.reconcile(new_balance, activity, description)
 
     @property
     def net_session(self) -> int:

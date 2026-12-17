@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
+from datetime import datetime, UTC
 from typing import Literal
 
 IntoxCategory = Literal["liquor", "beer", "contraband"]
@@ -126,7 +126,7 @@ def _parse_consumed_at(iso: str | None) -> datetime | None:
     except ValueError:
         return None
     if dt.tzinfo is None:
-        dt = dt.replace(tzinfo=timezone.utc)
+        dt = dt.replace(tzinfo=UTC)
     return dt
 
 
@@ -151,9 +151,9 @@ def maybe_settle_max_intoxication(
     state = ensure_intoxication(session)
     if state.level < INTOXICATION_MAX:
         return False
-    current = now or datetime.now(timezone.utc)
+    current = now or datetime.now(UTC)
     if current.tzinfo is None:
-        current = current.replace(tzinfo=timezone.utc)
+        current = current.replace(tzinfo=UTC)
     started = _parse_consumed_at(state.last_consumed_at)
     if started is None:
         state.last_consumed_at = current.isoformat()
@@ -189,7 +189,7 @@ def record_consumption(session: object, item_id: str, *, source: str = "unknown"
     added = int(spec["potency"])
     state.level = min(INTOXICATION_MAX, state.level + added)
     state.total_doses += 1
-    state.last_consumed_at = datetime.now(timezone.utc).isoformat()
+    state.last_consumed_at = datetime.now(UTC).isoformat()
     state.history.append(
         {
             "itemId": item_id,
@@ -227,7 +227,3 @@ def is_heightened_intoxication(session: object) -> bool:
     if total_doses >= 3 and level >= 12 and categories["contraband"] > 0:
         return True
     return False
-
-
-def is_consumable_item(item_id: str) -> bool:
-    return item_id in CONSUMABLE_POTENCY

@@ -10,14 +10,37 @@ concurrency:
   group: checks-${{ github.ref }}
   cancel-in-progress: true
 
+permissions:
+  contents: read
+
 jobs:
-  python:
+  lint:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
-          python-version: "3.11"
+          python-version: "3.13"
+      - run: python -m pip install "ruff>=0.6"
+      # Rules and excludes come from [tool.ruff] in pyproject.toml (F, E9, B, UP).
+      - name: Ruff
+        run: ruff check .
+
+  python:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.11", "3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      # Node lets tests/test_cross_engine_parity.py load docs/js instead of skipping.
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
       - run: python -m pip install --upgrade pip pytest
       - run: python -m pytest -q
 
@@ -28,7 +51,9 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
-      - run: python -m pip install build setuptools
+      # Both manifests need setuptools>=77 (SPDX license + license-files);
+      # the smoke test builds with --no-isolation.
+      - run: python -m pip install build "setuptools>=77"
       - run: python scripts/smoke-test-packages.py
 
   web:
@@ -45,6 +70,17 @@ jobs:
       - name: Validate docs/js imports
         run: node scripts/validate-docs-imports.mjs
 
+      # The generators are deterministic: regenerating must not change the committed data.
+      - name: Generated data is up to date
+        run: |
+          python scripts/_author_maps.py
+          python scripts/_author_dialogue.py
+          python scripts/_author_market_scenarios.py
+          node scripts/export_slots_catalog.mjs
+          paths="docs/rpg/js/data docs/data mandalay_bay/data"
+          git diff --stat -- $paths
+          test -z "$(git status --porcelain -- $paths)"
+
       - name: Node game, world, and terminal regression checks
         run: |
           for script in scripts/smoke-test-*.mjs scripts/test-*-regressions.mjs; do
@@ -56,5 +92,18 @@ jobs:
           python -m pip install --upgrade pip playwright
           python -m playwright install --with-deps chromium
 
+      # Each browser script serves docs/ itself on a free local port.
       - name: Browser smoke test
-        run: python3 scripts/smoke-test-web.py
+        run: python scripts/smoke-test-web.py
+
+      - name: Terminal browser regressions
+        run: python scripts/test-terminal-browser-regressions.py
+
+      - name: Web interaction gap regressions
+        run: python scripts/test-web-interaction-gaps.py
+
+      - name: RPG browser regressions
+        run: python scripts/test-rpg-browser-regressions.py
+
+      - name: Bundled site smoke (esbuild via npx)
+        run: python scripts/smoke-test-site-bundle.py

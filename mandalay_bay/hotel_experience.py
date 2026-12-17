@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from mandalay_bay.display import TerminalUI, fmt_chips
+from mandalay_bay.display import TerminalUI
 from mandalay_bay.guest_directory import (
     format_signed_at,
     has_signed,
@@ -11,6 +11,7 @@ from mandalay_bay.guest_directory import (
     sign_guest_directory,
 )
 from mandalay_bay.hotel import (
+    ROOM_RANK,
     checkout_stay,
     ensure_hotel,
     express_checkout,
@@ -28,17 +29,20 @@ from mandalay_bay.hotel import (
     upgrade_room,
     wake_up_call,
 )
-from mandalay_bay.world_cycle import reservation_access_met, settle_hotel_overdue
+from mandalay_bay.resort_completion import format_completion_line, maybe_auto_sign_guest_book
+from mandalay_bay.world_cycle import report_world_cycle, reservation_access_met, settle_hotel_overdue
 from mandalay_bay.session import PlayerSession
 
 
 def run_hotel_lobby(session: PlayerSession, ui: TerminalUI) -> None:
     hotel = ensure_hotel(session)
-    room = get_room_type(hotel)
 
     while True:
+        room = get_room_type(hotel)
         ui.banner("Mandalay Bay — Hotel")
+        report_world_cycle(session, ui)
         ui.chip_line(session.wallet.balance)
+        ui.dim(format_completion_line(session))
         ui.print(f"Reservation: {hotel.reservation_code}")
         ui.print(f"Room: {room['label']} ({hotel.nights_remaining} night(s))")
         if hotel.found_reservation:
@@ -62,8 +66,7 @@ def run_hotel_lobby(session: PlayerSession, ui: TerminalUI) -> None:
         options.append("Gentleman's Club — The Velvet Ledger")
         if hotel.reached_room:
             options.append("Enter room")
-        options.append("Return to casino floor")
-        choice = ui.menu_choice(options, title="Hotel lobby:")
+        choice = ui.menu_choice(options, title="Hotel lobby:", back_label="Return to casino floor")
         if choice == 0:
             return
         label = options[choice - 1]
@@ -114,11 +117,14 @@ def run_front_desk(session: PlayerSession, ui: TerminalUI) -> None:
             options.append("Skip hallway — use key to door")
         if can_access_hotel_room(session) and hotel.reached_room:
             options.append("Enter your room")
+        options.append("Settle overdue resort charges")
+        rank = ROOM_RANK.get(hotel.room_type, 0)
+        if rank < ROOM_RANK["suite"]:
+            options.append("Upgrade to Panorama Suite")
+        if rank < ROOM_RANK["penthouse"]:
+            options.append("Upgrade to Chairman Penthouse")
         options.extend(
             [
-                "Settle overdue resort charges",
-                "Upgrade to Panorama Suite",
-                "Upgrade to Chairman Penthouse",
                 "Extend stay (+1 night)",
                 "Review folio (checkout preview)",
                 "Late checkout (+2 hours)",
@@ -126,7 +132,6 @@ def run_front_desk(session: PlayerSession, ui: TerminalUI) -> None:
                 "Standard checkout",
                 "Guest Directory — sign the lobby book",
                 "Resort dining — restaurants & capacity challenge",
-                "Back",
             ]
         )
         choice = ui.menu_choice(options, title="Clerk Carmen:")
@@ -288,10 +293,10 @@ def run_room(session: PlayerSession, ui: TerminalUI) -> None:
     )
 
     hotel = ensure_hotel(session)
-    room = get_room_type(hotel)
     ensure_room_amenities(hotel)
 
     while True:
+        room = get_room_type(hotel)
         ui.banner(room["label"])
         ui.chip_line(session.wallet.balance)
         ui.print(f"Room {hotel.room_number} · Floor {hotel.floor}")
@@ -300,19 +305,27 @@ def run_room(session: PlayerSession, ui: TerminalUI) -> None:
         ra = ensure_room_amenities(hotel)
         if ra.unlocked_events:
             ui.success(f"{len(ra.unlocked_events)} Vegas event(s) unlocked.")
-        choice = ui.menu_choice(
-            [
-                "TV — aquarium channel & resort loops",
-                "Minibar — sensor-enabled debauchery",
-                "Room phone — unlimited foreign calls",
-                "Room decisions — balcony, DND, room service",
-                "Event log — Vegas highlight reel",
-                "Back to hotel lobby",
-            ],
-            title="Your room:",
-        )
+        signed = maybe_auto_sign_guest_book(session)
+        if signed:
+            ui.success(f"Every room vignette unlocked — {signed}")
+        ui.dim(format_completion_line(session))
+        options = [
+            "TV — aquarium channel & resort loops",
+            "Minibar — sensor-enabled debauchery",
+            "Room phone — unlimited foreign calls",
+            "Room decisions — balcony, DND, room service",
+            "Event log — Vegas highlight reel",
+        ]
+        if ra.wake_up_scheduled:
+            options.append("Trigger wake-up call now")
+        choice = ui.menu_choice(options, title="Your room:", back_label="Back to hotel lobby")
         if choice == 0:
             return
+        if choice == 6:
+            res = wake_up_call(session)
+            ui.success(res.message)
+            ui.pause()
+            continue
         if choice == 1:
             _run_room_tv(session, ui, TV_CHANNELS, tune_tv_channel)
         elif choice == 2:
@@ -327,8 +340,8 @@ def run_room(session: PlayerSession, ui: TerminalUI) -> None:
 
 def _run_room_tv(session, ui, channels, tune_fn) -> None:
     labels = [ch["label"] for ch in channels.values()]
-    pick = ui.menu_choice(labels + ["Back"], title="In-room TV:")
-    if pick == 0 or pick > len(labels):
+    pick = ui.menu_choice(labels, title="In-room TV:")
+    if pick == 0:
         return
     channel_id = list(channels.keys())[pick - 1]
     res = tune_fn(session, channel_id)
@@ -338,8 +351,8 @@ def _run_room_tv(session, ui, channels, tune_fn) -> None:
 
 def _run_room_minibar(session, ui, items, purchase_fn) -> None:
     labels = [f"{it['label']} — ${it['price']}" for it in items.values()]
-    pick = ui.menu_choice(labels + ["Back"], title="Minibar:")
-    if pick == 0 or pick > len(labels):
+    pick = ui.menu_choice(labels, title="Minibar:")
+    if pick == 0:
         return
     item_id = list(items.keys())[pick - 1]
     res = purchase_fn(session, item_id)
@@ -349,8 +362,8 @@ def _run_room_minibar(session, ui, items, purchase_fn) -> None:
 
 def _run_room_phone(session, ui, calls, call_fn) -> None:
     labels = [c["label"] for c in calls.values()]
-    pick = ui.menu_choice(labels + ["Back"], title="Room phone (unlimited foreign calls):")
-    if pick == 0 or pick > len(labels):
+    pick = ui.menu_choice(labels, title="Room phone (unlimited foreign calls):")
+    if pick == 0:
         return
     call_id = list(calls.keys())[pick - 1]
     res = call_fn(session, call_id)
@@ -368,8 +381,8 @@ def _run_room_decisions(session, ui, decisions, decide_fn) -> None:
         price = dec.get("price")
         entries.append((decision_id, f"{dec['label']}" + (f" — ${price}" if price else "")))
     labels = [label for _, label in entries]
-    pick = ui.menu_choice(labels + ["Back"], title="Room decisions:")
-    if pick == 0 or pick > len(labels):
+    pick = ui.menu_choice(labels, title="Room decisions:")
+    if pick == 0:
         return
     decision_id = entries[pick - 1][0]
     res = decide_fn(session, decision_id)

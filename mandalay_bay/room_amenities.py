@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from collections import Counter
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 
 from mandalay_bay.hotel import RoomAmenitiesState, ensure_hotel, fmt_chips, is_net_positive
 from mandalay_bay.intoxication import record_consumption
@@ -117,7 +117,8 @@ PHONE_CALLS = {
         "label": "Call Gentleman's Club — Velvet Ledger",
         "destination": "Private membership lounge",
         "flavor": "Gold members and suite keys welcome. No photographs.",
-        "min_tier_index": 2,
+        # Reachable from any checked-in room (docs/js/room-amenities.js) —
+        # calling logs the line and opens the club's velvet rope.
     },
     "delano_tower": {
         "label": "Call Delano sister property",
@@ -355,7 +356,10 @@ def _gate_message(item: dict) -> str:
     if item.get("requires_call"):
         return "Call the Foundation Room direct line first — velvet rope protocol."
     if "min_tier_index" in item:
-        return f"Requires MGM Rewards tier {item['min_tier_index'] + 1} or higher."
+        from mandalay_bay.rewards import TIERS
+
+        idx = max(0, min(int(item["min_tier_index"]), len(TIERS) - 1))
+        return f"Requires MGM Rewards {TIERS[idx].label} tier or higher."
     if "room_types" in item:
         return f"Available in {' / '.join(item['room_types'])} only."
     return "Not available."

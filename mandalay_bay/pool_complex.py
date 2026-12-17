@@ -2,9 +2,9 @@
 
 from __future__ import annotations
 
-import random
 from dataclasses import dataclass, field
 
+from blackjack.rng import SECURE_RANDOM
 from mandalay_bay.hotel import fmt_chips, is_net_positive
 from mandalay_bay.intoxication import POOL_CONSUMABLE_IDS, record_consumption
 from mandalay_bay.session import PlayerSession
@@ -164,12 +164,12 @@ def play_catch_wave(session: PlayerSession, timing_index: int) -> PoolResult:
     pc = ensure_pool_complex(session)
     _visit_zone(session, "wave_pool")
     if pc.wave_target is None:
-        pc.wave_target = random.randint(0, len(WAVE_TIMING) - 1)
+        pc.wave_target = SECURE_RANDOM.randint(0, len(WAVE_TIMING) - 1)
     if timing_index < 0 or timing_index >= len(WAVE_TIMING):
         return PoolResult(False, "Pick a timing.")
     pick = WAVE_TIMING[timing_index]
     correct = timing_index == pc.wave_target
-    pc.wave_target = random.randint(0, len(WAVE_TIMING) - 1)
+    pc.wave_target = SECURE_RANDOM.randint(0, len(WAVE_TIMING) - 1)
     if correct:
         pc.wave_wins += 1
         payout = 25
@@ -190,7 +190,7 @@ def play_ring_toss(session: PlayerSession, bet: int, ring_index: int) -> PoolRes
     if not session.wallet.debit(bet, "pool", "Ring toss"):
         return PoolResult(False, f"Need {fmt_chips(bet)}.")
     pick = rings[ring_index]
-    roll = random.randint(1, 10)
+    roll = SECURE_RANDOM.randint(1, 10)
     if roll >= 8:
         payout = bet * 3
         session.wallet.credit(payout, "pool", "Ring toss winner")
@@ -304,7 +304,7 @@ def beach_club_action(session: PlayerSession, action_id: str) -> PoolResult:
 def start_rave_dance(session: PlayerSession) -> PoolResult:
     _visit_zone(session, "beach_rave")
     pc = ensure_pool_complex(session)
-    pc.rave_moves = [random.randint(0, 2) for _ in range(3)]
+    pc.rave_moves = [SECURE_RANDOM.randint(0, 2) for _ in range(3)]
     pc.rave_step = 0
     return PoolResult(True, "Match three moves: Fist pump, Shuffling, Glow spin.")
 

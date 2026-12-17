@@ -1,6 +1,6 @@
 """Tests for intoxication tracking across liquor, beer, and contraband."""
 
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timedelta, UTC
 
 from mandalay_bay.casino_amenities import ensure_amenities, order_bar_drink
 from mandalay_bay.chips import ChipWallet
@@ -88,7 +88,7 @@ def test_max_intoxication_settles_after_window() -> None:
         record_consumption(session, "foundation_edible", source="test")
     assert get_intoxication_level(session) == INTOXICATION_MAX
 
-    started = datetime.now(timezone.utc) - timedelta(seconds=INTOX_MAX_SETTLE_SECONDS + 5)
+    started = datetime.now(UTC) - timedelta(seconds=INTOX_MAX_SETTLE_SECONDS + 5)
     session.intoxication.last_consumed_at = started.isoformat()
     assert maybe_settle_max_intoxication(session) is True
     assert get_intoxication_level(session) == 0
@@ -98,7 +98,7 @@ def test_max_intoxication_does_not_settle_early() -> None:
     session = _session()
     for _ in range(30):
         record_consumption(session, "foundation_edible", source="test")
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     session.intoxication.last_consumed_at = now.isoformat()
     assert maybe_settle_max_intoxication(session, now=now + timedelta(seconds=60)) is False
     assert get_intoxication_level(session) == INTOXICATION_MAX
@@ -113,7 +113,7 @@ def test_settle_intoxication_clears_level() -> None:
 
 def test_attach_settles_stale_max_intoxication() -> None:
     session = _session()
-    stale = (datetime.now(timezone.utc) - timedelta(minutes=10)).isoformat()
+    stale = (datetime.now(UTC) - timedelta(minutes=10)).isoformat()
     attach_intoxication_to_session(
         session,
         {

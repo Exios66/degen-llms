@@ -2,6 +2,7 @@
 
 import { BUY_CHIPS_MAX, CASHOUT_TO_BANK_MAX, bankWithdrawMaxForSession } from "./chip-limits.js";
 import { settleIntoxication } from "./intoxication-effects.js";
+import { noteBankCashOut } from "./archetype-perks.js";
 
 export const DEFAULT_ACCOUNT_NAME = "Private Offshore Account";
 
@@ -258,6 +259,7 @@ export function cashOutToBank(session, amount) {
     "casino",
     `Cashed out ${formatBankAmount(amount)} in chips to offshore account`,
   );
+  noteBankCashOut(session, amount);
   return true;
 }
 

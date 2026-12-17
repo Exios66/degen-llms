@@ -1,10 +1,21 @@
 /*-- scss:defaults --*/
-$link-color: #C5050C;
-$toc-color: #C5050C;
+// Palette shared with the web terminal (docs/css/casino.css):
+// --bg #0a0e14, --bg-panel #111820, --yellow #f0c040, --cyan #39c5cf.
+// Text-on-white variants are darkened to keep WCAG AA contrast.
+$mb-bg: #0a0e14;
+$mb-panel: #111820;
+$mb-gold: #f0c040;
+$mb-cyan: #39c5cf;
+$mb-teal: #17707a;      // cyan darkened for links on white (5.8:1)
+$mb-teal-hover: #0f525a;
+
+$link-color: $mb-teal;
+$link-hover-color: $mb-teal-hover;
+$toc-color: $mb-teal;
 
 /*-- scss:rules --*/
 #title-block-header {
-  border-bottom: 3px solid #C5050C;
+  border-bottom: 3px solid $mb-gold;
   margin-bottom: 1.5rem;
   padding-bottom: 0.75rem;
 }
@@ -14,11 +25,11 @@ $toc-color: #C5050C;
 }
 
 div.callout-note {
-  border-left-color: #C5050C;
+  border-left-color: $mb-cyan;
 }
 
 div.callout-tip {
-  border-left-color: #C5050C;
+  border-left-color: $mb-gold;
 }
 
 .figure-caption,
@@ -78,20 +89,20 @@ figcaption.quarto-float-caption-bottom > span:first-child {
   align-items: center;
   gap: 0.45rem;
   padding: 0.4rem 0.85rem;
-  border: 1px solid rgba(197, 5, 12, 0.35);
+  border: 1px solid $mb-panel;
   border-radius: 0.35rem;
-  color: #C5050C;
+  color: $mb-gold;
   text-decoration: none;
   font-weight: 600;
   font-size: 0.95rem;
-  background: rgba(197, 5, 12, 0.04);
+  background: $mb-bg;
   transition: background 0.15s ease, border-color 0.15s ease;
 }
 
 .github-access .github-btn:hover {
-  background: rgba(197, 5, 12, 0.1);
-  border-color: #C5050C;
-  color: #9a0409;
+  background: $mb-panel;
+  border-color: $mb-cyan;
+  color: $mb-cyan;
   text-decoration: none;
 }
 
@@ -103,8 +114,8 @@ figcaption.quarto-float-caption-bottom > span:first-child {
 .feature-block {
   margin: 1.25rem 0 1.75rem 0;
   padding: 1rem 1.15rem 1.15rem 1.15rem;
-  border-left: 4px solid #C5050C;
-  background: linear-gradient(180deg, rgba(197, 5, 12, 0.04), rgba(0, 0, 0, 0.015));
+  border-left: 4px solid $mb-gold;
+  background: linear-gradient(180deg, rgba(57, 197, 207, 0.06), rgba(0, 0, 0, 0.015));
 }
 
 .feature-block > h3 {
@@ -119,7 +130,7 @@ figcaption.quarto-float-caption-bottom > span:first-child {
 }
 
 .feature-block table th {
-  background: rgba(197, 5, 12, 0.08);
+  background: rgba(57, 197, 207, 0.12);
   font-weight: 700;
 }
 
@@ -131,10 +142,11 @@ figcaption.quarto-float-caption-bottom > span:first-child {
 }
 
 .play-card {
-  border: 1px solid rgba(197, 5, 12, 0.25);
+  border: 1px solid rgba(57, 197, 207, 0.35);
+  border-top: 3px solid $mb-gold;
   border-radius: 0.4rem;
   padding: 1rem 1.1rem;
-  background: rgba(197, 5, 12, 0.03);
+  background: rgba(57, 197, 207, 0.04);
 }
 
 .play-card h3 {

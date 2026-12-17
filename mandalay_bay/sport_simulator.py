@@ -6,6 +6,7 @@ from pathlib import Path
 from typing import Any
 
 from blackjack.rng import SECURE_RANDOM
+from mandalay_bay.rounding import round_half_up
 
 _CATALOG: dict[str, Any] | None = None
 _SCENARIOS: dict[str, Any] | None = None
@@ -88,7 +89,7 @@ def _short_name(full_name: str) -> str:
 def _gaussian_int(mean: float, std: float, min_val: int, max_val: int) -> int:
     total = sum(SECURE_RANDOM.random() for _ in range(6))
     z = (total - 3) / math.sqrt(0.5)
-    val = round(mean + z * std)
+    val = round_half_up(mean + z * std)
     return max(min_val, min(max_val, val))
 
 
@@ -111,7 +112,7 @@ def _rating_diff_to_american_odds(diff: float) -> tuple[int, int]:
 def _round_spread(value: float, step: float) -> float:
     if not step:
         return 0.0
-    return round(value / step) * step
+    return round_half_up(value / step) * step
 
 
 def _pick_matchup(sport_def: dict[str, Any], prefer_division: bool = True) -> tuple[dict[str, Any], dict[str, Any]]:
@@ -194,7 +195,7 @@ def generate_event(catalog: dict[str, Any], sport_key: str) -> dict[str, Any]:
     home_odds, away_odds = _rating_diff_to_american_odds(diff)
     spread = _round_spread((diff / 25) - (sport_def.get("homeField") or 0), sport_def.get("spreadStep") or 0.5)
     profile = sport_def["scoringProfile"]
-    total = round((profile.get("meanTotal") or 44) * 2) / 2
+    total = round_half_up((profile.get("meanTotal") or 44) * 2) / 2
 
     props: list[dict[str, Any]] = [
         {"id": "both-score", "label": "Both teams score", "yesOdds": -130, "noOdds": 110},

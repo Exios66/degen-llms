@@ -8,6 +8,7 @@ from blackjack.rng import SECURE_RANDOM
 from mandalay_bay.activities.base import Activity, ActivityInfo
 from mandalay_bay.arcade_state import consume_arcade_slot_voucher
 from mandalay_bay.session import PlayerSession
+from mandalay_bay.rounding import round_half_up
 from mandalay_bay.stakes import (
     effective_slot_stakes,
     format_stake_range,
@@ -117,14 +118,32 @@ def machines_for_catalog(catalog: str, *, tier_id: str | None = None) -> list[st
     ]
 
 
-def salon_catalog_available(tier_id: str) -> bool:
-    from mandalay_bay.stakes import tier_uses_salon_limits, get_tier
+# Mirrors docs/js/venues.js (HIGH_LIMIT_SALON_CHIP_MIN / SALON_STAKE_TIER_IDS).
+HIGH_LIMIT_SALON_CHIP_MIN = 10_000
+SALON_STAKE_TIER_IDS = ("high_limit", "401k_contribution", "no_limit")
 
-    try:
-        tier = get_tier(tier_id)
-    except KeyError:
-        return False
-    return tier_uses_salon_limits(tier)
+
+def salon_catalog_available(session: PlayerSession) -> bool:
+    """High Limit Salon velvet rope — same rule as web ``canEnterHighLimitSalon``.
+
+    Needs ``HIGH_LIMIT_SALON_CHIP_MIN`` chips on the floor or the offshore
+    High Limit marker perk. The stake tier is not part of the gate; a
+    non-salon tier is bumped to High Limit on entry (``salon_stake_tier``).
+    """
+    if session.wallet.balance >= HIGH_LIMIT_SALON_CHIP_MIN:
+        return True
+    bank = getattr(session, "bank", None)
+    perks = getattr(bank, "resort_perks", None) or {}
+    return bool(perks.get("high_limit_marker"))
+
+
+def salon_stake_tier(tier):
+    """Return a salon-qualifying stake tier (web ``enterSalonContext``)."""
+    from mandalay_bay.stakes import get_tier
+
+    if tier is not None and tier.id in SALON_STAKE_TIER_IDS:
+        return tier
+    return get_tier("high_limit")
 
 
 def get_machine(machine_id: str) -> SlotMachine:
@@ -207,7 +226,7 @@ def _payout(
         return jackpot_amount, f"PROGRESSIVE JACKPOT! {jackpot_amount:,} chips!"
 
     def _apply(base_mult: int, label: str) -> tuple[int, str]:
-        effective = round(base_mult * tier_boost)
+        effective = round_half_up(base_mult * tier_boost)
         boost_tag = f" ({tier_boost:.0f}× tier)" if tier_boost != 1.0 else ""
         return bet * effective, f"{label} {effective}x{boost_tag}"
 
@@ -265,7 +284,7 @@ def format_paytable(machine: SlotMachine, *, tier_boost: float = 1.0) -> str:
     if tier_boost != 1.0:
         lines.append(f"  ★ Tier boost: {tier_boost:.0f}× applied to all multipliers")
     for key, base_mult in sorted(machine.paytable.items(), key=lambda item: -item[1]):
-        effective = round(base_mult * tier_boost)
+        effective = round_half_up(base_mult * tier_boost)
         if "|" in key:
             parts = key.split("|")
             if len(parts) == 3 and parts[0] == parts[1] == parts[2]:
@@ -288,7 +307,7 @@ class SlotsActivity(Activity):
         id="slots",
         name="Mandalay Bay Slots",
         floor="Slot Machines",
-        description="Nearly 1,000 reel games from penny slots to high-limit progressives.",
+        description="37 three-reel and video cabinets, from penny slots to linked progressives.",
         min_bet=1,
     )
 
@@ -307,9 +326,14 @@ class SlotsActivity(Activity):
             return
         ui.dim(tier.description)
 
-        catalog_choice = self._pick_catalog(ui, tier.id)
+        catalog_choice = self._pick_catalog(session, ui)
         if catalog_choice is None:
             return
+        if catalog_choice == "salon":
+            salon_tier = salon_stake_tier(tier)
+            if salon_tier.id != tier.id:
+                ui.dim(f"Velvet rope: stake tier set to {salon_tier.name} for the salon.")
+                tier = salon_tier
 
         machine_ids = machines_for_catalog(catalog_choice, tier_id=tier.id)
         if not machine_ids:
@@ -419,23 +443,30 @@ class SlotsActivity(Activity):
         ui.print(f"\nSlots session: {'+' if session_net >= 0 else ''}{session_net:,} chips over {spins} spin(s)")
         ui.pause()
 
-    def _pick_catalog(self, ui, tier_id: str) -> str | None:
+    def _pick_catalog(self, session: PlayerSession, ui) -> str | None:
         options = ["Main floor"]
         keys = ["main_floor"]
-        if salon_catalog_available(tier_id):
+        if salon_catalog_available(session):
             options.append("High Limit Salon exclusives")
             keys.append("salon")
+        else:
+            ui.dim(
+                f"High Limit Salon: {HIGH_LIMIT_SALON_CHIP_MIN:,}+ chips on the floor "
+                "(or an offshore High Limit marker)."
+            )
         options.append("Strip destination exclusives")
         keys.append("destination_menu")
-        pick = ui.menu_choice(options, title="Slot catalog:")
-        if pick == 0:
-            return None
-        key = keys[pick - 1]
-        if key != "destination_menu":
-            return key
-        dest_labels = [STRIP_DESTINATIONS[d] for d in STRIP_DESTINATIONS]
-        dest_pick = ui.menu_choice(dest_labels, title="Away casino:")
-        if dest_pick == 0:
-            return None
-        dest_id = list(STRIP_DESTINATIONS.keys())[dest_pick - 1]
-        return f"destination:{dest_id}"
+        while True:
+            pick = ui.menu_choice(options, title="Slot catalog:")
+            if pick == 0:
+                return None
+            key = keys[pick - 1]
+            if key != "destination_menu":
+                return key
+            dest_labels = [STRIP_DESTINATIONS[d] for d in STRIP_DESTINATIONS]
+            dest_pick = ui.menu_choice(dest_labels, title="Away casino:")
+            if dest_pick == 0:
+                # Back from the away-casino list returns to the catalog picker.
+                continue
+            dest_id = list(STRIP_DESTINATIONS.keys())[dest_pick - 1]
+            return f"destination:{dest_id}"

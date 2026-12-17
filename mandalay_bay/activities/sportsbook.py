@@ -13,6 +13,7 @@ from mandalay_bay.prediction_markets import (
     refresh_market_prices,
 )
 from mandalay_bay.pending_refunds import refund_slips
+from mandalay_bay.rounding import round_half_up
 from mandalay_bay.session import PlayerSession
 from mandalay_bay.sport_simulator import (
     board_from_scenarios,
@@ -44,8 +45,8 @@ def combine_american_odds(legs: list[int]) -> int:
         else:
             decimal *= 1 + 100 / abs(odds)
     if decimal >= 2:
-        return int(round((decimal - 1) * 100))
-    return int(round(-100 / (decimal - 1)))
+        return round_half_up((decimal - 1) * 100)
+    return round_half_up(-100 / (decimal - 1))
 
 
 def available_bet_types(event: dict[str, Any]) -> list[str]:
@@ -188,10 +189,10 @@ class SportsbookActivity(Activity):
                 ui.print(self._format_event_line(i, event))
 
             choice = ui.menu_choice(
-                ["Place a wager", "Build parlay (2–4 legs)", "Back"],
+                ["Place a wager", "Build parlay (2–4 legs)"],
                 title="Sports board:",
             )
-            if choice == 0 or choice == 3:
+            if choice == 0:
                 break
             if choice == 1:
                 placed = self._place_wager(session, ui, wager_min, wager_max)
@@ -235,11 +236,10 @@ class SportsbookActivity(Activity):
                     "Filter category",
                     "Refresh prices",
                     "Next prediction slate",
-                    "Back",
                 ],
                 title="Predictions:",
             )
-            if choice == 0 or choice == 5:
+            if choice == 0:
                 break
             if choice == 1:
                 placed = self._place_prediction(session, ui, wager_min, wager_max, visible)

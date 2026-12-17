@@ -5,7 +5,7 @@
 
 ---
 
-**[[Home]]** · [[Screenshots-Gallery|📸 Gallery]]
+**[[Home]]** · [[📸 Gallery|Screenshots-Gallery]]
 
 ### 🏨 Resort
 - [[About-The-Mandalay-Bay]]

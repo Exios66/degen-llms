@@ -6,14 +6,14 @@ Eight floors, twelve activities, one chip wallet:
 
 | Floor | Activities | Min bet |
 |-------|------------|---------|
-| **Table Games** | Blackjack, Texas Hold'em, Mandalay Roulette, Craps | 10 chips |
-| **Slot Machines** | 14 machines incl. Megabucks & linked progressives | 1 chip |
+| **Table Games** | Blackjack, Texas Hold'em, Mandalay Roulette, Craps | 5–10 chips |
+| **Slot Machines** | 37 machines (14 main floor, 3 High Limit Salon, 20 Strip destination) | 1 chip |
 | **Lottery Counter** | Pick 3, Pick 4, Mega draw, scratchers | Varies |
 | **Sports Book** | Scenario board, parlays/futures + prediction markets | 10 chips |
 | **Trading Floor** | Futures & call/put options (NYSE, commodities, crypto) | 25 chips |
 | **Arcade Alley** | CRT cabinets — Strip Cross, Neon Invaders, Breakout, Showgirl Beat | 5 chips |
 | **Racing Pavilion** | Mandalay Racing (thoroughbred sim) | 5 chips |
-| **Equestrian Arena** | Dressage competition, show jumping | 10 chips |
+| **Equestrian Arena** | Dressage competition, show jumping | 5 chips |
 
 ## Stake tiers
 
@@ -35,31 +35,31 @@ Cashier: buy up to **$1,000,000** chips per purchase. Cash out to the **private 
 
 Classic Vegas 21 — solo or full table with AI players. 6-deck shoe, H17, 3:2 blackjack, double/split/surrender/insurance.
 
-→ [[Blackjack|Blackjack]]
+→ [Blackjack](Blackjack)
 
 ### Texas Hold'em
 
 No-limit 5-player table (you + 4 bots). Full street flow: preflop → flop → turn → river. Custom raise amounts and all-in supported. Buy-in persists across hands.
 
-→ [[Table-Games|Table Games]]
+→ [Table Games](Table-Games)
 
 ### Mandalay Roulette
 
-American wheel (0 and 00). Inside/outside bets with standard payouts.
+European single-zero wheel (0–36). Straight-up numbers (35:1), red/black, odd/even, low/high (1:1), and dozens (2:1).
 
-→ [[Table-Games|Table Games]]
+→ [Table Games](Table-Games)
 
 ### Craps
 
-Pass Line / Don't Pass with come-out and point phases. Side bets: Field, Any Craps, Hard Ways, Yo-11.
+Pass Line / Don't Pass with come-out and point phases. Side bets: Field, Any Craps, Any Seven, Hard Ways.
 
-→ [[Table-Games|Table Games]]
+→ [Table Games](Table-Games)
 
 ## Slot Machines
 
-Fourteen machines from penny progressives to high-limit classics. Progressive jackpots (Megabucks, Monte Carlo, Super Spin) persist in your save. **Max bet required** to qualify.
+37 machines: 14 on the main floor, 3 High Limit Salon exclusives, and 20 Strip-destination cabinets. Eight progressive cabinets feed seven jackpot pools (Megabucks seeds at 1,000,000) that persist in your save; **max bet required** to qualify. Paytables are deliberately generous — this is a parody, and the house is built to lose (see [Slot Machines](Slot-Machines#parody-economics)).
 
-→ [[Slot-Machines|Slot Machines]]
+→ [Slot Machines](Slot-Machines)
 
 ## Lottery Counter
 
@@ -70,31 +70,31 @@ Fourteen machines from penny progressives to high-limit classics. Progressive ja
 | **Mandalay Mega** | 5 numbers + Mega Ball |
 | **Scratchers** | Instant-win tickets |
 
-→ [[Lottery-Counter|Lottery Counter]]
+→ [Lottery Counter](Lottery-Counter)
 
 ## Sports Book
 
 Stored scenario board (≥125 events) across NFL, NBA, MLB, MLS, NHL, NCAA, UFC, tennis, and golf. Bet types: moneyline, spread, totals, props, outrights, futures, and 2–4 leg parlays. Binary YES/NO prediction markets (≥125 scenarios) in Polymarket style.
 
-→ [[Sports-Book-and-Prediction-Markets|Sports Book]]
+→ [Sports Book](Sports-Book-and-Prediction-Markets)
 
 ## Trading Floor
 
 Mandalay Markets — long-only futures and call/put options on NYSE equities, commodities, and crypto from a stored contract catalog.
 
-→ [[Trading-Floor|Trading Floor]]
+→ [Trading Floor](Trading-Floor)
 
 ## Arcade Alley
 
 Vegas-styled classic arcade cabinets in a fullscreen CRT overlay — skill play for chips and redeemable tickets, without entering the pixel RPG.
 
-→ [[Arcade-Alley]]
+→ [Arcade Alley](Arcade-Alley)
 
 ## Racing Pavilion
 
 Thoroughbred sim with win/place/show wagering. Real horse names, strength-based odds, animated race results.
 
-→ [[Racing-and-Equestrian|Racing and Equestrian]]
+→ [Racing and Equestrian](Racing-and-Equestrian)
 
 ## Equestrian Arena
 
@@ -103,7 +103,7 @@ Thoroughbred sim with win/place/show wagering. Real horse names, strength-based 
 | **Dressage** | Scored routine competition |
 | **Show Jumping** | Fault-counted round |
 
-→ [[Racing-and-Equestrian|Racing and Equestrian]]
+→ [Racing and Equestrian](Racing-and-Equestrian)
 
 ## Beyond the pits
 
@@ -114,25 +114,25 @@ Thoroughbred sim with win/place/show wagering. Real horse names, strength-based 
 | **Casino Floor — shopping & bars** | Mandalay Place sky bridge, three bars, intoxication |
 | **Resort Dining** | Aureole, Border Grill, Stripsteak — capacity minigame + drink-scaled encounters |
 | **Staff Manifest** | Editable dealer roster with session overrides |
-| **High Limit salon** | Chip-gated VIP venue (web + RPG) — private shoe tables, salon-only slots, whale sports desk |
-| **Foundation Room** | Noir+ lounge (web + RPG) — host whisper, Foundation edible |
-| **Gentleman's Club** | Velvet Ledger (web + RPG + CLI) — make it rain, encounters, stocked bar, Tip Cascade / Bottle Memory / Felt Flip; Gold+, suite key, or club phone line |
+| **High Limit salon** | Chip-gated VIP venue (10,000+ chips or an offshore High Limit marker) — salon-only slots (Obsidian / Whale / Chairman) on every surface; on web + RPG also private shoe tables and a whale sports desk with exclusive tickets |
+| **Foundation Room** | Noir+ lounge (web + RPG) — host whisper, Foundation edible; open via host rapport, suite stay, phone call, or bar atmosphere |
+| **Gentleman's Club** | Velvet Ledger (web + RPG + CLI) — make it rain, encounters, insanely stocked bar, Tip Cascade / Bottle Memory / Felt Flip, ledger easter eggs; Gold+, suite key, or club phone line |
 
-→ [[Resort-Dining|Resort Dining]] · [[Resort-Hotel|Resort Hotel]]
+→ [Resort Dining](Resort-Dining)
 
 ## Resort (off the floor)
 
 | Zone | Highlights |
 |------|------------|
-| **Hotel** | Front desk, hallway mini-game, 17 room vignettes, dining overlay, suite balcony Strip POV smoke-break, Velvet Ledger |
+| **Hotel** | Front desk, hallway mini-game, 18 room vignettes, dining overlay, suite balcony Strip POV smoke break, Velvet Ledger |
 | **Strip Ride** | Web-only limo / Uber / Lyft to Luxor, Excalibur, Bellagio, Circa — exclusive slots + per-property menu themes |
 | **Pool complex** | Wave pool, cabanas, Shark Reef, beach club |
 | **MGM Rewards** | Tier progression, comps, phone hotline (Connect rideshare unlock) |
 
-→ [[Resort-Hotel|Resort Hotel]] · [[Strip-Ride|Strip Ride]] · [[Pool-Complex|Pool Complex]] · [[MGM-Rewards|MGM Rewards]]
+→ [Resort Hotel](Resort-Hotel) · [Strip Ride](Strip-Ride) · [Pool Complex](Pool-Complex) · [MGM Rewards](MGM-Rewards)
 
 ## Pixel RPG access
 
 Every major offering above is playable as an in-world encounter in the pixel RPG — no terminal redirect required. **Strip Ride destination floors** are web-terminal only; the RPG has its own walkable Strip overworld.
 
-→ [[Pixel-RPG-Simulator|Pixel RPG]]
+→ [Pixel RPG](Pixel-RPG-Simulator)

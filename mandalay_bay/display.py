@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import sys
-from typing import Protocol
 
 
 class Colors:
@@ -15,10 +14,6 @@ class Colors:
     DIM = "\033[2m"
 
 
-class CasinoDisplay(Protocol):
-    use_color: bool
-
-
 def _c(text: str, code: str, enabled: bool) -> str:
     if not enabled:
         return text
@@ -29,16 +24,49 @@ def fmt_chips(amount: int) -> str:
     return f"${amount:,}"
 
 
+# --ascii fallbacks for the decorative characters the CLI prints most often.
+ASCII_REPLACEMENTS = {
+    "═": "=",
+    "─": "-",
+    "—": "-",
+    "–": "-",
+    "·": "|",
+    "•": "*",
+    "★": "*",
+    "→": "->",
+    "←": "<-",
+    "…": "...",
+    "×": "x",
+    "¢": "c",
+    "‘": "'",
+    "’": "'",
+    "“": '"',
+    "”": '"',
+    "✓": "v",
+    "✗": "x",
+}
+_ASCII_TABLE = str.maketrans(ASCII_REPLACEMENTS)
+
+
+def to_ascii(text: str) -> str:
+    """Transliterate known symbols, then replace anything else non-ASCII with '?'."""
+    return text.translate(_ASCII_TABLE).encode("ascii", "replace").decode("ascii")
+
+
 class TerminalUI:
-    def __init__(self, *, use_color: bool = True) -> None:
+    def __init__(self, *, use_color: bool = True, use_unicode: bool = True) -> None:
         self.use_color = use_color
+        self.use_unicode = use_unicode
         self._out = sys.stdout
 
-    def print(self, text: str = "") -> None:
-        print(text, file=self._out)
+    def _text(self, text: str) -> str:
+        return text if self.use_unicode else to_ascii(text)
+
+    def print(self, text: str = "", *, end: str = "\n") -> None:
+        print(self._text(text), file=self._out, end=end)
 
     def banner(self, title: str) -> None:
-        line = "═" * max(24, len(title) + 4)
+        line = ("═" if self.use_unicode else "=") * max(24, len(title) + 4)
         self.print(_c(line, Colors.CYAN, self.use_color))
         self.print(_c(f"  {title}  ", Colors.BOLD + Colors.CYAN, self.use_color))
         self.print(_c(line, Colors.CYAN, self.use_color))
@@ -59,12 +87,12 @@ class TerminalUI:
         self.print(_c(text, Colors.DIM, self.use_color))
 
     def prompt(self, text: str) -> str:
-        return input(text).strip()
+        return input(self._text(text)).strip()
 
     def prompt_int(self, prompt: str, low: int, high: int, default: int | None = None) -> int:
         suffix = f" [{default}]" if default is not None else ""
         while True:
-            raw = input(f"{prompt}{suffix}: ").strip()
+            raw = input(self._text(f"{prompt}{suffix}: ")).strip()
             if not raw and default is not None:
                 return default
             try:
@@ -79,7 +107,7 @@ class TerminalUI:
     def prompt_yes_no(self, prompt: str, default: bool = True) -> bool:
         hint = "Y/n" if default else "y/N"
         while True:
-            raw = input(f"{prompt} ({hint}): ").strip().lower()
+            raw = input(self._text(f"{prompt} ({hint}): ")).strip().lower()
             if not raw:
                 return default
             if raw in {"y", "yes"}:

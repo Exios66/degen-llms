@@ -6,23 +6,23 @@ Technical overview of the **degen-llms** codebase.
 
 ```
 degen-llms/
-├── mandalay_bay/              # Python source of truth — hub, resort systems, CLI activities
+├── mandalay_bay/              # Python runtime — hub, resort systems, CLI activities
 │   ├── activities/            # Blackjack, Hold'em, roulette, slots, sportsbook, trading, racing, equestrian, craps, lottery
 │   ├── craps.py / lottery.py / prediction_markets.py / trading_desk.py
 │   ├── hotel*.py / pool*.py / rewards*.py / casino_amenities*.py
 │   ├── hub.py / session.py / chips.py / saves.py
-│   └── data/                  # Sports catalog, staff manifest, guest directory, horse names
+│   └── data/                  # Sports catalog, staff manifest, guest directory, horse names, exported slot catalog
 ├── blackjack/                 # Decoupled blackjack engine (casino + standalone modes)
 ├── poker/                     # Texas Hold'em table engine (holdem.py) + hand evaluation
 ├── docs/                      # Web terminal (GitHub Pages) + shared JS engine
-│   ├── js/                    # Browser parity modules
+│   ├── js/                    # Browser runtime (rules + screens, vanilla ES modules)
 │   │   ├── blackjack/ / holdem/
 │   │   └── app.js             # Casino floor UI
 │   ├── css/                   # Terminal styling
 │   └── rpg/                   # Phaser overworld (maps, NPCs, encounter overlays)
-├── tests/                     # pytest suite (200+ tests)
-├── scripts/                   # GitHub Pages deploy, Posit Connect publish
-├── index.qmd / play.qmd       # Quarto documentation manuscript
+├── tests/                     # pytest suite (490+ tests)
+├── scripts/                   # Test suites, Pages deploy, docs publish, content authoring
+├── index.qmd / play.qmd / rpg.qmd  # Quarto project docs site
 └── _quarto.yml / _publish.yml # Quarto site + Posit Connect Cloud
 ```
 
@@ -81,6 +81,8 @@ ALL_ACTIVITIES = [
     SlotsActivity(),
     LotteryActivity(),
     SportsbookActivity(),
+    TradingDeskActivity(),
+    ArcadeActivity(),
     HorseRacingActivity(),
     DressageActivity(),
     JumperActivity(),
@@ -93,12 +95,14 @@ Floors (`FLOOR_ORDER`):
 - Slot Machines
 - Lottery Counter
 - Sports Book
+- Trading Floor
+- Arcade Alley
 - Racing Pavilion
 - Equestrian Arena
 
 ## Browser parity
 
-Python is authoritative. Each game has a mirror in `docs/js/`:
+The rules are implemented twice — Python for the CLI, vanilla JS for the web terminal and RPG — and kept in step by `tests/test_cross_engine_parity.py`. Neither side is simply a mirror: the slot catalog is authored in `docs/js/slots.js` and exported to Python by `scripts/export_slots_catalog.mjs`, and some resort content (Strip Ride, the Foundation Room venue, a few dining encounters) is web-only. Paired modules:
 
 | Python | JavaScript |
 |--------|------------|
@@ -107,6 +111,7 @@ Python is authoritative. Each game has a mirror in `docs/js/`:
 | `poker/holdem.py` | `docs/js/holdem/game.js` |
 | `mandalay_bay/prediction_markets.py` | `docs/js/predictionMarkets.js` |
 | `blackjack/` | `docs/js/blackjack/` |
+| `mandalay_bay/activities/slots.py` (reads the exported JSON) | `docs/js/slots.js` (catalog source) |
 
 The web terminal (`docs/js/app.js`) and RPG overlays import these modules directly.
 
@@ -123,7 +128,7 @@ All games import from `blackjack/rng.py`:
 - `SECURE_RANDOM` — `secrets.SystemRandom()` singleton
 - `fisher_yates_shuffle()` — in-place shuffle for shoes
 
-Slots, sports, craps, lottery, and prediction markets use `SECURE_RANDOM` directly.
+Every outcome or chip roll uses `SECURE_RANDOM`; the browser uses `docs/js/secure-random.js` (`crypto.getRandomValues()`).
 
 See [[RNG-and-Fairness]].
 
@@ -140,14 +145,15 @@ See [[Developer-Guide]] for plugging in new games.
 
 ## Testing
 
-- Unit tests per module in `tests/` (200+ cases)
-- Integration tests for navigation in `tests/test_casino_navigation.py`
-- Injectable deterministic RNG for blackjack tests only
+- Unit tests per module in `tests/` (490+ cases), plus scripted CLI menu walks
+- Cross-engine parity tests against `docs/js`
+- Node and Playwright suites for the browser surfaces
+- Injectable deterministic RNG for tests only
 
 ## Deployment surfaces
 
 | Surface | Mechanism |
 |---------|-----------|
-| GitHub Pages | `main/docs/` → `gh-pages` `/docs` via `gh-pages-deploy-loop` (or Actions `workflow_dispatch`) |
-| Posit Connect Cloud | `quarto render` + `scripts/publish_posit_degen_llms.py` |
+| GitHub Pages | `bash scripts/deploy-gh-pages.sh`: stages `main/docs/`, bundles the entry points with esbuild into `site/`, stamps asset URLs, and commits to `gh-pages` `/docs` (or Actions `workflow_dispatch`) |
+| Quarto docs site | `quarto render`, published to Posit Connect Cloud with `scripts/publish_posit_degen_llms.py` |
 | CLI | `python3 -m mandalay_bay` (no deploy) |

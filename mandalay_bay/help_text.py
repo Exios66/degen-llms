@@ -1,31 +1,63 @@
 """In-game and documentation help content for The Mandalay Bay."""
 
-CASINO_OVERVIEW = """
+from __future__ import annotations
+
+
+from mandalay_bay.activities.registry import FLOOR_ORDER
+
+# One line per casino floor for the overview (lobby options 1..len(FLOOR_ORDER)).
+FLOOR_BLURBS = {
+    "Table Games": "Blackjack, Texas Hold'em, Roulette, Craps",
+    "Slot Machines": "37 cabinets — Megabucks, Wheel of Fortune, the High Limit Salon",
+    "Lottery Counter": "Pick 3/4, Mega/Powerball draws, scratchers",
+    "Sports Book": "Stored scenario board, parlays/futures, prediction markets",
+    "Trading Floor": "Futures & call/put options (NYSE, commodities, crypto)",
+    "Arcade Alley": "Text-mode cabinets — Frogger, Invaders, Breakout, rhythm",
+    "Racing Pavilion": "Thoroughbred win / place / show",
+    "Equestrian Arena": "Dressage competition & Show Jumping",
+}
+
+# Lobby entries after the floors, in menu order. hub.run_hub builds its menu
+# from this tuple, so the overview numbering cannot drift from the real lobby.
+LOBBY_EXTRAS: tuple[tuple[str, str], ...] = (
+    ("Casino Floor — shopping & bars", "Shoppes, bars, resort dining, The Velvet Ledger"),
+    ("Cashier", "Buy chips, cash out to the bank, view the ledger"),
+    ("Private Offshore Account", "Deposit, expenses, resort privileges"),
+    ("Staff Manifest", "Rename dealers and venue staff"),
+    ("Player Stats", "Visits, bets, net winnings per activity"),
+    ("Save Game", "Write progress to your save slot"),
+    ("Exit to Hotel", "Front desk, your room, pool complex"),
+    ("MGM Rewards", "Member card, comps, VIP perks, notifications"),
+    ("Explore Resort (RPG)", "Link to the pixel RPG in your browser"),
+    ("Casino Guide", "Rules and controls reference"),
+    ("Leave Casino", "Auto-saves and exits"),
+)
+
+
+def lobby_labels() -> list[str]:
+    return [f"Explore {floor}" for floor in FLOOR_ORDER] + [label for label, _ in LOBBY_EXTRAS]
+
+
+def _lobby_lines() -> str:
+    rows = [(floor, FLOOR_BLURBS.get(floor, "")) for floor in FLOOR_ORDER]
+    rows += [(label.split(" — ")[0], blurb) for label, blurb in LOBBY_EXTRAS]
+    return "\n".join(f"{i:>3}) {name:<25} — {blurb}" for i, (name, blurb) in enumerate(rows, start=1))
+
+
+CASINO_OVERVIEW = f"""
 THE MANDALAY BAY — PLAYER OVERVIEW
 ===================================
 Explore the casino floor freely. Your chip wallet follows you everywhere.
 Visit the Cashier to buy more chips or review your transaction history.
 
 Main lobby options:
-  1) Table Games       — Blackjack, Texas Hold'em, Roulette, Craps
-  2) Slot Machines     — Mandalay Bay slots (Megabucks, Wheel of Fortune, and more)
-  3) Lottery Counter   — Pick 3/4, Mega draws, scratchers
-  4) Sports Book       — Stored scenario board, parlays/futures, prediction markets
-  5) Trading Floor     — Futures & call/put options (NYSE, commodities, crypto)
-  6) Arcade Alley      — CRT cabinet overlays (web) — Frogger, Invaders, Breakout, rhythm
-  7) Racing Pavilion   — Thoroughbred win / place / show
-  8) Equestrian Arena  — Dressage competition & Show Jumping
-  9) Cashier           — Buy chips, cash out, view ledger
- 10) Player Stats      — Visits, bets, net winnings per activity
- 11) Save Game         — Write progress to your save slot
- 12) Casino Guide      — Rules and controls reference
- 13) Leave Casino      — Auto-saves and exits
+{_lobby_lines()}
 
 Save system:
   • Pick or create a save slot when entering the casino
   • Up to 5 slots; most recently played appear first in the library
   • Progress auto-saves when leaving or after each activity
-  • CLI: --list-saves, --slot N, --slot N --new
+  • CLI: --list-saves, --slot N, --slot N --new-save
 
 Navigation tips:
   • Press 0 at sub-menus to return to the previous screen
@@ -257,7 +289,8 @@ CLI:
   python3 -m mandalay_bay --save-dir ./my_saves
 
 Storage: ~/.mandalay_bay/saves/ (override with MANDALAY_BAY_SAVE_DIR or --save-dir)
-Browser: localStorage per slot at https://exios66.github.io/degen-llms/
+Browser saves live in localStorage at https://exios66.github.io/degen-llms/ and
+are separate from CLI save files; one cannot be loaded into the other.
 """
 
 ARCADE_HELP = """
@@ -276,6 +309,124 @@ Earn arcade tickets from score; redeem for small chip packs,
 a free-spin voucher flag, or a welcome-drink refill.
 """
 
+HOTEL_HELP = """
+HOTEL — FRONT DESK, HALLWAY & YOUR ROOM
+=======================================
+Lobby option "Exit to Hotel" opens the hotel lobby.
+
+Resort days:
+  • Two real hours are one resort day — the day keeps turning while you're away
+  • Each new day posts room + resort fee + parking to your chip wallet
+  • Charges you can't cover go overdue and lock your room until settled
+    at the front desk ("Settle overdue resort charges")
+  • The hub and hotel headers show the day, phase, and time to the next day
+
+Getting to your room:
+  • Each day names a check-in rule: MGM Rewards phone locate, the front desk
+    terminal, both, or finishing net-positive on the floor first
+  • Then walk the hallway, or use your key to skip straight to the door
+
+In the room: TV channels, the sensor minibar, the room phone (call the
+Velvet Ledger to open its rope), room decisions, and the Vegas event log.
+Unlock every room vignette and the lobby guest book signs itself.
+
+Front desk: upgrades (comp, or 500 / 2,000 chips when net-positive — never
+downgrades), extend stay, folio review, late / express / standard checkout.
+"""
+
+POOL_HELP = """
+POOL COMPLEX — 11 ACRES
+=======================
+From the hotel lobby:
+  Wave Pool     — catch the wave (timing) or ring toss ($10+ bet, ringer pays 3×)
+  Hot Tubs      — gossip, relax, or an odds challenge
+  Cabanas       — book ($200), bottle service ($85), nap, people-watch
+  Shark Reef    — photograph each species for the photo quest
+  Beach Club    — 21+ deck: cover $75, pool bar $18, VIP rope $50
+  Beach Rave    — match the three-move beat sequence
+The event log tracks the pool vignettes you've unlocked.
+"""
+
+REWARDS_HELP = """
+MGM REWARDS
+===========
+Tiers rise with lifetime chips wagered:
+  Sapphire 0 · Pearl 10,000 · Gold 50,000 · Platinum 200,000
+  Noir 500,000 · Chairman 1,000,000
+
+Comps unlock with tiers. Redeem from "My comps" on the rewards phone:
+  Welcome Cocktail · $10 Slot Free-Play (chips) · Buffet Comp (one free
+  dining course). Room comps (room night, suite, penthouse) are redeemed at
+  the hotel front desk.
+
+Pit boss: from Pearl up, leaving a table game or the slots down can earn a
+free-play comp (never more than you lost). Higher tiers get bigger comps.
+"""
+
+BANK_HELP = """
+PRIVATE OFFSHORE ACCOUNT
+========================
+Your off-floor bank, separate from the chip wallet:
+  • Deposit outside funds
+  • Life & business expenses (memo optional)
+  • Buy resort privileges (late checkout credit, High Limit marker, ...)
+  • Cash chips out to the bank at the Cashier; buy chips back from it
+Per-transfer withdraw limits grow with your MGM Rewards tier.
+"""
+
+DINING_HELP = """
+RESORT DINING — HOW MUCH CAN YOU HANDLE?
+========================================
+Casino Floor or front desk → Resort dining. Pick Aureole, Border Grill, or
+Stripsteak, then order course by course.
+  • Pace: pace yourself, clean the plate (more score), or chase with shots
+  • Fullness and composure — overdo either and the sitting busts
+  • Drinks raise the odds that someone approaches the table
+  • Close out the tab (18% tip) to bank your score
+Too intoxicated and the maître d' cuts you off.
+"""
+
+CLUB_HELP = """
+THE VELVET LEDGER — GENTLEMAN'S CLUB
+====================================
+Entry: MGM Rewards Gold or higher, a suite or penthouse key, a call to the
+club line from your room phone, or a previous visit.
+
+  Make it rain — Drizzle $100 · Shower $500 · Storm $2,000 · Monsoon $10,000;
+                 the crowd sometimes throws chips back (bigger rains, bigger odds)
+  Encounters   — hostess, private felt, bottle captain, the velvet rope
+  Ledger Bar   — signature pours and bottles
+  Minigames:
+    Tip Cascade ($100)   — press Enter to start the meter and again to stop it
+                           in the 62–78% green zone (70% is perfect)
+    Bottle Memory ($150) — memorize three labels, then pick them back in order
+    Felt Flip ($250)     — call high (8–K) or low (A–7); a win pays 2× the ante
+"""
+
+# Casino Guide menu: (label, section key) in display order.
+GUIDE_TOPICS: tuple[tuple[str, str], ...] = (
+    ("Overview & navigation", "overview"),
+    ("Blackjack rules & controls", "blackjack"),
+    ("Texas Hold'em guide", "holdem"),
+    ("Roulette guide", "roulette"),
+    ("Craps guide", "craps"),
+    ("Slot machine paytable", "slots"),
+    ("Lottery guide", "lottery"),
+    ("Sports book & prediction markets", "sportsbook"),
+    ("Trading floor guide", "trading_desk"),
+    ("Arcade Alley guide", "arcade"),
+    ("Horse racing guide", "horse_racing"),
+    ("Equestrian Arena guide", "equestrian"),
+    ("Hotel, resort days & your room", "hotel"),
+    ("Pool complex", "pool"),
+    ("Resort dining", "dining"),
+    ("The Velvet Ledger (gentleman's club)", "club"),
+    ("MGM Rewards & comps", "rewards"),
+    ("Private offshore account", "bank"),
+    ("Chip economy", "chips"),
+    ("Save slots & library", "saves"),
+)
+
 SECTIONS = {
     "overview": CASINO_OVERVIEW,
     "blackjack": BLACKJACK_HELP,
@@ -293,4 +444,10 @@ SECTIONS = {
     "jumper": EQUESTRIAN_HELP,
     "chips": CHIP_ECONOMY_HELP,
     "saves": SAVES_HELP,
+    "hotel": HOTEL_HELP,
+    "pool": POOL_HELP,
+    "rewards": REWARDS_HELP,
+    "bank": BANK_HELP,
+    "dining": DINING_HELP,
+    "club": CLUB_HELP,
 }

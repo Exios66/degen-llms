@@ -1,8 +1,7 @@
 import random
 
-import pytest
 
-from blackjack.cards import Card, Rank, Shoe, Suit, make_single_deck
+from blackjack.cards import Rank, Shoe, Suit, make_single_deck
 from blackjack.rng import fisher_yates_shuffle
 
 

@@ -5,6 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from mandalay_bay.rewards import TIERS, tier_for_wagered
+from mandalay_bay.rounding import round_half_up
 
 
 @dataclass(frozen=True, slots=True)
@@ -164,13 +165,9 @@ def get_tier_experience(tier_id: str) -> TierExperience:
     return TIER_EXPERIENCE.get(tier_id, TIER_EXPERIENCE["sapphire"])
 
 
-def get_tier_experience_for_wagered(lifetime_wagered: int) -> TierExperience:
-    return get_tier_experience(tier_for_wagered(lifetime_wagered).id)
-
-
 def scale_delay(base_ms: int, tier_id: str) -> int:
     exp = get_tier_experience(tier_id)
-    return max(80, round(base_ms * exp.speed_multiplier))
+    return max(80, round_half_up(base_ms * exp.speed_multiplier))
 
 
 def activity_timing(tier_id: str) -> dict[str, int]:
@@ -178,10 +175,10 @@ def activity_timing(tier_id: str) -> dict[str, int]:
     mult = get_tier_experience(tier_id).speed_multiplier
     return {
         "speed_multiplier": mult,
-        "slots_reel_1": max(80, round(350 * mult)),
-        "slots_reel_2": max(160, round(700 * mult)),
-        "slots_reel_3": max(240, round(1050 * mult)),
-        "roulette_spin": max(200, round(1200 * mult)),
+        "slots_reel_1": max(80, round_half_up(350 * mult)),
+        "slots_reel_2": max(160, round_half_up(700 * mult)),
+        "slots_reel_3": max(240, round_half_up(1050 * mult)),
+        "roulette_spin": max(200, round_half_up(1200 * mult)),
     }
 
 
@@ -192,8 +189,17 @@ def tier_index(tier_id: str) -> int:
     return 0
 
 
+# Games a pit boss watches: the table games and the slot floor
+# (PIT_BOSS_ACTIVITIES in docs/js/rewards-perks.js).
+PIT_BOSS_ACTIVITIES = frozenset({"blackjack", "holdem", "roulette", "craps", "slots"})
+
+
 def maybe_pit_boss_topup(tier_id: str, loss_amount: int, roll: float) -> int | None:
-    """Return free-play chip amount if pit boss comps the loss (roll in 0..1)."""
+    """Return free-play chip amount if pit boss comps the loss (roll in 0..1).
+
+    The comp never exceeds the loss, so walking away cannot turn a losing
+    sitting into profit (same rule as web ``maybePitBossTopUp``).
+    """
     if loss_amount <= 0:
         return None
     exp = get_tier_experience(tier_id)
@@ -203,4 +209,26 @@ def maybe_pit_boss_topup(tier_id: str, loss_amount: int, roll: float) -> int | N
         return None
     span = exp.pit_topup_max - exp.pit_topup_min
     amount_roll = min(0.999999, roll / exp.pit_topup_chance)
-    return exp.pit_topup_min + int(amount_roll * (span + 1))
+    amount = min(int(loss_amount), exp.pit_topup_min + int(amount_roll * (span + 1)))
+    return amount if amount > 0 else None
+
+
+def apply_pit_boss_topup(session, activity_id: str, loss_amount: int, roll: float | None = None) -> str | None:
+    """Credit a pit-boss comp after a losing sitting; return the line to show.
+
+    Called when the player leaves a pit game down (hub.run_floor), mirroring
+    recordActivityResult in docs/js/app.js.
+    """
+    if activity_id not in PIT_BOSS_ACTIVITIES or loss_amount <= 0:
+        return None
+    from blackjack.rng import SECURE_RANDOM
+    from mandalay_bay.chips import TransactionKind
+
+    rewards = getattr(session, "rewards", None)
+    tier_id = tier_for_wagered(int(getattr(rewards, "lifetime_wagered", 0) or 0)).id
+    amount = maybe_pit_boss_topup(tier_id, loss_amount, SECURE_RANDOM.random() if roll is None else roll)
+    if amount is None:
+        return None
+    session.wallet.credit(amount, "pit_boss", f"Pit boss free play — {activity_id}", kind=TransactionKind.COMP)
+    line = get_tier_experience(tier_id).pit_boss_line
+    return f"Pit boss comp: +{amount:,} chips. \"{line}\""

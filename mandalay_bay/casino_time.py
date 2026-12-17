@@ -13,10 +13,6 @@ def start_casino_clock(session: PlayerSession) -> None:
         session._casino_clock_start = time.time() * 1000
 
 
-def stop_casino_clock(session: PlayerSession) -> None:
-    session._casino_clock_start = None
-
-
 def get_casino_time_ms(session: PlayerSession) -> int:
     stored = getattr(session, "casino_time_ms", 0)
     start = getattr(session, "_casino_clock_start", None)

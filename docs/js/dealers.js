@@ -322,9 +322,9 @@ export function getOnDutyDealer(gameId, seed = 0) {
  * @returns {number}
  */
 export function dealerShiftSeed(session, gameId) {
-  const visits = session.statFor(gameId).visits;
-  const playTime = session.rpg?.playTimeMinutes ?? 0;
-  return visits + playTime;
+  // Visits only, matching mandalay_bay/dealers.py dealer_shift_seed. The RPG
+  // blob's playTimeMinutes was never advanced, so it only looked like an input.
+  return session.statFor(gameId).visits;
 }
 
 /**
@@ -362,12 +362,4 @@ export function pickQuip(dealer, kind) {
   const pool = dealer.quips[kind];
   if (!pool?.length) return dealer.tagline;
   return pool[Math.floor(Math.random() * pool.length)];
-}
-
-/**
- * @param {string} dealerId
- * @returns {DealerProfile | undefined}
- */
-export function getDealerById(dealerId) {
-  return DEALER_ROSTER.find((d) => d.id === dealerId);
 }

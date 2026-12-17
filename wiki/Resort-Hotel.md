@@ -44,7 +44,7 @@ From the room phone (**Call limo / private driver**) or MGM Rewards Phone **Conn
 |---------|------------|
 | **TV** | Shark Reef (ch. 47), wave pool cam, ULTRA Arena boxing, House of Blues (Gold+ tier) |
 | **Minibar** | Sensor-enabled charges; concierge suggests items |
-| **Phone** | Concierge, bookie, Foundation Room (Noir+), Gentleman's Club / Velvet Ledger (Gold+), spa, Delano, **limo / private driver** (Strip Ride) |
+| **Phone** | Concierge, bookie, Foundation Room (Noir+), Gentleman's Club / Velvet Ledger (no tier gate from your room), spa, Delano, **limo / private driver** (Strip Ride) |
 | **Gentleman's Club** | Hotel lobby amenity — make it rain, encounters, stocked bar, Tip Cascade / Bottle Memory / Felt Flip, ledger eggs |
 | **Suite balcony POV** | Fullscreen Strip vista smoke-break overlay (suite/penthouse) — take hits, savor the view, step inside |
 | **Decisions** | Balcony, sky bridge to Mandalay Place, suite/penthouse perks, wake-up roulette |
@@ -55,7 +55,7 @@ From a **Panorama Suite** or **Chairman Penthouse**, stepping onto the balcony o
 
 ### Unlockable vignettes
 
-**17 unlockable room events** chain across:
+**18 unlockable room events** chain across:
 
 - Pool visits
 - Shopping (LUSH bath bomb at Mandalay Place)

@@ -36,4 +36,4 @@ Tickets, high scores, and redeem flags save in `session.arcade` / `arcadeData`.
 - Games: `docs/js/arcade/games/*.js`
 - Shared gfx kit: `docs/js/arcade/gfx/` (`display`, `pixel`, `anim`, `fx`, `sprites`)
 - Floor UI: `docs/js/ui/arcade-renderers.js`
-- CLI: lists cabinets only (`mandalay_bay/activities/arcade.py`)
+- CLI: text-mode play of all four cabinets with move prompts, tickets, and the ticket shop (`mandalay_bay/activities/arcade.py`, `mandalay_bay/arcade_games.py`)

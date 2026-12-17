@@ -29,8 +29,8 @@ Racing Pavilion → Select race → Choose horse → Win/Place/Show → Watch ra
 
 | Event | Description | Min bet |
 |-------|-------------|---------|
-| **Dressage** | Scored routine competition | 10 chips |
-| **Show Jumping** | Fault-counted round over fences | 10 chips |
+| **Dressage** | Scored routine competition | 5 chips |
+| **Show Jumping** | Fault-counted round over fences | 5 chips |
 
 Both events simulate competitor performance and resolve wagers based on final standings.
 

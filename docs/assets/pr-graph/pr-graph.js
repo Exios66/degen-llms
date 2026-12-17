@@ -9,7 +9,7 @@
   };
 
   const AREA_RING = {
-    casino: "#c5050c",
+    casino: "#c41e3a",
     hotel: "#b8860b",
     rpg: "#5b4fcf",
     docs: "#1f6feb",

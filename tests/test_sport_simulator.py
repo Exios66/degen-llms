@@ -1,4 +1,3 @@
-from mandalay_bay.prediction_markets import prediction_payout, resolve_position
 from mandalay_bay.sport_simulator import generate_board, load_catalog, simulate_event_outcome
 
 

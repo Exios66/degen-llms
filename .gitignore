@@ -18,3 +18,38 @@ _site/
 posit-tokens.json
 /.quarto/
 **/*.quarto_ipynb
+
+# Linters / tooling caches
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+
+# Deploy logs are local-only (scripts write them to .git/gh-pages-logs/;
+# logs/ only holds copies made with COMMIT_DEPLOY_LOGS=1 or by older scripts)
+logs/*.log
+*.log
+
+# Local esbuild output if build-site-bundles.sh is pointed at the real docs/
+docs/site/
+
+# uv.lock was removed: the project does not use uv
+uv.lock
+
+# Secrets and local environment
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+posit-connect-cloud.env
+
+# OS / editor files
+.DS_Store
+Thumbs.db
+Desktop.ini
+.idea/
+.vscode/
+*.swp
+*.swo
+*~

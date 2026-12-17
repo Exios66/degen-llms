@@ -46,7 +46,6 @@ class AutoHuman:
 
     def place_bet(self, config):
         from blackjack.player import PlayerHandState
-        from blackjack.hand import Hand
 
         if self.round_state is None:
             self.round_state = PlayerHandState()

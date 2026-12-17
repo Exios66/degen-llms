@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
-from mandalay_bay.arcade_catalog import OFFER_BY_ID, REDEEM_OFFERS, tickets_from_score
+from mandalay_bay.arcade_catalog import OFFER_BY_ID
 
 
 @dataclass

@@ -2,6 +2,7 @@
 import { refundSportsbookOpen, refundSlips, refundTradingPositions } from "./pendingRefunds.js";
 import { spinWheel, resolveBet } from "./roulette.js";
 import { settlePendingLottery } from "./lottery.js";
+import { applyFirstSpinBonus } from "./archetype-perks.js";
 
 function finalizeSlotsSpin(ctx, clearSlotsSpinTimers) {
   const { session, runtime, persist } = ctx;
@@ -22,7 +23,8 @@ function finalizeSlotsSpin(ctx, clearSlotsSpinTimers) {
   slots.lastWinAmount = outcome.win;
   if (outcome.win > 0) {
     session.wallet.credit(outcome.win, "slots", outcome.reason);
-    slots.sessionNet += outcome.voucher ? outcome.win : outcome.win - outcome.bet;
+    const perkBonus = applyFirstSpinBonus(session, outcome.win);
+    slots.sessionNet += (outcome.voucher ? outcome.win : outcome.win - outcome.bet) + perkBonus;
   } else if (!outcome.voucher) {
     slots.sessionNet -= outcome.bet;
   }

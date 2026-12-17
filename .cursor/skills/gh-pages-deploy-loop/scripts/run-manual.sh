@@ -4,4 +4,4 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/../../../.." && pwd)"
 cd "$ROOT"
 export SYNC_TRIGGER=manual_run
-exec bash "$ROOT/scripts/sync-gh-pages.sh"
+exec bash "$ROOT/scripts/deploy-gh-pages.sh" "$@"

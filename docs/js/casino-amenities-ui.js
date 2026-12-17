@@ -5,6 +5,7 @@ import {
 } from "./casino-amenities.js";
 import { getBarVenueById } from "./bar.js";
 import { fmtChips } from "./core.js";
+import { highLimitSalonChipMin } from "./venues.js";
 
 /**
  * Casino floor amenities UI — shopping mall and full-service bars.
@@ -89,7 +90,7 @@ export function buildAmenitiesRenderers(ctx) {
             overlay.open("hub");
           }),
           menuBtn("<span class=\"num\">5)</span> View shopping bag", () => pushView("mall-bag")),
-          menuBtn(`<span class="num">6)</span> High Limit Salon <span class="dim">(10,000+ chips, high-limit tier)</span>`, () => pushView("high-limit-salon")),
+          menuBtn(`<span class="num">6)</span> High Limit Salon <span class="dim">(${highLimitSalonChipMin(session()).toLocaleString()}+ chips, high-limit tier)</span>`, () => pushView("high-limit-salon")),
           menuBtn(`<span class="num">7)</span> Foundation Room <span class="dim">(Noir lounge)</span>`, () => pushView("foundation-room")),
           menuBtn(`<span class="num">8)</span> Gentleman's Club <span class="dim">(Velvet Ledger)</span>`, () => pushView("gentlemans-club")),
           menuBtn('<span class="num">0)</span> Back', goBack, true),

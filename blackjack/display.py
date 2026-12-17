@@ -89,6 +89,7 @@ class Display:
         highlight_seat: int | None = None,
     ) -> None:
         self.print()
+        sep = "—" if self.config.use_unicode else "-"
         for player in sorted(players, key=lambda p: p.seat):
             marker = ">>" if player.seat == highlight_seat else "  "
             for idx, hand in enumerate(player.round_state.hands):
@@ -105,7 +106,7 @@ class Display:
                 label = player.name if idx == 0 else f"{player.name} hand {idx + 1}"
                 self.print(
                     f"{marker} Seat {player.seat} {label} (${_fmt(player.bankroll)}): "
-                    f"bet ${_fmt(bet)} — {cards} ({val}){suffix}"
+                    f"bet ${_fmt(bet)} {sep} {cards} ({val}){suffix}"
                 )
 
         up = dealer.up_card
@@ -175,7 +176,8 @@ class Display:
         for action in [Action.HIT, Action.STAND, Action.DOUBLE, Action.SPLIT, Action.SURRENDER]:
             if action in legal:
                 labels.append(f"({shortcuts[action]}){action.name.lower()}")
-        prompt = f"Your turn [{hand.display_value()}]: {' '.join(labels)} → "
+        arrow = "→" if self.config.use_unicode else "->"
+        prompt = f"Your turn [{hand.display_value()}]: {' '.join(labels)} {arrow} "
         action_map = {shortcuts[a]: a for a in legal if a in shortcuts}
         while True:
             raw = input(prompt).strip().lower()

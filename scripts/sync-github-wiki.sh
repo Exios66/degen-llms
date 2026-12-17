@@ -47,8 +47,6 @@ if [[ -d "${WIKI_SRC}/images" ]]; then
   cp -r "${WIKI_SRC}/images" ./images
 fi
 
-git config user.name "${GIT_NAME}"
-git config user.email "${GIT_EMAIL}"
 git add -A
 
 if git diff --cached --quiet; then
@@ -57,7 +55,8 @@ if git diff --cached --quiet; then
 fi
 
 MAIN_SHA="$(git -C "${ROOT}" rev-parse --short HEAD)"
-git commit -m "Sync wiki from repository (${MAIN_SHA})"
+# Identity per command (the wiki clone is temporary; nothing writes git config).
+git -c user.name="${GIT_NAME}" -c user.email="${GIT_EMAIL}" commit -m "Sync wiki from repository (${MAIN_SHA})"
 
 BRANCH="$(git branch --show-current)"
 if [[ -z "${BRANCH}" ]]; then

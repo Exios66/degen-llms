@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
-"""One-shot authoring tool: emits docs/rpg/js/data/maps/*.json and npcs.json.
+"""Authoring tool: emits docs/rpg/js/data/maps/*.json and npcs.json.
 
-The JSON it writes is the source of truth; this script exists so the rooms
-could be written as readable Python literals instead of by hand.
+This script is the source for those files: the rooms and NPCs are written as
+readable Python literals here, and the output is deterministic (a second run
+is byte-identical). Change a room or NPC here and regenerate rather than
+hand-editing the JSON, or the next run will overwrite the edit.
 """
 from __future__ import annotations
 
@@ -1461,9 +1463,9 @@ NPCS: dict[str, list[dict]] = {
         {"id": "hotel_room_door", "name": "Room 24-118", "x": 15, "y": 3, "sprite": "npc_gold",
          "dialogueId": "hotel_room_door", "encounter": "hotel_hallway", "direction": "down"},
         {"id": "neighbor_ned", "name": "Neighbor Ned", "x": 7, "y": 5, "sprite": "npc_silver",
-         "dialogueId": "tourist_tina", "direction": "right"},
+         "dialogueId": "neighbor_ned_greet", "direction": "right"},
         {"id": "neighbor_nora", "name": "Neighbor Nora", "x": 23, "y": 5, "sprite": "npc_pink",
-         "dialogueId": "tourist_tina", "direction": "left"},
+         "dialogueId": "neighbor_nora_greet", "direction": "left"},
     ],
     "guest_room": [
         {"id": "room_console", "name": "Room Console", "x": 15, "y": 12, "sprite": "npc_gold",

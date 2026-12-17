@@ -8,10 +8,10 @@ Guide for contributors extending **The Mandalay Bay**.
 git clone https://github.com/Exios66/degen-llms.git
 cd degen-llms
 pip install -e ".[dev]"
-python3 -m pytest -v    # 200+ tests
+python3 -m pytest -q    # 490+ tests
 ```
 
-Requires **Python 3.11+**. Runtime uses stdlib only; dev deps add pytest.
+Requires **Python 3.11+**. Runtime uses stdlib only; dev deps add pytest and ruff.
 
 ## Adding a new activity
 
@@ -102,33 +102,23 @@ Always check `wallet.can_afford(amount)` or handle `debit()` returning `False`.
 
 ## RNG requirements
 
-Use `secrets.SystemRandom()` or `blackjack.rng.SECURE_RANDOM` for all random outcomes. Never use `random.seed()` in production code.
+Use `blackjack.rng.SECURE_RANDOM` (Python) or `secureRandom` / `secureRandomInt` from `docs/js/secure-random.js` (browser) for every outcome or chip roll. Never use `random` or `Math.random()` for gameplay; `scripts/validate-docs-imports.mjs` rejects new `Math.random()` calls in `docs/js`.
 
 See [[RNG-and-Fairness]].
 
 ## Testing
 
-### Running tests
-
 ```bash
-python3 -m pytest -v
-python3 -m pytest tests/test_casino_chips.py -v
-python3 -m pytest -k navigation -v
+python3 -m pytest -q                         # 490+ Python tests
+ruff check .
+node scripts/validate-docs-imports.mjs
+for script in scripts/smoke-test-*.mjs scripts/test-*-regressions.mjs; do node "$script" || exit 1; done
+python3 scripts/smoke-test-web.py            # Playwright; also test-terminal-browser-regressions.py,
+                                             # test-web-interaction-gaps.py, smoke-test-site-bundle.py,
+                                             # test-rpg-browser-regressions.py
 ```
 
-### Test structure
-
-| File | Coverage |
-|------|----------|
-| `test_cards.py` | Shoe, shuffle, dealing |
-| `test_hand.py` | Hand valuation |
-| `test_rules.py` | Blackjack rules, payouts |
-| `test_holdem_table.py` | Hold'em streets, raises, 5-player |
-| `test_craps.py` | Craps resolution |
-| `test_lottery.py` | Lottery tickets |
-| `test_prediction_markets.py` | Market generation & resolution |
-| `test_casino_chips.py` | ChipWallet, session stats |
-| `test_casino_navigation.py` | Hub menus, help, cashier |
+CI (`.github/workflows/checks.yml`) runs ruff, pytest on Python 3.11–3.13 (with Node, so the cross-engine parity tests run), the package smoke test, a generated-data drift check, and the Node and Playwright web suites (including the RPG browser regressions). See [Testing](https://github.com/Exios66/degen-llms/blob/main/docs/testing.md) for the suite map.
 
 ### Deterministic RNG in tests
 
@@ -149,25 +139,23 @@ Blackjack tests inject a seeded RNG. Production always uses `secrets.SystemRando
 
 ## GitHub Pages deployment
 
-Automatic push/schedule deploy is **disabled**. Prefer the deploy-loop skill wrapper:
+Deploys are manual; there is no push or schedule trigger:
 
 ```bash
-bash .cursor/skills/gh-pages-deploy-loop/scripts/run-manual.sh   # Preferred
-# or: gh workflow run deploy-gh-pages.yml   # workflow_dispatch only
-./scripts/verify-gh-pages-live.sh                               # Live verification
+bash scripts/deploy-gh-pages.sh              # mirror main/docs to gh-pages (esbuild bundle + asset stamp)
+# or: gh workflow run deploy-gh-pages.yml    # workflow_dispatch only
+./scripts/verify-gh-pages-live.sh            # live verification
 ```
 
-Pages source must be **Deploy from branch → `gh-pages` → `/docs`**. The legacy `sync-gh-pages` skill and raw `scripts/sync-gh-pages.sh` still work when `SYNC_TRIGGER=manual_run` is set.
+Pages source must be **Deploy from branch → `gh-pages` → `/docs`**. Deploy logs stay local in `.git/gh-pages-logs/` (see `dev-notes/deploy-logs.md`).
 
-## Posit Connect Cloud deployment
+## Docs site (Quarto)
 
 ```bash
-export PYTHONPATH="$PWD"
-quarto render
-python scripts/publish_posit_degen_llms.py
+quarto render       # needs Quarto and a Python with jupyter
 ```
 
-See `CONTRIBUTING-POSIT.md` in the repository. **Never overwrite** PSYCH 755 content id `019f9a10-ebb9-d1d5-839f-97e794bfd0ca`.
+Publishing the rendered site to Posit Connect Cloud is covered in `dev-notes/posit-publish.md`.
 
 ## Wiki maintenance
 
@@ -175,10 +163,9 @@ Wiki pages live in `wiki/` (reviewed in PRs). Themed navigation uses `_Sidebar.m
 
 ```bash
 bash scripts/sync-github-wiki.sh
-# or invoke the Cursor skill: /sync-github-wiki
 ```
 
-Requires push access to `Exios66/degen-llms.wiki.git`. See `.cursor/skills/sync-github-wiki/SKILL.md`.
+Requires push access to `Exios66/degen-llms.wiki.git`.
 
 ## Project structure
 

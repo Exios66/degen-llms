@@ -331,10 +331,6 @@ def ensure_amenities(session: PlayerSession) -> CasinoAmenitiesState:
     return session.amenities
 
 
-def default_amenities_state() -> CasinoAmenitiesState:
-    return CasinoAmenitiesState()
-
-
 def fmt_chips(amount: int) -> str:
     return f"${amount:,}"
 

@@ -36,9 +36,29 @@ const {
   defaultAppearance, resolvePalette, resolveSpeakerPortrait,
 } = await import(join(rpgRoot, "js/systems/CharacterAppearance.js"));
 const { DEALER_ROSTER } = await import(join(here, "..", "docs", "js", "dealers.js"));
+const jsRoot = join(here, "..", "docs", "js");
+const { ARCHETYPES } = await import(join(rpgRoot, "js/systems/CharacterAppearance.js"));
+const {
+  ARCHETYPE_PERKS, HIGH_ROLLER_SALON_CHIP_MIN, applyBuyInBonus, applyFirstSpinBonus, chosenArchetype,
+} = await import(join(jsRoot, "archetype-perks.js"));
+const { HIGH_LIMIT_SALON_CHIP_MIN, canEnterHighLimitSalon, highLimitSalonChipMin } = await import(
+  join(jsRoot, "venues.js"));
+const { createBarRound, orderBarVenueDrink } = await import(join(jsRoot, "bar.js"));
+const { ensureAmenities } = await import(join(jsRoot, "casino-amenities.js"));
+const { WORLD_PHASES } = await import(join(jsRoot, "world-cycle.js"));
+const { phaseIdForWorldTime, worldTimeForDayProgress } = await import(
+  join(rpgRoot, "js/systems/MapData.js"));
 const { PlayerSession, RPG_START_MAP, SAVE_VERSION, defaultRpgState,
-  bootstrapSessionForRpg, hasCasinoProfileProgress, isCasinoOnlyProfile } = await import(
+  bootstrapSessionForRpg, hasCasinoProfileProgress, hasRpgProgress, isCasinoOnlyProfile } = await import(
   join(here, "..", "docs", "js", "core.js"));
+const { buyInForSession, cashOutToBank, ensureBank } = await import(join(jsRoot, "bank-account.js"));
+const { TIER_EXPERIENCE } = await import(join(jsRoot, "rewards-perks.js"));
+const { settleArchetypeChoice } = await import(join(rpgRoot, "js/systems/SaveAdapter.js"));
+const { settleSitting } = await import(join(rpgRoot, "js/systems/OverlayBase.js"));
+const { BlackjackOverlay } = await import(join(rpgRoot, "js/systems/EncounterBridge.js"));
+const { HoldemOverlay } = await import(join(rpgRoot, "js/systems/overlays/HoldemOverlay.js"));
+const { RouletteOverlay } = await import(join(rpgRoot, "js/systems/overlays/RouletteOverlay.js"));
+const { RhythmOverlay } = await import(join(rpgRoot, "js/systems/overlays/RhythmOverlay.js"));
 
 const readJson = (rel) => JSON.parse(readFileSync(join(rpgRoot, rel), "utf8"));
 const dialogues = readJson("js/data/dialogues.json");
@@ -452,6 +472,178 @@ for (const [id, def] of Object.entries(quests)) {
     "dealer quest did not complete after meeting all seven dealers");
 }
 
+// The bar crawl counts the bars the NPCs actually send you to (Betty's, the
+// Skyfall Lounge, the beach club), not just the three casino lounges.
+{
+  const session = new PlayerSession({ chips: 5000 });
+  const qm = new QuestManager(session);
+  qm.loadRegistry(quests);
+  qm.start("bar_crawl");
+  const named = [
+    ["betty_bar", "betty_rail_whiskey"],
+    ["skyfall_lounge", "skyfall_sunset"],
+    ["pool_beach_club", "pool_mango_freeze"],
+  ];
+  named.forEach(([venueId, drinkId], i) => {
+    const res = orderBarVenueDrink(session, venueId, drinkId, createBarRound(venueId));
+    check(res.ok, `bar crawl: could not order ${drinkId} at ${venueId}: ${res.message}`);
+    qm.syncDerived();
+    const want = i + 1;
+    const got = qm.isComplete("bar_crawl") ? quests.bar_crawl.target : qm.stage("bar_crawl");
+    check(got === want, `bar crawl: after ${venueId} progress is ${got}, expected ${want}`);
+  });
+  check(qm.isComplete("bar_crawl"),
+    "bar crawl did not complete after drinks at Betty's, Skyfall and the beach club");
+
+  // Older saves only logged casino-lounge drink ids; their progress must survive.
+  const legacy = new PlayerSession({ chips: 1000 });
+  const lqm = new QuestManager(legacy);
+  lqm.loadRegistry(quests);
+  lqm.start("bar_crawl");
+  ensureAmenities(legacy).barOrders.push("eyecandy_neon_fizz", "big_chill_frozen_marg");
+  lqm.syncDerived();
+  check(lqm.stage("bar_crawl") === 2, "bar crawl: legacy casino-lounge orders no longer count");
+}
+
+// The pit quest auto-starts and completes from the blackjack flag; easter eggs
+// feed The Bay Remembers.
+{
+  const session = new PlayerSession({ chips: 1000 });
+  const qm = new QuestManager(session);
+  qm.loadRegistry(quests);
+  check(qm.stage("dana_lucky_hand") === 0, "pit quest should start at 0");
+  session.ensureRpgState().flags.played_blackjack = true;
+  qm.syncDerived();
+  check(qm.isComplete("dana_lucky_hand"), "pit quest did not complete after a blackjack sitting");
+  check(!/dana/i.test(quests.dana_lucky_hand.label),
+    "pit quest is still named after a dealer who does not exist");
+  qm.start("egg_hunt");
+  const rpg = session.ensureRpgState();
+  for (const id of Object.keys(eggs).slice(0, quests.egg_hunt.target)) rpg.eggs[id] = { at: 0 };
+  qm.syncDerived();
+  check(qm.isComplete("egg_hunt"), "egg hunt did not complete after finding its target eggs");
+}
+
+// ── NPC speakers ──────────────────────────────────────────────────────────
+// The dialogue box shows the node's speaker, not the NPC's name, so a reused
+// node makes one NPC talk as another. Zone dealers resolve their own greeting
+// at runtime; the room door is an object labelled by its room number.
+{
+  const SPEAKER_ALLOWLIST = new Set(["hotel_room_door"]);
+  for (const mapId of MAP_IDS) {
+    for (const npc of getNpcsForMap(mapId)) {
+      if (npc.zone || SPEAKER_ALLOWLIST.has(npc.id)) continue;
+      const speaker = dialogues[npc.dialogueId]?.speaker;
+      check(speaker === npc.name,
+        `${mapId}/${npc.id}: "${npc.name}" opens dialogue "${npc.dialogueId}" spoken by "${speaker}"`);
+    }
+  }
+}
+
+// ── Guest types (archetype perks) ─────────────────────────────────────────
+{
+  for (const a of ARCHETYPES) {
+    check(Boolean(ARCHETYPE_PERKS[a.id]), `archetype ${a.id}: no perk rule in archetype-perks.js`);
+    check(a.perk === ARCHETYPE_PERKS[a.id]?.perk, `archetype ${a.id}: creator perk text drifted`);
+  }
+  check(Object.keys(ARCHETYPE_PERKS).length === ARCHETYPES.length,
+    "archetype-perks.js defines a perk for a guest type the creator does not offer");
+
+  const chosen = (archetype, chips = 1000) => {
+    const s = new PlayerSession({ chips });
+    const rpg = s.ensureRpgState();
+    rpg.archetype = archetype;
+    rpg.archetypeChosen = true;
+    return s;
+  };
+
+  // A terminal-only session carries defaultRpgState()'s weekend_warrior but chose nothing.
+  const terminal = new PlayerSession({ chips: 6000 });
+  terminal.ensureRpgState();
+  check(terminal.rpg.archetype === "weekend_warrior" && chosenArchetype(terminal) === null,
+    "a terminal-only session's default archetype counts as a chosen perk");
+  check(applyFirstSpinBonus(terminal, 100) === 0 && terminal.wallet.balance === 6000,
+    "terminal-only session got the Weekend Warrior bonus");
+  check(applyBuyInBonus(terminal, 1000) === 0, "terminal-only session got the Convention Goer bonus");
+  check(!canEnterHighLimitSalon(terminal, null).ok,
+    "terminal-only session got High Roller salon access at 6,000 chips");
+  check(highLimitSalonChipMin(terminal) === HIGH_LIMIT_SALON_CHIP_MIN, "salon floor changed without a perk");
+
+  // High Roller: salon at 5,000, not below.
+  const roller = chosen("high_roller", 6000);
+  check(canEnterHighLimitSalon(roller, null).ok, "High Roller with 6,000 chips was refused the salon");
+  check(highLimitSalonChipMin(roller) === HIGH_ROLLER_SALON_CHIP_MIN, "High Roller salon floor is not 5,000");
+  const poorRoller = chosen("high_roller", HIGH_ROLLER_SALON_CHIP_MIN - 1);
+  const refusal = canEnterHighLimitSalon(poorRoller, null);
+  check(!refusal.ok && refusal.reason.includes("5,000"),
+    "High Roller under 5,000 chips: salon should refuse and name the 5,000 floor");
+  check(!canEnterHighLimitSalon(chosen("local", 6000), null).ok, "Local got the High Roller salon perk");
+
+  // Weekend Warrior: +10% on the first winning spin, once per save.
+  const warrior = chosen("weekend_warrior", 0);
+  check(applyFirstSpinBonus(warrior, 0) === 0, "Weekend Warrior bonus paid on a losing spin");
+  check(applyFirstSpinBonus(warrior, 250) === 25 && warrior.wallet.balance === 25,
+    "Weekend Warrior first win did not pay +10%");
+  check(applyFirstSpinBonus(warrior, 250) === 0, "Weekend Warrior bonus paid twice");
+  check(warrior.wallet.transactions.at(-1)?.kind === "comp", "perk chips should be booked as a comp");
+  check(applyFirstSpinBonus(chosen("high_roller"), 250) === 0, "High Roller got the Weekend Warrior bonus");
+
+  // Convention Goer: +10% on buy-ins of new money.
+  const goer = chosen("convention_goer", 0);
+  check(applyBuyInBonus(goer, 500) === 50 && goer.wallet.balance === 50, "Convention Goer buy-in bonus is not 10%");
+  check(applyBuyInBonus(goer, 1000) === 100, "Convention Goer bonus should apply on every new-money buy-in");
+  check(applyBuyInBonus(chosen("weekend_warrior"), 500) === 0, "Weekend Warrior got the buy-in bonus");
+
+  // Cashing out to the bank and buying the same chips back is not new money:
+  // ten round trips must not mint chips (it used to pay +10% each time).
+  const looper = chosen("convention_goer", 10_000);
+  ensureBank(looper).balance = 0;
+  const worth = () => looper.wallet.balance + ensureBank(looper).balance;
+  const startWorth = worth();
+  for (let i = 0; i < 10; i += 1) {
+    check(cashOutToBank(looper, 9000), "cash-out to bank failed in the round-trip check");
+    const outcome = buyInForSession(looper, 9000);
+    check(outcome === "from_bank", `bank buy-in returned ${outcome}`);
+    check(applyBuyInBonus(looper, 9000, outcome) === 0, "a cash-out / buy-back round trip paid the Convention Goer bonus");
+  }
+  check(worth() === startWorth, `bank round trips changed chips + bank from ${startWorth} to ${worth()}`);
+  // Bank money that never came off the floor still counts, beyond what was recycled.
+  ensureBank(looper).balance += 2000;
+  const fresh = buyInForSession(looper, 1000);
+  check(applyBuyInBonus(looper, 1000, fresh) === 100, "fresh bank money should earn the buy-in bonus");
+  check(cashOutToBank(looper, 500), "cash-out to bank failed");
+  const mixed = buyInForSession(looper, 1500);
+  check(applyBuyInBonus(looper, 1500, mixed) === 100,
+    "a bank buy-in should earn the bonus only on the part beyond chips cashed out");
+
+  // The shared engine actually calls the perks (the creator promises them).
+  const src = (rel) => readFileSync(join(jsRoot, rel), "utf8");
+  check(src("ui/slots-renderers.js").includes("applyFirstSpinBonus("), "slots settle path does not apply the first-spin perk");
+  check(src("activity-teardown.js").includes("applyFirstSpinBonus("), "slots teardown path does not apply the first-spin perk");
+  check(src("ui/cashier-renderers.js").includes("applyBuyInBonus("), "cashier does not apply the buy-in perk");
+  check(src("venues.js").includes("salonChipMinForSession("), "salon gate does not apply the High Roller perk");
+  const creator = readFileSync(join(rpgRoot, "js/systems/CharacterCreator.js"), "utf8");
+  check(/archetypeChosen = true/.test(creator) && /lockArchetype/.test(creator),
+    "character creator must record the choice and support a locked wardrobe");
+  const menuSrc = readFileSync(join(rpgRoot, "js/systems/MenuOverlay.js"), "utf8");
+  check(/Change outfit/.test(menuSrc) && /lockArchetype: chosen\b/.test(menuSrc)
+    && /chosenArchetype\(this\.session\) != null/.test(menuSrc),
+    "START menu wardrobe must lock the guest type once one is chosen");
+}
+
+// ── HUD clock vs. world phase ─────────────────────────────────────────────
+{
+  WORLD_PHASES.forEach((phase, idx) => {
+    for (const p of [phase.start, (phase.start + phase.end) / 2, phase.end - 1e-6]) {
+      const minutes = worldTimeForDayProgress(p);
+      check(phaseIdForWorldTime(minutes) === idx,
+        `clock ${Math.floor(minutes / 60)}:${String(minutes % 60).padStart(2, "0")} reads as phase ` +
+        `${phaseIdForWorldTime(minutes)}, but the world is in "${phase.label}"`);
+    }
+  });
+  check(worldTimeForDayProgress(0) === 5 * 60, "a resort day should dawn at 05:00");
+}
+
 // ── Easter eggs ───────────────────────────────────────────────────────────
 const eggFlags = new Set();
 for (const [id, egg] of Object.entries(eggs)) {
@@ -518,6 +710,122 @@ for (const [collection, entries] of Object.entries(DEX_REGISTRY)) {
   check(fresh.mapId === RPG_START_MAP, "new games should start at the arrival map");
   check(MAP_IDS.includes(fresh.mapId), `start map "${fresh.mapId}" is not in the world`);
   check(connected(fresh.mapId, fresh.x, fresh.y), "new-game spawn is not walkable");
+}
+
+// Guest-type choice is decided once. A blob that reaches the overworld with
+// `archetypeChosen` unset and no rooms explored (a terminal slot that skipped
+// the creator) records false, and its first room visit must not promote the
+// default archetype to a chosen perk on the next load. Pre-flag saves that had
+// already explored still migrate to true.
+{
+  const skipped = new PlayerSession({ chips: 500 });
+  const rpg = skipped.ensureRpgState();
+  rpg.flags.club_visited = true;
+  check(rpg.archetypeChosen === undefined && Object.keys(rpg.mapVisits).length === 0, "fixture should be unchosen");
+  check(settleArchetypeChoice(rpg) === false, "an unexplored unchosen blob should settle to false");
+  rpg.mapVisits[RPG_START_MAP] = 1; // the first room visit after entering
+  const reloaded = PlayerSession.fromJSON(skipped.toJSON());
+  check(settleArchetypeChoice(reloaded.ensureRpgState()) === false && chosenArchetype(reloaded) === null,
+    "a guest type that was never chosen was promoted to a chosen perk on reload");
+
+  const legacy = new PlayerSession({ chips: 500 });
+  const old = legacy.ensureRpgState();
+  old.mapVisits = { main_resort: 3 };
+  check(settleArchetypeChoice(old) === true && chosenArchetype(legacy) === "weekend_warrior",
+    "a pre-flag save that had explored should keep its guest type");
+  old.archetypeChosen = false;
+  check(settleArchetypeChoice(old) === false, "a recorded choice must not be re-decided");
+  // Only the creator sets a non-default guest type, so a pre-flag one is a pick
+  // (and is RPG progress, so the slot loads straight into the overworld).
+  const picked = { ...defaultRpgState(), archetype: "high_roller" };
+  check(hasRpgProgress(picked), "a pre-flag non-default guest type should count as RPG progress");
+  check(settleArchetypeChoice(picked) === true, "a pre-flag non-default guest type should settle as chosen");
+
+  // Terminal screens set rpg.flags without entering the overworld; that alone
+  // isn't RPG progress, so the slot still gets the character creator.
+  const terminal = new PlayerSession({ chips: 500 });
+  terminal.ensureRpgState().flags.club_visited = true;
+  check(!hasRpgProgress(terminal.rpg), "terminal-only flags counted as RPG progress");
+  check(bootstrapSessionForRpg(terminal).needsCharacterSetup,
+    "a terminal slot with only flags skipped the character creator");
+  check(terminal.rpg.flags.club_visited === true, "bootstrap dropped the terminal's flags");
+  check(hasRpgProgress({ ...defaultRpgState(), archetypeChosen: true }), "a chosen guest type is RPG progress");
+  check(hasRpgProgress({ ...defaultRpgState(), mapVisits: { strip_sidewalk: 1 } }), "explored rooms are RPG progress");
+}
+
+// The RPG's own blackjack, hold'em and roulette tables pay the same pit-boss
+// comp as the web terminal when a sitting ends down (roll 0 always comps on a
+// tier that has the perk); winning sittings and the rhythm stage never do.
+{
+  const fakeRoot = () => ({ hidden: false, innerHTML: "", classList: { add() {}, remove() {} } });
+  const chairman = () => {
+    const s = new PlayerSession({ chips: 1000 });
+    s.rewards = { ...(s.rewards ?? {}), lifetimeWagered: 1_000_000 };
+    return s;
+  };
+  const minComp = TIER_EXPERIENCE.chairman.pitTopupMin;
+  check(TIER_EXPERIENCE.chairman.pitTopupChance > 0 && minComp > 0, "fixture tier should have pit-boss comps");
+
+  const shown = [];
+  const hooks = { onClose() {}, onPitBossComp: (comp) => shown.push(comp.line) };
+  const cases = [
+    ["blackjack", (s) => {
+      const o = new BlackjackOverlay(fakeRoot(), s, hooks);
+      o._active = true;
+      o.game = { phase: "complete", roundOverEarly: false, humanNet: -5000 };
+      return o;
+    }],
+    ["holdem", (s) => {
+      const o = new HoldemOverlay(fakeRoot(), s, hooks);
+      o._active = true;
+      o.handsPlayed = 3;
+      o.sessionNet = -5000;
+      return o;
+    }],
+    ["roulette", (s) => {
+      const o = new RouletteOverlay(fakeRoot(), s, hooks);
+      o._active = true;
+      o.spins = 4;
+      o.sessionNet = -5000;
+      return o;
+    }],
+  ];
+  for (const [id, make] of cases) {
+    const s = chairman();
+    const overlay = make(s);
+    overlay.pitBossRoll = 0;
+    const before = s.wallet.balance;
+    const seen = shown.length;
+    overlay.close();
+    check(s.wallet.balance === before + minComp, `${id}: a losing sitting paid no pit-boss comp`);
+    check(s.wallet.transactions.at(-1)?.kind === "comp", `${id}: the pit-boss comp should be booked as a comp`);
+    check(shown.length === seen + 1 && /Pit boss comp/.test(shown.at(-1)), `${id}: the comp was not shown`);
+    check((s.statFor(id).netWinnings ?? 0) === -5000, `${id}: the sitting's result was not recorded`);
+  }
+
+  const winner = chairman();
+  check(settleSitting(winner, "roulette", 400, 2, hooks, 0) === null && winner.wallet.balance === 1000,
+    "a winning sitting paid a pit-boss comp");
+  const stage = new RhythmOverlay(fakeRoot(), chairman(), hooks);
+  check(settleSitting(stage.session, stage.activityId, -100, 1, hooks, 0) === null,
+    "the House of Blues stage is not a pit game and should never comp");
+}
+
+// The rhythm stage's number keys: a held key's auto-repeat and modifier combos
+// (Ctrl/Cmd/Alt+1) are not beats.
+{
+  const pressed = [];
+  const fake = { _active: true, phase: "input", press: (pad) => pressed.push(pad) };
+  const key = (k, extra = {}) => RhythmOverlay.prototype._handleKey.call(fake, {
+    key: k, repeat: false, ctrlKey: false, metaKey: false, altKey: false, preventDefault() {}, ...extra,
+  });
+  key("1");
+  key("1", { repeat: true });
+  key("2", { ctrlKey: true });
+  key("2", { metaKey: true });
+  key("3", { altKey: true });
+  key("3");
+  check(JSON.stringify(pressed) === "[0,2]", `rhythm keys should ignore repeat and modifiers, got ${JSON.stringify(pressed)}`);
 }
 
 // A web-terminal save with no RPG blob must keep casino progress and be

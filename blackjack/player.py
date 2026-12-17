@@ -22,6 +22,7 @@ class PlayerHandState:
             return None
         return self.hands[self.current_hand_index]
 
+
 class Player(ABC):
     def __init__(self, name: str, seat: int, bankroll: int) -> None:
         self.name = name

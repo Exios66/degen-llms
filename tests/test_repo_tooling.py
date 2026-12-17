@@ -121,3 +121,20 @@ def test_pr_graph_rest_fallback_maps_onto_gh_fields() -> None:
     assert merged["author"] == {"login": "dev"} and merged["headRefName"] == "feat/craps"
     graph = refresh.build_graph([merged, closed])
     assert graph["counts"]["merged"] == 1 and graph["counts"]["closed"] == 1
+
+
+def test_no_tracked_file_is_gitignored() -> None:
+    """Deploy logs and other ignored output must not stay in the index."""
+    import shutil
+    import subprocess
+
+    if shutil.which("git") is None or not (ROOT / ".git").exists():
+        pytest.skip("not a git checkout")
+    result = subprocess.run(
+        ["git", "ls-files", "--cached", "--ignored", "--exclude-standard"],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    assert result.stdout.split() == []

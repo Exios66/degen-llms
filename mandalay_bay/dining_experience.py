@@ -121,9 +121,7 @@ def _run_encounter(session: PlayerSession, ui: TerminalUI, sitting) -> None:
     ui.print(enc["body"])
     ui.print()
     labels = [c["label"] for c in enc["choices"]]
-    choice = ui.menu_choice(labels, title="Respond:")
-    if choice == 0:
-        choice = 1
+    choice = ui.menu_choice(labels, title="Respond:", allow_back=False)
     result = resolve_encounter(session, sitting, enc["choices"][choice - 1]["id"])
     ui.success(result.message) if result.ok else ui.error(result.message)
     ui.pause()

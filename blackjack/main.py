@@ -3,6 +3,7 @@ from __future__ import annotations
 import argparse
 import sys
 
+from blackjack import __version__
 from blackjack.cards import Shoe
 from blackjack.config import GameConfig, make_bot_names, quick_play_config
 from blackjack.display import Display
@@ -32,7 +33,8 @@ Insurance: y/n
 
 
 def build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(description="Casino-faithful blackjack CLI")
+    parser = argparse.ArgumentParser(prog="blackjack", description="Casino-faithful blackjack CLI")
+    parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
     parser.add_argument("--bankroll", type=int, help="Starting bankroll")
     parser.add_argument("--min-bet", type=int, help="Minimum bet")
     parser.add_argument("--max-bet", type=int, help="Maximum bet")

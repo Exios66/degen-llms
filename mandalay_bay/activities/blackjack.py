@@ -96,9 +96,9 @@ class BlackjackActivity(Activity):
         table_max: int | None = None,
     ) -> GameConfig:
         ui.print("\n--- Table Setup ---")
-        mode = ui.menu_choice(["Solo vs dealer", "Full table with AI players"], title="Table mode:")
-        if mode == 0:
-            mode = 1
+        mode = ui.menu_choice(
+            ["Solo vs dealer", "Full table with AI players"], title="Table mode:", allow_back=False
+        )
         bankroll = session.wallet.balance
         default_min = min(table_min or self.info.min_bet, bankroll)
         default_max = bankroll if table_max is None else min(table_max, bankroll)
@@ -115,9 +115,11 @@ class BlackjackActivity(Activity):
             num_bots = 0
             human_seat = 1
             bot_names = []
-        dealer = ui.menu_choice(["Dealer hits soft 17 (H17)", "Dealer stands on soft 17 (S17)"], title="Dealer rule:")
-        if dealer == 0:
-            dealer = 1
+        dealer = ui.menu_choice(
+            ["Dealer hits soft 17 (H17)", "Dealer stands on soft 17 (S17)"],
+            title="Dealer rule:",
+            allow_back=False,
+        )
         return GameConfig(
             starting_bankroll=bankroll,
             min_bet=min_bet,

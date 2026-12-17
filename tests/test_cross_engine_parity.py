@@ -1,7 +1,7 @@
 """Cross-engine parity guards: the CLI (mandalay_bay) and browser (docs/js) twins.
 
 The data-file check is pure Python. The JS checks import the browser modules
-with node (skipped when node is not installed, e.g. the plain pytest CI job).
+with node (skipped when node is not installed; CI installs Node 22 so they run).
 """
 
 from __future__ import annotations

@@ -56,6 +56,7 @@ class ScriptedUI(TerminalUI):
         super().__init__(use_color=False, use_unicode=use_unicode)
         self._responses = list(responses)
         self.menus: list[tuple[str | None, list[str]]] = []
+        self.back_flags: list[bool] = []
 
     def _next(self, context: str, options: list[str] | None = None) -> str:
         if not self._responses:
@@ -86,6 +87,7 @@ class ScriptedUI(TerminalUI):
     def menu_choice(self, options, title=None, *, allow_back=True, back_label="Back") -> int:
         options = list(options)
         self.menus.append((title, options))
+        self.back_flags.append(allow_back)
         if allow_back:
             extra = [o for o in options if BACK_ROW.match(o.strip())]
             assert not extra, f"{title!r} lists its own back row {extra} next to 0) {back_label}"
@@ -350,14 +352,41 @@ def test_club_minigame_back_refunds_nothing_and_charges_nothing() -> None:
     assert session.wallet.balance == before
 
 
-def test_dining_sitting_close_out_is_the_back_option(capsys) -> None:
+def test_dining_sitting_close_out_is_the_back_option(monkeypatch, capsys) -> None:
     from mandalay_bay.dining_experience import run_dining_lobby
 
+    # Pin the encounter roll: a random table visitor would consume a scripted input.
+    monkeypatch.setattr("mandalay_bay.dining.SECURE_RANDOM.random", lambda: 0.999)
     session = _session()
     ui = ScriptedUI([1, 1, "0", "0"])  # Aureole, order first course, 0) Close out tab, back
     run_dining_lobby(session, ui)
     assert ui.exhausted
     assert "Closed out at" in capsys.readouterr().out
+
+
+def test_dining_encounter_has_no_back_option(monkeypatch) -> None:
+    from mandalay_bay.dining_experience import run_dining_lobby
+
+    monkeypatch.setattr("mandalay_bay.dining.SECURE_RANDOM.random", lambda: 0.0)  # force a visitor
+    session = _session()
+    before = session.wallet.balance
+    ui = ScriptedUI([1, 1, 1, "0", "0"])  # Aureole, order, answer visitor with 1, close out, back
+    run_dining_lobby(session, ui)
+    assert ui.exhausted
+    respond = [allow for (title, _), allow in zip(ui.menus, ui.back_flags, strict=True) if title == "Respond:"]
+    assert respond == [False], "the encounter must be answered; 0) Back used to pick option 1"
+    assert session.wallet.balance != before
+
+
+def test_blackjack_custom_table_wizard_menus_have_no_back_row() -> None:
+    session = _session(1_000)
+    # Full table with AI players; defaults for min/max bet, decks, bots, seat; H17.
+    ui = ScriptedUI([2, "", "", "", "", "", 1])
+    config = ACTIVITIES_BY_ID["blackjack"]._custom_wizard(session, ui, 10, 500)
+    assert ui.exhausted
+    assert [t for t, _ in ui.menus] == ["Table mode:", "Dealer rule:"]
+    assert ui.back_flags == [False, False], "0) Back used to silently pick option 1"
+    assert config.num_bots >= 1 and config.dealer_hits_soft_17
 
 
 # --- MGM Rewards --------------------------------------------------------------
@@ -425,9 +454,7 @@ def test_pit_boss_comp_after_losing_sitting(monkeypatch, capsys) -> None:
         sess.record_result("roulette", -300)
 
     monkeypatch.setattr(type(roulette), "run", losing_run)
-    monkeypatch.setattr(hub.SECURE_RANDOM if hasattr(hub, "SECURE_RANDOM") else
-                        __import__("blackjack.rng", fromlist=["SECURE_RANDOM"]).SECURE_RANDOM,
-                        "random", lambda: 0.0)
+    monkeypatch.setattr("blackjack.rng.SECURE_RANDOM.random", lambda: 0.0)
     hub.run_floor(session, ScriptedUI([label("Mandalay Roulette")]), "Table Games")
     comp = session.wallet.transactions[-1]
     assert comp.kind == TransactionKind.COMP and comp.activity == "pit_boss"

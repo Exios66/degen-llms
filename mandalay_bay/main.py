@@ -4,7 +4,7 @@ import argparse
 import sys
 from pathlib import Path
 
-from mandalay_bay import CASINO_NAME
+from mandalay_bay import CASINO_NAME, __version__
 from mandalay_bay.chips import ChipWallet
 from mandalay_bay.display import TerminalUI
 from mandalay_bay.guest_directory import configure_signatures_store, signatures_path_for_save_dir
@@ -22,6 +22,7 @@ def build_parser() -> argparse.ArgumentParser:
             "hotel, pool complex, dining, MGM Rewards, and a five-slot save library."
         ),
     )
+    parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
     parser.add_argument("--chips", type=int, default=1000, help="Starting chip balance for new saves")
     parser.add_argument("--name", type=str, default="Guest", help="Default player name for new saves")
     parser.add_argument("--slot", type=int, choices=range(1, 6), help="Load save slot 1-5 directly")

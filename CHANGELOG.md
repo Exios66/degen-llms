@@ -5,6 +5,52 @@ All notable changes to **degen-llms** (The Mandalay Bay) are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.3.0] - 2026-12-16
+
+A bug-sweep and performance release for the live site (#158–#161), followed by a portfolio-readiness pass across all three surfaces.
+
+### Added
+
+- **Web Casino Guide** — in-app rules and controls (11 sections), reachable from the hub and the save library
+- **Keyboard menus in the web terminal** — 1–9 pick the numbered option, 0 / Esc go back, focus is kept across re-renders
+- **Pixel RPG guest-type perks** — Weekend Warrior first-win slot bonus, High Roller salon access at 5,000 chips, Convention Goer buy-in bonus (Local keeps the back-hall shortcut); applied only to a guest type chosen in the RPG
+- **RPG Trainer Card wardrobe** — change skin, hair and outfit from the START menu (guest type stays locked); exit-to-terminal now asks first
+- **Pit-boss comps** on the CLI, web terminal and RPG after a losing sitting at blackjack, hold'em, roulette, craps or slots, capped at the loss and booked as a `comp` transaction
+- **Interactive Velvet Ledger minigames** in the CLI, plus web-matching make-it-rain tip-back odds
+- **Credits footer, social preview cards and web manifest** for the live site; `CREDITS.md` for third-party assets, fonts and libraries
+- **Tests** — scripted CLI menu walks, a Python/JS cross-engine parity test, `scripts/test-rpg-browser-regressions.py`, semantic RPG world checks, and CI jobs for lint (ruff), Python 3.11–3.13, packaging, and every Node and Playwright suite
+- **Docs** — `scripts/README.md` script index, `dev-notes/` for maintainer notes, fresh chrome-free screenshots in `docs/assets/screenshots/` and the wiki, and a portfolio-style README
+
+### Changed
+
+- **GitHub Pages performance** — bundled JS and CSS for a fast boot, fewer save writes, no idle overworld autosaves (#159)
+- **Randomness** — every outcome-deciding roll in the CLI, web terminal and RPG now uses the OS CSPRNG; `Math.random` is linted down to a cosmetic allowlist
+- **House of Blues rhythm minigame** rebuilt as call-and-response with a visible pattern and capped daily tips
+- **CLI menus** — one `0)` back option per menu; lobby, overview and Casino Guide generated from one source; world-cycle rollovers and overdue charges are reported on return
+- **CLI flags** — bad `--slot` / `--new-save` / `--save-label` use exit 2; `--ascii` covers all output and turns on automatically for non-UTF-8 terminals; `blackjack --rounds N` auto-plays basic strategy
+- **Shared rules** — half-up rounding to match JavaScript, matching salon and room-upgrade rules, and aligned activity blurbs and comp effects across Python and JS
+- **Quarto docs site** reframed as project documentation with the web-terminal palette
+- **Repository hygiene** — deploy logs stay local (opt-in commit), deploy scripts no longer write git config, audits and maintainer notes moved to `dev-notes/`, unused `uv.lock` removed, package metadata completed (SPDX license, URLs, classifiers)
+
+### Fixed
+
+- **Casino bug sweep** across CLI, web terminal and RPG — table-game legality, shoe and lottery interruption gaps, bar ledger and folio defects, arcade input edge cases, toast queuing, RPG quest tracking and hold'em escrow (#158)
+- **Interrupted wagers** are settled or refunded before results are shown; trading floor menu crash; clean exit when `--save-dir` is not a directory (#161)
+- **Pages verifier** clock on macOS; verifier now checks the deployed bundles (#160)
+- CLI crashes in Player Stats and the pool menus; browser saves handed to the CLI are refused with a clear message instead of crashing
+- Web terminal: `?chips=` crash, bare `?view=` deep links, lost Velvet Ledger results, the exit dead end, a missing blackjack Leave button, and nested 404 page styling
+- RPG: Bar Crawl counts any three bars, HUD clock matches the day phase, found eggs save immediately, neighbors have their own dialogue
+- Documentation no longer claims that the CLI shares save slots with the browser (the web terminal and RPG share browser saves; the CLI keeps its own)
+
+### Removed
+
+- Unused JS exports and Python functions, the orphaned RPG sprite-sheet pipeline, and the legacy `sync-gh-pages` skill
+
+### Notes
+
+- Version is 1.3.0 in `pyproject.toml`, `mandalay-bay.toml` and both package `__version__` values (kept in sync by a test)
+- An unofficial-parody / non-affiliation disclaimer now appears in the README, the web terminal, the RPG title screen and the docs site footer
+
 ## [1.2.2] - 2026-08-26
 
 ### Added
@@ -69,7 +115,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Noir/Chairman tier** auto-applies suite/penthouse comp upgrades without a full Carmen reset (#135)
 - **Intoxication max visuals** settle after three minutes (#124)
 - **Responsive viewport** — terminal, overlays, and menus size against `100dvh` and safe-area tokens (#145)
-- Posit Connect publish loads credentials from VM-local dotenv when dashboard secrets are absent (#139)
+- Posit Connect publish loads credentials from a local env file when dashboard secrets are absent (#139)
 
 ### Fixed
 
@@ -156,5 +202,5 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Notes
 
 - Existing saves keep lifetime wager totals; tier is recomputed from the new thresholds, so players who maxed the old ladder may drop until they wager more (#109)
-- Posit Connect republish requires JackJBurleson OAuth or `POSIT_CONNECT_CLOUD_*` secrets in the agent environment
+- Posit Connect republish requires Posit Connect Cloud credentials (`POSIT_CONNECT_CLOUD_*`) in the publishing environment
 - Intentionally excluded: gh-pages sync log commits and Quarto freeze refresh (#104)

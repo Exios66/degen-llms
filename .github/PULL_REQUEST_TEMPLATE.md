@@ -6,7 +6,7 @@
 
 - [ ] Feature
 - [ ] Fix
-- [ ] Docs / Quarto
+- [ ] Docs
 - [ ] Refactor
 - [ ] Chore / CI
 
@@ -15,7 +15,7 @@
 - [ ] Python CLI (`mandalay_bay` / `blackjack` / `poker`)
 - [ ] Web terminal (`docs/`)
 - [ ] Pixel RPG (`docs/rpg/`)
-- [ ] Quarto / Posit Connect
+- [ ] Docs / Quarto site (`docs/*.md`, `wiki/`, `*.qmd`)
 - [ ] Tests / tooling
 
 ## Test plan

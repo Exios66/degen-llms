@@ -1,5 +1,5 @@
 // Extracted from app.js — shared by the web terminal and the pixel RPG.
-import { HIGH_LIMIT_SALON_CHIP_MIN, canEnterFoundationRoom, canEnterHighLimitSalon } from "../venues.js";
+import { canEnterFoundationRoom, canEnterHighLimitSalon, highLimitSalonChipMin } from "../venues.js";
 import {
   SALON_TABLE_GAMES,
   SALON_SPORTS_SCENARIOS,
@@ -40,7 +40,7 @@ export function buildVenueRenderers(ctx) {
         el("p", { className: "error", textContent: gate.reason }),
         el("p", {
           className: "dim",
-          textContent: `Requires ${HIGH_LIMIT_SALON_CHIP_MIN.toLocaleString()}+ chips. Salon tables, exclusive slots, and a private sports desk wait inside.`,
+          textContent: `Requires ${highLimitSalonChipMin(ctx.session).toLocaleString()}+ chips. Salon tables, exclusive slots, and a private sports desk wait inside.`,
         }),
         el("div", { className: "action-bar" }, [
           el("button", { className: "btn", textContent: "Back", onclick: () => goBack() }),

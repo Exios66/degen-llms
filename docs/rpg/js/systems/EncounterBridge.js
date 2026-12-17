@@ -3,11 +3,11 @@ import { fmtChips } from "../../../js/core.js";
 import { pickQuip } from "../../../js/dealers.js";
 import { effectiveTableStakes } from "../../../js/stakes.js";
 import {
-  HIGH_LIMIT_SALON_CHIP_MIN,
   canEnterFoundationRoom,
   canEnterHighLimitSalon,
-} from "../../../js/venues.js?v=__ASSET_SHA__";
-import { canEnterGentlemansClub } from "../../../js/gentlemans-club.js?v=__ASSET_SHA__";
+  highLimitSalonChipMin,
+} from "../../../js/venues.js";
+import { canEnterGentlemansClub } from "../../../js/gentlemans-club.js";
 import { createCardSpriteRow } from "../../../js/ui/card-sprites.js";
 import { RouletteOverlay } from "./overlays/RouletteOverlay.js";
 import { HoldemOverlay } from "./overlays/HoldemOverlay.js";
@@ -402,7 +402,7 @@ export class EncounterBridge {
 
     const tier = () => this.terminalHost?.runtime?.stakeTier ?? null;
     let gate = canEnterHighLimitSalon(this.session, tier());
-    if (gate.ok || this.session.wallet.balance < HIGH_LIMIT_SALON_CHIP_MIN) return gate;
+    if (gate.ok || this.session.wallet.balance < highLimitSalonChipMin(this.session)) return gate;
 
     if (await this.terminalHost?.pickStakeTier("blackjack")) {
       gate = canEnterHighLimitSalon(this.session, tier());

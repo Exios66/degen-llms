@@ -10,7 +10,7 @@
     "giverName": "Reef Docent"
   },
   "dana_lucky_hand": {
-    "label": "Dana's Lucky Hand",
+    "label": "First Hand at the Pit",
     "hint": "Sit down at the blackjack pit at least once.",
     "target": 1,
     "giver": "pit_blackjack",
@@ -21,7 +21,7 @@
   },
   "bar_crawl": {
     "label": "Mandalay Bar Crawl",
-    "hint": "Order a drink at all three resort bars.",
+    "hint": "Order a drink at three different bars — Betty's, the Skyfall Lounge and the beach club bar are the regulars' picks.",
     "target": 3,
     "giver": "barkeep_betty",
     "category": "amenities",

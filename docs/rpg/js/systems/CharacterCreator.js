@@ -1,5 +1,7 @@
 import {
   ARCHETYPES,
+  archetypeLabel,
+  archetypePerk,
   SKIN_TONES,
   HAIR_COLORS,
   OUTFIT_COLORS,
@@ -11,8 +13,20 @@ import { drawCharacterToCanvas } from "./TextureFactory.js";
 
 /**
  * Character creator / wardrobe UI with live sprite preview.
+ *
+ * New games pick a guest type (archetype), which sets the perk and marks it
+ * as an explicit choice (`rpg.archetypeChosen`). The mid-game wardrobe passes
+ * `lockArchetype: true`: it changes skin, hair and outfit only, so perks can't
+ * be swapped around by re-picking the guest type.
  */
-export function renderCharacterCreator(root, { session, onComplete, onBack, title = "Customize Your Guest" }) {
+export function renderCharacterCreator(root, {
+  session,
+  onComplete,
+  onBack,
+  title = "Customize Your Guest",
+  lockArchetype = false,
+  confirmLabel = "Save & enter resort →",
+}) {
   root.innerHTML = "";
   const rpg = session.ensureRpgState();
   const state = {
@@ -51,7 +65,18 @@ export function renderCharacterCreator(root, { session, onComplete, onBack, titl
   archetypeSection.innerHTML = `<h2 class="character-creator__label">Guest type</h2>`;
   const archetypeRow = document.createElement("div");
   archetypeRow.className = "character-creator__archetypes";
-  for (const a of ARCHETYPES) {
+  if (lockArchetype) {
+    const locked = document.createElement("p");
+    locked.className = "character-creator__archetype-locked";
+    const name = document.createElement("strong");
+    name.textContent = archetypeLabel(state.archetype);
+    const perk = document.createElement("span");
+    perk.className = "dim";
+    perk.textContent = ` — ${archetypePerk(state.archetype)}. Guest type is set at check-in; the wardrobe changes your look only.`;
+    locked.append(name, perk);
+    archetypeRow.appendChild(locked);
+  }
+  for (const a of lockArchetype ? [] : ARCHETYPES) {
     const btn = document.createElement("button");
     btn.type = "button";
     btn.className = "archetype-btn character-creator__archetype";
@@ -91,12 +116,15 @@ export function renderCharacterCreator(root, { session, onComplete, onBack, titl
   const confirmBtn = document.createElement("button");
   confirmBtn.type = "button";
   confirmBtn.className = "character-creator__confirm";
-  confirmBtn.textContent = "Save & enter resort →";
+  confirmBtn.textContent = confirmLabel;
   confirmBtn.onclick = () => {
-    rpg.archetype = state.archetype;
-    rpg.playerSprite = state.archetype;
     rpg.appearance = { ...state.appearance };
-    if (state.archetype === "local") rpg.flags.hint_north_wall = true;
+    if (!lockArchetype) {
+      rpg.archetype = state.archetype;
+      rpg.playerSprite = state.archetype;
+      rpg.archetypeChosen = true;
+      if (state.archetype === "local") rpg.flags.hint_north_wall = true;
+    }
     onComplete?.(session);
   };
   const backBtn = document.createElement("button");

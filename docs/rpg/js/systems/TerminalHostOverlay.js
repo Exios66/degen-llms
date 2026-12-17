@@ -17,6 +17,7 @@ import { buildPoolRenderers } from "../../../js/pool-complex-ui.js";
 import { buildAmenitiesRenderers } from "../../../js/casino-amenities-ui.js";
 import { ensureHotel } from "../../../js/hotel.js";
 import { teardownHostedView } from "../../../js/activity-teardown.js";
+import { maybePitBossTopUp } from "../../../js/rewards-perks.js";
 import { recordDex } from "./Dex.js";
 
 /** View the host stack falls back to when the player backs out of the entry screen. */
@@ -94,6 +95,12 @@ export class TerminalHostOverlay {
         session.recordResult(activity, net, bets);
         onSessionSwing(session, activity, net);
         this.runtime._visitRecorded?.delete(activity);
+        // Same pit-boss comp the web terminal pays when a sitting ends down.
+        const comp = net < 0 ? maybePitBossTopUp(session, activity, -net) : null;
+        if (comp) {
+          ctx.addStatusNote?.(comp.line);
+          hooks.rewardsPhone?.tracker?.pushNotification?.("Pit Boss", comp.line);
+        }
       },
       settingsBar: () => null,
       // Terminal screens that "return to the casino floor" reset to the hub view;

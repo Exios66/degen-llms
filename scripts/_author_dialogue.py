@@ -4,7 +4,9 @@ docs/rpg/js/data/dialogues.json.
 
 The JSON is the source of truth; this script exists so the new rooms could be
 written as readable Python literals instead of hand-edited into a 2,000-line
-JSON file. Re-running it is idempotent — nodes are replaced, never duplicated.
+JSON file. Re-running it is idempotent — nodes are replaced, never duplicated —
+and deterministic: a second run is byte-identical. A node defined here is
+overwritten on every run, so change it here rather than in the JSON.
 """
 from __future__ import annotations
 
@@ -682,6 +684,50 @@ NODES: dict[str, dict] = {
         "reputation": {"staff": 1},
         "next": "housekeeper_hana_greet",
     },
+    "neighbor_ned_greet": {
+        "speaker": "Neighbor Ned",
+        "text": "24-112. You're the one next door? The walls up here are a suggestion. I know your TV's volume and I know you lost on the river.",
+        "choices": [
+            {"label": "Sorry about the noise.", "next": "neighbor_ned_noise"},
+            {"label": "Why are you out in the hall?", "next": "neighbor_ned_hall"},
+        ],
+    },
+    "neighbor_ned_noise": {
+        "speaker": "Neighbor Ned",
+        "text": "Noise I can sleep through. It's the slot-machine sound effect on your phone. Every forty seconds. Ding. Ding. I'm a changed man.",
+        "next": "neighbor_ned_bye",
+    },
+    "neighbor_ned_hall": {
+        "speaker": "Neighbor Ned",
+        "text": "Locked myself out getting ice. The ice machine is on twenty-three, because of course it is. Front desk says ten minutes. That was an hour ago.",
+        "next": "neighbor_ned_bye",
+    },
+    "neighbor_ned_bye": {
+        "speaker": "Neighbor Ned",
+        "text": "If you see a guy in a robe and one slipper by the elevators, that's also me. Different trip.",
+    },
+    "neighbor_nora_greet": {
+        "speaker": "Neighbor Nora",
+        "text": "24-124. Bachelorette party in 24-126, conference call in 24-122, and me in the middle with a white-noise app that has given up.",
+        "choices": [
+            {"label": "Which one's louder?", "next": "neighbor_nora_louder"},
+            {"label": "Need anything?", "next": "neighbor_nora_need"},
+        ],
+    },
+    "neighbor_nora_louder": {
+        "speaker": "Neighbor Nora",
+        "text": "The conference call. The bachelorettes at least have a playlist. The call is a man saying 'circle back' to a speakerphone at full volume.",
+        "next": "neighbor_nora_bye",
+    },
+    "neighbor_nora_need": {
+        "speaker": "Neighbor Nora",
+        "text": "A room on a different floor and a time machine. Failing that, the Do Not Disturb hanger goes on the outside handle — tell your friends.",
+        "next": "neighbor_nora_bye",
+    },
+    "neighbor_nora_bye": {
+        "speaker": "Neighbor Nora",
+        "text": "Checkout's at eleven. Sleep is optional and apparently not included.",
+    },
     # ── Guest room ────────────────────────────────────────────────────────
     "room_console_greet": {
         "speaker": "Room Console",
@@ -908,8 +954,15 @@ NODES: dict[str, dict] = {
         "choices": [
             {"label": "What's on the rider?", "next": "hob_bouncer_list"},
             {"label": "Who's playing?", "next": "hob_bouncer_who"},
+            {"label": "I'm with the headliner.", "next": "hob_bouncer_backstage"},
             {"label": "I'll watch from the floor.", "next": "hob_bouncer_bye"},
         ],
+    },
+    "hob_bouncer_backstage": {
+        "speaker": "HOB Bouncer",
+        "text": "You're on the list. Green room's through the stage door — and the rider bowl is not a snack.",
+        "setFlag": "hob_backstage",
+        "next": "hob_bouncer_bye",
     },
     "hob_bouncer_list": {
         "speaker": "HOB Bouncer",

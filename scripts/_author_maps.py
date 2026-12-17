@@ -1461,9 +1461,9 @@ NPCS: dict[str, list[dict]] = {
         {"id": "hotel_room_door", "name": "Room 24-118", "x": 15, "y": 3, "sprite": "npc_gold",
          "dialogueId": "hotel_room_door", "encounter": "hotel_hallway", "direction": "down"},
         {"id": "neighbor_ned", "name": "Neighbor Ned", "x": 7, "y": 5, "sprite": "npc_silver",
-         "dialogueId": "tourist_tina", "direction": "right"},
+         "dialogueId": "neighbor_ned_greet", "direction": "right"},
         {"id": "neighbor_nora", "name": "Neighbor Nora", "x": 23, "y": 5, "sprite": "npc_pink",
-         "dialogueId": "tourist_tina", "direction": "left"},
+         "dialogueId": "neighbor_nora_greet", "direction": "left"},
     ],
     "guest_room": [
         {"id": "room_console", "name": "Room Console", "x": 15, "y": 12, "sprite": "npc_gold",

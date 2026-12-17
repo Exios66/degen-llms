@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
 """Author sports, prediction, and trading scenario JSON catalogs (≥125 each).
 
-Writes identical twins under docs/data/ and mandalay_bay/data/.
+Writes identical twins under docs/data/ and mandalay_bay/data/. Deterministic:
+re-running it reproduces the committed files byte for byte, whatever
+PYTHONHASHSEED is.
 """
 from __future__ import annotations
 
 import json
-import math
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -41,6 +42,38 @@ def short(name: str) -> str:
 
 def participants(sport_def: dict) -> list[dict]:
     return sport_def.get("teams") or sport_def.get("fighters") or sport_def.get("players") or []
+
+
+# Futures marks sit a few ticks off spot. These steps were first drawn from
+# Python's built-in str hash(), which is salted per process (PYTHONHASHSEED),
+# so every run produced different JSON. They are pinned here to the values in
+# the committed data so the script is reproducible: two runs give
+# byte-identical files.
+NYSE_FUTURE_MARK_STEPS = {"2026-09": 0, "2026-12": 1, "2027-03": 0}  # x 1%
+COMMODITY_FUTURE_MARK_STEPS = {  # x 1.5%
+    "GC2026-09": -1, "GC2026-12": -1, "SI2026-09": 2, "SI2026-12": 0,
+    "CL2026-09": -1, "CL2026-12": 1, "NG2026-09": 2, "NG2026-12": -1,
+    "HG2026-09": 1, "HG2026-12": -1, "ZC2026-09": 2, "ZC2026-12": 2,
+    "ZW2026-09": 0, "ZW2026-12": -1, "KC2026-09": 2, "KC2026-12": -2,
+    "CT2026-09": 2, "CT2026-12": 1, "SB2026-09": 2, "SB2026-12": -2,
+    "PL2026-09": -1, "PL2026-12": -2, "PA2026-09": -2, "PA2026-12": -1,
+}
+CRYPTO_FUTURE_MARK_STEPS = {  # x 2%
+    "BTC": 3, "ETH": -1, "SOL": -2, "XRP": 1, "ADA": 2, "DOGE": 1,
+    "AVAX": -2, "DOT": 3, "LINK": 0, "MATIC": -4, "LTC": 0, "BCH": 2,
+}
+
+# A futures card whose headline names are not in the catalog falls back to
+# four catalog teams. That fallback used to take the first four of a set
+# (hash-seed order); it is pinned to the committed field instead.
+FUTURES_FALLBACK_FIELDS = {
+    "Soccer": ["Austin FC", "Atlanta United", "Seattle Sounders", "LA Galaxy"],
+}
+
+
+def futures_fallback_field(sport_key: str, pool_names: set[str]) -> list[str]:
+    pinned = [n for n in FUTURES_FALLBACK_FIELDS.get(sport_key, []) if n in pool_names]
+    return pinned or sorted(pool_names)[:4]
 
 
 def write_twins(name: str, payload: dict) -> None:
@@ -184,7 +217,7 @@ def build_sports_scenarios() -> dict:
         sport_def = CATALOG["sports"][sport_key]
         # Only include names that exist in catalog when possible
         pool_names = {p["name"] for p in participants(sport_def)}
-        field = [n for n in field if n in pool_names] or list(pool_names)[:4]
+        field = [n for n in field if n in pool_names] or futures_fallback_field(sport_key, pool_names)
         odds_map = {name: 250 + i * 150 for i, name in enumerate(field)}
         for k in range(4):
             rotated = field[k:] + field[:k]
@@ -493,7 +526,7 @@ def build_trading_catalog() -> dict:
                 expiry=exp,
                 strike=None,
                 multiplier=100 if not sym.endswith(("SPY", "QQQ", "DIA", "IWM")) else 50,
-                markPrice=round(px * (1.0 + (hash(exp) % 7 - 3) * 0.01), 2),
+                markPrice=round(px * (1.0 + NYSE_FUTURE_MARK_STEPS[exp] * 0.01), 2),
                 bid=None,
                 ask=None,
             )
@@ -519,7 +552,7 @@ def build_trading_catalog() -> dict:
 
     for sym, name, px, mult in commodities:
         for exp in expiries[:2]:
-            mark = round(px * (1.0 + (hash(sym + exp) % 5 - 2) * 0.015), 4)
+            mark = round(px * (1.0 + COMMODITY_FUTURE_MARK_STEPS[sym + exp] * 0.015), 4)
             add_contract(
                 contractId=f"fut-cmdty-{sym}-{exp}",
                 instrument="future",
@@ -552,7 +585,7 @@ def build_trading_catalog() -> dict:
 
     for sym, name, px in crypto:
         for exp in expiries:
-            mark = round(px * (1.0 + (hash(sym) % 9 - 4) * 0.02), 4)
+            mark = round(px * (1.0 + CRYPTO_FUTURE_MARK_STEPS[sym] * 0.02), 4)
             add_contract(
                 contractId=f"fut-crypto-{sym}-{exp}",
                 instrument="future",

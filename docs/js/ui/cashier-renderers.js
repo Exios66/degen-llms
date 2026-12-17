@@ -10,6 +10,13 @@ import {
 import { fmtChips } from "../core.js";
 import { formatVegasTime } from "../vegas-time.js";
 import { tierForWagered } from "../rewards.js";
+import { applyBuyInBonus } from "../archetype-perks.js";
+
+/** Convention Goer perk: credit the bonus and return a status suffix ("" when none). */
+function buyInBonusNote(session, amount) {
+  const bonus = applyBuyInBonus(session, amount);
+  return bonus > 0 ? ` Convention Goer bonus: +${fmtChips(bonus)}.` : "";
+}
 
 export function buildCashierRenderers(ctx) {
   const { el, banner, chipLine, statusBanner, showStatus, menu, pushView, popView, goBack, render, persist } = ctx;
@@ -27,12 +34,15 @@ export function buildCashierRenderers(ctx) {
           if (choice === 0) { goBack(); return; }
           if (choice === 1) {
             const outcome = buyInForSession(ctx.session, 500, { useOutsideFunds: true });
+            const bonusNote = outcome === "from_bank" || outcome === "outside_funds"
+              ? buyInBonusNote(ctx.session, 500)
+              : "";
             persist();
             const bank = ensureBank(ctx.session);
             if (outcome === "from_bank") {
-              showStatus(`Purchased ${fmtChips(500)} from ${bank.accountName}. Floor balance: ${fmtChips(ctx.session.wallet.balance)}`);
+              showStatus(`Purchased ${fmtChips(500)} from ${bank.accountName}. Floor balance: ${fmtChips(ctx.session.wallet.balance)}${bonusNote}`);
             } else {
-              showStatus(`Purchased ${fmtChips(500)} with outside funds. Balance: ${fmtChips(ctx.session.wallet.balance)}`);
+              showStatus(`Purchased ${fmtChips(500)} with outside funds. Balance: ${fmtChips(ctx.session.wallet.balance)}${bonusNote}`);
             }
           } else if (choice === 2) {
             pushView("cashier-buy");
@@ -93,11 +103,14 @@ export function buildCashierRenderers(ctx) {
             } else {
               return;
             }
+            const bonusNote = outcome === "from_bank" || outcome === "outside_funds"
+              ? buyInBonusNote(ctx.session, amount)
+              : "";
             persist();
             if (outcome === "from_bank") {
-              showStatus(`Purchased ${fmtChips(amount)} from ${bank.accountName}. Floor balance: ${fmtChips(ctx.session.wallet.balance)}`);
+              showStatus(`Purchased ${fmtChips(amount)} from ${bank.accountName}. Floor balance: ${fmtChips(ctx.session.wallet.balance)}${bonusNote}`);
             } else if (outcome === "outside_funds") {
-              showStatus(`Purchased ${fmtChips(amount)} with outside funds. Balance: ${fmtChips(ctx.session.wallet.balance)}`);
+              showStatus(`Purchased ${fmtChips(amount)} with outside funds. Balance: ${fmtChips(ctx.session.wallet.balance)}${bonusNote}`);
             } else if (outcome === "over_buy_limit") {
               showStatus(`Purchase limit is $${BUY_CHIPS_MAX.toLocaleString()}.`, "error");
               return;

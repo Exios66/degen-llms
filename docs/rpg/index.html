@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="description" content="The Mandalay Bay — Pixel RPG: a Phaser 3 walk through a satirical Vegas resort. Talk to the staff and play every casino game. Unofficial fan-made parody.">
   <meta name="theme-color" content="#0a0812">
   <link rel="canonical" href="https://exios66.github.io/degen-llms/rpg/">
@@ -29,8 +29,8 @@
   <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
   <!-- Terminal styles come first so the RPG's pixel skin overrides them. -->
-  <link rel="stylesheet" href="../css/casino.css?v=tuxedo-pixel-1">
-  <link rel="stylesheet" href="css/rpg.css?v=tuxedo-pixel-1">
+  <link rel="stylesheet" href="../css/casino.css?v=__ASSET_SHA__">
+  <link rel="stylesheet" href="css/rpg.css?v=__ASSET_SHA__">
   <link rel="stylesheet" href="../css/intoxication-effects.css">
   <link rel="stylesheet" href="../css/rewards-phone.css">
   <link rel="stylesheet" href="../css/dining-overlay.css">
@@ -39,7 +39,7 @@
   <link rel="stylesheet" href="../css/balcony-smoke-overlay.css">
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
   <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/phaser@3.80.1/dist/phaser.esm.js" crossorigin>
-  <!-- Start the map waterfall at HTML parse instead of after module eval. -->
+  <!-- Start the map waterfall at HTML parse; main.js consumes both fetches at boot. -->
   <link rel="preload" as="fetch" href="js/data/maps/index.json" crossorigin>
   <link rel="preload" as="fetch" href="js/data/dialogues.json" crossorigin>
   <script type="importmap">
@@ -58,7 +58,6 @@
     <div id="touch-hint" class="touch-hint" aria-hidden="true">Tap to move · Tap to talk</div>
     <div id="touch-pad" class="touch-pad" hidden></div>
     <div id="rewards-phone" aria-live="polite"></div>
-    <div id="trainer-card" hidden aria-live="polite"></div>
     <div id="dialogue-overlay" hidden aria-live="polite"></div>
     <div id="blackjack-overlay" class="encounter-overlay" hidden aria-live="polite"></div>
     <div id="roulette-overlay" class="encounter-overlay" hidden aria-live="polite"></div>

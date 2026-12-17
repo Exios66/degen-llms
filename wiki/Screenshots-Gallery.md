@@ -22,7 +22,7 @@ Blackjack, Texas Hold'em, Mandalay Roulette, and Craps from the Table Games pit 
 
 ### Slot Machines floor
 
-Entry to the Mandalay Bay slots aisle — fourteen machines from penny progressives to high-limit reels.
+Entry to the Mandalay Bay slots aisle — fourteen main-floor machines from penny progressives to high-limit reels (37 counting the High Limit Salon and Strip exclusives).
 
 ![Slot Machines floor — Mandalay Bay Slots entry](images/slot-machines.png)
 

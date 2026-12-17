@@ -56,4 +56,4 @@ Orders and tips debit the unified chip wallet under activity `dining`. Comps and
 
 - [[Casino-Offerings|Casino Offerings]]
 - [[Resort-Hotel|Resort Hotel]]
-- [[Casino-Offerings#beyond-the-pits|Casino Floor amenities]] (bars & intoxication)
+- [[Casino Floor amenities|Casino-Offerings#beyond-the-pits]] (bars & intoxication)

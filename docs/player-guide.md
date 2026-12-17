@@ -4,49 +4,49 @@ This guide documents every screen, menu, and dialog in **The Mandalay Bay** digi
 
 ## Navigation model
 
-The casino uses a **hub-and-spoke** pattern:
+The casino uses a **hub-and-spoke** pattern: lobby → floor → activity.
 
 ```mermaid
 flowchart TD
-    lobby[Main Lobby]
-    lobby --> tableGames[Table Games]
-    lobby --> slots[Slot Machines]
-    lobby --> lottery[Lottery Counter]
-    lobby --> sports[Sports Book]
-    lobby --> trading[Trading Floor]
-    lobby --> arcade[Arcade Alley]
-    lobby --> racing[Racing Pavilion]
-    lobby --> equestrian[Equestrian Arena]
+    library[Save Library] --> lobby[Main Lobby]
+    lobby --> floors["Eight casino floors"]
+    lobby --> amenities["Casino Floor: shopping, bars, dining, Velvet Ledger"]
     lobby --> cashier[Cashier]
-    lobby --> stats[Player Stats]
+    lobby --> bank[Private Offshore Account]
+    lobby --> hotel["Exit to Hotel: front desk, room, pool"]
+    lobby --> rewards[MGM Rewards]
     lobby --> guide[Casino Guide]
     lobby --> exit[Leave Casino]
 
+    floors --> tableGames[Table Games]
+    floors --> slots[Slot Machines]
+    floors --> sports[Sports Book]
     tableGames --> blackjack[Blackjack]
     tableGames --> holdem[HoldEm]
     tableGames --> roulette[Roulette]
     tableGames --> craps[Craps]
-    slots --> machinePick[Pick Machine]
+    slots --> machinePick[Stake tier, then machine]
     sports --> bookMenu[Sports Book Menu]
-    bookMenu --> wager[Place Wager]
-    bookMenu --> settle[Settle Bets]
-    trading --> markets[Browse Contracts]
-    markets --> buy[Buy Future or Option]
-    arcade --> cabinet[CRT Cabinet Overlay]
 ```
 
-- **Main lobby** has no "Back" option — you are always at the root
-- **Sub-menus** show `0) Back` to return to the previous screen
+- **CLI main lobby** is the root: it has no `0)` option; leave with **Leave Casino**
+- **Web hub** has `0) Back`, which returns to the save library
+- **Every other menu** has exactly one `0)` option to go back (some are labelled, e.g. `0) Leave table`, `0) Back to hotel lobby`)
 - **Chip balance** is displayed on every major screen
 
-## Main lobby
+## Main lobby (CLI)
 
 ```
-══════════════════════════════════
+════════════════════════
   The Mandalay Bay
-══════════════════════════════════
-Welcome, Guest
+════════════════════════
+Welcome, Tester
+Save slot 1: Ace
+Play time: 00:00:00 · Casino time: 0m in the casino
+Las Vegas: 16:11:25 PT
+Day 1 · Dawn over the bay · 1h 59m until next day
 Chips: $1,000
+Private Offshore Account: $0 (off-floor)
 
 Choose your adventure:
   1) Explore Table Games
@@ -57,27 +57,64 @@ Choose your adventure:
   6) Explore Arcade Alley
   7) Explore Racing Pavilion
   8) Explore Equestrian Arena
-  9) Cashier
- 10) Player Stats
- 11) Save Game
- 12) Casino Guide
- 13) Leave Casino
+  9) Casino Floor — shopping & bars
+  10) Cashier
+  11) Private Offshore Account
+  12) Staff Manifest
+  13) Player Stats
+  14) Save Game
+  15) Exit to Hotel
+  16) MGM Rewards
+  17) Explore Resort (RPG)
+  18) Casino Guide
+  19) Leave Casino
 ```
 
 | Option | Action |
 |--------|--------|
 | 1–8 | Enter a casino floor and pick an activity |
-| 9 | Buy/cash out chips, view ledger |
-| 10 | Session statistics per activity |
-| 11 | Manual save to your slot |
-| 12 | In-game rules and controls reference |
-| 13 | Auto-save and exit (confirmation required) |
+| 9 | The Shoppes, bars, resort dining, The Velvet Ledger |
+| 10 | Buy chips, cash out to the bank, view the ledger |
+| 11 | Deposit, expenses, resort privileges |
+| 12 | Rename dealers and venue staff |
+| 13 | Visits, bets and net winnings per activity |
+| 14 | Manual save to your slot |
+| 15 | Hotel lobby: front desk, your room, pool complex |
+| 16 | Member card, comps, VIP perks, notifications |
+| 17 | Prints the pixel RPG link (browser saves are separate from CLI saves) |
+| 18 | In-game rules and controls reference |
+| 19 | Auto-save and exit (confirmation required) |
 
-Progress **auto-saves** after each floor activity and when leaving.
+The day line comes from the real-time world cycle. After time away, the lobby first prints `While you were away: N resort day(s) rolled over.` and any overdue-charge notice. Progress **auto-saves** after each floor activity and when leaving.
 
 ### Low balance notice
 
 If your balance drops below **$50**, a warning appears suggesting a Cashier visit.
+
+## Hub (web terminal)
+
+The browser hub uses the same floors with a slightly different list:
+
+| # | Option |
+|---|--------|
+| 1–8 | Explore a casino floor |
+| 9 | Cashier |
+| 10 | Private Offshore Account |
+| 11 | Staff Manifest |
+| 12 | Player Stats |
+| 13 | Save Game |
+| 14 | Exit to Hotel |
+| 15 | Pool Complex — Mandalay Beach |
+| 16 | Casino Amenities |
+| 17 | Strip Ride — Limo / Uber / Lyft (only once the limo is unlocked or you are away) |
+| 17 / 18 | Explore Resort (RPG) |
+| 18 / 19 | Casino Guide — rules & controls |
+| 19 / 20 | Leave Casino |
+| 0 | Back to the save library |
+
+Numbers after 16 shift by one when the Strip Ride entry is showing.
+
+**Keyboard (web):** `1`–`9` pick the matching numbered option, `0` or `Esc` go back, **P** opens the MGM Rewards phone, and blackjack takes `H`/`S`/`D`/`P`/`U`. Number keys are ignored while you type in a field, while an overlay or the phone is open, and on the title screen.
 
 ---
 
@@ -91,20 +128,22 @@ Skip it with `?skipIntro=1` (or `?skipTitle=1`). Deep links (`?guest=1`, `?slot=
 
 ## Save library (entry screen)
 
-Before the casino floor, you manage save slots:
+Before the casino floor, you pick a save slot. The CLI lists one row per slot:
 
 ```
-Save options:
-  1) Load a save slot
-  2) Create new save in empty slot
-  3) Delete a save slot
-  4) Refresh library
-  5) Exit without playing
+Save slots:
+  1) Load Slot 1 — Tester ($1,000) · 00:00:00 played · 0m in the casino
+  2) New save in Slot 2 (empty)
+  3) New save in Slot 3 (empty)
+  4) New save in Slot 4 (empty)
+  5) New save in Slot 5 (empty)
+  6) Delete a save
+  0) Exit without playing
 ```
 
-Most recently played saves appear first. Up to **5 slots** total.
+The web library has the five slots, then **6) Play without saving** (guest visit), **7) Delete a save**, **8) Casino Guide — rules & controls** and **9) Exit without playing**. Exiting shows a goodbye screen with `0) Back to the save library`.
 
-See [Save Slots](saves.md) for CLI usage (`--slot`, `--new`, `--list-saves`).
+Most recently played saves appear first. CLI and browser saves are separate. See [Save Slots](saves.md) for CLI usage (`--slot`, `--new-save`, `--list-saves`, `--no-save`).
 
 ---
 
@@ -122,14 +161,14 @@ Press **Enter** to enter the lobby.
 
 ## Table Games floor
 
-Activities: Blackjack, Texas Hold'em, Mandalay Roulette, Craps (min 10 chips). See [Table Games](table-games.md) for Hold'em, roulette, and craps.
+Activities: Blackjack and Texas Hold'em (min 10 chips), Mandalay Roulette and Mandalay Craps (min 5 chips). See [Table Games](table-games.md) for Hold'em, roulette, and craps.
 
 ```
 Table Games:
-  1) Blackjack — Classic 21 with solo or full-table play... (min 10 chips)
-  2) Texas Hold'em — No-limit 5-player table
-  3) Mandalay Roulette — American wheel (0/00)
-  4) Craps — Pass Line, Don't Pass, side bets
+  1) Blackjack — Classic 21 with solo or full-table play. 3:2 blackjack, split, double, insurance. (min 10 chips)
+  2) Texas Hold'em — No-limit Hold'em vs 4 AI opponents — full streets through showdown. (min 10 chips)
+  3) Mandalay Roulette — European single-zero wheel — straights, colors, dozens, and even-money bets. (min 5 chips)
+  4) Mandalay Craps — Dice table — Pass / Don't Pass, Field, props, and hardways. (min 5 chips)
   0) Back
 ```
 
@@ -173,15 +212,15 @@ When you leave, chips sync to your casino wallet and a session net is shown.
 
 ```
 Slot Machines:
-  1) Mandalay Bay Slots — Full floor lineup (min 1 chip)
+  1) Mandalay Bay Slots — 37 three-reel and video cabinets, from penny slots to linked progressives. (min 1 chips)
   0) Back
 ```
 
 ### Machine selection
 
-Choose a **stake tier** first, then pick from fourteen machines modeled after the Mandalay Bay casino floor:
+Choose a **stake tier** first, then a catalog — **Main floor** or **Strip destination exclusives** — then a machine. The **High Limit Salon** catalog appears once you hold 10,000+ chips or an offshore High Limit marker; salon play uses the High Limit stake tier.
 
-| Stake tier | Range |
+| Stake tier | Slot range |
 |------------|-------|
 | Penny & Low Limit | $1 – $25 |
 | Standard | $5 – $100 |
@@ -189,16 +228,18 @@ Choose a **stake tier** first, then pick from fourteen machines modeled after th
 | **401K Contribution** | **$542 – $6,500** |
 | **High Roller / No Limit** | **$2,500 – bankroll (no cap)** |
 
+The catalog has **37 machines**: 14 on the main floor, 3 in the High Limit Salon, and 20 Strip-destination cabinets (Luxor, Excalibur, Bellagio, Circa). The main floor:
+
 | Machine | Base bet range | Notes |
 |---------|-----------|-------|
 | Mandalay Fortune | $5 – $50 | Classic three-reel |
 | High Roller | $25 – $500 | High-limit room |
-| **Megabucks** | $1 – $3 | Wide-area progressive |
+| **Megabucks** | $1 – $3 | Progressive, seed 1,000,000 |
 | Wheel of Fortune | $1 – $25 | Bonus wheel theme |
 | Blazin' 7s | $1 – $25 | Flaming sevens |
 | Buffalo Gold | $1 – $50 | Stampede theme |
-| Monte Carlo | $1 – $5 | Linked progressive |
-| Super Spin | $1 – $5 | Linked progressive |
+| Monte Carlo | $1 – $5 | Linked progressive (Mandalay pool, seed 250,000) |
+| Super Spin | $1 – $5 | Linked progressive (Mandalay pool) |
 | Triple Red Hot 7s | $1 – $25 | Red-hot triple 7s |
 | Double Jackpot | $1 – $25 | Two-tier jackpots |
 | Spooky Link | $1 – $25 | Mo Mummy / Yo Yeti theme |
@@ -206,7 +247,7 @@ Choose a **stake tier** first, then pick from fourteen machines modeled after th
 | Emerald Guardian | $1 – $25 | Dragon guardian theme |
 | Tiger and Dragon | $1 – $50 | Super bonus theme |
 
-Progressive jackpots (Megabucks, Monte Carlo, Super Spin) grow with every spin and persist in your save. **Max bet is required** to qualify for the jackpot on progressive machines.
+Progressive jackpots grow with every spin and persist in your save. **Max bet is required** to qualify for a progressive jackpot. Salon and destination machines, their progressives, and the paytables are in [Slot Machines](slots.md).
 
 If your balance is below a machine's minimum, you cannot play that machine.
 
@@ -240,19 +281,27 @@ Pick 3, Pick 4, Mega draw, and scratchers. Quick pick or enter your own numbers.
 
 Two tabs: **Sports** (moneyline, spread, totals, props, futures, parlays) and **Predictions** (binary contracts). Boards page through stored scenario DBs. See [Sports Book](sportsbook.md).
 
+After picking a stake tier (CLI):
+
+```
+Sports Book:
+  1) Sports board (10 events, 0 ticket(s))
+  2) Prediction markets (0 open)
+  3) Settle all open positions
+  4) Next scenario slate (cursor 10/337)
+  0) Back
+```
+
+The **Sports board** prints the slate and offers `1) Place a wager` and `2) Build parlay (2–4 legs)`:
+
 ```
 --- Today's Board ---
-  1) [NFL] Chiefs @ Raiders
-     ML: Chiefs +130 | Raiders -150
-     Spread: Raiders -1.5 (-110) | Chiefs +1.5 (-110)
+Stored scenarios · cursor 10 · 337 in book
+  1) [NFL] Bills @ Chiefs
+     ML: Buffalo Bills +110 | Kansas City Chiefs -130
+     Spread: Kansas City Chiefs -1.5 (-110) | Buffalo Bills +1.5 (-110)
+     Total: O/U 43.0 (-110)
   ...
-
-Sports Book:
-  1) Place sports wager
-  2) Build parlay (2–4 legs)
-  3) Settle all open positions
-  4) Next scenario slate
-  0) Back
 ```
 
 ### Placing a wager
@@ -266,11 +315,11 @@ Chips are debited immediately when the ticket is placed.
 
 ### Settling bets
 
-Select **Settle all open bets** to simulate final scores and resolve all pending tickets. Wins credit your wallet; losses are already debited.
+Select **Settle all open positions** to simulate final scores and resolve all pending tickets. Wins credit your wallet; losses are already debited.
 
-### Refresh lines
+### Next scenario slate
 
-Generates a new board of events with updated odds.
+Moves the board cursor to the next slate of stored scenarios. (At the web salon sports desk the 6-scenario whale card is the only slate, so the option is hidden there.)
 
 ---
 
@@ -282,13 +331,13 @@ Browse the stored contract catalog, filter by asset class / instrument, buy futu
 
 ## Arcade Alley
 
-Pick a cabinet card to open the **CRT overlay** — Strip Cross, Neon Invaders, High-Roller Breakout, or Showgirl Beat. Earn tickets and redeem small perks. See [Arcade Alley](arcade.md).
+Four cabinets — Strip Cross, Neon Invaders, High-Roller Breakout, and Showgirl Beat. The web terminal opens each as a **CRT overlay**; the CLI plays text-mode versions with move prompts. Earn tickets and redeem small perks. See [Arcade Alley](arcade.md).
 
 ---
 
 ## Racing Pavilion & Equestrian Arena
 
-Thoroughbred win/place/show wagering (min 5 chips) and equestrian dressage / show jumping (min 10 chips). See [Racing and Equestrian](racing.md).
+Thoroughbred win/place/show wagering (min 5 chips) and equestrian dressage / show jumping (min 5 chips). See [Racing and Equestrian](racing.md).
 
 ---
 
@@ -298,15 +347,15 @@ Thoroughbred win/place/show wagering (min 5 chips) and equestrian dressage / sho
 Chip window:
   1) Buy chips ($500 bundle)
   2) Buy custom amount
-  3) Cash out chips
-  4) View transaction ledger
+  3) Cash out chips to bank
+  4) View floor transaction ledger
   0) Back
 ```
 
 | Option | Behavior |
 |--------|----------|
 | $500 bundle | Instant $500 buy-in |
-| Custom amount | $50 – $100,000 |
+| Custom amount | $50 – $1,000,000 |
 | Cash out | $1 – current balance (disabled at $0) |
 | Ledger | Last 20 transactions with timestamps |
 
@@ -324,30 +373,22 @@ Displays:
 
 ## Casino Guide
 
-In-game help with sections for every activity:
+In-game help. The CLI guide (lobby option 18) has 20 topics plus **View all**: overview & navigation, blackjack, Hold'em, roulette, craps, slots, lottery, sports book & prediction markets, trading floor, arcade, horse racing, equestrian, hotel & resort days, pool complex, dining, The Velvet Ledger, MGM Rewards & comps, the offshore account, chip economy, and save slots.
 
-1. Overview & navigation
-2. Blackjack rules & controls
-3. Hold'em, roulette, craps
-4. Slot machine paytables
-5. Lottery tickets
-6. Sports book & prediction markets
-7. Trading Floor
-8. Racing & equestrian
-9. Chip economy
+The web terminal has its own **Casino Guide — rules & controls** (on the hub and the save library, or `?guest=1&view=casino-guide`): 11 collapsible sections — getting around; saves & guest visits; stake tiers & the chip economy; table games; slot machines; lottery counter; sports book; trading floor; arcade alley; racing pavilion & equestrian arena; the resort.
 
 ---
 
 ## Mandalay Bay Hotel Experience
 
-Exit the casino floor to the **hotel lobby** (web: hub menu or RPG HUD link; deep link: `?view=hotel-lobby`).
+Exit the casino floor to the **hotel lobby** (CLI: lobby option 15; web: hub menu or RPG HUD link; deep link: `?view=hotel-lobby`).
 
 ### Hotel flow
 
 1. **MGM Rewards (P)** → Reservation — locate your tower and floor
 2. **Front desk** — confirm at the desk on the days that require it; your key activates the moment the day's requirement is met, from either the phone or the desk; **Resort dining** opens the restaurant overlay
 3. **Hallway mini-game** — three beats of directional choices (wrong turns are comedic; food coma from dining forces one miss)
-4. **Gentleman's Club — The Velvet Ledger** — Gold+, suite key, or club phone line
+4. **Gentleman's Club — The Velvet Ledger** — door: Gold+, suite key, or club phone line (calling the club line from your room has no tier gate)
 5. **Your room** — TV, minibar, phone, decisions, unlockable Vegas vignettes; room phone limo / Rewards Connect Uber unlock **Strip Ride** (web only)
 
 ### Resort dining
@@ -364,12 +405,12 @@ From the room phone (**Call limo / private driver**) or Rewards Phone **Connect 
 |---------|------------|
 | TV | Shark Reef (ch. 47), wave pool cam, ULTRA Arena boxing, House of Blues (Gold+) |
 | Minibar | Sensor-enabled charges; concierge suggests items |
-| Phone | Concierge, bookie, Foundation Room (Noir+ penthouse), Gentleman's Club / Velvet Ledger (Gold+), spa, Delano, **limo / private driver** (Strip Ride) |
-| Gentleman's Club | Hotel lobby / casino amenities — tip storms, stocked bar, encounters, Tip Cascade / Bottle Memory / Felt Flip, ledger eggs |
-| Suite balcony POV | Fullscreen Strip vista smoke-break (suite/penthouse) |
+| Phone | Concierge, bookie, Foundation Room (Noir+ penthouse), Gentleman's Club / Velvet Ledger line, spa, Delano, **limo / private driver** (Strip Ride, web) |
+| Gentleman's Club | Hotel lobby / casino amenities — make-it-rain tip storms (with tip-back odds), stocked bar, encounters, Tip Cascade / Bottle Memory / Felt Flip minigames, ledger eggs |
+| Suite balcony POV | Fullscreen Strip vista smoke break from a Panorama Suite or Chairman Penthouse (the CLI has a text version) |
 | Decisions | Balcony, sky bridge to Mandalay Place, suite/penthouse perks, wake-up roulette |
 
-**17 unlockable room events** chain across pool visits, shopping (LUSH bath bomb), tier status, and bad decisions. Locked events show cryptic hints in the event log.
+**18 unlockable room events** chain across pool visits, shopping (LUSH bath bomb), tier status, and bad decisions. Locked events show cryptic hints in the event log.
 
 ### World day/night cycle
 
@@ -391,16 +432,24 @@ Platinum+ tiers reduce resort fees; Chairman tier waives them narratively.
 
 ### Resort completion tracker
 
-The hotel lobby and in-room hub show progress: room vignettes, pool vignettes, TV channels sampled, guest book signed. Unlock all room events to auto-sign the guest directory.
+The hotel lobby and room show a completion line: room vignettes, pool vignettes, TV channels sampled, guest book signed. Your first visit to the room signs the guest book automatically.
 
 ## The pixel RPG
 
 Open `/rpg/index.html`, pick a guest type, and set your skin tone, hair, and
-outfit — the preview is the sprite you'll actually walk around as, and you can
-change it later from the Trainer Card's wardrobe. You arrive on Las Vegas Blvd
-and walk in through the gold doors. Everything below runs on the same wallet,
-the same save slot, and the same rules as the terminal — the RPG mounts the
-terminal's own screens rather than reimplementing them.
+outfit — the preview is the sprite you'll actually walk around as. You can
+restyle skin, hair, and outfit later from the Trainer Card's wardrobe; the guest
+type is fixed at check-in. You arrive on Las Vegas Blvd and walk in through the
+gold doors. Everything below runs on the same browser save slot, wallet, and
+rules as the web terminal — the RPG mounts the terminal's own screens rather
+than reimplementing them. (CLI saves are separate.)
+
+| Guest type | Perk |
+|------------|------|
+| Weekend Warrior | +10% on your first winning slot spin (once per save) |
+| High Roller | The High Limit Salon opens at 5,000 chips instead of 10,000 |
+| Convention Goer | +10% bonus chips on every cashier buy-in |
+| Local | The back-hall shortcut into the staff corridor |
 
 ### Controls
 
@@ -427,52 +476,55 @@ ends and the next begins, and floating signs name the zone you're standing in.
 
 ### Getting around
 
-Thirty-two rooms across the Strip, Arrival, Casino, Retail, Bars, Hotel, Pool,
+Thirty-three rooms across the Strip, Arrival, Casino, Retail, Bars, Hotel, Pool,
 Attractions, and back-of-house wings. Doors sit on the outer walkable ring of each
 room — walk onto one and you warp, with a placard naming where you landed.
 
 | Wing | What's there |
 |------|--------------|
-| Arrival | The Boulevard, valet garage (Strip Drive cabinet + exits east/south), registration lobby (Chip Chandler starts you off) |
+| Strip | Las Vegas Blvd outside Mandalay Bay, Luxor, and Excalibur; the Luxor Atrium; the Excalibur Courtyard |
+| Arrival | The valet garage (Strip Drive cabinet + exits east/south), registration lobby (Chip Chandler starts you off) |
 | Casino | Two casino floors, the race & sports book, High Limit Salon, Foundation Room |
-| Hotel nightlife | Gentleman's Club — The Velvet Ledger (Gold+ / suite / phone line) |
 | Retail | The Shoppes at Mandalay Place, the sky bridge, the convention center |
 | Bars | Betty's Bar and the Skyfall Lounge |
-| Hotel | Tower elevators, guest corridor, your room, the Delano wing, the bathhouse |
+| Hotel | Tower elevators, guest corridor, your room, the Delano wing, the bathhouse, Gentleman's Club — The Velvet Ledger |
 | Pool | Mandalay Beach wave pool, cabana row, the beach club, the moonlight rave |
 | Attractions | Shark Reef tunnel and exhibit, House of Blues (+ green room), ULTRA Arena |
 | Back of house | The staff corridor, if you can find the way in |
 
-Three doors are gated: the High Limit Salon checks chips and stake tier at the
-rope, the Foundation Room wants Noir standing, and the Gentleman's Club
+Three doors are gated: the High Limit Salon checks chips (10,000, or 5,000 for a
+High Roller, or an offshore High Limit marker) at the rope, the Foundation Room
+wants Noir standing, and the Gentleman's Club
 (Velvet Ledger off the hotel tower) wants Gold+, a suite key, or the club
 phone line. Your own room door stops working if the folio goes unpaid.
 
 ### The START menu
 
-Trainer Card, Quests, Dex, Bag, Secrets, Rewards Phone, Off-Strip Bank, Player
-Stats, Staff Manifest, Guest Book, Resort Completion, Options, Save, and Exit
-to Terminal. The Quests page lists what you have accepted *and* what you have
+Trainer Card (with **Change outfit**), Quests, Dex, Bag, Secrets, Rewards Phone,
+Off-Strip Bank, Player Stats, Staff Manifest, Guest Book, Resort Completion,
+Options, Save Game, and Exit to Terminal (which asks first: stay or leave). The Quests page lists what you have accepted *and* what you have
 not, with the name of the person who hands each one out.
 
 ### Trainers
 
 Some staff will spot you from across the room, walk over, and put you on the
-spot: Slot Tech Tessa, Bookie Blake, Spinster Sal, Lifeguard Lou, the Moonlight
-DJ, Busker Bo, Housekeeper Hana, Valet Vic, Whale Warren, and the salon dealer.
-Each one challenges you once.
+spot — fourteen of them, including Slot Tech Tessa, Bookie Blake, Spinster Sal,
+Stickman Stan, Lifeguard Lou, the Moonlight DJ, Busker Bo, Housekeeper Hana,
+Valet Vic, Jester Jess, Whale Warren, and the salon dealer. Each one challenges
+you once.
 
 ### Collections
 
-- **Dex** — five Shark Reef species, fourteen slot machines, and every dealer
-  and staff member you meet.
+- **Dex** — five Shark Reef species, all thirty-seven slot machines, and every
+  dealer and staff member you meet.
 - **Bag** — quest rewards, mall purchases, and whatever the minibar sensors
   caught you taking.
-- **Secrets** — twelve easter eggs. All cosmetic; none of them pay chips.
+- **Secrets** — twenty-two easter eggs. All cosmetic; none of them pay chips.
 
 ### The clock
 
-Two real hours are one resort day, in four phases. When the day turns, resort
+Two real hours are one resort day, in four phases (Dawn 05:00–11:00, Midday
+11:00–17:00, Neon dusk 17:00–23:00, 2 AM clarity 23:00–05:00). When the day turns, resort
 charges post to your wallet, the reservation requirement rotates, and if you
 cannot cover the bill your key stops working until you settle at the desk or
 win it back on the floor. The HUD shows the day, the time, and the phase.
@@ -483,7 +535,7 @@ win it back on the floor. The HUD shows the day, the time, and the phase.
 
 | Context | Shortcut |
 |---------|----------|
-| Sub-menus | `0` — go back |
+| Sub-menus | `0` — go back (web: also `Esc`) |
 | Blackjack bet | `q`, `quit`, `leave` — leave table |
 | Yes/no prompts | Enter = default; `y`/`n` |
 | Interrupt | `Ctrl+C` — exit with balance shown |

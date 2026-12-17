@@ -4,19 +4,21 @@ subtitle: "CLI, web terminal, and pixel RPG surfaces"
 date: last-modified
 ---
 
-Three playable surfaces share save slots and the chip wallet. This Posit site documents them; the interactive clients live on GitHub Pages and in the Python package.
+There are three ways to play. The web terminal and the pixel RPG run in the browser and share save slots (one chip wallet between them); the Python CLI runs locally with its own save files. No account or install is needed for the browser versions.
+
+_Unofficial fan-made parody; not affiliated with or endorsed by MGM Resorts or any other brand named._
 
 ::: {.play-grid}
 ::: {.play-card}
 ### Web terminal
-Browser hub with casino floors, hotel, pool, rewards phone, and **Strip Ride** limo / Uber travel to themed away casinos.
+Browser hub with casino floors, hotel, pool, rewards phone, an in-app Casino Guide, and **Strip Ride** limo / Uber travel to themed away casinos.
 
 **[Launch web terminal →](https://exios66.github.io/degen-llms/)**
 :::
 
 ::: {.play-card}
 ### Pixel RPG
-Thirty-two walkable rooms — including a Strip overworld to Luxor and Excalibur —
+Thirty-three walkable rooms — including a Strip overworld to Luxor and Excalibur —
 that mount the terminal's own screens. (Strip Ride destination floors stay web-only.)
 
 **[Launch pixel RPG →](https://exios66.github.io/degen-llms/rpg/)** · [about](rpg.qmd)
@@ -24,7 +26,7 @@ that mount the terminal's own screens. (Strip Ride destination floors stay web-o
 
 ::: {.play-card}
 ### Python CLI
-Authoritative local play — stdlib only at runtime.
+The resort as a text adventure — stdlib only at runtime, with its own save files.
 
 ```bash
 python3 -m mandalay_bay
@@ -40,24 +42,28 @@ cd degen-llms
 python3 -m mandalay_bay                  # Save library → casino floor
 python3 -m mandalay_bay --list-saves
 python3 -m mandalay_bay --slot 1 --new-save --name "Ace"
+python3 -m mandalay_bay --no-save         # Throwaway visit, nothing written
 python3 -m blackjack                     # Standalone blackjack
+python3 -m blackjack --quick --rounds 10 # Watch basic strategy play 10 hands
 ```
 
 Optional editable install and tests:
 
 ```bash
 pip install -e ".[dev]"
-python3 -m pytest -v
+python3 -m pytest -q
 ```
 
 ## Keyboard and UX tips (web)
 
 | Input | Action |
 |-------|--------|
-| Number keys / click | Menu choices |
+| `1`–`9` / click | Menu choices |
+| `0` / `Esc` | Back |
 | **P** | Open MGM Rewards phone (Connect → Uber / Lyft unlocks Strip Ride) |
-| Casino Guide | In-lobby rules reference |
-| Leave Casino | Auto-save and exit |
+| `H` `S` `D` `P` `U` | Blackjack: hit, stand, double, split, surrender |
+| Casino Guide | Rules and controls, from the hub or the save library |
+| Leave Casino | Save and exit |
 
 Full navigation: [Player Guide](docs/player-guide.md) · [Strip Ride](docs/strip-ride.md) · first launch: [Getting Started](docs/getting-started.md).
 
@@ -68,10 +74,11 @@ Full navigation: [Player Guide](docs/player-guide.md) · [Strip Ride](docs/strip
 | `mandalay_bay/` | Hub, hotel, pool, rewards, activities |
 | `blackjack/` | Decoupled blackjack engine |
 | `poker/` | Texas Hold'em hand evaluation |
-| `docs/` | Web terminal + shared JS (mirrored to `gh-pages` `/docs`) |
+| `docs/` | Web terminal + shared JS (deployed to GitHub Pages) |
 | `docs/rpg/` | Phaser overworld |
-| `tests/` | pytest suite (200+ tests) |
+| `tests/` | pytest suite (490+ tests) |
+| `scripts/` | Node and Playwright test suites, deploy and authoring tools |
 
 ## RNG note
 
-Production randomness uses OS CSPRNG. Outcomes are not manipulated for narrative effect.
+Every outcome and payout roll uses an OS-backed CSPRNG; outcomes are not manipulated for narrative effect. The slot paytables, on the other hand, are tuned to pay out more than they take in — it's a parody. See [RNG and Fairness](docs/rng.md).

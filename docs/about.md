@@ -1,6 +1,8 @@
 # About The Mandalay Bay
 
-**The Mandalay Bay** (`degen-llms`) is a satirical choose-your-adventure resort simulator. It is not affiliated with MGM Resorts International or the real Mandalay Bay property — it is a love letter to Vegas floor culture, hotel absurdity, and the chip-economy RPG loop.
+**The Mandalay Bay** (`degen-llms`) is a satirical choose-your-adventure resort simulator — a love letter to Vegas floor culture, hotel absurdity, and the chip-economy RPG loop.
+
+_Unofficial fan-made parody; not affiliated with or endorsed by MGM Resorts or any other brand named._
 
 ## What it is
 
@@ -9,17 +11,17 @@ A full-stack digital resort spanning:
 | Surface | Description |
 |---------|-------------|
 | **Python CLI** | Terminal casino hub with save slots, hotel, pool, and rewards |
-| **Browser terminal** | GitHub Pages web app with the same chip wallet and activities |
+| **Browser terminal** | GitHub Pages web app with the same activities and rules |
 | **Pixel RPG** | Phaser 3 overworld where casino games launch as in-world encounters |
-| **Quarto docs** | Published manuscript on Posit Connect Cloud |
+| **Project docs site** | Quarto site built from these guides |
 
-All game surfaces share one **unified chip economy**. Wins and losses in blackjack, slots, sports, racing, or the RPG all flow through the same wallet.
+Every surface runs one **unified chip economy**: wins and losses in blackjack, slots, sports, racing, or the RPG all flow through the save's single wallet. The web terminal and the pixel RPG share browser save slots (and so one wallet); the CLI keeps its own save files. See [Save Slots](saves.md).
 
 ## Design pillars
 
 ### Unified chip wallet
 
-One balance follows you everywhere — table games, slots, sports book, prediction markets, racing, hotel charges, and pool vignettes. The **Cashier** handles buy-ins and cash-outs; an **off-strip bank account** (web) lets you park winnings outside the cage.
+One balance follows you everywhere — table games, slots, sports book, prediction markets, racing, hotel charges, and pool vignettes. The **Cashier** handles buy-ins and cash-outs; a **Private Offshore Account** lets you park winnings outside the cage.
 
 ### Hub-and-spoke navigation
 
@@ -34,9 +36,9 @@ The project riffs on real Vegas mechanics:
 - Hotel folios, minibar sensors, rotating check-in requirements, and overdue-charge lockouts
 - An 11-acre pool complex with wave timing, cabanas, and Shark Reef collection quests
 
-### Python source of truth
+### Two runtimes, one rulebook
 
-`mandalay_bay/` is the authoritative game logic. The browser mirrors it in `docs/js/` as vanilla ES modules. The pixel RPG delegates casino/hotel mechanics to that shared engine via DOM overlays.
+The rules are implemented twice: in Python (`mandalay_bay/`, `blackjack/`, `poker/`) for the CLI and in vanilla ES modules (`docs/js/`) for the browser. Parity tests keep the shared data and constants in step. Some content is authored on the JS side — the slot catalog is written in `docs/js/slots.js` and exported to Python — and a few resort extras (Strip Ride, the Foundation Room venue) are web-only. The pixel RPG reuses the web engine's screens in DOM overlays.
 
 ## Property zones
 

@@ -96,11 +96,11 @@ Always check `wallet.can_afford(amount)` or handle `debit()` returning `False`.
 
 ## RNG requirements
 
-Use `secrets.SystemRandom()` or `blackjack.rng.SECURE_RANDOM` for all random outcomes. Never use `random.seed()` in production code.
+Use `blackjack.rng.SECURE_RANDOM` (Python) or `secureRandom` / `secureRandomInt` from `docs/js/secure-random.js` (browser) for every outcome or chip roll. Never use `random` or `Math.random()` for gameplay; `scripts/validate-docs-imports.mjs` rejects new `Math.random()` calls in `docs/js`.
 
 ## Documentation
 
-Add `docs/your-game.md`, link it from [`docs/README.md`](README.md), register it in [`_quarto.yml`](../_quarto.yml) (`project.render` + navbar/sidebar), and add a matching page under [`wiki/`](../wiki/) so the GitHub Wiki stays in parity. Publish the wiki with `bash scripts/sync-github-wiki.sh` after merge.
+Add `docs/your-game.md`, link it from [`docs/README.md`](https://github.com/Exios66/degen-llms/blob/main/docs/README.md), register it in [`_quarto.yml`](https://github.com/Exios66/degen-llms/blob/main/_quarto.yml) (`project.render` + navbar/sidebar), and add a matching page under [`wiki/`](https://github.com/Exios66/degen-llms/tree/main/wiki) so the GitHub Wiki stays in parity. If the rule also exists in `docs/js`, add the constants to `tests/test_cross_engine_parity.py`. Publish the wiki with `bash scripts/sync-github-wiki.sh` after merge.
 
 ## Optional: standalone mode
 

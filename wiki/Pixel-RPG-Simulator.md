@@ -15,7 +15,7 @@ Transform the menu-driven terminal casino into an explorable resort:
 - Top-down overworld navigation
 - NPC dialogue trees with branching choices
 - Casino activities as **encounters** (DOM overlays, not scene redirects)
-- Unified chip economy and save library shared with CLI and web terminal
+- Unified chip economy and browser save library shared with the web terminal (CLI saves are separate)
 - Dense environmental storytelling, Easter eggs, and Mandalay Bay–themed zones
 
 **Core loop:** walk → talk → play → earn chips → save position.
@@ -35,16 +35,22 @@ Saves use the same `localStorage` key (`mandalay-bay-library`) as the web termin
 
 ## Your guest
 
-The title screen's character creator picks an archetype and then the sprite you
-actually walk around as — skin tone, hair color, and outfit, with a live
-preview. The Trainer Card's wardrobe reopens the same creator mid-game.
+The title screen's character creator picks a guest type (archetype) and then the
+sprite you actually walk around as — skin tone, hair color, and outfit, with a
+live preview. The guest type is set once, at check-in (or with `?archetype=`).
+The Trainer Card's **Change outfit** reopens the creator as a wardrobe for skin,
+hair, and outfit only.
 
 | Archetype | Flavor | Perk |
 |-----------|--------|------|
-| `weekend_warrior` | Default tourist | +10% first slot spin payout |
-| `high_roller` | Whale energy | High Limit access at 5,000 chips |
-| `convention_goer` | Badge and lanyard | 10% cashier buy-in bonus |
-| `local` | Knows the shortcuts | Back-hall shortcut unlocked |
+| `weekend_warrior` | Default tourist | +10% on the first winning slot spin (once per save) |
+| `high_roller` | Whale energy | High Limit Salon opens at 5,000 chips instead of 10,000 |
+| `convention_goer` | Badge and lanyard | +10% bonus chips on every cashier buy-in |
+| `local` | Knows the shortcuts | Back-hall shortcut into the staff corridor |
+
+Perks apply only to a guest type chosen in the RPG; the rules live in
+`docs/js/archetype-perks.js`, so they also hold in the web terminal for that
+save. Perk chips are booked as comps.
 
 ---
 
@@ -57,7 +63,8 @@ preview. The Trainer Card's wardrobe reopens the same creator mid-game.
 | Shift | Run |
 | E / Enter / Space | Talk / advance dialogue |
 | Mouse | Dialogue choices, game buttons |
-| **T** | Trainer Card (quests, reputation, wardrobe) |
+| **Esc** / **X** | START menu |
+| **T** | Trainer Card (portrait, perk, reputation, wardrobe) |
 | **P** | MGM Rewards phone |
 
 ### On a phone
@@ -75,7 +82,7 @@ signs name the room you're in — follow the gold and you can't get lost.
 
 ## The property
 
-Thirty-two rooms across Strip, Arrival, Casino, Retail, Bars, Hotel, Pool,
+Thirty-three rooms across Strip, Arrival, Casino, Retail, Bars, Hotel, Pool,
 Attractions, and back-of-house wings, authored as declarative JSON in
 `docs/rpg/js/data/maps/` and compiled into tile layers at boot by `MapLoader`.
 Each room has its own spawn point, and doors sit on the outer walkable ring so
@@ -83,18 +90,21 @@ the warp fires as you step onto one.
 
 | Wing | Rooms |
 |------|-------|
-| Arrival | Las Vegas Blvd, Valet & Parking, Registration Lobby |
+| Strip | Las Vegas Blvd — Mandalay, Luxor, Excalibur; Luxor Atrium; Excalibur Courtyard |
+| Arrival | Valet & Parking, Registration Lobby |
 | Casino | Casino Floor North, Casino Floor South, Race & Sports Book, High Limit Salon, Foundation Room |
 | Retail | The Shoppes at Mandalay Place, Sky Bridge, Convention Center |
 | Bars | Betty's Bar, Skyfall Lounge |
-| Hotel | Tower Elevator Lobby, Guest Floor Corridor, Your Room, Delano Wing, Bathhouse Spa |
+| Hotel | Tower Elevator Lobby, Gentleman's Club (Velvet Ledger), Guest Floor Corridor, Your Room, Delano Wing, Bathhouse Spa |
 | Pool | Mandalay Beach, Cabanas & Hot Tubs, Moorea Beach Club, Moonlight Rave Stage |
 | Attractions | Shark Reef Tunnel, Shark Reef Exhibit Hall, House of Blues, HOB Green Room, ULTRA Arena Concourse |
 | Back of house | Back of House |
 
-Three doors are gated: the High Limit Salon checks chips and stake tier through
-`docs/js/venues.js`, the Foundation Room wants Noir standing, and your own room
-door stops working while the folio is unpaid.
+Four doors are gated: the High Limit Salon checks chips through
+`docs/js/venues.js` (10,000, or 5,000 for a High Roller, or an offshore High
+Limit marker), the Foundation Room wants Noir standing, the Velvet Ledger wants
+Gold+, a suite key, or the club phone line, and your own room door stops working
+while the folio is unpaid.
 
 ---
 
@@ -112,6 +122,12 @@ The bespoke pixel "battle screens" that read better in-world are blackjack,
 hold'em, roulette, the House of Blues rhythm minigame, and Valet Vic's Strip
 Drive arcade cabinet. Table games still take bet limits from the shared
 stake-tier picker; Strip Drive is a timed tip-chase with no wager.
+
+The **House of Blues rhythm** game is call and response: the band plays a
+Kick/Snare/Hat pattern (pads light up with sound), then you tap it back with the
+pads or keys 1/2/3. A set is four rounds of 3, 4, 5, and 6 beats; a miss ends
+the set and names the wrong beat. Clearing a set pays a $30 encore tip, up to
+three paid sets per resort day, with no stake.
 
 | Encounter | Where it lives | Reached from |
 |-----------|----------------|--------------|
@@ -143,12 +159,12 @@ OverworldScene._tryInteract()
 
 | System | Detail |
 |--------|--------|
-| **START menu** | Esc or X — Trainer Card, Quests, Dex, Bag, Secrets, Phone, Bank, Stats, Staff, Guest Book, Completion, Options, Save |
-| **Challengers** | NPCs with a `sight` cone spot you, walk over, and open with their encounter — once each |
+| **START menu** | Esc or X — Trainer Card, Quests, Dex, Bag, Secrets, Rewards Phone, Off-Strip Bank, Player Stats, Staff Manifest, Guest Book, Resort Completion, Options, Save Game, Exit to Terminal (asks before leaving) |
+| **Challengers** | Fourteen NPCs with a `sight` cone spot you, walk over, and open with their encounter — once each |
 | **Quests** | Ten in `js/data/quests.json`, progress derived from shared session state so it can never disagree |
-| **Dex** | Shark Reef species, slot machines played, staff met |
+| **Dex** | Shark Reef species, all 37 slot machines, staff met |
 | **Bag** | Quest items, mall purchases, minibar tabs |
-| **Secrets** | Twelve easter eggs, cosmetic only — an egg never pays chips |
+| **Secrets** | Twenty-two easter eggs, cosmetic only — an egg never pays chips; finding one saves the slot |
 | **Schedules** | NPCs move between positions as the world clock turns |
 
 ---
@@ -173,7 +189,7 @@ docs/rpg/
     ├── data/                # The world as data
     │   ├── maps/*.json      # 28 room records + index.json
     │   ├── npcs.json        # Rosters, sight cones, schedules
-    │   ├── dialogues.json   # 255 dialogue nodes
+    │   ├── dialogues.json   # 325 dialogue nodes
     │   ├── quests.json      # Quest board
     │   ├── easter_eggs.json # Secrets registry
     │   └── triggers.json    # Zone messages and warps
@@ -203,7 +219,7 @@ Shared game logic and screens live in `docs/js/`.
 
 ## NPC roster
 
-Sixty-one NPCs live in `js/data/npcs.json`, keyed by map id. Twelve of them have
+Seventy-eight NPCs live in `js/data/npcs.json`, keyed by map id. Fourteen of them have
 a `sight` cone and challenge you on sight; nine move between positions as the
 resort clock turns.
 
@@ -279,9 +295,11 @@ Dialogue trees live in `js/data/dialogues.json`.
 
 ### Authoring workflow
 
-1. Add nodes to `dialogues.json`
-2. Reference by `dialogueId` on NPC in `MapData.js`
+1. Add nodes in `scripts/_author_dialogue.py` and run it (it merges them into `dialogues.json`; do not hand-edit a node the script defines)
+2. Point the NPC's `dialogueId` at them in `scripts/_author_maps.py` and run it to regenerate `npcs.json`
 3. Use flags for return visits: `requiresFlag`, `unlessFlag`, `setFlag`
+
+Both authoring scripts are deterministic: two runs give byte-identical output.
 
 ---
 
@@ -302,8 +320,9 @@ resort completion from shared session state, so a quest can never disagree with
 the system that produced it — and work done before you accept a quest is banked
 and applied the moment you take the job.
 
-The **Trainer Card** (press **T**) shows quests, faction reputation, play time,
-and the resort clock; the START menu's quest page also lists the jobs you have
+The **Trainer Card** (press **T**) shows your portrait, guest type and perk,
+faction reputation, rooms explored, completion, and the resort clock, plus
+**Change outfit**; the START menu's quest page also lists the jobs you have
 *not* accepted, with the name of whoever hands each one out.
 
 ---
@@ -314,8 +333,10 @@ and the resort clock; the START menu's quest page also lists the jobs you have
 hours make one resort day, split into four phases. In the overworld that clock
 washes the screen per phase, walks NPCs to their scheduled positions, announces
 the day's rotating reservation requirement, posts daily resort charges to your
-wallet, and evicts you from your room if the folio goes unpaid. `rpg.worldTime`
-is still written so older readers keep working.
+wallet, and evicts you from your room if the folio goes unpaid. The HUD clock
+matches the phase: Dawn 05:00–11:00, Midday 11:00–17:00, Neon dusk
+17:00–23:00, 2 AM clarity 23:00–05:00. `rpg.worldTime` is still written so older
+readers keep working.
 
 ---
 
@@ -333,6 +354,7 @@ is still written so older readers keep working.
     "x": 15,
     "y": 26,
     "archetype": "weekend_warrior",
+    "archetypeChosen": true,
     "playerSprite": "weekend_warrior",
     "flags": { "tutorial_complete": true },
     "quests": {},
@@ -348,9 +370,9 @@ is still written so older readers keep working.
 ```
 
 A v7 save migrates forward without a key rename and keeps the map it was saved
-on. On the Python side, `mandalay_bay/saves.py` carries the web-only keys
-through a CLI load/save round trip untouched, so playing in the terminal never
-erases pixel progress.
+on. The Python CLI keeps its own save files and does not read browser saves:
+handed one, `mandalay_bay/saves.py` refuses it with a "browser saves are
+separate" error.
 
 **Rules for save changes:**
 
@@ -370,7 +392,6 @@ erases pixel progress.
 | **Konami code** | Secret room Easter egg |
 | **Procedural tiles** | Ground, decor, fringe, and water FX baked by `TextureFactory.js` |
 | **Procedural characters** | 32×44 tuxedo sprites from `TextureFactory.js` + wardrobe palettes in `CharacterAppearance.js` |
-| **Staff sheets (kept)** | Jephed dealer/staff PNGs under `assets/characters/staff/` with metadata in `CharacterSprites.js` |
 
 ### Art pipeline
 
@@ -388,10 +409,9 @@ and drops the body a pixel. Right-facing is the left grid mirrored. Editing a
 sprite means editing the strings; the smoke test rejects a row that uses a
 letter outside the legend.
 
-Layouts are already data (`js/data/maps/*.json`). Staff sheets under
-`assets/characters/staff/` remain available for sheet-based tooling via
-`CharacterSprites.js`; FX icons (glows, interact marker) stay as small
-procedural textures in `TextureFactory.js`.
+Layouts are already data (`js/data/maps/*.json`). There are no character sprite
+sheets: players, NPCs, and dealers are all procedural, and FX icons (glows,
+interact marker) stay as small procedural textures in `TextureFactory.js`.
 
 ---
 

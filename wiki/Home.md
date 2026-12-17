@@ -1,6 +1,8 @@
 # The Mandalay Bay Wiki
 
-Welcome to the official wiki for **[degen-llms](https://github.com/Exios66/degen-llms)** — a satirical choose-your-adventure resort simulator with a unified chip economy.
+Welcome to the official wiki for **[degen-llms](https://github.com/Exios66/degen-llms)** — a satirical Las Vegas resort simulator you can play three ways: a Python CLI, a vanilla-JS browser terminal, and a Phaser 3 pixel RPG.
+
+_Unofficial fan-made parody; not affiliated with or endorsed by MGM Resorts or any other brand named._
 
 ![Main casino lobby — The Mandalay Bay web terminal](images/casino-floor.png)
 
@@ -13,7 +15,7 @@ Welcome to the official wiki for **[degen-llms](https://github.com/Exios66/degen
 | **Web terminal** | https://exios66.github.io/degen-llms/ |
 | **Pixel RPG** | https://exios66.github.io/degen-llms/rpg/ |
 | **CLI** | `python3 -m mandalay_bay` |
-| **Quarto docs (Posit Connect Cloud)** | https://019f9a67-d5c9-226b-b6b1-a86d1655be69.share.connect.posit.cloud/ |
+| **Project docs site** (Quarto) | https://019f9a67-d5c9-226b-b6b1-a86d1655be69.share.connect.posit.cloud/ |
 
 See [[Access-Points]] for full details on every surface.
 
@@ -65,7 +67,7 @@ Walk the resort in a **Pokémon-style pixel overworld** built with Phaser 3.
 
 - [[Architecture]] — Packages, data flow, activity system
 - [[Developer-Guide]] — Adding activities, testing, deployment
-- [[RNG-and-Fairness]] — CSPRNG guarantees
+- [[RNG-and-Fairness]] — Where randomness comes from; parody slot math
 
 ---
 
@@ -73,6 +75,6 @@ Walk the resort in a **Pokémon-style pixel overworld** built with Phaser 3.
 
 - **Source:** https://github.com/Exios66/degen-llms
 - **License:** MIT
-- **Tests:** 200+ pytest cases
+- **Tests:** 490+ pytest cases, plus Node and Playwright suites for the browser
 
-Python is the authoritative game logic; the browser terminal and pixel RPG mirror it in vanilla ES modules.
+The rules run on two runtimes — Python for the CLI, vanilla ES modules for the browser terminal and the pixel RPG — kept in step by parity tests. The browser surfaces share save slots; CLI saves are separate.

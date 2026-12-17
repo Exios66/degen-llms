@@ -19,7 +19,7 @@ Your chip wallet is the source of funds. Session net is tracked in Player Stats.
 python3 -m blackjack                  # Interactive menu
 python3 -m blackjack --quick          # Skip menu, quick play
 python3 -m blackjack --bots 3 --seat 2
-python3 -m blackjack --rounds 10      # Auto-play 10 hands
+python3 -m blackjack --rounds 10      # Auto-play 10 hands (basic strategy, table minimum)
 ```
 
 ### Standalone CLI flags
@@ -32,7 +32,7 @@ python3 -m blackjack --rounds 10      # Auto-play 10 hands
 | `--bots` | Simulated players (0–6) |
 | `--seat` | Your seat at table |
 | `--s17` | Dealer stands on soft 17 |
-| `--rounds N` | Play N hands then exit |
+| `--rounds N` | Auto-play N hands with basic strategy at the table minimum (no prompts, declines insurance), then exit; stops early if the bankroll drops below the minimum |
 | `--no-color` / `--ascii` | Display options |
 | `--verbose-shuffle` | Print shoe shuffle audit hash |
 

@@ -111,7 +111,7 @@ sprite sheets: players, NPCs and dealers are all procedural.
 
 ## 3. The world
 
-Thirty-two rooms, each a 30×30 tile grid, authored as declarative JSON in
+Thirty-three rooms, each a 30×30 tile grid, authored as declarative JSON in
 `js/data/maps/`. `js/data/maps/index.json` lists them; `MapLoader.compileMap()`
 turns each record into ground, collision, and decor layers at boot.
 
@@ -168,7 +168,7 @@ the floor in tile coordinates, fractions included, so a label can sit between
 two tiles. Both are walkable; neither carries meaning beyond wayfinding.
 
 Door options: `requiresFlag`, `requiresChips`,
-`venueGate` (`high_limit_salon` | `foundation_room`, checked against
+`venueGate` (`high_limit_salon` | `foundation_room` | `gentlemans_club`, checked against
 `docs/js/venues.js`, which also applies the High Roller 5,000-chip salon
 perk), and `requiresRoomKey` (checked against `canAccessHotelRoom()`).
 
@@ -192,8 +192,9 @@ RPG still boots into a nine-map procedural world rather than a black screen.
 
 **START menu** (`Esc`, `X`, or `Enter` on empty ground) — Trainer Card, Quests,
 Dex, Bag, Secrets, Rewards Phone, Off-Strip Bank, Player Stats, Staff Manifest,
-Guest Book, Resort Completion, Options, Save, Exit to Terminal. Every entry
-past the first five mounts a shared terminal screen.
+Guest Book, Resort Completion, Options, Save Game, Exit to Terminal. Off-Strip
+Bank, Player Stats, Staff Manifest and Guest Book mount shared terminal
+screens; the rest are RPG panels (the Rewards Phone opens the phone overlay).
 
 **Trainer Card and wardrobe** — `T` (or START → Trainer Card) shows the guest's
 portrait, guest type and perk, reputation and progress. "Change outfit" opens
@@ -284,9 +285,10 @@ the new buckets are added empty, and a v7 save keeps the map it was saved on
 instead of being moved to the new arrival map. The pre-Phase-1 `rpgData` blob
 is folded into `rpg.flags` and no longer written.
 
-On the Python side, `mandalay_bay/saves.py` reads `version` tolerantly and
-carries `WEB_ONLY_SAVE_KEYS` (including `rpg`) through a CLI load/save round
-trip untouched, so playing in the terminal never erases pixel progress.
+The Python CLI keeps its own save files and never reads `localStorage`. If a
+browser save is handed to it, `mandalay_bay/saves.py` recognises the camelCase
+shape and refuses it with a "browser saves are separate" error rather than
+loading it.
 
 ---
 

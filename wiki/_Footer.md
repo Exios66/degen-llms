@@ -16,6 +16,6 @@
   <sub>
     Unified chip economy across CLI · browser · overworld &nbsp;|&nbsp;
     <a href="https://github.com/Exios66/degen-llms/blob/main/LICENSE">MIT License</a> &nbsp;|&nbsp;
-  Not affiliated with MGM Resorts International
+  Unofficial fan-made parody; not affiliated with or endorsed by MGM Resorts or any other brand named
   </sub>
 </p>

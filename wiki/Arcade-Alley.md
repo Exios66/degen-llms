@@ -39,6 +39,6 @@ Valet Vic's **Vegas Strip Drive** cabinet in the RPG valet garage is a separate 
 | `docs/js/arcade/games/*.js` | Cabinet games |
 | `docs/js/arcade/gfx/` | Shared display / pixel / anim / fx / sprites |
 | `docs/js/ui/arcade-renderers.js` | Floor UI |
-| `mandalay_bay/activities/arcade.py` | CLI lists cabinets |
+| `mandalay_bay/activities/arcade.py`, `mandalay_bay/arcade_games.py` | CLI text-mode play of all four cabinets, tickets, ticket shop |
 
 See [[Casino-Offerings]] and [[Player-Guide]].

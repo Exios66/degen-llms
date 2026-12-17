@@ -16,9 +16,9 @@ Return trips to Mandalay Bay are complimentary.
 | Destination | Vibe | Fare | Exclusive slots (5) | Signature progressive |
 |-------------|------|------|---------------------|------------------------|
 | **Luxor** | Black pyramid / Egyptian gold | 85 | Obelisk, Sphinx, Scarab Stampede, Nile Nights, Beam of Ra | Beam of Ra (`luxor_ra`) |
-| **Excalibur** | Castle crimson | 75 | Castle Jackpot, Joust, Dragon Keep, Round Table, Holy Grail Spin | Holy Grail (`excalibur_grail`) |
-| **Bellagio** | Fountain elegance | 95 | Fountain Fortune, Conservatory, Lake Lights, Glass Garden, Prima Fontana | Prima Fontana (`bellagio_fontana`) |
-| **Circa** | Downtown Fremont neon | 70 | Neon Stadium, Fremont Flash, Vegas Vamp, Stadium Swipe, Downtown Drop | Downtown Drop (`circa_downtown`) |
+| **Excalibur** | Castle crimson | 70 | Castle Jackpot, Joust, Dragon Keep, Round Table, Holy Grail Spin | Holy Grail (`excalibur_grail`) |
+| **Bellagio** | Fountain elegance | 120 | Fountain Fortune, Conservatory, Lake Lights, Glass Garden, Prima Fontana | Prima Fontana (`bellagio_fontana`) |
+| **Circa** | Downtown Fremont neon | 95 | Neon Stadium, Fremont Flash, Vegas Vamp, Stadium Swipe, Downtown Drop | Downtown Drop (`circa_downtown`) |
 
 Away floors keep the eight-floor activity catalog but restyle it:
 
@@ -43,6 +43,6 @@ Away floors keep the eight-floor activity catalog but restyle it:
 |---------|-------------|
 | Web terminal | Yes — limo UI + destination themes |
 | Pixel RPG | No — walkable Strip overworld is separate |
-| CLI | No |
+| CLI | No — but Slots → **Strip destination exclusives** offers the 20 destination machines without the ride |
 
 → [[Resort-Hotel]] · [[Slot-Machines]] · [[MGM-Rewards]] · [[Access-Points]]

@@ -20,13 +20,13 @@ Invoke via **`/update-docs-parity`**.
 | Surface | Path / URL | Role |
 |---------|------------|------|
 | Repo guides | [`docs/*.md`](../../../docs/), [`docs/rpg/GDD.md`](../../../docs/rpg/GDD.md) | Quarto source + in-repo guides |
-| Quarto site | [`_quarto.yml`](../../../_quarto.yml), `index.qmd`, `play.qmd`, `rpg.qmd` | Posit Connect manuscript |
+| Quarto site | [`_quarto.yml`](../../../_quarto.yml), `index.qmd`, `play.qmd`, `rpg.qmd` | Project docs site on Posit Connect Cloud |
 | GitHub Wiki source | [`wiki/`](../../../wiki/) | PR-reviewed wiki pages |
 | Live wiki | https://github.com/Exios66/degen-llms/wiki | Published via `/sync-github-wiki` |
 | Root README | [`README.md`](../../../README.md) | Product identity + floor catalog |
 | Package READMEs / manifests | [`mandalay_bay/README.md`](../../../mandalay_bay/README.md), [`mandalay-bay.toml`](../../../mandalay-bay.toml), [`pyproject.toml`](../../../pyproject.toml) | PyPI / monorepo blurbs |
 | Agent skills | [`.cursor/skills/`](../) | Deploy/publish truth (no stale automation claims) |
-| Deploy notes | [`CONTRIBUTING-POSIT.md`](../../../CONTRIBUTING-POSIT.md), [`logs/README.md`](../../../logs/README.md) | Posit vs Pages |
+| Developer notes | [`dev-notes/`](../../../dev-notes/) (`posit-publish.md`, `deploy-logs.md`, `audits/`), [`scripts/README.md`](../../../scripts/README.md) | Deploy/publish notes; not published |
 
 **Parity rule:** Every player/dev topic on the wiki must have a matching `docs/*.md` page (or an intentional pointer), and that page must be listed in `_quarto.yml` (`project.render` + navbar + sidebar). Wiki links use `[[Wiki-Title]]`; docs/Quarto use relative Markdown links.
 
@@ -41,10 +41,10 @@ Use these unless code proves otherwise:
 3. **Off-floor:** Hotel (suite balcony POV), resort dining, pool complex, MGM Rewards, amenities/bars, VIP venues (High Limit, Foundation Room, Gentleman's Club / Velvet Ledger).
 4. **RPG branding:** **Pokémon-style** pixel overworld (not “16-bit JRPG”).
 5. **RPG art boot path:** Procedural via `TextureFactory.js` — **no** vendored `assets/tiles/` on the live path; tuxedo-style guest sprites + wardrobe.
-6. **GitHub Pages:** Source = **Deploy from branch → `gh-pages` → `/docs`**. Automatic push/schedule is **disabled**. Prefer [`gh-pages-deploy-loop`](../gh-pages-deploy-loop/); `sync-gh-pages` is legacy.
+6. **GitHub Pages:** Source = **Deploy from branch → `gh-pages` → `/docs`**. There is no push/schedule deploy. Publish with `bash scripts/deploy-gh-pages.sh` ([`gh-pages-deploy-loop`](../gh-pages-deploy-loop/)); deploy logs are local-only (`.git/gh-pages-logs/`).
 7. **Wiki publish:** Manual only — [`sync-github-wiki`](../sync-github-wiki/).
-8. **Posit:** Separate docs manuscript — [`posit-connect-publish`](../posit-connect-publish/). Never overwrite PSYCH 755 id `019f9a10-ebb9-d1d5-839f-97e794bfd0ca`.
-9. **Tests:** Prefer “200+” — recount `def test_` under `tests/` when the suite grows (currently 220+).
+8. **Posit:** Separate project docs site — [`posit-connect-publish`](../posit-connect-publish/). The publish script only updates the allowlisted content id in `_publish.yml`. Keep course, account and personal-infrastructure details out of public docs.
+9. **Tests:** Recount `def test_` under `tests/` (or run `python3 -m pytest -q`) before quoting a number; do not reuse old counts.
 10. **History:** Craps, lottery, Hold'em, prediction markets, Trading Floor, dining, Arcade Alley, Gentleman's Club, and balcony POV are **shipped** (Phases 5–8+). “Ongoing” must not list shipped games.
 
 ## Workflow
@@ -69,7 +69,7 @@ Unless the user narrows scope:
 2. Mirror factual fixes into **`wiki/*.md`** (wiki may keep screenshots/`images/`).
 3. Wire new docs pages into **`_quarto.yml`** (`project.render`, navbar menus, sidebar).
 4. Refresh **`docs/README.md`**, root **`README.md`**, **`index.qmd` / `play.qmd` / `rpg.qmd`**.
-5. Fix stale claims in **skills**, **CONTRIBUTING-POSIT.md**, **logs/README.md**, package manifests.
+5. Fix stale claims in **skills**, **dev-notes/**, **scripts/README.md**, package manifests.
 6. Keep **link style** correct per surface (wiki `[[Page]]` vs docs relative `.md`).
 
 When adding a game/activity elsewhere in the repo, documentation step is mandatory: `docs/your-game.md` + `docs/README.md` + `_quarto.yml` + `wiki/` page (see `docs/adding-activities.md`).
@@ -113,4 +113,3 @@ Report each surface URL and whether publish succeeded. If Posit needs device OAu
 - [`sync-github-wiki`](../sync-github-wiki/) — push `wiki/` live
 - [`posit-connect-publish`](../posit-connect-publish/) — Quarto → Connect Cloud
 - [`gh-pages-deploy-loop`](../gh-pages-deploy-loop/) — interactive game site
-- [`sync-gh-pages`](../sync-gh-pages/) — legacy Pages helper

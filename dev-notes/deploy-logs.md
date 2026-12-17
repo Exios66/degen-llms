@@ -1,13 +1,24 @@
-# Repository logs
+# GitHub Pages deploy logs
 
-This directory holds append-only logs for GitHub Pages branch deploys. GitHub’s UI is oriented toward Actions-based Pages builds; this project publishes from the **`gh-pages` branch `/docs` folder**, so these logs are the source of truth for deploy health.
+`scripts/sync-gh-pages.sh` (run via `bash scripts/deploy-gh-pages.sh`) writes two append-only logs for each GitHub Pages branch deploy. This project publishes from the **`gh-pages` branch `/docs` folder**, so these logs record deploy health.
 
-## Files
+The logs are **local-only** and are not committed. They live in the git directory, normally `.git/gh-pages-logs/` (`$(git rev-parse --git-common-dir)/gh-pages-logs/`), because the sync checks out `gh-pages` in the same working tree and would overwrite or delete a log kept inside the worktree. In GitHub Actions the same lines are written to the job summary.
 
 | File | Purpose |
 |------|---------|
-| [`gh-pages-sync.log`](gh-pages-sync.log) | Sync ping — whether `main/docs/` matched or was copied to `gh-pages` |
-| [`gh-pages-build-status.log`](gh-pages-build-status.log) | **Build outcome** — success/failure, error codes, debug codes, HTTP checks |
+| `gh-pages-sync.log` | Sync ping — whether `main/docs/` matched or was copied to `gh-pages` |
+| `gh-pages-build-status.log` | **Build outcome** — success/failure, error codes, debug codes, HTTP checks |
+
+Environment overrides:
+
+| Variable | Effect |
+|----------|--------|
+| `GBP_LOG_DIR` | Directory for both logs |
+| `LOG_FILE` / `GBP_BUILD_LOG_FILE` | Path of the sync / build-status log |
+| `COMMIT_DEPLOY_LOGS=1` | Opt in: copy the logs to `logs/` (gitignored), force-add, commit and push them to the source branch. Off by default. `COMMIT_DEPLOY_LOGS_PUSH=0` commits without pushing. |
+| `GIT_USER_NAME` / `GIT_USER_EMAIL` | Identity for the deploy commits, passed per command with `git -c`. Inside GitHub Actions the default is `github-actions[bot]`; locally your own git identity is used. The scripts never write git config. |
+
+Logs written to `logs/` by older versions of the script are copied into the new location on the first run.
 
 ## Build status log format
 
@@ -60,7 +71,7 @@ timestamp=2026-07-05T07:28:38Z | outcome=success | code=GBP-000 | debug=GBP-SYNC
 | `GBP-VERIFY-006` | `css/casino.css` HTTP 200 |
 | `GBP-FAIL-PUSH-001` | Push non-fast-forward or permissions |
 | `GBP-FAIL-TRAP-001` | Unhandled script error |
-| `GBP-FAIL-WF-001` | Workflow job failure (billing, checkout, etc.) |
+| `GBP-FAIL-WF-001` | Workflow job failure (checkout, runner, etc.) |
 | `GBP-FAIL-VERIFY-001` | Verification step failed |
 
 ### Optional HTTP fields (on verify runs)
@@ -74,7 +85,7 @@ timestamp=2026-07-05T07:28:38Z | outcome=success | code=GBP-000 | debug=GBP-SYNC
 
 ## Sync ping log format
 
-See [`gh-pages-sync.log`](gh-pages-sync.log) — one line per run:
+`gh-pages-sync.log` — one line per run:
 
 ```
 TIMESTAMP | trigger=… | main=SHA | gh-pages=SHA | status=up_to_date|synced | synced=yes|no | changed=N | docs_files=N | url=…
@@ -84,9 +95,10 @@ TIMESTAMP | trigger=… | main=SHA | gh-pages=SHA | status=up_to_date|synced | s
 
 | Script | Role |
 |--------|------|
+| [`scripts/deploy-gh-pages.sh`](../scripts/deploy-gh-pages.sh) | Entry point (`trigger=manual_run`) |
 | [`scripts/sync-gh-pages.sh`](../scripts/sync-gh-pages.sh) | Sync + both logs |
 | [`scripts/verify-gh-pages-live.sh`](../scripts/verify-gh-pages-live.sh) | Live HTTP/content checks only |
-| [`scripts/log-gh-pages-workflow-failure.sh`](../scripts/log-gh-pages-workflow-failure.sh) | Records Actions failures (`GBP-010`) |
+| [`scripts/log-gh-pages-workflow-failure.sh`](../scripts/log-gh-pages-workflow-failure.sh) | Records Actions failures (`GBP-010`) in the log and the job summary |
 | [`scripts/lib/gh-pages-build-log.sh`](../scripts/lib/gh-pages-build-log.sh) | Shared logging helpers and code constants |
 
 ## Live site

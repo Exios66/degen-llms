@@ -1,12 +1,18 @@
 #!/usr/bin/env python3
-"""Render and publish the degen-llms Quarto site to JackJBurleson Posit Connect Cloud.
+"""Render and publish the degen-llms Quarto docs site to Posit Connect Cloud.
 
-Creates a NEW content instance on first run (records id in ``_publish.yml``).
-Later runs update that same id. Never publishes to the PSYCH 755 content id.
+Updates the content id recorded in ``_publish.yml``. As a safety guard it only
+ever updates ids on ``ALLOWED_CONTENT_IDS``; any other id (for example one
+edited into ``_publish.yml`` by mistake) is refused, so other content on the
+same account cannot be overwritten. ``--force-new`` creates a brand-new content
+item instead; add its id to the allowlist before updating it later.
 
 Auth:
-  - env POSIT_CONNECT_CLOUD_ACCESS_TOKEN (+ REFRESH_TOKEN, ACCOUNT_ID), or
+  - env POSIT_CONNECT_CLOUD_REFRESH_TOKEN / ACCESS_TOKEN (+ optional ACCOUNT_ID,
+    ACCOUNT_NAME), or ~/.config/posit-connect-cloud.env with the same keys, or
   - device-code OAuth (prints URL + code; polls until approved)
+
+See dev-notes/posit-publish.md.
 """
 
 from __future__ import annotations
@@ -17,7 +23,6 @@ import json
 import os
 import shutil
 import subprocess
-import sys
 import tarfile
 import time
 import urllib.error
@@ -27,9 +32,10 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 
-ACCOUNT_NAME = "jackjburleson"
-# PSYCH 755 manuscript — never overwrite.
-FORBIDDEN_CONTENT_ID = "019f9a10-ebb9-d1d5-839f-97e794bfd0ca"
+# Posit account to publish under when the login can see several.
+ACCOUNT_NAME = os.environ.get("POSIT_CONNECT_CLOUD_ACCOUNT_NAME", "jackjburleson")
+# The only existing content this script may update: the degen-llms docs site.
+ALLOWED_CONTENT_IDS = frozenset({"019f9a67-d5c9-226b-b6b1-a86d1655be69"})
 DEFAULT_TITLE = "The Mandalay Bay — degen-llms"
 API = "https://api.connect.posit.cloud/v1"
 AUTH_HOST = "login.posit.cloud"
@@ -83,7 +89,7 @@ def device_auth() -> dict:
         {"scope": SCOPE, "client_id": CLIENT_ID},
     )
     _log("=" * 72)
-    _log("AUTHORIZE NOW (Posit Connect Cloud / JackJBurleson)")
+    _log("AUTHORIZE NOW (Posit Connect Cloud)")
     _log("=" * 72)
     _log(f"URL:  {auth['verification_uri_complete']}")
     _log(f"CODE: {auth['user_code']}")
@@ -111,7 +117,7 @@ def device_auth() -> dict:
             raw = e.read().decode()
             try:
                 code = json.loads(raw).get("error", raw)
-            except Exception:
+            except ValueError:
                 code = raw.strip()
             if code == "authorization_pending":
                 time.sleep(interval)
@@ -120,7 +126,7 @@ def device_auth() -> dict:
                 interval += 5
                 time.sleep(interval)
                 continue
-            raise SystemExit(f"OAuth error: {code}")
+            raise SystemExit(f"OAuth error: {code}") from e
 
 
 def refresh_access(refresh_token: str) -> str | None:
@@ -175,7 +181,7 @@ def _load_dotenv_file(path: Path) -> None:
 
 
 def load_tokens() -> str:
-    # Prefer Cursor Environment Secrets; fall back to VM-local dotenv from prior OAuth.
+    # Prefer environment variables; fall back to a local dotenv from a prior OAuth.
     _load_dotenv_file(Path.home() / ".config" / "posit-connect-cloud.env")
     cached = Path("/tmp/posit-tokens.json")
     access = os.environ.get("POSIT_CONNECT_CLOUD_ACCESS_TOKEN")
@@ -245,6 +251,16 @@ def assert_writable_account(access: str) -> str:
     return rows[0]["id"]
 
 
+def assert_allowed_content_id(content_id: str, *, created: frozenset[str] = frozenset()) -> None:
+    """Refuse to touch any content id that is not this project's docs site."""
+    if content_id in ALLOWED_CONTENT_IDS or content_id in created:
+        return
+    raise SystemExit(
+        f"Refusing to publish to content id {content_id!r}: it is not in ALLOWED_CONTENT_IDS "
+        f"in {Path(__file__).name}. Fix _publish.yml or add the id to the allowlist."
+    )
+
+
 def read_publish_yml() -> str | None:
     if not PUBLISH_YML.is_file():
         return None
@@ -311,17 +327,13 @@ def create_content(access: str, account_id: str, title: str) -> dict:
     content_id = created.get("id")
     if not content_id:
         raise SystemExit(f"createContent returned no id: {created}")
-    if content_id == FORBIDDEN_CONTENT_ID:
-        raise SystemExit("Refusing to use forbidden PSYCH 755 content id")
     _log(f"Created NEW content id={content_id}")
+    _log(f"Add {content_id} to ALLOWED_CONTENT_IDS before updating it in a later run.")
     return created
 
 
 def update_content_bundle(access: str, content_id: str) -> dict:
-    if content_id == FORBIDDEN_CONTENT_ID:
-        raise SystemExit(
-            f"Refusing to publish to forbidden PSYCH 755 content id {FORBIDDEN_CONTENT_ID}"
-        )
+    assert_allowed_content_id(content_id)
     updated = api(
         "PATCH",
         f"contents/{content_id}?new_bundle=true",
@@ -334,10 +346,11 @@ def update_content_bundle(access: str, content_id: str) -> dict:
     return updated
 
 
-def upload_and_publish(access: str, content: dict, site: Path) -> dict:
+def upload_and_publish(
+    access: str, content: dict, site: Path, *, created: frozenset[str] = frozenset()
+) -> dict:
     content_id = content["id"]
-    if content_id == FORBIDDEN_CONTENT_ID:
-        raise SystemExit("Refusing forbidden content id")
+    assert_allowed_content_id(content_id, created=created)
 
     rev = content.get("next_revision") or content.get("current_revision") or {}
     upload_url = rev.get("source_bundle_upload_url")
@@ -393,7 +406,9 @@ def upload_and_publish(access: str, content: dict, site: Path) -> dict:
     raise SystemExit("Timed out waiting for publish success")
 
 
-def verify_live(share_url: str, *, expect_substrings: list[str]) -> None:
+def verify_live(
+    share_url: str, *, expect_substrings: list[str], screenshot: Path | None = None
+) -> None:
     req = urllib.request.Request(share_url, headers={"User-Agent": "degen-llms-posit-publish/1.0"})
     with urllib.request.urlopen(req, timeout=60) as r:
         html = r.read().decode("utf-8", "replace")
@@ -404,18 +419,19 @@ def verify_live(share_url: str, *, expect_substrings: list[str]) -> None:
     if missing:
         raise SystemExit(f"Live page missing expected strings: {missing}")
     _log(f"Live verification OK ({len(html)} bytes): {share_url}")
+    if screenshot is None:
+        return
     try:
         from playwright.sync_api import sync_playwright
 
-        art = Path("/opt/cursor/artifacts")
-        art.mkdir(parents=True, exist_ok=True)
+        screenshot.parent.mkdir(parents=True, exist_ok=True)
         with sync_playwright() as p:
             browser = p.chromium.launch(headless=True)
             page = browser.new_page(viewport={"width": 1440, "height": 900})
             page.goto(share_url, wait_until="networkidle", timeout=90000)
-            page.screenshot(path=str(art / "connect-cloud-degen-llms.png"), full_page=False)
+            page.screenshot(path=str(screenshot), full_page=False)
             browser.close()
-        _log(f"Screenshot → {art / 'connect-cloud-degen-llms.png'}")
+        _log(f"Screenshot → {screenshot}")
     except Exception as exc:  # noqa: BLE001
         _log(f"Screenshot skipped: {exc}")
 
@@ -435,7 +451,18 @@ def main(argv: list[str] | None = None) -> int:
         default=[],
         help="Substring that must appear on the live share page (repeatable)",
     )
+    p.add_argument(
+        "--screenshot",
+        type=Path,
+        default=None,
+        help="Save a screenshot of the live share page here (needs Playwright)",
+    )
     args = p.parse_args(argv)
+
+    existing_id = None if args.force_new else read_publish_yml()
+    if existing_id:
+        # Fail fast, before rendering or authenticating.
+        assert_allowed_content_id(existing_id)
 
     if not args.skip_render:
         site = render_site()
@@ -448,40 +475,22 @@ def main(argv: list[str] | None = None) -> int:
     account_id = assert_writable_account(access)
     _log(f"Using account_id={account_id}")
 
-    existing_id = None if args.force_new else read_publish_yml()
-    if existing_id == FORBIDDEN_CONTENT_ID:
-        raise SystemExit("Refusing forbidden PSYCH 755 id found in _publish.yml")
-
+    created: frozenset[str] = frozenset()
     if existing_id:
         _log(f"Updating existing content {existing_id}")
         content = update_content_bundle(access, existing_id)
         content["id"] = existing_id
     else:
         content = create_content(access, account_id, args.title)
+        created = frozenset({content["id"]})
 
-    result = upload_and_publish(access, content, site)
+    result = upload_and_publish(access, content, site, created=created)
     write_publish_yml(result["content_id"], result["ui_url"])
-
-    # Keep site-url in _quarto.yml discoverable after first publish (optional patch).
-    quarto_yml = ROOT / "_quarto.yml"
-    text = quarto_yml.read_text(encoding="utf-8")
-    marker = "  # site-url is set after first Posit publish\n"
-    site_line = f"  site-url: {result['ui_url']}\n"
-    if "site-url:" in text:
-        lines = []
-        for line in text.splitlines(True):
-            if line.strip().startswith("site-url:"):
-                lines.append(site_line)
-            else:
-                lines.append(line)
-        quarto_yml.write_text("".join(lines), encoding="utf-8")
-    elif "repo-url:" in text:
-        quarto_yml.write_text(text.replace("  repo-url:", site_line + "  repo-url:", 1), encoding="utf-8")
-    elif marker in text:
-        quarto_yml.write_text(text.replace(marker, site_line), encoding="utf-8")
+    # _quarto.yml site-url is maintained by hand (the public share URL); this
+    # script deliberately does not rewrite it.
 
     expect = list(args.expect) or ["The Mandalay Bay", "Chip Economy", "Pixel RPG"]
-    verify_live(result["share_url"], expect_substrings=expect)
+    verify_live(result["share_url"], expect_substrings=expect, screenshot=args.screenshot)
 
     out = {**result, "account": ACCOUNT_NAME}
     Path("/tmp/posit-publish-result.json").write_text(json.dumps(out, indent=2, default=str))

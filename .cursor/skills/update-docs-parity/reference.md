@@ -53,9 +53,9 @@ Eight floors, twelve activities, one chip wallet:
 
 | Channel | Truth |
 |---------|-------|
-| GitHub Pages | `main/docs/` → `gh-pages` branch `/docs`; Pages setting **Deploy from branch**; push/schedule **disabled**; prefer `gh-pages-deploy-loop` |
+| GitHub Pages | `main/docs/` → `gh-pages` branch `/docs`; Pages setting **Deploy from branch**; no push/schedule trigger; `bash scripts/deploy-gh-pages.sh` (`gh-pages-deploy-loop`) |
 | GitHub Wiki | `wiki/` → `.wiki.git` via `sync-github-wiki` (manual, no Actions) |
-| Posit Connect | Quarto `_site/` → content id in `_publish.yml`; never PSYCH 755 |
+| Posit Connect | Quarto `_site/` → allowlisted content id in `_publish.yml` |
 
 ## Stale phrases to reject
 
@@ -71,8 +71,10 @@ These should not appear as *current* guidance (About may keep historical “Phas
 | Ongoing — Craps, lottery… | Phase 5 shipped; Ongoing = unshipped polish only |
 | Source: GitHub Actions (Pages) | Deploy from branch → `gh-pages` → `/docs` |
 | hourly / 12-hour Pages cron as live | Disabled; manual + optional `workflow_dispatch` |
-| Prefer sync-gh-pages for new work | Prefer `gh-pages-deploy-loop` |
-| 180+ tests | 200+ (or live count) |
+| sync-gh-pages skill / `.cursor` deploy paths in public docs | `bash scripts/deploy-gh-pages.sh` |
+| 180+ / 200+ tests | Live count from `pytest -q` |
+| PSYCH 755, course ids, Posit account ids, Cursor dashboard URLs | Remove (personal infrastructure) |
+| “manuscript” for the Quarto site | Project docs site |
 
 ## Quarto wiring checklist (new `docs/*.md`)
 

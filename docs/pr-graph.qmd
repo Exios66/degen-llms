@@ -42,7 +42,7 @@ Each node is a GitHub pull request that landed (or is open) against [`Exios66/de
 
 ## Refreshing the data
 
-The snapshot in `docs/assets/pr-graph/pr-data.json` is generated from the GitHub API:
+The snapshot in `docs/assets/pr-graph/pr-data.json` is generated from the GitHub API (through the `gh` CLI when it is signed in, otherwise the public REST API):
 
 ```bash
 python scripts/refresh_pr_graph_data.py

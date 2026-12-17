@@ -1,5 +1,9 @@
 #!/usr/bin/env bash
 # Record a GitHub Actions workflow failure when sync-gh-pages.sh never completes.
+#
+# Appends a GBP-010 line to the local build-status log and, inside GitHub
+# Actions, to the job summary ($GITHUB_STEP_SUMMARY). It does not commit,
+# push, or write git config.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -13,12 +17,6 @@ RUN_ID="${GITHUB_RUN_ID:-local}"
 RUN_ATTEMPT="${GITHUB_RUN_ATTEMPT:-1}"
 JOB_STATUS="${1:-failure}"
 ERROR_MSG="${2:-GitHub Actions job did not complete sync-gh-pages.sh}"
-
-git config user.name "${GIT_USER_NAME:-github-actions[bot]}"
-git config user.email "${GIT_USER_EMAIL:-github-actions[bot]@users.noreply.github.com}"
-
-mkdir -p logs
-touch "$GBP_BUILD_LOG_FILE"
 
 gh_pages_build_log_set "trigger" "$TRIGGER"
 gh_pages_build_log_set "workflow_run_id" "$RUN_ID"
@@ -39,8 +37,6 @@ if [[ -n "$RUN_ID" && "$RUN_ID" != "local" && -f "$GBP_BUILD_LOG_FILE" ]]; then
   fi
 fi
 
-gh_pages_build_log_append "failure" "$GBP_CODE_WORKFLOW_FAILED" "$GBP_DEBUG_FAIL_WORKFLOW" "$ERROR_MSG"
-
-git checkout main 2>/dev/null || git checkout -B main origin/main
-git pull origin main --rebase 2>/dev/null || true
-gh_pages_build_log_commit_to_main main
+LINE="$(gh_pages_build_log_append "failure" "$GBP_CODE_WORKFLOW_FAILED" "$GBP_DEBUG_FAIL_WORKFLOW" "$ERROR_MSG")"
+echo "$LINE"
+gh_pages_step_summary "gh-pages deploy failed (${GBP_CODE_WORKFLOW_FAILED})" "$LINE"

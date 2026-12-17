@@ -1,11 +1,12 @@
 name: Deploy GitHub Pages
 
-# DISABLED: automatic publish (push + schedule) — fails on account billing limits and spams errors.
-# Publish manually instead: bash .cursor/skills/sync-gh-pages/scripts/run-sync.sh
-# Live site: gh-pages branch /docs/ → https://exios66.github.io/degen-llms/
+# Manual only. There is no push or schedule trigger: publish from a local
+# checkout with `bash scripts/deploy-gh-pages.sh`, or run this workflow from
+# the Actions tab (`gh workflow run deploy-gh-pages.yml`).
+# Live site: gh-pages branch /docs/ -> https://exios66.github.io/degen-llms/
+# Deploy logs are written to the job summary; nothing is committed to main.
 
 on:
-  # Optional manual run from Actions tab only (normally use sync-gh-pages skill / run-sync.sh).
   workflow_dispatch:
 
 permissions:
@@ -25,6 +26,10 @@ jobs:
           fetch-depth: 0
           ref: main
 
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
       - name: Full sync docs/ to gh-pages and log build status
         id: sync
         env:
@@ -37,7 +42,7 @@ jobs:
         if: success()
         run: echo "Live at https://exios66.github.io/degen-llms/"
 
-      - name: Log workflow failure to build status log
+      - name: Log workflow failure to the job summary
         if: failure()
         env:
           GITHUB_EVENT_NAME: ${{ github.event_name }}
@@ -49,4 +54,4 @@ jobs:
             exit 0
           fi
           bash scripts/log-gh-pages-workflow-failure.sh failure \
-            "Deploy GitHub Pages workflow failed before or during sync (see Actions run for billing/checkout errors)"
+            "Deploy GitHub Pages workflow failed before or during sync (see the Actions run log)"

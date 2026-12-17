@@ -1,6 +1,14 @@
 #!/usr/bin/env bash
 # Full sync of docs/ from main onto the gh-pages branch for GitHub Pages.
-# Appends to logs/gh-pages-sync.log (sync ping) and logs/gh-pages-build-status.log (outcome + codes).
+#
+# Appends a sync ping to gh-pages-sync.log and the outcome + codes to
+# gh-pages-build-status.log. Both are local-only and live in
+# "$(git rev-parse --git-common-dir)/gh-pages-logs/" (normally
+# .git/gh-pages-logs/) so the gh-pages checkout below cannot clobber them.
+# Override with GBP_LOG_DIR / LOG_FILE / GBP_BUILD_LOG_FILE.
+#
+# Never writes git config and never commits to main by default. Set
+# COMMIT_DEPLOY_LOGS=1 to also commit a copy of the logs to $SOURCE_BRANCH.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -11,7 +19,7 @@ source "$ROOT/scripts/lib/gh-pages-build-log.sh"
 
 SOURCE_BRANCH="${SOURCE_BRANCH:-main}"
 TARGET_BRANCH="${TARGET_BRANCH:-gh-pages}"
-LOG_FILE="${LOG_FILE:-logs/gh-pages-sync.log}"
+LOG_FILE="${LOG_FILE:-$GBP_LOG_DIR/gh-pages-sync.log}"
 SITE_URL="${SITE_URL:-https://exios66.github.io/degen-llms/}"
 TRIGGER="${SYNC_TRIGGER:-${GITHUB_EVENT_NAME:-manual_run}}"
 RUN_ID="${GITHUB_RUN_ID:-}"
@@ -22,22 +30,19 @@ SYNC_DEBUG_CODES=()
 SYNC_ERROR=""
 VERIFY_FAILED=0
 
-git config user.name "${GIT_USER_NAME:-github-actions[bot]}"
-git config user.email "${GIT_USER_EMAIL:-github-actions[bot]@users.noreply.github.com}"
-
-mkdir -p logs
+mkdir -p "$(dirname "$LOG_FILE")" "$(dirname "$GBP_BUILD_LOG_FILE")"
+# One-time carry-over of logs written by older versions of this script to the
+# worktree logs/ folder (now gitignored and clobbered by the gh-pages checkout).
+for legacy in logs/gh-pages-sync.log:"$LOG_FILE" logs/gh-pages-build-status.log:"$GBP_BUILD_LOG_FILE"; do
+  if [[ -f "${legacy%%:*}" && ! -e "${legacy#*:}" ]]; then
+    cp "${legacy%%:*}" "${legacy#*:}"
+  fi
+done
 touch "$LOG_FILE" "$GBP_BUILD_LOG_FILE"
 
+# No-op unless COMMIT_DEPLOY_LOGS=1 (see scripts/lib/gh-pages-build-log.sh).
 commit_logs() {
-  git add "$LOG_FILE" "$GBP_BUILD_LOG_FILE"
-  if git diff --cached --quiet; then
-    echo "Log files unchanged (already recorded)."
-    return 0
-  fi
-  local log_timestamp
-  log_timestamp="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
-  git commit -m "Log gh-pages sync and build status ($log_timestamp)"
-  git push origin "$SOURCE_BRANCH"
+  gh_pages_logs_commit "$SOURCE_BRANCH" "$LOG_FILE" "$GBP_BUILD_LOG_FILE"
 }
 
 record_build_status() {
@@ -124,6 +129,12 @@ if ! git archive "origin/$SOURCE_BRANCH" docs | tar -x -C "$STAGING"; then
 fi
 touch "$STAGING/docs/.nojekyll"
 
+# Publish only the runtime site. Top-level docs/*.md and *.qmd are guide and
+# Quarto sources (rendered on Posit, read on GitHub), not part of the game.
+# Pruning here, before the change diff below, keeps change detection honest.
+find "$STAGING/docs" -maxdepth 1 -type f \( -name '*.md' -o -name '*.qmd' \) -delete
+rm -rf "$STAGING/docs/audits"
+
 # Bundle entry points so the site boots from a handful of requests. Source
 # modules ship as before; on bundler failure fall back to the unbundled tree.
 if bash "$ROOT/scripts/build-site-bundles.sh" "$STAGING/docs"; then
@@ -182,7 +193,9 @@ else
   touch docs/.nojekyll
 
   git add -A docs/
-  if ! git commit -m "Sync gh-pages/docs/ from $SOURCE_BRANCH ($MAIN_SHA_SHORT)
+  # Older syncs left a logs/ folder on gh-pages; deploy logs are local-only now.
+  git rm -r -q --ignore-unmatch logs >/dev/null
+  if ! gbp_git_commit -m "Sync gh-pages/docs/ from $SOURCE_BRANCH ($MAIN_SHA_SHORT)
 
 Casino CSS, slot skins, horse sprites, hotel/RPG assets, and worldbuilding
 content mirrored from main docs/.
@@ -219,6 +232,7 @@ gh_pages_build_log_set "docs_files" "$MAIN_FILE_COUNT"
 LOG_LINE="$TIMESTAMP | trigger=$TRIGGER | main=$MAIN_SHA_SHORT | gh-pages=$GH_SHA_SHORT | status=$STATUS | synced=$SYNCED | changed=$CHANGED_FILES | docs_files=$MAIN_FILE_COUNT | url=$SITE_URL"
 echo "$LOG_LINE" >> "$LOG_FILE"
 echo "$LOG_LINE"
+gh_pages_step_summary "gh-pages sync" "$LOG_LINE"
 
 trap - ERR
 
@@ -237,6 +251,9 @@ else
   record_build_status "success" "$GBP_CODE_SUCCESS" "$VERIFY_DEBUG" ""
 fi
 
+gh_pages_step_summary "gh-pages build status" "$(tail -n 1 "$GBP_BUILD_LOG_FILE")"
 commit_logs
+echo "Logs: $LOG_FILE"
+echo "      $GBP_BUILD_LOG_FILE"
 echo "Live site: $SITE_URL"
 exit "$VERIFY_FAILED"

@@ -11,15 +11,17 @@
 #   twine upload dist/mandalay-bay/*
 
 [build-system]
-requires = ["setuptools>=68"]
+# setuptools 77+ is needed for the SPDX `license` string and `license-files`.
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "mandalay-bay"
-version = "1.0.0"
-description = "The Mandalay Bay — digital resort CLI (tables, craps, slots, lottery, sportsbook, trading, racing, hotel, pool, rewards)"
+version = "1.3.0"
+description = "The Mandalay Bay — satirical Las Vegas resort CLI (tables, craps, slots, lottery, sportsbook, trading, racing, hotel, pool, rewards)"
 readme = "mandalay_bay/README.md"
 license = "MIT"
+license-files = ["LICENSE"]
 requires-python = ">=3.11"
 authors = [
   { name = "Jack J. Burleson", email = "jackjburleson@users.noreply.github.com" },

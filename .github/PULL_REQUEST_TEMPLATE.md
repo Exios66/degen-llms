@@ -21,7 +21,7 @@
 ## Test plan
 
 - [ ] `python3 -m pytest -q` (or scoped tests for this change)
-- [ ] `ruff check mandalay_bay blackjack poker tests`
+- [ ] `ruff check .`
 - [ ] Web/RPG changes: `node scripts/validate-docs-imports.mjs`, the `scripts/smoke-test-*.mjs` / `scripts/test-*-regressions.mjs` loop, and the browser suites (`smoke-test-web.py`, `test-terminal-browser-regressions.py`, `test-web-interaction-gaps.py`, `smoke-test-site-bundle.py`)
 - [ ] Packaging changes: `python3 scripts/smoke-test-packages.py` (needs `build` and `setuptools>=77`)
 - [ ] Manual check of affected surface(s) above

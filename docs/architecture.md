@@ -86,8 +86,8 @@ flowchart LR
 
 The exceptions are the four bespoke "battle screens" the RPG draws itself
 because they read better in-world: blackjack, hold'em, roulette, and the House
-of Blues rhythm minigame. They still route bet entry through the shared stake
-picker. See the [Pixel RPG GDD](rpg/GDD.md) for the overworld side.
+of Blues rhythm minigame. The three table games still route bet entry through
+the shared stake picker; the rhythm minigame takes no stake. See the [Pixel RPG GDD](rpg/GDD.md) for the overworld side.
 
 Anything genuinely new belongs in `docs/js/` first, with the RPG consuming it —
 never the reverse.

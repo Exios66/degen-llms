@@ -9,7 +9,7 @@ pip install -e ".[dev]"                 # pytest + ruff
 python3 -m pytest -q                    # all Python tests
 python3 -m pytest tests/test_casino_chips.py -v
 python3 -m pytest -k navigation -v
-ruff check mandalay_bay blackjack poker tests
+ruff check .                            # rules and excludes in pyproject.toml
 ```
 
 Browser engine, wiring, and RPG data regressions run under Node, without a browser:
@@ -41,12 +41,10 @@ To verify both distributable wheels, install `build` and `setuptools>=77`, then 
 
 | Job | What it runs |
 |-----|--------------|
-| **lint** | `ruff check mandalay_bay blackjack poker tests` (rules in `pyproject.toml`) |
+| **lint** | `ruff check .` (rules and excludes in `pyproject.toml`) |
 | **python** | `pytest -q` on Python 3.11, 3.12, and 3.13, with Node 22 so the cross-engine parity tests run |
 | **packages** | `scripts/smoke-test-packages.py` |
-| **web** | `validate-docs-imports.mjs`, every Node smoke/regression script, then `smoke-test-web.py`, `test-terminal-browser-regressions.py`, `test-web-interaction-gaps.py`, and `smoke-test-site-bundle.py` |
-
-`test-rpg-browser-regressions.py` is not in CI yet; run it locally after RPG changes.
+| **web** | `validate-docs-imports.mjs`, a generated-data drift check (reruns the `_author_*.py` generators and `export_slots_catalog.mjs` and fails if the committed JSON changes), every Node smoke/regression script, then `smoke-test-web.py`, `test-terminal-browser-regressions.py`, `test-web-interaction-gaps.py`, `test-rpg-browser-regressions.py`, and `smoke-test-site-bundle.py` |
 
 ## Python test suite (`tests/`)
 

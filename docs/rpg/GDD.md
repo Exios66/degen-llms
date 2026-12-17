@@ -199,16 +199,23 @@ screens; the rest are RPG panels (the Rewards Phone opens the phone overlay).
 **Trainer Card and wardrobe** — `T` (or START → Trainer Card) shows the guest's
 portrait, guest type and perk, reputation and progress. "Change outfit" opens
 the character creator as a wardrobe: skin, hair and outfit only. The guest type
-is fixed at check-in so perks cannot be swapped around.
+is fixed at check-in so perks cannot be swapped around. A save that never chose
+one (for example a terminal slot that skipped the creator) can pick it in the
+wardrobe once; after that it is locked like everyone else's.
 
 **Guest types (perks)** — chosen once in the character creator and recorded as
 `rpg.archetypeChosen`. Weekend Warrior: +10% on the first winning slot spin
 (once per save). High Roller: High Limit salon at 5,000 chips instead of
-10,000. Convention Goer: +10% bonus chips on every cashier buy-in. Local: the
+10,000. Convention Goer: +10% bonus chips on cashier buy-ins of new money
+(outside funds, or bank money beyond what was cashed out from the floor, so a
+cash-out and buy-back round trip earns nothing). Local: the
 back-hall shortcut into the staff corridor. The rules live in
 `docs/js/archetype-perks.js` and are applied by the shared slots, cashier and
 venue code, but only for an archetype chosen in the RPG; a terminal-only
 session (whose `rpg` blob carries the default `weekend_warrior`) gets no perk.
+A save that enters the overworld with `archetypeChosen` unset records it once
+(`settleArchetypeChoice` in `SaveAdapter.js`): `true` only for pre-flag saves
+that had already explored, otherwise `false`.
 
 **Line-of-sight challengers** — an NPC with `sight: { dir, range }` notices you
 entering its cone, walks over, plays its `challengeDialogueId`, and drops

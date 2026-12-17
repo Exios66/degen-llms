@@ -18,7 +18,7 @@ A bug-sweep and performance release for the live site (#158–#161), followed by
 - **Pit-boss comps** on the CLI, web terminal and RPG after a losing sitting at blackjack, hold'em, roulette, craps or slots, capped at the loss and booked as a `comp` transaction
 - **Interactive Velvet Ledger minigames** in the CLI, plus web-matching make-it-rain tip-back odds
 - **Credits footer, social preview cards and web manifest** for the live site; `CREDITS.md` for third-party assets, fonts and libraries
-- **Tests** — scripted CLI menu walks, a Python/JS cross-engine parity test, `scripts/test-rpg-browser-regressions.py`, semantic RPG world checks, and CI jobs for lint (ruff), Python 3.11–3.13, packaging, and every Node and Playwright suite
+- **Tests** — scripted CLI menu walks, a Python/JS cross-engine parity test, `scripts/test-rpg-browser-regressions.py`, semantic RPG world checks, and CI jobs for lint (`ruff check .`), Python 3.11–3.13, packaging, a generated-data drift check, and every Node and Playwright suite (including the RPG browser regressions)
 - **Docs** — `scripts/README.md` script index, `dev-notes/` for maintainer notes, fresh chrome-free screenshots in `docs/assets/screenshots/` and the wiki, and a portfolio-style README
 
 ### Changed
@@ -30,7 +30,7 @@ A bug-sweep and performance release for the live site (#158–#161), followed by
 - **CLI flags** — bad `--slot` / `--new-save` / `--save-label` use exit 2; `--ascii` covers all output and turns on automatically for non-UTF-8 terminals; `blackjack --rounds N` auto-plays basic strategy
 - **Shared rules** — half-up rounding to match JavaScript, matching salon and room-upgrade rules, and aligned activity blurbs and comp effects across Python and JS
 - **Quarto docs site** reframed as project documentation with the web-terminal palette
-- **Repository hygiene** — deploy logs stay local (opt-in commit), deploy scripts no longer write git config, audits and maintainer notes moved to `dev-notes/`, unused `uv.lock` removed, package metadata completed (SPDX license, URLs, classifiers)
+- **Repository hygiene** — deploy logs stay local (opt-in commit), deploy scripts no longer write git config, the Posit publish script caches OAuth tokens in a private `~/.config` file instead of `/tmp`, audits and maintainer notes moved to `dev-notes/`, unused `uv.lock` removed, package metadata completed (SPDX license, URLs, classifiers)
 
 ### Fixed
 

@@ -42,7 +42,7 @@ Authentication, in order of preference:
 2. A local dotenv file at `~/.config/posit-connect-cloud.env` (mode `600`) with the same keys.
 3. Device-code OAuth: the script prints a URL and code and waits for approval.
 
-Tokens are cached in `/tmp/posit-tokens.json`. Never commit tokens.
+After a refresh or device login the script caches the token response in `~/.config/posit-connect-cloud/tokens.json` (or under `$XDG_CONFIG_HOME`), readable only by you (file `600`, directory `700`). Never commit tokens.
 
 ## Verify
 

@@ -448,7 +448,7 @@ than reimplementing them. (CLI saves are separate.)
 |------------|------|
 | Weekend Warrior | +10% on your first winning slot spin (once per save) |
 | High Roller | The High Limit Salon opens at 5,000 chips instead of 10,000 |
-| Convention Goer | +10% bonus chips on every cashier buy-in |
+| Convention Goer | +10% bonus chips on cashier buy-ins of new money (not chips recycled from the bank) |
 | Local | The back-hall shortcut into the staff corridor |
 
 ### Controls

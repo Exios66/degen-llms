@@ -45,7 +45,7 @@ hair, and outfit only.
 |-----------|--------|------|
 | `weekend_warrior` | Default tourist | +10% on the first winning slot spin (once per save) |
 | `high_roller` | Whale energy | High Limit Salon opens at 5,000 chips instead of 10,000 |
-| `convention_goer` | Badge and lanyard | +10% bonus chips on every cashier buy-in |
+| `convention_goer` | Badge and lanyard | +10% bonus chips on cashier buy-ins of new money (not chips recycled from the bank) |
 | `local` | Knows the shortcuts | Back-hall shortcut into the staff corridor |
 
 Perks apply only to a guest type chosen in the RPG; the rules live in

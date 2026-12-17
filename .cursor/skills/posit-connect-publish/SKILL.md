@@ -49,7 +49,7 @@ If none are set, the script reads `~/.config/posit-connect-cloud.env` (mode `600
 ```bash
 python scripts/publish_posit_degen_llms.py --skip-render
 # prints https://login.posit.cloud/oauth/device?user_code=…
-# on success writes /tmp/posit-tokens.json
+# on success caches tokens in ~/.config/posit-connect-cloud/tokens.json (0600)
 ```
 
 Never print or commit token values.

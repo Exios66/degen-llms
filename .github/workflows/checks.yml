@@ -22,9 +22,9 @@ jobs:
         with:
           python-version: "3.13"
       - run: python -m pip install "ruff>=0.6"
-      # Rules come from [tool.ruff] in pyproject.toml (F, E9, B, UP).
+      # Rules and excludes come from [tool.ruff] in pyproject.toml (F, E9, B, UP).
       - name: Ruff
-        run: ruff check mandalay_bay blackjack poker tests
+        run: ruff check .
 
   python:
     runs-on: ubuntu-latest
@@ -70,6 +70,17 @@ jobs:
       - name: Validate docs/js imports
         run: node scripts/validate-docs-imports.mjs
 
+      # The generators are deterministic: regenerating must not change the committed data.
+      - name: Generated data is up to date
+        run: |
+          python scripts/_author_maps.py
+          python scripts/_author_dialogue.py
+          python scripts/_author_market_scenarios.py
+          node scripts/export_slots_catalog.mjs
+          paths="docs/rpg/js/data docs/data mandalay_bay/data"
+          git diff --stat -- $paths
+          test -z "$(git status --porcelain -- $paths)"
+
       - name: Node game, world, and terminal regression checks
         run: |
           for script in scripts/smoke-test-*.mjs scripts/test-*-regressions.mjs; do
@@ -90,6 +101,9 @@ jobs:
 
       - name: Web interaction gap regressions
         run: python scripts/test-web-interaction-gaps.py
+
+      - name: RPG browser regressions
+        run: python scripts/test-rpg-browser-regressions.py
 
       - name: Bundled site smoke (esbuild via npx)
         run: python scripts/smoke-test-site-bundle.py

@@ -10,7 +10,7 @@
 [![Checks](https://github.com/Exios66/degen-llms/actions/workflows/checks.yml/badge.svg?branch=main)](https://github.com/Exios66/degen-llms/actions/workflows/checks.yml)
 -->
 
-You check into a parody Mandalay Bay with a pile of chips and no plan. Play eight casino floors, rent a room, work the pool and the bars, climb a loyalty program, and walk the whole property as a top-down pixel RPG. I built it as a side project to see how far one rules engine could stretch. The Python version is the reference, a vanilla-JS port runs it in the browser, and a Phaser 3 overworld reuses the browser's casino screens instead of rebuilding them.
+You check into a parody Mandalay Bay with a pile of chips and no plan. Play eight casino floors, rent a room, work the pool and the bars, climb a loyalty program, and walk the whole property as a top-down pixel RPG. I built it as a side project to see how far one rules engine could stretch. The rules are implemented twice, in Python for the CLI and in vanilla JS for the browser, and kept in step by cross-engine parity tests; a Phaser 3 overworld reuses the browser's casino screens instead of rebuilding them.
 
 <sub>The repository is named `degen-llms`; the project is a game and contains no LLM or AI code.</sub>
 
@@ -51,7 +51,7 @@ More captures: [`docs/assets/screenshots/`](docs/assets/screenshots/) and the [w
 
 ## Highlights
 
-- **One rule set, three front ends.** Python ([`mandalay_bay/`](mandalay_bay/), [`blackjack/`](blackjack/), [`poker/`](poker/)) is the reference implementation. The browser runs a vanilla ES-module port ([`docs/js/`](docs/js/)). A cross-engine test loads the JS in Node and checks activities, slot machines, rewards tiers, stake tiers, comps and payout constants against Python, and the shared JSON/CSV data files must stay byte-identical.
+- **One rule set, three front ends.** The rules exist twice: in Python for the CLI ([`mandalay_bay/`](mandalay_bay/), [`blackjack/`](blackjack/), [`poker/`](poker/)) and as vanilla ES modules for the browser ([`docs/js/`](docs/js/)). Neither is a mirror of the other: the slot catalog, for example, is authored in JS and exported to Python. A cross-engine test loads the JS in Node and checks activities, slot machines, rewards tiers, stake tiers, comps and payout constants against Python, and the shared JSON/CSV data files must stay byte-identical.
 - **The RPG reuses the terminal's screens.** Walk up to a cage, a slot bank or the front desk in the Phaser 3 overworld and the web terminal's own renderer mounts inside an encounter panel. Rules and UI code are shared, so the two surfaces cannot drift. Blackjack, hold'em, roulette and a rhythm minigame get their own in-world "battle" screens.
 - **All pixel art is drawn in code.** Tiles, furniture and character sprites (with faces and a three-frame walk) are pixel grids in [`TextureFactory.js`](docs/rpg/js/systems/TextureFactory.js), drawn at runtime. The RPG ships no sprite sheets. Maps, NPCs and dialogue are JSON produced by deterministic Python generators.
 - **Honest randomness.** Every roll that moves chips uses an OS-backed CSPRNG: `secrets.SystemRandom` in Python and `crypto.getRandomValues` in the browser. A lint step limits `Math.random` to an allowlist of cosmetic effects such as particles and screen shake.
@@ -100,7 +100,7 @@ Design notes: [`docs/rpg/GDD.md`](docs/rpg/GDD.md).
 
 ```mermaid
 flowchart LR
-    subgraph PY["Python (reference rules)"]
+    subgraph PY["Python CLI rules"]
         CLI["mandalay-bay CLI<br/>mandalay_bay/ hub + activities"]
         ENG["blackjack/ and poker/ engines"]
         CLI --> ENG
@@ -175,7 +175,7 @@ degen-llms/
 ```bash
 python3 -m pip install -e ".[dev]"          # pytest + ruff
 python3 -m pytest -q
-ruff check mandalay_bay blackjack poker tests
+ruff check .
 
 node scripts/validate-docs-imports.mjs
 for f in scripts/smoke-test-*.mjs scripts/test-*-regressions.mjs; do node "$f" || break; done
@@ -184,7 +184,7 @@ pip install playwright && python -m playwright install chromium
 python3 scripts/smoke-test-web.py           # plus the other browser suites in scripts/README.md
 ```
 
-[`scripts/README.md`](scripts/README.md) lists every suite and tool and marks what CI runs. The Checks workflow lints, runs pytest on Python 3.11–3.13, builds both packages, and runs the Node and Playwright suites. The live site is the `docs/` folder mirrored to the `gh-pages` branch by `bash scripts/deploy-gh-pages.sh`. Maintainer notes on deploys and the docs site are in [`dev-notes/`](dev-notes/README.md). Besides the custom `404.html`, the site ships `maintenance.html` and `offline.html` for manual use (nothing switches to them automatically).
+[`scripts/README.md`](scripts/README.md) lists every suite and tool and marks what CI runs. The Checks workflow lints, runs pytest on Python 3.11–3.13, builds both packages, checks that the generated game data is current, and runs the Node and Playwright suites. The live site is the `docs/` folder mirrored to the `gh-pages` branch by `bash scripts/deploy-gh-pages.sh`. Maintainer notes on deploys and the docs site are in [`dev-notes/`](dev-notes/README.md). Besides the custom `404.html`, the site ships `maintenance.html` and `offline.html` for manual use (nothing switches to them automatically).
 
 ## Disclaimer
 

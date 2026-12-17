@@ -110,7 +110,7 @@ See [[RNG-and-Fairness]].
 
 ```bash
 python3 -m pytest -q                         # 490+ Python tests
-ruff check mandalay_bay blackjack poker tests
+ruff check .
 node scripts/validate-docs-imports.mjs
 for script in scripts/smoke-test-*.mjs scripts/test-*-regressions.mjs; do node "$script" || exit 1; done
 python3 scripts/smoke-test-web.py            # Playwright; also test-terminal-browser-regressions.py,
@@ -118,7 +118,7 @@ python3 scripts/smoke-test-web.py            # Playwright; also test-terminal-br
                                              # test-rpg-browser-regressions.py
 ```
 
-CI (`.github/workflows/checks.yml`) runs ruff, pytest on Python 3.11–3.13 (with Node, so the cross-engine parity tests run), the package smoke test, and the Node and Playwright web suites. See [Testing](https://github.com/Exios66/degen-llms/blob/main/docs/testing.md) for the suite map.
+CI (`.github/workflows/checks.yml`) runs ruff, pytest on Python 3.11–3.13 (with Node, so the cross-engine parity tests run), the package smoke test, a generated-data drift check, and the Node and Playwright web suites (including the RPG browser regressions). See [Testing](https://github.com/Exios66/degen-llms/blob/main/docs/testing.md) for the suite map.
 
 ### Deterministic RNG in tests
 

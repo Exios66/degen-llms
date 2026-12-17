@@ -11,6 +11,9 @@ Auth:
   - env POSIT_CONNECT_CLOUD_REFRESH_TOKEN / ACCESS_TOKEN (+ optional ACCOUNT_ID,
     ACCOUNT_NAME), or ~/.config/posit-connect-cloud.env with the same keys, or
   - device-code OAuth (prints URL + code; polls until approved)
+Tokens from a refresh or OAuth are cached in
+``$XDG_CONFIG_HOME/posit-connect-cloud/tokens.json`` (default ``~/.config``),
+mode 0600 in a 0700 directory.
 
 See dev-notes/posit-publish.md.
 """
@@ -42,6 +45,12 @@ AUTH_HOST = "login.posit.cloud"
 CLIENT_ID = "quarto-cli"
 SCOPE = "vivid"
 PUBLISH_YML = ROOT / "_publish.yml"
+# OAuth tokens are cached per user (0700 dir, 0600 file), never in shared /tmp.
+TOKEN_CACHE = (
+    Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config")
+    / "posit-connect-cloud"
+    / "tokens.json"
+)
 
 
 def _log(msg: str) -> None:
@@ -83,6 +92,20 @@ def post_form(url: str, data: dict[str, str]) -> dict:
         return json.loads(r.read().decode())
 
 
+def save_tokens(tok: dict, path: Path | None = None) -> Path:
+    """Write the token response readable by the current user only."""
+    path = path or TOKEN_CACHE
+    path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+    os.chmod(path.parent, 0o700)
+    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    try:
+        os.fchmod(fd, 0o600)  # O_CREAT's mode does not apply to an existing file
+        os.write(fd, json.dumps(tok, indent=2).encode("utf-8"))
+    finally:
+        os.close(fd)
+    return path
+
+
 def device_auth() -> dict:
     auth = post_form(
         f"https://{AUTH_HOST}/oauth/device/authorize",
@@ -111,7 +134,7 @@ def device_auth() -> dict:
                 },
             )
             _log(f"Authorized after {time.time() - start:.0f}s")
-            Path("/tmp/posit-tokens.json").write_text(json.dumps(tok, indent=2), encoding="utf-8")
+            save_tokens(tok)
             return tok
         except urllib.error.HTTPError as e:
             raw = e.read().decode()
@@ -144,7 +167,7 @@ def refresh_access(refresh_token: str) -> str | None:
     except urllib.error.HTTPError as e:
         _log(f"Refresh token rejected ({e.code}); falling back")
         return None
-    Path("/tmp/posit-tokens.json").write_text(json.dumps(tok, indent=2), encoding="utf-8")
+    save_tokens(tok)
     return tok.get("access_token")
 
 
@@ -183,14 +206,14 @@ def _load_dotenv_file(path: Path) -> None:
 def load_tokens() -> str:
     # Prefer environment variables; fall back to a local dotenv from a prior OAuth.
     _load_dotenv_file(Path.home() / ".config" / "posit-connect-cloud.env")
-    cached = Path("/tmp/posit-tokens.json")
+    cached = TOKEN_CACHE
     access = os.environ.get("POSIT_CONNECT_CLOUD_ACCESS_TOKEN")
     if access and usable(access):
         _log("Using POSIT_CONNECT_CLOUD_ACCESS_TOKEN")
         return access
     for source, refresh in (
         ("POSIT_CONNECT_CLOUD_REFRESH_TOKEN", os.environ.get("POSIT_CONNECT_CLOUD_REFRESH_TOKEN")),
-        ("/tmp/posit-tokens.json", _cached_refresh(cached)),
+        (str(cached), _cached_refresh(cached)),
     ):
         if not refresh:
             continue
@@ -201,7 +224,7 @@ def load_tokens() -> str:
     if cached.is_file():
         tok = json.loads(cached.read_text(encoding="utf-8"))
         if tok.get("access_token") and usable(tok["access_token"]):
-            _log("Using /tmp/posit-tokens.json")
+            _log(f"Using {cached}")
             return tok["access_token"]
     return device_auth()["access_token"]
 

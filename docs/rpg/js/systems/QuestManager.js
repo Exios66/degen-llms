@@ -2,6 +2,7 @@ import { ensurePoolComplex } from "../../../js/pool-complex.js";
 import { ensureHotel } from "../../../js/hotel.js";
 import { ensureRoomAmenities } from "../../../js/room-amenities.js";
 import { barForDrink, ensureAmenities } from "../../../js/casino-amenities.js";
+import { ensureBar, getBarVenueById } from "../../../js/bar.js";
 import { getResortCompletion } from "../../../js/resort-completion.js";
 import { DEALER_ROSTER } from "../../../js/dealers.js";
 import { dexProgress, hasDexEntry, syncDexFromSession } from "./Dex.js";
@@ -9,8 +10,27 @@ import { dexProgress, hasDexEntry, syncDexFromSession } from "./Dex.js";
 /** Fallback registry used when js/data/quests.json cannot be fetched. */
 export const QUEST_DEFS = {
   shark_photos: { label: "Shark Reef Photographer", target: 5, autoStart: true },
-  dana_lucky_hand: { label: "Lucky Hand", target: 1, autoStart: true },
+  dana_lucky_hand: { label: "First Hand at the Pit", target: 1, autoStart: true },
 };
+
+/**
+ * Distinct bars the guest has ordered at, for the Bar Crawl quest. Every bar
+ * venue (Betty's, Skyfall, the beach club, the casino lounges, ...) logs to
+ * the per-venue ledger in bar.js; older saves only have casino-lounge drink
+ * ids in amenities.barOrders, so those are folded in to keep their progress.
+ */
+export function barsVisitedCount(session, amenities = ensureAmenities(session)) {
+  const visited = new Set(
+    Object.entries(ensureBar(session).venueVisits ?? {})
+      .filter(([venueId, count]) => count > 0 && getBarVenueById(venueId))
+      .map(([venueId]) => venueId),
+  );
+  for (const drinkId of amenities.barOrders ?? []) {
+    const id = barForDrink(drinkId)?.id;
+    if (id) visited.add(id);
+  }
+  return visited.size;
+}
 
 /**
  * Quest tracker over `rpg.quests`, backed by the js/data/quests.json registry.
@@ -156,10 +176,7 @@ export class QuestManager {
 
     const amenities = ensureAmenities(session);
     this.setProgress("sky_bridge_haul", amenities.purchasedItems?.length ?? 0);
-    const barsVisited = new Set(
-      (amenities.barOrders ?? []).map((drinkId) => barForDrink(drinkId)?.id).filter(Boolean)
-    );
-    this.setProgress("bar_crawl", barsVisited.size);
+    this.setProgress("bar_crawl", barsVisitedCount(session, amenities));
 
     this.setProgress("jackpot_hunt", dexProgress(session, "slots").found);
     // "Meet the Pit" counts the seven rotating dealers, not the wider staff

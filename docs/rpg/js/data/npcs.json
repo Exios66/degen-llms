@@ -711,7 +711,7 @@
       "x": 7,
       "y": 5,
       "sprite": "npc_silver",
-      "dialogueId": "tourist_tina",
+      "dialogueId": "neighbor_ned_greet",
       "direction": "right"
     },
     {
@@ -720,7 +720,7 @@
       "x": 23,
       "y": 5,
       "sprite": "npc_pink",
-      "dialogueId": "tourist_tina",
+      "dialogueId": "neighbor_nora_greet",
       "direction": "left"
     }
   ],

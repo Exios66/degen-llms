@@ -216,12 +216,6 @@ export function validateMegaPicks(
   return null;
 }
 
-export function parsePickInput(raw, digits) {
-  const cleaned = String(raw ?? "").replace(/\D/g, "");
-  if (cleaned.length !== digits) return null;
-  return cleaned.split("").map((ch) => Number(ch));
-}
-
 export function resolvePick3(picks, price = 2, { ticketId = "pick3" } = {}) {
   const meta = TICKET_TYPES[ticketId];
   const draw = drawDigits(3);

@@ -1,3 +1,4 @@
+import { secureRandom, secureRandomInt } from "./secure-random.js";
 import { attachRewardsToSession } from "./rewards.js";
 import { attachHotelToSession } from "./hotel.js";
 import { attachAmenitiesToSession } from "./casino-amenities.js";
@@ -94,17 +95,34 @@ export function migrateRpgState(rpg, legacyRpgData = null) {
   return merged;
 }
 
-/** True when a slot already has meaningful pixel-RPG progress. */
+/**
+ * A save from before `archetypeChosen` existed whose guest type differs from
+ * the `weekend_warrior` sprite default that defaultRpgState() fills in for
+ * every session. Only the character creator (or `?archetype=`) sets another
+ * one, so it was an explicit pick.
+ */
+export function hasLegacyArchetypePick(rpg) {
+  return Boolean(rpg && rpg.archetypeChosen == null && rpg.archetype
+    && rpg.archetype !== defaultRpgState().archetype);
+}
+
+/**
+ * True when a slot already has meaningful pixel-RPG progress.
+ *
+ * A blob's default archetype and flags alone don't count: defaultRpgState()
+ * fills in the archetype for every session, and terminal screens (club, bank,
+ * rewards, phone contacts, arcade) set `rpg.flags` without ever entering the
+ * overworld. Such a slot still runs the character creator on its first RPG visit.
+ */
 export function hasRpgProgress(rpg) {
   if (!rpg) return false;
-  if (rpg.archetype) return true;
+  if (rpg.archetypeChosen === true || hasLegacyArchetypePick(rpg)) return true;
   const visits = rpg.mapVisits && Object.keys(rpg.mapVisits).length > 0;
   const eggs = rpg.eggs && Object.keys(rpg.eggs).length > 0;
-  const flags = rpg.flags && Object.keys(rpg.flags).length > 0;
   const quests = rpg.quests && Object.values(rpg.quests).some(
     (q) => q?.complete || (q?.progress ?? 0) > 0,
   );
-  return visits || eggs || flags || quests;
+  return Boolean(visits || eggs || quests);
 }
 
 /** True when the session has casino-terminal progress worth carrying into RPG. */
@@ -157,6 +175,8 @@ export const TransactionKind = {
   WIN: "win",
   PUSH: "push",
   REFUND: "refund",
+  /** Promotional chips (pit-boss free play): not a win, not a buy-in. */
+  COMP: "comp",
 };
 
 export function fmtChips(amount) {
@@ -169,12 +189,7 @@ export function signedChips(value) {
   return fmtChips(0);
 }
 
-export function secureRandomInt(min, max) {
-  const range = max - min + 1;
-  const buf = new Uint32Array(1);
-  crypto.getRandomValues(buf);
-  return min + (buf[0] % range);
-}
+export { secureRandom, secureRandomInt };
 
 export function fisherYatesShuffle(arr) {
   for (let i = arr.length - 1; i > 0; i--) {
@@ -669,7 +684,7 @@ export const ACTIVITIES = {
     name: "Texas Hold'em",
     floor: "Table Games",
     minBet: 10,
-    description: "Full Hold'em vs AI opponents — pre-flop through showdown with UCI hand rankings.",
+    description: "No-limit Hold'em vs 4 AI opponents — full streets through showdown.",
   },
   roulette: {
     id: "roulette",
@@ -690,14 +705,14 @@ export const ACTIVITIES = {
     name: "Mandalay Bay Slots",
     floor: "Slot Machines",
     minBet: 1,
-    description: "Nearly 1,000 reel games from penny slots to high-limit progressives.",
+    description: "37 three-reel and video cabinets, from penny slots to linked progressives.",
   },
   lottery: {
     id: "lottery",
     name: "Mandalay Lottery",
     floor: "Lottery Counter",
     minBet: 2,
-    description: "Pick 3/4, Mega jackpot draws, and instant scratchers.",
+    description: "Pick 3/4, Mega/Powerball jackpot draws, and instant scratchers.",
   },
   sportsbook: {
     id: "sportsbook",

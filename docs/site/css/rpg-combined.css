@@ -651,6 +651,106 @@ body {
   font-size: 0.8rem;
 }
 
+.footer-note a {
+  color: var(--cyan);
+}
+
+/* Project credits strip (save library, hub, farewell). */
+.site-credits {
+  margin: 1.5rem auto 0;
+  padding-top: 0.9rem;
+  border-top: 1px dashed var(--border);
+  text-align: center;
+  font-size: 0.8rem;
+  color: var(--dim);
+}
+
+.site-credits p {
+  margin: 0.25rem 0;
+}
+
+.site-credits-links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.25rem 1rem;
+  margin: 0.35rem 0;
+}
+
+.site-credits-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2rem;
+  padding: 0 0.25rem;
+  color: var(--cyan);
+  font: inherit;
+  text-decoration: underline;
+  text-decoration-color: var(--cyan-dim);
+  text-underline-offset: 0.2em;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+.site-credits-link:hover,
+.site-credits-link:focus-visible {
+  color: var(--yellow);
+  outline: 1px solid var(--cyan-dim);
+  outline-offset: 2px;
+}
+
+.site-credits-disclaimer {
+  /* Own grey (not --dim) so the small print still clears WCAG AA (~6:1 on --bg). */
+  color: #8b95a1;
+  font-size: 0.72rem;
+}
+
+.key-hint {
+  margin: 0.25rem 0 0;
+  font-size: 0.8rem;
+  text-align: center;
+}
+
+@media (pointer: coarse) {
+  .key-hint {
+    display: none;
+  }
+}
+
+.deep-link-hint {
+  text-transform: none;
+}
+
+/* Casino Guide — collapsible help sections. */
+.casino-guide .guide-section {
+  margin: 0.5rem 0;
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  background: var(--bg-input);
+}
+
+.casino-guide .guide-summary {
+  padding: 0.55rem 0.75rem;
+  color: var(--yellow);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.casino-guide .guide-summary:focus-visible {
+  outline: 1px solid var(--cyan);
+  outline-offset: -1px;
+}
+
+.casino-guide .guide-lines {
+  margin: 0 0 0.6rem;
+  padding: 0 0.9rem 0 2rem;
+  line-height: 1.55;
+}
+
+.casino-guide .guide-lines li {
+  margin: 0.3rem 0;
+}
+
 .loading-screen {
   text-align: center;
   padding: 3rem 1rem;
@@ -2140,11 +2240,15 @@ body {
   100% { transform: translateX(0); }
 }
 
+/* Table-family readout, not navigation: flat labels so it never reads as tabs. */
 .machine-game-nav {
   display: flex;
-  gap: 0.35rem;
+  flex-wrap: wrap;
+  gap: 0.15rem;
   margin: 0.5rem 0 0.75rem;
   justify-content: center;
+  align-items: baseline;
+  user-select: none;
 }
 
 .machine-game-tab {
@@ -2153,27 +2257,28 @@ body {
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  padding: 0.3rem 0.6rem;
-  background: rgba(0, 0, 0, 0.35);
-  border: 1px solid var(--chrome);
-  border-radius: 3px;
+  padding: 0.1rem 0.2rem;
   color: var(--dim);
+  opacity: 0.7;
   cursor: default;
+}
+
+.machine-game-tab + .machine-game-tab::before {
+  content: "·";
+  /* inline-block keeps the active tab's underline off the separator. */
+  display: inline-block;
+  margin-right: 0.35rem;
+  color: var(--chrome);
 }
 
 .machine-game-tab--active {
   color: var(--machine-accent);
-  border-color: var(--machine-accent);
-  background: rgba(255, 215, 0, 0.08);
+  opacity: 1;
+  text-decoration: underline;
+  text-decoration-color: var(--machine-accent);
+  text-underline-offset: 0.25em;
 }
 
-.video-machine--holdem .machine-game-tab--active {
-  background: rgba(94, 184, 255, 0.08);
-}
-
-.video-machine--roulette .machine-game-tab--active {
-  background: rgba(240, 113, 120, 0.08);
-}
 
 
 /* ── Themed slot machine cabinets ── */
@@ -3571,8 +3676,9 @@ body {
 
 /* Scale root font slightly on small phones */
 @media (max-width: 400px) {
+  /* Smaller root on small phones, but not so small body copy drops under 12px. */
   html, body {
-    font-size: 13px;
+    font-size: 14px;
   }
 
   .banner-title {
@@ -3651,10 +3757,6 @@ body {
 
 .video-machine--craps {
   --machine-accent: #f0a060;
-}
-
-.video-machine--craps .machine-game-tab--active {
-  background: rgba(240, 160, 96, 0.12);
 }
 
 .craps-dice {
@@ -4711,6 +4813,13 @@ body {
     cabinetBlink 1.15s step-end 1.85s infinite;
 }
 
+.cabinet-title-disclaimer {
+  margin: 0.6rem 0 0;
+  color: #8b95a1;
+  font-size: 0.75rem;
+  letter-spacing: 0.02em;
+}
+
 .cabinet-title-suits {
   position: absolute;
   inset: 0;
@@ -5382,6 +5491,113 @@ body.arcade-overlay-active {
   }
 }
 
+/*
+ * Phone legibility & tap targets. Kept last so it wins over the per-game
+ * rules above: text floors at ~12px and controls at ~40px tall on narrow
+ * screens; desktop and tablet layouts are untouched.
+ */
+@media (max-width: 600px) {
+  .footer-note,
+  .site-credits,
+  .site-credits-disclaimer,
+  .cabinet-title-disclaimer,
+  .machine-game-tab,
+  .machine-brand,
+  .machine-led,
+  .video-machine .machine-cabinet-top .machine-dest-flavor,
+  .machine-status,
+  .machine-log .line,
+  .machine-screen-label,
+  .slot-machine-card-badge,
+  .slot-machine-card-tagline,
+  .slot-machine-card-bet,
+  .slot-machine-card-playstyle,
+  .slot-machine-card-jackpot,
+  .slot-category-title,
+  .slot-floor-intro,
+  .slot-cabinet-badge,
+  .slot-cabinet-tagline,
+  .slot-paytable-title,
+  .slot-paytable-row,
+  .slot-paytable-row span,
+  .slot-paytable-mult,
+  .slot-result,
+  .market-ticker__chg,
+  .market-ticker__class,
+  .market-ticker__sym,
+  .market-ticker__px,
+  .market-ticker__print,
+  .market-ticker__tf,
+  .event-card .sport,
+  .prediction-chip,
+  .sportsbook-tab,
+  .lottery-ticket-price,
+  .lottery-ticket-scale,
+  .lottery-cabinet-sub,
+  .lottery-selector-label,
+  .horse-paddock-num,
+  .horse-paddock-name,
+  .horse-paddock-sprite-label,
+  .horse-paddock-odds,
+  .racing-paddock-label,
+  .racing-roster-note,
+  .roulette-history-label,
+  .roulette-history-empty,
+  .roulette-result-label,
+  .roulette-mat-zero button,
+  .roulette-mat-cell button,
+  .machine-controls .btn,
+  .machine-controls label,
+  .slot-cabinet-base .btn,
+  .slot-cabinet-base label,
+  .market-ticker__live,
+  .market-ticker__title,
+  .market-ticker__scope,
+  .market-ticker__badge,
+  .market-ticker__chart-px,
+  .lottery-ball,
+  .race-cabinet-marquee,
+  .race-status-left,
+  .race-status-right {
+    font-size: 12px;
+  }
+
+  .menu-btn,
+  .btn,
+  .site-credits-link,
+  .casino-guide .guide-summary,
+  .roulette-mat-zero button,
+  .roulette-mat-cell button,
+  .prediction-chip,
+  .sportsbook-tab,
+  .market-ticker__tf,
+  .form-row select,
+  .form-row input:not([type="checkbox"]):not([type="radio"]),
+  .action-bar input:not([type="checkbox"]):not([type="radio"]),
+  .action-bar select {
+    min-height: 40px;
+  }
+
+  .lottery-pick-slot {
+    width: 40px;
+    height: 40px;
+  }
+
+  .market-ticker__tf {
+    min-width: 40px;
+  }
+
+  /* The checkbox labels are the tap targets in the settings bar. */
+  .settings-bar label {
+    min-height: 40px;
+  }
+
+  .settings-bar input[type="checkbox"] {
+    width: 18px;
+    height: 18px;
+  }
+}
+
 :root {
   --bg: #100c0a;
   --panel: #1a1410;
@@ -5592,8 +5808,7 @@ body {
 #dialogue-overlay[hidden],
 .encounter-overlay[hidden],
 #blackjack-overlay[hidden],
-#title-overlay[hidden],
-#trainer-card[hidden] {
+#title-overlay[hidden] {
   display: none !important;
 }
 
@@ -5744,56 +5959,79 @@ body {
 }
 
 .bj-status.success { color: var(--green); }
+.bj-status.error { color: var(--red); }
 
-#trainer-card {
-  position: absolute;
-  inset: 0;
-  z-index: 25;
+/* House of Blues rhythm call-and-response */
+.rhythm-track {
   display: flex;
-  align-items: center;
-  justify-content: center;
-  background: rgba(10, 8, 18, 0.8);
-  padding: 16px;
-}
-
-.trainer-card-panel {
-  width: min(100%, 460px);
-  background: var(--panel);
-  border: 4px solid var(--gold);
-  padding: 16px;
-}
-
-.trainer-card__header {
-  display: flex;
-  gap: 12px;
-  align-items: center;
-  margin-bottom: 10px;
-}
-
-.trainer-card__portrait {
-  display: block;
-  image-rendering: pixelated;
-  image-rendering: crisp-edges;
-  background: #0a0812;
-  border: 2px solid var(--border);
-  padding: 4px;
-}
-
-.trainer-card__actions {
-  display: flex;
-  gap: 8px;
   flex-wrap: wrap;
-  margin-top: 12px;
+  gap: 6px;
+  list-style: none;
+  margin: 10px 0;
+  padding: 0;
+  min-height: 34px;
 }
 
-.trainer-card__actions button {
-  flex: 1;
-  min-width: 120px;
+.rhythm-beat {
+  min-width: 56px;
+  padding: 6px 8px;
+  text-align: center;
+  border: 2px solid var(--border);
+  color: var(--dim);
+  font-size: 9px;
 }
 
-.trainer-card-panel ul {
-  padding-left: 16px;
-  font-size: 8px;
+.rhythm-beat--shown {
+  color: var(--gold);
+  border-color: var(--gold);
+}
+
+.rhythm-beat--hit {
+  color: var(--green);
+  border-color: var(--green);
+}
+
+.rhythm-pads {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin: 8px 0;
+}
+
+.rhythm-pad {
+  min-height: 56px;
+  font-family: inherit;
+  font-size: 10px;
+  background: var(--bg);
+  color: var(--text);
+  border: 3px solid var(--border);
+  cursor: pointer;
+  transition: background-color 80ms, transform 80ms;
+}
+
+.rhythm-pad:hover:not(:disabled),
+.rhythm-pad:focus-visible {
+  border-color: var(--gold);
+  color: var(--gold);
+}
+
+.rhythm-pad:disabled {
+  cursor: default;
+}
+
+.rhythm-pad--lit {
+  background: var(--gold) !important;
+  color: #0a0812 !important;
+  border-color: var(--gold) !important;
+  transform: scale(1.06);
+}
+
+.rhythm-pad:disabled:not(.rhythm-pad--lit) {
+  opacity: 0.55;
+}
+
+.rhythm-note {
+  font-size: 9px;
 }
 
 .archetype-btn {
@@ -5930,9 +6168,28 @@ body {
   margin-top: 8px;
 }
 
+.character-creator__actions button {
+  min-height: 40px;
+  background: var(--bg);
+  border: 2px solid var(--border);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 9px;
+  padding: 10px 14px;
+  cursor: pointer;
+}
+
+.character-creator__actions button:hover,
+.character-creator__actions button:focus-visible {
+  border-color: var(--gold);
+  color: var(--gold);
+}
+
 .character-creator__confirm {
   flex: 1;
   min-width: 180px;
+  border-color: var(--gold) !important;
+  color: var(--gold) !important;
 }
 
 .attract-screen {
@@ -6421,6 +6678,46 @@ body {
 .title-link a {
   color: var(--dim);
   font-size: 8px;
+}
+
+/* One-line parody / non-affiliation note on the title, attract and save screens. */
+.title-disclaimer {
+  max-width: 46em;
+  margin: 10px auto 0;
+  text-align: center;
+  /* Lighter than --dim: small text needs 4.5:1 on the panel and the intro glow. */
+  color: #a6957f;
+  font-family: var(--font-mono, "JetBrains Mono", monospace);
+  font-size: 11px;
+  line-height: 1.4;
+}
+
+/* The intro fades the disclaimer in after the title, like the "press Enter" hint. */
+.title-intro .title-disclaimer {
+  animation: titleFadeUp 0.6s ease 1.35s both;
+}
+
+.character-creator__archetype-locked,
+.character-creator__archetype-hint {
+  margin: 0;
+  font-family: var(--font-mono, "JetBrains Mono", monospace);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.menu-trainer-head {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+
+.menu-trainer-portrait {
+  display: block;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+  background: #0a0812;
+  border: 2px solid var(--border);
+  padding: 4px;
 }
 
 .blackjack-panel {

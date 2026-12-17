@@ -68,7 +68,7 @@ export const STRIP_DESTINATIONS = {
       holdem: { name: "Mandalay Hold'em", blurb: "Beach-rave adjacent, tip-friendly." },
       roulette: { name: "Mandalay Roulette", blurb: "South Strip wheel with wave-pool afterglow." },
       craps: { name: "Mandalay Craps", blurb: "Dice bounce like foam." },
-      slots: { name: "Mandalay BaySlots", blurb: "Home cabinets — Shark Reef to progressive." },
+      slots: { name: "Mandalay Bay Slots", blurb: "Home cabinets — Shark Reef to progressive." },
       sportsbook: { name: "Mandalay Sportsbook", blurb: "Pavilion picks and long-shot drama." },
       lottery: { name: "Mandalay Lottery", blurb: "Scratch the South Strip." },
       trading_desk: { name: "Trading Desk", blurb: "Offshore-adjacent markets." },
@@ -451,11 +451,6 @@ export function travelByLimo(session, destinationId, opts = {}) {
     mode,
     message: `${vehicle} from ${from.shortName} → ${dest.shortName}.${fareNote} ${dest.tagline}`,
   };
-}
-
-/** @param {object} machine */
-export function isDestinationExclusiveSlot(machine) {
-  return Boolean(machine?.destinationOnly || machine?.destinationId);
 }
 
 /**

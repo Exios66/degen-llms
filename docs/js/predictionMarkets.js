@@ -20,11 +20,6 @@ export async function loadPredictionScenarios() {
   return scenarioDbCache;
 }
 
-export function loadPredictionScenariosSync(data) {
-  scenarioDbCache = data;
-  return data;
-}
-
 function clampPrice(n) {
   return Math.max(5, Math.min(95, n));
 }

@@ -5,6 +5,7 @@ import { fillDither, fillStripeShade, withAlpha } from "../gfx/pixel.js";
 import { frameAt, pulse01 } from "../gfx/anim.js";
 import { createParticlePool } from "../gfx/fx.js";
 import { drawTourist, drawVehicle } from "../gfx/sprites.js";
+import { secureRandom } from "../../secure-random.js";
 
 export function createStripCross(canvas, api) {
   const ctx = setupArcadeCanvas(canvas);
@@ -36,7 +37,7 @@ export function createStripCross(canvas, api) {
       { r: 2, speed: -240, w: 68, color: "#ff6b6b", gap: 190 },
     ];
     for (const k of kinds) {
-      let x = Math.random() * W;
+      let x = secureRandom() * W;
       for (let i = 0; i < 4; i += 1) {
         hazards.push({ ...k, x: x + i * k.gap });
       }

@@ -7,7 +7,7 @@ import { normalizeAppearance } from "../systems/CharacterAppearance.js";
 import {
   TILE_SIZE, MAP_WIDTH, MAP_HEIGHT, buildMapLayersForId, getNpcsForMap,
   doorAt, getMapDefinition, SPAWN_DEFAULT, TILE, resolveNpcPosition,
-  MAP_ZONE_SIGNS,
+  MAP_ZONE_SIGNS, phaseIdForWorldTime, worldTimeForDayProgress,
 } from "../systems/MapData.js";
 import { getSessionDealer } from "../../../js/dealers.js";
 import { resolveNpc } from "../../../js/staff-manifest.js";
@@ -317,6 +317,7 @@ export class OverworldScene extends Phaser.Scene {
     this.events.once("shutdown", () => {
       window.removeEventListener("keydown", this._onKeyDownMove);
       window.removeEventListener("keyup", this._onKeyUpMove);
+      window.removeEventListener("keydown", this._onKonamiKey);
       window.removeEventListener("blur", clearHeldKeys);
     });
 
@@ -404,7 +405,11 @@ export class OverworldScene extends Phaser.Scene {
       });
     }
 
-    this.input.keyboard.on("keydown", (ev) => this._trackKonami(ev));
+    // Read the Konami code off the window event instead of Phaser's keyboard
+    // plugin: the plugin drops keydowns whose DOM event was default-prevented,
+    // which is every arrow key because the cursor keys above are captured.
+    this._onKonamiKey = (ev) => this._trackKonami(ev);
+    window.addEventListener("keydown", this._onKonamiKey);
 
     this._worldClock = this.time.addEvent({
       delay: 4000,
@@ -423,7 +428,8 @@ export class OverworldScene extends Phaser.Scene {
    * @returns {number} minutes past midnight
    */
   _mirrorWorldTime(cycle) {
-    const minutes = Math.floor((cycle.dayProgress ?? 0) * 1440);
+    // Offset so Dawn starts at 05:00 and the HUD clock matches the phase label.
+    const minutes = worldTimeForDayProgress(cycle.dayProgress ?? 0);
     this.saveAdapter.rpg.worldTime = minutes;
     return minutes;
   }
@@ -621,8 +627,7 @@ export class OverworldScene extends Phaser.Scene {
   }
 
   _applyDayNightTint(worldTime) {
-    const phaseId = this.dayPhase?.id
-      ?? (worldTime >= 1200 || worldTime < 360 ? 3 : 1);
+    const phaseId = this.dayPhase?.id ?? phaseIdForWorldTime(worldTime);
     const wash = PHASE_WASH[phaseId] ?? PHASE_WASH[1];
     this.cameras.main.setBackgroundColor(wash.bg);
     if (wash.alpha === 0) {
@@ -1222,7 +1227,7 @@ export class OverworldScene extends Phaser.Scene {
     const returnId = `${dealerId}_return`;
     const greetId = `${dealerId}_greet`;
     if (baseKind === "return" && this.dialogues[returnId]) return returnId;
-    return this.dialogues[greetId] ? greetId : greetId;
+    return greetId;
   }
 
   async _checkDoorTriggers() {
@@ -1239,10 +1244,8 @@ export class OverworldScene extends Phaser.Scene {
       return;
     }
     if (trigger.requiresChips != null) {
-      const rpg = this.saveAdapter.rpg;
-      const need = (rpg.archetype === "high_roller" && trigger.highRollerAlt != null)
-        ? trigger.highRollerAlt
-        : trigger.requiresChips;
+      // The High Roller salon perk lives in venues.js (venueGate), not here.
+      const need = trigger.requiresChips;
       if (this.session.wallet.balance < need) {
         this.dialogue.showSystemMessage(`Need ${need.toLocaleString()} chips to enter.`);
         return;

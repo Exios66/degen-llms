@@ -1,5 +1,7 @@
 import {
   ARCHETYPES,
+  archetypeLabel,
+  archetypePerk,
   SKIN_TONES,
   HAIR_COLORS,
   OUTFIT_COLORS,
@@ -11,13 +13,31 @@ import { drawCharacterToCanvas } from "./TextureFactory.js";
 
 /**
  * Character creator / wardrobe UI with live sprite preview.
+ *
+ * New games pick a guest type (archetype), which sets the perk and marks it
+ * as an explicit choice (`rpg.archetypeChosen`). The mid-game wardrobe passes
+ * `lockArchetype: true` once a guest type is chosen: it changes skin, hair and
+ * outfit only, so perks can't be swapped around by re-picking the guest type.
+ * A save that never chose one (it skipped the creator) gets the wardrobe with
+ * `archetypeOptional: true`: the guest types are offered once, and saving only
+ * records one if the player actually clicked it.
  */
-export function renderCharacterCreator(root, { session, onComplete, onBack, title = "Customize Your Guest" }) {
+export function renderCharacterCreator(root, {
+  session,
+  onComplete,
+  onBack,
+  title = "Customize Your Guest",
+  lockArchetype = false,
+  archetypeOptional = false,
+  confirmLabel = "Save & enter resort →",
+}) {
   root.innerHTML = "";
   const rpg = session.ensureRpgState();
   const state = {
     archetype: rpg.archetype || rpg.playerSprite || "weekend_warrior",
     appearance: { ...normalizeAppearance(rpg) },
+    // New games preselect the current type; an optional pick starts empty.
+    picked: !archetypeOptional,
   };
 
   const panel = document.createElement("div");
@@ -51,7 +71,23 @@ export function renderCharacterCreator(root, { session, onComplete, onBack, titl
   archetypeSection.innerHTML = `<h2 class="character-creator__label">Guest type</h2>`;
   const archetypeRow = document.createElement("div");
   archetypeRow.className = "character-creator__archetypes";
-  for (const a of ARCHETYPES) {
+  if (lockArchetype) {
+    const locked = document.createElement("p");
+    locked.className = "character-creator__archetype-locked";
+    const name = document.createElement("strong");
+    name.textContent = archetypeLabel(state.archetype);
+    const perk = document.createElement("span");
+    perk.className = "dim";
+    perk.textContent = ` — ${archetypePerk(state.archetype)}. Guest type is set at check-in; the wardrobe changes your look only.`;
+    locked.append(name, perk);
+    archetypeRow.appendChild(locked);
+  } else if (archetypeOptional) {
+    const hint = document.createElement("p");
+    hint.className = "dim character-creator__archetype-hint";
+    hint.textContent = "No guest type yet. Pick one to unlock its perk; it stays set once saved.";
+    archetypeRow.appendChild(hint);
+  }
+  for (const a of lockArchetype ? [] : ARCHETYPES) {
     const btn = document.createElement("button");
     btn.type = "button";
     btn.className = "archetype-btn character-creator__archetype";
@@ -59,6 +95,7 @@ export function renderCharacterCreator(root, { session, onComplete, onBack, titl
     btn.innerHTML = `<strong>${a.name}</strong><br><span class="dim">${a.perk}</span>`;
     btn.onclick = () => {
       state.archetype = a.id;
+      state.picked = true;
       const defaults = defaultAppearance(a.id);
       state.appearance = { ...defaults };
       refresh();
@@ -91,12 +128,15 @@ export function renderCharacterCreator(root, { session, onComplete, onBack, titl
   const confirmBtn = document.createElement("button");
   confirmBtn.type = "button";
   confirmBtn.className = "character-creator__confirm";
-  confirmBtn.textContent = "Save & enter resort →";
+  confirmBtn.textContent = confirmLabel;
   confirmBtn.onclick = () => {
-    rpg.archetype = state.archetype;
-    rpg.playerSprite = state.archetype;
     rpg.appearance = { ...state.appearance };
-    if (state.archetype === "local") rpg.flags.hint_north_wall = true;
+    if (!lockArchetype && state.picked) {
+      rpg.archetype = state.archetype;
+      rpg.playerSprite = state.archetype;
+      rpg.archetypeChosen = true;
+      if (state.archetype === "local") rpg.flags.hint_north_wall = true;
+    }
     onComplete?.(session);
   };
   const backBtn = document.createElement("button");
@@ -111,7 +151,10 @@ export function renderCharacterCreator(root, { session, onComplete, onBack, titl
     const palette = resolvePalette(state.appearance);
     drawCharacterToCanvas(previewCanvas, palette, "down", 0, 2);
     for (const btn of archetypeRow.querySelectorAll(".character-creator__archetype")) {
-      btn.classList.toggle("character-creator__archetype--active", btn.dataset.archetype === state.archetype);
+      btn.classList.toggle(
+        "character-creator__archetype--active",
+        state.picked && btn.dataset.archetype === state.archetype,
+      );
     }
     for (const swatch of panel.querySelectorAll(".character-creator__swatch")) {
       const group = swatch.dataset.group;

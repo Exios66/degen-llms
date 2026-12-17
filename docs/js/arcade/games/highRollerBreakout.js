@@ -5,6 +5,7 @@ import { fillDither } from "../gfx/pixel.js";
 import { easeOutCubic } from "../gfx/anim.js";
 import { createParticlePool } from "../gfx/fx.js";
 import { drawBrick, drawPaddle, drawChipBall } from "../gfx/sprites.js";
+import { secureRandom } from "../../secure-random.js";
 
 /** Keep a paddled ball from bouncing straight up and down forever. */
 export function paddleBounceVx(hit, incomingVx = 0) {
@@ -52,7 +53,7 @@ export function createHighRollerBreakout(canvas, api) {
     ball = {
       x: paddle.x + paddle.w / 2,
       y: H - 120,
-      vx: 240 * (Math.random() > 0.5 ? 1 : -1),
+      vx: 240 * (secureRandom() >= 0.5 ? 1 : -1),
       vy: -340,
       r: 10,
       live: false,

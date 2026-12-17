@@ -3,8 +3,27 @@ import {
   saveSlot,
   defaultRpgState,
   bootstrapSessionForRpg,
+  hasLegacyArchetypePick,
 } from "../../../js/core.js";
 import { defaultAppearance, normalizeAppearance } from "./CharacterAppearance.js";
+
+/**
+ * Decide once whether a save's guest type was an explicit choice.
+ *
+ * Saves from before `archetypeChosen` existed that have already walked the
+ * overworld, or that carry a non-default guest type, went through the
+ * character creator, so their guest type counts. Anything else entering the
+ * overworld with the flag unset (a terminal-only blob whose default archetype
+ * skipped the creator) is recorded as `false`, so the first room visit can't
+ * promote it to a chosen perk on the next load.
+ * @param {{ archetype?: string | null, archetypeChosen?: boolean | null, mapVisits?: Record<string, number> }} rpg
+ */
+export function settleArchetypeChoice(rpg) {
+  if (rpg.archetypeChosen == null) {
+    rpg.archetypeChosen = Object.keys(rpg.mapVisits ?? {}).length > 0 || hasLegacyArchetypePick(rpg);
+  }
+  return rpg.archetypeChosen;
+}
 
 /**
  * Persist RPG position/state alongside the shared casino save library.

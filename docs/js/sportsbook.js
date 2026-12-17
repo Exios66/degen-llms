@@ -185,6 +185,16 @@ export class SportsbookState {
     this.predictions.syncMarkets(this.events, force);
   }
 
+  /**
+   * True when "next scenario slate" would deal a different board. A catalog
+   * no bigger than one board (the salon's whale card) just wraps to itself.
+   */
+  canRotateSlate() {
+    const db = this.scenarioDb;
+    if (!db?.scenarios?.length) return true;
+    return db.scenarios.length > (db.boardSize ?? 10);
+  }
+
   /** Swap to the High Limit Salon sports desk catalog. */
   loadSalonBoard(salonDb) {
     this.salonDesk = true;

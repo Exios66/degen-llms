@@ -3,13 +3,32 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <script>
+    // Resolve relative links from the site root, wherever this page is served:
+    // GitHub Pages hands 404.html to any missing URL (e.g. /degen-llms/rpg/x/y),
+    // and the project site lives under /<repo>/ on *.github.io but at / locally.
+    (function () {
+      var seg = location.pathname.split("/")[1];
+      var root = /\.github\.io$/.test(location.hostname) && seg && seg.indexOf(".") === -1 ? "/" + seg + "/" : "/";
+      var base = document.createElement("base");
+      base.href = root;
+      document.head.appendChild(base);
+      // Added from script (not static tags) so the preload scanner cannot
+      // fetch them relative to the missing URL before the base exists.
+      [["icon", "favicon.svg", "image/svg+xml"], ["stylesheet", "css/casino.css"]].forEach(function (l) {
+        var link = document.createElement("link");
+        link.rel = l[0];
+        link.href = root + l[1];
+        if (l[2]) link.type = l[2];
+        document.head.appendChild(link);
+      });
+    })();
+  </script>
   <meta name="description" content="The Mandalay Bay casino floor is temporarily under maintenance.">
   <title>Floor Closed — Maintenance | The Mandalay Bay</title>
-  <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/casino.css">
 </head>
 <body>
   <main class="error-screen" role="main">
@@ -36,7 +55,10 @@
       <a class="btn-link primary" href="./">Try Casino Floor Again</a>
     </div>
 
-    <p class="footer-note">The Mandalay Bay — digital casino · play in your browser</p>
+    <p class="footer-note">
+      <a href="https://github.com/Exios66/degen-llms" rel="noopener">Source on GitHub</a> ·
+      Unofficial fan-made parody; not affiliated with or endorsed by MGM Resorts or any other brand named.
+    </p>
   </main>
 </body>
 </html>

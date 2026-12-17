@@ -3,6 +3,7 @@ import { onActivityVisit, onSessionSwing, syncContactIntros } from "../../../js/
 import { createRuntime, createShell, createViewStack } from "../../../js/ui/shell.js";
 import { buildStakesRenderers } from "../../../js/ui/stakes-ui.js";
 import { buildSlotsRenderers } from "../../../js/ui/slots-renderers.js";
+import { buildTableRenderers } from "../../../js/ui/table-renderers.js";
 import { buildSportsbookRenderers } from "../../../js/ui/sportsbook-renderers.js";
 import { buildCrapsRenderers } from "../../../js/ui/craps-renderers.js";
 import { buildLotteryRenderers } from "../../../js/ui/lottery-renderers.js";
@@ -16,6 +17,7 @@ import { buildPoolRenderers } from "../../../js/pool-complex-ui.js";
 import { buildAmenitiesRenderers } from "../../../js/casino-amenities-ui.js";
 import { ensureHotel } from "../../../js/hotel.js";
 import { teardownHostedView } from "../../../js/activity-teardown.js";
+import { maybePitBossTopUp } from "../../../js/rewards-perks.js";
 import { recordDex } from "./Dex.js";
 
 /** View the host stack falls back to when the player backs out of the entry screen. */
@@ -62,6 +64,7 @@ export class TerminalHostOverlay {
       get barOverlay() { return hooks.barOverlay ?? null; },
       get poolOverlay() { return hooks.poolOverlay ?? null; },
       get balconySmokeOverlay() { return hooks.balconySmokeOverlay ?? null; },
+      hasView: (name) => this.hasView(name),
       ensurePoolOverlay: () => hooks.poolOverlay ?? null,
       openPoolComplexVisual: (zoneId = "hub", opts = {}) => {
         const overlay = hooks.poolOverlay;
@@ -92,6 +95,12 @@ export class TerminalHostOverlay {
         session.recordResult(activity, net, bets);
         onSessionSwing(session, activity, net);
         this.runtime._visitRecorded?.delete(activity);
+        // Same pit-boss comp the web terminal pays when a sitting ends down.
+        const comp = net < 0 ? maybePitBossTopUp(session, activity, -net) : null;
+        if (comp) {
+          ctx.addStatusNote?.(comp.line);
+          hooks.rewardsPhone?.tracker?.pushNotification?.("Pit Boss", comp.line);
+        }
       },
       settingsBar: () => null,
       // Terminal screens that "return to the casino floor" reset to the hub view;
@@ -116,12 +125,19 @@ export class TerminalHostOverlay {
     });
 
     const { clearSlotsSpinTimers, slotMachineCard, ...slotsRenderers } = buildSlotsRenderers(ctx);
+    const tableRenderers = buildTableRenderers(ctx);
+    // The factory also returns the table settle helpers; only its view
+    // renderers belong in the host's view map.
+    for (const helper of ["startBlackjack", "finishBlackjack", "finishHoldem"]) {
+      delete tableRenderers[helper];
+    }
     const { renderHorsePaddock, ...racingRenderers } = buildRacingRenderers(ctx);
     this.clearSlotsSpinTimers = clearSlotsSpinTimers;
 
     this.renderers = {
       ...buildStakesRenderers(ctx),
       ...slotsRenderers,
+      ...tableRenderers,
       ...buildSportsbookRenderers(ctx),
       ...buildCrapsRenderers(ctx),
       ...buildLotteryRenderers(ctx),

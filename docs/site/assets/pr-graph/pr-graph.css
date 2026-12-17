@@ -10,7 +10,7 @@
   --prg-border: #d5d9e0;
   --prg-ink: #1f2430;
   --prg-muted: #5c6575;
-  --prg-accent: #c5050c;
+  --prg-accent: #17707a;
   --prg-edge: rgba(90, 130, 180, 0.35);
   --prg-draft: #9aa3b2;
   --prg-open: #2f6fed;
@@ -61,7 +61,7 @@
   height: 0.65rem;
   border-radius: 50%;
   background: var(--prg-accent);
-  box-shadow: 0 0 0 3px rgba(197, 5, 12, 0.15);
+  box-shadow: 0 0 0 3px rgba(23, 112, 122, 0.15);
 }
 
 .pr-graph-brand .meta {
@@ -93,12 +93,12 @@
 
 .pr-graph-filters button:hover,
 .pr-graph-zoom button:hover {
-  border-color: rgba(197, 5, 12, 0.45);
+  border-color: rgba(23, 112, 122, 0.45);
   color: var(--prg-accent);
 }
 
 .pr-graph-filters button.active {
-  background: rgba(197, 5, 12, 0.08);
+  background: rgba(23, 112, 122, 0.08);
   border-color: var(--prg-accent);
   color: var(--prg-accent);
 }
@@ -163,7 +163,7 @@
 
 .pr-graph-item:hover,
 .pr-graph-item.active {
-  background: rgba(197, 5, 12, 0.07);
+  background: rgba(23, 112, 122, 0.07);
 }
 
 .pr-graph-item .status {

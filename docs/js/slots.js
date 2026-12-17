@@ -1,17 +1,5 @@
 /** Keep in sync with mandalay_bay/activities/slots.py */
-import { effectiveSlotStakes, formatStakeRange, tierUsesSalonLimits } from "./stakes.js";
 import { secureRandomInt } from "./core.js";
-
-/**
- * PAR-sheet profile for the parody floor.
- * Real Nevada penny/low-limit strips land ~88–92% base RTP with ~20–28% hit frequency.
- * We nudge stops toward more small wins for a tantalizing (not blatant) parody feel.
- */
-export const SLOT_PAR_TARGETS = {
-  rtpMin: 0.92,
-  rtpMax: 0.97,
-  hitFrequencyMin: 0.30,
-};
 
 /** Keep in sync with mandalay_bay/activities/slots.py */
 const sym = (name, display, weight) => ({ name, display, weight });
@@ -1030,10 +1018,6 @@ const ASCII_SYMBOLS = new Set([
   "fontana", "fang", "ball", "ticket", "drop",
 ]);
 
-export function getMachine(machineId) {
-  return MACHINES.find((m) => m.id === machineId) ?? MACHINES[0];
-}
-
 export function progressivePool(session, poolId, seed) {
   return session.progressivePools?.[poolId] ?? seed;
 }
@@ -1062,27 +1046,6 @@ export function spinReels(machine) {
 /** Random symbol for reel blur / spin preview. */
 export function randomSymbol(machine) {
   return weightedPick(machine.symbols);
-}
-
-/** Exact PAR-sheet base-game RTP (excludes progressive jackpots). */
-export function estimateBaseGameRtp(machine) {
-  const symbols = machine.symbols;
-  const totalW = symbols.reduce((sum, s) => sum + s.weight, 0);
-  const probs = symbols.map((s) => s.weight / totalW);
-  let rtp = 0;
-  let hitFrequency = 0;
-  for (let i = 0; i < symbols.length; i += 1) {
-    for (let j = 0; j < symbols.length; j += 1) {
-      for (let k = 0; k < symbols.length; k += 1) {
-        const reels = [symbols[i], symbols[j], symbols[k]];
-        const probability = probs[i] * probs[j] * probs[k];
-        const { win } = calculatePayout(reels, 1, machine, null);
-        rtp += probability * win;
-        if (win > 0) hitFrequency += probability;
-      }
-    }
-  }
-  return { rtp, hitFrequency };
 }
 
 export function displaySymbol(symObj, useUnicode) {
@@ -1172,22 +1135,4 @@ export function formatPaytableText(machine, tierBoost = 1.0) {
     parts.unshift(`${symName}×3 = PROGRESSIVE (${req})`);
   }
   return parts.join(" | ");
-}
-
-export function formatMachineLabel(machine, session, tier = null) {
-  const balance = session?.wallet?.balance ?? machine.maxBet;
-  let range;
-  if (tier) {
-    const stakes = effectiveSlotStakes(machine, tier, balance);
-    range = formatStakeRange(stakes.minBet, stakes.maxBet, {
-      noCap: tier.maxBet == null && tierUsesSalonLimits(tier),
-    });
-  } else {
-    range = `${machine.minBet}-${machine.maxBet} chips`;
-  }
-  if (machine.progressive && machine.progressivePoolId && session) {
-    const pool = progressivePool(session, machine.progressivePoolId, machine.progressiveSeed);
-    return `${machine.name} (${range}) — Jackpot: ${pool.toLocaleString()}`;
-  }
-  return `${machine.name} (${range})`;
 }

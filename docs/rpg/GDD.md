@@ -9,10 +9,12 @@
 ## 1. Vision
 
 The Mandalay Bay is a digital resort with three faces: a Python CLI, a web
-terminal, and this pixel RPG. All three share one chip wallet, one save
-library, and one set of game rules. The RPG's job is to make the resort a
-*place* — twenty-eight rooms you walk through, sixty people who have something
-to say, and a clock that charges you rent whether or not you are winning.
+terminal, and this pixel RPG. The web terminal and the RPG share one chip
+wallet and one browser save library; the Python CLI keeps its own saves. All
+three follow one set of game rules. The RPG's job is to make the resort a
+*place* — thirty-three rooms you walk through, seventy-eight people who have
+something to say, and a clock that charges you rent whether or not you are
+winning.
 
 The reference feel is Pokémon: a top-down overworld, a START menu that holds
 your whole life, trainers who spot you from across the room, a collection dex,
@@ -64,12 +66,13 @@ flowchart TB
 | Concern | File |
 |---------|------|
 | Boot, save picker, HUD wiring | `js/main.js`, `js/scenes/TitleScreen.js` |
+| Character creator / wardrobe, guest types | `js/systems/CharacterCreator.js`, `js/systems/CharacterAppearance.js` |
+| Guest-type perks (applied by the shared engine) | `docs/js/archetype-perks.js` |
 | Overworld scene, movement, triggers | `js/scenes/GameScenes.js` |
 | Tile vocabulary | `js/systems/MapTiles.js` |
 | JSON → tile layers | `js/systems/MapLoader.js` |
 | Map/NPC/door accessors + procedural fallback | `js/systems/MapData.js` |
 | Procedural ground / decor / fringe / character textures (16px → 2×) | `js/systems/TextureFactory.js` |
-| Sheet metadata + palette ramps (staff PNGs under `assets/characters/staff/`) | `js/systems/CharacterSprites.js`, `js/data/character-sheets.js` |
 | Dialogue graph | `js/systems/DialogueManager.js` |
 | Encounter routing | `js/systems/EncounterBridge.js`, `js/systems/HostedEncounters.js` |
 | Mounting terminal screens | `js/systems/TerminalHostOverlay.js` |
@@ -101,16 +104,14 @@ there is no vendored `assets/tiles/` loader on the live boot path.
 
 Overworld characters are also baked by `TextureFactory.js` (32×44 tuxedo
 sprites with wardrobe palettes from `CharacterAppearance.js`). Collision boxes
-hug the feet via `CHAR_METRICS` / `FOOT_DROP`. Jephed staff sheets under
-`assets/characters/staff/` plus `CharacterSprites.js` / `character-sheets.js`
-remain in-tree for sheet-based tooling and smoke checks; they are not required
-to boot the overworld.
+hug the feet via `CHAR_METRICS` / `FOOT_DROP`. There are no vendored character
+sprite sheets: players, NPCs and dealers are all procedural.
 
 ---
 
 ## 3. The world
 
-Thirty-two rooms, each a 30×30 tile grid, authored as declarative JSON in
+Thirty-three rooms, each a 30×30 tile grid, authored as declarative JSON in
 `js/data/maps/`. `js/data/maps/index.json` lists them; `MapLoader.compileMap()`
 turns each record into ground, collision, and decor layers at boot.
 
@@ -166,17 +167,20 @@ the authoring script wraps a zone in one call. `signs` floats zone labels over
 the floor in tile coordinates, fractions included, so a label can sit between
 two tiles. Both are walkable; neither carries meaning beyond wayfinding.
 
-Door options: `requiresFlag`, `requiresChips` (+ `highRollerAlt`),
-`venueGate` (`high_limit_salon` | `foundation_room`, checked against
-`docs/js/venues.js`), and `requiresRoomKey` (checked against
-`canAccessHotelRoom()`).
+Door options: `requiresFlag`, `requiresChips`,
+`venueGate` (`high_limit_salon` | `foundation_room` | `gentlemans_club`, checked against
+`docs/js/venues.js`, which also applies the High Roller 5,000-chip salon
+perk), and `requiresRoomKey` (checked against `canAccessHotelRoom()`).
 
 ### Authoring
 
 `scripts/_author_maps.py` holds the whole world as readable Python literals and
-regenerates `js/data/maps/*.json` and `js/data/npcs.json`. Edit the script, run
-it, then run the integrity checker. Hand-editing the JSON works too — the
-script is a convenience, not a build step.
+regenerates `js/data/maps/*.json` and `js/data/npcs.json`.
+`scripts/_author_dialogue.py` holds the authored dialogue nodes and merges them
+into `js/data/dialogues.json` (nodes it does not define are kept). Both are
+deterministic: running either twice gives byte-identical output. Edit the
+script, run it, then run `node scripts/smoke-test-rpg.mjs`. Do not hand-edit a
+node the script defines; the next run would overwrite it.
 
 `MapData.js` keeps the original procedural builders as a fallback: if
 `MapLoader.loadWorld()` cannot fetch the JSON (file:// origin, bad deploy), the
@@ -188,8 +192,30 @@ RPG still boots into a nine-map procedural world rather than a black screen.
 
 **START menu** (`Esc`, `X`, or `Enter` on empty ground) — Trainer Card, Quests,
 Dex, Bag, Secrets, Rewards Phone, Off-Strip Bank, Player Stats, Staff Manifest,
-Guest Book, Resort Completion, Options, Save, Exit to Terminal. Every entry
-past the first five mounts a shared terminal screen.
+Guest Book, Resort Completion, Options, Save Game, Exit to Terminal. Off-Strip
+Bank, Player Stats, Staff Manifest and Guest Book mount shared terminal
+screens; the rest are RPG panels (the Rewards Phone opens the phone overlay).
+
+**Trainer Card and wardrobe** — `T` (or START → Trainer Card) shows the guest's
+portrait, guest type and perk, reputation and progress. "Change outfit" opens
+the character creator as a wardrobe: skin, hair and outfit only. The guest type
+is fixed at check-in so perks cannot be swapped around. A save that never chose
+one (for example a terminal slot that skipped the creator) can pick it in the
+wardrobe once; after that it is locked like everyone else's.
+
+**Guest types (perks)** — chosen once in the character creator and recorded as
+`rpg.archetypeChosen`. Weekend Warrior: +10% on the first winning slot spin
+(once per save). High Roller: High Limit salon at 5,000 chips instead of
+10,000. Convention Goer: +10% bonus chips on cashier buy-ins of new money
+(outside funds, or bank money beyond what was cashed out from the floor, so a
+cash-out and buy-back round trip earns nothing). Local: the
+back-hall shortcut into the staff corridor. The rules live in
+`docs/js/archetype-perks.js` and are applied by the shared slots, cashier and
+venue code, but only for an archetype chosen in the RPG; a terminal-only
+session (whose `rpg` blob carries the default `weekend_warrior`) gets no perk.
+A save that enters the overworld with `archetypeChosen` unset records it once
+(`settleArchetypeChoice` in `SaveAdapter.js`): `true` only for pre-flag saves
+that had already explored, otherwise `false`.
 
 **Line-of-sight challengers** — an NPC with `sight: { dir, range }` notices you
 entering its cone, walks over, plays its `challengeDialogueId`, and drops
@@ -211,7 +237,7 @@ so a renamed dealer still reads correctly.
 **Bag** — story items from quests and dialogue, plus mall purchases and minibar
 tabs pulled from `session.amenities`.
 
-**Secrets** — `js/data/easter_eggs.json`, twelve entries. Discovered by dialogue
+**Secrets** — `js/data/easter_eggs.json`, twenty-two entries. Discovered by dialogue
 choices, zone triggers, or the Konami code. **Cosmetic only** — an egg never
 pays chips. This is a hard design rule.
 
@@ -248,6 +274,9 @@ is due whether or not the night went well.
 |-----|---------|
 | `mapId`, `x`, `y` | position; new games start on `strip_sidewalk` |
 | `archetype`, `playerSprite` | guest type and overworld sprite |
+| `archetypeChosen` | `true` once the guest type was picked in the RPG; perks require it |
+| `perkState` | `{ firstSpinBonusPaid }` for the Weekend Warrior perk |
+| `hobEncores` | `{ day, count }` House of Blues encore tips paid this resort day |
 | `flags` | dialogue and world flags |
 | `quests` | `{ id: { stage, target } }`, `stage: "complete"` when done |
 | `inventory` | story item ids |
@@ -263,9 +292,10 @@ the new buckets are added empty, and a v7 save keeps the map it was saved on
 instead of being moved to the new arrival map. The pre-Phase-1 `rpgData` blob
 is folded into `rpg.flags` and no longer written.
 
-On the Python side, `mandalay_bay/saves.py` reads `version` tolerantly and
-carries `WEB_ONLY_SAVE_KEYS` (including `rpg`) through a CLI load/save round
-trip untouched, so playing in the terminal never erases pixel progress.
+The Python CLI keeps its own save files and never reads `localStorage`. If a
+browser save is handed to it, `mandalay_bay/saves.py` recognises the camelCase
+shape and refuses it with a "browser saves are separate" error rather than
+loading it.
 
 ---
 
@@ -303,8 +333,8 @@ position and chips came back.
 | To add… | Do this |
 |---------|---------|
 | A room | Add a record to `scripts/_author_maps.py`, regenerate, add doors both ways, run the checker |
-| An NPC | Add to the `NPCS` table in the same script plus a `*_greet` node in `dialogues.json` |
-| A dialogue branch | Edit `js/data/dialogues.json`; gates are `requiresFlag`, `unlessFlag`, `requiresQuestStage` with `elseNext` |
+| An NPC | Add to the `NPCS` table in the same script plus a `*_greet` node (speaker = the NPC's name) in `scripts/_author_dialogue.py`, then run both scripts |
+| A dialogue branch | Add it to `scripts/_author_dialogue.py` and regenerate; gates are `requiresFlag`, `unlessFlag`, `requiresQuestStage` with `elseNext` |
 | A quest | Add to `js/data/quests.json`, derive its progress in `QuestManager.syncDerived()`, and offer it from a dialogue node with `startQuest` |
 | An easter egg | Add to `js/data/easter_eggs.json` and set its flag from a dialogue choice or a zone trigger. Cosmetic only |
 | A casino screen | Build it in `docs/js/ui/` as `buildXRenderers(ctx)`, add an entry to `HostedEncounters.js`, then give somebody in the world a line that opens it. Do not write it twice |
@@ -319,6 +349,6 @@ position and chips came back.
 | Shift | Run (faster with the comped golf cart at Platinum+) |
 | E / Enter / Space | Talk, advance dialogue |
 | Esc / X | START menu |
-| T | Trainer Card and wardrobe |
+| T | Trainer Card ("Change outfit" opens the wardrobe) |
 | P | Rewards phone |
 | ↑↑↓↓←→←→BA | Retro palette |

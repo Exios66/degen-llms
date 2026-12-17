@@ -112,8 +112,3 @@ export function signGuestDirectory(name, note = "") {
 export function formatSignedAt(iso) {
   return formatVegasSignedAt(iso);
 }
-
-/** Reset cached registry (for tests). */
-export function resetGuestRegistryCache() {
-  cachedRegistry = null;
-}

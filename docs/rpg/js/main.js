@@ -1,8 +1,8 @@
 import Phaser from "phaser";
-import { OverworldScene } from "./scenes/GameScenes.js?v=tuxedo-pixel-1";
-import { TitleScreen, renderHud, renderTrainerCard } from "./scenes/TitleScreen.js?v=tuxedo-pixel-1";
+import { OverworldScene } from "./scenes/GameScenes.js";
+import { TitleScreen, renderHud } from "./scenes/TitleScreen.js";
 import { DialogueManager } from "./systems/DialogueManager.js";
-import { SaveAdapter } from "./systems/SaveAdapter.js";
+import { SaveAdapter, settleArchetypeChoice } from "./systems/SaveAdapter.js";
 import { defaultAppearance } from "./systems/CharacterAppearance.js";
 import {
   BlackjackOverlay,
@@ -11,7 +11,7 @@ import {
   HoldemOverlay,
   RhythmOverlay,
   VegasStripDriveOverlay,
-} from "./systems/EncounterBridge.js?v=fd94a65";
+} from "./systems/EncounterBridge.js";
 import { TerminalHostOverlay } from "./systems/TerminalHostOverlay.js";
 import { DiningOverlay } from "../../js/DiningOverlay.js";
 import { BarOverlay } from "../../js/BarOverlay.js";
@@ -33,6 +33,7 @@ import { enterZone, ensurePoolComplex } from "../../js/pool-complex.js";
 import { startCasinoClock } from "../../js/casino-time.js";
 import { syncContactIntros } from "../../js/phone-contacts.js";
 import { recordConsumption, applyIntoxicationEffects } from "../../js/intoxication-effects.js";
+import { parseLaunchChips } from "../../js/chip-limits.js";
 
 let game = null;
 let session = null;
@@ -46,7 +47,6 @@ let touchPad = null;
 
 const hudRoot = document.getElementById("hud");
 const rewardsRoot = document.getElementById("rewards-phone");
-const trainerRoot = document.getElementById("trainer-card");
 const dialogueRoot = document.getElementById("dialogue-overlay");
 const titleRoot = document.getElementById("title-overlay");
 
@@ -71,6 +71,7 @@ const dialogue = new DialogueManager(dialogueRoot, {
       if (found) {
         audioManager.sfx("secret");
         dialogue.showSystemMessage(`Secret found — ${found.label}`);
+        questManager?.syncDerived?.();
       }
     }
     if (POOL_FLAG_ZONES[flag] && session) {
@@ -93,6 +94,7 @@ const dialogue = new DialogueManager(dialogueRoot, {
 });
 
 function persistAll() {
+  if (!session) return;
   rewardsPhone?.tracker.syncFromWallet();
   syncRewardsFlags(session);
   saveAdapter?.persist();
@@ -109,13 +111,40 @@ function closeHooks() {
       renderHud(hudRoot, saveAdapter, questManager);
       rewardsPhone?.sync();
     },
+    // Leaving a pit game down can earn the same comp the web terminal pays.
+    onPitBossComp: (comp) => {
+      dialogue.showSystemMessage?.(comp.line, { speaker: "Pit Boss", durationMs: 3200 });
+      rewardsPhone?.tracker.pushNotification("Pit Boss", comp.line);
+    },
   };
 }
 
-async function loadDialogues() {
-  const res = await fetch("js/data/dialogues.json");
-  if (!res.ok) throw new Error("Failed to load dialogues");
-  return res.json();
+/*
+ * index.html preloads maps/index.json and dialogues.json at parse time. Kick
+ * off the real fetches at boot (memoized) so the preloads are consumed while
+ * the title plays instead of warning "preloaded but not used", and the
+ * overworld starts without waiting on the network. A failed load resets the
+ * memo so the next "Start" retries.
+ */
+let dialoguesPromise = null;
+function loadDialogues() {
+  if (!dialoguesPromise) {
+    dialoguesPromise = fetch("js/data/dialogues.json").then((res) => {
+      if (!res.ok) throw new Error("Failed to load dialogues");
+      return res.json();
+    });
+    dialoguesPromise.catch(() => { dialoguesPromise = null; });
+  }
+  return dialoguesPromise;
+}
+
+let worldPromise = null;
+function loadWorldOnce() {
+  if (!worldPromise) {
+    worldPromise = loadWorld();
+    worldPromise.then((world) => { if (!world) worldPromise = null; });
+  }
+  return worldPromise;
 }
 
 async function loadJson(path, fallback) {
@@ -133,6 +162,7 @@ async function startOverworld(activeSession) {
   saveAdapter = new SaveAdapter(session);
   const rpg = saveAdapter.rpg;
   if (!rpg.archetype) rpg.archetype = rpg.playerSprite || "weekend_warrior";
+  settleArchetypeChoice(rpg);
   if (!rpg.appearance) rpg.appearance = defaultAppearance(rpg.archetype);
   if (rpg.worldTime == null) rpg.worldTime = 720;
   if (!rpg.reputation) rpg.reputation = { whales: 0, staff: 0, tourists: 0 };
@@ -146,7 +176,7 @@ async function startOverworld(activeSession) {
     loadJson("js/data/triggers.json", []),
     loadJson("js/data/quests.json", null),
     loadJson("js/data/easter_eggs.json", null),
-    loadWorld(),
+    loadWorldOnce(),
   ]);
   const knownMaps = new Set(installWorld(world));
   // A save can point at a map id that a later world revision dropped.
@@ -262,6 +292,9 @@ async function startOverworld(activeSession) {
       game?.scene?.getScene("OverworldScene")?.resumeFromMenu?.();
     },
     onTextSpeed: (speed) => dialogue.setTextSpeed?.(speed),
+    onAppearanceChange: () => {
+      game?.scene?.getScene("OverworldScene")?.refreshPlayerAppearance?.();
+    },
     onExit: () => {
       const url = session.slotId != null ? `../index.html?slot=${session.slotId}` : "../index.html?guest=1";
       window.location.href = url;
@@ -341,24 +374,16 @@ async function startOverworld(activeSession) {
     onOpenMenu: (page) => menu?.open(page),
     isMenuOpen: () => Boolean(menu?.isActive() || rewardsPhone?.isOpen()),
     onMapBanner: (label, phaseLabel) => showMapBanner(label, phaseLabel),
-    onEgg: (eggId) => {
-      if (!discoverEgg(session, eggId)) return;
-      audioManager.sfx("secret");
+    // The scene has already recorded the egg (and played its sfx) before
+    // calling this; here we only save, redraw and re-derive the egg quest.
+    onEgg: () => {
       persistAll();
       renderHud(hudRoot, saveAdapter, questManager);
       questManager?.syncDerived?.();
     },
-    onHudUpdate: (opts) => {
+    onHudUpdate: () => {
       renderHud(hudRoot, saveAdapter, questManager);
       rewardsPhone?.sync();
-      if (opts?.trainerCard) {
-        renderTrainerCard(trainerRoot, saveAdapter, questManager, {
-          onAppearanceChange: () => {
-            game?.scene?.getScene("OverworldScene")?.refreshPlayerAppearance?.();
-            persistAll();
-          },
-        });
-      }
     },
   });
 }
@@ -412,6 +437,8 @@ try {
     });
   }, parseRpgLaunchParams());
   title.show();
+  loadDialogues().catch(() => {});
+  loadWorldOnce();
 } catch (err) {
   console.error(err);
   const bootErr = document.getElementById("title-boot-error");
@@ -432,13 +459,21 @@ function parseRpgLaunchParams() {
     launchSlotId: slotId >= 1 && slotId <= 5 ? slotId : null,
     launchGuest: params.get("guest") === "1",
     launchArchetype: params.get("archetype"),
-    launchChips: chipsRaw ? Math.max(0, parseInt(chipsRaw, 10)) : null,
+    launchChips: chipsRaw ? parseLaunchChips(chipsRaw, null) : null,
     skipIntro: params.get("skipIntro") === "1" || Boolean(params.get("archetype")),
   };
 }
 
+// pagehide fires where beforeunload does not (iOS Safari, bfcache), and a
+// backgrounded tab may never come back, so save on both.
 window.addEventListener("beforeunload", () => {
   persistAll();
+});
+window.addEventListener("pagehide", () => {
+  persistAll();
+});
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "hidden") persistAll();
 });
 
 document.addEventListener("keydown", (e) => {

@@ -9,6 +9,7 @@ import { canEnterFoundationRoom } from "./venues.js";
 import { recordConsumption, getIntoxicationLevel } from "./intoxication-effects.js";
 import { adjustRapport } from "./phone-rapport.js";
 import { ensurePoolComplex } from "./pool-complex.js";
+import { secureRandom } from "./secure-random.js";
 
 export const BAR_CUTOFF_INTOX = 90;
 
@@ -138,9 +139,6 @@ export const BAR_VENUES = [
 ];
 
 const VENUES_BY_ID = Object.fromEntries(BAR_VENUES.map((v) => [v.id, v]));
-const DRINKS_BY_ID = Object.fromEntries(
-  BAR_VENUES.flatMap((v) => v.drinks.map((d) => [d.id, { drink: d, venueId: v.id }])),
-);
 
 export const BAR_ENCOUNTERS = [
   {
@@ -272,9 +270,9 @@ function rollEncounter(round) {
   const eligible = BAR_ENCOUNTERS.filter((e) => round.drinksThisRound >= e.minDrinks);
   if (!eligible.length) return null;
   const chance = encounterChance(round);
-  if (Math.random() * 100 > chance) return null;
+  if (secureRandom() * 100 > chance) return null;
   const total = eligible.reduce((s, e) => s + e.weight, 0);
-  let r = Math.random() * total;
+  let r = secureRandom() * total;
   for (const enc of eligible) {
     r -= enc.weight;
     if (r <= 0) return enc;
@@ -361,9 +359,4 @@ export function settleBarRound(session, round) {
     score: round.score,
     drinks: round.drinksThisRound,
   };
-}
-
-export function barForDrinkId(drinkId) {
-  const entry = DRINKS_BY_ID[drinkId];
-  return entry ? getBarVenueById(entry.venueId) : null;
 }

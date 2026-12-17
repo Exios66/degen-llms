@@ -41,8 +41,6 @@ function redeemRoomComp(session, rewardsTracker, compId) {
 /** @typedef {"mandalay_bay"} PropertyId */
 /** @typedef {"standard" | "suite" | "penthouse"} RoomTypeId */
 
-export const SAVE_VERSION_WITH_HOTEL = 4;
-
 /** Future MGM Vegas properties — Mandalay Bay ships first. */
 export const PROPERTIES = {
   mandalay_bay: {

@@ -5,6 +5,7 @@ import { withAlpha } from "../gfx/pixel.js";
 import { pulse01 } from "../gfx/anim.js";
 import { createParticlePool } from "../gfx/fx.js";
 import { drawInvader, drawCannon, drawBullet } from "../gfx/sprites.js";
+import { secureRandom, secureRandomInt } from "../../secure-random.js";
 
 export function createNeonInvaders(canvas, api) {
   const ctx = setupArcadeCanvas(canvas);
@@ -148,8 +149,8 @@ export function createNeonInvaders(canvas, api) {
       for (const a of aliens) a.y += 24;
     }
 
-    if (Math.random() < 0.02 && aliens.length) {
-      const a = aliens[Math.floor(Math.random() * aliens.length)];
+    if (secureRandom() < 0.02 && aliens.length) {
+      const a = aliens[secureRandomInt(0, aliens.length - 1)];
       enemyShots.push({ x: a.x + a.w / 2, y: a.y + a.h });
     }
 

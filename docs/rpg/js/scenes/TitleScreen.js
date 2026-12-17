@@ -16,9 +16,9 @@ import { getActiveProfileSummary, getActiveSlotId } from "../../../js/profileCac
 import { getWorldCycleState } from "../../../js/world-cycle.js";
 import { SaveAdapter, initSessionRpg } from "../systems/SaveAdapter.js";
 import { renderCharacterCreator } from "../systems/CharacterCreator.js";
-import { archetypeLabel, normalizeAppearance, resolvePalette } from "../systems/CharacterAppearance.js";
-import { drawCharacterToCanvas } from "../systems/TextureFactory.js";
+import { ARCHETYPES } from "../systems/CharacterAppearance.js";
 import { prefersTouchControls } from "../systems/TouchControls.js";
+import { PARODY_DISCLAIMER, REPO_URL } from "../../../js/ui/site-credits.js";
 
 const INTRO_AUTO_MS = 3200;
 
@@ -115,6 +115,7 @@ export class TitleScreen {
         <h1>${CASINO_NAME}</h1>
         <p class="attract-blink">${TOUCH ? "Tap to play" : "Press Enter"} · Blackjack · Slots · Sports · Racing</p>
         <p class="attract-hint">Arcade cabinet mode · Epic Furious vibes</p>
+        <p class="title-disclaimer">${escapeHtml(PARODY_DISCLAIMER)}</p>
       </div>
     `;
     const wake = (e) => {
@@ -153,6 +154,7 @@ export class TitleScreen {
         <div class="title-intro-rule" aria-hidden="true"></div>
         <p class="title-intro-tagline">Pixel RPG · Open World Resort</p>
         <p class="title-intro-hint">${TOUCH ? "Tap to begin" : "Press Enter or click to begin"}</p>
+        <p class="title-disclaimer">${escapeHtml(PARODY_DISCLAIMER)}</p>
       </div>
       <div class="title-intro-chips" aria-hidden="true">
         <span class="chip chip-a">♠</span>
@@ -194,7 +196,7 @@ export class TitleScreen {
             this.launchChips != null ? { chips: this.launchChips } : {},
           );
           initSessionRpg(guest);
-          if (this.launchArchetype) {
+          if (ARCHETYPES.some((a) => a.id === this.launchArchetype)) {
             this._applyArchetype(guest, this.launchArchetype);
             this._start(guest);
             return;
@@ -292,8 +294,14 @@ export class TitleScreen {
 
     const link = document.createElement("p");
     link.className = "title-link";
-    link.innerHTML = '<a href="../index.html">← Terminal casino mode</a>';
+    link.innerHTML = '<a href="../index.html">← Terminal casino mode</a>'
+      + ` · <a href="${REPO_URL}" target="_blank" rel="noopener">Source on GitHub</a>`;
     panel.appendChild(link);
+
+    const disclaimer = document.createElement("p");
+    disclaimer.className = "title-disclaimer";
+    disclaimer.textContent = PARODY_DISCLAIMER;
+    panel.appendChild(disclaimer);
 
     this.root.appendChild(panel);
     panel.classList.add("title-panel--visible");
@@ -385,10 +393,12 @@ export class TitleScreen {
     });
   }
 
+  /** `?archetype=` launch shortcut: the same explicit choice the creator records. */
   _applyArchetype(session, archetypeId) {
     const rpg = session.ensureRpgState();
     rpg.archetype = archetypeId;
     rpg.playerSprite = archetypeId;
+    rpg.archetypeChosen = true;
     if (archetypeId === "local") rpg.flags.hint_north_wall = true;
   }
 
@@ -482,59 +492,4 @@ export function renderHud(hudRoot, saveAdapter, questManager = null) {
       <span class="hud-hint">Tap to move · WASD · E talk · Esc menu · P phone · T trainer · Shift run · badges ${badges}</span>
     </div>
   `;
-}
-
-export function renderTrainerCard(root, saveAdapter, questManager, hooks = {}) {
-  if (!root) return;
-  if (!root.hidden && root.dataset.open === "1" && !root.dataset.wardrobe) {
-    root.hidden = true;
-    root.dataset.open = "0";
-    return;
-  }
-  const rpg = saveAdapter.rpg;
-  const appearance = normalizeAppearance(rpg);
-  const lines = questManager?.summaryLines?.() ?? [];
-  const rep = rpg.reputation ?? {};
-  root.hidden = false;
-  root.dataset.open = "1";
-  root.dataset.wardrobe = "0";
-  root.innerHTML = `
-    <div class="trainer-card-panel">
-      <div class="trainer-card__header">
-        <canvas class="trainer-card__portrait" id="trainer-portrait" width="64" height="88" aria-hidden="true"></canvas><!-- 32×44 @ 2× -->
-        <div>
-          <h2>Trainer Card</h2>
-          <p>${escapeHtml(saveAdapter.session.playerName)}</p>
-          <p class="dim">${archetypeLabel(rpg.archetype ?? "guest")}</p>
-        </div>
-      </div>
-      <p class="dim">Rep — whales ${rep.whales ?? 0} · staff ${rep.staff ?? 0} · tourists ${rep.tourists ?? 0}</p>
-      <ul>${lines.map((l) => `<li>${l}</li>`).join("") || "<li>No quests yet</li>"}</ul>
-      <div class="trainer-card__actions">
-        <button type="button" id="trainer-wardrobe">Change outfit</button>
-        <button type="button" id="trainer-close">Close (T)</button>
-      </div>
-    </div>
-  `;
-  const portrait = root.querySelector("#trainer-portrait");
-  if (portrait) {
-    drawCharacterToCanvas(portrait, resolvePalette(appearance), "down", 0, 2);
-  }
-  root.querySelector("#trainer-wardrobe")?.addEventListener("click", () => {
-    root.dataset.wardrobe = "1";
-    renderCharacterCreator(root, {
-      session: saveAdapter.session,
-      title: "Wardrobe",
-      onComplete: (session) => {
-        saveAdapter.persist();
-        hooks.onAppearanceChange?.();
-        renderTrainerCard(root, saveAdapter, questManager, hooks);
-      },
-      onBack: () => renderTrainerCard(root, saveAdapter, questManager, hooks),
-    });
-  });
-  root.querySelector("#trainer-close")?.addEventListener("click", () => {
-    root.hidden = true;
-    root.dataset.open = "0";
-  });
 }

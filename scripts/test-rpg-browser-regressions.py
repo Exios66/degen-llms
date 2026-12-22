@@ -3,8 +3,8 @@
 
 Covers the title-screen disclaimer and source link, the HUD clock vs. the
 world phase, the guest card wardrobe (looks only, guest type locked), the
-leave-the-walk confirmation, the House of Blues call-and-response
-minigame, easter eggs saving immediately, and the guest-type perks (High
+leave-the-walk confirmation, a set at the House of Blues, a fare in Strip
+Drive, easter eggs saving immediately, and the guest-type perks (High
 Roller salon floor, Convention Goer buy-in bonus, none for terminal-only
 sessions). Runs without WebGL, on the flat view; `--webgl` uses the 3D view.
 
@@ -131,33 +131,54 @@ def main() -> None:
         page.keyboard.press("Escape")
         print("PASS leaving the walk asks first")
 
+        # The stage: a silent set at ten times the tempo, played by the attract-mode drummer.
         rhythm = "__rpg.encounters.overlays.rhythm"
-        page.evaluate(f"{rhythm}.beatMs = 40; void {rhythm}.open()")
+        balance = "__rpg.session.wallet.balance"
+        page.evaluate(f"{rhythm}.options = {{ silent: true, rate: 10 }}; void {rhythm}.open()")
         page.wait_for_selector("#rhythm-overlay .rhythm-start", timeout=5000)
-        chips_before = page.evaluate("__rpg.session.wallet.balance")
+        chips_before = page.evaluate(balance)
         page.click("#rhythm-overlay .rhythm-start")
-        page.wait_for_function(
-            "document.querySelectorAll('#rhythm-overlay .rhythm-beat--shown').length >= 1", timeout=5000)
-        print("PASS the band's pattern is shown beat by beat")
-        rounds = 0
-        while rounds < 6:
-            page.wait_for_function(f"['input', 'cleared'].includes({rhythm}.phase)", timeout=10000)
-            if page.evaluate(f"{rhythm}.phase") == "cleared":
-                break
-            for pad in page.evaluate(f"{rhythm}.sequence"):
-                page.click(f"#rhythm-overlay .rhythm-pad[data-pad='{pad}']")
-            rounds += 1
-        assert rounds == 4, rounds
-        assert page.evaluate("__rpg.session.wallet.balance") - chips_before == 30
-        print("PASS clearing four call-and-response rounds pays the $30 encore")
-        page.click("#rhythm-overlay .rhythm-start")
-        page.wait_for_function(f"{rhythm}.phase === 'input'", timeout=10000)
-        wrong = page.evaluate(f"({rhythm}.sequence[0] + 1) % 3")
-        page.click(f"#rhythm-overlay .rhythm-pad[data-pad='{wrong}']")
-        assert "Off beat" in page.inner_text("#rhythm-overlay .bj-status")
-        assert page.evaluate("__rpg.session.wallet.balance") - chips_before == 30
+        page.wait_for_function(f"{rhythm}.running", timeout=8000)
+        page.keyboard.press("1")
+        assert page.evaluate(f"(({{ judged, strays }}) => judged + strays)({rhythm}.shell.runner.game.judge)") >= 1
+        page.keyboard.press("Escape")
+        page.wait_for_selector("#rhythm-overlay >> text=Paused", timeout=3000)
+        page.keyboard.press("Escape")
+        page.evaluate(f"""(() => {{
+            const game = {rhythm}.shell.runner.game;
+            const step = game.step.bind(game);
+            game.step = (...args) => {{ step(...args); game.pilot(); }};
+        }})()""")
+        page.wait_for_selector("#rhythm-overlay .cab__paid", timeout=30000)
+        assert "The band tips you 30 chips." in page.inner_text("#rhythm-overlay .cab__paid")
+        assert page.evaluate(balance) - chips_before == 30
+        print("PASS finishing a song on the House of Blues stage pays the 30 chip tip")
+        page.click("#rhythm-overlay .cab__card .rhythm-start")
+        page.click("#rhythm-overlay .cab__play")
+        page.wait_for_selector("#rhythm-overlay .cab__paid", timeout=30000)
+        assert "The band stopped" in page.inner_text("#rhythm-overlay .cab__card")
+        assert page.evaluate(balance) - chips_before == 30
         page.click("#rhythm-overlay button:has-text('Leave stage')")
-        print("PASS a missed beat ends the set without paying")
+        page.wait_for_selector("#rhythm-overlay", state="hidden", timeout=3000)
+        print("PASS a drummer who never plays empties the room and earns nothing")
+
+        drive = "__rpg.encounters.overlays.vegas_strip_drive"
+        page.evaluate(f"void {drive}.open().then((r) => {{ window.__driveNet = r.net; }})")
+        page.click("#vegas-strip-drive-overlay .drive-start")
+        page.wait_for_function(f"{drive}.running", timeout=8000)
+        page.keyboard.down("ArrowUp")
+        page.wait_for_function(f"{drive}.shell.runner.game.speed > 5", timeout=8000)
+        page.keyboard.up("ArrowUp")
+        page.keyboard.press("Escape")
+        page.wait_for_selector("#vegas-strip-drive-overlay >> text=Paused", timeout=3000)
+        rolled = page.evaluate(f"{drive}.shell.runner.game.z")
+        page.wait_for_timeout(300)
+        assert page.evaluate(f"{drive}.shell.runner.game.z") == rolled
+        page.click("#vegas-strip-drive-overlay >> text=End this run")
+        page.click("#vegas-strip-drive-overlay >> text=Hand back the keys")
+        page.wait_for_function("window.__driveNet === 0", timeout=3000)
+        assert page.evaluate(balance) - chips_before == 30
+        print("PASS Strip Drive answers the throttle, pauses, and pays nothing before the first landmark")
         assert not errors, errors
         page.close()
 

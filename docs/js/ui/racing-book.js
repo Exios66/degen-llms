@@ -48,6 +48,8 @@ function buildBook(ctx, spec) {
   let running = false;
   let unreported = null;
   let closed = false;
+  /** The odds card reads the field as it stands when it is opened. */
+  const oddsFor = {};
 
   ctx.recordActivityVisitOnce(spec.activityId);
 
@@ -123,19 +125,19 @@ function buildBook(ctx, spec) {
     const held = book.slip.find((t) => t.betType === betType && t.picks[0] === entry.number);
     const pays = payoffText(market.price(betType, [entry.number]));
     return el("button", {
-      type: "button", className: `price${held ? " is-held" : ""}`, "data-bet": betType, "data-number": String(entry.number),
+      type: "button", className: `tote${held ? " is-held" : ""}`, "data-bet": betType, "data-number": String(entry.number),
       "aria-label": `${BET_LABELS[betType]} on ${entry.number}, ${spec.nameOf(entry)}. $2 returns ${pays}${held ? `. You have ${fmtChips(held.amount)} on it` : ""}`,
       onclick: () => addTicket(betType, [entry.number]),
       onpointerenter: () => describe(betType, [entry.number]),
       onfocus: () => describe(betType, [entry.number]),
-    }, [el("span", { className: "price__label", textContent: betType === "clear" ? "Clear" : BET_LABELS[betType] }), el("strong", { textContent: pays }), held ? betChip(held.amount) : null]);
+    }, [el("span", { className: "tote__label", textContent: betType === "clear" ? "Clear" : BET_LABELS[betType] }), el("strong", { textContent: pays }), held ? betChip(held.amount) : null]);
   }
 
   function pickCell(entry, column) {
     const quinella = tab === "quinella";
     const on = quinella ? picks.includes(entry.number) : picks[column] === entry.number;
     return el("button", {
-      type: "button", className: `price price--pick${on ? " is-held" : ""}`, "aria-pressed": String(on),
+      type: "button", className: `tote tote--pick${on ? " is-held" : ""}`, "aria-pressed": String(on),
       "aria-label": `${entry.number}, ${spec.nameOf(entry)}, ${quinella ? "in the first two" : `to finish ${PICK_HEADS[tab][column]}`}`,
       onclick: () => {
         if (quinella) picks = on ? picks.filter((n) => n !== entry.number) : [...picks.slice(-1), entry.number];
@@ -233,7 +235,7 @@ function buildBook(ctx, spec) {
     if (slip.length) sfx("register");
     root.dataset.phase = "run";
     slipList.replaceChildren(...slip.map((t) => ticketRow(t)));
-    if (view.getBoundingClientRect().top < 0) view.scrollIntoView({ block: "start", behavior: "smooth" });
+    view.scrollIntoView({ block: view.getBoundingClientRect().top < 80 ? "start" : "nearest" });
     const backed = new Set(slip.flatMap((t) => t.picks));
     await view.run(book.card, backed, follow);
     if (closed) return;
@@ -315,6 +317,7 @@ function buildBook(ctx, spec) {
   // ── A fresh card ────────────────────────────────────────────────────────
   function deal(card) {
     book.card = card;
+    oddsFor.card = card;
     market = spec.market(card);
     heading.replaceChildren(el("h2", { textContent: spec.cardTitle(card) }), el("p", { className: "dim", textContent: spec.cardNote(card) }));
     view.setCard(card, (number) => market.price("win", [number]));
@@ -344,10 +347,10 @@ function buildBook(ctx, spec) {
     go.setLabel(done ? spec.nextLabel : book.slip.length ? spec.runLabel : spec.watchLabel);
     broke.replaceChildren(...(wallet.balance < min && !book.slip.length ? [brokeNote(ctx, min)] : []));
     if (done) { paintResult(); slipList.replaceChildren(); } else {
-      const focus = document.activeElement?.closest?.(".price")?.getAttribute("aria-label")?.split(".")[0];
+      const focus = document.activeElement?.closest?.(".tote")?.getAttribute("aria-label")?.split(".")[0];
       paintProgramme();
       slipList.replaceChildren(...book.slip.map((t) => ticketRow(t)));
-      if (focus) [...programme.querySelectorAll(".price")].find((b) => b.getAttribute("aria-label").startsWith(focus))?.focus({ preventScroll: true });
+      if (focus) [...programme.querySelectorAll(".tote")].find((b) => b.getAttribute("aria-label").startsWith(focus))?.focus({ preventScroll: true });
     }
   }
 
@@ -362,8 +365,8 @@ function buildBook(ctx, spec) {
     ctx.goBack();
   }
 
-  const root = el("div", { className: `game book book--${spec.activityId}`, "data-phase": "bet" }, [
-    gameTop(spec.title, { limits: `Tickets from ${fmtChips(min)}, no maximum`, extras: [spec.extra?.(), oddsButton(spec.activityId, {}), el("button", { type: "button", className: "menu-btn back wd-leave", innerHTML: '<span class="num">0)</span> Leave', onclick: leave })] }),
+  const root = el("div", { className: "game tote-window", "data-phase": "bet" }, [
+    gameTop(spec.title, { limits: `Tickets from ${fmtChips(min)}, no maximum`, extras: [spec.extra?.(), oddsButton(spec.activityId, oddsFor), el("button", { type: "button", className: "menu-btn back wd-leave", innerHTML: '<span class="num">0)</span> Leave', onclick: leave })] }),
     status, el("div", { className: "book-room" }, [heading, view, note, result, programme, slipList]), broke, dock,
   ]);
   const digits = Object.fromEntries(Array.from({ length: 8 }, (_, i) => [String(i + 1), () => {
@@ -372,7 +375,7 @@ function buildBook(ctx, spec) {
     if (tab === "singles") addTicket("win", [entry.number]);
     else {
       const open = tab === "quinella" ? 0 : Math.max(0, PICK_HEADS[tab].findIndex((_, c) => !picks[c]));
-      programme.querySelectorAll(".runner")[i].querySelectorAll(".price")[open].click();
+      programme.querySelectorAll(".runner")[i].querySelectorAll(".tote")[open].click();
     }
   }]));
   const releaseKeys = tableKeys(ctx, root, {

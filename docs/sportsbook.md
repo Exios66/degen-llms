@@ -53,7 +53,7 @@ Yes or No contracts that pay $1 if you are right, priced in cents. The desk char
 | Heading | Content |
 |----------|---------|
 | **Tonight's games** | Settled by the game itself. Watch it from the card |
-| **History table, headlines, Vegas, sentiment, easter eggs** | Fictional questions about the resort and the city |
+| **History table, Headlines, Around the resort, Betting public, Long shots** | Fictional questions about the resort and the city |
 
 A question's chance moves up or down by the same amount at each step, so its price never leans. When its time is up it settles Yes with exactly the chance shown. Sell a contract back whenever you like before then.
 

@@ -26,12 +26,20 @@ export function createFightCard({ desk, onPick, onWatch, onNextCard }) {
   const undercard = el("div", { className: "bouts", role: "group", "aria-label": "Bouts tonight" });
   const corners = el("div", { className: "tape" });
   const prices = el("div", { className: "fight-prices" });
-  const bell = el("button", { type: "button", className: "btn primary big", onclick: () => (upNext() ? onWatch(chosen) : onNextCard()) });
+  const bell = el("button", { type: "button", className: "btn primary big", onclick: ring });
   const node = el("section", { className: "fights", "aria-label": "Fight card" }, [
     el("div", { className: "poster" }, [name, corners, el("div", { className: "poster__go" }, [bell])]), undercard, prices,
   ]);
 
-  const upNext = () => book.bouts.some((bout) => !bout.settled);
+  /** The next bout still to be fought, the smaller ones before the main event. */
+  const upNext = () => book.bouts.find((bout) => !bout.settled);
+
+  function ring() {
+    if (!chosen.settled) { onWatch(chosen); return; }
+    if (!upNext()) { onNextCard(); return; }
+    chosen = upNext();
+    paint();
+  }
 
   const tile = (option, caption) => {
     const button = oddsTile(option, { caption, format: book.oddsFormat, picked: book.isPicked(chosen, option), closed: chosen.settled, onPick: () => onPick(chosen, option) });
@@ -102,9 +110,8 @@ export function createFightCard({ desk, onPick, onWatch, onNextCard }) {
     ])));
     paintTape();
     paintPrices();
-    const more = upNext();
-    bell.hidden = more && chosen.settled;
-    bell.replaceChildren(el("span", { textContent: more ? "Ring the bell" : "Next fight card" }), el("kbd", { textContent: "R" }));
+    const words = !chosen.settled ? "Ring the bell" : upNext() ? "Next bout" : "Next fight card";
+    bell.replaceChildren(el("span", { textContent: words }), el("kbd", { textContent: "R" }));
   }
 
   return {

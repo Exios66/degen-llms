@@ -39,6 +39,8 @@ const PAD = { a: "fire", x: "fire", rt: "fire", left: "left", right: "right", up
 
 export function createRunner(canvas, api, makeGame, { countdown = 3, auto = false, listen = true, seed = 7, width = WIDTH, height = HEIGHT, slow = 1 } = {}) {
   const g = canvas.getContext("2d");
+  /** Touches count anywhere on the stage, so a thumb can steer from below the screen instead of covering it. */
+  const surface = canvas.closest?.(".cab__stage") ?? canvas;
   const sprites = new Sprites();
   const fx = new Fx(seed);
   const pad = new Gamepad();
@@ -193,7 +195,7 @@ export function createRunner(canvas, api, makeGame, { countdown = 3, auto = fals
   const onPointerDown = (e) => {
     if (paused || phase !== "play") return;
     e.preventDefault();
-    canvas.setPointerCapture?.(e.pointerId);
+    surface.setPointerCapture?.(e.pointerId);
     const at = where(e);
     if (game.touch === "lanes") { press(game.lanesAt(at.x)); return; }
     if (game.touch === "swipe") { swipe = at; return; }
@@ -219,17 +221,17 @@ export function createRunner(canvas, api, makeGame, { countdown = 3, auto = fals
 
   function attach() {
     if (!listen) return;
-    canvas.addEventListener?.("pointerdown", onPointerDown);
-    canvas.addEventListener?.("pointermove", onPointerMove);
-    canvas.addEventListener?.("pointerup", onPointerUp);
-    canvas.addEventListener?.("pointercancel", onPointerUp);
+    surface.addEventListener?.("pointerdown", onPointerDown);
+    surface.addEventListener?.("pointermove", onPointerMove);
+    surface.addEventListener?.("pointerup", onPointerUp);
+    surface.addEventListener?.("pointercancel", onPointerUp);
   }
 
   function detach() {
-    canvas.removeEventListener?.("pointerdown", onPointerDown);
-    canvas.removeEventListener?.("pointermove", onPointerMove);
-    canvas.removeEventListener?.("pointerup", onPointerUp);
-    canvas.removeEventListener?.("pointercancel", onPointerUp);
+    surface.removeEventListener?.("pointerdown", onPointerDown);
+    surface.removeEventListener?.("pointermove", onPointerMove);
+    surface.removeEventListener?.("pointerup", onPointerUp);
+    surface.removeEventListener?.("pointercancel", onPointerUp);
   }
 
   /** Signs are drawn once and kept, so draw them again when their typefaces arrive. */

@@ -21,6 +21,12 @@ CHIPS = 25_000
 SAVED = """async () => { const { loadSlot } = await import("./js/core.js"); const s = loadSlot(1);
   return { chips: s.wallet.balance, book: s.sportsbookData, stats: s.activityStats }; }"""
 
+WIDE = """() => { const edge = document.querySelector(".book").getBoundingClientRect().right;
+  return [...document.querySelectorAll(".book *")].filter((e) => e.getBoundingClientRect().right > edge && !e.closest(".tabs"))
+    .map((e) => `${e.tagName} ${e.getAttribute("class")} ${e.getBoundingClientRect().right - edge}`).slice(0, 6); }"""
+
+FITS = "document.querySelector('.linescore').scrollWidth <= document.querySelector('.linescore').clientWidth"
+
 
 def main() -> int:
     from playwright.sync_api import sync_playwright
@@ -48,7 +54,7 @@ def main() -> int:
 
         def done(page, errors, name: str) -> None:
             wide = page.evaluate("document.querySelector('.book').scrollWidth - document.querySelector('.book').clientWidth")
-            assert wide <= 0, f"{name} scrolls sideways by {wide}px"
+            assert wide <= 0, f"{name} scrolls sideways by {wide}px: {page.evaluate(WIDE)}"
             assert not errors, errors
             page.context.close()
             print(f"PASS {name}")
@@ -171,15 +177,28 @@ def main() -> int:
             page.locator(".poster__go .btn").click()
             page.locator(".pitch--ring canvas, .flat-ring__face").first.wait_for(state="attached")
             saved = page.evaluate(SAVED)
-            page.locator(".watch__dock .btn:has-text('Skip')").click()
+            page.keyboard.press("s")
             page.locator(".watch__headline:has-text('You '), .watch__headline:has-text('push')").first.wait_for()
             assert page.evaluate(SAVED)["chips"] == saved["chips"] + owed(saved["book"])
+            assert page.evaluate(FITS), "the scorecard fits its box"
+            page.locator(".menu-btn.back").click()
+            page.locator(".poster__go .btn:has-text('Next bout')").click()
+            page.locator(".poster__go .btn:has-text('Ring the bell')").wait_for()
             done(page, errors, f"a bout is bet, fought and paid on {name}")
 
         for view in ("sportsbook", "sportsbook-prediction", "sportsbook-settle"):
             page, errors = visit(view, **phone)
             page.locator(".book__tabs").wait_for()
             page.wait_for_timeout(500)
+            if view != "sportsbook-settle":
+                # Opened from the top of the page, the whole ticket still has to be in reach.
+                page.locator(".odds:enabled").first.click()
+                page.evaluate("window.scrollTo(0, 0)")
+                if page.locator(".sheet:not(.is-open)").count():
+                    page.locator(".sheet__handle").click()
+                box = page.locator(".slip__place").bounding_box()
+                assert box and box["y"] > 0 and box["y"] + box["height"] <= 844, box
+                assert box["height"] >= 44
             done(page, errors, f"{view} fits a phone")
 
         browser.close()

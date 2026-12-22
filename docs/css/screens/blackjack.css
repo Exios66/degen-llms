@@ -170,22 +170,33 @@ button.bj-circle:disabled { cursor: default; }
   .bj-seat:not(.is-you) .bj-hand__tags { flex-direction: column; gap: 0.1rem; }
   .bj-seat:not(.is-you) .bj-hands[data-hands] { --bj-card: 25px; }
   .bj-seat:not(.is-you) .bj-hands:is([data-hands="3"], [data-hands="4"]) { --bj-card: 17px; }
-  .bj-seat:not(.is-you) .bj-guest { flex-direction: column; gap: 0.1rem; font-size: 0.74rem; }
+  .bj-seat:not(.is-you) .bj-guest { gap: 0.2rem; font-size: 0.74rem; }
+  .bj-seat:not(.is-you) .guest-face { width: 26px; height: 26px; }
   .bj-seat.is-you { flex-basis: 100%; min-width: 0; }
   .bj-hands { gap: 0.3rem; min-height: calc(var(--bj-card) * 1.4 + 1.8rem); }
   .bj-circle { width: 74px; height: 74px; }
   .bj-circle--side { width: 66px; height: 66px; }
+  /* Three or four hands share the width: smaller cards, results under the totals, and no empty side circles. */
+  .is-you .bj-hands:is([data-hands="3"], [data-hands="4"]) { --bj-card: 33px; align-self: stretch; gap: 0; }
+  .is-you .bj-hands:is([data-hands="3"], [data-hands="4"]) .bj-hand { flex: 1 1 0; min-width: 0; padding-inline: 0; }
+  .is-you .bj-hands:is([data-hands="3"], [data-hands="4"]) .bj-hand__tags { flex-direction: column; align-items: center; gap: 0.1rem; }
+  .is-you .bj-hands:is([data-hands="3"], [data-hands="4"]) :is(.bj-tag, .bj-outcome) { font-size: 0.8rem; }
+  .bj:not(.is-betting) .is-you:has([data-hands="3"], [data-hands="4"]) .bj-circle { width: 62px; height: 62px; }
+  .bj:not(.is-betting) .is-you:has([data-hands="3"], [data-hands="4"]) .bj-circle--side:not(.has-chips) { display: none; }
 }
 
 @media (max-width: 640px) {
-  .bj .game__top .action-bar { flex-flow: row nowrap; }
   /* The table stretches so the dock always sits at the bottom of the screen. */
   .bj { display: flex; flex-direction: column; min-height: var(--game-room, 0); }
-  .bj .game__top h1 { font-size: 1.35rem; }
-  .bj .game__top .dim { font-size: 0.82rem; }
   .bj-felt { flex: 1 0 auto; min-height: 0; padding: 20px 16px 22px; grid-template-rows: auto minmax(4.6rem, 1fr) auto; align-content: stretch; }
   .bj-moves { grid-template-columns: repeat(4, 1fr); gap: 0.35rem; }
   .bj-moves .btn { padding-inline: 0.2rem; font-size: 0.95rem; white-space: normal; }
   .btn.bj-ask, .btn.bj-skip { width: auto; }
-  .bj-play-dock { min-height: 182px; }
+  .bj-play-dock { min-height: 132px; }
+  /* With company, everything on the felt gives a little so your own bet stays in view. */
+  .bj-felt:has(.bj-seat:not(.is-you)) { --bj-card: 46px; row-gap: 0.2rem; padding-block: 16px 12px; grid-template-rows: auto minmax(3.7rem, 1fr) auto; }
+  .bj-felt:has(.bj-seat:not(.is-you)) .is-you { display: flex; flex-flow: row wrap; justify-content: center; align-items: center; gap: 0.2rem 0.4rem; }
+  .bj-felt:has(.bj-seat:not(.is-you)) .is-you .bj-hands { min-width: 84px; }
+  .bj-felt:has(.bj-seat:not(.is-you)) .is-you .bj-hand__tags { flex-direction: column; gap: 0.1rem; }
+  .bj-felt:has(.bj-seat:not(.is-you)) .bj-main { gap: 0.3rem; }
 }

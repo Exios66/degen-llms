@@ -54,7 +54,10 @@ const { buyInForSession, cashOutToBank, ensureBank } = await import(join(jsRoot,
 const { TIER_EXPERIENCE } = await import(join(jsRoot, "rewards-perks.js"));
 const { settleArchetypeChoice } = await import(join(rpgRoot, "js/systems/SaveAdapter.js"));
 const { settleSitting } = await import(join(rpgRoot, "js/systems/OverlayBase.js"));
-const { RhythmOverlay } = await import(join(rpgRoot, "js/systems/overlays/RhythmOverlay.js"));
+const { RHYTHM_PAID_SETS_PER_DAY, RHYTHM_SET_PAYOUT, RhythmOverlay, STAGE_KEYS } = await import(join(rpgRoot, "js/systems/overlays/RhythmOverlay.js"));
+const { VegasStripDriveOverlay } = await import(join(rpgRoot, "js/systems/overlays/VegasStripDriveOverlay.js"));
+const { FARE, createStripDriveGame } = await import(join(rpgRoot, "js/systems/vegas-strip-drive.js"));
+const { namedKey } = await import(join(rpgRoot, "../js/arcade/engine/runner.js"));
 
 const readJson = (rel) => JSON.parse(readFileSync(join(rpgRoot, rel), "utf8"));
 const dialogues = readJson("js/data/dialogues.json");
@@ -799,21 +802,75 @@ for (const [collection, entries] of Object.entries(DEX_REGISTRY)) {
     "the House of Blues stage is not a pit game and should never comp");
 }
 
-// The rhythm stage's number keys: a held key's auto-repeat and modifier combos
+// The stage's number keys: a held key's auto-repeat and modifier combos
 // (Ctrl/Cmd/Alt+1) are not beats.
 {
   const pressed = [];
-  const fake = { _active: true, phase: "input", press: (pad) => pressed.push(pad) };
-  const key = (k, extra = {}) => RhythmOverlay.prototype._handleKey.call(fake, {
-    key: k, repeat: false, ctrlKey: false, metaKey: false, altKey: false, preventDefault() {}, ...extra,
-  });
+  const key = (k, extra = {}) => pressed.push(namedKey({ key: k, repeat: false, ctrlKey: false, metaKey: false, altKey: false, ...extra }, STAGE_KEYS));
   key("1");
   key("1", { repeat: true });
   key("2", { ctrlKey: true });
   key("2", { metaKey: true });
   key("3", { altKey: true });
   key("3");
-  check(JSON.stringify(pressed) === "[0,2]", `rhythm keys should ignore repeat and modifiers, got ${JSON.stringify(pressed)}`);
+  key("4");
+  check(JSON.stringify(pressed.filter(Boolean)) === '["lane0","lane2"]', `rhythm keys should ignore repeat and modifiers, got ${JSON.stringify(pressed)}`);
+}
+
+// The stage and the drive cost nothing, so each pays only a few times a resort
+// day, only for a finished run, and once per run.
+{
+  const root = { hidden: true, classList: { add() {}, remove() {} } };
+  const finish = (overlay, result) => { overlay.running = true; const out = overlay._finish(result); overlay._finish(result); return out; };
+
+  const stage = new RhythmOverlay(root, new PlayerSession({ chips: 100 }), {});
+  const song = (cleared) => ({ score: 4000, cleared, detail: { grade: "B" } });
+  finish(stage, song(false));
+  check(stage.session.wallet.balance === 100 && stage.paidSetsToday() === 0, "a song that falls apart should not tip");
+  for (let i = 0; i < RHYTHM_PAID_SETS_PER_DAY + 2; i++) finish(stage, song(true));
+  check(stage.session.wallet.balance === 100 + RHYTHM_SET_PAYOUT * RHYTHM_PAID_SETS_PER_DAY, `the band tipped ${stage.session.wallet.balance - 100}`);
+  check(stage.sessionNet === RHYTHM_SET_PAYOUT * RHYTHM_PAID_SETS_PER_DAY, "the stage's net should be what it paid");
+  stage.session.rpg.hobEncores.day -= 1;
+  check(stage.paidSetsToday() === 0, "a new resort day should refill the tip jar");
+
+  const cab = new VegasStripDriveOverlay(root, new PlayerSession({ chips: 100 }), {});
+  const ride = (fare, score = 900) => ({ score, fare, cleared: fare === FARE.cap, detail: { stages: fare ? 5 : 0 } });
+  finish(cab, ride(0));
+  check(cab.faresToday() === 0, "an unpaid drive should not use up a paid fare");
+  for (let i = 0; i < FARE.perDay + 2; i++) finish(cab, ride(FARE.cap, 5000 + i));
+  check(cab.session.wallet.balance === 100 + FARE.cap * FARE.perDay, `the drive paid ${cab.session.wallet.balance - 100}`);
+  check(cab.session.rpg.stripDriveBest === 5000 + FARE.perDay + 1, "the best drive should be kept after the paid fares run out");
+
+  // Drive the whole boulevard with no traffic: the throttle has to matter, and
+  // the fare can never pass its cap.
+  const real = { raf: globalThis.requestAnimationFrame, caf: globalThis.cancelAnimationFrame };
+  globalThis.requestAnimationFrame = () => 1;
+  globalThis.cancelAnimationFrame = () => {};
+  const pen = new Proxy({}, { get: (t, k) => (k in t ? t[k] : () => pen), set: () => true });
+  const drive = (setup, input) => {
+    const run = createStripDriveGame({ getContext: () => pen }, {}, { auto: true, countdown: 0, listen: false });
+    run.start();
+    const { game } = run;
+    setup(game);
+    for (let i = 0; i < 120 * 300 && !game.over; i++) game.step(1 / 120, input(game));
+    run.stop();
+    return game;
+  };
+  const steer = (g, up) => { const want = 0.26 + g.slice(g.z + 40).curve * 5; return { up, down: false, left: g.x > want + 0.04, right: g.x < want - 0.04, axis: 0 }; };
+  const empty = (g) => { g.cars = []; };
+  const flatOut = drive(empty, (g) => steer(g, true));
+  check(flatOut.arrived && flatOut.fare <= FARE.cap && flatOut.dents === 0, `an open road driven flat out should arrive (reached ${flatOut.stage}, fare ${flatOut.fare})`);
+  const dawdle = drive(empty, (g) => steer(g, g.speed < 38));
+  check(!dawdle.arrived, "cruising at half speed should run out of time");
+  const parked = drive(empty, () => ({ axis: 0 }));
+  check(parked.stage === 0 && parked.fare === 0, "sitting at the kerb should earn nothing");
+
+  // A car is hit when the two overlap, and passed when they do not.
+  const meets = (x) => drive((g) => { g.cars = [{ x, z: 60, speed: 0, lane: 0, kind: "sedan", passed: false }]; g.finish = 0; }, (g) => { if (g.z > 90) g.over = true; return { up: true, axis: 0 }; });
+  check(meets(0.26).dents === 1, "driving into a car should dent once");
+  check(meets(-0.76).dents === 0 && meets(-0.26).dents === 0, "a car in another lane should not touch");
+  globalThis.requestAnimationFrame = real.raf;
+  globalThis.cancelAnimationFrame = real.caf;
 }
 
 // A web-terminal save with no RPG blob must keep casino progress and be

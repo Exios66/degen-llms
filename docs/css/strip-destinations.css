@@ -1,612 +1,98 @@
-/**
- * Strip limo destination themes + exclusive slot cabinet skins.
- * Applied via html[data-destination] / .dest-* on documentElement.
+/*
+ * The Strip ride, and what each property adds to its own palette. The palettes
+ * themselves are design tokens in js/strip-destinations.js, set on <html>.
  */
 
-/* ── Destination shell tokens (also set inline by applyDestinationTheme) ── */
+/* ── Lettering and light at each property ───────────────────────────────── */
 
-html.dest-mandalay,
-html[data-destination="mandalay_bay"] {
-  --bg: #0b1210;
-  --felt: #0f3d2e;
-  --gold: #c9a227;
-  --cyan: #39c5cf;
-  --cyan-dim: #2a9299;
-  --magenta: #c678dd;
-  --bg-panel: #111820;
-  --bg-input: #0d1219;
-  --border: #1f2833;
-}
+html.dest-luxor .banner h1 { background: linear-gradient(180deg, var(--brass-100), var(--brass) 85%); background-clip: text; color: transparent; text-shadow: none; }
+html.dest-excalibur .banner h1 { color: var(--brass-100); text-shadow: 0 2px 0 var(--brass-900), 0 0 26px color-mix(in srgb, var(--rose) 45%, transparent); }
+html.dest-bellagio .banner h1 { color: var(--brass-100); text-shadow: 0 0 30px color-mix(in srgb, var(--brass-300) 60%, transparent); }
+html.dest-circa .banner h1 { color: #fff; text-shadow: 0 0 6px var(--brass-300), 0 0 26px var(--brass), 0 0 46px color-mix(in srgb, var(--rose) 70%, transparent); }
+html.dest-luxor .panel { border-top-color: var(--brass-700); }
+html.dest-excalibur .panel { border-top: 2px solid var(--brass-700); }
+html.dest-circa .panel { box-shadow: 0 0 0 1px color-mix(in srgb, var(--brass) 26%, transparent), 0 0 34px color-mix(in srgb, var(--rose) 10%, transparent); }
 
-html.dest-luxor,
-html[data-destination="luxor"] {
-  --bg: #0a0806;
-  --felt: #1a1208;
-  --gold: #e6b422;
-  --cyan: #e6b422;
-  --cyan-dim: #b8921a;
-  --magenta: #d4a017;
-  --bg-panel: #14100a;
-  --bg-input: #0e0b07;
-  --border: #3a2a12;
-}
+/* ── Strip ride ─────────────────────────────────────────────────────────── */
 
-html.dest-excalibur,
-html[data-destination="excalibur"] {
-  --bg: #12080c;
-  --felt: #3a0f18;
-  --gold: #d4af37;
-  --cyan: #c23a3a;
-  --cyan-dim: #8f2a2a;
-  --magenta: #d4af37;
-  --bg-panel: #1a0c12;
-  --bg-input: #12080c;
-  --border: #4a2030;
-}
+.strip-hero { position: relative; display: flex; align-items: end; overflow: hidden; margin-bottom: 1.3rem; border: 1px solid var(--line-strong); border-radius: var(--r-l); background: var(--night); }
+.strip-art { display: block; width: 100%; height: clamp(220px, 42vh, 350px); font-family: var(--font-display); }
+.strip-hero__art { width: 64%; margin-left: 36%; mask-image: linear-gradient(90deg, transparent, #000 38%); }
+.strip-hero__words { position: absolute; inset: auto auto 0 0; width: min(420px, 48%); padding: 1.5rem 0 1.6rem clamp(1rem, 3vw, 2rem); }
+.strip-hero__words p { margin: 0; color: var(--cream); }
+.strip-hero__words .banner { margin: 0; }
+.strip-hero__words .banner h1 { font-size: clamp(2.1rem, 1.4rem + 3vw, 3.5rem); }
+.strip-hero__words .btn { margin-top: 0.9rem; }
+.strip-order { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 1.5rem; }
+.strip-mode { width: min(320px, 100%); }
+.strip-dest-list { grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr)); gap: 1rem; }
+.strip-dest-card { --tint: 230, 172, 74; display: grid; align-content: start; width: 100%; height: 100%; padding: 0 1.1rem 1.1rem; overflow: hidden; border: 1px solid rgba(var(--tint), 0.55); border-radius: var(--r-l); background: linear-gradient(180deg, rgba(var(--tint), 0.1), rgba(var(--tint), 0.03)), #0f0a16; text-align: left; line-height: 1.4; transition: translate var(--quick), box-shadow var(--quick); }
+.strip-dest-card--luxor { --tint: 230, 180, 34; }
+.strip-dest-card--excalibur { --tint: 240, 120, 90; }
+.strip-dest-card--bellagio { --tint: 142, 206, 226; }
+.strip-dest-card--circa { --tint: 0, 229, 255; }
+.strip-dest-card:hover:not(:disabled) { translate: 0 -4px; box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5), 0 0 30px rgba(var(--tint), 0.26); }
+.strip-dest-card .num { top: 0.8rem; }
+.strip-dest-art { display: block; margin: 0 -1.1rem 0.9rem; }
+.strip-dest-art .strip-art { height: 168px; }
+.strip-dest-name { color: rgb(var(--tint)); font: 400 1.45rem/1.2 var(--font-display); }
+.strip-dest-tag { margin: 0.3rem 0 0.5rem; color: #efe4d2; }
+.strip-dest-extra { color: #c9bcae; font-size: 0.9rem; }
+.strip-dest-fare { margin-top: 0.7rem; color: #fff; font-weight: 650; }
+.strip-dest-card:disabled { opacity: 0.6; }
 
-html.dest-bellagio,
-html[data-destination="bellagio"] {
-  --bg: #0c1018;
-  --felt: #0e2a24;
-  --gold: #b8a46a;
-  --cyan: #7eb8c8;
-  --cyan-dim: #5a8fa0;
-  --magenta: #c4a882;
-  --bg-panel: #121a22;
-  --bg-input: #0e141c;
-  --border: #2a3a44;
-}
+.strip-show { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); align-items: center; gap: 1.6rem; padding: 0; overflow: hidden; }
+.strip-show__art .strip-art { height: 280px; }
+.strip-show__body { padding: 1.2rem 1.6rem 1.2rem 0; }
+.strip-show__body h2 { margin-top: 0; }
+.strip-show.is-won { border-color: var(--brass-300); box-shadow: 0 0 40px color-mix(in srgb, var(--brass) 35%, transparent); }
+.strip-pick { flex: 1 1 90px; min-height: 52px; font-size: 1.05rem; }
+.strip-pick[data-pick="Red"] { border-color: #ff7a88; }
+.strip-pick[data-pick="Blue"] { border-color: #7fb0ff; }
+.strip-pick[data-pick="Green"] { border-color: #74d497; }
+.strip-pick[data-pick="Gold"] { border-color: #ffd98a; }
+.strip-ride { text-align: center; }
+.strip-ride .strip-hero { max-width: 860px; margin-inline: auto; }
+.strip-ride .strip-art { height: auto; aspect-ratio: 2; max-height: 62vh; }
+.strip-ride__line { color: var(--brass-100); font: 400 1.6rem/1.3 var(--font-display); }
+.strip-ride .action-bar { justify-content: center; }
 
-html.dest-circa,
-html[data-destination="circa"] {
-  --bg: #08081a;
-  --felt: #0d1a3a;
-  --gold: #ff2bd6;
-  --cyan: #00e5ff;
-  --cyan-dim: #00a8bc;
-  --magenta: #ff2bd6;
-  --bg-panel: #0e0e28;
-  --bg-input: #0a0a1e;
-  --border: #2a2a55;
-}
+.art-left { transform: translate(190px, 225px); }
+.art-right { transform: translate(410px, 225px); }
+.art-winner { transform: translate(180px, 225px) scale(1.2); }
 
-body.strip-away .banner h1 {
-  letter-spacing: 0.04em;
+@media (prefers-reduced-motion: no-preference) {
+  .art-pass { animation: art-pass 5s linear infinite; }
+  .art-wheel { animation: art-wheel 0.5s linear infinite; }
+  .art-jet { transform-origin: 50% 90%; transform-box: fill-box; animation: art-jet 3.2s ease-in-out var(--d) infinite; }
+  .art-beam { animation: art-beam 4s ease-in-out infinite; }
+  .art-blink { animation: art-blink 1.8s ease-in-out infinite; }
+  .is-showing .art-jet { animation-duration: 1.3s; }
+  .is-showing .art-beam { animation-duration: 1s; }
+  .art-left { animation: art-left 2.4s ease-in-out infinite alternate; }
+  .art-right { animation: art-right 2.4s ease-in-out infinite alternate; }
+  .art-winner { animation: art-win 0.9s cubic-bezier(0.2, 0.9, 0.3, 1) both; }
+  .art-pop { transform-origin: 50% 50%; transform-box: fill-box; animation: art-pop 0.5s 0.5s cubic-bezier(0.2, 1.6, 0.4, 1) both; }
 }
+@keyframes art-pass { to { transform: translateX(-300px); } }
+@keyframes art-wheel { to { transform: rotate(360deg); } }
+@keyframes art-jet { 0%, 100% { transform: scaleY(0.45); } 50% { transform: scaleY(1.12); } }
+@keyframes art-beam { 50% { opacity: 0.6; } }
+@keyframes art-blink { 50% { opacity: 0.45; } }
+@keyframes art-left { from { transform: translate(110px, 225px); } to { transform: translate(214px, 225px); } }
+@keyframes art-right { from { transform: translate(490px, 225px); } to { transform: translate(386px, 225px); } }
+@keyframes art-win { from { transform: translate(-90px, 225px) scale(1.2); } to { transform: translate(180px, 225px) scale(1.2); } }
+@keyframes art-pop { from { opacity: 0; transform: scale(0.6); } }
 
-/* ── Per-destination menu / display chrome ── */
-
-html.dest-luxor body,
-html[data-destination="luxor"] body {
-  background:
-    radial-gradient(ellipse at 50% 0%, color-mix(in srgb, var(--cyan) 14%, transparent) 0%, transparent 55%),
-    linear-gradient(180deg, #120e08 0%, var(--bg) 40%),
-    var(--bg);
-}
-
-html.dest-luxor .banner,
-html[data-destination="luxor"] .banner {
-  border-image: linear-gradient(90deg, transparent, var(--gold), transparent) 1;
-  background: linear-gradient(180deg, color-mix(in srgb, var(--gold) 8%, transparent), transparent);
-}
-
-html.dest-luxor .banner h1,
-html.dest-luxor .banner h2,
-html[data-destination="luxor"] .banner h1,
-html[data-destination="luxor"] .banner h2 {
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  text-shadow: 0 0 18px color-mix(in srgb, var(--gold) 35%, transparent);
-}
-
-html.dest-luxor .hub-feature,
-html[data-destination="luxor"] .hub-feature {
-  border-left-width: 4px;
-  background:
-    linear-gradient(90deg, color-mix(in srgb, var(--gold) 12%, transparent), transparent 70%),
-    color-mix(in srgb, var(--cyan) 6%, transparent);
-}
-
-html.dest-luxor .panel,
-html[data-destination="luxor"] .panel {
-  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--gold) 18%, transparent);
-}
-
-html.dest-excalibur body,
-html[data-destination="excalibur"] body {
-  background:
-    radial-gradient(ellipse at 50% 0%, color-mix(in srgb, var(--cyan) 16%, transparent) 0%, transparent 55%),
-    linear-gradient(180deg, #1a0a10 0%, var(--bg) 45%),
-    var(--bg);
-}
-
-html.dest-excalibur .banner h1,
-html.dest-excalibur .banner h2,
-html[data-destination="excalibur"] .banner h1,
-html[data-destination="excalibur"] .banner h2 {
-  font-family: "Cormorant Garamond", Georgia, serif;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-shadow: 0 2px 0 rgba(0, 0, 0, 0.45);
-}
-
-html.dest-excalibur .hub-feature,
-html[data-destination="excalibur"] .hub-feature {
-  border-left-color: var(--gold);
-  background:
-    linear-gradient(90deg, color-mix(in srgb, var(--cyan) 14%, transparent), transparent 65%),
-    color-mix(in srgb, var(--cyan) 5%, transparent);
-}
-
-html.dest-excalibur .menu-btn .num,
-html[data-destination="excalibur"] .menu-btn .num {
-  font-weight: 700;
-}
-
-html.dest-bellagio body,
-html[data-destination="bellagio"] body {
-  background:
-    radial-gradient(ellipse at 50% 0%, color-mix(in srgb, var(--cyan) 12%, transparent) 0%, transparent 58%),
-    linear-gradient(180deg, #101820 0%, var(--bg) 42%),
-    var(--bg);
-}
-
-html.dest-bellagio .banner,
-html[data-destination="bellagio"] .banner {
-  border-top-width: 1px;
-  border-bottom-width: 1px;
-  border-color: color-mix(in srgb, var(--gold) 70%, var(--cyan));
-}
-
-html.dest-bellagio .banner h1,
-html.dest-bellagio .banner h2,
-html[data-destination="bellagio"] .banner h1,
-html[data-destination="bellagio"] .banner h2 {
-  font-family: "Cormorant Garamond", Georgia, serif;
-  font-weight: 600;
-  letter-spacing: 0.1em;
-  color: color-mix(in srgb, var(--cyan) 70%, var(--gold));
-}
-
-html.dest-bellagio .panel,
-html[data-destination="bellagio"] .panel {
-  border-color: color-mix(in srgb, var(--border) 80%, var(--gold));
-  background:
-    linear-gradient(180deg, color-mix(in srgb, var(--cyan) 5%, transparent), transparent 40%),
-    var(--bg-panel);
-}
-
-html.dest-bellagio .hub-feature,
-html[data-destination="bellagio"] .hub-feature {
-  border-left-color: var(--gold);
-}
-
-html.dest-circa body,
-html[data-destination="circa"] body {
-  background:
-    radial-gradient(ellipse at 30% 0%, color-mix(in srgb, var(--magenta) 18%, transparent) 0%, transparent 45%),
-    radial-gradient(ellipse at 70% 0%, color-mix(in srgb, var(--cyan) 16%, transparent) 0%, transparent 50%),
-    var(--bg);
-}
-
-html.dest-circa .banner h1,
-html.dest-circa .banner h2,
-html[data-destination="circa"] .banner h1,
-html[data-destination="circa"] .banner h2 {
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  text-shadow:
-    0 0 10px color-mix(in srgb, var(--cyan) 55%, transparent),
-    0 0 22px color-mix(in srgb, var(--magenta) 40%, transparent);
-}
-
-html.dest-circa .menu-btn .num,
-html[data-destination="circa"] .menu-btn .num {
-  text-shadow: 0 0 8px color-mix(in srgb, var(--cyan) 50%, transparent);
-}
-
-html.dest-circa .hub-feature,
-html[data-destination="circa"] .hub-feature {
-  border-left-color: var(--magenta);
-  background:
-    linear-gradient(90deg, color-mix(in srgb, var(--cyan) 10%, transparent), transparent 60%),
-    color-mix(in srgb, var(--magenta) 6%, transparent);
-}
-
-html.dest-circa .panel,
-html[data-destination="circa"] .panel {
-  box-shadow:
-    0 0 0 1px color-mix(in srgb, var(--cyan) 18%, transparent),
-    inset 0 0 24px color-mix(in srgb, var(--magenta) 6%, transparent);
-}
-
-/* ── Table / video machine destination themes ── */
-
-.video-machine.table-theme-mandalay {
-  --machine-accent: #c9a227;
-  --machine-felt: #0f3d2e;
-}
-
-.video-machine.table-theme-luxor {
-  --machine-accent: #d4a017;
-  --machine-felt: #2a1a0a;
-  box-shadow: 0 0 28px rgba(230, 180, 34, 0.25);
-}
-.video-machine.table-theme-luxor .machine-marquee {
-  background: linear-gradient(90deg, #1a1005, #3d2a0a, #1a1005);
-  color: #f0d060;
-}
-.video-machine.table-theme-luxor .machine-brand {
-  color: #c9a227;
-  font-style: italic;
-}
-.video-machine.table-theme-luxor .machine-screen {
-  border-color: #3a2a12;
-  box-shadow: inset 0 0 28px rgba(230, 180, 34, 0.12);
-}
-.video-machine.table-theme-luxor .machine-controls {
-  background: linear-gradient(180deg, #2a1a0a 0%, #120e08 100%);
-  border-top-color: #c9a227;
-}
-.video-machine.table-theme-luxor .machine-led {
-  color: #e6b422;
-}
-
-.video-machine.table-theme-excalibur {
-  --machine-accent: #b22222;
-  --machine-felt: #4a1520;
-  box-shadow: 0 0 28px rgba(178, 34, 34, 0.3);
-}
-.video-machine.table-theme-excalibur .machine-marquee {
-  background: linear-gradient(90deg, #2a0a10, #5a1520, #2a0a10);
-  color: #f0d080;
-  font-family: "Cormorant Garamond", Georgia, serif;
-}
-.video-machine.table-theme-excalibur .machine-brand {
-  color: #e8c060;
-}
-.video-machine.table-theme-excalibur .machine-screen {
-  border-color: #5a2030;
-  box-shadow: inset 0 0 28px rgba(178, 34, 34, 0.15);
-}
-.video-machine.table-theme-excalibur .machine-controls {
-  background: linear-gradient(180deg, #3a1520 0%, #180810 100%);
-  border-top-color: #b22222;
-}
-.video-machine.table-theme-excalibur .machine-led {
-  color: #d4af37;
-}
-
-.video-machine.table-theme-bellagio {
-  --machine-accent: #8eb8c8;
-  --machine-felt: #123830;
-  box-shadow: 0 0 28px rgba(142, 184, 200, 0.28);
-}
-.video-machine.table-theme-bellagio .machine-marquee {
-  background: linear-gradient(90deg, #0c1820, #1a3840, #0c1820);
-  color: #d8e8f0;
-  font-family: "Cormorant Garamond", Georgia, serif;
-  letter-spacing: 0.08em;
-}
-.video-machine.table-theme-bellagio .machine-brand {
-  color: #b8a46a;
-}
-.video-machine.table-theme-bellagio .machine-screen {
-  border-color: #2a4850;
-  box-shadow: inset 0 0 28px rgba(142, 184, 200, 0.12);
-}
-.video-machine.table-theme-bellagio .machine-controls {
-  background: linear-gradient(180deg, #1a3038 0%, #0c1820 100%);
-  border-top-color: #8eb8c8;
-}
-.video-machine.table-theme-bellagio .machine-led {
-  color: #8eb8c8;
-}
-
-.video-machine.table-theme-circa {
-  --machine-accent: #00e5ff;
-  --machine-felt: #122048;
-  box-shadow: 0 0 32px rgba(255, 43, 214, 0.28), 0 0 16px rgba(0, 229, 255, 0.2);
-}
-.video-machine.table-theme-circa .machine-marquee {
-  background: linear-gradient(90deg, #120028, #001a40, #120028);
-  color: #00e5ff;
-  text-shadow: 0 0 8px rgba(255, 43, 214, 0.6);
-}
-.video-machine.table-theme-circa .machine-brand {
-  color: #ff2bd6;
-}
-.video-machine.table-theme-circa .machine-screen {
-  border-color: #2a2a60;
-  box-shadow:
-    inset 0 0 28px rgba(0, 229, 255, 0.1),
-    inset 0 0 48px rgba(255, 43, 214, 0.06);
-}
-.video-machine.table-theme-circa .machine-controls {
-  background: linear-gradient(180deg, #1a1040 0%, #0a0818 100%);
-  border-top-color: #00e5ff;
-}
-.video-machine.table-theme-circa .machine-led {
-  color: #00e5ff;
-  text-shadow: 0 0 8px rgba(0, 229, 255, 0.45);
-}
-
-/* ── Exclusive slot cabinets ── */
-
-.slot-theme-luxor-obelisk {
-  --slot-accent: #e6b422;
-  --slot-panel: #1a1208;
-  border-color: #c9a227;
-}
-.slot-cabinet.slot-theme-luxor-obelisk {
-  background: linear-gradient(160deg, #1a1005, #0a0806 55%, #2a1a08);
-  box-shadow: inset 0 0 40px rgba(230, 180, 34, 0.15);
-}
-
-.slot-theme-sphinx {
-  --slot-accent: #d4a017;
-  --slot-panel: #221508;
-}
-.slot-cabinet.slot-theme-sphinx {
-  background: linear-gradient(180deg, #2a1a0a, #0a0806);
-  border: 1px solid #e6b422;
-}
-
-.slot-theme-castle {
-  --slot-accent: #b22222;
-  --slot-panel: #2a0c12;
-}
-.slot-cabinet.slot-theme-castle {
-  background: linear-gradient(160deg, #3a1018, #12080c 60%, #4a1520);
-  box-shadow: inset 0 0 30px rgba(178, 34, 34, 0.2);
-}
-
-.slot-theme-joust {
-  --slot-accent: #d4af37;
-  --slot-panel: #3a0f18;
-}
-.slot-cabinet.slot-theme-joust {
-  background: linear-gradient(180deg, #4a1520, #12080c);
-  border: 1px solid #b22222;
-}
-
-.slot-theme-fountain {
-  --slot-accent: #8eb8c8;
-  --slot-panel: #0e2430;
-}
-.slot-cabinet.slot-theme-fountain {
-  background: linear-gradient(160deg, #102830, #0c1018 55%, #143838);
-  box-shadow: inset 0 0 36px rgba(142, 184, 200, 0.18);
-}
-
-.slot-theme-conservatory {
-  --slot-accent: #b8a46a;
-  --slot-panel: #123028;
-}
-.slot-cabinet.slot-theme-conservatory {
-  background: linear-gradient(180deg, #1a3830, #0c1018);
-  border: 1px solid #8eb8c8;
-}
-
-.slot-theme-neon-stadium {
-  --slot-accent: #00e5ff;
-  --slot-panel: #101040;
-}
-.slot-cabinet.slot-theme-neon-stadium {
-  background: linear-gradient(160deg, #1a0040, #08081a 50%, #002040);
-  box-shadow: 0 0 24px rgba(0, 229, 255, 0.25), inset 0 0 30px rgba(255, 43, 214, 0.12);
-}
-
-.slot-theme-fremont {
-  --slot-accent: #ff2bd6;
-  --slot-panel: #0a1040;
-}
-.slot-cabinet.slot-theme-fremont {
-  background: linear-gradient(180deg, #200040, #08081a);
-  border: 1px solid #00e5ff;
-  box-shadow: 0 0 20px rgba(255, 43, 214, 0.3);
-}
-
-.slot-theme-scarab { --slot-accent: #c9a227; --slot-panel: #1a1208; }
-.slot-cabinet.slot-theme-scarab {
-  background: linear-gradient(160deg, #2a1a05, #0a0806 60%, #3a2808);
-  box-shadow: inset 0 0 28px rgba(230, 180, 34, 0.2);
-}
-.slot-theme-nile { --slot-accent: #6ec6ff; --slot-panel: #0a1520; }
-.slot-cabinet.slot-theme-nile {
-  background: linear-gradient(180deg, #0c2030, #0a0806);
-  border: 1px solid #e6b422;
-}
-.slot-theme-ra { --slot-accent: #ffcc33; --slot-panel: #2a1800; }
-.slot-cabinet.slot-theme-ra {
-  background: radial-gradient(ellipse at top, #4a3008, #0a0806 70%);
-  box-shadow: 0 0 28px rgba(255, 200, 50, 0.35);
-  border: 1px solid #ffcc33;
-}
-
-.slot-theme-dragon { --slot-accent: #ff4500; --slot-panel: #2a0c10; }
-.slot-cabinet.slot-theme-dragon {
-  background: linear-gradient(160deg, #4a1018, #12080c 55%, #5a1820);
-  box-shadow: inset 0 0 30px rgba(255, 69, 0, 0.2);
-}
-.slot-theme-round-table { --slot-accent: #d4af37; --slot-panel: #3a1520; }
-.slot-cabinet.slot-theme-round-table {
-  background: linear-gradient(180deg, #5a2030, #12080c);
-  border: 1px solid #d4af37;
-}
-.slot-theme-grail { --slot-accent: #f0e68c; --slot-panel: #2a1018; }
-.slot-cabinet.slot-theme-grail {
-  background: radial-gradient(ellipse at center, #3a2030, #12080c 75%);
-  box-shadow: 0 0 26px rgba(240, 230, 140, 0.3);
-  border: 1px solid #f0e68c;
-}
-
-.slot-theme-lake { --slot-accent: #7ec8e3; --slot-panel: #0e2430; }
-.slot-cabinet.slot-theme-lake {
-  background: linear-gradient(160deg, #143848, #0c1018 55%, #1a4048);
-  box-shadow: inset 0 0 36px rgba(126, 200, 227, 0.2);
-}
-.slot-theme-glass-garden { --slot-accent: #e8a0c8; --slot-panel: #1a2830; }
-.slot-cabinet.slot-theme-glass-garden {
-  background: linear-gradient(180deg, #203838, #0c1018);
-  border: 1px solid #e8a0c8;
-}
-.slot-theme-fontana { --slot-accent: #b8d4e8; --slot-panel: #102830; }
-.slot-cabinet.slot-theme-fontana {
-  background: radial-gradient(ellipse at top, #1a4850, #0c1018 70%);
-  box-shadow: 0 0 30px rgba(142, 184, 200, 0.35);
-  border: 1px solid #b8d4e8;
-}
-
-.slot-theme-vamp { --slot-accent: #ff2bd6; --slot-panel: #1a0028; }
-.slot-cabinet.slot-theme-vamp {
-  background: linear-gradient(160deg, #2a0040, #08081a 55%, #001030);
-  box-shadow: inset 0 0 28px rgba(255, 43, 214, 0.22);
-}
-.slot-theme-stadium-swipe { --slot-accent: #00e5ff; --slot-panel: #101848; }
-.slot-cabinet.slot-theme-stadium-swipe {
-  background: linear-gradient(180deg, #002850, #08081a);
-  border: 1px solid #00e5ff;
-}
-.slot-theme-downtown-drop { --slot-accent: #c44cff; --slot-panel: #120028; }
-.slot-cabinet.slot-theme-downtown-drop {
-  background: radial-gradient(ellipse at top, #300060, #08081a 70%);
-  box-shadow: 0 0 28px rgba(196, 76, 255, 0.4), 0 0 12px rgba(0, 229, 255, 0.2);
-  border: 1px solid #c44cff;
-}
-
-.video-machine .machine-dest-flavor {
-  font-size: 0.78em;
-  opacity: 0.85;
-  margin: 2px 8px 6px;
-  letter-spacing: 0.02em;
-}
-
-/* ── Limo dispatch UI ── */
-
-.strip-limo-panel {
-  position: relative;
-  overflow: hidden;
-  max-width: 100%;
-}
-
-.strip-ride-mode {
-  display: flex;
-  gap: 0.5rem;
-  margin: 0.75rem 0 0.25rem;
-}
-
-.strip-ride-mode__btn {
-  flex: 1;
-  padding: 0.45rem 0.75rem;
-  border: 1px solid rgba(201, 162, 39, 0.35);
-  background: rgba(0, 0, 0, 0.25);
-  color: inherit;
-  cursor: pointer;
-}
-
-.strip-ride-mode__btn--active {
-  border-color: rgba(201, 162, 39, 0.85);
-  background: rgba(201, 162, 39, 0.15);
-}
-
-.strip-dest-list {
-  max-height: min(50vh, 28rem);
-  overflow-x: hidden;
-  overflow-y: auto;
-  -webkit-overflow-scrolling: touch;
-  margin: 0.5rem 0 0.75rem;
-  padding-right: 0.15rem;
-}
-
-@media (max-height: 500px), (orientation: landscape) and (max-height: 500px) {
-  .strip-dest-list {
-    max-height: min(38vh, 16rem);
-  }
-
-  .strip-dest-card {
-    padding: 8px 10px;
-    margin: 4px 0;
-  }
-}
-
-.strip-limo-panel::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background:
-    linear-gradient(120deg, transparent 40%, rgba(201, 162, 39, 0.06)),
-    repeating-linear-gradient(
-      90deg,
-      transparent,
-      transparent 40px,
-      rgba(255, 255, 255, 0.02) 40px,
-      rgba(255, 255, 255, 0.02) 41px
-    );
-  pointer-events: none;
-}
-
-.strip-dest-card {
-  display: block;
-  width: 100%;
-  text-align: left;
-  margin: 6px 0;
-  padding: 10px 12px;
-  border: 1px solid rgba(201, 162, 39, 0.35);
-  background: rgba(0, 0, 0, 0.35);
-  color: inherit;
-  cursor: pointer;
-  border-radius: 2px;
-  transition: border-color 0.15s ease, background 0.15s ease;
-}
-
-.strip-dest-card:hover {
-  border-color: var(--gold, #c9a227);
-  background: rgba(201, 162, 39, 0.1);
-}
-
-.strip-dest-card .strip-dest-name {
-  font-weight: 700;
-  display: block;
-}
-
-.strip-dest-card .strip-dest-tag {
-  font-size: 0.85em;
-  opacity: 0.85;
-  display: block;
-  margin-top: 2px;
-}
-
-.strip-dest-card .strip-dest-fare {
-  font-size: 0.8em;
-  color: var(--gold, #c9a227);
-  margin-top: 4px;
-  display: block;
-}
-
-.strip-dest-card.strip-dest-card--luxor {
-  border-color: rgba(230, 180, 34, 0.5);
-}
-.strip-dest-card.strip-dest-card--excalibur {
-  border-color: rgba(178, 34, 34, 0.5);
-}
-.strip-dest-card.strip-dest-card--bellagio {
-  border-color: rgba(142, 184, 200, 0.5);
-}
-.strip-dest-card.strip-dest-card--circa {
-  border-color: rgba(0, 229, 255, 0.5);
-}
-.strip-dest-card.strip-dest-card--mandalay_bay {
-  border-color: rgba(15, 61, 46, 0.7);
-}
-
-.strip-away-badge {
-  display: inline-block;
-  margin: 4px 0 8px;
-  padding: 2px 8px;
-  font-size: 0.75em;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  border: 1px solid var(--gold, #c9a227);
-  color: var(--gold, #c9a227);
+@media (max-width: 720px) {
+  .strip-hero { display: block; }
+  .strip-hero__art { width: auto; margin: 0; mask-image: linear-gradient(#000 70%, transparent); }
+  .strip-hero__art .strip-art { height: auto; aspect-ratio: 2; }
+  .strip-hero__words { position: static; width: auto; margin-top: -1.4rem; padding: 0 1rem 1rem; }
+  .strip-hero__words .btn { width: 100%; }
+  .strip-show { grid-template-columns: 1fr; gap: 0; }
+  .strip-show__art .strip-art { height: 180px; }
+  .strip-show__body { padding: 1rem 1.1rem 1.1rem; }
+  .strip-dest-art .strip-art { height: 128px; }
+  .strip-dest-list { gap: 0.8rem; }
 }

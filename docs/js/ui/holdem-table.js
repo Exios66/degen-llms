@@ -7,7 +7,7 @@ import { BOT_STYLES } from "../holdem/bots.js";
 import { cardCode, estimateEquity, faceUpEquity } from "../holdem/equity.js";
 import { BettingAction, Street } from "../holdem/game.js";
 import { bestHandFromCards, handLabel } from "../holdem/hand_eval.js";
-import { MAX_BUY_IN_BLINDS } from "../holdem/stakes.js";
+import { MAX_BUY_IN_BLINDS, USUAL_BUY_IN_BLINDS } from "../holdem/stakes.js";
 import { getSetting } from "../settings.js";
 import { sfx } from "../sound.js";
 import {
@@ -456,8 +456,9 @@ export function buildHoldemTable(ctx, { leave, abandon }) {
       openModal({ title: "Top up", body: el("p", { textContent: room <= 0 ? "You already have the most this table allows." : "You have no chips left to bring to the table." }) });
       return;
     }
-    const full = Math.min(max, Math.max(min, table.bigBlind * 100 - table.human.stack));
-    const picker = buyInPicker({ min, max, value: full, bigBlind: table.bigBlind });
+    const short = table.bigBlind * USUAL_BUY_IN_BLINDS - table.human.stack;
+    const full = short > 0 ? Math.min(max, Math.max(min, short)) : max;
+    const picker = buyInPicker({ min, max, value: full, bigBlind: table.bigBlind, held: table.human.stack });
     const dialog = openModal({
       title: table.human.stack > 0 ? "Top up" : "Buy back in",
       body: [el("p", { textContent: `You have ${fmtChips(table.human.stack)} on the table and ${fmtChips(session.wallet.balance)} in your pocket.` }), picker.node],

@@ -64,9 +64,10 @@ export function speaker(castId, name, text) {
   return node;
 }
 
-export function paintCast(canvas, castId, options) {
+/** @param {string | { id: string }} who a cast id, or a dealer */
+export function paintCast(canvas, who, options = {}) {
   Promise.all([import("../gfx/portrait.js"), import("../gfx/cast.js")])
-    .then(([{ paintPortrait }, { CAST }]) => paintPortrait(canvas, CAST[castId], options))
+    .then(([{ paintPortrait }, { CAST, castDealer }]) => paintPortrait(canvas, typeof who === "string" ? CAST[who] : castDealer(who), options))
     .catch(() => canvas.remove());
 }
 

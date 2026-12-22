@@ -46,7 +46,7 @@ function buildStables(ctx, startMode) {
 
   const horse = () => getResident(session, chosen);
   const say = (text) => { caption.textContent = text; };
-  const greet = () => say({ yard: horse().note, pasture: "Turned out for the evening. Pick a horse to walk over.", stalls: "Eight boxes, swept and bedded. Pick a door." }[mode]);
+  const greet = () => say({ yard: "", pasture: "Pick a horse to walk over to.", stalls: "Eight boxes, swept and bedded. Pick a door." }[mode]);
 
   function setMode(next, close = false) {
     mode = next;
@@ -174,7 +174,7 @@ function buildStables(ctx, startMode) {
     const runs = entry && !ctx.runtime.horseRacing.card.results;
     const fact = (label, value) => el("div", {}, [el("dt", { textContent: label }), el("dd", { textContent: value })]);
     const brushing = strokes != null;
-    card.replaceChildren(
+    card.replaceChildren(...[
       nameRow(h),
       el("p", { className: "horse-card__sub", textContent: `${getHorseSprite(h.coat).label}, box ${h.stall}${isGroomed(h) ? ". Freshly groomed" : ""}` }),
       el("p", { className: "horse-card__note", textContent: h.note }),
@@ -190,7 +190,7 @@ function buildStables(ctx, startMode) {
       el("div", { className: "horse-card__acts" }, brushing
         ? [el("button", { type: "button", className: "btn primary", "data-act": "brush", textContent: "Brush", onclick: () => { stage?.brushAnywhere(); stroke(); } }), el("button", { type: "button", className: "btn", textContent: "Stop", onclick: () => { stopBrushing(); paintCard(); greet(); } })]
         : [el("button", { type: "button", className: "btn primary", "data-act": "groom", onclick: startBrushing }, ["Groom", el("kbd", { textContent: "G" })]), el("button", { type: "button", className: "btn", "data-act": "treat", onclick: treat }, ["Give a treat", el("kbd", { textContent: "T" })])]),
-    );
+    ].filter(Boolean));
   }
 
   function paint() {
@@ -203,13 +203,18 @@ function buildStables(ctx, startMode) {
     placeTags();
   }
 
-  /** Name tags ride above the horses. */
+  /** Name tags ride above the horses. Where two would overlap, the chosen or nearer horse keeps its tag. */
   function placeTags() {
     if (!stage || mode === "yard") return;
-    for (const { id, x, y, seen } of stage.tags()) {
+    const placed = [];
+    const spots = stage.tags().sort((a, b) => (b.id === chosen) - (a.id === chosen) || b.y - a.y);
+    for (const { id, x, y, seen } of spots) {
       const tag = tags.querySelector(`[data-id="${id}"]`);
       if (!tag) continue;
-      tag.hidden = !seen;
+      const clear = seen && placed.every(([px, py]) => Math.abs(px - x) > 84 || Math.abs(py - y) > 28);
+      tag.hidden = !clear;
+      if (!clear) continue;
+      placed.push([x, y]);
       tag.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, -100%)`;
     }
   }

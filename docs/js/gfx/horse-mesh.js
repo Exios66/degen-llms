@@ -402,7 +402,7 @@ function hairMaterial(uniforms) {
 }
 
 let skinMaterial = null;
-const horseMaterial = () => (skinMaterial ??= new MeshStandardMaterial({ vertexColors: true, roughness: 0.42, metalness: 0.02, envMapIntensity: 0.9 }));
+const horseMaterial = () => (skinMaterial ??= new MeshStandardMaterial({ vertexColors: true, roughness: 0.52, metalness: 0.02, envMapIntensity: 0.75 }));
 const cloth = new Map();
 const clothMaterial = (color, roughness = 0.7) => {
   const key = `${color}:${roughness}`;

@@ -73,6 +73,41 @@ def main() -> int:
             print(f"  gap/{name:<28} {'FAIL' if not ok or errors else 'ok'}")
             errors.clear()
 
+        # ── Arcade: one coin a run, keys stay in the cabinet, quitting pays ──
+        context, page, errors = new_page()
+        page.goto(f"{base}/index.html?guest=1&chips=500&view=arcade-menu", wait_until="load")
+        page.wait_for_function("window.__casinoReady === true", timeout=20000)
+        chips = lambda: int(page.inner_text('[data-tally="chips"]').replace("$", "").replace(",", ""))  # noqa: E731
+        page.keyboard.press("2")
+        page.wait_for_selector(".arcade-overlay--open .cab__play", timeout=5000)
+        covered = page.evaluate("""() => {
+            const r = document.querySelector('.cab__leave').getBoundingClientRect();
+            return !document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)?.closest('.cab__leave');
+        }""")
+        free = chips()
+        focused = page.evaluate("document.activeElement.classList.contains('cab__play')")
+        page.keyboard.press("Enter")
+        page.wait_for_function("document.querySelector('[data-tally=chips]').isConnected && document.querySelector('.cab').dataset.state === 'play'")
+        page.wait_for_function("document.querySelector('.hud').textContent.includes('$490')", timeout=8000)
+        for key in ("Space", "Enter", "1", "3", "0", "Space", "Enter"):
+            page.keyboard.press(key)
+        one_coin = page.inner_text(".hud").count("$490") == 1 and page.inner_text(".cab__title") == "Neon Invaders"
+        page.keyboard.press("Escape")
+        paused = page.inner_text(".cab__card h3")
+        page.keyboard.press("Escape")
+        resumed = page.evaluate("document.querySelector('.cab').dataset.state")
+        page.keyboard.press("p")
+        page.click("text=End this run")
+        page.wait_for_selector(".cab__score", timeout=5000)
+        page.keyboard.press("Enter")
+        page.wait_for_function("!document.querySelector('.cab')", timeout=5000)
+        after = chips()
+        inert = page.evaluate("document.getElementById('app').inert")
+        step("arcade-one-coin-a-run",
+             not covered and free == 500 and focused and one_coin and paused == "Paused" and resumed == "play" and 490 <= after <= 495 and not inert,
+             f"covered={covered} free={free} focused={focused} one_coin={one_coin} paused={paused} resumed={resumed} after={after} inert={inert}", errors)
+        context.close()
+
         # ── Konami egg: real arrow-key presses must reach the tracker ────────
         context, page, errors = new_page()
         page.goto(f"{base}/rpg/index.html?guest=1&chips=500000&archetype=high_roller", wait_until="load")
@@ -348,7 +383,7 @@ def main() -> int:
         page.locator("#app .menu-btn").first.click()
         page.wait_for_timeout(300)
         leave = page.get_by_role("button", name="Leave table", exact=True)
-        has_leave = leave.count() == 1 and page.get_by_role("button", name="Deal").count() == 1
+        has_leave = leave.count() == 1 and page.get_by_role("button", name="Deal", exact=True).count() == 1
         if has_leave:
             leave.click()
             page.wait_for_timeout(250)

@@ -37,7 +37,10 @@ check(casino.includes("min-height: var(--app-vh)"), "html/body use --app-vh");
 check(casino.includes("var(--app-fab-clearance)"), "#app clears Rewards FAB");
 check(casino.includes("@media (max-height: 700px)"), "short-height 700px MQ present");
 check(casino.includes("@media (max-height: 500px)"), "short-height 500px MQ present");
-check(casino.includes("max-height: var(--overlay-max-h)"), "arcade cabinet uses overlay max-height");
+const arcade = readFileSync(css("screens", "arcade.css"), "utf8");
+check(/\.cab \{[^}]*height: var\(--app-vh\);[^}]*max-height: 100%/.test(arcade), "arcade cabinet never outgrows the viewport");
+check(/\.cab__stage \{[^}]*container-type: size/.test(arcade), "arcade picture is sized from the room it has");
+check(arcade.includes("@media (max-height: 500px)"), "arcade cabinet has a phone landscape layout");
 check(casino.includes(".machine-screen") && casino.includes("overflow-y: auto"), "machine-screen scrolls");
 
 check(indexHtml.includes("viewport-fit=cover"), "index.html viewport-fit=cover");
@@ -61,8 +64,10 @@ check(phone.includes("max-height: calc(var(--app-vh"), "rewards shell capped to 
 check(phone.includes("max-height: min(280px, calc(var(--app-vh"), "rewards LCD capped to viewport");
 check(phone.includes("@media (max-height: 500px)"), "rewards short-height MQ present");
 
-check(strip.includes(".strip-dest-list"), "strip dest list scroll container present");
-check(strip.includes("max-height: min(50vh, 28rem)"), "strip dest list has max-height");
+const destList = strip.match(/\.strip-dest-list \{([^}]*)\}/)?.[1] ?? "";
+check(destList.includes("minmax(min(260px, 100%), 1fr)"), "strip dest list fits its container at any width");
+check(!/overflow|max-height/.test(destList), "strip dest list scrolls with the page, not inside it");
+check(/\.strip-art \{[^}]*height: clamp\(\d+px, \d+vh, \d+px\)/.test(strip), "the arrival picture gives way on short screens");
 
 if (failed) {
   console.error(`\n${failed} check(s) failed`);

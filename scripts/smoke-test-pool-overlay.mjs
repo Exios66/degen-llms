@@ -53,7 +53,7 @@ check(hotelUi.includes('returnView: "hotel-lobby"') || hotelUi.includes('returnV
   "hotel pool exit targets hotel lobby");
 
 const amenitiesUi = read("docs/js/casino-amenities-ui.js");
-check(amenitiesUi.includes("Pool Complex — Mandalay Beach"), "amenities menu lists Pool Complex");
+check(/label: "Pool Complex"[^\n]*run: openPool\b/.test(amenitiesUi), "the amenities screen lists the pool and opens its overlay");
 check(amenitiesUi.includes("openPoolComplexVisual") || amenitiesUi.includes("poolOverlay"),
   "amenities opens graphic overlay");
 

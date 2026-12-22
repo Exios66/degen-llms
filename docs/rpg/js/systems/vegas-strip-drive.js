@@ -128,7 +128,7 @@ class StripDrive {
   }
 
   get fare() {
-    return this.dents >= DENTS ? 0 : Math.min(FARE.cap, this.stage * FARE.stage + Math.floor(this.chips / 4) * FARE.chip + Math.floor(this.close / 3) * FARE.close);
+    return this.dents >= DENTS || !this.stage ? 0 : Math.min(FARE.cap, this.stage * FARE.stage + Math.floor(this.chips / 4) * FARE.chip + Math.floor(this.close / 3) * FARE.close);
   }
 
   get score() { return Math.floor(this.z / 2) + this.points; }

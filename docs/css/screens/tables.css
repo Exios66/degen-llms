@@ -1,8 +1,20 @@
 /* What the blackjack and hold'em tables share: cards, chips in flight, and the screens where you pick a table. */
 
+/* The dock is the end of the page, so nothing is left to scroll to under it. */
+#app:has(> .game:is(.bj, .hd)) { padding-bottom: 0.8rem; }
+
+.game:is(.bj, .hd) .game__top .odds-note { min-height: 44px; }
+
 /* The dock fills the bottom of a phone, so the page's own phone button sits above it until it is opened. */
 @media (max-width: 640px) {
   #app:has(> .game:is(.bj, .hd)) { padding-top: calc(var(--hud-h) + 0.6rem); padding-bottom: 0; }
+  .game:is(.bj, .hd) .game__top { gap: 0.2rem 0.5rem; }
+  .game:is(.bj, .hd) .game__top h1 { font-size: 1.35rem; }
+  .game:is(.bj, .hd) .game__top .dim { font-size: 0.82rem; }
+  .game:is(.bj, .hd) .game__top .action-bar { flex-flow: row nowrap; gap: 0.35rem; }
+  .game:is(.bj, .hd) .game__top .odds-note { padding-inline: 0.6rem; font-size: 0.8rem; white-space: nowrap; }
+  .game:is(.bj, .hd) .wd-leave.menu-btn { width: auto; padding-inline: 0.6rem 0.2rem; white-space: nowrap; }
+  .game:is(.bj, .hd) .wd-leave .num { display: none; }
   #app:has(> .card-menu) { padding-top: calc(var(--hud-h) + 0.6rem); }
   #app > .game:is(.bj, .hd) { --game-room: calc(var(--app-vh, 100dvh) - var(--hud-h) - 0.6rem); }
   body:has(.game.bj, .game.hd) .rewards-phone-root:not(:has(.rewards-phone:not([hidden]))) { bottom: calc(var(--dock-h, 200px) + 8px); right: 6px; }

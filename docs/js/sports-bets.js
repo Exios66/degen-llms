@@ -28,10 +28,6 @@ export function combineAmericanOdds(legs) {
   return Math.round(decimal >= 2 ? (decimal - 1) * 100 : -100 / (decimal - 1));
 }
 
-export const BET_TYPE_LABELS = {
-  moneyline: "Moneyline", spread: "Spread", total: "Total", prop: "Prop", method: "Method", round: "Round", outright: "To win", futures: "Futures",
-};
-
 export function availableBetTypes(event) {
   if (["futures", "outright"].includes(event.eventType)) return [event.eventType];
   return [

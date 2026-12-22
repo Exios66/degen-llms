@@ -61,14 +61,21 @@ def main():
         assert page.locator('.rl-recent .rl-pocket').count() == 1
         print('PASS roulette refuses layouts under the minimum before settling a valid spin')
 
-        # Naturals and dealer blackjack can finish immediately; retry until player action.
+        # Naturals and dealer blackjack finish without a decision; retry until there is one.
+        def button(name):
+            return page.get_by_role('button', name=name, exact=True)
         for _ in range(20):
             go('blackjack-menu')
             click('Quick hand')
-            click('Deal')
-            if page.get_by_role('button', name='Decline', exact=True).count():
-                click('Decline')
-            if page.get_by_role('button', name='Stand (S)', exact=True).count():
+            button('Deal').click()
+            button('Deal').wait_for(state='hidden')
+            # The buttons stay off until the cards are down.
+            my_turn = page.locator('button[aria-label="Stand (S)"]:enabled')
+            my_turn.or_(button('Decline')).or_(button('Deal')).first.wait_for()
+            if button('Decline').count():
+                button('Decline').click()
+                my_turn.or_(button('Deal')).first.wait_for()
+            if my_turn.count():
                 break
         else:
             raise AssertionError('Could not obtain a playable blackjack hand')
@@ -90,7 +97,9 @@ def main():
         page.keyboard.press('Control+s')
         assert page.get_by_role('button', name='Stand (S)', exact=True).count() == 1
         page.keyboard.press('s')
-        page.get_by_role('button', name='Leave table', exact=True).wait_for()
+        button('Deal').wait_for()
+        assert button('Leave table').count() == 1 and button('Stand (S)').count() == 0
+        assert re.search(r'You (win|lose|break even|push|get)|Push|Dealer', page.locator('.game__result').inner_text())
         print('PASS blackjack ignores shortcuts while phone is open and settles after closing')
 
         go('sportsbook')

@@ -99,8 +99,14 @@ export class ArcadeCabinetOverlay {
       this.gameId === "showgirl_beat" ? this._setlistPicker() : null,
       el("dl", { className: "cab__keys" }, def.keys.flatMap(([key, text]) => [el("dt", { textContent: key }), el("dd", { textContent: text })])),
       this._playButton("Play"),
-      el("p", { className: "cab__fine", textContent: `A run pays up to ${def.cost} tickets and ${runPrize(def, { score: def.par }).payout} chips back, both reached at ${def.par.toLocaleString()} points.` }),
+      el("p", { className: "cab__fine", textContent: `A run pays up to ${def.cost} tickets and ${runPrize(def, { score: def.par }).payout} chips back, both reached at ${def.par.toLocaleString()} points.${this._ceiling()}` }),
     ]));
+  }
+
+  /** Says so when the difficulty picked cannot reach the top prize. */
+  _ceiling() {
+    const { name, points } = LEVELS[this.setlist.difficulty];
+    return this.gameId === "showgirl_beat" && points < this.def.par ? ` ${name} tops out at ${points.toLocaleString()}.` : "";
   }
 
   _playButton(label) {
@@ -207,7 +213,7 @@ export class ArcadeCabinetOverlay {
       detail ? el("dl", { className: "cab__judged" }, [["Perfect", detail.perfect], ["Great", detail.great], ["Good", detail.good], ["Missed", detail.missed], ["Best streak", detail.best]]
         .map(([k, v]) => el("div", {}, [el("dt", { textContent: k }), el("dd", { textContent: String(v) })]))) : null,
       strip,
-      el("p", { className: "cab__paid", textContent: `${tickets} ticket${tickets === 1 ? "" : "s"}${payout ? ` and ${payout} chip${payout === 1 ? "" : "s"} back` : ""}` }),
+      el("p", { className: "cab__paid", textContent: `${tickets || "No"} ticket${tickets === 1 ? "" : "s"}${payout ? ` and ${payout} chip${payout === 1 ? "" : "s"} back` : ""}` }),
       el("div", { className: "action-bar" }, [
         again,
         el("button", { type: "button", className: "btn", textContent: "Back to the alley", onclick: () => this.close() }),

@@ -65,14 +65,14 @@
 /* ── The full-screen overlay ────────────────────────────────────────────── */
 
 body.arcade-overlay-active { overflow: hidden; }
-.arcade-overlay { display: none; position: fixed; inset: 0; z-index: 400; }
+.arcade-overlay { display: none; position: fixed; inset: 0; z-index: 9000; }
 .arcade-overlay--open { display: block; }
 
 .cab {
   position: absolute;
   inset: 0;
   display: grid;
-  grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr);
   height: var(--app-vh);
   max-height: 100%;
   padding: max(0.5rem, var(--safe-top)) max(0.75rem, var(--safe-right)) max(0.75rem, var(--safe-bottom)) max(0.75rem, var(--safe-left));
@@ -105,7 +105,7 @@ body.arcade-overlay-active { overflow: hidden; }
   border-radius: 16px;
   box-shadow: 0 0 0 2px rgba(255, 217, 138, 0.5), 0 0 0 9px #241430, 0 0 0 10px rgba(255, 217, 138, 0.22), 0 26px 80px rgba(0, 0, 0, 0.6), 0 0 90px color-mix(in srgb, var(--cab-accent) 26%, transparent);
 }
-.cab__stage { padding: 10px; }
+.cab__stage { padding: 10px; touch-action: none; }
 .cab__canvas { display: block; width: 100%; height: 100%; outline: 0; touch-action: none; user-select: none; -webkit-user-select: none; }
 .cab__side { align-self: center; min-width: 0; max-height: 100%; overflow-y: auto; }
 
@@ -201,8 +201,9 @@ body.arcade-overlay-active { overflow: hidden; }
 @media (max-width: 760px) {
   .cab { padding-inline: 0.6rem; }
   .cab__bar { gap: 0.4rem 0.7rem; }
-  .cab__title { overflow: hidden; text-overflow: ellipsis; font-size: 1.15rem; }
-  .cab[data-state="play"] .cab__title, .cab[data-state="paused"] .cab__title { display: none; }
+  .cab__title { display: none; }
+  .cab__stats { justify-content: space-between; }
+  .cab:not([data-state="play"], [data-state="paused"]) .cab__pause { display: none; }
   .cab__stats { gap: 0.3rem 1rem; }
   .cab__stat--note { max-width: 40vw; overflow: hidden; }
   .cab__stat--note b { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
@@ -225,4 +226,7 @@ body.arcade-overlay-active { overflow: hidden; }
   .cab__pad:nth-child(4) { grid-column: 5; }
   .cab__card { width: min(620px, 100%); padding: 0.8rem 1.2rem; }
   .cab__sign { font-size: 1.8rem; }
+  .cab__pick { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .cab__setlist { gap: 0.35rem; margin-bottom: 0.6rem; }
+  .cab__setlist ~ .cab__keys, .cab__card:has(.cab__setlist) .cab__sign + p { display: none; }
 }

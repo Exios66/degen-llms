@@ -793,7 +793,7 @@ export function buildBlackjackTable(ctx, { leave, abandon }) {
   const decks = `${config.numDecks} deck${config.numDecks === 1 ? "" : "s"}`;
   const root = el("div", { className: "game bj" }, [
     gameTop("Blackjack", {
-      limits: `${limitsText(min)}. ${decks}, dealer ${config.dealerHitsSoft17 ? "hits" : "stands on"} soft 17`,
+      limits: `${limitsText(min)}. ${decks}`,
       extras: [oddsButton("blackjack", { decks: config.numDecks, hitsSoft17: config.dealerHitsSoft17 }), countButton, leaveTable],
     }),
     notes, purse, felt, dock,

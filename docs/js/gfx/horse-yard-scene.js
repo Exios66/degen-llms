@@ -50,7 +50,7 @@ class YardStage {
     scene.add(palms([[-LONG / 2 - 5, -9, 2.2], [LONG / 2 + 5, -10, 2.4], [-LONG / 2 - 11, 1, 1.9], [LONG / 2 + 11, 0, 2], [-9, -20, 2.7], [13, -22, 2.8]]));
     const { group, halos } = instanceProp(this.barn(), [{ x: 0, z: 0 }]);
     scene.add(group, haloCloud(halos));
-    const sign = signMesh("The Stables", { height: 0.62, color: PAL.goldLight, boost: 1.2 });
+    const sign = signMesh("The Stables", { height: 0.62, color: 0x5d3a12, boost: 1 });
     sign.position.set(0, 3.22, BARN_Z + 0.26);
     scene.add(sign);
   }
@@ -125,7 +125,7 @@ class YardStage {
     this.horses = list.map(({ id, coat, groomed }, i) => {
       const model = new HorseModel({ coat });
       this.scene.add(model.group);
-      const home = { x: -15 + (i % 4) * 9.6 + rand() * 2, z: 13 + Math.floor(i / 4) * 8.5 + rand() * 2 };
+      const home = { x: -10.5 + (i % 4) * 6.4 + rand() * 1.8, z: 13 + Math.floor(i / 4) * 8.5 + rand() * 2 };
       const horse = { id, model, i, rand, home, x: home.x, z: home.z, heading: rand() * 6.28, state: "graze", left: 2 + rand() * 8, phase: rand(), nod: 0 };
       this.setShine(horse, groomed);
       return horse;
@@ -203,7 +203,7 @@ class YardStage {
         const out = this.mode === "yard" && h === this.chosen;
         const reach = -24 * Math.sin(h.nod * Math.PI);
         if (out) this.put(h, POST.x, POST.z, POST.heading);
-        else this.put(h, stallX(h.i), BARN_Z - 0.72, Math.PI / 2);
+        else this.put(h, stallX(h.i), BARN_Z - 0.34, Math.PI / 2);
         h.model.move("stand", h.phase + h.i * 0.21, { look: reach + Math.sin(this.time * 0.45 + h.i * 1.7) * 5 + (out ? 0 : -14) }, dt);
       }
     }
@@ -220,7 +220,7 @@ class YardStage {
       h.phase += dt / 6;
       if (h.left <= 0) {
         if (h.state === "graze" && h.rand() < 0.35) { h.state = "stand"; h.left = 3 + h.rand() * 4; } else {
-          h.goal = { x: h.home.x + (h.rand() - 0.5) * 6, z: h.home.z + (h.rand() - 0.5) * 5 };
+          h.goal = { x: h.home.x + (h.rand() - 0.5) * 3.6, z: h.home.z + (h.rand() - 0.5) * 4 };
           h.state = h.rand() < 0.25 ? "trot" : "walk";
           h.left = 14;
         }
@@ -252,7 +252,7 @@ class YardStage {
     const wide = this.stage.width > 640;
     const h = this.chosen;
     if (this.close) this.glide([h.x + 1.6, 1.9, h.z + 8.4], [h.x, 1.1, h.z], dt, 2, wide ? 30 : 40);
-    else this.glide([Math.sin(this.time * 0.05) * 5, 4.2, 40], [Math.sin(this.time * 0.05) * 3, 1.4, 14], dt, 1.4, wide ? 27 : 52);
+    else this.glide([Math.sin(this.time * 0.05) * 5, wide ? 4.2 : 5, wide ? 40 : 37], [Math.sin(this.time * 0.05) * 3, 1.4, 14], dt, 1.4, wide ? 33 : 46);
     shadeAround(this.sun, this.close ? h.x : 0, this.close ? h.z : 17, this.close ? 12 : 24, this.stage.tier.shadows);
   }
 

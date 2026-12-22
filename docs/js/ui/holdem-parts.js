@@ -6,14 +6,15 @@ import { openModal } from "./dialogs.js";
 import { createPlayingCardEl } from "./playing-cards.js";
 import { el } from "./shell.js";
 
-/** A slider from the least to the most, in whole big blinds, with the usual stops as buttons. */
-export function buyInPicker({ min, max, value, bigBlind }) {
+/** A slider from the least to the most, in whole big blinds, with the usual stacks as buttons. `held` is already on the table. */
+export function buyInPicker({ min, max, value, bigBlind, held = 0 }) {
   const amount = el("strong", { className: "buy-in__amount" });
   const depth = el("span", { className: "dim" });
   const slider = el("input", { type: "range", min: String(min), max: String(max), step: "1", "aria-label": "Buy-in", oninput: () => set(Number(slider.value)) });
   const stops = [[MIN_BUY_IN_BLINDS * bigBlind, "Short"], [USUAL_BUY_IN_BLINDS * bigBlind, "Usual"], [MAX_BUY_IN_BLINDS * bigBlind, "Deep"]]
+    .map(([stack, text]) => [stack - held, text])
     .filter(([stop]) => stop >= min && stop <= max)
-    .map(([stop, text]) => el("button", { type: "button", className: "btn small", "data-stop": String(stop), textContent: `${text}, ${fmtChips(stop)}`, onclick: () => { set(stop); sfx("chip"); } }));
+    .map(([stop, text]) => el("button", { type: "button", className: "btn small", "data-stop": String(stop), textContent: `${text}, ${fmtChips(stop + held)}`, onclick: () => { set(stop); sfx("chip"); } }));
   const node = el("div", { className: "buy-in" }, [
     el("p", { className: "buy-in__line" }, [amount, depth]), slider,
     el("p", { className: "buy-in__ends dim" }, [el("span", { textContent: fmtChips(min) }), el("span", { textContent: fmtChips(max) })]),
@@ -26,7 +27,8 @@ export function buyInPicker({ min, max, value, bigBlind }) {
     slider.value = String(current);
     slider.style.setProperty("--fill", `${max > min ? ((current - min) / (max - min)) * 100 : 100}%`);
     amount.textContent = fmtChips(current);
-    depth.textContent = `${Math.round(current / bigBlind)} big blinds`;
+    const deep = Math.round((current + held) / bigBlind);
+    depth.textContent = held ? `makes ${fmtChips(current + held)}, ${deep} big blinds` : `${deep} big blinds`;
     for (const stop of stops) stop.setAttribute("aria-pressed", String(Number(stop.dataset.stop) === current));
   }
   set(value);

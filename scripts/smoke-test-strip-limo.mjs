@@ -25,7 +25,9 @@ const { makePhoneCall, PHONE_CALLS } = await import(js("room-amenities.js"));
 const { ensureHotel } = await import(js("hotel.js"));
 const { RewardsTracker } = await import(js("rewards.js"));
 const { MACHINES } = await import(js("slots.js"));
-const { SLOT_CATEGORIES, getMachineUI } = await import(js("slots-ui.js"));
+const { SLOT_CATEGORIES } = await import(js("slots-ui.js"));
+const { cabinetOf } = await import(js("ui/slot-cabinets.js"));
+const { placeArt, showArt } = await import(js("ui/strip-art.js"));
 const { CALL_TREES } = await import(js("phone-call-trees.js"));
 const {
   startRideshareCall,
@@ -47,13 +49,18 @@ const {
 } = await import(js("strip-destinations.js"));
 
 const css = readFileSync(join(root, "docs", "css", "strip-destinations.css"), "utf8");
-check(css.includes("dest-luxor"), "luxor theme CSS present");
-check(css.includes("table-theme-bellagio"), "bellagio table theme present");
-check(css.includes("slot-theme-fremont"), "circa fremont slot theme present");
-check(css.includes("slot-theme-scarab"), "luxor scarab slot theme present");
-check(css.includes("slot-theme-grail"), "excalibur grail slot theme present");
-check(css.includes("slot-theme-downtown-drop"), "circa downtown-drop theme present");
-check(css.includes("strip-limo-panel"), "limo panel CSS present");
+for (const [id, name] of Object.entries({ luxor: "Luxor", excalibur: "Excalibur", bellagio: "Bellagio", circa: "Circa" })) {
+  check(new RegExp(`html\\.dest-${id} \\.banner h1 \\{[^}]*var\\(--`).test(css), `${name} letters its titles in its own tokens`);
+  check(css.includes(`.strip-dest-card--${id} { --tint:`), `${name} has a card in its own colour`);
+  check(placeArt(id).includes(`strip-art--${id}`) && placeArt(id).length > 3000, `${name} is drawn`);
+  const machines = STRIP_DESTINATIONS[id].exclusiveSlotIds.map((machine) => cabinetOf({ id: machine }));
+  check(machines.every(Boolean) && new Set(machines.map((cabinet) => JSON.stringify(cabinet))).size === 5, `${name}'s five slots each have their own cabinet`);
+}
+check(new Set(Object.keys(STRIP_DESTINATIONS).map((id) => placeArt(id).replace(/-\d+/g, ""))).size === 5, "no two properties share a picture");
+for (const pick of STRIP_DESTINATIONS.excalibur.signature.picks) check(showArt("joust", pick).includes(`${pick} wins`), `the joust shows ${pick} winning`);
+for (const pick of STRIP_DESTINATIONS.circa.signature.picks) check(showArt("board", pick).includes(`>${pick}<`), `the wall shows a ${pick.toLowerCase()}`);
+for (const [, body] of css.matchAll(/html\.dest-[a-z]+(?:\s+[^{]+)?\{([^}]*)\}/g)) check(!/(^|[\s;])--[a-z]/.test(body), "a property's palette lives in one place, the tokens in strip-destinations.js");
+check(css.includes("strip-dest-list"), "destination list CSS present");
 
 check(Boolean(PHONE_CALLS.limo_service), "limo_service phone call catalogued");
 check(Boolean(CALL_TREES.rideshare_driver?.voice?.hello), "rideshare call tree present");
@@ -211,7 +218,7 @@ check(Boolean(CALL_TREES.rideshare_driver?.voice?.hello), "rideshare call tree p
       check(Boolean(m), `machine ${id} exists`);
       check(m.destinationOnly === true, `${id} destinationOnly`);
       check(m.destinationId === destId, `${id} destinationId ${destId}`);
-      check(getMachineUI(m).category === "Strip Exclusive", `${id} Strip Exclusive category`);
+      check(cabinetOf(m)?.family === "Strip Exclusive", `${id} Strip Exclusive category`);
     }
     const progressive = MACHINES.find(
       (m) => m.destinationId === destId && m.progressive && m.progressivePoolId === progressives[destId],
@@ -327,12 +334,8 @@ check(Boolean(CALL_TREES.rideshare_driver?.voice?.hello), "rideshare call tree p
   check(STRIP_DESTINATIONS.luxor.tokens["--cyan"] === "#e6b422", "Luxor menu accent is desert gold");
   check(STRIP_DESTINATIONS.circa.tokens["--cyan"] === "#00e5ff", "Circa menu accent is neon cyan");
 
-  check(css.includes("html.dest-luxor"), "luxor dest class CSS present");
-  check(css.includes("html.dest-excalibur .banner h1") || css.includes("html.dest-excalibur .banner"), "excalibur banner display style");
-  check(css.includes("Cormorant Garamond"), "Bellagio/Excalibur serif display font referenced");
-  check(css.includes("table-theme-luxor .machine-controls"), "luxor table theme deepens machine controls");
-  check(css.includes("table-theme-circa .machine-screen"), "circa table theme deepens machine screen");
-  check(css.includes("color-mix(in srgb, var(--cyan)"), "dest CSS uses cyan color-mix for accents");
+  check(!/Cormorant|text-transform:\s*uppercase|letter-spacing/.test(css), "every property keeps to the house typefaces");
+  check(!/table-theme-|slot-theme-|\.machine-/.test(css), "no styles left for the retired machine frame");
 
   const casinoCss = readFileSync(join(root, "docs", "css", "casino.css"), "utf8");
   check(/\.btn\.primary[^}]*background: var\(--brass-fill\)/.test(casinoCss) && /\.panel \{[^}]*background: var\(--panel\)/.test(casinoCss), "casino.css buttons and panels take the destination's tokens");

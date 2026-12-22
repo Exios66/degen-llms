@@ -45,9 +45,6 @@ if (!failed) ok("no inline ?v= imports in docs/js");
 // Math.random() may only remain where it is cosmetic; each allowed file has
 // an exact count so a new gameplay roll cannot slip in beside the old ones.
 const COSMETIC_MATH_RANDOM = {
-  "docs/js/arcade/gfx/fx.js": 6, // particle spread / speed / size jitter
-  "docs/js/arcade/games/showgirlBeat.js": 2, // screen-shake offsets
-  "docs/js/arcade/games/neonInvaders.js": 1, // background star twinkle phase
   "docs/js/dealers.js": 1, // dealer quip text pick
   "docs/js/phone-contacts.js": 1, // phone message id suffix
 };

@@ -79,7 +79,7 @@ export function buildArcadeRenderers(ctx) {
   }
 
   function buildAlley() {
-    const brand = getActivityBranding(ctx.session, "arcade", "Arcade");
+    const brand = getActivityBranding(ctx.session, "arcade", ACTIVITIES.arcade.name);
     const cabinets = ARCADE_GAMES.map(cabinetCard);
     const shelf = el("div", { className: "arc-shelf" });
     const root = el("div", { className: "panel arc" }, [

@@ -1,6 +1,13 @@
-"""Arcade Alley catalog — keep in sync with docs/js/arcade/catalog.js."""
+"""Arcade Alley catalog. Costs, par scores and prizes mirror docs/js/arcade/catalog.js.
+
+At a cabinet's ``par`` score a run pays its full strip of tickets (one per chip
+the play cost) and half the coin back, and nothing goes higher than that. The
+best chip prize gives about 0.42 chips a ticket, so even a perfect player hands
+the house a little on every coin.
+"""
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass
 
 
@@ -11,6 +18,7 @@ class ArcadeCabinet:
     classic: str
     blurb: str
     cost: int
+    par: int
     controls: str
 
 
@@ -22,48 +30,58 @@ class RedeemOffer:
     kind: str  # chips | flag
     amount: int = 0
     flag: str | None = None
+    keepsake: bool = False
 
 
 ARCADE_GAMES: tuple[ArcadeCabinet, ...] = (
     ArcadeCabinet(
         "strip_cross",
         "Strip Cross",
-        "Frogger",
-        "Dash across Las Vegas Blvd — limos, taxis, and tour groups don't stop.",
+        "Road crossing",
+        "Six lanes of taxis, five hotel doors. Fill every door to reach the next, faster block.",
         5,
-        "W/A/S/D move · reach the neon marquee",
+        1500,
+        "W/A/S/D move, X wait, Q end the run",
     ),
     ArcadeCabinet(
         "neon_invaders",
         "Neon Invaders",
-        "Space Invaders",
-        "Blast descending neon signs before they swamp the Strip.",
+        "Shooter",
+        "The old signs are coming home, and they are not happy. Hold the Strip with one searchlight truck.",
         10,
-        "A/D move · F fire",
+        5000,
+        "A/D drive, F fire, Q end the run",
     ),
     ArcadeCabinet(
         "high_roller_breakout",
         "High-Roller Breakout",
-        "Breakout",
-        "Chip ball, felt paddle, card-suit bricks — clear the salon wall.",
+        "Brick breaker",
+        "A clay chip, a leather rail and wall after wall of cards to knock down.",
         10,
-        "A/D paddle · F launch",
+        5000,
+        "A/D slide the rail, F launch or wait, Q end the run",
     ),
     ArcadeCabinet(
         "showgirl_beat",
         "Showgirl Beat",
         "Rhythm",
-        "Match the kick / snare / hat sequence under the show lights.",
+        "The band plays a phrase, you play it back. Eight phrases, each longer than the last.",
         15,
-        "1 kick · 2 snare · 3 hat",
+        6000,
+        "1 kick, 2 snare, 3 hat, Q end the run",
     ),
 )
 
 REDEEM_OFFERS: tuple[RedeemOffer, ...] = (
-    RedeemOffer("chips_50", "Chip pack (+50)", 8, "chips", amount=50),
-    RedeemOffer("chips_150", "High-roller pack (+150)", 20, "chips", amount=150),
-    RedeemOffer("slot_voucher", "Free-spin voucher", 12, "flag", flag="arcade_slot_voucher"),
-    RedeemOffer("welcome_refill", "Welcome drink refill", 6, "flag", flag="arcade_drink_refill"),
+    RedeemOffer("welcome_refill", "Welcome drink refill", 25, "flag", flag="arcade_drink_refill"),
+    RedeemOffer("slot_voucher", "Free-spin voucher", 40, "flag", flag="arcade_slot_voucher"),
+    RedeemOffer("chips_50", "50 chips", 125, "chips", amount=50),
+    RedeemOffer("chips_150", "150 chips", 360, "chips", amount=150),
+    RedeemOffer("keepsake_token", "Brass alley token", 30, "flag", flag="arcade_keepsake_token", keepsake=True),
+    RedeemOffer("keepsake_dice", "Fuzzy dice", 60, "flag", flag="arcade_keepsake_dice", keepsake=True),
+    RedeemOffer("keepsake_globe", "Strip snow globe", 110, "flag", flag="arcade_keepsake_globe", keepsake=True),
+    RedeemOffer("keepsake_flamingo", "Neon flamingo", 180, "flag", flag="arcade_keepsake_flamingo", keepsake=True),
+    RedeemOffer("keepsake_shark", "Plush reef shark", 300, "flag", flag="arcade_keepsake_shark", keepsake=True),
 )
 
 CABINETS = tuple((g.title, g.cost, g.blurb) for g in ARCADE_GAMES)
@@ -72,11 +90,19 @@ GAME_BY_ID = {g.id: g for g in ARCADE_GAMES}
 OFFER_BY_ID = {o.id: o for o in REDEEM_OFFERS}
 
 
-def tickets_from_score(score: int, *, cleared: bool = False) -> int:
-    base = max(0, score) // 100
-    return base + (2 if cleared else 0)
+def tickets_from_score(score: int, *, cleared: bool = False, per: float = 100, cap: float = math.inf) -> int:
+    """Tickets for a finished run: one per ``per`` points, two more for a clear, never above ``cap``."""
+    return int(min(cap, math.floor(max(0, score) / per) + (2 if cleared else 0)))
 
 
 def payout_from_mult(cost: int, mult: float) -> int:
-    m = max(0.0, min(3.0, float(mult)))
-    return int(cost * m)
+    """Chips back from a share of the coin, 0 to one half."""
+    return math.floor(cost * max(0.0, min(0.5, float(mult))))
+
+
+def run_prize(game: ArcadeCabinet, score: int, *, cleared: bool = False) -> tuple[int, int]:
+    """What a run on this cabinet earns: ``(tickets, chips back)``."""
+    return (
+        tickets_from_score(score, cleared=cleared, per=game.par / game.cost, cap=game.cost),
+        payout_from_mult(game.cost, (0.5 * max(0, score)) / game.par),
+    )

@@ -20,11 +20,7 @@ let frame = null;
 let clock = performance.now();
 globalThis.requestAnimationFrame = (callback) => { frame = callback; return 1; };
 globalThis.cancelAnimationFrame = () => { frame = null; };
-const listeners = new Map();
-globalThis.window = {
-  addEventListener: (type, fn) => { listeners.set(type, fn); },
-  removeEventListener: (type, fn) => { if (listeners.get(type) === fn) listeners.delete(type); },
-};
+globalThis.window = { addEventListener: noop, removeEventListener: noop };
 let context;
 context = new Proxy({}, { get: (target, key) => key in target ? target[key] : () => context });
 const canvas = { getContext: () => context };
@@ -36,18 +32,19 @@ const advance = (count = 6) => {
 
 test("Strip Cross inputs cannot cross all traffic between animation frames", () => {
   let score = 0; let ended = 0;
-  const game = createStripCross(canvas, { onHud: (s) => { score = s.score; }, onEnded: () => { ended++; } });
+  const game = createStripCross(canvas, { onHud: (s) => { score = s.score; }, onEnded: () => { ended++; } }, { countdown: 0 });
   game.start();
   for (let i = 0; i < 9; i++) game.input("up");
-  assert.equal(score, 10); assert.equal(ended, 0);
+  advance(1);
+  assert.equal(score, 10); assert.equal(ended, 0); assert.equal(game.game.lives, 3);
   game.stop();
 });
 test("Strip Cross revisiting rows cannot farm score or tickets", () => {
   let highest = 0;
-  const game = createStripCross(canvas, { onHud: (s) => { highest = Math.max(highest, s.score); } });
+  const game = createStripCross(canvas, { onHud: (s) => { highest = Math.max(highest, s.score); } }, { countdown: 0 });
   game.start();
   for (let i = 0; i < 25; i++) { game.input("up"); advance(); game.input("down"); advance(); }
-  assert(highest <= 10);
+  assert.equal(highest, 10);
   game.stop();
 });
 
@@ -58,15 +55,18 @@ globalThis.document = {
 test("arcade results settle once per paid run", () => {
   const session = new PlayerSession();
   const before = session.wallet.balance;
-  const overlay = new ArcadeCabinetOverlay({ querySelector: () => null });
+  const booked = [];
+  const overlay = new ArcadeCabinetOverlay({ querySelector: () => null }, { onPlayResult: (r) => booked.push(r.net) });
   overlay.setSession(session); overlay.active = true;
-  const hud = { hudMsg: {}, hudTickets: {}, hudChips: {}, hudHigh: {} };
-  const result = { payoutMult: 2, score: 300, cleared: true };
-  overlay._settle(ARCADE_GAMES[0], result, hud);
-  overlay._settle(ARCADE_GAMES[0], result, hud);
-  assert.equal(session.wallet.balance, before + 10);
+  const result = { score: 900, level: 1, cleared: false };
+  assert.equal(overlay._settle(ARCADE_GAMES[0], result), null, "no coin in the slot, no prize");
+  overlay.settled = false;
+  assert.equal(overlay._settle(ARCADE_GAMES[0], result).tickets, 3);
+  assert.equal(overlay._settle(ARCADE_GAMES[0], result), null);
+  assert.equal(session.wallet.balance, before + 1);
   assert.equal(session.arcadeData.lifetimePlays, 1);
-  assert.equal(session.arcadeData.tickets, 5);
+  assert.equal(session.arcadeData.tickets, 3);
+  assert.deepEqual(booked, [-4]);
 });
 test("mixed slot payouts have accurate visible paytable labels", () => {
   const machine = MACHINES.find((m) => m.id === "tiger_and_dragon");
@@ -210,26 +210,34 @@ test("Breakout center hits keep sideways motion", () => {
   assert.equal(paddleBounceVx(0.5, 0), 180);
   assert.equal(paddleBounceVx(0.1, 0), 120);
 });
-test("Showgirl Beat ignores held-key auto-repeat", () => {
-  // Note picks come from the CSPRNG (docs/js/secure-random.js): a constant 1
-  // maps every note to index 1 (SNARE).
-  const realGetRandomValues = globalThis.crypto.getRandomValues;
-  globalThis.crypto.getRandomValues = (buf) => buf.fill(1);
-  let lives = null; let ended = 0;
-  const game = createShowgirlBeat(canvas, {
-    onHud: (state) => { if (state.lives != null) lives = state.lives; },
-    onEnded: () => { ended += 1; },
-  });
-  game.start();
-  const onKey = listeners.get("keydown");
-  onKey({ key: "z", repeat: false, preventDefault() {} });
-  assert.equal(lives, 2, "one wrong press costs one life");
-  for (let i = 0; i < 12; i += 1) {
-    onKey({ key: "z", repeat: true, preventDefault() {} });
-  }
-  assert.equal(lives, 2, "auto-repeat must not cost more lives");
-  assert.equal(ended, 0);
-  game.stop();
-  globalThis.crypto.getRandomValues = realGetRandomValues;
+test("Showgirl Beat ignores held keys and shortcuts", () => {
+  const run = createShowgirlBeat(canvas, {}, { countdown: 0, silent: true });
+  run.start();
+  const { judge } = run.game;
+  const note = judge.notes[0];
+  while (run.game.clock < note.t) advance(1);
+  const key = (extra = {}) => run.keyDown({ key: "dfjk"[note.lane], preventDefault: noop, ...extra });
+  for (const extra of [{ repeat: true }, { ctrlKey: true }, { metaKey: true }, { altKey: true }]) key(extra);
+  assert.equal(judge.judged + judge.strays, 0, "none of those is a press");
+  key();
+  assert.equal(judge.judged, 1); assert.equal(judge.combo, 1);
+  for (let i = 0; i < 12; i += 1) key({ repeat: true });
+  assert.equal(judge.strays, 0, "holding the key down costs nothing");
+  key();
+  assert.equal(judge.strays, 1); assert.equal(judge.combo, 0, "a second press with no note breaks the streak");
+  run.stop();
+});
+test("a paused cabinet stands still and drops held keys", () => {
+  const run = createStripCross(canvas, {}, { countdown: 0 });
+  run.start();
+  advance(4);
+  const { time } = run.game;
+  run.setPaused(true);
+  advance(10); run.input("up");
+  assert.equal(run.game.time, time); assert.equal(run.game.score, 0);
+  run.setPaused(false);
+  advance(2);
+  assert(run.game.time > time);
+  run.stop();
 });
 console.log(`${cases} arcade, slot, and dining regression cases passed.`);

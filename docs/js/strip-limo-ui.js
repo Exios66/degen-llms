@@ -1,172 +1,155 @@
-/**
- * Strip limo dispatch UI for the web terminal casino.
- */
+/** The ride along the Strip: where you are, what is on there, and where the car can go. */
+import { fmtChips } from "./core.js";
+import { reducedMotion } from "./settings.js";
+import { sfx } from "./sound.js";
 import {
-  applyDestinationTheme,
-  casinoDisplayName,
-  ensureStripTravel,
-  getCurrentDestination,
-  isAwayFromHome,
-  isLimoUnlocked,
-  listLimoDestinations,
-  travelByLimo,
-  unlockLimoService,
+  applyDestinationTheme, casinoDisplayName, ensureStripTravel, getCurrentDestination, isAwayFromHome, isLimoUnlocked,
+  listLimoDestinations, rideFare, seeSignatureShow, showSeenToday, travelByLimo, unlockLimoService,
 } from "./strip-destinations.js";
+import { placeArt, rideArt, showArt } from "./ui/strip-art.js";
 
-/**
- * @param {{
- *   session: import("./core.js").PlayerSession,
- *   el: Function,
- *   banner: Function,
- *   chipLine: Function,
- *   statusBanner: Function,
- *   showStatus: Function,
- *   persist: Function,
- *   render: Function,
- *   pushView: Function,
- *   navigateTo: Function,
- *   goBack: Function,
- * }} ctx
- */
+const RIDE_MS = 2600;
+
+/** @param {object} ctx host context: el, banner, chipLine, statusBanner, showStatus, persist, render, pushView, navigateTo, goBack */
 export function buildStripLimoRenderers(ctx) {
-  const {
-    el, banner, chipLine, statusBanner, showStatus,
-    persist, render, pushView, navigateTo, goBack,
-  } = ctx;
+  const { el, banner, chipLine, statusBanner, showStatus, persist, render, pushView, navigateTo, goBack } = ctx;
+  let rideTimer = null;
 
-  function session() {
-    return ctx.session;
+  function menuBtn(number, label, note, onclick, className = "") {
+    return el("li", {}, [el("button", { type: "button", className: `menu-btn ${className}`.trim(), onclick }, [
+      el("span", { className: "num", textContent: `${number})` }),
+      el("span", { className: "choice__label", textContent: label }),
+      note ? el("span", { className: "choice__note", textContent: note }) : null,
+    ])]);
   }
 
-  /** Local helper — menuBtn is not on the shared web-terminal ctx (only hotel/pool factories define it). */
-  function menuBtn(label, onclick, isBack = false) {
-    return el("li", {}, [
-      el("button", {
-        className: "menu-btn" + (isBack ? " back" : ""),
-        textContent: label,
-        onclick,
-      }),
+  function rideMode() {
+    const st = ensureStripTravel(ctx.session);
+    if (!st.limoUnlocked) return "rideshare";
+    if (!st.rideshareUnlocked) return "limo";
+    return st.preferredRideMode ?? st.lastRideMode ?? "limo";
+  }
+
+  function arrive() {
+    clearTimeout(rideTimer);
+    rideTimer = null;
+    render();
+  }
+
+  function ride(dest) {
+    const mode = rideMode();
+    const trip = travelByLimo(ctx.session, dest.id, { mode });
+    persist();
+    if (!trip.ok) {
+      sfx("error");
+      showStatus(trip.message, "error");
+      render();
+      return;
+    }
+    sfx("door");
+    showStatus(trip.message);
+    if (!reducedMotion()) rideTimer = setTimeout(arrive, RIDE_MS);
+    render();
+  }
+
+  function renderRide() {
+    const dest = getCurrentDestination(ctx.session);
+    return el("div", { className: "resort strip-ride" }, [
+      el("div", { className: "strip-hero", role: "img", "aria-label": `On the way to ${dest.shortName}`, innerHTML: rideArt(ensureStripTravel(ctx.session).lastRideMode) }),
+      el("p", { className: "strip-ride__line", role: "status", textContent: `On the way to ${dest.shortName}.` }),
+      el("div", { className: "action-bar" }, [el("button", { type: "button", className: "btn", textContent: "Skip the ride", onclick: arrive })]),
     ]);
   }
 
-  function renderStripLimoDispatch() {
-    const s = session();
-    ensureStripTravel(s);
-    applyDestinationTheme(s);
-    const unlocked = isLimoUnlocked(s);
-    const current = getCurrentDestination(s);
-    const destinations = listLimoDestinations(s);
+  function playShow(pick) {
+    const result = seeSignatureShow(ctx.session, pick);
+    persist();
+    sfx(!result.ok ? "error" : result.won ? "win" : "unlock");
+    render();
+  }
 
-    const st = ensureStripTravel(s);
-    const bothModes = st.limoUnlocked && st.rideshareUnlocked;
-    let rideFlavor = st.rideshareUnlocked && !st.limoUnlocked
-      ? "rideshare"
-      : st.limoUnlocked && !st.rideshareUnlocked
-        ? "limo"
-        : (st.preferredRideMode ?? st.lastRideMode ?? "limo");
-    if (bothModes && !st.preferredRideMode) {
-      st.preferredRideMode = rideFlavor;
-    }
-    const modeLabel = rideFlavor === "rideshare" ? "Uber / Lyft" : "Black car";
-
-    const modeToggle = bothModes
-      ? el("div", { className: "strip-ride-mode" }, [
-        el("button", {
-          type: "button",
-          className: `strip-ride-mode__btn${rideFlavor === "limo" ? " strip-ride-mode__btn--active" : ""}`,
-          textContent: "Black car",
-          onclick: () => {
-            st.preferredRideMode = "limo";
-            render();
-          },
-        }),
-        el("button", {
-          type: "button",
-          className: `strip-ride-mode__btn${rideFlavor === "rideshare" ? " strip-ride-mode__btn--active" : ""}`,
-          textContent: "Uber / Lyft",
-          onclick: () => {
-            st.preferredRideMode = "rideshare";
-            render();
-          },
-        }),
-      ])
-      : null;
-
-    const cards = unlocked
-      ? destinations.map((dest) => {
-          const fareLabel = dest.fare > 0 ? `${dest.fare} chips` : "Complimentary";
-          return el("button", {
-            type: "button",
-            className: `strip-dest-card strip-dest-card--${dest.id}`,
-            onclick: () => {
-              const res = travelByLimo(s, dest.id, { mode: rideFlavor });
-              if (!res.ok) {
-                showStatus(res.message, "error");
-                render();
-                return;
-              }
-              showStatus(res.message, "success");
-              persist();
-              navigateTo("hub");
-            },
-          }, [
-            el("span", { className: "strip-dest-name", textContent: dest.limoLabel }),
-            el("span", { className: "strip-dest-tag", textContent: dest.tagline }),
-            el("span", {
-              className: "strip-dest-fare",
-              textContent: `${modeLabel} · Fare: ${fareLabel} · ${dest.exclusiveSlotIds.length} exclusive slot(s)`,
-            }),
-          ]);
-        })
-      : [
-          el("p", {
-            className: "dim",
-            textContent: "Unlock via room-phone limo / private driver, or Call Uber / Lyft from MGM Rewards Connect.",
-          }),
-          menuBtn("Go to room phone", () => {
-            pushView("hotel-room-phone");
-          }),
-        ];
-
-    return el("div", {}, [
-      statusBanner(),
-      banner("Strip Ride — Limo / Uber / Lyft"),
-      chipLine(),
-      el("div", { className: "panel hotel-panel strip-limo-panel" }, [
-        el("p", {
-          className: "subtitle",
-          textContent: unlocked
-            ? `${modeLabel} ready. You are at ${current.shortName}.`
-            : "Dispatch locked — authorize via room phone or Rewards Connect rideshare.",
-        }),
-        el("p", {
-          className: "dim",
-          textContent: "Web terminal only — black-car limo or Uber/Lyft flavor, same chip fares. Luxor, Excalibur, Bellagio, and Circa each run five exclusive slots plus branded tables.",
-        }),
-        isAwayFromHome(s)
-          ? el("span", { className: "strip-away-badge", textContent: `Away · ${current.shortName}` })
-          : null,
-        modeToggle,
-        el("div", { className: "strip-dest-list" }, cards),
-        el("ul", { className: "menu-list" }, [
-          menuBtn("Back", () => goBack(), true),
-        ]),
+  /** The one free show each property puts on. */
+  function showPanel(dest) {
+    const { signature: show } = dest;
+    if (!show) return null;
+    const last = ensureStripTravel(ctx.session).lastShow;
+    const seen = showSeenToday(ctx.session);
+    const played = seen && last?.destinationId === dest.id ? last : null;
+    const outcome = played ? played.outcome ?? "seen" : null;
+    const button = (label, pick, primary) => el("button", { type: "button", className: `btn ${primary ? "primary big" : "strip-pick"}`, "data-pick": pick ?? "", textContent: label, onclick: () => playShow(pick) });
+    return el("section", { className: `panel strip-show ${played?.won ? "is-won" : ""}` }, [
+      el("div", { className: "strip-show__art", innerHTML: showArt(show.id, outcome) }),
+      el("div", { className: "strip-show__body" }, [
+        el("h2", { textContent: show.name }),
+        el("p", { textContent: played ? played.text : show.text }),
+        seen
+          ? el("p", { className: "dim", textContent: "One show a day. The next is after dawn." })
+          : el("div", { className: "action-bar" }, show.picks ? show.picks.map((pick) => button(pick, pick, false)) : [button("Watch the show", null, true)]),
+        show.picks && !seen ? el("p", { className: "dim", textContent: "It costs nothing to pick." }) : null,
       ]),
     ]);
   }
 
-  return {
-    "strip-limo": renderStripLimoDispatch,
-  };
+  function modeToggle() {
+    const st = ensureStripTravel(ctx.session);
+    if (!st.limoUnlocked || !st.rideshareUnlocked) return null;
+    const option = (id, label) => el("button", { type: "button", role: "tab", "aria-selected": String(rideMode() === id), textContent: label, onclick: () => { st.preferredRideMode = id; sfx("click"); render(); } });
+    return el("div", { className: "tabs strip-mode", role: "tablist", "aria-label": "Kind of car" }, [option("limo", "Black car"), option("rideshare", "Rideshare")]);
+  }
+
+  function destinationCard(dest, i) {
+    const fare = rideFare(ctx.session, dest);
+    const short = ctx.session.wallet.balance < fare;
+    const extras = [dest.signature?.name, dest.exclusiveSlotIds.length ? `${dest.exclusiveSlotIds.length} slots found nowhere else` : null].filter(Boolean).join(". ");
+    return el("li", {}, [el("button", { type: "button", className: `menu-btn strip-dest-card strip-dest-card--${dest.id}`, disabled: short, onclick: () => ride(dest) }, [
+      el("span", { className: "strip-dest-art", innerHTML: placeArt(dest.id) }),
+      el("span", { className: "num", textContent: `${i + 1})` }),
+      el("span", { className: "strip-dest-name", textContent: dest.limoLabel }),
+      el("span", { className: "strip-dest-tag", textContent: dest.tagline }),
+      extras ? el("span", { className: "strip-dest-extra", textContent: extras }) : null,
+      el("span", { className: "strip-dest-fare", textContent: fare === 0 ? "The ride home is free" : short ? `${fmtChips(fare)}, more than you have on you` : `${fmtChips(fare)} there` }),
+    ])]);
+  }
+
+  function lockedPanel() {
+    return el("section", { className: "panel" }, [
+      el("h2", { textContent: "No car yet" }),
+      el("p", { textContent: "Ask for the limo on the telephone in your room, or call a rideshare from the contacts on your rewards phone. Either one takes you up the Strip." }),
+      el("ul", { className: "menu-list choices" }, [
+        menuBtn(1, "The telephone in your room", "Ask for the limo desk", () => pushView("hotel-room-phone")),
+        ctx.rewardsPhone ? menuBtn(2, "Your rewards phone", "Call the rideshare driver", () => ctx.rewardsPhone.openConnect("rideshare_driver")) : null,
+      ]),
+    ]);
+  }
+
+  function renderStripLimoDispatch() {
+    if (rideTimer) return renderRide();
+    const { session } = ctx;
+    applyDestinationTheme(session);
+    const here = getCurrentDestination(session);
+    const away = isAwayFromHome(session);
+    const unlocked = isLimoUnlocked(session);
+    const destinations = listLimoDestinations(session);
+    return el("div", { className: "resort strip-limo-panel" }, [
+      statusBanner(),
+      el("header", { className: "strip-hero" }, [
+        el("div", { className: "strip-hero__art", innerHTML: placeArt(here.id) }),
+        el("div", { className: "strip-hero__words" }, [
+          el("p", { textContent: "You are at" }), banner(here.shortName), el("p", { textContent: here.tagline }),
+          away ? el("button", { type: "button", className: "btn primary big", textContent: "Walk into the casino", onclick: () => navigateTo("hub") }) : null,
+        ]),
+      ]),
+      chipLine(),
+      showPanel(here),
+      unlocked ? el("div", { className: "strip-order" }, [el("h2", { textContent: "Where to?" }), modeToggle()]) : lockedPanel(),
+      unlocked ? el("ul", { className: "menu-list strip-dest-list" }, destinations.map(destinationCard)) : null,
+      el("ul", { className: "menu-list choices" }, [menuBtn(0, "Back", "", () => goBack(), "back")]),
+    ]);
+  }
+
+  return { "strip-limo": renderStripLimoDispatch };
 }
 
 export {
-  applyDestinationTheme,
-  casinoDisplayName,
-  ensureStripTravel,
-  getCurrentDestination,
-  isAwayFromHome,
-  isLimoUnlocked,
-  unlockLimoService,
-  travelByLimo,
+  applyDestinationTheme, casinoDisplayName, ensureStripTravel, getCurrentDestination, isAwayFromHome, isLimoUnlocked, travelByLimo, unlockLimoService,
 };

@@ -1,113 +1,173 @@
+/** The Casino Guide: one chapter per game and place, with the odds worked out by the games themselves. */
+import { fmtChips } from "../core.js";
+import { oddsReport } from "../odds/index.js";
+import { TIERS } from "../rewards.js";
+import { STAKE_TIERS, TIER_ORDER } from "../stakes.js";
+import { sfx } from "../sound.js";
+import { oddsTable } from "./odds-card.js";
+import { choices } from "./resort-kit.js";
+import { venueArt } from "./venue-art.js";
+
 /**
- * Casino Guide — the web terminal's in-app help desk. Condensed from the
- * CLI's mandalay_bay/help_text.py, rewritten for the browser controls.
+ * @typedef {{ h?: string, p?: string[], list?: string[], steps?: string[], rows?: [string, string][] }} GuideBlock
+ * @typedef {{ id: string, title: string, art: string, lead: string, body: GuideBlock[], keys?: [string, string][], odds?: string[] }} GuideChapter
  */
 
-/** @typedef {{ id: string, title: string, lines: string[] }} GuideSection */
+const TABLE_KEYS = [["Z", "Take back the last chip"], ["C", "Clear your chips"], ["R", "Same bets as last time"], ["D", "Double your bets"]];
 
-/** @type {GuideSection[]} */
-export const GUIDE_SECTIONS = [
+/** @type {GuideChapter[]} */
+export const GUIDE_CHAPTERS = [
   {
-    id: "controls",
-    title: "Getting around",
-    lines: [
-      "Every screen is a numbered menu. Click an option or press its number key (1–9); 0 or Esc backs out.",
-      "Tab and Enter work everywhere, and the highlighted option keeps its place after each move.",
-      "Press P anywhere in the resort to open the MGM Rewards phone: texts, perks, tier progress, and the Strip limo.",
-      "Your floor chips ride along on every screen. Leave a table and Player Stats books the session.",
+    id: "start", title: "Getting around", art: "lobby",
+    lead: "Everything here can be clicked, tapped or played from the keyboard. Nothing costs real money.",
+    body: [
+      { p: ["Pick a number, or tap what you want. Your chips, your bank and the time stay at the top of the screen wherever you go."] },
+      { h: "Save slots", p: ["Five saves live in this browser. The casino saves as you play, and again when you leave. A guest visit plays everything and keeps nothing. The walk around the resort uses the same save: one wallet, one room key, one rewards card."] },
+      { h: "Your phone", p: ["Press P for the MGM Rewards phone. Texts, offers, your card and a ride down the Strip are all in there."] },
+    ],
+    keys: [["1 to 9", "Choose the numbered option"], ["0 or Esc", "Go back"], ["P", "Your phone"], ["O", "Options: sound, music, motion"], ["Tab, Enter", "Move and choose without a mouse"]],
+  },
+  {
+    id: "chips", title: "Chips and stakes", art: "cage",
+    lead: "One wallet pays for every game, drink and dinner in the building.",
+    body: [
+      { p: ["A bet leaves your wallet when you place it. A win comes back the moment it is decided. The cashier sells chips, buys them back, and keeps the ledger of every one."] },
+      { h: "Stakes", p: ["Each game asks for your stakes when you sit down. Slots stop at the figure on the right. Tables have no maximum."], rows: TIER_ORDER.map((id) => [STAKE_TIERS[id].name, `From ${fmtChips(STAKE_TIERS[id].minBet)}${STAKE_TIERS[id].maxBet ? `, slots to ${fmtChips(STAKE_TIERS[id].maxBet)}` : ", no maximum"}`]) },
+      { h: "Offshore account", p: ["Chips you cash out land here, out of reach of a bad mood. The account also buys chips, pays bills and opens a few doors. Your rewards tier sets how much can move at once."] },
     ],
   },
   {
-    id: "saves",
-    title: "Saves & guest visits",
-    lines: [
-      "Five save slots live in this browser. The most recent visit sits at the top of the Save Library.",
-      "A guest visit plays everything and keeps nothing. Pick a slot to keep chips, the hotel room, and rewards.",
-      "Saves are shared with the Pixel RPG: same wallet, same room key, same MGM Rewards tier.",
-      "Use Save Game on the hub whenever you like; leaving the casino saves too.",
+    id: "blackjack", title: "Blackjack", art: "tables",
+    lead: "Get closer to 21 than the dealer without going over. Played by the book, it is the best game on the floor.",
+    body: [
+      { steps: ["Put chips on the circle and deal. Aces count 1 or 11, face cards count 10.", "Hit for another card or stand on what you have. Over 21 loses at once.", "The dealer turns the hidden card, and draws until 17 or more."] },
+      { h: "House rules", list: ["Six decks. The dealer hits a soft 17.", "Blackjack pays 3 to 2.", "Double on any first two cards, also after a split.", "Split pairs up to four hands. Split aces take one card each.", "Surrender gives half your bet back, before you take a card.", "Insurance pays 2 to 1 and costs more than it saves."] },
+    ],
+    keys: [["H", "Hit"], ["S", "Stand"], ["D", "Double"], ["P", "Split"], ["U", "Surrender"], ["B", "Ask the book for the right play"], ["Space", "Deal"]],
+    odds: ["blackjack"],
+  },
+  {
+    id: "holdem", title: "Texas Hold'em", art: "club",
+    lead: "No limit, up to four other guests, and nobody takes a cut of the pot.",
+    body: [
+      { steps: ["Two cards for you, then a round of betting.", "Three shared cards, then one, then one more, with betting after each.", "The best five cards from your two and the shared five take the pot."] },
+      { h: "Hands, best first", list: ["Royal flush: ace to ten in one suit", "Straight flush: five in a row, one suit", "Four of a kind", "Full house: three and a pair", "Flush: five of one suit", "Straight: five in a row", "Three of a kind", "Two pairs", "One pair", "High card"] },
+      { h: "Your stack", p: ["You buy in once and play from that stack. Top up between hands. What is left goes back to your wallet when you leave."] },
+    ],
+    keys: [["F", "Fold"], ["C", "Check or call"], ["R", "Raise"], ["T", "Top up"], ["L", "Hand history"]],
+    odds: ["holdem"],
+  },
+  {
+    id: "roulette", title: "Roulette", art: "roulette",
+    lead: "A single zero wheel: 37 pockets, and every bet on the layout costs the same.",
+    body: [
+      { p: ["Pick a chip, then click the layout. A number, a line between two, a corner, a dozen or a colour all take chips. Zero beats every outside bet."] },
+      { p: ["The board shows what came up before. The ball has not read it."] },
+    ],
+    keys: [["Space", "Spin"], ...TABLE_KEYS, ["X", "Take bets off one at a time"]],
+    odds: ["roulette"],
+  },
+  {
+    id: "craps", title: "Craps", art: "craps",
+    lead: "Two dice, a loud crowd and one very good bet: the pass line with odds behind it.",
+    body: [
+      { steps: ["Bet the pass line. The first throw is the come-out.", "7 or 11 wins at once. 2, 3 or 12 loses.", "Anything else becomes the point. Throw it again before a 7 and you win."] },
+      { h: "Odds", p: ["Once there is a point you can back your line with up to three, four or five times as much. Odds are paid at the true price, so the house earns nothing on them."] },
+      { h: "Don't pass", p: ["The other side of the same bet. It wins on 2 and 3, ties on 12, and wants the 7 before the point."] },
+    ],
+    keys: [["Space", "Throw the dice"], ...TABLE_KEYS, ["X", "Take bets off one at a time"]],
+    odds: ["craps"],
+  },
+  {
+    id: "slots", title: "Slots", art: "slots",
+    lead: "Thirty-seven machines, and unlike the real ones, these print their odds.",
+    body: [
+      { p: ["Choose a machine, set the bet and spin. The paytable on each one shows what lines up and what it pays."] },
+      { list: ["A higher denomination gives more back.", "A progressive jackpot grows with every spin. It pays only on the bet the machine names.", "Free spins and pick-a-prize rounds are already counted in the figures below.", "Four hotels up the Strip have five machines each that are found nowhere else."] },
+    ],
+    keys: [["Space", "Spin, or stop the reels"], ["Up, Down", "Change the bet"], ["M", "Highest bet"], ["A", "Auto-spin"], ["I", "Paytable"]],
+    odds: ["slots"],
+  },
+  {
+    id: "lottery", title: "Lottery and scratch tickets", art: "lottery",
+    lead: "The longest odds in the building, and the only ones that end in eight zeros.",
+    body: [
+      { rows: [["Pick 3 and Pick 4", "Match the digits in order, in any order, or half on each"], ["Mega", "Five numbers from 70 and one Megaball from 25"], ["Scratch tickets", "Rub off the foil. The prizes are on the back"]] },
+      { p: ["The Mega jackpot grows with every draw until somebody has it."] },
+    ],
+    keys: [["B", "Buy"], ["Q", "Quick pick"], ["A", "Add a line"], ["S", "Scratch one spot, or skip the draw"], ["R", "Reveal all"], ["T", "Turn the ticket over"]],
+    odds: ["lottery"],
+  },
+  {
+    id: "sportsbook", title: "Sports book", art: "sportsbook",
+    lead: "Back a side, then watch the game on the big wall.",
+    body: [
+      { h: "Reading a price", p: ["+150 wins $150 on a $100 bet. -110 needs $110 to win $100."] },
+      { h: "Kinds of bet", rows: [["Moneyline", "Who wins"], ["Spread", "Who wins once the favourite gives up points"], ["Total", "Over or under the two scores added together"], ["Props", "Something that happens inside the game"], ["Parlay", "Several picks on one slip. Every one has to land"], ["Futures", "The champion, months early"]] },
+      { h: "Predictions", p: ["YES and NO contracts at a price in cents. Buy at 35 cents and it pays a dollar if you are right."] },
+    ],
+    odds: ["sportsbook"],
+  },
+  {
+    id: "trading", title: "Trading floor", art: "trading",
+    lead: "Shares, commodities and crypto on one live market. You can never lose more than you put up.",
+    body: [
+      { rows: [["Call", "Pays when the price ends above the strike"], ["Put", "Pays when it ends below"], ["Long future", "Gains as the price rises"], ["Short future", "Gains as it falls"]] },
+      { p: ["Futures move ten times the market, five times for crypto. Lose seventy percent of what you put up and the desk closes you out. Close when you like, or let the market run to the bell. The smallest trade is $25."] },
+    ],
+    odds: ["trading_desk"],
+  },
+  {
+    id: "arcade", title: "Arcade Alley", art: "arcade",
+    lead: "Four cabinets where skill counts and the prize is mostly pride.",
+    body: [
+      { rows: [["Strip Cross", "Get everyone over the boulevard. $5"], ["Neon Invaders", "Hold the Strip against the old signs. $10"], ["High-Roller Breakout", "A clay chip and eight walls of cards. $10"], ["Showgirl Beat", "Hit the notes as they cross the line. $15"]] },
+      { p: ["A good score prints tickets. The counter trades them for chips, a free slot spin or another round of the welcome cocktail."] },
     ],
   },
   {
-    id: "stakes",
-    title: "Stake tiers & the chip economy",
-    lines: [
-      "Every table and machine asks for a stake tier first: Penny & Low Limit, Standard, High Limit, 401K Contribution, or High Roller / No Limit.",
-      "One wallet powers the whole floor. Wagers debit at once; wins credit automatically.",
-      "The Cashier sells chips (up to $1,000,000 a purchase) and wires winnings to your private offshore account.",
-      "Every outcome is rolled with the browser's crypto RNG. The house edge is the only thing rigged.",
+    id: "racing", title: "Racing", art: "racing",
+    lead: "The crowd sets the prices. The track keeps its share and pays out the rest.",
+    body: [
+      { h: "Bets", rows: [["Win", "Finishes first"], ["Place", "First or second"], ["Show", "In the first three"], ["Exacta", "First and second, in order"], ["Quinella", "First and second, either way round"], ["Trifecta", "First, second and third, in order"]] },
+      { p: ["Prices are for a $2 ticket and include your $2. Read the form: last five finishes, the weight, and how often the rider wins. The horses you meet in the stables race here too."] },
+    ],
+    keys: TABLE_KEYS.slice(0, 3),
+    odds: ["horse_racing"],
+  },
+  {
+    id: "arena", title: "Dressage and show jumping", art: "arena",
+    lead: "The same betting window, in a quieter hat.",
+    body: [
+      { h: "Dressage", p: ["Seven movements in front of five judges. The highest percentage wins."] },
+      { h: "Show jumping", p: ["Every rail that falls is four faults. Two or more clear rounds go to a jump-off against the clock. You can also back a rider simply to jump clear."] },
+    ],
+    keys: TABLE_KEYS.slice(0, 3),
+    odds: ["dressage", "jumper"],
+  },
+  {
+    id: "hotel", title: "Your room", art: "suite",
+    lead: "Carmen has the front desk. She has also seen everything.",
+    body: [
+      { list: ["A day at the resort lasts two real hours, and it goes on while you are away.", "Each morning the room, the resort fee and the parking go on your bill, and are paid from your chips.", "If they cannot be paid, the key stops working until you settle at the desk.", "The room has a television, a minibar, room service, a safe and a telephone that knows people."] },
+      { p: ["Upgrades, late checkout and the wake-up call are all arranged at the desk or from the room."] },
     ],
   },
   {
-    id: "tables",
-    title: "Table Games",
-    lines: [
-      "Blackjack: 6-deck shoe, dealer hits soft 17, blackjack pays 3:2. Keys: H hit · S stand · D double · P split · U surrender.",
-      "Texas Hold'em: no-limit, you plus up to four bots. Blinds post themselves; your stack cashes out when you leave.",
-      "Roulette: single-zero European wheel. Straight-ups pay 35:1, dozens 2:1, red/black, odd/even and halves 1:1.",
-      "Craps: Pass or Don't Pass on the come-out, then ride the point. Field, Any Craps and the hardways sit on the side.",
+    id: "resort", title: "Out and about", art: "pool",
+    lead: "Everything that is not a bet, although some of it costs as much.",
+    body: [
+      { rows: [["Pool", "Wave pool, hot tubs, cabanas, Shark Reef and the beach club"], ["Shops", "What you buy goes in your bag, and some of it does something"], ["Spa", "Treatments that clear your head or leave you glowing"], ["Bars", "Each pours its own list. Drink too much and the room starts to move"], ["Dining", "From the buffet to a table people book months ahead"]] },
+      { h: "MGM Rewards", p: ["Every chip you bet on a game counts toward your card. New tiers bring comps and open ropes."], rows: TIERS.map((tier) => [tier.label, tier.minWagered ? `${fmtChips(tier.minWagered)} wagered` : "Where everyone starts"]) },
     ],
   },
   {
-    id: "slots",
-    title: "Slot Machines",
-    lines: [
-      "37 cabinets, from penny reels to linked progressives. Each machine shows its paytable when you sit down.",
-      "Progressive jackpots need max bet, grow with every spin, and persist in your save.",
-      "Your last spin amount stays selected, so the next pull is one click away.",
-    ],
-  },
-  {
-    id: "lottery",
-    title: "Lottery Counter",
-    lines: [
-      "Pick 3 and Pick 4: straight (exact order), box (any order), or half on each.",
-      "Mega: five numbers from 70 and a Megaball from 25. The jackpot grows with every draw.",
-      "Scratch tickets: rub the foil, or reveal all. The odds are on the back, and every ticket returns 60% to 75% of its price.",
-    ],
-  },
-  {
-    id: "sportsbook",
-    title: "Sports Book",
-    lines: [
-      "A board of stored scenarios: moneyline, spread, totals, props, futures, and 2–4 leg parlays.",
-      "Prediction markets sell YES/NO contracts at cent prices; the History Desk settles to the real record.",
-      "Settle all open positions when you're ready for simulated finals. +150 wins $150 on $100; -110 risks $110 to win $100.",
-    ],
-  },
-  {
-    id: "trading",
-    title: "Trading Floor",
-    lines: [
-      "Calls, puts and long or short futures on shares, commodities and crypto, all priced from one live market.",
-      "You can never lose more than you put up. Close when you like, or run to the bell and let a contract expire. Minimum trade: 25 chips.",
-    ],
-  },
-  {
-    id: "arcade",
-    title: "Arcade Alley",
-    lines: [
-      "Four CRT cabinets: Strip Cross, Neon Invaders, High-Roller Breakout, and Showgirl Beat.",
-      "Scores earn tickets; redeem them for chip packs, a free-spin voucher, or a welcome-drink refill.",
-    ],
-  },
-  {
-    id: "racing",
-    title: "Racing Pavilion & Equestrian Arena",
-    lines: [
-      "Racing: win (1st), place (top 2), or show (top 3) on a five- or six-horse card, then run the race.",
-      "Dressage is scored on technical and artistic merit; show jumping counts faults, then time.",
-      "A clear round (zero faults) pays 3× in show jumping.",
-    ],
-  },
-  {
-    id: "resort",
-    title: "The resort",
-    lines: [
-      "Exit to Hotel: check in with Carmen at the front desk, find your room, and see what the room phone unlocks.",
-      "Pool Complex: the wave pool, hot tubs, cabanas, Shark Reef, and the beach club, all on one deck.",
-      "Casino Amenities: bars, the shops, and the venues your rewards tier opens. Some ropes want Gold or a suite key.",
-      "Staff Manifest renames dealers and staff; Player Stats keeps the receipts.",
-      "Strip Ride appears once the limo unlocks. Explore Resort (RPG) walks the same save through the pixel world.",
+    id: "strip", title: "The Strip", art: "strip",
+    lead: "Four more casinos, each with its own colours, tables, slots and one free show a day.",
+    body: [
+      { p: ["Order the car from the telephone in your room, or a rideshare from your phone. After that, Strip ride is on the main menu."] },
+      { rows: [["Luxor", "The pyramid, and the light on top of it"], ["Excalibur", "Knights, turrets and a joust you can call"], ["Bellagio", "The lake that dances"], ["Circa", "Downtown, under the neon"]] },
+      { p: ["Your chips travel with you. The ride home is always free."] },
     ],
   },
 ];
@@ -118,32 +178,75 @@ export const GUIDE_SECTIONS = [
 export function buildGuideRenderers(ctx) {
   const { el, banner, goBack } = ctx;
 
-  function renderCasinoGuide() {
-    const sections = GUIDE_SECTIONS.map((section, i) => el("details", {
-      className: "guide-section",
-      ...(i === 0 ? { open: "" } : {}),
-    }, [
-      el("summary", { className: "guide-summary", textContent: section.title }),
-      el("ul", { className: "guide-lines" }, section.lines.map((line) => el("li", { textContent: line }))),
-    ]));
+  const definitions = (rows) => el("dl", { className: "guide-rows" }, rows.flatMap(([term, text]) => [el("dt", { textContent: term }), el("dd", { textContent: text })]));
+  const block = ({ h, p = [], steps, list, rows }) => [
+    h ? el("h3", { textContent: h }) : null,
+    ...p.map((text) => el("p", { textContent: text })),
+    steps ? el("ol", { className: "guide-steps" }, steps.map((text) => el("li", { textContent: text }))) : null,
+    list ? el("ul", { className: "guide-list" }, list.map((text) => el("li", { textContent: text }))) : null,
+    rows ? definitions(rows) : null,
+  ];
 
-    return el("div", { className: "panel casino-guide" }, [
-      banner("Casino Guide"),
-      el("p", {
-        className: "subtitle",
-        textContent: "House rules, controls, and where everything is. Open a section; the dealer will wait.",
-      }),
-      ...sections,
-      el("ul", { className: "menu-list" }, [
-        el("li", {}, [
-          el("button", {
-            className: "menu-btn back",
-            innerHTML: '<span class="num">0)</span> Back',
-            onclick: () => goBack({ doPersist: false }),
-          }),
-        ]),
+  /** Fill in a chapter's prices, from the game's own engine, the first time it is opened. */
+  async function fillOdds(holder, games) {
+    if (holder.dataset.filled) return;
+    holder.dataset.filled = "true";
+    for (const game of games) {
+      try {
+        const report = await oddsReport(game);
+        holder.append(el("h3", { textContent: games.length > 1 ? report.title : "What it pays" }), el("p", { textContent: report.lead }), oddsTable(report));
+      } catch {
+        continue;
+      }
+    }
+  }
+
+  function chapterPage(chapter) {
+    const odds = el("div", { className: "guide-odds" });
+    const node = el("article", { className: "guide-section", id: `guide-${chapter.id}`, tabindex: "-1", "aria-label": chapter.title }, [
+      el("header", {}, [el("img", { src: venueArt(chapter.art), alt: "", loading: "lazy" }), el("div", {}, [el("h2", { textContent: chapter.title }), el("p", { textContent: chapter.lead })])]),
+      el("div", { className: "guide-body" }, [
+        el("div", { className: "guide-text" }, [...chapter.body.flatMap(block), odds]),
+        chapter.keys ? el("aside", {}, [el("h3", { textContent: "On the keyboard" }), el("dl", { className: "keys" }, chapter.keys.flatMap(([key, text]) => [el("dt", {}, [el("kbd", { textContent: key })]), el("dd", { textContent: text })]))]) : null,
       ]),
     ]);
+    return { node, open: () => chapter.odds && fillOdds(odds, chapter.odds) };
+  }
+
+  function renderCasinoGuide() {
+    const pages = GUIDE_CHAPTERS.map(chapterPage);
+    const tabs = GUIDE_CHAPTERS.map((chapter, i) => el("li", {}, [el("button", { type: "button", className: "menu-btn", onclick: () => { sfx("flip"); show(i, true); } }, [
+      el("span", { className: "num", textContent: `${i + 1})` }), ` ${chapter.title}`,
+    ])]));
+    const turn = (label, step) => el("button", { type: "button", className: "btn", textContent: label, onclick: () => { sfx("flip"); show(current + step, true); } });
+    const [previous, next] = [turn("Previous", -1), turn("Next", 1)];
+    let current = 0;
+    function show(i, moved = false) {
+      current = i;
+      ctx.runtime.guideChapter = i;
+      pages.forEach(({ node }, n) => { node.hidden = n !== i; });
+      tabs.forEach((tab, n) => tab.firstChild.setAttribute("aria-current", String(n === i)));
+      previous.disabled = i === 0;
+      next.disabled = i === pages.length - 1;
+      if (i > 0) previous.textContent = GUIDE_CHAPTERS[i - 1].title;
+      if (i < pages.length - 1) next.textContent = GUIDE_CHAPTERS[i + 1].title;
+      pages[i].open();
+      if (!moved) return;
+      const list = tabs[i].parentElement;
+      list.scrollTo({ left: tabs[i].offsetLeft - list.offsetLeft - 16, behavior: "smooth" });
+      pages[i].node.focus({ preventScroll: true });
+      if (pages[i].node.getBoundingClientRect().top < 0) root.scrollIntoView();
+    }
+    const root = el("div", { className: "resort casino-guide" }, [
+      el("header", { className: "place-head" }, [banner("Casino guide"), el("p", { textContent: "How everything works, what it pays and what it costs you to play." })]),
+      el("div", { className: "guide-book" }, [
+        el("nav", { "aria-label": "Chapters" }, [el("ul", { className: "menu-list guide-contents" }, tabs)]),
+        el("div", {}, [...pages.map((page) => page.node), el("div", { className: "action-bar guide-turn" }, [previous, next])]),
+      ]),
+      choices([], { label: "Back", run: () => goBack({ doPersist: false }) }),
+    ]);
+    show(Math.min(ctx.runtime?.guideChapter ?? 0, pages.length - 1));
+    return root;
   }
 
   return { "casino-guide": renderCasinoGuide };

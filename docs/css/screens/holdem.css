@@ -3,7 +3,6 @@
 .hd { container: table / inline-size; gap: 0.5rem; }
 .hd-purse:not(:has(*)) { display: none; }
 .hd-purse .chip-line-wrap { margin: 0; }
-.hd .game__top .odds-note { min-height: 44px; }
 
 .hd-felt {
   --hd-card: 62px;
@@ -164,13 +163,6 @@
 
 @media (max-width: 640px) {
   .hd { display: flex; flex-direction: column; min-height: var(--game-room, 0); }
-  .hd .game__top { gap: 0.2rem 0.5rem; }
-  .hd .game__top h1 { font-size: 1.35rem; }
-  .hd .game__top .dim { font-size: 0.82rem; }
-  .hd .game__top .action-bar { flex-flow: row nowrap; gap: 0.35rem; }
-  .hd .game__top .odds-note { padding-inline: 0.6rem; font-size: 0.8rem; white-space: nowrap; }
-  .hd .wd-leave.menu-btn { padding-inline: 0.6rem 0.2rem; white-space: nowrap; }
-  .hd .wd-leave .num { display: none; }
   .hd-felt { flex: 1 0 auto; height: auto; min-height: 430px; }
   .hd-dock { min-height: 206px; padding-inline: 0.7rem; }
   .hd-turn { grid-template-columns: 1fr; gap: 0.45rem; }

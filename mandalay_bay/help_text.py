@@ -12,7 +12,7 @@ FLOOR_BLURBS = {
     "Lottery Counter": "Pick 3/4, Mega draws, scratch tickets",
     "Sports Book": "Stored scenario board, parlays/futures, prediction markets",
     "Trading Floor": "Futures & call/put options (NYSE, commodities, crypto)",
-    "Arcade Alley": "Text-mode cabinets — Frogger, Invaders, Breakout, rhythm",
+    "Arcade Alley": "Four cabinets, played turn by turn for tickets and prizes",
     "Racing Pavilion": "Thoroughbred win / place / show",
     "Equestrian Arena": "Dressage competition & Show Jumping",
 }
@@ -299,19 +299,20 @@ are separate from CLI save files; one cannot be loaded into the other.
 """
 
 ARCADE_HELP = """
-ARCADE ALLEY — CRT CABINETS
-===========================
-Vegas-styled classic minigames — full text-mode play in the CLI,
-or CRT overlays in the web terminal.
+ARCADE ALLEY
+============
+Four cabinets, played turn by turn here and live in the web casino.
 
 Cabinets:
-  Strip Cross      — 5 chips  — Frogger across Las Vegas Blvd
-  Neon Invaders    — 10 chips — blast descending neon signs
-  High-Roller Breakout — 10 chips — felt paddle vs card bricks
-  Showgirl Beat    — 15 chips — kick / snare / hat rhythm
+  Strip Cross          — 5 chips  — cross six lanes, fill five hotel doors
+  Neon Invaders        — 10 chips — clear the signs before they land
+  High-Roller Breakout — 10 chips — keep the chip up, knock the cards down
+  Showgirl Beat        — 15 chips — hear a phrase, play it back
 
-Earn arcade tickets from score; redeem for small chip packs,
-a free-spin voucher flag, or a welcome-drink refill.
+Every cabinet goes on, faster, until you run out of lives. A run pays tickets
+and up to half your coin back; both reach their top at the cabinet's par score.
+Spend tickets at the prize counter on keepsakes, chips, a free slot spin or a
+welcome drink refill.
 """
 
 HOTEL_HELP = """

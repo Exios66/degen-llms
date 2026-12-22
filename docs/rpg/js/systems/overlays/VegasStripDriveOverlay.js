@@ -75,7 +75,7 @@ export class VegasStripDriveOverlay extends OverlayBase {
       onBegin: () => { this.running = true; },
       onHud: (s) => {
         if (s.level - 1 !== this.reached) this._drawRoute(s.level - 1);
-        this.shell.showStats([["Time", s.time, s.time <= 5 ? "main cab__stat--hot" : "main"], ["Fare", `${s.fare} chips`], ["Speed", `${s.speed} mph`], ["Dents", `${DENTS - s.lives} of ${DENTS}`], ["Next", s.note, "note"]]);
+        this.shell.showStats([["Time", s.time, s.time <= 5 ? "main cab__stat--hot" : "main"], ["Fare", s.fare], ["mph", s.speed], ["Dents", `${DENTS - s.lives} of ${DENTS}`], ["Next", s.note, "note"]]);
       },
       onOver: (result) => { this.outcome = this._finish(result); },
       onEnded: (result) => this._show(result, this.outcome),
@@ -100,7 +100,7 @@ export class VegasStripDriveOverlay extends OverlayBase {
     this._drawRoute(detail.stages);
     const score = el("p", { className: "cab__score", textContent: "0" });
     const headline = result.cleared ? "Right on time" : detail.wrecked ? "The fare walked" : "Out of time";
-    const line = paid ? `The meter says ${paid} chips.` : detail.wrecked ? "Nobody pays for three dents." : detail.stages ? "No paid fares left today, but she waved." : "You need to reach the first landmark to earn a fare.";
+    const line = paid ? `The meter says ${paid} chip${paid === 1 ? "" : "s"}.` : detail.wrecked ? "Nobody pays for three dents." : detail.stages ? "No paid fares left today, but she waved." : "You need to reach the first landmark to earn a fare.";
     const again = el("button", { type: "button", className: "btn primary big drive-start", "data-quiet": "", textContent: "Drive it again", onclick: () => this.play() });
     again.disabled = true;
     this.shell.results(el("div", { className: "cab__card cab__card--results" }, [

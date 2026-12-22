@@ -70,7 +70,7 @@ export const STRIP_DESTINATIONS = {
     activityBranding: {
       blackjack: { name: "Mandalay Blackjack", blurb: "Soft 17 under gold canopies." },
       holdem: { name: "Mandalay Hold'em", blurb: "A friendly room with an unfriendly river." },
-      roulette: { name: "Mandalay Roulette", blurb: "One wheel, thirty-eight opinions." },
+      roulette: { name: "Mandalay Roulette", blurb: "One wheel, thirty-seven opinions." },
       craps: { name: "Mandalay Craps", blurb: "The loudest table on the south Strip." },
       slots: { name: "Mandalay Bay Slots", blurb: "Penny reels to the progressives." },
       sportsbook: { name: "Mandalay Sportsbook", blurb: "The big wall, and long shots to go with it." },
@@ -100,7 +100,7 @@ export const STRIP_DESTINATIONS = {
     activityBranding: {
       blackjack: { name: "Sphinx Blackjack", blurb: "Soft 17 under the Sky Beam." },
       holdem: { name: "Obelisk Hold'em", blurb: "The Sphinx has never folded a face." },
-      roulette: { name: "Pyramid Roulette", blurb: "Gold on black, and one green zero too many." },
+      roulette: { name: "Pyramid Roulette", blurb: "Gold on black, and one green zero." },
       craps: { name: "Scarab Craps", blurb: "Bones tumbling over black felt." },
       slots: { name: "Pyramid Slots", blurb: "Five of their own, with the Beam of Ra progressive." },
       sportsbook: { name: "Desert Book", blurb: "Odds carved in stone until kick-off." },

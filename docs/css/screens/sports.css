@@ -226,7 +226,7 @@
 .pitch__banner { position: absolute; left: 50%; bottom: 8%; translate: -50% 0; display: flex; align-items: center; gap: 0.7rem; width: max-content; max-width: 92%; margin: 0; padding: 0.5rem 1.2rem 0.5rem 0.8rem; border-radius: 12px; background: color-mix(in srgb, var(--team, #40284f) 72%, #0b0610); box-shadow: 0 8px 26px rgba(0, 0, 0, 0.55); font-size: clamp(1rem, 2.6cqi, 1.3rem); font-weight: 700; line-height: 1.2; }
 .pitch--ring .pitch__banner { padding-left: 1.2rem; }
 
-.linescore { display: grid; grid-template-columns: minmax(6.5em, 1fr) repeat(var(--periods), minmax(min-content, 3.2em)) minmax(3em, auto); gap: 0.25rem 0.4rem; padding: 0.5rem 1rem; border-radius: var(--r-m); background: var(--inset); line-height: 1.4; text-align: center; }
+.linescore { display: grid; overflow-x: auto; grid-template-columns: minmax(6.5em, 1fr) repeat(var(--periods), minmax(min-content, 3.2em)) minmax(3em, auto); gap: 0.25rem 0.4rem; padding: 0.5rem 1rem; border-radius: var(--r-m); background: var(--inset); line-height: 1.4; text-align: center; }
 .linescore__name { text-align: left; }
 .linescore .dim { font-size: 0.9rem; white-space: nowrap; }
 .watch--fight .linescore { grid-template-columns: minmax(6.5em, 1fr) repeat(var(--periods), minmax(5.5em, auto)); }
@@ -322,7 +322,7 @@
 /* ── Narrow: phones, and the walk's panel on one ────────────────────────── */
 
 @container book (max-width: 860px) {
-  .book__grid.has-rail { grid-template-columns: minmax(0, 1fr); }
+  .book__grid.has-rail { display: contents; }
   .watch__grid { grid-template-columns: minmax(0, 1fr); }
   .watch__main, .watch__side { display: contents; }
   .watch__bets { order: 1; }
@@ -365,6 +365,7 @@
   .watch__dock .action-bar { flex-flow: row nowrap; }
   .watch__dock .action-bar .btn { flex: 1; width: auto; min-width: 0; padding-inline: 0.8rem; }
   .linescore { gap: 0.2rem; padding: 0.6rem 0.7rem; grid-template-columns: minmax(4.6em, 1fr) repeat(var(--periods), minmax(1.15em, 2.4em)) minmax(2.4em, auto); font-size: 0.92rem; }
+  .watch--fight .linescore { grid-template-columns: minmax(5em, 1fr) repeat(var(--periods), minmax(4em, auto)); }
   .leaders li { gap: 0.5rem; }
   .bracket { gap: 0.4rem; padding: 0.6rem; }
   .tie__side { gap: 0.25rem; padding-inline: 0.35rem; font-size: 0.84rem; }

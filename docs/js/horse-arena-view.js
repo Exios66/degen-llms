@@ -174,7 +174,7 @@ export function createArenaView(kind) {
     if (reducedMotion()) { clips.filter((c) => c.final).forEach(settle); stop = true; }
     for (let i = 0; i < clips.length && !stop && !closed; i++) {
       const clip = clips[i];
-      if (clip.first) { announce(clip); call.textContent = clip.round === 2 ? `Against the clock: ${clip.entry.rider}` : `Next to ride, ${clip.entry.rider} on ${clip.entry.horse}`; }
+      if (clip.first) { announce(clip); call.textContent = clip.round === 2 ? "Jump-off, against the clock" : ""; }
       panel.classList.remove("is-fault");
       drawMap(clip);
       const tick = jumping ? clockPanel(clip) : marksPanel(clip);

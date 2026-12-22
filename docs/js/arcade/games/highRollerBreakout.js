@@ -93,7 +93,7 @@ class BreakoutGame {
   get standing() { return this.bricks.filter((b) => b.kind !== "B").length; }
 
   status() {
-    return { score: this.score, level: this.level, lives: this.lives, note: this.balls.some((b) => b.held) ? "Press fire to launch" : this.wall.name };
+    return { score: this.score, level: this.level, lives: this.lives, note: this.balls.some((b) => b.held) ? "Ready to launch" : this.wall.name };
   }
 
   result() { return { score: this.score, level: this.level, cleared: this.level > 1 }; }

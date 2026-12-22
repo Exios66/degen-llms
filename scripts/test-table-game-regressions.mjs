@@ -5,6 +5,7 @@ import { createHand } from "../docs/js/blackjack/hand.js";
 import { BlackjackGame, Action, defaultConfig } from "../docs/js/blackjack/game.js";
 import { legalActions, createTableState } from "../docs/js/blackjack/rules.js";
 import { HoldemTable, BettingAction, Street } from "../docs/js/holdem/game.js";
+import { cashOut, takeToTable } from "../docs/js/holdem/bankroll.js";
 import { evaluateFiveUci, evaluateFiveCards, cardsFromUciRow, compareScores, DATASET_FIXTURES } from "../docs/js/holdem/hand_eval.js";
 import { CrapsTable, makeRoll, placeBet, takeDownBet } from "../docs/js/craps.js";
 import { BET_TYPES, WHEEL_ORDER, layoutProblem, resolveBet, settleSpin } from "../docs/js/roulette.js";
@@ -277,5 +278,36 @@ test("dealer rotation follows table visits only, like the Python CLI", () => {
   session.ensureRpgState().playTimeMinutes = 7;
   assert.equal(dealerShiftSeed(session, "blackjack"), 3);
   assert.equal(getSessionDealer(session, "blackjack").id, getOnDutyDealer("blackjack", 3).id);
+});
+test("leaving hold'em mid-hand plays it out, pays the wallet once and keeps every chip", () => {
+  for (let i = 0; i < 20; i += 1) {
+    const session = new PlayerSession({ chips: 5_000 });
+    const row = takeToTable(session, 1_000, "buy-in");
+    const table = HoldemTable.quickTable(1_000, 3, [5, 10]);
+    table.startHand();
+    const total = table.players.reduce((sum, p) => sum + p.stack + p.totalInHand, 0);
+    const net = cashOut(session, { table, buyIn: 1_000, rows: [row] }, "cash out");
+    assert(table.handOver);
+    assert.equal(table.players.reduce((sum, p) => sum + p.stack, 0), total);
+    assert.equal(session.wallet.balance, 5_000 + net);
+    assert.equal(session.holdemEscrow, 0);
+    assert(net >= -10);
+  }
+});
+test("hold'em events carry the pots and readable cards", () => {
+  const table = HoldemTable.quickTable(100, 2, [5, 10]);
+  table.startHand();
+  while (!table.handOver) {
+    const player = table.players[table.actionIndex];
+    const legal = table.legalActions(player);
+    if (legal.has(BettingAction.RAISE)) table.applyAction(player, BettingAction.RAISE, table.maxRaiseTo(player));
+    else table.applyAction(player, legal.has(BettingAction.CALL) ? BettingAction.CALL : BettingAction.CHECK);
+  }
+  const events = table.takeEvents();
+  const streets = events.filter((e) => e.type === "street");
+  assert.equal(streets.length, 3);
+  for (const { view } of streets) assert.equal(view.pots.reduce((a, b) => a + b, 0), view.pot);
+  assert(!table.actionLog.some((line) => line.includes("undefined")));
+  assert(table.actionLog.some((line) => /^The flop: \S+ \S+ \S+\.$/.test(line)));
 });
 console.log(`${cases} table-game regression cases passed.`);

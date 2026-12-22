@@ -36,7 +36,7 @@ const TEAMS = {
   "New York Yankees": ["#1c2f58", "#e2e7ee", "crown", "stripes"], "Los Angeles Dodgers": ["#1d5fb0", "#f2f4f7", "sun", "slash"],
   "Boston Red Sox": ["#b82a35", "#f2efe7", "anchor", "hoops"], "Houston Astros": ["#1c3a66", "#ee7f2d", "rocket", "chevron"],
   "Atlanta Braves": ["#ad2340", "#e9dcc3", "flame", "halves"], "Chicago Cubs": ["#1f4a9a", "#e0484a", "paw", "stripes"],
-  "Philadelphia Phillies": ["#c23048", "#f0e6d8", "bolt", "stripes"], "New York Mets": ["#23509a", "#f5813a", "ring", "slash"],
+  "San Francisco Giants": ["#23262b", "#f08039", "wave", "chevron"], "Philadelphia Phillies": ["#c23048", "#f0e6d8", "bolt", "stripes"], "New York Mets": ["#23509a", "#f5813a", "ring", "slash"],
   "Inter Miami": ["#e77fa9", "#20242c", "sun", "halves"], "LA Galaxy": ["#1c3768", "#f3c94a", "star", "slash"],
   "Atlanta United": ["#8e1f2f", "#d8b36a", "flame", "stripes"], "Seattle Sounders": ["#4e9a3c", "#1f5a88", "wave", "halves"],
   NYCFC: ["#6caad8", "#f28a3a", "ring", "hoops"], "Austin FC": ["#1f8a4c", "#20242c", "tree", "stripes"],

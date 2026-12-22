@@ -16,7 +16,7 @@ import { sfx } from "../sound.js";
 import { celebrate, gameTop, liveScreen, oddsButton, winSize } from "./table-kit.js";
 import { el } from "./shell.js";
 import {
-  betChip, brokeNote, createReadout, createTray, leaveButton, primaryButton, saveQuietly, showChips, tableDock, tableKeys, tableMinimum, toolButton,
+  betChip, brokeNote, createReadout, createTray, primaryButton, saveQuietly, showChips, tableDock, tableKeys, tableMinimum, toolButton,
 } from "./wheel-dice-kit.js";
 
 const SINGLES = ["win", "place", "show", "clear"];
@@ -359,13 +359,12 @@ function buildBook(ctx, spec) {
       ctx.showStatus(`The ${spec.unit} finished without you. ${outcome}`, net > 0 ? "success" : "info");
     }
     teardownHostedView(ctx, spec.view);
-    book.sitting = { net: 0, events: 0 };
     ctx.goBack();
   }
 
   const root = el("div", { className: `game book book--${spec.activityId}`, "data-phase": "bet" }, [
-    gameTop(spec.title, { limits: `Tickets from ${fmtChips(min)}, no maximum`, extras: [spec.extra?.(), oddsButton(spec.activityId, {}), leaveButton(leave)] }),
-    status, heading, view, note, result, programme, slipList, broke, dock,
+    gameTop(spec.title, { limits: `Tickets from ${fmtChips(min)}, no maximum`, extras: [spec.extra?.(), oddsButton(spec.activityId, {}), el("button", { type: "button", className: "menu-btn back wd-leave", innerHTML: '<span class="num">0)</span> Leave', onclick: leave })] }),
+    status, el("div", { className: "book-room" }, [heading, view, note, result, programme, slipList]), broke, dock,
   ]);
   const digits = Object.fromEntries(Array.from({ length: 8 }, (_, i) => [String(i + 1), () => {
     const entry = book.card.entries[i];

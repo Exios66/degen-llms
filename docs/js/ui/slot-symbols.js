@@ -181,6 +181,5 @@ export function symbolSrc(name, look = "") {
   return cache.get(key);
 }
 
-export const hasSymbol = (name) => name in ART;
 
 export const symbolImg = (name, look = "", attrs = {}) => el("img", { src: symbolSrc(name, look), alt: "", draggable: "false", ...attrs });

@@ -279,47 +279,34 @@ Pick 3, Pick 4, Mega draws and tickets you scratch. Quick pick or choose your ow
 
 ## Sports Book floor
 
-Two tabs: **Sports** (moneyline, spread, totals, props, futures, parlays) and **Predictions** (binary contracts). Boards page through stored scenario DBs. See [Sports Book](sportsbook.md).
+Four tabs on the web: **Games**, **Futures**, **Prediction markets** and **Your tickets**. Tap a price, set a stake on the bet slip, place the ticket, then watch the event or settle everything at once. The big wall leads to **Fight night**, the boxing card. See [Sports Book](sportsbook.md).
 
 After picking a stake tier (CLI):
 
 ```
 Sports Book:
-  1) Sports board (10 events, 0 ticket(s))
+  1) Sports board (19 events, 0 ticket(s))
   2) Prediction markets (0 open)
   3) Settle all open positions
-  4) Next scenario slate (cursor 10/337)
+  4) Next slate of games
+  5) Fight night: Blue Hour Boxing
   0) Back
 ```
 
-The **Sports board** prints the slate and offers `1) Place a wager` and `2) Build parlay (2–4 legs)`:
-
-```
---- Today's Board ---
-Stored scenarios · cursor 10 · 337 in book
-  1) [NFL] Bills @ Chiefs
-     ML: Buffalo Bills +110 | Kansas City Chiefs -130
-     Spread: Kansas City Chiefs -1.5 (-110) | Buffalo Bills +1.5 (-110)
-     Total: O/U 43.0 (-110)
-  ...
-```
+The **Sports board** prints the slate and offers `1) Place a wager` and `2) Build parlay (2–4 legs)`.
 
 ### Placing a wager
 
-1. **Event number** — pick from the board
-2. **Bet type** — Moneyline, Spread, Total, Prop, Outright, or Futures (gated by event)
-3. **Pick** — Team, side, or field member
-4. **Wager amount** — min $10 up to your balance
+1. **Event number**: pick from the board
+2. **Bet type**: what that event offers
+3. **Pick**: a team, a side or a name
+4. **Wager amount**: from $10 up to your balance
 
-Chips are debited immediately when the ticket is placed.
+Chips are taken as the ticket is placed.
 
 ### Settling bets
 
-Select **Settle all open positions** to simulate final scores and resolve all pending tickets. Wins credit your wallet; losses are already debited.
-
-### Next scenario slate
-
-Moves the board cursor to the next slate of stored scenarios. (At the web salon sports desk the 6-scenario whale card is the only slate, so the option is hidden there.)
+**Settle all open positions** plays every event you have a ticket on and pays the winners. A tie with the line hands the stake back.
 
 ---
 

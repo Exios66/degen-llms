@@ -115,11 +115,11 @@ class HoldemActivity(Activity):
                     f"Session: {human_net_change(table, buy_in):+,}"
                 )
                 table.start_hand()
-                if not self._play_hand(session, ui, table):
-                    cash_out("Cash out from Hold'em table")
-                    break
+                leaving = not self._play_hand(session, ui, table)
                 hands += 1
                 self._show_result(ui, table)
+                if leaving:
+                    break
                 won = table.human.name in table.winners
                 ui.dim(f'  {dealer.name}: "{pick_quip(dealer, "win" if won else "lose")}"')
 
@@ -174,6 +174,7 @@ class HoldemActivity(Activity):
             self._show_table(session, ui, table)
             decision = self._ask_player(ui, table)
             if decision is None:
+                table.play_out_alone()
                 return False
             table.apply_action(player, decision[0], raise_to=decision[1])
         for line in table.action_log[logged:]:
@@ -210,7 +211,7 @@ class HoldemActivity(Activity):
             (BettingAction.FOLD, "(f) Fold"),
         ]
         options = [(action, text) for action, text in options if action in legal]
-        choice = ui.menu_choice([text for _, text in options], title="Your action:", back_label="Fold and leave the table")
+        choice = ui.menu_choice([text for _, text in options], title="Your action:", back_label="Leave the table (check if free, else fold)")
         if choice == 0:
             return None
         action = options[choice - 1][0]

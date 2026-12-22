@@ -73,7 +73,7 @@ export function createSlip({ desk, onChange, onPlaced }) {
   const placeButton = el("button", { type: "button", className: "btn primary big slip__place", onclick: place }, [placeLabel, el("kbd", { textContent: "B" })]);
   const empty = el("p", { className: "slip__empty dim", textContent: "Tap any price on the board and it lands here. One pick makes a single. Two or more can ride together as a parlay." });
   const form = el("div", { className: "slip__form" }, [
-    modes, list, stake, el("p", { className: "slip__win" }, [el("span", { textContent: "To win" }), toWin]), terms, problem, placeButton,
+    modes, list, stake, el("div", { className: "slip__foot" }, [el("p", { className: "slip__win" }, [el("span", { textContent: "To win" }), toWin]), terms, problem, placeButton]),
   ]);
   const node = sheet({ label: "Bet slip", body: [el("h2", { textContent: "Bet slip" }), empty, form] });
 

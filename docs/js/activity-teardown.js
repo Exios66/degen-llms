@@ -1,5 +1,5 @@
 /** Shared leave/settle cleanup for hosted casino screens (web terminal + RPG host). */
-import { refundSportsbookOpen, refundSlips } from "./pendingRefunds.js";
+import { refundSportsbookOpen } from "./pendingRefunds.js";
 import { takeDownAll } from "./craps.js";
 import { settlePendingLottery } from "./lottery.js";
 import { standUp } from "./ui/slot-play.js";
@@ -46,16 +46,7 @@ export function teardownHostedView(ctx, viewName, helpers = {}) {
       break;
     }
     case "horse-racing": {
-      if (runtime.horseRacing?.pending?.length) {
-        refundSlips(session, "horse_racing", runtime.horseRacing.pending, "Racing leave — open tickets returned");
-        runtime.horseRacing.pending = [];
-      }
-      if (runtime.horseRacing?.races > 0 || runtime.horseRacing?.sessionNet) {
-        recordActivityResult?.("horse_racing", runtime.horseRacing.sessionNet, runtime.horseRacing.races || 1);
-      }
-      runtime.horseRacing.cachedResults = null;
-      runtime.horseRacing.settleCompleted = false;
-      clearActivityVisit?.("horse_racing");
+      leaveBook(runtime.horseRacing, () => clearActivityVisit?.("horse_racing"));
       break;
     }
     case "blackjack-play": {
@@ -84,25 +75,11 @@ export function teardownHostedView(ctx, viewName, helpers = {}) {
       break;
     }
     case "dressage": {
-      if (runtime.dressage?.pending?.length) {
-        refundSlips(session, "dressage", runtime.dressage.pending, "Dressage leave — open tickets returned");
-        runtime.dressage.pending = [];
-      }
-      if (runtime.dressage?.events > 0 || runtime.dressage?.sessionNet) {
-        recordActivityResult?.("dressage", runtime.dressage.sessionNet, runtime.dressage.events || 1);
-      }
-      clearActivityVisit?.("dressage");
+      leaveBook(runtime.dressage, () => clearActivityVisit?.("dressage"));
       break;
     }
     case "jumper": {
-      if (runtime.jumper?.pending?.length) {
-        refundSlips(session, "jumper", runtime.jumper.pending, "Jumper leave — open tickets returned");
-        runtime.jumper.pending = [];
-      }
-      if (runtime.jumper?.events > 0 || runtime.jumper?.sessionNet) {
-        recordActivityResult?.("jumper", runtime.jumper.sessionNet, runtime.jumper.events || 1);
-      }
-      clearActivityVisit?.("jumper");
+      leaveBook(runtime.jumper, () => clearActivityVisit?.("jumper"));
       break;
     }
     case "trading-desk": {
@@ -135,6 +112,15 @@ export function teardownHostedView(ctx, viewName, helpers = {}) {
       break;
   }
   persist?.();
+}
+
+/**
+ * Leave a horse event's betting window. Chips move only when the event goes off,
+ * and tickets are settled in the same moment, so there is never one to refund.
+ */
+function leaveBook(book, clearVisit) {
+  if (book) Object.assign(book, { slip: [], sitting: null, live: null, settled: [], phase: "bet" });
+  clearVisit();
 }
 
 /**

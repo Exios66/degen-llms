@@ -187,5 +187,5 @@ button.bj-circle:disabled { cursor: default; }
   .bj-moves { grid-template-columns: repeat(4, 1fr); gap: 0.35rem; }
   .bj-moves .btn { padding-inline: 0.2rem; font-size: 0.95rem; white-space: normal; }
   .btn.bj-ask, .btn.bj-skip { width: auto; }
-  .bj-play-dock { min-height: 132px; }
+  .bj-play-dock { min-height: 182px; }
 }

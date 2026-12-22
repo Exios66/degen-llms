@@ -22,7 +22,7 @@ export function finalWords(catalog, event) {
 /** What fits above a price in its tile. */
 function captionFor(event, option) {
   if (option.betType === "spread") return signedLine(option.pick === event.home ? event.spread : -event.spread);
-  if (option.betType === "total") return `${option.pick === "over" ? "Over" : "Under"} ${event.total}`;
+  if (option.betType === "total") return `${option.pick === "over" ? "O" : "U"} ${event.total}`;
   return "";
 }
 

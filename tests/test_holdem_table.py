@@ -187,6 +187,19 @@ def test_bots_rebuy_to_keep_five_players() -> None:
     assert len([p for p in table.players if not p.folded or p.is_human]) >= 2
 
 
+def test_leaving_mid_hand_plays_it_out_and_keeps_every_chip() -> None:
+    for _ in range(20):
+        table = HoldemTable.quick_table(1000, num_bots=3, blinds=(5, 10))
+        table.start_hand()
+        total = sum(p.stack + p.total_in_hand for p in table.players)
+        if table.hand_over:
+            continue
+        table.play_out_alone()
+        assert table.hand_over
+        assert sum(p.stack for p in table.players) == total
+        assert table.human.stack >= 990
+
+
 def test_short_all_in_call_allowed() -> None:
     table = HoldemTable.quick_table(human_stack=500, num_bots=4)
     table.start_hand()

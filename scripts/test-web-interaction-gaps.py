@@ -327,17 +327,18 @@ def main() -> int:
                  f"{got} contrast={ratio:.2f}", errors)
         page.goto(f"{base}/index.html?guest=1&chips=5000&view=holdem-menu", wait_until="load")
         page.wait_for_function("window.__casinoReady === true")
-        sep = page.evaluate("""() => {
-            const active = document.querySelector('.machine-game-tab--active');
-            if (!active || !active.previousElementSibling) return null;
-            const before = getComputedStyle(active, '::before');
-            return { content: before.content, display: before.display,
-                     underline: getComputedStyle(active).textDecorationLine };
-        }""")
-        step("game-tab-separator-not-underlined",
-             sep is not None and sep["content"] == '"·"' and sep["display"] == "inline-block"
-             and sep["underline"] == "underline",
-             f"separator={sep}", errors)
+        # The buy-in follows the blinds, and the chosen row is marked for more than sighted players.
+        page.get_by_role("radio", name="$5/$10", exact=True).click()
+        lobby = page.evaluate("""() => ({
+            checked: [...document.querySelectorAll('.segments')].map((g) => g.querySelectorAll('[aria-checked="true"]').length),
+            blinds: document.querySelector('.segments [aria-checked="true"]').textContent,
+            focused: document.activeElement.textContent,
+            buyIn: document.querySelector('.buy-in__amount').textContent,
+            range: [document.querySelector('.buy-in input').min, document.querySelector('.buy-in input').max],
+        })""")
+        step("holdem-lobby-buy-in-follows-blinds",
+             lobby == {"checked": [1, 1, 1], "blinds": "$5/$10", "focused": "$5/$10", "buyIn": "$1,000", "range": ["200", "2000"]},
+             f"{lobby}", errors)
         context.close()
 
         # ── Web terminal: blackjack bet prompt can leave the table ───────────

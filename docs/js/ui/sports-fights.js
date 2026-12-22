@@ -74,11 +74,11 @@ export function createFightCard({ desk, onPick, onWatch, onNextCard }) {
     const rounds = betOptions(chosen, "round");
     const inRound = (side, fighter) => group(`${fighter.short} stops it in`, rounds.filter((o) => o.pick.startsWith(side)).map((o) => tile(o, `Round ${o.pick.split("-")[1]}`)), "fight-prices__rounds");
     prices.replaceChildren(
-      group("Winner", [tile(toHome, home.short), tile(draw, "Draw"), tile(toAway, away.short)]),
+      group("Winner", [tile(toHome, home.short), tile(draw, "Draw"), tile(toAway, away.short)], "fight-prices__trio"),
       group("How long it lasts", [
         ...betOptions(chosen, "total").map((o) => tile(o, `${o.pick === "over" ? "Over" : "Under"} ${chosen.total} rounds`)),
         ...betOptions(chosen, "prop").map((o) => tile(o, o.pick === "yes" ? "Goes the distance" : "Ends early")),
-      ]),
+      ], "fight-prices__pairs"),
       group("How it ends", betOptions(chosen, "method").map((o) => tile(o, method(o))), "fight-prices__wide"),
       inRound("home", home), inRound("away", away),
     );

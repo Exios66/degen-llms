@@ -215,6 +215,9 @@ export function buildSlotScreen(ctx, leave) {
     }
   }
 
+  /** Save, and let the host's own chip count catch up. */
+  const settle = () => { ctx.persist(); ctx.render(); };
+
   /* ── A spin ── */
 
   function press() {
@@ -231,7 +234,7 @@ export function buildSlotScreen(ctx, leave) {
       sfx("error");
       return;
     }
-    const outcome = playSpin(session, slots, tier, bet, () => ctx.persist());
+    const outcome = playSpin(session, slots, tier, bet, settle);
     if (!outcome) { stopAuto(); refresh(); return; }
     // Bank the settled result now; the host's own save and balance follow the reels.
     if (session.slotId != null) saveSlot(session);
@@ -299,8 +302,7 @@ export function buildSlotScreen(ctx, leave) {
     say.className = `slotsay is-${size}`;
     cabinetNode.dataset.mood = ["loss", "push"].includes(size) ? "" : size;
     if (hit) reels.highlight(hit.count, size === "push" ? 900 : 4200);
-    ctx.persist();
-    refresh();
+    settle();
     if (paid) {
       showWin(paid, size === "win" || size === "push" ? 600 : 1800, size !== "push");
       countTo(credit.value, outcome.balanceBefore, outcome.balanceAfter, { ms: 700 });

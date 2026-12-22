@@ -334,14 +334,12 @@ export function buildTradingDeskRenderers(ctx) {
       }
       save();
       refresh();
-      for (const { position, payout, pnl, reason } of results) {
-        const label = contractLabel(position.contract);
-        const outcome = pnl > 0 ? `you win ${fmtChips(pnl)}` : pnl < 0 ? `you lose ${fmtChips(-pnl)}` : "you get your stake back";
-        say(`${label} ${reason.toLowerCase()}: ${outcome}.`, pnl > 0 ? "is-win" : pnl < 0 ? "is-loss" : "");
-        if (reason !== "Closed") toast({ title: `${label} ${reason.toLowerCase()}`, text: payout ? `${fmtChips(payout)} back, ${signedChips(pnl)}.` : `Worth nothing. ${signedChips(pnl)}.`, icon: "chart" });
-        const size = winSize(pnl, position.cost);
-        if (size) celebrate(size); else sfx(pnl < 0 ? "lose" : "chips");
-      }
+      const total = results.reduce((sum, r) => sum + r.pnl, 0);
+      const outcome = total > 0 ? `you win ${fmtChips(total)}` : total < 0 ? `you lose ${fmtChips(-total)}` : "you get your stake back";
+      const subject = results.length > 1 ? `${results.length} positions ended` : `${contractLabel(results[0].position.contract)} ${results[0].reason.toLowerCase()}`;
+      say(`${subject}: ${outcome}${results.length > 1 && total ? " in all" : ""}.`, total > 0 ? "is-win" : total < 0 ? "is-loss" : "");
+      const size = winSize(total, results.reduce((sum, r) => sum + r.position.cost, 0));
+      if (size) celebrate(size); else sfx(total < 0 ? "lose" : "chips");
       paintBook();
       paintTray();
     }

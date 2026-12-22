@@ -27,13 +27,13 @@ const CONTROLS = {
   showgirl_beat: ["#f7669a", "#ffd98a", "#34c3bf", "#ff7a5c"].map((c, i) => `<ellipse cx="${96 + i * 36}" cy="367" rx="16" ry="7.5" fill="#0b0610"/><ellipse cx="${96 + i * 36}" cy="362.5" rx="14" ry="6.6" fill="${c}"/><ellipse cx="${92 + i * 36}" cy="360.5" rx="5" ry="1.8" fill="#fff" opacity=".55"/>`).join(""),
 };
 
-/** A cabinet seen from the front, 300 by 540. The screen window is left empty for the live picture. */
+/** A cabinet seen from the front, 300 by 575. The screen window is left empty for the live picture. */
 export function cabinetSvg(game) {
   const id = `cab${(ids += 1)}`;
   const [light, dark, glow] = BODY[game.id];
   const size = game.title.length > 16 ? 28 : game.title.length > 13 ? 33 : 40;
   const bulbs = Array.from({ length: 13 }, (_, i) => `<circle cx="${36 + i * 19}" cy="20" r="2.6" class="arc-bulb" style="--i:${i}"/><circle cx="${36 + i * 19}" cy="86" r="2.6" class="arc-bulb" style="--i:${i + 1}"/>`).join("");
-  return `<svg class="arc-cab__svg" viewBox="0 0 300 540" aria-hidden="true">
+  return `<svg class="arc-cab__svg" viewBox="0 0 300 575" aria-hidden="true">
     <defs>
       <linearGradient id="${id}b" x1="0" x2="1"><stop stop-color="${dark}"/><stop offset=".16" stop-color="${light}"/><stop offset=".5" stop-color="${light}"/><stop offset="1" stop-color="${dark}"/></linearGradient>
       <linearGradient id="${id}m" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#2d1036"/><stop offset="1" stop-color="#14071c"/></linearGradient>
@@ -42,10 +42,10 @@ export function cabinetSvg(game) {
       <radialGradient id="${id}g"><stop stop-color="${glow}" stop-opacity=".62"/><stop offset="1" stop-color="${glow}" stop-opacity="0"/></radialGradient>
       <filter id="${id}n" x="-20%" y="-60%" width="140%" height="220%"><feGaussianBlur stdDeviation="5"/></filter>
     </defs>
-    <ellipse cx="150" cy="524" rx="146" ry="15" fill="#05020a" opacity=".6"/>
-    <ellipse cx="150" cy="520" rx="140" ry="34" fill="url(#${id}g)" opacity=".55"/>
-    <path d="M18 12Q18 4 26 4H274Q282 4 282 12V96L272 110V330L292 362V384L276 396V520H24V396L8 384V362L28 330V110L18 96Z" fill="url(#${id}b)"/>
-    <path d="M18 12Q18 4 26 4H274Q282 4 282 12V96L272 110V330L292 362V384L276 396V520H24V396L8 384V362L28 330V110L18 96Z" fill="none" stroke="url(#${id}t)" stroke-width="4"/>
+    <ellipse cx="150" cy="560" rx="146" ry="15" fill="#05020a" opacity=".6"/>
+    <ellipse cx="150" cy="556" rx="140" ry="34" fill="url(#${id}g)" opacity=".55"/>
+    <path d="M18 12Q18 4 26 4H274Q282 4 282 12V96L272 110V368L292 400V422L276 434V558H24V434L8 422V400L28 368V110L18 96Z" fill="url(#${id}b)"/>
+    <path d="M18 12Q18 4 26 4H274Q282 4 282 12V96L272 110V368L292 400V422L276 434V558H24V434L8 422V400L28 368V110L18 96Z" fill="none" stroke="url(#${id}t)" stroke-width="4"/>
     <rect x="28" y="12" width="244" height="82" rx="7" fill="url(#${id}m)" stroke="url(#${id}t)" stroke-width="2.5"/>
     <ellipse cx="150" cy="54" rx="120" ry="34" fill="url(#${id}g)"/>
     ${bulbs}
@@ -53,18 +53,19 @@ export function cabinetSvg(game) {
       <text x="150" y="66" fill="${glow}" filter="url(#${id}n)">${game.title}</text>
       <text x="150" y="66" fill="#fff6e6" stroke="${glow}" stroke-width="1.6" paint-order="stroke">${game.title}</text>
     </g>
-    <path d="M40 104H260V326H40Z" fill="#0a0510"/>
-    <path d="M40 104H260L251 114H49Z" fill="#2a1a34"/><path d="M40 104 49 114V318L40 326Z" fill="#1c1025"/><path d="M260 104 251 114V318L260 326Z" fill="#120918"/>
-    <path d="M30 332H270L290 364V378H10V364Z" fill="url(#${id}p)" stroke="url(#${id}t)" stroke-width="2.4"/>
-    ${CONTROLS[game.id]}
-    <g transform="translate(24 176) scale(.98)">${SIDE_ART[game.id]}</g><g transform="translate(276 176) scale(-.98 .98)">${SIDE_ART[game.id]}</g>
+    <path d="M36 102H264V368H36Z" fill="#0a0510"/>
+    <path d="M36 102H264L246 112H54Z" fill="#2a1a34"/><path d="M36 102 54 112V363L36 368Z" fill="#1c1025"/><path d="M264 102 246 112V363L264 368Z" fill="#120918"/>
+    <path d="M30 370H270L290 402V416H10V402Z" fill="url(#${id}p)" stroke="url(#${id}t)" stroke-width="2.4"/>
+    <g transform="translate(0 38)">${CONTROLS[game.id]}</g>
+    <g transform="translate(37 304) scale(.62)">${SIDE_ART[game.id]}</g><g transform="translate(263 304) scale(-.62 .62)">${SIDE_ART[game.id]}</g>
+    <g transform="translate(0 38)">
     <rect x="88" y="404" width="124" height="96" rx="7" fill="#1a1022" stroke="url(#${id}t)" stroke-width="2.4"/>
     <g><rect x="104" y="418" width="38" height="50" rx="4" fill="#0c0612" stroke="#8a5a1c"/><rect x="158" y="418" width="38" height="50" rx="4" fill="#0c0612" stroke="#8a5a1c"/>
     <rect x="110" y="424" width="26" height="20" rx="3" fill="#c8203a" class="arc-coin"/><rect x="164" y="424" width="26" height="20" rx="3" fill="#c8203a" class="arc-coin"/>
     <rect x="121.500" y="427" width="3" height="14" rx="1.500" fill="#2a060e"/><rect x="175.500" y="427" width="3" height="14" rx="1.500" fill="#2a060e"/>
     <rect x="113" y="452" width="20" height="10" rx="2" fill="#2f2038"/><rect x="167" y="452" width="20" height="10" rx="2" fill="#2f2038"/></g>
     <circle cx="150" cy="484" r="5" fill="url(#${id}t)"/><path d="M149 484h2v5h-2z" fill="#3a1f0c"/>
-    <rect x="24" y="508" width="252" height="13" fill="#0c0612"/>
+    <rect x="24" y="508" width="252" height="13" fill="#0c0612"/></g>
   </svg>`;
 }
 

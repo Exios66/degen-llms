@@ -44,7 +44,6 @@ The remaining `Math.random()` calls are cosmetic:
 
 | System | Behavior |
 |--------|----------|
-| **History prediction markets** | Fixed resolutions based on documented historical truth |
 | **Blackjack basic strategy bots** | Deterministic decision tables (not RNG) |
 | **MGM Rewards tiers** | Threshold-based on lifetime wagered |
 
@@ -56,9 +55,9 @@ Unit tests inject a **seeded RNG** for reproducibility (for example `SeededRando
 
 The chip wallet ledger records every wager and payout with timestamps. Player Stats track per-activity net results. There are no hidden adjustments beyond the documented game rules and paytables.
 
-## Parody payouts
+## What the slots return
 
-The odds are honest, but the paytables are not realistic: slot machines are deliberately tuned to pay back more than they take in, and the stake-tier payout boost multiplies wins further. It is a satirical game, not a gambling simulator. See [Slot Machines](slots.md#parody-economics).
+Slot machines keep a house edge like the ones on the Strip: they return about 89% at penny stakes and up to 97% at No Limit. The paytable sheet on each machine shows the exact figure. The rest of the resort is satire, and nothing here is a gambling simulator for real money. See [Slot Machines](slots.md#what-the-machines-pay-back).
 
 ## Paytable transparency
 

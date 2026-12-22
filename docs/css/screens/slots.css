@@ -25,10 +25,12 @@
 
 .slotplay { container: slotplay / inline-size; width: min(1160px, 100%); margin: -0.6rem auto 0; }
 .slotplay__bar { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; margin-bottom: 0.35rem; }
+.slotplay__bar :is(p, button) { white-space: nowrap; }
 .slotplay__bar p { margin: 0; color: var(--sand); font-size: 0.92rem; text-align: right; }
 .menu-btn.slotleave { width: auto; min-height: 44px; margin: 0; padding: 0.55rem 1rem 0.55rem 3.1rem; }
 .slotplay__row { display: grid; grid-template-columns: minmax(0, 1fr); justify-content: center; align-items: start; gap: 1.5rem; }
 .slotcab { width: min(100%, 600px, 50vh + 100px); margin: 0 auto; }
+.slotcab:has(> .slotpot) { width: min(100%, 600px, 50vh + 40px); }
 .slotcab .slotcab__topper { width: 84%; margin: 0 auto -9px; }
 
 .slotcab__body {
@@ -122,6 +124,7 @@
 @container slotplay (min-width: 900px) {
   .slotplay__row { grid-template-columns: minmax(200px, 250px) auto minmax(200px, 250px); }
   .slotplay__row .slotcab { width: min(600px, 50vh + 100px, 100cqw - 480px); }
+  .slotplay__row .slotcab:has(> .slotpot) { width: min(600px, 50vh + 40px, 100cqw - 480px); }
   .slotrail--pays { display: block; }
 }
 @container slotplay (max-width: 480px) {
@@ -133,7 +136,30 @@
   .slotmeter { padding: 0.25rem 0.55rem; } .slotmeter b { font-size: 1rem; }
   .slot-spin-btn { width: 100px; }
   .bonus .bonus__start { min-height: 44px; padding-block: 0.3rem; }
-  .slotkeys { gap: 6px; } .slotkey { font-size: 0.86rem; }
+  .slotkeys { gap: 5px; } .slotkey { padding-inline: 0; font-size: 0.84rem; letter-spacing: -0.01em; white-space: nowrap; }
+  .slotplay__bar p { font-size: 0.82rem; }
+}
+
+/* Short laptop screens: keep the Spin button above the fold. */
+@media (max-height: 760px) and (min-width: 700px) {
+  .slotplay { margin-top: -1.1rem; }
+  .slotplay__bar { margin-bottom: 0; }
+  .slotplay .slotplay__row .slotcab { width: max(364px, 50vh + 60px); }
+  .slotplay .slotplay__row .slotcab:has(> .slotpot) { width: max(364px, 50vh + 24px); }
+  .slotplay .slotcab .slotcab__topper { width: 74%; }
+  .slotplay .slotpot { padding: 0.1rem 1rem 0.2rem; }
+  .slotplay .slotpot b { font-size: 1.2rem; }
+  .slotplay .slotpot span { font-size: 0.78rem; }
+  .slotcab__body { padding: 10px 18px 10px; }
+  .slotcab__lamp { left: 5px; } .slotcab__lamp--r { left: auto; right: 5px; }
+  .slotmeter { padding: 0.2rem 0.55rem; } .slotmeter b { font-size: 1rem; }
+  .slotsay { min-height: 42px; font-size: 0.92rem; }
+  .slotdeck { padding: 8px; }
+  .slotdeck__keys { gap: 6px 10px; margin-top: 7px; }
+  .betstep { grid-template-columns: 44px minmax(0, 1fr) 44px; }
+  .betstep__btn { width: 44px; height: 44px; }
+  .slotkey { padding-inline: 0; font-size: 0.84rem; white-space: nowrap; }
+  .slot-spin-btn { width: 94px; }
 }
 
 /* ── Bonus rounds, played over the glass ────────────────────────────────── */
@@ -206,7 +232,15 @@
 
 /* ── The floor ──────────────────────────────────────────────────────────── */
 
-.slotfloor { width: min(1240px, 100%); margin: 0 auto; }
+.slotfloor { container-type: inline-size; width: min(1240px, 100%); margin: 0 auto; }
+/* On a wide floor small families share a row instead of leaving it half empty. */
+@container (min-width: 780px) {
+  .slotaisles { --cols: 3; display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); grid-auto-flow: row dense; align-items: start; column-gap: 1.2rem; }
+  .slotaisle { grid-column: span min(var(--n), var(--cols)); }
+  .slotaisle .slotaisle__row { grid-template-columns: repeat(min(var(--n), var(--cols)), minmax(0, 1fr)); }
+  .slotaisle__row--salon { grid-column: 1 / -1; }
+}
+@container (min-width: 1060px) { .slotaisles { --cols: 4; } }
 .slotfloor__head { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; }
 .slotfloor__head h1 { margin: 0; color: var(--brass-100); }
 .slotfloor__head p { margin: 0.2rem 0 0; max-width: 60ch; }

@@ -1,345 +1,107 @@
-import { fmtChips, signedChips } from "../core.js";
+/** Texas Hold'em: choosing a game and a buy-in, and sitting down at the table. */
+import { teardownHostedView } from "../activity-teardown.js";
+import { fmtChips } from "../core.js";
+import { takeToTable } from "../holdem/bankroll.js";
+import { HoldemTable } from "../holdem/game.js";
+import { holdemGames, suggestedGame } from "../holdem/stakes.js";
+import { sfx } from "../sound.js";
+import { standing } from "./card-table.js";
+import { buyInPicker, openRankings } from "./holdem-parts.js";
+import { buildHoldemTable } from "./holdem-table.js";
+import { dealerSpot, liveScreen, oddsButton } from "./table-kit.js";
+import { brokeNote, tableMinimum } from "./wheel-dice-kit.js";
 
-import { BettingAction, HoldemTable } from "../holdem/game.js";
-import { HAND_CLASS_NAMES } from "../holdem/hand_eval.js";
-
-import { effectiveTableStakes } from "../stakes.js";
-import { resolveActivityMin } from "../salon-exclusives.js";
+/** "$25" or "$1K", to fit a small button. */
+const brief = (n) => (n >= 1000 ? `$${n / 1000}K` : `$${n}`);
 
 export function buildHoldemRenderers(ctx) {
-  const { el, showStatus, dealerPanel, videoMachine, cardRow, machineLog, pushView, popView, goBack, popToView, render, persist, recordActivityVisitOnce, recordActivityResult } = ctx;
-  const runtime = ctx.runtime;
+  const { el, runtime, pushView, goBack, popToView, persist, showStatus } = ctx;
 
-  function renderHoldemTable(table) {
-    const felt = el("div", { className: "felt-table holdem-table-layout" });
-    felt.appendChild(el("div", { className: "holdem-pot", textContent: `Pot ${fmtChips(table.pot)}` }));
-    felt.appendChild(el("div", { className: "holdem-street", textContent: table.street }));
-
-    const boardCards = [];
-    for (let i = 0; i < 5; i++) boardCards.push(table.community[i] ?? null);
-    felt.appendChild(cardRow(boardCards, { slots: 5, rowId: "holdem-board" }));
-
-    const playersEl = el("div", { className: "holdem-players" });
-    for (const p of table.players) {
-      const isActive = !table.handOver && table.players[table.actionIndex] === p;
-      const holeCards = p.isHuman || table.handOver
-        ? p.hole
-        : p.hole.map(() => null);
-      const seat = el("div", {
-        className: [
-          "holdem-seat",
-          p.isHuman ? "holdem-seat--you" : "",
-          p.folded ? "holdem-seat--folded" : "",
-          isActive ? "holdem-seat--active" : "",
-        ].filter(Boolean).join(" "),
-      }, [
-        el("div", { className: "holdem-seat-name", textContent: p.name }),
-        el("div", { className: "holdem-seat-stack", textContent: `${fmtChips(p.stack)}${p.folded ? " · folded" : ""}${p.allIn ? " · all-in" : ""}` }),
-        el("div", { className: "holdem-hole-cards" }, [
-          cardRow(holeCards, {
-            hiddenMask: (_, c) => !c,
-            rowId: `holdem-hole-${p.name}`,
-          }),
-        ]),
-      ]);
-      playersEl.appendChild(seat);
-    }
-    felt.appendChild(playersEl);
-    return felt;
-  }
-
-  function renderHoldemMenu() {
-    const act = ACTIVITIES.holdem;
-    if (ctx.session.wallet.balance < act.minBet) {
-      return videoMachine("holdem", {
-        title: "TEXAS HOLD'EM",
-        screenChildren: [
-          el("p", { className: "error", textContent: `You need at least ${act.minBet} chips to sit down.` }),
-        ],
-        controls: el("div", { className: "action-bar" }, [
-          el("button", { className: "btn", textContent: "Back", onclick: () => goBack() }),
-        ]),
-      });
-    }
-    recordActivityVisitOnce("holdem");
+  function sitDown(game, buyIn, { others, seconds }) {
+    const row = takeToTable(ctx.session, buyIn, `Hold'em buy-in, ${fmtChips(buyIn)}`);
+    if (!row) { showStatus("You do not have the chips for that buy-in.", "error"); return; }
+    const table = HoldemTable.quickTable(buyIn, others, [game.smallBlind, game.bigBlind]);
+    runtime.holdem = { table, buyIn, rows: [row], sessionNet: 0, hands: 1, history: [], seconds };
+    table.startHand();
+    ctx.session.holdemEscrow = table.human.stack;
+    sfx("chips");
     persist();
-    const tier = runtime.stakeTier;
-    const activityMin = resolveActivityMin(runtime, act.minBet);
-    const buyInStakes = tier
-      ? effectiveTableStakes(tier, ctx.session.wallet.balance, activityMin)
-      : { minBet: activityMin, maxBet: ctx.session.wallet.balance };
-    const buyInInput = el("input", {
-      type: "number",
-      min: String(buyInStakes.minBet),
-      max: String(buyInStakes.maxBet),
-      value: String(Math.min(200, buyInStakes.maxBet)),
-    });
-    const ranksEl = el("div", {
-      className: "holdem-rank-ref dim",
-      textContent: HAND_CLASS_NAMES.map((n, i) => `${i}: ${n}`).join(" · "),
-    });
-    return videoMachine("holdem", {
-      title: "TEXAS HOLD'EM",
-      screenChildren: [
-        dealerPanel("holdem"),
-        el("p", {
-          className: "dim",
-          textContent: "No-limit Hold'em · 5-handed (you + 4 bots) · Preflop → Flop → Turn → River. Buy-in stays on the table across hands.",
-        }),
-        el("p", { className: "machine-screen-label", textContent: "Hand rankings" }),
-        ranksEl,
-        el("div", { className: "form-row" }, [
-          el("label", { textContent: `Buy-in (${buyInStakes.minBet}–${buyInStakes.maxBet})` }),
-          buyInInput,
-        ]),
-      ],
-      controls: el("div", { className: "action-bar" }, [
-        el("button", {
-          className: "btn primary",
-          textContent: "Sit down",
-          onclick: () => {
-            const buyIn = parseInt(buyInInput.value, 10);
-            if (buyIn < buyInStakes.minBet) { alert(`Minimum buy-in is ${buyInStakes.minBet}.`); return; }
-            if (buyIn > buyInStakes.maxBet) { alert(`Maximum buy-in is ${buyInStakes.maxBet}.`); return; }
-            if (!ctx.session.wallet.debit(buyIn, "holdem", `Hold'em buy-in ${fmtChips(buyIn)}`)) {
-              alert("Insufficient chips."); return;
-            }
-            ctx.session.holdemEscrow = buyIn;
-            persist();
-            runtime.holdem = {
-              table: HoldemTable.quickTable(buyIn, 4),
-              buyIn,
-              sessionNet: 0,
-              hands: 0,
-              log: [],
-            };
-            runtime.holdem.table.startHand();
-            processHoldemBots();
-            pushView("holdem-play");
-          },
-        }),
-        el("button", { className: "btn", textContent: "Back", onclick: () => goBack() }),
-      ]),
-    });
+    pushView("holdem-play");
   }
 
-  function processHoldemBots() {
-    if (!runtime.holdem || runtime.holdem.table.handOver) return;
-    const table = runtime.holdem.table;
-    let guard = 0;
-    while (!table.handOver && guard < 80) {
-      guard += 1;
-      const player = table.players[table.actionIndex];
-      if (!player || player.folded || player.allIn) {
-        table.actionIndex = (table.actionIndex + 1) % table.players.length;
-        table._seekActor();
-        continue;
-      }
-      if (player.isHuman) break;
-      const decision = table.botAction(player);
-      const msg = table.applyAction(player, decision.action, decision.raiseTo);
-      runtime.holdem.log.push(msg);
+  /** Settle whatever is on the table and record the sitting. */
+  const abandon = () => teardownHostedView(ctx, "holdem-play");
+
+  function finishHoldem() {
+    const sitting = runtime.holdem;
+    if (!sitting) { popToView("floor"); return; }
+    abandon();
+    popToView("floor");
+    persist();
+    const { stack } = sitting.table.human;
+    const net = stack - sitting.buyIn;
+    showStatus(`You leave the table with ${fmtChips(stack)}, ${standing(net)}.`, net < 0 ? "error" : "success");
+  }
+
+  const backRow = (extra = "") => el("button", { type: "button", className: `menu-btn back ${extra}`.trim(), onclick: () => goBack() }, [el("span", { className: "num", textContent: "0)" }), "Back"]);
+
+  function renderMenu() {
+    const { balance } = ctx.session.wallet;
+    const games = holdemGames(runtime.stakeTier?.id ?? null, balance, tableMinimum(ctx, "holdem", runtime.stakeTier));
+    const open = games.filter((game) => game.min != null);
+    const head = [el("h1", { textContent: "Texas Hold'em" }), ctx.statusBanner(), ctx.chipLine(), dealerSpot(ctx, "holdem")];
+    if (!open.length) {
+      return el("div", { className: "panel card-menu" }, [...head, brokeNote(ctx, games[0].smallBlind * 10), el("div", { className: "action-bar" }, [backRow("card-menu__back")])]);
     }
-  }
+    ctx.recordActivityVisitOnce("holdem");
+    persist();
+    const setup = (runtime.holdemSetup ??= { others: 4, seconds: 0 });
+    let game = open.find((g) => g.bigBlind === setup.bigBlind) ?? suggestedGame(games, balance);
+    let picker = null;
+    const seat = el("div");
 
-  function renderHoldemPlay() {
-    if (!runtime.holdem) return el("div", { className: "panel" }, [
-      el("p", { className: "error", textContent: "No active Hold'em table." }),
+    const pick = (label, options, chosen, choose) => {
+      const row = el("div", { className: `segments${options.length > 5 ? " segments--grid" : ""}`, role: "radiogroup", "aria-label": label });
+      const draw = () => row.replaceChildren(...options.map(({ value, text, disabled = false }) => el("button", {
+        type: "button", role: "radio", "aria-checked": String(value === chosen()), textContent: text, disabled,
+        onclick: () => { choose(value); draw(); row.querySelector('[aria-checked="true"]').focus(); },
+      })));
+      draw();
+      return el("div", { className: "setup-row" }, [el("span", { textContent: label }), row]);
+    };
+    const showPicker = () => {
+      picker = buyInPicker({ min: game.min, max: game.max, value: game.usual, bigBlind: game.bigBlind });
+      seat.replaceChildren(picker.node);
+    };
+    showPicker();
+
+    return el("div", { className: "panel card-menu" }, [
+      ...head,
+      el("p", { className: "card-menu__limits", textContent: "No limit, against the other guests. The house takes nothing from the pot." }),
+      el("div", { className: "card-menu__more" }, [
+        oddsButton("holdem"), el("button", { type: "button", className: "odds-note", textContent: "Hand rankings", onclick: openRankings }),
+      ]),
+      pick("Blinds", games.map((g) => ({ value: g.bigBlind, text: `${brief(g.smallBlind)}/${brief(g.bigBlind)}`, disabled: g.min == null })), () => game.bigBlind, (value) => {
+        game = games.find((g) => g.bigBlind === value);
+        setup.bigBlind = value;
+        showPicker();
+      }),
+      el("div", { className: "setup-row" }, [el("span", { textContent: "Chips to bring" }), seat]),
+      pick("Other players", [1, 2, 3, 4].map((n) => ({ value: n, text: String(n) })), () => setup.others, (n) => { setup.others = n; }),
+      pick("Time to act", [{ value: 0, text: "No limit" }, { value: 30, text: "30 sec" }, { value: 15, text: "15 sec" }], () => setup.seconds, (n) => { setup.seconds = n; }),
       el("div", { className: "action-bar" }, [
-        el("button", { className: "btn", textContent: "Back to Hold'em", onclick: () => { popView(); render(); } }),
+        backRow("card-menu__back"),
+        el("button", { type: "button", className: "btn primary big", textContent: "Sit down", onclick: () => sitDown(game, picker.value, setup) }),
       ]),
     ]);
-    const table = runtime.holdem.table;
-    // Mirror the felt stack into the save so a reload can return it.
-    if (ctx.session.holdemEscrow !== table.human.stack) {
-      ctx.session.holdemEscrow = table.human.stack;
-      persist();
-    }
-
-    // Keep the action log in sync with engine street / bot messages.
-    if (table.actionLog?.length) {
-      runtime.holdem.log = [...table.actionLog];
-    }
-    const logLines = [...runtime.holdem.log];
-
-    if (table.handOver) {
-      if (table.showdownScores.length) {
-        for (const { name, score } of table.showdownScores) {
-          logLines.push({ text: `${name}: ${score.name}`, type: "" });
-        }
-      }
-      if (table.lastMessage) logLines.push({ text: table.lastMessage, type: "success" });
-    }
-
-    const sessionDelta = table.human.stack - runtime.holdem.buyIn;
-    const actionBar = el("div", { className: "action-bar holdem-action-bar" });
-
-    if (table.handOver) {
-      if (table.human.stack >= table.bigBlind) {
-        actionBar.appendChild(el("button", {
-          className: "btn primary",
-          textContent: "Next hand",
-          onclick: () => {
-            runtime.holdem.hands += 1;
-            runtime.holdem.log = [];
-            table.startHand();
-            processHoldemBots();
-            render();
-          },
-        }));
-      }
-      actionBar.appendChild(el("button", {
-        className: "btn",
-        textContent: "Leave table",
-        onclick: () => finishHoldem(),
-      }));
-    } else {
-      const player = table.players[table.actionIndex];
-      if (player?.isHuman) {
-        const legal = table.legalActions(player);
-        const toCall = Math.max(0, table.currentBet - player.betThisStreet);
-        if (legal.has(BettingAction.CHECK)) {
-          actionBar.appendChild(el("button", {
-            className: "btn primary",
-            textContent: "Check",
-            onclick: () => {
-              table.applyAction(player, BettingAction.CHECK);
-              processHoldemBots();
-              render();
-            },
-          }));
-        }
-        if (legal.has(BettingAction.CALL)) {
-          actionBar.appendChild(el("button", {
-            className: "btn primary",
-            textContent: toCall >= player.stack ? `All-in ${fmtChips(player.stack)}` : `Call ${fmtChips(toCall)}`,
-            onclick: () => {
-              table.applyAction(player, BettingAction.CALL);
-              processHoldemBots();
-              render();
-            },
-          }));
-        }
-        if (legal.has(BettingAction.RAISE)) {
-          const minTo = table.minRaiseTo(player);
-          const maxTo = table.maxRaiseTo(player);
-          const raiseWrap = el("div", { className: "holdem-raise-controls" });
-          const raiseInput = el("input", {
-            type: "number",
-            className: "holdem-raise-input",
-            min: String(minTo),
-            max: String(maxTo),
-            value: String(minTo),
-            title: `Raise to between ${minTo} and ${maxTo}`,
-          });
-          raiseWrap.appendChild(el("label", {
-            className: "holdem-raise-label",
-            textContent: toCall > 0 ? "Raise to" : "Bet",
-          }));
-          raiseWrap.appendChild(raiseInput);
-          raiseWrap.appendChild(el("button", {
-            className: "btn primary",
-            textContent: maxTo <= minTo ? `All-in ${fmtChips(maxTo)}` : (toCall > 0 ? "Raise" : "Bet"),
-            onclick: () => {
-              let raiseTo = parseInt(raiseInput.value, 10);
-              if (!Number.isFinite(raiseTo)) raiseTo = minTo;
-              if (raiseTo < minTo && raiseTo < maxTo) {
-                alert(`Raise must be at least ${fmtChips(minTo)}, or go all-in for ${fmtChips(maxTo)}.`);
-                return;
-              }
-              raiseTo = Math.min(Math.max(raiseTo, Math.min(minTo, maxTo)), maxTo);
-              try {
-                table.applyAction(player, BettingAction.RAISE, raiseTo);
-              } catch (err) {
-                alert(err.message || String(err));
-                return;
-              }
-              processHoldemBots();
-              render();
-            },
-          }));
-          raiseWrap.appendChild(el("button", {
-            className: "btn",
-            textContent: "All-in",
-            onclick: () => {
-              try {
-                table.applyAction(player, BettingAction.RAISE, maxTo);
-              } catch (err) {
-                alert(err.message || String(err));
-                return;
-              }
-              processHoldemBots();
-              render();
-            },
-          }));
-          actionBar.appendChild(raiseWrap);
-        }
-        if (legal.has(BettingAction.FOLD)) {
-          actionBar.appendChild(el("button", {
-            className: "btn",
-            textContent: "Fold",
-            onclick: () => {
-              table.applyAction(player, BettingAction.FOLD);
-              processHoldemBots();
-              render();
-            },
-          }));
-        }
-      } else {
-        actionBar.appendChild(el("p", { className: "dim", textContent: "Bots acting…" }));
-        queueMicrotask(() => {
-          processHoldemBots();
-          render();
-        });
-      }
-      actionBar.appendChild(el("button", {
-        className: "btn",
-        textContent: "Leave table",
-        onclick: () => {
-          if (!confirm("Leave mid-hand? Chips already committed to the pot are forfeited.")) return;
-          finishHoldem();
-        },
-      }));
-    }
-
-    return videoMachine("holdem", {
-      title: "TEXAS HOLD'EM",
-      screenChildren: [
-        el("p", {
-          className: "machine-status",
-          textContent: `Stack ${fmtChips(table.human.stack)} · Buy-in ${fmtChips(runtime.holdem.buyIn)} · Session ${signedChips(sessionDelta)} · Blinds ${fmtChips(table.smallBlind)}/${fmtChips(table.bigBlind)} · ${table.players.length} players`,
-        }),
-        renderHoldemTable(table),
-        machineLog(logLines, { max: 16 }),
-      ],
-      controls: actionBar,
-      footerExtra: el("span", {
-        className: "machine-led",
-        textContent: `HAND ${runtime.holdem.hands + 1} · ${String(table.street).toUpperCase()}`,
-      }),
-    });
-  }
-
-  function finishHoldem(silent = false) {
-    if (runtime.holdem) {
-      const cash = runtime.holdem.table.human.stack;
-      ctx.session.wallet.credit(cash, "holdem", "Cash out from Hold'em table");
-      ctx.session.holdemEscrow = 0;
-      runtime.holdem.sessionNet = cash - runtime.holdem.buyIn;
-      recordActivityResult("holdem", runtime.holdem.sessionNet, runtime.holdem.hands);
-      persist();
-      if (!silent) {
-        showStatus(`Left Hold'em table. Session net: ${signedChips(runtime.holdem.sessionNet)}`);
-      }
-      runtime.holdem = null;
-    }
-    popToView("floor");
-    render();
   }
 
   return {
-    "holdem-menu": renderHoldemMenu,
-    "holdem-play": renderHoldemPlay,
+    "holdem-menu": renderMenu,
+    // Someone who lands here without a table, by a link or the Back button, picks one first.
+    "holdem-play": () => (runtime.holdem
+      ? liveScreen(runtime, "holdem", () => buildHoldemTable(ctx, { leave: finishHoldem, abandon }))
+      : renderMenu()),
     finishHoldem,
   };
 }

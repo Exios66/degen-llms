@@ -19,7 +19,7 @@ TERMINAL_VIEWS = [
     "bank-account", "bank-deposit", "bank-expense", "bank-rename", "bank-ledger",
     "staff-manifest", "stats", "leave", "slots-menu", "sportsbook",
     "sportsbook-prediction", "sportsbook-settle", "high-limit-salon", "foundation-room",
-    "blackjack-menu", "blackjack-custom", "holdem-menu", "roulette", "craps", "lottery",
+    "blackjack-menu", "blackjack-custom", "holdem-menu", "roulette", "craps", "lottery", "trading-desk",
     "horse-racing", "horse-racing-names", "horse-stables", "horse-stables-pasture",
     "horse-stables-stalls", "dressage", "jumper",
     "hotel-lobby", "hotel-front-desk", "hotel-dining", "casino-floor", "pool-complex",
@@ -49,7 +49,7 @@ TERMINAL_FLOWS = [
     ("roulette", "roulette", ['[data-spot="red"]', ".roulette .wd-go"]),
     ("craps", "craps", ['[data-spot="pass"]', ".craps .wd-go"]),
     ("lottery", "lottery", [".lottery-ticket-card", ".action-bar .btn.primary"]),
-    ("sportsbook", "sportsbook", [".menu-list li:nth-child(1) .menu-btn"]),
+    ("sportsbook", "sportsbook", [".board .odds"]),
     ("horse-racing", "horse-racing", [".menu-list li:nth-child(1) .menu-btn"]),
     ("cashier", "cashier", [".menu-list li:nth-child(1) .menu-btn"]),
     ("hotel", "hotel-front-desk", [".menu-list li:nth-child(1) .menu-btn"]),
@@ -66,8 +66,8 @@ TERMINAL_FLOWS = [
 
 TERMINAL_FLOW_EXPECTED = {
     "slots": ".slotrail--info p:has-text('1 spin')",
-    "blackjack": ".action-bar .btn.primary:has-text('DEAL')",
-    "holdem": ".action-bar .btn:has-text('FOLD')",
+    "blackjack": ".bj .wd-go:has-text('Deal')",
+    "holdem": ".hd-moves .btn:has-text('Fold')",
     "roulette": ".roulette:not(.is-spinning) .wd-readout:has-text('over 1 spin')",
     "craps": ".craps:not(.is-rolling) .wd-readout:has-text('over 1 roll')",
     "sportsbook": "button:has-text('Place ticket')",
@@ -631,22 +631,31 @@ def ui_regressions(page, failures: list[str]) -> None:
       book.predictions.positions = [{marketId: 'orphan', question: 'Retired market', amount: 25, side: 'yes', priceCents: 50}];
       const balanceBeforeRefund = session.wallet.balance;
       const refundPanel = sports['sportsbook-settle']();
+      check('opening_tickets_settles_nothing', session.wallet.balance === balanceBeforeRefund && book.predictions.positions.length === 1);
+      [...refundPanel.querySelectorAll('button')].find((b) => b.textContent.startsWith('Settle everything')).click();
       check('orphan_prediction_refunded', session.wallet.balance === balanceBeforeRefund + 25 && refundPanel.textContent.includes('Retired market'));
-      const event = {eventId: 'test-event', eventType: 'game', label: 'A at B', home: 'B', away: 'A',
-        homeOdds: -110, awayOdds: -110, spread: 0, total: 200, settled: false};
+      refundPanel.dispose();
+      const event = {eventId: 'test-event', eventType: 'game', sport: 'NBA', sportLabel: 'NBA', label: 'A at B', home: 'B', away: 'A',
+        homeOdds: -110, awayOdds: -110, spread: 1, spreadHomeOdds: -110, spreadAwayOdds: -110, total: 200, totalOverOdds: -110, totalUnderOdds: -110, settled: false};
       book.events = [event];
-      const ticketPanel = sports['sportsbook-wager']();
+      book.activeTab = 'sports';
+      const ticketPanel = sports.sportsbook();
+      ticketPanel.querySelector('.board .odds').click();
+      check('price_goes_on_the_slip', book.selections().length === 1);
       event.settled = true;
       const balanceBeforeRejectedTicket = session.wallet.balance;
       ticketPanel.querySelector('.primary').click();
       check('settled_ticket_not_debited', session.wallet.balance === balanceBeforeRejectedTicket && !book.pending.length);
+      ticketPanel.dispose();
       const market = {marketId: 'test-market', question: 'Will B win?', category: 'sports-pulse',
-        yesPrice: 50, noPrice: 50, resolution: null, linkedEvent: {settled: false}};
+        chance: 50, yesPrice: 51, noPrice: 51, resolution: null, linkedEvent: {settled: false}};
       book.predictions.markets = [market];
       const predictionPanel = sports['sportsbook-prediction']();
+      predictionPanel.querySelector('.odds--yes').click();
       market.linkedEvent.settled = true;
       predictionPanel.querySelector('.primary').click();
       check('settled_linked_market_not_debited', session.wallet.balance === balanceBeforeRejectedTicket && !book.predictions.positions.length);
+      predictionPanel.dispose();
       const [{buildAmenitiesRenderers}, barMod, amenityShell] = await Promise.all([
         import('/js/casino-amenities-ui.js'), import('/js/bar.js'), import('/js/ui/shell.js'),
       ]);
@@ -682,24 +691,25 @@ def ui_regressions(page, failures: list[str]) -> None:
       check('holdem_escrow_recovered', recovered?.wallet.balance === 1040 && recovered.holdemEscrow === 0);
       check('holdem_escrow_idempotent', core.loadSlot(5)?.wallet.balance === 1040);
       core.deleteSlot(5);
-      const {HoldemOverlay} = await import('/rpg/js/systems/overlays/HoldemOverlay.js');
-      const rpgHoldemSession = core.createSlot(5, {playerName: 'RPG Escrow', chips: 1000});
-      const rpgHoldemRoot = document.createElement('div');
-      document.body.append(rpgHoldemRoot);
-      const rpgHoldem = new HoldemOverlay(rpgHoldemRoot, rpgHoldemSession, {});
-      rpgHoldem.open({minBet: 100, maxBet: 1000});
-      rpgHoldemRoot.querySelector('input').value = '200';
-      rpgHoldemRoot.querySelector('.primary').click();
-      const feltStack = rpgHoldem.table?.human?.stack ?? -1;
-      check('rpg_holdem_escrow', feltStack > 0 && rpgHoldemSession.holdemEscrow === feltStack);
-      core.saveSlot(rpgHoldemSession);
-      const recoveredRpgHoldem = core.loadSlot(5);
-      check('rpg_holdem_escrow_recovered',
-        recoveredRpgHoldem?.wallet.balance === 800 + feltStack && recoveredRpgHoldem.holdemEscrow === 0);
-      rpgHoldem.close();
-      check('rpg_holdem_cashout',
-        rpgHoldemSession.wallet.balance === 800 + feltStack && rpgHoldemSession.holdemEscrow === 0);
-      rpgHoldemRoot.remove();
+      const [{buildHoldemRenderers}, seatShell] = await Promise.all([
+        import('/js/ui/holdem-renderers.js'), import('/js/ui/shell.js'),
+      ]);
+      const seatSession = core.createSlot(5, {playerName: 'Escrow', chips: 1000});
+      const seatCtx = {session: seatSession, runtime: seatShell.createRuntime(), hasHud: true,
+        render() {}, persist() { core.saveSlot(seatSession); }, recordActivityResult() {}, recordActivityVisitOnce() {}, clearActivityVisit() {},
+        pushView() {}, popView() {}, popToView() {}, goBack() {}, showStatus() {}};
+      Object.assign(seatCtx, seatShell.createShell(seatCtx));
+      const seatViews = buildHoldemRenderers(seatCtx);
+      const lobby = seatViews['holdem-menu']();
+      lobby.querySelector('.action-bar .btn.primary').click();
+      const felt = seatCtx.runtime.holdem;
+      const feltStack = felt?.table.human.stack ?? -1;
+      check('holdem_seat_escrow', felt?.buyIn > 0 && seatSession.wallet.balance === 1000 - felt.buyIn && seatSession.holdemEscrow === feltStack);
+      const recoveredSeat = core.loadSlot(5);
+      check('holdem_seat_escrow_recovered', recoveredSeat?.wallet.balance === 1000 - felt.buyIn + feltStack && recoveredSeat.holdemEscrow === 0);
+      seatViews.finishHoldem();
+      check('holdem_seat_cashout', seatSession.wallet.balance === 1000 - felt.buyIn + felt.table.human.stack
+        && seatSession.holdemEscrow === 0 && seatCtx.runtime.holdem === null);
       core.deleteSlot(5);
       const lotterySession = new PlayerSession({ chips: 1000 });
       const lotteryRuntime = { lottery: { sessionNet: 0, tickets: 0, drawing: true,
@@ -833,7 +843,7 @@ def main() -> int:
                     gated_venues = {"bar_foundation", "bar_velvet", "bar_beach_club"}
                     if not completed or encounter not in gated_venues:
                         failures.append(f"rpg encounter {encounter}: nothing rendered (completed={completed})")
-                if encounter == "predictions" and "Prediction Markets" not in text:
+                if encounter == "predictions" and "Prediction markets" not in text:
                     failures.append("rpg encounter predictions: did not open on the prediction tab")
                 page.evaluate(
                     """() => {

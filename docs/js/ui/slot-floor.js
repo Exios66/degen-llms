@@ -16,7 +16,7 @@ import { sitDown, slotTier } from "./slot-play.js";
 const SHORT = { penny: "Penny", standard: "Standard", high_limit: "High limit", "401k_contribution": "401(k)", no_limit: "No limit" };
 
 /** Machines standing on this floor: the salon's own, or everything this casino has. */
-export function machinesHere(session, runtime) {
+function machinesHere(session, runtime) {
   if (isSalonVenue(runtime) || runtime.slots?.salonOnly) {
     return MACHINES.filter((m) => isSalonOnlySlot(m) || cabinetOf(m).family === "High Limit");
   }
@@ -81,7 +81,7 @@ export function buildSlotFloor(ctx) {
     aisle.replaceChildren(...families.map((family) => {
       const row = shown.filter((m) => cabinetOf(m).family === family.id);
       if (!row.length) return null;
-      return el("section", { className: "slotaisle" }, [
+      return el("section", { className: "slotaisle", style: `--n:${row.length}` }, [
         el("h2", { textContent: family.label }),
         el("div", { className: "slotaisle__row" }, row.map((m) => machineCard(session, m, tier, () => sit(m)))),
       ]);

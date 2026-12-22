@@ -522,6 +522,18 @@ class HoldemTable:
             raise ValueError("Top-up must be positive")
         self.human.stack += amount
 
+    def play_out_alone(self) -> None:
+        """Finish the hand for someone who has left: check where it is free, fold otherwise."""
+        while not self.hand_over:
+            player = self.players[self.action_index]
+            if not player.is_human:
+                action, raise_to = self.bot_action(player)
+                self.apply_action(player, action, raise_to=raise_to)
+            elif BettingAction.CHECK in self.legal_actions(player):
+                self.apply_action(player, BettingAction.CHECK)
+            else:
+                self.apply_action(player, BettingAction.FOLD)
+
     def bot_action(self, player: HoldemPlayer) -> tuple[BettingAction, int | None]:
         """Return (action, raise_to) for a bot. raise_to is set only for RAISE."""
         return decide(self, player)

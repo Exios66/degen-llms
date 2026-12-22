@@ -160,7 +160,7 @@ export function createQuestions({ desk, onWatch }) {
   const buyButton = el("button", { type: "button", className: "btn primary big slip__place", onclick: buy }, [buyLabel, el("kbd", { textContent: "B" })]);
   const empty = el("p", { className: "slip__empty dim", textContent: "Tap Yes or No on any question to write a ticket." });
   const holdings = createHoldings({ desk, onSold: () => paint() });
-  const form = el("div", { className: "slip__form" }, [question, chart, sides, stake, el("p", { className: "slip__win" }, [el("span", { textContent: "Pays if right" }), pays]), problem, buyButton]);
+  const form = el("div", { className: "slip__form" }, [question, chart, sides, stake, el("div", { className: "slip__foot" }, [el("p", { className: "slip__win" }, [el("span", { textContent: "Pays if right" }), pays]), problem, buyButton])]);
   const ticket = sheet({ label: "Order ticket", body: [el("h2", { textContent: "Order ticket" }), empty, form, holdings] });
 
   function paintTicket() {

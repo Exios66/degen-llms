@@ -26,6 +26,8 @@
 .roulette .dealer-spot__line, .craps .dealer-spot__line { max-width: 40ch; font-size: 0.88rem; line-height: 1.3; }
 
 .wd-dock { display: grid; grid-template-columns: 1fr auto auto minmax(170px, 1.1fr); align-items: center; gap: 0.5rem 1.1rem; padding-block: 0.4rem calc(0.5rem + var(--safe-bottom)); }
+/* In the walk the dock sticks to the panel's padding, which would leave a strip of felt showing below it. */
+.terminal-host-mount .wd-dock { bottom: -22px; }
 .wd-dock .chip-tray { padding: 0.75rem 0.4rem 0.6rem; }
 .wd-dock .chip-tray .chip { --size: 50px !important; }
 .wd-tray { min-height: 72px; }
@@ -42,7 +44,7 @@
 .wd-broke { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0.6rem 1rem; padding: 0.5rem 0; color: var(--sand); }
 .game__result.is-refused { color: var(--loss); }
 
-@container table (max-width: 1040px) {
+@container table (max-width: 1120px) {
   .craps .game__top > div:first-child { max-width: 215px; }
   .craps .game__top .dim { font-size: 0.85rem; line-height: 1.35; }
   .roulette .dealer-spot__line, .craps .dealer-spot__line { max-width: 32ch; font-size: 0.82rem; }
@@ -69,6 +71,7 @@
   .wd-leave.menu-btn { grid-area: 1 / 2; justify-self: end; padding-right: 0.4rem; }
   .roulette .dealer-spot, .craps .dealer-spot { display: none; }
   .wd-dock { grid-template-columns: 1fr 1fr; gap: 0.3rem 0.5rem; padding-inline: 0.7rem; }
+  .terminal-host-mount .wd-dock { bottom: -18px; }
   .wd-tray, .btn.wd-go { grid-column: 1 / -1; }
   .wd-tray { min-height: 60px; }
   .wd-dock .chip-tray { justify-content: space-around; padding: 0.7rem 0.2rem 0.3rem; }
@@ -169,16 +172,17 @@
 /* ── Craps ──────────────────────────────────────────────────────────────── */
 
 .cr-pit { display: grid; grid-template-columns: 1.25fr 1fr; align-items: stretch; gap: 1.1rem; }
-.cr-stage { position: relative; min-height: 158px; }
+.cr-stage { position: relative; min-height: 176px; }
 .cr-dice { position: absolute; inset: 0; border-radius: 22px; box-shadow: 0 0 0 2px var(--brass-700), 0 14px 34px rgba(4, 2, 8, 0.5); }
 .cr-state { position: absolute; left: 0.9rem; bottom: 0.7rem; display: flex; align-items: center; gap: 0.6rem; margin: 0; padding: 0.3rem 0.9rem 0.3rem 0.35rem; border-radius: 999px; background: rgba(12, 8, 18, 0.72); color: var(--cream); font-weight: 650; }
 .cr-puck { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; font: 800 0.72rem/1 var(--font-ui); box-shadow: 0 2px 6px rgba(0, 0, 0, 0.5); }
 .cr-puck--on { border: 3px solid #1a1420; background: #fffaf0; color: #1a1420; }
 .cr-puck--off { border: 3px solid #fffaf0; background: #1a1420; color: #fffaf0; }
 
-.cr-news { display: grid; align-content: center; gap: 0.3rem; min-width: 0; }
-.cr-news .game__result { min-height: 1.2em; margin: 0; text-align: left; font-size: 1.45rem; }
-.cr-detail { min-height: 1.4em; margin: 0; color: var(--sand); font-size: 0.93rem; }
+.cr-news { display: grid; align-content: center; gap: 0.25rem; min-width: 0; }
+.cr-news .game__result { min-height: 1.2em; margin: 0; text-align: left; font-size: 1.32rem; }
+.cr-detail:empty { display: none; }
+.cr-detail { margin: 0; color: var(--sand); font-size: 0.93rem; }
 .cr-guide { min-height: 0; }
 .cr-guide p { margin: 0 0 0.4rem; font-size: 0.95rem; line-height: 1.4; color: #d9f2ec; }
 .cr-guide__bets { display: flex; flex-wrap: wrap; gap: 0.4rem; }
@@ -248,7 +252,7 @@
 .cr-prop--wide { grid-template-columns: 1fr; justify-items: center; align-content: center; text-align: center; }
 .cr-felt.game__felt { display: grid; }
 .cr-foot { display: flex; align-items: center; justify-content: center; gap: 1rem; min-height: 36px; }
-.cr-info { margin: 0; color: #ecf5ea; font-size: 0.93rem; text-align: center; }
+.cr-info { max-width: none; margin: 0; color: #ecf5ea; font-size: 0.93rem; text-align: center; }
 .cr-working { flex: none; margin-block: 0.25rem; }
 .cr-working[hidden] { display: none; }
 .cr-working[aria-pressed="true"] { border-color: var(--lagoon); }
@@ -260,9 +264,10 @@
 @container table (max-width: 860px) {
   .cr-pit { grid-template-columns: 1fr; gap: 0.7rem; }
 }
-@container felt (max-width: 1000px) {
+@container felt (max-width: 1060px) {
   .cr-number__name { font-size: 1.45rem; }
   .cr-number__face { padding-left: 0.55rem; }
+  .cr-spot--pass { padding-right: 2.5rem; }
   .cr-prop { gap: 0 0.4rem; padding-inline: 0.4rem; }
   .cr-prop .cr-spot__name { font-size: 0.82rem; }
   .cr-prop .cr-die { width: 19px; height: 19px; }
@@ -279,6 +284,7 @@
   .cr-props { grid-template-columns: repeat(2, 1fr); }
   .cr-spot--come .cr-spot__name, .cr-spot--pass .cr-spot__name { font-size: 1.3rem; }
   .cr-spot { flex-direction: column; }
+  .cr-spot--pass { padding-inline: 0.5rem; }
   .cr-lines { grid-template-columns: repeat(6, 1fr); }
   .cr-spot--come, .cr-spot--dont, .cr-spot--pass { grid-column: span 4; }
   .cr-lines > [data-spot="come"], .cr-lines > [data-spot="dont_come"] { grid-column: span 3; }
@@ -295,7 +301,6 @@
   .cr-pit { gap: 0.4rem; }
   .cr-stage { min-height: 138px; }
   .cr-news { gap: 0.15rem; }
-  .cr-detail:empty { display: none; }
   .cr-guide p { font-size: 0.88rem; }
   .cr-state { left: 0.5rem; top: 0.5rem; bottom: auto; padding-right: 0.7rem; font-size: 0.88rem; }
   .cr-state .cr-puck { width: 32px; height: 32px; font-size: 0.62rem; }

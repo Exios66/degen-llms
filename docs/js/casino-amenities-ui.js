@@ -19,12 +19,11 @@ import { venueArt } from "./ui/venue-art.js";
 
 /** Awning and window colour of each shop. */
 const STORE_COLORS = {
-  gucci: ["#1f6b4a", "#b3263e"], louis_vuitton: ["#7a5230", "#e2ac4a"], prada: ["#2a2530", "#c9c2b8"], tom_ford: ["#3a1c24", "#e2ac4a"],
+  gucci_flagship: ["#1f6b4a", "#e2ac4a"], louis_vuitton_flagship: ["#7a5230", "#f0c987"], prada_flagship: ["#34303c", "#e4ddd2"], tom_ford_flagship: ["#4a1c26", "#e2ac4a"],
   rolex_boutique: ["#14573c", "#e2ac4a"], tiffany_co: ["#4fb9b1", "#f4fffd"], lik_fine_art: ["#34406e", "#f1e2b8"], lush: ["#2f7a46", "#ffd98a"],
-  ron_jon: ["#e0613f", "#ffd98a"], nike_mandalay: ["#c8402f", "#ffffff"], house_of_blues_store: ["#31458f", "#ffd98a"], surf_city: ["#2787a5", "#ffd98a"],
-  mandalay_souvenirs: ["#a06e23", "#fff0cd"],
+  ron_jon: ["#e0613f", "#ffd98a"], flip_flop_shops: ["#d07a2a", "#d8fff6"], beauty_avenue: ["#b8466f", "#ffd9e6"], guinness_store: ["#2a2226", "#f1e2b8"],
+  nike_mandalay: ["#c8402f", "#ffffff"], house_of_blues_store: ["#31458f", "#ffd98a"], surf_city: ["#2787a5", "#ffd98a"], mandalay_souvenirs: ["#a06e23", "#fff0cd"],
 };
-const DEFAULT_COLORS = ["#7d3a5c", "#ffd0e0"];
 /** A purchase this large asks first. */
 const ASK_FROM = 1000;
 
@@ -83,7 +82,7 @@ export function buildAmenitiesRenderers(ctx) {
 
   /* ── Shops ──────────────────────────────────────────────────────────── */
 
-  const colors = (store) => STORE_COLORS[store.id] ?? DEFAULT_COLORS;
+  const colors = (store) => STORE_COLORS[store.id];
 
   function bagButton() {
     const count = listPurchasedItems(session()).length;

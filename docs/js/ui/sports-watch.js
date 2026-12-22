@@ -46,12 +46,17 @@ export function createWatch({ desk, event, backText, onNext, onBack }) {
   /* The scorebug. */
   const clock = el("p", { className: "bug__clock" });
   const scores = [el("strong", { className: "bug__score" }), el("strong", { className: "bug__score" })];
-  const team = (name, i) => el("div", { className: `bug__team bug__team--${i ? "home" : "away"}`, style: `--team:${teamColors(name)[0]}` }, [
-    art("crest", badgeSvg(event.sport, live.kind === "fight" && event.corner ? event.corner[i ? "home" : "away"] : name)),
-    el("span", { textContent: live.names[i ? 0 : 1] }), live.kind === "fight" ? null : scores[i ? 0 : 1],
+  const isFight = live.kind === "fight";
+  // The red corner is announced first; everywhere else the visitors are.
+  const order = isFight ? [1, 0] : [0, 1];
+  const colorOf = (name, i) => (isFight ? ["#2f5ea8", "#b3263e"][i] : teamColors(name)[0]);
+  const team = (name, i) => el("div", { className: `bug__team bug__team--${i === order[0] ? "left" : "right"}`, style: `--team:${colorOf(name, i)}` }, [
+    art("crest", badgeSvg(event.sport, isFight && event.corner ? event.corner[i ? "home" : "away"] : name)),
+    el("span", { textContent: live.names[i ? 0 : 1] }), isFight ? null : scores[i ? 0 : 1],
   ]);
+  const corner = (i) => team(i ? event.home : event.away, i);
   const bug = el("header", { className: "bug" }, live.names
-    ? [team(event.away, 0), clock, team(event.home, 1)]
+    ? [corner(order[0]), clock, corner(order[1])]
     : [el("h2", { textContent: event.label }), clock]);
 
   const lineScore = el("div", { className: "linescore" });
@@ -62,7 +67,7 @@ export function createWatch({ desk, event, backText, onNext, onBack }) {
   const resultList = el("ul", { className: "results" });
 
   const speeds = pillTabs("Speed", [[1, "1x"], [2, "2x"], [4, "4x"]], () => speed, (value) => { speed = value; });
-  const skipButton = el("button", { type: "button", className: "btn", onclick: skip }, [el("span", { textContent: "Skip to the end" }), el("kbd", { textContent: "S" })]);
+  const skipButton = el("button", { type: "button", className: "btn", onclick: skip }, [el("span", { textContent: "Skip" }), el("kbd", { textContent: "S" })]);
   const doneButton = el("button", { type: "button", className: "btn primary big", hidden: true, onclick: back }, [el("span", { textContent: backText })]);
   const nextButton = el("button", { type: "button", className: "btn primary big", hidden: true });
   const dock = el("div", { className: "game__dock watch__dock" }, [headline, el("div", { className: "action-bar" }, [speeds, skipButton, nextButton, doneButton])]);
@@ -71,7 +76,7 @@ export function createWatch({ desk, event, backText, onNext, onBack }) {
   const node = el("section", { className: `watch watch--${live.kind}`, "aria-label": event.label }, [
     bug,
     el("div", { className: "watch__grid" }, [
-      el("div", { className: "watch__main" }, [scene.node, live.kind === "game" || live.kind === "fight" ? lineScore : null, chart]),
+      el("div", { className: "watch__main" }, [scene.node, live.kind === "game" || isFight ? lineScore : null, chart]),
       el("div", { className: "watch__side" }, [
         el("section", { className: "watch__bets" }, [el("h3", { textContent: rows.length ? "Riding on this" : "No bets on this one" }), rows.length ? ridingList : el("p", { className: "dim", textContent: "Enjoy the show. The result goes up on the board either way." }), resultList]),
         feed,
@@ -145,7 +150,7 @@ export function createWatch({ desk, event, backText, onNext, onBack }) {
       lineScore.style.setProperty("--periods", String(cards.length));
       lineScore.replaceChildren(
         el("span"), ...cards.map((_, i) => el("span", { className: "dim", textContent: `Judge ${i + 1}` })), el("strong"),
-        ...[1, 0].flatMap((i) => [el("span", { className: "linescore__name", textContent: live.names[i] }), ...cards.map((card) => el("span", { textContent: String(card[i]) })), el("strong")]),
+        ...[0, 1].flatMap((i) => [el("span", { className: "linescore__name", textContent: live.names[i] }), ...cards.map((card) => el("span", { textContent: String(card[i]) })), el("strong")]),
       );
       return;
     }
@@ -153,14 +158,14 @@ export function createWatch({ desk, event, backText, onNext, onBack }) {
     lineScore.style.setProperty("--periods", "2");
     lineScore.replaceChildren(
       el("span"), el("span", { className: "dim", textContent: "Landed" }), el("span", { className: "dim", textContent: "Knockdowns" }), el("strong"),
-      ...[1, 0].flatMap((i) => [el("span", { className: "linescore__name", textContent: live.names[i] }), el("span", { textContent: String(landed[i]) }), el("span", { textContent: String(downs[i]) }), el("strong")]),
+      ...[0, 1].flatMap((i) => [el("span", { className: "linescore__name", textContent: live.names[i] }), el("span", { textContent: String(landed[i]) }), el("span", { textContent: String(downs[i]) }), el("strong")]),
     );
   }
 
   function report(frame) {
     if (!frame.text) return;
     const name = frame.side == null || !live.names ? null : frame.side === 0 ? event.home : event.away;
-    const crest = name && (live.kind === "fight" && event.corner ? event.corner[frame.side === 0 ? "home" : "away"] : name);
+    const crest = name && (isFight && event.corner ? event.corner[frame.side === 0 ? "home" : "away"] : name);
     feed.prepend(el("li", { className: frame.big ? "is-big" : "" }, [
       crest ? art("crest", badgeSvg(event.sport, crest)) : el("span", { className: "crest" }),
       el("span", { textContent: frame.text }), el("span", { className: "dim", textContent: frame.clock }),
@@ -182,12 +187,12 @@ export function createWatch({ desk, event, backText, onNext, onBack }) {
     chances.push(view.chance);
     if (frame.bell || !view.waiting || at < last) chart.draw(chances, live.frames.length);
     clock.textContent = frame.clock;
-    if (live.names && live.kind !== "fight") [frame.home, frame.away].forEach((score, i) => {
+    if (live.names && !isFight) [frame.home, frame.away].forEach((score, i) => {
       if (scores[i].textContent !== "" && scores[i].textContent !== String(score)) scores[i].animate?.([{ transform: "scale(1.5)" }, { transform: "none" }], { duration: 320 });
       scores[i].textContent = String(score);
     });
     scene.show(frame, view, speed);
-    if (live.kind === "game" || live.kind === "fight") paintLines(frame);
+    if (live.kind === "game" || isFight) paintLines(frame);
     report(frame);
     paintRiding();
     if (!quiet) sound(frame);
@@ -232,10 +237,11 @@ export function createWatch({ desk, event, backText, onNext, onBack }) {
     speeds.hidden = skipButton.hidden = true;
     const next = parlays.length ? parlays.flatMap((ticket) => ticket.legs).find((leg) => !leg.event.settled)?.event : null;
     if (next) {
-      nextButton.replaceChildren(el("span", { textContent: `Next leg: ${next.label}` }));
+      nextButton.replaceChildren(el("span", { textContent: "Next leg" }));
+      nextButton.setAttribute("aria-label", `Next leg: ${next.label}`);
       nextButton.onclick = () => onNext(next);
       const legs = parlays[0].legs.filter((leg) => !leg.event.settled).length;
-      if (!results.length) headline.textContent = `Your parlay is alive with ${plural(legs, "leg")} to go`;
+      if (!results.length) headline.textContent = `Your parlay is alive, ${plural(legs, "leg")} to go`;
     }
     nextButton.hidden = !next;
     doneButton.hidden = false;

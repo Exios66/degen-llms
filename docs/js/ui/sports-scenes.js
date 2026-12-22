@@ -21,8 +21,8 @@ function pitchScene(event) {
   const banner = el("p", { className: "pitch__banner", hidden: true });
   const rng = seeded(event.label.length * 977);
   const [size, spread] = SQUADS[event.sport] ?? [0, 0];
-  const squads = [event.home, event.away].map((name) => {
-    const [main, second] = teamColors(name);
+  const squads = [event.home, event.away].map((name, side) => {
+    const [main, second] = side ? ["#f6f1e6", teamColors(name)[0]] : teamColors(name);
     return Array.from({ length: size }, () => el("i", { className: "player", style: `--kit:${main};--trim:${second}` }));
   });
   const node = el("div", { className: "pitch" }, [art("pitch__ground", surfaceSvg(event)), ...squads.flat(), ball, banner]);

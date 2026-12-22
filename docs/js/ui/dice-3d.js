@@ -70,10 +70,10 @@ export function createSolidDice(host, { felt = "green" } = {}) {
   const stage = new Stage(host, { fov });
   stage.canvas.removeAttribute("tabindex");
   const scene = new Scene();
-  const body = new MeshPhysicalMaterial({ color: 0xc8102e, roughness: 0.14, clearcoat: 1, clearcoatRoughness: 0.05, emissive: 0x5a0512, emissiveIntensity: 0.5 });
+  const body = new MeshPhysicalMaterial({ color: 0xc8102e, roughness: 0.14, clearcoat: 1, clearcoatRoughness: 0.05, emissive: 0x5a0512, emissiveIntensity: 0.35 });
   const ink = new MeshStandardMaterial({ color: 0xfffaf0, roughness: 0.5, emissive: 0xfffaf0, emissiveIntensity: 0.22 });
   const dice = [buildDie(body, ink), buildDie(body, ink)];
-  const key = new SpotLight(0xffe6c2, 620, 40, 0.75, 0.8);
+  const key = new SpotLight(0xffe6c2, 480, 40, 0.75, 0.8);
   key.position.set(-4.5, 13, 5);
   key.target.position.set(0, 0, -1);
   key.castShadow = true;

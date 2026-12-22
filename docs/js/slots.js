@@ -544,7 +544,7 @@ export const MACHINES = [
   },
   {
     id: "vegas_vamp", name: "Vegas Vamp", minBet: 5, maxBet: 180,
-    tagline: "Circa only. Bat, heart, fang in that order pays 540.",
+    tagline: "Circa only. Vampire, neon, fangs in that order pays 540.",
     symbols: [
       sym("vamp", "🦇", 22), sym("neon", "💜", 33), sym("fang", "🩸", 41), sym("moon", "🌙", 48),
       sym("dice", "🎲", 54), sym("cherry", "🍒", 94),

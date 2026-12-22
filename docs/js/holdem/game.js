@@ -408,7 +408,7 @@ export class HoldemTable {
 
     const names = { [Street.FLOP]: "flop", [Street.TURN]: "turn", [Street.RIVER]: "river" };
     const dealt = this.street === Street.FLOP ? this.community : this.community.slice(-1);
-    this._say(`The ${names[this.street]}: ${dealt.map((c) => c.rank + c.symbol).join(" ")}.`);
+    this._say(`The ${names[this.street]}: ${dealt.map((c) => c.label()).join(" ")}.`);
     this._emit("street", { street: this.street });
 
     // Run out the board when fewer than two players can still bet.

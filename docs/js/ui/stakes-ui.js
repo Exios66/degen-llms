@@ -25,16 +25,18 @@ const INTRO = {
   jumper: "This is the least you can put on a rider.",
 };
 
+/** The least this game takes at this tier. Slot machines and tickets set their own, so the tier's figure stands. */
+const leastAt = (activityId, tier, activityMin) => (["slots", "lottery"].includes(activityId) ? tier.minBet : effectiveTableStakes(tier, Infinity, activityMin).minBet);
+
 /** The two lines under a placard's number, in the words of the game. */
-function terms(activityId, tier, activityMin) {
+function terms(activityId, tier) {
   if (activityId === "slots") return [tier.maxBet ? `up to ${fmtChips(tier.maxBet)} a spin` : "no maximum", `pays back ${SLOT_RETURN[tier.id]}`];
   if (activityId === "lottery") {
     const times = getTierPayoutBoost(tier.id);
     return times === 1 ? ["face-value tickets", "face-value prizes"] : [`tickets cost ${times} times face value`, `prizes pay ${times} times as much`];
   }
-  const { minBet } = effectiveTableStakes(tier, Infinity, activityMin);
   const unit = { blackjack: "a hand", holdem: "to sit down", craps: "on the line", roulette: "a spin" }[activityId] ?? "a bet";
-  return [`from ${fmtChips(minBet)} ${unit}`, "no maximum"];
+  return [unit, "no maximum"];
 }
 
 /* Storage can be missing or blocked; the picker then just starts fresh. */
@@ -56,8 +58,9 @@ export function buildStakesRenderers(ctx) {
   }
 
   function placard(tier, index, { activityId, nextView, activityMin, last }) {
-    const short = ctx.session.wallet.balance < tier.minBet;
-    const [first, second] = terms(activityId, tier, activityMin);
+    const least = leastAt(activityId, tier, activityMin);
+    const short = ctx.session.wallet.balance < least;
+    const [first, second] = terms(activityId, tier);
     return el("li", {}, [
       el("button", {
         type: "button", className: "menu-btn placard", "data-tier": tier.id, disabled: short,
@@ -66,10 +69,10 @@ export function buildStakesRenderers(ctx) {
         el("span", { className: "num", textContent: `${index + 1})` }),
         last ? el("span", { className: "placard__last", textContent: "Last time" }) : null,
         el("span", { className: "placard__label", textContent: "Minimum" }),
-        el("span", { className: "placard__min", textContent: fmtChips(tier.minBet) }),
+        el("span", { className: "placard__min", textContent: fmtChips(least) }),
         el("span", { className: "placard__name", textContent: tier.name }),
         el("span", { className: "placard__terms" }, short
-          ? [el("span", { textContent: `Needs ${fmtChips(tier.minBet)}` }), el("span", { textContent: `you have ${fmtChips(ctx.session.wallet.balance)}` })]
+          ? [el("span", { textContent: `Needs ${fmtChips(least)}` }), el("span", { textContent: `you have ${fmtChips(ctx.session.wallet.balance)}` })]
           : [el("span", { textContent: first }), el("span", { textContent: second })]),
         el("span", { className: "placard__chips", "aria-hidden": "true" }, RACK[tier.id].map((value) => chipEl(value, { size: 58 }))),
       ]),

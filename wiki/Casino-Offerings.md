@@ -9,7 +9,7 @@ Eight floors, twelve activities, one chip wallet:
 | **Table Games** | Blackjack, Texas Hold'em, Mandalay Roulette, Craps | 5–10 chips |
 | **Slot Machines** | 37 machines (14 main floor, 3 High Limit Salon, 20 Strip destination) | 1 chip |
 | **Lottery Counter** | Pick 3, Pick 4, Mega draw, scratchers | Varies |
-| **Sports Book** | Scenario board, parlays/futures + prediction markets | 10 chips |
+| **Sports Book** | Games, futures, parlays, prediction markets and boxing | 10 chips |
 | **Trading Floor** | Futures & call/put options (NYSE, commodities, crypto) | 25 chips |
 | **Arcade Alley** | CRT cabinets — Strip Cross, Neon Invaders, Breakout, Showgirl Beat | 5 chips |
 | **Racing Pavilion** | Mandalay Racing (thoroughbred sim) | 5 chips |
@@ -57,7 +57,7 @@ Pass Line / Don't Pass with come-out and point phases. Side bets: Field, Any Cra
 
 ## Slot Machines
 
-37 machines: 14 on the main floor, 3 High Limit Salon exclusives, and 20 Strip-destination cabinets. Eight progressive cabinets feed seven jackpot pools (Megabucks seeds at 1,000,000) that persist in your save; **max bet required** to qualify. Paytables are deliberately generous — this is a parody, and the house is built to lose (see [Slot Machines](Slot-Machines#parody-economics)).
+37 machines: 14 on the main floor, 3 High Limit Salon exclusives, and 20 Strip-destination cabinets. Eight progressive cabinets feed seven jackpot pools (Megabucks seeds at 1,000,000) that persist in your save; a **qualifying bet** is required to win one. Six cabinets have a bonus round. Returns run from about 89% at penny stakes to 97% at No Limit (see [Slot Machines](Slot-Machines#what-the-machines-pay-back)).
 
 → [Slot Machines](Slot-Machines)
 
@@ -73,7 +73,7 @@ Pass Line / Don't Pass with come-out and point phases. Side bets: Field, Any Cra
 
 ## Sports Book
 
-Stored scenario board (≥125 events) across NFL, NBA, MLB, MLS, NHL, NCAA, UFC, tennis, and golf. Bet types: moneyline, spread, totals, props, outrights, futures, and 2–4 leg parlays. Binary YES/NO prediction markets (≥125 scenarios) in Polymarket style.
+Games across the NFL, NBA, MLB, MLS, NHL, NCAA, UFC, tennis and golf, with winner, spread, total, prop, outright and futures bets and parlays. Watch any of them live and cash out early. Yes or No prediction contracts trade at a moving price. Fight night puts a boxing card in the Events Center.
 
 → [Sports Book](Sports-Book-and-Prediction-Markets)
 

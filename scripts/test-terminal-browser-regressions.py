@@ -94,11 +94,13 @@ def main():
         print('PASS blackjack ignores shortcuts while phone is open and settles after closing')
 
         go('sportsbook')
-        click('Place sports wager')
+        page.locator('.board .odds').first.click()
+        stake = int(re.sub(r'\D', '', page.locator('.stake__sum strong').inner_text()))
         click('Place ticket')
-        assert 'Open positions:' in text() and 'Floor chips: $249,990' in text()
-        click('Settle all open positions')
-        assert 'SPORTS RESULTS' in text() and ('WIN:' in text() or 'LOSE:' in text() or 'PUSH:' in text())
+        assert 'Your tickets (1)' in text() and f'${250000 - stake:,}' in page.locator('#hud').inner_text()
+        click('Your tickets')
+        click('Settle everything now')
+        assert re.search(r'You (win \$|lose \$|break even)', text()) and 'Your tickets (1)' not in text()
         print('PASS sportsbook places and settles a ticket')
 
         go('horse-racing')

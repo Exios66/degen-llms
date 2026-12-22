@@ -29,7 +29,15 @@
   <title>Page not found: The Mandalay Bay</title>
 </head>
 <body class="status-page">
-  <img class="status-page__art" src="assets/venues/lobby.webp" alt="">
+  <script>
+    (function () {
+      var art = document.createElement("img");
+      art.className = "status-page__art";
+      art.alt = "";
+      art.src = document.baseURI + "assets/venues/lobby.webp";
+      document.body.prepend(art);
+    })();
+  </script>
   <main class="error-screen">
     <p class="error-screen__name">The Mandalay Bay</p>
     <h1>You have found a floor we never built</h1>

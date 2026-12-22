@@ -29,7 +29,15 @@
   <title>No connection: The Mandalay Bay</title>
 </head>
 <body class="status-page">
-  <img class="status-page__art" src="assets/venues/strip.webp" alt="">
+  <script>
+    (function () {
+      var art = document.createElement("img");
+      art.className = "status-page__art";
+      art.alt = "";
+      art.src = document.baseURI + "assets/venues/strip.webp";
+      document.body.prepend(art);
+    })();
+  </script>
   <main class="error-screen">
     <p class="error-screen__name">The Mandalay Bay</p>
     <h1>The lights went out</h1>

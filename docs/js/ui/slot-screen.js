@@ -19,7 +19,6 @@ import { celebrate, countTo } from "./table-kit.js";
 
 const REELS_READABLE = 0.45;
 const BIG_LINE = 50;
-const phoneOpen = () => Boolean(document.querySelector(".rewards-phone.open, .rewards-phone.is-open"));
 
 /** True when the first two reels have started a line worth holding your breath for. */
 function isTease(machine, [a, b]) {
@@ -356,7 +355,7 @@ export function buildSlotScreen(ctx, leave) {
     m: () => { if (!maxButton.disabled) maxButton.click(); }, a: () => { if (!autoButton.disabled) autoButton.click(); }, i: showPaytable,
   };
   function onKey(event) {
-    if (event.repeat || event.ctrlKey || event.metaKey || event.altKey || !root.isConnected || modalOpen() || phoneOpen()) return;
+    if (event.repeat || event.ctrlKey || event.metaKey || event.altKey || !root.isConnected || modalOpen() || ctx.rewardsPhone?.isOpen?.()) return;
     const target = event.target;
     if (target instanceof Element && target.closest("input, select, textarea")) return;
     const pressing = event.key === " " || event.key === "Enter";

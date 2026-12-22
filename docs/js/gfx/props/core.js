@@ -2,17 +2,32 @@
 import { FONT_DISPLAY, PAL, css, defineProp } from "../kit.js";
 
 /** Framed opening set into a wall; the room beyond glows. */
+/** The lit corridor seen through a doorway: arches receding to a warm glow. */
+function drawHallway(ctx, w, h, tint) {
+  ctx.fillStyle = "#3a1d16"; ctx.fillRect(0, 0, w, h);
+  const cx = w / 2;
+  const cy = h * 0.52;
+  for (let i = 0; i < 6; i += 1) {
+    const k = 0.94 * 0.74 ** i;
+    ctx.globalAlpha = 0.2 + i * 0.1;
+    ctx.fillStyle = tint;
+    ctx.beginPath();
+    ctx.moveTo(cx - (w / 2) * k, cy + (h / 2) * k);
+    ctx.lineTo(cx - (w / 2) * k, cy - (h / 2) * k * 0.7);
+    ctx.quadraticCurveTo(cx, cy - (h / 2) * k * 1.25, cx + (w / 2) * k, cy - (h / 2) * k * 0.7);
+    ctx.lineTo(cx + (w / 2) * k, cy + (h / 2) * k);
+    ctx.fill();
+  }
+  ctx.globalAlpha = 0.8;
+  ctx.fillStyle = "#6d1626";
+  ctx.beginPath(); ctx.moveTo(w * 0.2, h); ctx.lineTo(w * 0.8, h); ctx.lineTo(cx + w * 0.06, h * 0.6); ctx.lineTo(cx - w * 0.06, h * 0.6); ctx.fill();
+  ctx.globalAlpha = 1;
+}
+
 defineProp("doorway", (p, { c = PAL.goldLight, gate = false }) => {
   p.grounding = 0.15;
   p.picture(1.5, 2.3, {
-    key: `doorglow-${c}`, at: [0, 1.17, 0.03], boost: 0.82, res: 128,
-    draw: (ctx, w, h) => {
-      const g = ctx.createLinearGradient(0, 0, 0, h);
-      g.addColorStop(0, css(c)); g.addColorStop(0.5, "#ffdfa8"); g.addColorStop(1, css(c));
-      ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
-      ctx.fillStyle = "rgba(40,16,10,0.55)"; ctx.fillRect(0, h * 0.78, w, h * 0.22);
-      ctx.fillStyle = "rgba(255,255,255,0.16)"; ctx.fillRect(w * 0.47, 0, w * 0.06, h);
-    },
+    key: `doorhall-${c}`, at: [0, 1.17, 0.03], boost: 0.85, res: 128, draw: (ctx, w, h) => drawHallway(ctx, w, h, css(c)),
   });
   p.mirror((s) => {
     p.block(0.2, 2.5, 0.24, { at: [s * 0.86, 0, 0.1], color: PAL.goldDeep, grad: PAL.gold, mat: "metal", bevel: 0.03 });

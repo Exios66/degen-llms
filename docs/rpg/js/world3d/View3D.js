@@ -109,7 +109,7 @@ export class View3D {
     const fx = MathUtils.clamp(target.x, lo, 30 - lo);
     const depth = (this._dist * this._tan) / Math.sin(this._pitch);
     const loZ = Math.min(15, depth * 0.62 + (this.room.theme.cam.top ?? 0));
-    const hiZ = Math.max(15, 30.5 - depth * 0.8);
+    const hiZ = Math.max(15, 29.1 - depth * 0.84);
     const fz = MathUtils.clamp(target.z, loZ, hiZ);
     if (this._snap) this.focus.set(fx, 0, fz);
     else {

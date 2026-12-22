@@ -3,11 +3,15 @@ import { ACTIVITIES, fmtChips } from "../core.js";
 import { SALON_STAKE_TIER_ORDER } from "../salon-exclusives.js";
 import { STAKE_TIERS, TIER_ORDER, effectiveTableStakes, getTier, getTierPayoutBoost } from "../stakes.js";
 import { getActivityBranding } from "../strip-destinations.js";
+import { chipEl } from "./table-kit.js";
 
 const LAST_KEY = "mandalay-last-stakes";
 /** Runtime slices that keep their own copy of the tier. */
 const SLICES = { slots: "slots", roulette: "roulette", craps: "craps", lottery: "lottery", horse_racing: "horseRacing", dressage: "dressage", jumper: "jumper" };
 const SLOT_RETURN = { penny: "about 89%", standard: "about 94.5%", high_limit: "about 96%", "401k_contribution": "about 96.5%", no_limit: "about 97%" };
+
+/** The chips a player at each table has in front of them. */
+const RACK = { penny: [1, 5, 1], standard: [5, 25, 5], high_limit: [25, 100, 25], "401k_contribution": [500, 1000, 500], no_limit: [1000, 5000, 1000] };
 
 const INTRO = {
   slots: "Higher stakes play on looser reels: the pays stay the same, the blanks get fewer.",
@@ -67,6 +71,7 @@ export function buildStakesRenderers(ctx) {
         el("span", { className: "placard__terms" }, short
           ? [el("span", { textContent: `Needs ${fmtChips(tier.minBet)}` }), el("span", { textContent: `you have ${fmtChips(ctx.session.wallet.balance)}` })]
           : [el("span", { textContent: first }), el("span", { textContent: second })]),
+        el("span", { className: "placard__chips", "aria-hidden": "true" }, RACK[tier.id].map((value) => chipEl(value, { size: 58 }))),
       ]),
     ]);
   }

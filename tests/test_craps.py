@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from fractions import Fraction
 from itertools import product
+from types import SimpleNamespace
 
 import pytest
 
@@ -175,3 +176,26 @@ def test_odds_carry_no_edge_at_any_point() -> None:
 ])
 def test_house_edge_by_enumeration(bet_id, stake, point, edge) -> None:
     assert -expected_profit(bet_id, stake, point) / stake == edge
+
+
+def test_cli_player_cannot_walk_away_from_a_come_bet(monkeypatch) -> None:
+    """Refunding a come bet once its number is set would hand the player an edge."""
+    import mandalay_bay.activities.craps as module
+    from mandalay_bay.session import PlayerSession
+
+    table = CrapsTable(point=8, bets={"come_6": 25, "hard_4": 5})
+    errors: list[str] = []
+    answers = iter([0, 1, 0])
+    ui = SimpleNamespace(menu_choice=lambda *_a, **_k: next(answers), error=errors.append)
+    activity = module.CrapsActivity()
+    assert activity._line_bet(ui, PlayerSession(), table) is True
+    assert errors == ["Come bet on 6 is a contract bet. Roll until it is decided, then leave."]
+
+    del table.bets["come_6"]
+    assert activity._line_bet(ui, PlayerSession(), table) is False
+
+
+def test_only_right_side_bets_with_a_number_are_contracts() -> None:
+    table = CrapsTable(point=8)
+    assert [bet_id for bet_id in BETS if table.locked(bet_id)] == ["pass", *(f"come_{n}" for n in (4, 5, 6, 8, 9, 10))]
+    assert not CrapsTable().locked("pass")

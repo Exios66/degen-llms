@@ -6,7 +6,7 @@ import { resolveActivityMin } from "../salon-exclusives.js";
 import { sfx } from "../sound.js";
 import { MAX_LEGS } from "../sportsbook.js";
 import { combineAmericanOdds } from "../sports-bets.js";
-import { effectiveTableStakes, formatStakeRange } from "../stakes.js";
+import { effectiveTableStakes } from "../stakes.js";
 import { getActivityBranding } from "../strip-destinations.js";
 import { confirmDialog, toast } from "./dialogs.js";
 import { plural } from "./sports-parts.js";
@@ -48,10 +48,6 @@ export function createDesk(ctx) {
     title: () => getActivityBranding(ctx.session, ID, ACTIVITIES[ID].name).name,
     limits() {
       return effectiveTableStakes(runtime.stakeTier ?? { minBet: 0 }, wallet().balance, resolveActivityMin(runtime, ACTIVITIES[ID].minBet));
-    },
-    limitsText() {
-      const { minBet, maxBet } = this.limits();
-      return formatStakeRange(minBet, maxBet, { noCap: true });
     },
 
     /** Start a visit, and hand over anything decided while the player was away. */

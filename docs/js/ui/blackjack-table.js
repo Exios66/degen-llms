@@ -8,7 +8,7 @@ import { randomGuest } from "../gfx/looks.js";
 import { getSetting } from "../settings.js";
 import { sfx } from "../sound.js";
 import {
-  createPacer, dealCard, gameKeys, guestPortrait, keyButton, listText, relabel, restingChips, saveQuietly,
+  createPacer, dealCard, focusFirst, gameKeys, guestPortrait, keyButton, listText, relabel, restingChips, saveQuietly,
   sendChips, settleOnExit, showChips, standing, turnCard,
 } from "./card-table.js";
 import { feltSvg } from "./blackjack-felt.js";
@@ -96,7 +96,7 @@ export function buildBlackjackTable(ctx, { leave, abandon }) {
       const bet = SIDE_BETS[id];
       const spot = el("button", {
         type: "button", className: "bj-circle bj-circle--side", "data-spot": id, onclick: () => place(id),
-      }, [el("span", { className: "bj-circle__name", textContent: bet.name }), el("span", { className: "bj-circle__pays", textContent: `pays to ${bet.paytable[0].pays}:1` })]);
+      }, [el("span", { className: "bj-circle__name", textContent: bet.name }), el("span", { className: "bj-circle__pays", textContent: `up to ${bet.paytable[0].pays}:1` })]);
       side[id] = spot;
       return spot;
     };
@@ -119,12 +119,11 @@ export function buildBlackjackTable(ctx, { leave, abandon }) {
 
   const cardNode = (card, hidden = false) => createPlayingCardEl(hidden ? null : card, { deal: false, hidden });
 
-  /** Best total of the cards on show, ace as either while it can be. */
-  function totalText(cards) {
-    let sum = cards.reduce((n, c) => n + (c.isAce ? 1 : c.value), 0);
-    if (cards.length === 1 && cards[0].isAce) return "11";
-    if (cards.some((c) => c.isAce) && sum + 10 <= 21) sum = sum + 10 === 21 ? 21 : `${sum} / ${sum + 10}`;
-    return String(sum);
+  /** Total of the cards on show. While a hand is still open an ace counts both ways. */
+  function totalText(cards, open = false) {
+    const low = cards.reduce((n, c) => n + (c.isAce ? 1 : c.value), 0);
+    if (!cards.some((c) => c.isAce) || low + 10 > 21) return String(low);
+    return open && cards.length > 1 && low + 10 < 21 ? `${low} / ${low + 10}` : String(low + 10);
   }
 
   function addCard(hand, card) {
@@ -135,7 +134,7 @@ export function buildBlackjackTable(ctx, { leave, abandon }) {
     return node;
   }
 
-  const labelHand = (hand) => { hand.tag.textContent = hand.held.length ? totalText(hand.held) : ""; };
+  const labelHand = (hand, open = true) => { hand.tag.textContent = hand.held.length ? totalText(hand.held, open) : ""; };
 
   /** The circles under the player's cards: one for each hand, or the one to bet in. */
   function paintChips(seat) {
@@ -467,7 +466,8 @@ export function buildBlackjackTable(ctx, { leave, abandon }) {
     },
     async turn({ seat, hand }) {
       lightTurn(seat, hand);
-      if (seat !== human.seat) await pacer.wait(320);
+      if (seat === human.seat) say("");
+      else await pacer.wait(320);
     },
     async action({ seat, hand, action }) {
       const place = seats.get(seat);
@@ -549,6 +549,7 @@ export function buildBlackjackTable(ctx, { leave, abandon }) {
       hand.node.dataset.outcome = net > 0 ? "win" : net < 0 ? "lose" : "push";
       hand.outcome.textContent = place.player.isHuman && net ? `${OUTCOMES[outcome]} ${signedChips(net)}` : OUTCOMES[outcome];
       hand.node.classList.remove("is-waiting", "is-live");
+      labelHand(hand, false);
       if (!hand.chip) return;
       if (net < 0) {
         const pile = hand.chip.querySelector(".chip-pile");
@@ -575,11 +576,12 @@ export function buildBlackjackTable(ctx, { leave, abandon }) {
     else if (only.outcome === "surrender") parts.push("Half your bet comes back.");
     else parts.push(hand.isBust || hand.isBlackjack ? dealt : `${only.value} against ${hand.value}.`);
     if (mine.insurance) parts.push(mine.insurance.net > 0 ? `Insurance pays ${fmtChips(mine.insurance.net)}.` : `Insurance loses ${fmtChips(mine.insurance.bet)}.`);
-    for (const [id, side] of Object.entries(human.roundState.side)) if (side.hit) parts.push(`${SIDE_BETS[id].name} pays ${fmtChips(side.net)}.`);
+    const sides = Object.entries(human.roundState.side).map(([id, side]) => ({ name: SIDE_BETS[id].name, ...side }));
+    for (const side of sides) parts.push(side.hit ? `${side.name} pays ${fmtChips(side.net)}.` : `${side.name} loses ${fmtChips(side.stake)}.`);
     const more = parts.join(" ");
     if (net > 0) return { text: only.outcome === "blackjack" && mine.hands.length === 1 ? `Blackjack! You win ${fmtChips(net)}` : `You win ${fmtChips(net)}`, tone: "win", more };
     if (net < 0) return { text: `You lose ${fmtChips(-net)}`, tone: "loss", more };
-    const flat = mine.hands.length === 1 && only.outcome === "push" && !mine.insurance;
+    const flat = mine.hands.length === 1 && only.outcome === "push" && !mine.insurance && !sides.length;
     return { text: flat ? "Push. Your bet comes back" : "You come out even", tone: "", more };
   }
 
@@ -609,7 +611,7 @@ export function buildBlackjackTable(ctx, { leave, abandon }) {
     el("div", { className: "bj-play-dock__line" }, [prompt, ask, skip]), el("div", { className: "bj-moves" }, Object.values(moves)),
   ]);
   const book = el("div", { className: "bj-book", role: "status" });
-  const dock = el("div", { className: "game__dock bj-dock" }, [betDock, playDock]);
+  const dock = el("div", { className: "game__dock bj-dock" }, [hintsOn ? book : null, betDock, playDock]);
 
   function paintBook() {
     if (!hintsOn) return;
@@ -640,6 +642,7 @@ export function buildBlackjackTable(ctx, { leave, abandon }) {
   }
 
   function paintOffer() {
+    felt.classList.remove("has-offer");
     if (playing) return;
     const nodes = [];
     if (game.pendingInsurance) {
@@ -655,6 +658,7 @@ export function buildBlackjackTable(ctx, { leave, abandon }) {
       const { bet } = game.pendingAction.hand;
       nodes.push(keyButton(`Surrender, get back ${fmtChips(Math.floor(bet / 2))}`, "U", () => act(Action.SURRENDER), "btn small bj-surrender"));
     } else if (human.roundState.insuranceBet && game.phase === "player") return;
+    felt.classList.toggle("has-offer", nodes.length > 0);
     offer.replaceChildren(...nodes);
   }
 
@@ -695,7 +699,7 @@ export function buildBlackjackTable(ctx, { leave, abandon }) {
       seat.shown = hands.map((h) => {
         const hand = buildHand(seat, { bet: h.bet });
         for (const card of h.cards) addCard(hand, card);
-        labelHand(hand);
+        labelHand(hand, game.phase !== "complete");
         return hand;
       });
       seat.sideShown = Object.fromEntries(Object.entries(side).map(([id, s]) => [id, s.hit ? s.stake : 0]));
@@ -735,7 +739,7 @@ export function buildBlackjackTable(ctx, { leave, abandon }) {
       tools.clear.disabled = tools.double.disabled = !onFelt;
       tools.rebet.disabled = !ui.last;
       go.disabled = broke;
-      if (broke) offer.replaceChildren(brokeNote(ctx, min));
+      if (broke) { offer.replaceChildren(brokeNote(ctx, min)); felt.classList.add("has-offer"); }
     } else {
       const open = legal();
       for (const [action, button] of Object.entries(moves)) button.disabled = !open.has(action);
@@ -791,7 +795,7 @@ export function buildBlackjackTable(ctx, { leave, abandon }) {
       limits: `${limitsText(min)}. ${decks}, dealer ${config.dealerHitsSoft17 ? "hits" : "stands on"} soft 17`,
       extras: [oddsButton("blackjack", { decks: config.numDecks, hitsSoft17: config.dealerHitsSoft17 }), countButton, leaveTable],
     }),
-    notes, purse, countStrip, felt, hintsOn ? book : null, dock,
+    notes, purse, countStrip, felt, dock,
   ]);
 
   const moving = (action) => () => (inHand() ? (act(action), true) : false);
@@ -807,7 +811,7 @@ export function buildBlackjackTable(ctx, { leave, abandon }) {
   const releaseExit = settleOnExit(ctx, abandon);
 
   layOut();
-  if (game.phase === "idle") say("");
+  focusFirst(root, go);
   root.update = () => {
     human.bankroll = wallet.balance;
     if (game.events.length && !playing) { playOut(); return; }

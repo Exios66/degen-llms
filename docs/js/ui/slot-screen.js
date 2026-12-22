@@ -118,7 +118,7 @@ export function buildSlotScreen(ctx, leave) {
     el("h1", { className: "sr-only", textContent: machine.name }),
     el("div", { className: "slotplay__bar" }, [
       el("button", { type: "button", className: "menu-btn back slotleave", onclick: () => { halt(); leave(); } }, [el("span", { className: "num", textContent: "0)" }), "Leave machine"]),
-      el("p", { textContent: `${tier.name}: ${fmtChips(limits.minBet)} to ${fmtChips(Math.max(limits.maxBet, limits.minBet))} a spin` }),
+      el("p", { textContent: `${tier.name}: ${limits.maxBet > limits.minBet ? `${fmtChips(limits.minBet)} to ${fmtChips(limits.maxBet)}` : fmtChips(limits.minBet)} a spin` }),
     ]),
     el("div", { className: "slotplay__row" }, [payRail, cabinetNode, infoRail]),
   ]);

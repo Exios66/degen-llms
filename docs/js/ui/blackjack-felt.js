@@ -37,8 +37,8 @@ const printed = (id, text, size, extra = "") =>
 export function feltSvg(w, h, band, hitsSoft17) {
   const narrow = w < 640;
   const middle = (band.top + band.bottom) / 2;
-  const big = Math.min(38, Math.max(19, w * 0.036));
-  const small = Math.min(19, Math.max(12.5, w * 0.018));
+  const big = Math.min(38, Math.max(19, w * 0.036), (band.bottom - band.top) / 2.7);
+  const small = Math.min(19, Math.max(12.5, w * 0.018), big * 0.62);
   const sag = narrow ? 9 : Math.min(26, w * 0.022);
   const span = narrow ? 0.86 : 0.74;
   const step = big * 0.95;

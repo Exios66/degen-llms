@@ -35,7 +35,7 @@ for (const point of [null, ...dice.POINTS]) for (const numbersWork of [false, tr
 const limits = {};
 for (const oddsRule of Object.keys(dice.ODDS_RULES)) for (const point of [null, ...dice.POINTS]) {
   const table = new dice.CrapsTable({ point, oddsRule, bets: { pass: 15, dont: 15, come_5: 25, dont_come_9: 25 } });
-  for (const id of Object.keys(dice.BETS)) limits[`${oddsRule}/${point}/${id}`] = [table.maxOdds(id) || 0, table.unit(id), table.least(id, 25), table.closed(id), table.problem(id, 7, { minBet: 5, balance: 100 })];
+  for (const id of Object.keys(dice.BETS)) limits[`${oddsRule}/${point}/${id}`] = [table.maxOdds(id) || 0, table.unit(id), table.least(id, 25), table.closed(id), table.problem(id, 7, { minBet: 5, balance: 100 }), table.locked(id)];
 }
 process.stdout.write(JSON.stringify({ spots, wheelOrder: wheel.WHEEL_ORDER, spins, layouts, labels: Object.fromEntries(Object.values(dice.BETS).map((b) => [b.id, b.label])), settled, limits }));
 """
@@ -109,5 +109,5 @@ def test_craps_limits_and_refusals_match(js: dict) -> None:
         max_odds = table.max_odds(bet_id) if craps.BETS[bet_id].kind == "odds" else 0
         assert [
             max_odds, table.unit(bet_id), table.least(bet_id, 25), table.closed(bet_id),
-            table.problem(bet_id, 7, min_bet=5, balance=100),
+            table.problem(bet_id, 7, min_bet=5, balance=100), table.locked(bet_id),
         ] == web, key

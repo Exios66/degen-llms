@@ -133,23 +133,48 @@ export function saveQuietly(ctx) {
  * leaves the key to everyone else.
  */
 export function gameKeys(ctx, root, actions) {
-  const onKey = (e) => {
-    if (e.altKey || e.ctrlKey || e.metaKey || !root.isConnected || modalOpen() || ctx.rewardsPhone?.isOpen?.()) return;
+  // A button last used with the mouse keeps the focus, but Space then means the
+  // table's own action. Someone walking the buttons with Tab presses them instead.
+  let walking = false;
+  const actionFor = (e) => {
+    if (e.altKey || e.ctrlKey || e.metaKey || !root.isConnected || modalOpen() || ctx.rewardsPhone?.isOpen?.()) return null;
     const { target } = e;
+    const pressing = e.key === " " || e.key === "Enter";
     if (target instanceof Element) {
-      if (target !== document.body && !root.contains(target)) return;
-      if (target.closest("input:not([type=range]), textarea, select, [contenteditable]")) return;
-      // Space and Enter press whichever ordinary button has the focus.
-      if ((e.key === " " || e.key === "Enter") && target.closest("button, a") && !target.closest(".wd-go")) return;
+      if (target !== document.body && !root.contains(target)) return null;
+      if (target.closest("input:not([type=range]), textarea, select, [contenteditable]")) return null;
+      if (pressing && walking && target.closest("button, a") && !target.closest(".wd-go")) return null;
     }
-    const action = actions[e.key === " " ? "space" : e.key.toLowerCase()];
+    return actions[e.key === " " ? "space" : e.key.toLowerCase()] ?? null;
+  };
+  const onKey = (e) => {
+    if (e.key === "Tab") walking = true;
+    const action = actionFor(e);
     if (!action) return;
     if (!e.repeat && action() === false) return;
     e.preventDefault();
     e.stopPropagation();
   };
+  // Firefox presses a focused button as Space comes up.
+  const onKeyUp = (e) => { if (e.key === " " && actionFor(e)) e.preventDefault(); };
+  const onPointer = () => { walking = false; };
   document.addEventListener("keydown", onKey, true);
-  return () => document.removeEventListener("keydown", onKey, true);
+  document.addEventListener("keyup", onKeyUp, true);
+  document.addEventListener("pointerdown", onPointer, true);
+  return () => {
+    document.removeEventListener("keydown", onKey, true);
+    document.removeEventListener("keyup", onKeyUp, true);
+    document.removeEventListener("pointerdown", onPointer, true);
+  };
+}
+
+/** Start the keyboard on the table's main button, once the host has placed its own focus. */
+export function focusFirst(root, button) {
+  requestAnimationFrame(() => {
+    const active = document.activeElement;
+    if (!root.isConnected || modalOpen() || (active !== document.body && !root.contains(active))) return;
+    button.focus({ preventScroll: true });
+  });
 }
 
 /** Settle the hand in play if the tab closes. Returns a function that stops listening. */

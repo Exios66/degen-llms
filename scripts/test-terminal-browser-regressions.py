@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Exercise real terminal wagers and keyboard isolation against a local static server."""
+import re
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -38,20 +39,25 @@ def main():
         print('PASS non-default floor deep link renders the requested floor')
 
         go('roulette')
-        inputs = page.locator('input[type=number]')
-        wager, pick = inputs.nth(0), inputs.nth(1)
-        for amount, number in [('5.5', '7'), ('5', '37'), ('5', '1.5'), ('5', '')]:
-            wager.fill(amount)
-            pick.fill(number)
-            click('Spin')
-            assert 'Floor chips: $250,000' in text(), (amount, number, text())
-            assert page.locator('.error').count(), (amount, number, text())
-        wager.fill('5')
-        pick.fill('7')
-        click('Spin')
-        page.get_by_text('SPIN 1', exact=True).wait_for(timeout=10000)
-        assert 'Last spin:' in text()
-        print('PASS roulette rejects invalid wagers and numbers before settling a valid spin')
+        def readout():
+            return page.locator('.wd-readout').inner_text()
+        def news():
+            return page.locator('.game__result').inner_text()
+        full = page.locator('#hud').inner_text()
+        page.locator('.wd-go').click()
+        assert 'Put a chip on the layout first.' in news() and page.locator('.is-refused').count(), news()
+        page.locator('.chip-tray [data-value="1"]').first.click()
+        page.locator('[data-spot="straight:7"]').click()
+        page.locator('.wd-go').click()
+        assert 'need at least' in news(), news()
+        assert 'spin' not in readout() and page.locator('#hud').inner_text() == full, (news(), readout())
+        for _ in range(4):
+            page.locator('[data-spot="straight:7"]').click()
+        page.locator('.wd-go').click()
+        page.locator('.roulette:not(.is-spinning) .wd-readout', has_text='over 1 spin').wait_for(timeout=15000)
+        assert re.match(r'\d+( (red|black))?\. You (win|lose) \$', news()), news()
+        assert page.locator('.rl-recent .rl-pocket').count() == 1
+        print('PASS roulette refuses layouts under the minimum before settling a valid spin')
 
         # Naturals and dealer blackjack can finish immediately; retry until player action.
         for _ in range(20):

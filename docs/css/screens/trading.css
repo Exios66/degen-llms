@@ -146,7 +146,7 @@
 }
 @container (min-width: 640px) {
   .trading__floor { grid-template: "tape tape" "stage stage" "ticket book" auto "ticket means" 1fr / minmax(0, 1fr) minmax(0, 1fr); }
-  .trading-chart__canvas { height: 280px; }
+  .trading-chart__canvas { height: clamp(200px, 100dvh - 560px, 340px); }
   .trading__dock { grid-template: "status status status" "tray order buttons" / minmax(0, 1fr) auto auto; }
 }
 @container (min-width: 980px) {

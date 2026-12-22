@@ -43,11 +43,11 @@ IGNORED = (
 # Interaction walks: (name, entry view, [selectors to click in order]).
 # Each selector is clicked if present; the walk fails on a browser error.
 TERMINAL_FLOWS = [
-    ("slots", "slots-menu", [".slot-machine-card", ".slot-spin-btn, .btn.primary"]),
+    ("slots", "slots-menu", [".slot-machine-card", ".slot-spin-btn"]),
     ("blackjack", "blackjack-menu", [".menu-list li:nth-child(1) .menu-btn"]),
     ("holdem", "holdem-menu", [".action-bar .btn.primary"]),
-    ("roulette", "roulette", [".action-bar .btn.primary"]),
-    ("craps", "craps", [".action-bar .btn.primary"]),
+    ("roulette", "roulette", ['[data-spot="red"]', ".roulette .wd-go"]),
+    ("craps", "craps", ['[data-spot="pass"]', ".craps .wd-go"]),
     ("lottery", "lottery", [".lottery-ticket-card", ".action-bar .btn.primary"]),
     ("sportsbook", "sportsbook", [".menu-list li:nth-child(1) .menu-btn"]),
     ("horse-racing", "horse-racing", [".menu-list li:nth-child(1) .menu-btn"]),
@@ -57,7 +57,7 @@ TERMINAL_FLOWS = [
     ("amenities", "casino-floor", [".menu-list li:nth-child(1) .menu-btn"]),
     ("dining", "hotel-dining", [".dining-card .btn.primary, .menu-list li:nth-child(1) .menu-btn"]),
     ("stake-tier", "hub", [
-        '.menu-btn:has-text("Explore Slot Machines")',
+        '.menu-btn:has-text("Slot Machines")',
         '.menu-btn:has-text("Mandalay Bay Slots")',
         '.menu-btn:has-text("Penny & Low Limit")',
     ]),
@@ -65,11 +65,11 @@ TERMINAL_FLOWS = [
 
 
 TERMINAL_FLOW_EXPECTED = {
-    "slots": "p.dim:has-text('over 1 spin(s)')",
+    "slots": ".slotrail--info p:has-text('1 spin')",
     "blackjack": ".action-bar .btn.primary:has-text('DEAL')",
     "holdem": ".action-bar .btn:has-text('FOLD')",
-    "roulette": ".machine-led:has-text('SPIN 1')",
-    "craps": ".machine-status:has-text('1 roll(s)')",
+    "roulette": ".roulette:not(.is-spinning) .wd-readout:has-text('over 1 spin')",
+    "craps": ".craps:not(.is-rolling) .wd-readout:has-text('over 1 roll')",
     "sportsbook": "button:has-text('Place ticket')",
     "horse-racing": "button:has-text('Place ticket')",
     "cashier": "text=Purchased",

@@ -237,12 +237,21 @@
   .slotfloor__head { flex-direction: column-reverse; gap: 0.4rem; }
   .slotfilters { position: static; }
   .slotfilters__tabs { width: 100%; }
+  .slotfilters__toggle { width: auto; flex: none; }
+  .slotaisle__row { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem 0.7rem; }
+  .slotpot--card { width: 94%; padding: 0.05rem 0.3rem 0.1rem; }
+  .slotpot--card b { font-size: 0.95rem; }
+  .cardglass { gap: 2px; padding: 8px 8px 7px; }
+  .cardglass, .cardplate { border-width: 4px; }
+  .cardplate { padding: 0.4rem 0.55rem 0.55rem; }
+  .cardplate__line { display: none; }
+  .cardplate__facts { display: grid; font-size: 0.86rem; }
 }
 
 /* ── Stake placards ─────────────────────────────────────────────────────── */
 
 .stakes { width: min(1180px, 100%); margin: 0 auto; text-align: center; }
-.stakes__game { margin: 0.5rem 0 0; color: var(--brass-300); font-weight: 600; }
+.stakes__game { max-width: none; margin: 0.5rem 0 0; color: var(--brass-300); font-weight: 600; }
 .stakes h1 { margin: 0; color: var(--brass-100); }
 .stakes__intro { max-width: 58ch; margin: 0.3rem auto 1rem; color: var(--sand); }
 .placards { grid-template-columns: repeat(auto-fit, minmax(188px, 1fr)); gap: 1.1rem; padding-top: 0.6rem; }
@@ -250,7 +259,7 @@
 .placards__back .menu-btn { width: auto; margin: 0 auto; }
 .placard {
   --face: #1d5c8c; --face-deep: #0c2f4c;
-  display: grid; justify-items: center; align-content: start; height: 100%; min-height: 268px; padding: 2.3rem 0.9rem 1.2rem; border: 7px solid transparent; border-radius: 18px; text-align: center;
+  display: grid; grid-template-rows: auto auto auto auto 1fr; justify-items: center; height: 100%; min-height: 380px; padding: 2.6rem 0.9rem 1.3rem; border: 7px solid transparent; border-radius: 18px; text-align: center;
   background: radial-gradient(90% 55% at 50% 0, rgba(255, 255, 255, 0.24), transparent) padding-box, linear-gradient(180deg, var(--face), var(--face-deep)) padding-box, linear-gradient(135deg, #fff0bd, #d59a30 24%, #7d4c0e 48%, #f6cf77 64%, #9b641a 84%, #ffe6a6) border-box;
   box-shadow: 0 18px 38px rgba(5, 2, 9, 0.55), 0 0 0 1px rgba(20, 8, 4, 0.6); transition: transform 0.28s var(--ease), box-shadow 0.28s;
 }
@@ -268,12 +277,17 @@
 .placard__min { color: #fff8e6; font: 400 clamp(2.3rem, 1.6rem + 2vw, 3.1rem)/1.05 var(--font-display); text-shadow: 0 2px 0 rgba(0, 0, 0, 0.35); }
 .placard__name { margin: 0.55rem 0 0.4rem; padding-top: 0.5rem; border-top: 1px solid rgba(255, 233, 190, 0.45); color: var(--brass-100); font-weight: 700; }
 .placard__terms { display: grid; gap: 0.1rem; color: rgba(255, 250, 238, 0.92); font-size: 0.92rem; font-weight: 500; line-height: 1.3; }
+.placard__chips { display: flex; align-self: end; padding-top: 1.2rem; }
+.placard__chips .chip { margin: 0 -11px; box-shadow: 0 7px 0 -1px color-mix(in srgb, var(--c) 50%, #000), 0 12px 18px rgba(0, 0, 0, 0.5); transition: transform 0.3s var(--spring); }
+.placard__chips .chip:nth-child(2) { z-index: 1; margin-top: -10px; margin-bottom: 10px; }
+.placard:hover .placard__chips .chip:first-child { transform: rotate(-12deg) translateX(-5px); }
+.placard:hover .placard__chips .chip:last-child { transform: rotate(12deg) translateX(5px); }
 .menu-btn.placard:disabled { opacity: 1; filter: grayscale(0.9) brightness(0.55); }
 @media (max-width: 600px) {
   .stakes__intro { margin-bottom: 0.4rem; }
   .placards { grid-template-columns: minmax(0, 1fr); gap: 0.6rem; }
-  .placard { grid-template-columns: auto 1fr; grid-template-rows: auto auto; justify-items: start; column-gap: 1.1rem; min-height: 0; padding: 0.6rem 0.9rem 0.65rem 3rem; border-width: 5px; text-align: left; }
-  .placard__label { display: none; }
+  .placard { grid-template-columns: auto 1fr; grid-template-rows: auto auto; justify-items: start; column-gap: 1.1rem; min-height: 0; align-content: start; padding: 0.6rem 0.9rem 0.65rem 3rem; border-width: 5px; text-align: left; }
+  :is(.placard__label, .placard__chips) { display: none; }
   .placard__min { grid-row: 1 / 3; align-self: center; min-width: 3.3ch; font-size: 1.95rem; }
   .placard__name { margin: 0; padding: 0; border: 0; }
   .placard__last { top: auto; bottom: 0.4rem; right: 0.5rem; font-size: 0.74rem; }

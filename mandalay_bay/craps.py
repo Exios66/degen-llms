@@ -238,6 +238,12 @@ class CrapsTable:
             return "You do not have the chips for that."
         return None
 
+    def locked(self, bet_id: str) -> bool:
+        """A pass line or come bet is a contract once its number is set."""
+        return (bet_id == "pass" and self.point is not None) or (
+            BETS[bet_id].kind == "traveled" and bet_id.startswith("come_")
+        )
+
     def add(self, bet_id: str, amount: int) -> None:
         self.bets[bet_id] = self.bets.get(bet_id, 0) + amount
 

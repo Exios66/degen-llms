@@ -167,17 +167,18 @@ def main() -> int:
         page.wait_for_timeout(400)
         page.locator("#terminal-overlay .menu-list li").nth(2).locator(".menu-btn").click()
         page.wait_for_timeout(400)
-        page.click("#terminal-overlay .action-bar .btn.primary")
+        page.click('#terminal-overlay [data-spot="red"]')
+        page.click("#terminal-overlay .wd-go")
         page.wait_for_timeout(80)
         page.click("#terminal-overlay .terminal-host-exit")
         page.wait_for_timeout(500)
         roulette = page.evaluate("""() => {
           const r = window.__rpg.terminalHost.runtime.roulette;
-          return { spinning: r.spinning, pending: r.pendingSpin,
+          return { spinning: r.spinning, staked: Object.keys(r.bets ?? {}).length,
                    plays: window.__rpg.session.activityStats.roulette?.handsOrBets ?? 0 };
         }""")
         step("salon-roulette-teardown",
-             roulette["spinning"] is False and roulette["pending"] is None and roulette["plays"] == 1,
+             roulette["spinning"] is False and roulette["staked"] == 0 and roulette["plays"] == 1,
              str(roulette), errors)
 
         # Hotel room phone must not navigate to the terminal-only Strip screen.
@@ -321,7 +322,7 @@ def main() -> int:
             step(f"disclaimer-legible-{name}",
                  got["opacity"] == 1 and ratio >= 4.5 and got["px"] >= 12,
                  f"{got} contrast={ratio:.2f}", errors)
-        page.goto(f"{base}/index.html?guest=1&chips=5000&view=roulette", wait_until="load")
+        page.goto(f"{base}/index.html?guest=1&chips=5000&view=holdem-menu", wait_until="load")
         page.wait_for_function("window.__casinoReady === true")
         sep = page.evaluate("""() => {
             const active = document.querySelector('.machine-game-tab--active');

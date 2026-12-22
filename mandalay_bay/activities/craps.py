@@ -113,14 +113,21 @@ class CrapsActivity(Activity):
         """Offer a line bet. False when the player walks away instead."""
         if "pass" in table.bets or "dont" in table.bets:
             return True
-        if table.point:
-            return ui.menu_choice(["Keep rolling"], title="No line bet up:", back_label="Leave table") != 0
         while True:
-            choice = ui.menu_choice(
-                ["Pass Line", "Don't Pass", "No line bet"], title="Line bet:", back_label="Leave table"
-            )
-            if choice in (0, 3):
-                return choice == 3
+            if table.point:
+                choice = ui.menu_choice(["Keep rolling"], title="No line bet up:", back_label="Leave table")
+                staying = choice == 1
+            else:
+                choice = ui.menu_choice(
+                    ["Pass Line", "Don't Pass", "No line bet"], title="Line bet:", back_label="Leave table"
+                )
+                staying = choice == 3
+            contracts = [BETS[b].label for b in table.bets if table.locked(b)]
+            if choice == 0 and contracts:
+                ui.error(f"{contracts[0]} is a contract bet. Roll until it is decided, then leave.")
+                continue
+            if choice == 0 or staying:
+                return staying
             bet_id, label = {1: ("pass", "Pass Line"), 2: ("dont", "Don't Pass")}[choice]
             if self._ask(ui, session, table, bet_id, f"{label} amount"):
                 return True

@@ -204,7 +204,7 @@ export function buildRouletteRenderers(ctx) {
     function reveal(outcome) {
       paint();
       const paid = outcome.results.filter((r) => r.win);
-      say(headline(outcome), outcome.net > 0 ? "win" : "loss", paid.map((r) => r.reason).slice(0, 4).join(". "));
+      say(headline(outcome), outcome.net > 0 ? "win" : outcome.net < 0 ? "loss" : "", paid.map((r) => r.reason).slice(0, 4).join(". "));
       dealer.say(outcome.net > 0 ? "win" : outcome.net < 0 ? "lose" : "push");
       if (outcome.results.some((r) => r.outcome === "win" && r.id.startsWith("straight"))) track("straight_up");
       const size = winSize(outcome.net, outcome.staked);

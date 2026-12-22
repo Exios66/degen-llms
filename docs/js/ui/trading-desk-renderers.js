@@ -18,7 +18,6 @@ import { celebrate, chipTray, gameTop, iconButton, liveScreen, oddsButton, winSi
 import { RANGES, breakEvenOf, payoffDiagram, priceChart } from "./trading-chart.js";
 
 const ID = "trading_desk";
-const SAVE_EVERY = 6;
 
 const KINDS = [
   { id: "call", label: "Call", hint: "Pays if the price rises past the strike. You can lose what you pay, never more." },
@@ -29,7 +28,12 @@ const KINDS = [
 const SPEEDS = [{ value: 0, label: "Pause" }, { value: 1, label: "1x" }, { value: 5, label: "5x" }];
 const money = (n) => `$${formatSpot(n)}`;
 const plural = (n, word) => `${n.toLocaleString("en-US")} ${word}${n === 1 ? "" : "s"}`;
-const units = (n) => n.toLocaleString("en-US", { maximumFractionDigits: 2 });
+const single = (unit) => unit.replace(/s$/, "");
+/** An amount of the underlying: "51 shares", "1 barrel", "0.4 BTC". */
+function holds(n, unit) {
+  const word = n !== 1 && /^[a-z]+$/.test(unit) ? `${single(unit)}s` : single(unit);
+  return `${n.toLocaleString("en-US", { maximumFractionDigits: 2 })} ${word}`;
+}
 const share = (p) => `${p > 0 && p < 0.01 ? "under 1" : Math.round(p * 100)}%`;
 
 export function buildTradingDeskRenderers(ctx) {
@@ -171,11 +175,10 @@ export function buildTradingDeskRenderers(ctx) {
       el("div", { className: "menu-list" }, [backButton()]),
     ]);
 
-    let sinceSave = 0;
     const ticker = mountMarketTicker(tapeHost, market, {
       el,
-      step: () => { settle(desk.step()); sinceSave += 1; },
-      onTick: () => { if (sinceSave >= SAVE_EVERY && desk.positions.length) { sinceSave = 0; save(); } root.isConnected && paint(); },
+      step: advance,
+      onTick: () => { if (root.isConnected) paint(); },
       onPick: focusSymbol,
     });
     const stopKeys = screenKeys(ctx, root, { b: buyButton, n: bellButton, c: () => positionsHost.querySelector(".holding .btn") });
@@ -256,6 +259,12 @@ export function buildTradingDeskRenderers(ctx) {
       bellButton.disabled = view.running;
     }
 
+    /** One tick. It is saved while money rides on it, so a reload cannot take a price back. */
+    function advance() {
+      settle(desk.step());
+      if (desk.positions.length) save();
+    }
+
     /** Let the rest of the trading day pass in a couple of seconds. */
     async function runToBell() {
       if (view.running) return;
@@ -268,6 +277,7 @@ export function buildTradingDeskRenderers(ctx) {
       for (let done = 0; done < ticks && !root.closed;) {
         const upTo = Math.min(ticks, done + Math.ceil(ticks / frames));
         for (; done < upTo; done += 1) settle(desk.step());
+        if (desk.positions.length) save();
         ticker.paint();
         if (frames > 1) await new Promise((resolve) => setTimeout(resolve, pace(70)));
       }
@@ -303,7 +313,7 @@ export function buildTradingDeskRenderers(ctx) {
       sfx("register");
       view.held = position;
       view.tab = "positions";
-      say(`You opened ${plural(qty, "contract")} of ${contractLabel(contract)} for ${fmtChips(cost)}.`);
+      say(`Filled: ${contractLabel(contract)}, ${plural(qty, "contract")} for ${fmtChips(cost)}.`);
       paintBook();
       paint();
     }
@@ -424,12 +434,12 @@ export function buildTradingDeskRenderers(ctx) {
       const days = quote.ticksLeft / market.rules.ticksPerDay;
       const rows = future ? [
         [contract.side > 0 ? "You buy at" : "You sell at", money(entryPrice)],
-        ["Contracts control", `${units(size)} ${contract.unit}, worth ${fmtChips(Math.round(size * entryPrice))}`],
+        ["Contracts control", `${holds(size, contract.unit)}, worth ${fmtChips(Math.round(size * entryPrice))}`],
         ["Liquidated at", money(liquidationPrice(sample, market.rules))],
         ["Most you can lose", fmtChips(cost)],
       ] : [
-        ["You pay", `${money(entryPrice)} for each ${contract.unit.replace(/s$/, "")}`],
-        ["Contracts cover", `${units(size)} ${contract.unit}${contract.unit === "share" && size !== 1 ? "s" : ""}`],
+        ["You pay", `${money(entryPrice)} for each ${single(contract.unit)}`],
+        ["Contracts cover", holds(size, contract.unit)],
         ["Break-even at expiry", money(breakEvenOf(contract, entryPrice))],
         ["Most you can lose", fmtChips(cost)],
       ];

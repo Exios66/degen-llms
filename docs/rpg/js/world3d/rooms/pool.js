@@ -215,7 +215,7 @@ const reef_tunnel = {
     { p: "templeHead", at: [15, 6], s: 1.5, y: -0.1 }, ...[[11.6, 6.4], [18.4, 6.4, true], [9.2, 5.6, true], [20.8, 5.6]].map(([x, z, broken = false]) => ({ p: "ruinColumn", v: { broken }, at: [x, z], s: 1.25, y: -0.1 })), { p: "reefTunnelShell", at: [15, 15] },
     { p: "reefSwimmers", at: [15, 9], v: { cast: [
       { kind: "shark", at: [0, 1.7, 0.6], rx: 10, rz: 2.2, speed: 0.17 }, { kind: "hammer", at: [2, 3.1, 1.4], rx: 8, rz: 3.4, speed: -0.14, s: 1.05 }, { kind: "shark", at: [-3, 0.9, -1], rx: 6, rz: 1.8, speed: -0.2, s: 0.75, c: 0x7a8a70 },
-      { kind: "ray", at: [-4, 1.4, 1.6], rx: 5, rz: 1.4, speed: 0.24, s: 1.1 }, { kind: "turtle", at: [5, 2, 0.8], rx: 4.5, rz: 1.8, speed: -0.2 },
+      { kind: "ray", at: [-4, 1.4, 1.6], rx: 5, rz: 1.4, speed: 0.24, s: 1.1 }, { kind: "turtle", at: [6.5, 2.3, -2.4], rx: 3.6, rz: 0.6, speed: -0.2, phase: 4 },
       { kind: "shoal", at: [-5, 2.4, -1], rx: 4, rz: 1.6, speed: 0.3 }, { kind: "shoal", at: [6, 1.2, 0], rx: 3.6, rz: 1.8, speed: -0.34, c: 0x4a8aff }, { kind: "shoal", at: [0, 1, 2], rx: 6, rz: 0.8, speed: 0.26, c: 0xff6a5a, n: 14 },
       { kind: "ray", at: [-3, 0.9, 11], rx: 7.5, rz: 1, speed: 0.2, s: 0.95, c: 0x5a4a8a }, { kind: "shoal", at: [6, 0.9, 11], rx: 5, rz: 1, speed: -0.3, n: 16 }, { kind: "shark", at: [0, 0.75, 11.2], rx: 9, rz: 1, speed: -0.16, s: 0.75 },
     ] } },
@@ -270,9 +270,9 @@ const shark_reef = {
     { p: "reefRuins", at: [4.2, 26.4], solid: [2.4, 1.2] }, { p: "reefRuins", v: { n: 2 }, at: [26, 26.4], solid: [2.4, 1.2] }, { p: "reefRuins", v: { n: 1 }, at: [15.5, 26.3], solid: [2.2, 1.1] }, column(10.6, 20.4, true), column(20.2, 20.4, true), column(8.6, 26.4, true), column(22, 26.4, true),
     { p: "causticFloor", v: { w: 14, d: 8 }, at: [15.5, 20.6] }, { p: "causticFloor", v: { w: 6, d: 20 }, at: [5, 14] }, { p: "causticFloor", v: { w: 6, d: 20 }, at: [25, 14] },
   ],
-  signs: [{ text: "Shark Reef", at: [15.5, 3.45, 2.14], h: 0.55, style: "caps", color: 0xe2ac4a }],
+  signs: [{ text: "Shark Reef", at: [15.5, 0.72, 17.12], h: 0.5, style: "caps", color: 0xe2ac4a }],
   crowd: [
-    { at: [13.6, 17.9], r: 180, pose: "wave" }, { at: [17, 17.8], r: 180, theme: "strip" }, { at: [22.9, 11.6], r: -90 }, { at: [8.3, 14], r: 90, theme: "strip" }, { at: [22.4, 25], r: 170, pose: "cheer", theme: "strip" }, { at: [9.4, 22.6], r: -90 }, { at: [7, 24.8], r: 180, theme: "strip" }, { at: [8.8, 5.2], r: 180 },
+    { at: [12.8, 18.1], r: 170, pose: "wave" }, { at: [18.3, 18], r: 190, theme: "strip" }, { at: [22.9, 11.6], r: -90 }, { at: [8.3, 14], r: 90, theme: "strip" }, { at: [22.4, 25], r: 170, pose: "cheer", theme: "strip" }, { at: [9.4, 22.6], r: -90 }, { at: [7, 24.8], r: 180, theme: "strip" }, { at: [8.8, 5.2], r: 180 },
     { at: [12.2, 26], r: 180, pose: "sit", y: 0.04 }, { at: [6.8, 12.2], r: -90, pose: "dance", theme: "club" }, { path: [[25, 15.5], [25, 19.4], [12, 19.4], [7.4, 18.6], [7.4, 6], [24, 6], [24.4, 14]] }, { path: [[13.6, 24.6], [21, 19.2], [25.5, 17]], theme: "strip" },
   ],
 };

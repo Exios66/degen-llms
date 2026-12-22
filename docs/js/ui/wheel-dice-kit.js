@@ -1,5 +1,5 @@
 /** What the roulette and craps tables share: limits, saving, the dock, keys and chips on the felt. */
-import { ACTIVITIES, fmtChips, saveSlot } from "../core.js";
+import { ACTIVITIES, fmtChips, saveSlot, signedChips } from "../core.js";
 import { getActivityTiming, rewardsTierId } from "../rewards-perks.js";
 import { resolveActivityMin } from "../salon-exclusives.js";
 import { pace } from "../settings.js";
@@ -88,8 +88,8 @@ export function createTray(min) {
 export function toolButton(name, label, key, onclick, attrs = {}) {
   return el("button", { type: "button", className: "btn small wd-tool", "aria-label": label, title: label, onclick, ...attrs }, [
     el("span", { className: "wd-tool__icon", innerHTML: toolIcon(name) }),
-    el("span", { className: "wd-tool__label", textContent: label }),
     el("kbd", { textContent: key.toUpperCase() }),
+    el("span", { className: "wd-tool__label", textContent: label }),
   ]);
 }
 
@@ -108,9 +108,21 @@ export const leaveButton = (onclick) => el("button", {
 /** Sticky bar with the chips, the tools and the main button. */
 export function tableDock({ tray, readout, tools, primary }) {
   return el("div", { className: "game__dock wd-dock" }, [
-    tray.node,
-    el("div", { className: "action-bar" }, [readout, el("div", { className: "wd-tools", role: "group", "aria-label": "Bets" }, tools), primary]),
+    readout.node, tray.node, el("div", { className: "wd-tools", role: "group", "aria-label": "Bets" }, tools), primary,
   ]);
+}
+
+/** What is on the felt now, and how the sitting has gone. `unit` is "spin" or "roll". */
+export function createReadout(unit) {
+  const bets = el("strong");
+  const sitting = el("span", { className: "wd-readout__sitting" });
+  return {
+    node: el("p", { className: "wd-readout" }, [el("span", {}, ["On the felt ", bets]), sitting]),
+    show(onFelt, net, plays) {
+      bets.textContent = fmtChips(onFelt);
+      sitting.textContent = plays ? `${signedChips(net)} over ${plays} ${unit}${plays === 1 ? "" : "s"}` : "";
+    },
+  };
 }
 
 /**

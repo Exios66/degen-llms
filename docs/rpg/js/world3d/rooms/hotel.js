@@ -92,7 +92,7 @@ const hotel_tower = {
     rug(15.5, 11.6, 6.6, 5.2, { c: 0x141f3c, c2: 0x7a5aa0 }),
     prop("hotelCentrepiece", [15.5, 11.4], { solid: [1.7, 1.7], use: look("The flowers", "Real. You checked, and now there is pollen on your sleeve.") }),
     ...[6.8, 24.2].flatMap((x) => [
-      sofa(x, 11.3, 0, 0x33507e, 2.4), coffee(x, 12.7), chair(x - 1.6, 12.8, 90, 0xc8984a), chair(x + 1.6, 12.8, -90, 0xc8984a),
+      rug(x, 12.4, 5.2, 3.6, { style: "waves", c: 0x1c2a48, c2: 0x4a6a9a }), sofa(x, 11.3, 0, 0x33507e, 2.4), coffee(x, 12.7), chair(x - 1.6, 12.8, 90, 0xc8984a), chair(x + 1.6, 12.8, -90, 0xc8984a),
       prop("hotelGiantLamp", [x < 15 ? 3.8 : 27 - 0.8, 11.2], { solid: [0.8, 0.8] }),
     ]),
     // South-west: Aureole and its wine tower.
@@ -203,6 +203,8 @@ const delano_wing = {
   props: [
     ...[3.2, 5.6, 8, 10.4, 12.8, 18.2, 20.6, 23, 25.4, 27].map((x) => drapes(x, 2.02)),
     ...[4.4, 6.9, 9.4, 11.9, 14.4, 16.9, 19.4, 21.9, 24.4, 26.8].map((z) => drapes(2.02, z, 90)), ...[4.4, 6.9, 9.4, 11.9, 18.9, 21.4, 23.9, 26.6].map((z) => drapes(27.98, z, -90)),
+    ...[8.5, 21.5].flatMap((x) => [8.5, 21.5].map((z) => prop("hotelPaleMarble", [x, z]))),
+    ...[[6.4, 5.6, 6.4, 4.8], [24.4, 5.9, 5.2, 4.8], [23.4, 22.6, 6.6, 4.4], [5.6, 13.4, 5.2, 3]].map(([x, z, w, d]) => prop("hotelEndlessCarpet", [x, z], { v: { w, d } })),
     // The bar.
     prop("hotelOnyxBar", [15.5, 7.9], { v: { w: 8 }, solid: [8, 2.4], use: { prompt: "Sit at the bar", encounter: "bar_skyfall" } }),
     ...[12.2, 13.5, 14.8, 16.2, 17.5, 18.8].map((x) => prop("stool", [x, 9.85], { v: { c: WHITE }, r: 180, solid: [0.6, 0.6] })),
@@ -216,21 +218,21 @@ const delano_wing = {
     sofa(6.4, 7.3, 180, WHITE, 2.8), throne(3.8, 6, 80, { h: 1.7, cushion: 0x7a8890 }), throne(9, 6, -80, { h: 1.7, cushion: 0x7a8890 }), prop("hotelCoffeeTable", [6.4, 5.6], { v: { top: 0xd8d0c4, w: 1.1 }, solid: [1, 1] }),
     // North-east: the curio cabinet.
     prop("hotelCurio", [24.4, 3], { v: { w: 3.2 }, solid: [3.2, 0.9], use: look("The curio cabinet", "A skull, a snow globe of a hotel you do not recognise, a very small lion.", "The card says NOT FOR SALE in nine languages, one of them invented.") }),
-    prop("hotelGiantLamp", [21.6, 3.6], { solid: [0.8, 0.8] }), prop("hotelGiantLamp", [27.2, 5.6], { solid: [0.8, 0.8] }), throne(22.8, 7.2, 130, { h: 1.7, cushion: 0x7a8890 }), throne(26, 7.2, -130, { h: 1.7, cushion: 0x7a8890 }), orchids(24.4, 8),
+    prop("hotelGiantLamp", [21.6, 3.6], { solid: [0.8, 0.8] }), prop("hotelGiantLamp", [27.2, 5.6], { solid: [0.8, 0.8] }), throne(22.8, 7.2, 130, { h: 1.7, cushion: 0x7a8890 }), throne(26, 7.2, -130, { h: 1.7, cushion: 0x7a8890 }), orchids(24.4, 7.4),
     // West: chess, mid-argument.
     prop("hotelChess", [5.6, 13.4], { solid: [1.4, 1.4], use: look("The chess table", "White to move. White has been to move since Tuesday.") }), throne(3.9, 13.4, 90), throne(7.4, 13.4, -90),
     orchids(3.2, 10.6), orchids(3.2, 16.4), orchids(8, 10.4),
     prop("hotelDaybed", [25.4, 11.4], { r: -90, solid: [2.2, 1.6] }), orchids(27, 13.3), orchids(23.4, 10.6),
     // South: long table, daybeds, candlelight on the way out.
-    prop("hotelLongTable", [23.4, 22.6], { v: { w: 5 }, solid: [5, 2.2], use: { prompt: "Take a seat", encounter: "hotel_dining" } }), prop("hotelGiantLamp", [27.1, 20], { solid: [0.8, 0.8] }), prop("hotelGiantLamp", [27.1, 26.2], { solid: [0.8, 0.8] }), orchids(20, 26.9), orchids(23.4, 26.9),
+    prop("hotelLongTable", [23.4, 22.6], { v: { w: 5 }, solid: [5, 2.2], use: { prompt: "Take a seat", encounter: "hotel_dining" } }), prop("hotelGiantLamp", [27.1, 20], { solid: [0.8, 0.8] }), prop("hotelGiantLamp", [27.1, 26.2], { solid: [0.8, 0.8] }), orchids(21.6, 26.9),
     prop("hotelDaybed", [5, 20.2], { v: { low: true }, solid: [2.2, 1.6], use: look("The daybed", "Somebody is asleep in here. It is you, in the photograph on the pillow.") }), prop("hotelDaybed", [5, 24.4], { v: { low: true }, solid: [2.2, 1.6] }), prop("hotelCandles", [7.5, 22.3], { solid: [0.9, 0.9] }),
-    orchids(8.4, 26.9), orchids(11.2, 26.9), prop("hotelCandles", [13, 22.4], { solid: [0.9, 0.9] }), prop("hotelCandles", [18, 22.4], { solid: [0.9, 0.9] }), orchids(13.2, 26.2), orchids(17.8, 26.2), palm(3, 27.2, 0.9),
+    prop("hotelGiantLamp", [2.9, 22.3], { solid: [0.8, 0.8] }), orchids(8.6, 26.9), prop("hotelCandles", [13, 22.4], { solid: [0.9, 0.9] }), prop("hotelCandles", [18, 22.4], { solid: [0.9, 0.9] }), orchids(13.2, 26.2), orchids(17.8, 26.2), palm(3, 27.2, 0.9),
   ],
   crowd: [
     { at: [13.8, 7.95], look: { outfit: "tux" }, pose: "serve" }, { at: [17.4, 7.95], look: { outfit: "tux" }, pose: "idle" }, { at: [13.5, 9.9], r: 180, pose: "sit" }, { at: [17.5, 9.9], r: 180, pose: "sit" },
     { at: [3.95, 13.4], r: 90, pose: "sit", y: 0.1 }, { at: [20.1, 18.35], r: -125, pose: "sit", y: 0.1 }, { at: [24.6, 4.9], r: 180 }, { at: [21.7, 23.4], r: 180, pose: "sit" }, { at: [25.1, 21.8], pose: "sit" }, { path: [[17, 25], [17, 19.4]], speed: 0.6 },
   ].map((g) => ({ theme: "formal", ...g })),
-  signs: [{ text: "Delano", at: [15.5, 2.98, 7.1], h: 0.7, color: 0xfff2dc, glow: 3 }],
+  signs: [{ text: "Delano", at: [15.5, 2.98, 7.1], h: 0.6, color: 0xffe2a8, back: 0x3a322c }],
 };
 
 const massage = (x, z, use) => prop("hotelMassageTable", [x, z], { r: 90, solid: [1, 2], use });
@@ -239,7 +241,11 @@ const bamboo = (x, z, r = 0, h = 2.5) => prop("hotelBamboo", [x, z], { r, v: { w
 const TREATMENT = { prompt: "Book a treatment", encounter: "spa_treatments" };
 
 const spa = {
-  theme: { base: "spa", floors: { PATH: "deckWood" }, water: { shallow: 0x5ad0c8, deep: 0x0e5a6a, glow: 0.55, basin: 0x4a9a98, coping: 0xb8b4a0 } },
+  theme: {
+    base: "spa", floors: { PATH: "deckWood" }, patches: [{ floor: "deckWood", x: 14, y: 10, w: 2, h: 9 }, { floor: "deckWood", x: 20, y: 21, w: 7, h: 7 }, { floor: "deckWood", x: 3, y: 7, w: 5, h: 11 }],
+    key: { color: 0xffdcae, intensity: 1.35, dir: [-0.45, 1, 0.55], shadow: 0.75 }, ambient: { sky: 0xcfe4e0, ground: 0x5a4630, intensity: 0.7 },
+    water: { shallow: 0x5ad0c8, deep: 0x0e5a6a, glow: 0.55, basin: 0x4a9a98, coping: 0xb8b4a0 },
+  },
   tiles: [{ tile: "WALL", x: 14, y: 1, w: 3, h: 1 }, { tile: "SPA", x: 14, y: 10, w: 2, h: 9 }],
   npcs: { spa_attendant_ash: { x: 21, y: 4, direction: "down" } },
   props: [
@@ -251,6 +257,8 @@ const spa = {
     prop("hotelPoolSpout", [11.5, 10.35], { v: { w: 3.4 }, solid: [3.4, 0.6], use: { ...look("The hot plunge", "Forty degrees, and the only hot streak on the property."), area: [9, 10, 14, 11] } }),
     prop("hotelPoolSpout", [18.5, 10.35], { v: { w: 3.4, hot: false }, solid: [3.4, 0.6], use: { ...look("The cold plunge", "Eight degrees. It fixes everything for eleven seconds."), area: [16, 10, 21, 11] } }),
     ...[[8.6, 9.5, 0], [21.4, 9.5, 1], [8.6, 19.5, 0], [21.4, 19.5, 1]].map(([x, z, cold]) => prop("hotelPoolRocks", [x, z], { v: { glow: cold ? 0x9fe4ff : 0xffb868 }, solid: [0.8, 0.8] })),
+    ...[11.5, 18.5].map((x) => prop("hotelPoolLiner", [x, 14.5])),
+    ...[[14.4, 9.3], [22.4, 14.6], [7.9, 7.3], [10.2, 21.8], [20.4, 21.6], [12.3, 5.2]].map(([x, z]) => prop("hotelLanterns", [x, z], { solid: [0.8, 0.8] })),
     // West: treatment tables between bamboo screens.
     massage(5.6, 8.9, TREATMENT), bamboo(4.4, 10.6), massage(5.6, 12.4, TREATMENT), bamboo(4.4, 14.1), massage(5.6, 15.9, TREATMENT), prop("hotelRobeRack", [3.05, 18.9], { r: 90, solid: [2.4, 0.6] }),
     // East: loungers facing the cold pool.
@@ -261,8 +269,8 @@ const spa = {
     prop("hotelDaybed", [22, 23.2], { v: { low: true, c: 0xd8e0cc }, solid: [2.2, 1.6] }), prop("hotelDaybed", [25.4, 23.2], { v: { low: true, c: 0xd8e0cc }, solid: [2.2, 1.6] }), prop("hotelCandles", [23.7, 25.8], { solid: [0.9, 0.9] }), orchids(21, 26.9), palm(26.3, 26.9, 0.9),
   ],
   crowd: [
-    { at: [11, 14.4], y: -0.5, pose: "idle" }, { at: [12.6, 16.6], y: -0.5, r: 210, pose: "idle" }, { at: [18.6, 15.4], y: -0.5, pose: "wave" }, { at: [5, 2.95], pose: "sit", y: 0.2 }, { at: [8, 2.95], pose: "sit", y: 0.2 },
-    { at: [24.7, 11], r: -90, pose: "lounge" }, { at: [24.7, 15], r: -90, pose: "lounge" }, { at: [14.4, 26], r: 180, look: { outfit: "concierge" }, pose: "serve" }, { at: [16.4, 23.3], pose: "drink" }, { path: [[7.6, 20.8], [22, 20.8]], speed: 0.5 },
+    { at: [11, 14.4], y: -0.5, pose: "idle", look: { outfit: "swim" } }, { at: [12.6, 16.6], y: -0.5, r: 210, pose: "idle" }, { at: [18.6, 15.4], y: -0.5, pose: "wave" }, { at: [5, 2.95], pose: "sit", y: 0.2 }, { at: [8, 2.95], pose: "sit", y: 0.2 },
+    { at: [25, 11], r: -90, pose: "sit", y: 0.12 }, { at: [25, 15], r: -90, pose: "sit", y: 0.12 }, { at: [14.4, 26], r: 180, look: { outfit: "concierge" }, pose: "serve" }, { at: [16.4, 23.3], pose: "drink" }, { path: [[7.6, 20.8], [22, 20.8]], speed: 0.5 },
   ].map((g) => ({ theme: "pool", ...g })),
   signs: [],
 };

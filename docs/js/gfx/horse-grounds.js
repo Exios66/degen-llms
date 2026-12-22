@@ -139,7 +139,7 @@ const speckle = (key, size, base, vary, extra = () => {}) => canvasTexture(key, 
 }, { repeat: true });
 
 export const turf = () => new MeshLambertMaterial({ map: speckle("horse:turf", 512, [92, 122, 62], 0.5, (u) => (u < 0.5 ? 0.08 : -0.08)) });
-export const dirt = () => new MeshLambertMaterial({ map: speckle("horse:dirt", 512, [186, 150, 116], 0.3, (u, v) => Math.sin(v * Math.PI * 2 * 26) * 0.05) });
+export const dirt = () => new MeshLambertMaterial({ map: speckle("horse:dirt", 512, [182, 156, 118], 0.24, (u, v) => Math.sin(v * Math.PI * 2 * 26) * 0.05) });
 export const footing = () => new MeshLambertMaterial({ map: speckle("horse:footing", 512, [208, 186, 152], 0.24) });
 export const paving = () => new MeshStandardMaterial({
   map: canvasTexture("horse:paving", 512, 512, (g, w, h) => {

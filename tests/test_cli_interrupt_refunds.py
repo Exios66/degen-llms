@@ -308,7 +308,7 @@ def test_holdem_interrupt_returns_table_stack(monkeypatch):
 
     class HoldemUI(InterruptUI):
         def prompt_int(self, label, minimum, maximum, **kwargs):
-            return min(100, max(minimum, 10))
+            return min(100, maximum)
 
     _set_stakes(monkeypatch, module)
     session = PlayerSession()

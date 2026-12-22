@@ -7,7 +7,7 @@
 import { normalizeAppearance, resolvePalette } from "../systems/CharacterAppearance.js";
 import {
   TILE_SIZE, MAP_WIDTH, MAP_HEIGHT, buildMapLayersForId, getNpcsForMap, doorsForMap,
-  doorAt, getMapDefinition, mapIds, SPAWN_DEFAULT, TILE, resolveNpcPosition, worldTimeForDayProgress,
+  doorAt, getMapDefinition, mapIds, TILE, resolveNpcPosition, worldTimeForDayProgress,
 } from "../systems/MapData.js";
 import { getSessionDealer } from "../../../js/dealers.js";
 import { resolveNpc } from "../../../js/staff-manifest.js";
@@ -153,8 +153,8 @@ export class OverworldScene {
     this._wasEvicted = Boolean(cycle.roomEvicted);
     const worldTime = this._mirrorWorldTime(cycle);
 
-    let x = rpg.x ?? def.spawn.x ?? SPAWN_DEFAULT.x;
-    let y = rpg.y ?? def.spawn.y ?? SPAWN_DEFAULT.y;
+    let x = rpg.x ?? def.spawn.x;
+    let y = rpg.y ?? def.spawn.y;
     // Furniture can arrive where an old save was standing.
     if (this._isBlocked(x, y)) {
       const open = nearestReachable(this.collisionGrid, def.spawn, { x, y }, 4) ?? def.spawn;

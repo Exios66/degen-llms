@@ -6,7 +6,7 @@ import { SHARED } from "../../../js/gfx/kit.js";
 import { randomGuest } from "../../../js/gfx/looks.js";
 import { castForNpc } from "../../../js/gfx/cast.js";
 import {
-  buildMapLayersForId, doorsForMap, getMapDefinition, getNpcsForMap, hasAuthoredWorld, installWorld,
+  buildMapLayersForId, doorsForMap, getMapDefinition, getNpcsForMap, worldInstalled, installWorld,
 } from "../systems/MapData.js";
 import { loadWorld } from "../systems/MapLoader.js";
 import { crowdActors, walkCrowd } from "./crowd.js";
@@ -24,7 +24,7 @@ const PIT_DEALERS = { blackjack: "steve_harvey", holdem: "judi_bench", roulette:
  * @param {(t: number, aspect: number) => { eye: number[], at: number[], fov?: number }} shot camera over time, in tiles
  */
 export async function mountRoom(parent, mapId, shot) {
-  if (!hasAuthoredWorld()) installWorld(await loadWorld(DATA));
+  if (!worldInstalled()) installWorld(await loadWorld(DATA));
   const view = await View3D.create(parent, { tileSize: 32 });
   view.canvas.removeAttribute("tabindex");
   const dressing = dressingFor(mapId);

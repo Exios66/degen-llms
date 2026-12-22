@@ -1140,7 +1140,6 @@ defineProp("sharkJaws", (p) => {
   p.mirror((s) => p.sphere(0.2, { at: [s * 1.06, cy, -0.02], scale: [0.7, 1.5, 0.8], color: bone, mat: "satin", seg: 12 }));
   p.box(1.5, 0.26, 0.05, { at: [0, 0.24, 0.42], rot: [-0.3, 0, 0], color: TEAK_DARK, mat: "satin" });
   p.picture(1.4, 0.2, { key: "jaws", at: [0, 0.245, 0.45], rot: [-0.3, 0, 0], res: 256, boost: 1.2, draw: (ctx, w, h) => { ctx.fillStyle = "#3a2418"; ctx.fillRect(0, 0, w, h); ctx.fillStyle = "#ffe6b0"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.font = `800 ${h * 0.62}px ${FONT_UI}`; ctx.fillText("STAND HERE. SMILE.", w / 2, h * 0.54, w * 0.94); } });
-  p.light({ at: [0, 3, 1], color: 0xffc890, intensity: 5, distance: 4.5, halo: 0 });
 });
 
 const SPECIES = {

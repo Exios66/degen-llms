@@ -1,169 +1,122 @@
-// Extracted from app.js — shared by the web terminal and the pixel RPG.
-import { canEnterFoundationRoom, canEnterHighLimitSalon, highLimitSalonChipMin } from "../venues.js";
-import {
-  SALON_TABLE_GAMES,
-  SALON_SPORTS_SCENARIOS,
-  SALON_STAKE_TIER_ORDER,
-  enterSalonContext,
-  clearSalonContext,
-} from "../salon-exclusives.js";
+/** The two rooms behind a rope: the High Limit Salon and the Foundation Room. */
+import { fmtChips } from "../core.js";
+import { SALON_SPORTS_SCENARIOS, SALON_TABLE_GAMES, clearSalonContext, enterSalonContext } from "../salon-exclusives.js";
 import { recordConsumption } from "../intoxication-effects.js";
 import { adjustRapport } from "../phone-rapport.js";
+import { canEnterFoundationRoom, canEnterHighLimitSalon, highLimitSalonChipMin } from "../venues.js";
+import { venueArt } from "./venue-art.js";
 
 export function buildVenueRenderers(ctx) {
-  const { el, banner, chipLine, statusBanner, showStatus, menu, pushView, goBack, navigateTo, recordActivityVisitOnce, persist } = ctx;
-  const runtime = ctx.runtime;
+  const { el, banner, chipLine, statusBanner, showStatus, pushView, goBack, navigateTo, recordActivityVisitOnce, persist, runtime } = ctx;
 
-  function launchSalonGame(def) {
+  /** A picture button that also answers to its number key. */
+  function door({ art, name, text }, number, onclick) {
+    return el("button", { type: "button", className: "menu-btn venue-card", onclick }, [
+      el("img", { className: "venue-card__art", src: venueArt(art), alt: "", loading: "lazy" }),
+      el("span", { className: "num", textContent: `${number})` }),
+      el("span", { className: "venue-card__name", textContent: name }),
+      el("span", { className: "venue-card__text", textContent: text }),
+    ]);
+  }
+
+  const wayOut = (text, onclick) => el("button", { type: "button", className: "menu-btn back rooms__out", onclick }, [el("span", { className: "num", textContent: "0)" }), text]);
+
+  function closedDoor(name, art, reason, how) {
+    return el("div", { className: "rooms" }, [
+      banner(name),
+      el("div", { className: "rooms__rope", style: `--art:url("${venueArt(art)}")` }, [
+        el("p", { className: "rooms__reason", textContent: reason }),
+        el("p", { textContent: how }),
+        chipLine(),
+        wayOut("Back", () => goBack()),
+      ]),
+    ]);
+  }
+
+  function openTable(game) {
     const tier = enterSalonContext(runtime);
-    runtime.salonActivityMin = def.activityMin ?? null;
-    if (tier && SALON_STAKE_TIER_ORDER.includes(tier.id)) {
-      if (def.activityId === "slots") runtime.slots.tier = tier;
-      if (def.activityId === "roulette") runtime.roulette.tier = tier;
-      if (def.activityId === "craps") runtime.craps.tier = tier;
-      pushView(def.nextView);
-      return;
-    }
-    pushView("stake-tier", {
-      activityId: def.activityId,
-      nextView: def.nextView,
-      salonExclusive: true,
-    });
+    runtime.salonActivityMin = game.activityMin ?? null;
+    if (["roulette", "craps"].includes(game.activityId)) runtime[game.activityId].tier = tier;
+    pushView(game.nextView);
+  }
+
+  function openSlots() {
+    runtime.slots = { ...(runtime.slots ?? {}), salonOnly: true, tier: enterSalonContext(runtime) };
+    runtime.salonActivityMin = 250;
+    pushView("slots-menu");
+  }
+
+  function openSports() {
+    enterSalonContext(runtime);
+    runtime.salonActivityMin = 500;
+    runtime.sportsbook?.loadSalonBoard?.(SALON_SPORTS_SCENARIOS);
+    pushView("sportsbook");
   }
 
   function renderHighLimitSalon() {
     const gate = canEnterHighLimitSalon(ctx.session, runtime.stakeTier);
     if (!gate.ok) {
-      return el("div", { className: "panel" }, [
-        banner("High Limit Salon"),
-        chipLine(),
-        el("p", { className: "error", textContent: gate.reason }),
-        el("p", {
-          className: "dim",
-          textContent: `Requires ${highLimitSalonChipMin(ctx.session).toLocaleString()}+ chips. Salon tables, exclusive slots, and a private sports desk wait inside.`,
-        }),
-        el("div", { className: "action-bar" }, [
-          el("button", { className: "btn", textContent: "Back", onclick: () => goBack() }),
-        ]),
-      ]);
+      return closedDoor("High Limit Salon", "salon", gate.reason,
+        `Come back with ${fmtChips(highLimitSalonChipMin(ctx.session))} or more. Private tables, four cabinets of its own and a quiet sports desk are waiting.`);
     }
-
     const tier = enterSalonContext(runtime);
     recordActivityVisitOnce("high_limit_salon");
-
-    const tableLabels = SALON_TABLE_GAMES.map((g) => `${g.label} — ${g.blurb}`);
-    const options = [
-      ...tableLabels,
-      "Exclusive salon slots (Obsidian / Whale / Chairman)",
-      "Salon sports desk — whale lines only",
-      "Leave salon",
+    const doors = [
+      ...SALON_TABLE_GAMES.map((game) => [{ art: game.art, name: game.label, text: game.blurb }, () => openTable(game)]),
+      [{ art: "slots", name: "Salon slots", text: "Obsidian Vault, Whale Watch and Chairman Vault stand nowhere else." }, openSlots],
+      [{ art: "sportsbook", name: "Salon sports desk", text: "A short private board, written for bigger tickets." }, openSports],
     ];
-
-    return el("div", { className: "panel amenities-panel" }, [
+    return el("div", { className: "rooms" }, [
       banner("High Limit Salon"),
+      el("p", { className: "rooms__intro", textContent: `Close the door behind you. You are playing ${tier.name} stakes.` }),
       chipLine(),
-      el("p", {
-        className: "dim",
-        textContent: "Velvet ropes, private felt, exclusive cabinets, and a sports desk the main floor never sees.",
-      }),
-      el("p", {
-        className: "subtitle",
-        textContent: `${tier.name} · ${ctx.session.wallet.balance.toLocaleString()} chips on the floor`,
-      }),
-      menu(options, "Salon exclusives:", (choice) => {
-        if (choice === 0 || choice === options.length) {
-          clearSalonContext(runtime);
-          goBack();
-          return;
-        }
-        if (choice <= SALON_TABLE_GAMES.length) {
-          launchSalonGame(SALON_TABLE_GAMES[choice - 1]);
-          return;
-        }
-        if (choice === SALON_TABLE_GAMES.length + 1) {
-          const tier = enterSalonContext(runtime);
-          runtime.salonActivityMin = 250;
-          runtime.slots = { ...(runtime.slots ?? {}), salonOnly: true, tier };
-          pushView("slots-menu");
-          return;
-        }
-        if (choice === SALON_TABLE_GAMES.length + 2) {
-          enterSalonContext(runtime);
-          runtime.salonActivityMin = 500;
-          runtime.sportsbook?.loadSalonBoard?.(SALON_SPORTS_SCENARIOS);
-          pushView("sportsbook");
-        }
-      }),
+      el("div", { className: "card-grid" }, doors.map(([spec, go], i) => door(spec, i + 1, go))),
+      wayOut("Leave the salon", () => { clearSalonContext(runtime); goBack(); }),
     ]);
+  }
+
+  function talkToHost() {
+    if (runtime.hostGreeted) {
+      showStatus("Alexandra: \"Still on the list. Go and enjoy the view.\"");
+      return;
+    }
+    runtime.hostGreeted = true;
+    adjustRapport(ctx.session, "host_representative", 3);
+    showStatus("Alexandra: \"Noted. You are on the list, so don't make me regret it.\"");
+    persist?.();
+  }
+
+  function orderAtBar() {
+    if (ctx.barOverlay) {
+      ctx.barOverlay.setSession(ctx.session);
+      ctx.barOverlay.open("foundation_room");
+      return;
+    }
+    recordConsumption(ctx.session, "foundation_edible", { source: "foundation_room" });
+    showStatus("It arrives on a black napkin. The room goes soft at the edges.");
+    persist?.();
   }
 
   function renderFoundationRoom() {
     const gate = canEnterFoundationRoom(ctx.session);
     if (!gate.ok) {
-      return el("div", { className: "panel" }, [
-        banner("Foundation Room"),
-        chipLine(),
-        el("p", { className: "error", textContent: gate.reason }),
-        el("p", {
-          className: "dim",
-          textContent: "Noir tier+. Open the rope via host rapport, suite/penthouse stay, Foundation Room phone call, or bar atmosphere.",
-        }),
-        el("div", { className: "action-bar" }, [
-          el("button", { className: "btn", textContent: "Back", onclick: () => goBack() }),
-        ]),
-      ]);
+      return closedDoor("Foundation Room", "bar", gate.reason,
+        "For Noir members and up. Get to know your host, stay in a suite, ring the Foundation Room from your phone, or arrive in the right mood from the bar.");
     }
-
     recordActivityVisitOnce("foundation_room");
-
-    return el("div", { className: "panel amenities-panel foundation-room" }, [
+    return el("div", { className: "rooms" }, [
       statusBanner(),
-      banner("Foundation Room — Noir Lounge"),
+      banner("Foundation Room"),
+      el("p", { className: "rooms__intro", textContent: `High above the Strip, low light, the whole boulevard in the window. ${gate.rewardsTier.label} member. Your host knows you ${gate.hostRapport} out of 100.` }),
       chipLine(),
-      el("p", {
-        className: "dim",
-        textContent: "Darkness has a cover charge. Whales murmur. Alexandra's comp list flickers on a tablet nobody admits exists.",
-      }),
-      el("p", {
-        className: "subtitle",
-        textContent: `${gate.rewardsTier.label} member · Host rapport ${gate.hostRapport}/100`,
-      }),
-      menu(
-        [
-          "Whisper with Alexandra (host line)",
-          "Order at the Foundation Room bar (FPV)",
-          "Return to casino floor",
-        ],
-        "Noir lounge:",
-        (choice) => {
-          if (choice === 0) { goBack(); return; }
-          if (choice === 1) {
-            adjustRapport?.(ctx.session, "host_representative", 3);
-            showStatus("Alexandra: 'Velvet rope noted. You're on the whisper list — don't make me regret it.'");
-            persist?.();
-          } else if (choice === 2) {
-            if (ctx.barOverlay) {
-              ctx.barOverlay.setSession(ctx.session);
-              ctx.barOverlay.open("foundation_room");
-            } else {
-              const r = recordConsumption(ctx.session, "foundation_edible", { source: "foundation_room" });
-              showStatus(
-                r.ok
-                  ? "Foundation edible arrives on a black napkin. The room softens. No photos."
-                  : "Edible narrative queued — atmosphere only tonight.",
-              );
-              persist?.();
-            }
-          } else if (choice === 3) {
-            navigateTo("casino-floor");
-          }
-        },
-      ),
+      el("div", { className: "card-grid" }, [
+        door({ art: "salon", name: "A word with Alexandra", text: "Your host keeps the list. Being remembered helps." }, 1, talkToHost),
+        door({ art: "bar", name: "The Foundation Room bar", text: "Take a stool and see what is poured up here." }, 2, orderAtBar),
+        door({ art: "casino", name: "Down to the casino floor", text: "The lift is quicker than the queue." }, 3, () => navigateTo("casino-floor")),
+      ]),
+      wayOut("Back", () => goBack()),
     ]);
   }
 
-  return {
-    "high-limit-salon": renderHighLimitSalon,
-    "foundation-room": renderFoundationRoom,
-  };
+  return { "high-limit-salon": renderHighLimitSalon, "foundation-room": renderFoundationRoom };
 }

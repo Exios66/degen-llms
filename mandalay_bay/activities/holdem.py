@@ -103,6 +103,12 @@ class HoldemActivity(Activity):
                     if not added:
                         break
                     buy_in += added
+                elif hands:
+                    choice = ui.menu_choice(["Deal the next hand", "Add chips"], back_label="Leave the table")
+                    if choice == 0:
+                        break
+                    if choice == 2:
+                        buy_in += self._top_up(session, ui, table, game, required=False)
                 ui.print(f"\n--- Hand {hands + 1} ---")
                 ui.print(
                     f"Your stack: ${table.human.stack:,} | Bought in for ${buy_in:,} | "

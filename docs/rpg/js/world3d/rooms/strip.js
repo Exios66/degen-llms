@@ -199,7 +199,7 @@ const luxor_atrium = {
     base: "casino", wall: "nightclub", wallHeight: 3.1, cove: null, sconce: null, trim: 0xc8933e, door: 0xffc866,
     floors: { VIP: "blackMarble", LOBBY: "reefStone", SAND: "sand", PATH: "onyxRunner" },
     water: { shallow: 0x2fc0c8, deep: 0x0a3a6a, basin: 0x1f6f8a, coping: 0xd8b26a, glow: 0.6 },
-    ambient: { sky: 0xd8c4f0, ground: 0x5a3424, intensity: 0.95 }, key: { color: 0xffd09a, intensity: 1.35 },
+    ambient: { sky: 0xd8c4f0, ground: 0x5a3424, intensity: 0.95 }, key: { color: 0xffd09a, intensity: 1.7 },
     fog: { color: 0x0b0814, near: 34, far: 80 }, cam: { pitch: 35, dist: 17, fov: 40, top: -2.4 },
   },
   tiles: [
@@ -238,7 +238,7 @@ const luxor_atrium = {
     guest("Seraphina", { at: [6.1, 10.1], r: 150, theme: "formal", pose: "drink" }), guest("Reginald", { at: [9, 10], r: 200, theme: "formal" }),
     guest("Penelope", { at: [22.1, 9.3], pose: "sit", theme: "formal" }), guest("Quentin", { at: [23.2, 9.3], pose: "sit" }), guest("Tallulah", { at: [22.5, 21.6], r: 90, pose: "sit" }), guest("Ignatius", { at: [25.1, 21.4], r: -90, pose: "sit" }),
     guest("Gwendolyn", { at: [24.2, 17.7], r: -20, pose: "cheer" }), guest("Clementine", { path: [[9.2, 14.8], [22, 14.8]] }), guest("Farouk", { path: [[15.8, 25], [15.8, 16]] }), guest("Celeste", { path: [[4.4, 15.4], [4.4, 13.4], [8.4, 13.4]] }),
-    guest("Theodora", { at: [6.4, 20.6], r: 180 }), guest("Ulysses", { at: [9.8, 22.5], pose: "sit" }),
+    guest("Theodora", { at: [6.4, 20.6], r: 180 }), guest("Ulysses", { at: [9.8, 22.5], pose: "sit" }), guest("Anita", { at: [19, 22.5], pose: "sit", theme: "formal" }),
   ],
 };
 
@@ -246,7 +246,7 @@ const excalibur_courtyard = {
   theme: {
     base: "strip", wall: "service", wallHeight: 2.4, cap: 0x8f8474, sconce: 0xffa850, door: 0xffb860,
     floors: { STAGE: "concrete", LOBBY: "concrete", CARPET: "concrete", SAND: "concrete", PATH: "border" },
-    patches: [{ floor: "sand", x: 6, y: 8, w: 18, h: 5 }],
+    patches: [{ floor: "sand", x: 6, y: 8, w: 18, h: 5 }, { floor: "spaStone", x: 3, y: 16, w: 11, h: 11 }, { floor: "spaStone", x: 16, y: 16, w: 11, h: 11 }],
     key: { color: 0xffc49a, intensity: 1.75 }, ambient: { sky: 0xa8a8f0, ground: 0x7a4a40, intensity: 1 },
     sky: { top: 0x141c54, mid: 0x9a4a80, low: 0xff9a62 }, cam: { pitch: 35, dist: 17, fov: 40, top: -2.4 },
   },
@@ -285,7 +285,7 @@ const excalibur_courtyard = {
 const bay = (kind, c, x, z, r, more = {}) => ({ p: "car", v: { kind, c, lamps: false }, at: [x, z], r, solid: [1.9, 4.2], ...more });
 const valet_garage = {
   theme: {
-    base: "service", floors: { ROAD: "concrete", SAND: "concrete", PATH: "asphalt", LOBBY: "lobbyMarble" }, trim: 0xf2b51d,
+    base: "service", floors: { ROAD: "concrete", SAND: "concrete", PATH: "concrete", LOBBY: "lobbyMarble" }, trim: 0xf2b51d,
     ambient: { sky: 0xdce8ff, ground: 0x5a4a4c, intensity: 0.95 }, key: { color: 0xe8f0ff, intensity: 1.15 }, cam: { pitch: 44, dist: 16, fov: 37, top: -1.4 },
   },
   props: [

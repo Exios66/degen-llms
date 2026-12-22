@@ -20,8 +20,13 @@ function colorStops(stops) {
   return stops.map((color, i) => `<stop offset="${(i / Math.max(1, stops.length - 1)).toFixed(2)}" stop-color="${color}"/>`).join("");
 }
 
+let drawn = 0;
+
+/** A finished picture. Gradient names are made unique so pictures can share a page. */
 export function svg(width, height, defs, content, className = "") {
-  return `<svg class="${className}" viewBox="0 0 ${width} ${height}" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs>${defs}</defs>${content}</svg>`;
+  drawn += 1;
+  const own = (text) => text.replace(/id="([\w-]+)"/g, `id="$1-${drawn}"`).replace(/url\(#([\w-]+)\)/g, `url(#$1-${drawn})`);
+  return `<svg class="${className}" viewBox="0 0 ${width} ${height}" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs>${own(defs)}</defs>${own(content)}</svg>`;
 }
 
 /**

@@ -1,7 +1,7 @@
 /** The craps table: a layout you bet on with chips, dice thrown to the drawn roll, and a guide for beginners. */
 import { track } from "../achievements.js";
 import { teardownHostedView } from "../activity-teardown.js";
-import { fmtChips, signedChips } from "../core.js";
+import { fmtChips } from "../core.js";
 import { BETS, CrapsTable, placeBet, stickCall, takeDownAll, takeDownBet } from "../craps.js";
 import { paysText } from "../odds/craps.js";
 import { isSalonVenue } from "../salon-exclusives.js";
@@ -13,7 +13,7 @@ import { planThrow, restingDice } from "./dice-motion.js";
 import { confirmDialog } from "./dialogs.js";
 import { celebrate, dealerSpot, fly, gameTop, liveScreen, oddsButton, wait, winSize } from "./table-kit.js";
 import {
-  betChip, brokeNote, clubPace, createTray, leaveButton, limitsText, primaryButton, saveQuietly, showChips, tableDock, tableKeys, tableMinimum,
+  betChip, brokeNote, clubPace, createReadout, createTray, leaveButton, limitsText, primaryButton, saveQuietly, showChips, tableDock, tableKeys, tableMinimum,
   toolButton, wireFelt,
 } from "./wheel-dice-kit.js";
 import { createClipView } from "./wheel-dice-view.js";
@@ -110,7 +110,6 @@ export function buildCrapsRenderers(ctx) {
     const puck = el("p", { className: "cr-state" });
     const broke = el("div");
     const notes = el("div");
-    const tally = el("p", { className: "wd-sitting" });
 
     // ── Placing bets ──────────────────────────────────────────────────────
     const felt = createCrapsFelt();
@@ -263,7 +262,7 @@ export function buildCrapsRenderers(ctx) {
 
     // ── Drawing the state ─────────────────────────────────────────────────
     const go = primaryButton("Roll", () => roll());
-    const readout = el("p", { className: "wd-readout" });
+    const readout = createReadout("roll");
     const tools = {
       undo: toolButton("undo", "Undo", "Z", undo),
       clear: toolButton("clear", "Clear", "C", clear),
@@ -306,7 +305,7 @@ export function buildCrapsRenderers(ctx) {
       working.setAttribute("aria-pressed", String(table.numbersWork));
 
       tray.refresh(wallet.balance);
-      readout.replaceChildren("On the felt ", el("strong", { textContent: fmtChips(table.onTable) }));
+      readout.show(table.onTable, sitting.sessionNet, sitting.rolls);
       const repeatable = Object.keys(missing()).length > 0;
       const movable = Object.keys(bets).some((id) => !table.locked(id));
       tools.undo.disabled = !sitting.undo.length;
@@ -314,7 +313,6 @@ export function buildCrapsRenderers(ctx) {
       tools.rebet.disabled = !repeatable;
       tools.double.disabled = !Object.keys(doubled()).length;
       go.setLabel(!table.onTable && repeatable ? "Rebet and roll" : "Roll");
-      tally.textContent = sitting.rolls ? `This sitting: ${signedChips(sitting.sessionNet)} over ${sitting.rolls} roll${sitting.rolls === 1 ? "" : "s"}` : "";
       broke.replaceChildren(...(wallet.balance < min && !table.onTable ? [brokeNote(ctx, min)] : []));
 
       const rolls = table.rolls.slice(-14).reverse();
@@ -339,28 +337,24 @@ export function buildCrapsRenderers(ctx) {
       ctx.goBack();
     }
 
-    const hints = getSetting("hints");
     wireFelt(felt.node, { onBet: (id) => (takingOff ? takeOff(id) : bet(id)), onTakeOff: takeOff, onPoint: describe });
     const root = el("div", { className: "game craps" }, [
       gameTop("Craps", {
         limits: `${limitsText(min)}. ${table.oddsRule === "10x" ? "10 times odds" : "3-4-5 times odds"}`,
-        extras: [oddsButton("craps", { oddsRule: table.oddsRule }), leaveButton(leave)],
+        extras: [dealer, oddsButton("craps", { oddsRule: table.oddsRule }), leaveButton(leave)],
       }),
       notes,
       el("div", { className: "cr-pit" }, [
         el("div", { className: "cr-stage" }, [dice.node, puck]),
         el("div", { className: "cr-news" }, [
           result, detail, broke,
-          hints
-            ? el("section", { className: "cr-guide", "aria-label": "What you can bet now" }, [guideText, guideBets])
-            : dealer,
+          getSetting("hints") ? el("section", { className: "cr-guide", "aria-label": "What you can bet now" }, [guideText, guideBets]) : null,
           past,
         ]),
       ]),
       el("div", { className: "game__felt cr-felt", "data-felt": getSetting("felt") }, [
         felt.node, el("div", { className: "cr-foot" }, [info, working]),
       ]),
-      tally,
       tableDock({ tray, readout, tools: Object.values(tools), primary: go }),
     ]);
 

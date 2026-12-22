@@ -180,6 +180,23 @@ export function resolveMega(balls, ball, price = 5, { ticketId = "mega", jackpot
   return scoreMega(balls, ball, drawMega(), price, { ticketId, jackpot });
 }
 
+/** One draw played on up to five lines of the same slip. Each line is scored on its own. */
+export function playLines(ticketId, lines, linePrice, { jackpot = JACKPOT.start } = {}) {
+  const { kind, digits, name } = TICKET_TYPES[ticketId];
+  const draw = kind === "mega" ? drawMega() : drawDigits(digits);
+  const scored = lines.map((line) => (kind === "mega"
+    ? scoreMega(line.balls, line.mega, draw, linePrice, { ticketId, jackpot })
+    : scoreDigits(line.digits, draw, linePrice, { ticketId, play: line.play })));
+  const win = scored.reduce((sum, line) => sum + line.win, 0);
+  return {
+    ticketId, name, price: linePrice * lines.length, win, lines: scored, draw: scored[0].draw,
+    jackpot: scored.some((line) => line.jackpot),
+    reason: win ? `${name} pays $${win.toLocaleString("en-US")}` : `${name}: no prize`,
+  };
+}
+
+export const MAX_LINES = 5;
+
 export function currentJackpot(session) {
   const saved = session.progressivePools?.[JACKPOT.pool];
   return Number.isSafeInteger(saved) ? Math.min(JACKPOT.cap, Math.max(JACKPOT.start, saved)) : JACKPOT.start;

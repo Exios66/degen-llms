@@ -287,6 +287,11 @@ export function buildTradingDeskRenderers(ctx) {
       quiet = setTimeout(() => { status.textContent = ""; }, 9000);
     }
 
+    /** Have the host show the new balance. It hands this same screen back. */
+    function refresh() {
+      if (root.isConnected) render();
+    }
+
     function buy() {
       const { contract, entryPrice, qty } = order();
       if (!qty) return;
@@ -294,6 +299,7 @@ export function buildTradingDeskRenderers(ctx) {
       if (!ctx.session.wallet.debit(cost, ID, `Open ${contractLabel(contract)}`)) { sfx("error"); say("You do not have enough chips for that order."); return; }
       const position = desk.openPosition(contract, qty);
       save();
+      refresh();
       sfx("register");
       view.held = position;
       view.tab = "positions";
@@ -316,6 +322,7 @@ export function buildTradingDeskRenderers(ctx) {
         if (view.held === position) view.held = null;
       }
       save();
+      refresh();
       for (const { position, payout, pnl, reason } of results) {
         const label = contractLabel(position.contract);
         const outcome = pnl > 0 ? `you win ${fmtChips(pnl)}` : pnl < 0 ? `you lose ${fmtChips(-pnl)}` : "you get your stake back";

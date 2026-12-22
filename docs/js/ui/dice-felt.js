@@ -61,10 +61,10 @@ export function createCrapsFelt() {
       spot("come", { pays: "Pays 1 to 1", className: "cr-spot--come" }),
       spot("dont_come", { pays: "Bar 12", className: "cr-spot--dont" }),
       spot("field", { art: field, pays: "2 pays double, 12 pays triple", className: "cr-spot--field" }),
-      spot("dont", { pays: "Bar 12", className: "cr-spot--dont" }),
-      spot("dont_odds", { name: "Lay odds", pays: "No house edge", className: "cr-spot--odds" }),
       spot("pass", { pays: "Pays 1 to 1", className: "cr-spot--pass" }),
-      spot("pass_odds", { name: "Odds", pays: "No house edge", className: "cr-spot--odds" }),
+      spot("pass_odds", { name: "Odds", pays: "No edge", className: "cr-spot--odds" }),
+      spot("dont", { pays: "Bar 12", className: "cr-spot--dont" }),
+      spot("dont_odds", { name: "Lay odds", pays: "No edge", className: "cr-spot--odds" }),
     ]),
     el("div", { className: "cr-props" }, [
       ...[4, 6, 8, 10].map((n) => spot(`hard_${n}`, { art: dicePair(n / 2, n / 2), className: "cr-prop" })),

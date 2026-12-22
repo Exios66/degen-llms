@@ -26,7 +26,7 @@
 .slotplay { container: slotplay / inline-size; width: min(1160px, 100%); margin: 0 auto; }
 .slotplay__bar { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; margin-bottom: 0.35rem; }
 .slotplay__bar p { margin: 0; color: var(--sand); font-size: 0.92rem; text-align: right; }
-.menu-btn.slotleave { width: auto; min-height: 44px; margin: 0; padding: 0.3rem 1rem 0.3rem 0.6rem; }
+.menu-btn.slotleave { width: auto; min-height: 44px; margin: 0; padding: 0.55rem 1rem 0.55rem 3.1rem; }
 .slotplay__row { display: grid; grid-template-columns: minmax(0, 1fr); justify-content: center; align-items: start; gap: 1.5rem; }
 .slotcab { width: min(100%, 590px, 58vh + 90px); margin: 0 auto; }
 .slotcab .slotcab__topper { width: 84%; margin: 0 auto -9px; }
@@ -240,3 +240,55 @@
   .slotfilters { position: static; }
   .slotfilters__tabs { width: 100%; }
 }
+
+/* ── Stake placards ─────────────────────────────────────────────────────── */
+
+.stakes { width: min(1180px, 100%); margin: 0 auto; text-align: center; }
+.stakes__game { margin: 0.5rem 0 0; color: var(--brass-300); font-weight: 600; }
+.stakes h1 { margin: 0; color: var(--brass-100); }
+.stakes__intro { max-width: 58ch; margin: 0.3rem auto 1rem; color: var(--sand); }
+.placards { grid-template-columns: repeat(auto-fit, minmax(188px, 1fr)); gap: 1.1rem; padding-top: 0.6rem; }
+.placards__back { grid-column: 1 / -1; }
+.placards__back .menu-btn { width: auto; margin: 0 auto; }
+.placard {
+  --face: #1d5c8c; --face-deep: #0c2f4c;
+  display: grid; justify-items: center; align-content: start; height: 100%; min-height: 268px; padding: 2.3rem 0.9rem 1.2rem; border: 7px solid transparent; border-radius: 18px; text-align: center;
+  background: radial-gradient(90% 55% at 50% 0, rgba(255, 255, 255, 0.24), transparent) padding-box, linear-gradient(180deg, var(--face), var(--face-deep)) padding-box, linear-gradient(135deg, #fff0bd, #d59a30 24%, #7d4c0e 48%, #f6cf77 64%, #9b641a 84%, #ffe6a6) border-box;
+  box-shadow: 0 18px 38px rgba(5, 2, 9, 0.55), 0 0 0 1px rgba(20, 8, 4, 0.6); transition: transform 0.28s var(--ease), box-shadow 0.28s;
+}
+.placard[data-tier="standard"] { --face: #b3202f; --face-deep: #5c0b18; }
+.placard[data-tier="high_limit"] { --face: #1b7a4c; --face-deep: #083a24; }
+.placard[data-tier="401k_contribution"] { --face: #6a3a95; --face-deep: #331650; }
+.placard[data-tier="no_limit"] { --face: #2b2733; --face-deep: #08070b; }
+.menu-btn.placard:hover, .menu-btn.placard:focus-visible {
+  transform: translateY(-7px); box-shadow: 0 26px 50px rgba(5, 2, 9, 0.65), 0 0 34px color-mix(in srgb, var(--face) 70%, transparent);
+  background: radial-gradient(90% 60% at 50% 0, rgba(255, 255, 255, 0.36), transparent) padding-box, linear-gradient(180deg, var(--face), var(--face-deep)) padding-box, linear-gradient(135deg, #fff0bd, #d59a30 24%, #7d4c0e 48%, #f6cf77 64%, #9b641a 84%, #ffe6a6) border-box; border-color: transparent;
+}
+.menu-btn.placard:focus-visible { outline: 3px solid #fff; outline-offset: 4px; }
+.placard__last { position: absolute; top: 0.62rem; right: 0.6rem; padding: 0.05rem 0.6rem; border-radius: 999px; background: #fff3d4; color: #3b1a08; font-size: 0.8rem; font-weight: 700; }
+.placard__label { color: rgba(255, 255, 255, 0.86); font-size: 0.95rem; }
+.placard__min { color: #fff8e6; font: 400 clamp(2.3rem, 1.6rem + 2vw, 3.1rem)/1.05 var(--font-display); text-shadow: 0 2px 0 rgba(0, 0, 0, 0.35); }
+.placard__name { margin: 0.55rem 0 0.4rem; padding-top: 0.5rem; border-top: 1px solid rgba(255, 233, 190, 0.45); color: var(--brass-100); font-weight: 700; }
+.placard__terms { display: grid; gap: 0.1rem; color: rgba(255, 250, 238, 0.92); font-size: 0.92rem; font-weight: 500; line-height: 1.3; }
+.menu-btn.placard:disabled { opacity: 1; filter: grayscale(0.9) brightness(0.55); }
+@media (max-width: 600px) {
+  .stakes__intro { margin-bottom: 0.4rem; }
+  .placards { grid-template-columns: minmax(0, 1fr); gap: 0.6rem; }
+  .placard { grid-template-columns: auto 1fr; grid-template-rows: auto auto; justify-items: start; column-gap: 1.1rem; min-height: 0; padding: 0.6rem 0.9rem 0.65rem 3rem; border-width: 5px; text-align: left; }
+  .placard__label { display: none; }
+  .placard__min { grid-row: 1 / 3; align-self: center; min-width: 3.3ch; font-size: 1.95rem; }
+  .placard__name { margin: 0; padding: 0; border: 0; }
+  .placard__last { top: auto; bottom: 0.4rem; right: 0.5rem; font-size: 0.74rem; }
+}
+
+/* ── The salon and the Foundation Room ──────────────────────────────────── */
+
+.rooms { width: min(1120px, 100%); margin: 0 auto; }
+.rooms__intro { max-width: 62ch; color: var(--sand); }
+.rooms .card-grid { margin-top: 1rem; }
+.rooms .venue-card { padding-left: 1.2rem; }
+.rooms .venue-card .num { top: 0.9rem; background: rgba(12, 7, 17, 0.75); }
+.menu-btn.rooms__out { width: auto; margin-top: 1rem; }
+.rooms__rope { display: grid; align-content: end; justify-items: start; min-height: 380px; margin-top: 0.8rem; padding: 1.4rem; border: 1px solid var(--line); border-radius: var(--r-l); background: linear-gradient(180deg, rgba(15, 8, 22, 0.15), rgba(15, 8, 22, 0.94) 78%), var(--art) center / cover; }
+.rooms__rope p { max-width: 58ch; margin: 0.2rem 0; }
+.rooms__rope .rooms__reason { color: var(--brass-100); font: 400 1.45rem/1.25 var(--font-display); }

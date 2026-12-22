@@ -160,7 +160,7 @@ let worldPromise = null;
 function loadWorldOnce() {
   if (!worldPromise) {
     worldPromise = loadWorld();
-    worldPromise.then((world) => { if (!world) worldPromise = null; });
+    worldPromise.catch(() => { worldPromise = null; });
   }
   return worldPromise;
 }
@@ -431,12 +431,12 @@ try {
   title = new TitleScreen(titleRoot, (s) => {
     startOverworld(s).catch((err) => {
       console.error(err);
-      title?.showMenu(err?.message || "Could not start the overworld.");
+      title?.showMenu("The resort could not be loaded. Check your connection and try again.");
     });
   }, parseRpgLaunchParams());
   title.show();
   loadDialogues().catch(() => {});
-  loadWorldOnce();
+  loadWorldOnce().catch(() => {});
 } catch (err) {
   console.error(err);
   const bootErr = document.getElementById("title-boot-error");

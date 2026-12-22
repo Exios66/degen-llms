@@ -78,39 +78,15 @@ MAPS_SPEC: list[dict] = [
             rect("PATH", 13, 3, 4, 24),
             rect("PATH", 2, 14, 26, 2),
             rect("PATH", 2, 22, 4, 3),
-        ],
-        "decor": [
-            points("PLANT", [
-                (5, 4), (24, 4), (6, 9), (23, 9),
-                (4, 19), (25, 19), (5, 25), (24, 25),
-                (8, 6), (21, 6), (9, 21), (20, 21),
-            ]),
-            points("LANTERN", [
-                (7, 5), (22, 5), (6, 15), (23, 15),
-                (8, 23), (21, 23), (11, 18), (18, 18),
-            ]),
-            points("ROCK", [(3, 10), (26, 10), (4, 24), (25, 24)]),
-            rect("SCREEN", 8, 2, 2, 1),
-            rect("SCREEN", 20, 2, 2, 1),
-            rect("BAR", 10, 7, 3, 1),
-            rect("BAR", 17, 7, 3, 1),
+            rect("PATH", 13, 2, 4, 26),
+            rect("PATH", 2, 14, 26, 2),
+            rect("LOBBY", 2, 21, 4, 4),
         ],
         "signs": [
             sign(15, 3.4, "MANDALAY BAY \u2191"),
             sign(15, 26.2, "STRIP \u2193 LUXOR", **COOL_SIGN),
             sign(3.5, 22.5, "\u2190 VALET", **COOL_SIGN),
             sign(15, 16.5, "LAS VEGAS BLVD"),
-        ],
-        "scatter": [
-            {"tile": "FLOWER", "mod": 5, "on": ["LOBBY", "SAND"]},
-            {"tile": "PLANT", "mod": 11, "on": ["LOBBY"]},
-            {"tile": "ROCK", "mod": 18, "on": ["SAND"]},
-            {"tile": "LANTERN", "mod": 19, "on": ["LOBBY"]},
-        ],
-        "clear": [
-            rect("PATH", 13, 2, 4, 26),
-            rect("PATH", 2, 14, 26, 2),
-            rect("LOBBY", 2, 21, 4, 4),
         ],
         "doors": [
             door(15, 2, "registration_lobby", 15, 26, "Through the gold doors — Mandalay Bay."),
@@ -137,39 +113,15 @@ MAPS_SPEC: list[dict] = [
             rect("PATH", 13, 2, 4, 26),
             rect("PATH", 2, 14, 26, 2),
             rect("PATH", 2, 8, 4, 3),
-        ],
-        "decor": [
-            points("PLANT", [
-                (6, 3), (23, 3), (5, 10), (24, 10),
-                (5, 20), (24, 20), (7, 25), (22, 25),
-                (9, 6), (20, 6), (10, 22), (19, 22),
-            ]),
-            points("LANTERN", [
-                (8, 5), (21, 5), (7, 15), (22, 15),
-                (9, 23), (20, 23), (4, 18), (25, 18),
-            ]),
-            points("ROCK", [(5, 8), (24, 8), (6, 24), (23, 24)]),
-            rect("SCREEN", 10, 3, 3, 1),
-            rect("SCREEN", 17, 3, 3, 1),
-            rect("BAR", 11, 9, 8, 1),
-            rect("GLASS", 2, 7, 1, 4),
+            rect("PATH", 13, 2, 4, 26),
+            rect("PATH", 2, 14, 26, 2),
+            rect("PATH", 2, 7, 5, 5),
         ],
         "signs": [
             sign(15, 3.4, "MANDALAY \u2191", **COOL_SIGN),
             sign(15, 26.2, "EXCALIBUR \u2193", **COOL_SIGN),
             sign(3.5, 9.5, "\u2190 LUXOR"),
             sign(15, 16.5, "LAS VEGAS BLVD"),
-        ],
-        "scatter": [
-            {"tile": "FLOWER", "mod": 5, "on": ["LOBBY", "SAND"]},
-            {"tile": "PLANT", "mod": 10, "on": ["LOBBY"]},
-            {"tile": "ROCK", "mod": 17, "on": ["SAND"]},
-            {"tile": "LANTERN", "mod": 18, "on": ["LOBBY"]},
-        ],
-        "clear": [
-            rect("PATH", 13, 2, 4, 26),
-            rect("PATH", 2, 14, 26, 2),
-            rect("PATH", 2, 7, 5, 5),
         ],
         "doors": [
             door(15, 2, "strip_sidewalk", 15, 26, "North — back to Mandalay Bay."),
@@ -196,39 +148,15 @@ MAPS_SPEC: list[dict] = [
             rect("PATH", 13, 2, 4, 26),
             rect("PATH", 2, 14, 26, 2),
             rect("PATH", 2, 8, 4, 3),
-        ],
-        "decor": [
-            points("PLANT", [
-                (6, 3), (23, 3), (5, 10), (24, 10),
-                (5, 20), (24, 20), (8, 25), (21, 25),
-                (9, 7), (20, 7), (10, 21), (19, 21),
-            ]),
-            points("LANTERN", [
-                (8, 4), (21, 4), (7, 15), (22, 15),
-                (9, 23), (20, 23), (4, 19), (25, 19),
-            ]),
-            points("ROCK", [(5, 8), (24, 8), (6, 24), (23, 24)]),
-            rect("SCREEN", 10, 3, 3, 1),
-            rect("SCREEN", 17, 3, 3, 1),
-            rect("BAR", 11, 9, 8, 1),
-            rect("BAR", 2, 7, 1, 4),
+            rect("PATH", 13, 2, 4, 26),
+            rect("PATH", 2, 14, 26, 2),
+            rect("PATH", 2, 7, 5, 5),
         ],
         "signs": [
             sign(15, 3.4, "LUXOR \u2191", **COOL_SIGN),
             sign(3.5, 9.5, "\u2190 EXCALIBUR"),
             sign(15, 16.5, "LAS VEGAS BLVD"),
             sign(15, 25.5, "STRIP VIEW"),
-        ],
-        "scatter": [
-            {"tile": "FLOWER", "mod": 5, "on": ["LOBBY", "SAND"]},
-            {"tile": "PLANT", "mod": 10, "on": ["LOBBY"]},
-            {"tile": "ROCK", "mod": 17, "on": ["SAND"]},
-            {"tile": "LANTERN", "mod": 18, "on": ["LOBBY"]},
-        ],
-        "clear": [
-            rect("PATH", 13, 2, 4, 26),
-            rect("PATH", 2, 14, 26, 2),
-            rect("PATH", 2, 7, 5, 5),
         ],
         "doors": [
             door(15, 2, "strip_luxor", 15, 26, "North — back toward Luxor and Mandalay."),
@@ -249,36 +177,16 @@ MAPS_SPEC: list[dict] = [
             rect("PATH", 4, 14, 22, 2),
             rect("SAND", 10, 10, 10, 10),
             rect("WATER", 12, 12, 6, 6),
-        ],
-        "decor": [
-            points("PLANT", [
-                (5, 5), (24, 5), (5, 24), (24, 24),
-                (9, 7), (20, 7), (9, 22), (20, 22),
-            ]),
-            points("LANTERN", [(7, 8), (22, 8), (7, 21), (22, 21)]),
-            points("ROCK", [(11, 11), (18, 11), (11, 18), (18, 18)]),
-            rect("SCREEN", 12, 4, 6, 1),
-            rect("BAR", 10, 22, 10, 1),
-            rect("GLASS", 6, 6, 1, 4),
-            rect("GLASS", 23, 6, 1, 4),
+            rect("PATH", 14, 3, 2, 24),
+            rect("PATH", 3, 14, 24, 2),
+            rect("VIP", 25, 14, 3, 3),
+            rect("LOBBY", 14, 2, 3, 3),
         ],
         "signs": [
             sign(15, 5.5, "LUXOR ATRIUM"),
             sign(15, 23.5, "OBELISK BAR"),
             sign(26.2, 14.5, "STRIP \u2192", **COOL_SIGN),
             sign(15, 3.4, "SKY BRIDGE \u2191", **COOL_SIGN),
-        ],
-        "scatter": [
-            {"tile": "FLOWER", "mod": 6, "on": ["LOBBY", "SAND", "VIP"]},
-            {"tile": "PLANT", "mod": 12, "on": ["VIP", "LOBBY"]},
-            {"tile": "LANTERN", "mod": 16, "on": ["VIP"]},
-            {"tile": "ROCK", "mod": 18, "on": ["SAND"]},
-        ],
-        "clear": [
-            rect("PATH", 14, 3, 2, 24),
-            rect("PATH", 3, 14, 24, 2),
-            rect("VIP", 25, 14, 3, 3),
-            rect("LOBBY", 14, 2, 3, 3),
         ],
         "doors": [
             door(27, 15, "strip_luxor", 3, 9, "Back out to Las Vegas Blvd."),
@@ -300,34 +208,14 @@ MAPS_SPEC: list[dict] = [
             rect("CARPET", 10, 10, 10, 10),
             rect("SAND", 8, 20, 5, 4),
             rect("SAND", 17, 20, 5, 4),
-        ],
-        "decor": [
-            points("PLANT", [
-                (5, 5), (24, 5), (5, 24), (24, 24),
-                (8, 8), (21, 8), (9, 18), (20, 18),
-            ]),
-            points("LANTERN", [(7, 6), (22, 6), (7, 22), (22, 22), (12, 12), (17, 12)]),
-            points("ROCK", [(9, 21), (20, 21)]),
-            rect("BAR", 9, 8, 4, 1),
-            rect("BAR", 17, 8, 4, 1),
-            rect("SCREEN", 12, 4, 6, 1),
-            rect("BAR", 11, 22, 8, 1),
+            rect("PATH", 14, 3, 2, 24),
+            rect("PATH", 3, 14, 24, 2),
+            rect("STAGE", 25, 14, 3, 3),
         ],
         "signs": [
             sign(15, 5.5, "EXCALIBUR"),
             sign(15, 23.5, "TOURNAMENT YARD"),
             sign(26.2, 14.5, "STRIP \u2192", **COOL_SIGN),
-        ],
-        "scatter": [
-            {"tile": "FLOWER", "mod": 6, "on": ["LOBBY", "SAND", "CARPET"]},
-            {"tile": "PLANT", "mod": 11, "on": ["STAGE", "LOBBY"]},
-            {"tile": "LANTERN", "mod": 15, "on": ["STAGE", "LOBBY"]},
-            {"tile": "ROCK", "mod": 18, "on": ["SAND"]},
-        ],
-        "clear": [
-            rect("PATH", 14, 3, 2, 24),
-            rect("PATH", 3, 14, 24, 2),
-            rect("STAGE", 25, 14, 3, 3),
         ],
         "doors": [
             door(27, 15, "strip_excalibur", 3, 9, "Back out to Las Vegas Blvd."),
@@ -348,18 +236,10 @@ MAPS_SPEC: list[dict] = [
             rect("PATH", 22, 14, 6, 3),
             rect("PATH", 14, 22, 3, 6),
             rect("PATH", 12, 10, 6, 2),
-        ],
-        "decor": [
-            rect("SCREEN", 4, 4, 1, 8),
-            rect("SCREEN", 25, 4, 1, 8),
-            rect("BAR", 12, 6, 6, 1),
-            rect("SLOT", 10, 6, 1, 1),
-            points("PLANT", [
-                (8, 24), (21, 24), (11, 21), (18, 21),
-                (6, 10), (23, 10), (9, 16), (20, 16),
-            ]),
-            points("LANTERN", [(10, 22), (19, 22), (13, 12), (16, 12), (24, 15), (15, 24)]),
-            points("ROCK", [(5, 18), (24, 18)]),
+            rect("ROAD", 26, 14, 2, 3),
+            rect("ROAD", 14, 26, 3, 2),
+            rect("PATH", 14, 8, 3, 3),
+            rect("PATH", 12, 7, 2, 2),
         ],
         "signs": [
             sign(25.5, 14.4, "STRIP \u2192", **COOL_SIGN),
@@ -367,17 +247,6 @@ MAPS_SPEC: list[dict] = [
             sign(15, 5.4, "VALET DESK"),
             sign(6, 20.5, "ROW F", **COOL_SIGN),
             sign(15, 16.5, "LEVEL P1"),
-        ],
-        "scatter": [
-            {"tile": "FLOWER", "mod": 8, "on": ["LOBBY", "SAND"]},
-            {"tile": "ROCK", "mod": 16, "on": ["SAND"]},
-            {"tile": "LANTERN", "mod": 18, "on": ["ROAD"]},
-        ],
-        "clear": [
-            rect("ROAD", 26, 14, 2, 3),
-            rect("ROAD", 14, 26, 3, 2),
-            rect("PATH", 14, 8, 3, 3),
-            rect("PATH", 12, 7, 2, 2),
         ],
         "doors": [
             door(27, 15, "strip_sidewalk", 3, 22, "Back out to Las Vegas Blvd."),
@@ -402,14 +271,12 @@ MAPS_SPEC: list[dict] = [
             rect("PATH", 8, 4, 1, 5),
             rect("PATH", 21, 4, 1, 5),
             rect("PATH", 8, 4, 14, 1),
-        ],
-        "decor": [
-            rect("BAR", 10, 7, 10, 1),
-            points("PLANT", [
-                (4, 6), (25, 6), (4, 21), (25, 21), (11, 23), (18, 23),
-                (6, 12), (23, 12), (9, 17), (20, 17),
-            ]),
-            points("LANTERN", [(5, 9), (24, 9), (12, 24), (17, 24)]),
+            rect("LOBBY", 14, 2, 3, 3),
+            rect("LOBBY", 14, 26, 3, 3),
+            rect("LOBBY", 2, 14, 3, 3),
+            rect("LOBBY", 25, 14, 3, 3),
+            rect("LOBBY", 7, 2, 3, 3),
+            rect("LOBBY", 20, 2, 3, 3),
         ],
         "signs": [
             sign(15, 8.6, "FRONT DESK", color="#fff8e8", stroke="#8a6a28"),
@@ -419,19 +286,6 @@ MAPS_SPEC: list[dict] = [
             sign(15, 26.2, "BLVD \u2193", **COOL_SIGN),
             sign(8, 4.5, "GUEST FLOOR \u2191", **COOL_SIGN),
             sign(21, 4.5, "ROOM 24-118 \u2191"),
-        ],
-        "scatter": [
-            {"tile": "FLOWER", "mod": 7, "on": ["LOBBY", "CARPET"]},
-            {"tile": "LANTERN", "mod": 18, "on": ["LOBBY"]},
-            {"tile": "PLANT", "mod": 14, "on": ["LOBBY"]},
-        ],
-        "clear": [
-            rect("LOBBY", 14, 2, 3, 3),
-            rect("LOBBY", 14, 26, 3, 3),
-            rect("LOBBY", 2, 14, 3, 3),
-            rect("LOBBY", 25, 14, 3, 3),
-            rect("LOBBY", 7, 2, 3, 3),
-            rect("LOBBY", 20, 2, 3, 3),
         ],
         "doors": [
             door(15, 27, "strip_sidewalk", 15, 5, "Out to Las Vegas Blvd."),
@@ -462,13 +316,12 @@ MAPS_SPEC: list[dict] = [
             rect("PATH", 23, 8, 1, 11),
             rect("PATH", 14, 19, 3, 7),
             rect("PATH", 14, 6, 3, 2),
-        ],
-        "decor": [
-            rect("SLOT", 26, 10, 1, 8),
-            rect("SLOT", 24, 10, 1, 8),
-            rect("SCREEN", 4, 10, 1, 8),
-            rect("BAR", 19, 23, 3, 1),
-            points("PLANT", [(7, 6), (24, 6), (7, 19), (24, 19)]),
+            rect("VIP", 14, 1, 3, 5),
+            rect("CARPET", 14, 26, 3, 3),
+            rect("CARPET", 2, 14, 3, 3),
+            rect("CARPET", 25, 14, 3, 3),
+            rect("LOBBY", 3, 22, 3, 3),
+            rect("LOBBY", 24, 22, 3, 3),
         ],
         "signs": [
             sign(15, 7.4, "TABLE PIT", **FELT_SIGN),
@@ -477,19 +330,6 @@ MAPS_SPEC: list[dict] = [
             sign(15, 4, "HIGH LIMIT"),
             sign(15, 22, "LOBBY", color="#fff8e8", stroke="#8a6a28"),
             sign(26, 6, "SOUTH \u2192", **COOL_SIGN),
-        ],
-        "scatter": [
-            {"tile": "PLANT", "mod": 11, "on": ["LOBBY"], "bounds": rect("LOBBY", 3, 21, 24, 5)},
-            {"tile": "FLOWER", "mod": 8, "on": ["LOBBY"], "bounds": {"x": 3, "y": 21, "w": 24, "h": 5}},
-            {"tile": "LANTERN", "mod": 17, "on": ["LOBBY"], "bounds": {"x": 3, "y": 21, "w": 24, "h": 5}},
-        ],
-        "clear": [
-            rect("VIP", 14, 1, 3, 5),
-            rect("CARPET", 14, 26, 3, 3),
-            rect("CARPET", 2, 14, 3, 3),
-            rect("CARPET", 25, 14, 3, 3),
-            rect("LOBBY", 3, 22, 3, 3),
-            rect("LOBBY", 24, 22, 3, 3),
         ],
         "doors": [
             door(15, 27, "registration_lobby", 15, 4, "Back to registration."),
@@ -518,12 +358,11 @@ MAPS_SPEC: list[dict] = [
             rect("PATH", 14, 20, 3, 7),
             rect("PATH", 5, 19, 2, 5),
             rect("PATH", 23, 19, 2, 5),
-        ],
-        "decor": [
-            rect("SLOT", 5, 5, 1, 12),
-            rect("SLOT", 8, 5, 1, 12),
-            rect("SLOT", 24, 5, 1, 12),
-            points("PLANT", [(13, 6), (18, 6), (13, 20), (18, 20)]),
+            rect("CARPET", 14, 1, 3, 4),
+            rect("LOBBY", 2, 22, 3, 3),
+            rect("LOBBY", 25, 22, 3, 3),
+            rect("CARPET", 25, 6, 3, 3),
+            rect("LOBBY", 14, 26, 3, 3),
         ],
         "signs": [
             sign(15, 9.4, "TABLE PIT", **FELT_SIGN),
@@ -532,13 +371,6 @@ MAPS_SPEC: list[dict] = [
             sign(5, 22.5, "\u2190 SHOPPES"),
             sign(25, 22.5, "HOB \u2192"),
             sign(15, 26.2, "POOL \u2193", **COOL_SIGN),
-        ],
-        "clear": [
-            rect("CARPET", 14, 1, 3, 4),
-            rect("LOBBY", 2, 22, 3, 3),
-            rect("LOBBY", 25, 22, 3, 3),
-            rect("CARPET", 25, 6, 3, 3),
-            rect("LOBBY", 14, 26, 3, 3),
         ],
         "doors": [
             door(15, 2, "main_resort", 15, 26, "Casino floor — north."),
@@ -557,18 +389,8 @@ MAPS_SPEC: list[dict] = [
         "rects": [
             rect("CARPET", 2, 2, 26, 26),
             rect("LOBBY", 6, 6, 18, 4),
+            rect("CARPET", 25, 14, 3, 3),
         ],
-        "decor": [
-            rect("SCREEN", 5, 4, 20, 1),
-            rect("BAR", 8, 12, 3, 1),
-            rect("BAR", 14, 12, 3, 1),
-            rect("BAR", 20, 12, 3, 1),
-            rect("BAR", 8, 18, 3, 1),
-            rect("BAR", 14, 18, 3, 1),
-            rect("BAR", 20, 18, 3, 1),
-            points("PLANT", [(4, 24), (25, 24)]),
-        ],
-        "clear": [rect("CARPET", 25, 14, 3, 3)],
         "doors": [door(27, 15, "main_resort", 3, 15, "Back to the casino floor.")],
     },
     {
@@ -580,14 +402,9 @@ MAPS_SPEC: list[dict] = [
         "rects": [
             rect("VIP", 6, 3, 18, 25),
             rect("FELT", 9, 8, 12, 11),
+            rect("VIP", 14, 1, 3, 6),
+            rect("VIP", 14, 26, 3, 3),
         ],
-        "decor": [
-            rect("SLOT", 7, 10, 1, 8),
-            rect("SLOT", 22, 10, 1, 8),
-            rect("BAR", 8, 22, 3, 1),
-            points("ROPE", [(13, 3), (17, 3)]),
-        ],
-        "clear": [rect("VIP", 14, 1, 3, 6), rect("VIP", 14, 26, 3, 3)],
         "doors": [
             door(15, 27, "main_resort", 15, 4, "Back to the main floor."),
             door(15, 2, "foundation_room", 15, 26, "Foundation Room — Noir members only.",
@@ -604,12 +421,8 @@ MAPS_SPEC: list[dict] = [
             rect("VIP", 3, 3, 24, 25),
             rect("FELT", 9, 9, 13, 10),
             rect("GLASS", 3, 3, 24, 1),
+            rect("VIP", 14, 26, 3, 3),
         ],
-        "decor": [
-            rect("BAR", 12, 6, 7, 1),
-            points("PLANT", [(5, 12), (25, 12), (5, 22), (25, 22)]),
-        ],
-        "clear": [rect("VIP", 14, 26, 3, 3)],
         "doors": [door(15, 27, "high_limit_salon", 15, 4, "Back to the high limit salon.")],
     },
     {
@@ -621,16 +434,9 @@ MAPS_SPEC: list[dict] = [
         "rects": [
             rect("LOBBY", 2, 2, 26, 26),
             rect("CARPET", 11, 5, 8, 20),
+            rect("CARPET", 14, 26, 3, 3),
+            rect("LOBBY", 14, 2, 3, 3),
         ],
-        "decor": [
-            rect("GLASS", 6, 6, 1, 6),
-            rect("GLASS", 6, 16, 1, 6),
-            rect("GLASS", 23, 6, 1, 6),
-            rect("GLASS", 23, 16, 1, 6),
-            rect("BAR", 8, 13, 2, 1),
-            rect("BAR", 20, 13, 2, 1),
-        ],
-        "clear": [rect("CARPET", 14, 26, 3, 3), rect("LOBBY", 14, 2, 3, 3)],
         "doors": [
             door(15, 27, "casino_floor_south", 3, 23, "Back to the casino floor."),
             door(15, 2, "sky_bridge", 15, 26, "Sky bridge to the convention wing."),
@@ -642,27 +448,11 @@ MAPS_SPEC: list[dict] = [
         "bgm": "lobby",
         "spawn": {"x": 15, "y": 26},
         "base": "WALL",
-        "rects": [rect("LOBBY", 11, 2, 8, 26)],
-        "decor": [
-            rect("GLASS", 11, 4, 1, 20),
-            rect("GLASS", 18, 4, 1, 20),
-            points("PLANT", [(12, 14), (17, 14), (12, 8), (17, 8), (12, 20), (17, 20)]),
-            points("LANTERN", [(12, 6), (17, 6), (12, 22), (17, 22)]),
-            points("FLOWER", [(13, 11), (16, 11), (13, 17), (16, 17)]),
-        ],
+        "rects": [rect("LOBBY", 11, 2, 8, 26), rect("LOBBY", 14, 1, 3, 3), rect("LOBBY", 14, 26, 3, 3), rect("LOBBY", 11, 13, 3, 4)],
         "signs": [
             sign(15, 26.2, "SHOPPES \u2193"),
             sign(15, 3.4, "CONVENTION \u2191"),
             sign(15, 14.5, "\u2190 LUXOR ATRIUM", **COOL_SIGN),
-        ],
-        "scatter": [
-            {"tile": "FLOWER", "mod": 7, "on": ["LOBBY"]},
-            {"tile": "LANTERN", "mod": 16, "on": ["LOBBY"]},
-        ],
-        "clear": [
-            rect("LOBBY", 14, 1, 3, 3),
-            rect("LOBBY", 14, 26, 3, 3),
-            rect("LOBBY", 11, 13, 3, 4),
         ],
         "doors": [
             door(15, 27, "mandalay_place", 15, 3, "Back down to the Shoppes."),
@@ -679,17 +469,9 @@ MAPS_SPEC: list[dict] = [
         "rects": [
             rect("LOBBY", 2, 2, 26, 26),
             rect("CARPET", 5, 6, 20, 16),
+            rect("LOBBY", 14, 26, 3, 3),
+            rect("LOBBY", 2, 14, 3, 3),
         ],
-        "decor": [
-            rect("BAR", 7, 9, 4, 1),
-            rect("BAR", 14, 9, 4, 1),
-            rect("BAR", 20, 9, 4, 1),
-            rect("BAR", 7, 15, 4, 1),
-            rect("BAR", 14, 15, 4, 1),
-            rect("BAR", 20, 15, 4, 1),
-            rect("SCREEN", 13, 4, 4, 1),
-        ],
-        "clear": [rect("LOBBY", 14, 26, 3, 3), rect("LOBBY", 2, 14, 3, 3)],
         "doors": [
             door(15, 27, "sky_bridge", 15, 3, "Back across the sky bridge."),
             door(2, 15, "ultra_arena", 26, 15, "Arena service concourse."),
@@ -704,12 +486,8 @@ MAPS_SPEC: list[dict] = [
         "rects": [
             rect("CARPET", 5, 4, 20, 24),
             rect("LOBBY", 9, 8, 12, 8),
+            rect("CARPET", 14, 26, 3, 3),
         ],
-        "decor": [
-            rect("BAR", 9, 6, 12, 1),
-            points("PLANT", [(6, 20), (23, 20), (6, 10), (23, 10)]),
-        ],
-        "clear": [rect("CARPET", 14, 26, 3, 3)],
         "doors": [door(15, 27, "main_resort", 5, 23, "Back onto the carpet.")],
     },
     {
@@ -721,12 +499,8 @@ MAPS_SPEC: list[dict] = [
         "rects": [
             rect("VIP", 4, 4, 22, 24),
             rect("GLASS", 4, 4, 22, 1),
+            rect("VIP", 14, 26, 3, 3),
         ],
-        "decor": [
-            rect("BAR", 10, 8, 10, 1),
-            points("PLANT", [(6, 14), (24, 14), (6, 22), (24, 22)]),
-        ],
-        "clear": [rect("VIP", 14, 26, 3, 3)],
         "doors": [door(15, 27, "hotel_tower", 26, 15, "Elevator back down.")],
     },
     {
@@ -739,33 +513,18 @@ MAPS_SPEC: list[dict] = [
             rect("LOBBY", 3, 3, 24, 25),
             rect("CARPET", 10, 10, 11, 12),
             rect("PATH", 14, 4, 3, 22),
-        ],
-        "decor": [
-            rect("BAR", 12, 7, 7, 1),
-            points("PLANT", [
-                (5, 6), (24, 6), (5, 24), (24, 24),
-                (7, 12), (22, 12), (8, 18), (21, 18),
-            ]),
-            points("LANTERN", [(6, 8), (23, 8), (6, 20), (23, 20)]),
-        ],
-        "signs": [
-            sign(15, 3.4, "GUEST FLOOR \u2191"),
-            sign(21, 3.4, "ROOM 24-118 \u2191"),
-            sign(8, 3.4, "VELVET LEDGER \u2191"),
-            sign(15, 26.2, "REGISTRATION \u2193", **COOL_SIGN),
-        ],
-        "scatter": [
-            {"tile": "FLOWER", "mod": 7, "on": ["LOBBY", "CARPET"]},
-            {"tile": "LANTERN", "mod": 16, "on": ["LOBBY"]},
-            {"tile": "PLANT", "mod": 13, "on": ["LOBBY"]},
-        ],
-        "clear": [
             rect("LOBBY", 14, 26, 3, 3),
             rect("LOBBY", 14, 2, 3, 3),
             rect("LOBBY", 2, 14, 3, 3),
             rect("LOBBY", 25, 14, 3, 3),
             rect("LOBBY", 20, 2, 3, 3),
             rect("LOBBY", 7, 2, 3, 3),
+        ],
+        "signs": [
+            sign(15, 3.4, "GUEST FLOOR \u2191"),
+            sign(21, 3.4, "ROOM 24-118 \u2191"),
+            sign(8, 3.4, "VELVET LEDGER \u2191"),
+            sign(15, 26.2, "REGISTRATION \u2193", **COOL_SIGN),
         ],
         "doors": [
             door(15, 27, "registration_lobby", 26, 15, "Down to registration."),
@@ -789,29 +548,15 @@ MAPS_SPEC: list[dict] = [
             rect("CARPET", 6, 6, 18, 16),
             rect("PATH", 14, 4, 2, 22),
             rect("FELT", 10, 10, 10, 6),
-        ],
-        "decor": [
-            rect("BAR", 8, 8, 14, 1),
-            rect("SCREEN", 4, 4, 1, 8),
-            rect("SCREEN", 25, 4, 1, 8),
-            rect("SLOT", 12, 8, 1, 1),
-            points("PLANT", [(5, 5), (24, 5), (5, 24), (24, 24), (9, 12), (20, 12)]),
-            points("LANTERN", [(7, 9), (22, 9), (11, 20), (18, 20), (15, 7)]),
+            rect("VIP", 14, 25, 3, 3),
+            rect("CARPET", 14, 8, 3, 3),
+            rect("FELT", 13, 12, 4, 3),
         ],
         "signs": [
             sign(15, 5.4, "VELVET LEDGER"),
             sign(15, 25.4, "TOWER \u2193", **COOL_SIGN),
             sign(8, 9.5, "BOTTLE SERVICE"),
             sign(22, 9.5, "PRIVATE FELT"),
-        ],
-        "scatter": [
-            {"tile": "FLOWER", "mod": 9, "on": ["VIP", "CARPET"]},
-            {"tile": "LANTERN", "mod": 14, "on": ["VIP"]},
-        ],
-        "clear": [
-            rect("VIP", 14, 25, 3, 3),
-            rect("CARPET", 14, 8, 3, 3),
-            rect("FELT", 13, 12, 4, 3),
         ],
         "doors": [
             door(15, 27, "hotel_tower", 8, 4, "Back to the tower elevators."),
@@ -832,13 +577,12 @@ MAPS_SPEC: list[dict] = [
             rect("PATH", 14, 3, 2, 24),
             rect("LOBBY", 11, 12, 3, 4),
             rect("LOBBY", 16, 12, 3, 4),
-        ],
-        "decor": [
-            points("PLANT", [
-                (10, 8), (19, 8), (10, 22), (19, 22), (6, 15), (24, 12),
-                (11, 5), (18, 5), (11, 18), (18, 18),
-            ]),
-            points("LANTERN", [(10, 11), (19, 11), (10, 19), (19, 19), (7, 13), (23, 13)]),
+            rect("CARPET", 14, 1, 3, 3),
+            rect("CARPET", 6, 1, 3, 3),
+            rect("CARPET", 22, 1, 3, 3),
+            rect("CARPET", 2, 14, 3, 3),
+            rect("CARPET", 25, 14, 3, 3),
+            rect("CARPET", 14, 26, 3, 3),
         ],
         "signs": [
             sign(15, 26.2, "ELEVATORS \u2193"),
@@ -847,19 +591,6 @@ MAPS_SPEC: list[dict] = [
             sign(24.5, 14.5, "SUITE WING \u2192"),
             sign(7, 5.5, "24-112"),
             sign(23, 5.5, "24-124"),
-        ],
-        "scatter": [
-            {"tile": "FLOWER", "mod": 6, "on": ["CARPET", "LOBBY"]},
-            {"tile": "LANTERN", "mod": 14, "on": ["CARPET"]},
-            {"tile": "PLANT", "mod": 12, "on": ["CARPET"]},
-        ],
-        "clear": [
-            rect("CARPET", 14, 1, 3, 3),
-            rect("CARPET", 6, 1, 3, 3),
-            rect("CARPET", 22, 1, 3, 3),
-            rect("CARPET", 2, 14, 3, 3),
-            rect("CARPET", 25, 14, 3, 3),
-            rect("CARPET", 14, 26, 3, 3),
         ],
         "doors": [
             door(15, 27, "hotel_tower", 15, 4, "Back to the elevators."),
@@ -881,22 +612,8 @@ MAPS_SPEC: list[dict] = [
             rect("LOBBY", 8, 20, 6, 6),
             rect("PATH", 14, 8, 2, 18),
             rect("VIP", 17, 20, 5, 5),
+            rect("CARPET", 14, 26, 3, 3),
         ],
-        "decor": [
-            rect("BAR", 9, 10, 3, 1),
-            rect("SCREEN", 18, 10, 3, 1),
-            rect("BAR", 16, 14, 5, 3),
-            rect("BAR", 9, 22, 3, 1),
-            points("PLANT", [(21, 24), (8, 8), (21, 8), (8, 18), (20, 18)]),
-            points("LANTERN", [(10, 12), (19, 12), (12, 24)]),
-            points("FLOWER", [(9, 16), (11, 16), (18, 22)]),
-        ],
-        "scatter": [
-            {"tile": "FLOWER", "mod": 5, "on": ["CARPET", "LOBBY", "VIP"]},
-            {"tile": "LANTERN", "mod": 13, "on": ["CARPET"]},
-            {"tile": "PLANT", "mod": 11, "on": ["CARPET"]},
-        ],
-        "clear": [rect("CARPET", 14, 26, 3, 3)],
         "doors": [door(15, 27, "guest_corridor", 15, 4, "Back into the corridor.")],
     },
     {
@@ -910,21 +627,6 @@ MAPS_SPEC: list[dict] = [
             rect("VIP", 8, 8, 14, 14),
             rect("PATH", 14, 4, 2, 22),
             rect("PATH", 4, 14, 22, 2),
-        ],
-        "decor": [
-            points("PLANT", [
-                (5, 5), (24, 5), (5, 24), (24, 24), (14, 5), (15, 24),
-                (7, 10), (22, 10), (7, 19), (22, 19),
-            ]),
-            points("LANTERN", [(6, 8), (23, 8), (6, 21), (23, 21)]),
-            rect("BAR", 12, 12, 6, 1),
-        ],
-        "scatter": [
-            {"tile": "FLOWER", "mod": 7, "on": ["LOBBY", "VIP"]},
-            {"tile": "LANTERN", "mod": 16, "on": ["LOBBY"]},
-            {"tile": "PLANT", "mod": 12, "on": ["LOBBY"]},
-        ],
-        "clear": [
             rect("LOBBY", 25, 14, 3, 3),
             rect("LOBBY", 14, 1, 3, 3),
             rect("LOBBY", 14, 26, 3, 3),
@@ -948,23 +650,8 @@ MAPS_SPEC: list[dict] = [
             rect("PATH", 8, 19, 14, 1),
             rect("PATH", 8, 10, 1, 9),
             rect("PATH", 21, 10, 1, 9),
+            rect("SPA", 14, 1, 3, 4),
         ],
-        "decor": [
-            points("PLANT", [
-                (5, 6), (24, 6), (5, 22), (24, 22),
-                (6, 12), (23, 12), (6, 17), (23, 17),
-            ]),
-            points("LANTERN", [(7, 8), (22, 8), (7, 20), (22, 20)]),
-            points("ROCK", [(10, 9), (19, 9), (10, 19), (19, 19)]),
-            rect("BAR", 12, 24, 6, 1),
-        ],
-        "scatter": [
-            {"tile": "FLOWER", "mod": 6, "on": ["SPA"]},
-            {"tile": "PLANT", "mod": 10, "on": ["SPA"]},
-            {"tile": "ROCK", "mod": 15, "on": ["SPA"]},
-            {"tile": "LANTERN", "mod": 18, "on": ["SPA"]},
-        ],
-        "clear": [rect("SPA", 14, 1, 3, 4)],
         "doors": [door(15, 2, "delano_wing", 15, 26, "Back up to the Delano wing.")],
     },
     {
@@ -987,24 +674,6 @@ MAPS_SPEC: list[dict] = [
             rect("PATH", 22, 14, 6, 3),
             rect("PATH", 14, 2, 3, 7),
             rect("PATH", 14, 21, 3, 7),
-        ],
-        "decor": [
-            points("PLANT", [
-                (5, 5), (24, 5), (5, 24), (24, 24),
-                (7, 8), (22, 8), (7, 21), (22, 21),
-            ]),
-            points("LANTERN", [(8, 7), (21, 7), (8, 22), (21, 22)]),
-            points("ROCK", [(6, 6), (23, 6), (6, 23), (23, 23)]),
-            rect("BAR", 12, 25, 6, 1),
-        ],
-        "scatter": [
-            {"tile": "FLOWER", "mod": 5, "on": ["SAND", "AQUA"]},
-            {"tile": "PLANT", "mod": 11, "on": ["SAND"]},
-            {"tile": "ROCK", "mod": 19, "on": ["SAND"]},
-            {"tile": "LANTERN", "mod": 21, "on": ["SAND"], "bounds": {"x": 4, "y": 4, "w": 22, "h": 22}},
-        ],
-        "clear": [
-            # Spines kept clear so doors, NPCs, and the wave-pool trigger stay reachable.
             rect("PATH", 14, 1, 3, 28),
             rect("PATH", 2, 14, 26, 3),
             rect("SAND", 14, 21, 3, 3),
@@ -1035,24 +704,8 @@ MAPS_SPEC: list[dict] = [
             rect("AQUA", 18, 5, 7, 1),
             rect("AQUA", 5, 24, 7, 1),
             rect("AQUA", 18, 24, 7, 1),
+            rect("SAND", 2, 14, 3, 3),
         ],
-        "decor": [
-            rect("BAR", 13, 13, 4, 2),
-            rect("BAR", 5, 12, 2, 1),
-            rect("BAR", 23, 12, 2, 1),
-            points("PLANT", [
-                (14, 4), (14, 25), (4, 14), (25, 14),
-                (8, 4), (21, 4), (8, 25), (21, 25),
-            ]),
-            points("LANTERN", [(12, 6), (17, 6), (12, 23), (17, 23), (4, 16), (25, 16)]),
-        ],
-        "scatter": [
-            {"tile": "PLANT", "mod": 8, "on": ["SAND"]},
-            {"tile": "FLOWER", "mod": 5, "on": ["SAND", "AQUA"]},
-            {"tile": "ROCK", "mod": 15, "on": ["SAND"]},
-            {"tile": "LANTERN", "mod": 18, "on": ["SAND"]},
-        ],
-        "clear": [rect("SAND", 2, 14, 3, 3)],
         "doors": [door(2, 15, "mandalay_beach", 26, 15, "Back to the wave pool.")],
     },
     {
@@ -1069,23 +722,9 @@ MAPS_SPEC: list[dict] = [
             rect("PATH", 9, 8, 1, 8),
             rect("PATH", 21, 8, 1, 8),
             rect("LOBBY", 12, 18, 7, 4),
+            rect("SAND", 14, 1, 3, 4),
+            rect("SAND", 25, 14, 3, 3),
         ],
-        "decor": [
-            rect("BAR", 6, 22, 6, 1),
-            rect("BAR", 18, 22, 6, 1),
-            points("PLANT", [
-                (4, 5), (25, 5), (4, 25), (25, 25),
-                (7, 10), (22, 10), (8, 18), (21, 18),
-            ]),
-            points("LANTERN", [(9, 6), (20, 6), (9, 17), (20, 17), (5, 20), (24, 20)]),
-        ],
-        "scatter": [
-            {"tile": "PLANT", "mod": 8, "on": ["SAND"]},
-            {"tile": "FLOWER", "mod": 5, "on": ["SAND", "LOBBY"]},
-            {"tile": "LANTERN", "mod": 16, "on": ["SAND"]},
-            {"tile": "ROCK", "mod": 18, "on": ["SAND"]},
-        ],
-        "clear": [rect("SAND", 14, 1, 3, 4), rect("SAND", 25, 14, 3, 3)],
         "doors": [
             door(15, 2, "mandalay_beach", 15, 26, "Back to the beach."),
             door(27, 15, "rave_stage", 15, 26, "The rave stage, after dark."),
@@ -1101,20 +740,8 @@ MAPS_SPEC: list[dict] = [
             rect("STAGE", 3, 3, 24, 25),
             rect("SAND", 10, 20, 11, 8),
             rect("PATH", 13, 18, 5, 3),
+            rect("SAND", 14, 26, 3, 3),
         ],
-        "decor": [
-            rect("SCREEN", 8, 5, 14, 1),
-            rect("BAR", 5, 12, 2, 4),
-            rect("BAR", 23, 12, 2, 4),
-            points("LANTERN", [(8, 19), (21, 19), (11, 22), (18, 22)]),
-            points("PLANT", [(10, 21), (19, 21)]),
-        ],
-        "scatter": [
-            {"tile": "FLOWER", "mod": 6, "on": ["SAND"]},
-            {"tile": "LANTERN", "mod": 14, "on": ["SAND"]},
-            {"tile": "PLANT", "mod": 10, "on": ["SAND"]},
-        ],
-        "clear": [rect("SAND", 14, 26, 3, 3)],
         "doors": [door(15, 27, "beach_club", 26, 15, "Back to the beach club.")],
     },
     {
@@ -1127,11 +754,9 @@ MAPS_SPEC: list[dict] = [
             rect("AQUA", 2, 11, 26, 8),
             rect("WATER", 4, 11, 22, 2),
             rect("WATER", 4, 17, 22, 2),
+            rect("AQUA", 25, 14, 3, 3),
+            rect("AQUA", 2, 14, 3, 3),
         ],
-        "decor": [
-            points("PLANT", [(6, 14), (14, 14), (22, 14)]),
-        ],
-        "clear": [rect("AQUA", 25, 14, 3, 3), rect("AQUA", 2, 14, 3, 3)],
         "doors": [
             door(27, 15, "mandalay_beach", 3, 15, "Back to the pool deck."),
             door(2, 15, "shark_reef", 26, 15, "Into the exhibit hall."),
@@ -1148,19 +773,8 @@ MAPS_SPEC: list[dict] = [
             rect("WATER", 8, 7, 15, 12),
             rect("PATH", 7, 6, 17, 1),
             rect("PATH", 7, 19, 17, 1),
+            rect("AQUA", 25, 14, 3, 3),
         ],
-        "decor": [
-            points("PLANT", [(7, 8), (7, 17), (23, 8), (23, 17), (5, 12), (24, 12)]),
-            points("LANTERN", [(8, 6), (21, 6), (8, 19), (21, 19)]),
-            rect("SCREEN", 13, 23, 4, 1),
-        ],
-        "scatter": [
-            {"tile": "PLANT", "mod": 11, "on": ["AQUA"]},
-            {"tile": "ROCK", "mod": 14, "on": ["AQUA"]},
-            {"tile": "LANTERN", "mod": 18, "on": ["AQUA"]},
-            {"tile": "FLOWER", "mod": 9, "on": ["AQUA"]},
-        ],
-        "clear": [rect("AQUA", 25, 14, 3, 3)],
         "doors": [door(27, 15, "reef_tunnel", 3, 15, "Back through the tunnel.")],
     },
     {
@@ -1172,13 +786,9 @@ MAPS_SPEC: list[dict] = [
         "rects": [
             rect("CARPET", 4, 4, 22, 24),
             rect("STAGE", 9, 6, 13, 8),
+            rect("CARPET", 14, 26, 3, 3),
+            rect("CARPET", 2, 14, 3, 3),
         ],
-        "decor": [
-            rect("BAR", 5, 22, 4, 1),
-            rect("BAR", 21, 22, 4, 1),
-            rect("SCREEN", 12, 5, 7, 1),
-        ],
-        "clear": [rect("CARPET", 14, 26, 3, 3), rect("CARPET", 2, 14, 3, 3)],
         "doors": [
             door(15, 27, "casino_floor_south", 26, 23, "Back to the casino."),
             door(2, 15, "hob_green_room", 26, 15, "Green room — badge only.",
@@ -1191,13 +801,7 @@ MAPS_SPEC: list[dict] = [
         "bgm": "secret",
         "spawn": {"x": 26, "y": 15},
         "base": "WALL",
-        "rects": [rect("CARPET", 6, 8, 18, 14)],
-        "decor": [
-            rect("BAR", 9, 11, 5, 1),
-            rect("BAR", 17, 11, 5, 1),
-            points("PLANT", [(7, 20), (22, 20)]),
-        ],
-        "clear": [rect("CARPET", 24, 14, 4, 3)],
+        "rects": [rect("CARPET", 6, 8, 18, 14), rect("CARPET", 24, 14, 4, 3)],
         "doors": [door(27, 15, "house_of_blues", 3, 15, "Back to the stage.")],
     },
     {
@@ -1209,14 +813,9 @@ MAPS_SPEC: list[dict] = [
         "rects": [
             rect("LOBBY", 2, 2, 26, 26),
             rect("FELT", 8, 8, 15, 12),
+            rect("LOBBY", 14, 26, 3, 3),
+            rect("LOBBY", 25, 14, 3, 3),
         ],
-        "decor": [
-            rect("SCREEN", 9, 6, 4, 1),
-            rect("SCREEN", 18, 6, 4, 1),
-            rect("BAR", 4, 23, 5, 1),
-            rect("BAR", 21, 23, 5, 1),
-        ],
-        "clear": [rect("LOBBY", 14, 26, 3, 3), rect("LOBBY", 25, 14, 3, 3)],
         "doors": [
             door(15, 27, "casino_floor_south", 26, 7, "Back to the casino floor."),
             door(27, 15, "convention_center", 3, 15, "Convention concourse."),
@@ -1231,13 +830,8 @@ MAPS_SPEC: list[dict] = [
         "rects": [
             rect("CARPET", 12, 4, 6, 24),
             rect("CARPET", 4, 12, 22, 5),
+            rect("CARPET", 14, 26, 3, 3),
         ],
-        "decor": [
-            rect("BAR", 5, 14, 2, 1),
-            rect("BAR", 23, 14, 2, 1),
-            rect("SCREEN", 14, 5, 2, 1),
-        ],
-        "clear": [rect("CARPET", 14, 26, 3, 3)],
         "doors": [door(15, 27, "main_resort", 15, 3, "Slip back onto the floor.")],
     },
 ]

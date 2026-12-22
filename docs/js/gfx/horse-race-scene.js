@@ -326,7 +326,7 @@ class RaceStage {
       this.glide([-H - Math.sin(a + 0.22) * inside, 5.4, -Math.cos(a + 0.22) * inside], [p.x, 1.2, p.z], dt, 6, wide ? 25 : 38);
     } else if (shot === "headon") {
       const far = trackPoint(lead - 3, lane);
-      this.glide([F + 16, 3.4, R + 3.4], [far.x, 1.3, far.z], dt, 5, lerp(5, wide ? 15 : 22, ease((lead - STRETCH_AT + 30) / 90)));
+      this.glide([F + 16, 3.4, R + 3.4], [far.x, 1.3, far.z], dt, 5, lerp(4.4, wide ? 14 : 21, ease((lead - STRETCH_AT + 30) / 90)));
     } else if (shot === "drive") {
       this.glide([p.x + 6, 1.7, R + 15], [p.x + 0.8, 1.6, p.z], dt, 9, wide ? 38 : 56);
     } else if (shot === "wire") {

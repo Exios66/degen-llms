@@ -1590,7 +1590,7 @@ defineProp("hotelCurio", (p, { w = 2.6 }) => {
   p.block(w, 0.5, 0.66, { ...white, bevel: 0.04 });
   p.mirror((s) => drawer(p, s * w * 0.245, 0.27, 0.33, w / 2 - 0.12, 0.34, 0xe6dfd2));
   p.grounding = 0;
-  tile(p, w - 0.1, 1.72, 0.03, { at: [0, 1.36, -0.27], color: 0x1c5a68, grad: 0x7ae0d8, mat: "glow", boost: 0.7 });
+  tile(p, w - 0.1, 1.72, 0.03, { at: [0, 1.36, -0.27], color: 0x103c48, grad: 0x3aa49e, mat: "glow", boost: 0.65 });
   for (let i = 0; i <= 3; i += 1) p.block(0.07, 1.8, 0.08, { at: [-w / 2 + 0.04 + (i / 3) * (w - 0.08), 0.5, 0.27], ...PALE_GOLD, bevel: 0.015, seg: 1 });
   p.mirror((s) => p.block(0.07, 1.8, 0.62, { at: [s * (w / 2 - 0.035), 0.5, 0], ...white, bevel: 0.015 }));
   [0.52, 1.1, 1.68].forEach((y, r) => {
@@ -1601,8 +1601,8 @@ defineProp("hotelCurio", (p, { w = 2.6 }) => {
   p.box(w + 0.12, 0.03, 0.76, { at: [0, 2.28, 0], ...PALE_GOLD, bevel: 0.008 });
   p.extrude([[-0.6, 0], [0.6, 0], [0.3, 0.16], [0, 0.24], [-0.3, 0.16]], 0.2, { at: [0, 2.44, 0], ...PALE_GOLD, bevel: 0.02 });
   strip(p, w - 0.2, 0.02, 0.03, [0, 2.24, 0.2], 0xfff0d0, 1.7);
-  tile(p, w - 0.1, 1.72, 0.015, { at: [0, 1.38, 0.29], color: 0xe0fffa, mat: "glass" });
-  p.light({ at: [0, 1.6, 1.1], color: 0x8ff0e8, intensity: 6, distance: 5, halo: 3.4, haloAlpha: 0.22 });
+  tile(p, w - 0.1, 1.72, 0.015, { at: [0, 1.38, 0.29], color: 0x2c6a6c, mat: "glass" });
+  p.light({ at: [0, 1.6, 1.1], color: 0x8ff0e8, intensity: 3.5, distance: 5, halo: 3.4, haloAlpha: 0.1 });
 }, { solid: [2.6, 0.8] });
 
 /** White marble chimneypiece filled with candles instead of a fire, under a sunburst mirror. */
@@ -1688,6 +1688,31 @@ defineProp("hotelEndlessCarpet", (p, { w = 13, d = 13 }) => {
   });
 });
 
+/** Pale book-matched marble in metre-and-a-half slabs, laid over a floor. */
+defineProp("hotelPaleMarble", (p, { w = 13, d = 13 }) => {
+  p.shadow = false;
+  p.picture(w, d, {
+    key: `pale-marble-${w}-${d}`, at: [0, 0.008, 0], rot: [-Math.PI / 2, 0, 0], res: 1536, lit: true, finish: { roughness: 0.3 },
+    draw: (ctx, cw, ch) => {
+      const rand = seeded("carrara"); const s = (cw / w) * 1.625;
+      for (let y = 0, row = 0; y < ch - 1; y += s, row += 1) for (let x = 0, col = 0; x < cw - 1; x += s, col += 1) {
+        const v = 196 + rand() * 12;
+        ctx.save(); ctx.beginPath(); ctx.rect(x, y, s, s); ctx.clip();
+        ctx.fillStyle = `rgb(${v}, ${v}, ${v + 3})`; ctx.fillRect(x, y, s, s);
+        ctx.translate(x + s / 2, y + s / 2); ctx.scale(col % 2 ? -1 : 1, row % 2 ? -1 : 1);
+        for (let i = 0; i < 7; i += 1) {
+          let px = -s * 0.6; let py = (rand() - 0.7) * s * 1.6;
+          ctx.strokeStyle = i % 3 ? "rgba(120,126,140,0.22)" : "rgba(190,160,110,0.3)"; ctx.lineWidth = s * (i % 3 ? 0.006 + rand() * 0.03 : 0.005); ctx.beginPath(); ctx.moveTo(px, py);
+          for (let k = 0; k < 14; k += 1) { px += s * 0.1; py += s * (0.03 + rand() * 0.1); ctx.lineTo(px, py); }
+          ctx.stroke();
+        }
+        ctx.restore();
+        ctx.strokeStyle = "rgba(110,108,112,0.4)"; ctx.lineWidth = s * 0.008; ctx.strokeRect(x, y, s, s);
+      }
+    },
+  });
+});
+
 /** Oversized floor lamp. */
 defineProp("hotelGiantLamp", (p, { h = 2.3, c = 0xffe4bc }) => {
   p.lathe([[0.001, 0], [0.3, 0], [0.3, 0.04], [0.1, 0.12], [0.06, 0.3], [0.13, 0.5], [0.05, 0.72], [0.035, h * 0.6], [0.09, h * 0.64], [0.02, h * 0.7], [0.001, h * 0.7]], { color: 0xdcd4c6, mat: "gloss", seg: 22 });
@@ -1701,7 +1726,7 @@ defineProp("hotelGiantLamp", (p, { h = 2.3, c = 0xffe4bc }) => {
 defineProp("hotelOrchids", (p, { c = 0xf8f2f8, lip = 0xd0407c, pot = 0xd8d0c2 }) => {
   p.lathe([[0.001, 0], [0.2, 0], [0.24, 0.05], [0.34, 0.5], [0.36, 0.62], [0.31, 0.62], [0.001, 0.56]], { color: pot, mat: "gloss", seg: 26 });
   ring(p, 0.35, 0.61, 0.018);
-  leaves(p, 11, 0.6, { at: [0, 0.6, 0], width: 0.12, lift: 0.8 });
+  leaves(p, 8, 0.52, { at: [0, 0.6, 0], width: 0.1, lift: 1.05 });
   p.radial(8, 0.12, (i) => orchid(p, 0, 0.6, 0, { h: 0.72 + (i % 3) * 0.12, reach: 0.32, c, lip, n: 7, s: 1.1 }));
 }, { solid: [0.8, 0.8] });
 
@@ -1887,8 +1912,27 @@ defineProp("hotelPoolSpout", (p, { w = 3, hot = true }) => {
   p.mirror((s) => { for (let i = 0; i < 3; i += 1) candle(p, s * (w / 2 - 0.2 - i * 0.13), 1.025, (i % 2) * 0.12 - 0.05, 0.1 + i * 0.05, 0.045); });
   if (hot) for (let i = 0; i < 9; i += 1) p.halo({ at: [(p.rand() - 0.5) * (w + 1), 0.3 + p.rand() * 0.9, 0.9 + p.rand() * 4], color: 0xffe8d0, size: 2.4, alpha: 0.08 });
   else for (let i = 0; i < 12; i += 1) slab(p, 0.12, 0.09, 0.12, { at: [(p.rand() - 0.5) * w * 0.4, 1.06 + (i > 7 ? 0.07 : 0), (p.rand() - 0.5) * 0.24], rot: [i, i * 2, 0], color: 0xd8f4ff, mat: "gloss", bevel: 0.02 });
-  p.light({ at: [0, 1.2, 2.4], color: hot ? 0xff9a5a : 0x5ac8ff, intensity: 7, distance: 5.5, halo: 5, haloAlpha: 0.16 });
+  p.light({ at: [0, 2.9, 2.6], color: hot ? 0xff9a5a : 0x5ac8ff, intensity: 6, distance: 6, halo: 0 });
+  p.halo({ at: [0, 0.6, 1.4], color: hot ? 0xff9a5a : 0x5ac8ff, size: 5, alpha: 0.14 });
 }, { solid: [3, 0.6] });
+
+/** Mosaic skirting for the inside of a pool, origin at its centre. */
+defineProp("hotelPoolLiner", (p, { w = 5, d = 9 }) => {
+  p.shadow = false; p.grounding = 0;
+  const lined = { color: 0x2c8c94, grad: 0x8ad8d0, mat: "gloss" };
+  p.mirror((s) => { tile(p, 0.05, 0.46, d, { at: [s * (w / 2 - 0.02), -0.2, 0], ...lined }); tile(p, w, 0.46, 0.05, { at: [0, -0.2, s * (d / 2 - 0.02)], ...lined }); });
+});
+
+/** Teak and paper lanterns in three heights. */
+defineProp("hotelLanterns", (p, { c = 0xffc880 }) => {
+  for (const [x, z, h] of [[-0.12, -0.16, 0.95], [0.24, 0.02, 0.62], [-0.18, 0.24, 0.38]]) {
+    const w = 0.26;
+    tile(p, w - 0.04, h - 0.1, w - 0.04, { at: [x, h / 2, z], color: c, grad: 0xfff0cc, mat: "glow", boost: 0.95 });
+    for (const y of [0.03, h * 0.5, h]) slab(p, w + (y === h ? 0.06 : 0), y === h * 0.5 ? 0.02 : 0.05, w + (y === h ? 0.06 : 0), { at: [x, y, z], color: TEAK, mat: "gloss" });
+    for (const i of [-1, 1]) for (const k of [-1, 1]) tile(p, 0.03, h, 0.03, { at: [x + i * w / 2, h / 2, z + k * w / 2], color: TEAK, mat: "gloss" });
+  }
+  p.halo({ at: [0, 0.5, 0.1], color: c, size: 2.8, alpha: 0.24 });
+}, { solid: [0.8, 0.8] });
 
 /** Boulders, ferns and a glowing orb for a pool corner. */
 defineProp("hotelPoolRocks", (p, { glow = 0xffb868 }) => {

@@ -1,7 +1,7 @@
 /** The roulette table: a wheel that shows the drawn number, and a felt you bet on with chips. */
 import { track } from "../achievements.js";
 import { teardownHostedView } from "../activity-teardown.js";
-import { fmtChips, signedChips } from "../core.js";
+import { fmtChips } from "../core.js";
 import { SPOTS, appendSpinHistory, layoutProblem, settleSpin, spinWheel, wheelColor } from "../roulette.js";
 import { isSalonVenue } from "../salon-exclusives.js";
 import { getSetting } from "../settings.js";
@@ -10,7 +10,7 @@ import { openModal } from "./dialogs.js";
 import { celebrate, dealerSpot, gameTop, liveScreen, oddsButton, winSize } from "./table-kit.js";
 import { createFlatWheel } from "./wheel-2d.js";
 import {
-  betChip, brokeNote, clubPace, createTray, leaveButton, limitsText, primaryButton, saveQuietly, showChips, tableDock, tableKeys, tableMinimum,
+  betChip, brokeNote, clubPace, createReadout, createTray, leaveButton, limitsText, primaryButton, saveQuietly, showChips, tableDock, tableKeys, tableMinimum,
   toolButton, wireFelt,
 } from "./wheel-dice-kit.js";
 import { createClipView } from "./wheel-dice-view.js";
@@ -75,7 +75,6 @@ export function buildRouletteRenderers(ctx) {
     const broke = el("div");
     const recent = el("div", { className: "rl-recent" });
     const notes = el("div");
-    const sitting = el("p", { className: "wd-sitting" });
 
     // ── Placing bets ──────────────────────────────────────────────────────
     const felt = createFelt();
@@ -236,7 +235,7 @@ export function buildRouletteRenderers(ctx) {
 
     // ── Drawing the state ─────────────────────────────────────────────────
     const go = primaryButton("Spin", () => spin());
-    const readout = el("p", { className: "wd-readout" });
+    const readout = createReadout("spin");
     const tools = {
       undo: toolButton("undo", "Undo", "Z", undo),
       clear: toolButton("clear", "Clear", "C", clear),
@@ -255,13 +254,12 @@ export function buildRouletteRenderers(ctx) {
         : Object.entries(table.bets).map(([id, amount]) => ({ id, node: betChip(amount) })));
       felt.mark(table.lastNumber);
       tray.refresh(wallet.balance);
-      readout.replaceChildren("On the felt ", el("strong", { textContent: fmtChips(total) }));
+      readout.show(total, table.sessionNet, table.spins);
       tools.undo.disabled = !table.undo.length;
       tools.clear.disabled = tools.lift.disabled = !total;
       tools.rebet.disabled = !table.lastBets || Boolean(total);
       tools.double.disabled = !total && !table.lastBets;
       go.setLabel(!total && table.lastBets && sum(table.lastBets) <= wallet.balance ? "Rebet and spin" : "Spin");
-      sitting.textContent = table.spins ? `This sitting: ${signedChips(table.sessionNet)} over ${table.spins} spin${table.spins === 1 ? "" : "s"}` : "";
       broke.replaceChildren(...(wallet.balance < min ? [brokeNote(ctx, min)] : []));
       recent.replaceChildren(...(table.history.length
         ? [...table.history.slice(0, 16).map((h, i) => pocket(h.number, i ? "" : "is-new")),
@@ -272,16 +270,14 @@ export function buildRouletteRenderers(ctx) {
     const leave = () => { teardownHostedView(ctx, "roulette"); ctx.goBack(); };
     const root = el("div", { className: "game roulette" }, [
       gameTop(rules.laPartage ? "French roulette" : "Roulette", {
-        limits: limitsText(min), extras: [oddsButton("roulette", rules), leaveButton(leave)],
+        limits: limitsText(min), extras: [dealer, oddsButton("roulette", rules), leaveButton(leave)],
       }),
       notes,
       el("div", { className: "rl-room" }, [
-        el("div", { className: "rl-side" }, [wheel.node, dealer]),
+        el("div", { className: "rl-side" }, [wheel.node, el("div", { className: "rl-news" }, [result, detail, broke])]),
         el("div", { className: "rl-main" }, [
-          el("div", { className: "rl-news" }, [result, detail, broke]),
           recent,
           el("div", { className: "game__felt rl-felt", "data-felt": getSetting("felt") }, [felt.node, info, racetrack]),
-          sitting,
         ]),
       ]),
       tableDock({ tray, readout, tools: Object.values(tools), primary: go }),

@@ -3,6 +3,7 @@ import { refundSportsbookOpen, refundSlips } from "./pendingRefunds.js";
 import { takeDownAll } from "./craps.js";
 import { settlePendingLottery } from "./lottery.js";
 import { standUp } from "./ui/slot-play.js";
+import { cashOut } from "./holdem/bankroll.js";
 
 /**
  * Run activity-specific refunds and session stats before forcibly closing a hosted view.
@@ -58,16 +59,13 @@ export function teardownHostedView(ctx, viewName, helpers = {}) {
       break;
     }
     case "blackjack-play": {
-      // Leaving a hosted table mid-hand abandons the game object; settle the
-      // recorded net once and drop it so the next encounter starts clean.
+      // Chips are staked before the cards come out, so a table closed in the
+      // middle of a hand stands on what is there and plays it to the end.
       const game = runtime.blackjackGame;
       if (game) {
-        if (game.phase === "complete" && !game.roundOverEarly) {
-          runtime.blackjackSessionNet += game.humanNet;
-        }
-        recordActivityResult?.("blackjack", runtime.blackjackSessionNet, 1);
+        if (!["idle", "betting", "complete"].includes(game.phase)) game.standAndSettle();
+        if (game.handsPlayed) recordActivityResult?.("blackjack", game.sessionNet, game.handsPlayed);
         runtime.blackjackGame = null;
-        runtime.blackjackSessionNet = 0;
       }
       clearActivityVisit?.("blackjack");
       break;
@@ -77,12 +75,8 @@ export function teardownHostedView(ctx, viewName, helpers = {}) {
       // must cash it out or the guest loses every chip still on the felt.
       const holdem = runtime.holdem;
       if (holdem?.table) {
-        const cash = holdem.table.human.stack;
-        if (cash > 0) {
-          session.wallet.credit(cash, "holdem", "Hold'em leave — table stack returned");
-        }
-        holdem.sessionNet = cash - holdem.buyIn;
-        recordActivityResult?.("holdem", holdem.sessionNet, holdem.hands ?? 0);
+        const net = cashOut(session, holdem, "Hold'em: table stack returned");
+        if (holdem.hands || net) recordActivityResult?.("holdem", net, holdem.hands ?? 0);
         runtime.holdem = null;
       }
       session.holdemEscrow = 0;

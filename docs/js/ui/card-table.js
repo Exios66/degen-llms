@@ -3,7 +3,7 @@ import { fmtChips, saveSlot } from "../core.js";
 import { pace, reducedMotion } from "../settings.js";
 import { sfx } from "../sound.js";
 import { modalOpen } from "./dialogs.js";
-import { cardBackUrl, createPlayingCardEl } from "./playing-cards.js";
+import { createPlayingCardEl } from "./playing-cards.js";
 import { el } from "./shell.js";
 import { chipEl, chipPile, chipsFor } from "./table-kit.js";
 
@@ -105,11 +105,6 @@ export function sendChips(pacer, layer, from, to, amount, { ms = 460, size = 28,
 
 /** Chips resting on the felt with their total, or an empty spot. */
 export const restingChips = (amount, size = 34) => (amount ? chipPile(amount, { size }) : null);
-
-/** Backs of undealt cards, for a shoe or a deck. */
-export function cardBackStack(count) {
-  return Array.from({ length: count }, (_, i) => el("img", { src: cardBackUrl(), alt: "", draggable: "false", style: `--i:${i}` }));
-}
 
 /** A round portrait of somebody at the table. */
 export function guestPortrait(look, { size = 96, turn = 0 } = {}) {

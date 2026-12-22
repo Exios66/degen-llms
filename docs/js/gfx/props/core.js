@@ -5,22 +5,22 @@ import { FONT_DISPLAY, PAL, css, defineProp } from "../kit.js";
 defineProp("doorway", (p, { c = PAL.goldLight, gate = false }) => {
   p.grounding = 0.15;
   p.picture(1.5, 2.3, {
-    key: `doorglow-${c}`, at: [0, 1.17, 0.03], boost: 1.15, res: 128,
+    key: `doorglow-${c}`, at: [0, 1.17, 0.03], boost: 0.82, res: 128,
     draw: (ctx, w, h) => {
       const g = ctx.createLinearGradient(0, 0, 0, h);
-      g.addColorStop(0, css(c)); g.addColorStop(0.5, "#fff3d8"); g.addColorStop(1, css(c));
+      g.addColorStop(0, css(c)); g.addColorStop(0.5, "#ffdfa8"); g.addColorStop(1, css(c));
       ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
       ctx.fillStyle = "rgba(40,16,10,0.55)"; ctx.fillRect(0, h * 0.78, w, h * 0.22);
-      ctx.fillStyle = "rgba(255,255,255,0.35)"; ctx.fillRect(w * 0.47, 0, w * 0.06, h);
+      ctx.fillStyle = "rgba(255,255,255,0.16)"; ctx.fillRect(w * 0.47, 0, w * 0.06, h);
     },
   });
   p.mirror((s) => {
     p.block(0.2, 2.5, 0.24, { at: [s * 0.86, 0, 0.1], color: PAL.goldDeep, grad: PAL.gold, mat: "metal", bevel: 0.03 });
     p.block(0.3, 0.16, 0.34, { at: [s * 0.86, 0, 0.12], color: PAL.gold, mat: "metal" });
-    p.box(0.05, 2.1, 0.04, { at: [s * 0.72, 1.12, 0.1], color: c, mat: "glow", boost: 1.7, bevel: 0 });
+    p.box(0.05, 2.1, 0.04, { at: [s * 0.72, 1.12, 0.1], color: c, mat: "glow", boost: 1.35, bevel: 0 });
   });
   p.box(2.1, 0.3, 0.34, { at: [0, 2.54, 0.12], color: PAL.gold, mat: "metal", bevel: 0.05 });
-  p.box(1.4, 0.05, 0.05, { at: [0, 2.32, 0.12], color: c, mat: "glow", boost: 1.7, bevel: 0 });
+  p.box(1.4, 0.05, 0.05, { at: [0, 2.32, 0.12], color: c, mat: "glow", boost: 1.35, bevel: 0 });
   p.extrude([[-0.42, 0], [0.42, 0], [0, 0.26]], 0.16, { at: [0, 2.69, 0.12], color: PAL.goldLight, mat: "metal", bevel: 0.02 });
   if (gate) {
     p.mirror((s) => {
@@ -30,7 +30,7 @@ defineProp("doorway", (p, { c = PAL.goldLight, gate = false }) => {
       p.tube([[s * 1.02, 0.86, 0.75], [s * 0.95, 0.66, 0.5], [s * 0.88, 0.82, 0.2]], 0.034, { color: PAL.crimson, mat: "fabric" });
     });
   }
-  p.light({ at: [0, 1.5, 0.9], color: c, intensity: 4.5, distance: 5, halo: 2.6, haloAlpha: 0.22 });
+  p.light({ at: [0, 1.5, 0.9], color: c, intensity: 2.8, distance: 5, halo: 2.4, haloAlpha: 0.13 });
 });
 
 defineProp("sconce", (p, { c = 0xffc27a }) => {

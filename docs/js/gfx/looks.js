@@ -2,7 +2,7 @@
  * Looks for the character rig as plain data: the player's saved palette and the
  * crowd. No drawing code, so the flat view and the Node checks can use it.
  */
-import { hashString } from "./hash.js";
+import { hash2, hashString } from "./hash.js";
 
 // ─── Casting ───────────────────────────────────────────────────────────────
 
@@ -27,7 +27,7 @@ export function lookFromPalette(palette, archetype = "weekend_warrior", equipped
 
 /** A varied but stable stranger. `theme` steers the wardrobe. */
 export function randomGuest(seedText, theme = "casino") {
-  const h = hashString(seedText);
+  const h = Math.floor(hash2(hashString(seedText), 0) * 4294967296);
   const pick = (list, shift) => list[(h >>> shift) % list.length];
   const wardrobes = {
     casino: ["polo", "cocktail", "suit", "aloha", "hoodie", "gown", "biker", "polo"],

@@ -6,6 +6,13 @@ import { el } from "./shell.js";
 
 const NAMES = { 4: "4", 5: "5", 6: "Six", 8: "8", 9: "Nine", 10: "10" };
 
+/** "Place 6 wins on 6 before a 7. Pays 7 to 6." */
+export function explainBet(id) {
+  const { label, wins } = BETS[id];
+  const verb = wins.startsWith("like") ? "works" : wins.startsWith("with") ? "wins" : "wins on";
+  return `${label} ${verb} ${wins}. Pays ${paysText(id)}.`;
+}
+
 /** One flat die face. */
 export function dieFace(value) {
   const dots = PIPS[value].map(([x, y]) => `<circle cx="${12 + x * 5.4}" cy="${12 + y * 5.4}" r="2.2"/>`).join("");
@@ -18,7 +25,7 @@ const dicePair = (a, b) => el("span", { className: "cr-pair" }, [dieFace(a), die
 function spot(id, { name = BETS[id].label, pays = paysText(id), art = null, className = "" } = {}) {
   return el("button", {
     type: "button", tabindex: "-1", "data-spot": id, className: `cr-spot ${className}`.trim(),
-    "aria-label": `${BETS[id].label}, wins on ${BETS[id].wins}, pays ${paysText(id)}`,
+    "aria-label": explainBet(id),
   }, [
     art,
     el("span", { className: "cr-spot__name", textContent: name }),

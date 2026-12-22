@@ -53,7 +53,7 @@
 .slotcab__plate b { color: #ffe08a; font: 900 clamp(2.4rem, 13cqw, 4.6rem)/1.05 var(--font-ui); font-variant-numeric: tabular-nums; paint-order: stroke; -webkit-text-stroke: 8px #3a0d08; text-shadow: 0 6px 24px rgba(0, 0, 0, 0.8); }
 @keyframes plate { 0% { opacity: 0; transform: scale(0.5); } 9% { opacity: 1; transform: scale(1.12); } 15%, 84% { opacity: 1; transform: none; } 100% { opacity: 0; transform: scale(1.04); visibility: hidden; } }
 
-.slotsay { display: grid; place-content: center; min-height: 2.7em; margin: 0.25rem 0; color: var(--cream); font-size: 1rem; font-weight: 550; line-height: 1.35; text-align: center; text-shadow: 0 1px 4px rgba(0, 0, 0, 0.7); text-wrap: balance; }
+.slotsay { display: grid; place-content: center; min-height: 52px; margin: 2px 0; color: var(--cream); font-size: 1rem; font-weight: 550; line-height: 1.35; text-align: center; text-shadow: 0 1px 4px rgba(0, 0, 0, 0.7); text-wrap: balance; }
 .slotsay:is(.is-win, .is-big, .is-mega, .is-jackpot) { color: #ffe08a; font-size: 1.12rem; font-weight: 700; }
 
 .slotdeck { padding: 10px; border-radius: 16px; background: linear-gradient(180deg, rgba(8, 4, 10, 0.72), rgba(8, 4, 10, 0.5)); box-shadow: 0 1px 0 rgba(255, 255, 255, 0.12) inset, 0 0 0 1px rgba(0, 0, 0, 0.45); }
@@ -88,7 +88,9 @@
 :is(.slot-spin-btn, .slotkey, .betstep__btn, .slot-machine-card, .pickbox):focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 
 /* Rails: the pays on one side, how the sitting is going on the other. */
-.slotrail { display: none; padding: 0.9rem 1rem; border: 1px solid var(--line); border-radius: var(--r-m); background: rgba(19, 11, 27, 0.8); }
+.slotrail { padding: 0.9rem 1rem; border: 1px solid var(--line); border-radius: var(--r-m); background: rgba(19, 11, 27, 0.8); }
+.slotrail--pays { display: none; }
+.slotrail--info { width: min(100%, 600px); margin: 0 auto; }
 .slotrail h2 { margin: 0 0 0.4rem; color: var(--brass-100); font: 400 1.15rem/1.2 var(--font-display); }
 .slotrail ol { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; }
 .slotrail li { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; min-height: 34px; margin: 0 -0.5rem; padding: 0.1rem 0.5rem; border-radius: 8px; }
@@ -120,7 +122,7 @@
 @container slotplay (min-width: 900px) {
   .slotplay__row { grid-template-columns: minmax(200px, 250px) auto minmax(200px, 250px); }
   .slotplay__row .slotcab { width: min(600px, 50vh + 100px, 100cqw - 480px); }
-  .slotrail { display: block; }
+  .slotrail--pays { display: block; }
 }
 @container slotplay (max-width: 480px) {
   .slotcab .slotcab__topper { width: 88%; }

@@ -8,14 +8,14 @@ import { randomGuest } from "../gfx/looks.js";
 import { getSetting } from "../settings.js";
 import { sfx } from "../sound.js";
 import {
-  cardBackStack, createPacer, dealCard, gameKeys, guestPortrait, keyButton, listText, relabel, restingChips, saveQuietly,
+  createPacer, dealCard, gameKeys, guestPortrait, keyButton, listText, relabel, restingChips, saveQuietly,
   sendChips, settleOnExit, showChips, standing, turnCard,
 } from "./card-table.js";
 import { feltSvg } from "./blackjack-felt.js";
 import { confirmDialog } from "./dialogs.js";
 import { createPlayingCardEl } from "./playing-cards.js";
 import { el } from "./shell.js";
-import { celebrate, dealerSpot, gameTop, iconButton, oddsButton, wait, winSize } from "./table-kit.js";
+import { celebrate, dealerSpot, gameTop, iconButton, oddsButton, winSize } from "./table-kit.js";
 import { brokeNote, createTray, leaveButton, limitsText, primaryButton, toolButton } from "./wheel-dice-kit.js";
 
 const COUNT_KEY = "mandalay-count-trainer";
@@ -39,9 +39,9 @@ const freshSeat = (min) => ({ bets: { ...NO_BETS, main: min }, undo: [], last: n
 
 /**
  * @param {object} ctx host context
- * @param {{ leave: () => void }} actions
+ * @param {{ leave: () => void, abandon: () => void }} actions `abandon` settles without leaving the page
  */
-export function buildBlackjackTable(ctx, { leave }) {
+export function buildBlackjackTable(ctx, { leave, abandon }) {
   const { runtime } = ctx;
   const { wallet } = ctx.session;
   const game = runtime.blackjackGame;
@@ -60,11 +60,18 @@ export function buildBlackjackTable(ctx, { leave }) {
   // ── Parts that stay put ─────────────────────────────────────────────────
   const purse = el("div", { className: "bj-purse" }, [ctx.chipLine()]);
   const notes = el("div");
+  // Money that leaves shows at once; money that comes back waits for the cards to tell.
+  game.onChips = (delta, reason) => {
+    if (delta > 0) { wallet.credit(delta, "blackjack", reason); return; }
+    wallet.debit(-delta, "blackjack", reason);
+    showChips(ctx, purse);
+  };
   const dealer = dealerSpot(ctx, "blackjack");
   const dealerCards = el("div", { className: "bj-cards" });
   const dealerTag = el("span", { className: "bj-tag" });
   const dealerHand = el("div", { className: "bj-dealer-hand" }, [dealerCards, dealerTag]);
-  const shoe = el("div", { className: "bj-shoe", role: "img" });
+  const shoeLabel = el("span", { className: "bj-shoe__label" });
+  const shoe = el("div", { className: "bj-shoe", role: "img" }, [el("span", { className: "bj-shoe__deck" }), shoeLabel]);
   const headline = el("p", { className: "game__result" });
   const detail = el("p", { className: "bj-news__detail" });
   const news = el("div", { className: "bj-news", role: "status", "aria-live": "polite" }, [headline, detail]);
@@ -115,7 +122,7 @@ export function buildBlackjackTable(ctx, { leave }) {
   /** Best total of the cards on show, ace as either while it can be. */
   function totalText(cards) {
     let sum = cards.reduce((n, c) => n + (c.isAce ? 1 : c.value), 0);
-    if (cards.length === 2 && cards.some((c) => c.isAce) && sum === 11) return "21";
+    if (cards.length === 1 && cards[0].isAce) return "11";
     if (cards.some((c) => c.isAce) && sum + 10 <= 21) sum = sum + 10 === 21 ? 21 : `${sum} / ${sum + 10}`;
     return String(sum);
   }
@@ -182,8 +189,9 @@ export function buildBlackjackTable(ctx, { leave }) {
     const decks = Math.max(0.5, Math.round(count.left / 26) / 2);
     shoe.style.setProperty("--left", String(share));
     shoe.style.setProperty("--cut", String(game.shoe.cutAt / game.shoe.initialSize));
-    shoe.setAttribute("aria-label", `Shoe, about ${decks} deck${decks === 1 ? "" : "s"} left`);
-    shoe.classList.toggle("is-past-cut", count.left <= game.shoe.cutAt);
+    const past = count.left <= game.shoe.cutAt;
+    shoeLabel.textContent = past ? "Last hand" : `${decks} deck${decks === 1 ? "" : "s"} left`;
+    shoe.setAttribute("aria-label", past ? "The cut card is out. The next hand starts a new shoe." : `Shoe, about ${shoeLabel.textContent}`);
     if (!counting.on) { countStrip.hidden = true; return; }
     const exact = count.left / 52;
     const trueCount = count.running / Math.max(0.5, exact);
@@ -464,7 +472,6 @@ export function buildBlackjackTable(ctx, { leave }) {
     async action({ seat, hand, action }) {
       const place = seats.get(seat);
       const target = place.shown[hand];
-      if (action === Action.DOUBLE || action === Action.SPLIT) showChips(ctx, purse);
       if (action === Action.DOUBLE) {
         target.bet *= 2;
         paintChips(place);
@@ -525,6 +532,13 @@ export function buildBlackjackTable(ctx, { leave }) {
     const size = winSize(net, total(ui.last ?? { ...NO_BETS, main: mine.hands[0].bet }));
     if (size) celebrate(size);
     else sfx(net < 0 ? "lose" : "push");
+    await pacer.wait(net > 0 ? 900 : 450);
+    await Promise.all(you().shown.map((hand, i) => {
+      const pile = hand.chip?.querySelector(".chip-pile");
+      if (!pile || mine.hands[i].net < 0) return null;
+      pile.style.opacity = "0";
+      return sendChips(pacer, felt, hand.chip, dock, mine.hands[i].bet + mine.hands[i].net, { ms: 380 });
+    }));
   }
 
   /** Mark a seat's hands and move its chips. */
@@ -785,12 +799,12 @@ export function buildBlackjackTable(ctx, { leave }) {
     h: moving(Action.HIT), s: moving(Action.STAND), u: moving(Action.SURRENDER),
     p: () => (legal().has(Action.SPLIT) ? (act(Action.SPLIT), true) : false),
     d: () => { if (inHand()) act(Action.DOUBLE); else double(); },
-    i: () => { insure(true); }, n: () => { insure(false); }, b: () => { askBook(); },
+    i: () => (game.pendingInsurance ? insure(true) : false), n: () => (game.pendingInsurance ? insure(false) : false), b: () => { askBook(); },
     z: undo, c: clear, r: rebet,
     space: () => { if (playing) pacer.skip(); else deal(); },
     enter: () => { if (playing) pacer.skip(); else deal(); },
   });
-  const releaseExit = settleOnExit(ctx, leave.quietly);
+  const releaseExit = settleOnExit(ctx, abandon);
 
   layOut();
   if (game.phase === "idle") say("");
@@ -799,7 +813,7 @@ export function buildBlackjackTable(ctx, { leave }) {
     if (game.events.length && !playing) { playOut(); return; }
     if (!playing) {
       if (!inHand() && total(ui.bets) > wallet.balance) ui.bets = nextBet();
-      if (!inHand() && !ui.bets.main) ui.bets = nextBet();
+      if (!inHand() && !ui.bets.main && !ui.undo.length) ui.bets = nextBet();
       paint();
     }
     if (!ctx.hasHud) purse.replaceChildren(ctx.chipLine());

@@ -343,7 +343,7 @@ const staff_corridor = {
     { p: "freightLift", at: [15, 4.02], solid: [3.2, 0.4], use: { prompt: "Call the lift", say: ["It arrives, considers you, and leaves.", "FREIGHT ONLY. You weigh it up."] } },
     { ...rug(15, 5.4, 4.4, 1.9, 0xf0b428, 0x1c1a20, "hazard") },
     { p: "stockPallet", at: [12.9, 6.9], r: 90, solid: [1.3, 1.1], use: { prompt: "Read the labels", say: ["Cards, dice, tiny umbrellas. The whole economy on one pallet."] } }, { p: "stockPallet", v: { v: 1 }, at: [12.9, 8.8], r: 90, solid: [1.3, 1.1] },
-    { p: "costumeRail", at: [17.4, 7.4], r: -70, solid: [2.1, 0.7], use: { prompt: "Try the plumes", say: ["Somebody's name is sewn in. Somebody's glitter is everywhere.", "The tuxedo is a clip-on. All the way down."] } }, { p: "linenCart", at: [17, 10], r: 90, solid: [1.3, 0.8] },
+    { p: "showgirlRail", at: [17.4, 7.4], r: -70, solid: [2.1, 0.7], use: { prompt: "Try the plumes", say: ["Somebody's name is sewn in. Somebody's glitter is everywhere.", "The tuxedo is a clip-on. All the way down."] } }, { p: "linenCart", at: [17, 10], r: 90, solid: [1.3, 0.8] },
     { p: "linenCart", v: { c: 0xb3463a }, at: [12.8, 10.6], r: 90, solid: [1.3, 0.8] },
     // Count room.
     { p: "countRoom", at: [7.4, 13.5], solid: [6, 3], use: { npc: "count_room_cal", prompt: "Count room" } },

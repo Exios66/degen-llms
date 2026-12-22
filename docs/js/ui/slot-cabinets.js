@@ -7,16 +7,16 @@ import { symbolSrc } from "./slot-symbols.js";
 
 /* Lettering styles: font, weight, the fill from top to bottom, outline and side colour. */
 const LETTERS = {
-  gold: { fill: ["#fffbe0", "#ffd75a", "#c67a0a", "#ffe9a0"], edge: "#4a1a08", side: "#7a2c0a" },
+  gold: { fill: ["#fffbe0", "#ffe07a", "#eda11b", "#fff0b8"], edge: "#4a1a08", side: "#7a2c0a" },
   fire: { fill: ["#fff7b8", "#ffb21f", "#f0431a", "#b10d1c"], edge: "#3a0508", side: "#7a0b0b" },
   silver: { fill: ["#ffffff", "#d3deec", "#7e90a8", "#f3f8ff"], edge: "#111a2c", side: "#2d3d58" },
-  emerald: { fill: ["#f0ffd9", "#7bea8a", "#0f9a55", "#c9ffcf"], edge: "#032a1c", side: "#0a5236" },
-  lilac: { fill: ["#ffffff", "#e6c8ff", "#a55be8", "#f3e2ff"], edge: "#1b0836", side: "#4c1b86" },
+  emerald: { fill: ["#f6ffe2", "#a9f7a8", "#2fc274", "#dbffdc"], edge: "#032a1c", side: "#0a5236" },
+  lilac: { fill: ["#ffffff", "#ecd8ff", "#bd83f2", "#f8edff"], edge: "#1b0836", side: "#4c1b86" },
   aqua: { fill: ["#ffffff", "#bff4ff", "#36b7dd", "#e4fdff"], edge: "#04263a", side: "#0d5a7c" },
-  rose: { fill: ["#fffafc", "#ffc3d8", "#ee5f93", "#ffe3ec"], edge: "#3c0720", side: "#8a2350" },
-  sand: { fill: ["#fff8dc", "#f4cd74", "#b5711f", "#ffe7ad"], edge: "#2c1504", side: "#6b3a0c" },
+  rose: { fill: ["#fffafc", "#ffd3e2", "#f787ae", "#ffeaf1"], edge: "#3c0720", side: "#8a2350" },
+  sand: { fill: ["#fff8dc", "#ffdd8f", "#dd9a3a", "#fff0c4"], edge: "#2c1504", side: "#6b3a0c" },
   slime: { fill: ["#fbffd0", "#c8f04a", "#5fae12", "#eaffa0"], edge: "#12200a", side: "#2c5209" },
-  onyx: { fill: ["#ffffff", "#e8dcc0", "#b99a5b", "#fff3d2"], edge: "#08080c", side: "#33291a" },
+  onyx: { fill: ["#ffffff", "#f6ead0", "#d3b273", "#fff8e2"], edge: "#08080c", side: "#33291a" },
   neonPink: { neon: "#ff3fa4" }, neonCyan: { neon: "#2fe3f2" }, neonAmber: { neon: "#ffb52e" }, neonViolet: { neon: "#b46bff" },
 };
 
@@ -45,32 +45,32 @@ const CABINETS = {
   triple_red_hot_7s: cab("Classic", "Three-reel", "marquee", ["Triple", "Red Hot 7s"], "fire", ["#1d0305", "#8f0d18"], "#ff5b36", IVORY, ["seven", "seven"], { looks: { seven: "hot", bar: "triple" }, trim: "chrome" }),
   double_jackpot: cab("Classic", "Three-reel", "marquee", ["Double", "Jackpot"], "gold", ["#071c4a", "#1c57c9"], "#ffe06a", IVORY, ["jackpot", "jackpot"], { looks: { bar: "triple" }, trim: "chrome" }),
   spooky_link: cab("Themed", "Pick bonus", "house", ["Spooky", "Link"], "slime", ["#160b2e", "#50308f"], "#b6ff5a", ["#a79fcf", "#f0edff"], ["ghost", "cauldron"]),
-  wizard_of_oz: cab("Themed", "Hold and spin", "castle", ["Wizard of Oz"], "emerald", ["#03281a", "#12814f"], "#a8ff9a", ["#a9cfb4", "#f6fff2"], ["witch", "slipper"], { sub: "I'll Get You, My Pretty" }),
+  wizard_of_oz: cab("Themed", "Hold and spin", "castle", ["Wizard", "of Oz"], "emerald", ["#03281a", "#12814f"], "#a8ff9a", ["#a9cfb4", "#f6fff2"], ["witch", "slipper"], { sub: "I'll Get You, My Pretty" }),
   emerald_guardian: cab("Themed", "High hit rate", "gem", ["Emerald", "Guardian"], "emerald", ["#04211d", "#0d6a5a"], "#6affc4", ["#062a22", "#13614c"], ["guardian", "emerald"]),
-  tiger_and_dragon: cab("Themed", "Hold and spin", "pagoda", ["Tiger and Dragon"], "gold", ["#3b0408", "#c01a1f"], "#ffc93c", ["#e3b98a", "#fff6e2"], ["tiger", "dragon"], { sub: "Super Bonus" }),
-  salon_obsidian: cab("Salon Exclusive", "Salon only", "gem", ["Obsidian Vault"], "silver", ["#050507", "#2a2c38"], "#b9a8ff", COAL, ["obsidian", "diamond"], { looks: { seven: "gold" }, trim: "black" }),
-  salon_whale_watch: cab("Salon Exclusive", "Salon jackpot", "wave", ["Whale Watch"], "aqua", ["#03162c", "#0f4f86"], "#8fe4ff", PEARL, ["whale", "champagne"], { sub: "Progressive", trim: "chrome" }),
-  salon_chairman_vault: cab("Salon Exclusive", "Salon only", "arch", ["Chairman Vault"], "onyx", ["#0a0f0c", "#23402f"], "#ffdf9a", IVORY, ["vault", "crown"]),
-  luxor_obelisk: cab("Strip Exclusive", "Luxor", "pyramid", ["Luxor Obelisk"], "sand", ["#1b1005", "#8a5a1c"], "#ffd980", PAPYRUS, ["obelisk", "ankh"]),
-  sphinx_spin: cab("Strip Exclusive", "Luxor", "pyramid", ["Sphinx Spin"], "gold", ["#0b1c3e", "#28599e"], "#ffd34d", PAPYRUS, ["sphinx", "eye"], { looks: { seven: "blue" } }),
-  castle_jackpot: cab("Strip Exclusive", "Excalibur", "castle", ["Castle Jackpot"], "silver", ["#14204a", "#4664b8"], "#cfe2ff", PEARL, ["castle", "shield"], { looks: { bar: "silver" }, trim: "chrome" }),
+  tiger_and_dragon: cab("Themed", "Hold and spin", "pagoda", ["Tiger", "and Dragon"], "gold", ["#3b0408", "#c01a1f"], "#ffc93c", ["#e3b98a", "#fff6e2"], ["tiger", "dragon"], { sub: "Super Bonus" }),
+  salon_obsidian: cab("Salon Exclusive", "Salon only", "gem", ["Obsidian", "Vault"], "silver", ["#050507", "#2a2c38"], "#b9a8ff", COAL, ["obsidian", "diamond"], { looks: { seven: "gold" }, trim: "black" }),
+  salon_whale_watch: cab("Salon Exclusive", "Salon jackpot", "wave", ["Whale", "Watch"], "aqua", ["#03162c", "#0f4f86"], "#8fe4ff", PEARL, ["whale", "champagne"], { sub: "Progressive", trim: "chrome" }),
+  salon_chairman_vault: cab("Salon Exclusive", "Salon only", "arch", ["Chairman", "Vault"], "onyx", ["#0a0f0c", "#23402f"], "#ffdf9a", IVORY, ["vault", "crown"]),
+  luxor_obelisk: cab("Strip Exclusive", "Luxor", "pyramid", ["Luxor", "Obelisk"], "sand", ["#1b1005", "#8a5a1c"], "#ffd980", PAPYRUS, ["obelisk", "ankh"]),
+  sphinx_spin: cab("Strip Exclusive", "Luxor", "pyramid", ["Sphinx", "Spin"], "gold", ["#0b1c3e", "#28599e"], "#ffd34d", PAPYRUS, ["sphinx", "eye"], { looks: { seven: "blue" } }),
+  castle_jackpot: cab("Strip Exclusive", "Excalibur", "castle", ["Castle", "Jackpot"], "silver", ["#14204a", "#4664b8"], "#cfe2ff", PEARL, ["castle", "shield"], { looks: { bar: "silver" }, trim: "chrome" }),
   joust_reels: cab("Strip Exclusive", "Pick bonus", "castle", ["Joust Reels"], "gold", ["#35060f", "#a51f33"], "#ffd98a", ["#cdb58a", "#fff7e4"], ["trumpet", "helmet"]),
   fountain_fortune: cab("Strip Exclusive", "Bellagio", "wave", ["Fountain", "Fortune"], "aqua", ["#06233a", "#2478a4"], "#bdf0ff", PEARL, ["fountain", "glass"], { looks: { bar: "silver", seven: "blue" }, trim: "chrome" }),
-  conservatory_spin: cab("Strip Exclusive", "Bellagio", "arch", ["Conservatory Spin"], "rose", ["#0c2b1b", "#3b7a4c"], "#ffc9dc", BLUSH, ["bloom", "pearl"]),
-  neon_stadium: cab("Strip Exclusive", "Circa", "billboard", ["Neon Stadium"], "neonCyan", ["#050a22", "#1b2f86"], "#5fe8ff", DUSK, ["stadium", "neon"], { looks: { seven: "neon" }, trim: "chrome" }),
-  fremont_flash: cab("Strip Exclusive", "Circa", "billboard", ["Fremont Flash"], "neonAmber", ["#14051f", "#5a1a7e"], "#ffc247", DUSK, ["flash", "dice"], { looks: { seven: "neon", bar: "neon" }, trim: "chrome", skew: -8 }),
+  conservatory_spin: cab("Strip Exclusive", "Bellagio", "arch", ["Conservatory", "Spin"], "rose", ["#0c2b1b", "#3b7a4c"], "#ffc9dc", BLUSH, ["bloom", "pearl"]),
+  neon_stadium: cab("Strip Exclusive", "Circa", "billboard", ["Neon", "Stadium"], "neonCyan", ["#050a22", "#1b2f86"], "#5fe8ff", DUSK, ["stadium", "neon"], { looks: { seven: "neon" }, trim: "chrome" }),
+  fremont_flash: cab("Strip Exclusive", "Circa", "billboard", ["Fremont", "Flash"], "neonAmber", ["#14051f", "#5a1a7e"], "#ffc247", DUSK, ["flash", "dice"], { looks: { seven: "neon", bar: "neon" }, trim: "chrome", skew: -8 }),
   scarab_stampede: cab("Strip Exclusive", "Luxor", "pyramid", ["Scarab", "Stampede"], "sand", ["#04262a", "#0f7a78"], "#7af0e0", PAPYRUS, ["scarab", "pyramid"]),
   nile_nights: cab("Strip Exclusive", "Luxor", "wave", ["Nile Nights"], "silver", ["#070a28", "#2b3b92"], "#b7c8ff", ["#0a0f33", "#2b4796"], ["moon", "lotus"], { looks: { bar: "silver" }, trim: "chrome" }),
   beam_of_ra: cab("Strip Exclusive", "Luxor jackpot", "burst", ["Beam of Ra"], "gold", ["#2c1303", "#c4640f"], "#ffe36a", PAPYRUS, ["sun", "eye"]),
-  dragon_keep: cab("Strip Exclusive", "Excalibur", "castle", ["Dragon Keep"], "fire", ["#16080a", "#6a1a16"], "#ff8240", ["#1c0a0c", "#54201c"], ["dragon", "flame"], { trim: "black" }),
+  dragon_keep: cab("Strip Exclusive", "Excalibur", "castle", ["Dragon", "Keep"], "fire", ["#16080a", "#6a1a16"], "#ff8240", ["#1c0a0c", "#54201c"], ["dragon", "flame"], { trim: "black" }),
   round_table_reels: cab("Strip Exclusive", "Excalibur", "arch", ["Round Table", "Reels"], "gold", ["#1d0f08", "#74421c"], "#ffd08a", ["#cfb78c", "#fff6e2"], ["table", "chalice"]),
-  holy_grail_spin: cab("Strip Exclusive", "Excalibur jackpot", "burst", ["Holy Grail Spin"], "onyx", ["#2a0f3e", "#6c3aa0"], "#fff0b0", IVORY, ["grail", "sword"]),
+  holy_grail_spin: cab("Strip Exclusive", "Excalibur jackpot", "burst", ["Holy Grail", "Spin"], "onyx", ["#2a0f3e", "#6c3aa0"], "#fff0b0", IVORY, ["grail", "sword"]),
   lake_lights: cab("Strip Exclusive", "Bellagio", "wave", ["Lake Lights"], "lilac", ["#0a1236", "#34489c"], "#d8d2ff", DUSK, ["lake", "spark"], { trim: "chrome" }),
-  glass_garden: cab("Strip Exclusive", "Bellagio", "gem", ["Glass Garden"], "rose", ["#04262c", "#1d808a"], "#ffb6d4", BLUSH, ["glassflower", "butterfly"]),
-  prima_fontana: cab("Strip Exclusive", "Bellagio jackpot", "crown", ["Prima Fontana"], "gold", ["#062c3c", "#1b7c9a"], "#ffe6a3", PEARL, ["fontana", "orchid"]),
-  vegas_vamp: cab("Strip Exclusive", "Circa", "house", ["Vegas Vamp"], "neonPink", ["#15020d", "#6a0c36"], "#ff5fa8", ["#1a0413", "#4d1236"], ["vamp", "fang"], { trim: "black" }),
-  stadium_swipe: cab("Strip Exclusive", "Circa", "billboard", ["Stadium Swipe"], "emerald", ["#04180c", "#1c6f34"], "#b9ffb0", PEARL, ["ball", "ticket"], { trim: "chrome", skew: -6 }),
-  downtown_drop: cab("Strip Exclusive", "Circa jackpot", "burst", ["Downtown Drop"], "neonViolet", ["#0c0524", "#4a1f9e"], "#c79bff", DUSK, ["drop", "neon"], { looks: { seven: "neon" }, trim: "chrome" }),
+  glass_garden: cab("Strip Exclusive", "Bellagio", "gem", ["Glass", "Garden"], "rose", ["#04262c", "#1d808a"], "#ffb6d4", BLUSH, ["glassflower", "butterfly"]),
+  prima_fontana: cab("Strip Exclusive", "Bellagio jackpot", "crown", ["Prima", "Fontana"], "gold", ["#062c3c", "#1b7c9a"], "#ffe6a3", PEARL, ["fontana", "orchid"]),
+  vegas_vamp: cab("Strip Exclusive", "Circa", "house", ["Vegas", "Vamp"], "neonPink", ["#15020d", "#6a0c36"], "#ff5fa8", ["#1a0413", "#4d1236"], ["vamp", "fang"], { trim: "black" }),
+  stadium_swipe: cab("Strip Exclusive", "Circa", "billboard", ["Stadium", "Swipe"], "emerald", ["#04180c", "#1c6f34"], "#b9ffb0", PEARL, ["ball", "ticket"], { trim: "chrome", skew: -6 }),
+  downtown_drop: cab("Strip Exclusive", "Circa jackpot", "burst", ["Downtown", "Drop"], "neonViolet", ["#0c0524", "#4a1f9e"], "#c79bff", DUSK, ["drop", "neon"], { looks: { seven: "neon" }, trim: "chrome" }),
 };
 
 export const cabinetOf = (machine) => CABINETS[machine.id];
@@ -109,11 +109,13 @@ const FONTS = { display: '"Marcellus", "Times New Roman", serif', heavy: '"Figtr
 const HEAVY = new Set(["fire", "slime", "silver", "aqua"]);
 
 let ruler = null;
-/** Type size at which `text` is `width` wide, no taller than `max`. */
+/** Type size at which `text` is at most `width` wide and `max` tall, and how wide that makes it. */
 function fitted(text, font, weight, width, max) {
   ruler ??= document.createElement("canvas").getContext("2d");
   ruler.font = `${weight} 100px ${font}`;
-  return Math.min(max, (width / ruler.measureText(text).width) * 100);
+  const natural = ruler.measureText(text).width / 100;
+  const size = Math.min(max, width / natural);
+  return { size, width: size * natural };
 }
 
 function lettering(cabinet, id) {
@@ -122,14 +124,15 @@ function lettering(cabinet, id) {
   const font = heavy ? FONTS.heavy : FONTS.display;
   const weight = heavy ? 900 : 400;
   const lines = cabinet.title;
-  const room = lines.length > 1 ? 64 : 84;
   const small = cabinet.sub ? 26 : 0;
-  const sizes = lines.map((text) => fitted(text, font, weight, lines.length > 1 ? 340 : 392, room));
-  const height = sizes.reduce((a, b) => a + b, 0) * 0.86 + small;
+  const room = lines.length > 1 ? 66 - small / 3 : 84;
+  const fits = lines.map((text) => fitted(text, font, weight, 364, room));
+  const height = fits.reduce((sum, { size }) => sum + size, 0) * 0.86 + small;
   let y = 113 - height / 2;
   const rows = lines.map((text, i) => {
-    y += sizes[i] * 0.86;
-    const at = `x="320" y="${y.toFixed(1)}" font-size="${sizes[i].toFixed(1)}"`;
+    const { size, width } = fits[i];
+    y += size * 0.86;
+    const at = `x="320" y="${y.toFixed(1)}" font-size="${size.toFixed(1)}" textLength="${width.toFixed(1)}" lengthAdjust="spacingAndGlyphs"`;
     if (style.neon) {
       return `<text ${at} fill="none" stroke="${style.neon}" stroke-width="9" opacity=".32">${text}</text><text ${at} fill="none" stroke="${style.neon}" stroke-width="4.5">${text}</text><text ${at} fill="none" stroke="#fff" stroke-width="1.4">${text}</text>`;
     }

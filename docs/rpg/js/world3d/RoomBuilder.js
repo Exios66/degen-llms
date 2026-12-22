@@ -267,7 +267,7 @@ export class Room {
           return;
         }
         // Basin wall, then a pale coping stone just outside it.
-        basin.quad([a[0], BASIN_Y, a[1]], [b[0], BASIN_Y, b[1]], [b[0], 0.03, b[1]], [a[0], 0.03, a[1]],
+        basin.quad([b[0], BASIN_Y, b[1]], [a[0], BASIN_Y, a[1]], [a[0], 0.03, a[1]], [b[0], 0.03, b[1]],
           normal.map((v) => -v), null, [0.6, 0.6, 1, 1], depth);
         const w = style.coping === null || this.isWall(nx, ny) ? 0 : 0.2;
         if (w) {
@@ -352,7 +352,7 @@ export class Room {
           const off = ((i + 0.5) / n - 0.5) * w;
           this.halos.push({ at: new Vector3(x + Math.cos(mesh.rotation.y) * off, y, z - Math.sin(mesh.rotation.y) * off + 0.05), color: s.color ?? PAL.goldLight, size: (s.h ?? 0.7) * 2.6, alpha: 0.24, flicker: s.flicker ?? 0 });
         }
-        if (s.light !== false) this.lights.push({ at: new Vector3(x, y, z + 0.8), color: s.color ?? PAL.goldLight, intensity: 5, distance: 6 });
+        if (s.light !== false) this.lights.push({ at: new Vector3(x + Math.sin(mesh.rotation.y) * 0.8, y, z + Math.cos(mesh.rotation.y) * 0.8), color: s.color ?? PAL.goldLight, intensity: 5, distance: 6 });
       }
     }
   }

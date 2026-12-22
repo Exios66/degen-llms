@@ -70,7 +70,7 @@ button.jackpot:hover { border-color: var(--brass); transform: translateY(-2px); 
 .scratch__cell--hand { grid-template-columns: auto auto; gap: 0 0.5rem; }
 .scratch__cell--hand strong { grid-column: 1 / -1; font-size: 1rem; }
 .scratch__card { display: grid; justify-items: center; }
-.scratch__card img { width: 46px; height: 65px; }
+.scratch__card svg { display: block; width: 46px; height: 62px; }
 .scratch[data-game="numbers"] .scratch__print { grid-template-columns: repeat(10, 1fr); }
 .scratch[data-game="numbers"] .scratch__cell { grid-column: span 2; }
 .scratch[data-game="numbers"] .scratch__cell--winning { grid-column: span 5; }
@@ -162,7 +162,8 @@ button.jackpot:hover { border-color: var(--brass); transform: translateY(-2px); 
   .lottery__dock .action-bar > .btn { flex: 1 1 40%; padding-inline: 0.6rem; font-size: 0.98rem; }
   .lottery__dock .action-bar > .btn.primary { flex-basis: 100%; }
   .lottery .game__top > .action-bar { gap: 0.4rem; margin: 0; }
-  .lottery__dock kbd { display: none; }
+  .lottery__dock kbd, .lottery__drum .jackpot__text { display: none; }
+  .lottery__drum .jackpot { padding: 0.6rem; }
 }
 
 /* With room for it, the back of the ticket lies next to the front. */

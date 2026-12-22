@@ -4,8 +4,8 @@ import { hash2, seeded } from "../gfx/hash.js";
 import { PRINT_RUN, SCRATCH_PRIZES, TICKET_TYPES, scratchReturn } from "../lottery.js";
 import { reducedMotion } from "../settings.js";
 import { sfx } from "../sound.js";
-import { FOILS, ticketArt } from "./lottery-art.js";
-import { cardFaceUrl, cardName } from "./playing-cards.js";
+import { FOILS, printedCard, ticketArt } from "./lottery-art.js";
+import { cardName } from "./playing-cards.js";
 import { el } from "./shell.js";
 
 const GRID = 56;
@@ -32,7 +32,7 @@ const PRINTS = {
     return hands.map(({ house, yours, amount }, i) => {
       const side = (label, { rank, suit }) => {
         const card = { rank: RANKS[rank] ?? String(rank), suit };
-        return { name: cardName(card), node: el("span", { className: "scratch__card" }, [el("img", { src: cardFaceUrl(card), alt: "" }), label]) };
+        return { name: cardName(card), node: el("span", { className: "scratch__card" }, [el("span", { innerHTML: printedCard(card) }), label]) };
       };
       const [theirs, mine] = [side("House", house), side("You", yours)];
       const wins = yours.rank > house.rank;

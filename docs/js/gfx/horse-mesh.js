@@ -564,6 +564,7 @@ export class HorseModel {
   /** @param {{ coat: string, seat?: string|null, silks?: object, number?: number|null }} spec */
   constructor({ coat, seat = null, silks = null, number = null }) {
     this.group = new Group();
+    this.melt = 0;
     this.uniforms = { uFlow: { value: 0 }, uBeat: { value: 0 } };
     this.bones = {};
     const bones = BONES.map((name) => {
@@ -606,9 +607,15 @@ export class HorseModel {
     return mesh;
   }
 
-  move(gait, phase, options) {
+  /** `dt` lets a change of gait melt into the next one instead of snapping. */
+  move(gait, phase, options = {}, dt = 0) {
     const pose = poseHorse(gait, phase, options);
     const b = this.bones;
+    const key = `${gait}:${options.lead ?? "R"}:${options.jump != null}`;
+    if (key !== this.gaitKey) {
+      if (dt) { this.from = this.skeleton.bones.map((bone) => bone.rotation.z); this.fromY = b.trunk.position.y; this.melt = 1; }
+      this.gaitKey = key;
+    }
     b.trunk.position.y = REST.trunk[1] + pose.height;
     b.trunk.rotation.z = pose.trunk;
     b.neck1.rotation.z = pose.neck1 - pose.trunk;
@@ -625,6 +632,12 @@ export class HorseModel {
     b.tail2.rotation.z = -pose.tail * 0.3 + swing;
     b.tail3.rotation.z = pose.tail * 0.12 + swing;
     b.tail1.rotation.x = Math.sin(phase * 3.1) * 0.06;
+    if (this.melt > 0) {
+      this.melt = Math.max(0, this.melt - dt / 0.2);
+      const k = this.melt * this.melt;
+      this.skeleton.bones.forEach((bone, i) => { bone.rotation.z += (this.from[i] - bone.rotation.z) * k; });
+      b.trunk.position.y += (this.fromY - b.trunk.position.y) * k;
+    }
     this.uniforms.uFlow.value = Math.min(1, Math.max(0, pose.tail / 1.08));
     this.uniforms.uBeat.value = phase;
     if (this.rider) {

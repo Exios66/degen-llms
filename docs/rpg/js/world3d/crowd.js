@@ -7,7 +7,8 @@ export const angleOf = (degrees = 0) => (degrees * Math.PI) / 180;
 /** @param {number} share portion of the crowd this graphics tier can afford */
 export function crowdActors(mapId, crowd = [], share = 1) {
   return crowd.flatMap((g, i) => {
-    if (share < 1 && ((i * 7) % 10) / 10 >= share) return [];
+    // Dealers and staff have a look of their own and always stay.
+    if (share < 1 && !g.look && ((i * 7) % 10) / 10 >= share) return [];
     const leg = g.path ? (i * 3) % g.path.length : 0;
     const [x, z] = g.path?.[leg] ?? g.at;
     return [{

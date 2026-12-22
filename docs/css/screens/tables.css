@@ -254,3 +254,24 @@
 .playing-card--flip .playing-card__inner { animation: card-flip 0.5s cubic-bezier(0.4, 0.1, 0.3, 1) var(--deal-delay) backwards; }
 @keyframes card-deal { from { opacity: 0; transform: translate(min(34vw, 320px), -190px) rotate(38deg) scale(0.9); } 30% { opacity: 1; } }
 @keyframes card-flip { from { transform: rotateY(180deg); } 50% { transform: rotateY(90deg) translateZ(26px) scale(1.06); } }
+.flying-chip { position: absolute !important; z-index: 30; pointer-events: none; }
+
+/* ── Choosing and setting up a card table ───────────────────────────────── */
+
+.card-menu { max-width: 720px; margin-inline: auto; }
+.card-menu h1 { margin-bottom: 0.6rem; color: var(--brass-100); }
+.card-menu__limits { margin: 1rem 0 0.4rem; color: var(--sand); }
+.card-menu__choice { min-height: 68px; padding-block: 0.8rem; }
+.card-menu__choice strong { display: block; color: var(--brass-100); font-size: 1.08rem; }
+.card-menu__choice .num { top: 1rem; }
+.card-menu__back.menu-btn { width: auto; }
+.setup-row { display: grid; grid-template-columns: minmax(130px, 0.6fr) 1fr; align-items: center; gap: 0.4rem 1rem; margin: 0.85rem 0; }
+.setup-row > span { color: var(--sand); font-weight: 550; }
+.segments { display: flex; gap: 0.2rem; padding: 0.25rem; border-radius: 16px; background: var(--inset); }
+.segments > button { flex: 1; min-height: 44px; padding: 0.3rem 0.5rem; border: 0; border-radius: 12px; background: none; color: var(--sand); font-weight: 650; cursor: pointer; }
+.segments > button:hover { background: rgba(255, 217, 138, 0.12); }
+.segments > button[aria-checked="true"] { background: var(--brass-fill); color: #2a1507; }
+.seat-picker { display: flex; justify-content: center; align-items: flex-end; gap: 0.35rem; min-height: 104px; padding: 0.9rem 0.8rem 0.8rem; border-radius: 12px 12px 90px 90px / 12px 12px 70px 70px; background: radial-gradient(120% 100% at 50% 0%, var(--felt-light), var(--felt) 50%, var(--felt-dark)); box-shadow: 0 0 0 7px #54301a, 0 0 0 8px var(--brass-700); }
+.seat-picker button { flex: 0 1 48px; min-width: 0; height: 48px; padding: 0; border: 1.5px solid rgba(255, 228, 170, 0.5); border-radius: 50%; background: rgba(3, 26, 22, 0.3); color: var(--brass-100); font-weight: 650; translate: 0 calc(var(--lift) * -26px); cursor: pointer; }
+.seat-picker button[aria-checked="true"] { border-color: transparent; background: var(--brass-fill); color: #2a1507; }
+@media (max-width: 640px) { .setup-row { grid-template-columns: 1fr; } }

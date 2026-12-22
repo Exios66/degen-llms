@@ -3,7 +3,7 @@ import {
   boardFromScenarios, eventFromScenario, futuresRows, generateBoard, loadCatalog, loadSportsScenarios, repriceEvent, simulateEventOutcome, slateRows,
 } from "./sportSimulator.js";
 import { fightCard, loadFightNight } from "./fight-night.js";
-import { PredictionMarketsState } from "./predictionMarkets.js";
+import { PredictionMarketsState, contractPays } from "./predictionMarkets.js";
 import { betOptions, gradeBet, pickLabel, profit, resolveSlip, withoutReplay } from "./sports-bets.js";
 
 export { availableBetTypes, combineAmericanOdds, fmtOdds, profit, resolveSlip } from "./sports-bets.js";
@@ -188,7 +188,7 @@ export class SportsbookState {
     const bet = market?.linkedBet ? { ...market.linkedBet, against: position.side === "no" } : null;
     return {
       eventId: event?.eventId ?? null, title: `${position.side === "yes" ? "Yes" : "No"}: ${position.question ?? "contract"}`,
-      detail: market?.blurb ?? "Prediction market", stake, payout, odds: null, result: resolution === "push" ? "push" : payout ? "win" : "lose", bet,
+      detail: market?.blurb ?? "Prediction market", stake, payout, odds: null, result: resolution === "push" ? "push" : payout ? "win" : "lose", bet, pays: contractPays(position),
     };
   }
 
@@ -268,7 +268,7 @@ export class SportsbookState {
       fightCursor: this.fightCursor,
       slip: this.slip,
       pending: this.pending.map(savedBet),
-      unpaid: this.unpaid.map(({ ticket, bet, ...entry }) => entry),
+      unpaid: this.unpaid.map(({ ticket, bet, pays, ...entry }) => entry),
       history: this.history,
       sportFilter: this.sportFilter,
       activeTab: this.activeTab,

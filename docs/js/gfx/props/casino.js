@@ -1533,7 +1533,7 @@ define("freightLift", (p) => {
 }, { solid: [3.2, 0.4] });
 
 /** Rolling rail of showroom costumes: sequins, plumes, one tuxedo. */
-define("costumeRail", (p) => {
+define("showgirlRail", (p) => {
   p.mirror((s) => { p.post(0.028, 1.75, { at: [s * 0.95, 0.08, 0], color: PAL.chrome, mat: "metal", seg: 10 }); p.box(0.05, 0.05, 0.62, { at: [s * 0.95, 0.1, 0], color: PAL.chrome, mat: "metal", bevel: 0.01 }); for (const z of [-0.28, 0.28]) p.sphere(0.05, { at: [s * 0.95, 0.05, z], color: 0x2a2a30, seg: 8 }); }); p.cyl(0.024, 0.024, 1.96, { at: [0, 1.82, 0], rot: [0, 0, Math.PI / 2], color: PAL.chrome, mat: "metal", seg: 10 });
   const tones = [0xf25c8a, 0x1c1a24, 0xe2ac4a, 0x2fb6b4, 0xb3263e, 0x7a4ce0, 0xf4ead8, 0xff7a3c];
   tones.forEach((c, i) => p.group({ at: [-0.8 + i * 0.23, 0, 0], rot: [0, 0.35, 0] }, () => {

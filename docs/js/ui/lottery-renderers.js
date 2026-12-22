@@ -191,7 +191,7 @@ export function buildLotteryRenderers(ctx) {
         seen = false;
         ticket.turn(false);
         ticket.load(result);
-        say("Rub the foil off with your finger or the mouse.");
+        say("Rub the foil to scratch it off");
         paint();
         allButton.focus({ preventScroll: true });
       }
@@ -407,10 +407,10 @@ export function buildLotteryRenderers(ctx) {
         nodes: [
           el("div", { className: "lottery__draw" }, [
             el("section", { className: "lottery__drum", "aria-label": "The draw" }, [
-              el("h2", { textContent: ticket.name }), machine.node, jackpotHost,
+              el("h2", { textContent: ticket.name }), machine.node, list, jackpotHost,
               isMega ? prizeList(ticketId, price) : null,
             ]),
-            el("section", { className: "slip", "aria-label": "Your play slip" }, [list, slip]),
+            el("section", { className: "slip", "aria-label": "Your play slip" }, [slip]),
           ]),
           el("div", { className: "game__dock lottery__dock" }, [status, el("div", { className: "action-bar" }, [drawButton, skipButton, quickButton, addButton])]),
           back("Back to the counter", counterPage),

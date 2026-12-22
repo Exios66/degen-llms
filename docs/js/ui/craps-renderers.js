@@ -3,11 +3,10 @@ import { track } from "../achievements.js";
 import { teardownHostedView } from "../activity-teardown.js";
 import { fmtChips } from "../core.js";
 import { BETS, CrapsTable, placeBet, stickCall, takeDownAll, takeDownBet } from "../craps.js";
-import { paysText } from "../odds/craps.js";
 import { isSalonVenue } from "../salon-exclusives.js";
 import { getSetting } from "../settings.js";
 import { sfx } from "../sound.js";
-import { createCrapsFelt, dieFace } from "./dice-felt.js";
+import { createCrapsFelt, dieFace, explainBet } from "./dice-felt.js";
 import { createFlatDice } from "./dice-2d.js";
 import { planThrow, restingDice } from "./dice-motion.js";
 import { confirmDialog } from "./dialogs.js";
@@ -199,7 +198,7 @@ export function buildCrapsRenderers(ctx) {
       if (id == null) { info.textContent = takingOff ? "Tap a bet to take it down." : "Point at any bet to see what wins it and what it pays."; return; }
       const down = table.bets[id] ? ` You have ${fmtChips(table.bets[id])} here.` : "";
       const most = BETS[id].kind === "odds" && table.maxOdds(id) ? ` Up to ${fmtChips(table.maxOdds(id))}.` : "";
-      info.textContent = `${BETS[id].label} wins on ${BETS[id].wins}. Pays ${paysText(id)}.${most}${down}`.replace("wins on with", "wins with").replace("wins on like", "works like");
+      info.textContent = `${explainBet(id)}${most}${down}`;
     };
 
     // ── A roll ────────────────────────────────────────────────────────────

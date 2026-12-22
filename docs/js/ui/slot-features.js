@@ -200,7 +200,7 @@ async function playHoldSpin({ stage, machine, feature, clock, say, total }) {
   for (const landed of feature.steps.slice(1)) {
     if (clock.closed) return;
     setLeft(left - 1);
-    say(left ? `${left + 1} spins left` : "Last spin");
+    say(left ? `${left} left after this one` : "Last spin");
     stage.classList.add("is-rolling");
     if (!clock.hurry) sfx("reelStart");
     await clock.wait(820);
@@ -244,7 +244,7 @@ export function openFeature({ host, machine, feature, bet, reels, say, total, au
     if (!clock.closed) await PLAYS[feature.kind]({ stage, machine, feature, clock, say, total: (multiple) => total(multiple * bet), reels, auto });
     if (clock.closed) return;
     total(feature.multiple * bet);
-    say(`${feature.name} pays ${feature.multiple.toLocaleString("en-US")}x your bet: ${fmtChips(feature.multiple * bet)}`);
+    say(`${feature.name}: ${feature.multiple.toLocaleString("en-US")}x your bet, ${fmtChips(feature.multiple * bet)}`);
     await new Promise((resolve) => { clock.advance = resolve; clock.left.then(resolve); setTimeout(resolve, pace(auto ? 1100 : 1900)); });
     node.remove();
   })();

@@ -14,6 +14,14 @@ const SPADE = "M12 1.5C15 6.5 21.5 9.5 21.5 14.5c0 2.9-2.1 4.7-4.6 4.7-1.5 0-2.8
 const DIAMOND = "M12 1.5 20.5 12 12 22.5 3.5 12z";
 const CLUB = "M12 1.8a4.7 4.7 0 0 1 4.2 6.8 4.7 4.7 0 1 1-2.9 8.3c.2 2.3 1 4.2 2.6 5.6H8.1c1.6-1.4 2.4-3.3 2.6-5.6A4.7 4.7 0 1 1 7.8 8.6 4.7 4.7 0 0 1 12 1.8z";
 
+const SUITS = { spades: SPADE, hearts: HEART, diamonds: DIAMOND, clubs: CLUB };
+
+/** A card printed on a ticket: rank over suit, large enough to read at a glance. */
+export function printedCard({ rank, suit }) {
+  const ink = suit === "hearts" || suit === "diamonds" ? "#c8203a" : "#1c1420";
+  return `<svg viewBox="0 0 46 62" aria-hidden="true"><rect x="1" y="1" width="44" height="60" rx="6" fill="#fff" stroke="#d9c7a6" stroke-width="1.5"/><text x="23" y="29" text-anchor="middle" font-family="Figtree Variable,Figtree,sans-serif" font-weight="800" font-size="25" fill="${ink}">${rank}</text><path d="${SUITS[suit]}" transform="translate(12.5 34) scale(.9)" fill="${ink}"/></svg>`;
+}
+
 const tower = (x, w, h, tone) => `<rect x="${x}" y="${130 - h}" width="${w}" height="${h}" fill="${tone}"/>${Array.from({ length: Math.floor(h / 11) * Math.floor(w / 9) }, (_, i) => {
   const cols = Math.floor(w / 9);
   return (i * 7 + x) % 3 ? `<rect x="${x + 3 + (i % cols) * 9}" y="${134 - h + Math.floor(i / cols) * 11}" width="4" height="5" fill="#ffe7ad" opacity="${(i * 5 + x) % 4 ? 0.85 : 0.3}"/>` : "";

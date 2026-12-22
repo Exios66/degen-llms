@@ -2,7 +2,7 @@
  * One blackjack table. The engine resolves everything at once and keeps a list
  * of what happened; a screen drains `takeEvents()` and plays it back at its pace.
  */
-import { Shoe } from "./cards.js";
+import { Shoe, hiLo } from "./cards.js";
 import { createHand } from "./hand.js";
 import { Action, createTableState, dealerShouldHit, dealerShouldPeek, legalActions } from "./rules.js";
 import { settleHand, settleInsurance, computeBotBet } from "./bankroll.js";
@@ -82,6 +82,8 @@ export class BlackjackGame {
     this.pendingAction = null;
     this.results = [];
     this.events = [];
+    /** Hi-Lo running count of every card shown since the last shuffle. */
+    this.count = 0;
   }
 
   human() {
@@ -152,19 +154,24 @@ export class BlackjackGame {
   _dealTo(player, handIndex) {
     const card = this.shoe.deal();
     player.roundState.hands[handIndex].addCard(card);
+    this.count += hiLo(card);
     this._emit("card", { seat: player.seat, hand: handIndex, card });
   }
 
   _dealDealer({ hidden = false } = {}) {
     const card = this.shoe.deal();
     this.dealer.hand.addCard(card);
+    if (!hidden) this.count += hiLo(card);
     this._emit("dealer-card", { card, hidden });
   }
 
   _dealInitial() {
     const shuffles = this.shoe.shuffleCount;
     this.shoe.beginRound();
-    if (this.shoe.shuffleCount !== shuffles) this._emit("shuffle");
+    if (this.shoe.shuffleCount !== shuffles) {
+      this.count = 0;
+      this._emit("shuffle");
+    }
     for (const pass of [0, 1]) {
       for (const player of this.players) this._dealTo(player, 0);
       this._dealDealer({ hidden: pass === 1 });
@@ -316,6 +323,7 @@ export class BlackjackGame {
   _revealHole() {
     if (this.dealer.holeRevealed) return;
     this.dealer.holeRevealed = true;
+    this.count += hiLo(this.dealer.hand.cards[1]);
     this._emit("reveal", { card: this.dealer.hand.cards[1] });
   }
 

@@ -112,7 +112,7 @@ function buildTorso(p, look) {
       p.torus(0.085, 0.009, { at: [0, 0.455, 0.012], rot: [Math.PI / 2 - 0.2, 0, 0], color: PAL.goldLight, mat: "metal" });
       break;
     case "cocktail":
-      p.lathe([[0.21, -0.2], [0.19, -0.1], [0.136, 0.08], [0.162, 0.28], [0.15, 0.35], [0.001, 0.36]], { color, mat: "satin", scale: [1.04, 1, 0.9], seg: 26 });
+      p.lathe([[0.25, -0.36], [0.222, -0.24], [0.17, -0.06], [0.13, 0.1], [0.162, 0.28], [0.15, 0.35], [0.001, 0.36]], { color, mat: "satin", scale: [1.04, 1, 0.9], seg: 26 });
       p.lathe([[0.15, 0.34], [0.14, 0.43], [0.07, 0.49], [0.001, 0.5]], { color: skin, scale: [1.08, 1, 0.8] });
       p.torus(0.145, 0.014, { at: [0, 0.09, 0], rot: [Math.PI / 2, 0, 0], color: accent, mat: "metal", scale: [1.04, 0.9, 1] });
       break;
@@ -219,7 +219,7 @@ function buildHead(p, look) {
     p.torus(0.17, 0.02, { at: [0, 0.27, 0], rot: [Math.PI / 2 - 0.2, 0, 0], color: PAL.goldLight, mat: "metal" });
     for (let i = 0; i < 7; i += 1) p.group({ at: [0, 0.3, -0.05], rot: [-0.15, 0, -0.75 + i * 0.25] }, () => p.capsule(0.05, 0.3, { at: [0, 0.25, 0], scale: [1, 1, 0.3], color: hatColor, grad: 0xffffff, mat: "fabric" }));
   } else if (look.hat === "sunhat") {
-    p.lathe([[0.36, 0], [0.3, 0.012], [0.18, 0.025], [0.165, 0.1], [0.1, 0.15], [0.001, 0.155]], { at: [0, 0.27, -0.01], color: 0xe6cf98, mat: "fabric" }); p.torus(0.172, 0.014, { at: [0, 0.31, -0.01], rot: [Math.PI / 2, 0, 0], color: look.accent });
+    p.lathe([[0.38, 0], [0.32, 0.012], [0.212, 0.02], [0.206, 0.1], [0.14, 0.17], [0.001, 0.185]], { at: [0, 0.255, -0.01], color: 0xe6cf98, mat: "fabric" }); p.torus(0.212, 0.014, { at: [0, 0.295, -0.01], rot: [Math.PI / 2, 0, 0], color: look.accent });
   } else if (look.hat === "headset") {
     p.torus(0.185, 0.013, { at: [0, 0.18, 0], color: 0x15151c, arc: Math.PI }); p.mirror((s) => p.cyl(0.045, 0.045, 0.04, { at: [s * 0.18, 0.17, 0], rot: [0, 0, Math.PI / 2], color: 0x22222c }));
   }
@@ -360,8 +360,6 @@ export class Person {
       case "wave": armR.rotation.set(-2.6, 0, -0.35 + Math.sin(t * 6) * 0.3); break;
       case "serve": armR.rotation.set(-1.5, 0, -0.25); armL.rotation.set(-0.2, 0, 0.12); break;
       case "guard": armL.rotation.set(-0.55, 0.9, 0.12); armR.rotation.set(-0.55, -0.9, -0.12); head.rotation.y = Math.sin(t * 0.4) * 0.5; break;
-      case "lounge":
-        this.body.rotation.x = 0; armL.rotation.set(-2.7, 0, 0.5); armR.rotation.set(-2.7, 0, -0.5); break;
       default: break;
     }
   }

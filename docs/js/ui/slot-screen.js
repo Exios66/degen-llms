@@ -34,7 +34,7 @@ function resultWords(machine, outcome) {
   if (size === "loss") return voucher ? "No win. That spin was on the house." : "No win this time.";
   if (size === "push") return `${label}. Your ${fmtChips(bet)} comes back.${extra}`;
   if (size === "jackpot") return `The jackpot is yours: ${fmtChips(win)}.${extra}`;
-  if (feature) return `${feature.name} pays ${fmtChips(win)}.${extra}`;
+  if (feature) return `${feature.name}: you win ${fmtChips(win)}.${extra}`;
   return `You win ${fmtChips(win)}. ${label}.${extra}`;
 }
 
@@ -269,7 +269,7 @@ export function buildSlotScreen(ctx, leave) {
     track("slot_feature");
     reels.highlight(3, 1600);
     markRow(outcome.hit, outcome);
-    say.textContent = `Three of them! ${machine.feature.name} begins.`;
+    say.textContent = `Three of them! Next: ${machine.feature.name}.`;
     sfx("bigWin");
     const byItself = Boolean(auto) && !auto.stopOnFeature;
     if (auto?.stopOnFeature) auto = null;

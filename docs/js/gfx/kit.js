@@ -560,6 +560,7 @@ const built = new Map();
 
 /** Register a prop. `build(p, variant)` receives a PropBuilder. */
 export function defineProp(name, build, meta = {}) {
+  if (registry.has(name)) throw new Error(`Two props are called "${name}"`);
   registry.set(name, { build, meta });
 }
 

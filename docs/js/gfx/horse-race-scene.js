@@ -234,11 +234,11 @@ class RaceStage {
     this.stage.camera.lookAt(this.aim);
   }
 
-  stand(r, s, out, gait, options) {
+  stand(r, s, out, gait, options, dt) {
     const p = trackPoint(s, out);
     r.model.group.position.set(p.x, 0.02, p.z);
     r.model.group.rotation.y = -p.heading;
-    r.model.move(gait, r.phase, options);
+    r.model.move(gait, r.phase, options, dt);
     return p;
   }
 
@@ -292,7 +292,7 @@ class RaceStage {
       const moved = s - 1.7 * (1 - ease(t)) - r.s;
       r.s += moved;
       r.phase += Math.max(0, moved) / lerp(3.6, STRIDE, ease(speed / 15));
-      const p = this.stand(r, r.s, lane, "gallop", { lead: s > TURN_AT - 20 && s < STRETCH_AT ? "L" : "R" });
+      const p = this.stand(r, r.s, lane, "gallop", { lead: s > TURN_AT - 20 && s < STRETCH_AT ? "L" : "R" }, dt);
       const down = feetDown("gallop", r.phase, "R");
       for (const foot of down) if (!r.feet.has(foot) && speed > 4) {
         const back = foot.endsWith("H") ? -0.7 : 0.4;

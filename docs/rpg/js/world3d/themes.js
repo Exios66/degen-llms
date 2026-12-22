@@ -16,7 +16,7 @@ const INDOOR = {
   trim: 0xb98438,
   floors: {},
   patches: [],
-  water: { shallow: 0x3fd0cc, deep: 0x0b4a78, glow: 0.5, basin: 0x2f9fb0, coping: 0xf0e2c4 },
+  water: { shallow: 0x3fd0cc, deep: 0x0b4a78, glow: 0.5, glint: 0x6a7a70, basin: 0x2f9fb0, coping: 0xf0e2c4 },
   sky: { top: 0x120c18, mid: 0x120c18, low: 0x0b0710 },
   ground: 0x07050b,
   fog: { color: 0x0b0710, near: 26, far: 60 },

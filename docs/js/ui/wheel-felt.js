@@ -46,6 +46,12 @@ function face(spot) {
   return OUTSIDE_PLACES[spot.kind]?.[2] ?? "";
 }
 
+/** Where a bet's chips sit: on the spot, but beside the wording of the wide outside boxes. */
+function seat(spot) {
+  const { x, y, w } = place(spot);
+  return { x: ["even", "dozen"].includes(spot.group) ? x + w / 2 - 0.34 : x, y };
+}
+
 export function createFelt() {
   const layer = el("div", { className: "rl-chips", "aria-hidden": "true" });
   const buttons = new Map();
@@ -77,7 +83,7 @@ export function createFelt() {
     /** @param {{ id: string, node: Node }[]} chips */
     setChips(chips) {
       layer.replaceChildren(...chips.map(({ id, node }) => {
-        const { x, y } = place(SPOTS.get(id));
+        const { x, y } = seat(SPOTS.get(id));
         return el("span", { className: "rl-chip", "data-on": id, style: `--x:${x};--y:${y}` }, [node]);
       }));
     },

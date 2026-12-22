@@ -1,12 +1,16 @@
 // Extracted from app.js — shared by the web terminal and the pixel RPG.
 import { ACTIVITIES, signedChips } from "../core.js";
-import { fmtOddsEq, generateDressage, generateJumper, settleDressageTicket, settleJumperTicket, simulateDressage, simulateJumper } from "../equestrian.js";
-import { createRacePreview, createRaceTrackView } from "../horse-race-track.js";
+import { generateDressage, generateJumper, settleDressageTicket, settleJumperTicket, simulateDressage, simulateJumper } from "../equestrian.js";
+import * as raceTrack from "../horse-race-track.js";
 import { assignHorseSprites, createHorseSpriteCanvas, getHorseSprite, getJockeySilks } from "../horse-sprites.js";
-import { fmtOdds as fmtRaceOdds, generateRace, getHorseNamePool, parseHorseNamesCSV, setCustomHorseNames, settleTicket, simulateRace } from "../horse_racing.js";
+import { generateRace, getHorseNamePool, parseHorseNamesCSV, setCustomHorseNames, settleTicket, simulateRace } from "../horse_racing.js";
 import { effectiveTableStakes, formatStakeRange } from "../stakes.js";
 import { getActivityBranding, casinoDisplayName } from "../strip-destinations.js";
 import { refundSlips } from "../pendingRefunds.js";
+
+const { createRacePreview, createRaceTrackView } = raceTrack;
+const fmtOddsEq = String;
+const fmtRaceOdds = String;
 
 export function buildRacingRenderers(ctx) {
   const { el, banner, chipLine, showStatus, menu, dealerPanel, pushView, goBack, render, persist, recordActivityVisitOnce, clearActivityVisit, recordActivityResult } = ctx;

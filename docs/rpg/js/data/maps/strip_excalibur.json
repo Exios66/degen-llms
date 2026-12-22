@@ -108,36 +108,6 @@
       "h": 5
     }
   ],
-  "signs": [
-    {
-      "x": 15,
-      "y": 3.4,
-      "text": "LUXOR ↑",
-      "color": "#a8e8ff",
-      "stroke": "#184868"
-    },
-    {
-      "x": 3.5,
-      "y": 9.5,
-      "text": "← EXCALIBUR",
-      "color": "#ffe890",
-      "stroke": "#684810"
-    },
-    {
-      "x": 15,
-      "y": 16.5,
-      "text": "LAS VEGAS BLVD",
-      "color": "#ffe890",
-      "stroke": "#684810"
-    },
-    {
-      "x": 15,
-      "y": 25.5,
-      "text": "STRIP VIEW",
-      "color": "#ffe890",
-      "stroke": "#684810"
-    }
-  ],
   "doors": [
     {
       "x": 15,

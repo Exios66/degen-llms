@@ -22,10 +22,6 @@ def rect(tile, x, y, w, h):
     return {"tile": tile, "x": x, "y": y, "w": w, "h": h}
 
 
-def points(tile, pts):
-    return {"tile": tile, "points": [list(p) for p in pts]}
-
-
 def door(x, y, to, to_x, to_y, message, **extra):
     d = {"x": x, "y": y, "to": to, "toX": to_x, "toY": to_y, "message": message}
     d.update(extra)
@@ -45,15 +41,6 @@ def trim_ring(x, y, w, h):
         rect("TRIM", x, y + 1, 1, h - 2),
         rect("TRIM", x + w - 1, y + 1, 1, h - 2),
     ]
-
-
-def sign(x, y, text, color="#ffe890", stroke="#684810"):
-    """Floating floor signage. Placed in tile coords; fractions nudge it."""
-    return {"x": x, "y": y, "text": text, "color": color, "stroke": stroke}
-
-
-COOL_SIGN = {"color": "#a8e8ff", "stroke": "#184868"}
-FELT_SIGN = {"color": "#b8ffd0", "stroke": "#0a5028"}
 
 
 # Every map is 30x30. Doorways sit on the outermost walkable ring so the warp
@@ -81,12 +68,6 @@ MAPS_SPEC: list[dict] = [
             rect("PATH", 13, 2, 4, 26),
             rect("PATH", 2, 14, 26, 2),
             rect("LOBBY", 2, 21, 4, 4),
-        ],
-        "signs": [
-            sign(15, 3.4, "MANDALAY BAY \u2191"),
-            sign(15, 26.2, "STRIP \u2193 LUXOR", **COOL_SIGN),
-            sign(3.5, 22.5, "\u2190 VALET", **COOL_SIGN),
-            sign(15, 16.5, "LAS VEGAS BLVD"),
         ],
         "doors": [
             door(15, 2, "registration_lobby", 15, 26, "Through the gold doors — Mandalay Bay."),
@@ -117,12 +98,6 @@ MAPS_SPEC: list[dict] = [
             rect("PATH", 2, 14, 26, 2),
             rect("PATH", 2, 7, 5, 5),
         ],
-        "signs": [
-            sign(15, 3.4, "MANDALAY \u2191", **COOL_SIGN),
-            sign(15, 26.2, "EXCALIBUR \u2193", **COOL_SIGN),
-            sign(3.5, 9.5, "\u2190 LUXOR"),
-            sign(15, 16.5, "LAS VEGAS BLVD"),
-        ],
         "doors": [
             door(15, 2, "strip_sidewalk", 15, 26, "North — back to Mandalay Bay."),
             door(15, 27, "strip_excalibur", 15, 3, "South on the Strip — Excalibur ahead."),
@@ -152,12 +127,6 @@ MAPS_SPEC: list[dict] = [
             rect("PATH", 2, 14, 26, 2),
             rect("PATH", 2, 7, 5, 5),
         ],
-        "signs": [
-            sign(15, 3.4, "LUXOR \u2191", **COOL_SIGN),
-            sign(3.5, 9.5, "\u2190 EXCALIBUR"),
-            sign(15, 16.5, "LAS VEGAS BLVD"),
-            sign(15, 25.5, "STRIP VIEW"),
-        ],
         "doors": [
             door(15, 2, "strip_luxor", 15, 26, "North — back toward Luxor and Mandalay."),
             door(2, 9, "excalibur_courtyard", 26, 15, "Through the drawbridge doors — Excalibur."),
@@ -181,12 +150,6 @@ MAPS_SPEC: list[dict] = [
             rect("PATH", 3, 14, 24, 2),
             rect("VIP", 25, 14, 3, 3),
             rect("LOBBY", 14, 2, 3, 3),
-        ],
-        "signs": [
-            sign(15, 5.5, "LUXOR ATRIUM"),
-            sign(15, 23.5, "OBELISK BAR"),
-            sign(26.2, 14.5, "STRIP \u2192", **COOL_SIGN),
-            sign(15, 3.4, "SKY BRIDGE \u2191", **COOL_SIGN),
         ],
         "doors": [
             door(27, 15, "strip_luxor", 3, 9, "Back out to Las Vegas Blvd."),
@@ -212,11 +175,6 @@ MAPS_SPEC: list[dict] = [
             rect("PATH", 3, 14, 24, 2),
             rect("STAGE", 25, 14, 3, 3),
         ],
-        "signs": [
-            sign(15, 5.5, "EXCALIBUR"),
-            sign(15, 23.5, "TOURNAMENT YARD"),
-            sign(26.2, 14.5, "STRIP \u2192", **COOL_SIGN),
-        ],
         "doors": [
             door(27, 15, "strip_excalibur", 3, 9, "Back out to Las Vegas Blvd."),
         ],
@@ -240,13 +198,6 @@ MAPS_SPEC: list[dict] = [
             rect("ROAD", 14, 26, 3, 2),
             rect("PATH", 14, 8, 3, 3),
             rect("PATH", 12, 7, 2, 2),
-        ],
-        "signs": [
-            sign(25.5, 14.4, "STRIP \u2192", **COOL_SIGN),
-            sign(15, 25.4, "ELEVATORS \u2193"),
-            sign(15, 5.4, "VALET DESK"),
-            sign(6, 20.5, "ROW F", **COOL_SIGN),
-            sign(15, 16.5, "LEVEL P1"),
         ],
         "doors": [
             door(27, 15, "strip_sidewalk", 3, 22, "Back out to Las Vegas Blvd."),
@@ -277,15 +228,6 @@ MAPS_SPEC: list[dict] = [
             rect("LOBBY", 25, 14, 3, 3),
             rect("LOBBY", 7, 2, 3, 3),
             rect("LOBBY", 20, 2, 3, 3),
-        ],
-        "signs": [
-            sign(15, 8.6, "FRONT DESK", color="#fff8e8", stroke="#8a6a28"),
-            sign(15, 3.4, "CASINO \u2191"),
-            sign(4.5, 12.5, "\u2190 VALET", **COOL_SIGN),
-            sign(25.5, 12.5, "TOWER \u2192"),
-            sign(15, 26.2, "BLVD \u2193", **COOL_SIGN),
-            sign(8, 4.5, "GUEST FLOOR \u2191", **COOL_SIGN),
-            sign(21, 4.5, "ROOM 24-118 \u2191"),
         ],
         "doors": [
             door(15, 27, "strip_sidewalk", 15, 5, "Out to Las Vegas Blvd."),
@@ -323,14 +265,6 @@ MAPS_SPEC: list[dict] = [
             rect("LOBBY", 3, 22, 3, 3),
             rect("LOBBY", 24, 22, 3, 3),
         ],
-        "signs": [
-            sign(15, 7.4, "TABLE PIT", **FELT_SIGN),
-            sign(23.5, 8.6, "SLOTS"),
-            sign(5, 8.6, "SPORTS", **COOL_SIGN),
-            sign(15, 4, "HIGH LIMIT"),
-            sign(15, 22, "LOBBY", color="#fff8e8", stroke="#8a6a28"),
-            sign(26, 6, "SOUTH \u2192", **COOL_SIGN),
-        ],
         "doors": [
             door(15, 27, "registration_lobby", 15, 4, "Back to registration."),
             door(15, 2, "high_limit_salon", 15, 26, "High Limit Salon — velvet rope.",
@@ -363,14 +297,6 @@ MAPS_SPEC: list[dict] = [
             rect("LOBBY", 25, 22, 3, 3),
             rect("CARPET", 25, 6, 3, 3),
             rect("LOBBY", 14, 26, 3, 3),
-        ],
-        "signs": [
-            sign(15, 9.4, "TABLE PIT", **FELT_SIGN),
-            sign(6.5, 3.6, "SLOTS"),
-            sign(15, 3.4, "NORTH \u2191", **COOL_SIGN),
-            sign(5, 22.5, "\u2190 SHOPPES"),
-            sign(25, 22.5, "HOB \u2192"),
-            sign(15, 26.2, "POOL \u2193", **COOL_SIGN),
         ],
         "doors": [
             door(15, 2, "main_resort", 15, 26, "Casino floor — north."),
@@ -449,11 +375,6 @@ MAPS_SPEC: list[dict] = [
         "spawn": {"x": 15, "y": 26},
         "base": "WALL",
         "rects": [rect("LOBBY", 11, 2, 8, 26), rect("LOBBY", 14, 1, 3, 3), rect("LOBBY", 14, 26, 3, 3), rect("LOBBY", 11, 13, 3, 4)],
-        "signs": [
-            sign(15, 26.2, "SHOPPES \u2193"),
-            sign(15, 3.4, "CONVENTION \u2191"),
-            sign(15, 14.5, "\u2190 LUXOR ATRIUM", **COOL_SIGN),
-        ],
         "doors": [
             door(15, 27, "mandalay_place", 15, 3, "Back down to the Shoppes."),
             door(15, 2, "convention_center", 15, 26, "Convention center concourse."),
@@ -520,12 +441,6 @@ MAPS_SPEC: list[dict] = [
             rect("LOBBY", 20, 2, 3, 3),
             rect("LOBBY", 7, 2, 3, 3),
         ],
-        "signs": [
-            sign(15, 3.4, "GUEST FLOOR \u2191"),
-            sign(21, 3.4, "ROOM 24-118 \u2191"),
-            sign(8, 3.4, "VELVET LEDGER \u2191"),
-            sign(15, 26.2, "REGISTRATION \u2193", **COOL_SIGN),
-        ],
         "doors": [
             door(15, 27, "registration_lobby", 26, 15, "Down to registration."),
             door(15, 2, "guest_corridor", 15, 26, "Guest floor — 24th."),
@@ -552,12 +467,6 @@ MAPS_SPEC: list[dict] = [
             rect("CARPET", 14, 8, 3, 3),
             rect("FELT", 13, 12, 4, 3),
         ],
-        "signs": [
-            sign(15, 5.4, "VELVET LEDGER"),
-            sign(15, 25.4, "TOWER \u2193", **COOL_SIGN),
-            sign(8, 9.5, "BOTTLE SERVICE"),
-            sign(22, 9.5, "PRIVATE FELT"),
-        ],
         "doors": [
             door(15, 27, "hotel_tower", 8, 4, "Back to the tower elevators."),
         ],
@@ -583,14 +492,6 @@ MAPS_SPEC: list[dict] = [
             rect("CARPET", 2, 14, 3, 3),
             rect("CARPET", 25, 14, 3, 3),
             rect("CARPET", 14, 26, 3, 3),
-        ],
-        "signs": [
-            sign(15, 26.2, "ELEVATORS \u2193"),
-            sign(15, 3.4, "ROOM 24-118 \u2191"),
-            sign(5, 14.5, "\u2190 LOBBY", **COOL_SIGN),
-            sign(24.5, 14.5, "SUITE WING \u2192"),
-            sign(7, 5.5, "24-112"),
-            sign(23, 5.5, "24-124"),
         ],
         "doors": [
             door(15, 27, "hotel_tower", 15, 4, "Back to the elevators."),

@@ -152,7 +152,7 @@
 .bonuswheel text { font-family: var(--font-ui); }
 .bonuswheel.is-landed svg { filter: drop-shadow(0 0 20px var(--cab-glow)); }
 
-.pickgrid { display: grid; grid-template-columns: repeat(var(--per), minmax(0, 1fr)); gap: 6px; width: 100%; height: 100%; }
+.pickgrid { display: grid; grid-template-columns: repeat(var(--per), minmax(0, 1fr)); grid-auto-rows: minmax(0, 1fr); gap: 6px; width: 100%; height: 100%; }
 .pickbox { position: relative; display: grid; place-items: center; min-width: 0; min-height: 0; overflow: hidden; padding: 2px; border: 0; border-radius: 14px; background: rgba(255, 255, 255, 0.1); cursor: pointer; transition: transform 0.18s var(--spring), background 0.18s; }
 .pickbox:not(:disabled):hover { background: rgba(255, 255, 255, 0.24); transform: translateY(-3px); }
 .pickbox img { position: absolute; inset: 6%; width: 88%; height: 88%; object-fit: contain; }
@@ -164,6 +164,7 @@
 .holdleft i { width: 14px; height: 14px; border-radius: 50%; background: #1a0c10; box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.4); }
 .holdleft i.is-on { background: var(--cab-glow); box-shadow: 0 0 0 2px #fff, 0 0 12px var(--cab-glow); }
 .holdgrid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); grid-template-rows: repeat(3, minmax(0, 1fr)); gap: 5px; width: 100%; height: 100%; min-height: 0; }
+.bonus__stage:has(.pickgrid) { grid-template-rows: minmax(0, 1fr); align-content: stretch; }
 .bonus__stage:has(.holdgrid) { grid-template-rows: auto minmax(0, 1fr); align-content: stretch; }
 .holdcell { position: relative; display: grid; place-items: center; min-height: 0; overflow: hidden; border-radius: 9px; background: linear-gradient(180deg, #0d060a, #2a161d 50%, #0d060a); box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.18) inset; }
 .holdcell img { position: absolute; inset: 4%; width: 92%; height: 92%; object-fit: contain; }
@@ -237,7 +238,7 @@
   .slotfloor__head { flex-direction: column-reverse; gap: 0.4rem; }
   .slotfilters { position: static; }
   .slotfilters__tabs { width: 100%; }
-  .slotfilters__toggle { width: auto; flex: none; }
+  .slotfilters .slotfilters__toggle { width: auto; flex: none; }
   .slotaisle__row { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem 0.7rem; }
   .slotpot--card { width: 94%; padding: 0.05rem 0.3rem 0.1rem; }
   .slotpot--card b { font-size: 0.95rem; }

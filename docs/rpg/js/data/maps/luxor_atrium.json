@@ -80,36 +80,6 @@
       "h": 3
     }
   ],
-  "signs": [
-    {
-      "x": 15,
-      "y": 5.5,
-      "text": "LUXOR ATRIUM",
-      "color": "#ffe890",
-      "stroke": "#684810"
-    },
-    {
-      "x": 15,
-      "y": 23.5,
-      "text": "OBELISK BAR",
-      "color": "#ffe890",
-      "stroke": "#684810"
-    },
-    {
-      "x": 26.2,
-      "y": 14.5,
-      "text": "STRIP →",
-      "color": "#a8e8ff",
-      "stroke": "#184868"
-    },
-    {
-      "x": 15,
-      "y": 3.4,
-      "text": "SKY BRIDGE ↑",
-      "color": "#a8e8ff",
-      "stroke": "#184868"
-    }
-  ],
   "doors": [
     {
       "x": 27,

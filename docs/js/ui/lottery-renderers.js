@@ -329,7 +329,7 @@ export function buildLotteryRenderers(ctx) {
         const pays = missing(line) ? null : digitPays(line.digits, line.play);
         const text = !pays ? "Pick every digit to see what the line pays."
           : line.play === "box" ? `Your digits in any order pay ${fmtChips(pays.box * price)}.`
-            : `${line.digits.join(" ")} in that order pays ${fmtChips(pays.straight * price)}.${pays.box ? ` Any other order pays ${fmtChips(pays.box * price)}.` : ""}`;
+            : `${line.digits.join(" ")}${plays.length > 1 ? " in that order" : ""} pays ${fmtChips(pays.straight * price)}.${pays.box ? ` Any other order pays ${fmtChips(pays.box * price)}.` : ""}`;
         return [
           el("div", { className: "slip__digits", role: "group", "aria-label": "Your digits" }, line.digits.map((d, i) => el("button", {
             type: "button", textContent: d ?? "", "aria-pressed": String(i === slot), "aria-label": `Digit ${i + 1}: ${d ?? "empty"}`, disabled: drawing, onclick: () => { slot = i; sfx("click"); paint(); },
@@ -345,9 +345,9 @@ export function buildLotteryRenderers(ctx) {
               });
             },
           }))),
-          el("div", { className: "tabs", role: "group", "aria-label": "How to play them" }, plays.map((p) => el("button", { type: "button", textContent: p.label, title: p.text, disabled: drawing, "aria-selected": String(p.id === line.play), onclick: () => { sfx("click"); edit(() => { line.play = p.id; }); } }))),
+          plays.length > 1 ? el("div", { className: "tabs", role: "group", "aria-label": "How to play them" }, plays.map((p) => el("button", { type: "button", textContent: p.label, title: p.text, disabled: drawing, "aria-selected": String(p.id === line.play), onclick: () => { sfx("click"); edit(() => { line.play = p.id; }); } }))) : null,
           el("p", { className: "slip__pays", textContent: text }),
-        ];
+        ].filter(Boolean);
       }
 
       function paintButtons() {

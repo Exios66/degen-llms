@@ -125,6 +125,7 @@ p { margin: 0 0 0.8em; max-width: 68ch; text-wrap: pretty; }
 a { color: var(--brass-300); text-underline-offset: 0.2em; text-decoration-color: rgba(255, 217, 138, 0.4); }
 button, input, select, textarea { font: inherit; color: inherit; }
 :focus-visible { outline: 2px solid var(--lagoon-300); outline-offset: 3px; }
+[tabindex="-1"]:focus { outline: none; }
 ::selection { background: rgba(247, 102, 154, 0.45); }
 
 #app {

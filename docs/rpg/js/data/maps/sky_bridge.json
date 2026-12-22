@@ -38,29 +38,6 @@
       "h": 4
     }
   ],
-  "signs": [
-    {
-      "x": 15,
-      "y": 26.2,
-      "text": "SHOPPES ↓",
-      "color": "#ffe890",
-      "stroke": "#684810"
-    },
-    {
-      "x": 15,
-      "y": 3.4,
-      "text": "CONVENTION ↑",
-      "color": "#ffe890",
-      "stroke": "#684810"
-    },
-    {
-      "x": 15,
-      "y": 14.5,
-      "text": "← LUXOR ATRIUM",
-      "color": "#a8e8ff",
-      "stroke": "#184868"
-    }
-  ],
   "doors": [
     {
       "x": 15,

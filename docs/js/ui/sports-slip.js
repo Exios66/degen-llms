@@ -16,24 +16,26 @@ import { chipPile, chipTray, countTo, fly, iconButton } from "./table-kit.js";
 export function stakePicker({ desk, onChange }) {
   const host = el("div", { className: "stake__tray" });
   const sum = el("strong");
-  const clear = iconButton("undo", "Start the stake again", () => { node.value = 0; sfx("chips"); paint(); onChange(); });
+  const clear = iconButton("undo", "Start the stake again", () => { node.value = 0; fresh = false; sfx("chips"); paint(); onChange(); });
   const node = el("div", { className: "stake" }, [host, el("p", { className: "stake__sum" }, [el("span", { textContent: "Stake" }), sum, clear])]);
   let key = "";
-  const paint = () => { sum.textContent = fmtChips(node.value); clear.disabled = !node.value; };
-  node.value = desk.limits().minBet;
+  /** Until a chip is pressed the stake is only a suggestion. */
   let fresh = true;
+  const paint = () => { sum.textContent = fmtChips(node.value); clear.disabled = !node.value; };
+  node.value = 0;
   /** Offer the chips that suit the balance, and keep the stake inside it. */
   node.fit = () => {
     const { minBet } = desk.limits();
     const { balance } = desk;
     const tray = chipTray({ min: minBet, balance, onPick: (value) => {
-      node.value = Math.min(desk.balance, (fresh ? 0 : node.value) + value);
+      node.value = Math.min(desk.balance, (fresh && value !== node.value ? 0 : node.value) + value);
       fresh = false;
       paint();
       onChange();
     } });
     const next = [...tray.children].map((chip) => chip.dataset.value).join();
     if (next !== key) { key = next; host.replaceChildren(tray); }
+    if (fresh) node.value = Math.max(minBet, Number(host.querySelector("[aria-pressed='true']")?.dataset.value ?? 0));
     if (node.value > balance) node.value = Math.max(0, balance);
     paint();
   };

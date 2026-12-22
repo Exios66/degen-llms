@@ -60,7 +60,7 @@ export function openPaytable({ machine, tier, bet, pool, slots }) {
     fact("Pays back", percent(odds.rtp), `at ${fmtChips(bet)} a spin`),
     fact("Any pay", percent(odds.hit), "of spins"),
     fact("More than your bet", percent(odds.beatsBet), "of spins"),
-    fact("Swings", volatility(odds.sd), `${odds.sd.toFixed(1)} bets a spin`),
+    fact("Swings", volatility(odds.sd), `typically ${odds.sd.toFixed(1)} bets a spin`),
   ]) : null;
   const session = slots.spins ? el("p", { className: "dim", textContent: `You: ${signedChips(slots.sessionNet)} over ${slots.spins.toLocaleString("en-US")} ${slots.spins === 1 ? "spin" : "spins"} on this machine.` }) : null;
   const tierNote = showOdds ? el("p", { className: "dim", textContent: `Each reel has ${stops} stops at ${tier.name} stakes. Higher stakes have fewer blanks, so they pay back more. The pays never change. Every figure here is counted from the reels themselves.` }) : null;

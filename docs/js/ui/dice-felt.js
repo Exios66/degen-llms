@@ -81,8 +81,8 @@ export function createCrapsFelt() {
       spot("boxcars", { art: dicePair(6, 6), className: "cr-prop" }),
       spot("any_seven", { className: "cr-prop cr-prop--wide" }),
       spot("any_craps", { className: "cr-prop cr-prop--wide" }),
-      spot("horn", { pays: "Splits 2, 3, 11, 12", className: "cr-prop cr-prop--wide" }),
-      spot("c_and_e", { name: "C and E", pays: "Splits craps, 11", className: "cr-prop cr-prop--wide" }),
+      spot("horn", { pays: "2, 3, 11, 12", className: "cr-prop cr-prop--wide" }),
+      spot("c_and_e", { name: "C and E", pays: "Any craps, 11", className: "cr-prop cr-prop--wide" }),
     ]),
   ]);
   const anchor = (id) => node.querySelector(`[data-chips="${id}"]`);

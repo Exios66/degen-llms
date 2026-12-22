@@ -301,7 +301,7 @@ export function buildCrapsRenderers(ctx) {
       );
       const resting = Object.keys(bets).some((id) => ["place", "buy"].includes(BETS[id].kind) || /^come_odds/.test(id));
       working.hidden = !resting;
-      working.textContent = table.numbersWork ? "Place bets work on every roll" : "Place bets are off on the come-out";
+      working.textContent = `Place bets on the come-out: ${table.numbersWork ? "on" : "off"}`;
       working.setAttribute("aria-pressed", String(table.numbersWork));
 
       tray.refresh(wallet.balance);

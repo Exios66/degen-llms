@@ -272,6 +272,7 @@ export function buildTradingDeskRenderers(ctx) {
       ticker.stop();
       paintSpeed();
       sfx("click");
+      say("");
       const ticks = market.ticksToClose;
       const frames = reducedMotion() ? 1 : 26;
       for (let done = 0; done < ticks && !root.closed;) {
@@ -285,7 +286,7 @@ export function buildTradingDeskRenderers(ctx) {
       sfx("gate");
       save();
       view.running = false;
-      if (!desk.positions.length) say(`The bell. Day ${market.day + 1} is about to open.`);
+      if (!status.textContent) say(`The bell. Day ${market.day + 1} is about to open.`);
       ticker.setSpeed(view.speed);
       paintSpeed();
     }

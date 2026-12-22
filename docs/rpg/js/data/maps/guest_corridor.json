@@ -108,50 +108,6 @@
       "h": 3
     }
   ],
-  "signs": [
-    {
-      "x": 15,
-      "y": 26.2,
-      "text": "ELEVATORS ↓",
-      "color": "#ffe890",
-      "stroke": "#684810"
-    },
-    {
-      "x": 15,
-      "y": 3.4,
-      "text": "ROOM 24-118 ↑",
-      "color": "#ffe890",
-      "stroke": "#684810"
-    },
-    {
-      "x": 5,
-      "y": 14.5,
-      "text": "← LOBBY",
-      "color": "#a8e8ff",
-      "stroke": "#184868"
-    },
-    {
-      "x": 24.5,
-      "y": 14.5,
-      "text": "SUITE WING →",
-      "color": "#ffe890",
-      "stroke": "#684810"
-    },
-    {
-      "x": 7,
-      "y": 5.5,
-      "text": "24-112",
-      "color": "#ffe890",
-      "stroke": "#684810"
-    },
-    {
-      "x": 23,
-      "y": 5.5,
-      "text": "24-124",
-      "color": "#ffe890",
-      "stroke": "#684810"
-    }
-  ],
   "doors": [
     {
       "x": 15,

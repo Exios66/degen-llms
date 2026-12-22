@@ -9,7 +9,7 @@ import { getSetting } from "../settings.js";
 import { sfx } from "../sound.js";
 import {
   createPacer, dealCard, focusFirst, gameKeys, guestPortrait, keyButton, listText, relabel, restingChips, saveQuietly,
-  sendChips, settleOnExit, showChips, standing, turnCard,
+  sendChips, settleOnExit, showChips, standing, turnCard, watchDock,
 } from "./card-table.js";
 import { feltSvg } from "./blackjack-felt.js";
 import { confirmDialog } from "./dialogs.js";
@@ -78,9 +78,9 @@ export function buildBlackjackTable(ctx, { leave, abandon }) {
   const offer = el("div", { className: "bj-offer" });
   const floor = el("div", { className: "bj-print-layer" });
   const seatsRow = el("div", { className: "bj-seats", "data-seats": String(game.players.length) });
-  const countStrip = el("div", { className: "bj-count" });
+  const countCard = el("button", { type: "button", className: "bj-count", onclick: () => { counting.hidden = !counting.hidden; saveCountSetting(counting); paintShoe(); } });
   const felt = el("div", { className: "game__felt bj-felt", "data-felt": getSetting("felt"), onclick: (e) => { if (playing && !e.target.closest("button")) pacer.skip(); } }, [
-    floor, el("div", { className: "bj-head" }, [dealer, dealerHand, shoe]), news, seatsRow, offer,
+    floor, el("div", { className: "bj-head" }, [dealer, dealerHand, el("div", { className: "bj-shoe-side" }, [shoe, countCard])]), news, seatsRow, offer,
   ]);
 
   // ── Seats ───────────────────────────────────────────────────────────────
@@ -191,19 +191,14 @@ export function buildBlackjackTable(ctx, { leave, abandon }) {
     const past = count.left <= game.shoe.cutAt;
     shoeLabel.textContent = past ? "Last hand" : `${decks} deck${decks === 1 ? "" : "s"} left`;
     shoe.setAttribute("aria-label", past ? "The cut card is out. The next hand starts a new shoe." : `Shoe, about ${shoeLabel.textContent}`);
-    if (!counting.on) { countStrip.hidden = true; return; }
-    const exact = count.left / 52;
-    const trueCount = count.running / Math.max(0.5, exact);
-    const figure = (label, value) => el("span", { className: "bj-count__item" }, [label, el("strong", { textContent: counting.hidden ? "?" : value })]);
-    const signed = (n) => (n > 0 ? `+${n}` : String(n));
-    countStrip.hidden = false;
-    countStrip.replaceChildren(
-      figure("Running count", signed(count.running)),
-      figure("Decks left", exact.toFixed(1)),
-      figure("True count", signed(Number(trueCount.toFixed(1)))),
-      el("span", { className: "bj-count__key dim", textContent: "2 to 6 count +1. Tens, faces and aces count \u22121." }),
-      el("button", { type: "button", className: "btn small", textContent: counting.hidden ? "Show" : "Hide and practise", onclick: () => { counting.hidden = !counting.hidden; saveCountSetting(counting); paintShoe(); } }),
-    );
+    countCard.hidden = !counting.on;
+    if (!counting.on) return;
+    const trueCount = Number((count.running / Math.max(0.5, count.left / 52)).toFixed(1));
+    const signed = (n) => (n > 0 ? `+${n}` : String(n).replace("-", "\u2212"));
+    const figure = (label, value) => el("span", {}, [label, el("strong", { textContent: counting.hidden ? "?" : signed(value) })]);
+    countCard.replaceChildren(figure("Running", count.running), figure("True", trueCount));
+    countCard.title = counting.hidden ? "Show the count" : "Hide the count and keep it yourself";
+    countCard.setAttribute("aria-label", counting.hidden ? "Card count hidden. Show it." : `Running count ${count.running}, true count ${trueCount}. Hide it.`);
   }
 
   const see = (card) => { count.running += hiLo(card); };
@@ -214,6 +209,7 @@ export function buildBlackjackTable(ctx, { leave, abandon }) {
     saveCountSetting(counting);
     countButton.setAttribute("aria-pressed", String(counting.on));
     paintShoe();
+    if (counting.on && !playing && !inHand()) say("Counting trainer on", "", "Cards 2 to 6 count plus one, tens and aces minus one. The true count is per deck left. Press the count to hide it and keep it yourself.");
   }
   const countButton = iconButton("chart", "Card counting trainer", toggleCount, { "aria-pressed": String(counting.on) });
 
@@ -428,6 +424,7 @@ export function buildBlackjackTable(ctx, { leave, abandon }) {
     async "dealer-card"({ card, hidden }) {
       const node = cardNode(card, hidden);
       dealerCards.appendChild(node);
+      dealerCards.style.setProperty("--n", String(dealerCards.children.length));
       drawFromShoe();
       if (!hidden) see(card);
       const landing = dealCard(pacer, node, shoe, { turn: !hidden });
@@ -559,6 +556,7 @@ export function buildBlackjackTable(ctx, { leave, abandon }) {
         await sendChips(pacer, felt, dealer, hand.chip, net, { delay: i * 120 });
         if (place.player.isHuman) hand.chip.replaceChildren(restingChips(bet + net));
       }
+      hand.bet = bet + net;
     });
     await Promise.all(work);
   }
@@ -617,7 +615,7 @@ export function buildBlackjackTable(ctx, { leave, abandon }) {
     if (!hintsOn) return;
     if (!bookNote) {
       book.className = "bj-book";
-      book.replaceChildren(el("span", { className: "dim", textContent: ui.decisions ? `You have played ${ui.right} of ${ui.decisions} by the book.` : "The book is the best play for every hand at this table's rules. Ask it, or play and see how you do." }));
+      book.replaceChildren(el("span", { className: "dim", textContent: ui.decisions ? `You have played ${ui.right} of ${ui.decisions} by the book.` : "The book knows the best play for every hand." }));
       return;
     }
     const { right, text, worth, best, stake } = bookNote;
@@ -631,7 +629,7 @@ export function buildBlackjackTable(ctx, { leave, abandon }) {
           el("strong", { textContent: `${chips < 0 ? "\u2212" : "+"}$${Math.abs(chips).toFixed(Math.abs(chips) < 100 ? 2 : 0)}` }),
         ]));
       }
-      bars.push(el("span", { className: "dim", textContent: "What each play is worth on average." }));
+      bars.unshift(el("span", { className: "dim", textContent: "Worth on average:" }));
     }
     book.className = `bj-book ${right ? "is-right" : "is-wrong"}`;
     book.replaceChildren(
@@ -675,6 +673,7 @@ export function buildBlackjackTable(ctx, { leave, abandon }) {
   // ── Drawing the state ───────────────────────────────────────────────────
   function clearCards() {
     dealerCards.replaceChildren();
+    dealerCards.style.setProperty("--n", "0");
     dealerTag.textContent = "";
     offer.replaceChildren();
     for (const seat of seats.values()) {
@@ -693,6 +692,7 @@ export function buildBlackjackTable(ctx, { leave, abandon }) {
     count.running = game.count;
     const { cards } = game.dealer.hand;
     cards.forEach((card, i) => dealerCards.appendChild(cardNode(card, i === 1 && !game.dealer.holeRevealed)));
+    dealerCards.style.setProperty("--n", String(cards.length));
     if (cards.length) dealerTag.textContent = totalText(dealtToDealer(cards.length));
     for (const seat of seats.values()) {
       const { hands, side } = seat.player.roundState;
@@ -709,6 +709,7 @@ export function buildBlackjackTable(ctx, { leave, abandon }) {
       result?.hands.forEach((h, i) => {
         seat.shown[i].node.dataset.outcome = h.net > 0 ? "win" : h.net < 0 ? "lose" : "push";
         seat.shown[i].outcome.textContent = OUTCOMES[h.outcome];
+        seat.shown[i].bet = h.bet + h.net;
       });
     }
     if (game.phase === "complete" && game.results.length) {
@@ -795,7 +796,7 @@ export function buildBlackjackTable(ctx, { leave, abandon }) {
       limits: `${limitsText(min)}. ${decks}, dealer ${config.dealerHitsSoft17 ? "hits" : "stands on"} soft 17`,
       extras: [oddsButton("blackjack", { decks: config.numDecks, hitsSoft17: config.dealerHitsSoft17 }), countButton, leaveTable],
     }),
-    notes, purse, countStrip, felt, dock,
+    notes, purse, felt, dock,
   ]);
 
   const moving = (action) => () => (inHand() ? (act(action), true) : false);
@@ -809,6 +810,7 @@ export function buildBlackjackTable(ctx, { leave, abandon }) {
     enter: () => { if (playing) pacer.skip(); else deal(); },
   });
   const releaseExit = settleOnExit(ctx, abandon);
+  const releaseDock = watchDock(dock);
 
   layOut();
   focusFirst(root, go);
@@ -828,6 +830,7 @@ export function buildBlackjackTable(ctx, { leave, abandon }) {
     watcher.disconnect();
     releaseKeys();
     releaseExit();
+    releaseDock();
   };
   return root;
 }

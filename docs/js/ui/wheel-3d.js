@@ -137,10 +137,13 @@ export function createSolidWheel(host, { felt = "green" } = {}) {
     stage.camera.lookAt(look);
   };
 
-  return {
+  let shown = null;
+  const painter = {
     /** Weak hardware shows a still wheel between spins. */
-    idles: stage.tierName !== "low",
-    draw({ rotor: turn, ball: at, close = 0 }) {
+    get idles() { return stage.tierName !== "low"; },
+    draw(state) {
+      shown = state;
+      const { rotor: turn, ball: at, close = 0 } = state;
       rotor.rotation.y = -turn;
       ball.visible = Boolean(at);
       if (at) ball.position.copy(place(at.angle, at.r, at.y));
@@ -152,4 +155,7 @@ export function createSolidWheel(host, { felt = "green" } = {}) {
       stage.destroy();
     },
   };
+  // Resizing wipes the canvas, and a still wheel would stay wiped.
+  stage.onResize = () => { if (shown) painter.draw(shown); };
+  return painter;
 }

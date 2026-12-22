@@ -30,6 +30,7 @@ import {
 import { loadWorld } from "./systems/MapLoader.js";
 import { webglAvailable } from "../../js/gfx/webgl.js";
 import { TouchControls, prefersTouchControls } from "./systems/TouchControls.js";
+import { watchOverlayFocus } from "./systems/OverlayFocus.js";
 import { RewardsPhone } from "../../js/RewardsPhone.js";
 import { syncRewardsFlags } from "../../js/rewards.js";
 import { enterZone, ensurePoolComplex } from "../../js/pool-complex.js";
@@ -269,6 +270,7 @@ async function startOverworld(activeSession) {
   });
   balconySmokeOverlay.setSession(session);
 
+  watchOverlayFocus();
   terminalHost = new TerminalHostOverlay(document.getElementById("terminal-overlay"), session, {
     ...hooks,
     onPersist: () => persistAll(),

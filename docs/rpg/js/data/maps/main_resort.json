@@ -143,50 +143,6 @@
       "h": 3
     }
   ],
-  "signs": [
-    {
-      "x": 15,
-      "y": 7.4,
-      "text": "TABLE PIT",
-      "color": "#b8ffd0",
-      "stroke": "#0a5028"
-    },
-    {
-      "x": 23.5,
-      "y": 8.6,
-      "text": "SLOTS",
-      "color": "#ffe890",
-      "stroke": "#684810"
-    },
-    {
-      "x": 5,
-      "y": 8.6,
-      "text": "SPORTS",
-      "color": "#a8e8ff",
-      "stroke": "#184868"
-    },
-    {
-      "x": 15,
-      "y": 4,
-      "text": "HIGH LIMIT",
-      "color": "#ffe890",
-      "stroke": "#684810"
-    },
-    {
-      "x": 15,
-      "y": 22,
-      "text": "LOBBY",
-      "color": "#fff8e8",
-      "stroke": "#8a6a28"
-    },
-    {
-      "x": 26,
-      "y": 6,
-      "text": "SOUTH →",
-      "color": "#a8e8ff",
-      "stroke": "#184868"
-    }
-  ],
   "doors": [
     {
       "x": 15,

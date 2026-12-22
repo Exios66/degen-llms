@@ -108,57 +108,6 @@
       "h": 3
     }
   ],
-  "signs": [
-    {
-      "x": 15,
-      "y": 8.6,
-      "text": "FRONT DESK",
-      "color": "#fff8e8",
-      "stroke": "#8a6a28"
-    },
-    {
-      "x": 15,
-      "y": 3.4,
-      "text": "CASINO ↑",
-      "color": "#ffe890",
-      "stroke": "#684810"
-    },
-    {
-      "x": 4.5,
-      "y": 12.5,
-      "text": "← VALET",
-      "color": "#a8e8ff",
-      "stroke": "#184868"
-    },
-    {
-      "x": 25.5,
-      "y": 12.5,
-      "text": "TOWER →",
-      "color": "#ffe890",
-      "stroke": "#684810"
-    },
-    {
-      "x": 15,
-      "y": 26.2,
-      "text": "BLVD ↓",
-      "color": "#a8e8ff",
-      "stroke": "#184868"
-    },
-    {
-      "x": 8,
-      "y": 4.5,
-      "text": "GUEST FLOOR ↑",
-      "color": "#a8e8ff",
-      "stroke": "#184868"
-    },
-    {
-      "x": 21,
-      "y": 4.5,
-      "text": "ROOM 24-118 ↑",
-      "color": "#ffe890",
-      "stroke": "#684810"
-    }
-  ],
   "doors": [
     {
       "x": 15,

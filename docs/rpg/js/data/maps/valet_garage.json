@@ -87,43 +87,6 @@
       "h": 2
     }
   ],
-  "signs": [
-    {
-      "x": 25.5,
-      "y": 14.4,
-      "text": "STRIP →",
-      "color": "#a8e8ff",
-      "stroke": "#184868"
-    },
-    {
-      "x": 15,
-      "y": 25.4,
-      "text": "ELEVATORS ↓",
-      "color": "#ffe890",
-      "stroke": "#684810"
-    },
-    {
-      "x": 15,
-      "y": 5.4,
-      "text": "VALET DESK",
-      "color": "#ffe890",
-      "stroke": "#684810"
-    },
-    {
-      "x": 6,
-      "y": 20.5,
-      "text": "ROW F",
-      "color": "#a8e8ff",
-      "stroke": "#184868"
-    },
-    {
-      "x": 15,
-      "y": 16.5,
-      "text": "LEVEL P1",
-      "color": "#ffe890",
-      "stroke": "#684810"
-    }
-  ],
   "doors": [
     {
       "x": 27,

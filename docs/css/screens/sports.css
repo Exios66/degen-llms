@@ -12,9 +12,10 @@
 .book__grid.has-rail { grid-template-columns: minmax(0, 1fr) 348px; }
 .book__main { min-width: 0; }
 .book__row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem 1rem; margin-bottom: 0.9rem; }
-.book__row > .tabs { min-width: 0; }
+.book__row > .tabs { flex: 0 1 auto; min-width: 0; }
+.book__row:has(> .tabs) { flex-wrap: nowrap; }
 .book__row p { margin: 0.25rem 0 0; }
-.book__row .btn { margin-left: auto; min-height: 44px; }
+.book__row .btn { flex: none; margin-left: auto; min-height: 44px; }
 .book__loading { padding: 4rem 1rem; margin: 0 auto; text-align: center; }
 
 .crest { display: inline-grid; flex: none; width: 34px; height: 38px; place-items: center; }
@@ -23,7 +24,7 @@
 /* ── The wall of screens ────────────────────────────────────────────────── */
 
 .wall { display: grid; grid-template-columns: 1.7fr 1fr; gap: 0.6rem; padding: 0.6rem; border-radius: var(--r-l); background: #07040b; box-shadow: 0 0 60px rgba(120, 190, 220, 0.12), var(--shadow-1); }
-.wall__screen { position: relative; display: flex; align-items: center; justify-content: center; gap: 1rem; min-height: 168px; padding: 1rem; overflow: hidden; border: 0; border-radius: 12px; background: #1a1026; color: #fff; text-align: center; cursor: pointer; isolation: isolate; }
+.wall__screen { position: relative; display: flex; align-items: center; justify-content: center; gap: 1rem; min-height: 138px; padding: 0.8rem; overflow: hidden; border: 0; border-radius: 12px; background: #1a1026; color: #fff; text-align: center; cursor: pointer; isolation: isolate; }
 .wall__screen::after { content: ""; position: absolute; inset: 0; z-index: -1; background: radial-gradient(80% 120% at 50% 45%, rgba(10, 6, 16, 0.78), rgba(10, 6, 16, 0.32)); transition: opacity 0.25s; }
 .wall__screen:hover::after { opacity: 0.8; }
 .wall__screen--fight { background: radial-gradient(70% 90% at 50% 0%, #8c2038, #2a0f22 75%); }
@@ -79,7 +80,7 @@
 .sheet__body { padding: 1.1rem 1.2rem 1.2rem; overflow-y: auto; overscroll-behavior: contain; }
 .sheet__body > h2 { margin-bottom: 0.6rem; font-size: 1.45rem; color: var(--brass-100); }
 .slip__empty { margin: 0; }
-.slip__form { display: grid; gap: 0.75rem; }
+.slip__form { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.75rem; }
 .slip__form p { margin: 0; }
 .slip__picks { display: grid; gap: 0.35rem; margin: 0; padding: 0; list-style: none; }
 .slip__picks li { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 0.5rem; padding: 0.45rem 0.35rem 0.45rem 0.8rem; border-radius: 10px; background: var(--inset); }

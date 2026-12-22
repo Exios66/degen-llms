@@ -207,6 +207,14 @@ function gameProps(profile, model) {
   return props;
 }
 
+/** Chance that a posted prop on a team game comes in. */
+export function gamePropChance(catalog, event, prop) {
+  const model = gameModel(catalog, event.sport, event.home, event.away);
+  if (prop.stat === "both") return chanceOf(model.scores, (h, a) => Math.min(h, a) >= prop.line);
+  if (prop.stat === "overtime") return model.tied;
+  return overPmf(convolve(model.home[prop.stat], model.away[prop.stat], Infinity))(prop.line);
+}
+
 export function priceGame(catalog, sport, home, away) {
   const def = catalog.sports[sport];
   const profile = def.scoringProfile;

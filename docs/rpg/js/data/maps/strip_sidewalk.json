@@ -101,36 +101,6 @@
       "h": 4
     }
   ],
-  "signs": [
-    {
-      "x": 15,
-      "y": 3.4,
-      "text": "MANDALAY BAY ↑",
-      "color": "#ffe890",
-      "stroke": "#684810"
-    },
-    {
-      "x": 15,
-      "y": 26.2,
-      "text": "STRIP ↓ LUXOR",
-      "color": "#a8e8ff",
-      "stroke": "#184868"
-    },
-    {
-      "x": 3.5,
-      "y": 22.5,
-      "text": "← VALET",
-      "color": "#a8e8ff",
-      "stroke": "#184868"
-    },
-    {
-      "x": 15,
-      "y": 16.5,
-      "text": "LAS VEGAS BLVD",
-      "color": "#ffe890",
-      "stroke": "#684810"
-    }
-  ],
   "doors": [
     {
       "x": 15,

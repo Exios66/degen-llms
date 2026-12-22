@@ -73,36 +73,6 @@
       "h": 3
     }
   ],
-  "signs": [
-    {
-      "x": 15,
-      "y": 3.4,
-      "text": "GUEST FLOOR ↑",
-      "color": "#ffe890",
-      "stroke": "#684810"
-    },
-    {
-      "x": 21,
-      "y": 3.4,
-      "text": "ROOM 24-118 ↑",
-      "color": "#ffe890",
-      "stroke": "#684810"
-    },
-    {
-      "x": 8,
-      "y": 3.4,
-      "text": "VELVET LEDGER ↑",
-      "color": "#ffe890",
-      "stroke": "#684810"
-    },
-    {
-      "x": 15,
-      "y": 26.2,
-      "text": "REGISTRATION ↓",
-      "color": "#a8e8ff",
-      "stroke": "#184868"
-    }
-  ],
   "doors": [
     {
       "x": 15,

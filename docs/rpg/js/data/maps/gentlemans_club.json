@@ -59,36 +59,6 @@
       "h": 3
     }
   ],
-  "signs": [
-    {
-      "x": 15,
-      "y": 5.4,
-      "text": "VELVET LEDGER",
-      "color": "#ffe890",
-      "stroke": "#684810"
-    },
-    {
-      "x": 15,
-      "y": 25.4,
-      "text": "TOWER ↓",
-      "color": "#a8e8ff",
-      "stroke": "#184868"
-    },
-    {
-      "x": 8,
-      "y": 9.5,
-      "text": "BOTTLE SERVICE",
-      "color": "#ffe890",
-      "stroke": "#684810"
-    },
-    {
-      "x": 22,
-      "y": 9.5,
-      "text": "PRIVATE FELT",
-      "color": "#ffe890",
-      "stroke": "#684810"
-    }
-  ],
   "doors": [
     {
       "x": 15,

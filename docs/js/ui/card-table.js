@@ -168,6 +168,14 @@ export function gameKeys(ctx, root, actions) {
   };
 }
 
+/** Tell the page how tall the dock is, so the phone button can stay clear of it. Returns a function that stops. */
+export function watchDock(dock) {
+  const page = document.documentElement.style;
+  const watcher = new ResizeObserver(() => page.setProperty("--dock-h", `${dock.offsetHeight}px`));
+  watcher.observe(dock);
+  return () => { watcher.disconnect(); page.removeProperty("--dock-h"); };
+}
+
 /** Start the keyboard on the table's main button, once the host has placed its own focus. */
 export function focusFirst(root, button) {
   requestAnimationFrame(() => {

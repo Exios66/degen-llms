@@ -1,6 +1,6 @@
 /* Blackjack: the felt, the seats around it, and the dock you play from. */
 
-.bj { gap: 0.6rem; }
+.bj { container: table / inline-size; gap: 0.6rem; }
 .bj-purse:empty, .bj-purse:not(:has(*)) { display: none; }
 .bj-purse .chip-line-wrap { margin: 0; }
 
@@ -23,7 +23,8 @@
 .bj-head .dealer-spot__line { max-width: 26ch; font-size: 0.88rem; line-height: 1.35; opacity: 0.85; }
 .bj-dealer-hand { display: grid; justify-items: center; min-width: calc(var(--bj-card) * 2.1); }
 .bj-dealer-hand .bj-cards { min-height: calc(var(--bj-card) * 1.4); }
-.bj-dealer-hand .playing-card + .playing-card { margin-left: 6px; }
+/* Side by side while they fit, overlapping once the dealer has drawn a lot. */
+.bj-dealer-hand .playing-card + .playing-card { margin-left: min(6px, calc((var(--bj-dealer-room, 440px) - var(--n, 2) * var(--bj-card)) / (var(--n, 2) - 1))); }
 .bj-dealer-hand .bj-tag { position: relative; z-index: 2; margin-top: -0.8rem; }
 
 /* Cards fan to the right so every corner stays readable. */
@@ -42,7 +43,7 @@
 
 /* ── Shoe ─────────────────────────────────────────────────────────────── */
 
-.bj-shoe { justify-self: end; position: relative; width: 118px; height: 78px; margin-right: 0.4rem; }
+.bj-shoe { position: relative; width: 118px; height: 78px; margin-right: 0.4rem; }
 .bj-shoe::before { content: ""; position: absolute; inset: 0; border-radius: 10px 22px 10px 10px; background: linear-gradient(170deg, #4a2c58, #1c1026 70%); box-shadow: 0 10px 18px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 236, 200, 0.24), inset 0 0 0 1px rgba(255, 217, 138, 0.2); }
 .bj-shoe img { position: absolute; left: 10px; bottom: 9px; width: 40px; border-radius: 4px; transform: rotate(-90deg) translate(-8px, 4px); transform-origin: 50% 50%; }
 .bj-shoe__deck { position: absolute; left: 12px; right: 12px; top: 13px; height: 34px; overflow: hidden; border-radius: 4px; background: rgba(0, 0, 0, 0.45); }
@@ -56,7 +57,7 @@
 .bj-news .game__result { min-height: 0; margin: 0; }
 .bj-news .game__result:empty { display: none; }
 .bj-news .game__result.is-win { animation: bj-win 0.5s var(--spring); }
-.bj-news__detail { margin: 0; color: #eaf3e6; font-size: 0.98rem; }
+.bj-news__detail { max-width: 62ch; margin: 0; text-wrap: balance; color: #eaf3e6; font-size: 0.98rem; }
 .bj-news__detail:empty { display: none; }
 @keyframes bj-win { from { transform: scale(0.8); opacity: 0; } }
 
@@ -100,6 +101,7 @@ button.bj-circle:disabled { cursor: default; }
 /* ── Offers on the felt ───────────────────────────────────────────────── */
 
 /* Shares the strip in the middle of the felt with the news; a tall offer may overlap the cards a little. */
+.bj-offer:empty { display: none; }
 .bj-offer { grid-area: 2 / 1; z-index: 5; align-self: center; justify-self: center; margin-block: -3rem; }
 .bj-offer:has(.wd-broke) { padding: 0.4rem 1.2rem; border-radius: var(--r-m); background: rgba(14, 8, 18, 0.9); }
 .bj-felt.has-news > .bj-offer:has(.wd-broke) { translate: 0 4.4rem; }
@@ -110,11 +112,12 @@ button.bj-circle:disabled { cursor: default; }
 
 /* ── Counting trainer and the book ────────────────────────────────────── */
 
-.bj-count { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem 1.4rem; padding: 0.45rem 1rem; border-radius: var(--r-m); background: var(--inset); font-size: 0.92rem; }
+.bj-shoe-side { display: grid; justify-self: end; gap: 0.35rem; }
+.bj-count { display: grid; gap: 0.05rem; min-height: 44px; margin-right: 0.4rem; padding: 0.3rem 0.7rem; border: 0; border-radius: 12px; background: rgba(14, 8, 18, 0.82); color: var(--sand); font-size: 0.8rem; line-height: 1.35; cursor: pointer; }
+.bj-count:hover { background: rgba(14, 8, 18, 0.96); }
 .bj-count[hidden] { display: none; }
-.bj-count__item { display: inline-flex; align-items: baseline; gap: 0.45rem; color: var(--sand); }
-.bj-count__item strong { min-width: 2.2em; color: var(--brass-100); font-size: 1.1rem; }
-.bj-count__key { flex: 1; font-size: 0.86rem; }
+.bj-count > span { display: flex; justify-content: space-between; gap: 0.5rem; }
+.bj-count strong { color: var(--brass-100); }
 .icon-btn[aria-pressed="true"] { background: var(--brass-fill); color: #2a1507; }
 .bj-book { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0.3rem 0.9rem; min-height: 1.9rem; font-size: 0.93rem; line-height: 1.35; text-align: center; }
 .bj-book > strong { font-weight: 650; }
@@ -148,12 +151,13 @@ button.bj-circle:disabled { cursor: default; }
 /* ── Phones ───────────────────────────────────────────────────────────── */
 
 @container (max-width: 640px) {
-  .bj-head { grid-template-columns: 1fr auto 1fr; gap: 0.4rem; }
+  .bj-head { --bj-dealer-room: 172px; grid-template-columns: 1fr auto 1fr; gap: 0.4rem; }
   .bj-head .dealer-spot { flex-direction: column; align-items: flex-start; gap: 0.2rem; padding-left: 0; }
   .bj-head .dealer-spot canvas { width: 46px; height: 46px; }
   .bj-head .dealer-spot__name { max-width: 6.5rem; font-size: 0.88rem; }
   .bj-head .dealer-spot__line { display: none; }
   .bj-shoe { width: 74px; height: 56px; margin-right: 0; }
+  .bj-count { margin-right: 0; padding: 0.2rem 0.5rem; font-size: 0.7rem; }
   .bj-shoe__deck { left: 8px; right: 8px; top: 9px; height: 22px; }
   .bj-shoe__label { left: 4px; right: 4px; bottom: 5px; font-size: 0.64rem; }
   .bj-seats { flex-wrap: wrap; gap: 0.2rem 0.35rem; }
@@ -169,12 +173,12 @@ button.bj-circle:disabled { cursor: default; }
 }
 
 @media (max-width: 640px) {
+  .bj .game__top .action-bar { flex-flow: row nowrap; }
   .bj .game__top h1 { font-size: 1.35rem; }
   .bj .game__top .dim { font-size: 0.82rem; }
   .bj-felt { min-height: 0; padding: 20px 16px 22px; grid-template-rows: auto minmax(4.6rem, auto) auto; }
   .bj-moves { grid-template-columns: repeat(4, 1fr); gap: 0.35rem; }
   .bj-moves .btn { padding-inline: 0.2rem; font-size: 0.95rem; white-space: normal; }
-  .bj-skip, .bj-ask { min-height: 36px; }
+  .btn.bj-ask, .btn.bj-skip { width: auto; }
   .bj-play-dock { min-height: 132px; }
-  .bj-count__key { display: none; }
 }

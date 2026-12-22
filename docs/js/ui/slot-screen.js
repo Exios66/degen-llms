@@ -244,6 +244,7 @@ export function buildSlotScreen(ctx, leave) {
     markRow(null);
     cabinetNode.dataset.mood = "spin";
     plate.className = "slotcab__plate";
+    stopCount(credit.value);
     showWin(0, 0);
     say.textContent = "Good luck.";
     say.className = "slotsay";
@@ -256,10 +257,13 @@ export function buildSlotScreen(ctx, leave) {
     present(outcome);
   }
 
+  /* A count still running would write over the next figure: countTo only takes over when it animates. */
+  const stopCount = (node) => { node._count = null; };
   let winShown = 0;
-  /** Count the win display to an amount; it stays lit for anything above nothing. */
-  function showWin(amount, ms = 420) {
-    won.node.classList.toggle("is-on", amount > 0);
+  /** Count the win display to an amount. It lights up only when that beats the bet. */
+  function showWin(amount, ms = 420, lit = amount > 0) {
+    won.node.classList.toggle("is-on", lit);
+    stopCount(won.value);
     countTo(won.value, winShown, amount, { ms });
     winShown = amount;
   }
@@ -298,7 +302,7 @@ export function buildSlotScreen(ctx, leave) {
     ctx.persist();
     refresh();
     if (paid) {
-      showWin(paid, size === "win" || size === "push" ? 600 : 1800);
+      showWin(paid, size === "win" || size === "push" ? 600 : 1800, size !== "push");
       countTo(credit.value, outcome.balanceBefore, outcome.balanceAfter, { ms: 700 });
     }
     if (size === "push") sfx("push");

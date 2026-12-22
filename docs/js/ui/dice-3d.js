@@ -87,8 +87,11 @@ export function createSolidDice(host, { felt = "green" } = {}) {
   const target = new Vector3(...look);
   const away = new Vector3(...eye).sub(target);
 
-  return {
-    draw({ dice: poses }) {
+  let shown = null;
+  const painter = {
+    draw(state) {
+      shown = state;
+      const { dice: poses } = state;
       poses.forEach(({ p, q }, i) => {
         dice[i].position.set(...p);
         dice[i].quaternion.set(...q);
@@ -102,4 +105,7 @@ export function createSolidDice(host, { felt = "green" } = {}) {
       stage.destroy();
     },
   };
+  // Resizing wipes the canvas, and nothing else would redraw dice at rest.
+  stage.onResize = () => { if (shown) painter.draw(shown); };
+  return painter;
 }

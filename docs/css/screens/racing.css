@@ -188,7 +188,7 @@
 @container table (max-width: 900px) {
   .book-room { grid-template: "heading" auto "view" auto "note" auto "programme" auto "slip" auto / minmax(0, 1fr); }
   .book-room > .race-view { height: clamp(190px, 46cqi, 320px); }
-  .book-note { min-height: 1.45em; }
+  .book-note { min-height: 2.9em; }
 }
 @container table (max-width: 620px) {
   .tote-window .game__top { display: grid; grid-template-columns: 1fr auto; gap: 0.2rem 0.5rem; }

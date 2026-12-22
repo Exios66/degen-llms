@@ -31,7 +31,7 @@ These Markdown guides are the source for the Quarto project docs site. The GitHu
 | [Lottery Counter](lottery.md) | Pick 3/4, Mega, scratchers |
 | [Sports Book](sportsbook.md) | Scenario DBs, parlays/futures, prediction markets |
 | [Trading Floor](trading-floor.md) | Futures & call/put options (NYSE, commodities, crypto) |
-| [Arcade Alley](arcade.md) | CRT cabinets — Strip Cross, Neon Invaders, Breakout, Showgirl Beat |
+| [Arcade Alley](arcade.md) | Four playable cabinets: Strip Cross, Neon Invaders, Breakout, Showgirl Beat |
 | [Racing and Equestrian](racing.md) | Thoroughbred racing, dressage, show jumping |
 | [Resort Dining](dining.md) | Aureole / Border Grill / Stripsteak capacity challenge |
 

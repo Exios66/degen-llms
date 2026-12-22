@@ -151,8 +151,8 @@ function buildBook(ctx, spec) {
   }
 
   function row(entry) {
-    const scratchFocus = () => view.look(entry.number);
-    return el("li", { className: "runner", onpointerenter: scratchFocus, onfocusin: scratchFocus }, [
+    const point = () => view.look(entry.number);
+    return el("li", { className: "runner", onpointerenter: point, onfocusin: point }, [
       spec.badge(entry),
       createHorseSpriteCanvas(entry.spriteId, { size: 78 }),
       el("div", { className: "runner__who" }, [el("strong", { textContent: spec.nameOf(entry) }), el("span", { textContent: spec.subtitle(entry) })]),
@@ -328,6 +328,7 @@ function buildBook(ctx, spec) {
     sfx("click");
     Object.assign(book, { phase: "bet", settled: [], live: null });
     picks = [];
+    result.replaceChildren();
     deal(spec.generate(session));
     hint();
     paint();

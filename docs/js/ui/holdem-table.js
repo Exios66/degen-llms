@@ -42,7 +42,6 @@ export function buildHoldemTable(ctx, { leave, abandon }) {
   let paid = true;
 
   // ── Parts that stay put ─────────────────────────────────────────────────
-  const purse = el("div", { className: "hd-purse" }, [ctx.chipLine()]);
   const notes = el("div");
   const floor = el("div", { className: "hd-floor" });
   const dealer = dealerSpot(ctx, "holdem");
@@ -363,9 +362,11 @@ export function buildHoldemTable(ctx, { leave, abandon }) {
     const net = result.net[human];
     const mine = result.won.find(({ player }) => player.isHuman);
     const several = result.won.length > 1;
+    // A phone has no room for the hands here; they are named under each player.
+    const narrow = isTall(scene.clientWidth);
     const lines = several ? result.won.map(({ player, amount }) => {
       const { hand } = result.pots.find((p) => p.winners.includes(player));
-      return `${player.isHuman ? "You take" : `${player.name} takes`} ${fmtChips(amount)} with ${hand.words}.`;
+      return `${player.isHuman ? "You take" : `${player.name} takes`} ${fmtChips(amount)}${narrow ? "" : ` with ${hand.words}`}.`;
     }) : [];
     const [first] = result.pots;
     if (result.uncontested) {
@@ -476,7 +477,7 @@ export function buildHoldemTable(ctx, { leave, abandon }) {
             sitting.buyIn += amount;
             sfx("chips");
             setStacks(viewNow());
-            showChips(ctx, purse);
+            showChips(ctx);
             paint();
           },
         }),
@@ -698,7 +699,7 @@ export function buildHoldemTable(ctx, { leave, abandon }) {
       limits: `No limit, blinds ${fmtChips(table.smallBlind)} and ${fmtChips(table.bigBlind)}`,
       extras: [oddsButton("holdem"), el("button", { type: "button", className: "odds-note", textContent: "Hand rankings", onclick: openRankings }), leaveTable],
     }),
-    notes, purse, scene, dock,
+    notes, scene, dock,
   ]);
 
   const bigger = () => step(1);
@@ -720,7 +721,6 @@ export function buildHoldemTable(ctx, { leave, abandon }) {
   root.update = () => {
     if (playing) return;
     if (table.events.length) run(); else paint();
-    if (!ctx.hasHud) purse.replaceChildren(ctx.chipLine());
   };
   root.dispose = () => {
     closed = true;

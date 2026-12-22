@@ -14,7 +14,7 @@ Run everything from the repository root. **CI** marks what the Checks workflow (
 | `smoke-test-web.py` | Playwright boot + walk of the web terminal and RPG | CI |
 | `test-terminal-browser-regressions.py` | Playwright: real terminal wagers, keyboard isolation | CI |
 | `test-web-interaction-gaps.py` | Playwright: launch params, deep links, keys, guide, credits, 404 pages | CI |
-| `test-rpg-browser-regressions.py` | Playwright: RPG title disclaimer, wardrobe/Trainer Card, perks, rhythm game, exit confirm, HUD clock (needs the Phaser CDN) | CI |
+| `test-rpg-browser-regressions.py` | Playwright: RPG title disclaimer, wardrobe/Trainer Card, perks, House of Blues stage, Strip Drive, exit confirm, HUD clock (needs the Phaser CDN) | CI |
 | `smoke-test-site-bundle.py` | Builds the esbuild bundles into a temp copy and boots both pages from them | CI |
 | `smoke-test-packages.py` | Builds wheels from `pyproject.toml` and `mandalay-bay.toml` and imports them outside the checkout (needs `build`, `setuptools>=77`) | CI |
 | `audit-site.py` | Long full-site audit: every page, link, terminal view, phone and RPG room (`--stage` for bundles, `--base-url` for the live site) | manual |
@@ -49,7 +49,6 @@ The generators are deterministic: edit the generator, rerun it, and commit the r
 | `_author_dialogue.py` | Merges its dialogue nodes into `docs/rpg/js/data/dialogues.json` (idempotent and deterministic; nodes it defines are overwritten on every run, so change them here) |
 | `_author_market_scenarios.py` | Sports, prediction and trading catalogs in both `docs/data/` and `mandalay_bay/data/` |
 | `export_slots_catalog.mjs` | `mandalay_bay/data/slots_catalog.json` from `docs/js/slots.js` (overwrites in place; `--check` exits 1 without writing if the JSON is stale) |
-| `generate-horse-sprite-frames.mjs` | `docs/js/horse-sprite-frames.js` |
 | `refresh_pr_graph_data.py` | `docs/assets/pr-graph/pr-data.json` for the Development Graph page (gh CLI, or the public REST API) |
 
 ## Local tooling

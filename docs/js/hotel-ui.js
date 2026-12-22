@@ -221,7 +221,7 @@ export function buildHotelRenderers(ctx) {
     if (h.reachedRoom) {
       return el("div", { className: "resort" }, [
         heading(`Room ${h.roomNumber}`, "The light goes green on the first try."),
-        scene(roomDoor(h.roomNumber), { label: "Your door", spots: [{ label: "Open the door", x: 50, y: 66, run: enterRoom }] }),
+        scene(roomDoor(h.roomNumber), { label: "Your door", className: "is-still", spots: [{ label: "Open the door", x: 50, y: 66, run: enterRoom }] }),
         choices([{ label: "Enter your room", run: enterRoom }], back("Back to hotel lobby", "hotel-lobby")),
       ]);
     }

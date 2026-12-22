@@ -121,19 +121,17 @@ the terminal appears in the RPG with no RPG-side work.
 The bespoke pixel "battle screens" that read better in-world are blackjack,
 hold'em, roulette, the House of Blues rhythm minigame, and Valet Vic's Strip
 Drive arcade cabinet. Table games still take bet limits from the shared
-stake-tier picker; Strip Drive is a timed tip-chase with no wager.
+stake-tier picker; Strip Drive takes no wager.
 
-The **House of Blues rhythm** game is call and response: the band plays a
-Kick/Snare/Hat pattern (pads light up with sound), then you tap it back with the
-pads or keys 1/2/3. A set is four rounds of 3, 4, 5, and 6 beats; a miss ends
-the set and names the wrong beat. Clearing a set pays a $30 encore tip, up to
-three paid sets per resort day, with no stake.
+The **House of Blues** stage puts you on drums for one song: three lanes (kick, snare, hat on keys 1/2/3 or by touch), three songs, three difficulties, judged against the audio clock. Reaching the last bar with the crowd still there pays a 30 chip tip, up to three times per resort day, with no stake.
+
+**Strip Drive** is a night run past five landmarks against the clock. Each landmark adds time and 4 chips to the fare; close passes and chips on the road add a little more, up to 30 chips. Three dents and the fare walks. Three paid fares per resort day.
 
 | Encounter | Where it lives | Reached from |
 |-----------|----------------|--------------|
 | `blackjack`, `holdem`, `roulette` | Bespoke pixel overlays | Casino floor pits |
-| `rhythm` | Bespoke pixel overlay | House of Blues stage |
-| `vegas_strip_drive` | Bespoke canvas arcade overlay | Valet Vic / keys-desk cabinet |
+| `rhythm` | Bespoke rhythm stage | House of Blues stage |
+| `vegas_strip_drive` | Bespoke driving game | Valet Vic / keys-desk cabinet |
 | `craps`, `lottery` | Hosted from `docs/js/ui/` | Stickman Stan's rail, Lottery Lena's counter |
 | `slots`, `sportsbook`, `predictions` | Hosted | Slot aisle, Bookie Blake's board |
 | `horse_racing`, `dressage`, `jumper`, `horse_stables` | Hosted | Racing pavilion |

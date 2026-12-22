@@ -116,10 +116,10 @@ export function guestPortrait(look, { size = 96, turn = 0 } = {}) {
   return canvas;
 }
 
-/** Show the wallet as it stands and save it. */
-export function showChips(ctx, purse) {
+/** Save the wallet and show it as it stands. The walk's own bar waits until the engine has finished its move. */
+export function showChips(ctx) {
   ctx.persist();
-  if (!ctx.hasHud) purse.replaceChildren(ctx.chipLine());
+  if (!ctx.hasHud) queueMicrotask(() => ctx.render());
 }
 
 /**

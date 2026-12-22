@@ -4,35 +4,31 @@ Two dedicated floors for horse competition wagering.
 
 ## Racing Pavilion
 
-Thoroughbred sim with animated race results.
+Six to eight runners per race, priced by a tote. The winner is drawn in proportion to each runner's strength, then the runner-up from those left, and so on (Harville's model). The same chances set every price, so a ticket is worth its pool less the takeout.
 
-| Bet type | Description |
-|----------|-------------|
-| **Win** | Horse finishes 1st |
-| **Place** | Horse finishes 1st or 2nd |
-| **Show** | Horse finishes 1st, 2nd, or 3rd |
+| Bet | Wins when | Takeout |
+|-----|-----------|---------|
+| **Win / place / show** | Horse is 1st / top 2 / top 3 | 16% |
+| **Exacta** | First two in order | 18% |
+| **Quinella** | First two in either order | 18% |
+| **Trifecta** | First three in order | 19% |
 
-### Features
+Prices are quoted per $2, stake included, and round down to the dime with a $2.10 minimum. The order is drawn and every ticket settled before the race is shown; leaving mid-race never refunds a decided ticket. Tickets are returned only if the race never started.
 
-- Real horse names from `mandalay_bay/data/horse_names.csv`
-- Strength-based odds generation
-- Sport-accurate race simulation
-- Minimum wager: **5 chips**
+Minimum wager: **5 chips**. Names come from `mandalay_bay/data/horse_names.csv`.
 
-### Game flow
+### Stables
 
-```
-Racing Pavilion → Select race → Choose horse → Win/Place/Show → Watch race → Results
-```
+The eight resident horses can be visited in the yard, out in the pasture or in their stalls. Groom them, give them a treat, rename them and read their record. One or two of them run in every race.
 
 ## Equestrian Arena
 
-| Event | Description | Min bet |
-|-------|-------------|---------|
-| **Dressage** | Scored routine competition | 5 chips |
-| **Show Jumping** | Fault-counted round over fences | 5 chips |
+| Event | How it is decided | Bets | Min bet |
+|-------|-------------------|------|---------|
+| **Dressage** | Seven movements, five judges, highest percentage | Win, place, show, exacta, quinella | 5 chips |
+| **Show jumping** | 12 fences, 4 faults a rail or refusal, 1 a second over 72 seconds, jump-off between clear rounds | Win, place, show, clear round, exacta | 5 chips |
 
-Both events simulate competitor performance and resolve wagers based on final standings.
+Jumping prices come from walking every possible round and jump-off exactly.
 
 ## Pixel RPG
 
@@ -42,7 +38,12 @@ Racing and equestrian encounters launch from pavilion and arena NPCs as DOM over
 
 | Path | Role |
 |------|------|
+| `docs/js/racing-tote.js` / `mandalay_bay/racing_tote.py` | Chances, prices and settling |
+| `mandalay_bay/activities/tote_window.py` | Terminal betting window for all three events |
 | `mandalay_bay/activities/horse_racing.py` | Thoroughbred activity |
 | `mandalay_bay/activities/equestrian.py` | Dressage & jumper |
 | `docs/js/horse_racing.js` / `docs/js/equestrian.js` | Browser mirrors |
-| `docs/js/ui/racing-renderers.js` | Race card, track view, stables, equestrian — mounted by both surfaces |
+| `docs/js/ui/racing-renderers.js`, `racing-book.js`, `stable-yard.js` | Betting book and stables, mounted by both surfaces |
+| `docs/js/race-plan.js`, `docs/js/arena-plan.js` | Turn a decided result into the run you watch |
+| `docs/js/gfx/horse-*.js` | Horses, track, arena and yard in 3D, each with a 2D fallback |
+| `docs/js/racing-odds.js`, `docs/js/odds/` | Odds reports |

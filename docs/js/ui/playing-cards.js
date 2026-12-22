@@ -76,7 +76,7 @@ function wrap(inner) {
 const cache = new Map();
 
 /** Data URL of a card's face. `card` needs only `rank` and `suit`. */
-export function cardFaceUrl({ rank, suit }) {
+function cardFaceUrl({ rank, suit }) {
   const key = `${rank}${suit}`;
   if (!cache.has(key)) {
     const corner = `<text x="10.5" y="20" text-anchor="middle" font-family="Figtree,Segoe UI,Arial,sans-serif" font-weight="800" font-size="${rank === "10" ? 16 : 20}" letter-spacing="${rank === "10" ? -1.6 : 0}">${rank}</text>${suitAt(suit, 10.5, 30, 12)}`;
@@ -88,7 +88,7 @@ export function cardFaceUrl({ rank, suit }) {
 let back = null;
 
 /** Data URL of the back: brass sunbursts over a wine lattice. */
-export function cardBackUrl() {
+function cardBackUrl() {
   if (!back) {
     const rays = Array.from({ length: 24 }, (_, i) => `<path d="M50 70 50 ${i % 2 ? 47 : 42}" transform="rotate(${i * 15} 50 70)"/>`).join("");
     back = wrap(`<defs><pattern id="p" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="10" height="10" fill="#7a1b3a"/><path d="M0 0h10v10" fill="none" stroke="#c46a45" stroke-width="1"/><circle cx="5" cy="5" r="1.3" fill="#e2ac4a"/></pattern></defs>
@@ -146,11 +146,6 @@ export function createPlayingCardEl(card, { hidden = false, empty = false, deal 
 
 /** @type {Map<string, string[]>} what each named row last showed */
 const lastRows = new Map();
-
-/** Forget a row, so its next cards are dealt afresh. */
-export function resetCardRow(rowId) {
-  lastRows.delete(rowId);
-}
 
 /**
  * A row of cards. Cards that are new since this row was last built are dealt in;

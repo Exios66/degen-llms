@@ -5,10 +5,6 @@
  */
 import { COATS, poseHorse, REST, SEATS } from "./gfx/horse-rig.js";
 
-export const HORSE_GALLOP_FRAME_COUNT = 6;
-export const HORSE_GALLOP_W = 48;
-export const HORSE_GALLOP_H = 32;
-
 export const HORSE_SPRITE_ROSTER = [
   { id: "black", label: "Black" },
   { id: "tan", label: "Buckskin" },
@@ -41,7 +37,6 @@ export const ARENA_DRESS = {
 export const getJockeySilks = (horseNumber) => JOCKEY_SILKS[(horseNumber - 1) % JOCKEY_SILKS.length];
 const SPRITE_BY_ID = Object.fromEntries(HORSE_SPRITE_ROSTER.map((s) => [s.id, s]));
 export const getHorseSprite = (spriteId) => SPRITE_BY_ID[spriteId] ?? HORSE_SPRITE_ROSTER[0];
-export const getHorseAnimationFrameCount = (animation = "walk") => (animation === "gallop" ? HORSE_GALLOP_FRAME_COUNT : 8);
 
 export function assignHorseSprites(count, startOffset = 0) {
   return Array.from({ length: count }, (_, i) => HORSE_SPRITE_ROSTER[(startOffset + i) % HORSE_SPRITE_COUNT].id);
@@ -298,37 +293,16 @@ export function drawHorse(g, coatId, { x, y, size, gait = "stand", phase = 0, fa
   g.restore();
 }
 
-/**
- * One frame of a stock animation in a 48 by 32 cell, scaled up. Contexts that
- * cannot draw paths get a plain silhouette in the coat's colours.
- */
-export function drawHorseSprite(ctx, spriteId, { scale = 2, frame = 0, animation = "walk", offsetX = 0, offsetY = 0, clear = offsetX === 0 && offsetY === 0, jockeySilks = null, number = null } = {}) {
-  if (clear && ctx.canvas) ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
-  if (!ctx.beginPath) {
-    const coat = COATS[spriteId] ?? COATS.bay;
-    for (const [color, ...box] of [[coat.body, 12, 11, 20, 8], [coat.body, 30, 5, 5, 9], [coat.body, 33, 4, 8, 4], [coat.points, 13, 19, 2, 10], [coat.points, 28, 19, 2, 10], [coat.hair, 8, 11, 4, 9]]) {
-      ctx.fillStyle = css(color);
-      ctx.fillRect(...box.map((v, i) => (v + (i === 0 ? offsetX : i === 1 ? offsetY : 0)) * scale));
-    }
-    return;
-  }
-  drawHorse(ctx, spriteId, {
-    x: (offsetX + 22) * scale, y: (offsetY + 30.5) * scale, size: 13.4 * scale,
-    gait: animation === "idle" ? "stand" : animation, phase: frame / getHorseAnimationFrameCount(animation),
-    seat: jockeySilks ? "race" : null, silks: jockeySilks ?? undefined, number,
-  });
-}
-
 /** A still portrait of a horse, sharp on high-density screens. */
-export function createHorseSpriteCanvas(spriteId, { size = 80, frame = 0, animation = "stand", horseNumber = null, withJockey = false } = {}) {
-  const scale = (size / HORSE_GALLOP_W) * Math.min(2, globalThis.devicePixelRatio || 1);
+export function createHorseSpriteCanvas(spriteId, { size = 80 } = {}) {
+  const width = Math.round(size * Math.min(2, globalThis.devicePixelRatio || 1));
   const canvas = document.createElement("canvas");
-  canvas.width = Math.round(HORSE_GALLOP_W * scale);
-  canvas.height = Math.round(HORSE_GALLOP_H * scale);
+  canvas.width = width;
+  canvas.height = Math.round(width / 1.5);
   canvas.style.width = `${size}px`;
   canvas.className = "horse-sprite-canvas";
   canvas.setAttribute("role", "img");
   canvas.setAttribute("aria-label", `${getHorseSprite(spriteId).label} horse`);
-  drawHorseSprite(canvas.getContext("2d"), spriteId, { scale, frame, animation, jockeySilks: withJockey ? getJockeySilks(horseNumber ?? 1) : null, number: horseNumber });
+  drawHorse(canvas.getContext("2d"), spriteId, { x: width * 0.458, y: width * 0.635, size: width * 0.279 });
   return canvas;
 }

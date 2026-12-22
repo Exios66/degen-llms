@@ -11,7 +11,7 @@ Eight floors, twelve activities, one chip wallet:
 | **Lottery Counter** | Pick 3, Pick 4, Mega draw, scratchers | Varies |
 | **Sports Book** | Games, futures, parlays, prediction markets and boxing | 10 chips |
 | **Trading Floor** | Futures & call/put options (NYSE, commodities, crypto) | 25 chips |
-| **Arcade Alley** | CRT cabinets — Strip Cross, Neon Invaders, Breakout, Showgirl Beat | 5 chips |
+| **Arcade Alley** | Four playable cabinets: Strip Cross, Neon Invaders, Breakout, Showgirl Beat | 5 chips |
 | **Racing Pavilion** | Mandalay Racing (thoroughbred sim) | 5 chips |
 | **Equestrian Arena** | Dressage competition, show jumping | 5 chips |
 
@@ -85,13 +85,13 @@ Mandalay Markets: calls, puts and long or short futures on shares, commodities a
 
 ## Arcade Alley
 
-Vegas-styled classic arcade cabinets in a fullscreen CRT overlay — skill play for chips and redeemable tickets, without entering the pixel RPG.
+Four full-screen cabinets played for tickets, a prize counter to spend them at, and a high-score table on each machine.
 
 → [Arcade Alley](arcade.md)
 
 ## Racing Pavilion
 
-Thoroughbred sim with win/place/show wagering. Real horse names, strength-based odds, animated race results.
+Six to eight runners priced by a tote: win, place, show, exacta, quinella and trifecta. Visit the horses in the stables.
 
 → [Racing and Equestrian](racing.md)
 
@@ -99,8 +99,8 @@ Thoroughbred sim with win/place/show wagering. Real horse names, strength-based 
 
 | Event | Description |
 |-------|-------------|
-| **Dressage** | Scored routine competition |
-| **Show Jumping** | Fault-counted round |
+| **Dressage** | Seven movements, five judges |
+| **Show Jumping** | Faults, then a jump-off against the clock |
 
 → [Racing and Equestrian](racing.md)
 

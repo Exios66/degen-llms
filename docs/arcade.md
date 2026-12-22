@@ -1,39 +1,48 @@
 # Arcade Alley
 
-Vegas-styled **classic arcade** cabinets on the web terminal — skill minigames in a fullscreen CRT overlay, without entering the pixel RPG.
+Four playable cabinets, each a small game with its own levels, sounds and high-score table. They open full screen from the casino floor and inside the resort walk.
 
 ## Cabinets
 
-| Game | Classic DNA | Cost | Goal |
-|------|-------------|------|------|
-| **Strip Cross** | Frogger | 5 chips | Cross Las Vegas Blvd to the neon marquee |
-| **Neon Invaders** | Space Invaders | 10 chips | Clear the neon-sign wave |
-| **High-Roller Breakout** | Breakout | 10 chips | Smash the card-suit brick wall |
-| **Showgirl Beat** | Rhythm | 15 chips | Match kick / snare / hat for 5 rounds |
+| Game | Kind | Cost | Goal |
+|------|------|------|------|
+| **Strip Cross** | Road crossing | 5 chips | Cross six lanes and the lagoon, fill five hotel doors, move to a faster block |
+| **Neon Invaders** | Shooter | 10 chips | Clear waves of old signs behind crumbling hotel shields |
+| **High-Roller Breakout** | Brick breaker | 10 chips | Eight walls of cards, silver and brass bricks, falling power-ups |
+| **Showgirl Beat** | Rhythm | 15 chips | Three songs in three difficulties, played on the beat |
 
-## Overlay
+Opening a cabinet is free: it plays itself behind the rules until you press Play. The coin goes in when the countdown ends. **Esc** pauses; ending a run early settles it with the score so far.
 
-Selecting a cabinet opens a fixed **CRT arcade overlay** (chrome bezel, neon marquee, scanlines, coin insert, LED footer). Keyboard or on-screen controls; **ESC** / EXIT returns to the alley.
+Controls are keyboard, touch and gamepad. The games step at a fixed 120 Hz, so a 60 Hz and a 144 Hz screen play the same game. Showgirl Beat is judged against the audio clock, with windows of 48, 92 and 140 ms either side of a note.
 
-Playfields render at **720×840** (2× the CRT aspect) with procedural pixel sprites, multi-frame animations, dithered surfaces, neon shading, and lightweight particle FX — no external image assets. Canvas sampling is nearest-neighbor so the CRT upscale stays crisp.
+## What a run pays
 
-## Economy
+At a cabinet's par score (1,500 for Strip Cross, 5,000 for Neon Invaders and Breakout, 6,000 for Showgirl Beat) a run pays its full strip of tickets, one per chip of the cost, and half the coin back. Nothing pays more than that. The best chip prize is worth about 0.42 chips a ticket, so even a perfect run returns less than its coin.
 
-- Play debit counts as a wager (MGM Rewards handle).
-- Skill payouts scale ~0–3× the play cost.
-- **Arcade tickets** from score (`score / 100`, +2 on clear) redeem for:
-  - Small chip packs (+50 / +150)
-  - **Free-spin voucher** — next slot pull costs 0 chips
-  - **Welcome drink refill** — re-unlocks the Sapphire welcome cocktail on Rewards
+| Prize | Tickets |
+|-------|---------|
+| Welcome drink refill (once) | 25 |
+| Free-spin voucher (once) | 40 |
+| 50 chips | 125 |
+| 150 chips | 360 |
+| Keepsakes for the shelf: token, fuzzy dice, snow globe, neon flamingo, reef shark | 30 to 300 |
 
-## Persistence
+Play counts as a wager for MGM Rewards.
 
-Tickets, high scores, and redeem flags save in `session.arcade` / `arcadeData`.
+## Saves
 
-## Implementation
+Tickets, the ten best runs on each cabinet, song grades and prizes are saved with the player (`session.arcadeData` on the web, `session.arcade` in the CLI, `arcade` in the save file).
 
-- Overlay: `docs/js/arcade/ArcadeCabinetOverlay.js`
-- Games: `docs/js/arcade/games/*.js`
-- Shared gfx kit: `docs/js/arcade/gfx/` (`display`, `pixel`, `anim`, `fx`, `sprites`)
-- Floor UI: `docs/js/ui/arcade-renderers.js`
-- CLI: text-mode play of all four cabinets with move prompts, tickets, and the ticket shop (`mandalay_bay/activities/arcade.py`, `mandalay_bay/arcade_games.py`)
+## Code
+
+| Path | Role |
+|------|------|
+| `docs/js/arcade/catalog.js` | Costs, par scores, prizes (mirrored in `mandalay_bay/arcade_catalog.py`) |
+| `docs/js/arcade/ArcadeCabinetOverlay.js`, `CabinetShell.js` | Coin, settling, and the frame every cabinet plays in |
+| `docs/js/arcade/engine/` | Fixed-step runner, drawing, effects, gamepad, synthesiser |
+| `docs/js/arcade/beat/` | Rhythm engine, songs and note charts, stage scenery |
+| `docs/js/arcade/games/` | The four games |
+| `docs/js/ui/arcade-renderers.js` | The alley and the prize counter |
+| `mandalay_bay/activities/arcade.py`, `mandalay_bay/arcade_games.py` | Turn-by-turn versions for the terminal |
+
+The House of Blues stage and Strip Drive in the resort walk use the same frame and runner.

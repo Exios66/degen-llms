@@ -75,7 +75,7 @@ export class VegasStripDriveOverlay extends OverlayBase {
       onBegin: () => { this.running = true; },
       onHud: (s) => {
         if (s.level - 1 !== this.reached) this._drawRoute(s.level - 1);
-        this.shell.showStats([["Time", s.time, s.time <= 5 ? "main cab__stat--hot" : "main"], ["Fare", s.fare], ["mph", s.speed], ["Dents", `${DENTS - s.lives} of ${DENTS}`], ["Next", s.note, "note"]]);
+        this.shell.showStats([["Time", s.time, s.time <= 5 ? "main cab__stat--hot" : "main"], ["Fare", s.fare], ["mph", s.speed], ["Dents", `${DENTS - s.lives} of ${DENTS}`], ["Next", s.note, "note cab__stat--wide"]]);
       },
       onOver: (result) => { this.outcome = this._finish(result); },
       onEnded: (result) => this._show(result, this.outcome),

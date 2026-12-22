@@ -208,7 +208,9 @@ function buildStables(ctx, startMode) {
     if (!stage || mode === "yard") return;
     const placed = [];
     const spots = stage.tags().sort((a, b) => (b.id === chosen) - (a.id === chosen) || b.y - a.y);
-    for (const { id, x, y, seen } of spots) {
+    const edge = picture.clientWidth - 46;
+    for (const { id, x: at, y, seen } of spots) {
+      const x = Math.min(edge, Math.max(46, at));
       const tag = tags.querySelector(`[data-id="${id}"]`);
       if (!tag) continue;
       const clear = seen && placed.every(([px, py]) => Math.abs(px - x) > 84 || Math.abs(py - y) > 28);

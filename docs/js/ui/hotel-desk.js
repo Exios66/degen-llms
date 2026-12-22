@@ -123,24 +123,24 @@ export function buildFrontDesk(ctx, { enterRoom, skipToDoor }) {
     if (result.ok) sfx("unlock");
   }
 
-  function roomCard(type, { number = null, chosen = false, run }) {
+  function roomCard(type, { chosen = false, run }) {
+    const booked = hasBooking(hotel());
     const spec = ROOM_TYPES[type];
     const terms = roomTierTerms(session(), type, tracker());
     const price = terms.comp ? "Your comp covers it" : terms.cost ? fmtChips(terms.cost) : "Standard rate";
-    return el("button", { type: "button", className: `menu-btn room-card${chosen ? " is-chosen" : ""}`, "aria-pressed": number ? null : String(chosen), onclick: run }, [
+    return el("button", { type: "button", className: `menu-btn room-card${chosen ? " is-chosen" : ""}`, ...(booked ? {} : { "aria-pressed": String(chosen) }), onclick: run }, [
       el("span", { className: "room-card__art", innerHTML: roomScene({ type, phase: getWorldCycleSummary(session()).phase.id, channel: null }) }),
-      number ? el("span", { className: "num", textContent: `${number})` }) : null,
-      el("span", { className: "room-card__name", "data-label": spec.label, textContent: number ? `Upgrade to ${spec.label}` : spec.label }),
+      el("span", { className: "room-card__name", "data-label": spec.label, textContent: booked ? `Upgrade to ${spec.label}` : spec.label }),
       el("span", { className: "room-card__text", textContent: `${spec.features.join(". ")}.` }),
       el("span", { className: "room-card__price", textContent: price }),
       terms.ok ? null : el("span", { className: "room-card__why", textContent: terms.reason }),
     ]);
   }
 
-  function upgrades(start) {
+  function upgrades() {
     const better = Object.keys(ROOM_TYPES).filter((type) => ROOM_RANK[type] > ROOM_RANK[hotel().roomType]);
     if (!better.length) return null;
-    return [el("h2", { textContent: "Move up" }), el("div", { className: "room-cards" }, better.map((type, i) => roomCard(type, { number: start + i <= 9 ? start + i : null, run: () => moveUp(type) })))];
+    return [el("h2", { textContent: "Move up" }), el("div", { className: "room-cards" }, better.map((type) => roomCard(type, { run: () => moveUp(type) })))];
   }
 
   /* ── The bill ───────────────────────────────────────────────────────── */
@@ -161,7 +161,7 @@ export function buildFrontDesk(ctx, { enterRoom, skipToDoor }) {
         bill.deferred ? { label: "Held back by late checkout", value: fmtChips(bill.deferred), kind: "due" } : null,
         bill.tonight ? { label: "Tonight, posts at dawn", value: fmtChips(bill.tonight), kind: "soon" } : null,
       ].filter(Boolean),
-      extra: starList(earned, checks, `Check out now for ${STAR_REBATE[earned]}% of the bill back.`),
+      extra: starList(earned, checks, STAR_REBATE[earned] ? `Check out now for ${STAR_REBATE[earned]}% of the bill back.` : "Two stars or more and some of the bill comes back."),
       foot: bill.parcels ? `${bill.parcels} shop ${bill.parcels === 1 ? "parcel" : "parcels"} sent up to your room.` : null,
     });
   }
@@ -259,7 +259,7 @@ export function buildFrontDesk(ctx, { enterRoom, skipToDoor }) {
       chipLine(),
       el("div", { className: "desk-stage" }, [deskScene(), pane(speech, { className: "desk__says" })]),
       el("div", { className: "desk-columns" }, [
-        el("div", {}, [pane(services), pane(() => (hasBooking(hotel()) ? upgrades(10) : null))]),
+        el("div", {}, [pane(services), pane(() => (hasBooking(hotel()) ? upgrades() : null))]),
         pane(side, { className: "desk__bill" }),
       ]),
     ]));

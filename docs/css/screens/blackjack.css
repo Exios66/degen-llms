@@ -1,8 +1,6 @@
 /* Blackjack: the felt, the seats around it, and the dock you play from. */
 
 .bj { container: table / inline-size; gap: 0.6rem; }
-.bj-purse:empty, .bj-purse:not(:has(*)) { display: none; }
-.bj-purse .chip-line-wrap { margin: 0; }
 
 .bj-felt {
   --bj-card: clamp(56px, 7.4cqw, var(--bj-card-max, 84px));
@@ -197,6 +195,6 @@ button.bj-circle:disabled { cursor: default; }
   .bj-felt:has(.bj-seat:not(.is-you)) { --bj-card: 46px; row-gap: 0.2rem; padding-block: 16px 12px; grid-template-rows: auto minmax(3.7rem, 1fr) auto; }
   .bj-felt:has(.bj-seat:not(.is-you)) .is-you { display: flex; flex-flow: row wrap; justify-content: center; align-items: center; gap: 0.2rem 0.4rem; }
   .bj-felt:has(.bj-seat:not(.is-you)) .is-you .bj-hands { min-width: 84px; }
-  .bj-felt:has(.bj-seat:not(.is-you)) .is-you .bj-hand__tags { flex-direction: column; gap: 0.1rem; }
+  .bj-felt:has(.bj-seat:not(.is-you)) .is-you .bj-hand__tags { flex-direction: column; gap: 0.1rem; z-index: 2; margin-top: -0.9rem; }
   .bj-felt:has(.bj-seat:not(.is-you)) .bj-main { gap: 0.3rem; }
 }

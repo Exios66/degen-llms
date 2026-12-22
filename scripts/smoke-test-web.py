@@ -18,7 +18,7 @@ TERMINAL_VIEWS = [
     "hub", "floor", "cashier", "cashier-buy", "cashier-cashout", "cashier-ledger",
     "bank-account", "bank-deposit", "bank-expense", "bank-rename", "bank-ledger",
     "staff-manifest", "stats", "leave", "slots-menu", "sportsbook",
-    "sportsbook-prediction", "sportsbook-settle", "high-limit-salon", "foundation-room",
+    "sportsbook-prediction", "sportsbook-settle", "fight-night", "high-limit-salon", "foundation-room",
     "blackjack-menu", "blackjack-custom", "holdem-menu", "roulette", "craps", "lottery", "trading-desk",
     "horse-racing", "horse-racing-names", "horse-stables", "horse-stables-pasture",
     "horse-stables-stalls", "dressage", "jumper",
@@ -50,7 +50,7 @@ TERMINAL_FLOWS = [
     ("craps", "craps", ['[data-spot="pass"]', ".craps .wd-go"]),
     ("lottery", "lottery", [".lottery-ticket-card", ".action-bar .btn.primary"]),
     ("sportsbook", "sportsbook", [".board .odds"]),
-    ("horse-racing", "horse-racing", [".menu-list li:nth-child(1) .menu-btn"]),
+    ("horse-racing", "horse-racing", ['.runner [data-bet="win"]']),
     ("cashier", "cashier", [".menu-list li:nth-child(1) .menu-btn"]),
     ("hotel", "hotel-front-desk", [".menu-list li:nth-child(1) .menu-btn"]),
     ("pool", "pool-complex", ["#pool-overlay .pool-zone-card"]),
@@ -71,7 +71,7 @@ TERMINAL_FLOW_EXPECTED = {
     "roulette": ".roulette:not(.is-spinning) .wd-readout:has-text('over 1 spin')",
     "craps": ".craps:not(.is-rolling) .wd-readout:has-text('over 1 roll')",
     "sportsbook": "button:has-text('Place ticket')",
-    "horse-racing": "button:has-text('Place ticket')",
+    "horse-racing": ".book-slip .ticket:has-text('returns')",
     "cashier": "text=Purchased",
     "stake-tier": ".slot-machine-card",
     "floor": ".menu-btn .num",
@@ -292,7 +292,7 @@ def rpg_journey(page, base, failures: list[str], errors: list[str]) -> None:
          f"front desk not scroll-friendly: {desk_actions}")
 
     room_btn = page.query_selector(
-        "#terminal-overlay .menu-btn:text-matches('Enter your room|Skip hallway')")
+        "#terminal-overlay .menu-btn:has-text('Enter your room'), #terminal-overlay .menu-btn:has-text('Skip hallway')")
     if room_btn:
         room_btn.click()
         page.wait_for_timeout(300)

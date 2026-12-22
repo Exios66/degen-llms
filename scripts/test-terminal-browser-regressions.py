@@ -112,14 +112,37 @@ def main():
         assert re.search(r'You (win \$|lose \$|break even)', text()) and 'Your tickets (1)' not in text()
         print('PASS sportsbook places and settles a ticket')
 
+        def chips():
+            return int(re.search(r'Floor chips: \$([\d,]+)', page.locator('#hud').inner_text()).group(1).replace(',', ''))
+        def back_two():
+            page.locator('.runner [data-bet="win"]').first.click()
+            page.locator('.runner [data-bet="show"]').nth(2).click()
+            assert page.locator('.book-slip .ticket').count() == 2
+            page.locator('.tote-window .wd-go').click()
+            page.locator('.tote-window[data-phase="run"]').wait_for()
+
         go('horse-racing')
-        click('Place a wager')
-        click('Place ticket')
-        assert 'Open tickets:' in text() and 'Floor chips: $249,995' in text()
-        click('Run race & settle')
-        page.get_by_text('FINISH ORDER', exact=True).wait_for(timeout=60000)
-        assert 'WIN:' in text() or 'LOSE:' in text() or 'PUSH:' in text()
-        print('PASS horse racing runs to an official settled result')
+        for race in (1, 2):
+            before = chips()
+            back_two()
+            page.locator('.race-skip').click(timeout=30000)
+            page.locator('.tote-window[data-phase="result"] .finish li').nth(5).wait_for(timeout=60000)
+            verdict = page.locator('.game__result').inner_text()
+            change = re.search(r'(win|lose|down) \$([\d,]+)\.', verdict)
+            net = int(change.group(2).replace(',', '')) * (1 if change.group(1) == 'win' else -1) if change else 0
+            assert change or 'break even' in verdict, verdict
+            assert chips() == before + net, (verdict, before, chips())
+            assert page.locator('.book-result .ticket.is-won, .book-result .ticket.is-lost').count() == 2
+            page.locator('.tote-window .wd-go').click()
+            page.locator('.tote-window[data-phase="bet"] .runner').nth(5).wait_for()
+        print('PASS horse racing settles two races back to back at the prices shown')
+
+        back_two()
+        settled = chips()
+        page.locator('.tote-window .wd-leave').click()
+        page.locator('.tote-window').wait_for(state='detached')
+        assert chips() == settled, (settled, chips())
+        print('PASS leaving a race in progress keeps the settled result')
         assert not errors, errors
         browser.close()
     server.shutdown()

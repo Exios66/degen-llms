@@ -318,7 +318,7 @@ Watch the market live, buy calls and puts or go long and short with futures, and
 
 ## Arcade Alley
 
-Four cabinets — Strip Cross, Neon Invaders, High-Roller Breakout, and Showgirl Beat. The web terminal opens each as a **CRT overlay**; the CLI plays text-mode versions with move prompts. Earn tickets and redeem small perks. See [Arcade Alley](Arcade-Alley).
+Four cabinets — Strip Cross, Neon Invaders, High-Roller Breakout, and Showgirl Beat. The web terminal opens each full screen; the CLI plays text-mode versions with move prompts. Earn tickets and redeem small perks. See [Arcade Alley](Arcade-Alley).
 
 ---
 

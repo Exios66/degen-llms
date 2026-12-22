@@ -521,8 +521,9 @@ p.outcome.is-idle { max-width: none; background: var(--inset); color: var(--sand
   .explorer__track { margin-right: 2rem; }
   .explorer__track b { font-size: 0.8rem; }
   /* The room is wider than a phone: slide it sideways to look around. */
-  .scene:not(.desk, .spa-stage) { aspect-ratio: auto; display: grid; grid-template-columns: 660px; overflow-x: auto; scrollbar-width: none; }
-  .scene:not(.desk, .spa-stage) .scene__art { position: relative; aspect-ratio: 1200 / 580; }
-  .scene:not(.desk, .spa-stage) .scene__spot { left: calc(var(--x) * 6.6px) !important; font-size: 0.88rem; }
+  .scene.is-still { aspect-ratio: 1; }
+  .scene:not(.desk, .spa-stage, .is-still) { aspect-ratio: auto; display: grid; grid-template-columns: 660px; overflow-x: auto; scrollbar-width: none; }
+  .scene:not(.desk, .spa-stage, .is-still) .scene__art { position: relative; aspect-ratio: 1200 / 580; }
+  .scene:not(.desk, .spa-stage, .is-still) .scene__spot { left: calc(var(--x) * 6.6px) !important; font-size: 0.88rem; }
   .room-shelf { left: 9px; width: 84px; }
 }

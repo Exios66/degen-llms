@@ -58,13 +58,12 @@ export function buildBlackjackTable(ctx, { leave, abandon }) {
   let bookNote = null;
 
   // ── Parts that stay put ─────────────────────────────────────────────────
-  const purse = el("div", { className: "bj-purse" }, [ctx.chipLine()]);
   const notes = el("div");
   // Money that leaves shows at once; money that comes back waits for the cards to tell.
   game.onChips = (delta, reason) => {
     if (delta > 0) { wallet.credit(delta, "blackjack", reason); return; }
     wallet.debit(-delta, "blackjack", reason);
-    showChips(ctx, purse);
+    showChips(ctx);
   };
   const dealer = dealerSpot(ctx, "blackjack");
   const dealerCards = el("div", { className: "bj-cards" });
@@ -383,7 +382,7 @@ export function buildBlackjackTable(ctx, { leave, abandon }) {
         ui.bets = nextBet();
         count.left = game.shoe.remaining;
         count.running = game.count;
-        showChips(ctx, purse);
+        showChips(ctx);
       }
       paint();
       if (game.pendingAction) focusTable();
@@ -796,7 +795,7 @@ export function buildBlackjackTable(ctx, { leave, abandon }) {
       limits: `${limitsText(min)}. ${decks}`,
       extras: [oddsButton("blackjack", { decks: config.numDecks, hitsSoft17: config.dealerHitsSoft17 }), countButton, leaveTable],
     }),
-    notes, purse, felt, dock,
+    notes, felt, dock,
   ]);
 
   const moving = (action) => () => (inHand() ? (act(action), true) : false);
@@ -822,7 +821,6 @@ export function buildBlackjackTable(ctx, { leave, abandon }) {
       if (!inHand() && !ui.bets.main && !ui.undo.length) ui.bets = nextBet();
       paint();
     }
-    if (!ctx.hasHud) purse.replaceChildren(ctx.chipLine());
   };
   root.dispose = () => {
     closed = true;

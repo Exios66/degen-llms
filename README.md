@@ -72,7 +72,7 @@ Roughly 16k lines of Python, 44k lines of browser JavaScript across 130+ modules
 | Lottery Counter | Pick 3/4, Mega/Powerball-style draws, scratchers |
 | Sports Book | Scenario boards, parlays and futures, prediction markets |
 | Trading Floor | Futures and call/put options on equities, commodities and crypto contracts |
-| Arcade Alley | CRT cabinets: Strip Cross, Neon Invaders, Breakout, Showgirl Beat |
+| Arcade Alley | Four playable cabinets: Strip Cross, Neon Invaders, Breakout, Showgirl Beat |
 | Racing Pavilion | Thoroughbred racing |
 | Equestrian Arena | Dressage and show jumping |
 

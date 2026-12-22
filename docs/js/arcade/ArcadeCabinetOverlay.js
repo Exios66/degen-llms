@@ -89,6 +89,11 @@ export class ArcadeCabinetOverlay {
     this.board.replaceChildren(scorePanel(ensureArcade(this.session).board(this.gameId), { at }));
   }
 
+  /** The top of the table inside a card, for screens too narrow for the side panel. */
+  _smallBoard(at = null) {
+    return el("div", { className: "cab__small-board" }, [scorePanel(ensureArcade(this.session).board(this.gameId).slice(0, 5), { at })]);
+  }
+
   _attract() {
     const { def } = this;
     const state = ensureArcade(this.session);
@@ -100,6 +105,7 @@ export class ArcadeCabinetOverlay {
       el("dl", { className: "cab__keys" }, def.keys.flatMap(([key, text]) => [el("dt", { textContent: key }), el("dd", { textContent: text })])),
       this._playButton("Play"),
       el("p", { className: "cab__fine", textContent: `A run pays up to ${def.cost} tickets and ${runPrize(def, { score: def.par }).payout} chips back, both reached at ${def.par.toLocaleString()} points.${this._ceiling()}` }),
+      this._smallBoard(),
     ]));
   }
 
@@ -214,6 +220,7 @@ export class ArcadeCabinetOverlay {
         .map(([k, v]) => el("div", {}, [el("dt", { textContent: k }), el("dd", { textContent: String(v) })]))) : null,
       strip,
       el("p", { className: "cab__paid", textContent: `${tickets || "No"} ticket${tickets === 1 ? "" : "s"}${payout ? ` and ${payout} chip${payout === 1 ? "" : "s"} back` : ""}` }),
+      this._smallBoard(at),
       el("div", { className: "action-bar" }, [
         again,
         el("button", { type: "button", className: "btn", textContent: "Back to the alley", onclick: () => this.close() }),

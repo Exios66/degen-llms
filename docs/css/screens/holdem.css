@@ -1,8 +1,6 @@
 /* Texas Hold'em: the oval table, the people around it, and the betting dock. */
 
 .hd { container: table / inline-size; gap: 0.5rem; }
-.hd-purse:not(:has(*)) { display: none; }
-.hd-purse .chip-line-wrap { margin: 0; }
 
 .hd-felt {
   --hd-card: 62px;
@@ -11,6 +9,7 @@
   height: clamp(430px, calc(var(--app-vh, 100dvh) - 322px), 620px);
   margin: 0; padding: 0; border-radius: 0; overflow: visible; background: none; box-shadow: none;
 }
+.terminal-host-mount .hd-felt { height: clamp(400px, calc(100dvh - 372px), 620px); }
 .hd-felt::before { display: none; }
 .hd-felt > * { position: absolute; }
 .hd-floor { inset: 0; pointer-events: none; }
@@ -166,7 +165,7 @@
   .hd-felt { flex: 1 0 auto; height: auto; min-height: 430px; }
   .hd-dock { min-height: 206px; padding-inline: 0.7rem; }
   .hd-turn { grid-template-columns: 1fr; gap: 0.45rem; }
-  .hd-hint { display: grid; grid-template-columns: 1fr; font-size: 0.86rem; text-align: center; }
+  .hd-hint { font-size: 0.83rem; text-align: center; }
   .hd-hint .dim { display: none; }
   .hd-odds { margin: 0.2rem 0 0; }
   .hd-raise__row .btn { min-height: 36px; }

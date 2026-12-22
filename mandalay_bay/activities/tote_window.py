@@ -121,6 +121,9 @@ def run_window(activity: Activity, session: PlayerSession, ui, window: Window) -
             if choice == 0:
                 break
             if choice == 1:
+                if session.wallet.balance < info.min_bet:
+                    ui.error("Insufficient chips.")
+                    continue
                 limits = window.limits(tier, session.wallet.balance, activity_min=info.min_bet)
                 slip = _write_ticket(activity, session, ui, window, card, market, limits)
                 if slip:

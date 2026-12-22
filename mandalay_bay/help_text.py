@@ -13,7 +13,7 @@ FLOOR_BLURBS = {
     "Sports Book": "Stored scenario board, parlays/futures, prediction markets",
     "Trading Floor": "Futures & call/put options (NYSE, commodities, crypto)",
     "Arcade Alley": "Four cabinets, played turn by turn for tickets and prizes",
-    "Racing Pavilion": "Thoroughbred win / place / show",
+    "Racing Pavilion": "Thoroughbred win, place, show and exotics",
     "Equestrian Arena": "Dressage competition & Show Jumping",
 }
 
@@ -232,37 +232,43 @@ Scratch tickets:
 """
 
 HORSE_RACING_HELP = """
-MANDALAY RACING — WIN / PLACE / SHOW
-====================================
-Each race card lists 5–6 horses with morning-line odds.
+MANDALAY RACING — THE TOTE
+==========================
+Six to eight runners in every race. Prices are what $2 returns, stake included,
+and they follow each horse's real chance after the track takes its cut.
 
-  Win   — horse must finish 1st (pays by odds)
-  Place — horse finishes 1st or 2nd (pays 2× wager)
-  Show  — horse finishes 1st, 2nd, or 3rd (pays 2× wager)
+  Win      — your horse finishes 1st
+  Place    — 1st or 2nd
+  Show     — 1st, 2nd or 3rd
+  Exacta   — the first two, in order
+  Quinella — the first two, in either order
+  Trifecta — the first three, in order
 
-Place tickets, run the race to simulate results, then settle.
-Refresh the card for a new field anytime.
+The house keeps 16% of win, place and show, 18% of exactas and quinellas and
+19% of trifectas, then rounds down to the dime. The least a winning $2 ticket
+returns is $2.10.
+
+Form reads latest run first. Less weight and a busier jockey help. Front-runners
+like a short trip and closers like a long one.
 """
 
 EQUESTRIAN_HELP = """
 EQUESTRIAN ARENA — DRESSAGE & SHOW JUMPING
 ==========================================
-The Equestrian Arena is a separate venue from the Racing Pavilion,
-featuring scored discipline events rather than flat racing.
+The Equestrian Arena is a separate venue from the Racing Pavilion. The window
+works the same way: prices are what $2 returns, after a cut of 16% to 18%.
 
 Dressage:
-  Riders compete in Grand Prix-level tests judged on Technical and Artistic merit.
-  Bet on any competitor to Win (1st), Place (top 2), or Show (top 3).
-  Odds reflect combined score projections.
+  Seven movements in front of five judges. The highest percentage wins.
+  Bet to win, place (top 2) or show (top 3), or name the first two with an
+  exacta or a quinella.
 
 Show Jumping:
-  Competitors navigate a 12-fence course. Faults are added for knockdowns (4)
-  or refusals (1); ties broken by elapsed time.
-
-  Win        — competitor finishes 1st
-  Place      — top 2
-  Show       — top 3
-  Clear Round — horse completes the course with 0 faults (pays 3× wager)
+  Twelve fences. A rail down or a refusal is 4 faults, and every second over
+  the time allowed is 1 more. Two or more clear rounds go to a jump-off
+  against the clock.
+  Bet to win, place or show, on the first two in order (exacta), or on a rider
+  to jump clear in the first round.
 
 Place tickets before the event runs, then settle to see results.
 """

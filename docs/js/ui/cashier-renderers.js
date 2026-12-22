@@ -60,9 +60,7 @@ export function buildCashierRenderers(ctx) {
   function buy(amount, options) {
     const outcome = buyInForSession(session(), amount, options);
     if (outcome !== "from_bank" && outcome !== "outside_funds") {
-      say(outcome === "tier_withdraw_limit"
-        ? `${tier().label} members can move ${fmtChips(bankWithdrawMaxForSession(session()))} at a time. Pay with cash from home, or count out less.`
-        : `Your account holds ${fmtChips(bank().balance)}. Pay with cash from home, or count out less.`, false);
+      say(`Your account holds ${fmtChips(bank().balance)}. Pay with cash from home, or count out less.`, false);
       render();
       return;
     }
@@ -121,7 +119,8 @@ export function buildCashierRenderers(ctx) {
 
   /** Where the money for a purchase comes from. */
   function payWith(amount) {
-    const covers = amount !== null && bank().balance >= amount && amount <= bankWithdrawMaxForSession(session());
+    const wanted = amount ?? 0;
+    const covers = bank().balance > 0 && bank().balance >= wanted;
     const chosen = covers && cage().source !== "outside" ? "bank" : "outside";
     const option = (id, label, note, disabled) => el("label", { className: "pay-with" }, [
       el("input", { type: "radio", name: "pay-with", value: id, checked: chosen === id, disabled, onchange: () => { cage().source = id; } }),
@@ -129,7 +128,7 @@ export function buildCashierRenderers(ctx) {
     ]);
     return el("fieldset", { className: "pay-withs" }, [
       el("legend", { textContent: "Pay with" }),
-      option("bank", bank().accountName, covers ? `${fmtChips(bank().balance)} there` : bank().balance >= (amount ?? 0) ? `Over your ${tier().label} transfer limit` : `Only ${fmtChips(bank().balance)} there`, !covers),
+      option("bank", bank().accountName, covers ? `${fmtChips(bank().balance)} there` : `Only ${fmtChips(bank().balance)} there`, !covers),
       option("outside", "Cash from home", "Your own money", false),
     ]);
   }

@@ -20,7 +20,7 @@
 .race-order em { margin-left: auto; padding-left: 0.8rem; color: var(--brass-100); font-style: normal; font-weight: 700; }
 .race-view[data-state="race"] .race-order { display: grid; }
 
-.race-call { position: absolute; left: 50%; bottom: 0.8rem; max-width: calc(100% - 1.6rem); margin: 0; padding: 0.45rem 1.1rem; translate: -50% 0; border-radius: 999px; background: rgba(16, 9, 23, 0.78); color: var(--cream); font-size: 1.02rem; font-weight: 600; line-height: 1.3; text-align: center; text-wrap: balance; }
+.race-call { position: absolute; left: 50%; bottom: 0.8rem; width: max-content; max-width: calc(100% - 1.6rem); margin: 0; padding: 0.45rem 1.1rem; translate: -50% 0; border-radius: 999px; background: rgba(16, 9, 23, 0.78); color: var(--cream); font-size: 1.02rem; font-weight: 600; line-height: 1.3; text-align: center; text-wrap: balance; }
 .race-call:empty { display: none; }
 .race-togo { position: absolute; right: 0.8rem; top: 0.8rem; display: none; padding: 0.3rem 0.8rem; border-radius: 999px; background: rgba(16, 9, 23, 0.72); color: var(--brass-100); font-weight: 700; }
 .race-view[data-state="race"] .race-togo { display: block; }
@@ -45,6 +45,7 @@
 .race-controls[hidden], .race-photo[hidden], .yard-brush[hidden], .yard-tag[hidden] { display: none; }
 .race-controls .btn { min-height: 44px; padding: 0.3rem 0.95rem; background: rgba(16, 9, 23, 0.78); font-size: 0.9rem; }
 .race-photo { position: absolute; left: 50%; top: 50%; width: min(76cqw, 172cqh); margin: 0; padding: 0.6rem; translate: -50% -50%; rotate: -1deg; border-radius: 6px; background: #fbf4e6; box-shadow: 0 20px 60px rgba(5, 2, 9, 0.7); color: #2d1b3d; animation: photo-in 0.35s var(--ease); }
+.race-view:has(.race-photo:not([hidden])) .race-call { display: none; }
 .race-photo > :first-child { display: block; width: 100%; filter: sepia(0.35) contrast(1.05); }
 .race-photo figcaption { padding: 0.5rem 0.2rem 0; font: 400 1.15rem var(--font-display); text-align: center; }
 @keyframes photo-in { from { scale: 1.15; opacity: 0; } }
@@ -54,7 +55,7 @@
 .arena-rider strong, .arena-rider div span { display: block; line-height: 1.25; }
 .arena-rider strong { color: var(--brass-100); font: 400 1.15rem var(--font-display); }
 .arena-rider div span { color: var(--sand); font-size: 0.86rem; }
-:is(.race-view--dressage, .race-view--jumping) .race-call { top: 0.8rem; bottom: auto; max-width: calc(100% - 25rem); }
+:is(.race-view--dressage, .race-view--jumping)[data-state="race"] .race-call { top: 0.8rem; bottom: auto; max-width: calc(100% - 25rem); }
 .arena-marks, .arena-clock { position: absolute; right: 0.8rem; bottom: 4.2rem; border-radius: 14px; background: rgba(16, 9, 23, 0.8); color: var(--cream); }
 .arena-marks:empty, .arena-clock:empty { display: none; }
 .arena-marks { display: grid; gap: 0.35rem; padding: 0.6rem 0.8rem; }
@@ -150,7 +151,7 @@
 .tote strong { font-size: 0.98rem; }
 .tote .bet-chip { position: absolute; right: -7px; top: -9px; --size: 26px; pointer-events: none; }
 .tote--pick { min-width: 68px; }
-.exotic-bar { display: flex; align-items: center; justify-content: space-between; gap: 0.8rem; margin-top: 0.6rem; padding: 0.55rem 0.6rem 0.55rem 1rem; border-radius: var(--r-m); background: var(--inset); }
+.exotic-bar { position: sticky; bottom: 88px; z-index: 5; display: flex; align-items: center; justify-content: space-between; gap: 0.8rem; margin-top: 0.6rem; padding: 0.55rem 0.6rem 0.55rem 1rem; border-radius: var(--r-m); background: #22142f; box-shadow: 0 0 0 1px var(--line), 0 -10px 24px rgba(10, 5, 14, 0.55); }
 .exotic-bar p { margin: 0; line-height: 1.4; }
 .exotic-bar .btn { flex: none; }
 
@@ -191,15 +192,16 @@
   .book-note { min-height: 2.9em; }
 }
 @container table (max-width: 620px) {
-  .tote-window .game__top { display: grid; grid-template-columns: 1fr auto; gap: 0.2rem 0.5rem; }
+  .tote-window .game__top { display: grid; grid-template-columns: 1fr auto auto; gap: 0.2rem 0.5rem; }
   .tote-window .game__top .action-bar { display: contents; }
-  .tote-window .game__top > div:first-child { grid-row: 1; }
-  .tote-window .wd-leave { grid-column: 2; grid-row: 1; padding-right: 0.4rem; }
+  .tote-window .game__top > div:first-child { grid-column: 1 / span 2; grid-row: 1; }
+  .tote-window .wd-leave { grid-column: 3; grid-row: 1; padding-right: 0.4rem; }
   .book-links { grid-row: 2; }
-  .tote-window .odds-note { grid-column: 2; grid-row: 2; justify-self: end; min-height: 44px; }
+  .tote-window .odds-note { grid-column: 2 / span 2; grid-row: 2; justify-self: end; min-height: 44px; }
+  .tote-window[data-phase="bet"] .race-view { height: 164px; }
   .book-heading h2 { font-size: 1.15rem; }
   .book-heading p { font-size: 0.88rem; }
-  .book-note { min-height: 4.4em; font-size: 0.92rem; }
+  .book-note { min-height: 2.9em; font-size: 0.92rem; }
   .tote-window[data-phase="run"] .race-view { height: clamp(320px, calc(var(--app-vh) - 330px), 560px); }
   .tote-window[data-phase="run"] :is(.wd-tray, .wd-tools) { display: none; }
   .runner { grid-template-columns: 30px minmax(0, 1fr) 70px; gap: 0.1rem 0.6rem; padding: 0.55rem 0.2rem; }
@@ -208,7 +210,7 @@
   .runner > .runner__who { grid-column: 2; grid-row: 1; align-self: center; }
   .runner__facts { grid-column: 1 / 3; grid-row: 2; font-size: 0.8rem; }
   .runner__prices { grid-column: 1 / -1; grid-row: 3; grid-auto-columns: minmax(0, 1fr); margin-top: 0.3rem; }
-  .exotic-bar { position: sticky; bottom: 190px; z-index: 5; background: #22142f; }
+  .exotic-bar { bottom: 190px; }
   .book-result__grid { grid-template-columns: minmax(0, 1fr); }
   .book-result .game__result { font-size: 1.35rem; }
 }
@@ -225,8 +227,8 @@
 .yard-tags { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
 .yard-tag { position: absolute; left: 0; top: 0; padding: 0.24rem 0.75rem; border: 1px solid rgba(255, 217, 138, 0.35); border-radius: 999px; background: rgba(16, 9, 23, 0.74); color: var(--cream); font-size: 0.86rem; font-weight: 600; white-space: nowrap; cursor: pointer; pointer-events: auto; }
 .yard-tag:hover, .yard-tag.is-chosen { border-color: var(--brass-300); background: rgba(120, 76, 24, 0.94); }
-.yard-brush { position: absolute; left: 50%; top: 0.9rem; display: grid; justify-items: center; gap: 0.3rem; width: 240px; translate: -50% 0; color: var(--cream); font-weight: 600; text-shadow: 0 1px 4px #000; }
-.yard-brush__bar { width: 100%; height: 12px; border-radius: 999px; background: linear-gradient(90deg, var(--brass-300) calc(var(--done) * 100%), rgba(16, 9, 23, 0.72) calc(var(--done) * 100%)); box-shadow: 0 0 0 1px rgba(255, 233, 196, 0.35); }
+.yard-brush { position: absolute; left: 50%; top: 0.9rem; display: grid; justify-items: center; gap: 0.35rem; width: 264px; padding: 0.6rem 0.8rem 0.4rem; translate: -50% 0; border-radius: 14px; background: rgba(16, 9, 23, 0.72); color: var(--cream); font-weight: 600; }
+.yard-brush__bar { width: 100%; height: 12px; border-radius: 999px; background: linear-gradient(90deg, var(--brass-300) calc(var(--done) * 100%), rgba(255, 233, 196, 0.16) calc(var(--done) * 100%)); box-shadow: 0 0 0 1px rgba(255, 233, 196, 0.35); }
 
 .horse-card { display: grid; align-content: start; gap: 0.7rem; margin: 0; }
 .horse-card__name { display: flex; align-items: center; gap: 0.6rem; }

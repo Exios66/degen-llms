@@ -10,7 +10,7 @@ The **11-acre pool expansion** — wave pool, cabanas, Shark Reef, and beach clu
 | **Hot tubs** | Relaxation vignettes |
 | **Private cabanas** | Bookable with chip spend |
 | **Shark Reef Aquarium** | Species collection quest (photograph 5 species in RPG) |
-| **Topless beach club** | Gated area with narrative events |
+| **Beach Club** | Quiet sun deck for guests over 21; one $75 cover for the whole stay |
 | **Beach rave** | Night-event vignettes |
 
 ## Features

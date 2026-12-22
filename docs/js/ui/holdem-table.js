@@ -362,12 +362,18 @@ export function buildHoldemTable(ctx, { leave, abandon }) {
     const net = result.net[human];
     const mine = result.won.find(({ player }) => player.isHuman);
     const several = result.won.length > 1;
-    // A phone has no room for the hands here; they are named under each player.
+    // With many winners, or on a phone, the hands are named under each player only.
+    const brief = result.won.length > 2;
     const narrow = isTall(scene.clientWidth);
-    const lines = several ? result.won.map(({ player, amount }) => {
-      const { hand } = result.pots.find((p) => p.winners.includes(player));
-      return `${player.isHuman ? "You take" : `${player.name} takes`} ${fmtChips(amount)}${narrow ? "" : ` with ${hand.words}`}.`;
-    }) : [];
+    let lines = [];
+    if (brief) {
+      lines = [`${result.won.map(({ player, amount }) => `${player.name} ${fmtChips(amount)}`).join(", ")}.`];
+    } else if (several) {
+      lines = result.won.map(({ player, amount }) => {
+        const { hand } = result.pots.find((p) => p.winners.includes(player));
+        return `${player.isHuman ? "You take" : `${player.name} takes`} ${fmtChips(amount)}${narrow ? "" : ` with ${hand.words}`}.`;
+      });
+    }
     const [first] = result.pots;
     if (result.uncontested) {
       return mine ? { text: `You win ${fmtChips(mine.amount)}`, tone: "win", more: "Everyone else folded." } : { text: `${first.winners[0].name} wins ${fmtChips(first.amount)}`, tone: "", more: "Everyone else folded." };

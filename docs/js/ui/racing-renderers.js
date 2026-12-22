@@ -41,7 +41,7 @@ export function buildRacingRenderers(ctx) {
       ["Line", horse.morningLine, "What the track handicapper expected the odds to be"],
     ],
     cardTitle: (card) => card.track,
-    cardNote: (card) => `${card.distance} furlongs on a ${card.going} track. ${card.entries.length} runners, $${card.pool.toLocaleString("en-US")} in the pools.`,
+    cardNote: (card) => `${card.distance} furlongs, ${card.going} track. ${card.entries.length} runners, $${Math.round(card.pool / 1000)}K in the pools.`,
     standingsTitle: "Finish order",
     standings: (card) => card.results.map((number) => {
       const entry = card.entries[number - 1];

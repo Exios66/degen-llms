@@ -127,9 +127,9 @@ export function buildCashierRenderers(ctx) {
       el("span", {}, [label, el("small", { textContent: note })]),
     ]);
     return el("fieldset", { className: "pay-withs" }, [
-      el("legend", { textContent: "Pay with" }),
-      option("bank", bank().accountName, covers ? `${fmtChips(bank().balance)} there` : `Only ${fmtChips(bank().balance)} there`, !covers),
-      option("outside", "Cash from home", "Your own money", false),
+      el("legend", { className: "sr-only", textContent: "Pay with" }),
+      option("bank", `From ${bank().accountName}`, covers ? `${fmtChips(bank().balance)} there` : `Only ${fmtChips(bank().balance)} there`, !covers),
+      option("outside", "From home, in cash", "Your own money", false),
     ]);
   }
 

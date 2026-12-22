@@ -17,6 +17,7 @@ const {
   ensurePoolComplex,
   enterZone,
   playCatchWave,
+  POOL_PRICES,
   POOL_ZONES,
 } = await import(js("pool-complex.js"));
 const { PoolComplexOverlay } = await import(js("PoolComplexOverlay.js"));
@@ -72,7 +73,9 @@ const enter = enterZone(session, "wave_pool");
 check(enter.ok, "enter wave pool zone");
 check(session.poolComplex.visitedZones.includes("wave_pool"), "wave pool visited");
 
+const beforeWave = session.wallet.balance;
 const wave = playCatchWave(session);
+check(session.wallet.balance === beforeWave - POOL_PRICES.wave + wave.payout, "a ride costs its ticket and pays what it says");
 check(typeof wave.ok === "boolean" && typeof wave.message === "string", "catch-wave returns result");
 
 check(Object.keys(POOL_ZONES).length >= 6, "all pool zones defined");
@@ -106,10 +109,18 @@ globalThis.document = {
       textContent: "",
       innerHTML: "",
       disabled: false,
+      isConnected: false,
+      contains: () => false,
+      querySelector: () => null,
+      querySelectorAll: () => [],
+      append(...nodes) { kids.push(...nodes); },
+      remove() {},
     };
   },
   createTextNode: (t) => ({ textContent: String(t) }),
 };
+globalThis.requestAnimationFrame = () => 0;
+globalThis.cancelAnimationFrame = () => {};
 globalThis.window = {
   addEventListener() {},
   removeEventListener() {},
@@ -126,6 +137,13 @@ check(overlay.active === true && overlay.zoneId === "hub", "overlay opens hub");
 check(bodyClass.has("pool-overlay-active"), "body gets pool-overlay-active");
 overlay.openZone("wave_pool");
 check(overlay.zoneId === "wave_pool", "overlay switches to wave pool");
+for (const zone of [...Object.keys(POOL_ZONES), "events"]) {
+  overlay.openZone(zone);
+  check(overlay.zoneId === zone && rootEl.children.length === 1, `${zone} draws`);
+}
+const beforeRope = session.wallet.balance;
+overlay.openZone("beach_club");
+check(session.wallet.balance === beforeRope && !session.poolComplex.flags.beach_club_pass, "walking up to the beach club charges nothing");
 overlay.close();
 check(overlay.active === false, "overlay closes");
 check(!bodyClass.has("pool-overlay-active"), "body clears pool-overlay-active");

@@ -89,6 +89,3 @@ const card = (content) => `<svg viewBox="0 0 120 120" aria-hidden="true">${conte
 export const productArt = ({ art, color, trim }) => card(oval(60, 105, 40, 5, "#000", 'opacity=".3"') + (GOODS[art]?.(color, trim) ?? ""));
 export const snackArt = (id) => card(oval(60, 106, 34, 5, "#000", 'opacity=".3"') + SNACKS[id]());
 export const dishArt = (id) => card(DISHES[id]());
-export const hasGoodsArt = (art) => art in GOODS;
-export const hasSnackArt = (id) => id in SNACKS;
-export const hasDishArt = (id) => id in DISHES;

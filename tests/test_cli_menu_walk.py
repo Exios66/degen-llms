@@ -164,11 +164,11 @@ def test_pool_menus_have_no_dead_back_rows_and_last_items_work() -> None:
     ui = ScriptedUI([
         label("Wave Pool"), last, "10", last, "0",         # Ring toss, $10 bet, last target, back
         label("Hot Tubs"), last,                          # Odds challenge (was IndexError on Back)
-        label("Private Cabanas"), last, "0",              # People-watch
+        label("Cabanas"), last, "0",                      # people-watch
         label("Shark Reef"), last,                        # last species (was IndexError on Back)
-        label("Topless Beach Club"), last, "0",           # VIP rope
+        label("Beach Club"), last, last, "0",             # pay the cover, then the quiet deck
         label("Beach Rave"), "0",
-        label("Event log"),
+        label("Stories found"),
         "0",                                              # 0) Back to hotel lobby
     ])
     run_pool_complex(session, ui)
@@ -181,7 +181,7 @@ def test_pool_back_from_every_submenu_returns() -> None:
     from mandalay_bay.pool_experience import run_pool_complex
 
     script: list[Response] = []
-    for zone in ("Wave Pool", "Hot Tubs", "Private Cabanas", "Shark Reef", "Topless Beach Club", "Beach Rave"):
+    for zone in ("Wave Pool", "Hot Tubs", "Cabanas", "Shark Reef", "Beach Club", "Beach Rave"):
         script += [label(zone), "0"]
     script += ["0"]
     ui = ScriptedUI(script)

@@ -108,15 +108,13 @@ def side_bet_counts(bet_id: str, decks: int) -> Counter:
     return counts
 
 
-@pytest.mark.parametrize(("bet_id", "decks", "edge"), [("pairs", 6, 0.0611), ("pairs", 8, 0.0411), ("poker", 6, None), ("poker", 8, None)])
-def test_side_bets_cost_what_the_odds_page_says(bet_id: str, decks: int, edge: float | None) -> None:
+@pytest.mark.parametrize(("bet_id", "decks", "edge"), [("pairs", 6, 0.0611), ("pairs", 8, 0.0410), ("poker", 6, 0.0462), ("poker", 8, 0.0370)])
+def test_side_bets_cost_what_the_odds_page_says(bet_id: str, decks: int, edge: float) -> None:
     counts = side_bet_counts(bet_id, decks)
     total = sum(counts.values())
     pays = {line.id: line.pays for line in SIDE_BETS[bet_id].paytable}
     ours = -sum(n * pays.get(kind, -1) for kind, n in counts.items()) / total
-    assert 0.01 < ours < 0.15
-    if edge is not None:
-        assert ours == pytest.approx(edge, abs=0.0002)
+    assert ours == pytest.approx(edge, abs=0.0002)
 
 
 @needs_node

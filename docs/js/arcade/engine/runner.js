@@ -12,7 +12,7 @@
  *   result()         { score, level, cleared }
  * and optionally keys (key to name), touch ("drag" | "swipe" | "lanes"),
  * lanesAt(x), pilot(input) for the attract mode, frame(now) called once per
- * drawn frame, begin() when the countdown ends, and suspend(paused).
+ * drawn frame, begin() when a paid run starts, and suspend(paused).
  */
 import { Fx } from "./fx.js";
 import { Gamepad } from "./gamepad.js";
@@ -85,7 +85,7 @@ export function createRunner(canvas, api, makeGame, { countdown = 3, auto = fals
   function begin() {
     setPhase("play");
     api.onBegin?.();
-    game.begin?.();
+    if (!auto) game.begin?.();
   }
 
   function finish() {

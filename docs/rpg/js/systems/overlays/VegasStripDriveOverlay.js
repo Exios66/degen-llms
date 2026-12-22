@@ -1,146 +1,119 @@
+import { PAD_ICONS, howToPanel } from "../../../../js/arcade/CabinetShell.js";
+import { el } from "../../../../js/ui/shell.js";
+import { countTo } from "../../../../js/ui/table-kit.js";
 import { OverlayBase } from "../OverlayBase.js";
-import { createStripDriveGame, CLEAR_REWARD } from "../vegas-strip-drive.js";
+import { STAGES } from "../drive-art.js";
+import { DENTS, FARE, createStripDriveGame } from "../vegas-strip-drive.js";
 
-/** Valet-garage arcade cabinet — OutRun-lite Strip drive. */
+const HOW = {
+  keys: [["Up", "Gas. Let go to coast"], ["Down", "Brake"], ["Left and right", "Steer"]],
+  tips: ["Every landmark buys more time and adds to the fare.", "Fast cars run wide, so lift before a bend.", "Pass close for tips. Three dents and the fare walks."],
+};
+const PADS = [
+  { name: "left", label: "Steer left", icon: PAD_ICONS.left, hold: true },
+  { name: "right", label: "Steer right", icon: PAD_ICONS.right, hold: true },
+  { name: "down", label: "Brake", hold: true },
+  { name: "up", label: "Gas", hold: true, big: true },
+];
+
+/** Strip Drive: take one passenger the length of the boulevard before the clock runs out. */
 export class VegasStripDriveOverlay extends OverlayBase {
   constructor(root, session, hooks) {
     super(root, session, hooks, "vegas_strip_drive");
-    this._game = null;
-    this._hud = { score: 0, tips: 0, timeLeft: 55, status: "Ready" };
-    this._finished = false;
   }
 
-  open(options = {}) {
-    this._finished = false;
-    this._hud = { score: 0, tips: 0, timeLeft: 55, status: "Ready" };
-    return super.open(options);
+  faresToday() {
+    return this._paidToday("stripFares");
   }
 
-  close() {
-    this._teardownGame();
-    return super.close();
+  get _make() {
+    return (canvas, api, options) => createStripDriveGame(canvas, api, { ...this.size, ...options });
   }
 
-  _teardownGame() {
-    this._game?.stop();
-    this._game = null;
-  }
-
-  _award(result) {
-    if (this._finished) return;
-    this._finished = true;
-    const reward = result.reward ?? 0;
-    if (reward > 0) {
-      this.session.wallet.credit(reward, "vegas_strip_drive", result.cleared ? "Strip Drive clear" : "Strip Drive tips");
-      this.sessionNet += reward;
-    }
-    if (result.cleared) {
-      this.session.ensureRpgState().flags.strip_drive_cleared = true;
-    }
-    this._hud.status = result.cleared
-      ? `Clear! +$${reward}`
-      : `Run over · +$${reward}`;
-    this._renderChrome();
-  }
-
-  _render() {
-    this.root.innerHTML = "";
-    const panel = document.createElement("div");
-    panel.className = "encounter-panel drive-panel";
-    this.root.appendChild(panel);
-
-    const title = document.createElement("h2");
-    title.textContent = "STRIP DRIVE";
-    panel.appendChild(title);
-
-    const tag = document.createElement("p");
-    tag.className = "drive-tagline";
-    tag.textContent = "Neon boulevard · dodge traffic · grab tips · last 55 seconds";
-    panel.appendChild(tag);
-
-    const canvas = document.createElement("canvas");
-    canvas.className = "drive-canvas";
-    canvas.setAttribute("aria-label", "Vegas Strip Drive playfield");
-    panel.appendChild(canvas);
-
-    const hud = document.createElement("p");
-    hud.className = "bj-status drive-hud";
-    hud.dataset.role = "hud";
-    panel.appendChild(hud);
-
-    const controls = document.createElement("div");
-    controls.className = "drive-controls";
-    controls.innerHTML = `
-      <button type="button" data-dir="left" aria-label="Steer left">◀</button>
-      <button type="button" data-dir="accel" class="primary" aria-label="Accelerate">▲ GAS</button>
-      <button type="button" data-dir="right" aria-label="Steer right">▶</button>
-    `;
-    panel.appendChild(controls);
-
-    const actions = document.createElement("div");
-    actions.className = "bj-actions";
-    const leave = document.createElement("button");
-    leave.textContent = "Leave cabinet";
-    leave.onclick = () => this.close();
-    actions.appendChild(leave);
-    const again = document.createElement("button");
-    again.className = "primary";
-    again.textContent = "Restart";
-    again.onclick = () => {
-      this._finished = false;
-      this._teardownGame();
-      this._bootGame(canvas);
+  _spec() {
+    const phone = window.innerWidth < window.innerHeight;
+    this.size = phone ? { width: 480, height: 640 } : { width: 880, height: 550 };
+    this.route = el("div", { className: "drive-route" });
+    return {
+      title: "Strip Drive",
+      accent: "#ff7a5c",
+      ...this.size,
+      left: this.route,
+      right: howToPanel(HOW),
+      pads: PADS,
+      quit: "Hand back the keys",
+      pauseText: "The meter is off. Your fare is checking her lipstick.",
+      onQuitRun: (runner) => { if (this.running) this._show(runner.game.result(), this._finish({ ...runner.game.result(), cleared: false })); else this._attract(); },
     };
-    actions.appendChild(again);
-    panel.appendChild(actions);
-
-    this._bindTouch(controls);
-    this._bootGame(canvas);
-    this._renderChrome();
   }
 
-  _bootGame(canvas) {
-    this._game = createStripDriveGame(canvas, {
-      onHud: (hud) => {
-        this._hud = hud;
-        this._renderChrome();
+  _drawRoute(reached = 0) {
+    this.route.replaceChildren(
+      el("h3", { textContent: "The route" }),
+      el("ol", {}, STAGES.map((stage, i) => el("li", { className: i < reached ? "is-done" : i === reached ? "is-next" : "", style: `--stop:${stage.glow}` }, [stage.name]))),
+    );
+    this.reached = reached;
+  }
+
+  _attract() {
+    this._drawRoute(-1);
+    const left = FARE.perDay - this.faresToday();
+    this.shell.showStats([["Your best", this.session.ensureRpgState().stripDriveBest ?? 0], ["Fares today", `${this.faresToday()} of ${FARE.perDay}`]]);
+    this.shell.attract(this._make, el("div", { className: "cab__card" }, [
+      el("p", { className: "cab__sign", textContent: "Strip Drive" }),
+      el("p", { textContent: "One passenger, five landmarks, twenty-two seconds on the clock. Every landmark buys you more." }),
+      el("dl", { className: "cab__keys" }, HOW.keys.flatMap(([key, text]) => [el("dt", { textContent: key }), el("dd", { textContent: text })])),
+      el("button", { type: "button", className: "btn primary big cab__play drive-start", "data-quiet": "", textContent: "Start the meter", onclick: () => this.play() }),
+      el("p", { className: "cab__fine", textContent: left > 0 ? `A fare pays up to ${FARE.cap} chips. ${left} paid fare${left === 1 ? "" : "s"} left today.` : "No more paid fares today. This one is for the view." }),
+    ]));
+  }
+
+  play() {
+    this._drawRoute(0);
+    this.shell.say("Get ready to drive.");
+    this.shell.play(this._make, {
+      onBegin: () => { this.running = true; },
+      onHud: (s) => {
+        if (s.level - 1 !== this.reached) this._drawRoute(s.level - 1);
+        this.shell.showStats([["Time", s.time, s.time <= 5 ? "main cab__stat--hot" : "main"], ["Fare", `${s.fare} chips`], ["Speed", `${s.speed} mph`], ["Dents", `${DENTS - s.lives} of ${DENTS}`], ["Next", s.note, "note"]]);
       },
-      onEnd: (result) => this._award(result),
+      onOver: (result) => { this.outcome = this._finish(result); },
+      onEnded: (result) => this._show(result, this.outcome),
     });
-    this._game.start();
   }
 
-  _bindTouch(controls) {
-    const set = (partial, on) => {
-      const next = {};
-      for (const [k, v] of Object.entries(partial)) next[k] = on ? v : false;
-      this._game?.setInput(next);
-    };
-    for (const btn of controls.querySelectorAll("button")) {
-      const dir = btn.dataset.dir;
-      const partial =
-        dir === "left" ? { left: true }
-          : dir === "right" ? { right: true }
-            : { accel: true };
-      const press = (e) => {
-        e.preventDefault();
-        set(partial, true);
-      };
-      const release = (e) => {
-        e.preventDefault();
-        set(partial, false);
-      };
-      btn.addEventListener("pointerdown", press);
-      btn.addEventListener("pointerup", release);
-      btn.addEventListener("pointerleave", release);
-      btn.addEventListener("pointercancel", release);
+  _settle(result) {
+    const rpg = this.session.ensureRpgState();
+    const best = result.score > (rpg.stripDriveBest ?? 0);
+    if (best) rpg.stripDriveBest = result.score;
+    if (result.cleared) rpg.flags.strip_drive_cleared = true;
+    const paid = this.faresToday() < FARE.perDay ? result.fare : 0;
+    if (paid > 0) {
+      this._countPaid("stripFares");
+      this._pay(paid, result.cleared ? "Strip Drive, full fare" : "Strip Drive, part fare");
     }
+    return { paid, best };
   }
 
-  _renderChrome() {
-    const hud = this.root.querySelector("[data-role='hud']");
-    if (!hud) return;
-    const t = this._hud.timeLeft?.toFixed?.(1) ?? "—";
-    hud.textContent = `${this._hud.status} · score ${this._hud.score} · tips ${this._hud.tips} · ${t}s · clear pays $${CLEAR_REWARD}`;
+  _show(result, { paid, best }) {
+    const { detail } = result;
+    this._drawRoute(detail.stages);
+    const score = el("p", { className: "cab__score", textContent: "0" });
+    const headline = result.cleared ? "Right on time" : detail.wrecked ? "The fare walked" : "Out of time";
+    const line = paid ? `The meter says ${paid} chips.` : detail.wrecked ? "Nobody pays for three dents." : detail.stages ? "No paid fares left today, but she waved." : "You need to reach the first landmark to earn a fare.";
+    const again = el("button", { type: "button", className: "btn primary big drive-start", "data-quiet": "", textContent: "Drive it again", onclick: () => this.play() });
+    again.disabled = true;
+    this.shell.results(el("div", { className: "cab__card cab__card--results" }, [
+      el("h3", { textContent: headline }),
+      score,
+      best && result.score ? el("p", { className: "cab__rank", textContent: "Your best drive yet" }) : null,
+      el("dl", { className: "cab__judged" }, [["Landmarks", `${detail.stages} of ${STAGES.length}`], ["Close shaves", detail.close], ["Chips picked up", detail.chips], ["Dents", detail.dents]]
+        .map(([k, v]) => el("div", {}, [el("dt", { textContent: k }), el("dd", { textContent: String(v) })]))),
+      el("p", { className: "cab__paid", textContent: line }),
+      el("div", { className: "action-bar" }, [again, el("button", { type: "button", className: "btn", textContent: "Hand back the keys", onclick: () => this.close() })]),
+    ]), ".action-bar .btn:last-child");
+    countTo(score, 0, result.score, { ms: 900, format: (n) => n.toLocaleString() });
+    this.shell.say(`${headline}. ${result.score.toLocaleString()} points. ${line}`);
+    setTimeout(() => { again.disabled = false; if (again.isConnected) again.focus({ preventScroll: true }); }, 700);
   }
 }

@@ -6,7 +6,7 @@ import {
 import { Stage } from "../gfx/stage.js";
 import { ARENA, FACES, PIPS, faceAxes } from "./dice-motion.js";
 
-const FELT = { green: 0x127060, wine: 0x7c1f36, navy: 0x25477a, black: 0x332b3b };
+const FELT = { green: 0x0f6664, wine: 0x7c1f36, navy: 0x25477a, black: 0x332b3b };
 const DIAMOND = 0.56;
 
 function buildDie(body, ink) {

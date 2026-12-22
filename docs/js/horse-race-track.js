@@ -5,6 +5,7 @@
 import { webglAvailable } from "./gfx/webgl.js";
 import { getJockeySilks } from "./horse-sprites.js";
 import { buildRacePlan, marginText, RACE_LENGTH, STRETCH_AT, TRACK, trackPoint } from "./race-plan.js";
+import { trackOdds } from "./racing-tote.js";
 import { pace, reducedMotion } from "./settings.js";
 import { sfx } from "./sound.js";
 import { el } from "./ui/shell.js";
@@ -33,8 +34,8 @@ export function createRaceView() {
   let stage = null;
   let closed = false;
   let card = null;
+  let winPrice = null;
   let winner = null;
-  let run = null;
   let raf = 0;
   let rate = 1;
   const setRate = (value) => { rate = value; speed.textContent = `${value}× speed`; speed.setAttribute("aria-label", `Playing at ${value} times speed. Change speed`); };
@@ -62,7 +63,7 @@ export function createRaceView() {
   })();
 
   function show() {
-    stage.setField(card.horses);
+    stage.setField(card.entries);
     stage.setBoard(boardPrices);
     if (winner != null) stage.showWinner(winner);
   }
@@ -70,11 +71,11 @@ export function createRaceView() {
   function boardPrices(g, w, h, { display, ui }) {
     g.fillStyle = "#ffd98a"; g.font = `44px ${display}`; g.fillText(card.track, 36, 62);
     g.fillStyle = "#bcaebb"; g.font = `600 26px ${ui}`; g.textAlign = "right"; g.fillText("Win odds", w - 36, 58); g.textAlign = "left";
-    card.horses.forEach((horse, i) => {
+    card.entries.forEach((horse, i) => {
       const x = 36 + (i % 2) * 490; const y = 122 + Math.floor(i / 2) * 60;
       cloth(g, horse.number, x, y - 32, 42, ui);
       g.fillStyle = "#fff4e0"; g.font = `600 32px ${ui}`; g.fillText(horse.name.slice(0, 18), x + 58, y);
-      g.fillStyle = "#ffd98a"; g.textAlign = "right"; g.fillText(horse.odds, x + 452, y); g.textAlign = "left";
+      g.fillStyle = "#ffd98a"; g.textAlign = "right"; g.fillText(trackOdds(winPrice(horse.number)), x + 452, y); g.textAlign = "left";
     });
   }
 
@@ -104,7 +105,7 @@ export function createRaceView() {
     const svg = document.createElementNS(SVG, "svg");
     svg.setAttribute("viewBox", `${-half - r - 8} ${-r - 8} ${(half + r + 8) * 2} ${(r + 8) * 2}`);
     svg.innerHTML = `<rect class="race-map__track" x="${-half - r}" y="${-r}" width="${(half + r) * 2}" height="${r * 2}" rx="${r}"/><path class="race-map__line" d="M${TRACK.finishX} ${r - 13}v26"/>`;
-    dots = card.horses.map((horse) => {
+    dots = card.entries.map((horse) => {
       const dot = document.createElementNS(SVG, "circle");
       dot.setAttribute("r", backed.has(horse.number) ? "11" : "8");
       dot.setAttribute("style", `fill:${getJockeySilks(horse.number).cloth}`);
@@ -120,7 +121,7 @@ export function createRaceView() {
     if (order.dataset.key === key) return;
     order.dataset.key = key;
     const before = new Map([...order.children].map((li) => [li.dataset.number, li.offsetTop]));
-    const rows = numbers.map((n) => order.querySelector(`[data-number="${n}"]`) ?? el("li", { "data-number": String(n), className: backed.has(n) ? "is-backed" : "" }, [saddlecloth(n), el("span", { textContent: card.horses.find((h) => h.number === n).name })]));
+    const rows = numbers.map((n) => order.querySelector(`[data-number="${n}"]`) ?? el("li", { "data-number": String(n), className: backed.has(n) ? "is-backed" : "" }, [saddlecloth(n), el("span", { textContent: card.entries.find((h) => h.number === n).name })]));
     order.replaceChildren(...rows);
     if (reducedMotion()) return;
     for (const li of rows) {
@@ -129,20 +130,29 @@ export function createRaceView() {
     }
   }
 
-  root.setCard = (next) => {
+  root.replay = true;
+  root.setCard = (next, price) => {
     card = next;
+    winPrice = price;
     winner = null;
     root.dataset.state = "parade";
     call.textContent = "";
     if (stage) show();
   };
-  root.focus3d = (number) => stage?.focus(card.horses.findIndex((h) => h.number === number));
+  root.look = (number) => { if (root.dataset.state === "parade") stage?.focus(card.entries.findIndex((h) => h.number === number)); };
+  root.showResult = (done) => {
+    winner = done.entries.findIndex((h) => h.number === done.results[0]);
+    root.dataset.state = "result";
+    setOrder(done.results, new Set());
+    if (stage) stage.showWinner(winner);
+  };
 
-  /** Run the race to `finish` (numbers in order). Resolves when the result is official. */
-  root.run = async (finish, backed = new Set()) => {
+  /** Run the race already drawn in `card.results`. Resolves when the result is official. */
+  root.run = async (race, backed, follow) => {
     await ready;
     if (closed) return;
-    const plan = buildRacePlan({ horses: card.horses, order: finish, seed: card.label });
+    const finish = race.results;
+    const plan = buildRacePlan({ horses: card.entries, order: finish, seed: card.label });
     winner = null;
     order.dataset.key = "";
     order.replaceChildren();
@@ -169,7 +179,7 @@ export function createRaceView() {
         stage.setClock(clock);
         while (calls < plan.calls.length && plan.calls[calls].t <= clock) { call.textContent = plan.calls[calls].text; calls += 1; }
         const running = plan.standings(Math.max(0.6, clock));
-        if (clock > 0.6) setOrder(running, backed);
+        if (clock > 0.6) { setOrder(running, backed); follow(running); }
         const key = running.slice(0, 4).join();
         if (key !== boardKey && clock > 0.6) { boardKey = key; stage.setBoard(boardOrder(running, clock < plan.winTime ? "Running order" : "Under the wire")); }
         const state = plan.at(Math.max(0, clock));
@@ -189,15 +199,15 @@ export function createRaceView() {
     setOrder(finish, backed);
     if (plan.photo) {
       const print = stage.photo(plan);
-      photo.replaceChildren(print, el("figcaption", { textContent: `Photo finish: ${card.horses.find((h) => h.number === finish[0]).name} by ${marginText(plan.margin)}` }));
+      photo.replaceChildren(print, el("figcaption", { textContent: `Photo finish: ${card.entries.find((h) => h.number === finish[0]).name} by ${marginText(plan.margin)}` }));
       photo.hidden = false;
       sfx("tick");
       await wait(Math.max(900, pace(2600)));
       photo.hidden = true;
       if (closed) return;
     }
-    call.textContent = `${card.horses.find((h) => h.number === finish[0]).name} wins by ${marginText(plan.margin)}`;
-    winner = card.horses.findIndex((h) => h.number === finish[0]);
+    call.textContent = `${card.entries.find((h) => h.number === finish[0]).name} wins by ${marginText(plan.margin)}`;
+    winner = card.entries.findIndex((h) => h.number === finish[0]);
     stage.setBoard(boardOrder(finish, "Official result"));
     stage.showWinner(winner);
     root.dataset.state = "result";

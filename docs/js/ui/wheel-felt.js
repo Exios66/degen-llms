@@ -141,7 +141,7 @@ export function createRacetrack({ onBet, onPoint }) {
     );
   });
 
-  const zones = [["voisins", -9.5, 7.5, 145], ["orphelins", 7.5, 10.5, 12], ["tiers", 10.5, 22.5, -128]].map(([id, from, to, x]) => {
+  const zones = [["voisins", -9.5, 7.5, 145], ["orphelins", 7.5, 10.5, -36], ["tiers", 10.5, 22.5, -146]].map(([id, from, to, x]) => {
     const { label, text, units } = CALL_BETS[id];
     const covered = Object.keys(units).flatMap((spot) => [...SPOTS.get(spot).numbers]);
     const walk = (a, b) => Array.from({ length: 25 }, (_, k) => point(share(a + ((b - a) * k) / 24), BAND + 3));

@@ -59,7 +59,7 @@ const registration_lobby = {
     { at: [12.3, 6.95], look: CLERK, pose: "serve" }, { at: [15.4, 6.95], look: CLERK, pose: "idle" }, { at: [18.6, 6.95], look: CLERK, pose: "serve" },
     { at: [24.7, 7.7], look: CLERK, pose: "wave" }, { at: [12.4, 9.1], r: 180 }, { at: [18.5, 9.15], r: 180, pose: "wave" }, { at: [19.4, 9.2], r: 200 },
     { at: [5.4, 13.1], r: 170, look: { outfit: "valet" } }, { at: [10.5, 11.1], pose: "sit", y: 0.1 }, { at: [21.6, 12.4], r: -90, pose: "sit", y: 0.06 },
-    { at: [19.2, 18], r: -90, pose: "sit", y: 0.06 }, { at: [11.75, 18.2], r: 80, pose: "sit", y: 0.06 }, { at: [8.7, 23.2], r: -120, pose: "drink" },
+    { at: [19.2, 18], r: -90, pose: "sit", y: 0.06, look: { outfit: "suit" } }, { at: [11.75, 18.2], r: 80, pose: "sit", y: 0.06, look: { outfit: "polo" } }, { at: [8.7, 23.2], r: -120, pose: "drink" },
     { path: [[13, 21.8], [13, 13.6]], speed: 0.7 }, { path: [[24, 19.4], [18.4, 21.6], [24, 21]], speed: 0.6 },
   ].map((g) => ({ theme: "formal", ...g })),
   signs: [
@@ -124,7 +124,7 @@ const hotel_tower = {
 const room = (x, z, r, v) => prop("hotelRoomDoor", [x, z], { r, v });
 const art = (x, z, name, r = 0, v = {}) => prop("hotelArt", [x, z], { r, v: { art: name, ...v } });
 const tray = (x, z, r = 0, lid = false) => prop("hotelTray", [x, z], { r, v: { lid } });
-const console_ = (x, z, r = 0, mirror = true) => prop("hotelConsole", [x, z], { r, v: { mirror }, solid: [1.5, 0.8] });
+const sideboard = (x, z, r = 0) => prop("hotelConsole", [x, z], { r, solid: [1.5, 0.8] });
 
 const guest_corridor = {
   theme: { base: "hotel", floors: { PATH: "hotelCarpet", LOBBY: "hotelCarpet", CARPET: "hotelCarpet" }, doorFrames: false },
@@ -134,7 +134,7 @@ const guest_corridor = {
   props: [
     // North end: your suite, with neighbours who have opinions.
     room(15.5, 2, 0, { n: "24-118", hero: true, c: 0x3a1a4a }), room(11, 2, 0, { n: "24-116", tag: "dnd" }), room(19.4, 2, 0, { n: "24-120", tag: "clean" }),
-    console_(13.1, 2.02), console_(17.6, 2.02),
+    sideboard(13.1, 2.02), sideboard(17.6, 2.02),
     rug(15.5, 14.9, 2.8, 25, { style: "runner", c: 0x4a1424, c2: 0x7a2a3a }),
     sofa(11.2, 6.3, 0, 0x4a2a6a), coffee(11.2, 7.6), prop("hotelGiantLamp", [9.7, 8.9], { v: { h: 1.9, c: 0xffd8a8 }, s: 0.8, solid: [0.6, 0.6] }),
     chair(18.6, 7, 60, 0xc8984a), coffee(19.8, 7.9), chair(20.3, 6.4, -20, 0xc8984a), prop("hotelColumn", [12.4, 10.2], { solid: [0.9, 0.9] }), prop("hotelColumn", [18.6, 10.2], { solid: [0.9, 0.9] }),
@@ -160,7 +160,7 @@ const guest_corridor = {
     { at: [5.4, 13.2], r: 190, look: { outfit: "hoodie" } }, { at: [7.4, 17.4], r: -90, pose: "sit", y: 0.06 }, { at: [22.1, 12.7], r: 180 }, { at: [15.5, 14.35], pose: "sit", y: 0.06 },
     { at: [12, 22.4], r: 170, look: { outfit: "valet" } }, { at: [18.8, 23.9], r: 40, look: { outfit: "concierge" } }, { path: [[17.4, 26], [17.4, 16.6]], speed: 0.7 }, { path: [[13.4, 6], [13.4, 11]], speed: 0.6 },
   ].map((g) => ({ theme: "strip", ...g })),
-  signs: [{ text: "Ice", at: [22, 2.45, 11.2], h: 0.42, style: "neon", color: 0x9fe8ff }, { text: "24th Floor", at: [15.5, 3.0, 2.2], h: 0.3 }],
+  signs: [{ text: "Ice", at: [22, 2.45, 11.2], h: 0.42, style: "neon", color: 0x2fb4ff, boost: 0.8 }, { text: "24th Floor", at: [15.5, 3.0, 2.2], h: 0.3 }],
 };
 
 const guest_room = {
@@ -173,7 +173,7 @@ const guest_room = {
     rug(10, 12, 5.4, 4.8, { c: 0x2a1c40, c2: 0x8a4a7a }), prop("hotelMediaWall", [9.8, 9.7], { v: { w: 3.7 }, solid: [3.7, 0.8], use: { prompt: "Resort channel", encounter: "hotel_room" } }),
     prop("hotelMinibar", [12.5, 9.6], { solid: [1, 0.8], use: { npc: "minibar", prompt: "Open the minibar" } }),
     sofa(10, 14.2, 180, 0x33507e, 2.6), coffee(10, 12.4), chair(7.9, 12, 75, 0xc8843a), chair(12.3, 12.2, -75, 0xc8843a),
-    prop("hotelWritingDesk", [15.5, 12.45], { solid: [1.9, 0.8] }), prop("hotelTelescope", [14.6, 8.3], { solid: [0.7, 0.7], use: look("The telescope", "It is pointed at a car park on level three. Somebody is really checking.") }),
+    prop("hotelWritingDesk", [15.5, 12.45], { solid: [1.9, 0.8] }), chair(16.7, 13.9, 200, 0x17606a), rug(15.4, 13, 3.6, 3, { c: 0x3a1420, c2: 0x8a3a4a }), prop("hotelTelescope", [14.6, 8.3], { solid: [0.7, 0.7], use: look("The telescope", "It is pointed at a car park on level three. Somebody is really checking.") }),
     prop("hotelKingBed", [20.2, 11.9], { solid: [3.8, 3.7], use: { prompt: "The king bed", encounter: "hotel_room" } }), rug(20.2, 13.4, 4.8, 3.4, { style: "waves", c: 0x1a3440, c2: 0x3a7a84 }),
     prop("hotelGiantLamp", [17.4, 8.6], { v: { h: 1.9, c: 0xffd8a8 }, s: 0.8, solid: [0.6, 0.6] }), art(7, 14.6, "palms", 90), art(23, 15.6, "koi", -90),
     // South-west: wardrobe, breakfast and unopened luggage.
@@ -184,7 +184,7 @@ const guest_room = {
     prop("hotelVanity", [19.5, 18.6], { v: { w: 4 }, solid: [4.3, 0.8], use: look("The mirror", "You look like somebody who came for one night.") }),
     prop("hotelBathtub", [18.7, 22.6], { solid: [2, 1.2], use: look("The bath", "The duck has seen the balance too. The duck is not judging.") }), prop("hotelShower", [22.2, 21.6], { solid: [1.4, 1.4] }),
     prop("hotelRobeRack", [22.95, 24.6], { v: { w: 1.6 }, r: -90, solid: [1.6, 0.6] }), rug(18.7, 24.3, 2, 1.1, { style: "waves", c: 0x6a8a88, c2: 0xc8d8d0 }), prop("hotelCandles", [21.1, 24], { v: { n: 5, spread: 0.3, tall: 0.8 }, solid: [0.6, 0.6] }),
-    ...[[16.5, 20.3], [16.5, 22.3], [16.5, 24.3]].map(([x, z]) => blooms(x, z, 0x3a2a4a)), orchids(21.9, 27.1), orchids(17.6, 27.1),
+    ...[20.6, 22.9, 25.2].map((z) => prop("hotelBamboo", [16.5, z], { r: 90, v: { w: 1.6, h: 1.5 }, solid: [1.6, 0.6] })), prop("hotelLanterns", [20.6, 26.4], { solid: [0.8, 0.8] }), prop("hotelLanterns", [16.6, 18.9], { solid: [0.8, 0.8] }), orchids(21.9, 27.1), orchids(17.6, 27.1),
   ],
   crowd: [],
   signs: [],
@@ -244,7 +244,7 @@ const spa = {
   theme: {
     base: "spa", floors: { PATH: "deckWood" }, patches: [{ floor: "deckWood", x: 14, y: 10, w: 2, h: 9 }, { floor: "deckWood", x: 20, y: 21, w: 7, h: 7 }, { floor: "deckWood", x: 3, y: 7, w: 5, h: 11 }],
     key: { color: 0xffdcae, intensity: 1.35, dir: [-0.45, 1, 0.55], shadow: 0.75 }, ambient: { sky: 0xcfe4e0, ground: 0x5a4630, intensity: 0.7 },
-    water: { shallow: 0x5ad0c8, deep: 0x0e5a6a, glow: 0.55, basin: 0x4a9a98, coping: 0xb8b4a0 },
+    water: { shallow: 0x5ad0c8, deep: 0x0e5a6a, glow: 0.55, basin: 0x4a9a98, coping: 0xb8b4a0, glint: 0x3a4a44 },
   },
   tiles: [{ tile: "WALL", x: 14, y: 1, w: 3, h: 1 }, { tile: "SPA", x: 14, y: 10, w: 2, h: 9 }],
   npcs: { spa_attendant_ash: { x: 21, y: 4, direction: "down" } },

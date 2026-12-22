@@ -112,7 +112,6 @@ export function setCustomHorseNames(session, names) {
   return session.horseRacingCustomNames;
 }
 
-
 /**
  * Points a runner is worth today: class, the rider, the weight carried, and how
  * well the way it runs suits the trip. Speed on the front counts for less the
@@ -177,7 +176,7 @@ export function generateRace(session = null) {
   });
   const track = TRACKS[secureRandomInt(0, TRACKS.length - 1)];
   return {
-    track, distance, going: GOINGS[secureRandomInt(0, GOINGS.length - 1)], horses, results: null,
+    track, distance, going: GOINGS[secureRandomInt(0, GOINGS.length - 1)], entries: horses, results: null,
     pool: 90_000 + secureRandomInt(0, 160) * 1000,
     label: `${track}, ${distance} furlongs, ${count} runners`,
   };
@@ -185,8 +184,8 @@ export function generateRace(session = null) {
 
 /** Exact chances and tote prices for a card. Picks are saddlecloth numbers. */
 export function raceMarket(card) {
-  const truth = harville(card.horses.map((h) => h.strength));
-  const pool = harville(card.horses.map((h) => h.crowd));
+  const truth = harville(card.entries.map((h) => h.strength));
+  const pool = harville(card.entries.map((h) => h.crowd));
   const index = (picks) => picks.map((n) => n - 1);
   return {
     chance: (betType, picks) => betChance(truth, betType, index(picks)),
@@ -197,7 +196,7 @@ export function raceMarket(card) {
 
 /** Run the race. Returns saddlecloth numbers in finishing order. */
 export function simulateRace(card) {
-  card.results = drawOrder(card.horses.map((h) => h.strength)).map((i) => card.horses[i].number);
+  card.results = drawOrder(card.entries.map((h) => h.strength)).map((i) => card.entries[i].number);
   return card.results;
 }
 

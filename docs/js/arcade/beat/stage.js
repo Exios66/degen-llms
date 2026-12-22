@@ -327,7 +327,7 @@ export class BeatGame {
       sprites.put(g, `pad${i}`, x, STRIKE + 58 + glow * 3, w - 4, 54, (b) => {
         box(b, -(w - 14) / 2, -20, w - 14, 42, 12, "rgba(4, 2, 8, 0.6)");
         box(b, -(w - 14) / 2, -23, w - 14, 42, 12, vertical(b, -23, 19, mix(lane.color, "#ffffff", 0.28), mix(lane.color, "#1b1026", 0.42)));
-        write(b, lane.label, 0, -2, { size: 19, color: "#1b0f22", weight: 800 });
+        write(b, lane.label, 0, -2, { size: 19 - Math.max(0, lane.label.length - 4), color: "#1b0f22", weight: 800 });
       });
     });
   }

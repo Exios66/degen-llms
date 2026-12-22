@@ -1,19 +1,19 @@
 #!/usr/bin/env python3
-"""Browser regressions for the pixel RPG (docs/rpg/) against a local static server.
+"""Browser regressions for the resort walk (docs/rpg/) against a local static server.
 
 Covers the title-screen disclaimer and source link, the HUD clock vs. the
-world phase, the Trainer Card wardrobe (looks only, guest type locked), the
-"Exit to Terminal" confirmation, the House of Blues call-and-response
+world phase, the guest card wardrobe (looks only, guest type locked), the
+leave-the-walk confirmation, the House of Blues call-and-response
 minigame, easter eggs saving immediately, and the guest-type perks (High
 Roller salon floor, Convention Goer buy-in bonus, none for terminal-only
-sessions). Phaser loads from the jsDelivr CDN, so this needs network access
-(or a route that serves a local phaser.esm.js).
+sessions). Runs without WebGL, on the flat view; `--webgl` uses the 3D view.
 
 Run with: python3 scripts/test-rpg-browser-regressions.py
 """
 from __future__ import annotations
 
 import re
+import sys
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -46,7 +46,7 @@ def main() -> None:
     Thread(target=server.serve_forever, daemon=True).start()
     base = f"http://127.0.0.1:{server.server_port}/rpg/"
     with sync_playwright() as p:
-        browser = p.chromium.launch(headless=True)
+        browser = p.chromium.launch(args=[] if "--webgl" in sys.argv else ["--disable-webgl"])
 
         # ── Title screen ──────────────────────────────────────────────────
         page = browser.new_page()
@@ -111,7 +111,7 @@ def main() -> None:
                               " t: __rpg.scene.player.texture.key })")
         assert state["o"] == "crimson" and state["a"] == "high_roller", state
         assert state["t"] != texture_before, (texture_before, state)
-        print("PASS T → Trainer Card → Change outfit changes the look, not the guest type")
+        print("PASS T → guest card → Change outfit changes the look, not the guest type")
         page.keyboard.press("Escape")
         page.keyboard.press("Escape")
 
@@ -121,12 +121,12 @@ def main() -> None:
         page.keyboard.press("Enter")
         page.wait_for_timeout(300)
         assert "/rpg/" in page.url, page.url
-        assert "Leave the pixel resort" in page.inner_text("#menu-overlay")
+        assert "Leave the walk for the casino lobby?" in page.inner_text("#menu-overlay")
         page.keyboard.press("Enter")  # "Stay in the resort"
         page.wait_for_timeout(200)
         assert "/rpg/" in page.url
         page.keyboard.press("Escape")
-        print("PASS Exit to Terminal asks before leaving")
+        print("PASS leaving the walk asks first")
 
         rhythm = "__rpg.encounters.overlays.rhythm"
         page.evaluate(f"{rhythm}.beatMs = 40; void {rhythm}.open()")

@@ -5,7 +5,7 @@ import { getSetting } from "../settings.js";
 import { paytableEntries } from "../slots-ui.js";
 import { openModal } from "./dialogs.js";
 import { featureRules } from "./slot-features.js";
-import { machineSymbolSrc } from "./slot-cabinets.js";
+import { cabinetStyle, machineSymbolSrc } from "./slot-cabinets.js";
 import { el } from "./shell.js";
 
 export const percent = (x, digits = 1) => `${(x * 100).toFixed(digits)}%`;
@@ -66,7 +66,7 @@ export function openPaytable({ machine, tier, bet, pool, slots }) {
   const tierNote = showOdds ? el("p", { className: "dim", textContent: `Each reel has ${stops} stops at ${tier.name} stakes. Higher stakes have fewer blanks, so they pay back more. The pays never change. Every figure here is counted from the reels themselves.` }) : null;
   return openModal({
     title: machine.name, wide: true, className: "paysheet",
-    body: [facts, machine.feature ? featureNote(machine, odds) : null, el("table", { className: "paysheet__table" }, [
+    body: [facts, machine.feature ? featureNote(machine, odds) : null, el("table", { className: "paysheet__table", style: cabinetStyle(machine) }, [
       el("thead", {}, [el("tr", {}, [el("th", { textContent: "On the line" }), el("th", { textContent: `Pays at ${fmtChips(bet)}` }), showOdds ? el("th", { textContent: "Chance" }) : null])]),
       el("tbody", {}, rows),
     ]), jackpotNote, tierNote, session].filter(Boolean),

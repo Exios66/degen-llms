@@ -23,12 +23,12 @@
 
 /* ── Sitting at a machine ───────────────────────────────────────────────── */
 
-.slotplay { container: slotplay / inline-size; width: min(1160px, 100%); margin: 0 auto; }
+.slotplay { container: slotplay / inline-size; width: min(1160px, 100%); margin: -0.6rem auto 0; }
 .slotplay__bar { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; margin-bottom: 0.35rem; }
 .slotplay__bar p { margin: 0; color: var(--sand); font-size: 0.92rem; text-align: right; }
 .menu-btn.slotleave { width: auto; min-height: 44px; margin: 0; padding: 0.55rem 1rem 0.55rem 3.1rem; }
 .slotplay__row { display: grid; grid-template-columns: minmax(0, 1fr); justify-content: center; align-items: start; gap: 1.5rem; }
-.slotcab { width: min(100%, 590px, 58vh + 90px); margin: 0 auto; }
+.slotcab { width: min(100%, 600px, 50vh + 100px); margin: 0 auto; }
 .slotcab .slotcab__topper { width: 84%; margin: 0 auto -9px; }
 
 .slotcab__body {
@@ -44,16 +44,16 @@
 @keyframes lamp-blink { from { filter: brightness(0.7); } to { filter: brightness(1.7); } }
 
 .slotcab__glass { position: relative; padding: 7px; border-radius: 14px; background: var(--metal); box-shadow: 0 0 0 2px #14090c, 0 0 34px color-mix(in srgb, var(--cab-glow) 45%, transparent); }
-.reelglass { position: relative; overflow: hidden; aspect-ratio: 1000 / 688; border-radius: 9px; background: #050308; }
+.reelglass { position: relative; overflow: hidden; aspect-ratio: 1000 / 634; border-radius: 9px; background: #050308; }
 .reelglass__canvas { display: block; width: 100%; height: 100%; }
 .slotcab__shine { position: absolute; inset: 7px; border-radius: 9px; pointer-events: none; background: linear-gradient(112deg, rgba(255, 255, 255, 0.2) 0 9%, transparent 9.4% 15%, rgba(255, 255, 255, 0.1) 15.4% 22%, transparent 22.4%); mix-blend-mode: screen; }
-.slotcab__plate { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; opacity: 0; visibility: hidden; pointer-events: none; }
+.slotcab__plate { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; border-radius: 9px; background: radial-gradient(60% 46% at 50% 50%, rgba(10, 3, 6, 0.86), rgba(10, 3, 6, 0.5) 60%, transparent); opacity: 0; visibility: hidden; pointer-events: none; }
 .slotcab__plate.is-on { visibility: visible; animation: plate 3.4s var(--ease) both; }
 .slotcab__plate span { color: #fff; font: 400 clamp(1.3rem, 7cqw, 2.4rem)/1 var(--font-display); text-shadow: 0 2px 0 var(--cab-deep), 0 0 18px var(--cab-glow); }
 .slotcab__plate b { color: #ffe08a; font: 900 clamp(2.4rem, 13cqw, 4.6rem)/1.05 var(--font-ui); font-variant-numeric: tabular-nums; paint-order: stroke; -webkit-text-stroke: 8px #3a0d08; text-shadow: 0 6px 24px rgba(0, 0, 0, 0.8); }
 @keyframes plate { 0% { opacity: 0; transform: scale(0.5); } 9% { opacity: 1; transform: scale(1.12); } 15%, 84% { opacity: 1; transform: none; } 100% { opacity: 0; transform: scale(1.04); visibility: hidden; } }
 
-.slotsay { display: grid; place-content: center; min-height: 2.9em; margin: 0.35rem 0; color: var(--cream); font-size: 1rem; font-weight: 550; line-height: 1.35; text-align: center; text-shadow: 0 1px 4px rgba(0, 0, 0, 0.7); text-wrap: balance; }
+.slotsay { display: grid; place-content: center; min-height: 2.7em; margin: 0.25rem 0; color: var(--cream); font-size: 1rem; font-weight: 550; line-height: 1.35; text-align: center; text-shadow: 0 1px 4px rgba(0, 0, 0, 0.7); text-wrap: balance; }
 .slotsay:is(.is-win, .is-big, .is-mega, .is-jackpot) { color: #ffe08a; font-size: 1.12rem; font-weight: 700; }
 
 .slotdeck { padding: 10px; border-radius: 16px; background: linear-gradient(180deg, rgba(8, 4, 10, 0.72), rgba(8, 4, 10, 0.5)); box-shadow: 0 1px 0 rgba(255, 255, 255, 0.12) inset, 0 0 0 1px rgba(0, 0, 0, 0.45); }
@@ -99,7 +99,8 @@
 .slotrail li.is-hit { background: var(--brass-fill); box-shadow: 0 0 22px rgba(255, 190, 80, 0.55); }
 .slotrail li.is-hit :is(b, small) { color: #2a1507; }
 .payline { display: inline-flex; flex: none; }
-.payline img { width: 28px; height: 28px; }
+.payline img { width: 28px; height: 28px; padding: 2px; background: linear-gradient(180deg, var(--strip-edge), var(--strip-mid) 40% 60%, var(--strip-edge)); }
+.payline img:first-child { border-radius: 6px 0 0 6px; } .payline img:last-child { border-radius: 0 6px 6px 0; } .payline img:only-child { border-radius: 6px; }
 .slotrail section + section { margin-top: 0.9rem; padding-top: 0.9rem; border-top: 1px solid var(--line); }
 .slotrail section > b { font: 700 1.7rem/1.1 var(--font-ui); font-variant-numeric: tabular-nums; color: var(--cream); }
 .slotrail section > b.is-up { color: var(--win); }
@@ -118,7 +119,7 @@
 
 @container slotplay (min-width: 900px) {
   .slotplay__row { grid-template-columns: minmax(200px, 250px) auto minmax(200px, 250px); }
-  .slotplay__row .slotcab { width: min(590px, 58vh + 90px, 100cqw - 480px); }
+  .slotplay__row .slotcab { width: min(600px, 50vh + 100px, 100cqw - 480px); }
   .slotrail { display: block; }
 }
 @container slotplay (max-width: 480px) {
@@ -134,42 +135,37 @@
 
 /* ── Bonus rounds, played over the glass ────────────────────────────────── */
 
-.bonus { position: absolute; z-index: 4; inset: 5px; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; gap: 4px; padding: 8px 12px; border-radius: 10px; background: radial-gradient(90% 90% at 50% 45%, color-mix(in srgb, var(--cab-body) 92%, transparent), color-mix(in srgb, var(--cab-deep) 97%, transparent)); animation: bonus-in 0.4s var(--ease); }
+.bonus { position: absolute; z-index: 4; inset: 7px; padding: 10px; border-radius: 9px; background: radial-gradient(90% 90% at 50% 45%, var(--cab-body), var(--cab-deep)); animation: bonus-in 0.4s var(--ease); }
 @keyframes bonus-in { from { opacity: 0; transform: scale(1.08); } }
-.bonus__head { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; }
-.bonus__head h2 { margin: 0; color: #fff; font: 400 clamp(1.1rem, 5cqw, 1.7rem)/1.15 var(--font-display); }
-.bonus__total { color: #ffe08a; font: 800 clamp(1.2rem, 5.4cqw, 1.8rem)/1.1 var(--font-ui); font-variant-numeric: tabular-nums; text-shadow: 0 0 16px color-mix(in srgb, var(--cab-glow) 70%, transparent); }
-.bonus__say { margin: 0; min-height: 1.4em; color: #fff; font-size: 0.98rem; font-weight: 600; line-height: 1.3; text-align: center; text-wrap: balance; }
-.bonus__stage { position: relative; display: grid; place-items: center; align-content: center; gap: 6px; min-height: 0; }
-.bonus__art { width: min(40%, 170px); animation: bonus-art 1.1s ease-in-out infinite alternate; }
+.bonus h2 { margin: 0; color: #fff; font: 400 clamp(1.4rem, 7cqw, 2.3rem)/1.1 var(--font-display); }
+.bonus__stage { display: grid; place-items: center; align-content: center; gap: 8px; height: 100%; }
+.bonus__art { width: auto; height: min(42%, 150px); animation: bonus-art 1.1s ease-in-out infinite alternate; }
 @keyframes bonus-art { to { transform: translateY(-6px) scale(1.05); filter: drop-shadow(0 0 16px var(--cab-glow)); } }
 .bonus__start { background: var(--brass-fill); border-color: #fff3cf; color: #2a1507; }
-.bonus.is-done .bonus__total { animation: bonus-total 0.5s var(--spring); }
-@keyframes bonus-total { from { transform: scale(1.7); } }
-.bonus--freeGames:has(.bonus__stage--clear) { background: linear-gradient(180deg, var(--cab-deep) 0 13%, transparent 21% 80%, var(--cab-deep) 88%); }
+@keyframes bonus-pop { from { transform: scale(1.7); } }
+.bonus:has(.bonus__stage--clear) { background: none; pointer-events: none; }
 
-.bonuswheel { height: 100%; aspect-ratio: 1; }
+.bonuswheel { height: 100%; max-width: 100%; min-height: 0; aspect-ratio: 1; }
 .bonuswheel svg { display: block; width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 6px 16px rgba(0, 0, 0, 0.55)); }
 .bonuswheel text { font-family: var(--font-ui); }
 .bonuswheel.is-landed svg { filter: drop-shadow(0 0 20px var(--cab-glow)); }
 
-.pickgrid { display: grid; grid-template-columns: repeat(var(--per), minmax(0, 1fr)); gap: 6px; width: min(100%, 440px); }
-.pickbox { position: relative; display: grid; place-items: center; min-height: 56px; padding: 2px; border: 0; border-radius: 14px; background: rgba(255, 255, 255, 0.1); cursor: pointer; transition: transform 0.18s var(--spring), background 0.18s; }
+.pickgrid { display: grid; grid-template-columns: repeat(var(--per), minmax(0, 1fr)); gap: 6px; width: 100%; height: 100%; }
+.pickbox { position: relative; display: grid; place-items: center; min-width: 0; min-height: 0; overflow: hidden; padding: 2px; border: 0; border-radius: 14px; background: rgba(255, 255, 255, 0.1); cursor: pointer; transition: transform 0.18s var(--spring), background 0.18s; }
 .pickbox:not(:disabled):hover { background: rgba(255, 255, 255, 0.24); transform: translateY(-3px); }
-.pickbox img { width: min(100%, 78px); }
-.pickgrid:has(> :nth-child(3):last-child) .pickbox { min-height: 120px; }
-.pickgrid:has(> :nth-child(3):last-child) .pickbox img { width: min(100%, 120px); }
-.pickbox b, .holdcell b { position: absolute; color: #fff; font: 900 clamp(1.1rem, 5cqw, 1.6rem)/1 var(--font-ui); paint-order: stroke; -webkit-text-stroke: 5px #3a1405; }
-.pickbox.is-mine { background: color-mix(in srgb, var(--cab-glow) 40%, transparent); box-shadow: 0 0 20px var(--cab-glow); animation: bonus-total 0.35s var(--spring); }
+.pickbox img { position: absolute; inset: 6%; width: 88%; height: 88%; object-fit: contain; }
+.pickbox b, .holdcell b { position: relative; color: #fff; font: 900 clamp(1.1rem, 5cqw, 1.6rem)/1 var(--font-ui); paint-order: stroke; -webkit-text-stroke: 5px #3a1405; }
+.pickbox.is-mine { background: color-mix(in srgb, var(--cab-glow) 40%, transparent); box-shadow: 0 0 20px var(--cab-glow); animation: bonus-pop 0.35s var(--spring); }
 .pickbox.is-missed { opacity: 0.45; filter: grayscale(0.7); }
 
 .holdleft { display: flex; align-items: center; gap: 7px; color: #fff; font-size: 0.9rem; font-weight: 600; }
 .holdleft i { width: 14px; height: 14px; border-radius: 50%; background: #1a0c10; box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.4); }
 .holdleft i.is-on { background: var(--cab-glow); box-shadow: 0 0 0 2px #fff, 0 0 12px var(--cab-glow); }
-.holdgrid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 5px; width: min(100%, 470px); }
-.holdcell { position: relative; display: grid; place-items: center; aspect-ratio: 1.12; overflow: hidden; border-radius: 9px; background: linear-gradient(180deg, #0d060a, #2a161d 50%, #0d060a); box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.18) inset; }
-.holdcell img { width: 92%; }
-.holdcell.is-held { background: color-mix(in srgb, var(--cab-glow) 45%, #2a1207); animation: bonus-total 0.35s var(--spring); }
+.holdgrid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); grid-template-rows: repeat(3, minmax(0, 1fr)); gap: 5px; width: 100%; height: 100%; min-height: 0; }
+.bonus__stage:has(.holdgrid) { grid-template-rows: auto minmax(0, 1fr); align-content: stretch; }
+.holdcell { position: relative; display: grid; place-items: center; min-height: 0; overflow: hidden; border-radius: 9px; background: linear-gradient(180deg, #0d060a, #2a161d 50%, #0d060a); box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.18) inset; }
+.holdcell img { position: absolute; inset: 4%; width: 92%; height: 92%; object-fit: contain; }
+.holdcell.is-held { background: color-mix(in srgb, var(--cab-glow) 45%, #2a1207); animation: bonus-pop 0.35s var(--spring); }
 .is-rolling .holdcell:not(.is-held)::before { content: ""; position: absolute; inset: -100% 20%; background: repeating-linear-gradient(180deg, transparent 0 16px, rgba(255, 220, 150, 0.35) 24px 34px, transparent 42px); animation: hold-roll 0.26s linear infinite; }
 @keyframes hold-roll { to { transform: translateY(42px); } }
 

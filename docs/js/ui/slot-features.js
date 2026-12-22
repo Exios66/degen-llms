@@ -7,7 +7,6 @@ import { pace, reducedMotion } from "../settings.js";
 import { sfx } from "../sound.js";
 import { cabinetOf, machineSymbolSrc } from "./slot-cabinets.js";
 import { symbolImg } from "./slot-symbols.js";
-import { countTo } from "./table-kit.js";
 import { el } from "./shell.js";
 
 const HOW = {
@@ -217,39 +216,35 @@ const PLAYS = { wheel: playWheel, pick: playPick, freeGames: playFreeGames, hold
 
 /**
  * Put the feature on over the glass. Resolves when the player has seen the
- * total. `advance()` presses on: starts it, opens the next box or skips ahead.
+ * total. `say(text)` and `total(chips)` report to the cabinet's own displays.
+ * `advance()` presses on: starts it, opens the next box or skips ahead.
  */
-export function openFeature({ host, machine, feature, bet, reels, auto = false }) {
-  const { glow } = cabinetOf(machine);
+export function openFeature({ host, machine, feature, bet, reels, say, total, auto = false }) {
   const clock = stopwatch();
   let leave;
   clock.left = new Promise((resolve) => { leave = resolve; });
-  const line = el("p", { className: "bonus__say", role: "status", textContent: featureRules(machine) });
-  const sum = el("b", { className: "bonus__total", textContent: fmtChips(0) });
   const stage = el("div", { className: "bonus__stage" });
-  const art = el("img", { src: machineSymbolSrc(machine, machine.feature.key.split("|")[0]), alt: "", className: "bonus__art" });
   const start = el("button", { type: "button", className: "btn big bonus__start", textContent: "Start" });
-  const node = el("div", { className: `bonus bonus--${feature.kind}`, style: `--cab-glow:${glow}` }, [
-    el("div", { className: "bonus__head" }, [el("h2", { textContent: feature.name }), sum]),
-    stage, line,
-  ]);
-  stage.append(art, start);
+  const node = el("div", { className: `bonus bonus--${feature.kind}` }, [stage]);
+  stage.append(
+    el("h2", { textContent: feature.name }),
+    el("img", { src: machineSymbolSrc(machine, machine.feature.key.split("|")[0]), alt: "", className: "bonus__art" }),
+    start,
+  );
   host.appendChild(node);
   sfx("unlock");
-
-  let shown = 0;
-  const total = (multiple) => { countTo(sum, shown, multiple * bet, { ms: 420 }); shown = multiple * bet; };
+  say(featureRules(machine));
+  total(0);
   const started = new Promise((resolve) => { start.onclick = resolve; clock.advance = resolve; });
   start.focus({ preventScroll: true });
 
   const done = (async () => {
     await Promise.race([started, clock.left, ...(auto ? [clock.wait(1300)] : [])]);
     clock.advance = null;
-    if (!clock.closed) await PLAYS[feature.kind]({ stage, machine, feature, clock, say: (text) => { line.textContent = text; }, total, reels, auto });
+    if (!clock.closed) await PLAYS[feature.kind]({ stage, machine, feature, clock, say, total: (multiple) => total(multiple * bet), reels, auto });
     if (clock.closed) return;
-    total(feature.multiple);
-    node.classList.add("is-done");
-    line.textContent = `${feature.name} pays ${feature.multiple.toLocaleString("en-US")}x your bet: ${fmtChips(feature.multiple * bet)}`;
+    total(feature.multiple * bet);
+    say(`${feature.name} pays ${feature.multiple.toLocaleString("en-US")}x your bet: ${fmtChips(feature.multiple * bet)}`);
     await new Promise((resolve) => { clock.advance = resolve; clock.left.then(resolve); setTimeout(resolve, pace(auto ? 1100 : 1900)); });
     node.remove();
   })();

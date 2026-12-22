@@ -10,12 +10,13 @@ import { machineForTier } from "../slots.js";
 import { cabinetOf, machineSymbolSrc } from "./slot-cabinets.js";
 import { el } from "./shell.js";
 
-const ROWS = 2.84;
+const ROWS = 2.62;
 const CELL_RATIO = 0.8;
 const GAP = 0.045;
 const STRIP = 44;
 const CRUISE = 21;
 const CURVE = 0.46;
+const SMEAR = 48;
 
 /** The strip on show: every symbol at least once, the rest in proportion. */
 function buildStrip(machine, reel) {
@@ -46,10 +47,8 @@ function sprite(src, size) {
         smear.width = size;
         smear.height = size * 2;
         const g = smear.getContext("2d");
-        for (let i = 0; i < 15; i += 1) {
-          g.globalAlpha = 0.115;
-          g.drawImage(sharp, 0, (i / 14) * size);
-        }
+        g.globalAlpha = 0.045;
+        for (let i = 0; i < SMEAR; i += 1) g.drawImage(sharp, 0, (i / (SMEAR - 1)) * size);
         resolve({ sharp, smear });
       };
       image.onerror = () => resolve(null);

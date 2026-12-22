@@ -97,7 +97,7 @@ export function buildCrapsRenderers(ctx) {
     const result = el("p", { className: "game__result", role: "status" });
     const detail = el("p", { className: "cr-detail" });
     const say = (text, kind = "", more = "") => {
-      result.textContent = text;
+      result.textContent = text || (table.point ? "Place your bets, or roll." : "Place your bets.");
       result.className = `game__result${kind ? ` is-${kind}` : ""}`;
       detail.textContent = more;
     };
@@ -218,6 +218,7 @@ export function buildCrapsRenderers(ctx) {
 
       setTakingOff(false);
       root.classList.add("is-rolling");
+      for (const tool of Object.values(tools)) tool.disabled = true;
       go.setLabel("Skip");
       say("Dice are out.");
       dealer.say("deal");
@@ -277,7 +278,7 @@ export function buildCrapsRenderers(ctx) {
 
     function paintGuide() {
       const { text, bets } = advise(table);
-      const offer = bets.filter((id) => !table.closed(id) && table.suggest(id, tray.value, { minBet: min, balance: wallet.balance }) > 0);
+      const offer = bets.filter((id) => !table.bets[id] && !table.closed(id) && table.suggest(id, tray.value, { minBet: min, balance: wallet.balance }) > 0);
       guideText.textContent = text;
       guideBets.replaceChildren(...offer.map((id) => el("button", { type: "button", className: "btn small", textContent: BETS[id].label, onclick: () => bet(id) })));
       felt.suggest(getSetting("hints") ? offer : []);
@@ -315,7 +316,7 @@ export function buildCrapsRenderers(ctx) {
       go.setLabel(!table.onTable && repeatable ? "Rebet and roll" : "Roll");
       broke.replaceChildren(...(wallet.balance < min && !table.onTable ? [brokeNote(ctx, min)] : []));
 
-      const rolls = table.rolls.slice(-14).reverse();
+      const rolls = table.rolls.slice(-8).reverse();
       past.setAttribute("aria-label", rolls.length ? `Last rolls, newest first: ${rolls.map((r) => r.label).join(", ")}` : "No rolls yet");
       past.replaceChildren(...rolls.map(({ die1, die2, total }) => el("span", { className: `cr-roll${total === 7 ? " is-seven" : ""}`, title: `${die1} and ${die2}` }, [
         el("span", { className: "cr-roll__dice" }, [dieFace(die1), dieFace(die2)]), String(total),
@@ -345,11 +346,10 @@ export function buildCrapsRenderers(ctx) {
       }),
       notes,
       el("div", { className: "cr-pit" }, [
-        el("div", { className: "cr-stage" }, [dice.node, puck]),
+        el("div", { className: "cr-stage" }, [dice.node, puck, past]),
         el("div", { className: "cr-news" }, [
           result, detail, broke,
           getSetting("hints") ? el("section", { className: "cr-guide", "aria-label": "What you can bet now" }, [guideText, guideBets]) : null,
-          past,
         ]),
       ]),
       el("div", { className: "game__felt cr-felt", "data-felt": getSetting("felt") }, [

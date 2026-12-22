@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Headless walk of the web terminal and the pixel RPG.
+"""Headless walk of the casino and the resort walk.
 
 Serves docs/ on a throwaway port, opens every terminal view via its deep link,
 boots the RPG, and fails if the browser logged an error or a screen failed to
@@ -241,7 +241,7 @@ def rpg_journey(page, base, failures: list[str], errors: list[str]) -> None:
     page.evaluate("() => window.__rpg.menu.open()")
     page.wait_for_timeout(250)
     menu_text = page.inner_text("#menu-overlay")
-    step("start_menu", "Trainer Card" in menu_text, "START menu did not render")
+    step("start_menu", "Guest card" in menu_text, "START menu did not render")
     page.evaluate("() => window.__rpg.menu.close()")
     page.wait_for_timeout(200)
 
@@ -754,8 +754,7 @@ def main() -> int:
 
     with sync_playwright() as pw:
         # Headless SwiftShader can synchronously stall WebGL context creation.
-        # Exercise Phaser AUTO's supported Canvas fallback here; WebGL visual
-        # verification uses the collaborative browser with its normal GPU.
+        # Exercise the walk's flat 2D view here; the 3D view shares its rules.
         browser = pw.chromium.launch(args=["--disable-webgl"])
         page = browser.new_page()
         errors: list[str] = []

@@ -8,7 +8,7 @@
  */
 import { seeded } from "../gfx/hash.js";
 
-export const ARENA = { wall: -4.6, side: 8.5, camera: { eye: [0, 9.6, 8.4], look: [0, -0.1, -1.3], fov: 24 } };
+export const ARENA = { wall: -4.6, side: 8.5, camera: { eye: [0, 9.6, 8.4], look: [0, -0.1, -1.65], fov: 22.5 } };
 
 /** Where each value sits on a die, 1 to 6: opposite faces add up to seven. */
 export const FACES = { 1: [0, 1, 0], 2: [0, 0, 1], 3: [1, 0, 0], 4: [-1, 0, 0], 5: [0, 0, -1], 6: [0, -1, 0] };
@@ -141,7 +141,7 @@ function tumble(seed) {
   }
   const [a, b] = dice;
   const good = quiet > 16 && Math.hypot(...plus(b.p, a.p, -1)) > 1.35
-    && dice.every(({ p }) => Math.abs(p[0]) < 4.4 && p[2] > -3.6 && p[2] < 2.2);
+    && dice.every(({ p }) => Math.abs(p[0]) < 4.4 && p[2] > -3.4 && p[2] < 1.1);
   return good ? { frames, marks } : null;
 }
 

@@ -4,13 +4,14 @@ import {
 } from "./sportSimulator.js";
 import { fightCard, loadFightNight } from "./fight-night.js";
 import { PredictionMarketsState } from "./predictionMarkets.js";
-import { gradeBet, pickLabel, profit, resolveSlip, withoutReplay } from "./sports-bets.js";
+import { betOptions, gradeBet, pickLabel, profit, resolveSlip, withoutReplay } from "./sports-bets.js";
 
 export { availableBetTypes, combineAmericanOdds, fmtOdds, profit, resolveSlip } from "./sports-bets.js";
 
 const HISTORY = 40;
 /** The house's share of a live cash-out offer. */
-export const CASH_OUT_CUT = 0.05;
+const CASH_OUT_CUT = 0.05;
+export const MAX_LEGS = 10;
 
 const eventsOf = (ticket) => (ticket.betType === "parlay" ? ticket.legs : [ticket]).map((bet) => bet.event);
 
@@ -30,6 +31,9 @@ const savedBet = ({ event, betType, pick, amount, odds, propId = null, propLabel
   event: event ? withoutReplay(event) : null, betType, pick, amount, odds, propId, propLabel, legs: legs?.map(savedBet) ?? null,
 });
 
+/** What the house offers for a live ticket, given its chances from here. */
+export const cashOutValue = (ticket, { win, push }) => Math.floor((ticketPays(ticket) * win + ticket.amount * push) * (1 - CASH_OUT_CUT));
+
 export class SportsbookState {
   constructor(data = null) {
     this.catalog = null;
@@ -41,6 +45,8 @@ export class SportsbookState {
     this.futures = data?.futures ?? [];
     this.bouts = data?.bouts ?? [];
     this.fightCursor = data?.fightCursor ?? 0;
+    /** Picks waiting on the slip: { eventId, betType, pick, propId }. */
+    this.slip = data?.slip ?? [];
     this.pending = data?.pending ?? [];
     /** Results that are decided and saved but not yet shown, so not yet paid. */
     this.unpaid = data?.unpaid ?? [];
@@ -113,6 +119,28 @@ export class SportsbookState {
     this.bouts = fightCard(this.fightNight, this.fightCursor);
   }
 
+  /** The slip's picks at their current prices. Ones whose event has gone or been played drop off. */
+  selections() {
+    const offered = [...this.events, ...this.futures, ...this.bouts];
+    const found = this.slip.map((ref) => {
+      const event = offered.find((e) => e.eventId === ref.eventId && !e.settled);
+      const option = event && betOptions(event, ref.betType).find((o) => o.pick === ref.pick && (o.propId ?? null) === ref.propId);
+      return option ? { ref, event, ...option } : null;
+    });
+    this.slip = found.filter(Boolean).map(({ ref }) => ref);
+    return found.filter(Boolean);
+  }
+
+  isPicked(event, { betType, pick, propId = null }) {
+    return this.slip.some((ref) => ref.eventId === event.eventId && ref.betType === betType && ref.pick === pick && ref.propId === propId);
+  }
+
+  togglePick(event, option) {
+    const { betType, pick, propId = null } = option;
+    if (this.isPicked(event, option)) this.slip = this.slip.filter((ref) => !(ref.eventId === event.eventId && ref.betType === betType && ref.pick === pick && ref.propId === propId));
+    else this.slip = [...this.slip, { eventId: event.eventId, betType, pick, propId }];
+  }
+
   addTicket(slip) {
     if (eventsOf(slip).some((event) => event?.settled)) throw new Error("This event has already settled.");
     this.pending.push(slip);
@@ -122,12 +150,15 @@ export class SportsbookState {
     return this.pending.length + this.predictions.positions.length;
   }
 
-  ticketsOn(event) {
-    return this.pending.filter((ticket) => eventsOf(ticket).some((e) => e.eventId === event.eventId));
+  /** Every unplayed event with a ticket or a contract riding on it. */
+  openEvents() {
+    const linked = this.predictions.positions.map((position) => this.predictions.marketFor(position)?.linkedEvent);
+    const events = [...this.pending.flatMap(eventsOf), ...linked].filter((event) => event && !event.settled);
+    return [...new Map(events.map((event) => [event.eventId, event])).values()];
   }
 
-  contractsOn(event) {
-    return this.predictions.positions.filter((position) => this.predictions.marketFor(position)?.linkedEventId === event.eventId);
+  ticketsOn(event) {
+    return this.pending.filter((ticket) => eventsOf(ticket).some((e) => e.eventId === event.eventId));
   }
 
   /**
@@ -154,9 +185,10 @@ export class SportsbookState {
 
   _contractEntry({ position, market, resolution, payout }, event = null) {
     const stake = position.stake ?? position.amount;
+    const bet = market?.linkedBet ? { ...market.linkedBet, against: position.side === "no" } : null;
     return {
       eventId: event?.eventId ?? null, title: `${position.side === "yes" ? "Yes" : "No"}: ${position.question ?? "contract"}`,
-      detail: market?.blurb ?? "Prediction market", stake, payout, odds: null, result: resolution === "push" ? "push" : payout ? "win" : "lose",
+      detail: market?.blurb ?? "Prediction market", stake, payout, odds: null, result: resolution === "push" ? "push" : payout ? "win" : "lose", bet,
     };
   }
 
@@ -234,8 +266,9 @@ export class SportsbookState {
       futures: this.futures.map(withoutReplay),
       bouts: this.bouts.map(withoutReplay),
       fightCursor: this.fightCursor,
+      slip: this.slip,
       pending: this.pending.map(savedBet),
-      unpaid: this.unpaid.map(({ ticket, ...entry }) => entry),
+      unpaid: this.unpaid.map(({ ticket, bet, ...entry }) => entry),
       history: this.history,
       sportFilter: this.sportFilter,
       activeTab: this.activeTab,

@@ -65,7 +65,7 @@ export function buildRouletteRenderers(ctx) {
     const result = el("p", { className: "game__result", role: "status" });
     const detail = el("p", { className: "rl-detail" });
     const say = (text, kind = "", more = "") => {
-      result.textContent = text;
+      result.textContent = text || "Place your bets.";
       result.className = `game__result${kind ? ` is-${kind}` : ""}`;
       detail.textContent = more;
     };
@@ -183,6 +183,7 @@ export function buildRouletteRenderers(ctx) {
       describe(null);
       felt.mark(null);
       root.classList.add("is-spinning");
+      for (const tool of Object.values(tools)) tool.disabled = true;
       go.setLabel("Skip");
       say("No more bets.");
       dealer.say("deal");
@@ -287,7 +288,7 @@ export function buildRouletteRenderers(ctx) {
       " ": spin, z: undo, c: clear, r: rebet, d: double, x: () => { if (takingOff || sum(table.bets)) setTakingOff(!takingOff); },
     });
     describe(null);
-    if (table.lastNumber == null) say("Place your bets.");
+    say("");
     root.update = paint;
     root.dispose = () => {
       releaseKeys();

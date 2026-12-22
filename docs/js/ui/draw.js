@@ -32,7 +32,7 @@ export function svg(width, height, defs, content, className = "") {
 /**
  * A drawn place with things in it you can press.
  * @param {string | Node[]} art SVG text, or layers already built
- * @param {{ label: string, x: number, y: number, note?: string, run: () => void, on?: boolean, below?: boolean }[]} spots
+ * @param {{ label: string, x: number, y: number, run: () => void }[]} spots
  *   positions are percentages of the picture
  */
 export function scene(art, { label, spots = [], className = "", layers = [] } = {}) {
@@ -41,9 +41,9 @@ export function scene(art, { label, spots = [], className = "", layers = [] } = 
     ...layers,
     ...spots.map((spot) => el("button", {
       type: "button",
-      className: `scene__spot${spot.on ? " is-on" : ""}`,
-      style: `left:${spot.x}%;top:${spot.y}%`,
+      className: "scene__spot",
+      style: `--x:${spot.x};left:${spot.x}%;top:${spot.y}%`,
       onclick: spot.run,
-    }, [el("span", { textContent: spot.label }), spot.note ? el("small", { textContent: spot.note }) : null])),
+    }, [el("span", { textContent: spot.label })])),
   ]);
 }

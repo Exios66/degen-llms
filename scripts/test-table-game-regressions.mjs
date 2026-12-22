@@ -6,9 +6,12 @@ import { BlackjackGame, Action, defaultConfig } from "../docs/js/blackjack/game.
 import { legalActions, createTableState } from "../docs/js/blackjack/rules.js";
 import { HoldemTable, BettingAction, Street } from "../docs/js/holdem/game.js";
 import { evaluateFiveUci, evaluateFiveCards, cardsFromUciRow, compareScores, DATASET_FIXTURES } from "../docs/js/holdem/hand_eval.js";
-import { CrapsTable } from "../docs/js/craps.js";
-import { BET_TYPES, resolveBet } from "../docs/js/roulette.js";
-import { buildCrapsRenderers } from "../docs/js/ui/craps-renderers.js";
+import { CrapsTable, makeRoll, placeBet, takeDownBet } from "../docs/js/craps.js";
+import { BET_TYPES, WHEEL_ORDER, layoutProblem, resolveBet, settleSpin } from "../docs/js/roulette.js";
+import { teardownHostedView } from "../docs/js/activity-teardown.js";
+import { createRuntime } from "../docs/js/ui/shell.js";
+import { POCKET, planSpin } from "../docs/js/ui/wheel-motion.js";
+import { FACES, planThrow, turn } from "../docs/js/ui/dice-motion.js";
 import { PlayerSession } from "../docs/js/core.js";
 import { dealerShiftSeed, getOnDutyDealer, getSessionDealer } from "../docs/js/dealers.js";
 
@@ -156,10 +159,10 @@ test("short all-in raises do not reopen an earlier player's raise", () => {
   assert(!table.legalActions(table.players[2]).has(BettingAction.RAISE));
 });
 test("Don't Pass establishes and resolves its point", () => {
-  const table = new CrapsTable();
-  table.resolveDontPass(10, { total: 6, label: "2-4 (6)" }, null);
+  const table = new CrapsTable({ bets: { dont: 10 } });
+  assert.equal(table.settle(makeRoll(2, 4)).credited, 0);
   assert.equal(table.point, 6);
-  assert.equal(table.resolveDontPass(10, { total: 7, label: "3-4 (7)" }, table.point).payout, 20);
+  assert.equal(table.settle(makeRoll(3, 4)).credited, 20);
   assert.equal(table.point, null);
 });
 test("roulette zero excludes every outside bet and pays a straight", () => {
@@ -167,29 +170,103 @@ test("roulette zero excludes every outside bet and pays a straight", () => {
   assert.equal(resolveBet(BET_TYPES[0], 10, 0, 0).win, 360);
 });
 
-function crapsHarness(balance = 50) {
-  const inputs = [], selects = [];
-  const noop = () => {};
-  const wallet = { balance, debit(n) { if (n > this.balance) return false; this.balance -= n; return true; }, credit(n) { this.balance += n; } };
-  const runtime = { craps: { table: new CrapsTable(), lineBet: null, hardways: {}, sessionNet: 0, rolls: 0 } };
-  const ctx = { runtime, session: { wallet }, el(tag, props = {}, children = []) {
-    const node = { tag, ...props, children };
-    if (tag === "input") inputs.push(node);
-    if (tag === "select") { node.value = "pass"; selects.push(node); }
-    return node;
-  }, videoMachine: (_, cfg) => cfg, dealerPanel: noop, machineLog: noop, goBack: noop,
-  render: noop, persist: noop, recordActivityVisitOnce: noop, recordActivityResult: noop };
-  const screen = buildCrapsRenderers(ctx).craps();
-  return { wallet, runtime, inputs, selects, roll: screen.controls.children[0].onclick };
+const purse = (balance) => ({
+  balance,
+  debit(n) { if (n > this.balance) return false; this.balance -= n; return true; },
+  credit(n) { this.balance += n; },
+});
+test("craps refuses bad wagers without touching any chips", () => {
+  const wallet = purse(50);
+  const table = new CrapsTable();
+  for (const amount of [100, Number(""), NaN, 5.5, -5, "10", Infinity]) assert(placeBet(table, wallet, "pass", amount, { minBet: 5 }), `${amount} was taken`);
+  assert(placeBet(table, wallet, "pass", 4, { minBet: 5 }));
+  assert(placeBet(table, wallet, "come_6", 10));
+  assert.equal(wallet.balance, 50);
+  assert.deepEqual(table.bets, {});
+  assert.equal(placeBet(table, wallet, "pass", 40, { minBet: 5 }), null);
+  assert(placeBet(table, wallet, "field", 20, { minBet: 5 }));
+  assert.equal(wallet.balance, 10);
+  assert.deepEqual(table.bets, { pass: 40 });
+});
+test("roulette refuses bad layouts, and settles mixed bets once", () => {
+  for (const bets of [{}, { red: 4 }, { "straight:7": 5.5 }, { "straight:37": 5 }, { red: 60 }, { red: NaN }]) assert(layoutProblem(bets, { minBet: 5, balance: 50 }), JSON.stringify(bets));
+  assert.equal(layoutProblem({ "straight:7": 2, "split:7-8": 3, red: 5 }, { minBet: 5, balance: 50 }), null);
+  const spin = settleSpin({ "straight:7": 2, "split:7-8": 3, red: 5, dozen2: 5 }, 7);
+  assert.equal(spin.returned, 2 * 36 + 3 * 18 + 10);
+  assert.equal(spin.net, spin.returned - 15);
+});
+
+/** A host with a real session and just enough around it to sit down and leave. */
+function pit(chips = 1_000) {
+  const session = new PlayerSession({ chips });
+  const runtime = createRuntime();
+  const booked = [];
+  const ctx = {
+    session, runtime, persist() {}, clearActivityVisit() {}, addStatusNote() {},
+    recordActivityResult: (id, net, plays) => { booked.push([id, net, plays]); session.recordResult(id, net, plays); },
+  };
+  return { ctx, session, runtime, booked, leave: (view) => teardownHostedView(ctx, view) };
 }
-globalThis.alert = () => {};
-test("craps validates all wagers before debiting any chips", () => {
-  for (const line of ["100", "", "NaN"]) {
-    const h = crapsHarness(); h.inputs[0].value = line; h.inputs[1].value = "10"; h.roll();
-    assert.equal(h.wallet.balance, 50); assert.equal(h.runtime.craps.sessionNet, 0); assert.equal(h.runtime.craps.rolls, 0);
+test("a sitting is booked once, and an empty one not at all", () => {
+  const { runtime, booked, leave } = pit();
+  Object.assign(runtime.roulette, { sessionNet: -50, spins: 3, history: [{ number: 4, color: "black" }] });
+  Object.assign(runtime.craps, { sessionNet: -5, rolls: 3 });
+  for (let i = 0; i < 3; i += 1) { leave("roulette"); leave("craps"); }
+  assert.deepEqual(booked, [["roulette", -50, 3], ["craps", -5, 3]]);
+  assert.equal(runtime.roulette.sessionNet, 0);
+  assert.deepEqual(runtime.roulette.history, []);
+});
+test("leaving craps returns loose bets and keeps contract bets on the saved table", () => {
+  const { session, runtime, leave } = pit();
+  const table = new CrapsTable({ point: 6 });
+  runtime.craps.table = table;
+  for (const [id, amount] of [["place_8", 12], ["hard_4", 5]]) assert.equal(placeBet(table, session.wallet, id, amount), null);
+  session.wallet.debit(30, "craps", "Craps line and come");
+  Object.assign(table.bets, { pass: 10, come_5: 10, come_odds_5: 10 });
+  leave("craps");
+  assert.equal(session.wallet.balance, 1_000 - 20);
+  assert.deepEqual(session.activityStats.craps.table.bets, { pass: 10, come_5: 10 });
+  assert.equal(runtime.craps.table, null);
+});
+test("a craps table survives a reload with its bets, point and puck", () => {
+  const { session } = pit();
+  const table = new CrapsTable({ point: 5, bets: { pass: 500, come_9: 25, come_odds_9: 50 }, rolls: [makeRoll(2, 3)], hand: { rolls: 1, points: 0 } });
+  session.statFor("craps").table = table.toJSON();
+  const reloaded = PlayerSession.fromJSON(JSON.parse(JSON.stringify(session.toJSON())));
+  const back = CrapsTable.fromJSON(reloaded.activityStats.craps.table);
+  assert.deepEqual(back.toJSON(), table.toJSON());
+  assert.equal(back.settle(makeRoll(1, 4)).credited, 1_000);
+  const junk = CrapsTable.fromJSON({ point: 7, bets: { pass: -5, nope: 5, field: 2.5, pass_odds: 10, come_odds_4: 10, yo: 1 }, rolls: [[7, 1], "x"], oddsRule: "100x" });
+  assert.equal(junk.point, null);
+  assert.deepEqual(junk.bets, { yo: 1 });
+  assert.equal(junk.rolls.length, 0);
+});
+test("a pass line bet behind a point cannot be picked up", () => {
+  const wallet = purse(100);
+  const table = new CrapsTable();
+  placeBet(table, wallet, "pass", 10);
+  assert.equal(takeDownBet(table, wallet, "pass"), 10);
+  placeBet(table, wallet, "pass", 10);
+  table.settle(makeRoll(4, 4));
+  assert.equal(takeDownBet(table, wallet, "pass"), 0);
+  assert.equal(wallet.balance, 90);
+});
+test("the ball lands in the drawn pocket and the dice on the drawn faces", () => {
+  for (let n = 0; n <= 36; n += 1) {
+    const plan = planSpin(n, n * 97 + 1, n);
+    const { rotor, ball } = plan.at(plan.seconds);
+    const turned = (((ball.angle - rotor) / POCKET) % 37 + 37) % 37;
+    assert.equal(WHEEL_ORDER[Math.round(turned) % 37], n);
+    assert(Math.abs(turned - Math.round(turned)) < 1e-6);
   }
-  const h = crapsHarness(); h.inputs[0].value = "40"; h.inputs[1].value = "20"; h.roll();
-  assert.equal(h.wallet.balance, 50); assert.equal(h.runtime.craps.lineBet, null);
+  for (let a = 1; a <= 6; a += 1) for (let b = 1; b <= 6; b += 1) {
+    const plan = planThrow([a, b], a * 10 + b);
+    assert(plan.seconds > 0.5);
+    plan.at(plan.seconds).dice.forEach(({ q, p }, i) => {
+      assert(turn(q, FACES[[a, b][i]])[1] > 0.9999);
+      assert(Math.abs(p[1] - 0.5) < 1e-9);
+    });
+  }
 });
 test("dealer rotation follows table visits only, like the Python CLI", () => {
   const session = new PlayerSession({ chips: 1_000 });

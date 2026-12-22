@@ -225,6 +225,9 @@ export const SCRATCH_PRIZES = {
   scratch_diamond: [[16, 2000], [95, 400], [700, 80], [4_000, 20], [11_000, 10], [37_000, 4], [85_000, 2], [106_000, 1]],
 };
 
+/** Share of the sales of a scratch game that comes back as prizes. */
+export const scratchReturn = (ticketId) => SCRATCH_PRIZES[ticketId].reduce((sum, [count, multiple]) => sum + count * multiple, 0) / PRINT_RUN;
+
 /** Prize for a roll against [weight, prize] rows. What the rows do not cover loses. */
 export function scratchPrize(rows, roll = secureRandomInt(0, PRINT_RUN - 1)) {
   let upTo = 0;

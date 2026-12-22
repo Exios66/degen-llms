@@ -10,7 +10,7 @@ import { BOWL, POCKET } from "./wheel-motion.js";
 
 /** World units for the bowl's radius. */
 const R = 4;
-const FELT = { green: 0x0c4a40, wine: 0x5a1428, navy: 0x182f55, black: 0x1f1a26 };
+const FELT = { green: 0x0a4a4a, wine: 0x5a1428, navy: 0x182f55, black: 0x1f1a26 };
 
 function woodTexture() {
   return canvasTexture("wheel-wood", 1024, 256, (g, w, h) => {
@@ -124,12 +124,12 @@ export function createSolidWheel(host, { felt = "green" } = {}) {
 
   const eye = new Vector3();
   const look = new Vector3();
-  const wide = new Vector3(0, -0.12, 0.25);
+  const wide = new Vector3(0, -0.1, 0.1);
   const aim = (close, at) => {
     const { width = 1, height = 1 } = stage;
     // Far enough back that the whole bowl fits a tall frame as well as a wide one.
-    const back = 21 * Math.max(1, 1.02 / (width / height));
-    const tilt = 0.9 + close * 0.12;
+    const back = 18.6 * Math.max(1, 1.02 / (width / height));
+    const tilt = 1.06 + close * 0.06;
     look.copy(wide);
     if (at) look.lerp(at, close * 0.62);
     eye.set(0, Math.sin(tilt), Math.cos(tilt)).multiplyScalar(back * (1 - close * 0.44)).add(look);

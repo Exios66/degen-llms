@@ -68,6 +68,7 @@ export function buildSlotScreen(ctx, leave) {
   const meter = (label, extra = "") => { const value = el("b"); return { value, node: el("div", { className: `slotmeter ${extra}` }, [el("span", { textContent: label }), value]) }; };
   const credit = meter("Chips");
   const won = meter("Win", "slotmeter--win");
+  won.value.textContent = fmtChips(0);
   const betMeter = el("output", { className: "betstep__value", "aria-label": "Bet" });
   const down = el("button", { type: "button", className: "betstep__btn", "aria-label": "Bet less", textContent: "−", onclick: () => step(-1) });
   const up = el("button", { type: "button", className: "betstep__btn", "aria-label": "Bet more", textContent: "+", onclick: () => step(1) });
@@ -97,7 +98,7 @@ export function buildSlotScreen(ctx, leave) {
     getSetting("odds") ? el("section", {}, [el("h2", { textContent: "What it pays back" }), oddsNote]) : null,
   ]);
 
-  const cabinetNode = el("div", { className: `slotcab slotcab--${cabinet.trim}`, style: cabinetStyle(machine) }, [
+  const cabinetNode = el("div", { className: `slotcab slotcab--${cabinet.trim}` }, [
     topper(machine),
     jackpot,
     el("div", { className: "slotcab__body" }, [
@@ -114,7 +115,7 @@ export function buildSlotScreen(ctx, leave) {
       ]),
     ]),
   ]);
-  const root = el("div", { className: "slotplay" }, [
+  const root = el("div", { className: "slotplay", style: cabinetStyle(machine) }, [
     el("h1", { className: "sr-only", textContent: machine.name }),
     el("div", { className: "slotplay__bar" }, [
       el("button", { type: "button", className: "menu-btn back slotleave", onclick: () => { halt(); leave(); } }, [el("span", { className: "num", textContent: "0)" }), "Leave machine"]),
@@ -244,8 +245,7 @@ export function buildSlotScreen(ctx, leave) {
     markRow(null);
     cabinetNode.dataset.mood = "spin";
     plate.className = "slotcab__plate";
-    won.value.textContent = fmtChips(0);
-    won.node.classList.remove("is-on");
+    showWin(0, 0);
     say.textContent = "Good luck.";
     say.className = "slotsay";
     refresh();
@@ -255,6 +255,14 @@ export function buildSlotScreen(ctx, leave) {
     if (outcome.feature) await playFeature(outcome);
     if (halted) return;
     present(outcome);
+  }
+
+  let winShown = 0;
+  /** Count the win display to an amount; it stays lit for anything above nothing. */
+  function showWin(amount, ms = 420) {
+    won.node.classList.toggle("is-on", amount > 0);
+    countTo(won.value, winShown, amount, { ms });
+    winShown = amount;
   }
 
   async function playFeature(outcome) {
@@ -267,7 +275,7 @@ export function buildSlotScreen(ctx, leave) {
     if (auto?.stopOnFeature) auto = null;
     await new Promise((resolve) => setTimeout(resolve, pace(1300)));
     if (halted) return;
-    feature = openFeature({ host: glass, machine, feature: outcome.feature, bet: outcome.bet, reels, auto: byItself });
+    feature = openFeature({ host: glass, machine, feature: outcome.feature, bet: outcome.bet, reels, auto: byItself, say: (text) => { say.textContent = text; }, total: showWin });
     refresh();
     await feature.done;
     feature = null;
@@ -291,8 +299,7 @@ export function buildSlotScreen(ctx, leave) {
     ctx.persist();
     refresh();
     if (paid) {
-      won.node.classList.add("is-on");
-      countTo(won.value, 0, paid, { ms: size === "win" || size === "push" ? 600 : 1800 });
+      showWin(paid, size === "win" || size === "push" ? 600 : 1800);
       countTo(credit.value, outcome.balanceBefore, outcome.balanceAfter, { ms: 700 });
     }
     if (size === "push") sfx("push");

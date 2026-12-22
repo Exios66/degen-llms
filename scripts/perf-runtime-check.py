@@ -96,7 +96,7 @@ async () => {
 
   // --- renderHud -----------------------------------------------------------
   {
-    const { renderHud } = await import("/rpg/js/scenes/TitleScreen.js");
+    const { renderHud } = await import("/rpg/js/systems/WalkHud.js");
     const { PlayerSession } = await import("/js/core.js");
     const session = new PlayerSession({ playerName: "Perf", chips: 12345 });
     session.ensureRpgState();

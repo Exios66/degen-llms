@@ -29,7 +29,7 @@ function countItems(session) {
   return [
     { id: "room_events", label: "Room stories", current: ra.unlockedEvents.length, total: size(ROOM_EVENTS), view: "hotel-room-events" },
     { id: "tv_channels", label: "TV channels", current: ra.channelsWatched.length, total: size(TV_CHANNELS), view: "hotel-room-tv" },
-    { id: "room_service", label: "Room service dishes", current: ra.dishes.length, total: size(ROOM_SERVICE_MENU), view: "hotel-room-decisions" },
+    { id: "room_service", label: "Room service dishes", current: ra.dishes.length, total: size(ROOM_SERVICE_MENU), view: "hotel-room-service" },
     { id: "balcony", label: "Balcony at night", current: (session.balconySmoke?.visits ?? 0) > 0 ? 1 : 0, total: 1, view: "hotel-room" },
     { id: "pool_events", label: "Pool stories", current: ensurePoolComplex(session).unlockedEvents.length, total: size(POOL_EVENTS), view: "pool-complex" },
     { id: "spa", label: "Spa treatments", current: amenities.spa.tried.length, total: SPA_TREATMENTS.length, view: "spa-menu" },

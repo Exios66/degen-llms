@@ -84,8 +84,8 @@ export function crestSvg(name) {
 const FACES = {
   "Carlos Alcaraz": ["#d8a47c", "#2a1c18", "short", "#e8653a"], "Novak Djokovic": ["#eac4a0", "#3a2a22", "short", "#2f6fb0"],
   "Jannik Sinner": ["#f2cfae", "#b4582c", "curly", "#3f9a58"], "Daniil Medvedev": ["#f0cdb0", "#6a4a34", "short", "#5a3f8a"],
-  "Iga Swiatek": ["#f2cfae", "#8a5a38", "pony", "#d2452f"], "Coco Gauff": ["#7a4a30", "#1c1518", "pony", "#2fa6a4"],
-  "Aryna Sabalenka": ["#f2cfae", "#d8b068", "pony", "#b3263e"], "Elena Rybakina": ["#eec6a4", "#4a3020", "pony", "#3a57b0"],
+  "Iga Swiatek": ["#f2cfae", "#8a5a38", "ponytail", "#d2452f"], "Coco Gauff": ["#7a4a30", "#1c1518", "ponytail", "#2fa6a4"],
+  "Aryna Sabalenka": ["#f2cfae", "#d8b068", "ponytail", "#b3263e"], "Elena Rybakina": ["#eec6a4", "#4a3020", "ponytail", "#3a57b0"],
   "Jon Jones": ["#6b4028", "#1c1518", "buzz", "#2a2c33"], "Alex Pereira": ["#b07a50", "#1c1518", "buzz", "#1f8a4a"],
 };
 const SKINS = ["#f2cfae", "#e0ac84", "#c08a5e", "#8a5a3a"];
@@ -100,16 +100,27 @@ const HAIR_SHAPES = {
   curly: (c) => `<g fill="${c}"><circle cx="20" cy="19" r="6"/><circle cx="27" cy="13" r="6.5"/><circle cx="36" cy="12" r="6.5"/><circle cx="43" cy="18" r="6"/><circle cx="46" cy="25" r="4"/><circle cx="18" cy="26" r="4"/></g>`,
   swept: (c) => `<path d="M17 29c-3-16 8-23 20-21 7 1 12 7 10 21-1-6-3-9-6-11-8 1-14-1-17-3 0 6-5 7-7 14z" fill="${c}"/>`,
   side: (c) => `<path d="M17 28c-3-13 5-20 15-20s18 6 15 20c-1-6-3-9-5-10-7 0-14-2-18-5 0 5-5 8-7 15z" fill="${c}"/>`,
-  pony: (c) => `<path d="M46 16c9 2 11 14 6 26-2-6-1-12-7-17z" fill="${c}"/><path d="M17 29c-2-15 6-21 15-21s18 6 15 21c-2-8-6-11-15-12-8 1-13 4-15 12z" fill="${c}"/>`,
+  ponytail: (c) => `<path d="M46 16c9 2 11 14 6 26-2-6-1-12-7-17z" fill="${c}"/><path d="M17 29c-2-15 6-21 15-21s18 6 15 21c-2-8-6-11-15-12-8 1-13 4-15 12z" fill="${c}"/>`,
 };
-HAIR_SHAPES.ponytail = HAIR_SHAPES.pony;
 HAIR_SHAPES.bun = (c) => `<circle cx="32" cy="7" r="7" fill="${c}"/>${HAIR_SHAPES.side(c)}`;
 
-/** Head and shoulders of a player or fighter, from their own colours. */
+/** What a player or fighter looks like: their own colours, or steady ones made from the name. */
+export function lookOf(person) {
+  const name = typeof person === "string" ? person : person.name;
+  if (person.trunks) {
+    const { skin, hair, hairstyle: style, trunks: kit, trim, top = null } = person;
+    return { skin, hair, style, kit, trim, top };
+  }
+  const seed = hashOf(name);
+  const [skin, hair, style, kit] = FACES[name] ?? [
+    SKINS[seed % 4], HAIRS[(seed >>> 3) % 4], ["short", "side", "swept", "curly"][(seed >>> 5) % 4], KITS[(seed >>> 7) % 6],
+  ];
+  return { skin, hair, style, kit, trim: "#f4efe2", top: null };
+}
+
+/** Head and shoulders of a player or fighter. */
 export function faceSvg(person) {
-  const known = typeof person === "string" ? FACES[person] : [person.skin, person.hair, person.hairstyle, person.trunks];
-  const seed = hashOf(typeof person === "string" ? person : person.name);
-  const [skin, hair, style, kit] = known ?? [SKINS[seed % 4], HAIRS[(seed >>> 3) % 4], ["short", "side", "swept", "curly"][(seed >>> 5) % 4], KITS[(seed >>> 7) % 6]];
+  const { skin, hair, style, kit } = lookOf(person);
   return `<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="32" fill="${kit}"/><circle cx="32" cy="24" r="30" fill="#fff" opacity=".1"/>
     <path d="M8 64c1-13 11-18 24-18s23 5 24 18z" fill="${kit}"/><path d="M8 64c1-13 11-18 24-18s23 5 24 18z" fill="#000" opacity=".28"/>
     <path d="M25 40h14v9c-3 4-11 4-14 0z" fill="${skin}"/><path d="M25 42c4 4 10 4 14 0v4c-4 3-10 3-14 0z" fill="#000" opacity=".16"/>

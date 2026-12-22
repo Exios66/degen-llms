@@ -1,994 +1,634 @@
-import { signedChips, fmtChips } from "./core.js";
+/** The hotel: lobby, the way up, your room and everything in it. The front desk is in ui/hotel-desk.js. */
+import { fmtChips } from "./core.js";
 import {
-  ensureHotel, getRoomType, getProperty, reservationHint, findReservation, findReservationAtDesk,
-  currentHallwayBeat, hallwayChoice, upgradeRoom, extendStay, resetHallway, useRoomKeyToDoor,
-  isNetPositive, sessionNetChips, reviewFolio, lateCheckout, triggerWakeUpCall,
-  checkoutStay, expressCheckout, getWorldCycleSummary, settleHotelOverdue, reservationStatusMessage,
-  canAccessHotelRoom, recordFrontDeskVisit, grantRoomKeyIfReservationReady,
+  ensureHotel, getRoomType, currentHallwayBeat, hallwayChoice, resetHallway, useRoomKeyToDoor, nightsText,
+  getWorldCycleSummary, reservationStatusMessage, canAccessHotelRoom, grantRoomKeyIfReservationReady,
+  HALLWAY_LENGTH, WAKE_BONUS, WAKE_FEE,
 } from "./hotel.js";
 import {
   loadGuestRegistry, listAllGuests, signGuestDirectory, hasSigned, formatSignedAt,
 } from "./guest-directory.js";
 import {
-  MINIBAR_ITEMS, ROOM_EVENTS,
-  tuneTvChannel, purchaseMinibarItem, makePhoneCall, makeRoomDecision,
-  getUnlockedEvents, getRoomAmenitiesSummary, ensureRoomAmenities,
-  filterTvChannels, filterPhoneCalls, filterRoomDecisions, filterMinibarItems,
-  getSessionResortPhase, getEventHint, conciergeMinibarNudge,
+  ROOM_EVENTS, ROOM_SERVICE_MENU, TV_CHANNELS, MINIBAR_ITEMS, PHONE_CALLS, ROOM_DECISIONS,
+  tuneTvChannel, purchaseMinibarItem, makePhoneCall, makeRoomDecision, orderRoomService,
+  getUnlockedEvents, ensureRoomAmenities, amenityGate, getEventHint, minibarPrice, servicePrice,
 } from "./room-amenities.js";
-import { getReservationRequirement } from "./world-cycle.js";
-import { getResortCompletion, maybeAutoSignGuestBook } from "./resort-completion.js";
+import { dismissAwaySummary } from "./world-cycle.js";
+import { activeMoods, ensureAmenities, itemDetails } from "./casino-amenities.js";
+import { getResortCompletion, claimCompletionRewards, maybeAutoSignGuestBook } from "./resort-completion.js";
 import * as diningApi from "./dining.js";
+import { track } from "./achievements.js";
+import { reducedMotion } from "./settings.js";
+import { sfx } from "./sound.js";
+import { buildFrontDesk } from "./ui/hotel-desk.js";
+import { roomDoor, roomScene, storyArt, tvPicture, wayUp, WAY_SPOTS } from "./ui/resort-art.js";
+import { announceStories, choices, outcomeNote, paneScreen, priceTag } from "./ui/resort-kit.js";
+import { dishArt, productArt, snackArt } from "./ui/shop-art.js";
+import { scene } from "./ui/draw.js";
+import { toast } from "./ui/dialogs.js";
+import { venueArt } from "./ui/venue-art.js";
 
-/**
- * Hotel view renderers for the digital casino.
- * @param {object} ctx
- */
+const TABLE_LOOKS = {
+  aureole: { shade: "#5a1a2e", dish: "steak_frites" },
+  border_grill: { shade: "#1f6b57", dish: "club_sandwich" },
+  stripsteak: { shade: "#6b3a14", dish: "burger" },
+};
+
+/** @param {object} ctx host context */
 export function buildHotelRenderers(ctx) {
-  const {
-    pushView,
-    goBack,
-    navigateTo,
-    persist,
-    render,
-    el,
-    banner,
-    chipLine,
-    statusBanner,
-    showStatus,
-  } = ctx;
+  const { pushView, goBack, navigateTo, persist, render, el, banner, chipLine, statusBanner, showStatus } = ctx;
 
   function session() {
     return ctx.session;
   }
-  function rewardsPhone() {
-    return ctx.rewardsPhone;
+  const hotel = () => ensureHotel(session());
+  const notify = (title, text) => ctx.rewardsPhone?.tracker?.pushNotification(title, text);
+  const back = (label, view) => ({ label, run: () => navigateTo(view) });
+  const heading = (title, line) => el("header", { className: "place-head" }, [banner(title), line ? el("p", { textContent: line }) : null]);
+
+  /* ── Lobby ──────────────────────────────────────────────────────────── */
+
+  function skipToDoor() {
+    const result = useRoomKeyToDoor(session());
+    persist();
+    if (!result.ok) { showStatus(result.message, "error"); render(); return; }
+    enterRoom();
   }
 
+  function enterRoom() {
+    sfx("door");
+    track("room", { map: "guest_room" });
+    pushView("hotel-room");
+  }
 
-  const tracker = () => rewardsPhone()?.tracker ?? null;
+  /** The one thing to do next about your room. */
+  function nextStep() {
+    const h = hotel();
+    const summary = getWorldCycleSummary(session());
+    if (!summary.booked) return { label: "Book a room", run: () => pushView("hotel-front-desk") };
+    if (!canAccessHotelRoom(session())) return { label: "See Carmen at the front desk", run: () => pushView("hotel-front-desk") };
+    if (h.reachedRoom) return { label: "Enter your room", run: enterRoom };
+    return { label: "Take the elevator up", run: () => pushView("hotel-hallway") };
+  }
 
-  function menuBtn(label, onclick, isBack = false) {
-    return el("li", {}, [
-      el("button", {
-        className: "menu-btn" + (isBack ? " back" : ""),
-        textContent: label,
-        onclick,
-      }),
+  function keyCard() {
+    const h = hotel();
+    const summary = getWorldCycleSummary(session());
+    const room = getRoomType(h);
+    const open = summary.booked && canAccessHotelRoom(session());
+    const next = nextStep();
+    return el("section", { className: `key-card is-${h.roomType}`, "aria-label": "Your room key" }, [
+      el("p", { className: "key-card__brand", textContent: "Mandalay Bay" }),
+      el("p", { className: "key-card__room", textContent: summary.booked ? h.roomNumber : "No room yet" }),
+      el("p", { textContent: summary.booked ? `${room.label}, floor ${h.floor}, ${h.wing} tower` : "You have checked out." }),
+      el("p", { className: `key-card__state${open ? " is-open" : ""}`, textContent: h.roomEvicted ? "Locked" : open ? "Key active" : summary.booked ? "Waiting for check-in" : "Checked out" }),
+      el("button", { type: "button", className: "btn primary", textContent: next.label, onclick: next.run }),
+      open && !h.reachedRoom ? el("button", { type: "button", className: "btn ghost", textContent: "Go straight to your door", onclick: skipToDoor }) : null,
     ]);
   }
 
-  function ensureCarmenLog(hotel) {
-    if (!Array.isArray(hotel.carmenDeskLog)) hotel.carmenDeskLog = [];
-    return hotel.carmenDeskLog;
-  }
-
-  /** Persist Carmen dialogue so re-renders don't wipe her replies. */
-  function pushCarmenLines(hotel, text, ok = true) {
-    const log = ensureCarmenLog(hotel);
-    const lines = String(text ?? "").split("\n").filter((line) => line.trim().length);
-    if (!lines.length) {
-      log.push({ ok, text: "Carmen: …terminal hiccup. Try that again." });
-      return;
-    }
-    for (const line of lines) {
-      const body = line.startsWith("Carmen:") ? line : `Carmen: ${line}`;
-      log.push({ ok, text: body });
-    }
-    while (log.length > 24) log.shift();
-  }
-
-  function paintCarmenLog(container, hotel) {
-    container.replaceChildren();
-    for (const entry of ensureCarmenLog(hotel).slice(-12)) {
-      container.appendChild(el("div", {
-        className: `line ${entry.ok ? "success" : "error"}`,
-        textContent: entry.text,
-      }));
-    }
-  }
-
-  function appendResult(log, res) {
-    const hotel = ensureHotel(session());
-    pushCarmenLines(hotel, res?.message ?? "No reply from the terminal.", Boolean(res?.ok));
-    paintCarmenLog(log, hotel);
-  }
-
-  function carmenLine(log, text, ok = true) {
-    const hotel = ensureHotel(session());
-    pushCarmenLines(hotel, text, ok);
-    paintCarmenLog(log, hotel);
-  }
-
-  /**
-   * Run a Carmen desk action with visible feedback. Always showStatus + persist log,
-   * then re-render so hallway / key options appear when check-in succeeds.
-   */
-  function carmenAction(log, fn, { notifyTitle = null, navigate = null } = {}) {
-    const hotel = ensureHotel(session());
-    try {
-      const r = fn();
-      const ok = Boolean(r?.ok);
-      const message = r?.message ?? (ok ? "Done." : "That didn't work.");
-      pushCarmenLines(hotel, message, ok);
-      showStatus(String(message).split("\n")[0], ok ? "success" : "error");
-      if (ok && notifyTitle) {
-        try { tracker()?.pushNotification(notifyTitle, message); } catch { /* phone optional */ }
-      }
-      persist();
-      if (navigate && ok) {
-        navigate();
-        return;
-      }
-      render();
-    } catch (err) {
-      const msg = err?.message ? `Terminal glitch — ${err.message}` : "Terminal glitch. Try again.";
-      pushCarmenLines(hotel, msg, false);
-      showStatus(msg, "error");
-      persist();
-      render();
-    }
-  }
-
-  function renderWorldCycleBanner() {
+  function stayFacts() {
+    const h = hotel();
     const cycle = getWorldCycleSummary(session());
-    const evicted = cycle.roomEvicted;
-    return el("div", { className: `world-cycle-banner resort-time-${cycle.phase.id}` }, [
-      el("p", { className: "subtitle", textContent: `Day ${cycle.displayDay} · ${cycle.phaseLabel}` }),
-      el("p", { className: "dim", textContent: `${cycle.vegasClock} · ${cycle.timeLabel} · Daily charges: ${fmtChips(cycle.dailyTotal)}` }),
-      el("p", { className: "dim", textContent: cycle.statusMessage }),
-      evicted
-        ? el("p", { className: "warning", textContent: `Room locked — ${cycle.overdueBalance > 0 ? `$${cycle.overdueBalance.toLocaleString()} overdue` : "settle at front desk"}. Hit the casino floor.` })
-        : null,
+    const fact = (label, value) => el("div", {}, [el("dt", { textContent: label }), el("dd", { textContent: value })]);
+    const moods = activeMoods(session()).map((mood) => mood.label).join(", ");
+    return el("dl", { className: "facts" }, [
+      fact(`Day ${cycle.displayDay}`, cycle.phaseLabel),
+      fact("Dawn in", cycle.timeLabel.replace(/ until.*$/i, "")),
+      cycle.booked ? fact("Your stay", h.nightsRemaining ? `${nightsText(h.nightsRemaining)} left` : "Ends at dawn") : null,
+      cycle.dailyTotal ? fact("Tonight's bill", fmtChips(cycle.dailyTotal)) : null,
+      moods ? fact("You feel", moods) : null,
     ]);
   }
 
-  function renderResortCompletionPanel() {
-    const completion = getResortCompletion(session());
-    return el("div", { className: "resort-completion-panel" }, [
-      el("p", { className: "subtitle", textContent: `Resort completion — ${completion.percent}%` }),
-      el("p", { className: "dim", textContent: completion.tagline }),
-      el("ul", { className: "resort-completion-list dim" },
-        completion.items.map((item) => el("li", {
-          textContent: `${item.label}: ${item.current}/${item.total}`,
-        }))),
+  /** What dawn did while the guest was away. */
+  function awayCard() {
+    const { away } = getWorldCycleSummary(session());
+    if (!away || (away.noRoom && away.daysAway < 2)) return null;
+    const lines = [
+      away.noRoom ? "You had no room booked, so nothing was billed." : null,
+      away.billed > 0 ? `One night was billed: ${fmtChips(away.billed)}.` : null,
+      away.daysFree > 0 ? `You were gone ${away.daysAway} resort days. Only the last night was charged.` : null,
+      away.late ? "Late checkout held your room. Your key still works." : null,
+      away.ended ? "Your booking ran out, so Carmen checked you out. Your receipt is at the desk." : null,
+      away.overdue > 0 ? `${fmtChips(away.overdue)} is overdue. Settle it at the front desk to unlock your room.` : null,
+      away.wake?.text,
+    ].filter(Boolean);
+    return el("section", { className: "note-card", "aria-label": "Since you were last here" }, [
+      el("div", {}, [el("h2", { textContent: `Good morning. It is day ${away.day}.` }), ...lines.map((text) => el("p", { textContent: text }))]),
+      el("button", { type: "button", className: "btn", textContent: "Got it", onclick: () => { dismissAwaySummary(session()); persist(); render(); } }),
     ]);
   }
 
-  function renderRoomSchematic(onZone) {
-    const zones = [
-      { id: "tv", label: "TV", row: 0, col: 0 },
-      { id: "minibar", label: "Minibar", row: 0, col: 1 },
-      { id: "phone", label: "Phone", row: 1, col: 0 },
-      { id: "balcony", label: "Balcony", row: 1, col: 1 },
-      { id: "bed", label: "Bed", row: 2, col: 0, span: 2 },
-    ];
-    const grid = el("div", { className: "room-schematic-grid" });
-    for (const zone of zones) {
-      grid.appendChild(el("button", {
-        className: "room-schematic-zone",
-        textContent: zone.label,
-        style: zone.span ? "grid-column: span 2" : "",
-        onclick: () => onZone(zone.id),
-      }));
-    }
-    return el("div", { className: "room-schematic" }, [
-      el("p", { className: "dim", textContent: "Tap a zone — or use the menus below." }),
-      grid,
+  function placeCard(number, { label, text, art, run, tag }) {
+    return el("li", {}, [el("button", { type: "button", className: "menu-btn venue-card", onclick: () => { sfx("click"); run(); } }, [
+      el("img", { className: "venue-card__art", src: venueArt(art), alt: "", loading: "lazy", decoding: "async" }),
+      el("span", { className: "num", textContent: `${number})` }),
+      tag ? el("span", { className: "venue-card__tag", textContent: tag }) : null,
+      el("span", { className: "venue-card__name", textContent: label }),
+      el("span", { className: "venue-card__text", textContent: text }),
+    ])]);
+  }
+
+  function explorerPanel() {
+    const done = getResortCompletion(session());
+    const ready = done.rewards.filter((reward) => reward.ready).reduce((sum, reward) => sum + reward.chips, 0);
+    const reachable = (view) => typeof ctx.hasView !== "function" || ctx.hasView(view);
+    return el("section", { className: "panel explorer" }, [
+      el("div", { className: "explorer__head" }, [
+        el("div", {}, [el("h2", { textContent: `You have seen ${done.percent}% of the resort` }), el("p", { className: "dim", textContent: done.tagline })]),
+        ready ? el("button", { type: "button", className: "btn primary", textContent: `Collect ${fmtChips(ready)}`, onclick: collectRewards }) : null,
+      ]),
+      el("div", { className: "explorer__track", style: `--v:${done.percent}%` }, [
+        el("i"),
+        ...done.rewards.map((reward) => el("span", { className: reward.claimed ? "is-claimed" : reward.ready ? "is-ready" : "", style: `left:${reward.at}%` }, [
+          el("b", { textContent: fmtChips(reward.chips) }), el("small", { textContent: reward.claimed ? "Collected" : `${reward.at}%` }),
+        ])),
+      ]),
+      el("ul", { className: "explorer__list" }, done.items.map((item) => el("li", {}, [
+        el("button", { type: "button", disabled: !reachable(item.view), onclick: () => pushView(item.view) }, [
+          el("span", { textContent: item.label }), el("span", { className: "explorer__count", textContent: `${item.current} of ${item.total}` }),
+          el("span", { className: "meter", style: `--v:${(item.current / item.total) * 100}%` }, [el("i")]),
+        ]),
+      ]))),
     ]);
   }
 
-  function openBalconySmokePov(opts = {}) {
-    const overlay = ctx.balconySmokeOverlay;
-    if (!overlay) {
-      showStatus("Balcony POV overlay not ready.", "error");
-      return false;
-    }
-    overlay.setSession(session());
-    overlay.open(opts);
-    return true;
-  }
-
-  function schematicZoneView(zoneId) {
-    if (zoneId === "balcony") {
-      const hotel = ensureHotel(session());
-      if (hotel.reachedRoom && openBalconySmokePov({ recordDecision: true })) return;
-    }
-    const map = {
-      tv: "hotel-room-tv",
-      minibar: "hotel-room-minibar",
-      phone: "hotel-room-phone",
-      balcony: "hotel-room-decisions",
-      bed: "hotel-room-decisions",
-    };
-    pushView(map[zoneId] ?? "hotel-room");
+  function collectRewards() {
+    const chips = claimCompletionRewards(session());
+    persist();
+    if (chips) toast({ title: `${fmtChips(chips)} from the resort`, text: "A thank-you for looking around.", icon: "chip", sound: "win" });
+    render();
   }
 
   function renderHotelLobby() {
-    const hotel = ensureHotel(session());
     grantRoomKeyIfReservationReady(session());
-    const room = getRoomType(hotel);
-    const prop = getProperty(hotel);
-    const netLine = isNetPositive(session())
-      ? el("p", { className: "success", textContent: `Floor session() net: ${signedChips(sessionNetChips(session()))} — comps and upgrades available.` })
-      : el("p", { className: "dim", textContent: "Hit the casino net-positive to extend your stay or pay for upgrades." });
-
-    return el("div", {}, [
-      statusBanner(),
-      banner(`${prop.name} — Hotel`),
-      chipLine(),
-      el("div", { className: "panel hotel-panel" }, [
-        el("p", { className: "subtitle", textContent: "Mandalay Bay Hotel Experience" }),
-        el("p", { className: "dim", textContent: prop.tagline }),
-        el("div", { className: "hotel-status" }, [
-          el("p", { textContent: `Reservation: ${hotel.reservationCode}` }),
-          el("p", { textContent: `Room: ${room.label} (${hotel.nightsRemaining} night(s))` }),
-          canAccessHotelRoom(session()) && hotel.foundReservation
-            ? el("p", { className: "dim", textContent: reservationHint(hotel) })
-            : !canAccessHotelRoom(session())
-              ? el("p", { className: "warning", textContent: reservationStatusMessage(session()) })
-              : el("p", { className: "dim", textContent: reservationStatusMessage(session()) }),
-          hotel.reachedRoom
-            ? el("p", { className: "success", textContent: `You're in — room ${hotel.roomNumber}.` })
-            : hotel.roomKeyActive
-              ? el("p", { className: "success", textContent: "Room key active — take the hallway (or ask Carmen to skip)." })
-              : null,
-        ]),
-        netLine,
-        renderWorldCycleBanner(),
-        renderResortCompletionPanel(),
-        el("ul", { className: "menu-list" }, [
-          menuBtn("Front Desk — Clerk Carmen", () => pushView("hotel-front-desk")),
-          menuBtn("Guest Directory — lobby guest book", () => pushView("hotel-guest-directory")),
-          canAccessHotelRoom(session()) && !hotel.reachedRoom
-            ? menuBtn("Find my room (hallway)", () => pushView("hotel-hallway"))
-            : null,
-          canAccessHotelRoom(session()) && hotel.roomKeyActive && !hotel.reachedRoom
-            ? menuBtn("Use key — go straight to your door", () => {
-                const r = useRoomKeyToDoor(session());
-                showStatus(r.message, r.ok ? "success" : "error");
-                persist();
-                if (r.ok) pushView("hotel-room");
-                else render();
-              })
-            : null,
-          menuBtn("Pool Complex — 11-acre expansion pack", () => openPoolComplex("hub")),
-          menuBtn("Gentleman's Club — The Velvet Ledger", () => pushView("gentlemans-club")),
-          menuBtn("Horse Stables — meet the residents", () => pushView("horse-stables")),
-          hotel.reachedRoom ? menuBtn("Enter your room", () => pushView("hotel-room")) : null,
-          !canAccessHotelRoom(session()) || !hotel.reachedRoom
-            ? el("p", { className: "dim", textContent: reservationStatusMessage(session()) })
-            : null,
-          menuBtn("Return to Casino Floor", () => { viewToHub(ctx); }),
-          menuBtn("Back", goBack, true),
-        ].filter(Boolean)),
+    return paneScreen(ctx.runtime, "hotel-lobby", (pane) => el("div", { className: "resort" }, [
+      pane(statusBanner),
+      el("header", { className: "resort-hero" }, [
+        el("img", { src: venueArt("lobby"), alt: "" }),
+        el("div", { className: "resort-hero__body" }, [banner("The Hotel"), el("p", { textContent: "Orchids, marble and a guest book older than the carpet." }), chipLine(), pane(stayFacts)]),
+        pane(keyCard),
       ]),
+      pane(awayCard),
+      pane(() => el("ul", { className: "card-grid place-grid menu-list" }, [
+        { label: "Front desk", text: "Check in, upgrade, settle up and check out with Carmen.", art: "lobby", run: () => pushView("hotel-front-desk") },
+        { label: hotel().reachedRoom ? "Your room" : "Elevators", text: hotel().reachedRoom ? "Room service, television and that balcony." : "Find your way up to the room.", art: "suite", run: () => (hotel().reachedRoom ? enterRoom() : pushView("hotel-hallway")) },
+        { label: "Spa", text: "Warm stones, cold water and a clear head.", art: "spa", run: () => pushView("spa-menu") },
+        { label: "Pool complex", text: "Eleven acres of water and one lazy river.", art: "pool", run: () => openPoolComplex("hub") },
+        { label: "Resort dining", text: "Three dining rooms worth dressing for.", art: "dining", run: () => pushView("hotel-dining") },
+        { label: "The Velvet Ledger", text: "The gentleman's club, behind a velvet rope.", art: "club", run: () => pushView("gentlemans-club") },
+        { label: "Horse stables", text: "Meet the residents before you bet on them.", art: "stables", run: () => pushView("horse-stables") },
+        { label: "Guest directory", text: "Sign the lobby book. Everyone who came before is in it.", art: "lobby", run: () => pushView("hotel-guest-directory") },
+      ].map((place, i) => placeCard(i + 1, place)))),
+      pane(explorerPanel),
+      choices([{ label: "Return to casino floor", run: () => viewToHub(ctx) }], { label: "Back", run: goBack }, { start: 9 }),
+    ]));
+  }
+
+  /* ── The way up ─────────────────────────────────────────────────────── */
+
+  function closedDoor(title, text) {
+    return el("div", { className: "resort" }, [
+      heading(title, text), chipLine(),
+      choices([
+        { label: "Front desk", note: "Carmen can sort out your key.", run: () => navigateTo("hotel-front-desk") },
+        { label: "Hotel lobby", run: () => navigateTo("hotel-lobby") },
+      ], { label: "Back", run: goBack }),
     ]);
   }
 
-  function renderHotelFrontDesk() {
-    const hotel = ensureHotel(session());
-    grantRoomKeyIfReservationReady(session());
-    const log = el("div", { className: "log-area hotel-log carmen-desk-log" });
-    if (!ensureCarmenLog(hotel).length) {
-      recordFrontDeskVisit(session());
-      pushCarmenLines(
-        hotel,
-        `"Welcome back. Carmen at the desk — Conf ${hotel.reservationCode} is on my screen. How can I help?"`,
-        true,
-      );
-      persist();
-    }
-    paintCarmenLog(log, hotel);
-    const netPositive = isNetPositive(session());
-    const access = canAccessHotelRoom(session());
-    const req = getReservationRequirement(session());
-
-    return el("div", {}, [
-      banner("Front Desk — Clerk Carmen"),
-      chipLine(),
-      el("div", { className: "panel hotel-panel" }, [
-        el("p", { className: "subtitle", textContent: "\"Welcome back. Carmen at the desk — how can I comp you today?\"" }),
-        el("p", { className: "dim", textContent: `Conf ${hotel.reservationCode} · ${getRoomType(hotel).label} · ${req.label}` }),
-        access
-          ? el("p", {
-            className: "success",
-            textContent: hotel.reachedRoom
-              ? `Checked in — Room ${hotel.roomNumber}. Enter when you're ready.`
-              : `Key ready — Room ${hotel.roomNumber}. Find the hallway or skip to the door.`,
-          })
-          : el("p", { className: "warning", textContent: reservationStatusMessage(session()) }),
-        log,
-        el("ul", { className: "menu-list" }, [
-          menuBtn("Locate reservation (desk terminal)", () => {
-            carmenAction(log, () => {
-              const r = findReservationAtDesk(session());
-              grantRoomKeyIfReservationReady(session());
-              if (r.ok) {
-                return {
-                  ok: true,
-                  message: `${r.message}\nYour key is active. Take the hallway — or I can skip you to the door.`,
-                };
-              }
-              return r;
-            }, { notifyTitle: "Desk Check-In" });
-          }),
-          access && !hotel.reachedRoom
-            ? menuBtn("Find my room (hallway)", () => {
-                carmenAction(log, () => ({
-                  ok: true,
-                  message: `South? North? Trust the carpet — Room ${hotel.roomNumber} is waiting.`,
-                }), { navigate: () => pushView("hotel-hallway") });
-              })
-            : null,
-          access && hotel.roomKeyActive && !hotel.reachedRoom
-            ? menuBtn("Skip hallway — use key to door", () => {
-                carmenAction(log, () => useRoomKeyToDoor(session()), {
-                  navigate: () => pushView("hotel-room"),
-                });
-              })
-            : null,
-          access && hotel.reachedRoom
-            ? menuBtn("Enter your room", () => {
-                carmenAction(log, () => ({
-                  ok: true,
-                  message: `Enjoy Room ${hotel.roomNumber}. Don't tip the minibar.`,
-                }), { navigate: () => pushView("hotel-room") });
-              })
-            : null,
-          menuBtn("Settle overdue resort charges", () => {
-            carmenAction(log, () => {
-              const r = settleHotelOverdue(session());
-              if (r.ok) {
-                return { ok: true, message: `${r.message}\nBalance clear. The carpet forgives — mostly.` };
-              }
-              return r;
-            });
-          }),
-          menuBtn("Upgrade to Panorama Suite", () => {
-            carmenAction(log, () => {
-              const r = upgradeRoom(session(), "suite", tracker());
-              if (r.ok) {
-                return {
-                  ok: true,
-                  message: `${r.message}\nSuite keys reprinting… check your phone Room tab, then locate again.`,
-                };
-              }
-              return r;
-            }, { notifyTitle: "Suite Upgrade" });
-          }),
-          menuBtn("Upgrade to Chairman Penthouse", () => {
-            carmenAction(log, () => {
-              const r = upgradeRoom(session(), "penthouse", tracker());
-              if (r.ok) {
-                return {
-                  ok: true,
-                  message: `${r.message}\nPenthouse folio spun. Phone updated — locate again for the new door.`,
-                };
-              }
-              return r;
-            }, { notifyTitle: "Penthouse Upgrade" });
-          }),
-          menuBtn("Extend stay (+1 night)", () => {
-            carmenAction(log, () => extendStay(session(), 1, tracker()));
-          }),
-          menuBtn("Review folio (checkout preview)", () => {
-            carmenAction(log, () => {
-              const r = reviewFolio(session());
-              return {
-                ok: r.ok,
-                message: r.ok
-                  ? `${r.message}\nThat's the damage so far — sensors don't lie.`
-                  : (r.message || "Folio printer jammed. Try again."),
-              };
-            });
-          }),
-          menuBtn("Late checkout (+2 hours)", () => {
-            carmenAction(log, () => lateCheckout(session(), tracker()));
-          }),
-          menuBtn("Express checkout (Pearl+)", () => {
-            carmenAction(log, () => expressCheckout(session()));
-          }),
-          menuBtn("Standard checkout", () => {
-            carmenAction(log, () => checkoutStay(session()));
-          }),
-          hotel.nightsRemaining === 0
-            ? el("p", { className: "warning", textContent: "Last night — extend stay or check out before the carpet claims you." })
-            : null,
-          menuBtn("Guest Directory — sign the lobby book", () => {
-            carmenAction(log, () => ({
-              ok: true,
-              message: "Leather book, permanent ink — make it count.",
-            }), { navigate: () => pushView("hotel-guest-directory") });
-          }),
-          menuBtn("Resort dining — restaurants & capacity challenge", () => {
-            carmenAction(log, () => ({
-              ok: true,
-              message: "Three tables worth the reservation. Don't order the wine tower sober.",
-            }), { navigate: () => pushView("hotel-dining") });
-          }),
-          netPositive
-            ? el("p", { className: "dim", textContent: "Net-positive — paid upgrades available if comps are spent." })
-            : el("p", { className: "dim", textContent: "Unlock room comps via MGM Rewards tier play." }),
-          menuBtn("Back to hotel lobby", () => navigateTo("hotel-lobby"), true),
-        ].filter(Boolean)),
-      ]),
-    ]);
+  function takeWay(root, index) {
+    const from = hotel().hallwayProgress;
+    const result = hallwayChoice(session(), index);
+    persist();
+    sfx(result.success ? "door" : "error");
+    const moveOn = () => (result.done ? enterRoom() : render());
+    if (!result.success || reducedMotion()) { moveOn(); return; }
+    const spot = WAY_SPOTS[from]?.[index];
+    const art = root.querySelector(".scene__art");
+    art.style.transformOrigin = `${spot.x}% ${spot.y}%`;
+    art.classList.add("is-leaving");
+    setTimeout(() => { if (root.isConnected) moveOn(); }, 520);
   }
 
   function renderHotelHallway() {
-    const hotel = ensureHotel(session());
-    const log = el("div", { className: "log-area hotel-log" });
-    for (const line of hotel.hallwayLog.slice(-6)) {
-      log.appendChild(el("div", { className: "line dim", textContent: line }));
-    }
-
+    const h = hotel();
     if (!canAccessHotelRoom(session())) {
-      const msg = session().worldCycle?.roomEvicted || hotel.roomEvicted
-        ? "Room locked — settle overdue charges at the front desk or win on the casino floor."
-        : reservationStatusMessage(session());
-      return el("div", {}, [
-        banner("Hotel Hallways"),
-        el("div", { className: "panel" }, [
-          el("p", { className: "error", textContent: msg }),
-          el("div", { className: "action-bar" }, [
-            el("button", { className: "btn primary", textContent: "Front Desk — Clerk Carmen", onclick: () => pushView("hotel-front-desk") }),
-            el("button", { className: "btn", textContent: "Back", onclick: goBack }),
-          ]),
-        ]),
-      ]);
+      return closedDoor("The elevators need a key", h.roomEvicted ? "Your room is locked until the overdue bill is settled." : reservationStatusMessage(session()));
     }
-
-    if (hotel.reachedRoom) {
-      return el("div", {}, [
-        banner("Your Door"),
-        el("div", { className: "panel" }, [
-          el("p", { className: "success", textContent: `Room ${hotel.roomNumber}. The key card works. Eventually.` }),
-          el("div", { className: "action-bar" }, [
-            el("button", { className: "btn primary", textContent: "Enter room", onclick: () => pushView("hotel-room") }),
-            el("button", { className: "btn", textContent: "Back", onclick: goBack }),
-          ]),
-        ]),
-      ]);
-    }
-
     grantRoomKeyIfReservationReady(session());
-    const beat = currentHallwayBeat(session());
-    const choiceItems = beat
-      ? beat.choices(hotel).map((c, i) => menuBtn(c.label, () => {
-          const res = hallwayChoice(session(), i);
-          if (res.quip) {
-            log.appendChild(el("div", { className: `line ${res.success ? "success" : "dim"}`, textContent: res.quip }));
-          }
-          persist();
-          if (res.done) pushView("hotel-room");
-          else render();
-        }))
-      : [];
-
-    return el("div", {}, [
-      banner("Hotel Hallways"),
-      chipLine(),
-      el("div", { className: "panel hotel-panel" }, [
-        el("p", { className: "subtitle", textContent: beat?.text ?? "You wander." }),
-        el("p", {
-          className: "dim",
-          textContent: hotel.roomKeyActive
-            ? `Key active for Room ${hotel.roomNumber} — wrong turns are free comedy.`
-            : reservationStatusMessage(session()),
+    if (h.reachedRoom) {
+      return el("div", { className: "resort" }, [
+        heading(`Room ${h.roomNumber}`, "The light goes green on the first try."),
+        scene(roomDoor(h.roomNumber), { label: "Your door", spots: [{ label: "Open the door", x: 50, y: 66, run: enterRoom }] }),
+        choices([{ label: "Enter your room", run: enterRoom }], back("Back to hotel lobby", "hotel-lobby")),
+      ]);
+    }
+    return paneScreen(ctx.runtime, "hotel-hallway", (pane) => {
+      const root = el("div", { className: "resort" }, [
+        heading("Find your room"), chipLine(),
+        pane(() => {
+          const beat = currentHallwayBeat(session());
+          const ways = beat.choices(hotel());
+          const step = hotel().hallwayProgress;
+          return [
+            scene(wayUp(step, hotel()), {
+              label: `Step ${step + 1} of ${HALLWAY_LENGTH}`,
+              spots: ways.map((way, i) => ({ label: way.label, ...WAY_SPOTS[step][i], run: () => takeWay(root, i) })),
+            }),
+            el("ol", { className: "steps", "aria-label": `Step ${step + 1} of ${HALLWAY_LENGTH}` }, Array.from({ length: HALLWAY_LENGTH }, (_, i) => el("li", { className: i < step ? "is-done" : i === step ? "is-now" : "" }))),
+            el("p", { className: "scene-text", textContent: beat.text }),
+            outcomeNote(hotel().hallwayNote ? { ok: hotel().hallwayNote.ok, message: hotel().hallwayNote.text } : null, `Your key says ${hotel().wing} tower, floor ${hotel().floor}, room ${hotel().roomNumber}.`),
+            choices([
+              ...ways.map((way, i) => ({ label: way.label, run: () => takeWay(root, i) })),
+              { label: "Skip the walk", note: "Use your key and go straight to the door.", run: skipToDoor },
+              step > 0 ? { label: "Start again from the lobby", run: () => { resetHallway(session()); persist(); render(); } } : null,
+            ], back("Back to hotel lobby", "hotel-lobby")),
+          ];
         }),
-        log,
-        el("ul", { className: "menu-list" }, [
-          ...choiceItems,
-          hotel.roomKeyActive
-            ? menuBtn("Use key — skip to door", () => {
-                const r = useRoomKeyToDoor(session());
-                showStatus(r.message, r.ok ? "success" : "error");
-                persist();
-                if (r.ok) pushView("hotel-room");
-                else render();
-              })
-            : null,
-          menuBtn("Start over (lobby elevator)", () => { resetHallway(session()); persist(); render(); }),
-          menuBtn("Back", goBack, true),
-        ].filter(Boolean)),
-      ]),
+      ]);
+      return root;
+    });
+  }
+
+  /* ── Guest book ─────────────────────────────────────────────────────── */
+
+  function guestEntry(guest) {
+    return el("li", {}, [
+      el("strong", { textContent: guest.name }),
+      el("time", { textContent: formatSignedAt(guest.signedAt) }),
+      guest.note ? el("p", { textContent: guest.note }) : null,
     ]);
   }
 
-  function renderGuestDirectoryPanel(container, { showSignForm = true } = {}) {
-    container.replaceChildren(el("p", { className: "dim", textContent: "Opening the guest book…" }));
-    Promise.all([loadGuestRegistry(), listAllGuests()]).then(([registry, guests]) => {
-      container.replaceChildren();
-      container.appendChild(el("p", { className: "subtitle", textContent: registry.title }));
-      if (registry.subtitle) {
-        container.appendChild(el("p", { className: "dim guest-directory-intro", textContent: registry.subtitle }));
-      }
-      container.appendChild(el("p", {
-        className: "dim guest-directory-count",
-        textContent: `${guests.length} signature${guests.length === 1 ? "" : "s"} on record — past guests remain visible to everyone.`,
-      }));
+  function signForm(onSigned) {
+    const name = session().playerName?.trim() || "Guest";
+    if (hasSigned(name)) return el("p", { className: "guest-book__done", textContent: `${name}, your signature is in the book. It stays there.` });
+    const field = (id, label, attrs) => {
+      const input = el("input", { id, type: "text", ...attrs });
+      return { input, row: el("div", { className: "form-row" }, [el("label", { for: id, textContent: label }), input]) };
+    };
+    const who = field("guest-book-name", "Your name", { maxLength: 64, value: name, autocomplete: "off" });
+    const note = field("guest-book-note", "A note, if you like", { maxLength: 160, placeholder: "What brought you here?", autocomplete: "off" });
+    const problem = el("p", { className: "error", role: "alert" });
+    return el("form", {
+      onsubmit: (e) => {
+        e.preventDefault();
+        const result = signGuestDirectory(who.input.value, note.input.value);
+        if (!result.ok) { problem.textContent = result.message; return; }
+        sfx("unlock");
+        onSigned();
+      },
+    }, [who.row, note.row, problem, el("button", { type: "submit", className: "btn primary", textContent: "Sign the book" })]);
+  }
 
-      const list = el("ol", { className: "guest-directory-list" });
-      for (const guest of guests) {
-        list.appendChild(el("li", { className: "guest-directory-entry" + (guest.seed ? " seed" : "") }, [
-          el("span", { className: "guest-directory-name", textContent: guest.name }),
-          el("span", { className: "guest-directory-date dim", textContent: formatSignedAt(guest.signedAt) }),
-          guest.note ? el("p", { className: "guest-directory-note dim", textContent: guest.note }) : null,
-        ].filter(Boolean)));
-      }
-      container.appendChild(list);
-
-      if (showSignForm) {
-        const playerName = session().playerName?.trim() || "Guest";
-        const alreadySigned = hasSigned(playerName);
-        const form = el("div", { className: "guest-directory-sign" });
-        form.appendChild(el("p", { className: "subtitle", textContent: "Sign the guest book" }));
-        const nameInput = el("input", {
-          className: "guest-directory-input",
-          type: "text",
-          maxLength: 64,
-          value: playerName,
-          placeholder: "Your name",
-          disabled: alreadySigned,
-        });
-        const noteInput = el("input", {
-          className: "guest-directory-input",
-          type: "text",
-          maxLength: 160,
-          placeholder: "Optional note (room, occasion, etc.)",
-          disabled: alreadySigned,
-        });
-        const feedback = el("div", { className: "log-area guest-directory-feedback" });
-        const signBtn = el("button", {
-          className: "btn primary",
-          textContent: alreadySigned ? "Already signed" : "Sign guest book",
-          disabled: alreadySigned,
-          onclick: () => {
-            feedback.replaceChildren();
-            const result = signGuestDirectory(nameInput.value, noteInput.value);
-            if (!result.ok) {
-              feedback.appendChild(el("div", { className: "line error", textContent: result.message }));
-              return;
-            }
-            feedback.appendChild(el("div", {
-              className: "line success",
-              textContent: `${result.entry.name} signed the guest directory.`,
-            }));
-            renderGuestDirectoryPanel(container, { showSignForm: true });
-          },
-        });
-        form.appendChild(nameInput);
-        form.appendChild(noteInput);
-        form.appendChild(signBtn);
-        form.appendChild(feedback);
-        if (alreadySigned) {
-          form.appendChild(el("p", {
-            className: "dim",
-            textContent: `"${playerName}" is already in the directory. Every past signature stays on the list.`,
-          }));
-        }
-        container.appendChild(form);
-      }
-    }).catch(() => {
-      container.replaceChildren(el("p", { className: "error", textContent: "Could not load the guest directory." }));
-    });
+  async function openGuestBook(book) {
+    try {
+      const [registry, guests] = await Promise.all([loadGuestRegistry(), listAllGuests()]);
+      book.replaceChildren(
+        el("div", { className: "guest-book__page" }, [
+          el("h2", { textContent: registry.title }), registry.subtitle ? el("p", { textContent: registry.subtitle }) : null,
+          signForm(() => openGuestBook(book)),
+        ]),
+        el("div", { className: "guest-book__page" }, [
+          el("h2", { textContent: `${guests.length} ${guests.length === 1 ? "signature" : "signatures"}` }),
+          el("ol", {}, guests.map(guestEntry)),
+        ]),
+      );
+    } catch {
+      book.replaceChildren(el("p", { className: "guest-book__page", textContent: "The guest book is out being rebound. Try again in a moment." }));
+    }
   }
 
   function renderHotelGuestDirectory() {
-    const book = el("div", { className: "guest-directory-book" });
-    renderGuestDirectoryPanel(book);
-    return el("div", {}, [
-      banner("Guest Directory"),
-      chipLine(),
-      el("div", { className: "panel hotel-panel guest-directory-panel" }, [
-        el("p", { className: "dim", textContent: "Leather-bound lobby guest book — hardcoded roster plus every visitor signature." }),
-        book,
-        el("ul", { className: "menu-list" }, [
-          menuBtn("Back to hotel lobby", () => navigateTo("hotel-lobby"), true),
-        ]),
-      ]),
+    const book = el("div", { className: "guest-book" }, [el("p", { className: "guest-book__page", textContent: "Opening the guest book." })]);
+    openGuestBook(book);
+    return el("div", { className: "resort" }, [
+      heading("Guest directory", "A leather book in the lobby. Anyone who signs stays in it."), chipLine(), book,
+      choices([], back("Back to hotel lobby", "hotel-lobby")),
     ]);
   }
 
-  function renderAmenityLog(log, result) {
-    for (const line of result.message.split("\n")) {
-      log.appendChild(el("div", { className: `line ${result.ok ? "success" : "error"}`, textContent: line }));
+  /* ── Your room ──────────────────────────────────────────────────────── */
+
+  /** The last thing that happened with each amenity, kept until the next one. */
+  const said = () => (ctx.runtime.roomSaid ??= {});
+
+  function settle(spot, result, title) {
+    said()[spot] = result;
+    if (result.ok) notify(title, result.title ?? result.message);
+    sfx(result.ok ? "register" : "error");
+    announceStories(result);
+    signWhenEveryStoryFound();
+    persist();
+    render();
+  }
+
+  function signWhenEveryStoryFound() {
+    if (ensureRoomAmenities(hotel()).unlockedEvents.length < Object.keys(ROOM_EVENTS).length) return;
+    const entry = maybeAutoSignGuestBook(session(), session().playerName?.trim() || "Guest");
+    if (entry && !hasSigned(entry.name)) signGuestDirectory(entry.name, entry.note);
+  }
+
+  function openBalcony() {
+    const overlay = ctx.balconySmokeOverlay;
+    if (!overlay) { showStatus("The balcony door is stuck. Try again in a moment.", "error"); return; }
+    overlay.setSession(session());
+    overlay.open({ recordDecision: true });
+  }
+
+  const inRoom = () => canAccessHotelRoom(session()) && hotel().reachedRoom;
+
+  function lockedRoom() {
+    const h = hotel();
+    if (!canAccessHotelRoom(session())) {
+      h.reachedRoom = false;
+      return closedDoor(getRoomType(h).label, h.roomEvicted ? "Your room is locked until the overdue bill is settled." : reservationStatusMessage(session()));
     }
+    return closedDoor(getRoomType(h).label, "Take the elevator up to your door first.");
   }
 
-  function renderHotelRoom() {
-    const hotel = ensureHotel(session());
-    grantRoomKeyIfReservationReady(session());
-    const room = getRoomType(hotel);
-    ensureRoomAmenities(hotel);
-    const unlocked = getUnlockedEvents(hotel);
-    const summary = getRoomAmenitiesSummary(hotel);
-    const time = getSessionResortPhase(session());
-    const timeClass = `hotel-room-view resort-time-${time.slot}`;
+  /** A screen inside the room; it sends you downstairs when the key stops working. */
+  const roomScreen = (view, build) => () => (inRoom() ? paneScreen(ctx.runtime, view, build) : lockedRoom());
 
-    if (!canAccessHotelRoom(session()) || !hotel.reachedRoom) {
-      const msg = !canAccessHotelRoom(session())
-        ? (session().worldCycle?.roomEvicted || hotel.roomEvicted
-          ? "Room locked — settle overdue charges at the front desk."
-          : reservationStatusMessage(session()))
-        : "Complete the hallway to reach your room door first.";
-      if (!canAccessHotelRoom(session()) && hotel.reachedRoom) {
-        hotel.reachedRoom = false;
-      }
-      return el("div", {}, [
-        banner(room.label),
-        el("div", { className: "panel" }, [
-          el("p", { className: "error", textContent: msg }),
-          el("div", { className: "action-bar" }, [
-            el("button", { className: "btn primary", textContent: "Hotel lobby", onclick: () => navigateTo("hotel-lobby") }),
-            el("button", { className: "btn", textContent: "Front Desk", onclick: () => navigateTo("hotel-front-desk") }),
-            el("button", { className: "btn", textContent: "Back", onclick: goBack }),
-          ]),
-        ]),
-      ]);
-    }
-
-    if (unlocked.length >= Object.keys(ROOM_EVENTS).length) {
-      const auto = maybeAutoSignGuestBook(session(), session().playerName?.trim() || "Guest");
-      if (auto && !hasSigned(auto.name)) {
-        signGuestDirectory(auto.name, auto.note);
-      }
-    }
-
-    return el("div", {}, [
-      banner(room.label),
-      chipLine(),
-      el("div", { className: `panel hotel-panel hotel-room-view ${timeClass}` }, [
-        el("p", { className: "subtitle", textContent: `Room ${hotel.roomNumber} · Floor ${hotel.floor}` }),
-        el("p", { textContent: room.description }),
-        el("p", { className: "dim", textContent: `${hotel.nightsRemaining} night(s) remaining · ${time.label}` }),
-        hotel.nightsRemaining === 0
-          ? el("p", { className: "warning", textContent: "Checkout day — Carmen awaits at the front desk." })
-          : null,
-        el("p", { className: "room-amenities-summary dim", textContent: summary }),
-        renderWorldCycleBanner(),
-        renderRoomSchematic(schematicZoneView),
-        unlocked.length
-          ? el("div", { className: "room-events-unlocked" }, [
-              el("p", { className: "subtitle", textContent: "Unlocked events" }),
-              el("ul", { className: "room-events-list" },
-                unlocked.map((evt) => el("li", { textContent: `${evt.label} — ${evt.narrative}` }))),
-            ])
-          : el("p", { className: "dim", textContent: "Mix TV, minibar, phone calls, and bad decisions to unlock Vegas vignettes." }),
-        renderResortCompletionPanel(),
-        el("ul", { className: "menu-list" }, [
-          menuBtn("TV — aquarium channel & resort loops", () => pushView("hotel-room-tv")),
-          menuBtn("Minibar — sensor-enabled debauchery", () => pushView("hotel-room-minibar")),
-          menuBtn("Room phone — unlimited foreign calls", () => pushView("hotel-room-phone")),
-          menuBtn("Room decisions — balcony, DND, room service", () => pushView("hotel-room-decisions")),
-          menuBtn("Event log — your Vegas highlight reel", () => pushView("hotel-room-events")),
-          menuBtn("Guest Directory — bedside guest book", () => pushView("hotel-guest-directory")),
-          menuBtn("Checkout — front desk folio", () => navigateTo("hotel-front-desk")),
-          menuBtn("Return to casino floor", () => viewToHub(ctx)),
-          menuBtn("Hotel lobby", () => navigateTo("hotel-lobby"), true),
-        ]),
-      ]),
-    ]);
+  function displayShelf() {
+    const items = ensureAmenities(session()).display;
+    if (!items.length) return null;
+    return el("div", { className: "room-shelf", "aria-label": `On show: ${items.map((id) => itemDetails(id).name).join(", ")}` },
+      items.map((id) => el("span", { title: itemDetails(id).name, innerHTML: productArt(itemDetails(id)) })));
   }
 
-  function renderHotelRoomTv() {
-    const hotel = ensureHotel(session());
-    const ra = ensureRoomAmenities(hotel);
-    const log = el("div", { className: "log-area hotel-log tv-glow" });
-    const channels = filterTvChannels(session(), hotel);
-
-    const channelButtons = channels.map((ch) =>
-      menuBtn(ch.label, () => {
-        const res = tuneTvChannel(session(), ch.id);
-        log.replaceChildren();
-        renderAmenityLog(log, res);
-        tracker()?.pushNotification("In-Room TV", ch.label);
-        persist();
-      }),
-    );
-
-    return el("div", {}, [
-      banner("In-Room TV"),
-      chipLine(),
-      el("div", { className: "panel hotel-panel hotel-room-view tv-glow" }, [
-        el("p", { className: "subtitle", textContent: "Resort channels — aquarium cam is channel 47" }),
-        ra.tvChannel
-          ? el("p", { className: "dim", textContent: `Now playing: ${channels.find((c) => c.id === ra.tvChannel)?.label ?? ra.tvChannel}` })
-          : null,
-        log,
-        el("ul", { className: "menu-list" }, [
-          ...channelButtons,
-          menuBtn("Back to room", () => navigateTo("hotel-room"), true),
-        ]),
-      ]),
-    ]);
-  }
-
-  function renderHotelRoomMinibar() {
-    const hotel = ensureHotel(session());
-    const ra = ensureRoomAmenities(hotel);
-    const log = el("div", { className: "log-area hotel-log minibar-neon" });
-    const nudge = conciergeMinibarNudge(session());
-
-    const itemButtons = filterMinibarItems(session(), hotel).map((item) =>
-      menuBtn(`${item.label} — $${item.price}`, () => {
-        const res = purchaseMinibarItem(session(), item.id);
-        log.replaceChildren();
-        renderAmenityLog(log, res);
-        if (res.ok) tracker()?.pushNotification("Minibar", item.label);
-        if (res.message) showStatus(res.message.split("\n")[0], res.ok ? "success" : "error");
-        persist();
-        render();
-      }),
-    );
-
-    return el("div", {}, [
-      statusBanner(),
-      banner("Minibar"),
-      chipLine(),
-      el("div", { className: "panel hotel-panel hotel-room-view minibar-neon" }, [
-        el("p", { className: "subtitle", textContent: "Everything costs triple. The sensor never sleeps." }),
-        el("p", { className: "dim concierge-nudge", textContent: nudge.message }),
-        ra.minibarTab > 0
-          ? el("p", { className: "warning", textContent: `Running tab: $${ra.minibarTab.toLocaleString()}` })
-          : el("p", { className: "dim", textContent: "The minibar hums. Judgment included." }),
-        log,
-        el("ul", { className: "menu-list" }, [
-          ...itemButtons,
-          menuBtn("Back to room", () => navigateTo("hotel-room"), true),
-        ]),
-      ]),
-    ]);
-  }
-
-  function renderHotelRoomPhone() {
-    const hotel = ensureHotel(session());
-    const ra = ensureRoomAmenities(hotel);
-    const log = el("div", { className: "log-area hotel-log" });
-    const calls = filterPhoneCalls(session(), hotel);
-
-    // The overworld host has no Strip dispatch screen; keep the guest in the
-    // room with a visible note instead of navigating to a missing view.
-    function openStripLimoDispatch() {
-      if (typeof ctx.hasView === "function" && !ctx.hasView("strip-limo")) {
-        showStatus("Private driver on file. Strip rides are booked from the web terminal.", "success");
-        persist();
-        return;
-      }
-      showStatus("Private driver standing by — opening Strip limo dispatch.", "success");
-      pushView("strip-limo");
-    }
-
-    const callButtons = calls.map((call) =>
-      menuBtn(call.label, () => {
-        const res = makePhoneCall(session(), call.id);
-        log.replaceChildren();
-        renderAmenityLog(log, res);
-        tracker()?.pushNotification("Room Phone", call.destination);
-        persist();
-        if (res.openLimoDispatch) {
-          openStripLimoDispatch();
-        }
-        if (res.openGentlemansClub) {
-          showStatus("Velvet rope noted — opening The Velvet Ledger.", "success");
-          pushView("gentlemans-club");
-        }
-      }),
-    );
-
-    return el("div", {}, [
-      banner("Room Phone"),
-      chipLine(),
-      el("div", { className: "panel hotel-panel hotel-room-view" }, [
-        statusBanner(),
-        el("p", { className: "subtitle", textContent: "Unlimited foreign calls — Mandalay Bay absorbs the guilt" }),
-        el("p", { className: "dim", textContent: "House of Blues, spa, Foundation Room, Delano, limo desk, Velvet Ledger — dial the Strip." }),
-        ra.phoneCalls.length
-          ? el("p", { className: "dim", textContent: `${ra.phoneCalls.length} call(s) on this stay.` })
-          : null,
-        log,
-        el("ul", { className: "menu-list" }, [
-          ...callButtons,
-          ra.phoneCalls.includes("limo_service")
-            ? menuBtn("Open Strip limo dispatch", () => openStripLimoDispatch())
-            : null,
-          ra.phoneCalls.includes("gentlemans_club")
-            ? menuBtn("Enter Gentleman's Club — Velvet Ledger", () => pushView("gentlemans-club"))
-            : null,
-          menuBtn("Back to room", () => navigateTo("hotel-room"), true),
-        ].filter(Boolean)),
-      ]),
-    ]);
-  }
-
-  function renderHotelRoomDecisions() {
-    const hotel = ensureHotel(session());
-    const log = el("div", { className: "log-area hotel-log" });
-    const decisions = filterRoomDecisions(session(), hotel);
-    const hasBalcony = hotel.reachedRoom;
-
-    const decisionButtons = decisions.map((dec) => {
-      const priceTag = dec.price ? ` — $${dec.price}` : "";
-      return menuBtn(`${dec.label}${priceTag}`, () => {
-        if (dec.id === "balcony_smoke_pov" || dec.id === "balcony") {
-          if (openBalconySmokePov({ recordDecision: true })) return;
-        }
-        const res = makeRoomDecision(session(), dec.id);
-        log.replaceChildren();
-        renderAmenityLog(log, res);
-        if (res.message) showStatus(res.message.split("\n")[0], res.ok ? "success" : "error");
-        persist();
-        render();
-      });
+  function drawRoom() {
+    const h = hotel();
+    const ra = ensureRoomAmenities(h);
+    const cycle = getWorldCycleSummary(session());
+    return scene(roomScene({ type: h.roomType, phase: cycle.phase.id, channel: ra.tvChannel, tray: h.stay.service > 0, wake: ra.wakeUpScheduled }), {
+      label: `Your ${getRoomType(h).label}`,
+      className: "scene--room",
+      layers: [displayShelf()].filter(Boolean),
+      spots: [
+        { label: "Balcony", x: 46, y: 15, run: openBalcony },
+        { label: "Television", x: 79, y: 50, run: () => pushView("hotel-room-tv") },
+        { label: "Minibar", x: 86, y: 82, run: () => pushView("hotel-room-minibar") },
+        { label: "Room service", x: 60.5, y: 92, run: () => pushView("hotel-room-service") },
+        { label: "Phone", x: 21, y: 74, run: () => pushView("hotel-room-phone") },
+        { label: "Around the room", x: 39, y: 78, run: () => pushView("hotel-room-decisions") },
+        { label: "Your things", x: 8, y: 26, run: () => pushView("mall-bag") },
+      ],
     });
+  }
 
-    return el("div", {}, [
-      statusBanner(),
-      banner("Room Decisions"),
-      chipLine(),
-      el("div", { className: "panel hotel-panel hotel-room-view" }, [
-        el("p", { className: "subtitle", textContent: "Small choices. Large room charges." }),
-        hotel.roomType === "penthouse"
-          ? el("p", { className: "dim", textContent: "Penthouse perks: telescope, butler, Foundation access, Strip POV balcony." })
-          : hotel.roomType === "suite"
-            ? el("p", { className: "dim", textContent: "Suite living room and Strip POV balcony smoke break available." })
-            : el("p", { className: "dim", textContent: "Balcony smoke-break POV available — the Strip is right there." }),
-        log,
-        el("ul", { className: "menu-list" }, [
-          ...decisionButtons,
-          hasBalcony
-            ? menuBtn("Open balcony smoke-break POV", () => {
-                openBalconySmokePov({ recordDecision: true });
-              })
-            : null,
-          menuBtn("Trigger wake-up call now", () => {
-            appendResult(log, triggerWakeUpCall(session()));
-            persist();
-          }),
-          menuBtn("Back to room", () => navigateTo("hotel-room"), true),
-        ].filter(Boolean)),
+  function storiesPanel() {
+    const found = getUnlockedEvents(hotel());
+    const total = Object.keys(ROOM_EVENTS).length;
+    const last = found.at(-1);
+    return el("section", { className: "panel" }, [
+      el("h2", { textContent: "Room stories" }),
+      el("div", { className: "meter", style: `--v:${(found.length / total) * 100}%` }, [el("i")]),
+      el("p", { className: "dim", textContent: `${found.length} of ${total} found. Mix channels, calls and the minibar and see what happens.` }),
+      last ? el("p", {}, [el("strong", { textContent: `${last.label}. ` }), last.narrative]) : null,
+    ]);
+  }
+
+  const renderHotelRoom = roomScreen("hotel-room", (pane) => el("div", { className: "resort" }, [
+    pane(() => heading(getRoomType(hotel()).label, `Room ${hotel().roomNumber}, floor ${hotel().floor}. ${getRoomType(hotel()).description}`)),
+    chipLine(),
+    pane(drawRoom),
+    pane(stayFacts),
+    el("div", { className: "room-columns" }, [
+      pane(() => choices([
+        { label: "TV channels", note: "Resort loops and the shark cam", run: () => pushView("hotel-room-tv") },
+        { label: "Minibar", note: "The sensor never sleeps", run: () => pushView("hotel-room-minibar") },
+        { label: "Room service menu", note: "Food that clears your head", run: () => pushView("hotel-room-service") },
+        { label: "Room phone", note: "Free calls, anywhere", run: () => pushView("hotel-room-phone") },
+        { label: "Around the room", note: "The sign, the tip, the wake-up call", run: () => pushView("hotel-room-decisions") },
+        { label: "Step onto the balcony", note: "A smoke break above the Strip", run: openBalcony },
+        { label: "Story album", run: () => pushView("hotel-room-events") },
+        { label: "Check out or add a night", note: "Front desk", run: () => navigateTo("hotel-front-desk") },
+        { label: "Return to casino floor", run: () => viewToHub(ctx) },
+      ], back("Hotel lobby", "hotel-lobby"))),
+      pane(storiesPanel),
+    ]),
+  ]));
+
+  const BACK_TO_ROOM = back("Back to room", "hotel-room");
+
+  const renderHotelRoomTv = roomScreen("hotel-room-tv", (pane) => el("div", { className: "resort" }, [
+    heading("Television"), chipLine(),
+    el("div", { className: "tv" }, [
+      pane(() => {
+        const channel = TV_CHANNELS[ensureRoomAmenities(hotel()).tvChannel];
+        return el("div", { className: `tv__set${channel ? "" : " is-off"}` }, [
+          el("div", { className: "tv__picture", innerHTML: tvPicture(channel?.id) }),
+          el("div", { className: "tv__caption", role: "status" }, channel
+            ? [el("strong", { textContent: `Now playing. ${channel.label}` }), el("p", { textContent: `${channel.description} ${channel.flavor}` })]
+            : [el("strong", { textContent: "The television is off" }), el("p", { textContent: "Pick a channel. Channel 47 is the shark tank." })]),
+        ]);
+      }),
+      pane(() => {
+        const ra = ensureRoomAmenities(hotel());
+        return choices(Object.values(TV_CHANNELS).map((channel) => {
+          const gate = amenityGate(session(), channel);
+          return {
+            label: channel.label, disabled: Boolean(gate), note: gate ?? (ra.tvChannel === channel.id ? "On now" : ra.channelsWatched.includes(channel.id) ? "Watched" : ""),
+            run: () => settle("tv", { ...tuneTvChannel(session(), channel.id), title: channel.label }, "In-room television"),
+          };
+        }), BACK_TO_ROOM);
+      }),
+    ]),
+  ]));
+
+  function goodsCard({ art, name, text, price, list, disabled, tag, action, run }) {
+    return el("li", { className: "goods" }, [
+      el("div", { className: "goods__art", innerHTML: art }),
+      el("div", { className: "goods__body" }, [
+        el("h3", { textContent: name }), el("p", { textContent: text }),
+        tag ? el("p", { className: "goods__tag", textContent: tag }) : null,
+      ]),
+      el("div", { className: "goods__buy" }, [
+        priceTag(price, list),
+        el("button", { type: "button", className: "btn small", disabled, textContent: action, "aria-label": `${action}: ${name}`, "data-label": name, onclick: run }),
       ]),
     ]);
   }
 
-  function renderHotelRoomEvents() {
-    const hotel = ensureHotel(session());
-    const ra = ensureRoomAmenities(hotel);
-    const unlocked = getUnlockedEvents(hotel);
-    const locked = Object.values(ROOM_EVENTS).filter((e) => !ra.unlockedEvents.includes(e.id));
+  const renderHotelRoomMinibar = roomScreen("hotel-room-minibar", (pane) => el("div", { className: "resort" }, [
+    heading("Minibar", "Everything costs triple, and the shelf knows when you lift something."), chipLine(),
+    pane(() => outcomeNote(said().minibar, "The fridge hums. Everything goes on your folio.")),
+    pane(() => {
+      const taken = ensureRoomAmenities(hotel()).minibarPurchases;
+      return el("ul", { className: "goods-grid is-fridge" }, Object.values(MINIBAR_ITEMS).map((item) => {
+        const gate = amenityGate(session(), item);
+        const count = taken.filter((id) => id === item.id).length;
+        return goodsCard({
+          art: snackArt(item.id), name: item.label, text: gate ?? item.flavor, price: minibarPrice(session(), item), list: item.price,
+          disabled: Boolean(gate), tag: count ? `Taken ${count === 1 ? "once" : `${count} times`}` : null, action: item.id === "stare_at_minibar" ? "Look" : "Take",
+          run: () => settle("minibar", purchaseMinibarItem(session(), item.id), "Minibar"),
+        });
+      }));
+    }),
+    pane(() => el("p", { className: "dim", textContent: ensureRoomAmenities(hotel()).minibarTab ? `On this stay's folio from the minibar: ${fmtChips(ensureRoomAmenities(hotel()).minibarTab)}.` : "Nothing on the tab yet." })),
+    choices([], BACK_TO_ROOM),
+  ]));
 
-    return el("div", {}, [
-      banner("Vegas Event Log"),
-      chipLine(),
-      el("div", { className: "panel hotel-panel hotel-room-view" }, [
-        el("p", { className: "subtitle", textContent: "Unlockable vignettes from your in-room debauchery" }),
-        unlocked.length
-          ? el("div", { className: "room-events-unlocked" }, [
-              el("p", { className: "success", textContent: `${unlocked.length} unlocked` }),
-              el("ul", { className: "room-events-list" },
-                unlocked.map((evt) => el("li", {}, [
-                  el("strong", { textContent: evt.label }),
-                  el("span", { textContent: ` — ${evt.narrative}` }),
-                ]))),
-            ])
-          : el("p", { className: "dim", textContent: "Nothing unlocked yet. The sharks are waiting." }),
-        locked.length
-          ? el("div", { className: "room-events-locked" }, [
-              el("p", { className: "dim", textContent: "Still on the table:" }),
-              el("ul", { className: "room-events-list dim" },
-                locked.map((evt) => el("li", {}, [
-                  el("strong", { textContent: evt.label }),
-                  el("span", { className: "event-hint", textContent: ` — ${getEventHint(evt.id)}` }),
-                ]))),
-            ])
-          : null,
-        el("ul", { className: "menu-list" }, [
-          menuBtn("Back to room", () => navigateTo("hotel-room"), true),
-        ]),
-      ]),
-    ]);
+  const renderHotelRoomService = roomScreen("hotel-room-service", (pane) => el("div", { className: "resort" }, [
+    heading("Room service", "Food takes the edge off a long night. The heavier the plate, the clearer your head."), chipLine(),
+    pane(() => outcomeNote(said().service, "The kitchen answers on the first ring.")),
+    pane(() => {
+      const tried = ensureRoomAmenities(hotel()).dishes;
+      return el("ul", { className: "goods-grid" }, Object.values(ROOM_SERVICE_MENU).map((dish) => goodsCard({
+        art: dishArt(dish.id), name: dish.label, text: dish.flavor, price: servicePrice(session(), dish), list: dish.price,
+        tag: `Clears your head by ${dish.sober} points${tried.includes(dish.id) ? ". Tried" : ""}`, action: "Order",
+        run: () => settle("service", orderRoomService(session(), dish.id), "Room service"),
+      })));
+    }),
+    choices([], BACK_TO_ROOM),
+  ]));
+
+  // The overworld host has no Strip dispatch screen, so the guest stays by the phone there.
+  function openStripLimoDispatch() {
+    if (typeof ctx.hasView === "function" && !ctx.hasView("strip-limo")) {
+      showStatus("Private driver on file. Strip rides leave from the casino lobby.");
+      return;
+    }
+    pushView("strip-limo");
   }
 
-  function renderHotelDining() {
-    const summary = diningApi.diningSummary(session());
-    const gate = diningApi.canEnterDining(session());
+  function dial(call) {
+    const result = makePhoneCall(session(), call.id);
+    settle("phone", result, "Room phone");
+    if (result.openLimoDispatch) openStripLimoDispatch();
+    if (result.openGentlemansClub) pushView("gentlemans-club");
+  }
 
-    return el("div", {}, [
-      banner("Resort Dining — Clerk Carmen Recommends"),
-      chipLine(),
-      el("div", { className: "panel hotel-panel" }, [
-        el("p", { className: "subtitle", textContent: "\"Three tables you actually need a reservation for — and a stomach of steel.\"" }),
-        el("p", {
-          className: "dim",
-          textContent: "Order food and drinks in the dining overlay. Pace yourself. The more you pour, the stranger the company.",
+  const renderHotelRoomPhone = roomScreen("hotel-room-phone", (pane) => el("div", { className: "resort" }, [
+    heading("Room phone", "Calls are free. The hotel would rather you were up here than unsupervised."), chipLine(),
+    pane(statusBanner),
+    pane(() => outcomeNote(said().phone, "You have a dial tone and a laminated card of numbers.")),
+    pane(() => {
+      const made = ensureRoomAmenities(hotel()).phoneCalls;
+      return choices([
+        ...Object.values(PHONE_CALLS).map((call) => {
+          const gate = amenityGate(session(), call);
+          return { label: call.label, note: gate ?? (made.includes(call.id) ? "Called" : ""), disabled: Boolean(gate), run: () => dial(call) };
         }),
-        el("p", {
-          className: "dim",
-          textContent: `Your dining ledger — ${summary.visits} visits · ${summary.lifetimeCourses} courses · ${summary.eggs}/${summary.eggTotal} eggs`,
-        }),
-        !gate.ok
-          ? el("p", { className: "warning", textContent: gate.message })
-          : null,
-        el("div", { className: "dining-grid" },
-          diningApi.DINING_VENUES.map((r) =>
-            el("div", { className: "dining-card" }, [
-              el("div", { className: "dining-card-header" }, [
-                el("span", { className: "dining-icon", textContent: r.icon }),
-                el("div", {}, [
-                  el("strong", { textContent: r.name }),
-                  el("span", { className: "dim", textContent: ` — ${r.chef}` }),
-                ]),
-                el("span", { className: "dining-price dim", textContent: r.priceRange }),
-              ]),
-              el("p", { className: "dim", textContent: `${r.type} · ${r.hours}` }),
-              el("p", { textContent: r.description }),
-              el("p", { className: "dim", textContent: `📍 ${r.location}` }),
-              el("div", { className: "action-bar" }, [
-                el("button", {
-                  className: "btn primary",
-                  textContent: `Dine at ${r.name}`,
-                  disabled: !gate.ok,
-                  onclick: () => openDining(r.id),
-                }),
-              ]),
-            ])
-          )
-        ),
-        el("ul", { className: "menu-list" }, [
-          menuBtn("Open dining lobby (pick any restaurant)", () => openDining(null)),
-          menuBtn("Back to front desk", () => navigateTo("hotel-front-desk"), true),
-        ]),
+        made.includes("limo_service") ? { label: "Open the limo desk", note: "Your driver is waiting", run: openStripLimoDispatch } : null,
+        made.includes("gentlemans_club") ? { label: "Enter Gentleman's Club", note: "The Velvet Ledger", run: () => pushView("gentlemans-club") } : null,
+      ], BACK_TO_ROOM);
+    }),
+  ]));
+
+  function wakeUpCard() {
+    const ra = ensureRoomAmenities(hotel());
+    return el("section", { className: "panel wake-card" }, [
+      el("div", {}, [
+        el("h2", { textContent: ra.wakeUpScheduled ? "Wake-up call set for dawn" : "Wake-up call" }),
+        el("p", { textContent: `Answer it and breakfast is worth ${fmtChips(WAKE_BONUS)}. Sleep through it after a heavy night and the second knock costs ${fmtChips(WAKE_FEE)}.` }),
       ]),
+      ra.wakeUpScheduled
+        ? el("button", { type: "button", className: "btn", textContent: "Cancel the call", onclick: () => { ra.wakeUpScheduled = false; persist(); render(); } })
+        : el("button", { type: "button", className: "btn primary", textContent: "Set the call", onclick: () => settle("decisions", makeRoomDecision(session(), "wake_up_call"), "Wake-up call") }),
     ]);
   }
+
+  /** Decisions with a screen or card of their own are left out of the list. */
+  const ELSEWHERE = new Set(["wake_up_call", "room_service", "balcony"]);
+
+  function decide(decision) {
+    if (decision.id === "balcony_smoke_pov") { openBalcony(); return; }
+    settle("decisions", makeRoomDecision(session(), decision.id), "Your room");
+    if (decision.id === "sky_bridge_walk" && said().decisions.ok) pushView("mall-zone", { zone: "place" });
+    if (decision.id === "spa_day" && said().decisions.ok) pushView("spa-menu");
+  }
+
+  const renderHotelRoomDecisions = roomScreen("hotel-room-decisions", (pane) => el("div", { className: "resort" }, [
+    heading("Around the room", "Small choices. Some of them end up on the folio."), chipLine(),
+    pane(() => outcomeNote(said().decisions)),
+    pane(wakeUpCard),
+    pane(() => {
+      const made = ensureRoomAmenities(hotel()).decisions;
+      return choices(Object.values(ROOM_DECISIONS).filter((d) => !ELSEWHERE.has(d.id)).map((decision) => {
+        const gate = amenityGate(session(), decision);
+        return { label: decision.label, price: decision.price ? fmtChips(decision.price) : "", note: gate ?? (made.includes(decision.id) ? "Done this stay" : ""), disabled: Boolean(gate), run: () => decide(decision) };
+      }), BACK_TO_ROOM);
+    }),
+  ]));
+
+  const renderHotelRoomEvents = roomScreen("hotel-room-events", (pane) => el("div", { className: "resort" }, [
+    heading("Story album", "What this room has seen, and hints for the rest."), chipLine(),
+    pane(() => {
+      const found = ensureRoomAmenities(hotel()).unlockedEvents;
+      return el("ul", { className: "album" }, Object.values(ROOM_EVENTS).map((story, i) => {
+        const seen = found.includes(story.id);
+        return el("li", { className: seen ? "" : "is-hidden" }, [
+          el("div", { className: "album__photo", innerHTML: storyArt(i) }),
+          el("h3", { textContent: seen ? story.label : "Not yet" }),
+          el("p", { textContent: seen ? story.narrative : getEventHint(story.id) }),
+        ]);
+      }));
+    }),
+    choices([], BACK_TO_ROOM),
+  ]));
+
+  /* ── Dining and the pool ────────────────────────────────────────────── */
 
   function openDining(venueId) {
     const overlay = ctx.diningOverlay;
-    if (!overlay) {
-      showStatus("Dining overlay not ready.", "error");
-      return;
-    }
+    if (!overlay) { showStatus("The dining room is still being set. Try again in a moment.", "error"); return; }
     overlay.setSession(session());
     overlay.open(venueId);
   }
 
-  function openPoolComplex(zoneId = "hub") {
+  function diningCard(venue, open) {
+    const look = TABLE_LOOKS[venue.id] ?? TABLE_LOOKS.aureole;
+    return el("li", { className: "dining-card", style: `--shade:${look.shade}` }, [
+      el("div", { className: "dining-card__art", innerHTML: dishArt(look.dish) }),
+      el("h2", { textContent: venue.name }),
+      el("p", { className: "dining-card__kind", textContent: `${venue.type}. ${venue.hours.replace("&", "and")}.` }),
+      el("p", { textContent: venue.description.replaceAll(" — ", ", ").replaceAll("'", "\u2019") }),
+      el("p", { className: "dim", textContent: `Plates from ${fmtChips(Math.min(...venue.menu.map((item) => item.price)))} to ${fmtChips(Math.max(...venue.menu.map((item) => item.price)))}. Kitchen by ${venue.chef.replace("&", "and")}.` }),
+      el("button", { type: "button", className: "btn primary", textContent: `Dine at ${venue.name}`, disabled: !open, onclick: () => openDining(venue.id) }),
+    ]);
+  }
+
+  function renderHotelDining() {
+    const gate = diningApi.canEnterDining(session());
+    const summary = diningApi.diningSummary(session());
+    return el("div", { className: "resort" }, [
+      heading("Resort dining", "Three tables worth the reservation, and a stomach of steel."), chipLine(),
+      gate.ok ? null : outcomeNote({ ok: false, message: gate.message }),
+      el("ul", { className: "dining-grid" }, diningApi.DINING_VENUES.map((venue) => diningCard(venue, gate.ok))),
+      el("p", { className: "dim", textContent: summary.visits ? `You have sat down ${summary.visits} ${summary.visits === 1 ? "time" : "times"}, finished ${summary.lifetimeCourses} courses and found ${summary.eggs} of ${summary.eggTotal} dining stories.` : "You have not eaten here yet. The kitchen has noticed." }),
+      choices([{ label: "Let the host pick a table", disabled: !gate.ok, run: () => openDining(null) }], { label: "Back", run: goBack }),
+    ]);
+  }
+
+  function openPoolComplex(zoneId) {
     if (typeof ctx.openPoolComplexVisual === "function") {
       const wasActive = ctx.poolOverlay?.active;
       const opened = ctx.openPoolComplexVisual(zoneId, { returnView: "hotel-lobby" });
-      if (opened && !wasActive) pushView("pool-complex");
-      else if (!opened) pushView("pool-complex");
+      if (!opened || !wasActive) pushView("pool-complex");
       return;
     }
-    const overlay = typeof ctx.ensurePoolOverlay === "function"
-      ? ctx.ensurePoolOverlay()
-      : ctx.poolOverlay;
-    if (!overlay) {
-      showStatus("Pool overlay not ready.", "error");
-      pushView("pool-complex");
-      return;
-    }
+    const overlay = typeof ctx.ensurePoolOverlay === "function" ? ctx.ensurePoolOverlay() : ctx.poolOverlay;
+    pushView("pool-complex");
+    if (!overlay || overlay.active) return;
     overlay.setSession(session());
     overlay.returnView = "hotel-lobby";
-    const target = zoneId || "hub";
-    if (!overlay.active) {
-      pushView("pool-complex");
-      overlay.open(target);
-    } else if (target !== "hub" && overlay.zoneId !== target) {
-      overlay.openZone(target);
-    }
+    overlay.open(zoneId);
   }
 
   return {
     "hotel-lobby": renderHotelLobby,
-    "hotel-front-desk": renderHotelFrontDesk,
+    "hotel-front-desk": buildFrontDesk(ctx, { enterRoom, skipToDoor }),
     "hotel-dining": renderHotelDining,
     "hotel-guest-directory": renderHotelGuestDirectory,
     "hotel-hallway": renderHotelHallway,
     "hotel-room": renderHotelRoom,
     "hotel-room-tv": renderHotelRoomTv,
     "hotel-room-minibar": renderHotelRoomMinibar,
+    "hotel-room-service": renderHotelRoomService,
     "hotel-room-phone": renderHotelRoomPhone,
     "hotel-room-decisions": renderHotelRoomDecisions,
     "hotel-room-events": renderHotelRoomEvents,

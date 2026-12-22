@@ -1,598 +1,486 @@
-// Extracted from app.js — shared by the web terminal and the pixel RPG.
-import { ACTIVITIES, signedChips } from "../core.js";
+/** The lottery counter: a rack of tickets, scratch cards you rub, and two draw machines. */
+import { track } from "../achievements.js";
+import { ACTIVITIES, fmtChips, saveSlot, signedChips } from "../core.js";
 import {
-  TICKET_TYPES,
-  TICKET_ORDER,
-  MEGA_BALL_MAX,
-  MEGA_POWERBALL_MAX,
-  MEGA_BALLS,
-  quickPickDigits,
-  quickPickMega,
-  resolveMega,
-  resolvePick3,
-  resolvePick4,
-  resolveScratcher,
-  scaledTicketPrice,
-  lotteryTierScale,
-  ticketKind,
-  validateMegaPicks,
-  classifyLotteryWin,
-  settlePendingLottery,
+  JACKPOT, MAX_LINES, MEGA_BALLS, MEGA_BALL_MAX, MEGA_POWERBALL_MAX, TICKET_ORDER, TICKET_TYPES, currentJackpot, digitPays, megaPrize,
+  playLines, playsFor, quickPickDigits, quickPickMega, resolveScratcher, rollJackpot, scaledTicketPrice, settlePendingLottery, ticketKind,
 } from "../lottery.js";
-import { applyTierSpeedCss, getActivityTiming } from "../rewards-perks.js";
-import { getTier, getTierPayoutBoost } from "../stakes.js";
+import { sfx } from "../sound.js";
+import { getTierPayoutBoost } from "../stakes.js";
 import { getActivityBranding } from "../strip-destinations.js";
+import { openModal, toast } from "./dialogs.js";
+import { ticketArt } from "./lottery-art.js";
+import { ballEl, ballMachine } from "./lottery-machine.js";
+import { scratchTicket } from "./lottery-scratch.js";
+import { screenKeys } from "./screen-keys.js";
+import { celebrate, countTo, gameTop, liveScreen, oddsButton, winSize } from "./table-kit.js";
+
+const ID = "lottery";
+const LETTERS = "ABCDE";
+const range = (from, to) => Array.from({ length: to - from + 1 }, (_, i) => from + i);
+const count = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
 export function buildLotteryRenderers(ctx) {
-  const {
-    el, banner, chipLine, goBack, render, persist,
-    recordActivityVisitOnce, recordActivityResult,
-  } = ctx;
-  const runtime = ctx.runtime;
+  const { el, goBack, render, persist, recordActivityVisitOnce, clearActivityVisit, recordActivityResult } = ctx;
+  const { runtime } = ctx;
 
-  function ensureLotteryState() {
-    if (!runtime.lottery) {
-      runtime.lottery = {
-        sessionNet: 0,
-        tickets: 0,
-        lastResult: null,
-        lastTicketId: "pick3",
-      };
-    }
-    const L = runtime.lottery;
-    if (!Array.isArray(L.luckyPicks)) L.luckyPicks = [];
-    if (L.powerball == null) L.powerball = null;
-    if (!Array.isArray(runtime.lotteryDrawTimers)) runtime.lotteryDrawTimers = [];
-    return L;
-  }
-
-  function clearLotteryTimers() {
-    for (const id of runtime.lotteryDrawTimers ?? []) {
-      clearTimeout(id);
-      clearInterval(id);
-    }
-    runtime.lotteryDrawTimers = [];
-  }
-
-  function scheduleLottery(fn, ms) {
-    const id = window.setTimeout(fn, ms);
-    runtime.lotteryDrawTimers.push(id);
-    return id;
-  }
-
-  function activeTier() {
-    return runtime.lottery?.tier ?? runtime.stakeTier ?? getTier("standard");
-  }
-
-  function resetPickerForTicket(ticketId) {
-    const L = ensureLotteryState();
-    const kind = ticketKind(ticketId);
-    if (kind === "pick") {
-      L.luckyPicks = [];
-      L.powerball = null;
-    } else if (kind === "mega") {
-      L.luckyPicks = [];
-      L.powerball = null;
-    } else {
-      L.luckyPicks = [];
-      L.powerball = null;
-    }
-  }
-
-  function buildDigitPad(digits, selected, { disabled = false, onChange } = {}) {
-    const pad = el("div", { className: "lottery-digit-pad", role: "group", "aria-label": "Lucky digits" });
-    for (let d = 0; d <= 9; d += 1) {
-      // Digits may repeat; highlight when the digit appears in the current pick.
-      const count = selected.filter((x) => x === d).length;
-      pad.appendChild(el("button", {
-        type: "button",
-        className: `lottery-ball lottery-ball--digit${count > 0 ? " lottery-ball--selected" : ""}`,
-        textContent: String(d),
-        disabled: disabled || selected.length >= digits,
-        onclick: () => {
-          if (selected.length >= digits) return;
-          onChange([...selected, d]);
-        },
-      }));
-    }
-    const slots = el("div", { className: "lottery-pick-slots" }, Array.from({ length: digits }, (_, i) =>
-      el("button", {
-        type: "button",
-        className: `lottery-pick-slot${selected[i] != null ? " lottery-pick-slot--filled" : ""}`,
-        textContent: selected[i] != null ? String(selected[i]) : "·",
-        disabled,
-        title: selected[i] != null ? "Click to clear from here" : "Empty slot",
-        onclick: () => {
-          if (disabled) return;
-          onChange(selected.slice(0, i));
-        },
-      })
-    ));
-    return el("div", { className: "lottery-lucky-selector" }, [
-      el("div", { className: "lottery-selector-label", textContent: `Lucky numbers — pick ${digits} digits (0–9)` }),
-      slots,
-      pad,
-      el("div", { className: "lottery-selector-actions" }, [
-        el("button", {
-          type: "button",
-          className: "btn",
-          textContent: "Clear",
-          disabled,
-          onclick: () => onChange([]),
-        }),
-        el("button", {
-          type: "button",
-          className: "btn",
-          textContent: "Quick Pick",
-          disabled,
-          onclick: () => onChange(quickPickDigits(digits)),
-        }),
-      ]),
-    ]);
-  }
-
-  function buildBallGrid({
-    max,
-    count,
-    selected,
-    label,
-    powerballMode = false,
-    disabled = false,
-    onChange,
-  }) {
-    const grid = el("div", {
-      className: `lottery-ball-grid${powerballMode ? " lottery-ball-grid--powerball" : ""}`,
-      role: "group",
-      "aria-label": label,
-    });
-    for (let n = 1; n <= max; n += 1) {
-      const isOn = powerballMode ? selected === n : selected.includes(n);
-      grid.appendChild(el("button", {
-        type: "button",
-        className: [
-          "lottery-ball",
-          powerballMode ? "lottery-ball--powerball" : "lottery-ball--lucky",
-          isOn ? "lottery-ball--selected" : "",
-        ].filter(Boolean).join(" "),
-        textContent: String(n),
-        disabled: disabled || (!powerballMode && !isOn && selected.length >= count),
-        onclick: () => {
-          if (powerballMode) {
-            onChange(isOn ? null : n);
-            return;
-          }
-          if (isOn) onChange(selected.filter((x) => x !== n).sort((a, b) => a - b));
-          else if (selected.length < count) onChange([...selected, n].sort((a, b) => a - b));
-        },
-      }));
-    }
-    const summary = powerballMode
-      ? (selected != null ? `Powerball: ${selected}` : "Select a Powerball")
-      : `${selected.length}/${count} lucky numbers selected`;
-    return el("div", { className: "lottery-lucky-selector" }, [
-      el("div", { className: "lottery-selector-label", textContent: label }),
-      el("div", { className: "lottery-selector-summary", textContent: summary }),
-      grid,
-      el("div", { className: "lottery-selector-actions" }, [
-        el("button", {
-          type: "button",
-          className: "btn",
-          textContent: "Clear",
-          disabled,
-          onclick: () => onChange(powerballMode ? null : []),
-        }),
-      ]),
-    ]);
-  }
-
-  function winCallout(result, winTier) {
-    if (!result) return null;
-    if (result.win > 0 && winTier) {
-      return el("div", { className: `lottery-win-callout lottery-win-callout--${winTier}` }, [
-        el("div", {
-          className: "lottery-win-callout-amount",
-          textContent: `+${result.win.toLocaleString()} chips`,
-        }),
-        el("div", { className: "lottery-win-callout-detail", textContent: result.reason }),
-      ]);
-    }
-    return el("p", {
-      className: result.win > 0 ? "success" : "dim",
-      textContent: result.reason,
-    });
-  }
-
-  function drawBallsRow(draw, { revealCount = draw?.length ?? 0, powerballIndex = null } = {}) {
-    if (!draw?.length) return null;
-    const row = el("div", { className: "lottery-draw-row", "aria-live": "polite" });
-    draw.forEach((n, i) => {
-      const revealed = i < revealCount;
-      const isPb = powerballIndex != null && i === powerballIndex;
-      const attrs = {
-        className: [
-          "lottery-draw-ball",
-          isPb ? "lottery-draw-ball--powerball" : "",
-          revealed ? "lottery-draw-ball--revealed" : "lottery-draw-ball--pending",
-        ].filter(Boolean).join(" "),
-        textContent: revealed ? String(n) : "?",
-      };
-      if (revealed) attrs.style = `--ball-delay:${i * 0.08}s`;
-      row.appendChild(el("span", attrs));
-    });
-    return row;
-  }
-
-  function scratchPanel(result, { revealed = false } = {}) {
-    const symbols = result?.symbols ?? ["?", "?", "?"];
-    return el("div", {
-      className: `lottery-scratch-card${revealed ? " lottery-scratch-card--revealed" : " lottery-scratch-card--foil"}`,
-    }, [
-      el("div", { className: "lottery-scratch-foil", "aria-hidden": "true" }),
-      el("div", { className: "lottery-scratch-symbols" }, symbols.map((s, i) =>
-        el("span", {
-          className: "lottery-scratch-symbol",
-          style: `--sym-delay: ${i * 0.12}s`,
-          textContent: s,
-        })
-      )),
-    ]);
-  }
-
-  function lotteryCabinet({ celebrate = null, screenChildren = [], baseChildren = [] } = {}) {
-    const cabinetClass = [
-      "lottery-cabinet",
-      celebrate ? `lottery-cabinet--celebrate lottery-cabinet--celebrate-${celebrate}` : "",
-    ].filter(Boolean).join(" ");
-    return el("div", { className: cabinetClass }, [
-      el("div", { className: "lottery-cabinet-topper" }, [
-        el("div", { className: "lottery-cabinet-name", textContent: "MANDALAY LOTTERY" }),
-        el("div", { className: "lottery-cabinet-sub", textContent: "Lucky numbers · Powerball · Scratchers" }),
-      ]),
-      el("div", { className: "lottery-cabinet-screen" }, screenChildren.filter(Boolean)),
-      el("div", { className: "lottery-cabinet-base" }, baseChildren.filter(Boolean)),
-    ]);
-  }
-
-  function finishPendingResult() {
-    const L = ensureLotteryState();
-    const result = settlePendingLottery(ctx.session, L);
-    if (!result) return;
-    L.scratchRevealed = ticketKind(result.ticketId) === "scratch";
-    persist();
-    render();
-  }
-
-  function startDrawReveal(result, price) {
-    const L = ensureLotteryState();
-    const tier = activeTier();
-    const timing = getActivityTiming(tier?.id ?? "standard");
-    const winTier = classifyLotteryWin(result.win, price);
-    const kind = ticketKind(result.ticketId);
-    clearLotteryTimers();
-    L.pendingOutcome = { result, price, winTier };
-    L.lastResult = null;
-    L.winTier = null;
-    L.displayDraw = result.draw ?? [];
-    L.revealStep = 0;
-
-    if (kind === "scratch") {
-      L.drawing = false;
-      L.scratching = true;
-      L.scratchRevealed = false;
-      persist();
-      render();
-      const scratchMs = timing.lotteryScratch ?? Math.max(400, Math.round((timing.rouletteSpin ?? 1200) * 0.7));
-      scheduleLottery(() => {
-        L.scratchRevealed = true;
-        persist();
-        render();
-        scheduleLottery(() => finishPendingResult(), 450);
-      }, scratchMs);
-      return;
-    }
-
-    L.drawing = true;
-    L.scratching = false;
-    L.scratchRevealed = false;
-    persist();
-    render();
-
-    const steps = result.draw?.length ?? 0;
-    const stepMs = timing.lotteryBallStep ?? Math.max(120, Math.round(220 * (timing.speedMultiplier ?? 1)));
-    for (let i = 1; i <= steps; i += 1) {
-      scheduleLottery(() => {
-        L.revealStep = i;
-        persist();
-        render();
-      }, i * stepMs);
-    }
-    scheduleLottery(() => finishPendingResult(), steps * stepMs + 280);
-  }
-
-  function buyTicket() {
-    const L = ensureLotteryState();
-    if (L.drawing || L.scratching || L.pendingOutcome) return;
-
-    const ticketId = L.lastTicketId || "pick3";
-    const meta = TICKET_TYPES[ticketId];
-    if (!meta) return;
-    const tier = activeTier();
-    const tierId = tier?.id ?? null;
-    const price = scaledTicketPrice(meta.price, tierId);
-    const kind = ticketKind(ticketId);
-
-    if (!ctx.session.wallet.canAfford?.(price) && ctx.session.wallet.balance < price) {
-      alert("Insufficient chips.");
-      return;
-    }
-
-    let result;
-    if (kind === "pick") {
-      const digits = meta.digits;
-      let picks = Array.isArray(L.luckyPicks) ? [...L.luckyPicks] : [];
-      if (picks.length !== digits) picks = quickPickDigits(digits);
-      L.luckyPicks = picks;
-      if (!ctx.session.wallet.debit(price, "lottery", meta.name)) {
-        alert("Insufficient chips.");
-        return;
-      }
-      result = digits === 3
-        ? resolvePick3(picks, price, { ticketId })
-        : resolvePick4(picks, price, { ticketId });
-    } else if (kind === "mega") {
-      let balls = Array.isArray(L.luckyPicks) ? [...L.luckyPicks] : [];
-      let powerball = L.powerball;
-      if (balls.length !== MEGA_BALLS || powerball == null) {
-        const qp = quickPickMega(meta.ballMax, meta.megaMax);
-        balls = qp.balls;
-        powerball = qp.mega;
-        L.luckyPicks = balls;
-        L.powerball = powerball;
-      }
-      const err = validateMegaPicks(balls, powerball, {
-        ballMax: meta.ballMax,
-        megaMax: meta.megaMax,
-      });
-      if (err) {
-        alert(err);
-        return;
-      }
-      if (!ctx.session.wallet.debit(price, "lottery", meta.name)) {
-        alert("Insufficient chips.");
-        return;
-      }
-      result = resolveMega(balls, powerball, price, { ticketId, tierId });
-    } else {
-      if (!ctx.session.wallet.debit(price, "lottery", meta.name)) {
-        alert("Insufficient chips.");
-        return;
-      }
-      result = resolveScratcher(ticketId, { tierId, price });
-    }
-
-    L.lastTicketId = ticketId;
-    startDrawReveal(result, price);
-  }
+  const key = (letter) => el("kbd", { textContent: letter });
+  const back = (label, onclick) => el("div", { className: "menu-list" }, [
+    el("button", { type: "button", className: "menu-btn back", innerHTML: `<span class="num">0)</span> ${label}`, onclick }),
+  ]);
 
   function renderLottery() {
-    const act = ACTIVITIES.lottery;
-    const L = ensureLotteryState();
-    if (!L.tier && runtime.stakeTier) L.tier = runtime.stakeTier;
-    const tier = activeTier();
-    applyTierSpeedCss(tier?.id);
+    return liveScreen(runtime, ID, buildCounter);
+  }
 
-    const cheapest = Math.min(...TICKET_ORDER.map((id) => scaledTicketPrice(TICKET_TYPES[id].price, tier?.id)));
-    if (ctx.session.wallet.balance < Math.min(act.minBet, cheapest) && !L.drawing && !L.scratching) {
-      return el("div", { className: "panel" }, [
-        banner("Lottery Counter"),
-        el("p", {
-          className: "error",
-          textContent: `You need at least ${act.minBet} chips for a ticket.`,
-        }),
-        el("div", { className: "action-bar" }, [
-          el("button", { className: "btn", textContent: "Back", onclick: () => goBack() }),
-        ]),
-      ]);
-    }
-
-    recordActivityVisitOnce("lottery");
+  function buildCounter() {
+    const L = runtime.lottery;
+    recordActivityVisitOnce(ID);
     persist();
+    const tierId = L.tier?.id ?? runtime.stakeTier?.id ?? null;
+    const boost = getTierPayoutBoost(tierId);
+    const priceOf = (ticketId) => scaledTicketPrice(TICKET_TYPES[ticketId].price, tierId);
+    const jackpotFor = (ticketId) => megaPrize(ticketId, priceOf(ticketId), MEGA_BALLS, true, currentJackpot(ctx.session));
 
-    const ticketId = L.lastTicketId || "pick3";
-    const meta = TICKET_TYPES[ticketId];
-    const kind = ticketKind(ticketId);
-    const price = scaledTicketPrice(meta.price, tier?.id);
-    const scale = lotteryTierScale(tier?.id);
-    const busy = Boolean(L.drawing || L.scratching || L.pendingOutcome);
+    /** Tickets of this visit, newest first: { result }. */
+    const wallet = [];
+    const status = el("p", { className: "game__result lottery__status", role: "status" });
+    const heard = el("p", { className: "sr-only", "aria-live": "polite" });
+    const walletButton = el("button", { type: "button", className: "btn small lottery__wallet", onclick: openWallet }, ["My tickets"]);
+    const stage = el("div", { className: "lottery__stage" });
+    const root = el("div", { className: "game lottery" }, [
+      gameTop(getActivityBranding(ctx.session, ID, ACTIVITIES[ID].name).name, {
+        limits: boost > 1 ? `${L.tier?.name ?? runtime.stakeTier?.name} tickets: ${boost} times the price, ${boost} times the prizes` : null,
+        extras: [walletButton, oddsHere()],
+      }),
+      stage, heard,
+    ]);
+    /** The page on the counter right now: { keys, hides, dispose }. `hides` names a ticket not revealed yet. */
+    let page = {};
+    const press = (letter) => () => page.keys?.[letter] ?? null;
+    const stopKeys = screenKeys(ctx, root, Object.fromEntries(["b", "q", "a", "s", "r", "t"].map((k) => [k, press(k)])));
 
-    const ticketCards = TICKET_ORDER.map((id) => {
-      const t = TICKET_TYPES[id];
-      const p = scaledTicketPrice(t.price, tier?.id);
-      const premium = t.price >= 25;
-      return el("button", {
-        type: "button",
-        className: [
-          "lottery-ticket-card",
-          `lottery-ticket-card--${t.kind}`,
-          premium ? "lottery-ticket-card--premium" : "",
-          L.lastTicketId === id ? "lottery-ticket-card--active" : "",
-        ].filter(Boolean).join(" "),
-        disabled: busy,
-        onclick: () => {
-          if (busy) return;
-          if (L.lastTicketId !== id) resetPickerForTicket(id);
-          L.lastTicketId = id;
-          persist();
-          render();
-        },
-      }, [
-        el("div", { className: "lottery-ticket-name", textContent: t.name }),
-        el("div", { className: "lottery-ticket-price", textContent: `${p.toLocaleString()} chips` }),
-        scale > 1 && p !== t.price
-          ? el("div", {
-            className: "lottery-ticket-scale",
-            textContent: `Base ${t.price} · ${scale.toFixed(0)}× tier`,
-          })
-          : null,
-        el("div", { className: "dim", textContent: t.description }),
+    function oddsHere() {
+      const button = oddsButton(ID);
+      if (button) button.onclick = () => import("./odds-card.js").then(({ openOddsCard }) => openOddsCard(ID, { jackpot: currentJackpot(ctx.session) }));
+      return button;
+    }
+
+    function show(next) {
+      page.dispose?.();
+      page = {};
+      say("");
+      const { nodes, ...rest } = next;
+      stage.replaceChildren(...nodes.filter(Boolean));
+      page = rest;
+      walletButton.textContent = wallet.length ? `My tickets (${wallet.length})` : "My tickets";
+    }
+
+    function say(text, tone = "") {
+      status.textContent = text;
+      status.className = `game__result lottery__status ${tone}`.trim();
+    }
+
+    /**
+     * Pay for a ticket and settle it. The win is in the wallet and in the save before
+     * anything is shown, but the balance on screen only moves once you have seen why.
+     */
+    function buy(price, label, decide) {
+      if (!ctx.session.wallet.debit(price, ID, label)) {
+        sfx("error");
+        say(`You need ${fmtChips(price)} for that ticket.`);
+        return null;
+      }
+      persist();
+      render();
+      const result = decide();
+      L.pendingOutcome = { result, price };
+      settlePendingLottery(ctx.session, L);
+      if (ctx.session.slotId != null) saveSlot(ctx.session);
+      wallet.unshift({ result });
+      walletButton.textContent = `My tickets (${wallet.length})`;
+      sfx("register");
+      return result;
+    }
+
+    /** Tell the player what a ticket did, once it has been revealed. */
+    function announce({ win, price }) {
+      persist();
+      render();
+      const net = win - price;
+      if (win && net <= 0) { say(`You win ${fmtChips(win)}${net ? ` back from ${fmtChips(price)}` : ", your money back"}`); sfx("push"); return; }
+      say(win ? `You win ${fmtChips(win)}` : "No prize this time", win ? "is-win" : "is-loss");
+      const size = winSize(net, price);
+      if (size) celebrate(size); else sfx("lose");
+    }
+
+    /* ── The counter ─────────────────────────────────────────────────────── */
+
+    function counterPage() {
+      const card = (ticketId) => el("button", { type: "button", className: `lottery-ticket-card lottery-ticket-card--${ticketKind(ticketId)}`, onclick: () => { sfx("click"); open(ticketId); } }, [
+        el("span", { className: "lottery-ticket-card__art", innerHTML: ticketArt(ticketId) }),
+        el("span", { className: "lottery-ticket-card__name", textContent: TICKET_TYPES[ticketId].name }),
+        el("span", { className: "lottery-ticket-card__price", textContent: fmtChips(priceOf(ticketId)) }),
+        el("span", { className: "lottery-ticket-card__text", textContent: ticketKind(ticketId) === "mega" ? `Play for ${fmtChips(jackpotFor(ticketId))}` : TICKET_TYPES[ticketId].description }),
       ]);
-    });
-
-    let selector = null;
-    if (kind === "pick") {
-      selector = buildDigitPad(meta.digits, L.luckyPicks, {
-        disabled: busy,
-        onChange: (next) => {
-          L.luckyPicks = next;
-          persist();
-          render();
-        },
-      });
-    } else if (kind === "mega") {
-      selector = el("div", { className: "lottery-mega-selectors" }, [
-        buildBallGrid({
-          max: meta.ballMax ?? MEGA_BALL_MAX,
-          count: MEGA_BALLS,
-          selected: L.luckyPicks,
-          label: `Lucky numbers — pick ${MEGA_BALLS} from 1–${meta.ballMax ?? MEGA_BALL_MAX}`,
-          disabled: busy,
-          onChange: (next) => {
-            L.luckyPicks = next;
-            persist();
-            render();
-          },
-        }),
-        buildBallGrid({
-          max: meta.megaMax ?? MEGA_POWERBALL_MAX,
-          count: 1,
-          selected: L.powerball,
-          label: `Powerball — pick 1 from 1–${meta.megaMax ?? MEGA_POWERBALL_MAX}`,
-          powerballMode: true,
-          disabled: busy,
-          onChange: (next) => {
-            L.powerball = next;
-            persist();
-            render();
-          },
-        }),
-        el("div", { className: "lottery-selector-actions" }, [
-          el("button", {
-            type: "button",
-            className: "btn primary",
-            textContent: "Quick Pick all",
-            disabled: busy,
-            onclick: () => {
-              const qp = quickPickMega(meta.ballMax, meta.megaMax);
-              L.luckyPicks = qp.balls;
-              L.powerball = qp.mega;
-              persist();
-              render();
-            },
-          }),
-        ]),
+      const shelf = (heading, kind) => el("section", { className: "lottery__shelf" }, [
+        el("h2", { textContent: heading }),
+        el("div", { className: `lottery__rack lottery__rack--${kind}` }, TICKET_ORDER.filter((id) => ticketKind(id) === kind).map(card)),
       ]);
-    } else {
-      selector = el("p", {
-        className: "dim lottery-scratch-hint",
-        textContent: "Instant scratcher — no number pick needed. Buy to scratch the foil.",
+      const spent = wallet.reduce((sum, { result }) => sum + result.price, 0);
+      const won = wallet.reduce((sum, { result }) => sum + result.win, 0);
+      show({
+        nodes: [
+          jackpotSign("mega", () => open("mega")),
+          shelf("Scratch tickets", "scratch"),
+          shelf("Pick your digits", "pick"),
+          shelf("Mega draws", "mega"),
+          wallet.length ? el("p", { className: "dim", textContent: `This visit: ${count(wallet.length, "ticket")} for ${fmtChips(spent)}, prizes of ${fmtChips(won)}. That is ${signedChips(won - spent)}.` }) : null,
+          back("Leave the counter", leave),
+        ],
       });
     }
 
-    const overlay = (L.drawing || L.scratching)
-      ? el("div", { className: "lottery-draw-overlay", "aria-live": "assertive" }, [
-        el("div", { className: "lottery-draw-overlay-card" }, [
-          el("div", {
-            className: "lottery-draw-overlay-title",
-            textContent: L.scratching ? "Scratching…" : "Drawing numbers…",
-          }),
-          L.scratching
-            ? scratchPanel(L.pendingOutcome?.result, { revealed: L.scratchRevealed })
-            : drawBallsRow(L.displayDraw, {
-              revealCount: L.revealStep ?? 0,
-              powerballIndex: kind === "mega" || ticketKind(L.pendingOutcome?.result?.ticketId ?? "") === "mega"
-                ? (L.displayDraw?.length ?? 1) - 1
-                : null,
-            }),
-        ]),
-      ])
-      : null;
+    function jackpotSign(ticketId, onclick = null) {
+      const jackpot = currentJackpot(ctx.session);
+      const amount = el("strong", { className: "jackpot__amount" });
+      const meter = el("div", { className: "meter", role: "img", "aria-label": "How close the jackpot is to its cap" }, [el("i")]);
+      meter.style.setProperty("--v", `${Math.round(100 * (0.06 + 0.94 * ((jackpot - JACKPOT.start) / (JACKPOT.cap - JACKPOT.start))))}%`);
+      const shown = jackpotFor(ticketId);
+      amount.textContent = fmtChips(shown);
+      if (onclick) countTo(amount, Math.round(shown * 0.98), shown, { ms: 1100 });
+      return el(onclick ? "button" : "div", { className: "jackpot", ...(onclick ? { type: "button", onclick } : {}) }, [
+        el("span", { className: "jackpot__sign", textContent: "Mega jackpot" }), amount, meter,
+        el("span", { className: "jackpot__text", textContent: `Grows with every draw until somebody hits it, up to ${fmtChips(megaPrize(ticketId, priceOf(ticketId), MEGA_BALLS, true, JACKPOT.cap))}` }),
+      ]);
+    }
 
-    const resultBlock = el("div", { className: "lottery-result" });
-    if (L.lastResult && !busy) {
-      resultBlock.appendChild(winCallout(L.lastResult, L.winTier));
-      if (L.lastResult.playerPicks?.length) {
-        const picks = L.lastResult.playerPicks;
-        const isMega = ticketKind(L.lastResult.ticketId) === "mega";
-        const pickText = isMega
-          ? `Your pick: ${picks.slice(0, -1).join(" ")} + PB ${picks[picks.length - 1]}`
-          : `Your pick: ${picks.join(" ")}`;
-        resultBlock.appendChild(el("p", { className: "dim", textContent: pickText }));
+    function open(ticketId) {
+      L.lastTicketId = ticketId;
+      if (ticketKind(ticketId) === "scratch") scratchPage(ticketId); else drawPage(ticketId);
+      root.scrollIntoView({ block: "start" });
+      window.scrollTo?.({ top: 0 });
+    }
+
+    /* ── Scratch tickets ─────────────────────────────────────────────────── */
+
+    function scratchPage(ticketId) {
+      const price = priceOf(ticketId);
+      const { name } = TICKET_TYPES[ticketId];
+      let result = null;
+      let seen = true;
+      const ticket = scratchTicket(ticketId, price, { onOpen: (text) => { heard.textContent = text; }, onDone: reveal });
+
+      const buyButton = el("button", { type: "button", className: "btn primary big", onclick: buyTicket });
+      const nextButton = el("button", { type: "button", className: "btn", onclick: () => ticket.scratchNext() }, ["Scratch one spot", key("S")]);
+      const allButton = el("button", { type: "button", className: "btn primary big", onclick: () => ticket.revealAll() }, ["Reveal all", key("R")]);
+      const turnButton = el("button", { type: "button", className: "btn lottery__turn", onclick: () => { sfx("flip"); paint(ticket.turn()); } });
+
+      function paint(turned = ticket.node.classList.contains("is-turned")) {
+        turnButton.replaceChildren(turned ? "Back to the front" : "Prizes on the back", key("T"));
+        buyButton.replaceChildren(result ? `Another for ${fmtChips(price)}` : `Buy for ${fmtChips(price)}`, key("B"));
+        buyButton.disabled = ctx.session.wallet.balance < price;
+        buyButton.hidden = ticket.live;
+        nextButton.hidden = allButton.hidden = !ticket.live;
       }
-      if (L.lastResult.draw?.length) {
-        resultBlock.appendChild(drawBallsRow(L.lastResult.draw, {
-          revealCount: L.lastResult.draw.length,
-          powerballIndex: ticketKind(L.lastResult.ticketId) === "mega"
-            ? L.lastResult.draw.length - 1
-            : null,
+
+      function buyTicket() {
+        const bought = buy(price, name, () => resolveScratcher(ticketId, { price }));
+        if (!bought) return;
+        result = bought;
+        seen = false;
+        ticket.turn(false);
+        ticket.load(result);
+        say("Rub the foil off with your finger or the mouse.");
+        paint();
+        allButton.focus({ preventScroll: true });
+      }
+
+      function reveal() {
+        seen = true;
+        if (result.win) track("scratch_win", 1);
+        announce(result);
+        paint();
+        if (document.activeElement === document.body || !document.activeElement?.isConnected || document.activeElement.hidden) buyButton.focus({ preventScroll: true });
+      }
+
+      show({
+        nodes: [
+          el("div", { className: "lottery__table" }, [ticket.node]),
+          el("div", { className: "game__dock lottery__dock" }, [status, el("div", { className: "action-bar" }, [buyButton, allButton, nextButton, turnButton])]),
+          back("Back to the counter", counterPage),
+        ],
+        keys: { b: buyButton, s: nextButton, r: allButton, t: turnButton },
+        hides: (bought) => !seen && bought === result,
+        dispose: () => { ticket.dispose(); if (!seen) unseen(result); },
+      });
+      paint();
+      if (buyButton.disabled) say(`You need ${fmtChips(price)} for this ticket.`);
+    }
+
+    /** A ticket put down before it was finished: say what it did, so no win goes unnoticed. */
+    function unseen(result) {
+      if (result.win && ticketKind(result.ticketId) === "scratch") track("scratch_win", 1);
+      persist();
+      toast({ title: result.name, text: result.win ? `Your unfinished ticket wins ${fmtChips(result.win)}.` : "Your unfinished ticket had no prize.", icon: "star" });
+    }
+
+    /* ── Draw games ──────────────────────────────────────────────────────── */
+
+    function drawPage(ticketId) {
+      const ticket = TICKET_TYPES[ticketId];
+      const isMega = ticket.kind === "mega";
+      const price = priceOf(ticketId);
+      const quickLine = (play = "straight") => {
+        if (isMega) return quickPickMega();
+        const digits = quickPickDigits(ticket.digits);
+        return { digits, play: playsFor(digits).some((p) => p.id === play) ? play : "straight" };
+      };
+      const lines = [quickLine()];
+      let active = 0;
+      let slot = 0;
+      let result = null;
+      let drawing = false;
+      let landed = 0;
+
+      const missing = (line) => (isMega ? MEGA_BALLS - line.balls.length + (line.mega ? 0 : 1) : line.digits.filter((d) => d == null).length);
+      const machine = isMega
+        ? ballMachine({ slots: 6, numbers: range(1, MEGA_BALL_MAX), megaNumbers: range(1, MEGA_POWERBALL_MAX) })
+        : ballMachine({ slots: ticket.digits, numbers: range(0, 9) });
+      const jackpotHost = el("div");
+      const slip = el("div", { className: "slip__pick" });
+      const list = el("div", { className: "slip__lines" });
+      const drawButton = el("button", { type: "button", className: "btn primary big", onclick: play });
+      const skipButton = el("button", { type: "button", className: "btn big", onclick: () => machine.skip() }, ["Skip", key("S")]);
+      const quickButton = el("button", { type: "button", className: "btn", onclick: quickPick }, ["Quick pick", key("Q")]);
+      const addButton = el("button", { type: "button", className: "btn", onclick: addLine }, ["Add a line", key("A")]);
+
+      /** Any change to the slip puts the last draw away. */
+      function edit(change) {
+        if (drawing) return;
+        if (result) { result = null; machine.clear(); say(""); }
+        change();
+        paint();
+      }
+
+      function quickPick() {
+        sfx("shuffle");
+        edit(() => { lines[active] = quickLine(lines[active].play); });
+      }
+
+      function addLine() {
+        sfx("click");
+        edit(() => { lines.push(quickLine(lines[active].play)); active = lines.length - 1; slot = 0; });
+      }
+
+      const isHit = (line, n, mega) => result && result.draw.slice(0, landed).some((d, i) => d === n && (i === MEGA_BALLS) === mega);
+
+      function lineBalls(line, i) {
+        if (isMega) {
+          return [
+            ...[...line.balls, ...Array(MEGA_BALLS - line.balls.length).fill(null)].map((n) => (n ? ballEl(n, { className: isHit(line, n, false) ? "is-hit" : "" }) : el("span", { className: "lotto-ball lotto-ball--blank" }))),
+            line.mega ? ballEl(line.mega, { mega: true, className: isHit(line, line.mega, true) ? "is-hit" : "" }) : el("span", { className: "lotto-ball lotto-ball--blank lotto-ball--mega" }),
+          ];
+        }
+        const pool = result ? result.draw.slice(0, landed) : [];
+        return line.digits.map((d, at) => {
+          if (d == null) return el("span", { className: "lotto-ball lotto-ball--blank" });
+          let hit = false;
+          if (line.play === "straight") hit = at < pool.length && pool[at] === d;
+          else { const found = pool.indexOf(d); if (found >= 0) { hit = true; pool.splice(found, 1); } }
+          return ballEl(d, { className: `${hit ? "is-hit" : ""} ${i === active && at === slot && !result && !drawing ? "is-next" : ""}` });
+        });
+      }
+
+      function paintLines() {
+        list.replaceChildren(...lines.map((line, i) => {
+          const scored = result && !drawing ? result.lines[i] : null;
+          const left = missing(line);
+          const note = scored ? (scored.win ? `Wins ${fmtChips(scored.win)}` : "No prize") : left ? `${left} to pick` : isMega ? "" : playsFor(line.digits).find((p) => p.id === line.play)?.label ?? "";
+          return el("div", { className: `slip__line ${scored?.win ? "is-win" : ""}`.trim() }, [
+            el("button", { type: "button", className: "slip__choose", "aria-pressed": String(i === active), "aria-label": `Line ${LETTERS[i]}: ${isMega ? `${line.balls.join(", ")} and Megaball ${line.mega ?? "not picked"}` : line.digits.join(" ")}. ${note}`, onclick: () => { active = i; slot = 0; paint(); } }, [
+              el("b", { textContent: LETTERS[i] }), el("span", { className: "slip__balls" }, lineBalls(line, i)), el("span", { className: "slip__note", textContent: note }),
+            ]),
+            lines.length > 1 && !drawing ? el("button", { type: "button", className: "icon-btn slip__remove", "aria-label": `Remove line ${LETTERS[i]}`, textContent: "\u00d7", onclick: () => edit(() => { lines.splice(i, 1); active = Math.min(active, lines.length - 1); }) }) : null,
+          ]);
         }));
       }
-      if (ticketKind(L.lastResult.ticketId) === "scratch") {
-        resultBlock.appendChild(scratchPanel(L.lastResult, { revealed: true }));
+
+      function megaPicker(line) {
+        const board = (heading, max, chosen, mega) => el("div", { className: "slip__board", role: "group", "aria-label": heading }, [
+          el("p", { className: "slip__heading" }, [heading, el("span", { className: "dim", textContent: mega ? "1 number" : `${chosen.length} of ${MEGA_BALLS}` })]),
+          el("div", { className: `slip__grid ${mega ? "slip__grid--mega" : ""}`.trim() }, range(1, max).map((n) => el("button", {
+            type: "button", textContent: String(n), "aria-pressed": String(chosen.includes(n)), "data-n": String(n), disabled: drawing,
+            onclick: () => {
+              if (!mega && !chosen.includes(n) && chosen.length === MEGA_BALLS) { sfx("error"); say("Five numbers are picked. Tap one again to take it off."); return; }
+              sfx("tick");
+              edit(() => {
+                if (mega) line.mega = line.mega === n ? null : n;
+                else line.balls = chosen.includes(n) ? chosen.filter((b) => b !== n) : [...chosen, n].sort((a, b) => a - b);
+              });
+            },
+          }))),
+        ]);
+        return [board("Lucky numbers", MEGA_BALL_MAX, line.balls, false), board("Megaball", MEGA_POWERBALL_MAX, line.mega ? [line.mega] : [], true)];
       }
+
+      function digitPicker(line) {
+        const plays = missing(line) ? playsFor(range(0, ticket.digits - 1)) : playsFor(line.digits);
+        const pays = missing(line) ? null : digitPays(line.digits, line.play);
+        const text = !pays ? "Pick every digit to see what the line pays."
+          : line.play === "box" ? `Your digits in any order pay ${fmtChips(pays.box * price)}.`
+            : `${line.digits.join(" ")} in that order pays ${fmtChips(pays.straight * price)}.${pays.box ? ` Any other order pays ${fmtChips(pays.box * price)}.` : ""}`;
+        return [
+          el("div", { className: "slip__digits", role: "group", "aria-label": "Your digits" }, line.digits.map((d, i) => el("button", {
+            type: "button", textContent: d ?? "", "aria-pressed": String(i === slot), "aria-label": `Digit ${i + 1}: ${d ?? "empty"}`, disabled: drawing, onclick: () => { slot = i; sfx("click"); paint(); },
+          }))),
+          el("div", { className: "slip__pad", role: "group", "aria-label": "Digits" }, range(0, 9).map((n) => el("button", {
+            type: "button", textContent: String(n), "data-n": String(n), disabled: drawing,
+            onclick: () => {
+              sfx("tick");
+              edit(() => {
+                line.digits[slot] = n;
+                slot = (slot + 1) % ticket.digits;
+                if (!missing(line) && !playsFor(line.digits).some((p) => p.id === line.play)) line.play = "straight";
+              });
+            },
+          }))),
+          el("div", { className: "tabs", role: "group", "aria-label": "How to play them" }, plays.map((p) => el("button", { type: "button", textContent: p.label, title: p.text, disabled: drawing, "aria-selected": String(p.id === line.play), onclick: () => { sfx("click"); edit(() => { line.play = p.id; }); } }))),
+          el("p", { className: "slip__pays", textContent: text }),
+        ];
+      }
+
+      function paintButtons() {
+        const total = price * lines.length;
+        const open = lines.findIndex((line) => missing(line) > 0);
+        drawButton.replaceChildren(open >= 0 ? `Finish line ${LETTERS[open]}` : `${result && !drawing ? "Draw again" : "Buy and draw"}, ${fmtChips(total)}`, key("B"));
+        drawButton.disabled = open >= 0 || ctx.session.wallet.balance < total;
+        drawButton.hidden = drawing;
+        skipButton.hidden = !drawing;
+        quickButton.disabled = drawing;
+        addButton.disabled = drawing || lines.length >= MAX_LINES || ctx.session.wallet.balance < total + price;
+      }
+
+      function paint() {
+        const held = document.activeElement;
+        const picked = slip.contains(held) ? held.dataset.n : null;
+        const board = picked && [...slip.children].findIndex((c) => c.contains(held));
+        slip.replaceChildren(...(isMega ? megaPicker(lines[active]) : digitPicker(lines[active])));
+        if (picked) slip.children[board]?.querySelector(`[data-n="${picked}"]`)?.focus({ preventScroll: true });
+        paintLines();
+        paintButtons();
+      }
+
+      function paintJackpot() {
+        if (isMega) jackpotHost.replaceChildren(jackpotSign(ticketId));
+      }
+
+      async function play() {
+        const jackpot = currentJackpot(ctx.session);
+        const bought = buy(price * lines.length, ticket.name, () => {
+          const outcome = playLines(ticketId, lines, price, { jackpot });
+          if (isMega) rollJackpot(ctx.session, outcome.jackpot);
+          return outcome;
+        });
+        if (!bought) return;
+        result = bought;
+        drawing = true;
+        landed = 0;
+        say("");
+        paint();
+        skipButton.focus({ preventScroll: true });
+        machine.node.scrollIntoView({ block: "nearest" });
+        await machine.run(result.draw, (n, i) => {
+          landed = i + 1;
+          heard.textContent = `${isMega && i === MEGA_BALLS ? "Megaball" : "Ball"} ${n}`;
+          paintLines();
+        });
+        if (!drawing) return;
+        drawing = false;
+        announce(result);
+        paintJackpot();
+        paint();
+        drawButton.focus({ preventScroll: true });
+      }
+
+      show({
+        nodes: [
+          el("div", { className: "lottery__draw" }, [
+            el("section", { className: "lottery__drum", "aria-label": "The draw" }, [
+              el("h2", { textContent: ticket.name }), machine.node, jackpotHost,
+              isMega ? prizeList(ticketId, price) : null,
+            ]),
+            el("section", { className: "slip", "aria-label": "Your play slip" }, [list, slip]),
+          ]),
+          el("div", { className: "game__dock lottery__dock" }, [status, el("div", { className: "action-bar" }, [drawButton, skipButton, quickButton, addButton])]),
+          back("Back to the counter", counterPage),
+        ],
+        keys: { b: drawButton, s: skipButton, q: quickButton, a: addButton },
+        hides: (bought) => drawing && bought === result,
+        dispose: () => { const cut = drawing; drawing = false; machine.dispose(); if (cut) unseen(result); },
+      });
+      paintJackpot();
+      paint();
+      if (ctx.session.wallet.balance < price) say(`You need ${fmtChips(price)} for this ticket.`);
     }
 
-    const boost = getTierPayoutBoost(tier?.id);
-    return el("div", { className: "panel lottery-panel" }, [
-      banner(`Lottery Counter — ${getActivityBranding(ctx.session, "lottery", "Lottery").name}`),
-      lotteryCabinet({
-        celebrate: L.winTier && L.lastResult?.win > 0 ? L.winTier : null,
-        screenChildren: [
-          chipLine(),
-          el("p", {
-            className: "dim",
-            textContent: `Stake tier: ${tier?.name ?? "Standard"} — ${boost.toFixed(0)}× price & prize scale · Session ${signedChips(L.sessionNet)} · ${L.tickets} ticket(s)`,
-          }),
-          el("div", { className: "lottery-ticket-grid" }, ticketCards),
-          selector,
-          resultBlock,
-          overlay,
-        ],
-        baseChildren: [
-          el("div", { className: "action-bar" }, [
-            el("button", {
-              className: "btn primary",
-              textContent: busy ? "Drawing…" : `Buy ticket — ${price.toLocaleString()} chips`,
-              disabled: busy,
-              onclick: buyTicket,
-            }),
-            el("button", {
-              className: "btn",
-              textContent: "Leave counter",
-              disabled: busy,
-              onclick: () => {
-                if (busy) return;
-                clearLotteryTimers();
-                recordActivityResult("lottery", L.sessionNet, L.tickets);
-                runtime.lottery = {
-                  sessionNet: 0,
-                  tickets: 0,
-                  lastResult: null,
-                  lastTicketId: ticketId,
-                  tier: L.tier,
-                  luckyPicks: [],
-                  powerball: null,
-                  drawing: false,
-                  scratching: false,
-                  winTier: null,
-                };
-                persist();
-                goBack();
-              },
-            }),
+    function prizeList(ticketId, price) {
+      const rows = [[5, true], [5, false], [4, true], [4, false], [3, true], [3, false], [2, true], [2, false], [1, true], [0, true]];
+      return el("details", { className: "slip__prizes" }, [
+        el("summary", { textContent: "What each match pays" }),
+        el("ul", {}, rows.map(([matched, hit]) => el("li", {}, [
+          el("span", { textContent: matched ? `${matched} number${matched > 1 ? "s" : ""}${hit ? " and Megaball" : ""}` : "Megaball only" }),
+          el("strong", { textContent: matched === 5 && hit ? "Jackpot" : fmtChips(megaPrize(ticketId, price, matched, hit)) }),
+        ]))),
+      ]);
+    }
+
+    /* ── Wallet ──────────────────────────────────────────────────────────── */
+
+    function openWallet() {
+      const done = wallet.filter(({ result }) => !page.hides?.(result));
+      const row = ({ result }) => {
+        const { ticketId, name, price, win, lines, draw } = result;
+        const mega = ticketKind(ticketId) === "mega";
+        const balls = (numbers, hits) => numbers.map((n, i) => ballEl(n, { mega: mega && i === MEGA_BALLS, className: hits?.(n, i) ? "is-hit" : "" }));
+        return el("div", { className: "wallet__ticket" }, [
+          el("div", { className: "wallet__art", innerHTML: ticketArt(ticketId) }),
+          el("div", {}, [
+            el("p", { className: "wallet__name" }, [el("strong", { textContent: name }), el("span", { className: "dim", textContent: fmtChips(price) })]),
+            ...(lines ? [
+              el("p", { className: "wallet__line" }, ["Drawn", el("span", { className: "slip__balls" }, balls(draw))]),
+              ...lines.map((line, i) => el("p", { className: "wallet__line" }, [`Line ${LETTERS[i]}`, el("span", { className: "slip__balls" }, balls(line.playerPicks, (n, at) => (mega ? (at === MEGA_BALLS ? n === draw[MEGA_BALLS] : draw.slice(0, MEGA_BALLS).includes(n)) : line.play === "straight" ? draw[at] === n : draw.includes(n))))])),
+            ] : []),
           ]),
-        ],
-      }),
-    ]);
+          el("strong", { className: win ? "success" : "dim", textContent: win ? `Won ${fmtChips(win)}` : "No prize" }),
+        ]);
+      };
+      const spent = done.reduce((sum, { result }) => sum + result.price, 0);
+      const won = done.reduce((sum, { result }) => sum + result.win, 0);
+      openModal({
+        title: "My tickets",
+        className: "lottery-wallet",
+        body: done.length ? [
+          el("p", { textContent: `${count(done.length, "ticket")} checked. You spent ${fmtChips(spent)} and won ${fmtChips(won)}.` }),
+          el("div", { className: "wallet" }, done.map(row)),
+        ] : el("p", { textContent: "Tickets you buy on this visit are kept here with their results, checked and paid." }),
+      });
+    }
+
+    function leave() {
+      page.dispose?.();
+      page = {};
+      if (L.tickets) recordActivityResult(ID, L.sessionNet, L.tickets);
+      L.sessionNet = 0;
+      L.tickets = 0;
+      clearActivityVisit(ID);
+      persist();
+      goBack();
+    }
+
+    root.dispose = () => { page.dispose?.(); page = {}; stopKeys(); };
+    counterPage();
+    return root;
   }
 
   return { lottery: renderLottery };

@@ -21,6 +21,6 @@ const PADS = { left: "lane0", down: "lane1", up: "lane2", right: "lane3", lb: "l
 export function createShowgirlBeat(canvas, api, options = {}) {
   const song = REVUE_SONGS.find((s) => s.id === options.songId) ?? REVUE_SONGS[0];
   return createRunner(canvas, api, (kit) => new BeatGame(kit, {
-    song, level: options.difficulty ?? 1, scenery: REVUE, lanes: BEAT_LANES, keys: KEYS, pads: PADS, silent: options.silent ?? options.auto, rate: options.rate,
+    song, level: options.difficulty ?? 1, scenery: REVUE, lanes: BEAT_LANES, keys: KEYS, pads: PADS, silent: options.silent, rate: options.rate,
   }), options);
 }

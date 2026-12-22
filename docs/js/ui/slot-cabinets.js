@@ -126,7 +126,7 @@ function lettering(cabinet, id) {
   const small = cabinet.sub ? 26 : 0;
   const sizes = lines.map((text) => fitted(text, font, weight, lines.length > 1 ? 340 : 392, room));
   const height = sizes.reduce((a, b) => a + b, 0) * 0.86 + small;
-  let y = 118 - height / 2;
+  let y = 113 - height / 2;
   const rows = lines.map((text, i) => {
     y += sizes[i] * 0.86;
     const at = `x="320" y="${y.toFixed(1)}" font-size="${sizes[i].toFixed(1)}"`;

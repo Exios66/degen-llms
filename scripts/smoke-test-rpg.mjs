@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Referential-integrity check for the pixel RPG's world data.
+ * Referential-integrity check for the resort walk's world data.
  *
  * Loads every map, NPC, dialogue node, quest, trigger, and easter egg and
  * asserts they point at things that exist: dialogue ids resolve, encounters
@@ -19,24 +19,23 @@ const {
   buildMapLayersForId, doorsForMap, getMapDefinition, getNpcsForMap,
   installWorld, resolveNpcPosition,
 } = await import(join(rpgRoot, "js/systems/MapData.js"));
-const { HOSTED_ENCOUNTERS, TABLE_STAKE_ACTIVITIES } = await import(
-  join(rpgRoot, "js/systems/HostedEncounters.js"));
+const { HOSTED_ENCOUNTERS } = await import(join(rpgRoot, "js/systems/HostedEncounters.js"));
+const { interactables } = await import(join(rpgRoot, "js/world3d/dressing.js"));
+const { TILE } = await import(join(rpgRoot, "js/systems/MapTiles.js"));
 const { RPG_ITEMS } = await import(join(rpgRoot, "js/systems/Inventory.js"));
 const { DEX_REGISTRY, recordDex } = await import(join(rpgRoot, "js/systems/Dex.js"));
 const { QuestManager } = await import(join(rpgRoot, "js/systems/QuestManager.js"));
 const { DialogueManager } = await import(join(rpgRoot, "js/systems/DialogueManager.js"));
-const { ART_UNIT } = await import(join(rpgRoot, "js/systems/MapTiles.js"));
-const { findPath, nearestReachable } = await import(join(rpgRoot, "js/systems/Pathfinder.js"));
+const { PLAN, connections, routeBetween } = await import(join(rpgRoot, "js/systems/RoomGraph.js"));
+const { COUNTER_REACH, TALK_REACH, counterBetween, findPath, nearestReachable } = await import(join(rpgRoot, "js/systems/Pathfinder.js"));
 const {
-  artKeys, characterGrids, drawArtToCanvas, drawCharacterToCanvas,
-  groundTextureKeys, groundTileKey, CHAR_METRICS, FOOT_DROP,
-} = await import(join(rpgRoot, "js/systems/TextureFactory.js"));
-const {
-  HAIR_COLORS, OUTFIT_COLORS, SKIN_TONES, SPEAKER_PORTRAITS,
-  defaultAppearance, resolvePalette, resolveSpeakerPortrait,
+  HAIR_COLORS, OUTFIT_COLORS, SKIN_TONES, defaultAppearance, resolvePalette,
 } = await import(join(rpgRoot, "js/systems/CharacterAppearance.js"));
 const { DEALER_ROSTER } = await import(join(here, "..", "docs", "js", "dealers.js"));
 const jsRoot = join(here, "..", "docs", "js");
+const { CAST, castDealer, castForNpc, castForSpeaker } = await import(join(jsRoot, "gfx/cast.js"));
+const { HAIRSTYLES, OUTFITS } = await import(join(jsRoot, "gfx/people.js"));
+const { lookFromPalette, randomGuest } = await import(join(jsRoot, "gfx/looks.js"));
 const { ARCHETYPES } = await import(join(rpgRoot, "js/systems/CharacterAppearance.js"));
 const {
   ARCHETYPE_PERKS, HIGH_ROLLER_SALON_CHIP_MIN, applyBuyInBonus, applyFirstSpinBonus, chosenArchetype,
@@ -55,9 +54,6 @@ const { buyInForSession, cashOutToBank, ensureBank } = await import(join(jsRoot,
 const { TIER_EXPERIENCE } = await import(join(jsRoot, "rewards-perks.js"));
 const { settleArchetypeChoice } = await import(join(rpgRoot, "js/systems/SaveAdapter.js"));
 const { settleSitting } = await import(join(rpgRoot, "js/systems/OverlayBase.js"));
-const { BlackjackOverlay } = await import(join(rpgRoot, "js/systems/EncounterBridge.js"));
-const { HoldemOverlay } = await import(join(rpgRoot, "js/systems/overlays/HoldemOverlay.js"));
-const { RouletteOverlay } = await import(join(rpgRoot, "js/systems/overlays/RouletteOverlay.js"));
 const { RhythmOverlay } = await import(join(rpgRoot, "js/systems/overlays/RhythmOverlay.js"));
 
 const readJson = (rel) => JSON.parse(readFileSync(join(rpgRoot, rel), "utf8"));
@@ -79,13 +75,10 @@ const MAP_IDS = installWorld(world);
 const doors = MAP_IDS.flatMap((mapId) =>
   doorsForMap(mapId).map((d) => ({ ...d, mapId })));
 
-/** Bespoke pixel overlays, mirrored from EncounterBridge's alias table. */
-const BESPOKE = [
-  "blackjack", "holdem", "roulette", "house_of_blues", "rhythm",
-  "vegas_strip_drive",
-];
+/** Encounters with a screen of their own, mirrored from EncounterBridge's alias table. */
+const BESPOKE = ["house_of_blues", "rhythm", "vegas_strip_drive"];
 const ENCOUNTER_IDS = new Set([
-  ...BESPOKE, ...Object.keys(HOSTED_ENCOUNTERS), ...Object.keys(TABLE_STAKE_ACTIVITIES),
+  ...BESPOKE, ...Object.keys(HOSTED_ENCOUNTERS),
 ]);
 
 const failures = [];
@@ -140,6 +133,17 @@ for (const mapId of MAP_IDS) {
   }
   reachedFrom.set(mapId, seen);
 }
+/** Whether the player can walk somewhere close enough to talk, by the game's own rule. */
+const canTalkTo = (mapId, npc) => {
+  const { collision, ground } = layers.get(mapId);
+  for (const key of reachedFrom.get(mapId)) {
+    const [x, y] = key.split(",").map(Number);
+    const dist = Math.hypot(x - npc.x, y - npc.y);
+    if (dist < TALK_REACH) return true;
+    if (dist < COUNTER_REACH && counterBetween(collision, (cx, cy) => ground[cy]?.[cx] === TILE.WALL, { x, y }, npc)) return true;
+  }
+  return false;
+};
 const connected = (mapId, x, y) => reachedFrom.get(mapId)?.has(`${x},${y}`) ?? false;
 /** Standing next to a tile is enough to press E at it. */
 const adjacentToWalk = (mapId, x, y, test) =>
@@ -147,7 +151,7 @@ const adjacentToWalk = (mapId, x, y, test) =>
   [[0, -1], [0, 1], [-1, 0], [1, 0]].some(([dx, dy]) => test(mapId, x + dx, y + dy));
 
 /**
- * NPCs are allowed to occupy props — bar counters, kiosks, the cage window —
+ * People are allowed to occupy props — bar counters, kiosks, the cage window —
  * so what matters is that the player can stand next to them and press E.
  */
 const reachable = (mapId, x, y) => adjacentToWalk(mapId, x, y, connected);
@@ -276,8 +280,7 @@ for (const mapId of MAP_IDS) {
     check(!npcIds.has(npc.id), `${at}: duplicate npc id`);
     npcIds.add(npc.id);
     check(Boolean(npc.name), `${at}: missing name`);
-    check(reachable(mapId, npc.x, npc.y),
-      `${at}: nothing walkable next to (${npc.x},${npc.y}) — player can never reach them`);
+    check(canTalkTo(mapId, npc), `${at}: the player can never get close enough to (${npc.x},${npc.y}) to talk`);
 
     // Zone NPCs borrow the rotating dealer's dialogue, so they are exempt.
     if (!npc.zone) {
@@ -300,7 +303,7 @@ for (const mapId of MAP_IDS) {
     }
     for (let phase = 0; phase < 4; phase += 1) {
       const pos = resolveNpcPosition(npc, 720, phase);
-      check(reachable(mapId, pos.x, pos.y),
+      check(canTalkTo(mapId, pos),
         `${at}: phase ${phase} position (${pos.x},${pos.y}) is unreachable`);
     }
   }
@@ -364,6 +367,10 @@ const MENU_ONLY_ENCOUNTERS = new Set(["stats", "staff_manifest"]);
     }
   };
   for (const mapId of MAP_IDS) {
+    for (const use of interactables(mapId)) {
+      if (use.encounter) offered.add(use.encounter);
+      if (use.dialogue) walkDialogue(use.dialogue, new Set());
+    }
     for (const npc of getNpcsForMap(mapId)) {
       if (npc.encounter) offered.add(npc.encounter);
       walkDialogue(npc.dialogueId, new Set());
@@ -377,7 +384,7 @@ const MENU_ONLY_ENCOUNTERS = new Set(["stats", "staff_manifest"]);
       (spec.activityId === "bar" && offered.has("bar"))
     );
     check(offered.has(id) || viaVenuePicker || MENU_ONLY_ENCOUNTERS.has(id),
-      `encounter "${id}": routable but no NPC or dialogue branch opens it`);
+      `encounter "${id}": routable but nobody and nothing in the resort opens it`);
   }
 }
 
@@ -618,8 +625,16 @@ for (const [id, def] of Object.entries(quests)) {
 
   // The shared engine actually calls the perks (the creator promises them).
   const src = (rel) => readFileSync(join(jsRoot, rel), "utf8");
-  check(src("ui/slots-renderers.js").includes("applyFirstSpinBonus("), "slots settle path does not apply the first-spin perk");
-  check(src("activity-teardown.js").includes("applyFirstSpinBonus("), "slots teardown path does not apply the first-spin perk");
+  const { MACHINES } = await import(join(jsRoot, "slots.js"));
+  const { playSpin, sitDown } = await import(join(jsRoot, "ui/slot-play.js"));
+  const { STAKE_TIERS } = await import(join(jsRoot, "stakes.js"));
+  const spinner = chosen("weekend_warrior", 50_000);
+  const seat = { stakeTier: STAKE_TIERS.standard, slots: {} };
+  sitDown(seat, MACHINES[0]);
+  const spins = Array.from({ length: 400 }, () => playSpin(spinner, seat.slots, STAKE_TIERS.standard, 5));
+  const bonused = spins.filter((s) => s.bonus > 0);
+  check(bonused.length === 1 && bonused[0] === spins.find((s) => s.win > 0), "slots do not pay the first-spin perk once, on the first win");
+  check(src("activity-teardown.js").includes("standUp("), "slots teardown path does not file the settled session");
   check(src("ui/cashier-renderers.js").includes("applyBuyInBonus("), "cashier does not apply the buy-in perk");
   check(src("venues.js").includes("salonChipMinForSession("), "salon gate does not apply the High Roller perk");
   const creator = readFileSync(join(rpgRoot, "js/systems/CharacterCreator.js"), "utf8");
@@ -753,9 +768,10 @@ for (const [collection, entries] of Object.entries(DEX_REGISTRY)) {
   check(hasRpgProgress({ ...defaultRpgState(), mapVisits: { strip_sidewalk: 1 } }), "explored rooms are RPG progress");
 }
 
-// The RPG's own blackjack, hold'em and roulette tables pay the same pit-boss
-// comp as the web terminal when a sitting ends down (roll 0 always comps on a
-// tier that has the perk); winning sittings and the rhythm stage never do.
+// Blackjack, hold'em and roulette are dealt by the casino's own screens, whose
+// host pays the pit-boss comp. The stage and the drive settle here: a losing
+// table sitting comps (roll 0 always does on a tier with the perk), a winning
+// one never does, and neither does the stage.
 {
   const fakeRoot = () => ({ hidden: false, innerHTML: "", classList: { add() {}, remove() {} } });
   const chairman = () => {
@@ -765,49 +781,21 @@ for (const [collection, entries] of Object.entries(DEX_REGISTRY)) {
   };
   const minComp = TIER_EXPERIENCE.chairman.pitTopupMin;
   check(TIER_EXPERIENCE.chairman.pitTopupChance > 0 && minComp > 0, "fixture tier should have pit-boss comps");
-
-  const shown = [];
-  const hooks = { onClose() {}, onPitBossComp: (comp) => shown.push(comp.line) };
-  const cases = [
-    ["blackjack", (s) => {
-      const o = new BlackjackOverlay(fakeRoot(), s, hooks);
-      o._active = true;
-      o.game = { phase: "complete", roundOverEarly: false, humanNet: -5000 };
-      return o;
-    }],
-    ["holdem", (s) => {
-      const o = new HoldemOverlay(fakeRoot(), s, hooks);
-      o._active = true;
-      o.handsPlayed = 3;
-      o.sessionNet = -5000;
-      return o;
-    }],
-    ["roulette", (s) => {
-      const o = new RouletteOverlay(fakeRoot(), s, hooks);
-      o._active = true;
-      o.spins = 4;
-      o.sessionNet = -5000;
-      return o;
-    }],
-  ];
-  for (const [id, make] of cases) {
+  for (const id of ["blackjack", "holdem", "roulette"]) {
+    check(HOSTED_ENCOUNTERS[id]?.stakeFor === id, `${id}: the table must open on the shared screen with its own stakes`);
+    const shown = [];
     const s = chairman();
-    const overlay = make(s);
-    overlay.pitBossRoll = 0;
-    const before = s.wallet.balance;
-    const seen = shown.length;
-    overlay.close();
-    check(s.wallet.balance === before + minComp, `${id}: a losing sitting paid no pit-boss comp`);
+    settleSitting(s, id, -5000, 3, { onPitBossComp: (comp) => shown.push(comp.line) }, 0);
+    check(s.wallet.balance === 1000 + minComp, `${id}: a losing sitting paid no pit-boss comp`);
     check(s.wallet.transactions.at(-1)?.kind === "comp", `${id}: the pit-boss comp should be booked as a comp`);
-    check(shown.length === seen + 1 && /Pit boss comp/.test(shown.at(-1)), `${id}: the comp was not shown`);
+    check(shown.length === 1 && /Pit boss comp/.test(shown[0]), `${id}: the comp was not shown`);
     check((s.statFor(id).netWinnings ?? 0) === -5000, `${id}: the sitting's result was not recorded`);
   }
-
   const winner = chairman();
-  check(settleSitting(winner, "roulette", 400, 2, hooks, 0) === null && winner.wallet.balance === 1000,
+  check(settleSitting(winner, "roulette", 400, 2, {}, 0) === null && winner.wallet.balance === 1000,
     "a winning sitting paid a pit-boss comp");
-  const stage = new RhythmOverlay(fakeRoot(), chairman(), hooks);
-  check(settleSitting(stage.session, stage.activityId, -100, 1, hooks, 0) === null,
+  const stage = new RhythmOverlay(fakeRoot(), chairman(), {});
+  check(settleSitting(stage.session, stage.activityId, -100, 1, {}, 0) === null,
     "the House of Blues stage is not a pit game and should never comp");
 }
 
@@ -910,129 +898,92 @@ for (const mapId of MAP_IDS) {
   }
 }
 
-// ── Art ───────────────────────────────────────────────────────────────────
-// The drawers run at boot on the main thread, so a single bad palette lookup
-// takes the whole overworld down. Draw every one of them here, off the wire.
+// ── Resort map ────────────────────────────────────────────────────────────
 {
-  /** A 2D context that records rectangles instead of painting them. */
-  const recorder = () => {
-    const rects = [];
-    const ctx = {
-      imageSmoothingEnabled: true,
-      fillStyle: "",
-      clearRect() {},
-      fillRect(x, y, w, h) { rects.push({ x, y, w, h, style: ctx.fillStyle }); },
-    };
-    return { width: 0, height: 0, getContext: () => ctx, rects };
-  };
-
-  const drawn = (label, draw) => {
-    const canvas = recorder();
-    try {
-      draw(canvas);
-    } catch (err) {
-      fail(`art ${label}: threw ${err.message}`);
-      return null;
-    }
-    check(canvas.rects.length >= 4, `art ${label}: drew almost nothing`);
-    return canvas;
-  };
-
-  for (const key of artKeys()) {
-    const canvas = drawn(`sprite ${key}`, (c) => drawArtToCanvas(c, key));
-    if (!canvas || !key.startsWith("tile_")) continue;
-    // A floor tile with a hole in it shows the void through the map.
-    const cell = canvas.width / ART_UNIT;
-    const covered = new Set();
-    for (const r of canvas.rects) {
-      if (r.style.startsWith("rgba")) continue;
-      for (let y = r.y / cell; y < (r.y + r.h) / cell; y += 1) {
-        for (let x = r.x / cell; x < (r.x + r.w) / cell; x += 1) covered.add(`${x},${y}`);
-      }
-    }
-    check(covered.size === ART_UNIT * ART_UNIT,
-      `art ${key}: ${ART_UNIT * ART_UNIT - covered.size} of ${ART_UNIT * ART_UNIT} pixels ` +
-      "are transparent — ground tiles must be fully opaque");
+  for (const id of MAP_IDS) check(PLAN[id] != null, `resort map: ${id} has no place on the plan`);
+  for (const id of Object.keys(PLAN)) check(knownMap(id), `resort map: "${id}" is not a room`);
+  check(connections().length >= MAP_IDS.length - 1, "resort map: some rooms have no lines to them");
+  for (const id of MAP_IDS) {
+    const route = routeBetween(RPG_START_MAP, id);
+    check(route[0] === RPG_START_MAP && route.at(-1) === id, `resort map: no route from the start to ${id}`);
+    route.slice(1).forEach((room, i) => check(doorsForMap(route[i]).some((d) => d.targetMap === room),
+      `resort map: the route to ${id} walks through a wall between ${route[i]} and ${room}`));
   }
 }
 
-// ── Characters ────────────────────────────────────────────────────────────
-// Procedural tuxedo grids at 32×44. A dropped character in a row shears the
-// rest of the sprite, so every grid is checked for width and legend coverage.
+// ── Story quests ──────────────────────────────────────────────────────────
 {
-  const grids = characterGrids();
-  const legend = new Set([...grids.legend, "."]);
-  const shape = (label, rows, expected) => {
-    check(rows.length === expected,
-      `art ${label}: ${rows.length} rows, expected ${expected}`);
-    rows.forEach((row, index) => {
-      check(row.length === grids.rowWidth,
-        `art ${label} row ${index}: ${row.length} pixels, expected ${grids.rowWidth}`);
-      const stray = [...row].find((ch) => !legend.has(ch));
-      check(stray === undefined,
-        `art ${label} row ${index}: "${stray}" is not in the palette legend`);
+  for (const [id, def] of Object.entries(quests)) {
+    if (def.map) check(knownMap(def.map), `quest ${id}: unknown map "${def.map}"`);
+    if (!def.steps) continue;
+    check(def.target === def.steps.length, `quest ${id}: target must equal its number of steps`);
+    def.steps.forEach((step, i) => {
+      check(knownMap(step.map), `quest ${id} step ${i + 1}: unknown map "${step.map}"`);
+      if (step.npc) check(getNpcsForMap(step.map).some((n) => n.id === step.npc), `quest ${id} step ${i + 1}: ${step.npc} is not in ${step.map}`);
+      check(Object.keys(step.when ?? {}).length === 1, `quest ${id} step ${i + 1}: needs exactly one condition`);
     });
+  }
+  const session = new PlayerSession({ chips: 1000 });
+  const done = [];
+  const qm = new QuestManager(session, { onComplete: (id) => done.push(id) });
+  qm.loadRegistry(quests);
+  const rpg = session.ensureRpgState();
+  check(qm.objective()?.id === "first_night" && qm.objective().npc === "chip_chandler", "a new guest should be sent to Chip first");
+  check(qm.markerFor("chip_chandler") === "?" && qm.markerFor("doorman_dante") === "!", "quest markers are missing");
+  // Doing a later step early must not skip the ones before it.
+  rpg.mapVisits.mandalay_beach = 1;
+  qm.syncDerived();
+  check(qm.stage("first_night") === 0, "a story quest skipped a step");
+  rpg.flags.tutorial_complete = true;
+  session.hotel.foundReservation = true;
+  qm.syncDerived();
+  check(qm.objective().map === "main_resort", "the story did not move on to the pit");
+  session.statFor("blackjack").handsOrBets = 1;
+  orderBarVenueDrink(session, "betty_bar", "betty_rail_whiskey", createBarRound("betty_bar"));
+  qm.syncDerived();
+  check(qm.objective().map === "guest_room", "the beach visited early should count when its turn comes");
+  const before = session.wallet.balance;
+  rpg.mapVisits.guest_room = 1;
+  qm.syncDerived();
+  check(done.includes("first_night") && session.wallet.balance === before + quests.first_night.rewardChips, "finishing the story paid no reward");
+  check(session.wallet.transactions.at(-1).kind === "comp", "a quest reward should be booked as a comp, not a win");
+  qm.syncDerived();
+  check(session.wallet.balance === before + quests.first_night.rewardChips, "a quest paid twice");
+}
+
+// ── People ────────────────────────────────────────────────────────────────
+// Every person must resolve to a complete look the 3D figure and portrait can draw.
+{
+  const whole = (label, look) => {
+    check(look != null, `look ${label}: missing`);
+    if (!look) return;
+    check(OUTFITS.includes(look.outfit), `look ${label}: unknown outfit "${look.outfit}"`);
+    check(HAIRSTYLES.includes(look.hairstyle), `look ${label}: unknown hair style "${look.hairstyle}"`);
+    for (const part of ["skin", "hair", "color"]) check(Number.isInteger(look[part]), `look ${label}: ${part} is not a colour`);
   };
-  for (const [dir, rows] of Object.entries(grids.body)) shape(`body ${dir}`, rows, grids.bodyRows);
-  grids.legs.forEach((rows, frame) => shape(`legs #${frame}`, rows, grids.legRows));
+  for (const [id, look] of Object.entries(CAST)) if (!look.object) whole(`cast ${id}`, look);
+  for (const dealer of DEALER_ROSTER) {
+    check(CAST[dealer.id] != null, `dealer ${dealer.id} has no look of their own`);
+    whole(`dealer ${dealer.id}`, castDealer(dealer));
+  }
+  for (const mapId of MAP_IDS) {
+    for (const npc of getNpcsForMap(mapId)) check(npc.zone || castForNpc(npc) != null, `${mapId}/${npc.id}: has no look of their own`);
+  }
+  check(castForSpeaker("Resort") === null, "notices from the resort should not wear a face");
 
   const base = defaultAppearance("weekend_warrior");
-  check(base.outfit === "tuxedo", `default outfit is ${base.outfit}, expected tuxedo`);
   for (const archetype of ["weekend_warrior", "high_roller", "convention_goer", "local"]) {
-    check(defaultAppearance(archetype).outfit === "tuxedo",
-      `${archetype} default outfit is not tuxedo`);
+    check(defaultAppearance(archetype).outfit === "tuxedo", `${archetype} default outfit is not tuxedo`);
+    whole(`player ${archetype}`, lookFromPalette(resolvePalette(defaultAppearance(archetype)), archetype));
   }
-  check(OUTFIT_COLORS.some((o) => o.id === "tuxedo"), "OUTFIT_COLORS missing tuxedo");
-
   const samples = [
-    ...["weekend_warrior", "high_roller", "convention_goer", "local"].map(defaultAppearance),
     ...SKIN_TONES.map((s) => ({ ...base, skin: s.id })),
     ...HAIR_COLORS.map((h) => ({ ...base, hair: h.id })),
     ...OUTFIT_COLORS.map((o) => ({ ...base, outfit: o.id })),
   ];
-
-  /** A 2D context that records rectangles instead of painting them. */
-  const recorder = () => {
-    const rects = [];
-    const ctx = {
-      imageSmoothingEnabled: true,
-      fillStyle: "",
-      clearRect() {},
-      fillRect(x, y, w, h) { rects.push({ x, y, w, h, style: ctx.fillStyle }); },
-    };
-    return { width: 0, height: 0, getContext: () => ctx, rects };
-  };
-  const drawn = (label, draw) => {
-    const canvas = recorder();
-    try {
-      draw(canvas);
-    } catch (err) {
-      fail(`art ${label}: threw ${err.message}`);
-      return null;
-    }
-    check(canvas.rects.length >= 4, `art ${label}: drew almost nothing`);
-    return canvas;
-  };
-
-  for (const appearance of samples) {
-    const palette = resolvePalette(appearance);
-    const label = `${appearance.skin}/${appearance.hair}/${appearance.outfit}`;
-    for (const dir of ["down", "up", "left", "right"]) {
-      for (const frame of [0, 1, 2]) {
-        drawn(`player ${label} ${dir}#${frame}`,
-          (c) => drawCharacterToCanvas(c, palette, dir, frame));
-      }
-    }
-  }
-  for (const speaker of Object.keys(SPEAKER_PORTRAITS)) {
-    drawn(`portrait ${speaker}`,
-      (c) => drawCharacterToCanvas(c, resolveSpeakerPortrait(speaker)));
-  }
-
-  // Feet-origin sprites use FOOT_DROP 0; the collision box must still fit.
-  check(FOOT_DROP === 0, `FOOT_DROP is ${FOOT_DROP}, expected 0 for feet-origin tuxedo sprites`);
-  check(CHAR_METRICS.feet.y + CHAR_METRICS.feet.h <= CHAR_METRICS.height,
-    "the collision box for the feet falls outside the frame");
+  const drawn = new Set(samples.map((a) => JSON.stringify(lookFromPalette(resolvePalette(a), "local"))));
+  check(drawn.size === new Set(samples.map((a) => JSON.stringify(a))).size, "two wardrobe choices look the same on the player");
+  check(JSON.stringify(randomGuest("a")) === JSON.stringify(randomGuest("a")), "a guest should look the same every visit");
 }
 
 // ── Casino door chain (feet tile reachability) ────────────────────────────

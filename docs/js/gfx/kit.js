@@ -1,0 +1,770 @@
+/**
+ * The resort's shared 3D art kit: palette, materials, a small geometry builder
+ * and instancing. Everything visible in the 3D rooms, the casino title and the
+ * key-art renders is modelled in code on top of this file.
+ *
+ * Conventions
+ *   - One world unit is one map tile (about a metre). Y is up, +Z is toward the
+ *     camera (south on the maps), +X is east.
+ *   - A prop is modelled around the origin, standing on y = 0 and facing +Z.
+ *   - `defineProp(name, build)` registers a prop; `getProp(name)` builds it once.
+ */
+import {
+  AdditiveBlending, BoxGeometry, BufferAttribute, BufferGeometry, CanvasTexture, CapsuleGeometry,
+  CircleGeometry, Color, ConeGeometry, CylinderGeometry, DoubleSide, ExtrudeGeometry, Group,
+  InstancedMesh, LatheGeometry, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial,
+  PlaneGeometry, Points, Quaternion, RepeatWrapping, RoundedBoxGeometry, SRGBColorSpace,
+  ShaderMaterial, Shape, SphereGeometry, TorusGeometry, TubeGeometry, CatmullRomCurve3, Euler,
+  Vector2, Vector3, mergeGeometries, IcosahedronGeometry,
+} from "../../vendor/three.bundle.js";
+import { hash2, hashString, seeded } from "./hash.js";
+
+export { hash2, hashString, seeded };
+
+/** South Strip at blue hour: gold glass, plum dusk, lagoon and ember neon. */
+export const PAL = {
+  gold: 0xe2ac4a, goldLight: 0xffd98a, goldDeep: 0x9a6420, brass: 0xc8934a,
+  ink: 0x0d0a16, plum: 0x2a1636, plumMid: 0x47234f, wine: 0x6b1d34, crimson: 0xb3263e,
+  ember: 0xff7a3c, coral: 0xff9a76, rose: 0xf25c8a, magenta: 0xe0409a, violet: 0x7a4ce0,
+  lagoon: 0x15808c, teal: 0x2fb6b4, aqua: 0x7de8e0, sky: 0x86b7e8, midnight: 0x101a3c,
+  cream: 0xf3e6cd, sand: 0xdcbf8c, stone: 0xb7a68c, marble: 0xe9dfd0, charcoal: 0x26222c,
+  walnut: 0x4a2c1a, mahogany: 0x5e2718, oak: 0xa06f3e, bamboo: 0xc79a54,
+  felt: 0x0f6a48, feltBlue: 0x1a4a86, feltRed: 0x8c1f33,
+  leaf: 0x2f7d44, leafLight: 0x62b050, leafDark: 0x184d2e,
+  white: 0xffffff, black: 0x08070b, chrome: 0xcfd6de, steel: 0x7f8792,
+};
+
+// ─── Deterministic noise ───────────────────────────────────────────────────
+
+const smooth = (t) => t * t * (3 - 2 * t);
+export function valueNoise(x, y, period = 0, seed = 0) {
+  const wrap = (v) => (period ? ((v % period) + period) % period : v);
+  const xi = Math.floor(x);
+  const yi = Math.floor(y);
+  const fx = smooth(x - xi);
+  const fy = smooth(y - yi);
+  const a = hash2(wrap(xi), wrap(yi), seed);
+  const b = hash2(wrap(xi + 1), wrap(yi), seed);
+  const c = hash2(wrap(xi), wrap(yi + 1), seed);
+  const d = hash2(wrap(xi + 1), wrap(yi + 1), seed);
+  return (a + (b - a) * fx) * (1 - fy) + (c + (d - c) * fx) * fy;
+}
+
+export function fbm(x, y, { octaves = 4, period = 0, seed = 0 } = {}) {
+  let sum = 0;
+  let amp = 0.5;
+  let freq = 1;
+  for (let i = 0; i < octaves; i += 1) {
+    sum += amp * valueNoise(x * freq, y * freq, period * freq, seed + i * 17);
+    amp *= 0.5;
+    freq *= 2;
+  }
+  return sum / (1 - 0.5 ** octaves);
+}
+
+// ─── Shared uniforms and materials ─────────────────────────────────────────
+
+/** Updated once per frame by the stage; every animated material reads these. */
+export const SHARED = {
+  uTime: { value: 0 },
+  uFocus: { value: new Vector3(0, 0, 0) },
+  /** 0 disables the see-through cut around the player (title scene, renders). */
+  uCut: { value: 0 },
+  uWind: { value: 1 },
+};
+
+/**
+ * Lets the camera see the player through anything standing in front of them:
+ * fragments nearer the camera than the player, close to the line of sight, are
+ * dithered away. Applied to every lit prop and wall material.
+ */
+function withCutaway(material, { wind = false, surf = false, cut = true } = {}) {
+  material.onBeforeCompile = (shader) => {
+    shader.uniforms.uTime = SHARED.uTime;
+    shader.uniforms.uFocus = SHARED.uFocus;
+    shader.uniforms.uCut = SHARED.uCut;
+    shader.uniforms.uWind = SHARED.uWind;
+    shader.vertexShader = shader.vertexShader
+      .replace("#include <common>", `#include <common>
+        varying vec3 vCutWorld; uniform float uTime; uniform float uWind;
+        ${surf ? "attribute vec3 surf; varying vec3 vSurf;" : ""}`)
+      .replace("#include <begin_vertex>", wind
+        ? `#include <begin_vertex>
+          #ifdef USE_INSTANCING
+            float swayPhase = instanceMatrix[3].x * 0.7 + instanceMatrix[3].z * 0.9;
+          #else
+            float swayPhase = 0.0;
+          #endif
+          float sway = max(transformed.y - 0.5, 0.0) * 0.018 * uWind;
+          transformed.x += sin(uTime * 1.1 + swayPhase + position.y) * sway;
+          transformed.z += cos(uTime * 0.9 + swayPhase * 1.3 + position.x) * sway * 0.7;`
+        : "#include <begin_vertex>")
+      .replace("#include <fog_vertex>", `#include <fog_vertex>
+        ${surf ? "vSurf = surf;" : ""}
+        vec4 cutPos = vec4(transformed, 1.0);
+        #ifdef USE_INSTANCING
+          cutPos = instanceMatrix * cutPos;
+        #endif
+        vCutWorld = (modelMatrix * cutPos).xyz;`);
+    shader.fragmentShader = shader.fragmentShader
+      .replace("#include <common>", `#include <common>
+        varying vec3 vCutWorld; uniform vec3 uFocus; uniform float uCut;
+        ${surf ? "varying vec3 vSurf;" : ""}
+        float cutBayer(vec2 p) {
+          vec2 a = floor(mod(p, 4.0));
+          return fract((a.x * 2.0 + a.y * 3.0 + mod(a.x * a.y, 2.0) * 5.0) / 16.0 + 0.03125);
+        }`)
+      .replace("#include <clipping_planes_fragment>", !cut ? "#include <clipping_planes_fragment>" : `#include <clipping_planes_fragment>
+        if (uCut > 0.5 && vCutWorld.y > 0.55) {
+          vec3 eye = uFocus + vec3(0.0, 0.85, 0.0);
+          vec3 ray = eye - cameraPosition;
+          float reach = length(ray);
+          vec3 dir = ray / reach;
+          vec3 rel = vCutWorld - cameraPosition;
+          float along = dot(rel, dir);
+          float off = length(rel - dir * along);
+          float inFront = smoothstep(0.35, 1.1, reach - along);
+          float hole = (1.0 - smoothstep(0.75, 1.45, off)) * inFront;
+          if (hole > cutBayer(gl_FragCoord.xy) + 0.02) discard;
+        }`);
+    if (surf) {
+      // Roughness, metalness and glow travel per vertex, so a whole prop (or a
+      // whole person) is one draw call whatever it is made of.
+      shader.fragmentShader = shader.fragmentShader
+        .replace("#include <roughnessmap_fragment>", "float roughnessFactor = vSurf.x;")
+        .replace("#include <metalnessmap_fragment>", "float metalnessFactor = vSurf.y;")
+        .replace("#include <emissivemap_fragment>", `
+          totalEmissiveRadiance += diffuseColor.rgb * vSurf.z;
+          diffuseColor.rgb *= 1.0 - vSurf.z;`);
+    }
+  };
+  // Three caches programs by onBeforeCompile source, which is the same text for
+  // both variants, so the wind flag has to be part of the key.
+  material.customProgramCacheKey = () => `cutaway:${wind}:${surf}:${cut}`;
+  return material;
+}
+
+const materialCache = new Map();
+
+/** Surface finishes as [roughness, metalness, glow]. All of them share one material. */
+const FINISHES = {
+  matte: [0.92, 0, 0],
+  fabric: [1, 0, 0],
+  satin: [0.52, 0, 0],
+  gloss: [0.16, 0.02, 0],
+  lacquer: [0.08, 0.1, 0],
+  metal: [0.24, 1, 0],
+  brushed: [0.46, 1, 0],
+  glow: [1, 0, 1],
+};
+export const FINISH_NAMES = [...Object.keys(FINISHES), "glass", "leaf"];
+
+export function finishMaterial(name) {
+  let mat = materialCache.get(name);
+  if (mat) return mat;
+  if (name === "solid" || name === "figure") {
+    // Figures skip the cutaway: guests in front of the player stay whole.
+    mat = withCutaway(new MeshStandardMaterial({ vertexColors: true, envMapIntensity: 1.2 }), { surf: true, cut: name === "solid" });
+  } else if (name === "glass") {
+    mat = withCutaway(new MeshStandardMaterial({
+      vertexColors: true, roughness: 0.05, metalness: 0.1, envMapIntensity: 1.6,
+      transparent: true, opacity: 0.3, depthWrite: false, side: DoubleSide,
+    }));
+  } else if (name === "leaf") {
+    mat = withCutaway(new MeshStandardMaterial({
+      vertexColors: true, roughness: 0.75, metalness: 0, side: DoubleSide,
+    }), { wind: true });
+  } else {
+    throw new Error(`kit: unknown finish "${name}"`);
+  }
+  mat.name = `kit-${name}`;
+  materialCache.set(name, mat);
+  return mat;
+}
+
+/** A lit material with its own maps (floors, walls) that still honours the cutaway. */
+export function litMaterial(options, { cut = true } = {}) {
+  const mat = new MeshStandardMaterial(options);
+  return cut ? withCutaway(mat) : mat;
+}
+
+// ─── Canvas textures ───────────────────────────────────────────────────────
+
+const textureCache = new Map();
+/** Procedural maps are painted at this fraction of full size on weak hardware. */
+let textureScale = 1;
+export function setTextureScale(scale) { textureScale = scale; }
+export const css = (hex, a = 1) => {
+  const r = (hex >> 16) & 255;
+  const g = (hex >> 8) & 255;
+  const b = hex & 255;
+  return a >= 1 ? `rgb(${r},${g},${b})` : `rgba(${r},${g},${b},${a})`;
+};
+
+export function makeCanvas(w, h = w) {
+  const canvas = document.createElement("canvas");
+  canvas.width = w;
+  canvas.height = h;
+  return canvas;
+}
+
+/**
+ * Cached canvas texture. `draw(ctx, w, h)` runs once per key.
+ * @param {string} key
+ */
+export function canvasTexture(key, w, h, draw, { srgb = true, repeat = false, aniso = 8 } = {}) {
+  const hit = textureCache.get(key);
+  if (hit) return hit;
+  const canvas = makeCanvas(Math.max(8, Math.round(w * textureScale)), Math.max(8, Math.round(h * textureScale)));
+  const ctx = canvas.getContext("2d", { willReadFrequently: repeat });
+  if (!repeat) ctx.scale(canvas.width / w, canvas.height / h);
+  // Tiling surfaces work per pixel, so they get the real canvas size; pictures
+  // draw in their nominal units.
+  draw(ctx, repeat ? canvas.width : w, repeat ? canvas.height : h);
+  const tex = new CanvasTexture(canvas);
+  if (srgb) tex.colorSpace = SRGBColorSpace;
+  if (repeat) {
+    tex.wrapS = RepeatWrapping;
+    tex.wrapT = RepeatWrapping;
+  }
+  tex.anisotropy = aniso;
+  textureCache.set(key, tex);
+  return tex;
+}
+
+export const FONT_DISPLAY = '"Marcellus", "Palatino Linotype", serif';
+export const FONT_SCRIPT = '"Yellowtail", "Brush Script MT", cursive';
+export const FONT_UI = '"Figtree Variable", "Figtree", system-ui, sans-serif';
+
+/** Canvas text needs the faces loaded before the first sign is drawn. */
+export async function loadKitFonts() {
+  if (!document.fonts?.load) return;
+  await Promise.race([
+    Promise.all([
+      document.fonts.load(`64px ${FONT_DISPLAY}`),
+      document.fonts.load(`64px ${FONT_SCRIPT}`),
+      document.fonts.load(`700 64px ${FONT_UI}`),
+    ]).catch(() => {}),
+    new Promise((r) => setTimeout(r, 2500)),
+  ]);
+}
+
+// ─── Prop builder ──────────────────────────────────────────────────────────
+
+const tmpColor = new Color();
+const tmpMatrix = new Matrix4();
+const tmpQuat = new Quaternion();
+const tmpEuler = new Euler();
+const ONE = new Vector3(1, 1, 1);
+
+function matrixFrom({ at = [0, 0, 0], rot = null, scale = null } = {}) {
+  const q = rot ? tmpQuat.setFromEuler(tmpEuler.set(rot[0], rot[1], rot[2])) : tmpQuat.identity();
+  const s = scale == null ? ONE : (Array.isArray(scale) ? new Vector3(...scale) : new Vector3(scale, scale, scale));
+  return new Matrix4().compose(new Vector3(...at), q, s);
+}
+
+/**
+ * Accumulates coloured primitives and merges them into one geometry per finish.
+ *
+ * Shared options on every primitive: `at [x,y,z]` (centre), `rot [x,y,z]`
+ * radians, `scale`, `color` hex, `mat` finish name, `boost` brightness for
+ * `mat: "glow"` (above 1 blooms), `grad` second hex to fade to at the top.
+ */
+export class PropBuilder {
+  constructor(name = "prop") {
+    this.name = name;
+    this.rand = seeded(name);
+    this._parts = new Map();
+    this._pictures = [];
+    this._stack = [new Matrix4()];
+    this.lights = [];
+    this.halos = [];
+    this.moving = [];
+    /** Darken toward the floor so props sit in the room. 0 turns it off. */
+    this.grounding = 0.32;
+    this.shadow = true;
+    this.blob = null;
+  }
+
+  get _top() { return this._stack[this._stack.length - 1]; }
+
+  /** Run `fn` inside a transform: `p.group({ at, rot, scale }, () => {...})`. */
+  group(transform, fn) {
+    this._stack.push(this._top.clone().multiply(matrixFrom(transform)));
+    fn(this);
+    this._stack.pop();
+    return this;
+  }
+
+  /** Repeat `fn(i)` n times around the Y axis at a radius. */
+  radial(n, radius, fn, { y = 0, start = 0, face = true } = {}) {
+    for (let i = 0; i < n; i += 1) {
+      const a = start + (i / n) * Math.PI * 2;
+      this.group({
+        at: [Math.sin(a) * radius, y, Math.cos(a) * radius],
+        rot: face ? [0, a, 0] : null,
+      }, () => fn(i, a));
+    }
+    return this;
+  }
+
+  /** Mirror across X: runs `fn(1)` and `fn(-1)`. */
+  mirror(fn) { fn(1); fn(-1); return this; }
+
+  add(geometry, opts = {}) {
+    const { color = 0xffffff, grad = null, mat = "satin", boost = 1 } = opts;
+    let geo = geometry.index ? geometry.toNonIndexed() : geometry.clone();
+    for (const key of Object.keys(geo.attributes)) {
+      if (key !== "position" && key !== "normal") geo.deleteAttribute(key);
+    }
+    geo.morphAttributes = {};
+    const count = geo.attributes.position.count;
+    const colors = new Float32Array(count * 3);
+    tmpColor.set(color).multiplyScalar(boost);
+    // Whites stop short of paper white, or lamps blow them out.
+    const peak = Math.max(tmpColor.r, tmpColor.g, tmpColor.b);
+    if (mat !== "glow" && peak > 0.72) tmpColor.multiplyScalar(0.72 / peak);
+    const { r, g, b } = tmpColor;
+    let r2 = r; let g2 = g; let b2 = b; let minY = 0; let spanY = 1;
+    if (grad != null) {
+      const c2 = new Color(grad).multiplyScalar(boost);
+      r2 = c2.r; g2 = c2.g; b2 = c2.b;
+      geo.computeBoundingBox();
+      minY = geo.boundingBox.min.y;
+      spanY = Math.max(1e-4, geo.boundingBox.max.y - minY);
+    }
+    const pos = geo.attributes.position;
+    for (let i = 0; i < count; i += 1) {
+      const t = grad != null ? (pos.getY(i) - minY) / spanY : 0;
+      colors[i * 3] = r + (r2 - r) * t;
+      colors[i * 3 + 1] = g + (g2 - g) * t;
+      colors[i * 3 + 2] = b + (b2 - b) * t;
+    }
+    geo.setAttribute("color", new BufferAttribute(colors, 3));
+    const finish = FINISHES[mat];
+    if (!finish && mat !== "glass" && mat !== "leaf") throw new Error(`kit: ${this.name} uses unknown finish "${mat}"`);
+    if (finish) {
+      const surf = new Float32Array(count * 3);
+      for (let i = 0; i < count; i += 1) surf.set(finish, i * 3);
+      geo.setAttribute("surf", new BufferAttribute(surf, 3));
+    }
+    const local = matrixFrom(opts);
+    tmpMatrix.multiplyMatrices(this._top, local);
+    const flip = tmpMatrix.determinant() < 0;
+    geo.applyMatrix4(tmpMatrix);
+    if (flip) geo = flipWinding(geo);
+    if (this.grounding && finish && mat !== "glow") ground(geo, this.grounding);
+    const batch = finish ? "solid" : mat;
+    if (!this._parts.has(batch)) this._parts.set(batch, []);
+    this._parts.get(batch).push(geo);
+    geometry.dispose?.();
+    return this;
+  }
+
+  /** Box centred on `at`. `bevel` rounds the edges and catches highlights. */
+  box(w, h, d, opts = {}) {
+    const { bevel = Math.min(w, h, d) * 0.12, seg = 2 } = opts;
+    const geo = bevel > 0.004
+      ? new RoundedBoxGeometry(w, h, d, seg, Math.min(bevel, Math.min(w, h, d) / 2 - 1e-4))
+      : new BoxGeometry(w, h, d);
+    return this.add(geo, opts);
+  }
+
+  /** Box standing on `at`'s y rather than centred on it. */
+  block(w, h, d, opts = {}) {
+    const [x = 0, y = 0, z = 0] = opts.at ?? [];
+    return this.box(w, h, d, { ...opts, at: [x, y + h / 2, z] });
+  }
+
+  cyl(rTop, rBottom, h, opts = {}) {
+    return this.add(new CylinderGeometry(rTop, rBottom, h, opts.seg ?? 20, 1, opts.open ?? false), opts);
+  }
+
+  /** Cylinder standing on `at`'s y. */
+  post(r, h, opts = {}) {
+    const [x = 0, y = 0, z = 0] = opts.at ?? [];
+    return this.cyl(opts.rTop ?? r, r, h, { ...opts, at: [x, y + h / 2, z] });
+  }
+
+  sphere(r, opts = {}) {
+    return this.add(new SphereGeometry(r, opts.seg ?? 18, Math.ceil((opts.seg ?? 18) * 0.66),
+      0, Math.PI * 2, opts.from ?? 0, opts.to ?? Math.PI), opts);
+  }
+
+  capsule(r, length, opts = {}) {
+    return this.add(new CapsuleGeometry(r, length, 6, opts.seg ?? 14), opts);
+  }
+
+  cone(r, h, opts = {}) { return this.add(new ConeGeometry(r, h, opts.seg ?? 20), opts); }
+
+  torus(r, tube, opts = {}) {
+    return this.add(new TorusGeometry(r, tube, opts.tubeSeg ?? 8, opts.seg ?? 28, opts.arc ?? Math.PI * 2), opts);
+  }
+
+  disc(r, opts = {}) {
+    return this.add(new CircleGeometry(r, opts.seg ?? 28), { rot: [-Math.PI / 2, 0, 0], ...opts });
+  }
+
+  blobby(r, opts = {}) {
+    const geo = new IcosahedronGeometry(r, opts.detail ?? 1);
+    const pos = geo.attributes.position;
+    const seed = Math.floor(this.rand() * 9999);
+    for (let i = 0; i < pos.count; i += 1) {
+      const k = 1 + (hash2(Math.round(pos.getX(i) * 97), Math.round(pos.getY(i) * 89 + pos.getZ(i) * 83), seed) - 0.5)
+        * (opts.rough ?? 0.3);
+      pos.setXYZ(i, pos.getX(i) * k, pos.getY(i) * k, pos.getZ(i) * k);
+    }
+    geo.computeVertexNormals();
+    return this.add(geo, opts);
+  }
+
+  /** Revolve a profile of [radius, y] pairs. */
+  lathe(profile, opts = {}) {
+    return this.add(new LatheGeometry(profile.map(([r, y]) => new Vector2(r, y)), opts.seg ?? 28), opts);
+  }
+
+  /** Extrude a closed outline of [x, y] pairs (or a Shape) along Z, centred. */
+  extrude(outline, depth, opts = {}) {
+    const shape = outline instanceof Shape ? outline : new Shape(outline.map(([x, y]) => new Vector2(x, y)));
+    const bevel = opts.bevel ?? 0;
+    const geo = new ExtrudeGeometry(shape, {
+      depth, bevelEnabled: bevel > 0, bevelSize: bevel, bevelThickness: bevel, bevelSegments: 2,
+      curveSegments: opts.curveSeg ?? 14,
+    });
+    geo.translate(0, 0, -depth / 2);
+    return this.add(geo, opts);
+  }
+
+  /** Tube through a list of [x, y, z] points: cables, neon, rails. */
+  tube(points, r = 0.03, opts = {}) {
+    const curve = new CatmullRomCurve3(points.map((p) => new Vector3(...p)), opts.closed ?? false,
+      "catmullrom", opts.tension ?? 0.5);
+    return this.add(new TubeGeometry(curve, opts.steps ?? points.length * 6, r, opts.seg ?? 6, opts.closed ?? false), opts);
+  }
+
+  /**
+   * A flat picture: screens, menus, playing surfaces, posters.
+   * `draw(ctx, w, h)` paints it once per `key`. `lit: true` shades it with the
+   * room; otherwise it emits (`boost` above 1 blooms).
+   */
+  picture(w, h, { key, draw, res = 256, lit = false, boost = 1, finish = {}, ...opts }) {
+    this._pictures.push({
+      key, w, h, lit, boost, finish, draw,
+      res: [Math.round(res), Math.round((res * h) / w)],
+      matrix: this._top.clone().multiply(matrixFrom(opts)),
+      transparent: opts.transparent ?? false,
+      double: opts.double ?? false,
+    });
+    return this;
+  }
+
+  /** Real light request. The room lights the nearest few to the player. */
+  light(opts) {
+    const at = new Vector3(...(opts.at ?? [0, 1, 0])).applyMatrix4(this._top);
+    this.lights.push({ at, color: opts.color ?? PAL.goldLight, intensity: opts.intensity ?? 6, distance: opts.distance ?? 6 });
+    return this.halo({ at: opts.at, color: opts.color, size: opts.halo ?? 1.2, alpha: opts.haloAlpha ?? 0.35, _abs: at });
+  }
+
+  /** Soft additive glow sprite. Cheap; use freely on lamps and neon. */
+  halo(opts) {
+    const at = opts._abs ?? new Vector3(...(opts.at ?? [0, 1, 0])).applyMatrix4(this._top);
+    if (opts.size === 0) return this;
+    this.halos.push({ at: at.clone(), color: opts.color ?? PAL.goldLight, size: opts.size ?? 1, alpha: opts.alpha ?? 0.4, flicker: opts.flicker ?? 0 });
+    return this;
+  }
+
+  /**
+   * A part that moves. `build(sub)` models it around its own origin; `tick(obj,
+   * t, i)` runs every frame with the object, the time and the instance index.
+   */
+  move(transform, build, tick) {
+    const sub = new PropBuilder(`${this.name}:m${this.moving.length}`);
+    sub.grounding = 0;
+    build(sub);
+    this.moving.push({ matrix: this._top.clone().multiply(matrixFrom(transform)), prop: sub.finish(), tick });
+    return this;
+  }
+
+  finish() {
+    const buckets = [];
+    for (const [mat, list] of this._parts) {
+      const geometry = list.length === 1 ? list[0] : mergeGeometries(list, false);
+      geometry.computeBoundingSphere();
+      buckets.push({
+        geometry, material: finishMaterial(mat),
+        cast: this.shadow && mat !== "glass",
+        receive: true,
+      });
+    }
+    for (const pic of this._pictures) {
+      const geometry = new PlaneGeometry(pic.w, pic.h);
+      geometry.applyMatrix4(pic.matrix);
+      buckets.push({ geometry, material: pictureMaterial(pic), cast: false, receive: pic.lit });
+    }
+    return {
+      name: this.name, buckets, lights: this.lights, halos: this.halos, moving: this.moving, blob: this.blob,
+    };
+  }
+}
+
+function pictureMaterial(pic) {
+  const id = `pic:${pic.key}:${pic.lit}:${pic.boost}:${pic.double}`;
+  const hit = materialCache.get(id);
+  if (hit) return hit;
+  const map = canvasTexture(`pic:${pic.key}`, pic.res[0], pic.res[1], pic.draw);
+  const side = pic.double ? DoubleSide : undefined;
+  let mat;
+  if (pic.lit) {
+    mat = litMaterial({ map, roughness: 0.6, transparent: pic.transparent, ...pic.finish, ...(side ? { side } : {}) });
+  } else {
+    mat = new MeshBasicMaterial({ map, transparent: pic.transparent, ...(side ? { side } : {}) });
+    mat.color.setScalar(pic.boost);
+  }
+  if (pic.transparent) mat.depthWrite = false;
+  materialCache.set(id, mat);
+  return mat;
+}
+
+function flipWinding(geo) {
+  for (const name of Object.keys(geo.attributes)) {
+    const attr = geo.attributes[name];
+    const n = attr.itemSize;
+    const arr = attr.array;
+    for (let i = 0; i < attr.count; i += 3) {
+      for (let k = 0; k < n; k += 1) {
+        const a = arr[(i + 1) * n + k];
+        arr[(i + 1) * n + k] = arr[(i + 2) * n + k];
+        arr[(i + 2) * n + k] = a;
+      }
+    }
+  }
+  return geo;
+}
+
+/** Bake a soft darkening near the floor into the vertex colours. */
+function ground(geometry, amount) {
+  const pos = geometry.attributes.position;
+  const col = geometry.attributes.color;
+  for (let i = 0; i < pos.count; i += 1) {
+    const y = pos.getY(i);
+    if (y > 0.7) continue;
+    const k = 1 - amount * (1 - Math.max(0, y) / 0.7) ** 2;
+    col.setXYZ(i, col.getX(i) * k, col.getY(i) * k, col.getZ(i) * k);
+  }
+}
+
+// ─── Registry and instancing ───────────────────────────────────────────────
+
+const registry = new Map();
+const built = new Map();
+
+/** Register a prop. `build(p, variant)` receives a PropBuilder. */
+export function defineProp(name, build, meta = {}) {
+  registry.set(name, { build, meta });
+}
+
+export function hasProp(name) { return registry.has(name); }
+export function propNames() { return [...registry.keys()]; }
+export function propMeta(name) { return registry.get(name)?.meta ?? {}; }
+
+/** Build (once) and return a prop. `variant` is any JSON-able value passed to the builder. */
+export function getProp(name, variant = undefined) {
+  const key = variant === undefined ? name : `${name}?${JSON.stringify(variant)}`;
+  const hit = built.get(key);
+  if (hit) return hit;
+  const def = registry.get(name);
+  if (!def) throw new Error(`kit: unknown prop "${name}"`);
+  const p = new PropBuilder(key);
+  def.build(p, variant ?? {});
+  const prop = p.finish();
+  built.set(key, prop);
+  return prop;
+}
+
+/**
+ * Instance one prop at many places.
+ * @param {{x:number,y?:number,z:number,ry?:number,scale?:number,tint?:number}[]} places
+ * @returns {{ group: Group, lights: object[], halos: object[], tickers: Function[] }}
+ */
+export function instanceProp(prop, places) {
+  const group = new Group();
+  group.name = prop.name;
+  const matrices = places.map((p) => matrixFrom({
+    at: [p.x, p.y ?? 0, p.z], rot: [0, p.ry ?? 0, 0], scale: p.scale ?? null,
+  }));
+  const tinted = places.some((p) => p.tint != null);
+  for (const bucket of prop.buckets) {
+    let mesh;
+    if (places.length === 1 && !tinted) {
+      mesh = new Mesh(bucket.geometry, bucket.material);
+      mesh.applyMatrix4(matrices[0]);
+    } else {
+      mesh = new InstancedMesh(bucket.geometry, bucket.material, places.length);
+      matrices.forEach((m, i) => {
+        mesh.setMatrixAt(i, m);
+        if (tinted) mesh.setColorAt(i, tmpColor.set(places[i].tint ?? 0xffffff));
+      });
+      mesh.computeBoundingSphere();
+    }
+    mesh.castShadow = bucket.cast;
+    mesh.receiveShadow = bucket.receive;
+    mesh.matrixAutoUpdate = false;
+    mesh.updateMatrix();
+    group.add(mesh);
+  }
+  const lights = [];
+  const halos = [];
+  const tickers = [];
+  matrices.forEach((m, i) => {
+    for (const l of prop.lights) lights.push({ ...l, at: l.at.clone().applyMatrix4(m) });
+    for (const h of prop.halos) halos.push({ ...h, size: h.size * (places[i].scale ?? 1), at: h.at.clone().applyMatrix4(m) });
+    for (const part of prop.moving) {
+      const holder = new Group();
+      holder.applyMatrix4(m.clone().multiply(part.matrix));
+      const inner = instanceProp(part.prop, [{ x: 0, z: 0 }]);
+      const pivot = new Group();
+      pivot.add(inner.group);
+      holder.add(pivot);
+      group.add(holder);
+      holder.updateMatrixWorld(true);
+      for (const l of inner.lights) lights.push({ ...l, at: l.at.applyMatrix4(holder.matrixWorld) });
+      for (const h of inner.halos) halos.push({ ...h, at: h.at.applyMatrix4(holder.matrixWorld) });
+      tickers.push(...inner.tickers);
+      if (part.tick) tickers.push((t, dt) => part.tick(pivot, t, i, dt));
+    }
+  });
+  return { group, lights, halos, tickers };
+}
+
+// ─── Halos ─────────────────────────────────────────────────────────────────
+
+/** One draw call for every soft glow in a scene. */
+export function haloCloud(halos) {
+  if (!halos.length) return null;
+  const n = halos.length;
+  const geo = new BufferGeometry();
+  const position = new Float32Array(n * 3);
+  const color = new Float32Array(n * 3);
+  const data = new Float32Array(n * 3);
+  halos.forEach((h, i) => {
+    h.at.toArray(position, i * 3);
+    tmpColor.set(h.color).toArray(color, i * 3);
+    data[i * 3] = h.size;
+    data[i * 3 + 1] = h.alpha;
+    data[i * 3 + 2] = h.flicker ?? 0;
+  });
+  geo.setAttribute("position", new BufferAttribute(position, 3));
+  geo.setAttribute("color", new BufferAttribute(color, 3));
+  geo.setAttribute("data", new BufferAttribute(data, 3));
+  const mat = new ShaderMaterial({
+    uniforms: { uTime: SHARED.uTime, uScale: HALO_SCALE },
+    vertexShader: `attribute vec3 color; attribute vec3 data; varying vec3 vC; varying float vA;
+      uniform float uTime; uniform float uScale;
+      void main() {
+        vC = color;
+        float f = data.z > 0.0 ? 1.0 - data.z * step(0.82, fract(sin(floor(uTime * 9.0) + position.x * 7.0 + position.z) * 43758.5)) : 1.0;
+        vA = data.y * f;
+        vec4 mv = modelViewMatrix * vec4(position, 1.0);
+        gl_Position = projectionMatrix * mv;
+        gl_PointSize = min(data.x * uScale * projectionMatrix[1][1] / max(0.1, -mv.z), 512.0);
+      }`,
+    fragmentShader: `varying vec3 vC; varying float vA;
+      void main() {
+        float d = length(gl_PointCoord - 0.5) * 2.0;
+        float g = pow(max(0.0, 1.0 - d), 2.6);
+        gl_FragColor = vec4(vC * g * vA, 1.0);
+      }`,
+    blending: AdditiveBlending, depthWrite: false, transparent: true,
+  });
+  const points = new Points(geo, mat);
+  points.frustumCulled = false;
+  points.renderOrder = 5;
+  return points;
+}
+/** Half the drawing-buffer height; the stage keeps it current. */
+export const HALO_SCALE = { value: 450 };
+
+// ─── Signs ─────────────────────────────────────────────────────────────────
+
+/**
+ * Lettering as a glowing panel.
+ * style: "neon" (script tube), "caps" (engraved serif), "marquee" (bulb frame).
+ */
+export function signCanvas(text, { style = "caps", color = PAL.goldLight, back = null, width = 1024 } = {}) {
+  const font = style === "neon" ? FONT_SCRIPT : (style === "ui" ? `700 1px ${FONT_UI}`.replace("700 1px ", "") : FONT_DISPLAY);
+  const measure = makeCanvas(8).getContext("2d");
+  const size = 150;
+  const weight = style === "ui" ? "700 " : "";
+  measure.font = `${weight}${size}px ${font}`;
+  const spacing = style === "caps" ? size * 0.09 : 0;
+  const label = style === "caps" || style === "marquee" ? text.toUpperCase() : text;
+  const textW = measure.measureText(label).width + spacing * label.length;
+  const pad = style === "marquee" ? 90 : 70;
+  const w = Math.ceil(textW + pad * 2);
+  const h = Math.ceil(size * 1.25 + pad);
+  const k = Math.min(1, width / w);
+  const canvas = makeCanvas(Math.ceil(w * k), Math.ceil(h * k));
+  const ctx = canvas.getContext("2d");
+  ctx.scale(k, k);
+  if (back != null) {
+    ctx.fillStyle = css(back);
+    ctx.beginPath();
+    ctx.roundRect(6, 6, w - 12, h - 12, style === "marquee" ? 40 : 18);
+    ctx.fill();
+    ctx.lineWidth = 8;
+    ctx.strokeStyle = css(PAL.gold);
+    ctx.stroke();
+  }
+  if (style === "marquee") {
+    ctx.fillStyle = "#fff3cf";
+    const bulbs = Math.round((w + h) / 26);
+    for (let i = 0; i < bulbs * 2; i += 1) {
+      const per = 2 * (w - 60 + h - 60);
+      let d = (i / (bulbs * 2)) * per;
+      let x = 30; let y = 30;
+      if (d < w - 60) { x += d; } else if ((d -= w - 60) < h - 60) { x = w - 30; y += d; }
+      else if ((d -= h - 60) < w - 60) { x = w - 30 - d; y = h - 30; } else { d -= w - 60; y = h - 30 - d; }
+      ctx.beginPath(); ctx.arc(x, y, 6, 0, 7); ctx.fill();
+    }
+  }
+  ctx.font = `${weight}${size}px ${font}`;
+  ctx.textBaseline = "middle";
+  if ("letterSpacing" in ctx) ctx.letterSpacing = `${spacing}px`;
+  const x = (w - textW) / 2 + spacing / 2;
+  const y = h / 2 + size * 0.04;
+  if (style === "neon") {
+    ctx.lineJoin = "round";
+    for (const [lw, a] of [[34, 0.12], [22, 0.18], [13, 0.4]]) {
+      ctx.lineWidth = lw; ctx.strokeStyle = css(color, a); ctx.strokeText(label, x, y);
+    }
+    ctx.lineWidth = 6; ctx.strokeStyle = css(color); ctx.strokeText(label, x, y);
+    ctx.fillStyle = "#fffaf0"; ctx.fillText(label, x, y);
+  } else {
+    ctx.shadowColor = css(color, 0.8); ctx.shadowBlur = 18 * k;
+    ctx.fillStyle = css(color); ctx.fillText(label, x, y);
+    ctx.shadowBlur = 0;
+  }
+  return { canvas, aspect: w / h };
+}
+
+/** Sign mesh `height` units tall, centred, facing +Z. */
+export function signMesh(text, { height = 0.8, boost = 1.5, double = false, ...opts } = {}) {
+  const key = `sign:${text}:${JSON.stringify(opts)}`;
+  let entry = textureCache.get(key);
+  if (!entry) {
+    const { canvas, aspect } = signCanvas(text, opts);
+    const tex = new CanvasTexture(canvas);
+    tex.colorSpace = SRGBColorSpace;
+    tex.anisotropy = 8;
+    entry = { tex, aspect };
+    textureCache.set(key, entry);
+  }
+  const mat = new MeshBasicMaterial({
+    map: entry.tex, transparent: true, depthWrite: opts.back != null, ...(double ? { side: DoubleSide } : {}),
+  });
+  mat.color.setScalar(boost);
+  const mesh = new Mesh(new PlaneGeometry(height * entry.aspect, height), mat);
+  mesh.name = `sign:${text}`;
+  mesh.userData.width = height * entry.aspect;
+  return mesh;
+}

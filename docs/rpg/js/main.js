@@ -1,14 +1,11 @@
-import Phaser from "phaser";
 import { OverworldScene } from "./scenes/GameScenes.js";
-import { TitleScreen, renderHud } from "./scenes/TitleScreen.js";
+import { TitleScreen } from "./scenes/TitleScreen.js";
+import { renderHud } from "./systems/WalkHud.js";
 import { DialogueManager } from "./systems/DialogueManager.js";
 import { SaveAdapter, settleArchetypeChoice } from "./systems/SaveAdapter.js";
 import { defaultAppearance } from "./systems/CharacterAppearance.js";
 import {
-  BlackjackOverlay,
   EncounterBridge,
-  RouletteOverlay,
-  HoldemOverlay,
   RhythmOverlay,
   VegasStripDriveOverlay,
 } from "./systems/EncounterBridge.js";
@@ -21,11 +18,17 @@ import { QuestManager } from "./systems/QuestManager.js";
 import { MenuOverlay } from "./systems/MenuOverlay.js";
 import { loadEggRegistry, syncEggsFromFlags, discoverEgg, eggForFlag } from "./systems/EasterEggs.js";
 import { RPG_ITEMS, giveItem } from "./systems/Inventory.js";
+import { startGamepad } from "../../js/gamepad.js";
+import { applySettings } from "../../js/settings.js";
+import { onAchievement, track } from "../../js/achievements.js";
+import { modalOpen, toast } from "../../js/ui/dialogs.js";
+import { rewardText } from "./systems/QuestManager.js";
 import { audioManager } from "./systems/AudioManager.js";
 import {
   installWorld, DEFAULT_MAP_ID,
 } from "./systems/MapData.js";
 import { loadWorld } from "./systems/MapLoader.js";
+import { webglAvailable } from "../../js/gfx/webgl.js";
 import { TouchControls, prefersTouchControls } from "./systems/TouchControls.js";
 import { RewardsPhone } from "../../js/RewardsPhone.js";
 import { syncRewardsFlags } from "../../js/rewards.js";
@@ -35,7 +38,8 @@ import { syncContactIntros } from "../../js/phone-contacts.js";
 import { recordConsumption, applyIntoxicationEffects } from "../../js/intoxication-effects.js";
 import { parseLaunchChips } from "../../js/chip-limits.js";
 
-let game = null;
+/** @type {OverworldScene | null} */
+let overworld = null;
 let session = null;
 let saveAdapter = null;
 let rewardsPhone = null;
@@ -60,7 +64,7 @@ const dialogue = new DialogueManager(dialogueRoot, {
   onItem: (itemId) => {
     if (!session || !giveItem(session, itemId)) return;
     audioManager.sfx("secret");
-    dialogue.showSystemMessage(`Got ${RPG_ITEMS[itemId]?.label ?? itemId}. Check your Bag (Esc).`);
+    dialogue.showSystemMessage(`Got ${RPG_ITEMS[itemId]?.label ?? itemId}. It is in your bag.`);
     persistAll();
   },
   onFlag: (flag) => {
@@ -70,7 +74,7 @@ const dialogue = new DialogueManager(dialogueRoot, {
       const found = egg ? discoverEgg(session, egg.id) : null;
       if (found) {
         audioManager.sfx("secret");
-        dialogue.showSystemMessage(`Secret found — ${found.label}`);
+        dialogue.showSystemMessage(`You found a secret: ${found.label}`);
         questManager?.syncDerived?.();
       }
     }
@@ -104,11 +108,25 @@ window.addEventListener("mandalay:intoxication-settled", () => {
   persistAll();
 });
 
+/** Redraw the status bar and point the door labels at the current goal. */
+function drawHud() {
+  if (!saveAdapter) return;
+  const next = renderHud(hudRoot, saveAdapter, questManager, {
+    onMap: () => openWalkMenu("map"),
+    onMenu: () => openWalkMenu(),
+  });
+  if (overworld) overworld.guideRoom = next;
+}
+
+function openWalkMenu(page) {
+  if (menu && overworld && !overworld._blocked()) menu.open(page);
+}
+
 function closeHooks() {
   return {
     onClose: () => {
       persistAll();
-      renderHud(hudRoot, saveAdapter, questManager);
+      drawHud();
       rewardsPhone?.sync();
     },
     // Leaving a pit game down can earn the same comp the web terminal pays.
@@ -191,15 +209,16 @@ async function startOverworld(activeSession) {
   questManager = new QuestManager(session, {
     onUpdate: () => {
       persistAll();
-      renderHud(hudRoot, saveAdapter, questManager);
+      drawHud();
     },
     onComplete: (id, def) => {
-      audioManager.sfx("win");
       if (def?.rewardItem) giveItem(session, def.rewardItem);
-      dialogue.showSystemMessage?.(
-        `Quest complete — ${def?.label ?? id}${def?.reward ? ` · ${def.reward}` : ""}`,
-        { speaker: "Trainer Card", durationMs: 3200 },
-      );
+      const reward = rewardText(def);
+      toast({ title: `Quest finished: ${def?.label ?? id}`, text: reward ? `You earned ${reward}.` : "", icon: "star", sound: "bigWin", ms: 6000 });
+      track("quest", { id });
+    },
+    onStart: (id, def) => {
+      toast({ title: `New quest: ${def?.label ?? id}`, text: def?.steps?.[0]?.text ?? def?.hint ?? "", icon: "star", sound: "phone", ms: 6000 });
     },
   });
   questManager.loadRegistry(questDefs);
@@ -213,17 +232,11 @@ async function startOverworld(activeSession) {
 
   const hooks = closeHooks();
   const shake = () => {
-    game?.scene?.getScene("OverworldScene")?.cameras?.main?.shake(200, 0.01);
+    overworld?.cameras.main.shake();
     audioManager.sfx("win");
   };
 
   const overlays = {
-    blackjack: new BlackjackOverlay(document.getElementById("blackjack-overlay"), session, {
-      ...hooks,
-      onNatural21: shake,
-    }),
-    roulette: new RouletteOverlay(document.getElementById("roulette-overlay"), session, hooks),
-    holdem: new HoldemOverlay(document.getElementById("holdem-overlay"), session, hooks),
     rhythm: new RhythmOverlay(document.getElementById("rhythm-overlay"), session, hooks),
     vegas_strip_drive: new VegasStripDriveOverlay(
       document.getElementById("vegas-strip-drive-overlay"), session, hooks,
@@ -264,6 +277,7 @@ async function startOverworld(activeSession) {
     barOverlay,
     poolOverlay,
     balconySmokeOverlay,
+    isCovered: () => [diningOverlay, barOverlay, poolOverlay, balconySmokeOverlay].some((o) => o.active) || rewardsPhone.isOpen(),
   });
 
   encounters = new EncounterBridge({
@@ -288,67 +302,29 @@ async function startOverworld(activeSession) {
     audio: audioManager,
     onPersist: () => persistAll(),
     onClose: () => {
-      renderHud(hudRoot, saveAdapter, questManager);
-      game?.scene?.getScene("OverworldScene")?.resumeFromMenu?.();
+      drawHud();
+      overworld?.resumeFromMenu?.();
     },
+    onTravel: (mapId) => overworld?.travelTo(mapId),
     onTextSpeed: (speed) => dialogue.setTextSpeed?.(speed),
     onAppearanceChange: () => {
-      game?.scene?.getScene("OverworldScene")?.refreshPlayerAppearance?.();
+      overworld?.refreshPlayerAppearance?.();
     },
     onExit: () => {
       const url = session.slotId != null ? `../index.html?slot=${session.slotId}` : "../index.html?guest=1";
       window.location.href = url;
     },
   });
-  audioManager.setMuted?.(Boolean(saveAdapter.rpg.options?.muted));
   dialogue.setTextSpeed?.(saveAdapter.rpg.options?.textSpeed ?? "normal");
 
-  renderHud(hudRoot, saveAdapter, questManager);
+  drawHud();
   dialogue.load(dialogues);
 
-  if (game) {
-    game.destroy(true);
-    game = null;
-  }
-
-  game = new Phaser.Game({
-    type: Phaser.AUTO,
-    parent: "phaser-root",
-    backgroundColor: "#0a0812",
-    pixelArt: true,
-    input: {
-      activePointers: 2,
-      touch: { capture: true },
-      keyboard: {
-        capture: [
-          "W", "A", "S", "D",
-          "UP", "DOWN", "LEFT", "RIGHT",
-          "SHIFT", "SPACE", "ENTER", "E",
-        ],
-      },
-    },
-    physics: {
-      default: "arcade",
-      arcade: { gravity: { y: 0 }, debug: false },
-    },
-    // Our AudioManager owns BGM/SFX; skip Phaser's own WebAudio manager so boot
-    // does not build (or block on) a second AudioContext before any gesture.
-    audio: { noAudio: true },
-    // RESIZE, not FIT: the world is square and phones are not, so FIT letterboxed
-    // the game into a band. The canvas takes the whole shell and the camera
-    // decides how much of the property fits (see OverworldScene._fitCamera).
-    scale: {
-      mode: Phaser.Scale.RESIZE,
-      autoCenter: Phaser.Scale.NO_CENTER,
-      width: "100%",
-      height: "100%",
-    },
-    scene: [OverworldScene],
-  });
+  overworld?.destroy();
+  overworld = null;
   // Debug/test hook for movement and encounter verification
-  window.__rpgGame = game;
   window.__rpg = {
-    get scene() { return game?.scene?.getScene("OverworldScene") ?? null; },
+    get scene() { return overworld; },
     session,
     saveAdapter,
     encounters,
@@ -361,7 +337,13 @@ async function startOverworld(activeSession) {
 
   touchPad = mountTouchControls();
 
-  game.scene.start("OverworldScene", {
+  const root = document.getElementById("phaser-root");
+  root.replaceChildren();
+  // Machines without WebGL get a drawn floor plan; everything else still works.
+  const View = webglAvailable()
+    ? (await import("./world3d/View3D.js")).View3D
+    : (await import("./world3d/FlatView.js")).FlatView;
+  overworld = await OverworldScene.create(root, View, {
     session,
     saveAdapter,
     dialogue,
@@ -372,17 +354,18 @@ async function startOverworld(activeSession) {
     audio: audioManager,
     touchPad,
     onOpenMenu: (page) => menu?.open(page),
-    isMenuOpen: () => Boolean(menu?.isActive() || rewardsPhone?.isOpen()),
+    isMenuOpen: () => Boolean(menu?.isActive() || rewardsPhone?.isOpen() || modalOpen()),
     onMapBanner: (label, phaseLabel) => showMapBanner(label, phaseLabel),
     // The scene has already recorded the egg (and played its sfx) before
     // calling this; here we only save, redraw and re-derive the egg quest.
-    onEgg: () => {
+    onEgg: (id) => {
+      track("egg", { id });
       persistAll();
-      renderHud(hudRoot, saveAdapter, questManager);
+      drawHud();
       questManager?.syncDerived?.();
     },
     onHudUpdate: () => {
-      renderHud(hudRoot, saveAdapter, questManager);
+      drawHud();
       rewardsPhone?.sync();
     },
   });
@@ -399,14 +382,14 @@ function mountTouchControls() {
   root.hidden = false;
   document.body.classList.add("has-touch-pad");
   return new TouchControls(root, {
-    onInteract: () => game?.scene?.getScene("OverworldScene")?.touchInteract?.(),
+    onInteract: () => overworld?.touchInteract?.(),
     onMenu: () => menu?.open(),
   });
 }
 
 let mapBannerTimer = null;
 
-/** Pokémon-style room placard on every map transition. */
+/** Room placard on every map transition. */
 function showMapBanner(label, phaseLabel) {
   const root = document.getElementById("map-banner");
   if (!root) return;
@@ -424,16 +407,31 @@ function showMapBanner(label, phaseLabel) {
   }, 2200);
 }
 
+applySettings();
+audioManager.arm();
+audioManager.playRoom("strip_sidewalk");
+onAchievement((item) => toast({ title: item.name, text: item.text, icon: "trophy", sound: "unlock", ms: 6500 }));
+startGamepad({
+  isWalking: () => Boolean(overworld) && titleRoot.hidden && !overworld._blocked(),
+  onWalk: (vector) => { if (overworld) overworld.padVector = vector; },
+  onButton: (name) => {
+    if (!overworld || overworld._blocked()) return false;
+    if (name === "a") overworld.touchInteract();
+    else if (name === "start" || name === "b") menu?.open();
+    else if (name === "y") menu?.open("map");
+    else if (name === "x") rewardsPhone?.toggle();
+    else return false;
+    return true;
+  },
+});
+
 let title = null;
 try {
   if (!titleRoot) throw new Error("Missing #title-overlay — RPG shell failed to render");
   title = new TitleScreen(titleRoot, (s) => {
-    audioManager.unlock();
-    audioManager.playBgm("lobby");
     startOverworld(s).catch((err) => {
       console.error(err);
       title?.showMenu(err?.message || "Could not start the overworld.");
-      alert(`Could not start game: ${err.message}`);
     });
   }, parseRpgLaunchParams());
   title.show();
@@ -444,9 +442,7 @@ try {
   const bootErr = document.getElementById("title-boot-error");
   if (bootErr) {
     bootErr.hidden = false;
-    bootErr.textContent = err?.message || "Could not load Pixel RPG.";
-  } else {
-    alert(`Could not load Pixel RPG: ${err.message}`);
+    bootErr.textContent = err?.message || "Could not load the resort.";
   }
 }
 

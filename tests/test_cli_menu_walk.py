@@ -525,9 +525,10 @@ def test_hub_reports_charges_that_accrued_while_away(tmp_path: Path, capsys) -> 
     run_hub(session, ScriptedUI([LEAVE_CASINO, "y"]), library=library, show_intro=False)
     out = capsys.readouterr().out
     assert "While you were away: 84 resort day(s) rolled over." in out
-    assert "Overdue resort charges" in out
+    assert "Only the last night was billed." in out
+    assert "Overdue resort charges" not in out
     lobby = out.split("Choose your adventure")[0]
-    assert "Chips: $0" in lobby
+    assert "Chips: $841" in lobby
 
 
 # --- Flags, exit codes, output encoding ---------------------------------------

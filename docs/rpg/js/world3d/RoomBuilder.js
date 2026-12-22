@@ -1,0 +1,525 @@
+/**
+ * Turns one map record plus its room dressing into a lit three.js scene.
+ *
+ * The map still owns the plan (floors, walls, doors, signs). `rooms/*.js` owns
+ * the furniture. Nothing here decides gameplay: collision comes from MapLoader,
+ * which reads the same dressing.
+ */
+import {
+  AdditiveBlending, BackSide, BufferAttribute, BufferGeometry, CircleGeometry, Color, DirectionalLight, Fog,
+  HemisphereLight, MathUtils, Mesh, MeshBasicMaterial, PlaneGeometry, PointLight,
+  Scene, ShaderMaterial, SphereGeometry, Vector3,
+} from "../../../vendor/three.bundle.js";
+import {
+  PAL, SHARED, canvasTexture, finishMaterial, getProp, hasProp, haloCloud, instanceProp, signMesh,
+} from "../../../js/gfx/kit.js";
+import {
+  TILE_FLOORS, floorMaterial, floorPeriod, wallCap, wallMaterial, waterMaterial,
+} from "../../../js/gfx/surfaces.js";
+import { TILE } from "../systems/MapTiles.js";
+import { resolveTheme } from "./themes.js";
+import "../../../js/gfx/props/index.js";
+
+const N = 30;
+const TILE_NAME = Object.fromEntries(Object.entries(TILE).map(([name, id]) => [id, name]));
+const SOUTH_WALL = 0.36;
+const WATER_Y = -0.1;
+const BASIN_Y = -0.42;
+
+/** Growable triangle soup with colour, for floors, walls and trims. */
+class Soup {
+  constructor() { this.p = []; this.n = []; this.uv = []; this.c = []; this.i = []; this.extra = []; }
+
+  /** Corners anticlockwise seen from the front. `shade` is one value or four. */
+  quad(a, b, c, d, normal, uvs, shade = 1, tint = null, extra = null) {
+    const base = this.p.length / 3;
+    [a, b, c, d].forEach((v, k) => {
+      this.p.push(...v); this.n.push(...normal); this.uv.push(...(uvs?.[k] ?? [0, 0]));
+      const s = Array.isArray(shade) ? shade[k] : shade;
+      this.c.push((tint?.r ?? 1) * s, (tint?.g ?? 1) * s, (tint?.b ?? 1) * s);
+      if (extra) this.extra.push(extra[k]);
+    });
+    // Split along the brighter diagonal so baked corners do not crease.
+    const s = Array.isArray(shade) ? shade : [1, 1, 1, 1];
+    if (s[0] + s[2] >= s[1] + s[3]) this.i.push(base, base + 1, base + 2, base, base + 2, base + 3);
+    else this.i.push(base + 1, base + 2, base + 3, base + 1, base + 3, base);
+  }
+
+  mesh(material, { cast = false, receive = true, extraName = null } = {}) {
+    if (!this.i.length) return null;
+    const g = new BufferGeometry();
+    g.setAttribute("position", new BufferAttribute(new Float32Array(this.p), 3));
+    g.setAttribute("normal", new BufferAttribute(new Float32Array(this.n), 3));
+    g.setAttribute("uv", new BufferAttribute(new Float32Array(this.uv), 2));
+    g.setAttribute("color", new BufferAttribute(new Float32Array(this.c), 3));
+    if (extraName) g.setAttribute(extraName, new BufferAttribute(new Float32Array(this.extra), 1));
+    g.setIndex(this.i);
+    const m = new Mesh(g, material);
+    m.castShadow = cast; m.receiveShadow = receive;
+    m.userData.owned = true;
+    return m;
+  }
+}
+
+/** Add constant finish data so a plain mesh can use the kit's solid material. */
+function withSurf(mesh, rough, metal, glow = 0) {
+  if (!mesh) return null;
+  const n = mesh.geometry.attributes.position.count;
+  const surf = new Float32Array(n * 3);
+  for (let i = 0; i < n; i += 1) surf.set([rough, metal, glow], i * 3);
+  mesh.geometry.setAttribute("surf", new BufferAttribute(surf, 3));
+  return mesh;
+}
+
+export class Room {
+  /**
+   * @param {{ mapId: string, layers: object, def: object, doors: object[], dressing: object, tier: object,
+   *           doorLabel?: (mapId: string) => string, phase?: number }} options
+   */
+  constructor(options) {
+    Object.assign(this, options);
+    this.theme = resolveTheme(this.dressing?.theme, this.def?.wing);
+    this.scene = new Scene();
+    this.lights = [];
+    this.halos = [];
+    this.tickers = [];
+    this.pool = [];
+    this._floors();
+    if (!this.theme.outdoor) this._walls(this.theme.wallHeight);
+    else this._walls(this.theme.wallHeight ?? 0.5);
+    this._water();
+    this._doors();
+    this._signs();
+    this._props();
+    this._backdrop();
+    this._lighting();
+    const cloud = haloCloud(this.halos);
+    if (cloud) { cloud.userData.owned = true; this.scene.add(cloud); }
+    this.scene.traverse((o) => { if (o !== this.scene && !o.isLight && !o.userData.live) { o.updateMatrixWorld(); } });
+  }
+
+  // ─── Plan queries ──────────────────────────────────────────────────────
+
+  tile(x, y) { return x < 0 || y < 0 || x >= N || y >= N ? TILE.WALL : this.layers.ground[y][x]; }
+  isWall(x, y) { const t = this.tile(x, y); return t === TILE.WALL || t === TILE.VOID; }
+  isWater(x, y) { return this.tile(x, y) === TILE.WATER; }
+  isOpen(x, y) { return !this.isWall(x, y); }
+  isSolid(x, y) { return x < 0 || y < 0 || x >= N || y >= N || this.layers.collision[y][x] === 1; }
+
+  /** Low when the only open side is north (it would hide the room from us). */
+  wallHeightAt(x, y, full) {
+    if (this.isOpen(x, y + 1)) return full;
+    if (this.isOpen(x, y - 1)) return Math.min(full, SOUTH_WALL);
+    // Corners and the outer ring follow the side they belong to.
+    for (let d = 1; d < 4; d += 1) {
+      if (this.isOpen(x - d, y) || this.isOpen(x + d, y)) return this.isOpen(x, y) ? full : full;
+    }
+    for (let d = 2; d < 5; d += 1) if (y - d >= 0 && this.isOpen(x, y - d)) return Math.min(full, SOUTH_WALL);
+    return y > N - 4 ? Math.min(full, SOUTH_WALL) : full;
+  }
+
+  floorName(x, y) {
+    for (const patch of this.theme.patches) {
+      if (x >= patch.x && y >= patch.y && x < patch.x + patch.w && y < patch.y + patch.h) return patch.floor;
+    }
+    const name = TILE_NAME[this.tile(x, y)];
+    return this.theme.floors[name] ?? TILE_FLOORS[name] ?? "lobbyMarble";
+  }
+
+  // ─── Floors ────────────────────────────────────────────────────────────
+
+  _floors() {
+    const batches = new Map();
+    const strips = new Soup();
+    const corner = (x, y) => {
+      let walls = 0; let solids = 0;
+      for (const [cx, cy] of [[x - 1, y - 1], [x, y - 1], [x - 1, y], [x, y]]) {
+        if (this.isWall(cx, cy)) walls += 1;
+        else if (this.isSolid(cx, cy) && !this.isWater(cx, cy)) solids += 1;
+      }
+      return 1 - Math.min(0.62, walls * 0.2 + solids * 0.09);
+    };
+    const gold = new Color(this.theme.trim);
+    for (let y = 0; y < N; y += 1) {
+      for (let x = 0; x < N; x += 1) {
+        if (this.isWall(x, y) || this.isWater(x, y)) continue;
+        const name = this.floorName(x, y);
+        if (!batches.has(name)) batches.set(name, new Soup());
+        const per = floorPeriod(name);
+        const uv = (u, v) => [u / per, -v / per];
+        batches.get(name).quad(
+          [x, 0, y + 1], [x + 1, 0, y + 1], [x + 1, 0, y], [x, 0, y], [0, 1, 0],
+          [uv(x, y + 1), uv(x + 1, y + 1), uv(x + 1, y), uv(x, y)],
+          [corner(x, y + 1), corner(x + 1, y + 1), corner(x + 1, y), corner(x, y)],
+        );
+        // A thin metal strip wherever two finishes meet.
+        for (const [dx, dy] of [[1, 0], [0, 1]]) {
+          const nx = x + dx; const ny = y + dy;
+          if (this.isWall(nx, ny) || this.isWater(nx, ny) || this.floorName(nx, ny) === name) continue;
+          const t = 0.035;
+          if (dx) strips.quad([nx - t, 0.012, y + 1], [nx + t, 0.012, y + 1], [nx + t, 0.012, y], [nx - t, 0.012, y], [0, 1, 0], null, 1, gold);
+          else strips.quad([x, 0.012, ny + t], [x + 1, 0.012, ny + t], [x + 1, 0.012, ny - t], [x, 0.012, ny - t], [0, 1, 0], null, 1, gold);
+        }
+      }
+    }
+    for (const [name, soup] of batches) this.scene.add(soup.mesh(floorMaterial(name)));
+    const strip = withSurf(strips.mesh(finishMaterial("solid")), 0.3, this.theme.outdoor ? 0 : 1);
+    if (strip) this.scene.add(strip);
+  }
+
+  // ─── Walls ─────────────────────────────────────────────────────────────
+
+  _walls(full) {
+    const faces = new Soup();
+    const caps = new Soup();
+    const cove = new Soup();
+    const capColor = new Color(this.theme.cap ?? wallCap(this.theme.wall)).multiplyScalar(this.theme.outdoor ? 1 : 0.4);
+    const coveColor = this.theme.cove == null ? null : new Color(this.theme.cove).multiplyScalar(2.1);
+    const face = (a, b, normal, h) => {
+      const along = normal[2] ? [a[0], b[0]] : [a[1], b[1]];
+      const u = (v) => v / 2;
+      const v1 = h / Math.max(full, 0.01);
+      const rows = [[0, 0.5], [0.14, 0.92], [0.7, 1], [1, 0.72]];
+      for (let r = 0; r < 3; r += 1) {
+        const [t0, s0] = rows[r]; const [t1, s1] = rows[r + 1];
+        faces.quad(
+          [a[0], t0 * h, a[1]], [b[0], t0 * h, b[1]], [b[0], t1 * h, b[1]], [a[0], t1 * h, a[1]], normal,
+          [[u(along[0]), t0 * v1], [u(along[1]), t0 * v1], [u(along[1]), t1 * v1], [u(along[0]), t1 * v1]], [s0, s0, s1, s1],
+        );
+      }
+    };
+    for (let y = 0; y < N; y += 1) {
+      for (let x = 0; x < N; x += 1) {
+        if (!this.isWall(x, y)) continue;
+        const h = this.wallHeightAt(x, y, full);
+        // Only the ring near the room needs a top; the rest is lost in the dark.
+        caps.quad([x, h, y + 1], [x + 1, h, y + 1], [x + 1, h, y], [x, h, y], [0, 1, 0], null, 1, capColor);
+        const drop = (nx, ny, a, b, normal) => {
+          const other = this.isWall(nx, ny) ? this.wallHeightAt(nx, ny, full) : 0;
+          if (nx < 0 || ny < 0 || nx >= N || ny >= N || other >= h) return;
+          if (other === 0) face(a, b, normal, h);
+          else {
+            caps.quad([a[0], other, a[1]], [b[0], other, b[1]], [b[0], h, b[1]], [a[0], h, a[1]], normal, null, 0.7, capColor);
+          }
+          if (coveColor && h > 1.5 && other === 0) {
+            const o = 0.04; const y0 = h - 0.1; const y1 = h - 0.04;
+            const ox = normal[0] * o; const oz = normal[2] * o;
+            cove.quad([a[0] + ox, y0, a[1] + oz], [b[0] + ox, y0, b[1] + oz], [b[0] + ox, y1, b[1] + oz], [a[0] + ox, y1, a[1] + oz], normal, null, 1, coveColor);
+          }
+        };
+        drop(x, y + 1, [x, y + 1], [x + 1, y + 1], [0, 0, 1]);
+        drop(x, y - 1, [x + 1, y], [x, y], [0, 0, -1]);
+        drop(x + 1, y, [x + 1, y + 1], [x + 1, y], [1, 0, 0]);
+        drop(x - 1, y, [x, y], [x, y + 1], [-1, 0, 0]);
+      }
+    }
+    const faceMesh = faces.mesh(wallMaterial(this.theme.wall), { cast: full > 1 });
+    if (faceMesh) this.scene.add(faceMesh);
+    const capMesh = withSurf(caps.mesh(finishMaterial("solid"), { cast: false }), 0.8, 0);
+    if (capMesh) this.scene.add(capMesh);
+    const coveMesh = withSurf(cove.mesh(finishMaterial("solid"), { receive: false }), 1, 0, 1);
+    if (coveMesh) this.scene.add(coveMesh);
+  }
+
+  // ─── Water ─────────────────────────────────────────────────────────────
+
+  _water() {
+    const cells = [];
+    for (let y = 0; y < N; y += 1) for (let x = 0; x < N; x += 1) if (this.isWater(x, y)) cells.push([x, y]);
+    if (!cells.length || this.theme.water === null) return;
+    const style = this.theme.water;
+    const tank = style.tank ?? 0;
+    const top = tank || WATER_Y;
+    const surface = new Soup();
+    const basin = new Soup();
+    const rim = new Soup();
+    const glass = new Soup();
+    const depth = new Color(style.basin ?? 0x2f9fb0);
+    const coping = new Color(style.coping ?? 0xf0e2c4);
+    const shoreAt = (px, py) => {
+      let best = 3;
+      for (let oy = -2; oy <= 1; oy += 1) {
+        for (let ox = -2; ox <= 1; ox += 1) {
+          const cx = Math.floor(px) + ox + (Number.isInteger(px) ? 0 : 0); const cy = Math.floor(py) + oy;
+          if (this.isWater(cx, cy)) continue;
+          const dx = Math.max(cx - px, 0, px - cx - 1); const dy = Math.max(cy - py, 0, py - cy - 1);
+          best = Math.min(best, Math.hypot(dx, dy));
+        }
+      }
+      return MathUtils.clamp(1 - best / 1.6, 0, 1);
+    };
+    for (const [x, y] of cells) {
+      for (const [ox, oy] of [[0, 0], [0.5, 0], [0, 0.5], [0.5, 0.5]]) {
+        const x0 = x + ox; const y0 = y + oy; const x1 = x0 + 0.5; const y1 = y0 + 0.5;
+        surface.quad([x0, top, y1], [x1, top, y1], [x1, top, y0], [x0, top, y0], [0, 1, 0], null, 1, null,
+          [shoreAt(x0, y1), shoreAt(x1, y1), shoreAt(x1, y0), shoreAt(x0, y0)]);
+      }
+      const bottom = tank ? 0.02 : BASIN_Y;
+      basin.quad([x, bottom, y + 1], [x + 1, bottom, y + 1], [x + 1, bottom, y], [x, bottom, y], [0, 1, 0], null, 0.7, depth);
+      const side = (nx, ny, a, b, normal) => {
+        if (this.isWater(nx, ny)) return;
+        if (tank) {
+          const seg = this.isWall(nx, ny) ? null : glass;
+          seg?.quad([a[0], 0, a[1]], [b[0], 0, b[1]], [b[0], tank + 0.12, b[1]], [a[0], tank + 0.12, a[1]], normal, null, 1, new Color(0x9fe8f0));
+          const c = 0.09;
+          rim.quad([a[0] - normal[0] * c, tank + 0.14, a[1] - normal[2] * c], [b[0] - normal[0] * c, tank + 0.14, b[1] - normal[2] * c],
+            [b[0] + normal[0] * c, tank + 0.14, b[1] + normal[2] * c], [a[0] + normal[0] * c, tank + 0.14, a[1] + normal[2] * c], [0, 1, 0], null, 1, coping);
+          return;
+        }
+        // Basin wall, then a pale coping stone just outside it.
+        basin.quad([a[0], BASIN_Y, a[1]], [b[0], BASIN_Y, b[1]], [b[0], 0.03, b[1]], [a[0], 0.03, a[1]],
+          normal.map((v) => -v), null, [0.6, 0.6, 1, 1], depth);
+        const w = style.coping === null || this.isWall(nx, ny) ? 0 : 0.2;
+        if (w) {
+          const o = [a, b].map((v) => [v[0] + normal[0] * w, v[1] + normal[2] * w]);
+          rim.quad([a[0], 0.035, a[1]], [o[0][0], 0.035, o[0][1]], [o[1][0], 0.035, o[1][1]], [b[0], 0.035, b[1]], [0, 1, 0], null, 1, coping);
+          rim.quad([a[0], 0.035, a[1]], [b[0], 0.035, b[1]], [o[1][0], 0.035, o[1][1]], [o[0][0], 0.035, o[0][1]], [0, 1, 0], null, 1, coping);
+        }
+      };
+      side(x, y + 1, [x, y + 1], [x + 1, y + 1], [0, 0, 1]);
+      side(x, y - 1, [x + 1, y], [x, y], [0, 0, -1]);
+      side(x + 1, y, [x + 1, y + 1], [x + 1, y], [1, 0, 0]);
+      side(x - 1, y, [x, y], [x, y + 1], [-1, 0, 0]);
+    }
+    const water = surface.mesh(waterMaterial(style), { receive: false, extraName: "shore" });
+    water.material.userData.owned = true;
+    water.renderOrder = 2;
+    this.scene.add(water);
+    this.scene.add(withSurf(basin.mesh(finishMaterial("solid")), 0.5, 0));
+    const rimMesh = withSurf(rim.mesh(finishMaterial("solid")), 0.55, tank ? 0.6 : 0);
+    if (rimMesh) this.scene.add(rimMesh);
+    const glassMesh = glass.mesh(finishMaterial("glass"));
+    if (glassMesh) { glassMesh.renderOrder = 3; this.scene.add(glassMesh); }
+  }
+
+  // ─── Doors ─────────────────────────────────────────────────────────────
+
+  /** Which way is out: the blocked side of a doorway. */
+  doorSide(door) {
+    const { x, y } = door;
+    for (const [side, dx, dy] of [["n", 0, -1], ["s", 0, 1], ["w", -1, 0], ["e", 1, 0]]) {
+      if (this.isWall(x + dx, y + dy)) return side;
+    }
+    return y < 6 ? "n" : (y > 23 ? "s" : (x < 6 ? "w" : (x > 23 ? "e" : "floor")));
+  }
+
+  _doors() {
+    this.doorViews = [];
+    const seen = new Set();
+    for (const door of this.doors) {
+      const side = this.doorSide(door);
+      const key = `${side}:${door.targetMap}`;
+      const color = door.venueGate ? PAL.rose : (door.requiresFlag ? PAL.teal : this.theme.door);
+      const cx = door.x + 0.5; const cz = door.y + 0.5;
+      const mat = new Mesh(new PlaneGeometry(1.25, 1.25), glowMat(color));
+      mat.rotation.x = -Math.PI / 2;
+      mat.position.set(cx, 0.03, cz);
+      mat.userData.owned = true;
+      this.scene.add(mat);
+      this.halos.push({ at: new Vector3(cx, 0.35, cz), color, size: 1.7, alpha: 0.24, flicker: 0 });
+      const label = door.label ?? this.doorLabel?.(door.targetMap) ?? "";
+      this.doorViews.push({ x: door.x, y: door.y, side, label, door });
+      if (seen.has(key) || this.theme.doorFrames === false || door.frame === false) continue;
+      seen.add(key);
+      const h = this.theme.wallHeight;
+      if (side === "n" || side === "w" || side === "e") {
+        const rot = { n: 0, w: Math.PI / 2, e: -Math.PI / 2 }[side];
+        const at = { n: [cx, door.y], w: [door.x, cz], e: [door.x + 1, cz] }[side];
+        if (h >= 2) this._place(getProp("doorway", { c: color, gate: Boolean(door.venueGate) }), [{ x: at[0], z: at[1], ry: rot }]);
+      }
+    }
+  }
+
+  // ─── Signs ─────────────────────────────────────────────────────────────
+
+  _signs() {
+    const signs = this.dressing?.signs ?? [];
+    for (const s of signs) {
+      const mesh = signMesh(s.text, {
+        height: s.h ?? 0.7, style: s.style ?? "caps", color: s.color ?? PAL.goldLight,
+        back: s.back ?? null, boost: s.boost ?? 1.5, double: s.double ?? false,
+      });
+      const [x, y, z] = s.at;
+      mesh.position.set(x, y, z);
+      mesh.rotation.set(MathUtils.degToRad(s.tilt ?? 0), MathUtils.degToRad(s.r ?? 0), 0);
+      if (s.max && mesh.userData.width > s.max) mesh.scale.setScalar(s.max / mesh.userData.width);
+      mesh.userData.owned = true;
+      this.scene.add(mesh);
+      if (s.style === "neon" || s.glow) {
+        const w = mesh.userData.width * mesh.scale.x;
+        const n = Math.max(1, Math.round(w / 1.2));
+        for (let i = 0; i < n; i += 1) {
+          const off = ((i + 0.5) / n - 0.5) * w;
+          this.halos.push({ at: new Vector3(x + Math.cos(mesh.rotation.y) * off, y, z - Math.sin(mesh.rotation.y) * off + 0.05), color: s.color ?? PAL.goldLight, size: (s.h ?? 0.7) * 2.6, alpha: 0.24, flicker: s.flicker ?? 0 });
+        }
+        if (s.light !== false) this.lights.push({ at: new Vector3(x, y, z + 0.8), color: s.color ?? PAL.goldLight, intensity: 5, distance: 6 });
+      }
+    }
+  }
+
+  // ─── Furniture ─────────────────────────────────────────────────────────
+
+  _place(prop, places) {
+    const built = instanceProp(prop, places);
+    this.scene.add(built.group);
+    this.lights.push(...built.lights);
+    this.halos.push(...built.halos);
+    this.tickers.push(...built.tickers);
+    return built;
+  }
+
+  _props() {
+    const batches = new Map();
+    const add = (item) => {
+      if (!hasProp(item.p)) { console.warn(`room ${this.mapId}: unknown prop "${item.p}"`); return; }
+      const key = `${item.p}|${JSON.stringify(item.v ?? null)}`;
+      if (!batches.has(key)) batches.set(key, { item, places: [] });
+      batches.get(key).places.push({
+        x: item.at[0], y: item.y ?? 0, z: item.at[1], ry: MathUtils.degToRad(item.r ?? 0), scale: item.s ?? undefined, tint: item.tint,
+      });
+    };
+    for (const item of this.dressing?.props ?? []) add(item);
+    for (const item of this._sconces()) add(item);
+    for (const { item, places } of batches.values()) this._place(getProp(item.p, item.v), places);
+  }
+
+  /** Wall lights every few tiles along the north wall, clear of doors. */
+  _sconces() {
+    const { sconce } = this.theme;
+    if (!sconce || this.theme.wallHeight < 2) return [];
+    const out = [];
+    for (let y = 1; y < N - 1; y += 1) {
+      let run = 0;
+      for (let x = 1; x < N - 1; x += 1) {
+        const face = this.isWall(x, y - 1) && this.isOpen(x, y) && !this.isWater(x, y);
+        run = face ? run + 1 : 0;
+        if (!face || run % 4 !== 2) continue;
+        if (this.doors.some((d) => Math.abs(d.x - x) < 2 && Math.abs(d.y - y) < 2)) continue;
+        if ((this.dressing?.noSconce ?? []).some((r) => x >= r[0] && x <= r[1] && y >= (r[2] ?? 0) && y <= (r[3] ?? N))) continue;
+        out.push({ p: "sconce", v: { c: sconce }, at: [x + 0.5, y], y: this.theme.wallHeight * 0.6 });
+      }
+    }
+    return out;
+  }
+
+  // ─── Sky, ground beyond the room, lights ───────────────────────────────
+
+  _backdrop() {
+    const { sky, ground } = this.theme;
+    const bg = new Color(sky.low);
+    this.scene.background = bg;
+    if (this.theme.outdoor) {
+      const dome = new Mesh(new SphereGeometry(260, 32, 18), new ShaderMaterial({
+        side: BackSide, depthWrite: false, fog: false,
+        uniforms: { uTop: { value: new Color(sky.top) }, uMid: { value: new Color(sky.mid) }, uLow: { value: new Color(sky.low) }, uTime: SHARED.uTime, uStars: { value: sky.stars ?? 0 } },
+        vertexShader: "varying vec3 vP; void main() { vP = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
+        fragmentShader: `uniform vec3 uTop, uMid, uLow; uniform float uTime, uStars; varying vec3 vP;
+          float h(vec2 p) { return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5); }
+          void main() {
+            float y = vP.y; vec3 c = mix(uLow, uMid, smoothstep(-0.04, 0.1, y)); c = mix(c, uTop, smoothstep(0.06, 0.55, y));
+            vec2 g = vec2(atan(vP.x, vP.z) * 60.0, y * 90.0); float s = h(floor(g)); vec2 f = fract(g) - 0.5;
+            float star = step(0.985, s) * smoothstep(0.22, 0.0, length(f)) * (0.6 + 0.4 * sin(uTime * 2.0 + s * 90.0));
+            c += star * uStars * smoothstep(0.08, 0.3, y);
+            gl_FragColor = vec4(c, 1.0);
+            #include <tonemapping_fragment>
+            #include <colorspace_fragment>
+          }`,
+      }));
+      dome.position.set(15, 0, 15);
+      dome.userData.owned = true;
+      dome.frustumCulled = false;
+      this.scene.add(dome);
+    }
+    const plane = new Mesh(new CircleGeometry(this.theme.outdoor ? 250 : 60, 40), new MeshBasicMaterial({ color: ground }));
+    plane.rotation.x = -Math.PI / 2;
+    plane.position.set(15, -0.5, 15);
+    plane.userData.owned = true;
+    this.scene.add(plane);
+    const { fog } = this.theme;
+    this.scene.fog = new Fog(fog.color, fog.near, fog.far);
+  }
+
+  _lighting() {
+    const { key, ambient } = this.theme;
+    this.sun = new DirectionalLight(key.color, key.intensity);
+    this.sunDir = new Vector3(...key.dir).normalize();
+    if (this.tier.shadows) {
+      this.sun.castShadow = true;
+      this.sun.shadow.mapSize.set(this.tier.shadows, this.tier.shadows);
+      const cam = this.sun.shadow.camera;
+      cam.left = -15; cam.right = 15; cam.top = 13; cam.bottom = -13; cam.near = 1; cam.far = 60;
+      this.sun.shadow.bias = -0.0005; this.sun.shadow.normalBias = 0.035;
+      this.sun.shadow.radius = 3;
+      this.sun.shadow.intensity = key.shadow ?? 0.8;
+    }
+    this.sun.userData.live = true;
+    this.scene.add(this.sun, this.sun.target);
+    this.hemi = new HemisphereLight(ambient.sky, ambient.ground, ambient.intensity);
+    this.scene.add(this.hemi);
+    this.scene.environmentIntensity = this.theme.reflections;
+    for (let i = 0; i < Math.min(this.tier.lights, Math.max(1, this.lights.length)); i += 1) {
+      const lamp = new PointLight(0xffffff, 0, 6, 1.6);
+      lamp.userData.live = true;
+      this.pool.push({ lamp, source: null, level: 0 });
+      this.scene.add(lamp);
+    }
+  }
+
+  /** Move the few real lights to the sources nearest the player, fading each. */
+  _assignLights(focus, dt) {
+    if (!this.lights.length) return;
+    this._lightTimer = (this._lightTimer ?? 0) - dt;
+    if (this._lightTimer <= 0) {
+      this._lightTimer = 0.25;
+      this._wanted = this.lights
+        .map((l) => ({ l, d: l.at.distanceToSquared(focus) }))
+        .sort((a, b) => a.d - b.d).slice(0, this.pool.length).map((e) => e.l);
+    }
+    const free = this._wanted.filter((l) => !this.pool.some((s) => s.source === l));
+    for (const slot of this.pool) {
+      const keep = slot.source && this._wanted.includes(slot.source);
+      if (!keep && slot.level <= 0.01) {
+        const next = free.shift();
+        slot.source = next ?? null;
+        if (next) { slot.lamp.position.copy(next.at); slot.lamp.color.set(next.color); slot.lamp.distance = next.distance; }
+      }
+      const goal = slot.source && this._wanted.includes(slot.source) ? 1 : 0;
+      slot.level += (goal - slot.level) * Math.min(1, dt * 7);
+      if (!goal && slot.level < 0.02) slot.level = 0;
+      slot.lamp.intensity = slot.source ? slot.source.intensity * slot.level * this.theme.lamps : 0;
+    }
+  }
+
+  update(dt, t, focus) {
+    this.sun.position.copy(focus).addScaledVector(this.sunDir, 30);
+    this.sun.target.position.copy(focus);
+    this.sun.target.updateMatrixWorld();
+    for (const tick of this.tickers) tick(t, dt);
+    this._assignLights(focus, dt);
+  }
+
+  dispose() {
+    this.scene.traverse((o) => {
+      if (o.isInstancedMesh) o.dispose();
+      if (!o.userData.owned) return;
+      o.geometry?.dispose();
+      if (o.material?.userData?.owned || o.material?.isShaderMaterial) o.material.dispose();
+    });
+    this.sun.shadow?.map?.dispose();
+  }
+}
+
+const glowMats = new Map();
+/** Soft square glow for doorway mats. */
+function glowMat(color) {
+  if (glowMats.has(color)) return glowMats.get(color);
+  const map = canvasTexture("door-mat", 128, 128, (ctx) => {
+    const g = ctx.createRadialGradient(64, 64, 6, 64, 64, 62);
+    g.addColorStop(0, "rgba(255,255,255,0.85)"); g.addColorStop(0.55, "rgba(255,255,255,0.35)"); g.addColorStop(1, "rgba(255,255,255,0)");
+    ctx.fillStyle = g; ctx.fillRect(0, 0, 128, 128);
+    ctx.strokeStyle = "rgba(255,255,255,0.75)"; ctx.lineWidth = 3; ctx.beginPath(); ctx.roundRect(18, 18, 92, 92, 12); ctx.stroke();
+  });
+  const mat = new MeshBasicMaterial({ map, color, transparent: true, depthWrite: false, blending: AdditiveBlending });
+  glowMats.set(color, mat);
+  return mat;
+}

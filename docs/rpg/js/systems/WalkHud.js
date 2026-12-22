@@ -1,0 +1,62 @@
+/** What stays on screen while you walk: chips, the clock, shortcuts and the next thing to do. */
+import { fmtChips } from "../../../js/core.js";
+import { iconSvg } from "../../../js/ui/icons.js";
+import { el } from "../../../js/ui/shell.js";
+import { getWorldCycleState } from "../../../js/world-cycle.js";
+import { roomName, routeBetween } from "./RoomGraph.js";
+
+const huds = new WeakMap();
+
+function build(root) {
+  const text = (className, tag = "span") => el(tag, { className });
+  const parts = {
+    chips: text("hud-chips"), name: text("hud-name"), time: text("hud-time"), alert: text("hud-alert", "p"),
+    goalName: text("walk-goal__name"), goalText: text("walk-goal__text"), goalVia: text("walk-goal__via"),
+  };
+  const shortcut = (icon, label, action) => el("button", {
+    type: "button", className: "icon-btn", "aria-label": label, title: label, innerHTML: iconSvg(icon),
+    onclick: (e) => { e.currentTarget.blur(); huds.get(root).actions?.[action]?.(); },
+  });
+  parts.goal = el("button", { type: "button", className: "walk-goal", title: "Open the resort map", onclick: (e) => { e.currentTarget.blur(); huds.get(root).actions?.onMap?.(); } }, [
+    parts.goalName, parts.goalText, parts.goalVia,
+  ]);
+  root.replaceChildren(el("div", { className: "walk-hud" }, [
+    el("div", { className: "walk-hud__who" }, [el("span", { className: "walk-hud__chip", innerHTML: iconSvg("chip") }), parts.chips, parts.name]),
+    parts.time,
+    el("div", { className: "walk-hud__keys" }, [shortcut("map", "Resort map (M)", "onMap"), shortcut("gear", "Menu (Esc)", "onMenu")]),
+  ]), parts.goal, parts.alert);
+  const hud = { parts, shown: {}, actions: null };
+  huds.set(root, hud);
+  return hud;
+}
+
+/**
+ * Redraw only what changed; the scene calls this often.
+ * @returns {string | null} the next room on the way to the current goal
+ */
+export function renderHud(root, saveAdapter, questManager = null, actions = null) {
+  const hud = huds.get(root) ?? build(root);
+  if (actions) hud.actions = actions;
+  const { parts, shown } = hud;
+  const set = (key, value) => {
+    if (shown[key] === value) return;
+    shown[key] = value;
+    parts[key].textContent = value;
+  };
+  const { name, chips } = saveAdapter.hudLines();
+  const { rpg, session } = saveAdapter;
+  const minutes = rpg.worldTime ?? 720;
+  const cycle = getWorldCycleState(session);
+  set("name", name);
+  set("chips", chips);
+  set("time", `Day ${cycle.displayDay} · ${Math.floor(minutes / 60)}:${String(minutes % 60).padStart(2, "0")} · ${cycle.phase.label}`);
+  set("alert", cycle.roomEvicted ? `Your room is locked. ${fmtChips(cycle.overdueBalance)} is owed at the front desk.` : "");
+
+  const goal = questManager?.objective?.() ?? null;
+  const next = goal?.map && goal.map !== rpg.mapId ? routeBetween(rpg.mapId, goal.map)[1] ?? null : null;
+  set("goalName", goal ? goal.label : "");
+  set("goalText", goal ? goal.text : "");
+  set("goalVia", next ? `Head for ${roomName(next)}` : (goal?.map === rpg.mapId ? "You are in the right place" : ""));
+  parts.goal.hidden = !goal;
+  return next;
+}

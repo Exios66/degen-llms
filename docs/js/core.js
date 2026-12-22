@@ -199,11 +199,27 @@ export function fisherYatesShuffle(arr) {
   return arr;
 }
 
+/** Newest ledger rows kept in a save. Older ones live on as totals, so a long
+ *  career still fits in browser storage. */
+export const LEDGER_LIMIT = 400;
+
+const isPlay = (kind) => kind !== TransactionKind.BUY_IN && kind !== TransactionKind.CASH_OUT;
+
 export class ChipWallet {
   constructor(balance = 1000) {
     if (!Number.isFinite(balance) || balance < 0) throw new Error("Chip balance must be finite and nonnegative");
     this.balance = balance;
     this.transactions = [];
+    /** Totals of the rows that have left the ledger. */
+    this.archived = { count: 0, wagered: 0, net: 0 };
+  }
+
+  _trim() {
+    for (const row of this.transactions.splice(0, Math.max(0, this.transactions.length - LEDGER_LIMIT))) {
+      this.archived.count += 1;
+      if (row.kind === TransactionKind.WAGER) this.archived.wagered += Math.abs(row.amount);
+      if (isPlay(row.kind)) this.archived.net += row.amount;
+    }
   }
 
   _record(kind, amount, activity, description) {
@@ -215,6 +231,8 @@ export class ChipWallet {
       description,
       balanceAfter: this.balance,
     });
+    // Trimming in batches keeps settling a bet cheap.
+    if (this.transactions.length > LEDGER_LIMIT * 1.25) this._trim();
   }
 
   canAfford(amount) {
@@ -261,10 +279,14 @@ export class ChipWallet {
     }
   }
 
+  /** Lifetime result of play, leaving out chips bought and cashed. */
   get netSession() {
-    return this.transactions
-      .filter((t) => t.kind !== TransactionKind.BUY_IN && t.kind !== TransactionKind.CASH_OUT)
-      .reduce((sum, t) => sum + t.amount, 0);
+    return this.transactions.reduce((sum, t) => sum + (isPlay(t.kind) ? t.amount : 0), this.archived.net);
+  }
+
+  /** Lifetime chips put at risk. */
+  get totalWagered() {
+    return this.transactions.reduce((sum, t) => sum + (t.kind === TransactionKind.WAGER ? Math.abs(t.amount) : 0), this.archived.wagered);
   }
 
   recentTransactions(limit = 10) {
@@ -272,12 +294,14 @@ export class ChipWallet {
   }
 
   toJSON() {
-    return { balance: this.balance, transactions: this.transactions };
+    return { balance: this.balance, transactions: this.transactions, archived: this.archived };
   }
 
   static fromJSON(data) {
     const w = new ChipWallet(data.balance ?? 1000);
     w.transactions = data.transactions ?? [];
+    w.archived = { ...w.archived, ...data.archived };
+    w._trim();
     return w;
   }
 }
@@ -507,13 +531,16 @@ function writeLibrary(lib) {
   // Serialise once: the mirror cache holds the same payload, so re-stringifying
   // it there would double the cost of every save.
   let raw = null;
+  let saved = false;
   try {
     raw = JSON.stringify(lib);
     localStorage.setItem(LIBRARY_KEY, raw);
+    saved = true;
   } catch {
     /* The independent cache can still succeed when the main key fails. */
   }
   mirrorLibraryToCache(lib, raw);
+  return saved;
 }
 
 function touchRecent(lib, slotId) {
@@ -598,16 +625,18 @@ export function loadSlot(slotId) {
   return session;
 }
 
+/** Write the session to its slot. Returns false when nothing reached the browser's storage. */
 export function saveSlot(session) {
-  if (session.slotId == null) return;
+  if (session.slotId == null) return false;
   validateSlotId(session.slotId);
   flushCasinoTime(session);
   const lib = loadLibrary();
   lib.slots[String(session.slotId)] = session.toJSON();
   updateSummary(lib, session);
   touchRecent(lib, session.slotId);
-  writeLibrary(lib);
+  const saved = writeLibrary(lib);
   setActiveSlotId(session.slotId);
+  return saved;
 }
 
 export function deleteSlot(slotId) {

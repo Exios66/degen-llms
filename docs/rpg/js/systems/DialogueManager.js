@@ -1,8 +1,9 @@
 /**
- * JSON-driven branching dialogue overlay (Pokémon / DS style).
+ * JSON-driven branching dialogue overlay.
  */
-import { resolveSpeakerPortrait } from "./CharacterAppearance.js";
-import { drawCharacterToCanvas } from "./TextureFactory.js";
+import { castForSpeaker } from "../../../js/gfx/cast.js";
+import { randomGuest } from "../../../js/gfx/looks.js";
+import { paintPortrait } from "../../../js/gfx/portrait.js";
 
 export class DialogueManager {
   /**
@@ -61,18 +62,22 @@ export class DialogueManager {
     portraitWrap.className = "dialogue-portrait-wrap";
     const portrait = document.createElement("canvas");
     portrait.className = "dialogue-portrait";
-    portrait.width = 64;
-    portrait.height = 88;
+    portrait.width = 220;
+    portrait.height = 260;
     portrait.setAttribute("aria-hidden", "true");
-    drawCharacterToCanvas(portrait, resolveSpeakerPortrait(speaker ?? "Resort"), "down", 0, 2);
     portraitWrap.appendChild(portrait);
+    // Toasts from "the resort" are notices, not people: no face.
+    const cast = castForSpeaker(speaker);
+    if (isSystem && !cast) portraitWrap.hidden = true;
+    else paintPortrait(portrait, cast ?? randomGuest(speaker ?? "guest"));
 
     const content = document.createElement("div");
     content.className = "dialogue-box__content";
 
     const speakerEl = document.createElement("div");
     speakerEl.className = "dialogue-speaker";
-    speakerEl.textContent = speaker ?? "";
+    speakerEl.textContent = isSystem && speaker === "Resort" ? "" : speaker ?? "";
+    speakerEl.hidden = !speakerEl.textContent;
     content.appendChild(speakerEl);
 
     const textEl = document.createElement("div");
@@ -81,7 +86,7 @@ export class DialogueManager {
 
     const advanceHint = document.createElement("div");
     advanceHint.className = "dialogue-advance";
-    advanceHint.textContent = "▼ Tap or press Enter / Space / E";
+    advanceHint.textContent = "Continue";
     content.appendChild(advanceHint);
 
     inner.append(portraitWrap, content);
@@ -159,6 +164,7 @@ export class DialogueManager {
     this._active = true;
     this._appliedEffects = new WeakSet();
     this._pendingReputation = null;
+    this._hadChoices = false;
     this.root.hidden = false;
     return new Promise((resolve) => {
       this._resolve = resolve;
@@ -204,7 +210,8 @@ export class DialogueManager {
     this._active = false;
     const resolve = this._resolve;
     this._resolve = null;
-    if (resolve) resolve(result);
+    // Callers use hadChoices to tell "declined the offer" from "was never asked".
+    if (resolve) resolve({ ...result, hadChoices: Boolean(this._hadChoices) });
     this.hooks.onClose?.();
   }
 
@@ -247,8 +254,10 @@ export class DialogueManager {
       }
     };
 
+    this._choices = null;
     this._keyHandler = (e) => {
       if (!this._active) return;
+      if (!typing && this._choices?.length && this._choiceKey(e)) return;
       if (["Enter", " ", "e", "E"].includes(e.key)) {
         e.preventDefault();
         e.stopImmediatePropagation();
@@ -279,6 +288,27 @@ export class DialogueManager {
     typeTick();
   }
 
+  /** Arrow keys or W/S move, digits pick, Enter confirms, Esc takes the last answer. */
+  _choiceKey(e) {
+    const list = this._choices;
+    const move = { ArrowDown: 1, s: 1, S: 1, ArrowUp: -1, w: -1, W: -1 }[e.key];
+    const digit = /^[1-9]$/.test(e.key) ? Number(e.key) - 1 : -1;
+    if (move) this._highlight((this._choiceIndex + move + list.length) % list.length);
+    else if (digit >= 0 && digit < list.length) list[digit].pick();
+    else if (["Enter", " ", "e", "E"].includes(e.key)) list[this._choiceIndex].pick();
+    else if (e.key === "Escape") list[list.length - 1].pick();
+    else return false;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    return true;
+  }
+
+  _highlight(index) {
+    this._choiceIndex = index;
+    this._choices.forEach(({ btn }, i) => btn.classList.toggle("is-selected", i === index));
+    this._choices[index]?.btn.focus?.({ preventScroll: true });
+  }
+
   _choiceVisible(choice) {
     if (choice.requiresFlag && !this.flags[choice.requiresFlag]) return false;
     if (choice.unlessFlag && this.flags[choice.unlessFlag]) return false;
@@ -293,6 +323,8 @@ export class DialogueManager {
       advanceHint.hidden = true;
       const ul = document.createElement("ul");
       ul.className = "dialogue-choices";
+      this._hadChoices = true;
+      this._choices = [];
       for (const choice of node.choices) {
         if (!this._choiceVisible(choice)) continue;
         const li = document.createElement("li");
@@ -303,10 +335,13 @@ export class DialogueManager {
           e.stopPropagation();
           this._pickChoice(choice);
         };
+        btn.onpointerenter = () => this._highlight(this._choices.findIndex((c) => c.btn === btn));
+        this._choices.push({ btn, pick: () => this._pickChoice(choice) });
         li.appendChild(btn);
         ul.appendChild(li);
       }
       content.appendChild(ul);
+      if (this._choices.length) this._highlight(0);
     }
   }
 

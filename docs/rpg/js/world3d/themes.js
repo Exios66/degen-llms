@@ -1,0 +1,106 @@
+/**
+ * Lighting and finish presets for the resort's rooms. Pure data: a room's
+ * dressing names a `base` and overrides whatever makes it itself.
+ */
+
+const INDOOR = {
+  outdoor: false,
+  mood: "indoor",
+  wall: "casino",
+  wallHeight: 3.1,
+  cap: null,
+  /** Light strip along the top of the walls; null for none. */
+  cove: 0xffb25e,
+  sconce: 0xffc27a,
+  door: 0xffc866,
+  trim: 0xb98438,
+  floors: {},
+  patches: [],
+  water: { shallow: 0x3fd0cc, deep: 0x0b4a78, glow: 0.5, basin: 0x2f9fb0, coping: 0xf0e2c4 },
+  sky: { top: 0x120c18, mid: 0x120c18, low: 0x0b0710 },
+  ground: 0x07050b,
+  fog: { color: 0x0b0710, near: 26, far: 60 },
+  key: { color: 0xffdcae, intensity: 1.55, dir: [-0.45, 1, 0.55], shadow: 0.75 },
+  ambient: { sky: 0xffe2c4, ground: 0x5a2c30, intensity: 0.95 },
+  reflections: 0.75,
+  lamps: 1,
+  cam: { pitch: 50, dist: 15.5, fov: 34 },
+};
+
+const OUTDOOR = {
+  ...INDOOR,
+  outdoor: true,
+  mood: "outdoor",
+  wall: "hedge",
+  wallHeight: 0.7,
+  cove: null,
+  sconce: null,
+  trim: 0xc9b48c,
+  sky: { top: 0x1a2a66, mid: 0xc7688a, low: 0xffa56a, stars: 0.6 },
+  ground: 0x2a2028,
+  fog: { color: 0x9c5a72, near: 45, far: 190 },
+  key: { color: 0xffb37a, intensity: 2.1, dir: [-0.7, 0.75, 0.45], shadow: 0.7 },
+  ambient: { sky: 0x93a4f0, ground: 0x7a4a48, intensity: 1.15 },
+  reflections: 0.7,
+  cam: { pitch: 42, dist: 17, fov: 38 },
+};
+
+export const BASES = {
+  casino: INDOOR,
+  marble: {
+    ...INDOOR, wall: "marble", wallHeight: 3.6, cove: 0xffcf8a,
+    ambient: { sky: 0xfff0d8, ground: 0x7a5038, intensity: 1.05 }, reflections: 0.85,
+  },
+  wood: { ...INDOOR, wall: "wood", key: { ...INDOOR.key, color: 0xffcf96, intensity: 1.35 } },
+  hotel: {
+    ...INDOOR, wall: "hotel", floors: { CARPET: "hotelCarpet" }, cove: 0xffd9a4,
+    ambient: { sky: 0xf4e6d8, ground: 0x4a3a44, intensity: 1.05 },
+  },
+  club: {
+    ...INDOOR, wall: "club", cove: 0xff4fa8, sconce: 0xff6fb4, door: 0xff7ac0, trim: 0xc850a0,
+    floors: { CARPET: "clubCarpet" },
+    key: { ...INDOOR.key, color: 0xe8a8ff, intensity: 0.95 }, ambient: { sky: 0xc890ff, ground: 0x4a1838, intensity: 0.75 },
+    sky: { top: 0x0a0514, mid: 0x0a0514, low: 0x0a0514 }, ground: 0x050209, fog: { color: 0x0a0514, near: 24, far: 55 },
+  },
+  reef: {
+    ...INDOOR, mood: "water", wall: "reef", cove: 0x35d6e8, sconce: null, door: 0x7de8e0, trim: 0x2f8c98,
+    floors: { AQUA: "reefStone", LOBBY: "reefStone", CARPET: "reefStone", PATH: "blackMarble" },
+    key: { ...INDOOR.key, color: 0x9fe4ff, intensity: 0.95 }, ambient: { sky: 0x6fd0f0, ground: 0x0e3048, intensity: 0.95 },
+    sky: { top: 0x04101e, mid: 0x04101e, low: 0x04101e }, ground: 0x020810, fog: { color: 0x04121f, near: 22, far: 52 },
+  },
+  spa: {
+    ...INDOOR, wall: "spa", cove: 0xd8f0c8, sconce: 0xffe0a8, trim: 0x9a8a5a,
+    key: { ...INDOOR.key, color: 0xfff2da, intensity: 1.4 }, ambient: { sky: 0xe8fff0, ground: 0x5a5a40, intensity: 1.1 },
+  },
+  service: {
+    ...INDOOR, wall: "service", cove: null, sconce: 0xe8f4ff, trim: 0x8a8a90, door: 0x9fe0ff,
+    key: { ...INDOOR.key, color: 0xeaf4ff, intensity: 1.45 }, ambient: { sky: 0xe4eeff, ground: 0x4a4a54, intensity: 1.05 },
+  },
+  strip: OUTDOOR,
+  pool: {
+    ...OUTDOOR, wall: "stucco", wallHeight: 1.1, trim: 0xe8d8b0, ground: 0x9a7a54,
+    sky: { top: 0x2f6fc0, mid: 0xffc08a, low: 0xffb07a, stars: 0.1 }, fog: { color: 0xe09a78, near: 50, far: 200 },
+    key: { color: 0xffdca8, intensity: 2.7, dir: [-0.6, 0.9, 0.4], shadow: 0.72 },
+    ambient: { sky: 0xa8d4ff, ground: 0xb08860, intensity: 1.3 },
+  },
+  night: {
+    ...OUTDOOR, sky: { top: 0x080a24, mid: 0x3a1650, low: 0x6a2450, stars: 1 }, ground: 0x140c1c,
+    fog: { color: 0x2a1038, near: 36, far: 150 },
+    key: { color: 0x9aa8ff, intensity: 1.0, dir: [-0.5, 1, 0.4], shadow: 0.7 },
+    ambient: { sky: 0x7a70e0, ground: 0x4a1c3c, intensity: 0.9 },
+  },
+};
+
+const WING_BASE = {
+  Casino: "casino", Hotel: "hotel", Pool: "pool", Strip: "strip", Attractions: "casino", Arrival: "marble",
+};
+
+/** @param {object} [theme] a room's own theme @param {string} [wing] */
+export function resolveTheme(theme = {}, wing = "Casino") {
+  const base = BASES[theme.base ?? WING_BASE[wing] ?? "casino"] ?? INDOOR;
+  const out = { ...base, ...theme };
+  for (const key of ["floors", "sky", "fog", "key", "ambient", "cam"]) out[key] = { ...base[key], ...(theme[key] ?? {}) };
+  out.water = theme.water === null ? null : { ...base.water, ...(theme.water ?? {}) };
+  out.patches = theme.patches ?? base.patches;
+  return out;
+}

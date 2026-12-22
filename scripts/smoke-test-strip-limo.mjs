@@ -71,7 +71,7 @@ check(Boolean(CALL_TREES.rideshare_driver?.voice?.hello), "rideshare call tree p
   // Minimal DOM so createShell/el can build the dispatch view in Node.
   if (typeof globalThis.document === "undefined") {
     globalThis.document = {
-      documentElement: { style: { setProperty() {} }, dataset: {}, classList: { remove() {}, add() {}, [Symbol.iterator]: function* () {} } },
+      documentElement: { style: { setProperty() {}, removeProperty() {} }, dataset: {}, classList: { remove() {}, add() {}, [Symbol.iterator]: function* () {} } },
       body: { classList: { toggle() {} } },
       createElement: (tag) => {
         const kids = [];
@@ -243,7 +243,7 @@ check(Boolean(CALL_TREES.rideshare_driver?.voice?.hello), "rideshare call tree p
   // Minimal DOM so createShell/el can build the dispatch view in Node.
   if (typeof globalThis.document === "undefined") {
     globalThis.document = {
-      documentElement: { style: { setProperty() {} }, dataset: {}, classList: { remove() {}, add() {}, [Symbol.iterator]: function* () {} } },
+      documentElement: { style: { setProperty() {}, removeProperty() {} }, dataset: {}, classList: { remove() {}, add() {}, [Symbol.iterator]: function* () {} } },
       body: { classList: { toggle() {} } },
       createElement: (tag) => {
         const kids = [];
@@ -302,16 +302,29 @@ check(Boolean(CALL_TREES.rideshare_driver?.voice?.hello), "rideshare call tree p
 }
 
 {
-  const menuTokens = ["--cyan", "--cyan-dim", "--magenta", "--bg-panel", "--bg-input", "--border"];
-  for (const destId of ["mandalay_bay", "luxor", "excalibur", "bellagio", "circa"]) {
-    const dest = STRIP_DESTINATIONS[destId];
-    for (const key of menuTokens) {
-      check(Boolean(dest.tokens[key]), `${destId} token ${key}`);
+  const surface = "--plum-800";
+  const themed = ["--night", surface, "--brass", "--brass-300", "--brass-fill", "--felt", "--panel", "--line", "--cream",
+    "--cyan", "--cyan-dim", "--magenta", "--bg-panel", "--bg-input", "--border"];
+  const channel = (v) => (v / 255 <= 0.03928 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4);
+  const luminance = (hex) => [1, 3, 5].map((i) => channel(parseInt(hex.slice(i, i + 2), 16)))
+    .reduce((sum, v, i) => sum + v * [0.2126, 0.7152, 0.0722][i], 0);
+  const contrast = (a, b) => {
+    const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+    return (hi + 0.05) / (lo + 0.05);
+  };
+  const away = ["luxor", "excalibur", "bellagio", "circa"];
+  for (const destId of away) {
+    const { tokens, signature } = STRIP_DESTINATIONS[destId];
+    for (const key of themed) check(Boolean(tokens[key]), `${destId} token ${key}`);
+    for (const ink of ["--cream", "--brass-100", "--brass-300", "--cyan", "--rose"]) {
+      check(contrast(tokens[ink], tokens[surface]) >= 4.5, `${destId} ${ink} reads on its panels (${contrast(tokens[ink], tokens[surface]).toFixed(1)}:1)`);
     }
+    check(contrast("#2a1507", tokens["--brass"]) >= 4.5, `${destId} primary buttons read`);
+    check(Boolean(signature?.name && signature.text), `${destId} has a show of its own`);
   }
+  check(Object.keys(STRIP_DESTINATIONS.mandalay_bay.tokens).length === 0, "home uses the design system's own colours");
+  check(new Set(away.map((id) => STRIP_DESTINATIONS[id].tokens["--cyan"])).size === 4, "every accent is different");
   check(STRIP_DESTINATIONS.luxor.tokens["--cyan"] === "#e6b422", "Luxor menu accent is desert gold");
-  check(STRIP_DESTINATIONS.excalibur.tokens["--cyan"] === "#c23a3a", "Excalibur menu accent is crimson");
-  check(STRIP_DESTINATIONS.bellagio.tokens["--cyan"] === "#7eb8c8", "Bellagio menu accent is fountain teal");
   check(STRIP_DESTINATIONS.circa.tokens["--cyan"] === "#00e5ff", "Circa menu accent is neon cyan");
 
   check(css.includes("html.dest-luxor"), "luxor dest class CSS present");
@@ -322,7 +335,7 @@ check(Boolean(CALL_TREES.rideshare_driver?.voice?.hello), "rideshare call tree p
   check(css.includes("color-mix(in srgb, var(--cyan)"), "dest CSS uses cyan color-mix for accents");
 
   const casinoCss = readFileSync(join(root, "docs", "css", "casino.css"), "utf8");
-  check(casinoCss.includes("color-mix(in srgb, var(--cyan)"), "casino.css menu chrome uses token color-mix");
+  check(/\.btn\.primary[^}]*background: var\(--brass-fill\)/.test(casinoCss) && /\.panel \{[^}]*background: var\(--panel\)/.test(casinoCss), "casino.css buttons and panels take the destination's tokens");
   check(!casinoCss.includes("rgba(57, 197, 207"), "casino.css has no hardcoded Mandalay cyan RGBA");
 
   const session = new PlayerSession({ chips: 5000 });

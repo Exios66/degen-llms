@@ -11,16 +11,24 @@ from mandalay_bay.prediction_markets import (
     filter_markets,
     prediction_payout,
     refresh_market_prices,
+    sell_value,
 )
 from mandalay_bay.pending_refunds import refund_slips
 from mandalay_bay.rounding import round_half_up
 from mandalay_bay.session import PlayerSession
 from mandalay_bay.sport_simulator import (
     board_from_scenarios,
+    event_from_scenario,
+    fight_card,
+    futures_rows,
     generate_board,
+    grade_bet,
     load_catalog,
+    load_fight_night,
     load_sports_scenarios,
+    pick_label,
     simulate_event_outcome,
+    slate_rows,
 )
 from mandalay_bay.stakes import effective_table_stakes, pick_stake_tier
 
@@ -49,16 +57,62 @@ def combine_american_odds(legs: list[int]) -> int:
     return round_half_up(-100 / (decimal - 1))
 
 
+BET_TYPE_LABELS = {
+    "moneyline": "Moneyline",
+    "spread": "Spread",
+    "total": "Total (over or under)",
+    "prop": "Game prop",
+    "method": "Method of victory",
+    "round": "Round betting",
+    "outright": "Outright winner",
+    "futures": "Season futures",
+}
+
+
 def available_bet_types(event: dict[str, Any]) -> list[str]:
     et = event.get("eventType")
-    if et == "futures":
-        return ["futures"]
-    if et == "outright":
-        return ["outright"]
-    types = ["moneyline", "spread", "total"]
+    if et in ("futures", "outright"):
+        return [et]
+    types = ["moneyline"]
+    if event.get("spread") is not None:
+        types.append("spread")
+    if event.get("total") is not None:
+        types.append("total")
     if event.get("props"):
         types.append("prop")
-    return types
+    return types + [t for t in ("method", "round") if event.get(f"{t}Odds")]
+
+
+def bet_options(event: dict[str, Any], bet_type: str) -> list[dict[str, Any]]:
+    """Every selection the board offers on an event for one kind of bet."""
+    home, away = event.get("home"), event.get("away")
+
+    def option(pick: str, odds: int, label: str, **extra: Any) -> dict[str, Any]:
+        return {"bet_type": bet_type, "pick": pick, "odds": odds, "label": label, **extra}
+
+    if bet_type in ("outright", "futures"):
+        return [option(name, event["outrightOdds"][name], name) for name in event["field"]]
+    if bet_type == "moneyline":
+        draw = [option("draw", event["drawOdds"], "Draw")] if "drawOdds" in event else []
+        return [option(away, event["awayOdds"], away), option(home, event["homeOdds"], home), *draw]
+    if bet_type == "spread":
+        line = event["spread"]
+        return [
+            option(home, event["spreadHomeOdds"], f"{home} {line:+.1f}"),
+            option(away, event["spreadAwayOdds"], f"{away} {-line:+.1f}"),
+        ]
+    if bet_type == "total":
+        unit = " rounds" if event.get("eventType") == "fight" else ""
+        return [
+            option("over", event["totalOverOdds"], f"Over {event['total']}{unit}"),
+            option("under", event["totalUnderOdds"], f"Under {event['total']}{unit}"),
+        ]
+    if bet_type == "prop":
+        return [
+            option(side, prop[f"{side}Odds"], f"{prop['label']}: {side}", prop_id=prop["id"], prop_label=prop["label"])
+            for prop in event["props"] for side in ("yes", "no")
+        ]
+    return [option(pick, odds, pick_label(event, bet_type, pick)) for pick, odds in event[f"{bet_type}Odds"].items()]
 
 
 class SportsbookActivity(Activity):
@@ -78,6 +132,9 @@ class SportsbookActivity(Activity):
         self._scenario_db = load_sports_scenarios()
         self._scenario_cursor = 0
         self._events: list[dict[str, Any]] = []
+        self._fight_night = load_fight_night()
+        self._fight_cursor = 0
+        self._bouts: list[dict[str, Any]] = fight_card(self._fight_night, 0)
         self._pending: list[BetSlip] = []
         self._predictions = PredictionMarketsState()
         self._refresh_board()
@@ -102,7 +159,6 @@ class SportsbookActivity(Activity):
 
         session_net = 0
         bets_placed = 0
-        n_scenarios = len(self._scenario_db.get("scenarios") or [])
 
         try:
             while True:
@@ -112,7 +168,8 @@ class SportsbookActivity(Activity):
                         f"Sports board ({len(self._events)} events, {len(self._pending)} ticket(s))",
                         f"Prediction markets ({len(self._predictions.positions)} open)",
                         "Settle all open positions",
-                        f"Next scenario slate (cursor {self._scenario_cursor}/{n_scenarios})",
+                        "Next slate of games",
+                        f"Fight night: {self._card_name()}",
                     ],
                     title="Sports Book:",
                 )
@@ -132,10 +189,11 @@ class SportsbookActivity(Activity):
                 elif choice == 4:
                     self._refresh_board(force=True)
                     self._predictions.next_slate(self._events)
-                    ui.success(
-                        f"Next slate loaded — sports cursor {self._scenario_cursor}, "
-                        f"predictions cursor {self._predictions.scenario_cursor}."
-                    )
+                    ui.success("A new slate is on the board.")
+                elif choice == 5:
+                    net, count = self._fight_night_loop(session, ui, wager_min, wager_max)
+                    session_net += net
+                    bets_placed += count
 
         finally:
             refunded = 0
@@ -162,13 +220,34 @@ class SportsbookActivity(Activity):
     def _refresh_board(self, force: bool = False) -> None:
         if self._events and not force:
             return
-        scenarios = self._scenario_db.get("scenarios") or []
-        if scenarios:
-            self._events, self._scenario_cursor = board_from_scenarios(
-                self._scenario_db, self._scenario_cursor,
-            )
+        slate = slate_rows(self._scenario_db)
+        if slate["scenarios"]:
+            games, self._scenario_cursor = board_from_scenarios(slate, self._scenario_cursor)
+            self._events = [*games, *(event_from_scenario(row) for row in futures_rows(self._scenario_db))]
         else:
             self._events = generate_board(self._catalog)
+
+    def _card_name(self) -> str:
+        cards = self._fight_night["cards"]
+        return cards[self._fight_cursor % len(cards)]["name"]
+
+    def _fight_night_loop(self, session: PlayerSession, ui, wager_min: int, wager_max: int) -> tuple[int, int]:
+        """Bet the card at the Events Center, ring the bell, bring on the next one."""
+        net = count = 0
+        while True:
+            ui.print(f"\n--- {self._card_name()} at the Events Center ---")
+            for i, bout in enumerate(self._bouts, start=1):
+                ui.print(self._format_event_line(i, bout))
+            choice = ui.menu_choice(["Place a wager", "Ring the bell (settle everything)", "Next fight card"], title="Fight night:")
+            if choice == 0:
+                return net, count
+            if choice == 1:
+                count += self._place_wager(session, ui, wager_min, wager_max, self._bouts)
+            elif choice == 2:
+                net += self._settle_all(session, ui)[0]
+            elif choice == 3:
+                self._fight_cursor += 1
+                self._bouts = fight_card(self._fight_night, self._fight_cursor)
 
     def _sports_board_loop(
         self,
@@ -181,10 +260,6 @@ class SportsbookActivity(Activity):
         count = 0
         while True:
             ui.print("\n--- Today's Board ---")
-            ui.dim(
-                f"Stored scenarios · cursor {self._scenario_cursor} · "
-                f"{len(self._scenario_db.get('scenarios') or [])} in book"
-            )
             for i, event in enumerate(self._events, start=1):
                 ui.print(self._format_event_line(i, event))
 
@@ -215,27 +290,23 @@ class SportsbookActivity(Activity):
         count = 0
         while True:
             ui.print("\n--- Prediction Markets ---")
-            ui.dim(
-                "YES/NO contracts — History Desk settles to recorded truth; Easter Eggs are longshots. "
-                f"Slate cursor {self._predictions.scenario_cursor}."
-            )
+            ui.dim("A contract pays 100 if the answer is right. Prices move as you wait; contracts can be sold back early.")
             visible = filter_markets(self._predictions.markets, self._predictions.category_filter)
             if not visible:
                 visible = self._predictions.markets
             for i, market in enumerate(visible, start=1):
-                blurb = f"\n     {market['blurb']}" if market.get("blurb") else ""
-                desk = " · History Desk" if market.get("fixedResolution") else ""
                 ui.print(
-                    f"  {i}) [{category_label(market['category'])}] {market['question']}{desk}\n"
-                    f"     YES {market['yesPrice']}¢ | NO {market['noPrice']}¢ | Vol {market['volume']:,}{blurb}"
+                    f"  {i}) [{category_label(market['category'])}] {market['question']}\n"
+                    f"     YES {market['yesPrice']}¢ | NO {market['noPrice']}¢ | Vol {market['volume']:,}"
                 )
 
             choice = ui.menu_choice(
                 [
                     "Buy YES/NO contract",
                     "Filter category",
-                    "Refresh prices",
-                    "Next prediction slate",
+                    "Wait for prices to move",
+                    "Next page of questions",
+                    f"Sell a contract back ({len(self._predictions.positions)} held)",
                 ],
                 title="Predictions:",
             )
@@ -253,41 +324,44 @@ class SportsbookActivity(Activity):
                 elif cat_choice > 1:
                     self._predictions.category_filter = MARKET_CATEGORIES[cat_choice - 2]["id"]
             elif choice == 3:
-                self._predictions.markets = refresh_market_prices(self._predictions.markets)
-                ui.success("Market prices updated.")
+                refresh_market_prices(self._predictions.markets)
             elif choice == 4:
                 self._predictions.next_slate(self._events)
-                ui.success(f"Next prediction slate — cursor {self._predictions.scenario_cursor}.")
+            elif choice == 5:
+                net += self._sell_contract(session, ui)
         return net, count
 
-    def _format_event_line(self, index: int, event: dict[str, Any]) -> str:
-        sport = event.get("sportLabel") or event["sport"]
-        et = event.get("eventType")
-        if et in ("outright", "futures"):
-            tag = "FUTURES" if et == "futures" else "OUTRIGHT"
-            field = event.get("field") or [event["home"], event["away"]]
-            odds_map = event.get("outrightOdds") or {}
-            picks = " | ".join(
-                f"{name} {self._fmt_odds(odds_map.get(name, event.get('homeOdds', 100)))}"
-                for name in field[:4]
-            )
-            return (
-                f"  {index}) [{sport} · {tag}] {event['label']}\n"
-                f"     {picks}"
-            )
-        props = event.get("props") or []
-        prop_line = ""
-        if props:
-            prop_line = "\n     Props: " + "; ".join(p["label"] for p in props[:3])
-        return (
-            f"  {index}) [{sport}] {event['label']}\n"
-            f"     ML: {event['away']} {self._fmt_odds(event['awayOdds'])} | "
-            f"{event['home']} {self._fmt_odds(event['homeOdds'])}\n"
-            f"     Spread: {event['home']} {event['spread']:+.1f} ({self._fmt_odds(event['spreadHomeOdds'])}) | "
-            f"{event['away']} {-event['spread']:+.1f} ({self._fmt_odds(event['spreadAwayOdds'])})\n"
-            f"     Total: O/U {event['total']} ({self._fmt_odds(event['totalOverOdds'])})"
-            f"{prop_line}"
+    def _sell_contract(self, session: PlayerSession, ui) -> int:
+        """Close a contract early at the desk's price; the net result in chips."""
+        markets = {m["marketId"]: m for m in self._predictions.markets}
+        held = [p for p in self._predictions.positions if "chance" in markets.get(p["marketId"], {})]
+        if not held:
+            ui.error("You hold no contracts.")
+            return 0
+        values = [sell_value(p, markets[p["marketId"]]) for p in held]
+        choice = ui.menu_choice(
+            [f"{p['side'].upper()} on {p['question']} cost {p['amount']:,}, sells for {v:,}" for p, v in zip(held, values, strict=True)],
+            title="Sell which contract?",
         )
+        if choice == 0:
+            return 0
+        position, value = held[choice - 1], values[choice - 1]
+        self._predictions.positions.remove(position)
+        session.wallet.credit(value, self.info.id, "Contract sold back")
+        ui.success(f"Sold for {value:,} chips.")
+        return value - position["amount"]
+
+    def _format_event_line(self, index: int, event: dict[str, Any]) -> str:
+        head = f"  {index}) [{event.get('sportLabel') or event['sport']}] {event['label']}"
+        types = available_bet_types(event)
+        lines = [
+            f"     {BET_TYPE_LABELS[t]}: " + " | ".join(f"{o['label']} {self._fmt_odds(o['odds'])}" for o in bet_options(event, t))
+            for t in types if t not in ("prop", "method", "round")
+        ]
+        extra = [BET_TYPE_LABELS[t] for t in types if t in ("prop", "method", "round")]
+        if extra:
+            lines.append("     Also: " + ", ".join(extra))
+        return "\n".join([head, *lines])
 
     def _place_wager(
         self,
@@ -307,69 +381,14 @@ class SportsbookActivity(Activity):
             ui.error("This event has already settled. Load the next slate.")
             return False
         types = available_bet_types(event)
-        labels = {
-            "moneyline": "Moneyline",
-            "spread": "Spread",
-            "total": "Total (O/U)",
-            "prop": "Game prop",
-            "outright": "Outright winner",
-            "futures": "Futures contract",
-        }
-        bet_choice = ui.menu_choice([labels[t] for t in types], title="Bet type:")
+        bet_choice = ui.menu_choice([BET_TYPE_LABELS[t] for t in types], title="Bet type:")
         if bet_choice == 0:
             return False
-        btype = types[bet_choice - 1]
-
-        team = event["home"]
-        odds = event.get("homeOdds", -110)
-        prop_id = None
-        prop_label = None
-
-        if btype in ("outright", "futures"):
-            names = list(event.get("field") or [event["home"], event["away"]])
-            pick = ui.menu_choice(names, title="Pick winner:")
-            if pick == 0:
-                return False
-            team = names[pick - 1]
-            odds = event.get("outrightOdds", {}).get(team, event.get("homeOdds", 100))
-        elif btype == "moneyline":
-            pick = ui.menu_choice([event["away"], event["home"]], title="Pick winner:")
-            if pick == 0:
-                return False
-            team = event["away"] if pick == 1 else event["home"]
-            odds = event["awayOdds"] if pick == 1 else event["homeOdds"]
-        elif btype == "spread":
-            pick = ui.menu_choice(
-                [f"{event['home']} {event['spread']:+.1f}", f"{event['away']} {-event['spread']:+.1f}"],
-                title="Pick spread:",
-            )
-            if pick == 0:
-                return False
-            team = event["home"] if pick == 1 else event["away"]
-            odds = event["spreadHomeOdds"] if pick == 1 else event["spreadAwayOdds"]
-        elif btype == "total":
-            pick = ui.menu_choice([f"Over {event['total']}", f"Under {event['total']}"], title="Pick total:")
-            if pick == 0:
-                return False
-            team = "over" if pick == 1 else "under"
-            odds = event["totalOverOdds"] if pick == 1 else event["totalUnderOdds"]
-        else:
-            props = event.get("props") or []
-            if not props:
-                ui.error("No props available for this event.")
-                return False
-            prop_labels = [p["label"] for p in props]
-            prop_pick = ui.menu_choice(prop_labels, title="Pick prop:")
-            if prop_pick == 0:
-                return False
-            prop = props[prop_pick - 1]
-            side = ui.menu_choice(["Yes", "No"], title=f"{prop['label']}:")
-            if side == 0:
-                return False
-            team = "yes" if side == 1 else "no"
-            odds = prop["yesOdds"] if side == 1 else prop["noOdds"]
-            prop_id = prop["id"]
-            prop_label = prop["label"]
+        options = bet_options(event, types[bet_choice - 1])
+        choice = ui.menu_choice([f"{o['label']} ({self._fmt_odds(o['odds'])})" for o in options], title="Your pick:")
+        if choice == 0:
+            return False
+        bet = options[choice - 1]
 
         amount = ui.prompt_int(
             f"Wager ({wager_min}-{wager_max})",
@@ -377,21 +396,20 @@ class SportsbookActivity(Activity):
             wager_max,
             default=wager_min,
         )
-        if not session.wallet.debit(amount, self.info.id, f"{btype} on {team}"):
+        if not session.wallet.debit(amount, self.info.id, f"Sports bet: {bet['label']}"):
             ui.error("Insufficient chips.")
             return False
 
-        slip = BetSlip(
+        self._pending.append(BetSlip(
             event=event,
-            bet_type=btype,
-            pick=team,
+            bet_type=bet["bet_type"],
+            pick=bet["pick"],
             amount=amount,
-            odds=odds,
-            prop_id=prop_id,
-            prop_label=prop_label,
-        )
-        self._pending.append(slip)
-        ui.print(f"\nTicket placed: {amount:,} chips on {team} ({btype}, {self._fmt_odds(odds)})")
+            odds=bet["odds"],
+            prop_id=bet.get("prop_id"),
+            prop_label=bet.get("prop_label"),
+        ))
+        ui.print(f"\nTicket placed: {amount:,} chips on {bet['label']} ({self._fmt_odds(bet['odds'])})")
         return True
 
     def _place_parlay(
@@ -401,9 +419,9 @@ class SportsbookActivity(Activity):
         wager_min: int,
         wager_max: int,
     ) -> bool:
-        games = [e for e in self._events if e.get("eventType", "game") == "game" and not e.get("settled")]
+        games = [e for e in self._events if not e.get("settled")]
         if len(games) < 2:
-            ui.error("Need at least two game events on the board for a parlay.")
+            ui.error("A parlay needs at least two open events.")
             return False
 
         n_legs = ui.prompt_int("Number of legs (2–4)", 2, min(4, len(games)), default=2)
@@ -416,26 +434,15 @@ class SportsbookActivity(Activity):
             idx = ui.prompt_int(f"Leg {leg_i + 1} event", 1, len(available), default=1) - 1
             event = available[idx]
             used.add(event["eventId"])
-            side = ui.menu_choice(
-                [
-                    f"ML {event['away']} ({self._fmt_odds(event['awayOdds'])})",
-                    f"ML {event['home']} ({self._fmt_odds(event['homeOdds'])})",
-                    f"Over {event['total']} ({self._fmt_odds(event['totalOverOdds'])})",
-                    f"Under {event['total']} ({self._fmt_odds(event['totalUnderOdds'])})",
-                ],
-                title=f"Leg {leg_i + 1} pick:",
-            )
-            if side == 0:
+            options = [o for t in available_bet_types(event) for o in bet_options(event, t)]
+            choice = ui.menu_choice([f"{o['label']} ({self._fmt_odds(o['odds'])})" for o in options], title=f"Leg {leg_i + 1} pick:")
+            if choice == 0:
                 return False
-            if side == 1:
-                pick, odds, btype = event["away"], event["awayOdds"], "moneyline"
-            elif side == 2:
-                pick, odds, btype = event["home"], event["homeOdds"], "moneyline"
-            elif side == 3:
-                pick, odds, btype = "over", event["totalOverOdds"], "total"
-            else:
-                pick, odds, btype = "under", event["totalUnderOdds"], "total"
-            legs.append(BetSlip(event=event, bet_type=btype, pick=pick, amount=0, odds=odds))
+            bet = options[choice - 1]
+            legs.append(BetSlip(
+                event=event, bet_type=bet["bet_type"], pick=bet["pick"], amount=0, odds=bet["odds"],
+                prop_id=bet.get("prop_id"), prop_label=bet.get("prop_label"),
+            ))
 
         combined = combine_american_odds([leg.odds for leg in legs])
         amount = ui.prompt_int(
@@ -541,7 +548,9 @@ class SportsbookActivity(Activity):
                 if slip.bet_type != "parlay":
                     for event in events_to_sim:
                         ui.print(f"\n{event['label']}: {self._score_line(event)}")
-                if won:
+                if reason.startswith("Push"):
+                    ui.print(f"  PUSH: {reason}")
+                elif won:
                     ui.success(f"  WIN: {reason} (+{payout - slip.amount:,} chips)")
                 else:
                     ui.error(f"  LOSE: {reason} (-{slip.amount:,} chips)")
@@ -573,7 +582,11 @@ class SportsbookActivity(Activity):
                 position = result["position"]
                 resolution = result["resolution"]
                 ui.print(f"\n{position['question']}: {resolution.upper()}")
-                if result["won"]:
+                if (result["market"] or {}).get("blurb"):
+                    ui.dim(f"  {result['market']['blurb']}")
+                if resolution == "push":
+                    ui.print(f"  PUSH: {result['reason']}")
+                elif result["won"]:
                     ui.success(f"  WIN: {result['reason']}")
                 else:
                     ui.error(f"  LOSE: {result['reason']} (-{position['amount']:,} chips)")
@@ -582,9 +595,14 @@ class SportsbookActivity(Activity):
         return session_net, count
 
     def _score_line(self, event: dict[str, Any]) -> str:
+        if event.get("void"):
+            return "called off, all bets returned"
         if event.get("eventType") in ("outright", "futures"):
-            return f"Winner: {event.get('winner', 'TBD')}"
-        return f"{event['away']} {event['awayScore']} — {event['home']} {event['homeScore']}"
+            return f"{event['winner']} win it all" if event["eventType"] == "futures" else f"{event['winner']} wins"
+        if event.get("eventType") == "fight":
+            result = pick_label(event, "method", event["method"])
+            return result if event["roundKey"] == "distance" else f"{result} in round {event['lastRound']}"
+        return f"{event['away']} {event['awayScore']}, {event['home']} {event['homeScore']}"
 
     def _resolve_slip(self, slip: BetSlip) -> tuple[bool, int, str]:
         if slip.bet_type == "parlay":
@@ -592,62 +610,33 @@ class SportsbookActivity(Activity):
             for leg in slip.legs:
                 won, _, reason = self._resolve_slip(leg)
                 if not won:
-                    return False, 0, "Parlay lost — a leg missed"
+                    return False, 0, "Parlay lost, a leg missed"
                 if not reason.startswith("Push"):
                     winning_odds.append(leg.odds)
             if not winning_odds:
-                return True, slip.amount, "Push — stake returned"
+                return True, slip.amount, "Push, stake returned"
             odds = winning_odds[0] if len(winning_odds) == 1 else combine_american_odds(winning_odds)
             profit = self._profit(slip.amount, odds)
             return True, slip.amount + profit, f"Parlay cashes ({len(winning_odds)} legs)"
 
-        event = slip.event
-        if slip.bet_type == "moneyline":
-            if event["homeScore"] == event["awayScore"]:
-                return True, slip.amount, "Push — stake returned"
-            winner = event["home"] if event["homeScore"] > event["awayScore"] else event["away"]
-            if winner == slip.pick:
-                profit = self._profit(slip.amount, slip.odds)
-                return True, slip.amount + profit, f"{slip.pick} wins outright"
-            return False, 0, f"{slip.pick} did not win"
+        result = grade_bet(slip.event, slip.bet_type, slip.pick, slip.prop_id)
+        if result == "push":
+            return True, slip.amount, "Push, stake returned"
+        pick = self._pick_text(slip)
+        if result == "lose":
+            return False, 0, f"{pick} missed"
+        return True, slip.amount + self._profit(slip.amount, slip.odds), f"{pick} cashes"
 
-        if slip.bet_type == "spread":
-            margin = event["homeScore"] - event["awayScore"]
-            adjusted = margin + event["spread"] if slip.pick == event["home"] else -margin - event["spread"]
-            if adjusted == 0:
-                return True, slip.amount, "Push — stake returned"
-            if adjusted > 0:
-                profit = self._profit(slip.amount, slip.odds)
-                return True, slip.amount + profit, f"{slip.pick} covered the spread"
-            return False, 0, f"{slip.pick} did not cover"
-
+    @staticmethod
+    def _pick_text(slip: BetSlip) -> str:
         if slip.bet_type == "total":
-            combined = event["homeScore"] + event["awayScore"]
-            is_over = slip.pick == "over"
-            if combined == event["total"]:
-                return True, slip.amount, "Push — stake returned"
-            hit = combined > event["total"] if is_over else combined < event["total"]
-            if hit:
-                profit = self._profit(slip.amount, slip.odds)
-                label = "Over" if is_over else "Under"
-                return True, slip.amount + profit, f"{label} {event['total']} hit ({combined} total)"
-            return False, 0, f"{'Over' if is_over else 'Under'} {event['total']} missed"
-
+            return f"{slip.pick.capitalize()} {slip.event['total']}"
         if slip.bet_type == "prop":
-            outcome = (event.get("propOutcomes") or {}).get(slip.prop_id or "")
-            want_yes = slip.pick == "yes"
-            if outcome == want_yes:
-                profit = self._profit(slip.amount, slip.odds)
-                return True, slip.amount + profit, f"{slip.prop_label}: {slip.pick.upper()}"
-            return False, 0, f"{slip.prop_label}: {slip.pick.upper()} missed"
-
-        if slip.bet_type in ("outright", "futures"):
-            if event.get("winner") == slip.pick:
-                profit = self._profit(slip.amount, slip.odds)
-                return True, slip.amount + profit, f"{slip.pick} wins"
-            return False, 0, f"{slip.pick} did not win"
-
-        return False, 0, "Unknown bet type"
+            return f"{slip.prop_label}: {slip.pick}"
+        if slip.bet_type == "spread":
+            line = slip.event["spread"] * (1 if slip.pick == slip.event["home"] else -1)
+            return f"{slip.pick} {line:+.1f}"
+        return pick_label(slip.event, slip.bet_type, slip.pick)
 
     @staticmethod
     def _profit(amount: int, american_odds: int) -> int:

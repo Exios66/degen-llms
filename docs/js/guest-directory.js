@@ -1,4 +1,4 @@
-/** Mandalay Bay lobby guest directory — hardcoded roster + persistent signatures. */
+/** Mandalay Bay lobby guest directory: hardcoded roster + persistent signatures. */
 
 import { formatVegasSignedAt } from "./vegas-time.js";
 

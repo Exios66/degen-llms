@@ -153,7 +153,7 @@ class InterruptUI:
 
 
 def _set_stakes(monkeypatch, module):
-    monkeypatch.setattr(module, "pick_stake_tier", lambda *args, **kwargs: SimpleNamespace(description="test"))
+    monkeypatch.setattr(module, "pick_stake_tier", lambda *args, **kwargs: SimpleNamespace(id="penny", description="test"))
     monkeypatch.setattr(module, "effective_table_stakes", lambda *args, **kwargs: (10, 100))
 
 
@@ -236,17 +236,31 @@ def test_sportsbook_interrupt_after_settlement_does_not_refund_paid_stake(monkey
 
 def test_trading_interrupt_after_settlement_does_not_refund_paid_position(monkeypatch):
     import mandalay_bay.activities.trading_desk as module
-    monkeypatch.setattr(module, "settle_position", lambda *args: {"payout": 125, "pnl": 100, "reason": "settled"})
-    contract = dict(instrument="future", symbol="X", markPrice=10, ask=10, multiplier=1, expiry="soon", underlying="X", assetClass="nyse")
-    monkeypatch.setattr(module, "load_catalog", lambda: {"contracts": [contract]})
-    monkeypatch.setattr(module, "underlyings_from_catalog", lambda *args, **kwargs: [])
+
     session = PlayerSession()
-    ui = InterruptUI([1, 1, 2], "X:")
+    ui = InterruptUI([1, 1, 2, 1], "CL future, long closed")
     with pytest.raises(KeyboardInterrupt):
         module.TradingDeskActivity().run(session, ui)
     assert ui.interrupted
-    assert session.wallet.balance == 1100
-    assert not any(tx.kind == TransactionKind.REFUND for tx in session.wallet.transactions)
+    stake, payout = (tx.amount for tx in session.wallet.transactions)
+    assert [tx.kind for tx in session.wallet.transactions] == [TransactionKind.WAGER, TransactionKind.WIN]
+    assert session.wallet.balance == 1000 - abs(stake) + payout
+    assert session.activity_stats["trading_desk"].net_winnings == payout - abs(stake)
+
+
+def test_trading_interrupt_pays_every_position_the_market_has_moved(monkeypatch):
+    """Two positions end together: Ctrl+C on the first line must not lose the second."""
+    import mandalay_bay.activities.trading_desk as module
+
+    monkeypatch.setattr(module.TradingDesk, "step", lambda desk: [desk.close(p, "expired") for p in desk.positions])
+    session = PlayerSession()
+    ui = InterruptUI([1, 1, 1, 1, 5, 1, 0], "CL future, long expired")
+    with pytest.raises(KeyboardInterrupt):
+        module.TradingDeskActivity().run(session, ui)
+    kinds = [tx.kind for tx in session.wallet.transactions]
+    assert kinds == [TransactionKind.WAGER, TransactionKind.WAGER, TransactionKind.WIN, TransactionKind.WIN]
+    assert session.activity_stats["trading_desk"].hands_or_bets == 2
+    assert session.activity_stats["trading_desk"].net_winnings == session.wallet.balance - 1000
 
 
 @pytest.mark.parametrize("module_name,class_name", [
@@ -277,9 +291,10 @@ def test_racing_interrupt_during_output_does_not_refund_simulated_results(monkey
 
 def test_trading_missing_underlying_quote_does_not_debit(monkeypatch):
     import mandalay_bay.activities.trading_desk as module
-    contract = dict(instrument="call", symbol="X", markPrice=10, ask=10, multiplier=1, expiry="soon", underlying="X", assetClass="nyse")
-    monkeypatch.setattr(module, "load_catalog", lambda: {"contracts": [contract]})
-    monkeypatch.setattr(module, "underlyings_from_catalog", lambda *args, **kwargs: [])
+    from mandalay_bay.trading_desk import Market, future_contract
+
+    orphan = {**future_contract(Market(), "AAPL"), "symbol": "X"}
+    monkeypatch.setattr(module, "list_contracts", lambda *args, **kwargs: [orphan])
     session = PlayerSession()
     with pytest.raises(ValueError, match="No underlying quote"):
         module.TradingDeskActivity().run(session, InterruptUI([1, 1], "unused"))
@@ -302,7 +317,7 @@ def test_holdem_interrupt_returns_table_stack(monkeypatch):
         module.HoldemActivity().run(session, ui)
     assert ui.interrupted
     assert session.wallet.balance == 1000
-    assert session.wallet.transactions[-1].description == "Hold'em interrupted — table stack returned"
+    assert session.wallet.transactions[-1].description == "Hold'em interrupted: table stack returned"
 
 
 def test_holdem_interrupt_returns_unresolved_blind(monkeypatch):

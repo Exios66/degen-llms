@@ -3,65 +3,64 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <meta name="description" content="The Mandalay Bay — Pixel RPG: a Phaser 3 walk through a satirical Vegas resort. Talk to the staff and play every casino game. Unofficial fan-made parody.">
-  <meta name="theme-color" content="#0a0812">
+  <meta name="description" content="Walk a stylised 3D Las Vegas resort after dark: thirty-three rooms, the people who work them and every casino table. An unofficial fan-made parody.">
+  <meta name="theme-color" content="#1b1026">
   <link rel="canonical" href="https://exios66.github.io/degen-llms/rpg/">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="The Mandalay Bay">
-  <meta property="og:title" content="The Mandalay Bay — Pixel RPG">
-  <meta property="og:description" content="A Phaser 3 pixel RPG through a satirical Vegas resort, sharing saves with the browser terminal casino. Unofficial parody.">
+  <meta property="og:title" content="The Mandalay Bay: walk the resort">
+  <meta property="og:description" content="Walk a stylised 3D Las Vegas resort after dark: thirty-three rooms, the people who work them and every casino table. An unofficial fan-made parody.">
   <meta property="og:url" content="https://exios66.github.io/degen-llms/rpg/">
   <meta property="og:image" content="https://exios66.github.io/degen-llms/assets/social/og-rpg.png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
-  <meta property="og:image:alt" content="Pixel-art Mandalay Bay resort walkway with NPCs and the Las Vegas Blvd sign.">
+  <meta property="og:image:alt" content="The casino floor of a stylised 3D Las Vegas resort at night.">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="The Mandalay Bay — Pixel RPG">
-  <meta name="twitter:description" content="A Phaser 3 pixel RPG through a satirical Vegas resort. Unofficial parody.">
+  <meta name="twitter:title" content="The Mandalay Bay: walk the resort">
+  <meta name="twitter:description" content="Walk a stylised 3D Las Vegas resort after dark: thirty-three rooms, the people who work them and every casino table. An unofficial fan-made parody.">
   <meta name="twitter:image" content="https://exios66.github.io/degen-llms/assets/social/og-rpg.png">
-  <meta name="twitter:image:alt" content="Pixel-art Mandalay Bay resort walkway with NPCs and the Las Vegas Blvd sign.">
-  <title>The Mandalay Bay — Pixel RPG</title>
+  <meta name="twitter:image:alt" content="The casino floor of a stylised 3D Las Vegas resort at night.">
+  <title>The Mandalay Bay: walk the resort</title>
   <link rel="icon" href="../favicon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="../assets/social/apple-touch-icon.png">
   <link rel="manifest" href="../site.webmanifest">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
-  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
-  <!-- Terminal styles come first so the RPG's pixel skin overrides them. -->
+  <link rel="stylesheet" href="../css/fonts.css">
   <link rel="stylesheet" href="../css/casino.css?v=__ASSET_SHA__">
+  <link rel="stylesheet" href="../css/screens/tables.css">
+  <link rel="stylesheet" href="../css/screens/blackjack.css">
+  <link rel="stylesheet" href="../css/screens/holdem.css">
+  <link rel="stylesheet" href="../css/screens/wheel-dice.css">
+  <link rel="stylesheet" href="../css/screens/slots.css">
+  <link rel="stylesheet" href="../css/screens/racing.css">
+  <link rel="stylesheet" href="../css/screens/sports.css">
+  <link rel="stylesheet" href="../css/screens/trading.css">
+  <link rel="stylesheet" href="../css/screens/lottery.css">
+  <link rel="stylesheet" href="../css/screens/hotel.css">
+  <link rel="stylesheet" href="../css/screens/arcade.css">
+  <link rel="stylesheet" href="../css/screens/drive.css">
+  <link rel="stylesheet" href="../css/screens/home.css">
+  <link rel="stylesheet" href="../css/screens/odds.css">
   <link rel="stylesheet" href="css/rpg.css?v=__ASSET_SHA__">
+  <link rel="stylesheet" href="../css/world.css">
   <link rel="stylesheet" href="../css/intoxication-effects.css">
   <link rel="stylesheet" href="../css/rewards-phone.css">
   <link rel="stylesheet" href="../css/dining-overlay.css">
   <link rel="stylesheet" href="../css/bar-overlay.css">
   <link rel="stylesheet" href="../css/pool-overlay.css">
   <link rel="stylesheet" href="../css/balcony-smoke-overlay.css">
-  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
-  <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/phaser@3.80.1/dist/phaser.esm.js" crossorigin>
+  <link rel="modulepreload" href="../vendor/three.bundle.js">
   <!-- Start the map waterfall at HTML parse; main.js consumes both fetches at boot. -->
   <link rel="preload" as="fetch" href="js/data/maps/index.json" crossorigin>
   <link rel="preload" as="fetch" href="js/data/dialogues.json" crossorigin>
-  <script type="importmap">
-  {
-    "imports": {
-      "phaser": "./js/phaser-shim.js"
-    }
-  }
-  </script>
 </head>
 <body>
-  <div id="game-shell" class="arcade-cabinet">
+  <div id="game-shell">
     <div id="phaser-root"></div>
-    <div id="hud" aria-live="polite"></div>
+    <div id="hud"></div>
     <div id="map-banner" hidden aria-live="polite"></div>
-    <div id="touch-hint" class="touch-hint" aria-hidden="true">Tap to move · Tap to talk</div>
     <div id="touch-pad" class="touch-pad" hidden></div>
     <div id="rewards-phone" aria-live="polite"></div>
     <div id="dialogue-overlay" hidden aria-live="polite"></div>
-    <div id="blackjack-overlay" class="encounter-overlay" hidden aria-live="polite"></div>
-    <div id="roulette-overlay" class="encounter-overlay" hidden aria-live="polite"></div>
-    <div id="holdem-overlay" class="encounter-overlay" hidden aria-live="polite"></div>
     <div id="rhythm-overlay" class="encounter-overlay" hidden aria-live="polite"></div>
     <div id="vegas-strip-drive-overlay" class="encounter-overlay" hidden aria-live="polite"></div>
     <div id="terminal-overlay" class="encounter-overlay" hidden aria-live="polite"></div>
@@ -70,11 +69,11 @@
     <div id="pool-overlay" class="pool-overlay" aria-hidden="true" aria-live="polite"></div>
     <div id="balcony-smoke-overlay" class="balcony-smoke-overlay" aria-hidden="true" aria-live="polite"></div>
     <div id="menu-overlay" class="encounter-overlay" hidden aria-live="polite"></div>
-    <div id="title-overlay" class="title-overlay--intro" aria-live="polite">
+    <div id="title-overlay" aria-live="polite">
       <div class="title-boot-fallback" id="title-boot-fallback">
         <p class="title-intro-eyebrow">Welcome to</p>
         <h1 class="title-intro-logo">The Mandalay Bay</h1>
-        <p class="title-intro-tagline">Pixel RPG · Loading…</p>
+        <p class="title-intro-tagline">Turning the lights on…</p>
         <p class="title-boot-error" id="title-boot-error" hidden></p>
       </div>
     </div>
@@ -88,14 +87,14 @@
       if (!el || !overlay || overlay.hidden) return;
       if (!event.message && !event.error) return;
       el.hidden = false;
-      el.textContent = "Could not load Pixel RPG. Refresh, or open Terminal casino mode.";
+      el.textContent = "The resort could not load. Refresh the page, or play from the casino lobby.";
     });
     window.addEventListener("unhandledrejection", () => {
       const el = document.getElementById("title-boot-error");
       const overlay = document.getElementById("title-overlay");
       if (!el || !overlay || overlay.hidden) return;
       el.hidden = false;
-      el.textContent = "Could not load Pixel RPG. Refresh, or open Terminal casino mode.";
+      el.textContent = "The resort could not load. Refresh the page, or play from the casino lobby.";
     });
   </script>
 </body>

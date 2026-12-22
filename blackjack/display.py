@@ -8,6 +8,7 @@ from blackjack.dealer import Dealer
 from blackjack.hand import Hand
 from blackjack.player import Player
 from blackjack.rules import Action
+from blackjack.side_bets import SideBet
 
 
 class Colors:
@@ -154,6 +155,16 @@ class Display:
                 self.print("Insufficient bankroll.")
                 continue
             return amount
+
+    def prompt_side_bet(self, bet: SideBet, limit: int) -> int:
+        pays = ", ".join(f"{line.name.lower()} {line.pays} to 1" for line in bet.paytable)
+        while True:
+            raw = input(f"{bet.name} side bet (0-${_fmt(limit)}; {pays}) [0]: ").strip()
+            if not raw:
+                return 0
+            if raw.isdigit() and int(raw) <= limit:
+                return int(raw)
+            self.print(f"Enter a whole number from 0 to {_fmt(limit)}.")
 
     def prompt_insurance(self, max_amount: int) -> bool:
         while True:

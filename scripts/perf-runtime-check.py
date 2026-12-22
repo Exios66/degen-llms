@@ -166,9 +166,9 @@ async () => {
   // --- market ticker fixed-frequency work ----------------------------------
   {
     const { mountMarketTicker } = await import("/js/marketTicker.js");
-    const { loadTradingCatalog } = await import("/js/tradingDesk.js");
+    const { Market, loadListingRules, loadMarketSymbols } = await import("/js/marketSymbols.js");
     const shell = await import("/js/ui/shell.js");
-    const catalog = await loadTradingCatalog();
+    const market = new Market(await loadMarketSymbols(), await loadListingRules());
     const host = document.createElement("div");
     host.className = "market-ticker-host";
     sandbox.appendChild(host);
@@ -176,15 +176,14 @@ async () => {
     const realClear = window.clearInterval.bind(window);
     let tickMs = 0;
     let tickCalls = 0;
-    // Time only the 700 ms price tick; the 4.5 s chart rotation is a different
-    // interval and would skew the average.
+    // Time only the 700 ms price tick.
     window.setInterval = (fn, ms) => realSet(() => {
       const t0 = now();
       try { fn(); } finally {
         if (ms === 700) { tickMs += now() - t0; tickCalls += 1; }
       }
     }, ms);
-    const ticker = mountMarketTicker(host, catalog, { el: shell.el, assetClass: "all" });
+    const ticker = mountMarketTicker(host, market, { el: shell.el });
     const tape = host.querySelector(".market-ticker__tape");
     await sleep(2600);
     // Time the tick with no observer attached: a MutationObserver on 88 tape

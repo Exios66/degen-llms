@@ -1,4 +1,4 @@
-import { TransactionKind, secureRandomInt } from "./core.js";
+import { secureRandomInt } from "./core.js";
 import { getTierExperience } from "./rewards-perks.js";
 import { onTierRankUp } from "./phone-contacts.js";
 import { recordConsumption } from "./intoxication-effects.js";
@@ -103,10 +103,7 @@ export function nextTier(currentTierId) {
 }
 
 export function totalWageredFromWallet(wallet) {
-  if (!wallet?.transactions) return 0;
-  return wallet.transactions
-    .filter((t) => t.kind === TransactionKind.WAGER)
-    .reduce((sum, t) => sum + Math.abs(t.amount), 0);
+  return wallet?.totalWagered ?? 0;
 }
 
 /**

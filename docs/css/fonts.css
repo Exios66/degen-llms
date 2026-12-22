@@ -1,0 +1,4 @@
+/* Self-hosted faces (SIL Open Font License; see assets/fonts/LICENSE-*.txt). */
+@font-face { font-family: "Marcellus"; src: url("../assets/fonts/marcellus-latin-400-normal.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Yellowtail"; src: url("../assets/fonts/yellowtail-latin-400-normal.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Figtree Variable"; src: url("../assets/fonts/figtree-latin-wght-normal.woff2") format("woff2"); font-weight: 300 900; font-display: swap; }

@@ -3,7 +3,7 @@
 import { CASINO_NAME, fmtChips } from "../core.js";
 import { ensureBank } from "../bank-account.js";
 import { getSessionDealer, pickQuip } from "../dealers.js";
-import { createPlayingCardEl, createCardSpriteRow } from "./card-sprites.js";
+import { createPlayingCardEl, createCardSpriteRow } from "./playing-cards.js";
 import {
   casinoDisplayName, getActivityBranding, getCurrentDestination,
 } from "../strip-destinations.js";
@@ -183,6 +183,8 @@ export function createShell(ctx) {
   }
 
   function chipLine() {
+    // The casino's top bar already shows chips and bank on every screen.
+    if (ctx.hasHud) return document.createDocumentFragment();
     const bank = ensureBank(ctx.session);
     const name = bank.accountName || "Private Offshore Account";
     // Avoid repeating "offshore/off-strip" when the account name already says it.

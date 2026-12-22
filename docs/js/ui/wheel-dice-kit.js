@@ -1,0 +1,198 @@
+/** What the roulette and craps tables share: limits, saving, the dock, keys and chips on the felt. */
+import { ACTIVITIES, fmtChips, saveSlot } from "../core.js";
+import { getActivityTiming, rewardsTierId } from "../rewards-perks.js";
+import { resolveActivityMin } from "../salon-exclusives.js";
+import { pace } from "../settings.js";
+import { effectiveTableStakes } from "../stakes.js";
+import { modalOpen } from "./dialogs.js";
+import { iconSvg } from "./icons.js";
+import { el } from "./shell.js";
+import { CHIP_VALUES, chipEl, chipTray, denominations } from "./table-kit.js";
+
+const TOOL_ICONS = {
+  double: '<circle cx="9" cy="14" r="5.6"/><path d="M12.3 5a5.6 5.6 0 1 1 4.6 9.6"/>',
+  clear: '<path d="M4 7h16M9.5 7V4.5h5V7M6.5 7l.9 12.5h9.2L17.5 7M10.2 10.5v5.5M13.8 10.5v5.5"/>',
+  lift: '<ellipse cx="12" cy="17" rx="7.5" ry="3"/><path d="M12 13V4M8.5 7.5 12 4l3.5 3.5"/>',
+};
+const toolIcon = (name) => (TOOL_ICONS[name]
+  ? `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${TOOL_ICONS[name]}</svg>`
+  : iconSvg(name));
+
+/** The quality the player asked for in Options or the address bar, or null for automatic. */
+export function graphicsQuality() {
+  const known = (value) => (["low", "medium", "high", "ultra"].includes(value) ? value : null);
+  const asked = known(new URLSearchParams(window.location.search).get("quality"));
+  if (asked) return asked;
+  try { return known(localStorage.getItem("mandalay-graphics")); } catch { return null; }
+}
+
+/** The least this table takes, from the stake tier or the salon it was entered through. */
+export function tableMinimum(ctx, activityId, tier) {
+  const floor = resolveActivityMin(ctx.runtime, ACTIVITIES[activityId].minBet);
+  return tier ? effectiveTableStakes(tier, ctx.session.wallet.balance, floor).minBet : floor;
+}
+
+export const limitsText = (min) => `Minimum ${fmtChips(min)}, no table maximum`;
+
+/** Length of a table animation at the player's game speed and club tier. */
+export const clubPace = (ctx, ms) => pace(ms * getActivityTiming(rewardsTierId(ctx.session)).speedMultiplier);
+
+/** Show the wallet as it stands, in the casino's top bar or the walk's panel. */
+export function showChips(ctx) {
+  ctx.persist();
+  if (!ctx.hasHud) ctx.render();
+}
+
+/** Save a settled result without the top bar giving it away before the reveal. */
+export function saveQuietly(ctx) {
+  if (!ctx.hasHud) ctx.persist();
+  else if (ctx.session.slotId != null) saveSlot(ctx.session);
+}
+
+const short = (n) => {
+  const [size, unit] = n >= 1e6 ? [1e6, "M"] : n >= 1e4 ? [1e3, "K"] : [1, ""];
+  return `${Number((n / size).toFixed(size > 1 ? 1 : 0))}${unit}`;
+};
+
+/** A bet on the felt: a short stack in the right colours with its total on top. */
+export function betChip(amount, className = "") {
+  const colours = [];
+  let left = amount;
+  for (const value of CHIP_VALUES) while (left >= value && colours.length < 4) { colours.push(value); left -= value; }
+  const stack = colours.reverse().map((value, i) => {
+    const chip = chipEl(value, { size: 30 });
+    chip.style.setProperty("--i", String(i));
+    chip.firstElementChild.textContent = i === colours.length - 1 ? short(amount) : "";
+    return chip;
+  });
+  return el("span", { className: `bet-chip ${className}`.trim(), "data-long": String(short(amount).length > 3), "aria-hidden": "true" }, stack);
+}
+
+/** Chip tray that follows the balance and keeps the player's choice. */
+export function createTray(min) {
+  const node = el("div", { className: "wd-tray" });
+  let shown = "";
+  return {
+    node,
+    get value() { return node.firstElementChild?.value ?? 0; },
+    refresh(balance) {
+      const spec = { min, max: Math.max(min * 200, balance / 50), balance };
+      const offer = denominations(spec).join();
+      if (offer === shown) return;
+      shown = offer;
+      node.replaceChildren(chipTray({ ...spec, value: node.firstElementChild?.value }));
+    },
+  };
+}
+
+export function toolButton(name, label, key, onclick, attrs = {}) {
+  return el("button", { type: "button", className: "btn small wd-tool", "aria-label": label, title: label, onclick, ...attrs }, [
+    el("span", { className: "wd-tool__icon", innerHTML: toolIcon(name) }),
+    el("span", { className: "wd-tool__label", textContent: label }),
+    el("kbd", { textContent: key.toUpperCase() }),
+  ]);
+}
+
+/** The main button of the table, answering to the space bar. */
+export function primaryButton(label, onclick) {
+  const text = el("span", { textContent: label });
+  const node = el("button", { type: "button", className: "btn primary big wd-go", onclick }, [text, el("kbd", { textContent: "Space" })]);
+  node.setLabel = (next) => { if (text.textContent !== next) text.textContent = next; };
+  return node;
+}
+
+export const leaveButton = (onclick) => el("button", {
+  type: "button", className: "menu-btn back wd-leave", innerHTML: '<span class="num">0)</span> Leave table', onclick,
+});
+
+/** Sticky bar with the chips, the tools and the main button. */
+export function tableDock({ tray, readout, tools, primary }) {
+  return el("div", { className: "game__dock wd-dock" }, [
+    tray.node,
+    el("div", { className: "action-bar" }, [readout, el("div", { className: "wd-tools", role: "group", "aria-label": "Bets" }, tools), primary]),
+  ]);
+}
+
+/**
+ * Single-key shortcuts for one table. Keys stand down for dialogs, the phone and
+ * text fields; the space bar still presses whichever ordinary button has focus.
+ */
+export function tableKeys(ctx, root, actions) {
+  const ours = (e) => {
+    if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || !root.isConnected || modalOpen() || ctx.rewardsPhone?.isOpen?.()) return null;
+    const { target } = e;
+    if (target instanceof Element && target !== document.body && !root.contains(target)) return null;
+    if (target instanceof Element && target.closest("input, textarea, select")) return null;
+    if (e.key === " " && target instanceof Element && target.closest("button, a, [role=button]") && !target.closest("[data-spot], .wd-go")) return null;
+    return actions[e.key.toLowerCase()] ?? null;
+  };
+  const down = (e) => {
+    const action = ours(e);
+    if (!action) return;
+    e.preventDefault();
+    if (!e.repeat) action();
+  };
+  // Without this Firefox would also click the focused spot when space comes up.
+  const up = (e) => { if (e.key === " " && ours(e)) e.preventDefault(); };
+  document.addEventListener("keydown", down);
+  document.addEventListener("keyup", up);
+  return () => {
+    document.removeEventListener("keydown", down);
+    document.removeEventListener("keyup", up);
+  };
+}
+
+/**
+ * Wire a felt of `[data-spot]` elements: click to bet, right click or Delete to
+ * take chips back, arrow keys to walk between spots, hover to describe them.
+ */
+export function wireFelt(felt, { onBet, onTakeOff, onPoint }) {
+  const spotOf = (e) => (e.target instanceof Element ? e.target.closest("[data-spot]") : null);
+  const spots = () => [...felt.querySelectorAll("[data-spot]")].filter((s) => s.getClientRects().length);
+  const focusable = (spot) => {
+    for (const s of felt.querySelectorAll('[data-spot][tabindex="0"]')) s.setAttribute("tabindex", "-1");
+    spot.setAttribute("tabindex", "0");
+  };
+  const centre = (node) => { const r = node.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; };
+
+  felt.addEventListener("click", (e) => { const spot = spotOf(e); if (spot) onBet(spot.dataset.spot, spot); });
+  felt.addEventListener("contextmenu", (e) => {
+    const spot = spotOf(e);
+    if (!spot) return;
+    e.preventDefault();
+    onTakeOff(spot.dataset.spot);
+  });
+  felt.addEventListener("pointerover", (e) => onPoint(spotOf(e)?.dataset.spot ?? null));
+  felt.addEventListener("pointerleave", () => onPoint(null));
+  felt.addEventListener("focusin", (e) => { const spot = spotOf(e); if (spot) { focusable(spot); onPoint(spot.dataset.spot); } });
+  felt.addEventListener("focusout", () => onPoint(null));
+  felt.addEventListener("keydown", (e) => {
+    const spot = spotOf(e);
+    if (!spot) return;
+    if (e.key === "Delete" || e.key === "Backspace") { e.preventDefault(); onTakeOff(spot.dataset.spot); return; }
+    const way = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
+    if (!way) return;
+    e.preventDefault();
+    const [x, y] = centre(spot);
+    let best = null;
+    for (const other of spots()) {
+      if (other === spot) continue;
+      const [ox, oy] = centre(other);
+      const ahead = (ox - x) * way[0] + (oy - y) * way[1];
+      if (ahead < 3) continue;
+      const score = ahead + Math.abs((ox - x) * way[1] + (oy - y) * way[0]) * 2.5;
+      if (!best || score < best.score) best = { other, score };
+    }
+    best?.other.focus();
+  });
+  if (!felt.querySelector('[data-spot][tabindex="0"]')) focusable(felt.querySelector("[data-spot]"));
+}
+
+/** Shown when a player can no longer meet the minimum. */
+export function brokeNote(ctx, min) {
+  const cashier = !ctx.hasView || ctx.hasView("cashier");
+  return el("div", { className: "wd-broke" }, [
+    el("span", { textContent: `It takes ${fmtChips(min)} to bet here, and you have ${fmtChips(ctx.session.wallet.balance)}.` }),
+    cashier ? el("button", { type: "button", className: "btn small", textContent: "Go to the cashier", onclick: () => ctx.pushView("cashier") }) : null,
+  ]);
+}

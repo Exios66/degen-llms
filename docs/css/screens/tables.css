@@ -1,0 +1,256 @@
+/* Table games: cabinet, felt, blackjack, Hold'em, roulette, craps. */
+
+/* ── Video casino machine cabinet (bar-top multi-game aesthetic) ── */
+
+.video-machine {
+  --machine-accent: var(--gold);
+  --machine-felt: var(--felt);
+  max-width: 820px;
+  margin: 1rem auto;
+  background: linear-gradient(180deg, var(--chrome-light) 0%, var(--chrome) 8%, var(--chrome-dark) 100%);
+  border: 3px solid var(--chrome-dark);
+  border-radius: 12px;
+  box-shadow:
+    0 0 0 2px var(--chrome),
+    0 8px 32px rgba(0, 0, 0, 0.55),
+    inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.video-machine--blackjack { --machine-accent: var(--gold); --machine-felt: var(--felt); }
+.video-machine--holdem { --machine-accent: #5eb8ff; --machine-felt: #1a4a5c; }
+.video-machine--roulette { --machine-accent: var(--red); --machine-felt: #3a1520; }
+
+.machine-cabinet-top {
+  flex-shrink: 0;
+  background: linear-gradient(180deg, #2a3545 0%, var(--chrome-dark) 100%);
+  padding: 0.6rem 1rem 0.5rem;
+  border-bottom: 2px solid var(--chrome);
+  text-align: center;
+  overflow: hidden;
+}
+
+.machine-marquee {
+  color: var(--machine-accent);
+  font-weight: 700;
+  font-size: 1.05rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  text-shadow:
+    0 0 8px var(--machine-glow),
+    0 0 16px rgba(255, 215, 0, 0.15);
+  animation: marquee-glow 2.4s ease-in-out infinite;
+}
+
+@keyframes marquee-glow {
+  0%, 100% { opacity: 0.85; }
+  50% { opacity: 1; }
+}
+
+.machine-brand {
+  color: var(--dim);
+  font-size: 0.65rem;
+  letter-spacing: 0.25em;
+  text-transform: uppercase;
+  margin-top: 0.2rem;
+}
+
+.machine-screen {
+  flex: 1 1 auto;
+  min-height: 0;
+  margin: 0.75rem;
+  padding: 0.5rem;
+  background: #080c10;
+  border: 3px inset var(--chrome-dark);
+  border-radius: 6px;
+  box-shadow: inset 0 0 24px rgba(0, 0, 0, 0.8);
+  overflow-x: hidden;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.machine-screen-inner {
+  background:
+    radial-gradient(ellipse at 50% 0%, color-mix(in srgb, var(--cyan) 4%, transparent) 0%, transparent 50%),
+    #0a0e14;
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  padding: 1rem 1.1rem;
+  min-height: clamp(140px, 28vh, 200px);
+}
+
+.video-machine .panel {
+  background: transparent;
+  border: none;
+  padding: 0;
+  margin: 0.5rem 0;
+}
+
+.machine-screen-label {
+  color: var(--machine-accent);
+  font-weight: 600;
+  font-size: 0.85rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  margin: 0.5rem 0;
+}
+
+.machine-footer {
+  flex-shrink: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.6rem 1rem;
+  background: var(--chrome-dark);
+  border-top: 2px solid var(--chrome);
+}
+
+.machine-footer .chip-line {
+  margin: 0;
+  font-size: 0.95rem;
+}
+
+.machine-led {
+  color: var(--machine-accent);
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  padding: 0.2rem 0.5rem;
+  border: 1px solid var(--machine-accent);
+  border-radius: 2px;
+  background: rgba(0, 0, 0, 0.4);
+}
+
+.machine-controls {
+  flex-shrink: 0;
+  padding: 0.75rem 1rem;
+  background: linear-gradient(180deg, var(--chrome) 0%, var(--chrome-dark) 100%);
+  border-top: 1px solid var(--chrome-light);
+}
+
+.machine-controls .action-bar {
+  margin: 0;
+}
+
+.machine-controls .btn {
+  background: linear-gradient(180deg, #2a3545 0%, #1a2230 100%);
+  border-color: var(--chrome-light);
+  color: var(--text);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  font-size: 0.8rem;
+  box-shadow: 0 2px 0 var(--chrome-dark);
+}
+
+.machine-controls .btn:hover,
+.machine-controls .btn:focus-visible {
+  background: linear-gradient(180deg, #3a4a5f 0%, #2a3545 100%);
+  border-color: var(--machine-accent);
+  color: var(--machine-accent);
+}
+
+.machine-controls .btn.primary {
+  background: linear-gradient(180deg, rgba(255, 215, 0, 0.25) 0%, rgba(255, 215, 0, 0.08) 100%);
+  border-color: var(--gold);
+  color: var(--gold);
+}
+
+.video-machine--holdem .machine-controls .btn.primary {
+  background: linear-gradient(180deg, rgba(94, 184, 255, 0.25) 0%, rgba(94, 184, 255, 0.08) 100%);
+  border-color: #5eb8ff;
+  color: #5eb8ff;
+}
+
+.video-machine--roulette .machine-controls .btn.primary {
+  background: linear-gradient(180deg, rgba(240, 113, 120, 0.25) 0%, rgba(240, 113, 120, 0.08) 100%);
+  border-color: var(--red);
+  color: var(--red);
+}
+
+.dealer-panel {
+  background: rgba(0, 0, 0, 0.35);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--machine-accent);
+  border-radius: 3px;
+  padding: 0.65rem 0.85rem;
+  margin: 0.75rem 0;
+}
+
+.dealer-panel .subtitle {
+  margin: 0 0 0.25rem;
+  color: var(--machine-accent);
+  font-size: 0.9rem;
+}
+
+.dealer-panel .dim {
+  margin: 0.15rem 0;
+  font-size: 0.82rem;
+}
+
+.machine-status {
+  color: var(--dim);
+  font-size: 0.82rem;
+  margin: 0.35rem 0;
+  padding: 0.35rem 0.5rem;
+  background: rgba(0, 0, 0, 0.3);
+  border-radius: 2px;
+}
+
+.machine-log {
+  background: #060a0e;
+  border: 1px inset var(--chrome-dark);
+  border-radius: 3px;
+  padding: 0.6rem 0.75rem;
+  max-height: 140px;
+  overflow-y: auto;
+  font-size: 0.78rem;
+  margin: 0.75rem 0;
+}
+
+.machine-log .line {
+  margin: 0.15rem 0;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+/* ── Felt table surfaces ── */
+
+.felt-table {
+  background:
+    radial-gradient(ellipse at 50% 30%, var(--felt-light) 0%, var(--machine-felt) 55%, var(--felt-dark) 100%);
+  border: 3px solid var(--felt-dark);
+  border-radius: 8px;
+  padding: 1rem;
+  margin: 0.75rem 0;
+  box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.35);
+}
+
+/* ── Playing card sprites (Kenney CC0) + deal/flip animations ── */
+
+.card-row,
+.card-row--sprites {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  align-items: center;
+}
+
+.playing-card {
+  --card-w: 72px; --deal-delay: 0ms;
+  position: relative; flex: none; width: var(--card-w); aspect-ratio: 5 / 7; perspective: 700px;
+}
+.playing-card__inner { position: relative; width: 100%; height: 100%; transform-style: preserve-3d; border-radius: 9%; box-shadow: 0 2px 4px rgba(0, 0, 0, 0.35), 0 8px 18px rgba(0, 0, 0, 0.32); }
+.playing-card__inner img { position: absolute; inset: 0; width: 100%; height: 100%; backface-visibility: hidden; user-select: none; pointer-events: none; }
+.playing-card__back { transform: rotateY(180deg); }
+.playing-card--back .playing-card__back { transform: none; }
+.playing-card--empty { border: 2px dashed rgba(255, 240, 205, 0.28); border-radius: 8px; }
+.playing-card--deal { animation: card-deal 0.42s cubic-bezier(0.2, 0.75, 0.25, 1) var(--deal-delay) backwards; }
+.playing-card--flip .playing-card__inner { animation: card-flip 0.5s cubic-bezier(0.4, 0.1, 0.3, 1) var(--deal-delay) backwards; }
+@keyframes card-deal { from { opacity: 0; transform: translate(min(34vw, 320px), -190px) rotate(38deg) scale(0.9); } 30% { opacity: 1; } }
+@keyframes card-flip { from { transform: rotateY(180deg); } 50% { transform: rotateY(90deg) translateZ(26px) scale(1.06); } }

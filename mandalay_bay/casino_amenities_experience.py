@@ -13,7 +13,15 @@ from mandalay_bay.casino_amenities import (
     fmt_chips,
     list_purchased_items,
     order_bar_drink,
+    ITEM_EFFECTS,
+    is_in_use,
+    perk_text,
     purchase_shop_item,
+    resale_value,
+    sell_shop_item,
+    shop_price,
+    toggle_item,
+    use_shop_item,
 )
 from mandalay_bay.display import TerminalUI
 from mandalay_bay.session import PlayerSession
@@ -31,6 +39,7 @@ def run_casino_floor(session: PlayerSession, ui: TerminalUI) -> None:
                 "Resort dining — Aureole, Border Grill, Stripsteak",
                 "View shopping bag",
                 "Gentleman's Club — The Velvet Ledger",
+                "Spa Mandalay",
             ],
             title="On the casino floor:",
             back_label="Back to lobby",
@@ -51,6 +60,30 @@ def run_casino_floor(session: PlayerSession, ui: TerminalUI) -> None:
             from mandalay_bay.gentlemans_club import run_gentlemans_club
 
             run_gentlemans_club(session, ui)
+        elif choice == 6:
+            run_spa(session, ui)
+
+
+def run_spa(session: PlayerSession, ui: TerminalUI) -> None:
+    from mandalay_bay.spa import SPA_CARD_SIZE, SPA_TREATMENTS, book_treatment, pour_tea, spa_quote, tea_poured
+
+    while True:
+        ui.banner("Spa Mandalay")
+        ui.chip_line(session.wallet.balance)
+        ui.dim(f"Stamp card: {ensure_amenities(session).spa['stamps']} of {SPA_CARD_SIZE - 1}. The next one is free.")
+        options = []
+        for treatment in SPA_TREATMENTS:
+            price, _ = spa_quote(session, treatment.id)
+            options.append(f"{treatment.name}: {fmt_chips(price) if price else 'on the house'}. {treatment.text}")
+        if not tea_poured(session):
+            options.append("Quiet tea: on the house, once a day")
+        choice = ui.menu_choice(options, title="Treatments:")
+        if choice == 0:
+            return
+        if choice > len(SPA_TREATMENTS):
+            _show_result(ui, pour_tea(session))
+        else:
+            _show_result(ui, book_treatment(session, SPA_TREATMENTS[choice - 1].id))
 
 
 def run_shopping_mall(session: PlayerSession, ui: TerminalUI) -> None:
@@ -96,12 +129,10 @@ def _browse_store(session: PlayerSession, ui: TerminalUI, store) -> None:
         ui.dim(store.zone)
         ui.print(store.tagline)
         ui.print()
-        item_lines = []
+        options = []
         for item in store.items:
-            owned = " [owned]" if item.id in amenities.purchased_items else ""
-            item_lines.append(f"{item.name} — {fmt_chips(item.price)}{owned}")
-            item_lines.append(f"  {item.description}")
-        options = [f"{item.name} ({fmt_chips(item.price)})" for item in store.items]
+            owned = ", yours" if item.id in amenities.purchased_items and item.id not in amenities.used else ""
+            options.append(f"{item.name} ({fmt_chips(shop_price(session, item.id))}{owned}): {perk_text(item.id)}")
         choice = ui.menu_choice(options, title=f"{store.name} — tender in chips:")
         if choice == 0:
             return
@@ -154,7 +185,8 @@ def _show_bag(session: PlayerSession, ui: TerminalUI) -> None:
     else:
         ui.print("Purchases (paid in chips):")
         for item, store in purchased:
-            ui.print(f"  • {item.name} from {store.name} — {fmt_chips(item.price)}")
+            state = " (in use)" if is_in_use(session, item.id) else ""
+            ui.print(f"  • {item.name} from {store.name}{state}: {perk_text(item.id)}")
     amenities = ensure_amenities(session)
     if amenities.bar_orders:
         ui.print("\nRecent bar orders:")
@@ -165,7 +197,28 @@ def _show_bag(session: PlayerSession, ui: TerminalUI) -> None:
             if drink:
                 bar = next(b for b in CASINO_BARS if any(d.id == drink_id for d in b.drinks))
                 ui.print(f"  • {drink.name} @ {bar.name}")
-    ui.pause()
+    _manage_bag(session, ui)
+
+
+def _manage_bag(session: PlayerSession, ui: TerminalUI) -> None:
+    """Wear, show, use up or sell back what is in the bag."""
+    while True:
+        amenities = ensure_amenities(session)
+        items = [item for item, _ in list_purchased_items(session) if item.id not in amenities.used]
+        if not items:
+            ui.pause()
+            return
+        pick = ui.menu_choice([f"{item.name}: {perk_text(item.id)}" for item in items], title="Pick an item:")
+        if pick == 0:
+            return
+        item = items[pick - 1]
+        place = ITEM_EFFECTS[item.id][0]
+        action = "Use it" if place == "use" else "Put it away" if is_in_use(session, item.id) else "Show it in the room" if place == "room" else "Wear it"
+        choice = ui.menu_choice([action, f"Sell it back for {fmt_chips(resale_value(item.id))}"], title=f"{item.name}:")
+        if choice == 1:
+            _show_result(ui, use_shop_item(session, item.id) if place == "use" else toggle_item(session, item.id))
+        elif choice == 2:
+            _show_result(ui, sell_shop_item(session, item.id))
 
 
 def _show_result(ui: TerminalUI, result: PurchaseResult) -> None:

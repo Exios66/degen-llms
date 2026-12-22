@@ -1,4 +1,5 @@
 import { COLLISION, MAP_HEIGHT, MAP_WIDTH, TILE } from "./MapTiles.js";
+import { dressingFor, solidCells } from "../world3d/dressing.js";
 
 /**
  * Compiles the declarative map records in `js/data/maps/*.json` into the tile
@@ -90,7 +91,23 @@ export function compileMap(def) {
     });
   }
 
-  return finalizeLayers(ground, collision, decor, def);
+  const dressing = dressingFor(def.id);
+  if (!dressing) return finalizeLayers(ground, collision, decor, def);
+
+  // Furnished rooms: the dressing replaces the map's tile props outright.
+  for (const rect of dressing.tiles ?? []) {
+    const tile = tileId(rect.tile);
+    forEachCell(rect, (x, y) => { if (inBounds(x, y)) ground[y][x] = tile; });
+  }
+  for (const row of decor) row.fill(0);
+  const layers = finalizeLayers(ground, collision, decor, def);
+  const doorTiles = new Set((def.doors ?? []).map((d) => `${d.x},${d.y}`));
+  for (const item of dressing.props ?? []) {
+    for (const [x, y] of solidCells(item)) {
+      if (inBounds(x, y) && !doorTiles.has(`${x},${y}`)) layers.collision[y][x] = 1;
+    }
+  }
+  return layers;
 }
 
 /**

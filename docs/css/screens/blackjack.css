@@ -1,0 +1,83 @@
+/* ── Blackjack table layout ── */
+
+.bj-table-layout {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.bj-dealer-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  padding-bottom: 0.75rem;
+  border-bottom: 1px dashed rgba(255, 255, 255, 0.15);
+}
+
+.bj-role-label {
+  color: var(--gold);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  min-width: 4.5rem;
+}
+
+.bj-hand-value {
+  color: rgba(255, 255, 255, 0.7);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.bj-seats {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.bj-seat {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.4rem 0.5rem;
+  border-radius: 4px;
+  background: rgba(0, 0, 0, 0.15);
+}
+
+.bj-seat--active {
+  background: rgba(255, 215, 0, 0.12);
+  border: 1px solid rgba(255, 215, 0, 0.35);
+  box-shadow: 0 0 8px rgba(255, 215, 0, 0.15);
+}
+
+.bj-seat-info {
+  min-width: 8rem;
+  font-size: 0.78rem;
+  line-height: 1.35;
+}
+
+.bj-seat-name {
+  color: #fff;
+  font-weight: 600;
+}
+
+.bj-seat-meta {
+  color: rgba(255, 255, 255, 0.55);
+  font-size: 0.72rem;
+}
+
+.bj-seat-badge {
+  font-size: 0.65rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  padding: 0.1rem 0.35rem;
+  border-radius: 2px;
+  margin-left: 0.25rem;
+}
+
+.bj-seat-badge--bust { background: var(--red); color: #fff; }
+.bj-seat-badge--bj { background: var(--gold); color: #1a1a2e; }
+.bj-seat-badge--surrender { background: var(--dim); color: #fff; }

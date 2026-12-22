@@ -109,8 +109,7 @@ SEED_SLOT = """async ([slotId, chips]) => {
 }"""
 
 VISIBLE_OVERLAY_TEXT = """() => {
-  const roots = ['terminal-overlay', 'blackjack-overlay', 'roulette-overlay',
-                 'holdem-overlay', 'rhythm-overlay', 'vegas-strip-drive-overlay',
+  const roots = ['terminal-overlay', 'rhythm-overlay', 'vegas-strip-drive-overlay',
                  'dining-overlay', 'bar-overlay', 'pool-overlay'];
   for (const id of roots) {
     const el = document.getElementById(id);

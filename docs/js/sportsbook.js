@@ -1,259 +1,217 @@
-import { secureRandomInt } from "./core.js";
+/** The sports book's own state: the board, open tickets, and what has been settled. */
 import {
-  loadCatalog, loadSportsScenarios, generateBoard, boardFromScenarios, simulateEventOutcome,
+  boardFromScenarios, eventFromScenario, futuresRows, generateBoard, loadCatalog, loadSportsScenarios, repriceEvent, simulateEventOutcome, slateRows,
 } from "./sportSimulator.js";
+import { fightCard, loadFightNight } from "./fight-night.js";
 import { PredictionMarketsState } from "./predictionMarkets.js";
+import { gradeBet, pickLabel, profit, resolveSlip, withoutReplay } from "./sports-bets.js";
 
-export function fmtOdds(odds) {
-  return odds > 0 ? `+${odds}` : String(odds);
+export { availableBetTypes, combineAmericanOdds, fmtOdds, profit, resolveSlip } from "./sports-bets.js";
+
+const HISTORY = 40;
+/** The house's share of a live cash-out offer. */
+export const CASH_OUT_CUT = 0.05;
+
+const eventsOf = (ticket) => (ticket.betType === "parlay" ? ticket.legs : [ticket]).map((bet) => bet.event);
+
+/** A parlay is over as soon as a leg has missed; anything else needs every event played. */
+function isDecided(ticket) {
+  const legs = ticket.betType === "parlay" ? ticket.legs : [ticket];
+  return legs.every((leg) => leg.event.settled)
+    || legs.some((leg) => leg.event.settled && gradeBet(leg.event, leg.betType, leg.pick, leg.propId) === "lose");
 }
 
-export function profit(amount, americanOdds) {
-  if (americanOdds > 0) return Math.floor((amount * americanOdds) / 100);
-  return Math.floor((amount * 100) / Math.abs(americanOdds));
-}
+export const ticketTitle = (ticket) => (ticket.betType === "parlay" ? `${ticket.legs.length}-leg parlay` : pickLabel(ticket));
 
-/** Combine American odds for a parlay (decimal multiply → American). */
-export function combineAmericanOdds(legs) {
-  let decimal = 1;
-  for (const odds of legs) {
-    if (odds > 0) decimal *= 1 + odds / 100;
-    else decimal *= 1 + 100 / Math.abs(odds);
-  }
-  if (decimal >= 2) return Math.round((decimal - 1) * 100);
-  return Math.round(-100 / (decimal - 1));
-}
+/** What a ticket returns if everything on it comes in. */
+export const ticketPays = (ticket) => ticket.amount + profit(ticket.amount, ticket.odds);
 
-export function availableBetTypes(event) {
-  if (!event) return [];
-  if (event.eventType === "futures") return ["futures"];
-  if (event.eventType === "outright") return ["outright"];
-  const types = ["moneyline", "spread", "total"];
-  if (event.props?.length) types.push("prop");
-  return types;
-}
-
-export function resolveSlip(slip) {
-  const event = slip.event;
-
-  if (slip.betType === "parlay") {
-    const winningOdds = [];
-    for (const leg of slip.legs ?? []) {
-      const resolved = resolveSlip(leg);
-      if (!resolved.won) {
-        return { won: false, payout: 0, reason: "Parlay lost — a leg missed" };
-      }
-      if (!resolved.reason?.startsWith("Push")) winningOdds.push(leg.odds);
-    }
-    if (!winningOdds.length) {
-      return { won: true, payout: slip.amount, reason: "Push — stake returned" };
-    }
-    const odds = winningOdds.length === 1 ? winningOdds[0] : combineAmericanOdds(winningOdds);
-    const p = profit(slip.amount, odds);
-    return { won: true, payout: slip.amount + p, reason: `Parlay cashes (${winningOdds.length} legs)` };
-  }
-
-  if (slip.betType === "moneyline") {
-    if (event.homeScore === event.awayScore) {
-      return { won: true, payout: slip.amount, reason: "Push — stake returned" };
-    }
-    const winner = event.homeScore > event.awayScore ? event.home : event.away;
-    if (winner === slip.pick) {
-      const p = profit(slip.amount, slip.odds);
-      return { won: true, payout: slip.amount + p, reason: `${slip.pick} wins outright` };
-    }
-    return { won: false, payout: 0, reason: `${slip.pick} did not win` };
-  }
-
-  if (slip.betType === "spread") {
-    const margin = event.homeScore - event.awayScore;
-    let adjusted;
-    if (slip.pick === event.home) adjusted = margin + event.spread;
-    else adjusted = -margin - event.spread;
-
-    if (adjusted === 0) {
-      return { won: true, payout: slip.amount, reason: "Push — stake returned" };
-    }
-    if (adjusted > 0) {
-      const p = profit(slip.amount, slip.odds);
-      return { won: true, payout: slip.amount + p, reason: `${slip.pick} covered the spread` };
-    }
-    return { won: false, payout: 0, reason: `${slip.pick} did not cover` };
-  }
-
-  if (slip.betType === "total") {
-    const combined = event.homeScore + event.awayScore;
-    const isOver = slip.pick === "over";
-    const hit = isOver ? combined > event.total : combined < event.total;
-    if (combined === event.total) {
-      return { won: true, payout: slip.amount, reason: "Push — stake returned" };
-    }
-    if (hit) {
-      const p = profit(slip.amount, slip.odds);
-      return {
-        won: true,
-        payout: slip.amount + p,
-        reason: `${isOver ? "Over" : "Under"} ${event.total} hit (${combined} total)`,
-      };
-    }
-    return { won: false, payout: 0, reason: `${isOver ? "Over" : "Under"} ${event.total} missed` };
-  }
-
-  if (slip.betType === "prop") {
-    const outcome = event.propOutcomes?.[slip.propId];
-    const wantYes = slip.pick === "yes";
-    if (outcome === undefined) {
-      return { won: false, payout: 0, reason: "Prop could not be resolved" };
-    }
-    if (outcome === wantYes) {
-      const p = profit(slip.amount, slip.odds);
-      return { won: true, payout: slip.amount + p, reason: `${slip.propLabel}: ${slip.pick.toUpperCase()}` };
-    }
-    return { won: false, payout: 0, reason: `${slip.propLabel}: ${slip.pick.toUpperCase()} missed` };
-  }
-
-  if (slip.betType === "outright" || slip.betType === "futures") {
-    if (event.winner === slip.pick) {
-      const p = profit(slip.amount, slip.odds);
-      return { won: true, payout: slip.amount + p, reason: `${slip.pick} wins` };
-    }
-    return { won: false, payout: 0, reason: `${slip.pick} did not win` };
-  }
-
-  return { won: false, payout: 0, reason: "Unknown bet type" };
-}
+const savedBet = ({ event, betType, pick, amount, odds, propId = null, propLabel = null, legs = null }) => ({
+  event: event ? withoutReplay(event) : null, betType, pick, amount, odds, propId, propLabel, legs: legs?.map(savedBet) ?? null,
+});
 
 export class SportsbookState {
   constructor(data = null) {
     this.catalog = null;
     this.scenarioDb = null;
-    this.events = [];
-    this.pending = [];
-    this.sportFilter = "all";
-    this.activeTab = "sports";
-    this.liveCache = null;
-    this.scenarioCursor = 0;
+    this.fightNight = null;
     this.salonDesk = false;
-    this.predictions = new PredictionMarketsState();
-    if (data) {
-      this.events = data.events ?? [];
-      this.pending = data.pending ?? [];
-      this.sportFilter = data.sportFilter ?? "all";
-      this.activeTab = data.activeTab ?? "sports";
-      this.liveCache = data.liveCache ?? null;
-      this.scenarioCursor = data.scenarioCursor ?? 0;
-      this.salonDesk = Boolean(data.salonDesk);
-      this.predictions = PredictionMarketsState.fromJSON(data.predictions ?? null);
-    }
+    // Only saves from before the lines came from the model have a liveCache.
+    this.events = data && "liveCache" in data ? [] : data?.events ?? [];
+    this.futures = data?.futures ?? [];
+    this.bouts = data?.bouts ?? [];
+    this.fightCursor = data?.fightCursor ?? 0;
+    this.pending = data?.pending ?? [];
+    /** Results that are decided and saved but not yet shown, so not yet paid. */
+    this.unpaid = data?.unpaid ?? [];
+    this.history = data?.history ?? [];
+    this.sportFilter = data?.sportFilter ?? "all";
+    this.activeTab = data?.activeTab ?? "sports";
+    this.oddsFormat = data?.oddsFormat ?? "american";
+    this.scenarioCursor = data?.scenarioCursor ?? 0;
+    this.predictions = PredictionMarketsState.fromJSON(data?.predictions ?? null);
   }
 
   async ensureCatalog() {
-    if (!this.catalog) this.catalog = await loadCatalog();
-    if (!this.scenarioDb) {
-      try {
-        this.scenarioDb = await loadSportsScenarios();
-      } catch {
-        this.scenarioDb = { boardSize: 10, scenarios: [] };
-      }
-    }
+    this.catalog ??= await loadCatalog();
+    this.scenarioDb ??= await loadSportsScenarios();
+    this.fightNight ??= await loadFightNight();
     return this.catalog;
-  }
-
-  async init(force = false) {
-    await this.ensureCatalog();
-    if (!this.events.length || force) {
-      this.refreshBoard(true);
-    }
-    await this.predictions.ensureCatalog();
-    this.predictions.syncMarkets(this.events, force);
   }
 
   refreshBoard(force = false) {
     if (this.events.length && !force) return;
     if (this.scenarioDb?.scenarios?.length) {
-      const { events, nextCursor } = boardFromScenarios(
-        this.scenarioDb,
-        this.scenarioCursor,
-        this.scenarioDb.boardSize ?? 10,
-        { includeSalonOnly: Boolean(this.salonDesk) },
-      );
+      const db = this.salonDesk ? this.scenarioDb : slateRows(this.scenarioDb);
+      const { events, nextCursor } = boardFromScenarios(db, this.scenarioCursor, null, { includeSalonOnly: this.salonDesk });
       this.events = events;
       this.scenarioCursor = nextCursor;
+      this.futures = this.salonDesk ? [] : futuresRows(this.scenarioDb).map((row, i) => eventFromScenario(row, i));
     } else if (this.catalog) {
       this.events = generateBoard(this.catalog);
     }
+    this._repriceSalon();
     this.predictions.syncMarkets(this.events, force);
   }
 
-  /**
-   * True when "next scenario slate" would deal a different board. A catalog
-   * no bigger than one board (the salon's whale card) just wraps to itself.
-   */
-  canRotateSlate() {
-    const db = this.scenarioDb;
-    if (!db?.scenarios?.length) return true;
-    return db.scenarios.length > (db.boardSize ?? 10);
+  /** The salon's card is written by hand; put it on the model's lines. */
+  _repriceSalon() {
+    if (this.salonDesk && this.catalog) this.events = this.events.map((event) => (event.repriced ? event : repriceEvent(this.catalog, event)));
   }
 
-  /** Swap to the High Limit Salon sports desk catalog. */
+  /** True when the next slate would deal a different board; the salon's one card just wraps. */
+  canRotateSlate() {
+    const db = this.scenarioDb;
+    return !db?.scenarios?.length || db.scenarios.length > (db.boardSize ?? 12);
+  }
+
   loadSalonBoard(salonDb) {
     this.salonDesk = true;
     this.scenarioDb = salonDb;
     this.scenarioCursor = 0;
-    this.events = [];
     this.refreshBoard(true);
   }
 
-  /** Restore main-floor sports scenarios after leaving the salon. */
+  /** Back to the main floor, whose slate is loaded again on the next visit. */
   clearSalonDesk(mainDb = null) {
     this.salonDesk = false;
-    // Drop salon catalog so ensureCatalog reloads the main-floor slate.
-    this.scenarioDb = mainDb ?? null;
+    this.scenarioDb = mainDb;
     this.scenarioCursor = 0;
     this.events = [];
   }
 
   async refreshBoardAsync(force = false) {
-    await this.ensureCatalog();
-    // Load the prediction scenario DB before the board sync; otherwise the
-    // first slate sync runs without it and falls back to pulse-only markets.
-    await this.predictions.ensureCatalog();
+    await Promise.all([this.ensureCatalog(), this.predictions.ensureCatalog()]);
+    this._repriceSalon();
     this.refreshBoard(force);
+    this.predictions.syncMarkets(this.events);
+    if (!this.bouts.length) this.bouts = fightCard(this.fightNight, this.fightCursor);
+  }
+
+  nextFightCard() {
+    this.fightCursor += 1;
+    this.bouts = fightCard(this.fightNight, this.fightCursor);
   }
 
   addTicket(slip) {
-    const events = slip.betType === "parlay" ? (slip.legs ?? []).map((leg) => leg.event) : [slip.event];
-    if (events.some((event) => event?.settled)) throw new Error("This event has already settled. Load the next slate.");
+    if (eventsOf(slip).some((event) => event?.settled)) throw new Error("This event has already settled.");
     this.pending.push(slip);
   }
 
   getOpenPositionCount() {
-    return this.pending.length + this.predictions.getOpenPositionCount();
+    return this.pending.length + this.predictions.positions.length;
+  }
+
+  ticketsOn(event) {
+    return this.pending.filter((ticket) => eventsOf(ticket).some((e) => e.eventId === event.eventId));
+  }
+
+  contractsOn(event) {
+    return this.predictions.positions.filter((position) => this.predictions.marketFor(position)?.linkedEventId === event.eventId);
+  }
+
+  /**
+   * Play an event. Everything it decides leaves the open tickets at once and
+   * waits in `unpaid` until the player has seen it.
+   */
+  startEvent(event) {
+    this._settleEvents([event]);
+    const decided = this.pending.filter(isDecided);
+    this.pending = this.pending.filter((ticket) => !decided.includes(ticket));
+    this.unpaid.push(
+      ...decided.map((ticket) => this._ticketEntry(ticket, event)),
+      ...this.predictions.settleEvent(event).map((result) => this._contractEntry(result, event)),
+    );
+  }
+
+  _ticketEntry(ticket, event) {
+    const { payout, reason } = resolveSlip(ticket);
+    return {
+      eventId: event.eventId, title: ticketTitle(ticket), detail: ticket.betType === "parlay" ? reason : ticket.event.label,
+      stake: ticket.amount, payout, odds: ticket.odds, result: payout > ticket.amount ? "win" : payout ? "push" : "lose", ticket,
+    };
+  }
+
+  _contractEntry({ position, market, resolution, payout }, event = null) {
+    const stake = position.stake ?? position.amount;
+    return {
+      eventId: event?.eventId ?? null, title: `${position.side === "yes" ? "Yes" : "No"}: ${position.question ?? "contract"}`,
+      detail: market?.blurb ?? "Prediction market", stake, payout, odds: null, result: resolution === "push" ? "push" : payout ? "win" : "lose",
+    };
+  }
+
+  /** File results as seen. Returns them; the caller pays the wallet. */
+  takeUnpaid(isDue = () => true) {
+    const due = this.unpaid.filter(isDue);
+    this.unpaid = this.unpaid.filter((entry) => !due.includes(entry));
+    this.file(due);
+    return due;
+  }
+
+  file(entries) {
+    const rows = entries.map(({ title, detail, stake, payout, odds, result }) => ({ title, detail, stake, payout, odds, result }));
+    this.history = [...rows.reverse(), ...this.history].slice(0, HISTORY);
+  }
+
+  /** Swap a live ticket for an offer. The result it was heading for no longer counts. */
+  cashOut(entry, value) {
+    this.unpaid = this.unpaid.filter((e) => e !== entry);
+    this.file([{ ...entry, payout: value, result: "cashed" }]);
+  }
+
+  /** Close every question the player holds a contract on, at its chance right now. */
+  settleQuestions() {
+    const held = this.predictions.positions.filter((position) => !this.predictions.marketFor(position)?.linkedEventId);
+    const results = this.predictions.settleWhere((position) => held.includes(position));
+    const entries = results.map((result) => this._contractEntry(result));
+    this.file(entries);
+    return entries;
+  }
+
+  /** Let the question desk's clock run; returns what settled for the player. */
+  tickPredictions() {
+    const entries = this.predictions.tick().map((result) => this._contractEntry(result));
+    this.file(entries);
+    return entries;
   }
 
   settlePredictions() {
-    const markets = this.predictions.markets.filter((market) =>
-      this.predictions.positions.some((position) => position.marketId === market.marketId));
-    this._settleEvents(markets.map((market) =>
-      this.events.find((event) => event.eventId === market.linkedEventId) ?? market.linkedEvent).filter(Boolean));
+    const held = this.predictions.positions.map((position) => this.predictions.marketFor(position)).filter((market) => market?.linkedEventId);
+    this._settleEvents(held.map((market) => this.events.find((event) => event.eventId === market.linkedEventId) ?? market.linkedEvent).filter(Boolean));
     return this.predictions.settleAll(this.events);
   }
 
   _settleEvents(events) {
     // JSON saves contain separate copies of the same event on every ticket.
-    const allEvents = [...this.events, ...this.pending.flatMap((slip) =>
-      slip.betType === "parlay" ? (slip.legs ?? []).map((leg) => leg.event) : [slip.event]),
-    ...this.predictions.markets.map((market) => market.linkedEvent).filter(Boolean), ...events];
+    const allEvents = [
+      ...this.events, ...this.futures, ...this.bouts, ...this.pending.flatMap(eventsOf),
+      ...this.predictions.markets.map((market) => market.linkedEvent).filter(Boolean), ...events,
+    ];
     const outcomes = new Map();
-    for (const event of allEvents) {
-      if (event.settled) outcomes.set(event.eventId ?? event, event);
-    }
+    for (const event of allEvents) if (event.settled) outcomes.set(event.eventId ?? event, event);
     for (const event of events) {
       const key = event.eventId ?? event;
-      if (!outcomes.has(key)) {
-        simulateEventOutcome(this.catalog, event);
-        outcomes.set(key, event);
-      }
+      if (!outcomes.has(key)) outcomes.set(key, simulateEventOutcome(this.catalog, event));
     }
     for (const event of allEvents) {
       const outcome = outcomes.get(event.eventId ?? event);
@@ -263,83 +221,31 @@ export class SportsbookState {
 
   settleAll(catalog) {
     if (catalog) this.catalog = catalog;
-    this._settleEvents(this.pending.flatMap((slip) =>
-      slip.betType === "parlay" ? (slip.legs ?? []).map((leg) => leg.event) : [slip.event]));
-    const results = [];
-
-    for (const slip of this.pending) {
-      const resolved = resolveSlip(slip);
-      results.push({ slip, event: slip.event ?? slip.legs?.[0]?.event, ...resolved });
-    }
-
-    const count = this.pending.length;
+    this._settleEvents(this.pending.flatMap(eventsOf));
+    const results = this.pending.map((slip) => ({ slip, event: eventsOf(slip)[0], ...resolveSlip(slip) }));
     this.pending = [];
-    return { results, count };
+    return { results, count: results.length };
   }
 
   toJSON() {
     return {
-      events: this.events.map((e) => ({ ...e, label: e.label ?? `${e.away} @ ${e.home}` })),
-      pending: this.pending.map((s) => ({
-        event: s.event ? { ...s.event } : null,
-        betType: s.betType,
-        pick: s.pick,
-        amount: s.amount,
-        odds: s.odds,
-        propId: s.propId ?? null,
-        propLabel: s.propLabel ?? null,
-        legs: s.legs ?? null,
-      })),
+      // The salon's card is dealt again from its own list; the main floor must not inherit it.
+      events: this.salonDesk ? [] : this.events.map(withoutReplay),
+      futures: this.futures.map(withoutReplay),
+      bouts: this.bouts.map(withoutReplay),
+      fightCursor: this.fightCursor,
+      pending: this.pending.map(savedBet),
+      unpaid: this.unpaid.map(({ ticket, ...entry }) => entry),
+      history: this.history,
       sportFilter: this.sportFilter,
       activeTab: this.activeTab,
-      liveCache: this.liveCache,
-      scenarioCursor: this.scenarioCursor,
+      oddsFormat: this.oddsFormat,
+      scenarioCursor: this.salonDesk ? 0 : this.scenarioCursor,
       predictions: this.predictions.toJSON(),
     };
   }
 
   static fromJSON(data) {
-    if (!data) return new SportsbookState();
     return new SportsbookState(data);
   }
 }
-
-export function getUniqueSports(events) {
-  return [...new Set(events.map((e) => e.sport))];
-}
-
-export function filterEvents(events, sportFilter) {
-  if (!sportFilter || sportFilter === "all") return events;
-  return events.filter((e) => e.sport === sportFilter);
-}
-
-export function formatEventScore(event) {
-  if (!event) return "Pending";
-  if (event.eventType === "outright" || event.eventType === "futures") {
-    return event.winner ? `Winner: ${event.winner}` : "Pending";
-  }
-  return `${event.awayScore} — ${event.homeScore}`;
-}
-
-export function oddsForSelection(event, betType, pick, propId = null) {
-  if (betType === "moneyline") {
-    return pick === event.home ? event.homeOdds : event.awayOdds;
-  }
-  if (betType === "spread") {
-    return pick === event.home ? event.spreadHomeOdds : event.spreadAwayOdds;
-  }
-  if (betType === "total") {
-    return pick === "over" ? event.totalOverOdds : event.totalUnderOdds;
-  }
-  if (betType === "prop") {
-    const prop = event.props?.find((p) => p.id === propId);
-    return pick === "yes" ? prop?.yesOdds ?? -110 : prop?.noOdds ?? -110;
-  }
-  if (betType === "outright" || betType === "futures") {
-    return event.outrightOdds?.[pick] ?? event.homeOdds;
-  }
-  return -110;
-}
-
-// Keep secureRandomInt import used via sportSimulator; silence unused if tree-shaken.
-void secureRandomInt;

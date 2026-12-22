@@ -15,7 +15,7 @@
       document.head.appendChild(base);
       // Added from script (not static tags) so the preload scanner cannot
       // fetch them relative to the missing URL before the base exists.
-      [["icon", "favicon.svg", "image/svg+xml"], ["stylesheet", "css/casino.css"]].forEach(function (l) {
+      [["icon", "favicon.svg", "image/svg+xml"], ["stylesheet", "css/fonts.css"], ["stylesheet", "css/casino.css"]].forEach(function (l) {
         var link = document.createElement("link");
         link.rel = l[0];
         link.href = root + l[1];
@@ -24,39 +24,21 @@
       });
     })();
   </script>
-  <meta name="description" content="The Mandalay Bay casino floor is temporarily under maintenance.">
-  <title>Floor Closed — Maintenance | The Mandalay Bay</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+  <meta name="description" content="The Mandalay Bay is closed for maintenance.">
+  <meta name="theme-color" content="#1b1026">
+  <title>Closed for the moment: The Mandalay Bay</title>
 </head>
-<body>
-  <main class="error-screen" role="main">
-    <div class="banner">
-      <h1>The Mandalay Bay</h1>
-    </div>
-
-    <span class="placeholder-badge">Floor Status</span>
-
-    <pre class="error-ascii" aria-hidden="true">╔══════════════════════════════════════╗
-║         THE MANDALAY BAY             ║
-║     ░░░  UNDER RENOVATION  ░░░       ║
-╚══════════════════════════════════════╝</pre>
-
-    <p class="error-code">503 — FLOOR CLOSED</p>
-    <p class="error-slots" aria-hidden="true">🔧 🎲 🔧</p>
-    <p class="error-message">
-      The casino floor is under renovation.<br>
-      Dealers are resetting the tables — please check back shortly.
-    </p>
-    <p class="dim">Scheduled maintenance. Your local save data is unaffected.</p>
-
+<body class="status-page">
+  <img class="status-page__art" src="assets/venues/tables.webp" alt="">
+  <main class="error-screen">
+    <p class="error-screen__name">The Mandalay Bay</p>
+    <h1>We are changing the carpet</h1>
+    <p class="error-message">The resort is closed for a short while. Your saves are kept in this browser and will be here when it opens.</p>
     <div class="error-actions">
-      <a class="btn-link primary" href="./">Try Casino Floor Again</a>
+      <a class="btn-link primary" href="./">Try the doors again</a>
     </div>
-
     <p class="footer-note">
-      <a href="https://github.com/Exios66/degen-llms" rel="noopener">Source on GitHub</a> ·
+      <a href="https://github.com/Exios66/degen-llms" rel="noopener">Source on GitHub</a>
       Unofficial fan-made parody; not affiliated with or endorsed by MGM Resorts or any other brand named.
     </p>
   </main>

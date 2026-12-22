@@ -1,0 +1,159 @@
+/* ── Texas Hold'em table layout ── */
+
+.holdem-table-layout {
+  position: relative;
+  min-height: clamp(140px, 28vh, 220px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+}
+
+.holdem-pot {
+  color: var(--gold);
+  font-weight: 700;
+  font-size: 0.85rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  padding: 0.25rem 0.75rem;
+  background: rgba(0, 0, 0, 0.35);
+  border-radius: 12px;
+  border: 1px solid rgba(255, 215, 0, 0.3);
+}
+
+.holdem-board {
+  display: flex;
+  gap: 0.35rem;
+  padding: 0.5rem;
+}
+
+.holdem-street {
+  color: rgba(255, 255, 255, 0.6);
+  font-size: 0.72rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.holdem-street-timeline {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  justify-content: center;
+  width: 100%;
+}
+
+.holdem-street-step {
+  font-size: 0.68rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  padding: 0.2rem 0.55rem;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  color: rgba(255, 255, 255, 0.4);
+  background: rgba(0, 0, 0, 0.2);
+}
+
+.holdem-street-step--done {
+  color: rgba(180, 230, 180, 0.9);
+  border-color: rgba(120, 200, 120, 0.35);
+}
+
+.holdem-street-step--active {
+  color: #111;
+  background: var(--gold);
+  border-color: var(--gold);
+  font-weight: 700;
+}
+
+.holdem-street-step--upcoming {
+  opacity: 0.7;
+}
+
+.holdem-players {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 0.5rem;
+  width: 100%;
+  margin-top: 0.5rem;
+}
+
+.holdem-players--five {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+
+.holdem-raise-controls {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.holdem-raise-label {
+  font-size: 0.75rem;
+  color: rgba(255, 255, 255, 0.7);
+}
+
+.holdem-raise-input {
+  width: 5.5rem;
+  min-width: 4.5rem;
+}
+
+.holdem-action-bar {
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.holdem-seat--allin {
+  border-color: rgba(255, 140, 80, 0.55);
+}
+
+.holdem-seat {
+  background: rgba(0, 0, 0, 0.25);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 4px;
+  padding: 0.45rem 0.55rem;
+  font-size: 0.75rem;
+}
+
+.holdem-seat--you {
+  border-color: rgba(94, 184, 255, 0.4);
+}
+
+.holdem-seat--active {
+  border-color: var(--gold);
+  box-shadow: 0 0 8px rgba(255, 215, 0, 0.2);
+  background: rgba(255, 215, 0, 0.08);
+}
+
+.holdem-seat--folded {
+  opacity: 0.45;
+}
+
+.holdem-seat-name {
+  font-weight: 700;
+  color: #fff;
+  margin-bottom: 0.2rem;
+}
+
+.holdem-seat-stack {
+  color: rgba(255, 255, 255, 0.55);
+  font-size: 0.68rem;
+}
+
+.holdem-hole-cards {
+  margin-top: 0.3rem;
+}
+
+.holdem-hole-cards .card-chip {
+  min-width: 2rem;
+  height: 2.6rem;
+  font-size: 0.8rem;
+}
+
+.holdem-rank-ref {
+  font-size: 0.72rem;
+  line-height: 1.5;
+  columns: 2;
+  column-gap: 1rem;
+}

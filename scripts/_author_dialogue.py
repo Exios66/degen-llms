@@ -43,7 +43,8 @@ NODES: dict[str, dict] = {
     },
     "doorman_dante_bye": {
         "speaker": "Doorman Dante",
-        "text": "Doors open all night. So does everything behind them.",
+        "text": "Doors open all night. So does everything behind them. Walk the Boulevard once while you're here, pyramid to castle.",
+        "startQuest": "south_strip_stroll",
     },
     "cab_line_carl_greet": {
         "speaker": "Cab Line Carl",
@@ -980,6 +981,7 @@ NODES: dict[str, dict] = {
     "hob_bouncer_bye": {
         "speaker": "HOB Bouncer",
         "text": "Doors in twenty. Bar's open now, which is the real answer.",
+        "startQuest": "headliner",
     },
     "hob_headliner_greet": {
         "speaker": "The Headliner",

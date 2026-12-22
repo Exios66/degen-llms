@@ -4,15 +4,21 @@ from mandalay_bay.activities.base import Activity, ActivityInfo
 from mandalay_bay.lottery import (
     MEGA_BALL_MAX,
     MEGA_POWERBALL_MAX,
+    PLAYS,
     TICKET_ORDER,
     TICKET_TYPES,
+    TicketResult,
+    current_jackpot,
+    is_jackpot,
     parse_pick_input,
+    plays_for,
     quick_pick_digits,
     quick_pick_mega,
     resolve_mega,
     resolve_pick3,
     resolve_pick4,
     resolve_scratcher,
+    roll_jackpot,
     scaled_ticket_price,
     ticket_kind,
     validate_mega_picks,
@@ -20,6 +26,26 @@ from mandalay_bay.lottery import (
 from mandalay_bay.session import PlayerSession
 from mandalay_bay.stakes import get_tier_payout_boost, pick_stake_tier
 from mandalay_bay.terminal_fx import spin_pause
+
+_CARD_NAMES = {11: "J", 12: "Q", 13: "K", 14: "A"}
+
+
+def scratch_lines(result: TicketResult) -> list[str]:
+    """The scratched ticket in words, with amounts in chips."""
+    layout = result.layout
+    if "cells" in layout:
+        amounts = [f"${a * result.price:,}" for a in layout["cells"]]
+        return ["  ".join(amounts[i : i + 3]) for i in range(0, 9, 3)]
+    if "hands" in layout:
+        return [
+            f"House {_CARD_NAMES.get(h['house'], h['house'])}, you {_CARD_NAMES.get(h['yours'], h['yours'])}, for ${h['amount'] * result.price:,}"
+            for h in layout["hands"]
+        ]
+    lines = [f"Winning numbers: {', '.join(map(str, layout['winning']))}"]
+    lines.append("Yours: " + ", ".join(f"{s['n']} (${s['amount'] * result.price:,})" for s in layout["yours"]))
+    if "bonus" in layout:
+        lines.append(f"Bonus spot: {layout['bonus']} times")
+    return lines
 
 
 class LotteryActivity(Activity):
@@ -33,7 +59,7 @@ class LotteryActivity(Activity):
 
     def run(self, session: PlayerSession, ui) -> None:
         session.record_visit(self.info.id)
-        ui.banner(f"{self.info.floor} — {self.info.name}")
+        ui.banner(f"{self.info.floor}: {self.info.name}")
         ui.chip_line(session.wallet.balance)
 
         if not self.can_enter(session):
@@ -45,7 +71,7 @@ class LotteryActivity(Activity):
         if tier is None:
             return
         scale = get_tier_payout_boost(tier.id)
-        ui.dim(f"Stake tier: {tier.name} — {scale:g}× ticket price & prize scale")
+        ui.dim(f"{tier.name} tickets cost {scale:g} times the counter price and pay {scale:g} times the prizes.")
 
         session_net = 0
         tickets = 0
@@ -57,7 +83,7 @@ class LotteryActivity(Activity):
                 meta = TICKET_TYPES[tid]
                 price = scaled_ticket_price(int(meta["price"]), tier.id)
                 labels.append(
-                    f"{meta['name']} — {price:,} chips · {meta['description']}"
+                    f"{meta['name']}, {price:,} chips. {meta['description']}"
                 )
             choice = ui.menu_choice(labels, title="Choose a ticket:")
             if choice == 0:
@@ -73,64 +99,67 @@ class LotteryActivity(Activity):
             result = None
             if kind == "pick":
                 digits = int(meta["digits"])
-                mode = ui.menu_choice(["Quick Pick", "Choose numbers"], title="Lucky numbers:")
+                mode = ui.menu_choice(["Quick pick, played straight", "Choose numbers"], title="Lucky numbers:")
                 if mode == 0:
                     continue
+                options = {}
                 if mode == 1:
                     picks = quick_pick_digits(digits)
                 else:
                     raw = ui.prompt(f"Enter {digits} digits (e.g. {'0' * digits}): ")
                     picks = parse_pick_input(raw, digits)
                     if picks is None:
-                        ui.error(f"Need exactly {digits} digits.")
+                        ui.error(f"Enter exactly {digits} digits.")
                         continue
+                    plays = plays_for(picks)
+                    if len(plays) > 1:
+                        chosen = ui.menu_choice([PLAYS[p] for p in plays], title="How to play them:")
+                        if chosen == 0:
+                            continue
+                        options["play"] = plays[chosen - 1]
                 if not session.wallet.debit(price, self.info.id, str(meta["name"])):
                     ui.error("Insufficient chips.")
                     continue
                 result = (
-                    resolve_pick3(picks, price, ticket_id=ticket_id)
+                    resolve_pick3(picks, price, ticket_id=ticket_id, **options)
                     if digits == 3
-                    else resolve_pick4(picks, price, ticket_id=ticket_id)
+                    else resolve_pick4(picks, price, ticket_id=ticket_id, **options)
                 )
                 ui.print(f"Your lucky numbers: {' '.join(map(str, picks))}")
             elif kind == "mega":
-                ball_max = int(meta.get("ball_max", MEGA_BALL_MAX))
-                mega_max = int(meta.get("mega_max", MEGA_POWERBALL_MAX))
-                mode = ui.menu_choice(["Quick Pick", "Choose numbers"], title="Entry:")
+                jackpot = current_jackpot(session)
+                ui.print(f"Tonight's jackpot on this ticket: ${jackpot * price // TICKET_TYPES['mega']['price']:,}")
+                mode = ui.menu_choice(["Quick pick", "Choose numbers"], title="Lucky numbers:")
                 if mode == 0:
                     continue
                 if mode == 1:
-                    balls, mega = quick_pick_mega(ball_max=ball_max, mega_max=mega_max)
+                    balls, mega = quick_pick_mega()
                 else:
                     raw = ui.prompt(
-                        f"Enter 5 unique lucky numbers 1–{ball_max}, comma-separated: "
+                        f"Enter 5 different numbers from 1 to {MEGA_BALL_MAX}, separated by commas: "
                     )
                     try:
                         balls = sorted({int(x.strip()) for x in raw.split(",")})
                     except ValueError:
-                        ui.error("Invalid lucky number list.")
+                        ui.error("Those are not numbers.")
                         continue
-                    mega = ui.prompt_int(f"Powerball (1–{mega_max})", 1, mega_max, default=7)
-                    err = validate_mega_picks(
-                        balls, mega, ball_max=ball_max, mega_max=mega_max
-                    )
+                    mega = ui.prompt_int(f"Megaball, 1 to {MEGA_POWERBALL_MAX}", 1, MEGA_POWERBALL_MAX, default=7)
+                    err = validate_mega_picks(balls, mega)
                     if err:
                         ui.error(err)
                         continue
                 if not session.wallet.debit(price, self.info.id, str(meta["name"])):
                     ui.error("Insufficient chips.")
                     continue
-                result = resolve_mega(
-                    balls, mega, price, ticket_id=ticket_id, tier_id=tier.id
-                )
+                result = resolve_mega(balls, mega, price, ticket_id=ticket_id, jackpot=jackpot)
                 ui.print(
-                    f"Your ticket: {' '.join(map(str, balls))} + Powerball {mega}"
+                    f"Your ticket: {' '.join(map(str, balls))} and Megaball {mega}"
                 )
             else:
                 if not session.wallet.debit(price, self.info.id, str(meta["name"])):
                     ui.error("Insufficient chips.")
                     continue
-                result = resolve_scratcher(ticket_id, tier_id=tier.id, price=price)
+                result = resolve_scratcher(ticket_id, price=price)
 
             assert result is not None
             tickets += 1
@@ -140,37 +169,30 @@ class LotteryActivity(Activity):
             if result.win > 0:
                 session.wallet.credit(result.win, self.info.id, result.reason)
                 session_net += result.win
-            if result.draw:
-                draw = list(result.draw)
-                if kind == "mega" and len(draw) >= 6:
-                    ui.print("  Drawing balls…")
-                    for i, ball in enumerate(draw[:-1]):
-                        spin_pause(0.15)
-                        ui.print(f"    Ball {i + 1}: {ball}")
-                    spin_pause(0.2)
-                    ui.print(f"    Powerball: {draw[-1]}")
-                elif kind == "pick":
-                    ui.print("  Drawing…")
-                    for i, digit in enumerate(draw):
-                        spin_pause(0.12)
-                        ui.print(f"    Digit {i + 1}: {digit}")
-                elif kind == "scratch":
-                    ui.print("  Scratching…")
-                    spin_pause(0.25)
-            ui.print(f"\n  {result.reason}")
-            if result.draw and kind == "scratch" and result.symbols:
-                ui.dim(f"  Symbols: {' '.join(result.symbols)}")
-            if result.win > 0:
-                ui.success(f"Ticket pays {result.win:,} chips!")
+            if kind == "mega":
+                roll_jackpot(session, won=is_jackpot(result))
+                for ball in result.draw[:-1]:
+                    spin_pause(0.15)
+                    ui.print(f"    Ball: {ball}")
+                spin_pause(0.2)
+                ui.print(f"    Megaball: {result.draw[-1]}")
+            elif kind == "pick":
+                for digit in result.draw:
+                    spin_pause(0.12)
+                    ui.print(f"    Ball: {digit}")
             else:
-                ui.dim("Better luck on the next ticket.")
+                for line in scratch_lines(result):
+                    spin_pause(0.15)
+                    ui.print(f"    {line}")
+            ui.print(f"\n  {result.reason}")
+            if result.win > 0:
+                ui.success(f"You win ${result.win:,}")
 
             if not ui.prompt_yes_no("Buy another ticket?", default=True):
                 break
 
         session.record_result(self.info.id, session_net, bets=tickets)
         ui.print(
-            f"\nLottery session: {'+' if session_net >= 0 else ''}{session_net:,} "
-            f"over {tickets} ticket(s)"
+            f"\nThis visit: {session_net:+,} chips over {tickets} ticket{'' if tickets == 1 else 's'}."
         )
         ui.pause()

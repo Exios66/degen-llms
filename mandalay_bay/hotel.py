@@ -4,17 +4,29 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
+from mandalay_bay.casino_amenities import has_mood, perk_total
+from mandalay_bay.chips import TransactionKind
+from mandalay_bay.intoxication import get_intoxication_level
 from mandalay_bay.rewards import RewardsState, has_unredeemed_comp, redeem_comp
 from mandalay_bay.session import PlayerSession
 
 ROOM_TYPES = {
-    "standard": {"label": "Deluxe King", "wing": "south", "floor": 23, "comp_id": "room_night"},
-    "suite": {"label": "Panorama Suite", "wing": "east", "floor": 31, "comp_id": "suite_upgrade"},
-    "penthouse": {"label": "Chairman Penthouse", "wing": "sky", "floor": 62, "comp_id": "penthouse_fantasy"},
+    "standard": {"label": "Deluxe King", "wing": "south", "floor": 23, "comp_id": "room_night", "upgrade_fee": 0},
+    "suite": {"label": "Panorama Suite", "wing": "east", "floor": 31, "comp_id": "suite_upgrade", "upgrade_fee": 500},
+    "penthouse": {"label": "Chairman Penthouse", "wing": "sky", "floor": 62, "comp_id": "penthouse_fantasy", "upgrade_fee": 2000},
 }
 
 # Upgrades only move up (docs/js/hotel.js ROOM_RANK).
 ROOM_RANK = {"standard": 0, "suite": 1, "penthouse": 2}
+
+# Adding a night costs this much on top of the nightly rate.
+EXTRA_NIGHT_FEE = 150
+WAKE_BONUS = 15
+WAKE_FEE = 10
+# At or above this level the guest sleeps through the phone.
+SLEEP_THROUGH_LEVEL = 16
+# Share of the folio returned in comp chips, by stars.
+STAR_REBATE = (0, 0, 2, 4, 7, 10)
 
 
 @dataclass
@@ -37,12 +49,19 @@ class RoomAmenitiesState:
     minibar_purchases: list[str] = field(default_factory=list)
     minibar_tab: int = 0
     phone_calls: list[str] = field(default_factory=list)
+    dishes: list[str] = field(default_factory=list)
+    folio_charges: list[dict] = field(default_factory=list)
     decisions: list[str] = field(default_factory=list)
     unlocked_events: list[str] = field(default_factory=list)
     event_log: list[str] = field(default_factory=list)
     amenity_actions: int = 0
     wake_up_scheduled: bool = False
     checked_out: bool = False
+
+
+def default_stay() -> dict:
+    """What this stay has included so far; it decides the stars at checkout."""
+    return {"nights": 0, "service": 0, "spa": 0, "tips": 0, "wake": 0, "evicted": False}
 
 
 @dataclass
@@ -66,6 +85,13 @@ class HotelState:
     late_checkout_used: bool = False
     reservation_confirmed_desk: bool = False
     room_evicted: bool = False
+    front_desk_visits: int = 0
+    late_checkout_pending: bool = False
+    # Resort day on which a held key works without a new check-in.
+    key_held_for_day: int | None = None
+    stay: dict = field(default_factory=default_stay)
+    last_stay: dict | None = None
+    stays_completed: int = 0
 
 
 @dataclass
@@ -117,8 +143,8 @@ def get_room_type(hotel: HotelState) -> dict:
 def reservation_hint(hotel: HotelState) -> str:
     room = get_room_type(hotel)
     return (
-        f"{room['label']} · Mandalay Bay · {hotel.wing.upper()} tower · "
-        f"Floor {hotel.floor} · Room {hotel.room_number} · Conf {hotel.reservation_code}"
+        f"{room['label']}, {hotel.wing} tower, floor {hotel.floor}, "
+        f"room {hotel.room_number}. Confirmation {hotel.reservation_code}."
     )
 
 
@@ -135,9 +161,9 @@ def _hallway_beats(hotel: HotelState) -> list[HallwayBeat]:
         HallwayBeat(
             "The elevator dings. Hallway in three directions.",
             [
-                HallwayChoice("Left — convention center", "west", "Synergy keynote. Not your room."),
-                HallwayChoice("Right — tower signage", hotel.wing),
-                HallwayChoice("Straight — shark mural", "reef", "Still lost."),
+                HallwayChoice("Left, past the convention center", "west", "Synergy keynote. Not your room."),
+                HallwayChoice("Right, toward the tower sign", hotel.wing),
+                HallwayChoice("Straight on, along the shark mural", "reef", "Still lost."),
             ],
         ),
         HallwayBeat(
@@ -223,7 +249,7 @@ def hallway_choice(session: PlayerSession, choice_index: int) -> HallwayResult:
     if consume_food_coma_flag(session):
         return HallwayResult(
             False,
-            pick.quip or "Food coma detour — you zig toward ice machines and existential dread. Try again.",
+            pick.quip or "Food coma. You drift toward the ice machines instead. Try again.",
         )
     if pick.wing == hotel.wing and pick.quip is None:
         hotel.hallway_progress += 1
@@ -239,7 +265,7 @@ def reset_hallway(session: PlayerSession) -> None:
     hotel.hallway_progress = 0
     hotel.hallway_log.clear()
     hotel.reached_room = False
-    # Key stays active — guest can retry the hallway or skip to the door.
+    # Key stays active: the guest can retry the hallway or skip to the door.
 
 
 def use_room_key_to_door(session: PlayerSession) -> ActionResult:
@@ -254,13 +280,47 @@ def use_room_key_to_door(session: PlayerSession) -> ActionResult:
         return ActionResult(False, reservation_status_message(session))
     hotel = ensure_hotel(session)
     if not hotel.room_key_active and not grant_room_key_if_reservation_ready(session):
-        return ActionResult(False, "Your key isn't active yet — finish today's check-in first.")
+        return ActionResult(False, "Your key is not active yet. Finish today's check-in first.")
     hotel.room_key_active = True
     hotel.reached_room = True
     return ActionResult(
         True,
-        f"Key works on the first try — Room {hotel.room_number}. Carmen pretends not to be impressed.",
+        f"The key works on the first try. Room {hotel.room_number}. Carmen pretends not to be impressed.",
     )
+
+
+def has_booking(hotel: HotelState) -> bool:
+    """True while a room is booked in the guest's name."""
+    return not (hotel.room_amenities and hotel.room_amenities.checked_out)
+
+
+def _has_comp(session: PlayerSession, comp_id: str) -> bool:
+    rewards: RewardsState | None = getattr(session, "rewards", None)
+    return bool(rewards and has_unredeemed_comp(rewards, comp_id))
+
+
+@dataclass
+class TierTerms:
+    """What moving into a better room would take right now."""
+
+    ok: bool
+    cost: int = 0
+    comp: bool = False
+    reason: str = ""
+
+
+def room_tier_terms(session: PlayerSession, target: str) -> TierTerms:
+    spec = ROOM_TYPES[target]
+    fee = spec["upgrade_fee"]
+    if not fee:
+        return TierTerms(True)
+    if _has_comp(session, spec["comp_id"]):
+        return TierTerms(True, comp=True)
+    if not is_net_positive(session):
+        return TierTerms(False, fee, reason="Get ahead on the casino floor or earn the comp first.")
+    if session.wallet.balance < fee:
+        return TierTerms(False, fee, reason=f"You need {fmt_chips(fee)} in chips.")
+    return TierTerms(True, fee)
 
 
 def upgrade_room(session: PlayerSession, target: str) -> ActionResult:
@@ -268,49 +328,137 @@ def upgrade_room(session: PlayerSession, target: str) -> ActionResult:
     spec = ROOM_TYPES.get(target)
     if not spec:
         return ActionResult(False, "Unknown room type.")
-    if target == "standard":
-        return ActionResult(False, "You're already at baseline luxury.")
-    if ROOM_RANK.get(target, 0) <= ROOM_RANK.get(hotel.room_type, 0):
+    if not has_booking(hotel):
+        return ActionResult(False, "You have checked out. Book a room first.")
+    if ROOM_RANK[target] <= ROOM_RANK.get(hotel.room_type, 0):
         if hotel.room_type == target:
-            return ActionResult(False, f"You're already in the {spec['label']} — no upgrade needed.")
-        return ActionResult(False, f"The {spec['label']} is below your current room — upgrades don't move you down.")
-    rewards: RewardsState | None = getattr(session, "rewards", None)
-    comp_id = spec["comp_id"]
-    if rewards and has_unredeemed_comp(rewards, comp_id):
-        redeem_comp(rewards, comp_id)
-        _apply_room(session, target, spec)
-        return ActionResult(True, f"Comp applied — {spec['label']}.")
-    if is_net_positive(session) and target == "suite":
-        cost = 500
-        if not session.wallet.debit(cost, "hotel", "Suite upgrade"):
-            return ActionResult(False, f"Need {fmt_chips(cost)}.")
-        _apply_room(session, target, spec)
-        return ActionResult(True, f"Upgraded to {spec['label']}.")
-    if is_net_positive(session) and target == "penthouse":
-        cost = 2000
-        if not session.wallet.debit(cost, "hotel", "Penthouse upgrade"):
-            return ActionResult(False, f"Need {fmt_chips(cost)}.")
-        _apply_room(session, target, spec)
-        return ActionResult(True, "Penthouse unlocked.")
-    return ActionResult(False, "Earn comps or finish net-positive on the floor.")
+            return ActionResult(False, f"You are already in the {spec['label']}.")
+        return ActionResult(False, f"The {spec['label']} is below your current room. Upgrades only go up.")
+    terms = room_tier_terms(session, target)
+    if not terms.ok:
+        return ActionResult(False, terms.reason)
+    if terms.comp:
+        redeem_comp(session.rewards, spec["comp_id"])
+        how = "Your comp covered it"
+    else:
+        session.wallet.debit(terms.cost, "hotel", f"{spec['label']} upgrade")
+        how = f"You paid {fmt_chips(terms.cost)}"
+    _apply_room(session, target, spec)
+    return ActionResult(True, f"{how}. Welcome to the {spec['label']}, room {hotel.room_number}.")
+
+
+def nights_text(nights: int) -> str:
+    return f"{nights} night{'' if nights == 1 else 's'}"
+
+
+def record_charge(hotel: HotelState, label: str, amount: int, kind: str = "service", day: int | None = None) -> None:
+    """Put a line on the folio."""
+    if hotel.room_amenities is None:
+        hotel.room_amenities = RoomAmenitiesState()
+    hotel.room_amenities.folio_charges.append({"label": label, "amount": amount, "kind": kind, "day": day})
+
+
+def add_room_night_to_folio(hotel: HotelState, day: int, amount: int) -> None:
+    hotel.stay["nights"] += 1
+    record_charge(hotel, f"{get_room_type(hotel)['label']}, night of day {day - 1}", amount, "room", day)
+
+
+def _open_stay(hotel: HotelState) -> None:
+    """Start a fresh folio on the room already in the guest's name."""
+    if hotel.room_amenities is None:
+        hotel.room_amenities = RoomAmenitiesState()
+    ra = hotel.room_amenities
+    ra.checked_out = False
+    ra.folio_charges = []
+    ra.minibar_tab = 0
+    ra.wake_up_scheduled = False
+    hotel.stay = default_stay()
+    hotel.late_checkout_used = False
+    hotel.late_checkout_pending = False
+    hotel.folio_reviewed = False
 
 
 def extend_stay(session: PlayerSession, nights: int = 1) -> ActionResult:
+    """Add nights. After checkout this also gives the room back."""
     if type(nights) is not int or nights <= 0:
         return ActionResult(False, "Nights must be a positive whole number.")
     hotel = ensure_hotel(session)
-    rewards: RewardsState | None = getattr(session, "rewards", None)
-    if nights == 1 and rewards and has_unredeemed_comp(rewards, "room_night"):
-        redeem_comp(rewards, "room_night")
-        hotel.nights_remaining += nights
-        return ActionResult(True, f"{hotel.nights_remaining} night(s) remaining.")
-    if is_net_positive(session):
-        cost = 150 * nights
-        if not session.wallet.debit(cost, "hotel", f"Extend {nights} night(s)"):
-            return ActionResult(False, f"Need {fmt_chips(cost)}.")
-        hotel.nights_remaining += nights
-        return ActionResult(True, f"{hotel.nights_remaining} night(s) remaining.")
-    return ActionResult(False, "Net-positive or room-night comp required.")
+    comp = nights == 1 and _has_comp(session, "room_night")
+    cost = EXTRA_NIGHT_FEE * nights
+    if comp:
+        redeem_comp(session.rewards, "room_night")
+    elif not session.wallet.debit(cost, "hotel", f"Extra {nights_text(nights)}"):
+        return ActionResult(False, f"You need {fmt_chips(cost)} to add {nights_text(nights)}.")
+    hotel.nights_remaining += nights
+    if not has_booking(hotel):
+        _open_stay(hotel)
+    if not comp:
+        record_charge(hotel, "Extra night", cost, "room")
+    how = "Your room comp covered it" if comp else f"You paid {fmt_chips(cost)}"
+    return ActionResult(True, f"{how}. {nights_text(hotel.nights_remaining)} left on your stay.")
+
+
+@dataclass
+class StayQuote:
+    ok: bool
+    reason: str
+    held: int
+    fee: int
+    extra: int
+    total: int
+    comp: bool
+    room_night: bool
+
+
+def quote_stay(session: PlayerSession, room_type: str, nights: int) -> StayQuote:
+    """What a new booking would cost. Unused nights from the last stay come first."""
+    hotel = ensure_hotel(session)
+    held = min(hotel.nights_remaining, nights)
+    keeps_tier = ROOM_RANK[room_type] <= ROOM_RANK.get(hotel.room_type, 0)
+    terms = TierTerms(True) if keeps_tier else room_tier_terms(session, room_type)
+    room_night = nights > held and _has_comp(session, "room_night")
+    extra = EXTRA_NIGHT_FEE * max(0, nights - held - (1 if room_night else 0))
+    total = terms.cost + extra
+    short = terms.ok and total > session.wallet.balance
+    reason = f"You need {fmt_chips(total)} in chips." if short else terms.reason
+    return StayQuote(terms.ok and not short, reason, held, terms.cost, extra, total, terms.comp, room_night)
+
+
+def book_stay(session: PlayerSession, room_type: str, nights: int) -> ActionResult:
+    """Book a new stay after checking out."""
+    from mandalay_bay.world_cycle import ensure_world_cycle, reservation_status_message
+
+    spec = ROOM_TYPES.get(room_type)
+    if not spec:
+        return ActionResult(False, "Unknown room type.")
+    if type(nights) is not int or not 1 <= nights <= 7:
+        return ActionResult(False, "Book between one and seven nights.")
+    hotel = ensure_hotel(session)
+    if has_booking(hotel):
+        return ActionResult(False, "You already have a room. Check out first.")
+    overdue = ensure_world_cycle(session).overdue_balance
+    if overdue > 0:
+        return ActionResult(False, f"Settle the {fmt_chips(overdue)} you owe from last time first.")
+    quote = quote_stay(session, room_type, nights)
+    if not quote.ok:
+        return ActionResult(False, quote.reason)
+    if quote.total > 0:
+        session.wallet.debit(quote.total, "hotel", f"Booking: {spec['label']}, {nights_text(nights)}")
+    if quote.comp:
+        redeem_comp(session.rewards, spec["comp_id"])
+    if quote.room_night:
+        redeem_comp(session.rewards, "room_night")
+    _open_stay(hotel)
+    if quote.total > 0:
+        record_charge(hotel, f"Booking, {nights_text(nights)}", quote.total, "room")
+    hotel.nights_remaining = max(nights, hotel.nights_remaining)
+    hotel.reservation_code = _generate_reservation_code()
+    _apply_room(session, room_type, spec)
+    return ActionResult(
+        True,
+        f"Booked: {spec['label']}, {nights_text(hotel.nights_remaining)}, "
+        f"confirmation {hotel.reservation_code}. {reservation_status_message(session)}",
+    )
 
 
 def _apply_room(session: PlayerSession, room_type: str, spec: dict) -> None:
@@ -319,12 +467,17 @@ def _apply_room(session: PlayerSession, room_type: str, spec: dict) -> None:
     hotel.wing = spec["wing"]
     hotel.floor = spec["floor"]
     hotel.room_number = _generate_room_number(spec["floor"])
+    _clear_key(hotel)
+
+
+def _clear_key(hotel: HotelState) -> None:
     hotel.found_reservation = False
     hotel.reservation_confirmed_desk = False
     hotel.room_key_active = False
     hotel.reached_room = False
     hotel.hallway_progress = 0
     hotel.hallway_log.clear()
+    hotel.key_held_for_day = None
 
 
 def fmt_chips(amount: int) -> str:
@@ -332,28 +485,34 @@ def fmt_chips(amount: int) -> str:
 
 
 def build_folio_lines(session: PlayerSession) -> list[str]:
-    """Satirical checkout folio — minibar, room service, shopping."""
+    """The folio as plain lines: every charge, what is due and tonight's bill."""
+    from mandalay_bay.resort_bridge import get_session_tier_index
+    from mandalay_bay.world_cycle import ensure_world_cycle, get_daily_charge_total
+
     hotel = ensure_hotel(session)
     ra = hotel.room_amenities or RoomAmenitiesState()
-    lines = [f"Folio — Room {hotel.room_number} · Conf {hotel.reservation_code}"]
-
-    if ra.minibar_tab > 0:
-        lines.append(f"Minibar tab: {fmt_chips(ra.minibar_tab)} (sensor-enabled hospitality)")
-
-    room_service_total = 0
-    if "room_service" in ra.decisions:
-        room_service_total += 35
-    if "tip_maid" in ra.decisions:
-        room_service_total += 25
-    if room_service_total:
-        lines.append(f"In-room services: {fmt_chips(room_service_total)}")
-
+    wc = ensure_world_cycle(session)
+    rows = list(ra.folio_charges)
+    if not rows and ra.minibar_tab > 0:
+        rows.append({"label": "Minibar tab", "amount": ra.minibar_tab})
+    lines = [f"Folio for room {hotel.room_number}, confirmation {hotel.reservation_code}"]
+    lines += [f"{row['label']}: {fmt_chips(row['amount'])}" for row in rows]
     amenities = getattr(session, "amenities", None)
     if amenities and amenities.purchased_items:
-        lines.append(f"Mandalay Place deliveries: {len(amenities.purchased_items)} item(s) to your room")
-
+        lines.append(f"Shop deliveries to your room: {len(amenities.purchased_items)}")
+    if wc.overdue_balance > 0:
+        lines.append(f"Overdue: {fmt_chips(wc.overdue_balance)}")
+    if wc.deferred_charge > 0:
+        lines.append(f"Held back by late checkout: {fmt_chips(wc.deferred_charge)}")
+    if has_booking(hotel) and hotel.nights_remaining > 0:
+        tonight = get_daily_charge_total(hotel, get_session_tier_index(session), session)["total"]
+        if tonight > 0:
+            lines.append(f"Tonight: {fmt_chips(tonight)} (posts at dawn)")
     if len(lines) == 1:
         lines.append("No charges. Suspiciously responsible for Vegas.")
+    total = sum(row["amount"] for row in rows)
+    if total > 0:
+        lines.append(f"Running folio total: {fmt_chips(total)}")
     return lines
 
 
@@ -365,75 +524,155 @@ def review_folio(session: PlayerSession) -> ActionResult:
 
 
 def late_checkout(session: PlayerSession) -> ActionResult:
+    """Keep the key through the next dawn. The night's bill waits a day. Once a stay."""
     hotel = ensure_hotel(session)
+    if not has_booking(hotel):
+        return ActionResult(False, "You have already checked out.")
+    if hotel.room_evicted:
+        return ActionResult(False, "Settle the overdue charges first.")
     if hotel.late_checkout_used:
-        return ActionResult(False, "You already negotiated late checkout.")
+        return ActionResult(False, "You have already had late checkout on this stay.")
     bank = getattr(session, "bank", None)
-    if bank is not None and bank.has_perk("late_checkout_credit") and bank.consume_perk("late_checkout_credit"):
-        hotel.late_checkout_used = True
-        return ActionResult(True, "Carmen honors your offshore late-checkout credit. Two extra hours.")
-    if is_net_positive(session):
-        hotel.late_checkout_used = True
-        return ActionResult(True, "Carmen comps an extra two hours. The minibar sensor sleeps.")
-    cost = 75
-    if session.wallet.debit(cost, "hotel", "Late checkout"):
-        hotel.late_checkout_used = True
-        return ActionResult(True, f"Paid {fmt_chips(cost)} for two extra hours. Worth it.")
+    if bank is not None and bank.has_perk("late_checkout_credit"):
+        bank.consume_perk("late_checkout_credit")
+        how = "Your offshore late-checkout credit covered it."
+    elif is_net_positive(session):
+        how = "Carmen comps it, since you are ahead on the floor."
+    else:
+        cost = 75
+        if not session.wallet.debit(cost, "hotel", "Late checkout"):
+            return ActionResult(
+                False,
+                f"You need {fmt_chips(cost)}, a winning night on the floor, or an offshore late-checkout credit.",
+            )
+        record_charge(hotel, "Late checkout", cost, "room")
+        how = f"You paid {fmt_chips(cost)}."
+    hotel.late_checkout_used = True
+    hotel.late_checkout_pending = True
     return ActionResult(
-        False,
-        f"Need {fmt_chips(cost)}, net-positive floor status, or an offshore late-checkout credit.",
+        True, f"{how} Two extra hours: your key works through the next dawn, and that night's bill waits a day."
     )
 
 
-def wake_up_call(session: PlayerSession) -> ActionResult:
+WAKE_UP_ALARMS = (
+    "Steve Harvey: \"Rise and shine! Survey says... you're late for brunch!\"",
+    "Shark Reef feed narration: \"The sand tiger approaches... your alarm clock.\"",
+    "Convention keynote: \"Synergy waits for no one. Especially not you.\"",
+)
+
+
+def _pick_alarm() -> str:
     from blackjack.rng import SECURE_RANDOM
 
+    return SECURE_RANDOM.choice(WAKE_UP_ALARMS)
+
+
+def wake_up_call(session: PlayerSession) -> ActionResult:
+    """Ring the phone now instead of at dawn."""
     hotel = ensure_hotel(session)
     if hotel.room_amenities is None:
         hotel.room_amenities = RoomAmenitiesState()
+    hotel.room_amenities.wake_up_scheduled = False
+    return ActionResult(True, _pick_alarm())
+
+
+def ring_wake_up_call(session: PlayerSession, days_away: int = 1) -> dict | None:
+    """The scheduled call at dawn: breakfast if you answer, a fee if you sleep on."""
+    hotel = session.hotel
     ra = hotel.room_amenities
-    alarms = [
-        "Steve Harvey: \"Rise and shine! Survey says… you're late for brunch!\"",
-        "Shark Reef feed narration: \"The sand tiger approaches… your alarm clock.\"",
-        "Convention keynote: \"Synergy waits for no one. Especially not you.\"",
-    ]
-    msg = SECURE_RANDOM.choice(alarms)
+    if ra is None or not ra.wake_up_scheduled:
+        return None
     ra.wake_up_scheduled = False
-    return ActionResult(True, msg)
+    alarm = _pick_alarm()
+    if days_away > 1:
+        return {"alarm": alarm, "answered": False, "chips": 0, "text": "Your wake-up call rang in an empty room."}
+    if get_intoxication_level(session) >= SLEEP_THROUGH_LEVEL and not has_mood(session, "rested"):
+        fee = WAKE_FEE if session.wallet.debit(WAKE_FEE, "hotel", "Missed wake-up call") else 0
+        text = "You slept through your wake-up call."
+        if fee:
+            text += f" The second knock cost {fmt_chips(fee)}."
+        return {"alarm": alarm, "answered": False, "chips": -fee, "text": text}
+    hotel.stay["wake"] += 1
+    session.wallet.credit(WAKE_BONUS, "hotel", "Early riser breakfast credit", kind=TransactionKind.COMP)
+    text = f"You answered the wake-up call and got {fmt_chips(WAKE_BONUS)} toward breakfast."
+    return {"alarm": alarm, "answered": True, "chips": WAKE_BONUS, "text": text}
+
+
+def rate_stay(hotel: HotelState) -> tuple[int, list[dict]]:
+    """How the stay rates, with the reason for every star."""
+    stay = {**default_stay(), **(hotel.stay or {})}
+    stories = len(hotel.room_amenities.unlocked_events) if hotel.room_amenities else 0
+    checks = [
+        {"ok": not stay["evicted"] and not hotel.room_evicted, "label": "Paid your way"},
+        {"ok": stay["nights"] > 0, "label": "Slept at least one night"},
+        {"ok": stay["service"] + stay["spa"] > 0, "label": "Ordered in, or visited the spa"},
+        {"ok": stay["tips"] > 0, "label": "Tipped housekeeping"},
+        {"ok": stay["wake"] > 0 or stories >= 3, "label": "Up with the wake-up call, or three room stories found"},
+    ]
+    return max(1, sum(check["ok"] for check in checks)), checks
+
+
+def close_stay(session: PlayerSession, *, day: int | None = None, express: bool = False) -> dict:
+    """End the stay: key off, nightly bill stopped, stars given and the bonus paid."""
+    hotel = session.hotel
+    if hotel.room_amenities is None:
+        hotel.room_amenities = RoomAmenitiesState()
+    ra = hotel.room_amenities
+    stars, checks = rate_stay(hotel)
+    rows = [dict(row) for row in ra.folio_charges]
+    spent = sum(row["amount"] for row in rows)
+    rate = STAR_REBATE[stars] + (2 if express else 0) + perk_total(session, "rebate")
+    bonus = spent * rate // 100
+    hotel.last_stay = {
+        "code": hotel.reservation_code, "room_type": hotel.room_type, "room_number": hotel.room_number,
+        "nights": hotel.stay.get("nights", 0), "rows": rows, "spent": spent, "stars": stars,
+        "checks": checks, "rate": rate, "bonus": bonus, "day": day,
+    }
+    hotel.stays_completed += 1
+    ra.checked_out = True
+    ra.wake_up_scheduled = False
+    hotel.late_checkout_pending = False
+    _clear_key(hotel)
+    if bonus > 0:
+        session.wallet.credit(bonus, "hotel", f"Stay bonus, {stars} stars", kind=TransactionKind.COMP)
+    return hotel.last_stay
+
+
+def _check_out(session: PlayerSession, *, express: bool) -> ActionResult:
+    from mandalay_bay.world_cycle import ensure_world_cycle
+
+    hotel = ensure_hotel(session)
+    wc = ensure_world_cycle(session)
+    due = wc.overdue_balance + wc.deferred_charge
+    if due > 0 and not session.wallet.debit(due, "hotel", "Folio settled at checkout"):
+        return ActionResult(False, f"You owe {fmt_chips(due)} and do not have the chips. Settle it before you check out.")
+    wc.overdue_balance = 0
+    wc.deferred_charge = 0
+    wc.room_evicted = False
+    hotel.room_evicted = False
+    hotel.nights_remaining = max(0, hotel.nights_remaining - 1)
+    receipt = close_stay(session, express=express)
+    parts = [f"Checked out of room {receipt['room_number']}. {receipt['stars']} of 5 stars."]
+    if receipt["bonus"] > 0:
+        parts.append(f"Stay bonus: {fmt_chips(receipt['bonus'])}.")
+    held = hotel.nights_remaining
+    if held > 0:
+        parts.append(f"{nights_text(held)} you did not use {'is' if held == 1 else 'are'} held for your next booking.")
+    return ActionResult(True, " ".join(parts))
 
 
 def checkout_stay(session: PlayerSession) -> ActionResult:
-    hotel = ensure_hotel(session)
-    if hotel.room_amenities is None:
-        hotel.room_amenities = RoomAmenitiesState()
-    ra = hotel.room_amenities
-    if ra.checked_out:
-        return ActionResult(False, "You already checked out. The carpet misses you.")
-    ra.checked_out = True
-    hotel.nights_remaining = max(0, hotel.nights_remaining - 1)
-    folio = "\n".join(build_folio_lines(session))
-    if hotel.nights_remaining == 0:
-        return ActionResult(
-            True,
-            f"{folio}\n\nCheckout complete. Nights remaining: 0 — Carmen offers extend-stay or casino floor exile.",
-        )
-    return ActionResult(True, f"{folio}\n\nCheckout complete. {hotel.nights_remaining} night(s) remaining on your stay.")
+    if not has_booking(ensure_hotel(session)):
+        return ActionResult(False, "You have already checked out. The carpet misses you.")
+    return _check_out(session, express=False)
 
 
 def express_checkout(session: PlayerSession) -> ActionResult:
+    """Pearl and up: no line, and two more points on the bonus."""
     from mandalay_bay.resort_bridge import get_session_tier_index
 
-    tier_idx = get_session_tier_index(session)
-    hotel = ensure_hotel(session)
-    if hotel.room_amenities is None:
-        hotel.room_amenities = RoomAmenitiesState()
-    ra = hotel.room_amenities
-    if ra.checked_out:
-        return ActionResult(False, "Already checked out.")
-    if tier_idx < 1:
-        return ActionResult(False, "Pearl+ required for express checkout. Join the regular line.")
-    ra.checked_out = True
-    hotel.nights_remaining = max(0, hotel.nights_remaining - 1)
-    if tier_idx >= 5:
-        return ActionResult(True, "Chairman express — folio waived spiritually. Chauffeur waiting.")
-    return ActionResult(True, "Express checkout — line skipped. Folio emailed to guilt@vegas.com.")
+    if not has_booking(ensure_hotel(session)):
+        return ActionResult(False, "You have already checked out.")
+    if get_session_tier_index(session) < 1:
+        return ActionResult(False, "Express checkout is for Pearl members and up.")
+    return _check_out(session, express=True)

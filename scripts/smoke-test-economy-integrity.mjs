@@ -74,7 +74,7 @@ try {
   Date.now = () => 1000 + MS_PER_GAME_DAY;
   cycle.clockAnchorMs = 1000;
   const state = syncWorldCycle(clockSession);
-  assert.match(state.messages[0], /^Day 2 — Front desk/);
+  assert.match(state.messages[0], /^Day 2: Front desk/);
   assert.equal(state.roomEvicted, true);
   assert.equal(state.overdueBalance, 149);
   assert.equal(syncWorldCycle(clockSession).advanced, false);

@@ -1,13 +1,177 @@
 {
+  "first_night": {
+    "label": "First night in town",
+    "hint": "Settle in: a room, a hand of cards, a drink and the beach.",
+    "category": "story",
+    "autoStart": true,
+    "rewardChips": 500,
+    "steps": [
+      {
+        "text": "Say hello to Chip Chandler in the lobby",
+        "map": "registration_lobby",
+        "npc": "chip_chandler",
+        "when": {
+          "flag": "tutorial_complete"
+        }
+      },
+      {
+        "text": "Check in with Carmen at the hotel tower",
+        "map": "hotel_tower",
+        "npc": "clerk_carmen",
+        "when": {
+          "reservation": true
+        }
+      },
+      {
+        "text": "Play a hand of blackjack in the pit",
+        "map": "main_resort",
+        "npc": "pit_blackjack",
+        "when": {
+          "played": [
+            "blackjack"
+          ]
+        }
+      },
+      {
+        "text": "Order a drink at Betty's",
+        "map": "betty_bar",
+        "npc": "barkeep_betty",
+        "when": {
+          "bars": 1
+        }
+      },
+      {
+        "text": "Feel the sand at Mandalay Beach",
+        "map": "mandalay_beach",
+        "when": {
+          "visited": "mandalay_beach"
+        }
+      },
+      {
+        "text": "Find your own room upstairs",
+        "map": "guest_room",
+        "when": {
+          "visited": "guest_room"
+        }
+      }
+    ],
+    "target": 6
+  },
+  "south_strip_stroll": {
+    "label": "South Strip stroll",
+    "hint": "See the pyramid and the castle, then drive the Boulevard.",
+    "category": "story",
+    "giver": "doorman_dante",
+    "giverName": "Doorman Dante",
+    "rewardChips": 600,
+    "steps": [
+      {
+        "text": "Walk south to the Luxor",
+        "map": "luxor_atrium",
+        "when": {
+          "visited": "luxor_atrium"
+        }
+      },
+      {
+        "text": "Cross to the Excalibur courtyard",
+        "map": "excalibur_courtyard",
+        "when": {
+          "visited": "excalibur_courtyard"
+        }
+      },
+      {
+        "text": "Take the wheel at the valet keys desk",
+        "map": "valet_garage",
+        "npc": "keys_desk_arcade",
+        "when": {
+          "played": [
+            "vegas_strip_drive"
+          ]
+        }
+      }
+    ],
+    "target": 3
+  },
+  "headliner": {
+    "label": "Green room",
+    "hint": "Get backstage at the House of Blues and play a set.",
+    "category": "story",
+    "giver": "hob_bouncer",
+    "giverName": "HOB Bouncer",
+    "rewardChips": 800,
+    "steps": [
+      {
+        "text": "Talk your way onto the list",
+        "map": "house_of_blues",
+        "npc": "hob_bouncer",
+        "when": {
+          "flag": "hob_backstage"
+        }
+      },
+      {
+        "text": "Meet the headliner in the green room",
+        "map": "hob_green_room",
+        "npc": "hob_headliner",
+        "when": {
+          "visited": "hob_green_room"
+        }
+      },
+      {
+        "text": "Take the stage and play a set",
+        "map": "house_of_blues",
+        "npc": "hob_stage",
+        "when": {
+          "played": [
+            "house_of_blues",
+            "rhythm"
+          ]
+        }
+      }
+    ],
+    "target": 3
+  },
+  "velvet_rope": {
+    "label": "Past the velvet rope",
+    "hint": "Build a stack and see what the high rollers see.",
+    "category": "story",
+    "giver": "high_limit_host",
+    "giverName": "High Limit Host",
+    "rewardChips": 2500,
+    "steps": [
+      {
+        "text": "Carry 5,000 chips at once",
+        "map": "main_resort",
+        "when": {
+          "chips": 5000
+        }
+      },
+      {
+        "text": "Take a seat in the High Limit Salon",
+        "map": "high_limit_salon",
+        "when": {
+          "visited": "high_limit_salon"
+        }
+      },
+      {
+        "text": "Ride up to the Foundation Room",
+        "map": "foundation_room",
+        "when": {
+          "visited": "foundation_room"
+        }
+      }
+    ],
+    "target": 3
+  },
   "shark_photos": {
     "label": "Shark Reef Photographer",
     "hint": "Photograph all five Shark Reef species.",
     "target": 5,
     "giver": "reef_docent",
     "category": "collection",
-    "reward": "Reef Photographer badge (cosmetic)",
     "rewardItem": "reef_badge",
-    "giverName": "Reef Docent"
+    "giverName": "Reef Docent",
+    "rewardChips": 500,
+    "map": "shark_reef"
   },
   "dana_lucky_hand": {
     "label": "First Hand at the Pit",
@@ -16,8 +180,9 @@
     "giver": "pit_blackjack",
     "category": "tables",
     "autoStart": true,
-    "reward": "Dealer's nod (cosmetic)",
-    "giverName": "Blackjack Pit"
+    "giverName": "Blackjack Pit",
+    "rewardChips": 100,
+    "map": "main_resort"
   },
   "bar_crawl": {
     "label": "Mandalay Bar Crawl",
@@ -25,9 +190,10 @@
     "target": 3,
     "giver": "barkeep_betty",
     "category": "amenities",
-    "reward": "Betty's coaster (cosmetic)",
     "rewardItem": "betty_coaster",
-    "giverName": "Barkeep Betty"
+    "giverName": "Barkeep Betty",
+    "rewardChips": 400,
+    "map": "betty_bar"
   },
   "dealer_meet_and_greet": {
     "label": "Meet the Pit",
@@ -35,9 +201,10 @@
     "target": 7,
     "giver": "chip_chandler",
     "category": "collection",
-    "reward": "Pit regular lanyard (cosmetic)",
     "rewardItem": "pit_lanyard",
-    "giverName": "Chip Chandler"
+    "giverName": "Chip Chandler",
+    "rewardChips": 750,
+    "map": "main_resort"
   },
   "jackpot_hunt": {
     "label": "Jackpot Hunt",
@@ -45,9 +212,10 @@
     "target": 8,
     "giver": "spinster_sal",
     "category": "slots",
-    "reward": "Loose-slot map (cosmetic)",
     "rewardItem": "loose_slot_map",
-    "giverName": "Spinster Sal"
+    "giverName": "Spinster Sal",
+    "rewardChips": 600,
+    "map": "casino_floor_south"
   },
   "room_vignettes": {
     "label": "Suite Stories",
@@ -55,9 +223,10 @@
     "target": 5,
     "giver": "clerk_carmen",
     "category": "hotel",
-    "reward": "Do-not-disturb hanger (cosmetic)",
     "rewardItem": "dnd_hanger",
-    "giverName": "Clerk Carmen"
+    "giverName": "Clerk Carmen",
+    "rewardChips": 500,
+    "map": "guest_room"
   },
   "pool_vignettes": {
     "label": "Eleven Acres",
@@ -65,9 +234,10 @@
     "target": 4,
     "giver": "lifeguard_lou",
     "category": "pool",
-    "reward": "Wave pool wristband (cosmetic)",
     "rewardItem": "wave_wristband",
-    "giverName": "Lifeguard Lou"
+    "giverName": "Lifeguard Lou",
+    "rewardChips": 500,
+    "map": "mandalay_beach"
   },
   "sky_bridge_haul": {
     "label": "Sky Bridge Haul",
@@ -75,19 +245,20 @@
     "target": 6,
     "giver": "shop_clerk",
     "category": "amenities",
-    "reward": "Mandalay Place tote (cosmetic)",
     "rewardItem": "mandalay_tote",
-    "giverName": "Shop Clerk"
+    "giverName": "Shop Clerk",
+    "rewardChips": 600,
+    "map": "mandalay_place"
   },
   "resort_completion": {
     "label": "Resort Completionist",
-    "hint": "Finish the resort completion tracker.",
+    "hint": "See and do everything on the resort completion page.",
     "target": 100,
     "giver": "lobby_statue",
     "category": "meta",
-    "reward": "Golden statue wink (cosmetic)",
     "rewardItem": "statue_wink",
-    "giverName": "Golden Statue"
+    "giverName": "Golden Statue",
+    "rewardChips": 5000
   },
   "egg_hunt": {
     "label": "The Bay Remembers",
@@ -95,8 +266,8 @@
     "target": 10,
     "giver": "janitor_joe",
     "category": "secrets",
-    "reward": "Back-of-house key ring (cosmetic)",
     "rewardItem": "keyring",
-    "giverName": "Janitor Joe"
+    "giverName": "Janitor Joe",
+    "rewardChips": 1500
   }
 }

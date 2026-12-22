@@ -91,3 +91,19 @@ export function nearestReachable(grid, start, goal, radius = 3) {
   }
   return best;
 }
+
+/** How far away a person can be talked to, in tiles; staff can be reached across their counter. */
+export const TALK_REACH = 1.75;
+export const COUNTER_REACH = 2.9;
+
+/**
+ * Whether a counter or table (not a wall) stands between two tiles.
+ * @param {number[][]} grid collision, 0 = open
+ * @param {(x: number, y: number) => boolean} isWall
+ */
+export function counterBetween(grid, isWall, a, b) {
+  if (a.x !== b.x && a.y !== b.y && Math.abs(a.x - b.x) > 1 && Math.abs(a.y - b.y) > 1) return false;
+  const x = Math.round((a.x + b.x) / 2);
+  const y = Math.round((a.y + b.y) / 2);
+  return grid[y]?.[x] !== 0 && !isWall(x, y);
+}

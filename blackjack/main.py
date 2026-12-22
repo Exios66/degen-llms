@@ -23,6 +23,8 @@ BLACKJACK RULES (defaults)
 - Late surrender: forfeit half bet before other actions
 - Push on ties; both blackjacks push
 - Dealer peeks for blackjack when showing Ace or 10-value card
+- Odd bets lose the half chip on a blackjack or a surrender
+- Side bets (--side-bets): Perfect Pairs pays up to 25:1, 21+3 pays up to 100:1
 
 CONTROLS
 ========
@@ -42,6 +44,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--bots", type=int, choices=range(0, 7), help="Simulated players (0-6)")
     parser.add_argument("--seat", type=int, help="Your seat number at the table")
     parser.add_argument("--s17", action="store_true", help="Dealer stands on soft 17")
+    parser.add_argument("--side-bets", action="store_true", help="Offer Perfect Pairs and 21+3 each hand")
     parser.add_argument(
         "--rounds",
         type=int,
@@ -70,6 +73,7 @@ def apply_args(config: GameConfig, args: argparse.Namespace) -> GameConfig:
         config.human_seat = args.seat
     if args.s17:
         config.dealer_hits_soft_17 = False
+    config.side_bets = args.side_bets
     config.use_color = not args.no_color
     config.use_unicode = not args.ascii
     config.verbose_shuffle = args.verbose_shuffle
@@ -128,6 +132,7 @@ def enable_autoplay(human: HumanPlayer, display: Display) -> None:
     """--rounds demo mode: your seat bets the minimum and plays basic strategy."""
     human._prompt_bet = lambda _bankroll, cfg: cfg.min_bet  # noqa: SLF001
     human._prompt_insurance = lambda _max_insurance: False  # noqa: SLF001 — basic strategy declines
+    human._prompt_side_bet = None  # noqa: SLF001
 
     def decide_action(hand, state, config, *, is_first_action):
         action = basic_strategy_decision(human, hand, state, config, is_first_action=is_first_action)

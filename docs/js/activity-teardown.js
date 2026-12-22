@@ -1,35 +1,8 @@
 /** Shared leave/settle cleanup for hosted casino screens (web terminal + RPG host). */
-import { refundSportsbookOpen, refundSlips, refundTradingPositions } from "./pendingRefunds.js";
-import { spinWheel, resolveBet } from "./roulette.js";
+import { refundSportsbookOpen, refundSlips } from "./pendingRefunds.js";
+import { takeDownAll } from "./craps.js";
 import { settlePendingLottery } from "./lottery.js";
-import { applyFirstSpinBonus } from "./archetype-perks.js";
-
-function finalizeSlotsSpin(ctx, clearSlotsSpinTimers) {
-  const { session, runtime, persist } = ctx;
-  const slots = runtime.slots;
-  const outcome = slots?.pendingOutcome;
-  if (!outcome) return;
-  clearSlotsSpinTimers?.();
-  slots.spinning = false;
-  slots.reelsStopped = 3;
-  slots.landedReel = -1;
-  slots.lastReels = slots.pendingFinalReels;
-  slots.displayReels = slots.pendingFinalReels;
-  slots.pendingFinalReels = null;
-  slots.pendingOutcome = null;
-  slots.spins += 1;
-  slots.lastWin = outcome.win > 0;
-  slots.winTier = outcome.winTier;
-  slots.lastWinAmount = outcome.win;
-  if (outcome.win > 0) {
-    session.wallet.credit(outcome.win, "slots", outcome.reason);
-    const perkBonus = applyFirstSpinBonus(session, outcome.win);
-    slots.sessionNet += (outcome.voucher ? outcome.win : outcome.win - outcome.bet) + perkBonus;
-  } else if (!outcome.voucher) {
-    slots.sessionNet -= outcome.bet;
-  }
-  persist?.();
-}
+import { standUp } from "./ui/slot-play.js";
 
 /**
  * Run activity-specific refunds and session stats before forcibly closing a hosted view.
@@ -43,19 +16,14 @@ export function teardownHostedView(ctx, viewName, helpers = {}) {
     : viewName.startsWith("dressage") ? "dressage"
       : viewName.startsWith("jumper") ? "jumper"
         : viewName.startsWith("sportsbook-") ? "sportsbook"
-          : viewName.startsWith("trading-") ? "trading-desk"
           : viewName;
   const { session, runtime, recordActivityResult, clearActivityVisit, persist } = ctx;
   const { clearSlotsSpinTimers } = helpers;
 
   switch (baseView) {
     case "slots-play": {
-      if (runtime.slots?.spinning) finalizeSlotsSpin(ctx, clearSlotsSpinTimers);
-      else clearSlotsSpinTimers?.();
-      if (runtime.slots?.spins > 0 || runtime.slots?.sessionNet) {
-        recordActivityResult?.("slots", runtime.slots.sessionNet, runtime.slots.spins || 1);
-      }
-      clearActivityVisit?.("slots");
+      clearSlotsSpinTimers?.();
+      standUp(ctx);
       break;
     }
     case "sportsbook": {
@@ -64,48 +32,15 @@ export function teardownHostedView(ctx, viewName, helpers = {}) {
       break;
     }
     case "craps": {
-      if (runtime.craps?.lineBet) {
-        session.wallet.credit(runtime.craps.lineBet.amount, "craps", "Craps leave — line returned");
-        runtime.craps.sessionNet += runtime.craps.lineBet.amount;
-        runtime.craps.lineBet = null;
-      }
-      for (const [id, amt] of Object.entries(runtime.craps?.hardways || {})) {
-        session.wallet.credit(amt, "craps", `Craps leave — ${id} returned`);
-        runtime.craps.sessionNet += amt;
-      }
-      if (runtime.craps) runtime.craps.hardways = {};
-      if (runtime.craps?.rolls > 0 || runtime.craps?.sessionNet) {
-        recordActivityResult?.("craps", runtime.craps.sessionNet, runtime.craps.rolls || 1);
-      }
-      if (runtime.craps) {
-        runtime.craps.table = null;
-        runtime.craps.log = [];
-      }
+      leaveCrapsTable(ctx);
       break;
     }
     case "roulette": {
-      if (runtime.roulette?.spinTimeoutId) {
-        clearTimeout(runtime.roulette.spinTimeoutId);
-        runtime.roulette.spinTimeoutId = null;
-      }
-      if (runtime.roulette?.spinning && runtime.roulette.pendingSpin) {
-        const { bet, amount, straightPick } = runtime.roulette.pendingSpin;
-        const number = spinWheel();
-        const { win, reason } = resolveBet(bet, amount, number, straightPick);
-        runtime.roulette.spins += 1;
-        runtime.roulette.lastNumber = number;
-        runtime.roulette.spinning = false;
-        if (win > 0) {
-          session.wallet.credit(win, "roulette", reason);
-          runtime.roulette.sessionNet += win - amount;
-        } else {
-          runtime.roulette.sessionNet -= amount;
-        }
-        runtime.roulette.pendingSpin = null;
-      }
-      if (runtime.roulette?.spins > 0 || runtime.roulette?.sessionNet) {
-        recordActivityResult?.("roulette", runtime.roulette.sessionNet, runtime.roulette.spins || 1);
-      }
+      // Chips on the layout are only taken when the wheel turns, and a spin is
+      // paid before the ball moves, so there is nothing to refund here.
+      const table = runtime.roulette;
+      if (table.spins) recordActivityResult?.("roulette", table.sessionNet, table.spins);
+      Object.assign(table, { sessionNet: 0, spins: 0, lastNumber: null, spinning: false, history: [], bets: {}, undo: [], lastBets: null, outcome: null });
       clearActivityVisit?.("roulette");
       break;
     }
@@ -177,15 +112,10 @@ export function teardownHostedView(ctx, viewName, helpers = {}) {
       break;
     }
     case "trading-desk": {
-      if (runtime.tradingDesk?.positions?.length) {
-        refundTradingPositions(
-          session,
-          "trading_desk",
-          runtime.tradingDesk.positions,
-          "Trading leave — open positions refunded",
-        );
-        runtime.tradingDesk.positions = [];
-      }
+      // Open positions are the player's and stay in the save; only the closed trades are booked.
+      const sitting = runtime.tradingDesk?.endSitting();
+      if (sitting?.trades) recordActivityResult?.("trading_desk", sitting.net, sitting.trades);
+      if (runtime.tradingDesk) session.tradingDeskData = runtime.tradingDesk.toJSON();
       clearActivityVisit?.("trading_desk");
       break;
     }
@@ -211,4 +141,23 @@ export function teardownHostedView(ctx, viewName, helpers = {}) {
       break;
   }
   persist?.();
+}
+
+/**
+ * Get up from the craps table. Bets a player may pick up come back; a pass line
+ * or come bet with its number set is a contract, so it waits on the saved table.
+ */
+function leaveCrapsTable({ session, runtime, recordActivityResult, clearActivityVisit, addStatusNote }) {
+  const sitting = runtime.craps;
+  const stats = session.statFor("craps");
+  if (sitting.table) {
+    takeDownAll(sitting.table, session.wallet);
+    if (sitting.table.onTable) {
+      stats.table = sitting.table.toJSON();
+      addStatusNote?.("Your bet stays up at the craps table until its number is decided.");
+    } else delete stats.table;
+  }
+  if (sitting.rolls) recordActivityResult?.("craps", sitting.sessionNet, sitting.rolls);
+  Object.assign(sitting, { table: null, sessionNet: 0, rolls: 0, rolling: false, undo: [], lastBets: null, outcome: null });
+  clearActivityVisit?.("craps");
 }

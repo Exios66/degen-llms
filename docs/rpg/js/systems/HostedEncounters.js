@@ -2,7 +2,7 @@ import { MACHINES } from "../../../js/slots.js";
 
 /**
  * Encounter ids that mount a shared terminal screen instead of a bespoke
- * pixel overlay. `view` is the entry renderer; `stakeFor` sends the player
+ * mini-game. `view` is the entry renderer; `stakeFor` sends the player
  * through the shared stake-tier picker first, exactly like the terminal.
  */
 export const HOSTED_ENCOUNTERS = {
@@ -30,6 +30,9 @@ export const HOSTED_ENCOUNTERS = {
   // ── Shops and bars ───────────────────────────────────────────────────────
   amenities: { view: "casino-floor", activityId: "amenities", title: "RESORT AMENITIES" },
   shops: { view: "mall-lobby", activityId: "amenities", title: "MANDALAY PLACE" },
+  trading_desk: { view: "trading-desk", activityId: "trading_desk", stakeFor: "trading_desk", title: "TRADING DESK" },
+  spa_treatments: { view: "spa-menu", title: "SPA MANDALAY" },
+  fight_night: { view: "fight-night", activityId: "sportsbook", stakeFor: "sportsbook", title: "FIGHT NIGHT" },
   mall_bag: { view: "mall-bag", title: "SHOPPING BAG" },
   bar: { view: "bar-select", activityId: "bar", title: "BARS" },
   bar_eyecandy: { view: "bar-menu", activityId: "bar", title: "EYECANDY", venueId: "eyecandy" },
@@ -42,6 +45,9 @@ export const HOSTED_ENCOUNTERS = {
   bar_foundation: { view: "foundation-room", activityId: "bar", title: "FOUNDATION BAR", venueId: "foundation_room" },
 
   // ── Gambling floors ──────────────────────────────────────────────────────
+  blackjack: { view: "blackjack-menu", activityId: "blackjack", stakeFor: "blackjack", title: "BLACKJACK" },
+  holdem: { view: "holdem-menu", activityId: "holdem", stakeFor: "holdem", title: "TEXAS HOLD'EM" },
+  roulette: { view: "roulette", activityId: "roulette", stakeFor: "roulette", title: "ROULETTE" },
   slots: { view: "slots-menu", activityId: "slots", stakeFor: "slots", title: "SLOT FLOOR" },
   slots_fortune: { view: "slots-play", activityId: "slots", stakeFor: "slots", machineId: "fortune", title: "FORTUNE REELS" },
   slots_high_roller: { view: "slots-play", activityId: "slots", stakeFor: "slots", machineId: "high_roller", title: "HIGH ROLLER" },
@@ -64,13 +70,6 @@ export const HOSTED_ENCOUNTERS = {
   high_limit_salon: { view: "high-limit-salon", title: "HIGH LIMIT SALON" },
   foundation_room_lounge: { view: "foundation-room", title: "FOUNDATION ROOM" },
   gentlemans_club: { view: "gentlemans-club", activityId: "gentlemans_club", title: "GENTLEMAN'S CLUB" },
-};
-
-/** Encounters that keep their bespoke pixel battle screen but pick stakes first. */
-export const TABLE_STAKE_ACTIVITIES = {
-  blackjack: "blackjack",
-  holdem: "holdem",
-  roulette: "roulette",
 };
 
 /** Prime host runtime state an entry view depends on (e.g. the chosen machine). */

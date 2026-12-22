@@ -65,7 +65,7 @@ OUTSIDE_EXPENSE_CATEGORIES: tuple[tuple[str, str], ...] = tuple(
 BANK_RESORT_PURCHASES: tuple[dict[str, Any], ...] = (
     {
         "id": "floor_float",
-        "label": "Floor float — $500 chips",
+        "label": "Floor float: $500 chips",
         "blurb": "Wire a working float straight to your cage wallet.",
         "cost": 500,
         "kind": "chips",
@@ -74,7 +74,7 @@ BANK_RESORT_PURCHASES: tuple[dict[str, Any], ...] = (
     },
     {
         "id": "high_roller_float",
-        "label": "High-roller float — $2,500 chips",
+        "label": "High-roller float: $2,500 chips",
         "blurb": "A thicker rail for High Limit nights.",
         "cost": 2500,
         "kind": "chips",
@@ -111,7 +111,7 @@ BANK_RESORT_PURCHASES: tuple[dict[str, Any], ...] = (
     {
         "id": "late_checkout_credit",
         "label": "Concierge late-checkout credit",
-        "blurb": "Carmen holds the room two extra hours — no floor net required.",
+        "blurb": "Carmen holds the room two extra hours. No floor net required.",
         "cost": 350,
         "kind": "perk",
         "perk_id": "late_checkout_credit",
@@ -146,7 +146,7 @@ BANK_RESORT_PURCHASES: tuple[dict[str, Any], ...] = (
     {
         "id": "lucky_rail",
         "label": "Lucky rail tip",
-        "blurb": "Tip the crew — $250 lands on your floor wallet.",
+        "blurb": "Tip the crew: $250 lands on your floor wallet.",
         "cost": 250,
         "kind": "chips",
         "amount": 250,

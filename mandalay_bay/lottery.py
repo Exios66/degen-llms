@@ -1,139 +1,94 @@
-"""Lottery ticket products — pick games, Mega/Powerball draws, and scratchers."""
+"""Lottery products: digit draws, the Mega draw and scratch tickets.
+
+Prizes are always worked out from the price charged, so a stake tier changes the
+size of a ticket and never its return. Mirrors docs/js/lottery.js.
+"""
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+import math
+from collections import Counter
+from dataclasses import dataclass, field
+from typing import TYPE_CHECKING, Any
 
 from blackjack.rng import SECURE_RANDOM
 from mandalay_bay.rounding import round_half_up
 from mandalay_bay.stakes import get_tier_payout_boost
 
-# Corrected Powerball-style ranges (docs / real lottery feel).
+if TYPE_CHECKING:
+    from mandalay_bay.session import PlayerSession
+
 MEGA_BALLS = 5
 MEGA_BALL_MAX = 70
 MEGA_POWERBALL_MAX = 25
 
-# Base Mega prize table at the retail $5 ticket price (prize_mult = 1).
-_BASE_MEGA_TABLE = {
-    (5, True): 250_000,
-    (5, False): 25_000,
-    (4, True): 2_500,
-    (4, False): 500,
-    (3, True): 150,
-    (3, False): 25,
-    (2, True): 20,
+# Fixed Mega prizes for 5 chips, by (lucky numbers, Megaball hit). All six is the jackpot.
+MEGA_PRIZES = {
+    (5, False): 3_000_000,
+    (4, True): 200_000,
+    (4, False): 10_000,
+    (3, True): 3_000,
+    (3, False): 100,
+    (2, True): 100,
+    (2, False): 5,
     (1, True): 10,
-    (0, True): 5,
+    (0, True): 10,
 }
 
-TICKET_TYPES = {
-    "pick3": {
-        "id": "pick3",
-        "name": "Strip Pick 3",
-        "price": 2,
-        "kind": "pick",
-        "digits": 3,
-        "description": "Match 3 digits in order — 500:1 straight.",
-    },
-    "pick4": {
-        "id": "pick4",
-        "name": "Neon Pick 4",
-        "price": 2,
-        "kind": "pick",
-        "digits": 4,
-        "description": "Match 4 digits in order — 5,000:1 straight.",
-    },
-    "pick3_high": {
-        "id": "pick3_high",
-        "name": "High Limit Pick 3",
-        "price": 25,
-        "kind": "pick",
-        "digits": 3,
-        "description": "High-limit 3-digit draw — 500:1 straight on a $25 ticket.",
-    },
-    "pick4_high": {
-        "id": "pick4_high",
-        "name": "High Limit Pick 4",
-        "price": 25,
-        "kind": "pick",
-        "digits": 4,
-        "description": "High-limit 4-digit draw — 5,000:1 straight on a $25 ticket.",
-    },
-    "mega": {
-        "id": "mega",
-        "name": "Mandalay Mega",
-        "price": 5,
-        "kind": "mega",
-        "balls": MEGA_BALLS,
-        "ball_max": MEGA_BALL_MAX,
-        "mega_max": MEGA_POWERBALL_MAX,
-        "prize_mult": 1,
-        "description": "5 lucky numbers (1–70) + Powerball (1–25).",
-    },
-    "mega_high": {
-        "id": "mega_high",
-        "name": "High Limit Mega",
-        "price": 50,
-        "kind": "mega",
-        "balls": MEGA_BALLS,
-        "ball_max": MEGA_BALL_MAX,
-        "mega_max": MEGA_POWERBALL_MAX,
-        "prize_mult": 10,
-        "description": "High-limit Mega — 10× prize table, same 5+Powerball draw.",
-    },
-    "mega_salon": {
-        "id": "mega_salon",
-        "name": "Salon Powerball",
-        "price": 500,
-        "kind": "mega",
-        "balls": MEGA_BALLS,
-        "ball_max": MEGA_BALL_MAX,
-        "mega_max": MEGA_POWERBALL_MAX,
-        "prize_mult": 100,
-        "description": "Salon Powerball — 100× prizes for high rollers.",
-    },
-    "scratch_gold": {
-        "id": "scratch_gold",
-        "name": "Gold Rush Scratcher",
-        "price": 5,
-        "kind": "scratch",
-        "description": "Instant reveal — prizes up to 1,000×.",
-    },
-    "scratch_wild": {
-        "id": "scratch_wild",
-        "name": "Wild Card Scratcher",
-        "price": 10,
-        "kind": "scratch",
-        "description": "Higher stakes instant ticket — prizes up to 2,500×.",
-    },
-    "scratch_platinum": {
-        "id": "scratch_platinum",
-        "name": "Platinum Scratcher",
-        "price": 50,
-        "kind": "scratch",
-        "description": "Premium instant ticket — prizes up to 100,000 chips.",
-    },
-    "scratch_diamond": {
-        "id": "scratch_diamond",
-        "name": "Diamond Scratcher",
-        "price": 250,
-        "kind": "scratch",
-        "description": "Salon scratcher — prizes up to 500,000 chips.",
-    },
+# The jackpot on a 5-chip ticket grows a little every draw and stops at the cap.
+JACKPOT_POOL = "lottery_mega"
+JACKPOT_START = 400_000_000
+JACKPOT_CAP = 580_000_000
+JACKPOT_GROWTH = (1_000_000, 7_000_000)
+JACKPOT_RESET_ONE_IN = 40
+
+_STRAIGHT = {3: 700, 4: 7000}
+_BOX = {3: {6: 116, 3: 232}, 4: {24: 290, 12: 580, 6: 1160, 4: 1740}}
+
+PLAYS = {"straight": "Straight, exact order", "box": "Box, any order", "split": "Straight and box, half on each"}
+
+
+def _pick(ticket_id: str, name: str, digits: int, price: int) -> dict[str, Any]:
+    return {
+        "id": ticket_id, "name": name, "price": price, "kind": "pick", "digits": digits,
+        "description": f"Pick {digits} digits, play them straight or boxed. Up to {_STRAIGHT[digits]:,} for 1.",
+    }
+
+
+def _mega(ticket_id: str, name: str, price: int, prize_mult: int) -> dict[str, Any]:
+    return {
+        "id": ticket_id, "name": name, "price": price, "kind": "mega", "prize_mult": prize_mult,
+        "balls": MEGA_BALLS, "ball_max": MEGA_BALL_MAX, "mega_max": MEGA_POWERBALL_MAX,
+        "description": "Five numbers from 70 and a Megaball from 25."
+        if prize_mult == 1
+        else f"The same Mega draw at {prize_mult} times the price and the prizes.",
+    }
+
+
+def _scratch(ticket_id: str, name: str, price: int, game: str, description: str) -> dict[str, Any]:
+    return {"id": ticket_id, "name": name, "price": price, "kind": "scratch", "game": game, "description": description}
+
+
+TICKET_TYPES: dict[str, dict[str, Any]] = {
+    t["id"]: t
+    for t in (
+        _pick("pick3", "Strip Pick 3", 3, 2),
+        _pick("pick4", "Neon Pick 4", 4, 2),
+        _pick("pick3_high", "High Limit Pick 3", 3, 25),
+        _pick("pick4_high", "High Limit Pick 4", 4, 25),
+        _mega("mega", "Mandalay Mega", 5, 1),
+        _mega("mega_high", "High Limit Mega", 50, 10),
+        _mega("mega_salon", "Salon Mega", 500, 100),
+        _scratch("scratch_gold", "Gold Rush", 5, "match3", "Find three matching amounts and win that amount."),
+        _scratch("scratch_wild", "Wild Cards", 10, "beat", "Beat the house card in any hand and win that hand's prize."),
+        _scratch("scratch_platinum", "Platinum Skyline", 50, "numbers", "Match a winning number and win the amount under yours."),
+        _scratch("scratch_diamond", "Diamond Vault", 250, "bonus", "Match a vault number, then multiply by the bonus spot."),
+    )
 }
 
 TICKET_ORDER = [
-    "pick3",
-    "pick4",
-    "mega",
-    "scratch_gold",
-    "scratch_wild",
-    "pick3_high",
-    "pick4_high",
-    "mega_high",
-    "scratch_platinum",
-    "mega_salon",
-    "scratch_diamond",
+    "pick3", "pick4", "mega", "scratch_gold", "scratch_wild", "pick3_high", "pick4_high", "mega_high",
+    "scratch_platinum", "mega_salon", "scratch_diamond",
 ]
 
 
@@ -146,213 +101,222 @@ class TicketResult:
     draw: list[int]
     win: int
     reason: str
-    symbols: list[str] | None = None
-
-
-def lottery_tier_scale(tier_id: str | None) -> float:
-    """Stake-tier multiplier applied to ticket price and fixed prize tables."""
-    if not tier_id:
-        return 1.0
-    return float(get_tier_payout_boost(tier_id))
+    layout: dict[str, Any] = field(default_factory=dict)
 
 
 def scaled_ticket_price(base_price: int, tier_id: str | None = None) -> int:
-    scale = lottery_tier_scale(tier_id)
-    return max(1, round_half_up(base_price * scale))
-
-
-def scale_fixed_prize(prize: int, tier_id: str | None = None) -> int:
-    if prize <= 0:
-        return 0
-    return max(0, round_half_up(prize * lottery_tier_scale(tier_id)))
+    return max(1, round_half_up(base_price * (get_tier_payout_boost(tier_id) if tier_id else 1)))
 
 
 def ticket_kind(ticket_id: str) -> str:
     return str(TICKET_TYPES[ticket_id]["kind"])
 
 
-def _draw_digits(n: int) -> list[int]:
-    return [SECURE_RANDOM.randint(0, 9) for _ in range(n)]
-
-
-def _parse_digits(raw: str, n: int) -> list[int] | None:
-    cleaned = "".join(ch for ch in raw.strip() if ch in "0123456789")
-    if len(cleaned) != n:
-        return None
-    return [int(ch) for ch in cleaned]
+# Digit draws
 
 
 def quick_pick_digits(n: int) -> list[int]:
-    return _draw_digits(n)
+    return [SECURE_RANDOM.randint(0, 9) for _ in range(n)]
 
 
-def quick_pick_mega(
-    ball_max: int = MEGA_BALL_MAX,
-    mega_max: int = MEGA_POWERBALL_MAX,
-    balls: int = MEGA_BALLS,
-) -> tuple[list[int], int]:
-    chosen: list[int] = []
-    while len(chosen) < balls:
-        n = SECURE_RANDOM.randint(1, ball_max)
-        if n not in chosen:
-            chosen.append(n)
-    chosen.sort()
-    mega = SECURE_RANDOM.randint(1, mega_max)
-    return chosen, mega
+def parse_pick_input(raw: str, digits: int) -> list[int] | None:
+    cleaned = [int(ch) for ch in raw if ch in "0123456789"]
+    return cleaned if len(cleaned) == digits else None
 
 
-def validate_mega_picks(
-    balls: list[int],
-    powerball: int,
-    *,
-    ball_max: int = MEGA_BALL_MAX,
-    mega_max: int = MEGA_POWERBALL_MAX,
-    count: int = MEGA_BALLS,
-) -> str | None:
+def box_ways(digits: list[int]) -> int:
+    """How many different orders a set of digits can come out in."""
+    ways = math.factorial(len(digits))
+    for count in Counter(digits).values():
+        ways //= math.factorial(count)
+    return ways
+
+
+def plays_for(digits: list[int]) -> list[str]:
+    """Digits that are all the same have only one order, so they can only be played straight."""
+    return list(PLAYS) if box_ways(digits) > 1 else ["straight"]
+
+
+def digit_pays(digits: list[int], play: str = "straight") -> tuple[int, int]:
+    """For-one payouts of a set of digits under a play: (exact order, any other order)."""
+    straight = _STRAIGHT[len(digits)]
+    box = _BOX[len(digits)].get(box_ways(digits), 0)
+    if play == "box" and box:
+        return box, box
+    if play == "split" and box:
+        return (straight + box) // 2, box // 2
+    return straight, 0
+
+
+def score_digits(picks: list[int], draw: list[int], price: int, *, ticket_id: str, play: str = "straight") -> TicketResult:
+    name = TICKET_TYPES[ticket_id]["name"]
+    exact_pays, box_pays = digit_pays(picks, play)
+    exact = picks == draw
+    win = price * (exact_pays if exact else box_pays if sorted(picks) == sorted(draw) else 0)
+    shown = " ".join(map(str, draw))
+    order = "in order" if exact and play != "box" else "in any order"
+    reason = f"{name}: {shown} {order} pays ${win:,}" if win else f"{name}: drew {shown}"
+    return TicketResult(ticket_id, name, price, picks, draw, win, reason)
+
+
+def resolve_pick3(picks: list[int], price: int = 2, *, ticket_id: str = "pick3", play: str = "straight") -> TicketResult:
+    return score_digits(picks, quick_pick_digits(3), price, ticket_id=ticket_id, play=play)
+
+
+def resolve_pick4(picks: list[int], price: int = 2, *, ticket_id: str = "pick4", play: str = "straight") -> TicketResult:
+    return score_digits(picks, quick_pick_digits(4), price, ticket_id=ticket_id, play=play)
+
+
+# Mega
+
+
+def draw_mega() -> tuple[list[int], int]:
+    return SECURE_RANDOM.sample(range(1, MEGA_BALL_MAX + 1), MEGA_BALLS), SECURE_RANDOM.randint(1, MEGA_POWERBALL_MAX)
+
+
+def quick_pick_mega() -> tuple[list[int], int]:
+    balls, mega = draw_mega()
+    return sorted(balls), mega
+
+
+def validate_mega_picks(balls: list[int], powerball: int) -> str | None:
     """Return an error message if picks are invalid, else None."""
-    if len(balls) != count or len(set(balls)) != count:
-        return f"Need exactly {count} unique lucky numbers from 1–{ball_max}."
-    if any(isinstance(b, bool) or not isinstance(b, int) or b < 1 or b > ball_max for b in balls):
-        return f"Lucky numbers must be between 1 and {ball_max}."
-    if isinstance(powerball, bool) or not isinstance(powerball, int) or powerball < 1 or powerball > mega_max:
-        return f"Powerball must be between 1 and {mega_max}."
+    if len(balls) != MEGA_BALLS or len(set(balls)) != MEGA_BALLS:
+        return f"Pick {MEGA_BALLS} different numbers from 1 to {MEGA_BALL_MAX}."
+    if any(isinstance(b, bool) or not isinstance(b, int) or not 1 <= b <= MEGA_BALL_MAX for b in balls):
+        return f"Numbers run from 1 to {MEGA_BALL_MAX}."
+    if isinstance(powerball, bool) or not isinstance(powerball, int) or not 1 <= powerball <= MEGA_POWERBALL_MAX:
+        return f"Pick a Megaball from 1 to {MEGA_POWERBALL_MAX}."
     return None
 
 
-def resolve_pick3(picks: list[int], price: int = 2, *, ticket_id: str = "pick3") -> TicketResult:
-    meta = TICKET_TYPES[ticket_id]
-    draw = _draw_digits(3)
-    if picks == draw:
-        win = price * 500
-        reason = f"Straight hit {' '.join(map(str, draw))} — {win:,} chips!"
-    elif sorted(picks) == sorted(draw):
-        win = price * 80
-        reason = f"Box hit {' '.join(map(str, draw))} — {win:,} chips!"
-    else:
-        win = 0
-        reason = f"Draw {' '.join(map(str, draw))} — no match."
-    return TicketResult(ticket_id, str(meta["name"]), price, picks, draw, win, reason)
+def mega_prize(ticket_id: str, price: int, matched: int, mega_hit: bool, jackpot: int = JACKPOT_START) -> int:
+    """Prize for a match on a ticket of this type at this price."""
+    ticket = TICKET_TYPES[ticket_id]
+    table = jackpot if matched == MEGA_BALLS and mega_hit else MEGA_PRIZES.get((matched, mega_hit), 0)
+    return round_half_up(table * ticket["prize_mult"] * price / ticket["price"])
 
 
-def resolve_pick4(picks: list[int], price: int = 2, *, ticket_id: str = "pick4") -> TicketResult:
-    meta = TICKET_TYPES[ticket_id]
-    draw = _draw_digits(4)
-    if picks == draw:
-        win = price * 5000
-        reason = f"Straight hit {' '.join(map(str, draw))} — {win:,} chips!"
-    elif sorted(picks) == sorted(draw):
-        win = price * 200
-        reason = f"Box hit {' '.join(map(str, draw))} — {win:,} chips!"
-    else:
-        win = 0
-        reason = f"Draw {' '.join(map(str, draw))} — no match."
-    return TicketResult(ticket_id, str(meta["name"]), price, picks, draw, win, reason)
+def score_mega(
+    balls: list[int], mega: int, draw: tuple[list[int], int], price: int, *, ticket_id: str, jackpot: int = JACKPOT_START
+) -> TicketResult:
+    name = TICKET_TYPES[ticket_id]["name"]
+    matched = len(set(balls) & set(draw[0]))
+    mega_hit = mega == draw[1]
+    win = mega_prize(ticket_id, price, matched, mega_hit, jackpot)
+    hit = f"{matched} of 5{' and the Megaball' if mega_hit else ''}"
+    reason = f"{name}: {hit} pays ${win:,}" if win else f"{name}: matched {hit}"
+    return TicketResult(ticket_id, name, price, [*balls, mega], [*draw[0], draw[1]], win, reason)
 
 
 def resolve_mega(
-    balls: list[int],
-    mega: int,
-    price: int = 5,
-    *,
-    ticket_id: str = "mega",
-    tier_id: str | None = None,
+    balls: list[int], mega: int, price: int = 5, *, ticket_id: str = "mega", jackpot: int = JACKPOT_START
 ) -> TicketResult:
-    meta = TICKET_TYPES[ticket_id]
-    ball_max = int(meta.get("ball_max", MEGA_BALL_MAX))
-    mega_max = int(meta.get("mega_max", MEGA_POWERBALL_MAX))
-    prize_mult = int(meta.get("prize_mult", 1))
-    draw_balls, draw_mega = quick_pick_mega(ball_max=ball_max, mega_max=mega_max)
-    matched = len(set(balls) & set(draw_balls))
-    mega_hit = mega == draw_mega
-    base_win = _BASE_MEGA_TABLE.get((matched, mega_hit), 0)
-    win = scale_fixed_prize(base_win * prize_mult, tier_id)
-    picks = [*balls, mega]
-    draw = [*draw_balls, draw_mega]
-    pb_label = "Powerball"
-    if win:
-        reason = (
-            f"{matched}/5 + {pb_label} {'hit' if mega_hit else 'miss'} — {win:,} chips!"
-        )
+    return score_mega(balls, mega, draw_mega(), price, ticket_id=ticket_id, jackpot=jackpot)
+
+
+def is_jackpot(result: TicketResult) -> bool:
+    return ticket_kind(result.ticket_id) == "mega" and sorted(result.player_picks[:-1]) == sorted(result.draw[:-1]) and result.player_picks[-1] == result.draw[-1]
+
+
+def current_jackpot(session: PlayerSession) -> int:
+    saved = session.progressive_pools.get(JACKPOT_POOL, JACKPOT_START)
+    return min(JACKPOT_CAP, max(JACKPOT_START, int(saved)))
+
+
+def roll_jackpot(session: PlayerSession, *, won: bool) -> int:
+    """After a draw the jackpot grows, unless it was won here or by a ticket holder elsewhere."""
+    if won or SECURE_RANDOM.randint(1, JACKPOT_RESET_ONE_IN) == 1:
+        jackpot = JACKPOT_START
     else:
-        reason = (
-            f"{matched}/5 + {pb_label} {'hit' if mega_hit else 'miss'} — no prize."
-        )
-    return TicketResult(ticket_id, str(meta["name"]), price, picks, draw, win, reason)
+        jackpot = min(JACKPOT_CAP, current_jackpot(session) + SECURE_RANDOM.randint(*JACKPOT_GROWTH))
+    session.progressive_pools[JACKPOT_POOL] = jackpot
+    return jackpot
 
 
-_SCRATCH_TIERS = {
+# Scratch tickets
+
+PRINT_RUN = 1_000_000
+
+# (tickets in a run of a million, prize as a multiple of the price) for each game.
+SCRATCH_PRIZES: dict[str, list[tuple[int, int]]] = {
     "scratch_gold": [
-        (0.55, 0),
-        (0.25, 5),
-        (0.12, 15),
-        (0.05, 50),
-        (0.025, 200),
-        (0.004, 1000),
-        (0.001, 5000),
+        (15, 2000), (80, 400), (500, 100), (3_500, 20), (10_000, 10), (20_000, 4), (74_000, 2), (130_000, 1),
     ],
     "scratch_wild": [
-        (0.50, 0),
-        (0.25, 10),
-        (0.14, 40),
-        (0.07, 150),
-        (0.03, 750),
-        (0.008, 5000),
-        (0.002, 25000),
+        (8, 2500), (50, 500), (350, 100), (2_800, 25), (8_000, 10), (18_000, 5), (30_000, 3), (70_000, 2), (120_000, 1),
     ],
     "scratch_platinum": [
-        (0.48, 0),
-        (0.24, 50),
-        (0.15, 200),
-        (0.08, 1000),
-        (0.035, 5000),
-        (0.012, 25000),
-        (0.003, 100000),
+        (12, 2000), (36, 1000), (180, 200), (900, 50), (3_500, 20), (10_500, 10), (31_000, 4), (80_000, 2), (110_000, 1),
     ],
     "scratch_diamond": [
-        (0.45, 0),
-        (0.25, 250),
-        (0.16, 1000),
-        (0.08, 5000),
-        (0.04, 25000),
-        (0.015, 100000),
-        (0.005, 500000),
+        (16, 2000), (95, 400), (700, 80), (4_000, 20), (11_000, 10), (37_000, 4), (85_000, 2), (106_000, 1),
     ],
 }
 
 
-def _scratch_prize(tiers: list[tuple[float, int]]) -> int:
-    roll = SECURE_RANDOM.random()
-    acc = 0.0
-    for weight, prize in tiers:
-        acc += weight
-        if roll <= acc:
+def scratch_prize(rows: list[tuple[int, int]], roll: int | None = None) -> int:
+    """Prize multiple for a roll against (weight, prize) rows. What the rows do not cover loses."""
+    if roll is None:
+        roll = SECURE_RANDOM.randrange(PRINT_RUN)
+    up_to = 0
+    for weight, prize in rows:
+        up_to += weight
+        if roll < up_to:
             return prize
     return 0
 
 
-def resolve_scratcher(
-    ticket_id: str,
-    *,
-    tier_id: str | None = None,
-    price: int | None = None,
-) -> TicketResult:
-    meta = TICKET_TYPES[ticket_id]
-    charged = (
-        price
-        if price is not None
-        else scaled_ticket_price(int(meta["price"]), tier_id)
-    )
-    tiers = _SCRATCH_TIERS[ticket_id]
-    prize = scale_fixed_prize(_scratch_prize(tiers), tier_id)
-    symbols = [SECURE_RANDOM.choice(["★", "7", "💎", "$", "🍀", "X"]) for _ in range(3)]
-    if prize > 0:
-        reason = f"Scratch [{' '.join(symbols)}] — win {prize:,} chips!"
-    else:
-        reason = f"Scratch [{' '.join(symbols)}] — no prize."
-    return TicketResult(
-        ticket_id, str(meta["name"]), charged, [], [], prize, reason, symbols=symbols
-    )
+def _match3(multiple: int, amounts: list[int]) -> dict[str, Any]:
+    pool = [a for a in amounts if a != multiple for _ in range(2)]
+    SECURE_RANDOM.shuffle(pool)
+    cells = [*([multiple] * 3 if multiple else []), *pool][:9]
+    SECURE_RANDOM.shuffle(cells)
+    return {"cells": cells}
 
 
-def parse_pick_input(raw: str, digits: int) -> list[int] | None:
-    return _parse_digits(raw, digits)
+def _beat(multiple: int, amounts: list[int]) -> dict[str, Any]:
+    winner = SECURE_RANDOM.randrange(4) if multiple else -1
+    hands = []
+    for i in range(4):
+        low, high = sorted(SECURE_RANDOM.sample(range(2, 15), 2))
+        house, yours = (low, high) if i == winner else (high, low)
+        hands.append({"house": house, "yours": yours, "amount": multiple if i == winner else SECURE_RANDOM.choice(amounts)})
+    return {"hands": hands}
+
+
+def _numbers(multiple: int, amounts: list[int], winners: int = 2, spots: int = 10) -> dict[str, Any]:
+    drawn = SECURE_RANDOM.sample(range(1, 41), winners + spots)
+    winning = drawn[:winners]
+    yours = [{"n": n, "amount": SECURE_RANDOM.choice(amounts)} for n in drawn[winners:]]
+    if multiple:
+        yours[SECURE_RANDOM.randrange(spots)] = {"n": SECURE_RANDOM.choice(winning), "amount": multiple}
+    return {"winning": winning, "yours": yours}
+
+
+def _bonus(multiple: int, amounts: list[int]) -> dict[str, Any]:
+    bonus = SECURE_RANDOM.choice([b for b in (1, 1, 1, 2, 2, 5, 10) if not multiple or multiple / b in amounts])
+    return {**_numbers(multiple // bonus, amounts, winners=3, spots=8), "bonus": bonus}
+
+
+_LAYOUTS = {"match3": _match3, "beat": _beat, "numbers": _numbers, "bonus": _bonus}
+
+
+def read_scratch_ticket(layout: dict[str, Any]) -> int:
+    """Read a scratched ticket the way a clerk would: the multiple of the price it shows."""
+    if "cells" in layout:
+        return next((amount for amount, count in Counter(layout["cells"]).items() if count == 3), 0)
+    if "hands" in layout:
+        return sum(h["amount"] for h in layout["hands"] if h["yours"] > h["house"])
+    return sum(s["amount"] for s in layout["yours"] if s["n"] in layout["winning"]) * layout.get("bonus", 1)
+
+
+def resolve_scratcher(ticket_id: str, *, tier_id: str | None = None, price: int | None = None) -> TicketResult:
+    ticket = TICKET_TYPES[ticket_id]
+    charged = price if price is not None else scaled_ticket_price(ticket["price"], tier_id)
+    rows = SCRATCH_PRIZES[ticket_id]
+    multiple = scratch_prize(rows)
+    win = multiple * charged
+    layout = _LAYOUTS[ticket["game"]](multiple, [m for _, m in rows])
+    reason = f"{ticket['name']} pays ${win:,}" if win else f"{ticket['name']}: no prize"
+    return TicketResult(ticket_id, ticket["name"], charged, [], [], win, reason, layout)

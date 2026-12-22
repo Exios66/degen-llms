@@ -11,7 +11,10 @@ from mandalay_bay.guest_directory import (
     sign_guest_directory,
 )
 from mandalay_bay.hotel import (
+    EXTRA_NIGHT_FEE,
     ROOM_RANK,
+    ROOM_TYPES,
+    book_stay,
     checkout_stay,
     ensure_hotel,
     express_checkout,
@@ -19,9 +22,12 @@ from mandalay_bay.hotel import (
     find_reservation,
     find_reservation_at_desk,
     get_room_type,
+    has_booking,
     hallway_choice,
     is_net_positive,
     late_checkout,
+    nights_text,
+    quote_stay,
     reservation_hint,
     reset_hallway,
     review_folio,
@@ -29,7 +35,7 @@ from mandalay_bay.hotel import (
     upgrade_room,
     wake_up_call,
 )
-from mandalay_bay.resort_completion import format_completion_line, maybe_auto_sign_guest_book
+from mandalay_bay.resort_completion import claim_completion_rewards, format_completion_line, maybe_auto_sign_guest_book
 from mandalay_bay.world_cycle import report_world_cycle, reservation_access_met, settle_hotel_overdue
 from mandalay_bay.session import PlayerSession
 
@@ -43,9 +49,14 @@ def run_hotel_lobby(session: PlayerSession, ui: TerminalUI) -> None:
         report_world_cycle(session, ui)
         ui.chip_line(session.wallet.balance)
         ui.dim(format_completion_line(session))
+        reward = claim_completion_rewards(session)
+        if reward:
+            ui.success(f"Resort explorer reward: ${reward:,} in comp chips.")
         ui.print(f"Reservation: {hotel.reservation_code}")
-        ui.print(f"Room: {room['label']} ({hotel.nights_remaining} night(s))")
-        if hotel.found_reservation:
+        ui.print(f"Room: {room['label']}, {nights_text(hotel.nights_remaining)}")
+        if not has_booking(hotel):
+            ui.print("You have checked out. Clerk Carmen can book you back in.")
+        elif hotel.found_reservation:
             ui.dim(reservation_hint(hotel))
         else:
             ui.print("Locate your reservation via MGM Rewards or the front desk.")
@@ -117,11 +128,14 @@ def run_front_desk(session: PlayerSession, ui: TerminalUI) -> None:
             options.append("Skip hallway — use key to door")
         if can_access_hotel_room(session) and hotel.reached_room:
             options.append("Enter your room")
+        booked = has_booking(hotel)
+        if not booked:
+            options.append("Book a new stay")
         options.append("Settle overdue resort charges")
         rank = ROOM_RANK.get(hotel.room_type, 0)
-        if rank < ROOM_RANK["suite"]:
+        if booked and rank < ROOM_RANK["suite"]:
             options.append("Upgrade to Panorama Suite")
-        if rank < ROOM_RANK["penthouse"]:
+        if booked and rank < ROOM_RANK["penthouse"]:
             options.append("Upgrade to Chairman Penthouse")
         options.extend(
             [
@@ -165,6 +179,9 @@ def run_front_desk(session: PlayerSession, ui: TerminalUI) -> None:
             ui.print(f"Carmen: Enjoy Room {hotel.room_number}. Don't tip the minibar.")
             run_room(session, ui)
             continue
+        elif label.startswith("Book a new stay"):
+            _run_booking(session, ui)
+            continue
         elif label.startswith("Settle overdue"):
             res = settle_hotel_overdue(session)
             ui.success(res.message) if res.ok else ui.error(res.message)
@@ -197,6 +214,27 @@ def run_front_desk(session: PlayerSession, ui: TerminalUI) -> None:
             run_dining_lobby(session, ui)
             continue
         ui.pause()
+
+
+def _run_booking(session: PlayerSession, ui: TerminalUI) -> None:
+    """Pick a room and a number of nights. Nights held from the last stay come first."""
+    hotel = ensure_hotel(session)
+    ui.print(f"Held from your last stay: {nights_text(hotel.nights_remaining)}. Extra nights are ${EXTRA_NIGHT_FEE} each.")
+    kinds = list(ROOM_TYPES)
+    pick = ui.menu_choice([ROOM_TYPES[kind]["label"] for kind in kinds], title="Which room?")
+    if pick == 0:
+        return
+    kind = kinds[pick - 1]
+    labels = []
+    for nights in range(1, 8):
+        quote = quote_stay(session, kind, nights)
+        labels.append(f"{nights_text(nights)}: ${quote.total:,}" if quote.ok else f"{nights_text(nights)}: {quote.reason}")
+    nights = ui.menu_choice(labels, title="How long?")
+    if nights == 0:
+        return
+    res = book_stay(session, kind, nights)
+    ui.success(res.message) if res.ok else ui.error(res.message)
+    ui.pause()
 
 
 def run_guest_directory(session: PlayerSession, ui: TerminalUI) -> None:
@@ -283,11 +321,13 @@ def run_room(session: PlayerSession, ui: TerminalUI) -> None:
         PHONE_CALLS,
         ROOM_DECISIONS,
         ROOM_EVENTS,
+        ROOM_SERVICE_MENU,
         TV_CHANNELS,
         ensure_room_amenities,
         get_room_amenities_summary,
         make_phone_call,
         make_room_decision,
+        order_room_service,
         purchase_minibar_item,
         tune_tv_channel,
     )
@@ -299,15 +339,15 @@ def run_room(session: PlayerSession, ui: TerminalUI) -> None:
         room = get_room_type(hotel)
         ui.banner(room["label"])
         ui.chip_line(session.wallet.balance)
-        ui.print(f"Room {hotel.room_number} · Floor {hotel.floor}")
-        ui.dim(f"{hotel.nights_remaining} night(s) remaining.")
+        ui.print(f"Room {hotel.room_number}, floor {hotel.floor}")
+        ui.dim(f"{nights_text(hotel.nights_remaining)} left.")
         ui.dim(get_room_amenities_summary(hotel))
         ra = ensure_room_amenities(hotel)
         if ra.unlocked_events:
             ui.success(f"{len(ra.unlocked_events)} Vegas event(s) unlocked.")
         signed = maybe_auto_sign_guest_book(session)
         if signed:
-            ui.success(f"Every room vignette unlocked — {signed}")
+            ui.success(f"Every room story found. {signed}")
         ui.dim(format_completion_line(session))
         options = [
             "TV — aquarium channel & resort loops",
@@ -315,13 +355,14 @@ def run_room(session: PlayerSession, ui: TerminalUI) -> None:
             "Room phone — unlimited foreign calls",
             "Room decisions — balcony, DND, room service",
             "Event log — Vegas highlight reel",
+            "Room service",
         ]
         if ra.wake_up_scheduled:
             options.append("Trigger wake-up call now")
         choice = ui.menu_choice(options, title="Your room:", back_label="Back to hotel lobby")
         if choice == 0:
             return
-        if choice == 6:
+        if choice == 7:
             res = wake_up_call(session)
             ui.success(res.message)
             ui.pause()
@@ -336,6 +377,18 @@ def run_room(session: PlayerSession, ui: TerminalUI) -> None:
             _run_room_decisions(session, ui, ROOM_DECISIONS, make_room_decision)
         elif choice == 5:
             _run_room_events(ui, ra, ROOM_EVENTS)
+        elif choice == 6:
+            _run_room_service(session, ui, ROOM_SERVICE_MENU, order_room_service)
+
+
+def _run_room_service(session, ui, menu, order_fn) -> None:
+    labels = [f"{dish['label']}: ${dish['price']}" for dish in menu.values()]
+    pick = ui.menu_choice(labels, title="Room service:")
+    if pick == 0:
+        return
+    res = order_fn(session, list(menu)[pick - 1])
+    ui.success(res.message) if res.ok else ui.error(res.message)
+    ui.pause()
 
 
 def _run_room_tv(session, ui, channels, tune_fn) -> None:

@@ -1,0 +1,50 @@
+/* Odds room. */
+.odds-room { display: grid; gap: 1rem; }
+.odds-room > div { display: grid; gap: 1.1rem; }
+.odds-room section h2 { margin-top: 0; }
+.edge-list { display: grid; gap: 0.2rem; margin: 1rem 0 0; padding: 0; list-style: none; }
+.edge-row { display: grid; grid-template-columns: minmax(150px, 230px) 1fr 5.2em; align-items: center; gap: 1rem; width: 100%; min-height: 48px; padding: 0.3rem 0.8rem; border: 0; border-radius: 12px; background: none; color: var(--cream); text-align: left; cursor: pointer; }
+.edge-row:hover, .edge-row:focus-visible { background: rgba(255, 217, 138, 0.11); }
+.edge-row__name { font-weight: 650; }
+.edge-row__name small { display: block; color: var(--sand); font-size: 0.86rem; font-weight: 400; }
+.edge-row__track { display: block; height: 14px; border-left: 1px solid var(--line-strong); }
+.edge-row__track i { display: block; height: 100%; border-radius: 0 4px 4px 0; background: var(--brass); }
+.edge-row:hover .edge-row__track i { background: var(--brass-300); }
+.edge-row__value { font-weight: 700; font-variant-numeric: tabular-nums; text-align: right; }
+
+.sim__controls { display: flex; flex-wrap: wrap; align-items: end; gap: 0.8rem; margin: 1rem 0; }
+.sim__field { display: grid; gap: 0.25rem; color: var(--sand); font-size: 0.92rem; }
+.sim__field select { min-height: 46px; padding: 0.4rem 0.8rem; border: 1px solid var(--line-strong); border-radius: 12px; background: #1a0f25; color: var(--cream); font-size: 1rem; }
+.sim__facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 0.7rem; }
+.sim__facts .stat-row { display: grid; }
+.sim__facts strong { color: var(--brass-100); font-size: 1.7rem; font-variant-numeric: tabular-nums; line-height: 1.2; }
+.sim__facts span { color: var(--sand); }
+.sim__table { margin: 0.6rem 0; }
+.sim__table summary { min-height: 44px; align-content: center; color: var(--brass-300); font-weight: 600; cursor: pointer; }
+.fan { margin-top: 0.3rem; border-radius: 12px; touch-action: pan-y; }
+.fan__svg { display: block; width: 100%; height: auto; }
+.fan__svg text { fill: var(--sand); font: 500 13px var(--font-ui); font-variant-numeric: tabular-nums; }
+.fan__grid { stroke: rgba(255, 233, 196, 0.1); }
+.fan__start { stroke: var(--sand); stroke-width: 1.5; stroke-dasharray: 5 5; }
+.fan__outer { fill: var(--lagoon); opacity: 0.18; }
+.fan__inner { fill: var(--lagoon); opacity: 0.3; }
+.fan__median { fill: none; stroke: var(--lagoon-300); stroke-width: 2.5; stroke-linejoin: round; }
+.fan__hair { stroke: var(--cream); stroke-opacity: 0.4; }
+.fan__dot { fill: var(--lagoon-300); stroke: #1b1026; stroke-width: 2; }
+.fan__legend { display: flex; flex-wrap: wrap; gap: 0.3rem 1.3rem; margin-top: 1.2rem; color: var(--sand); font-size: 0.92rem; }
+.fan__legend span { display: inline-flex; align-items: center; gap: 0.5rem; }
+.fan__legend i { width: 18px; height: 11px; border-radius: 3px; background: var(--lagoon); }
+.fan__legend .is-median { height: 3px; background: var(--lagoon-300); }
+.fan__legend .is-inner { opacity: 0.5; }
+.fan__legend .is-outer { opacity: 0.22; }
+.fan__legend .is-start { height: 0; border-top: 2px dashed var(--sand); border-radius: 0; background: none; }
+.fan__readout { min-height: 3em; margin: 0.4rem 0 0; }
+.luck-table .is-win { color: var(--win); }
+.luck-table .is-loss { color: var(--loss); }
+.luck { position: relative; display: block; width: 150px; height: 14px; margin-bottom: 3px; border-radius: 7px; background: linear-gradient(90deg, transparent 33.3%, rgba(255, 233, 196, 0.22) 33.3% 66.6%, transparent 66.6%), rgba(255, 233, 196, 0.09); }
+.luck::before { content: ""; position: absolute; top: 0; bottom: 0; left: 50%; width: 1px; background: var(--sand); }
+.luck i { position: absolute; top: 1px; width: 12px; height: 12px; margin-left: -6px; border: 2px solid #1b1026; border-radius: 50%; background: var(--brass-100); }
+@media (max-width: 620px) {
+  .edge-row { grid-template-columns: 1fr auto; gap: 0.2rem 0.8rem; }
+  .edge-row__track { grid-column: 1 / -1; grid-row: 2; height: 9px; }
+}

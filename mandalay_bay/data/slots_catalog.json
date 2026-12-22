@@ -8,32 +8,32 @@
       {
         "name": "seven",
         "display": "7",
-        "weight": 1
+        "weight": 39
       },
       {
         "name": "diamond",
         "display": "💎",
-        "weight": 2
+        "weight": 52
       },
       {
         "name": "bar",
         "display": "BAR",
-        "weight": 5
+        "weight": 84
       },
       {
         "name": "bell",
         "display": "🔔",
-        "weight": 5
+        "weight": 68
       },
       {
         "name": "cherry",
         "display": "🍒",
-        "weight": 11
+        "weight": 94
       },
       {
         "name": "lemon",
         "display": "🍋",
-        "weight": 8
+        "weight": 50
       }
     ],
     "paytable": {
@@ -45,7 +45,15 @@
       "cherry|cherry": 4,
       "cherry": 1
     },
-    "tagline": "Classic three-reel floor favorite.",
+    "tagline": "The house classic. Sevens, bells and a forgiving cherry.",
+    "blankStops": {
+      "penny": 110,
+      "standard": 98,
+      "high_limit": 95,
+      "401k_contribution": 94,
+      "no_limit": 93
+    },
+    "feature": null,
     "cherryRules": true,
     "progressive": false,
     "progressivePoolId": null,
@@ -67,32 +75,32 @@
       {
         "name": "seven",
         "display": "7",
-        "weight": 1
+        "weight": 39
       },
       {
         "name": "diamond",
         "display": "💎",
-        "weight": 2
+        "weight": 52
       },
       {
         "name": "bar",
         "display": "BAR",
-        "weight": 5
+        "weight": 84
       },
       {
         "name": "bell",
         "display": "🔔",
-        "weight": 5
+        "weight": 68
       },
       {
         "name": "cherry",
         "display": "🍒",
-        "weight": 11
+        "weight": 94
       },
       {
         "name": "lemon",
         "display": "🍋",
-        "weight": 8
+        "weight": 50
       }
     ],
     "paytable": {
@@ -104,7 +112,15 @@
       "cherry|cherry": 4,
       "cherry": 1
     },
-    "tagline": "High-limit room — same reels, bigger bets.",
+    "tagline": "The same honest reels as Fortune, cut for bigger bets.",
+    "blankStops": {
+      "penny": 110,
+      "standard": 98,
+      "high_limit": 95,
+      "401k_contribution": 94,
+      "no_limit": 93
+    },
+    "feature": null,
     "cherryRules": true,
     "progressive": false,
     "progressivePoolId": null,
@@ -126,45 +142,54 @@
       {
         "name": "megabuck",
         "display": "💵",
-        "weight": 2
+        "weight": 3
       },
       {
         "name": "seven",
         "display": "7",
-        "weight": 2
+        "weight": 43
       },
       {
         "name": "bar",
         "display": "BAR",
-        "weight": 5
+        "weight": 75
       },
       {
         "name": "bell",
         "display": "🔔",
-        "weight": 5
+        "weight": 82
       },
       {
         "name": "cherry",
         "display": "🍒",
-        "weight": 10
+        "weight": 87
       },
       {
         "name": "lemon",
         "display": "🍋",
-        "weight": 8
+        "weight": 50
       }
     ],
     "paytable": {
+      "megabuck|megabuck|megabuck": 1000,
       "seven|seven|seven": 200,
       "bar|bar|bar": 50,
       "bell|bell|bell": 40,
       "cherry|cherry|cherry": 25,
-      "cherry|cherry": 5,
-      "cherry": 1,
       "megabuck|megabuck": 25,
-      "megabuck": 3
+      "cherry|cherry": 5,
+      "megabuck": 3,
+      "cherry": 1
     },
-    "tagline": "Wide-area progressive — max bet qualifies for the jackpot.",
+    "tagline": "The big one. Three megabucks at the qualifying bet take the pool.",
+    "blankStops": {
+      "penny": 184,
+      "standard": 164,
+      "high_limit": 153,
+      "401k_contribution": 150,
+      "no_limit": 149
+    },
+    "feature": null,
     "cherryRules": true,
     "progressive": true,
     "progressivePoolId": "megabucks",
@@ -186,32 +211,37 @@
       {
         "name": "wheel",
         "display": "🎡",
-        "weight": 1
+        "weight": 24
       },
       {
         "name": "diamond",
         "display": "💎",
-        "weight": 2
+        "weight": 35
       },
       {
         "name": "bar",
         "display": "BAR",
-        "weight": 5
+        "weight": 56
       },
       {
         "name": "bell",
         "display": "🔔",
-        "weight": 5
+        "weight": 66
       },
       {
         "name": "cherry",
         "display": "🍒",
-        "weight": 11
+        "weight": 79
       },
       {
         "name": "lemon",
         "display": "🍋",
-        "weight": 8
+        "weight": 20
+      },
+      {
+        "name": "spin",
+        "display": "SPIN",
+        "weight": 110
       }
     ],
     "paytable": {
@@ -223,7 +253,45 @@
       "cherry|cherry": 5,
       "cherry": 1
     },
-    "tagline": "Spin the wheel for bonus-sized wins.",
+    "tagline": "Three SPIN symbols send you up to the wheel.",
+    "blankStops": {
+      "penny": 113,
+      "standard": 101,
+      "high_limit": 98,
+      "401k_contribution": 97,
+      "no_limit": 96
+    },
+    "feature": {
+      "kind": "wheel",
+      "name": "The Wheel",
+      "key": "spin|spin|spin",
+      "segments": [
+        150,
+        8,
+        20,
+        12,
+        40,
+        6,
+        15,
+        10,
+        75,
+        8,
+        25,
+        12,
+        30,
+        6,
+        15,
+        20,
+        50,
+        8,
+        15,
+        12,
+        30,
+        10,
+        15,
+        8
+      ]
+    },
     "cherryRules": true,
     "progressive": false,
     "progressivePoolId": null,
@@ -245,32 +313,32 @@
       {
         "name": "seven",
         "display": "7",
-        "weight": 3
+        "weight": 30
       },
       {
         "name": "bar",
         "display": "BAR",
-        "weight": 6
+        "weight": 69
       },
       {
         "name": "bell",
         "display": "🔔",
-        "weight": 5
+        "weight": 85
       },
       {
         "name": "cherry",
         "display": "🍒",
-        "weight": 12
+        "weight": 84
       },
       {
         "name": "lemon",
         "display": "🍋",
-        "weight": 8
+        "weight": 50
       },
       {
         "name": "diamond",
         "display": "💎",
-        "weight": 2
+        "weight": 52
       }
     ],
     "paytable": {
@@ -282,7 +350,15 @@
       "cherry|cherry": 7,
       "cherry": 1
     },
-    "tagline": "Flaming sevens with sizzling top-line pays.",
+    "tagline": "Three flaming sevens pay 400 times your bet.",
+    "blankStops": {
+      "penny": 127,
+      "standard": 115,
+      "high_limit": 112,
+      "401k_contribution": 111,
+      "no_limit": 110
+    },
+    "feature": null,
     "cherryRules": true,
     "progressive": false,
     "progressivePoolId": null,
@@ -304,32 +380,37 @@
       {
         "name": "buffalo",
         "display": "🦬",
-        "weight": 6
+        "weight": 22
       },
       {
         "name": "gold",
         "display": "🥇",
-        "weight": 6
+        "weight": 35
       },
       {
         "name": "sunset",
         "display": "🌅",
-        "weight": 6
+        "weight": 47
       },
       {
         "name": "eagle",
         "display": "🦅",
-        "weight": 7
+        "weight": 55
       },
       {
         "name": "ace",
         "display": "A",
-        "weight": 8
+        "weight": 52
       },
       {
         "name": "king",
         "display": "K",
-        "weight": 9
+        "weight": 113
+      },
+      {
+        "name": "freecoin",
+        "display": "🪙",
+        "weight": 110
       }
     ],
     "paytable": {
@@ -339,9 +420,26 @@
       "eagle|eagle|eagle": 50,
       "ace|ace|ace": 25,
       "buffalo|buffalo": 10,
-      "ace|ace": 5
+      "ace|ace": 5,
+      "king|king": 3,
+      "king": 1
     },
-    "tagline": "Stampede the reels for gold-coin bonuses.",
+    "tagline": "Three gold coins start ten free games, with every win paid four times over.",
+    "blankStops": {
+      "penny": 71,
+      "standard": 61,
+      "high_limit": 58,
+      "401k_contribution": 57,
+      "no_limit": 56
+    },
+    "feature": {
+      "kind": "freeGames",
+      "name": "Free Games",
+      "key": "freecoin|freecoin|freecoin",
+      "games": 10,
+      "multiplier": 4,
+      "atLeast": 10
+    },
     "cherryRules": false,
     "progressive": false,
     "progressivePoolId": null,
@@ -363,32 +461,32 @@
       {
         "name": "crown",
         "display": "👑",
-        "weight": 2
+        "weight": 5
       },
       {
         "name": "diamond",
         "display": "💎",
-        "weight": 3
+        "weight": 52
       },
       {
         "name": "bar",
         "display": "BAR",
-        "weight": 6
+        "weight": 70
       },
       {
         "name": "bell",
         "display": "🔔",
-        "weight": 6
+        "weight": 82
       },
       {
         "name": "cherry",
         "display": "🍒",
-        "weight": 12
+        "weight": 81
       },
       {
         "name": "lemon",
         "display": "🍋",
-        "weight": 8
+        "weight": 50
       }
     ],
     "paytable": {
@@ -400,7 +498,15 @@
       "cherry|cherry": 7,
       "cherry": 1
     },
-    "tagline": "Linked progressive with European elegance.",
+    "tagline": "Riviera manners, and a jackpot shared with Super Spin.",
+    "blankStops": {
+      "penny": 174,
+      "standard": 162,
+      "high_limit": 150,
+      "401k_contribution": 146,
+      "no_limit": 145
+    },
+    "feature": null,
     "cherryRules": true,
     "progressive": true,
     "progressivePoolId": "mandalay_linked",
@@ -422,35 +528,36 @@
       {
         "name": "star",
         "display": "⭐",
-        "weight": 2
+        "weight": 5
       },
       {
         "name": "seven",
         "display": "7",
-        "weight": 3
+        "weight": 42
       },
       {
         "name": "bar",
         "display": "BAR",
-        "weight": 5
+        "weight": 71
       },
       {
         "name": "bell",
         "display": "🔔",
-        "weight": 6
+        "weight": 83
       },
       {
         "name": "cherry",
         "display": "🍒",
-        "weight": 12
+        "weight": 87
       },
       {
         "name": "lemon",
         "display": "🍋",
-        "weight": 8
+        "weight": 50
       }
     ],
     "paytable": {
+      "star|star|star": 500,
       "seven|seven|seven": 225,
       "bar|bar|bar": 60,
       "bell|bell|bell": 40,
@@ -458,7 +565,15 @@
       "cherry|cherry": 5,
       "cherry": 1
     },
-    "tagline": "Linked progressive — three stars trigger the jackpot.",
+    "tagline": "Three stars take the jackpot it shares with Monte Carlo.",
+    "blankStops": {
+      "penny": 179,
+      "standard": 166,
+      "high_limit": 154,
+      "401k_contribution": 151,
+      "no_limit": 150
+    },
+    "feature": null,
     "cherryRules": true,
     "progressive": true,
     "progressivePoolId": "mandalay_linked",
@@ -480,27 +595,27 @@
       {
         "name": "seven",
         "display": "7",
-        "weight": 2
+        "weight": 45
       },
       {
         "name": "bar",
         "display": "BAR",
-        "weight": 5
+        "weight": 70
       },
       {
         "name": "bell",
         "display": "🔔",
-        "weight": 5
+        "weight": 92
       },
       {
         "name": "cherry",
         "display": "🍒",
-        "weight": 11
+        "weight": 90
       },
       {
         "name": "lemon",
         "display": "🍋",
-        "weight": 8
+        "weight": 50
       }
     ],
     "paytable": {
@@ -511,7 +626,15 @@
       "cherry|cherry": 5,
       "cherry": 1
     },
-    "tagline": "Red-hot triple sevens on every spin.",
+    "tagline": "Red sevens, triple bars, nothing to read. Just pull.",
+    "blankStops": {
+      "penny": 150,
+      "standard": 138,
+      "high_limit": 135,
+      "401k_contribution": 134,
+      "no_limit": 133
+    },
+    "feature": null,
     "cherryRules": true,
     "progressive": false,
     "progressivePoolId": null,
@@ -533,32 +656,32 @@
       {
         "name": "jackpot",
         "display": "JP",
-        "weight": 3
+        "weight": 22
       },
       {
         "name": "seven",
         "display": "7",
-        "weight": 3
+        "weight": 41
       },
       {
         "name": "bar",
         "display": "BAR",
-        "weight": 5
+        "weight": 66
       },
       {
         "name": "bell",
         "display": "🔔",
-        "weight": 6
+        "weight": 77
       },
       {
         "name": "cherry",
         "display": "🍒",
-        "weight": 10
+        "weight": 87
       },
       {
         "name": "lemon",
         "display": "🍋",
-        "weight": 8
+        "weight": 50
       }
     ],
     "paytable": {
@@ -567,11 +690,19 @@
       "bar|bar|bar": 60,
       "bell|bell|bell": 40,
       "cherry|cherry|cherry": 25,
+      "jackpot|jackpot": 25,
       "cherry|cherry": 5,
-      "cherry": 1,
-      "jackpot|jackpot": 25
+      "cherry": 1
     },
-    "tagline": "Two-tier jackpots with blazing top symbols.",
+    "tagline": "Two jackpot symbols pay 25 times your bet. Three pay 500.",
+    "blankStops": {
+      "penny": 156,
+      "standard": 143,
+      "high_limit": 140,
+      "401k_contribution": 139,
+      "no_limit": 138
+    },
+    "feature": null,
     "cherryRules": true,
     "progressive": false,
     "progressivePoolId": null,
@@ -593,32 +724,37 @@
       {
         "name": "ghost",
         "display": "👻",
-        "weight": 4
+        "weight": 23
       },
       {
         "name": "mummy",
         "display": "🧟",
-        "weight": 5
+        "weight": 36
       },
       {
         "name": "yeti",
         "display": "❄️",
-        "weight": 5
+        "weight": 42
       },
       {
         "name": "moon",
         "display": "🌙",
-        "weight": 6
+        "weight": 52
       },
       {
         "name": "skull",
         "display": "💀",
-        "weight": 7
+        "weight": 46
       },
       {
         "name": "bat",
         "display": "🦇",
-        "weight": 8
+        "weight": 94
+      },
+      {
+        "name": "cauldron",
+        "display": "🫕",
+        "weight": 110
       }
     ],
     "paytable": {
@@ -629,9 +765,38 @@
       "skull|skull|skull": 40,
       "ghost|ghost": 12,
       "skull|skull": 5,
-      "bat|bat": 5
+      "bat|bat": 5,
+      "bat": 1
     },
-    "tagline": "Mo Mummy, Yo Yeti, and Go Ghost bonus features.",
+    "tagline": "Three cauldrons open the cellar: nine jars, and you lift three lids.",
+    "blankStops": {
+      "penny": 99,
+      "standard": 86,
+      "high_limit": 83,
+      "401k_contribution": 82,
+      "no_limit": 81
+    },
+    "feature": {
+      "kind": "pick",
+      "name": "The Cellar",
+      "key": "cauldron|cauldron|cauldron",
+      "rounds": [
+        {
+          "picks": 3,
+          "prizes": [
+            2,
+            3,
+            4,
+            4,
+            5,
+            6,
+            8,
+            13,
+            30
+          ]
+        }
+      ]
+    },
     "cherryRules": false,
     "progressive": false,
     "progressivePoolId": null,
@@ -646,39 +811,44 @@
   },
   {
     "id": "wizard_of_oz",
-    "name": "Wizard of Oz — I'll Get You My Pretty",
+    "name": "Wizard of Oz: I'll Get You, My Pretty",
     "minBet": 1,
     "maxBet": 25,
     "symbols": [
       {
         "name": "witch",
         "display": "🧙",
-        "weight": 4
+        "weight": 24
       },
       {
         "name": "slipper",
         "display": "👠",
-        "weight": 5
+        "weight": 25
       },
       {
         "name": "emerald",
         "display": "💚",
-        "weight": 5
+        "weight": 39
       },
       {
         "name": "tin",
         "display": "🤖",
-        "weight": 6
+        "weight": 52
       },
       {
         "name": "lion",
         "display": "🦁",
-        "weight": 7
+        "weight": 61
       },
       {
         "name": "scarecrow",
         "display": "🌾",
-        "weight": 8
+        "weight": 113
+      },
+      {
+        "name": "balloon",
+        "display": "🎈",
+        "weight": 110
       }
     ],
     "paytable": {
@@ -687,9 +857,54 @@
       "emerald|emerald|emerald": 125,
       "tin|tin|tin": 60,
       "lion|lion|lion": 40,
-      "slipper|slipper": 12
+      "slipper|slipper": 12,
+      "scarecrow|scarecrow": 3,
+      "scarecrow": 1
     },
-    "tagline": "Follow the yellow-brick road to Hold & Spin bonuses.",
+    "tagline": "Three balloons start Hold and Spin. Every coin that lands stays.",
+    "blankStops": {
+      "penny": 76,
+      "standard": 63,
+      "high_limit": 60,
+      "401k_contribution": 59,
+      "no_limit": 58
+    },
+    "feature": {
+      "kind": "holdSpin",
+      "name": "Hold and Spin",
+      "key": "balloon|balloon|balloon",
+      "cells": 15,
+      "start": 3,
+      "respins": 3,
+      "landChance": 6,
+      "full": 500,
+      "coins": [
+        {
+          "pays": 1,
+          "weight": 40
+        },
+        {
+          "pays": 2,
+          "weight": 25
+        },
+        {
+          "pays": 3,
+          "weight": 15
+        },
+        {
+          "pays": 5,
+          "weight": 12
+        },
+        {
+          "pays": 10,
+          "weight": 6
+        },
+        {
+          "pays": 25,
+          "weight": 2
+        }
+      ]
+    },
     "cherryRules": false,
     "progressive": false,
     "progressivePoolId": null,
@@ -711,32 +926,32 @@
       {
         "name": "guardian",
         "display": "🐉",
-        "weight": 4
+        "weight": 27
       },
       {
         "name": "emerald",
         "display": "💚",
-        "weight": 5
+        "weight": 30
       },
       {
         "name": "shield",
         "display": "🛡️",
-        "weight": 5
+        "weight": 50
       },
       {
         "name": "sword",
         "display": "⚔️",
-        "weight": 6
+        "weight": 61
       },
       {
         "name": "gem",
         "display": "💎",
-        "weight": 7
+        "weight": 72
       },
       {
         "name": "coin",
         "display": "🪙",
-        "weight": 8
+        "weight": 131
       }
     ],
     "paytable": {
@@ -745,9 +960,19 @@
       "shield|shield|shield": 100,
       "sword|sword|sword": 60,
       "gem|gem|gem": 40,
-      "emerald|emerald": 12
+      "emerald|emerald": 12,
+      "coin|coin": 3,
+      "coin": 1
     },
-    "tagline": "Defend the emerald vault for guardian jackpots.",
+    "tagline": "The dragon guards the vault. Three of him pay 450 times your bet.",
+    "blankStops": {
+      "penny": 127,
+      "standard": 114,
+      "high_limit": 110,
+      "401k_contribution": 109,
+      "no_limit": 108
+    },
+    "feature": null,
     "cherryRules": false,
     "progressive": false,
     "progressivePoolId": null,
@@ -762,53 +987,107 @@
   },
   {
     "id": "tiger_and_dragon",
-    "name": "Tiger and Dragon — Super Bonus",
+    "name": "Tiger and Dragon: Super Bonus",
     "minBet": 1,
     "maxBet": 50,
     "symbols": [
       {
         "name": "tiger",
         "display": "🐯",
-        "weight": 4
+        "weight": 27
       },
       {
         "name": "dragon",
         "display": "🐲",
-        "weight": 4
+        "weight": 27
       },
       {
         "name": "pearl",
         "display": "🔮",
-        "weight": 5
+        "weight": 42
       },
       {
         "name": "fan",
         "display": "🪭",
-        "weight": 6
+        "weight": 44
       },
       {
         "name": "coin",
         "display": "🪙",
-        "weight": 7
+        "weight": 45
       },
       {
         "name": "lantern",
         "display": "🏮",
-        "weight": 8
+        "weight": 113
+      },
+      {
+        "name": "envelope",
+        "display": "🧧",
+        "weight": 104
       }
     ],
     "paytable": {
       "tiger|tiger|tiger": 300,
       "dragon|dragon|dragon": 300,
+      "pearl|pearl|pearl": 100,
       "tiger|tiger|dragon": 90,
       "dragon|dragon|tiger": 90,
-      "pearl|pearl|pearl": 100,
       "fan|fan|fan": 50,
       "coin|coin|coin": 25,
       "coin|coin": 8,
-      "fan|fan": 5
+      "fan|fan": 5,
+      "lantern|lantern": 3,
+      "lantern": 1
     },
-    "tagline": "East-meets-West super bonus with dual jackpots.",
+    "tagline": "Three red envelopes start Hold and Spin. A tiger and dragon mix pays 90.",
+    "blankStops": {
+      "penny": 98,
+      "standard": 85,
+      "high_limit": 82,
+      "401k_contribution": 80,
+      "no_limit": 79
+    },
+    "feature": {
+      "kind": "holdSpin",
+      "name": "Hold and Spin",
+      "key": "envelope|envelope|envelope",
+      "cells": 15,
+      "start": 3,
+      "respins": 3,
+      "landChance": 5,
+      "full": 1000,
+      "coins": [
+        {
+          "pays": 1,
+          "weight": 30
+        },
+        {
+          "pays": 2,
+          "weight": 28
+        },
+        {
+          "pays": 3,
+          "weight": 18
+        },
+        {
+          "pays": 5,
+          "weight": 12
+        },
+        {
+          "pays": 8,
+          "weight": 8
+        },
+        {
+          "pays": 20,
+          "weight": 3
+        },
+        {
+          "pays": 50,
+          "weight": 1
+        }
+      ]
+    },
     "cherryRules": false,
     "progressive": false,
     "progressivePoolId": null,
@@ -830,32 +1109,32 @@
       {
         "name": "obsidian",
         "display": "⬛",
-        "weight": 2
+        "weight": 16
       },
       {
         "name": "diamond",
         "display": "💎",
-        "weight": 3
+        "weight": 23
       },
       {
         "name": "crown",
         "display": "👑",
-        "weight": 4
+        "weight": 31
       },
       {
         "name": "seven",
         "display": "7",
-        "weight": 5
+        "weight": 41
       },
       {
         "name": "bar",
         "display": "BAR",
-        "weight": 6
+        "weight": 59
       },
       {
         "name": "cherry",
         "display": "🍒",
-        "weight": 8
+        "weight": 62
       }
     ],
     "paytable": {
@@ -868,7 +1147,15 @@
       "cherry|cherry": 8,
       "cherry": 2
     },
-    "tagline": "Salon exclusive — black-glass reels for whales only.",
+    "tagline": "Black glass, white gloves. Salon guests only.",
+    "blankStops": {
+      "penny": 266,
+      "standard": 253,
+      "high_limit": 250,
+      "401k_contribution": 249,
+      "no_limit": 248
+    },
+    "feature": null,
     "cherryRules": true,
     "progressive": false,
     "progressivePoolId": null,
@@ -890,32 +1177,32 @@
       {
         "name": "whale",
         "display": "🐋",
-        "weight": 2
+        "weight": 23
       },
       {
         "name": "champagne",
         "display": "🍾",
-        "weight": 3
+        "weight": 35
       },
       {
         "name": "chip",
         "display": "🪙",
-        "weight": 4
+        "weight": 46
       },
       {
         "name": "diamond",
         "display": "💎",
-        "weight": 5
+        "weight": 54
       },
       {
         "name": "seven",
         "display": "7",
-        "weight": 6
+        "weight": 61
       },
       {
         "name": "lemon",
         "display": "🍋",
-        "weight": 8
+        "weight": 131
       }
     ],
     "paytable": {
@@ -923,9 +1210,19 @@
       "champagne|champagne|champagne": 300,
       "chip|chip|chip": 150,
       "diamond|diamond|diamond": 100,
-      "seven|seven|seven": 75
+      "seven|seven|seven": 75,
+      "lemon|lemon": 3,
+      "lemon": 1
     },
-    "tagline": "Linked salon progressive — max bet qualifies.",
+    "tagline": "The salon's own progressive. The qualifying bet plays for it.",
+    "blankStops": {
+      "penny": 182,
+      "standard": 167,
+      "high_limit": 152,
+      "401k_contribution": 151,
+      "no_limit": 150
+    },
+    "feature": null,
     "cherryRules": false,
     "progressive": true,
     "progressivePoolId": "salon_whale",
@@ -947,32 +1244,32 @@
       {
         "name": "vault",
         "display": "🔐",
-        "weight": 2
+        "weight": 12
       },
       {
         "name": "crown",
         "display": "👑",
-        "weight": 3
+        "weight": 21
       },
       {
         "name": "gold",
         "display": "🥇",
-        "weight": 4
+        "weight": 27
       },
       {
         "name": "diamond",
         "display": "💎",
-        "weight": 5
+        "weight": 36
       },
       {
         "name": "seven",
         "display": "7",
-        "weight": 6
+        "weight": 47
       },
       {
         "name": "bar",
         "display": "BAR",
-        "weight": 7
+        "weight": 72
       }
     ],
     "paytable": {
@@ -981,9 +1278,19 @@
       "gold|gold|gold": 600,
       "diamond|diamond|diamond": 300,
       "seven|seven|seven": 150,
-      "bar|bar|bar": 75
+      "bar|bar|bar": 75,
+      "bar|bar": 3,
+      "bar": 1
     },
-    "tagline": "Chairman-tier salon cabinet — absurd multipliers, velvet rope.",
+    "tagline": "Three vaults pay 5,000 times your bet. Long quiet spells are normal.",
+    "blankStops": {
+      "penny": 285,
+      "standard": 274,
+      "high_limit": 271,
+      "401k_contribution": 270,
+      "no_limit": 269
+    },
+    "feature": null,
     "cherryRules": false,
     "progressive": false,
     "progressivePoolId": null,
@@ -1005,32 +1312,32 @@
       {
         "name": "obelisk",
         "display": "🗼",
-        "weight": 2
+        "weight": 22
       },
       {
         "name": "scarab",
         "display": "🪲",
-        "weight": 3
+        "weight": 33
       },
       {
         "name": "ankh",
         "display": "☥",
-        "weight": 4
+        "weight": 43
       },
       {
         "name": "gold",
         "display": "🥇",
-        "weight": 5
+        "weight": 56
       },
       {
         "name": "seven",
         "display": "7",
-        "weight": 6
+        "weight": 67
       },
       {
         "name": "cherry",
         "display": "🍒",
-        "weight": 8
+        "weight": 94
       }
     ],
     "paytable": {
@@ -1043,7 +1350,15 @@
       "cherry|cherry": 4,
       "cherry": 1
     },
-    "tagline": "Pyramid exclusive — three reels under the Luxor beam.",
+    "tagline": "Luxor only. Three obelisks under the beam pay 800.",
+    "blankStops": {
+      "penny": 183,
+      "standard": 171,
+      "high_limit": 168,
+      "401k_contribution": 167,
+      "no_limit": 166
+    },
+    "feature": null,
     "cherryRules": true,
     "progressive": false,
     "progressivePoolId": null,
@@ -1065,32 +1380,32 @@
       {
         "name": "sphinx",
         "display": "🦁",
-        "weight": 2
+        "weight": 21
       },
       {
         "name": "pyramid",
         "display": "🔺",
-        "weight": 3
+        "weight": 30
       },
       {
         "name": "eye",
         "display": "👁",
-        "weight": 4
+        "weight": 39
       },
       {
         "name": "diamond",
         "display": "💎",
-        "weight": 5
+        "weight": 52
       },
       {
         "name": "seven",
         "display": "7",
-        "weight": 6
+        "weight": 63
       },
       {
         "name": "bar",
         "display": "BAR",
-        "weight": 7
+        "weight": 90
       }
     ],
     "paytable": {
@@ -1099,9 +1414,19 @@
       "eye|eye|eye": 200,
       "diamond|diamond|diamond": 100,
       "seven|seven|seven": 60,
-      "bar|bar|bar": 30
+      "bar|bar|bar": 30,
+      "bar|bar": 3,
+      "bar": 1
     },
-    "tagline": "Luxor video cabinet — the Sphinx never blinks on a dry spin.",
+    "tagline": "Luxor only. The Sphinx never blinks on a dry spell.",
+    "blankStops": {
+      "penny": 205,
+      "standard": 193,
+      "high_limit": 190,
+      "401k_contribution": 189,
+      "no_limit": 188
+    },
+    "feature": null,
     "cherryRules": false,
     "progressive": false,
     "progressivePoolId": null,
@@ -1123,32 +1448,32 @@
       {
         "name": "castle",
         "display": "🏰",
-        "weight": 2
+        "weight": 23
       },
       {
         "name": "sword",
         "display": "⚔",
-        "weight": 3
+        "weight": 34
       },
       {
         "name": "shield",
         "display": "🛡",
-        "weight": 4
+        "weight": 44
       },
       {
         "name": "crown",
         "display": "👑",
-        "weight": 5
+        "weight": 53
       },
       {
         "name": "seven",
         "display": "7",
-        "weight": 6
+        "weight": 70
       },
       {
         "name": "cherry",
         "display": "🍒",
-        "weight": 8
+        "weight": 96
       }
     ],
     "paytable": {
@@ -1161,7 +1486,15 @@
       "cherry|cherry": 4,
       "cherry": 1
     },
-    "tagline": "Excalibur exclusive — drawbridge pays in scarlet and gold.",
+    "tagline": "Excalibur only. Three castles drop the drawbridge for 750.",
+    "blankStops": {
+      "penny": 180,
+      "standard": 168,
+      "high_limit": 165,
+      "401k_contribution": 164,
+      "no_limit": 163
+    },
+    "feature": null,
     "cherryRules": true,
     "progressive": false,
     "progressivePoolId": null,
@@ -1183,32 +1516,37 @@
       {
         "name": "lance",
         "display": "🏇",
-        "weight": 2
+        "weight": 18
       },
       {
         "name": "helmet",
         "display": "🪖",
-        "weight": 3
+        "weight": 27
       },
       {
         "name": "banner",
         "display": "🚩",
-        "weight": 4
+        "weight": 36
       },
       {
         "name": "gem",
         "display": "💎",
-        "weight": 5
+        "weight": 44
       },
       {
         "name": "seven",
         "display": "7",
-        "weight": 6
+        "weight": 56
       },
       {
         "name": "bar",
         "display": "BAR",
-        "weight": 7
+        "weight": 82
+      },
+      {
+        "name": "trumpet",
+        "display": "🎺",
+        "weight": 110
       }
     ],
     "paytable": {
@@ -1217,9 +1555,49 @@
       "banner|banner|banner": 160,
       "gem|gem|gem": 100,
       "seven|seven|seven": 55,
-      "bar|bar|bar": 28
+      "bar|bar|bar": 28,
+      "bar|bar": 3,
+      "bar": 1
     },
-    "tagline": "Castle video slots — tilt at the jackpot like a knight.",
+    "tagline": "Three trumpets call a joust: three passes, three shields to choose from.",
+    "blankStops": {
+      "penny": 133,
+      "standard": 121,
+      "high_limit": 118,
+      "401k_contribution": 117,
+      "no_limit": 116
+    },
+    "feature": {
+      "kind": "pick",
+      "name": "The Joust",
+      "key": "trumpet|trumpet|trumpet",
+      "rounds": [
+        {
+          "picks": 1,
+          "prizes": [
+            2,
+            4,
+            6
+          ]
+        },
+        {
+          "picks": 1,
+          "prizes": [
+            4,
+            6,
+            14
+          ]
+        },
+        {
+          "picks": 1,
+          "prizes": [
+            5,
+            10,
+            30
+          ]
+        }
+      ]
+    },
     "cherryRules": false,
     "progressive": false,
     "progressivePoolId": null,
@@ -1241,32 +1619,32 @@
       {
         "name": "fountain",
         "display": "⛲",
-        "weight": 2
+        "weight": 19
       },
       {
         "name": "glass",
         "display": "🥂",
-        "weight": 3
+        "weight": 29
       },
       {
         "name": "orchid",
         "display": "🌸",
-        "weight": 4
+        "weight": 39
       },
       {
         "name": "diamond",
         "display": "💎",
-        "weight": 5
+        "weight": 48
       },
       {
         "name": "seven",
         "display": "7",
-        "weight": 6
+        "weight": 60
       },
       {
         "name": "cherry",
         "display": "🍒",
-        "weight": 8
+        "weight": 87
       }
     ],
     "paytable": {
@@ -1279,7 +1657,15 @@
       "cherry|cherry": 5,
       "cherry": 1
     },
-    "tagline": "Bellagio exclusive — lake choreography in three reels.",
+    "tagline": "Bellagio only. Three fountains pay 1,200 times your bet.",
+    "blankStops": {
+      "penny": 215,
+      "standard": 203,
+      "high_limit": 200,
+      "401k_contribution": 199,
+      "no_limit": 198
+    },
+    "feature": null,
     "cherryRules": true,
     "progressive": false,
     "progressivePoolId": null,
@@ -1301,32 +1687,32 @@
       {
         "name": "bloom",
         "display": "🌺",
-        "weight": 2
+        "weight": 20
       },
       {
         "name": "marble",
         "display": "🏛",
-        "weight": 3
+        "weight": 29
       },
       {
         "name": "pearl",
         "display": "🫧",
-        "weight": 4
+        "weight": 41
       },
       {
         "name": "crown",
         "display": "👑",
-        "weight": 5
+        "weight": 50
       },
       {
         "name": "seven",
         "display": "7",
-        "weight": 6
+        "weight": 61
       },
       {
         "name": "bar",
         "display": "BAR",
-        "weight": 7
+        "weight": 88
       }
     ],
     "paytable": {
@@ -1335,9 +1721,19 @@
       "pearl|pearl|pearl": 180,
       "crown|crown|crown": 110,
       "seven|seven|seven": 65,
-      "bar|bar|bar": 32
+      "bar|bar|bar": 32,
+      "bar|bar": 3,
+      "bar": 1
     },
-    "tagline": "Bellagio conservatory cabinet — seasonal floral multipliers.",
+    "tagline": "Bellagio only. The conservatory in bloom pays 1,100.",
+    "blankStops": {
+      "penny": 208,
+      "standard": 196,
+      "high_limit": 193,
+      "401k_contribution": 192,
+      "no_limit": 191
+    },
+    "feature": null,
     "cherryRules": false,
     "progressive": false,
     "progressivePoolId": null,
@@ -1359,32 +1755,33 @@
       {
         "name": "stadium",
         "display": "🏟",
-        "weight": 2
+        "weight": 21
       },
       {
         "name": "neon",
         "display": "💜",
-        "weight": 3
+        "weight": 30
       },
       {
         "name": "chip",
         "display": "🪙",
-        "weight": 4
+        "weight": 42
       },
       {
         "name": "star",
         "display": "⭐",
-        "weight": 5
+        "weight": 51,
+        "code": "STR"
       },
       {
         "name": "seven",
         "display": "7",
-        "weight": 6
+        "weight": 65
       },
       {
         "name": "cherry",
         "display": "🍒",
-        "weight": 8
+        "weight": 92
       }
     ],
     "paytable": {
@@ -1397,7 +1794,15 @@
       "cherry|cherry": 4,
       "cherry": 1
     },
-    "tagline": "Circa exclusive — downtown sportsbook swagger on reels.",
+    "tagline": "Circa only. Three stadiums under the lights pay 950.",
+    "blankStops": {
+      "penny": 196,
+      "standard": 184,
+      "high_limit": 181,
+      "401k_contribution": 180,
+      "no_limit": 179
+    },
+    "feature": null,
     "cherryRules": true,
     "progressive": false,
     "progressivePoolId": null,
@@ -1419,32 +1824,32 @@
       {
         "name": "flash",
         "display": "⚡",
-        "weight": 2
+        "weight": 21
       },
       {
         "name": "vamp",
         "display": "🦇",
-        "weight": 3
+        "weight": 30
       },
       {
         "name": "dice",
         "display": "🎲",
-        "weight": 4
+        "weight": 41
       },
       {
         "name": "diamond",
         "display": "💎",
-        "weight": 5
+        "weight": 50
       },
       {
         "name": "seven",
         "display": "7",
-        "weight": 6
+        "weight": 63
       },
       {
         "name": "bar",
         "display": "BAR",
-        "weight": 7
+        "weight": 90
       }
     ],
     "paytable": {
@@ -1453,9 +1858,19 @@
       "dice|dice|dice": 180,
       "diamond|diamond|diamond": 110,
       "seven|seven|seven": 60,
-      "bar|bar|bar": 30
+      "bar|bar|bar": 30,
+      "bar|bar": 3,
+      "bar": 1
     },
-    "tagline": "Fremont Street voltage — cyan jackpots, magenta near-misses.",
+    "tagline": "Circa only. Three bolts of Fremont lightning pay 1,000.",
+    "blankStops": {
+      "penny": 205,
+      "standard": 194,
+      "high_limit": 191,
+      "401k_contribution": 190,
+      "no_limit": 189
+    },
+    "feature": null,
     "cherryRules": false,
     "progressive": false,
     "progressivePoolId": null,
@@ -1477,32 +1892,32 @@
       {
         "name": "scarab",
         "display": "🪲",
-        "weight": 2
+        "weight": 23
       },
       {
         "name": "pyramid",
         "display": "🔺",
-        "weight": 3
+        "weight": 34
       },
       {
         "name": "eye",
         "display": "👁",
-        "weight": 4
+        "weight": 42
       },
       {
         "name": "ankh",
         "display": "☥",
-        "weight": 5
+        "weight": 53
       },
       {
         "name": "gold",
         "display": "🥇",
-        "weight": 6
+        "weight": 63
       },
       {
         "name": "cherry",
         "display": "🍒",
-        "weight": 8
+        "weight": 96
       }
     ],
     "paytable": {
@@ -1516,7 +1931,15 @@
       "cherry|cherry": 4,
       "cherry": 1
     },
-    "tagline": "🪲🔺👁 combo jackpot — the desert bugs out in your favor.",
+    "tagline": "Luxor only. Scarab, pyramid, eye in that order pays 500.",
+    "blankStops": {
+      "penny": 215,
+      "standard": 203,
+      "high_limit": 199,
+      "401k_contribution": 198,
+      "no_limit": 197
+    },
+    "feature": null,
     "cherryRules": true,
     "progressive": false,
     "progressivePoolId": null,
@@ -1538,32 +1961,32 @@
       {
         "name": "moon",
         "display": "🌙",
-        "weight": 2
+        "weight": 22
       },
       {
         "name": "boat",
         "display": "🛶",
-        "weight": 3
+        "weight": 33
       },
       {
         "name": "lotus",
         "display": "🪷",
-        "weight": 4
+        "weight": 41
       },
       {
         "name": "cobra",
         "display": "🐍",
-        "weight": 5
+        "weight": 48
       },
       {
         "name": "seven",
         "display": "7",
-        "weight": 6
+        "weight": 65
       },
       {
         "name": "bar",
         "display": "BAR",
-        "weight": 7
+        "weight": 91
       }
     ],
     "paytable": {
@@ -1573,9 +1996,19 @@
       "lotus|lotus|lotus": 180,
       "cobra|cobra|cobra": 120,
       "seven|seven|seven": 55,
-      "bar|bar|bar": 28
+      "bar|bar|bar": 28,
+      "bar|bar": 3,
+      "bar": 1
     },
-    "tagline": "🌙🛶🪷 night cruise pays — emoji moonrise on black felt.",
+    "tagline": "Luxor only. Moon, boat, lotus in that order pays 420.",
+    "blankStops": {
+      "penny": 220,
+      "standard": 208,
+      "high_limit": 205,
+      "401k_contribution": 204,
+      "no_limit": 203
+    },
+    "feature": null,
     "cherryRules": false,
     "progressive": false,
     "progressivePoolId": null,
@@ -1597,44 +2030,54 @@
       {
         "name": "sun",
         "display": "☀️",
-        "weight": 1
+        "weight": 9
       },
       {
         "name": "obelisk",
         "display": "🗼",
-        "weight": 3
+        "weight": 33
       },
       {
         "name": "eye",
         "display": "👁",
-        "weight": 4
+        "weight": 42
       },
       {
         "name": "scarab",
         "display": "🪲",
-        "weight": 5
+        "weight": 48
       },
       {
         "name": "gold",
         "display": "🥇",
-        "weight": 6
+        "weight": 57
       },
       {
         "name": "seven",
         "display": "7",
-        "weight": 7
+        "weight": 80
       }
     ],
     "paytable": {
-      "sun|sun|sun": 0,
       "sun|obelisk|eye": 600,
+      "sun|sun|sun": 500,
       "obelisk|obelisk|obelisk": 350,
       "eye|eye|eye": 200,
       "scarab|scarab|scarab": 140,
       "gold|gold|gold": 90,
-      "seven|seven|seven": 50
+      "seven|seven|seven": 50,
+      "seven|seven": 3,
+      "seven": 1
     },
-    "tagline": "Pyramid progressive — three ☀️ lock the Luxor beam jackpot.",
+    "tagline": "Luxor's progressive. Three suns at the qualifying bet take it.",
+    "blankStops": {
+      "penny": 263,
+      "standard": 241,
+      "high_limit": 236,
+      "401k_contribution": 235,
+      "no_limit": 234
+    },
+    "feature": null,
     "cherryRules": false,
     "progressive": true,
     "progressivePoolId": "luxor_ra",
@@ -1656,32 +2099,32 @@
       {
         "name": "dragon",
         "display": "🐉",
-        "weight": 2
+        "weight": 21
       },
       {
         "name": "sword",
         "display": "⚔",
-        "weight": 3
+        "weight": 32
       },
       {
         "name": "flame",
         "display": "🔥",
-        "weight": 4
+        "weight": 41
       },
       {
         "name": "shield",
         "display": "🛡",
-        "weight": 5
+        "weight": 50
       },
       {
         "name": "crown",
         "display": "👑",
-        "weight": 6
+        "weight": 56
       },
       {
         "name": "cherry",
         "display": "🍒",
-        "weight": 8
+        "weight": 94
       }
     ],
     "paytable": {
@@ -1695,7 +2138,15 @@
       "cherry|cherry": 4,
       "cherry": 1
     },
-    "tagline": "🐉⚔🔥 keep combo — castle fire in three emoji reels.",
+    "tagline": "Excalibur only. Dragon, sword, flame in that order pays 550.",
+    "blankStops": {
+      "penny": 229,
+      "standard": 216,
+      "high_limit": 213,
+      "401k_contribution": 212,
+      "no_limit": 211
+    },
+    "feature": null,
     "cherryRules": true,
     "progressive": false,
     "progressivePoolId": null,
@@ -1717,32 +2168,32 @@
       {
         "name": "table",
         "display": "🪑",
-        "weight": 2
+        "weight": 22
       },
       {
         "name": "chalice",
         "display": "🏆",
-        "weight": 3
+        "weight": 33
       },
       {
         "name": "banner",
         "display": "🚩",
-        "weight": 4
+        "weight": 43
       },
       {
         "name": "helmet",
         "display": "🪖",
-        "weight": 5
+        "weight": 48
       },
       {
         "name": "gem",
         "display": "💎",
-        "weight": 6
+        "weight": 54
       },
       {
         "name": "seven",
         "display": "7",
-        "weight": 7
+        "weight": 80
       }
     ],
     "paytable": {
@@ -1752,9 +2203,19 @@
       "banner|banner|banner": 160,
       "helmet|helmet|helmet": 120,
       "gem|gem|gem": 90,
-      "seven|seven|seven": 50
+      "seven|seven|seven": 50,
+      "seven|seven": 3,
+      "seven": 1
     },
-    "tagline": "🪑🏆 knights of the soft 17 — round-table emoji pomp.",
+    "tagline": "Excalibur only. Chalice, table, chalice pays 480.",
+    "blankStops": {
+      "penny": 237,
+      "standard": 225,
+      "high_limit": 222,
+      "401k_contribution": 221,
+      "no_limit": 220
+    },
+    "feature": null,
     "cherryRules": false,
     "progressive": false,
     "progressivePoolId": null,
@@ -1776,44 +2237,55 @@
       {
         "name": "grail",
         "display": "🏺",
-        "weight": 1
+        "weight": 9
       },
       {
         "name": "crown",
         "display": "👑",
-        "weight": 3
+        "weight": 32
       },
       {
         "name": "cross",
         "display": "✝️",
-        "weight": 4
+        "weight": 40,
+        "code": "CRS"
       },
       {
         "name": "sword",
         "display": "⚔",
-        "weight": 5
+        "weight": 48
       },
       {
         "name": "gem",
         "display": "💎",
-        "weight": 6
+        "weight": 55
       },
       {
         "name": "seven",
         "display": "7",
-        "weight": 7
+        "weight": 78
       }
     ],
     "paytable": {
-      "grail|grail|grail": 0,
       "grail|crown|grail": 700,
+      "grail|grail|grail": 500,
       "crown|crown|crown": 400,
       "cross|cross|cross": 220,
       "sword|sword|sword": 140,
       "gem|gem|gem": 100,
-      "seven|seven|seven": 55
+      "seven|seven|seven": 55,
+      "seven|seven": 3,
+      "seven": 1
     },
-    "tagline": "🏺 progressive quest — three grails claim the castle vault.",
+    "tagline": "Excalibur's progressive. Three grails at the qualifying bet take it.",
+    "blankStops": {
+      "penny": 257,
+      "standard": 238,
+      "high_limit": 233,
+      "401k_contribution": 231,
+      "no_limit": 230
+    },
+    "feature": null,
     "cherryRules": false,
     "progressive": true,
     "progressivePoolId": "excalibur_grail",
@@ -1835,32 +2307,32 @@
       {
         "name": "lake",
         "display": "🌊",
-        "weight": 2
+        "weight": 21
       },
       {
         "name": "spark",
         "display": "✨",
-        "weight": 3
+        "weight": 33
       },
       {
         "name": "glass",
         "display": "🥂",
-        "weight": 4
+        "weight": 41
       },
       {
         "name": "orchid",
         "display": "🌸",
-        "weight": 5
+        "weight": 48
       },
       {
         "name": "diamond",
         "display": "💎",
-        "weight": 6
+        "weight": 54
       },
       {
         "name": "cherry",
         "display": "🍒",
-        "weight": 8
+        "weight": 89
       }
     ],
     "paytable": {
@@ -1874,7 +2346,15 @@
       "cherry|cherry": 5,
       "cherry": 1
     },
-    "tagline": "🌊✨🥂 fountain show line — lake lights in emoji choreography.",
+    "tagline": "Bellagio only. Lake, spark, glass in that order pays 520.",
+    "blankStops": {
+      "penny": 237,
+      "standard": 224,
+      "high_limit": 221,
+      "401k_contribution": 220,
+      "no_limit": 219
+    },
+    "feature": null,
     "cherryRules": true,
     "progressive": false,
     "progressivePoolId": null,
@@ -1896,32 +2376,32 @@
       {
         "name": "glassflower",
         "display": "🌷",
-        "weight": 2
+        "weight": 22
       },
       {
         "name": "vase",
         "display": "🪴",
-        "weight": 3
+        "weight": 34
       },
       {
         "name": "butterfly",
         "display": "🦋",
-        "weight": 4
+        "weight": 43
       },
       {
         "name": "pearl",
         "display": "🫧",
-        "weight": 5
+        "weight": 50
       },
       {
         "name": "crown",
         "display": "👑",
-        "weight": 6
+        "weight": 55
       },
       {
         "name": "seven",
         "display": "7",
-        "weight": 7
+        "weight": 80
       }
     ],
     "paytable": {
@@ -1931,9 +2411,19 @@
       "butterfly|butterfly|butterfly": 160,
       "pearl|pearl|pearl": 110,
       "crown|crown|crown": 85,
-      "seven|seven|seven": 50
+      "seven|seven|seven": 50,
+      "seven|seven": 3,
+      "seven": 1
     },
-    "tagline": "🌷🦋 Chihuly vibes — garden glass pays in soft neon pastels.",
+    "tagline": "Bellagio only. Butterfly, vase, butterfly pays 460.",
+    "blankStops": {
+      "penny": 262,
+      "standard": 250,
+      "high_limit": 246,
+      "401k_contribution": 245,
+      "no_limit": 244
+    },
+    "feature": null,
     "cherryRules": false,
     "progressive": false,
     "progressivePoolId": null,
@@ -1955,44 +2445,54 @@
       {
         "name": "fontana",
         "display": "⛲",
-        "weight": 1
+        "weight": 8
       },
       {
         "name": "diamond",
         "display": "💎",
-        "weight": 3
+        "weight": 31
       },
       {
         "name": "glass",
         "display": "🥂",
-        "weight": 4
+        "weight": 39
       },
       {
         "name": "orchid",
         "display": "🌸",
-        "weight": 5
+        "weight": 47
       },
       {
         "name": "star",
         "display": "⭐",
-        "weight": 6
+        "weight": 55
       },
       {
         "name": "seven",
         "display": "7",
-        "weight": 7
+        "weight": 76
       }
     ],
     "paytable": {
-      "fontana|fontana|fontana": 0,
       "fontana|diamond|glass": 750,
+      "fontana|fontana|fontana": 500,
       "diamond|diamond|diamond": 420,
       "glass|glass|glass": 240,
       "orchid|orchid|orchid": 150,
       "star|star|star": 100,
-      "seven|seven|seven": 60
+      "seven|seven|seven": 60,
+      "seven|seven": 3,
+      "seven": 1
     },
-    "tagline": "⛲ progressive elegance — three fountains open the lake vault.",
+    "tagline": "Bellagio's progressive. Three fountains at the qualifying bet take it.",
+    "blankStops": {
+      "penny": 274,
+      "standard": 253,
+      "high_limit": 247,
+      "401k_contribution": 246,
+      "no_limit": 245
+    },
+    "feature": null,
     "cherryRules": false,
     "progressive": true,
     "progressivePoolId": "bellagio_fontana",
@@ -2014,32 +2514,32 @@
       {
         "name": "vamp",
         "display": "🦇",
-        "weight": 2
+        "weight": 22
       },
       {
         "name": "neon",
         "display": "💜",
-        "weight": 3
+        "weight": 33
       },
       {
         "name": "fang",
         "display": "🩸",
-        "weight": 4
+        "weight": 41
       },
       {
         "name": "moon",
         "display": "🌙",
-        "weight": 5
+        "weight": 48
       },
       {
         "name": "dice",
         "display": "🎲",
-        "weight": 6
+        "weight": 54
       },
       {
         "name": "cherry",
         "display": "🍒",
-        "weight": 8
+        "weight": 94
       }
     ],
     "paytable": {
@@ -2053,7 +2553,15 @@
       "cherry|cherry": 4,
       "cherry": 1
     },
-    "tagline": "🦇💜🩸 downtown after-dark — Fremont fangs optional.",
+    "tagline": "Circa only. Bat, heart, fang in that order pays 540.",
+    "blankStops": {
+      "penny": 235,
+      "standard": 223,
+      "high_limit": 219,
+      "401k_contribution": 218,
+      "no_limit": 217
+    },
+    "feature": null,
     "cherryRules": true,
     "progressive": false,
     "progressivePoolId": null,
@@ -2075,32 +2583,32 @@
       {
         "name": "stadium",
         "display": "🏟",
-        "weight": 2
+        "weight": 21
       },
       {
         "name": "ball",
         "display": "🏈",
-        "weight": 3
+        "weight": 33
       },
       {
         "name": "ticket",
         "display": "🎟",
-        "weight": 4
+        "weight": 42
       },
       {
         "name": "chip",
         "display": "🪙",
-        "weight": 5
+        "weight": 48
       },
       {
         "name": "flash",
         "display": "⚡",
-        "weight": 6
+        "weight": 54
       },
       {
         "name": "seven",
         "display": "7",
-        "weight": 7
+        "weight": 78
       }
     ],
     "paytable": {
@@ -2110,9 +2618,19 @@
       "ticket|ticket|ticket": 170,
       "chip|chip|chip": 120,
       "flash|flash|flash": 90,
-      "seven|seven|seven": 55
+      "seven|seven|seven": 55,
+      "seven|seven": 3,
+      "seven": 1
     },
-    "tagline": "🏟🏈🎟 sportsbook swagger — swipe for emoji field goals.",
+    "tagline": "Circa only. Ball, ticket, chip in that order pays 500.",
+    "blankStops": {
+      "penny": 273,
+      "standard": 261,
+      "high_limit": 258,
+      "401k_contribution": 257,
+      "no_limit": 256
+    },
+    "feature": null,
     "cherryRules": false,
     "progressive": false,
     "progressivePoolId": null,
@@ -2134,44 +2652,54 @@
       {
         "name": "drop",
         "display": "💜",
-        "weight": 1
+        "weight": 8
       },
       {
         "name": "flash",
         "display": "⚡",
-        "weight": 3
+        "weight": 32
       },
       {
         "name": "neon",
         "display": "💙",
-        "weight": 4
+        "weight": 40
       },
       {
         "name": "dice",
         "display": "🎲",
-        "weight": 5
+        "weight": 48
       },
       {
         "name": "star",
         "display": "⭐",
-        "weight": 6
+        "weight": 55
       },
       {
         "name": "seven",
         "display": "7",
-        "weight": 7
+        "weight": 76
       }
     ],
     "paytable": {
-      "drop|drop|drop": 0,
       "flash|drop|neon": 680,
+      "drop|drop|drop": 500,
       "flash|flash|flash": 380,
       "neon|neon|neon": 220,
       "dice|dice|dice": 140,
       "star|star|star": 100,
-      "seven|seven|seven": 60
+      "seven|seven|seven": 60,
+      "seven|seven": 3,
+      "seven": 1
     },
-    "tagline": "💜 progressive canopy — three drops claim the Fremont jackpot.",
+    "tagline": "Circa's progressive. Three drops at the qualifying bet take it.",
+    "blankStops": {
+      "penny": 267,
+      "standard": 247,
+      "high_limit": 242,
+      "401k_contribution": 241,
+      "no_limit": 240
+    },
+    "feature": null,
     "cherryRules": false,
     "progressive": true,
     "progressivePoolId": "circa_downtown",

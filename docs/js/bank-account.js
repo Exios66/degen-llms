@@ -1,4 +1,4 @@
-/** Private offshore / off-strip bank account — cashed-out chips, life/business spend, resort privileges. */
+/** Private offshore / off-strip bank account: cashed-out chips, life/business spend, resort privileges. */
 
 import { BUY_CHIPS_MAX, CASHOUT_TO_BANK_MAX, bankWithdrawMaxForSession } from "./chip-limits.js";
 import { settleIntoxication } from "./intoxication-effects.js";
@@ -67,7 +67,7 @@ export const OUTSIDE_EXPENSE_CATEGORIES = OUTSIDE_EXPENSE_GROUPS.flatMap((g) => 
 export const BANK_RESORT_PURCHASES = [
   {
     id: "floor_float",
-    label: "Floor float — $500 chips",
+    label: "Floor float: $500 chips",
     blurb: "Wire a working float straight to your cage wallet.",
     cost: 500,
     kind: "chips",
@@ -76,7 +76,7 @@ export const BANK_RESORT_PURCHASES = [
   },
   {
     id: "high_roller_float",
-    label: "High-roller float — $2,500 chips",
+    label: "High-roller float: $2,500 chips",
     blurb: "A thicker rail for High Limit nights.",
     cost: 2500,
     kind: "chips",
@@ -113,7 +113,7 @@ export const BANK_RESORT_PURCHASES = [
   {
     id: "late_checkout_credit",
     label: "Concierge late-checkout credit",
-    blurb: "Carmen holds the room two extra hours — no floor net required.",
+    blurb: "Carmen holds the room two extra hours. No floor net required.",
     cost: 350,
     kind: "perk",
     perkId: "late_checkout_credit",
@@ -148,7 +148,7 @@ export const BANK_RESORT_PURCHASES = [
   {
     id: "lucky_rail",
     label: "Lucky rail tip",
-    blurb: "Tip the crew — $250 lands on your floor wallet.",
+    blurb: "Tip the crew: $250 lands on your floor wallet.",
     cost: 250,
     kind: "chips",
     amount: 250,
@@ -179,6 +179,8 @@ export class BankAccount {
       description,
       balanceAfter: this.balance,
     });
+    // Nothing is derived from old statement lines, so they simply roll off.
+    if (this.transactions.length > 250) this.transactions.splice(0, this.transactions.length - 200);
   }
 
   canAfford(amount) {

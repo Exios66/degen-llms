@@ -1,26 +1,33 @@
-import { escapeHtml } from "../../../js/html.js";
 import { fmtChips } from "../../../js/core.js";
+import { achievementList } from "../../../js/achievements.js";
+import { chosenArchetype } from "../../../js/archetype-perks.js";
+import { lookFromPalette } from "../../../js/gfx/looks.js";
+import { paintPortrait } from "../../../js/gfx/portrait.js";
 import { getResortCompletion } from "../../../js/resort-completion.js";
+import { TIERS } from "../../../js/rewards.js";
+import { iconSvg } from "../../../js/ui/icons.js";
+import { el } from "../../../js/ui/shell.js";
+import { openSystemMenu } from "../../../js/ui/system-menu.js";
 import { getWorldCycleSummary } from "../../../js/world-cycle.js";
-import { DEX_COLLECTIONS, dexEntries, dexProgress } from "./Dex.js";
-import { bagContents, equipItem } from "./Inventory.js";
-import { EGG_REGISTRY, foundEggs } from "./EasterEggs.js";
 import { archetypeLabel, archetypePerk, normalizeAppearance, resolvePalette } from "./CharacterAppearance.js";
 import { renderCharacterCreator } from "./CharacterCreator.js";
-import { drawCharacterToCanvas } from "./TextureFactory.js";
-import { chosenArchetype } from "../../../js/archetype-perks.js";
+import { DEX_COLLECTIONS, dexEntries, dexProgress } from "./Dex.js";
+import { EGG_REGISTRY, foundEggs } from "./EasterEggs.js";
+import { bagContents, equipItem } from "./Inventory.js";
+import { renderWorldMap } from "./WorldMap.js";
 
-const DEX_LABELS = {
-  reef: "Shark Reef species",
-  slots: "Slot machines played",
-  staff: "Dealers & staff met",
+const DEX_LABELS = { reef: "Shark Reef species", slots: "Slot machines played", staff: "Dealers and staff met" };
+
+const TITLES = {
+  root: "Your visit", trainer: "Guest card", quests: "Quests", map: "Resort map", dex: "Collections", bag: "Bag",
+  eggs: "Secrets", completion: "Resort completion", options: "Options", exit: "Leave the walk",
 };
 
+const meter = (value, max) => el("div", { className: "meter", style: `--v:${max ? Math.min(100, (value / max) * 100) : 0}%` }, [el("i")]);
+
 /**
- * Pokémon-style START menu. Panels the terminal already renders (bank, staff
- * manifest, guest book, stats, shops) are delegated to TerminalHostOverlay;
- * the RPG-native panels (trainer card, quests, dex, bag, eggs, options) are
- * drawn here in the pixel skin.
+ * The walk's pause menu. Screens the casino already has (bank, staff, guest
+ * book, stats, odds) open in TerminalHostOverlay; the rest are drawn here.
  */
 export class MenuOverlay {
   /**
@@ -31,10 +38,12 @@ export class MenuOverlay {
    *   questManager: import("./QuestManager.js").QuestManager,
    *   terminalHost: import("./TerminalHostOverlay.js").TerminalHostOverlay,
    *   rewardsPhone?: { toggle: () => void },
-   *   audio?: { setMuted?: (m: boolean) => void, isMuted?: () => boolean, sfx?: (k: string) => void },
+   *   audio?: { sfx?: (k: string) => void },
    *   onPersist?: () => void,
    *   onClose?: () => void,
    *   onExit?: () => void,
+   *   onTravel?: (mapId: string) => void,
+   *   onTextSpeed?: (speed: string) => void,
    *   onAppearanceChange?: () => void,
    * }} deps
    */
@@ -51,38 +60,24 @@ export class MenuOverlay {
 
   /** Arrow/Enter/Esc navigation so the menu works without a mouse. */
   _handleKey(ev) {
-    if (!this._active) return;
+    if (!this._active || document.querySelector("dialog[open]")) return;
+    const key = ev.key.length === 1 ? ev.key.toLowerCase() : ev.key;
     const buttons = [...this.root.querySelectorAll(".menu-panel-list button")];
-    const key = ev.key;
-    if (["Escape", "Backspace", "x", "X", "ArrowDown", "s", "S", "ArrowUp", "w", "W", "Enter", " ", "e", "E"].includes(key) || /^[1-9]$/.test(key)) {
-      ev.stopImmediatePropagation();
-    }
-    if (key === "Escape" || key === "Backspace" || key === "x" || key === "X") {
-      ev.preventDefault();
-      this.back();
-      return;
-    }
+    const handled = () => { ev.preventDefault(); ev.stopImmediatePropagation(); };
+    if (["Escape", "Backspace", "x"].includes(key)) { handled(); this.back(); return; }
+    if (this._page === "map") { if (key === "m") { handled(); this.close(); } return; }
     if (!buttons.length) return;
-    if (key === "ArrowDown" || key === "s" || key === "S") {
-      ev.preventDefault();
-      this._moveCursor(buttons, 1);
-    } else if (key === "ArrowUp" || key === "w" || key === "W") {
-      ev.preventDefault();
-      this._moveCursor(buttons, -1);
-    } else if (key === "Enter" || key === " " || key === "e" || key === "E") {
-      ev.preventDefault();
-      buttons[Math.min(this._cursor, buttons.length - 1)]?.click();
-    } else if (/^[1-9]$/.test(key)) {
-      ev.preventDefault();
-      buttons[Number(key) - 1]?.click();
-    }
+    if (key === "ArrowDown" || key === "s") { handled(); this._moveCursor(buttons, 1); }
+    else if (key === "ArrowUp" || key === "w") { handled(); this._moveCursor(buttons, -1); }
+    else if (["Enter", " ", "e"].includes(key)) { handled(); buttons[Math.min(this._cursor, buttons.length - 1)]?.click(); }
+    else if (/^[1-9]$/.test(key)) { handled(); buttons[Number(key) - 1]?.click(); }
   }
 
   _moveCursor(buttons, step) {
     this._cursor = (this._cursor + step + buttons.length) % buttons.length;
     buttons.forEach((b, i) => b.classList.toggle("selected", i === this._cursor));
     buttons[this._cursor]?.scrollIntoView({ block: "nearest" });
-    this.deps.audio?.sfx?.("click");
+    this.deps.audio?.sfx?.("hover");
   }
 
   isActive() {
@@ -96,13 +91,14 @@ export class MenuOverlay {
   open(page = "root") {
     if (this._active) return;
     this._active = true;
-    this._page = typeof page === "string" ? page : "root";
+    this._page = TITLES[page] || page === "wardrobe" ? page : "root";
     this._status = "";
     this._cursor = 0;
     this.deps.questManager?.syncDerived?.();
     this.root.hidden = false;
     this.root.classList.add("encounter-overlay--active");
     window.addEventListener("keydown", this._onKeyDown, true);
+    this.deps.audio?.sfx?.("click");
     this._render();
   }
 
@@ -111,7 +107,7 @@ export class MenuOverlay {
     this._active = false;
     window.removeEventListener("keydown", this._onKeyDown, true);
     this.root.hidden = true;
-    this.root.innerHTML = "";
+    this.root.replaceChildren();
     this.root.classList.remove("encounter-overlay--active");
     this.deps.onPersist?.();
     this.deps.onClose?.();
@@ -124,14 +120,10 @@ export class MenuOverlay {
 
   /** Escape/Backspace steps back one page before closing the menu. */
   back() {
-    if (this._page === "root") {
-      this.close();
-      return;
-    }
-    // The wardrobe returns to the Trainer Card it was opened from.
-    this._page = this._page === "wardrobe" ? "trainer" : "root";
-    this._cursor = 0;
-    this._render();
+    this.deps.audio?.sfx?.("back");
+    if (this._page === "root") { this.close(); return; }
+    // The wardrobe returns to the guest card it was opened from.
+    this._go(this._page === "wardrobe" ? "trainer" : "root");
   }
 
   _host(view, title) {
@@ -146,76 +138,41 @@ export class MenuOverlay {
   }
 
   _render() {
-    if (this._page === "wardrobe") {
-      this._renderWardrobe();
-      return;
-    }
-    this.root.innerHTML = "";
-    const panel = document.createElement("div");
-    panel.className = "encounter-panel menu-panel";
-
-    const header = document.createElement("div");
-    header.className = "menu-panel-header";
-    header.innerHTML = `<span>MENU</span><span class="menu-chips">${fmtChips(this.session.wallet.balance)}</span>`;
-    panel.appendChild(header);
-
-    const body = document.createElement("div");
-    body.className = "menu-panel-body";
-    panel.appendChild(body);
-
-    const renderers = {
-      root: () => this._renderRoot(body),
-      trainer: () => this._renderTrainer(body),
-      quests: () => this._renderQuests(body),
-      dex: () => this._renderDex(body),
-      bag: () => this._renderBag(body),
-      eggs: () => this._renderEggs(body),
-      completion: () => this._renderCompletion(body),
-      options: () => this._renderOptions(body),
-      exit: () => this._renderExitConfirm(body),
+    if (this._page === "wardrobe") { this._renderWardrobe(); return; }
+    const pages = {
+      root: () => this._rootPage(), trainer: () => this._guestCard(), quests: () => this._quests(), map: () => this._map(),
+      dex: () => this._collections(), bag: () => this._bag(), eggs: () => this._secrets(),
+      completion: () => this._completion(), options: () => this._options(), exit: () => this._exitConfirm(),
     };
-    (renderers[this._page] ?? renderers.root)();
-
-    if (this._status) {
-      const status = document.createElement("p");
-      status.className = "menu-status";
-      status.textContent = this._status;
-      body.appendChild(status);
-    }
-
-    const footer = document.createElement("div");
-    footer.className = "menu-panel-footer";
-    const back = document.createElement("button");
-    back.type = "button";
-    back.textContent = this._page === "root" ? "Close (Esc)" : "Back";
-    back.onclick = () => this.back();
-    footer.appendChild(back);
-    panel.appendChild(footer);
-
-    this.root.appendChild(panel);
-  }
-
-  _list(parent, items) {
-    const ul = document.createElement("ul");
-    ul.className = "menu-panel-list";
-    items.forEach((item, i) => {
-      const li = document.createElement("li");
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.innerHTML = `<span class="num">${i + 1}</span> ${item.label}` +
-        (item.detail ? `<span class="menu-detail">${item.detail}</span>` : "");
-      btn.onclick = () => {
-        this._status = "";
-        item.onSelect();
-      };
-      li.appendChild(btn);
-      ul.appendChild(li);
-    });
-    parent.appendChild(ul);
-    const buttons = [...ul.querySelectorAll("button")];
+    const body = el("div", { className: "menu-panel-body" }, [
+      this._status ? el("p", { className: "menu-status", role: "status", textContent: this._status }) : null,
+      ...[pages[this._page]()].flat(),
+    ]);
+    this.root.replaceChildren(el("div", {
+      className: `encounter-panel menu-panel menu-panel--${this._page}`, role: "dialog", "aria-modal": "true", "aria-label": TITLES[this._page],
+    }, [
+      el("div", { className: "menu-panel-header" }, [
+        this._page === "root" ? null : el("button", { type: "button", className: "icon-btn", "aria-label": "Back", innerHTML: iconSvg("back"), onclick: () => this.back() }),
+        el("h2", { textContent: TITLES[this._page] }),
+        el("span", { className: "menu-chips", textContent: fmtChips(this.session.wallet.balance) }),
+        el("button", { type: "button", className: "icon-btn", "aria-label": "Close menu", innerHTML: iconSvg("close"), onclick: () => this.close() }),
+      ]),
+      body,
+    ]));
+    const buttons = [...body.querySelectorAll(".menu-panel-list button")];
     this._cursor = Math.min(this._cursor, Math.max(0, buttons.length - 1));
     buttons[this._cursor]?.classList.add("selected");
-    return ul;
+  }
+
+  _list(items, className = "") {
+    return el("ul", { className: `menu-panel-list ${className}`.trim() }, items.map((item) => el("li", {}, [
+      el("button", { type: "button", onclick: () => { this._status = ""; this.deps.audio?.sfx?.("click"); item.onSelect(); } }, [
+        item.icon ? el("span", { className: "menu-icon", innerHTML: iconSvg(item.icon) }) : null,
+        el("span", { className: "menu-label" }, [item.label, item.note ? el("small", { textContent: item.note }) : null]),
+        item.detail ? el("span", { className: "menu-detail", textContent: item.detail }) : null,
+        item.extra ?? null,
+      ]),
+    ])));
   }
 
   _go(page) {
@@ -224,61 +181,82 @@ export class MenuOverlay {
     this._render();
   }
 
-  _renderRoot(body) {
+  _rootPage() {
     const quests = this.deps.questManager?.entries?.() ?? [];
-    const openQuests = quests.filter((q) => !q.complete).length;
     const completion = getResortCompletion(this.session);
-    const dex = DEX_COLLECTIONS.reduce((sum, id) => sum + dexProgress(this.session, id).found, 0);
+    const collected = DEX_COLLECTIONS.reduce((sum, id) => sum + dexProgress(this.session, id).found, 0);
+    const list = this._list([
+      { icon: "map", label: "Resort map", detail: "M", onSelect: () => this._go("map") },
+      { icon: "star", label: "Quests", detail: `${quests.filter((q) => !q.complete).length} open`, onSelect: () => this._go("quests") },
+      { icon: "cards", label: "Guest card", detail: "T", onSelect: () => this._go("trainer") },
+      { icon: "trophy", label: "Collections", detail: `${collected} found`, onSelect: () => this._go("dex") },
+      { icon: "chip", label: "Bag", detail: String(bagContents(this.session).length), onSelect: () => this._go("bag") },
+      { icon: "lock", label: "Secrets", detail: `${foundEggs(this.session).length} of ${Object.keys(EGG_REGISTRY).length}`, onSelect: () => this._go("eggs") },
+      { icon: "help", label: "Resort completion", detail: `${completion.percent}%`, onSelect: () => this._go("completion") },
+      { icon: "phone", label: "Players' club phone", detail: "P", onSelect: () => { this.close(); this.deps.rewardsPhone?.toggle?.(); } },
+      { icon: "bank", label: "Offshore account", onSelect: () => this._host("bank-account", "Offshore account") },
+      { icon: "chart", label: "Player stats", onSelect: () => this._host("stats", "Player stats") },
+      { icon: "dice", label: "Odds room", onSelect: () => this._host("odds-room", "Odds room") },
+      { icon: "door", label: "Staff directory", onSelect: () => this._host("staff-manifest", "Staff directory") },
+      { icon: "door", label: "Guest book", onSelect: () => this._host("hotel-guest-directory", "Guest book") },
+      { icon: "gear", label: "Options", onSelect: () => this._go("options") },
+      { icon: "save", label: "Save", onSelect: () => this._save() },
+      { icon: "back", label: "Leave for the casino lobby", onSelect: () => this._go("exit") },
+    ]);
+    return el("div", { className: "menu-root" }, [list, this._summary()]);
+  }
 
-    this._list(body, [
-      { label: "Trainer Card", detail: `${quests.filter((q) => q.complete).length} badges`, onSelect: () => this._go("trainer") },
-      { label: "Quests", detail: `${openQuests} open`, onSelect: () => this._go("quests") },
-      { label: "Dex", detail: `${dex} found`, onSelect: () => this._go("dex") },
-      { label: "Bag", detail: `${bagContents(this.session).length} items`, onSelect: () => this._go("bag") },
-      { label: "Secrets", detail: `${foundEggs(this.session).length}/${Object.keys(EGG_REGISTRY).length}`, onSelect: () => this._go("eggs") },
-      { label: "Rewards Phone", detail: "P", onSelect: () => { this.close(); this.deps.rewardsPhone?.toggle?.(); } },
-      { label: "Off-Strip Bank", onSelect: () => this._host("bank-account", "OFF-STRIP BANK") },
-      { label: "Player Stats", onSelect: () => this._host("stats", "PLAYER STATS") },
-      { label: "Staff Manifest", onSelect: () => this._host("staff-manifest", "STAFF MANIFEST") },
-      { label: "Guest Book", onSelect: () => this._host("hotel-guest-directory", "GUEST DIRECTORY") },
-      { label: "Resort Completion", detail: `${completion.percent}%`, onSelect: () => this._go("completion") },
-      { label: "Options", onSelect: () => this._go("options") },
-      { label: "Save Game", onSelect: () => this._save() },
-      { label: "Exit to Terminal", onSelect: () => this._go("exit") },
+  _portrait() {
+    const { rpg } = this;
+    const canvas = el("canvas", { className: "menu-trainer-portrait", width: 440, height: 520, "aria-hidden": "true" });
+    paintPortrait(canvas, lookFromPalette(resolvePalette(normalizeAppearance(rpg)), rpg.archetype ?? "weekend_warrior", rpg.equipped));
+    return canvas;
+  }
+
+  _summary() {
+    const cycle = getWorldCycleSummary(this.session);
+    const completion = getResortCompletion(this.session);
+    const goal = this.deps.questManager?.objective?.();
+    const trophies = achievementList();
+    const tier = TIERS.find((t) => t.id === this.session.rewards?.tier) ?? TIERS[0];
+    return el("aside", { className: "menu-summary" }, [
+      this._portrait(),
+      el("div", {}, [
+        el("h3", { textContent: this.session.playerName }),
+        el("p", { className: "dim", textContent: `${tier.label} member. ${cycle?.dayLabel ?? ""} ${cycle?.phaseLabel ?? ""}`.trim() }),
+      ]),
+      goal ? el("div", { className: "menu-summary__goal" }, [
+        el("strong", { textContent: goal.label }), el("p", { textContent: goal.text }), meter(goal.stage, goal.target),
+      ]) : null,
+      el("p", { className: "dim", textContent: `Resort ${completion.percent}% complete. ${trophies.filter((a) => a.earnedAt).length} of ${trophies.length} achievements.` }),
     ]);
   }
 
-  _renderTrainer(body) {
-    const rpg = this.rpg;
+  _guestCard() {
+    const { rpg } = this;
     const rep = rpg.reputation ?? {};
-    const cycle = getWorldCycleSummary(this.session);
-    const completion = getResortCompletion(this.session);
     const archetype = rpg.archetype ?? "weekend_warrior";
     const perk = chosenArchetype(this.session) ? archetypePerk(archetype) : "";
-    body.innerHTML = `
-      <div class="menu-trainer-head">
-        <canvas class="menu-trainer-portrait" width="64" height="88" aria-hidden="true"></canvas>
-        <div>
-          <h3>${escapeHtml(this.session.playerName)}</h3>
-          <p class="dim menu-trainer-archetype">${escapeHtml(archetypeLabel(archetype))} · ${escapeHtml(this.session.slotLabel || (this.session.slotId ? `Slot ${this.session.slotId}` : "Guest visit"))}</p>
-          ${perk ? `<p class="dim menu-trainer-perk">Perk: ${escapeHtml(perk)}</p>` : ""}
-        </div>
-      </div>
-      <p>Chips: ${fmtChips(this.session.wallet.balance)}</p>
-      <p>Reputation — whales ${rep.whales ?? 0} · staff ${rep.staff ?? 0} · tourists ${rep.tourists ?? 0}</p>
-      <p>Rooms explored: ${Object.keys(rpg.mapVisits ?? {}).length}</p>
-      <p>Resort completion: ${completion.percent}% — ${completion.tagline}</p>
-      <p class="dim">${cycle?.phaseLabel ?? ""} ${cycle?.dayLabel ?? ""}</p>
-    `;
-    const portrait = body.querySelector(".menu-trainer-portrait");
-    if (portrait) drawCharacterToCanvas(portrait, resolvePalette(normalizeAppearance(rpg)), "down", 0, 2);
-    this._list(body, [
-      {
-        label: "Change outfit",
-        detail: perk ? "wardrobe" : "wardrobe · pick a guest type",
-        onSelect: () => this._go("wardrobe"),
-      },
-    ]);
+    const fact = (label, value) => [el("dt", { textContent: label }), el("dd", { textContent: value })];
+    return [
+      el("div", { className: "menu-trainer-head" }, [
+        this._portrait(),
+        el("div", {}, [
+          el("h3", { textContent: this.session.playerName }),
+          el("p", { className: "menu-trainer-archetype", textContent: archetypeLabel(archetype) }),
+          perk ? el("p", { className: "dim menu-trainer-perk", textContent: `Perk: ${perk}` }) : null,
+          el("dl", { className: "menu-facts" }, [
+            ...fact("Chips", fmtChips(this.session.wallet.balance)),
+            ...fact("Rooms found", String(Object.keys(rpg.mapVisits ?? {}).length)),
+            ...fact("Quests finished", String(this.deps.questManager?.badges?.().length ?? 0)),
+            ...fact("Known to high rollers", String(rep.whales ?? 0)),
+            ...fact("Known to staff", String(rep.staff ?? 0)),
+            ...fact("Known to tourists", String(rep.tourists ?? 0)),
+          ]),
+        ]),
+      ]),
+      this._list([{ icon: "cards", label: "Change outfit", note: perk ? "" : "Pick a guest type here to unlock its perk.", onSelect: () => this._go("wardrobe") }]),
+    ];
   }
 
   /**
@@ -304,179 +282,139 @@ export class MenuOverlay {
     });
   }
 
-  /** "Exit to Terminal" asks first: it is one ArrowUp away from the top item. */
-  _renderExitConfirm(body) {
-    const p = document.createElement("p");
-    p.textContent = this.session.slotId != null
-      ? "Leave the pixel resort for the web terminal? Your progress is saved first."
-      : "Leave the pixel resort for the web terminal? Guest visits are not saved.";
-    body.appendChild(p);
-    this._list(body, [
-      { label: "Stay in the resort", onSelect: () => this._go("root") },
-      { label: "Leave for the terminal", onSelect: () => this._exit() },
-    ]);
+  /** Leaving asks first: it is one ArrowUp away from the top item. */
+  _exitConfirm() {
+    return [
+      el("p", {
+        textContent: this.session.slotId != null
+          ? "Leave the walk for the casino lobby? Your progress is saved first."
+          : "Leave the walk for the casino lobby? Guest visits are not saved.",
+      }),
+      this._list([
+        { icon: "map", label: "Stay in the resort", onSelect: () => this._go("root") },
+        { icon: "back", label: "Go to the casino lobby", onSelect: () => this._exit() },
+      ]),
+    ];
   }
 
-  _renderQuests(body) {
-    const entries = this.deps.questManager?.entries?.() ?? [];
-    const available = this.deps.questManager?.available?.() ?? [];
-    if (!entries.length && !available.length) {
-      body.innerHTML = "<p class=\"dim\">No quests yet. Talk to the staff.</p>";
-      return;
-    }
-    if (entries.length) {
-      const ul = document.createElement("ul");
-      ul.className = "menu-quest-list";
-      for (const q of entries.sort((a, b) => Number(a.complete) - Number(b.complete))) {
-        const li = document.createElement("li");
-        li.className = q.complete ? "quest-complete" : "";
-        li.innerHTML = `<strong>${q.label}</strong>` +
-          `<span class="menu-detail">${q.complete ? "COMPLETE" : `${q.stage}/${q.target}`}</span>` +
-          (q.hint ? `<span class="dim">${q.hint}</span>` : "") +
-          (q.complete && q.reward ? `<span class="dim">Reward: ${q.reward}</span>` : "");
-        ul.appendChild(li);
-      }
-      body.appendChild(ul);
-    }
-    if (!available.length) return;
-    const h = document.createElement("h3");
-    h.textContent = "Not accepted yet";
-    body.appendChild(h);
-    const ul = document.createElement("ul");
-    ul.className = "menu-quest-list";
-    for (const q of available) {
-      const li = document.createElement("li");
-      li.className = "quest-locked";
-      li.innerHTML = `<strong>${q.label}</strong>` +
-        (q.giver ? `<span class="menu-detail">ask ${q.giver}</span>` : "") +
-        (q.hint ? `<span class="dim">${q.hint}</span>` : "");
-      ul.appendChild(li);
-    }
-    body.appendChild(ul);
+  _map() {
+    return renderWorldMap({
+      here: this.rpg.mapId,
+      visits: this.rpg.mapVisits ?? {},
+      goal: this.deps.questManager?.objective?.() ?? null,
+      onTravel: (mapId) => { this.close(); this.deps.onTravel?.(mapId); },
+    });
   }
 
-  _renderDex(body) {
-    for (const collection of DEX_COLLECTIONS) {
-      const progress = dexProgress(this.session, collection);
-      const h = document.createElement("h3");
-      h.textContent = `${DEX_LABELS[collection]} — ${progress.found}/${progress.total}`;
-      body.appendChild(h);
-      const grid = document.createElement("div");
-      grid.className = "menu-dex-grid";
-      for (const entry of dexEntries(this.session, collection)) {
-        const cell = document.createElement("div");
-        cell.className = `menu-dex-entry${entry.found ? " found" : ""}`;
-        cell.innerHTML = entry.found
-          ? `<strong>${entry.label}</strong><span class="dim">${entry.sublabel}</span>`
-          : "<strong>— — —</strong><span class=\"dim\">not yet seen</span>";
-        grid.appendChild(cell);
-      }
-      body.appendChild(grid);
-    }
+  _quests() {
+    const manager = this.deps.questManager;
+    const entries = manager?.entries?.() ?? [];
+    const available = manager?.available?.() ?? [];
+    const open = entries.filter((q) => !q.complete);
+    const done = entries.filter((q) => q.complete);
+    const tracked = manager?.tracked?.();
+    const steps = (q) => (q.steps ? el("ol", { className: "quest-steps" }, q.steps.map((text, i) => el("li", {
+      className: i < q.stage ? "is-done" : (i === q.stage ? "is-now" : ""), textContent: text,
+    }))) : meter(q.stage, q.target));
+    return [
+      open.length ? this._list(open.map((q) => ({
+        icon: "star",
+        label: q.label,
+        note: [q.hint, q.reward ? `Pays ${q.reward}.` : ""].filter(Boolean).join(" "),
+        detail: q.id === tracked ? "Following" : `${q.stage} of ${q.target}`,
+        extra: steps(q),
+        onSelect: () => { manager.track(q.id); this._status = `Following ${q.label}. It shows at the top of the screen.`; this._render(); },
+      })), "menu-panel-list--quests") : el("p", { textContent: "Nothing open. Look for a gold mark over someone's head." }),
+      available.length ? el("h3", { textContent: "People to meet" }) : null,
+      available.length ? el("ul", { className: "menu-quest-list" }, available.map((q) => el("li", { className: "quest-locked" }, [
+        el("strong", { textContent: q.giver ? `Talk to ${q.giver}` : q.label }), el("span", { className: "dim", textContent: q.hint }),
+      ]))) : null,
+      done.length ? el("h3", { textContent: "Finished" }) : null,
+      done.length ? el("ul", { className: "menu-quest-list" }, done.map((q) => el("li", { className: "quest-complete" }, [
+        el("strong", { textContent: q.label }), el("span", { className: "dim", textContent: q.reward ? `Paid ${q.reward}.` : "Done." }),
+      ]))) : null,
+    ].filter(Boolean);
   }
 
-  _renderBag(body) {
+  _collections() {
+    return DEX_COLLECTIONS.flatMap((collection) => {
+      const { found, total } = dexProgress(this.session, collection);
+      return [
+        el("h3", { textContent: DEX_LABELS[collection] }),
+        el("p", { className: "dim", textContent: `${found} of ${total}` }),
+        meter(found, total),
+        el("div", { className: "menu-dex-grid" }, dexEntries(this.session, collection).map((entry) => el("div", { className: `menu-dex-entry${entry.found ? " found" : ""}` }, [
+          el("strong", { textContent: entry.found ? entry.label : "Not found yet" }),
+          entry.found ? el("span", { className: "dim", textContent: entry.sublabel }) : null,
+        ]))),
+      ];
+    });
+  }
+
+  _bag() {
     const items = bagContents(this.session);
-    if (!items.length) {
-      body.innerHTML = "<p class=\"dim\">Your bag is empty. Buy something you will regret.</p>";
-      return;
-    }
-    this._list(body, items.map((item) => ({
-      label: `${item.label}${item.equipped ? " ★" : ""}`,
-      detail: item.source,
+    if (!items.length) return el("p", { textContent: "Your bag is empty. The Shoppes at Mandalay Place can help with that." });
+    return this._list(items.map((item) => ({
+      icon: item.wearable ? "star" : "chip",
+      label: item.label,
+      note: item.note ?? "",
+      detail: item.equipped ? "Wearing" : (item.wearable ? "Wear" : item.source),
       onSelect: () => {
         if (item.wearable) {
           const equipped = equipItem(this.session, item.id);
-          this._status = equipped === item.id ? `Wearing ${item.label}.` : `Stowed ${item.label}.`;
+          this._status = equipped === item.id ? `You put on the ${item.label}.` : `You put away the ${item.label}.`;
           this.deps.onPersist?.();
-        } else {
-          this._status = item.note;
-        }
+          this.deps.onAppearanceChange?.();
+        } else this._status = item.note;
         this._render();
       },
     })));
   }
 
-  _renderEggs(body) {
+  _secrets() {
     const found = new Set(foundEggs(this.session));
-    const ul = document.createElement("ul");
-    ul.className = "menu-quest-list";
-    for (const [id, egg] of Object.entries(EGG_REGISTRY)) {
-      const li = document.createElement("li");
-      const isFound = found.has(id);
-      li.className = isFound ? "quest-complete" : "";
-      li.innerHTML = isFound
-        ? `<strong>${egg.label}</strong><span class="dim">${egg.reveal}</span>`
-        : `<strong>???</strong><span class="dim">${egg.hint}</span>`;
-      ul.appendChild(li);
-    }
-    body.appendChild(ul);
+    return el("ul", { className: "menu-quest-list" }, Object.entries(EGG_REGISTRY).map(([id, egg]) => el("li", { className: found.has(id) ? "quest-complete" : "quest-locked" }, [
+      el("strong", { textContent: found.has(id) ? egg.label : "Still hidden" }),
+      el("span", { className: "dim", textContent: found.has(id) ? egg.reveal : egg.hint }),
+    ])));
   }
 
-  _renderCompletion(body) {
+  _completion() {
     const completion = getResortCompletion(this.session);
-    const heading = document.createElement("h3");
-    heading.textContent = `Resort completion — ${completion.percent}%`;
-    const tagline = document.createElement("p");
-    tagline.className = "dim";
-    tagline.textContent = completion.tagline;
-    body.append(heading, tagline);
-
-    const ul = document.createElement("ul");
-    ul.className = "menu-quest-list";
-    for (const item of completion.items) {
-      const li = document.createElement("li");
-      li.className = item.current >= item.total ? "quest-complete" : "";
-      li.innerHTML = `<strong>${item.label}</strong><span class="menu-detail">${item.current}/${item.total}</span>`;
-      ul.appendChild(li);
-    }
-    body.appendChild(ul);
+    return [
+      el("p", { textContent: `${completion.percent}% of the resort seen. ${completion.tagline}` }),
+      meter(completion.percent, 100),
+      el("ul", { className: "menu-quest-list" }, completion.items.map((item) => el("li", { className: item.current >= item.total ? "quest-complete" : "" }, [
+        el("strong", { textContent: item.label }), el("span", { className: "menu-detail", textContent: `${item.current} of ${item.total}` }), meter(item.current, item.total),
+      ]))),
+    ];
   }
 
-  _renderOptions(body) {
-    const rpg = this.rpg;
-    if (!rpg.options) rpg.options = {};
-    const options = rpg.options;
+  _options() {
+    const options = (this.rpg.options ??= {});
     const speeds = ["slow", "normal", "fast"];
-    this._list(body, [
+    const change = (apply) => () => { apply(); this.deps.onPersist?.(); this._render(); };
+    return this._list([
+      { icon: "gear", label: "Sound, picture and table options", onSelect: () => openSystemMenu({ tab: "options" }) },
+      { icon: "trophy", label: "Achievements", onSelect: () => openSystemMenu({ tab: "achievements" }) },
+      { icon: "help", label: "Controls", onSelect: () => openSystemMenu({ tab: "controls" }) },
       {
-        label: `Sound: ${options.muted ? "OFF" : "ON"}`,
-        onSelect: () => {
-          options.muted = !options.muted;
-          this.deps.audio?.setMuted?.(options.muted);
-          this.deps.onPersist?.();
-          this._render();
-        },
-      },
-      {
-        label: `Text speed: ${options.textSpeed ?? "normal"}`,
-        onSelect: () => {
-          const idx = speeds.indexOf(options.textSpeed ?? "normal");
-          options.textSpeed = speeds[(idx + 1) % speeds.length];
+        icon: "play", label: "Conversation speed", detail: options.textSpeed ?? "normal",
+        onSelect: change(() => {
+          options.textSpeed = speeds[(speeds.indexOf(options.textSpeed ?? "normal") + 1) % speeds.length];
           this.deps.onTextSpeed?.(options.textSpeed);
-          this.deps.onPersist?.();
-          this._render();
-        },
+        }),
       },
-      {
-        label: `Footstep SFX: ${options.footsteps === false ? "OFF" : "ON"}`,
-        onSelect: () => {
-          options.footsteps = options.footsteps === false;
-          this.deps.onPersist?.();
-          this._render();
-        },
-      },
+      { icon: "sound", label: "Footsteps", detail: options.footsteps === false ? "off" : "on", onSelect: change(() => { options.footsteps = options.footsteps === false; }) },
     ]);
   }
 
   _save() {
-    if (this.session.slotId == null) {
-      this._status = "Guest visit — start from a save slot to keep progress.";
-      this._render();
-      return;
+    if (this.session.slotId == null) this._status = "This is a guest visit. Start from a save slot to keep your progress.";
+    else {
+      this.deps.saveAdapter?.persist();
+      this._status = `Saved to ${this.session.slotLabel || `Slot ${this.session.slotId}`}.`;
     }
-    this.deps.saveAdapter?.persist();
-    this._status = `Saved to ${this.session.slotLabel || `Slot ${this.session.slotId}`}.`;
     this._render();
   }
 

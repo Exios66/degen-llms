@@ -1,6 +1,6 @@
 /**
- * Project credits strip for the web terminal (save library, hub, farewell):
- * where the source lives, the Pixel RPG, and the parody disclaimer.
+ * Project credits strip (save library, lobby, farewell):
+ * where the source lives, the resort walk, and the parody disclaimer.
  */
 
 export const REPO_URL = "https://github.com/Exios66/degen-llms";
@@ -14,7 +14,7 @@ export const PARODY_DISCLAIMER =
  */
 export function siteCredits(el, { onGuide = null, rpgHref = "./rpg/" } = {}) {
   const links = [
-    el("a", { className: "site-credits-link", href: rpgHref, textContent: "Play the Pixel RPG" }),
+    el("a", { className: "site-credits-link", href: rpgHref, textContent: "Walk the resort in 3D" }),
     el("a", {
       className: "site-credits-link",
       href: REPO_URL,
@@ -32,7 +32,6 @@ export function siteCredits(el, { onGuide = null, rpgHref = "./rpg/" } = {}) {
     }));
   }
   return el("footer", { className: "site-credits" }, [
-    el("p", { className: "site-credits-blurb", textContent: "A satirical Vegas resort sim — vanilla-JS terminal + Phaser 3 pixel RPG." }),
     el("nav", { className: "site-credits-links", "aria-label": "Project links" }, links),
     el("p", { className: "site-credits-disclaimer", textContent: PARODY_DISCLAIMER }),
   ]);

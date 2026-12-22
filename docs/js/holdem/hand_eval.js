@@ -130,6 +130,33 @@ export function compareScores(a, b) {
   return 0;
 }
 
+const RANK_WORDS = ["", "", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "jack", "queen", "king", "ace"];
+const plural = (rank) => (rank === 6 ? "sixes" : `${RANK_WORDS[rank]}s`);
+
+/** A score in table talk, ready to follow "with": "a pair of aces", "a flush, king high". */
+export function describeHand({ handClass, tiebreak }, { kicker = false } = {}) {
+  const [top, next] = tiebreak;
+  const side = kicker ? `, ${RANK_WORDS[tiebreak.at(handClass === 2 ? 2 : 1)]} kicker` : "";
+  switch (handClass) {
+    case 0: return `${RANK_WORDS[top]} high${kicker ? `, ${RANK_WORDS[next]} next` : ""}`;
+    case 1: return `a pair of ${plural(top)}${side}`;
+    case 2: return `two pair, ${plural(top)} and ${plural(next)}${side}`;
+    case 3: return `three ${plural(top)}${side}`;
+    case 4: return `a straight, ${RANK_WORDS[top]} high`;
+    case 5: return `a flush, ${RANK_WORDS[top]} high`;
+    case 6: return `a full house, ${plural(top)} full of ${plural(next)}`;
+    case 7: return `four ${plural(top)}${side}`;
+    case 8: return `a straight flush, ${RANK_WORDS[top]} high`;
+    default: return "a royal flush";
+  }
+}
+
+/** The same words as a label: "Pair of aces". */
+export function handLabel(score) {
+  const words = describeHand(score).replace(/^a /, "");
+  return words[0].toUpperCase() + words.slice(1);
+}
+
 export const DATASET_FIXTURES = [
   [[1, 1, 1, 13, 2, 4, 2, 3, 1, 12], 0],
   [[3, 12, 3, 2, 3, 11, 4, 5, 2, 5], 1],

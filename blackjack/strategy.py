@@ -1,66 +1,68 @@
+"""Basic strategy for this table: four to eight decks, double any two cards,
+double after a split, late surrender, dealer peeks. Only the soft 17 rule varies.
+Mirrored in docs/js/blackjack/strategy.js.
+
+Each play is an ordered wish list: the first legal action is the one to make.
+"""
+
 from __future__ import annotations
 
 from blackjack.cards import RANK_VALUES, Card, Rank
 from blackjack.rules import Action
 
-
-def _dealer_up_value(up_card: Card) -> int:
-    if up_card.rank == Rank.ACE:
-        return 11
-    return up_card.value
+_DOUBLE_OR_HIT = [Action.DOUBLE, Action.HIT]
+_DOUBLE_OR_STAND = [Action.DOUBLE, Action.STAND]
+_SURRENDER_OR_HIT = [Action.SURRENDER, Action.HIT]
 
 
-def _hard_action(total: int, dealer: int) -> Action:
-    if total >= 17:
-        return Action.STAND
-    if total <= 8:
-        return Action.HIT
-    if total == 9:
-        return Action.DOUBLE if dealer in (3, 4, 5, 6) else Action.HIT
-    if total == 10:
-        return Action.DOUBLE if dealer <= 9 else Action.HIT
-    if total == 11:
-        return Action.DOUBLE if dealer <= 10 else Action.HIT
-    if total == 12:
-        return Action.STAND if 4 <= dealer <= 6 else Action.HIT
-    if 13 <= total <= 16:
-        return Action.STAND if 2 <= dealer <= 6 else Action.HIT
-    return Action.STAND
-
-
-def _soft_action(total: int, dealer: int) -> Action:
-    if total >= 19:
-        return Action.STAND
-    if total == 18:
-        return Action.STAND if dealer in (2, 7, 8) else Action.HIT
+def _hard_play(total: int, dealer: int, h17: bool) -> list[Action]:
+    if total >= 18:
+        return [Action.STAND]
     if total == 17:
-        return Action.DOUBLE if 3 <= dealer <= 6 else Action.HIT
-    if total in (15, 16):
-        return Action.DOUBLE if 4 <= dealer <= 6 else Action.HIT
-    if total in (13, 14):
-        return Action.DOUBLE if 5 <= dealer <= 6 else Action.HIT
-    return Action.HIT
+        return [Action.SURRENDER, Action.STAND] if dealer == 11 and h17 else [Action.STAND]
+    if total == 16 and dealer >= 9:
+        return _SURRENDER_OR_HIT
+    if total == 15 and (dealer == 10 or (dealer == 11 and h17)):
+        return _SURRENDER_OR_HIT
+    if total >= 13:
+        return [Action.STAND] if dealer <= 6 else [Action.HIT]
+    if total == 12:
+        return [Action.STAND] if 4 <= dealer <= 6 else [Action.HIT]
+    if total == 11:
+        return _DOUBLE_OR_HIT if dealer <= 10 or h17 else [Action.HIT]
+    if total == 10:
+        return _DOUBLE_OR_HIT if dealer <= 9 else [Action.HIT]
+    if total == 9:
+        return _DOUBLE_OR_HIT if 3 <= dealer <= 6 else [Action.HIT]
+    return [Action.HIT]
 
 
-def _pair_action(rank: Rank, dealer: int) -> Action:
-    value = RANK_VALUES[rank]
-    if rank == Rank.ACE:
-        return Action.SPLIT
-    if value == 10:
-        return Action.STAND
+def _soft_play(total: int, dealer: int, h17: bool) -> list[Action]:
+    if total >= 20:
+        return [Action.STAND]
+    if total == 19:
+        return _DOUBLE_OR_STAND if dealer == 6 and h17 else [Action.STAND]
+    if total == 18:
+        if (2 if h17 else 3) <= dealer <= 6:
+            return _DOUBLE_OR_STAND
+        return [Action.STAND] if dealer <= 8 else [Action.HIT]
+    weakest = {17: 3, 16: 4, 15: 4, 14: 5, 13: 5}.get(total, 7)
+    return _DOUBLE_OR_HIT if weakest <= dealer <= 6 else [Action.HIT]
+
+
+def _splits(value: int, dealer: int) -> bool:
+    """Whether to split, before falling back to playing the pair as a total."""
+    if value in (11, 8):
+        return True
     if value == 9:
-        return Action.SPLIT if dealer not in (7, 10, 11) else Action.STAND
-    if value == 8:
-        return Action.SPLIT
-    if value == 7:
-        return Action.SPLIT if dealer <= 7 else Action.HIT
+        return dealer <= 9 and dealer != 7
+    if value in (7, 3, 2):
+        return dealer <= 7
     if value == 6:
-        return Action.SPLIT if 2 <= dealer <= 6 else Action.HIT
-    if value == 5:
-        return Action.DOUBLE if dealer <= 9 else Action.HIT
-    if value in (4, 3, 2):
-        return Action.SPLIT if 2 <= dealer <= 7 else Action.HIT
-    return Action.HIT
+        return dealer <= 6
+    if value == 4:
+        return dealer in (5, 6)
+    return False
 
 
 def basic_strategy_action(
@@ -71,27 +73,16 @@ def basic_strategy_action(
     is_pair: bool,
     pair_rank: Rank | None,
     legal: set[Action],
+    hits_soft_17: bool = True,
 ) -> Action:
-    dealer = _dealer_up_value(dealer_up)
-
-    preferred: Action
+    dealer = dealer_up.value
+    wishes: list[Action] = []
     if is_pair and pair_rank is not None:
-        preferred = _pair_action(pair_rank, dealer)
-    elif is_soft:
-        preferred = _soft_action(total, dealer)
-    else:
-        preferred = _hard_action(total, dealer)
-
-    if preferred in legal:
-        return preferred
-
-    fallbacks = {
-        Action.SPLIT: [Action.HIT, Action.STAND],
-        Action.DOUBLE: [Action.HIT, Action.STAND],
-        Action.STAND: [Action.HIT],
-        Action.HIT: [Action.STAND],
-    }
-    for alt in fallbacks.get(preferred, []):
-        if alt in legal:
-            return alt
-    return next(iter(legal))
+        value = RANK_VALUES[pair_rank]
+        if value == 8 and dealer == 11 and hits_soft_17:
+            wishes.append(Action.SURRENDER)
+        if _splits(value, dealer):
+            wishes.append(Action.SPLIT)
+    wishes += (_soft_play if is_soft else _hard_play)(total, dealer, hits_soft_17)
+    wishes += [Action.HIT, Action.STAND]
+    return next((action for action in wishes if action in legal), None) or next(iter(legal))

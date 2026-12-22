@@ -611,6 +611,10 @@
         "encounter": "hotel"
       },
       {
+        "label": "Look down the hallway",
+        "encounter": "hotel_hallway"
+      },
+      {
         "label": "Maybe later",
         "next": "hotel_room_door_bye"
       }
@@ -690,6 +694,10 @@
       {
         "label": "Hit the dance floor",
         "encounter": "pool_rave"
+      },
+      {
+        "label": "Moorea Beach Club",
+        "encounter": "pool_beach_club"
       },
       {
         "label": "Maybe later",
@@ -834,7 +842,7 @@
   },
   "high_limit_host_greet": {
     "speaker": "High Limit Host",
-    "text": "Salon seating. High Roller machines. Stack required — or High Roller archetype at five grand.",
+    "text": "Salon seating, High Roller machines, and a rope that moves for the right stack. Five thousand if you're known here.",
     "choices": [
       {
         "label": "Play High Roller slots",
@@ -844,7 +852,8 @@
         "label": "Maybe later",
         "next": "high_limit_host_bye"
       }
-    ]
+    ],
+    "startQuest": "velvet_rope"
   },
   "high_limit_host_bye": {
     "speaker": "High Limit Host",
@@ -1477,7 +1486,8 @@
   },
   "doorman_dante_bye": {
     "speaker": "Doorman Dante",
-    "text": "Doors open all night. So does everything behind them."
+    "text": "Doors open all night. So does everything behind them. Walk the Boulevard once while you're here, pyramid to castle.",
+    "startQuest": "south_strip_stroll"
   },
   "cab_line_carl_greet": {
     "speaker": "Cab Line Carl",
@@ -2303,7 +2313,8 @@
   },
   "hob_bouncer_bye": {
     "speaker": "HOB Bouncer",
-    "text": "Doors in twenty. Bar's open now, which is the real answer."
+    "text": "Doors in twenty. Bar's open now, which is the real answer.",
+    "startQuest": "headliner"
   },
   "hob_headliner_greet": {
     "speaker": "The Headliner",

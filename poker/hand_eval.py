@@ -202,6 +202,41 @@ def compare_scores(a: HandScore, b: HandScore) -> int:
     return 0
 
 
+_RANK_WORDS = (
+    "", "", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "jack", "queen", "king", "ace",
+)
+
+
+def _plural(rank: int) -> str:
+    return "sixes" if rank == 6 else f"{_RANK_WORDS[rank]}s"
+
+
+def describe_hand(score: HandScore, *, kicker: bool = False) -> str:
+    """A score in table talk, ready to follow "with": "a pair of aces", "a flush, king high"."""
+    kind, ranks = score.hand_class, score.tiebreak
+    top = _RANK_WORDS[ranks[0]]
+    side = f", {_RANK_WORDS[ranks[2 if kind == 2 else 1]]} kicker" if kicker and len(ranks) > 1 else ""
+    if kind == 0:
+        return f"{top} high" + (f", {_RANK_WORDS[ranks[1]]} next" if kicker else "")
+    if kind == 1:
+        return f"a pair of {_plural(ranks[0])}{side}"
+    if kind == 2:
+        return f"two pair, {_plural(ranks[0])} and {_plural(ranks[1])}{side}"
+    if kind == 3:
+        return f"three {_plural(ranks[0])}{side}"
+    if kind == 4:
+        return f"a straight, {top} high"
+    if kind == 5:
+        return f"a flush, {top} high"
+    if kind == 6:
+        return f"a full house, {_plural(ranks[0])} full of {_plural(ranks[1])}"
+    if kind == 7:
+        return f"four {_plural(ranks[0])}{side}"
+    if kind == 8:
+        return f"a straight flush, {top} high"
+    return "a royal flush"
+
+
 # Sample rows from poker-hand-testing.data (UCI/Kaggle dataset)
 DATASET_FIXTURES: tuple[tuple[tuple[int, ...], int], ...] = (
     ((1, 1, 1, 13, 2, 4, 2, 3, 1, 12), 0),

@@ -1,5 +1,6 @@
 import { ART_UNIT, COLLISION, MAP_HEIGHT, MAP_WIDTH, TILE, TILE_SIZE } from "./MapTiles.js";
 import { compileMap, finalizeLayers } from "./MapLoader.js";
+import { dressingFor } from "../world3d/dressing.js";
 
 export { ART_UNIT, COLLISION, MAP_HEIGHT, MAP_WIDTH, TILE, TILE_SIZE };
 
@@ -745,7 +746,11 @@ export function buildMapLayersForId(mapId) {
 }
 
 export function getNpcsForMap(mapId) {
-  if (hasAuthoredWorld()) return authoredNpcs[mapId] ?? [];
+  if (hasAuthoredWorld()) {
+    // The furniture decides where a guest can stand; the record says who they are.
+    const placed = dressingFor(mapId)?.npcs ?? {};
+    return (authoredNpcs[mapId] ?? []).map((npc) => (placed[npc.id] ? { ...npc, ...placed[npc.id] } : npc));
+  }
   return FALLBACK_NPCS[mapId] ?? FALLBACK_NPCS[DEFAULT_MAP_ID];
 }
 

@@ -218,7 +218,7 @@ export function buildRouletteRenderers(ctx) {
     function openHistory() {
       const seen = table.history.map((h) => h.number);
       const counts = Array.from({ length: 37 }, (_, n) => ({ n, times: seen.filter((s) => s === n).length }));
-      const ranked = [...counts].sort((a, b) => b.times - a.times || a.n - b.n);
+      const repeats = counts.filter((c) => c.times > 1).sort((a, b) => b.times - a.times || a.n - b.n);
       const share = (test) => `${Math.round((seen.filter(test).length / seen.length) * 100)}%`;
       const row = (label, list, note) => el("div", { className: "rl-stat" }, [el("strong", { textContent: label }), el("span", { className: "rl-stat__row" }, list), note ? el("span", { className: "dim", textContent: note }) : null]);
       const missing = counts.filter((c) => !c.times).map((c) => pocket(c.n));
@@ -226,8 +226,8 @@ export function buildRouletteRenderers(ctx) {
         title: `Last ${seen.length} result${seen.length === 1 ? "" : "s"}`,
         body: [
           el("div", { className: "rl-stat__row" }, table.history.map((h) => pocket(h.number))),
-          row("Came up most", ranked.filter((c) => c.times).slice(0, 5).map((c) => el("span", { className: "rl-count" }, [pocket(c.n), `${c.times}`]))),
-          missing.length ? row("Not seen yet", missing) : null,
+          repeats.length ? row("Came up most", repeats.slice(0, 5).map((c) => el("span", { className: "rl-count" }, [pocket(c.n), `${c.times}`]))) : null,
+          seen.length >= 20 && missing.length ? row("Not seen yet", missing) : null,
           el("p", { textContent: `Red ${share((n) => wheelColor(n) === "red")}, black ${share((n) => wheelColor(n) === "black")}, zero ${share((n) => n === 0)}.` }),
           el("p", { className: "dim", textContent: "This is a record, not a forecast. The wheel has no memory: every number has the same 1 in 37 chance on the next spin, however long it has been away." }),
         ].filter(Boolean),

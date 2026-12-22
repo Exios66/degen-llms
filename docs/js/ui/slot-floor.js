@@ -74,6 +74,10 @@ export function buildSlotFloor(ctx) {
     const tier = slotTier(runtime);
     const shown = here.filter((m) => (view.family === "all" || cabinetOf(m).family === view.family) && (!view.jackpots || m.progressive) && (!view.bonus || m.feature));
     count.textContent = shown.length ? `${shown.length} ${shown.length === 1 ? "machine" : "machines"}` : "Nothing on this floor matches. Take a filter off.";
+    if (salon) {
+      aisle.replaceChildren(el("div", { className: "slotaisle__row slotaisle__row--salon" }, shown.map((m) => machineCard(session, m, tier, () => sit(m)))));
+      return;
+    }
     aisle.replaceChildren(...families.map((family) => {
       const row = shown.filter((m) => cabinetOf(m).family === family.id);
       if (!row.length) return null;
@@ -116,7 +120,7 @@ export function buildSlotFloor(ctx) {
     ]),
     el("div", { className: "slotfilters" }, [
       tabs("Stake", stakes, slotTier(runtime).id, (id) => { runtime.stakeTier = runtime.slots.tier = STAKE_TIERS[id]; }),
-      families.length > 1 ? tabs("Family", aisles, view.family, (id) => { view.family = id; }) : null,
+      !salon && families.length > 1 ? tabs("Family", aisles, view.family, (id) => { view.family = id; }) : null,
       el("div", { className: "slotfilters__more" }, [toggle("Jackpots", "jackpots"), here.some((m) => m.feature) ? toggle("Bonus rounds", "bonus") : null, count]),
     ]),
     aisle,

@@ -2,8 +2,8 @@
 """Browser regressions for interaction gaps the walkthrough suites leave open.
 
 Covers confirmed defects (the terminal cases are listed at the bottom):
-  * the Konami easter egg was unreachable because Phaser drops keydowns for
-    captured arrow keys (the overworld now tracks it on the window event);
+  * the Konami easter egg was unreachable because the walk swallowed
+    arrow keys (it now tracks them on the window event);
   * save creation accepted negative/huge starting chips and threw an uncaught
     ChipWallet error instead of rejecting the form;
   * the RPG's hosted High Limit Salon offered blackjack, hold'em, and roulette
@@ -95,6 +95,11 @@ def main() -> int:
         context, page, errors = new_page()
         dialogs: list[str] = []
         page.on("dialog", lambda d: (dialogs.append(d.message), d.dismiss()))
+
+        def form_error() -> str:
+            shown = page.locator("#app .error:visible")
+            return shown.first.inner_text() if shown.count() else ""
+
         page.goto(f"{base}/index.html?slot=5&new=1", wait_until="load")
         page.wait_for_function("window.__casinoReady === true")
         page.locator("input[type=number]").fill("-50")
@@ -102,26 +107,24 @@ def main() -> int:
         page.wait_for_timeout(250)
         title = page.locator("#app .banner h1").inner_text()
         step("save-rejects-negative",
-             title.startswith("New Save") and any("Starting chips" in d for d in dialogs),
-             f"title={title!r} dialogs={dialogs}", errors)
+             title.startswith("New Save") and "Starting chips" in form_error() and not dialogs,
+             f"title={title!r} error={form_error()!r} dialogs={dialogs}", errors)
 
-        dialogs.clear()
         page.locator("input[type=number]").fill("999999999")
         page.click("button:has-text('Create & enter casino')")
         page.wait_for_timeout(250)
         title = page.locator("#app .banner h1").inner_text()
         step("save-rejects-infinite-roll",
-             title.startswith("New Save") and bool(dialogs),
-             f"title={title!r} dialogs={dialogs}", errors)
+             title.startswith("New Save") and "Starting chips" in form_error() and not dialogs,
+             f"title={title!r} error={form_error()!r} dialogs={dialogs}", errors)
 
-        dialogs.clear()
         page.locator("input[type=number]").fill("2500")
         page.click("button:has-text('Create & enter casino')")
         page.wait_for_timeout(350)
-        text = page.inner_text("#app")
+        chips = page.locator(".chip-line").first.inner_text()
         step("save-accepts-valid-range",
-             "Floor chips: $2,500" in text and not dialogs,
-             f"dialogs={dialogs} text={text[:80]!r}", errors)
+             chips == "Floor chips: $2,500" and not dialogs,
+             f"dialogs={dialogs} chips={chips!r}", errors)
         page.evaluate("async () => { const core = await import('/js/core.js'); core.deleteSlot(5); }")
         context.close()
 
@@ -136,7 +139,7 @@ def main() -> int:
             page.evaluate("() => { const h = window.__rpg.terminalHost; if (h.isActive()) h.close(); }")
             page.evaluate("() => { window.__rpg.encounters.start('high_limit_salon', {}); }")
             page.wait_for_timeout(400)
-            page.locator("#terminal-overlay .menu-list li").nth(index - 1).locator(".menu-btn").click()
+            page.locator("#terminal-overlay .terminal-host-mount .menu-btn").nth(index - 1).click()
             page.wait_for_timeout(400)
             active = page.evaluate("() => window.__rpg.terminalHost.isActive()")
             view = page.evaluate("() => window.__rpg.terminalHost.views.current()?.name")
@@ -146,7 +149,7 @@ def main() -> int:
         page.evaluate("() => { const h = window.__rpg.terminalHost; if (h.isActive()) h.close(); }")
         page.evaluate("() => { window.__rpg.encounters.start('high_limit_salon', {}); }")
         page.wait_for_timeout(400)
-        page.locator("#terminal-overlay .menu-list li").nth(0).locator(".menu-btn").click()
+        page.locator("#terminal-overlay .terminal-host-mount .menu-btn").nth(0).click()
         page.wait_for_timeout(400)
         if page.locator("#terminal-overlay button:has-text('Quick hand')").count():
             page.click("#terminal-overlay button:has-text('Quick hand')")
@@ -165,7 +168,7 @@ def main() -> int:
         # Roulette mid-spin EXIT resolves the pending spin exactly once.
         page.evaluate("() => { window.__rpg.encounters.start('high_limit_salon', {}); }")
         page.wait_for_timeout(400)
-        page.locator("#terminal-overlay .menu-list li").nth(2).locator(".menu-btn").click()
+        page.locator("#terminal-overlay .terminal-host-mount .menu-btn").nth(2).click()
         page.wait_for_timeout(400)
         page.click('#terminal-overlay [data-spot="red"]')
         page.click("#terminal-overlay .wd-go")
@@ -233,7 +236,7 @@ def main() -> int:
         step("bare-view-opens-after-guest", "Hotel" in page.locator("#app .banner h1").first.inner_text(),
              f"banner={page.locator('#app .banner h1').first.inner_text()!r}", errors)
         text = boot("guest=1&view=no-such-floor")
-        step("unknown-view-wrong-floor", "WRONG FLOOR" in text and "no-such-floor" in text,
+        step("unknown-view-wrong-floor", "Wrong Floor" in text and "no-such-floor" in text,
              f"text={text[:120]!r}", errors)
         context.close()
 
@@ -306,17 +309,17 @@ def main() -> int:
         errors = []
         page.on("pageerror", lambda e, errors=errors: errors.append(f"pageerror: {e}"))
         page.goto(f"{base}/index.html", wait_until="load")
-        page.wait_for_selector(".cabinet-title-disclaimer", state="attached", timeout=10000)
+        page.wait_for_selector(".title-disclaimer", state="attached", timeout=10000)
         probe = """sel => {
             const el = document.querySelector(sel);
             const cs = getComputedStyle(el);
             return { color: cs.color, opacity: Number(cs.opacity), px: parseFloat(cs.fontSize) };
         }"""
-        title = page.evaluate(probe, ".cabinet-title-disclaimer")
+        title = page.evaluate(probe, ".title-disclaimer")
         page.goto(f"{base}/index.html?skipIntro=1", wait_until="load")
         page.wait_for_function("window.__casinoReady === true")
         footer = page.evaluate(probe, ".site-credits-disclaimer")
-        bg = parse_rgb("rgb(10, 14, 20)")  # --bg behind both lines
+        bg = parse_rgb("rgb(27, 16, 38)")  # the plum behind both lines
         for name, got in (("title", title), ("footer", footer)):
             ratio = contrast(parse_rgb(got["color"]), bg)
             step(f"disclaimer-legible-{name}",

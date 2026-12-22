@@ -111,7 +111,6 @@ export class OverworldScene {
     this._konami = [];
     this._saveTimer = 0;
     this._time = 0;
-    this._blockedAt = 0;
 
     this.dialogue?.load(this.dialogues);
     this.dialogue?.setFlags(this.saveAdapter.rpg.flags ?? {});
@@ -404,6 +403,8 @@ export class OverworldScene {
     const BY_KEY = { a: "left", d: "right", w: "up", s: "down", shift: "run" };
     const slot = (e) => MOVE[e.code] ?? MOVE[e.key] ?? BY_KEY[e.key?.toLowerCase?.()];
     const typing = (e) => /^(INPUT|TEXTAREA|SELECT)$/.test(e.target?.tagName ?? "");
+    let panelKey = false;
+    const claim = () => { panelKey = this._blocked(); };
     const down = (e) => {
       this._trackKonami(e);
       if (typing(e)) return;
@@ -414,7 +415,7 @@ export class OverworldScene {
         return;
       }
       // A key that just closed a panel must not also act on the room.
-      if (e.repeat || this._blocked() || performance.now() - this._blockedAt < 140) return;
+      if (e.repeat || panelKey || this._blocked()) return;
       const key = e.key;
       if (key === "Escape" || key === "x" || key === "X") this.onOpenMenu?.();
       else if (key === "t" || key === "T") this.onOpenMenu?.("trainer");
@@ -441,6 +442,7 @@ export class OverworldScene {
       e.preventDefault();
       this.view.zoomBy(e.deltaY > 0 ? 1.08 : 1 / 1.08);
     };
+    window.addEventListener("keydown", claim, true);
     window.addEventListener("keydown", down);
     window.addEventListener("keyup", up);
     window.addEventListener("blur", clear);
@@ -449,6 +451,7 @@ export class OverworldScene {
     this.labels.onPrompt = () => this.touchInteract();
     this._clearKeys = clear;
     this._unbind = () => {
+      window.removeEventListener("keydown", claim, true);
       window.removeEventListener("keydown", down);
       window.removeEventListener("keyup", up);
       window.removeEventListener("blur", clear);
@@ -686,7 +689,6 @@ export class OverworldScene {
     const dialogueVisible = Boolean(this.dialogue?.isActive?.());
     if (dialogueVisible || this.isMenuOpen?.() || this.encounters?.isAnyActive?.()) this.touchPad?.setActive(false);
     if (this._blocked()) {
-      this._blockedAt = performance.now();
       this.player.body.setVelocity(0, 0);
       // Whatever just interrupted us outranks a tapped route.
       if (this.moveTarget) this._clearMovePath();

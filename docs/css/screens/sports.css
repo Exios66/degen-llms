@@ -94,8 +94,8 @@
 .slip__problem:empty { display: none; }
 .slip__place { width: 100%; }
 .stake { padding: 0.4rem 0.3rem 0.5rem; border-radius: var(--r-m); background: rgba(8, 4, 13, 0.36); }
-.stake .chip-tray { padding: 0.95rem 0.4rem 0.8rem; }
-.stake .chip-tray .chip { --size: 48px; }
+.stake .chip-tray { gap: 0.4rem; padding: 0.95rem 0.3rem 0.8rem; }
+.stake .chip-tray .chip { --size: 46px; }
 .stake__sum { display: flex; align-items: center; gap: 0.6rem; padding: 0 0.6rem; }
 .stake__sum strong { margin-left: auto; font-size: 1.25rem; }
 
@@ -219,11 +219,12 @@
 .ball--nba, .ball--ncaab { background: radial-gradient(circle at 35% 30%, #ffb26a, #d9691e); }
 .ball--nhl { height: 10px; background: #14101a; border-radius: 6px; }
 .ball--tennis { background: #dff05a; }
+.player { position: absolute; width: 13px; height: 13px; margin: -6.5px; border: 2px solid var(--trim); border-radius: 50%; background: var(--kit); box-shadow: 0 2px 5px rgba(0, 0, 0, 0.45); transition: left 0.7s var(--ease), top 0.7s var(--ease); }
 .pitch__banner { position: absolute; left: 50%; bottom: 8%; translate: -50% 0; display: flex; align-items: center; gap: 0.7rem; width: max-content; max-width: 92%; margin: 0; padding: 0.5rem 1.2rem 0.5rem 0.8rem; border-radius: 12px; background: color-mix(in srgb, var(--team, #40284f) 72%, #0b0610); box-shadow: 0 8px 26px rgba(0, 0, 0, 0.55); font-size: clamp(1rem, 2.6cqi, 1.3rem); font-weight: 700; line-height: 1.2; }
 .pitch--ring .pitch__banner { padding-left: 1.2rem; }
 
 .linescore { display: grid; grid-template-columns: minmax(6.5em, 1fr) repeat(var(--periods), minmax(1.5em, 3.2em)) minmax(3em, auto); gap: 0.25rem 0.4rem; padding: 0.7rem 1rem; border-radius: var(--r-m); background: var(--inset); text-align: center; }
-.linescore > :nth-child(1) { text-align: left; }
+.linescore__name { text-align: left; }
 .linescore .dim { font-size: 0.9rem; }
 .watch--fight .linescore { grid-template-columns: minmax(6.5em, 1fr) repeat(var(--periods), minmax(5.5em, auto)); }
 .watch--fight .linescore > strong { display: none; }
@@ -246,6 +247,7 @@
 .feed li.is-big { font-weight: 650; }
 .feed .crest { width: 24px; height: 27px; }
 .watch__dock { text-align: center; }
+.watch__dock .tabs > button { min-width: 48px; padding-inline: 0.6rem; }
 .watch__headline { min-height: 1.3em; margin: 0 auto 0.4rem; }
 .watch__headline:empty { display: none; }
 
@@ -314,6 +316,10 @@
 @container book (max-width: 860px) {
   .book__grid.has-rail { grid-template-columns: minmax(0, 1fr); }
   .watch__grid { grid-template-columns: minmax(0, 1fr); }
+  .watch__main, .watch__side { display: contents; }
+  .watch__bets { order: 1; }
+  .chance { order: 2; }
+  .feed { order: 3; }
   .sheet { z-index: 20; top: auto; bottom: 0; grid-template-rows: auto minmax(0, 1fr); max-height: min(78vh, 640px); margin: 0 -0.25rem; border-radius: var(--r-l) var(--r-l) 0 0; box-shadow: 0 -14px 40px rgba(5, 2, 9, 0.6); }
   .sheet__handle { position: relative; display: grid; place-items: center; min-height: 58px; padding: 0.9rem 1rem 0.5rem; border: 0; background: none; color: var(--brass-100); font-weight: 650; cursor: pointer; }
   .sheet__handle::before { content: ""; position: absolute; top: 8px; width: 44px; height: 4px; border-radius: 2px; background: rgba(255, 233, 196, 0.4); }

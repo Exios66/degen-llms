@@ -91,7 +91,7 @@ export function createQuestions({ desk, onWatch }) {
   const grid = el("div", { className: "questions" });
   const node = el("section", { "aria-label": "Prediction markets" }, [
     el("header", { className: "book__row" }, [
-      el("div", {}, [el("h2", { textContent: "Prediction markets" }), el("p", { className: "dim", textContent: "Buy Yes or No. A right answer pays 100 for every price paid, and you can sell back before it closes." })]),
+      el("div", {}, [el("h2", { textContent: "Prediction markets" }), el("p", { className: "dim", textContent: "A contract pays $1 if you are right. Sell it back any time before it closes." })]),
       fresh,
     ]),
     filters, grid,

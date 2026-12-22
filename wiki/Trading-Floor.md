@@ -1,59 +1,58 @@
 # Trading Floor
 
-**Mandalay Markets** — long-only futures and call/put options on NYSE equities, commodities, and crypto. Contracts come from a stored catalog (`trading_catalog.json`, 700+ listings) with filterable pages. Underlyings and performance series live in `market_symbols.json`.
+**Mandalay Markets**: options and futures on 44 shares, commodities and cryptocurrencies, priced and settled by one live market.
 
-## Game flow
+## One price model
 
-```
-Trading Floor → Category filter → Live tape (full book or isolated class) → 1D/1W chart + recent prints → Buy contract → Settle / expire → Wallet updated
-```
+Every underlying follows geometric Brownian motion with its own stated annual volatility and a drift equal to the 4% interest rate. The tape, the chart, contract prices, the value of your positions and settlement all read the same price. There is no hidden edge in how prices move: what you pay the house is the gap between the buying and the selling price.
 
-## Symbol database
+One tick is five minutes on the floor clock and passes every 0.7 seconds. The clock can be paused, run at five times the speed, or run to the closing bell. A trading day is 78 ticks, and the market waits for you while you are away.
 
-`market_symbols.json` holds every tradable underlying (NYSE, commodities, crypto) with base spots, synthetic **1D/1W** performance, and chart series. The live tape random-walks from those marks.
+## Contracts
 
-## Live underlying tape
+| Contract | You put up | At expiry |
+|----------|------------|-----------|
+| **Call** | The premium, in full | Pays the price minus the strike, if that is above zero |
+| **Put** | The premium, in full | Pays the strike minus the price, if that is above zero |
+| **Long** | Margin: 10% of the value, 20% for crypto | Gains and losses as the price rises and falls |
+| **Short** | The same margin | The reverse |
 
-- **All assets** — full-spectrum scroll of every symbol
-- **Category chips** — isolate NYSE / Commodities / Crypto on the tape and charts
-- Chart toggle **1D / 1W** plus recent print activity before you buy
-- Buy screen keeps a focused ticker on the selected underlying
+- Options are valued with the Black-Scholes formula at the volatility the price really moves with, plus and minus a 2.5% spread. Five strikes are listed around the morning's opening price, for today, 5 days and 21 days. A strike too far away to be worth selling has no offer.
+- A future is closed out when 70% of its margin is gone, so no position can cost more than you put up.
+- Costs round up to whole chips and payouts round down.
 
-## Asset classes
+## The screen
 
-| Class | Examples |
-|-------|----------|
-| **NYSE** | Large-cap equities & index proxies |
-| **Commodities** | Energy, metals, softs |
-| **Crypto** | Major coins and pairs |
+| Part | What it shows |
+|------|---------------|
+| **Tape and watchlist** | Live prices. Pick a symbol from either |
+| **Chart** | Candles or a line over two days, a week or a month, with your strike, break-even, entry and liquidation levels |
+| **Order ticket** | Strikes with their price and chance of profit, what you pay, break-even, the most you can lose, and a diagram of profit at expiry |
+| **In plain words** | Delta, gamma, theta and volatility, in chips for the order on the ticket |
+| **Positions** | What each one returns if you close it now |
+| **Trades** | Everything you opened and closed |
 
-## Instruments
+Chips set the size of an order, which buys as many contracts as it can. Keys: B to buy, N to run to the bell, C to close the first position. The smallest trade is 25 chips, or your stake tier's minimum.
 
-| Instrument | Entry cost | Settlement |
-|------------|------------|------------|
-| **Future** | Margin stub ≈ 10% of notional (min 25 chips) | PnL = (exit − entry) × multiplier × qty |
-| **Call** | Premium = ask × multiplier × qty | Intrinsic = max(0, spot − strike) |
-| **Put** | Premium = ask × multiplier × qty | Intrinsic = max(0, strike − spot) |
+Open positions stay in your save when you leave the floor.
 
-Exit spot is the contract mark drifted by a small random move at settlement. No naked shorts.
+## House edge
 
-## Filters & paging
-
-- Asset chips: All / NYSE / Commodities / Crypto (also scopes the ticker)
-- Instrument chips: All / Future / Call / Put
-- **Next contract page** advances the catalog cursor within the active filter
-
-## Minimum trade
-
-25 chips.
-
-## Pixel RPG
-
-Hosted Trading Floor encounter mounts the same terminal screens (ticker + filters).
+| Trade | Edge |
+|-------|------|
+| Option, held to expiry | About 2.1% to 2.4% of the premium |
+| Future on a share or commodity, held to expiry | 0.5% of the margin |
+| Future on a share or commodity, closed early | 1% of the margin |
 
 ## Implementation
 
-- Web: `docs/js/tradingDesk.js`, `docs/js/marketSymbols.js`, `docs/js/marketTicker.js`, `docs/js/ui/trading-desk-renderers.js`
-- CLI: `mandalay_bay/trading_desk.py`, `mandalay_bay/activities/trading_desk.py`
-- Data: `docs/data/trading_catalog.json`, `docs/data/market_symbols.json` (Python twins under `mandalay_bay/data/`)
-- Tests: `tests/test_market_scenarios.py`
+| Path | Role |
+|------|------|
+| `docs/js/marketSymbols.js` | The market: prices, clock and chart history |
+| `docs/js/tradingDesk.js` | Contracts, quotes, positions and settlement |
+| `docs/js/marketTicker.js` | The timer and the tape |
+| `docs/js/ui/trading-desk-renderers.js`, `docs/js/ui/trading-chart.js` | The screen, its chart and the payoff diagram |
+| `docs/js/odds/trading_desk.js` | Odds card, from the same model |
+| `mandalay_bay/trading_desk.py`, `mandalay_bay/activities/trading_desk.py` | Terminal version |
+| `docs/data/market_symbols.json`, `docs/data/trading_catalog.json` | Symbols with their volatility, and the listing rules. Twins under `mandalay_bay/data/` |
+| `tests/test_trading_desk.py`, `scripts/odds-checks/trading_desk.mjs` | Pricing, parity and simulated returns |

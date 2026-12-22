@@ -194,8 +194,11 @@ export function buildCrapsRenderers(ctx) {
       describe(null);
     };
 
+    const hint = window.matchMedia?.("(hover: none)").matches
+      ? "Tap a bet to put a chip on it and see what wins."
+      : "Point at any bet to see what wins it and what it pays.";
     const describe = (id) => {
-      if (id == null) { info.textContent = takingOff ? "Tap a bet to take it down." : "Point at any bet to see what wins it and what it pays."; return; }
+      if (id == null) { info.textContent = takingOff ? "Choose a bet to take it down." : hint; return; }
       const down = table.bets[id] ? ` You have ${fmtChips(table.bets[id])} here.` : "";
       const most = BETS[id].kind === "odds" && table.maxOdds(id) ? ` Up to ${fmtChips(table.maxOdds(id))}.` : "";
       info.textContent = `${explainBet(id)}${most}${down}`;

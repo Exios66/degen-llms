@@ -273,7 +273,7 @@ Spin again? (Y/n):
 
 ## Lottery Counter
 
-Pick 3, Pick 4, Mega draw, and scratchers. Quick pick or enter your own numbers. See [Lottery Counter](lottery.md).
+Pick 3, Pick 4, Mega draws and tickets you scratch. Quick pick or choose your own numbers; the odds are on the back of every ticket. See [Lottery Counter](lottery.md).
 
 ---
 
@@ -325,7 +325,7 @@ Moves the board cursor to the next slate of stored scenarios. (At the web salon 
 
 ## Trading Floor
 
-Browse the stored contract catalog, filter by asset class / instrument, buy futures or options, then settle. See [Trading Floor](trading-floor.md).
+Watch the market live, buy calls and puts or go long and short with futures, and close when you like or let them expire. See [Trading Floor](trading-floor.md).
 
 ---
 

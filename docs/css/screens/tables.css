@@ -2,6 +2,8 @@
 
 /* The dock fills the bottom of a phone, so the page's own phone button sits above it until it is opened. */
 @media (max-width: 640px) {
+  #app:has(> .game:is(.bj, .hd)) { padding-top: calc(var(--hud-h) + 0.6rem); padding-bottom: 0; }
+  #app > .game:is(.bj, .hd) { --game-room: calc(var(--app-vh, 100dvh) - var(--hud-h) - 0.6rem); }
   body:has(.game.bj, .game.hd) .rewards-phone-root:not(:has(.rewards-phone:not([hidden]))) { bottom: calc(var(--dock-h, 200px) + 8px); right: 6px; }
 }
 

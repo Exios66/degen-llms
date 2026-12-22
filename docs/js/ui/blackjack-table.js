@@ -209,7 +209,7 @@ export function buildBlackjackTable(ctx, { leave, abandon }) {
     saveCountSetting(counting);
     countButton.setAttribute("aria-pressed", String(counting.on));
     paintShoe();
-    if (counting.on && !playing && !inHand()) say("Counting trainer on", "", "Cards 2 to 6 count plus one, tens and aces minus one. The true count is per deck left. Press the count to hide it and keep it yourself.");
+    if (counting.on && !playing && !inHand()) say("Counting trainer on", "", "2 to 6 count plus one, tens and aces minus one. Press the count to hide it and keep your own.");
   }
   const countButton = iconButton("chart", "Card counting trainer", toggleCount, { "aria-pressed": String(counting.on) });
 

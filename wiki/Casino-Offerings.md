@@ -65,10 +65,9 @@ Pass Line / Don't Pass with come-out and point phases. Side bets: Field, Any Cra
 
 | Ticket | Description |
 |--------|-------------|
-| **Strip Pick 3** | 3-digit draw — straight or box |
-| **Neon Pick 4** | 4-digit draw — straight or box |
-| **Mandalay Mega** | 5 numbers + Mega Ball |
-| **Scratchers** | Instant-win tickets |
+| **Pick 3 and Pick 4** | Digit draws, played straight, boxed or both |
+| **Mega** | Five numbers and a Megaball for a jackpot of $400 million and up |
+| **Scratch tickets** | Four games you rub with a finger, with the odds on the back |
 
 → [Lottery Counter](Lottery-Counter)
 
@@ -80,7 +79,7 @@ Stored scenario board (≥125 events) across NFL, NBA, MLB, MLS, NHL, NCAA, UFC,
 
 ## Trading Floor
 
-Mandalay Markets — long-only futures and call/put options on NYSE equities, commodities, and crypto from a stored contract catalog.
+Mandalay Markets: calls, puts and long or short futures on shares, commodities and crypto, priced from one live market.
 
 → [Trading Floor](Trading-Floor)
 

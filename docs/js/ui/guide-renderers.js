@@ -60,9 +60,9 @@ export const GUIDE_SECTIONS = [
     id: "lottery",
     title: "Lottery Counter",
     lines: [
-      "Pick 3 / Pick 4: straight (exact order) or box (any order). Use the digit pad or Quick Pick.",
-      "Mega and Powerball draws: five numbers from 1–70 plus a Powerball from 1–25.",
-      "Scratchers settle on the spot. Stake tiers scale ticket prices and prizes.",
+      "Pick 3 and Pick 4: straight (exact order), box (any order), or half on each.",
+      "Mega: five numbers from 70 and a Megaball from 25. The jackpot grows with every draw.",
+      "Scratch tickets: rub the foil, or reveal all. The odds are on the back, and every ticket returns 60% to 75% of its price.",
     ],
   },
   {
@@ -78,8 +78,8 @@ export const GUIDE_SECTIONS = [
     id: "trading",
     title: "Trading Floor",
     lines: [
-      "Long-only futures plus calls and puts on equities, commodities, and crypto.",
-      "Futures post about 10% margin; options settle to intrinsic value at expiry. Minimum trade: 25 chips.",
+      "Calls, puts and long or short futures on shares, commodities and crypto, all priced from one live market.",
+      "You can never lose more than you put up. Close when you like, or run to the bell and let a contract expire. Minimum trade: 25 chips.",
     ],
   },
   {

@@ -175,7 +175,7 @@ export class TerminalHostOverlay {
     await this.open({
       view: "stake-tier",
       data: { activityId, nextView: STAKE_DONE_VIEW },
-      title: "CHOOSE YOUR STAKES",
+      title: "Choose Your Stakes",
     });
     return this._stakeChosen ? this.runtime.stakeTier : null;
   }

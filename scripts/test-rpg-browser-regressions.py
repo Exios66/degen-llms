@@ -112,8 +112,11 @@ def main() -> None:
         assert state["o"] == "crimson" and state["a"] == "high_roller", state
         assert state["t"] != texture_before, (texture_before, state)
         print("PASS T → guest card → Change outfit changes the look, not the guest type")
-        page.keyboard.press("Escape")
-        page.keyboard.press("Escape")
+        for _ in range(3):
+            if not page.evaluate("__rpg.menu.isActive()"):
+                break
+            page.keyboard.press("Escape")
+        assert not page.evaluate("__rpg.menu.isActive()"), "Escape does not close the menu"
 
         page.keyboard.press("Escape")
         page.wait_for_selector("#menu-overlay .menu-panel-list", timeout=5000)

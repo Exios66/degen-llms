@@ -38,7 +38,9 @@ def main():
         assert 'Equestrian Arena' in text(), text()
         print('PASS non-default floor deep link renders the requested floor')
 
-        go('roulette')
+        # A small bankroll, so the tray offers chips below the table minimum.
+        page.goto(base.replace('chips=250000', 'chips=500') + 'roulette', wait_until='load')
+        page.wait_for_function('window.__casinoReady === true')
         def readout():
             return page.locator('.wd-readout').inner_text()
         def news():

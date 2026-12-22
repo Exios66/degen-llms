@@ -3,7 +3,10 @@ import { fmtChips } from "../core.js";
 import { SALON_SPORTS_SCENARIOS, SALON_TABLE_GAMES, clearSalonContext, enterSalonContext } from "../salon-exclusives.js";
 import { recordConsumption } from "../intoxication-effects.js";
 import { adjustRapport } from "../phone-rapport.js";
-import { canEnterFoundationRoom, canEnterHighLimitSalon, highLimitSalonChipMin } from "../venues.js";
+import { getEffectiveLifetimeWagered } from "../resort-bridge.js";
+import { tierForWagered } from "../rewards.js";
+import { tierIndex } from "../rewards-perks.js";
+import { FOUNDATION_MIN_REWARDS_TIER_IDX, canEnterFoundationRoom, canEnterHighLimitSalon, highLimitSalonChipMin } from "../venues.js";
 import { venueArt } from "./venue-art.js";
 
 export function buildVenueRenderers(ctx) {
@@ -56,8 +59,8 @@ export function buildVenueRenderers(ctx) {
   function renderHighLimitSalon() {
     const gate = canEnterHighLimitSalon(ctx.session, runtime.stakeTier);
     if (!gate.ok) {
-      return closedDoor("High Limit Salon", "salon", gate.reason,
-        `Come back with ${fmtChips(highLimitSalonChipMin(ctx.session))} or more. Private tables, four cabinets of its own and a quiet sports desk are waiting.`);
+      return closedDoor("High Limit Salon", "salon", `The salon opens at ${fmtChips(highLimitSalonChipMin(ctx.session))} in chips.`,
+        `An offshore High Limit marker counts too. Private tables, four cabinets of its own and a quiet sports desk are waiting.`);
     }
     const tier = enterSalonContext(runtime);
     recordActivityVisitOnce("high_limit_salon");
@@ -100,8 +103,10 @@ export function buildVenueRenderers(ctx) {
   function renderFoundationRoom() {
     const gate = canEnterFoundationRoom(ctx.session);
     if (!gate.ok) {
-      return closedDoor("Foundation Room", "bar", gate.reason,
-        "For Noir members and up. Get to know your host, stay in a suite, ring the Foundation Room from your phone, or arrive in the right mood from the bar.");
+      const member = tierForWagered(getEffectiveLifetimeWagered(ctx.session));
+      return tierIndex(member.id) < FOUNDATION_MIN_REWARDS_TIER_IDX
+        ? closedDoor("Foundation Room", "dining", "This lift is for Noir members and above.", `You are ${member.label} for now. Every bet you make counts towards the next level.`)
+        : closedDoor("Foundation Room", "dining", "Your card is good, but the host does not know you yet.", "Get to know Alexandra, stay in a suite, ring the Foundation Room from your suite phone, warm up at the bar, or keep a VIP host on retainer.");
     }
     recordActivityVisitOnce("foundation_room");
     return el("div", { className: "rooms" }, [
@@ -110,7 +115,7 @@ export function buildVenueRenderers(ctx) {
       el("p", { className: "rooms__intro", textContent: `High above the Strip, low light, the whole boulevard in the window. ${gate.rewardsTier.label} member. Your host knows you ${gate.hostRapport} out of 100.` }),
       chipLine(),
       el("div", { className: "card-grid" }, [
-        door({ art: "salon", name: "A word with Alexandra", text: "Your host keeps the list. Being remembered helps." }, 1, talkToHost),
+        door({ art: "dining", name: "A word with Alexandra", text: "Your host keeps the list. Being remembered helps." }, 1, talkToHost),
         door({ art: "bar", name: "The Foundation Room bar", text: "Take a stool and see what is poured up here." }, 2, orderAtBar),
         door({ art: "casino", name: "Down to the casino floor", text: "The lift is quicker than the queue." }, 3, () => navigateTo("casino-floor")),
       ]),

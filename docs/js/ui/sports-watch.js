@@ -71,10 +71,9 @@ export function createWatch({ desk, event, backText, onNext, onBack }) {
   const node = el("section", { className: `watch watch--${live.kind}`, "aria-label": event.label }, [
     bug,
     el("div", { className: "watch__grid" }, [
-      el("div", { className: "watch__main" }, [scene.node, live.kind === "game" || live.kind === "fight" ? lineScore : null]),
+      el("div", { className: "watch__main" }, [scene.node, live.kind === "game" || live.kind === "fight" ? lineScore : null, chart]),
       el("div", { className: "watch__side" }, [
         el("section", { className: "watch__bets" }, [el("h3", { textContent: rows.length ? "Riding on this" : "No bets on this one" }), rows.length ? ridingList : el("p", { className: "dim", textContent: "Enjoy the show. The result goes up on the board either way." }), resultList]),
-        chart,
         feed,
       ]),
     ]),
@@ -136,7 +135,7 @@ export function createWatch({ desk, event, backText, onNext, onBack }) {
   function paintLines(frame) {
     if (live.kind === "game") {
       const header = [el("span"), ...live.periods.slice(0, frame.lines[0].length).map((p) => el("span", { className: "dim", textContent: p })), el("strong", { textContent: event.eventType === "match" ? "Sets" : "Total" })];
-      const row = (i) => [el("span", { textContent: live.names[i] }), ...frame.lines[i].map((n) => el("span", { textContent: n ?? "" })), el("strong", { textContent: String(i ? frame.away : frame.home) })];
+      const row = (i) => [el("span", { className: "linescore__name", textContent: live.names[i] }), ...frame.lines[i].map((n) => el("span", { textContent: n ?? "" })), el("strong", { textContent: String(i ? frame.away : frame.home) })];
       lineScore.style.setProperty("--periods", String(frame.lines[0].length));
       lineScore.replaceChildren(...header, ...row(1), ...row(0));
       return;
@@ -146,7 +145,7 @@ export function createWatch({ desk, event, backText, onNext, onBack }) {
       lineScore.style.setProperty("--periods", String(cards.length));
       lineScore.replaceChildren(
         el("span"), ...cards.map((_, i) => el("span", { className: "dim", textContent: `Judge ${i + 1}` })), el("strong"),
-        ...[1, 0].flatMap((i) => [el("span", { textContent: live.names[i] }), ...cards.map((card) => el("span", { textContent: String(card[i]) })), el("strong")]),
+        ...[1, 0].flatMap((i) => [el("span", { className: "linescore__name", textContent: live.names[i] }), ...cards.map((card) => el("span", { textContent: String(card[i]) })), el("strong")]),
       );
       return;
     }
@@ -154,7 +153,7 @@ export function createWatch({ desk, event, backText, onNext, onBack }) {
     lineScore.style.setProperty("--periods", "2");
     lineScore.replaceChildren(
       el("span"), el("span", { className: "dim", textContent: "Landed" }), el("span", { className: "dim", textContent: "Knockdowns" }), el("strong"),
-      ...[1, 0].flatMap((i) => [el("span", { textContent: live.names[i] }), el("span", { textContent: String(landed[i]) }), el("span", { textContent: String(downs[i]) }), el("strong")]),
+      ...[1, 0].flatMap((i) => [el("span", { className: "linescore__name", textContent: live.names[i] }), el("span", { textContent: String(landed[i]) }), el("span", { textContent: String(downs[i]) }), el("strong")]),
     );
   }
 

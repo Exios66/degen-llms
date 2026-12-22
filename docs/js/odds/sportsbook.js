@@ -106,8 +106,8 @@ const plainLine = (bets) => bets.filter((b) => b.betType === "spread" && b.odds 
 
 let cached = null;
 const tonight = () => (cached ??= openBook().then(({ catalog, db, night }) => {
-  // One stored event in four covers every sport and keeps the card quick to open.
-  const events = db.scenarios.filter((event, i) => !event.salonOnly && (i % 4 === 0 || event.field));
+  // One stored event in six covers every sport and keeps the card quick to open.
+  const events = db.scenarios.filter((event, i) => !event.salonOnly && (i % 6 === 0 || event.field));
   return { bets: priced(catalog, events), fights: priced(catalog, fightCard(night, 0)) };
 }).catch((error) => { cached = null; throw error; }));
 
@@ -137,7 +137,7 @@ export async function report({ view = "book" } = {}) {
       { bet: "Live cash-out", pays: "95% of fair value", chance: null, edge: 0.05, note: "On top of the cut already in the ticket" },
       { bet: "Prediction contract at 50", pays: "100 for 51", chance: 0.5, edge: 1 - 50 / 51, note: "One cent over the fair chance to buy, one under it to sell" },
     ].filter(Boolean),
-    method: "Counted exactly from the scoring model that sets the lines and plays the games, over a quarter of the stored slate. Pushes return the stake.",
+    method: "Counted exactly from the scoring model that sets the lines and plays the games, over a sample of the stored slate. Pushes return the stake.",
   };
 }
 

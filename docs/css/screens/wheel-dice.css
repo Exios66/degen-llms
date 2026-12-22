@@ -43,6 +43,8 @@
 .game__result.is-refused { color: var(--loss); }
 
 @container table (max-width: 1040px) {
+  .craps .game__top > div:first-child { max-width: 215px; }
+  .craps .game__top .dim { font-size: 0.85rem; line-height: 1.35; }
   .roulette .dealer-spot__line, .craps .dealer-spot__line { max-width: 32ch; font-size: 0.82rem; }
   .wd-dock { grid-template-columns: minmax(100px, 1fr) auto auto minmax(150px, 1fr); gap: 0.5rem 0.7rem; padding-inline: 0.8rem; }
   .wd-dock .chip-tray { gap: 0.3rem; padding-inline: 0.2rem; }
@@ -61,6 +63,7 @@
   .roulette, .craps { gap: 0.4rem; }
   .roulette .game__top, .craps .game__top { display: grid; grid-template-columns: 1fr auto; gap: 0 0.5rem; }
   .roulette .game__top > div:first-child, .craps .game__top > div:first-child { grid-row: span 2; }
+  .roulette .game__top .dim, .craps .game__top .dim { font-size: 0.82rem; line-height: 1.3; }
   .roulette .game__top > .action-bar, .craps .game__top > .action-bar { display: contents; }
   .roulette .game__top .odds-note, .craps .game__top .odds-note { grid-area: 2 / 2; justify-self: end; min-height: 44px; }
   .wd-leave.menu-btn { grid-area: 1 / 2; justify-self: end; padding-right: 0.4rem; }
@@ -208,6 +211,7 @@
 .cr-travelled[hidden] { display: none; }
 .cr-travelled--come { right: 2px; }
 .cr-travelled--dont_come { right: 50px; }
+.cr-travelled--dont_come:not(:has(~ .cr-travelled--come:not([hidden]))) { right: 2px; }
 .cr-travelled__odds { margin-left: -8px; margin-bottom: -5px; }
 .cr-travelled--dont_come .bet-chip .chip { filter: saturate(0.6); }
 
@@ -259,6 +263,10 @@
 @container felt (max-width: 1000px) {
   .cr-number__name { font-size: 1.45rem; }
   .cr-number__face { padding-left: 0.55rem; }
+  .cr-prop { gap: 0 0.4rem; padding-inline: 0.4rem; }
+  .cr-prop .cr-spot__name { font-size: 0.82rem; }
+  .cr-prop .cr-die { width: 19px; height: 19px; }
+  .cr-prop .cr-spot__chips { right: 3px; }
 }
 @container felt (max-width: 760px) {
   .cr-layout { grid-template: "lines" "numbers" "props" / 1fr; }
@@ -275,6 +283,7 @@
   .cr-spot--come, .cr-spot--dont, .cr-spot--pass { grid-column: span 4; }
   .cr-lines > [data-spot="come"], .cr-lines > [data-spot="dont_come"] { grid-column: span 3; }
   .cr-prop { display: grid; }
+  .cr-lines > :nth-child(n + 4) { order: -1; }
   .cr-field { gap: 0.55rem; }
   .cr-number__name { font-size: 1.3rem; }
   .cr-number__face { padding-left: 0.4rem; }
@@ -288,7 +297,9 @@
   .cr-news { gap: 0.15rem; }
   .cr-detail:empty { display: none; }
   .cr-guide p { font-size: 0.88rem; }
-  .cr-state { left: 0.5rem; bottom: 0.5rem; }
+  .cr-state { left: 0.5rem; top: 0.5rem; bottom: auto; padding-right: 0.7rem; font-size: 0.88rem; }
+  .cr-state .cr-puck { width: 32px; height: 32px; font-size: 0.62rem; }
+  .cr-roll:nth-child(n + 5) { display: none; }
   .cr-news .game__result { font-size: 1.25rem; text-align: center; }
   .cr-detail { text-align: center; }
 }

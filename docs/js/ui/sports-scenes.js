@@ -10,18 +10,50 @@ import { art, percent } from "./sports-parts.js";
 
 const onPar = (n) => (n === 0 ? "E" : n > 0 ? `+${n}` : String(n));
 
-/** The surface from above with the ball on it, and a banner for the big moments. */
+/** How many of each side show on the surface, and how far they spread around the ball. */
+const SQUADS = { NFL: [8, 17], NCAAF: [8, 17], NBA: [5, 30], NCAAB: [5, 30], NHL: [5, 34], Soccer: [8, 40], Tennis: [1, 0], MLB: [9, 0] };
+/** Where the fielding side stands, from the catcher out. */
+const FIELDERS = [[50, 95], [50, 57], [64, 52], [57, 38], [43, 38], [36, 52], [28, 24], [50, 14], [72, 24]];
+
+/** The surface from above with both sides and the ball on it, and a banner for the big moments. */
 function pitchScene(event) {
   const ball = el("i", { className: `ball ball--${event.sport.toLowerCase()}` });
   const banner = el("p", { className: "pitch__banner", hidden: true });
-  const node = el("div", { className: "pitch" }, [art("pitch__ground", surfaceSvg(event)), ball, banner]);
   const rng = seeded(event.label.length * 977);
-  const place = (x, y) => { ball.style.left = `${x}%`; ball.style.top = `${y}%`; };
+  const [size, spread] = SQUADS[event.sport] ?? [0, 0];
+  const squads = [event.home, event.away].map((name) => {
+    const [main, second] = teamColors(name);
+    return Array.from({ length: size }, () => el("i", { className: "player", style: `--kit:${main};--trim:${second}` }));
+  });
+  const node = el("div", { className: "pitch" }, [art("pitch__ground", surfaceSvg(event)), ...squads.flat(), ball, banner]);
+  const put = (dot, x, y) => { dot.style.left = `${Math.min(97, Math.max(3, x))}%`; dot.style.top = `${Math.min(94, Math.max(6, y))}%`; };
+
+  /** Home keeps to the right of the ball and away to the left, each a line deep in front of the next. */
+  function line(x, y) {
+    squads.forEach((squad, side) => squad.forEach((dot, i) => {
+      if (event.sport === "Tennis") { put(dot, side ? 9 : 91, y + (rng() - 0.5) * 34); return; }
+      const deep = 3 + ((i % 3) / 2) * spread + rng() * 5;
+      put(dot, x + (side ? -deep : deep), y + ((i + 0.5) / squad.length - 0.5) * 78 + (rng() - 0.5) * 12);
+    }));
+  }
+
+  /** In baseball one side is in the field and the other sends a batter up. */
+  function field(batting) {
+    squads[1 - batting].forEach((dot, i) => { dot.hidden = false; put(dot, ...FIELDERS[i]); });
+    squads[batting].forEach((dot, i) => { dot.hidden = i > 0; put(dot, 46.5, 84); });
+  }
+
+  const place = (x, y) => {
+    put(ball, x, y);
+    if (event.sport !== "MLB") line(x, y);
+  };
   place(50, 50);
+  if (event.sport === "MLB") field(1);
   return {
     node,
     show(frame) {
       const scored = frame.side !== null;
+      if (event.sport === "MLB" && frame.used && !frame.done) field(frame.used[1] > frame.used[0] ? 1 : 0);
       // Each side scores in the other's end.
       const ends = event.sport === "MLB" ? [50 + (rng() - 0.5) * 60, 12 + rng() * 14] : [frame.side === 0 ? 6 : 94, 50 + (rng() - 0.5) * 12];
       if (frame.done || !frame.used && !scored) place(50, 50);

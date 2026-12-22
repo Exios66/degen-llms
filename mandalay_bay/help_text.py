@@ -9,7 +9,7 @@ from mandalay_bay.activities.registry import FLOOR_ORDER
 FLOOR_BLURBS = {
     "Table Games": "Blackjack, Texas Hold'em, Roulette, Craps",
     "Slot Machines": "37 cabinets — Megabucks, Wheel of Fortune, the High Limit Salon",
-    "Lottery Counter": "Pick 3/4, Mega/Powerball draws, scratchers",
+    "Lottery Counter": "Pick 3/4, Mega draws, scratch tickets",
     "Sports Book": "Stored scenario board, parlays/futures, prediction markets",
     "Trading Floor": "Futures & call/put options (NYSE, commodities, crypto)",
     "Arcade Alley": "Text-mode cabinets — Frogger, Invaders, Breakout, rhythm",
@@ -147,18 +147,22 @@ Open positions appear in the unified bet slip.
 TRADING_DESK_HELP = """
 TRADING FLOOR — MANDALAY MARKETS
 ================================
-Long-only futures and call/put options on NYSE equities, commodities, and crypto.
+Calls, puts and long or short futures on shares, commodities and crypto.
+Every price comes from one market that moves while you hold.
 
-1) Browse / filter the stored contract catalog (700+ listings)
-2) Buy futures (margin stub) or pay premium for calls/puts
-3) Settle / expire — spot drifts from the mark, options settle to intrinsic
+1) Buy a contract: filter by market or by kind of contract
+2) Let the market run an hour, to the bell, or five days
+3) Close a position when you like, or let it expire
 
-Instrument notes:
-  Future — margin ≈ 10% of notional; PnL tracks mark → exit spot
-  Call   — pays max(0, spot − strike) × multiplier × qty
-  Put    — pays max(0, strike − spot) × multiplier × qty
+Contracts:
+  Call         pays the price minus the strike at expiry, if above zero
+  Put          pays the strike minus the price at expiry, if above zero
+  Long, short  a future on margin (10%, crypto 20%), closed out when
+               70% of the margin is gone
 
-Minimum trade: 25 chips. No naked shorts.
+You can never lose more than you put up. The house earns the gap between
+the buying and selling price: about 2.4% on options, 0.5% to 1% of the
+margin on most futures. Minimum trade: 25 chips.
 """
 
 HOLDEM_HELP = """
@@ -212,18 +216,19 @@ Hardways stay working until they hit hard or lose to a soft/seven.
 LOTTERY_HELP = """
 MANDALAY LOTTERY — TICKET COUNTER
 =================================
-Stake tiers scale ticket prices and fixed prizes (same boosts as slots).
+A stake tier multiplies the price and every prize together, so tickets
+return 60% to 75% of their price at every tier.
 
 Strip Pick 3 / Neon Pick 4 (+ High Limit variants):
-  • Straight (exact order) or Box (any order) prizes
-  • Lucky-number digit pad or Quick Pick
+  • Straight (exact order), Box (any order), or half on each
+  • Choose your digits or take a quick pick
 
-Mandalay Mega / High Limit Mega / Salon Powerball:
-  • 5 lucky numbers (1–70) + Powerball (1–25)
-  • Tiered prizes for matches + Powerball
+Mandalay Mega / High Limit Mega / Salon Mega:
+  • 5 numbers from 70 and a Megaball from 25
+  • The jackpot starts at $400,000,000 and grows with every draw
 
-Scratchers:
-  • Gold Rush, Wild Card, Platinum, and Diamond instant tickets
+Scratch tickets:
+  • Gold Rush, Wild Cards, Platinum Skyline and Diamond Vault
 """
 
 HORSE_RACING_HELP = """

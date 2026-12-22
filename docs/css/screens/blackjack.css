@@ -15,7 +15,7 @@
 .bj-felt::before { display: none; }
 .bj-felt > .bj-print-layer { position: absolute; inset: 0; pointer-events: none; }
 .bj-print-layer svg { display: block; }
-.bj-print { transition: opacity 0.3s; }
+.bj-print { transition: opacity 0.12s; }
 .bj-felt:is(.has-news, .has-offer) .bj-print { opacity: 0; }
 
 .bj-head { display: grid; grid-template-columns: 1fr auto 1fr; align-items: start; gap: 1rem; min-height: calc(var(--bj-card) * 1.4 + 0.5rem); }
@@ -73,8 +73,8 @@
 .bj-hand.is-live .bj-tag { background: var(--brass-fill); color: #2a1507; }
 .is-you .bj-hand.is-live .bj-cards { filter: drop-shadow(0 0 14px rgba(255, 217, 138, 0.75)); }
 .bj-hand.is-waiting { opacity: 0.55; transform: scale(0.94); }
-.bj-hands[data-hands="3"] { --bj-card: clamp(44px, 6cqw, 74px); }
-.bj-hands[data-hands="4"] { --bj-card: clamp(38px, 5.4cqw, 66px); }
+.is-you .bj-hands[data-hands="3"] { --bj-card: clamp(44px, 6cqw, 74px); }
+.is-you .bj-hands[data-hands="4"] { --bj-card: clamp(38px, 5.4cqw, 66px); }
 
 .bj-spots { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: clamp(0.5rem, 1.6cqw, 1.2rem); }
 .bj-spots > :first-child { justify-self: end; }
@@ -165,6 +165,11 @@ button.bj-circle:disabled { cursor: default; }
   .bj-seat:not(.is-you) { order: -1; flex: 1 1 0; min-width: 0; gap: 0.1rem; }
   .bj-seat:not(.is-you) .bj-hands { min-height: calc(var(--bj-card) * 1.4 + 1.5rem); }
   .bj-seat:not(.is-you) .bj-main { display: none; }
+  .bj-seat:not(.is-you) .bj-hands { gap: 0; }
+  .bj-seat:not(.is-you) .bj-hand { padding-inline: 0.1rem; }
+  .bj-seat:not(.is-you) .bj-hand__tags { flex-direction: column; gap: 0.1rem; }
+  .bj-seat:not(.is-you) .bj-hands[data-hands] { --bj-card: 25px; }
+  .bj-seat:not(.is-you) .bj-hands:is([data-hands="3"], [data-hands="4"]) { --bj-card: 17px; }
   .bj-seat:not(.is-you) .bj-guest { flex-direction: column; gap: 0.1rem; font-size: 0.74rem; }
   .bj-seat.is-you { flex-basis: 100%; min-width: 0; }
   .bj-hands { gap: 0.3rem; min-height: calc(var(--bj-card) * 1.4 + 1.8rem); }
@@ -174,9 +179,11 @@ button.bj-circle:disabled { cursor: default; }
 
 @media (max-width: 640px) {
   .bj .game__top .action-bar { flex-flow: row nowrap; }
+  /* The table stretches so the dock always sits at the bottom of the screen. */
+  .bj { display: flex; flex-direction: column; min-height: var(--game-room, 0); }
   .bj .game__top h1 { font-size: 1.35rem; }
   .bj .game__top .dim { font-size: 0.82rem; }
-  .bj-felt { min-height: 0; padding: 20px 16px 22px; grid-template-rows: auto minmax(4.6rem, auto) auto; }
+  .bj-felt { flex: 1 0 auto; min-height: 0; padding: 20px 16px 22px; grid-template-rows: auto minmax(4.6rem, 1fr) auto; align-content: stretch; }
   .bj-moves { grid-template-columns: repeat(4, 1fr); gap: 0.35rem; }
   .bj-moves .btn { padding-inline: 0.2rem; font-size: 0.95rem; white-space: normal; }
   .btn.bj-ask, .btn.bj-skip { width: auto; }

@@ -55,7 +55,7 @@ export const BAR_VENUES = [
   ...CASINO_BARS.map((bar) => ({ ...bar, source: "casino" })),
   { id: "betty_bar", name: "Betty's Bar", location: "Main casino lobby, steps from the slots", vibe: "Betty knows your drink before you sit down.", source: "betty", drinks: BETTY_BAR_DRINKS },
   { id: "skyfall_lounge", name: "Skyfall Lounge", location: "Upper mezzanine, with the Strip in every window", vibe: "Cocktails above the neon.", source: "skyfall", drinks: SKYFALL_DRINKS },
-  { id: "velvet_ledger", name: "The Ledger Bar", location: "Inside The Velvet Ledger", vibe: "The deepest shelf in the building, and nobody taking pictures.", source: "club", drinks: CLUB_BAR },
+  { id: "velvet_ledger", name: "The Ledger Bar", location: "Inside The Velvet Ledger", vibe: "The deepest shelf in the building, and nobody taking pictures.", source: "club", get drinks() { return CLUB_BAR; } },
   { id: "pool_beach_club", name: "Mandalay Beach Club Bar", location: "On the Beach Club sun deck, for guests over 21", vibe: "Frozen everything.", source: "pool", drinks: POOL_BAR_DRINKS },
   { id: "foundation_room", name: "Foundation Room Bar", location: "The Noir members' lounge", vibe: "Low lamps, quiet voices and a very good ice machine.", source: "foundation", drinks: FOUNDATION_BAR_DRINKS },
 ];

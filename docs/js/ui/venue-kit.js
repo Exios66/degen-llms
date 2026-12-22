@@ -1,5 +1,6 @@
 /** Small controls the pool, the bars, the dining rooms and the club share. */
 import { track } from "../achievements.js";
+import { getIntoxicationLevel } from "../intoxication-effects.js";
 import { getSetting } from "../settings.js";
 import { sfx } from "../sound.js";
 import { openModal } from "./dialogs.js";
@@ -48,3 +49,11 @@ export const progressMeter = (share, text) => el("div", { className: "venue-prog
   el("div", { className: "meter", role: "img", "aria-label": text, style: `--v:${Math.round(Math.max(0, Math.min(1, share)) * 100)}%` }, [el("i")]),
   el("p", { textContent: text }),
 ]);
+
+const HEADS = [[1, "Clear-headed"], [16, "Warm"], [35, "Merry"], [60, "Swaying"], [90, "Seeing two of everything"], [Infinity, "Cut off for tonight"]];
+
+/** How many drinks in you are, in words and as a bar. */
+export function headMeter(session) {
+  const level = getIntoxicationLevel(session);
+  return progressMeter(level / 100, `${HEADS.find(([below]) => level < below)[1]}. ${level} of 100.`);
+}

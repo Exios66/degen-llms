@@ -206,9 +206,9 @@ def test_dining_gifts_are_included_in_recorded_session_net():
         {"id": "accept", "label": "Accept", "effect": {"chips": 50}}]}
     assert resolve_encounter(session, sitting, "accept").ok
     settle_sitting(session, sitting, tip_percent=0)
-    assert session.activity_stats["dining"].net_winnings == session.wallet.balance - 1000 == 32
+    assert session.activity_stats["dining"].net_winnings == session.wallet.balance - 1000 == -15, "a gift is capped at a fifth of the bill"
     settle_sitting(session, sitting, tip_percent=0)
-    assert session.activity_stats["dining"].net_winnings == 32
+    assert session.activity_stats["dining"].net_winnings == -15
 
 
 def test_cli_slots_interrupt_during_reveal_keeps_the_spin_outcome(monkeypatch):

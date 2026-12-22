@@ -199,10 +199,10 @@ test("dining encounter gifts contribute to recorded session net once", () => {
   ] };
   assert(resolveEncounter(session, sitting, "accept").ok);
   settleSitting(session, sitting, 0);
-  assert.equal(session.activityStats.dining.netWinnings, 32);
-  assert.equal(session.wallet.balance - before, 32);
+  assert.equal(session.activityStats.dining.netWinnings, -15);
+  assert.equal(session.wallet.balance - before, -15, "a gift is capped at a fifth of the bill");
   settleSitting(session, sitting, 0);
-  assert.equal(session.activityStats.dining.netWinnings, 32);
+  assert.equal(session.activityStats.dining.netWinnings, -15);
 });
 test("Breakout center hits keep sideways motion", () => {
   assert.equal(Math.abs(paddleBounceVx(0, 240)), 120);

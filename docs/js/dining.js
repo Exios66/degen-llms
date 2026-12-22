@@ -1,6 +1,6 @@
 /**
- * Resort dining — venue catalogs, capacity minigame, drink-scaled encounters.
- * Shared by the web terminal overlay and (via HostedEncounters) the pixel RPG.
+ * The resort's dining rooms: menus, how full and how composed you are, who
+ * stops by the table, and the bill.
  */
 
 import { recordConsumption, getIntoxicationLevel, isHeightenedIntoxication } from "./intoxication-effects.js";
@@ -10,91 +10,60 @@ export const FULLNESS_MAX = 100;
 export const COMPOSURE_MAX = 100;
 export const DINING_CUTOFF_INTOX = 85;
 
+/**
+ * How much of what you have ordered the house will ever take off one bill.
+ * It keeps every gift at the table smaller than the food that earned it.
+ */
+export const GIFT_SHARE = 0.2;
+
 /** @typedef {"food" | "drink" | "extra"} MenuKind */
 
 /**
  * @typedef {{
- *   id: string, name: string, description: string, price: number,
- *   kind: MenuKind, satiation?: number, prestige?: number, potencyId?: string
+ *   id: string, name: string, description: string, price: number, course: "start" | "main" | "finish" | "pour",
+ *   kind: MenuKind, satiation: number, prestige: number, potencyId?: string
  * }} MenuItem
  */
 
-/**
- * @typedef {{
- *   id: string, name: string, chef: string, type: string, motif: string,
- *   icon: string, description: string, priceRange: string, hours: string,
- *   location: string, menu: MenuItem[]
- * }} DiningVenue
- */
+export const COURSES = { start: "To start", main: "Mains", finish: "To finish", pour: "To drink" };
 
-/** @type {DiningVenue[]} */
 export const DINING_VENUES = [
   {
-    id: "aureole",
-    name: "Aureole",
-    chef: "Charlie Palmer",
-    type: "American fine dining",
-    motif: "wine-tower",
-    icon: "🍷",
-    description:
-      "Four-story wine tower with roaming 'wine angels' on harness. Seasonal tasting menus, " +
-      "dry-aged steaks, and the most theatrical wine service on the Strip.",
-    priceRange: "$$$$$",
-    hours: "Dinner nightly",
-    location: "Mandalay Bay Resort — east lobby",
+    id: "aureole", name: "Aureole", chef: "Charlie Palmer", type: "American fine dining", priceRange: "$$$$$", hours: "Dinner nightly", location: "East lobby",
+    description: "A four-story wine tower with wine angels on wires, and a kitchen that takes its time.",
     menu: [
-      { id: "aur_amuse", name: "Amuse-Bouche Flight", description: "Three tiny bites that cost more than your first apartment.", price: 28, kind: "food", satiation: 6, prestige: 2 },
-      { id: "aur_tasting", name: "Seasonal Tasting Menu", description: "Seven courses. The wine angel winks between pours.", price: 185, kind: "food", satiation: 28, prestige: 5 },
-      { id: "aur_steak", name: "Dry-Aged Ribeye", description: "Forty-five days of patience. Ten minutes of glory.", price: 96, kind: "food", satiation: 22, prestige: 4 },
-      { id: "aur_tower_pour", name: "Wine Angel Tower Pour", description: "They rappel for your Cabernet. Tip accordingly.", price: 65, kind: "drink", satiation: 2, prestige: 5, potencyId: "dining_aureole_cab" },
-      { id: "aur_champagne", name: "Krug Grande Cuvée Glass", description: "Bubbles that make strangers introduce themselves.", price: 48, kind: "drink", satiation: 1, prestige: 4, potencyId: "dining_aureole_krug" },
-      { id: "aur_dessert", name: "Chocolate Sphere Spectacle", description: "Hot sauce poured tableside. Applause optional.", price: 32, kind: "extra", satiation: 10, prestige: 3 },
+      { id: "aur_amuse", name: "Amuse-Bouche Flight", description: "Three tiny bites that cost more than your first apartment.", price: 28, course: "start", kind: "food", satiation: 6, prestige: 2 },
+      { id: "aur_tasting", name: "Seasonal Tasting Menu", description: "Seven courses. The last three are a blur.", price: 185, course: "main", kind: "food", satiation: 28, prestige: 5 },
+      { id: "aur_steak", name: "Dry-Aged Ribeye", description: "Forty-five days of patience. Ten minutes of glory.", price: 96, course: "main", kind: "food", satiation: 22, prestige: 4 },
+      { id: "aur_dessert", name: "Chocolate Sphere", description: "Hot sauce poured at the table. Applause optional.", price: 32, course: "finish", kind: "extra", satiation: 10, prestige: 3 },
+      { id: "aur_tower_pour", name: "Wine Tower Cabernet", description: "Somebody climbs four stories for your glass.", price: 65, course: "pour", kind: "drink", satiation: 2, prestige: 5, potencyId: "dining_aureole_cab" },
+      { id: "aur_champagne", name: "Krug Grande Cuvée Glass", description: "Bubbles that make strangers introduce themselves.", price: 48, course: "pour", kind: "drink", satiation: 1, prestige: 4, potencyId: "dining_aureole_krug" },
     ],
   },
   {
-    id: "border_grill",
-    name: "Border Grill",
-    chef: "Mary Sue Milliken & Susan Feniger",
-    type: "Modern Mexican",
-    motif: "poolside",
-    icon: "🌮",
-    description:
-      "Bold, chef-driven Mexican from the legendary 'Too Hot Tamales.' Floor-to-ceiling windows " +
-      "overlook the Mandalay Beach lazy river — ideal for Border Brunch.",
-    priceRange: "$$$$",
-    hours: "Brunch & dinner daily",
-    location: "Mandalay Bay Resort — poolside",
+    id: "border_grill", name: "Border Grill", chef: "Mary Sue Milliken and Susan Feniger", type: "Modern Mexican", priceRange: "$$$$", hours: "Brunch and dinner daily", location: "Poolside",
+    description: "Bold Mexican cooking beside the lazy river, and a brunch people plan trips around.",
     menu: [
-      { id: "bg_guacamole", name: "Tableside Guacamole", description: "Mashed with confidence and too much lime.", price: 18, kind: "food", satiation: 8, prestige: 1 },
-      { id: "bg_ceviche", name: "Ceviche Trio", description: "Bright, acidic, and judgmental about your pace.", price: 24, kind: "food", satiation: 10, prestige: 2 },
-      { id: "bg_brunch", name: "Border Brunch Feast", description: "Bottomless energy. Finite stomach.", price: 55, kind: "food", satiation: 26, prestige: 3 },
-      { id: "bg_enchiladas", name: "Chicken Enchiladas Suizas", description: "Comfort food wearing a resort badge.", price: 32, kind: "food", satiation: 20, prestige: 2 },
-      { id: "bg_margarita", name: "House Margarita", description: "Pool-adjacent danger in a salted rim.", price: 16, kind: "drink", satiation: 2, prestige: 1, potencyId: "dining_border_marg" },
-      { id: "bg_mezcal", name: "Mezcal Flight", description: "Smoke, citrus, and poor decision-making.", price: 28, kind: "drink", satiation: 1, prestige: 3, potencyId: "dining_border_mezcal" },
-      { id: "bg_bottomless", name: "Bottomless Brunch Pour", description: "The server stops asking. You do not.", price: 22, kind: "extra", satiation: 3, prestige: 2, potencyId: "dining_border_bottomless" },
+      { id: "bg_guacamole", name: "Tableside Guacamole", description: "Mashed with confidence and too much lime.", price: 18, course: "start", kind: "food", satiation: 8, prestige: 1 },
+      { id: "bg_ceviche", name: "Ceviche Trio", description: "Bright, sharp, and slightly judging your pace.", price: 24, course: "start", kind: "food", satiation: 10, prestige: 2 },
+      { id: "bg_brunch", name: "Border Brunch Feast", description: "Endless energy. Finite stomach.", price: 55, course: "main", kind: "food", satiation: 26, prestige: 3 },
+      { id: "bg_enchiladas", name: "Chicken Enchiladas Suizas", description: "Comfort food in a clean shirt.", price: 32, course: "main", kind: "food", satiation: 20, prestige: 2 },
+      { id: "bg_margarita", name: "House Margarita", description: "The pool is right there. Be careful.", price: 16, course: "pour", kind: "drink", satiation: 2, prestige: 1, potencyId: "dining_border_marg" },
+      { id: "bg_mezcal", name: "Mezcal Flight", description: "Smoke, citrus and three small decisions.", price: 28, course: "pour", kind: "drink", satiation: 1, prestige: 3, potencyId: "dining_border_mezcal" },
+      { id: "bg_bottomless", name: "Brunch Mimosa", description: "The carafe has its own chair.", price: 22, course: "pour", kind: "extra", satiation: 3, prestige: 2, potencyId: "dining_border_bottomless" },
     ],
   },
   {
-    id: "stripsteak",
-    name: "Stripsteak",
-    chef: "Michael Mina",
-    type: "Contemporary steakhouse",
-    motif: "steakhouse",
-    icon: "🥩",
-    description:
-      "Michael Mina's flagship Vegas steakhouse: USDA prime and wagyu beef, duck-fat fries, " +
-      "and a craft cocktail program that rivals the best bars on the Strip.",
-    priceRange: "$$$$$",
-    hours: "Dinner nightly",
-    location: "Mandalay Bay Resort — casino level",
+    id: "stripsteak", name: "Stripsteak", chef: "Michael Mina", type: "Contemporary steakhouse", priceRange: "$$$$$", hours: "Dinner nightly", location: "Casino level",
+    description: "Prime and wagyu over a wood fire, fries cooked in duck fat, and a serious bar.",
     menu: [
-      { id: "ss_oysters", name: "Oysters on Ice", description: "A dozen reasons to order another cocktail.", price: 42, kind: "food", satiation: 8, prestige: 3 },
-      { id: "ss_wagyu", name: "A5 Wagyu Strip", description: "Marbled like a high-limit carpet.", price: 145, kind: "food", satiation: 24, prestige: 5 },
-      { id: "ss_prime", name: "USDA Prime Bone-In Ribeye", description: "The classic. The reason this place exists.", price: 89, kind: "food", satiation: 22, prestige: 4 },
-      { id: "ss_fries", name: "Duck-Fat Fries Tower", description: "A vertical monument to excess.", price: 18, kind: "extra", satiation: 14, prestige: 2 },
-      { id: "ss_old_fashioned", name: "Barrel-Aged Old Fashioned", description: "Smoke, oak, and table-side swagger.", price: 26, kind: "drink", satiation: 1, prestige: 3, potencyId: "dining_strip_of" },
-      { id: "ss_martini", name: "Dirty Martini", description: "Olives that have seen things.", price: 22, kind: "drink", satiation: 1, prestige: 2, potencyId: "dining_strip_martini" },
-      { id: "ss_cheesecake", name: "Basque Cheesecake", description: "Burnt top, soft middle — like your bankroll.", price: 16, kind: "food", satiation: 12, prestige: 2 },
+      { id: "ss_oysters", name: "Oysters on Ice", description: "A dozen reasons to order something cold.", price: 42, course: "start", kind: "food", satiation: 8, prestige: 3 },
+      { id: "ss_fries", name: "Duck-Fat Fries", description: "A small tower. It will not stay a tower.", price: 18, course: "start", kind: "extra", satiation: 14, prestige: 2 },
+      { id: "ss_wagyu", name: "A5 Wagyu Strip", description: "Marbled like the high-limit floor.", price: 145, course: "main", kind: "food", satiation: 24, prestige: 5 },
+      { id: "ss_prime", name: "Prime Bone-In Ribeye", description: "The classic. The reason this place exists.", price: 89, course: "main", kind: "food", satiation: 22, prestige: 4 },
+      { id: "ss_cheesecake", name: "Basque Cheesecake", description: "Burnt top, soft middle.", price: 16, course: "finish", kind: "food", satiation: 12, prestige: 2 },
+      { id: "ss_old_fashioned", name: "Barrel-Aged Old Fashioned", description: "Smoke, oak and a little swagger.", price: 26, course: "pour", kind: "drink", satiation: 1, prestige: 3, potencyId: "dining_strip_of" },
+      { id: "ss_martini", name: "Dirty Martini", description: "Olives that have seen things.", price: 22, course: "pour", kind: "drink", satiation: 1, prestige: 2, potencyId: "dining_strip_martini" },
     ],
   },
 ];
@@ -104,166 +73,119 @@ const ITEMS_BY_ID = Object.fromEntries(
   DINING_VENUES.flatMap((v) => v.menu.map((item) => [item.id, { item, venueId: v.id }])),
 );
 
-/** Encounter catalog — satirical social roulette. */
+/** Who may stop by, and what each answer does. Positive `chips` come off the bill, within GIFT_SHARE. */
 export const DINING_ENCOUNTERS = [
   {
-    id: "stranger_crypto",
-    category: "stranger",
-    weight: 3,
-    minDrinks: 0,
-    title: "Crypto Bro at Two O'Clock",
-    body: "A stranger slides over. \"Bro, hear me out — dinner as an NFT.\" He tips you chips for listening, then vanishes into the wine list.",
+    id: "stranger_crypto", weight: 3, minDrinks: 0, title: "The dinner coin",
+    body: "A man in a very new jacket slides into the empty chair. \"Hear me out. Dinner, but as a coin.\"",
     choices: [
-      { id: "listen", label: "Humor him", effect: { chips: 40, composure: 5 } },
-      { id: "block", label: "Signal the waiter", effect: { composure: 10 } },
+      { id: "listen", label: "Hear him out", reply: "He covers a side dish for your time and leaves to pitch the wine list.", effect: { chips: 40, composure: 5 } },
+      { id: "block", label: "Look at the waiter", reply: "The waiter needs one look. The chair is empty again.", effect: { composure: 10 } },
     ],
   },
   {
-    id: "stranger_wedding",
-    category: "stranger",
-    weight: 2,
-    minDrinks: 1,
-    title: "Wedding Crashers",
-    body: "A bridal party mistakes your table for the rehearsal dinner. Someone pins a boutonniere to your jacket.",
+    id: "stranger_wedding", weight: 2, minDrinks: 1, title: "The rehearsal dinner",
+    body: "A bridal party has decided you are Uncle Gary. Somebody pins a flower to your jacket.",
     choices: [
-      { id: "toast", label: "Join the toast", effect: { chips: -25, score: 15, composure: -5 } },
-      { id: "photo", label: "Pose for the photo", effect: { egg: "dining_wedding_photo", score: 20 } },
+      { id: "toast", label: "Give the toast", reply: "You buy a round and say something about love and parking. There is applause.", effect: { chips: -25, score: 15, composure: -5 } },
+      { id: "photo", label: "Get in the photo", reply: "You are now in somebody's wedding album for ever.", effect: { egg: "dining_wedding_photo", score: 20 } },
     ],
   },
   {
-    id: "stranger_tourist",
-    category: "stranger",
-    weight: 3,
-    minDrinks: 0,
-    title: "Lost Tourists",
-    body: "A couple asks if Aureole is \"the place with the sharks.\" You redirect them. They leave a grateful tip on your bread plate.",
+    id: "stranger_tourist", weight: 3, minDrinks: 0, title: "Lost, with a map",
+    body: "A couple with an upside-down map ask if this is the place with the sharks.",
     choices: [
-      { id: "help", label: "Give perfect directions", effect: { chips: 15, composure: 5 } },
-      { id: "sharks", label: "Send them to Shark Reef", effect: { score: 10 } },
+      { id: "help", label: "Turn the map round", reply: "They insist on paying for your bread. The bread was free, so the host takes it off something else.", effect: { chips: 15, composure: 5 } },
+      { id: "sharks", label: "Walk them to the reef", reply: "You are back in ten minutes. Your napkin has been refolded.", effect: { score: 10 } },
     ],
   },
   {
-    id: "stranger_rival",
-    category: "stranger",
-    weight: 2,
-    minDrinks: 2,
-    title: "Rival High Roller",
-    body: "Someone from the High Limit salon recognizes your face. \"Still chasing 401K Contribution tier?\" They buy a round — or call your bluff.",
+    id: "stranger_rival", weight: 2, minDrinks: 2, title: "A rival from the salon",
+    body: "Somebody from the high-limit room raises a glass across the floor. It is not entirely friendly.",
     choices: [
-      { id: "accept", label: "Accept the round", effect: { chips: -0, drinkBoost: 1, score: 10 } },
-      { id: "raise", label: "Raise with dessert", effect: { chips: -40, score: 25, prestigeFlex: true } },
+      { id: "accept", label: "Accept a drink", reply: "It arrives with their compliments and a very small umbrella.", effect: { drinkBoost: 1, score: 10 } },
+      { id: "raise", label: "Send them dessert", reply: "It has a sparkler in it. The whole room knows who won.", effect: { chips: -40, score: 25 } },
     ],
   },
   {
-    id: "escort_champagne",
-    category: "escort",
-    weight: 2,
-    minDrinks: 2,
-    title: "Champagne Upsell Ambush",
-    body: "A glamorous stranger compliments your order, then the sommelier appears with a $400 bottle \"they insisted on.\" Consent check: you can decline.",
+    id: "champagne_surprise", weight: 2, minDrinks: 2, title: "Somebody ordered champagne",
+    body: "The sommelier arrives with a $400 bottle that you, apparently, insisted on.",
     choices: [
-      { id: "decline", label: "Decline politely", effect: { composure: 15, score: 5 } },
-      { id: "split", label: "Split a glass, nothing more", effect: { chips: -60, drinkBoost: 1, score: 15 } },
-      { id: "comp", label: "Ask Betty to comp the awkwardness", effect: { egg: "dining_betty_bailout", composure: 10 } },
+      { id: "decline", label: "Send it back", reply: "It goes back to the tower without a fuss.", effect: { composure: 15, score: 5 } },
+      { id: "split", label: "Take one glass", reply: "One glass, one polite price, and the next table gets the rest.", effect: { chips: -60, drinkBoost: 1, score: 15 } },
+      { id: "comp", label: "Text Betty", reply: "Betty texts the sommelier back. You never learn what she said.", effect: { egg: "dining_betty_bailout", composure: 10 } },
     ],
   },
   {
-    id: "escort_pit_boss",
-    category: "escort",
-    weight: 1,
-    minDrinks: 3,
-    title: "Pit Boss in Disguise",
-    body: "Your charming dinner companion flashes a pit badge under the napkin. \"Surveillance liked your composure. Here's a marker.\"",
+    id: "pit_boss_dinner", weight: 1, minDrinks: 3, title: "The quiet table next to you",
+    body: "The diner at the next table lifts a napkin to show a pit boss badge. \"Best manners I have seen all week. Allow me.\"",
     choices: [
-      { id: "marker", label: "Take the marker", effect: { chips: 120, egg: "dining_pit_marker" } },
-      { id: "laugh", label: "Laugh it off", effect: { score: 20, composure: 5 } },
+      { id: "marker", label: "Accept with thanks", reply: "Something comes off your bill, and nobody mentions it.", effect: { chips: 120, egg: "dining_pit_marker" } },
+      { id: "laugh", label: "Insist on paying", reply: "That gets a nod. A nod from the pit is worth having.", effect: { score: 20, composure: 5 } },
     ],
   },
   {
-    id: "escort_negotiation",
-    category: "escort",
-    weight: 2,
-    minDrinks: 3,
-    title: "Negotiation Gag",
-    body: "Someone pitches \"dinner companionship rates\" like a timeshare. You negotiate them down to a dessert recommendation and mutual respect.",
+    id: "timeshare_pitch", weight: 2, minDrinks: 3, title: "A free gift, no strings",
+    body: "A cheerful pair with a clipboard would like ten minutes of your dinner to discuss a timeshare.",
     choices: [
-      { id: "negotiate", label: "Negotiate to dessert intel", effect: { score: 25, composure: 10 } },
-      { id: "exit", label: "Ask for the check energy", effect: { composure: 20 } },
+      { id: "negotiate", label: "Negotiate", reply: "Twenty minutes later they have bought one from you.", effect: { score: 25, composure: 10 } },
+      { id: "exit", label: "Not tonight", reply: "They leave a pen. It is a good pen.", effect: { composure: 20 } },
     ],
   },
   {
-    id: "celeb_fries",
-    category: "celebrity",
-    weight: 2,
-    minDrinks: 1,
-    title: "Celebrity Fry Theft",
-    body: "A recognizable face leans over and steals a duck-fat fry. Paparazzi flash. Your composure is now content.",
+    id: "celeb_fries", weight: 2, minDrinks: 1, title: "Somebody famous stole a fry",
+    body: "A face you know from the billboards leans over and takes a fry off your plate. Cameras flash.",
     choices: [
-      { id: "share", label: "Share the tower", effect: { score: 30, egg: "dining_celeb_fries" } },
-      { id: "autograph", label: "Trade fries for an autograph", effect: { chips: 50, score: 15 } },
+      { id: "share", label: "Offer the rest", reply: "You share a plate and a story you will tell for years.", effect: { score: 30, egg: "dining_celeb_fries" } },
+      { id: "autograph", label: "Name your price", reply: "They sign the menu and pay for the fries.", effect: { chips: 50, score: 15 } },
     ],
   },
   {
-    id: "celeb_cameo",
-    category: "celebrity",
-    weight: 2,
-    minDrinks: 2,
-    title: "Absurd Cameo",
-    body: "A mid-tier reality star is filming a \"casual dinner\" bit at the next table. They need an extra. You are available and slightly shiny.",
+    id: "celeb_cameo", weight: 2, minDrinks: 2, title: "Quiet on set",
+    body: "A reality show is filming a casual dinner at the next table. They need somebody in the background who can chew.",
     choices: [
-      { id: "cameo", label: "Do the cameo", effect: { chips: 75, egg: "dining_reality_cameo", composure: -10 } },
-      { id: "pass", label: "Stay mysterious", effect: { score: 10, composure: 10 } },
+      { id: "cameo", label: "Chew for the camera", reply: "Eleven takes. The production covers a course.", effect: { chips: 75, egg: "dining_reality_cameo", composure: -10 } },
+      { id: "pass", label: "Turn your chair away", reply: "Your back is very mysterious. They use it anyway.", effect: { score: 10, composure: 10 } },
     ],
   },
   {
-    id: "celeb_autograph",
-    category: "celebrity",
-    weight: 1,
-    minDrinks: 0,
-    title: "Autograph for Chips",
-    body: "A touring comedian offers a napkin autograph if you cover their sparkling water. Fair trade in this economy.",
+    id: "celeb_autograph", weight: 1, minDrinks: 0, title: "A joke for a sparkling water",
+    body: "A touring comedian has left their wallet upstairs. They will trade a signed napkin for a sparkling water.",
     choices: [
-      { id: "deal", label: "Make the deal", effect: { chips: -20, score: 20, egg: "dining_napkin_autograph" } },
-      { id: "pass", label: "Keep your chips", effect: { composure: 5 } },
+      { id: "deal", label: "Buy the water", reply: "The napkin says \"You had to be there.\" You were.", effect: { chips: -20, score: 20, egg: "dining_napkin_autograph" } },
+      { id: "pass", label: "Point at the tap", reply: "\"That is my closing bit,\" they say, and write it down.", effect: { composure: 5 } },
     ],
   },
   {
-    id: "staff_wine_angel",
-    category: "staff",
-    weight: 1,
-    minDrinks: 1,
-    title: "Wine Angel Interlude",
-    body: "A harnessed wine angel lowers to eye level. \"You've been pacing well. Secret pour — on the house.\"",
+    id: "staff_wine_angel", weight: 1, minDrinks: 1, title: "Something from the top shelf",
+    body: "A wine angel comes down on a wire until you are eye to eye. \"You have been pacing well. This one is not on the list.\"",
     choices: [
-      { id: "accept", label: "Accept the secret pour", effect: { drinkBoost: 1, score: 35, egg: "dining_wine_angel" } },
-      { id: "tip", label: "Tip extravagantly instead", effect: { chips: -80, score: 40, composure: 15 } },
+      { id: "accept", label: "Hold out your glass", reply: "It tastes like a library that has been kept warm.", effect: { drinkBoost: 1, score: 35, egg: "dining_wine_angel" } },
+      { id: "tip", label: "Tip, and stay with water", reply: "They salute, and rise.", effect: { chips: -80, score: 40, composure: 15 } },
     ],
   },
   {
-    id: "staff_whale_host",
-    category: "staff",
-    weight: 1,
-    minDrinks: 2,
-    title: "Whale Host Drop-In",
-    body: "Your host appears with complimentary amuse bites and a knowing look. \"The book says you're heating up.\"",
+    id: "staff_whale_host", weight: 1, minDrinks: 2, title: "Your host stops by",
+    body: "A casino host appears with a plate you did not order and a look that says they know your average bet.",
     choices: [
-      { id: "comp", label: "Take the comps", effect: { chips: 60, score: 15 } },
-      { id: "intel", label: "Ask for kitchen gossip", effect: { egg: "dining_kitchen_gossip", score: 25 } },
+      { id: "comp", label: "Take the plate", reply: "It is on the house, and so is part of the last one.", effect: { chips: 60, score: 15 } },
+      { id: "intel", label: "Ask about the kitchen", reply: "You now know which night the fish comes in. Guard this.", effect: { egg: "dining_kitchen_gossip", score: 25 } },
     ],
   },
 ];
 
+/** Stories you can collect at the table. */
 export const DINING_EGGS = {
-  dining_wedding_photo: "Boutonniere banquet — wedding photo on your stats brag reel.",
-  dining_betty_bailout: "Betty bailed you out of a champagne ambush via text.",
-  dining_pit_marker: "Pit boss marker earned over duck-fat diplomacy.",
-  dining_celeb_fries: "You shared fries with someone who has a publicist.",
-  dining_reality_cameo: "Reality-TV cameo: \"Resort Extra #3 (hungry).\"",
-  dining_napkin_autograph: "Napkin autograph — grease optional.",
-  dining_wine_angel: "Secret pour from a harnessed wine angel.",
-  dining_kitchen_gossip: "Kitchen gossip unlocked — dealers quip differently tonight.",
-  dining_food_coma: "Food coma survivor — hallway zig when you should've zagged.",
-  dining_clean_sweep: "Cleared five courses in one sitting. Carmen is concerned.",
+  dining_wedding_photo: "You are in a stranger's wedding album.",
+  dining_betty_bailout: "Betty got you out of a $400 bottle by text.",
+  dining_pit_marker: "A pit boss admired your table manners.",
+  dining_celeb_fries: "You shared fries with somebody who has a publicist.",
+  dining_reality_cameo: "You were hungry guest number three on television.",
+  dining_napkin_autograph: "You own a signed napkin.",
+  dining_wine_angel: "A wine angel poured you something off the list.",
+  dining_kitchen_gossip: "You know which night the fish comes in.",
+  dining_food_coma: "You ate until the room tilted.",
+  dining_clean_sweep: "Five courses in one sitting. Carmen is concerned.",
 };
 
 export function defaultDiningState(overrides = {}) {
@@ -312,14 +234,19 @@ export function getVenueById(venueId) {
   return VENUES_BY_ID[venueId] ?? null;
 }
 
-export function createSitting(venueId) {
+/** Fullness you still carry into the next meal after eating too much at the last one. */
+export const STILL_FULL = 35;
+
+/** Sit down. Pass the guest to carry over how full the last meal left them. */
+export function createSitting(venueId, session = null) {
+  const stillFull = Boolean(session && consumeFoodComaFlag(session));
   return {
     venueId,
     tab: 0,
     encounterChips: 0,
     coursesCleared: 0,
     drinksThisSitting: 0,
-    fullness: 0,
+    fullness: stillFull ? STILL_FULL : 0,
     composure: 80,
     orderedIds: [],
     score: 0,
@@ -327,8 +254,7 @@ export function createSitting(venueId) {
     closed: false,
     pendingEncounter: null,
     encounterLog: [],
-    lastMessage: "The host seats you. Menus arrive like a dare.",
-    lastResult: null,
+    lastMessage: stillFull ? "You are still full from last time. Go gently." : "Your table is ready. Take your time with the menu.",
   };
 }
 
@@ -337,7 +263,7 @@ export function canEnterDining(session) {
   if (level >= DINING_CUTOFF_INTOX) {
     return {
       ok: false,
-      message: "Security and the maître d' agree: you're cut off. Text Betty for a roast, not a reservation.",
+      message: "The maître d' suggests some air first. Come back when the floor stops moving.",
     };
   }
   return { ok: true, message: "" };
@@ -367,22 +293,23 @@ function unlockEgg(session, eggId) {
   return null;
 }
 
+/** What the house would still take off this bill. */
+export const giftRoom = (sitting) => Math.max(0, Math.floor(sitting.tab * GIFT_SHARE) - sitting.encounterChips);
+
 function applyEffect(session, sitting, effect = {}) {
   const notes = [];
-  if (effect.chips) {
-    if (effect.chips > 0) {
-      session.wallet.credit(effect.chips, "dining", "Dining encounter tip");
-      sitting.encounterChips = (sitting.encounterChips ?? 0) + effect.chips;
-      notes.push(`+${effect.chips} chips`);
-    } else if (effect.chips < 0) {
-      const cost = Math.abs(effect.chips);
-      if (session.wallet.debit(cost, "dining", "Dining encounter expense")) {
-        sitting.tab += cost;
-        notes.push(`-${cost} chips`);
-      } else {
-        notes.push("Could not cover the expense — dignity intact, wallet empty");
-      }
+  if (effect.chips > 0) {
+    const gift = Math.min(effect.chips, giftRoom(sitting));
+    if (gift > 0) {
+      session.wallet.credit(gift, "dining", "Taken off the bill");
+      sitting.encounterChips += gift;
+      notes.push(`$${gift} comes off the bill.`);
     }
+  } else if (effect.chips < 0) {
+    const cost = -effect.chips;
+    session.wallet.debit(cost, "dining", "Something extra at the table");
+    sitting.tab += cost;
+    notes.push(`$${cost} goes on the bill.`);
   }
   if (effect.composure) {
     sitting.composure = Math.max(0, Math.min(COMPOSURE_MAX, sitting.composure + effect.composure));
@@ -391,17 +318,18 @@ function applyEffect(session, sitting, effect = {}) {
   if (effect.drinkBoost) {
     sitting.drinksThisSitting += effect.drinkBoost;
     recordConsumption(session, "dining_encounter_pour", { source: "dining" });
-    notes.push("Another pour hits the table");
   }
   if (effect.egg) {
     const unlocked = unlockEgg(session, effect.egg);
-    if (unlocked) notes.push(`Egg: ${DINING_EGGS[unlocked]}`);
+    if (unlocked) notes.push(`Story found: ${DINING_EGGS[unlocked]}`);
   }
   return notes;
 }
 
-function pickEncounter(sitting, session, rng = secureRandom) {
-  const pool = DINING_ENCOUNTERS.filter((e) => sitting.drinksThisSitting >= e.minDrinks);
+/** Nobody visits the same table twice in one sitting. */
+function pickEncounter(sitting, rng) {
+  const met = new Set(sitting.encounterLog.map((entry) => entry.id));
+  const pool = DINING_ENCOUNTERS.filter((e) => sitting.drinksThisSitting >= e.minDrinks && !met.has(e.id));
   if (!pool.length) return null;
   const total = pool.reduce((s, e) => s + e.weight, 0);
   let roll = rng() * total;
@@ -418,16 +346,16 @@ function pickEncounter(sitting, session, rng = secureRandom) {
  */
 export function orderAndConsume(session, sitting, itemId, pace = "pace", rng = secureRandom) {
   if (sitting.busted || sitting.closed) {
-    return { ok: false, message: "This sitting is over — settle the tab." };
+    return { ok: false, message: "This meal is over. Settle the bill." };
   }
-  if (sitting.pendingEncounter) return { ok: false, message: "Resolve the current encounter before ordering another course." };
-  if (!["pace", "clean_plate", "chase_shots"].includes(pace)) return { ok: false, message: "Choose a dining pace." };
+  if (sitting.pendingEncounter) return { ok: false, message: "Somebody is waiting for an answer first." };
+  if (!["pace", "clean_plate", "chase_shots"].includes(pace)) return { ok: false, message: "Choose how you want to eat." };
   const gate = canEnterDining(session);
   if (!gate.ok) return gate;
 
   const entry = ITEMS_BY_ID[itemId];
   if (!entry || entry.venueId !== sitting.venueId) {
-    return { ok: false, message: "That isn't on tonight's menu." };
+    return { ok: false, message: "That is not on the menu here." };
   }
   const item = entry.item;
   const diningState = ensureDining(session);
@@ -435,7 +363,7 @@ export function orderAndConsume(session, sitting, itemId, pace = "pace", rng = s
   if (useBuffetComp) {
     diningState.buffetCompCredits -= 1;
   } else if (!session.wallet.debit(item.price, "dining", `${item.name} @ ${getVenueById(sitting.venueId).name}`)) {
-    return { ok: false, message: `Insufficient chips — ${item.name} is $${item.price.toLocaleString()}.` };
+    return { ok: false, message: `${item.name} is $${item.price.toLocaleString()}. You have $${session.wallet.balance.toLocaleString()}.` };
   }
 
   sitting.tab += useBuffetComp ? 0 : item.price;
@@ -444,30 +372,25 @@ export function orderAndConsume(session, sitting, itemId, pace = "pace", rng = s
   let satiation = item.satiation ?? 8;
   let composureDelta = 0;
   let scoreGain = item.prestige ?? 1;
-  let message = "";
 
+  const covered = useBuffetComp ? " Your dining credit covers it." : "";
+  let message = "";
   if (pace === "pace") {
     satiation = Math.round(satiation * 0.7);
     composureDelta = 5;
-    message = useBuffetComp
-      ? `Buffet comp covers ${item.name}. You pace yourself — the line still respects you.`
-      : `You pace yourself through ${item.name}.`;
+    message = `You take your time with the ${item.name}.${covered}`;
   } else if (pace === "clean_plate") {
     satiation = Math.round(satiation * 1.05);
     scoreGain += (item.prestige ?? 1) * 2;
     composureDelta = -3;
-    message = useBuffetComp
-      ? `Buffet comp covers ${item.name}. You clean the plate like a Whale.`
-      : `You clean the plate — ${item.name} doesn't stand a chance.`;
-  } else if (pace === "chase_shots") {
+    message = `You clear every crumb of the ${item.name}.${covered}`;
+  } else {
     satiation = Math.round(satiation * 0.55);
     composureDelta = -10;
     scoreGain += 5;
     sitting.drinksThisSitting += 1;
     recordConsumption(session, "dining_chase_shot", { source: "dining" });
-    message = useBuffetComp
-      ? `Buffet comp covers ${item.name}. You still chase it with something stronger.`
-      : `You chase ${item.name} with something stronger.`;
+    message = `You have the ${item.name} with something strong beside it.${covered}`;
   }
 
   sitting.fullness = Math.min(FULLNESS_MAX, sitting.fullness + satiation);
@@ -486,25 +409,24 @@ export function orderAndConsume(session, sitting, itemId, pace = "pace", rng = s
   if (sitting.fullness >= FULLNESS_MAX || sitting.composure <= 0) {
     sitting.busted = true;
     sitting.lastMessage = sitting.composure <= 0
-      ? "Composure gone. The maître d' suggests a graceful exit."
-      : "Food coma incoming. The room tilts like a craps table.";
+      ? "The maître d' has your coat ready. It might be time."
+      : "You cannot eat another thing. The room tilts, gently.";
     unlockEgg(session, "dining_food_coma");
     dining.foodComaHallway = true;
-    sitting.lastResult = { ok: true, busted: true, encounter: null, message: sitting.lastMessage };
-    return sitting.lastResult;
+    return { ok: true, busted: true, encounter: null, message: sitting.lastMessage };
   }
 
   let encounter = null;
   if (rng() < encounterChance(sitting, session)) {
-    encounter = pickEncounter(sitting, session, rng);
+    encounter = pickEncounter(sitting, rng);
     sitting.pendingEncounter = encounter
-      ? { id: encounter.id, title: encounter.title, body: encounter.body, choices: encounter.choices, category: encounter.category }
+      ? { id: encounter.id, title: encounter.title, body: encounter.body, choices: encounter.choices }
       : null;
   }
 
   if (sitting.coursesCleared >= 5) unlockEgg(session, "dining_clean_sweep");
 
-  sitting.lastResult = {
+  return {
     ok: true,
     busted: false,
     encounter: sitting.pendingEncounter,
@@ -513,32 +435,33 @@ export function orderAndConsume(session, sitting, itemId, pace = "pace", rng = s
     composure: sitting.composure,
     score: sitting.score,
   };
-  return sitting.lastResult;
 }
 
 export function resolveEncounter(session, sitting, choiceId) {
-  if (sitting.closed) return { ok: false, message: "This sitting is over." };
+  if (sitting.closed) return { ok: false, message: "This meal is over." };
   const pending = sitting.pendingEncounter;
-  if (!pending) return { ok: false, message: "No encounter in progress." };
+  if (!pending) return { ok: false, message: "Nobody is at your table." };
   const enc = DINING_ENCOUNTERS.find((e) => e.id === pending.id);
   const choice = (enc?.choices ?? pending.choices).find((c) => c.id === choiceId);
-  if (!choice) return { ok: false, message: "Choose one of the encounter responses." };
+  if (!choice) return { ok: false, message: "Choose one of the answers." };
+  const cost = -Math.min(0, choice.effect.chips ?? 0);
+  if (cost && !session.wallet.canAfford(cost)) return { ok: false, message: `That takes $${cost}. You have $${session.wallet.balance.toLocaleString()}.` };
   const notes = applyEffect(session, sitting, choice.effect);
   const dining = ensureDining(session);
   if (!dining.encountersSeen.includes(pending.id)) dining.encountersSeen.push(pending.id);
-  sitting.encounterLog.push({ id: pending.id, choice: choice.id });
+  sitting.encounterLog.push({ id: pending.id, choice: choice.id, cost });
   sitting.pendingEncounter = null;
-  sitting.lastMessage = `${pending.title}: ${choice.label}. ${notes.join(" · ") || "Moment passes."}`;
+  sitting.lastMessage = [choice.reply, ...notes].filter(Boolean).join(" ");
   return { ok: true, message: sitting.lastMessage, notes };
 }
 
 /**
- * Close out the sitting — tip optional, persist high score.
+ * Pay the tip, close the bill and keep the best table score.
  * @param {number} [tipPercent] 0–30
  */
 export function settleSitting(session, sitting, tipPercent = 18) {
   if (sitting.closed) {
-    return { ok: true, message: "Tab already closed.", total: sitting.tab, score: sitting.score };
+    return { ok: true, message: "This bill is paid.", total: sitting.tab, score: sitting.score };
   }
   const tip = Math.max(0, Math.round(sitting.tab * (Math.min(30, Math.max(0, tipPercent)) / 100)));
   if (tip > 0) {
@@ -553,13 +476,13 @@ export function settleSitting(session, sitting, tipPercent = 18) {
   const prev = dining.venueHighScores[sitting.venueId] ?? 0;
   if (sitting.score > prev) dining.venueHighScores[sitting.venueId] = sitting.score;
   session.recordVisit("dining");
-  session.recordResult("dining", (sitting.encounterChips ?? 0) - sitting.tab, sitting.coursesCleared || 1);
+  session.recordResult("dining", sitting.encounterChips - sitting.tab, sitting.coursesCleared || 1);
   sitting.closed = true;
   sitting.pendingEncounter = null;
   const venue = getVenueById(sitting.venueId);
   return {
     ok: true,
-    message: `Closed out at ${venue?.name ?? "the restaurant"} — tab $${sitting.tab.toLocaleString()}, score ${sitting.score}.`,
+    message: `Closed out at ${venue?.name ?? "the restaurant"}: $${(sitting.tab - sitting.encounterChips).toLocaleString()}, table score ${sitting.score}.`,
     total: sitting.tab,
     score: sitting.score,
     tip,

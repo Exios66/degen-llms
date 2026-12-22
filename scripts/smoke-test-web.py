@@ -296,9 +296,18 @@ def rpg_journey(page, base, failures: list[str], errors: list[str]) -> None:
     if room_btn:
         room_btn.click()
         page.wait_for_timeout(300)
-    desk_text = page.evaluate(VISIBLE_OVERLAY_TEXT)
-    step("hotel_room_access", bool(room_btn) and "Front Desk" not in desk_text,
-         "front desk never offered the room to a checked-in guest")
+    room_screen = page.evaluate("""() => {
+      const mount = document.querySelector('.terminal-host-mount');
+      return {
+        heading: mount?.querySelector('h1')?.textContent ?? '',
+        text: mount?.innerText ?? '',
+        number: window.__rpg.session.hotel.roomNumber,
+      };
+    }""")
+    step("hotel_room_access",
+         bool(room_btn) and room_screen["heading"] not in ("", "Front Desk")
+         and f"Room {room_screen['number']}" in room_screen["text"],
+         f"front desk did not lead to the guest's own room: {room_screen['heading']!r}")
 
     page.evaluate("""() => {
       const btns = [...document.querySelectorAll('#terminal-overlay .menu-btn')];

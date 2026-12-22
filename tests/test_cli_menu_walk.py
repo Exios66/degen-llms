@@ -304,9 +304,9 @@ def test_velvet_ledger_tip_cascade_uses_player_timing(monkeypatch) -> None:
 
     ticks = iter([100.0, 101.4])  # 1.4 s into a 2 s sweep = 70%: perfect
     monkeypatch.setattr(club, "_clock", lambda: next(ticks))
-    monkeypatch.setattr(club.SECURE_RANDOM, "randint", lambda a, b: a)
+    monkeypatch.setattr(club.SECURE_RANDOM, "random", lambda: 0.0)
     session = _session(gold=True)
-    ui = ScriptedUI([label("Minigames"), 1, "", "", "0", "0"])
+    ui = ScriptedUI([label("Games"), 1, "", "", "0", "0"])
     club.run_gentlemans_club(session, ui)
     assert ui.exhausted
     assert "egg_perfect_cascade" in club.ensure_club(session).eggs
@@ -323,23 +323,32 @@ def test_cascade_position_wraps() -> None:
 def test_velvet_ledger_bottle_memory_and_felt_flip_take_input(monkeypatch) -> None:
     import mandalay_bay.gentlemans_club as club
 
-    monkeypatch.setattr(club.SECURE_RANDOM, "choice", lambda seq: seq[2])  # "Ace" x3
-    monkeypatch.setattr(club.SECURE_RANDOM, "randint", lambda a, b: b)     # card K, max payout
+    monkeypatch.setattr(club.SECURE_RANDOM, "choice", lambda seq: seq[2])  # "Ace" every time
+    monkeypatch.setattr(club.SECURE_RANDOM, "random", lambda: 0.999)       # the best cork
+    monkeypatch.setattr(club.SECURE_RANDOM, "randint", lambda a, b: b)     # card K
     session = _session(gold=True)
     ace = club.BOTTLE_LABELS.index("Ace") + 1
-    ui = ScriptedUI([
-        label("Minigames"),
-        2, "", ace, ace, ace,        # Bottle Memory: memorize, then pick Ace three times
-        3, 1,                        # Felt Flip: call high
-        "0", "0",
-    ])
+    answers: list[Response] = []
+    for size in club.BOTTLE_ROUNDS:
+        answers += ["", *[ace] * size]  # memorize, then name every bottle
+    ui = ScriptedUI([label("Games"), 2, *answers, 3, 1, "0", "0"])  # then Felt Flip: call high
     before = session.wallet.balance
     club.run_gentlemans_club(session, ui)
     assert ui.exhausted
     assert "egg_triple_ace" in club.ensure_club(session).eggs
     # Bottle: -150 + 400; Felt Flip: -250 + 500.
     assert session.wallet.balance == before + 250 + 250
-    assert ("Dante: high or low?", ["High (8 through K)", "Low (A through 7)"]) in ui.menus
+    assert ("Dante: high or low?", ["High (8 through K)", "Low (A through 6)"]) in ui.menus
+
+
+def test_felt_flip_seven_belongs_to_the_house(monkeypatch) -> None:
+    import mandalay_bay.gentlemans_club as club
+
+    monkeypatch.setattr(club.SECURE_RANDOM, "randint", lambda a, b: 7)
+    session = _session(gold=True)
+    before = session.wallet.balance
+    assert [club.play_felt_flip(session, call)["win"] for call in ("high", "low")] == [False, False]
+    assert session.wallet.balance == before - 500
 
 
 def test_club_minigame_back_refunds_nothing_and_charges_nothing() -> None:
@@ -347,7 +356,7 @@ def test_club_minigame_back_refunds_nothing_and_charges_nothing() -> None:
 
     session = _session(gold=True)
     before = session.wallet.balance
-    ui = ScriptedUI([label("Minigames"), 3, "0", "0", "0"])
+    ui = ScriptedUI([label("Games"), 3, "0", "0", "0"])
     club.run_gentlemans_club(session, ui)
     assert session.wallet.balance == before
 

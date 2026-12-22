@@ -327,31 +327,18 @@ export function getIntoxicationTier(level) {
   return 5;
 }
 
-function getEffectRoots() {
-  return [
-    document.getElementById("app"),
-    document.getElementById("game-shell"),
-    document.body,
-  ].filter(Boolean);
-}
-
-function ensureOverlay(root) {
-  if (!root || root.querySelector(":scope > .intox-overlay")) return;
-  const overlay = document.createElement("div");
-  overlay.className = "intox-overlay";
-  overlay.setAttribute("aria-hidden", "true");
-  overlay.innerHTML = `
-    <div class="intox-overlay__scanlines"></div>
-    <div class="intox-overlay__rgb intox-overlay__rgb--r"></div>
-    <div class="intox-overlay__rgb intox-overlay__rgb--g"></div>
-    <div class="intox-overlay__rgb intox-overlay__rgb--b"></div>
-    <div class="intox-overlay__noise"></div>
-  `;
-  root.appendChild(overlay);
+/** One layer over the whole page. It never moves or filters the page itself, so nothing you press shifts. */
+function ensureHaze() {
+  if (document.body.querySelector(":scope > .intox-haze")) return;
+  const haze = document.createElement("div");
+  haze.className = "intox-haze";
+  haze.setAttribute("aria-hidden", "true");
+  haze.innerHTML = '<div class="intox-haze__soft"></div><div class="intox-haze__glow"></div><div class="intox-haze__glow intox-haze__glow--two"></div>';
+  document.body.appendChild(haze);
 }
 
 /**
- * Apply CSS variables and tier classes based on current intoxication level.
+ * Show how many drinks in the guest is: a warm glow at the edges that thickens with the level.
  * @param {object} session
  * @param {{ skipSettleCheck?: boolean }} [opts]
  */
@@ -364,26 +351,12 @@ export function applyIntoxicationEffects(session, opts = {}) {
 
   const level = ensureIntoxication(session).level;
   const tier = getIntoxicationTier(level);
-  const norm = level / INTOXICATION_MAX;
+  if (level > 0) ensureHaze();
 
-  const roots = getEffectRoots();
-  for (const root of roots) ensureOverlay(root);
-
-  document.documentElement.style.setProperty("--intox-level", String(level));
-  document.documentElement.style.setProperty("--intox-norm", String(norm));
-  document.documentElement.style.setProperty("--intox-blur", String(norm * 3.5));
-  document.documentElement.style.setProperty("--intox-shake", String(norm * 4));
-  document.documentElement.style.setProperty("--intox-rgb", String(norm * 6));
-  document.documentElement.style.setProperty("--intox-scan", String(0.08 + norm * 0.35));
-  document.documentElement.style.setProperty("--intox-hue", String(norm * 28));
-
-  const targets = [document.documentElement, document.body, ...roots];
-  for (const el of targets) {
-    el.classList.toggle("intox-active", level > 0);
-    for (let t = 0; t <= 5; t += 1) {
-      el.classList.toggle(`intox-tier-${t}`, tier === t);
-    }
-  }
+  const root = document.documentElement;
+  root.style.setProperty("--intox-norm", String(level / INTOXICATION_MAX));
+  root.classList.toggle("intox-active", level > 0);
+  for (let t = 0; t <= 5; t += 1) root.classList.toggle(`intox-tier-${t}`, tier === t);
 
   if (level >= INTOXICATION_MAX) {
     scheduleMaxSettle(session);

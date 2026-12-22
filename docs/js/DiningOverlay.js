@@ -1,596 +1,304 @@
-/**
- * Fullscreen restaurant dining overlay — first-person eating POV simulator.
- * Mount on #dining-overlay (sibling of #app / inside game-shell).
- */
-import {
-  DINING_VENUES,
-  canEnterDining,
-  createSitting,
-  ensureDining,
-  getVenueById,
-  orderAndConsume,
-  resolveEncounter,
-  settleSitting,
-  encounterChance,
-  DINING_EGGS,
-  FULLNESS_MAX,
-  COMPOSURE_MAX,
-} from "./dining.js";
-import { getIntoxicationLevel } from "./intoxication-effects.js";
+/** The dining rooms: a menu card, a table, a waiter who has opinions, and a bill. */
+import { track } from "./achievements.js";
 import { fmtChips } from "./core.js";
-import { buildFpvStage, looksLikeDrink, playConsumeAnimation, syncFpvSprites } from "./dining-sprites.js";
+import {
+  COURSES, DINING_EGGS, DINING_VENUES, canEnterDining, createSitting, ensureDining, getVenueById, giftRoom, orderAndConsume, resolveEncounter, settleSitting,
+} from "./dining.js";
+import { sfx } from "./sound.js";
+import { DINING_ROOMS, diningRoom, diningTable } from "./ui/dining-art.js";
+import { dishArt } from "./ui/dish-art.js";
+import { choices, outcomeNote, paintCast, paper } from "./ui/resort-kit.js";
+import { el } from "./ui/shell.js";
+import { celebrate } from "./ui/table-kit.js";
+import { choicePills, progressMeter } from "./ui/venue-kit.js";
+import { VenueOverlay, stageAndSide } from "./ui/venue-overlay.js";
 
-function el(tag, attrs = {}, kids = []) {
-  const node = document.createElement(tag);
-  for (const [k, v] of Object.entries(attrs)) {
-    if (k === "className") node.className = v;
-    else if (k === "textContent") node.textContent = v;
-    else if (k === "innerHTML") node.innerHTML = v;
-    else if (k === "disabled") node.disabled = Boolean(v);
-    else if (k.startsWith("on") && typeof v === "function") node[k.toLowerCase()] = v;
-    else if (v != null) node.setAttribute(k, String(v));
-  }
-  for (const kid of kids) {
-    if (kid == null || kid === false) continue;
-    node.appendChild(typeof kid === "string" ? document.createTextNode(kid) : kid);
-  }
-  return node;
-}
+const BITES = 4;
+const PACES = [
+  { value: "pace", label: "Take your time", note: "Fills you less" },
+  { value: "clean_plate", label: "Clear the plate", note: "Scores more" },
+  { value: "chase_shots", label: "With a chaser", note: "One stiff drink" },
+];
+const TIPS = [0, 15, 18, 20, 25];
+const TIP_WORDS = [[25, "That is very kind. Your table is your table from now on."], [18, "Thank you. It was a pleasure."], [15, "Thank you. Mind the step."], [0, "Of course. Good night."]];
+const SIGNATURE = { aureole: "aur_tasting", border_grill: "bg_guacamole", stripsteak: "ss_wagyu" };
 
-export class DiningOverlay {
-  /**
-   * @param {HTMLElement} root
-   * @param {{ onPersist?: () => void, onStatus?: (msg: string, kind?: string) => void,
-   *           onClosed?: () => void, onChipDelta?: (delta: number) => void }} hooks
-   */
+export class DiningOverlay extends VenueOverlay {
   constructor(root, hooks = {}) {
-    this.root = root;
-    this.hooks = hooks;
-    this.session = null;
-    this.active = false;
+    super(root, hooks, { openClass: "dining-overlay--open", bodyClass: "dining-overlay-active", sound: "dining" });
     this.sitting = null;
-    this.pace = "pace";
-    this.phase = "select"; // select | table | encounter | settled
-    this._ordering = false;
-    this._lastFoodId = null;
-    this._lastDrinkId = null;
-    this._fpv = null;
-    this._tableMounted = false;
-    this._onKey = (e) => {
-      if (e.key === "Escape" && this.active) {
-        e.preventDefault();
-        this.requestClose();
-      }
-    };
+    this.phase = "select";
   }
 
-  setSession(session) {
-    this.session = session;
-  }
-
+  /** @param {string | null} venueId a room to be seated in; the choice of rooms otherwise */
   open(venueId = null) {
-    if (!this.session) return;
+    if (!this.session || this.active) return;
     const gate = canEnterDining(this.session);
     if (!gate.ok) {
       this.hooks.onStatus?.(gate.message, "error");
       return;
     }
     ensureDining(this.session);
-    this.active = true;
-    this.sitting = null;
     this.pace = "pace";
-    this._ordering = false;
-    this._lastFoodId = null;
-    this._lastDrinkId = null;
-    this._fpv = null;
-    this._tableMounted = false;
-    this.phase = venueId && getVenueById(venueId) ? "table" : "select";
-    this._chipsAtOpen = this.session.wallet.balance;
-    if (this.phase === "table") {
-      this.sitting = createSitting(venueId);
-    }
-    this.root.classList.add("dining-overlay--open");
-    this.root.setAttribute("aria-hidden", "false");
-    document.body.classList.add("dining-overlay-active");
-    window.addEventListener("keydown", this._onKey);
-    this.render();
-    this.hooks.onPersist?.();
-  }
-
-  requestClose() {
-    if (!this.active) return;
-    if (this.sitting && !this.sitting.closed) {
-      if (this.sitting.pendingEncounter) {
-        resolveEncounter(this.session, this.sitting, this.sitting.pendingEncounter.choices[0].id);
-      }
-      const result = settleSitting(this.session, this.sitting, 18);
-      this.hooks.onStatus?.(result.message, "success");
-    }
-    this.close();
+    this._fromList = !getVenueById(venueId);
+    this._enter();
+    if (this._fromList) this._rooms();
+    else this._sit(venueId);
   }
 
   close() {
     if (!this.active) return;
-    const delta = this.session
-      ? this.session.wallet.balance - (this._chipsAtOpen ?? this.session.wallet.balance)
-      : 0;
-    this.active = false;
+    if (this.sitting && !this.sitting.closed) settleSitting(this.session, this.sitting, 0);
     this.sitting = null;
     this.phase = "select";
-    this._ordering = false;
-    this._lastFoodId = null;
-    this._lastDrinkId = null;
-    this._fpv = null;
-    this._tableMounted = false;
-    this.root.classList.remove("dining-overlay--open");
-    this.root.setAttribute("aria-hidden", "true");
-    this.root.replaceChildren();
-    document.body.classList.remove("dining-overlay-active");
-    window.removeEventListener("keydown", this._onKey);
     this.hooks.onPersist?.();
-    if (delta !== 0) this.hooks.onChipDelta?.(delta);
-    const once = this._onClosedOnce;
-    this._onClosedOnce = null;
-    once?.({ net: delta });
-    this.hooks.onClosed?.({ net: delta });
+    this._leave();
   }
 
-  /** @param {(result: { net: number }) => void} cb */
-  onceClosed(cb) {
-    this._onClosedOnce = cb;
-  }
+  /* Choosing a room */
 
-  render() {
-    if (!this.active || !this.session) return;
-
-    // Table phase: mount once, then patch in place (avoids choppy remounts).
-    if (this.phase === "table" && this.sitting && this._tableMounted) {
-      this._syncTable();
-      this._syncEncounterModal();
-      return;
-    }
-
-    this.root.replaceChildren();
-    this._tableMounted = false;
-    this._fpv = null;
-
-    const backdrop = el("div", { className: "dining-overlay__backdrop" });
-    if (this.phase === "select") {
-      backdrop.appendChild(this._renderSelect());
-    } else if (this.phase === "settled") {
-      backdrop.appendChild(this._renderSettled());
-    } else {
-      backdrop.appendChild(this._renderTable());
-      this._tableMounted = true;
-    }
-    this.root.appendChild(backdrop);
-    if (this.sitting?.pendingEncounter) {
-      this.root.appendChild(this._renderEncounterModal());
-    }
-  }
-
-  _renderSelect() {
-    const dining = ensureDining(this.session);
-    return el("div", { className: "dining-overlay__shell dining-overlay__shell--lobby" }, [
-      el("header", { className: "dining-overlay__header" }, [
-        el("p", { className: "dining-overlay__eyebrow", textContent: "Resort Dining" }),
-        el("h2", { className: "dining-overlay__title", textContent: "How much can you handle?" }),
-        el("p", {
-          className: "dining-overlay__tagline",
-          textContent: "Order courses. Pace yourself. Drinks raise the odds of unexpected company.",
-        }),
-      ]),
-      el("div", { className: "dining-overlay__stats dim" }, [
-        el("span", { textContent: `Visits ${dining.visits}` }),
-        el("span", { textContent: `Courses ${dining.lifetimeCourses}` }),
-        el("span", { textContent: `Eggs ${dining.unlockedEggs.length}/${Object.keys(DINING_EGGS).length}` }),
-        el("span", { textContent: `Chips ${fmtChips(this.session.wallet.balance)}` }),
-      ]),
-      el("div", { className: "dining-venue-grid" },
-        DINING_VENUES.map((v) =>
-          el("button", {
-            className: `dining-venue-card dining-venue-card--${v.motif}`,
-            onclick: () => {
-              this.sitting = createSitting(v.id);
-              this.phase = "table";
-              this._chipsAtOpen = this.session.wallet.balance;
-              this._lastFoodId = null;
-              this._lastDrinkId = null;
-              this._tableMounted = false;
-              this.render();
-            },
-          }, [
-            el("span", { className: "dining-venue-card__icon", textContent: v.icon }),
-            el("strong", { textContent: v.name }),
-            el("span", { className: "dim", textContent: `${v.type} · ${v.priceRange}` }),
-            el("span", { className: "dining-venue-card__chef dim", textContent: v.chef }),
-            el("span", {
-              className: "dining-venue-card__hi",
-              textContent: dining.venueHighScores[v.id] != null
-                ? `Best score ${dining.venueHighScores[v.id]}`
-                : "No score yet",
-            }),
-          ]),
-        )),
-      el("footer", { className: "dining-overlay__footer" }, [
-        el("button", {
-          className: "dining-overlay__exit",
-          textContent: "EXIT  ESC",
-          onclick: () => this.close(),
-        }),
-        el("span", { className: "dim", textContent: "Carmen can call ahead — you can still walk in hungry." }),
-      ]),
-    ]);
-  }
-
-  _renderTable() {
-    const venue = getVenueById(this.sitting.venueId);
-    const food = venue.menu.filter((m) => m.kind === "food");
-    const drinks = venue.menu.filter((m) => m.kind === "drink");
-    const extras = venue.menu.filter((m) => m.kind === "extra");
-
-    const stage = buildFpvStage(venue.motif, { venueName: venue.name });
-    this._fpv = stage;
-    syncFpvSprites(stage, { foodId: null, drinkId: null, caption: `${venue.name} · place setting` });
-
-    const shell = el("div", {
-      className: `dining-overlay__shell dining-overlay__shell--table dining-overlay__shell--fpv dining-motif--${venue.motif} dining-venue--${venue.id}`,
-    });
-
-    const layout = el("div", { className: `dining-fpv-layout dining-fpv-layout--${venue.motif}` });
-    const stageWrap = el("div", { className: "dining-fpv-layout__stage" });
-    stageWrap.appendChild(stage);
-
-    const panel = el("aside", { className: `dining-fpv-layout__panel dining-fpv-layout__panel--${venue.motif}` }, [
-      el("header", { className: "dining-overlay__header" }, [
-        el("p", { className: "dining-overlay__eyebrow", textContent: `${venue.icon} ${venue.name}` }),
-        el("h2", { className: "dining-overlay__title", textContent: venue.chef }),
-        el("p", { className: "dining-overlay__tagline", textContent: venue.description }),
-      ]),
-      el("div", { className: "dining-hud", "data-dining-hud": "1" }),
-      el("p", { className: "dining-message", "data-dining-message": "1", textContent: this.sitting.lastMessage }),
-      el("div", { className: "dining-pace-bar", "data-dining-pace": "1" }),
-      el("div", { className: "dining-menu-columns", "data-dining-menu": "1" }),
-      el("footer", { className: "dining-overlay__footer" }, [
-        el("button", {
-          className: "dining-overlay__exit",
-          "data-dining-exit": "1",
-          textContent: "CLOSE OUT  ESC",
-          onclick: () => this._settleAndExit(),
-        }),
-        el("span", {
-          className: "dim",
-          "data-dining-footer-hint": "1",
-          textContent: "Unexpected encounters rise with every pour.",
-        }),
-      ]),
-    ]);
-
-    layout.appendChild(stageWrap);
-    layout.appendChild(panel);
-    shell.appendChild(layout);
-
-    const menuHost = panel.querySelector("[data-dining-menu]");
-    if (menuHost) {
-      menuHost.append(
-        this._menuSection("Plates", food),
-        this._menuSection("Drinks", drinks),
-      );
-      if (extras.length) menuHost.append(this._menuSection("Extras", extras));
-    }
-    this._fillPaceBar(panel.querySelector("[data-dining-pace]"));
-    this._writeHud(panel.querySelector("[data-dining-hud]"));
-
-    return shell;
-  }
-
-  _menuSection(title, items) {
-    return el("section", { className: "dining-menu-section" }, [
-      el("h3", { textContent: title }),
-      el("div", { className: "dining-menu-list" },
-        items.map((item) =>
-          el("button", {
-            className: "dining-menu-item",
-            "data-item-id": item.id,
-            disabled: this.sitting.busted || this.sitting.closed || !!this.sitting.pendingEncounter || this._ordering,
-            onclick: () => this._order(item.id),
-          }, [
-            el("div", { className: "dining-menu-item__row" }, [
-              el("strong", { textContent: item.name }),
-              el("span", { className: "dining-menu-item__price", textContent: `$${item.price}` }),
-            ]),
-            el("p", { className: "dim", textContent: item.description }),
-            el("p", {
-              className: "dining-menu-item__meta dim",
-              textContent: `Fill +${item.satiation ?? 0} · Prestige ${item.prestige ?? 0}${item.kind === "drink" ? " · Drink" : ""}`,
-            }),
-          ]),
-        )),
-    ]);
-  }
-
-  _fillPaceBar(host) {
-    if (!host) return;
-    host.replaceChildren();
-    for (const [id, label] of [
-      ["pace", "Pace yourself"],
-      ["clean_plate", "Clean the plate"],
-      ["chase_shots", "Chase with shots"],
-    ]) {
-      host.appendChild(el("button", {
-        className: `dining-pace-btn${this.pace === id ? " is-active" : ""}`,
-        "data-pace": id,
-        textContent: label,
-        onclick: () => {
-          if (this.pace === id) return;
-          this.pace = id;
-          this._syncPaceOnly();
-        },
-      }));
-    }
-  }
-
-  _writeHud(host) {
-    if (!host || !this.sitting) return;
-    const chance = Math.round(encounterChance(this.sitting, this.session) * 100);
-    const intox = getIntoxicationLevel(this.session);
-    const fullnessPct = Math.max(0, Math.min(100, Math.round((this.sitting.fullness / FULLNESS_MAX) * 100)));
-    const composurePct = Math.max(0, Math.min(100, Math.round((this.sitting.composure / COMPOSURE_MAX) * 100)));
-
-    host.replaceChildren(
-      el("div", { className: "dining-meter dining-meter--fullness" }, [
-        el("div", {
-          className: "dining-meter__label",
-          "data-meter-label": "fullness",
-          textContent: `Fullness ${this.sitting.fullness}/${FULLNESS_MAX}`,
-        }),
-        el("div", { className: "dining-meter__track" }, [
-          el("div", {
-            className: "dining-meter__fill",
-            "data-meter-fill": "fullness",
-            style: `width:${fullnessPct}%`,
-          }),
-        ]),
-      ]),
-      el("div", { className: "dining-meter dining-meter--composure" }, [
-        el("div", {
-          className: "dining-meter__label",
-          "data-meter-label": "composure",
-          textContent: `Composure ${this.sitting.composure}/${COMPOSURE_MAX}`,
-        }),
-        el("div", { className: "dining-meter__track" }, [
-          el("div", {
-            className: "dining-meter__fill",
-            "data-meter-fill": "composure",
-            style: `width:${composurePct}%`,
-          }),
-        ]),
-      ]),
-      el("div", { className: "dining-hud__stats" }, [
-        el("span", { "data-stat": "tab", textContent: `Tab $${this.sitting.tab.toLocaleString()}` }),
-        el("span", { "data-stat": "score", textContent: `Score ${this.sitting.score}` }),
-        el("span", { "data-stat": "courses", textContent: `Courses ${this.sitting.coursesCleared}` }),
-        el("span", { "data-stat": "drinks", textContent: `Drinks ${this.sitting.drinksThisSitting}` }),
-        el("span", { className: "dining-hud__risk", "data-stat": "risk", textContent: `Encounter risk ~${chance}%` }),
-        el("span", { "data-stat": "intox", textContent: `Intox ${intox}` }),
-        el("span", {
-          className: "chip-pulse",
-          "data-chip-balance": String(this.session.wallet.balance),
-          textContent: fmtChips(this.session.wallet.balance),
-        }),
-      ]),
-    );
-  }
-
-  /** In-place HUD / message / menu disable sync — no remount. */
-  _syncTable() {
-    if (!this.sitting) return;
-    const hud = this.root.querySelector("[data-dining-hud]");
-    const msg = this.root.querySelector("[data-dining-message]");
-    const exitBtn = this.root.querySelector("[data-dining-exit]");
-    const hint = this.root.querySelector("[data-dining-footer-hint]");
-
-    if (hud) {
-      const fullnessPct = Math.max(0, Math.min(100, Math.round((this.sitting.fullness / FULLNESS_MAX) * 100)));
-      const composurePct = Math.max(0, Math.min(100, Math.round((this.sitting.composure / COMPOSURE_MAX) * 100)));
-      const chance = Math.round(encounterChance(this.sitting, this.session) * 100);
-      const intox = getIntoxicationLevel(this.session);
-
-      const fLabel = hud.querySelector('[data-meter-label="fullness"]');
-      const cLabel = hud.querySelector('[data-meter-label="composure"]');
-      const fFill = hud.querySelector('[data-meter-fill="fullness"]');
-      const cFill = hud.querySelector('[data-meter-fill="composure"]');
-      if (fLabel) fLabel.textContent = `Fullness ${this.sitting.fullness}/${FULLNESS_MAX}`;
-      if (cLabel) cLabel.textContent = `Composure ${this.sitting.composure}/${COMPOSURE_MAX}`;
-      if (fFill) fFill.style.width = `${fullnessPct}%`;
-      if (cFill) cFill.style.width = `${composurePct}%`;
-
-      const set = (key, text) => {
-        const n = hud.querySelector(`[data-stat="${key}"]`);
-        if (n) n.textContent = text;
-      };
-      set("tab", `Tab $${this.sitting.tab.toLocaleString()}`);
-      set("score", `Score ${this.sitting.score}`);
-      set("courses", `Courses ${this.sitting.coursesCleared}`);
-      set("drinks", `Drinks ${this.sitting.drinksThisSitting}`);
-      set("risk", `Encounter risk ~${chance}%`);
-      set("intox", `Intox ${intox}`);
-
-      const chip = hud.querySelector("[data-chip-balance]");
-      if (chip) {
-        chip.textContent = fmtChips(this.session.wallet.balance);
-        chip.dataset.chipBalance = String(this.session.wallet.balance);
-      }
-    }
-
-    if (msg) msg.textContent = this.sitting.lastMessage || "";
-
-    const locked = this.sitting.busted || this.sitting.closed || !!this.sitting.pendingEncounter || this._ordering;
-    this.root.querySelectorAll(".dining-menu-item").forEach((btn) => {
-      btn.disabled = locked;
-    });
-    this.root.querySelectorAll(".dining-pace-btn").forEach((btn) => {
-      btn.disabled = locked;
-    });
-
-    if (exitBtn) {
-      exitBtn.textContent = this.sitting.busted || this.sitting.closed ? "SETTLE & EXIT" : "CLOSE OUT  ESC";
-    }
-    if (hint) {
-      hint.textContent = this.sitting.busted
-        ? "You're done — settle before the walk of shame."
-        : "Unexpected encounters rise with every pour.";
-    }
-
-    this._syncPaceOnly();
-  }
-
-  _syncPaceOnly() {
-    this.root.querySelectorAll(".dining-pace-btn").forEach((btn) => {
-      btn.classList.toggle("is-active", btn.getAttribute("data-pace") === this.pace);
+  _rooms() {
+    this.phase = "select";
+    this.sitting = null;
+    const best = ensureDining(this.session).venueHighScores;
+    this._draw({
+      key: "select", title: "Resort dining", line: "Three rooms, one stomach.", still: "dining", back: { label: "Leave", run: () => this.close() },
+      body: [el("ul", { className: "dining-rooms menu-list" }, DINING_VENUES.map((venue, i) => el("li", {}, [el("button", {
+        type: "button", className: "menu-btn dining-room", onclick: () => { sfx("step"); this._sit(venue.id); },
+      }, [
+        el("span", { className: "dining-room__art", innerHTML: diningRoom(venue.id) + diningTable(venue.id) }),
+        el("span", { className: "dining-room__dish", innerHTML: dishArt(SIGNATURE[venue.id]) }),
+        el("span", { className: "dining-room__name" }, [el("span", { className: "num", textContent: `${i + 1})` }), el("span", { "data-label": venue.name, textContent: venue.name })]),
+        el("span", { className: "dining-room__kind", textContent: `${venue.type} by ${venue.chef}` }),
+        el("span", { className: "dining-room__text", textContent: venue.description }),
+        el("span", { className: "dining-room__note", textContent: best[venue.id] ? `Your best table score is ${best[venue.id]}` : venue.hours }),
+      ])])))],
     });
   }
 
-  _syncEncounterModal() {
-    const existing = this.root.querySelector(".dining-encounter");
-    if (this.sitting?.pendingEncounter) {
-      if (!existing) this.root.appendChild(this._renderEncounterModal());
-    } else if (existing) {
-      existing.remove();
+  /* At the table */
+
+  _sit(venueId) {
+    this.phase = "table";
+    this.sitting = createSitting(venueId, this.session);
+    this.plate = null;
+    this.glass = null;
+    this.pick = null;
+    this._result = null;
+    this._say = this.sitting.fullness ? this.sitting.lastMessage : DINING_ROOMS[venueId].hello;
+    this._table();
+  }
+
+  get venue() {
+    return getVenueById(this.sitting.venueId);
+  }
+
+  _table() {
+    const { sitting, venue } = this;
+    const item = this.pick ? venue.menu.find((entry) => entry.id === this.pick) : null;
+    this._draw({
+      key: `table${item ? "pick" : sitting.pendingEncounter ? "guest" : ""}`, title: venue.name, line: `${venue.type} by ${venue.chef}`, still: "dining", className: "venue--dining",
+      back: item ? { label: "Menu", run: () => { this.pick = null; this._table(); } } : { label: "Ask for the bill", run: () => this._bill() },
+      body: [stageAndSide(this._scene(item), item ? this._pickSide(item) : sitting.pendingEncounter ? this._guestSide(sitting.pendingEncounter) : sitting.busted ? this._fullSide() : this._menuSide())],
+    });
+  }
+
+  _scene(item) {
+    const room = DINING_ROOMS[this.venue.id];
+    if (this._waiter?.dataset.cast !== room.cast) {
+      this._waiter = el("canvas", { className: "dining-scene__waiter", width: "520", height: "520", "data-cast": room.cast, "aria-hidden": "true" });
+      paintCast(this._waiter, room.cast, { frame: "bust" });
     }
-  }
-
-  _renderEncounterModal() {
-    const enc = this.sitting.pendingEncounter;
-    return el("div", { className: "dining-encounter", role: "dialog", "aria-modal": "true" }, [
-      el("div", { className: "dining-encounter__silhouettes", "aria-hidden": "true" }, [
-        el("span", { className: `dining-encounter__sil dining-encounter__sil--${enc.category}` }),
+    const preview = item ? { id: item.id, name: item.name, left: BITES } : null;
+    const isGlass = item?.course === "pour";
+    this._words = el("p", { className: "bar-scene__words", role: "status" }, [el("strong", { textContent: room.name }), el("span", { textContent: this._say })]);
+    return el("div", { className: "bar-scene dining-scene", role: "group", "aria-label": `Your table at ${this.venue.name}, with ${room.name} beside it` }, [
+      el("div", { className: "bar-scene__room" }, [
+        el("div", { className: "bar-scene__layer", innerHTML: diningRoom(this.venue.id) }), this._waiter,
+        el("div", { className: "bar-scene__layer", innerHTML: diningTable(this.venue.id) }),
+        el("div", { className: "dining-scene__plate" }, [preview && !isGlass ? this._serving(preview, true) : this.plate ? this._serving(this.plate) : null]),
+        el("div", { className: "dining-scene__glass" }, [preview && isGlass ? this._serving(preview, true) : this.glass ? this._serving(this.glass) : null]),
       ]),
-      el("div", { className: "dining-encounter__card dining-encounter__card--enter" }, [
-        el("p", { className: "dining-encounter__cat", textContent: enc.category.replace(/_/g, " ") }),
-        el("h3", { textContent: enc.title }),
-        el("p", { textContent: enc.body }),
-        el("div", { className: "dining-encounter__choices" },
-          enc.choices.map((c) =>
-            el("button", {
-              className: "dining-encounter__choice",
-              textContent: c.label,
-              onclick: () => {
-                const res = resolveEncounter(this.session, this.sitting, c.id);
-                this.hooks.onStatus?.(res.message, "success");
-                this.hooks.onPersist?.();
-                this._pulseChips();
-                this._syncTable();
-                this._syncEncounterModal();
-              },
-            }),
-          )),
-      ]),
+      this._words,
     ]);
   }
 
-  _renderSettled() {
-    const venue = getVenueById(this.sitting.venueId);
-    const dining = ensureDining(this.session);
-    return el("div", { className: "dining-overlay__shell dining-overlay__shell--settled" }, [
-      el("header", { className: "dining-overlay__header" }, [
-        el("h2", { className: "dining-overlay__title", textContent: "Tab closed" }),
-        el("p", {
-          className: "dining-overlay__tagline",
-          textContent: `${venue.name} · Score ${this.sitting.score} · Spent $${this.sitting.tab.toLocaleString()}`,
-        }),
-      ]),
-      el("ul", { className: "dining-settled-list dim" }, [
-        el("li", { textContent: `Courses cleared: ${this.sitting.coursesCleared}` }),
-        el("li", { textContent: `Drinks this sitting: ${this.sitting.drinksThisSitting}` }),
-        el("li", { textContent: `Encounters: ${this.sitting.encounterLog.length}` }),
-        el("li", { textContent: `Lifetime high at ${venue.name}: ${dining.venueHighScores[venue.id] ?? this.sitting.score}` }),
-        this.sitting.busted ? el("li", { className: "warning", textContent: "Food coma flag set — hallway may wobble." }) : null,
-      ]),
-      el("footer", { className: "dining-overlay__footer" }, [
-        el("button", {
-          className: "dining-overlay__exit dining-overlay__exit--primary",
-          textContent: "Back to the floor",
-          onclick: () => this.close(),
-        }),
-        el("button", {
-          className: "btn",
-          textContent: "Another restaurant",
-          onclick: () => {
-            this.sitting = null;
-            this.phase = "select";
-            this._tableMounted = false;
-            this._fpv = null;
-            this.render();
-          },
-        }),
-      ]),
+  /** What is in front of you. Each press takes a bite or a sip. */
+  _serving(dish, preview = false) {
+    if (preview) return el("div", { className: "dining-serving", innerHTML: dishArt(dish.id) });
+    const drink = dish === this.glass;
+    const button = el("button", { type: "button", className: `dining-serving${dish.fresh ? " is-fresh" : ""}` });
+    dish.fresh = false;
+    const show = () => {
+      button.innerHTML = dishArt(dish.id, BITES - dish.left);
+      button.disabled = !dish.left;
+      button.setAttribute("aria-label", dish.left ? `${drink ? "Sip" : "Taste"} the ${dish.name}, ${dish.left} of ${BITES} left` : `${dish.name}, finished`);
+      if (dish.left) button.append(el("span", { className: "bar-sip__hint", textContent: drink ? "Take a sip" : "Take a bite" }));
+    };
+    button.addEventListener("click", () => {
+      dish.left -= 1;
+      sfx(dish.left ? "tick" : "push");
+      show();
+      if (!dish.left) this._speak(drink ? "Can I bring you another?" : "I will tell the kitchen. They worry.");
+    });
+    show();
+    return button;
+  }
+
+  _speak(text) {
+    this._say = text;
+    this._words.lastElementChild.textContent = text;
+  }
+
+  _standing() {
+    const { sitting } = this;
+    const full = sitting.fullness;
+    return el("div", { className: "dining-standing" }, [
+      progressMeter(full / 100, full < 30 ? "Hungry" : full < 60 ? "Comfortable" : full < 85 ? "Getting full" : "One more bite, maybe"),
+      progressMeter(sitting.composure / 100, sitting.composure > 70 ? "Composed" : sitting.composure > 40 ? "A little loud" : "Tie on your head"),
     ]);
   }
 
-  async _order(itemId) {
-    if (this._ordering || !this.sitting || this.sitting.pendingEncounter) return;
-    const venue = getVenueById(this.sitting.venueId);
-    const item = venue?.menu.find((m) => m.id === itemId);
-    if (!item) return;
+  _tab() {
+    const { sitting } = this;
+    return el("p", { className: "bar-tab" }, [
+      el("span", { textContent: sitting.coursesCleared ? `Table score ${sitting.score}` : "Nothing ordered yet" }),
+      el("strong", { textContent: fmtChips(sitting.tab - sitting.encounterChips) }),
+    ]);
+  }
 
-    const before = this.session.wallet.balance;
-    const result = orderAndConsume(this.session, this.sitting, itemId, this.pace);
+  _menuSide() {
+    const credit = ensureDining(this.session).buffetCompCredits;
+    let number = 0;
+    return [
+      this._standing(), outcomeNote(this._result),
+      el("section", { className: "menu-card", "aria-label": `Menu at ${this.venue.name}` }, [
+        el("h2", { textContent: this.venue.name }),
+        credit ? el("p", { className: "menu-card__credit", textContent: `You have ${credit} dining ${credit === 1 ? "credit" : "credits"}. Each covers one plate.` }) : null,
+        ...Object.entries(COURSES).map(([course, title]) => {
+          const items = this.venue.menu.filter((item) => item.course === course);
+          return items.length ? el("div", {}, [el("h3", { textContent: title }), el("ul", { className: "menu-list" }, items.map((item) => {
+            number += 1;
+            const free = credit > 0 && item.kind === "food";
+            return el("li", {}, [el("button", {
+              type: "button", className: "menu-btn menu-line", disabled: !free && item.price > this.session.wallet.balance, onclick: () => { sfx("click"); this.pick = item.id; this._result = null; this._table(); },
+            }, [
+              el("span", { className: "num", textContent: `${number})` }), el("span", { className: "menu-line__name", "data-label": item.name, textContent: item.name }),
+              el("span", { className: "menu-line__price", textContent: free ? "Credit" : fmtChips(item.price) }), el("span", { className: "menu-line__text", textContent: item.description }),
+            ])]);
+          }))]) : null;
+        }),
+      ]),
+      this._tab(),
+    ];
+  }
+
+  _pickSide(item) {
+    const free = ensureDining(this.session).buffetCompCredits > 0 && item.kind === "food";
+    return [
+      el("h2", { textContent: item.name }), el("p", { textContent: item.description }),
+      choicePills(item.course === "pour" ? "How will you have it?" : "How will you eat it?", PACES, this.pace, (value) => { this.pace = value; }),
+      el("button", { type: "button", className: "btn primary big", textContent: free ? "Order it with a dining credit" : `Order it, ${fmtChips(item.price)}`, onclick: () => this._order(item) }),
+      choices([], { label: "Back to the menu", run: () => { this.pick = null; this._table(); } }), this._standing(),
+    ];
+  }
+
+  _order(item) {
+    const known = new Set(ensureDining(this.session).unlockedEggs);
+    const result = orderAndConsume(this.session, this.sitting, item.id, this.pace);
+    this.pick = null;
     if (!result.ok) {
-      this.hooks.onStatus?.(result.message, "error");
+      sfx("error");
+      this._result = result;
+      this._table();
       return;
     }
-
-    this._ordering = true;
-    this._syncTable();
-
-    const stage = this._fpv || this.root.querySelector(".dining-fpv");
-    if (stage) {
-      await playConsumeAnimation(stage, item);
-      if (looksLikeDrink(item)) this._lastDrinkId = item.id;
-      else this._lastFoodId = item.id;
-      // Caption only — sprites already placed by the consume animation (avoid remount flash).
-      syncFpvSprites(stage, { caption: item.name });
-    }
-
-    this._ordering = false;
-    this._pulseChips(before);
-    this.hooks.onPersist?.();
-    if (result.busted) {
-      this.hooks.onStatus?.(result.message, "error");
-    }
-    this._syncTable();
-    this._syncEncounterModal();
+    sfx("chips");
+    this._paid();
+    const dish = { id: item.id, name: item.name, left: BITES, fresh: true };
+    if (item.course === "pour") this.glass = dish; else this.plate = dish;
+    this._say = result.busted ? result.message : `${item.name}. Enjoy.`;
+    this._result = { ok: !result.busted, message: this._withStories(result.message, known) };
+    this._table();
   }
 
-  _settleAndExit() {
-    if (this.sitting.pendingEncounter) {
-      resolveEncounter(this.session, this.sitting, this.sitting.pendingEncounter.choices[0].id);
-    }
-    if (!this.sitting.closed) {
-      const result = settleSitting(this.session, this.sitting, 18);
-      this.hooks.onStatus?.(result.message, "success");
-    }
-    this.phase = "settled";
-    this._tableMounted = false;
-    this._fpv = null;
-    this.hooks.onPersist?.();
-    this._pulseChips();
-    this.render();
+  _withStories(text, known) {
+    const found = ensureDining(this.session).unlockedEggs.filter((id) => !known.has(id));
+    if (found.length) sfx("unlock");
+    return [text, ...found.map((id) => `Story found: ${DINING_EGGS[id]}`)].join(" ");
   }
 
-  _pulseChips(previousBalance) {
-    const node = this.root.querySelector("[data-chip-balance]");
-    if (!node) return;
-    const next = this.session.wallet.balance;
-    node.textContent = fmtChips(next);
-    node.dataset.chipBalance = String(next);
-    node.classList.remove("chip-pulse--up", "chip-pulse--down");
-    void node.offsetWidth;
-    if (previousBalance != null) {
-      node.classList.add(next > previousBalance ? "chip-pulse--up" : next < previousBalance ? "chip-pulse--down" : "chip-pulse--up");
-    } else {
-      node.classList.add("chip-pulse--up");
-    }
+  _guestSide(guest) {
+    const { balance } = this.session.wallet;
+    return [el("h2", { textContent: guest.title }), el("p", { textContent: guest.body }), choices(guest.choices.map((choice) => {
+      const { chips = 0 } = choice.effect;
+      const gift = Math.min(chips, giftRoom(this.sitting));
+      return {
+        label: choice.label, price: chips < 0 ? fmtChips(-chips) : null, note: gift > 0 ? `Takes ${fmtChips(gift)} off your bill` : null, disabled: balance < -chips,
+        run: () => {
+          const result = resolveEncounter(this.session, this.sitting, choice.id);
+          this._result = result;
+          this._paid();
+          if (chips > 0) celebrate("small"); else sfx(result.ok ? "chip" : "error");
+          this._table();
+        },
+      };
+    })), this._tab()];
+  }
+
+  _fullSide() {
+    return [this._standing(), outcomeNote(this._result), el("button", { type: "button", className: "btn primary big", textContent: "Ask for the bill", onclick: () => this._bill() }), this._tab()];
+  }
+
+  /* The bill */
+
+  _bill() {
+    const { sitting, venue } = this;
+    const leave = () => { if (this._fromList) this._rooms(); else this.close(); };
+    if (!sitting.coursesCleared) { sitting.closed = true; leave(); return; }
+    this.phase = "bill";
+    this.tip ??= 18;
+    const draw = () => {
+      const tip = Math.round(sitting.tab * (this.tip / 100));
+      const food = new Map();
+      for (const id of sitting.orderedIds) food.set(id, (food.get(id) ?? 0) + 1);
+      const rows = [...food].map(([id, n]) => {
+        const item = venue.menu.find((entry) => entry.id === id);
+        return { label: n > 1 ? `${item.name}, ${n}` : item.name, value: fmtChips(item.price * n), price: item.price * n };
+      });
+      const listed = rows.reduce((sum, row) => sum + row.price, 0);
+      const extras = sitting.encounterLog.reduce((sum, entry) => sum + (entry.cost ?? 0), 0);
+      if (extras) rows.push({ label: "Sent to other tables", value: fmtChips(extras) });
+      if (listed + extras > sitting.tab) rows.push({ label: "Dining credit", value: `-${fmtChips(listed + extras - sitting.tab)}`, kind: "bonus" });
+      if (sitting.encounterChips) rows.push({ label: "With our compliments", value: `-${fmtChips(sitting.encounterChips)}`, kind: "bonus" });
+      const afford = tip <= this.session.wallet.balance;
+      this._draw({
+        key: "bill", title: "The bill", line: venue.name, still: "dining", back: { label: "Pay and leave", run: () => this._pay(leave) },
+        body: [el("div", { className: "venue-bill" }, [
+          paper({
+            title: venue.name, lines: [`Served by ${DINING_ROOMS[venue.id].name}`], rows,
+            totals: [{ label: "Paid as you ordered", value: fmtChips(sitting.tab - sitting.encounterChips) }, { label: `Tip, ${this.tip}%`, value: fmtChips(tip), kind: "due" }],
+            foot: `Table score ${sitting.score}`,
+          }),
+          choicePills("Leave a tip", TIPS.map((value) => ({ value, label: value ? `${value}%` : "None" })), this.tip, (value) => { this.tip = value; draw(); }),
+          el("button", { type: "button", className: "btn primary big", disabled: !afford, textContent: tip ? `Tip ${fmtChips(tip)} and leave` : "Leave without a tip", onclick: () => this._pay(leave) }),
+          afford ? null : outcomeNote({ ok: false, message: `You have ${fmtChips(this.session.wallet.balance)} left. Pick a smaller tip.` }),
+        ])],
+      });
+    };
+    draw();
+    this._panel.classList.add("is-billed");
+  }
+
+  _pay(leave) {
+    const best = ensureDining(this.session).venueHighScores[this.venue.id] ?? 0;
+    const percent = Math.round(this.sitting.tab * (this.tip / 100)) <= this.session.wallet.balance ? this.tip : 0;
+    const result = settleSitting(this.session, this.sitting, percent);
+    track("meal", { venue: this.venue.id });
+    sfx("chips");
+    this._paid();
+    const words = TIP_WORDS.find(([least]) => percent >= least)[1];
+    this.hooks.onStatus?.(`${words} ${result.message}${result.score > best ? " A new best table." : ""}`, "success");
+    leave();
   }
 }

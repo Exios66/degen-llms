@@ -61,6 +61,13 @@ export const DRINKS = {
   gc_bottle_ace_of_spades: bottle("#e8b53e", "#2a1a10", true),
   gc_bottle_louis_xiii: bottle("#a84a18", "#ffd98a", false),
   gc_bottle_rare_scotch: bottle("#8c4414", "#f3e6c8", false),
+  aur_tower_pour: drink("wine", [["vermouth", 1]], ["#4a0818", "#a81c3c"]),
+  aur_champagne: drink("flute", [["champagne", 1]], ["#eec45c", "#fbeeb4"], { fizz: true }),
+  bg_margarita: drink("margarita", [["tequila", 0.45], ["triple", 0.2], ["lime", 0.35]], ["#a9cf4c", "#e6f29a"], { rim: true, garnish: ["lime"] }),
+  bg_mezcal: { glass: "flight", pours: ["#f2ead0", "#e8c884", "#c98a35"], pour: [], look: [], garnish: [] },
+  bg_bottomless: drink("flute", [["orange", 0.5], ["prosecco", 0.5]], ["#ff9a2e", "#ffd86a"], { fizz: true, garnish: ["orange"] }),
+  ss_old_fashioned: drink("rocks", [["syrup", 0.12], ["bitters", 0.08], ["bourbon", 0.8]], ["#7c350c", "#cf7a26"], { ice: "block", garnish: ["orange", "cherry"] }),
+  ss_martini: drink("martini", [["dry", 0.12], ["vodka", 0.88]], ["#c8d4b4", "#eef4e0"], { garnish: ["olive"] }),
   gc_velvet_flight: { glass: "flight", pours: ["#f0c860", "#d8202e", "#b8641e", "#5b46c9", "#e9e2b8"], pour: [], look: [], garnish: [] },
 };
 
@@ -111,7 +118,7 @@ const ICE = {
 
 const shine = (g) => path(g.body, "#fff", 'opacity=".09"') + path(g.body, "none", 'stroke="#fff" stroke-width="2.2" opacity=".55"') + oval(...g.rim, "none", 'stroke="#fff" stroke-width="2.2" opacity=".85"');
 
-function stemware(id, g, { level, layers, dressed }) {
+function stemware(id, g, { level, layers, dressed, mark, stream }) {
   const { look, ice, fizz, garnish, rim, frozen, smoke } = DRINKS[id];
   const depth = g.base - g.brim;
   const surface = g.base - depth * level;
@@ -136,9 +143,10 @@ function stemware(id, g, { level, layers, dressed }) {
   const onRim = garnish.filter((name) => !straight.includes(name));
   return {
     defs: (stops.length ? fade("dk-look", ...stops) : "") + `<clipPath id="dk-in"><path d="${g.inside}"/></clipPath>`,
-    art: (dressed ? straight.map((name) => GARNISH[name](g.rim)).join("") : "") + (g.stem ? stem(g.stem) : "") + slush + group(inside, 'clip-path="url(#dk-in)"') + shine(g)
+    art: (dressed ? straight.map((name) => GARNISH[name](g.rim)).join("") : "") + (g.stem ? stem(g.stem) : "") + slush + (stream ? rect(g.rim[0] - 3.5, -40, 7, (top + 40).toFixed(1), stream, 3.5) : "") + group(inside, 'clip-path="url(#dk-in)"') + shine(g)
       + line(`M${g.rim[0] - g.rim[2] * 0.72} ${g.rim[1] + 18}Q${g.rim[0] - g.rim[2] * 0.7} ${(g.rim[1] + g.base) / 2} ${g.rim[0] - g.rim[2] * 0.5} ${g.base - depth * 0.3}`, "#fff", 4, 'opacity=".5"') + salt
       + (dressed ? onRim.map((name) => GARNISH[name](g.rim)).join("") : "")
+      + (mark === null ? "" : line(`M${g.rim[0] - g.rim[2] - 16} ${(g.base - depth * mark).toFixed(1)}H${g.rim[0] + g.rim[2] + 16}`, "#ffd98a", 3, 'stroke-dasharray="7 6"') + path(`M${g.rim[0] + g.rim[2] + 18} ${(g.base - depth * mark).toFixed(1)}l13 -8v16Z`, "#ffd98a"))
       + (smoke && dressed ? line("M84 108q-18 -24 0 -44t2 -42M118 104q18 -22 0 -40t2 -36", "#fff", 8, 'opacity=".22"') : ""),
   };
 }
@@ -182,12 +190,13 @@ const SPECIAL = {
 
 /**
  * @param {string} id
- * @param {{ level?: number, layers?: { color: string, amount: number }[], dressed?: boolean }} [options]
- *   `level` is how full it still is; `layers` draws what has been poured so far.
+ * @param {{ level?: number, layers?: { color: string, amount: number }[], dressed?: boolean, mark?: number, stream?: string }} [options]
+ *   `level` is how full it still is; `layers` draws what has been poured so far, `mark` the line to pour to,
+ *   and `stream` the colour coming out of the bottle.
  */
-export function drinkArt(id, { level = 1, layers = null, dressed = true } = {}) {
+export function drinkArt(id, { level = 1, layers = null, dressed = true, mark = null, stream = null } = {}) {
   const { glass } = DRINKS[id];
-  const { defs, art } = GLASSES[glass] ? stemware(id, GLASSES[glass], { level, layers, dressed }) : SPECIAL[glass](id, { level, dressed });
+  const { defs, art } = GLASSES[glass] ? stemware(id, GLASSES[glass], { level, layers, dressed, mark, stream }) : SPECIAL[glass](id, { level, dressed });
   return svg(200, 250, defs, oval(100, 236, 58, 7, "#000", 'opacity=".28"') + art, "drink-art");
 }
 

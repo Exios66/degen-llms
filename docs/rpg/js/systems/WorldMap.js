@@ -1,5 +1,6 @@
 /** The guest map: every room, how they connect, where you are and where to go. */
 import { el } from "../../../js/ui/shell.js";
+import { castForNpc } from "../../../js/gfx/cast.js";
 import { sfx } from "../../../js/sound.js";
 import { getMapDefinition, getNpcsForMap, mapIds } from "./MapData.js";
 import { PLAN, WING_COLORS, connections, roomName, routeBetween } from "./RoomGraph.js";
@@ -30,7 +31,7 @@ export function renderWorldMap({ here, visits, goal = null, onTravel }) {
     for (const button of board.querySelectorAll("button")) button.setAttribute("aria-pressed", String(button.dataset.room === id));
     const def = getMapDefinition(id);
     const been = known.has(id);
-    const people = been ? getNpcsForMap(id).filter((n) => !n.sprite?.startsWith?.("prop")).map((n) => n.name) : [];
+    const people = been ? getNpcsForMap(id).filter((n) => !castForNpc(n)?.object).map((n) => n.name) : [];
     detail.replaceChildren(
       el("div", {}, [
         el("h3", { textContent: been || next.has(id) ? roomName(id) : "Not found yet" }),

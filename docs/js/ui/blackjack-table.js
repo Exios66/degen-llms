@@ -8,7 +8,7 @@ import { randomGuest } from "../gfx/looks.js";
 import { getSetting } from "../settings.js";
 import { sfx } from "../sound.js";
 import {
-  createPacer, dealCard, focusFirst, gameKeys, guestPortrait, keyButton, listText, relabel, restingChips, saveQuietly,
+  createPacer, dealCard, focusFirst, gameKeys, guestPortrait, keyButton, listText, relabel, restingChips,
   sendChips, settleOnExit, showChips, standing, turnCard, watchDock,
 } from "./card-table.js";
 import { feltSvg } from "./blackjack-felt.js";
@@ -16,7 +16,7 @@ import { confirmDialog } from "./dialogs.js";
 import { createPlayingCardEl } from "./playing-cards.js";
 import { el } from "./shell.js";
 import { celebrate, dealerSpot, gameTop, iconButton, oddsButton, winSize } from "./table-kit.js";
-import { brokeNote, createTray, leaveButton, limitsText, primaryButton, toolButton } from "./wheel-dice-kit.js";
+import { brokeNote, createTray, leaveButton, limitsText, primaryButton, saveQuietly, toolButton } from "./wheel-dice-kit.js";
 
 const COUNT_KEY = "mandalay-count-trainer";
 const SPOTS = ["pairs", "main", "poker"];

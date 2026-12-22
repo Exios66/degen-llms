@@ -1,11 +1,12 @@
 /** What the blackjack and hold'em tables share: pacing that can be skipped, cards and chips in flight, guests and keys. */
-import { fmtChips, saveSlot } from "../core.js";
+import { fmtChips } from "../core.js";
 import { pace, reducedMotion } from "../settings.js";
 import { sfx } from "../sound.js";
 import { modalOpen } from "./dialogs.js";
 import { createPlayingCardEl } from "./playing-cards.js";
 import { el } from "./shell.js";
 import { chipEl, chipPile, chipsFor } from "./table-kit.js";
+import { saveQuietly } from "./wheel-dice-kit.js";
 
 /** Runs a table's animations at the player's speed, and lets the player skip to the end of them. */
 export function createPacer() {
@@ -121,16 +122,10 @@ export function showChips(ctx, purse) {
   if (!ctx.hasHud) purse.replaceChildren(ctx.chipLine());
 }
 
-/** Save without letting the top bar tell the result before the cards do. */
-export function saveQuietly(ctx) {
-  if (!ctx.hasHud) ctx.persist();
-  else if (ctx.session.slotId != null) saveSlot(ctx.session);
-}
-
 /**
  * Single-key shortcuts for a card table. They run before the page's own keys and
  * stand down for dialogs, the phone and text fields. An action returning false
- * leaves the key to everyone else.
+ * leaves the key to everyone else, and one marked `repeats` runs while the key is held.
  */
 export function gameKeys(ctx, root, actions) {
   // A button last used with the mouse keeps the focus, but Space then means the
@@ -151,7 +146,7 @@ export function gameKeys(ctx, root, actions) {
     if (e.key === "Tab") walking = true;
     const action = actionFor(e);
     if (!action) return;
-    if (!e.repeat && action() === false) return;
+    if ((!e.repeat || action.repeats) && action() === false) return;
     e.preventDefault();
     e.stopPropagation();
   };

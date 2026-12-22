@@ -512,7 +512,7 @@ def main(argv: list[str] | None = None) -> int:
     # _quarto.yml site-url is maintained by hand (the public share URL); this
     # script deliberately does not rewrite it.
 
-    expect = list(args.expect) or ["The Mandalay Bay", "Chip Economy", "Pixel RPG"]
+    expect = list(args.expect) or ["The Mandalay Bay", "Chip Economy", "Resort walk"]
     verify_live(result["share_url"], expect_substrings=expect, screenshot=args.screenshot)
 
     out = {**result, "account": ACCOUNT_NAME}

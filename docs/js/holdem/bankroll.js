@@ -13,7 +13,7 @@ export function takeToTable(session, amount, description) {
 }
 
 /**
- * Stand up. Chips carried to the table were never a bet, so their rows turn into
+ * Stand up, once any hand in play is over. Chips carried to the table were never a bet, so their rows turn into
  * a transfer, and the ledger then shows what went into pots and what came out.
  * @param {{ table: object, buyIn: number, rows?: object[] }} holdem
  * @returns {number} the result of the whole sitting
@@ -21,6 +21,7 @@ export function takeToTable(session, amount, description) {
 export function cashOut(session, holdem, description) {
   const { wallet } = session;
   const { human } = holdem.table;
+  if (human.hole?.length && !holdem.table.handOver) holdem.table.playOutAlone();
   const { stack, paidIn = 0, collected = 0 } = human;
   const rows = (holdem.rows ?? []).filter((row) => wallet.transactions.includes(row));
   const carried = rows.reduce((sum, row) => sum - row.amount, 0);

@@ -5,7 +5,6 @@
       "name": "Doorman Dante",
       "x": 15,
       "y": 6,
-      "sprite": "npc_red",
       "dialogueId": "doorman_dante_greet",
       "direction": "down"
     },
@@ -14,7 +13,6 @@
       "name": "Cab Line Carl",
       "x": 9,
       "y": 24,
-      "sprite": "npc_silver",
       "dialogueId": "cab_line_carl_greet",
       "direction": "up",
       "schedule": {
@@ -29,7 +27,6 @@
       "name": "Hawker Hal",
       "x": 20,
       "y": 19,
-      "sprite": "npc_orange",
       "dialogueId": "strip_hawker_hal_greet",
       "direction": "left"
     }
@@ -40,7 +37,6 @@
       "name": "Photographer Pam",
       "x": 10,
       "y": 10,
-      "sprite": "npc_pink",
       "dialogueId": "photographer_pam_greet",
       "direction": "down"
     },
@@ -49,7 +45,6 @@
       "name": "Pyramid Pete",
       "x": 5,
       "y": 9,
-      "sprite": "npc_gold",
       "dialogueId": "pyramid_pete_greet",
       "direction": "right"
     },
@@ -58,7 +53,6 @@
       "name": "Vendor Viv",
       "x": 18,
       "y": 20,
-      "sprite": "npc_teal",
       "dialogueId": "strip_vendor_viv_greet",
       "encounter": "shops",
       "direction": "up"
@@ -70,7 +64,6 @@
       "name": "Knight Nate",
       "x": 5,
       "y": 9,
-      "sprite": "npc_red",
       "dialogueId": "knight_nate_greet",
       "direction": "right"
     },
@@ -79,7 +72,6 @@
       "name": "Jester Jess",
       "x": 18,
       "y": 20,
-      "sprite": "npc_orange",
       "dialogueId": "jester_jess_greet",
       "direction": "left",
       "sight": {
@@ -95,7 +87,6 @@
       "name": "Sphinx Sally",
       "x": 15,
       "y": 10,
-      "sprite": "npc_gold",
       "dialogueId": "sphinx_sally_greet",
       "direction": "down"
     },
@@ -104,7 +95,6 @@
       "name": "Obelisk Owen",
       "x": 10,
       "y": 20,
-      "sprite": "npc_silver",
       "dialogueId": "obelisk_owen_greet",
       "encounter": "bar",
       "direction": "up"
@@ -116,7 +106,6 @@
       "name": "Herald Henry",
       "x": 15,
       "y": 10,
-      "sprite": "npc_teal",
       "dialogueId": "herald_henry_greet",
       "direction": "down"
     },
@@ -125,7 +114,6 @@
       "name": "Mead Maya",
       "x": 12,
       "y": 20,
-      "sprite": "npc_pink",
       "dialogueId": "mead_maya_greet",
       "encounter": "bar",
       "direction": "up"
@@ -137,7 +125,6 @@
       "name": "Valet Vic",
       "x": 15,
       "y": 8,
-      "sprite": "npc_orange",
       "dialogueId": "valet_vic_greet",
       "direction": "down",
       "sight": {
@@ -151,7 +138,6 @@
       "name": "Keys Desk Cabinet",
       "x": 12,
       "y": 7,
-      "sprite": "npc_teal",
       "dialogueId": "keys_desk_arcade_greet",
       "direction": "down"
     },
@@ -160,7 +146,6 @@
       "name": "Row F Coupe",
       "x": 6,
       "y": 20,
-      "sprite": "npc_silver",
       "dialogueId": "row_f_coupe_greet",
       "direction": "right"
     }
@@ -171,7 +156,6 @@
       "name": "Chip Chandler",
       "x": 15,
       "y": 22,
-      "sprite": "npc_gold",
       "dialogueId": "chip_chandler_intro",
       "direction": "down"
     },
@@ -180,7 +164,6 @@
       "name": "Golden Statue",
       "x": 15,
       "y": 15,
-      "sprite": "npc_gold",
       "dialogueId": "lobby_statue",
       "direction": "down"
     },
@@ -189,7 +172,6 @@
       "name": "Tourist Tina",
       "x": 9,
       "y": 18,
-      "sprite": "npc_silver",
       "dialogueId": "tourist_tina",
       "direction": "right",
       "schedule": {
@@ -212,7 +194,6 @@
       "name": "Bell Desk Bruno",
       "x": 12,
       "y": 8,
-      "sprite": "npc_teal",
       "dialogueId": "bell_desk_bruno_greet",
       "direction": "down"
     }
@@ -223,7 +204,6 @@
       "name": "Blackjack Pit",
       "x": 15,
       "y": 11,
-      "sprite": "npc_green",
       "dialogueId": "pit_blackjack_greet",
       "zone": "blackjack",
       "encounter": "blackjack",
@@ -238,7 +218,6 @@
       "name": "Hold'em Pit",
       "x": 11,
       "y": 14,
-      "sprite": "npc_teal",
       "dialogueId": "pit_holdem_greet",
       "zone": "holdem",
       "encounter": "holdem",
@@ -249,7 +228,6 @@
       "name": "Roulette Pit",
       "x": 19,
       "y": 14,
-      "sprite": "npc_red",
       "dialogueId": "pit_roulette_greet",
       "zone": "roulette",
       "encounter": "roulette",
@@ -260,7 +238,6 @@
       "name": "Stickman Stan",
       "x": 11,
       "y": 10,
-      "sprite": "npc_green",
       "dialogueId": "stickman_stan_greet",
       "challengeDialogueId": "stickman_stan_challenge",
       "encounter": "craps",
@@ -275,7 +252,6 @@
       "name": "Spinster Sal",
       "x": 24,
       "y": 14,
-      "sprite": "npc_pink",
       "dialogueId": "spinster_sal_greet",
       "challengeDialogueId": "spinster_sal_challenge",
       "encounter": "slots_fortune",
@@ -296,7 +272,6 @@
       "name": "Cashier Carmen",
       "x": 20,
       "y": 24,
-      "sprite": "npc_gold",
       "dialogueId": "cashier_carmen_greet",
       "encounter": "cashier",
       "direction": "down"
@@ -306,7 +281,6 @@
       "name": "Security Sam",
       "x": 15,
       "y": 6,
-      "sprite": "npc_red",
       "dialogueId": "security_sam_greet",
       "direction": "down",
       "schedule": {
@@ -333,7 +307,6 @@
       "name": "High Limit Host",
       "x": 15,
       "y": 5,
-      "sprite": "npc_gold",
       "dialogueId": "high_limit_host_greet",
       "encounter": "high_limit_salon",
       "direction": "down"
@@ -343,7 +316,6 @@
       "name": "Shop Clerk",
       "x": 10,
       "y": 22,
-      "sprite": "npc_pink",
       "dialogueId": "shop_clerk_greet",
       "encounter": "amenities",
       "direction": "down"
@@ -355,7 +327,6 @@
       "name": "Pavilion Paula",
       "x": 20,
       "y": 6,
-      "sprite": "npc_pink",
       "dialogueId": "pavilion_paula_greet",
       "encounter": "horse_racing",
       "direction": "down"
@@ -365,7 +336,6 @@
       "name": "Arena Alex",
       "x": 12,
       "y": 6,
-      "sprite": "npc_teal",
       "dialogueId": "arena_alex_greet",
       "encounter": "dressage",
       "direction": "down"
@@ -375,7 +345,6 @@
       "name": "Slot Tech Tessa",
       "x": 6,
       "y": 12,
-      "sprite": "npc_orange",
       "dialogueId": "slot_tech_tessa_greet",
       "encounter": "slots",
       "direction": "right",
@@ -390,7 +359,6 @@
       "name": "Cocktail Cora",
       "x": 15,
       "y": 23,
-      "sprite": "npc_pink",
       "dialogueId": "cocktail_cora_greet",
       "encounter": "bar",
       "direction": "down",
@@ -408,7 +376,6 @@
       "name": "Bookie Blake",
       "x": 15,
       "y": 8,
-      "sprite": "npc_silver",
       "dialogueId": "bookie_blake_greet",
       "challengeDialogueId": "bookie_blake_challenge",
       "encounter": "sportsbook",
@@ -429,7 +396,6 @@
       "name": "Stable Hand Stu",
       "x": 24,
       "y": 20,
-      "sprite": "npc_green",
       "dialogueId": "stable_hand_stu_greet",
       "encounter": "horse_stables",
       "direction": "left"
@@ -441,7 +407,6 @@
       "name": "Salon Pit Boss",
       "x": 15,
       "y": 21,
-      "sprite": "npc_gold",
       "dialogueId": "salon_pit_boss_greet",
       "encounter": "high_limit_salon",
       "direction": "down"
@@ -451,7 +416,6 @@
       "name": "Salon Dealer",
       "x": 15,
       "y": 12,
-      "sprite": "npc_green",
       "dialogueId": "salon_dealer_greet",
       "challengeDialogueId": "salon_dealer_challenge",
       "zone": "blackjack",
@@ -467,7 +431,6 @@
       "name": "Salon Cage",
       "x": 9,
       "y": 21,
-      "sprite": "npc_silver",
       "dialogueId": "salon_cage_greet",
       "encounter": "cashier",
       "direction": "right"
@@ -479,7 +442,6 @@
       "name": "Whale Whitney",
       "x": 11,
       "y": 14,
-      "sprite": "npc_gold",
       "dialogueId": "whale_whitney_greet",
       "direction": "right"
     },
@@ -488,7 +450,6 @@
       "name": "Whale Warren",
       "x": 20,
       "y": 14,
-      "sprite": "npc_gold",
       "dialogueId": "whale_warren_greet",
       "challengeDialogueId": "whale_warren_challenge",
       "encounter": "slots_high_roller",
@@ -503,7 +464,6 @@
       "name": "Host Alexandra",
       "x": 15,
       "y": 8,
-      "sprite": "npc_pink",
       "dialogueId": "host_alexandra_greet",
       "direction": "down"
     }
@@ -514,7 +474,6 @@
       "name": "Boutique Bianca",
       "x": 8,
       "y": 9,
-      "sprite": "npc_pink",
       "dialogueId": "boutique_bianca_greet",
       "encounter": "shops",
       "direction": "right"
@@ -524,7 +483,6 @@
       "name": "Bag Check Bev",
       "x": 21,
       "y": 19,
-      "sprite": "npc_silver",
       "dialogueId": "bag_check_bev_greet",
       "encounter": "mall_bag",
       "direction": "left"
@@ -534,7 +492,6 @@
       "name": "Lottery Lena",
       "x": 8,
       "y": 19,
-      "sprite": "npc_orange",
       "dialogueId": "lottery_lena_greet",
       "encounter": "lottery",
       "direction": "right"
@@ -546,7 +503,6 @@
       "name": "Busker Bo",
       "x": 15,
       "y": 14,
-      "sprite": "npc_orange",
       "dialogueId": "busker_bo_greet",
       "direction": "down",
       "sight": {
@@ -562,7 +518,6 @@
       "name": "Badge Barry",
       "x": 15,
       "y": 12,
-      "sprite": "npc_teal",
       "dialogueId": "badge_barry_greet",
       "direction": "down"
     },
@@ -571,7 +526,6 @@
       "name": "Vendor Val",
       "x": 9,
       "y": 18,
-      "sprite": "npc_orange",
       "dialogueId": "vendor_val_greet",
       "encounter": "shops",
       "direction": "down"
@@ -583,7 +537,6 @@
       "name": "Barkeep Betty",
       "x": 15,
       "y": 8,
-      "sprite": "npc_orange",
       "dialogueId": "barkeep_betty_greet",
       "encounter": "bar",
       "direction": "down",
@@ -599,7 +552,6 @@
       "name": "Regular Reggie",
       "x": 11,
       "y": 10,
-      "sprite": "npc_silver",
       "dialogueId": "regular_reggie_greet",
       "direction": "right"
     }
@@ -610,7 +562,6 @@
       "name": "Sommelier Sy",
       "x": 15,
       "y": 10,
-      "sprite": "npc_gold",
       "dialogueId": "sommelier_sy_greet",
       "encounter": "bar",
       "direction": "down"
@@ -622,7 +573,6 @@
       "name": "Clerk Carmen",
       "x": 12,
       "y": 9,
-      "sprite": "npc_pink",
       "dialogueId": "clerk_carmen_greet",
       "encounter": "hotel_front_desk",
       "direction": "down"
@@ -632,7 +582,6 @@
       "name": "Concierge Cleo",
       "x": 21,
       "y": 12,
-      "sprite": "npc_teal",
       "dialogueId": "concierge_cleo_greet",
       "encounter": "guest_directory",
       "direction": "left"
@@ -644,7 +593,6 @@
       "name": "Viva",
       "x": 15,
       "y": 10,
-      "sprite": "npc_pink",
       "dialogueId": "club_hostess_viva_greet",
       "encounter": "gentlemans_club",
       "direction": "down"
@@ -654,7 +602,6 @@
       "name": "Blair",
       "x": 10,
       "y": 14,
-      "sprite": "npc_gold",
       "dialogueId": "club_bottle_blair_greet",
       "encounter": "gentlemans_club",
       "direction": "right"
@@ -664,7 +611,6 @@
       "name": "Sasha",
       "x": 20,
       "y": 22,
-      "sprite": "npc_red",
       "dialogueId": "club_security_sasha_greet",
       "direction": "left",
       "sight": {
@@ -680,7 +626,6 @@
       "name": "Housekeeper Hana",
       "x": 18,
       "y": 14,
-      "sprite": "npc_green",
       "dialogueId": "housekeeper_hana_greet",
       "direction": "down",
       "sight": {
@@ -700,7 +645,6 @@
       "name": "Room 24-118",
       "x": 15,
       "y": 3,
-      "sprite": "npc_gold",
       "dialogueId": "hotel_room_door",
       "encounter": "hotel_hallway",
       "direction": "down"
@@ -710,7 +654,6 @@
       "name": "Neighbor Ned",
       "x": 7,
       "y": 5,
-      "sprite": "npc_silver",
       "dialogueId": "neighbor_ned_greet",
       "direction": "right"
     },
@@ -719,7 +662,6 @@
       "name": "Neighbor Nora",
       "x": 23,
       "y": 5,
-      "sprite": "npc_pink",
       "dialogueId": "neighbor_nora_greet",
       "direction": "left"
     }
@@ -730,7 +672,6 @@
       "name": "Room Console",
       "x": 15,
       "y": 12,
-      "sprite": "npc_gold",
       "dialogueId": "room_console_greet",
       "encounter": "hotel_room",
       "direction": "down"
@@ -740,7 +681,6 @@
       "name": "Minibar",
       "x": 10,
       "y": 11,
-      "sprite": "npc_orange",
       "dialogueId": "minibar_greet",
       "encounter": "hotel_dining",
       "direction": "down"
@@ -752,7 +692,6 @@
       "name": "Delano Dana",
       "x": 15,
       "y": 15,
-      "sprite": "npc_silver",
       "dialogueId": "delano_dana_greet",
       "direction": "down"
     }
@@ -763,7 +702,6 @@
       "name": "Attendant Ash",
       "x": 15,
       "y": 22,
-      "sprite": "npc_teal",
       "dialogueId": "spa_attendant_ash_greet",
       "direction": "down"
     }
@@ -774,7 +712,6 @@
       "name": "Lifeguard Lou",
       "x": 15,
       "y": 22,
-      "sprite": "npc_teal",
       "dialogueId": "lifeguard_lou_greet",
       "challengeDialogueId": "lifeguard_lou_challenge",
       "encounter": "pool_wave",
@@ -795,7 +732,6 @@
       "name": "Reef Guide",
       "x": 6,
       "y": 12,
-      "sprite": "npc_green",
       "dialogueId": "shark_reef_guide_greet",
       "direction": "right"
     }
@@ -806,7 +742,6 @@
       "name": "Cabana Curtis",
       "x": 15,
       "y": 17,
-      "sprite": "npc_orange",
       "dialogueId": "cabana_curtis_greet",
       "encounter": "pool_cabanas",
       "direction": "down"
@@ -816,7 +751,6 @@
       "name": "Hot Tub Hal",
       "x": 15,
       "y": 12,
-      "sprite": "npc_red",
       "dialogueId": "hot_tub_hal_greet",
       "encounter": "pool_hot_tubs",
       "direction": "up"
@@ -828,7 +762,6 @@
       "name": "Beach DJ",
       "x": 15,
       "y": 17,
-      "sprite": "npc_orange",
       "dialogueId": "beach_dj_greet",
       "encounter": "pool_beach_club",
       "direction": "up"
@@ -840,7 +773,6 @@
       "name": "Moonlight DJ",
       "x": 15,
       "y": 15,
-      "sprite": "npc_pink",
       "dialogueId": "rave_dj_greet",
       "encounter": "pool_rave",
       "direction": "down",
@@ -857,7 +789,6 @@
       "name": "Photo Kiosk",
       "x": 10,
       "y": 15,
-      "sprite": "npc_teal",
       "dialogueId": "photo_kiosk",
       "encounter": "pool_reef",
       "direction": "down"
@@ -869,7 +800,6 @@
       "name": "Reef Docent",
       "x": 15,
       "y": 21,
-      "sprite": "npc_green",
       "dialogueId": "reef_docent_greet",
       "encounter": "pool_reef",
       "direction": "down"
@@ -879,7 +809,6 @@
       "name": "Reef DJ",
       "x": 6,
       "y": 12,
-      "sprite": "npc_orange",
       "dialogueId": "reef_dj_greet",
       "direction": "right"
     }
@@ -890,7 +819,6 @@
       "name": "Stage Manager",
       "x": 15,
       "y": 16,
-      "sprite": "npc_orange",
       "dialogueId": "hob_stage_greet",
       "encounter": "house_of_blues",
       "direction": "up"
@@ -900,7 +828,6 @@
       "name": "HOB Bouncer",
       "x": 6,
       "y": 15,
-      "sprite": "npc_red",
       "dialogueId": "hob_bouncer_greet",
       "direction": "left"
     }
@@ -911,7 +838,6 @@
       "name": "The Headliner",
       "x": 15,
       "y": 15,
-      "sprite": "npc_pink",
       "dialogueId": "hob_headliner_greet",
       "direction": "down"
     }
@@ -922,7 +848,6 @@
       "name": "Arena Usher",
       "x": 15,
       "y": 22,
-      "sprite": "npc_silver",
       "dialogueId": "arena_usher_greet",
       "direction": "down"
     },
@@ -931,7 +856,6 @@
       "name": "Merch Marge",
       "x": 6,
       "y": 22,
-      "sprite": "npc_pink",
       "dialogueId": "merch_marge_greet",
       "encounter": "shops",
       "direction": "up"
@@ -943,7 +867,6 @@
       "name": "Janitor Joe",
       "x": 15,
       "y": 14,
-      "sprite": "npc_silver",
       "dialogueId": "janitor_joe_greet",
       "direction": "down"
     },
@@ -952,7 +875,6 @@
       "name": "Count Room Cal",
       "x": 8,
       "y": 14,
-      "sprite": "npc_gold",
       "dialogueId": "count_room_cal_greet",
       "encounter": "bank",
       "direction": "right"

@@ -14,7 +14,7 @@
 
 - [ ] Python CLI (`mandalay_bay` / `blackjack` / `poker`)
 - [ ] Web terminal (`docs/`)
-- [ ] Pixel RPG (`docs/rpg/`)
+- [ ] Resort walk (`docs/rpg/`)
 - [ ] Docs / Quarto site (`docs/*.md`, `wiki/`, `*.qmd`)
 - [ ] Tests / tooling
 

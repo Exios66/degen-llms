@@ -125,6 +125,7 @@ export class HoldemTable {
         pot: this.pot,
         street: this.street,
         community: [...this.community],
+        pots: this._pots().map((pot) => pot.amount),
         seats: this.players.map((p) => ({ stack: p.stack, bet: p.betThisStreet, folded: p.folded, allIn: p.allIn })),
       },
     });
@@ -420,6 +421,25 @@ export class HoldemTable {
     this._seekActor();
   }
 
+  /**
+   * The main pot and any side pots. Each level of contribution is a pot of its
+   * own: folded chips stay in, but a short all-in can win only the levels it paid for.
+   */
+  _pots() {
+    const pots = [];
+    let previous = 0;
+    const levels = [...new Set(this.players.map((p) => p.totalInHand).filter((n) => n > 0))].sort((a, b) => a - b);
+    for (const level of levels) {
+      const amount = (level - previous) * this.players.filter((p) => p.totalInHand >= level).length;
+      const players = this._inHand().filter((p) => p.totalInHand >= level);
+      const last = pots.at(-1);
+      if (last && last.players.length === players.length) last.amount += amount;
+      else pots.push({ amount, players });
+      previous = level;
+    }
+    return pots;
+  }
+
   _showdown() {
     this._returnUncalled();
     this.street = Street.SHOWDOWN;
@@ -427,20 +447,8 @@ export class HoldemTable {
     this.showdownScores = scored.map((s) => ({ name: s.player.name, score: s.score }));
     this._emit("showdown");
 
-    // Each level of contribution is a pot of its own. Folded chips stay in, but
-    // a short all-in can win only the levels it paid for.
-    const pots = [];
-    let previous = 0;
-    const levels = [...new Set(this.players.map((p) => p.totalInHand).filter((n) => n > 0))].sort((a, b) => a - b);
-    for (const level of levels) {
-      const amount = (level - previous) * this.players.filter((p) => p.totalInHand >= level).length;
-      const eligible = scored.filter((s) => s.player.totalInHand >= level);
-      const last = pots.at(-1);
-      if (last && last.eligible.length === eligible.length) last.amount += amount;
-      else pots.push({ amount, eligible });
-      previous = level;
-    }
-    this._finishHand(pots.map(({ amount, eligible }) => {
+    this._finishHand(this._pots().map(({ amount, players }) => {
+      const eligible = scored.filter((s) => players.includes(s.player));
       const best = eligible.reduce((top, s) => (compareScores(s.score, top.score) > 0 ? s : top));
       const winners = eligible.filter((s) => compareScores(s.score, best.score) === 0);
       const beaten = eligible.filter((s) => !winners.includes(s));
@@ -519,6 +527,15 @@ export class HoldemTable {
   /** Let bots act until the hand ends or it is the player's turn. */
   playBots() {
     while (!this.handOver && !this.players[this.actionIndex].isHuman) this.actOnce();
+  }
+
+  /** The player walks away mid-hand: check where that is free, fold otherwise, and let the rest play on. */
+  playOutAlone() {
+    while (!this.handOver) {
+      const player = this.players[this.actionIndex];
+      if (!player.isHuman) { this.actOnce(); continue; }
+      this.applyAction(player, this.legalActions(player).has(BettingAction.CHECK) ? BettingAction.CHECK : BettingAction.FOLD);
+    }
   }
 
   /** One bot's turn. */

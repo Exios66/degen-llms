@@ -84,9 +84,10 @@ curl_check "app_js" "js/app.js" "$GBP_DEBUG_VERIFY_APP_JS" 'buildRacingRenderers
 curl_check "horse_sprites_js" "js/horse-sprites.js" "$GBP_DEBUG_VERIFY_HORSE_SPRITES" 'createHorseSpriteCanvas|HORSE_SPRITE_ROSTER' || true
 curl_check "app_bundle" "site/js/app.js" "$GBP_DEBUG_VERIFY_APP_JS" '__casinoReady' || true
 curl_check "rpg_bundle" "site/rpg/js/main.js" "$GBP_DEBUG_VERIFY_APP_JS" '__rpgReady' || true
+curl_check "three_bundle" "vendor/three.bundle.js" "$GBP_DEBUG_VERIFY_APP_JS" 'WebGLRenderer' || true
 curl_check "bundle_data" "site/rpg/data/sports_catalog.json" "$GBP_DEBUG_VERIFY_APP_JS" '[\[{]' || true
-curl_check "combined_css" "site/css/casino-combined.css" "$GBP_DEBUG_VERIFY_CSS" 'horse-sprite-canvas' || true
-curl_check "casino_css" "css/casino.css" "$GBP_DEBUG_VERIFY_CSS" 'horse-sprite-canvas' || true
+curl_check "combined_css" "site/css/casino-combined.css" "$GBP_DEBUG_VERIFY_CSS" 'venue-card' || true
+curl_check "casino_css" "css/casino.css" "$GBP_DEBUG_VERIFY_CSS" 'venue-card' || true
 
 tmp_index="$(mktemp)"
 curl -sS -L --max-time "$TIMEOUT" -o "$tmp_index" "${BASE}index.html" || true

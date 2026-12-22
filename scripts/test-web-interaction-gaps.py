@@ -309,13 +309,13 @@ def main() -> int:
         errors = []
         page.on("pageerror", lambda e, errors=errors: errors.append(f"pageerror: {e}"))
         page.goto(f"{base}/index.html", wait_until="load")
-        page.wait_for_selector(".title-disclaimer", state="attached", timeout=10000)
+        page.wait_for_selector(".cabinet-title-disclaimer", state="attached", timeout=10000)
         probe = """sel => {
             const el = document.querySelector(sel);
             const cs = getComputedStyle(el);
             return { color: cs.color, opacity: Number(cs.opacity), px: parseFloat(cs.fontSize) };
         }"""
-        title = page.evaluate(probe, ".title-disclaimer")
+        title = page.evaluate(probe, ".cabinet-title-disclaimer")
         page.goto(f"{base}/index.html?skipIntro=1", wait_until="load")
         page.wait_for_function("window.__casinoReady === true")
         footer = page.evaluate(probe, ".site-credits-disclaimer")

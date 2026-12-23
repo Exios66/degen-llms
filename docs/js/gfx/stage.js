@@ -226,6 +226,8 @@ export class Stage {
     this.width = w;
     this.height = h;
     this.onResize?.(w, h);
+    // Resizing clears the canvas, and a stage at rest has no next frame to refill it.
+    if (!this._running && this._elapsed) this.render();
   }
 
   onFrame(fn) {

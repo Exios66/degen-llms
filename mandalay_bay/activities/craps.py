@@ -29,7 +29,7 @@ class CrapsActivity(Activity):
         id="craps",
         name="Mandalay Craps",
         floor="Table Games",
-        description="Dice table — Pass / Don't Pass, Field, props, and hardways.",
+        description="Pass, come, place, buy, lay, field, hardways and props, with 3-4-5x odds.",
         min_bet=5,
     )
 

@@ -53,7 +53,7 @@ class LotteryActivity(Activity):
         id="lottery",
         name="Mandalay Lottery",
         floor="Lottery Counter",
-        description="Pick 3/4, Mega/Powerball jackpot draws, and instant scratchers.",
+        description="Pick 3, Pick 4, two jackpot draws and instant scratchers.",
         min_bet=2,
     )
 

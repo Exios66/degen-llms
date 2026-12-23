@@ -98,6 +98,7 @@ export const CAST = {
   meryl_screech: p("dealer", 0x1f6a48, "fair", "blonde", "bun", { accent: GOLD, glasses: "clear", pose: "deal" }),
   judi_bench: p("dealer", 0x1b5a7a, "fair", "white", "short", { accent: GOLD, pose: "deal" }),
   jennifer_lawless: p("dealer", 0x7a2a6a, "fair", "blonde", "long", { accent: 0xffd98a, pose: "deal" }),
+  dice_delgado: p("dealer", 0x7a1c2c, "tan", "black", "swept", { accent: GOLD, beard: true, pose: "deal" }),
   sofia_volume: p("dealer", 0xa02a3a, "tan", "brown", "long", { accent: GOLD, pose: "deal" }),
   octavia_spectacular: p("dealer", 0xb0602a, "deep", "black", "curly", { accent: GOLD, glasses: "clear", pose: "deal" }),
   nicole_widechart: p("dealer", 0x3a4456, "fair", "red", "swept", { accent: 0xdfe6ee, pose: "deal" }),

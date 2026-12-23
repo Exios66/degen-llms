@@ -52,7 +52,6 @@
   --r-l: 22px;
   --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
   --spring: cubic-bezier(0.2, 1.5, 0.4, 1);
-  --rewards-speed-mult: 1;
 
   /* Older names, still used by screens and destination themes. */
   --bg: var(--night);
@@ -88,7 +87,7 @@
   --app-pad-x: 1rem;
   --overlay-inset: 1.5rem;
   --overlay-max-h: calc(var(--app-vh) - var(--overlay-inset) - var(--safe-top) - var(--safe-bottom));
-  --app-fab-clearance: 5.5rem;
+  --app-fab-clearance: 2rem;
   --hud-h: 0px;
 }
 
@@ -311,9 +310,9 @@ input[type="range"]::-moz-range-thumb { width: 22px; height: 22px; border: 0; bo
 
 /* ── The bar along the top of every casino screen ───────────────────────── */
 
-.hud { position: fixed; z-index: 900; inset: 0 0 auto; display: flex; align-items: center; gap: 0.6rem; height: calc(60px + var(--safe-top)); padding: var(--safe-top) max(0.9rem, var(--safe-right)) 0 max(0.9rem, var(--safe-left)); border-bottom: 1px solid var(--line); background: linear-gradient(180deg, rgba(27, 15, 37, 0.94), rgba(20, 11, 28, 0.86)); backdrop-filter: blur(12px); }
+.hud { position: fixed; z-index: 900; inset: 0 0 auto; display: flex; align-items: center; gap: 0.6rem; height: calc(60px + var(--safe-top)); padding: var(--safe-top) calc(max(0.9rem, var(--safe-right)) + 54px) 0 max(0.9rem, var(--safe-left)); border-bottom: 1px solid var(--line); background: linear-gradient(180deg, rgba(27, 15, 37, 0.94), rgba(20, 11, 28, 0.86)); backdrop-filter: blur(12px); }
 .hud[hidden] { display: none; }
-.hud__brand { margin-right: auto; border: 0; background: none; color: var(--brass-300); font: 400 1.3rem/1 var(--font-display); letter-spacing: 0.02em; cursor: pointer; white-space: nowrap; }
+.hud__brand { display: flex; align-items: center; min-width: 44px; min-height: 44px; margin-right: auto; border: 0; background: none; color: var(--brass-300); font: 400 1.3rem/1 var(--font-display); letter-spacing: 0.02em; cursor: pointer; white-space: nowrap; }
 .hud__stat { display: flex; align-items: center; gap: 0.45rem; min-height: 40px; padding: 0 0.9rem; border-radius: 999px; background: rgba(255, 233, 196, 0.07); color: var(--sand); font-size: 0.93rem; font-weight: 600; white-space: nowrap; }
 button.hud__stat { border: 0; cursor: pointer; }
 button.hud__stat:hover { background: rgba(255, 217, 138, 0.18); }
@@ -322,7 +321,13 @@ button.hud__stat:hover { background: rgba(255, 217, 138, 0.18); }
 .hud__chips.is-down { animation: hud-down 0.7s ease; }
 @keyframes hud-up { 25% { background: rgba(111, 227, 154, 0.4); } }
 @keyframes hud-down { 25% { background: rgba(255, 110, 95, 0.35); } }
-@media (max-width: 480px) { .hud { gap: 0.4rem; } .hud__bank { display: none; } }
+.hud__home { display: none; width: 24px; height: 24px; }
+/* The phone sits at the end of the bar, where it covers no table. */
+body:has(#hud:not([hidden])) .rewards-phone-root:not(.is-open) { top: calc(7px + var(--safe-top)); right: max(0.9rem, var(--safe-right)); bottom: auto; }
+body:has(#hud:not([hidden])) .rewards-phone-root:not(.is-open) .rewards-phone-fab { width: 46px; height: 46px; }
+body:has(#hud:not([hidden])) .rewards-phone-root:not(.is-open) .rewards-phone-fab__glyph svg { width: 29px; height: 29px; }
+body:has(#hud:not([hidden])) .rewards-phone-root:not(.is-open) .rewards-toasts { top: 60px; bottom: auto; }
+@media (max-width: 560px) { .hud { gap: 0.4rem; } .hud__bank, .hud__trophies, .hud__brand > :last-child { display: none; } .hud__home { display: block; } }
 @media (max-width: 760px) { .hud__time, .hud__tier { display: none; } .hud__brand { font-size: 1.05rem; } .hud__stat { padding: 0 0.7rem; } }
 
 /* ── Cards for places and games ─────────────────────────────────────────── */
@@ -396,10 +401,6 @@ button.hud__stat:hover { background: rgba(255, 217, 138, 0.18); }
 .key-hint { margin: 0.25rem 0 0; font-size: 0.86rem; text-align: center; }
 .staff-custom-badge { color: var(--win); font-size: 0.8rem; font-weight: 650; }
 
-.casino-guide .guide-section { margin: 0.5rem 0; border-radius: var(--r-m); background: var(--inset); }
-.casino-guide .guide-summary { min-height: 48px; padding: 0.75rem 1.1rem; color: var(--brass-100); font-weight: 650; cursor: pointer; }
-.casino-guide .guide-lines { margin: 0; padding: 0 1.2rem 1rem 2.2rem; }
-.casino-guide .guide-lines li { margin: 0.35rem 0; }
 
 .loading-screen { display: grid; place-content: center; min-height: 80vh; padding: 3rem 1rem; text-align: center; }
 .loading-screen__name { font: 400 clamp(2.4rem, 7vw, 5rem)/1 var(--font-display); color: var(--brass-100); }
@@ -418,6 +419,8 @@ button.hud__stat:hover { background: rgba(255, 217, 138, 0.18); }
 .view-enter { animation: view-enter 0.34s var(--ease); }
 @keyframes view-enter { from { opacity: 0; transform: translateY(10px); } }
 
+/* A phone on its side: the controls scroll with the table instead of covering it. */
+@media (max-height: 500px) { .game__dock { position: static; } }
 @media (max-height: 700px) { .panel { padding: 0.9rem 1rem; } }
 @media (max-width: 600px) {
   .panel { border-radius: 18px; }
@@ -434,6 +437,13 @@ html[data-motion="reduced"] *, html[data-motion="reduced"] *::before, html[data-
 .odds-table th[scope="row"] .dim { display: block; font-size: 0.84rem; font-weight: 400; }
 .odds-table td:last-child { min-width: 130px; }
 .odds-table__edge { font-weight: 700; }
+@media (max-width: 620px) {
+  .odds-table thead { display: none; }
+  .odds-table tr { display: grid; grid-template-columns: 1fr 1fr 1.2fr; gap: 0 0.8rem; padding: 0.6rem 0; border-bottom: 1px solid var(--line); }
+  .odds-table th[scope="row"] { grid-column: 1 / -1; padding: 0.1rem 0; border: 0; }
+  .odds-table td, .odds-table td:last-child { min-width: 0; padding: 0.15rem 0; border: 0; text-align: left; white-space: normal; }
+  .odds-table td::before { content: attr(data-label); display: block; color: var(--sand); font-size: 0.82rem; font-weight: 400; }
+}
 .odds-table__bar { display: block; width: var(--v); min-width: 2px; height: 5px; margin-top: 3px; border-radius: 3px; background: var(--brass); }
 
 /* Page not found, offline and maintenance. */

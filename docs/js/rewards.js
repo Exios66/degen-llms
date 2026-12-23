@@ -20,37 +20,37 @@ export const COMP_CATALOG = {
   welcome_drink: {
     id: "welcome_drink",
     title: "Welcome Cocktail",
-    body: "Complimentary drink at Betty's Bar — enrollment perk.",
+    body: "A drink on the house at Betty's Bar for joining.",
     redeemFlag: "redeemed_welcome_drink",
   },
   slot_freeplay: {
     id: "slot_freeplay",
     title: "$10 Slot Free-Play",
-    body: "Pearl tier voucher — $10 chip credit for the slot aisle.",
+    body: "$10 in chips for the slot aisle, with Pearl tier.",
     redeemFlag: "redeemed_slot_freeplay",
   },
   buffet_comp: {
     id: "buffet_comp",
     title: "Buffet Comp",
-    body: "Gold tier — one dining course on the house at resort restaurants.",
+    body: "One dining course on the house, with Gold tier.",
     redeemFlag: "redeemed_buffet_comp",
   },
   room_night: {
     id: "room_night",
     title: "Standard Room Night",
-    body: "Platinum tier — one night on the house (extends your stay).",
+    body: "One more night on the house, with Platinum tier.",
     redeemFlag: "redeemed_room_night",
   },
   suite_upgrade: {
     id: "suite_upgrade",
     title: "Suite Upgrade",
-    body: "Noir tier — VIP lounge access flag unlocked.",
+    body: "The VIP lounge is open to you, with Noir tier.",
     redeemFlag: "redeemed_suite_upgrade",
   },
   penthouse_fantasy: {
     id: "penthouse_fantasy",
     title: "Penthouse Fantasy Comp",
-    body: "Chairman tier — the penthouse whispered your name.",
+    body: "The penthouse knows your name, with Chairman tier.",
     redeemFlag: "redeemed_penthouse_fantasy",
   },
 };
@@ -81,7 +81,7 @@ export function defaultRewardsState(overrides = {}) {
     base.notifications.push({
       id: "welcome_enroll",
       title: "Welcome to MGM Rewards",
-      body: "Your Sapphire membership is active. Play to earn comps — check Betty's Bar for your welcome cocktail!",
+      body: "Your Sapphire membership is active. Play to earn comps, and collect your welcome cocktail at Betty's Bar.",
       read: false,
       timestamp: nowIso(),
     });
@@ -226,8 +226,8 @@ export class RewardsTracker {
     if (compId === "welcome_drink") {
       const drink = recordConsumption(this.session, "welcome_cocktail", { source: "comp" });
       effectNote = drink.ok
-        ? ` Welcome cocktail poured (intox +${drink.added}).`
-        : " Welcome cocktail noted.";
+        ? " Your welcome cocktail is poured."
+        : " Your welcome cocktail is waiting.";
     } else if (compId === "slot_freeplay") {
       const amount = 10;
       this.session.wallet?.credit?.(amount, "rewards", "Pearl slot free-play");
@@ -235,13 +235,13 @@ export class RewardsTracker {
     } else if (compId === "buffet_comp") {
       const dining = ensureDining(this.session);
       dining.buffetCompCredits = (dining.buffetCompCredits ?? 0) + 1;
-      effectNote = " One dining course credit unlocked — order at a resort restaurant.";
+      effectNote = " Your next dining course is on the house at any resort restaurant.";
     }
 
     const note = {
       id: `redeem_${compId}_${Date.now()}`,
       title: "Comp Redeemed",
-      body: `${meta?.title ?? compId} — enjoy, member.${effectNote}`,
+      body: `${meta?.title ?? compId}.${effectNote}`,
       read: false,
       timestamp: nowIso(),
     };

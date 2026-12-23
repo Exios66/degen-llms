@@ -1273,3 +1273,70 @@ defineProp("punchMachine", (p) => {
   p.mirror((s) => p.box(0.04, 1.7, 0.03, { at: [s * 0.4, 1.0, -0.13], color: s < 0 ? 0xff5a6a : 0x5a9aff, mat: "glow", boost: 1.9, bevel: 0 }));
   p.move({ at: [0, 1.86, 0.02] }, (m) => { m.cyl(0.02, 0.02, 0.2, { at: [0, -0.08, 0], color: PAL.chrome, mat: "metal", seg: 8 }); m.lathe([[0.001, -0.6], [0.1, -0.57], [0.16, -0.44], [0.13, -0.26], [0.05, -0.16], [0.001, -0.15]], { color: 0xb3263e, mat: "lacquer", seg: 18 }); }, (o, t) => { const k = t % 5; o.rotation.x = -Math.cos(k * 7) * Math.exp(-k * 1.1) * 0.7; });
 }, { solid: [1, 1] });
+
+/** Screen art for the upright cabinets, drawn as the games themselves look. */
+const ARCADE_FACES = {
+  cross: {
+    c: 0x1d2f78, trim: 0xffd24a, name: "Strip Cross", band: ["#ffd24a", "#ff7a3a"],
+    screen(ctx, w, h) {
+      wash(ctx, w, h, "#241a4a", "#141026");
+      for (let lane = 0; lane < 5; lane += 1) {
+        const y = h * (0.16 + lane * 0.15);
+        ctx.fillStyle = "#2f2b45"; ctx.fillRect(0, y, w, h * 0.12);
+        for (let i = 0; i < 3; i += 1) {
+          ctx.fillStyle = ["#ff5a6a", "#ffd24a", "#52d6d0"][(i + lane) % 3];
+          ctx.beginPath(); ctx.roundRect(w * (0.08 + i * 0.34 + (lane % 2) * 0.12), y + h * 0.025, w * 0.17, h * 0.07, 6); ctx.fill();
+        }
+      }
+      ctx.fillStyle = "#7de08a"; ctx.beginPath(); ctx.arc(w * 0.5, h * 0.94, h * 0.04, 0, 7); ctx.fill();
+    },
+  },
+  invaders: {
+    c: 0x3c1766, trim: 0x5ae0e8, name: "Neon Invaders", band: ["#7a3cff", "#2fd0e0"],
+    screen(ctx, w, h) {
+      wash(ctx, w, h, "#090618", "#1b0f3a");
+      for (let i = 0; i < 24; i += 1) {
+        ctx.fillStyle = ["#ff6ac0", "#8affc0", "#ffd24a"][Math.floor(i / 8)];
+        const x = w * (0.1 + (i % 8) * 0.105);
+        const y = h * (0.2 + Math.floor(i / 8) * 0.13);
+        ctx.fillRect(x, y, w * 0.065, h * 0.045); ctx.fillRect(x + w * 0.012, y - h * 0.02, w * 0.041, h * 0.09);
+      }
+      ctx.fillStyle = "#fff"; ctx.fillRect(w * 0.545, h * 0.62, w * 0.012, h * 0.12);
+      ctx.fillStyle = "#5ae0e8"; ctx.beginPath(); ctx.moveTo(w * 0.55, h * 0.8); ctx.lineTo(w * 0.62, h * 0.9); ctx.lineTo(w * 0.48, h * 0.9); ctx.fill();
+    },
+  },
+  beat: {
+    c: 0x8a1f52, trim: 0xffa0e0, name: "Showgirl Beat", band: ["#ff4a9a", "#ffb03a"],
+    screen(ctx, w, h) {
+      wash(ctx, w, h, "#3a0f3a", "#1a0820");
+      ["#ff6ac0", "#ffd24a", "#5ae0e8", "#9aff8a"].forEach((color, lane) => {
+        const x = w * (0.2 + lane * 0.2);
+        ctx.fillStyle = "rgba(255,255,255,0.08)"; ctx.fillRect(x - w * 0.07, 0, w * 0.14, h);
+        ctx.fillStyle = color;
+        for (const y of [0.2 + lane * 0.09, 0.62 - lane * 0.05]) { ctx.beginPath(); ctx.arc(x, h * y, w * 0.05, 0, 7); ctx.fill(); }
+        ctx.lineWidth = w * 0.014; ctx.strokeStyle = color; ctx.beginPath(); ctx.arc(x, h * 0.88, w * 0.058, 0, 7); ctx.stroke();
+      });
+    },
+  },
+};
+
+/** Stand-up arcade cabinet. The player side is +Z. */
+defineProp("arcadeUpright", (p, { game = "cross" }) => {
+  const art = ARCADE_FACES[game];
+  const side = [[-0.42, 0], [0.34, 0], [0.34, 0.86], [0.42, 0.98], [0.06, 1.12], [-0.08, 1.66], [0.26, 1.76], [0.26, 2.04], [-0.42, 2.04]];
+  p.extrude(side, 0.8, { rot: [0, -Math.PI / 2, 0], color: 0x17131f, mat: "gloss", bevel: 0.02 });
+  p.mirror((s) => {
+    p.extrude(side, 0.03, { at: [s * 0.42, 0, 0], rot: [0, -Math.PI / 2, 0], color: art.c, mat: "gloss" });
+    p.tube([[s * 0.44, 0.86, 0.35], [s * 0.44, 0.98, 0.42], [s * 0.44, 1.12, 0.07], [s * 0.44, 1.66, -0.07], [s * 0.44, 1.76, 0.27], [s * 0.44, 2.04, 0.27]], 0.014, { color: art.trim, mat: "glow", boost: 1.6, tension: 0.05 });
+  });
+  p.picture(0.7, 0.54, { key: `arcade-${game}`, at: [0, 1.39, 0.03], rot: [-0.25, 0, 0], res: 320, boost: 1.35, draw: art.screen });
+  p.picture(0.76, 0.24, { key: `arcade-${game}-name`, at: [0, 1.9, 0.29], res: 320, boost: 1.5, draw: face(...art.band, [art.name, 0.54, 0.62, "#fffbe8", FONT_SCRIPT]) });
+  p.group({ at: [0, 1.055, 0.26], rot: [0.37, 0, 0] }, () => {
+    p.cyl(0.014, 0.014, 0.12, { at: [-0.2, 0.06, 0], color: 0xc8c4c4, mat: "metal", seg: 8 });
+    p.sphere(0.042, { at: [-0.2, 0.13, 0], color: 0xe02a4a, mat: "gloss", seg: 12 });
+    [0xffd24a, 0x5ae0e8, 0xff6ac0].forEach((color, i) => p.cyl(0.032, 0.036, 0.03, { at: [0.06 + i * 0.1, 0.02, (i % 2) * -0.03], color, mat: "glow", boost: 1.2, seg: 12 }));
+  });
+  p.box(0.3, 0.34, 0.02, { at: [0, 0.5, 0.345], color: 0x2a2533, mat: "satin", bevel: 0 });
+  p.mirror((s) => p.box(0.035, 0.06, 0.012, { at: [s * 0.06, 0.56, 0.36], color: 0xff9a4a, mat: "glow", boost: 1.5, bevel: 0 }));
+  p.halo({ at: [0, 1.5, 0.45], color: art.trim, size: 2, alpha: 0.2, flicker: 0.1 });
+}, { solid: [0.9, 0.9] });

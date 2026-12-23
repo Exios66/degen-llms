@@ -159,7 +159,7 @@ class HorseRacingActivity(Activity):
         id="horse_racing",
         name="Mandalay Racing",
         floor="Racing Pavilion",
-        description="Simulated thoroughbred racing — win, place, and show wagers.",
+        description="Thoroughbred racing with win, place, show and exotic bets.",
         min_bet=5,
     )
 
@@ -184,7 +184,7 @@ class HorseRacingActivity(Activity):
             words={
                 "title": "Racing pavilion:", "run": "Run race & settle tickets", "next": "New race card",
                 "pick": "Pick a horse:", "off": "And they're off", "order": "FINISH ORDER", "card": "race card",
-                "posted": "Fresh race card posted.", "refund": "Racing leave — open tickets returned",
+                "posted": "Fresh race card posted.", "refund": "Racing leave: open tickets returned",
                 "session": "Racing", "unit": "race",
             },
         ))

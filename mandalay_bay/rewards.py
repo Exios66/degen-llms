@@ -14,27 +14,27 @@ SAVE_VERSION_WITH_REWARDS = 3
 COMP_CATALOG: dict[str, dict[str, str]] = {
     "welcome_drink": {
         "title": "Welcome Cocktail",
-        "body": "Complimentary drink at Betty's Bar — enrollment perk.",
+        "body": "A drink on the house at Betty's Bar for joining.",
     },
     "slot_freeplay": {
         "title": "$10 Slot Free-Play",
-        "body": "Pearl tier voucher — $10 chip credit for the slot aisle.",
+        "body": "$10 in chips for the slot aisle, with Pearl tier.",
     },
     "buffet_comp": {
         "title": "Buffet Comp",
-        "body": "Gold tier — one dining course on the house at resort restaurants.",
+        "body": "One dining course on the house, with Gold tier.",
     },
     "room_night": {
         "title": "Standard Room Night",
-        "body": "Platinum tier — one night on the house (extends your stay).",
+        "body": "One more night on the house, with Platinum tier.",
     },
     "suite_upgrade": {
         "title": "Suite Upgrade",
-        "body": "Noir tier — VIP lounge access flag unlocked.",
+        "body": "The VIP lounge is open to you, with Noir tier.",
     },
     "penthouse_fantasy": {
         "title": "Penthouse Fantasy Comp",
-        "body": "Chairman tier — the penthouse whispered your name.",
+        "body": "The penthouse knows your name, with Chairman tier.",
     },
 }
 
@@ -126,7 +126,7 @@ def redeem_comp(rewards: RewardsState, comp_id: str) -> bool:
     meta = COMP_CATALOG.get(comp_id, {})
     rewards.notifications.insert(0, {
         "title": "Comp Redeemed",
-        "body": f"{meta.get('title', comp_id)} — enjoy, member.",
+        "body": f"{meta.get('title', comp_id)}.",
         "read": False,
     })
     return True
@@ -152,7 +152,7 @@ def redeem_phone_comp(session: PlayerSession, comp_id: str) -> str | None:
         from mandalay_bay.intoxication import record_consumption
 
         drink = record_consumption(session, "welcome_cocktail", source="comp")
-        note = f"Welcome cocktail poured (intox +{drink['added']})." if drink["ok"] else "Welcome cocktail noted."
+        note = "Your welcome cocktail is poured." if drink["ok"] else "Your welcome cocktail is waiting."
     elif comp_id == "slot_freeplay":
         session.wallet.credit(SLOT_FREEPLAY_CHIPS, "rewards", "Pearl slot free-play", kind=TransactionKind.COMP)
         note = f"+{SLOT_FREEPLAY_CHIPS} chips credited for the slot aisle."
@@ -161,7 +161,7 @@ def redeem_phone_comp(session: PlayerSession, comp_id: str) -> str | None:
 
         dining = ensure_dining(session)
         dining.buffet_comp_credits += 1
-        note = "One dining course credit unlocked — order at a resort restaurant."
+        note = "Your next dining course is on the house at any resort restaurant."
     if rewards.notifications:
         rewards.notifications[0]["body"] += f" {note}"
     return note

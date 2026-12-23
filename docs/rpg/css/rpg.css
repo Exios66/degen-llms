@@ -72,8 +72,9 @@ body .toasts { top: calc(72px + var(--safe-top)); }
 .encounter-panel--terminal { display: flex; flex-direction: column; width: min(100%, 1120px); height: 100%; overflow: hidden; }
 .terminal-host-bar { display: flex; flex: none; align-items: center; gap: 14px; padding: 10px 12px 10px 22px; border-bottom: 1px solid var(--line); background: rgba(12, 7, 18, 0.5); }
 .terminal-host-title { margin-right: auto; color: var(--brass-300); font: 400 1.3rem/1.2 var(--font-display); }
+.terminal-host-mount > :not(:has(> .game__dock))::after { content: ""; display: block; height: 20px; }
 .terminal-host-chips { color: var(--brass-100); font-weight: 750; font-variant-numeric: tabular-nums; }
-.terminal-host-mount { flex: 1; min-height: 0; overflow: auto; padding: 14px 20px 22px; touch-action: pan-y; overscroll-behavior: contain; }
+.terminal-host-mount { flex: 1; min-height: 0; overflow: auto; padding: 14px 20px 0; touch-action: pan-y; overscroll-behavior: contain; }
 
 /* ── Menu ── */
 .menu-panel { display: flex; flex-direction: column; width: min(100%, 940px); overflow: hidden; }
@@ -200,10 +201,11 @@ body .toasts { top: calc(72px + var(--safe-top)); }
 
 body .rewards-phone-root { z-index: 18; }
 body .rewards-phone-root.is-open { z-index: 45; }
+/* A game at the rail has its own controls in that corner. */
+body:has(.encounter-overlay--active) .rewards-phone-root:not(.is-open) .rewards-phone-fab { visibility: hidden; }
 /* The bottom-right corner belongs to the talk button, so the phone moves up. */
 body.has-touch-pad .rewards-phone-root { top: calc(124px + var(--safe-top)); right: max(12px, var(--safe-right)); bottom: auto; }
 body.has-touch-pad .rewards-phone { top: 0; bottom: auto; max-height: calc(100dvh - 160px); }
-body.has-touch-pad .rewards-toast { top: 60px; bottom: auto; }
 body.has-touch-pad #dialogue-overlay.dialogue-overlay--toast { padding-bottom: 210px; }
 
 @media (max-width: 760px) {
@@ -225,7 +227,7 @@ body.has-touch-pad #dialogue-overlay.dialogue-overlay--toast { padding-bottom: 2
   .character-creator__layout { grid-template-columns: 1fr; gap: 14px; }
   .character-creator__preview { width: 150px; margin: 0 auto; }
   .character-creator__archetypes { grid-template-columns: 1fr; }
-  .terminal-host-mount { padding: 10px 12px 18px; }
+  .terminal-host-mount { padding: 10px 12px 0; }
   .encounter-overlay { padding: calc(6px + var(--safe-top)) 6px calc(6px + var(--safe-bottom)); }
 }
 @media (orientation: landscape) and (max-height: 480px) {

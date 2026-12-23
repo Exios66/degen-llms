@@ -122,7 +122,7 @@ def main():
             page.locator('.tote-window[data-phase="run"]').wait_for()
 
         go('horse-racing')
-        for race in (1, 2):
+        for _ in range(2):
             before = chips()
             back_two()
             page.locator('.race-skip').click(timeout=30000)

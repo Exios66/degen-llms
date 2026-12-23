@@ -12,9 +12,9 @@ export function oddsTable(report) {
       el("thead", {}, [el("tr", {}, ["Bet", "Pays", "Chance", "House edge"].map((h) => el("th", { scope: "col", textContent: h })))]),
       el("tbody", {}, report.rows.map((r) => el("tr", {}, [
         el("th", { scope: "row" }, [r.bet, r.note ? el("span", { className: "dim", textContent: r.note }) : null]),
-        el("td", { textContent: r.pays ?? "" }),
-        el("td", { textContent: chanceText(r.chance) }),
-        el("td", {}, r.edge == null ? [] : [
+        el("td", { "data-label": "Pays", textContent: r.pays ?? "" }),
+        el("td", { "data-label": "Chance", textContent: chanceText(r.chance) }),
+        el("td", r.edge == null ? {} : { "data-label": "House edge" }, r.edge == null ? [] : [
           el("span", { className: "odds-table__edge", textContent: edgeText(r.edge) }),
           el("span", { className: "odds-table__bar", style: `--v:${Math.max(0, Math.min(1, r.edge / worst)) * 100}%`, "aria-hidden": "true" }),
         ]),

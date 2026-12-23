@@ -70,6 +70,9 @@ jobs:
       - name: Validate docs/js imports
         run: node scripts/validate-docs-imports.mjs
 
+      - name: Every room can be walked
+        run: node scripts/check-rooms.mjs
+
       # The generators are deterministic: regenerating must not change the committed data.
       - name: Generated data is up to date
         run: |
@@ -104,6 +107,15 @@ jobs:
 
       - name: RPG browser regressions
         run: python scripts/test-rpg-browser-regressions.py
+
+      - name: Resort browser regressions
+        run: python scripts/test-resort-browser-regressions.py
+
+      - name: Trading and lottery screens
+        run: python scripts/test-markets-ui.py
+
+      - name: Sports book screens
+        run: python scripts/test-sports-ui.py
 
       - name: Bundled site smoke (esbuild via npx)
         run: python scripts/smoke-test-site-bundle.py

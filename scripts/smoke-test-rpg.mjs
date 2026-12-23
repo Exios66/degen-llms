@@ -462,7 +462,7 @@ for (const [id, def] of Object.entries(quests)) {
     "players to the wrong NPC");
 }
 
-// The pit quest counts the seven rotating dealers, not every resort staff
+// The pit quest counts the rotating dealers, not every resort staff
 // entry in the staff dex.
 {
   const session = new PlayerSession({ chips: 1000 });
@@ -479,7 +479,7 @@ for (const [id, def] of Object.entries(quests)) {
   for (const dealer of DEALER_ROSTER) recordDex(session, "staff", dealer.id);
   qm.syncDerived();
   check(qm.isComplete("dealer_meet_and_greet"),
-    "dealer quest did not complete after meeting all seven dealers");
+    "dealer quest did not complete after meeting every dealer");
 }
 
 // The bar crawl counts the bars the NPCs actually send you to (Betty's, the

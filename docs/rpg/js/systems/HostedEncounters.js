@@ -33,6 +33,7 @@ export const HOSTED_ENCOUNTERS = {
   trading_desk: { view: "trading-desk", activityId: "trading_desk", stakeFor: "trading_desk", title: "Trading Desk" },
   spa_treatments: { view: "spa-menu", title: "Spa Mandalay" },
   fight_night: { view: "fight-night", activityId: "sportsbook", stakeFor: "sportsbook", title: "Fight Night" },
+  arcade: { view: "arcade-menu", activityId: "arcade", title: "Arcade Alley" },
   mall_bag: { view: "mall-bag", title: "Shopping Bag" },
   bar: { view: "bar-select", activityId: "bar", title: "Bars" },
   bar_eyecandy: { view: "bar-menu", activityId: "bar", title: "Eyecandy", venueId: "eyecandy" },

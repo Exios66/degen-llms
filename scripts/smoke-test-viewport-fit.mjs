@@ -41,7 +41,8 @@ const arcade = readFileSync(css("screens", "arcade.css"), "utf8");
 check(/\.cab \{[^}]*height: var\(--app-vh\);[^}]*max-height: 100%/.test(arcade), "arcade cabinet never outgrows the viewport");
 check(/\.cab__stage \{[^}]*container-type: size/.test(arcade), "arcade picture is sized from the room it has");
 check(arcade.includes("@media (max-height: 500px)"), "arcade cabinet has a phone landscape layout");
-check(casino.includes(".machine-screen") && casino.includes("overflow-y: auto"), "machine-screen scrolls");
+const walk = readFileSync(join(root, "docs", "rpg", "css", "rpg.css"), "utf8");
+check(/\.terminal-host-mount \{[^}]*min-height: 0;[^}]*overflow: auto/.test(walk), "a game in the walk scrolls inside its panel");
 
 check(indexHtml.includes("viewport-fit=cover"), "index.html viewport-fit=cover");
 

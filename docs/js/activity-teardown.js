@@ -16,7 +16,7 @@ export function teardownHostedView(ctx, viewName, helpers = {}) {
   const baseView = viewName.startsWith("horse-racing") ? "horse-racing"
     : viewName.startsWith("dressage") ? "dressage"
       : viewName.startsWith("jumper") ? "jumper"
-        : viewName.startsWith("sportsbook-") ? "sportsbook"
+        : viewName.startsWith("sportsbook-") || viewName === "fight-night" ? "sportsbook"
           : viewName;
   const { session, runtime, recordActivityResult, clearActivityVisit, persist } = ctx;
   const { clearSlotsSpinTimers } = helpers;

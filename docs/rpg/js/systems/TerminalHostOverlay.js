@@ -13,6 +13,8 @@ import { buildSportsbookRenderers } from "../../../js/ui/sportsbook-renderers.js
 import { buildCrapsRenderers } from "../../../js/ui/craps-renderers.js";
 import { buildLotteryRenderers } from "../../../js/ui/lottery-renderers.js";
 import { buildRacingRenderers } from "../../../js/ui/racing-renderers.js";
+import { buildTradingDeskRenderers } from "../../../js/ui/trading-desk-renderers.js";
+import { buildArcadeRenderers } from "../../../js/ui/arcade-renderers.js";
 import { buildCashierRenderers } from "../../../js/ui/cashier-renderers.js";
 import { buildMetaRenderers } from "../../../js/ui/meta-renderers.js";
 import { buildVenueRenderers } from "../../../js/ui/venue-renderers.js";
@@ -131,14 +133,13 @@ export class TerminalHostOverlay {
       viewStack: this.views.stack,
     });
 
-    const { clearSlotsSpinTimers, slotMachineCard, ...slotsRenderers } = buildSlotsRenderers(ctx);
+    const { clearSlotsSpinTimers, ...slotsRenderers } = buildSlotsRenderers(ctx);
     const tableRenderers = buildTableRenderers(ctx);
     // The factory also returns the table settle helpers; only its view
     // renderers belong in the host's view map.
     for (const helper of ["startBlackjack", "finishBlackjack", "finishHoldem"]) {
       delete tableRenderers[helper];
     }
-    const { renderHorsePaddock, ...racingRenderers } = buildRacingRenderers(ctx);
     this.clearSlotsSpinTimers = clearSlotsSpinTimers;
 
     this.renderers = {
@@ -148,7 +149,9 @@ export class TerminalHostOverlay {
       ...buildSportsbookRenderers(ctx),
       ...buildCrapsRenderers(ctx),
       ...buildLotteryRenderers(ctx),
-      ...racingRenderers,
+      ...buildTradingDeskRenderers(ctx),
+      ...buildArcadeRenderers(ctx),
+      ...buildRacingRenderers(ctx),
       ...buildCashierRenderers(ctx),
       ...buildMetaRenderers(ctx),
       ...buildOddsRenderers(ctx),

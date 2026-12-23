@@ -68,7 +68,7 @@ export function canEnterFoundationRoom(session) {
   if (rewardsIdx < FOUNDATION_MIN_REWARDS_TIER_IDX) {
     return {
       ok: false,
-      reason: `${rewardsTier.label} tier — Foundation Room is Noir members and above. Keep wagering.`,
+      reason: `The Foundation Room opens to Noir members and above. You are ${rewardsTier.label} for now.`,
     };
   }
 
@@ -103,6 +103,6 @@ export function canEnterFoundationRoom(session) {
 
   return {
     ok: false,
-    reason: "Velvet rope closed — build host rapport, call the Foundation Room from your suite phone, upgrade to a suite, loosen up at the bar, or buy a VIP host retainer offshore.",
+    reason: "The rope stays closed tonight. Get to know your host, call the Foundation Room from your suite phone, upgrade to a suite, loosen up at the bar, or buy a VIP host retainer offshore.",
   };
 }

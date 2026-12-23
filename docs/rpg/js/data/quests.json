@@ -198,7 +198,7 @@
   "dealer_meet_and_greet": {
     "label": "Meet the Pit",
     "hint": "Meet every dealer working the pits tonight.",
-    "target": 7,
+    "target": 8,
     "giver": "chip_chandler",
     "category": "collection",
     "rewardItem": "pit_lanyard",

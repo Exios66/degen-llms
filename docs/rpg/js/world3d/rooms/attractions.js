@@ -32,6 +32,7 @@ const mandalay_place = {
     { p: "planterTrough", v: { w: 3, d: 0.7 }, at: [20.4, 21.5], r: 90, solid: [3, 0.7] },
     { p: "giantBag", at: [22.9, 23.2], solid: [2, 1.6], use: { prompt: "Take a photo", say: ["You pose with the bag. It holds more than your bankroll.", "Eleven people have fallen off this. Twelve, counting the photographer."] } },
     ...[20.8, 22.2, 23.6].map((z) => ({ p: "massageChair", at: [27.2, z], r: -90, solid: [0.9, 1.2], use: { prompt: "Sit down", say: ["One dollar a minute. It finds the knot, then your wallet.", "The chair says to relax. The chair has a tip screen."] } })),
+    ...["cross", "invaders", "beat"].map((game, i) => ({ p: "arcadeUpright", v: { game }, at: [27.15, 24.85 + i * 1.05], r: -90, solid: [1, 0.9], use: { prompt: "Play the arcade", encounter: "arcade" } })),
     { p: "kiosk", v: { title: "DIRECTORY", c: 0xc9607e, line: "You are here" }, at: [18.4, 24.4], solid: [0.8, 0.7], use: { prompt: "Read directory", say: ["You are here. The exit is past the shops. All of them.", "Sky Bridge: north door. Lottery: west. Bag check: east."] } },
     { p: "planterTrough", v: { w: 2.4, d: 0.7 }, at: [10.8, 27.3], solid: [2.4, 0.7] },
     { p: "planterTrough", v: { w: 2.4, d: 0.7 }, at: [20.2, 27.3], solid: [2.4, 0.7] },

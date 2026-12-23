@@ -327,7 +327,7 @@ function ensurePoolOverlay() {
 function openPoolComplexVisual(zoneId = "hub", opts = {}) {
   const overlay = ensurePoolOverlay();
   if (!overlay) {
-    showStatus("Pool overlay not ready — try Hotel Lobby → Pool Complex.", "error");
+    showStatus("The pool deck is still opening. Try again in a moment.", "error");
     return false;
   }
   overlay.setSession(session);
@@ -408,12 +408,12 @@ const stripLimoRenderers = buildStripLimoRenderers(ctx);
 const poolRenderers = buildPoolRenderers(ctx);
 const amenitiesRenderers = buildAmenitiesRenderers(ctx);
 const stakesRenderers = buildStakesRenderers(ctx);
-const { clearSlotsSpinTimers, slotMachineCard, ...slotsRenderers } = buildSlotsRenderers(ctx);
+const { clearSlotsSpinTimers, ...slotsRenderers } = buildSlotsRenderers(ctx);
 const { finishBlackjack, finishHoldem, startBlackjack, ...tableRenderers } = buildTableRenderers(ctx);
 const sportsbookRenderers = buildSportsbookRenderers(ctx);
 const tradingDeskRenderers = buildTradingDeskRenderers(ctx);
 const arcadeRenderers = buildArcadeRenderers(ctx);
-const { renderHorsePaddock, ...racingRenderers } = buildRacingRenderers(ctx);
+const racingRenderers = buildRacingRenderers(ctx);
 const venueRenderers = buildVenueRenderers(ctx);
 const gentlemansClubRenderers = buildGentlemansClubRenderers(ctx);
 const cashierRenderers = buildCashierRenderers(ctx);

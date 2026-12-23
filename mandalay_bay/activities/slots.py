@@ -471,7 +471,7 @@ class SlotsActivity(Activity):
         id="slots",
         name="Mandalay Bay Slots",
         floor="Slot Machines",
-        description="37 three-reel and video cabinets, from penny slots to linked progressives.",
+        description="Three-reel and video cabinets, from penny slots to linked progressives.",
         min_bet=1,
     )
 

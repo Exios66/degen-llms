@@ -36,7 +36,7 @@ class HoldemActivity(Activity):
         id="holdem",
         name="Texas Hold'em",
         floor="Table Games",
-        description="No-limit Hold'em vs 4 AI opponents — full streets through showdown.",
+        description="No-limit Hold'em against one to four players, from the blinds to the showdown.",
         min_bet=10,
     )
 

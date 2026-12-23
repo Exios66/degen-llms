@@ -1,5 +1,6 @@
 /** One stroke-icon set, drawn on a 24px grid. */
 const PATHS = {
+  home: '<path d="M3.5 11.2 12 4l8.5 7.2M6 9.6V20h12V9.6M10 20v-5.5h4V20"/>',
   gear: '<circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v2.6M12 18.6v2.6M4 7.4l2.2 1.3M17.8 15.3l2.2 1.3M4 16.6l2.2-1.3M17.8 8.7 20 7.4"/><circle cx="12" cy="12" r="6.8"/>',
   sound: '<path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.6a7.6 7.6 0 0 1 0 10.8"/>',
   mute: '<path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="m16 9.5 5 5M21 9.5l-5 5"/>',

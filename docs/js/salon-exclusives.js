@@ -39,7 +39,7 @@ export const SALON_TABLE_GAMES = [
   {
     id: "salon_roulette",
     label: "Salon roulette",
-    blurb: "A quiet wheel and patient dealers. Bets from $250.",
+    blurb: "Half your even-money bet comes back when zero lands. Bets from $250.",
     art: "roulette",
     activityId: "roulette",
     nextView: "roulette",
@@ -48,7 +48,7 @@ export const SALON_TABLE_GAMES = [
   {
     id: "salon_craps",
     label: "Salon craps",
-    blurb: "The whole rail to yourself. Pass line from $250.",
+    blurb: "The whole rail to yourself, with 10 times odds. Pass line from $250.",
     art: "craps",
     activityId: "craps",
     nextView: "craps",

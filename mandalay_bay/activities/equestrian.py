@@ -107,7 +107,7 @@ class DressageActivity(Activity):
         id="dressage",
         name="Dressage Arena",
         floor="Equestrian Arena",
-        description="Score-based dressage competition — bet on the top-placing horse and rider.",
+        description="Seven judges score each test. Bet on the horse and rider they place highest.",
         min_bet=5,
     )
 
@@ -136,7 +136,7 @@ class DressageActivity(Activity):
             words={
                 "title": "Dressage arena:", "run": "Run test & settle tickets", "next": "New entry list",
                 "pick": "Pick a rider:", "off": "Judges scoring", "order": "FINAL STANDINGS", "card": "entry list",
-                "posted": "New entry list posted.", "refund": "Dressage leave — open tickets returned",
+                "posted": "New entry list posted.", "refund": "Dressage leave: open tickets returned",
                 "session": "Dressage", "unit": "event",
             },
         ))
@@ -330,7 +330,7 @@ class JumperActivity(Activity):
         id="jumper",
         name="Show Jumping",
         floor="Equestrian Arena",
-        description="Fault-and-time show jumping — wager on clear rounds and podium finishes.",
+        description="Show jumping against the clock. Bet on clear rounds and podium finishes.",
         min_bet=5,
     )
 
@@ -361,7 +361,7 @@ class JumperActivity(Activity):
             words={
                 "title": "Show jumping:", "run": "Run course & settle tickets", "next": "New draw",
                 "pick": "Pick a rider:", "off": "Course running", "order": "FINAL STANDINGS", "card": "entry list",
-                "posted": "New draw posted.", "refund": "Jumper leave — open tickets returned",
+                "posted": "New draw posted.", "refund": "Jumper leave: open tickets returned",
                 "session": "Jumper", "unit": "event",
             },
         ))

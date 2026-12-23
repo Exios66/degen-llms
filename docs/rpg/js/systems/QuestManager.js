@@ -250,7 +250,7 @@ export class QuestManager {
     this.setProgress("bar_crawl", barsVisitedCount(session, amenities));
 
     this.setProgress("jackpot_hunt", dexProgress(session, "slots").found);
-    // "Meet the Pit" counts the seven rotating dealers, not the wider staff
+    // "Meet the Pit" counts the rotating dealers, not the wider staff
     // dex (which also contains hosts, clerks, and lifeguards).
     this.setProgress("dealer_meet_and_greet", DEALER_ROSTER
       .filter((dealer) => hasDexEntry(session, "staff", dealer.id)).length);

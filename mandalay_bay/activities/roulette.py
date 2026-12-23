@@ -42,7 +42,7 @@ class RouletteActivity(Activity):
         id="roulette",
         name="Mandalay Roulette",
         floor="Table Games",
-        description="European single-zero wheel — straights, colors, dozens, and even-money bets.",
+        description="Single-zero wheel with every inside and outside bet.",
         min_bet=5,
     )
 

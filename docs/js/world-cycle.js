@@ -20,7 +20,7 @@ export const WORLD_PHASES = [
 export const RESERVATION_REQUIREMENTS = [
   {
     id: "phone",
-    label: "Find your booking on the Rewards phone (press P, then Reservation)",
+    label: "Find your booking on the Rewards phone (press P, then Room)",
     needsPhone: true,
     needsDesk: false,
     needsNetPositive: false,

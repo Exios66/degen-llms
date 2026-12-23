@@ -63,8 +63,8 @@ export const EVENT_HINTS = {
   eleven_acres_hangover: "Conquer the pool complex, then brunch…",
   chapel_wrong_turn: "Wrong number, wedding bells…",
   convention_survival: "Keynote TV, energy drink, privacy sign…",
-  butler_turn_down: "Penthouse only — let the butler in…",
-  telescope_strip: "Penthouse balcony — point at the sportsbook…",
+  butler_turn_down: "Penthouse only: let the butler in.",
+  telescope_strip: "From the penthouse balcony, point at the sports book.",
 };
 
 export function hintForEvent(eventId) {

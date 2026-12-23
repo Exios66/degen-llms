@@ -73,6 +73,7 @@ try {
       "--bundle",
       "--platform=browser",
       "--format=esm",
+      "--external:node:*",
       `--outfile=${bundleOut}`,
       "--log-level=warning",
     ],

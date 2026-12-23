@@ -89,9 +89,9 @@ export function fly(from, to, node, { ms = 420, sound = "chip", arc = 60 } = {})
 /** Roll a number up or down to its new value. */
 export function countTo(node, from, to, { ms = 650, format = fmtChips } = {}) {
   const span = pace(ms);
+  const id = (node._count = {});
   if (reducedMotion() || from === to || span < 80) { node.textContent = format(to); return; }
   const start = performance.now();
-  const id = (node._count = {});
   const step = (now) => {
     if (node._count !== id) return;
     const t = Math.min(1, (now - start) / span);

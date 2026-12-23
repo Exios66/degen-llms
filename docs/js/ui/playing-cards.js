@@ -143,34 +143,3 @@ export function createPlayingCardEl(card, { hidden = false, empty = false, deal 
   node.appendChild(inner);
   return node;
 }
-
-/** @type {Map<string, string[]>} what each named row last showed */
-const lastRows = new Map();
-
-/**
- * A row of cards. Cards that are new since this row was last built are dealt in;
- * a card that was face down turns over.
- * @param {Array<object | null>} cards
- * @param {{ hiddenMask?: (i: number, card: object | null) => boolean, slots?: number | null, rowId?: string, animate?: boolean }} [opts]
- */
-export function createCardSpriteRow(cards, { hiddenMask = null, slots = null, rowId = "default", animate = true } = {}) {
-  const row = document.createElement("div");
-  row.className = "card-row";
-  const before = lastRows.get(rowId) ?? [];
-  const now = [];
-  let dealt = 0;
-  for (let i = 0; i < (slots ?? cards.length); i++) {
-    const card = cards[i] ?? null;
-    const empty = !card && slots != null;
-    const hidden = !empty && (hiddenMask ? hiddenMask(i, card) : !card);
-    const key = empty ? "empty" : hidden ? "back" : `${card.rank}${card.suit}`;
-    now.push(key);
-    const changed = animate && !empty && key !== before[i];
-    const flip = changed && before[i] === "back";
-    row.appendChild(createPlayingCardEl(card, {
-      hidden, empty, flip, deal: changed && !flip, delayMs: changed ? dealt++ * 110 : 0,
-    }));
-  }
-  lastRows.set(rowId, now);
-  return row;
-}

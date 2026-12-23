@@ -1,6 +1,7 @@
 /** The bar along the top of the casino: time, club tier, bank, chips, system. */
 import { fmtChips } from "../core.js";
 import { ensureBank } from "../bank-account.js";
+import { casinoDisplayName } from "../strip-destinations.js";
 import { nextTier, TIERS, totalWageredFromWallet } from "../rewards.js";
 import { getSetting, setSetting, onSettingChange } from "../settings.js";
 import { iconSvg } from "./icons.js";
@@ -25,10 +26,11 @@ export function createHud(root, { onHome, onBank, onTier, onMenu }) {
     mute.innerHTML = iconSvg(getSetting("muted") ? "mute" : "sound");
     mute.setAttribute("aria-label", getSetting("muted") ? "Turn sound on" : "Turn sound off");
   };
+  const name = el("span");
   root.replaceChildren(
-    el("button", { type: "button", className: "hud__brand", textContent: "The Mandalay Bay", title: "Back to the lobby", onclick: onHome }),
+    el("button", { type: "button", className: "hud__brand", title: "Back to the lobby", onclick: onHome }, [el("span", { className: "hud__home", innerHTML: iconSvg("home") }), name]),
     clock, tier, bank, chips, mute,
-    el("button", { type: "button", className: "icon-btn", "aria-label": "Achievements", innerHTML: iconSvg("trophy"), onclick: () => onMenu("achievements") }),
+    el("button", { type: "button", className: "icon-btn hud__trophies", "aria-label": "Achievements", innerHTML: iconSvg("trophy"), onclick: () => onMenu("achievements") }),
     el("button", { type: "button", className: "icon-btn", "aria-label": "Options", innerHTML: iconSvg("gear"), onclick: () => onMenu("options") }),
   );
   paintMute();
@@ -51,6 +53,7 @@ export function createHud(root, { onHome, onBank, onTier, onMenu }) {
         chips.classList.add(balance > last ? "is-up" : "is-down");
       } else if (last == null) amount.textContent = fmtChips(balance);
       last = balance;
+      name.textContent = casinoDisplayName(session);
       clock.textContent = VEGAS.format(new Date());
       const account = ensureBank(session);
       bank.innerHTML = `<span style="width:18px;height:18px">${iconSvg("bank")}</span>${fmtChips(account.balance)}`;

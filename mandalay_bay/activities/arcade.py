@@ -38,7 +38,7 @@ class ArcadeActivity(Activity):
         id="arcade",
         name="Mandalay Arcade",
         floor="Arcade Alley",
-        description="Vegas-styled CRT cabinets — Strip Cross, Neon Invaders, Breakout, Showgirl Beat.",
+        description="Arcade cabinets that pay in prize tickets: Strip Cross, Neon Invaders, Breakout and Showgirl Beat.",
         min_bet=5,
     )
 

@@ -121,8 +121,8 @@ class SportsbookActivity(Activity):
         name="Mandalay Sports Book",
         floor="Sports Book",
         description=(
-            "125+ stored sports scenarios and prediction markets — "
-            "ML, spread, totals, props, parlays, futures."
+            "Games, matches, golf and fights with spreads, totals, props, parlays and futures, "
+            "plus prediction markets."
         ),
         min_bet=10,
     )
@@ -200,7 +200,7 @@ class SportsbookActivity(Activity):
             if self._pending:
                 refunded += refund_slips(
                     session, self.info.id, [{"amount": s.amount} for s in self._pending],
-                    reason="Sportsbook leave — open tickets returned",
+                    reason="Sportsbook leave: open tickets returned",
                 )
                 self._pending = []
             if self._predictions.positions:
@@ -208,7 +208,7 @@ class SportsbookActivity(Activity):
                     session,
                     self.info.id,
                     [{"amount": p["amount"]} for p in self._predictions.positions],
-                    reason="Sportsbook leave — prediction stakes returned",
+                    reason="Sportsbook leave: prediction stakes returned",
                 )
                 self._predictions.positions = []
             if refunded:

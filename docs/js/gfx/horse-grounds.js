@@ -254,8 +254,9 @@ function buildBackdrop() {
   for (const side of [-1, 1]) for (let i = 0; i < 20; i++) city.lamp(wx + side * (1 - i / 20) * 17, wz + 1, 1.2, 1, (i / 20) * (wr + 5), 2.3, 0, 0x9a8aa8, 0.12);
   group.add(city.finish());
 
-  const sign = signMesh("Mandalay Bay", { height: 8, color: 0xffe2a4, boost: 1.5 });
-  sign.position.set(bx, 80, bz + 19);
+  const sign = signMesh("Mandalay Bay", { height: 13, color: 0xffe2a4, boost: 1.7 });
+  sign.material.fog = false;
+  sign.position.set(bx, 94, bz + 19);
   group.add(sign);
   const beam = new Mesh(new CylinderGeometry(3.4, 0.9, 260, 14, 1, true), new MeshBasicMaterial({ color: 0xa8b4e8, transparent: true, opacity: 0.13, depthWrite: false, fog: false, blending: AdditiveBlending, side: 2 }));
   beam.position.set(px, 176, pz);

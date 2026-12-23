@@ -121,6 +121,7 @@ export function pourPainter(id) {
 
   function stream(color, from, top, time) {
     const land = heightOf(top);
+    const room = radiusAt(inside, top) * unit;
     const [x, y] = from;
     const c = channels(color);
     const wobble = Math.sin(time * 22) * 0.8;
@@ -137,8 +138,8 @@ export function pourPainter(id) {
     ctx.lineWidth = 1.8;
     for (let i = 0; i < 3; i += 1) {
       const spread = (time * 1.6 + i / 3) % 1;
-      const r = 8 + spread * radiusAt(inside, top) * unit * 0.72;
-      ctx.beginPath(); ctx.ellipse(x - 7, land, Math.min(r, radiusAt(inside, top) * unit - 18), r * FLAT, 0, 0, TAU);
+      const r = Math.min(8 + spread * room * 0.72, Math.max(0, room - 18));
+      ctx.beginPath(); ctx.ellipse(x - 7, land, r, r * FLAT, 0, 0, TAU);
       ctx.strokeStyle = `rgba(255,252,240,${(0.7 * (1 - spread)).toFixed(3)})`;
       ctx.stroke();
     }
@@ -146,7 +147,7 @@ export function pourPainter(id) {
     for (let i = 0; i < 5; i += 1) {
       const t = (time * 2.2 + i * 0.23) % 1;
       const way = Math.sin(i * 12.7 + Math.floor(time * 2.2 + i * 0.23) * 3.1);
-      ctx.beginPath(); ctx.arc(x - 7 + way * 26 * t, land - 46 * t * (1 - t), 2.6 * (1 - t * 0.6), 0, TAU); ctx.fill();
+      ctx.beginPath(); ctx.arc(x - 7 + way * Math.min(26, room) * t, land - 46 * t * (1 - t), 2.6 * (1 - t * 0.6), 0, TAU); ctx.fill();
     }
   }
 

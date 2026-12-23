@@ -234,7 +234,7 @@ export class BarOverlay extends VenueOverlay {
     const draw = () => painter.paint({ layers: pour.layers, mark: index < pour.parts.length ? markFor(index) : null, pour: pour.parts[index]?.key ?? null, tip, time });
     /** Tip the bottle over or lift it, by `dt` seconds. */
     const lean = (dt) => {
-      time += dt;
+      if (!reducedMotion()) time += dt;
       const step = reducedMotion() ? 1 : dt / TIP_SECONDS;
       tip = Math.max(0, Math.min(1, tip + (pour.on ? step : -step)));
     };

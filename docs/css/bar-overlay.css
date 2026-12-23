@@ -20,7 +20,7 @@
 .bar-scene__room { position: relative; aspect-ratio: 1.5; }
 .bar-scene__room > .set-photo { transition: transform 0.7s var(--ease), filter 0.7s; }
 .is-mixing .bar-scene__room > .set-photo { transform: scale(1.12); transform-origin: 20% 80%; filter: blur(3px) brightness(0.72); }
-.bar-scene__glass { position: absolute; bottom: 15%; left: 43%; width: 19%; }
+.bar-scene__glass { position: absolute; bottom: 13%; left: 42%; width: 27%; }
 .bar-scene__glass.is-mixing { bottom: 14%; left: 54%; width: 37%; translate: -50% 0; }
 .bar-scene__glass .table-still { aspect-ratio: 0.8; }
 .pour-glass { position: relative; aspect-ratio: 0.8; pointer-events: none; }

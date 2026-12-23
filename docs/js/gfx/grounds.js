@@ -10,7 +10,7 @@ import {
   BufferAttribute, BufferGeometry, CanvasTexture, DoubleSide, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial, PlaneGeometry, SRGBColorSpace,
 } from "../../vendor/three.bundle.js";
 import { seeded } from "./hash.js";
-import { canvasTexture, FONT_DISPLAY, FONT_UI, haloCloud, instanceProp, makeCanvas, PAL, PropBuilder } from "./kit.js";
+import { canvasTexture, FONT_DISPLAY, FONT_UI, haloCloud, instanceProp, makeCanvas, PropBuilder } from "./kit.js";
 
 const { PI } = Math;
 

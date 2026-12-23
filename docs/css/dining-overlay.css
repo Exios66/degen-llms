@@ -137,7 +137,7 @@ body.venue-open .rewards-phone-root:not(.is-open) .rewards-phone-fab { visibilit
 .dining-room__note { color: var(--muted); font-weight: 500; }
 
 .dining-scene__plate { position: absolute; bottom: 7%; left: 50%; width: 35%; translate: -50% 0; }
-.dining-scene__glass { position: absolute; bottom: 16%; left: 70%; width: 12.5%; }
+.dining-scene__glass { position: absolute; bottom: 15%; left: 69%; width: 16%; }
 .dining-serving { position: relative; display: block; width: 100%; padding: 0; border: 0; background: none; color: var(--cream); }
 button.dining-serving:not(:disabled) { cursor: pointer; }
 .dining-serving:disabled { opacity: 1; }

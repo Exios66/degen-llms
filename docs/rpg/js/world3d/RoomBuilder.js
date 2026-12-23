@@ -429,9 +429,9 @@ export class Room {
             if (uClouds > 0.0 && y > 0.0) {
               vec2 p = d.xz / (y + 0.2) * vec2(1.7, 2.6) + vec2(uTime * 0.008, 0.0);
               float k = puff(p); float above = puff(p + d.xz * 0.22);
-              float body = smoothstep(0.52, 0.66, k) * smoothstep(0.03, 0.12, y) * (1.0 - smoothstep(0.55, 0.9, y));
+              float body = smoothstep(0.66 - 0.16 * uClouds, 0.8 - 0.16 * uClouds, k) * smoothstep(0.03, 0.12, y) * (1.0 - smoothstep(0.55, 0.9, y));
               vec3 lit = mix(mix(uMid, uCloud, 0.35), uCloud, clamp(0.55 + (k - above) * 3.6, 0.0, 1.0));
-              c = mix(c, lit, body * uClouds);
+              c = mix(c, lit, body * min(1.0, 0.35 + uClouds));
             }
             gl_FragColor = vec4(c, 1.0);
             #include <tonemapping_fragment>

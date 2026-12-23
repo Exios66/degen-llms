@@ -26,7 +26,8 @@ const INDOOR = {
   lamps: 1,
   /** Share of window light that is on in the buildings outside. */
   windows: 1,
-  cam: { pitch: 50, dist: 15.5, fov: 34 },
+  /** `look` is the height the camera aims at: higher lets the sky in over a street. */
+  cam: { pitch: 50, dist: 15.5, fov: 34, look: 0.7 },
 };
 
 const OUTDOOR = {
@@ -44,7 +45,7 @@ const OUTDOOR = {
   key: { color: 0xffb37a, intensity: 2.1, dir: [-0.7, 0.75, 0.45], shadow: 0.7 },
   ambient: { sky: 0x93a4f0, ground: 0x7a4a48, intensity: 1.15 },
   reflections: 0.7,
-  cam: { pitch: 42, dist: 17, fov: 38 },
+  cam: { pitch: 42, dist: 17, fov: 38, look: 0.7 },
 };
 
 export const BASES = {

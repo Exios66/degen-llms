@@ -130,7 +130,7 @@ export class View3D {
       Math.sin(this._pitch) * this._dist + Math.sin(t * 73) * s,
       this.focus.z + Math.cos(this._pitch) * this._dist,
     );
-    camera.lookAt(this.focus.x, 0.7, this.focus.z);
+    camera.lookAt(this.focus.x, this.room.theme.cam.look, this.focus.z);
     SHARED.uFocus.value.set(target.x, 0, target.z);
     SHARED.uCut.value = 1;
     this.room.update(dt, t, v.set(target.x, 0, target.z));

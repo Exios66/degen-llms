@@ -111,7 +111,7 @@ const FACADE_COLOR = `
     float cloud = 0.5 + 0.5 * sin(grid.y * 0.21 + grid.x * 0.13 + sin(grid.x * 0.17) * 1.7);
     float day = 1.0 - min(uWindows, 1.0);
     vec3 mirror = uSheen * (0.2 + (0.25 + 0.35 * day) * smoothstep(0.35, 0.95, cloud));
-    if (style > 2.5) mirror *= style > 3.5 ? vec3(0.6) : mix(vec3(0.42, 0.4, 0.34), wall * 1.5, 0.6);
+    if (style > 2.5) mirror *= style > 3.5 ? vec3(0.36) : mix(vec3(0.42, 0.4, 0.34), wall * 1.5, 0.6);
     float on = mix(smoothstep(a, a + 0.06, uWindows * share * 1.06), uWindows * share, blur);
     vec3 lamp = b < 0.55 ? vec3(1.0, 0.66, 0.28) : (b < 0.88 || style > 2.5 ? vec3(1.0, 0.52, 0.2) : vec3(0.66, 0.8, 1.0));
     paneLight = pane * (mirror * (1.0 - on * 0.8) + lamp * on * (0.34 + 0.5 * roomHash(id + 7.3)) * (0.7 + 0.5 * f.y));
@@ -188,7 +188,7 @@ function withCutaway(material, { wind = false, surf = false, cut = true, facade 
         .replace("#include <emissivemap_fragment>", "totalEmissiveRadiance += paneLight;")
         .replace("#include <fog_fragment>", `#include <fog_fragment>
           #ifdef USE_FOG
-            gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor, 0.72 * smoothstep(fogNear * 0.7, fogFar * 0.62, vFogDepth));
+            gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor, 0.66 * smoothstep(fogNear * 0.7, fogFar * 0.62, vFogDepth));
           #endif`);
     } else if (surf) {
       // Roughness, metalness and glow travel per vertex, so a whole prop (or a

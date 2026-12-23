@@ -119,8 +119,8 @@ def main() -> int:
         page.locator(".slip__form [data-id=parlay]").click()
         page.locator(".slip__place").click()
         page.locator(".book__tabs [data-id=tickets]").click()
-        assert page.locator(".paper li").count() == 2
-        page.locator(".paper__watch").click()
+        assert page.locator(".betslip li").count() == 2
+        page.locator(".betslip__watch").click()
         page.keyboard.press("s")
         page.locator(".watch__headline:has-text('parlay'), .watch__headline:has-text('You lose')").first.wait_for()
         done(page, errors, "a parlay is written and watched leg by leg")
@@ -141,12 +141,12 @@ def main() -> int:
         page.locator(".question:has-text('traded') .odds--yes").first.click()
         stake = stake_of(page)
         page.keyboard.press("b")
-        page.locator(".holdings li").wait_for()
+        page.locator(".contracts li").wait_for()
         assert page.evaluate(SAVED)["chips"] == CHIPS - stake
         ready(page, "sportsbook-prediction")
-        page.locator(".holdings li").wait_for()
-        page.locator(".holdings .btn").click()
-        page.locator(".holdings li").wait_for(state="detached")
+        page.locator(".contracts li").wait_for()
+        page.locator(".contracts .btn").click()
+        page.locator(".contracts li").wait_for(state="detached")
         saved = page.evaluate(SAVED)
         assert CHIPS - stake < saved["chips"] < CHIPS and not saved["book"]["predictions"]["positions"], "selling straight back costs the spread"
         done(page, errors, "a contract survives a reload and sells at the desk's price")

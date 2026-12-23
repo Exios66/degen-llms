@@ -19,7 +19,7 @@ There are eight gaming floors, twelve games and one wallet. You can reach them a
 | **Racing Pavilion** | Thoroughbred racing and the stables | 5 chips |
 | **Equestrian Arena** | Dressage and show jumping | 5 chips |
 
-Every betting game has an **odds card** that shows what each bet pays, how often it wins and what it costs you. The **Odds Room** in the lobby compares them all. See [RNG and Fairness](rng.md).
+Every betting game has an **odds card** that shows what each bet pays, how often it wins and what it costs you. The **Odds room** in the lobby compares them all. See [RNG and Fairness](rng.md).
 
 ## Stake tiers
 
@@ -83,15 +83,15 @@ Bet on six to eight horses a race, or on dressage and show jumping. Visit the ei
 |-------|----------------|
 | **Cashier** | Buy chips, cash out, and read the ledger. See [Chip Economy](chip-economy.md) |
 | **Offshore account** | Keeps winnings safe, and buys resort privileges |
-| **Odds Room** | Compare the games, and see how a night could go |
-| **Player Stats** | Your results against the odds |
+| **Odds room** | Compare the games, and see how a night could go |
+| **Player stats** | Your results against the odds |
 | **High Limit Salon** | Private tables, three slot machines and a sports desk. Opens at 10,000 chips or with the High Limit marker |
 | **Foundation Room** | A lounge for Noir members and well-connected guests |
 | **Velvet Ledger** | A gentleman's club with a deep bar and three small games. Opens to Gold members, suite guests and a few others |
 | **Bars** | Eyecandy Sound Lounge, Big Chill, and Rhythm and Riffs Lounge |
 | **Shops** | Mandalay Place, for clothes and souvenirs |
 | **Restaurants** | Aureole, Border Grill and Stripsteak. See [Resort Dining](dining.md) |
-| **Staff Manifest** | Who is on shift. You can rename the dealers and change how they talk |
+| **Staff** (**Staff Manifest** in the CLI) | Who is on shift. You can rename the dealers and change how they talk |
 
 ## Around the resort
 

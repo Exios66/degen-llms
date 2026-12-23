@@ -1,6 +1,6 @@
 /** Options, achievements, controls and credits, opened from any screen. */
 import { achievementList } from "../achievements.js";
-import { getSetting, setSetting } from "../settings.js";
+import { getSetting, reducedMotion, setSetting } from "../settings.js";
 import { sfx } from "../sound.js";
 import { openModal } from "./dialogs.js";
 import { iconSvg } from "./icons.js";
@@ -36,6 +36,15 @@ function select(options, value, onChange) {
     el("option", { value: String(v), textContent: text, selected: String(v) === String(value) })));
 }
 
+/** Shows what is in force: when the device itself asks for less motion, the switch is on and fixed. */
+function motionRow() {
+  const chosen = getSetting("motion") === "reduced";
+  const byDevice = reducedMotion() && !chosen;
+  const control = toggle(chosen || byDevice, (v) => setSetting("motion", v ? "reduced" : "auto"));
+  control.disabled = byDevice;
+  return row("Reduce motion", control, byDevice ? "On, because your device asks for it." : "Shortens spins, deals and camera moves.");
+}
+
 function optionsPanel() {
   let graphics = "auto";
   try { graphics = localStorage.getItem("mandalay-graphics") ?? "auto"; } catch { /* storage blocked */ }
@@ -53,7 +62,7 @@ function optionsPanel() {
     row("Room ambience", slider("ambience")),
     el("h3", { textContent: "Picture" }),
     row("Graphics quality", select(GRAPHICS, graphics, setGraphics), "Automatic picks a level for your device."),
-    row("Reduce motion", toggle(getSetting("motion") === "reduced", (v) => setSetting("motion", v ? "reduced" : "auto")), "Shortens spins, deals and camera moves."),
+    motionRow(),
     row("Larger text", toggle(getSetting("text") === "large", (v) => setSetting("text", v ? "large" : "normal"))),
     el("h3", { textContent: "At the tables" }),
     row("Game speed", select([[1, "Casino pace"], [1.6, "Brisk"], [3, "Fast"]], getSetting("speed"), (v) => setSetting("speed", Number(v)))),
@@ -97,7 +106,7 @@ function achievementsPanel() {
 const KEYS = [
   ["Casino", [["1 to 9", "Choose the numbered option"], ["0 or Esc", "Go back"], ["P", "Players' club phone"], ["O", "Options"]]],
   ["Blackjack", [["H", "Hit"], ["S", "Stand"], ["D", "Double"], ["P", "Split"], ["U", "Surrender"]]],
-  ["Walking the resort", [["Arrows or WASD", "Walk"], ["Shift", "Run"], ["E or Enter", "Talk, sit down, open a door"], ["M", "Resort map"], ["Esc or X", "Menu"], ["Click or tap", "Walk there"], ["Gamepad", "Left stick walks, A acts, B backs out, Start opens the menu"]]],
+  ["Walking the resort", [["Arrows or WASD", "Walk"], ["Shift", "Run"], ["E or Enter", "Talk, sit down, open a door"], ["M", "Resort map"], ["T", "Guest card"], ["P", "Players' club phone"], ["Esc or X", "Menu"], ["Click or tap", "Walk there"], ["Gamepad", "Left stick walks, A acts, B backs out, Start opens the menu"]]],
 ];
 
 const controlsPanel = () => KEYS.flatMap(([title, keys]) => [

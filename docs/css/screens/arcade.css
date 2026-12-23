@@ -232,6 +232,17 @@ body.arcade-overlay-active { overflow: hidden; }
   .cab__sign { font-size: 1.8rem; }
   .cab__pick { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .cab__small-board { display: none; }
+  .cab__card .action-bar { margin-top: 0.6rem; }
+  .cab__card--results { display: grid; grid-template-columns: minmax(0, 1fr); align-items: center; }
+  .cab__card--results h3 { margin: 0; font-size: 1.35rem; }
+  .cab__card--results .cab__score { font-size: 2.3rem; }
+  .cab__card--results:has(.cab__grade--big) { grid-template-columns: 1fr auto auto 1fr; gap: 0 1.4rem; }
+  .cab__card--results:has(.cab__grade--big) > * { grid-column: 1 / -1; }
+  .cab__card--results > .cab__grade--big { grid-area: 2 / 2 / span 2; font-size: 3.6rem; }
+  .cab__card--results > .cab__grade--big ~ :is(.cab__score, .cab__rank) { grid-column: 3; text-align: left; }
+  .cab__judged { margin-top: 0.3rem; }
+  .cab__tickets { margin: 0.4rem 0 0; }
+  .cab__card .action-bar .btn.big { flex-basis: auto; }
   .cab__setlist { gap: 0.35rem; margin-bottom: 0.6rem; }
   .cab__setlist ~ .cab__keys, .cab__card:has(.cab__setlist) .cab__sign + p { display: none; }
 }

@@ -228,22 +228,22 @@ export class RewardsTracker {
     if (compId === "welcome_drink") {
       const drink = recordConsumption(this.session, "welcome_cocktail", { source: "comp" });
       effectNote = drink.ok
-        ? " Your welcome cocktail is poured."
-        : " Your welcome cocktail is waiting.";
+        ? "Poured, garnished and on its way."
+        : "Betty is keeping it for you.";
     } else if (compId === "slot_freeplay") {
       const amount = 10;
       this.session.wallet?.credit?.(amount, "rewards", "Pearl slot free-play");
-      effectNote = ` +${amount} chips credited for the slot aisle.`;
+      effectNote = `$${amount} added to your chips. Any machine you like.`;
     } else if (compId === "buffet_comp") {
       const dining = ensureDining(this.session);
       dining.buffetCompCredits = (dining.buffetCompCredits ?? 0) + 1;
-      effectNote = " Your next dining course is on the house at any resort restaurant.";
+      effectNote = "Your next dinner course is on the house, at any restaurant here.";
     }
 
     const note = {
       id: `redeem_${compId}_${Date.now()}`,
-      title: "Comp Redeemed",
-      body: `${meta?.title ?? compId}.${effectNote}`,
+      title: meta?.title ?? "Your comp",
+      body: effectNote || "It is all yours.",
       read: false,
       timestamp: nowIso(),
     };

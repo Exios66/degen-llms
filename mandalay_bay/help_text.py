@@ -28,7 +28,7 @@ LOBBY_EXTRAS: tuple[tuple[str, str], ...] = (
     ("Save Game", "Write progress to your save slot"),
     ("Exit to Hotel", "Front desk, your room, the pool"),
     ("MGM Rewards", "Member card, comps, perks, inbox, daily offers"),
-    ("Explore Resort (RPG)", "Where to find the resort walk, in 3D in your browser"),
+    ("Walk the resort in 3D", "Where to find the resort walk in your browser"),
     ("Casino Guide", "Rules and controls"),
     ("Leave Casino", "Saves and exits"),
 )

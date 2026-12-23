@@ -28,7 +28,7 @@ WORLD_PHASES = [
 ]
 
 RESERVATION_REQUIREMENTS = [
-    {"id": "phone", "label": "Find your booking on the Rewards phone (press P, then Reservation)", "needs_phone": True, "needs_desk": False, "needs_net_positive": False},
+    {"id": "phone", "label": "Check in with Carmen at the front desk, or find your booking on the Rewards phone (press P, then Reservation)", "needs_phone": True, "needs_desk": False, "needs_net_positive": False},
     {"id": "desk", "label": "Front desk check-in with Carmen", "needs_phone": False, "needs_desk": True, "needs_net_positive": False},
     {"id": "both", "label": "Find your booking on the phone, then confirm it at the front desk", "needs_phone": True, "needs_desk": True, "needs_net_positive": False},
     {"id": "whale", "label": "Be ahead on the casino floor, then check in at the front desk", "needs_phone": False, "needs_desk": True, "needs_net_positive": True},

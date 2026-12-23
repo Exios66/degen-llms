@@ -30,7 +30,7 @@ export const FOUNDATION_MIN_HOST_RAPPORT = 15;
 
 /**
  * Salon chip floor for this session: 10,000, or 5,000 for a High Roller
- * chosen in the pixel RPG (see archetype-perks.js).
+ * chosen in the resort walk (see archetype-perks.js).
  * @param {import("./core.js").PlayerSession} session
  */
 export function highLimitSalonChipMin(session) {

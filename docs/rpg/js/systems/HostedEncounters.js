@@ -29,7 +29,6 @@ export const HOSTED_ENCOUNTERS = {
   pool_events: { view: "pool-events", activityId: "pool_complex", zoneId: "events", title: "Pool Events" },
 
   // ── Shops and bars ───────────────────────────────────────────────────────
-  amenities: { view: "casino-floor", activityId: "amenities", title: "Resort Amenities" },
   shops: { view: "mall-lobby", activityId: "amenities", title: "Mandalay Place" },
   trading_desk: { view: "trading-desk", activityId: "trading_desk", stakeFor: "trading_desk", title: "Trading Desk" },
   spa_treatments: { view: "spa-menu", title: "Spa Mandalay" },

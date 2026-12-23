@@ -16,6 +16,9 @@ const SHORT_BUY_IN_BLINDS = 5;
 
 const ALL_BLINDS = [[1, 2], [2, 5], [5, 10], [10, 25], [25, 50], [50, 100], [100, 200], [500, 1000], [1000, 2000]];
 
+/** The fewest chips anyone can sit down with, once they cannot cover the usual minimum. */
+export const leastToSit = (bigBlind, floor = 0) => Math.max(floor, bigBlind * SHORT_BUY_IN_BLINDS);
+
 /**
  * The games on offer, each with the buy-in range the player can meet.
  * @param {string | null} tierId null when no tier was chosen
@@ -26,7 +29,7 @@ export function holdemGames(tierId, balance, floor = 0) {
   return (HOLDEM_BLINDS[tierId] ?? ALL_BLINDS).map(([smallBlind, bigBlind]) => {
     const houseMin = Math.max(floor, bigBlind * MIN_BUY_IN_BLINDS);
     const max = Math.min(balance, Math.max(houseMin, bigBlind * MAX_BUY_IN_BLINDS));
-    const short = Math.max(floor, bigBlind * SHORT_BUY_IN_BLINDS);
+    const short = leastToSit(bigBlind, floor);
     const min = balance >= houseMin ? houseMin : balance >= short ? balance : null;
     return {
       smallBlind, bigBlind, min, max,

@@ -127,13 +127,13 @@ export function hasCasinoProfileProgress(session) {
   return false;
 }
 
-/** Slot was played in the web terminal but has not entered the overworld yet. */
+/** Slot was played in the casino but has not entered the resort walk yet. */
 export function isCasinoOnlyProfile(session) {
   return hasCasinoProfileProgress(session) && !hasRpgProgress(session.rpg);
 }
 
 /**
- * Prepare a shared save slot for pixel RPG without erasing casino progress.
+ * Prepare a shared save slot for the resort walk without erasing casino progress.
  * @returns {{ session: PlayerSession, importedFromCasino: boolean, needsCharacterSetup: boolean }}
  */
 export function bootstrapSessionForRpg(session) {
@@ -761,7 +761,7 @@ export const ACTIVITIES = {
     name: "Dressage Arena",
     floor: "Equestrian Arena",
     minBet: 5,
-    description: "Seven judges score each test. Bet on the horse and rider they place highest.",
+    description: "Five judges mark every movement. Bet on the horse and rider they place highest.",
   },
   jumper: {
     id: "jumper",

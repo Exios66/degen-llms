@@ -28,7 +28,7 @@ Each tier brings one gift, to be used once.
 | Suite | Noir | Moves you to a Panorama Suite |
 | Penthouse | Chairman | Moves you to the Chairman Penthouse |
 
-In the browser you use them all from your phone. In the Python CLI the first three are on the rewards phone, and the room comps are used at the hotel front desk.
+In the browser you use them from your phone. The casino moves you to the suite or the penthouse by itself when you reach the tier, as long as you have a room booked. In the Python CLI the first three are on the rewards phone, and the room comps are used at the hotel front desk.
 
 ## Daily offers
 

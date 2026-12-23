@@ -140,9 +140,9 @@ function tumble(seed) {
     if (quiet > 16) break;
   }
   const [a, b] = dice;
-  // In plain sight, and clear of the point marker, which lies in the far left corner on a phone.
+  // In plain sight, above the strip where the point marker and the past rolls are shown.
   const good = quiet > 16 && Math.hypot(...plus(b.p, a.p, -1)) > 1.35
-    && dice.every(({ p }) => Math.abs(p[0]) < 4.4 && p[2] > -3.4 && p[2] < 1.1 && (p[0] > -0.9 || p[2] > -1.8));
+    && dice.every(({ p }) => Math.abs(p[0]) < 4.4 && p[2] > -3.4 && p[2] < -0.7);
   return good ? { frames, marks } : null;
 }
 

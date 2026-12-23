@@ -84,7 +84,7 @@ export function buildArcadeRenderers(ctx) {
     const shelf = el("div", { className: "arc-shelf" });
     const root = el("div", { className: "panel arc" }, [
       el("div", { className: "arc__head" }, [
-        el("div", { className: "banner" }, [el("h1", { textContent: brand.name === "Arcade" ? "Arcade Alley" : brand.name }), el("p", { className: "dim", textContent: `${brand.blurb} Every run pays tickets for the prize counter.` })]),
+        el("div", { className: "banner" }, [el("h1", { textContent: brand.name === "Arcade" ? "Arcade Alley" : brand.name }), el("p", { className: "dim", textContent: `${brand.blurb} Play well and up to half your chips come back too.` })]),
         tally(),
       ]),
       el("div", { className: "arc-row" }, cabinets.map((c) => c.card)),

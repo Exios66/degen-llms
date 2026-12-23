@@ -3,9 +3,10 @@ import { openOddsCard } from "./odds-card.js";
 import { track } from "../achievements.js";
 import { ACTIVITIES, fmtChips, saveSlot, signedChips } from "../core.js";
 import {
-  JACKPOT, MAX_LINES, MEGA_BALLS, MEGA_BALL_MAX, MEGA_POWERBALL_MAX, TICKET_ORDER, TICKET_TYPES, currentJackpot, digitPays, megaPrize,
+  JACKPOT, MAX_LINES, MEGA_BALLS, MEGA_BALL_MAX, MEGA_POWERBALL_MAX, TICKET_ORDER, TICKET_TYPES, currentJackpot, megaPrize,
   playLines, playsFor, quickPickDigits, quickPickMega, resolveScratcher, rollJackpot, scaledTicketPrice, settlePendingLottery, ticketKind,
 } from "../lottery.js";
+import { prizeTable } from "../odds/lottery.js";
 import { sfx } from "../sound.js";
 import { getTierPayoutBoost } from "../stakes.js";
 import { getActivityBranding } from "../strip-destinations.js";
@@ -30,6 +31,9 @@ export function buildLotteryRenderers(ctx) {
     el("button", { type: "button", className: "menu-btn back", innerHTML: `<span class="num">0</span> ${label}`, onclick }),
   ]);
 
+  const cashierButton = () => el("button", { type: "button", className: "btn", textContent: "Go to the cashier", onclick: () => { runtime.lottery.resume = runtime.lottery.lastTicketId; ctx.pushView("cashier"); } });
+  const hasCashier = () => !ctx.hasView || ctx.hasView("cashier");
+
   function renderLottery() {
     return liveScreen(runtime, ID, buildCounter);
   }
@@ -43,8 +47,9 @@ export function buildLotteryRenderers(ctx) {
     const priceOf = (ticketId) => scaledTicketPrice(TICKET_TYPES[ticketId].price, tierId);
     const jackpotFor = (ticketId) => megaPrize(ticketId, priceOf(ticketId), MEGA_BALLS, true, currentJackpot(ctx.session));
 
-    /** Tickets of this visit, newest first: { result }. */
-    const wallet = [];
+    /** Tickets of this visit, newest first: { result }. A trip to the cashier does not end the visit. */
+    if (!L.tickets) L.wallet = [];
+    const wallet = (L.wallet ??= []);
     const status = el("p", { className: "game__result lottery__status", role: "status" });
     const heard = el("p", { className: "sr-only", "aria-live": "polite" });
     const walletButton = el("button", { type: "button", className: "btn small lottery__wallet", onclick: openWallet }, ["My tickets"]);
@@ -56,7 +61,7 @@ export function buildLotteryRenderers(ctx) {
       }),
       stage, heard,
     ]);
-    /** The page on the counter right now: { keys, hides, dispose }. `hides` names a ticket not revealed yet. */
+    /** The page on the counter right now: { paint, keys, hides, dispose }. `hides` names a ticket not revealed yet. */
     let page = {};
     const press = (letter) => () => page.keys?.[letter] ?? null;
     const stopKeys = screenKeys(ctx, root, Object.fromEntries(["b", "q", "a", "s", "r", "t"].map((k) => [k, press(k)])));
@@ -80,6 +85,13 @@ export function buildLotteryRenderers(ctx) {
     function say(text, tone = "") {
       status.textContent = text;
       status.className = `game__result lottery__status ${tone}`.trim();
+    }
+
+    /** What to do with a page nobody has bought from yet, or what it would take to buy. */
+    function invite(price, text) {
+      const short = ctx.session.wallet.balance < price;
+      say(short ? `You need ${fmtChips(price)} for this ticket.` : text);
+      page.afford = short ? () => { if (ctx.session.wallet.balance >= price) { page.afford = null; say(text); } } : null;
     }
 
     /**
@@ -177,11 +189,14 @@ export function buildLotteryRenderers(ctx) {
       const allButton = el("button", { type: "button", className: "btn primary big", onclick: () => ticket.revealAll() }, ["Reveal all", key("R")]);
       const turnButton = el("button", { type: "button", className: "btn lottery__turn", onclick: () => { sfx("flip"); paint(ticket.turn()); } });
 
+      const chipsButton = cashierButton();
+
       function paint(turned = ticket.node.classList.contains("is-turned")) {
         turnButton.replaceChildren(turned ? "Back to the front" : "Prizes on the back", key("T"));
         buyButton.replaceChildren(result ? `Another for ${fmtChips(price)}` : `Buy for ${fmtChips(price)}`, key("B"));
         buyButton.disabled = ctx.session.wallet.balance < price;
         buyButton.hidden = ticket.live;
+        chipsButton.hidden = ticket.live || !buyButton.disabled || !hasCashier();
         nextButton.hidden = allButton.hidden = !ticket.live;
       }
 
@@ -208,15 +223,16 @@ export function buildLotteryRenderers(ctx) {
       show({
         nodes: [
           el("div", { className: "lottery__table" }, [ticket.node]),
-          el("div", { className: "game__dock lottery__dock" }, [status, el("div", { className: "action-bar" }, [buyButton, allButton, nextButton, turnButton])]),
+          el("div", { className: "game__dock lottery__dock" }, [status, el("div", { className: "action-bar" }, [buyButton, allButton, nextButton, chipsButton, turnButton])]),
           back("Back to the counter", counterPage),
         ],
+        paint,
         keys: { b: buyButton, s: nextButton, r: allButton, t: turnButton },
         hides: (bought) => !seen && bought === result,
         dispose: () => { ticket.dispose(); if (!seen) unseen(result); },
       });
       paint();
-      if (buyButton.disabled) say(`You need ${fmtChips(price)} for this ticket.`);
+      invite(price, "Buy the ticket, then rub off the foil");
     }
 
     /** A ticket put down before it was finished: say what it did, so no win goes unnoticed. */
@@ -248,7 +264,7 @@ export function buildLotteryRenderers(ctx) {
       const machine = isMega
         ? ballMachine({ slots: 6, numbers: range(1, MEGA_BALL_MAX), megaNumbers: range(1, MEGA_POWERBALL_MAX) })
         : ballMachine({ slots: ticket.digits, numbers: range(0, 9) });
-      const jackpotHost = el("div");
+      const jackpotHost = el("div", { className: "lottery__pot" });
       const slip = el("div", { className: "slip__pick" });
       const list = el("div", { className: "slip__lines" });
       const drawButton = el("button", { type: "button", className: "btn primary big", onclick: play });
@@ -256,10 +272,12 @@ export function buildLotteryRenderers(ctx) {
       const quickButton = el("button", { type: "button", className: "btn", onclick: quickPick }, ["Quick pick", key("Q")]);
       const addButton = el("button", { type: "button", className: "btn", onclick: addLine }, ["Add a line", key("A")]);
 
+      const chipsButton = cashierButton();
+
       /** Any change to the slip puts the last draw away. */
       function edit(change) {
         if (drawing) return;
-        if (result) { result = null; machine.clear(); say(""); }
+        if (result) { result = null; machine.clear(); say("Pick your numbers or keep these"); }
         change();
         paint();
       }
@@ -327,10 +345,6 @@ export function buildLotteryRenderers(ctx) {
 
       function digitPicker(line) {
         const plays = missing(line) ? playsFor(range(0, ticket.digits - 1)) : playsFor(line.digits);
-        const pays = missing(line) ? null : digitPays(line.digits, line.play);
-        const text = !pays ? "Pick every digit to see what the line pays."
-          : line.play === "box" ? `Your digits in any order pay ${fmtChips(pays.box * price)}.`
-            : `${line.digits.join(" ")}${plays.length > 1 ? " in that order" : ""} pays ${fmtChips(pays.straight * price)}.${pays.box ? ` Any other order pays ${fmtChips(pays.box * price)}.` : ""}`;
         return [
           el("div", { className: "slip__digits", role: "group", "aria-label": "Your digits" }, line.digits.map((d, i) => el("button", {
             type: "button", textContent: d ?? "", "aria-pressed": String(i === slot), "aria-label": `Digit ${i + 1}: ${d ?? "empty"}`, disabled: drawing, onclick: () => { slot = i; sfx("click"); paint(); },
@@ -346,9 +360,22 @@ export function buildLotteryRenderers(ctx) {
               });
             },
           }))),
-          plays.length > 1 ? el("div", { className: "tabs", role: "group", "aria-label": "How to play them" }, plays.map((p) => el("button", { type: "button", textContent: p.label, title: p.text, disabled: drawing, "aria-selected": String(p.id === line.play), onclick: () => { sfx("click"); edit(() => { line.play = p.id; }); } }))) : null,
-          el("p", { className: "slip__pays", textContent: text }),
+          plays.length > 1 ? el("div", { className: "tabs", role: "tablist", "aria-label": "How to play them" }, plays.map((p) => el("button", { type: "button", role: "tab", textContent: p.label, title: p.text, disabled: drawing, "aria-selected": String(p.id === line.play), onclick: () => { sfx("click"); edit(() => { line.play = p.id; }); } }))) : null,
+          paysTable(line, plays),
         ].filter(Boolean);
+      }
+
+      /** What each way of playing these digits pays, with the chosen one lit. */
+      function paysTable(line, plays) {
+        if (missing(line)) return el("p", { className: "slip__pays", textContent: "Pick every digit to see what the line pays." });
+        const row = (play) => prizeTable(ticketId, { price, digits: line.digits, play: play.id }).map(({ label, prize, chance }, i) => el("tr", { className: play.id === line.play ? "is-chosen" : "" }, [
+          el("th", { scope: "row", textContent: i ? "" : play.label }), el("td", { textContent: label }),
+          el("td", { textContent: fmtChips(prize) }), el("td", { textContent: `1 in ${Math.round(1 / chance).toLocaleString("en-US")}` }),
+        ]));
+        return el("table", { className: "slip__table" }, [
+          el("thead", {}, [el("tr", {}, ["Play", "Your digits come up", "Pays", "Chance"].map((t) => el("th", { scope: "col", textContent: t })))]),
+          el("tbody", {}, plays.flatMap(row)),
+        ]);
       }
 
       function paintButtons() {
@@ -358,6 +385,7 @@ export function buildLotteryRenderers(ctx) {
         drawButton.disabled = open >= 0 || ctx.session.wallet.balance < total;
         drawButton.hidden = drawing;
         skipButton.hidden = !drawing;
+        chipsButton.hidden = drawing || ctx.session.wallet.balance >= total || !hasCashier();
         quickButton.disabled = drawing;
         addButton.disabled = drawing || lines.length >= MAX_LINES || ctx.session.wallet.balance < total + price;
       }
@@ -387,7 +415,7 @@ export function buildLotteryRenderers(ctx) {
         result = bought;
         drawing = true;
         landed = 0;
-        say("");
+        say("The balls are in the air");
         paint();
         skipButton.focus({ preventScroll: true });
         machine.node.scrollIntoView({ block: "nearest" });
@@ -413,16 +441,17 @@ export function buildLotteryRenderers(ctx) {
             ]),
             el("section", { className: "slip", "aria-label": "Your play slip" }, [slip]),
           ]),
-          el("div", { className: "game__dock lottery__dock" }, [status, el("div", { className: "action-bar" }, [drawButton, skipButton, quickButton, addButton])]),
+          el("div", { className: "game__dock lottery__dock" }, [status, el("div", { className: "action-bar" }, [drawButton, skipButton, chipsButton, quickButton, addButton])]),
           back("Back to the counter", counterPage),
         ],
+        paint,
         keys: { b: drawButton, s: skipButton, q: quickButton, a: addButton },
         hides: (bought) => drawing && bought === result,
         dispose: () => { const cut = drawing; drawing = false; machine.dispose(); if (cut) unseen(result); },
       });
       paintJackpot();
       paint();
-      if (ctx.session.wallet.balance < price) say(`You need ${fmtChips(price)} for this ticket.`);
+      invite(price, "Pick your numbers or keep these");
     }
 
     function prizeList(ticketId, price) {
@@ -479,8 +508,11 @@ export function buildLotteryRenderers(ctx) {
       goBack();
     }
 
+    root.update = () => { page.paint?.(); page.afford?.(); };
     root.dispose = () => { page.dispose?.(); page = {}; stopKeys(); };
-    counterPage();
+    const { resume } = L;
+    L.resume = null;
+    if (resume) open(resume); else counterPage();
     return root;
   }
 

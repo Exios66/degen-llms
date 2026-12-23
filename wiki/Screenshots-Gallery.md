@@ -18,7 +18,7 @@ The casino lobby. Pick a floor with a click, a tap or a number key. See [[Player
 
 ![A guest on the casino carpet between slot machines and card tables](https://raw.githubusercontent.com/Exios66/degen-llms/main/docs/assets/screenshots/walk-casino.jpg)
 
-Casino Floor North, on foot. See [[Resort-Walk]].
+The main casino floor, on foot. See [[Resort-Walk]].
 
 ![Mandalay Beach, with the wave pool, palms, loungers and guests](https://raw.githubusercontent.com/Exios66/degen-llms/main/docs/assets/screenshots/walk-beach.jpg)
 

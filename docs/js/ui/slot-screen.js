@@ -13,9 +13,10 @@ import { el } from "./shell.js";
 import { cabinetOf, cabinetStyle, topper } from "./slot-cabinets.js";
 import { linePays, oneIn, openAutoSpin, openPaytable, percent, symbolRow, volatility } from "./slot-dialogs.js";
 import { featureRules, openFeature } from "./slot-features.js";
-import { betLadder, betLimits, playSpin, slotTier } from "./slot-play.js";
+import { betLadder, betLimits, betRange, playSpin, slotTier } from "./slot-play.js";
 import { createReels } from "./slot-reels.js";
 import { celebrate, countTo } from "./table-kit.js";
+import { brokeNote } from "./wheel-dice-kit.js";
 
 const REELS_READABLE = 0.45;
 const BIG_LINE = 50;
@@ -81,6 +82,8 @@ export function buildSlotScreen(ctx, leave) {
   const autoButton = el("button", { type: "button", className: "slotkey", textContent: "Auto", onclick: () => (auto ? stopAuto("Auto-spin stopped.") : askAuto()) });
   const payButton = el("button", { type: "button", className: "slotkey", textContent: "Paytable", onclick: showPaytable });
   const free = el("p", { className: "slotfree", textContent: `Free spin ready: ${fmtChips(machine.minBet)} on the house. It cannot win the jackpot.`, hidden: "" });
+  const broke = el("div");
+  const betstep = el("div", { className: "betstep", role: "group", "aria-label": "Bet" }, [down, el("div", {}, [el("span", { textContent: "Bet" }), betMeter]), up]);
 
   const jackpotValue = el("b");
   const jackpotNote = el("span");
@@ -114,7 +117,7 @@ export function buildSlotScreen(ctx, leave) {
         el("div", { className: "slotdeck__meters" }, [credit.node, won.node]),
         free,
         el("div", { className: "slotdeck__keys" }, [
-          el("div", { className: "betstep", role: "group", "aria-label": "Bet" }, [down, el("div", {}, [el("span", { textContent: "Bet" }), betMeter]), up]),
+          betstep, broke,
           el("div", { className: "slotkeys" }, [maxButton, autoButton, payButton]),
           spinButton,
         ]),
@@ -125,7 +128,7 @@ export function buildSlotScreen(ctx, leave) {
     el("h1", { className: "sr-only", textContent: machine.name }),
     el("div", { className: "slotplay__bar" }, [
       el("button", { type: "button", className: "menu-btn back slotleave", onclick: () => { halt(); leave(); } }, [el("span", { className: "num", textContent: "0" }), "Leave machine"]),
-      el("p", { textContent: `${tier.name}: ${limits.maxBet > limits.minBet ? `${fmtChips(limits.minBet)} to ${fmtChips(limits.maxBet)}` : fmtChips(limits.minBet)} a spin` }),
+      el("p", { textContent: `${tier.name}: ${betRange(machine, tier)} a spin` }),
     ]),
     el("div", { className: "slotplay__row" }, [payRail, cabinetNode, infoRail]),
   ]);
@@ -167,7 +170,10 @@ export function buildSlotScreen(ctx, leave) {
     up.disabled = locked || bet >= limits.maxBet;
     maxButton.disabled = locked || bet === limits.maxButton || limits.maxButton < limits.minBet;
     autoButton.textContent = auto ? `Stop, ${auto.left} left` : "Auto";
-    autoButton.disabled = busy && !auto;
+    autoButton.disabled = !auto && (busy || !affordable());
+    const short = !busy && !affordable();
+    broke.replaceChildren(...(short ? [brokeNote(ctx, limits.minBet)] : []));
+    betstep.hidden = short;
     const [big, small] = spinButton.children;
     big.textContent = feature ? "Next" : busy ? "Stop" : voucher ? "Free spin" : "Spin";
     small.textContent = feature ? "" : busy ? "the reels" : voucher ? "on the house" : fmtChips(bet);

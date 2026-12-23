@@ -197,10 +197,10 @@ def terminal_views(browser, base: str) -> None:
             page.wait_for_function("window.__casinoReady === true", timeout=30000)
             body = page.inner_text("#app")
             if view == "not-found":
-                check(f"view/{view}", "WRONG FLOOR" in body, "not-found view did not render")
+                check(f"view/{view}", "Wrong floor" in body, "not-found view did not render")
             else:
-                check(f"view/{view}", "WRONG FLOOR" not in body and len(body.strip()) >= 20,
-                      "404 screen" if "WRONG FLOOR" in body
+                check(f"view/{view}", "Wrong floor" not in body and len(body.strip()) >= 20,
+                      "404 screen" if "Wrong floor" in body
                       else f"empty screen ({len(body.strip())} chars)")
         except Exception as exc:  # noqa: BLE001
             check(f"view/{view}", False, str(exc)[:200])
@@ -440,7 +440,7 @@ def rpg_maps(browser, base: str) -> None:
             page.evaluate("(id) => { window.__rpg.encounters.start(id, {}); }", encounter)
             page.wait_for_timeout(300)
             text = page.evaluate(smoke.VISIBLE_OVERLAY_TEXT)
-            if "Stake Tier" in text:
+            if "Choose your stakes" in text:
                 page.click("#terminal-overlay .menu-list li:nth-child(1) .menu-btn")
                 page.wait_for_timeout(400)
                 text = page.evaluate(smoke.VISIBLE_OVERLAY_TEXT)

@@ -136,7 +136,12 @@ export function buildTradingDeskRenderers(ctx) {
     const clearButton = iconButton("undo", "Start the order again", () => { view.touched = false; sfx("chips"); paintTray(); });
     const buyLabel = el("span");
     const buyButton = el("button", { type: "button", className: "btn primary big trading__buy", onclick: buy }, [buyLabel, el("kbd", { textContent: "B" })]);
-    const bellButton = el("button", { type: "button", className: "btn big", onclick: runToBell }, [el("span", { textContent: "Run to the bell" }), el("kbd", { textContent: "N" })]);
+    const runButton = (words, key, onclick) => el("button", { type: "button", className: "btn big", onclick }, [
+      el("span", {}, [el("span", { className: "trading__run", textContent: "Run " }), el("span", { textContent: words })]), el("kbd", { textContent: key }),
+    ]);
+    const bellButton = runButton("to the bell", "N", () => runTime());
+    const expiryButton = runButton("to expiry", "E", () => runTime(nextToExpire()));
+    const stopButton = el("button", { type: "button", className: "btn big", hidden: true, onclick: () => { view.running = false; } }, [el("span", { textContent: "Stop the clock" }), el("kbd", { textContent: "N" })]);
 
     /* What you hold, and what you did. */
     const positionsHost = el("div", { className: "holdings" });
@@ -171,7 +176,7 @@ export function buildTradingDeskRenderers(ctx) {
         status,
         trayHost,
         el("div", { className: "trading__order" }, [el("p", {}, ["Order ", stakeLine, clearButton]), costLine]),
-        el("div", { className: "action-bar" }, [buyButton, bellButton]),
+        el("div", { className: "action-bar" }, [buyButton, bellButton, expiryButton, stopButton]),
       ]),
       el("div", { className: "menu-list" }, [backButton()]),
     ]);
@@ -182,7 +187,7 @@ export function buildTradingDeskRenderers(ctx) {
       onTick: () => { if (root.isConnected) paint(); },
       onPick: focusSymbol,
     });
-    const stopKeys = screenKeys(ctx, root, { b: buyButton, n: bellButton, c: () => positionsHost.querySelector(".holding .btn") });
+    const stopKeys = screenKeys(ctx, root, { b: buyButton, n: () => (view.running ? stopButton : bellButton), e: expiryButton, c: () => positionsHost.querySelector(".holding .btn") });
 
     function oddsHere() {
       const button = oddsButton(ID);
@@ -203,13 +208,13 @@ export function buildTradingDeskRenderers(ctx) {
 
     function watchlist(pick) {
       let filter = "all";
-      const list = el("div", { className: "watch__list" });
+      const list = el("div", { className: "watchlist__list" });
       const order = ASSET_CLASSES.map(({ id }) => id);
       const rows = [...market.symbols].sort((a, b) => order.indexOf(a.assetClass) - order.indexOf(b.assetClass)).map(({ symbol, name, assetClass }) => {
-        const price = el("span", { className: "watch__price" });
-        const change = el("span", { className: "watch__change" });
-        const node = el("button", { type: "button", className: "watch__row", onclick: () => { sfx("click"); pick(symbol); } }, [
-          el("strong", { textContent: symbol }), price, el("span", { className: "watch__name", textContent: name }), change,
+        const price = el("span", { className: "watchlist__price" });
+        const change = el("span", { className: "watchlist__change" });
+        const node = el("button", { type: "button", className: "watchlist__row", onclick: () => { sfx("click"); pick(symbol); } }, [
+          el("strong", { textContent: symbol }), price, el("span", { className: "watchlist__name", textContent: name }), change,
         ]);
         list.appendChild(node);
         return { symbol, assetClass, price, change, node };
@@ -227,7 +232,7 @@ export function buildTradingDeskRenderers(ctx) {
           node.setAttribute("aria-pressed", String(symbol === desk.symbol));
         }
       };
-      return { node: el("div", { className: "watch" }, [filters.node, list]), paint: paintRows };
+      return { node: el("div", { className: "watchlist" }, [filters.node, list]), paint: paintRows };
     }
 
     function openMarkets() {
@@ -245,6 +250,16 @@ export function buildTradingDeskRenderers(ctx) {
       paintTicket();
     }
 
+    /** Put a position's market on the chart, with its own price levels marked. */
+    function lookAt(position) {
+      view.held = position;
+      if (desk.symbol !== position.contract.symbol) {
+        desk.symbol = position.contract.symbol;
+        paintTicket();
+      }
+      paint();
+    }
+
     function setSpeed(value) {
       if (view.running) return;
       view.speed = value;
@@ -257,7 +272,18 @@ export function buildTradingDeskRenderers(ctx) {
         b.setAttribute("aria-selected", String(Number(b.dataset.speed) === view.speed));
         b.disabled = view.running;
       }
-      bellButton.disabled = view.running;
+      const next = view.running ? null : nextToExpire();
+      bellButton.hidden = view.running;
+      stopButton.hidden = !view.running;
+      expiryButton.hidden = !next;
+      if (next) expiryButton.title = `Ends when ${contractLabel(next.contract)} does`;
+    }
+
+    /** The position to wait for: the one being looked at, or else the first to end after today. */
+    function nextToExpire() {
+      const left = (position) => desk.mark(position).ticksLeft;
+      const later = desk.positions.filter((position) => left(position) > market.ticksToClose);
+      return later.includes(view.held) ? view.held : later.sort((a, b) => left(a) - left(b))[0] ?? null;
     }
 
     /** One tick. It is saved while money rides on it, so a reload cannot take a price back. */
@@ -266,19 +292,24 @@ export function buildTradingDeskRenderers(ctx) {
       if (desk.positions.length) save();
     }
 
-    /** Let the rest of the trading day pass in a couple of seconds. */
-    async function runToBell() {
+    /** Let the market run fast to the bell, or until a position ends. Pressing Stop leaves the clock where it is. */
+    async function runTime(position = null) {
       if (view.running) return;
+      const pressed = [bellButton, expiryButton].includes(document.activeElement);
       view.running = true;
       ticker.stop();
+      if (position) lookAt(position);
       paintSpeed();
+      if (pressed) stopButton.focus();
       sfx("click");
       say("");
-      const ticks = market.ticksToClose;
-      const frames = reducedMotion() ? 1 : 26;
-      for (let done = 0; done < ticks && !root.closed;) {
+      const ticks = position ? desk.mark(position).ticksLeft : market.ticksToClose;
+      const days = Math.ceil(ticks / market.rules.ticksPerDay);
+      const frames = reducedMotion() ? 1 : Math.min(26 + 2 * days, 64);
+      const open = () => view.running && !root.closed && (!position || desk.positions.includes(position));
+      for (let done = 0; done < ticks && open();) {
         const upTo = Math.min(ticks, done + Math.ceil(ticks / frames));
-        for (; done < upTo; done += 1) settle(desk.step());
+        for (; done < upTo && open(); done += 1) settle(desk.step());
         if (desk.positions.length) save();
         ticker.paint();
         if (frames > 1) await new Promise((resolve) => setTimeout(resolve, pace(70)));
@@ -286,10 +317,12 @@ export function buildTradingDeskRenderers(ctx) {
       if (root.closed) return;
       sfx("gate");
       save();
+      if (!status.textContent) say(view.running ? `The bell. Day ${market.day + 1} is about to open.` : "The clock is back to normal.");
+      const stopped = document.activeElement === stopButton;
       view.running = false;
-      if (!status.textContent) say(`The bell. Day ${market.day + 1} is about to open.`);
       ticker.setSpeed(view.speed);
       paintSpeed();
+      if (stopped) bellButton.focus();
     }
 
     function say(text, tone = "") {
@@ -483,7 +516,7 @@ export function buildTradingDeskRenderers(ctx) {
         const left = el("span", { className: "dim" });
         holdings.set(position, { worth, left });
         return el("div", { className: "holding" }, [
-          el("button", { type: "button", className: "holding__name", onclick: () => { view.held = position; if (desk.symbol !== contract.symbol) { desk.symbol = contract.symbol; paintTicket(); } paint(); } }, [
+          el("button", { type: "button", className: "holding__name", onclick: () => lookAt(position) }, [
             el("strong", { textContent: contractLabel(contract) }),
             el("span", { className: "dim", textContent: `${plural(qty, "contract")} for ${fmtChips(cost)}` }),
           ]),
@@ -515,6 +548,7 @@ export function buildTradingDeskRenderers(ctx) {
       watch.paint();
       paintStrikes();
       paintOrder();
+      paintSpeed();
       chart.draw();
       for (const [position, { worth, left }] of holdings) {
         const { payout, pnl, ticksLeft } = desk.mark(position);

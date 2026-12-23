@@ -17,7 +17,7 @@ You can eat in the casino, in the resort walk and in the Python CLI.
 | Version | Way in |
 |---------|--------|
 | **The casino** | Lobby, then **Shops and Dining**, or the hotel lobby, or Carmen at the front desk |
-| **The resort walk** | Order at a coffee bar or food stand, or ask Carmen in the Tower Elevator Lobby |
+| **The resort walk** | Go to the restaurant stands in the Tower Elevator Lobby, ask Carmen there, or order at a coffee bar or food stand |
 | **The Python CLI** | **Casino Floor**, or the front desk, then **Resort dining** |
 
 Arrive too drunk, at 85 or more out of 100, and the host turns you away.

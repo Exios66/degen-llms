@@ -24,13 +24,13 @@ function crestFor(event, pick) {
 export function createTickets({ desk, onWatch }) {
   const { book } = desk;
   const headline = el("p", { className: "game__result", role: "status" });
-  const fresh = el("ul", { className: "results" });
+  const fresh = el("ul", { className: "payouts" });
   const outcome = el("section", { className: "tickets__outcome", hidden: true }, [headline, fresh]);
   const open = el("div", { className: "tickets__open" });
   const none = el("p", { className: "tickets__none", textContent: "No open tickets. Tap a price on the board to write one." });
   const settleButton = el("button", { type: "button", className: "btn primary", onclick: settle }, [el("span", { textContent: "Settle everything now" }), el("kbd", { textContent: "E" })]);
   const holdings = createHoldings({ desk, onSold: () => paint() });
-  const past = el("ul", { className: "results" });
+  const past = el("ul", { className: "payouts" });
   const pastBox = el("section", {}, [el("h3", { textContent: "Already settled" }), past]);
   const node = el("section", { className: "tickets", "aria-label": "Your tickets" }, [
     el("header", { className: "book__row" }, [
@@ -46,7 +46,7 @@ export function createTickets({ desk, onWatch }) {
     return el("li", { className: grade ? `is-${grade}` : "" }, [
       crestFor(event, bet.pick),
       el("span", {}, [el("strong", { textContent: pickLabel(bet) }), el("span", { textContent: grade ? finalWords(book.catalog, event) : event.label })]),
-      el("span", { className: "paper__odds", textContent: grade ? { win: "In", lose: "Missed", push: "Push" }[grade] : fmtOdds(bet.odds, book.oddsFormat) }),
+      el("span", { className: "betslip__odds", textContent: grade ? { win: "In", lose: "Missed", push: "Push" }[grade] : fmtOdds(bet.odds, book.oddsFormat) }),
     ]);
   }
 
@@ -54,11 +54,11 @@ export function createTickets({ desk, onWatch }) {
   function paper(ticket) {
     const legs = ticket.betType === "parlay" ? ticket.legs : [ticket];
     const next = legs.find((bet) => !bet.event.settled)?.event;
-    return el("article", { className: "paper", "aria-label": ticketTitle(ticket) }, [
+    return el("article", { className: "betslip", "aria-label": ticketTitle(ticket) }, [
       el("header", {}, [el("strong", { textContent: ticket.betType === "parlay" ? `${legs.length}-leg parlay` : "Single" }), el("span", { textContent: fmtOdds(ticket.odds, book.oddsFormat) })]),
       el("ul", {}, legs.map(leg)),
       el("dl", {}, [el("div", {}, [el("dt", { textContent: "Stake" }), el("dd", { textContent: fmtChips(ticket.amount) })]), el("div", {}, [el("dt", { textContent: "Pays back" }), el("dd", { textContent: fmtChips(ticketPays(ticket)) })])]),
-      next ? el("button", { type: "button", className: "paper__watch", textContent: legs.length > 1 ? `Watch ${next.label}` : "Watch it", "aria-label": `Watch ${next.label}`, onclick: () => onWatch(next) }) : null,
+      next ? el("button", { type: "button", className: "betslip__watch", textContent: legs.length > 1 ? `Watch ${next.label}` : "Watch it", "aria-label": `Watch ${next.label}`, onclick: () => onWatch(next) }) : null,
     ]);
   }
 

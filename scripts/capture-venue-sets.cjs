@@ -1,5 +1,5 @@
 /**
- * Photographs the venue stage sets in venue-sets.js.
+ * Photographs the venue stage sets and cut-outs in venue-sets.js.
  *
  *   python3 -m http.server 8000 --directory docs
  *   node scripts/capture-venue-sets.cjs [id ...] [--out <dir>] [--base http://localhost:8000] [--draft]
@@ -29,9 +29,19 @@ const SIZE = DRAFT ? { width: 720, height: 480 } : { width: 1200, height: 800 };
   await page.route("**/__venue-sets.js", (route) => route.fulfill({ path: path.join(__dirname, "venue-sets.js"), contentType: "text/javascript" }));
   await page.goto(`${BASE}/404.html?quality=${DRAFT ? "medium" : "high"}`);
   await page.evaluate(() => { document.body.innerHTML = '<div id="room" style="position:fixed;inset:0"></div>'; });
-  const wanted = args.length ? args : await page.evaluate(async () => Object.keys((await import("/__venue-sets.js")).SETS));
+  const { sets, sprites } = await page.evaluate(async () => {
+    const { SETS, SPRITES } = await import("/__venue-sets.js");
+    return { sets: Object.keys(SETS), sprites: Object.keys(SPRITES) };
+  });
+  const wanted = args.length ? args : [...sets, ...sprites];
   fs.mkdirSync(OUT, { recursive: true });
   for (const id of wanted) {
+    if (sprites.includes(id)) {
+      const image = await page.evaluate(async (name) => (await import("/__venue-sets.js")).cutOut(name), id);
+      fs.writeFileSync(path.join(OUT, `${id}.webp`), Buffer.from(image.split(",")[1], "base64"));
+      console.log(id);
+      continue;
+    }
     const { image, marks } = await page.evaluate(async (name) => (await import("/__venue-sets.js")).photograph(document.getElementById("room"), name), id);
     fs.writeFileSync(path.join(OUT, `${id}.webp`), Buffer.from(image.split(",")[1], "base64"));
     console.log(id, JSON.stringify(marks));

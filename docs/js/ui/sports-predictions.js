@@ -29,20 +29,20 @@ function sparkline(trail) {
  * @param {{ desk: object, onSold: () => void }} deps
  */
 export function createHoldings({ desk, onSold }) {
-  const list = el("ul", { className: "holdings" });
+  const list = el("ul", { className: "contracts" });
   const none = el("p", { className: "dim", textContent: "No contracts yet." });
-  const node = el("section", { className: "holdings-box" }, [el("h3", { textContent: "Your contracts" }), none, list]);
+  const node = el("section", { className: "contracts-box" }, [el("h3", { textContent: "Your contracts" }), none, list]);
   let rows = [];
 
   function row(position) {
-    const worth = el("span", { className: "holdings__worth" });
+    const worth = el("span", { className: "contracts__worth" });
     const button = el("button", { type: "button", className: "btn small", onclick: () => {
       const { payout } = desk.sellContract(position);
       sfx(payout >= position.stake ? "register" : "chips");
       onSold();
     } });
     const node = el("li", {}, [
-      el("span", { className: "holdings__what" }, [
+      el("span", { className: "contracts__what" }, [
         el("strong", { textContent: `${SIDES[position.side]}: ${position.question}` }),
         el("span", { className: "dim", textContent: `Bought at ${cents(position.priceCents)} for ${fmtChips(position.stake ?? position.amount)}. Pays ${fmtChips(contractPays(position))}.` }),
       ]),

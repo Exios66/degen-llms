@@ -106,7 +106,7 @@ const convention_center = {
     ...[7.5, 8.7, 9.9, 11.1].flatMap((z) => [11.2, 19.8].map((x) => ({ p: "chairRow", v: { n: 4 }, at: [x, z], solid: [4, 0.8] }))),
     booth("dental", 4.7, 8, { prompt: "Meet the molar", say: ["The molar turns to face you. It knows about the coffee.", "Free floss with every confession.", "Four thousand hygienists, one hotel bar. Every glass was rinsed twice."] }),
     booth("robotics", 25.3, 8, { prompt: "Watch the demo", say: ["The arm lifts the cube. The arm puts back the cube. Applause.", "\"It learned that in only nine thousand hours.\""] }),
-    booth("trading", 9.6, 15.3, { prompt: "Open the terminal", encounter: "trading_desk" }),
+    booth("trading", 9.6, 15.3, { prompt: "Trade the markets", encounter: "trading_desk" }),
     booth("predictions", 21.4, 15.3, { prompt: "Trade the odds", encounter: "predictions" }),
     booth("swag", 4.9, 20.4, { npc: "vendor_val", prompt: "Take a pen" }),
     booth("finance", 26, 20.4, { prompt: "Pet the piggy", say: ["The pig is audited annually.", "\"We do not hide losses. We amortize them.\""] }),

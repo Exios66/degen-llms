@@ -190,7 +190,7 @@ const FIXTURES = {
   pitch: (stage) => [[2.5, -1], [97.5, 1]].forEach(([x, out]) => stage.net(x, out, 17, 28, 4.6, "#f6f1e6")),
   tennis: (stage) => stage.prop(23, () => {
     for (let y = 4; y < 42; y += 1.4) stage.line([50, y, 0], [50, y, 2.6], "rgba(255,255,255,.3)", 0.12);
-    stage.line([50, 3, 2.7], [50, 42, 2.4], "#f6f1e6", 0.4);
+    stage.line([50, 3, 2.7], [50, 42, 2.7], "#f6f1e6", 0.28);
   }),
   diamond: () => {},
 };
@@ -202,7 +202,7 @@ const BALLS = {
 };
 const KIND_OF = { NFL: "gridiron", NCAAF: "gridiron", NBA: "court", NCAAB: "court", NHL: "rink", Soccer: "pitch", Tennis: "tennis", MLB: "diamond" };
 /** How tall a player is drawn and how much of the ground the camera takes in. */
-const SCALE = { gridiron: [5.6, 74], court: [8.6, 78], rink: [6, 78], pitch: [5.2, 80], tennis: [8, 84], diamond: [6.4, 82] };
+const SCALE = { gridiron: [5.6, 74], court: [8.6, 78], rink: [6, 78], pitch: [5.2, 80], tennis: [10.5, 96], diamond: [6.4, 82] };
 
 export class PitchStage {
   constructor(host, event) {
@@ -254,8 +254,8 @@ export class PitchStage {
     this.canvas.width = Math.round(w * ratio);
     this.canvas.height = Math.round(h * ratio);
     this.g.setTransform(ratio, 0, 0, ratio, 0, 0);
-    // A phone shows less of the ground, so the players stay readable.
-    this.span = this.wide * clamp(w / 560, 0.74, 1);
+    // A phone shows less of the ground, so the players stay readable. Tennis needs both ends.
+    this.span = this.wide * (this.kind === "tennis" ? 1 : clamp(w / 560, 0.74, 1));
   }
 
   /* ── Cast ── */

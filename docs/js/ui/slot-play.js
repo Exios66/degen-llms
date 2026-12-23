@@ -7,7 +7,7 @@ import { fmtChips } from "../core.js";
 import { applyFirstSpinBonus } from "../archetype-perks.js";
 import { consumeArcadeSlotVoucher, hasArcadeSlotVoucher } from "../arcade/state.js";
 import { calculatePayout, contributeToProgressive, isFeatureLine, lineHit, machineForTier, rollFeature, spinReels, tryJackpot } from "../slots.js";
-import { effectiveSlotStakes, getTier, jackpotQualifyingBet } from "../stakes.js";
+import { effectiveSlotStakes, getTier, jackpotQualifyingBet, tierUsesSalonLimits } from "../stakes.js";
 
 export const slotTier = (runtime) => runtime.slots.tier ?? runtime.stakeTier ?? getTier("standard");
 
@@ -17,6 +17,14 @@ export function sitDown(runtime, machine) {
     machine, tier: runtime.slots?.tier ?? runtime.stakeTier ?? null, salonOnly: runtime.slots?.salonOnly,
     sessionNet: 0, spins: 0, spinning: false, lastBet: null, history: [], recent: [],
   };
+}
+
+/** The bets printed on a machine, whatever the player can afford today. */
+export function betRange(machine, tier) {
+  const minBet = Math.max(machine.minBet, tier.minBet);
+  if (tier.maxBet == null) return `${fmtChips(minBet)} and up`;
+  const maxBet = Math.max(minBet, tierUsesSalonLimits(tier) ? tier.maxBet : Math.min(machine.maxBet, tier.maxBet));
+  return minBet === maxBet ? fmtChips(minBet) : `${fmtChips(minBet)} to ${fmtChips(maxBet)}`;
 }
 
 /** Bets the machine takes right now, and the one that plays for its jackpot. */

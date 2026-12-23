@@ -7,7 +7,7 @@ import { DENTS, FARE, createStripDriveGame } from "../vegas-strip-drive.js";
 
 const HOW = {
   keys: [["Up", "Gas. Let go to coast"], ["Down", "Brake"], ["Left and right", "Steer"]],
-  tips: ["Every landmark buys more time and adds to the fare.", "Fast cars run wide, so lift before a bend.", "Pass close for tips. Three dents and the fare walks."],
+  tips: ["Every landmark buys more time and adds to the fare.", "Fast cars run wide, so lift before a bend.", "Pass close for tips. The fifth dent ends the drive."],
 };
 const PADS = [
   { name: "left", label: "Steer left", icon: PAD_ICONS.left, hold: true },
@@ -42,7 +42,7 @@ export class VegasStripDriveOverlay extends OverlayBase {
       right: howToPanel(HOW),
       pads: PADS,
       quit: "Hand back the keys",
-      pauseText: "The meter is off. Your fare is checking her lipstick.",
+      pauseText: "The meter is off. The road waits for you.",
       onQuitRun: (runner) => { if (this.running) this._show(runner.game.result(), this._finish({ ...runner.game.result(), cleared: false })); else this._attract(); },
     };
   }
@@ -99,8 +99,11 @@ export class VegasStripDriveOverlay extends OverlayBase {
     const { detail } = result;
     this._drawRoute(detail.stages);
     const score = el("p", { className: "cab__score", textContent: "0" });
-    const headline = result.cleared ? "Right on time" : detail.wrecked ? "The fare walked" : "Out of time";
-    const line = paid ? `The meter says ${paid} chip${paid === 1 ? "" : "s"}.` : detail.wrecked ? "Nobody pays for three dents." : detail.stages ? "No paid fares left today, but she waved." : "You need to reach the first landmark to earn a fare.";
+    const headline = result.cleared ? "Right on time" : detail.wrecked ? "She got out here" : "Out of time";
+    const chips = `${paid} chip${paid === 1 ? "" : "s"}`;
+    const line = paid
+      ? detail.wrecked ? `She pays ${chips} for the landmarks, and no tip.` : `The meter says ${chips}.`
+      : detail.stages ? "No paid fares left today, but she waved." : "You need to reach the first landmark to earn a fare.";
     const again = el("button", { type: "button", className: "btn primary big drive-start", "data-quiet": "", textContent: "Drive it again", onclick: () => this.play() });
     again.disabled = true;
     this.shell.results(el("div", { className: "cab__card cab__card--results" }, [

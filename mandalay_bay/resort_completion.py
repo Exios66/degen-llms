@@ -37,7 +37,7 @@ def _tagline(percent: int) -> str:
         return "Nearly a legend. One more bad decision."
     if percent >= 40:
         return "Halfway through a very good story."
-    return "The resort awaits your questionable choices."
+    return "Look around. Everything new you try counts."
 
 
 def _count_items(session: PlayerSession) -> list[dict]:

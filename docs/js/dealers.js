@@ -31,7 +31,7 @@ export const DEALER_ROSTER = [
     tagline: "Survey says… bet responsibly!",
     quips: {
       greeting: [
-        "Welcome to the table! I'm Steve Harvey. Yes, THAT Steve Harvey.",
+        "Welcome to the table! I'm Steve Harvey. Yes, that Steve Harvey.",
         "Evening, folks. The wheel waits for no one. Survey says… place your bets.",
         "Family Feud pays in applause. This table pays in chips. Let's go.",
         "Show me 'Things You Do in Vegas That Stay in Vegas' I'll wait.",
@@ -41,20 +41,19 @@ export const DEALER_ROSTER = [
       deal: [
         "Survey says… the wheel is spinning!",
         "No whammies, no whammies. Okay, spin!",
-        "Steve Harvey does not rig the wheel. The house might.",
-        "And down the stretch they come. Wait, wrong sport. Spin!",
+        "Nobody rigs this wheel. It does not need the help.",
+        "Round it goes. Hold on to your hats.",
         "Show me 'Number On The Roulette Wheel'! Top six answers on the board!",
         "The wheel is not a survey board, but we're gonna pretend.",
-        "Royal Flush in the stretch! Survey says… that's a horse, not a hand!",
       ],
       win: [
-        "Survey says… WINNER! That's what I'm talking about!",
+        "Survey says… winner! That's what I'm talking about!",
         "You got more points than the Johnson family!",
         "I'm not mad, I'm impressed. Don't tell the house.",
         "That's the number-one answer! …Wrong show, right outcome.",
         "Act like a winner, think like a winner. You just did both.",
         "The Lord blessed me with common sense. He blessed you with chips.",
-        "Photo finish! I called it. Of course I called it.",
+        "I called it. Of course I called it.",
       ],
       lose: [
         "Survey says… better luck next spin.",
@@ -86,12 +85,12 @@ export const DEALER_ROSTER = [
     tagline: "And the Oscar for Most Aggressive Double goes to… you.",
     quips: {
       greeting: [
-        "Evening. Table 7 is open: six decks, H17, 3:2 blackjack. Minimum ten chips.",
+        "Evening. The table is open, and blackjack pays three to two.",
         "The felt remembers every hand. I remember the good ones.",
         "Welcome to my stage. The cards are your co-stars.",
       ],
       deal: [
-        "A queen. Method acting? No, method DEALING.",
+        "A queen. Method acting? No, method dealing.",
         "The shoe delivers. The audience gasps.",
         "Cards down, drama up.",
       ],
@@ -155,7 +154,7 @@ export const DEALER_ROSTER = [
     quips: {
       greeting: [
         "Hey! Table's open. I promise I won't trip over your chips. Probably.",
-        "Welcome! Full disclosure: I'm relatable AND dealing.",
+        "Welcome! Full disclosure: I'm relatable and dealing.",
         "Hi! Minimum bet, maximum vibes. Let's do this.",
       ],
       deal: [
@@ -164,7 +163,7 @@ export const DEALER_ROSTER = [
         "Okay, that shuffle was actually smooth. Growth!",
       ],
       win: [
-        "YES! We love a comeback story!",
+        "Yes! We love a comeback story!",
         "That's going in my highlight reel!",
         "You won! I didn't trip! Great hand all around!",
       ],
@@ -218,8 +217,8 @@ export const DEALER_ROSTER = [
     tagline: "Dale, amigo, the wheel is feeling generous tonight!",
     quips: {
       greeting: [
-        "Dale, amigo! The wheel is HOT tonight!",
-        "Welcome welcome WELCOME! Place your bets, cariño!",
+        "Dale, amigo! The wheel is lively tonight!",
+        "Welcome, welcome! Place your bets, cariño!",
         "Ay, you picked the best table! Lucky you!",
       ],
       deal: [
@@ -228,7 +227,7 @@ export const DEALER_ROSTER = [
         "Spinning! Spinning! This is the good part!",
       ],
       win: [
-        "AY! WINNER! I KNEW IT! I ALWAYS KNOW!",
+        "Ay! Winner! I knew it! I always know!",
         "Magnifico! Buy yourself something nice!",
         "The wheel loves you tonight, cariño!",
       ],
@@ -262,7 +261,7 @@ export const DEALER_ROSTER = [
         "Dealt with love. Won with skill.",
       ],
       win: [
-        "Honey, that's how it's DONE!",
+        "Honey, that's how it's done!",
         "Look at you! The house is sweating!",
         "Winner winner! You earned every chip of that.",
       ],
@@ -287,7 +286,7 @@ export const DEALER_ROSTER = [
     quips: {
       greeting: [
         "Evening. The table is set. The stakes are… negotiable.",
-        "Welcome. Minimum ten. Maximum composure.",
+        "Welcome. Minimum fuss. Maximum composure.",
         "The chips are whispering. I'm listening. You should too.",
       ],
       deal: [

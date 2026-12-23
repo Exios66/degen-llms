@@ -76,7 +76,7 @@ A formula can be wrong, so a second program plays the games and compares.
 node scripts/smoke-test-odds.mjs
 ```
 
-It takes under a minute and needs only Node. For every game it checks that the card is complete and sensible, then runs that game's own test from `scripts/odds-checks/`.
+It takes a minute or two and needs only Node. For every game it checks that the card is complete and sensible, then runs that game's own test from `scripts/odds-checks/`.
 
 | Game | What the check does |
 |------|---------------------|
@@ -98,7 +98,7 @@ The Python CLI has its own engines. Tests in `tests/` play both versions with th
 
 ## The Odds Room
 
-Open **Odds Room** from the casino lobby.
+Open **Odds room** from the casino lobby.
 
 - **What each game costs** lines up the games from cheapest to dearest.
 - **How a night could go** takes a game, a budget, a bet size and a number of rounds, and plays that night 600 times. You see the usual range of results, how often you went broke, and how often you came out ahead.

@@ -107,6 +107,8 @@
 .tote-window > .game__top { margin-bottom: 0.7rem; }
 .tote-window > .wd-dock { margin-top: 0.8rem; }
 .book-room { display: grid; grid-template: "heading programme" auto "view programme" auto "note programme" auto "slip programme" 1fr / minmax(0, 0.76fr) minmax(0, 1fr); gap: 0.6rem 1.2rem; }
+.book-notices .wd-broke { margin-bottom: 0.6rem; padding: 0.4rem 0.8rem; border-radius: var(--r-m); background: rgba(255, 217, 138, 0.1); }
+.tote-window[data-phase="run"] .book-notices { display: none; }
 .book-links { display: flex; gap: 0.5rem; }
 .book-links .btn { min-height: 44px; }
 .book-heading { grid-area: heading; }
@@ -243,7 +245,7 @@
   .tote-window .game__top h1 { font-size: 1.3rem; }
   .tote-window .game__top .dim { font-size: 0.82rem; }
   .tote-window:not([data-phase="run"]) { grid-template: auto auto auto auto auto 1fr / minmax(0, 330px) minmax(0, 1fr); column-gap: 1rem; align-items: start; }
-  .tote-window > :is(.game__top, .wd-broke) { grid-column: 1 / -1; }
+  .tote-window > :is(.game__top, .book-notices) { grid-column: 1 / -1; }
   .tote-window:not([data-phase="run"]) .book-room { display: contents; }
   .tote-window:not([data-phase="run"]) :is(.race-view, .book-heading, .wd-dock) { position: sticky; grid-area: 3 / 1 / span 4; }
   .tote-window:not([data-phase="run"]) :is(.race-view, .book-heading) { top: calc(var(--hud-h) + 0.4rem); }
@@ -282,7 +284,7 @@
 .stable-yard > .tabs { justify-self: start; }
 .stable-yard > .tabs > button { min-height: 44px; min-width: 104px; }
 .yard-room { display: grid; grid-template-columns: minmax(0, 1.75fr) minmax(290px, 1fr); gap: 1rem; }
-.yard-view { height: clamp(340px, 44cqi, 500px); }
+.yard-view { height: clamp(340px, min(44cqi, calc(var(--app-vh) - 400px)), 500px); }
 .yard-view.is-brushing { cursor: grab; touch-action: none; }
 .yard-view.is-brushing:active { cursor: grabbing; }
 .yard-tags { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
@@ -322,6 +324,15 @@
   .stable-yard > .tabs > button { min-width: 0; }
   .stable-yard .game__top { flex-wrap: nowrap; align-items: flex-start; }
   .yard-tag { padding: 0.15rem 0.55rem; font-size: 0.76rem; }
+}
+/* A phone on its side: the horse beside its card, with the tabs on the title line. */
+@media (max-height: 500px) and (min-width: 620px) {
+  .stable-yard { position: relative; gap: 0.5rem; }
+  .stable-yard .game__top .dim { display: none; }
+  .stable-yard > .tabs { position: absolute; right: 7rem; top: 0; }
+  .stable-yard > .tabs > button { min-width: 84px; }
+  .yard-room { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); }
+  .yard-view { position: sticky; top: calc(var(--hud-h) + 0.4rem); height: clamp(220px, calc(var(--app-vh) - var(--hud-h) - 88px), 340px); }
 }
 
 /* ── Your own horse names ───────────────────────────────────────────────── */

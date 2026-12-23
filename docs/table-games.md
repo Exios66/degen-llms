@@ -141,7 +141,7 @@ The salon has its own tables: blackjack from 500 chips with eight decks, roulett
 
 ## In the resort walk
 
-The dealers and tables on the north and south casino floors open these same screens. Stickman Stan runs the dice, and he may call you over as you pass. See [The Resort Walk](resort-walk.md).
+The dealers and tables on the Main Casino Floor, on the South Casino Floor and in the High Limit Salon open these same screens. Stickman Stan runs the dice on the Main Casino Floor, and he may call you over as you pass. See [The Resort Walk](resort-walk.md).
 
 ## In the Python CLI
 

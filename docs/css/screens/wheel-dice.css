@@ -196,7 +196,7 @@
 .cr-guide p { margin: 0 0 0.4rem; font-size: 0.95rem; line-height: 1.4; color: #d9f2ec; }
 .cr-guide__bets { display: flex; flex-wrap: wrap; gap: 0.4rem; }
 .cr-guide__bets .btn { min-height: 44px; }
-.cr-past { position: absolute; right: 0.6rem; top: 0.5rem; display: flex; gap: 0.25rem; }
+.cr-past { position: absolute; right: 0.6rem; bottom: 0.6rem; display: flex; gap: 0.25rem; }
 .cr-roll { display: grid; flex: none; justify-items: center; gap: 1px; width: 38px; padding: 3px 0; border-radius: 8px; background: rgba(12, 8, 18, 0.72); font-size: 0.85rem; font-weight: 700; line-height: 1.1; }
 .cr-roll.is-seven { color: var(--loss); }
 .cr-roll__dice, .cr-pair { display: flex; gap: 2px; }
@@ -318,7 +318,8 @@
   .cr-news { align-content: start; gap: 0.15rem; min-height: 5.6rem; }
   .cr-guide p { margin: 0; font-size: 0.86rem; }
   .cr-guide__bets { display: none; }
-  .cr-state { left: 0.5rem; top: 0.5rem; bottom: auto; padding-right: 0.7rem; font-size: 0.88rem; }
+  .cr-state { left: 0.5rem; bottom: 0.5rem; padding-right: 0.7rem; font-size: 0.88rem; }
+  .cr-past { right: 0.5rem; bottom: 0.5rem; }
   .cr-state .cr-puck { width: 32px; height: 32px; font-size: 0.62rem; }
   .cr-roll:nth-child(n + 5) { display: none; }
   .cr-news .game__result { font-size: 1.15rem; text-align: center; }
@@ -342,10 +343,10 @@
 
   .craps .cr-pit { grid-template-columns: 0.8fr 1fr; gap: 0.7rem; margin-bottom: 0.5rem; }
   .craps .cr-stage { min-height: 112px; }
-  .craps .cr-state { left: 0.4rem; top: 0.4rem; bottom: auto; padding: 0.15rem 0.7rem 0.15rem 0.2rem; font-size: 0.8rem; }
+  .craps .cr-state { left: 0.4rem; bottom: 0.4rem; padding: 0.15rem 0.7rem 0.15rem 0.2rem; font-size: 0.8rem; }
   .craps .cr-state .cr-puck { width: 28px; height: 28px; font-size: 0.56rem; }
-  .craps .cr-past { top: auto; bottom: 0.4rem; right: 0.4rem; }
-  .craps .cr-roll:nth-child(n + 4) { display: none; }
+  .craps .cr-past { bottom: 0.4rem; right: 0.4rem; }
+  .craps .cr-roll:nth-child(n + 3) { display: none; }
   .craps .cr-news .game__result { font-size: 1.1rem; }
   .craps .cr-guide p { margin: 0; font-size: 0.8rem; line-height: 1.35; }
   .craps .cr-detail { font-size: 0.82rem; }

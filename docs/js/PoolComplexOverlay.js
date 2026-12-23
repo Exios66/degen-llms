@@ -5,12 +5,13 @@ import {
   beachClubAction, bookCabana, cabanaPrice, cabanaService, cabanaToday, ensurePoolComplex, enterBeachClub, enterZone, getPoolSummary, soakHotTub,
 } from "./pool-complex.js";
 import { sfx } from "./sound.js";
-import { poolScene } from "./ui/pool-art.js";
+import { POOL_SETS } from "./ui/pool-art.js";
 import { raveGame, reefGame, ringGame, waveGame } from "./ui/pool-games.js";
 import { choices, outcomeNote, speaker } from "./ui/resort-kit.js";
 import { el } from "./ui/shell.js";
 import { choicePills } from "./ui/venue-kit.js";
 import { VenueOverlay, stageAndSide } from "./ui/venue-overlay.js";
+import { setLayers, setPhoto } from "./ui/venue-sets.js";
 
 const EXTRA_VIEWS = new Set(["hub", "events"]);
 const CARD_NOTES = {
@@ -91,7 +92,7 @@ export class PoolComplexOverlay extends VenueOverlay {
         el("div", { className: "pool-zones" }, Object.values(POOL_ZONES).map((zone, i) => el("button", {
           type: "button", className: `pool-zone-card menu-btn${pc.visitedZones.includes(zone.id) ? " is-visited" : ""}`, onclick: () => { sfx("step"); this.openZone(zone.id); },
         }, [
-          el("span", { className: "pool-zone-card__art", innerHTML: poolScene(zone.id) }),
+          el("span", { className: "pool-zone-card__art" }, [setPhoto(POOL_SETS[zone.id][0])]),
           el("span", { className: "pool-zone-card__name" }, [el("span", { className: "num", textContent: `${i + 1}` }), el("span", { "data-label": zone.label, textContent: zone.label })]),
           el("span", { className: "pool-zone-card__text", textContent: zone.description }),
           el("span", { className: "pool-zone-card__note", textContent: note(zone.id) }),
@@ -108,7 +109,7 @@ export class PoolComplexOverlay extends VenueOverlay {
     this._screen([el("ul", { className: "pool-stories" }, Object.values(POOL_EVENTS).map((event) => {
       const found = pc.unlockedEvents.includes(event.id);
       return el("li", { className: found ? "" : "is-locked" }, [
-        el("div", { innerHTML: poolScene(art[event.id]) }), el("h2", { textContent: found ? event.label : "Not yet" }), el("p", { textContent: found ? event.narrative : hints[event.id] }),
+        el("div", {}, [setPhoto(POOL_SETS[art[event.id]][0])]), el("h2", { textContent: found ? event.label : "Not yet" }), el("p", { textContent: found ? event.narrative : hints[event.id] }),
       ]);
     }))], { title: "Stories from the deck", line: `${pc.unlockedEvents.length} of ${Object.keys(POOL_EVENTS).length} found.` });
   }
@@ -137,7 +138,7 @@ export class PoolComplexOverlay extends VenueOverlay {
 
   _place(host, options, idle) {
     this._screen([stageAndSide(
-      el("div", { className: "pool-picture", role: "img", "aria-label": POOL_ZONES[this.zoneId].label, innerHTML: poolScene(this.zoneId) }),
+      el("div", { className: "pool-picture", role: "img", "aria-label": POOL_ZONES[this.zoneId].label }, setLayers(...POOL_SETS[this.zoneId])),
       [host, outcomeNote(this._result, idle), choices(options)],
     )]);
   }
@@ -183,6 +184,5 @@ export class PoolComplexOverlay extends VenueOverlay {
           { label: "Not today", run: () => this.openZone("hub") }],
       inside ? "You have a pass for the stay." : "Nothing is charged until you say so.",
     );
-    if (inside) this._panel.classList.add("is-inside");
   }
 }

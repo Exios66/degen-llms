@@ -35,7 +35,7 @@ Add these to the address of the casino.
 | `chips=5000` | Both | Starting chips for a guest. From 0 to 1,000,000 |
 | `skipIntro=1` | Both | Skips the title screen |
 | `name=Ace` | Casino | The guest's name |
-| `view=` | Casino | Opens a screen. An unknown name shows a "Wrong Floor" page with a way back |
+| `view=` | Casino | Opens a screen. An unknown name shows a "Wrong floor" page with a way back |
 | `archetype=local` | Walk | Picks a guest type: `weekend_warrior`, `high_roller`, `convention_goer` or `local` |
 | `quality=low` | Walk | Sets the graphics level: `low`, `medium`, `high` or `ultra` |
 

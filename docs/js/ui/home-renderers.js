@@ -142,12 +142,12 @@ export function buildHomeRenderers(ctx) {
     ]);
     return el("div", {}, [
       statusBanner(),
-      banner("Save Library"),
+      banner("Save library"),
       el("p", { className: "dim", textContent: "Your chips, room and club card carry between the casino and the resort walk. Everything is kept in this browser." }),
       wait,
       el("div", { className: "save-grid" }, [...saves, guest]),
       el("ul", { className: "menu-list" }, [
-        menuItem(n + 2, "Casino Guide", () => pushView("casino-guide"), { detail: "Rules, controls and house customs" }),
+        menuItem(n + 2, "Casino guide", () => pushView("casino-guide"), { detail: "Rules, controls and house customs" }),
         menuItem(0, "Back to the title", () => goBack(), { back: true }),
       ]),
       siteCredits(el),
@@ -193,12 +193,12 @@ export function buildHomeRenderers(ctx) {
       ctx.enterCasino(createSlot(slotId, { playerName: name.value.trim() || "Guest", label: label.value.trim() || `Slot ${slotId}`, chips: amount }));
     };
     return el("form", { className: "panel panel--narrow", novalidate: "", onsubmit: (e) => { e.preventDefault(); create(); } }, [
-      banner(`New Save, Slot ${slotId}`),
+      banner(`New save, slot ${slotId}`),
       taken ? el("p", { className: "error", textContent: `This slot already holds ${taken.playerName}'s visit.` }) : null,
       field("Player name", name), field("Save label", label), field("Starting chips", chips),
       error,
       el("div", { className: "action-bar" }, [
-        el("button", { type: "submit", className: "btn primary", textContent: "Create & enter casino" }),
+        el("button", { type: "submit", className: "btn primary", textContent: "Start your visit" }),
         el("button", { type: "button", className: "btn", textContent: "Back", onclick: () => { popToView("save-picker"); render(); } }),
       ]),
     ]);
@@ -207,7 +207,7 @@ export function buildHomeRenderers(ctx) {
   function renderSaveDelete() {
     const occupied = listSlots().filter((s) => s.occupied);
     return el("div", { className: "panel panel--narrow" }, [
-      banner("Delete Save"),
+      banner("Delete a save"),
       occupied.length ? null : el("p", { textContent: "No saves to delete." }),
       el("ul", { className: "menu-list" }, [
         ...occupied.map((slot, i) => menuItem(i + 1, `Slot ${slot.slotId}: ${slot.playerName}, ${fmtChips(slot.balance)}`, () => removeSlot(slot))),
@@ -219,7 +219,7 @@ export function buildHomeRenderers(ctx) {
   /** A guest who wants to keep their visit picks a slot for it here. */
   function renderSaveGuest() {
     return el("div", { className: "panel panel--narrow" }, [
-      banner("Keep This Visit"),
+      banner("Keep this visit"),
       el("p", { textContent: `Choose where to save ${ctx.session.playerName}'s visit and ${fmtChips(ctx.session.wallet.balance)} in chips.` }),
       el("ul", { className: "menu-list" }, [
         ...listSlots().map((slot, i) => menuItem(i + 1, slot.occupied ? `Slot ${slot.slotId}: replace ${slot.playerName}, ${fmtChips(slot.balance)}` : `Slot ${slot.slotId} (empty)`, async () => {
@@ -267,12 +267,12 @@ export function buildHomeRenderers(ctx) {
     const desk = [
       ["Cashier", "Buy in, cash out, see your ledger", () => pushView("cashier")],
       ["Offshore account", "Move winnings off the Strip", () => pushView("bank-account")],
-      ["Odds Room", "What every bet here really costs", () => pushView("odds-room")],
-      ["Player Stats", "Your results against the math", () => pushView("stats")],
-      ["Casino Guide", "Rules, controls and house customs", () => pushView("casino-guide")],
-      ["Staff Manifest", "Who is on shift, and how they talk", () => pushView("staff-manifest")],
-      ["Save Game", session.slotId != null ? "Saved as you play" : "Keep this guest visit", saveGame],
-      ["Leave Casino", "Back to the title", () => pushView("leave")],
+      ["Odds room", "What every bet here really costs", () => pushView("odds-room")],
+      ["Player stats", "Your results against the odds", () => pushView("stats")],
+      ["Casino guide", "Rules, controls and house customs", () => pushView("casino-guide")],
+      ["Staff", "Who is on shift, and how they talk", () => pushView("staff-manifest")],
+      ["Save game", session.slotId != null ? "Saved as you play" : "Keep this guest visit", saveGame],
+      ["Leave the casino", "Back to the title", () => pushView("leave")],
     ];
     let n = 0;
     return el("div", { className: "hub" }, [
@@ -358,7 +358,7 @@ export function buildHomeRenderers(ctx) {
   function renderLeave() {
     const property = casinoDisplayName(ctx.session);
     return el("div", { className: "panel error-screen" }, [
-      banner("Leave Casino"),
+      banner("Leave the casino?"),
       el("p", { textContent: ctx.session.slotId != null
         ? `Your visit to ${property} is saved with ${fmtChips(ctx.session.wallet.balance)} in chips.`
         : `This is a guest visit. Leave ${property} now and ${fmtChips(ctx.session.wallet.balance)} in chips will be lost.` }),
@@ -372,7 +372,7 @@ export function buildHomeRenderers(ctx) {
 
   function renderNotFound({ requestedView } = {}) {
     return el("div", { className: "error-screen panel" }, [
-      banner("Wrong Floor"),
+      banner("Wrong floor"),
       el("p", { className: "error-message", textContent: `The elevator does not stop at ${requestedView ? `"${requestedView}"` : "this screen"}. The link may be old or mistyped.` }),
       el("div", { className: "error-actions" }, [
         el("button", { type: "button", className: "btn primary", "data-back": "", textContent: "Return to the lobby", onclick: () => ctx.goHome() }),

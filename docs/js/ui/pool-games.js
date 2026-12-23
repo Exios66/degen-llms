@@ -7,7 +7,7 @@ import {
 } from "../pool-complex.js";
 import { reducedMotion } from "../settings.js";
 import { sfx } from "../sound.js";
-import { fishArt, fishPicture, poolScene, reefScene, ringScene, ringSpot, waveScene } from "./pool-art.js";
+import { fishArt, fishPicture, raveScene, reefScene, ringScene, ringSpot, waveScene } from "./pool-art.js";
 import { outcomeNote, speaker } from "./resort-kit.js";
 import { el } from "./shell.js";
 import { celebrate } from "./table-kit.js";
@@ -32,8 +32,10 @@ function cheer(result, cost) {
 
 /* Wave pool */
 
-const SWELL_LOOK = { ripple: { scale: 0.55, beat: 640 }, roller: { scale: 0.8, beat: 560 }, giant: { scale: 1.08, beat: 490 } };
-const RIDER = { x: 600, y: 520 };
+const SWELL_LOOK = { ripple: { scale: 0.5, beat: 640 }, roller: { scale: 0.72, beat: 560 }, giant: { scale: 0.98, beat: 490 } };
+const RIDER = { x: 600, y: 706 };
+/** The waterline at the far wall, where the wave starts. */
+const FAR = 500;
 const WINDOW = { perfect: 105, good: 270 };
 
 export function waveGame(host) {
@@ -52,7 +54,7 @@ export function waveGame(host) {
     button.textContent = ride ? "Jump" : owed ? "Ride the wave you paid for" : `Ride a wave, ${fmtChips(POOL_PRICES.wave)}`;
     button.classList.toggle("is-hot", Boolean(ride));
   };
-  const rest = () => { place(crest, -520, 420); place(rider, RIDER.x, RIDER.y); };
+  const rest = () => { crest?.setAttribute("opacity", "0"); place(rider, RIDER.x, RIDER.y); };
 
   function start() {
     const res = startWave(host.session);
@@ -70,8 +72,9 @@ export function waveGame(host) {
       const beats = Math.min(ride.beat, Math.floor(t / look.beat));
       while (ride.beats < beats) { lights.children[ride.beats]?.classList.add("is-lit"); ride.beats += 1; sfx("tick"); }
       if (!reducedMotion()) {
-        const x = -420 * look.scale + (RIDER.x - 70 * look.scale + 420 * look.scale) * (t / ride.due);
-        place(crest, x, 372 + 220 * (1 - look.scale), look.scale);
+        const near = (t / ride.due) ** 1.5;
+        place(crest, 600 + Math.sin(t / 700) * 14, FAR + (RIDER.y - FAR) * near, look.scale * (0.14 + 0.86 * near));
+        crest?.setAttribute("opacity", String(Math.max(0, Math.min(1, t / 400, (1.5 - near) * 2.2)).toFixed(2)));
         if (!ride.done) place(rider, RIDER.x, RIDER.y + Math.sin(t / 210) * 7, 1, Math.sin(t / 330) * 4);
       }
       if (!ride.done && t > ride.due + WINDOW.good) land("miss");
@@ -99,7 +102,7 @@ export function waveGame(host) {
     const t = Math.min(1, ms / 1150);
     const lift = Math.sin(t * Math.PI);
     if (ride.grade === "miss") place(rider, RIDER.x + 60 * t, RIDER.y + 46 * lift, 1 - 0.25 * lift, 200 * t);
-    else place(rider, RIDER.x, RIDER.y - (ride.grade === "perfect" ? 290 : 180) * ride.look.scale * lift - 20 * lift, 1, ride.grade === "perfect" ? 360 * t : 14 * lift);
+    else place(rider, RIDER.x, RIDER.y - (ride.grade === "perfect" ? 400 : 230) * (0.4 + 0.6 * ride.look.scale) * lift, 1, ride.grade === "perfect" ? 360 * t : 14 * lift);
   }
 
   function finish() {
@@ -136,6 +139,8 @@ export function waveGame(host) {
 /* Ring toss */
 
 const STAKES = [10, 25, 50, 100, 250];
+/** Where a ring leaves your hand, how high it arcs and how big it looks there. */
+const THROW = { x: 600, y: 860, lift: 210, scale: 2.4 };
 const AIM_BAND = { true: 0.055, near: 0.16 };
 const AIM_WORDS = { true: "Dead on", near: "A little off", wide: "Well wide" };
 
@@ -145,7 +150,9 @@ export function ringGame(host) {
   const needle = el("i", { className: "aim__needle" });
   const bands = el("div", { className: "aim__bands" });
   const meter = el("div", { className: "aim", "aria-hidden": "true" }, [bands, needle]);
-  const wind = el("p", { className: "aim__wind" });
+  const windText = el("span");
+  const vane = el("i", { className: "aim__vane", "aria-hidden": "true", innerHTML: '<svg viewBox="0 0 32 20"><path d="M2 10h22M17 3l8 7-8 7" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg>' });
+  const wind = el("p", { className: "aim__wind" }, [vane, windText]);
   const result = resultLine("Pick a target, then throw as the needle crosses the gold.");
   const button = el("button", { type: "button", className: "btn primary big", onclick: throwRing });
   let target = 0;
@@ -157,8 +164,9 @@ export function ringGame(host) {
   const newWind = () => {
     centre = 0.5 + (secureRandom() - 0.5) * 0.5;
     const side = centre - 0.5;
-    wind.textContent = Math.abs(side) < 0.06 ? "Still air" : `${Math.abs(side) > 0.16 ? "Strong" : "Light"} wind from the ${side > 0 ? "left" : "right"}`;
-    shape(stage, "ring-flag")?.setAttribute("transform", `translate(2 -94) scale(${side < 0 ? -1 : 1} ${0.45 + Math.abs(side) * 2.4})`);
+    windText.textContent = Math.abs(side) < 0.06 ? "Still air" : `${Math.abs(side) > 0.16 ? "Strong" : "Light"} wind from the ${side > 0 ? "left" : "right"}`;
+    vane.style.transform = `rotate(${side > 0 ? 0 : 180}deg) scale(${(0.6 + Math.abs(side) * 1.8).toFixed(2)})`;
+    vane.style.opacity = Math.abs(side) < 0.06 ? "0.35" : "1";
     bands.style.left = `${(centre - AIM_BAND.near) * 100}%`;
     bands.style.width = `${AIM_BAND.near * 200}%`;
   };
@@ -184,21 +192,22 @@ export function ringGame(host) {
     button.disabled = true;
     sfx("deal");
     result.show({ ok: true, message: `${AIM_WORDS[aim]}. The ring is in the air.` });
-    const [x, y] = ringSpot(target);
-    const slip = res.won ? 0 : (aim === "wide" ? 96 : 54) * (position < centre ? -1 : 1);
-    const lift = 260;
+    const { x, y, scale, drop } = ringSpot(target);
+    const slip = res.won ? 0 : (aim === "wide" ? 150 : 86) * scale * (position < centre ? -1 : 1);
     const flight = reducedMotion() ? 0.05 : 0.95;
+    ring?.classList.remove("is-hung");
     host._loop((dt, t) => {
       const k = Math.min(1, t / flight);
       const after = Math.max(0, t - flight);
-      const drop = res.won ? Math.min(58, after * 260) : Math.min(90, after * 170);
+      const fall = res.won ? Math.min(drop, after * 300) : Math.min(120, after * 240);
+      if (res.won && after) ring?.classList.add("is-hung");
       ring?.setAttribute("opacity", res.won ? "1" : String(Math.max(0, 1 - after * 1.7)));
-      place(ring, 600 + (x + slip - 600) * k, 600 + (y - 58 - 600) * k - lift * Math.sin(k * Math.PI) + drop, 1.25 - 0.5 * k, res.won ? 0 : after * 60);
+      place(ring, THROW.x + (x + slip - THROW.x) * k, THROW.y + (y - THROW.y) * k - THROW.lift * Math.sin(k * Math.PI) + fall, THROW.scale + (scale - THROW.scale) * k, res.won ? Math.sin(k * 9) * 16 * (1 - k) : after * 60);
       if (t < flight + 0.75) return true;
       result.show(res);
       cheer(res, stake);
       host._paid();
-      host._later(() => ring?.setAttribute("opacity", "0"), 500);
+      host._later(() => ring?.setAttribute("opacity", "0"), 900);
       throwing = false;
       button.disabled = false;
       newWind();
@@ -231,11 +240,11 @@ export function ringGame(host) {
 /* Shark Reef */
 
 const SWIMMERS = {
-  sand_tiger: { y: 230, speed: 105, scale: 1.05, sway: 16 },
-  green_sea_turtle: { y: 400, speed: 62, scale: 0.95, sway: 34 },
-  sawfish: { y: 500, speed: 84, scale: 0.9, sway: 8 },
-  golden_ray: { y: 140, speed: 138, scale: 0.85, sway: 40 },
-  jellyfish: { y: 320, speed: 34, scale: 0.8, sway: 70 },
+  jellyfish: { y: 380, speed: 34, scale: 0.7, sway: 70 },
+  golden_ray: { y: 165, speed: 138, scale: 0.8, sway: 44 },
+  green_sea_turtle: { y: 500, speed: 62, scale: 0.86, sway: 36 },
+  sand_tiger: { y: 290, speed: 105, scale: 1.02, sway: 18 },
+  sawfish: { y: 645, speed: 84, scale: 0.98, sway: 10 },
 };
 const FINDER = { w: 330, h: 230 };
 
@@ -247,7 +256,7 @@ export function reefGame(host) {
   const docent = speaker("reef_docent", "Robin, reef guide", "The jellyfish is the easy one. Nobody gets the ray first try.");
   const album = el("ul", { className: "reef-album" });
   const button = el("button", { type: "button", className: "btn primary big", textContent: "Take the photo", onclick: shoot });
-  const finder = { x: 600, y: 320 };
+  const finder = { x: 600, y: 400 };
   const held = new Set();
   let cooling = false;
 
@@ -274,7 +283,7 @@ export function reefGame(host) {
   const move = (x, y) => {
     const box = visible();
     finder.x = Math.max(box.left + FINDER.w / 2, Math.min(box.right - FINDER.w / 2, x));
-    finder.y = Math.max(FINDER.h / 2, Math.min(640 - FINDER.h / 2, y));
+    finder.y = Math.max(FINDER.h / 2, Math.min(800 - FINDER.h / 2, y));
     place(frame, finder.x, finder.y);
   };
   const toTank = (clientX, clientY) => new DOMPoint(clientX, clientY).matrixTransform(tank.getScreenCTM().inverse());
@@ -344,7 +353,7 @@ const PAD_LOOK = [
 ];
 
 export function raveGame(host) {
-  const stage = picture(poolScene("beach_rave"), "The rave: a lit stage by the water and a dance floor full of glow sticks");
+  const stage = picture(raveScene(), "The rave: a lit stage by the water and a dance floor full of glow sticks");
   const call = el("p", { className: "stage-call", role: "status" });
   const dj = speaker("rave_dj", "Neon Nora, DJ", "I play it, you dance it. Three rounds, and the crowd pays for all three.");
   const result = resultLine("The pads light up in order. Press them back in the same order.");

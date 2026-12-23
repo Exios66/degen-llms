@@ -15,11 +15,11 @@ Open **Save library** from the title screen of the casino.
 
 - An empty slot starts a new visit. Choose a name, a label and your starting chips, from 100 to 1,000,000.
 - A used slot opens that visit in the casino. **Walk the resort** opens the same visit in the walk, and **Delete** removes it after asking.
-- **Play without saving** starts a guest visit with $1,000. You can still keep it later with **Save Game** in the lobby.
+- **Play without saving** starts a guest visit with $1,000. You can still keep it later with **Save game** in the lobby.
 
 The title screen also has **Continue**, which opens the visit you played last. In the walk, a new visit starts from the same five slots, with 100 to 100,000 chips.
 
-The game saves as you play and again when you leave. **Save Game** in the lobby, or **Save** in the walk's menu, does it at once.
+The game saves as you play and again when you leave. **Save game** in the lobby, or **Save** in the walk's menu, does it at once.
 
 Saves belong to one browser on one device. Clearing the site's data deletes them. A private window forgets them when it closes.
 
@@ -105,7 +105,7 @@ The `rpg` part of a browser save belongs to the resort walk:
 | `worldTime` | The time of day in minutes, from 0 to 1439 |
 | `reputation`, `mapVisits` | How different people see you, and the rooms you have visited |
 
-The [design document for the walk](https://github.com/Exios66/degen-llms/blob/main/docs/rpg/GDD.md) describes every key.
+The [design document for the walk](https://github.com/Exios66/degen-llms/blob/main/docs/rpg/GDD.md) describes the main keys in more detail.
 
 ## See also
 

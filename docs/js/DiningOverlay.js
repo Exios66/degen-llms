@@ -5,13 +5,14 @@ import {
   COURSES, DINING_EGGS, DINING_VENUES, canEnterDining, createSitting, ensureDining, getVenueById, giftRoom, orderAndConsume, resolveEncounter, settleSitting,
 } from "./dining.js";
 import { sfx } from "./sound.js";
-import { DINING_ROOMS, diningRoom, diningTable } from "./ui/dining-art.js";
+import { DINING_ROOMS } from "./ui/dining-art.js";
 import { dishArt } from "./ui/dish-art.js";
-import { choices, outcomeNote, paintCast, paper } from "./ui/resort-kit.js";
+import { choices, outcomeNote, paper } from "./ui/resort-kit.js";
 import { el } from "./ui/shell.js";
 import { celebrate } from "./ui/table-kit.js";
 import { choicePills, progressMeter } from "./ui/venue-kit.js";
 import { VenueOverlay, stageAndSide } from "./ui/venue-overlay.js";
+import { setLayers, setPhoto } from "./ui/venue-sets.js";
 
 const BITES = 4;
 const PACES = [
@@ -62,11 +63,11 @@ export class DiningOverlay extends VenueOverlay {
     this.sitting = null;
     const best = ensureDining(this.session).venueHighScores;
     this._draw({
-      key: "select", title: "Resort dining", line: "Three rooms, one stomach.", still: "dining", back: { label: "Leave", run: () => this.close() },
+      key: "select", title: "Resort dining", line: "Three rooms. Pick a table.", still: "dining", back: { label: "Leave", run: () => this.close() },
       body: [el("ul", { className: "dining-rooms menu-list" }, DINING_VENUES.map((venue, i) => el("li", {}, [el("button", {
         type: "button", className: "menu-btn dining-room", onclick: () => { sfx("step"); this._sit(venue.id); },
       }, [
-        el("span", { className: "dining-room__art", innerHTML: diningRoom(venue.id) + diningTable(venue.id) }),
+        el("span", { className: "dining-room__art" }, [setPhoto(`dining-${venue.id}`)]),
         el("span", { className: "dining-room__dish", innerHTML: dishArt(SIGNATURE[venue.id]) }),
         el("span", { className: "dining-room__name" }, [el("span", { className: "num", textContent: `${i + 1}` }), el("span", { "data-label": venue.name, textContent: venue.name })]),
         el("span", { className: "dining-room__kind", textContent: `${venue.type} by ${venue.chef}` }),
@@ -105,17 +106,12 @@ export class DiningOverlay extends VenueOverlay {
 
   _scene(item) {
     const room = DINING_ROOMS[this.venue.id];
-    if (this._waiter?.dataset.cast !== room.cast) {
-      this._waiter = el("canvas", { className: "dining-scene__waiter", width: "520", height: "520", "data-cast": room.cast, "aria-hidden": "true" });
-      paintCast(this._waiter, room.cast, { frame: "bust" });
-    }
     const preview = item ? { id: item.id, name: item.name, left: BITES } : null;
     const isGlass = item?.course === "pour";
     this._words = el("p", { className: "bar-scene__words", role: "status" }, [el("strong", { textContent: room.name }), el("span", { textContent: this._say })]);
     return el("div", { className: "bar-scene dining-scene", role: "group", "aria-label": `Your table at ${this.venue.name}, with ${room.name} beside it` }, [
       el("div", { className: "bar-scene__room" }, [
-        el("div", { className: "bar-scene__layer", innerHTML: diningRoom(this.venue.id) }), this._waiter,
-        el("div", { className: "bar-scene__layer", innerHTML: diningTable(this.venue.id) }),
+        ...setLayers(`dining-${this.venue.id}`, room.air),
         el("div", { className: "dining-scene__plate" }, [preview && !isGlass ? this._serving(preview, true) : this.plate ? this._serving(this.plate) : null]),
         el("div", { className: "dining-scene__glass" }, [preview && isGlass ? this._serving(preview, true) : this.glass ? this._serving(this.glass) : null]),
       ]),

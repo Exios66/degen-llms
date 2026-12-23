@@ -104,7 +104,7 @@ export function createArenaView(kind) {
   /** Judges' marks for one movement, turned over one by one. */
   function marksPanel(clip) {
     const cells = JUDGES.map((j) => el("li", {}, [el("span", { textContent: j }), el("strong", { textContent: "" })]));
-    const percent = el("p", { className: "arena-percent" }, [el("span", { textContent: "So far" }), el("strong", { textContent: "" })]);
+    const percent = el("p", { className: "arena-percent" }, [el("span", { textContent: `Movement ${clip.index + 1} of ${card.movements.length}` }), el("strong", { textContent: "" })]);
     panel.replaceChildren(el("p", { className: "arena-marks__name", textContent: clip.name }), el("ul", {}, cells), percent);
     let shown = 0;
     return (u) => {
@@ -122,7 +122,7 @@ export function createArenaView(kind) {
   function clockPanel(clip) {
     const time = el("strong"); const faults = el("strong");
     panel.replaceChildren(
-      el("p", {}, [el("span", { textContent: clip.round === 2 ? "Jump-off" : `Fence ${clip.fence + 1}` }), el("strong", { textContent: clip.round === 2 ? `Fence ${clip.fence + 1}` : `of ${COURSE.length}` })]),
+      el("p", {}, [el("span", { textContent: clip.round === 2 ? "Jump-off fence" : "Fence" }), el("strong", { textContent: clip.round === 2 ? String(clip.fence + 1) : `${clip.fence + 1} of ${COURSE.length}` })]),
       el("p", {}, [el("span", { textContent: "Time" }), time]),
       el("p", {}, [el("span", { textContent: "Faults" }), faults]),
     );

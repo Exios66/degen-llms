@@ -93,7 +93,7 @@ function corridor(prefix, wing, extra) {
   const door = (side, near, far, number) => {
     const quad = path(`M${at(side * 600, -170, near)}L${at(side * 600, -170, far)}L${at(side * 600, 284, far)}L${at(side * 600, 284, near)}Z`, "#6d3b22");
     const lampAt = at(side * 600, -120, near * 1.12).split(" ");
-    return quad + circle(lampAt[0], lampAt[1], 90 * near, `url(#${prefix}-lamp)`) + (number ? "" : "");
+    return quad + circle(lampAt[0], lampAt[1], 90 * near, `url(#${prefix}-lamp)`);
   };
   return svg(1200, 560, carpet(`${prefix}-carpet`) + glow(`${prefix}-lamp`, "#ffcf87", 0.55) + fade(`${prefix}-wall`, "#79506a", "#3a2140"),
     rect(0, 0, 1200, 560, `url(#${prefix}-wall)`)
@@ -134,10 +134,16 @@ const GOLD_LIFT = (hotel) => svg(1200, 560, fade("gl-wall", "#74496a", "#371f3d"
   + path("M1044 262h44v110q-22 14-44 0Z", "#34788a") + times(4, (i) => rect(930 + i * 26, 214, 16, 32, ["#34c3bf", "#fff3da", "#f7669a", "#ffd98a"][i], 5)) + circle(944, 418, 20, "#1b1026") + circle(1066, 418, 20, "#1b1026") + circle(944, 418, 7, "#c08a35") + circle(1066, 418, 7, "#c08a35")
   + rect(1130, 130, 80, 310, "#4d3550", 6));
 
-const LAST_CORRIDOR = (hotel) => corridor("lc", hotel.wing, sign(600, 192, `Rooms ${hotel.floor}001 to ${hotel.floor}040`, 226)
+const LAST_CORRIDOR = (hotel) => corridor("lc", hotel.wing, sign(600, 192, `Rooms ${hotel.floor}001 to ${hotel.floor}040`, 262)
   + rect(560, 214, 80, 67, "#c08a35", 4) + rect(566, 220, 68, 61, "#7a4326", 3) + words(600, 254, hotel.roomNumber, 19, "#ffe9b8")
   + guest(330, 480, 1.5, "#34788a", "#c98a45") + path("M290 366h80l-12-22h-56Z", "#ffd98a")
   + rect(830, 420, 230, 26, "#a8405f", 10) + rect(842, 446, 14, 44, "#c08a35") + rect(1034, 446, 14, 44, "#c08a35") + rect(840, 372, 210, 52, "#8a2f4c", 14));
+
+/** The elevators, waiting for a key that works. */
+export const shutLift = () => svg(1200, 490, fade("sl-wall", "#74496a", "#371f3d") + carpet("sl-carpet") + glow("sl-lamp", "#ffcf87", 0.55),
+  rect(0, 0, 1200, 440, "url(#sl-wall)") + rect(0, 440, 1200, 50, "url(#sl-carpet)") + times(9, (i) => path(`M${i * 150 - 20} 466l60-16 60 16-60 16Z`, "#e2ac4a", 'opacity=".3"'))
+  + times(3, (i) => elevatorDoors(150 + i * 330, 110, 240, 330) + sign(270 + i * 330, 70, ["Floors 1 to 20", "Floors 21 to 40", "Floors 41 to 62"][i], 190))
+  + times(2, (i) => lamp(435 + i * 330, 190, "sl-lamp", 150) + rect(417 + i * 330, 270, 36, 54, "#1d1026", 6) + circle(435 + i * 330, 286, 6, "#ff6e5f") + rect(425 + i * 330, 304, 20, 4, "#e2ac4a", 2)));
 
 const WAYS = [LOBBY_LIFT, GOLD_LIFT, LAST_CORRIDOR];
 /** Where each choice of a hallway step sits in its picture, in percent. */

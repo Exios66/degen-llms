@@ -1,17 +1,19 @@
 /** The slot floor: an aisle of cabinets you can sort by stake, family and jackpot. */
+import { hasArcadeSlotVoucher } from "../arcade/state.js";
 import { fmtChips } from "../core.js";
 import { machineOdds } from "../odds/slots.js";
 import { SALON_STAKE_TIER_ORDER, isSalonOnlySlot, isSalonVenue } from "../salon-exclusives.js";
 import { getSetting } from "../settings.js";
 import { MACHINES, poolBalance } from "../slots.js";
 import { SLOT_CATEGORIES } from "../slots-ui.js";
-import { STAKE_TIERS, TIER_ORDER, effectiveSlotStakes, tierUsesSalonLimits } from "../stakes.js";
+import { STAKE_TIERS, TIER_ORDER, effectiveSlotStakes } from "../stakes.js";
 import { filterMachinesForDestination, getActivityBranding, getCurrentDestination } from "../strip-destinations.js";
 import { sfx } from "../sound.js";
 import { el } from "./shell.js";
 import { cabinetOf, cabinetStyle, machineSymbolSrc, topper } from "./slot-cabinets.js";
 import { percent, volatility } from "./slot-dialogs.js";
-import { sitDown, slotTier } from "./slot-play.js";
+import { betRange, sitDown, slotTier } from "./slot-play.js";
+import { brokeNote } from "./wheel-dice-kit.js";
 
 const SHORT = { penny: "Penny", standard: "Standard", high_limit: "High limit", "401k_contribution": "401(k)", no_limit: "No limit" };
 
@@ -49,18 +51,10 @@ function machinesHere(session, runtime) {
 
 const cents = (n) => `$${n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
-/** The range printed on the card, whatever the player can afford today. */
-function betRange(machine, tier) {
-  const minBet = Math.max(machine.minBet, tier.minBet);
-  if (tier.maxBet == null) return `${fmtChips(minBet)} and up`;
-  const maxBet = Math.max(minBet, tierUsesSalonLimits(tier) ? tier.maxBet : Math.min(machine.maxBet, tier.maxBet));
-  return minBet === maxBet ? fmtChips(minBet) : `${fmtChips(minBet)} to ${fmtChips(maxBet)}`;
-}
-
 function machineCard(session, machine, tier, onSelect, { span, wide }) {
   const cabinet = cabinetOf(machine);
   const { minBet } = effectiveSlotStakes(machine, tier, session.wallet.balance);
-  const short = session.wallet.balance < minBet;
+  const short = session.wallet.balance < minBet && !hasArcadeSlotVoucher(session);
   const odds = getSetting("odds") ? machineOdds(machine, tier.id) : null;
   const pool = machine.progressive ? cents(poolBalance(session, machine.progressivePoolId, machine.progressiveSeed)) : null;
   const facts = [betRange(machine, tier), odds ? `${percent(odds.rtp)} back` : null, odds ? `${volatility(odds.sd)} swings` : null].filter(Boolean);
@@ -83,11 +77,16 @@ function machineCard(session, machine, tier, onSelect, { span, wide }) {
 
 export function buildSlotFloor(ctx) {
   const { session, runtime } = ctx;
+  const { balance } = session.wallet;
+  const voucher = hasArcadeSlotVoucher(session);
+  const canPlay = (id) => voucher || balance >= STAKE_TIERS[id].minBet;
   const salon = isSalonVenue(runtime) || Boolean(runtime.slots.salonOnly);
   const here = machinesHere(session, runtime);
   const families = SLOT_CATEGORIES.filter((c) => here.some((m) => cabinetOf(m).family === c.id));
   const view = (runtime.slots.floor ??= { family: "all", jackpots: false, bonus: false });
   if (view.family !== "all" && !families.some((c) => c.id === view.family)) view.family = "all";
+  const tiers = salon ? SALON_STAKE_TIER_ORDER : TIER_ORDER;
+  if (!canPlay(slotTier(runtime).id)) runtime.stakeTier = runtime.slots.tier = STAKE_TIERS[tiers.findLast(canPlay) ?? tiers[0]];
   const brand = getActivityBranding(session, "slots", "The slot floor");
   const aisle = el("div", { className: "slotaisles" });
   const count = el("p", { className: "slotfilters__count", role: "status" });
@@ -99,7 +98,14 @@ export function buildSlotFloor(ctx) {
   function draw() {
     const tier = slotTier(runtime);
     const shown = here.filter((m) => (view.family === "all" || cabinetOf(m).family === view.family) && (!view.jackpots || m.progressive) && (!view.bonus || m.feature));
-    count.textContent = shown.length ? `${shown.length} ${shown.length === 1 ? "machine" : "machines"}` : "Nothing on this floor matches. Take a filter off.";
+    count.textContent = `${shown.length || "No"} ${shown.length === 1 ? "machine" : "machines"}`;
+    if (!shown.length) {
+      aisle.replaceChildren(el("div", { className: "slotfloor__none" }, [
+        el("p", { textContent: "No machine here fits all of those." }),
+        el("button", { type: "button", className: "btn", textContent: "Show every machine", onclick: () => { Object.assign(view, { family: "all", jackpots: false, bonus: false }); sfx("click"); ctx.render(); } }),
+      ]));
+      return;
+    }
     const groups = salon ? [{ machines: shown }] : families.map(({ id, label }) => ({ label, machines: shown.filter((m) => cabinetOf(m).family === id) })).filter((g) => g.machines.length);
     const plan = planAisles(groups.map((g) => g.machines.length), cols);
     aisle.replaceChildren(...groups.map(({ label, machines }, at) => {
@@ -138,7 +144,7 @@ export function buildSlotFloor(ctx) {
     type: "button", className: "btn small slotfilters__toggle", textContent: label, "aria-pressed": String(view[key]),
     onclick: (e) => { view[key] = !view[key]; e.currentTarget.setAttribute("aria-pressed", String(view[key])); sfx("click"); draw(); },
   });
-  const stakes = (salon ? SALON_STAKE_TIER_ORDER : TIER_ORDER).map((id) => ({ id, text: SHORT[id], disabled: session.wallet.balance < STAKE_TIERS[id].minBet }));
+  const stakes = tiers.map((id) => ({ id, text: SHORT[id], disabled: !canPlay(id) }));
   const aisles = [{ id: "all", text: "All" }, ...families.map((c) => ({ id: c.id, text: c.label }))];
 
   const root = el("div", { className: "slotfloor" }, [
@@ -154,6 +160,7 @@ export function buildSlotFloor(ctx) {
       !salon && families.length > 1 ? tabs("Family", aisles, view.family, (id) => { view.family = id; }) : null,
       el("div", { className: "slotfilters__more" }, [toggle("Jackpots", "jackpots"), here.some((m) => m.feature) ? toggle("Bonus rounds", "bonus") : null, count]),
     ]),
+    tiers.some(canPlay) ? null : brokeNote(ctx, STAKE_TIERS[tiers[0]].minBet),
     aisle,
   ]);
   draw();

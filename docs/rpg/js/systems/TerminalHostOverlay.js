@@ -33,7 +33,7 @@ const EXIT_VIEW = "__host_exit__";
 const STAKE_DONE_VIEW = "__stake_chosen__";
 
 /**
- * Mounts the web terminal's shared renderers inside an RPG encounter panel.
+ * Mounts the casino's shared renderers inside a panel in the resort walk.
  *
  * The RPG and the terminal build screens from the same `buildXRenderers(ctx)`
  * factories; this class supplies the RPG flavor of `ctx` (its own view stack,
@@ -104,7 +104,7 @@ export class TerminalHostOverlay {
         track("result", { activity, net, bets });
         track("balance", { chips: session.wallet.balance });
         this.runtime._visitRecorded?.delete(activity);
-        // Same pit-boss comp the web terminal pays when a sitting ends down.
+        // Same pit-boss comp the casino pays when a sitting ends down.
         const comp = net < 0 ? maybePitBossTopUp(session, activity, -net) : null;
         if (comp) {
           ctx.addStatusNote?.(comp.line);

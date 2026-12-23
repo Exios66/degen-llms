@@ -148,7 +148,7 @@ export function buildMetaRenderers(ctx) {
   function renderStaffManifest() {
     const entries = editableStaffEntries(ctx.session);
     const card = (entry, i) => el("li", {}, [el("button", { type: "button", className: "menu-btn", onclick: () => pushView("staff-manifest-edit", { staffId: entry.id, category: entry.category }) }, [
-      el("span", { className: "num", textContent: `${i + 1}` }), portrait(entry, 144),
+      i < 9 ? el("span", { className: "num", textContent: `${i + 1}` }) : null, portrait(entry, 144),
       el("strong", { textContent: entry.name }), el("small", { textContent: roleText(entry) }), entry.customized ? el("em", { textContent: "Your version" }) : null,
     ])]);
     const changed = entries.some((entry) => entry.customized);

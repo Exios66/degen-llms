@@ -368,7 +368,8 @@ function buildBook(ctx, spec) {
 
   const root = el("div", { className: "game tote-window", "data-phase": "bet" }, [
     gameTop(spec.title, { limits: `Tickets from ${fmtChips(min)}, no maximum`, extras: [spec.extra?.(), oddsButton(spec.activityId, oddsFor), el("button", { type: "button", className: "menu-btn back wd-leave", innerHTML: '<span class="num">0</span> Leave', onclick: leave })] }),
-    status, el("div", { className: "book-room" }, [heading, view, note, result, programme, slipList]), broke, dock,
+    el("div", { className: "book-notices" }, [status, broke]),
+    el("div", { className: "book-room" }, [heading, view, note, result, programme, slipList]), dock,
   ]);
   const digits = Object.fromEntries(Array.from({ length: 8 }, (_, i) => [String(i + 1), () => {
     const entry = book.card.entries[i];

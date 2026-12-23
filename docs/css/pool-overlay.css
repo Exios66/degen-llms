@@ -4,8 +4,7 @@
 .pool-zone-card.menu-btn { display: grid; grid-template-rows: auto auto 1fr auto; gap: 0.25rem; height: 100%; padding: 0 0 0.9rem; overflow: hidden; border: 1px solid rgba(255, 255, 255, 0.1); border-radius: var(--r-l); background: rgba(16, 9, 24, 0.78); box-shadow: var(--shadow-1); }
 .pool-zone-card.menu-btn:hover, .pool-zone-card.menu-btn:focus-visible { border-color: var(--line-strong); background: rgba(45, 27, 61, 0.92); transform: translateY(-4px); }
 .pool-zone-card__art { display: block; aspect-ratio: 2.35; overflow: hidden; }
-.pool-zone-card__art svg { display: block; width: 100%; height: 100%; transition: transform 0.6s var(--ease); }
-.pool-zone-card:hover .pool-zone-card__art svg { transform: scale(1.06); }
+.pool-zone-card__art .set-photo { transition: transform 0.6s var(--ease); }
 .pool-zone-card__name { display: flex; align-items: center; gap: 0.6rem; margin-top: 0.7rem; padding-inline: 1rem; font: 400 1.4rem/1.2 var(--font-display); }
 .pool-zone-card .num { position: static; font-family: var(--font-ui); }
 .pool-zone-card__text { padding-inline: 1rem; color: var(--sand); font-weight: 400; }
@@ -17,8 +16,11 @@
 .venue--game .venue__body > .pills .pills__label { display: none; }
 .venue--game .venue__body > .pills .pill { flex: 0 1 220px; }
 
-.pool-picture { position: relative; aspect-ratio: 1200 / 640; max-height: calc(var(--overlay-max-h) - 9rem); width: 100%; overflow: hidden; border-radius: var(--r-l); background: #0c3f66; box-shadow: var(--shadow-2); touch-action: manipulation; user-select: none; }
+.pool-picture { position: relative; aspect-ratio: 1.5; width: var(--stage-w); overflow: hidden; border-radius: var(--r-l); background: #0c3f66; box-shadow: var(--shadow-2); touch-action: manipulation; user-select: none; }
 .pool-picture > svg { display: block; width: 100%; height: 100%; }
+.venue--game .venue-stage { --stage-w: min(100%, calc((var(--overlay-max-h) - var(--stage-extra, 2rem)) * 1.5)); }
+.venue--game .venue__body:has(> .pills) { --stage-extra: 6.4rem; }
+.venue--game .venue-stage:has(> .rave-pads) { --stage-extra: 10.4rem; }
 .venue--game .pool-picture { cursor: pointer; }
 .stage-call { position: absolute; left: 50%; top: 1rem; max-width: 92%; margin: 0; padding: 0.45rem 1.1rem; translate: -50% 0; border-radius: 999px; background: rgba(12, 8, 18, 0.72); color: var(--brass-100); font: 400 1.25rem/1.25 var(--font-display); text-align: center; }
 .stage-call:empty { display: none; }
@@ -36,15 +38,23 @@
 .pool-paylist li { display: grid; grid-template-columns: 1fr auto auto; gap: 1rem; padding: 0.35rem 0; border-top: 1px solid var(--line); font-variant-numeric: tabular-nums; }
 .pool-paylist li span + span { color: var(--sand); }
 
-.ring-glow { opacity: 0; transition: opacity 0.25s; }
-.ring-target.is-picked .ring-glow { opacity: 1; }
+.ring-target { opacity: 0; transition: opacity 0.25s; }
+.ring-target.is-picked { opacity: 1; }
+.ring-arrow { animation: ring-arrow 0.7s ease-in-out infinite alternate; }
+@keyframes ring-arrow { from { transform: translateY(-12px); } }
+.ring-hung, .is-hung .ring-whole { display: none; }
+.is-hung .ring-hung { display: block; }
 .aim-box { display: grid; gap: 0.35rem; }
-.aim__wind { margin: 0; color: var(--sand); font-size: 0.95rem; }
+.aim__wind { display: flex; align-items: center; gap: 0.6rem; margin: 0; color: var(--sand); font-size: 0.95rem; }
+.aim__vane { width: 32px; color: var(--teal-300, #8ee9df); transition: transform 0.5s var(--ease), opacity 0.3s; }
+.aim__vane svg { display: block; }
 .aim { position: relative; height: 30px; border-radius: 15px; background: linear-gradient(90deg, #6a2b3c, #7a3a44); box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5) inset; overflow: hidden; }
 .aim__bands { position: absolute; inset-block: 0; background: linear-gradient(90deg, #c9843c 0 32%, var(--brass-300) 32.5% 67.5%, #c9843c 68%); }
 .aim__needle { position: absolute; top: 0; bottom: 0; width: 6px; margin-left: -3px; border-radius: 3px; background: #fff; box-shadow: 0 0 0 2px var(--night), 0 0 14px #fff; }
 
 .reef-finder { pointer-events: none; }
+.reef-bubble { animation: reef-rise 8s linear infinite; }
+@keyframes reef-rise { to { transform: translate(20px, -860px); } }
 .pool-picture::after { content: ""; position: absolute; inset: 0; background: #fff; opacity: 0; pointer-events: none; }
 .pool-picture.is-flash::after { animation: pool-flash 0.38s ease-out; }
 @keyframes pool-flash { from { opacity: 0.85; } }
@@ -63,28 +73,26 @@
 .rave-pad:disabled { cursor: default; opacity: 0.8; }
 .rave-pad.is-lit { background: var(--tone); color: #1b0f26; transform: scale(1.04); box-shadow: 0 0 44px var(--tone); opacity: 1; }
 .rave-pad.is-lit svg { fill: #1b0f26; }
-.rave-beam { transition: opacity 0.18s; }
-.is-beat .rave-beam { opacity: 0.55; }
-.is-beat .rave-floor { stroke: var(--beam); opacity: 0.95; }
+.rave-beam { opacity: 0.3; mix-blend-mode: screen; transition: opacity 0.18s; animation: rave-swing 3.4s ease-in-out infinite alternate; }
+@keyframes rave-swing { from { transform: rotate(var(--turn)); } to { transform: rotate(calc(var(--turn) * -1)); } }
+.rave-floor { opacity: 0; mix-blend-mode: screen; transition: opacity 0.25s; }
+.is-beat .rave-beam { opacity: 0.85; }
+.is-beat .rave-floor { opacity: 0.4; fill: var(--beam); stroke: var(--beam); }
 .rave-pips { display: flex; gap: 0.4rem; padding: 0; list-style: none; }
 .rave-pips li { flex: 1; padding: 0.35rem 0.4rem; border-radius: 999px; background: rgba(8, 4, 13, 0.5); color: var(--muted); font-size: 0.9rem; text-align: center; }
 .rave-pips .is-now { background: rgba(247, 102, 154, 0.35); color: #fff; }
 .rave-pips .is-done { background: rgba(111, 227, 154, 0.25); color: #d8ffe5; }
 
-.is-inside .club-rope { display: none; }
-
 .pool-stories { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr)); gap: 1rem; padding: 0; list-style: none; }
 .pool-stories li { overflow: hidden; border-radius: var(--r-m); background: rgba(16, 9, 24, 0.78); }
 .pool-stories li > * { margin-inline: 1rem; }
 .pool-stories div { aspect-ratio: 2; margin: 0 0 0.8rem; overflow: hidden; }
-.pool-stories svg { display: block; width: 100%; height: 100%; }
 .pool-stories h2 { margin-bottom: 0.3rem; font-size: 1.25rem; }
 .pool-stories p { margin-bottom: 1rem; color: var(--sand); }
-.pool-stories .is-locked svg { filter: grayscale(1) brightness(0.45); }
+.pool-stories .is-locked .set-photo { filter: grayscale(1) brightness(0.45); }
 
 @container (max-width: 860px) {
   .pool-zones { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.7rem; }
-  .pool-picture { max-height: 40vh; }
 }
 @container (max-width: 520px) {
   .pool-zone-card__art { aspect-ratio: 1.7; }
@@ -100,5 +108,5 @@
 @media (prefers-reduced-motion: reduce) {
   .btn.is-hot { animation: none; box-shadow: 0 0 0 5px rgba(255, 217, 138, 0.5); }
   .pool-picture.is-flash::after { animation: none; }
-  .pool-zone-card:hover .pool-zone-card__art svg { transform: none; }
+  .rave-beam, .reef-bubble, .ring-arrow { animation: none; }
 }

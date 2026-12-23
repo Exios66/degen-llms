@@ -33,7 +33,7 @@ DEALER_ROSTER: tuple[DealerProfile, ...] = (
         tagline="Survey says… bet responsibly!",
         quips={
             "greeting": (
-                "Welcome to the table! I'm Steve Harvey. Yes, THAT Steve Harvey.",
+                "Welcome to the table! I'm Steve Harvey. Yes, that Steve Harvey.",
                 "Evening, folks. The wheel waits for no one. Survey says… place your bets.",
                 "Family Feud pays in applause. This table pays in chips. Let's go.",
                 "Show me 'Things You Do in Vegas That Stay in Vegas' I'll wait.",
@@ -43,13 +43,13 @@ DEALER_ROSTER: tuple[DealerProfile, ...] = (
             "deal": (
                 "Survey says… the wheel is spinning!",
                 "No whammies, no whammies. Okay, spin!",
-                "Steve Harvey does not rig the wheel. The house might.",
-                "And down the stretch they come. Wait, wrong sport. Spin!",
+                "Nobody rigs this wheel. It does not need the help.",
+                "Round it goes. Hold on to your hats.",
                 "Show me 'Number On The Roulette Wheel'! Top six answers on the board!",
                 "The wheel is not a survey board, but we're gonna pretend.",
             ),
             "win": (
-                "Survey says… WINNER! That's what I'm talking about!",
+                "Survey says… winner! That's what I'm talking about!",
                 "You got more points than the Johnson family!",
                 "I'm not mad, I'm impressed. Don't tell the house.",
                 "That's the number-one answer! …Wrong show, right outcome.",
@@ -84,10 +84,10 @@ DEALER_ROSTER: tuple[DealerProfile, ...] = (
         tagline="And the Oscar for Most Aggressive Double goes to… you.",
         quips={
             "greeting": (
-                "Evening. Table 7 is open: six decks, H17, 3:2 blackjack. Minimum ten chips.",
+                "Evening. The table is open, and blackjack pays three to two.",
                 "The felt remembers every hand. I remember the good ones.",
             ),
-            "deal": ("A queen. Method acting? No, method DEALING.", "Cards down, drama up."),
+            "deal": ("A queen. Method acting? No, method dealing.", "Cards down, drama up."),
             "win": ("Bravo! Standing ovation from seat one!",),
             "lose": ("A tragic third act. There's always another show.",),
             "push": ("A draw. The critics are split.",),
@@ -119,10 +119,10 @@ DEALER_ROSTER: tuple[DealerProfile, ...] = (
         quips={
             "greeting": (
                 "Hey! Table's open. I promise I won't trip over your chips. Probably.",
-                "Welcome! Full disclosure: I'm relatable AND dealing.",
+                "Welcome! Full disclosure: I'm relatable and dealing.",
             ),
             "deal": ("Cards out! Nobody fall, including me.",),
-            "win": ("YES! We love a comeback story!",),
+            "win": ("Yes! We love a comeback story!",),
             "lose": ("Rough beat. You'll recover.",),
             "push": ("Push! Same energy.",),
             "idle": ("Watching is fine. Take your time.",),
@@ -162,11 +162,11 @@ DEALER_ROSTER: tuple[DealerProfile, ...] = (
         tagline="Dale, amigo, the wheel is feeling generous tonight!",
         quips={
             "greeting": (
-                "Dale, amigo! The wheel is HOT tonight!",
-                "Welcome welcome WELCOME! Place your bets, cariño!",
+                "Dale, amigo! The wheel is lively tonight!",
+                "Welcome, welcome! Place your bets, cariño!",
             ),
             "deal": ("Dale! The wheel spins! Hold your breath!",),
-            "win": ("AY! WINNER! I KNEW IT!",),
+            "win": ("Ay! Winner! I knew it!",),
             "lose": ("Ay, next time! The wheel is fickle!",),
             "push": ("Push! Boring but fair!",),
             "idle": ("Watch the wheel, feel the energy!",),
@@ -183,7 +183,7 @@ DEALER_ROSTER: tuple[DealerProfile, ...] = (
                 "Welcome, sugar. Let's see what the cards have for you.",
             ),
             "deal": ("Cards coming down like sweet tea on a hot day.",),
-            "win": ("Honey, that's how it's DONE!",),
+            "win": ("Honey, that's how it's done!",),
             "lose": ("Honey, the house always wins, but you look good losing.",),
             "push": ("Push, honey. Nobody wins, nobody cries.",),
             "idle": ("Smart to watch first, sugar.",),

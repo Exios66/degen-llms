@@ -54,7 +54,7 @@ Rounding down to the dime makes a ticket cost slightly more than the pool's shar
 
 ## In the resort walk
 
-Pavilion Paula takes racing bets and Arena Alex takes the arena's, both on the south casino floor. Stable Hand Stu, in the Race and Sports Book, will show you the horses. See [The Resort Walk](resort-walk.md).
+Pavilion Paula takes racing bets and Arena Alex takes the arena's, both on the South Casino Floor. Stable Hand Stu, in the Race and Sports Book, will show you the horses. See [The Resort Walk](resort-walk.md).
 
 ## In the Python CLI
 

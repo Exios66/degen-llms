@@ -46,7 +46,7 @@ const TAGLINES = [
   [100, "Every corner of the resort. The sharks nod."],
   [75, "Nearly a legend. One more bad decision."],
   [40, "Halfway through a very good story."],
-  [0, "The resort awaits your questionable choices."],
+  [0, "Look around. Everything new you try counts."],
 ];
 
 /** @param {import("./core.js").PlayerSession} session */

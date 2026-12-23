@@ -107,7 +107,7 @@ class DressageActivity(Activity):
         id="dressage",
         name="Dressage Arena",
         floor="Equestrian Arena",
-        description="Seven judges score each test. Bet on the horse and rider they place highest.",
+        description="Five judges mark every movement. Bet on the horse and rider they place highest.",
         min_bet=5,
     )
 

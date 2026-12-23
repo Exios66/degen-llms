@@ -67,7 +67,7 @@ Also compare:
 Unless the user narrows scope:
 
 1. Update or add **`docs/*.md`** for every wiki topic gap.
-2. Mirror factual fixes into **`wiki/*.md`** (wiki may keep screenshots/`images/`).
+2. Mirror factual fixes into **`wiki/*.md`** (pictures come from `docs/assets/screenshots/` by raw URL).
 3. Wire new docs pages into **`_quarto.yml`** (`project.render`, navbar menus, sidebar).
 4. Refresh **`docs/README.md`**, root **`README.md`**, **`index.qmd` / `play.qmd` / `rpg.qmd`**.
 5. Fix stale claims in **skills**, **dev-notes/**, **scripts/README.md**, package manifests.
@@ -81,7 +81,7 @@ When adding a game/activity elsewhere in the repo, documentation step is mandato
 # Stale phrases should be empty. Past CHANGELOG entries and dev-notes/audits/ stay as written.
 bash .cursor/skills/update-docs-parity/scripts/audit-docs-staleness.sh
 
-# Quarto (needs Quarto ≥ 1.10, venv with jupyter/pandas/matplotlib)
+# Quarto (needs Quarto ≥ 1.10, venv with jupyter)
 source .venv/bin/activate
 export PATH="$HOME/.local/bin:$PATH" PYTHONPATH="$PWD"
 quarto render

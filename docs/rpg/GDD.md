@@ -37,7 +37,7 @@ Each room is a grid of 30 by 30 tiles. One tile is about one metre. The outer ri
 |------|----------------|
 | Strip | `strip_sidewalk`, `strip_luxor`, `strip_excalibur`, `luxor_atrium`, `excalibur_courtyard` |
 | Arrival | `valet_garage`, `registration_lobby` |
-| Casino | `main_resort` (Casino Floor North), `casino_floor_south`, `race_sports_book`, `high_limit_salon`, `foundation_room` |
+| Casino | `main_resort` (the Main Casino Floor), `casino_floor_south`, `race_sports_book`, `high_limit_salon`, `foundation_room` |
 | Retail | `mandalay_place`, `sky_bridge`, `convention_center` |
 | Bars | `betty_bar`, `skyfall_lounge` |
 | Hotel | `hotel_tower`, `guest_corridor`, `guest_room`, `delano_wing`, `spa`, `gentlemans_club` (the Velvet Ledger) |
@@ -186,16 +186,16 @@ Progress is read from the save each time, never added up separately. `QuestManag
 | South Strip stroll | Doorman Dante | 3 steps | 600 |
 | Green room | HOB Bouncer | 3 steps | 800 |
 | Past the velvet rope | High Limit Host | 3 steps | 2,500 |
-| First Hand at the Pit | Starts by itself | 1 hand | 100 |
-| Shark Reef Photographer | Reef Docent | 5 species | 500 |
-| Mandalay Bar Crawl | Barkeep Betty | 3 bars | 400 |
-| Meet the Pit | Chip Chandler | 8 dealers | 750 |
-| Jackpot Hunt | Spinster Sal | 8 machines | 600 |
-| Suite Stories | Clerk Carmen | 5 room stories | 500 |
-| Eleven Acres | Lifeguard Lou | 4 pool stories | 500 |
-| Sky Bridge Haul | Shop Clerk | 6 purchases | 600 |
-| The Bay Remembers | Janitor Joe | 10 secrets | 1,500 |
-| Resort Completionist | Golden Statue | 100% | 5,000 |
+| First hand at the pit | Starts by itself | 1 hand | 100 |
+| Shark Reef photographer | Reef Docent | 5 species | 500 |
+| Mandalay bar crawl | Barkeep Betty | 3 bars | 400 |
+| Meet the dealers | Chip Chandler | 8 dealers | 750 |
+| Jackpot hunt | Spinster Sal | 8 machines | 600 |
+| Suite stories | Clerk Carmen | 5 room stories | 500 |
+| Eleven acres | Lifeguard Lou | 4 pool stories | 500 |
+| Sky bridge haul | Shop Clerk | 6 purchases | 600 |
+| The bay remembers | Janitor Joe | 10 secrets | 1,500 |
+| See it all | Golden Statue | 100% | 5,000 |
 
 **Collections** cover reef species, slot machines played, and staff and dealers met.
 
@@ -224,7 +224,7 @@ Two games exist only in the walk:
 | Game | Where | Rules |
 |------|-------|-------|
 | **House of Blues** | The stage | Three lanes, three songs, three levels, timed against the audio clock. A finished set pays a 30 chip tip, three times a resort day. No stake |
-| **Strip Drive** | The valet garage | Five landmarks against the clock. 4 chips a landmark plus small extras, 30 at most. Three dents end the ride. Three paid fares a resort day |
+| **Strip Drive** | The limo on the sidewalk, or the machine in the valet garage | Five landmarks against the clock. 4 chips a landmark plus small extras, 30 at most. The fifth dent ends the ride and loses the extras. Three paid fares a resort day |
 
 The limo to other resorts is available only in the casino.
 

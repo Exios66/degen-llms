@@ -138,23 +138,23 @@ def main() -> int:
         page.goto(f"{base}/index.html?slot=5&new=1", wait_until="load")
         page.wait_for_function("window.__casinoReady === true")
         page.locator("input[type=number]").fill("-50")
-        page.click("button:has-text('Create & enter casino')")
+        page.click("button:has-text('Start your visit')")
         page.wait_for_timeout(250)
         title = page.locator("#app .banner h1").inner_text()
         step("save-rejects-negative",
-             title.startswith("New Save") and "Starting chips" in form_error() and not dialogs,
+             title.startswith("New save") and "Starting chips" in form_error() and not dialogs,
              f"title={title!r} error={form_error()!r} dialogs={dialogs}", errors)
 
         page.locator("input[type=number]").fill("999999999")
-        page.click("button:has-text('Create & enter casino')")
+        page.click("button:has-text('Start your visit')")
         page.wait_for_timeout(250)
         title = page.locator("#app .banner h1").inner_text()
         step("save-rejects-infinite-roll",
-             title.startswith("New Save") and "Starting chips" in form_error() and not dialogs,
+             title.startswith("New save") and "Starting chips" in form_error() and not dialogs,
              f"title={title!r} error={form_error()!r} dialogs={dialogs}", errors)
 
         page.locator("input[type=number]").fill("2500")
-        page.click("button:has-text('Create & enter casino')")
+        page.click("button:has-text('Start your visit')")
         page.wait_for_timeout(350)
         chips = page.locator(".chip-line").first.inner_text()
         step("save-accepts-valid-range",
@@ -263,7 +263,7 @@ def main() -> int:
         step("guest-chips-capped", chips == "Floor chips: $1,000,000", f"chip line={chips!r}", errors)
 
         text = boot("skipIntro=1&view=hotel-lobby")
-        step("bare-view-waits-on-library", "Save Library" in text and "hotel lobby" in text,
+        step("bare-view-waits-on-library", "Save library" in text and "hotel lobby" in text,
              f"text={text[:160]!r}", errors)
         page.click("#app .menu-btn:has-text('Play without saving')")
         page.wait_for_timeout(300)
@@ -271,7 +271,7 @@ def main() -> int:
         step("bare-view-opens-after-guest", "Hotel" in page.locator("#app .banner h1").first.inner_text(),
              f"banner={page.locator('#app .banner h1').first.inner_text()!r}", errors)
         text = boot("guest=1&view=no-such-floor")
-        step("unknown-view-wrong-floor", "Wrong Floor" in text and "no-such-floor" in text,
+        step("unknown-view-wrong-floor", "Wrong floor" in text and "no-such-floor" in text,
              f"text={text[:120]!r}", errors)
         context.close()
 
@@ -292,18 +292,18 @@ def main() -> int:
         page.keyboard.press("Tab")
         page.keyboard.press("0")
         page.wait_for_timeout(200)
-        step("key-0-leaves-hub", "Save Library" in page.inner_text("#app"), "0 did not back out of the hub", errors)
+        step("key-0-leaves-hub", "Save library" in page.inner_text("#app"), "0 did not back out of the hub", errors)
         page.goto(f"{base}/index.html?slot=4&new=1", wait_until="load")
         page.wait_for_function("window.__casinoReady === true")
         page.locator("input[type=text]").first.fill("")
         page.locator("input[type=text]").first.type("1203")
         page.wait_for_timeout(150)
         typed = page.locator("input[type=text]").first.input_value()
-        step("digits-stay-in-inputs", typed == "1203" and "New Save" in page.inner_text("#app"),
+        step("digits-stay-in-inputs", typed == "1203" and "New save" in page.inner_text("#app"),
              f"input={typed!r}", errors)
         context.close()
 
-        # ── Web terminal: guide, credits, farewell ───────────────────────────
+        # ── Web casino: guide, credits, title ─────────────────────────────────
         context, page, errors = new_page()
         page.goto(f"{base}/index.html?skipIntro=1", wait_until="load")
         page.wait_for_function("window.__casinoReady === true")
@@ -313,13 +313,14 @@ def main() -> int:
              "https://github.com/Exios66/degen-llms" in hrefs and "./rpg/" in hrefs
              and "not affiliated with or endorsed by MGM Resorts" in credits,
              f"hrefs={hrefs} credits={credits[:80]!r}", errors)
-        page.click("#app .menu-btn:has-text('Exit without playing')")
+        page.click("#app .menu-btn:has-text('Back to the title')")
         page.wait_for_timeout(200)
-        back = page.locator("#app .menu-btn:has-text('Back to the save library')")
-        step("farewell-has-way-back", back.count() == 1, "farewell screen has no way back", errors)
-        back.click()
+        way_in = page.locator("#app .title__links button:has-text('Save library')")
+        step("library-backs-out-to-title", page.locator("#app .title__name").count() == 1 and way_in.count() == 1,
+             "the title did not open from the save library", errors)
+        way_in.click()
         page.wait_for_timeout(200)
-        step("farewell-returns-to-library", "Save Library" in page.inner_text("#app"), "did not return", errors)
+        step("title-returns-to-library", "Save library" in page.inner_text("#app .banner h1"), "did not return", errors)
         page.goto(f"{base}/index.html?guest=1", wait_until="load")
         page.wait_for_function("window.__casinoReady === true")
         page.click("#app .menu-btn:has-text('Casino Guide')")

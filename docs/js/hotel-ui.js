@@ -21,7 +21,7 @@ import { track } from "./achievements.js";
 import { reducedMotion } from "./settings.js";
 import { sfx } from "./sound.js";
 import { buildFrontDesk } from "./ui/hotel-desk.js";
-import { roomDoor, roomScene, storyArt, tvPicture, wayUp, WAY_SPOTS } from "./ui/resort-art.js";
+import { roomDoor, roomScene, shutLift, storyArt, tvPicture, wayUp, WAY_SPOTS } from "./ui/resort-art.js";
 import { announceStories, choices, outcomeNote, paneScreen, priceTag } from "./ui/resort-kit.js";
 import { dishArt, productArt, snackArt } from "./ui/shop-art.js";
 import { scene } from "./ui/draw.js";
@@ -191,6 +191,7 @@ export function buildHotelRenderers(ctx) {
   function closedDoor(title, text) {
     return el("div", { className: "resort" }, [
       heading(title, text), chipLine(),
+      scene(shutLift(), { label: "The elevators", className: "is-wide" }),
       choices([
         { label: "Front desk", note: "Carmen can sort out your key.", run: () => navigateTo("hotel-front-desk") },
         { label: "Hotel lobby", run: () => navigateTo("hotel-lobby") },
@@ -204,7 +205,11 @@ export function buildHotelRenderers(ctx) {
     persist();
     sfx(result.success ? "door" : "error");
     const moveOn = () => (result.done ? enterRoom() : render());
-    if (!result.success || reducedMotion()) { moveOn(); return; }
+    if (!result.success || reducedMotion()) {
+      moveOn();
+      root.querySelector(".outcome")?.scrollIntoView({ block: "nearest" });
+      return;
+    }
     const spot = WAY_SPOTS[from]?.[index];
     const art = root.querySelector(".scene__art");
     art.style.transformOrigin = `${spot.x}% ${spot.y}%`;
@@ -233,13 +238,13 @@ export function buildHotelRenderers(ctx) {
           const ways = beat.choices(hotel());
           const step = hotel().hallwayProgress;
           return [
+            el("p", { className: "scene-text", textContent: beat.text }),
+            outcomeNote(hotel().hallwayNote ? { ok: hotel().hallwayNote.ok, message: hotel().hallwayNote.text } : null, `Your key says ${hotel().wing} tower, floor ${hotel().floor}, room ${hotel().roomNumber}.`),
             scene(wayUp(step, hotel()), {
               label: `Step ${step + 1} of ${HALLWAY_LENGTH}`,
               spots: ways.map((way, i) => ({ num: i + 1, label: way.label, ...WAY_SPOTS[step][i], run: () => takeWay(root, i) })),
             }),
             el("ol", { className: "steps", "aria-label": `Step ${step + 1} of ${HALLWAY_LENGTH}` }, Array.from({ length: HALLWAY_LENGTH }, (_, i) => el("li", { className: i < step ? "is-done" : i === step ? "is-now" : "" }))),
-            el("p", { className: "scene-text", textContent: beat.text }),
-            outcomeNote(hotel().hallwayNote ? { ok: hotel().hallwayNote.ok, message: hotel().hallwayNote.text } : null, `Your key says ${hotel().wing} tower, floor ${hotel().floor}, room ${hotel().roomNumber}.`),
             choices([
               ...ways.map((way, i) => ({ label: way.label, run: () => takeWay(root, i) })),
               { label: "Skip the walk", note: "Use your key and go straight to the door.", run: skipToDoor },
@@ -567,7 +572,7 @@ export function buildHotelRenderers(ctx) {
         const seen = found.includes(story.id);
         return el("li", { className: seen ? "" : "is-hidden" }, [
           el("div", { className: "album__photo", innerHTML: storyArt(i) }),
-          el("h3", { textContent: seen ? story.label : "Not yet" }),
+          seen ? el("h3", { textContent: story.label }) : null,
           el("p", { textContent: seen ? story.narrative : getEventHint(story.id) }),
         ]);
       }));

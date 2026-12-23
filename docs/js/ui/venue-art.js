@@ -35,7 +35,7 @@ const PLACES = [
   [/^strip/, "strip", "strip"],
 ];
 
-export function placeFor(view, data = {}) {
+function placeFor(view, data = {}) {
   if (view === "floor") {
     return { art: FLOOR_ART[data.floor] ?? "casino", sound: "casino" };
   }

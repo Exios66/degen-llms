@@ -20,7 +20,7 @@ Both work on a computer, a tablet or a phone. They share the same saves, so you 
 3. Choose your stakes. **Penny & Low Limit** starts at $1.
 4. Play. The odds button on each game shows what the house keeps.
 5. Press **0** or **Esc** to go back, and **P** for your phone.
-6. To keep your chips, choose **Save Game** in the lobby and pick a slot.
+6. To keep your chips, choose **Save game** in the lobby and pick a slot.
 
 ### Your first visit to the resort walk
 

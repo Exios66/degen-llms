@@ -67,6 +67,10 @@
 .slotmeter--win.is-on b { color: #8df0ad; text-shadow: 0 0 14px rgba(110, 230, 150, 0.6); }
 .slotfree { margin: 8px 2px 0; color: var(--lagoon-300); font-size: 0.92rem; font-weight: 600; }
 
+.slotdeck .wd-broke { flex-wrap: nowrap; justify-content: space-between; gap: 0.6rem; min-height: 48px; padding: 0; font-size: 0.86rem; line-height: 1.25; }
+.slotdeck .wd-broke .btn { flex: none; }
+.betstep[hidden], .slotdeck__keys > div:empty { display: none; }
+
 .slotdeck__keys { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto auto; gap: 8px 12px; margin-top: 10px; }
 .betstep { display: grid; grid-template-columns: 48px minmax(0, 1fr) 48px; align-items: center; border-radius: 12px; background: #0b0507; box-shadow: 0 1px 5px #000 inset; }
 .betstep > div { display: flex; align-items: baseline; justify-content: center; gap: 0.5rem; }
@@ -287,6 +291,7 @@
 .slotfilters__more { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
 .slotfilters__toggle { min-height: 44px; background: rgba(12, 7, 17, 0.92); }
 .slotfilters__count { margin: 0; color: var(--sand); font-size: 0.92rem; }
+.slotfloor__none { display: grid; justify-items: center; gap: 0.4rem; padding: 12vh 1rem; text-align: center; grid-column: 1 / -1; }
 .slotaisle h2 { margin: 1rem 0 0.6rem; color: var(--brass-100); font: 400 1.4rem/1.2 var(--font-display); }
 .slot-machine-card { position: relative; display: grid; grid-column: span var(--span); grid-template-rows: auto auto 1fr; align-content: start; padding: 0; border: 0; background: none; color: var(--cream); font: inherit; text-align: left; cursor: pointer; transition: transform 0.28s var(--ease), filter 0.28s; }
 .slot-machine-card:hover { transform: translateY(-6px); filter: brightness(1.1); }

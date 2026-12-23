@@ -100,6 +100,8 @@ Only `smoke-test-site-bundle.py` needs the network, to fetch esbuild.
 | `test-sports-ui.py` | Sports book, prediction markets, fight night |
 | `smoke-test-site-bundle.py` | The bundled game that visitors receive |
 
+`smoke-test-packages.py` is a build check rather than a browser suite. It builds the Python packages and installs them in a clean place.
+
 ## What runs on every change
 
 GitHub Actions runs `.github/workflows/checks.yml` on pull requests and on pushes to `main`.

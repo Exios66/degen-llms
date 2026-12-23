@@ -24,7 +24,7 @@ Everything starts here. Tap a card, or press its number for the first nine.
 |-------------------|---------------|
 | **Casino floors**, 1 to 8 | Table Games, Slot Machines, Lottery Counter, Sports Book, Trading Floor, Arcade Alley, Racing Pavilion, Equestrian Arena |
 | **Around the resort** | The Hotel, Mandalay Beach, Shops and Dining. **Ride the Strip** joins them once you have ordered a car |
-| **The front desk** | Cashier, Offshore account, Odds Room, Player Stats, Casino Guide, Staff Manifest, Save Game, Leave Casino |
+| **The front desk** | Cashier, Offshore account, Odds room, Player stats, Casino guide, Staff, Save game, Leave the casino |
 
 The bar along the top follows you everywhere. It shows the time in Las Vegas, your rewards tier, your offshore balance and your chips. It also has buttons for the lobby, sound, achievements and options.
 
@@ -86,9 +86,9 @@ A game with a higher minimum of its own keeps it. Tables have no maximum but you
 
 Each casino game has a button that opens its **odds card**: every bet, the chance of winning, what it pays and what the house keeps. The numbers come from the rules the game runs on.
 
-The **Odds Room** in the lobby compares all the games. It also has a bankroll simulator. Choose a game, how much to bring and how much to bet, and see how a few hundred bets might go.
+The **Odds room** in the lobby compares all the games. It also has a bankroll simulator. Choose a game, how much to bring and how much to bet, and see how a few hundred bets might go.
 
-**Player Stats** shows your balance over time, what you have bet and won at each game, and how your results compare with the odds.
+**Player stats** shows your balance over time, what you have bet and won at each game, and how your results compare with the odds.
 
 ### Cashier and offshore account
 
@@ -117,16 +117,16 @@ This page has everything on the casino floor that is not a bet:
 | Your phone, tier and comps | [MGM Rewards](MGM-Rewards) |
 | Luxor, Excalibur, Bellagio and Circa | [Strip Ride](Strip-Ride) |
 
-**Staff Manifest** lets you rename the people who work here and rewrite what they say. **Casino Guide** has 16 short chapters on the rules.
+**Staff** lets you rename the people who work here and rewrite what they say. **Casino guide** has 16 short chapters on the rules.
 
 ### Options and achievements
 
 Press **O** to open them from any screen.
 
 - **Sound:** mute, and separate levels for everything, music, effects and room noise.
-- **Picture:** graphics quality, larger text, full screen and the colour of the felt.
-- **Motion:** reduce motion, and three game speeds.
-- **Play:** strategy hints, and whether to show the odds.
+- **Picture:** graphics quality, reduced motion and larger text.
+- **At the tables:** three game speeds, strategy hints, whether to show the odds, and the colour of the felt.
+- **Full screen**, where the browser allows it.
 
 There are 36 achievements. Options and achievements belong to the browser, so they stay when you change saves.
 
@@ -192,7 +192,7 @@ A gold mark over someone's head means they have a quest. There are 14. The scree
 
 Fourteen people will spot you from across the room, walk over and challenge you to something. Each does it once, and you can say no.
 
-People keep hours. As the day turns they move to other places.
+Nine people keep hours. As the day turns they walk to another spot in the room.
 
 ### Your menu
 

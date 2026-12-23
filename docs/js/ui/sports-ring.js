@@ -331,6 +331,8 @@ export function createRing(host, { home, away, cage }) {
         won.person.pose = "cheer";
         won.person.armL.scale.y = won.person.armR.scale.y = 1;
         fighters.forEach((f) => { f.pinned = false; });
+        // Skipping ahead misses the last punch, but the loser still has to be on the floor.
+        if (frame.stopped) fighters[1 - frame.winner].down = true;
         cheer = 1.6;
         close = 0.5;
       }

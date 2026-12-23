@@ -37,9 +37,31 @@ body.venue-open .rewards-phone-root:not(.is-open) .rewards-phone-fab { visibilit
 .venue.is-arriving .venue__body { animation: venue-arrive 0.45s var(--ease); }
 @keyframes venue-arrive { from { opacity: 0; transform: translateY(14px); } }
 
-/* A drawn stage with its controls beside it */
+/* A place's still, with light and air moving over it */
+.set-photo { display: block; width: 100%; height: 100%; object-fit: cover; user-select: none; }
+.set-air { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.set-air::before { content: ""; position: absolute; inset: 0; mix-blend-mode: screen; background: radial-gradient(ellipse 46% 40% at 50% 22%, rgba(255, 170, 200, 0.2), transparent); animation: set-breathe 5s ease-in-out infinite alternate; }
+.set-air--fire::before { background: radial-gradient(ellipse 50% 44% at 58% 42%, rgba(255, 140, 50, 0.3), transparent); animation: set-flicker 2.3s linear infinite; }
+.set-air--water::before { background: linear-gradient(105deg, transparent 38%, rgba(200, 255, 250, 0.14) 48%, transparent 58%) 0 0 / 260% 100%; animation: set-sweep 9s ease-in-out infinite alternate; }
+.set-air--steam::before { background: radial-gradient(ellipse 60% 34% at 50% 70%, rgba(170, 255, 245, 0.18), transparent); }
+.set-air--stage::before { background: conic-gradient(from 160deg at 50% -8%, transparent 6deg, rgba(255, 232, 180, 0.22) 14deg 24deg, transparent 34deg); transform-origin: 50% -8%; animation: set-sway 8s ease-in-out infinite alternate; }
+.set-air i { position: absolute; left: calc(var(--n) * 13% + 4%); bottom: 34%; width: 6px; height: 6px; border-radius: 50%; background: #ffe9c4; opacity: 0; filter: blur(1px); animation: set-mote calc(9s + var(--n) * 1.1s) linear calc(var(--n) * -2.7s) infinite; }
+.set-air i:nth-child(1) { --n: 0; } .set-air i:nth-child(2) { --n: 4; } .set-air i:nth-child(3) { --n: 2; } .set-air i:nth-child(4) { --n: 6; } .set-air i:nth-child(5) { --n: 1; }
+.set-air i:nth-child(6) { --n: 5; } .set-air i:nth-child(7) { --n: 3; } .set-air i:nth-child(8) { --n: 4.5; } .set-air i:nth-child(9) { --n: 2.5; }
+.set-air--fire i { left: calc(var(--n) * 8% + 32%); bottom: 58%; width: 4px; height: 4px; background: #ffb04a; filter: none; animation-duration: calc(3s + var(--n) * 0.5s); }
+.set-air--water i { bottom: calc(6% + var(--n) * 3.4%); width: 26px; height: 3px; background: #f2fffd; animation-name: set-glint; animation-duration: calc(3.4s + var(--n) * 0.7s); }
+.set-air--steam i { left: calc(var(--n) * 9% + 22%); bottom: 34%; width: 20%; height: 34%; background: radial-gradient(closest-side, rgba(255, 255, 255, 0.42), transparent); filter: blur(6px); animation-name: set-steam; }
+@keyframes set-breathe { from { opacity: 0.35; } to { opacity: 1; } }
+@keyframes set-flicker { 0%, 100% { opacity: 0.7; } 18% { opacity: 1; } 31% { opacity: 0.6; } 52% { opacity: 0.95; } 68% { opacity: 0.55; } 84% { opacity: 0.9; } }
+@keyframes set-sweep { from { background-position: 100% 0; } to { background-position: 0 0; } }
+@keyframes set-sway { from { transform: rotate(-7deg); } to { transform: rotate(7deg); } }
+@keyframes set-mote { 0% { opacity: 0; transform: none; } 20%, 70% { opacity: 0.65; } 100% { opacity: 0; transform: translate(26px, -190px); } }
+@keyframes set-glint { 0%, 100% { opacity: 0; transform: scaleX(0.3); } 50% { opacity: 0.7; transform: scaleX(1.2); } }
+@keyframes set-steam { 0% { opacity: 0; transform: translateY(20%) scale(0.7); } 35% { opacity: 0.8; } 100% { opacity: 0; transform: translate(8%, -85%) scale(1.35); } }
+
+/* A stage with its controls beside it */
 .venue-split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(300px, 380px); align-items: start; gap: 1.2rem; }
-.venue-stage { display: grid; gap: 0.8rem; min-width: 0; }
+.venue-stage { --stage-w: min(100%, calc((var(--overlay-max-h) - 2rem) * 1.5)); display: grid; justify-items: center; gap: 0.8rem; min-width: 0; }
 .venue-side { display: grid; align-content: start; gap: 0.9rem; padding: 1.1rem; border-radius: var(--r-l); background: rgba(16, 9, 24, 0.72); box-shadow: var(--shadow-1); }
 .venue-side > * { margin: 0; }
 .venue-side .btn.big { width: 100%; }
@@ -76,6 +98,8 @@ body.venue-open .rewards-phone-root:not(.is-open) .rewards-phone-fab { visibilit
 }
 @media (prefers-reduced-motion: reduce) {
   .venue.is-arriving .venue__body, .venue__chips-value.is-up, .venue__chips-value.is-down { animation: none; }
+  .set-air i { display: none; }
+  .set-air::before { animation: none; }
 }
 
 /* Dining rooms. The scene and the bill share their base with the bars. */
@@ -83,8 +107,9 @@ body.venue-open .rewards-phone-root:not(.is-open) .rewards-phone-fab { visibilit
 .menu-btn.dining-room { position: relative; display: flex; flex-direction: column; gap: 0.3rem; width: 100%; height: 100%; padding: 0 0 1.1rem; overflow: hidden; border: 1px solid var(--line); border-radius: var(--r-l); background: rgba(16, 9, 24, 0.86); text-align: left; }
 .menu-btn.dining-room:hover, .menu-btn.dining-room:focus-visible { transform: translateY(-3px); border-color: var(--brass); }
 .dining-room > * { margin-inline: 1.1rem; }
-.dining-room .dining-room__art { position: relative; aspect-ratio: 1200 / 640; margin: 0; }
-.dining-room__art svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.dining-room .dining-room__art { display: block; aspect-ratio: 1.9; margin: 0; overflow: hidden; }
+.dining-room__art .set-photo { object-position: 50% 30%; transition: transform 0.6s var(--ease); }
+.menu-btn:hover .set-photo { transform: scale(1.05); }
 .dining-room .dining-room__dish { width: 46%; margin: -19% auto 0.4rem; z-index: 1; }
 .dining-room__dish svg { display: block; width: 100%; height: auto; overflow: visible; }
 .dining-room__name { font: 400 1.5rem/1.2 var(--font-display); }
@@ -93,8 +118,7 @@ body.venue-open .rewards-phone-root:not(.is-open) .rewards-phone-fab { visibilit
 .dining-room__text { flex: 1; color: var(--sand); font-weight: 400; line-height: 1.45; }
 .dining-room__note { color: var(--muted); font-weight: 500; }
 
-.dining-scene__waiter { position: absolute; bottom: 24%; left: 29%; width: 35%; height: auto; translate: -50% 0; }
-.dining-scene__plate { position: absolute; bottom: 5%; left: 50%; width: 35%; translate: -50% 0; }
+.dining-scene__plate { position: absolute; bottom: 7%; left: 50%; width: 35%; translate: -50% 0; }
 .dining-scene__glass { position: absolute; bottom: 16%; left: 70%; width: 12.5%; }
 .dining-serving { position: relative; display: block; width: 100%; padding: 0; border: 0; background: none; color: var(--cream); }
 button.dining-serving:not(:disabled) { cursor: pointer; }
@@ -129,7 +153,8 @@ button.dining-serving:not(:disabled):hover svg { transform: scale(1.04); }
 @container (max-width: 640px) {
   .menu-btn.dining-room { display: grid; grid-template-columns: 40% minmax(0, 1fr); align-content: center; gap: 0.15rem 0.8rem; padding: 0; }
   .dining-room > * { margin-inline: 0 0.8rem; }
-  .dining-room .dining-room__art { grid-row: 1 / 5; min-height: 190px; aspect-ratio: auto; margin: 0; overflow: hidden; }
+  .dining-room .dining-room__art { position: relative; grid-row: 1 / 5; min-height: 190px; aspect-ratio: auto; }
+  .dining-room__art .set-photo { position: absolute; inset: 0; object-position: 22% 50%; }
   .dining-room .dining-room__dish { position: absolute; bottom: 0.7rem; left: 0; width: 38%; margin: 0 1%; }
   .dining-room__name { align-self: end; padding-top: 0.8rem; font-size: 1.3rem; }
   .dining-room__kind, .dining-room__text { font-size: 0.95rem; }
@@ -137,5 +162,6 @@ button.dining-serving:not(:disabled):hover svg { transform: scale(1.04); }
 }
 @media (prefers-reduced-motion: reduce) {
   .dining-serving.is-fresh svg { animation: none; }
-  .dining-serving svg { transition: none; }
+  .dining-serving svg, .menu-btn .set-photo { transition: none; }
+  .menu-btn:hover .set-photo { transform: none; }
 }

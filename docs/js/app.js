@@ -136,7 +136,7 @@ function isInCasinoView() {
 function startCasinoTimeTicker() {
   stopCasinoTimeTicker();
   casinoTimeTicker = window.setInterval(() => {
-    if (isInCasinoView()) hud.sync(session);
+    if (isInCasinoView()) hud.tick();
   }, 15000);
 }
 

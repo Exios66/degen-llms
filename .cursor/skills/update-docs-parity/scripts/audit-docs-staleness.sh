@@ -120,6 +120,10 @@ if [[ -s "$tmp_hits" ]]; then
     if [[ "$line" =~ docs/assets/pr-graph/ ]]; then
       continue
     fi
+    # The renamed walk page keeps its old address as a redirect
+    if [[ "$line" =~ ^docs/resort-walk\.md:[0-9]+:.*pixel-rpg\.html ]]; then
+      continue
+    fi
     printf '%s\n' "$line" >>"$filtered"
   done <"$tmp_hits"
 

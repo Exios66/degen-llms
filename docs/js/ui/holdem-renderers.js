@@ -3,16 +3,14 @@ import { teardownHostedView } from "../activity-teardown.js";
 import { fmtChips } from "../core.js";
 import { takeToTable } from "../holdem/bankroll.js";
 import { HoldemTable } from "../holdem/game.js";
-import { holdemGames, suggestedGame } from "../holdem/stakes.js";
+import { holdemGames, leastToSit, suggestedGame } from "../holdem/stakes.js";
 import { sfx } from "../sound.js";
 import { standing } from "./card-table.js";
 import { buyInPicker, openRankings } from "./holdem-parts.js";
 import { buildHoldemTable } from "./holdem-table.js";
+import { blinds } from "./stakes-ui.js";
 import { dealerSpot, liveScreen, oddsButton } from "./table-kit.js";
 import { brokeNote, tableMinimum } from "./wheel-dice-kit.js";
-
-/** "$25" or "$1K", to fit a small button. */
-const brief = (n) => (n >= 1000 ? `$${n / 1000}K` : `$${n}`);
 
 export function buildHoldemRenderers(ctx) {
   const { el, runtime, pushView, goBack, popToView, persist, showStatus } = ctx;
@@ -47,11 +45,12 @@ export function buildHoldemRenderers(ctx) {
 
   function renderMenu() {
     const { balance } = ctx.session.wallet;
-    const games = holdemGames(runtime.stakeTier?.id ?? null, balance, tableMinimum(ctx, "holdem", runtime.stakeTier));
+    const least = tableMinimum(ctx, "holdem", runtime.stakeTier);
+    const games = holdemGames(runtime.stakeTier?.id ?? null, balance, least);
     const open = games.filter((game) => game.min != null);
     const head = [el("h1", { textContent: "Texas Hold'em" }), ctx.statusBanner(), ctx.chipLine(), dealerSpot(ctx, "holdem")];
     if (!open.length) {
-      return el("div", { className: "panel card-menu" }, [...head, brokeNote(ctx, games[0].smallBlind * 10), el("div", { className: "action-bar" }, [backRow("card-menu__back")])]);
+      return el("div", { className: "panel card-menu" }, [...head, brokeNote(ctx, leastToSit(games[0].bigBlind, least)), el("div", { className: "action-bar" }, [backRow("card-menu__back")])]);
     }
     ctx.recordActivityVisitOnce("holdem");
     persist();
@@ -81,7 +80,7 @@ export function buildHoldemRenderers(ctx) {
       el("div", { className: "card-menu__more" }, [
         oddsButton("holdem"), el("button", { type: "button", className: "odds-note", textContent: "Hand rankings", onclick: openRankings }),
       ]),
-      pick("Blinds", games.map((g) => ({ value: g.bigBlind, text: `${brief(g.smallBlind)}/${brief(g.bigBlind)}`, disabled: g.min == null })), () => game.bigBlind, (value) => {
+      pick("Blinds", games.map((g) => ({ value: g.bigBlind, text: blinds(g), disabled: g.min == null })), () => game.bigBlind, (value) => {
         game = games.find((g) => g.bigBlind === value);
         setup.bigBlind = value;
         showPicker();

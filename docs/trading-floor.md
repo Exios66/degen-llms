@@ -34,7 +34,7 @@ One tick is five minutes on the floor's clock and passes every 0.7 seconds. A tr
 | **Positions** | What each one pays if you close it now |
 | **Trades** | Everything you opened and closed |
 
-Chips set the size of an order, which buys as many contracts as it can. Keys: B to buy, N to run to the bell, C to close the first position. The smallest trade is 25 chips, or your stake tier's minimum.
+Chips set the size of an order, which buys as many contracts as it can. Keys: B to buy, N to run to the bell, E to run to the next expiry, C to close the first position. The smallest trade is 25 chips, or your stake tier's minimum.
 
 Open positions stay in your save when you leave the floor.
 
@@ -47,8 +47,8 @@ A booth in the convention center opens the same screen. See [The Resort Walk](re
 | Trade | Edge |
 |-------|------|
 | Option, held to expiry | About 2.1% to 2.4% of the premium |
-| Future on a share or commodity, held to expiry | 0.5% of the margin |
-| Future on a share or commodity, closed early | 1.0% of the margin |
+| Future, held to expiry | 0.5% of the margin |
+| Future, closed early | 1.0% of the margin |
 
 The odds card in the game shows these for the symbol on your screen. See [RNG and Fairness](rng.md).
 

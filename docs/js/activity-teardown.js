@@ -1,4 +1,4 @@
-/** Shared leave/settle cleanup for hosted casino screens (web terminal + RPG host). */
+/** Shared leave/settle cleanup for hosted casino screens (the casino and the resort walk). */
 import { refundSportsbookOpen } from "./pendingRefunds.js";
 import { takeDownAll } from "./craps.js";
 import { settlePendingLottery } from "./lottery.js";

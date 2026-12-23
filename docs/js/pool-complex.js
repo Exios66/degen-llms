@@ -351,8 +351,7 @@ export function cabanaToday(session) {
   return day !== null && day === getWorldCycleState(session).dayIndex;
 }
 
-/** @returns {PoolResult} */
-/** @param {{ free?: boolean }} [opts] free when the club pays */
+/** @param {{ free?: boolean }} [opts] free when the club pays @returns {PoolResult} */
 export function bookCabana(session, { free = false } = {}) {
   const pc = ensurePoolComplex(session);
   const visited = visitZone(session, "cabanas");

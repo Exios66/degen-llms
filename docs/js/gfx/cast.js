@@ -66,7 +66,7 @@ export const CAST = {
   clerk_carmen: p("concierge", 0x23324a, "medium", "black", "long", { accent: GOLD }),
   concierge_cleo: p("concierge", 0x15606a, "brown", "black", "bun", { accent: GOLD }),
   club_hostess_viva: p("gown", 0xe0409a, "light", "black", "long", { accent: 0xffffff }),
-  club_bottle_blair: p("cocktail", 0x14121c, "medium", "blonde", "ponytail", { accent: 0xe0409a, pose: "serve" }),
+  club_bottle_blair: p("cocktail", 0x14121c, "medium", "blonde", "long", { accent: 0xe0409a, pose: "serve" }),
   club_security_sasha: p("security", 0x14121c, "deep", "black", "buzz", { glasses: "shades", height: 1.12, build: 1.18, pose: "guard" }),
   housekeeper_hana: p("polo", 0x8fb8b0, "light", "black", "bun"),
   hotel_room_door: { object: true },

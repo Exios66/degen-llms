@@ -378,7 +378,7 @@ def session_from_dict(data: dict) -> PlayerSession:
         raise SaveFormatError("Save data must be an object")
     if _looks_like_browser_save(data):
         raise BrowserSaveError(
-            "This looks like a browser save (web terminal / pixel RPG). Browser saves live in "
+            "This looks like a browser save (the casino or the resort walk). Browser saves live in "
             "localStorage and CLI saves are files; the two are separate and cannot be loaded "
             "into each other."
         )

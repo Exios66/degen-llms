@@ -14,7 +14,7 @@
 .scene__art svg { display: block; width: 100%; height: 100%; }
 .scene__art.is-leaving { transform: scale(2.3); opacity: 0.15; }
 .scene__spot {
-  position: absolute; z-index: 3; display: grid; min-height: 44px; place-content: center; max-width: 230px; padding: 0.35rem 1rem 0.35rem 2rem; translate: -50% -50%;
+  position: absolute; z-index: 3; display: grid; width: max-content; min-height: 44px; place-content: center; max-width: 230px; padding: 0.35rem 1rem 0.35rem 2rem; translate: -50% -50%;
   border: 1px solid rgba(255, 217, 138, 0.55); border-radius: 999px; background: rgba(24, 12, 34, 0.84); color: var(--brass-100); font-size: 0.94rem; font-weight: 650; line-height: 1.15; cursor: pointer;
   transition: background 0.16s, transform 0.2s var(--spring);
 }
@@ -22,6 +22,7 @@
 .scene__spot:hover, .scene__spot:focus-visible { background: #55321d; transform: scale(1.05); }
 .scene__spot b { display: none; }
 .scene-text { font: 400 1.25rem/1.35 var(--font-display); color: var(--brass-100); }
+.scene.is-wide { aspect-ratio: 1200 / 490; }
 .steps { display: flex; justify-content: center; gap: 0.6rem; padding: 0; list-style: none; }
 .steps li { width: 34px; height: 6px; border-radius: 3px; background: rgba(255, 233, 196, 0.18); }
 .steps .is-done { background: var(--brass-700); }
@@ -35,6 +36,9 @@
 .choices .menu-btn:hover .choice__note { color: var(--sand); }
 
 .outcome { padding: 0.8rem 1.1rem; border-radius: var(--r-m); background: rgba(52, 195, 191, 0.13); color: #d9f7f2; }
+.outcome { scroll-margin-top: calc(var(--hud-h) + 1rem); }
+.outcome + .scene { margin-top: 1rem; }
+@media (max-height: 520px) { .scene:not(.desk, .spa-stage) { width: min(100%, calc((var(--app-vh, 100dvh) - var(--hud-h) - 1rem) * 2.07)); margin-inline: auto; } .scene__spot { max-width: 180px; font-size: 0.86rem; } }
 .outcome strong { display: block; font: 400 1.2rem/1.25 var(--font-display); color: var(--lagoon-300); }
 .outcome p { margin: 0; }
 .outcome.is-no { background: rgba(255, 110, 95, 0.16); color: #ffd3cd; }
@@ -192,8 +196,9 @@ p.outcome.is-idle { max-width: none; background: var(--inset); color: var(--sand
 .album__photo svg { display: block; width: 100%; height: 100%; }
 .album h3 { margin: 0.7rem 0 0.2rem; font-size: 1.2rem; }
 .album p { margin: 0; font-size: 0.92rem; }
-.album .is-hidden { background: rgba(255, 250, 240, 0.12); color: var(--sand); box-shadow: none; }
-.album .is-hidden .album__photo { opacity: 0.28; filter: grayscale(1); }
+.album .is-hidden { background: rgba(255, 233, 196, 0.08); color: var(--sand); box-shadow: 0 0 0 1px var(--line) inset; }
+.album .is-hidden .album__photo { opacity: 0.4; filter: grayscale(1) sepia(1) hue-rotate(230deg) brightness(0.8); }
+.album .is-hidden p { padding-top: 0.6rem; }
 
 .guest-book { display: grid; grid-template-columns: 1fr 1fr; min-height: 420px; padding: 14px; border-radius: 14px; background: #6b2f22; box-shadow: var(--shadow-2), 0 0 0 2px #40170f inset; }
 .guest-book__page { min-width: 0; padding: 1.6rem 1.7rem; background: linear-gradient(90deg, #e9d8ba, #fbf1dc 14%, #fbf1dc 90%, #efe0c4); color: #35202c; }
@@ -527,6 +532,8 @@ p.outcome.is-idle { max-width: none; background: var(--inset); color: var(--sand
   /* No room for names on a small picture: the spots show the numbers from the list below. */
   .scene__spot:has(b) { width: 44px; padding: 0; border: 0; background: none; }
   .scene__spot:has(b)::before { left: 6px; top: 6px; width: 32px; height: 32px; margin: 0; border: 2px solid var(--brass-300); background: rgba(24, 12, 34, 0.88); box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5); }
+  .resort:has(.scene__spot b) .choices .menu-btn:not(.back) > .num { display: grid; }
+  .resort:has(.scene__spot b) .choices .menu-btn:not(.back):has(> .num) { padding-left: 3.1rem; }
   .scene__spot b { position: relative; display: block; color: var(--brass-100); font-size: 0.95rem; }
   .scene__spot b + span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 }

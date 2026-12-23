@@ -29,7 +29,7 @@
 | `Architecture.md` | `docs/architecture.md` |
 | `Developer-Guide.md` | `docs/adding-activities.md` + `docs/testing.md` + deploy sections |
 | `RNG-and-Fairness.md` | `docs/rng.md` |
-| `Screenshots-Gallery.md` | Wiki-only (images under `wiki/images/`) |
+| `Screenshots-Gallery.md` | Wiki-only (pictures from `docs/assets/screenshots/`) |
 | `_Sidebar.md` / `_Footer.md` | Wiki chrome — keep in sync with topic set |
 
 ## Floor catalog (canonical)

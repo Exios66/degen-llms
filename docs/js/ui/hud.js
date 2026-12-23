@@ -37,7 +37,10 @@ export function createHud(root, { onHome, onBank, onTier, onMenu }) {
   onSettingChange(paintMute);
 
   let last = null;
+  const tick = () => { clock.textContent = VEGAS.format(new Date()); };
   return {
+    /** Move the clock on and nothing else: a table may be holding a result back. */
+    tick,
     show(visible) {
       root.hidden = !visible;
       document.documentElement.style.setProperty("--hud-h", visible ? "60px" : "0px");
@@ -54,7 +57,7 @@ export function createHud(root, { onHome, onBank, onTier, onMenu }) {
       } else if (last == null) amount.textContent = fmtChips(balance);
       last = balance;
       name.textContent = casinoDisplayName(session);
-      clock.textContent = VEGAS.format(new Date());
+      tick();
       const account = ensureBank(session);
       bank.innerHTML = `<span style="width:18px;height:18px">${iconSvg("bank")}</span>${fmtChips(account.balance)}`;
       bank.setAttribute("aria-label", `${account.accountName}: ${fmtChips(account.balance)}`);

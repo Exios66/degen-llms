@@ -58,8 +58,8 @@ RPG_PAGES_URL = "https://exios66.github.io/degen-llms/rpg/"
 
 
 def run_rpg_link(session: PlayerSession, ui: TerminalUI) -> None:
-    ui.banner("Explore Resort (RPG)")
-    ui.print("The pixel RPG open world runs in your web browser.")
+    ui.banner("Walk the resort in 3D")
+    ui.print("The resort walk runs in your web browser.")
     ui.print(f"\n  {RPG_PAGES_URL}")
     ui.dim(
         "Browser saves live in localStorage and are separate from CLI save files — "
@@ -538,7 +538,7 @@ def run_hub(
         elif label == "MGM Rewards":
             run_rewards_phone(session, ui)
             _autosave(session, library)
-        elif label == "Explore Resort (RPG)":
+        elif label == "Walk the resort in 3D":
             run_rpg_link(session, ui)
         elif label == "Casino Guide":
             run_help(ui)

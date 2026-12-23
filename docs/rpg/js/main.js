@@ -33,6 +33,7 @@ import { TouchControls, prefersTouchControls } from "./systems/TouchControls.js"
 import { watchOverlayFocus } from "./systems/OverlayFocus.js";
 import { RewardsPhone } from "../../js/RewardsPhone.js";
 import { syncRewardsFlags } from "../../js/rewards.js";
+import { applyPromotedTierRoomUpgrade } from "../../js/hotel.js";
 import { enterZone, ensurePoolComplex } from "../../js/pool-complex.js";
 import { startCasinoClock } from "../../js/casino-time.js";
 import { syncContactIntros } from "../../js/phone-contacts.js";
@@ -130,7 +131,7 @@ function closeHooks() {
       drawHud();
       rewardsPhone?.sync();
     },
-    // Leaving a pit game down can earn the same comp the web terminal pays.
+    // Leaving a pit game down can earn the same comp the casino pays.
     onPitBossComp: (comp) => {
       dialogue.showSystemMessage?.(comp.line, { speaker: "Pit Boss", durationMs: 3200 });
       rewardsPhone?.tracker.pushNotification("Pit Boss", comp.line);
@@ -227,6 +228,13 @@ async function startOverworld(activeSession) {
 
   rewardsPhone = new RewardsPhone(rewardsRoot, session, {
     onPersist: () => persistAll(),
+    onTierPromoted: (tierId) => {
+      track("tier", { tier: tierId });
+      const result = applyPromotedTierRoomUpgrade(session, tierId, rewardsPhone?.tracker);
+      if (!result?.ok) return;
+      rewardsPhone?.tracker.pushNotification("Room Upgraded", result.message);
+      persistAll();
+    },
   });
   rewardsPhone.sync();
   applyIntoxicationEffects(session);

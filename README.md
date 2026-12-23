@@ -93,7 +93,7 @@ The [wiki gallery](https://github.com/Exios66/degen-llms/wiki/Screenshots-Galler
 - **Playable by most people, on most machines.** Graphics quality adjusts from integrated graphics up. Without WebGL the walk becomes a flat map with every room, door and guest still there. Reduced motion, text size, game speed and volume are in the options, and the menus and tables can be played from the keyboard.
 - **No runtime dependencies.** The CLI uses the Python standard library. The browser games are plain HTML, CSS and JavaScript with no framework. three.js and the fonts are in the repository, so nothing loads from a CDN.
 
-The code is about 19,000 lines of Python, 70,000 lines of browser JavaScript and 4,000 lines of CSS. More than 750 pytest tests, over 20 Node suites and a set of Playwright suites check it.
+The code is about 19,000 lines of Python, 70,000 lines of browser JavaScript and 5,000 lines of CSS. More than 750 pytest tests, over 20 Node suites and a set of Playwright suites check it.
 
 ## The casino
 
@@ -130,7 +130,7 @@ A cashier, an offshore bank account, a Casino Guide and 36 achievements round ou
 The walk is the same resort and the same save, seen from inside. You make a guest, step off the Strip and explore.
 
 - **33 rooms**: the sidewalk out front, valet and registration, two casino floors, the sports book, the High Limit Salon, shops, bars, the hotel tower and your own room, the beach, Shark Reef, a concert hall and the staff corridor.
-- **78 people to talk to, 14 quests and 22 secrets.** Other guests fill the rooms and go about their evening.
+- **71 people to talk to, 14 quests and 22 secrets.** Other guests fill the rooms and go about their evening.
 - **Four guest types**, each with a real perk: Weekend Warrior, High Roller, Convention Goer and Local. You can change your look later.
 - **Things to do that exist only here**: play drums at the House of Blues, or drive a fare down the boulevard in Strip Drive.
 - **A map** that shows where you have been, how rooms connect and where your next quest step is. You can travel from it to rooms you know.

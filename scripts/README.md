@@ -61,6 +61,8 @@ The generators are deterministic: edit the generator, rerun it, and commit the r
 | Script | Purpose |
 |--------|---------|
 | `capture-venue-art.cjs` | Takes the stills in `docs/assets/venues/` from the 3D rooms, using the camera positions in `venue-shots.json`. Needs a local server and the Playwright npm package |
+| `capture-venue-sets.cjs` | Takes the close-up scenes and cut-outs in `docs/assets/venues/sets/`: bars, dining rooms, the pool deck, the club and the reef. The scenes are built in `venue-sets.js`. Same needs as above |
+| `capture-share-images.cjs` | Makes the link preview pictures and app icons in `docs/assets/social/`. Same needs as above |
 | `vendor/build-three.sh` | Rebuilds `docs/vendor/three.bundle.js` from the pinned three.js release and the exports listed in `vendor/three-entry.js` |
 
 ## Local tooling

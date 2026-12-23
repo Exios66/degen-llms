@@ -787,7 +787,7 @@ def main() -> int:
                 page.goto(f"{base}/index.html?guest=1&chips=250000&view={view}", wait_until="load")
                 page.wait_for_function("window.__casinoReady === true", timeout=15000)
                 body = page.inner_text("#app")
-                if "WRONG FLOOR" in body:
+                if "Wrong floor" in body:
                     failures.append(f"{view}: rendered 404 screen")
                 if len(body.strip()) < 20:
                     failures.append(f"{view}: rendered empty screen")
@@ -838,11 +838,11 @@ def main() -> int:
                 text = page.evaluate(VISIBLE_OVERLAY_TEXT)
                 # Gambling encounters open on the shared stake picker. Taking a
                 # tier is what proves the screen behind the gate renders too.
-                if "Stake Tier" in text:
+                if "Choose your stakes" in text:
                     page.click("#terminal-overlay .menu-list li:nth-child(1) .menu-btn")
                     page.wait_for_timeout(400)
                     text = page.evaluate(VISIBLE_OVERLAY_TEXT)
-                    if "Stake Tier" in text:
+                    if "Choose your stakes" in text:
                         failures.append(f"rpg encounter {encounter}: stuck on the stake picker")
                 if len(text.strip()) < 10:
                     completed = page.evaluate("""async () => Promise.race([

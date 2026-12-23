@@ -4,10 +4,13 @@
  * animals. Built from the same props and people as the 3D walk and photographed
  * by capture-venue-sets.cjs, which serves this file to the page.
  */
-import { Vector3 } from "/vendor/three.bundle.js";
-import { PAL, SHARED, defineProp, loadKitFonts } from "/js/gfx/kit.js";
+import {
+  ACESFilmicToneMapping, BufferGeometry, DirectionalLight, Float32BufferAttribute, HemisphereLight, PerspectiveCamera, SRGBColorSpace, Scene, Vector3, WebGLRenderer,
+} from "/vendor/three.bundle.js";
+import { PAL, SHARED, defineProp, getProp, instanceProp, loadKitFonts } from "/js/gfx/kit.js";
 import { CAST, castForNpc } from "/js/gfx/cast.js";
 import { randomGuest } from "/js/gfx/looks.js";
+import { Person } from "/js/gfx/people.js";
 import { buildMapLayersForId, getMapDefinition, getNpcsForMap, installWorld } from "/rpg/js/systems/MapData.js";
 import { loadWorld } from "/rpg/js/systems/MapLoader.js";
 import { TILE } from "/rpg/js/systems/MapTiles.js";
@@ -171,6 +174,89 @@ defineProp("magicTrick", (p) => {
   });
 }, {});
 
+/** A planted bank with lamps, closing off the far side of the water. */
+defineProp("gardenShore", (p) => {
+  p.sphere(1, { scale: [26, 1.1, 2.4], to: HALF, color: 0x3a2a2c, grad: 0x7a5a44, mat: "matte", seg: 40 });
+  for (let i = 0; i < 90; i += 1) {
+    const x = (i - 45) * 0.42; const s = 0.55 + p.rand() * 0.5;
+    p.sphere(s, { at: [x, 0.75 + p.rand() * 0.25, 1.1 + p.rand() * 0.5], scale: [1, 0.78, 0.8], color: [0x1f5a3a, 0x2a6e44, 0x1a4c3c][i % 3], grad: 0x4a9a58, mat: "matte", seg: 10 });
+    if (i % 5 === 2) { p.sphere(0.11, { at: [x, 0.42, 2.25], color: 0xffd08a, mat: "glow", boost: 1.7, seg: 8 }); p.halo({ at: [x, 0.45, 2.4], color: 0xffb060, size: 1, alpha: 0.3 }); }
+  }
+}, {});
+
+/** Banknotes turning in the air over the stage. */
+defineProp("notesFalling", (p) => {
+  p.shadow = false;
+  for (let i = 0; i < 46; i += 1) p.group({ at: [(p.rand() - 0.5) * 6.4, 0.3 + p.rand() * 3, (p.rand() - 0.3) * 2.4], rot: [p.rand() * 3, p.rand() * 3, p.rand() * 3] }, () => {
+    p.box(0.34, 0.15, 0.006, { color: 0x4f9a62, mat: "satin", bevel: 0 }); p.box(0.3, 0.115, 0.009, { color: 0xbfe0b4, mat: "satin", bevel: 0 }); p.box(0.1, 0.085, 0.012, { color: 0x4f9a62, mat: "satin", bevel: 0 });
+  });
+}, {});
+
+/** A breaking wave seen head on: hollow face, thrown lip and a crown of foam. */
+defineProp("breaker", (p, { w = 9 }) => {
+  const profile = [[0, 0.62], [0.1, 0.3], [0.3, 0.14], [0.55, 0.06], [0.78, 0.1], [0.94, 0.26], [1, 0.46], [0.96, 0.62], [0.88, 0.7]];
+  const cols = 90; const rows = 28; const position = []; const index = [];
+  const rise = (u) => Math.max(0, Math.sin(Math.PI * u)) ** 0.55 * (0.86 + 0.1 * Math.sin(u * 17) + 0.05 * Math.sin(u * 31 + 1));
+  const point = (u, v) => {
+    const f = v * (profile.length - 1); const i = Math.min(profile.length - 2, Math.floor(f)); const k = f - i; const e = k * k * (3 - 2 * k);
+    const h = rise(u);
+    return [(u - 0.5) * w, (profile[i][0] + (profile[i + 1][0] - profile[i][0]) * e) * h * 1.5, (profile[i][1] + (profile[i + 1][1] - profile[i][1]) * k) * (0.5 + h) * 1.3];
+  };
+  for (let c = 0; c <= cols; c += 1) for (let q = 0; q <= rows; q += 1) position.push(...point(c / cols, q / rows));
+  for (let c = 0; c < cols; c += 1) for (let q = 0; q < rows; q += 1) { const a = c * (rows + 1) + q; const b = a + rows + 1; index.push(a, b, a + 1, b, b + 1, a + 1); }
+  const face = new BufferGeometry(); face.setAttribute("position", new Float32BufferAttribute(position, 3)); face.setIndex(index); face.computeVertexNormals();
+  p.add(face, { color: 0x0f86a8, grad: 0x7af0e4, mat: "gloss" });
+  for (let i = 0; i < 34; i += 1) {
+    const u = 0.08 + p.rand() * 0.72; const v = 0.12 + p.rand() * 0.62; const reach = 0.05 + p.rand() * 0.11;
+    p.tube(Array.from({ length: 6 }, (_, k) => { const [x, y, z] = point(u + (k / 5) * reach, v + Math.sin(k * 0.8 + i) * 0.025 + k * 0.012); return [x, y, z + 0.012]; }), 0.006 + p.rand() * 0.012, { color: 0xeafffa, mat: "matte", seg: 5 });
+  }
+  for (let i = 0; i < 230; i += 1) {
+    const u = 0.02 + p.rand() * 0.96; const [x, y, z] = point(u, 0.86 + p.rand() * 0.14); const s = (0.05 + p.rand() * 0.11) * (0.5 + rise(u) * 0.7);
+    p.sphere(s, { at: [x, y + (p.rand() - 0.35) * 0.14, z + (p.rand() - 0.4) * 0.14], color: 0xffffff, mat: "matte", seg: 18 });
+  }
+  for (let i = 0; i < 40; i += 1) { const u = 0.08 + p.rand() * 0.84; const [x, y, z] = point(u, 1); p.sphere(0.018 + p.rand() * 0.03, { at: [x, y + 0.1 + p.rand() * 0.4, z + p.rand() * 0.2], color: 0xffffff, mat: "satin", seg: 7 }); }
+  for (let i = 0; i < 90; i += 1) { const u = 0.02 + p.rand() * 0.96; const [x, , z] = point(u, 0); p.sphere(0.07 + p.rand() * 0.09, { at: [x, 0.02, z + p.rand() * 0.12], scale: [1.5, 0.55, 1], color: 0xe4fbf8, mat: "satin", seg: 9 }); }
+}, {});
+
+/** A striped hoop for the ring toss. */
+defineProp("tossRing", (p, { c = 0xffc83a }) => {
+  p.torus(0.42, 0.075, { rot: [HALF, 0, 0], color: c, mat: "gloss", seg: 44, tubeSeg: 14 });
+  for (let i = 0; i < 6; i += 1) p.torus(0.42, 0.077, { rot: [HALF, 0, i * TAU / 6], arc: 0.4, color: 0xfffaf0, mat: "gloss", seg: 8, tubeSeg: 14 });
+}, {});
+
+/** A green sea turtle, nose along +Z, with a plated shell. */
+defineProp("seaTurtle", (p) => {
+  const skin = { color: 0x7d9a56, grad: 0xa9c47a, mat: "satin" };
+  p.sphere(0.5, { scale: [0.88, 0.4, 1.08], color: 0x4a3a1c, grad: 0x9a7a38, mat: "gloss", seg: 30 }); p.sphere(0.49, { at: [0, -0.05, 0], scale: [0.88, 0.24, 1.06], color: 0xf0dfae, mat: "satin", seg: 26 });
+  const plate = (x, z, r) => { const y = 0.2 * Math.sqrt(Math.max(0, 1 - (x / 0.44) ** 2 - (z / 0.54) ** 2)); p.sphere(r, { at: [x, y - 0.012, z], scale: [1, 0.3, 1.1], color: 0x6d7a30, grad: 0xb8a04a, mat: "gloss", seg: 6 }); };
+  for (const z of [-0.36, -0.13, 0.12, 0.35]) plate(0, z, 0.115);
+  p.mirror((s) => {
+    for (const [x, z] of [[0.21, -0.27], [0.24, -0.01], [0.21, 0.24]]) plate(s * x, z, 0.115);
+    p.extrude(s > 0 ? [[0, 0.1], [0.34, 0.16], [0.72, -0.16], [0.78, -0.34], [0.5, -0.24], [0.2, -0.12], [0, -0.1]] : [[0, 0.1], [0, -0.1], [-0.2, -0.12], [-0.5, -0.24], [-0.78, -0.34], [-0.72, -0.16], [-0.34, 0.16]], 0.05, { at: [s * 0.3, -0.03, 0.34], rot: [HALF, s * 0.2, 0], ...skin, bevel: 0.02 });
+    p.sphere(0.2, { at: [s * 0.3, -0.05, -0.5], rot: [0, s * -0.6, 0], scale: [0.65, 0.16, 1.1], ...skin, seg: 14 }); p.sphere(0.034, { at: [s * 0.11, 0.07, 0.75], color: 0x0c0a10, mat: "gloss", seg: 12 });
+  });
+  p.sphere(0.155, { at: [0, 0.03, 0.68], scale: [0.9, 0.85, 1.25], ...skin, seg: 20 });
+}, {});
+
+/** A largetooth sawfish, nose along +Z: a flattened body, wide fins and the long toothed snout. */
+defineProp("sawfish", (p) => {
+  const c = 0x9a8a70; const body = [[0.001, -1.2], [0.05, -1.1], [0.14, -0.6], [0.24, -0.1], [0.26, 0.2], [0.2, 0.5], [0.08, 0.66], [0.001, 0.68]];
+  p.lathe(body, { rot: [HALF, 0, 0], scale: [1.15, 1, 0.75], color: c, mat: "satin", seg: 20 }); p.lathe(body.map(([r, y]) => [r * 0.93, y * 0.97]), { at: [0, -0.035, 0], rot: [HALF, 0, 0], scale: [1.15, 1, 0.75], color: 0xe4dac4, mat: "satin", seg: 18 });
+  const fin = (pts, o) => p.extrude(pts, 0.03, { color: 0x857660, mat: "satin", bevel: 0.008, ...o });
+  fin([[0.16, 0], [-0.16, 0], [-0.26, 0.3], [-0.14, 0.28]], { at: [0, 0.13, 0], rot: [0, -HALF, 0] }); fin([[0.12, 0], [-0.12, 0], [-0.2, 0.22], [-0.11, 0.21]], { at: [0, 0.07, -0.62], rot: [0, -HALF, 0] });
+  fin([[0.08, 0.02], [0.02, -0.03], [-0.16, -0.18], [-0.1, -0.02], [-0.24, 0.34], [-0.12, 0.28]], { at: [0, 0, -1.1], rot: [0, -HALF, 0] });
+  p.mirror((s) => { p.extrude(s > 0 ? [[0, 0.3], [0, -0.22], [0.42, -0.2]] : [[0, 0.3], [-0.42, -0.2], [0, -0.22]], 0.03, { at: [s * 0.2, -0.05, 0.3], rot: [HALF, 0, 0], color: 0x857660, mat: "satin", bevel: 0.008 }); p.sphere(0.03, { at: [s * 0.13, 0.1, 0.5], color: 0x0c0a10, mat: "gloss", seg: 10 }); for (let i = 0; i < 11; i += 1) p.cone(0.012, 0.07, { at: [s * 0.095, -0.02, 0.72 + i * 0.065], rot: [0, 0, s * -HALF], color: 0xfff4dc, seg: 5 }); });
+  p.box(0.13, 0.035, 0.86, { at: [0, -0.02, 1.05], color: 0xc8b48c, mat: "satin", bevel: 0.015 });
+}, {});
+
+/** A Pacific sea nettle: ribbed amber bell over ruffled arms and long threads. */
+defineProp("seaNettle", (p) => {
+  p.sphere(0.5, { to: HALF, scale: [1, 0.86, 1], color: 0xe0641c, grad: 0xffc06a, mat: "gloss", seg: 30 }); p.sphere(0.47, { to: HALF, scale: [1, 0.5, 1], color: 0x8a2c14, mat: "satin", seg: 24 });
+  for (let i = 0; i < 16; i += 1) { const a = i * TAU / 16; p.tube([[0, 0.432, 0], [Math.cos(a) * 0.3, 0.35, Math.sin(a) * 0.3], [Math.cos(a) * 0.5, 0.02, Math.sin(a) * 0.5]], 0.013, { color: 0xa83c14, steps: 10, seg: 5 }); p.sphere(0.07, { at: [Math.cos(a) * 0.47, 0, Math.sin(a) * 0.47], scale: [1, 0.7, 1], color: 0xf28a3a, mat: "gloss", seg: 9 }); }
+  for (let i = 0; i < 4; i += 1) { const a = i * HALF + 0.4; for (let k = 0; k < 13; k += 1) p.sphere(0.1 - k * 0.005, { at: [Math.cos(a) * 0.13 + Math.sin(k * 1.1 + i) * 0.07, -0.05 - k * 0.095, Math.sin(a) * 0.13 + Math.cos(k * 1.3 + i) * 0.05], scale: [1, 0.72, 0.8], color: 0xffd9b4, grad: 0xfff2e0, mat: "satin", seg: 8 }); }
+  for (let i = 0; i < 12; i += 1) { const a = i * TAU / 12; const x = Math.cos(a) * 0.44; const z = Math.sin(a) * 0.44; p.tube(Array.from({ length: 7 }, (_, k) => [x + Math.sin(k * 1.1 + i) * 0.07 * k * 0.4, -k * 0.27, z]), 0.011, { color: 0xc8501c, steps: 18, seg: 5 }); }
+}, {});
+
 /** A card table lit from above for the small games. */
 defineProp("ledgerDesk", (p) => {
   p.box(3.4, 0.08, 1.7, { at: [0, 0.76, 0], color: 0x4a2414, mat: "gloss", bevel: 0.03 });
@@ -228,6 +314,7 @@ function table({ theme, props, waiter, cloth, band, wood, floor = INDOOR_FLOOR, 
 
 const CLUB = { room: "gentlemans_club", crowd: false, camera: { eye: [15, 1.9, 12.2], at: [15, 1.72, 5.2], fov: 32 }, without: ["micStand", "ledgerRunway"] };
 const onStage = (cast, x, z, extra = {}) => person(cast, { x, z, y: 0.5, ...extra });
+const PIANIST = guest("pianist", "formal", 13.8, 6.4, { y: 0.5, facing: -1.2, pose: "play", wear: { outfit: "tux", color: 0x14121c, hat: null } });
 
 export const SETS = {
   "bar-eyecandy": bar({
@@ -237,8 +324,8 @@ export const SETS = {
     props: [{ p: "poolSpeakers", v: { c: 0xff4fa8, tall: true }, at: [9.9, 5] }, { p: "poolSpeakers", v: { c: 0x34e0d8, tall: true }, at: [20.1, 5] }],
   }),
   "bar-big_chill": bar({
-    theme: { cove: 0x7de8f0, key: { color: 0xe8f6ff, intensity: 1.3 }, ambient: { sky: 0xc0f0ff, ground: 0x205a70, intensity: 1 } }, back: { c: 0x1a5a72, glow: 0x9af0f0, glow2: 0x1a7a9a, neon: 0xffd34f, neon2: 0xeafcff },
-    counter: { c: 0xf0f8fa, c2: 0x5ac8d8, glow: 0x7af0ff, top: 0x2a5a6a }, sign: { text: "Big Chill", color: 0x5ae0ff }, lamps: { c: 0xf0faff, shade: 0xf4f8fa },
+    theme: { cove: 0x7de8f0, key: { color: 0xe8f6ff, intensity: 0.9 }, ambient: { sky: 0xa8e4ff, ground: 0x205a70, intensity: 0.6 } }, back: { c: 0x12485e, glow: 0x5ad0e0, glow2: 0x145a78, neon: 0xffd34f, neon2: 0x9aeaff, light: 1.6 },
+    counter: { c: 0xd8eef2, c2: 0x3aa8c0, glow: 0x5ad8f0, top: 0x1c4452 }, sign: { text: "Big Chill", color: 0x5ae0ff }, lamps: { c: 0xf0faff, shade: 0xf4f8fa },
     keeper: { cast: "strip_vendor_viv" }, props: [{ p: "slushWall", at: [17.2, 4.62] }],
   }),
   "bar-rhythm_riiffs": bar({
@@ -271,14 +358,14 @@ export const SETS = {
     back: null, lamps: null, counter: { c: 0x1f8a90, c2: 0xf0e0c0, trim: PAL.gold, top: 0x6a4024, glow: 0xffb45a }, sign: null,
     keeper: { cast: "cocktail_cora", look: { outfit: "aloha", color: 0x1f8a90 } },
     props: [
-      { p: "lowBackbar", v: { w: 5.4, c: 0x7a4a26 }, at: [15, 4.9] }, { p: "thatchFringe", v: { w: 9 }, at: [15, 6.2], y: 2.62 }, { p: "resortFacade", at: [24, -34], y: -0.5 },
+      { p: "lowBackbar", v: { w: 5.4, c: 0x7a4a26 }, at: [15, 4.9] }, { p: "thatchFringe", v: { w: 9 }, at: [15, 6.2], y: 2.62 }, { p: "resortFacade", at: [15, -34], y: -0.5 },
       { p: "palm", v: { h: 4 }, at: [10.6, 3.4] }, { p: "palm", v: { h: 4.4 }, at: [19.6, 3.2], r: 120 }, { p: "palm", v: { h: 4.6 }, at: [21.8, 2.4], r: 60 }, { p: "stripParasol", at: [8.6, 2.8] }, { p: "poolFloat", v: { kind: "flamingo" }, at: [17.2, 1.4] },
     ],
   }),
   "bar-foundation_room": bar({
     theme: { base: "wood", wallHeight: 3.9, cove: 0xffa850, sconce: null, key: { color: 0xffd8a8, intensity: 0.9 } }, back: { c: 0x24100c, glow: 0xffb04a, glow2: 0x6a2410, neon: 0xffc24a, neon2: 0xe2902a },
     counter: { c: 0x3a1610, c2: 0x5a2418, trim: PAL.gold, glow: 0xffa040 }, sign: { text: "Foundation Room", color: 0xffb24a, h: 0.5 }, lamps: { c: 0xffc27a, shade: 0x3a1a10 },
-    keeper: { cast: "host_alexandra", look: { outfit: "suit", color: 0x4a1860, accent: PAL.gold } },
+    keeper: { cast: "sommelier_sy" },
     props: [{ p: "hotelCandles", at: [10.3, 5] }, { p: "hotelCandles", at: [19.7, 5] }],
   }),
 
@@ -297,12 +384,12 @@ export const SETS = {
     props: [{ p: "grillHearth", at: [15.6, 4.6] }, { p: "hotelAgeingCabinet", at: [11, 4.6] }, { p: "hotelAgeingCabinet", at: [20.2, 4.6] }, { p: "barPendants", v: { n: 2, gap: 5.2, c: 0xffb46a, shade: 0x7a3a1a, y: 2.4 }, at: [15, 6.4] }],
   }),
 
-  "pool-wave": { room: "mandalay_beach", camera: { eye: [15, 2, 15.6], at: [15, 1.55, 5], fov: 42 }, clear: 7, without: ["surf", "resortFacade"], props: [{ p: "resortFacade", at: [15, -22], y: -0.5 }], drop: (item) => item.p === "poolFloat" && item.at[1] > 9 },
+  "pool-wave": { room: "mandalay_beach", camera: { eye: [15, 2.5, 15.6], at: [15, 1.05, 5], fov: 42 }, clear: 7, without: ["surf", "resortFacade"], props: [{ p: "resortFacade", at: [15, -22], y: -0.5 }], drop: (item) => item.p === "poolFloat" && item.at[1] > 9 },
   "pool-ring": {
     floor: [{ tile: "PATH", x: 1, y: 12, w: 28, h: 16 }, { tile: "WATER", x: 1, y: 0, w: 28, h: 12 }],
     theme: { base: "night", sky: { top: 0x2b1c6a, mid: 0xc04a7e, low: 0xff9560, stars: 0.5 }, fog: { color: 0xa04a68, near: 40, far: 160 }, key: { color: 0xffb890, intensity: 1.9, dir: [0.5, 0.7, 0.7] }, ambient: { sky: 0xa8a0ff, ground: 0x8a4a58, intensity: 1.2 }, floors: { PATH: "deckWood" }, water: { shallow: 0x4ad8dc, deep: 0x2a4ab0, glow: 0.7, coping: null } },
     camera: { eye: [15, 1.75, 13.6], at: [15, 0.95, 6], fov: 38 },
-    props: [{ p: "ringPeg", v: { kind: "tube" }, at: [13.6, 8.6] }, { p: "ringPeg", v: { kind: "tower" }, at: [15, 6.2] }, { p: "ringPeg", v: { kind: "cabana" }, at: [16.5, 7.9] }, { p: "resortFacade", v: { night: true }, at: [22, -30], y: -0.5 },
+    props: [{ p: "ringPeg", v: { kind: "tube" }, at: [13.6, 8.6] }, { p: "ringPeg", v: { kind: "tower" }, at: [15, 6.2] }, { p: "ringPeg", v: { kind: "cabana" }, at: [16.5, 7.9] }, { p: "resortFacade", v: { night: true }, at: [17, -30], y: -0.5 }, { p: "gardenShore", at: [15, -1.6] },
       { p: "palm", v: { h: 4.4, lit: true }, at: [8.6, 5.4] }, { p: "palm", v: { h: 4.6, lit: true }, at: [21.6, 5], r: 120 }, { p: "poolFloat", v: { kind: "duck", c: 0xffd23a }, at: [11, 5.4] }, { p: "tikiTorch", at: [11.4, 12.3] }, { p: "tikiTorch", at: [18.8, 12.3] }],
     people: [], marks: { tube: [13.6, PEG_TOP.tube, 8.6], tower: [15, PEG_TOP.tower, 6.2], cabana: [16.5, PEG_TOP.cabana, 7.9] },
   },
@@ -314,13 +401,33 @@ export const SETS = {
   "pool-beach_rave": { room: "rave_stage", camera: { eye: [15.5, 2.7, 17.4], at: [15.5, 1.9, 4], fov: 40 }, clear: 3, without: ["laserFan"] },
 
   "club-trio": { ...CLUB, props: [{ p: "babyGrand", at: [13, 5.7], r: 20, y: 0.5 }, { p: "drumKit", v: { c: 0x8a1c48, riser: false, logo: "TLE" }, at: [17, 5.8], y: 0.5, r: -12 }, { p: "uprightBass", at: [15.35, 6.5], y: 0.5 }],
-    people: [onStage("sommelier_sy", 13.8, 6.4, { facing: -1.2, pose: "play" }), onStage("salon_pit_boss", 17, 5.1, { pose: "play", y: 0.7 }), onStage("busker_bo", 15.1, 6.15, { pose: "play", look: { outfit: "tux", color: 0x5a0f2c } })] },
+    people: [PIANIST, onStage("salon_pit_boss", 17, 5.1, { pose: "play", y: 0.7 }), guest("bassist", "formal", 15.1, 6.15, { y: 0.5, pose: "play", wear: { outfit: "tux", color: 0x5a0f2c, hat: null } })] },
   "club-comic": { ...CLUB, props: [{ p: "micStand", v: { h: 1.12 }, at: [15.2, 6.95], y: 0.5 }, { p: "stool", v: { back: false }, at: [16.2, 6.6], y: 0.5 }], people: [onStage("bookie_blake", 15, 6.6, { pose: "wave" })] },
   "club-magician": { ...CLUB, props: [{ p: "magicTrick", at: [15, 6.5], y: 0.5 }, { p: "cocktailTable", v: { drink: false }, at: [16.05, 6.6], y: 0.5 }], people: [onStage("high_limit_host", 15, 6.5, { pose: "cheer", look: { hat: "fedora", hatColor: 0x14121c }, facing: 0 })] },
-  "club-singer": { ...CLUB, props: [{ p: "micStand", v: { h: 1.12 }, at: [15.2, 6.95], y: 0.5 }, { p: "babyGrand", at: [13, 5.7], r: 20, y: 0.5 }], people: [onStage("sofia_volume", 15, 6.6, { pose: "wave", look: { outfit: "suit", color: 0xb02040, accent: PAL.gold } }), onStage("sommelier_sy", 13.8, 6.4, { facing: -1.2, pose: "play" })] },
+  "club-singer": { ...CLUB, props: [{ p: "micStand", v: { h: 1.12 }, at: [15.2, 6.95], y: 0.5 }, { p: "babyGrand", at: [13, 5.7], r: 20, y: 0.5 }], people: [onStage("sofia_volume", 15, 6.6, { pose: "wave", look: { outfit: "suit", color: 0xb02040, accent: PAL.gold } }), PIANIST] },
+  "club-rain": { ...CLUB, props: [{ p: "notesFalling", at: [15, 6.6], y: 0.4 }], people: [guest("rain1", "formal", 13.6, 6.3, { y: 0.5, pose: "cheer" }), guest("rain3", "formal", 16.5, 6.3, { y: 0.5, pose: "cheer" })] },
+  "club-tower": { ...CLUB, camera: { eye: [15, 1.75, 9.9], at: [15, 1.28, 5.6], fov: 32 }, props: [{ p: "champagneTower", at: [15.55, 7], y: 0.02, s: 1.12 }], people: [person("club_bottle_blair", { x: 14.35, z: 6.9, facing: 0.35, pose: "serve", look: WAISTCOAT })] },
   "club-people": { ...CLUB, camera: { eye: [21.6, 1.8, 17.6], at: [18.6, 1.1, 12], fov: 40 }, crowd: true, clear: 2.4 },
   "club-games": { ...CLUB, camera: { eye: [24.6, 2.1, 14.4], at: [24.6, 0.9, 10], fov: 40 }, people: [person("doorman_dante", { x: 24.6, z: 9.3, pose: "deal", look: { outfit: "dealer", hat: null } })] },
   "club-ledger": { floor: INDOOR_FLOOR, theme: { base: "wood", wallHeight: 3.6, cove: 0xffa050, sconce: 0xffc27a }, camera: { eye: [15, 1.75, 9.6], at: [15, 0.95, 7.6], fov: 40 }, props: [{ p: "ledgerDesk", at: [15, 7.8] }, { p: "nicheBackbar", v: { c: 0x2a120c, glow: 0xb06a2a, glow2: 0x3a140c, neon: 0xc07a2a, neon2: 0x8a4a1a, light: 2 }, at: [15, 4.02] }], people: [] },
+};
+
+/**
+ * Cut-outs that move in front of the stills. Each is lit alone on a clear ground.
+ * `fade` softens the lower edge, as a share of the height, where it sits in water.
+ */
+const sealife = (name, fov = 24) => ({ size: [560, 340], eye: [0, 0.35, 4.4], at: [0, 0, 0], fov, props: [name] });
+const SIDE_ON = HALF - 0.2;
+const swimmer = (kind, s, c, phase = -SIDE_ON) => ({ p: "reefSwimmers", v: { cast: [{ kind, s, c, at: [0, 0, 0], rx: 1e-4, rz: 1e-4, speed: 1e-3, phase, bob: 0 }] } });
+export const SPRITES = {
+  breaker: { size: [1500, 460], eye: [0, 1.1, 9], at: [0, 0.78, 0], fov: 18.5, fade: 0.2, light: 2.6, props: [{ p: "breaker" }] },
+  rider: { size: [420, 420], eye: [0, 1.5, 4.6], at: [0, 0.46, 0], fov: 20, fade: 0.1, props: [{ p: "poolFloat", v: { kind: "ring", drift: 0, c: 0xffb02e }, s: 1.24 }], person: { look: { ...randomGuest("rider7", "pool"), outfit: "swim", color: 0xff6f5a, skin: 0xe0ac84, hair: 0x4a2a1a, hairstyle: "curly", beard: null, hat: null, glasses: "shades" }, pose: "cheer", y: -0.6 } },
+  ring: { size: [260, 130], eye: [0, 1.5, 3.6], at: [0, 0, 0], fov: 14, props: [{ p: "tossRing" }] },
+  sand_tiger: sealife(swimmer("shark", 0.86, 0x9a8468), 17.5),
+  green_sea_turtle: { ...sealife({ p: "seaTurtle", r: 74 }), eye: [0, 2.3, 3.7] },
+  golden_ray: { ...sealife(swimmer("ray", 1.25, 0xd89a30), 21.5), eye: [0, 3.4, 3] },
+  sawfish: { ...sealife({ p: "sawfish", r: 78, s: 0.8 }, 22), eye: [0, 1.9, 4] },
+  jellyfish: { size: [300, 440], eye: [0, -0.1, 5.6], at: [0, -0.52, 0], fov: 24, props: [{ p: "seaNettle" }] },
 };
 
 /* ── The studio ──────────────────────────────────────────────────────── */
@@ -369,7 +476,11 @@ export async function photograph(parent, id, { type = "image/webp", quality = 0.
   });
   let now = performance.now();
   for (let i = 0; i < Math.max(8, seconds * 10); i += 1) view.stage.frame((now += 100));
-  const image = view.canvas.toDataURL(type, quality);
+  const print = Object.assign(document.createElement("canvas"), { width: view.canvas.width, height: view.canvas.height });
+  const ctx = print.getContext("2d");
+  ctx.filter = "contrast(1.12) saturate(1.14)";
+  ctx.drawImage(view.canvas, 0, 0);
+  const image = print.toDataURL(type, quality);
   const marks = Object.fromEntries(Object.entries(set.marks ?? {}).map(([name, point]) => {
     const v = new Vector3(...point).project(camera);
     return [name, [(v.x + 1) / 2, (1 - v.y) / 2].map((n) => Number(n.toFixed(4)))];
@@ -380,3 +491,42 @@ export async function photograph(parent, id, { type = "image/webp", quality = 0.
 
 let world = null;
 const ready = () => (world ??= Promise.all([loadKitFonts(), loadWorld("/rpg/js/data").then(installWorld)]));
+
+/** Photograph one cut-out on a clear ground. */
+export async function cutOut(id, { type = "image/webp", quality = 0.9 } = {}) {
+  await loadKitFonts();
+  const { size: [w, h], eye, at, fov, fade = 0, light = 1.5, props, person } = SPRITES[id];
+  const renderer = new WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+  Object.assign(renderer, { outputColorSpace: SRGBColorSpace, toneMapping: ACESFilmicToneMapping, toneMappingExposure: 1.12 });
+  renderer.setSize(w * 2, h * 2, false);
+  const scene = new Scene();
+  const key = new DirectionalLight(0xffe6c4, 2.8); key.position.set(-2.4, 4.2, 3.6);
+  const rim = new DirectionalLight(0x9ad8ff, 1.8); rim.position.set(3, 2.4, -2.6);
+  scene.add(key, rim, new HemisphereLight(0xd8ecff, 0x3a6a80, light));
+  for (const { p, v, s, r = 0 } of props) {
+    const { group, tickers } = instanceProp(getProp(p, v), [{ x: 0, z: 0, ry: (r * Math.PI) / 180, scale: s }]);
+    tickers.forEach((tick) => tick(0, 0));
+    scene.add(group);
+  }
+  if (person) {
+    const who = new Person(person.look);
+    who.pose = person.pose; who.face(person.facing ?? -0.16, true); who.update(0.016, 0.62, 0);
+    who.root.position.y = person.y; scene.add(who.root);
+  }
+  const camera = new PerspectiveCamera(fov, w / h, 0.1, 40);
+  camera.position.set(...eye); camera.lookAt(...at);
+  SHARED.uCut.value = 0;
+  renderer.render(scene, camera);
+  const canvas = Object.assign(document.createElement("canvas"), { width: w, height: h });
+  const ctx = canvas.getContext("2d");
+  ctx.imageSmoothingQuality = "high";
+  ctx.drawImage(renderer.domElement, 0, 0, w, h);
+  if (fade) {
+    ctx.globalCompositeOperation = "destination-in";
+    const edge = ctx.createLinearGradient(0, h * (1 - fade), 0, h);
+    edge.addColorStop(0, "#000"); edge.addColorStop(1, "rgba(0,0,0,0)");
+    ctx.fillStyle = edge; ctx.fillRect(0, 0, w, h);
+  }
+  renderer.dispose();
+  return canvas.toDataURL(type, quality);
+}

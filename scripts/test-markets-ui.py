@@ -115,7 +115,7 @@ def main() -> int:
         # A position is paid for, saved, and still there after a reload.
         page, errors = visit("trading-desk", viewport={"width": 1280, "height": 800})
         page.locator(".trading__buy").wait_for()
-        page.locator('.watch__row:has-text("TSLA")').click()
+        page.locator('.watchlist__row:has-text("TSLA")').click()
         page.keyboard.press("b")
         page.locator(".holding").wait_for()
         saved = page.evaluate(SAVED)

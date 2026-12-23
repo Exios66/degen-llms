@@ -53,7 +53,7 @@ The salon opens at **10,000 chips**, or with the **High Limit marker** from your
 
 ## Destination exclusives
 
-In the casino, the **Strip Ride** takes you by limo or rideshare to four other resorts. Each has **five machines of its own**, one of them a progressive. **Mandalay Fortune** stays at home. The Python CLI has the same 20 machines under **Slots**, then **Strip destination exclusives**, with no ride needed.
+In the casino, the **Strip Ride** takes you by limo or rideshare to four other resorts. Each has **five machines of its own**, one of them a progressive. **Mandalay Fortune** stays at home. The Python CLI has the same 20 machines under **Slot Machines**, then **Strip destination exclusives**, with no ride needed.
 
 | Destination | Exclusives | Signature progressive |
 |-------------|------------|------------------------|
@@ -155,7 +155,7 @@ Each reel is drawn on its own from its strip by a secure random generator. See [
 
 ## In the resort walk
 
-Spinster Sal on the north casino floor and Slot Tech Tessa on the south floor open the same machines. See [The Resort Walk](resort-walk.md).
+Spinster Sal on the Main Casino Floor and Slot Tech Tessa on the South Casino Floor open the same machines. See [The Resort Walk](resort-walk.md).
 
 ## In the Python CLI
 

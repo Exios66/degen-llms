@@ -46,27 +46,26 @@ export function resortRequirementsMet(session, req, ctx = {}) {
   return true;
 }
 
-/** Cryptic hint text for locked room events (no exact recipes). */
-export const EVENT_HINTS = {
-  shark_whisperer: "Something about sharks and snacks…",
-  midnight_ocean: "Tokyo at 3 AM meets the reef cam…",
-  champagne_sunset: "Wave pool on TV, something bubbly in hand…",
-  pool_party_vip: "Concierge, champagne, and maybe the pool deck…",
-  what_happens: "Vodka, voicemail, and the Strip below…",
-  high_roller_crawl: "Suite neighbors and something sparkling…",
-  hangover_brunch: "Survive the night first…",
-  buckingham_moment: "Dial a number you shouldn't have…",
-  steve_harvey_hotline: "Steve on TV, Pete on the phone, net-positive on the floor…",
-  fight_night_suite: "Arena replay, off-strip picks, suite view…",
-  foundation_after_dark: "Noir status, penthouse, velvet rope…",
-  sky_bridge_haul: "Mandalay Place shopping, balcony, spa recovery…",
-  eleven_acres_hangover: "Conquer the pool complex, then brunch…",
-  chapel_wrong_turn: "Wrong number, wedding bells…",
-  convention_survival: "Keynote TV, energy drink, privacy sign…",
-  butler_turn_down: "Penthouse only: let the butler in.",
-  telescope_strip: "From the penthouse balcony, point at the sports book.",
+/** What to try for each room story that has not happened yet. */
+const EVENT_HINTS = {
+  shark_whisperer: "Watch the shark channel with a snack from the minibar.",
+  midnight_ocean: "Call Tokyo while the shark channel is on.",
+  champagne_sunset: "Put the wave pool on TV and open something bubbly.",
+  pool_party_vip: "Ask the concierge, pour champagne, then find the beach rave.",
+  what_happens: "Two little vodkas, one call to your ex and some balcony air.",
+  high_roller_crawl: "Take champagne to the neighbors, once you have a suite.",
+  hangover_brunch: "This one follows a night you cannot quite remember.",
+  buckingham_moment: "Dial a number you have never seen before.",
+  steve_harvey_hotline: "Steve on TV and Pete on the phone, while you are ahead.",
+  fight_night_suite: "The fight replay, Pete on the phone and a suite to shout in.",
+  foundation_after_dark: "For Noir members in the penthouse. Ring the Foundation Room.",
+  velvet_ledger_night: "Gold members can ring the Velvet Ledger from the room.",
+  sky_bridge_haul: "Walk the sky bridge, buy a bath bomb and air out on the balcony.",
+  eleven_acres_hangover: "See every corner of the pool complex, then order brunch.",
+  chapel_wrong_turn: "A wrong number, and then a wedding chapel.",
+  convention_survival: "The news, an energy drink and the sign on your door.",
+  butler_turn_down: "Let the penthouse butler turn down the bed.",
+  telescope_strip: "Point the penthouse telescope at the sportsbook.",
 };
 
-export function hintForEvent(eventId) {
-  return EVENT_HINTS[eventId] ?? "Keep exploring the resort…";
-}
+export const hintForEvent = (eventId) => EVENT_HINTS[eventId] ?? "Keep looking around the resort.";

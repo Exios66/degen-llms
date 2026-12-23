@@ -66,7 +66,7 @@ export function createWatch({ desk, event, backText, onNext, onBack }) {
   const feed = el("ul", { className: "feed", "aria-live": "off" });
   const ridingList = el("ul", { className: "riding" });
   const headline = el("p", { className: "game__result watch__headline", role: "status" });
-  const resultList = el("ul", { className: "results" });
+  const resultList = el("ul", { className: "payouts" });
 
   const speeds = pillTabs("Speed", [[1, "1x"], [2, "2x"], [4, "4x"]], () => speed, (value) => { speed = value; });
   const skipButton = el("button", { type: "button", className: "btn", onclick: skip }, [el("span", { textContent: "Skip" }), el("kbd", { textContent: "S" })]);
@@ -78,10 +78,10 @@ export function createWatch({ desk, event, backText, onNext, onBack }) {
   const node = el("section", { className: `watch watch--${live.kind}`, "aria-label": event.label }, [
     bug,
     el("div", { className: "watch__grid" }, [
-      el("div", { className: "watch__main" }, [scene.node, live.kind === "game" || isFight ? lineScore : null, chart]),
+      el("div", { className: "watch__main" }, [scene.node, live.kind === "game" || isFight ? lineScore : null]),
       el("div", { className: "watch__side" }, [
         el("section", { className: "watch__bets" }, [el("h3", { textContent: rows.length ? "Riding on this" : "No bets on this one" }), rows.length ? ridingList : el("p", { className: "dim", textContent: "Enjoy the show. The result goes up on the board either way." }), resultList]),
-        feed,
+        chart, feed,
       ]),
     ]),
     dock,

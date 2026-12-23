@@ -14,7 +14,8 @@ import { PLAYER_CAR, SPRITES, STAGES, TRAFFIC, paintConvertible, paintSky, paint
 
 /** What a fare is worth, in chips. Nothing pays more than the cap. */
 export const FARE = { stage: 4, chip: 1, close: 1, cap: 30, perDay: 3 };
-export const DENTS = 3;
+/** The dent that ends the drive. She still pays for the landmarks you reached, but keeps the tips. */
+export const DENTS = 5;
 
 const SLICE = 4;
 const STAGE_SLICES = 236;
@@ -114,11 +115,11 @@ class StripDrive {
     this.pickups = [];
     const kinds = ["taxi", "taxi", "sedan", "sedan", "coupe", "suv", "limo", "bus"];
     LANES.forEach(([x, speed], lane) => {
-      let z = 150 + secureRandom() * 120;
+      let z = 190 + secureRandom() * 140;
       while (z < this.finish * 1.05) {
         const deep = clamp(z / this.finish, 0, 1);
         this.cars.push({ x, z, speed, lane, kind: kinds[secureRandomInt(0, kinds.length - 1)], passed: false });
-        z += lerp(190, 96, deep) * (0.75 + secureRandom() * 0.7);
+        z += lerp(270, 118, deep) * (0.75 + secureRandom() * 0.7);
       }
     });
     for (let z = 260; z < this.finish - 60; z += 74 + secureRandom() * 60) {
@@ -128,7 +129,9 @@ class StripDrive {
   }
 
   get fare() {
-    return this.dents >= DENTS || !this.stage ? 0 : Math.min(FARE.cap, this.stage * FARE.stage + Math.floor(this.chips / 4) * FARE.chip + Math.floor(this.close / 3) * FARE.close);
+    if (!this.stage) return 0;
+    const tips = this.dents >= DENTS ? 0 : Math.floor(this.chips / 4) * FARE.chip + Math.floor(this.close / 3) * FARE.close;
+    return Math.min(FARE.cap, this.stage * FARE.stage + tips);
   }
 
   get score() { return Math.floor(this.z / 2) + this.points; }
@@ -250,7 +253,7 @@ class StripDrive {
     this.fx.burst(this.w / 2, this.h * 0.76, [INK.gold, INK.cream, "#ff9a5c"], { count: 32, speed: 360, life: 0.7 });
     this.sound("crash");
     if (this.dents >= DENTS) { this.over = true; return; }
-    this.fx.word(this.dents === 1 ? "That will buff out" : "One more and the fare walks", this.w / 2, this.h * 0.3, { size: 22, color: INK.cream });
+    this.fx.word(this.dents === DENTS - 1 ? "One more and she gets out" : `Dent ${this.dents} of ${DENTS}`, this.w / 2, this.h * 0.3, { size: 22, color: INK.cream });
   }
 
   collect() {

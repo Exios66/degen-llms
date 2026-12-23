@@ -107,7 +107,7 @@ Every game and service opens the same screen the casino uses, with the same rule
 
 | Where | What opens |
 |-------|------------|
-| Casino Floor North and South | Blackjack, hold'em, roulette, craps, slot machines, the cashier, dressage and show jumping |
+| Main and South Casino Floors | Blackjack, hold'em, roulette, craps, slot machines, the cashier, dressage and show jumping |
 | Race & Sports Book | Sports betting, prediction markets, horse racing and the stables |
 | High Limit Salon, Foundation Room | The same tables at higher stakes, with their own bars |
 | The Shoppes at Mandalay Place | Stores, the lottery counter, the arcade |
@@ -119,7 +119,7 @@ Every game and service opens the same screen the casino uses, with the same rule
 Two games exist only here:
 
 - **House of Blues.** Play the drums for one song. Kick, snare and hat sit on keys 1, 2 and 3, or on three touch pads. There are three songs and three levels. Finish the set with the crowd still there for a 30 chip tip, up to three times a resort day. There is no stake.
-- **Strip Drive.** A night drive from the valet garage past five landmarks, against the clock. Each landmark adds time and 4 chips to the fare. Near misses and chips on the road add a little more, up to 30 chips. Three dents end the ride. You can be paid for three fares a resort day.
+- **Strip Drive.** A night drive past five landmarks, against the clock. Take the limo on the Las Vegas Boulevard sidewalk, or the machine in the valet garage. Each landmark adds time and 4 chips to the fare. Near misses and chips on the road add a little more, up to 30 chips. The fifth dent ends the ride, and you are paid for the landmarks only. You can be paid for three fares a resort day.
 
 [Strip Ride](Strip-Ride), the limo to other resorts, runs from the casino.
 
@@ -167,7 +167,7 @@ Open **Options** from the menu.
 
 - **Graphics quality** is automatic by default. Pick Low if the walk stutters, or High or Ultra on a fast computer.
 - **Reduce motion** follows your system setting and can be turned on by hand.
-- **Text speed**, **larger text**, footstep sounds, and separate volumes for music, effects and ambience.
+- **Conversation speed**, **larger text**, footstep sounds, and separate volumes for music, effects and ambience.
 - Panels can be used with the keyboard alone, and they hold focus while they are open.
 
 ## Saves

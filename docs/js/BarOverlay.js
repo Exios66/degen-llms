@@ -5,13 +5,14 @@ import {
 } from "./bar.js";
 import { reducedMotion } from "./settings.js";
 import { sfx } from "./sound.js";
-import { BAR_ROOMS, barBack, barCounter } from "./ui/bar-art.js";
+import { BAR_ROOMS } from "./ui/bar-art.js";
 import { canMix, drinkArt, recipeOf } from "./ui/drink-art.js";
-import { choices, outcomeNote, paintCast, paper } from "./ui/resort-kit.js";
+import { choices, outcomeNote, paper } from "./ui/resort-kit.js";
 import { el } from "./ui/shell.js";
 import { celebrate } from "./ui/table-kit.js";
 import { headMeter, progressMeter } from "./ui/venue-kit.js";
 import { VenueOverlay, stageAndSide } from "./ui/venue-overlay.js";
+import { setLayers, setPhoto } from "./ui/venue-sets.js";
 
 const SIPS = 4;
 const POUR_PER_SECOND = 0.26;
@@ -71,7 +72,7 @@ export class BarOverlay extends VenueOverlay {
     return el("li", {}, [el("button", {
       type: "button", className: `menu-btn bar-card${gate.ok ? "" : " is-locked"}`, disabled: !gate.ok, style: `--glow:${room.glow}`, onclick: () => { sfx("step"); this._sit(venue.id); },
     }, [
-      el("span", { className: "bar-card__art", innerHTML: barBack(venue.id) + barCounter(venue.id) }),
+      el("span", { className: "bar-card__art" }, [setPhoto(`bar-${venue.id}`)]),
       el("span", { className: "bar-card__name" }, [el("span", { className: "num", textContent: `${number}` }), el("span", { "data-label": venue.name, textContent: venue.name })]),
       el("span", { className: "bar-card__text", textContent: gate.ok ? venue.vibe : gate.message }),
       gate.progress ? progressMeter(gate.progress.share, gate.progress.text) : el("span", { className: "bar-card__price", textContent: `${fmtChips(Math.min(...prices))} to ${fmtChips(Math.max(...prices))}` }),
@@ -96,16 +97,9 @@ export class BarOverlay extends VenueOverlay {
 
   _scene(drink) {
     const room = BAR_ROOMS[this.venue.id];
-    if (this._keeper?.dataset.cast !== room.cast) {
-      this._keeper = el("canvas", { className: "bar-scene__keeper", width: "520", height: "520", "data-cast": room.cast, "aria-hidden": "true" });
-      paintCast(this._keeper, room.cast, { frame: "bust" });
-    }
     this._words = el("p", { className: "bar-scene__words", role: "status" }, [el("strong", { textContent: room.name }), el("span", { textContent: this._say })]);
     return el("div", { className: "bar-scene", role: "group", "aria-label": `${this.venue.name}, ${room.name} behind the bar` }, [
-      el("div", { className: "bar-scene__room" }, [
-        el("div", { className: "bar-scene__layer", innerHTML: barBack(this.venue.id) }), this._keeper,
-        el("div", { className: "bar-scene__layer", innerHTML: barCounter(this.venue.id) }), drink,
-      ]),
+      el("div", { className: "bar-scene__room" }, [...setLayers(`bar-${this.venue.id}`, "neon"), drink]),
       this._words,
     ]);
   }

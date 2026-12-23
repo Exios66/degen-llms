@@ -258,7 +258,7 @@ export function buildHoldemTable(ctx, { leave, abandon }) {
       const did = (verb) => (seat.you ? verb : `${verb}s`);
       light(index);
       if (action === "fold") {
-        setAct(seat, did("Fold"), "quiet");
+        setAct(seat, seat.you ? "" : did("Fold"), "quiet");
         sfx("flip");
         const away = seat.hole.map(({ node }) => pacer.animate(node, [{ transform: "none", opacity: 1 }, { transform: seat.you ? "translateY(-60px) rotate(-14deg)" : "scale(.6) rotate(30deg)", opacity: 0 }], { ms: 320, fill: "forwards" }));
         await Promise.all(away);

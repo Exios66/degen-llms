@@ -102,6 +102,21 @@ export const glass = ({ tint = 0xdff0f4, back = false, body = 0.05 } = {}) => cl
     gl_FragColor = vec4(uTint * a * (0.3 + 0.75 * edge) + lit, a);
   }`, { side: back ? BackSide : FrontSide });
 
+/** Polished steel, streaked down its length the way a pail or a bucket is. */
+export const steel = () => clear({}, `
+  float streak(float x, float a, float b, float soft) { return smoothstep(a - soft, a + soft, x) * (1.0 - smoothstep(b - soft, b + soft, x)); }
+  void main() {
+    vec3 n = normalize(vN); if (dot(n, vV) < 0.0) n = -n;
+    float x = n.x + (vnoise(vP * vec3(2.0, 0.6, 2.0)) - 0.5) * 0.05;
+    vec3 c = vec3(0.30, 0.29, 0.32);
+    c = mix(c, vec3(0.12, 0.10, 0.13), streak(x, -0.95, -0.72, 0.08) + streak(x, 0.02, 0.4, 0.14) * 0.8);
+    c += vec3(1.0, 0.97, 0.92) * (streak(x, -0.62, -0.36, 0.035) * 0.95 + streak(x, -0.3, -0.24, 0.02) * 0.3);
+    c += vec3(1.0, 0.80, 0.62) * streak(x, 0.66, 0.84, 0.05) * 0.6;
+    c = mix(c, vec3(0.62, 0.52, 0.45), smoothstep(-0.02, -0.5, n.y) * 0.45);
+    c = mix(c, vec3(0.86, 0.85, 0.86), smoothstep(0.35, 0.9, n.y) * 0.7);
+    gl_FragColor = vec4(c, 1.0);
+  }`, { transparent: false, depthWrite: true });
+
 /** Thick clear stuff that bends the room behind it: the foot of a tumbler, cut crystal and ice. */
 export const crystal = ({ tint = 0xf2fbff, body = 0.42, frost = 0, bend = 0.7, freq = 3, writes = true } = {}) => clear({ uTint: { value: new Color(tint) }, uBody: { value: body }, uFrost: { value: frost }, uBend: { value: bend }, uFreq: { value: freq } }, `uniform vec3 uTint; uniform float uBody, uFrost, uBend, uFreq;
   void main() {

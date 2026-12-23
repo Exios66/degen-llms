@@ -1,8 +1,9 @@
 /** Every plate on the resort's menus as a small model, and what is left of it bite by bite. */
 import { BoxGeometry, CapsuleGeometry, CircleGeometry, ConeGeometry, CylinderGeometry, DoubleSide, ExtrudeGeometry, IcosahedronGeometry, RoundedBoxGeometry, Shape, SphereGeometry, TorusGeometry, Vector2 } from "/vendor/three.bundle.js";
 import { seeded } from "/js/gfx/hash.js";
+import { rounded } from "/js/ui/glass-shapes.js";
 import { citrus, crumbs, groupAt, mint, put, rough, strawberry, tube } from "./drinks.js";
-import { blade, glass, lathe, painted, solid } from "./studio.js";
+import { blade, glass, lathe, painted, solid, steel } from "./studio.js";
 
 const HALF = Math.PI / 2;
 const TAU = Math.PI * 2;
@@ -352,9 +353,8 @@ export const DISHES = {
     const fry = (into2, place, long) => put(into2, slab(0.17, long, 0.17, 0.035), solid({ color: [0xf6c254, 0xeeb044, 0xffd272][Math.floor(next() * 3)], tone: 0xd68e32, toneFreq: 3.5, toneEdge: [0.58, 0.85], rough: 0.5, wet: 0.2, bump: 0.35, bumpFreq: 10, glowThrough: 0.12 }), place);
     const n = [0, 9, 18, 30, 44][left];
     for (let i = 0; i < n; i += 1) { const a = i * 2.4; const r = 0.56 * Math.sqrt((i + 0.5) / 44); const long = 1.3 + next() * 0.5; fry(pail, { at: [Math.cos(a) * r * 1.12, 0.14 + long / 2 + left * 0.05 + (0.56 - r) * 0.3, Math.sin(a) * r], rot: [Math.sin(a) * r * 0.75 + (next() - 0.5) * 0.2, (next() - 0.5) * 0.7, -Math.cos(a) * r * 0.75 + (next() - 0.5) * 0.2] }, long); }
-    const steel = solid({ color: 0xe2e9f0, rough: 0.2, metal: 1, shine: 1.9 });
-    put(pail, lathe([[0, 0], [0.66, 0], [0.7, 0.04], [0.88, 1], [0.93, 1.02], [0.93, 1.07], [0.86, 1.06], [0.68, 0.08], [0, 0.06]], 80), steel);
-    for (const y of [0.3, 0.74]) put(pail, new TorusGeometry(0.735 + y * 0.18, 0.014, 6, 80), steel, { at: [0, y, 0], rot: [HALF, 0, 0] });
+    put(pail, lathe([[0, 0], [0.7, 0], ...rounded([[0.76, 0.03], [0.85, 0.3], [0.88, 0.62], [0.88, 1]], 0, 6), [0.93, 1.02], [0.93, 1.07], [0.86, 1.06], [0.68, 0.08], [0, 0.06]], 80), steel());
+    for (const y of [0.3, 0.74]) put(pail, new TorusGeometry(0.84 + y * 0.055, 0.014, 6, 80), steel(), { at: [0, y, 0], rot: [HALF, 0, 0] });
     const paper = lathe([[0.7, 0.35], [0.82, 1.02], [0.95, 1.32]], 60);
     const p = paper.attributes.position; for (let k = 0; k < p.count; k += 1) { const a = Math.atan2(p.getZ(k), p.getX(k)); if (p.getY(k) > 1.2) p.setY(k, p.getY(k) + 0.12 * Math.sin(a * 5) + 0.05 * Math.sin(a * 11)); }
     paper.computeVertexNormals();

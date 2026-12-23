@@ -349,7 +349,9 @@ function court({ names, colors, crests }) {
   lamps(c, w, d, 0.62, 0.36);
 
   const group = new Group();
-  group.add(floorOf(c, w, d, { roughness: 0.34, env: 0.4 }), surround(0x120c1a));
+  const maple = floorOf(c, w, d, { roughness: 0.34, env: 0.4 });
+  maple.material.color.setScalar(0.84);
+  group.add(maple, surround(0x120c1a));
   const p = builder("hoops");
   const nets = [];
   for (const s of [-1, 1]) {
@@ -717,7 +719,7 @@ export const PLACES = {
     build: diamond, tall: 4, indoor: false, seat: 2.1, full: 0.93, span: [0.24, 0.76], sideAt: bySide, place: deepen,
     edge: { hx: 53, hz: 53, corner: 52.9 }, shift: -14, boards: null,
     tiers: [{ out: 0, y: 5.4, rows: 9, deep: 2.6, rise: 1.5 }],
-    fov: 30, camera: (f) => ({ eye: [f.x * 0.3, 15, 51], look: [f.x * 0.45, 5.4, Math.min(0, f.z) * 0.3] }), reach: 40, opening: { eye: [-50, 34, 44], look: [6, 4, -20] },
-    masts: [[-66, -62], [66, -62]], mastHeight: 46, board: { x: 0, y: 26, z: -96, w: 44 }, palms: [[-80, -40, 6], [-86, -28, 7], [80, -40, 6], [86, -28, 7]],
+    fov: 33, camera: (f) => ({ eye: [f.x * 0.3, 15, 51], look: [f.x * 0.45, 6.6, Math.min(0, f.z) * 0.3] }), reach: 40, opening: { eye: [-50, 34, 44], look: [6, 4, -20] },
+    masts: [[-66, -62], [66, -62]], mastHeight: 46, board: { x: 0, y: 24, z: -92, w: 24 }, palms: [[-80, -40, 6], [-86, -28, 7], [80, -40, 6], [86, -28, 7]],
   },
 };

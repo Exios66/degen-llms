@@ -3,7 +3,7 @@ import { BoxGeometry, CapsuleGeometry, CatmullRomCurve3, CircleGeometry, ConeGeo
 import { seeded } from "/js/gfx/hash.js";
 import { DRINKS } from "/js/ui/drink-art.js";
 import { GLASSES, filledProfile, radiusAt, rounded, smoothProfile } from "/js/ui/glass-shapes.js";
-import { blade, crystal, glass, lathe, liquid, painted, solid, surface } from "./studio.js";
+import { blade, crystal, glass, lathe, liquid, painted, solid, steel, surface } from "./studio.js";
 
 const HALF = Math.PI / 2;
 const TAU = Math.PI * 2;
@@ -349,9 +349,8 @@ function decanter(into, level, place = {}) {
 
 function bucket(into, place) {
   const pail = groupAt(into, place);
-  const steel = solid({ color: 0xe6ecf2, rough: 0.2, metal: 1, shine: 2 });
-  put(pail, lathe([[0, 0], [0.7, 0], [0.76, 0.05], [0.98, 1.6], [1.04, 1.62], [1.05, 1.7], [0.98, 1.72], [0.94, 1.6], [0.72, 0.1], [0, 0.08]]), steel);
-  put(pail, new TorusGeometry(0.9, 0.022, 8, 80), solid({ color: 0xf0bc58, rough: 0.22, metal: 1, shine: 1.8 }), { at: [0, 1.18, 0], rot: [HALF, 0, 0] });
+  put(pail, lathe([[0, 0], [0.6, 0], ...rounded([[0.66, 0.04], [0.84, 0.4], [0.94, 0.85], [0.96, 1.3], [0.95, 1.58]]), [1.03, 1.62], [1.05, 1.7], [0.98, 1.72], [0.9, 1.6], [0.6, 0.1], [0, 0.08]]), steel());
+  put(pail, new TorusGeometry(0.965, 0.022, 8, 80), solid({ color: 0xf0bc58, rough: 0.22, metal: 1, shine: 1.8 }), { at: [0, 1.18, 0], rot: [HALF, 0, 0] });
   for (const s of [-1, 1]) put(pail, new TorusGeometry(0.17, 0.035, 10, 30), solid({ color: 0xf0bc58, rough: 0.22, metal: 1, shine: 1.8 }), { at: [s * 1.06, 1.3, 0], rot: [0, 0.4 * s, 0] });
   const next = seeded("bucket");
   for (let i = 0; i < 46; i += 1) {
@@ -429,8 +428,8 @@ const SPECIAL = {
     pourOut(groupAt(into, { at: [1.18, 0, 0.5], scale: 0.62 }), { ...HOUSE_POUR.dram, glass: "snifter", look: ["#7a2c0a", "#cc7024"], fill: 0.8 }, level);
   },
   chocolate(into, spec, level) {
-    put(into, new RoundedBoxGeometry(2.3, 0.03, 2.3, 2, 0.012), solid({ color: 0x17121c, tone: 0x221a2a, toneFreq: 20, rough: 0.9 }), { at: [0, 0.015, 0], rot: [0, 0.62, 0] });
-    put(into, new RoundedBoxGeometry(2.1, 0.032, 2.1, 2, 0.012), solid({ color: 0xe2ac4a, rough: 0.35, metal: 1 }), { at: [0, 0.012, 0], rot: [0, 0.62, 0], scale: [1.06, 0.9, 1.06] });
+    put(into, new RoundedBoxGeometry(1.86, 0.03, 1.86, 2, 0.012), solid({ color: 0x17121c, tone: 0x221a2a, toneFreq: 20, rough: 0.9 }), { at: [0, 0.015, 0], rot: [0, 0.62, 0] });
+    put(into, new RoundedBoxGeometry(1.7, 0.032, 1.7, 2, 0.012), solid({ color: 0xe2ac4a, rough: 0.35, metal: 1 }), { at: [0, 0.012, 0], rot: [0, 0.62, 0], scale: [1.06, 0.9, 1.06] });
     if (level <= 0) { crumbs(into, 0x4a2412, 22, 0.6, 0.05); return; }
     const choc = () => solid({ color: 0x4a2412, tone: 0x3a1a0c, toneFreq: 4, rough: 0.26, wet: 0.55 });
     const left = Math.ceil(level * 4);

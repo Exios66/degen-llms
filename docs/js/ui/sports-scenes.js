@@ -31,11 +31,16 @@ function pitchScene(event, live) {
   function start(made) {
     if (closed) { made.dispose(); return; }
     stage = made;
+    drawing?.remove();
     plays = createPlays(stage, event, live.frames);
     act();
   }
   const flat = () => start(new PitchStage(node, event));
+  let drawing = null;
   if (webglAvailable()) {
+    // The drawn field holds the place while the stadium is built.
+    drawing = art("pitch__ground", surfaceSvg(event));
+    node.prepend(drawing);
     import("./sports-stadium.js").then(({ StadiumStage }) => StadiumStage.create(node, event, live.names)).then(start)
       .catch((error) => { console.warn("The stadium could not be drawn in 3D.", error); if (!closed && !stage) flat(); });
   } else flat();
@@ -69,8 +74,9 @@ function golfScene(event, live, catalog) {
     if (!green || !latest) return;
     const i = frames.indexOf(latest.frame);
     if (latest.frame.done) { green.finish(focus === event.winner); return; }
-    const next = frames[i + 1];
-    if (!next.done) green.play(i, next.totals[focus] - latest.frame.totals[focus], latest.seconds);
+    // Without motion the picture is of the hole just played; with it, the next one is played now.
+    const [from, to] = reducedMotion() ? [frames[i - 1] ?? latest.frame, latest.frame] : [latest.frame, frames[i + 1]];
+    if (!to.done) green.play(i, to.totals[focus] - from.totals[focus], latest.seconds);
   }
   const view3d = webglAvailable() ? el("div", { className: "pitch pitch--live" }) : null;
   if (view3d) {

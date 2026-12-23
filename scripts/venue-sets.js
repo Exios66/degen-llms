@@ -25,24 +25,27 @@ const TAU = Math.PI * 2;
 
 /* ── Props only a close-up needs ─────────────────────────────────────── */
 
+const bothSides = (right) => [...right, ...right.map(([x, y]) => [-x, y]).reverse()];
+const FORK = bothSides([[0.011, 0], [0.012, 0.03], [0.006, 0.12], [0.007, 0.19], [0.021, 0.225], [0.023, 0.31], [0.016, 0.31], [0.015, 0.25], [0.01, 0.25], [0.009, 0.31], [0.003, 0.31], [0.002, 0.25]]);
+const KNIFE = [[-0.009, 0], [0.009, 0], [0.012, 0.03], [0.008, 0.14], [0.01, 0.15], [0.01, 0.31], [0.002, 0.345], [-0.008, 0.3], [-0.015, 0.22], [-0.012, 0.155], [-0.008, 0.14], [-0.012, 0.03]];
+
 /** A laid table for one, seen from the chair: cloth, cutlery, candle and folded napkin. */
 defineProp("chairSideTable", (p, { cloth = 0xf6efe6, band = 0x7a1c46, wood = false }) => {
   p.box(4.6, 0.05, 1.5, { at: [0, 0.76, 0], color: cloth, mat: wood ? "gloss" : "fabric", bevel: 0.02, seg: 3 });
   if (!wood) p.box(4.6, 0.7, 0.03, { at: [0, 0.42, 0.75], color: cloth, mat: "fabric", bevel: 0.01 });
   p.box(4.6, 0.006, 0.16, { at: [0, 0.788, 0.42], color: band, mat: "fabric", bevel: 0 });
   const steel = { color: 0xd8dde4, mat: "metal" };
-  for (const x of [-0.5, -0.4]) {
-    p.box(0.018, 0.008, 0.2, { at: [x, 0.792, 0.2], ...steel, bevel: 0.003 });
-    for (const k of [-1, 0, 1]) p.box(0.006, 0.008, 0.1, { at: [x + k * 0.013, 0.792, 0.06], ...steel, bevel: 0.002 });
-    p.box(0.036, 0.008, 0.03, { at: [x, 0.792, 0.1], ...steel, bevel: 0.004 });
-  }
-  p.box(0.02, 0.01, 0.16, { at: [0.45, 0.792, 0.22], ...steel, bevel: 0.004 });
-  p.box(0.03, 0.006, 0.18, { at: [0.45, 0.792, 0.05], ...steel, bevel: 0.003 });
+  const lay = (outline, x, z) => p.extrude(outline, 0.005, { at: [x, 0.794, z], rot: [-HALF, 0, 0], ...steel, bevel: 0.003 });
+  for (const [x, k] of [[-0.51, 1], [-0.41, 0.86]]) lay(FORK.map(([a, b]) => [a * k, b * k]), x, 0.31);
+  lay(KNIFE, 0.45, 0.31);
   p.cyl(0.05, 0.045, 0.1, { at: [-0.86, 0.84, -0.16], color: 0xffd9a0, grad: 0xffb060, mat: "glow", boost: 0.9, seg: 20 });
   p.sphere(0.018, { at: [-0.86, 0.93, -0.16], scale: [0.8, 1.9, 0.8], color: 0xffd080, mat: "glow", boost: 2.6, seg: 10 });
   p.halo({ at: [-0.86, 0.93, -0.12], color: 0xffa050, size: 0.3, alpha: 0.28 });
   p.light({ at: [-0.8, 1.15, -0.05], color: 0xffb060, intensity: 0.7, distance: 2.4, halo: 0 });
-  p.cone(0.11, 0.2, { at: [0.95, 0.88, -0.1], color: 0xfffaf2, mat: "fabric", seg: 5 });
+  p.group({ at: [0.86, 0.79, -0.14] }, () => {
+    for (let i = -4; i <= 4; i += 1) p.extrude([[-0.014, 0], [0.014, 0], [0.03, 0.17], [0, 0.2], [-0.03, 0.17]], 0.006, { at: [i * 0.006, 0.02, (i % 2) * 0.008], rot: [0, i % 2 ? 0.5 : -0.5, -i * 0.17], color: i % 2 ? 0xfffaf2 : 0xf0e6da, mat: "fabric", bevel: 0.002 });
+    p.torus(0.024, 0.009, { at: [0, 0.03, 0], rot: [HALF, 0, 0], color: PAL.gold, mat: "metal", seg: 24 });
+  });
 }, {});
 
 /** Flames in an iron grate, behind a carved steakhouse hearth. */
@@ -359,8 +362,8 @@ export const SETS = {
     back: null, lamps: null, counter: { c: 0x1f8a90, c2: 0xf0e0c0, trim: PAL.gold, top: 0x6a4024, glow: 0xffb45a }, sign: null,
     keeper: { cast: "cocktail_cora", look: { outfit: "aloha", color: 0x1f8a90 } },
     props: [
-      { p: "lowBackbar", v: { w: 5.4, c: 0x7a4a26 }, at: [15, 4.9] }, { p: "thatchFringe", v: { w: 9 }, at: [15, 6.2], y: 2.62 }, { p: "resortFacade", at: [15, -34], y: -0.5 },
-      { p: "palm", v: { h: 4 }, at: [10.6, 3.4] }, { p: "palm", v: { h: 4.4 }, at: [19.6, 3.2], r: 120 }, { p: "palm", v: { h: 4.6 }, at: [21.8, 2.4], r: 60 }, { p: "stripParasol", at: [8.6, 2.8] }, { p: "poolFloat", v: { kind: "flamingo" }, at: [17.2, 1.4] },
+      { p: "lowBackbar", v: { w: 5.4, c: 0x7a4a26 }, at: [15, 4.9] }, { p: "thatchFringe", v: { w: 9 }, at: [15, 6.2], y: 2.62 }, { p: "resortFacade", at: [29, -34], y: -0.5 },
+      { p: "tropicBed", v: { w: 3.4, d: 1, n: 2 }, at: [12.2, 2.9], y: 0.85 }, { p: "palm", v: { h: 2.7 }, at: [12.6, 1.6], r: 40 }, { p: "palm", v: { h: 2.5 }, at: [17.9, 2.4], r: 120 }, { p: "palm", v: { h: 3 }, at: [19.2, -0.6], r: 60 }, { p: "stripParasol", at: [8.6, 2.8] }, { p: "poolFloat", v: { kind: "flamingo" }, at: [17.2, 1.4] },
     ],
   }),
   "bar-foundation_room": bar({

@@ -10,7 +10,8 @@ const glowOf = ({ look = [], pours, frozen }) => (frozen || pours || !look.lengt
 
 function drinkView(id) {
   const tone = glowOf(DRINKS[id]);
-  return { ...DRINK_VIEW, pool: tone ? { color: tone, at: [0.62, -0.25], r: 0.95, power: 0.55 } : null };
+  const close = DRINKS[id].special === "chocolate" ? { unit: 150, floor: 372 } : {};
+  return { ...DRINK_VIEW, ...close, pool: tone ? { color: tone, at: [0.62, -0.25], r: 0.95, power: 0.55 } : null };
 }
 
 const STILLS = {};
@@ -35,5 +36,5 @@ export async function take(id, { draft = false } = {}) {
   const { view, models, scale = 1 } = STILLS[id];
   const shots = models.map((model) => photograph(model, view, { passes: draft ? 12 : 72, scale }));
   const canvas = shots.length > 1 ? sheetOf(shots, shots.length > 3 && view.width > view.height ? 2 : shots.length) : shots[0];
-  return canvas.toDataURL("image/webp", shots.length > 1 ? 0.8 : 0.86);
+  return canvas.toDataURL("image/webp", shots.length > 1 ? 0.74 : 0.84);
 }

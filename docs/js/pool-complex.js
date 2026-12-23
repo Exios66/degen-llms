@@ -477,7 +477,3 @@ export function getPoolSummary(session) {
   return parts.length ? `${parts.join(", ")}.` : "Eleven acres of water, and not a towel in sight.";
 }
 
-export function getUnlockedPoolEvents(session) {
-  const pc = ensurePoolComplex(session);
-  return pc.unlockedEvents.map((id) => POOL_EVENTS[id]).filter(Boolean);
-}

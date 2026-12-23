@@ -174,8 +174,3 @@ export function maybePitBossTopUp(session, activityId, lossAmount, roll = secure
   };
 }
 
-/** @param {string} tierId */
-export function applyTierSpeedCss(tierId) {
-  const mult = getTierExperience(tierId).speedMultiplier;
-  document.documentElement.style.setProperty("--rewards-speed-mult", String(mult));
-}

@@ -81,6 +81,9 @@
 .rewards-toast__words span { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 4; line-clamp: 4; color: var(--sand); font-size: 14px; line-height: 1.4; white-space: pre-line; }
 @keyframes rewards-toast-in { from { opacity: 0; translate: 24px 0; } }
 
+/* Beside the pixel resort's touch controls, messages drop below the button */
+body.has-touch-pad .rewards-phone-root:not(.is-open) .rewards-toasts { top: 66px; bottom: auto; }
+
 /* The phone */
 .rewards-phone { position: absolute; right: 0; bottom: 0; outline: 0; }
 .rewards-phone.is-arriving { animation: rewards-phone-up 0.34s var(--ease); }
@@ -271,6 +274,7 @@
   .rewards-status-bar > i { visibility: hidden; }
   .rewards-phone-root .rewards-toasts { position: fixed; top: calc(70px + var(--safe-top, 0px)); right: 12px; bottom: auto; }
   .rewards-phone-root.is-open .rewards-toasts { width: calc(100vw - 24px); }
+  body.has-touch-pad .rewards-phone-root:not(.is-open) .rewards-toasts { top: calc(192px + var(--safe-top, 0px)); }
 }
 
 /* A low window, such as a phone on its side */

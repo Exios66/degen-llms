@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Smoke tests for MGM Rewards flip phone — desktop sizing CSS + Connect / comps
+ * Smoke tests for MGM Rewards phone — desktop sizing CSS + Connect / comps
  * integrations with wallet, dining, intoxication, hotel, and call scripts.
  */
 import { readFileSync } from "node:fs";

@@ -41,9 +41,10 @@ function dial(phone, start) {
 
 function hangUp(phone) {
   phoneAudio.hangup();
+  const stranger = getActiveCallNode(phone.session, phone._callContactId)?.treeId === "wrong_number";
   endCall(phone.session, phone._callContactId);
   phone._callContactId = null;
-  phone._screen = "thread";
+  phone._screen = stranger ? "connect" : "thread";
   phone._changed();
 }
 
@@ -72,6 +73,8 @@ function connect(phone) {
     line("You get a number from everybody you meet. Go and meet people.", "phone-note"),
   ] };
 }
+
+const callNote = (body) => (body.startsWith("[Wrong #]") ? "Wrong number, " : body.startsWith("[Call]") ? "On a call, " : "");
 
 const heading = (phone, contact) => el("div", { className: "phone-who" }, [
   phone.face(contact), el("div", {}, [el("strong", { textContent: contact.resolveName(phone.session) }), line(contact.resolveRole(phone.session))]),
@@ -106,7 +109,7 @@ function thread(phone) {
       el("div", { className: "rewards-thread-actions" }, talk?.choices?.length ? [] : [el("button", { type: "button", onclick: () => dial(phone, () => startCall(session, contactId)) }, [el("span", { innerHTML: handset() }), "Call"])]),
     ]),
     el("div", { className: "rewards-thread-log", role: "log" }, messages.length ? messages.slice(-14).map((message) => el("div", { className: `rewards-msg rewards-msg--${message.dir}${message.body.startsWith("[") ? " is-call" : ""}` }, [
-      el("span", { textContent: spoken(message.body) }), el("time", { textContent: `${message.body.startsWith("[") ? "On a call, " : ""}${formatMessageTime(message.timestamp)}` }),
+      el("span", { textContent: spoken(message.body) }), el("time", { textContent: `${callNote(message.body)}${formatMessageTime(message.timestamp)}` }),
     ])) : line("No messages yet.", "phone-note")),
     isHeightenedIntoxication(session) && !talk ? line("You have had a few. Some of these you would not normally send.", "phone-note") : null,
     el("div", { className: "phone-replies" }, answers),
@@ -129,7 +132,7 @@ function call(phone) {
     if (result.ended) {
       phoneAudio.hangup();
       phone._callContactId = null;
-      phone._screen = "thread";
+      phone._screen = stranger ? "connect" : "thread";
     }
     phone._changed();
     if (result.ended) phone._flushStripDispatchPending();

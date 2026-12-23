@@ -972,20 +972,20 @@ export const CALL_TREES = {
         choices: [
           { label: "Need a Strip ride", next: "strip", rapport: 2 },
           { label: "What's the fare vibe?", next: "fare", rapport: 1 },
-          { label: "Unlock dispatch now", next: "dispatch", rapport: 3, effect: { unlockRideshare: true, openStripDispatch: true } },
+          { label: "Put me on the list", next: "dispatch", rapport: 3, effect: { unlockRideshare: true, openStripDispatch: true } },
         ],
       },
       strip: {
         text: "Luxor pyramid, Excalibur castle, Bellagio fountains, Circa neon, chips cover the hop. Open dispatch when you're ready.",
         choices: [
-          { label: "Open dispatch", next: "dispatch", rapport: 2, effect: { unlockRideshare: true, openStripDispatch: true } },
+          { label: "Send the car", next: "dispatch", rapport: 2, effect: { unlockRideshare: true, openStripDispatch: true } },
           { label: "Maybe later", next: "later", rapport: 1, effect: { unlockRideshare: true } },
         ],
       },
       fare: {
         text: "Fares pull from your chip roll, same as the hotel limo desk. Return to Mandalay is complimentary. Dispatch unlocked.",
         choices: [
-          { label: "Open dispatch", next: "dispatch", rapport: 2, effect: { unlockRideshare: true, openStripDispatch: true } },
+          { label: "Send the car", next: "dispatch", rapport: 2, effect: { unlockRideshare: true, openStripDispatch: true } },
           { label: "Got it", next: "later", rapport: 1, effect: { unlockRideshare: true } },
         ],
       },
@@ -1034,7 +1034,7 @@ export const WRONG_NUMBER_CALL_TREE = {
       ],
     },
     sharks: {
-      text: "The sand tiger says: stop calling. (You've unlocked 'Wrong Number' in Easter eggs.)",
+      text: "The sand tiger says: stop calling.",
       end: true,
     },
     sorry: {

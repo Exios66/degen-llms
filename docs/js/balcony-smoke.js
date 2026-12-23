@@ -6,9 +6,6 @@ import { canAccessHotelRoom } from "./world-cycle.js";
 
 export const BALCONY_JOINT_ID = "balcony_suite_joint";
 
-/** Every guest room has a balcony. */
-export const BALCONY_SMOKE_ROOM_TYPES = ["standard", "suite", "penthouse"];
-
 /** How many puffs before it burns down. */
 export const BALCONY_HIT_MAX = 5;
 

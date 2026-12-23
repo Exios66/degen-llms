@@ -834,6 +834,3 @@ export function getThread(session, contactId) {
   return ensureThread(session, contactId);
 }
 
-export function easterEggCount(session) {
-  return ensurePhoneBook(session)?.easterEggs?.length ?? 0;
-}

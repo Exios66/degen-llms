@@ -10,8 +10,6 @@ from mandalay_bay.session import PlayerSession
 from mandalay_bay.world_cycle import can_access_hotel_room
 
 BALCONY_JOINT_ID = "balcony_suite_joint"
-# Every guest room has a balcony.
-BALCONY_SMOKE_ROOM_TYPES = ("standard", "suite", "penthouse")
 # How many puffs before it burns down.
 BALCONY_HIT_MAX = 5
 

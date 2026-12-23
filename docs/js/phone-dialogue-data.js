@@ -44,7 +44,7 @@ export const DIALOGUE_TREES = {
       bad_beat: {
         text: "Overruled. Bad luck is legal in Nevada, and is in fact the main industry. The court awards you one deep sigh.",
         choices: [
-          { label: "Appeal to Steve Harvey", next: "appeal_steve", rapport: 4, egg: "legal_appeal_steve" },
+          { label: "Appeal to Steve Harvest", next: "appeal_steve", rapport: 4, egg: "legal_appeal_steve" },
           { label: "Accept the ruling", next: "rest", rapport: 1, end: true },
         ],
       },
@@ -517,7 +517,7 @@ export const DIALOGUE_TREES = {
         choices: [
           { label: "A gold carpet", next: "carpet", rapport: 2 },
           { label: "A big plant", next: "plant", rapport: 2 },
-          { label: "Steve Harvey", next: "steve", rapport: 3, egg: "tina_steve" },
+          { label: "Steve Harvest", next: "steve", rapport: 3, egg: "tina_steve" },
           { label: "I give up", next: "destiny", rapport: 1 },
         ],
       },
@@ -1303,7 +1303,7 @@ export function getDynamicIntro(contactId, ctx) {
       : "Harvey Brief here. I kept your file open. I also kept the pen, if that was yours.",
     steve_harvey: band === "confidant"
       ? "It's Steve. The wheel is not the same without you. It is exactly the same, but I am bored."
-      : "Steve Harvey! You sat at my table, so now you have my number. That is how it works. Text me.",
+      : "Steve Harvest! You sat at my table, so now you have my number. That is how it works. Text me.",
     meryl_screech: "Meryl, from the blackjack table. You have a wonderful face when you are thinking about hitting. Text me, we should rehearse.",
     judi_bench: "Judi Bench. You play hold'em at my table. I give very few people this number, and I regret most of them.",
     jennifer_lawless: "Hi, it's Jennifer, your dealer! I found this number on a napkin and I hope it is yours. If not, hi anyway!",

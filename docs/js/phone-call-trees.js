@@ -119,7 +119,7 @@ export const CALL_TREES = {
   steve_harvey: {
     voice: {
       hello: {
-        text: "Steve Harvey! I was in the middle of a spin, so this had better be good. What have you got for me?",
+        text: "Steve Harvest! I was in the middle of a spin, so this had better be good. What have you got for me?",
         choices: [
           { label: "Tell me a story from the show", next: "feud", rapport: 2, egg: "call_feud" },
           { label: "Who wins the next race?", next: "horse", rapport: 2, egg: "call_horse" },
@@ -211,7 +211,7 @@ export const CALL_TREES = {
         end: true,
       },
       upset: {
-        text: "Then I am glad you called. How bad, from one to ten, where ten is Steve Harvey through a microphone?",
+        text: "Then I am glad you called. How bad, from one to ten, where ten is Steve Harvest through a microphone?",
         choices: [
           { label: "A ten", next: "loud", rapport: 3, effect: { chips: 25, chipReason: "Host apology marker" } },
           { label: "A quiet, sad four", next: "quiet", rapport: 2, effect: { chips: 15, chipReason: "Host soft apology" } },

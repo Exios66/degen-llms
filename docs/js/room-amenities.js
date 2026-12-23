@@ -38,8 +38,8 @@ export const TV_CHANNELS = {
   },
   steve_harvey: {
     id: "steve_harvey",
-    label: "Channel 88: Steve Harvey Race Replay",
-    description: "Steve Harvey calls a photo finish with theatrical certainty. Family Feud energy on a racetrack.",
+    label: "Channel 88: Steve Harvest Race Replay",
+    description: "Steve Harvest calls a photo finish with theatrical certainty.",
     flavor: "\"And the winner is...\" You already bet the trifecta. Results pending. Survey says… bet the long shot!",
     requiresNetPositive: true,
   },
@@ -271,7 +271,7 @@ export const ROOM_DECISIONS = {
   wake_up_call: {
     id: "wake_up_call",
     label: "Schedule a wake-up call",
-    flavor: "Tomorrow's alarm is Steve Harvey, the Shark Reef or a keynote. Vegas chooses.",
+    flavor: "Tomorrow's alarm is Steve Harvest, the Shark Reef or a keynote. Vegas chooses.",
   },
 };
 
@@ -337,7 +337,7 @@ export const ROOM_EVENTS = {
   },
   steve_harvey_hotline: {
     id: "steve_harvey_hotline",
-    label: "Steve Harvey Hotline",
+    label: "Steve Harvest Hotline",
     narrative: "You call the sportsbook while Steve loops on TV. The universe aligns. Your horse hits.",
     requires: { channels: ["steve_harvey"], calls: ["bookie"], netPositive: true },
   },

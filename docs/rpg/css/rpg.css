@@ -213,6 +213,10 @@ body.has-touch-pad .rewards-phone-root { top: calc(124px + var(--safe-top)); rig
 body.has-touch-pad .rewards-phone { top: 0; bottom: auto; max-height: calc(100dvh - 160px); }
 body.has-touch-pad #dialogue-overlay.dialogue-overlay--toast { padding-bottom: 210px; }
 
+/* Small screens: the way in stays in reach while the choices scroll. */
+@media (max-width: 760px), (max-height: 480px) {
+  .character-creator__actions { position: sticky; bottom: calc(-1 * clamp(20px, 3vw, 34px)); margin: 0 -20px -20px; padding: 12px 20px 16px; background: linear-gradient(transparent, rgba(27, 15, 37, 0.97) 22%); }
+}
 /* Small screens: the portrait sits beside the words, and answers get the full width. */
 @media (max-width: 760px), (max-height: 480px) {
   .dialogue-box:not(.dialogue-box--system) .dialogue-box__inner { display: grid; grid-template-columns: 92px 1fr; gap: 0 12px; padding: 14px 16px; }
@@ -238,7 +242,6 @@ body.has-touch-pad #dialogue-overlay.dialogue-overlay--toast { padding-bottom: 2
   .resort-map__board { height: 520px; }
   .character-creator__layout { grid-template-columns: 1fr; gap: 14px; }
   .character-creator__preview { width: 150px; margin: 0 auto; }
-  .character-creator__actions { position: sticky; bottom: calc(-1 * clamp(20px, 3vw, 34px)); margin: 0 -20px -20px; padding: 12px 20px 16px; background: linear-gradient(transparent, rgba(27, 15, 37, 0.97) 22%); }
   .character-creator__archetypes { grid-template-columns: 1fr; }
   .terminal-host-mount { padding: 10px 12px 0; }
   .encounter-overlay { padding: calc(6px + var(--safe-top)) 6px calc(6px + var(--safe-bottom)); }
@@ -246,6 +249,8 @@ body.has-touch-pad #dialogue-overlay.dialogue-overlay--toast { padding-bottom: 2
 @media (orientation: landscape) and (max-height: 480px) {
   .dialogue-choices { grid-template-columns: 1fr 1fr; }
   #dialogue-overlay { padding-block: 10px; }
+  /* Notices fit between the pad and the talk button, clear of the quest line. */
+  body.has-touch-pad #dialogue-overlay.dialogue-overlay--toast { padding: 0 170px calc(12px + var(--safe-bottom)) 150px; }
   .touch-pad__dpad { grid-template: repeat(3, 42px) / repeat(3, 42px); }
   .touch-btn--talk { width: 62px; height: 62px; }
   .touch-btn--run { width: 48px; height: 48px; }

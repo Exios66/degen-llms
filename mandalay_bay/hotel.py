@@ -555,7 +555,7 @@ def late_checkout(session: PlayerSession) -> ActionResult:
 
 
 WAKE_UP_ALARMS = (
-    "Steve Harvey: \"Rise and shine! Survey says... you're late for brunch!\"",
+    "Steve Harvest: \"Rise and shine! Survey says... you're late for brunch!\"",
     "Shark Reef feed narration: \"The sand tiger approaches... your alarm clock.\"",
     "Convention keynote: \"Synergy waits for no one. Especially not you.\"",
 )

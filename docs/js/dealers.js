@@ -25,15 +25,15 @@ const GAME_SLOT_OFFSET = {
 export const DEALER_ROSTER = [
   {
     id: "steve_harvey",
-    name: "Steve Harvey",
+    name: "Steve Harvest",
     games: ["roulette", "horse_racing"],
     sprite: "npc_gold",
     tagline: "Survey says… bet responsibly!",
     quips: {
       greeting: [
-        "Welcome to the table! I'm Steve Harvey. Yes, that Steve Harvey.",
+        "Welcome to the table! I'm Steve Harvest, and yes, this is my real voice.",
         "Evening, folks. The wheel waits for no one. Survey says… place your bets.",
-        "Family Feud pays in applause. This table pays in chips. Let's go.",
+        "Television pays in applause. This table pays in chips. Let's go.",
         "Show me 'Things You Do in Vegas That Stay in Vegas' I'll wait.",
         "I hosted game shows, did stand-up, boxed a little. Tonight I spin wheels.",
         "Name something a tourist says after their first Mandalay Bay buffet. Survey says… 'I need a nap.'",
@@ -52,7 +52,7 @@ export const DEALER_ROSTER = [
         "I'm not mad, I'm impressed. Don't tell the house.",
         "That's the number-one answer! …Wrong show, right outcome.",
         "Act like a winner, think like a winner. You just did both.",
-        "The Lord blessed me with common sense. He blessed you with chips.",
+        "I was blessed with common sense. You were blessed with chips.",
         "I called it. Of course I called it.",
       ],
       lose: [
@@ -72,7 +72,7 @@ export const DEALER_ROSTER = [
         "Smart money watches first. Dumb money still entertains me.",
         "The wheel doesn't judge. I might, a little.",
         "In my comedy days I said the truth hurts. So does the zero.",
-        "Family Feud taught me: always clap for the other team. The house doesn't clap back.",
+        "Television taught me: always clap for the other team. The house doesn't clap back.",
         "I used to do stand-up about marriage and money. Now I do both at once.",
       ],
     },

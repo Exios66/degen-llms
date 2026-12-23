@@ -85,8 +85,8 @@
     "setFlag": "tutorial_complete"
   },
   "steve_harvey_greet": {
-    "speaker": "Steve Harvey",
-    "text": "Welcome to the wheel! I'm Steve Harvey. Yes, that Steve Harvey. Single zero tonight, and survey says that's the good kind.",
+    "speaker": "Steve Harvest",
+    "text": "Welcome to the wheel! I'm Steve Harvest, and yes, this is my real voice. Single zero tonight, and survey says that's the good kind.",
     "choices": [
       {
         "label": "I'll play.",
@@ -107,7 +107,7 @@
     ]
   },
   "steve_harvey_return": {
-    "speaker": "Steve Harvey",
+    "speaker": "Steve Harvest",
     "text": "Back again? Survey says the wheel missed you. If you'd like to shout at a horse instead, Paula has race cards at the Pavilion.",
     "choices": [
       {
@@ -129,22 +129,22 @@
     ]
   },
   "steve_harvey_watch": {
-    "speaker": "Steve Harvey",
+    "speaker": "Steve Harvest",
     "text": "Smart. Watch a few spins, see how the layout works. Just don't go looking for a pattern. The wheel can't remember the last one, and it's not trying to.",
     "setFlag": "steve_harvey_seen"
   },
   "steve_harvey_pavilion": {
-    "speaker": "Steve Harvey",
+    "speaker": "Steve Harvest",
     "text": "South casino floor, at the back. Pavilion Paula runs the window. When I call the races over there I always bet the long shot. I don't always win. I always have fun.",
     "next": "steve_harvey_watch"
   },
   "steve_harvey_comedy": {
-    "speaker": "Steve Harvey",
+    "speaker": "Steve Harvest",
     "text": "Before the suits, I was on stage talking about marriage, money and mustard. Same lessons apply here. Don't bet the rent, and never argue with a roulette wheel.",
     "next": "steve_harvey_watch"
   },
   "steve_harvey_feud": {
-    "speaker": "Steve Harvey",
+    "speaker": "Steve Harvest",
     "text": "Name something you shout when you win big. Top answer: \"I can't believe it!\" Second answer: \"I can believe it, and I need a drink.\"",
     "next": "steve_harvey_watch"
   },
@@ -442,7 +442,7 @@
         "encounter": "horse_racing"
       },
       {
-        "label": "Is Steve Harvey here?",
+        "label": "Is Steve Harvest here?",
         "next": "pavilion_paula_steve"
       },
       {

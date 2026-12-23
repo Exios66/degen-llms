@@ -33,8 +33,8 @@ TV_CHANNELS = {
         "flavor": "The montage knows what you did last night.",
     },
     "steve_harvey": {
-        "label": "Channel 88: Steve Harvey Race Replay",
-        "description": "Steve Harvey calls a photo finish with theatrical certainty.",
+        "label": "Channel 88: Steve Harvest Race Replay",
+        "description": "Steve Harvest calls a photo finish with theatrical certainty.",
         "flavor": "And the winner is. Results pending. Survey says… bet the long shot!",
         "requires_net_positive": True,
     },
@@ -156,7 +156,7 @@ ROOM_DECISIONS = {
     },
     "spa_day": {"label": "Book a spa day on the room tablet", "flavor": "The spa has your name down. Slippers are by the door.", "min_tier_index": 3},
     "wedding_chapel": {"label": "Accidentally book a wedding chapel tour", "flavor": "The chapel sends a brochure. Your ex's voicemail suddenly makes sense."},
-    "wake_up_call": {"label": "Schedule a wake-up call", "flavor": "Tomorrow's alarm is Steve Harvey, the Shark Reef or a keynote. Vegas chooses."},
+    "wake_up_call": {"label": "Schedule a wake-up call", "flavor": "Tomorrow's alarm is Steve Harvest, the Shark Reef or a keynote. Vegas chooses."},
 }
 
 ROOM_EVENTS = {
@@ -201,7 +201,7 @@ ROOM_EVENTS = {
         "requires": {"calls": ["random_foreign"]},
     },
     "steve_harvey_hotline": {
-        "label": "Steve Harvey Hotline",
+        "label": "Steve Harvest Hotline",
         "narrative": "Steve loops on TV while Pete picks up. Your horse hits.",
         "requires": {"channels": ["steve_harvey"], "calls": ["bookie"], "net_positive": True},
     },

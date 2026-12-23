@@ -42,7 +42,7 @@ cd degen-llms
 python3 -m mandalay_bay
 ```
 
-You begin at the save library. Pick an empty slot, give a name, and you are in the lobby with $1,000. Every menu takes a number, and **0** goes back. Your progress is saved after each activity and when you choose **Leave Casino**.
+You begin at the save library. Pick an empty slot, give a name, and you are in the lobby with $1,000. Every menu takes a number, and **0** goes back. Your progress is saved after each activity and when you choose **Leave the casino**.
 
 If you prefer a command of its own:
 
@@ -119,4 +119,4 @@ For a fork, first set **Settings, Pages, Deploy from branch** to `gh-pages` and 
 - [Player Guide](player-guide.md): every screen and key
 - [Save Slots](saves.md): where saves live and what they hold
 - [Chip Economy](chip-economy.md): the wallet, the cashier and the offshore account
-- The **Casino Guide** inside the game: in the lobby of every version, and in the save library of the casino
+- The **Casino guide** inside the game: in the lobby of every version, and in the save library of the casino

@@ -207,9 +207,7 @@ export class TerminalHostOverlay {
   }
 
   persist() {
-    if (this.session.slotId != null) {
-      this.session.sportsbookData = this.runtime.sportsbook.toJSON();
-    }
+    this.session.sportsbookData = this.runtime.sportsbook.toJSON();
     syncContactIntros(this.session);
     this.hooks.onPersist?.();
   }

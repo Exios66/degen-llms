@@ -213,7 +213,7 @@ class SaveLibrary:
 
     def save_slot(self, session: PlayerSession) -> None:
         if session.slot_id is None:
-            raise ValueError("Session has no slot_id — cannot save")
+            raise ValueError("Session has no slot_id, so it cannot be saved")
         flush_casino_time(session)
         path = self._slot_path(session.slot_id)
         _atomic_write_json(path, session_to_dict(session))
@@ -506,7 +506,7 @@ def run_save_picker(
             ui.print("\n--- Recent Saves ---")
             for entry in recent:
                 ui.print(
-                    f"  Slot {entry.slot_id}: {entry.label} — {entry.player_name} — "
+                    f"  Slot {entry.slot_id}: {entry.label}, {entry.player_name}, "
                     f"{fmt_chips(entry.balance)} · {format_save_slot_play_times(entry.casino_time_ms)} "
                     f"(last: {_format_updated(entry.updated_at)})"
                 )
@@ -516,7 +516,7 @@ def run_save_picker(
         for slot in all_slots:
             if slot.occupied:
                 options.append(
-                    f"Load Slot {slot.slot_id} — {slot.player_name} ({fmt_chips(slot.balance)}) · "
+                    f"Load Slot {slot.slot_id}: {slot.player_name} ({fmt_chips(slot.balance)}) · "
                     f"{format_save_slot_play_times(slot.casino_time_ms)}"
                 )
             else:
@@ -540,7 +540,7 @@ def run_save_picker(
                 continue
             loaded.use_color = use_color
             loaded.use_unicode = use_unicode
-            ui.success(f"Loaded {loaded.slot_label} — {loaded.player_name}")
+            ui.success(f"Loaded {loaded.slot_label}: {loaded.player_name}")
             ui.pause()
             return loaded
 
@@ -569,7 +569,7 @@ def _delete_save_flow(ui: TerminalUI, library: SaveLibrary) -> None:
         ui.error("No saves to delete.")
         ui.pause()
         return
-    options = [f"Slot {s.slot_id} — {s.player_name} ({fmt_chips(s.balance)})" for s in occupied]
+    options = [f"Slot {s.slot_id}: {s.player_name} ({fmt_chips(s.balance)})" for s in occupied]
     choice = ui.menu_choice(options, title="Delete which save?")
     if choice == 0:
         return

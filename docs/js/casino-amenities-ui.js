@@ -65,7 +65,7 @@ export function buildAmenitiesRenderers(ctx) {
 
   function renderCasinoFloor() {
     return el("div", { className: "resort" }, [
-      statusBanner(), heading("Casino Floor", "Everything within reach of the carpet that is not a bet."), chipLine(),
+      statusBanner(), heading("Shops and Dining", "Everything within reach of the carpet that is not a bet."), chipLine(),
       el("ul", { className: "card-grid place-grid menu-list" }, [
         { label: MALL_NAME, text: "Sixteen shops, a sky bridge and your bag.", art: "shops", run: () => pushView("mall-lobby") },
         { label: "Bars", text: `${BAR_VENUES.length} rooms, each with its own bartender.`, art: "bar", run: () => pushView("bar-select") },

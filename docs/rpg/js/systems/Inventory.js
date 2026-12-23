@@ -17,7 +17,7 @@ export const RPG_ITEMS = {
   velvet_token: { label: "Foundation Room token", note: "Heavier than a chip. A gift from Warren." },
   golden_chip: { label: "Golden statue chip", note: "The lion winked, and there was a chip by its paw.", wearable: true },
 
-  // Quest rewards. Cosmetic by design — see docs/rpg/GDD.md.
+  // Quest rewards. Cosmetic by design, see docs/rpg/GDD.md.
   reef_badge: { label: "Reef Photographer badge", gift: "a Reef Photographer badge", note: "All five species, in focus.", wearable: true },
   betty_coaster: { label: "Betty's coaster", gift: "Betty's coaster", note: "Three bars, three drinks. Betty signed the back." },
   pit_lanyard: { label: "Pit regular lanyard", gift: "a pit regular lanyard", note: "Eight dealers know your name. At least two of them like you." },
@@ -67,7 +67,7 @@ export function equipItem(session, itemId) {
 
 /**
  * Everything the player is carrying: RPG story items, mall purchases, and
- * minibar raids — one bag across both surfaces.
+ * minibar raids: one bag across both surfaces.
  * @returns {{ id: string, label: string, note: string, source: string, wearable: boolean, equipped: boolean }[]}
  */
 export function bagContents(session) {

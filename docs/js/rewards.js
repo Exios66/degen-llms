@@ -6,7 +6,7 @@ import { ensureDining } from "./dining.js";
 
 export const SAVE_VERSION_WITH_REWARDS = 3;
 
-/** Lifetime wager thresholds — keep in sync with mandalay_bay/rewards.py and docs/mgm-rewards.md */
+/** Lifetime wager thresholds: keep in sync with mandalay_bay/rewards.py and docs/mgm-rewards.md */
 export const TIERS = [
   { id: "sapphire", label: "Sapphire", minWagered: 0, comp: null },
   { id: "pearl", label: "Pearl", minWagered: 10_000, comp: "slot_freeplay" },

@@ -8,6 +8,7 @@ import { SIDE_BETS } from "../blackjack/side_bets.js";
 import { randomGuest } from "../gfx/looks.js";
 import { getSetting } from "../settings.js";
 import { sfx } from "../sound.js";
+import { clearWord, leaveWord, netWords } from "../while-away.js";
 import {
   createPacer, dealCard, focusFirst, gameKeys, guestPortrait, keyButton, listText, relabel, restingChips,
   sendChips, settleOnExit, showChips, standing, turnCard, watchDock,
@@ -26,6 +27,7 @@ const total = (bets) => bets.main + bets.pairs + bets.poker;
 
 const OUTCOMES = { blackjack: "Blackjack", win: "Win", push: "Push", lose: "Lose", bust: "Bust", surrender: "Surrendered" };
 const VERBS = { HIT: "hit", STAND: "stand", DOUBLE: "double", SPLIT: "split", SURRENDER: "surrender" };
+const LAST_HAND = "Your last blackjack hand finished while you were away.";
 const DOING = { HIT: "Hitting", STAND: "Standing", DOUBLE: "Doubling", SPLIT: "Splitting", SURRENDER: "Surrendering" };
 
 function readCountSetting() {
@@ -43,8 +45,8 @@ const freshSeat = (min) => ({ bets: { ...NO_BETS, main: min }, undo: [], last: n
  * @param {{ leave: () => void, abandon: () => void }} actions `abandon` settles without leaving the page
  */
 export function buildBlackjackTable(ctx, { leave, abandon }) {
-  const { runtime } = ctx;
-  const { wallet } = ctx.session;
+  const { runtime, session } = ctx;
+  const { wallet } = session;
   const game = runtime.blackjackGame;
   const { config } = game;
   const human = game.human();
@@ -360,6 +362,9 @@ export function buildBlackjackTable(ctx, { leave, abandon }) {
   let playback = Promise.resolve();
 
   function playOut() {
+    const { hands, insuranceBet } = human.roundState;
+    leaveWord(session, "blackjack-play", game.phase === "complete" ? `${LAST_HAND} ${netWords(game.humanNet)}`
+      : `Your blackjack hand could not be finished after the page closed. You lose the ${fmtChips(hands.reduce((sum, hand) => sum + hand.bet, insuranceBet))} on it.`);
     saveQuietly(ctx);
     if (playing) return playback;
     playing = true;
@@ -381,6 +386,7 @@ export function buildBlackjackTable(ctx, { leave, abandon }) {
         ui.bets = nextBet();
         count.left = game.shoe.remaining;
         count.running = game.count;
+        clearWord(session, "blackjack-play");
         showChips(ctx);
       }
       paint();
@@ -811,7 +817,12 @@ export function buildBlackjackTable(ctx, { leave, abandon }) {
     space: () => { if (playing) pacer.skip(); else deal(); },
     enter: () => { if (playing) pacer.skip(); else deal(); },
   });
-  const releaseExit = settleOnExit(ctx, abandon);
+  const releaseExit = settleOnExit(ctx, () => {
+    const live = !["idle", "betting", "complete"].includes(game.phase);
+    const unseen = live || playing;
+    abandon();
+    if (unseen) leaveWord(session, "blackjack-play", `${live ? "Your blackjack hand was cut short, so you stood on it." : LAST_HAND} ${netWords(game.humanNet)}`);
+  });
   const releaseDock = watchDock(dock);
 
   layOut();

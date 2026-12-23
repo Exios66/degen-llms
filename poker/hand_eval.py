@@ -1,7 +1,7 @@
 """Poker hand evaluation using UCI / Kaggle poker-hands-dataset encoding.
 
 Dataset reference: https://www.kaggle.com/datasets/joogollucci/poker-hands-dataset
-(UCI Machine Learning Repository — poker hand)
+(UCI Machine Learning Repository: poker hand)
 
 Encoding
 --------

@@ -107,9 +107,9 @@ Each line has a time, a place, an amount, your balance afterwards and a short de
 
 The browser keeps about the last 400 lines and remembers the totals of older ones. The Python CLI shows the last 20 under **Cashier**, then **View floor transaction ledger**.
 
-## Player Stats
+## Player stats
 
-**Player Stats** shows your balance over time, your result at each game, and how that compares with what the odds predict. It also lists what you spent around the resort. The [Odds Room](rng.md#the-odds-room) goes further.
+**Player stats** shows your balance over time, your result at each game, and how that compares with what the odds predict. It also lists what you spent around the resort. The [Odds Room](rng.md#the-odds-room) goes further.
 
 ## MGM Rewards
 
@@ -123,4 +123,4 @@ Everything you bet counts toward your rewards tier, win or lose. See [MGM Reward
 | `docs/js/bank-account.js`, `mandalay_bay/bank_account.py` | The offshore account |
 | `docs/js/ui/cashier-renderers.js` | The Cashier and the account |
 | `docs/js/pendingRefunds.js`, `docs/js/activity-teardown.js` | What comes back when you leave a game early |
-| `docs/js/ui/meta-renderers.js` | Player Stats |
+| `docs/js/ui/meta-renderers.js` | Player stats |

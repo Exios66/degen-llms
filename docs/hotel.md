@@ -10,7 +10,7 @@ You have a room upstairs. It costs money every night, it has a balcony over the 
 |---------|--------|
 | **The casino** | **The Hotel** in the lobby, or the link `?guest=1&view=hotel-lobby` |
 | **The resort walk** | The Tower Elevator Lobby. Clerk Carmen has the front desk, and your room is up the corridor |
-| **The Python CLI** | **Exit to Hotel** in the lobby |
+| **The Python CLI** | **The Hotel** in the lobby |
 
 ## Rooms
 
@@ -98,7 +98,7 @@ The guest book lies open in the lobby. Sign it whenever you like. It also signs 
 - **Horse stables.** Eight horses to visit in the browser versions. You meet them again on the race track.
 - **A car to the Strip.** See [Strip Ride](strip-ride.md).
 
-The Python CLI has the hotel, the room, the pool, dining and the club. Its spa is on the **Casino Floor** menu.
+The Python CLI has the hotel, the room, the pool, dining and the club. Its spa is on the **Shops and Dining** menu.
 
 ## For developers
 

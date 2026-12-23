@@ -73,24 +73,68 @@ export const SHARED = {
   uWind: { value: 1 },
   /** How brightly lamps, neon and lit windows read: 1 after dark, less in full sun. */
   uGlow: { value: 1 },
+  /** Share of window light that is on: 0 at noon, 1 after dark. */
+  uWindows: { value: 1 },
+  /** What window glass reflects: the sky low in front of it. */
+  uSheen: { value: new Color(0x5a3450) },
 };
+
+/**
+ * Buildings seen from outside. Windows are drawn from world position, so any
+ * shape gets a crisp grid at any size, the sun lights one side of it, and the
+ * rooms come on one by one as `uWindows` rises. `surf` carries bay width, storey
+ * height, and style + share of rooms lit.
+ */
+const FACADES = { plain: 0, punched: 1, ribbon: 2, glass: 3, mirror: 4 };
+const FACADE_HEAD = `varying vec3 vFace;
+  float roomHash(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }`;
+const FACADE_COLOR = `
+  float style = floor(vSurf.z + 0.001);
+  float share = vSurf.z - style;
+  vec3 paneLight = vec3(0.0);
+  float pane = 0.0;
+  if (style > 0.5 && abs(vFace.y) < 0.9) {
+    vec2 grid = vec2(dot(vCutWorld.xz, normalize(vec2(vFace.z, -vFace.x))) / vSurf.x, vCutWorld.y / vSurf.y);
+    vec2 room = floor(grid);
+    vec2 f = grid - room;
+    vec2 soft = fwidth(grid) * 0.75 + 0.001;
+    vec4 rect = style < 1.5 ? vec4(0.22, 0.2, 0.78, 0.78) : (style < 2.5 ? vec4(-0.5, 0.26, 1.5, 0.84) : vec4(0.07, 0.1, 0.93, 0.9));
+    vec2 inside = smoothstep(rect.xy - soft, rect.xy + soft, f) * (1.0 - smoothstep(rect.zw - soft, rect.zw + soft, f));
+    float blur = smoothstep(0.3, 0.9, max(soft.x, soft.y));
+    pane = mix(inside.x * inside.y, (min(rect.z, 1.0) - max(rect.x, 0.0)) * (rect.w - rect.y), blur);
+    vec2 id = room + floor(vFace.xz * 4.0 + 0.5) * 57.0;
+    float a = roomHash(id); float b = roomHash(id + 19.7);
+    vec3 wall = diffuseColor.rgb;
+    vec3 tint = style < 2.5 ? vec3(0.07, 0.11, 0.16) : wall * (0.62 + 0.38 * b);
+    if (style < 1.5) tint = mix(tint, wall * 0.6, 0.55 * step(0.72, b));
+    diffuseColor.rgb = mix(wall, tint, pane);
+    float cloud = 0.5 + 0.5 * sin(grid.y * 0.21 + grid.x * 0.13 + sin(grid.x * 0.17) * 1.7);
+    float day = 1.0 - min(uWindows, 1.0);
+    vec3 mirror = uSheen * (0.2 + (0.25 + 0.35 * day) * smoothstep(0.35, 0.95, cloud));
+    if (style > 2.5) mirror *= style > 3.5 ? vec3(0.6) : mix(vec3(0.42, 0.4, 0.34), wall * 1.5, 0.6);
+    float on = mix(smoothstep(a, a + 0.06, uWindows * share * 1.06), uWindows * share, blur);
+    vec3 lamp = b < 0.55 ? vec3(1.0, 0.66, 0.28) : (b < 0.88 || style > 2.5 ? vec3(1.0, 0.52, 0.2) : vec3(0.66, 0.8, 1.0));
+    paneLight = pane * (mirror * (1.0 - on * 0.8) + lamp * on * (0.34 + 0.5 * roomHash(id + 7.3)) * (0.7 + 0.5 * f.y));
+  }`;
 
 /**
  * Lets the camera see the player through anything standing in front of them:
  * fragments nearer the camera than the player, close to the line of sight, are
  * dithered away. Applied to every lit prop and wall material.
  */
-function withCutaway(material, { wind = false, surf = false, cut = true } = {}) {
+function withCutaway(material, { wind = false, surf = false, cut = true, facade = false } = {}) {
   material.onBeforeCompile = (shader) => {
     shader.uniforms.uTime = SHARED.uTime;
     shader.uniforms.uFocus = SHARED.uFocus;
     shader.uniforms.uCut = SHARED.uCut;
     shader.uniforms.uWind = SHARED.uWind;
     shader.uniforms.uGlow = SHARED.uGlow;
+    shader.uniforms.uWindows = SHARED.uWindows;
+    shader.uniforms.uSheen = SHARED.uSheen;
     shader.vertexShader = shader.vertexShader
       .replace("#include <common>", `#include <common>
         varying vec3 vCutWorld; uniform float uTime; uniform float uWind;
-        ${surf ? "attribute vec3 surf; varying vec3 vSurf;" : ""}`)
+        ${surf ? "attribute vec3 surf; varying vec3 vSurf;" : ""} ${facade ? "varying vec3 vFace;" : ""}`)
       .replace("#include <begin_vertex>", wind
         ? `#include <begin_vertex>
           #ifdef USE_INSTANCING
@@ -108,10 +152,15 @@ function withCutaway(material, { wind = false, surf = false, cut = true } = {}) 
         #ifdef USE_INSTANCING
           cutPos = instanceMatrix * cutPos;
         #endif
-        vCutWorld = (modelMatrix * cutPos).xyz;`);
+        vCutWorld = (modelMatrix * cutPos).xyz;
+        ${facade ? `vec4 faceDir = vec4(normal, 0.0);
+        #ifdef USE_INSTANCING
+          faceDir = instanceMatrix * faceDir;
+        #endif
+        vFace = normalize((modelMatrix * faceDir).xyz);` : ""}`);
     shader.fragmentShader = shader.fragmentShader
       .replace("#include <common>", `#include <common>
-        varying vec3 vCutWorld; uniform vec3 uFocus; uniform float uCut; uniform float uGlow;
+        varying vec3 vCutWorld; uniform vec3 uFocus; uniform float uCut; uniform float uGlow; uniform float uWindows; uniform vec3 uSheen;
         ${surf ? "varying vec3 vSurf;" : ""}
         float cutBayer(vec2 p) {
           vec2 a = floor(mod(p, 4.0));
@@ -130,20 +179,36 @@ function withCutaway(material, { wind = false, surf = false, cut = true } = {}) 
           float hole = (1.0 - smoothstep(0.75, 1.45, off)) * inFront;
           if (hole > cutBayer(gl_FragCoord.xy) + 0.02) discard;
         }`);
-    if (surf) {
+    if (facade) {
+      shader.fragmentShader = shader.fragmentShader
+        .replace("#include <common>", `#include <common>\n${FACADE_HEAD}`)
+        .replace("#include <color_fragment>", `#include <color_fragment>\n${FACADE_COLOR}`)
+        .replace("#include <roughnessmap_fragment>", "float roughnessFactor = mix(0.82, 0.24, pane);")
+        .replace("#include <metalnessmap_fragment>", "float metalnessFactor = 0.0;")
+        .replace("#include <emissivemap_fragment>", "totalEmissiveRadiance += paneLight;")
+        .replace("#include <fog_fragment>", `#include <fog_fragment>
+          #ifdef USE_FOG
+            gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor, 0.72 * smoothstep(fogNear * 0.7, fogFar * 0.62, vFogDepth));
+          #endif`);
+    } else if (surf) {
       // Roughness, metalness and glow travel per vertex, so a whole prop (or a
       // whole person) is one draw call whatever it is made of.
       shader.fragmentShader = shader.fragmentShader
         .replace("#include <roughnessmap_fragment>", "float roughnessFactor = vSurf.x;")
         .replace("#include <metalnessmap_fragment>", "float metalnessFactor = vSurf.y;")
         .replace("#include <emissivemap_fragment>", `
-          totalEmissiveRadiance += diffuseColor.rgb * vSurf.z * uGlow;
-          diffuseColor.rgb *= 1.0 - vSurf.z * min(uGlow, 1.0);`);
+          if (vSurf.z > 1.5) {
+            totalEmissiveRadiance += diffuseColor.rgb * uWindows + uSheen * 0.16 * (1.0 - min(uWindows, 1.0));
+            diffuseColor.rgb = mix(vec3(0.055, 0.07, 0.1), diffuseColor.rgb * 0.1, min(uWindows, 1.0));
+          } else {
+            totalEmissiveRadiance += diffuseColor.rgb * vSurf.z * uGlow;
+            diffuseColor.rgb *= 1.0 - vSurf.z * min(uGlow, 1.0);
+          }`);
     }
   };
   // Three caches programs by onBeforeCompile source, which is the same text for
-  // both variants, so the wind flag has to be part of the key.
-  material.customProgramCacheKey = () => `cutaway:${wind}:${surf}:${cut}`;
+  // every variant, so the flags have to be part of the key.
+  material.customProgramCacheKey = () => `cutaway:${wind}:${surf}:${cut}:${facade}`;
   return material;
 }
 
@@ -159,6 +224,8 @@ const FINISHES = {
   metal: [0.24, 1, 0],
   brushed: [0.46, 1, 0],
   glow: [1, 0, 1],
+  /** A lit room behind glass: `color` after dark, plain dark glass by day. */
+  window: [0.2, 0, 2],
 };
 export function finishMaterial(name) {
   let mat = materialCache.get(name);
@@ -166,6 +233,8 @@ export function finishMaterial(name) {
   if (name === "solid" || name === "figure") {
     // Figures skip the cutaway: guests in front of the player stay whole.
     mat = withCutaway(new MeshStandardMaterial({ vertexColors: true, envMapIntensity: 1.2 }), { surf: true, cut: name === "solid" });
+  } else if (name === "facade") {
+    mat = withCutaway(new MeshStandardMaterial({ vertexColors: true, envMapIntensity: 0.6 }), { surf: true, facade: true });
   } else if (name === "glass") {
     mat = withCutaway(new MeshStandardMaterial({
       vertexColors: true, roughness: 0.05, metalness: 0.1, envMapIntensity: 1.6,
@@ -270,6 +339,7 @@ function matrixFrom({ at = [0, 0, 0], rot = null, scale = null } = {}) {
  * Shared options on every primitive: `at [x,y,z]` (centre), `rot [x,y,z]`
  * radians, `scale`, `color` hex, `mat` finish name, `boost` brightness for
  * `mat: "glow"` (above 1 blooms), `grad` second hex to fade to at the top.
+ * `mat: "facade"` also takes `style` (a FACADES name), `bay`, `storey` and `lit`.
  */
 export class PropBuilder {
   constructor(name = "prop") {
@@ -342,7 +412,9 @@ export class PropBuilder {
       colors[i * 3 + 2] = b + (b2 - b) * t;
     }
     geo.setAttribute("color", new BufferAttribute(colors, 3));
-    const finish = FINISHES[mat];
+    const facade = mat === "facade";
+    if (facade) geo.computeVertexNormals();
+    const finish = facade ? [opts.bay ?? 0.4, opts.storey ?? 0.36, FACADES[opts.style ?? "punched"] + (opts.lit ?? 0.45)] : FINISHES[mat];
     if (!finish && mat !== "glass" && mat !== "leaf") throw new Error(`kit: ${this.name} uses unknown finish "${mat}"`);
     if (finish) {
       const surf = new Float32Array(count * 3);
@@ -355,7 +427,7 @@ export class PropBuilder {
     geo.applyMatrix4(tmpMatrix);
     if (flip) geo = flipWinding(geo);
     if (this.grounding && finish && mat !== "glow") ground(geo, this.grounding);
-    const batch = finish ? "solid" : mat;
+    const batch = finish && !facade ? "solid" : mat;
     if (!this._parts.has(batch)) this._parts.set(batch, []);
     this._parts.get(batch).push(geo);
     geometry.dispose?.();
@@ -446,11 +518,12 @@ export class PropBuilder {
   /**
    * A flat picture: screens, menus, playing surfaces, posters.
    * `draw(ctx, w, h)` paints it once per `key`. `lit: true` shades it with the
-   * room; otherwise it emits (`boost` above 1 blooms).
+   * room; otherwise it emits (`boost` above 1 blooms). `night: true` is for
+   * beams of light, which the sun washes out.
    */
-  picture(w, h, { key, draw, res = 256, lit = false, boost = 1, finish = {}, ...opts }) {
+  picture(w, h, { key, draw, res = 256, lit = false, night = false, boost = 1, finish = {}, ...opts }) {
     this._pictures.push({
-      key, w, h, lit, boost, finish, draw,
+      key, w, h, lit, night, boost, finish, draw,
       res: [Math.round(res), Math.round((res * h) / w)],
       matrix: this._top.clone().multiply(matrixFrom(opts)),
       transparent: opts.transparent ?? false,
@@ -520,6 +593,14 @@ function pictureMaterial(pic) {
   } else {
     mat = new MeshBasicMaterial({ map, transparent: pic.transparent, ...(side ? { side } : {}) });
     mat.color.setScalar(pic.boost);
+    if (pic.night) {
+      mat.onBeforeCompile = (shader) => {
+        shader.uniforms.uWindows = SHARED.uWindows;
+        shader.fragmentShader = shader.fragmentShader.replace("#include <common>", "#include <common>\nuniform float uWindows;")
+          .replace("#include <map_fragment>", "#include <map_fragment>\ndiffuseColor.a *= uWindows;");
+      };
+      mat.customProgramCacheKey = () => "picture:night";
+    }
   }
   if (pic.transparent) mat.depthWrite = false;
   materialCache.set(id, mat);

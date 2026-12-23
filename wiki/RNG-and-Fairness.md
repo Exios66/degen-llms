@@ -104,7 +104,7 @@ Open **Odds room** from the casino lobby.
 - **How a night could go** takes a game, a budget, a bet size and a number of rounds, and plays that night 600 times. You see the usual range of results, how often you went broke, and how often you came out ahead.
 - **Your luck so far** compares your own results with what the odds predict, and tells you whether you have been lucky.
 
-**Player Stats** makes the same comparison for each game you have played.
+**Player stats** makes the same comparison for each game you have played.
 
 ## A record of every chip
 

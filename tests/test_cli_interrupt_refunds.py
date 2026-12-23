@@ -410,8 +410,8 @@ def test_craps_interrupt_returns_working_line_and_hardways(monkeypatch):
         module.CrapsActivity().run(session, ui)
     assert session.wallet.balance == 1000
     descriptions = [tx.description for tx in session.wallet.transactions]
-    assert "Craps leave — line returned" in descriptions
-    assert "Craps leave — hard_4 returned" in descriptions
+    assert "Craps leave: line returned" in descriptions
+    assert "Craps leave: hard_4 returned" in descriptions
 
 
 def test_craps_interrupt_returns_unrolled_side_stakes(monkeypatch):
@@ -422,8 +422,8 @@ def test_craps_interrupt_returns_unrolled_side_stakes(monkeypatch):
         module.CrapsActivity().run(session, ui)
     assert session.wallet.balance == 1000
     descriptions = [tx.description for tx in session.wallet.transactions]
-    assert "Craps leave — line returned" in descriptions
-    assert "Craps leave — field returned" in descriptions
+    assert "Craps leave: line returned" in descriptions
+    assert "Craps leave: field returned" in descriptions
 
 
 def test_craps_interrupt_during_output_records_settled_stats(monkeypatch):
@@ -464,7 +464,7 @@ def test_craps_leave_returns_working_hardways_without_interrupt(monkeypatch):
     # 10 won on the Pass Line point plus the 10 back from the working hardway.
     assert session.wallet.balance == 1010
     descriptions = [tx.description for tx in session.wallet.transactions]
-    assert "Craps leave — hard_4 returned" in descriptions
+    assert "Craps leave: hard_4 returned" in descriptions
     assert session.activity_stats["craps"].hands_or_bets == 2
 
 

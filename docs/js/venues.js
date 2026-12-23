@@ -1,5 +1,5 @@
 /**
- * VIP venue gates — High Limit salon, Foundation Room / Noir lounge,
+ * VIP venue gates: High Limit salon, Foundation Room / Noir lounge,
  * and the Gentleman's Club (Velvet Ledger).
  * Keep chip thresholds aligned with docs/rpg/GDD.md where noted.
  */

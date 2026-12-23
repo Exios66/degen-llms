@@ -49,6 +49,7 @@ import { setPlace } from "./ui/venue-art.js";
 import { onAchievement, track } from "./achievements.js";
 import { applySettings } from "./settings.js";
 import { armSound, sfx } from "./sound.js";
+import { takeWords } from "./while-away.js";
 
 const META_VIEWS = new Set(["title-intro", "save-picker", "save-create", "save-delete", "casino-guide"]);
 
@@ -148,10 +149,8 @@ function stopCasinoTimeTicker() {
 }
 
 function syncSportsbookToSession() {
-  if (session.slotId != null) {
-    session.sportsbookData = runtime.sportsbook.toJSON();
-    session.tradingDeskData = runtime.tradingDesk.toJSON();
-  }
+  session.sportsbookData = runtime.sportsbook.toJSON();
+  session.tradingDeskData = runtime.tradingDesk.toJSON();
 }
 
 function resetSportsbookFromSession() {
@@ -373,6 +372,16 @@ function enterCasino(nextSession) {
   const deepView = pendingDeepView;
   pendingDeepView = null;
   if (deepView) applyDeepView(deepView);
+  tellWhileAway();
+}
+
+/** Bets that were settled after the page closed: say so on the first screen of the visit. */
+function tellWhileAway() {
+  const lines = takeWords(session);
+  if (!lines.length) return;
+  for (const line of lines) addStatusNote(line);
+  persist();
+  render();
 }
 
 /**
@@ -580,7 +589,7 @@ function applyDeepView(deepView) {
   }
   // Data-backed views need their payload. The floor list defaults to the
   // first floor; a bare save-create deep link must not render a form for
-  // "Slot undefined" — that target slot is the payload, so land on the
+  // "Slot undefined": that target slot is the payload, so land on the
   // picker where the flow starts.
   if (deepView === "floor") {
     const floor = params.get("floor") ?? "";

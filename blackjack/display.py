@@ -90,7 +90,7 @@ class Display:
         highlight_seat: int | None = None,
     ) -> None:
         self.print()
-        sep = "—" if self.config.use_unicode else "-"
+        sep = "-"
         for player in sorted(players, key=lambda p: p.seat):
             marker = ">>" if player.seat == highlight_seat else "  "
             for idx, hand in enumerate(player.round_state.hands):

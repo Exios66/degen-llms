@@ -47,7 +47,7 @@ class TierDef:
     comp: str | None = None
 
 
-# Lifetime wager thresholds — keep in sync with docs/js/rewards.js and docs/mgm-rewards.md
+# Lifetime wager thresholds: keep in sync with docs/js/rewards.js and docs/mgm-rewards.md
 TIERS: tuple[TierDef, ...] = (
     TierDef("sapphire", "Sapphire", 0),
     TierDef("pearl", "Pearl", 10_000, "slot_freeplay"),

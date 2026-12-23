@@ -48,7 +48,7 @@ class RouletteActivity(Activity):
 
     def run(self, session: PlayerSession, ui) -> None:
         session.record_visit(self.info.id)
-        ui.banner(f"{self.info.floor} — {self.info.name}")
+        ui.banner(f"{self.info.floor}: {self.info.name}")
         ui.chip_line(session.wallet.balance)
         dealer = announce_dealer(session, ui, self.info.id)
 

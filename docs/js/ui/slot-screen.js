@@ -1,11 +1,12 @@
 /** Sitting at a slot machine: the cabinet, its controls and how each spin is shown. */
-import { fmtChips, saveSlot, signedChips } from "../core.js";
+import { fmtChips, signedChips } from "../core.js";
 import { track } from "../achievements.js";
 import { hasArcadeSlotVoucher } from "../arcade/state.js";
 import { machineOdds } from "../odds/slots.js";
 import { getActivityTiming, rewardsTierId } from "../rewards-perks.js";
 import { getSetting, pace, reducedMotion } from "../settings.js";
 import { sfx } from "../sound.js";
+import { clearWord, leaveWord, netWords } from "../while-away.js";
 import { paytableEntries } from "../slots-ui.js";
 import { poolBalance } from "../slots.js";
 import { modalOpen } from "./dialogs.js";
@@ -16,7 +17,7 @@ import { featureRules, openFeature } from "./slot-features.js";
 import { betLadder, betLimits, betRange, playSpin, slotTier } from "./slot-play.js";
 import { createReels } from "./slot-reels.js";
 import { celebrate, countTo } from "./table-kit.js";
-import { brokeNote } from "./wheel-dice-kit.js";
+import { brokeNote, saveQuietly } from "./wheel-dice-kit.js";
 
 const REELS_READABLE = 0.45;
 const BIG_LINE = 50;
@@ -254,7 +255,8 @@ export function buildSlotScreen(ctx, leave) {
     const outcome = playSpin(session, slots, tier, bet, settle);
     if (!outcome) { stopAuto(); refresh(); return; }
     // Bank the settled result now; the host's own save and balance follow the reels.
-    if (session.slotId != null) saveSlot(session);
+    leaveWord(session, "slots-play", `Your last spin on ${machine.name} finished while you were away. ${netWords(outcome.net)}`);
+    saveQuietly(ctx);
     track("slot", { machine: machine.id });
     busy = true;
     slots.spinning = true;
@@ -313,6 +315,7 @@ export function buildSlotScreen(ctx, leave) {
     const paid = win + bonus;
     busy = false;
     slots.spinning = false;
+    clearWord(session, "slots-play");
     best = Math.max(best, size === "push" ? 0 : paid);
     slots.recent = [{ reels: outcome.reels.map((r) => r.name), net: outcome.net }, ...(slots.recent ?? [])].slice(0, RECENT_SPINS);
     markRow(hit, outcome);

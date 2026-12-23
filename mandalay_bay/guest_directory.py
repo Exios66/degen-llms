@@ -1,4 +1,4 @@
-"""Mandalay Bay lobby guest directory — hardcoded roster + persistent signatures."""
+"""Mandalay Bay lobby guest directory: hardcoded roster + persistent signatures."""
 
 from __future__ import annotations
 

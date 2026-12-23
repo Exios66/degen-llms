@@ -1,5 +1,5 @@
 /** What the roulette and craps tables share: limits, saving, the dock, keys and chips on the felt. */
-import { ACTIVITIES, fmtChips, saveSlot, signedChips } from "../core.js";
+import { ACTIVITIES, fmtChips, keepGuestVisit, saveSlot, signedChips } from "../core.js";
 import { getActivityTiming, rewardsTierId } from "../rewards-perks.js";
 import { resolveActivityMin } from "../salon-exclusives.js";
 import { pace } from "../settings.js";
@@ -47,6 +47,7 @@ export function showChips(ctx) {
 export function saveQuietly(ctx) {
   if (!ctx.hasHud) ctx.persist();
   else if (ctx.session.slotId != null) saveSlot(ctx.session);
+  else keepGuestVisit(ctx.session);
 }
 
 const short = (n) => {

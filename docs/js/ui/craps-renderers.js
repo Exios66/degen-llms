@@ -6,6 +6,7 @@ import { BETS, CrapsTable, placeBet, stickCall, takeDownAll, takeDownBet } from 
 import { isSalonVenue } from "../salon-exclusives.js";
 import { getSetting } from "../settings.js";
 import { sfx } from "../sound.js";
+import { clearWord, leaveWord, netWords } from "../while-away.js";
 import { createCrapsFelt, dieFace, explainBet } from "./dice-felt.js";
 import { createFlatDice } from "./dice-2d.js";
 import { planThrow, restingDice } from "./dice-motion.js";
@@ -39,9 +40,18 @@ function breakdown({ events }) {
   return [...wins, losses.length && (wins.length || losses.length > 1) ? `Lost: ${listed(losses.slice(0, 4))}${losses.length > 4 ? " and more" : ""}` : "", ...back].filter(Boolean).slice(0, 4).map((line) => `${line}.`).join(" ");
 }
 
-/** What a beginner could sensibly do next: a sentence and up to three bets. */
-export function advise(table) {
+/**
+ * What a beginner could sensibly do next: a sentence and up to three bets.
+ * @param {CrapsTable} table
+ * @param {{ minBet?: number, balance?: number }} [purse] what a bet costs here and what is left to pay for it
+ */
+export function advise(table, { minBet = 1, balance = Infinity } = {}) {
   const { point, bets } = table;
+  const short = balance < table.least("pass", minBet);
+  if (short && !table.onTable) {
+    return { text: balance > 0 ? "Hardways and one-roll bets still start at $1, but the house keeps far more of those. The cashier is the better stop." : "The cashier can put you back in the game.", bets: [] };
+  }
+  if (short && !bets.pass && !bets.dont) return { text: `${point ? `The point is ${point}. ` : ""}Roll to decide the bets you have up.`, bets: [] };
   if (!point) {
     if (bets.pass || bets.dont) return { text: `Come-out roll. ${bets.pass ? "7 or 11 wins, 2, 3 or 12 loses" : "2 or 3 wins, 7 or 11 loses, 12 is returned"}. Any other number becomes the point.`, bets: [] };
     return { text: "Come-out roll. Start on the pass line: 7 or 11 wins, 2, 3 or 12 loses, and any other number becomes the point.", bets: ["pass", "dont"] };
@@ -50,6 +60,7 @@ export function advise(table) {
   for (const [flat, odds] of [["pass", "pass_odds"], ["dont", "dont_odds"]]) {
     if (!bets[flat]) continue;
     const goal = flat === "pass" ? `roll ${point} before a 7` : `roll a 7 before ${point}`;
+    if (balance < (bets[odds] ? table.least("come", minBet) : table.unit(odds))) return { text: `The point is ${point}: ${goal} to win. You have what you can afford on the table, so roll.`, bets: [] };
     return bets[odds]
       ? { text: `The point is ${point}: ${goal} to win. A come bet or a place bet puts another number to work.`, bets: ["come", ...place] }
       : { text: `The point is ${point}: ${goal} to win. Odds behind your line pay the true chance, the only bet here with no house edge.`, bets: [odds, "come", ...place] };
@@ -209,7 +220,7 @@ export function buildCrapsRenderers(ctx) {
     async function roll() {
       if (sitting.rolling) { dice.skip(); return; }
       if (!table.onTable) {
-        if (!Object.keys(missing()).length) { refuse("Put a bet down first. The pass line is the place to start."); return; }
+        if (!Object.keys(missing()).length) { refuse(wallet.balance < min ? "You need a bet down to roll." : "Put a bet down first. The pass line is the place to start."); return; }
         if (!rebet()) return;
       }
       sitting.lastBets = { ...table.bets };
@@ -217,6 +228,7 @@ export function buildCrapsRenderers(ctx) {
       if (outcome.credited) wallet.credit(outcome.credited, "craps", `Craps pays on ${outcome.roll.total}`);
       Object.assign(sitting, { rolling: true, undo: [], rolls: sitting.rolls + 1, sessionNet: sitting.sessionNet + outcome.net });
       keepTable();
+      leaveWord(session, "craps", `Your last craps roll was ${/^(8|11)$/.test(outcome.roll.total) ? "an" : "a"} ${outcome.roll.total}. ${netWords(outcome.net, "Your chips did not change.")}`);
       saveQuietly(ctx);
 
       setTakingOff(false);
@@ -244,6 +256,7 @@ export function buildCrapsRenderers(ctx) {
       if (size) celebrate(size);
       else if (outcome.net < 0) sfx("lose");
       felt.setPoint(outcome.point);
+      clearWord(session, "craps");
       showChips(ctx);
 
       for (const event of outcome.events) {
@@ -280,8 +293,9 @@ export function buildCrapsRenderers(ctx) {
     });
 
     function paintGuide() {
-      const { text, bets } = advise(table);
-      const offer = bets.filter((id) => !table.bets[id] && !table.closed(id) && table.suggest(id, tray.value, { minBet: min, balance: wallet.balance }) > 0);
+      const purse = { minBet: min, balance: wallet.balance };
+      const { text, bets } = advise(table, purse);
+      const offer = bets.filter((id) => !table.bets[id] && !table.problem(id, table.suggest(id, tray.value, purse), purse));
       guideText.textContent = text;
       guideBets.replaceChildren(...offer.map((id) => el("button", { type: "button", className: "btn small", textContent: BETS[id].label, onclick: () => bet(id) })));
       felt.suggest(getSetting("hints") ? offer : []);
@@ -366,7 +380,7 @@ export function buildCrapsRenderers(ctx) {
     });
     describe(null);
     if (waiting && table.onTable) say("Welcome back. Your bets are still up.");
-    else if (!table.rolls.length) say("New shooter. Place your bets.");
+    else if (!table.rolls.length) say(wallet.balance < min && !table.onTable ? "New shooter." : "New shooter. Place your bets.");
     root.update = paint;
     root.dispose = () => {
       releaseKeys();

@@ -30,7 +30,7 @@ The casino and the resort walk share the same saves, so your chips, your room an
 | **Rooms behind a rope** | The High Limit Salon, the Foundation Room and The Velvet Ledger |
 | **The Strip** | A car to Luxor, Excalibur, Bellagio and Circa. See [Strip Ride](Strip-Ride) |
 
-The resort walk lays all of this out as 33 rooms with 71 people in them, 14 quests and 22 secrets. See [The Resort Walk](Resort-Walk).
+The resort walk lays all of this out as 33 rooms with 78 characters to talk to, 14 quests and 22 secrets. See [The Resort Walk](Resort-Walk).
 
 ## How it is meant to feel
 

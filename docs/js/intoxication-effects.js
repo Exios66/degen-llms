@@ -13,7 +13,7 @@ export const INTOX_BUZZED_MIN_DOSES = 4;
 
 /** @type {Record<string, { category: IntoxCategory, potency: number }>} */
 export const CONSUMABLE_POTENCY = {
-  // Casino bar — liquor
+  // Casino bar: liquor
   eyecandy_mandalay_mule: { category: "liquor", potency: 2 },
   eyecandy_sound_check: { category: "liquor", potency: 2 },
   eyecandy_neon_fizz: { category: "liquor", potency: 2 },
@@ -25,16 +25,16 @@ export const CONSUMABLE_POTENCY = {
   rr_southern_lemonade: { category: "liquor", potency: 2 },
   rr_kentucky_cooler: { category: "liquor", potency: 2 },
   rr_dove_margarita: { category: "liquor", potency: 2 },
-  // Casino bar — beer
+  // Casino bar: beer
   rr_craft_beer: { category: "beer", potency: 1 },
-  // Minibar — liquor
+  // Minibar: liquor
   mini_vodka: { category: "liquor", potency: 3 },
   champagne_split: { category: "liquor", potency: 2 },
-  // Minibar — contraband
+  // Minibar: contraband
   noir_herb_preroll: { category: "contraband", potency: 4 },
   foundation_edible: { category: "contraband", potency: 5 },
   balcony_suite_joint: { category: "contraband", potency: 3 },
-  // Pool complex — liquor
+  // Pool complex: liquor
   pool_beach_club_bar: { category: "liquor", potency: 2 },
   pool_mango_freeze: { category: "liquor", potency: 2 },
   pool_cabana_spritz: { category: "liquor", potency: 2 },
@@ -191,7 +191,7 @@ export function maybeSettleMaxIntoxication(session, opts = {}) {
   }
   const started = parseConsumedAt(state.lastConsumedAt);
   if (!Number.isFinite(started)) {
-    // Maxed without a timestamp — start the settle clock from now.
+    // Maxed without a timestamp: start the settle clock from now.
     state.lastConsumedAt = new Date((opts.now ?? Date.now())).toISOString();
     scheduleMaxSettle(session);
     return false;
@@ -307,7 +307,7 @@ export function getIntoxicationSummary(session) {
 }
 
 /**
- * Heightened intoxication — roughly 4–5 drinks or a liquor + smoke equivalent.
+ * Heightened intoxication: roughly 4–5 drinks or a liquor + smoke equivalent.
  * @param {import("./core.js").PlayerSession} session
  */
 export function isHeightenedIntoxication(session) {

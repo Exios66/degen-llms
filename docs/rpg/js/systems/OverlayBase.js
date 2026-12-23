@@ -1,5 +1,5 @@
 import { CabinetShell } from "../../../js/arcade/CabinetShell.js";
-import { saveSlot } from "../../../js/core.js";
+import { keepGuestVisit, saveSlot } from "../../../js/core.js";
 import { maybePitBossTopUp } from "../../../js/rewards-perks.js";
 import { getWorldCycleState } from "../../../js/world-cycle.js";
 
@@ -73,7 +73,7 @@ export class OverlayBase {
 
   close() {
     if (!this._active) return;
-    if (this.running) this._finish({ ...this.shell.runner.game.result(), cleared: false });
+    if (this.running) this._finish({ ...this.shell.runner.game.result(), cleared: false, quit: true });
     if (this.runs) settleSitting(this.session, this.activityId, this.sessionNet, this.runs, this.hooks);
     this.shell.close();
     this.shell = null;
@@ -94,6 +94,7 @@ export class OverlayBase {
     this.runs += 1;
     const outcome = this._settle(result);
     if (this.session.slotId != null) saveSlot(this.session);
+    else keepGuestVisit(this.session);
     return outcome;
   }
 

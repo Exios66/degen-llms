@@ -2,6 +2,7 @@
 import { fmtChips } from "../core.js";
 import { pace, reducedMotion } from "../settings.js";
 import { sfx } from "../sound.js";
+import { takeWords } from "../while-away.js";
 import { modalOpen } from "./dialogs.js";
 import { createPlayingCardEl } from "./playing-cards.js";
 import { el } from "./shell.js";
@@ -184,7 +185,11 @@ export function focusFirst(root, button) {
 export function settleOnExit(ctx, settle) {
   const leave = () => { settle(); saveQuietly(ctx); };
   // A page brought back by the browser's Back button may show a hand that has been settled.
-  const back = (e) => { if (e.persisted) ctx.render(); };
+  const back = (e) => {
+    if (!e.persisted) return;
+    for (const line of takeWords(ctx.session)) ctx.addStatusNote(line);
+    ctx.render();
+  };
   window.addEventListener("pagehide", leave);
   window.addEventListener("pageshow", back);
   return () => {

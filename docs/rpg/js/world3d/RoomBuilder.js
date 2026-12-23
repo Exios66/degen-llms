@@ -80,6 +80,7 @@ export class Room {
     Object.assign(this, options);
     this.theme = resolveTheme(this.dressing?.theme, this.def?.wing);
     this.light = lightAt(this.theme, this.phase);
+    this.sunDir = new Vector3(...this.light.key.dir).normalize();
     this.scene = new Scene();
     this.lights = [];
     this.halos = [];
@@ -412,15 +413,26 @@ export class Room {
     if (this.theme.outdoor) {
       const dome = new Mesh(new SphereGeometry(260, 32, 18), new ShaderMaterial({
         side: BackSide, depthWrite: false, fog: false,
-        uniforms: { uTop: { value: new Color(sky.top) }, uMid: { value: new Color(sky.mid) }, uLow: { value: new Color(sky.low) }, uTime: SHARED.uTime, uStars: { value: sky.stars ?? 0 } },
+        uniforms: { uTop: { value: new Color(sky.top) }, uMid: { value: new Color(sky.mid) }, uLow: { value: new Color(sky.low) }, uTime: SHARED.uTime, uStars: { value: sky.stars }, uCloud: { value: new Color(sky.cloud) }, uClouds: { value: sky.clouds }, uSun: { value: new Color(sky.sun) }, uSunDir: { value: this.sunDir } },
         vertexShader: "varying vec3 vP; void main() { vP = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
-        fragmentShader: `uniform vec3 uTop, uMid, uLow; uniform float uTime, uStars; varying vec3 vP;
+        fragmentShader: `uniform vec3 uTop, uMid, uLow, uCloud, uSun, uSunDir; uniform float uTime, uStars, uClouds; varying vec3 vP;
           float h(vec2 p) { return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5); }
+          float n(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + vec2(1, 1)), f.x), f.y); }
+          float puff(vec2 p) { return n(p) * 0.5 + n(p * 2.1 + 7.3) * 0.25 + n(p * 4.3 + 1.7) * 0.13 + n(p * 8.9) * 0.08 + n(p * 18.0) * 0.04; }
           void main() {
             float y = vP.y; vec3 c = mix(uLow, uMid, smoothstep(-0.04, 0.1, y)); c = mix(c, uTop, smoothstep(0.06, 0.55, y));
             vec2 g = vec2(atan(vP.x, vP.z) * 60.0, y * 90.0); float s = h(floor(g)); vec2 f = fract(g) - 0.5;
             float star = step(0.985, s) * smoothstep(0.22, 0.0, length(f)) * (0.6 + 0.4 * sin(uTime * 2.0 + s * 90.0));
             c += star * uStars * smoothstep(0.08, 0.3, y);
+            vec3 d = normalize(vP); float low = 1.0 - smoothstep(0.0, 0.42, y);
+            c += uSun * pow(max(dot(normalize(d.xz + 1e-4), normalize(uSunDir.xz)) * 0.5 + 0.5, 0.0), 3.0) * low * 0.5;
+            if (uClouds > 0.0 && y > 0.0) {
+              vec2 p = d.xz / (y + 0.2) * vec2(1.7, 2.6) + vec2(uTime * 0.008, 0.0);
+              float k = puff(p); float above = puff(p + d.xz * 0.22);
+              float body = smoothstep(0.52, 0.66, k) * smoothstep(0.03, 0.12, y) * (1.0 - smoothstep(0.55, 0.9, y));
+              vec3 lit = mix(mix(uMid, uCloud, 0.35), uCloud, clamp(0.55 + (k - above) * 3.6, 0.0, 1.0));
+              c = mix(c, lit, body * uClouds);
+            }
             gl_FragColor = vec4(c, 1.0);
             #include <tonemapping_fragment>
             #include <colorspace_fragment>
@@ -445,7 +457,6 @@ export class Room {
   _lighting() {
     const { key, ambient } = this.light;
     this.sun = new DirectionalLight(key.color, key.intensity);
-    this.sunDir = new Vector3(...key.dir).normalize();
     if (this.tier.shadows) {
       this.sun.castShadow = true;
       this.sun.shadow.mapSize.set(this.tier.shadows, this.tier.shadows);
@@ -461,6 +472,7 @@ export class Room {
     this.scene.add(this.hemi);
     this._lamps = this.light.lamps;
     this._glow = this.light.glow;
+    this._windows = this.light.windows;
     this.bloom = this.light.bloom;
     this.scene.environmentIntensity = this.light.shine;
     for (let i = 0; i < Math.min(this.tier.lights, Math.max(1, this.lights.length)); i += 1) {
@@ -503,9 +515,10 @@ export class Room {
     const colors = [
       [this.sun.color, to.key.color], [this.hemi.color, to.ambient.sky], [this.hemi.groundColor, to.ambient.ground],
       [this.scene.fog.color, to.fog], [this.scene.background, to.sky.low], [this.ground.material.color, to.ground],
-      ...(dome ? [[dome.uTop.value, to.sky.top], [dome.uMid.value, to.sky.mid], [dome.uLow.value, to.sky.low]] : []),
+      ...(dome ? [[dome.uTop.value, to.sky.top], [dome.uMid.value, to.sky.mid], [dome.uLow.value, to.sky.low], [dome.uCloud.value, to.sky.cloud], [dome.uSun.value, to.sky.sun]] : []),
     ].map(([color, hex]) => ({ color, from: color.clone(), to: new Color(hex) }));
-    const start = { sun: this.sun.intensity, hemi: this.hemi.intensity, lamps: this._lamps, glow: this._glow, bloom: this.bloom, shine: this.scene.environmentIntensity, stars: dome?.uStars.value ?? 0 };
+    const start = { sun: this.sun.intensity, hemi: this.hemi.intensity, lamps: this._lamps, glow: this._glow, windows: this._windows, bloom: this.bloom, shine: this.scene.environmentIntensity, stars: dome?.uStars.value ?? 0, clouds: dome?.uClouds.value ?? 0, dir: this.sunDir.clone() };
+    const dir = new Vector3(...to.key.dir).normalize();
     let k = 0;
     this._turning = (dt) => {
       k = seconds ? Math.min(1, k + dt / seconds) : 1;
@@ -515,9 +528,14 @@ export class Room {
       this.hemi.intensity = MathUtils.lerp(start.hemi, to.ambient.intensity, e);
       this._lamps = MathUtils.lerp(start.lamps, to.lamps, e);
       this._glow = MathUtils.lerp(start.glow, to.glow, e);
+      this._windows = MathUtils.lerp(start.windows, to.windows, e);
+      this.sunDir.lerpVectors(start.dir, dir, e).normalize();
       this.bloom = MathUtils.lerp(start.bloom, to.bloom, e);
       this.scene.environmentIntensity = MathUtils.lerp(start.shine, to.shine, e);
-      if (dome) dome.uStars.value = MathUtils.lerp(start.stars, to.sky.stars, e);
+      if (dome) {
+        dome.uStars.value = MathUtils.lerp(start.stars, to.sky.stars, e);
+        dome.uClouds.value = MathUtils.lerp(start.clouds, to.sky.clouds, e);
+      }
       if (k === 1) this._turning = null;
     };
   }
@@ -525,6 +543,8 @@ export class Room {
   update(dt, t, focus) {
     this._turning?.(dt);
     SHARED.uGlow.value = this._glow;
+    SHARED.uWindows.value = this._windows;
+    if (this.dome) SHARED.uSheen.value.copy(this.dome.material.uniforms.uMid.value);
     this.sun.position.copy(focus).addScaledVector(this.sunDir, 30);
     this.sun.target.position.copy(focus);
     this.sun.target.updateMatrixWorld();
@@ -541,6 +561,7 @@ export class Room {
     });
     this.sun.shadow?.map?.dispose();
     SHARED.uGlow.value = 1;
+    SHARED.uWindows.value = 1;
   }
 }
 

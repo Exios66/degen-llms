@@ -35,7 +35,7 @@ class CrapsActivity(Activity):
 
     def run(self, session: PlayerSession, ui) -> None:
         session.record_visit(self.info.id)
-        ui.banner(f"{self.info.floor} — {self.info.name}")
+        ui.banner(f"{self.info.floor}: {self.info.name}")
         ui.chip_line(session.wallet.balance)
         dealer = announce_dealer(session, ui, self.info.id)
 
@@ -92,7 +92,7 @@ class CrapsActivity(Activity):
             # interrupted, and record the settled rolls either way.
             for bet_id, amount in table.bets.items():
                 name = "line" if BETS[bet_id].kind == "line" else bet_id
-                session.wallet.credit(amount, self.info.id, f"Craps leave — {name} returned")
+                session.wallet.credit(amount, self.info.id, f"Craps leave: {name} returned")
             table.bets.clear()
             session.record_result(self.info.id, session_net, bets=rolls)
 

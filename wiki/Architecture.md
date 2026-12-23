@@ -142,7 +142,7 @@ flowchart LR
 | Registry | `mandalay_bay/activities/registry.py` | The list of games and the order of floors |
 | `TerminalUI` | `mandalay_bay/display.py` | Menus, prompts, banners and color |
 
-The registry holds twelve games on eight floors. The lobby menu and the Casino Guide are both built from it, so their numbers always match.
+The registry holds twelve games on eight floors. The lobby menu and the Casino guide are both built from it, so their numbers always match.
 
 `blackjack/` does not depend on the casino. Run it by itself with `python3 -m blackjack`, or play it at a casino table, where `blackjack/runner.py` ties it to the wallet. `poker/` holds the hold'em table, the opponents and the hand ranking.
 

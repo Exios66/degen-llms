@@ -1,5 +1,6 @@
 /** The boulevard: resort facades, vehicles, street furniture, Luxor, Excalibur and the valet garage. */
-import { FONT_DISPLAY, FONT_SCRIPT, FONT_UI, PAL, SHARED, css, defineProp as register, hash2 } from "../kit.js";
+import { FONT_DISPLAY, FONT_SCRIPT, FONT_UI, PAL, SHARED, css, defineProp as register, fbm, hash2 } from "../kit.js";
+import { PlaneGeometry } from "../../../vendor/three.bundle.js";
 
 const HALF = Math.PI / 2;
 const ASPHALT = 0x2b2931;
@@ -15,24 +16,6 @@ function defineProp(name, build, meta) {
 }
 
 // ─── Shared helpers ────────────────────────────────────────────────────────
-
-/** Paints a wall of windows: `glass` runs bottom to top, `lit` is the share that glow. */
-function windows({ cols, rows, glass, tones, lit = 0.5, seed = 1, rib = 0, ribColor = PAL.goldLight, dark = "rgba(18,8,16,0.42)" }) {
-  return (ctx, w, h) => {
-    const g = ctx.createLinearGradient(0, h, 0, 0);
-    glass.forEach((c, i) => g.addColorStop(i / (glass.length - 1), css(c)));
-    ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
-    const cw = w / cols; const ch = h / rows;
-    for (let r = 0; r < rows; r += 1) for (let c = 0; c < cols; c += 1) {
-      const n = hash2(c, r, seed);
-      ctx.fillStyle = n < lit ? css(tones[Math.floor((n / lit) * tones.length)], 0.6 + 0.39 * hash2(r, c, seed + 3)) : dark;
-      ctx.fillRect(c * cw + cw * 0.13, r * ch + ch * 0.2, cw * 0.74, ch * 0.6);
-    }
-    if (!rib) return;
-    ctx.fillStyle = css(ribColor, 0.8);
-    for (let c = 0; c <= cols; c += rib) ctx.fillRect(c * cw - cw * 0.07, 0, cw * 0.14, h);
-  };
-}
 
 /** Centred lettering on a coloured ground. */
 function lettering(lines, { bg = "#2a0a16", fg = "#ffe2a0", font = FONT_DISPLAY, frame = null } = {}) {
@@ -164,7 +147,7 @@ defineProp("stripTraffic", (p, { dir = 1, cars = [["sedan", 0x8c1f33]], speed = 
 // ─── Street ────────────────────────────────────────────────────────────────
 
 /** Everything under foot beyond the plan: paving, and the boulevard running on to both sides. */
-defineProp("stripGround", (p, { pave = 0x5b4a4e, road = true }) => {
+defineProp("stripGround", (p, { pave = 0x9c8a7c, road = true }) => {
   p.grounding = 0; p.shadow = false;
   // Four slabs around the plan, so pools inside it keep their depth.
   for (const [x, z, w, d] of [[0, -46, 150, 62], [0, 46, 150, 62], [-45, 0, 60, 30], [45, 0, 60, 30]]) p.box(w, 0.02, d, { at: [x, -0.06, z], color: pave, mat: "matte", bevel: 0 });
@@ -365,54 +348,116 @@ defineProp("telescope", (p) => {
 // ─── Skyline ───────────────────────────────────────────────────────────────
 
 const PARODY = {
-  oasis: { name: "THE OASIS", w: 9, h: 9, glass: [0x2a4a58, 0x4a8a94], tones: [0xfff0c8, 0xffd48a, 0xbff4f0], c: 0x2f6a72, sign: 0x7de8e0 },
-  dune: { name: "LUCKY DUNE", w: 7, h: 11, glass: [0x5a2418, 0xb0563a], tones: [0xffe0a0, 0xffb45a], c: 0x7a3624, sign: 0xffc24a },
-  neon: { name: "NEON PALMS", w: 6, h: 8, glass: [0x2a1240, 0x6a2a7a], tones: [0xff9ad0, 0xffd98a, 0xb0a0ff], c: 0x3a1a50, sign: 0xff6ad0 },
-  royal: { name: "ROYALE", w: 8, h: 7, glass: [0x3a3a5a, 0x7a7aa0], tones: [0xfff0c8, 0xffe0a0], c: 0x4a4a6a, sign: 0xffe0a0 },
+  oasis: { name: "THE OASIS", w: 9, h: 9, c: 0x8fc4c0, glass: 0x5fb0ac, sign: 0x7de8e0 },
+  dune: { name: "LUCKY DUNE", w: 7, h: 11, c: 0xd99a70, glass: 0xc0683e, sign: 0xffc24a },
+  neon: { name: "NEON PALMS", w: 6, h: 8, c: 0xb48ac8, glass: 0x8a52a8, sign: 0xff6ad0 },
+  royal: { name: "ROYALE", w: 8, h: 7, c: 0xe4dcd0, glass: 0x8c9cc0, sign: 0xffe0a0 },
 };
 /** Neighbouring hotel tower, front on +Z. Parody names only. */
-defineProp("stripHotel", (p, { kind = "oasis", side = 1 }) => {
-  const k = PARODY[kind]; const cols = Math.round(k.w * 3); const rows = Math.round(k.h * 2.6);
-  const art = (seed) => windows({ cols, rows, glass: k.glass, tones: k.tones, lit: 0.55, seed, rib: 3, ribColor: k.c });
-  p.block(k.w, k.h, 4, { at: [0, 0, -2.02], color: k.c, mat: "satin", bevel: 0.1 });
-  p.picture(k.w - 0.3, k.h - 0.6, { key: `hotel-${kind}`, at: [0, k.h / 2, 0], res: 512, boost: 1.05, draw: art(11) });
-  p.picture(3.6, k.h - 0.6, { key: `hotel-${kind}`, at: [side * (k.w / 2 + 0.02), k.h / 2, -2], rot: [0, side * HALF, 0], res: 512, boost: 0.85, draw: art(11) });
-  p.block(k.w + 1.2, 1.3, 1.4, { at: [0, 0, 0.6], color: k.c, mat: "satin", bevel: 0.1 });
+defineProp("stripHotel", (p, { kind = "oasis" }) => {
+  const k = PARODY[kind]; const frame = { color: k.c, mat: "facade", style: "plain", bevel: 0 };
+  p.block(k.w, k.h, 4, { at: [0, 0, -2.02], color: k.glass, mat: "facade", style: "glass", bay: 0.33, storey: 0.38, bevel: 0 });
+  p.mirror((s) => { for (const z of [-0.02, -4.02]) p.block(0.5, k.h + 0.1, 0.24, { at: [s * (k.w / 2 - 0.2), 0, z], ...frame }); });
+  for (let i = 1; i < 4; i += 1) p.block(0.16, k.h, 0.16, { at: [(i / 4 - 0.5) * k.w, 0, 0.02], ...frame });
+  for (const y of [k.h * 0.36, k.h * 0.7]) p.box(k.w + 0.1, 0.16, 4.16, { at: [0, y, -2.02], ...frame });
+  p.block(k.w + 1.2, 1.3, 1.4, { at: [0, 0, 0.6], color: k.c, mat: "facade", style: "ribbon", storey: 0.62, bevel: 0 });
   p.box(k.w + 1.3, 0.1, 1.5, { at: [0, 1.32, 0.6], color: k.sign, mat: "glow", boost: 1.4, bevel: 0 });
   p.box(k.w + 0.3, 0.26, 4.3, { at: [0, k.h, -2], color: PAL.gold, mat: "metal", bevel: 0.05 });
   p.picture(k.w * 0.8, k.w * 0.17, { key: `hotelname-${kind}`, at: [0, k.h + 0.8, 0], res: 512, boost: 1.6, transparent: true, draw: lettering([k.name], { bg: null, fg: css(k.sign) }) });
   p.halo({ at: [0, k.h + 0.7, 0.4], color: k.sign, size: 5, alpha: 0.24 });
 });
 
-/** Hazy skyline on one painted card, far to the north. */
-defineProp("stripSkyline", (p, { w = 120, h = 13 }) => {
-  p.grounding = 0;
-  p.picture(w, h, { key: "strip-skyline", at: [0, h / 2 - 0.4, 0], res: 2048, boost: 0.95, transparent: true, draw: (ctx, cw, ch) => {
-    for (const [layer, tone] of [[0, "#7a4668"], [1, "#4e2c52"], [2, "#33203e"]]) {
-      for (let i = 0; i < 46; i += 1) {
-        const r = (n) => hash2(i, n, 31 + layer);
-        const bw = cw * (0.012 + r(1) * 0.03); const bh = ch * (0.28 + r(2) * 0.6 - layer * 0.12); const x = (i / 46 + (r(3) - 0.5) * 0.02) * cw;
-        ctx.fillStyle = tone; ctx.fillRect(x, ch - bh, bw, bh);
-        if (r(4) > 0.7) { ctx.beginPath(); ctx.moveTo(x, ch - bh + 1); ctx.lineTo(x + bw / 2, ch - bh - ch * 0.12); ctx.lineTo(x + bw, ch - bh + 1); ctx.fill(); }
-        if (r(5) > 0.8) ctx.fillRect(x + bw / 2 - 1, ch - bh - ch * 0.14, 2, ch * 0.14);
-        const cols = Math.max(2, Math.floor(bw / 5)); const rows = Math.floor(bh / 6);
-        for (let a = 0; a < cols; a += 1) for (let b = 1; b < rows; b += 1) if (hash2(a + i * 40, b, 7 + layer) < 0.42) { ctx.fillStyle = ["rgba(255,214,140,0.9)", "rgba(255,170,110,0.8)", "rgba(190,220,255,0.7)"][(a + b) % 3]; ctx.fillRect(x + 1 + a * (bw / cols), ch - bh + b * 6, 2.4, 2.8); }
-        if (r(6) > 0.72) { ctx.fillStyle = ["#ff6ad0", "#ffc24a", "#5ae0e8", "#ff5a4a"][i % 4]; ctx.fillRect(x, ch - bh + 1, bw, 3); }
-      }
+/** Stucco, sandstone, brick and tinted glass: [wall, window style]. */
+const TOWERS = [
+  [0xe2cfae, "punched"], [0x7fa9bc, "glass"], [0xc98f6c, "punched"], [0xeae2d4, "ribbon"], [0xb98a4a, "glass"], [0xd8b08a, "ribbon"],
+  [0x6f9a94, "glass"], [0xb87a68, "punched"], [0xcfc6bc, "ribbon"], [0x8f86a8, "glass"], [0xdcc4a4, "punched"],
+];
+const CROWNS = [0xff6ad0, 0xffc24a, 0x5ae0e8, 0xff5a4a];
+
+/** One tower of the far Strip on its podium. `n(k)` gives it its own numbers. */
+function farTower(p, n, x, z, h) {
+  const [c, style] = TOWERS[Math.floor(n(1) * TOWERS.length)];
+  const w = 2.4 + n(2) * 3.4; const d = 2.2 + n(3) * 1.4;
+  const wall = { color: c, mat: "facade", style, bay: 0.34 + n(4) * 0.14, storey: 0.34 + n(5) * 0.1, lit: 0.3 + n(6) * 0.25, bevel: 0 };
+  const plain = { ...wall, style: "plain" };
+  const neon = { color: CROWNS[Math.floor(n(7) * 4)], mat: "glow", boost: 1.2, bevel: 0 };
+  const kind = n(8);
+  p.group({ at: [x, 0, z], rot: [0, (n(9) - 0.5) * 0.7, 0] }, () => {
+    p.block(w + 1.6, 0.9 + n(10) * 0.6, d + 1.2, { ...wall, style: "ribbon", storey: 0.5 });
+    if (kind < 0.3) {
+      p.block(w, h, d, wall); p.block(w + 0.14, 0.22, d + 0.14, { at: [0, h, 0], ...plain }); p.block(w * 0.4, 0.7, d * 0.5, { at: [w * 0.12, h + 0.2, 0], ...plain });
+    } else if (kind < 0.5) {
+      p.block(w, h * 0.62, d, wall); p.block(w * 0.72, h * 0.86, d * 0.84, wall); p.block(w * 0.44, h, d * 0.64, wall);
+      p.post(0.05, h * 0.16, { at: [0, h, 0], ...plain, seg: 5 });
+    } else if (kind < 0.68) {
+      p.mirror((s) => p.group({ at: [s * w * 0.42, 0, 0], rot: [0, -s * 0.42, 0] }, () => p.block(w * 0.86, h, d * 0.7, wall)));
+      p.block(w * 0.3, h + 0.6, d, { ...plain });
+    } else if (kind < 0.84) {
+      p.cyl(w * 0.42, w * 0.42, h, { at: [0, h / 2, 0], ...wall, style: "ribbon", seg: 14 }); p.cyl(w * 0.47, w * 0.47, 0.26, { at: [0, h, 0], ...plain, seg: 14 });
+      p.cyl(w * 0.16, w * 0.3, 0.6, { at: [0, h + 0.4, 0], ...plain, seg: 10 });
+    } else {
+      p.block(w * 0.8, h * 0.86, w * 0.8, wall); p.cyl(0.02, w * 0.62, h * 0.2, { at: [0, h * 0.96, 0], rot: [0, Math.PI / 4, 0], ...plain, color: 0x6f8f8a, seg: 4 });
     }
-  } });
+    if (n(11) > 0.55 && kind < 0.3) p.box(w + 0.1, 0.1, d + 0.1, { at: [0, h - 0.24, 0], ...neon });
+  });
+}
+
+/** The big wheel and the needle: two shapes nobody mistakes for an office block. */
+function landmarks(p) {
+  const steel = { color: 0xe8e2da, mat: "facade", style: "plain" };
+  p.group({ at: [-15, 6.4, -9] }, () => {
+    p.torus(5.4, 0.13, { ...steel, seg: 44, tubeSeg: 5 }); p.torus(4.9, 0.05, { ...steel, seg: 36, tubeSeg: 4 });
+    for (let i = 0; i < 20; i += 1) {
+      const a = (i / 20) * Math.PI * 2; const x = Math.cos(a); const y = Math.sin(a);
+      p.tube([[0, 0, 0], [x * 5.3, y * 5.3, 0]], 0.025, { ...steel, steps: 1, seg: 3 });
+      p.sphere(0.27, { at: [x * 5.75, y * 5.75, 0], color: 0xbfe6ff, mat: "window", seg: 8 });
+    }
+    p.mirror((s) => p.tube([[0, 0, 0.3], [s * 3, -6.4, 0.9]], 0.16, { ...steel, steps: 1, seg: 6 }));
+  });
+  p.group({ at: [27, 0, -26] }, () => {
+    p.lathe([[1.5, 0], [0.62, 4], [0.42, 12], [0.55, 17], [0.001, 17]], { ...steel, seg: 12 });
+    p.cyl(2.1, 0.7, 1.5, { at: [0, 17.6, 0], ...steel, seg: 18 }); p.cyl(1.9, 2.1, 0.7, { at: [0, 18.6, 0], color: 0xffe0a8, mat: "window", seg: 18 }); p.cyl(0.5, 1.9, 0.8, { at: [0, 19.3, 0], ...steel, seg: 18 });
+    p.post(0.12, 5, { at: [0, 19.6, 0], ...steel, rTop: 0.02, seg: 6 }); p.sphere(0.2, { at: [0, 24.6, 0], color: 0xff5a4a, mat: "glow", boost: 2, seg: 6 });
+  });
+}
+
+/** Bare desert ranges behind the city, faceted so the sun picks out their gullies. */
+function mountains(p, w, d, z, height, seed, color) {
+  const geo = new PlaneGeometry(w, d, 110, 12); const pos = geo.attributes.position;
+  for (let i = 0; i < pos.count; i += 1) {
+    const x = pos.getX(i); const v = pos.getY(i) / d + 0.5;
+    const ridge = 0.35 + 0.65 * fbm(x * 0.028 + 9, seed, { octaves: 3, seed });
+    const y = Math.sin(Math.min(1, v * 1.35) * HALF) * ridge + (fbm(x * 0.16, v * 5, { octaves: 3, seed: seed + 5 }) - 0.5) * 0.34 * Math.min(1, v * 4);
+    pos.setXYZ(i, x + (hash2(i, seed) - 0.5) * 1.6, Math.max(0, y) * height - 0.4, z - v * d);
+  }
+  p.add(geo, { color, grad: 0xa8857c, mat: "facade", style: "plain" });
+}
+
+/** The rest of the Strip, far to the north, with the desert ranges behind it. */
+defineProp("stripSkyline", (p) => {
+  p.grounding = 0; p.shadow = false;
+  for (const [row, count, z, span, low, high] of [[0, 20, 0, 104, 4.5, 9], [1, 24, -15, 132, 7, 13.5], [2, 26, -36, 180, 9, 19]]) {
+    for (let i = 0; i < count; i += 1) {
+      const n = (k) => hash2(i * 3 + row, k, 31 + row);
+      farTower(p, n, ((i + 0.5) / count - 0.5) * span + (n(12) - 0.5) * 2.4, z - n(13) * 6, low + n(14) ** 1.5 * (high - low));
+    }
+  }
+  landmarks(p);
+  mountains(p, 330, 34, -66, 24, 3, 0xa07a5e);
+  mountains(p, 380, 30, -96, 40, 8, 0x8a6a62);
 });
 
-/** Low-rise blocks with neon rooflines that fill the ground before the skyline. */
+/** Low-rise blocks with neon rooflines and street trees that fill the ground before the skyline. */
 defineProp("stripMidtown", (p, { w = 64, n = 20 }) => {
   p.grounding = 0; p.shadow = false;
   for (let i = 0; i < n; i += 1) {
     const x = ((i + 0.5) / n - 0.5) * w + (p.rand() - 0.5) * 1.4; const z = (p.rand() - 0.5) * 7; const h = 0.9 + p.rand() * 1.9; const bw = 2 + p.rand() * 1.8;
-    const neon = [0xff6ad0, 0xffc24a, 0x5ae0e8, 0xff5a4a, 0x9a7aff][i % 5];
-    p.block(bw, h, 2.2, { at: [x, 0, z], color: [0x5a3454, 0x4a2c50, 0x6a3c4c][i % 3], mat: "satin", bevel: 0 });
-    p.box(bw + 0.08, 0.07, 2.28, { at: [x, h - 0.12, z], color: neon, mat: "glow", boost: 1.3, bevel: 0 }); p.box(bw + 0.2, 0.16, 2.4, { at: [x, h, z], color: 0x3a2238, mat: "matte", bevel: 0 }); p.block(0.7, 0.3, 0.7, { at: [x + bw * 0.2, h, z - 0.4], color: 0x4a2c44, mat: "matte", bevel: 0 });
-    for (let r = 0; r < Math.floor(h / 0.55); r += 1) for (let c = 0; c < Math.floor(bw / 0.5); c += 1) if (hash2(c + i * 9, r, 77) < 0.6) p.box(0.26, 0.24, 0.03, { at: [x - bw / 2 + 0.3 + c * 0.5, 0.36 + r * 0.55, z + 1.11], color: hash2(r, c, i) < 0.7 ? 0xffd08a : 0xbfe0ff, mat: "glow", boost: 1, bevel: 0 });
+    const neon = CROWNS[i % 4]; const c = [0xd8b48c, 0xb98068, 0xe4d6bc, 0x9fb0a4, 0xc89a86][i % 5];
+    p.block(bw, h, 2.2, { at: [x, 0, z], color: c, mat: "facade", style: "punched", bay: 0.5, storey: 0.55, lit: 0.6, bevel: 0 });
+    p.box(bw + 0.08, 0.07, 2.28, { at: [x, h - 0.12, z], color: neon, mat: "glow", boost: 1.3, bevel: 0 });
+    p.box(bw + 0.2, 0.16, 2.4, { at: [x, h, z], color: 0xcabfae, mat: "matte", bevel: 0 }); p.block(0.7, 0.3, 0.7, { at: [x + bw * 0.2, h, z - 0.4], color: 0xa8a29a, mat: "matte", bevel: 0 });
     if (i % 3 === 0) { p.block(0.1, 0.9, 0.1, { at: [x, h, z + 0.6], color: 0x2a2430, bevel: 0 }); p.box(1.1, 0.5, 0.1, { at: [x, h + 1.1, z + 0.6], color: neon, mat: "glow", boost: 1.15, bevel: 0 }); }
+    if (i % 2) for (const k of [-0.4, 0.5]) p.blobby(0.42, { at: [x + k * bw, 0.3, z + 1.7], scale: [1.2, 1, 1], color: PAL.leafDark, grad: PAL.leaf, mat: "leaf" });
   }
 });
 
@@ -439,12 +484,8 @@ defineProp("monorail", (p, { span = 74, y = 2.7, speed = 3.2 }) => {
 
 // ─── Mandalay Bay ──────────────────────────────────────────────────────────
 
-const GOLD_GLASS = [0x7a3c10, 0xb4691e, 0xdc9438, 0xffc470];
-const WARM = [0xffe9b8, 0xffd488, 0xffb850, 0xfff2d4];
-
-function goldWing(p, w, h, seed, cols, rows) {
-  p.block(w, h, 2.2, { at: [0, 0, -1.12], color: 0xa8742a, mat: "metal", bevel: 0.05 });
-  p.picture(w, h, { key: `mandalay-${seed}-${cols}`, at: [0, h / 2, 0], res: 1024, boost: 0.94, draw: windows({ cols, rows, glass: GOLD_GLASS, tones: WARM, lit: 0.42, seed, rib: 6, dark: "rgba(96,48,12,0.42)" }) });
+function goldWing(p, w, h) {
+  p.block(w, h, 2.2, { at: [0, 0, -1.12], color: 0xdb9c3a, mat: "facade", style: "glass", bay: 0.24, storey: 0.265, lit: 0.42, bevel: 0 });
   const n = Math.round(w / 2);
   for (let i = 0; i <= n; i += 1) p.block(0.1, h + 0.1, 0.16, { at: [-w / 2 + (i / n) * w, 0, 0.05], color: PAL.goldLight, mat: "metal", bevel: 0.03 });
   for (const y of [h * 0.34, h * 0.68]) p.box(w + 0.06, 0.12, 0.2, { at: [0, y, 0.05], color: PAL.gold, mat: "metal", bevel: 0.03 });
@@ -455,8 +496,8 @@ function goldWing(p, w, h, seed, cols, rows) {
 /** The three gold wings, on their planted podium. About 32 wide and 10 high. */
 defineProp("mandalayTowers", (p, { h = 7.4 }) => {
   p.grounding = 0.15;
-  p.mirror((s) => p.group({ at: [s * 9.1, 0, 1.35], rot: [0, -s * 0.3, 0] }, () => goldWing(p, 13, h, s > 0 ? 21 : 22, 54, 28)));
-  p.group({ at: [0, 0, -0.4] }, () => goldWing(p, 6.4, h + 0.9, 23, 27, 32));
+  p.mirror((s) => p.group({ at: [s * 9.1, 0, 1.35], rot: [0, -s * 0.3, 0] }, () => goldWing(p, 13, h)));
+  p.group({ at: [0, 0, -0.4] }, () => goldWing(p, 6.4, h + 0.9));
   p.group({ at: [0, h + 1.2, -1] }, () => {
     p.block(4.6, 0.5, 1.6, { color: 0xa8742a, mat: "metal", bevel: 0.06 });
     p.post(0.05, 2, { at: [0, 0.4, 0], color: PAL.gold, mat: "metal" });
@@ -469,8 +510,8 @@ defineProp("mandalayTowers", (p, { h = 7.4 }) => {
   p.box(33.2, 0.14, 2.6, { at: [0, 1.74, 2.6], color: 0xecd9b0, mat: "satin", bevel: 0.05 });
   for (let i = 0; i < 26; i += 1) {
     const x = -15.6 + i * 1.25;
-    p.box(0.7, 0.95, 0.04, { at: [x, 0.7, 3.81], color: 0xffc878, grad: 0xffe8b8, mat: "glow", boost: 1, bevel: 0 });
-    p.cyl(0.35, 0.35, 0.04, { at: [x, 1.17, 3.81], rot: [HALF, 0, 0], color: 0xffe8b8, mat: "glow", boost: 1, seg: 16 });
+    p.box(0.7, 0.95, 0.04, { at: [x, 0.7, 3.81], color: 0xffc878, grad: 0xffe8b8, mat: "window", bevel: 0 });
+    p.cyl(0.35, 0.35, 0.04, { at: [x, 1.17, 3.81], rot: [HALF, 0, 0], color: 0xffe8b8, mat: "window", seg: 16 });
     p.block(0.2, 1.6, 0.16, { at: [x + 0.625, 0, 3.86], color: 0xecd9b0, mat: "satin", bevel: 0.03 });
   }
   p.mirror((s) => { for (const x of [4, 9, 14]) p.halo({ at: [s * x, 1.2, 4.4], color: 0xffb45a, size: 4.4, alpha: 0.2 }); });
@@ -670,23 +711,10 @@ function glyphs(ctx, x, y, w, h, n, ink, seed = 5) {
 /** Black glass pyramid with lit ridges and a beam from the apex; half base `b`. */
 defineProp("luxorPyramid", (p, { b = 8, h = 8.6 }) => {
   p.grounding = 0;
-  p.cyl(0.001, b * Math.SQRT2, h, { at: [0, h / 2, 0], rot: [0, Math.PI / 4, 0], color: 0x0b0d18, mat: "lacquer", seg: 4 });
-  const slant = Math.hypot(b, h); const lean = Math.atan(b / h);
-  const face = (ctx, w, ph) => {
-    ctx.beginPath(); ctx.moveTo(w / 2, 0); ctx.lineTo(w, ph); ctx.lineTo(0, ph); ctx.closePath(); ctx.clip();
-    const g = ctx.createLinearGradient(0, 0, w * 0.6, ph); g.addColorStop(0, "#5a3a6a"); g.addColorStop(0.35, "#241a3c"); g.addColorStop(0.7, "#0e0f22"); g.addColorStop(1, "#3a1e30"); ctx.fillStyle = g; ctx.fillRect(0, 0, w, ph);
-    const rows = 30; const ch = ph / rows; const cw = ch * 1.05;
-    for (let r = 0; r < rows; r += 1) for (let x = (w / 2) % cw - cw; x < w; x += cw) {
-      const n = hash2(Math.round(x / cw), r, 61);
-      ctx.fillStyle = n < 0.17 ? css([0xffd488, 0xffb452, 0xfff0c8][Math.floor(n * 17)], 0.92) : `rgba(${90 + n * 60},${80 + n * 50},${150 + n * 60},0.16)`;
-      ctx.fillRect(x + cw * 0.12, r * ch + ch * 0.18, cw * 0.76, ch * 0.62);
-    }
-    ctx.fillStyle = "rgba(255,170,190,0.1)"; ctx.beginPath(); ctx.moveTo(w * 0.5, 0); ctx.lineTo(w * 0.36, ph); ctx.lineTo(w * 0.08, ph); ctx.fill();
-  };
-  for (const a of [0, HALF, -HALF]) p.group({ rot: [0, a, 0] }, () => p.picture(b * 2, slant, { key: "luxor-face", at: [0, h / 2 + 0.02, b / 2 + 0.03], rot: [-lean, 0, 0], res: 1024, boost: 1, transparent: true, draw: face }));
+  p.cyl(0.001, b * Math.SQRT2, h, { at: [0, h / 2, 0], rot: [0, Math.PI / 4, 0], color: 0x2c2a3a, mat: "facade", style: "mirror", bay: 0.3, storey: 0.25, lit: 0.17, seg: 4 });
   for (let i = 0; i < 4; i += 1) { const a = Math.PI / 4 + i * HALF; p.tube([[Math.sin(a) * b * Math.SQRT2, 0.05, Math.cos(a) * b * Math.SQRT2], [0, h, 0]], 0.05, { color: 0xdfe8ff, mat: "glow", boost: 1.6, steps: 1, seg: 5 }); }
   p.sphere(0.24, { at: [0, h, 0], color: 0xffffff, mat: "glow", boost: 2.6, seg: 10 });
-  p.picture(3.4, 26, { key: "luxor-beam", at: [0, h + 12.9, 0], res: 64, boost: 1.1, transparent: true, double: true, draw: (ctx, w, ph) => {
+  p.picture(3.4, 26, { key: "luxor-beam", at: [0, h + 12.9, 0], res: 64, night: true, boost: 1.1, transparent: true, double: true, draw: (ctx, w, ph) => {
     for (let y = 0; y < ph; y += 1) { const a = (y / ph) ** 1.4; const half = w * (0.5 - 0.42 * (y / ph)); const g = ctx.createLinearGradient(w / 2 - half, 0, w / 2 + half, 0); g.addColorStop(0, "rgba(215,228,255,0)"); g.addColorStop(0.5, `rgba(235,242,255,${a * 0.85})`); g.addColorStop(1, "rgba(215,228,255,0)"); ctx.fillStyle = g; ctx.fillRect(0, y, w, 1); }
   } });
   p.halo({ at: [0, h, 0.4], color: 0xcfdcff, size: 7, alpha: 0.5 });
@@ -866,7 +894,7 @@ function turret(p, { at = [0, 0, 0], r = 0.8, h = 5, roof = 0xb3263e, flag = tru
     p.torus(r * 1.08, r * 0.05, { at: [0, y + 0.03, 0], rot: [HALF, 0, 0], color: PAL.gold, mat: "metal", seg: 20, tubeSeg: 5 });
     p.sphere(r * 0.12, { at: [0, y + rh, 0], color: PAL.goldLight, mat: "metal", seg: 8 });
     if (flag) { p.post(0.025, r * 0.9, { at: [0, y + rh, 0], color: PAL.gold, mat: "metal", seg: 6 }); p.extrude([[0, 0], [r * 0.9, r * 0.17], [0, r * 0.36]], 0.02, { at: [0.02, y + rh + r * 0.5, 0], color: roof === 0xb3263e ? 0xffd35a : 0xd2452f, mat: "fabric" }); }
-    for (let k = 0; k < Math.floor(h / 1.25); k += 1) for (const a of k % 2 ? [0.55, -0.55] : [0]) p.group({ rot: [0, a, 0] }, () => { p.box(r * 0.26, 0.42, 0.05, { at: [0, 1.1 + k * 1.2, r * 1.03], color: 0xffd080, mat: "glow", boost: 1.3, bevel: 0 }); p.box(r * 0.42, 0.06, 0.08, { at: [0, 0.86 + k * 1.2, r * 1.04], color: 0xb8ab94, bevel: 0 }); });
+    for (let k = 0; k < Math.floor(h / 1.25); k += 1) for (const a of k % 2 ? [0.55, -0.55] : [0]) p.group({ rot: [0, a, 0] }, () => { p.box(r * 0.26, 0.42, 0.05, { at: [0, 1.1 + k * 1.2, r * 1.03], color: 0xffd080, mat: "window", boost: 1.3, bevel: 0 }); p.box(r * 0.42, 0.06, 0.08, { at: [0, 0.86 + k * 1.2, r * 1.04], color: 0xb8ab94, bevel: 0 }); });
   });
 }
 /** Crenellated curtain wall along X. */
@@ -900,7 +928,7 @@ defineProp("excaliburCastle", (p) => {
   p.picture(4.8, 0.76, { key: "excalibur-name", at: [0, 3.18, 1], res: 640, boost: 1.6, transparent: true, draw: lettering(["EXCALIBUR"], { bg: null, fg: "#ffe3a0" }) });
   // Tall windows and heraldic drops along the curtain.
   for (const x of [-10, -5.6, 5.6, 10]) {
-    p.box(0.5, 1, 0.06, { at: [x - 0.7, 1.35, 0.82], color: 0xffca7a, mat: "glow", boost: 1.1, bevel: 0 }); p.box(0.5, 1, 0.06, { at: [x + 0.7, 1.35, 0.82], color: 0xffca7a, mat: "glow", boost: 1.1, bevel: 0 });
+    p.box(0.5, 1, 0.06, { at: [x - 0.7, 1.35, 0.82], color: 0xffca7a, mat: "window", boost: 1.1, bevel: 0 }); p.box(0.5, 1, 0.06, { at: [x + 0.7, 1.35, 0.82], color: 0xffca7a, mat: "window", boost: 1.1, bevel: 0 });
     const tone = x < 0 === Math.abs(x) > 8 ? 0xb3263e : 0x2f5ea8;
     p.extrude([[-0.36, 0], [0.36, 0], [0.36, -1.5], [0, -1.85], [-0.36, -1.5]], 0.03, { at: [x, 2.45, 0.86], color: tone, mat: "fabric" });
     p.extrude([[-0.12, 0], [0, 0.18], [0.12, 0], [0, -0.3]], 0.03, { at: [x, 1.7, 0.89], color: PAL.goldLight, mat: "satin" });
@@ -1251,7 +1279,7 @@ defineProp("castleKeep", (p) => {
     for (let k = 0; k < 3; k += 1) { const n = [16, 12, 8][k]; const R = c * [0.93, 0.64, 0.36][k]; for (let i = 0; i < n; i += 1) { ctx.fillStyle = ["#e0405a", "#3a7ae0", "#ffc24a", "#4ac08a", "#a04ad0"][(i + k * 2) % 5]; ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, R, ((i + 0.08) / n) * 6.283, ((i + 0.92) / n) * 6.283); ctx.fill(); } ctx.strokeStyle = "#4a3c30"; ctx.lineWidth = c * 0.05; ctx.beginPath(); ctx.arc(0, 0, R, 0, 7); ctx.stroke(); }
     ctx.fillStyle = "#ffe9a8"; ctx.beginPath(); ctx.arc(0, 0, c * 0.13, 0, 7); ctx.fill();
   } });
-  for (const x of [-5.4, -4.2, 4.2, 5.4]) { p.box(0.56, 1.7, 0.08, { at: [x, 2.1, 0.02], color: 0xffb85a, grad: 0xffe0a0, mat: "glow", boost: 1, bevel: 0 }); p.cyl(0.28, 0.28, 0.08, { at: [x, 2.95, 0.02], rot: [HALF, 0, 0], color: 0xffe0a0, mat: "glow", boost: 1, seg: 14 }); p.box(0.05, 1.9, 0.06, { at: [x, 2.2, 0.08], color: 0x4a3c30, bevel: 0 }); p.box(0.8, 0.1, 0.24, { at: [x, 1.2, 0.08], color: CASTLE, bevel: 0.02 }); }
+  for (const x of [-5.4, -4.2, 4.2, 5.4]) { p.box(0.56, 1.7, 0.08, { at: [x, 2.1, 0.02], color: 0xffb85a, grad: 0xffe0a0, mat: "window", boost: 1, bevel: 0 }); p.cyl(0.28, 0.28, 0.08, { at: [x, 2.95, 0.02], rot: [HALF, 0, 0], color: 0xffe0a0, mat: "window", boost: 1, seg: 14 }); p.box(0.05, 1.9, 0.06, { at: [x, 2.2, 0.08], color: 0x4a3c30, bevel: 0 }); p.box(0.8, 0.1, 0.24, { at: [x, 1.2, 0.08], color: CASTLE, bevel: 0.02 }); }
   p.box(5, 0.72, 0.1, { at: [0, 2.6, 0.06], color: 0x5a1226, mat: "gloss", bevel: 0.03 });
   p.picture(4.8, 0.62, { key: "keep-name", at: [0, 2.6, 0.12], res: 512, boost: 1.5, transparent: true, draw: lettering(["EXCALIBUR"], { bg: null, fg: "#ffe3a0" }) });
 });

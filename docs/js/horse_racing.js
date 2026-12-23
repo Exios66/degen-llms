@@ -7,7 +7,7 @@ import { assignHorseSprites, HORSE_SPRITE_COUNT } from "./horse-sprites.js";
 import { betChance, capFavourite, crowdStrengths, drawOrder, harville, payoffPer2, settleSlip, shuffle, trackOdds } from "./racing-tote.js";
 import { getResident, RESIDENTS } from "./stables.js";
 
-/** Built-in roster — overridden by custom CSV list when configured. */
+/** Built-in roster, overridden by custom CSV list when configured. */
 export const DEFAULT_HORSE_NAMES = [
   "Midnight Runner", "Desert Wind", "Golden Mane", "Silver Streak",
   "Lucky Charm", "Thunder Bolt", "Royal Flush", "Neon Star",
@@ -82,7 +82,7 @@ export async function loadBundledHorseNames() {
       return parsed;
     }
   } catch {
-    /* offline or missing file — fall back to inline list */
+    /* offline or missing file: fall back to inline list */
   }
   return DEFAULT_HORSE_NAMES;
 }

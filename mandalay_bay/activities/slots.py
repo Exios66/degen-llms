@@ -116,7 +116,7 @@ def machines_for_catalog(catalog: str, *, tier_id: str | None = None) -> list[st
             mid for mid in MACHINE_ORDER
             if MACHINES[mid].destination_only and MACHINES[mid].destination_id == dest
         ]
-    # main floor — exclude salon and destination exclusives
+    # main floor, exclude salon and destination exclusives
     return [
         mid for mid in MACHINE_ORDER
         if not MACHINES[mid].salon_only and not MACHINES[mid].destination_only
@@ -129,7 +129,7 @@ SALON_STAKE_TIER_IDS = ("high_limit", "401k_contribution", "no_limit")
 
 
 def salon_catalog_available(session: PlayerSession) -> bool:
-    """High Limit Salon velvet rope — same rule as web ``canEnterHighLimitSalon``.
+    """High Limit Salon velvet rope: same rule as web ``canEnterHighLimitSalon``.
 
     Needs ``HIGH_LIMIT_SALON_CHIP_MIN`` chips on the floor or the offshore
     High Limit marker perk. The stake tier is not part of the gate; a
@@ -161,7 +161,7 @@ _BLANK = "blank"
 @cache
 def _tiered(machine_id: str, tier_id: str) -> SlotMachine:
     machine = MACHINES[machine_id]
-    blank = Symbol(_BLANK, "—", machine.blank_stops[tier_id])
+    blank = Symbol(_BLANK, "-", machine.blank_stops[tier_id])
     return replace(machine, symbols=(*machine.symbols, blank))
 
 
@@ -477,7 +477,7 @@ class SlotsActivity(Activity):
 
     def run(self, session: PlayerSession, ui) -> None:
         session.record_visit(self.info.id)
-        ui.banner(f"{self.info.floor} — {self.info.name}")
+        ui.banner(f"{self.info.floor}: {self.info.name}")
         ui.chip_line(session.wallet.balance)
 
         if not self.can_enter(session):

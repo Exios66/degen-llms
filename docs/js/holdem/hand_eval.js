@@ -1,5 +1,5 @@
 /**
- * Poker hand evaluation — UCI / Kaggle poker-hands-dataset encoding.
+ * Poker hand evaluation: UCI / Kaggle poker-hands-dataset encoding.
  * @see https://www.kaggle.com/datasets/joogollucci/poker-hands-dataset
  */
 

@@ -42,8 +42,8 @@ The CLI opens at its save library. Slots you have used can be loaded, empty ones
 It saves:
 
 - when you come back to the lobby from an activity
-- when you choose **Save Game**
-- when you choose **Leave Casino**, or press **Ctrl+C**
+- when you choose **Save game**
+- when you choose **Leave the casino**, or press **Ctrl+C**
 
 ### Commands
 

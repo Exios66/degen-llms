@@ -267,7 +267,7 @@ export class DialogueManager {
     };
     window.addEventListener("keydown", this._keyHandler, true);
 
-    // The overlay covers the screen, so a tap anywhere reads the next line —
+    // The overlay covers the screen, so a tap anywhere reads the next line:
     // a thumb should not have to find the box.
     const onPointer = (e) => {
       if (!this._active) return;

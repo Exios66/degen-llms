@@ -1,4 +1,4 @@
-/** Las Vegas local time — Pacific Time (America/Los_Angeles), two hours behind Central. */
+/** Las Vegas local time: Pacific Time (America/Los_Angeles), two hours behind Central. */
 export const VEGAS_TIMEZONE = "America/Los_Angeles";
 
 const VEGAS_LOCALE = "en-US";

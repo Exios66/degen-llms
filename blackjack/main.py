@@ -131,7 +131,7 @@ def custom_game_wizard() -> GameConfig:
 def enable_autoplay(human: HumanPlayer, display: Display) -> None:
     """--rounds demo mode: your seat bets the minimum and plays basic strategy."""
     human._prompt_bet = lambda _bankroll, cfg: cfg.min_bet  # noqa: SLF001
-    human._prompt_insurance = lambda _max_insurance: False  # noqa: SLF001 — basic strategy declines
+    human._prompt_insurance = lambda _max_insurance: False  # noqa: SLF001 - basic strategy declines
     human._prompt_side_bet = None  # noqa: SLF001
 
     def decide_action(hand, state, config, *, is_first_action):

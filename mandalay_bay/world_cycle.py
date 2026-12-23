@@ -1,4 +1,4 @@
-"""Real-time day/night cycle — 2 hours real time = 1 in-game day."""
+"""Real-time day/night cycle: 2 hours real time = 1 in-game day."""
 
 from __future__ import annotations
 

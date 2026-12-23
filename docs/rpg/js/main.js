@@ -39,6 +39,7 @@ import { startCasinoClock } from "../../js/casino-time.js";
 import { syncContactIntros } from "../../js/phone-contacts.js";
 import { recordConsumption, applyIntoxicationEffects } from "../../js/intoxication-effects.js";
 import { parseLaunchChips } from "../../js/chip-limits.js";
+import { takeWords } from "../../js/while-away.js";
 
 /** @type {OverworldScene | null} */
 let overworld = null;
@@ -380,6 +381,16 @@ async function startOverworld(activeSession) {
       rewardsPhone?.sync();
     },
   });
+  tellWhileAway();
+}
+
+/** Bets that were settled after the page closed: say so once the player can read it. */
+function tellWhileAway() {
+  const lines = takeWords(session);
+  if (!lines.length) return;
+  for (const line of lines) toast({ title: "While you were away", text: line, icon: "chip", ms: 12000 });
+  persistAll();
+  drawHud();
 }
 
 /**
@@ -438,7 +449,7 @@ startGamepad({
 
 let title = null;
 try {
-  if (!titleRoot) throw new Error("Missing #title-overlay — RPG shell failed to render");
+  if (!titleRoot) throw new Error("Missing #title-overlay: RPG shell failed to render");
   title = new TitleScreen(titleRoot, (s) => {
     startOverworld(s).catch((err) => {
       console.error(err);

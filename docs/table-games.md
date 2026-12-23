@@ -105,7 +105,7 @@ Ten named guests take turns at the table. Each plays in one of five styles: tigh
 | Penny and Low Limit | 1/2 |
 | Standard | 2/5, 5/10 |
 | High Limit | 5/10, 10/25, 25/50 |
-| 401K Contribution | 10/25, 25/50, 50/100 |
+| 401(k) Contribution | 10/25, 25/50, 50/100 |
 | High Roller / No Limit | 50/100, 100/200, 500/1,000, 1,000/2,000 |
 
 You can bring 20 to 200 big blinds, and 100 is usual. If you cannot cover 20, you may sit down with as few as five. Between hands you can top up.

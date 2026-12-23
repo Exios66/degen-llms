@@ -10,7 +10,7 @@ Eleven acres of sand and warm water behind the casino. There are six places to g
 |---------|--------|
 | **The casino** | **Mandalay Beach** in the lobby, or the hotel lobby |
 | **The resort walk** | Mandalay Beach and the rooms around it. The people there open the same games |
-| **The Python CLI** | **Exit to Hotel**, then **Pool Complex** |
+| **The Python CLI** | **The Hotel**, then **Pool Complex** |
 
 A link can open a place directly, such as `?guest=1&view=pool-wave`. The others are `pool-complex`, `pool-hot-tubs`, `pool-cabanas`, `pool-reef`, `pool-beach-club`, `pool-rave` and `pool-events`.
 

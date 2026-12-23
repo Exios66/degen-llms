@@ -3,7 +3,7 @@
  *
  * Tapping the floor walks you there, which covers most of the game, but a pad
  * is still the only comfortable way to line yourself up with a door or step one
- * tile out of a dealer's way — so a phone gets a d-pad, a talk button, a hold-to
+ * tile out of a dealer's way, so a phone gets a d-pad, a talk button, a hold-to
  * -run button, and the menu, all sized for thumbs and anchored clear of
  * the home indicator.
  *

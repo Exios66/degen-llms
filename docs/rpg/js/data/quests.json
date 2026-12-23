@@ -80,13 +80,11 @@
         }
       },
       {
-        "text": "Take the wheel at the valet keys desk",
+        "text": "Take the wheel at the valet keys desk and reach a landmark",
         "map": "valet_garage",
         "npc": "keys_desk_arcade",
         "when": {
-          "played": [
-            "vegas_strip_drive"
-          ]
+          "flag": "strip_drive_landmark"
         }
       }
     ],

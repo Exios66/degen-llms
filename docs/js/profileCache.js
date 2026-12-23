@@ -12,7 +12,7 @@ export const PROFILE_CACHE_VERSION = 1;
 /**
  * Write a full snapshot of the save library to the profile cache.
  * @param {object} lib
- * @param {string | null} [serialized] — `JSON.stringify(lib)` when the caller
+ * @param {string | null} [serialized] `JSON.stringify(lib)` when the caller
  *   already has it; the mirror is a wrapper around the same payload.
  */
 export function mirrorLibraryToCache(lib, serialized = null) {

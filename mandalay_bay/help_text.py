@@ -20,17 +20,17 @@ FLOOR_BLURBS = {
 # Lobby entries after the floors, in menu order. hub.run_hub builds its menu
 # from this tuple, so the overview numbering cannot drift from the real lobby.
 LOBBY_EXTRAS: tuple[tuple[str, str], ...] = (
-    ("Casino Floor — shopping & bars", "Shops, bars, resort dining, The Velvet Ledger, the spa"),
+    ("Shops and Dining", "Shops, bars, resort dining, The Velvet Ledger, the spa"),
     ("Cashier", "Buy chips, cash out to the bank, view the ledger"),
-    ("Private Offshore Account", "Deposits, bills, resort privileges"),
-    ("Staff Manifest", "Rename dealers and venue staff"),
-    ("Player Stats", "Visits, bets and winnings for each game"),
-    ("Save Game", "Write progress to your save slot"),
-    ("Exit to Hotel", "Front desk, your room, the pool"),
+    ("Offshore account", "Deposits, bills, resort privileges"),
+    ("Staff", "Rename dealers and venue staff"),
+    ("Player stats", "Visits, bets and winnings for each game"),
+    ("Save game", "Write progress to your save slot"),
+    ("The Hotel", "Front desk, your room, the pool"),
     ("MGM Rewards", "Member card, comps, perks, inbox, daily offers"),
     ("Walk the resort in 3D", "Where to find the resort walk in your browser"),
-    ("Casino Guide", "Rules and controls"),
-    ("Leave Casino", "Saves and exits"),
+    ("Casino guide", "Rules and controls"),
+    ("Leave the casino", "Saves and exits"),
 )
 
 
@@ -40,7 +40,7 @@ def lobby_labels() -> list[str]:
 
 def _lobby_lines() -> str:
     rows = [(floor, FLOOR_BLURBS.get(floor, "")) for floor in FLOOR_ORDER]
-    rows += [(label.split(" — ")[0], blurb) for label, blurb in LOBBY_EXTRAS]
+    rows += [(label, blurb) for label, blurb in LOBBY_EXTRAS]
     return "\n".join(f"{i:>3}) {name:<25} {blurb}" for i, (name, blurb) in enumerate(rows, start=1))
 
 
@@ -97,7 +97,7 @@ Choose your stakes first. Every game except the arcade asks for them.
   Penny & Low Limit        from $1, slots up to $25 a spin
   Standard                 from $5, slots up to $100
   High Limit               from $25, slots up to $500
-  401K Contribution        from $542, slots up to $6,500
+  401(k) Contribution      from $542, slots up to $6,500
   High Roller / No Limit   from $2,500, no limit but your chips
 
 Higher stakes pay back more. A machine may stop at a lower bet of its own,
@@ -293,7 +293,7 @@ CHIPS
 • One wallet pays for everything in the resort
 • A bet leaves your wallet when you make it, and a win comes straight back
 • Buying chips does not count as winning or losing
-• Player Stats shows how you stand at each game
+• Player stats shows how you stand at each game
 • The Cashier's ledger lists where your chips went
 """
 
@@ -304,7 +304,7 @@ SAVES
 • A save holds your name, chips, statistics, ledger, hotel room, rewards,
   shopping and jackpots
 • The game saves after each activity and when you leave
-• "Save Game" in the lobby saves at once
+• "Save game" in the lobby saves at once
 
 From the command line:
   python3 -m mandalay_bay --list-saves
@@ -339,7 +339,7 @@ welcome drink refill.
 HOTEL_HELP = """
 HOTEL
 =====
-"Exit to Hotel" in the lobby opens the hotel. You start with a Deluxe King,
+"The Hotel" in the lobby opens the hotel. You start with a Deluxe King,
 booked for two nights.
 
 The resort day:
@@ -421,7 +421,7 @@ Your rewards tier sets how much can leave in one transfer.
 DINING_HELP = """
 RESORT DINING
 =============
-Casino Floor or the front desk, then Resort dining. Choose Aureole, Border
+Shops and Dining or the front desk, then Resort dining. Choose Aureole, Border
 Grill or Stripsteak, and order course by course.
   • Take your time, clear the plate for more score, or have a chaser with it
   • Watch your fullness and composure. Run out of room or calm and the meal
@@ -451,7 +451,7 @@ who has been before.
                            pays 2 times the ante, and a seven is the house's
 """
 
-# Casino Guide menu: (label, section key) in display order.
+# Casino guide menu: (label, section key) in display order.
 GUIDE_TOPICS: tuple[tuple[str, str], ...] = (
     ("Overview & navigation", "overview"),
     ("Blackjack rules & controls", "blackjack"),

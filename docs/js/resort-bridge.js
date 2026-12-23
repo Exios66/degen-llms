@@ -1,4 +1,4 @@
-/** Cross-resort requirement checks — room, pool, shopping, rewards tier. */
+/** Cross-resort requirement checks: room, pool, shopping, rewards tier. */
 
 import { ensureAmenities } from "./casino-amenities.js";
 import { ensurePoolComplex } from "./pool-complex.js";
@@ -10,7 +10,7 @@ function hasAll(haystack, needles) {
   return needles.every((n) => haystack.includes(n));
 }
 
-/** Lifetime wager used for tier gates — wallet is source of truth when rewards lag. */
+/** Lifetime wager used for tier gates: wallet is source of truth when rewards lag. */
 export function getEffectiveLifetimeWagered(session) {
   const rewardsWagered = session.rewards?.lifetimeWagered ?? 0;
   const walletWagered = totalWageredFromWallet(session.wallet) ?? 0;

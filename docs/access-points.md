@@ -25,7 +25,7 @@ Add these to the address of the casino.
 |---------|---------|
 | The hotel, after you pick a save | https://exios66.github.io/degen-llms/?view=hotel-lobby |
 | The hotel, as a guest | https://exios66.github.io/degen-llms/?guest=1&view=hotel-lobby |
-| The Casino Guide | https://exios66.github.io/degen-llms/?guest=1&view=casino-guide |
+| The Casino guide | https://exios66.github.io/degen-llms/?guest=1&view=casino-guide |
 | The odds room | https://exios66.github.io/degen-llms/?guest=1&view=odds-room |
 
 | Option | Works in | What it does |
@@ -69,7 +69,7 @@ See [Save Slots](saves.md).
 | [Documentation site](https://019f9a67-d5c9-226b-b6b1-a86d1655be69.share.connect.posit.cloud/) | These guides as a website |
 | [GitHub Wiki](https://github.com/Exios66/degen-llms/wiki) | The same topics on GitHub |
 | [Source code](https://github.com/Exios66/degen-llms) | Everything, including the guides |
-| The Casino Guide, inside the game | Rules, controls and odds |
+| The Casino guide, inside the game | Rules, controls and odds |
 
 ## For maintainers
 

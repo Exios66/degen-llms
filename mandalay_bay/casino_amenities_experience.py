@@ -1,4 +1,4 @@
-"""Casino floor amenities — CLI experience for shopping and bars."""
+"""Casino floor amenities: CLI experience for shopping and bars."""
 
 from __future__ import annotations
 
@@ -29,16 +29,16 @@ from mandalay_bay.session import PlayerSession
 
 def run_casino_floor(session: PlayerSession, ui: TerminalUI) -> None:
     while True:
-        ui.banner("Casino Floor")
+        ui.banner("Shops and Dining")
         ui.chip_line(session.wallet.balance)
-        ui.dim("Mandalay Bay casino carpet — gaming, shopping, and bars within steps.")
+        ui.dim("Mandalay Bay casino carpet: gaming, shopping, and bars within steps.")
         choice = ui.menu_choice(
             [
                 f"{MALL_NAME}",
-                "Full Service Bar — choose your lounge",
-                "Resort dining — Aureole, Border Grill, Stripsteak",
+                "Full Service Bar: choose your lounge",
+                "Resort dining: Aureole, Border Grill, Stripsteak",
                 "View shopping bag",
-                "Gentleman's Club — The Velvet Ledger",
+                "Gentleman's Club: The Velvet Ledger",
                 "Spa Mandalay",
             ],
             title="On the casino floor:",
@@ -114,8 +114,8 @@ def _browse_zone(session: PlayerSession, ui: TerminalUI, stores: tuple, zone_nam
     while True:
         ui.banner(zone_name)
         ui.chip_line(session.wallet.balance)
-        options = [f"{s.name} — {s.tagline}" for s in stores]
-        choice = ui.menu_choice(options, title=f"{zone_name} — select a store:")
+        options = [f"{s.name}: {s.tagline}" for s in stores]
+        choice = ui.menu_choice(options, title=f"{zone_name}: select a store:")
         if choice == 0:
             return
         _browse_store(session, ui, stores[choice - 1])
@@ -133,7 +133,7 @@ def _browse_store(session: PlayerSession, ui: TerminalUI, store) -> None:
         for item in store.items:
             owned = ", yours" if item.id in amenities.purchased_items and item.id not in amenities.used else ""
             options.append(f"{item.name} ({fmt_chips(shop_price(session, item.id))}{owned}): {perk_text(item.id)}")
-        choice = ui.menu_choice(options, title=f"{store.name} — tender in chips:")
+        choice = ui.menu_choice(options, title=f"{store.name}: tender in chips:")
         if choice == 0:
             return
         item = store.items[choice - 1]
@@ -145,9 +145,9 @@ def run_bar_select(session: PlayerSession, ui: TerminalUI) -> None:
     while True:
         ui.banner("Full Service Bar")
         ui.chip_line(session.wallet.balance)
-        ui.print("Three lounges on the Mandalay Bay casino floor — pick where you'd like to drink.")
+        ui.print("Three lounges on the Mandalay Bay casino floor. Pick where you'd like to drink.")
         ui.print()
-        options = [f"{b.name} — {b.location}" for b in CASINO_BARS]
+        options = [f"{b.name}: {b.location}" for b in CASINO_BARS]
         choice = ui.menu_choice(options, title="Choose your bar:")
         if choice == 0:
             return
@@ -161,7 +161,7 @@ def _run_bar_menu(session: PlayerSession, ui: TerminalUI, bar) -> None:
         ui.dim(bar.location)
         ui.print(bar.vibe)
         ui.print()
-        options = [f"{d.name} — {fmt_chips(d.price)}" for d in bar.drinks]
+        options = [f"{d.name}: {fmt_chips(d.price)}" for d in bar.drinks]
         choice = ui.menu_choice(
             options + ["Choose another bar"],
             title="Full service menu:",
@@ -181,7 +181,7 @@ def _show_bag(session: PlayerSession, ui: TerminalUI) -> None:
     ui.banner("Shopping Bag")
     purchased = list_purchased_items(session)
     if not purchased:
-        ui.dim("Your bag is empty — browse The Shoppes at Mandalay Place.")
+        ui.dim("Your bag is empty. Browse The Shoppes at Mandalay Place.")
     else:
         ui.print("Purchases (paid in chips):")
         for item, store in purchased:

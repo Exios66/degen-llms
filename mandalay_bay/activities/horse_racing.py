@@ -67,7 +67,7 @@ class RaceCard:
 
     @property
     def label(self) -> str:
-        return f"{self.track} — {self.distance} furlongs, {self.going}, {len(self.entries)} runners"
+        return f"{self.track}, {self.distance} furlongs, {self.going}, {len(self.entries)} runners"
 
 
 def _parse_names_csv(path: Path) -> list[str]:

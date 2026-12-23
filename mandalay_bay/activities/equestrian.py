@@ -122,7 +122,7 @@ class DressageActivity(Activity):
             market=_dressage_market,
             simulate=_simulate_dressage,
             order=lambda card: card.results,
-            heading=lambda card: f"{card.level} — {card.arena}",
+            heading=lambda card: f"{card.level}: {card.arena}",
             entry_line=lambda e: (
                 f"{e.rider} / {e.horse}  last {', '.join(f'{v:.1f}' for v in e.last)}; "
                 f"shines at the {MOVEMENTS[e.best]}, struggles with the {MOVEMENTS[e.worst]}"
@@ -350,7 +350,7 @@ class JumperActivity(Activity):
             market=lambda card: Market(jumper_model(card)),
             simulate=_simulate_jumper,
             order=lambda card: [r.entry_number for r in card.results],
-            heading=lambda card: f"{card.course} — {len(card.entries)} competitors, {FENCE_COUNT} fences, {TIME_ALLOWED // TICK} seconds allowed",
+            heading=lambda card: f"{card.course}, {len(card.entries)} competitors, {FENCE_COUNT} fences, {TIME_ALLOWED // TICK} seconds allowed",
             entry_line=lambda e: f"{e.rider} / {e.horse}  last five {' '.join(map(str, e.last))}, usually {e.pace / TICK:.0f}s",
             entry_name=lambda e: e.rider,
             standing=standing,

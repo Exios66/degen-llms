@@ -5,8 +5,8 @@ import { MAP_HEIGHT, MAP_WIDTH } from "./MapTiles.js";
  *
  * The casino floor is full of pits, plants and slot banks, so walking straight
  * at a tapped point parks the player against the first prop in the way. These
- * helpers plan a four-way route across the collision grid instead — the same
- * grid the physics bodies collide with — and hand back tile waypoints for the
+ * helpers plan a four-way route across the collision grid instead (the same
+ * grid the physics bodies collide with) and hand back tile waypoints for the
  * scene to walk one at a time.
  */
 
@@ -53,8 +53,8 @@ export function findPath(grid, start, goal) {
       const nx = at.x + dx;
       const ny = at.y + dy;
       const id = key(nx, ny);
-      // The start tile can be solid — the player may be standing on a door or
-      // have been placed on a prop — but every step after it must be clear.
+      // The start tile can be solid (the player may be standing on a door or
+      // have been placed on a prop), but every step after it must be clear.
       if (cameFrom.has(id) || !isWalkable(grid, nx, ny)) continue;
       cameFrom.set(id, at);
       queue.push({ x: nx, y: ny });

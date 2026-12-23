@@ -22,13 +22,13 @@ export const TILE = {
   SPA: 15,
   GLASS: 16,
   ROPE: 17,
-  /** Bright gold walkway — the navigation spine between zones. */
+  /** Bright gold walkway: the navigation spine between zones. */
   PATH: 18,
   /** Dark border trim that separates one floor type from the next. */
   TRIM: 19,
-  /** Carved ice — Minus5 / cold-attraction floors. */
+  /** Carved ice: Minus5 / cold-attraction floors. */
   ICE: 20,
-  /** Walkable floral clutter — bluebells, desert blooms, lobby posies. */
+  /** Walkable floral clutter: bluebells, desert blooms, lobby posies. */
   FLOWER: 21,
   /** Blocking boulder / stacked-stone clutter. */
   ROCK: 22,

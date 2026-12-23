@@ -44,7 +44,7 @@ STAKE_TIERS: dict[str, StakeTier] = {
     ),
     "401k_contribution": StakeTier(
         id="401k_contribution",
-        name="401K Contribution",
+        name="401(k) Contribution",
         description=(
             f"A month of the average 401(k) deferral: from ${_401K_MIN:,}. "
             f"Slots go up to ${_401K_MAX:,}, a year of it."
@@ -104,7 +104,7 @@ def effective_max_bet(tier: StakeTier, balance: int) -> int:
 def effective_table_stakes(tier: StakeTier, balance: int, *, activity_min: int = 1) -> tuple[int, int]:
     """Min/max for table games and sports wagers at a stake tier.
 
-    Table games have no table maximum — wager up to bankroll. Slot machines
+    Table games have no table maximum: wager up to bankroll. Slot machines
     still use per-tier / per-machine caps via ``effective_slot_stakes``.
     """
     min_bet = max(activity_min, tier.min_bet)
@@ -163,7 +163,7 @@ def pick_stake_tier(session, ui, *, title: str = "Choose stake tier:") -> StakeT
     for tid in TIER_ORDER:
         tier = STAKE_TIERS[tid]
         if balance < tier.min_bet:
-            labels.append(f"{tier.name} — requires {tier.min_bet:,} chips")
+            labels.append(f"{tier.name}: requires {tier.min_bet:,} chips")
         else:
             labels.append(format_tier_label(tier, balance))
     choice = ui.menu_choice(labels, title=title)

@@ -43,7 +43,7 @@ export class VegasStripDriveOverlay extends OverlayBase {
       pads: PADS,
       quit: "Hand back the keys",
       pauseText: "The meter is off. The road waits for you.",
-      onQuitRun: (runner) => { if (this.running) this._show({ ...runner.game.result(), quit: true }, this._finish({ ...runner.game.result(), cleared: false })); else this._attract(); },
+      onQuitRun: (runner) => { if (this.running) { const result = { ...runner.game.result(), cleared: false, quit: true }; this._show(result, this._finish(result)); } else this._attract(); },
     };
   }
 
@@ -87,6 +87,8 @@ export class VegasStripDriveOverlay extends OverlayBase {
     const best = result.score > (rpg.stripDriveBest ?? 0);
     if (best) rpg.stripDriveBest = result.score;
     if (result.cleared) rpg.flags.strip_drive_cleared = true;
+    // Handing back the keys at the first light is not a drive.
+    if (result.detail.stages || !result.quit) rpg.flags.strip_drive_landmark = true;
     const paid = this.faresToday() < FARE.perDay ? result.fare : 0;
     if (paid > 0) {
       this._countPaid("stripFares");

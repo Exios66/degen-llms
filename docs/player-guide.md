@@ -61,7 +61,7 @@ Every game except the arcade asks for your stakes when you sit down.
 | Penny & Low Limit | $1 | $25 |
 | Standard | $5 | $100 |
 | High Limit | $25 | $500 |
-| 401K Contribution | $542 | $6,500 |
+| 401(k) Contribution | $542 | $6,500 |
 | High Roller / No Limit | $2,500 | No limit |
 
 A game with a higher minimum of its own keeps it. Tables have no maximum but your chips. Slots pay back more at higher stakes. Lottery tickets cost more and pay more in the same proportion.
@@ -168,7 +168,7 @@ You can also click or tap where you want to go, or on the person you want to tal
 
 ### Where you can go
 
-There are 33 rooms and 71 people, and a few talkative objects.
+There are 33 rooms with 78 characters to talk to: 71 people and seven objects with something to say.
 
 | Part of the resort | Rooms |
 |--------------------|-------|
@@ -221,21 +221,21 @@ Start it with `python3 -m mandalay_bay`. You choose a save, then you are in the 
 | Number | Lobby option | What is there |
 |--------|--------------|---------------|
 | 1 to 8 | Explore a floor | The same eight floors as the casino |
-| 9 | Casino Floor | Shops, bars, restaurants, The Velvet Ledger and the spa |
+| 9 | Shops and Dining | Shops, bars, restaurants, The Velvet Ledger and the spa |
 | 10 | Cashier | Buy chips, cash out, read the ledger |
-| 11 | Private Offshore Account | Deposits, bills and privileges |
-| 12 | Staff Manifest | Rename the staff |
-| 13 | Player Stats | Visits, bets and winnings for each game |
-| 14 | Save Game | Save now |
-| 15 | Exit to Hotel | Front desk, your room and the pool |
+| 11 | Offshore account | Deposits, bills and privileges |
+| 12 | Staff | Rename the staff |
+| 13 | Player stats | Visits, bets and winnings for each game |
+| 14 | Save game | Save now |
+| 15 | The Hotel | Front desk, your room and the pool |
 | 16 | MGM Rewards | Card, comps, inbox and offers |
-| 17 | Explore Resort | Prints the address of the resort walk |
-| 18 | Casino Guide | 20 topics on rules and controls |
-| 19 | Leave Casino | Saves and exits, after asking |
+| 17 | Walk the resort in 3D | Prints the address of the resort walk |
+| 18 | Casino guide | 20 topics on rules and controls |
+| 19 | Leave the casino | Saves and exits, after asking |
 
 ### Getting around
 
-- Type the number of what you want. **0** goes back everywhere except the lobby, where you use **Leave Casino**.
+- Type the number of what you want. **0** goes back everywhere except the lobby, where you use **Leave the casino**.
 - A default is shown in brackets. Press **Enter** to accept it.
 - At the blackjack table, type **q** at the bet to leave.
 - **Ctrl+C** stops the program. It saves first if you are using a slot.

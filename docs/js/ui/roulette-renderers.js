@@ -5,6 +5,7 @@ import { fmtChips } from "../core.js";
 import { SPOTS, appendSpinHistory, layoutProblem, settleSpin, spinWheel, wheelColor } from "../roulette.js";
 import { isSalonVenue } from "../salon-exclusives.js";
 import { sfx } from "../sound.js";
+import { clearWord, leaveWord } from "../while-away.js";
 import { openModal } from "./dialogs.js";
 import { celebrate, dealerSpot, gameTop, leaveButton, liveScreen, oddsButton, tableFelt, winSize } from "./table-kit.js";
 import { createFlatWheel } from "./wheel-2d.js";
@@ -178,6 +179,7 @@ export function buildRouletteRenderers(ctx) {
         spins: table.spins + 1, sessionNet: table.sessionNet + outcome.net,
       });
       table.history = appendSpinHistory(table.history, number);
+      leaveWord(ctx.session, "roulette", `Your last roulette spin landed on ${headline(outcome)}`);
       saveQuietly(ctx);
 
       setTakingOff(false);
@@ -198,6 +200,7 @@ export function buildRouletteRenderers(ctx) {
       table.spinning = false;
       root.classList.remove("is-spinning");
       wheel.refresh();
+      clearWord(ctx.session, "roulette");
       showChips(ctx);
       reveal(outcome);
     }

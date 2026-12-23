@@ -598,7 +598,7 @@ export function machineForTier(machine, tierId) {
   const id = machine.blankStops[tierId] == null ? "penny" : tierId;
   const key = `${machine.id}:${id}`;
   if (!tiered.has(key)) {
-    tiered.set(key, { ...machine, symbols: [...machine.symbols, { name: BLANK, display: "—", weight: machine.blankStops[id] }] });
+    tiered.set(key, { ...machine, symbols: [...machine.symbols, { name: BLANK, display: "-", weight: machine.blankStops[id] }] });
   }
   return tiered.get(key);
 }

@@ -112,7 +112,7 @@ Eight floors, twelve activities, one chip wallet.
 
 Each game asks for your stakes when you sit down, from penny play to High Roller / No Limit. The High Limit Salon has its own tables: roulette there gives back half of an even-money bet when zero lands, and craps allows 10x odds.
 
-A cashier, an offshore bank account, a Casino Guide and 36 achievements round out the floor.
+A cashier, an offshore bank account, a casino guide and 36 achievements round out the floor.
 
 ## The resort
 
@@ -130,7 +130,7 @@ A cashier, an offshore bank account, a Casino Guide and 36 achievements round ou
 The walk is the same resort and the same save, seen from inside. You make a guest, step off the Strip and explore.
 
 - **33 rooms**: the sidewalk out front, valet and registration, two casino floors, the sports book, the High Limit Salon, shops, bars, the hotel tower and your own room, the beach, Shark Reef, a concert hall and the staff corridor.
-- **71 people to talk to, 14 quests and 22 secrets.** Other guests fill the rooms and go about their evening.
+- **78 characters to talk to, 14 quests and 22 secrets.** Other guests fill the rooms and go about their evening.
 - **Four guest types**, each with a real perk: Weekend Warrior, High Roller, Convention Goer and Local. You can change your look later.
 - **Things to do that exist only here**: play drums at the House of Blues, or drive a fare down the boulevard in Strip Drive.
 - **A map** that shows where you have been, how rooms connect and where your next quest step is. You can travel from it to rooms you know.

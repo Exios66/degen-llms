@@ -22,7 +22,7 @@ class BlackjackActivity(Activity):
         from blackjack.runner import run_casino_blackjack
 
         session.record_visit(self.info.id)
-        ui.banner(f"{self.info.floor} — {self.info.name}")
+        ui.banner(f"{self.info.floor}: {self.info.name}")
         ui.chip_line(session.wallet.balance)
         announce_dealer(session, ui, self.info.id)
 
@@ -108,7 +108,7 @@ class BlackjackActivity(Activity):
         default_min = min(table_min or self.info.min_bet, bankroll)
         default_max = bankroll if table_max is None else min(table_max, bankroll)
         min_bet = ui.prompt_int("Minimum bet", default_min, bankroll, default=default_min)
-        # Tables have no house max — default to full bankroll.
+        # Tables have no house max: default to full bankroll.
         max_bet = ui.prompt_int("Maximum bet", min_bet, bankroll, default=max(default_max, min_bet))
         num_decks = ui.prompt_int("Decks in shoe (1-8)", 1, 8, default=6)
         if mode == 2:

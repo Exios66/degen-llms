@@ -30,7 +30,7 @@ Choose a tier before you play. It sets the size of your bets.
 | Penny and Low Limit | From $1 | $1 to $25 |
 | Standard | From $5 | $5 to $100 |
 | High Limit | From $25 | $25 to $500 |
-| 401K Contribution | From $542 | $542 to $6,500 |
+| 401(k) Contribution | From $542 | $542 to $6,500 |
 | High Roller / No Limit | From $2,500 | From $2,500 |
 
 Tables have no maximum. If a game's own minimum is higher than the tier's, the game's applies. A lottery ticket has a fixed price that grows with the tier.
@@ -91,7 +91,7 @@ Bet on six to eight horses a race, or on dressage and show jumping. Visit the ei
 | **Bars** | Eyecandy Sound Lounge, Big Chill, and Rhythm and Riffs Lounge |
 | **Shops** | Mandalay Place, for clothes and souvenirs |
 | **Restaurants** | Aureole, Border Grill and Stripsteak. See [Resort Dining](Resort-Dining) |
-| **Staff** (**Staff Manifest** in the CLI) | Who is on shift. You can rename the dealers and change how they talk |
+| **Staff** | Who is on shift. You can rename the dealers and change how they talk |
 
 ## Around the resort
 

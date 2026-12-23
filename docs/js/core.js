@@ -333,6 +333,8 @@ export class PlayerSession {
     // Chips parked on a live Hold'em table. Persisted so a reload/crash can
     // return the remaining stack instead of losing every chip on the felt.
     this.holdemEscrow = 0;
+    /** What each table has to tell the player next time, see while-away.js. */
+    this.tableWords = {};
   }
 
   statFor(activity) {
@@ -379,6 +381,7 @@ export class PlayerSession {
       casinoTimeMs: this.casinoTimeMs ?? 0,
       holdemEscrow: this.holdemEscrow ?? 0,
     };
+    if (Object.keys(this.tableWords).length) payload.tableWords = this.tableWords;
     if (this.rpg) payload.rpg = this.rpg;
     if (this.rewards) payload.rewards = this.rewards;
     if (this.hotel) payload.hotel = this.hotel;
@@ -429,6 +432,7 @@ export class PlayerSession {
     s.casinoTimeMs = data.casinoTimeMs ?? 0;
     const escrow = Number(data.holdemEscrow);
     s.holdemEscrow = Number.isFinite(escrow) && escrow > 0 ? Math.floor(escrow) : 0;
+    s.tableWords = Object.fromEntries(Object.entries(data.tableWords ?? {}).filter(([, line]) => typeof line === "string"));
     return s;
   }
 }
@@ -579,6 +583,20 @@ function validateSlotId(slotId) {
   if (!Number.isInteger(slotId) || slotId < 1 || slotId > MAX_SLOTS) throw new Error(`slotId must be between 1 and ${MAX_SLOTS}`);
 }
 
+/**
+ * A saved table stack means the tab closed mid-session. The table itself is
+ * not persisted, so return the last known stack and clear the marker.
+ * Returns true when there was one, and the caller stores the result.
+ */
+function recoverTableStack(session) {
+  const { holdemEscrow: stack } = session;
+  if (stack <= 0) return false;
+  session.wallet.credit(stack, "holdem", "Hold'em table stack recovered");
+  session.holdemEscrow = 0;
+  session.tableWords["holdem-play"] = `Your hold'em table closed while you were away. The ${fmtChips(stack)} you had left there is back with your chips.`;
+  return true;
+}
+
 export function loadSlot(slotId) {
   validateSlotId(slotId);
   const lib = loadLibrary();
@@ -591,14 +609,7 @@ export function loadSlot(slotId) {
     return null;
   }
   session.slotId = slotId;
-  // A saved table stack means the tab closed mid-session. The table itself is
-  // not persisted, so return the last known stack and clear the marker in the
-  // stored slot in the same pass (idempotent across repeated loads).
-  if (session.holdemEscrow > 0) {
-    session.wallet.credit(session.holdemEscrow, "holdem", "Hold'em table stack recovered");
-    session.holdemEscrow = 0;
-    lib.slots[String(slotId)] = session.toJSON();
-  }
+  if (recoverTableStack(session)) lib.slots[String(slotId)] = session.toJSON();
   touchRecent(lib, slotId);
   writeLibrary(lib);
   setActiveSlotId(slotId);
@@ -692,7 +703,10 @@ export function keepGuestVisit(session) {
 export function loadGuestVisit() {
   try {
     const data = JSON.parse(sessionStorage.getItem(GUEST_VISIT_KEY));
-    return data && data.slotId == null ? PlayerSession.fromJSON(data) : null;
+    if (!data || data.slotId != null) return null;
+    const session = PlayerSession.fromJSON(data);
+    if (recoverTableStack(session)) keepGuestVisit(session);
+    return session;
   } catch {
     return null;
   }

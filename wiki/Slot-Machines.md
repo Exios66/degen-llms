@@ -13,12 +13,12 @@ Choose a tier before you play. It sets the smallest and largest bet, and how muc
 | Penny and Low Limit | $1 to $25 | 89% |
 | Standard | $5 to $100 | 94.5% |
 | High Limit | $25 to $500 | 96% |
-| 401K Contribution | $542 to $6,500 | 96.5% |
+| 401(k) Contribution | $542 to $6,500 | 96.5% |
 | High Roller / No Limit | $2,500 up to all your chips | 97% |
 
 The paytable is the same at every tier. As in a real casino, the reels change instead. A machine has fewer **blank stops** at higher tiers, so it pays more often.
 
-The 401K range is what an average U.S. employee puts away for retirement: about $542 a month, or $6,500 a year.
+The 401(k) range is what an average U.S. employee puts away for retirement: about $542 a month, or $6,500 a year.
 
 ## Main floor
 
@@ -105,7 +105,7 @@ Eight progressive machines feed seven pools. Two of them share one.
 
 Every spin adds 2.5% to 4.5% of the bet to the pool. The pools are kept in your save.
 
-To win a pool you must make the **qualifying bet**. It depends on the machine and the tier, never on how many chips you have: the machine's own largest bet within the tier's range, $6,500 at 401K stakes, and at least $2,500 at No Limit. With a smaller bet, the same line pays its ordinary prize and the pool stays where it is. A jackpot pays the pool or the ordinary prize, whichever is larger.
+To win a pool you must make the **qualifying bet**. It depends on the machine and the tier, never on how many chips you have: the machine's own largest bet within the tier's range, $6,500 at 401(k) stakes, and at least $2,500 at No Limit. With a smaller bet, the same line pays its ordinary prize and the pool stays where it is. A jackpot pays the pool or the ordinary prize, whichever is larger.
 
 ## Megabucks
 
@@ -116,7 +116,7 @@ The biggest jackpot in the house starts at 1,000,000 chips.
 | Penny and Low Limit | $3 |
 | Standard | $5 |
 | High Limit | $25 |
-| 401K Contribution | $6,500 |
+| 401(k) Contribution | $6,500 |
 | High Roller / No Limit | $2,500 |
 
 Three megabucks on the line come up about once in 4.3 to 5.3 million spins, depending on the tier. Along the way, three sevens pay 200 times the bet, three bars pay 50, three bells pay 40, and even one megabuck pays 3.

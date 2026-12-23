@@ -85,7 +85,7 @@ const strip_sidewalk = {
     ...edges([[9.8, 3.4], [23, 9.6]], [28.5]), ...edges([[9.8, 3.4], [19.5, 2.8], [26, 3.6]], [1.5]),
     ...edges([[5, 5.6]], [3.5, 26.5]), ...SOUTH_HEDGE,
     ...[1, 29].map((x) => ({ p: "stripBed", v: { w: 5.6, d: 3 }, at: [x, 5], r: 90 })), ...palms([[0.8, 3.4], [1.4, 6.6], [29.2, 3.4], [28.6, 6.6]], 4.6),
-    { p: "stripHotel", v: { kind: "dune", side: -1 }, at: [-6.5, 7], r: 40 }, { p: "stripHotel", v: { kind: "oasis" }, at: [37, 7], r: -40 },
+    { p: "stripHotel", v: { kind: "dune" }, at: [-6.5, 7], r: 40 }, { p: "stripHotel", v: { kind: "oasis" }, at: [37, 7], r: -40 },
     ...palms([[-1.5, 11], [-5, 11], [31.5, 11], [35, 11], [-1.5, 19.4], [31.5, 19.4], [35, 19.4], [-5, 19.4]], 4),
   ],
   crowd: [
@@ -252,7 +252,7 @@ const excalibur_courtyard = {
   },
   npcs: { herald_henry: { x: 15, y: 13, direction: "down" } },
   props: [
-    { p: "stripGround", v: { road: false, pave: 0x4a3a48 }, at: [15, 15] }, { p: "stripMidtown", at: [15, -14] }, { p: "stripSkyline", at: [15, -22] },
+    { p: "stripGround", v: { road: false }, at: [15, 15] }, { p: "stripMidtown", at: [15, -14] }, { p: "stripSkyline", at: [15, -22] },
     // Castle.
     { p: "castleKeep", at: [15, 2.9] },
     ...[[5, 2.9], [25, 2.9]].map((at) => ({ p: "battlement", v: { w: 5 }, at, y: 2.4 })),

@@ -12,7 +12,7 @@ _Unofficial fan-made parody; not affiliated with or endorsed by MGM Resorts or a
 
 The resort walk is one half of the browser game. The other half is [the casino](https://exios66.github.io/degen-llms/), where you pick games from an illustrated lobby. Both halves use the same rules, the same chips and the same save slots, so you can win a hand in one and spend it in the other.
 
-The walk has 33 rooms in nine wings, 78 characters and points of interest, 14 quests and 22 secrets. A resort day lasts two real hours. While you wander, the clock moves, staff change places, and the hotel charges you for your room.
+The walk has 33 rooms in nine wings, 78 characters to talk to, 14 quests and 22 secrets. A resort day lasts two real hours. While you wander, the clock moves, staff change places, and the hotel charges you for your room.
 
 ## Getting in
 

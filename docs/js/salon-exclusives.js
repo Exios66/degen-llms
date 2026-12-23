@@ -57,7 +57,7 @@ export const SALON_TABLE_GAMES = [
 ];
 
 /**
- * Exclusive sportsbook / futures board — only dealt from the salon desk.
+ * Exclusive sportsbook / futures board, only dealt from the salon desk.
  * Shaped like sports_scenarios entries so sportSimulator can materialize them.
  */
 export const SALON_SPORTS_SCENARIOS = {

@@ -49,7 +49,7 @@ class ArcadeActivity(Activity):
         plays = 0
 
         while True:
-            ui.banner(f"{self.info.floor} — {self.info.name}")
+            ui.banner(f"{self.info.floor}: {self.info.name}")
             ui.chip_line(session.wallet.balance)
             ui.dim(f"Tickets: {state.tickets}, plays so far: {state.lifetime_plays}")
             choice = ui.menu_choice(

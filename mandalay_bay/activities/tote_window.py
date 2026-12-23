@@ -91,7 +91,7 @@ def _settle(activity: Activity, session: PlayerSession, window: Window, card, pe
 def run_window(activity: Activity, session: PlayerSession, ui, window: Window) -> None:
     info, words = activity.info, window.words
     session.record_visit(info.id)
-    ui.banner(f"{info.floor} — {info.name}")
+    ui.banner(f"{info.floor}: {info.name}")
     ui.chip_line(session.wallet.balance)
     dealer = announce_dealer(session, ui, "horse_racing")
 

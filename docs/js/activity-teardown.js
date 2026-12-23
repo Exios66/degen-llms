@@ -4,11 +4,12 @@ import { takeDownAll } from "./craps.js";
 import { settlePendingLottery } from "./lottery.js";
 import { standUp } from "./ui/slot-play.js";
 import { cashOut } from "./holdem/bankroll.js";
+import { clearWord } from "./while-away.js";
 
 /**
  * Run activity-specific refunds and session stats before forcibly closing a hosted view.
- * @param {object} ctx — terminal or RPG host context
- * @param {string | null | undefined} viewName — current view stack entry
+ * @param {object} ctx the casino or RPG host context
+ * @param {string | null | undefined} viewName current view stack entry
  * @param {{ clearSlotsSpinTimers?: () => void }} helpers
  */
 export function teardownHostedView(ctx, viewName, helpers = {}) {
@@ -111,6 +112,7 @@ export function teardownHostedView(ctx, viewName, helpers = {}) {
     default:
       break;
   }
+  clearWord(session, baseView);
   persist?.();
 }
 

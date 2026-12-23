@@ -26,12 +26,13 @@ const SIZE = DRAFT ? { width: 720, height: 480 } : { width: 1200, height: 800 };
   const page = await browser.newPage({ viewport: SIZE });
   page.on("pageerror", (err) => { console.error(err.message); process.exitCode = 1; });
   page.on("console", (msg) => { if (/unknown prop/.test(msg.text())) console.error(msg.text()); });
-  await page.route("**/__venue-sets.js", (route) => route.fulfill({ path: path.join(__dirname, "venue-sets.js"), contentType: "text/javascript" }));
+  await page.route("**/__*-sets.js", (route) => route.fulfill({ path: path.join(__dirname, new URL(route.request().url()).pathname.slice(3)), contentType: "text/javascript" }));
   await page.goto(`${BASE}/404.html?quality=${DRAFT ? "medium" : "high"}`);
   await page.evaluate(() => { document.body.innerHTML = '<div id="room" style="position:fixed;inset:0"></div>'; });
   const { sets, sprites } = await page.evaluate(async () => {
     const { SETS, SPRITES } = await import("/__venue-sets.js");
-    return { sets: Object.keys(SETS), sprites: Object.keys(SPRITES) };
+    const { HOTEL_SETS } = await import("/__hotel-sets.js");
+    return { sets: Object.keys({ ...SETS, ...HOTEL_SETS }), sprites: Object.keys(SPRITES) };
   });
   const wanted = args.length ? args : [...sets, ...sprites];
   fs.mkdirSync(OUT, { recursive: true });

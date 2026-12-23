@@ -17,6 +17,7 @@ import { TILE } from "/rpg/js/systems/MapTiles.js";
 import { crowdActors } from "/rpg/js/world3d/crowd.js";
 import { dressingFor } from "/rpg/js/world3d/dressing.js";
 import { View3D } from "/rpg/js/world3d/View3D.js";
+import { HOTEL_SETS, outside } from "/__hotel-sets.js";
 
 const HALF = Math.PI / 2;
 const TAU = Math.PI * 2;
@@ -439,7 +440,7 @@ function layersFor(rects) {
 }
 
 function specFor(set) {
-  if (!set.room) return { mapId: "set", layers: layersFor(set.floor), def: { id: "set", label: "", wing: "Casino" }, doors: [], dressing: { theme: set.theme, props: set.props, signs: set.signs } };
+  if (!set.room) return { mapId: "set", layers: layersFor(set.floor), def: { id: "set", label: "", wing: "Casino" }, doors: [], phase: set.phase, dressing: { theme: set.theme, props: set.props, signs: set.signs } };
   const own = dressingFor(set.room);
   const dressing = { ...own, theme: { ...own.theme, ...(set.theme ?? {}) }, props: [...own.props.filter((item) => !(set.without ?? []).includes(item.p) && !set.drop?.(item)), ...(set.props ?? [])] };
   return { mapId: set.room, layers: buildMapLayersForId(set.room), def: getMapDefinition(set.room), doors: [], dressing };
@@ -458,9 +459,15 @@ function peopleFor(set) {
 }
 
 /** Photograph one set. @returns {Promise<{ image: string, marks: object }>} */
-export async function photograph(parent, id, { type = "image/webp", quality = 0.84, seconds = 0.4 } = {}) {
+export async function photograph(parent, id, { type = "image/webp", quality = 0.84 } = {}) {
+  const set = SETS[id] ?? HOTEL_SETS[id];
+  if (set.vista) outside.canvas = (await develop(parent, HOTEL_SETS[`vista-${set.vista}`])).print;
+  const { print, marks } = await develop(parent, set);
+  return { image: print.toDataURL(type, quality), marks };
+}
+
+async function develop(parent, set, seconds = 0.4) {
   await ready();
-  const set = SETS[id];
   const view = await View3D.create(parent, { tileSize: 32 });
   view.load(specFor(set));
   if (view.stage.bloom) view.stage.bloom.strength = set.bloom ?? 0.24;
@@ -471,7 +478,10 @@ export async function photograph(parent, id, { type = "image/webp", quality = 0.
     view.sync(people, dt, t + (set.time ?? 0));
     view.frame({ x: at[0], z: at[2] }, dt, t + (set.time ?? 0));
     SHARED.uCut.value = 0;
-    camera.fov = fov; camera.updateProjectionMatrix();
+    camera.fov = fov;
+    // A shifted lens keeps the walls upright, as an interiors photographer would.
+    const { width, height } = view.stage;
+    camera.setViewOffset(width, height, 0, (set.camera.shift ?? 0) * height, width, height);
     camera.position.set(...eye); camera.lookAt(...at);
   });
   let now = performance.now();
@@ -480,13 +490,12 @@ export async function photograph(parent, id, { type = "image/webp", quality = 0.
   const ctx = print.getContext("2d");
   ctx.filter = "contrast(1.12) saturate(1.14)";
   ctx.drawImage(view.canvas, 0, 0);
-  const image = print.toDataURL(type, quality);
   const marks = Object.fromEntries(Object.entries(set.marks ?? {}).map(([name, point]) => {
     const v = new Vector3(...point).project(camera);
     return [name, [(v.x + 1) / 2, (1 - v.y) / 2].map((n) => Number(n.toFixed(4)))];
   }));
   view.destroy();
-  return { image, marks };
+  return { print, marks };
 }
 
 let world = null;

@@ -279,7 +279,7 @@ export class QuestManager {
 
   /**
    * Quests in the registry the player has not accepted yet, with the NPC who
-   * hands them out — the quest log doubles as a to-do list of people to meet.
+   * hands them out: the quest log doubles as a to-do list of people to meet.
    * @returns {{ id: string, label: string, hint: string, giver: string }[]}
    */
   available() {

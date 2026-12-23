@@ -28,7 +28,7 @@ export const STAKE_TIERS = {
   },
   "401k_contribution": {
     id: "401k_contribution",
-    name: "401K Contribution",
+    name: "401(k) Contribution",
     description: `A month of the average 401(k) deferral: from $${T401K_MIN.toLocaleString()}. Slots go up to $${T401K_MAX.toLocaleString()}, a year of it.`,
     minBet: T401K_MIN,
     maxBet: T401K_MAX,
@@ -59,7 +59,7 @@ export function tierUsesSalonLimits(tier) {
 }
 
 export function effectiveTableStakes(tier, balance, activityMin = 1) {
-  // Table games (blackjack, etc.): no table max — wager up to bankroll.
+  // Table games (blackjack, etc.): no table max: wager up to bankroll.
   const minBet = Math.max(activityMin, tier.minBet);
   const maxBet = balance;
   return { minBet, maxBet: Math.max(minBet, maxBet) };

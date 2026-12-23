@@ -1,7 +1,7 @@
 /** The lottery counter: a rack of tickets, scratch cards you rub, and two draw machines. */
 import { openOddsCard } from "./odds-card.js";
 import { track } from "../achievements.js";
-import { ACTIVITIES, fmtChips, saveSlot, signedChips } from "../core.js";
+import { ACTIVITIES, fmtChips, signedChips } from "../core.js";
 import {
   JACKPOT, MAX_LINES, MEGA_BALLS, MEGA_BALL_MAX, MEGA_POWERBALL_MAX, TICKET_ORDER, TICKET_TYPES, currentJackpot, megaPrize,
   playLines, playsFor, quickPickDigits, quickPickMega, resolveScratcher, rollJackpot, scaledTicketPrice, settlePendingLottery, ticketKind,
@@ -10,12 +10,14 @@ import { prizeTable } from "../odds/lottery.js";
 import { sfx } from "../sound.js";
 import { getTierPayoutBoost } from "../stakes.js";
 import { getActivityBranding } from "../strip-destinations.js";
+import { clearWord, leaveWord } from "../while-away.js";
 import { openModal, toast } from "./dialogs.js";
 import { ticketArt } from "./lottery-art.js";
 import { ballEl, ballMachine } from "./lottery-machine.js";
 import { scratchTicket } from "./lottery-scratch.js";
 import { screenKeys } from "./screen-keys.js";
 import { celebrate, countTo, gameTop, leaveButton, liveScreen, oddsButton, winSize } from "./table-kit.js";
+import { saveQuietly } from "./wheel-dice-kit.js";
 
 const ID = "lottery";
 const LETTERS = "ABCDE";
@@ -107,7 +109,8 @@ export function buildLotteryRenderers(ctx) {
       const result = decide();
       L.pendingOutcome = { result, price };
       settlePendingLottery(ctx.session, L);
-      if (ctx.session.slotId != null) saveSlot(ctx.session);
+      leaveWord(ctx.session, "lottery", `Your ${result.name} ticket was settled while you were away. ${result.win ? `It wins ${fmtChips(result.win)}.` : "It had no prize."}`);
+      saveQuietly(ctx);
       wallet.unshift({ result });
       walletButton.textContent = `My tickets (${wallet.length})`;
       sfx("register");
@@ -116,6 +119,7 @@ export function buildLotteryRenderers(ctx) {
 
     /** Tell the player what a ticket did, once it has been revealed. */
     function announce({ win, price }) {
+      clearWord(ctx.session, "lottery");
       persist();
       render();
       const net = win - price;
@@ -234,6 +238,7 @@ export function buildLotteryRenderers(ctx) {
 
     /** A ticket put down before it was finished: say what it did, so no win goes unnoticed. */
     function unseen(result) {
+      clearWord(ctx.session, "lottery");
       if (result.win && ticketKind(result.ticketId) === "scratch") track("scratch_win", 1);
       persist();
       toast({ title: result.name, text: result.win ? `Your unfinished ticket wins ${fmtChips(result.win)}.` : "Your unfinished ticket had no prize.", icon: "star" });

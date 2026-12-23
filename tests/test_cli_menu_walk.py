@@ -120,7 +120,7 @@ def _in_room(session: PlayerSession):
     return hotel
 
 
-# --- Player Stats -----------------------------------------------------------
+# --- Player stats -----------------------------------------------------------
 
 
 def test_player_stats_lists_every_activity_and_resort_venue(capsys) -> None:
@@ -136,7 +136,7 @@ def test_player_stats_lists_every_activity_and_resort_venue(capsys) -> None:
     out = capsys.readouterr().out
     for activity in ACTIVITIES_BY_ID.values():
         assert f"{activity.info.name}: 1 visit(s)" in out
-    assert "Gentleman's Club — The Velvet Ledger: 1 visit(s)" in out
+    assert "Gentleman's Club (The Velvet Ledger): 1 visit(s)" in out
     assert "Resort dining: 1 visit(s)" in out
     assert "mystery_venue: 1 visit(s)" in out
 
@@ -149,7 +149,7 @@ def test_player_stats_from_the_lobby_after_playing(tmp_path: Path, capsys) -> No
     session = library.create_session(1, starting_chips=1000)
     session.record_visit("arcade")
     session.record_result("arcade", 5, bets=1)
-    ui = ScriptedUI([label("Player Stats"), LEAVE_CASINO, "y"])
+    ui = ScriptedUI([label("Player stats"), LEAVE_CASINO, "y"])
     run_hub(session, ui, library=library, show_intro=False)
     assert "Mandalay Arcade: 1 visit(s), 1 bet(s), net +5 chips" in capsys.readouterr().out
 
@@ -483,7 +483,7 @@ def test_pit_boss_ignores_wins_and_non_pit_games() -> None:
     assert maybe_pit_boss_topup("chairman", 7, 0.0) == 7
 
 
-# --- Casino Guide -------------------------------------------------------------
+# --- Casino guide -------------------------------------------------------------
 
 
 def test_guide_has_equestrian_and_resort_sections_once(capsys) -> None:
@@ -504,9 +504,8 @@ def test_guide_overview_numbers_match_the_lobby() -> None:
 
     for number, option in enumerate(lobby_labels(), start=1):
         name = option.removeprefix("Explore ") if number <= len(FLOOR_ORDER) else option
-        name = name.split(" — ")[0]
         assert re.search(rf"^\s*{number}\) {re.escape(name)}\s", CASINO_OVERVIEW, re.MULTILINE), name
-    assert f"{len(lobby_labels())}) Leave Casino" in CASINO_OVERVIEW
+    assert f"{len(lobby_labels())}) Leave the casino" in CASINO_OVERVIEW
 
 
 # --- Slots catalog ------------------------------------------------------------

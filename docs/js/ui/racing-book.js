@@ -13,6 +13,7 @@ import { createHorseSpriteCanvas } from "../horse-sprites.js";
 import { BET_LABELS, BET_RULES, officialPayoffs, payoffText, PICKS, ticketName, ticketReturn, ticketWins } from "../racing-tote.js";
 import { getSetting } from "../settings.js";
 import { sfx } from "../sound.js";
+import { clearWord, leaveWord, netWords } from "../while-away.js";
 import { celebrate, gameTop, leaveButton, liveScreen, oddsButton, winSize } from "./table-kit.js";
 import { el } from "./shell.js";
 import {
@@ -39,6 +40,7 @@ function buildBook(ctx, spec) {
   const singles = spec.bets.filter((b) => SINGLES.includes(b));
   const exotics = spec.bets.filter((b) => !SINGLES.includes(b));
   const min = tableMinimum(ctx, spec.activityId, book.tier ?? ctx.runtime.stakeTier);
+  const wordKey = spec.activityId.replace("_", "-");
   book.slip ??= [];
   book.sitting ??= { net: 0, events: 0 };
   let undo = [];
@@ -230,6 +232,7 @@ function buildBook(ctx, spec) {
       unreported = { net: paid - stake, settled };
     }
     Object.assign(book, { slip: [], live: slip, settled, paid, stake });
+    if (stake) leaveWord(session, wordKey, `Your last ${spec.title} ${spec.unit} finished while you were away. ${netWords(paid - stake, "You break even.")}`);
     saveQuietly(ctx);
     undo = [];
     if (slip.length) sfx("register");
@@ -241,6 +244,7 @@ function buildBook(ctx, spec) {
     if (closed) return;
     running = false;
     book.phase = "result";
+    clearWord(session, wordKey);
     showChips(ctx);
     report();
     paint();

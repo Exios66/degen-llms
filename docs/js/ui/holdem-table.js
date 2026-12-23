@@ -10,6 +10,7 @@ import { bestHandFromCards, handLabel } from "../holdem/hand_eval.js";
 import { MAX_BUY_IN_BLINDS, USUAL_BUY_IN_BLINDS } from "../holdem/stakes.js";
 import { getSetting } from "../settings.js";
 import { sfx } from "../sound.js";
+import { leaveWord } from "../while-away.js";
 import {
   createPacer, dealCard, focusFirst, gameKeys, guestPortrait, keyButton, relabel, restingChips, sendChips, settleOnExit, showChips, standing, turnCard, watchDock,
 } from "./card-table.js";
@@ -717,7 +718,12 @@ export function buildHoldemTable(ctx, { leave, abandon }) {
     r: () => act(BettingAction.RAISE, raiseTo), a: () => { if (legal().has(BettingAction.RAISE)) setRaise(limits().most); },
     arrowup: bigger, arrowdown: smaller, t: topUp, l: openHistory, space: go, enter: go,
   });
-  const releaseExit = settleOnExit(ctx, abandon);
+  const releaseExit = settleOnExit(ctx, () => {
+    const live = !table.handOver && !table.human.folded;
+    abandon();
+    const { stack } = table.human;
+    leaveWord(session, "holdem-play", `${live ? "Your hold'em hand was cut short, so you checked where it was free and folded otherwise. " : ""}You left the hold'em table with ${fmtChips(stack)}, ${standing(stack - sitting.buyIn)}.`);
+  });
   const releaseDock = watchDock(dock);
 
   seats.forEach(introduce);

@@ -26,7 +26,7 @@ html.dest-circa .panel { box-shadow: 0 0 0 1px color-mix(in srgb, var(--brass) 2
 .strip-order { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 1.5rem; }
 .strip-mode { width: min(320px, 100%); }
 .strip-dest-list { grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr)); gap: 1rem; }
-.strip-dest-card { --tint: 230, 172, 74; display: grid; align-content: start; width: 100%; height: 100%; padding: 0 1.1rem 1.1rem; overflow: hidden; border: 1px solid rgba(var(--tint), 0.55); border-radius: var(--r-l); background: linear-gradient(180deg, rgba(var(--tint), 0.1), rgba(var(--tint), 0.03)), #0f0a16; text-align: left; line-height: 1.4; transition: translate var(--quick), box-shadow var(--quick); }
+.strip-dest-card { --tint: 230, 172, 74; display: grid; align-content: start; width: 100%; height: 100%; padding: 0 1.1rem 1.1rem; overflow: hidden; border: 1px solid rgba(var(--tint), 0.55); border-radius: var(--r-l); background: linear-gradient(180deg, rgba(var(--tint), 0.1), rgba(var(--tint), 0.03)), #0f0a16; text-align: left; line-height: 1.4; transition: translate 0.18s, box-shadow 0.18s; }
 .strip-dest-card--luxor { --tint: 230, 180, 34; }
 .strip-dest-card--excalibur { --tint: 240, 120, 90; }
 .strip-dest-card--bellagio { --tint: 142, 206, 226; }

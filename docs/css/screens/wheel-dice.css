@@ -81,6 +81,7 @@
   .btn.wd-tool { flex: 1; min-width: 0; min-height: 46px; padding-inline: 0; font-size: 0.72rem; }
   .wd-tool kbd { display: none; }
   .btn.wd-go { grid-column: 2; grid-row: 3; min-height: 48px; padding-inline: 0.5rem; font-size: 1.05rem; }
+  .btn.wd-go kbd { display: none; }
   .wd-readout { grid-column: 1; grid-row: 3; align-content: center; text-align: left; font-size: 0.88rem; }
   .roulette .game__top h1, .craps .game__top h1 { font-size: 1.4rem; }
 }
@@ -157,7 +158,7 @@
   .rl-side { grid-template-columns: minmax(0, 47%) 1fr; }
   .rl-news .game__result { font-size: 1.3rem; }
   /* There is no room for a full-size wheel beside the felt, so it steps forward while it turns. */
-  .rl-wheel { z-index: 8; transform-origin: 0 0; transition: transform 0.45s var(--ease-out); }
+  .rl-wheel { z-index: 8; transform-origin: 0 0; transition: transform 0.45s var(--ease); }
   .is-spinning .rl-wheel { transform: scale(2.04); }
   .rl-recent { padding-inline: 8px; }
   .rl-landed { display: block; text-align: center; }

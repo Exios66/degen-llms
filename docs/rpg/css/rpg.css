@@ -30,9 +30,14 @@ body > #game-shell { position: fixed; inset: 0; overflow: hidden; background: #0
 
 #map-banner { position: absolute; z-index: 12; top: calc(92px + var(--safe-top)); left: 50%; display: grid; justify-items: center; translate: -50% 0; pointer-events: none; text-align: center; text-shadow: 0 2px 18px rgba(0, 0, 0, 0.85); }
 #map-banner[hidden] { display: none; }
-#map-banner strong { color: var(--brass-100); font: 400 clamp(1.7rem, 4vw, 2.9rem)/1.1 var(--font-display); }
-#map-banner span { color: var(--sand); font-weight: 600; }
+#map-banner strong { color: var(--brass-100); font: 400 clamp(1.7rem, 4vw, 2.9rem)/1.1 var(--font-display); text-wrap: balance; }
+#map-banner span { color: var(--cream); font-weight: 600; }
+/* Pale lettering has to read against a midday sky and a gold tower. */
+#map-banner::before { content: ""; position: absolute; z-index: -1; inset: -2.4rem -5rem -2rem; background: radial-gradient(closest-side, rgba(22, 9, 30, 0.72), rgba(22, 9, 30, 0.4) 60%, transparent); }
 #map-banner::after { content: ""; width: 120px; height: 1px; margin-top: 10px; background: linear-gradient(90deg, transparent, var(--brass), transparent); }
+body:has(.award) #map-banner { top: calc(136px + var(--safe-top)); }
+/* One name at a time: the doors wait for the room to introduce itself. */
+body:has(.map-banner--in) .world-label--door { visibility: hidden; }
 .map-banner--in { animation: placard-in 0.5s ease-out; }
 .map-banner--out { opacity: 0; transition: opacity 0.4s; }
 @keyframes placard-in { from { opacity: 0; transform: translateY(-10px); } }
@@ -231,7 +236,7 @@ body.has-touch-pad #dialogue-overlay.dialogue-overlay--toast { padding-bottom: 2
 
 @media (max-width: 760px) {
   /* Below the quest line and any award notice. */
-  #map-banner { top: calc(290px + var(--safe-top)); width: 90vw; }
+  #map-banner, body:has(.award) #map-banner { top: calc(290px + var(--safe-top)); width: 90vw; }
   body .toasts { top: calc(196px + var(--safe-top)); }
   body .awards { top: calc(196px + var(--safe-top)); right: 12px; left: 12px; max-width: 372px; }
   body:has(.encounter-overlay--active) .awards { top: calc(10px + var(--safe-top)); right: 96px; }
@@ -256,6 +261,7 @@ body.has-touch-pad #dialogue-overlay.dialogue-overlay--toast { padding-bottom: 2
 @media (orientation: landscape) and (max-height: 480px) {
   .dialogue-choices { grid-template-columns: 1fr 1fr; }
   #dialogue-overlay { padding-block: 10px; }
+  #map-banner { left: 332px; right: 12px; translate: none; }
   body:not(:has(.encounter-overlay--active)) .awards { right: 84px; left: 332px; max-width: 372px; width: auto; }
   /* Notices fit between the pad and the talk button, clear of the quest line. */
   body.has-touch-pad #dialogue-overlay.dialogue-overlay--toast { padding: 0 170px calc(12px + var(--safe-bottom)) 150px; }

@@ -107,19 +107,10 @@ def test_postflop_streets_require_betting() -> None:
             assert table.street in (Street.TURN, Street.RIVER, Street.SHOWDOWN) or table.hand_over
             break
 
+        # Everyone checks or calls before the flop. Left to themselves the opponents go
+        # all in about one hand in sixty, and the board is then rightly dealt with no betting.
         legal = table.legal_actions(player)
-        if player.is_human:
-            action = (
-                BettingAction.CHECK
-                if BettingAction.CHECK in legal
-                else BettingAction.CALL
-                if BettingAction.CALL in legal
-                else BettingAction.FOLD
-            )
-            table.apply_action(player, action)
-        else:
-            action, raise_to = table.bot_action(player)
-            table.apply_action(player, action, raise_to=raise_to)
+        table.apply_action(player, BettingAction.CHECK if BettingAction.CHECK in legal else BettingAction.CALL)
         safety += 1
 
     assert Street.PREFLOP in seen_streets

@@ -15,6 +15,30 @@ import { sitDown, slotTier } from "./slot-play.js";
 
 const SHORT = { penny: "Penny", standard: "Standard", high_limit: "High limit", "401k_contribution": "401(k)", no_limit: "No limit" };
 
+/**
+ * How wide each family's cards stand, in twelfths of the aisle, so that every
+ * row is filled from wall to wall: small neighbours share a row, and a family
+ * too long for one row is split as evenly as it goes.
+ */
+export function planAisles(sizes, cols) {
+  const plan = [];
+  for (let i = 0; i < sizes.length;) {
+    let last = i;
+    let sum = sizes[i];
+    while (last + 1 < sizes.length && sum + sizes[last + 1] <= cols) sum += sizes[last += 1];
+    if (sum <= cols) {
+      const span = sum === 1 && cols > 2 ? 6 : 12 / sum;
+      for (; i <= last; i += 1) plan.push(Array(sizes[i]).fill(span));
+      continue;
+    }
+    const rows = Math.ceil(sum / cols);
+    const spans = Array.from({ length: rows }, (_, row) => Math.floor(sum / rows) + (row < sum % rows ? 1 : 0)).flatMap((n) => Array(n).fill(12 / n));
+    plan.push(spans);
+    i += 1;
+  }
+  return plan;
+}
+
 /** Machines standing on this floor: the salon's own, or everything this casino has. */
 function machinesHere(session, runtime) {
   if (isSalonVenue(runtime) || runtime.slots?.salonOnly) {
@@ -33,7 +57,7 @@ function betRange(machine, tier) {
   return minBet === maxBet ? fmtChips(minBet) : `${fmtChips(minBet)} to ${fmtChips(maxBet)}`;
 }
 
-function machineCard(session, machine, tier, onSelect) {
+function machineCard(session, machine, tier, onSelect, { span, wide }) {
   const cabinet = cabinetOf(machine);
   const { minBet } = effectiveSlotStakes(machine, tier, session.wallet.balance);
   const short = session.wallet.balance < minBet;
@@ -42,7 +66,7 @@ function machineCard(session, machine, tier, onSelect) {
   const facts = [betRange(machine, tier), odds ? `${percent(odds.rtp)} back` : null, odds ? `${volatility(odds.sd)} swings` : null].filter(Boolean);
   const symbols = machine.symbols.slice(0, 3).map((s) => el("img", { src: machineSymbolSrc(machine, s.name), alt: "", loading: "lazy" }));
   return el("button", {
-    type: "button", className: `slot-machine-card slotcab--${cabinet.trim}`, style: cabinetStyle(machine), disabled: short,
+    type: "button", className: `slot-machine-card slotcab--${cabinet.trim}${wide ? " is-wide" : ""}`, style: `${cabinetStyle(machine)};--span:${span}`, disabled: short,
     "aria-label": [machine.name, cabinet.badge, machine.tagline, ...facts, pool ? `jackpot ${pool}` : null, short ? `needs ${fmtChips(minBet)}` : null].filter(Boolean).join(", "),
     onclick: onSelect,
   }, [
@@ -67,6 +91,8 @@ export function buildSlotFloor(ctx) {
   const brand = getActivityBranding(session, "slots", "The slot floor");
   const aisle = el("div", { className: "slotaisles" });
   const count = el("p", { className: "slotfilters__count", role: "status" });
+  const columnsFor = (width) => (width >= 1060 ? 4 : width >= 780 ? 3 : 2);
+  let cols = columnsFor(window.innerWidth);
 
   const sit = (machine) => { sitDown(runtime, machine); sfx("chips"); ctx.pushView("slots-play"); };
 
@@ -74,19 +100,24 @@ export function buildSlotFloor(ctx) {
     const tier = slotTier(runtime);
     const shown = here.filter((m) => (view.family === "all" || cabinetOf(m).family === view.family) && (!view.jackpots || m.progressive) && (!view.bonus || m.feature));
     count.textContent = shown.length ? `${shown.length} ${shown.length === 1 ? "machine" : "machines"}` : "Nothing on this floor matches. Take a filter off.";
-    if (salon) {
-      aisle.replaceChildren(el("div", { className: "slotaisle__row slotaisle__row--salon" }, shown.map((m) => machineCard(session, m, tier, () => sit(m)))));
-      return;
-    }
-    aisle.replaceChildren(...families.map((family) => {
-      const row = shown.filter((m) => cabinetOf(m).family === family.id);
-      if (!row.length) return null;
-      return el("section", { className: "slotaisle", style: `--n:${row.length}` }, [
-        el("h2", { textContent: family.label }),
-        el("div", { className: "slotaisle__row" }, row.map((m) => machineCard(session, m, tier, () => sit(m)))),
+    const groups = salon ? [{ machines: shown }] : families.map(({ id, label }) => ({ label, machines: shown.filter((m) => cabinetOf(m).family === id) })).filter((g) => g.machines.length);
+    const plan = planAisles(groups.map((g) => g.machines.length), cols);
+    aisle.replaceChildren(...groups.map(({ label, machines }, at) => {
+      const spans = plan[at];
+      const width = Math.min(12, spans.reduce((sum, span) => sum + span, 0));
+      return el("section", { className: "slotaisle", style: `--span:${width}` }, [
+        label ? el("h2", { textContent: label }) : null,
+        el("div", { className: "slotaisle__row" }, machines.map((m, i) => machineCard(session, m, tier, () => sit(m), { span: spans[i], wide: spans[i] > 12 / cols && spans[i] >= 6 }))),
       ]);
-    }).filter(Boolean));
+    }));
   }
+
+  new ResizeObserver(([{ contentRect }]) => {
+    const next = columnsFor(contentRect.width);
+    if (!contentRect.width || next === cols) return;
+    cols = next;
+    draw();
+  }).observe(aisle);
 
   const tabs = (label, options, chosen, pick) => {
     const group = el("div", { className: "tabs slotfilters__tabs", role: "tablist", "aria-label": label });
@@ -116,7 +147,7 @@ export function buildSlotFloor(ctx) {
         el("h1", { textContent: salon ? "Salon slots" : brand.name }),
         el("p", { className: "dim", textContent: salon ? "Four cabinets, no crowd. Salon limits apply." : `Pick a stake, then a machine. The higher the stake, the more a machine pays back. You are at ${getCurrentDestination(session).name}.` }),
       ]),
-      el("button", { type: "button", className: "menu-btn back slotleave", onclick: () => ctx.goBack() }, [el("span", { className: "num", textContent: "0)" }), salon ? "Back to the salon" : "Back to the floor"]),
+      el("button", { type: "button", className: "menu-btn back slotleave", onclick: () => ctx.goBack() }, [el("span", { className: "num", textContent: "0" }), salon ? "Back to the salon" : "Back to the floor"]),
     ]),
     el("div", { className: "slotfilters" }, [
       tabs("Stake", stakes, slotTier(runtime).id, (id) => { runtime.stakeTier = runtime.slots.tier = STAKE_TIERS[id]; }),

@@ -217,14 +217,11 @@
 .flat-ring__face--left { left: 20%; }
 .flat-ring__face--right { right: 20%; }
 .flat-ring__face.is-down { rotate: 90deg; }
-.ball { position: absolute; width: 16px; height: 16px; margin: -8px; border-radius: 50%; background: #fff; box-shadow: 0 4px 8px rgba(0, 0, 0, 0.5); transition: left 0.45s var(--ease), top 0.45s var(--ease); }
-.ball--nfl, .ball--ncaaf { width: 24px; height: 14px; margin: -7px -12px; background: linear-gradient(90deg, transparent 32%, #fff 32% 68%, transparent 68%) center / 100% 2px no-repeat, #7a3d1c; border-radius: 50%; }
-.ball--nba, .ball--ncaab { background: radial-gradient(circle at 35% 30%, #ffb26a, #d9691e); }
-.ball--nhl { height: 10px; background: #14101a; border-radius: 6px; }
-.ball--tennis { background: #dff05a; }
-.player { position: absolute; width: 13px; height: 13px; margin: -6.5px; border: 2px solid var(--trim); border-radius: 50%; background: var(--kit); box-shadow: 0 2px 5px rgba(0, 0, 0, 0.45); transition: left 0.7s var(--ease), top 0.7s var(--ease); }
+.pitch--live { aspect-ratio: 16 / 7.4; }
+.pitch__canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 .pitch__banner { position: absolute; left: 50%; bottom: 8%; translate: -50% 0; display: flex; align-items: center; gap: 0.7rem; width: max-content; max-width: 92%; margin: 0; padding: 0.5rem 1.2rem 0.5rem 0.8rem; border-radius: 12px; background: color-mix(in srgb, var(--team, #40284f) 72%, #0b0610); box-shadow: 0 8px 26px rgba(0, 0, 0, 0.55); font-size: clamp(1rem, 2.6cqi, 1.3rem); font-weight: 700; line-height: 1.2; }
 .pitch--ring .pitch__banner { padding-left: 1.2rem; }
+.pitch--live .pitch__banner { top: 5%; bottom: auto; }
 
 .linescore { display: grid; overflow-x: auto; grid-template-columns: minmax(6.5em, 1fr) repeat(var(--periods), minmax(min-content, 3.2em)) minmax(3em, auto); gap: 0.25rem 0.4rem; padding: 0.5rem 1rem; border-radius: var(--r-m); background: var(--inset); line-height: 1.4; text-align: center; }
 .linescore__name { text-align: left; }

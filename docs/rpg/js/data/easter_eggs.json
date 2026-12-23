@@ -2,133 +2,133 @@
   "easter_cherry": {
     "label": "Cherry on top",
     "hint": "Somewhere a machine still pays in fruit.",
-    "reveal": "Three cherries on a machine nobody maintains anymore.",
+    "reveal": "Three cherries on a machine that isn't on anybody's list.",
     "flag": "easter_cherry"
   },
   "konami_mode": {
     "label": "Retro palette",
-    "hint": "Up up down down… you know the rest.",
-    "reveal": "The cabinet flips to a 1987 palette and the statue winks.",
+    "hint": "Up, up, down, down. You know the rest.",
+    "reveal": "The whole resort turns 1987, and the statue winks.",
     "flag": "konami_mode"
   },
   "found_back_room": {
     "label": "Back of house",
-    "hint": "A wall that isn't quite a wall.",
-    "reveal": "The STAFF ONLY corridor behind the north tiles.",
+    "hint": "There's a wall that isn't quite a wall.",
+    "reveal": "The staff corridor behind the north wall.",
     "flag": "found_back_room"
   },
   "easter_plant_whisper": {
     "label": "The talking plant",
-    "hint": "Stand still near the lobby greenery.",
-    "reveal": "The lobby ficus whispers a horse's name. It is never right.",
+    "hint": "Walk close to the plants on the casino floor.",
+    "reveal": "A palm tree that gives instructions.",
     "flag": "easter_plant_whisper"
   },
   "easter_statue_pat": {
     "label": "Statue etiquette",
-    "hint": "Everyone touches the golden statue. Not everyone is polite.",
-    "reveal": "Pat the statue twice and it returns the favor.",
+    "hint": "Everyone touches the golden lion.",
+    "reveal": "The gold was warm.",
     "flag": "easter_statue_pat"
   },
   "easter_blake_lock": {
     "label": "Lock of the week",
-    "hint": "Ask the bookie what he actually likes.",
-    "reveal": "Blake's lock of the week board — undefeated at being wrong.",
+    "hint": "Ask the bookie what he likes tonight.",
+    "reveal": "Blake's lock of the week. Never yet correct.",
     "flag": "easter_blake_lock"
   },
   "egg_phantom_floor": {
     "label": "The floor that isn't",
-    "hint": "Elevators skip a number for a reason.",
-    "reveal": "Press the missing floor button and the tower hums back.",
+    "hint": "The elevator skips a floor. Ask somebody upstairs.",
+    "reveal": "Hold the button that isn't there, and the tower hums.",
     "flag": "egg_phantom_floor"
   },
   "egg_wrong_number": {
     "label": "555-0199",
-    "hint": "Dial the number nobody answers.",
+    "hint": "A man in the cab line has a number for you.",
     "reveal": "A wrong number that knows your name and your chip count.",
     "flag": "egg_wrong_number"
   },
   "egg_aquarium_tap": {
     "label": "Do not tap the glass",
-    "hint": "The sign says do not. The sign is a suggestion.",
-    "reveal": "Tap the reef glass and the sand tiger taps back.",
+    "hint": "The sign says not to.",
+    "reveal": "You tapped the glass. The sand tiger tapped back.",
     "flag": "egg_aquarium_tap"
   },
   "egg_jackpot_bell": {
     "label": "The old bell",
-    "hint": "Some jackpots still ring analog.",
-    "reveal": "A brass bell above the slot aisle nobody has rung since 1999.",
+    "hint": "Ask a slot technician about the brass bell.",
+    "reveal": "The old jackpot bell, silent since 1999.",
     "flag": "egg_jackpot_bell"
   },
   "egg_delano_ghost": {
     "label": "Delano ghost floor",
-    "hint": "The quiet tower keeps quieter guests.",
-    "reveal": "A Delano corridor where the carpet pattern never repeats.",
+    "hint": "Look down in the quiet tower.",
+    "reveal": "A carpet whose pattern never repeats.",
     "flag": "egg_delano_ghost"
   },
   "egg_green_room": {
     "label": "Green room list",
-    "hint": "Backstage has a guest list. You are not on it.",
-    "reveal": "The House of Blues green room rider, entirely in green M&Ms.",
+    "hint": "Backstage has a guest list. You are not on it. Yet.",
+    "reveal": "One bowl of candy, green ones only, and nobody has ever eaten one.",
     "flag": "egg_green_room"
   },
   "egg_velvet_guest_list": {
     "label": "Velvet guest list",
-    "hint": "Ask the floor hostess who still owes on Row F.",
-    "reveal": "Viva's whisper list — unpaid coupes and better tables.",
+    "hint": "Ask the club hostess who still owes for Row F.",
+    "reveal": "Viva's private list of unpaid tabs.",
     "flag": "egg_velvet_guest_list"
   },
   "egg_off_menu_pour": {
     "label": "Off-menu pour",
-    "hint": "The bottle captain keeps a pour that isn't printed.",
-    "reveal": "Blair's off-ledger toast — five stars, zero paperwork.",
+    "hint": "The club has one bottle that isn't on the menu.",
+    "reveal": "Blair's private bottle, written down in pencil.",
     "flag": "egg_off_menu_pour"
   },
   "egg_velvet_back_hall": {
     "label": "Velvet back hall",
-    "hint": "Make it rain, then ask security about the service door.",
-    "reveal": "A hallway of unclaimed coats and one gold umbrella.",
+    "hint": "Ask club security what's back there.",
+    "reveal": "A hall of forgotten coats and one gold umbrella.",
     "flag": "egg_velvet_back_hall"
   },
   "egg_monsoon_receipt": {
     "label": "Monsoon receipt",
-    "hint": "Make it monsoon more than once.",
-    "reveal": "A black napkin receipt stamped PAID IN WEATHER.",
+    "hint": "Make it rain at the club. Then do it again.",
+    "reveal": "A black napkin, stamped \"paid in weather\".",
     "flag": "egg_monsoon_receipt"
   },
   "egg_velvet_ledger": {
     "label": "The ledger itself",
-    "hint": "Tip enough that the room starts keeping score.",
-    "reveal": "Your name underlined in the Velvet Ledger — twice.",
+    "hint": "Tip well enough and the club starts keeping score.",
+    "reveal": "Your name in the ledger, underlined twice.",
     "flag": "egg_velvet_ledger"
   },
   "egg_louis_toast": {
     "label": "Louis toast",
-    "hint": "Order the bottle that requires a spine.",
-    "reveal": "Louis XIII — the bartender winks off-books.",
+    "hint": "Order the most expensive bottle at the club.",
+    "reveal": "A hundred years in the barrel, and a wink.",
     "flag": "egg_louis_toast"
   },
   "egg_velvet_bar_tab": {
     "label": "Bar tab mosaic",
-    "hint": "Keep ordering until the tab looks like art.",
-    "reveal": "Five pours deep — the ledger draws a little crown.",
+    "hint": "Keep ordering at the club.",
+    "reveal": "Five bottles, and a little crown beside your name.",
     "flag": "egg_velvet_bar_tab"
   },
   "egg_perfect_cascade": {
     "label": "Perfect cascade",
-    "hint": "Stop Tip Cascade dead-center in the green.",
-    "reveal": "The LED wall flashes your initials in gold rain.",
+    "hint": "Stop the tip cascade right in the green.",
+    "reveal": "Your initials in gold on the big screen.",
     "flag": "egg_perfect_cascade"
   },
   "egg_triple_ace": {
     "label": "Triple Ace",
-    "hint": "Nail Bottle Memory when Blair stacks Ace three times.",
-    "reveal": "Blair almost smiles. Almost.",
+    "hint": "Play Bottle Memory until Blair calls Ace three times.",
+    "reveal": "Blair almost smiled.",
     "flag": "egg_triple_ace"
   },
   "egg_felt_ace": {
     "label": "Felt ace",
-    "hint": "Win Dante's Felt Flip on an ace.",
-    "reveal": "Ace in the hole — Dante tips his chin.",
+    "hint": "Win a hand of Felt Flip on an ace.",
+    "reveal": "Dante nodded. That never happens.",
     "flag": "egg_felt_ace"
   }
 }

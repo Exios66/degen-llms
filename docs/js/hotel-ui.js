@@ -42,7 +42,7 @@ export function buildHotelRenderers(ctx) {
     return ctx.session;
   }
   const hotel = () => ensureHotel(session());
-  const notify = (title, text) => ctx.rewardsPhone?.tracker?.pushNotification(title, text);
+  const keep = (title, text) => ctx.rewardsPhone?.tracker?.keepNote(title, text);
   const back = (label, view) => ({ label, run: () => navigateTo(view) });
   const heading = (title, line) => el("header", { className: "place-head" }, [banner(title), line ? el("p", { textContent: line }) : null]);
 
@@ -94,7 +94,7 @@ export function buildHotelRenderers(ctx) {
     const moods = activeMoods(session()).map((mood) => mood.label).join(", ");
     return el("dl", { className: "facts" }, [
       fact(`Day ${cycle.displayDay}`, cycle.phaseLabel),
-      fact("Dawn in", cycle.timeLabel.replace(/ until.*$/i, "")),
+      fact("Next dawn in", cycle.timeLabel.replace(/ until.*$/i, "")),
       cycle.booked ? fact("Your stay", h.nightsRemaining ? `${nightsText(h.nightsRemaining)} left` : "Ends at dawn") : null,
       cycle.dailyTotal ? fact("Tonight's bill", fmtChips(cycle.dailyTotal)) : null,
       moods ? fact("You feel", moods) : null,
@@ -123,7 +123,7 @@ export function buildHotelRenderers(ctx) {
   function placeCard(number, { label, text, art, run, tag }) {
     return el("li", {}, [el("button", { type: "button", className: "menu-btn venue-card", onclick: () => { sfx("click"); run(); } }, [
       el("img", { className: "venue-card__art", src: venueArt(art), alt: "", loading: "lazy", decoding: "async" }),
-      el("span", { className: "num", textContent: `${number})` }),
+      el("span", { className: "num", textContent: `${number}` }),
       tag ? el("span", { className: "venue-card__tag", textContent: tag }) : null,
       el("span", { className: "venue-card__name", textContent: label }),
       el("span", { className: "venue-card__text", textContent: text }),
@@ -235,7 +235,7 @@ export function buildHotelRenderers(ctx) {
           return [
             scene(wayUp(step, hotel()), {
               label: `Step ${step + 1} of ${HALLWAY_LENGTH}`,
-              spots: ways.map((way, i) => ({ label: way.label, ...WAY_SPOTS[step][i], run: () => takeWay(root, i) })),
+              spots: ways.map((way, i) => ({ num: i + 1, label: way.label, ...WAY_SPOTS[step][i], run: () => takeWay(root, i) })),
             }),
             el("ol", { className: "steps", "aria-label": `Step ${step + 1} of ${HALLWAY_LENGTH}` }, Array.from({ length: HALLWAY_LENGTH }, (_, i) => el("li", { className: i < step ? "is-done" : i === step ? "is-now" : "" }))),
             el("p", { className: "scene-text", textContent: beat.text }),
@@ -317,7 +317,7 @@ export function buildHotelRenderers(ctx) {
 
   function settle(spot, result, title) {
     said()[spot] = result;
-    if (result.ok) notify(title, result.title ?? result.message);
+    if (result.ok) keep(title, result.title ?? result.message);
     sfx(result.ok ? "register" : "error");
     announceStories(result);
     signWhenEveryStoryFound();
@@ -337,6 +337,9 @@ export function buildHotelRenderers(ctx) {
     overlay.setSession(session());
     overlay.open({ recordDecision: true });
   }
+
+  /** What you can do now comes before what is locked, so it gets the number keys. */
+  const openFirst = (items) => [...items.filter((item) => !item.disabled), ...items.filter((item) => item.disabled)];
 
   const inRoom = () => canAccessHotelRoom(session()) && hotel().reachedRoom;
 
@@ -368,13 +371,13 @@ export function buildHotelRenderers(ctx) {
       className: "scene--room",
       layers: [displayShelf()].filter(Boolean),
       spots: [
-        { label: "Balcony", x: 46, y: 15, run: openBalcony },
-        { label: "Television", x: 79, y: 50, run: () => pushView("hotel-room-tv") },
-        { label: "Minibar", x: 86, y: 82, run: () => pushView("hotel-room-minibar") },
-        { label: "Room service", x: 60.5, y: 92, run: () => pushView("hotel-room-service") },
-        { label: "Phone", x: 21, y: 74, run: () => pushView("hotel-room-phone") },
-        { label: "Around the room", x: 39, y: 78, run: () => pushView("hotel-room-decisions") },
-        { label: "Your things", x: 10, y: 26, run: () => pushView("mall-bag") },
+        { num: 6, label: "Balcony", x: 46, y: 15, run: openBalcony },
+        { num: 1, label: "Television", x: 79, y: 50, run: () => pushView("hotel-room-tv") },
+        { num: 2, label: "Minibar", x: 86, y: 82, run: () => pushView("hotel-room-minibar") },
+        { num: 3, label: "Room service", x: 60.5, y: 90, run: () => pushView("hotel-room-service") },
+        { num: 4, label: "Phone", x: 21, y: 74, run: () => pushView("hotel-room-phone") },
+        { num: 5, label: "Around the room", x: 39, y: 78, run: () => pushView("hotel-room-decisions") },
+        { num: 7, label: "Your things", x: 10, y: 26, run: () => pushView("mall-bag") },
       ],
     });
   }
@@ -388,6 +391,7 @@ export function buildHotelRenderers(ctx) {
       el("div", { className: "meter", style: `--v:${(found.length / total) * 100}%` }, [el("i")]),
       el("p", { className: "dim", textContent: `${found.length} of ${total} found. Mix channels, calls and the minibar and see what happens.` }),
       last ? el("p", {}, [el("strong", { textContent: `${last.label}. ` }), last.narrative]) : null,
+      el("button", { type: "button", className: "btn", textContent: "Open the story album", onclick: () => pushView("hotel-room-events") }),
     ]);
   }
 
@@ -404,7 +408,7 @@ export function buildHotelRenderers(ctx) {
         { label: "Room phone", note: "Free calls, anywhere", run: () => pushView("hotel-room-phone") },
         { label: "Around the room", note: "The sign, the tip, the wake-up call", run: () => pushView("hotel-room-decisions") },
         { label: "Step onto the balcony", note: "A smoke break above the Strip", run: openBalcony },
-        { label: "Story album", run: () => pushView("hotel-room-events") },
+        { label: "Your things", note: "What you bought, wore and put on the shelf", run: () => pushView("mall-bag") },
         { label: "Check out or add a night", note: "Front desk", run: () => navigateTo("hotel-front-desk") },
         { label: "Return to casino floor", run: () => viewToHub(ctx) },
       ], back("Hotel lobby", "hotel-lobby"))),
@@ -509,12 +513,12 @@ export function buildHotelRenderers(ctx) {
     pane(() => {
       const made = ensureRoomAmenities(hotel()).phoneCalls;
       return choices([
-        ...Object.values(PHONE_CALLS).map((call) => {
+        made.includes("limo_service") ? { label: "Open the limo desk", note: "Your driver is waiting", run: openStripLimoDispatch } : null,
+        made.includes("gentlemans_club") ? { label: "Enter Gentleman's Club", note: "The Velvet Ledger is expecting you", run: () => pushView("gentlemans-club") } : null,
+        ...openFirst(Object.values(PHONE_CALLS).map((call) => {
           const gate = amenityGate(session(), call);
           return { label: call.label, note: gate ?? (made.includes(call.id) ? "Called" : ""), disabled: Boolean(gate), run: () => dial(call) };
-        }),
-        made.includes("limo_service") ? { label: "Open the limo desk", note: "Your driver is waiting", run: openStripLimoDispatch } : null,
-        made.includes("gentlemans_club") ? { label: "Enter Gentleman's Club", note: "The Velvet Ledger", run: () => pushView("gentlemans-club") } : null,
+        })),
       ], BACK_TO_ROOM);
     }),
   ]));
@@ -548,10 +552,10 @@ export function buildHotelRenderers(ctx) {
     pane(wakeUpCard),
     pane(() => {
       const made = ensureRoomAmenities(hotel()).decisions;
-      return choices(Object.values(ROOM_DECISIONS).filter((d) => !ELSEWHERE.has(d.id)).map((decision) => {
+      return choices(openFirst(Object.values(ROOM_DECISIONS).filter((d) => !ELSEWHERE.has(d.id)).map((decision) => {
         const gate = amenityGate(session(), decision);
         return { label: decision.label, price: decision.price ? fmtChips(decision.price) : "", note: gate ?? (made.includes(decision.id) ? "Done this stay" : ""), disabled: Boolean(gate), run: () => decide(decision) };
-      }), BACK_TO_ROOM);
+      })), BACK_TO_ROOM);
     }),
   ]));
 

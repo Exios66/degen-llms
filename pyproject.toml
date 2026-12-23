@@ -1,7 +1,7 @@
 [project]
 name = "degen-llms"
 version = "1.3.0"
-description = "The Mandalay Bay — satirical Las Vegas resort simulator: Python CLI, browser terminal, and Phaser 3 pixel RPG"
+description = "The Mandalay Bay: a satirical Las Vegas resort simulator with a browser casino, a 3D resort walk and a Python CLI"
 readme = "README.md"
 requires-python = ">=3.11"
 license = "MIT"
@@ -21,9 +21,12 @@ keywords = [
   "blackjack",
   "slots",
   "sportsbook",
-  "phaser",
-  "pixel-art",
-  "rpg",
+  "roulette",
+  "craps",
+  "odds",
+  "threejs",
+  "webgl",
+  "3d",
 ]
 classifiers = [
   "Development Status :: 4 - Beta",
@@ -46,8 +49,8 @@ Homepage = "https://exios66.github.io/degen-llms/"
 Documentation = "https://github.com/Exios66/degen-llms/wiki"
 Repository = "https://github.com/Exios66/degen-llms"
 Issues = "https://github.com/Exios66/degen-llms/issues"
-"Play (Web)" = "https://exios66.github.io/degen-llms/"
-"Pixel RPG" = "https://exios66.github.io/degen-llms/rpg/"
+"The casino" = "https://exios66.github.io/degen-llms/"
+"The resort walk" = "https://exios66.github.io/degen-llms/rpg/"
 
 [project.scripts]
 mandalay-bay = "mandalay_bay.main:main"

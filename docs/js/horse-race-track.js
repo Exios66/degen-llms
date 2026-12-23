@@ -199,7 +199,7 @@ export function createRaceView() {
     setOrder(finish, backed);
     if (plan.photo) {
       const print = stage.photo(plan);
-      photo.replaceChildren(print, el("figcaption", { textContent: `Photo finish: ${card.entries.find((h) => h.number === finish[0]).name} by ${marginText(plan.margin)}` }));
+      photo.replaceChildren(print, el("figcaption", {}, [saddlecloth(finish[0]), `Photo finish: ${card.entries.find((h) => h.number === finish[0]).name} by ${marginText(plan.margin)}`]));
       photo.hidden = false;
       sfx("tick");
       await wait(Math.max(900, pace(2600)));

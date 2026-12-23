@@ -20,7 +20,7 @@ const TAP_MS = 180;
 
 export class BarOverlay extends VenueOverlay {
   constructor(root, hooks = {}) {
-    super(root, hooks, { openClass: "bar-overlay--open", bodyClass: "bar-overlay-active", sound: "bar" });
+    super(root, hooks, { openClass: "bar-overlay--open", bodyClass: "bar-overlay-active", sound: "lounge" });
     this.round = null;
     this.phase = "select";
   }
@@ -72,7 +72,7 @@ export class BarOverlay extends VenueOverlay {
       type: "button", className: `menu-btn bar-card${gate.ok ? "" : " is-locked"}`, disabled: !gate.ok, style: `--glow:${room.glow}`, onclick: () => { sfx("step"); this._sit(venue.id); },
     }, [
       el("span", { className: "bar-card__art", innerHTML: barBack(venue.id) + barCounter(venue.id) }),
-      el("span", { className: "bar-card__name" }, [el("span", { className: "num", textContent: `${number})` }), el("span", { "data-label": venue.name, textContent: venue.name })]),
+      el("span", { className: "bar-card__name" }, [el("span", { className: "num", textContent: `${number}` }), el("span", { "data-label": venue.name, textContent: venue.name })]),
       el("span", { className: "bar-card__text", textContent: gate.ok ? venue.vibe : gate.message }),
       gate.progress ? progressMeter(gate.progress.share, gate.progress.text) : el("span", { className: "bar-card__price", textContent: `${fmtChips(Math.min(...prices))} to ${fmtChips(Math.max(...prices))}` }),
     ])]);
@@ -152,7 +152,7 @@ export class BarOverlay extends VenueOverlay {
         type: "button", className: "menu-btn drink-row", disabled: !cut.ok || drink.price > this.session.wallet.balance, onclick: () => { sfx("click"); this.pick = drink.id; this.glass = null; this._result = null; this._bar(); },
       }, [
         el("span", { className: "drink-row__art", innerHTML: drinkArt(drink.id) }),
-        el("span", { className: "drink-row__name" }, [i < 9 ? el("span", { className: "num", textContent: `${i + 1})` }) : null, el("span", { "data-label": drink.name, textContent: drink.name })]),
+        el("span", { className: "drink-row__name" }, [i < 9 ? el("span", { className: "num", textContent: `${i + 1}` }) : null, el("span", { "data-label": drink.name, textContent: drink.name })]),
         el("span", { className: "drink-row__price", textContent: fmtChips(drink.price) }),
         el("span", { className: "drink-row__text", textContent: drink.description }),
       ])]))),

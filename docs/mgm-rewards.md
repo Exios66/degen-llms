@@ -1,72 +1,87 @@
 # MGM Rewards
 
-Lifetime wagered chips advance you through MGM Rewards tiers with narrative comps and gameplay perks.
+Every chip you bet on a game counts towards your rewards tier. Tiers bring gifts, open doors and make the pit boss kinder. They depend on what you have bet over time, so losing your chips does not cost you your tier.
 
 ## Tiers
 
-| Tier | Lifetime wagered | Key perks |
-|------|-------------------|-----------|
-| **Sapphire** | $0 | Entry tier, welcome drink comp |
-| **Pearl** | $10,000 | Slot free-play comp, express checkout |
-| **Gold** | $50,000 | Buffet comp, House of Blues TV channel |
-| **Platinum** | $200,000 | Room night comp, reduced resort fees |
-| **Noir** | $500,000 | Suite upgrade comp, Foundation Room phone access |
-| **Chairman** | $1,000,000 | Penthouse fantasy, waived resort fees, VIP everything |
+| Tier | Total bet | What it brings |
+|------|-----------|----------------|
+| **Sapphire** | Where everyone starts | A welcome cocktail |
+| **Pearl** | $10,000 | $10 of slot play, a cheaper cabana, express checkout |
+| **Gold** | $50,000 | A dining course, The Velvet Ledger, House of Blues on your room's TV, a lawyer in your contacts |
+| **Platinum** | $200,000 | A free room night, $20 off the nightly resort fee, a casino host in your contacts |
+| **Noir** | $500,000 | A free suite, and the Foundation Room once you have been introduced |
+| **Chairman** | $1,000,000 | The penthouse, no resort fee, the fastest tables |
+
+Reels, wheels and cards also move a little faster with each tier, and in the resort walk so do you. From Platinum you have a golf cart there.
 
 ## Comps
 
-Each tier unlocks narrative comps:
+Each tier brings one gift, to be used once.
 
-- Welcome drink
-- Slot free-play
-- Buffet voucher
-- Room night
-- Suite upgrade
-- Penthouse fantasy sequence
+| Comp | Tier | What it does |
+|------|------|--------------|
+| Welcome cocktail | Sapphire | One drink on the house |
+| Slot play | Pearl | Adds $10 in chips |
+| Dining course | Gold | Pays for one food dish at any restaurant |
+| Room night | Platinum | Covers one extra night |
+| Suite | Noir | Moves you to a Panorama Suite |
+| Penthouse | Chairman | Moves you to the Chairman Penthouse |
 
-Comps can cover hotel upgrades, room nights, and late checkout. Phone comps redeem from **MGM Rewards → comps**: the welcome drink records a cocktail, slot free-play adds 10 chips, and the buffet comp leaves a credit that pays for one food order. Room comps are redeemed at the hotel front desk.
+In the browser you use them all from your phone. In the Python CLI the first three are on the rewards phone, and the room comps are used at the hotel front desk.
 
-### Pit-boss comps
+## Daily offers
 
-Leave blackjack, Hold'em, roulette, craps, or slots down on the session and the pit boss may comp you some chips back. The chance rises with your tier (Sapphire never qualifies; 4% at Pearl up to 38% at Chairman), the comp never exceeds what you lost, and it is booked in the ledger as a **comp**, not a win. It shows in the status line and as a "Pit Boss" notification. Member ids are random (`MB-100000`–`MB-999999`).
+Your phone also has offers that come back every resort day:
 
-## Perks that gate content
+| Tier | Offer |
+|------|-------|
+| Pearl | A cabana for $160 |
+| Gold | One of Betty's margaritas |
+| Platinum | A dining course |
+| Noir | A bottle at The Velvet Ledger |
+| Chairman | The full evening: cabana, dinner and a bottle |
 
-| Perk | Gated by |
-|------|----------|
-| TV channels (House of Blues, etc.) | Gold+ |
-| Gentleman's Club / Velvet Ledger door | Gold+ (or suite key / club phone line; the club line itself has no tier gate) |
-| Foundation Room phone line | Noir+ |
-| Express checkout | Pearl+ |
-| Resort fee reduction | Platinum+ |
-| Resort fee waiver | Chairman |
+## The pit boss
 
-## MGM Rewards phone
+Leave blackjack, hold'em, roulette, craps or the slots with a loss, and the pit boss may hand some of it back. The gift is never more than you lost, and the ledger records it as a comp, not a win.
 
-Press **P** in the web app (or access via RPG HUD):
+| Tier | Chance | Gift |
+|------|--------|------|
+| Sapphire | None | |
+| Pearl | 4% | $25 to $75 |
+| Gold | 8% | $50 to $150 |
+| Platinum | 14% | $100 to $400 |
+| Noir | 22% | $250 to $1,200 |
+| Chairman | 38% | $500 to $5,000 |
 
-- View tier status and progress to next tier
-- Claim available comps
-- Locate hotel reservation
-- Text and **call** staff contacts (Connect tab) with multi-turn conversations
-- Phone **Sounds** on Home: mute, SMS tones, and selectable ringtones (procedural dial / ringback / SMS SFX)
-- **Connect → Call Uber / Lyft** — unlocks Strip Ride dispatch (web terminal) to Luxor, Excalibur, Bellagio, and Circa
+## Your phone
 
-Calls play dial tone → keypad → ringback, then branch like a real conversation until you hang up. Texts play send/receive tones when Sounds are enabled. The desktop phone shell and overlays respect dynamic viewport / safe-area caps so the LCD stays readable on short screens.
+Press **P** in the casino or the resort walk. On a touch screen, tap your tier at the top of the casino, or open the menu in the walk.
 
-→ [Strip Ride](strip-ride.md)
+| Tab | What is there |
+|-----|---------------|
+| **Home** | Your tier, comps, daily offers, perks and sounds |
+| **Connect** | People you have met. Text them, or call and talk |
+| **Room** | Your booking, and the check-in for days that ask for the phone |
+| **Inbox** | Messages from the resort |
+| **Card** | Your member card and progress to the next tier |
 
-## Wagering tracking
+More people appear in **Connect** as you meet them and as your tier rises. How you treat them changes what they say. One contact drives a rideshare, and calling them opens [rides along the Strip](strip-ride.md).
 
-Every chip wagered across all activities contributes to `rewards.lifetimeWagered` in your save. This is separate from your current balance — you can be broke on the floor but still hold tier status.
+The Python CLI has a text version with your card, comps, perks, room, inbox and daily offers. It has no contacts to call.
 
-## Implementation
+## For developers
 
-| Path | Role |
-|------|------|
-| `mandalay_bay/rewards.py` | Tier calculation |
-| `mandalay_bay/rewards_perks.py` | Perk gates |
-| `mandalay_bay/rewards_experience.py` | Narrative comp flows |
-| `docs/js/rewards.js` / `docs/js/RewardsPhone.js` | Browser mirror |
+| Path | What it holds |
+|------|---------------|
+| `docs/js/rewards.js` | Tiers, comps and the member record |
+| `docs/js/rewards-perks.js` | What each tier does, and the pit boss |
+| `docs/js/phone-offers.js` | Daily offers |
+| `docs/js/RewardsPhone.js` | The phone. Its screens are in `phone-screens.js` and `phone-chat.js` |
+| `mandalay_bay/rewards.py`, `rewards_perks.py`, `rewards_experience.py` | The same in Python |
 
-See [Chip Economy](chip-economy.md) for wallet mechanics.
+## See also
+
+- [Chip Economy](chip-economy.md)
+- [Resort Hotel](hotel.md)

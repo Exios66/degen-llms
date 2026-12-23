@@ -42,8 +42,8 @@ export function scene(art, { label, spots = [], className = "", layers = [] } = 
     ...spots.map((spot) => el("button", {
       type: "button",
       className: "scene__spot",
-      style: `--x:${spot.x};left:${spot.x}%;top:${spot.y}%`,
+      style: `left:${spot.x}%;top:${spot.y}%`,
       onclick: spot.run,
-    }, [el("span", { textContent: spot.label })])),
+    }, [spot.num ? el("b", { "aria-hidden": "true", textContent: String(spot.num) }) : null, el("span", { textContent: spot.label })])),
   ]);
 }

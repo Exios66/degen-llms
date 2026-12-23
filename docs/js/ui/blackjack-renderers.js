@@ -38,7 +38,7 @@ export function buildBlackjackRenderers(ctx) {
     showStatus(`You stood on your hand. ${net > 0 ? `You win ${fmtChips(net)}.` : net < 0 ? `You lose ${fmtChips(-net)}.` : "Your bet comes back."}`, net < 0 ? "error" : "success");
   }
 
-  const backRow = () => el("li", {}, [el("button", { type: "button", className: "menu-btn back", onclick: () => goBack() }, [el("span", { className: "num", textContent: "0)" }), "Back"])]);
+  const backRow = () => el("li", {}, [el("button", { type: "button", className: "menu-btn back", onclick: () => goBack() }, [el("span", { className: "num", textContent: "0" }), "Back"])]);
 
   function renderMenu() {
     const rules = houseRules();
@@ -49,7 +49,7 @@ export function buildBlackjackRenderers(ctx) {
     }
     const choice = (n, title, text, onclick) => el("li", {}, [
       el("button", { type: "button", className: "menu-btn card-menu__choice", disabled: broke, onclick }, [
-        el("span", { className: "num", textContent: `${n})` }), el("strong", { textContent: title }), el("span", { className: "dim", textContent: text }),
+        el("span", { className: "num", textContent: `${n}` }), el("strong", { textContent: title }), el("span", { className: "dim", textContent: text }),
       ]),
     ]);
     return el("div", { className: "panel card-menu" }, [
@@ -111,7 +111,7 @@ export function buildBlackjackRenderers(ctx) {
       el("div", { className: "setup-row" }, [el("span", { textContent: "Your seat" }), picker]),
       note,
       el("div", { className: "action-bar" }, [
-        el("button", { type: "button", className: "menu-btn back card-menu__back", onclick: () => goBack() }, [el("span", { className: "num", textContent: "0)" }), "Back"]),
+        el("button", { type: "button", className: "menu-btn back card-menu__back", onclick: () => goBack() }, [el("span", { className: "num", textContent: "0" }), "Back"]),
         el("button", { type: "button", className: "btn primary big", textContent: "Take your seat", disabled: ctx.session.wallet.balance < rules.minBet, onclick: () => startBlackjack(normalizeConfig({ ...rules, ...chosen })) }),
       ]),
     ]);

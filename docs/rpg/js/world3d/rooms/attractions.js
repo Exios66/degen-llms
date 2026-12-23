@@ -127,7 +127,7 @@ const convention_center = {
     ...[[2.8, 3], [27.2, 3], [2.8, 13.3], [27.2, 13.4], [27.2, 17.8], [13.2, 12.9], [17.8, 12.9], [22.8, 27.2], [7, 27.2]].map((at) => ({ p: "planter", v: { kind: "palm", c: 0x24406e }, at, solid: [0.8, 0.8] })),
     { p: "chandelier", v: { r: 0.9, tiers: 3, c: 0xe8f0ff }, at: [5.6, 3.2], y: 3.2 }, { p: "chandelier", v: { r: 0.9, tiers: 3, c: 0xe8f0ff }, at: [24.4, 3.2], y: 3.2 },
   ],
-  signs: [{ text: "Exhibits A–M", at: [5.4, 2.5, 2.08], h: 0.5 }, { text: "Exhibits N–Z", at: [24.6, 2.5, 2.08], h: 0.5 }],
+  signs: [{ text: "Exhibits A to M", at: [5.4, 2.5, 2.08], h: 0.5 }, { text: "Exhibits N to Z", at: [24.6, 2.5, 2.08], h: 0.5 }],
   crowd: guests("expo", [
     ...[[9.7, 7.5], [12.7, 8.7], [10.7, 9.9], [18.3, 7.5], [21.3, 8.7], [19.3, 9.9], [20.3, 11.1]].map((at) => ({ at, r: 180, pose: "sit", y: 0.06, theme: "formal" })),
     { at: [11.8, 3.9], r: 0, y: 0.5, pose: "deal", theme: "formal" }, { at: [18.2, 3.9], r: 0, y: 0.5, pose: "serve", theme: "formal" },

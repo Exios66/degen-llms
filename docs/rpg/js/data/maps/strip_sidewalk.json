@@ -1,6 +1,6 @@
 {
   "id": "strip_sidewalk",
-  "label": "Las Vegas Blvd — Mandalay",
+  "label": "The Boulevard: Mandalay Bay",
   "wing": "Strip",
   "bgm": "lobby",
   "spawn": {
@@ -108,7 +108,7 @@
       "to": "registration_lobby",
       "toX": 15,
       "toY": 26,
-      "message": "Through the gold doors — Mandalay Bay."
+      "message": "Through the gold doors."
     },
     {
       "x": 2,
@@ -116,7 +116,7 @@
       "to": "valet_garage",
       "toX": 26,
       "toY": 15,
-      "message": "Valet ramp, level P1."
+      "message": "Down the ramp to the garage."
     },
     {
       "x": 15,
@@ -124,7 +124,7 @@
       "to": "strip_luxor",
       "toX": 15,
       "toY": 3,
-      "message": "South on Las Vegas Blvd — toward Luxor."
+      "message": "South along the Boulevard."
     }
   ]
 }

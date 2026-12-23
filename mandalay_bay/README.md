@@ -1,8 +1,8 @@
 # mandalay-bay
 
-**The Mandalay Bay**: a satirical Las Vegas resort simulator for the terminal.
+**The Mandalay Bay**: a satirical Las Vegas resort you play in the terminal.
 
-Play blackjack, Texas Hold'em, roulette, craps, 37 slot machines, the lottery, a sports book, a trading floor, arcade cabinets, horse racing and equestrian events from one chip wallet. Leave the casino floor to check into the hotel, visit the pool complex and restaurants, and climb the MGM Rewards tiers.
+One chip wallet pays for everything: blackjack with side bets, Texas Hold'em, roulette with inside and outside bets, craps with odds, 37 slot machines, the lottery, a sports book with a fight night, a trading floor, arcade cabinets, horse racing, dressage and show jumping. When you have had enough of the casino floor, check into the hotel, spend a day at the pool, book the spa, eat well and climb the players' club.
 
 ## Install
 
@@ -30,21 +30,23 @@ Python 3.11+ (standard library only at runtime).
 
 Five save slots, stored as JSON files in `~/.mandalay_bay/saves/` (override with `--save-dir` or `MANDALAY_BAY_SAVE_DIR`). Use `--slot N`, `--new-save`, `--no-save` and `--list-saves` to manage them.
 
-CLI saves are separate from the browser versions below. The web terminal and the pixel RPG share saves with each other in browser `localStorage`. The CLI cannot load those saves, and the browser cannot load CLI saves.
+The two browser games below share their own saves, kept in the browser. The CLI cannot load those, and the browser cannot load CLI saves.
 
 ## Play in the browser
 
-- Web terminal: https://exios66.github.io/degen-llms/
-- Pixel RPG: https://exios66.github.io/degen-llms/rpg/
+The same resort, with pictures. Nothing to install.
 
-## Source & docs
+- The casino, with illustrated tables, machines and an odds card for each game: https://exios66.github.io/degen-llms/
+- The resort walk, a 3D stroll through the building with people to meet and quests to finish: https://exios66.github.io/degen-llms/rpg/
+
+## Source and docs
 
 - Repository: https://github.com/Exios66/degen-llms
 - Wiki: https://github.com/Exios66/degen-llms/wiki
 
 ## Disclaimer
 
-Unofficial fan-made parody; not affiliated with or endorsed by MGM Resorts or any other brand named. Satire with adult themes (gambling, drinking). No real money is involved.
+Unofficial fan-made parody; not affiliated with or endorsed by MGM Resorts or any other brand named. Satire for adults (18+), with gambling and drinking among its jokes. No real money is involved.
 
 ## License
 

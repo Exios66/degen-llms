@@ -1,66 +1,54 @@
-# Strip Ride — Limo / Uber / Lyft
+# Strip Ride
 
-Chip-fare travel from Mandalay Bay to **themed away casinos** on the Las Vegas Strip. **Web terminal only** — not wired into the pixel RPG hub or CLI.
+Order a car and gamble somewhere else. Luxor, Excalibur, Bellagio and Circa each have their own colours, table names, five slot machines found nowhere else, and one free show a day.
 
-## How to unlock
+The rides leave from the casino. In the resort walk you can go on foot to Luxor and Excalibur instead, and the Python CLI has the slot machines without the trip.
 
-Either path opens the same **Strip Ride — Limo / Uber / Lyft** dispatch UI:
+## Order your first car
 
-1. **Room phone** → **Call limo / private driver** (after you have a room key)
-2. **MGM Rewards Phone (P)** → **Connect → Call Uber / Lyft** (rideshare contact + multi-turn voice tree)
+Either of these opens the service:
 
-Return trips to Mandalay Bay are complimentary.
+- **From your room.** Pick up the telephone and call the limo.
+- **From your phone.** Press **P**, open **Connect** and call the rideshare driver.
 
-## Destinations
+After that, **Ride the Strip** is in the casino lobby. If you have used both, you can choose between the black car and the rideshare.
 
-| Destination | Vibe | Fare | Exclusive slots (5) | Signature progressive |
-|-------------|------|------|---------------------|------------------------|
-| **Luxor** | Black pyramid / Egyptian gold | 85 | Obelisk, Sphinx, Scarab Stampede, Nile Nights, Beam of Ra | Beam of Ra (`luxor_ra`) |
-| **Excalibur** | Castle crimson | 70 | Castle Jackpot, Joust, Dragon Keep, Round Table, Holy Grail Spin | Holy Grail (`excalibur_grail`) |
-| **Bellagio** | Fountain elegance | 120 | Fountain Fortune, Conservatory, Lake Lights, Glass Garden, Prima Fontana | Prima Fontana (`bellagio_fontana`) |
-| **Circa** | Downtown Fremont neon | 95 | Neon Stadium, Fremont Flash, Vegas Vamp, Stadium Swipe, Downtown Drop | Downtown Drop (`circa_downtown`) |
+## Where you can go
 
-Away floors keep the eight-floor activity catalog but restyle it:
+| Resort | Fare | Free show, once a day | Slots found only there |
+|--------|------|-----------------------|------------------------|
+| **Luxor** | $85 | The Sky Beam, which clears your head | Luxor Obelisk, Sphinx Spin, Scarab Stampede, Nile Nights, Beam of Ra |
+| **Excalibur** | $70 | A joust. Pick the right knight for $150 | Castle Jackpot, Joust Reels, Dragon Keep, Round Table Reels, Holy Grail Spin |
+| **Bellagio** | $120 | The fountains. You leave glowing, and the shops take 10% off until dawn | Fountain Fortune, Conservatory Spin, Lake Lights, Glass Garden, Prima Fontana |
+| **Circa** | $95 | The big game. Call run or pass for $60 | Neon Stadium, Fremont Flash, Vegas Vamp, Stadium Swipe, Downtown Drop |
 
-- **`activityBranding`** — destination display names (e.g. Sphinx Blackjack, Pyramid Slots)
-- **`gameFlavor`** — short table/slot copy overlays
-- **Destination-only cabinets** — five exclusives per property; Mandalay Fortune and other `homeOnly` machines stay at home
-- **CSS theme tokens** — each property sets `--cyan`, `--bg-panel`, `--gold`, machine accents, and related chrome so menus and boards match the destination (#148)
+The ride home is always free. Some things you can buy in the shops lower the fares.
 
-## Destination menu themes
+Beam of Ra, Holy Grail Spin, Prima Fontana and Downtown Drop each have a progressive jackpot of their own. See [Slot Machines](slots.md) for prices and prizes.
 
-When you arrive, `data-destination` on the root plus token overrides restyle hub banners, tables, and slot cabinets:
+## What changes when you arrive
 
-| Property | Theme accent |
-|----------|--------------|
-| Mandalay Bay (home) | South Strip cyan / gold |
-| Luxor | Desert gold on black pyramid panels |
-| Excalibur | Castle crimson / heraldic gold |
-| Bellagio | Fountain teal / elegant glass |
-| Circa | Fremont neon magenta / stadium blue |
+The whole casino takes on the colours of the resort you are in, and the games take its names. The rules, the odds and your chips stay the same, and all eight floors are open. Mandalay Fortune stays at home.
 
-Board titles and activity pickers use the branded names from `getActivityBranding()`.
+Each resort you visit counts towards [seeing the whole resort](hotel.md#seeing-the-whole-resort).
 
-## Surface notes
+## In the other versions
 
-| Surface | Strip Ride? |
-|---------|-------------|
-| Web terminal | Yes — limo UI + destination themes |
-| Pixel RPG | No — walkable Strip overworld is separate (Luxor / Excalibur rooms) |
-| CLI | No — but Slots → **Strip destination exclusives** offers the 20 destination machines without the ride |
+| Version | What you get |
+|---------|--------------|
+| **The resort walk** | The Strip outside Mandalay Bay, Luxor and Excalibur, the Luxor Atrium and the Excalibur Courtyard, all on foot |
+| **The Python CLI** | All 20 machines, under **Slot Machines**, then **Strip destination exclusives** |
 
-## Responsive chrome
+## For developers
 
-Away and home floors share the terminal viewport tokens (`--app-vh`, safe-area insets, `--overlay-max-h`) so destination menus, overlays, and the Rewards Phone shell fit short mobile viewports (#145).
+| Path | What it holds |
+|------|---------------|
+| `docs/js/strip-destinations.js` | The resorts, fares, colours, names and shows |
+| `docs/js/strip-limo-ui.js` | The ride and arrival screens |
+| `docs/js/slots.js` | The machines |
+| `docs/js/phone-contacts.js` | The rideshare driver |
 
-## Implementation
+## See also
 
-| Path | Role |
-|------|------|
-| `docs/js/strip-destinations.js` | Destination catalog, travel, branding, CSS tokens |
-| `docs/js/strip-limo-ui.js` | Dispatch / fare UI |
-| `docs/css/strip-destinations.css` | Per-property theme skins |
-| `docs/js/slots.js` | `destinationOnly` / `homeOnly` cabinets |
-| `docs/js/phone-contacts.js` / `phone-call-trees.js` | `rideshare_driver` Connect contact |
-
-See also [Resort Hotel](hotel.md), [Slot Machines](slots.md), and [MGM Rewards](mgm-rewards.md).
+- [Resort Hotel](hotel.md)
+- [MGM Rewards](mgm-rewards.md)

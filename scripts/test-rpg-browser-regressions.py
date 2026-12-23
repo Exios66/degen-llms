@@ -192,7 +192,7 @@ def main() -> None:
           core.createSlot(1, { playerName: 'Regression', chips: 2000 });
         }""")
         page.goto(base + "?slot=1&skipIntro=1", wait_until="load")
-        page.locator("button", has_text="Customize guest").click(timeout=15000)
+        page.locator("button", has_text="Choose a look").click(timeout=15000)
         page.click(".character-creator__archetype[data-archetype='convention_goer']")
         page.click(".character-creator__confirm")
         wait_for_overworld(page)

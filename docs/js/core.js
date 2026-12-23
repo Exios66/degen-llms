@@ -20,26 +20,14 @@ import {
 } from "./profileCache.js";
 import {
   flushCasinoTime,
-  formatCasinoTimeInGame,
-  formatCasinoTimeLabel,
-  formatPlayTimeReal,
-  formatPlayTimeSummary,
   formatSaveSlotPlayTimes,
   getCasinoTimeMs,
 } from "./casino-time.js";
-import { formatVegasDateTimeShort } from "./vegas-time.js";
 
 export const CASINO_NAME = "The Mandalay Bay";
 export const SAVE_VERSION = 8;
 
-export {
-  formatCasinoTimeInGame,
-  formatCasinoTimeLabel,
-  formatPlayTimeReal,
-  formatPlayTimeSummary,
-  formatSaveSlotPlayTimes,
-  getCasinoTimeMs,
-};
+export { formatSaveSlotPlayTimes, getCasinoTimeMs };
 
 /** New arrivals start on the sidewalk and walk in through the gold doors. */
 export const RPG_START_MAP = "strip_sidewalk";
@@ -681,12 +669,9 @@ export function createSlot(slotId, { playerName = "Guest", chips = 1000, label =
 }
 
 export function formatSaveTime(iso) {
-  if (!iso) return "never";
-  try {
-    return formatVegasDateTimeShort(iso);
-  } catch {
-    return "unknown";
-  }
+  const when = new Date(iso ?? NaN);
+  if (Number.isNaN(when.getTime())) return "never";
+  return when.toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
 }
 
 export function createGuestSession({ playerName = "Guest", chips = 1000, useColor = true, useUnicode = true } = {}) {

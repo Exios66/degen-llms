@@ -27,7 +27,7 @@ export function buildLotteryRenderers(ctx) {
 
   const key = (letter) => el("kbd", { textContent: letter });
   const back = (label, onclick) => el("div", { className: "menu-list" }, [
-    el("button", { type: "button", className: "menu-btn back", innerHTML: `<span class="num">0)</span> ${label}`, onclick }),
+    el("button", { type: "button", className: "menu-btn back", innerHTML: `<span class="num">0</span> ${label}`, onclick }),
   ]);
 
   function renderLottery() {

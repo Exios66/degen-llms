@@ -26,7 +26,7 @@ function dial(phone, start) {
   phoneAudio.playOutboundDialSequence();
   const contactId = result.contactId ?? phone._threadContactId;
   phone._callContactId = contactId;
-  phone._threadContactId = contactId;
+  phone._threadContactId = result.stranger ? null : contactId;
   phone._screen = "call";
   phone._changed();
   clearTimeout(phone._callConnectTimer);
@@ -121,7 +121,7 @@ function call(phone) {
   const contactId = phone._callContactId;
   const contact = contactId ? getContactDef(session, contactId) : null;
   const node = contactId ? getActiveCallNode(session, contactId) : null;
-  if (!contact || !node) return { title: "Call ended", content: [line("They have hung up.", "phone-note")] };
+  if (!contact || !node) return { title: "Call ended", content: [line(phone._lastWords ?? "", "rewards-call-line"), line("They have hung up.", "phone-note")] };
   const stranger = node.treeId === "wrong_number";
   const who = stranger ? { id: "stranger", resolveName: () => WRONG_NUMBER.number, resolveRole: () => "You do not know this number" } : contact;
   const say = (i) => {
@@ -132,7 +132,8 @@ function call(phone) {
     if (result.ended) {
       phoneAudio.hangup();
       phone._callContactId = null;
-      phone._screen = stranger ? "connect" : "thread";
+      phone._lastWords = result.response;
+      if (!stranger) phone._screen = "thread";
     }
     phone._changed();
     if (result.ended) phone._flushStripDispatchPending();

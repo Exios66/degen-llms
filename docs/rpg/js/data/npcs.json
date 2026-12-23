@@ -317,7 +317,7 @@
       "x": 10,
       "y": 22,
       "dialogueId": "shop_clerk_greet",
-      "encounter": "amenities",
+      "encounter": "shops",
       "direction": "down"
     }
   ],
@@ -682,7 +682,7 @@
       "x": 10,
       "y": 11,
       "dialogueId": "minibar_greet",
-      "encounter": "hotel_dining",
+      "encounter": "hotel_minibar",
       "direction": "down"
     }
   ],

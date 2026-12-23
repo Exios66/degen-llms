@@ -23,10 +23,11 @@ Invoke via **`/update-docs-parity`**.
 | Quarto site | [`_quarto.yml`](../../../_quarto.yml), `index.qmd`, `play.qmd`, `rpg.qmd` | Project docs site on Posit Connect Cloud |
 | GitHub Wiki source | [`wiki/`](../../../wiki/) | PR-reviewed wiki pages |
 | Live wiki | https://github.com/Exios66/degen-llms/wiki | Published via `/sync-github-wiki` |
-| Root README | [`README.md`](../../../README.md) | Product identity + floor catalog |
+| Root README, credits, changelog | [`README.md`](../../../README.md), [`CREDITS.md`](../../../CREDITS.md), [`CHANGELOG.md`](../../../CHANGELOG.md) | What the project is, floor catalog, licenses, history |
 | Package READMEs / manifests | [`mandalay_bay/README.md`](../../../mandalay_bay/README.md), [`mandalay-bay.toml`](../../../mandalay-bay.toml), [`pyproject.toml`](../../../pyproject.toml) | PyPI / monorepo blurbs |
 | Agent skills | [`.cursor/skills/`](../) | Deploy/publish truth (no stale automation claims) |
-| Developer notes | [`dev-notes/`](../../../dev-notes/) (`posit-publish.md`, `deploy-logs.md`, `audits/`), [`scripts/README.md`](../../../scripts/README.md) | Deploy/publish notes; not published |
+| Developer notes | [`dev-notes/`](../../../dev-notes/) (`posit-publish.md`, `deploy-logs.md`, `design/`, `audits/`), [`scripts/README.md`](../../../scripts/README.md) | Design, deploy and publish notes; not published |
+| Site metadata | `docs/index.html` and `docs/rpg/index.html` meta tags, [`docs/site.webmanifest`](../../../docs/site.webmanifest) | Search results and link previews |
 
 **Parity rule:** Every player/dev topic on the wiki must have a matching `docs/*.md` page (or an intentional pointer), and that page must be listed in `_quarto.yml` (`project.render` + navbar + sidebar). Wiki links use `[[Wiki-Title]]`; docs/Quarto use relative Markdown links.
 
@@ -36,15 +37,15 @@ Topic map and stale-phrase greps: [`reference.md`](reference.md).
 
 Use these unless code proves otherwise:
 
-1. **Identity:** Full **resort simulator** (CLI + web terminal + pixel RPG) — never “digital casino CLI only.”
-2. **Casino floor:** Match [`mandalay_bay/activities/registry.py`](../../../mandalay_bay/activities/registry.py) `FLOOR_ORDER` / `ALL_ACTIVITIES`. Current: **eight floors, twelve activities** — Table Games (blackjack, Hold'em, roulette, craps), slots, lottery, sports book (+ prediction markets), **Trading Floor**, **Arcade Alley**, racing, equestrian.
-3. **Off-floor:** Hotel (suite balcony POV), resort dining, pool complex, MGM Rewards, amenities/bars, VIP venues (High Limit, Foundation Room, Gentleman's Club / Velvet Ledger).
-4. **RPG branding:** **Pokémon-style** pixel overworld (not “16-bit JRPG”).
-5. **RPG art boot path:** Procedural via `TextureFactory.js` — **no** vendored `assets/tiles/` on the live path; tuxedo-style guest sprites + wardrobe.
+1. **Names:** the project is a **resort simulator** with three parts: **the casino** (`docs/index.html`), **the resort walk** (`docs/rpg/`) and **the Python CLI** (`mandalay_bay/`). Use those names in everything a reader sees. The casino and the walk share browser saves; the CLI keeps its own.
+2. **Casino floor:** match [`mandalay_bay/activities/registry.py`](../../../mandalay_bay/activities/registry.py) `FLOOR_ORDER` / `ALL_ACTIVITIES`. Current: **eight floors, twelve activities**. Table Games (blackjack, Hold'em, roulette, craps), slots, lottery, sports book with prediction markets, Trading Floor, Arcade Alley, racing, and the Equestrian Arena (dressage, show jumping).
+3. **Off the floor:** hotel (with the balcony), dining, bars, pool, shops, spa, MGM Rewards phone, Strip rides, and the venues with a rope: High Limit Salon, Foundation Room, the Velvet Ledger.
+4. **The resort walk:** 33 rooms drawn live in 3D with three.js. Floor plans, people and quests are JSON in `docs/rpg/js/data/`; furniture is data in `docs/rpg/js/world3d/rooms/`; props and people are modelled in code in `docs/js/gfx/`. Without WebGL, `FlatView.js` draws a flat map. Table games open the casino's own screens.
+5. **Art, type and libraries:** three.js is in `docs/vendor/`, the fonts (Marcellus, Figtree, Yellowtail) in `docs/assets/fonts/`. Nothing loads from a CDN. The casino's look is `docs/css/casino.css` plus `docs/css/screens/*.css`. Its pictures in `docs/assets/venues/` are stills of the 3D rooms. Odds cards and the odds room come from `docs/js/odds/`. When a dependency changes, update `CREDITS.md` from the license file itself.
 6. **GitHub Pages:** Source = **Deploy from branch → `gh-pages` → `/docs`**. There is no push/schedule deploy. Publish with `bash scripts/deploy-gh-pages.sh` ([`gh-pages-deploy-loop`](../gh-pages-deploy-loop/)); deploy logs are local-only (`.git/gh-pages-logs/`).
 7. **Wiki publish:** Manual only — [`sync-github-wiki`](../sync-github-wiki/).
 8. **Posit:** Separate project docs site — [`posit-connect-publish`](../posit-connect-publish/). The publish script only updates the allowlisted content id in `_publish.yml`. Keep course, account and personal-infrastructure details out of public docs.
-9. **Tests:** Recount `def test_` under `tests/` (or run `python3 -m pytest -q`) before quoting a number; do not reuse old counts.
+9. **Numbers:** compute every number before quoting it, with the commands in [`reference.md`](reference.md). Do not reuse old counts.
 10. **History:** Craps, lottery, Hold'em, prediction markets, Trading Floor, dining, Arcade Alley, Gentleman's Club, and balcony POV are **shipped** (Phases 5–8+). “Ongoing” must not list shipped games.
 
 ## Workflow
@@ -59,7 +60,7 @@ Also compare:
 
 - Live activity list: `mandalay_bay/activities/registry.py` / `docs/js/` modules
 - Wiki sidebar vs `docs/README.md` vs `_quarto.yml` render/navbar
-- RPG claims vs `docs/rpg/GDD.md` and `docs/rpg/js/` boot path
+- Resort walk claims vs `docs/rpg/GDD.md`, `docs/rpg/js/world3d/` and `docs/js/gfx/`
 
 ### 2. Fix content (full parity default)
 
@@ -77,7 +78,7 @@ When adding a game/activity elsewhere in the repo, documentation step is mandato
 ### 3. Verify
 
 ```bash
-# Stale phrases should be empty (allowlisted history “Phase 1” in About is OK)
+# Stale phrases should be empty. Past CHANGELOG entries and dev-notes/audits/ stay as written.
 bash .cursor/skills/update-docs-parity/scripts/audit-docs-staleness.sh
 
 # Quarto (needs Quarto ≥ 1.10, venv with jupyter/pandas/matplotlib)
@@ -103,7 +104,8 @@ Report each surface URL and whether publish succeeded. If Posit needs device OAu
 - [ ] No stale deploy/branding/feature phrases (audit script clean)
 - [ ] Wiki sidebar topics ⊆ docs + Quarto navbar
 - [ ] Floor catalog matches registry (`FLOOR_ORDER` / activity count) everywhere it appears
-- [ ] RPG = Pokémon-style + TextureFactory live path
+- [ ] The three names (the casino, the resort walk, the Python CLI) are used throughout
+- [ ] Quoted numbers recomputed; screenshots exist in `docs/assets/screenshots/`
 - [ ] `quarto render` succeeds if Quarto pages changed
 - [ ] Wiki synced if `wiki/` changed and publish requested
 - [ ] Posit republished if Quarto changed and publish requested

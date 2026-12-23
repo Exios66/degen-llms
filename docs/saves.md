@@ -1,227 +1,113 @@
 # Save Slots
 
-The Mandalay Bay persists your progress in a **save library** with up to **5 slots**. Each surface family keeps its own library:
+There are five save slots. Each one holds a whole visit: your chips, your room, your phone, your rewards and everything you have found.
 
-| Surface | Where saves live | Format |
-|---------|------------------|--------|
-| **Python CLI** | `~/.mandalay_bay/saves/` (JSON files) | snake_case keys, `version: 3` |
-| **Web terminal + pixel RPG** | Browser `localStorage`, key `mandalay-bay-library` | camelCase keys, `version: 8` |
+| Version | Where saves live |
+|---------|------------------|
+| **The casino** and **the resort walk** | In your browser, shared between the two |
+| **The Python CLI** | In files on your computer, under `~/.mandalay_bay/saves/` |
 
-The web terminal and the pixel RPG share the same browser slots, so the same wallet, hotel and RPG progress. **CLI and browser saves are separate and cannot be loaded into each other.** The CLI recognises a browser save and refuses it with a clear "browser saves are separate" message instead of crashing.
+Browser saves and CLI saves are separate. Neither can open the other's. If you point the CLI at a browser save, it says so and leaves the file alone.
 
-## CLI save library location
+## In the browser
 
-Default path:
+Open **Save library** from the title screen of the casino.
 
-```
-~/.mandalay_bay/saves/
-├── library.json      # Index + recent-play order
-├── slot_1.json
-├── slot_2.json
-...
-```
+- An empty slot starts a new visit. Choose a name, a label and your starting chips, from 100 to 1,000,000.
+- A used slot opens that visit in the casino. **Walk the resort** opens the same visit in the walk, and **Delete** removes it after asking.
+- **Play without saving** starts a guest visit with $1,000. You can still keep it later with **Save Game** in the lobby.
 
-Override with `--save-dir /path/to/saves` or the `MANDALAY_BAY_SAVE_DIR` environment variable. The guest book (`guest_directory_signatures.json`) follows `--save-dir`; with the default directory it stays in `~/.mandalay_bay/`.
+The title screen also has **Continue**, which opens the visit you played last. In the walk, a new visit starts from the same five slots, with 100 to 100,000 chips.
 
-## Entering the casino
+The game saves as you play and again when you leave. **Save Game** in the lobby, or **Save** in the walk's menu, does it at once.
 
-On launch, the CLI shows the **Save Library** before the casino floor. Recent saves are listed first, then one menu row per slot:
+Saves belong to one browser on one device. Clearing the site's data deletes them. A private window forgets them when it closes.
 
-```
---- Recent Saves ---
-  Slot 1: Ace — Tester — $1,000 · 00:00:00 played · 0m in the casino (last: 2026-12-16 16:11 PT)
-Save slots:
-  1) Load Slot 1 — Tester ($1,000) · 00:00:00 played · 0m in the casino
-  2) New save in Slot 2 (empty)
-  3) New save in Slot 3 (empty)
-  4) New save in Slot 4 (empty)
-  5) New save in Slot 5 (empty)
-  6) Delete a save
-  0) Exit without playing
-```
+### What belongs to the browser, not the save
 
-The web save library has the same five slots plus **6) Play without saving** (guest visit), **7) Delete a save**, **8) Casino Guide** and **9) Exit without playing**.
+Achievements and options such as sound, game speed and graphics quality apply to every save in that browser.
 
-## What is saved
+### Open a save by link
 
-| Data | Saved |
-|------|-------|
-| Player name, save label & slot number | Yes |
-| Chip balance and transaction ledger | Yes |
-| Activity stats (visits, net) | Yes |
-| Display preferences | Yes |
-| Progressive jackpot pools | Yes |
-| Hotel state & room amenities | Yes |
-| Pool complex progress | Yes |
-| MGM Rewards tier, comps, notifications | Yes |
-| Shopping / bar purchases | Yes |
-| Private Offshore Account | Yes |
-| World cycle (resort day, overdue charges) | Yes |
-| Open sports book tickets | Web: yes. CLI: no (settle before saving) |
-| RPG position, quests, dex, flags ([pixel mode](pixel-rpg.md)) | Browser saves only |
+| Link | What it does |
+|------|--------------|
+| `?slot=2` | Opens save 2 |
+| `?guest=1` | Starts a guest visit. Add `&name=Ace` or `&chips=5000` if you like |
+| `?guest=1&view=hotel-lobby` | Starts a guest visit at a certain screen |
 
-## CLI save file (`slot_N.json`, version 3)
+## In the Python CLI
 
-Top-level keys: `version`, `player_name`, `slot_id`, `slot_label`, `use_color`, `use_unicode`, `wallet`, `activity_stats`, `progressive_pools`, `casino_time_ms`, `hotel`, `pool_complex`, `rewards`, `amenities`, `world_cycle`, `bank`.
+The CLI opens at its save library. Slots you have used can be loaded, empty ones start a new save, and **Delete a save** clears one. Recent saves are listed first.
 
-```json
-{
-  "version": 3,
-  "player_name": "Tester",
-  "hotel": {
-    "property_id": "mandalay_bay",
-    "reservation_code": "MB-4821",
-    "room_type": "standard",
-    "nights_remaining": 2,
-    "room_amenities": { "...": "..." }
-  },
-  "world_cycle": {
-    "clock_anchor_ms": 1717580000000,
-    "processed_day": 3,
-    "room_evicted": false,
-    "overdue_balance": 0,
-    "last_rollover_messages": ["Day 3 — Phone then desk…"]
-  }
-}
-```
+It saves:
 
-The library index (`library.json`) tracks label, player name, balance and last-played time for quick listing; the full session lives in `slot_N.json` (N is 1–5).
+- when you come back to the lobby from an activity
+- when you choose **Save Game**
+- when you choose **Leave Casino**, or press **Ctrl+C**
 
-## Browser save (version 8)
-
-The browser stores the whole library under one `localStorage` key. Each slot uses camelCase keys (`playerName`, `wallet`, `activityStats`, `sportsbook`, `tradingDesk`, `arcade`, `progressivePools`, `bank`, `hotel`, `worldCycle`, `rewards`, `poolComplex`, `rpg`, …). For example, `hotel`:
-
-```json
-{
-  "propertyId": "mandalay_bay",
-  "reservationCode": "MB-4821",
-  "roomType": "standard",
-  "nightsRemaining": 2,
-  "roomAmenities": {
-    "tvChannel": "aquarium",
-    "minibarPurchases": ["salted_almonds"],
-    "phoneCalls": ["concierge"],
-    "decisions": ["balcony"],
-    "unlockedEvents": ["shark_whisperer"]
-  }
-}
-```
-
-Cross-system room events also read `poolComplex.visitedZones`, `amenities.purchasedItems`, and the MGM Rewards tier from `rewards.lifetimeWagered`.
-
-### RPG state (browser only)
-
-When present, `rpg` on a browser save includes:
-
-```json
-{
-  "mapId": "strip_sidewalk",
-  "x": 15,
-  "y": 26,
-  "archetype": "high_roller",
-  "archetypeChosen": true,
-  "appearance": { "skin": "fair", "hair": "teal", "outfit": "teal" },
-  "quests": { "shark_photos": { "stage": 2, "target": 5 } },
-  "flags": { "tutorial_complete": true },
-  "worldTime": 300,
-  "reputation": { "whales": 0, "staff": 1, "tourists": 0 },
-  "dex": {},
-  "eggs": {},
-  "mapVisits": {}
-}
-```
-
-`worldTime` is minutes 0–1439 (day/night tint). Archetypes: `weekend_warrior`, `high_roller`, `convention_goer`, `local`; perks apply only once `archetypeChosen` is true. See the [Pixel RPG GDD](rpg/GDD.md) for every key.
-
-## World cycle (real-time day/night)
-
-**2 hours real time = 1 in-game resort day.** Phase within the day: dawn → midday → neon dusk → 2 AM clarity.
-
-Each new day:
-
-- Posts daily room + resort + parking charges (varies by room type)
-- Rotates the reservation requirement (phone / desk / both / net-positive whale check-in)
-- Resets the hallway and reservation confirmation
-- Locks the room if charges cannot be paid (settle at the front desk or win on the floor)
-
-When you come back after time away, the CLI lobby and hotel lobby print `While you were away: N resort day(s) rolled over.` with the latest charge messages.
-
-## Auto-save
-
-Progress saves automatically when:
-
-- You **leave the casino** (CLI lobby option 19)
-- You return to the lobby after **any floor activity**
-- You press **Ctrl+C** (interrupt)
-
-Manual save anytime via lobby **Save Game** (CLI option 14).
-
-## CLI reference
-
-### List saves
+### Commands
 
 ```bash
 python3 -m mandalay_bay --list-saves
-```
-
-Output:
-
-```
-Save Library (most recent first):
-
-  Slot 3: Vegas Trip — Lucky, 2,500 chips · 00:00:00 played · 0m in the casino
-  Slot 1: [Empty]
-  ...
-
-Save directory: /home/you/.mandalay_bay/saves
-```
-
-### Load a slot directly
-
-```bash
 python3 -m mandalay_bay --slot 2
-```
-
-Skips the save library menu and loads slot 2. An empty or damaged slot exits with status 2 and a `mandalay-bay: error: ...` message.
-
-### Create a new save in a slot
-
-```bash
-python3 -m mandalay_bay --slot 3 --new-save --name "Lucky" --chips 2500 --save-label "Vegas Trip"
-```
-
-Creates a new game in slot 3, asking before it overwrites an existing save.
-
-### Play without saving
-
-```bash
+python3 -m mandalay_bay --slot 3 --new-save --name "Lucky" --chips 2500 --save-label "Vegas trip"
 python3 -m mandalay_bay --no-save
+python3 -m mandalay_bay --save-dir ./my_saves
 ```
 
-An ephemeral session: nothing is written, and the guest book is kept in memory.
+`--new-save` asks before it replaces an existing save. An empty or damaged slot stops with status 2 and a message. `--no-save` writes nothing at all.
 
-### Custom save directory
-
-```bash
-python3 -m mandalay_bay --save-dir ./my_casino_saves
-python3 -m mandalay_bay --list-saves --save-dir ./my_casino_saves
-```
-
-Useful for backups, multiple profiles, or testing.
-
-## In-game
-
-The lobby shows your active slot:
+### Files
 
 ```
-Save slot 2: High Roller
-Chips: $4,250
+~/.mandalay_bay/saves/
+├── library.json      the list of saves, and which was played last
+├── slot_1.json
+├── slot_2.json
+└── ...
 ```
 
-Lobby option **14) Save Game** writes progress immediately without leaving.
+Use `--save-dir` or the `MANDALAY_BAY_SAVE_DIR` environment variable to keep them elsewhere. To back up your saves, copy the folder.
 
-## Tips
+## Time keeps moving
 
-- Use descriptive save labels ("High Roller", "Weekend Trip")
-- Delete old slots to free space for new runs
-- `--list-saves` is safe to run anytime to check progress
+Two real hours are one resort day, also while the game is closed. When you come back you may find a new day, a new check-in rule and one night on your hotel bill. However long you were away, only one night is charged. See [Resort Hotel](hotel.md#the-resort-day).
+
+## What a save holds
+
+| Part | Browser | Python CLI |
+|------|---------|------------|
+| Player name, label and slot | Yes | Yes |
+| Chips, the ledger and the offshore account | Yes | Yes |
+| Statistics for each game | Yes | Yes |
+| Progressive jackpots | Yes | Yes |
+| Hotel, resort day, pool and rewards | Yes | Yes |
+| Shops and what you own | Yes | Yes |
+| Open sports tickets and trading positions | Yes | No. The counter clears them before you leave |
+| Arcade tickets, scores and prizes | Yes | Yes |
+| The walk: where you stand, your look, quests, collections and secrets | Yes | No |
+
+## File format
+
+Both formats are JSON.
+
+**Browser.** The whole library is one `localStorage` entry named `mandalay-bay-library`. Each save has `version: 8` and names in camelCase, such as `playerName`, `wallet`, `activityStats`, `sportsbook`, `tradingDesk`, `progressivePools`, `bank`, `hotel`, `worldCycle`, `rewards`, `poolComplex`, `dining` and `rpg`.
+
+**Python CLI.** Each `slot_N.json` has `version: 3` and names in snake_case: `version`, `player_name`, `slot_id`, `slot_label`, `use_color`, `use_unicode`, `wallet`, `activity_stats`, `progressive_pools`, `casino_time_ms`, `hotel`, `pool_complex`, `rewards`, `amenities`, `world_cycle` and `bank`, plus parts such as `arcade` once you have used them.
+
+The `rpg` part of a browser save belongs to the resort walk:
+
+| Key | What it holds |
+|-----|---------------|
+| `mapId`, `x`, `y` | The room you are in and where you stand |
+| `archetype`, `archetypeChosen`, `appearance` | Your guest type and look |
+| `quests`, `flags`, `eggs`, `dex`, `inventory` | Quests, things that have happened, secrets, collections and your bag |
+| `worldTime` | The time of day in minutes, from 0 to 1439 |
+| `reputation`, `mapVisits` | How different people see you, and the rooms you have visited |
+
+The [design document for the walk](rpg/GDD.md) describes every key.
+
+## See also
+
+- [Getting Started](getting-started.md)
+- [Chip Economy](chip-economy.md)

@@ -686,9 +686,9 @@ export class OverworldScene {
   }
 
   update(_time, delta) {
-    const dialogueVisible = Boolean(this.dialogue?.isActive?.());
-    if (dialogueVisible || this.isMenuOpen?.() || this.encounters?.isAnyActive?.()) this.touchPad?.setActive(false);
-    if (this._blocked()) {
+    const blocked = this._blocked();
+    this.touchPad?.setActive(!blocked);
+    if (blocked) {
       this.player.body.setVelocity(0, 0);
       // Whatever just interrupted us outranks a tapped route.
       if (this.moveTarget) this._clearMovePath();
@@ -697,7 +697,6 @@ export class OverworldScene {
       this.nearbyShown = false;
       return;
     }
-    if (!dialogueVisible) this.touchPad?.setActive(true);
     this.nearbyShown = true;
 
     const run = this.moveKeys.run || Boolean(this.touchPad?.vector().run) || Boolean(this.padVector?.run);
@@ -1017,6 +1016,8 @@ export class OverworldScene {
     // Security Sam escort comedy
     if (npc.id === "security_sam" && this.saveAdapter.hasFlag("hint_north_wall")) this._findEgg("found_back_room");
     if (npc.id) recordDex(this.session, "staff", npc.id);
+    if (dealer) recordDex(this.session, "staff", dealer.id);
+    this.questManager?.syncDerived?.();
     this.canMove = true;
     this.onHudUpdate?.();
   }
@@ -1060,6 +1061,7 @@ export class OverworldScene {
     this.audio?.sfx?.("click");
     if (dealerProfile?.id) recordDex(this.session, "staff", dealerProfile.id);
     if (npc?.id) recordDex(this.session, "staff", npc.id);
+    if (encounterId === "craps") recordDex(this.session, "staff", this._dealerForZone("craps").id);
     await this.encounters.start(encounterId, {
       dealerName: npc?.name, dealerProfile: dealerProfile ?? null, ...(data ? { data } : {}),
     });

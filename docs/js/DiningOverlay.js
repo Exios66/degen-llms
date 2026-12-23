@@ -25,7 +25,7 @@ const SIGNATURE = { aureole: "aur_tasting", border_grill: "bg_guacamole", strips
 
 export class DiningOverlay extends VenueOverlay {
   constructor(root, hooks = {}) {
-    super(root, hooks, { openClass: "dining-overlay--open", bodyClass: "dining-overlay-active", sound: "dining" });
+    super(root, hooks, { openClass: "dining-overlay--open", bodyClass: "dining-overlay-active", sound: "lounge" });
     this.sitting = null;
     this.phase = "select";
   }
@@ -68,7 +68,7 @@ export class DiningOverlay extends VenueOverlay {
       }, [
         el("span", { className: "dining-room__art", innerHTML: diningRoom(venue.id) + diningTable(venue.id) }),
         el("span", { className: "dining-room__dish", innerHTML: dishArt(SIGNATURE[venue.id]) }),
-        el("span", { className: "dining-room__name" }, [el("span", { className: "num", textContent: `${i + 1})` }), el("span", { "data-label": venue.name, textContent: venue.name })]),
+        el("span", { className: "dining-room__name" }, [el("span", { className: "num", textContent: `${i + 1}` }), el("span", { "data-label": venue.name, textContent: venue.name })]),
         el("span", { className: "dining-room__kind", textContent: `${venue.type} by ${venue.chef}` }),
         el("span", { className: "dining-room__text", textContent: venue.description }),
         el("span", { className: "dining-room__note", textContent: best[venue.id] ? `Your best table score is ${best[venue.id]}` : venue.hours }),
@@ -183,7 +183,7 @@ export class DiningOverlay extends VenueOverlay {
             return el("li", {}, [el("button", {
               type: "button", className: "menu-btn menu-line", disabled: !free && item.price > this.session.wallet.balance, onclick: () => { sfx("click"); this.pick = item.id; this._result = null; this._table(); },
             }, [
-              el("span", { className: "num", textContent: `${number})` }), el("span", { className: "menu-line__name", "data-label": item.name, textContent: item.name }),
+              el("span", { className: "num", textContent: `${number}` }), el("span", { className: "menu-line__name", "data-label": item.name, textContent: item.name }),
               el("span", { className: "menu-line__price", textContent: free ? "Credit" : fmtChips(item.price) }), el("span", { className: "menu-line__text", textContent: item.description }),
             ])]);
           }))]) : null;

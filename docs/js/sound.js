@@ -12,6 +12,8 @@ let bus = null;
 let noise = null;
 let scene = null;
 let wanted = null;
+/** True between the first gesture and the audio clock starting, so that gesture is heard too. */
+let waking = false;
 
 const between = (a, b) => a + rng() * (b - a);
 const midi = (n) => 440 * 2 ** ((n - 69) / 12);
@@ -128,7 +130,6 @@ const EFFECTS = {
   flip: () => { hiss({ dur: 0.05, gain: 0.16, freq: 3800, q: 0.9 }); hiss({ at: 0.06, dur: 0.05, gain: 0.12, freq: 1300 }); },
   shuffle: () => { for (let i = 0; i < 22; i++) hiss({ at: i * 0.026, dur: 0.03, gain: 0.05 + 0.05 * Math.sin((i / 22) * Math.PI), freq: between(2400, 4200), q: 1.4 }); },
   reelStart: () => { hiss({ dur: 0.35, gain: 0.09, freq: 260, to: 1300, q: 1.2 }); tone(90, { dur: 0.2, gain: 0.16, to: 160 }); },
-  reelTick: () => tone(between(780, 860), { dur: 0.02, gain: 0.03, type: "square" }),
   reelStop: () => { tone(150, { dur: 0.13, gain: 0.3, to: 62 }); hiss({ dur: 0.04, gain: 0.14, freq: 1700 }); },
   tease: () => { for (let i = 0; i < 14; i++) tone(midi(67 + i), { at: i * 0.075, dur: 0.1, gain: 0.05, type: "triangle" }); },
   ballDrop: () => { for (let i = 0, t = 0; i < 9; i++) { clack(t, 0.2 * 0.84 ** i, 1.2); t += 0.17 * 0.86 ** i; } },
@@ -153,7 +154,7 @@ const EFFECTS = {
 
 /** Play a named effect. Silent until the player has interacted with the page. */
 export function sfx(name) {
-  if (!ctx || ctx.state !== "running" || getSetting("muted")) return;
+  if (!ctx || (ctx.state !== "running" && !waking) || getSetting("muted")) return;
   EFFECTS[name]?.();
 }
 
@@ -206,7 +207,7 @@ const SCENES = {
   calm: { band: SUNSET, bpm: 60, feel: "pad" },
 };
 
-/** Which bed a resort room plays. */
+/** Which bed a resort room plays: a key of SCENES, or null for silence. */
 export function setScene(name) {
   wanted = SCENES[name] ? name : null;
   if (!ctx || ctx.state !== "running" || scene?.name === wanted) return;
@@ -310,7 +311,8 @@ export function armSound() {
   armSound.done = true;
   const start = () => {
     if (!open()) return;
-    ctx.resume().then(() => { if (wanted && !scene) setScene(wanted); }).catch(() => {});
+    waking = true;
+    ctx.resume().then(() => { if (wanted && !scene) setScene(wanted); }).catch(() => {}).finally(() => { waking = false; });
     window.removeEventListener("pointerdown", start, true);
     window.removeEventListener("keydown", start, true);
   };

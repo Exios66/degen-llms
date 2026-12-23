@@ -16,6 +16,8 @@ import { toast } from "./dialogs.js";
 
 /** Roughly how long each kind of event lasts at normal speed, and how long a big moment holds. */
 const LENGTH = { game: 27000, golf: 24000, bracket: 12000, fight: 48000 };
+/** Games of a few long turns need room for each one to be played out. */
+const LONG_TURNS = { NFL: 44000, NCAAF: 44000, MLB: 34000, Tennis: 34000 };
 const HOLD = 650;
 const FEED = 6;
 
@@ -83,7 +85,7 @@ export function createWatch({ desk, event, backText, onNext, onBack }) {
       ]),
     ]),
     dock,
-    el("div", { className: "menu-list" }, [el("button", { type: "button", className: "menu-btn back", innerHTML: `<span class="num">0)</span> ${backText}`, onclick: back })]),
+    el("div", { className: "menu-list" }, [el("button", { type: "button", className: "menu-btn back", innerHTML: `<span class="num">0</span> ${backText}`, onclick: back })]),
   ]);
 
   /**
@@ -191,7 +193,7 @@ export function createWatch({ desk, event, backText, onNext, onBack }) {
       if (scores[i].textContent !== "" && scores[i].textContent !== String(score)) scores[i].animate?.([{ transform: "scale(1.5)" }, { transform: "none" }], { duration: 320 });
       scores[i].textContent = String(score);
     });
-    scene.show(frame, view, speed);
+    scene.show(frame, view, speed, pace(beat(frame)) / 1000);
     if (live.kind === "game" || isFight) paintLines(frame);
     report(frame);
     paintRiding();
@@ -199,7 +201,7 @@ export function createWatch({ desk, event, backText, onNext, onBack }) {
     if (frame.done) finish();
   }
 
-  const beat = (frame) => (Math.min(1400, Math.max(60, LENGTH[live.kind] / live.frames.length)) + (frame.big ? HOLD : 0) + (frame.bell ? 900 : 0)) / speed;
+  const beat = (frame) => (Math.min(1900, Math.max(60, (LONG_TURNS[event.sport] ?? LENGTH[live.kind]) / live.frames.length)) + (frame.big ? HOLD : 0) + (frame.bell ? 900 : 0)) / speed;
 
   function run() {
     if (at >= last) return;

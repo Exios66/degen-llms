@@ -307,9 +307,9 @@ CASINO_BARS: tuple[CasinoBar, ...] = (
         location="Casino floor near The Shoppes at Mandalay Place entrance",
         vibe="Frozen drinks in souvenir cups. Refills at special pricing after shopping.",
         drinks=(
-            BarDrink("big_chill_frozen_marg", "Frozen Margarita (Souvenir Cup)", "Classic lime. Keepsake cup included.", 16),
-            BarDrink("big_chill_daquiri", "Strawberry Daiquiri (Souvenir Cup)", "Blended berries. Pool-bound.", 16),
-            BarDrink("big_chill_refill", "Souvenir Cup Refill", "Bring your Big Chill cup back for less.", 10),
+            BarDrink("big_chill_frozen_marg", "Frozen Margarita", "Classic lime, in a tall cup you keep.", 16),
+            BarDrink("big_chill_daquiri", "Strawberry Daiquiri", "Blended berries, in a tall cup you keep.", 16),
+            BarDrink("big_chill_refill", "Tall Cup Refill", "Bring your cup back and pay less.", 10),
             BarDrink("big_chill_mojito", "Frozen Mojito", "Mint, rum, crushed ice. Sky-bridge cooldown.", 18),
         ),
     ),

@@ -20,14 +20,14 @@ export const WORLD_PHASES = [
 export const RESERVATION_REQUIREMENTS = [
   {
     id: "phone",
-    label: "Find your booking on the Rewards phone (press P, then Room)",
+    label: "Find your booking on your phone, under Room",
     needsPhone: true,
     needsDesk: false,
     needsNetPositive: false,
   },
   {
     id: "desk",
-    label: "Front desk check-in with Carmen",
+    label: "Check in with Carmen at the front desk",
     needsPhone: false,
     needsDesk: true,
     needsNetPositive: false,
@@ -292,7 +292,7 @@ export function reservationStatusMessage(session) {
   const done = (!req.needsPhone || hotel.foundReservation)
     && (!req.needsDesk || hotel.reservationConfirmedDesk)
     && (!req.needsNetPositive || isNetPositive(session));
-  return done ? "Your key works today." : `To keep your key today: ${req.label}.`;
+  return done ? "Your key works today." : `To keep your key today, ${req.label[0].toLowerCase()}${req.label.slice(1)}.`;
 }
 
 /** Phone / MGM Rewards reservation step. */

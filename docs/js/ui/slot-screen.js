@@ -19,6 +19,11 @@ import { celebrate, countTo } from "./table-kit.js";
 
 const REELS_READABLE = 0.45;
 const BIG_LINE = 50;
+const RECENT_SPINS = 12;
+
+const keyHints = () => el("dl", { className: "slotkeyhints", "aria-label": "Keys" }, [
+  [["Space"], "Spin, or stop the reels"], [["←", "→"], "Change the bet"], [["M"], "Max bet"], [["A"], "Auto-spin"], [["I"], "Paytable and odds"],
+].flatMap(([keys, does]) => [el("dt", {}, keys.map((key) => el("kbd", { textContent: key }))), el("dd", { textContent: does })]));
 
 /** True when the first two reels have started a line worth holding your breath for. */
 function isTease(machine, [a, b]) {
@@ -85,14 +90,16 @@ export function buildSlotScreen(ctx, leave) {
     entry, value: el("b"), sub: el("small"),
   }));
   for (const row of payRows) row.node = el("li", { className: `is-${row.entry.kind}` }, [symbolRow(machine, row.entry), el("span", { className: "sr-only", textContent: row.entry.label }), el("div", {}, [row.value, row.sub])]);
-  const payRail = el("aside", { className: "slotrail slotrail--pays", "aria-label": "Paytable" }, [el("h2", { textContent: "Pays" }), el("ol", {}, payRows.map((r) => r.node))]);
+  const payRail = el("aside", { className: "slotrail slotrail--pays", "aria-label": "Paytable" }, [el("h2", { textContent: "Pays" }), el("ol", {}, payRows.map((r) => r.node)), keyHints()]);
 
+  const lastSpins = el("ol");
   const netValue = el("b");
   const netNote = el("p", { className: "dim" });
   const chart = el("div", { className: "slotchart", "aria-hidden": "true" });
   const oddsNote = el("dl", { className: "slotodds" });
   const infoRail = el("aside", { className: "slotrail slotrail--info", "aria-label": "Your session" }, [
     el("section", {}, [el("h2", { textContent: "This sitting" }), netValue, chart, netNote]),
+    el("section", { className: "slotlast" }, [el("h2", { textContent: "Last spins" }), lastSpins]),
     machine.feature ? el("section", { className: "slotrail__feature" }, [symbolRow(machine, { symbols: machine.feature.key.split("|") }), el("h2", { textContent: machine.feature.name }), el("p", { textContent: featureRules(machine) })]) : null,
     getSetting("odds") ? el("section", {}, [el("h2", { textContent: "What it pays back" }), oddsNote]) : null,
   ]);
@@ -117,7 +124,7 @@ export function buildSlotScreen(ctx, leave) {
   const root = el("div", { className: "slotplay", style: cabinetStyle(machine) }, [
     el("h1", { className: "sr-only", textContent: machine.name }),
     el("div", { className: "slotplay__bar" }, [
-      el("button", { type: "button", className: "menu-btn back slotleave", onclick: () => { halt(); leave(); } }, [el("span", { className: "num", textContent: "0)" }), "Leave machine"]),
+      el("button", { type: "button", className: "menu-btn back slotleave", onclick: () => { halt(); leave(); } }, [el("span", { className: "num", textContent: "0" }), "Leave machine"]),
       el("p", { textContent: `${tier.name}: ${limits.maxBet > limits.minBet ? `${fmtChips(limits.minBet)} to ${fmtChips(limits.maxBet)}` : fmtChips(limits.minBet)} a spin` }),
     ]),
     el("div", { className: "slotplay__row" }, [payRail, cabinetNode, infoRail]),
@@ -187,6 +194,10 @@ export function buildSlotScreen(ctx, leave) {
       ? `${slots.spins.toLocaleString("en-US")} ${slots.spins === 1 ? "spin" : "spins"}${best ? `, best win ${fmtChips(best)}` : ""}`
       : "No spins yet";
     drawChart();
+    const recent = slots.recent ?? [];
+    lastSpins.replaceChildren(...recent.map(({ reels: names, net }) => el("li", {}, [
+      symbolRow(machine, { symbols: names }), el("b", { className: net > 0 ? "is-up" : net < 0 ? "is-down" : "", textContent: signedChips(net) }),
+    ])), ...Array.from({ length: RECENT_SPINS - recent.length }, () => el("li", { className: "is-empty", "aria-hidden": "true" }, [symbolRow(machine, { symbols: ["blank", "blank", "blank"] })])));
     if (getSetting("odds") && oddsFor !== bet) {
       oddsFor = bet;
       const odds = machineOdds(machine, tier.id, bet);
@@ -297,6 +308,7 @@ export function buildSlotScreen(ctx, leave) {
     busy = false;
     slots.spinning = false;
     best = Math.max(best, size === "push" ? 0 : paid);
+    slots.recent = [{ reels: outcome.reels.map((r) => r.name), net: outcome.net }, ...(slots.recent ?? [])].slice(0, RECENT_SPINS);
     markRow(hit, outcome);
     say.textContent = resultWords(machine, outcome);
     say.className = `slotsay is-${size}`;

@@ -1,14 +1,40 @@
 # Getting Started
 
-## Requirements
+![The title screen, with the Strip behind the name of the resort](assets/screenshots/title.jpg)
 
-- **Python 3.11+**
-- No third-party runtime dependencies (stdlib only)
-- Optional: `pytest` for running tests
+## Play in the browser
 
-## Installation
+There is nothing to install.
 
-Clone the repository and run directly — no install step required:
+| Version | Address |
+|---------|---------|
+| **The casino** | https://exios66.github.io/degen-llms/ |
+| **The resort walk** | https://exios66.github.io/degen-llms/rpg/ |
+
+Both work on a computer, a tablet or a phone. They share the same saves, so you can play a few hands in one and walk to your room in the other.
+
+### Your first visit to the casino
+
+1. Press **Play now**. You start as a guest with $1,000 in chips. Nothing is kept unless you save.
+2. Pick a floor from the lobby. **Table Games**, then **Blackjack**, is a good start.
+3. Choose your stakes. **Penny & Low Limit** starts at $1.
+4. Play. The odds button on each game shows what the house keeps.
+5. Press **0** or **Esc** to go back, and **P** for your phone.
+6. To keep your chips, choose **Save Game** in the lobby and pick a slot.
+
+### Your first visit to the resort walk
+
+1. Press **Walk in** and choose a save slot or a guest visit.
+2. Pick a guest type and what you look like.
+3. Walk with the arrow keys or **WASD**, or click or tap where you want to go.
+4. Talk to people with **E**. A gold mark over someone's head means they have a quest for you.
+5. Press **M** for the map and **Esc** for the menu.
+
+The [Player Guide](player-guide.md) covers every screen and key.
+
+## Play in a terminal
+
+The Python CLI needs **Python 3.11 or newer** and nothing else.
 
 ```bash
 git clone https://github.com/Exios66/degen-llms.git
@@ -16,114 +42,81 @@ cd degen-llms
 python3 -m mandalay_bay
 ```
 
-Optional editable install:
+You begin at the save library. Pick an empty slot, give a name, and you are in the lobby with $1,000. Every menu takes a number, and **0** goes back. Your progress is saved after each activity and when you choose **Leave Casino**.
+
+If you prefer a command of its own:
 
 ```bash
-pip install -e ".[dev]"
+pip install -e .
 mandalay-bay
 ```
 
-## Launch the casino
+### Options for the command line
 
-```bash
-python3 -m mandalay_bay
-```
-
-You begin at the **Save Library** to load an existing save or create a new one (5 slots). Default starting balance for new saves is **$1,000**.
-
-### Command-line options
-
-| Flag | Default | Description |
-|------|---------|-------------|
-| `--chips N` | 1000 | Starting chips for **new** saves |
-| `--name "Name"` | Guest | Default player name for new saves |
-| `--slot N` | — | Load save slot 1–5 directly (an empty or damaged slot exits with status 2) |
-| `--new-save` / `--new` | off | Create a new save in `--slot N` (asks before overwriting) |
-| `--save-label "Label"` | — | Label for `--slot N --new-save` |
-| `--no-save` | off | Play an ephemeral session; nothing is written (`--slot` is ignored with a warning) |
+| Option | Default | What it does |
+|--------|---------|--------------|
+| `--chips N` | 1000 | Starting chips for a new save |
+| `--name "Name"` | Guest | Player name for a new save |
+| `--slot N` | none | Open save slot 1 to 5 directly |
+| `--new-save` or `--new` | off | With `--slot`, create a new save. Asks before it overwrites one |
+| `--save-label "Label"` | none | Label for a save made with `--slot N --new-save` |
+| `--no-save` | off | Play without saving anything |
 | `--list-saves` | off | Print the save library and exit |
-| `--save-dir PATH` | `~/.mandalay_bay/saves` | Custom save directory |
-| `--no-color` | off | Disable ANSI terminal colors |
-| `--ascii` | off | Pure-ASCII output; switched on automatically when the terminal is not UTF-8 |
+| `--save-dir PATH` | `~/.mandalay_bay/saves` | Keep the saves somewhere else |
+| `--no-color` | off | No terminal colours |
+| `--ascii` | off | Plain ASCII output. Switched on by itself when the terminal is not UTF-8 |
 | `--no-intro` | off | Skip the welcome screen |
+| `--version` | | Print the version and exit |
 
-`--new-save` or `--save-label` without `--slot` is a usage error (exit status 2).
-
-Examples:
+`--new-save` and `--save-label` need `--slot`. An empty slot, or one of these options used wrongly, exits with status 2 and says why.
 
 ```bash
-python3 -m mandalay_bay --list-saves
-python3 -m mandalay_bay --slot 2
-python3 -m mandalay_bay --slot 1 --new-save --name "Ace" --chips 5000 --save-label "High Roller"
-python3 -m mandalay_bay --save-dir ./my_saves
-python3 -m mandalay_bay --no-save --no-intro    # quick throwaway visit
+python3 -m mandalay_bay --slot 1 --new-save --name "Ace" --chips 5000 --save-label "Big weekend"
+python3 -m mandalay_bay --no-save --no-intro
 ```
 
-## Play in the browser
+### Blackjack on its own
 
-No install required:
-
-| Surface | URL |
-|---------|-----|
-| Web terminal | https://exios66.github.io/degen-llms/ |
-| Pixel RPG | https://exios66.github.io/degen-llms/rpg/ |
-
-Browser saves use `localStorage` key `mandalay-bay-library`, shared between the terminal and the RPG. They are separate from CLI saves.
-
-## Standalone blackjack
-
-Blackjack can be played outside the casino hub:
+The blackjack table can also be played without the resort around it:
 
 ```bash
 python3 -m blackjack
 python3 -m blackjack --quick --bots 3 --seat 2
-python3 -m blackjack --quick --rounds 10       # auto-play 10 hands with basic strategy, then exit
-python3 -m blackjack --help
+python3 -m blackjack --quick --rounds 10    # plays 10 hands by the book, then exits
 ```
 
-When played inside The Mandalay Bay, blackjack shares your casino chip wallet.
+## Run the browser versions on your own machine
 
-## First visit walkthrough
+They are plain files with no build step. Serve the `docs` folder and open the address it prints:
 
-1. **Save Library** — one row per slot (`Load Slot N` or `New save in Slot N`), then `Delete a save` and `0) Exit without playing`
-2. **Welcome screen** — overview of the floor and your chips (skip with `--no-intro`)
-3. **Main lobby** — 19 numbered options: the eight floors (1–8), then Casino Floor shopping & bars, Cashier, Offshore Account, Staff Manifest, Player Stats, Save Game, Exit to Hotel, MGM Rewards, Explore Resort (RPG), Casino Guide, Leave Casino
-4. **Explore a floor** — e.g. Table Games → Blackjack
-5. **Play** — wager chips; progress auto-saves when you return to the lobby
-6. **Save Game** — manual save from the lobby (option 14)
-7. **Leave Casino** — auto-saves and exits (option 19)
+```bash
+python3 -m http.server 8000 --directory docs
+```
 
-See [Save Slots](saves.md) for full save system documentation.
+The casino is at `http://localhost:8000/` and the resort walk at `http://localhost:8000/rpg/`.
 
-## Running tests
+## Run the tests
 
 ```bash
 pip install -e ".[dev]"
-python3 -m pytest -q    # 490+ tests
+python3 -m pytest -q
 ```
 
-See [Testing](testing.md) for details.
+[Testing](testing.md) covers the Python suite, the browser tests and what runs in CI.
 
-## GitHub Pages (web terminal + RPG)
+## Publish the site
 
-The browser terminal and pixel RPG live in `docs/` and publish to **https://exios66.github.io/degen-llms/** from the **`gh-pages`** branch `/docs` folder.
-
-**One-time setup:** Repository **Settings → Pages → Deploy from branch → `gh-pages` → `/docs`.**
-
-Deploys are manual (no push or schedule trigger):
+The browser versions live in `docs/`. GitHub Pages serves them from the `docs` folder of the `gh-pages` branch, and publishing is done by hand:
 
 ```bash
 bash scripts/deploy-gh-pages.sh
-# or: gh workflow run deploy-gh-pages.yml   # workflow_dispatch only
 ```
 
-- Web terminal: `/` (`docs/index.html`)
-- Pixel RPG: `/rpg/` (`docs/rpg/index.html`)
+For a fork, first set **Settings, Pages, Deploy from branch** to `gh-pages` and `/docs`.
 
-The browser surfaces keep their own saves in `localStorage`; CLI saves are separate files and do not carry over. See [Save Slots](saves.md).
+## Where to go next
 
-## Next steps
-
-- Read the [Player Guide](player-guide.md) for every menu and dialog
-- Review [Chip Economy](chip-economy.md) for wallet behavior
-- Use the in-game **Casino Guide** for quick reference (CLI lobby option 18; on the web it is on the hub and the save library)
+- [Player Guide](player-guide.md): every screen and key
+- [Save Slots](saves.md): where saves live and what they hold
+- [Chip Economy](chip-economy.md): the wallet, the cashier and the offshore account
+- The **Casino Guide** inside the game: in the lobby of every version, and in the save library of the casino

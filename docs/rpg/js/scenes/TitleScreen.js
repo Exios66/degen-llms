@@ -165,7 +165,7 @@ export class TitleScreen {
         el("label", { htmlFor: "title-name", textContent: "Player name" }), name,
         el("label", { htmlFor: "title-chips", textContent: "Starting chips" }), chips,
         el("div", { className: "action-bar" }, [
-          el("button", { type: "submit", className: "btn primary", textContent: "Customize guest" }),
+          el("button", { type: "submit", className: "btn primary", textContent: "Choose a look" }),
           button("Back", () => this._renderMain()),
         ]),
       ]),
@@ -176,7 +176,7 @@ export class TitleScreen {
   _promptArchetype(session) {
     renderCharacterCreator(this.root, {
       session,
-      title: "Choose Your Guest",
+      title: "Choose your guest",
       onComplete: (s) => {
         initSessionRpg(s);
         new SaveAdapter(s).persist();
@@ -223,7 +223,7 @@ export class TitleScreen {
       el("p", { textContent: importedFromCasino ? "Your casino visit comes with you. Pick a look for the walk." : "Pick a look for the walk." }),
       el("p", { className: "title-carry-stats", textContent: facts.join(" · ") }),
       el("div", { className: "action-bar" }, [
-        button("Customize guest", () => this._promptArchetype(session), "btn primary"),
+        button("Choose a look", () => this._promptArchetype(session), "btn primary"),
         button("Back", () => this._renderMain()),
       ]),
     ], "title-panel--narrow");

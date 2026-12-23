@@ -242,9 +242,9 @@ export const CASINO_BARS = [
     location: "Casino floor near The Shoppes at Mandalay Place entrance",
     vibe: "Frozen drinks in souvenir cups. Refills at special pricing after shopping.",
     drinks: [
-      { id: "big_chill_frozen_marg", name: "Frozen Margarita (Souvenir Cup)", description: "Classic lime. Keepsake cup included.", price: 16 },
-      { id: "big_chill_daquiri", name: "Strawberry Daiquiri (Souvenir Cup)", description: "Blended berries. Pool-bound.", price: 16 },
-      { id: "big_chill_refill", name: "Souvenir Cup Refill", description: "Bring your Big Chill cup back for less.", price: 10 },
+      { id: "big_chill_frozen_marg", name: "Frozen Margarita", description: "Classic lime, in a tall cup you keep.", price: 16 },
+      { id: "big_chill_daquiri", name: "Strawberry Daiquiri", description: "Blended berries, in a tall cup you keep.", price: 16 },
+      { id: "big_chill_refill", name: "Tall Cup Refill", description: "Bring your cup back and pay less.", price: 10 },
       { id: "big_chill_mojito", name: "Frozen Mojito", description: "Mint, rum, crushed ice. Sky-bridge cooldown.", price: 18 },
     ],
   },

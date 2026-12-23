@@ -88,7 +88,7 @@
       "to": "guest_corridor",
       "toX": 15,
       "toY": 26,
-      "message": "Guest floor — 24th."
+      "message": "Up to the guest floor."
     },
     {
       "x": 2,
@@ -104,7 +104,7 @@
       "to": "skyfall_lounge",
       "toX": 15,
       "toY": 26,
-      "message": "Skyfall Lounge, 43rd floor."
+      "message": "Up to the sixty-fourth floor."
     },
     {
       "x": 21,
@@ -112,7 +112,7 @@
       "to": "guest_room",
       "toX": 15,
       "toY": 26,
-      "message": "Express to Room 24-118 — key card.",
+      "message": "The express elevator to your room.",
       "requiresRoomKey": true
     },
     {
@@ -121,7 +121,7 @@
       "to": "gentlemans_club",
       "toX": 15,
       "toY": 26,
-      "message": "Gentleman's Club — The Velvet Ledger.",
+      "message": "Welcome to the Velvet Ledger.",
       "venueGate": "gentlemans_club"
     }
   ]

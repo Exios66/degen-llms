@@ -64,10 +64,12 @@ export function buildRouletteRenderers(ctx) {
     // ── What is said ──────────────────────────────────────────────────────
     const result = el("p", { className: "game__result", role: "status" });
     const detail = el("p", { className: "rl-detail" });
+    const landed = el("div", { className: "rl-landed", "aria-hidden": "true" });
     const say = (text, kind = "", more = "") => {
       result.textContent = text || "Place your bets.";
       result.className = `game__result${kind ? ` is-${kind}` : ""}`;
       detail.textContent = more;
+      landed.replaceChildren();
     };
     const refuse = (text) => { say(text, "refused"); sfx("error"); };
     const dealer = dealerSpot(ctx, "roulette");
@@ -204,7 +206,8 @@ export function buildRouletteRenderers(ctx) {
     function reveal(outcome) {
       paint();
       const paid = outcome.results.filter((r) => r.win);
-      say(headline(outcome), outcome.net > 0 ? "win" : outcome.net < 0 ? "loss" : "", paid.map((r) => r.reason).slice(0, 4).join(". "));
+      say(headline(outcome), outcome.net > 0 ? "win" : outcome.net < 0 ? "loss" : "", paid.slice(0, 4).map((r) => `${r.reason}.`).join(" "));
+      landed.replaceChildren(pocket(outcome.number, "is-new"));
       dealer.say(outcome.net > 0 ? "win" : outcome.net < 0 ? "lose" : "push");
       if (outcome.results.some((r) => r.outcome === "win" && r.id.startsWith("straight"))) track("straight_up");
       const size = winSize(outcome.net, outcome.staked);
@@ -275,7 +278,7 @@ export function buildRouletteRenderers(ctx) {
       }),
       notes,
       el("div", { className: "rl-room" }, [
-        el("div", { className: "rl-side" }, [wheel.node, el("div", { className: "rl-news" }, [result, detail, broke])]),
+        el("div", { className: "rl-side" }, [wheel.node, el("div", { className: "rl-news" }, [landed, result, detail, broke])]),
         el("div", { className: "rl-main" }, [
           recent,
           el("div", { className: "game__felt rl-felt", "data-felt": getSetting("felt") }, [felt.node, info, racetrack]),

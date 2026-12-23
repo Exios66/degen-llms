@@ -27,7 +27,8 @@ function verdict({ net, events, point, pointBefore }) {
   if (events.some((e) => e.result === "win")) return "You break even.";
   if (events.some((e) => e.result === "push")) return "Your bet is returned.";
   if (events.some((e) => e.result === "move")) return `Your come bet moves to the ${BETS[events.find((e) => e.to).to].number}.`;
-  return point && !pointBefore ? `The point is ${point}.` : "Nothing decided. Roll again.";
+  // The stick call has just said that a point is on, and the puck says which.
+  return point && !pointBefore ? "" : "Nothing decided. Roll again.";
 }
 
 /** Line by line for anything that needs explaining. */
@@ -35,7 +36,7 @@ function breakdown({ events }) {
   const wins = events.filter((e) => e.result === "win").map((e) => `${BETS[e.id].label} wins ${fmtChips(e.profit)}`);
   const losses = events.filter((e) => e.result === "lose").map((e) => lower(e.id));
   const back = events.filter((e) => e.result === "return").map((e) => `${BETS[e.id].label} were off, so ${fmtChips(e.back)} comes back`);
-  return [...wins, losses.length && (wins.length || losses.length > 1) ? `Lost: ${listed(losses.slice(0, 4))}${losses.length > 4 ? " and more" : ""}` : "", ...back].filter(Boolean).slice(0, 4).join(". ");
+  return [...wins, losses.length && (wins.length || losses.length > 1) ? `Lost: ${listed(losses.slice(0, 4))}${losses.length > 4 ? " and more" : ""}` : "", ...back].filter(Boolean).slice(0, 4).map((line) => `${line}.`).join(" ");
 }
 
 /** What a beginner could sensibly do next: a sentence and up to three bets. */
@@ -235,7 +236,7 @@ export function buildCrapsRenderers(ctx) {
     }
 
     async function reveal(outcome) {
-      say(`${stickCall(outcome)}. ${verdict(outcome)}`, outcome.net > 0 ? "win" : outcome.net < 0 ? "loss" : "", breakdown(outcome));
+      say(`${stickCall(outcome)}. ${verdict(outcome)}`.trim(), outcome.net > 0 ? "win" : outcome.net < 0 ? "loss" : "", breakdown(outcome));
       dealer.say(outcome.net > 0 ? "win" : outcome.net < 0 ? "lose" : "idle");
       if (outcome.events.some((e) => e.result === "win" && BETS[e.id].kind === "hardway")) track("hardway");
       if (outcome.hand.points) track("best", { key: "points_made_best", value: outcome.hand.points });

@@ -15,7 +15,7 @@ export const slotTier = (runtime) => runtime.slots.tier ?? runtime.stakeTier ?? 
 export function sitDown(runtime, machine) {
   runtime.slots = {
     machine, tier: runtime.slots?.tier ?? runtime.stakeTier ?? null, salonOnly: runtime.slots?.salonOnly,
-    sessionNet: 0, spins: 0, spinning: false, lastBet: null, history: [],
+    sessionNet: 0, spins: 0, spinning: false, lastBet: null, history: [], recent: [],
   };
 }
 
@@ -90,6 +90,6 @@ export function playSpin(session, slots, tier, bet, afterStake = () => {}) {
 export function standUp({ runtime, recordActivityResult, clearActivityVisit }) {
   const { slots } = runtime;
   if (slots?.spins > 0) recordActivityResult?.("slots", slots.sessionNet, slots.spins);
-  if (slots) Object.assign(slots, { spins: 0, sessionNet: 0, spinning: false, history: [] });
+  if (slots) Object.assign(slots, { spins: 0, sessionNet: 0, spinning: false, history: [], recent: [] });
   clearActivityVisit?.("slots");
 }

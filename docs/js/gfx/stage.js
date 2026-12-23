@@ -308,6 +308,8 @@ export class Stage {
     window.removeEventListener("mandalay:graphics", this._onSetting);
     this.composer?.dispose();
     this.renderer.dispose();
+    // Browsers keep about sixteen contexts alive and drop the oldest, which is the walk's own.
+    this.renderer.forceContextLoss();
     this.canvas.remove();
   }
 }

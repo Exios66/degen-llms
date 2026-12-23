@@ -163,8 +163,8 @@
     "target": 3
   },
   "shark_photos": {
-    "label": "Shark Reef Photographer",
-    "hint": "Photograph all five Shark Reef species.",
+    "label": "Shark Reef photographer",
+    "hint": "Photograph all five species at Shark Reef.",
     "target": 5,
     "giver": "reef_docent",
     "category": "collection",
@@ -174,8 +174,8 @@
     "map": "shark_reef"
   },
   "dana_lucky_hand": {
-    "label": "First Hand at the Pit",
-    "hint": "Sit down at the blackjack pit at least once.",
+    "label": "First hand at the pit",
+    "hint": "Sit down at a blackjack table and play a hand.",
     "target": 1,
     "giver": "pit_blackjack",
     "category": "tables",
@@ -185,8 +185,8 @@
     "map": "main_resort"
   },
   "bar_crawl": {
-    "label": "Mandalay Bar Crawl",
-    "hint": "Order a drink at three different bars — Betty's, the Skyfall Lounge and the beach club bar are the regulars' picks.",
+    "label": "Mandalay bar crawl",
+    "hint": "Have a drink at three different bars. Betty's, the Skyfall Lounge and the beach club are a good start.",
     "target": 3,
     "giver": "barkeep_betty",
     "category": "amenities",
@@ -196,8 +196,8 @@
     "map": "betty_bar"
   },
   "dealer_meet_and_greet": {
-    "label": "Meet the Pit",
-    "hint": "Meet every dealer working the pits tonight.",
+    "label": "Meet the dealers",
+    "hint": "Say hello to all eight dealers at the casino tables. They change places after you play.",
     "target": 8,
     "giver": "chip_chandler",
     "category": "collection",
@@ -207,8 +207,8 @@
     "map": "main_resort"
   },
   "jackpot_hunt": {
-    "label": "Jackpot Hunt",
-    "hint": "Play eight different slot machines on the floor.",
+    "label": "Jackpot hunt",
+    "hint": "Play eight different slot machines.",
     "target": 8,
     "giver": "spinster_sal",
     "category": "slots",
@@ -218,8 +218,8 @@
     "map": "casino_floor_south"
   },
   "room_vignettes": {
-    "label": "Suite Stories",
-    "hint": "Unlock five in-room vignettes upstairs.",
+    "label": "Suite stories",
+    "hint": "Collect five stories from your room: the TV, the phone, the minibar, the balcony.",
     "target": 5,
     "giver": "clerk_carmen",
     "category": "hotel",
@@ -229,8 +229,8 @@
     "map": "guest_room"
   },
   "pool_vignettes": {
-    "label": "Eleven Acres",
-    "hint": "Trigger four vignettes across the pool complex.",
+    "label": "Eleven acres",
+    "hint": "Catch four moments around the pools: the waves, a hot tub, a cabana, the rave.",
     "target": 4,
     "giver": "lifeguard_lou",
     "category": "pool",
@@ -240,8 +240,8 @@
     "map": "mandalay_beach"
   },
   "sky_bridge_haul": {
-    "label": "Sky Bridge Haul",
-    "hint": "Carry six purchases back across the sky bridge.",
+    "label": "Sky bridge haul",
+    "hint": "Buy six things at the Shoppes at Mandalay Place.",
     "target": 6,
     "giver": "shop_clerk",
     "category": "amenities",
@@ -251,7 +251,7 @@
     "map": "mandalay_place"
   },
   "resort_completion": {
-    "label": "Resort Completionist",
+    "label": "See it all",
     "hint": "See and do everything on the resort completion page.",
     "target": 100,
     "giver": "lobby_statue",
@@ -261,8 +261,8 @@
     "rewardChips": 5000
   },
   "egg_hunt": {
-    "label": "The Bay Remembers",
-    "hint": "Find the resort's hidden easter eggs.",
+    "label": "The bay remembers",
+    "hint": "Find ten of the hidden secrets in the resort.",
     "target": 10,
     "giver": "janitor_joe",
     "category": "secrets",

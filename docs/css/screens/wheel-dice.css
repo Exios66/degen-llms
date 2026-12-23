@@ -63,12 +63,13 @@
 }
 @container table (max-width: 560px) {
   .roulette, .craps { gap: 0.4rem; }
-  .roulette .game__top, .craps .game__top { display: grid; grid-template-columns: 1fr auto; gap: 0 0.5rem; }
-  .roulette .game__top > div:first-child, .craps .game__top > div:first-child { grid-row: span 2; }
-  .roulette .game__top .dim, .craps .game__top .dim { font-size: 0.82rem; line-height: 1.3; }
-  .roulette .game__top > .action-bar, .craps .game__top > .action-bar { display: contents; }
-  .roulette .game__top .odds-note, .craps .game__top .odds-note { grid-area: 2 / 2; justify-self: end; min-height: 44px; }
-  .wd-leave.menu-btn { grid-area: 1 / 2; justify-self: end; padding-right: 0.4rem; }
+  .roulette .game__top, .craps .game__top { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 0 0.4rem; }
+  .roulette .game__top > div:first-child, .craps .game__top > div:first-child { display: contents; }
+  .roulette .game__top .dim, .craps .game__top .dim { grid-area: 2 / 1 / auto / -1; font-size: 0.82rem; line-height: 1.3; }
+  .roulette .game__top > .action-bar, .craps .game__top > .action-bar { display: flex; flex-flow: row nowrap; gap: 0.2rem; margin: 0; }
+  .roulette .game__top .odds-note, .craps .game__top .odds-note { min-height: 44px; padding-inline: 0.7rem; font-size: 0.8rem; white-space: nowrap; }
+  .roulette .wd-leave.menu-btn, .craps .wd-leave.menu-btn { width: auto; padding-inline: 0.5rem 0.2rem; white-space: nowrap; }
+  .roulette .wd-leave .num, .craps .wd-leave .num { display: none; }
   .roulette .dealer-spot, .craps .dealer-spot { display: none; }
   .wd-dock { grid-template-columns: 1fr 1fr; gap: 0.3rem 0.5rem; padding-inline: 0.7rem; }
   .terminal-host-mount .wd-dock { bottom: -18px; }
@@ -93,6 +94,9 @@
 .rl-news { min-height: 5.4rem; }
 .rl-news .game__result { min-height: 0; margin: 0.3rem auto 0.2rem; font-size: 1.55rem; }
 .rl-detail { margin: 0 auto; color: var(--sand); font-size: 0.95rem; text-align: center; }
+
+/* A small wheel cannot be read at rest, so the number it landed on is shown beside it. */
+.rl-landed { display: none; }
 
 .rl-recent { display: flex; align-items: center; gap: 0.3rem; min-height: 36px; padding-inline: 16px; overflow: hidden; }
 .rl-recent .odds-note { flex: none; order: 1; margin-left: auto; }
@@ -156,17 +160,22 @@
   .rl-wheel { z-index: 8; transform-origin: 0 0; transition: transform 0.45s var(--ease-out); }
   .is-spinning .rl-wheel { transform: scale(2.04); }
   .rl-recent { padding-inline: 8px; }
+  .rl-landed { display: block; text-align: center; }
+  .rl-landed .rl-pocket { width: 54px; height: 54px; border-radius: 13px; font: 400 1.9rem/1 var(--font-display); }
 }
-@container felt (max-width: 520px) {
-  .rl-info { order: -1; min-height: 3em; margin: 0 auto 0.5rem; }
-  .rl-track { margin-top: 0.9rem; }
-  .rl-grid { aspect-ratio: auto; height: 672px; }
-  .rl-spot { left: calc((var(--rows) - var(--y) - var(--h)) / var(--rows) * 100%); top: calc(var(--x) / var(--cols) * 100%); width: calc(var(--h) / var(--rows) * 100%); height: calc(var(--w) / var(--cols) * 100%); }
-  .rl-chip { left: calc((var(--rows) - var(--y)) / var(--rows) * 100%); top: calc(var(--x) / var(--cols) * 100%); }
-  .rl-spot--low, .rl-spot--high { padding: 0 0 0.9rem; }
-  .rl-spot--green { border-radius: 22px 22px 0 0; }
-  .rl-spot--outside:not(.rl-spot--column1, .rl-spot--column2, .rl-spot--column3) > span { writing-mode: vertical-rl; }
-  .rl-spot--outside.rl-spot--red > span, .rl-spot--outside.rl-spot--black > span { width: 58%; height: 50%; }
+/* A narrow felt stands the layout on end. A phone on its side has the width for it as it is. */
+@media (min-height: 501px) or (max-width: 599px) {
+  @container felt (max-width: 520px) {
+    .rl-info { order: -1; display: grid; align-items: center; min-height: 2.8em; margin: 0 auto 0.4rem; font-size: 0.86rem; line-height: 1.4; }
+    .rl-track { margin-top: 0.9rem; }
+    .rl-grid { aspect-ratio: auto; height: 672px; }
+    .rl-spot { left: calc((var(--rows) - var(--y) - var(--h)) / var(--rows) * 100%); top: calc(var(--x) / var(--cols) * 100%); width: calc(var(--h) / var(--rows) * 100%); height: calc(var(--w) / var(--cols) * 100%); }
+    .rl-chip { left: calc((var(--rows) - var(--y)) / var(--rows) * 100%); top: calc(var(--x) / var(--cols) * 100%); }
+    .rl-spot--low, .rl-spot--high { padding: 0 0 0.9rem; }
+    .rl-spot--green { border-radius: 22px 22px 0 0; }
+    .rl-spot--outside:not(.rl-spot--column1, .rl-spot--column2, .rl-spot--column3) > span { writing-mode: vertical-rl; }
+    .rl-spot--outside.rl-spot--red > span, .rl-spot--outside.rl-spot--black > span { width: 58%; height: 50%; }
+  }
 }
 
 /* ── Craps ──────────────────────────────────────────────────────────────── */
@@ -281,7 +290,12 @@
   .cr-numbers { grid-template-columns: repeat(3, 1fr); }
   .cr-number:nth-child(4) { border-left: 0; }
   .cr-number:nth-child(n + 4) { border-top: 1px solid var(--rule); }
-  .cr-props { grid-template-columns: repeat(2, 1fr); }
+  .cr-props { grid-template-columns: repeat(4, 1fr); }
+  .cr-prop, .cr-prop--wide { align-content: center; grid-template-columns: 1fr; justify-items: center; gap: 0.15rem; min-height: 58px; padding: 0.3rem 0.1rem; text-align: center; }
+  .cr-prop .cr-pair { grid-row: auto; }
+  .cr-prop .cr-spot__name { font-size: 0.78rem; }
+  .cr-prop .cr-spot__pays { font-size: 0.74rem; }
+  .cr-prop .cr-spot__chips { right: 50%; translate: 50% -50%; }
   .cr-spot--come .cr-spot__name, .cr-spot--pass .cr-spot__name { font-size: 1.3rem; }
   .cr-spot { flex-direction: column; }
   .cr-spot--pass { padding-inline: 0.5rem; }
@@ -294,17 +308,58 @@
   .cr-number__name { font-size: 1.3rem; }
   .cr-number__face { padding-left: 0.4rem; }
   .cr-travelled--dont_come { right: 36px; }
-  .cr-foot { display: block; order: -1; margin-bottom: 0.5rem; text-align: center; }
-  .cr-info { min-height: 3em; margin-bottom: 0.4rem; }
+  .cr-foot { display: block; order: -1; min-height: 0; margin-bottom: 0.35rem; text-align: center; }
+  .cr-info { display: grid; align-items: center; min-height: 2.8em; font-size: 0.86rem; line-height: 1.4; }
 }
 @container table (max-width: 560px) {
   .cr-pit { gap: 0.4rem; }
-  .cr-stage { min-height: 138px; }
-  .cr-news { gap: 0.15rem; }
-  .cr-guide p { font-size: 0.88rem; }
+  .cr-stage { min-height: 132px; }
+  /* Room for the longest advice, so the felt keeps its place. The bets it names are ringed on the felt. */
+  .cr-news { align-content: start; gap: 0.15rem; min-height: 5.6rem; }
+  .cr-guide p { margin: 0; font-size: 0.86rem; }
+  .cr-guide__bets { display: none; }
   .cr-state { left: 0.5rem; top: 0.5rem; bottom: auto; padding-right: 0.7rem; font-size: 0.88rem; }
   .cr-state .cr-puck { width: 32px; height: 32px; font-size: 0.62rem; }
   .cr-roll:nth-child(n + 5) { display: none; }
-  .cr-news .game__result { font-size: 1.25rem; text-align: center; }
+  .cr-news .game__result { font-size: 1.15rem; text-align: center; }
   .cr-detail { text-align: center; }
+}
+
+/* ── A phone on its side ────────────────────────────────────────────────── */
+
+@media (max-height: 500px) and (min-width: 600px) {
+  /* The layout fills the screen, and the wheel comes to the front while it turns. */
+  .roulette .rl-room { position: relative; display: flex; flex-direction: column; align-items: stretch; gap: 0.2rem; }
+  .roulette .rl-side { display: contents; }
+  .roulette .rl-wheel { position: absolute; z-index: 8; top: 0; left: 50%; width: var(--room); translate: -50% 0; opacity: 0; visibility: hidden; transition: opacity 0.4s 0.9s, visibility 0s 1.3s; }
+  .roulette.is-spinning .rl-wheel { opacity: 1; visibility: visible; transform: none; transition: opacity 0.3s; }
+  .roulette .rl-news { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: center; gap: 0 0.8rem; min-height: 1.9rem; }
+  .roulette .rl-news .game__result { margin: 0; font-size: 1.2rem; }
+  .roulette .rl-detail { margin: 0; font-size: 0.84rem; }
+  .roulette .rl-recent { order: 1; }
+  .roulette .rl-felt.game__felt { margin: 8px; padding: 0.5rem 0.6rem 0.4rem; }
+  .roulette .rl-info { margin: 0.35rem auto 0.3rem; font-size: 0.84rem; }
+
+  .craps .cr-pit { grid-template-columns: 0.8fr 1fr; gap: 0.7rem; margin-bottom: 0.5rem; }
+  .craps .cr-stage { min-height: 112px; }
+  .craps .cr-state { left: 0.4rem; top: 0.4rem; bottom: auto; padding: 0.15rem 0.7rem 0.15rem 0.2rem; font-size: 0.8rem; }
+  .craps .cr-state .cr-puck { width: 28px; height: 28px; font-size: 0.56rem; }
+  .craps .cr-past { top: auto; bottom: 0.4rem; right: 0.4rem; }
+  .craps .cr-roll:nth-child(n + 4) { display: none; }
+  .craps .cr-news .game__result { font-size: 1.1rem; }
+  .craps .cr-guide p { margin: 0; font-size: 0.8rem; line-height: 1.35; }
+  .craps .cr-detail { font-size: 0.82rem; }
+  .craps .cr-guide__bets { display: none; }
+  .craps .cr-felt.game__felt { margin: 8px; padding: 0.4rem 0.5rem; }
+  .craps .cr-lines { grid-template-columns: repeat(12, 1fr); }
+  .craps .cr-lines > .cr-spot--pass, .craps .cr-lines > .cr-spot--dont { grid-column: span 4; }
+  .craps .cr-lines > .cr-spot--odds { grid-column: span 2; padding-inline: 0.4rem; }
+  .craps .cr-lines > [data-spot="come"], .craps .cr-lines > [data-spot="dont_come"] { grid-column: span 6; }
+  .craps .cr-lines > .cr-spot--field { flex-direction: row; }
+  .craps .cr-lines .cr-spot--odds .cr-spot__name { font-size: 0.88rem; white-space: nowrap; }
+  .craps .cr-numbers { grid-template-columns: repeat(6, 1fr); }
+  .craps .cr-number:nth-child(4) { border-left: 1px solid var(--rule); }
+  .craps .cr-number:nth-child(n + 4) { border-top: 0; }
+  .craps .cr-foot { min-height: 0; }
+  .craps .cr-info { min-height: 1.5em; margin: 0 0 0.3rem; font-size: 0.84rem; }
 }

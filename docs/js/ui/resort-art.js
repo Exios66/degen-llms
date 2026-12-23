@@ -1,4 +1,5 @@
 /** Drawn interiors of the hotel: the front desk, the way up, your room and its screens. */
+import { VEGAS_TIMEZONE } from "../vegas-time.js";
 import { circle, fade, glow, group, line, oval, path, rect, svg, times, words } from "./draw.js";
 
 /** Sky, skyline and lamplight for dawn, midday, dusk and night. */
@@ -42,6 +43,12 @@ function palm(x, y, s = 1) {
   return `<g transform="translate(${x} ${y}) scale(${s})">${path("M-20 0h40l-6 52h-28Z", "#a8672f")}${rect(-23, -6, 46, 10, "#c98a45", 3)}<g transform="translate(0 -8)">${[-165, -138, -112, -88, -62, -36, -12].map((a, i) => leaf(a, 72 + (i % 3) * 14)).join("")}</g></g>`;
 }
 
+/** Hour and minute on the wall in another city. */
+function cityTime(timeZone) {
+  const parts = new Intl.DateTimeFormat("en-GB", { timeZone, hour: "numeric", minute: "numeric" }).formatToParts(new Date());
+  return ["hour", "minute"].map((type) => Number(parts.find((part) => part.type === type).value));
+}
+
 /** Behind the clerk: panelling, key rack, clocks. The counter is a separate layer. */
 export function frontDeskBack(phase) {
   const mood = SKIES[phase] ?? SKIES[2];
@@ -50,14 +57,18 @@ export function frontDeskBack(phase) {
     const y = 96 + Math.floor(i / 10) * 47;
     return rect(x, y, 40, 40, "#24121f", 4) + ((i * 7) % 3 ? circle(x + 20, y + 14, 5, "none", 'stroke="#e2ac4a" stroke-width="2.5"') + rect(x + 18.5, y + 19, 3, 13, "#e2ac4a") : rect(x + 9, y + 9, 22, 24, "#e9d9bd", 2, 'transform="rotate(-6 ' + (x + 20) + " " + (y + 20) + ')"'));
   });
-  const clock = (x, name, hour) => circle(x, 172, 40, "#c08a35") + circle(x, 172, 34, "#fff3da")
-    + line(`M${x} 172l${(Math.sin(hour) * 19).toFixed(1)} ${(-Math.cos(hour) * 19).toFixed(1)}`, "#2a1520", 4) + line(`M${x} 172v-26`, "#2a1520", 2.5) + words(x, 240, name, 19, "#ffd98a");
+  const hand = (x, turn, length, width) => line(`M${x} 172l${(Math.sin(turn) * length).toFixed(1)} ${(-Math.cos(turn) * length).toFixed(1)}`, "#2a1520", width);
+  const clock = (x, name, zone) => {
+    const [hour, minute] = cityTime(zone);
+    return circle(x, 172, 40, "#c08a35") + circle(x, 172, 34, "#fff3da") + times(12, (i) => `<path d="M${x} 141.500v${i % 3 ? 3 : 6}" stroke="#a06e23" stroke-width="2" transform="rotate(${i * 30} ${x} 172)"/>`)
+      + hand(x, (hour + minute / 60) * Math.PI / 6, 17, 4.5) + hand(x, minute * Math.PI / 30, 26, 2.8) + circle(x, 172, 3, "#2a1520") + words(x, 240, name, 19, "#ffd98a");
+  };
   return svg(1200, 520, fade("fd-wall", mood.wall, mood.wallLow) + glow("fd-lamp", "#ffcf87", 0.6) + fade("fd-wood", "#6d3b22", "#3b1c14"),
     rect(0, 0, 1200, 520, "url(#fd-wall)")
     + times(9, (i) => rect(20 + i * 134, 40, 112, 400, "#000", 6, 'opacity=".13"'))
     + rect(340, 62, 520, 246, "url(#fd-wood)", 10) + rect(340, 62, 520, 10, "#c08a35", 5) + keys
-    + clock(120, "Las Vegas", 1 + phase * 1.5) + clock(236, "Macau", 4.5 + phase * 1.5)
-    + clock(964, "London", 3 + phase * 1.5) + clock(1080, "Paris", 3.5 + phase * 1.5)
+    + clock(120, "Las Vegas", VEGAS_TIMEZONE) + clock(236, "Macau", "Asia/Macau")
+    + clock(964, "London", "Europe/London") + clock(1080, "Paris", "Europe/Paris")
     + lamp(300, 330, "fd-lamp", 190) + lamp(900, 330, "fd-lamp", 190)
     + palm(64, 410, 1.5) + palm(1140, 410, 1.5));
 }

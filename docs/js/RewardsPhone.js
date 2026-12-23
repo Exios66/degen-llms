@@ -1,4 +1,4 @@
-/** The members' club phone: status, comps, offers, your room, and everyone you have met. Used by the casino and the pixel resort. */
+/** The members' club phone: status, comps, offers, your room, and everyone you have met. Used in the casino and on the walk. */
 import { RewardsTracker, tierForWagered } from "./rewards.js";
 import { upgradeRoom, extendStay } from "./hotel.js";
 import { endCall, formatMessageTime, getPhoneSettings, markThreadRead, onIntoxicationChange, phoneUnreadCount, syncContactIntros } from "./phone-contacts.js";
@@ -141,8 +141,13 @@ export class RewardsPhone {
 
   /** A contact's portrait. Each is painted once, then moved from screen to screen. */
   face(contact) {
-    if (!this._faces.has(contact.id)) this._faces.set(contact.id, contactFace(contact, contact.resolveName(this.session)));
+    if (!this._faces.has(contact.id)) this._faces.set(contact.id, contactFace(contact));
     return this._faces.get(contact.id);
+  }
+
+  /** Where Back leads. A call to a stranger has no thread to go back to. */
+  _parent() {
+    return this._screen === "call" && !this._threadContactId ? "connect" : PARENT[this._screen];
   }
 
   /** Move to another screen, hanging up if that leaves a call. */
@@ -255,7 +260,7 @@ export class RewardsPhone {
     const tier = tierForWagered(this.tracker.ensureRewards().lifetimeWagered);
     const screen = SCREENS[this._screen];
     const { title, content, atEnd = false } = screen(this);
-    const parent = PARENT[this._screen];
+    const parent = this._parent();
     this._lcd.className = `rewards-lcd rewards-tier-${tier.id} rewards-screen-${this._screen}`;
     this._clock.textContent = formatMessageTime(new Date());
     this._title.textContent = title;
@@ -282,7 +287,7 @@ export class RewardsPhone {
     if (e.key === "Escape") {
       e.preventDefault();
       e.stopPropagation();
-      const parent = PARENT[this._screen];
+      const parent = this._parent();
       if (parent) this._go(parent); else this.close();
       return;
     }

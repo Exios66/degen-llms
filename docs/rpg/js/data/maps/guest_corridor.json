@@ -123,7 +123,7 @@
       "to": "guest_room",
       "toX": 15,
       "toY": 26,
-      "message": "Room 24-118 — key card.",
+      "message": "Your key card works.",
       "requiresRoomKey": true
     },
     {
@@ -140,7 +140,7 @@
       "to": "delano_wing",
       "toX": 15,
       "toY": 3,
-      "message": "Sky bridge to the suite wing — Delano."
+      "message": "Across the bridge to the Delano."
     }
   ]
 }

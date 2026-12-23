@@ -106,6 +106,8 @@ export function totalWageredFromWallet(wallet) {
   return wallet?.totalWagered ?? 0;
 }
 
+let keptNotes = 0;
+
 /**
  * Track MGM Rewards tier progress and notifications for a PlayerSession.
  */
@@ -248,6 +250,11 @@ export class RewardsTracker {
     rewards.notifications.unshift(note);
     this.onNotify?.(note);
     return { ok: true, effectNote };
+  }
+
+  /** Keep something the guest has just read on screen, without a toast or a badge. */
+  keepNote(title, body) {
+    this.ensureRewards().notifications.unshift({ id: `note_${Date.now()}_${keptNotes += 1}`, title, body, read: true, timestamp: nowIso() });
   }
 
   pushNotification(title, body, id = null) {

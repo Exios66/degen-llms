@@ -147,7 +147,7 @@ export function buildRacingRenderers(ctx) {
           },
         }),
         custom ? el("button", { type: "button", className: "btn", textContent: "Go back to the house names", onclick: () => save(null, "The house names are back.") }) : null,
-        el("button", { type: "button", className: "menu-btn back wd-leave", innerHTML: '<span class="num">0)</span> Back', onclick: () => goBack() }),
+        el("button", { type: "button", className: "menu-btn back wd-leave", innerHTML: '<span class="num">0</span> Back', onclick: () => goBack() }),
       ]),
     ]);
   }

@@ -14,6 +14,7 @@ export const HOSTED_ENCOUNTERS = {
   restaurant_border_grill: { view: "hotel-dining", activityId: "dining", title: "Border Grill", venueId: "border_grill" },
   restaurant_stripsteak: { view: "hotel-dining", activityId: "dining", title: "Stripsteak", venueId: "stripsteak" },
   hotel_room: { view: "hotel-room", activityId: "hotel", title: "Your room" },
+  hotel_minibar: { view: "hotel-room-minibar", activityId: "hotel", title: "Minibar" },
   hotel_hallway: { view: "hotel-hallway", activityId: "hotel", title: "Guest Floor" },
   guest_directory: { view: "hotel-guest-directory", title: "Guest Directory" },
 
@@ -70,7 +71,7 @@ export const HOSTED_ENCOUNTERS = {
   // ── Gated venues ─────────────────────────────────────────────────────────
   high_limit_salon: { view: "high-limit-salon", title: "High Limit Salon" },
   foundation_room_lounge: { view: "foundation-room", title: "Foundation Room" },
-  gentlemans_club: { view: "gentlemans-club", activityId: "gentlemans_club", title: "Gentleman's Club" },
+  gentlemans_club: { view: "gentlemans-club", activityId: "gentlemans_club", title: "The Velvet Ledger" },
 };
 
 /** Prime host runtime state an entry view depends on (e.g. the chosen machine). */

@@ -1,59 +1,72 @@
 # Resort Dining
 
-Interactive restaurant overlays at **Aureole**, **Border Grill**, and **Stripsteak** — order food and drinks, manage fullness and composure, and risk unexpected encounters as the pours add up.
+Three restaurants, one stomach. Order course by course, decide how fast to eat, and see who stops by your table as the drinks add up.
 
-Available in the **web terminal** (fullscreen overlay), **CLI**, and **pixel RPG** (hosted dining encounters).
+You can eat in the casino, in the resort walk and in the Python CLI.
 
-## How to enter
+## The restaurants
 
-| Surface | Path |
-|---------|------|
-| Web / CLI hotel | Front desk → **Resort dining** |
-| Web / CLI casino floor | Casino Floor → **Resort dining** |
-| Pixel RPG | Minibar / dining NPCs (`hotel_dining`, `restaurant_*`) |
+| Restaurant | Chef | Food | Menu prices |
+|------------|------|------|-------------|
+| **Aureole** | Charlie Palmer | American fine dining, with a wine tower | $28 to $185 |
+| **Border Grill** | Mary Sue Milliken and Susan Feniger | Modern Mexican | $16 to $55 |
+| **Stripsteak** | Michael Mina | Steakhouse | $16 to $145 |
 
-Extreme intoxication (level ≥ 85) cuts you off at the door — Betty will roast you by text instead.
+## How to get a table
 
-## Capacity minigame
+| Version | Way in |
+|---------|--------|
+| **The casino** | Lobby, then **Shops and Dining**, or the hotel lobby, or Carmen at the front desk |
+| **The resort walk** | Order at a coffee bar or food stand, or ask Carmen in the Tower Elevator Lobby |
+| **The Python CLI** | **Casino Floor**, or the front desk, then **Resort dining** |
 
-Each sitting tracks:
+Arrive too drunk, at 85 or more out of 100, and the host turns you away.
 
-- **Fullness** (0–100) — rises with every course
-- **Composure** (0–100) — drops when you rush or chase shots
-- **Drinks this sitting** — raises encounter odds
-- **Score** — prestige dishes + bold pacing + encounter flair
+## The meal
 
-### Pacing
+The screen keeps track of four things:
 
-| Pace | Effect |
-|------|--------|
-| **Pace yourself** | Less fullness, small composure gain |
-| **Clean the plate** | Full satiation, more score, slight composure hit |
-| **Chase with shots** | Less food fill, extra drink + intox, composure drop |
+- **Fullness**, from 0 to 100. Every course adds to it.
+- **Composure**, which starts at 80. Rushing and drinking wear it down.
+- **Table score**. Better dishes and bolder eating raise it. Each restaurant remembers your best.
+- **The bill**.
 
-Bust by hitting full fullness or zero composure → food coma flag (next hotel hallway choice zigzags once) and settle the tab.
+You also choose how to eat:
 
-## Drink-scaled encounters
+| Pace | What it does |
+|------|--------------|
+| **Take your time** | Fills you up less, and you gain a little composure |
+| **Clear the plate** | Fills you up fully for more score, and costs a little composure |
+| **With a chaser** | Fills you up least, adds a strong drink and some score, and costs the most composure |
 
-Encounter chance starts low and climbs with drinks this sitting plus global intoxication. Categories:
+If you reach full, or run out of composure, the meal is over and the bill arrives. You also leave in a food coma. That means one wrong turn on the way to your room, or a head start on fullness at your next meal, whichever comes first.
 
-- **Strangers** — crypto bros, wedding crashers, lost tourists, rival high rollers
-- **Escorts / call-girl gags** — champagne upsells, pit-boss-in-disguise, consent-forward dismiss options
-- **Celebrities** — fry theft, absurd cameos, napkin autographs
-- **Staff** — wine angels, whale hosts, kitchen gossip
+Otherwise, ask for the bill when you are ready. In the casino and the walk you choose the tip, from nothing to 25%. The Python CLI tips 18%.
 
-Outcomes can grant chips, eggs, composure, or more pours. Tone stays satirical and opt-in — you can always decline.
+## Company at the table
 
-## Persistence
+After each order somebody may come over. The chance is small when you are sober. It climbs with every drink, to 78% at most.
 
-`session.dining` stores visits, lifetime courses/drinks, per-venue high scores, encounter history, and dining eggs. Eggs also count toward **resort completion**.
+There are 12 possible visitors: strangers, a rival from the salon, celebrities, staff, and somebody selling a timeshare. Each gives you a choice. You might gain chips, score or composure, or be handed another drink. You can always turn them down, and nobody visits twice in one meal.
 
-## Wallet
+Some visits leave you with a story. Stories count towards [seeing the whole resort](Resort-Hotel#seeing-the-whole-resort).
 
-Orders and tips debit the unified chip wallet under activity `dining`. Comps and encounter tips can credit chips back.
+## Paying
+
+Food, drinks and tips come from your chips. A dining course from [MGM Rewards](MGM-Rewards) pays for one food dish.
+
+## For developers
+
+| Path | What it holds |
+|------|---------------|
+| `docs/js/dining.js` | Menus, rules and visitors in the browser |
+| `docs/js/DiningOverlay.js` | The restaurant screen |
+| `mandalay_bay/dining.py` | The same rules in Python |
+| `mandalay_bay/dining_experience.py` | The restaurant in the CLI |
+
+A save keeps visits, courses, best scores, past visitors and stories under `dining` in the browser.
 
 ## See also
 
-- [[Casino-Offerings|Casino Offerings]]
-- [[Resort-Hotel|Resort Hotel]]
-- [[Casino Floor amenities|Casino-Offerings#beyond-the-pits]] (bars & intoxication)
+- [Resort Hotel](Resort-Hotel)
+- [Casino Offerings](Casino-Offerings): the bars, the shops and everything else

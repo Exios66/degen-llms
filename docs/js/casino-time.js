@@ -1,6 +1,3 @@
-/** Must stay in sync with world-cycle.js — 2 hours real time = 1 in-game day. */
-const MS_PER_GAME_DAY = 2 * 60 * 60 * 1000;
-
 /** @type {number | null} */
 let casinoClockStart = null;
 
@@ -26,50 +23,9 @@ export function flushCasinoTime(session) {
   casinoClockStart = Date.now();
 }
 
-/** Real-world active play time as a 24-hour duration (HH:MM:SS). */
-export function formatPlayTimeReal(ms) {
-  if (!ms || ms <= 0) return "00:00:00";
-  const totalSec = Math.floor(ms / 1000);
-  const h = Math.floor(totalSec / 3600);
-  const m = Math.floor((totalSec % 3600) / 60);
-  const s = totalSec % 60;
-  return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
-}
-
-/** In-game casino time using the same scale as the resort day/night cycle. */
-export function formatCasinoTimeInGame(ms) {
-  if (!ms || ms <= 0) return "0m in the casino";
-
-  const totalGameMinutes = (ms / MS_PER_GAME_DAY) * 24 * 60;
-  const days = Math.floor(totalGameMinutes / (24 * 60));
-  const hours = Math.floor((totalGameMinutes % (24 * 60)) / 60);
-  const minutes = Math.floor(totalGameMinutes % 60);
-
-  if (days > 0) {
-    if (hours > 0) return `${days}d ${hours}h in the casino`;
-    if (minutes > 0) return `${days}d ${minutes}m in the casino`;
-    return `${days}d in the casino`;
-  }
-  if (hours > 0) {
-    if (minutes > 0) return `${hours}h ${minutes}m in the casino`;
-    return `${hours}h in the casino`;
-  }
-  return `${minutes}m in the casino`;
-}
-
-/** Compact save-slot line: real play time + in-game casino time. */
+/** Time spent playing a save, in the words its card uses. */
 export function formatSaveSlotPlayTimes(ms) {
-  return `${formatPlayTimeReal(ms)} played · ${formatCasinoTimeInGame(ms)}`;
-}
-
-export function formatPlayTimeLabel(ms) {
-  return `Play time: ${formatPlayTimeReal(ms)}`;
-}
-
-export function formatCasinoTimeLabel(ms) {
-  return `Casino time: ${formatCasinoTimeInGame(ms)}`;
-}
-
-export function formatPlayTimeSummary(ms) {
-  return `${formatPlayTimeLabel(ms)} · ${formatCasinoTimeLabel(ms)}`;
+  const minutes = Math.floor((ms || 0) / 60_000);
+  if (minutes < 1) return "Just started";
+  return minutes < 60 ? `${minutes} min played` : `${Math.floor(minutes / 60)} h ${minutes % 60} min played`;
 }

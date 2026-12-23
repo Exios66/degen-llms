@@ -17,7 +17,7 @@ export function buildStripLimoRenderers(ctx) {
 
   function menuBtn(number, label, note, onclick, className = "") {
     return el("li", {}, [el("button", { type: "button", className: `menu-btn ${className}`.trim(), onclick }, [
-      el("span", { className: "num", textContent: `${number})` }),
+      el("span", { className: "num", textContent: `${number}` }),
       el("span", { className: "choice__label", textContent: label }),
       note ? el("span", { className: "choice__note", textContent: note }) : null,
     ])]);
@@ -103,7 +103,7 @@ export function buildStripLimoRenderers(ctx) {
     const extras = [dest.signature?.name, dest.exclusiveSlotIds.length ? `${dest.exclusiveSlotIds.length} slots found nowhere else` : null].filter(Boolean).join(". ");
     return el("li", {}, [el("button", { type: "button", className: `menu-btn strip-dest-card strip-dest-card--${dest.id}`, disabled: short, onclick: () => ride(dest) }, [
       el("span", { className: "strip-dest-art", innerHTML: placeArt(dest.id) }),
-      el("span", { className: "num", textContent: `${i + 1})` }),
+      el("span", { className: "num", textContent: `${i + 1}` }),
       el("span", { className: "strip-dest-name", textContent: dest.limoLabel }),
       el("span", { className: "strip-dest-tag", textContent: dest.tagline }),
       extras ? el("span", { className: "strip-dest-extra", textContent: extras }) : null,

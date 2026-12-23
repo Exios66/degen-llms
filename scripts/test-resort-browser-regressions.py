@@ -143,7 +143,7 @@ def main():
             go(view)
             wide = page.evaluate('document.documentElement.scrollWidth - innerWidth')
             assert wide <= 0, f'{view} is {wide}px too wide for a phone'
-            assert page.locator('.menu-btn .num', has_text='0)').count(), f'{view} has no way back'
+            assert page.locator('.menu-btn .num', has_text=re.compile(r'^0$')).count(), f'{view} has no way back'
             assert len(text()) > 40, view
         go('cashier')
         box = page.locator('.cage-window .btn.primary').bounding_box()

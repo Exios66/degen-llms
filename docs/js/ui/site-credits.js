@@ -1,5 +1,5 @@
 /**
- * Project credits strip (save library, lobby, farewell):
+ * Project credits strip (save library, lobby):
  * where the source lives, the resort walk, and the parody disclaimer.
  */
 
@@ -10,9 +10,9 @@ export const PARODY_DISCLAIMER =
 
 /**
  * @param {(tag: string, attrs?: object, children?: any[]) => HTMLElement} el
- * @param {{ onGuide?: () => void, rpgHref?: string }} [opts]
+ * @param {{ rpgHref?: string }} [opts]
  */
-export function siteCredits(el, { onGuide = null, rpgHref = "./rpg/" } = {}) {
+export function siteCredits(el, { rpgHref = "./rpg/" } = {}) {
   const links = [
     el("a", { className: "site-credits-link", href: rpgHref, textContent: "Walk the resort in 3D" }),
     el("a", {
@@ -23,14 +23,6 @@ export function siteCredits(el, { onGuide = null, rpgHref = "./rpg/" } = {}) {
       textContent: "Source on GitHub",
     }),
   ];
-  if (onGuide) {
-    links.push(el("button", {
-      type: "button",
-      className: "site-credits-link site-credits-link--button",
-      textContent: "Casino Guide",
-      onclick: onGuide,
-    }));
-  }
   return el("footer", { className: "site-credits" }, [
     el("nav", { className: "site-credits-links", "aria-label": "Project links" }, links),
     el("p", { className: "site-credits-disclaimer", textContent: PARODY_DISCLAIMER }),

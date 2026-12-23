@@ -121,16 +121,33 @@ const TABS = { options: ["Options", optionsPanel], achievements: ["Achievements"
  */
 export function openSystemMenu({ tab = "options", actions = [] } = {}) {
   if (document.querySelector(".system-menu")) return null;
-  const body = el("div", { role: "tabpanel" });
+  const body = el("div", { role: "tabpanel", id: "system-panel" });
   const tabs = el("div", { className: "tabs", role: "tablist" });
   const show = (id) => {
     body.replaceChildren(...TABS[id][1]());
-    for (const button of tabs.children) button.setAttribute("aria-selected", String(button.dataset.tab === id));
+    for (const button of tabs.children) {
+      const on = button.dataset.tab === id;
+      button.setAttribute("aria-selected", String(on));
+      button.tabIndex = on ? 0 : -1;
+    }
+    body.setAttribute("aria-labelledby", `system-tab-${id}`);
     body.parentElement?.scrollTo?.(0, 0);
   };
   for (const [id, [label]] of Object.entries(TABS)) {
-    tabs.appendChild(el("button", { type: "button", role: "tab", "data-tab": id, textContent: label, onclick: () => { sfx("click"); show(id); } }));
+    tabs.appendChild(el("button", {
+      type: "button", role: "tab", id: `system-tab-${id}`, "aria-controls": "system-panel", "data-tab": id, textContent: label,
+      onclick: () => { sfx("click"); show(id); },
+    }));
   }
+  tabs.addEventListener("keydown", (e) => {
+    const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
+    if (!step) return;
+    const all = [...tabs.children];
+    const next = all[(all.indexOf(document.activeElement) + step + all.length) % all.length];
+    e.preventDefault();
+    next.focus();
+    next.click();
+  });
   const dialog = openModal({
     title: "The Mandalay Bay",
     className: "system-menu",
@@ -140,5 +157,6 @@ export function openSystemMenu({ tab = "options", actions = [] } = {}) {
     })),
   });
   show(tab);
+  tabs.querySelector("[aria-selected=true]").focus();
   return dialog;
 }

@@ -1,16 +1,12 @@
 import { teardownHostedView } from "./activity-teardown.js";
 import {
-  FLOOR_ORDER, saveSlot, loadSlot, createGuestSession, PlayerSession,
+  CASINO_NAME, FLOOR_ORDER, saveSlot, loadSlot, createGuestSession, PlayerSession,
 } from "./core.js";
 import { startCasinoClock, stopCasinoClock } from "./casino-time.js";
 import { parseLaunchChips } from "./chip-limits.js";
 import { onActivityVisit, syncContactIntros, onSessionSwing } from "./phone-contacts.js";
 import { applyIntoxicationEffects } from "./intoxication-effects.js";
 import { maybePitBossTopUp } from "./rewards-perks.js";
-
-window.addEventListener("mandalay:intoxication-settled", () => {
-  persist();
-});
 import { SportsbookState } from "./sportsbook.js";
 import { TradingDeskState } from "./tradingDesk.js";
 import { Action } from "./blackjack/game.js";
@@ -54,7 +50,7 @@ import { onAchievement, track } from "./achievements.js";
 import { applySettings } from "./settings.js";
 import { armSound, sfx } from "./sound.js";
 
-const META_VIEWS = new Set(["title-intro", "save-picker", "save-create", "save-delete", "farewell", "casino-guide"]);
+const META_VIEWS = new Set(["title-intro", "save-picker", "save-create", "save-delete", "casino-guide"]);
 
 /** A bare `?view=` link (no guest/slot) waits here until a visit starts. */
 let pendingDeepView = null;
@@ -82,7 +78,7 @@ const runtime = createRuntime({
   tradingDesk: new TradingDeskState(),
 });
 
-/** Context handed to every shared renderer factory (terminal flavor). */
+/** Context handed to every shared renderer factory. */
 const ctx = {
   get session() { return session; },
   set session(next) { session = next; },
@@ -132,7 +128,6 @@ const views = createViewStack({
 const viewStack = views.stack;
 const { pushView, popView, goBack, navigateTo, popToView } = views;
 Object.assign(ctx, { pushView, popView, goBack, navigateTo, popToView, viewStack });
-
 
 function isInCasinoView() {
   return viewStack.some((v) => !META_VIEWS.has(v.name));
@@ -378,7 +373,8 @@ function enterCasino(nextSession) {
   if (deepView) applyDeepView(deepView);
 }
 
-function returnToSavePicker() {
+/** End the visit and go back to the title, or on to the save library to pick another. */
+function returnToSavePicker({ library = true } = {}) {
   teardownHostedView(ctx, viewStack.at(-1)?.name, { clearSlotsSpinTimers });
   clearSlotsSpinTimers();
   runtime.marketTicker?.stop?.();
@@ -398,7 +394,7 @@ function returnToSavePicker() {
   runtime.blackjackGame = null;
   runtime.holdem = null;
   session = new PlayerSession();
-  views.reset([{ name: "title-intro", data: {} }, { name: "save-picker", data: {} }]);
+  views.reset([{ name: "title-intro", data: {} }, ...(library ? [{ name: "save-picker", data: {} }] : [])]);
   clearStatus();
   render();
 }
@@ -457,7 +453,7 @@ let backGuard = false;
 function captureAppFocus() {
   const active = document.activeElement;
   if (!(active instanceof HTMLElement) || !app.contains(active) || active.tagName !== "BUTTON") return null;
-  return { view: viewStack.at(-1), index: [...app.querySelectorAll("button")].indexOf(active), label: active.textContent };
+  return { view: shownView, index: [...app.querySelectorAll("button")].indexOf(active), label: active.textContent };
 }
 
 function restoreAppFocus(prev) {
@@ -465,6 +461,7 @@ function restoreAppFocus(prev) {
   const buttons = [...app.querySelectorAll("button")].filter((b) => !b.disabled);
   const same = prev.view === viewStack.at(-1);
   const target = (same && (buttons.find((b) => b.textContent === prev.label) ?? buttons[prev.index]))
+    || app.querySelector("[data-first-focus]")
     || app.querySelector(".menu-btn:not([disabled])")
     || buttons[0];
   target?.focus({ preventScroll: true });
@@ -492,12 +489,19 @@ function render() {
     window.scrollTo(0, current.scrollY ?? 0);
     shownView = current;
     setPlace(current.name, current.data);
+    nameTheTab(current);
   }
   hud.show(isInCasinoView());
   if (isInCasinoView()) hud.sync(session);
   for (const overlay of [diningOverlay, barOverlay, poolOverlay, arcadeOverlay, balconySmokeOverlay]) overlay?.setSession(session);
   armBackButton();
   window.__casinoReady = true;
+}
+
+/** The browser tab, history and screen readers read the screen's own heading. */
+function nameTheTab(view) {
+  const heading = view.name === "title-intro" ? null : app.querySelector("h1")?.textContent.trim();
+  document.title = heading && heading !== CASINO_NAME ? `${heading} | ${CASINO_NAME}` : `${CASINO_NAME} | A Las Vegas resort game`;
 }
 
 /** The browser's Back button steps back one screen instead of leaving the site. */
@@ -550,11 +554,7 @@ function applyDeepView(deepView) {
   const poolZone = POOL_LAUNCH_ZONES[deepView];
   if (poolZone) {
     if (openPoolComplexVisual(poolZone, { returnView: "hotel-lobby" })) return;
-    if (RENDERERS[deepView]) {
-      pushView(deepView, deepView === "floor"
-        ? { floor: FLOOR_ORDER.includes(params.get("floor") ?? "") ? params.get("floor") : FLOOR_ORDER[0] }
-        : {});
-    }
+    if (RENDERERS[deepView]) pushView(deepView);
     return;
   }
   if (!RENDERERS[deepView]) {
@@ -630,11 +630,10 @@ window.addEventListener("beforeunload", () => {
   if (session.slotId != null) persist();
 });
 
-if (!applyLaunchParams()) {
-  loadBundledHorseNames().finally(() => render());
-} else {
-  loadBundledHorseNames();
-}
+window.addEventListener("mandalay:intoxication-settled", persist);
+
+if (!applyLaunchParams()) render();
+loadBundledHorseNames();
 
 const OVERLAY_ROOT_IDS = ["arcade-overlay", "dining-overlay", "bar-overlay", "pool-overlay", "balcony-smoke-overlay"];
 
@@ -644,8 +643,7 @@ function overlayOwnsKeys() {
   return OVERLAY_ROOT_IDS.some((id) => document.getElementById(id)?.getAttribute("aria-hidden") === "false");
 }
 
-/** Visible numbered menu option in #app whose label starts with `${digit})`. */
-/** Number keys drive the numbered terminal menus: 1–9 pick, 0 / Esc go back. */
+/** Number keys press the numbered choices: 1 to 9 pick, 0 and Esc go back. */
 function handleMenuKey(e) {
   if (!/^[0-9]$/.test(e.key) && e.key !== "Escape") return false;
   if (overlayOwnsKeys()) return false;

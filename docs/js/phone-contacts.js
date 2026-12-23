@@ -93,6 +93,7 @@ const EXTRA_CONTACTS = [
   {
     id: "pete_bookie",
     label: "Pete the Bookie",
+    cast: "pete_bookie",
     unlock: (s) => visits(s, "sportsbook") > 0 || phoneCalls(s).includes("bookie"),
     resolveName: () => "Pete the Bookie",
     resolveRole: () => "Behind the sports book",
@@ -100,6 +101,7 @@ const EXTRA_CONTACTS = [
   {
     id: "attorney_brief",
     label: "Harvey Brief, Esq.",
+    cast: "attorney_brief",
     unlock: (s) => tierIdx(s) >= 2 || (s.wallet?.netSession ?? 0) < -750,
     resolveName: () => "Harvey Brief, Esq.",
     resolveRole: () => "Your lawyer, sort of",
@@ -115,9 +117,10 @@ const EXTRA_CONTACTS = [
   {
     id: "rideshare_driver",
     label: "Strip rides",
+    cast: "rideshare_driver",
     unlock: () => true,
     resolveName: () => "Strip rides",
-    resolveRole: () => "Cars up and down the Strip",
+    resolveRole: () => "Dez and the cars",
   },
 ];
 
@@ -141,28 +144,22 @@ const NPC_UNLOCK = {
 const FLOOR_ROLES = { chip_chandler: "Knows every pit", barkeep_betty: "Betty's Bar", pavilion_paula: "At the paddock", tourist_tina: "Lost, as usual" };
 
 const STATIC_INTROS = {
-  chip_chandler: "Chip Chandler here. Save my number. I rotate intel on every pit shift. Text PIT for tonight's lineup.",
-  steve_harvey: "Steve Harvey. Survey says… you sat at my table! Text SURVEY anytime. Family Feud reruns don't pay rent.",
-  meryl_screech: "Meryl Screech. The felt remembers. Text OSCAR if you want table-side drama tips.",
-  judi_bench: "Judi Bench, Hold'em pit. Text ALL IN only when you mean it. I fold on bad jokes.",
-  jennifer_lawless: "Jennifer Lawless on duty. Text me before you trip. I get it, literally.",
-  sofia_volume: "Sofia Volume. ¡Dale! Roulette table energy in your pocket.",
-  octavia_spectacular: "Octavia Spectacular, honey. Sweetheart line open, text PEP for sugar-coated truth.",
-  nicole_widechart: "Nicole Widechart. The chips whisper. I translate. Text when composed.",
-  barkeep_betty: "Betty's Bar. Comp drinks flow through tier status. Text COMP and I'll check the pour.",
-  pavilion_paula: "Paula at the paddock. Text ODDS for my long-shot of the day. No guarantees, this IS racing.",
-  tourist_tina: "Tina!! OMG hi!! Text LOST if you need directions. I get lost hourly so I'm qualified.",
-  clerk_carmen: "Carmen, front desk. Your conf is in the system somewhere. Text CONF if the elevator gaslights you again.",
-  attorney_brief: "Harvey Brief, Esq. You've been added to my billable contacts. Text OBJECTION for legal theater. (Not actual legal advice.)",
-  host_representative: "Alexandra Vale, MGM Host Services. Platinum welcome. Text COMPAINT (yes, one P) and I'll escalate with a smile.",
-  pete_bookie: "Pete here. Off-the-record line. Text LOCK for my 'lock of the day.' Lock not guaranteed. Neither is tomorrow.",
-  rideshare_driver: "Uber / Lyft Strip desk. Black car or pink pin, we get you to Luxor, Excalibur, Bellagio, or Circa. Call to unlock dispatch.",
+  chip_chandler: "Welcome! Chip Chandler here, I look after the floor. Text me if you want to know who is dealing, or if you are lost. Everybody gets lost.",
+  barkeep_betty: "It's Betty, from the bar by the slots. First drink is on me. Text me when your feet hurt.",
+  pavilion_paula: "Paula, from the paddock. You were kind to the gray one, so you get my number. Text me on race days.",
+  tourist_tina: "Hi! It's Tina! We met by the plant! Or near it! Text me if you find the pool!",
+  clerk_carmen: "Carmen, at the front desk. Your booking is safe with me. Text me about your room, or about the elevator. Mostly it is the elevator.",
+  lifeguard_lou: "It's Lou, from the wave pool. I found your number on the towel sheet. If you ever lose a sandal, I am your man.",
+  shark_reef_guide: "Hello from the Shark Reef! You asked good questions, so I thought I would say so. Text me if you think of more.",
+  beach_dj: "Beach DJ here. I saw you nodding in time. That is rare. Text me your favorite song.",
+  pete_bookie: "This is Pete. We have not met, if anybody asks. I know a lot about parlays, all of it sad. Text me.",
+  rideshare_driver: "Strip rides here. When you want to see the pyramid, the castle, the fountains or downtown, call and I will bring the car round. The ride home is free.",
 };
 
 /** Wrong-number Easter egg: dial 555-0199. */
 export const WRONG_NUMBER = {
   number: "555-0199",
-  opening: "…Hello? You've reached the Shark Reef after-hours comment line.",
+  opening: "Shark Reef, night line. If this is about the humming, we know about the humming.",
   egg: "shark_wrong_number",
 };
 
@@ -347,19 +344,6 @@ export function onIntoxicationChange(session) {
 }
 
 /**
- * Apply infrastructure side-effects declared on text/call/dialogue choices.
- * Room upgrade / stay extend go through optional tracker hooks to avoid
- * circular imports with hotel.js.
- * @param {import("./core.js").PlayerSession} session
- * @param {object|null|undefined} effect
- * @param {{
- *   redeemComp?: (id: string) => unknown,
- *   upgradeRoom?: (target: string) => { ok: boolean, message: string },
- *   extendStay?: (nights: number) => { ok: boolean, message: string },
- * }|null} [tracker]
- * @returns {string[]} human-readable notes
- */
-/**
  * Claim a one-shot reward for a call/text choice. Positive chip and buffet
  * gifts must not be farmable by replaying the same branch of a phone tree.
  * @returns {boolean} whether the reward may be granted
@@ -374,6 +358,19 @@ function claimPhoneEffect(session, key) {
   return true;
 }
 
+/**
+ * Carry out what a text or call choice promises: a drink, chips, a course, a room, a car.
+ * Room upgrade / stay extend go through optional tracker hooks to avoid
+ * circular imports with hotel.js.
+ * @param {import("./core.js").PlayerSession} session
+ * @param {object|null|undefined} effect
+ * @param {{
+ *   redeemComp?: (id: string) => unknown,
+ *   upgradeRoom?: (target: string) => { ok: boolean, message: string },
+ *   extendStay?: (nights: number) => { ok: boolean, message: string },
+ * }|null} [tracker]
+ * @returns {string[]} human-readable notes
+ */
 export function applyPhoneEffect(session, effect, tracker = null, effectKey = null) {
   if (!effect || typeof effect !== "object") return [];
   const notes = [];
@@ -449,14 +446,14 @@ export function applyPhoneEffect(session, effect, tracker = null, effectKey = nu
 export function startRideshareCall(session) {
   unlockRideshareService(session);
   if (!isContactUnlocked(session, "rideshare_driver")) {
-    return { ok: false, message: "Rideshare line busy." };
+    return { ok: false, message: "All the cars are out. Try again in a minute." };
   }
   const thread = ensureThread(session, "rideshare_driver");
   if (!thread) return { ok: false, message: "The phone is still waking up. Try again." };
   thread.callCount += 1;
   const ctx = buildDialogueContext(session, "rideshare_driver");
   const node = getCallNode("rideshare_driver", "voice", "hello", ctx);
-  if (!node) return { ok: false, message: "No answer from rideshare." };
+  if (!node) return { ok: false, message: "All the cars are out. Try again in a minute." };
   thread.callState = { treeId: "voice", nodeId: "hello", phase: "connecting" };
   appendMessage(session, "rideshare_driver", "in", `[Call] ${node.text}`, { read: false });
   recordEasterEgg(session, "rideshare_connect_dial");
@@ -540,6 +537,13 @@ export function clearDialogueState(session, contactId) {
   if (thread) thread.dialogueState = null;
 }
 
+/** What somebody says when you agree to pay and do not have it. The charge itself is refused. */
+function cannotPay(session, choice) {
+  const price = -(choice.effect?.chips ?? 0);
+  if (price <= 0 || (session.wallet?.balance ?? 0) >= price) return null;
+  return { text: "Keep it for now. You need it more than I do. We can talk again when your luck turns.", choices: [], end: true };
+}
+
 /**
  * Advance an active multi-turn SMS dialogue tree.
  * @param {import("./core.js").PlayerSession} session
@@ -555,6 +559,7 @@ export function advanceDialogue(session, contactId, choiceIndex, tracker = null)
   const node = getDialogueNode(contactId, state.treeId, state.nodeId, ctx);
   const choice = node?.choices?.[choiceIndex];
   if (!choice) return { ok: false, message: "Invalid choice." };
+  const short = cannotPay(session, choice);
 
   appendMessage(session, contactId, "out", choice.label);
   if (choice.rapport) adjustRapport(session, contactId, choice.rapport);
@@ -567,7 +572,7 @@ export function advanceDialogue(session, contactId, choiceIndex, tracker = null)
   );
 
   if (choice.next) {
-    const nextNode = getDialogueNode(contactId, state.treeId, choice.next, ctx);
+    const nextNode = short ?? getDialogueNode(contactId, state.treeId, choice.next, ctx);
     if (nextNode) {
       thread.dialogueState = { treeId: state.treeId, nodeId: choice.next };
       appendMessage(session, contactId, "in", nextNode.text, { read: false });
@@ -707,7 +712,9 @@ export function advanceCall(session, contactId, choiceIndex, tracker = null) {
     return { ok: false, message: "Invalid choice.", response: "…Call dropped.", egg: null, effectNotes: [] };
   }
 
-  appendMessage(session, contactId, "out", `[Call] ${choice.label}`);
+  const short = cannotPay(session, choice);
+  const stranger = state.treeId === "wrong_number";
+  if (!stranger) appendMessage(session, contactId, "out", `[Call] ${choice.label}`);
   if (choice.egg) recordEasterEgg(session, choice.egg);
   if (choice.rapport) adjustRapport(session, contactId, choice.rapport);
   else adjustRapport(session, contactId, 5);
@@ -719,10 +726,10 @@ export function advanceCall(session, contactId, choiceIndex, tracker = null) {
   );
 
   if (choice.next) {
-    const nextNode = getCallNode(contactId, state.treeId, choice.next, ctx);
+    const nextNode = short ?? getCallNode(contactId, state.treeId, choice.next, ctx);
     if (nextNode) {
       thread.callState = { treeId: state.treeId, nodeId: choice.next, phase: "talking" };
-      appendMessage(session, contactId, "in", `[Call] ${nextNode.text}`, { read: false });
+      if (!stranger) appendMessage(session, contactId, "in", `[Call] ${nextNode.text}`, { read: false });
       const ended = nextNode.end || !nextNode.choices?.length;
       if (ended) thread.callState = null;
       return {
@@ -815,12 +822,8 @@ export function startWrongNumberCall(session) {
   recordEasterEgg(session, WRONG_NUMBER.egg);
   const ctx = buildDialogueContext(session, contactId);
   const node = getCallNode(contactId, "wrong_number", "hello", ctx);
-  thread.callCount += 1;
   thread.callState = { treeId: "wrong_number", nodeId: "hello", phase: "connecting", contactId: "wrong_number" };
-  if (node) {
-    appendMessage(session, contactId, "in", `[Wrong #] ${node.text}`, { read: false });
-  }
-  return { ok: true, contactId, node, opening: WRONG_NUMBER.opening, egg: WRONG_NUMBER.egg };
+  return { ok: true, stranger: true, contactId, node, opening: WRONG_NUMBER.opening, egg: WRONG_NUMBER.egg };
 }
 
 /** The time in Las Vegas as a phone shows it, such as 4:08 pm. */

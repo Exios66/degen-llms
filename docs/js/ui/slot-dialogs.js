@@ -17,7 +17,7 @@ export function volatility(sd) {
 }
 
 export function symbolRow(machine, entry) {
-  return el("span", { className: "payline", "aria-hidden": "true" }, entry.symbols.map((name) => el("img", { src: machineSymbolSrc(machine, name), alt: "" })));
+  return el("span", { className: "payline", "aria-hidden": "true" }, entry.symbols.map((name) => (name === "blank" ? el("i") : el("img", { src: machineSymbolSrc(machine, name), alt: "" }))));
 }
 
 /** What a paytable line pays right now, in words. */

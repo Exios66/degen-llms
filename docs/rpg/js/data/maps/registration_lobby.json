@@ -115,7 +115,7 @@
       "to": "strip_sidewalk",
       "toX": 15,
       "toY": 5,
-      "message": "Out to Las Vegas Blvd."
+      "message": "Out to the Boulevard."
     },
     {
       "x": 15,
@@ -123,7 +123,7 @@
       "to": "main_resort",
       "toX": 15,
       "toY": 26,
-      "message": "Casino floor — north."
+      "message": "To the main casino floor."
     },
     {
       "x": 2,
@@ -147,7 +147,7 @@
       "to": "guest_corridor",
       "toX": 4,
       "toY": 15,
-      "message": "Guest elevators — 24th floor."
+      "message": "The guest elevators, up to twenty-four."
     },
     {
       "x": 21,
@@ -155,7 +155,7 @@
       "to": "guest_room",
       "toX": 15,
       "toY": 26,
-      "message": "Express lift — Room 24-118.",
+      "message": "The express elevator to your room.",
       "requiresRoomKey": true
     }
   ]

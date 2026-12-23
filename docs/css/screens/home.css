@@ -24,7 +24,7 @@
 .save-card .menu-btn:hover { transform: none; background: rgba(255, 217, 138, 0.09); }
 .save-card strong { font: 400 1.35rem/1.15 var(--font-display); color: var(--brass-100); }
 .save-card__chips { color: var(--brass-300); font-weight: 700; font-size: 1.15rem; }
-.save-card.is-empty { border-style: dashed; background: none; box-shadow: none; }
+.save-card.is-empty { background: rgba(255, 233, 196, 0.03); box-shadow: none; }
 .save-card__more { display: flex; justify-content: space-between; gap: 0.5rem; padding: 0.6rem 0.9rem 0.8rem; }
 
 .hub__hero { position: relative; display: grid; grid-template-columns: 1fr minmax(220px, 290px); align-items: end; gap: 1.5rem; min-height: clamp(330px, 46vh, 470px); margin-bottom: 1.8rem; padding: clamp(1.1rem, 3vw, 2.2rem); overflow: hidden; border: 1px solid var(--line-strong); border-radius: 28px; box-shadow: var(--shadow-2); isolation: isolate; }
@@ -38,7 +38,8 @@
 .hub__club .meter { margin: 0.6rem 0; }
 .hub__club p { font-size: 0.9rem; color: var(--sand); }
 .hub__heading { margin-top: 2.2rem; }
-.hub__desk { grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr)); }
+.hub__desk { grid-template-columns: repeat(auto-fill, minmax(min(330px, 100%), 1fr)); }
+.hub__desk .menu-btn { height: 100%; }
 .strip-away-badge { display: inline-block; margin: 0 0 0.5rem; padding: 0.15rem 0.8rem; border-radius: 999px; background: var(--lagoon); color: #06211f; font-size: 0.88rem; font-weight: 700; }
 
 .menu-btn.venue-card { display: flex; min-height: 212px; padding: 1.1rem 1.2rem; border-color: var(--line); border-radius: var(--r-l); background: var(--plum-800); }
@@ -50,6 +51,21 @@
   .title::after { background: linear-gradient(0deg, rgba(13, 7, 20, 0.95) 8%, rgba(13, 7, 20, 0.6) 55%, rgba(13, 7, 20, 0.1)); }
   .title__body { padding-bottom: 6.2rem; }
   .cabinet-title-disclaimer { text-align: left; }
-  .hub__hero { grid-template-columns: 1fr; }
+  .hub__hero { grid-template-columns: 1fr; gap: 1rem; min-height: 0; border-radius: var(--r-l); }
   .menu-btn.venue-card { min-height: 160px; }
+}
+@media (max-width: 620px) {
+  .hub .card-grid { grid-template-columns: 1fr 1fr; gap: 0.65rem; }
+  .hub .venue-card { min-height: 168px; padding: 0.8rem 0.85rem; border-radius: 18px; }
+  .hub .venue-card__name { font-size: 1.22rem; }
+  .hub .venue-card__text { font-size: 0.84rem; line-height: 1.35; }
+  .hub .card-grid--fill > :last-child:nth-child(odd) { grid-column: 1 / -1; }
+}
+@media (max-height: 500px) {
+  .title__body { padding-block: 1rem 2.6rem; }
+  .title__name { font-size: clamp(2.4rem, 7vw, 3.4rem); }
+  .title__actions { margin: 1rem 0 0.4rem; }
+  .title__links { margin-top: 0.3rem; }
+  .hub__hero { min-height: 0; padding: 1rem 1.2rem; }
+  .hub__hello h1 { font-size: 2rem; }
 }

@@ -15,7 +15,8 @@ body > #game-shell { position: fixed; inset: 0; overflow: hidden; background: #0
 .walk-hud__chip { width: 24px; height: 24px; color: var(--brass); }
 .hud-chips { color: var(--brass-100); font-size: 1.1rem; font-weight: 750; font-variant-numeric: tabular-nums; }
 .hud-name { max-width: 14ch; overflow: hidden; color: var(--sand); text-overflow: ellipsis; white-space: nowrap; }
-.hud-time { display: flex; align-items: center; padding: 0 16px; color: var(--sand); font-size: 0.93rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+.hud-time { padding: 0 16px; line-height: 44px; color: var(--sand); font-size: 0.93rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+.hud-time span { white-space: pre; }
 .walk-hud__keys { display: flex; margin-left: auto; pointer-events: auto; }
 .hud-alert { width: fit-content; margin: 8px 0 0; padding: 6px 16px; border-radius: 999px; background: #7d2430; color: #fff; font-weight: 600; }
 .hud-alert:empty { display: none; }
@@ -161,6 +162,7 @@ body .toasts { top: calc(72px + var(--safe-top)); }
 .title-boot-note { padding: 10px 16px; border-radius: 12px; background: #7d2430; font-weight: 600; }
 .title-boot-error { color: #ffc2b8; }
 .title-form { display: grid; gap: 8px; }
+.title-input { min-height: 48px; margin-bottom: 8px; padding: 0 16px; border: 1px solid var(--line-strong); border-radius: 12px; background: var(--bg-input); }
 .title-link { display: flex; gap: 22px; }
 .save-card.active-profile { border-color: var(--brass); }
 
@@ -209,8 +211,8 @@ body.has-touch-pad .rewards-phone { top: 0; bottom: auto; max-height: calc(100dv
 body.has-touch-pad #dialogue-overlay.dialogue-overlay--toast { padding-bottom: 210px; }
 
 @media (max-width: 760px) {
-  body .toasts { top: calc(172px + var(--safe-top)); }
-  .hud-name { display: none; }
+  body .toasts { top: calc(196px + var(--safe-top)); }
+  .hud-name, .hud-time__phase { display: none; }
   .hud-time { padding: 0 13px; font-size: 0.86rem; }
   .walk-hud { gap: 7px; }
   .walk-hud__who { padding-right: 14px; }
@@ -226,6 +228,7 @@ body.has-touch-pad #dialogue-overlay.dialogue-overlay--toast { padding-bottom: 2
   .resort-map__board { height: 520px; }
   .character-creator__layout { grid-template-columns: 1fr; gap: 14px; }
   .character-creator__preview { width: 150px; margin: 0 auto; }
+  .character-creator__actions { position: sticky; bottom: calc(-1 * clamp(20px, 3vw, 34px)); margin: 0 -20px -20px; padding: 12px 20px 16px; background: linear-gradient(transparent, rgba(27, 15, 37, 0.97) 22%); }
   .character-creator__archetypes { grid-template-columns: 1fr; }
   .terminal-host-mount { padding: 10px 12px 0; }
   .encounter-overlay { padding: calc(6px + var(--safe-top)) 6px calc(6px + var(--safe-bottom)); }

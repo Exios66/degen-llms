@@ -54,7 +54,7 @@ export function buildArcadeRenderers(ctx) {
   }
 
   const menuButton = (num, label, onclick, back = false) => el("button", {
-    type: "button", className: `menu-btn${back ? " back" : ""}`, innerHTML: `<span class="num">${num})</span> ${label}`, onclick,
+    type: "button", className: `menu-btn${back ? " back" : ""}`, innerHTML: `<span class="num">${num}</span> ${label}`, onclick,
   });
 
   function cabinetCard(game, i) {
@@ -68,7 +68,7 @@ export function buildArcadeRenderers(ctx) {
     }, [
       el("span", { className: "arc-cab__body" }, [el("span", { innerHTML: cabinetSvg(game) }), canvas]),
       el("span", { className: "arc-cab__label" }, [
-        el("span", { className: "arc-cab__name", innerHTML: `<span class="num">${i + 1})</span> ${game.title}` }),
+        el("span", { className: "arc-cab__name", innerHTML: `<span class="num">${i + 1}</span> ${game.title}` }),
         el("span", { className: "arc-cab__meta" }, [
           el("span", { textContent: `${game.cost} chips` }),
           el("span", { className: "arc-cab__best" }),

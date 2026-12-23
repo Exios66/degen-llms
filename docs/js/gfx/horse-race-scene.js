@@ -13,6 +13,8 @@ import { Stage } from "./stage.js";
 import { waterMaterial } from "./surfaces.js";
 
 const STRIDE = 6.4;
+/** Metres from the middle of a galloping horse to its nose, which is what the race plan measures. */
+const NOSE = 1.6;
 const { half: H, radius: R, width: W, finishX: F } = TRACK;
 const SOUTH = R + W;
 const LOOP = [-15, 4 * H + 2 * Math.PI * R - 15];
@@ -88,7 +90,8 @@ class RaceStage {
       p.halo({ at: [F, 5.6, z], color: PAL.goldLight, size: 2.2, alpha: 0.3 });
     }
     const { group, halos } = instanceProp(p.finish(), [{ x: 0, z: 0 }]);
-    g.add(line, group, haloCloud(halos));
+    this.posts = [group, haloCloud(halos)];
+    g.add(line, ...this.posts);
     return g;
   }
 
@@ -289,7 +292,7 @@ class RaceStage {
         r.s = -1.7;
         return;
       }
-      const moved = s - 1.7 * (1 - ease(t)) - r.s;
+      const moved = s - lerp(1.7, NOSE, ease(t)) - r.s;
       r.s += moved;
       r.phase += Math.max(0, moved) / lerp(3.6, STRIDE, ease(speed / 15));
       const p = this.stand(r, r.s, lane, "gallop", { lead: s > TURN_AT - 20 && s < STRETCH_AT ? "L" : "R" }, dt);
@@ -350,26 +353,35 @@ class RaceStage {
     if (Math.abs(next - camera.fov) > 0.02) { camera.fov = next; camera.updateProjectionMatrix(); }
   }
 
-  /** The judges' view: straight across the line, everyone where they were as the winner's nose got there. */
+  /**
+   * The judges' view across the line, everyone where they were as the winner's nose got there.
+   * It is taken from whichever side of the track has fewer horses standing in front of the winner.
+   */
   photo(plan) {
     const saved = { shot: this.shot, clock: this.clock };
     this.clock = plan.winTime;
     this.frameRace(0);
     const { camera } = this.stage;
+    const field = plan.at(plan.winTime);
+    const first = field.reduce((best, r) => (r.s > best.s ? r : best));
+    const beside = field.filter((r) => r !== first && first.s - r.s < 2.6);
+    const inside = beside.filter((r) => r.lane < first.lane).length < beside.filter((r) => r.lane > first.lane).length;
     camera.fov = 13;
-    camera.position.set(F - 1.5, 1.9, SOUTH + 5);
-    camera.lookAt(F - 1.5, 1.35, R);
+    camera.position.set(F - 1.5, 3.6, R + first.lane + (inside ? -19 : 19));
+    camera.lookAt(F - 1.5, 1.3, R + first.lane);
     camera.aspect = 2.2;
     camera.updateProjectionMatrix();
+    this.posts.forEach((post) => { post.visible = false; });
     this.stage.renderer.render(this.scene, camera);
+    this.posts.forEach((post) => { post.visible = true; });
     const canvas = document.createElement("canvas");
     canvas.width = 880; canvas.height = 400;
     const g = canvas.getContext("2d");
     g.drawImage(this.stage.canvas, 0, 0, 880, 400);
     // The wire, where the winner's nose meets it.
-    const wire = new Vector3(F, 1.4, R + 3).project(camera);
+    const wire = ((new Vector3(F, 1.4, R + first.lane).project(camera).x + 1) / 2) * 880;
     g.fillStyle = "rgba(255,240,205,0.9)";
-    g.fillRect(((wire.x + 1) / 2) * 880 - 1, 0, 2, 400);
+    g.fillRect(wire - 1, 0, 2, 400);
     this.clock = saved.clock;
     this.snap = true;
     this.stage.resize();

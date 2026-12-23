@@ -3,24 +3,24 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <meta name="description" content="The Mandalay Bay — a satirical Las Vegas resort sim you play in the browser: a terminal-style casino and a Phaser 3 pixel RPG that share one save. Unofficial fan-made parody.">
-  <meta name="theme-color" content="#0a0e14">
+  <meta name="description" content="A Las Vegas resort game that runs in your browser: a full casino floor that plays by the real odds, and a whole 3D resort to walk through. An unofficial fan-made parody.">
+  <meta name="theme-color" content="#1b1026">
   <link rel="canonical" href="https://exios66.github.io/degen-llms/">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="The Mandalay Bay">
-  <meta property="og:title" content="The Mandalay Bay — satirical Vegas resort sim">
-  <meta property="og:description" content="A browser terminal casino and a Phaser 3 pixel RPG sharing one save: tables, slots, a sports book, a hotel, and a resort to wander. Unofficial parody.">
+  <meta property="og:title" content="The Mandalay Bay: a Las Vegas resort game">
+  <meta property="og:description" content="A Las Vegas resort game that runs in your browser: a full casino floor that plays by the real odds, and a whole 3D resort to walk through. An unofficial fan-made parody.">
   <meta property="og:url" content="https://exios66.github.io/degen-llms/">
-  <meta property="og:image" content="https://exios66.github.io/degen-llms/assets/social/og-image.png">
+  <meta property="og:image" content="https://exios66.github.io/degen-llms/assets/social/og-image.jpg">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
-  <meta property="og:image:alt" content="The Mandalay Bay: a blackjack table in the web terminal beside the pixel-art resort from the Phaser RPG.">
+  <meta property="og:image:alt" content="The Mandalay Bay at dusk: a gold hotel, palms and fountains on the Las Vegas Strip.">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="The Mandalay Bay — satirical Vegas resort sim">
-  <meta name="twitter:description" content="A browser terminal casino and a Phaser 3 pixel RPG sharing one save. Unofficial parody.">
-  <meta name="twitter:image" content="https://exios66.github.io/degen-llms/assets/social/og-image.png">
-  <meta name="twitter:image:alt" content="The Mandalay Bay: a blackjack table in the web terminal beside the pixel-art resort from the Phaser RPG.">
-  <title>The Mandalay Bay — Satirical Vegas Resort Sim</title>
+  <meta name="twitter:title" content="The Mandalay Bay: a Las Vegas resort game">
+  <meta name="twitter:description" content="A Las Vegas resort game that runs in your browser: a full casino floor that plays by the real odds, and a whole 3D resort to walk through. An unofficial fan-made parody.">
+  <meta name="twitter:image" content="https://exios66.github.io/degen-llms/assets/social/og-image.jpg">
+  <meta name="twitter:image:alt" content="The Mandalay Bay at dusk: a gold hotel, palms and fountains on the Las Vegas Strip.">
+  <title>The Mandalay Bay | A Las Vegas resort game</title>
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="assets/social/apple-touch-icon.png">
   <link rel="manifest" href="site.webmanifest">
@@ -54,16 +54,15 @@
   <header class="hud" id="hud" hidden></header>
   <main id="app">
     <noscript>
-      <div class="loading-screen">
-        <div class="banner"><h1>The Mandalay Bay</h1></div>
-        <p style="color:#f07178;font-family:monospace;padding:1rem;text-align:center;">
-          JavaScript is required. Enable it to play blackjack, slots, and the sports book.
-        </p>
-        <p style="color:#5c6773;font-family:monospace;padding:0 1rem;text-align:center;font-size:0.85rem;">
-          <a href="https://github.com/Exios66/degen-llms" style="color:#39c5cf;">Source on GitHub</a> ·
+      <div class="error-screen">
+        <h1>The Mandalay Bay</h1>
+        <p class="error-message">The resort needs JavaScript. Turn it on in your browser settings, then reload this page.</p>
+        <p class="footer-note">
+          <a href="https://github.com/Exios66/degen-llms">Source on GitHub</a>.
           Unofficial fan-made parody; not affiliated with or endorsed by MGM Resorts or any other brand named.
         </p>
       </div>
+      <style>#boot-loader { display: none; }</style>
     </noscript>
     <div class="loading-screen" id="boot-loader">
       <h1 class="loading-screen__name">The Mandalay Bay</h1>
@@ -71,21 +70,20 @@
     </div>
   </main>
   <div id="rewards-phone" aria-live="polite"></div>
-  <div id="arcade-overlay" class="arcade-overlay" aria-hidden="true" aria-live="polite"></div>
-  <div id="dining-overlay" class="dining-overlay" aria-hidden="true" aria-live="polite"></div>
-  <div id="bar-overlay" class="bar-overlay" aria-hidden="true" aria-live="polite"></div>
-  <div id="pool-overlay" class="pool-overlay" aria-hidden="true" aria-live="polite"></div>
-  <div id="balcony-smoke-overlay" class="balcony-smoke-overlay" aria-hidden="true" aria-live="polite"></div>
+  <div id="arcade-overlay" class="arcade-overlay" aria-hidden="true"></div>
+  <div id="dining-overlay" class="dining-overlay" aria-hidden="true"></div>
+  <div id="bar-overlay" class="bar-overlay" aria-hidden="true"></div>
+  <div id="pool-overlay" class="pool-overlay" aria-hidden="true"></div>
+  <div id="balcony-smoke-overlay" class="balcony-smoke-overlay" aria-hidden="true"></div>
   <script type="module" src="js/app.js?v=__ASSET_SHA__"></script>
   <script>
-    window.addEventListener("error", function (e) {
+    window.addEventListener("error", function () {
       var app = document.getElementById("app");
-      if (!app || app.dataset.bootError || window.__casinoReady) return;
-      app.dataset.bootError = "1";
-      app.innerHTML = "<div class=\"loading-screen\"><div class=\"banner\"><h1>The Mandalay Bay</h1></div>"
-        + "<p class=\"error\">Could not start the casino: " + (e.message || "unknown error") + "</p>"
-        + "<p class=\"dim\">Try a hard refresh. If this persists, check the browser console.</p></div>";
-    });
+      if (!app || window.__casinoReady) return;
+      app.innerHTML = "<div class=\"error-screen\" role=\"alert\"><h1>The doors are stuck</h1>"
+        + "<p class=\"error-message\">The casino could not start. Reload the page to try again. Your saves are safe in this browser.</p>"
+        + "<div class=\"error-actions\"><a class=\"btn-link primary\" href=\"./\">Reload</a></div></div>";
+    }, true);
   </script>
 </body>
 </html>

@@ -159,7 +159,9 @@ export class EncounterBridge {
       this.barOverlay.open(spec.venueId ?? null);
       if (!this.barOverlay.active) {
         this.barOverlay.onceClosed(null);
-        resolve({ net: 0 });
+        // The beach club bar sits behind the cover charge, so go to the rope and offer it.
+        if (spec.view === "pool-beach-club" && this.poolOverlay) resolve(this._startPool({ zoneId: "beach_club" }));
+        else resolve({ net: 0 });
       }
     });
   }

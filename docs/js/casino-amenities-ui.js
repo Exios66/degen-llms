@@ -61,7 +61,7 @@ export function buildAmenitiesRenderers(ctx) {
   function door(number, { label, text, art, run, tag }) {
     return el("li", {}, [el("button", { type: "button", className: "menu-btn venue-card", onclick: () => { sfx("click"); run(); } }, [
       el("img", { className: "venue-card__art", src: venueArt(art), alt: "", loading: number > 4 ? "lazy" : "eager", decoding: "async" }),
-      number <= 9 ? el("span", { className: "num", textContent: `${number})` }) : null,
+      number <= 9 ? el("span", { className: "num", textContent: `${number}` }) : null,
       tag ? el("span", { className: "venue-card__tag", textContent: tag }) : null,
       el("span", { className: "venue-card__name", textContent: label }),
       el("span", { className: "venue-card__text", textContent: text }),
@@ -113,7 +113,7 @@ export function buildAmenitiesRenderers(ctx) {
       el("span", { className: "storefront__sign", textContent: store.name }),
       el("span", { className: "storefront__awning", "aria-hidden": "true" }),
       el("span", { className: "storefront__window", innerHTML: store.items.slice(0, 3).map((item) => productArt(itemDetails(item.id))).join("") }),
-      number <= 9 ? el("span", { className: "num", textContent: `${number})` }) : null,
+      number <= 9 ? el("span", { className: "num", textContent: `${number}` }) : null,
       el("span", { className: "storefront__text", textContent: store.tagline }),
       set.owned ? el("span", { className: "storefront__owned", textContent: set.paid ? "Full set" : `${set.owned} of ${set.total} yours` }) : null,
     ])]);
@@ -294,7 +294,7 @@ export function buildAmenitiesRenderers(ctx) {
     const [glow, glass] = BAR_COLORS[bar.id] ?? BAR_COLORS.eyecandy;
     return el("li", {}, [el("button", { type: "button", className: "menu-btn bar-door", disabled: !gate.ok, style: `--glow:${glow}`, onclick: () => openOverlay(ctx.barOverlay, "bar", bar.id) }, [
       el("span", { className: "bar-door__art", innerHTML: barShelf(glow, glass) }),
-      el("span", { className: "num", textContent: `${number})` }),
+      el("span", { className: "num", textContent: `${number}` }),
       el("span", { className: "bar-door__sign", textContent: bar.name }),
       el("span", { className: "bar-door__text", textContent: gate.ok ? plain(bar.location) : plain(gate.message ?? gate.reason) }),
       el("span", { className: "bar-door__price", textContent: `${bar.drinks.length} drinks, ${fmtChips(Math.min(...prices))} to ${fmtChips(Math.max(...prices))}` }),

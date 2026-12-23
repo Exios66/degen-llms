@@ -231,6 +231,8 @@ async function startOverworld(activeSession) {
   rewardsPhone.sync();
   applyIntoxicationEffects(session);
 
+  /** A venue that will not open has to say why; anything else shows inside the venue. */
+  const refused = (message, kind) => { if (kind === "error" && message) dialogue.showSystemMessage(message, { durationMs: 4200 }); };
   const hooks = closeHooks();
   const shake = () => {
     overworld?.cameras.main.shake();
@@ -246,26 +248,25 @@ async function startOverworld(activeSession) {
 
   const diningOverlay = new DiningOverlay(document.getElementById("dining-overlay"), {
     onPersist: () => persistAll(),
-    onStatus: (msg) => console.info("[dining]", msg),
+    onStatus: refused,
   });
   diningOverlay.setSession(session);
 
   const barOverlay = new BarOverlay(document.getElementById("bar-overlay"), {
     onPersist: () => persistAll(),
-    onStatus: (msg) => console.info("[bar]", msg),
+    onStatus: refused,
   });
   barOverlay.setSession(session);
 
   const poolOverlay = new PoolComplexOverlay(document.getElementById("pool-overlay"), {
     onPersist: () => persistAll(),
-    onStatus: (msg) => console.info("[pool]", msg),
     barOverlay,
   });
   poolOverlay.setSession(session);
 
   const balconySmokeOverlay = new BalconySmokeOverlay(document.getElementById("balcony-smoke-overlay"), {
     onPersist: () => persistAll(),
-    onStatus: (msg) => console.info("[balcony]", msg),
+    onStatus: refused,
     onIntoxChange: () => applyIntoxicationEffects(session),
   });
   balconySmokeOverlay.setSession(session);

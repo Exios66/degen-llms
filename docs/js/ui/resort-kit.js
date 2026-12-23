@@ -40,7 +40,7 @@ export function choices(items, back = null, { start = 1 } = {}) {
   const entry = (item, number, className = "") => el("li", {}, [el("button", {
     type: "button", className: `menu-btn ${className}`.trim(), disabled: Boolean(item.disabled), onclick: item.run,
   }, [
-    number === null ? null : el("span", { className: "num", textContent: `${number})` }),
+    number === null ? null : el("span", { className: "num", textContent: `${number}` }),
     el("span", { className: "choice__label", "data-label": item.label, textContent: item.label }),
     item.price ? el("span", { className: "choice__price", textContent: item.price }) : null,
     item.note ? el("span", { className: "choice__note", textContent: item.note }) : null,

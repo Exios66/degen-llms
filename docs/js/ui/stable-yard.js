@@ -260,7 +260,7 @@ function buildStables(ctx, startMode) {
   const root = el("div", { className: "game stable-yard" }, [
     gameTop(titleOf(session), {
       limits: "One or two of these eight run in every race on the house card.",
-      extras: [el("button", { type: "button", className: "menu-btn back wd-leave", innerHTML: '<span class="num">0)</span> Leave', onclick: () => ctx.goBack() })],
+      extras: [el("button", { type: "button", className: "menu-btn back wd-leave", innerHTML: '<span class="num">0</span> Leave', onclick: () => ctx.goBack() })],
     }),
     tabs,
     el("div", { className: "yard-room" }, [view, card]),

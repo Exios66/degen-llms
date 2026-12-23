@@ -9,7 +9,8 @@ export const SKIN_TONES = [
   { id: "fair", label: "Fair", light: 0xffe8d0, mid: 0xffd8b8, shade: 0xffc8a8 },
   { id: "medium", label: "Medium", light: 0xe8c8a0, mid: 0xd8b890, shade: 0xc8a880 },
   { id: "tan", label: "Tan", light: 0xd8a878, mid: 0xc89868, shade: 0xb88858 },
-  { id: "deep", label: "Deep", light: 0xa87850, mid: 0x986840, shade: 0x885838 },
+  { id: "deep", label: "Brown", light: 0xa87850, mid: 0x986840, shade: 0x885838 },
+  { id: "rich", label: "Deep brown", light: 0x74492e, mid: 0x633c25, shade: 0x52301d },
 ];
 
 export const HAIR_COLORS = [

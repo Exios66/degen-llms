@@ -1,30 +1,25 @@
 # Credits and third-party notices
 
-The Mandalay Bay is MIT-licensed original work (see [`LICENSE`](LICENSE)), except for the third-party assets and libraries below, which keep their own licenses.
+The Mandalay Bay is MIT-licensed original work (see [`LICENSE`](LICENSE)), except for the third-party software and fonts below, which keep their own licenses.
 
 ## Trademarks and parody
 
 The Mandalay Bay is an unofficial fan-made parody; it is not affiliated with or endorsed by MGM Resorts or any other brand named. Resort, casino, restaurant, rideshare and rewards-program names are used only to set the satirical scene. All trademarks belong to their owners. No real money is wagered.
 
-## Art assets in this repository
+## Art and sound
 
-| Asset | Where | Author | License |
-|-------|-------|--------|---------|
-| Playing Cards Pack (56 card sprites) | [`docs/assets/cards/`](docs/assets/cards/) | [Kenney](https://kenney.nl/assets/playing-cards-pack) | CC0 1.0 (public domain). See [`ATTRIBUTION.md`](docs/assets/cards/ATTRIBUTION.md) and [`LICENSE-kenney.txt`](docs/assets/cards/LICENSE-kenney.txt). |
+The art and sound are project work. The rooms, props and people are modelled in code ([`docs/js/gfx/`](docs/js/gfx/)). Playing cards, chips, icons and drinks are drawn in code. Music and effects are synthesised with Web Audio ([`docs/js/sound.js`](docs/js/sound.js)). The pictures in [`docs/assets/venues/`](docs/assets/venues/) are stills of the project's own 3D rooms and props, made by [`scripts/capture-venue-art.cjs`](scripts/capture-venue-art.cjs).
 
-Everything else visual is first-party: the RPG's maps, tiles and character sprites are drawn procedurally at runtime (`docs/rpg/js/systems/TextureFactory.js`), and the favicon, social preview images, wiki screenshots and docs figures are project work.
+## Software and fonts in this repository
 
-## Libraries and fonts loaded at runtime
+These ship with the site. Nothing is loaded from a CDN when you play.
 
-Nothing below is vendored in the repository; browsers fetch it from the CDN.
-
-| Library / font | Used by | Loaded from | License |
-|----------------|---------|-------------|---------|
-| [Phaser](https://phaser.io/) 3.80.1, © Richard Davey / Phaser Studio | Pixel RPG (`docs/rpg/`) | cdn.jsdelivr.net | MIT |
-| [JetBrains Mono](https://fonts.google.com/specimen/JetBrains+Mono) | Web terminal, RPG | Google Fonts | SIL Open Font License 1.1 |
-| [Cormorant Garamond](https://fonts.google.com/specimen/Cormorant+Garamond) | Web terminal | Google Fonts | SIL Open Font License 1.1 |
-| [Manrope](https://fonts.google.com/specimen/Manrope) | Web terminal | Google Fonts | SIL Open Font License 1.1 |
-| [Press Start 2P](https://fonts.google.com/specimen/Press+Start+2P) | Pixel RPG | Google Fonts | SIL Open Font License 1.1 |
+| Item | Used for | Where | License |
+|------|----------|-------|---------|
+| [three.js](https://threejs.org/) r188 (npm 0.188.0), © 2010-2026 three.js authors | The 3D rooms, people, races, wheel and dice | [`docs/vendor/three.bundle.js`](docs/vendor/three.bundle.js), a trimmed bundle built by [`scripts/vendor/build-three.sh`](scripts/vendor/build-three.sh) | [MIT](https://github.com/mrdoob/three.js/blob/dev/LICENSE) |
+| [Marcellus](https://fonts.google.com/specimen/Marcellus), © 2012 Brian J. Bonislawsky DBA Astigmatic | Names and headings | [`marcellus-latin-400-normal.woff2`](docs/assets/fonts/marcellus-latin-400-normal.woff2) | [SIL Open Font License 1.1](docs/assets/fonts/LICENSE-marcellus.txt) |
+| [Figtree](https://fonts.google.com/specimen/Figtree), © 2022 The Figtree Project Authors | Text, buttons and numbers | [`figtree-latin-wght-normal.woff2`](docs/assets/fonts/figtree-latin-wght-normal.woff2) | [SIL Open Font License 1.1](docs/assets/fonts/LICENSE-variable-figtree.txt) |
+| [Yellowtail](https://fonts.google.com/specimen/Yellowtail), Astigmatic | Neon signs | [`yellowtail-latin-400-normal.woff2`](docs/assets/fonts/yellowtail-latin-400-normal.woff2) | [Apache License 2.0](docs/assets/fonts/LICENSE-yellowtail.txt) |
 
 The Python CLI uses only the standard library.
 
@@ -36,4 +31,4 @@ The Python CLI uses only the standard library.
 
 ## Build, test and docs tooling
 
-Not shipped with the game: [esbuild](https://esbuild.github.io/) (MIT) bundles the GitHub Pages build, [Playwright](https://playwright.dev/) (Apache-2.0) drives the browser tests, [pytest](https://pytest.org/) (MIT) and [Ruff](https://docs.astral.sh/ruff/) (MIT) test and lint the Python, and [Quarto](https://quarto.org/) renders the docs site.
+Not shipped with the game: [esbuild](https://esbuild.github.io/) (MIT) bundles the site and three.js, [Playwright](https://playwright.dev/) (Apache-2.0) drives the browser tests, [pytest](https://pytest.org/) (MIT) and [Ruff](https://docs.astral.sh/ruff/) (MIT) test and lint the Python, and [Quarto](https://quarto.org/) renders the docs site.

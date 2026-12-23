@@ -43,7 +43,7 @@ export function buildHoldemRenderers(ctx) {
     showStatus(`You leave the table with ${fmtChips(stack)}, ${standing(net)}.`, net < 0 ? "error" : "success");
   }
 
-  const backRow = (extra = "") => el("button", { type: "button", className: `menu-btn back ${extra}`.trim(), onclick: () => goBack() }, [el("span", { className: "num", textContent: "0)" }), "Back"]);
+  const backRow = (extra = "") => el("button", { type: "button", className: `menu-btn back ${extra}`.trim(), onclick: () => goBack() }, [el("span", { className: "num", textContent: "0" }), "Back"]);
 
   function renderMenu() {
     const { balance } = ctx.session.wallet;

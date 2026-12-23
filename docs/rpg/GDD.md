@@ -1,354 +1,363 @@
-# The Mandalay Bay — Pixel RPG Game Design Document
+# The Resort Walk: Design Document
 
-**Status:** Phases 1–6 complete
-**Audience:** developers extending the Pokémon-style pixel resort
-**Play URL:** `/rpg/index.html` — live at <https://exios66.github.io/degen-llms/rpg/>
+This document describes the resort walk as it is built today: what it is for, how it looks, how the world is stored, and how to add to it. It is written for anyone who wants to read or extend the code.
 
----
+If you only want to play, start with [The Resort Walk](../resort-walk.md).
 
-## 1. Vision
+**Play:** <https://exios66.github.io/degen-llms/rpg/>
 
-The Mandalay Bay is a digital resort with three faces: a Python CLI, a web
-terminal, and this pixel RPG. The web terminal and the RPG share one chip
-wallet and one browser save library; the Python CLI keeps its own saves. All
-three follow one set of game rules. The RPG's job is to make the resort a
-*place* — thirty-three rooms you walk through, seventy-eight people who have
-something to say, and a clock that charges you rent whether or not you are
-winning.
+_Unofficial fan-made parody; not affiliated with or endorsed by MGM Resorts or any other brand named._
 
-The reference feel is Pokémon: a top-down overworld, a START menu that holds
-your whole life, trainers who spot you from across the room, a collection dex,
-and secrets that pay in flavor rather than money.
+![Mandalay Beach seen from the walking camera, with water, palms, loungers and guests](../assets/screenshots/walk-beach.jpg)
 
-### The delegation rule
+## 1. The idea
 
-**The RPG does not reimplement game logic or game screens.** Every casino,
-hotel, pool, and shopping flow lives once in `docs/js/` and is *mounted* by the
-RPG inside an encounter panel. When the terminal gains a feature, the RPG gets
-it for free.
+The Mandalay Bay is one resort with three front doors:
 
-The only screens the RPG draws itself are the ones that read better in-world:
-blackjack, hold'em, roulette, the House of Blues rhythm minigame, and the
-valet garage Strip Drive arcade cabinet. Those are the battle screens.
+| Door | What it is |
+|------|------------|
+| **The casino** | An illustrated lobby in the browser, with every game and service |
+| **The resort walk** | The same resort as 33 rooms you walk through in 3D |
+| **The Python CLI** | The same resort as text in a terminal, with its own saves |
 
----
+The walk makes the resort a place. Distances matter, staff have names and habits, and the clock charges you rent whether or not you are winning.
 
-## 2. Architecture
+Four rules guide it.
 
-```mermaid
-flowchart TB
-  subgraph shared ["docs/js/ — single source of truth"]
-    LOGIC["Rules: slots, hotel, pool, sportsbook, bank, rewards, world-cycle"]
-    SHELL["ui/shell.js — el, banner, chipLine, statusBanner, view stack"]
-    UIFAC["ui/*.js — buildSlotsRenderers, buildHotelRenderers, ..."]
-  end
-  subgraph term ["docs/index.html — web terminal"]
-    APP["app.js — bootstrap + RENDERERS assembly"]
-  end
-  subgraph rpg ["docs/rpg/ — Phaser overworld"]
-    OW["OverworldScene"]
-    HOST["TerminalHostOverlay + ctx shim"]
-    MENU["MenuOverlay — START menu"]
-    DATA["js/data/*.json — maps, NPCs, dialogue, quests, eggs"]
-  end
-  UIFAC --> LOGIC
-  UIFAC --> SHELL
-  APP --> UIFAC
-  HOST --> UIFAC
-  DATA --> OW
-  OW -->|encounter id| HOST
-  OW -->|Esc / X| MENU
-  MENU --> HOST
-```
+1. **Every game is built once.** The walk opens the casino's own screens. It never has its own copy of a rule or a table.
+2. **The room is the menu.** A service is offered by a person or a thing you can see. Nothing important lives only in a list.
+3. **You always know where to go.** A followed quest names the next room and lights the door. Each room has one landmark and a clear path.
+4. **Secrets pay in jokes.** Finding a secret never pays chips. Quests do pay chips, and those are recorded as comps from the house.
 
-### Where things live
+## 2. The world
 
-| Concern | File |
-|---------|------|
-| Boot, save picker, HUD wiring | `js/main.js`, `js/scenes/TitleScreen.js` |
-| Character creator / wardrobe, guest types | `js/systems/CharacterCreator.js`, `js/systems/CharacterAppearance.js` |
-| Guest-type perks (applied by the shared engine) | `docs/js/archetype-perks.js` |
-| Overworld scene, movement, triggers | `js/scenes/GameScenes.js` |
-| Tile vocabulary | `js/systems/MapTiles.js` |
-| JSON → tile layers | `js/systems/MapLoader.js` |
-| Map/NPC/door accessors + procedural fallback | `js/systems/MapData.js` |
-| Procedural ground / decor / fringe / character textures (16px → 2×) | `js/systems/TextureFactory.js` |
-| Dialogue graph | `js/systems/DialogueManager.js` |
-| Encounter routing | `js/systems/EncounterBridge.js`, `js/systems/HostedEncounters.js` |
-| Mounting terminal screens | `js/systems/TerminalHostOverlay.js` |
-| START menu | `js/systems/MenuOverlay.js` |
-| Quests, dex, bag, secrets | `js/systems/QuestManager.js`, `Dex.js`, `Inventory.js`, `EasterEggs.js` |
-| Save bridge | `js/systems/SaveAdapter.js`, `docs/js/core.js` |
-| Procedural audio | `js/systems/AudioManager.js` |
+Each room is a grid of 30 by 30 tiles. One tile is about one metre. The outer ring is always wall, and doorways are always open.
 
-### Art
+| Wing | Rooms (map id) |
+|------|----------------|
+| Strip | `strip_sidewalk`, `strip_luxor`, `strip_excalibur`, `luxor_atrium`, `excalibur_courtyard` |
+| Arrival | `valet_garage`, `registration_lobby` |
+| Casino | `main_resort` (Casino Floor North), `casino_floor_south`, `race_sports_book`, `high_limit_salon`, `foundation_room` |
+| Retail | `mandalay_place`, `sky_bridge`, `convention_center` |
+| Bars | `betty_bar`, `skyfall_lounge` |
+| Hotel | `hotel_tower`, `guest_corridor`, `guest_room`, `delano_wing`, `spa`, `gentlemans_club` (the Velvet Ledger) |
+| Pool | `mandalay_beach`, `cabana_row`, `beach_club`, `rave_stage` |
+| Attractions | `reef_tunnel`, `shark_reef`, `house_of_blues`, `hob_green_room`, `ultra_arena` |
+| Back of house | `staff_corridor` |
 
-Everything is drawn in code against a 16-pixel grid and blitted at 2×, so a tile
-is 32 screen pixels and one art pixel is always two. `TILE_SIZE` and `ART_UNIT`
-in `MapTiles.js` are the only two numbers that decide this.
+New games start on `strip_sidewalk`. A save that names a room the game no longer has opens on `main_resort`.
 
-Tiles are procedural: a base fill, a light edge on the top and left, a dark edge
-on the bottom and right, then whatever pattern the surface needs. Every surface
-lights from the top left; breaking that is what makes a set of tiles look like
-it came from different games. Wide floors — lobby, carpet, felt, road, sand —
-also register three scuffed variants, and `groundTileKey()` spreads them across
-the map so a ballroom does not read as wallpaper. Water registers three animated
-frames; the overworld cycles them. Neighbor-edge fringe overlays (foam, wet sand,
-path, pool) soften tile seams. Decor and characters cast soft contact shadows;
-slots, screens, and lanterns pulse. Walkable `FLOWER` clutter plus blocking
-`ROCK` / `LANTERN` props densify outdoor maps. Hotel and Pool wings lean into a
-cozy resort read — warm wood walls, rosewood carpet, honey travertine, fluffy
-planters, boardwalk path rings, and soft amber day/night wash — while casino
-floors keep their neon pit identity. Ground and decor are always procedural —
-there is no vendored `assets/tiles/` loader on the live boot path.
+### Two records per room
 
-Overworld characters are also baked by `TextureFactory.js` (32×44 tuxedo
-sprites with wardrobe palettes from `CharacterAppearance.js`). Collision boxes
-hug the feet via `CHAR_METRICS` / `FOOT_DROP`. There are no vendored character
-sprite sheets: players, NPCs and dealers are all procedural.
+A room is described twice, on purpose.
 
----
+**The plan** says where the floor and the doors are. It lives in `docs/rpg/js/data/maps/<id>.json` and is written by `scripts/_author_maps.py`.
 
-## 3. The world
-
-Thirty-three rooms, each a 30×30 tile grid, authored as declarative JSON in
-`js/data/maps/`. `js/data/maps/index.json` lists them; `MapLoader.compileMap()`
-turns each record into ground, collision, and decor layers at boot.
-
-| Wing | Rooms |
-|------|-------|
-| Strip | Las Vegas Blvd — Mandalay, Luxor, Excalibur; Luxor Atrium; Excalibur Courtyard |
-| Arrival | Valet & Parking, Registration Lobby |
-| Casino | Casino Floor North, Casino Floor South, Race & Sports Book, High Limit Salon, Foundation Room |
-| Retail | The Shoppes at Mandalay Place, Sky Bridge, Convention Center |
-| Bars | Betty's Bar, Skyfall Lounge |
-| Hotel | Hotel Tower, Gentleman's Club (Velvet Ledger), Guest Corridor, Room 24-118, Delano Wing, Bathhouse & Spa |
-| Pool | Mandalay Beach, Cabana Row, Beach Club, Moonlight Rave Stage |
-| Attractions | Shark Reef Tunnel, Shark Reef Exhibit, House of Blues, HOB Green Room, ULTRA Arena |
-| Back of house | Staff Corridor |
-
-The Strip wing is a walkable outdoor overworld: gold-path spines connect
-Mandalay Bay's porte-cochère south to Luxor and Excalibur facade plazas. Atrium
-and courtyard maps are visit destinations (atmosphere + NPCs + light encounters),
-not full rival casino floors — the sky bridge also links Luxor atrium back into
-Mandalay Place.
-
-### Map record schema
-
-```jsonc
+```json
 {
   "id": "betty_bar",
   "label": "Betty's Bar",
-  "bgm": "lobby",                       // AudioManager track id
-  "spawn": { "x": 15, "y": 26 },        // per-map, not a global default
-  "base": "WALL",                       // fill before anything else
-  "rects":   [{ "tile": "CARPET", "x": 4, "y": 4, "w": 22, "h": 22 }],
-  "decor":   [{ "tile": "BAR", "x": 8, "y": 8, "w": 14, "h": 1 },
-              { "tile": "PLANT", "points": [[5, 5], [24, 5]] }],
-  "scatter": [{ "tile": "PLANT", "mod": 11, "on": ["LOBBY"],
-                "bounds": { "x": 3, "y": 21, "w": 24, "h": 5 } }],
-  "clear":   [{ "tile": "CARPET", "x": 14, "y": 26, "w": 3, "h": 3 }],
-  "signs":   [{ "x": 15, "y": 22, "text": "LOBBY",
-                "color": "#fff8e8", "stroke": "#8a6a28" }],
-  "doors":   [{ "x": 15, "y": 27, "to": "main_resort", "toX": 4, "toY": 23,
-                "message": "Back to the casino floor." }]
+  "wing": "Bars",
+  "bgm": "lobby",
+  "spawn": { "x": 15, "y": 26 },
+  "base": "WALL",
+  "rects": [{ "tile": "CARPET", "x": 5, "y": 4, "w": 20, "h": 24 }],
+  "doors": [{ "x": 15, "y": 27, "to": "main_resort", "toX": 5, "toY": 23,
+              "message": "Back onto the carpet." }]
 }
 ```
 
-Layers are applied in order: `base` → `rects` → `decor` → `scatter` → `clear`.
-`clear` runs last so a doorway can always be punched through greenery.
-`scatter` uses a deterministic hash, never a random number, so a saved position
-can never end up inside new decor after an edit.
+**The dressing** says what the room looks like and what can be used. It lives in `docs/rpg/js/world3d/rooms/` and is written by hand.
 
-Two tiles exist purely to make a room readable at a glance. `PATH` is the gold
-walkway that connects entrances, aisles, and doors, and `TRIM` is the dark
-border that separates one floor type from the next — a `trim_ring()` helper in
-the authoring script wraps a zone in one call. `signs` floats zone labels over
-the floor in tile coordinates, fractions included, so a label can sit between
-two tiles. Both are walkable; neither carries meaning beyond wayfinding.
+```js
+const betty_bar = {
+  theme: { base: "wood", wallHeight: 3.7, cove: 0xff4f9a, floors: { CARPET: "parquet" } },
+  npcs: { barkeep_betty: { x: 15, y: 5, direction: "down" } },
+  props: [
+    { p: "rollBar", v: { cake: true }, at: [15, 6.5], solid: [11, 0.9],
+      use: { prompt: "Order a drink", encounter: "bar_betty" } },
+  ],
+  crowd: [/* guests who sit, stand or stroll */],
+  signs: [/* lettering in the room */],
+};
+```
 
-Door options: `requiresFlag`, `requiresChips`,
-`venueGate` (`high_limit_salon` | `foundation_room` | `gentlemans_club`, checked against
-`docs/js/venues.js`, which also applies the High Roller 5,000-chip salon
-perk), and `requiresRoomKey` (checked against `canAccessHotelRoom()`).
+`MapLoader` reads both and works out which tiles are blocked. A tile is blocked when furniture covers more than about a third of it, so what you see is what you bump into.
 
-### Authoring
+### Doors
 
-`scripts/_author_maps.py` holds the whole world as readable Python literals and
-regenerates `js/data/maps/*.json` and `js/data/npcs.json`.
-`scripts/_author_dialogue.py` holds the authored dialogue nodes and merges them
-into `js/data/dialogues.json` (nodes it does not define are kept). Both are
-deterministic: running either twice gives byte-identical output. Edit the
-script, run it, then run `node scripts/smoke-test-rpg.mjs`. Do not hand-edit a
-node the script defines; the next run would overwrite it.
+A door can ask for something before it opens:
 
-`MapData.js` keeps the original procedural builders as a fallback: if
-`MapLoader.loadWorld()` cannot fetch the JSON (file:// origin, bad deploy), the
-RPG still boots into a nine-map procedural world rather than a black screen.
-
----
-
-## 4. Pokémon-style systems
-
-**START menu** (`Esc`, `X`, or `Enter` on empty ground) — Trainer Card, Quests,
-Dex, Bag, Secrets, Rewards Phone, Off-Strip Bank, Player Stats, Staff Manifest,
-Guest Book, Resort Completion, Options, Save Game, Exit to Terminal. Off-Strip
-Bank, Player Stats, Staff Manifest and Guest Book mount shared terminal
-screens; the rest are RPG panels (the Rewards Phone opens the phone overlay).
-
-**Trainer Card and wardrobe** — `T` (or START → Trainer Card) shows the guest's
-portrait, guest type and perk, reputation and progress. "Change outfit" opens
-the character creator as a wardrobe: skin, hair and outfit only. The guest type
-is fixed at check-in so perks cannot be swapped around. A save that never chose
-one (for example a terminal slot that skipped the creator) can pick it in the
-wardrobe once; after that it is locked like everyone else's.
-
-**Guest types (perks)** — chosen once in the character creator and recorded as
-`rpg.archetypeChosen`. Weekend Warrior: +10% on the first winning slot spin
-(once per save). High Roller: High Limit salon at 5,000 chips instead of
-10,000. Convention Goer: +10% bonus chips on cashier buy-ins of new money
-(outside funds, or bank money beyond what was cashed out from the floor, so a
-cash-out and buy-back round trip earns nothing). Local: the
-back-hall shortcut into the staff corridor. The rules live in
-`docs/js/archetype-perks.js` and are applied by the shared slots, cashier and
-venue code, but only for an archetype chosen in the RPG; a terminal-only
-session (whose `rpg` blob carries the default `weekend_warrior`) gets no perk.
-A save that enters the overworld with `archetypeChosen` unset records it once
-(`settleArchetypeChoice` in `SaveAdapter.js`): `true` only for pre-flag saves
-that had already explored, otherwise `false`.
-
-**Line-of-sight challengers** — an NPC with `sight: { dir, range }` notices you
-entering its cone, walks over, plays its `challengeDialogueId`, and drops
-straight into its encounter. Each NPC challenges once, tracked by a
-`challenged_<id>` flag.
-
-**Quests** — `js/data/quests.json`. A quest is `{ label, hint, target, giver,
-giverName, category, reward, rewardItem }`. Progress is *derived*, not
-incremented: `QuestManager.syncDerived()` reads reef photos, bar orders, dex
-counts, purchases, unlocked vignettes, egg count, and resort completion from
-shared session state, so quest progress can never disagree with the systems
-that produced it. Work done before a quest is accepted still counts — the
-derived value is banked and applied on accept.
-
-**Dex** — three collections in `js/systems/Dex.js`: Shark Reef species, slot
-machines played, and staff met. Dealers are remapped through the staff manifest
-so a renamed dealer still reads correctly.
-
-**Bag** — story items from quests and dialogue, plus mall purchases and minibar
-tabs pulled from `session.amenities`.
-
-**Secrets** — `js/data/easter_eggs.json`, twenty-two entries. Discovered by dialogue
-choices, zone triggers, or the Konami code. **Cosmetic only** — an egg never
-pays chips. This is a hard design rule.
-
-**Schedules** — NPCs carry a `schedule` keyed by world-cycle phase
-(`dawn`/`midday`/`dusk`/`late`). They tween to their new spot when the phase
-turns rather than teleporting.
-
----
-
-## 5. Time and money
-
-`docs/js/world-cycle.js` is the single clock. Two real hours are one in-game
-day, split into four phases. `OverworldScene._tickWorldCycle()` runs every four
-seconds and is the only thing that advances the world:
-
-- mirrors `rpg.worldTime` for older saves and the HUD readout
-- re-tints the screen when the phase turns (`PHASE_WASH`)
-- walks NPCs to their scheduled positions
-- announces the day and today's reservation requirement
-- surfaces daily resort charges when a rollover posts
-- warns when the room is evicted, and blocks the Room 24-118 door until the
-  folio is settled
-
-The RPG player therefore feels the same pressure as the terminal player: rent
-is due whether or not the night went well.
-
----
-
-## 6. Save format
-
-`SAVE_VERSION` is **8** (`docs/js/core.js`). The `rpg` blob:
-
-| Key | Meaning |
-|-----|---------|
-| `mapId`, `x`, `y` | position; new games start on `strip_sidewalk` |
-| `archetype`, `playerSprite` | guest type and overworld sprite |
-| `archetypeChosen` | `true` once the guest type was picked in the RPG; perks require it |
-| `perkState` | `{ firstSpinBonusPaid }` for the Weekend Warrior perk |
-| `hobEncores` | `{ day, count }` House of Blues encore tips paid this resort day |
-| `flags` | dialogue and world flags |
-| `quests` | `{ id: { stage, target } }`, `stage: "complete"` when done |
-| `inventory` | story item ids |
-| `dex` | `{ reef: [], slots: [], staff: [] }` |
-| `eggs` | `{ eggId: { at } }` |
-| `mapVisits` | `{ mapId: count }` |
-| `options` | `{ muted, textSpeed, footsteps }` |
-| `reputation` | `{ whales, staff, tourists }` |
-| `worldTime` | mirror of the world-cycle clock, kept for v7 readers |
-
-`migrateRpgState()` folds a v7 save forward: existing keys are never renamed,
-the new buckets are added empty, and a v7 save keeps the map it was saved on
-instead of being moved to the new arrival map. The pre-Phase-1 `rpgData` blob
-is folded into `rpg.flags` and no longer written.
-
-The Python CLI keeps its own save files and never reads `localStorage`. If a
-browser save is handed to it, `mandalay_bay/saves.py` recognises the camelCase
-shape and refuses it with a "browser saves are separate" error rather than
-loading it.
-
----
-
-## 7. Tests
-
-| Check | Command |
+| Field | Meaning |
 |-------|---------|
-| World data integrity | `node scripts/smoke-test-rpg.mjs` |
-| Browser walk + e2e journey | `python3 scripts/smoke-test-web.py` |
-| Screenshots for review | `python3 scripts/rpg-screenshot.py` |
-| Python rules | `python3 -m pytest` |
+| `requiresFlag` | Something you have heard or done, such as the rumor about the north wall |
+| `requiresChips` | A chip balance |
+| `requiresRoomKey` | A room key that works today |
+| `venueGate` | A rule shared with the casino, kept in `docs/js/venues.js` |
 
-`smoke-test-rpg.mjs` installs the authored world exactly the way `main.js` does
-and then asserts referential integrity across roughly 2,200 checks: every map
-compiles to a connected walkable region, every door lands somewhere you can
-actually stand, every NPC is reachable in all four day phases, every
-`dialogueId` / `encounter` / `giveItem` / `requiresQuestStage` resolves, every
-egg flag is set by something in the world, and a v7 save migrates cleanly.
+The shared rules are:
 
-It also walks the other direction: every routable encounter must be *offered* by
-an NPC or a dialogue branch. That rule is what catches the failure mode this
-architecture invites — the terminal grows a screen, the RPG dutifully hosts it,
-and nobody in the world ever hands it to the player. Only `stats` and
-`staff_manifest` are exempt, because they are pages of the START menu.
+| Gate | Opens with |
+|------|------------|
+| `high_limit_salon` | 10,000 chips, or 5,000 for a High Roller, or an offshore High Limit marker. A salon stake is then chosen at the rope |
+| `foundation_room` | Noir status, plus one of: host rapport of 15, a few drinks, a call to the room from your suite phone, a suite or penthouse, or a VIP host retainer |
+| `gentlemans_club` | Gold status, a suite or penthouse key, a call to the club from your room phone, or an earlier visit |
 
-`smoke-test-web.py` opens every terminal view, every RPG encounter, every menu
-page, and then runs one continuous journey: boot a save slot, walk, get spotted
-by a challenger, open the START menu, check into the hotel, reload, and confirm
-position and chips came back.
+`RoomGraph.js` holds each room's place on the resort map and finds routes between rooms. The resort map, the quest guide and fast travel all use it. Fast travel goes only to rooms you have visited and runs the same door checks.
 
----
+## 3. The camera
 
-## 8. Extending
+The camera looks north, a little like a dollhouse with the front wall removed.
 
-| To add… | Do this |
-|---------|---------|
-| A room | Add a record to `scripts/_author_maps.py`, regenerate, add doors both ways, run the checker |
-| An NPC | Add to the `NPCS` table in the same script plus a `*_greet` node (speaker = the NPC's name) in `scripts/_author_dialogue.py`, then run both scripts |
-| A dialogue branch | Add it to `scripts/_author_dialogue.py` and regenerate; gates are `requiresFlag`, `unlessFlag`, `requiresQuestStage` with `elseNext` |
-| A quest | Add to `js/data/quests.json`, derive its progress in `QuestManager.syncDerived()`, and offer it from a dialogue node with `startQuest` |
-| An easter egg | Add to `js/data/easter_eggs.json` and set its flag from a dialogue choice or a zone trigger. Cosmetic only |
-| A casino screen | Build it in `docs/js/ui/` as `buildXRenderers(ctx)`, add an entry to `HostedEncounters.js`, then give somebody in the world a line that opens it. Do not write it twice |
-| A tile type | Add to `MapTiles.js`, draw it in `TextureFactory.js`, and decide whether it belongs in `COLLISION` |
+| | Indoors | Outdoors |
+|---|---------|----------|
+| Pitch | 50 degrees | 42 degrees |
+| Distance | 15.5 | 17 |
+| Field of view | 34 degrees | 38 degrees |
 
-### Controls
+- It follows the player smoothly and stops at the edges, so a room always fills the frame.
+- At least 8.5 tiles fit across any screen, including a phone held upright.
+- The mouse wheel zooms in and out.
+- A wall that comes between the camera and the player is cut away around them.
+
+Because the view never turns, the **north wall is the stage**. Landmarks, signs and backdrops belong there. South walls are kept to a low edge.
+
+## 4. The art kit
+
+Everything you see is built in code when a room loads. The engine is three.js, stored in the repository at `docs/vendor/three.bundle.js`, so the game asks no other site for it.
+
+| Part | File | What it does |
+|------|------|--------------|
+| Kit | `docs/js/gfx/kit.js` | Palette, prop builder, shared materials, sign lettering, light halos |
+| Props | `docs/js/gfx/props/` | More than 300 named props in families: core, casino, hotel, nightlife, pool, attractions, strip |
+| Surfaces | `docs/js/gfx/surfaces.js` | Carpets, marble, sand, walls and water |
+| People | `docs/js/gfx/people.js` | A jointed figure with outfits, hairstyles and poses |
+| Cast | `docs/js/gfx/cast.js` | Who wears what: one look for each named character |
+| Portraits | `docs/js/gfx/portrait.js` | The face beside a conversation, painted from the same look |
+| Stage | `docs/js/gfx/stage.js` | Renderer, light, bloom, color grade, quality levels |
+| Room builder | `docs/rpg/js/world3d/RoomBuilder.js` | Turns the two room records into a lit scene |
+| Themes | `docs/rpg/js/world3d/themes.js` | Light and finish presets: casino, marble, wood, hotel, club, reef, spa, service, strip, pool, night |
+
+**Look.** Simple, rounded shapes with soft edges. Warm brass light against plum shadows, with lagoon blue for water and glass. Outdoor rooms sit under a sunset sky. Signs and screens glow.
+
+**Size.** One unit is one tile. A guest is about 1.75 units tall and an inner wall 3.1.
+
+**Repeats are cheap.** Props of the same kind and variant are drawn together. Any variation comes from fixed noise, so a room looks the same on every visit.
+
+The same rooms feed the casino. The title screen shows the Strip live, and the pictures on the lobby cards are taken from these rooms by `scripts/capture-venue-art.cjs`.
+
+## 5. People
+
+There are 78 records in `docs/rpg/js/data/npcs.json`. Most are people. A few are things that talk like people, such as the photo kiosk and the golden statue.
+
+- **Conversations** are a graph of 325 nodes in `dialogues.json`. A node has a speaker, text, and either a next node or replies. A reply can open a game, set a flag, start a quest, give an item, or change how whales, staff and tourists see you.
+- **Challengers.** Fourteen people have a `sight` direction and range. Walk into view and they come over, once each.
+- **Schedules.** Nine people stand somewhere else for part of the day. They walk there when the hour changes.
+- **Dealers.** The person at a pit is the dealer on shift, with the name you gave them in the staff directory.
+- **Crowds.** Background guests are placed in each room's dressing. They do not block, talk or save.
+
+![A conversation, with the speaker's portrait on the left and replies on the right](../assets/screenshots/walk-dialogue.jpg)
+
+## 6. Your guest
+
+The creator offers skin tones, hair colors, outfits and four guest types. The type is fixed once chosen, so perks cannot be swapped to suit the moment. Clothes, hair and skin can be changed later.
+
+| Type | Perk |
+|------|------|
+| Weekend Warrior | 10% extra on the first winning slot spin, once per save |
+| High Roller | High Limit Salon at 5,000 chips |
+| Convention Goer | 10% bonus chips on buy-ins of new money. Cashing out and buying back earns nothing |
+| Local | The back-hall shortcut into the staff corridor |
+
+The rules are in `docs/js/archetype-perks.js`, shared with the casino. They apply only to a guest type that was chosen in the walk.
+
+## 7. Quests, collections and secrets
+
+**Quests** are in `quests.json`. There are two kinds.
+
+- **Story quests** have ordered steps. Each step names a room, sometimes a person, and the condition that completes it.
+- **Counting quests** have a target number.
+
+Progress is read from the save each time, never added up separately. `QuestManager.syncDerived()` looks at reef photos, drinks ordered, machines played, purchases and so on. So a quest cannot disagree with the game, and work done before a quest is accepted still counts.
+
+| Quest | From | Goal | Chips |
+|-------|------|------|-------|
+| First night in town | Starts by itself | 6 steps | 500 |
+| South Strip stroll | Doorman Dante | 3 steps | 600 |
+| Green room | HOB Bouncer | 3 steps | 800 |
+| Past the velvet rope | High Limit Host | 3 steps | 2,500 |
+| First Hand at the Pit | Starts by itself | 1 hand | 100 |
+| Shark Reef Photographer | Reef Docent | 5 species | 500 |
+| Mandalay Bar Crawl | Barkeep Betty | 3 bars | 400 |
+| Meet the Pit | Chip Chandler | 8 dealers | 750 |
+| Jackpot Hunt | Spinster Sal | 8 machines | 600 |
+| Suite Stories | Clerk Carmen | 5 room stories | 500 |
+| Eleven Acres | Lifeguard Lou | 4 pool stories | 500 |
+| Sky Bridge Haul | Shop Clerk | 6 purchases | 600 |
+| The Bay Remembers | Janitor Joe | 10 secrets | 1,500 |
+| Resort Completionist | Golden Statue | 100% | 5,000 |
+
+**Collections** cover reef species, slot machines played, and staff and dealers met.
+
+**The bag** holds story items, shop purchases and minibar tabs. Some story items can be worn.
+
+**Secrets** are in `easter_eggs.json`. There are 22, found through conversations, places and one very old button code. Each has a hint in the menu.
+
+## 8. Games inside the walk
+
+`EncounterBridge.js` takes an encounter id, such as `craps`, and opens a panel.
+
+```mermaid
+flowchart LR
+  WALK["A person or prop"] --> BRIDGE["EncounterBridge"]
+  BRIDGE --> HOST["TerminalHostOverlay"]
+  BRIDGE --> OWN["Rhythm stage, Strip Drive"]
+  HOST --> UI["docs/js/ui: the casino's screens"]
+  UI --> RULES["docs/js: rules, odds, wallet"]
+  APP["app.js: the casino"] --> UI
+```
+
+`HostedEncounters.js` lists every shared screen and whether to ask for a stake first. `TerminalHostOverlay.js` builds the same context the casino's `app.js` does, then mounts the screen. Dining, bars and the pool have panels of their own that both halves share.
+
+Two games exist only in the walk:
+
+| Game | Where | Rules |
+|------|-------|-------|
+| **House of Blues** | The stage | Three lanes, three songs, three levels, timed against the audio clock. A finished set pays a 30 chip tip, three times a resort day. No stake |
+| **Strip Drive** | The valet garage | Five landmarks against the clock. 4 chips a landmark plus small extras, 30 at most. Three dents end the ride. Three paid fares a resort day |
+
+The limo to other resorts is available only in the casino.
+
+## 9. Time
+
+`docs/js/world-cycle.js` is the only clock. Two real hours are one resort day with four parts: Dawn, Midday, Neon dusk and 2 AM clarity. While you walk, the scene checks the clock every few seconds and then:
+
+- shows the day, the time and the part of the day
+- sends staff to their next position
+- tells you how the hotel is taking reservations today
+- posts room charges when the day turns
+- locks your room if the bill is unpaid
+
+## 10. Sound
+
+`docs/js/sound.js` makes every sound with Web Audio. Nothing is downloaded. Rooms have an ambience, such as casino, strip, pool, club, water or lounge, and a small lounge band plays over it. Music, effects and ambience have separate volumes.
+
+## 11. Controls
 
 | Input | Action |
 |-------|--------|
-| WASD / arrows | Walk |
-| Tap / click a tile | Walk there (touch-first, same handler) |
-| Shift | Run (faster with the comped golf cart at Platinum+) |
-| E / Enter / Space | Talk, advance dialogue |
-| Esc / X | START menu |
-| T | Trainer Card ("Change outfit" opens the wardrobe) |
-| P | Rewards phone |
-| ↑↑↓↓←→←→BA | Retro palette |
+| Arrows, WASD | Walk |
+| Shift | Run. A comped golf cart at Platinum makes it faster |
+| Click or tap | Walk there, or walk up to a person or thing and use it |
+| E, Enter, Space | Talk, use, continue |
+| M / T / P | Resort map / guest card / phone |
+| Esc or X | Your visit (the menu) |
+| Mouse wheel | Zoom |
+| Controller | Stick or d-pad walks, A acts, B or Start opens the menu, Y the map, X the phone, shoulder or trigger runs |
+| Touch buttons | Four arrows on the left; menu, Run and Talk on the right |
+
+## 12. Accessibility
+
+- Everything in the walk can be done with the keyboard, with touch, or by clicking.
+- Names, doors and prompts are real text over the picture, so they stay sharp and scale with **Larger text**.
+- An open panel keeps keyboard and screen reader focus. The room behind it is switched off until the panel closes.
+- **Reduce motion** follows the system setting or can be set by hand. It turns off camera shake and animated labels.
+- Conversation speed has three settings, and a key press completes the line at once.
+- Without WebGL, `FlatView.js` draws a flat map with the same people, doors and controls.
+
+The 3D picture itself cannot be read by a screen reader. A player who relies on one will have a better time in the casino, where every game is laid out as text and buttons.
+
+## 13. Performance
+
+`stage.js` picks a level when the walk starts and drops down one if frames stay slow. A player can choose a level in Options, and `?quality=` in the address overrides both.
+
+| Level | Pixel density | Shadow map | Bloom | Lights | Crowd |
+|-------|---------------|------------|-------|--------|-------|
+| Low | At most 1x | None | Off | 3 | 35% |
+| Medium | At most 1.35x | 1024 | On | 5 | 70% |
+| High | At most 2x | 2048 | On | 8 | Full |
+| Ultra | At most 2x | 4096 | On | 10 | Full |
+
+Automatic starts phones, tablets and integrated graphics on Medium, other graphics cards on High, and software rendering on Low.
+
+A furnished room should stay under 450,000 triangles and 140 meshes. The [room dressing guide](https://github.com/Exios66/degen-llms/blob/main/dev-notes/design/room-dressing-guide.md) explains how.
+
+## 14. Saves
+
+The walk writes one `rpg` object into the same browser save slot the casino uses. The main keys:
+
+| Key | Holds |
+|-----|-------|
+| `mapId`, `x`, `y` | Where you are |
+| `archetype`, `archetypeChosen`, `appearance`, `equipped` | Your guest, and what they wear |
+| `quests`, `trackedQuest` | Quest progress and the one you follow |
+| `flags`, `eggs`, `dex`, `inventory`, `mapVisits` | What you have heard, found, met, carried and visited |
+| `reputation` | How whales, staff and tourists see you |
+| `perkState`, `hobEncores` | Perks used, and sets paid today |
+| `options` | Conversation speed and footsteps |
+
+The save version is 8, set in `docs/js/core.js`. Older saves are brought forward when they load. The Python CLI has separate save files and refuses a browser save with a clear message. See [Save Slots](../saves.md).
+
+## 15. Where the code is
+
+| Concern | File, under `docs/rpg/js/` |
+|---------|------|
+| Start-up, choosing the 3D or flat view | `main.js` |
+| Title and save library | `scenes/TitleScreen.js` |
+| Walking, doors, talking, the clock | `scenes/GameScenes.js` |
+| Renderer, camera, people on screen | `world3d/View3D.js` |
+| Flat map view | `world3d/FlatView.js` |
+| Names, doors and prompts | `world3d/WorldLabels.js` |
+| Room records and collisions | `systems/MapLoader.js`, `systems/MapData.js`, `world3d/dressing.js` |
+| Conversations | `systems/DialogueManager.js` |
+| Menu, map, HUD, touch buttons | `systems/MenuOverlay.js`, `systems/WorldMap.js`, `systems/WalkHud.js`, `systems/TouchControls.js` |
+| Tap to walk | `systems/Pathfinder.js` |
+| Saves | `systems/SaveAdapter.js` |
+
+The scene that runs the game does not know how it is drawn. It passes positions to a view, and both views answer to the same calls.
+
+## 16. Adding a room
+
+1. **Plan it.** Add a record to `scripts/_author_maps.py` with a floor, a spawn point and at least one door. Put a matching door in the room next to it. Give the room a wing in `WINGS`.
+2. **Write the data.** Run `python3 scripts/_author_maps.py`. Do not edit the JSON it makes.
+3. **Place it on the map.** Add its position to `PLAN` in `docs/rpg/js/systems/RoomGraph.js`.
+4. **Dress it.** Add a record to the right file in `docs/rpg/js/world3d/rooms/`. Aim for one landmark on the north wall, 15 to 60 props, 4 to 12 things to use, a few guests, and a clear path from door to door.
+5. **Put someone in it.** Every room needs at least one person.
+6. **Check it.**
+
+```bash
+node scripts/check-rooms.mjs your_room
+node scripts/smoke-test-rpg.mjs
+```
+
+The first command checks that every door, person and prop can be reached on foot. The second checks the whole world for broken links.
+
+## 17. Adding a person
+
+1. Add a record to `NPCS` in `scripts/_author_maps.py`: an id, a name, a tile, a direction and a greeting id.
+2. Write the greeting in `scripts/_author_dialogue.py`, with the person's name as the speaker.
+3. Run both scripts.
+4. Give them a look in `docs/js/gfx/cast.js`.
+5. If the furniture calls for it, move them in the room's `npcs` entry.
+6. Run the two checks above.
+
+## 18. Adding other things
+
+| To add | Do this |
+|--------|---------|
+| A prop | Call `defineProp` in a file under `docs/js/gfx/props/`, then name it in a room |
+| Something to use | Give a prop a `use`: a prompt, and then an encounter, a conversation or a line to say |
+| A quest | Add it to `quests.json`, read its progress in `QuestManager.syncDerived()`, and offer it from a conversation with `startQuest` |
+| A secret | Add it to `easter_eggs.json` and set its flag from a conversation or a place. It must not pay chips |
+| A casino screen | Build it in `docs/js/ui/`, list it in `HostedEncounters.js`, and give someone a line that opens it. See [Adding Activities](../adding-activities.md) |
+
+## 19. Tests
+
+| Check | Command |
+|-------|---------|
+| Every room can be walked | `node scripts/check-rooms.mjs` |
+| World data, quests, saves and routing | `node scripts/smoke-test-rpg.mjs` |
+| The walk in a real browser | `python3 scripts/test-rpg-browser-regressions.py` (add `--webgl` for the 3D view) |
+| A full visit across both halves | `python3 scripts/smoke-test-web.py` |
+
+See [Testing](../testing.md).

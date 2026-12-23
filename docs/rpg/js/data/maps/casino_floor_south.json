@@ -1,6 +1,6 @@
 {
   "id": "casino_floor_south",
-  "label": "Casino Floor South",
+  "label": "South Casino Floor",
   "wing": "Casino",
   "bgm": "casino",
   "spawn": {
@@ -136,7 +136,7 @@
       "to": "main_resort",
       "toX": 15,
       "toY": 26,
-      "message": "Casino floor — north."
+      "message": "To the main casino floor."
     },
     {
       "x": 2,
@@ -160,7 +160,7 @@
       "to": "ultra_arena",
       "toX": 15,
       "toY": 26,
-      "message": "Michelob ULTRA Arena concourse."
+      "message": "To the arena."
     },
     {
       "x": 15,
@@ -168,7 +168,7 @@
       "to": "mandalay_beach",
       "toX": 15,
       "toY": 3,
-      "message": "Out to the eleven acres."
+      "message": "Out to the pools."
     }
   ]
 }

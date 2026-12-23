@@ -287,7 +287,7 @@ export function reefGame(host) {
   function shoot() {
     if (cooling) return;
     cooling = true;
-    sfx("card");
+    sfx("deal");
     stage.classList.add("is-flash");
     host._later(() => { cooling = false; stage.classList.remove("is-flash"); }, 380);
     const near = fish.map((f) => ({ f, off: Math.hypot((f.px - finder.x) / 190, (f.py - finder.y) / 125) })).sort((a, b) => a.off - b.off)[0];
@@ -340,7 +340,7 @@ const PAD_LOOK = [
   { tone: "#f7669a", sound: "tick", art: "M20 44V24q0-6 6-6h14q6 0 6 6v10q0 14-13 16v8H24v-8q-4-2-4-6Z" },
   { tone: "#34c3bf", sound: "chip", art: "M12 40h18l6-10 8 6-8 14H12ZM36 18h18l6-6 6 6-8 12H36Z" },
   { tone: "#ffd34f", sound: "step", art: "M34 10a24 24 0 1 1-22 15l8 3a16 16 0 1 0 14-10v9L20 14 34 1Z" },
-  { tone: "#9a7bff", sound: "card", art: "M14 12l10 16v26h16V28l10-16-7-4-11 17L21 8Z" },
+  { tone: "#9a7bff", sound: "flip", art: "M14 12l10 16v26h16V28l10-16-7-4-11 17L21 8Z" },
 ];
 
 export function raveGame(host) {

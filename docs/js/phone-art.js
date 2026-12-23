@@ -55,19 +55,16 @@ export const roomKey = (number, live) => svg(300, 176, fade("pk-card", live ? "#
   + `<g transform="translate(238 74)">${path("M-34 0a34 34 0 0 1 68 0Z", "#fff6e2", 'opacity=".95"')}${times(7, (i) => `<path d="M0 -44V-56" stroke="#fff6e2" stroke-width="5" stroke-linecap="round" transform="rotate(${-72 + i * 24})"/>`)}</g>`
   + words(24, 78, String(number), 46, "#fff", 'style="text-anchor:start"') + times(3, (i) => line(`M${28 + i * 10} ${120 - i * 5}q10 10 0 ${20 + i * 10}`, "#fff", 3.4, `opacity="${live ? 0.95 : 0.35}"`)));
 
-const INITIALS = { pete_bookie: ["P", "#2f7a5a"], attorney_brief: ["HB", "#7a4a22"], rideshare_driver: ["S", "#c84a80"] };
-
-/** A contact's face, painted once and kept. */
-export function contactFace(contact, name) {
+/** A contact's face, painted once and kept. A number you do not know shows a handset. */
+export function contactFace(contact) {
   const face = el("span", { className: "phone-face", "aria-hidden": "true" });
   if (contact.cast) {
     const canvas = el("canvas", { width: "144", height: "144" });
     paintCast(canvas, contact.cast, { frame: "face" });
     face.append(canvas);
   } else {
-    const [letters, tone] = INITIALS[contact.id] ?? [name.trim().slice(0, 1), "#6a4a7a"];
-    face.style.background = tone;
-    face.textContent = letters;
+    face.classList.add("is-unknown");
+    face.innerHTML = handset();
   }
   return face;
 }

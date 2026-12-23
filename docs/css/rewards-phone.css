@@ -61,6 +61,8 @@
   width: min(320px, calc(100vw - 24px));
 }
 .rewards-toasts:empty { display: none; }
+/* The game's own notices use the same corner. */
+body:has(.hud:not([hidden])):has(.toast) .rewards-phone-root:not(.is-open) .rewards-toasts { margin-top: 112px; }
 .rewards-phone-root.is-open .rewards-toasts { z-index: 2; bottom: auto; top: calc(56px - min(660px, var(--app-vh, 100dvh) - 32px)); right: 12px; width: 320px; }
 .rewards-toast {
   display: flex;
@@ -148,6 +150,7 @@ body.has-touch-pad .rewards-phone-root:not(.is-open) .rewards-toasts { top: 66px
 .phone-action.is-quiet { border: 1px solid var(--line-strong); background: rgba(255, 217, 138, 0.06); color: var(--brass-100) !important; font-weight: 500 !important; }
 .phone-face { flex: none; display: grid; place-items: center; width: 46px; height: 46px; overflow: hidden; border-radius: 50%; background: linear-gradient(180deg, #70508a, #38224a); box-shadow: 0 0 0 1.5px rgba(255, 217, 138, 0.5); color: #fff; font: 400 18px/1 var(--font-display); }
 .phone-face canvas { display: block; width: 100%; height: 100%; }
+.phone-face.is-unknown svg { width: 50%; height: 50%; opacity: 0.7; }
 .phone-row, .rewards-contact-row { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 64px; padding: 9px 12px; border: 1px solid var(--line); border-radius: 18px; background: rgba(255, 236, 200, 0.05); text-align: left; }
 .phone-row:hover, .rewards-contact-row:hover { background: rgba(255, 236, 200, 0.1); }
 .phone-row > span:nth-child(2), .rewards-contact-row > span:nth-child(2) { flex: 1; min-width: 0; display: grid; }

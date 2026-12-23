@@ -25,7 +25,7 @@ project:
     - docs/dining.md
     - docs/pool-complex.md
     - docs/mgm-rewards.md
-    - docs/pixel-rpg.md
+    - docs/resort-walk.md
     - docs/architecture.md
     - docs/pr-graph.qmd
     - docs/adding-activities.md
@@ -35,29 +35,31 @@ project:
 
 website:
   title: "The Mandalay Bay"
-  description: "Project docs for a satirical Las Vegas resort simulator — Python CLI, browser terminal, and Phaser 3 pixel RPG"
+  description: "A satirical Las Vegas resort you can play: an illustrated casino, a 3D resort to walk through, and a Python CLI"
   favicon: docs/favicon.svg
   site-url: https://019f9a67-d5c9-226b-b6b1-a86d1655be69.share.connect.posit.cloud/
   repo-url: https://github.com/Exios66/degen-llms
   repo-actions: [source, issue]
   page-navigation: true
   navbar:
-    # Matches the web terminal palette (docs/css/casino.css --bg / --yellow).
-    background: "#0a0e14"
-    foreground: "#f0c040"
+    # The game's plum and brass (docs/css/casino.css --plum-900, --brass-300).
+    background: "#1b1026"
+    foreground: "#ffd98a"
     left:
       - href: index.qmd
         text: Overview
       - href: play.qmd
         text: Play
       - href: rpg.qmd
-        text: Pixel RPG
+        text: The Resort Walk
       - text: Resort
         menu:
           - href: docs/about.md
             text: About
           - href: docs/access-points.md
-            text: Access Points
+            text: Ways to Play
+          - href: docs/resort-walk.md
+            text: The Resort Walk
           - href: docs/casino-offerings.md
             text: Casino Offerings
           - href: docs/hotel.md
@@ -110,10 +112,8 @@ website:
             text: Testing
           - href: docs/rng.md
             text: RNG & Fairness
-          - href: docs/pixel-rpg.md
-            text: Pixel RPG Simulator
           - href: docs/rpg/GDD.md
-            text: Pixel RPG GDD
+            text: Resort Walk Design
     right:
       - icon: github
         href: https://github.com/Exios66/degen-llms
@@ -122,13 +122,13 @@ website:
         href: https://github.com/Exios66
         text: Exios66
         aria-label: GitHub profile Exios66
-      - text: Live Game
+      - text: Play
         href: https://exios66.github.io/degen-llms/
       - text: Wiki
         href: https://github.com/Exios66/degen-llms/wiki
   page-footer:
     left: "The Mandalay Bay · degen-llms · Jack J. Burleson"
-    center: "Unofficial fan-made parody; not affiliated with or endorsed by MGM Resorts or any other brand named."
+    center: "Unofficial fan-made parody; not affiliated with or endorsed by MGM Resorts or any other brand named. 18+. Play money only."
     right:
       - text: "Built with Quarto"
       - icon: github
@@ -150,6 +150,7 @@ website:
         contents:
           - docs/about.md
           - docs/access-points.md
+          - docs/resort-walk.md
           - docs/casino-offerings.md
           - docs/hotel.md
           - docs/strip-ride.md
@@ -178,7 +179,6 @@ website:
           - docs/adding-activities.md
           - docs/testing.md
           - docs/rng.md
-          - docs/pixel-rpg.md
           - docs/rpg/GDD.md
 
 crossref:

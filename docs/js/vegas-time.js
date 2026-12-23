@@ -9,22 +9,6 @@ function parseDate(isoOrDate) {
   return Number.isNaN(d.getTime()) ? null : d;
 }
 
-/** Compact Las Vegas date/time for save slots and ledgers. */
-export function formatVegasDateTimeShort(isoOrDate) {
-  const d = parseDate(isoOrDate);
-  if (!d) return "unknown";
-  const formatted = d.toLocaleString(VEGAS_LOCALE, {
-    timeZone: VEGAS_TIMEZONE,
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-    hour12: false,
-  });
-  return `${formatted} PT`;
-}
-
 /** Las Vegas wall-clock time in 24-hour format (HH:MM:SS). */
 export function formatVegasTime(isoOrDate) {
   const d = parseDate(isoOrDate ?? new Date());

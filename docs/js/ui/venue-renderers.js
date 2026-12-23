@@ -16,13 +16,13 @@ export function buildVenueRenderers(ctx) {
   function door({ art, name, text }, number, onclick) {
     return el("button", { type: "button", className: "menu-btn venue-card", onclick }, [
       el("img", { className: "venue-card__art", src: venueArt(art), alt: "", loading: "lazy" }),
-      el("span", { className: "num", textContent: `${number})` }),
+      el("span", { className: "num", textContent: `${number}` }),
       el("span", { className: "venue-card__name", textContent: name }),
       el("span", { className: "venue-card__text", textContent: text }),
     ]);
   }
 
-  const wayOut = (text, onclick) => el("button", { type: "button", className: "menu-btn back rooms__out", onclick }, [el("span", { className: "num", textContent: "0)" }), text]);
+  const wayOut = (text, onclick) => el("button", { type: "button", className: "menu-btn back rooms__out", onclick }, [el("span", { className: "num", textContent: "0" }), text]);
 
   function closedDoor(name, art, reason, how) {
     return el("div", { className: "rooms" }, [

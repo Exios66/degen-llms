@@ -54,7 +54,7 @@ export function buildTradingDeskRenderers(ctx) {
     goBack();
   }
 
-  const backButton = () => el("button", { type: "button", className: "menu-btn back", innerHTML: '<span class="num">0)</span> Leave the trading floor', onclick: leave });
+  const backButton = () => el("button", { type: "button", className: "menu-btn back", innerHTML: '<span class="num">0</span> Leave the trading floor', onclick: leave });
   const title = () => getActivityBranding(ctx.session, ID, ACTIVITIES[ID].name).name;
 
   function renderTradingDesk() {

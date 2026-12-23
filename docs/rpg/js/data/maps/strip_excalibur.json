@@ -1,6 +1,6 @@
 {
   "id": "strip_excalibur",
-  "label": "Las Vegas Blvd — Excalibur",
+  "label": "The Boulevard: Excalibur",
   "wing": "Strip",
   "bgm": "lobby",
   "spawn": {
@@ -115,7 +115,7 @@
       "to": "strip_luxor",
       "toX": 15,
       "toY": 26,
-      "message": "North — back toward Luxor and Mandalay."
+      "message": "North, back to the pyramid."
     },
     {
       "x": 2,
@@ -123,7 +123,7 @@
       "to": "excalibur_courtyard",
       "toX": 26,
       "toY": 15,
-      "message": "Through the drawbridge doors — Excalibur."
+      "message": "Over the drawbridge."
     }
   ]
 }

@@ -32,14 +32,17 @@ const TABLE_VIEWS = {
   dressage: "dressage", jumper: "jumper",
 };
 
+const ACTIVITY_ART = { blackjack: "tables", holdem: "salon", roulette: "roulette", craps: "craps", dressage: "stables", jumper: "jumper" };
+
 /**
  * @param {object} ctx shared renderer context, plus the host's own:
- *   enterCasino(session), returnToSavePicker(), openMenu(tab), saveNow(), adoptSlot(slotId, label), pendingView()
+ *   enterCasino(session), returnToSavePicker({ library }), openMenu(tab), saveNow(), adoptSlot(slotId, label), pendingView()
  */
 export function buildHomeRenderers(ctx) {
   const { el, banner, statusBanner, showStatus, pushView, popView, popToView, goBack, render } = ctx;
 
-  const key = (n) => el("span", { className: "num", textContent: `${n})` });
+  /** Only the first nine choices have a key, so only they show one. */
+  const key = (n) => (n > 9 ? null : el("span", { className: "num", textContent: `${n}` }));
 
   function menuItem(n, label, run, { back = false, detail = null } = {}) {
     return el("li", {}, [el("button", { type: "button", className: `menu-btn${back ? " back" : ""}`, onclick: run }, [
@@ -114,13 +117,13 @@ export function buildHomeRenderers(ctx) {
     const wait = pending
       ? el("p", { className: "success deep-link-hint", textContent: `Pick a save or play as a guest and you'll go straight to ${pending.replace(/-/g, " ")}.` })
       : null;
-    const cards = slots.map((slot, i) => el("div", { className: `save-card${slot.occupied ? "" : " is-empty"}` }, [
+    const saves = slots.map((slot, i) => el("div", { className: `save-card${slot.occupied ? "" : " is-empty"}` }, [
       el("button", { type: "button", className: "menu-btn", onclick: () => openSlot(slot) }, [
         key(i + 1),
         el("strong", { textContent: slot.occupied ? slot.playerName : `Empty slot ${slot.slotId}` }),
         slot.occupied ? el("span", { className: "save-card__chips", textContent: fmtChips(slot.balance) }) : null,
         el("span", { className: "dim", textContent: slot.occupied
-          ? `${slot.label}. ${formatSaveSlotPlayTimes(slot.casinoTimeMs)}, last played ${formatSaveTime(slot.updatedAt)}`
+          ? `${slot.label}. ${formatSaveSlotPlayTimes(slot.casinoTimeMs)}, last saved ${formatSaveTime(slot.updatedAt)}`
           : "Start a new visit here" }),
       ]),
       slot.occupied ? el("div", { className: "save-card__more" }, [
@@ -129,16 +132,23 @@ export function buildHomeRenderers(ctx) {
       ]) : null,
     ]));
     const n = slots.length;
+    const guest = el("div", { className: "save-card" }, [
+      el("button", { type: "button", className: "menu-btn", onclick: () => ctx.enterCasino(createGuestSession()) }, [
+        key(n + 1),
+        el("strong", { textContent: "Play without saving" }),
+        el("span", { className: "save-card__chips", textContent: fmtChips(1000) }),
+        el("span", { className: "dim", textContent: "A guest visit. You can save it later from the lobby." }),
+      ]),
+    ]);
     return el("div", {}, [
       statusBanner(),
       banner("Save Library"),
       el("p", { className: "dim", textContent: "Your chips, room and club card carry between the casino and the resort walk. Everything is kept in this browser." }),
       wait,
-      el("div", { className: "save-grid" }, cards),
+      el("div", { className: "save-grid" }, [...saves, guest]),
       el("ul", { className: "menu-list" }, [
-        menuItem(n + 1, "Play without saving", () => ctx.enterCasino(createGuestSession()), { detail: "A guest visit with $1,000. You can save it later from the lobby." }),
         menuItem(n + 2, "Casino Guide", () => pushView("casino-guide"), { detail: "Rules, controls and house customs" }),
-        menuItem(n + 3, "Exit without playing", () => pushView("farewell")),
+        menuItem(0, "Back to the title", () => goBack(), { back: true }),
       ]),
       siteCredits(el),
     ]);
@@ -165,7 +175,7 @@ export function buildHomeRenderers(ctx) {
 
   function renderSaveCreate({ slotId }) {
     const field = (label, input) => { input.id = `new-${label.toLowerCase().replace(/ /g, "-")}`; return el("div", { className: "form-row" }, [el("label", { for: input.id, textContent: label }), input]); };
-    const name = el("input", { type: "text", value: "Guest", maxlength: "24", autocomplete: "off" });
+    const name = el("input", { type: "text", value: "Guest", maxlength: "24", autocomplete: "off", "data-first-focus": "" });
     const label = el("input", { type: "text", value: `Slot ${slotId}`, maxlength: "32", autocomplete: "off" });
     const chips = el("input", { type: "number", min: "100", max: "1000000", value: "1000" });
     const error = el("p", { className: "error", role: "alert" });
@@ -182,13 +192,13 @@ export function buildHomeRenderers(ctx) {
       }))) return;
       ctx.enterCasino(createSlot(slotId, { playerName: name.value.trim() || "Guest", label: label.value.trim() || `Slot ${slotId}`, chips: amount }));
     };
-    return el("div", { className: "panel" }, [
+    return el("form", { className: "panel panel--narrow", novalidate: "", onsubmit: (e) => { e.preventDefault(); create(); } }, [
       banner(`New Save, Slot ${slotId}`),
       taken ? el("p", { className: "error", textContent: `This slot already holds ${taken.playerName}'s visit.` }) : null,
       field("Player name", name), field("Save label", label), field("Starting chips", chips),
       error,
       el("div", { className: "action-bar" }, [
-        el("button", { type: "button", className: "btn primary", textContent: "Create & enter casino", onclick: create }),
+        el("button", { type: "submit", className: "btn primary", textContent: "Create & enter casino" }),
         el("button", { type: "button", className: "btn", textContent: "Back", onclick: () => { popToView("save-picker"); render(); } }),
       ]),
     ]);
@@ -196,7 +206,7 @@ export function buildHomeRenderers(ctx) {
 
   function renderSaveDelete() {
     const occupied = listSlots().filter((s) => s.occupied);
-    return el("div", { className: "panel" }, [
+    return el("div", { className: "panel panel--narrow" }, [
       banner("Delete Save"),
       occupied.length ? null : el("p", { textContent: "No saves to delete." }),
       el("ul", { className: "menu-list" }, [
@@ -208,7 +218,7 @@ export function buildHomeRenderers(ctx) {
 
   /** A guest who wants to keep their visit picks a slot for it here. */
   function renderSaveGuest() {
-    return el("div", { className: "panel" }, [
+    return el("div", { className: "panel panel--narrow" }, [
       banner("Keep This Visit"),
       el("p", { textContent: `Choose where to save ${ctx.session.playerName}'s visit and ${fmtChips(ctx.session.wallet.balance)} in chips.` }),
       el("ul", { className: "menu-list" }, [
@@ -220,15 +230,6 @@ export function buildHomeRenderers(ctx) {
         })),
         menuItem(0, "Back", () => goBack(), { back: true }),
       ]),
-    ]);
-  }
-
-  function renderFarewell() {
-    return el("div", { className: "panel error-screen" }, [
-      banner("See you next time"),
-      el("p", { textContent: "The chips stay where you left them. The house always remembers." }),
-      el("ul", { className: "menu-list" }, [menuItem(0, "Back to the save library", () => { popToView("save-picker"); render(); }, { back: true })]),
-      siteCredits(el),
     ]);
   }
 
@@ -254,7 +255,7 @@ export function buildHomeRenderers(ctx) {
     const trophies = achievementList();
 
     const floors = FLOOR_ORDER.map((floor) => ({
-      name: floor, art: FLOOR_ART[floor], text: FLOOR_LINES[floor], run: () => pushView("floor", { floor }),
+      name: floor, art: FLOOR_ART[floor], text: FLOOR_LINES[floor], run: () => visitFloor(floor),
       tag: away ? dest.shortName : null,
     }));
     const resort = [
@@ -295,7 +296,7 @@ export function buildHomeRenderers(ctx) {
       away ? el("p", { className: "dim", textContent: dest.floorBlurb }) : null,
       el("div", { className: "card-grid" }, floors.map((f) => placeCard(++n, f))),
       el("h2", { className: "hub__heading", textContent: "Around the resort" }),
-      el("div", { className: "card-grid" }, resort.map((f) => placeCard(++n, f))),
+      el("div", { className: "card-grid card-grid--fill" }, resort.map((f) => placeCard(++n, f))),
       el("h2", { className: "hub__heading", textContent: "The front desk" }),
       el("ul", { className: "menu-list hub__desk" }, [
         ...desk.map(([label, detail, run]) => menuItem(++n, label, run, { detail })),
@@ -316,17 +317,34 @@ export function buildHomeRenderers(ctx) {
     ctx.returnToSavePicker();
   }
 
+  const gamesOn = (floor) => Object.values(ACTIVITIES).filter((a) => a.floor === floor);
+
+  /** A floor with one game goes straight to it. */
+  function visitFloor(floor) {
+    const games = gamesOn(floor);
+    if (games.length === 1) sitDown(games[0]);
+    else pushView("floor", { floor });
+  }
+
+  function sitDown(act) {
+    if (ctx.session.wallet.balance < act.minBet) {
+      showStatus(`You need at least ${fmtChips(act.minBet)} in chips for ${act.name}. The cashier can help.`, "error");
+      return;
+    }
+    if (act.id === "arcade") pushView("arcade-menu");
+    else pushView("stake-tier", { activityId: act.id, nextView: TABLE_VIEWS[act.id] });
+  }
+
   function renderFloor({ floor }) {
     const { session } = ctx;
     const dest = getCurrentDestination(session);
     const away = isAwayFromHome(session);
-    const activities = Object.values(ACTIVITIES).filter((a) => a.floor === floor);
     return el("div", {}, [
       statusBanner(),
       banner(away ? `${dest.shortName}: ${floor}` : floor),
       ctx.chipLine(),
       el("p", { className: "dim", textContent: away ? dest.floorBlurb : FLOOR_LINES[floor] }),
-      el("div", { className: "card-grid" }, activities.map((act, i) => {
+      el("div", { className: "card-grid" }, gamesOn(floor).map((act, i) => {
         const brand = getActivityBranding(session, act.id, act.name);
         return placeCard(i + 1, {
           name: brand.name, text: (away ? brand.blurb : act.description) || "", tag: `From ${fmtChips(act.minBet)}`,
@@ -335,15 +353,6 @@ export function buildHomeRenderers(ctx) {
       })),
       el("ul", { className: "menu-list" }, [menuItem(0, "Back", () => goBack(), { back: true })]),
     ]);
-
-    function sitDown(act) {
-      if (session.wallet.balance < act.minBet) {
-        showStatus(`You need at least ${fmtChips(act.minBet)} in chips for ${act.name}. The cashier can help.`, "error");
-        return;
-      }
-      if (act.id === "arcade") pushView("arcade-menu");
-      else pushView("stake-tier", { activityId: act.id, nextView: TABLE_VIEWS[act.id] });
-    }
   }
 
   function renderLeave() {
@@ -355,8 +364,8 @@ export function buildHomeRenderers(ctx) {
         : `This is a guest visit. Leave ${property} now and ${fmtChips(ctx.session.wallet.balance)} in chips will be lost.` }),
       el("div", { className: "action-bar", style: "justify-content:center" }, [
         ctx.session.slotId == null ? el("button", { type: "button", className: "btn primary", textContent: "Save this visit", onclick: () => pushView("save-guest") }) : null,
-        el("button", { type: "button", className: "btn danger", textContent: "Leave", onclick: () => ctx.returnToSavePicker() }),
-        el("button", { type: "button", className: "btn", textContent: "Stay", onclick: () => { popView(); render(); } }),
+        el("button", { type: "button", className: "btn danger", textContent: "Leave", onclick: () => ctx.returnToSavePicker({ library: false }) }),
+        el("button", { type: "button", className: "btn", "data-back": "", textContent: "Stay", onclick: () => { popView(); render(); } }),
       ]),
     ]);
   }
@@ -366,15 +375,13 @@ export function buildHomeRenderers(ctx) {
       banner("Wrong Floor"),
       el("p", { className: "error-message", textContent: `The elevator does not stop at ${requestedView ? `"${requestedView}"` : "this screen"}. The link may be old or mistyped.` }),
       el("div", { className: "error-actions" }, [
-        el("button", { type: "button", className: "btn primary", textContent: "Return to the lobby", onclick: () => ctx.goHome() }),
+        el("button", { type: "button", className: "btn primary", "data-back": "", textContent: "Return to the lobby", onclick: () => ctx.goHome() }),
       ]),
     ]);
   }
 
   return {
     "title-intro": renderTitle, "save-picker": renderSavePicker, "save-create": renderSaveCreate, "save-delete": renderSaveDelete,
-    "save-guest": renderSaveGuest, farewell: renderFarewell, hub: renderHub, floor: renderFloor, leave: renderLeave, "not-found": renderNotFound,
+    "save-guest": renderSaveGuest, hub: renderHub, floor: renderFloor, leave: renderLeave, "not-found": renderNotFound,
   };
 }
-
-const ACTIVITY_ART = { blackjack: "tables", holdem: "salon", roulette: "roulette", craps: "craps", dressage: "arena", jumper: "jumper" };

@@ -10,7 +10,7 @@
 
 /* The dock fills the bottom of a phone, so the page's own phone button sits above it until it is opened. */
 @media (max-width: 640px) {
-  #app:has(> .game:is(.bj, .hd)) { padding-top: calc(var(--hud-h) + 0.6rem); padding-bottom: 0; }
+  #app:has(> .game:is(.bj, .hd, .roulette, .craps)) { padding-top: calc(var(--hud-h) + 0.6rem); padding-bottom: 0; }
   .game:is(.bj, .hd) .game__top { gap: 0.2rem 0.5rem; }
   .game:is(.bj, .hd) .game__top h1 { font-size: 1.35rem; }
   .game:is(.bj, .hd) .game__top .dim { font-size: 0.82rem; }
@@ -26,13 +26,6 @@
 }
 
 /* ── Playing cards ──────────────────────────────────────────────────────── */
-
-.card-row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.4rem;
-  align-items: center;
-}
 
 .playing-card {
   --card-w: 72px; --deal-delay: 0ms;
@@ -59,6 +52,7 @@
 .card-menu__choice .num { top: 1rem; }
 .card-menu__back.menu-btn { width: auto; }
 .setup-row { display: grid; grid-template-columns: minmax(130px, 0.6fr) 1fr; align-items: center; gap: 0.4rem 1rem; margin: 0.7rem 0; }
+.setup-row:has(> .seat-picker) { margin-block: 1.1rem; }
 .setup-row > span { color: var(--sand); font-weight: 550; }
 .segments { display: flex; gap: 0.2rem; padding: 0.25rem; border-radius: 16px; background: var(--inset); }
 .segments > button { flex: 1; white-space: nowrap; min-height: 44px; padding: 0.3rem 0.5rem; border: 0; border-radius: 12px; background: none; color: var(--sand); font-weight: 650; cursor: pointer; }
@@ -74,5 +68,38 @@
   .setup-row { grid-template-columns: 1fr; margin: 0.65rem 0; }
   /* The button to sit down stays in reach, clear of the phone in the corner. */
   .card-menu > .action-bar { position: sticky; z-index: 5; bottom: 0; flex-flow: row nowrap; margin: 1rem -0.6rem -0.4rem; padding: 1rem 4rem 0.7rem 0.6rem; background: linear-gradient(transparent, #1f1030 16px); }
-  .card-menu > .action-bar .btn.primary { flex: 1; width: auto; }
+  .card-menu > .action-bar .btn.primary { flex: 1; width: auto; padding-inline: 1rem; white-space: nowrap; }
+}
+
+/* ── A phone on its side ────────────────────────────────────────────────── */
+
+/* The table takes the left of the screen; the chips and buttons stay beside it. */
+@media (max-height: 500px) and (min-width: 600px) {
+  #app:has(> .game:is(.bj, .hd, .roulette, .craps)) { padding-top: calc(var(--hud-h) + 0.4rem); padding-bottom: 0.4rem; }
+  .game:is(.bj, .hd, .roulette, .craps) {
+    --pin: calc(var(--hud-h) + 0.4rem); --room: calc(var(--app-vh, 100dvh) - var(--hud-h) - 0.8rem); --top-h: 48px;
+    grid-template: repeat(4, auto) / minmax(0, 1fr) var(--side, 284px); align-items: start; gap: 0 0.8rem;
+  }
+  .terminal-host-mount .game:is(.bj, .hd, .roulette, .craps) { --room: calc(100dvh - 112px); }
+  .game:is(.bj, .hd, .roulette, .craps) > * { grid-column: 1; }
+  .game:is(.bj, .hd, .roulette, .craps) > :is(.game__top, .game__dock) { position: sticky; grid-column: 2; grid-row: 1 / -1; }
+  .game:is(.bj, .hd, .roulette, .craps) > .game__top { top: var(--pin); z-index: 1; display: block; }
+  .game:is(.bj, .hd, .roulette, .craps) > .game__top > div:first-child { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .game:is(.bj, .hd, .roulette, .craps) > .game__top > .action-bar { display: flex; flex-flow: row wrap; justify-content: space-between; gap: 0.2rem; margin: 0; }
+  .game:is(.bj, .hd, .roulette, .craps) > .game__top .dealer-spot { display: none; }
+  .game:is(.bj, .hd, .roulette, .craps) > .game__top .odds-note { min-height: 44px; padding-inline: 0.55rem; font-size: 0.76rem; white-space: nowrap; }
+  .game:is(.bj, .hd, .roulette, .craps) > .game__top .wd-leave { width: auto; padding-inline: 0.2rem; font-size: 0.84rem; white-space: nowrap; }
+  .game:is(.bj, .hd, .roulette, .craps) > .game__top .wd-leave .num { display: none; }
+  .game:is(.bj, .hd, .roulette, .craps) > .game__dock { top: calc(var(--pin) + var(--top-h)); bottom: auto; margin: var(--top-h) 0 0; padding: 0.5rem 0.6rem; border-radius: var(--r-m); box-shadow: none; }
+  .game:is(.bj, .hd, .roulette, .craps) :is(.wd-dock, .hd-rest) { grid-template-columns: 1fr; gap: 0.35rem; }
+  .game:is(.bj, .hd, .roulette, .craps) .wd-dock > * { grid-area: auto; }
+  .game:is(.bj, .hd, .roulette, .craps) .wd-readout { order: 1; grid-auto-flow: column; justify-content: space-between; align-items: baseline; text-align: left; font-size: 0.88rem; }
+  .game .wd-readout__sitting { font-size: 0.8rem; }
+  .game:is(.bj, .hd, .roulette, .craps) .btn.wd-go { order: 2; min-height: 48px; }
+  .game .wd-tray { min-height: 58px; }
+  .game .wd-dock .chip-tray { justify-content: space-around; gap: 0; padding: 0.65rem 0 0.2rem; }
+  .game .wd-dock .chip-tray .chip { --size: 44px !important; }
+  .game .wd-tools { justify-content: space-between; }
+  .game .btn.wd-tool { flex: 1; min-width: 0; min-height: 46px; padding-inline: 0; font-size: 0.7rem; }
+  .game .btn.wd-tool kbd { display: none; }
 }

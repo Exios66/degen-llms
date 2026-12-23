@@ -102,7 +102,7 @@ export function primaryButton(label, onclick) {
 }
 
 export const leaveButton = (onclick) => el("button", {
-  type: "button", className: "menu-btn back wd-leave", innerHTML: '<span class="num">0)</span> Leave table', onclick,
+  type: "button", className: "menu-btn back wd-leave", innerHTML: '<span class="num">0</span> Leave table', onclick,
 });
 
 /** Sticky bar with the chips, the tools and the main button. */

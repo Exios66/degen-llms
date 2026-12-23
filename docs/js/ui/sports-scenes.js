@@ -1,72 +1,35 @@
 /** What you look at while an event plays: a pitch, a leaderboard, a bracket or a fight. */
 import { fightSetup } from "../fight-night.js";
-import { seeded } from "../gfx/hash.js";
 import { webglAvailable } from "../gfx/webgl.js";
 import { reducedMotion } from "../settings.js";
 import { shortName } from "../sportSimulator.js";
 import { el } from "./shell.js";
 import { badgeSvg, surfaceSvg, teamColors } from "./sports-art.js";
 import { art, percent } from "./sports-parts.js";
+import { createPlays } from "./sports-plays.js";
+import { PitchStage } from "./sports-stage.js";
 
 const onPar = (n) => (n === 0 ? "E" : n > 0 ? `+${n}` : String(n));
 
-/** How many of each side show on the surface, and how far they spread around the ball. */
-const SQUADS = { NFL: [8, 17], NCAAF: [8, 17], NBA: [5, 30], NCAAB: [5, 30], NHL: [5, 34], Soccer: [8, 40], Tennis: [1, 0], MLB: [9, 0] };
-/** Where the fielding side stands, from the catcher out. */
-const FIELDERS = [[50, 95], [50, 57], [64, 52], [57, 38], [43, 38], [36, 52], [28, 24], [50, 14], [72, 24]];
-
-/** The surface from above with both sides and the ball on it, and a banner for the big moments. */
-function pitchScene(event) {
-  const ball = el("i", { className: `ball ball--${event.sport.toLowerCase()}` });
+/** The game itself, acted out from the broadcast camera, and a banner for the big moments. */
+function pitchScene(event, live) {
   const banner = el("p", { className: "pitch__banner", hidden: true });
-  const rng = seeded(event.label.length * 977);
-  const [size, spread] = SQUADS[event.sport] ?? [0, 0];
-  const squads = [event.home, event.away].map((name, side) => {
-    const [main, second] = side ? ["#f6f1e6", teamColors(name)[0]] : teamColors(name);
-    return Array.from({ length: size }, () => el("i", { className: "player", style: `--kit:${main};--trim:${second}` }));
-  });
-  const node = el("div", { className: "pitch" }, [art("pitch__ground", surfaceSvg(event)), ...squads.flat(), ball, banner]);
-  const put = (dot, x, y) => { dot.style.left = `${Math.min(97, Math.max(3, x))}%`; dot.style.top = `${Math.min(94, Math.max(6, y))}%`; };
-
-  /** Home keeps to the right of the ball and away to the left, each a line deep in front of the next. */
-  function line(x, y) {
-    squads.forEach((squad, side) => squad.forEach((dot, i) => {
-      if (event.sport === "Tennis") { put(dot, side ? 9 : 91, y + (rng() - 0.5) * 34); return; }
-      const deep = 3 + ((i % 3) / 2) * spread + rng() * 5;
-      put(dot, x + (side ? -deep : deep), y + ((i + 0.5) / squad.length - 0.5) * 78 + (rng() - 0.5) * 12);
-    }));
-  }
-
-  /** In baseball one side is in the field and the other sends a batter up. */
-  function field(batting) {
-    squads[1 - batting].forEach((dot, i) => { dot.hidden = false; put(dot, ...FIELDERS[i]); });
-    squads[batting].forEach((dot, i) => { dot.hidden = i > 0; put(dot, 46.5, 84); });
-  }
-
-  const place = (x, y) => {
-    put(ball, x, y);
-    if (event.sport !== "MLB") line(x, y);
-  };
-  place(50, 50);
-  if (event.sport === "MLB") field(1);
+  const node = el("div", { className: "pitch pitch--live" }, [banner]);
+  const stage = new PitchStage(node, event);
+  const plays = createPlays(stage, event, live.frames);
   return {
     node,
-    show(frame) {
-      const scored = frame.side !== null;
-      if (event.sport === "MLB" && frame.used && !frame.done) field(frame.used[1] > frame.used[0] ? 1 : 0);
-      // Each side scores in the other's end.
-      const ends = event.sport === "MLB" ? [50 + (rng() - 0.5) * 60, 12 + rng() * 14] : [frame.side === 0 ? 6 : 94, 50 + (rng() - 0.5) * 12];
-      if (frame.done || !frame.used && !scored) place(50, 50);
-      else if (scored) place(...ends);
-      else place(24 + rng() * 52, 22 + rng() * 56);
-      banner.hidden = !frame.big;
-      if (!frame.big) return;
+    show(frame, view, speed, seconds) {
+      stage.brisk = speed;
+      plays.show(live.frames.indexOf(frame), seconds * speed);
+      banner.hidden = !frame.big || frame.side == null;
+      if (banner.hidden) return;
       const name = frame.side === 0 ? event.home : event.away;
       banner.style.setProperty("--team", teamColors(name)[0]);
       banner.replaceChildren(art("crest", badgeSvg(event.sport, name)), el("span", { textContent: frame.text }));
-      if (!reducedMotion()) banner.animate([{ transform: "translateY(12px) scale(.92)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 260, easing: "cubic-bezier(.2,1.4,.4,1)" });
+      if (!reducedMotion()) banner.animate([{ transform: "translateY(-12px) scale(.92)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 260, easing: "cubic-bezier(.2,1.4,.4,1)" });
     },
-    dispose() {},
+    dispose() { stage.dispose(); },
   };
 }
 
@@ -154,7 +117,7 @@ function fightScene(event, live, catalog) {
     node,
     show(frame, view, speed) {
       const winner = frame.done && event.winner ? Number(event.winner === event.away) : null;
-      ring?.play({ ...frame, winner }, speed);
+      ring?.play({ ...frame, winner, stopped: winner != null && !event.stats.distance }, speed);
       banner.hidden = !frame.big;
       if (frame.big) banner.textContent = frame.text;
     },
@@ -164,5 +127,5 @@ function fightScene(event, live, catalog) {
 
 const SCENES = { golf: golfScene, bracket: bracketScene, fight: fightScene, game: pitchScene };
 
-/** @returns {{ node: HTMLElement, show: (frame: object, view: object, speed: number) => void, dispose: () => void }} */
+/** @returns {{ node: HTMLElement, show: (frame: object, view: object, speed: number, seconds: number) => void, dispose: () => void }} */
 export const sceneFor = (event, live, catalog) => SCENES[live.kind](event, live, catalog);

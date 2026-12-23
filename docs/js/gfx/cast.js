@@ -93,6 +93,10 @@ export const CAST = {
   merch_marge: p("hoodie", 0xb3263e, "fair", "red", "bun", { glasses: "clear" }),
   janitor_joe: p("polo", 0x5a6a7a, "brown", "silver", "short", { hat: "cap", hatColor: 0x4a5a6a, beard: true }),
   count_room_cal: p("dealer", 0x2a2a34, "fair", "brown", "bald", { glasses: "clear", accent: 0x4fb06a }),
+  // Met only on the members' phone
+  pete_bookie: p("suit", 0x5a4630, "light", "silver", "side", { hat: "fedora", hatColor: 0x3c3226, glasses: "clear", accent: 0xc8483a, build: 1.12 }),
+  attorney_brief: p("suit", 0x24304a, "fair", "white", "swept", { glasses: "clear", accent: 0xb3263e, beard: true }),
+  rideshare_driver: p("valet", 0x23262e, "brown", "black", "curly", { hat: "cap", hatColor: 0x23262e, accent: 0xe05a9a }),
   // Dealers (zone NPCs resolve to these)
   steve_harvey: p("dealer", 0x8a5a14, "deep", "black", "bald", { accent: GOLD, beard: true, height: 1.05, pose: "deal" }),
   meryl_screech: p("dealer", 0x1f6a48, "fair", "blonde", "bun", { accent: GOLD, glasses: "clear", pose: "deal" }),

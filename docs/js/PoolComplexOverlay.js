@@ -92,7 +92,7 @@ export class PoolComplexOverlay extends VenueOverlay {
           type: "button", className: `pool-zone-card menu-btn${pc.visitedZones.includes(zone.id) ? " is-visited" : ""}`, onclick: () => { sfx("step"); this.openZone(zone.id); },
         }, [
           el("span", { className: "pool-zone-card__art", innerHTML: poolScene(zone.id) }),
-          el("span", { className: "pool-zone-card__name" }, [el("span", { className: "num", textContent: `${i + 1})` }), el("span", { "data-label": zone.label, textContent: zone.label })]),
+          el("span", { className: "pool-zone-card__name" }, [el("span", { className: "num", textContent: `${i + 1}` }), el("span", { "data-label": zone.label, textContent: zone.label })]),
           el("span", { className: "pool-zone-card__text", textContent: zone.description }),
           el("span", { className: "pool-zone-card__note", textContent: note(zone.id) }),
         ]))),

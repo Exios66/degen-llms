@@ -43,6 +43,8 @@ export function renderCharacterCreator(root, {
 
   const panel = document.createElement("div");
   panel.className = "title-panel character-creator";
+  panel.setAttribute("role", "dialog");
+  panel.setAttribute("aria-label", title);
 
   const h1 = document.createElement("h1");
   h1.textContent = title;
@@ -59,7 +61,8 @@ export function renderCharacterCreator(root, {
   previewCanvas.width = 440;
   previewCanvas.height = 640;
   previewCanvas.className = "character-creator__preview";
-  previewCanvas.setAttribute("aria-label", "Character preview");
+  previewCanvas.setAttribute("role", "img");
+  previewCanvas.setAttribute("aria-label", "Your guest, full length");
   previewFrame.appendChild(previewCanvas);
   previewCol.append(previewFrame);
 
@@ -152,15 +155,14 @@ export function renderCharacterCreator(root, {
     const palette = resolvePalette(state.appearance);
     paintPortrait(previewCanvas, lookFromPalette(palette, state.archetype), { frame: "full", turn: -0.35 });
     for (const btn of archetypeRow.querySelectorAll(".character-creator__archetype")) {
-      btn.classList.toggle(
-        "character-creator__archetype--active",
-        state.picked && btn.dataset.archetype === state.archetype,
-      );
+      const on = state.picked && btn.dataset.archetype === state.archetype;
+      btn.classList.toggle("character-creator__archetype--active", on);
+      btn.setAttribute("aria-pressed", String(on));
     }
     for (const swatch of panel.querySelectorAll(".character-creator__swatch")) {
-      const group = swatch.dataset.group;
-      const id = swatch.dataset.id;
-      swatch.classList.toggle("character-creator__swatch--active", state.appearance[group] === id);
+      const on = state.appearance[swatch.dataset.group] === swatch.dataset.id;
+      swatch.classList.toggle("character-creator__swatch--active", on);
+      swatch.setAttribute("aria-pressed", String(on));
     }
   }
 
@@ -176,6 +178,8 @@ function makeSwatchSection(label, options, group, onPick) {
   section.appendChild(h2);
   const row = document.createElement("div");
   row.className = "character-creator__swatches";
+  row.setAttribute("role", "group");
+  row.setAttribute("aria-label", label);
   for (const opt of options) {
     const btn = document.createElement("button");
     btn.type = "button";

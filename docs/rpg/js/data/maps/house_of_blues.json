@@ -53,7 +53,7 @@
       "to": "hob_green_room",
       "toX": 26,
       "toY": 15,
-      "message": "Green room — badge only.",
+      "message": "Backstage, to the green room.",
       "requiresFlag": "hob_backstage"
     }
   ]

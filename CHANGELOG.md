@@ -5,6 +5,48 @@ All notable changes to **degen-llms** (The Mandalay Bay) are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+The resort rebuilt. The walk is now a 3D place, the casino has a new look and full tables, and the betting games show their odds.
+
+### Added
+
+- **The resort walk in 3D**: 33 rooms furnished with props and people modelled in code and drawn with three.js, with lighting, crowds and four graphics quality levels. A flat map view takes over in browsers without WebGL
+- **Odds cards** for eleven games, worked out from each game's own rules and paytables (`docs/js/odds/`), and an **odds room** with a bankroll simulator and your own results against what the odds predict
+- **Roulette**: splits, streets, corners, six lines, columns and the French bets (voisins, tiers, orphelins). In the High Limit Salon, half of an even-money bet comes back when zero lands
+- **Craps**: come and don't come, place, buy, lay, horn and other one-roll bets, and 3-4-5x odds, or 10x in the salon
+- **Blackjack**: Perfect Pairs and 21+3 side bets, and optional strategy hints
+- **Hold'em**: a choice of one to four opponents, blinds and buy-in, and opponents with their own styles
+- **Slots**: wheel, pick, free-game and hold-and-spin features
+- **Racing**: exactas, quinellas and trifectas at tote prices, and races, dressage and show jumping to watch in 3D
+- **Sports book**: watch a game or a fight as it happens, cash out a live ticket, and bet on a fight night card
+- **Trading floor**: a live market with price charts, and short futures as well as long
+- **Lottery**: foil to rub off the scratch tickets, a Mega jackpot that grows with every draw, and digit bets split between exact order and any order
+- **Stables**: brush the eight residents, give them a treat, rename them and meet them again in the races
+- **Spa treatments**, and chips from the resort for exploring a quarter, half, three quarters and all of it
+- **Four story quests** for the walk (14 in all) and a resort map you can travel from
+- **36 achievements**, gamepad support, and an options menu for speed, sound, motion, text size, felt colour, hints, odds and graphics
+- **Synthesised sound** for the whole resort: table and machine effects, room ambience and a small lounge band
+- **Tests**: engine checks for every odds report, a reachability check for every room, and browser suites for the resort, lottery, trading and sports screens
+
+### Changed
+
+- **The casino** has a new design system (`docs/css/casino.css`, with one stylesheet per screen in `docs/css/screens/`). The lobby shows pictures of the resort's own rooms, and the tables have felt, chips, cards, dice and wheels. Number keys, Esc and P work as before
+- **The walk opens the casino's own screens for every table game**, including roulette and hold'em
+- **Arcade cabinets, Strip Drive and the House of Blues stage** rebuilt with new art and music
+- **Hotel, pool, dining, bars, shops, the Velvet Ledger and the rewards phone** rebuilt with new screens
+- **The Python CLI** has the new roulette, craps, side, tote and fight night bets, the spa and the exploring rewards, in text menus. The French bets and the salon's roulette rule are only in the browser
+- **No CDN**: three.js (`docs/vendor/`) and the fonts (`docs/assets/fonts/`) are served with the site
+- **Guide renamed**: `docs/pixel-rpg.md` is now `docs/resort-walk.md`, and the docs site redirects from the old address
+
+### Removed
+
+- Phaser, the tile and sprite art, the Kenney card images and the fonts loaded from Google
+
+### Notes
+
+- Existing browser and CLI saves keep working; the browser save version is still 8
+
 ## [1.3.0] - 2026-12-16
 
 A bug-sweep and performance release for the live site (#158–#161), followed by a portfolio-readiness pass across all three surfaces.

@@ -55,7 +55,7 @@ export function renderWorldMap({ here, visits, goal = null, onTravel }) {
       className: `resort-map__room${been ? " is-known" : ""}${id === here ? " is-here" : ""}${goal?.map === id ? " is-goal" : ""}`,
       "data-room": id,
       style: `left:${x}%;top:${y}%;--wing:${WING_COLORS[getMapDefinition(id).wing] ?? "#ffd98a"}`,
-      textContent: visible ? roomName(id).replace(/^Las Vegas Blvd — /, "Strip: ").replace(/ — Velvet Ledger$/, "") : "?",
+      textContent: visible ? roomName(id).replace("The Boulevard: ", "Strip: ") : "?",
       "aria-label": visible ? roomName(id) : "Unexplored room",
       onclick: () => { sfx("click"); show(id); },
       ondblclick: () => { if (been && id !== here) onTravel(id); },

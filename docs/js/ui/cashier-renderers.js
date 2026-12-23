@@ -287,7 +287,7 @@ export function buildCashierRenderers(ctx) {
   /** @param {{ art: string, label: string, note: string, run: () => void }[]} tiles */
   const tiles = (items) => el("ul", { className: "bill-tiles menu-list" }, items.map((item, i) => el("li", {}, [el("button", { type: "button", className: "menu-btn", onclick: item.run }, [
     el("span", { className: "bill-tiles__art", innerHTML: item.art }),
-    el("span", { className: "num", textContent: `${i + 1})` }),
+    el("span", { className: "num", textContent: `${i + 1}` }),
     el("strong", { textContent: item.label }), el("small", { textContent: item.note }),
   ])])));
 

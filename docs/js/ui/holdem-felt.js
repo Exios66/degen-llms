@@ -36,13 +36,15 @@ const TALL = {
 /** Which places the others take, clockwise, for one to four of them. */
 const PLACES = { 1: ["b"], 2: ["b", "c"], 3: ["a", "b", "c"], 4: ["a", "b", "c", "d"] };
 
-export const isTall = (w) => w < 640;
-export const layoutFor = (w) => (isTall(w) ? TALL : WIDE);
+const isSmall = (w) => w < 640;
+/** An upright phone gets the tall table; one on its side keeps the wide one, drawn small. */
+export const isTall = (w, h) => isSmall(w) && h > w * 0.75;
+export const layoutFor = (w, h) => (isTall(w, h) ? TALL : WIDE);
 export const placesFor = (others) => ["you", ...PLACES[others]];
 
 /** An oval a little wider at the near side than the far one. */
 function oval(w, h, inset, drop = 0) {
-  const tall = isTall(w);
+  const tall = isTall(w, h);
   const cx = w / 2;
   const cy = h * (tall ? 0.475 : 0.49);
   const rx = (tall ? w * 0.475 : Math.min(w * 0.435, 540)) - inset;
@@ -59,21 +61,21 @@ function oval(w, h, inset, drop = 0) {
 }
 
 export function holdemFeltSvg(w, h) {
-  const tall = isTall(w);
-  const rail = tall ? 15 : 26;
-  const depth = tall ? 12 : 20;
+  const small = isSmall(w);
+  const rail = small ? 15 : 26;
+  const depth = small ? 12 : 20;
   return `<svg viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" aria-hidden="true">
     <defs>
       <linearGradient id="hd-side" x1="0" y1="0" x2="0" y2="1"><stop offset=".55" stop-color="#6b3c1f"/><stop offset="1" stop-color="#2c1408"/></linearGradient>
       <linearGradient id="hd-rail" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5b2f45"/><stop offset=".5" stop-color="#38192c"/><stop offset="1" stop-color="#4b2438"/></linearGradient>
       <radialGradient id="hd-felt" cx=".5" cy=".42" r=".62"><stop offset="0" stop-color="var(--felt-light)"/><stop offset=".55" stop-color="var(--felt)"/><stop offset="1" stop-color="var(--felt-dark)"/></radialGradient>
-      <filter id="hd-soft" x="-20%" y="-20%" width="140%" height="160%"><feGaussianBlur stdDeviation="${tall ? 10 : 18}"/></filter>
+      <filter id="hd-soft" x="-20%" y="-20%" width="140%" height="160%"><feGaussianBlur stdDeviation="${small ? 10 : 18}"/></filter>
     </defs>
-    <path d="${oval(w, h, 6, depth + (tall ? 12 : 22))}" fill="rgba(4,2,8,.6)" filter="url(#hd-soft)"/>
+    <path d="${oval(w, h, 6, depth + (small ? 12 : 22))}" fill="rgba(4,2,8,.6)" filter="url(#hd-soft)"/>
     <path d="${oval(w, h, 0, depth)}" fill="url(#hd-side)"/>
     <path d="${oval(w, h, 0)}" fill="url(#hd-rail)"/>
     <path d="${oval(w, h, rail * 0.3)}" fill="none" stroke="rgba(255,214,190,.2)" stroke-width="${rail * 0.22}"/>
-    <path d="${oval(w, h, rail)}" fill="url(#hd-felt)" stroke="#c08a35" stroke-width="${tall ? 2 : 3}"/>
-    <path d="${oval(w, h, rail + (tall ? 30 : 62))}" fill="none" stroke="rgba(255,228,170,.26)" stroke-width="1.5"/>
+    <path d="${oval(w, h, rail)}" fill="url(#hd-felt)" stroke="#c08a35" stroke-width="${small ? 2 : 3}"/>
+    <path d="${oval(w, h, rail + (small ? 30 : 62))}" fill="none" stroke="rgba(255,228,170,.26)" stroke-width="1.5"/>
   </svg>`;
 }

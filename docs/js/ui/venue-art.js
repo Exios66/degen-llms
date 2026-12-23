@@ -10,16 +10,18 @@ export const venueArt = (id) => new URL(`${id}.webp`, ROOT).href;
 
 /** First match wins: [view-name pattern, still, sound bed]. */
 const PLACES = [
-  [/^(title|save|farewell|leave|not-found)/, "strip", "strip"],
+  [/^(title|save|leave|not-found)/, "strip", "strip"],
   [/^(blackjack|holdem|roulette|craps)/, "tables", "casino"],
   [/^slots/, "slots", "casino"],
-  [/^(sportsbook|fight)/, "sportsbook", "casino"],
+  [/^fight/, "arena", "casino"],
+  [/^sportsbook/, "sportsbook", "casino"],
   [/^trading/, "trading", "calm"],
   [/^lottery/, "lottery", "casino"],
   [/^arcade/, "arcade", "club"],
   [/^horse-stables/, "stables", "calm"],
   [/^horse/, "racing", "casino"],
-  [/^(dressage|jumper)/, "arena", "hotel"],
+  [/^dressage/, "stables", "hotel"],
+  [/^jumper/, "jumper", "hotel"],
   [/^(high-limit|foundation)/, "salon", "lounge"],
   [/^gentlemans/, "club", "club"],
   [/^spa/, "spa", "water"],
@@ -44,7 +46,7 @@ export function placeFor(view, data = {}) {
 /** Stills for the casino's floors, by the floor's name in core.js. */
 export const FLOOR_ART = {
   "Table Games": "tables", "Slot Machines": "slots", "Lottery Counter": "lottery", "Sports Book": "sportsbook",
-  "Trading Floor": "trading", "Arcade Alley": "arcade", "Racing Pavilion": "racing", "Equestrian Arena": "arena",
+  "Trading Floor": "trading", "Arcade Alley": "arcade", "Racing Pavilion": "racing", "Equestrian Arena": "jumper",
 };
 
 let shown = null;

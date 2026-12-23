@@ -34,7 +34,7 @@ export function buildFrontDesk(ctx, { enterRoom, skipToDoor }) {
     const result = action();
     say(result.message, result.ok);
     sfx(result.ok ? "register" : "error");
-    if (result.ok && notice) tracker()?.pushNotification(notice, result.message);
+    if (result.ok && notice) tracker()?.keepNote(notice, result.message);
     persist();
     render();
     return result;

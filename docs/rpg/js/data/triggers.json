@@ -7,7 +7,7 @@
     "width": 4,
     "height": 1,
     "type": "zone_message",
-    "message": "Las Vegas Blvd. Gold doors north into Mandalay — or walk south toward Luxor."
+    "message": "Las Vegas Boulevard. The gold doors of the Mandalay Bay are to the north, the Luxor is a walk south."
   },
   {
     "id": "strip_to_luxor",
@@ -17,7 +17,7 @@
     "width": 4,
     "height": 1,
     "type": "zone_message",
-    "message": "The sidewalk warms. Luxor's beam washes the next block gold."
+    "message": "The Luxor's beam turns the next block gold."
   },
   {
     "id": "strip_luxor_mid",
@@ -27,7 +27,7 @@
     "width": 4,
     "height": 1,
     "type": "zone_message",
-    "message": "Mid-Strip. Pyramid glass west — Excalibur further south."
+    "message": "The pyramid is to the west. The Excalibur is further south."
   },
   {
     "id": "strip_excalibur_mid",
@@ -37,7 +37,7 @@
     "width": 4,
     "height": 1,
     "type": "zone_message",
-    "message": "Castle banners and tourist armor. Excalibur courtyard opens west."
+    "message": "Turrets, banners and tourists in plastic armor. The courtyard is to the west."
   },
   {
     "id": "luxor_atrium_lagoon",
@@ -47,7 +47,7 @@
     "width": 4,
     "height": 1,
     "type": "zone_message",
-    "message": "Luxor atrium lagoon. Neon hieroglyphs, free air conditioning."
+    "message": "The lagoon under the pyramid. The coins at the bottom are all wishes."
   },
   {
     "id": "excalibur_yard",
@@ -57,7 +57,7 @@
     "width": 4,
     "height": 1,
     "type": "zone_message",
-    "message": "Tournament yard. The drawbridge is decorative. The mead is not."
+    "message": "The tournament yard. The drawbridge is for show. The mead isn't."
   },
   {
     "id": "registration_arrival",
@@ -67,7 +67,7 @@
     "width": 3,
     "height": 1,
     "type": "zone_message",
-    "message": "Registration lobby — palms, marble, and a very long counter."
+    "message": "The lobby: palms, marble, and a very long front desk."
   },
   {
     "id": "lobby_to_casino",
@@ -87,7 +87,7 @@
     "width": 2,
     "height": 1,
     "type": "zone_message",
-    "message": "Slot aisle — reels whisper promises."
+    "message": "The slot aisle. Every machine is singing a slightly different song."
   },
   {
     "id": "sports_book_enter",
@@ -97,7 +97,7 @@
     "width": 2,
     "height": 1,
     "type": "zone_message",
-    "message": "Sports book — screens glow with odds."
+    "message": "The sports book is through the west doors."
   },
   {
     "id": "high_limit_gate",
@@ -105,7 +105,7 @@
     "x": 15,
     "y": 5,
     "type": "zone_message",
-    "message": "High Limit salon ahead. 10,000 chips — or High Roller at 5,000."
+    "message": "The High Limit Salon is ahead. Bring 10,000 chips, or 5,000 if you're a High Roller."
   },
   {
     "id": "easter_plant_whisper",
@@ -113,7 +113,7 @@
     "x": 12,
     "y": 22,
     "type": "zone_message",
-    "message": "A potted palm rustles: 'Konami on the console…'",
+    "message": "A potted palm rustles. It says: up, up, down, down.",
     "setFlag": "easter_plant_whisper"
   },
   {
@@ -122,7 +122,7 @@
     "x": 15,
     "y": 15,
     "type": "zone_message",
-    "message": "Halfway across. Two casinos, one hallway, no clocks."
+    "message": "Halfway across. Two hotels, one hallway, no clocks."
   },
   {
     "id": "reef_tunnel_tap",
@@ -130,7 +130,7 @@
     "x": 15,
     "y": 15,
     "type": "zone_message",
-    "message": "DO NOT TAP THE GLASS. You tap the glass. The sand tiger taps back.",
+    "message": "The sign says: do not tap the glass. You tap the glass. The sand tiger taps back.",
     "setFlag": "egg_aquarium_tap"
   },
   {
@@ -139,7 +139,7 @@
     "x": 15,
     "y": 22,
     "type": "zone_message",
-    "message": "Acrylic walls. Sharks glide. Your camera waits."
+    "message": "Sharks glide past the glass. This is a good spot for the camera."
   },
   {
     "id": "vip_whisper",
@@ -147,7 +147,7 @@
     "x": 15,
     "y": 22,
     "type": "zone_message",
-    "message": "Whales speak softly. Comps speak louder."
+    "message": "The Foundation Room. Everyone here is speaking very quietly about very large numbers."
   },
   {
     "id": "salon_hush",
@@ -155,7 +155,7 @@
     "x": 15,
     "y": 22,
     "type": "zone_message",
-    "message": "The salon is quiet enough to hear chips stack."
+    "message": "It's quiet enough in here to hear chips being stacked."
   },
   {
     "id": "wave_pool_horn",
@@ -165,7 +165,7 @@
     "width": 3,
     "height": 1,
     "type": "zone_message",
-    "message": "A horn sounds. Four minutes to the next set."
+    "message": "A horn sounds. The next waves are on their way."
   },
   {
     "id": "rave_sand",
@@ -173,7 +173,7 @@
     "x": 15,
     "y": 20,
     "type": "zone_message",
-    "message": "Moonlight set. The sand is still warm."
+    "message": "The moonlight set. The sand is still warm."
   },
   {
     "id": "delano_hush",
@@ -181,7 +181,7 @@
     "x": 15,
     "y": 20,
     "type": "zone_message",
-    "message": "No bells, no reels. The Delano keeps its own hours."
+    "message": "No bells and no reels. The Delano keeps its own hours."
   },
   {
     "id": "guest_room_arrival",
@@ -199,7 +199,7 @@
     "width": 3,
     "height": 1,
     "type": "zone_message",
-    "message": "Gold elevators — guest floor, Delano bridge, and the lounge above."
+    "message": "Gold elevators to the guest floor, the Delano and the lounge upstairs."
   },
   {
     "id": "guest_corridor_arrival",
@@ -209,7 +209,7 @@
     "width": 3,
     "height": 1,
     "type": "zone_message",
-    "message": "24th floor — ice machines hum behind brass room numbers."
+    "message": "The twenty-fourth floor. Somewhere an ice machine is humming."
   },
   {
     "id": "back_of_house",
@@ -217,7 +217,7 @@
     "x": 15,
     "y": 20,
     "type": "zone_message",
-    "message": "Concrete, time clocks, and a vending machine that owes everyone money."
+    "message": "Concrete, a time clock, and a vending machine that owes everyone money."
   },
   {
     "id": "valet_garage_arrival",
@@ -227,7 +227,7 @@
     "width": 2,
     "height": 3,
     "type": "zone_message",
-    "message": "Valet P1 — strip ramp east, elevators south. Vic runs the desk."
+    "message": "The valet garage. The Strip is up the east ramp, the elevators are south."
   },
   {
     "id": "valet_strip_exit_approach",
@@ -235,7 +235,7 @@
     "x": 25,
     "y": 15,
     "type": "zone_message",
-    "message": "Ramp to Las Vegas Blvd — daylight and taxi horns ahead."
+    "message": "The ramp up to Las Vegas Boulevard."
   },
   {
     "id": "valet_elevator_approach",
@@ -243,7 +243,7 @@
     "x": 15,
     "y": 25,
     "type": "zone_message",
-    "message": "Gold elevators up to registration. Leave the keys with Vic."
+    "message": "Gold elevators up to registration."
   },
   {
     "id": "valet_row_f",
@@ -253,6 +253,6 @@
     "width": 3,
     "height": 1,
     "type": "zone_message",
-    "message": "Row F. One coupe nobody claims. Dust keeps the receipt."
+    "message": "Row F. One dusty coupe that nobody has claimed."
   }
 ]

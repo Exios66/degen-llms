@@ -27,7 +27,7 @@
 .slotplay__bar { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; margin-bottom: 0.35rem; }
 .slotplay__bar :is(p, button) { white-space: nowrap; }
 .slotplay__bar p { margin: 0; color: var(--sand); font-size: 0.92rem; text-align: right; }
-.menu-btn.slotleave { width: auto; min-height: 44px; margin: 0; padding: 0.55rem 1rem 0.55rem 3.1rem; }
+.menu-btn.slotleave { width: auto; min-height: 44px; margin: 0; padding-block: 0.55rem; }
 .slotplay__row { display: grid; grid-template-columns: minmax(0, 1fr); justify-content: center; align-items: start; gap: 1.5rem; }
 .slotcab { width: min(100%, 600px, 50vh + 100px); margin: 0 auto; }
 .slotcab:has(> .slotpot) { width: min(100%, 600px, 50vh + 40px); }
@@ -103,8 +103,10 @@
 .slotrail li.is-hit { background: var(--brass-fill); box-shadow: 0 0 22px rgba(255, 190, 80, 0.55); }
 .slotrail li.is-hit :is(b, small) { color: #2a1507; }
 .payline { display: inline-flex; flex: none; }
-.payline img { width: 28px; height: 28px; padding: 2px; background: linear-gradient(180deg, var(--strip-edge), var(--strip-mid) 40% 60%, var(--strip-edge)); }
-.payline img:first-child { border-radius: 6px 0 0 6px; } .payline img:last-child { border-radius: 0 6px 6px 0; } .payline img:only-child { border-radius: 6px; }
+.payline :is(img, i) { width: 28px; height: 28px; padding: 2px; background: linear-gradient(180deg, var(--strip-edge), var(--strip-mid) 40% 60%, var(--strip-edge)); }
+.payline :first-child { border-radius: 6px 0 0 6px; } .payline :last-child { border-radius: 0 6px 6px 0; } .payline :only-child { border-radius: 6px; }
+.payline i { display: grid; place-items: center; }
+.payline i::before { content: ""; width: 10px; height: 2px; border-radius: 1px; background: color-mix(in srgb, var(--cab-body) 55%, transparent); }
 .slotrail section + section { margin-top: 0.9rem; padding-top: 0.9rem; border-top: 1px solid var(--line); }
 .slotrail section > b { font: 700 1.7rem/1.1 var(--font-ui); font-variant-numeric: tabular-nums; color: var(--cream); }
 .slotrail section > b.is-up { color: var(--win); }
@@ -117,15 +119,35 @@
 .slotchart path { fill: none; vector-effect: non-scaling-stroke; }
 .slotchart__zero { stroke: rgba(255, 233, 196, 0.25); stroke-width: 1; }
 .slotchart__line { stroke: var(--brass); stroke-width: 2; stroke-linejoin: round; }
+.slotlast ol { gap: 0; }
+.slotlast li { min-height: 36px; margin: 0; padding: 0; }
+.slotlast li.is-empty { opacity: 0.16; }
+.slotlast .payline :is(img, i) { width: 30px; height: 30px; }
+.slotlast .is-up { color: var(--win); }
+.slotlast .is-down { color: var(--muted); font-weight: 550; }
+.slotkeyhints { display: none; }
 .slotodds { display: grid; grid-template-columns: 1fr auto; gap: 0.3rem 0.6rem; margin: 0; font-size: 0.92rem; }
 .slotodds dt { color: var(--sand); }
 .slotodds dd { margin: 0; color: var(--cream); font-weight: 650; text-align: right; font-variant-numeric: tabular-nums; }
 
 @container slotplay (min-width: 900px) {
-  .slotplay__row { grid-template-columns: minmax(200px, 250px) auto minmax(200px, 250px); }
+  .slotplay__row { grid-template-columns: minmax(200px, 1fr) auto minmax(200px, 1fr); align-items: stretch; }
   .slotplay__row .slotcab { width: min(600px, 50vh + 100px, 100cqw - 480px); }
   .slotplay__row .slotcab:has(> .slotpot) { width: min(600px, 50vh + 40px, 100cqw - 480px); }
-  .slotrail--pays { display: block; }
+  .slotplay__row .slotcab { align-self: start; }
+  .slotplay__row .slotrail { display: flex; flex-direction: column; width: auto; margin: 0; }
+  .slotrail--pays ol { flex: 1; grid-auto-rows: minmax(34px, 1fr); }
+  .slotrail--pays .payline img { width: 32px; height: 32px; }
+  .slotkeyhints { display: grid; grid-template-columns: auto 1fr; gap: 0.3rem 0.7rem; margin: 0.8rem 0 0; padding-top: 0.8rem; border-top: 1px solid var(--line); color: var(--sand); font-size: 0.88rem; }
+  .slotkeyhints dt { display: flex; gap: 3px; } .slotkeyhints dd { margin: 0; }
+  /* As many whole rows as there is room for: the rest wrap into a column out of sight. */
+  .slotlast { display: flex; flex: 1; flex-direction: column; min-height: 86px; }
+  .slotlast ol { display: flex; flex: 1 1 0; flex-flow: column wrap; min-height: 0; overflow: hidden; }
+  .slotlast li { flex: none; width: 100%; }
+}
+@media (pointer: coarse) { .slotplay .slotkeyhints { display: none; } }
+@container slotplay (max-width: 899.98px) {
+  .slotlast li:is(:nth-child(n+6), .is-empty), .slotlast:not(:has(li:not(.is-empty))) { display: none; }
 }
 @container slotplay (max-width: 480px) {
   .slotcab .slotcab__topper { width: 88%; }
@@ -162,6 +184,24 @@
   .slot-spin-btn { width: 94px; }
 }
 
+/* A phone on its side: the glass on the left, the sign and the buttons on the right, all on one screen. */
+@media (max-height: 500px) and (min-width: 600px) {
+  .slotplay { --glass: min(44cqw, calc((100vh - 180px) * 1.577)); margin-top: -1rem; }
+  .slotplay__bar { margin: 0; }
+  .slotplay .slotplay__row { grid-template-columns: minmax(0, 1fr); gap: 1rem; }
+  .slotplay .slotplay__row .slotrail--pays { display: none; }
+  .slotplay .slotplay__row :is(.slotcab, .slotcab:has(> .slotpot)) { position: relative; width: min(100%, 800px); margin: 0 auto; }
+  .slotplay .slotcab__body { display: grid; grid-template-columns: var(--glass) minmax(0, 1fr); grid-template-rows: auto 1fr; gap: 0 12px; padding: 8px 18px; border-width: 6px; border-radius: 20px; }
+  .slotcab__glass { grid-area: 1 / 1; } .slotplay .slotsay { grid-area: 2 / 1; min-height: 40px; margin: 0; font-size: 0.86rem; line-height: 1.25; }
+  .slotdeck { grid-area: 1 / 2 / 3 / 3; align-self: end; }
+  .slotplay .slotcab > :is(.slotcab__topper, .slotpot) { position: absolute; right: 24px; left: calc(var(--glass) + 36px); }
+  .slotplay .slotcab > .slotcab__topper { top: 12px; width: min(272px, 34cqw); }
+  .slotplay .slotcab:has(> .slotpot) > .slotcab__topper { top: 10px; width: 140px; }
+  .slotplay .slotpot { top: 54px; grid-template-columns: auto auto; align-items: baseline; justify-content: center; gap: 0 0.5rem; width: auto; max-width: 270px; margin: 0 auto; border-width: 2px; }
+  .slotplay .slotpot b { font-size: 1.05rem; } .slotplay .slotpot span { grid-column: 1 / -1; }
+  .slotfloor .slotfilters { position: static; }
+}
+
 /* ── Bonus rounds, played over the glass ────────────────────────────────── */
 
 .bonus { position: absolute; z-index: 4; inset: 7px; padding: 10px; border-radius: 9px; background: radial-gradient(90% 90% at 50% 45%, var(--cab-body), var(--cab-deep)); animation: bonus-in 0.4s var(--ease); }
@@ -182,7 +222,7 @@
 
 .pickgrid { display: grid; grid-template-columns: repeat(var(--per), minmax(0, 1fr)); grid-auto-rows: minmax(0, 1fr); gap: 6px; width: 100%; height: 100%; }
 .pickbox { position: relative; display: grid; place-items: center; min-width: 0; min-height: 0; overflow: hidden; padding: 2px; border: 0; border-radius: 14px; background: rgba(255, 255, 255, 0.1); cursor: pointer; transition: transform 0.18s var(--spring), background 0.18s; }
-.pickbox:not(:disabled):hover { background: rgba(255, 255, 255, 0.24); transform: translateY(-3px); }
+.pickbox:not(:disabled):hover { background: rgba(255, 255, 255, 0.24); transform: scale(1.05); }
 .pickbox img { position: absolute; inset: 6%; width: 88%; height: 88%; object-fit: contain; }
 .pickbox b, .holdcell b { position: relative; color: #fff; font: 900 clamp(1.1rem, 5cqw, 1.6rem)/1 var(--font-ui); paint-order: stroke; -webkit-text-stroke: 5px #3a1405; }
 .pickbox.is-mine { background: color-mix(in srgb, var(--cab-glow) 40%, transparent); box-shadow: 0 0 20px var(--cab-glow); animation: bonus-pop 0.35s var(--spring); }
@@ -233,14 +273,9 @@
 /* ── The floor ──────────────────────────────────────────────────────────── */
 
 .slotfloor { container-type: inline-size; width: min(1240px, 100%); margin: 0 auto; }
-/* On a wide floor small families share a row instead of leaving it half empty. */
-@container (min-width: 780px) {
-  .slotaisles { --cols: 3; display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); grid-auto-flow: row dense; align-items: start; column-gap: 1.2rem; }
-  .slotaisle { grid-column: span min(var(--n), var(--cols)); }
-  .slotaisle .slotaisle__row { grid-template-columns: repeat(min(var(--n), var(--cols)), minmax(0, 1fr)); }
-  .slotaisle__row--salon { grid-column: 1 / -1; }
-}
-@container (min-width: 1060px) { .slotaisles { --cols: 4; } }
+.slotaisles, .slotaisle__row { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: 1.2rem; }
+.slotaisle { display: grid; grid-template-rows: auto 1fr; grid-column: span var(--span); }
+.slotaisle__row { grid-template-columns: repeat(var(--span), minmax(0, 1fr)); row-gap: 1.6rem; }
 .slotfloor__head { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; }
 .slotfloor__head h1 { margin: 0; color: var(--brass-100); }
 .slotfloor__head p { margin: 0.2rem 0 0; max-width: 60ch; }
@@ -253,10 +288,10 @@
 .slotfilters__toggle { min-height: 44px; background: rgba(12, 7, 17, 0.92); }
 .slotfilters__count { margin: 0; color: var(--sand); font-size: 0.92rem; }
 .slotaisle h2 { margin: 1rem 0 0.6rem; color: var(--brass-100); font: 400 1.4rem/1.2 var(--font-display); }
-.slotaisle__row--salon { margin-top: 1rem; }
-.slotaisle__row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 256px), 1fr)); gap: 1.6rem 1.2rem; }
-.slot-machine-card { display: grid; grid-template-rows: auto auto 1fr; align-content: start; padding: 0; border: 0; background: none; color: var(--cream); font: inherit; text-align: left; cursor: pointer; transition: transform 0.28s var(--ease), filter 0.28s; }
+.slot-machine-card { position: relative; display: grid; grid-column: span var(--span); grid-template-rows: auto auto 1fr; align-content: start; padding: 0; border: 0; background: none; color: var(--cream); font: inherit; text-align: left; cursor: pointer; transition: transform 0.28s var(--ease), filter 0.28s; }
 .slot-machine-card:hover { transform: translateY(-6px); filter: brightness(1.1); }
+/* A lifted card leaves this under itself, or the pointer would fall off its bottom edge and the card would drop back. */
+.slot-machine-card:hover::after { content: ""; position: absolute; inset: 100% 0 -8px; }
 .slot-machine-card .slotcab__topper { width: 94%; margin: 0 auto -5px; }
 .slot-machine-card .slotcab__topper svg { filter: none; }
 .slot-machine-card:not(:hover, :focus-visible) :is(.topper__bulbs, .topper__rays) { animation: none; }
@@ -270,13 +305,20 @@
 .cardplate__badge { color: var(--cab-glow); font-size: 0.86rem; font-weight: 700; }
 .cardplate__line { font-size: 0.93rem; line-height: 1.35; }
 .cardplate__facts { display: flex; flex-wrap: wrap; gap: 0 0.9rem; margin-top: 0.2rem; color: var(--brass-100); font-size: 0.88rem; font-weight: 650; font-variant-numeric: tabular-nums; }
+/* A cabinet with room for its card beside the glass. */
+.slot-machine-card.is-wide { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); grid-template-rows: auto auto 1fr; }
+.is-wide > :is(.slotcab__topper, .slotpot) { grid-column: 1 / -1; width: 56%; }
+.is-wide > .slotpot { width: 48%; }
+.is-wide > .cardglass { grid-row: 3; align-content: center; border-right: 0; border-bottom-width: 5px; border-bottom-style: solid; border-radius: 16px 0 0 18px; }
+.is-wide > .cardplate { grid-row: 3; align-content: center; grid-template-rows: auto auto auto; padding: 0.9rem 1rem; border-top: 5px solid transparent; border-left: 0; border-radius: 0 18px 18px 0; }
 .slot-machine-card:disabled { cursor: not-allowed; filter: grayscale(0.85) brightness(0.6); transform: none; }
 @media (max-width: 600px) {
   .slotfloor__head { flex-direction: column-reverse; gap: 0.4rem; }
   .slotfilters { position: static; }
   .slotfilters__tabs { width: 100%; }
   .slotfilters .slotfilters__toggle { width: auto; flex: none; }
-  .slotaisle__row { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem 0.7rem; }
+  .slotaisles, .slotaisle__row { column-gap: 0.35rem; }
+  .slotaisle__row { row-gap: 1rem; }
   .slotpot--card { width: 94%; padding: 0.05rem 0.3rem 0.1rem; }
   .slotpot--card b { font-size: 0.95rem; }
   .cardglass { gap: 2px; padding: 8px 8px 7px; }
@@ -309,6 +351,8 @@
   transform: translateY(-7px); box-shadow: 0 26px 50px rgba(5, 2, 9, 0.65), 0 0 34px color-mix(in srgb, var(--face) 70%, transparent);
   background: radial-gradient(90% 60% at 50% 0, rgba(255, 255, 255, 0.36), transparent) padding-box, linear-gradient(180deg, var(--face), var(--face-deep)) padding-box, linear-gradient(135deg, #fff0bd, #d59a30 24%, #7d4c0e 48%, #f6cf77 64%, #9b641a 84%, #ffe6a6) border-box; border-color: transparent;
 }
+/* Keeps the pointer on a lifted placard when it rests on the bottom edge. */
+.menu-btn.placard:hover::after { content: ""; position: absolute; inset: calc(100% + 7px) -7px -16px; }
 .menu-btn.placard:focus-visible { outline: 3px solid #fff; outline-offset: 4px; }
 .placard__last { position: absolute; top: 0.62rem; right: 0.6rem; padding: 0.05rem 0.6rem; border-radius: 999px; background: #fff3d4; color: #3b1a08; font-size: 0.8rem; font-weight: 700; }
 .placard__label { color: rgba(255, 255, 255, 0.86); font-size: 0.95rem; }

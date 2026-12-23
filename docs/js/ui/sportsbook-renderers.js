@@ -16,7 +16,7 @@ import { el } from "./shell.js";
 import { gameTop, liveScreen, oddsButton } from "./table-kit.js";
 
 const wayOut = (text, onclick) => el("div", { className: "menu-list" }, [
-  el("button", { type: "button", className: "menu-btn back", onclick }, [el("span", { className: "num", textContent: "0)" }), text]),
+  el("button", { type: "button", className: "menu-btn back", onclick }, [el("span", { className: "num", textContent: "0" }), text]),
 ]);
 
 /** Switch between the four ways of writing a price. */

@@ -30,7 +30,7 @@ function getStudio() {
 const FRAMES = {
   bust: { y: 1.22, dist: 2.7 },
   face: { y: 1.33, dist: 1.75 },
-  full: { y: 0.86, dist: 5.1 },
+  full: { y: 0.9, dist: 4.55 },
 };
 
 /**

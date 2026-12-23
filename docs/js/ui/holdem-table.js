@@ -91,7 +91,7 @@ export function buildHoldemTable(ctx, { leave, abandon }) {
 
   function setBet(seat, amount) {
     seat.amount = amount;
-    seat.bet.replaceChildren(restingChips(amount, isTall(scene.clientWidth) ? 22 : 28) ?? "");
+    seat.bet.replaceChildren(restingChips(amount, scene.clientWidth < 640 ? 22 : 28) ?? "");
   }
 
   /** `gathered` lies in the middle; `total` also counts the bets still in front of people. */
@@ -364,7 +364,7 @@ export function buildHoldemTable(ctx, { leave, abandon }) {
     const several = result.won.length > 1;
     // With many winners, or on a phone, the hands are named under each player only.
     const brief = result.won.length > 2;
-    const narrow = isTall(scene.clientWidth);
+    const narrow = scene.clientWidth < 640;
     let lines = [];
     if (brief) {
       lines = [`${result.won.map(({ player, amount }) => `${player.name} ${fmtChips(amount)}`).join(", ")}.`];
@@ -644,7 +644,7 @@ export function buildHoldemTable(ctx, { leave, abandon }) {
 
   function placeButton(index) {
     buttonAt = index;
-    at(button, layoutFor(scene.clientWidth)[places[index]].button);
+    at(button, layoutFor(scene.clientWidth, scene.clientHeight)[places[index]].button);
   }
 
   let drawn = "";
@@ -653,8 +653,8 @@ export function buildHoldemTable(ctx, { leave, abandon }) {
     if (!w || drawn === `${w}x${h}`) return;
     drawn = `${w}x${h}`;
     floor.innerHTML = holdemFeltSvg(w, h);
-    const spots = layoutFor(w);
-    scene.classList.toggle("is-tall", isTall(w));
+    const spots = layoutFor(w, h);
+    scene.classList.toggle("is-tall", isTall(w, h));
     at(house, spots.dealer);
     at(pot, spots.pot);
     at(news, spots.pot);

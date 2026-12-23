@@ -66,7 +66,7 @@ export function buildStakesRenderers(ctx) {
         type: "button", className: "menu-btn placard", "data-tier": tier.id, disabled: short,
         onclick: () => choose(activityId, tier, nextView),
       }, [
-        el("span", { className: "num", textContent: `${index + 1})` }),
+        el("span", { className: "num", textContent: `${index + 1}` }),
         last ? el("span", { className: "placard__last", textContent: "Last time" }) : null,
         el("span", { className: "placard__label", textContent: "Minimum" }),
         el("span", { className: "placard__min", textContent: fmtChips(least) }),
@@ -91,7 +91,7 @@ export function buildStakesRenderers(ctx) {
       el("p", { className: "stakes__intro", textContent: `${INTRO[activityId] ?? "This is the least you can bet."}${salonExclusive ? " The salon starts at High Limit." : ""}` }),
       el("ul", { className: "menu-list placards" }, [
         ...tiers.map((tier, i) => placard(tier, i, { activityId, nextView, activityMin, last: tier.id === lastId })),
-        el("li", { className: "placards__back" }, [el("button", { type: "button", className: "menu-btn back", onclick: () => goBack() }, [el("span", { className: "num", textContent: "0)" }), "Back"])]),
+        el("li", { className: "placards__back" }, [el("button", { type: "button", className: "menu-btn back", onclick: () => goBack() }, [el("span", { className: "num", textContent: "0" }), "Back"])]),
       ]),
     ]);
     requestAnimationFrame(() => root.querySelector(`[data-tier="${CSS.escape(lastId ?? "")}"]:not(:disabled)`)?.focus({ preventScroll: true }));

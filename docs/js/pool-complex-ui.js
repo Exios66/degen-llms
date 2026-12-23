@@ -35,8 +35,8 @@ export function buildPoolRenderers(ctx) {
       el("div", { className: "place-head" }, [banner("Mandalay Beach"), el("p", { textContent: getPoolSummary(ctx.session) })]),
       chipLine(),
       el("ul", { className: "menu-list choices" }, [
-        el("li", {}, [el("button", { type: "button", className: "menu-btn", innerHTML: '<span class="num">1)</span> Go to the pool deck', onclick: () => openOverlay(zoneId) })]),
-        el("li", {}, [el("button", { type: "button", className: "menu-btn back", innerHTML: '<span class="num">0)</span> Back', onclick: () => goBack() })]),
+        el("li", {}, [el("button", { type: "button", className: "menu-btn", innerHTML: '<span class="num">1</span> Go to the pool deck', onclick: () => openOverlay(zoneId) })]),
+        el("li", {}, [el("button", { type: "button", className: "menu-btn back", innerHTML: '<span class="num">0</span> Back', onclick: () => goBack() })]),
       ]),
     ]);
   };

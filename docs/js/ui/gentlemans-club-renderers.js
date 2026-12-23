@@ -42,12 +42,12 @@ export function buildGentlemansClubRenderers(ctx) {
   function door(number, { name, text, note, art, run }) {
     return el("li", {}, [el("button", { type: "button", className: "menu-btn bar-card", style: "--glow:#ff5fa0", onclick: () => { sfx("step"); run(); } }, [
       el("span", { className: "bar-card__art", innerHTML: art }),
-      el("span", { className: "bar-card__name" }, [el("span", { className: "num", textContent: `${number})` }), el("span", { textContent: name })]),
+      el("span", { className: "bar-card__name" }, [el("span", { className: "num", textContent: `${number}` }), el("span", { textContent: name })]),
       el("span", { className: "bar-card__text", textContent: text }),
       el("span", { className: "bar-card__price", textContent: note }),
     ])]);
   }
-  const backRow = (label, run) => el("ul", { className: "menu-list" }, [el("li", {}, [el("button", { type: "button", className: "menu-btn back", onclick: run }, [el("span", { className: "num", textContent: "0)" }), el("span", { textContent: label })])])]);
+  const backRow = (label, run) => el("ul", { className: "menu-list" }, [el("li", {}, [el("button", { type: "button", className: "menu-btn back", onclick: run }, [el("span", { className: "num", textContent: "0" }), el("span", { textContent: label })])])]);
 
   function openBar() {
     if (!ctx.barOverlay) { pushView("gentlemans-club-bar"); return; }
@@ -168,7 +168,7 @@ export function buildGentlemansClubRenderers(ctx) {
         const face = el("canvas", { width: "220", height: "220", "aria-hidden": "true" });
         paintCast(face, person.cast, { frame: "face" });
         return el("li", {}, [el("button", { type: "button", className: "menu-btn velvet-person", onclick: () => { sfx("step"); pushView("gentlemans-club-encounter", { encounterId: person.id }); } }, [
-          face, el("span", { className: "bar-card__name" }, [el("span", { className: "num", textContent: `${i + 1})` }), el("span", { textContent: person.name })]),
+          face, el("span", { className: "bar-card__name" }, [el("span", { className: "num", textContent: `${i + 1}` }), el("span", { textContent: person.name })]),
           el("span", { className: "bar-card__price", textContent: person.role }), el("span", { className: "bar-card__text", textContent: person.blurb }),
           met.includes(person.id) ? el("span", { className: "velvet-person__met", textContent: "You have met" }) : null,
         ])]);

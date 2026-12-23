@@ -1,6 +1,6 @@
 {
   "id": "main_resort",
-  "label": "Casino Floor North",
+  "label": "Main Casino Floor",
   "wing": "Casino",
   "bgm": "casino",
   "spawn": {
@@ -158,7 +158,7 @@
       "to": "high_limit_salon",
       "toX": 15,
       "toY": 26,
-      "message": "High Limit Salon — velvet rope.",
+      "message": "Past the velvet rope.",
       "venueGate": "high_limit_salon"
     },
     {
@@ -167,7 +167,7 @@
       "to": "staff_corridor",
       "toX": 15,
       "toY": 26,
-      "message": "STAFF ONLY — you found the back room.",
+      "message": "The wall gives way. You found the back hall.",
       "requiresFlag": "hint_north_wall"
     },
     {
@@ -184,7 +184,7 @@
       "to": "casino_floor_south",
       "toX": 15,
       "toY": 3,
-      "message": "Casino floor — south."
+      "message": "To the south casino floor."
     },
     {
       "x": 4,

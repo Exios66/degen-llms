@@ -149,7 +149,7 @@ export const GUIDE_CHAPTERS = [
     id: "hotel", title: "Your room", art: "suite",
     lead: "Carmen has the front desk. She has also seen everything.",
     body: [
-      { list: ["A day at the resort lasts two real hours, and it goes on while you are away.", "Each morning the room, the resort fee and the parking go on your bill, and are paid from your chips.", "If they cannot be paid, the key stops working until you settle at the desk.", "The room has a television, a minibar, room service, a safe and a telephone that knows people."] },
+      { list: ["A day at the resort lasts two real hours, and it goes on while you are away.", "Each morning the room, the resort fee and the parking go on your bill, and are paid from your chips.", "If they cannot be paid, the key stops working until you settle at the desk.", "The room has a television, a minibar, room service and a telephone that knows people."] },
       { p: ["Upgrades, late checkout and the wake-up call are all arranged at the desk or from the room."] },
     ],
   },
@@ -157,7 +157,7 @@ export const GUIDE_CHAPTERS = [
     id: "resort", title: "Out and about", art: "pool",
     lead: "Everything that is not a bet, although some of it costs as much.",
     body: [
-      { rows: [["Pool", "Wave pool, hot tubs, cabanas, Shark Reef and the beach club"], ["Shops", "What you buy goes in your bag, and some of it does something"], ["Spa", "Treatments that clear your head or leave you glowing"], ["Bars", "Each pours its own list. Drink too much and the room starts to move"], ["Dining", "From the buffet to a table people book months ahead"]] },
+      { rows: [["Pool", "Wave pool, hot tubs, cabanas, Shark Reef and the beach club"], ["Shops", "What you buy goes in your bag, and some of it does something"], ["Spa", "Treatments that clear your head or leave you glowing"], ["Bars", "Each pours its own list. Drink too much and the room starts to move"], ["Dining", "A steakhouse, a modern Mexican kitchen and a room with a wine tower"]] },
       { h: "MGM Rewards", p: ["Every chip you bet on a game counts toward your card. New tiers bring comps and open ropes."], rows: TIERS.map((tier) => [tier.label, tier.minWagered ? `${fmtChips(tier.minWagered)} wagered` : "Where everyone starts"]) },
     ],
   },
@@ -165,7 +165,7 @@ export const GUIDE_CHAPTERS = [
     id: "strip", title: "The Strip", art: "strip",
     lead: "Four more casinos, each with its own colours, tables, slots and one free show a day.",
     body: [
-      { p: ["Order the car from the telephone in your room, or a rideshare from your phone. After that, Strip ride is on the main menu."] },
+      { p: ["Order the car from the telephone in your room, or a rideshare from your phone. After that, Ride the Strip is in the lobby."] },
       { rows: [["Luxor", "The pyramid, and the light on top of it"], ["Excalibur", "Knights, turrets and a joust you can call"], ["Bellagio", "The lake that dances"], ["Circa", "Downtown, under the neon"]] },
       { p: ["Your chips travel with you. The ride home is always free."] },
     ],
@@ -216,7 +216,7 @@ export function buildGuideRenderers(ctx) {
   function renderCasinoGuide() {
     const pages = GUIDE_CHAPTERS.map(chapterPage);
     const tabs = GUIDE_CHAPTERS.map((chapter, i) => el("li", {}, [el("button", { type: "button", className: "menu-btn", onclick: () => { sfx("flip"); show(i, true); } }, [
-      el("span", { className: "num", textContent: `${i + 1})` }), ` ${chapter.title}`,
+      el("span", { className: "num", textContent: `${i + 1}` }), ` ${chapter.title}`,
     ])]));
     const turn = (label, step) => el("button", { type: "button", className: "btn", textContent: label, onclick: () => { sfx("flip"); show(current + step, true); } });
     const [previous, next] = [turn("Previous", -1), turn("Next", 1)];

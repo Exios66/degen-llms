@@ -241,7 +241,7 @@ const high_limit_salon = {
     { p: "casinoColumn", v: { h: 3.5 }, at: [13.3, 3.6], solid: [0.7, 0.7] }, { p: "casinoColumn", v: { h: 3.5 }, at: [17.7, 3.6], solid: [0.7, 0.7] },
     { p: "velvetDrape", v: { w: 1.5, h: 3.4, tie: -1 }, at: [12.2, 3.05] }, { p: "velvetDrape", v: { w: 1.5, h: 3.4, tie: 1 }, at: [18.8, 3.05] },
     { p: "chandelier", v: { r: 1.15, tiers: 4 }, at: [12.7, 5.6], y: 3.5 }, { p: "chandelier", v: { r: 1.15, tiers: 4 }, at: [18.3, 5.6], y: 3.5 },
-    { p: "bar", v: { w: 4, shelf: true, c: 0x3a1a14 }, at: [21.6, 4.45], solid: [4, 0.8], use: { prompt: "Order a drink", encounter: "bar_velvet" } }, staffOnly(21.6, 3.5, 4, 1),
+    { p: "bar", v: { w: 4, shelf: true, c: 0x3a1a14 }, at: [21.6, 4.45], solid: [4, 0.8], use: { prompt: "Order a drink", encounter: "bar_eyecandy" } }, staffOnly(21.6, 3.5, 4, 1),
     ...[20.3, 21.2, 22.1, 23].map((x) => ({ p: "stool", at: [x, 5.4], r: 180 })),
     // Tables: baccarat pair, then the salon dealer's blackjack between roulette and poker.
     { p: "baccaratTable", at: [11.2, 8.8], solid: [3.7, 1.7], use: { prompt: "Join baccarat", encounter: "high_limit_salon" } },

@@ -71,7 +71,6 @@ export const POOL_ZONES = {
     id: "beach_club",
     label: "Beach Club",
     description: "A quiet sun deck for guests over 21, with its own bar.",
-    requiresAge: 21,
   },
   beach_rave: {
     id: "beach_rave",
@@ -81,11 +80,11 @@ export const POOL_ZONES = {
 };
 
 export const SHARK_SPECIES = {
-  sand_tiger: { id: "sand_tiger", label: "Sand tiger shark", points: 1 },
-  green_sea_turtle: { id: "green_sea_turtle", label: "Green sea turtle", points: 1 },
-  sawfish: { id: "sawfish", label: "Largetooth sawfish", points: 2 },
-  golden_ray: { id: "golden_ray", label: "Golden cownose ray", points: 1 },
-  jellyfish: { id: "jellyfish", label: "Pacific sea nettle", points: 1 },
+  sand_tiger: { id: "sand_tiger", label: "Sand tiger shark" },
+  green_sea_turtle: { id: "green_sea_turtle", label: "Green sea turtle" },
+  sawfish: { id: "sawfish", label: "Largetooth sawfish" },
+  golden_ray: { id: "golden_ray", label: "Golden cownose ray" },
+  jellyfish: { id: "jellyfish", label: "Pacific sea nettle" },
 };
 
 export const POOL_EVENTS = {

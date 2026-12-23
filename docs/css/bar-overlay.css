@@ -116,7 +116,7 @@
 .velvet-secrets h2 { margin: 0 0 0.2rem; color: inherit; font: 400 1.2rem/1.3 var(--font-display); }
 .velvet-secrets p { margin: 0; color: inherit; line-height: 1.45; }
 
-.velvet-table { position: relative; display: grid; place-items: center; min-height: 460px; padding: 3.6rem 1rem 1.2rem; overflow: hidden; border: 1px solid var(--line-strong); border-radius: 22px; background: radial-gradient(circle at 50% 38%, #7a1c46, #2a0a20 78%); }
+.velvet-table { position: relative; display: grid; place-items: center; min-height: clamp(300px, 56vh, 460px); padding: 3.6rem 1rem 1.2rem; overflow: hidden; border: 1px solid var(--line-strong); border-radius: 22px; background: radial-gradient(circle at 50% 38%, #7a1c46, #2a0a20 78%); }
 .velvet-tower { width: min(100%, 420px); height: auto; }
 .velvet-chips { color: var(--sand); }
 .velvet-chips strong { color: var(--brass-100); font-size: 1.15rem; font-variant-numeric: tabular-nums; }

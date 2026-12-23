@@ -1,17 +1,16 @@
 /** The phone's people: contacts, message threads and calls. Each screen returns `{ title, content }`. */
 import {
   advanceCall, advanceDialogue, connectCall, endCall, formatMessageTime, getActiveCallNode, getActiveDialogueChoices, getContactDef, getRapportSummary, getTextOptions,
-  getThread, listUnlockedContacts, markThreadRead, sendText, startCall, startRideshareCall, startWrongNumberCall, syncContactIntros,
+  getThread, listUnlockedContacts, markThreadRead, sendText, startCall, startRideshareCall, startWrongNumberCall, syncContactIntros, WRONG_NUMBER,
 } from "./phone-contacts.js";
 import { isHeightenedIntoxication } from "./intoxication-effects.js";
+import { handset } from "./phone-art.js";
 import { phoneAudio } from "./phone-audio.js";
 import { spoken } from "./phone-screens.js";
-import { iconSvg } from "./ui/icons.js";
 import { el } from "./ui/shell.js";
 
 const line = (text, className = "") => el("p", { className, textContent: text });
 const RING_MS = 1600;
-const WRONG_NUMBER = "555-0199";
 
 /** Number the replies you can pick with the keyboard. */
 const reply = (label, className, i, run) => el("button", { type: "button", className, "data-reply": "", onclick: () => { phoneAudio.unlock(); run(); } }, [label, i < 9 ? el("kbd", { "aria-hidden": "true", textContent: String(i + 1) }) : null]);
@@ -68,7 +67,7 @@ function connect(phone) {
     ])),
     el("div", { className: "phone-dial" }, [
       el("button", { type: "button", className: "phone-action is-quiet", textContent: "Call a car", onclick: () => dial(phone, () => startRideshareCall(session)) }),
-      el("button", { type: "button", className: "phone-action is-quiet", textContent: `Dial ${WRONG_NUMBER}`, onclick: () => dial(phone, () => startWrongNumberCall(session)) }),
+      el("button", { type: "button", className: "phone-action is-quiet", textContent: `Dial ${WRONG_NUMBER.number}`, onclick: () => dial(phone, () => startWrongNumberCall(session)) }),
     ]),
     line("You get a number from everybody you meet. Go and meet people.", "phone-note"),
   ] };
@@ -104,7 +103,7 @@ function thread(phone) {
     el("div", { className: "phone-who" }, [
       phone.face(contact),
       el("div", {}, [line(contact.resolveRole(session)), el("p", { className: "rewards-rapport-line" }, [band.label, el("i", { style: `--v:${rapport}%` })])]),
-      el("div", { className: "rewards-thread-actions" }, talk?.choices?.length ? [] : [el("button", { type: "button", onclick: () => dial(phone, () => startCall(session, contactId)) }, [el("span", { innerHTML: iconSvg("phone") }), "Call"])]),
+      el("div", { className: "rewards-thread-actions" }, talk?.choices?.length ? [] : [el("button", { type: "button", onclick: () => dial(phone, () => startCall(session, contactId)) }, [el("span", { innerHTML: handset() }), "Call"])]),
     ]),
     el("div", { className: "rewards-thread-log", role: "log" }, messages.length ? messages.slice(-14).map((message) => el("div", { className: `rewards-msg rewards-msg--${message.dir}${message.body.startsWith("[") ? " is-call" : ""}` }, [
       el("span", { textContent: spoken(message.body) }), el("time", { textContent: `${message.body.startsWith("[") ? "On a call, " : ""}${formatMessageTime(message.timestamp)}` }),
@@ -121,7 +120,7 @@ function call(phone) {
   const node = contactId ? getActiveCallNode(session, contactId) : null;
   if (!contact || !node) return { title: "Call ended", content: [line("They have hung up.", "phone-note")] };
   const stranger = node.treeId === "wrong_number";
-  const who = stranger ? { id: "stranger", resolveName: () => WRONG_NUMBER, resolveRole: () => "You do not know this number" } : contact;
+  const who = stranger ? { id: "stranger", resolveName: () => WRONG_NUMBER.number, resolveRole: () => "You do not know this number" } : contact;
   const say = (i) => {
     phoneAudio.dtmf(i);
     const result = advanceCall(session, contactId, i, phone._phoneEffectHooks());
@@ -141,7 +140,7 @@ function call(phone) {
       el("p", { className: "rewards-call-line", role: "status", textContent: node.text }),
       el("div", { className: "phone-replies" }, (node.choices ?? []).map((choice, i) => reply(choice.label, "rewards-call-choice", i, () => say(i)))),
     ]),
-    el("button", { type: "button", className: "rewards-call-hangup", onclick: () => hangUp(phone) }, [el("span", { innerHTML: iconSvg("phone") }), "Hang up"]),
+    el("button", { type: "button", className: "rewards-call-hangup", onclick: () => hangUp(phone) }, [el("span", { innerHTML: handset() }), "Hang up"]),
   ] };
 }
 

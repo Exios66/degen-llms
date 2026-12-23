@@ -233,7 +233,7 @@
 .phone-who { display: flex; align-items: center; gap: 12px; }
 .phone-who > div:nth-child(2) { flex: 1; min-width: 0; color: var(--sand); font-size: 14px; }
 .phone-who strong { color: var(--cream); font: 400 22px/1.2 var(--font-display); }
-.rewards-screen-thread .phone-who { position: sticky; top: -4px; z-index: 1; margin: 0 -16px; padding: 4px 16px 10px; border-bottom: 1px solid var(--line); background: #281834; }
+.rewards-screen-thread .phone-who { position: sticky; top: -4px; z-index: 1; margin: 0 -16px; padding: 4px 16px 10px; border-bottom: 1px solid var(--line); background: rgba(34, 20, 48, 0.82); backdrop-filter: blur(12px); }
 .rewards-rapport-line { display: flex; align-items: center; gap: 8px; color: var(--brass-100); }
 .rewards-rapport-line i { flex: 1; max-width: 80px; height: 5px; border-radius: 3px; background: linear-gradient(90deg, var(--rose) var(--v), rgba(6, 2, 10, 0.6) var(--v)); }
 .rewards-thread-actions button { display: flex; align-items: center; gap: 7px; min-height: 44px; padding: 0 14px; border: 0; border-radius: 22px; background: #2f8f6a; color: #fff; }

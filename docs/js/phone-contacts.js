@@ -7,7 +7,7 @@ import { DEALER_ROSTER } from "./dealers.js";
 import { resolveDealer, resolveNpc } from "./staff-manifest.js";
 import { tierForWagered } from "./rewards.js";
 import { tierIndex } from "./rewards-perks.js";
-import { formatVegasTime } from "./vegas-time.js";
+import { VEGAS_TIMEZONE } from "./vegas-time.js";
 import {
   adjustRapport, buildDialogueContext, getCustomPhoneContent, getRapport,
   normalizeThread, rapportBand, resolveLine,
@@ -159,11 +159,10 @@ const STATIC_INTROS = {
   rideshare_driver: "Uber / Lyft Strip desk. Black car or pink pin, we get you to Luxor, Excalibur, Bellagio, or Circa. Call to unlock dispatch.",
 };
 
-/** Wrong-number Easter egg: dial from contacts search. */
+/** Wrong-number Easter egg: dial 555-0199. */
 export const WRONG_NUMBER = {
   number: "555-0199",
   opening: "…Hello? You've reached the Shark Reef after-hours comment line.",
-  reply: "The sand tiger says: stop calling. (You've unlocked 'Wrong Number' in Easter eggs.)",
   egg: "shark_wrong_number",
 };
 
@@ -824,21 +823,11 @@ export function startWrongNumberCall(session) {
   return { ok: true, contactId, node, opening: WRONG_NUMBER.opening, egg: WRONG_NUMBER.egg };
 }
 
-export function dialWrongNumber(session) {
-  // Keep one-shot egg text for simple dial, and also seed the multi-step tree state
-  // when the UI wants a full call experience via startWrongNumberCall.
-  if (recordEasterEgg(session, WRONG_NUMBER.egg)) {
-    appendMessage(session, "chip_chandler", "in", `[Wrong #] ${WRONG_NUMBER.reply}`, { read: false });
-  }
-  return WRONG_NUMBER;
-}
-
-export function formatMessageTime(iso) {
-  try {
-    return formatVegasTime(iso);
-  } catch {
-    return "";
-  }
+/** The time in Las Vegas as a phone shows it, such as 4:08 pm. */
+export function formatMessageTime(when) {
+  const date = new Date(when);
+  if (Number.isNaN(date.getTime())) return "";
+  return date.toLocaleTimeString("en-US", { timeZone: VEGAS_TIMEZONE, hour: "numeric", minute: "2-digit" }).toLowerCase();
 }
 
 export function getThread(session, contactId) {

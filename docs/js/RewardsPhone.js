@@ -1,29 +1,30 @@
 /** The members' club phone: status, comps, offers, your room, and everyone you have met. Used by the casino and the pixel resort. */
 import { RewardsTracker, tierForWagered } from "./rewards.js";
 import { upgradeRoom, extendStay } from "./hotel.js";
-import { endCall, getPhoneSettings, markThreadRead, onIntoxicationChange, phoneUnreadCount, syncContactIntros } from "./phone-contacts.js";
+import { endCall, formatMessageTime, getPhoneSettings, markThreadRead, onIntoxicationChange, phoneUnreadCount, syncContactIntros } from "./phone-contacts.js";
 import { phoneAudio } from "./phone-audio.js";
-import { contactFace, phoneGlyph } from "./phone-art.js";
+import { contactFace, phoneGlyph, tabIcon } from "./phone-art.js";
 import { PHONE_SCREENS } from "./phone-screens.js";
 import { CHAT_SCREENS } from "./phone-chat.js";
 import { reducedMotion } from "./settings.js";
 import { modalOpen } from "./ui/dialogs.js";
 import { iconSvg } from "./ui/icons.js";
 import { el } from "./ui/shell.js";
-import { formatVegasTime } from "./vegas-time.js";
 
 const SCREENS = { ...PHONE_SCREENS, ...CHAT_SCREENS };
-/** Tab, label, icon, and the screens that belong to it. */
+/** Tab, label, and the screens that belong to it. */
 const TABS = [
-  ["home", "Home", "star", ["home", "comps", "offers", "perks", "sounds"]],
-  ["connect", "Connect", "phone", ["connect", "thread", "call"]],
-  ["reservation", "Room", "door", ["reservation"]],
-  ["inbox", "Inbox", "save", ["inbox"]],
-  ["card", "Card", "cards", ["card"]],
+  ["home", "Home", ["home", "comps", "offers", "perks", "sounds"]],
+  ["connect", "Connect", ["connect", "thread", "call"]],
+  ["reservation", "Room", ["reservation"]],
+  ["inbox", "Inbox", ["inbox"]],
+  ["card", "Card", ["card"]],
 ];
 const PARENT = { comps: "home", offers: "home", perks: "home", sounds: "home", thread: "connect", call: "thread" };
 const TOAST_MS = 5200;
 const TOASTS_AT_ONCE = 3;
+/** With the phone in hand, one short message at a time is enough. */
+const OPEN_TOAST_MS = 3000;
 
 export class RewardsPhone {
   /**
@@ -103,6 +104,7 @@ export class RewardsPhone {
     this.root.classList.add("is-open");
     this._fab.setAttribute("aria-expanded", "true");
     if (!wasOpen) {
+      this._toasts.replaceChildren();
       this._returnFocus = document.activeElement;
       document.addEventListener("keydown", this._onKey, true);
       this._phoneEl.classList.toggle("is-arriving", !reducedMotion());
@@ -195,10 +197,10 @@ export class RewardsPhone {
       el("span", { className: "rewards-toast__words" }, [el("strong", { textContent: note.title }), note.body ? el("span", { textContent: note.body }) : null]),
     ]);
     const dismiss = () => { clearTimeout(timer); toast.remove(); };
-    const timer = setTimeout(dismiss, TOAST_MS);
+    const timer = setTimeout(dismiss, this._open ? OPEN_TOAST_MS : TOAST_MS);
     toast.onclick = () => { dismiss(); if (!this._open) this.open(note.sms ? "connect" : "inbox"); };
     this._toasts.append(toast);
-    while (this._toasts.children.length > TOASTS_AT_ONCE) this._toasts.firstChild.remove();
+    while (this._toasts.children.length > (this._open ? 1 : TOASTS_AT_ONCE)) this._toasts.firstChild.remove();
     phoneAudio.smsReceive();
     this._updateBadge();
   }
@@ -216,7 +218,7 @@ export class RewardsPhone {
     this._title = el("h2", { className: "rewards-lcd-header" });
     this._backSlot = el("div", { className: "rewards-lcd-back" });
     this._body = el("div", { className: "rewards-lcd-body" });
-    this._tabs = TABS.map(([id, label, icon]) => el("button", { type: "button", className: "rewards-tab", onclick: () => this._go(id) }, [el("span", { innerHTML: iconSvg(icon) }), label]));
+    this._tabs = TABS.map(([id, label]) => el("button", { type: "button", className: "rewards-tab", onclick: () => this._go(id) }, [el("span", { innerHTML: tabIcon(id) }), label]));
     this._lcd = el("div", { className: "rewards-lcd" }, [
       el("div", { className: "rewards-status-bar", "aria-hidden": "true" }, [this._clock, el("i"), el("span", { className: "rewards-bars" }, [el("i"), el("i"), el("i"), el("i")])]),
       el("header", { className: "rewards-lcd-top" }, [
@@ -255,11 +257,11 @@ export class RewardsPhone {
     const { title, content, atEnd = false } = screen(this);
     const parent = PARENT[this._screen];
     this._lcd.className = `rewards-lcd rewards-tier-${tier.id} rewards-screen-${this._screen}`;
-    this._clock.textContent = formatVegasTime(new Date());
+    this._clock.textContent = formatMessageTime(new Date());
     this._title.textContent = title;
     this._backSlot.replaceChildren(...(parent ? [el("button", { type: "button", "aria-label": "Back", innerHTML: iconSvg("back"), onclick: () => this._go(parent) })] : []));
     this._body.replaceChildren(...content.flat(2).filter(Boolean));
-    TABS.forEach(([, , , screens], i) => {
+    TABS.forEach(([, , screens], i) => {
       this._tabs[i].classList.toggle("active", screens.includes(this._screen));
       if (screens.includes(this._screen)) this._tabs[i].setAttribute("aria-current", "page");
       else this._tabs[i].removeAttribute("aria-current");

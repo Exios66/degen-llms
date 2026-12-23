@@ -45,24 +45,20 @@ check(casino.includes(".machine-screen") && casino.includes("overflow-y: auto"),
 
 check(indexHtml.includes("viewport-fit=cover"), "index.html viewport-fit=cover");
 
-check(dining.includes("var(--overlay-max-h"), "dining shell uses --overlay-max-h");
-check(!dining.includes("min-height: min(92vh, 820px)"), "dining FPV no longer forces 92vh min-height");
-check(dining.includes("overflow-y: auto"), "dining panel/backdrop can scroll");
+check(/\.venue \{[^}]*height: var\(--app-vh\);[^}]*overflow: clip/.test(dining), "a venue is exactly as tall as the screen");
+check(/\.venue__body \{[^}]*max-height: var\(--overlay-max-h\);[^}]*overflow-y: auto/.test(dining), "a venue's room scrolls inside the frame");
+check(dining.includes("@media (max-height: 500px)"), "venues have a layout for a phone on its side");
+for (const [name, file] of Object.entries({ PoolComplexOverlay: "pool", BarOverlay: "bar", DiningOverlay: "dining", BalconySmokeOverlay: "balcony" })) {
+  const source = readFileSync(join(root, "docs", "js", `${name}.js`), "utf8");
+  check(/extends VenueOverlay/.test(source), `the ${file} overlay uses the shared venue frame`);
+}
+for (const [name, sheet] of Object.entries({ dining, bar, pool, balcony })) {
+  check(!/min-height: (min\(|[4-9]\d\dpx|9\dv?h)/.test(sheet), `${name} never forces a height taller than a phone`);
+}
 
-check(bar.includes("var(--overlay-max-h"), "bar shell uses --overlay-max-h");
-check(!bar.includes("min-height: 420px"), "bar stage no longer hard-floors at 420px");
-check(!bar.includes("min-height: min(720px, 92vh)"), "bar FPV no longer forces 720/92vh min-height");
-check(bar.includes("overflow-y: auto"), "bar panel/backdrop can scroll");
-
-check(pool.includes("var(--overlay-max-h"), "pool shell uses --overlay-max-h");
-check(pool.includes("overflow-y: auto"), "pool body/backdrop scrolls");
-
-check(balcony.includes("overflow-y: auto"), "balcony HUD scrolls");
-check(balcony.includes("@media (max-height: 500px)"), "balcony short-height MQ present");
-
-check(phone.includes("max-height: calc(var(--app-vh"), "rewards shell capped to viewport");
-check(phone.includes("max-height: min(280px, calc(var(--app-vh"), "rewards LCD capped to viewport");
-check(phone.includes("@media (max-height: 500px)"), "rewards short-height MQ present");
+check(/\.rewards-phone-shell \{[^}]*max-height: calc\(var\(--app-vh/.test(phone), "the phone never outgrows the screen");
+check(/\.rewards-lcd-body \{[^}]*min-height: 0;[^}]*overflow-y: auto/.test(phone), "the phone's screens scroll inside it");
+check(phone.includes("@media (max-height: 500px)"), "the phone has a layout for a low window");
 
 const destList = strip.match(/\.strip-dest-list \{([^}]*)\}/)?.[1] ?? "";
 check(destList.includes("minmax(min(260px, 100%), 1fr)"), "strip dest list fits its container at any width");

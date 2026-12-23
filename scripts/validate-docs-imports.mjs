@@ -46,7 +46,6 @@ if (!failed) ok("no inline ?v= imports in docs/js");
 // an exact count so a new gameplay roll cannot slip in beside the old ones.
 const COSMETIC_MATH_RANDOM = {
   "docs/js/dealers.js": 1, // dealer quip text pick
-  "docs/js/phone-contacts.js": 1, // phone message id suffix
 };
 {
   let rngFailures = 0;

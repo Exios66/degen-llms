@@ -338,7 +338,7 @@ def drive_phone(page, label: str, errors: PageErrors) -> None:
         check(f"{label}/thread-choice", True)
         errors.drain(f"{label}/thread")
 
-        call_selector = ".rewards-thread-actions button:text-is('📞 Call')"
+        call_selector = ".rewards-thread-actions button:text-is('Call')"
         if page.query_selector(call_selector):
             click_selector(page, call_selector)
             page.wait_for_timeout(600)

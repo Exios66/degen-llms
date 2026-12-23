@@ -4,13 +4,12 @@ import { ensureDining } from "./dining.js";
 import { ensureHotel, extendStay, findReservation, getRoomType, upgradeRoom } from "./hotel.js";
 import { appIcon, emblem, roomKey } from "./phone-art.js";
 import { phoneAudio, RINGTONE_CATALOG } from "./phone-audio.js";
-import { getPhoneSettings, listUnlockedContacts, phoneUnreadCount, updatePhoneSettings, getThread } from "./phone-contacts.js";
+import { formatMessageTime, getPhoneSettings, listUnlockedContacts, phoneUnreadCount, updatePhoneSettings, getThread } from "./phone-contacts.js";
 import { listOffers, useOffer } from "./phone-offers.js";
 import { getTierExperience } from "./rewards-perks.js";
 import { COMP_CATALOG, TIERS, tierForWagered } from "./rewards.js";
 import { sfx } from "./sound.js";
 import { el } from "./ui/shell.js";
-import { formatVegasTime } from "./vegas-time.js";
 import { getReservationRequirement, grantRoomKeyIfReservationReady, reservationStatusMessage } from "./world-cycle.js";
 
 const line = (text, className = "") => el("p", { className, textContent: text });
@@ -48,7 +47,7 @@ function home(phone) {
     .map((contact) => ({ contact, message: getThread(session, contact.id)?.messages.at(-1) }))
     .filter(({ message }) => message && message.dir === "in" && !message.read)
     .sort((a, b) => b.message.timestamp.localeCompare(a.message.timestamp))[0];
-  const app = (id, label, waiting) => el("button", { type: "button", "aria-label": waiting ? `${label}, ${waiting} ready` : label, "data-ready": waiting || null, onclick: () => phone._go(id) }, [el("i", { innerHTML: appIcon(id) }), label]);
+  const app = (id, label, waiting) => el("button", { type: "button", "aria-label": waiting ? `${label}, ${waiting} ready` : label, ...(waiting ? { "data-ready": waiting } : {}), onclick: () => phone._go(id) }, [el("i", { innerHTML: appIcon(id) }), label]);
   return { title: `Hello, ${session.playerName}`, content: [
     progressCard(phone),
     el("div", { className: "rewards-home-actions" }, [app("comps", "Comps", comps), app("offers", "Offers", offers), app("perks", "Perks", 0)]),
@@ -121,10 +120,13 @@ function comps(phone) {
   ] };
 }
 
+/** The full evening goes first once it is yours, so the smaller offers do not use it up by accident. */
+const offersInOrder = (session) => listOffers(session).sort((a, b) => Number(b.open && b.id === "evening") - Number(a.open && a.id === "evening"));
+
 function offers(phone) {
-  return { title: "Today's offers", content: listOffers(phone.session).map((offer) => el("article", { className: `rewards-comp-row${offer.open ? (offer.used ? " is-used" : "") : " is-locked"}` }, [
+  return { title: "Today's offers", content: offersInOrder(phone.session).map((offer) => el("article", { className: `rewards-comp-row${offer.open ? (offer.used ? " is-used" : "") : " is-locked"}` }, [
     el("h3", { textContent: offer.title }), line(offer.detail),
-    !offer.open ? line(`Opens with ${offer.needs} status.`, "phone-note") : offer.used ? line("Yours for today. It comes back tomorrow.", "phone-note") : action(offer.action, () => {
+    !offer.open ? line(`Opens with ${offer.needs} status.`, "phone-note") : offer.used ? line(offer.id === "cabana" ? "It is yours all day." : "You have had today's. It comes back tomorrow.", "phone-note") : action(offer.action, () => {
       const result = useOffer(phone.session, offer.id);
       if (result.ok) phone.tracker.pushNotification(offer.title, result.message);
       else { sfx("error"); phone._showToast({ title: "Not just yet", body: result.message }); }
@@ -139,7 +141,7 @@ function perks(phone) {
   const next = TIERS[TIERS.indexOf(tier) + 1];
   const pit = (exp) => (exp.pitTopupChance ? `When you leave a table down, a ${Math.round(exp.pitTopupChance * 100)}% chance that the pit boss gives back ${fmtChips(exp.pitTopupMin)} to ${fmtChips(exp.pitTopupMax)} of it` : null);
   const list = (exp) => el("ul", { className: "phone-list" }, [...exp.perks, pit(exp)].filter(Boolean).map((perk) => el("li", { textContent: perk })));
-  return { title: `What ${mine.label} gets you`, content: [
+  return { title: `${mine.label} perks`, content: [
     line(mine.tagline, "phone-lead"), list(mine), line(`Dues: ${mine.monthlyAmortizedCost}`, "phone-note"),
     next ? el("section", { className: "phone-next" }, [el("h3", { textContent: `Next, ${next.label}` }), list(getTierExperience(next.id))]) : null,
   ] };
@@ -163,7 +165,7 @@ function reservation(phone) {
   return { title: "Your room", content: [
     el("div", { className: `phone-key${ready ? " is-live" : ""}`, innerHTML: roomKey(hotel.roomNumber, ready) }),
     el("dl", { className: "phone-facts" }, [["Room", getRoomType(hotel).label], ["Tower", `${hotel.wing.slice(0, 1).toUpperCase()}${hotel.wing.slice(1)}, floor ${hotel.floor}`], ["Nights left", String(hotel.nightsRemaining)], ["Booking", hotel.reservationCode]].map(([name, value]) => el("div", {}, [el("dt", { textContent: name }), el("dd", { textContent: value })]))),
-    line(reservationStatusMessage(session)), next ? line(next, "phone-note") : null,
+    line(next ?? reservationStatusMessage(session)),
     !ready && need.needsPhone && !hotel.foundReservation ? action("Find my booking", () => {
       const result = findReservation(session);
       if (result.ok) grantRoomKeyIfReservationReady(session);
@@ -181,7 +183,7 @@ function inbox(phone) {
   return { title: "Inbox", content: [
     notes.some((note) => !note.read) ? action("Mark all as read", () => { phone.tracker.markAllRead(); phone._changed(); }, "is-quiet") : null,
     ...notes.map((note) => el("button", { type: "button", className: `rewards-note${note.read ? " read" : ""}`, onclick: () => { if (note.read) return; phone.tracker.markRead(note.id); phone._changed(); } }, [
-      el("span", { className: "rewards-note__top" }, [el("strong", { textContent: note.title }), note.timestamp ? el("time", { textContent: formatVegasTime(note.timestamp) }) : null]), el("span", { textContent: note.body }),
+      el("span", { className: "rewards-note__top" }, [el("strong", { textContent: note.title }), note.timestamp ? el("time", { textContent: formatMessageTime(note.timestamp) }) : null]), el("span", { textContent: note.body }),
     ])),
   ] };
 }

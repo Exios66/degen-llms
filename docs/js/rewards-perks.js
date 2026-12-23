@@ -111,7 +111,7 @@ export const RESORT_OFFERS = [
   { id: "betty_marg", title: "A margarita from Betty", detail: "One on the house at Betty's Bar, every day.", minTierIndex: 2, action: "Have it sent over" },
   { id: "course", title: "A course on the house", detail: "At any of our three restaurants, every day.", minTierIndex: 3, action: "Add it to my next dinner" },
   { id: "bottle", title: "A bottle at the Velvet Ledger", detail: "Cristal, on ice, every day.", minTierIndex: 4, action: "Ask Blair to open one" },
-  { id: "evening", title: "The full evening", detail: "Your cabana, a course and a bottle, every day. It takes the place of the three above.", minTierIndex: 5, action: "Arrange all of it" },
+  { id: "evening", title: "The full evening", detail: "Your cabana, a course and a bottle, all at once, every day. It takes the place of those three.", minTierIndex: 5, action: "Arrange all of it" },
 ];
 
 /** @param {string} tierId */

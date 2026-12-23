@@ -11,7 +11,7 @@ export const INTOX_BUZZED_MIN_DOSES = 4;
 
 /** @typedef {"liquor" | "beer" | "contraband"} IntoxCategory */
 
-/** @type {Record<string, { category: IntoxCategory, potency: number, label?: string }>} */
+/** @type {Record<string, { category: IntoxCategory, potency: number }>} */
 export const CONSUMABLE_POTENCY = {
   // Casino bar — liquor
   eyecandy_mandalay_mule: { category: "liquor", potency: 2 },
@@ -31,26 +31,26 @@ export const CONSUMABLE_POTENCY = {
   mini_vodka: { category: "liquor", potency: 3 },
   champagne_split: { category: "liquor", potency: 2 },
   // Minibar — contraband
-  noir_herb_preroll: { category: "contraband", potency: 4, label: "Noir pre-roll" },
-  foundation_edible: { category: "contraband", potency: 5, label: "Foundation Room edible" },
-  balcony_suite_joint: { category: "contraband", potency: 3, label: "Balcony smoke break" },
+  noir_herb_preroll: { category: "contraband", potency: 4 },
+  foundation_edible: { category: "contraband", potency: 5 },
+  balcony_suite_joint: { category: "contraband", potency: 3 },
   // Pool complex — liquor
-  pool_beach_club_bar: { category: "liquor", potency: 2, label: "Beach club cocktail" },
-  pool_mango_freeze: { category: "liquor", potency: 2, label: "Mango wave freeze" },
-  pool_cabana_spritz: { category: "liquor", potency: 2, label: "Cabana spritz" },
-  pool_shark_bite: { category: "liquor", potency: 3, label: "Shark bite shot" },
-  betty_comp_marg: { category: "liquor", potency: 2, label: "Betty's margarita" },
-  betty_rail_whiskey: { category: "liquor", potency: 3, label: "Rail whiskey" },
-  betty_long_island: { category: "liquor", potency: 3, label: "Long island" },
-  betty_shot_special: { category: "liquor", potency: 2, label: "Betty's shot" },
-  skyfall_sunset: { category: "liquor", potency: 2, label: "Skyfall sunset" },
-  skyfall_highball: { category: "liquor", potency: 2, label: "Penthouse highball" },
-  skyfall_zero_gravity: { category: "liquor", potency: 2, label: "Zero gravity" },
-  skyfall_champagne: { category: "liquor", potency: 2, label: "Moët glass" },
-  foundation_old_fashioned: { category: "liquor", potency: 3, label: "Noir old fashioned" },
-  foundation_champagne: { category: "liquor", potency: 2, label: "Krug glass" },
-  foundation_zero_proof: { category: "liquor", potency: 0, label: "Velvet zero-proof" },
-  pool_cabana_bottle: { category: "liquor", potency: 3, label: "Cabana champagne" },
+  pool_beach_club_bar: { category: "liquor", potency: 2 },
+  pool_mango_freeze: { category: "liquor", potency: 2 },
+  pool_cabana_spritz: { category: "liquor", potency: 2 },
+  pool_shark_bite: { category: "liquor", potency: 3 },
+  betty_comp_marg: { category: "liquor", potency: 2 },
+  betty_rail_whiskey: { category: "liquor", potency: 3 },
+  betty_long_island: { category: "liquor", potency: 3 },
+  betty_shot_special: { category: "liquor", potency: 2 },
+  skyfall_sunset: { category: "liquor", potency: 2 },
+  skyfall_highball: { category: "liquor", potency: 2 },
+  skyfall_zero_gravity: { category: "liquor", potency: 2 },
+  skyfall_champagne: { category: "liquor", potency: 2 },
+  foundation_old_fashioned: { category: "liquor", potency: 3 },
+  foundation_champagne: { category: "liquor", potency: 2 },
+  foundation_zero_proof: { category: "liquor", potency: 0 },
+  pool_cabana_bottle: { category: "liquor", potency: 3 },
   // Restaurant and private lounge pours used by their ordering helpers.
   dining_aureole_cab: { category: "liquor", potency: 2 },
   dining_aureole_krug: { category: "liquor", potency: 2 },
@@ -76,7 +76,7 @@ export const CONSUMABLE_POTENCY = {
   gc_bottle_rare_scotch: { category: "liquor", potency: 5 },
   gc_velvet_flight: { category: "liquor", potency: 5 },
   // RPG / comps
-  welcome_cocktail: { category: "liquor", potency: 2, label: "Welcome cocktail" },
+  welcome_cocktail: { category: "liquor", potency: 2 },
 };
 
 /** Virtual ids for pool services (not in item catalogs). */

@@ -412,7 +412,7 @@ def test_rewards_phone_back_and_comp_redemption() -> None:
     rewards.unlocked_comps += ["slot_freeplay", "buffet_comp"]
     before = session.wallet.balance
     ui = ScriptedUI([
-        label("My comps"), label("Redeem $10 Slot Free-Play"), label("Redeem Buffet Comp"), "0",
+        label("Your comps"), label("Use $10 Slot Free-Play"), label("Use Buffet Comp"), "0",
         "0",
     ])
     run_rewards_phone(session, ui)

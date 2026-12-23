@@ -273,7 +273,7 @@ export const CALL_TREES = {
           { label: "Best table?", next: "best", rapport: 2 },
           { label: "Insider table?", next: "insider", rapport: 4, egg: "chip_insider_call", requires: { band: "insider" } },
           { label: "Who's on pit?", next: "pit", rapport: 2 },
-          { label: "Thanks / just checking", next: "thanks", rapport: 1 },
+          { label: "Thanks, just checking", next: "thanks", rapport: 1 },
           { label: "Long session advice", next: "long", rapport: 3, requires: { minPlayHours: 2 } },
         ],
       },

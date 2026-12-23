@@ -13,11 +13,7 @@ import { createWatch } from "./sports-watch.js";
 import { modalOpen } from "./dialogs.js";
 import { screenKeys } from "./screen-keys.js";
 import { el } from "./shell.js";
-import { gameTop, liveScreen, oddsButton } from "./table-kit.js";
-
-const wayOut = (text, onclick) => el("div", { className: "menu-list" }, [
-  el("button", { type: "button", className: "menu-btn back", onclick }, [el("span", { className: "num", textContent: "0" }), text]),
-]);
+import { gameTop, leaveButton, liveScreen, oddsButton } from "./table-kit.js";
 
 /** Switch between the four ways of writing a price. */
 function formatTabs(book, repaint) {
@@ -111,7 +107,7 @@ function bookFloor(ctx, { desk, watch }) {
   const main = el("div", { className: "book__main" });
   const grid = el("div", { className: "book__grid" }, [main]);
   const limits = el("p", { className: "dim" });
-  const top = gameTop(salonDesk ? "The salon sports desk" : desk.title(), { extras: [formats, oddsButton("sportsbook")] });
+  const top = gameTop(salonDesk ? "The salon sports desk" : desk.title(), { extras: [formats, oddsButton("sportsbook"), leaveButton(() => desk.leave())] });
   top.firstElementChild.append(limits);
 
   const VIEWS = {
@@ -150,7 +146,7 @@ function bookFloor(ctx, { desk, watch }) {
 
   const showing = (tab, button) => () => (book.activeTab === tab ? button : null);
   return {
-    node: el("div", { className: "book__floor" }, [top, wall.node, tabs, grid, wayOut("Leave the sports book", () => desk.leave())]),
+    node: el("div", { className: "book__floor" }, [top, wall.node, tabs, grid]),
     keys: {
       b: () => (book.activeTab === "predictions" ? questions.buyButton : slip.placeButton),
       n: nextSlate, e: showing("tickets", tickets.settleButton),
@@ -182,7 +178,7 @@ function fightFloor(ctx, { desk, watch }) {
   const formats = formatTabs(book, () => paint());
   const loading = loadingLine();
   const limits = el("p", { className: "dim" });
-  const top = gameTop("Fight night", { extras: [formats, oddsButton("sportsbook", { view: "fight" })] });
+  const top = gameTop("Fight night", { extras: [formats, oddsButton("sportsbook", { view: "fight" }), leaveButton(() => { sfx("back"); ctx.goBack(); })] });
   top.firstElementChild.append(limits);
 
   function paint() {
@@ -198,7 +194,6 @@ function fightFloor(ctx, { desk, watch }) {
   return {
     node: el("div", { className: "book__floor" }, [
       top, el("div", { className: "book__grid has-rail" }, [el("div", { className: "book__main" }, [loading, card.node]), slip.node]),
-      wayOut("Leave the Events Center", () => { sfx("back"); ctx.goBack(); }),
     ]),
     keys: { b: slip.placeButton, r: card.bell },
     paint,

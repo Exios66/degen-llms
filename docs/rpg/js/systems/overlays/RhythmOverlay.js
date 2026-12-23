@@ -121,7 +121,7 @@ export class RhythmOverlay extends OverlayBase {
     const { detail, cleared } = result;
     const score = el("p", { className: "cab__score", textContent: "0" });
     const headline = cleared ? (tip ? "Encore" : "They want another one") : result.quit ? "You left the stage" : "The band stopped";
-    const line = tip ? `The band tips you ${tip} chips.` : cleared ? "No tip left today, but the room is yours." : "No tip this time. Pick an easier set, or go again.";
+    const line = tip ? `The band tips you ${tip} chips.` : cleared ? "No tip left today, but the room is yours." : "No tip this time. Go again, or pick another set.";
     this.shell.results(el("div", { className: "cab__card cab__card--results" }, [
       el("h3", { textContent: headline }),
       cleared ? el("p", { className: "cab__grade cab__grade--big", "data-grade": detail.grade, textContent: detail.grade }) : null,

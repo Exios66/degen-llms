@@ -77,7 +77,7 @@ export class EncounterBridge {
     let gate = canEnterHighLimitSalon(this.session, tier());
     if (gate.ok || this.session.wallet.balance < highLimitSalonChipMin(this.session)) return gate;
 
-    if (await this.terminalHost?.pickStakeTier("blackjack")) {
+    if (await this.terminalHost?.pickStakeTier("blackjack", "High Limit Salon")) {
       gate = canEnterHighLimitSalon(this.session, tier());
     }
     return gate;
@@ -116,7 +116,7 @@ export class EncounterBridge {
       return { net: 0 };
     }
     if (spec.stakeFor) {
-      const tier = await this.terminalHost.pickStakeTier(spec.stakeFor);
+      const tier = await this.terminalHost.pickStakeTier(spec.stakeFor, spec.title);
       if (!tier) return { net: 0, cancelled: true };
     }
     // The dealer standing at the table is the dealer you play.

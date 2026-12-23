@@ -1,7 +1,6 @@
 /** The Boulevard outside the resort, live behind the title. */
 import { mountRoom } from "../../rpg/js/world3d/showcase.js";
 import { prefersReducedMotion } from "../gfx/stage.js";
-import { webglAvailable } from "../gfx/webgl.js";
 
 /** A slow drift along the far kerb, with the hotel to the right of the title. */
 export function boulevardShot(t, aspect) {
@@ -12,7 +11,6 @@ export function boulevardShot(t, aspect) {
 
 /** @returns {() => void} stops the scene and frees its memory */
 export function mountTitleScene(parent) {
-  if (!webglAvailable()) return null;
   let view = null;
   let stopped = false;
   const onVisibility = () => { if (view && !prefersReducedMotion()) (document.hidden ? view.stop() : view.start()); };

@@ -105,7 +105,7 @@ export function buildOddsRenderers(ctx) {
     return el("ul", { className: "edge-list" }, games.map((g) => el("li", {}, [
       el("button", { type: "button", className: "edge-row", "aria-label": `${gameName(g.id)}, house edge ${edgeText(g.edge)}. Show every bet.`, onclick: () => openOddsCard(g.id) }, [
         el("span", { className: "edge-row__name" }, [gameName(g.id), el("small", { textContent: g.bet })]),
-        el("span", { className: "edge-row__track" }, [el("i", { style: `width:${Math.max(0.6, (Math.max(0, g.edge) / worst) * 100)}%` })]),
+        el("span", { className: "edge-row__track" }, [el("i", { style: `width:${g.edge > 0 ? Math.max(0.6, (g.edge / worst) * 100) : 0}%` })]),
         el("span", { className: "edge-row__value", textContent: edgeText(g.edge) }),
       ]),
     ])));

@@ -167,7 +167,8 @@ export function buildAmenitiesRenderers(ctx) {
         el("button", {
           type: "button", className: `btn small${owned ? "" : " primary"}`, "data-label": item.name, "aria-label": `${owned ? "In your bag" : "Buy"}: ${item.name}`,
           textContent: owned ? "In your bag" : used.includes(item.id) ? "Buy again" : "Buy",
-          onclick: (e) => (owned ? pushView("mall-bag") : buy(store, item, e.currentTarget)),
+          // The second half of a double click on Buy lands on the button that replaced it.
+          onclick: (e) => { if (!owned) buy(store, item, e.currentTarget); else if (e.detail < 2) pushView("mall-bag"); },
         }),
       ]),
     ]);

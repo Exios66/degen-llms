@@ -39,8 +39,11 @@ body > #game-shell { position: fixed; inset: 0; overflow: hidden; background: #0
 
 /* Notices drop in under the status bar, clear of its buttons. */
 body .toasts { top: calc(72px + var(--safe-top)); }
+body .awards { top: calc(72px + var(--safe-top)); right: 0; left: 0; margin: 0 auto; }
+/* While a panel is open an achievement sits in its title bar, between the name and the chips. */
+body:has(.encounter-overlay--active) .awards { top: calc(20px + var(--safe-top)); }
 /* The menu already lists quests and achievements; a notice on top only hides them. */
-body:has(#menu-overlay:not([hidden])) .toasts { visibility: hidden; }
+body:has(#menu-overlay:not([hidden])) :is(.toasts, .awards) { visibility: hidden; }
 
 /* ── Conversations ── */
 #dialogue-overlay { position: absolute; z-index: 20; inset: 0; display: flex; align-items: flex-end; justify-content: center; padding: 16px 16px calc(22px + var(--safe-bottom)); background: linear-gradient(0deg, rgba(9, 5, 14, 0.72), transparent 46%); }
@@ -228,6 +231,8 @@ body.has-touch-pad #dialogue-overlay.dialogue-overlay--toast { padding-bottom: 2
 
 @media (max-width: 760px) {
   body .toasts { top: calc(196px + var(--safe-top)); }
+  body .awards { top: calc(196px + var(--safe-top)); right: 12px; left: 12px; max-width: 372px; }
+  body:has(.encounter-overlay--active) .awards { top: calc(10px + var(--safe-top)); right: 96px; }
   .hud-name, .hud-time__phase { display: none; }
   .hud-time { padding: 0 13px; font-size: 0.86rem; }
   .walk-hud { gap: 7px; }
@@ -249,6 +254,7 @@ body.has-touch-pad #dialogue-overlay.dialogue-overlay--toast { padding-bottom: 2
 @media (orientation: landscape) and (max-height: 480px) {
   .dialogue-choices { grid-template-columns: 1fr 1fr; }
   #dialogue-overlay { padding-block: 10px; }
+  body:not(:has(.encounter-overlay--active)) .awards { right: 84px; left: 332px; max-width: 372px; width: auto; }
   /* Notices fit between the pad and the talk button, clear of the quest line. */
   body.has-touch-pad #dialogue-overlay.dialogue-overlay--toast { padding: 0 170px calc(12px + var(--safe-bottom)) 150px; }
   .touch-pad__dpad { grid-template: repeat(3, 42px) / repeat(3, 42px); }

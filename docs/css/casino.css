@@ -253,6 +253,18 @@ input[type="range"]::-moz-range-thumb { width: 22px; height: 22px; border: 0; bo
 .toast__icon svg { width: 24px; height: 24px; }
 .toast__title { font-weight: 700; color: var(--brass-100); }
 .toast__text { color: var(--sand); font-size: 0.9rem; }
+/* Achievements sit inside the top bar, in the gap beside the name of the house. */
+.awards { position: fixed; z-index: 1200; top: calc(6px + var(--safe-top)); left: max(236px, 16.5vw); width: 372px; pointer-events: none; }
+.award { display: flex; align-items: center; gap: 0.7rem; height: 48px; padding: 0 1.1rem 0 6px; border: 1px solid var(--line-strong); border-radius: 999px; background: linear-gradient(180deg, #44294f, #24142f); box-shadow: var(--shadow-1); animation: award-in 0.4s var(--ease) both; }
+.award.is-leaving { opacity: 0; transition: opacity 0.3s; }
+.award__icon { display: grid; flex: none; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: var(--brass-fill); color: #2a1507; }
+.award__icon svg { width: 20px; height: 20px; }
+.award__words { min-width: 0; line-height: 1.25; }
+.award__words > :not(.sr-only) { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.award__words strong { color: var(--brass-100); font-size: 0.95rem; }
+.award__words span { color: var(--sand); font-size: 0.83rem; }
+@media (max-width: 760px) { .awards { left: max(0.5rem, var(--safe-left)); width: auto; right: calc(max(0.9rem, var(--safe-right)) + 52px); } }
+@keyframes award-in { from { opacity: 0; transform: translateY(-14px); } }
 @keyframes toast-in { from { transform: translateX(110%); } }
 @keyframes toast-out { to { transform: translateX(110%); opacity: 0; } }
 

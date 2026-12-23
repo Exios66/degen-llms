@@ -15,7 +15,7 @@ import {
 } from "../tradingDesk.js";
 import { openModal, toast } from "./dialogs.js";
 import { screenKeys } from "./screen-keys.js";
-import { celebrate, chipTray, gameTop, iconButton, liveScreen, oddsButton, winSize } from "./table-kit.js";
+import { celebrate, chipTray, gameTop, iconButton, leaveButton, liveScreen, oddsButton, winSize } from "./table-kit.js";
 import { RANGES, breakEvenOf, payoffDiagram, priceChart } from "./trading-chart.js";
 
 const ID = "trading_desk";
@@ -54,7 +54,6 @@ export function buildTradingDeskRenderers(ctx) {
     goBack();
   }
 
-  const backButton = () => el("button", { type: "button", className: "menu-btn back", innerHTML: '<span class="num">0</span> Leave the trading floor', onclick: leave });
   const title = () => getActivityBranding(ctx.session, ID, ACTIVITIES[ID].name).name;
 
   function renderTradingDesk() {
@@ -62,7 +61,7 @@ export function buildTradingDeskRenderers(ctx) {
     const desk = runtime.tradingDesk;
     if (!desk.market) {
       desk.load().then(() => render(), () => toast({ title: "The market data did not load", text: "Leave the floor and come back to try again.", icon: "chart", sound: "error" }));
-      return el("div", { className: "game" }, [gameTop(title()), el("p", { className: "dim", textContent: "Opening the market" }), backButton()]);
+      return el("div", { className: "game" }, [gameTop(title(), { extras: [leaveButton(leave)] }), el("p", { className: "dim", textContent: "Opening the market" })]);
     }
     return liveScreen(runtime, "trading", buildFloor);
   }
@@ -144,7 +143,7 @@ export function buildTradingDeskRenderers(ctx) {
     const watch = watchlist((symbol) => focusSymbol(symbol));
 
     const root = el("div", { className: "game trading" }, [
-      gameTop(title(), { extras: [clock, speeds, oddsHere()] }),
+      gameTop(title(), { extras: [clock, speeds, oddsHere(), leaveButton(leave)] }),
       el("div", { className: "trading__floor" }, [
         tapeHost,
         el("div", { className: "trading__watch" }, [watch.node]),
@@ -171,7 +170,6 @@ export function buildTradingDeskRenderers(ctx) {
         el("div", { className: "trading__order" }, [el("p", {}, ["Order ", stakeLine, clearButton]), costLine]),
         el("div", { className: "action-bar" }, [buyButton, bellButton, expiryButton, stopButton]),
       ]),
-      el("div", { className: "menu-list" }, [backButton()]),
     ]);
 
     const ticker = mountMarketTicker(tapeHost, market, {

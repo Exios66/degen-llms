@@ -9,6 +9,7 @@ import {
   casinoDisplayName, getActivityBranding, getCurrentDestination, isAwayFromHome, isLimoUnlocked,
 } from "../strip-destinations.js";
 import { achievementList } from "../achievements.js";
+import { webglAvailable } from "../gfx/webgl.js";
 import { sfx } from "../sound.js";
 import { confirmDialog } from "./dialogs.js";
 import { PARODY_DISCLAIMER, siteCredits } from "./site-credits.js";
@@ -101,9 +102,9 @@ export function buildHomeRenderers(ctx) {
     let gone = false;
     const idle = window.requestIdleCallback ?? ((fn) => setTimeout(fn, 600));
     idle(() => {
-      if (gone) return;
+      if (gone || !webglAvailable()) return;
       import("./title-scene.js").then(({ mountTitleScene }) => {
-        if (!gone) stop = mountTitleScene(scene) ?? stop;
+        if (!gone) stop = mountTitleScene(scene);
       }).catch(() => { /* the still stays */ });
     });
     root.dispose = () => { gone = true; stop(); };

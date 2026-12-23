@@ -236,7 +236,7 @@ export function buildFrontDesk(ctx, { enterRoom, skipToDoor }) {
       choices([
         ...usable,
         { label: "Resort dining", note: "Three tables worth the reservation", run: () => pushView("hotel-dining") },
-        { label: "Guest Directory", note: "Sign the lobby book", run: () => pushView("hotel-guest-directory") },
+        { label: "Guest book", note: "Sign it in the lobby", run: () => pushView("hotel-guest-directory") },
         ...rest,
       ], { label: "Back to hotel lobby", run: () => navigateTo("hotel-lobby") }),
     ];

@@ -282,6 +282,14 @@ p.outcome.is-idle { max-width: none; background: var(--inset); color: var(--sand
 .cage-head .banner { margin: 0 0 0.5rem; }
 .cage-head .banner h1 { font-size: clamp(2rem, 1.3rem + 2.6vw, 3.2rem); }
 .cage-head .speaker { max-width: 520px; }
+/* On a laptop the button that buys stays above the fold. */
+@media (max-height: 860px) and (min-width: 900px) {
+  .cage-head { min-height: 0; padding-block: 0.8rem; }
+  .cage-head__body { display: flex; align-items: center; gap: 2.4rem; }
+  .cage-head .banner { margin: 0; }
+  .cage-window { padding-block: 1.1rem; }
+  .stacks svg { height: 15vh; }
+}
 .cage-columns { display: grid; grid-template-columns: minmax(0, 1fr) minmax(270px, 330px); align-items: start; gap: 1.3rem; }
 .resort > div:empty { display: none; }
 .cage-window { margin: 0; }
@@ -447,7 +455,8 @@ p.outcome.is-idle { max-width: none; background: var(--inset); color: var(--sand
   .guide-book { gap: 0.6rem; }
   .guide-contents { display: flex; gap: 0.4rem; overflow-x: auto; padding-bottom: 0.4rem; scrollbar-width: thin; }
   .guide-contents li { flex: none; }
-  .guide-contents .menu-btn { border-color: var(--line); white-space: nowrap; }
+  .guide-contents .menu-btn { padding-inline: 1rem; border-color: var(--line); white-space: nowrap; }
+  .guide-contents .num { display: none; }
   .guide-body aside { order: 1; width: auto; }
   .tallies { grid-template-columns: 1fr 1fr; }
   .desk__bill { position: static; }

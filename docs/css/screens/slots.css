@@ -397,7 +397,7 @@
   .stakes__game { margin: 0; }
   .stakes h1 { font-size: 1.7rem; }
   .stakes__intro { margin: 0.1rem auto 0.2rem; font-size: 0.88rem; }
-  .placards { grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); grid-template-columns: none; gap: 0.5rem; padding-top: 0.3rem; }
+  .placards { grid-template-columns: repeat(var(--tiers), minmax(0, 1fr)); gap: 0.5rem; padding-top: 0.3rem; }
   .placard { min-height: 0; padding: 0.6rem 0.4rem; border-width: 5px; }
   :is(.placards .num, .placard__label, .placard__chips) { display: none; }
   .placard__min { font-size: 1.6rem; }

@@ -28,7 +28,7 @@ export const ACHIEVEMENTS = [
   { id: "bonus_round", name: "Bonus Round", text: "Trigger a feature on a slot machine.", test: total("slot_feature", 1) },
   { id: "jackpot", name: "Hand Pay", text: "Win a jackpot on the slots.", test: total("jackpot", 1), hidden: true },
   { id: "every_slot", name: "Aisle Walker", text: "Spin ten different slot machines.", test: (s) => (s.sets.slots?.length ?? 0) >= 10, goal: ["set:slots", 10] },
-  { id: "photo_finish", name: "Photo Finish", text: "Cash a winning race ticket.", test: total("race_win", 1) },
+  { id: "photo_finish", name: "Winner's Circle", text: "Cash a winning race ticket.", test: total("race_win", 1) },
   { id: "parlay", name: "Longshot", text: "Cash a sports or race ticket at +500 or better.", test: total("longshot", 1) },
   { id: "scratcher", name: "Silver Fingernail", text: "Win on a scratch ticket.", test: total("scratch_win", 1) },
   { id: "closing_bell", name: "Closing Bell", text: "Close a trade in profit.", test: total("trade_win", 1) },

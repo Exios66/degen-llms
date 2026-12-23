@@ -5,6 +5,8 @@
 .roulette, .craps { container: table / inline-size; gap: 0.7rem; }
 .roulette .game__top h1, .craps .game__top h1 { font-size: 1.75rem; }
 .wd-leave.menu-btn { display: inline-block; width: auto; min-height: 44px; padding: 0.55rem 1rem 0.55rem 2.9rem; }
+@container (max-width: 620px) { .wd-leave.menu-btn { padding-inline: 0.6rem 0.2rem; white-space: nowrap; } .wd-leave .num { display: none; } }
+@media (pointer: coarse) { .wd-leave.menu-btn { padding-inline: 0.8rem 0.4rem; } }
 .wd-leave.menu-btn:hover, .wd-leave.menu-btn:focus-visible { transform: none; }
 
 .clip-view { position: relative; overflow: hidden; }

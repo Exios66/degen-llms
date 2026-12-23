@@ -16,8 +16,8 @@ import { feltSvg } from "./blackjack-felt.js";
 import { confirmDialog } from "./dialogs.js";
 import { createPlayingCardEl } from "./playing-cards.js";
 import { el } from "./shell.js";
-import { celebrate, dealerSpot, gameTop, iconButton, oddsButton, tableFelt, winSize } from "./table-kit.js";
-import { brokeNote, createTray, leaveButton, limitsText, primaryButton, saveQuietly, toolButton } from "./wheel-dice-kit.js";
+import { celebrate, dealerSpot, gameTop, iconButton, leaveButton, oddsButton, tableFelt, winSize } from "./table-kit.js";
+import { brokeNote, createTray, limitsText, primaryButton, saveQuietly, toolButton } from "./wheel-dice-kit.js";
 
 const COUNT_KEY = "mandalay-count-trainer";
 const SPOTS = ["pairs", "main", "poker"];
@@ -789,7 +789,7 @@ export function buildBlackjackTable(ctx, { leave, abandon }) {
     seatsRow.appendChild(seat.node);
   }
 
-  const leaveTable = leaveButton(askToLeave);
+  const leaveTable = leaveButton(askToLeave, "Leave table");
   leaveTable.setAttribute("aria-label", "Leave table");
   const decks = `${config.numDecks} deck${config.numDecks === 1 ? "" : "s"}`;
   const root = el("div", { className: "game bj" }, [

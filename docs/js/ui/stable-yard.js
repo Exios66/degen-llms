@@ -12,7 +12,7 @@ import { cleanHorseName, getResident, giveTreat, GROOM_STROKES, isGroomed, NAME_
 import { casinoDisplayName } from "../strip-destinations.js";
 import { modalOpen } from "./dialogs.js";
 import { el } from "./shell.js";
-import { gameTop, liveScreen } from "./table-kit.js";
+import { gameTop, leaveButton, liveScreen } from "./table-kit.js";
 
 const MODES = { yard: "Yard", pasture: "Pasture", stalls: "Stalls" };
 const TREATS_A_VISIT = 3;
@@ -260,7 +260,7 @@ function buildStables(ctx, startMode) {
   const root = el("div", { className: "game stable-yard" }, [
     gameTop(titleOf(session), {
       limits: "One or two of these eight run in every race on the house card.",
-      extras: [el("button", { type: "button", className: "menu-btn back wd-leave", innerHTML: '<span class="num">0</span> Leave', onclick: () => ctx.goBack() })],
+      extras: [leaveButton(() => ctx.goBack())],
     }),
     tabs,
     el("div", { className: "yard-room" }, [view, card]),

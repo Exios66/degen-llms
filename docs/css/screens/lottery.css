@@ -168,7 +168,11 @@ button.jackpot:hover { border-color: var(--brass); }
   .machine__slot .lotto-ball { width: 36px; height: 36px; }
   .lottery__dock .action-bar > .btn { flex: 1 1 40%; padding-inline: 0.6rem; font-size: 0.98rem; }
   .lottery__dock .action-bar > .btn.big { flex-basis: 100%; }
-  .lottery .game__top > .action-bar { gap: 0.4rem; margin: 0; }
+  .lottery .game__top { display: grid; grid-template-columns: auto 1fr auto; gap: 0.3rem 0.4rem; }
+  .lottery .game__top > div:first-child { grid-area: 1 / 1 / auto / span 2; }
+  .lottery .game__top > .action-bar { display: contents; }
+  .lottery .game__top .odds-note { justify-self: start; }
+  .lottery .game__top .wd-leave { grid-area: 1 / 3; }
   .lottery__dock kbd, .lottery__drum .jackpot__text { display: none; }
   .lottery__drum .jackpot { padding: 0.6rem; }
 }

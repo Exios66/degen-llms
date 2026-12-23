@@ -44,7 +44,7 @@ import { startGamepad } from "./gamepad.js";
 import { menuButtonForKey } from "./ui/menu-keys.js";
 import { createHud } from "./ui/hud.js";
 import { openSystemMenu } from "./ui/system-menu.js";
-import { modalOpen, toast } from "./ui/dialogs.js";
+import { announceAward, modalOpen, toast } from "./ui/dialogs.js";
 import { setPlace } from "./ui/venue-art.js";
 import { onAchievement, track } from "./achievements.js";
 import { applySettings } from "./settings.js";
@@ -630,7 +630,7 @@ function applyLaunchParams() {
 applySettings();
 armSound();
 startGamepad({ onButton: (name) => { if (name !== "start" || modalOpen()) return false; openMenu(); return true; } });
-onAchievement((item) => toast({ title: item.name, text: item.text, icon: "trophy", sound: "unlock", ms: 6500 }));
+onAchievement(announceAward);
 document.addEventListener("click", (e) => {
   // The second half of a double click belongs to the screen that has just gone.
   if (e.detail > 1 && performance.now() - shownAt < 400) { e.preventDefault(); e.stopImmediatePropagation(); return; }

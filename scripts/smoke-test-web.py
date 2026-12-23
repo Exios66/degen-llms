@@ -279,7 +279,7 @@ def rpg_journey(page, base, failures: list[str], errors: list[str]) -> None:
         "Review folio",
         "Standard checkout",
         "Resort dining",
-        "Guest Directory",
+        "Guest book",
     )
     missing = [n for n in needed if not any(n.lower() in lab.lower() for lab in desk_actions["labels"])]
     step("hotel_desk_actions", not missing,
@@ -550,8 +550,8 @@ def ui_regressions(page, failures: list[str]) -> None:
       document.body.append(injRoot);
       const injPhone = new RewardsPhone(injRoot, injSession);
       injPhone.open('connect');
-      const injRow = injRoot.querySelector('.rewards-contact-row');
-      check('contact_name_escaped', Boolean(injRow) && !injRow.querySelector('img') && injRow.textContent.includes('<img'));
+      const injRows = [...injRoot.querySelectorAll('.rewards-contact-row')];
+      check('contact_name_escaped', injRows.some((row) => row.textContent.includes('<img')) && !injRoot.querySelector('.rewards-contact-row img'));
       injPhone.destroy();
       injRoot.remove();
       const dialogueRoot = document.createElement('div');

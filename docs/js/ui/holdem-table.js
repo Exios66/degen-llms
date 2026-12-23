@@ -18,8 +18,8 @@ import { holdemFeltSvg, isTall, layoutFor, lookOf, placesFor } from "./holdem-fe
 import { buyInPicker, openRankings } from "./holdem-parts.js";
 import { createPlayingCardEl } from "./playing-cards.js";
 import { el } from "./shell.js";
-import { celebrate, dealerSpot, gameTop, oddsButton, tableFelt, winSize } from "./table-kit.js";
-import { leaveButton, primaryButton, saveQuietly } from "./wheel-dice-kit.js";
+import { celebrate, dealerSpot, gameTop, leaveButton, oddsButton, tableFelt, winSize } from "./table-kit.js";
+import { primaryButton, saveQuietly } from "./wheel-dice-kit.js";
 
 const TRIALS = 1500;
 const percent = (share) => `${Math.round(share * 100)}%`;
@@ -698,7 +698,7 @@ export function buildHoldemTable(ctx, { leave, abandon }) {
     leave();
   }
 
-  const leaveTable = leaveButton(askToLeave);
+  const leaveTable = leaveButton(askToLeave, "Leave table");
   leaveTable.setAttribute("aria-label", "Leave table");
   const root = el("div", { className: "game hd" }, [
     gameTop("Texas Hold'em", {

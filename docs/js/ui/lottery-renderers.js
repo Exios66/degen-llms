@@ -15,7 +15,7 @@ import { ticketArt } from "./lottery-art.js";
 import { ballEl, ballMachine } from "./lottery-machine.js";
 import { scratchTicket } from "./lottery-scratch.js";
 import { screenKeys } from "./screen-keys.js";
-import { celebrate, countTo, gameTop, liveScreen, oddsButton, winSize } from "./table-kit.js";
+import { celebrate, countTo, gameTop, leaveButton, liveScreen, oddsButton, winSize } from "./table-kit.js";
 
 const ID = "lottery";
 const LETTERS = "ABCDE";
@@ -27,10 +27,6 @@ export function buildLotteryRenderers(ctx) {
   const { runtime } = ctx;
 
   const key = (letter) => el("kbd", { textContent: letter });
-  const back = (label, onclick) => el("div", { className: "menu-list" }, [
-    el("button", { type: "button", className: "menu-btn back", innerHTML: `<span class="num">0</span> ${label}`, onclick }),
-  ]);
-
   const cashierButton = () => el("button", { type: "button", className: "btn", textContent: "Go to the cashier", onclick: () => { runtime.lottery.resume = runtime.lottery.lastTicketId; ctx.pushView("cashier"); } });
   const hasCashier = () => !ctx.hasView || ctx.hasView("cashier");
 
@@ -54,10 +50,11 @@ export function buildLotteryRenderers(ctx) {
     const heard = el("p", { className: "sr-only", "aria-live": "polite" });
     const walletButton = el("button", { type: "button", className: "btn small lottery__wallet", onclick: openWallet }, ["My tickets"]);
     const stage = el("div", { className: "lottery__stage" });
+    const wayOut = leaveButton(() => (page.back ?? leave)());
     const root = el("div", { className: "game lottery" }, [
       gameTop(getActivityBranding(ctx.session, ID, ACTIVITIES[ID].name).name, {
         limits: boost > 1 ? `${L.tier?.name ?? runtime.stakeTier?.name} tickets: ${boost} times the price, ${boost} times the prizes` : null,
-        extras: [walletButton, oddsHere()],
+        extras: [walletButton, oddsHere(), wayOut],
       }),
       stage, heard,
     ]);
@@ -79,6 +76,7 @@ export function buildLotteryRenderers(ctx) {
       const { nodes, ...rest } = next;
       stage.replaceChildren(...nodes.filter(Boolean));
       page = rest;
+      wayOut.querySelector(".wd-leave__words").textContent = page.back ? "Back" : "Leave";
       walletButton.textContent = wallet.length ? `My tickets (${wallet.length})` : "My tickets";
     }
 
@@ -149,7 +147,6 @@ export function buildLotteryRenderers(ctx) {
           shelf("Pick your digits", "pick"),
           shelf("Mega draws", "mega"),
           wallet.length ? el("p", { className: "dim", textContent: `This visit: ${count(wallet.length, "ticket")} for ${fmtChips(spent)}, prizes of ${fmtChips(won)}. That is ${signedChips(won - spent)}.` }) : null,
-          back("Leave the counter", leave),
         ],
       });
     }
@@ -224,8 +221,8 @@ export function buildLotteryRenderers(ctx) {
         nodes: [
           el("div", { className: "lottery__table" }, [ticket.node]),
           el("div", { className: "game__dock lottery__dock" }, [status, el("div", { className: "action-bar" }, [buyButton, allButton, nextButton, chipsButton, turnButton])]),
-          back("Back to the counter", counterPage),
         ],
+        back: counterPage,
         paint,
         keys: { b: buyButton, s: nextButton, r: allButton, t: turnButton },
         hides: (bought) => !seen && bought === result,
@@ -442,8 +439,8 @@ export function buildLotteryRenderers(ctx) {
             el("section", { className: "slip", "aria-label": "Your play slip" }, [slip]),
           ]),
           el("div", { className: "game__dock lottery__dock" }, [status, el("div", { className: "action-bar" }, [drawButton, skipButton, chipsButton, quickButton, addButton])]),
-          back("Back to the counter", counterPage),
         ],
+        back: counterPage,
         paint,
         keys: { b: drawButton, s: skipButton, q: quickButton, a: addButton },
         hides: (bought) => drawing && bought === result,

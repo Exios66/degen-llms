@@ -13,7 +13,7 @@ import { createHorseSpriteCanvas } from "../horse-sprites.js";
 import { BET_LABELS, BET_RULES, officialPayoffs, payoffText, PICKS, ticketName, ticketReturn, ticketWins } from "../racing-tote.js";
 import { getSetting } from "../settings.js";
 import { sfx } from "../sound.js";
-import { celebrate, gameTop, liveScreen, oddsButton, winSize } from "./table-kit.js";
+import { celebrate, gameTop, leaveButton, liveScreen, oddsButton, winSize } from "./table-kit.js";
 import { el } from "./shell.js";
 import {
   betChip, brokeNote, createReadout, createTray, primaryButton, saveQuietly, showChips, tableDock, tableKeys, tableMinimum, toolButton,
@@ -367,7 +367,7 @@ function buildBook(ctx, spec) {
   }
 
   const root = el("div", { className: "game tote-window", "data-phase": "bet" }, [
-    gameTop(spec.title, { limits: `Tickets from ${fmtChips(min)}, no maximum`, extras: [spec.extra?.(), oddsButton(spec.activityId, oddsFor), el("button", { type: "button", className: "menu-btn back wd-leave", innerHTML: '<span class="num">0</span> Leave', onclick: leave })] }),
+    gameTop(spec.title, { limits: `Tickets from ${fmtChips(min)}, no maximum`, extras: [spec.extra?.(), oddsButton(spec.activityId, oddsFor), leaveButton(leave)] }),
     el("div", { className: "book-notices" }, [status, broke]),
     el("div", { className: "book-room" }, [heading, view, note, result, programme, slipList]), dock,
   ]);

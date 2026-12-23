@@ -108,10 +108,6 @@ export function primaryButton(label, onclick) {
   return node;
 }
 
-export const leaveButton = (onclick) => el("button", {
-  type: "button", className: "menu-btn back wd-leave", innerHTML: '<span class="num">0</span> Leave table', onclick,
-});
-
 /** Sticky bar with the chips, the tools and the main button. */
 export function tableDock({ tray, readout, tools, primary }) {
   return el("div", { className: "game__dock wd-dock" }, [

@@ -197,6 +197,11 @@ export function gameTop(title, { limits = null, extras = [] } = {}) {
   ]);
 }
 
+/** The way out, last in every title row. */
+export const leaveButton = (onclick, words = "Leave") => el("button", { type: "button", className: "menu-btn back wd-leave", onclick }, [
+  el("span", { className: "num", textContent: "0" }), el("span", { className: "wd-leave__words", textContent: words }),
+]);
+
 export function iconButton(icon, label, onclick, attrs = {}) {
   return el("button", { type: "button", className: "icon-btn", "aria-label": label, title: label, innerHTML: iconSvg(icon), onclick, ...attrs });
 }

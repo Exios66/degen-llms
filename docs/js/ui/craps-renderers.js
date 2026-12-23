@@ -10,9 +10,9 @@ import { createCrapsFelt, dieFace, explainBet } from "./dice-felt.js";
 import { createFlatDice } from "./dice-2d.js";
 import { planThrow, restingDice } from "./dice-motion.js";
 import { confirmDialog } from "./dialogs.js";
-import { celebrate, dealerSpot, fly, gameTop, liveScreen, oddsButton, tableFelt, wait, winSize } from "./table-kit.js";
+import { celebrate, dealerSpot, fly, gameTop, leaveButton, liveScreen, oddsButton, tableFelt, wait, winSize } from "./table-kit.js";
 import {
-  betChip, brokeNote, clubPace, createReadout, createTray, leaveButton, limitsText, primaryButton, saveQuietly, showChips, tableDock, tableKeys, tableMinimum,
+  betChip, brokeNote, clubPace, createReadout, createTray, limitsText, primaryButton, saveQuietly, showChips, tableDock, tableKeys, tableMinimum,
   toolButton, wireFelt,
 } from "./wheel-dice-kit.js";
 import { createClipView } from "./wheel-dice-view.js";
@@ -345,7 +345,7 @@ export function buildCrapsRenderers(ctx) {
     const root = el("div", { className: "game craps" }, [
       gameTop("Craps", {
         limits: `${limitsText(min)}. ${table.oddsRule === "10x" ? "10 times odds" : "3-4-5 times odds"}`,
-        extras: [dealer, oddsButton("craps", { oddsRule: table.oddsRule }), leaveButton(leave)],
+        extras: [dealer, oddsButton("craps", { oddsRule: table.oddsRule }), leaveButton(leave, "Leave table")],
       }),
       notes,
       el("div", { className: "cr-pit" }, [

@@ -152,9 +152,11 @@
   .trading__run + span { display: inline-block; }
   .trading__run + span::first-letter { text-transform: uppercase; }
   .trading__views .tabs > button { padding: 0.3rem 0.5rem; font-size: 0.82rem; }
-  .trading .game__top { display: grid; grid-template-columns: 1fr auto; }
+  .trading .game__top { display: grid; grid-template-columns: 1fr auto auto; gap: 0.5rem 0.2rem; }
   .trading .game__top > .action-bar { display: contents; }
-  .trading .game__top .odds-note { grid-area: 1 / 2; justify-self: end; }
+  .trading .game__top .odds-note { grid-area: 1 / 2; justify-self: end; padding-inline: 0.7rem; font-size: 0.8rem; }
+  .trading .game__top .wd-leave { grid-area: 1 / 3; }
+  .trading .game__top .tabs { grid-column: 2 / -1; }
   .trading__tray .chip { --size: 46px !important; }
   .trading__dock .btn.big { flex: 1 1 auto; min-height: 50px; min-width: 0; padding: 0.4rem 0.7rem; font-size: 1.02rem; white-space: nowrap; }
   .blotter__row { grid-template-columns: minmax(0, 1fr) auto; }

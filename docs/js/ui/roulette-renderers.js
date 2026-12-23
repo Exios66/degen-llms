@@ -6,10 +6,10 @@ import { SPOTS, appendSpinHistory, layoutProblem, settleSpin, spinWheel, wheelCo
 import { isSalonVenue } from "../salon-exclusives.js";
 import { sfx } from "../sound.js";
 import { openModal } from "./dialogs.js";
-import { celebrate, dealerSpot, gameTop, liveScreen, oddsButton, tableFelt, winSize } from "./table-kit.js";
+import { celebrate, dealerSpot, gameTop, leaveButton, liveScreen, oddsButton, tableFelt, winSize } from "./table-kit.js";
 import { createFlatWheel } from "./wheel-2d.js";
 import {
-  betChip, brokeNote, clubPace, createReadout, createTray, leaveButton, limitsText, primaryButton, saveQuietly, showChips, tableDock, tableKeys, tableMinimum,
+  betChip, brokeNote, clubPace, createReadout, createTray, limitsText, primaryButton, saveQuietly, showChips, tableDock, tableKeys, tableMinimum,
   toolButton, wireFelt,
 } from "./wheel-dice-kit.js";
 import { createClipView } from "./wheel-dice-view.js";
@@ -273,7 +273,7 @@ export function buildRouletteRenderers(ctx) {
     const leave = () => { teardownHostedView(ctx, "roulette"); ctx.goBack(); };
     const root = el("div", { className: "game roulette" }, [
       gameTop(rules.laPartage ? "French roulette" : "Roulette", {
-        limits: limitsText(min), extras: [dealer, oddsButton("roulette", rules), leaveButton(leave)],
+        limits: limitsText(min), extras: [dealer, oddsButton("roulette", rules), leaveButton(leave, "Leave table")],
       }),
       notes,
       el("div", { className: "rl-room" }, [

@@ -55,6 +55,41 @@ export function confirmDialog({ title, text, confirm = "Yes", cancel = "Cancel",
   });
 }
 
+const AWARD_MS = 5000;
+const AWARD_BUSY_MS = 3000;
+const awards = [];
+let awardShowing = false;
+
+/** Name an achievement in the top bar, one at a time, so it never covers the game below. */
+export function announceAward(item) {
+  awards.push(item);
+  if (!awardShowing) nextAward();
+}
+
+function nextAward() {
+  const item = awards.shift();
+  awardShowing = Boolean(item);
+  if (!item) return;
+  let tray = document.querySelector(".awards");
+  if (!tray) {
+    tray = el("div", { className: "awards", role: "status" });
+    document.body.appendChild(tray);
+  }
+  const node = el("div", { className: "award" }, [
+    el("span", { className: "award__icon", innerHTML: iconSvg("trophy") }),
+    el("span", { className: "award__words" }, [
+      el("strong", { textContent: item.name }),
+      el("span", { className: "sr-only", textContent: ", achievement. " }),
+      el("span", { textContent: item.text }),
+    ]),
+  ]);
+  tray.replaceChildren(node);
+  sfx("unlock");
+  const ms = awards.length ? AWARD_BUSY_MS : AWARD_MS;
+  setTimeout(() => node.classList.add("is-leaving"), ms);
+  setTimeout(() => { node.remove(); nextAward(); }, ms + 300);
+}
+
 export function toast({ title, text = "", icon = "star", ms = 4600, sound = null }) {
   let tray = document.querySelector(".toasts");
   if (!tray) {

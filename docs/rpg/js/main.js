@@ -21,7 +21,7 @@ import { RPG_ITEMS, giveItem } from "./systems/Inventory.js";
 import { startGamepad } from "../../js/gamepad.js";
 import { applySettings } from "../../js/settings.js";
 import { onAchievement, track } from "../../js/achievements.js";
-import { modalOpen, toast } from "../../js/ui/dialogs.js";
+import { announceAward, modalOpen, toast } from "../../js/ui/dialogs.js";
 import { rewardText } from "./systems/QuestManager.js";
 import { audioManager } from "./systems/AudioManager.js";
 import {
@@ -421,7 +421,7 @@ function showMapBanner(label, phaseLabel) {
 applySettings();
 audioManager.arm();
 audioManager.playRoom("strip_sidewalk");
-onAchievement((item) => toast({ title: item.name, text: item.text, icon: "trophy", sound: "unlock", ms: 6500 }));
+onAchievement(announceAward);
 startGamepad({
   isWalking: () => Boolean(overworld) && titleRoot.hidden && !overworld._blocked(),
   onWalk: (vector) => { if (overworld) overworld.padVector = vector; },

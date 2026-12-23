@@ -333,15 +333,23 @@
   .sheet__body { padding: 0.3rem 1.2rem calc(var(--app-fab-clearance) + var(--safe-bottom)); overflow-y: auto; overscroll-behavior: contain; }
 }
 
+/* A phone on its side: one row above the wall. */
+@media (max-height: 500px) and (min-width: 600px) {
+  .book .game__top, .book .game__top > .action-bar { flex-wrap: nowrap; gap: 0.3rem; }
+  .book .game__top h1 { font-size: 1.35rem; white-space: nowrap; }
+  .book .game__top .tabs > button { min-width: 0; padding-inline: 0.6rem; }
+  .book .game__top .odds-note { padding-inline: 0.7rem; font-size: 0.8rem; white-space: nowrap; }
+}
 @container book (max-width: 620px) {
   .wall { grid-template-columns: minmax(0, 1fr); gap: 0.4rem; padding: 0.4rem; }
   .wall__screen { min-height: 104px; padding: 0.7rem; }
   .wall__screen--fight { min-height: 76px; }
   .wall .crest { width: 52px; height: 58px; }
   .wall__screen--fight .crest { width: 44px; height: 44px; }
-  .book .game__top { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
+  .book .game__top { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 0.5rem 0.2rem; }
   .book .game__top > .action-bar { display: contents; }
-  .book .game__top .odds-note { grid-area: 1 / 2; }
+  .book .game__top .odds-note { grid-area: 1 / 2; padding-inline: 0.7rem; font-size: 0.8rem; white-space: nowrap; }
+  .book .game__top .wd-leave { grid-area: 1 / 3; }
   .book .game__top .tabs { grid-column: 1 / -1; }
   .board__card { padding: 0.7rem 0.7rem 0.8rem 1rem; }
   .board__lines { grid-template-columns: minmax(0, 1fr) repeat(var(--columns), minmax(62px, 74px)); gap: 0.35rem; }

@@ -174,12 +174,12 @@ export class TerminalHostOverlay {
    * starts from the same tier rules.
    * @returns {Promise<import("../../../js/stakes.js").StakeTier | null>}
    */
-  async pickStakeTier(activityId) {
+  async pickStakeTier(activityId, title) {
     this._stakeChosen = false;
     await this.open({
       view: "stake-tier",
       data: { activityId, nextView: STAKE_DONE_VIEW },
-      title: "Choose Your Stakes",
+      title,
     });
     return this._stakeChosen ? this.runtime.stakeTier : null;
   }

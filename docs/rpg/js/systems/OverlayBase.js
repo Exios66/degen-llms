@@ -40,6 +40,8 @@ export class OverlayBase {
     this.hooks = hooks;
     this.activityId = activityId;
     this.sessionNet = 0;
+    /** Runs finished this visit. */
+    this.runs = 0;
     this.shell = null;
     /** True while a run is being played and has not been paid. */
     this.running = false;
@@ -57,6 +59,7 @@ export class OverlayBase {
     this._active = true;
     this.running = false;
     this.sessionNet = 0;
+    this.runs = 0;
     this.session.recordVisit(this.activityId);
     this.root.hidden = false;
     this.root.setAttribute("aria-live", "off");
@@ -71,7 +74,7 @@ export class OverlayBase {
   close() {
     if (!this._active) return;
     if (this.running) this._finish({ ...this.shell.runner.game.result(), cleared: false });
-    settleSitting(this.session, this.activityId, this.sessionNet, 1, this.hooks);
+    if (this.runs) settleSitting(this.session, this.activityId, this.sessionNet, this.runs, this.hooks);
     this.shell.close();
     this.shell = null;
     this.root.hidden = true;
@@ -88,6 +91,7 @@ export class OverlayBase {
   _finish(result) {
     if (!this.running) return null;
     this.running = false;
+    this.runs += 1;
     const outcome = this._settle(result);
     if (this.session.slotId != null) saveSlot(this.session);
     return outcome;

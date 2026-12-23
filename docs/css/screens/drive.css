@@ -10,6 +10,10 @@
   .cab[style*="--cab-w:880"] .cab__side { display: none; }
 }
 
+@media (max-height: 500px) and (pointer: coarse) {
+  .cab[style*="--cab-w:880"] .cab__body { padding-inline: calc(2 * var(--pad) + 0.9rem); }
+}
+
 .cab__stat--hot b { color: var(--coral); }
 
 .drive-route h3 { margin: 0 0 0.7rem; color: var(--brass-300); }

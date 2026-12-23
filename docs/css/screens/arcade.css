@@ -220,10 +220,10 @@ body.arcade-overlay-active { overflow: hidden; }
 
 /* A phone on its side: the thumbs get the space beside the screen. */
 @media (max-height: 500px) {
-  .cab { padding-block: 0.25rem; }
+  .cab { --pad: clamp(56px, 8.6vw, 84px); padding-block: 0.25rem; }
   .cab__bar { min-height: 46px; }
   .cab__title { display: none; }
-  .cab__pads { position: absolute; inset: 52px max(0.6rem, var(--safe-right)) 0.6rem max(0.6rem, var(--safe-left)); grid-template-columns: 84px 84px 1fr 84px 84px; align-content: end; padding: 0; pointer-events: none; }
+  .cab__pads { position: absolute; inset: 52px max(0.6rem, var(--safe-right)) 0.6rem max(0.6rem, var(--safe-left)); grid-template-columns: var(--pad) var(--pad) 1fr var(--pad) var(--pad); align-content: end; padding: 0; pointer-events: none; }
   .cab__pad { pointer-events: auto; min-height: 84px; }
   .cab__pad:nth-child(3) { grid-column: 4; }
   .cab__pad:nth-child(3):last-child { grid-column: 4 / 6; }
@@ -242,7 +242,7 @@ body.arcade-overlay-active { overflow: hidden; }
   .cab__card--results > .cab__grade--big ~ :is(.cab__score, .cab__rank) { grid-column: 3; text-align: left; }
   .cab__judged { margin-top: 0.3rem; }
   .cab__tickets { margin: 0.4rem 0 0; }
-  .cab__card .action-bar .btn.big { flex-basis: auto; }
+  .cab__card .action-bar .btn { flex: 1 1 0; width: auto; }
   .cab__setlist { gap: 0.35rem; margin-bottom: 0.6rem; }
   .cab__setlist ~ .cab__keys, .cab__card:has(.cab__setlist) .cab__sign + p { display: none; }
 }

@@ -84,14 +84,15 @@ export class EncounterBridge {
   }
 
   async start(encounterId, context = {}) {
+    const activity = BESPOKE_ALIASES[encounterId] ?? HOSTED_ENCOUNTERS[encounterId]?.activityId;
+    const bets = () => this.session.activityStats[activity]?.handsOrBets ?? 0;
+    const before = bets();
     const result = HOSTED_ENCOUNTERS[encounterId]
       ? await this._startHosted(encounterId, context)
       : await this._startBespoke(encounterId, context);
 
-    if (encounterId === "blackjack" && !result?.cancelled) {
-      this.questManager?.advance("dana_lucky_hand");
-      this.session.ensureRpgState().flags.played_blackjack = true;
-    }
+    // Sitting down and leaving is not playing: only a finished bet counts.
+    if (bets() > before) this.session.ensureRpgState().flags[`played_${activity}`] = true;
 
     this.questManager?.syncDerived?.();
     this.onEncounterEnd?.(encounterId, result);

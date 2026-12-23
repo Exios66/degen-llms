@@ -13,6 +13,9 @@ import { HEIGHT, WIDTH } from "./engine/runner.js";
 
 const FOCUSABLE = "button:not(:disabled), a[href], input:not(:disabled), [tabindex='0']";
 
+/** A cabinet hides the whole page, so a host drawing a 3D room behind it can rest until it closes. */
+const announceCover = (covered) => document.dispatchEvent(new CustomEvent("cabinet-cover", { detail: covered }));
+
 export class CabinetShell {
   /**
    * @param {HTMLElement} root empty overlay element to fill
@@ -63,6 +66,7 @@ export class CabinetShell {
     this.root.replaceChildren(node);
     this.hidden = [...this.root.parentElement.children].filter((n) => n !== this.root && !n.inert && !n.matches("script, style, link, .toasts, dialog"));
     for (const n of this.hidden) n.inert = true;
+    announceCover(true);
     window.addEventListener("keydown", this.onKeyDown, true);
     window.addEventListener("keyup", this.onKeyUp, true);
     document.addEventListener("visibilitychange", this.onHide);
@@ -220,6 +224,7 @@ export class CabinetShell {
     document.removeEventListener("visibilitychange", this.onHide);
     this.spec.onHush?.(false);
     for (const n of this.hidden) n.inert = false;
+    announceCover(false);
     this.root.classList.remove("encounter-overlay--active");
     this.root.replaceChildren();
     this.node = null;

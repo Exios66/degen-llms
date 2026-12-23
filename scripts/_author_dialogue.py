@@ -246,9 +246,8 @@ NODES: dict[str, dict] = {
         "speaker": "Bookie Blake",
         "text": "The board is live. Every line you see moves, and every bet you make settles right here. What are you watching tonight?",
         "choices": [
-            {"label": "Open sports book", "encounter": "sportsbook", "setFlag": "played_sportsbook"},
-            {"label": "What's on the prediction board?", "encounter": "predictions",
-             "setFlag": "played_predictions"},
+            {"label": "Open sports book", "encounter": "sportsbook"},
+            {"label": "What's on the prediction board?", "encounter": "predictions"},
             {"label": "What's your lock of the week?", "next": "bookie_blake_lock"},
             {"label": "Pass", "next": "bookie_blake_bye"},
         ],
@@ -258,7 +257,7 @@ NODES: dict[str, dict] = {
         "speaker": "Stickman Stan",
         "text": "Dice are out! Keep one hand on the rail, hit the back wall, and don't say the word. You know the one. It rhymes with \"heaven\".",
         "choices": [
-            {"label": "Get me on the pass line.", "encounter": "craps", "setFlag": "played_craps"},
+            {"label": "Get me on the pass line.", "encounter": "craps"},
             {"label": "Which bets are the good ones?", "next": "stickman_stan_odds"},
             {"label": "Why can't I say it?", "next": "stickman_stan_superstition"},
             {"label": "I'll just watch the rail.", "next": "stickman_stan_bye"},
@@ -283,7 +282,7 @@ NODES: dict[str, dict] = {
         "speaker": "Stickman Stan",
         "text": "You! You walked past twice and the shooter went cold both times. That's not bad luck, that's a job opening. Grab the rail.",
         "choices": [
-            {"label": "Give me the dice.", "encounter": "craps", "setFlag": "played_craps",
+            {"label": "Give me the dice.", "encounter": "craps",
              "reputation": {"staff": 1}},
             {"label": "I'm not the lucky type.", "next": "stickman_stan_challenge_decline"},
         ],
@@ -359,7 +358,7 @@ NODES: dict[str, dict] = {
         "speaker": "Lottery Lena",
         "text": "Pick 3, Pick 4, the big Mandalay draw, and scratchcards if you can't wait. The odds are printed on the counter. I'd read them.",
         "choices": [
-            {"label": "Buy a ticket.", "encounter": "lottery", "setFlag": "played_lottery"},
+            {"label": "Buy a ticket.", "encounter": "lottery"},
             {"label": "Nevada doesn't have a lottery.", "next": "lottery_lena_legal"},
             {"label": "Any strategy?", "next": "lottery_lena_strategy"},
             {"label": "Maybe later.", "next": "lottery_lena_bye"},

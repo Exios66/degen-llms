@@ -373,9 +373,17 @@ function enterCasino(nextSession) {
   if (deepView) applyDeepView(deepView);
 }
 
+/**
+ * Settle every table still open in the stack, top first. A game can be sitting
+ * under the bank or the leave screen, with the guest's chips on its felt.
+ */
+function leaveTables() {
+  for (const { name } of [...viewStack].reverse()) teardownHostedView(ctx, name, { clearSlotsSpinTimers });
+}
+
 /** End the visit and go back to the title, or on to the save library to pick another. */
 function returnToSavePicker({ library = true } = {}) {
-  teardownHostedView(ctx, viewStack.at(-1)?.name, { clearSlotsSpinTimers });
+  leaveTables();
   clearSlotsSpinTimers();
   runtime.marketTicker?.stop?.();
   runtime.marketTicker = null;
@@ -474,6 +482,7 @@ function render() {
   const known = RENDERERS[current.name];
   const node = known ? known(current.data) : RENDERERS["not-found"]({ requestedView: current.name });
   // A screen may hand back the root it already has on the page; leave it alone.
+  if (current !== shownView && shownView) shownView.scrollY = window.scrollY;
   if (app.firstElementChild !== node) {
     const focus = captureAppFocus();
     const old = app.firstElementChild;
@@ -482,7 +491,6 @@ function render() {
     restoreAppFocus(focus);
   }
   if (current !== shownView) {
-    if (shownView) shownView.scrollY = window.scrollY;
     app.className = `view-${current.name}`;
     void app.offsetWidth;
     app.classList.add("view-enter");
@@ -515,6 +523,8 @@ window.addEventListener("popstate", () => {
   backGuard = false;
   const dialog = document.querySelector("dialog.modal[open]");
   if (dialog) dialog.close();
+  // The phone and the full-screen venues handle Escape themselves.
+  else if (overlayOwnsKeys()) document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
   else stepBack();
   armBackButton();
 });
@@ -530,7 +540,7 @@ function stepBack() {
 function goHome() {
   if (!isInCasinoView()) { views.reset([{ name: "title-intro", data: {} }]); render(); return; }
   if (viewStack.at(-1)?.name === "hub") return;
-  teardownHostedView(ctx, viewStack.at(-1)?.name, { clearSlotsSpinTimers });
+  leaveTables();
   popToView("hub");
   if (viewStack.at(-1)?.name !== "hub") views.reset([{ name: "hub", data: {} }]);
   persist();
@@ -621,10 +631,6 @@ onAchievement((item) => toast({ title: item.name, text: item.text, icon: "trophy
 document.addEventListener("click", (e) => {
   if (e.target instanceof Element && e.target.closest(".btn, .menu-btn:not(.venue-card)") && !e.target.closest("[data-quiet]")) sfx("click");
 }, true);
-
-if (!navigator.onLine) {
-  window.addEventListener("online", () => render(), { once: true });
-}
 
 window.addEventListener("beforeunload", () => {
   if (session.slotId != null) persist();

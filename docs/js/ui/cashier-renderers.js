@@ -153,7 +153,7 @@ export function buildCashierRenderers(ctx) {
 
   function outPane() {
     const max = cashOutMaxForSession(session());
-    if (max < 1) return [el("p", { className: "outcome is-no", textContent: "You have no chips to cash out. Buy some first, or go and win some." })];
+    if (max < 1) return [el("p", { className: "outcome is-idle", textContent: "You have no chips to cash out. Buy some first, or go and win some." })];
     const go = el("button", { type: "button", className: "btn primary big" });
     let amount = null;
     go.onclick = () => cashOut(amount);

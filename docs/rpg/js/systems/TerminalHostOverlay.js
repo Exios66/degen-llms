@@ -244,9 +244,9 @@ export class TerminalHostOverlay {
   close() {
     if (!this._active) return;
     window.removeEventListener("keydown", this._onKeyDown);
-    const current = this.views.current();
-    if (current?.name && current.name !== EXIT_VIEW) {
-      teardownHostedView(this.ctx, current.name, { clearSlotsSpinTimers: this.clearSlotsSpinTimers });
+    // A game can sit under another screen with chips on its felt, so settle the whole stack.
+    for (const { name } of [...this.views.stack].reverse()) {
+      teardownHostedView(this.ctx, name, { clearSlotsSpinTimers: this.clearSlotsSpinTimers });
     }
     this.clearSlotsSpinTimers?.();
     const net = this.session.wallet.balance - this._chipsAtOpen;

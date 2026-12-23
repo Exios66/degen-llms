@@ -483,6 +483,11 @@ document.addEventListener("visibilitychange", () => {
   if (document.visibilityState === "hidden") persistAll();
 });
 
+// An arcade cabinet, the drive and the stage fill the page: the room behind them need not be drawn.
+document.addEventListener("cabinet-cover", ({ detail: covered }) => {
+  if (covered) overworld?.view.stop(); else overworld?.view.start();
+});
+
 document.addEventListener("keydown", (e) => {
   // Keep arrow keys / space from scrolling the page while playing
   if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", " "].includes(e.key)) {

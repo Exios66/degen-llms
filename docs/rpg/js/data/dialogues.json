@@ -66,8 +66,7 @@
     "choices": [
       {
         "label": "I'll play.",
-        "encounter": "roulette",
-        "setFlag": "played_roulette"
+        "encounter": "roulette"
       },
       {
         "label": "Just watching for now.",
@@ -131,8 +130,7 @@
     "choices": [
       {
         "label": "Deal me in!",
-        "encounter": "blackjack",
-        "setFlag": "played_blackjack"
+        "encounter": "blackjack"
       },
       {
         "label": "Just watching for now.",
@@ -165,8 +163,7 @@
     "choices": [
       {
         "label": "Deal me in!",
-        "encounter": "holdem",
-        "setFlag": "played_holdem"
+        "encounter": "holdem"
       },
       {
         "label": "Any tips?",
@@ -212,8 +209,7 @@
     "choices": [
       {
         "label": "Blackjack!",
-        "encounter": "blackjack",
-        "setFlag": "played_blackjack"
+        "encounter": "blackjack"
       },
       {
         "label": "Just watching.",
@@ -246,8 +242,7 @@
     "choices": [
       {
         "label": "Spin!",
-        "encounter": "roulette",
-        "setFlag": "played_roulette"
+        "encounter": "roulette"
       },
       {
         "label": "What's your favorite bet?",
@@ -293,8 +288,7 @@
     "choices": [
       {
         "label": "Deal me in!",
-        "encounter": "blackjack",
-        "setFlag": "played_blackjack"
+        "encounter": "blackjack"
       },
       {
         "label": "Just watching, sugar.",
@@ -327,8 +321,7 @@
     "choices": [
       {
         "label": "Blackjack, please.",
-        "encounter": "blackjack",
-        "setFlag": "played_blackjack"
+        "encounter": "blackjack"
       },
       {
         "label": "I'll observe.",
@@ -422,8 +415,7 @@
     "choices": [
       {
         "label": "Show me the race card.",
-        "encounter": "horse_racing",
-        "setFlag": "played_horse_racing"
+        "encounter": "horse_racing"
       },
       {
         "label": "Is Steve Harvey here?",
@@ -460,13 +452,11 @@
     "choices": [
       {
         "label": "Dressage card",
-        "encounter": "dressage",
-        "setFlag": "played_dressage"
+        "encounter": "dressage"
       },
       {
         "label": "Show Jumping card",
-        "encounter": "jumper",
-        "setFlag": "played_jumper"
+        "encounter": "jumper"
       },
       {
         "label": "What's the difference?",
@@ -716,8 +706,7 @@
     "choices": [
       {
         "label": "Spin Fortune",
-        "encounter": "slots_fortune",
-        "setFlag": "played_slots"
+        "encounter": "slots_fortune"
       },
       {
         "label": "What's the jackpot hunt?",
@@ -756,13 +745,11 @@
     "choices": [
       {
         "label": "Open sports book",
-        "encounter": "sportsbook",
-        "setFlag": "played_sportsbook"
+        "encounter": "sportsbook"
       },
       {
         "label": "What's on the prediction board?",
-        "encounter": "predictions",
-        "setFlag": "played_predictions"
+        "encounter": "predictions"
       },
       {
         "label": "What's your lock of the week?",
@@ -2410,8 +2397,7 @@
     "choices": [
       {
         "label": "Get me on the pass line.",
-        "encounter": "craps",
-        "setFlag": "played_craps"
+        "encounter": "craps"
       },
       {
         "label": "Which bets are the good ones?",
@@ -2449,7 +2435,6 @@
       {
         "label": "Give me the dice.",
         "encounter": "craps",
-        "setFlag": "played_craps",
         "reputation": {
           "staff": 1
         }
@@ -2470,8 +2455,7 @@
     "choices": [
       {
         "label": "Buy a ticket.",
-        "encounter": "lottery",
-        "setFlag": "played_lottery"
+        "encounter": "lottery"
       },
       {
         "label": "Nevada doesn't have a lottery.",

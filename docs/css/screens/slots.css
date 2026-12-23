@@ -159,6 +159,7 @@
   .slotcab__lamp { left: 4px; width: 5px; } .slotcab__lamp--r { left: auto; right: 4px; }
   .slotcab__glass { padding: 5px; } .slotcab__shine { inset: 5px; }
   .slotdeck { margin: 0 -4px; padding: 8px; }
+  .slotdeck .wd-broke span { display: none; } .slotdeck .wd-broke .btn { flex: 1; min-height: 48px; }
   .slotmeter { padding: 0.25rem 0.55rem; } .slotmeter b { font-size: 1rem; }
   .slot-spin-btn { width: 100px; }
   .bonus .bonus__start { min-height: 44px; padding-block: 0.3rem; }

@@ -1233,7 +1233,7 @@ defineProp("concessionStand", (p) => {
 /** Judges' table with monitors and a bell, `w` × 0.9, seen from the public side. */
 defineProp("ringsideTable", (p, { w = 3.4 }) => {
   p.block(w, 0.72, 0.6, { color: 0x15101c, mat: "fabric", bevel: 0.03 }); p.box(w + 0.1, 0.05, 0.74, { at: [0, 0.74, 0], color: 0x2a2238, mat: "gloss", bevel: 0.015 });
-  p.picture(w - 0.2, 0.42, { key: "ringside", at: [0, 0.4, 0.305], res: 384, boost: 1, draw: face(0x8a1428, 0x4a0a18, ["FIGHT NIGHT — BETS CLOSE WHEN SOMEONE FALLS", 0.54, 0.4, "#ffe0a0", FONT_UI, { weight: 800 }]) });
+  p.picture(w - 0.2, 0.42, { key: "ringside", at: [0, 0.4, 0.305], res: 384, boost: 1, draw: face(0x8a1428, 0x4a0a18, ["BETS CLOSE WHEN SOMEONE FALLS", 0.54, 0.4, "#ffe0a0", FONT_UI, { weight: 800 }]) });
   for (let i = 0; i < 3; i += 1) p.group({ at: [(i - 1) * 1.05, 0.77, 0] }, () => { p.box(0.42, 0.28, 0.03, { at: [0, 0.2, 0.12], rot: [0.18, 0, 0], color: 0x3a3448, mat: "gloss", bevel: 0.01 }); p.box(0.36, 0.02, 0.16, { at: [0, 0.02, -0.14], color: 0x17121c, bevel: 0.005 }); p.cyl(0.035, 0.03, 0.11, { at: [0.3, 0.055, -0.05], color: 0x5ab8e8, mat: "gloss", seg: 10 }); });
   p.sphere(0.11, { at: [w / 2 - 0.3, 0.86, 0], to: Math.PI / 2, color: PAL.gold, mat: "metal", seg: 14 });
 }, { solid: [3.4, 0.9] });

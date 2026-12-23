@@ -91,7 +91,7 @@ def main() -> int:
         page.wait_for_function("document.querySelector('.hud').textContent.includes('$490')", timeout=8000)
         for key in ("Space", "Enter", "1", "3", "0", "Space", "Enter"):
             page.keyboard.press(key)
-        one_coin = page.inner_text(".hud").count("$490") == 1 and page.inner_text(".cab__title") == "Neon Invaders"
+        one_coin = page.inner_text(".hud .chip-line") == "Floor chips: $490" and page.inner_text(".cab__title") == "Neon Invaders"
         page.keyboard.press("Escape")
         paused = page.inner_text(".cab__card h3")
         page.keyboard.press("Escape")
@@ -301,6 +301,51 @@ def main() -> int:
         typed = page.locator("input[type=text]").first.input_value()
         step("digits-stay-in-inputs", typed == "1203" and "New save" in page.inner_text("#app"),
              f"input={typed!r}", errors)
+        context.close()
+
+        # ── Web casino: leaving a table from another screen, Back over an overlay ──
+        context, page, errors = new_page()
+        hud_chips = lambda: page.inner_text(".hud .chip-line")  # noqa: E731
+
+        def sit_at_holdem(slot: int) -> str:
+            page.goto(f"{base}/index.html?slot={slot}&new=1", wait_until="load")
+            page.wait_for_function("window.__casinoReady === true")
+            page.locator("input[type=number]").fill("5000")
+            page.keyboard.press("Enter")
+            page.locator("#app .menu-btn", has_text="Table Games").click()
+            page.locator("#app .menu-btn", has_text="Hold'em").click()
+            page.locator("#app .placard").first.click()
+            page.locator("#app .btn.primary").first.click()
+            page.wait_for_function("!document.querySelector('.hud .chip-line').textContent.includes('$5,000')", timeout=8000)
+            return hud_chips()
+
+        seated = sit_at_holdem(1)
+        page.click(".hud__bank")
+        page.click(".hud__brand")
+        page.wait_for_timeout(300)
+        step("home-over-bank-cashes-out-table", hud_chips() == "Floor chips: $5,000",
+             f"seated={seated!r} after={hud_chips()!r}", errors)
+        seated = sit_at_holdem(2)
+        page.locator(".hud").get_by_role("button", name="Options").click()
+        page.get_by_role("button", name="Leave to the title").click()
+        page.click("#app .btn.danger")
+        page.wait_for_timeout(300)
+        kept = page.inner_text(".title__save")
+        step("leave-from-options-cashes-out-table", "$5,000 in chips" in kept, f"seated={seated!r} title={kept!r}", errors)
+
+        page.goto(f"{base}/index.html?guest=1", wait_until="load")
+        page.wait_for_function("window.__casinoReady === true")
+        page.locator("#app .menu-btn", has_text="Player stats").click()
+        page.keyboard.press("0")
+        page.wait_for_timeout(200)
+        left_at = page.evaluate("scrollY")
+        step("lobby-remembers-its-scroll", left_at > 100, f"scrollY={left_at}", errors)
+        page.goto(f"{base}/index.html?guest=1&view=pool-wave", wait_until="load")
+        page.wait_for_function("document.getElementById('pool-overlay').getAttribute('aria-hidden') === 'false'")
+        below = page.title()
+        page.go_back()
+        page.wait_for_function("document.getElementById('pool-overlay').getAttribute('aria-hidden') === 'true'", timeout=5000)
+        step("back-closes-the-overlay-first", page.title() == below, f"page under it moved from {below!r} to {page.title()!r}", errors)
         context.close()
 
         # ── Web casino: guide, credits, title ─────────────────────────────────

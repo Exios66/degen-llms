@@ -910,12 +910,12 @@ export class OverworldScene {
   /** @returns {Promise<boolean>} whether the door opened */
   async _useDoor(trigger) {
     if (trigger.requiresFlag && !this.saveAdapter.hasFlag(trigger.requiresFlag)) {
-      this.dialogue.showSystemMessage("A locked STAFF ONLY door.");
+      this.dialogue.showSystemMessage("This door is for staff only, and it is locked.");
       return false;
     }
     if (trigger.requiresChips != null && this.session.wallet.balance < trigger.requiresChips) {
       // The High Roller salon perk lives in venues.js (venueGate), not here.
-      this.dialogue.showSystemMessage(`Need ${trigger.requiresChips.toLocaleString()} chips to enter.`);
+      this.dialogue.showSystemMessage(`You need ${trigger.requiresChips.toLocaleString("en-US")} chips to go in.`);
       return false;
     }
     if (trigger.requiresRoomKey && !canAccessHotelRoom(this.session)) {

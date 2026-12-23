@@ -93,7 +93,7 @@ export function buildAmenitiesRenderers(ctx) {
   function bagButton() {
     const count = listPurchasedItems(session()).length;
     return el("button", { type: "button", className: "bag-btn", "data-label": "bag", "aria-label": `Your bag, ${count} ${count === 1 ? "item" : "items"}`, onclick: () => pushView("mall-bag") }, [
-      el("span", { innerHTML: productArt({ art: "tote", color: "#f1e2b8", trim: "#a06e23" }) }), el("b", { textContent: String(count) }), "Your bag",
+      el("span", { innerHTML: productArt({ art: "tote", color: "#f1e2b8", trim: "#a06e23" }) }), count ? el("b", { textContent: String(count) }) : null, "Your bag",
     ]);
   }
 

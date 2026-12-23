@@ -6,7 +6,7 @@ import {
 } from "./dining.js";
 import { sfx } from "./sound.js";
 import { DINING_ROOMS, diningCard } from "./ui/dining-art.js";
-import { dishArt } from "./ui/dish-art.js";
+import { dishArt, readyBites } from "./ui/dish-art.js";
 import { choices, outcomeNote, paper } from "./ui/resort-kit.js";
 import { el } from "./ui/shell.js";
 import { celebrate } from "./ui/table-kit.js";
@@ -112,10 +112,11 @@ export class DiningOverlay extends VenueOverlay {
   _serving(dish, preview = false) {
     if (preview) return el("div", { className: "dining-serving", innerHTML: dishArt(dish.id) });
     const drink = dish === this.glass;
+    readyBites(dish.id);
     const button = el("button", { type: "button", className: `dining-serving${dish.fresh ? " is-fresh" : ""}` });
     dish.fresh = false;
     const show = () => {
-      button.innerHTML = dishArt(dish.id, BITES - dish.left);
+      button.innerHTML = dishArt(dish.id, dish.left);
       button.disabled = !dish.left;
       button.setAttribute("aria-label", dish.left ? `${drink ? "Sip" : "Taste"} the ${dish.name}, ${dish.left} of ${BITES} left` : `${dish.name}, finished`);
       if (dish.left) button.append(el("span", { className: "bar-sip__hint", textContent: drink ? "Take a sip" : "Take a bite" }));

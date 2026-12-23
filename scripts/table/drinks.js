@@ -2,7 +2,7 @@
 import { BoxGeometry, CapsuleGeometry, CatmullRomCurve3, CircleGeometry, ConeGeometry, CylinderGeometry, DoubleSide, Group, IcosahedronGeometry, Mesh, RoundedBoxGeometry, SphereGeometry, TorusGeometry, TubeGeometry, Vector3 } from "/vendor/three.bundle.js";
 import { seeded } from "/js/gfx/hash.js";
 import { DRINKS } from "/js/ui/drink-art.js";
-import { GLASSES, filledProfile, radiusAt, smoothProfile } from "/js/ui/glass-shapes.js";
+import { GLASSES, filledProfile, radiusAt, rounded, smoothProfile } from "/js/ui/glass-shapes.js";
 import { blade, crystal, glass, lathe, liquid, painted, solid, surface } from "./studio.js";
 
 const HALF = Math.PI / 2;
@@ -283,12 +283,12 @@ const labelArt = (paper, ink, trim, mark) => painted(512, 384, (ctx, w, h) => {
   ctx.fillStyle = trim; for (const [y, wide, tall] of [[258, 230, 11], [284, 160, 7], [310, 196, 7]]) ctx.fillRect((w - wide) / 2, y, wide, tall);
 });
 
-const FIZZ_BOTTLE = [[0, 0.05], [0.4, 0.02], [0.5, 0.06], [0.52, 0.16], [0.52, 1.85], [0.49, 2.15], [0.38, 2.5], [0.25, 2.85], [0.18, 3.2], [0.165, 3.6]];
+const FIZZ_BOTTLE = rounded([[0, 0.05], [0.4, 0.02], [0.5, 0.06], [0.52, 0.16], [0.52, 1.8], [0.49, 2.15], [0.38, 2.5], [0.25, 2.85], [0.18, 3.2], [0.165, 3.6]], 4);
 const BOTTLES = {
   dom: { shape: FIZZ_BOTTLE, glassy: 0x16301e, foil: 0x23281f, label: ["#dfe0b8", "#2c4a30", "#8a7a3a", "shield"], shield: true },
   cristal: { shape: FIZZ_BOTTLE, glassy: ["#b87818", "#f0c050"], clear: 2.9, foil: 0xe8b84e, label: ["#fff3d0", "#a8701c", "#c8923a", "crown"] },
   ace: { shape: FIZZ_BOTTLE, metal: 0xe8b040, foil: 0x17131a, label: ["#17131a", "#f0c868", "#e2ac4a", "spade"], shield: true },
-  scotch: { shape: [[0, 0.04], [0.52, 0.02], [0.6, 0.08], [0.62, 0.2], [0.62, 1.8], [0.58, 2.05], [0.4, 2.28], [0.24, 2.4], [0.2, 2.55], [0.19, 2.95], [0.235, 2.97], [0.235, 3.07], [0.19, 3.08]], glassy: ["#6a2606", "#b85c14"], clear: 2.36, stopper: 0x2a1812, label: ["#f4e6c6", "#6a2f14", "#a8742c", "stag"] },
+  scotch: { shape: [...rounded([[0, 0.04], [0.52, 0.02], [0.6, 0.08], [0.62, 0.2], [0.62, 1.76], [0.58, 2.05], [0.4, 2.28], [0.24, 2.42], [0.2, 2.6], [0.19, 2.95]], 4), [0.235, 2.97], [0.235, 3.07], [0.19, 3.08]], glassy: ["#6a2606", "#b85c14"], clear: 2.36, stopper: 0x2a1812, label: ["#f4e6c6", "#6a2f14", "#a8742c", "stag"] },
 };
 
 /** One of the house's bottles, standing on its own. */
@@ -307,7 +307,7 @@ export function bottle(into, id, place = {}) {
     put(body, lathe(shape.map(([a, b]) => [a + 0.012, b])), glass({ body: 0.05 }), { order: 8, casts: false });
   }
   if (foil !== undefined) {
-    put(body, lathe([[0.275, 2.78], [0.255, 2.86], [0.19, 3.2], [0.18, 3.6], [0.215, 3.62], [0.225, 3.78], [0.19, 3.9], [0.1, 3.98], [0, 4]]), solid({ color: foil, rough: 0.36, metal: 0.85, bump: 0.3, bumpFreq: 14, shine: 1.4 }), { order: 0 });
+    put(body, lathe([[0.3, 2.78], [0.285, 2.86], [0.245, 3.03], [0.21, 3.2], [0.195, 3.6], [0.215, 3.62], [0.225, 3.78], [0.19, 3.9], [0.1, 3.98], [0, 4]]), solid({ color: foil, rough: 0.36, metal: 0.85, bump: 0.3, bumpFreq: 14, shine: 1.4 }), { order: 0 });
     put(body, new TorusGeometry(0.23, 0.022, 8, 40), solid({ color: 0xe2ac4a, rough: 0.25, metal: 1 }), { at: [0, 3.7, 0], rot: [HALF, 0, 0] });
   }
   if (stopper !== undefined) {
@@ -342,9 +342,9 @@ function decanter(into, level, place = {}) {
   const top3 = groupAt(body, { at: [0, 2.62, 0] });
   put(top3, new SphereGeometry(0.17, 8, 6), crystal({ body: 0.6, freq: 4, bend: 0.62 }), { at: [0, 0.1, 0], order: 7, casts: false });
   for (const [turn, long] of [[0, 1], [-0.72, 0.78], [0.72, 0.78]]) put(top3, new SphereGeometry(0.16, 8, 6), crystal({ body: 0.6, freq: 4, bend: 0.62 }), { at: [Math.sin(-turn) * 0.36, 0.2 + Math.cos(turn) * 0.4 * long, 0], rot: [0, 0, turn], scale: [0.85, 2.3 * long, 0.55], order: 7, casts: false });
-  put(body, new CylinderGeometry(0.34, 0.34, 0.05, 40), solid({ color: 0xe2ac4a, rough: 0.24, metal: 1, shine: 1.3 }), { at: [0, 0.98, 0.62], rot: [HALF - 0.05, 0, 0], order: 0 });
-  put(body, new TorusGeometry(0.27, 0.02, 8, 40), solid({ color: 0x8a5a1c, rough: 0.35, metal: 1 }), { at: [0, 0.98, 0.65] });
-  put(body, blade(0.36, 0.22, { curl: 0.05, cup: 0.05 }), solid({ color: 0x8a5a1c, rough: 0.35, metal: 1, side: DoubleSide }), { at: [0, 0.8, 0.655] });
+  put(body, new CylinderGeometry(0.34, 0.34, 0.05, 40), solid({ color: 0xf6c86a, rough: 0.34, metal: 0.75, shine: 2 }), { at: [0, 0.98, 0.62], rot: [HALF - 0.05, 0, 0], order: 0 });
+  put(body, new TorusGeometry(0.27, 0.02, 8, 40), solid({ color: 0xa8702a, rough: 0.35, metal: 1, shine: 1.6 }), { at: [0, 0.98, 0.65] });
+  put(body, blade(0.36, 0.22, { curl: 0.05, cup: 0.05 }), solid({ color: 0xa8702a, rough: 0.35, metal: 1, shine: 1.6, side: DoubleSide }), { at: [0, 0.8, 0.655] });
 }
 
 function bucket(into, place) {
@@ -457,23 +457,23 @@ export function drinkModel(id, level) {
 
 /* ── What you pour from ──────────────────────────────────────────────── */
 
-/** A bottle, a carafe or a champagne bottle tipped to the left, its mouth at the origin. */
+/** A bottle, a carafe or a champagne bottle tipped to the left, its mouth at the left of the picture. */
 export function pourer(into, kind, color) {
-  const tipped = groupAt(into, { rot: [0, 0, 1.98] });
+  const tipped = groupAt(into, { at: [-1.6, 0, 0], rot: [0, 0, 1.98] });
   const body = groupAt(tipped, { at: [0, -3.62, 0] });
   if (kind === "fizz") {
     put(body, lathe(FIZZ_BOTTLE), solid({ color: 0x1d3a24, rough: 0.1, wet: 1, shine: 1.4, glowThrough: 0.5 }));
     put(body, lathe([[0.2, 3.3], [0.185, 3.62], [0.12, 3.62]]), solid({ color: 0xe2ac4a, rough: 0.25, metal: 1 }));
-    put(body, new CylinderGeometry(0.545, 0.545, 1, 48, 1, true), solid({ map: labelArt("#fff3d0", "#8a5a1c", "#c8923a", "crown"), rough: 0.5 }), { at: [0, 1.05, 0], order: 9 });
+    put(body, new CylinderGeometry(0.545, 0.545, 1, 48, 1, true, -1, 2), solid({ map: labelArt("#fff3d0", "#8a5a1c", "#c8923a", "crown"), rough: 0.5 }), { at: [0, 1.05, 0], order: 9 });
     return;
   }
   const shape = kind === "carafe"
-    ? [[0, 0.03], [0.62, 0], [0.74, 0.08], [0.78, 0.5], [0.66, 1.2], [0.4, 1.9], [0.3, 2.4], [0.34, 3], [0.44, 3.56], [0.42, 3.6]]
-    : [[0, 0.03], [0.5, 0], [0.6, 0.07], [0.61, 0.2], [0.61, 1.9], [0.55, 2.2], [0.3, 2.5], [0.2, 2.68], [0.18, 3.1]];
-  put(body, lathe(filledProfile(shape, kind === "carafe" ? 1.9 : 2.3)), liquid([color, color], { from: 0, to: 3, body: 0.94, glow: 1.25 }), { order: 4 });
+    ? rounded([[0, 0.03], [0.62, 0], [0.74, 0.08], [0.78, 0.5], [0.66, 1.2], [0.4, 1.9], [0.3, 2.4], [0.34, 3], [0.44, 3.58]], 2)
+    : rounded([[0, 0.03], [0.5, 0], [0.6, 0.07], [0.61, 0.2], [0.61, 1.85], [0.55, 2.2], [0.3, 2.5], [0.2, 2.7], [0.18, 3.1]], 4);
+  put(body, lathe(filledProfile(shape, kind === "carafe" ? 3.5 : 3.05)), liquid([color, color], { from: 0, to: 3, body: 0.94, glow: 1.1 }), { order: 4 });
   put(body, lathe(shape), glass({ back: true }), { order: 1, casts: false });
   put(body, lathe(shape.map(([r, y]) => [r + 0.02, y])), glass({ body: 0.07 }), { order: 8, casts: false });
   if (kind === "carafe") { put(body, new TorusGeometry(0.43, 0.03, 10, 48), crystal({ body: 0.5 }), { at: [0, 3.59, 0], rot: [HALF, 0, 0], order: 9, casts: false }); return; }
   put(body, lathe([[0.21, 3], [0.21, 3.16], [0.13, 3.2], [0.07, 3.26], [0.055, 3.62], [0.035, 3.62]]), solid({ color: 0xd3dae2, rough: 0.2, metal: 1, shine: 1.3 }));
-  put(body, new CylinderGeometry(0.635, 0.635, 1, 48, 1, true), solid({ map: labelArt("#f6ecd6", "#5a2440", "#c8923a", "shield"), rough: 0.5 }), { at: [0, 1.05, 0], order: 9 });
+  put(body, new CylinderGeometry(0.635, 0.635, 1, 48, 1, true, -1, 2), solid({ map: labelArt("#f6ecd6", "#5a2440", "#c8923a", "shield"), rough: 0.5 }), { at: [0, 1.05, 0], order: 9 });
 }

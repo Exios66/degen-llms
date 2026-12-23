@@ -242,6 +242,7 @@ input[type="range"]::-moz-range-thumb { width: 22px; height: 22px; border: 0; bo
 /* ── Messages ───────────────────────────────────────────────────────────── */
 
 .status-banner { position: sticky; z-index: 30; top: calc(var(--hud-h) + var(--safe-top) + 0.5rem); display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; margin-bottom: 1rem; padding: 0.7rem 1.1rem; border: 1px solid rgba(111, 227, 154, 0.35); border-radius: var(--r-m); background: #1d3a34; box-shadow: var(--shadow-1); color: #c9ffdc; font-weight: 550; }
+.status-banner.note { border-color: var(--line-strong); background: linear-gradient(180deg, #3a2348, #281734); color: var(--cream); }
 .status-banner.error { border-color: rgba(255, 138, 125, 0.45); background: #4a1f2e; color: #ffd3cd; }
 .status-dismiss { width: 32px; height: 32px; border: 0; border-radius: 50%; background: none; color: inherit; font-size: 1.3rem; line-height: 1; cursor: pointer; }
 .status-dismiss:hover { background: rgba(255, 255, 255, 0.12); }

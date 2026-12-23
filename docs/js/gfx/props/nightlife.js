@@ -9,6 +9,9 @@ const SPIRITS = [0xd8792a, 0x3f8a58, 0xe0cfa8, 0x8a2a3a, 0x3a6fb0, 0xe8b84a, 0x6
 
 // ─── Shared pieces ─────────────────────────────────────────────────────────
 
+/** A colour scaled darker or lighter by `k`. */
+const shade = (hex, k) => [16, 8, 0].reduce((sum, bit) => sum + (Math.min(255, Math.round(((hex >> bit) & 255) * k)) << bit), 0);
+
 /** Round-shouldered outline standing on y = 0. */
 function arch(w, h, r = w / 2, n = 8) {
   const pts = [[-w / 2, 0], [w / 2, 0]];
@@ -35,16 +38,32 @@ function sector(r0, r1, a, n = 22) {
 /** Extrude a floor-plan outline upward from `y`. */
 const slab = (p, outline, y, h, opts) => p.extrude(outline, h, { at: [0, y + h / 2, 0], rot: FLAT, bevel: 0.02, ...opts });
 
-function bottle(p, x, y, z, h, color) {
-  p.cyl(0.036, 0.04, h, { at: [x, y + h / 2, z], color, mat: "gloss", seg: 8 });
-  p.cyl(0.012, 0.024, 0.11, { at: [x, y + h + 0.045, z], color, mat: "gloss", seg: 6 });
+/** Glass outlines on a unit-high body: [radius, share of the body], then the neck's height and the label's reach. */
+const BOTTLES = [
+  { side: [[0.036, 0.02], [0.04, 0.06], [0.04, 0.72], [0.034, 0.88], [0.02, 1]], neck: 0.07, tag: [0.2, 0.58] },
+  { side: [[0.042, 0.02], [0.047, 0.07], [0.047, 0.66], [0.042, 0.84], [0.018, 1]], neck: 0.05, tag: [0.16, 0.56] },
+  { side: [[0.034, 0.02], [0.037, 0.05], [0.037, 0.56], [0.03, 0.76], [0.017, 1]], neck: 0.085, tag: [0.12, 0.44] },
+  { side: [[0.03, 0.02], [0.042, 0.08], [0.05, 0.4], [0.046, 0.62], [0.018, 1]], neck: 0.055, tag: null },
+];
+
+/** A back-bar bottle with shoulders, a neck, a capsule and a label. `h` also picks its shape. */
+export function bottle(p, x, y, z, h, color) {
+  const { side, neck, tag } = BOTTLES[Math.floor(h * 397) % BOTTLES.length];
+  const top = h + neck;
+  p.lathe([[0.001, 0], ...side.map(([r, k]) => [r, k * h]), [0.0135, h + 0.016], [0.0135, top]], { at: [x, y, z], color: shade(color, 0.62), grad: shade(color, 1.15), mat: "gloss", seg: 12 });
+  p.cyl(0.0165, 0.0175, 0.032, { at: [x, y + top + 0.006, z], color: color === 0xe0cfa8 ? 0x1c1420 : PAL.gold, mat: "metal", seg: 10 });
+  if (tag) p.cyl(side[1][0] + 0.0012, side[1][0] + 0.0012, (tag[1] - tag[0]) * h, { at: [x, y + ((tag[0] + tag[1]) / 2) * h, z], color: 0xf1e6cf, mat: "matte", seg: 12 });
 }
 
 function bottleRow(p, x0, x1, y, z, gap = 0.135) {
   for (let x = x0; x <= x1; x += gap) bottle(p, x + (p.rand() - 0.5) * 0.02, y, z + (p.rand() - 0.5) * 0.04, 0.17 + p.rand() * 0.13, SPIRITS[Math.floor(p.rand() * SPIRITS.length)]);
 }
 
-function tumbler(p, x, y, z, color = 0xffb65a) { p.cyl(0.036, 0.03, 0.1, { at: [x, y + 0.05, z], color, mat: "gloss", seg: 9 }); }
+function tumbler(p, x, y, z, color = 0xffb65a) {
+  p.cyl(0.034, 0.03, 0.058, { at: [x, y + 0.041, z], color, grad: shade(color, 1.3), mat: "gloss", seg: 14 });
+  p.box(0.026, 0.026, 0.026, { at: [x + 0.008, y + 0.072, z + 0.004], rot: [0.3, 0.6, 0.2], color: 0xf4fbff, mat: "gloss", bevel: 0.004 });
+  p.lathe([[0.001, 0.002], [0.032, 0], [0.034, 0.012], [0.041, 0.108], [0.037, 0.108]], { at: [x, y, z], color: 0xe4f2ff, mat: "glass", seg: 16 });
+}
 
 function candle(p, x, y, z, h = 0.1) {
   p.cyl(0.036, 0.038, h, { at: [x, y + h / 2, z], color: 0xffcf8a, grad: 0xffe6b4, mat: "glow", boost: 1.1, seg: 9 });

@@ -10,6 +10,7 @@ import {
 import { PAL, SHARED, defineProp, getProp, instanceProp, loadKitFonts } from "/js/gfx/kit.js";
 import { CAST, castForNpc } from "/js/gfx/cast.js";
 import { randomGuest } from "/js/gfx/looks.js";
+import { bottle } from "/js/gfx/props/nightlife.js";
 import { Person } from "/js/gfx/people.js";
 import { buildMapLayersForId, getMapDefinition, getNpcsForMap, installWorld } from "/rpg/js/systems/MapData.js";
 import { loadWorld } from "/rpg/js/systems/MapLoader.js";
@@ -127,8 +128,7 @@ defineProp("lowBackbar", (p, { w = 9, c = 0x2a1a14, glow = 0xffb45a }) => {
   const tones = [0xd8792a, 0x3f8a58, 0xe0cfa8, 0x8a2a3a, 0x3a6fb0, 0xe8b84a, 0x6a3a1a, 0x9a4aa0];
   for (const [z, y, gap] of [[-0.12, 1.2, 0.15], [0.12, 1.045, 0.17]]) for (let x = -w / 2 + 0.3; x < w / 2 - 0.3; x += gap) {
     const h = 0.17 + p.rand() * 0.14; const tone = tones[Math.floor(p.rand() * tones.length)];
-    p.cyl(0.037, 0.041, h, { at: [x, y + h / 2, z], color: tone, mat: "gloss", seg: 12 }); p.cyl(0.013, 0.025, 0.11, { at: [x, y + h + 0.05, z], color: tone, mat: "gloss", seg: 8 });
-    p.cyl(0.0385, 0.0405, h * 0.32, { at: [x, y + h * 0.42, z], color: 0xf4ead4, mat: "matte", seg: 12 });
+    bottle(p, x, y, z, h, tone);
   }
   p.light({ at: [0, 1.7, 0.7], color: glow, intensity: 4, distance: 5, halo: 0 });
 }, {});

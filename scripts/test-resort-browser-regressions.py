@@ -97,7 +97,7 @@ def main():
             page.wait_for_timeout(200)
         page.locator('.menu-btn', has_text='Player Stats').click()
         page.locator('.results__mark').wait_for(timeout=15000)
-        assert '1 bet, $25 wagered' in text() and 'On average that bet loses $1' in text(), text()
+        assert '1 bet, $25 wagered' in text() and 'On average that bet loses less than $1' in text(), text()
         print('PASS player stats set a real spin against the odds')
 
         page.keyboard.press('Escape')

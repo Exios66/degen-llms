@@ -1,6 +1,6 @@
 /**
  * The shape of every glass in the resort, shared by the stills studio
- * (scripts/table-stills.js) and the pour-your-own painter (pour-art.js).
+ * (scripts/table/) and the pour-your-own painter (pour-art.js).
  *
  * Profiles are [radius, height] pairs from the middle out and up. One unit is
  * about four centimetres. `brim` is the height a full drink reaches, `base` the
@@ -9,6 +9,9 @@
 
 /** How the camera sees a drink: looking down by `tilt`, `unit` parts of the picture's width to one unit, standing on `floor`. */
 export const DRINK_VIEW = { width: 400, height: 500, tilt: 0.21, unit: 100, floor: 456 };
+
+/** The tipped bottles, at the same scale. `mouths` are where the drink leaves each kind, in the picture. */
+export const POUR_VIEW = { width: 440, height: 300, tilt: 0.21, unit: 100, floor: 214, mouths: { bottle: [60, 215], fizz: [70, 230], carafe: [82, 252] } };
 
 export const GLASSES = {
   rocks: { inside: [[0, 0.34], [0.76, 0.34], [0.83, 0.42], [0.92, 2.15]], outside: [[0, 0], [0.8, 0], [0.88, 0.07], [0.99, 2.15]], base: 0.34, brim: 1.62 },
@@ -25,20 +28,21 @@ export const GLASSES = {
 
 const ends = (points, i) => points[Math.min(points.length - 1, Math.max(0, i))];
 
-/** The same profile with its corners rounded into curves. Straight-sided glasses keep their edges. */
-export function smoothProfile(kind, steps = 9) {
-  const { inside, stem } = GLASSES[kind];
-  if (!stem || kind === "martini") return inside;
-  const out = [];
-  for (let i = 0; i < inside.length - 1; i += 1) {
-    const [a, b, c, d] = [ends(inside, i - 1), inside[i], inside[i + 1], ends(inside, i + 2)];
+/** A profile with its corners rounded into curves, from its `from`th point on. */
+export function rounded(profile, from = 0, steps = 9) {
+  const out = profile.slice(0, from);
+  for (let i = from; i < profile.length - 1; i += 1) {
+    const [a, b, c, d] = [ends(profile, Math.max(from, i - 1)), profile[i], profile[i + 1], ends(profile, i + 2)];
     for (let s = 0; s < steps; s += 1) {
       const t = s / steps;
       out.push([0, 1].map((k) => Math.max(0, 0.5 * (2 * b[k] + (c[k] - a[k]) * t + (2 * a[k] - 5 * b[k] + 4 * c[k] - d[k]) * t * t + (3 * b[k] - a[k] - 3 * c[k] + d[k]) * t * t * t))));
     }
   }
-  return [...out, inside.at(-1)];
+  return [...out, profile.at(-1)];
 }
+
+/** The inside of a glass, curved where the glass is. Straight-sided glasses keep their edges. */
+export const smoothProfile = (kind) => (GLASSES[kind].stem && kind !== "martini" ? rounded(GLASSES[kind].inside) : GLASSES[kind].inside);
 
 /** The inside radius at a height. */
 export function radiusAt(profile, y) {

@@ -5,7 +5,8 @@ import {
 } from "../../vendor/three.bundle.js";
 import { getJockeySilks } from "../horse-sprites.js";
 import { RACE_LENGTH, STRETCH_AT, TRACK, trackPoint, TURN_AT } from "../race-plan.js";
-import { clearScene, crowd, dirt, Dust, eveningScene, floodlights, palms, paving, plate, railing, shadeAround, strip, turf } from "./horse-grounds.js";
+import { seeded } from "./hash.js";
+import { clearScene, crowd, dirt, Dust, eveningScene, floodlights, palms, paving, plate, railing, shadeAround, strip, tufts, turf } from "./horse-grounds.js";
 import { HorseModel } from "./horse-mesh.js";
 import { feetDown } from "./horse-rig.js";
 import { canvasTexture, css, FONT_DISPLAY, FONT_UI, haloCloud, instanceProp, PAL, PropBuilder, signMesh, loadKitFonts } from "./kit.js";
@@ -38,6 +39,8 @@ class RaceStage {
     this.time = 0;
     this.runners = [];
     this.dust = new Dust();
+    this.shade = hoofShade();
+    scene.add(this.shade);
     scene.add(this.dust.mesh);
     this.buildCourse();
     this.stage.setScene(scene, "outdoor");
@@ -56,6 +59,11 @@ class RaceStage {
     scene.add(strip(dirt(), trackPoint, LOOP, [0, W], { y: 0.02, tile: 9 }));
     const loop = (out) => { const pts = []; for (let s = LOOP[0]; s < LOOP[1] - 2; s += 5) { const p = trackPoint(s, out); pts.push([p.x, p.z]); } return pts; };
     scene.add(railing(loop(-0.1), { closed: true }), railing(loop(W + 0.3), { closed: true, bars: [1, 0.55] }));
+
+    // The verge under both rails, thickest where the home straight is filmed from close by.
+    const verge = []; const near = seeded("verge");
+    for (let s = LOOP[0]; s < LOOP[1]; s += 0.42) for (const out of [-0.5, W + 0.45]) { const p = trackPoint(s, out + (near() - 0.5) * 0.7); verge.push([p.x, p.z]); }
+    scene.add(tufts(verge));
 
     const lake = new Mesh(new CircleGeometry(1, 48), waterMaterial({ shallow: 0xe08a7a, deep: 0x3a2350, glint: 0xffd9a0, opacity: 0.94, glow: 0.3 }));
     lake.rotation.x = -Math.PI / 2;
@@ -233,6 +241,7 @@ class RaceStage {
     if (this.shot === "parade") this.frameParade(dt);
     else if (this.shot === "winner") this.frameWinner(dt);
     else this.frameRace(dt);
+    this.runners.forEach((r, i) => this.shade.lay(i, r.model.group));
     this.stage.camera.position.copy(this.eye);
     this.stage.camera.lookAt(this.aim);
   }
@@ -260,7 +269,12 @@ class RaceStage {
     const p = target?.model.group.position ?? this.runners[Math.floor(n / 2)].model.group.position;
     const sway = Math.sin(this.time * 0.11);
     if (target) this.glide([p.x + 4.6, 1.75, p.z - 5.6], [p.x + 0.25, 1.36, p.z], dt, 2.2, wide ? 30 : 36);
-    else this.glide([p.x + 10 + sway * 6, 2.2, p.z - 10.5], [p.x + 0.5 + sway * 2, 1.5, p.z + 1.5], dt, 1.2, wide ? 34 : 46);
+    else if (wide) this.glide([p.x + 10 + sway * 6, 2.2, p.z - 10.5], [p.x + 0.5 + sway * 2, 1.5, p.z + 1.5], dt, 1.2, 34);
+    // On a phone the picture is a low strip with the race's name across its top, so one horse fills it.
+    else {
+      const low = this.stage.width > this.stage.height * 1.9;
+      this.glide([p.x + 6.2 + sway * 2, 1.9, p.z - 6.6], [p.x + (low ? 0.3 : -1.4) + sway * 0.5, low ? 1.72 : 1.5, p.z], dt, 1.6, low ? 27 : 40);
+    }
     shadeAround(this.sun, p.x, p.z, 16, this.stage.tier.shadows);
   }
 
@@ -395,13 +409,37 @@ class RaceStage {
   }
 }
 
+/** The soft dark under each horse, which holds it to the ground when the sun's own shadow is faint or switched off. */
+function hoofShade() {
+  const soft = canvasTexture("horse:shade", 128, 64, (g) => {
+    g.scale(2, 1);
+    const fade = g.createRadialGradient(32, 32, 2, 32, 32, 31);
+    fade.addColorStop(0, "rgba(28,12,18,0.72)"); fade.addColorStop(0.5, "rgba(28,12,18,0.4)"); fade.addColorStop(1, "rgba(28,12,18,0)");
+    g.fillStyle = fade; g.fillRect(0, 0, 64, 64);
+  });
+  const mesh = new InstancedMesh(new PlaneGeometry(3.1, 1.25).rotateX(-Math.PI / 2), new MeshBasicMaterial({ map: soft, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }), 12);
+  mesh.frustumCulled = false;
+  const m = new Matrix4();
+  for (let i = 0; i < 12; i++) mesh.setMatrixAt(i, m.makeScale(0, 0, 0));
+  mesh.lay = (i, horse) => {
+    if (horse.visible) m.makeRotationY(horse.rotation.y).setPosition(horse.position.x, 0.04, horse.position.z); else m.makeScale(0, 0, 0);
+    mesh.setMatrixAt(i, m);
+    mesh.instanceMatrix.needsUpdate = true;
+  };
+  return mesh;
+}
+
 function flowerBeds() {
   const p = new PropBuilder("horse-flowers");
   p.grounding = 0;
   for (let i = 0; i < 26; i++) {
     const x = F - 34 + i * 2.2;
-    p.sphere(0.85, { at: [x, 0.1, R - 5], scale: [1.4, 0.5, 0.9], color: PAL.leafDark, mat: "matte", seg: 8 });
-    for (let k = 0; k < 9; k++) p.sphere(0.13, { at: [x - 0.9 + p.rand() * 1.8, 0.5 + p.rand() * 0.12, R - 5 + (p.rand() - 0.5) * 1.1], color: [PAL.rose, PAL.goldLight, PAL.coral][k % 3], mat: "matte", seg: 6 });
+    // Clipped mounds, darker at the foot, with the blooms standing out of the leaves on every side.
+    for (let k = 0; k < 7; k++) { const r = 0.42 + p.rand() * 0.24; p.sphere(r, { at: [x - 1 + k * 0.33, 0.12 + p.rand() * 0.16, R - 5 + (p.rand() - 0.5) * 0.8], scale: [1.1, 0.8, 1], color: k % 2 ? PAL.leafDark : 0x3f6a38, mat: "matte", seg: 7 }); }
+    for (let k = 0; k < 22; k++) {
+      const [a, up] = [p.rand() * Math.PI * 2, p.rand()]; const reach = Math.sqrt(1 - up * up);
+      p.sphere(0.06 + p.rand() * 0.06, { at: [x + Math.cos(a) * reach * 1.25, 0.16 + up * 0.52, R - 5 + Math.sin(a) * reach * 0.82], color: [PAL.rose, PAL.goldLight, PAL.coral, 0xf6e6ee][(i + (k % 2)) % 4], mat: "matte", seg: 5 });
+    }
   }
   return instanceProp(p.finish(), [{ x: 0, z: 0 }]).group;
 }

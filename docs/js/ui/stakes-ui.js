@@ -1,4 +1,4 @@
-/** The Stake Tier picker: a row of table-limit placards you choose from before sitting down. */
+/** The stakes picker: a row of table-limit placards you choose from before sitting down. */
 import { ACTIVITIES, fmtChips } from "../core.js";
 import { holdemGames, leastToSit } from "../holdem/stakes.js";
 import { TIER_ORDER, effectiveTableStakes, getTier, getTierPayoutBoost } from "../stakes.js";

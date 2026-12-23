@@ -6,10 +6,12 @@ import {
 import { reducedMotion } from "./settings.js";
 import { sfx } from "./sound.js";
 import { BAR_ROOMS, barCard } from "./ui/bar-art.js";
-import { canMix, drinkArt, recipeOf } from "./ui/drink-art.js";
+import { canMix, drinkArt, recipeOf, stillOf } from "./ui/drink-art.js";
+import { pourPainter, readyPour } from "./ui/pour-art.js";
 import { choices, outcomeNote, paper } from "./ui/resort-kit.js";
 import { el } from "./ui/shell.js";
 import { celebrate } from "./ui/table-kit.js";
+import { preloadStill } from "./ui/table-stills.js";
 import { headMeter } from "./ui/venue-kit.js";
 import { VenueOverlay, stageAndSide } from "./ui/venue-overlay.js";
 import { setLayers } from "./ui/venue-sets.js";
@@ -18,6 +20,8 @@ const SIPS = 4;
 const POUR_PER_SECOND = 0.26;
 /** A press shorter than this keeps pouring until the next press. */
 const TAP_MS = 180;
+/** How long the bottle takes to tip or lift. */
+const TIP_SECONDS = 0.16;
 
 export class BarOverlay extends VenueOverlay {
   constructor(root, hooks = {}) {
@@ -150,6 +154,7 @@ export class BarOverlay extends VenueOverlay {
 
   _pickSide(drink, glass) {
     glass.innerHTML = drinkArt(drink.id);
+    if (canMix(drink.id)) readyPour(drink.id);
     const recipe = recipeOf(drink.id);
     return [
       el("h2", { textContent: drink.name }), el("p", { textContent: drink.description }),
@@ -182,6 +187,7 @@ export class BarOverlay extends VenueOverlay {
 
   _serve(id, name) {
     this.glass = { id, name, left: SIPS };
+    preloadStill(`${stillOf(id)}-left`);
   }
 
   /** The drink in front of you. Each press takes a sip. */
@@ -189,7 +195,7 @@ export class BarOverlay extends VenueOverlay {
     const { glass } = this;
     const button = el("button", { type: "button", className: "bar-sip" });
     const show = () => {
-      button.innerHTML = drinkArt(glass.id, { level: glass.left / SIPS });
+      button.innerHTML = drinkArt(glass.id, glass.left);
       button.setAttribute("aria-label", glass.left ? `Sip the ${glass.name}, ${glass.left} of ${SIPS} left` : `Empty ${glass.name} glass. Clear it away`);
       if (glass.left) button.append(el("span", { className: "bar-sip__hint", textContent: "Take a sip" }));
     };
@@ -220,9 +226,17 @@ export class BarOverlay extends VenueOverlay {
     let index = pour.errors.length;
     let pressedAt = 0;
     let stop = null;
+    let tip = 0;
+    let time = 0;
 
-    const draw = () => {
-      glass.innerHTML = drinkArt(pour.id, { layers: pour.layers, dressed: false, mark: index < pour.parts.length ? markFor(index) : null, stream: pour.on ? pour.parts[index].color : null });
+    const painter = pourPainter(pour.id);
+    glass.replaceChildren(painter.node);
+    const draw = () => painter.paint({ layers: pour.layers, mark: index < pour.parts.length ? markFor(index) : null, pour: pour.parts[index]?.key ?? null, tip, time });
+    /** Tip the bottle over or lift it, by `dt` seconds. */
+    const lean = (dt) => {
+      time += dt;
+      const step = reducedMotion() ? 1 : dt / TIP_SECONDS;
+      tip = Math.max(0, Math.min(1, tip + (pour.on ? step : -step)));
     };
     const label = () => {
       button.textContent = pour.on ? "Let go at the line" : `Pour the ${pour.parts[index].name.toLowerCase()}`;
@@ -237,6 +251,7 @@ export class BarOverlay extends VenueOverlay {
       label();
       stop = this._loop((dt) => {
         pour.layers.at(-1).amount += dt * POUR_PER_SECOND;
+        lean(dt);
         draw();
         if (total() >= 1.06) { release(true); return false; }
         return true;
@@ -252,7 +267,11 @@ export class BarOverlay extends VenueOverlay {
       steps.children[index].lastElementChild.textContent = Math.abs(off) < 0.018 ? "On the line" : off > 0 ? "A splash over" : "A little short";
       index += 1;
       sfx("tick");
-      if (index < pour.parts.length) { label(); draw(); return; }
+      if (index < pour.parts.length) {
+        label();
+        this._loop((dt) => { if (pour.on) return false; lean(dt); draw(); return tip > 0; });
+        return;
+      }
       this._finishPour();
     };
     button.addEventListener("pointerdown", (e) => {

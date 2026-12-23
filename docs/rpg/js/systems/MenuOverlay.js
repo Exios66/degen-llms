@@ -5,6 +5,7 @@ import { lookFromPalette } from "../../../js/gfx/looks.js";
 import { paintPortrait } from "../../../js/gfx/portrait.js";
 import { getResortCompletion } from "../../../js/resort-completion.js";
 import { TIERS } from "../../../js/rewards.js";
+import { touchOnly } from "../../../js/settings.js";
 import { iconSvg } from "../../../js/ui/icons.js";
 import { el } from "../../../js/ui/shell.js";
 import { openSystemMenu } from "../../../js/ui/system-menu.js";
@@ -190,15 +191,16 @@ export class MenuOverlay {
     const quests = this.deps.questManager?.entries?.() ?? [];
     const completion = getResortCompletion(this.session);
     const collected = DEX_COLLECTIONS.reduce((sum, id) => sum + dexProgress(this.session, id).found, 0);
+    const key = (letter) => (touchOnly() ? undefined : letter);
     const list = this._list([
-      { icon: "map", label: "Resort map", detail: "M", onSelect: () => this._go("map") },
+      { icon: "map", label: "Resort map", detail: key("M"), onSelect: () => this._go("map") },
       { icon: "star", label: "Quests", detail: `${quests.filter((q) => !q.complete).length} open`, onSelect: () => this._go("quests") },
-      { icon: "cards", label: "Guest card", detail: "T", onSelect: () => this._go("trainer") },
+      { icon: "cards", label: "Guest card", detail: key("T"), onSelect: () => this._go("trainer") },
       { icon: "trophy", label: "Collections", detail: `${collected} found`, onSelect: () => this._go("dex") },
       { icon: "chip", label: "Bag", detail: String(bagContents(this.session).length), onSelect: () => this._go("bag") },
       { icon: "lock", label: "Secrets", detail: `${foundEggs(this.session).length} of ${Object.keys(EGG_REGISTRY).length}`, onSelect: () => this._go("eggs") },
       { icon: "help", label: "Resort completion", detail: `${completion.percent}%`, onSelect: () => this._go("completion") },
-      { icon: "phone", label: "Players' club phone", detail: "P", onSelect: () => { this.close(); this.deps.rewardsPhone?.toggle?.(); } },
+      { icon: "phone", label: "Players' club phone", detail: key("P"), onSelect: () => { this.close(); this.deps.rewardsPhone?.toggle?.(); } },
       { icon: "bank", label: "Offshore account", onSelect: () => this._host("bank-account", "Offshore account") },
       { icon: "chart", label: "Player stats", onSelect: () => this._host("stats", "Player stats") },
       { icon: "dice", label: "Odds room", onSelect: () => this._host("odds-room", "Odds room") },

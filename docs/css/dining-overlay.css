@@ -59,6 +59,19 @@ body.venue-open .rewards-phone-root:not(.is-open) .rewards-phone-fab { visibilit
 @keyframes set-glint { 0%, 100% { opacity: 0; transform: scaleX(0.3); } 50% { opacity: 0.7; transform: scaleX(1.2); } }
 @keyframes set-steam { 0% { opacity: 0; transform: translateY(20%) scale(0.7); } 35% { opacity: 0.8; } 100% { opacity: 0; transform: translate(8%, -85%) scale(1.35); } }
 
+/* Stills of plates, glasses and bottles. What is left after each bite or sip shares one sheet: glasses in a row, plates two by two. */
+.table-still { display: block; width: 100%; height: auto; user-select: none; }
+.table-still--left { background-repeat: no-repeat; background-size: 400% 100%; }
+.table-still--left[data-left="2"] { background-position: 33.333% 0; }
+.table-still--left[data-left="1"] { background-position: 66.667% 0; }
+.table-still--left[data-left="0"] { background-position: 100% 0; }
+.dining-scene__plate .table-still { aspect-ratio: 1.5; }
+.dining-scene__glass .table-still { aspect-ratio: 0.8; }
+.dining-scene__plate .table-still--left { background-size: 200% 200%; }
+.dining-scene__plate .table-still--left[data-left="2"] { background-position: 100% 0; }
+.dining-scene__plate .table-still--left[data-left="1"] { background-position: 0 100%; }
+.dining-scene__plate .table-still--left[data-left="0"] { background-position: 100% 100%; }
+
 /* A stage with its controls beside it */
 .venue-split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(300px, 380px); align-items: start; gap: 1.2rem; }
 .venue-stage { --stage-w: min(100%, calc((var(--overlay-max-h) - 2rem) * 1.5)); display: grid; justify-items: center; gap: 0.8rem; min-width: 0; }
@@ -116,7 +129,6 @@ body.venue-open .rewards-phone-root:not(.is-open) .rewards-phone-fab { visibilit
 .dining-room__art .set-photo { object-position: 50% 30%; transition: transform 0.6s var(--ease); }
 .menu-btn:hover .set-photo { transform: scale(1.05); }
 .dining-room .dining-room__dish { width: 46%; margin: -19% auto 0.4rem; z-index: 1; }
-.dining-room__dish svg { display: block; width: 100%; height: auto; overflow: visible; }
 .dining-room__name { font: 400 1.5rem/1.2 var(--font-display); }
 .dining-room .num, .menu-line .num { display: inline-grid; position: static; margin-right: 0.4rem; }
 @media (pointer: coarse) { .dining-room .num, .menu-line .num { display: none; } }
@@ -129,9 +141,9 @@ body.venue-open .rewards-phone-root:not(.is-open) .rewards-phone-fab { visibilit
 .dining-serving { position: relative; display: block; width: 100%; padding: 0; border: 0; background: none; color: var(--cream); }
 button.dining-serving:not(:disabled) { cursor: pointer; }
 .dining-serving:disabled { opacity: 1; }
-.dining-serving svg { display: block; width: 100%; height: auto; overflow: visible; transition: transform 0.2s var(--ease); }
-button.dining-serving:not(:disabled):hover svg { transform: scale(1.04); }
-.dining-serving.is-fresh svg { animation: dish-land 0.5s var(--ease); }
+.dining-serving .table-still { transition: transform 0.2s var(--ease); }
+button.dining-serving:not(:disabled):hover .table-still { transform: scale(1.04); }
+.dining-serving.is-fresh .table-still { animation: dish-land 0.5s var(--ease); }
 @keyframes dish-land { from { opacity: 0; transform: translateY(-26%) scale(1.06); } }
 .dining-scene .bar-sip__hint { top: auto; bottom: 2%; }
 .dining-scene__glass .bar-sip__hint { bottom: -12%; }
@@ -167,7 +179,7 @@ button.dining-serving:not(:disabled):hover svg { transform: scale(1.04); }
   .dining-room__note { padding-bottom: 0.8rem; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .dining-serving.is-fresh svg { animation: none; }
-  .dining-serving svg, .menu-btn .set-photo { transition: none; }
+  .dining-serving.is-fresh .table-still { animation: none; }
+  .dining-serving .table-still, .menu-btn .set-photo { transition: none; }
   .menu-btn:hover .set-photo { transform: none; }
 }

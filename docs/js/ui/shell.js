@@ -110,7 +110,7 @@ export function createShell(ctx) {
 
   function statusBanner() {
     if (!statusMessage && !statusNotes.length) return null;
-    const type = statusMessage?.type ?? "success";
+    const type = statusMessage?.type ?? "note";
     for (const note of statusNotes) note.shown = true;
     const text = [statusMessage?.text, ...statusNotes.map((note) => note.text)].filter(Boolean).join(" · ");
     return el("div", {

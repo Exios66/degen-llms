@@ -8,12 +8,12 @@ import { seeded } from "../gfx/hash.js";
 import { pace, reducedMotion } from "../settings.js";
 import { roll, sfx } from "../sound.js";
 import { toast } from "./dialogs.js";
-import { drinkArt } from "./drink-art.js";
 import { createPlayingCardEl } from "./playing-cards.js";
 import { choices, outcomeNote, speaker } from "./resort-kit.js";
 import { screenKeys } from "./screen-keys.js";
 import { el } from "./shell.js";
 import { celebrate } from "./table-kit.js";
+import { tableStill } from "./table-stills.js";
 import { venueOdds } from "./venue-kit.js";
 import { stageAndSide } from "./venue-overlay.js";
 import { champagneTower, towerY } from "./velvet-art.js";
@@ -118,7 +118,7 @@ export function tipCascade(ctx) {
 
 /* Bottle Memory */
 
-const BOTTLE_ART = { Dom: "gc_bottle_dom", Cristal: "gc_bottle_cristal", Ace: "gc_bottle_ace_of_spades", Paradis: "gc_bottle_louis_xiii", Macallan: "gc_bottle_rare_scotch" };
+const BOTTLE_ART = { Dom: "bottle-dom", Cristal: "bottle-cristal", Ace: "bottle-ace", Paradis: "bottle-louis", Macallan: "bottle-scotch" };
 
 export function bottleMemory(ctx) {
   const game = gameOf("bottle_memory");
@@ -126,7 +126,7 @@ export function bottleMemory(ctx) {
   const call = el("p", { className: "stage-call", role: "status" });
   const dots = el("div", { className: "velvet-dots", "aria-hidden": "true" });
   const bottles = BOTTLE_LABELS.map((label, i) => el("button", { type: "button", className: "velvet-bottle", disabled: true, onclick: () => press(label) }, [
-    el("span", { innerHTML: drinkArt(BOTTLE_ART[label]) }), el("strong", { textContent: label }), el("kbd", { textContent: String(i + 1) }),
+    el("span", { innerHTML: tableStill(BOTTLE_ART[label]) }), el("strong", { textContent: label }), el("kbd", { textContent: String(i + 1) }),
   ]));
   const start = el("button", { type: "button", className: "btn primary big", onclick: () => begin() });
   const again = el("button", { type: "button", className: "btn", textContent: "Show me again", onclick: () => flash() });

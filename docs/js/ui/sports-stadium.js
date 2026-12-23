@@ -67,7 +67,7 @@ class Trail {
     const tone = new Color(color);
     for (let i = 0; i < n; i += 1) {
       for (const k of [0, 3]) tone.toArray(fade, i * 6 + k);
-      for (let k = 0; k < 6; k += 1) fade[i * 6 + k] *= (1 - i / (n - 1)) ** 1.6 * 0.6;
+      for (let k = 0; k < 6; k += 1) fade[i * 6 + k] *= (1 - i / (n - 1)) ** 1.6 * 0.34;
       if (i) { const a = i * 2 - 2; index.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
     }
     const geometry = new BufferGeometry();
@@ -312,10 +312,10 @@ export class StadiumStage extends PlayWorld {
       scene = new Scene();
       scene.background = new Color(0x0a0612);
       scene.fog = new Fog(0x0a0612, 120, 330);
-      const key = new DirectionalLight(0xfff0dc, 2.7);
+      const key = new DirectionalLight(0xfff0dc, this.kind === "rink" ? 1.9 : 2.4);
       key.position.set(-14, 60, 26);
-      scene.add(key, key.target, new HemisphereLight(0xdcd8f4, 0x5a4038, 1.5));
-      const rim = new DirectionalLight(0xc9d6ff, 1);
+      scene.add(key, key.target, new HemisphereLight(0xdcd8f4, 0x5a4038, 1.15));
+      const rim = new DirectionalLight(0xc9d6ff, this.kind === "rink" ? 0.2 : 0.35);
       rim.position.set(20, 30, -50);
       scene.add(rim);
       this.sun = key;
@@ -325,14 +325,15 @@ export class StadiumStage extends PlayWorld {
       scene.add(new HemisphereLight(0xf2f0ff, 0x6a6a50, 0.75));
       scene.fog = new Fog(0x6a4c62, 170, 760);
     }
+    // The walk cuts walls away round its player; nothing is cut here.
+    this.cut = SHARED.uCut.value;
     SHARED.uCut.value = 0;
     this.scene = scene;
-    const { group, wall } = plan.build({ names, colors, crests });
+    const { group } = plan.build({ names, colors, crests });
     this.ground = group;
     scene.add(group);
-    void wall;
 
-    const share = { low: 0.62, medium: 0.85 }[stage.tierName] ?? 1;
+    const share = { low: 0.75, medium: 0.88 }[stage.tierName] ?? 1;
     const { mesh, seats } = buildBowl({ ...plan, full: plan.full * share, lit: plan.light ?? 1 });
     this.crowd = new Crowd(stage.renderer, seats, { size: plan.tall * 0.86, colors });
     const bowl = new Group().add(mesh, this.crowd.mesh);
@@ -343,8 +344,9 @@ export class StadiumStage extends PlayWorld {
     const edge = this.kind === "rink" ? { hx: 50.3, hz: 22.8, corner: 13.8 } : plan.edge;
     if (plan.boards) scene.add(ribbon({ edge, out: this.kind === "rink" ? 0 : plan.boards.out, y: plan.boards.y, height: plan.boards.height, span: this.kind === "rink" ? [0, 1] : plan.span, material: this.boards.material, repeat: this.kind === "rink" ? 3 : 4 }));
     if (plan.glass) {
-      const glass = new MeshStandardMaterial({ color: 0xcfe6f2, transparent: true, opacity: 0.12, roughness: 0.06, metalness: 0.1, depthWrite: false, envMapIntensity: 1.6 });
+      const glass = new MeshStandardMaterial({ color: 0xcfe6f2, transparent: true, opacity: 0.08, roughness: 0.06, metalness: 0.1, depthWrite: false, envMapIntensity: 1.6 });
       scene.add(ribbon({ edge, out: 0.1, y: 2.9, height: 3.7, span: [0.1, 0.9], material: glass, repeat: 1 }));
+      scene.add(ribbon({ edge, out: 0.1, y: 6.55, height: 0.12, span: [0.1, 0.9], material: new MeshBasicMaterial({ color: 0x9fb0c0 }), repeat: 1 }));
     }
     if (plan.ribbon) scene.add(ribbon({ edge: plan.edge, ...plan.ribbon, span: plan.span, material: this.boards.material, repeat: 6 }));
 
@@ -369,7 +371,7 @@ export class StadiumStage extends PlayWorld {
     this.confetti = new Confetti();
     this.ballMesh = BALLS[this.kind].make();
     this.ballMesh.castShadow = true;
-    this.trail = new Trail(BALLS[this.kind].r * 0.9, this.kind === "rink" ? 0x6a86c8 : 0xffe6b0);
+    this.trail = new Trail(BALLS[this.kind].r * 0.6, this.kind === "rink" ? 0x6a86c8 : 0xffe6b0);
     this.beacon = new PointLight(0xff2438, 0, 60, 1.4);
     scene.add(this.shadows.mesh, this.numbers.mesh, this.confetti.mesh, this.ballMesh, this.trail.mesh, this.beacon);
     if (this.kind === "gridiron") {
@@ -474,7 +476,7 @@ export class StadiumStage extends PlayWorld {
       if (pose === "down" || pose === "dive") turn = actor.heading ?? upfield;
     } else if (kind === "court") {
       if (p.move?.name === "jumper" && this.clock < p.move.at + p.move.seconds) turn = Math.atan2((x < 0 ? -44.4 : 44.4) - x, -z);
-      else if (!running && this.ball.holder && this.ball.holder.side !== p.side && !pose) { pose = "ready"; ready = "guard"; }
+      else if (!running && !holds && !pose) { pose = "ready"; ready = p.side === this.attack ? "back" : "guard"; }
     } else if (kind === "pitch") {
       if (p.keeper && !pose) { pose = "ready"; ready = "guard"; turn = toBall; }
     } else if (kind === "tennis") {
@@ -497,6 +499,7 @@ export class StadiumStage extends PlayWorld {
 
   cast(dt) {
     this.retire();
+    this.attack = this.ball.holder?.side ?? this.attack;
     for (const p of this.players) {
       const actor = this.actorFor(p);
       const brief = this.brief(p, actor, dt);
@@ -710,6 +713,16 @@ export class StadiumStage extends PlayWorld {
     if (cut) this.trail.restart(this.ballAt);
   }
 
+  /** Whether somebody stands between the camera and the player it is close to. */
+  blocks(actor) {
+    if (this.shot !== "hero" || actor.player === this.highlight?.hero) return false;
+    const [dx, dz] = [this.look.x - this.eye.x, this.look.z - this.eye.z];
+    const far = Math.hypot(dx, dz);
+    const [x, z] = [actor.pose[P.x] - this.eye.x, actor.pose[P.z] - this.eye.z];
+    const along = (x * dx + z * dz) / far;
+    return along < far - this.tall * 0.15 && along > -this.tall && Math.abs(x * dz - z * dx) / far < this.tall * (0.35 + 0.5 * Math.max(0, along / far));
+  }
+
   heroCamera(live, t) {
     const actor = this.actors.get(live.hero);
     const [x, z] = actor ? [actor.pose[P.x], actor.pose[P.z]] : this.toScene(live.hero.x, live.hero.y);
@@ -749,8 +762,9 @@ export class StadiumStage extends PlayWorld {
     if (this.replayAt != null) this.playback(this.replayAt);
     else {
       for (const actor of this.actors.values()) {
-        if (!actor.root.visible) actor.root.visible = true;
-        this.dress(actor, actor.pose);
+        actor.root.visible = !this.blocks(actor);
+        if (actor.root.visible) this.dress(actor, actor.pose);
+        else { this.numbers.hide(actor.slot); this.shadows.set(actor.slot, 0, 0, 0); }
       }
       // Anyone the replay brought back leaves again.
       this.slots.forEach((actor, i) => { if (actor && !this.players.includes(actor.player)) { actor.root.visible = false; this.numbers.hide(i); this.shadows.set(i, 0, 0, 0); } });
@@ -817,6 +831,7 @@ export class StadiumStage extends PlayWorld {
   dispose() {
     super.dispose();
     cancelAnimationFrame(this.frameId);
+    SHARED.uCut.value = this.cut;
     this.crowd.dispose();
     this.scene.traverse((node) => {
       if (node.isInstancedMesh) node.dispose();

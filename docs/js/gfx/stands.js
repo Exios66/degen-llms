@@ -115,7 +115,7 @@ export class Crowd {
     this.mesh = new Mesh(geometry, new ShaderMaterial({
       uniforms: this.uniforms,
       vertexShader: `attribute vec3 at; attribute vec3 tint; attribute vec4 who; attribute vec2 more;
-        uniform float uTime, uWave; uniform vec3 uCheer, uShape; varying vec2 vUv; varying vec3 vTint; varying float vLight, vSeed;
+        uniform float uTime, uWave, uFlash; uniform vec3 uCheer, uShape; varying vec2 vUv; varying vec3 vTint; varying float vLight, vPop;
         void main() {
           float mine = more.x < -0.5 ? uCheer.z : more.x < 0.5 ? uCheer.x : uCheer.y;
           float wave = uWave < 0.0 ? 0.0 : smoothstep(0.05, 0.0, abs(more.y - uWave));
@@ -126,10 +126,10 @@ export class Crowd {
           float sway = sin(uTime * (0.7 + who.y) + who.y * 30.0) * 0.025;
           vec3 p = at + side * (position.x * uShape.x + (position.y + 0.5) * sway) * who.w + vec3(0.0, (position.y + 0.5) * uShape.y * who.w + hop * who.w, 0.0);
           vUv = vec2((who.x + uv.x) * uShape.z, (uv.y + up) * 0.5);
-          vTint = tint; vLight = who.z; vSeed = who.y;
+          vTint = tint; vLight = who.z; vPop = step(0.996, fract(sin(floor(uTime * 11.0) + who.y * 913.0) * 43758.5)) * uFlash;
           gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0);
         }`,
-      fragmentShader: `uniform sampler2D uSheet; uniform vec3 uLight; uniform float uTime, uFlash; varying vec2 vUv; varying vec3 vTint; varying float vLight, vSeed;
+      fragmentShader: `uniform sampler2D uSheet; uniform vec3 uLight; varying vec2 vUv; varying vec3 vTint; varying float vLight, vPop;
         void main() {
           vec4 c = texture2D(uSheet, vUv);
           if (c.a < 0.5) discard;
@@ -137,8 +137,8 @@ export class Crowd {
           float dyed = smoothstep(0.02, 0.12, c.g - max(c.r, c.b) * 1.35);
           c.rgb = mix(c.rgb, vTint * (c.g * 1.15 + 0.03), dyed);
           c.rgb *= vLight * uLight;
-          float pop = step(0.996, fract(sin(floor(uTime * 11.0) + vSeed * 913.0) * 43758.5)) * uFlash;
-          c.rgb += vec3(2.6, 2.8, 3.2) * pop * step(fract(vUv.y * 2.0), 0.55) * step(0.25, fract(vUv.y * 2.0));
+          float high = fract(vUv.y * 2.0);
+          c.rgb += vec3(2.6, 2.8, 3.2) * step(0.5, vPop) * step(high, 0.62) * step(0.42, high);
           gl_FragColor = vec4(c.rgb, 1.0);
           #include <tonemapping_fragment>
           #include <colorspace_fragment>
@@ -156,13 +156,13 @@ export class Crowd {
     uCheer.value.x += (goals[0] - uCheer.value.x) * k;
     uCheer.value.y += (goals[1] - uCheer.value.y) * k;
     uCheer.value.z += (goals[2] - uCheer.value.z) * k;
-    uFlash.value = level > 0.15 ? 1 : 0.12;
+    uFlash.value = level > 0.15 ? 1 : 0;
     if (this.wave >= 0) this.wave = this.wave > 1.1 ? -1 : this.wave + dt * 0.16;
     uWave.value = this.wave;
   }
 
   /** Send a wave around the ground. */
-  startWave() { if (this.wave < 0) this.wave = -0.05; if (this.wave < 0) this.wave = 0; }
+  startWave() { if (this.wave < 0) this.wave = 0; }
 
   dispose() { this.sheet.dispose(); this.mesh.geometry.dispose(); this.mesh.material.dispose(); }
 }
@@ -179,7 +179,7 @@ export function around({ hx, hz, corner }, u, out) {
   const r = corner + out;
   const arc = (Math.PI / 2) * corner;
   const legs = [sx, arc, 2 * sz, arc, 2 * sx, arc, 2 * sz, arc, sx];
-  let s = u * legs.reduce((a, b) => a + b, 0);
+  let s = (u - Math.floor(u)) * legs.reduce((a, b) => a + b, 0);
   let leg = 0;
   while (leg < 8 && s > legs[leg]) { s -= legs[leg]; leg += 1; }
   const turn = (cx, cz, from) => {

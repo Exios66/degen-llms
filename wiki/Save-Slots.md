@@ -21,6 +21,10 @@ The title screen also has **Continue**, which opens the visit you played last. I
 
 The game saves as you play and again when you leave. **Save game** in the lobby, or **Save** in the walk's menu, does it at once.
 
+If the page closes in the middle of a bet, the bet is settled then and there: a blackjack hand stands, a hold'em hand checks or folds, and a throw or spin plays out. The next time you open that visit, in the casino or the walk, one line says what happened and how much you won or lost. Craps bets that are still up wait for you at the table.
+
+A guest visit can go from the casino to the walk and back in the same tab, with its chips. It ends when you close the tab, and a new guest link always starts fresh.
+
 Saves belong to one browser on one device. Clearing the site's data deletes them. A private window forgets them when it closes.
 
 ### What belongs to the browser, not the save

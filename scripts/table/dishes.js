@@ -184,9 +184,10 @@ export const DISHES = {
       put(ball, tube([[-0.5, 0.86, 0.2], [-0.1, 0.99, 0.12], [0.3, 0.94, 0.16], [0.62, 0.74, 0.18], [0.78, 0.4, 0.3]], 0.085), solid({ color: 0x2e1006, rough: 0.1, wet: 1 }));
       return;
     }
-    put(ball, new SphereGeometry(0.94, 72, 48, 0, TAU, [0, 1.05, 1.5, 1.95][4 - left], Math.PI), shell());
+    const open = [0, 1.05, 1.5, 1.95][4 - left];
+    put(ball, new SphereGeometry(0.94, 72, 48, 0, TAU, open, Math.PI - open), shell());
     put(ball, rough(new SphereGeometry(0.8, 48, 30), 0.05, 4), solid({ color: 0xf4dcb8, tone: 0xd8a068, toneFreq: 3, rough: 0.5, wet: 0.25, bump: 0.4 }), { at: [0, [0, -0.06, -0.34, -0.62][4 - left], 0], scale: [1.08, [0, 0.86, 0.7, 0.42][4 - left], 1.08] });
-    for (let i = 0; i < 3; i += 1) put(into, new SphereGeometry(0.9, 12, 8, i * 1.3, 0.62, 0.7, 0.5), shell(), { at: [1.1 - i * 0.95, ON - 0.42 + i * 0.03, 0.86 - (i === 1 ? -0.12 : 0)], rot: [0.5 * i, i * 1.7, 0.4] });
+    for (let i = 0; i < 3; i += 1) put(into, new SphereGeometry(0.9, 7, 5, i * 1.3, 2.1, 0, 0.46), shell(), { at: [1.05 - i * 0.85, ON - 0.76, 0.98 - (i % 2) * 0.1], rot: [0.06, i * 1.7, 0.05] });
   },
   bg_guacamole(into, left) {
     board(into);
@@ -267,7 +268,7 @@ export const DISHES = {
   },
   bg_enchiladas(into, left) {
     plate(into, { ring: 0xd8402a });
-    pool(into, 0x7aa83a, [[0, 0.1, left ? 1.72 : 1.3, 0.6]]);
+    pool(into, 0x7aa83a, [[0, 0.1, [1.3, 1.3, 1.5, 1.66, 1.72][left], 0.6]]);
     if (!left) { crumbs(into, 0xe0a85a, 12, 1.2, 0.05, ON); return; }
     const next = seeded("suizas");
     [-0.72, 0.02, 0.76].forEach((z, i) => {
@@ -308,7 +309,7 @@ export const DISHES = {
       const p = curve.attributes.position;
       for (let k = 0; k < p.count; k += 1) { const a = Math.atan2(p.getZ(k), p.getX(k)); const s = 1 + 0.05 * Math.sin(a * 9 + i) + 0.04 * Math.sin(a * 5 + i * 2); p.setX(k, p.getX(k) * s * 0.76); p.setZ(k, p.getZ(k) * s * (Math.sin(a) > 0 ? 1.18 : 1)); p.setY(k, p.getY(k) + 0.02 * Math.sin(a * 9 + i) * Math.hypot(p.getX(k), p.getZ(k))); }
       curve.computeVertexNormals();
-      put(shell, curve, solid({ color: 0xeae6ee, tone: 0x8f8a9c, toneFreq: 4.5, toneEdge: [0.45, 0.75], rough: 0.24, wet: 0.7, bump: 0.35, bumpFreq: 8, shine: 1.3, side: DoubleSide }));
+      put(shell, curve, solid({ color: 0xd9d2de, tone: 0x6c6880, toneFreq: 4.5, toneEdge: [0.45, 0.75], rough: 0.24, wet: 0.7, bump: 0.35, bumpFreq: 8, shine: 1.3, side: DoubleSide }));
       if (i >= full) return;
       put(shell, rough(new SphereGeometry(0.36, 36, 22), 0.03, 7, i + 1), solid({ color: 0xe6d8c2, tone: 0xa89c90, toneFreq: 4, rough: 0.1, wet: 1, glowThrough: 0.25, shine: 1.4 }), { at: [0, 0.02, 0.05], scale: [0.78, 0.3, 1.08] });
       put(shell, rough(new SphereGeometry(0.2, 24, 16), 0.02, 9, i), solid({ color: 0xf6ecdc, rough: 0.1, wet: 1, glowThrough: 0.35 }), { at: [0.02, 0.09, -0.06], scale: [0.9, 0.42, 1] });

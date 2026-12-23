@@ -233,6 +233,7 @@ function rafters(half, y) {
   }
   p.box(half[0] * 6, 0.4, half[1] * 8, { at: [0, y + 6, 0], color: 0x0d0914, mat: "matte", bevel: 0 });
   place(group, p);
+  group.traverse((node) => { node.castShadow = false; });
   return group;
 }
 
@@ -285,7 +286,7 @@ function gridiron({ names, colors, crests }) {
   lamps(c, w, d, 0.5);
 
   const group = new Group();
-  group.add(floorOf(c, w, d), surround(0x1b2a22));
+  group.add(floorOf(c, w, d), surround(0x1c3f26));
   const p = builder("posts");
   for (const s of [-1, 1]) {
     const x = s * 50.2;
@@ -348,7 +349,7 @@ function court({ names, colors, crests }) {
   lamps(c, w, d, 0.62, 0.36);
 
   const group = new Group();
-  group.add(floorOf(c, w, d, { roughness: 0.3, env: 0.75 }), surround(0x120c1a));
+  group.add(floorOf(c, w, d, { roughness: 0.34, env: 0.4 }), surround(0x120c1a));
   const p = builder("hoops");
   const nets = [];
   for (const s of [-1, 1]) {
@@ -414,7 +415,8 @@ function rink({ colors, crests }) {
   lamps(c, 100, 45, 0.3, 0.4);
   c.restore();
   const group = new Group();
-  const floor = floorOf(c, w, d, { roughness: 0.2, env: 0.55 });
+  const floor = floorOf(c, w, d, { roughness: 0.34, env: 0.22 });
+  floor.material.color.setRGB(0.68, 0.75, 0.82);
   group.add(floor, surround(0x120c1a));
 
   // The boards with their kick plate and rail, and the glass on top.
@@ -432,17 +434,16 @@ function rink({ colors, crests }) {
   const rail = (out, y, tube, color, mat = "gloss") => wall.tube(loop(out).map(([x, z]) => [x, y, z]), tube, { closed: true, steps: 220, seg: 6, color, mat, tension: 0.4 });
   rail(0.3, 2.9, 0.22, hexOf(colors[0][0]));
   rail(0.1, 0.25, 0.3, 0xe9c23c);
-  rail(0.3, 6.6, 0.05, 0xdfe8ee, "metal");
   place(group, wall);
   for (const s of [-1, 1]) goal(group, s * 41.5, s, { z: 3, h: 3.2, deep: 3, color: 0xd6283a, tube: 0.2, cells: 14 });
   const lampPlaces = builder("goal-lamps");
   for (const s of [-1, 1]) { lampPlaces.cyl(0.3, 0.3, 2, { at: [s * 51.6, 7.4, 0], color: 0x3a3048 }); lampPlaces.sphere(0.7, { at: [s * 51.6, 8.8, 0], color: 0x9a1524, mat: "gloss", seg: 12 }); }
   place(group, lampPlaces);
   group.add(rafters([50, 24], 48), banners(colors, crests, 14, -42, 40, 9));
-  return { group, wall: loop };
+  return { group };
 }
 
-function pitch({ colors, crests }) {
+function pitch({ colors }) {
   const [w, d] = [132, 68];
   const c = board(w, d, 2048);
   grass(c, { x: -w / 2, z: -d / 2, w, d, bands: 26, light: "#55a149", dark: "#438c3d", seed: 6 });
@@ -462,14 +463,13 @@ function pitch({ colors, crests }) {
   grain(c, 0.12, 13);
   lamps(c, w, d, 0.46);
   const group = new Group();
-  group.add(floorOf(c, w, d), surround(0x1b2a22));
+  group.add(floorOf(c, w, d), surround(0x2f6a2c));
   for (const s of [-1, 1]) goal(group, s * 47.5, s, { z: 5.5, h: 4.7, deep: 3.4, color: 0xf8f6f0, tube: 0.18, cells: 18 });
   const p = builder("pitchside");
   for (const x of [-47.5, 47.5]) for (const z of [-20.5, 20.5]) { p.cyl(0.05, 0.05, 2.6, { at: [x, 1.3, z], color: 0xf4f0e8, seg: 6 }); p.box(0.9, 0.62, 0.05, { at: [x + 0.45, 2.3, z], color: 0xff6a3c, bevel: 0 }); }
   for (const s of [-1, 1]) dugout(p, s * 11, -26.2, 9, hexOf(colors[s < 0 ? 1 : 0][0]), 1.9);
   lens(p, 0, -24.6, 2, 0); lens(p, -30, -24.6, 2, 0.3); lens(p, 30, -24.6, 2, -0.3);
   place(group, p);
-  void crests;
   return { group };
 }
 
@@ -561,11 +561,112 @@ function diamond({ colors, crests }) {
   }
   for (const s of [-1, 1]) {
     p.cyl(0.2, 0.24, 20, { at: [s * 44.6, 10, -35.2], color: 0xf4c832, mat: "gloss", seg: 8 });
-    dugout(p, s * 27, 19, 12, hexOf(colors[s < 0 ? 1 : 0][0]), 1.9);
+    dugout(p, s * 35, 3, 12, hexOf(colors[s < 0 ? 1 : 0][0]), 1.9);
   }
   place(group, p);
-  // The boards on the wall.
-  return { group, wall: WALL };
+  return { group };
+}
+
+/* ── The golf green ─────────────────────────────────────────────────────── */
+
+/**
+ * The last green of a course by the Strip, in metres, with the hole at the
+ * origin. The gallery stands on a bank behind it.
+ * @returns {{ group: Group, seats: object[], flag: Mesh }}
+ */
+export function links() {
+  const [w, d] = [120, 96];
+  const c = board(w, d, 2048, -6);
+  grass(c, { x: -w / 2, z: -54, w, d, bands: 1, light: "#3c7a34", dark: "#3c7a34", seed: 12 });
+  const rng = seeded(8);
+  for (let i = 0; i < 900; i += 1) { c.fillStyle = `rgba(${rng() < 0.5 ? "24,58,22" : "120,150,62"},${0.05 + rng() * 0.1})`; c.beginPath(); c.ellipse((rng() - 0.5) * w, -6 + (rng() - 0.5) * d, 0.4 + rng() * 2, 0.3 + rng(), rng() * 3, 0, 7); c.fill(); }
+  const blob = (x, z, rx, rz, color, wobble = 0.12, seed = 1) => {
+    c.fillStyle = color; c.beginPath();
+    for (let i = 0; i <= 60; i += 1) { const a = (i / 60) * PI * 2; const k = 1 + wobble * Math.sin(a * 3 + seed) + wobble * 0.5 * Math.sin(a * 5 + seed * 2); c.lineTo(x + Math.cos(a) * rx * k, z + Math.sin(a) * rz * k); }
+    c.fill();
+  };
+  // The fairway comes in from the near side; then the fringe, and the green cut in two directions.
+  blob(8, 34, 19, 30, "#4d933f", 0.08, 2);
+  blob(0, -1, 17.4, 13.4, "#4a913d", 0.07, 4);
+  c.save();
+  blob(0, -1, 15.6, 11.8, "#66b150", 0.07, 4);
+  c.clip();
+  c.rotate(0.5);
+  for (let i = -20; i < 20; i += 2) { c.fillStyle = "rgba(255,255,190,.085)"; c.fillRect(i * 1.3, -40, 1.3, 80); }
+  c.restore();
+  for (const [x, z, rx, rz, seed] of [[-20.5, 3, 4.8, 3.2, 1], [-15, -13, 5, 2.4, 3], [19.6, -8, 3.6, 4.4, 5]]) { blob(x, z + 0.25, rx + 0.5, rz + 0.45, "#2c5f29", 0.14, seed); blob(x, z, rx, rz, "#ecd9a6", 0.14, seed); blob(x + 0.3, z + 0.5, rx * 0.75, rz * 0.6, "rgba(255,246,216,.55)", 0.14, seed); }
+  c.fillStyle = "#0a0c08"; c.beginPath(); c.arc(0, 0, 0.13, 0, 7); c.fill();
+  circle(c, 0, 0, 0.14, 0.025, "#f4f4ea");
+  grain(c, 0.1, 27);
+  const group = new Group();
+  const lawn = surround(0x35692e, 520);
+  const turf = floorOf(c, w, d, { cz: -6, env: 0.25 });
+  turf.material.color.setScalar(0.8);
+  group.add(turf, lawn);
+
+  // Water down the right, with the evening in it.
+  const pond = new Mesh(new PlaneGeometry(1, 1), new MeshStandardMaterial({ color: 0x3f6f96, roughness: 0.12, metalness: 0.35, envMapIntensity: 1.5 }));
+  const ring = []; const face = [];
+  for (let i = 0; i <= 48; i += 1) { const a = (i / 48) * PI * 2; const k = 1 + 0.13 * Math.sin(a * 3 + 1) + 0.06 * Math.sin(a * 5); ring.push(39 + Math.cos(a) * 14 * k, 0.03, 4 - Math.sin(a) * 17 * k); if (i < 48) face.push(49, i, i + 1); }
+  ring.push(39, 0.03, 4);
+  const shape = new BufferGeometry();
+  shape.setAttribute("position", new BufferAttribute(new Float32Array(ring), 3));
+  shape.setIndex(face);
+  shape.computeVertexNormals();
+  pond.geometry.dispose();
+  pond.geometry = shape;
+  group.add(pond);
+
+  // The bank and everyone on it.
+  const seats = [];
+  const [inner, depth, rows] = [20.5, 11, 6];
+  const pos = []; const col = []; const index = [];
+  const steps = 70;
+  const [from, to] = [PI * 1.06, PI * 1.94];
+  for (let i = 0; i <= steps; i += 1) {
+    const a = from + ((to - from) * i) / steps;
+    const end = Math.min(1, Math.min(i, steps - i) / 9);
+    for (let k = 0; k <= 8; k += 1) {
+      const t = k / 8;
+      const out = inner - 2 + t * (depth + 12);
+      const y = -0.06 + end * 3.3 * Math.sin(Math.min(1, t * 1.35) * PI * 0.5) * (t > 0.8 ? 1 - (t - 0.8) * 4 : 1);
+      pos.push(Math.cos(a) * out, y, Math.sin(a) * out * 0.92 - 2);
+      const v = 0.8 + 0.2 * Math.sin(i * 1.7 + k * 2.3);
+      col.push(0.07 * v, 0.2 * v, 0.055 * v);
+      if (i < steps && k < 8) { const q = i * 9 + k; index.push(q, q + 1, q + 9, q + 9, q + 1, q + 10); }
+    }
+  }
+  const bank = new BufferGeometry();
+  bank.setAttribute("position", new BufferAttribute(new Float32Array(pos), 3));
+  bank.setAttribute("color", new BufferAttribute(new Float32Array(col), 3));
+  bank.setIndex(index);
+  bank.computeVertexNormals();
+  const hill = new Mesh(bank, new MeshStandardMaterial({ vertexColors: true, roughness: 1, envMapIntensity: 0.4, side: DoubleSide }));
+  hill.receiveShadow = true;
+  group.add(hill);
+  for (let row = 0; row < rows; row += 1) {
+    const out = inner + row * 1.5;
+    const t = (out - inner + 2) / (depth + 12);
+    const n = Math.floor(((to - from) * out) / 0.98);
+    for (let i = 3; i < n - 3; i += 1) {
+      if (rng() < 0.12) continue;
+      const a = from + ((to - from) * (i + (row % 2) * 0.5 + (rng() - 0.5) * 0.3)) / n;
+      const end = Math.min(1, (Math.min(i, n - i) / n) * (steps / 9));
+      seats.push({ x: Math.cos(a) * out, y: end * 3.3 * Math.sin(Math.min(1, t * 1.35) * PI * 0.5) - 0.5, z: Math.sin(a) * out * 0.92 - 2, light: 0.92 + rng() * 0.2, side: -1, u: i / n });
+    }
+  }
+  const p = builder("links");
+  // The rope, the flag, a leaderboard and the bags.
+  const rope = [];
+  for (let i = 0; i <= 26; i += 1) { const a = from + ((to - from) * i) / 26; const [x, z] = [Math.cos(a) * (inner - 1.3), Math.sin(a) * (inner - 1.3) * 0.92 - 2]; rope.push([x, 0.92, z]); p.cyl(0.03, 0.03, 1, { at: [x, 0.5, z], color: 0xf4efe2, seg: 6 }); }
+  p.tube(rope, 0.022, { steps: 90, seg: 5, color: 0xf6e7bd });
+  p.cyl(0.016, 0.02, 2.5, { at: [0, 1.25, 0], color: 0xf8f3e6, mat: "gloss", seg: 8 });
+  place(group, p);
+  const flag = new Mesh(new PlaneGeometry(0.72, 0.46, 8, 1).translate(0.36, 0, 0), new MeshStandardMaterial({ color: 0xe23b3b, roughness: 0.8, side: DoubleSide }));
+  flag.position.set(0, 2.24, 0);
+  flag.castShadow = true;
+  group.add(flag);
+  return { group, seats, flag };
 }
 
 const hexOf = (color) => parseInt(color.slice(1), 16);
@@ -587,26 +688,26 @@ export const PLACES = {
     masts: [[-78, -62], [78, -62]], mastHeight: 62, board: { x: 0, y: 40, z: -86, w: 46 }, palms: [],
   },
   court: {
-    build: court, tall: 7.2, indoor: true, seat: 3.6, full: 0.96, span: [0.17, 0.83], sideAt: () => 0, light: 0.62,
+    build: court, tall: 7.2, indoor: true, seat: 3.6, full: 0.96, span: [0.17, 0.83], sideAt: () => 0, light: 0.8,
     edge: { hx: 66, hz: 33, corner: 8 }, boards: { out: -0.8, y: 0.05, height: 2.8 },
     tiers: [{ out: 0, y: 3.4, rows: 9, deep: 4.2, rise: 2.5 }, { out: 43, y: 32, rows: 6, deep: 4.2, rise: 3.2, wall: 7 }], ribbon: { out: 42.6, y: 27.4, height: 3 },
     fov: 27, camera: (f) => ({ eye: [f.x * 0.8, 23, 66], look: [f.x * 0.98, 5.2, -1] }), reach: 28, opening: { eye: [-58, 40, 58], look: [4, 6, -8] }, cube: { y: 38, w: 22 },
   },
   rink: {
-    build: rink, tall: 4.6, indoor: true, seat: 2.5, full: 0.96, span: [0.17, 0.83], sideAt: () => 0, light: 0.6,
+    build: rink, tall: 4.6, indoor: true, seat: 2.5, full: 0.96, span: [0.17, 0.83], sideAt: () => 0, light: 0.85,
     edge: { hx: 52, hz: 24.5, corner: 15 }, boards: { out: -1.6, y: 0.5, height: 2.3, white: true }, glass: true,
-    tiers: [{ out: 1, y: 4, rows: 12, deep: 3, rise: 1.85 }, { out: 41, y: 31, rows: 7, deep: 3, rise: 2.4, wall: 6 }], ribbon: { out: 40.7, y: 27, height: 2.6 },
-    fov: 25, camera: (f) => ({ eye: [f.x * 0.9, 25, 52], look: [f.x, 0.4, 0.8 + f.z * 0.25] }), reach: 29, opening: { eye: [-56, 38, 50], look: [4, 0, -6] }, cube: { y: 36, w: 20 },
+    tiers: [{ out: 0.4, y: 3.1, rows: 12, deep: 3, rise: 1.85 }, { out: 41, y: 31, rows: 7, deep: 3, rise: 2.4, wall: 6 }], ribbon: { out: 40.7, y: 27, height: 2.6 },
+    fov: 25, camera: (f) => ({ eye: [f.x * 0.88, 20, 53], look: [f.x, 1.8, f.z * 0.25] }), reach: 29, opening: { eye: [-56, 38, 50], look: [4, 0, -6] }, cube: { y: 36, w: 20 },
   },
   pitch: {
     build: pitch, tall: 3.7, indoor: false, seat: 2, full: 0.94, span: [0.16, 0.84], sideAt: bySide,
     edge: { hx: 63, hz: 32, corner: 9 }, boards: { out: -3.4, y: 0.05, height: 1.9 },
     tiers: [{ out: 0, y: 2.6, rows: 17, deep: 2.5, rise: 1.4 }], roof: { out: 6, y: 34, deep: 42 },
-    fov: 26, camera: (f) => ({ eye: [f.x * 0.9, 21, 50], look: [f.x, 0.4, 0.6 + f.z * 0.3] }), reach: 31, opening: { eye: [-70, 40, 58], look: [4, 0, -10] },
+    fov: 26, camera: (f) => ({ eye: [f.x * 0.9, 15.5, 51], look: [f.x, 2.3, f.z * 0.3] }), reach: 31, opening: { eye: [-70, 40, 58], look: [4, 0, -10] },
     masts: [[-92, -64], [92, -64]], mastHeight: 48, board: { x: 0, y: 31, z: -66, w: 34 },
   },
   tennis: {
-    build: tennis, tall: 6.2, indoor: false, seat: 3.2, full: 0.95, span: [0.05, 0.7], sideAt: () => -1,
+    build: tennis, tall: 6.2, indoor: false, seat: 3.2, full: 0.95, span: [-0.14, 0.69], sideAt: () => -1,
     edge: { hx: 73, hz: 38, corner: 10 }, boards: { out: -0.9, y: 0.05, height: 3.4, deep: true },
     tiers: [{ out: 0, y: 4.6, rows: 10, deep: 3.6, rise: 2.3 }],
     fov: 27, camera: (f) => ({ eye: [94, 33, f.z * 0.12], look: [1, 0, f.z * 0.18] }), reach: 1, opening: { eye: [70, 60, 74], look: [-8, 0, -8] },
@@ -616,7 +717,7 @@ export const PLACES = {
     build: diamond, tall: 4, indoor: false, seat: 2.1, full: 0.93, span: [0.24, 0.76], sideAt: bySide, place: deepen,
     edge: { hx: 53, hz: 53, corner: 52.9 }, shift: -14, boards: null,
     tiers: [{ out: 0, y: 5.4, rows: 9, deep: 2.6, rise: 1.5 }],
-    fov: 30, camera: (f) => ({ eye: [f.x * 0.3, 14.5, 47], look: [f.x * 0.45, 3.4, 0 + Math.min(0, f.z) * 0.3] }), reach: 40, opening: { eye: [-50, 34, 44], look: [6, 4, -20] },
+    fov: 30, camera: (f) => ({ eye: [f.x * 0.3, 15, 51], look: [f.x * 0.45, 5.4, Math.min(0, f.z) * 0.3] }), reach: 40, opening: { eye: [-50, 34, 44], look: [6, 4, -20] },
     masts: [[-66, -62], [66, -62]], mastHeight: 46, board: { x: 0, y: 26, z: -96, w: 44 }, palms: [[-80, -40, 6], [-86, -28, 7], [80, -40, 6], [86, -28, 7]],
   },
 };

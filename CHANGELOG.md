@@ -26,6 +26,8 @@ The resort rebuilt. The walk is now a 3D place, the casino has a new look and fu
 - **Spa treatments**, and chips from the resort for exploring a quarter, half, three quarters and all of it
 - **Four story quests** for the walk (14 in all) and a resort map you can travel from
 - **36 achievements**, gamepad support, and an options menu for speed, sound, motion, text size, felt colour, hints, odds and graphics
+- **A line on your return** when the page closed in the middle of a hand, throw or spin: what happened, and the amount
+- **Touch instructions** in place of keys on phones and tablets
 - **Synthesised sound** for the whole resort: table and machine effects, room ambience and a small lounge band
 - **Tests**: engine checks for every odds report, a reachability check for every room, and browser suites for the resort, lottery, trading and sports screens
 

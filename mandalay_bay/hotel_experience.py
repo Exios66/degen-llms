@@ -67,7 +67,7 @@ def run_hotel_lobby(session: PlayerSession, ui: TerminalUI) -> None:
         grant_room_key_if_reservation_ready(session)
         options = [
             "Front Desk: Clerk Carmen",
-            "Guest Directory: lobby guest book",
+            "Guest book: sign it in the lobby",
         ]
         if can_access_hotel_room(session) and not hotel.reached_room:
             options.append("Find my room (hallway)")
@@ -83,7 +83,7 @@ def run_hotel_lobby(session: PlayerSession, ui: TerminalUI) -> None:
         label = options[choice - 1]
         if label.startswith("Front Desk"):
             run_front_desk(session, ui)
-        elif label.startswith("Guest Directory"):
+        elif label.startswith("Guest book"):
             run_guest_directory(session, ui)
         elif label.startswith("Find my room"):
             run_hallway(session, ui)
@@ -144,7 +144,7 @@ def run_front_desk(session: PlayerSession, ui: TerminalUI) -> None:
                 "Late checkout (+2 hours)",
                 "Express checkout (Pearl+)",
                 "Standard checkout",
-                "Guest Directory: sign the lobby book",
+                "Guest book: sign it in the lobby",
                 "Resort dining: restaurants & capacity challenge",
             ]
         )
@@ -206,7 +206,7 @@ def run_front_desk(session: PlayerSession, ui: TerminalUI) -> None:
         elif label.startswith("Standard checkout"):
             res = checkout_stay(session)
             ui.success(res.message) if res.ok else ui.error(res.message)
-        elif label.startswith("Guest Directory"):
+        elif label.startswith("Guest book"):
             run_guest_directory(session, ui)
         elif label.startswith("Resort dining"):
             from mandalay_bay.dining_experience import run_dining_lobby

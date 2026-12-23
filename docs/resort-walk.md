@@ -123,7 +123,7 @@ Every game and service opens the same screen the casino uses, with the same rule
 
 Two games exist only here:
 
-- **House of Blues.** Play the drums for one song. Kick, snare and hat sit on keys 1, 2 and 3, or on three touch pads. There are three songs and three levels. Finish the set with the crowd still there for a 30 chip tip, up to three times a resort day. There is no stake.
+- **House of Blues.** Play the drums for one song. Kick, snare and hat sit on keys 1, 2 and 3, or you tap the three lanes on a touch screen. There are three songs and three levels. Finish the set with the crowd still there for a 30 chip tip, up to three times a resort day. There is no stake.
 - **Strip Drive.** A night drive past five landmarks, against the clock. Take the limo on the Las Vegas Boulevard sidewalk, or the machine in the valet garage. Each landmark adds time and 4 chips to the fare. Near misses and chips on the road add a little more, up to 30 chips. The fifth dent ends the ride, and you are paid for the landmarks only. You can be paid for three fares a resort day.
 
 [Strip Ride](strip-ride.md), the limo to other resorts, runs from the casino.

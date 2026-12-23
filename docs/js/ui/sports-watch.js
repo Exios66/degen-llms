@@ -15,7 +15,7 @@ import { celebrate, winSize } from "./table-kit.js";
 import { toast } from "./dialogs.js";
 
 /** Roughly how long each kind of event lasts at normal speed, and how long a big moment holds. */
-const LENGTH = { game: 27000, golf: 24000, bracket: 12000, fight: 48000 };
+const LENGTH = { game: 27000, golf: 36000, bracket: 12000, fight: 48000 };
 /** Games of a few long turns need room for each one to be played out. */
 const LONG_TURNS = { NFL: 44000, NCAAF: 44000, MLB: 34000, Tennis: 34000 };
 const HOLD = 650;

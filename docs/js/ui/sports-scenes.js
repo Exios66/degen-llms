@@ -56,21 +56,42 @@ function pitchScene(event, live) {
   };
 }
 
+/** The leaderboard, under the golfer being followed or over a drawing of the green. */
 function golfScene(event, live, catalog) {
   const board = el("ol", { className: "leaders" });
-  const node = el("div", { className: "pitch pitch--listed" }, [art("pitch__ground", surfaceSvg(event)), board]);
+  const drawn = () => art("pitch__ground", surfaceSvg(event));
+  const { frames, focus } = live;
+  let green = null;
+  let closed = false;
+  let latest = null;
+
+  function act() {
+    if (!green || !latest) return;
+    const i = frames.indexOf(latest.frame);
+    if (latest.frame.done) { green.finish(focus === event.winner); return; }
+    const next = frames[i + 1];
+    if (!next.done) green.play(i, next.totals[focus] - latest.frame.totals[focus], latest.seconds);
+  }
+  const view3d = webglAvailable() ? el("div", { className: "pitch pitch--live" }) : null;
+  if (view3d) {
+    import("./sports-green.js").then(({ createGreen }) => { if (!closed) { green = createGreen(view3d, focus); act(); } })
+      .catch((error) => { console.warn("The green could not be drawn in 3D.", error); if (!closed) view3d.replaceChildren(drawn()); });
+  }
+  const node = view3d ? el("div", { className: "golf", style: `--rows:${Math.ceil(event.field.length / 2)}` }, [view3d, board]) : el("div", { className: "pitch pitch--listed" }, [drawn(), board]);
   return {
     node,
-    show(frame, view) {
+    show(frame, view, speed, seconds) {
+      latest = { frame, seconds };
+      act();
       const order = [...event.field].sort((a, b) => (frame.done ? Number(b === event.winner) - Number(a === event.winner) : 0) || frame.totals[a] - frame.totals[b]);
-      board.replaceChildren(...order.map((name) => el("li", { className: name === live.focus ? "is-followed" : "" }, [
+      board.replaceChildren(...order.map((name) => el("li", { className: name === focus ? "is-followed" : "" }, [
         el("span", { className: "leaders__place", textContent: String(1 + order.filter((other) => frame.totals[other] < frame.totals[name]).length) }),
         art("crest", badgeSvg("Golf", name)), el("strong", { textContent: shortName(catalog, "Golf", name) }),
         el("span", { className: "leaders__chance", textContent: percent(view.chances[name] ?? 0) }),
         el("span", { className: "leaders__score", textContent: onPar(frame.totals[name]) }),
       ])));
     },
-    dispose() {},
+    dispose() { closed = true; green?.dispose(); },
   };
 }
 

@@ -235,7 +235,6 @@ export function photograph(build, view, { passes = 72, scale = 1 } = {}) {
     // A material only answers to its own strength of reflection when the room is its own map.
     if (node.material.isMeshPhysicalMaterial) node.material.envMap = environment;
   });
-  const table = new Scene();
   const lamp = new DirectionalLight(0xffffff, 1);
   lamp.castShadow = true;
   lamp.shadow.mapSize.set(2048, 2048);
@@ -287,7 +286,6 @@ export function photograph(build, view, { passes = 72, scale = 1 } = {}) {
   const [rgb, dark] = [read(picture), read(shade)];
   renderer.setRenderTarget(null);
   for (const rt of [shot, picture, shade]) rt.dispose();
-  table.clear();
 
   const canvas = Object.assign(document.createElement("canvas"), { width: W, height: H });
   const ctx = canvas.getContext("2d");

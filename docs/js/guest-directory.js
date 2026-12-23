@@ -21,7 +21,7 @@ export async function loadGuestRegistry() {
     if (res.ok) {
       const data = await res.json();
       cachedRegistry = {
-        title: data.title ?? "Mandalay Bay Guest Directory",
+        title: data.title ?? "Mandalay Bay guest book",
         subtitle: data.subtitle ?? "",
         guests: Array.isArray(data.guests) ? data.guests.map((g) => ({ ...g, seed: true })) : [],
       };
@@ -30,7 +30,7 @@ export async function loadGuestRegistry() {
   } catch {
     /* fall through */
   }
-  cachedRegistry = { title: "Mandalay Bay Guest Directory", subtitle: "", guests: [] };
+  cachedRegistry = { title: "Mandalay Bay guest book", subtitle: "", guests: [] };
   return cachedRegistry;
 }
 
@@ -96,7 +96,7 @@ export function signGuestDirectory(name, note = "") {
   const noteTrimmed = note.trim().slice(0, 160);
   const stored = loadStoredSignatures();
   if (stored.some((g) => namesMatch(g.name, trimmed))) {
-    return { ok: false, message: `"${trimmed}" has already signed the guest directory.` };
+    return { ok: false, message: `"${trimmed}" has already signed the guest book.` };
   }
   const entry = {
     name: trimmed,

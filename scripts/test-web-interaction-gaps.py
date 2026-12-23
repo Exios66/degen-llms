@@ -18,7 +18,8 @@ Covers confirmed defects (the terminal cases are listed at the bottom):
     game tab's underline must not run under the separator before it;
   * a guest's chips must cross between the casino and the walk in one tab,
     while a plain guest link always starts fresh; and a hand, throw or spin cut
-    off by a reload must be explained, with its amount, on the next visit.
+    off by a reload must be explained, with its amount, on the next visit;
+  * a phone must be told what to tap, never which key to press.
 
 Run with: python3 scripts/test-web-interaction-gaps.py
 """
@@ -325,6 +326,38 @@ def main() -> int:
         walk_ready()
         chips = page.evaluate(balance)
         step("guest-walk-link-starts-fresh", chips != 4321, f"chips={chips}", errors)
+        context.close()
+
+        # ── A phone is told what to tap, not which key to press ──────────────
+        context = browser.new_context(viewport={"width": 390, "height": 844}, has_touch=True, is_mobile=True)
+        page = context.new_page()
+        errors = []
+        page.on("pageerror", lambda e: errors.append(f"pageerror: {e}"))
+        keys_shown = """() => [...document.querySelectorAll('kbd, .menu-btn .num, .key-hint')]
+            .filter((n) => n.checkVisibility()).map((n) => n.textContent)"""
+        for view in ("arcade-menu", "bar-select", "hotel-dining", "pool-complex", "gentlemans-club", "casino-guide", "craps"):
+            page.goto(f"{base}/index.html?guest=1&chips=5000&view={view}", wait_until="load")
+            floor_chips()
+            shown = page.evaluate(keys_shown)
+            step(f"phone-no-keys-{view}", not shown, f"keys on screen: {shown[:6]}", errors)
+        page.goto(f"{base}/index.html?guest=1&chips=5000&view=arcade-menu", wait_until="load")
+        floor_chips()
+        for cabinet in ("strip_cross", "neon_invaders", "high_roller_breakout", "showgirl_beat"):
+            page.locator(f"[data-game={cabinet}]").tap()
+            controls = page.locator(".cab__card .cab__keys").inner_text()
+            step(f"phone-cabinet-{cabinet}", re.search(r"Tap|Drag", controls) is not None and not re.search(r"Space|keys|mouse", controls),
+                 f"controls={controls!r}", errors)
+            page.locator(".cab__leave").tap()
+        page.goto(f"{base}/rpg/index.html?guest=1&archetype=weekend_warrior", wait_until="load")
+        walk_ready()
+        for name, wanted in (("rhythm", "Tap a drum lane"), ("vegas_strip_drive", "Hold to drive")):
+            page.evaluate(f"() => void window.__rpg.encounters.overlays.{name}.open()")
+            card = page.locator(".cab__card").inner_text()
+            step(f"phone-{name}", wanted in card and "1 2 3" not in card and "Up\n" not in card, f"card={card[:200]!r}", errors)
+            page.locator(".cab__leave").tap()
+        page.evaluate("() => window.__rpg.menu.open()")
+        details = page.locator("#menu-overlay .menu-detail").all_inner_texts()
+        step("phone-walk-menu", len(details) > 3 and not {"M", "T", "P"} & set(details), f"details={details}", errors)
         context.close()
 
         # ── A reload in the middle of a bet is explained on the next visit ───

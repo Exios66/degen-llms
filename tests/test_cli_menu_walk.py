@@ -259,7 +259,7 @@ def test_completing_room_vignettes_auto_signs_the_guest_book(capsys) -> None:
     ensure_room_amenities(hotel).unlocked_events = list(ROOM_EVENTS)
     run_room(session, ScriptedUI(["0"]))
     assert has_signed("Vignette Hunter")
-    assert "signed the guest directory" in capsys.readouterr().out
+    assert "signed the guest book" in capsys.readouterr().out
     after = get_resort_completion(session)
     assert after["earned"] == before["earned"] + len(ROOM_EVENTS) + 1
 
@@ -628,12 +628,12 @@ def test_no_save_session_never_writes_the_guest_book_to_home(tmp_path: Path) -> 
     stdin = f"{len(FLOOR_ORDER) + 7}\n{label_index_guest_dir()}\n1\nnote\n0\n0\n{LEAVE_CASINO}\ny\n"
     proc = _run_cli(["--no-save", "--no-intro", "--no-color"], stdin, encoding="utf-8", home=home)
     assert proc.returncode == 0, proc.stderr.decode()
-    assert "signed the guest directory" in proc.stdout.decode()
+    assert "signed the guest book" in proc.stdout.decode()
     assert not list(home.rglob("guest_directory_signatures.json"))
 
 
 def label_index_guest_dir() -> int:
-    return 2  # hotel lobby: 1) Front Desk, 2) Guest Directory
+    return 2  # hotel lobby: 1) Front Desk, 2) Guest book
 
 
 def test_guest_book_lives_beside_a_custom_save_dir(tmp_path: Path) -> None:

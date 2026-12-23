@@ -43,7 +43,7 @@ export class VegasStripDriveOverlay extends OverlayBase {
       pads: PADS,
       quit: "Hand back the keys",
       pauseText: "The meter is off. The road waits for you.",
-      onQuitRun: (runner) => { if (this.running) this._show(runner.game.result(), this._finish({ ...runner.game.result(), cleared: false })); else this._attract(); },
+      onQuitRun: (runner) => { if (this.running) this._show({ ...runner.game.result(), quit: true }, this._finish({ ...runner.game.result(), cleared: false })); else this._attract(); },
     };
   }
 
@@ -99,7 +99,7 @@ export class VegasStripDriveOverlay extends OverlayBase {
     const { detail } = result;
     this._drawRoute(detail.stages);
     const score = el("p", { className: "cab__score", textContent: "0" });
-    const headline = result.cleared ? "Right on time" : detail.wrecked ? "She got out here" : "Out of time";
+    const headline = result.quit ? "You pulled over" : result.cleared ? "Right on time" : detail.wrecked ? "She got out here" : "Out of time";
     const chips = `${paid} chip${paid === 1 ? "" : "s"}`;
     const line = paid
       ? detail.wrecked ? `She pays ${chips} for the landmarks, and no tip.` : `The meter says ${chips}.`

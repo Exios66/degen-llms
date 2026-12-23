@@ -104,3 +104,11 @@
   .game .btn.wd-tool { flex: 1; min-width: 0; min-height: 46px; padding-inline: 0; font-size: 0.7rem; }
   .game .btn.wd-tool kbd { display: none; }
 }
+
+/* A laptop with a short window: the bets, your cards and the result all stay clear of the dock. */
+@media (min-width: 1000px) and (min-height: 501px) and (max-height: 760px) {
+  #app:has(> .game:is(.bj, .hd, .roulette, .craps)) { padding-top: calc(var(--hud-h) + 0.4rem); padding-bottom: 0; }
+  .game:is(.bj, .hd, .roulette, .craps) { gap: 0.4rem; }
+  .game:is(.bj, .hd, .roulette, .craps) .game__top h1 { font-size: 1.4rem; line-height: 1.2; }
+  .game:is(.bj, .hd, .roulette, .craps) .game__top .dim { font-size: 0.84rem; line-height: 1.2; }
+}

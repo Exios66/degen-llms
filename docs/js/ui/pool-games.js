@@ -399,13 +399,15 @@ export function raveGame(host) {
     call.textContent = "Watch";
     const moves = raveSequence(host.session);
     const beat = 620 - ensurePoolComplex(host.session).raveRound * 70;
-    moves.forEach((move, i) => host._later(() => light(move, beat * 0.66), 700 + i * beat));
-    host._later(() => {
+    /* Each move waits for the last one, so a slow machine never runs two flashes of one pad together. */
+    const show = (i) => {
+      if (i < moves.length) { light(moves[i], beat * 0.66); host._later(() => show(i + 1), beat); return; }
       listening = true;
       for (const pad of pads) pad.disabled = false;
       call.textContent = `Your turn, ${moves.length} moves`;
       if (document.activeElement === document.body) pads[0].focus({ preventScroll: true });
-    }, 700 + moves.length * beat);
+    };
+    host._later(() => show(0), 700);
   }
 
   function press(i) {

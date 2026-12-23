@@ -96,7 +96,14 @@ export function toolButton(name, label, key, onclick, attrs = {}) {
 /** The main button of the table, answering to the space bar. */
 export function primaryButton(label, onclick) {
   const text = el("span", { textContent: label });
-  const node = el("button", { type: "button", className: "btn primary big wd-go", onclick }, [text, el("kbd", { textContent: "Space" })]);
+  let pressed = -Infinity;
+  const press = (e) => {
+    // The second half of a double click must not stake another round.
+    if (e.detail > 1 && e.timeStamp - pressed < 350) return;
+    pressed = e.timeStamp;
+    onclick(e);
+  };
+  const node = el("button", { type: "button", className: "btn primary big wd-go", onclick: press }, [text, el("kbd", { textContent: "Space" })]);
   node.setLabel = (next) => { if (text.textContent !== next) text.textContent = next; };
   return node;
 }

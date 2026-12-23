@@ -270,7 +270,7 @@ input[type="range"]::-moz-range-thumb { width: 22px; height: 22px; border: 0; bo
 
 .modal h3 { margin: 1.4rem 0 0.4rem; color: var(--brass-300); }
 .modal .tabs { position: sticky; top: 0; z-index: 2; margin-bottom: 0.8rem; background: #2a1836; }
-@media (max-width: 480px) { .modal .tabs { gap: 0; } .modal .tabs > button { padding-inline: 0.35rem; font-size: 0.86rem; } }
+@media (max-width: 480px) { .modal .tabs { gap: 0; } .modal .tabs > button { padding-inline: 0.35rem; font-size: min(0.86rem, 3.6vw); } }
 .option-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 46%); align-items: center; gap: 1rem; min-height: 52px; padding-block: 0.3rem; }
 .option-row label { font-weight: 550; }
 .option-row label .dim { display: block; font-size: 0.86rem; font-weight: 400; }
@@ -419,8 +419,10 @@ html[data-motion="reduced"] *, html[data-motion="reduced"] *::before, html[data-
 .odds-table__edge { font-weight: 700; }
 @media (max-width: 620px) {
   .odds-table thead { display: none; }
+  .odds-table, .odds-table tbody { display: block; min-width: 0; }
+  .odds-table td:empty { visibility: hidden; }
   .odds-table tr { display: grid; grid-template-columns: 1fr 1fr 1.2fr; gap: 0 0.8rem; padding: 0.6rem 0; border-bottom: 1px solid var(--line); }
-  .odds-table th[scope="row"] { grid-column: 1 / -1; padding: 0.1rem 0; border: 0; }
+  .odds-table th[scope="row"] { grid-column: 1 / -1; padding: 0.1rem 0; border: 0; white-space: normal; }
   .odds-table td, .odds-table td:last-child { min-width: 0; padding: 0.15rem 0; border: 0; text-align: left; white-space: normal; }
   .odds-table td::before { content: attr(data-label); display: block; color: var(--sand); font-size: 0.82rem; font-weight: 400; }
 }

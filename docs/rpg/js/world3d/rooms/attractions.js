@@ -31,7 +31,7 @@ const mandalay_place = {
     { p: "planterTrough", v: { w: 3, d: 0.7 }, at: [9.6, 21.5], r: 90, solid: [3, 0.7] },
     { p: "planterTrough", v: { w: 3, d: 0.7 }, at: [20.4, 21.5], r: 90, solid: [3, 0.7] },
     { p: "giantBag", at: [22.9, 23.2], solid: [2, 1.6], use: { prompt: "Take a photo", say: ["You pose with the bag. It holds more than your bankroll.", "Eleven people have fallen off this. Twelve, counting the photographer."] } },
-    ...[20.8, 22.2, 23.6].map((z) => ({ p: "massageChair", at: [27.2, z], r: -90, solid: [0.9, 1.2], use: { prompt: "Sit down", say: ["One dollar a minute. It finds the knot, then your wallet.", "The chair says to relax. The chair has a tip screen."] } })),
+    ...[20.1, 21.5, 22.9].map((z) => ({ p: "massageChair", at: [27.2, z], r: -90, solid: [0.9, 1.2], use: { prompt: "Sit down", say: ["One dollar a minute. It finds the knot, then your wallet.", "The chair says to relax. The chair has a tip screen."] } })),
     ...["cross", "invaders", "beat"].map((game, i) => ({ p: "arcadeUpright", v: { game }, at: [27.15, 24.85 + i * 1.05], r: -90, solid: [1, 0.9], use: { prompt: "Play the arcade", encounter: "arcade" } })),
     { p: "kiosk", v: { title: "DIRECTORY", c: 0xc9607e, line: "You are here" }, at: [18.4, 24.4], solid: [0.8, 0.7], use: { prompt: "Read directory", say: ["You are here. The exit is past the shops. All of them.", "Sky Bridge: north door. Lottery: west. Bag check: east."] } },
     { p: "planterTrough", v: { w: 2.4, d: 0.7 }, at: [10.8, 27.3], solid: [2.4, 0.7] },
@@ -45,7 +45,7 @@ const mandalay_place = {
     { at: [12.4, 13], r: -90, pose: "sit", y: 0.02 }, { at: [18.6, 14.1], r: 90, pose: "sit", y: 0.02 },
     { at: [15.6, 16.8], r: 180 }, { at: [6.18, 21.8], r: -90, pose: "sit" }, { at: [7.4, 24.4], r: 180, pose: "drink" },
     { at: [3, 8.3], r: 0, theme: "pool" }, { at: [24.9, 19.3], r: 180, theme: "strip" }, { at: [5.4, 19.4], r: 180, theme: "strip" },
-    { at: [27, 22.2], r: -90, pose: "sit" }, { at: [22.4, 25], r: 180, pose: "wave", theme: "strip" },
+    { at: [27, 21.5], r: -90, pose: "sit" }, { at: [22.4, 25], r: 180, pose: "wave", theme: "strip" },
   ]),
 };
 
@@ -55,7 +55,7 @@ const view = (kind, x, z, extra = {}) => ({ p: "skyline", v: { kind }, at: [x, z
 
 const sky_bridge = {
   theme: {
-    base: "night", wallHeight: -0.45, cap: 0x120a20, doorFrames: false, door: 0xffc27a, trim: 0xc8923e, reflections: 0.8, lamps: 0.75,
+    base: "night", hours: false, wallHeight: -0.45, cap: 0x120a20, doorFrames: false, door: 0xffc27a, trim: 0xc8923e, reflections: 0.8, lamps: 0.75,
     patches: [{ floor: "blackMarble", x: 13, y: 2, w: 4, h: 26 }, { floor: "border", x: 11, y: 2, w: 1, h: 26 }, { floor: "border", x: 18, y: 2, w: 1, h: 26 }],
     key: { color: 0xffd2a4, intensity: 1.5, dir: [-0.5, 1, 0.5] }, ambient: { sky: 0xb8a8f0, ground: 0x6a4450, intensity: 0.95 },
     cam: { pitch: 48, dist: 16, fov: 36 },

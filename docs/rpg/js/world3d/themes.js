@@ -104,3 +104,55 @@ export function resolveTheme(theme = {}, wing = "Casino") {
   out.patches = theme.patches ?? base.patches;
   return out;
 }
+
+/**
+ * The open air at each part of the resort day, by world-cycle phase id. A
+ * room's own theme is its neon dusk; the other hours pull it toward these by
+ * `mix`, so every place keeps some of its own colour.
+ */
+const HOURS = {
+  0: {
+    mix: 0.75, lamps: 0.7, glow: 0.8, shine: 1.1, bloom: 1.3, sky: { top: 0x6a86d8, mid: 0xf6b09a, low: 0xffdca4, stars: 0.12 }, ground: 0x6a5a58, fog: 0xe6b4a4,
+    key: { color: 0xffc890, intensity: 2.7 }, ambient: { sky: 0xb4c4ff, ground: 0xa87468, intensity: 1.55 },
+  },
+  1: {
+    mix: 0.96, lamps: 0.12, glow: 0.42, shine: 1.1, bloom: 3, sky: { top: 0x1f6fd6, mid: 0x7cc0f2, low: 0xd4ecfa, stars: 0 }, ground: 0x9a8a74, fog: 0xb4d8ee,
+    key: { color: 0xfff0d0, intensity: 3.3 }, ambient: { sky: 0xc4e0ff, ground: 0xb89a78, intensity: 1.6 },
+  },
+  3: {
+    mix: 0.85, lamps: 1.25, glow: 1.05, shine: 0.45, sky: { top: 0x040716, mid: 0x12133a, low: 0x3c1c4c, stars: 1 }, ground: 0x0e0a16, fog: 0x1a1230,
+    key: { color: 0x8ea2ff, intensity: 0.7 }, ambient: { sky: 0x4c58c0, ground: 0x241a34, intensity: 0.6 },
+  },
+};
+
+/** Brightness above which light spills; sunlit stone must stay under it. */
+const BLOOM = 0.92;
+
+const mixHex = (a, b, k) => [16, 8, 0].reduce((out, shift) => {
+  const from = (a >> shift) & 255;
+  return out | (Math.round(from + (((b >> shift) & 255) - from) * k) << shift);
+}, 0);
+
+/**
+ * How a room is lit at one part of the day. Indoors it never changes, and a
+ * theme with `hours: false` (the moonlight rave, the tinted bridge) is always at its own hour.
+ */
+export function lightAt(theme, phase) {
+  const { sky, fog, key, ambient, ground, lamps } = theme;
+  const now = { sky: { stars: 0, ...sky }, fog: fog.color, key, ambient, ground, lamps, glow: 1, shine: theme.reflections, bloom: BLOOM };
+  const hour = theme.outdoor && theme.hours !== false ? HOURS[phase] : null;
+  if (!hour) return now;
+  const k = hour.mix;
+  const num = (a, b) => a + (b - a) * k;
+  return {
+    sky: { top: mixHex(sky.top, hour.sky.top, k), mid: mixHex(sky.mid, hour.sky.mid, k), low: mixHex(sky.low, hour.sky.low, k), stars: num(sky.stars ?? 0, hour.sky.stars) },
+    fog: mixHex(fog.color, hour.fog, k),
+    key: { ...key, color: mixHex(key.color, hour.key.color, k), intensity: num(key.intensity, hour.key.intensity) },
+    ambient: {
+      sky: mixHex(ambient.sky, hour.ambient.sky, k), ground: mixHex(ambient.ground, hour.ambient.ground, k),
+      intensity: num(ambient.intensity, hour.ambient.intensity),
+    },
+    ground: mixHex(ground, hour.ground, k),
+    lamps: lamps * hour.lamps, glow: hour.glow, shine: theme.reflections * hour.shine, bloom: hour.bloom ?? BLOOM,
+  };
+}

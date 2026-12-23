@@ -45,12 +45,13 @@ function shape(tag, attrs) {
 }
 
 /**
- * Balance after each entry, oldest to newest.
- * @param {{ value: number, at: string, text: string }[]} entries
+ * The balance before the first entry, then after each one, oldest to newest.
+ * @param {{ value: number, amount: number, at: string, text: string }[]} entries
  */
 export function balanceChart(entries, { title }) {
-  const points = thin(entries);
-  if (points.length < 2) return el("p", { className: "chart-empty dim", textContent: "The chart starts after a couple of entries." });
+  if (!entries.length) return el("p", { className: "chart-empty dim", textContent: "The chart starts with your first entry." });
+  const [first] = entries;
+  const points = thin([{ value: first.value - first.amount, at: first.at, text: "Opening balance" }, ...entries]);
   const top = niceTop(Math.max(...points.map((p) => p.value)));
   const x = (i) => (i / (points.length - 1)) * 100;
   const y = (value) => 100 - (value / top) * 100;

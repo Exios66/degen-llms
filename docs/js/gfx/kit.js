@@ -71,6 +71,8 @@ export const SHARED = {
   /** 0 disables the see-through cut around the player (title scene, renders). */
   uCut: { value: 0 },
   uWind: { value: 1 },
+  /** How brightly lamps, neon and lit windows read: 1 after dark, less in full sun. */
+  uGlow: { value: 1 },
 };
 
 /**
@@ -84,6 +86,7 @@ function withCutaway(material, { wind = false, surf = false, cut = true } = {}) 
     shader.uniforms.uFocus = SHARED.uFocus;
     shader.uniforms.uCut = SHARED.uCut;
     shader.uniforms.uWind = SHARED.uWind;
+    shader.uniforms.uGlow = SHARED.uGlow;
     shader.vertexShader = shader.vertexShader
       .replace("#include <common>", `#include <common>
         varying vec3 vCutWorld; uniform float uTime; uniform float uWind;
@@ -108,7 +111,7 @@ function withCutaway(material, { wind = false, surf = false, cut = true } = {}) 
         vCutWorld = (modelMatrix * cutPos).xyz;`);
     shader.fragmentShader = shader.fragmentShader
       .replace("#include <common>", `#include <common>
-        varying vec3 vCutWorld; uniform vec3 uFocus; uniform float uCut;
+        varying vec3 vCutWorld; uniform vec3 uFocus; uniform float uCut; uniform float uGlow;
         ${surf ? "varying vec3 vSurf;" : ""}
         float cutBayer(vec2 p) {
           vec2 a = floor(mod(p, 4.0));
@@ -134,8 +137,8 @@ function withCutaway(material, { wind = false, surf = false, cut = true } = {}) 
         .replace("#include <roughnessmap_fragment>", "float roughnessFactor = vSurf.x;")
         .replace("#include <metalnessmap_fragment>", "float metalnessFactor = vSurf.y;")
         .replace("#include <emissivemap_fragment>", `
-          totalEmissiveRadiance += diffuseColor.rgb * vSurf.z;
-          diffuseColor.rgb *= 1.0 - vSurf.z;`);
+          totalEmissiveRadiance += diffuseColor.rgb * vSurf.z * uGlow;
+          diffuseColor.rgb *= 1.0 - vSurf.z * min(uGlow, 1.0);`);
     }
   };
   // Three caches programs by onBeforeCompile source, which is the same text for
@@ -653,13 +656,13 @@ export function haloCloud(halos) {
   geo.setAttribute("color", new BufferAttribute(color, 3));
   geo.setAttribute("data", new BufferAttribute(data, 3));
   const mat = new ShaderMaterial({
-    uniforms: { uTime: SHARED.uTime, uScale: HALO_SCALE },
+    uniforms: { uTime: SHARED.uTime, uScale: HALO_SCALE, uGlow: SHARED.uGlow },
     vertexShader: `attribute vec3 color; attribute vec3 data; varying vec3 vC; varying float vA;
-      uniform float uTime; uniform float uScale;
+      uniform float uTime; uniform float uScale; uniform float uGlow;
       void main() {
         vC = color;
         float f = data.z > 0.0 ? 1.0 - data.z * step(0.82, fract(sin(floor(uTime * 9.0) + position.x * 7.0 + position.z) * 43758.5)) : 1.0;
-        vA = data.y * f;
+        vA = data.y * f * uGlow;
         vec4 mv = modelViewMatrix * vec4(position, 1.0);
         gl_Position = projectionMatrix * mv;
         gl_PointSize = min(data.x * uScale * projectionMatrix[1][1] / max(0.1, -mv.z), 512.0);

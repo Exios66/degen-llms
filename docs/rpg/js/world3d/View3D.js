@@ -47,6 +47,12 @@ export class View3D {
     this._fit();
   }
 
+  /** The day moves on while you stand there. */
+  setPhase(id) {
+    if (this._spec) this._spec.phase = id;
+    this.room?.setPhase(id, prefersReducedMotion() ? 0 : 6);
+  }
+
   /** @param {Iterable<object>} actors plain records: id, look, x, z, y, facing, speed, pose, object */
   sync(actors, dt, t) {
     const seen = new Set();
@@ -128,6 +134,7 @@ export class View3D {
     SHARED.uFocus.value.set(target.x, 0, target.z);
     SHARED.uCut.value = 1;
     this.room.update(dt, t, v.set(target.x, 0, target.z));
+    if (this.stage.bloom) this.stage.bloom.threshold = this.room.bloom;
   }
 
   /** Tile coordinates under a point given in canvas CSS pixels. */

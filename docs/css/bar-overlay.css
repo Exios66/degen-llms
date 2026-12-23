@@ -154,6 +154,7 @@
 .btn.velvet-call { display: grid; justify-items: center; gap: 0.1rem; padding-block: 0.7rem; }
 .velvet-call small { font-size: 0.9rem; font-weight: 500; }
 
+@container (min-width: 861px) { .velvet-closed { grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); } }
 @container (max-width: 860px) {
   .velvet-table { min-height: 0; padding: 3.4rem 0.8rem 0.8rem; }
   .velvet-tower { width: min(74%, 300px); }

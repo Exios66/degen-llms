@@ -167,7 +167,7 @@ const beach_club = {
 
 const rave_stage = {
   theme: {
-    base: "night", wall: "nightclub", wallHeight: 1.1, trim: 0x3a2050, floors: { PATH: "stageBoards" },
+    base: "night", hours: false, wall: "nightclub", wallHeight: 1.1, trim: 0x3a2050, floors: { PATH: "stageBoards" },
     ambient: { sky: 0x6a62e8, ground: 0x3a1a4c, intensity: 0.62 }, key: { color: 0x8a9cff, intensity: 0.6 }, ground: 0x120a1e,
   },
   tiles: [{ tile: "SAND", x: 3, y: 10, w: 24, h: 18 }, { tile: "STAGE", x: 3, y: 3, w: 24, h: 7 }],

@@ -64,8 +64,8 @@ export const HOSTED_ENCOUNTERS = {
   // ── Money and meta ───────────────────────────────────────────────────────
   cashier: { view: "cashier", activityId: "cashier", title: "Cashier Cage" },
   bank: { view: "bank-account", title: "Off-Strip Bank" },
-  stats: { view: "stats", title: "Player Stats" },
-  staff_manifest: { view: "staff-manifest", title: "Staff Manifest" },
+  stats: { view: "stats", title: "Player stats" },
+  staff_manifest: { view: "staff-manifest", title: "Staff" },
 
   // ── Gated venues ─────────────────────────────────────────────────────────
   high_limit_salon: { view: "high-limit-salon", title: "High Limit Salon" },

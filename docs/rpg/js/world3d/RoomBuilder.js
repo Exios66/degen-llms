@@ -17,7 +17,7 @@ import {
   TILE_FLOORS, floorMaterial, floorPeriod, wallCap, wallMaterial, waterMaterial,
 } from "../../../js/gfx/surfaces.js";
 import { TILE } from "../systems/MapTiles.js";
-import { resolveTheme } from "./themes.js";
+import { lightAt, resolveTheme } from "./themes.js";
 import "../../../js/gfx/props/index.js";
 
 const N = 30;
@@ -79,6 +79,7 @@ export class Room {
   constructor(options) {
     Object.assign(this, options);
     this.theme = resolveTheme(this.dressing?.theme, this.def?.wing);
+    this.light = lightAt(this.theme, this.phase);
     this.scene = new Scene();
     this.lights = [];
     this.halos = [];
@@ -405,7 +406,7 @@ export class Room {
   // ─── Sky, ground beyond the room, lights ───────────────────────────────
 
   _backdrop() {
-    const { sky, ground } = this.theme;
+    const { sky, ground } = this.light;
     const bg = new Color(sky.low);
     this.scene.background = bg;
     if (this.theme.outdoor) {
@@ -425,6 +426,7 @@ export class Room {
             #include <colorspace_fragment>
           }`,
       }));
+      this.dome = dome;
       dome.position.set(15, 0, 15);
       dome.userData.owned = true;
       dome.frustumCulled = false;
@@ -435,12 +437,13 @@ export class Room {
     plane.position.set(15, -0.5, 15);
     plane.userData.owned = true;
     this.scene.add(plane);
+    this.ground = plane;
     const { fog } = this.theme;
-    this.scene.fog = new Fog(fog.color, fog.near, fog.far);
+    this.scene.fog = new Fog(this.light.fog, fog.near, fog.far);
   }
 
   _lighting() {
-    const { key, ambient } = this.theme;
+    const { key, ambient } = this.light;
     this.sun = new DirectionalLight(key.color, key.intensity);
     this.sunDir = new Vector3(...key.dir).normalize();
     if (this.tier.shadows) {
@@ -456,7 +459,10 @@ export class Room {
     this.scene.add(this.sun, this.sun.target);
     this.hemi = new HemisphereLight(ambient.sky, ambient.ground, ambient.intensity);
     this.scene.add(this.hemi);
-    this.scene.environmentIntensity = this.theme.reflections;
+    this._lamps = this.light.lamps;
+    this._glow = this.light.glow;
+    this.bloom = this.light.bloom;
+    this.scene.environmentIntensity = this.light.shine;
     for (let i = 0; i < Math.min(this.tier.lights, Math.max(1, this.lights.length)); i += 1) {
       const lamp = new PointLight(0xffffff, 0, 6, 1.6);
       lamp.userData.live = true;
@@ -486,11 +492,39 @@ export class Room {
       const goal = slot.source && this._wanted.includes(slot.source) ? 1 : 0;
       slot.level += (goal - slot.level) * Math.min(1, dt * 7);
       if (!goal && slot.level < 0.02) slot.level = 0;
-      slot.lamp.intensity = slot.source ? slot.source.intensity * slot.level * this.theme.lamps : 0;
+      slot.lamp.intensity = slot.source ? slot.source.intensity * slot.level * this._lamps : 0;
     }
   }
 
+  /** Move the sun on to another part of the day, over `seconds`. */
+  setPhase(phase, seconds) {
+    const to = lightAt(this.theme, phase);
+    const dome = this.dome?.material.uniforms;
+    const colors = [
+      [this.sun.color, to.key.color], [this.hemi.color, to.ambient.sky], [this.hemi.groundColor, to.ambient.ground],
+      [this.scene.fog.color, to.fog], [this.scene.background, to.sky.low], [this.ground.material.color, to.ground],
+      ...(dome ? [[dome.uTop.value, to.sky.top], [dome.uMid.value, to.sky.mid], [dome.uLow.value, to.sky.low]] : []),
+    ].map(([color, hex]) => ({ color, from: color.clone(), to: new Color(hex) }));
+    const start = { sun: this.sun.intensity, hemi: this.hemi.intensity, lamps: this._lamps, glow: this._glow, bloom: this.bloom, shine: this.scene.environmentIntensity, stars: dome?.uStars.value ?? 0 };
+    let k = 0;
+    this._turning = (dt) => {
+      k = seconds ? Math.min(1, k + dt / seconds) : 1;
+      const e = k * k * (3 - 2 * k);
+      for (const c of colors) c.color.lerpColors(c.from, c.to, e);
+      this.sun.intensity = MathUtils.lerp(start.sun, to.key.intensity, e);
+      this.hemi.intensity = MathUtils.lerp(start.hemi, to.ambient.intensity, e);
+      this._lamps = MathUtils.lerp(start.lamps, to.lamps, e);
+      this._glow = MathUtils.lerp(start.glow, to.glow, e);
+      this.bloom = MathUtils.lerp(start.bloom, to.bloom, e);
+      this.scene.environmentIntensity = MathUtils.lerp(start.shine, to.shine, e);
+      if (dome) dome.uStars.value = MathUtils.lerp(start.stars, to.sky.stars, e);
+      if (k === 1) this._turning = null;
+    };
+  }
+
   update(dt, t, focus) {
+    this._turning?.(dt);
+    SHARED.uGlow.value = this._glow;
     this.sun.position.copy(focus).addScaledVector(this.sunDir, 30);
     this.sun.target.position.copy(focus);
     this.sun.target.updateMatrixWorld();
@@ -506,6 +540,7 @@ export class Room {
       if (o.material?.userData?.owned || o.material?.isShaderMaterial) o.material.dispose();
     });
     this.sun.shadow?.map?.dispose();
+    SHARED.uGlow.value = 1;
   }
 }
 

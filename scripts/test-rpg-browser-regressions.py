@@ -4,7 +4,8 @@
 Covers the title-screen disclaimer and source link, the HUD clock vs. the
 world phase, the guest card wardrobe (looks only, guest type locked), the
 leave-the-walk confirmation, a set at the House of Blues, a fare in Strip
-Drive, easter eggs saving immediately, and the guest-type perks (High
+Drive, easter eggs saving immediately, doors on the autosave frame,
+conversations over waiting notices, daylight outdoors, and the guest-type perks (High
 Roller salon floor, Convention Goer buy-in bonus, none for terminal-only
 sessions). Runs without WebGL, on the flat view; `--webgl` uses the 3D view.
 
@@ -199,6 +200,56 @@ def main() -> None:
         page.evaluate("__rpg.scene._findEgg('konami_mode')")
         assert page.evaluate("Object.values(localStorage).some((v) => v.includes('konami_mode'))")
         print("PASS finding an easter egg saves the slot immediately")
+
+        # An autosave due on the very frame a guest reaches a door must not put them back on it.
+        page.evaluate("""() => {
+          const { scene, dialogue } = __rpg;
+          __rpg.saveAdapter.setFlag('tutorial_complete');
+          dialogue.close();
+          scene._transitionMap('main_resort', 15, 24, '');
+        }""")
+        page.wait_for_function("__rpg.scene.currentMapId === 'main_resort' && __rpg.scene.canMove", timeout=10000)
+        page.evaluate("""() => {
+          const { scene } = __rpg;
+          const due = setInterval(() => {
+            if (scene.currentMapId !== 'main_resort') clearInterval(due);
+            else scene._saveTimer = 1999;
+          }, 1);
+          scene.walkTo(15, 27);
+        }""")
+        page.wait_for_function("__rpg.scene.currentMapId === 'registration_lobby' && __rpg.scene.canMove", timeout=20000)
+        page.wait_for_timeout(2500)
+        saved = page.evaluate("[__rpg.session.rpg.mapId, __rpg.session.rpg.y, __rpg.scene.playerTile().y]")
+        assert saved == ["registration_lobby", 4, 4], saved
+        print("PASS a door still works when the autosave is due on the same frame")
+
+        page.evaluate("""() => {
+          __rpg.dialogue.showSystemMessage('First notice.');
+          __rpg.dialogue.showSystemMessage('Second notice.');
+          void __rpg.dialogue.start('chip_chandler_tips');
+        }""")
+        page.wait_for_function("document.querySelector('.dialogue-speaker')?.textContent === 'Chip Chandler'", timeout=5000)
+        page.evaluate("__rpg.dialogue.close()")
+        print("PASS a conversation starts even with notices waiting")
+
+        page.evaluate("void __rpg.encounters.start('blackjack', {})")
+        page.wait_for_function("__rpg.encounters.isAnyActive()", timeout=5000)
+        for _ in range(6):
+            if not page.evaluate("__rpg.encounters.isAnyActive()"):
+                break
+            page.keyboard.press("Escape")
+            page.wait_for_timeout(300)
+        assert not page.evaluate("Boolean(__rpg.session.rpg.flags.played_blackjack)")
+        print("PASS looking at the blackjack menu is not a hand played")
+
+        light = page.evaluate("""async () => {
+          const { resolveTheme, lightAt } = await import('./js/world3d/themes.js');
+          const { ROOMS } = await import('./js/world3d/rooms/index.js');
+          const keys = (id) => new Set([0, 1, 2, 3].map((hour) => JSON.stringify(lightAt(resolveTheme(ROOMS[id].theme), hour).key))).size;
+          return [keys('strip_sidewalk'), keys('mandalay_beach'), keys('main_resort'), keys('rave_stage')];
+        }""")
+        assert light == [4, 4, 1, 1], light
+        print("PASS outdoor rooms are lit by the hour, indoor rooms are not")
 
         page.evaluate("void __rpg.terminalHost.open({ view: 'cashier', title: 'CASHIER' })")
         page.wait_for_selector("#terminal-overlay .menu-btn", timeout=5000)

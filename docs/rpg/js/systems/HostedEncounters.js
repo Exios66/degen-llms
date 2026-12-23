@@ -16,7 +16,7 @@ export const HOSTED_ENCOUNTERS = {
   hotel_room: { view: "hotel-room", activityId: "hotel", title: "Your room" },
   hotel_minibar: { view: "hotel-room-minibar", activityId: "hotel", title: "Minibar" },
   hotel_hallway: { view: "hotel-hallway", activityId: "hotel", title: "Guest Floor" },
-  guest_directory: { view: "hotel-guest-directory", title: "Guest Directory" },
+  guest_directory: { view: "hotel-guest-directory", title: "Guest book" },
 
   // ── Pool complex ─────────────────────────────────────────────────────────
   pool: { view: "pool-complex", activityId: "pool_complex", zoneId: "hub", title: "Mandalay Beach" },
@@ -63,7 +63,7 @@ export const HOSTED_ENCOUNTERS = {
 
   // ── Money and meta ───────────────────────────────────────────────────────
   cashier: { view: "cashier", activityId: "cashier", title: "Cashier Cage" },
-  bank: { view: "bank-account", title: "Off-Strip Bank" },
+  bank: { view: "bank-account", title: "Offshore account" },
   stats: { view: "stats", title: "Player stats" },
   staff_manifest: { view: "staff-manifest", title: "Staff" },
 

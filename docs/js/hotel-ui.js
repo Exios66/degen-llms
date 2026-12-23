@@ -175,7 +175,7 @@ export function buildHotelRenderers(ctx) {
         { label: "Resort dining", text: "Three dining rooms worth dressing for.", art: "dining", run: () => pushView("hotel-dining") },
         { label: "The Velvet Ledger", text: "The gentleman's club, behind a velvet rope.", art: "club", run: () => pushView("gentlemans-club") },
         { label: "Horse stables", text: "Meet the residents before you bet on them.", art: "stables", run: () => pushView("horse-stables") },
-        { label: "Guest directory", text: "Sign the lobby book. Everyone who came before is in it.", art: "lobby", run: () => pushView("hotel-guest-directory") },
+        { label: "Guest book", text: "Sign it in the lobby. Everyone who came before is in it.", art: "lobby", run: () => pushView("hotel-guest-directory") },
       ].map((place, i) => placeCard(i + 1, place)))),
       pane(explorerPanel),
       choices([{ label: "Return to casino floor", run: () => viewToHub(ctx) }], { label: "Back", run: goBack }, { start: 9 }),
@@ -306,7 +306,7 @@ export function buildHotelRenderers(ctx) {
     const book = el("div", { className: "guest-book" }, [el("p", { className: "guest-book__page", textContent: "Opening the guest book." })]);
     openGuestBook(book);
     return el("div", { className: "resort" }, [
-      heading("Guest directory", "A leather book in the lobby. Anyone who signs stays in it."), chipLine(), book,
+      heading("Guest book", "A leather book in the lobby. Anyone who signs stays in it."), chipLine(), book,
       choices([], back("Back to hotel lobby", "hotel-lobby")),
     ]);
   }

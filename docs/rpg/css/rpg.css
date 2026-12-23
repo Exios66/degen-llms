@@ -39,6 +39,8 @@ body > #game-shell { position: fixed; inset: 0; overflow: hidden; background: #0
 
 /* Notices drop in under the status bar, clear of its buttons. */
 body .toasts { top: calc(72px + var(--safe-top)); }
+/* The menu already lists quests and achievements; a notice on top only hides them. */
+body:has(#menu-overlay:not([hidden])) .toasts { visibility: hidden; }
 
 /* ── Conversations ── */
 #dialogue-overlay { position: absolute; z-index: 20; inset: 0; display: flex; align-items: flex-end; justify-content: center; padding: 16px 16px calc(22px + var(--safe-bottom)); background: linear-gradient(0deg, rgba(9, 5, 14, 0.72), transparent 46%); }
@@ -101,7 +103,8 @@ body .toasts { top: calc(72px + var(--safe-top)); }
 .menu-panel-list--quests button { align-items: flex-start; padding: 14px 18px; background: rgba(255, 233, 196, 0.05); }
 .menu-panel-list--quests .meter { flex-basis: 100%; margin: 6px 0 2px 35px; }
 .quest-steps { flex-basis: 100%; display: grid; gap: 3px; margin: 6px 0 0 35px; padding: 0; color: var(--sand); font-size: 0.94rem; font-weight: 400; list-style: none; }
-.quest-steps li::before { content: "○"; display: inline-block; width: 1.4em; }
+.quest-steps li { padding-left: 1.4em; text-indent: -1.4em; }
+.quest-steps li::before { content: "○"; display: inline-block; width: 1.4em; text-indent: 0; }
 .quest-steps .is-done { opacity: 0.65; }
 .quest-steps .is-done::before { content: "✓"; color: var(--good); }
 .quest-steps .is-now { color: var(--cream); font-weight: 600; }
@@ -210,14 +213,21 @@ body.has-touch-pad .rewards-phone-root { top: calc(124px + var(--safe-top)); rig
 body.has-touch-pad .rewards-phone { top: 0; bottom: auto; max-height: calc(100dvh - 160px); }
 body.has-touch-pad #dialogue-overlay.dialogue-overlay--toast { padding-bottom: 210px; }
 
+/* Small screens: the portrait sits beside the words, and answers get the full width. */
+@media (max-width: 760px), (max-height: 480px) {
+  .dialogue-box:not(.dialogue-box--system) .dialogue-box__inner { display: grid; grid-template-columns: 92px 1fr; gap: 0 12px; padding: 14px 16px; }
+  .dialogue-box:not(.dialogue-box--system) .dialogue-box__content { display: contents; }
+  .dialogue-box:not(.dialogue-box--system) .dialogue-portrait-wrap { grid-row: 1 / 3; width: 92px; margin: 0; }
+  .dialogue-box:not(.dialogue-box--system) .dialogue-choices, .dialogue-box:not(.dialogue-box--system) .dialogue-advance { grid-column: 1 / -1; }
+  .dialogue-speaker, .dialogue-text { align-self: start; }
+}
+
 @media (max-width: 760px) {
   body .toasts { top: calc(196px + var(--safe-top)); }
   .hud-name, .hud-time__phase { display: none; }
   .hud-time { padding: 0 13px; font-size: 0.86rem; }
   .walk-hud { gap: 7px; }
   .walk-hud__who { padding-right: 14px; }
-  .dialogue-box__inner { gap: 10px; padding-right: 16px; }
-  .dialogue-portrait-wrap { width: 104px; margin-top: -30px; }
   .dialogue-text { font-size: 1.02rem; }
   .menu-root { grid-template-columns: 1fr; }
   .menu-root .menu-panel-list { grid-template-columns: 1fr; grid-template-rows: none; grid-auto-flow: row; }
@@ -234,6 +244,8 @@ body.has-touch-pad #dialogue-overlay.dialogue-overlay--toast { padding-bottom: 2
   .encounter-overlay { padding: calc(6px + var(--safe-top)) 6px calc(6px + var(--safe-bottom)); }
 }
 @media (orientation: landscape) and (max-height: 480px) {
+  .dialogue-choices { grid-template-columns: 1fr 1fr; }
+  #dialogue-overlay { padding-block: 10px; }
   .touch-pad__dpad { grid-template: repeat(3, 42px) / repeat(3, 42px); }
   .touch-btn--talk { width: 62px; height: 62px; }
   .touch-btn--run { width: 48px; height: 48px; }

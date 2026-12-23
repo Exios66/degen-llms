@@ -67,6 +67,10 @@ export class MenuOverlay {
     if (["Escape", "Backspace", "x"].includes(key)) { handled(); this.back(); return; }
     if (this._page === "map") { if (key === "m") { handled(); this.close(); } return; }
     if (!buttons.length) return;
+    const focused = this.root.contains(document.activeElement) ? document.activeElement.closest("button") : null;
+    if (buttons.includes(focused)) this._cursor = buttons.indexOf(focused);
+    // Back, close and anything else reached with Tab answers its own Enter.
+    else if (focused && ["Enter", " "].includes(key)) return;
     if (key === "ArrowDown" || key === "s") { handled(); this._moveCursor(buttons, 1); }
     else if (key === "ArrowUp" || key === "w") { handled(); this._moveCursor(buttons, -1); }
     else if (["Enter", " ", "e"].includes(key)) { handled(); buttons[Math.min(this._cursor, buttons.length - 1)]?.click(); }
@@ -76,6 +80,7 @@ export class MenuOverlay {
   _moveCursor(buttons, step) {
     this._cursor = (this._cursor + step + buttons.length) % buttons.length;
     buttons.forEach((b, i) => b.classList.toggle("selected", i === this._cursor));
+    buttons[this._cursor]?.focus({ preventScroll: true });
     buttons[this._cursor]?.scrollIntoView({ block: "nearest" });
     this.deps.audio?.sfx?.("hover");
   }

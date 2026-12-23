@@ -53,7 +53,7 @@ export const deskScene = () => scene("front-desk", { label: "The front desk", cl
 /* ── The way up ───────────────────────────────────────────────────────── */
 
 const WAYS = [
-  { id: "way-lobby", spots: [[15.5, 56], [85.5, 55], [50, 41]], signs: ({ wing }) => [sign("Convention center", [16.84, 35.2, 17.4, 4]), sign(`${wing[0].toUpperCase()}${wing.slice(1)} tower`, [83.16, 35.2, 17.4, 4])] },
+  { id: "way-lobby", spots: [[15.5, 45.5], [85.5, 45.5], [50, 45.5]], signs: ({ wing }) => [sign("Convention center", [16.84, 35.2, 17.4, 4]), sign(`${wing[0].toUpperCase()}${wing.slice(1)} tower`, [83.16, 35.2, 17.4, 4])] },
   { id: "way-lift", spots: [[50, 62], [14, 58], [86, 66]], signs: ({ floor }) => [sign(`Floor ${floor}`, [50, 24.1, 15.4, 5])] },
   { id: "way-hall", spots: [[50, 57], [24.6, 72], [83.5, 74]], signs: ({ floor, roomNumber }) => [sign(`Rooms ${floor}001 to ${floor}040`, [50, 23.8, 29, 6]), sign(roomNumber, [50, 43.4, 6.4, 3.6], "is-plate is-far")] },
 ];

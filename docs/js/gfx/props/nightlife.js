@@ -47,16 +47,16 @@ const BOTTLES = [
 ];
 
 /** A back-bar bottle with shoulders, a neck, a capsule and a label. `h` also picks its shape. */
-export function bottle(p, x, y, z, h, color) {
+export function bottle(p, x, y, z, h, color, seg = 8) {
   const { side, neck, tag } = BOTTLES[Math.floor(h * 397) % BOTTLES.length];
   const top = h + neck;
-  p.lathe([[0.001, 0], ...side.map(([r, k]) => [r, k * h]), [0.0135, h + 0.016], [0.0135, top]], { at: [x, y, z], color: shade(color, 0.62), grad: shade(color, 1.15), mat: "gloss", seg: 12 });
-  p.cyl(0.0165, 0.0175, 0.032, { at: [x, y + top + 0.006, z], color: color === 0xe0cfa8 ? 0x1c1420 : PAL.gold, mat: "metal", seg: 10 });
-  if (tag) p.cyl(side[1][0] + 0.0012, side[1][0] + 0.0012, (tag[1] - tag[0]) * h, { at: [x, y + ((tag[0] + tag[1]) / 2) * h, z], color: 0xf1e6cf, mat: "matte", seg: 12 });
+  p.lathe([[0.001, 0], ...side.map(([r, k]) => [r, k * h]), [0.0135, h + 0.016], [0.0135, top]], { at: [x, y, z], color: shade(color, 0.62), grad: shade(color, 1.15), mat: "gloss", seg });
+  p.cyl(0.0165, 0.0175, 0.032, { at: [x, y + top + 0.006, z], color: color === 0xe0cfa8 ? 0x1c1420 : PAL.gold, mat: "metal", seg: Math.min(seg, 10) });
+  if (tag) p.cyl(side[1][0] + 0.0012, side[1][0] + 0.0012, (tag[1] - tag[0]) * h, { at: [x, y + ((tag[0] + tag[1]) / 2) * h, z], color: 0xf1e6cf, mat: "matte", seg });
 }
 
-function bottleRow(p, x0, x1, y, z, gap = 0.135) {
-  for (let x = x0; x <= x1; x += gap) bottle(p, x + (p.rand() - 0.5) * 0.02, y, z + (p.rand() - 0.5) * 0.04, 0.17 + p.rand() * 0.13, SPIRITS[Math.floor(p.rand() * SPIRITS.length)]);
+function bottleRow(p, x0, x1, y, z, seg, gap = 0.135) {
+  for (let x = x0; x <= x1; x += gap) bottle(p, x + (p.rand() - 0.5) * 0.02, y, z + (p.rand() - 0.5) * 0.04, 0.17 + p.rand() * 0.13, SPIRITS[Math.floor(p.rand() * SPIRITS.length)], seg);
 }
 
 function tumbler(p, x, y, z, color = 0xffb65a) {
@@ -226,9 +226,10 @@ defineProp("neonSign", (p, { shape = "martini", s = 1 }) => {
 
 /**
  * Wall of lit, arched bottle niches. Back edge on z = 0, 0.55 deep; the middle
- * niche of an odd number is the tallest; `plate` keeps its top half clear for a sign.
+ * niche of an odd number is the tallest; `plate` keeps its top half clear for a sign;
+ * `seg` rounds the bottles.
  */
-defineProp("nicheBackbar", (p, { w = 11, n = 3, c = 0x2a1220, glow = 0xff8a5a, glow2 = 0x7a1c50, neon = 0xff4a90, neon2 = 0x4ae4e0, light = 6, plate = false }) => {
+defineProp("nicheBackbar", (p, { w = 11, n = 3, c = 0x2a1220, glow = 0xff8a5a, glow2 = 0x7a1c50, neon = 0xff4a90, neon2 = 0x4ae4e0, light = 6, plate = false, seg = 8 }) => {
   p.block(w, 0.92, 0.5, { at: [0, 0, 0.27], color: c, mat: "gloss", bevel: 0.03 });
   p.box(w + 0.06, 0.06, 0.58, { at: [0, 0.94, 0.29], color: 0x15101a, mat: "lacquer", bevel: 0.02 });
   p.block(w, 1.75, 0.14, { at: [0, 0.92, 0.08], color: c, mat: "satin", bevel: 0.02 });
@@ -245,7 +246,7 @@ defineProp("nicheBackbar", (p, { w = 11, n = 3, c = 0x2a1220, glow = 0xff8a5a, g
       for (let s = 0; s < (hero && !plate ? 4 : hero ? 2 : 3); s += 1) {
         const y = s * 0.45; const half = nw / 2 - 0.3 - (y > nh - 0.75 ? 0.14 : 0);
         if (s) p.box(half * 2 + 0.16, 0.025, 0.2, { at: [0, y - 0.013, 0.34], color: PAL.gold, mat: "metal", bevel: 0 });
-        bottleRow(p, -half, half, y, 0.35);
+        bottleRow(p, -half, half, y, 0.35, seg);
       }
     });
     const doors = Math.max(2, Math.round(nw / 0.7));

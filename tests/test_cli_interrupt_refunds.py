@@ -332,6 +332,8 @@ def test_holdem_interrupt_returns_unresolved_blind(monkeypatch):
         return table
 
     monkeypatch.setattr(module.HoldemTable, "quick_table", table_with_human_big_blind)
+    # Four folds would hand over the pot before the player ever acts.
+    monkeypatch.setattr(module.HoldemTable, "bot_action", lambda *args: (module.BettingAction.CALL, None))
     session = PlayerSession()
     ui = InterruptUI([], "Street:")
     ui.prompt_int = lambda *args, **kwargs: 100

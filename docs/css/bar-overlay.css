@@ -16,7 +16,7 @@
 .bar-card .venue-progress { margin-top: 0.4rem; }
 .bar-card .venue-progress p { font-size: 0.9rem; font-weight: 400; }
 
-.bar-scene { position: relative; width: var(--stage-w); overflow: hidden; border-radius: var(--r-l); background: #15101a; box-shadow: var(--shadow-1); }
+.bar-scene { position: relative; width: var(--stage-w); overflow: hidden; overflow: clip; border-radius: var(--r-l); background: #15101a; box-shadow: var(--shadow-1); }
 .bar-scene__room { position: relative; aspect-ratio: 1.5; }
 .bar-scene__room > .set-photo { transition: transform 0.7s var(--ease), filter 0.7s; }
 .is-mixing .bar-scene__room > .set-photo { transform: scale(1.12); transform-origin: 20% 80%; filter: blur(3px) brightness(0.72); }

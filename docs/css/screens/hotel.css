@@ -119,7 +119,7 @@ p.outcome.is-idle { max-width: none; background: var(--inset); color: var(--sand
 .desk__clock i + i { left: -0.13cqw; width: 0.26cqw; height: 2.5cqw; transform: rotate(var(--m)); }
 .desk__clock small { position: absolute; top: 4.45cqw; left: 0; translate: -50% 0; color: #ffe1a6; font: 400 1.35cqw/1 var(--font-display); white-space: nowrap; text-shadow: 0 1px 3px #1a0c14; }
 .desk-stage { position: relative; }
-.desk__speech { position: absolute; right: 3%; top: 8%; width: min(330px, 33%); padding: 0.8rem 1.1rem; border-radius: 18px 18px 18px 4px; background: #fff6e6; color: #35202c; box-shadow: 0 12px 30px rgba(5, 2, 9, 0.45); }
+.desk__speech { position: absolute; right: 2%; top: 8%; width: min(330px, 30%); padding: 0.8rem 1.1rem; border-radius: 18px 18px 18px 4px; background: #fff6e6; color: #35202c; box-shadow: 0 12px 30px rgba(5, 2, 9, 0.45); }
 .desk__speech strong { color: #8a3a2c; }
 .desk__speech p { margin: 0.15rem 0 0; font-size: 0.97rem; line-height: 1.4; }
 .desk__speech.is-no { background: #ffe3dc; }
@@ -551,6 +551,7 @@ p.outcome.is-idle { max-width: none; background: var(--inset); color: var(--sand
   .scene.is-door { aspect-ratio: 1; }
   .is-door .scene__stage { width: 159%; }
   .desk .scene__stage { width: 132%; left: 66%; top: 50%; }
+  .desk__clock small { font-size: 2.3cqw; }
   /* No room for names on a small picture: the spots show the numbers from the list below. */
   .scene__spot:has(b) { width: 44px; padding: 0; border: 0; background: none; }
   .scene__spot:has(b)::before { left: 6px; top: 6px; width: 32px; height: 32px; margin: 0; border: 2px solid var(--brass-300); background: rgba(24, 12, 34, 0.88); box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5); }

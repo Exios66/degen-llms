@@ -1,6 +1,6 @@
 /** Which pictures there are, how each is framed, and how much of it is left in each. */
-import { DRINK_VIEW, GLASSES, POUR_VIEW } from "/js/ui/glass-shapes.js";
-import { DRINKS, POURERS, stillOf } from "/js/ui/drink-art.js";
+import { DRINK_VIEW, POUR_VIEW } from "/js/ui/glass-shapes.js";
+import { canMix, DRINKS, POURERS, stillOf } from "/js/ui/drink-art.js";
 import { DISHES } from "./dishes.js";
 import { bottle, drinkModel, pourer, vessel } from "./drinks.js";
 import { photograph, sheetOf } from "./studio.js";
@@ -10,8 +10,7 @@ const glowOf = ({ look = [], pours, frozen }) => (frozen || pours || !look.lengt
 
 function drinkView(id) {
   const tone = glowOf(DRINKS[id]);
-  const close = DRINKS[id].special === "chocolate" ? { unit: 150, floor: 372 } : {};
-  return { ...DRINK_VIEW, ...close, pool: tone ? { color: tone, at: [0.62, -0.25], r: 0.95, power: 0.55 } : null };
+  return { ...DRINK_VIEW, pool: tone ? { color: tone, at: [0.62, -0.25], r: 0.95, power: 0.55 } : null };
 }
 
 const STILLS = {};
@@ -25,7 +24,7 @@ for (const [id, model] of Object.entries(DISHES)) {
   STILLS[id] = { view: PLATE_VIEW, models: [(scene) => { model(scene, 4); }] };
   STILLS[`${id}-left`] = { view: PLATE_VIEW, models: [3, 2, 1, 0].map((left) => (scene) => { model(scene, left); }), scale: 0.72 };
 }
-for (const kind of Object.keys(GLASSES)) STILLS[`glass-${kind}`] = { view: DRINK_VIEW, models: [(scene) => { vessel(scene, kind); }], scale: 1.6 };
+for (const kind of new Set(Object.keys(DRINKS).filter(canMix).map((id) => DRINKS[id].glass))) STILLS[`glass-${kind}`] = { view: DRINK_VIEW, models: [(scene) => { vessel(scene, kind); }], scale: 1.6 };
 for (const [key, { kind, color }] of Object.entries(POURERS)) STILLS[`pour-${key}`] = { view: { ...POUR_VIEW, shadow: 0 }, models: [(scene) => { pourer(scene, kind, color); }] };
 for (const id of ["dom", "cristal", "ace", "louis", "scotch"]) STILLS[`bottle-${id}`] = { view: { width: 300, height: 500, tilt: 0.16, unit: 112, floor: 462 }, models: [(scene) => { bottle(scene, id, { rot: [0, 0.1, 0] }); }] };
 

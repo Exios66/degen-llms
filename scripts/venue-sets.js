@@ -131,7 +131,7 @@ defineProp("lowBackbar", (p, { w = 9, c = 0x2a1a14, glow = 0xffb45a }) => {
   const tones = [0xd8792a, 0x3f8a58, 0xe0cfa8, 0x8a2a3a, 0x3a6fb0, 0xe8b84a, 0x6a3a1a, 0x9a4aa0];
   for (const [z, y, gap] of [[-0.12, 1.2, 0.15], [0.12, 1.045, 0.17]]) for (let x = -w / 2 + 0.3; x < w / 2 - 0.3; x += gap) {
     const h = 0.17 + p.rand() * 0.14; const tone = tones[Math.floor(p.rand() * tones.length)];
-    bottle(p, x, y, z, h, tone);
+    bottle(p, x, y, z, h, tone, 12);
   }
   p.light({ at: [0, 1.7, 0.7], color: glow, intensity: 4, distance: 5, halo: 0 });
 }, {});
@@ -295,7 +295,7 @@ function bar({ theme, back, counter, sign, keeper, lamps, props = [], people = [
   return {
     floor: INDOOR_FLOOR, theme: { ...BAR_THEME, ...theme }, camera: STOOL,
     props: [
-      ...(back === null ? [] : [{ p: "nicheBackbar", v: { w: 9, n: 3, plate: true, light: 2.4, ...back }, at: [15, 4.02] }]),
+      ...(back === null ? [] : [{ p: "nicheBackbar", v: { w: 9, n: 3, plate: true, light: 2.4, seg: 12, ...back }, at: [15, 4.02] }]),
       { p: "rollBar", v: { w: 11, taps: false, ...counter }, at: [15, COUNTER_Z] },
       ...(lamps === null ? [] : [{ p: "barPendants", v: lamps, at: [15, 6.5] }]), ...props,
     ],

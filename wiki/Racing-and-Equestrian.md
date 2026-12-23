@@ -50,7 +50,7 @@ A **clear round** bet wins if your rider jumps the first round without a fault. 
 | Exacta, quinella | 18% | About 18% to 19% |
 | Trifecta | 19% | About 21% |
 
-Rounding down to the dime makes a ticket cost slightly more than the pool's share. These are the dearest bets in the house after the lottery, and they are priced like a real track. The **odds card** also lists every runner on the card in front of you. See [RNG and Fairness](RNG-and-Fairness).
+Rounding down to the dime makes a ticket cost slightly more than the pool's share. These are among the dearest bets in the house, and they are priced like a real track. The **odds card** also lists every runner on the card in front of you. See [RNG and Fairness](RNG-and-Fairness).
 
 ## In the resort walk
 

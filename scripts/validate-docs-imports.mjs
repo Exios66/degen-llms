@@ -44,12 +44,13 @@ if (!failed) ok("no inline ?v= imports in docs/js");
 // 1b) Outcome rolls use crypto.getRandomValues (docs/js/secure-random.js).
 // Math.random() may only remain where it is cosmetic; each allowed file has
 // an exact count so a new gameplay roll cannot slip in beside the old ones.
+// Covers the casino and the walk.
 const COSMETIC_MATH_RANDOM = {
   "docs/js/dealers.js": 1, // dealer quip text pick
 };
 {
   let rngFailures = 0;
-  for (const file of walkJs(docsJs)) {
+  for (const file of [...walkJs(docsJs), ...walkJs(path.join(root, "docs/rpg/js"))]) {
     const rel = path.relative(root, file).split(path.sep).join("/");
     const count = (fs.readFileSync(file, "utf8").match(/Math\.random\(/g) ?? []).length;
     const allowed = COSMETIC_MATH_RANDOM[rel] ?? 0;

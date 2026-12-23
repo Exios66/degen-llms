@@ -1,6 +1,6 @@
 # RNG and Fairness
 
-Every card, spin, roll and race in The Mandalay Bay is drawn by a secure random generator, and every game tells you what it costs to play. This page explains both, and how to check them yourself.
+Every card, spin, roll and race in The Mandalay Bay is drawn by a secure random generator, and every betting game tells you what it costs to play. This page explains both, and how to check them yourself.
 
 ![The odds room, with a bar for each game showing the share of every bet the house keeps](assets/screenshots/odds.jpg)
 

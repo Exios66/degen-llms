@@ -253,7 +253,7 @@ A full list of what each script covers is in [the testing guide](https://github.
 
 ### What runs on every change
 
-GitHub Actions runs `.github/workflows/checks.yml` on pull requests and on pushes to `main`.
+`.github/workflows/checks.yml` runs on pull requests and on pushes to `main` when the Checks workflow is switched on in GitHub.
 
 | Job | Runs |
 |-----|------|

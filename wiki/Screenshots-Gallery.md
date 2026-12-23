@@ -38,7 +38,7 @@ Making a guest. Each guest type has its own perk.
 
 [[Blackjack]], with side bets and optional hints.
 
-![A roulette wheel beside a betting layout covered in chips](https://raw.githubusercontent.com/Exios66/degen-llms/main/docs/assets/screenshots/roulette.jpg)
+![A roulette wheel beside a betting layout with chips on several bets](https://raw.githubusercontent.com/Exios66/degen-llms/main/docs/assets/screenshots/roulette.jpg)
 
 Roulette, with every inside and outside bet. See [[Table-Games]].
 

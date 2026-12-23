@@ -152,7 +152,7 @@ There are 78 records in `docs/rpg/js/data/npcs.json`. Most are people. A few are
 
 - **Conversations** are a graph of 325 nodes in `dialogues.json`. A node has a speaker, text, and either a next node or replies. A reply can open a game, set a flag, start a quest, give an item, or change how whales, staff and tourists see you.
 - **Challengers.** Fourteen people have a `sight` direction and range. Walk into view and they come over, once each.
-- **Schedules.** Nine people stand somewhere else for part of the day. They walk there when the hour changes.
+- **Schedules.** Six people stand somewhere else for part of the day. They walk there when the hour changes.
 - **Dealers.** The person at a pit is the dealer on shift, with the name you gave them in the staff directory.
 - **Crowds.** Background guests are placed in each room's dressing. They do not block, talk or save.
 

@@ -95,7 +95,7 @@ The **resort map** (M) shows every room and how they connect. You can travel str
 Walk up to anyone and press E. Many people run a game or a service, and one of their replies will open it.
 
 - **Challengers.** Fourteen people are watching the room. Step into their line of sight and they walk over to you, once each.
-- **Schedules.** Some staff move as the day turns. If someone has gone, come back at another hour.
+- **Schedules.** Six people move as the day turns. If someone is not in their usual place, look elsewhere in the same room.
 - **Quest marks.** A `!` above someone means they have a quest for you. A `?` marks the person your current step is about.
 - **Crowds.** Other guests fill the rooms. They have nothing to say and never get in your way.
 

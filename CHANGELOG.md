@@ -35,7 +35,7 @@ The resort rebuilt. The walk is now a 3D place, the casino has a new look and fu
 
 ### Changed
 
-- **The casino** has a new design system (`docs/css/casino.css`, with one stylesheet per screen in `docs/css/screens/`). The lobby shows pictures of the resort's own rooms, and the tables have felt, chips, cards, dice and wheels. Number keys, Esc and P work as before
+- **The casino** has a new design system (`docs/css/casino.css`, with one stylesheet per group of screens in `docs/css/screens/`). The lobby shows pictures of the resort's own rooms, and the tables have felt, chips, cards, dice and wheels. Number keys, Esc and P work as before
 - **The walk opens the casino's own screens for every table game**, including roulette and hold'em
 - **Arcade cabinets, Strip Drive and the House of Blues stage** rebuilt with new art and music
 - **Hotel, pool, dining, bars, shops, the Velvet Ledger and the rewards phone** rebuilt with new screens. Rooms, plates, drinks and bottles are pictures of the project's own 3D models

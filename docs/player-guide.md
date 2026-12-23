@@ -26,7 +26,7 @@ Everything starts here. Tap a card, or press its number for the first nine.
 | **Around the resort** | The Hotel, Mandalay Beach, Shops and Dining. **Ride the Strip** joins them once you have ordered a car |
 | **The front desk** | Cashier, Offshore account, Odds room, Player stats, Casino guide, Staff, Save game, Leave the casino |
 
-The bar along the top follows you everywhere. It shows the time in Las Vegas, your rewards tier, your offshore balance and your chips. It also has buttons for the lobby, sound, achievements and options.
+The bar along the top follows you everywhere. It shows the resort day and time, your rewards tier, your offshore balance and your chips. It also has buttons for the lobby, sound, achievements and options.
 
 ### Keys
 
@@ -192,7 +192,7 @@ A gold mark over someone's head means they have a quest. There are 14. The scree
 
 Fourteen people will spot you from across the room, walk over and challenge you to something. Each does it once, and you can say no.
 
-Nine people keep hours. As the day turns they walk to another spot in the room.
+Six people keep hours. As the day turns they walk to another spot in the room.
 
 ### Your menu
 
@@ -210,7 +210,7 @@ The menu also opens your phone, the offshore account, player stats, the odds roo
 
 ### On a phone, or without 3D
 
-![The resort walk on a phone, with the thumb pad in the lower corners](assets/screenshots/phone-walk.jpg)
+![The resort walk on a phone, with arrow buttons at the lower left and Run and Talk at the lower right](assets/screenshots/phone-walk.jpg)
 
 If the 3D view is slow, lower the graphics quality under **Options**. A browser that cannot draw 3D shows a flat map of the same rooms, and everything still works.
 

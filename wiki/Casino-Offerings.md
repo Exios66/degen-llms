@@ -88,7 +88,7 @@ Bet on six to eight horses a race, or on dressage and show jumping. Visit the ei
 | **High Limit Salon** | Private tables, three slot machines and a sports desk. Opens at 10,000 chips or with the High Limit marker |
 | **Foundation Room** | A lounge for Noir members and well-connected guests |
 | **Velvet Ledger** | A gentleman's club with a deep bar and three small games. Opens to Gold members, suite guests and a few others |
-| **Bars** | Eyecandy Sound Lounge, Big Chill, and Rhythm and Riffs Lounge |
+| **Bars** | Eight, including Betty's Bar, the Skyfall Lounge, Eyecandy Sound Lounge, Big Chill, and Rhythm and Riffs Lounge |
 | **Shops** | Mandalay Place, for clothes and souvenirs |
 | **Restaurants** | Aureole, Border Grill and Stripsteak. See [Resort Dining](Resort-Dining) |
 | **Staff** | Who is on shift. You can rename the dealers and change how they talk |

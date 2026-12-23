@@ -104,7 +104,7 @@ Only `smoke-test-site-bundle.py` needs the network, to fetch esbuild.
 
 ## What runs on every change
 
-GitHub Actions runs `.github/workflows/checks.yml` on pull requests and on pushes to `main`.
+`.github/workflows/checks.yml` runs on pull requests and on pushes to `main` when the Checks workflow is switched on in GitHub.
 
 | Job | Runs |
 |-----|------|

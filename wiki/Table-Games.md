@@ -145,7 +145,7 @@ The dealers and tables on the Main Casino Floor, on the South Casino Floor and i
 
 ## In the Python CLI
 
-The CLI plays the same bets with the same rules, one prompt at a time. Hold'em always has four opponents there, and the two salon rules, half back on zero and ten times odds, are in the browser only.
+The CLI plays the same bets with the same rules, one prompt at a time, except the French bets at roulette. Hold'em always has four opponents there. The French bets and the two salon rules, half back on zero and ten times odds, are in the browser only.
 
 ## In the code
 

@@ -36,7 +36,7 @@ The resort walk lays all of this out as 33 rooms with 78 characters to talk to, 
 
 **One wallet.** Every bet, dinner, minibar mistake and hotel bill comes out of the same chips. The cashier sells chips and buys them back, and an offshore account keeps winnings out of reach.
 
-**Honest odds.** Each game has an odds card worked out from the rules that game runs on, so you can read the house edge before you bet. An odds room lets you try a bankroll against any of them, and your statistics show how your luck compares.
+**Honest odds.** Each of the eleven betting games has an odds card worked out from the rules that game runs on, so you can read the house edge before you bet. An odds room lets you try a bankroll against any of them, and your statistics show how your luck compares.
 
 **A resort that keeps going.** Two real hours are one resort day. The room is billed at dawn, the check-in rule changes, and people move to different places as the light does.
 
@@ -46,7 +46,7 @@ The resort walk lays all of this out as 33 rooms with 78 characters to talk to, 
 
 The rules exist twice: in Python for the CLI, and in plain JavaScript modules for the browser. Tests compare the two so the shared rules and prices agree. A few things exist only in the browser, such as the rides along the Strip and the resort walk itself.
 
-The 3D rooms are built in code and drawn with three.js, which ships with the project. The browser versions have no build step and load nothing from other sites. Browsers without WebGL get a flat map view of the same rooms. [Architecture](Architecture) explains the rest.
+The 3D rooms are built in code and drawn with three.js, which ships with the project. The browser versions need no build step during development (the live site is bundled when it is published) and load nothing from other sites. Browsers without WebGL get a flat map view of the same rooms. [Architecture](Architecture) explains the rest.
 
 ## See also
 

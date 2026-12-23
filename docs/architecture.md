@@ -114,7 +114,7 @@ Each module in `docs/js/odds/` works out its figures from the same paytables and
 
 `docs/css/casino.css` holds the colors, type and shared parts such as buttons, cards and tables. Each group of screens adds its own file in `docs/css/screens/`. Fonts are stored in the repository.
 
-The pictures of venues are photographs of the 3D rooms, taken by `scripts/capture-venue-art.cjs`. When a room changes, take its picture again.
+The main pictures of venues are photographs of the 3D rooms, taken by `scripts/capture-venue-art.cjs`. The close-up scenes, such as the bars, restaurants and hotel rooms, are taken by `scripts/capture-venue-sets.cjs`. When a room changes, take its picture again.
 
 ### The resort walk
 

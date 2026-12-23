@@ -30,7 +30,7 @@ export function renderCharacterCreator(root, {
   title = "Customize your guest",
   lockArchetype = false,
   archetypeOptional = false,
-  confirmLabel = "Save and walk in",
+  confirmLabel = "Walk in",
 }) {
   root.innerHTML = "";
   const rpg = session.ensureRpgState();

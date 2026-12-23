@@ -639,7 +639,10 @@ export function buildBlackjackTable(ctx, { leave, abandon }) {
 
   function paintOffer() {
     felt.classList.remove("has-offer");
-    if (playing) return;
+    if (playing) {
+      if (offer.querySelector("button")) offer.replaceChildren();
+      return;
+    }
     const nodes = [];
     if (game.pendingInsurance) {
       const stake = game.maxInsurance();

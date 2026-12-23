@@ -170,7 +170,7 @@ body:has(#menu-overlay:not([hidden])) .toasts { visibility: hidden; }
 .save-card.active-profile { border-color: var(--brass); }
 
 /* ── Wardrobe ── */
-.character-creator__layout { display: grid; grid-template-columns: 260px 1fr; gap: 30px; }
+.character-creator__layout { display: grid; grid-template-columns: 260px 1fr; gap: 30px; margin-top: 14px; }
 .character-creator__preview-frame { padding: 8px 0 0; border-radius: var(--r-l); background: radial-gradient(75% 55% at 50% 55%, rgba(255, 196, 110, 0.32), transparent), var(--plum-950); }
 .character-creator__preview { display: block; width: 100%; height: auto; }
 .character-creator__section { margin-bottom: 18px; }

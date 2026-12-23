@@ -79,6 +79,7 @@ export function createViewStack({ persist = () => {}, render = () => {}, initial
  */
 export function createShell(ctx) {
   let statusMessage = null;
+  let statusAt = 0;
   // Side notes (e.g. a pit-boss comp) that ride along with whatever status the
   // caller shows next instead of being overwritten by it; once displayed, the
   // next status message retires them.
@@ -87,6 +88,7 @@ export function createShell(ctx) {
   function showStatus(text, type = "success") {
     statusNotes = statusNotes.filter((note) => !note.shown);
     statusMessage = { text, type };
+    statusAt = performance.now();
     ctx.render();
   }
 
@@ -97,6 +99,13 @@ export function createShell(ctx) {
   function clearStatus() {
     statusMessage = null;
     statusNotes = [];
+  }
+
+  /** Moving to another screen drops a message already read; one set on the way there stays. */
+  function retireStatus() {
+    if (statusMessage && performance.now() - statusAt < 1000) return;
+    statusMessage = null;
+    statusNotes = statusNotes.filter((note) => !note.shown);
   }
 
   function statusBanner() {
@@ -146,6 +155,7 @@ export function createShell(ctx) {
     showStatus,
     addStatusNote,
     clearStatus,
+    retireStatus,
     statusBanner,
     chipLine,
   };

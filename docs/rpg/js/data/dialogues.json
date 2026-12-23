@@ -2,7 +2,31 @@
   "chip_chandler_intro": {
     "speaker": "Chip Chandler",
     "text": "Welcome to the Mandalay Bay! I'm Chip Chandler, guest services. The casino floor is straight north of here, and our dealers change tables all night.",
-    "next": "chip_chandler_tips"
+    "next": "chip_chandler_tips",
+    "unlessFlag": "tutorial_complete",
+    "elseNext": "chip_chandler_again"
+  },
+  "chip_chandler_again": {
+    "speaker": "Chip Chandler",
+    "text": "Good to see you again. Finding everything all right?",
+    "choices": [
+      {
+        "label": "Where's my room?",
+        "next": "chip_chandler_room"
+      },
+      {
+        "label": "Any secrets?",
+        "next": "chip_chandler_secret"
+      },
+      {
+        "label": "Who's dealing tonight?",
+        "next": "chip_chandler_dealers"
+      },
+      {
+        "label": "All good, thanks.",
+        "next": "chip_chandler_bye"
+      }
+    ]
   },
   "chip_chandler_tips": {
     "speaker": "Chip Chandler",
@@ -208,7 +232,7 @@
     "text": "Hey! Table's open, come sit. I promise I won't trip over your chips. Probably.",
     "choices": [
       {
-        "label": "Blackjack!",
+        "label": "Deal me in!",
         "encounter": "blackjack"
       },
       {
@@ -320,7 +344,7 @@
     "text": "Evening. The table is set. High-limit manners, ordinary minimums. Shall we begin?",
     "choices": [
       {
-        "label": "Blackjack, please.",
+        "label": "Deal me in, please.",
         "encounter": "blackjack"
       },
       {

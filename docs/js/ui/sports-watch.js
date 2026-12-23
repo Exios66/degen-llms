@@ -62,7 +62,13 @@ export function createWatch({ desk, event, backText, onNext, onBack }) {
     : [el("h2", { textContent: event.label }), clock]);
 
   const lineScore = el("div", { className: "linescore" });
-  const chart = chanceChart({ label: live.chartLabel });
+  // The chart follows the side the player's money is on; with none, the home side.
+  const sideBet = entries.map((entry) => entry.ticket ?? entry.bet).find((bet) => ["moneyline", "spread"].includes(bet?.betType));
+  const forAway = Boolean(live.names) && sideBet?.pick === event.away;
+  const chanceIn = (shown) => (forAway && shown.chance != null
+    ? shown.worth({ betType: "moneyline", pick: event.away })?.win ?? Number(event.winner === event.away)
+    : shown.chance);
+  const chart = chanceChart({ label: forAway ? `${live.names[1]} to win` : live.chartLabel });
   const feed = el("ul", { className: "feed", "aria-live": "off" });
   const ridingList = el("ul", { className: "riding" });
   const headline = el("p", { className: "game__result watch__headline", role: "status" });
@@ -186,7 +192,7 @@ export function createWatch({ desk, event, backText, onNext, onBack }) {
     at = next;
     const frame = live.frames[at];
     view = live.view(at);
-    chances.push(view.chance);
+    chances.push(chanceIn(view));
     if (frame.bell || !view.waiting || at < last) chart.draw(chances, live.frames.length);
     clock.textContent = frame.clock;
     if (live.names && !isFight) [frame.home, frame.away].forEach((score, i) => {
@@ -213,7 +219,7 @@ export function createWatch({ desk, event, backText, onNext, onBack }) {
     clearTimeout(timer);
     const stride = Math.ceil((last - at) / 40);
     for (let i = at + 1; i < last; i += 1) {
-      chances.push((i % stride ? null : live.view(i).chance) ?? chances.at(-1));
+      chances.push((i % stride ? null : chanceIn(live.view(i))) ?? chances.at(-1));
       report(live.frames[i]);
     }
     show(last);

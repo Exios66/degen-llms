@@ -1,7 +1,6 @@
 /** The Stake Tier picker: a row of table-limit placards you choose from before sitting down. */
 import { ACTIVITIES, fmtChips } from "../core.js";
 import { holdemGames, leastToSit } from "../holdem/stakes.js";
-import { SALON_STAKE_TIER_ORDER } from "../salon-exclusives.js";
 import { TIER_ORDER, effectiveTableStakes, getTier, getTierPayoutBoost } from "../stakes.js";
 import { getActivityBranding } from "../strip-destinations.js";
 import { chipEl } from "./table-kit.js";
@@ -96,19 +95,19 @@ export function buildStakesRenderers(ctx) {
     ]);
   }
 
-  function renderStakeTier({ activityId, nextView, salonExclusive = false } = {}) {
+  function renderStakeTier({ activityId, nextView } = {}) {
     const activity = ACTIVITIES[activityId];
     const brand = getActivityBranding(ctx.session, activityId, activity?.name ?? "This game");
     const lastId = readLast()[activityId];
-    const activityMin = (salonExclusive && runtime.salonActivityMin) || (activity?.minBet ?? 1);
+    const activityMin = activity?.minBet ?? 1;
     // Where the game's own minimum makes two tiers the same table, only the higher one is offered.
-    const all = (salonExclusive ? SALON_STAKE_TIER_ORDER : TIER_ORDER).map(getTier);
+    const all = TIER_ORDER.map(getTier);
     const least = all.map((tier) => entry(activityId, tier, activityMin).least);
     const tiers = all.filter((tier, i) => least[i] !== least[i + 1]);
     const root = el("div", { className: "stakes" }, [
       el("p", { className: "stakes__game", textContent: brand.name }),
       el("h1", { textContent: "Choose your stakes" }),
-      el("p", { className: "stakes__intro", textContent: `${INTRO[activityId] ?? "This is the least you can bet."}${salonExclusive ? " The salon starts at High Limit." : ""}` }),
+      el("p", { className: "stakes__intro", textContent: INTRO[activityId] ?? "This is the least you can bet." }),
       el("ul", { className: "menu-list placards" }, [
         ...tiers.map((tier, i) => placard(tier, i, { activityId, nextView, activityMin, last: tier.id === lastId })),
         el("li", { className: "placards__back" }, [el("button", { type: "button", className: "menu-btn back", onclick: () => goBack() }, [el("span", { className: "num", textContent: "0" }), "Back"])]),

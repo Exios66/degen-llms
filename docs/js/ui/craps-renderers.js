@@ -10,7 +10,7 @@ import { createCrapsFelt, dieFace, explainBet } from "./dice-felt.js";
 import { createFlatDice } from "./dice-2d.js";
 import { planThrow, restingDice } from "./dice-motion.js";
 import { confirmDialog } from "./dialogs.js";
-import { celebrate, dealerSpot, fly, gameTop, liveScreen, oddsButton, wait, winSize } from "./table-kit.js";
+import { celebrate, dealerSpot, fly, gameTop, liveScreen, oddsButton, tableFelt, wait, winSize } from "./table-kit.js";
 import {
   betChip, brokeNote, clubPace, createReadout, createTray, leaveButton, limitsText, primaryButton, saveQuietly, showChips, tableDock, tableKeys, tableMinimum,
   toolButton, wireFelt,
@@ -81,7 +81,7 @@ export function buildCrapsRenderers(ctx) {
 
     // ── The dice ──────────────────────────────────────────────────────────
     let pose = restingDice(table.lastRoll ? [table.lastRoll.die1, table.lastRoll.die2] : [3, 4]);
-    const felting = { felt: getSetting("felt") };
+    const felting = { felt: tableFelt(runtime) };
     const dice = createClipView({
       className: "cr-dice",
       label: "The dice",
@@ -355,7 +355,7 @@ export function buildCrapsRenderers(ctx) {
           getSetting("hints") ? el("section", { className: "cr-guide", "aria-label": "What you can bet now" }, [guideText, guideBets]) : null,
         ]),
       ]),
-      el("div", { className: "game__felt cr-felt", "data-felt": getSetting("felt") }, [
+      el("div", { className: "game__felt cr-felt", "data-felt": tableFelt(runtime) }, [
         felt.node, el("div", { className: "cr-foot" }, [info, working]),
       ]),
       tableDock({ tray, readout, tools: Object.values(tools), primary: go }),

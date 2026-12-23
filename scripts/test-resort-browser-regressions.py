@@ -150,6 +150,18 @@ def main():
         assert box['y'] + box['height'] <= 844, box
         print(f'PASS {len(VIEWS)} screens fit a phone and lead back')
 
+        for width, height in ((1280, 720), (390, 844), (844, 390)):
+            page.set_viewport_size({'width': width, 'height': height})
+            go('hotel-front-desk')
+            for step in ('Locate reservation', 'Skip hallway', 'balcony'):
+                page.locator('.choices .menu-btn', has_text=step).first.click()
+            page.locator('.balcony-scene').wait_for()
+            view = page.locator('.balcony-scene').bounding_box()
+            assert view['width'] > 300 and view['y'] + view['height'] <= height, (width, view)
+        page.locator('.balcony-sight').first.click()
+        assert '1 of 6 sights' in page.locator('.venue--balcony').inner_text()
+        print('PASS the balcony view fills its frame on a desk, a phone and a phone on its side')
+
         assert not trouble, trouble
         browser.close()
     server.shutdown()

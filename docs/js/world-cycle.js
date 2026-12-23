@@ -27,7 +27,8 @@ export const RESERVATION_REQUIREMENTS = [
   },
   {
     id: "desk",
-    label: "Check in with Carmen at the front desk",
+    label: "Front desk check-in with Carmen",
+    todo: "check in with Carmen at the front desk",
     needsPhone: false,
     needsDesk: true,
     needsNetPositive: false,
@@ -292,7 +293,7 @@ export function reservationStatusMessage(session) {
   const done = (!req.needsPhone || hotel.foundReservation)
     && (!req.needsDesk || hotel.reservationConfirmedDesk)
     && (!req.needsNetPositive || isNetPositive(session));
-  return done ? "Your key works today." : `To use your key today, ${req.label[0].toLowerCase()}${req.label.slice(1)}.`;
+  return done ? "Your key works today." : `To use your key today, ${req.todo ?? req.label[0].toLowerCase() + req.label.slice(1)}.`;
 }
 
 /** Phone / MGM Rewards reservation step. */

@@ -37,7 +37,10 @@ export function createHud(root, { onHome, onBank, onTier, onMenu }) {
   onSettingChange(paintMute);
 
   let last = null;
-  const tick = () => { clock.textContent = VEGAS.format(new Date()); };
+  const tick = () => {
+    const now = VEGAS.format(new Date());
+    if (clock.textContent !== now) clock.textContent = now;
+  };
   return {
     /** Move the clock on and nothing else: a table may be holding a result back. */
     tick,

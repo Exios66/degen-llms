@@ -36,8 +36,8 @@ export function barsVisitedCount(session, amenities = ensureAmenities(session)) 
 
 /** What finishing a quest pays, in words. */
 export function rewardText(def) {
-  const item = def?.rewardItem ? RPG_ITEMS[def.rewardItem]?.label : null;
-  return [def?.rewardChips ? fmtChips(def.rewardChips) : null, item].filter(Boolean).join(" and ");
+  const item = RPG_ITEMS[def?.rewardItem];
+  return [def?.rewardChips ? fmtChips(def.rewardChips) : null, item?.gift ?? item?.label].filter(Boolean).join(" and ");
 }
 
 /**

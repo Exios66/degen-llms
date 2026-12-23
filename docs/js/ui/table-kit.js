@@ -6,10 +6,17 @@ import { openOddsCard } from "./odds-card.js";
 import { fmtChips } from "../core.js";
 import { getSessionDealer, pickQuip } from "../dealers.js";
 import { pace, reducedMotion, getSetting } from "../settings.js";
+import { isSalonVenue } from "../salon-exclusives.js";
 import { sfx } from "../sound.js";
 import { seeded } from "../gfx/hash.js";
 import { el } from "./shell.js";
 import { iconSvg } from "./icons.js";
+
+/** The colour of the felt. The salon lays navy cloth unless the guest picked a colour of their own. */
+export function tableFelt(runtime) {
+  const chosen = getSetting("felt");
+  return chosen === "green" && isSalonVenue(runtime) ? "navy" : chosen;
+}
 
 export const CHIP_VALUES = [100_000, 25_000, 5_000, 1_000, 500, 100, 25, 5, 1];
 

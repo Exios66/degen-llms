@@ -18,7 +18,7 @@ import { holdemFeltSvg, isTall, layoutFor, lookOf, placesFor } from "./holdem-fe
 import { buyInPicker, openRankings } from "./holdem-parts.js";
 import { createPlayingCardEl } from "./playing-cards.js";
 import { el } from "./shell.js";
-import { celebrate, dealerSpot, gameTop, oddsButton, winSize } from "./table-kit.js";
+import { celebrate, dealerSpot, gameTop, oddsButton, tableFelt, winSize } from "./table-kit.js";
 import { leaveButton, primaryButton, saveQuietly } from "./wheel-dice-kit.js";
 
 const TRIALS = 1500;
@@ -57,7 +57,7 @@ export function buildHoldemTable(ctx, { leave, abandon }) {
   const news = el("div", { className: "hd-news", role: "status", "aria-live": "polite" }, [headline, detail]);
   const board = el("div", { className: "hd-board" });
   const button = el("span", { className: "hd-button", role: "img", "aria-label": "Dealer button", textContent: "D" });
-  const scene = el("div", { className: "game__felt hd-felt", "data-felt": getSetting("felt"), onclick: (e) => { if (playing && !e.target.closest("button")) pacer.skip(); } }, [
+  const scene = el("div", { className: "game__felt hd-felt", "data-felt": tableFelt(runtime), onclick: (e) => { if (playing && !e.target.closest("button")) pacer.skip(); } }, [
     floor, house, pot, board, news, button,
   ]);
 

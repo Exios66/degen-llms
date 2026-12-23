@@ -84,7 +84,8 @@ export function waveGame(host) {
   }
 
   function jump() {
-    if (ride.done) return;
+    // The second half of a double click on the ticket is not a jump.
+    if (ride.done || performance.now() - ride.began < 350) return;
     const off = Math.abs(performance.now() - ride.began - ride.due);
     land(off <= WINDOW.perfect ? "perfect" : off <= WINDOW.good ? "good" : "miss");
   }

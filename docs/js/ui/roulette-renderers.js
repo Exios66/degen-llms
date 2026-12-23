@@ -4,10 +4,9 @@ import { teardownHostedView } from "../activity-teardown.js";
 import { fmtChips } from "../core.js";
 import { SPOTS, appendSpinHistory, layoutProblem, settleSpin, spinWheel, wheelColor } from "../roulette.js";
 import { isSalonVenue } from "../salon-exclusives.js";
-import { getSetting } from "../settings.js";
 import { sfx } from "../sound.js";
 import { openModal } from "./dialogs.js";
-import { celebrate, dealerSpot, gameTop, liveScreen, oddsButton, winSize } from "./table-kit.js";
+import { celebrate, dealerSpot, gameTop, liveScreen, oddsButton, tableFelt, winSize } from "./table-kit.js";
 import { createFlatWheel } from "./wheel-2d.js";
 import {
   betChip, brokeNote, clubPace, createReadout, createTray, leaveButton, limitsText, primaryButton, saveQuietly, showChips, tableDock, tableKeys, tableMinimum,
@@ -49,7 +48,7 @@ export function buildRouletteRenderers(ctx) {
       flat: createFlatWheel,
       solid: async () => {
         const [{ createSolidWheel }] = await Promise.all([import("./wheel-3d.js"), document.fonts.load('700 40px "Figtree Variable"')]);
-        return (host) => createSolidWheel(host, { felt: getSetting("felt") });
+        return (host) => createSolidWheel(host, { felt: tableFelt(runtime) });
       },
       rest: (seconds) => {
         const slowing = 1.6 * (1 - Math.exp(-seconds / 1.6));
@@ -281,7 +280,7 @@ export function buildRouletteRenderers(ctx) {
         el("div", { className: "rl-side" }, [wheel.node, el("div", { className: "rl-news" }, [landed, result, detail, broke])]),
         el("div", { className: "rl-main" }, [
           recent,
-          el("div", { className: "game__felt rl-felt", "data-felt": getSetting("felt") }, [felt.node, info, racetrack]),
+          el("div", { className: "game__felt rl-felt", "data-felt": tableFelt(runtime) }, [felt.node, info, racetrack]),
         ]),
       ]),
       tableDock({ tray, readout, tools: Object.values(tools), primary: go }),

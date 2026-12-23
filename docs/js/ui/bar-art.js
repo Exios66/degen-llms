@@ -1,5 +1,5 @@
 /** The bars themselves: who pours, what they say when you sit down, the colour of the room, and the card on its door. */
-import { canEnterBarVenue, ensureBar } from "../bar.js";
+import { canEnterBar, canEnterBarVenue, ensureBar } from "../bar.js";
 import { fmtChips } from "../core.js";
 import { sfx } from "../sound.js";
 import { el } from "./shell.js";
@@ -17,7 +17,7 @@ export const BAR_ROOMS = {
   foundation_room: { name: "Sy", hello: "Good evening. The usual, or shall I choose?", glow: "#ffb45c" },
 };
 
-/** One bar in the list: its room, its prices, or what would open it. */
+/** One bar in the list: its room, its prices, or what would open it. The list itself says when every bar is closed to you. */
 export function barCard(session, venue, number, onOpen) {
   const gate = canEnterBarVenue(session, venue.id);
   const prices = venue.drinks.map((drink) => drink.price);
@@ -27,7 +27,7 @@ export function barCard(session, venue, number, onOpen) {
   }, [
     el("span", { className: "bar-card__art" }, [setPhoto(`bar-${venue.id}`)]),
     el("span", { className: "bar-card__name" }, [el("span", { className: "num", textContent: `${number}` }), el("span", { "data-label": venue.name, textContent: venue.name })]),
-    el("span", { className: "bar-card__text", textContent: gate.ok ? venue.vibe : gate.message }),
+    el("span", { className: "bar-card__text", textContent: gate.ok || !canEnterBar(session).ok ? venue.vibe : gate.message }),
     gate.progress ? progressMeter(gate.progress.share, gate.progress.text) : el("span", { className: "bar-card__price", textContent: `${fmtChips(Math.min(...prices))} to ${fmtChips(Math.max(...prices))}${been}` }),
   ])]);
 }

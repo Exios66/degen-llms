@@ -59,9 +59,10 @@ export class BarOverlay extends VenueOverlay {
   _list() {
     this.phase = "select";
     this.round = null;
+    const gate = canEnterBar(this.session);
     this._draw({
       key: "select", title: "Bars", line: "Pick a stool. Each room pours its own list.", still: "bar", back: { label: "Leave", run: () => this.close() },
-      body: [el("ul", { className: "bar-list menu-list" }, BAR_VENUES.map((venue, i) => barCard(this.session, venue, i + 1, () => this._sit(venue.id))))],
+      body: [gate.ok ? null : outcomeNote(gate), el("ul", { className: "bar-list menu-list" }, BAR_VENUES.map((venue, i) => barCard(this.session, venue, i + 1, () => this._sit(venue.id))))],
     });
   }
 

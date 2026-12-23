@@ -115,7 +115,7 @@ const ctx = {
 };
 
 const shell = createShell(ctx);
-const { showStatus, addStatusNote, clearStatus } = shell;
+const { showStatus, addStatusNote, clearStatus, retireStatus } = shell;
 Object.assign(ctx, shell);
 
 const params = new URLSearchParams(window.location.search);
@@ -480,6 +480,7 @@ function render() {
   ensureStripTravel(session);
   applyDestinationTheme(session);
   const current = viewStack.at(-1) ?? { name: "hub", data: {} };
+  if (current !== shownView) retireStatus();
   const known = RENDERERS[current.name];
   const node = known ? known(current.data) : RENDERERS["not-found"]({ requestedView: current.name });
   // A screen may hand back the root it already has on the page; leave it alone.

@@ -5,7 +5,7 @@ import {
   resaleValue, shopDiscount, shopPrice, storeSet, activeMoods, hasMood, barForDrink, getStoreById,
 } from "./casino-amenities.js";
 import { SPA_CARD_SIZE, SPA_TREATMENTS, QUIET_TEA, bookTreatment, pourTea, spaDiscount, spaQuote, teaPoured } from "./spa.js";
-import { BAR_VENUES, getBarVenueById } from "./bar.js";
+import { BAR_VENUES, canEnterBar, getBarVenueById } from "./bar.js";
 import { getIntoxicationLevel } from "./intoxication-effects.js";
 import { fmtChips } from "./core.js";
 import { highLimitSalonChipMin } from "./venues.js";
@@ -284,10 +284,12 @@ export function buildAmenitiesRenderers(ctx) {
   /* ── Bars ───────────────────────────────────────────────────────────── */
 
   function renderBarSelect() {
+    const open = canEnterBar(session());
     return el("div", { className: "resort" }, [
       statusBanner(), heading("Bars", "Pick a stool. Each room pours its own list."), chipLine(),
+      open.ok ? null : outcomeNote(open),
       el("ul", { className: "bar-list menu-list" }, BAR_VENUES.map((bar, i) => barCard(session(), bar, i + 1, () => openOverlay(ctx.barOverlay, "bar", bar.id)))),
-      choices([], BACK),
+      choices(open.ok ? [] : [{ label: "Go to the spa", run: () => pushView("spa-menu") }], BACK, { start: BAR_VENUES.length + 1 }),
     ]);
   }
 

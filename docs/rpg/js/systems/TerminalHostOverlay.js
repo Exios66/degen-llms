@@ -283,6 +283,7 @@ export class TerminalHostOverlay {
       recordDex(this.session, "slots", this.runtime.slots.machine.id);
     }
     this.hooks.onView?.(current.name);
+    if (current !== this._shown) this.ctx.retireStatus();
     let content;
     try {
       content = fn(current.data ?? {}) ?? document.createElement("p");

@@ -65,10 +65,12 @@ export function tipCascade(ctx) {
   const fill = stage.querySelector(".tower-fill");
   stage.append(call);
   const result = resultLine("Press Stop as the champagne reaches the gold line. It climbs once, and it does not wait.");
-  const button = el("button", { type: "button", className: "btn primary big", onclick: () => (pour ? stop() : start()) });
+  const button = el("button", { type: "button", className: "btn primary big", onclick: () => press() });
   let pour = null;
   let raf = 0;
 
+  /** The second half of a double click on Pour is not a stop. */
+  const press = () => { if (!pour) start(); else if (performance.now() - pour.began > 350) stop(); };
   const show = (level) => fill.setAttribute("y", towerY(level).toFixed(1));
   const label = () => {
     button.replaceChildren(pour ? "Stop" : ensureClub(ctx.session).cascade ? "Pour the round you paid for" : `Pour, ${fmtChips(game.ante)}`, el("kbd", { textContent: "Space" }));

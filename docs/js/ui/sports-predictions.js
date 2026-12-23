@@ -171,6 +171,8 @@ export function createQuestions({ desk, onWatch }) {
     if (!market) { ticket.say(held ? `You hold ${plural(held, "contract")}` : "Tap Yes or No to write a ticket"); return; }
     const price = market[`${side}Price`];
     question.textContent = market.question;
+    // A question tied to a game keeps its price until the game is played, so there is no line to show.
+    chart.querySelector(".chance__plot").hidden = !market.trail;
     chart.draw((market.trail ?? [market.chance, market.chance]).map((chance) => chance / 100));
     sides.paint();
     stake.fit();

@@ -9,7 +9,7 @@ import {
   TILE_SIZE, MAP_WIDTH, MAP_HEIGHT, buildMapLayersForId, getNpcsForMap, doorsForMap,
   doorAt, getMapDefinition, mapIds, TILE, resolveNpcPosition, worldTimeForDayProgress,
 } from "../systems/MapData.js";
-import { getSessionDealer } from "../../../js/dealers.js";
+import { dealersForGame, getSessionDealer, resolveDealerFromManifest } from "../../../js/dealers.js";
 import { resolveNpc } from "../../../js/staff-manifest.js";
 import { track } from "../../../js/achievements.js";
 import { crowdActors, walkCrowd } from "../world3d/crowd.js";
@@ -539,7 +539,9 @@ export class OverworldScene {
     this.labels.tap(goal.x + 0.5, goal.y + 0.5, true);
     if (goal.x === start.x && goal.y === start.y) {
       this.movePath = [];
-      this._finishWalk();
+      const door = npc || use ? null : doorAt(this.currentMapId, start.x, start.y);
+      if (door) this._useDoor(door);
+      else this._finishWalk();
       return true;
     }
     const clear = grid.map((row) => row.slice());
@@ -760,7 +762,8 @@ export class OverworldScene {
     this._checkChallengers();
     this._checkDoorTriggers();
     this._checkZoneTriggers();
-    this._autosavePosition(delta);
+    // A door has already saved where we are going.
+    if (this.canMove) this._autosavePosition(delta);
   }
 
   // ─── Who and what is in reach ──────────────────────────────────────────
@@ -893,7 +896,17 @@ export class OverworldScene {
     this.onHudUpdate?.();
   }
 
-  _dealerForZone(zone) { return getSessionDealer(this.session, zone); }
+  /** Tonight's dealer for a pit. Nobody works two tables at once. */
+  _dealerForZone(zone) {
+    const busy = new Set();
+    for (const pit of TABLE_GAMES) {
+      const due = getSessionDealer(this.session, pit);
+      const dealer = busy.has(due.id) ? dealersForGame(pit).find((d) => !busy.has(d.id)) ?? due : due;
+      if (pit === zone) return resolveDealerFromManifest(this.session, dealer);
+      busy.add(dealer.id);
+    }
+    return getSessionDealer(this.session, zone);
+  }
 
   _resolveNpcDisplayName(npc) {
     if (npc.zone) return this._dealerForZone(npc.zone).name;

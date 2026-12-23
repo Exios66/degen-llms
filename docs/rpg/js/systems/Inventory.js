@@ -5,7 +5,7 @@ import { ensureRoomAmenities, MINIBAR_ITEMS } from "../../../js/room-amenities.j
 /**
  * Story items the overworld hands out. Wearables swap the player sprite tint;
  * everything else is flavor the Bag can show off.
- * @type {Record<string, { label: string, note: string, wearable?: boolean }>}
+ * @type {Record<string, { label: string, gift?: string, note: string, wearable?: boolean }>} `gift` is how a reward sentence names it
  */
 export const RPG_ITEMS = {
   room_key: { label: "Room key card", note: "Room 24-118. Works on the third try." },
@@ -18,15 +18,15 @@ export const RPG_ITEMS = {
   golden_chip: { label: "Golden statue chip", note: "The lion winked, and there was a chip by its paw.", wearable: true },
 
   // Quest rewards. Cosmetic by design — see docs/rpg/GDD.md.
-  reef_badge: { label: "Reef Photographer badge", note: "All five species, in focus.", wearable: true },
-  betty_coaster: { label: "Betty's coaster", note: "Three bars, three drinks. Betty signed the back." },
-  pit_lanyard: { label: "Pit regular lanyard", note: "Eight dealers know your name. At least two of them like you." },
-  loose_slot_map: { label: "Slot floor map", note: "Thirty years of Sal's notes on where the good machines are." },
-  dnd_hanger: { label: "Do-not-disturb hanger", note: "Five stories from one room. You need the rest." },
-  wave_wristband: { label: "Wave pool wristband", note: "Eleven acres, four good stories, one sunburn.", wearable: true },
-  mandalay_tote: { label: "Mandalay Place tote", note: "Holds six of anything.", wearable: true },
-  statue_wink: { label: "Golden statue wink", note: "The lion winked at you, just once. Nobody else saw." },
-  keyring: { label: "Back-of-house key ring", note: "Joe's spare set. You've already found every door they open." },
+  reef_badge: { label: "Reef Photographer badge", gift: "a Reef Photographer badge", note: "All five species, in focus.", wearable: true },
+  betty_coaster: { label: "Betty's coaster", gift: "Betty's coaster", note: "Three bars, three drinks. Betty signed the back." },
+  pit_lanyard: { label: "Pit regular lanyard", gift: "a pit regular lanyard", note: "Eight dealers know your name. At least two of them like you." },
+  loose_slot_map: { label: "Slot floor map", gift: "the slot floor map", note: "Thirty years of Sal's notes on where the good machines are." },
+  dnd_hanger: { label: "Do-not-disturb hanger", gift: "a do-not-disturb hanger", note: "Five stories from one room. You need the rest." },
+  wave_wristband: { label: "Wave pool wristband", gift: "a wave pool wristband", note: "Eleven acres, four good stories, one sunburn.", wearable: true },
+  mandalay_tote: { label: "Mandalay Place tote", gift: "a Mandalay Place tote", note: "Holds six of anything.", wearable: true },
+  statue_wink: { label: "Golden statue wink", gift: "the golden statue wink", note: "The lion winked at you, just once. Nobody else saw." },
+  keyring: { label: "Back-of-house key ring", gift: "the back-of-house key ring", note: "Joe's spare set. You've already found every door they open." },
 };
 
 function inventoryState(session) {

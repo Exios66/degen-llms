@@ -279,7 +279,7 @@ export function buildCashierRenderers(ctx) {
   function emptyAccount(title) {
     return el("div", { className: "resort" }, [
       heading(title), chipLine(),
-      outcomeNote({ ok: false, message: "Your account is empty. Cash out some chips or wire money in first." }),
+      outcomeNote(null, "Your account is empty. Cash out some chips or wire money in first."),
       choices([{ label: "Deposit outside funds", run: () => pushView("bank-deposit") }, { label: "Cash out chips", run: () => pushView("cashier-cashout") }], BACK),
     ]);
   }

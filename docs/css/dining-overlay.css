@@ -92,6 +92,11 @@ body.venue-open .rewards-phone-root:not(.is-open) .rewards-phone-fab { visibilit
   .venue__chips { padding: 0 0.8rem 0 0.6rem; }
   .venue__body { padding-inline: 0.8rem; }
 }
+/* A phone on its side: the stage stays put on the left while the controls scroll. */
+@media (max-height: 500px) and (min-width: 600px) {
+  .venue-split { grid-template-columns: minmax(0, 1fr) minmax(280px, 42%); gap: 0.8rem; }
+  .venue-stage { position: sticky; top: 0; }
+}
 @media (max-height: 500px) {
   .venue__bar { padding-block: calc(0.3rem + var(--safe-top)) 0.3rem; }
   .venue__title p { display: none; }

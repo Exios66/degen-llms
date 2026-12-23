@@ -340,6 +340,21 @@ def main() -> int:
         page.wait_for_timeout(200)
         left_at = page.evaluate("scrollY")
         step("lobby-remembers-its-scroll", left_at > 100, f"scrollY={left_at}", errors)
+        page.goto(f"{base}/index.html?guest=1&chips=0", wait_until="load")
+        page.wait_for_function("window.__casinoReady === true")
+        page.locator("#app .menu-btn", has_text="Slot Machines").click()
+        refused = page.inner_text(".status-banner")
+        page.wait_for_timeout(1100)
+        page.locator("#app .menu-btn", has_text="Table Games").click()
+        step("message-stays-on-its-screen", "The cashier can help" in refused and page.locator(".status-banner").count() == 0,
+             f"refused={refused!r} still={page.locator('.status-banner').count()}", errors)
+        # The first click of a double click changes the screen; the second must not land on the new one.
+        page.goto(f"{base}/index.html", wait_until="load")
+        page.wait_for_function("window.__casinoReady === true")
+        page.locator(".title__actions .btn.primary").dblclick()
+        page.wait_for_timeout(500)
+        step("double-click-opens-one-screen", "Choose your adventure" in page.inner_text("#app"),
+             f"title={page.title()!r}", errors)
         page.goto(f"{base}/index.html?guest=1&view=pool-wave", wait_until="load")
         page.wait_for_function("document.getElementById('pool-overlay').getAttribute('aria-hidden') === 'false'")
         below = page.title()

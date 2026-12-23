@@ -16,7 +16,7 @@ import { feltSvg } from "./blackjack-felt.js";
 import { confirmDialog } from "./dialogs.js";
 import { createPlayingCardEl } from "./playing-cards.js";
 import { el } from "./shell.js";
-import { celebrate, dealerSpot, gameTop, iconButton, oddsButton, winSize } from "./table-kit.js";
+import { celebrate, dealerSpot, gameTop, iconButton, oddsButton, tableFelt, winSize } from "./table-kit.js";
 import { brokeNote, createTray, leaveButton, limitsText, primaryButton, saveQuietly, toolButton } from "./wheel-dice-kit.js";
 
 const COUNT_KEY = "mandalay-count-trainer";
@@ -79,7 +79,7 @@ export function buildBlackjackTable(ctx, { leave, abandon }) {
   const floor = el("div", { className: "bj-print-layer" });
   const seatsRow = el("div", { className: "bj-seats", "data-seats": String(game.players.length) });
   const countCard = el("button", { type: "button", className: "bj-count", onclick: () => { counting.hidden = !counting.hidden; saveCountSetting(counting); paintShoe(); } });
-  const felt = el("div", { className: "game__felt bj-felt", "data-felt": getSetting("felt"), onclick: (e) => { if (playing && !e.target.closest("button")) pacer.skip(); } }, [
+  const felt = el("div", { className: "game__felt bj-felt", "data-felt": tableFelt(runtime), onclick: (e) => { if (playing && !e.target.closest("button")) pacer.skip(); } }, [
     floor, el("div", { className: "bj-head" }, [dealer, dealerHand, el("div", { className: "bj-shoe-side" }, [shoe, countCard])]), news, seatsRow, offer,
   ]);
 
@@ -800,7 +800,8 @@ export function buildBlackjackTable(ctx, { leave, abandon }) {
   const moving = (action) => () => (inHand() ? (act(action), true) : false);
   const releaseKeys = gameKeys(ctx, root, {
     h: moving(Action.HIT), s: moving(Action.STAND), u: moving(Action.SURRENDER),
-    p: () => (legal().has(Action.SPLIT) ? (act(Action.SPLIT), true) : false),
+    // P also opens the phone, which must not cover a hand when a split is not on offer.
+    p: moving(Action.SPLIT),
     d: () => { if (inHand()) act(Action.DOUBLE); else double(); },
     i: () => (game.pendingInsurance ? insure(true) : false), n: () => (game.pendingInsurance ? insure(false) : false), b: () => { askBook(); },
     z: undo, c: clear, r: rebet,

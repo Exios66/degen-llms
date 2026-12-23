@@ -1,5 +1,7 @@
 /* What the blackjack and hold'em tables share: cards, chips in flight, and the screens where you pick a table. */
 
+.game:is(.bj, .hd, .roulette, .craps) { user-select: none; -webkit-user-select: none; }
+
 /* The dock is the end of the page, so nothing is left to scroll to under it. */
 #app:has(> .game:is(.bj, .hd)) { padding-bottom: 0.8rem; }
 

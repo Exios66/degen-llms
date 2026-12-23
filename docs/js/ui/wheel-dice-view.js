@@ -118,7 +118,8 @@ export function createClipView({ className, label, flat, solid, rest }) {
         wake();
       });
     },
-    skip: finish,
+    /** Jump to the end. The second half of a double click does not count. */
+    skip() { if (clip && performance.now() - clip.start > 350) finish(); },
     /** Redraw the resting state after the game changed underneath it. */
     refresh() { still = performance.now(); if (!clip) paint(rest(0)); wake(); },
     dispose() {

@@ -48,7 +48,7 @@ button.jackpot:hover { border-color: var(--brass); }
 .scratch__turn { display: grid; transform-style: preserve-3d; transition: transform 0.6s var(--ease); }
 .scratch.is-turned .scratch__turn { transform: rotateY(180deg); }
 .scratch__face { grid-area: 1 / 1; overflow: hidden; border-radius: 12px; background: var(--card-face); backface-visibility: hidden; box-shadow: 0 18px 40px rgba(5, 2, 9, 0.6); }
-.scratch__art { height: 126px; }
+.scratch__art { height: clamp(56px, calc(100vh - 642px), 126px); }
 .scratch__title { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; padding: 0.5rem 0.9rem 0; }
 .scratch__title h3, .scratch__back h3 { margin: 0; font-size: 1.45rem; }
 .scratch__title span { color: var(--card-red); font-weight: 800; }

@@ -17,7 +17,7 @@ const PLACES = {
     const wing = (points) => path(points, "url(#gold)");
     return [defs, back + stars(24) + circle(470, 208, 120, "url(#sun)") + circle(470, 208, 26, "#ffe9b8")
       + wing("M150 262V74l70-22v210Z") + wing("M450 262V74l-70-22v210Z") + rect(220, 40, 160, 222, "url(#gold)") + times(17, (i) => rect(152, 80 + i * 10.6, 296, 2.4, "#5a2c12", 0, 'opacity=".38"')) + times(8, (i) => rect(240 + i * 17, 40, 2, 222, "#5a2c12", 0, 'opacity=".3"'))
-      + words(300, 34, "Mandalay Bay", 20, "#ffe9b8") + rect(190, 226, 220, 36, "#2a1636", 6) + times(10, (i) => rect(202 + i * 20, 234, 11, 18, "#ffd98a", 2)) + times(6, (i) => palm(60 + i * 96 + (i > 2 ? 20 : 0), 264, 0.7 + (i % 2) * 0.2)) + road("#ffb36b")];
+      + rect(228, 78, 144, 28, "#2a1636", 5) + words(300, 98, "Mandalay Bay", 19, "#ffe9b8") + rect(190, 226, 220, 36, "#2a1636", 6) + times(10, (i) => rect(202 + i * 20, 234, 11, 18, "#ffd98a", 2)) + times(6, (i) => palm(60 + i * 96 + (i > 2 ? 20 : 0), 264, 0.7 + (i % 2) * 0.2)) + road("#ffb36b")];
   },
   luxor() {
     const { defs, back } = sky(fade("sky", "#050308", "#1c1208", "#5a3a12") + fade("beam", "#ffffff", "#e8f6ff00") + fade("glass", "#4a3a20", "#0d0906") + fade("sand", "#e6b75a", "#7a4d16"), "sky");

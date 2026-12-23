@@ -125,8 +125,8 @@ def redeem_comp(rewards: RewardsState, comp_id: str) -> bool:
     rewards.redeemed_comps.append(comp_id)
     meta = COMP_CATALOG.get(comp_id, {})
     rewards.notifications.insert(0, {
-        "title": "Comp Redeemed",
-        "body": f"{meta.get('title', comp_id)}.",
+        "title": meta.get("title", comp_id),
+        "body": "It is all yours.",
         "read": False,
     })
     return True

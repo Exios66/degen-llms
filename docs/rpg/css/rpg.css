@@ -261,7 +261,8 @@ body.has-touch-pad #dialogue-overlay.dialogue-overlay--toast { padding-bottom: 2
 @media (orientation: landscape) and (max-height: 480px) {
   .dialogue-choices { grid-template-columns: 1fr 1fr; }
   #dialogue-overlay { padding-block: 10px; }
-  #map-banner { left: 332px; right: 12px; translate: none; }
+  #map-banner { left: 332px; right: 84px; translate: none; }
+  #map-banner strong { font-size: 1.7rem; }
   body:not(:has(.encounter-overlay--active)) .awards { right: 84px; left: 332px; max-width: 372px; width: auto; }
   /* Notices fit between the pad and the talk button, clear of the quest line. */
   body.has-touch-pad #dialogue-overlay.dialogue-overlay--toast { padding: 0 170px calc(12px + var(--safe-bottom)) 150px; }

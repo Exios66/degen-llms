@@ -121,6 +121,22 @@ def main():
             page.locator('.tote-window .wd-go').click()
             page.locator('.tote-window[data-phase="run"]').wait_for()
 
+        # Tickets are settled before the class is ridden. The top bar's clock moves on
+        # every 15 seconds, and must not show the payout while the first pair is out.
+        go('dressage')
+        for runner in page.locator('.runner [data-bet="show"]').all():
+            runner.click()
+        page.locator('.tote-window .wd-go').click()
+        page.locator('.tote-window[data-phase="run"]').wait_for()
+        staked = chips()
+        page.wait_for_timeout(16000)
+        assert page.locator('.tote-window').get_attribute('data-phase') == 'run'
+        assert chips() == staked, (staked, chips())
+        page.locator('.race-skip').click(timeout=30000)
+        page.locator('.tote-window[data-phase="result"]').wait_for(timeout=60000)
+        assert chips() > staked, (staked, chips())
+        print('PASS a payout stays out of the top bar until the result is shown')
+
         go('horse-racing')
         for _ in range(2):
             before = chips()

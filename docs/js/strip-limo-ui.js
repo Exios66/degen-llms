@@ -6,6 +6,7 @@ import {
   applyDestinationTheme, casinoDisplayName, ensureStripTravel, getCurrentDestination, isAwayFromHome, isLimoUnlocked,
   listLimoDestinations, rideFare, seeSignatureShow, showSeenToday, travelByLimo, unlockLimoService,
 } from "./strip-destinations.js";
+import { toast } from "./ui/dialogs.js";
 import { placeArt, rideArt, showArt } from "./ui/strip-art.js";
 
 const RIDE_MS = 2600;
@@ -34,6 +35,8 @@ export function buildStripLimoRenderers(ctx) {
     clearTimeout(rideTimer);
     rideTimer = null;
     render();
+    const { lastFare } = ensureStripTravel(ctx.session);
+    toast({ title: `Here we are, ${getCurrentDestination(ctx.session).shortName}`, text: lastFare ? `The ride was ${fmtChips(lastFare)}.` : "The ride home was on the house.", icon: "chip" });
   }
 
   function ride(dest) {
@@ -47,8 +50,8 @@ export function buildStripLimoRenderers(ctx) {
       return;
     }
     sfx("door");
-    showStatus(trip.message);
-    if (!reducedMotion()) rideTimer = setTimeout(arrive, RIDE_MS);
+    if (reducedMotion()) { arrive(); return; }
+    rideTimer = setTimeout(arrive, RIDE_MS);
     render();
   }
 

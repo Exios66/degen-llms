@@ -179,14 +179,6 @@ export function signedChips(value) {
 
 export { secureRandom, secureRandomInt };
 
-export function fisherYatesShuffle(arr) {
-  for (let i = arr.length - 1; i > 0; i--) {
-    const j = secureRandomInt(0, i);
-    [arr[i], arr[j]] = [arr[j], arr[i]];
-  }
-  return arr;
-}
-
 /** Newest ledger rows kept in a save. Older ones live on as totals, so a long
  *  career still fits in browser storage. */
 export const LEDGER_LIMIT = 400;

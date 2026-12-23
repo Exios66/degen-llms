@@ -12,14 +12,6 @@ export const Street = {
   SHOWDOWN: "showdown",
 };
 
-export const STREET_ORDER = [
-  Street.PREFLOP,
-  Street.FLOP,
-  Street.TURN,
-  Street.RIVER,
-  Street.SHOWDOWN,
-];
-
 function makePlayer(name, isHuman, stack, style = null) {
   return {
     name,

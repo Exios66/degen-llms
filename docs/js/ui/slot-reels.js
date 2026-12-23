@@ -7,7 +7,7 @@ import { pace, reducedMotion } from "../settings.js";
 import { sfx } from "../sound.js";
 import { seeded } from "../gfx/hash.js";
 import { machineForTier } from "../slots.js";
-import { cabinetOf, machineSymbolSrc } from "./slot-cabinets.js";
+import { blankInk, cabinetOf, machineSymbolSrc } from "./slot-cabinets.js";
 import { el } from "./shell.js";
 
 const ROWS = 2.62;
@@ -60,6 +60,7 @@ function sprite(src, size) {
 
 export function createReels(machine, tierId) {
   const cabinet = cabinetOf(machine);
+  const ink = blankInk(cabinet);
   const played = machineForTier(machine, tierId);
   const canvas = el("canvas", { className: "reelglass__canvas", "aria-hidden": "true" });
   const node = el("div", { className: "reelglass", role: "img", "aria-label": "Reels" }, [canvas]);
@@ -121,7 +122,7 @@ export function createReels(machine, tierId) {
     g.translate(x, y);
     g.scale(1, squash);
     g.globalAlpha = 0.3 * alpha;
-    g.strokeStyle = g.fillStyle = cabinet.skin[1];
+    g.strokeStyle = g.fillStyle = ink;
     g.lineWidth = Math.max(1, size.cell * 0.018);
     const r = size.cell * 0.09;
     g.beginPath();

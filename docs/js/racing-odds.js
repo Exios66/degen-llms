@@ -51,7 +51,7 @@ export function eventReport({ title, lead, markets, bets, card = null, market = 
   const takes = [...new Set(bets.map((b) => percent(TAKEOUT[b])))].sort();
   return {
     title, lead, rows: [...rows, ...today],
-    method: `Prices are what $2 returns. The house takes ${takes.join(", ").replace(/, ([^,]*)$/, " or $1")} of each pool and rounds down to the dime; runners the crowd has overlooked cost a little less, and favourites that are over-bet a little more. Chances are exact, averaged over every ticket on ${markets.length} fresh cards.`,
+    method: `Prices are what $2 returns. The house takes ${takes.join(", ").replace(/, ([^,]*)$/, " or $1")} of each pool and rounds down to the dime; runners the crowd has overlooked cost a little less, and favorites that are over-bet a little more. Chances are exact, averaged over every ticket on ${markets.length} fresh cards.`,
   };
 }
 

@@ -249,8 +249,6 @@ const SCREEN_ART = {
     ctx.fillStyle = "#ffd98a"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.font = `${h * 0.3}px ${FONT_DISPLAY}`; ctx.fillText("MANDALAY", w / 2, h * 0.42, w * 0.86); ctx.font = `${h * 0.14}px ${FONT_DISPLAY}`; ctx.fillText("BAY", w / 2, h * 0.7);
   },
 };
-export function defineScreenArt(name, draw) { SCREEN_ART[name] = draw; }
-
 defineProp("screen", (p, { w = 2, h = 1.1, art = "odds", y = 1.7, stand = false }) => {
   p.grounding = 0;
   p.box(w + 0.1, h + 0.1, 0.09, { at: [0, y, 0.06], color: 0x0c0a12, mat: "gloss", bevel: 0.025 });

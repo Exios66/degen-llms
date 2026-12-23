@@ -103,7 +103,7 @@ body.venue-open .rewards-phone-root:not(.is-open) .rewards-phone-fab { visibilit
 }
 
 /* Dining rooms. The scene and the bill share their base with the bars. */
-.dining-rooms { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: 1.1rem; margin: 0 auto; padding: 0; list-style: none; }
+.dining-rooms { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: 1.1rem; margin: 0 auto 1rem; padding: 0; list-style: none; }
 .menu-btn.dining-room { position: relative; display: flex; flex-direction: column; gap: 0.3rem; width: 100%; height: 100%; padding: 0 0 1.1rem; overflow: hidden; border: 1px solid var(--line); border-radius: var(--r-l); background: rgba(16, 9, 24, 0.86); text-align: left; }
 .menu-btn.dining-room:hover, .menu-btn.dining-room:focus-visible { transform: translateY(-3px); border-color: var(--brass); }
 .dining-room > * { margin-inline: 1.1rem; }

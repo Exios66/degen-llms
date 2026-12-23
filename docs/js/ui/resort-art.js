@@ -1,6 +1,6 @@
 /** Drawn interiors of the hotel: the front desk, the way up, your room and its screens. */
 import { VEGAS_TIMEZONE } from "../vegas-time.js";
-import { circle, fade, glow, group, line, oval, path, rect, svg, times, words } from "./draw.js";
+import { circle, fade, glow, line, oval, path, rect, svg, times, words } from "./draw.js";
 
 /** Sky, skyline and lamplight for dawn, midday, dusk and night. */
 const SKIES = [
@@ -241,20 +241,6 @@ export function spaScene(kind = "pool") {
     + rect(0, 330, 1200, 190, "url(#spa-water)") + times(8, (i) => ripple(90 + i * 150, 430 + (i % 3) * 26, 60))
     + oval(150, 470, 130, 40, "#3f3a46") + oval(130, 446, 84, 27, "#56505f") + oval(140, 424, 48, 17, "#746c80") + oval(1070, 476, 140, 38, "#3f3a46") + oval(1084, 452, 80, 24, "#56505f")
     + candle(270, 460) + candle(310, 476, 0.8) + candle(930, 468) + candle(890, 484, 0.75) + candle(1086, 430, 0.8) + steam + centre);
-}
-
-/** A bar seen from the door: lit bottles, a counter and three glasses. */
-export function barShelf(glowColor, glass) {
-  const bottle = (i) => {
-    const h = 44 + ((i * 37) % 26);
-    const tint = [glass, "#5a8f6a", "#c98a2a", "#e8e0f2", glowColor][(i * 3) % 5];
-    return rect(24 + i * 27, 128 - h, 15, h, tint, 4, 'opacity=".85"') + rect(28.5 + i * 27, 112 - h, 6, 18, tint, 2, 'opacity=".85"') + rect(26 + i * 27, 100 - h / 3, 11, 14, "#fffaf0", 1, 'opacity=".7"');
-  };
-  const coupe = path("M146 154h48q-3 28-24 28t-24-28Z", glass) + rect(168, 180, 4, 26, "#fff", 0, 'opacity=".7"') + oval(170, 207, 17, 3.5, "#fff", 'opacity=".7"') + circle(190, 152, 7, "#ffd98a");
-  const tall = path("M212 146h34l-4 62h-26Z", glowColor, 'opacity=".9"') + rect(218, 152, 10, 10, "#fff", 2, 'opacity=".55" transform="rotate(14 223 157)"') + rect(229, 164, 10, 10, "#fff", 2, 'opacity=".45" transform="rotate(-12 234 169)"') + line("M236 128l-8 50", "#fffaf0", 4);
-  const rocks = path("M88 168h40l-4 40H92Z", "#fff", 'opacity=".24"') + path("M90 184h36l-2 22H94Z", "#c98a2a") + rect(98, 172, 17, 17, "#fff", 3, 'opacity=".65" transform="rotate(10 106 180)"');
-  return svg(340, 230, glow("bar-glow", glowColor, 0.7) + fade("bar-wall", "#2a1733", "#130b1b"),
-    rect(0, 0, 340, 230, "url(#bar-wall)") + oval(170, 76, 190, 96, "url(#bar-glow)") + times(11, bottle) + rect(12, 128, 316, 7, glowColor, 3) + rect(0, 196, 340, 34, "#5d3320") + rect(0, 196, 340, 5, "#c9854a") + rocks + coupe + tall);
 }
 
 /** Chip and contactless mark on the account card. */

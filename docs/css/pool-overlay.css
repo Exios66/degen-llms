@@ -20,7 +20,7 @@
 .pool-picture > svg { display: block; width: 100%; height: 100%; }
 .venue--game .venue-stage { --stage-w: min(100%, calc((var(--overlay-max-h) - var(--stage-extra, 2rem)) * 1.5)); }
 .venue--game .venue__body:has(> .pills) { --stage-extra: 6.4rem; }
-.venue--game .venue-stage:has(> .rave-pads) { --stage-extra: 10.4rem; }
+.venue--game .venue-stage:has(> .rave-pads) { --stage-extra: 11.6rem; }
 .venue--game .pool-picture { cursor: pointer; }
 .stage-call { position: absolute; left: 50%; top: 1rem; max-width: 92%; margin: 0; padding: 0.45rem 1.1rem; translate: -50% 0; border-radius: 999px; background: rgba(12, 8, 18, 0.72); color: var(--brass-100); font: 400 1.25rem/1.25 var(--font-display); text-align: center; }
 .stage-call:empty { display: none; }

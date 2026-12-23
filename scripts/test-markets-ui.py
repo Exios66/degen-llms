@@ -153,6 +153,23 @@ def main() -> int:
         assert page.evaluate(SAVED)["stats"]["trading_desk"]["netWinnings"] == last["pnl"]
         done(page, errors, "an option expires at the bell and the visit is booked once")
 
+        # A three-week option can be run to its last day in one press, or stopped on the way.
+        page, errors = visit("trading-desk", viewport={"width": 1280, "height": 800})
+        page.locator('.trading__ticket [data-id="21"]').click()
+        assert page.locator(".trading__dock .btn", has_text="Run to expiry").is_hidden(), "nothing is held yet"
+        page.keyboard.press("b")
+        page.keyboard.press("e")
+        page.locator(".trading__dock .btn", has_text="Stop the clock").click()
+        page.locator(".trading__dock .btn", has_text="Run to expiry").wait_for()
+        assert page.locator(".holding").count() == 1, "stopping the clock must not end the position"
+        page.keyboard.press("e")
+        page.wait_for_function("document.querySelectorAll('.holding').length === 0", timeout=60000)
+        saved = page.evaluate(SAVED)
+        last = saved["desk"]["blotter"][0]
+        assert last["kind"] == "Expired" and saved["chips"] == CHIPS + last["pnl"], (last, saved["chips"])
+        assert saved["desk"]["market"]["tick"] >= 21 * 78
+        done(page, errors, "a three-week option runs to expiry in one press and the clock can be stopped")
+
         browser.close()
     httpd.shutdown()
     print("\nAll lottery and trading screens passed.")

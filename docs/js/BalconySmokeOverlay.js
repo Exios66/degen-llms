@@ -1,6 +1,6 @@
 /** Your balcony: the Strip at night, things to pick out down there, and a slow smoke. */
 import {
-  BALCONY_HIT_MAX, BALCONY_SIGHTS, canEnterBalconySmoke, closeBalconySitting, createBalconySitting, ensureBalconySmoke, lookAtSight, startBalconyVisit, takeBalconyHit,
+  BALCONY_HIT_MAX, BALCONY_SIGHTS, closeBalconySitting, createBalconySitting, ensureBalconySmoke, lookAtSight, startBalconyVisit, takeBalconyHit,
 } from "./balcony-smoke.js";
 import { ensureHotel, getRoomType } from "./hotel.js";
 import { makeRoomDecision } from "./room-amenities.js";

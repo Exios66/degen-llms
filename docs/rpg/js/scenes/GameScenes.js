@@ -17,6 +17,7 @@ import { audioManager } from "../systems/AudioManager.js";
 import {
   canAccessHotelRoom, getWorldCycleState, reservationStatusMessage, syncWorldCycle,
 } from "../../../js/world-cycle.js";
+import { useRoomKeyToDoor } from "../../../js/hotel.js";
 import { tierForWagered } from "../../../js/rewards.js";
 import { tierIndex } from "../../../js/rewards-perks.js";
 import { recordDex } from "../systems/Dex.js";
@@ -204,7 +205,11 @@ export class OverworldScene {
     this._later(600, () => {
       if (!this.currentNpcs.some((n) => n.id === "chip_chandler") || !this.canMove) return;
       this.canMove = false;
-      this.dialogue.start("chip_chandler_intro").then(() => { this.canMove = true; });
+      this.dialogue.start("chip_chandler_intro").then(() => {
+        this.canMove = true;
+        this.questManager?.syncDerived?.();
+        this.onHudUpdate?.();
+      });
     });
   }
 
@@ -537,7 +542,11 @@ export class OverworldScene {
       this._finishWalk();
       return true;
     }
-    this.movePath = findPath(grid, start, goal).map((t) => tileToPx(t.x, t.y));
+    const clear = grid.map((row) => row.slice());
+    for (const door of doorsForMap(this.currentMapId)) if (door.x !== goal.x || door.y !== goal.y) clear[door.y][door.x] = 1;
+    // Go around other doors: a step on one would leave the room.
+    const around = findPath(clear, start, goal);
+    this.movePath = (around.length ? around : findPath(grid, start, goal)).map((t) => tileToPx(t.x, t.y));
     if (!this.movePath.length) {
       this.pendingTalk = null;
       this.pendingUse = null;
@@ -854,6 +863,7 @@ export class OverworldScene {
     this._challengeRunning = false;
     this.canMove = true;
     if (actor && (npc.x !== home.x || npc.y !== home.y)) this._walkNpc(npc, home, 2.4);
+    this.questManager?.syncDerived?.();
     this.onHudUpdate?.();
   }
 
@@ -927,6 +937,8 @@ export class OverworldScene {
       this.audio?.sfx?.("denied");
       return false;
     }
+    // Walking in by the door is finding the room, so everything inside it works.
+    if (trigger.requiresRoomKey) useRoomKeyToDoor(this.session);
     if (trigger.venueGate) {
       // The salon gate can open the stake picker, so hold the player at the
       // rope until the check settles.
@@ -958,7 +970,7 @@ export class OverworldScene {
       this._lastTriggerId = t.id;
       // _findEgg falls back to a plain flag when the id isn't a registered egg.
       if (t.setFlag) this._findEgg(t.setFlag);
-      if (t.type === "zone_message" && t.message) this.dialogue.showSystemMessage(t.message);
+      if (t.type === "zone_message" && t.message) this.dialogue.showSystemMessage(t.message, { passing: true });
       if (t.type === "warp" && t.targetMap) {
         if (t.requiresFlag && !this.saveAdapter.hasFlag(t.requiresFlag)) continue;
         this._transitionMap(t.targetMap, t.targetX ?? 15, t.targetY ?? 26, t.message);
@@ -980,7 +992,7 @@ export class OverworldScene {
     this._clearMovePath();
     this.saveAdapter.updatePosition(targetX, targetY, targetMapId);
     this.saveAdapter.persist();
-    if (message) this.dialogue.showSystemMessage(message);
+    if (message) this.dialogue.showSystemMessage(message, { passing: true });
     this.audio?.sfx?.("door");
     this.view.fade(1, 0.2);
     clearTimeout(this._transitionTimer);
@@ -1035,7 +1047,7 @@ export class OverworldScene {
       const lines = Array.isArray(item.say) ? item.say : [item.say];
       const n = (this._sayIndex ??= {})[item.id] ?? 0;
       this._sayIndex[item.id] = n + 1;
-      this.dialogue.showSystemMessage(lines[n % lines.length], { speaker: item.speaker ?? "Resort", durationMs: 3400 });
+      this.dialogue.showSystemMessage(lines[n % lines.length], { speaker: item.speaker ?? "Resort", durationMs: 3400, passing: true });
       if (!item.encounter && !item.dialogue) return;
     }
     this.canMove = false;
@@ -1050,6 +1062,7 @@ export class OverworldScene {
       const dealer = TABLE_GAMES.has(encounter) && encounter !== "craps" ? this._dealerForZone(encounter) : null;
       await this._runEncounter(encounter, dealer ? { name: dealer.name, dealerId: dealer.id } : null, dealer, item.data);
     }
+    this.questManager?.syncDerived?.();
     this.canMove = true;
     this.onHudUpdate?.();
   }

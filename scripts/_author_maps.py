@@ -925,14 +925,14 @@ NPCS: dict[str, list[dict]] = {
     ],
     "betty_bar": [
         {"id": "barkeep_betty", "name": "Barkeep Betty", "x": 15, "y": 8,
-         "dialogueId": "barkeep_betty_greet", "encounter": "bar", "direction": "down",
+         "dialogueId": "barkeep_betty_greet", "encounter": "bar_betty", "direction": "down",
          "schedule": {"dawn": {"x": 10, "y": 20}}},
         {"id": "regular_reggie", "name": "Regular Reggie", "x": 11, "y": 10,
          "dialogueId": "regular_reggie_greet", "direction": "right"},
     ],
     "skyfall_lounge": [
         {"id": "sommelier_sy", "name": "Sommelier Sy", "x": 15, "y": 10,
-         "dialogueId": "sommelier_sy_greet", "encounter": "bar", "direction": "down"},
+         "dialogueId": "sommelier_sy_greet", "encounter": "bar_skyfall", "direction": "down"},
     ],
     "hotel_tower": [
         {"id": "clerk_carmen", "name": "Clerk Carmen", "x": 12, "y": 9,

@@ -5,14 +5,14 @@ import {
 } from "./bar.js";
 import { reducedMotion } from "./settings.js";
 import { sfx } from "./sound.js";
-import { BAR_ROOMS } from "./ui/bar-art.js";
+import { BAR_ROOMS, barCard } from "./ui/bar-art.js";
 import { canMix, drinkArt, recipeOf } from "./ui/drink-art.js";
 import { choices, outcomeNote, paper } from "./ui/resort-kit.js";
 import { el } from "./ui/shell.js";
 import { celebrate } from "./ui/table-kit.js";
-import { headMeter, progressMeter } from "./ui/venue-kit.js";
+import { headMeter } from "./ui/venue-kit.js";
 import { VenueOverlay, stageAndSide } from "./ui/venue-overlay.js";
-import { setLayers, setPhoto } from "./ui/venue-sets.js";
+import { setLayers } from "./ui/venue-sets.js";
 
 const SIPS = 4;
 const POUR_PER_SECOND = 0.26;
@@ -61,22 +61,8 @@ export class BarOverlay extends VenueOverlay {
     this.round = null;
     this._draw({
       key: "select", title: "Bars", line: "Pick a stool. Each room pours its own list.", still: "bar", back: { label: "Leave", run: () => this.close() },
-      body: [el("ul", { className: "bar-list menu-list" }, BAR_VENUES.map((venue, i) => this._door(venue, i + 1)))],
+      body: [el("ul", { className: "bar-list menu-list" }, BAR_VENUES.map((venue, i) => barCard(this.session, venue, i + 1, () => this._sit(venue.id))))],
     });
-  }
-
-  _door(venue, number) {
-    const gate = canEnterBarVenue(this.session, venue.id);
-    const room = BAR_ROOMS[venue.id];
-    const prices = venue.drinks.map((drink) => drink.price);
-    return el("li", {}, [el("button", {
-      type: "button", className: `menu-btn bar-card${gate.ok ? "" : " is-locked"}`, disabled: !gate.ok, style: `--glow:${room.glow}`, onclick: () => { sfx("step"); this._sit(venue.id); },
-    }, [
-      el("span", { className: "bar-card__art" }, [setPhoto(`bar-${venue.id}`)]),
-      el("span", { className: "bar-card__name" }, [el("span", { className: "num", textContent: `${number}` }), el("span", { "data-label": venue.name, textContent: venue.name })]),
-      el("span", { className: "bar-card__text", textContent: gate.ok ? venue.vibe : gate.message }),
-      gate.progress ? progressMeter(gate.progress.share, gate.progress.text) : el("span", { className: "bar-card__price", textContent: `${fmtChips(Math.min(...prices))} to ${fmtChips(Math.max(...prices))}` }),
-    ])]);
   }
 
   /* Sitting at one */
@@ -141,7 +127,7 @@ export class BarOverlay extends VenueOverlay {
     }
     return [
       headMeter(this.session), outcomeNote(this._result),
-      cut.ok ? null : outcomeNote({ ok: false, message: cut.message }),
+      cut.ok ? this._short() : outcomeNote({ ok: false, message: cut.message }),
       el("ul", { className: "drink-list menu-list" }, this.venue.drinks.map((drink, i) => el("li", {}, [el("button", {
         type: "button", className: "menu-btn drink-row", disabled: !cut.ok || drink.price > this.session.wallet.balance, onclick: () => { sfx("click"); this.pick = drink.id; this.glass = null; this._result = null; this._bar(); },
       }, [
@@ -152,6 +138,13 @@ export class BarOverlay extends VenueOverlay {
       ])]))),
       this._tab(),
     ];
+  }
+
+  /** Why every drink is greyed out, when it is money. */
+  _short() {
+    const cheapest = Math.min(...this.venue.drinks.map((drink) => drink.price));
+    const { balance } = this.session.wallet;
+    return balance < cheapest ? outcomeNote({ ok: false, message: `Drinks here start at ${fmtChips(cheapest)}. You have ${fmtChips(balance)}.` }) : null;
   }
 
   _pickSide(drink, glass) {

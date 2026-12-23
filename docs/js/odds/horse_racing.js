@@ -13,4 +13,4 @@ export function report({ card = null } = {}) {
   });
 }
 
-export const sampler = () => favouriteSampler(markets(), "The favourite to win");
+export const sampler = () => favouriteSampler(markets(), "The favorite to win");

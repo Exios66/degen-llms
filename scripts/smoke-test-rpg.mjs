@@ -56,7 +56,7 @@ const { settleArchetypeChoice } = await import(join(rpgRoot, "js/systems/SaveAda
 const { settleSitting } = await import(join(rpgRoot, "js/systems/OverlayBase.js"));
 const { RHYTHM_PAID_SETS_PER_DAY, RHYTHM_SET_PAYOUT, RhythmOverlay, STAGE_KEYS } = await import(join(rpgRoot, "js/systems/overlays/RhythmOverlay.js"));
 const { VegasStripDriveOverlay } = await import(join(rpgRoot, "js/systems/overlays/VegasStripDriveOverlay.js"));
-const { FARE, createStripDriveGame } = await import(join(rpgRoot, "js/systems/vegas-strip-drive.js"));
+const { DENTS, FARE, createStripDriveGame } = await import(join(rpgRoot, "js/systems/vegas-strip-drive.js"));
 const { namedKey } = await import(join(rpgRoot, "../js/arcade/engine/runner.js"));
 
 const readJson = (rel) => JSON.parse(readFileSync(join(rpgRoot, rel), "utf8"));
@@ -869,6 +869,10 @@ for (const [collection, entries] of Object.entries(DEX_REGISTRY)) {
   const meets = (x) => drive((g) => { g.cars = [{ x, z: 60, speed: 0, lane: 0, kind: "sedan", passed: false }]; g.finish = 0; }, (g) => { if (g.z > 90) g.over = true; return { up: true, axis: 0 }; });
   check(meets(0.26).dents === 1, "driving into a car should dent once");
   check(meets(-0.76).dents === 0 && meets(-0.26).dents === 0, "a car in another lane should not touch");
+
+  // The last dent ends the drive and costs the tips, never the landmarks already reached.
+  const wrecked = drive((g) => { Object.assign(g, { stage: 2, dents: DENTS - 1, chips: 40, close: 9 }); g.cars = [{ x: 0.26, z: 60, speed: 0, lane: 0, kind: "sedan", passed: false }]; }, () => ({ up: true, axis: 0 }));
+  check(wrecked.over && !wrecked.arrived && wrecked.fare === 2 * FARE.stage, `a wreck after two landmarks should pay for two landmarks (paid ${wrecked.fare})`);
   globalThis.requestAnimationFrame = real.raf;
   globalThis.cancelAnimationFrame = real.caf;
 }

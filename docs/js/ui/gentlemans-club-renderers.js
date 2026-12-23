@@ -13,7 +13,7 @@ import { stageAndSide } from "./venue-overlay.js";
 import { venueArt } from "./venue-art.js";
 import { announceSecrets, bottleMemory, feltFlip, tipCascade } from "./velvet-games.js";
 import { notesInTheAir } from "./velvet-art.js";
-import { setLayers, setPhoto } from "./venue-sets.js";
+import { setArt, setLayers } from "./venue-sets.js";
 
 const GAMES = { tip_cascade: tipCascade, bottle_memory: bottleMemory, felt_flip: feltFlip };
 const NOTES_FOR = { drizzle: 14, shower: 30, storm: 55, monsoon: 90 };
@@ -41,7 +41,7 @@ export function buildGentlemansClubRenderers(ctx) {
 
   function door(number, { name, text, note, art, run }) {
     return el("li", {}, [el("button", { type: "button", className: "menu-btn bar-card", style: "--glow:#ff5fa0", onclick: () => { sfx("step"); run(); } }, [
-      el("span", { className: "bar-card__art" }, [setPhoto(art)]),
+      el("span", { className: "bar-card__art" }, [el("img", { className: "set-photo", src: setArt(art), alt: "", loading: "lazy" })]),
       el("span", { className: "bar-card__name" }, [el("span", { className: "num", textContent: `${number}` }), el("span", { textContent: name })]),
       el("span", { className: "bar-card__text", textContent: text }),
       el("span", { className: "bar-card__price", textContent: note }),
@@ -60,12 +60,16 @@ export function buildGentlemansClubRenderers(ctx) {
   function closedRope(gate) {
     const share = Math.min(100, Math.round((gate.wagered / gate.needed) * 100));
     return screen(CLUB_NAME, CLUB_TAGLINE, [
-      el("figure", { className: "velvet-photo" }, [el("img", { src: venueArt("club"), alt: "The curtained stage, seen from the rope" })]),
-      el("p", { textContent: gate.reason }),
-      gate.wagered < gate.needed ? el("div", { className: "venue-progress" }, [
-        el("div", { className: "meter", style: `--v:${share}%` }, [el("i")]), el("p", { textContent: `${fmtChips(gate.wagered)} of ${fmtChips(gate.needed)} played toward Gold.` }),
-      ]) : null,
-      backRow("Back", () => goBack()),
+      el("div", { className: "velvet-closed" }, [
+        el("figure", { className: "velvet-photo" }, [el("img", { src: venueArt("club"), alt: "The curtained stage, seen from the rope" })]),
+        el("div", {}, [
+          el("p", { textContent: gate.reason }),
+          gate.wagered < gate.needed ? el("div", { className: "venue-progress" }, [
+            el("div", { className: "meter", style: `--v:${share}%` }, [el("i")]), el("p", { textContent: `${fmtChips(gate.wagered)} of ${fmtChips(gate.needed)} played toward Gold.` }),
+          ]) : null,
+          backRow("Back", () => goBack()),
+        ]),
+      ]),
     ]);
   }
 
@@ -86,7 +90,7 @@ export function buildGentlemansClubRenderers(ctx) {
     return el("div", { className: "resort velvet" }, [
       statusBanner(),
       el("section", { className: "resort-hero velvet-hero" }, [
-        el("img", { src: venueArt("club"), alt: "" }),
+        el("img", { src: setArt(`club-${act.id}`), alt: "" }),
         el("div", {}, [
           banner(CLUB_NAME), el("p", { textContent: CLUB_TAGLINE }),
           el("p", { className: "velvet-hero__act" }, [el("span", { textContent: "On stage tonight" }), el("strong", { textContent: act.name }), el("span", { textContent: act.kind })]),

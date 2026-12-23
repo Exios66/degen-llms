@@ -12,6 +12,7 @@ import { achievementList } from "../achievements.js";
 import { sfx } from "../sound.js";
 import { confirmDialog } from "./dialogs.js";
 import { PARODY_DISCLAIMER, siteCredits } from "./site-credits.js";
+import { placeArt } from "./strip-art.js";
 import { FLOOR_ART, venueArt } from "./venue-art.js";
 
 const FLOOR_LINES = {
@@ -278,7 +279,7 @@ export function buildHomeRenderers(ctx) {
     return el("div", { className: "hub" }, [
       statusBanner(),
       el("section", { className: "hub__hero" }, [
-        el("img", { className: "hub__art", src: venueArt(away ? "strip" : "casino"), alt: "" }),
+        away ? el("div", { className: "hub__art", innerHTML: placeArt(dest.id) }) : el("img", { className: "hub__art", src: venueArt("casino"), alt: "" }),
         el("div", { className: "hub__hello" }, [
           away ? el("p", { className: "strip-away-badge", textContent: `Visiting ${dest.shortName}` }) : null,
           banner(casinoDisplayName(session)),

@@ -136,7 +136,7 @@ export function gameKeys(ctx, root, actions) {
     const { target } = e;
     const pressing = e.key === " " || e.key === "Enter";
     if (target instanceof Element) {
-      if (target !== document.body && !root.contains(target)) return null;
+      if (!root.contains(target) && !target.contains(root)) return null;
       if (target.closest("input:not([type=range]), textarea, select, [contenteditable]")) return null;
       if (pressing && walking && target.closest("button, a") && !target.closest(".wd-go")) return null;
     }
@@ -175,7 +175,7 @@ export function watchDock(dock) {
 export function focusFirst(root, button) {
   requestAnimationFrame(() => {
     const active = document.activeElement;
-    if (!root.isConnected || modalOpen() || (active !== document.body && !root.contains(active))) return;
+    if (!root.isConnected || modalOpen() || (!root.contains(active) && !active.contains(root))) return;
     button.focus({ preventScroll: true });
   });
 }

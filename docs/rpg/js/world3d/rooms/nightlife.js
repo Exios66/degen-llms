@@ -237,7 +237,7 @@ const hob_green_room = {
   props: [
     { p: "loungeRug", v: { w: 6.6, d: 4.8, c: 0x7a1c2c, c2: 0xe0a24a, c3: 0x123c38 }, at: [15, 13.6] },
     { p: "greenRoomSofa", at: [15, 12], solid: [3.4, 1], use: { prompt: "Sink in", speaker: "Green Sofa", say: ["Four decades of legends have napped here. You find three guitar picks and a tooth.", "The velvet remembers. The velvet wishes it didn't."] } },
-    { p: "candyTable", at: [15, 13.8], solid: [1.7, 0.8], use: { prompt: "Take an M&M", speaker: "The Bowl", say: ["You find a brown one. Somewhere, a tour manager faints.", "One of each colour, minus the one in the contract.", "They're counted. Everything back here is counted."] } },
+    { p: "candyTable", at: [15, 13.8], solid: [1.7, 0.8], use: { prompt: "Take an M&M", speaker: "The Bowl", say: ["You find a brown one. Somewhere, a tour manager faints.", "One of each color, minus the one in the contract.", "They're counted. Everything back here is counted."] } },
     { p: "sofa", v: { w: 1, c: 0x9a2438 }, at: [12.2, 13.8], r: 70, solid: [1, 0.8] }, { p: "sofa", v: { w: 1, c: 0x9a2438 }, at: [17.8, 13.8], r: -70, solid: [1, 0.8] },
     { p: "fringeLamp", at: [12.7, 11.8], solid: [0.5, 0.5] }, { p: "fringeLamp", at: [17.3, 11.8], solid: [0.5, 0.5] },
     // North wall: mirrors, fridge, rider, posters, piano

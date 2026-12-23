@@ -128,12 +128,13 @@ export function createReadout(unit) {
 /**
  * Single-key shortcuts for one table. Keys stand down for dialogs, the phone and
  * text fields; the space bar still presses whichever ordinary button has focus.
+ * They listen first, since the walk around the table keeps the space bar for itself.
  */
 export function tableKeys(ctx, root, actions) {
   const ours = (e) => {
     if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || !root.isConnected || modalOpen() || ctx.rewardsPhone?.isOpen?.()) return null;
     const { target } = e;
-    if (target instanceof Element && target !== document.body && !root.contains(target)) return null;
+    if (target instanceof Element && !root.contains(target) && !target.contains(root)) return null;
     if (target instanceof Element && target.closest("input, textarea, select")) return null;
     if (e.key === " " && target instanceof Element && target.closest("button, a, [role=button]") && !target.closest("[data-spot], .wd-go")) return null;
     return actions[e.key.toLowerCase()] ?? null;
@@ -146,11 +147,11 @@ export function tableKeys(ctx, root, actions) {
   };
   // Without this Firefox would also click the focused spot when space comes up.
   const up = (e) => { if (e.key === " " && ours(e)) e.preventDefault(); };
-  document.addEventListener("keydown", down);
-  document.addEventListener("keyup", up);
+  document.addEventListener("keydown", down, true);
+  document.addEventListener("keyup", up, true);
   return () => {
-    document.removeEventListener("keydown", down);
-    document.removeEventListener("keyup", up);
+    document.removeEventListener("keydown", down, true);
+    document.removeEventListener("keyup", up, true);
   };
 }
 

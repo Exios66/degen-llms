@@ -2,7 +2,7 @@
 import { ACTIVITIES, fmtChips } from "../core.js";
 import { holdemGames, leastToSit } from "../holdem/stakes.js";
 import { SALON_STAKE_TIER_ORDER } from "../salon-exclusives.js";
-import { STAKE_TIERS, TIER_ORDER, effectiveTableStakes, getTier, getTierPayoutBoost } from "../stakes.js";
+import { TIER_ORDER, effectiveTableStakes, getTier, getTierPayoutBoost } from "../stakes.js";
 import { getActivityBranding } from "../strip-destinations.js";
 import { chipEl } from "./table-kit.js";
 

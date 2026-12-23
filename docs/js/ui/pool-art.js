@@ -14,12 +14,13 @@ export const POOL_SETS = {
   shark_reef: ["pool-reef", "water"], beach_club: ["pool-beach_club", "neon"], beach_rave: ["pool-beach_rave", "stage"],
 };
 
-/** The wave machine. `.wave-crest` and `.wave-rider` stand on their waterline and are moved by the game. */
+/** The wave machine. `.wave-crest` and `.wave-rider` stand on their waterline and are moved by the game; `.wave-ripple` stays where the rider floats. */
 export function waveScene() {
   return svg(W, H, glow("wv-shade", "#04304a", 0.6),
     still("pool-wave")
     + group(oval(0, 4, 640, 30, "url(#wv-shade)") + image("breaker", -750, -385, 1500, 460), 'class="wave-crest"')
-    + group(oval(0, 0, 150, 30, "url(#wv-shade)") + oval(0, -6, 118, 21, "none", 'stroke="#eafffb" stroke-width="5" opacity=".55"') + image("rider", -140, -268, 280, 280), 'class="wave-rider"'));
+    + group(oval(0, 0, 150, 30, "url(#wv-shade)") + oval(0, -6, 118, 21, "none", 'stroke="#eafffb" stroke-width="5" opacity=".55"'), 'class="wave-ripple" transform="translate(600 706)"')
+    + group(image("rider", -140, -268, 280, 280), 'class="wave-rider"'));
 }
 
 /** Where a thrown ring settles on each peg: tip of the peg, ring size there, and how far it slides down. */

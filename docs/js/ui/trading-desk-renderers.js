@@ -64,13 +64,6 @@ export function buildTradingDeskRenderers(ctx) {
       desk.load().then(() => render(), () => toast({ title: "The market data did not load", text: "Leave the floor and come back to try again.", icon: "chart", sound: "error" }));
       return el("div", { className: "game" }, [gameTop(title()), el("p", { className: "dim", textContent: "Opening the market" }), backButton()]);
     }
-    if (ctx.session.wallet.balance < ACTIVITIES[ID].minBet && !desk.positions.length) {
-      return el("div", { className: "game" }, [
-        gameTop(title()),
-        el("p", { textContent: `The smallest trade is ${fmtChips(ACTIVITIES[ID].minBet)}. Pick up some chips at the cashier and come back.` }),
-        backButton(),
-      ]);
-    }
     return liveScreen(runtime, "trading", buildFloor);
   }
 
@@ -458,7 +451,7 @@ export function buildTradingDeskRenderers(ctx) {
       stakeLine.textContent = fmtChips(view.stake);
       buyLabel.textContent = future ? `Open ${kind.label.toLowerCase()}` : `Buy ${kind.label.toLowerCase()}`;
       buyButton.disabled = !qty || sample.cost > balance;
-      costLine.textContent = !entryPrice ? "Nobody is selling this strike."
+      costLine.textContent = balance < limits().minBet ? `Trades start at ${fmtChips(limits().minBet)}. The cashier sells chips.` : !entryPrice ? "Nobody is selling this strike."
         : !qty ? `One contract costs ${fmtChips(sample.cost)}. Add chips.`
           : `${plural(qty, "contract")}, ${fmtChips(sample.cost)}`;
       if (!sample) { summary.replaceChildren(); payoff.replaceChildren(); words.replaceChildren(); return; }

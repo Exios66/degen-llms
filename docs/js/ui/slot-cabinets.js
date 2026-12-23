@@ -30,7 +30,6 @@ const PEARL = ["#b9c6d8", "#fbfdff"];
 const BLUSH = ["#dcb9bf", "#fff8f8"];
 const DUSK = ["#0f0a20", "#33265c"];
 const COAL = ["#08090d", "#2a2d38"];
-const SEA = ["#041c2c", "#125070"];
 const PAPYRUS = ["#c9a767", "#fdf0cf"];
 
 const CABINETS = {
@@ -77,10 +76,16 @@ export const cabinetOf = (machine) => CABINETS[machine.id];
 export const lookOf = (machine, symbol) => cabinetOf(machine).looks?.[symbol] ?? "";
 export const machineSymbolSrc = (machine, symbol) => symbolSrc(symbol, lookOf(machine, symbol));
 
+/** Ink for the mark on a blank stop: light on dark reel paper, dark on light. */
+export function blankInk({ skin, glow, strip }) {
+  const [r, g, b] = [1, 3, 5].map((at) => parseInt(strip[1].slice(at, at + 2), 16));
+  return r * 0.3 + g * 0.59 + b * 0.11 < 128 ? glow : skin[1];
+}
+
 /** Colours a cabinet hands to the stylesheet. */
 export function cabinetStyle(machine) {
   const { skin, glow, strip } = cabinetOf(machine);
-  return `--cab-deep:${skin[0]};--cab-body:${skin[1]};--cab-glow:${glow};--strip-edge:${strip[0]};--strip-mid:${strip[1]}`;
+  return `--strip-ink:${blankInk(cabinetOf(machine))};--cab-deep:${skin[0]};--cab-body:${skin[1]};--cab-glow:${glow};--strip-edge:${strip[0]};--strip-mid:${strip[1]}`;
 }
 
 /* ── Topper ─────────────────────────────────────────────────────────────── */
@@ -128,7 +133,7 @@ function lettering(cabinet, id) {
   const room = lines.length > 1 ? 66 - small / 3 : 84;
   const fits = lines.map((text) => fitted(text, font, weight, 364, room));
   const height = fits.reduce((sum, { size }) => sum + size, 0) * 0.86 + small;
-  let y = 113 - height / 2;
+  let y = (lines.length > 1 && !small ? 107 : 113) - height / 2;
   const rows = lines.map((text, i) => {
     const { size, width } = fits[i];
     y += size * 0.86;

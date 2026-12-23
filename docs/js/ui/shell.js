@@ -122,11 +122,13 @@ export function createShell(ctx) {
     // The casino's top bar already shows chips and bank on every screen.
     if (ctx.hasHud) return document.createDocumentFragment();
     const bank = ensureBank(ctx.session);
+    // The walk's panel bar shows the chips, so only a bank with money in it is news.
+    if (ctx.barShowsChips && !bank.balance) return document.createDocumentFragment();
     const name = bank.accountName || "Private Offshore Account";
     // Avoid repeating "offshore/off-strip" when the account name already says it.
     const suffix = /off[-\s]?strip|offshore/i.test(name) ? "" : " (offshore)";
     return el("div", { className: "chip-line-wrap" }, [
-      el("p", {
+      ctx.barShowsChips ? null : el("p", {
         className: "chip-line chip-pulse",
         "data-chip-balance": String(ctx.session.wallet.balance),
         textContent: `Floor chips: ${fmtChips(ctx.session.wallet.balance)}`,

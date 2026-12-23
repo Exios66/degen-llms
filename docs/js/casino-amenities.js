@@ -535,7 +535,7 @@ export function purchaseShopItem(session, itemId) {
     ok: true,
     price,
     setBonus,
-    message: `${item.name} is yours for $${price.toLocaleString("en-US")}.${setBonus ? ` That completes the ${store.name} set: $${setBonus.toLocaleString("en-US")} back.` : ""}`,
+    message: `Thank you. That is $${price.toLocaleString("en-US")} for the ${item.name}.${setBonus ? ` That completes the ${store.name} set: $${setBonus.toLocaleString("en-US")} back.` : ""}`,
   };
 }
 

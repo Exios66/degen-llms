@@ -703,13 +703,13 @@ export function connectCall(session, contactId) {
 export function advanceCall(session, contactId, choiceIndex, tracker = null) {
   const thread = ensureThread(session, contactId);
   const state = thread?.callState;
-  if (!state) return { ok: false, message: "No active call.", response: "…Call dropped.", egg: null, effectNotes: [] };
+  if (!state) return { ok: false, message: "No active call.", response: "The call dropped.", egg: null, effectNotes: [] };
 
   const ctx = buildDialogueContext(session, contactId);
   const node = getCallNode(contactId, state.treeId, state.nodeId, ctx);
   const choice = node?.choices?.[choiceIndex];
   if (!choice) {
-    return { ok: false, message: "Invalid choice.", response: "…Call dropped.", egg: null, effectNotes: [] };
+    return { ok: false, message: "Invalid choice.", response: "The call dropped.", egg: null, effectNotes: [] };
   }
 
   const short = cannotPay(session, choice);
@@ -747,7 +747,7 @@ export function advanceCall(session, contactId, choiceIndex, tracker = null) {
   return {
     ok: true,
     ended: true,
-    response: choice.response ?? "…",
+    response: choice.response ?? "They nod.",
     egg: choice.egg ?? null,
     effectNotes,
     node: null,
@@ -797,7 +797,7 @@ export function resolveCallChoice(session, contactId, choiceIndex, activeScript 
   const script = activeScript ?? getDynamicCallScript(contactId, ctx);
   const choices = script?.choices ?? [];
   const choice = choices[choiceIndex];
-  if (!choice) return { response: "…Call dropped.", egg: null, effectNotes: [] };
+  if (!choice) return { response: "The call dropped.", egg: null, effectNotes: [] };
   if (choice.egg) recordEasterEgg(session, choice.egg);
   if (choice.rapport) adjustRapport(session, contactId, choice.rapport);
   else adjustRapport(session, contactId, 5);

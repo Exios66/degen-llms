@@ -478,7 +478,7 @@ NODES: dict[str, dict] = {
         "speaker": "Sommelier Sy",
         "text": "Welcome to the sixty-fourth floor. The list is long, the pours are honest, and the window does most of the selling.",
         "choices": [
-            {"label": "Pour me something.", "encounter": "bar"},
+            {"label": "Pour me something.", "encounter": "bar_skyfall"},
             {"label": "What's the view worth?", "next": "sommelier_sy_view"},
             {"label": "Just looking out.", "next": "sommelier_sy_bye"},
         ],

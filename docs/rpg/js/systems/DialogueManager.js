@@ -18,6 +18,9 @@ export class DialogueManager {
     this._resolve = null;
     this._active = false;
     this._systemOnly = false;
+    /** The toast on screen, and the ones waiting for it. */
+    this._toast = null;
+    this._toasts = [];
     this._typeDelayMs = 18;
   }
 
@@ -97,22 +100,23 @@ export class DialogueManager {
   /**
    * Brief non-branching toast used for map transitions and system copy.
    * @param {string} text
-   * @param {{ speaker?: string, durationMs?: number }} [opts]
+   * @param {{ speaker?: string, durationMs?: number, passing?: boolean }} [opts]
+   *   `passing` is small talk about where you are: a newer one replaces it.
    */
   showSystemMessage(text, opts = {}) {
     if (!text) return;
+    if (opts.passing) {
+      this._toasts = this._toasts.filter((t) => !t.opts.passing);
+      if (this._toast?.passing) this._hideToast();
+    }
     if (this._active) {
-      const prevClose = this.hooks.onClose;
-      this.hooks.onClose = () => {
-        this.hooks.onClose = prevClose;
-        prevClose?.();
-        this.showSystemMessage(text, opts);
-      };
+      this._toasts.push({ text, opts });
       return;
     }
 
     this._active = true;
     this._systemOnly = true;
+    this._toast = opts;
     this.root.hidden = false;
     this.root.classList.add("dialogue-overlay--toast");
     this.root.innerHTML = "";
@@ -121,33 +125,36 @@ export class DialogueManager {
     textEl.textContent = text;
     this.root.appendChild(box);
 
-    const onPointer = (e) => {
-      e.preventDefault();
-      dismiss();
-    };
-    const dismiss = () => {
-      if (this._systemTimer) {
-        clearTimeout(this._systemTimer);
-        this._systemTimer = null;
-      }
-      box.removeEventListener("pointerdown", onPointer);
-      this.root.hidden = true;
-      this.root.classList.remove("dialogue-overlay--toast");
-      this.root.innerHTML = "";
-      this._active = false;
-      this._systemOnly = false;
-      this._dismissSystem = null;
-      // Drain any message queued behind this toast (showSystemMessage wraps
-      // onClose while a toast is visible).
-      this.hooks.onClose?.();
-    };
-    this._dismissSystem = dismiss;
     // Only the toast itself swallows the tap: the rest of the screen stays live
     // so a route can be tapped while a room placard is still fading.
-    box.addEventListener("pointerdown", onPointer);
+    box.addEventListener("pointerdown", (e) => {
+      e.preventDefault();
+      this._dismissSystem();
+    });
+    this._systemTimer = setTimeout(() => this._dismissSystem(), opts.durationMs ?? 2200);
+  }
 
-    const duration = opts.durationMs ?? 2200;
-    this._systemTimer = setTimeout(dismiss, duration);
+  _dismissSystem() {
+    this._hideToast();
+    this.hooks.onClose?.();
+    this._nextToast();
+  }
+
+  _hideToast() {
+    clearTimeout(this._systemTimer);
+    this._systemTimer = null;
+    this.root.hidden = true;
+    this.root.classList.remove("dialogue-overlay--toast");
+    this.root.innerHTML = "";
+    this._active = false;
+    this._systemOnly = false;
+    this._toast = null;
+  }
+
+  /** Show whatever waited behind the last toast or conversation. */
+  _nextToast() {
+    const next = this._active ? null : this._toasts.shift();
+    if (next) this.showSystemMessage(next.text, next.opts);
   }
 
   /**
@@ -156,7 +163,7 @@ export class DialogueManager {
    */
   start(dialogueId) {
     // A conversation outranks a toast that happens to still be on screen.
-    if (this._systemOnly) this._dismissSystem?.();
+    if (this._systemOnly) this._hideToast();
     if (this._active) return Promise.resolve({});
     const node = this._resolveNode(dialogueId);
     if (!node) return Promise.resolve({});
@@ -199,20 +206,13 @@ export class DialogueManager {
   close(result = {}) {
     this._cleanupKeys?.();
     this._cleanupKeys = null;
-    this._systemOnly = false;
-    this.root.classList.remove("dialogue-overlay--toast");
-    if (this._systemTimer) {
-      clearTimeout(this._systemTimer);
-      this._systemTimer = null;
-    }
-    this.root.hidden = true;
-    this.root.innerHTML = "";
-    this._active = false;
+    this._hideToast();
     const resolve = this._resolve;
     this._resolve = null;
     // Callers use hadChoices to tell "declined the offer" from "was never asked".
     if (resolve) resolve({ ...result, hadChoices: Boolean(this._hadChoices) });
     this.hooks.onClose?.();
+    this._nextToast();
   }
 
   _renderNode(node) {
@@ -258,7 +258,7 @@ export class DialogueManager {
     this._keyHandler = (e) => {
       if (!this._active) return;
       if (!typing && this._choices?.length && this._choiceKey(e)) return;
-      if (["Enter", " ", "e", "E"].includes(e.key)) {
+      if (["Enter", " ", "e", "E", "Escape"].includes(e.key)) {
         e.preventDefault();
         e.stopImmediatePropagation();
         if (typing) skipType();

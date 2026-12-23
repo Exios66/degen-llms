@@ -245,9 +245,10 @@
   .tote-window .game__top h1 { font-size: 1.3rem; }
   .tote-window .game__top .dim { font-size: 0.82rem; }
   .tote-window:not([data-phase="run"]) { grid-template: auto auto auto auto auto 1fr / minmax(0, 330px) minmax(0, 1fr); column-gap: 1rem; align-items: start; }
-  .tote-window > :is(.game__top, .book-notices) { grid-column: 1 / -1; }
+  .tote-window > .game__top { grid-column: 1 / -1; }
+  .tote-window:not([data-phase="run"]) > .book-notices { grid-area: 2 / 2; }
   .tote-window:not([data-phase="run"]) .book-room { display: contents; }
-  .tote-window:not([data-phase="run"]) :is(.race-view, .book-heading, .wd-dock) { position: sticky; grid-area: 3 / 1 / span 4; }
+  .tote-window:not([data-phase="run"]) :is(.race-view, .book-heading, .wd-dock) { position: sticky; grid-area: 2 / 1 / span 5; }
   .tote-window:not([data-phase="run"]) :is(.race-view, .book-heading) { top: calc(var(--hud-h) + 0.4rem); }
   .tote-window:not([data-phase="run"]) .race-view { height: 128px; }
   .book-heading { z-index: 1; padding: 0.4rem 0.8rem 1.4rem; border-radius: var(--r-l) var(--r-l) 0 0; background: linear-gradient(rgba(16, 9, 23, 0.94), rgba(16, 9, 23, 0.72) 55%, transparent); pointer-events: none; }

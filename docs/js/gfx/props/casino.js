@@ -38,8 +38,6 @@ const SLOT_THEMES = {
   tiki: { c: 0x3f9a4a, glow: 0x8af070, name: "Tiki Gold", sym: ["♣", "BAR", "♣"], bg: ["#0c3a1c", "#58b850"] },
   diamond: { c: 0x3a62c8, glow: 0x7ab4ff, name: "Diamonds", sym: ["♦", "♦", "♦"], bg: ["#0a1850", "#4a86e8"] },
 };
-export const SLOT_KINDS = Object.keys(SLOT_THEMES);
-
 function reelScreen(kind) {
   const t = SLOT_THEMES[kind];
   return (ctx, w, h) => {

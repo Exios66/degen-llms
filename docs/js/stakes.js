@@ -78,16 +78,6 @@ export function effectiveSlotStakes(machine, tier, balance) {
   return { minBet, maxBet: Math.max(minBet, maxBet) };
 }
 
-export function formatStakeRange(minBet, maxBet, { noCap = false } = {}) {
-  if (noCap || maxBet >= 1_000_000) {
-    return `${minBet.toLocaleString()}+ chips (no limit)`;
-  }
-  if (minBet === maxBet) {
-    return `${minBet.toLocaleString()} chips`;
-  }
-  return `${minBet.toLocaleString()}-${maxBet.toLocaleString()} chips`;
-}
-
 /**
  * The bet that plays for a machine's progressive at a tier. It belongs to the
  * machine and the tier, so being short of chips never makes a small bet qualify.

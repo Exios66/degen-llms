@@ -61,7 +61,7 @@ export const GUIDE_CHAPTERS = [
     id: "roulette", title: "Roulette", art: "roulette",
     lead: "A single zero wheel: 37 pockets, and every bet on the layout costs the same.",
     body: [
-      { p: ["Pick a chip, then click the layout. A number, a line between two, a corner, a dozen or a colour all take chips. Zero beats every outside bet."] },
+      { p: ["Pick a chip, then click the layout. A number, a line between two, a corner, a dozen or a color all take chips. Zero beats every outside bet."] },
       { p: ["The board shows what came up before. The ball has not read it."] },
     ],
     keys: [["Space", "Spin"], ...TABLE_KEYS, ["X", "Take bets off one at a time"]],
@@ -103,7 +103,7 @@ export const GUIDE_CHAPTERS = [
     lead: "Back a side, then watch the game on the big wall.",
     body: [
       { h: "Reading a price", p: ["+150 wins $150 on a $100 bet. -110 needs $110 to win $100."] },
-      { h: "Kinds of bet", rows: [["Moneyline", "Who wins"], ["Spread", "Who wins once the favourite gives up points"], ["Total", "Over or under the two scores added together"], ["Props", "Something that happens inside the game"], ["Parlay", "Several picks on one slip. Every one has to land"], ["Futures", "The champion, months early"]] },
+      { h: "Kinds of bet", rows: [["Moneyline", "Who wins"], ["Spread", "Who wins once the favorite gives up points"], ["Total", "Over or under the two scores added together"], ["Props", "Something that happens inside the game"], ["Parlay", "Several picks on one slip. Every one has to land"], ["Futures", "The champion, months early"]] },
       { h: "Predictions", p: ["YES and NO contracts at a price in cents. Buy at 35 cents and it pays a dollar if you are right."] },
     ],
     odds: ["sportsbook"],
@@ -163,7 +163,7 @@ export const GUIDE_CHAPTERS = [
   },
   {
     id: "strip", title: "The Strip", art: "strip",
-    lead: "Four more casinos, each with its own colours, tables, slots and one free show a day.",
+    lead: "Four more casinos, each with its own colors, tables, slots and one free show a day.",
     body: [
       { p: ["Order the car from the telephone in your room, or a rideshare from your phone. After that, Ride the Strip is in the lobby."] },
       { rows: [["Luxor", "The pyramid, and the light on top of it"], ["Excalibur", "Knights, turrets and a joust you can call"], ["Bellagio", "The lake that dances"], ["Circa", "Downtown, under the neon"]] },

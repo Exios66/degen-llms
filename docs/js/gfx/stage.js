@@ -33,14 +33,6 @@ export function graphicsSetting() {
   return "auto";
 }
 
-export function setGraphicsSetting(value) {
-  try {
-    if (value === "auto") localStorage.removeItem(SETTINGS_KEY);
-    else localStorage.setItem(SETTINGS_KEY, value);
-  } catch { /* storage blocked */ }
-  window.dispatchEvent(new CustomEvent("mandalay:graphics", { detail: value }));
-}
-
 export function prefersReducedMotion() {
   return window.matchMedia?.("(prefers-reduced-motion: reduce)").matches
     || document.documentElement.dataset.motion === "reduced";
@@ -314,14 +306,3 @@ export class Stage {
   }
 }
 
-/** Free the GPU memory a room owned, leaving shared kit resources alone. */
-export function disposeRoom(root) {
-  root.traverse((obj) => {
-    if (obj.isInstancedMesh) obj.dispose();
-    if (obj.userData.owned) {
-      obj.geometry?.dispose();
-      const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
-      for (const m of mats) if (m?.userData?.owned) m.dispose();
-    }
-  });
-}

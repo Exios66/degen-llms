@@ -10,7 +10,7 @@ import { getTierExperience } from "./rewards-perks.js";
 import { COMP_CATALOG, TIERS, tierForWagered } from "./rewards.js";
 import { sfx } from "./sound.js";
 import { el } from "./ui/shell.js";
-import { getReservationRequirement, grantRoomKeyIfReservationReady, reservationStatusMessage } from "./world-cycle.js";
+import { getReservationRequirement, grantRoomKeyIfReservationReady, hasBooking, reservationStatusMessage } from "./world-cycle.js";
 
 const line = (text, className = "") => el("p", { className, textContent: text });
 const action = (label, run, className = "") => el("button", { type: "button", className: `phone-action ${className}`.trim(), textContent: label, onclick: () => { phoneAudio.unlock(); run(); } });
@@ -58,7 +58,7 @@ function home(phone) {
     courses ? line(`${courses} ${courses === 1 ? "course" : "courses"} on the house, ready for your next dinner.`, "phone-note") : null,
     el("button", { type: "button", className: "phone-row", onclick: () => phone._go("reservation") }, [
       el("span", { className: "phone-row__key", innerHTML: roomKey(hotel.roomNumber, hotel.roomKeyActive) }),
-      el("span", {}, [el("strong", { textContent: getRoomType(hotel).label }), el("small", { textContent: `Room ${hotel.roomNumber}, floor ${hotel.floor}` })]),
+      el("span", {}, [el("strong", { textContent: getRoomType(hotel).label }), el("small", { textContent: hasBooking(hotel) ? `Room ${hotel.roomNumber}, floor ${hotel.floor}` : "You have checked out" })]),
     ]),
     el("div", { className: "rewards-phone-sounds" }, [action("Sounds and ringtone", () => phone._go("sounds"), "is-quiet")]),
   ] };
@@ -150,6 +150,14 @@ function perks(phone) {
 function reservation(phone) {
   const { session, tracker } = phone;
   const hotel = ensureHotel(session);
+  if (!hasBooking(hotel)) {
+    const held = hotel.nightsRemaining;
+    return { title: "Your room", content: [
+      el("div", { className: "phone-key", innerHTML: roomKey(hotel.roomNumber, false) }),
+      line(reservationStatusMessage(session)),
+      held ? line(held === 1 ? "One unused night is held for your next stay." : `${held} unused nights are held for your next stay.`, "phone-note") : null,
+    ] };
+  }
   const need = getReservationRequirement(session);
   const ready = hotel.roomKeyActive || (hotel.foundReservation && (!need.needsDesk || hotel.reservationConfirmedDesk));
   if (ready && !hotel.roomKeyActive) {

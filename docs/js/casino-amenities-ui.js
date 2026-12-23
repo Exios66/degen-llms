@@ -5,12 +5,13 @@ import {
   resaleValue, shopDiscount, shopPrice, storeSet, activeMoods, hasMood, barForDrink, getStoreById,
 } from "./casino-amenities.js";
 import { SPA_CARD_SIZE, SPA_TREATMENTS, QUIET_TEA, bookTreatment, pourTea, spaDiscount, spaQuote, teaPoured } from "./spa.js";
-import { BAR_VENUES, canEnterBarVenue, ensureBar, getBarVenueById } from "./bar.js";
+import { BAR_VENUES, getBarVenueById } from "./bar.js";
 import { getIntoxicationLevel } from "./intoxication-effects.js";
 import { fmtChips } from "./core.js";
 import { highLimitSalonChipMin } from "./venues.js";
 import { sfx } from "./sound.js";
-import { barShelf, spaScene } from "./ui/resort-art.js";
+import { barCard } from "./ui/bar-art.js";
+import { spaScene } from "./ui/resort-art.js";
 import { choices, outcomeNote, paneScreen, priceTag, speaker } from "./ui/resort-kit.js";
 import { productArt } from "./ui/shop-art.js";
 import { confirmDialog, toast } from "./ui/dialogs.js";
@@ -24,12 +25,6 @@ const STORE_COLORS = {
   ron_jon: ["#e0613f", "#ffd98a"], flip_flop_shops: ["#d07a2a", "#d8fff6"], beauty_avenue: ["#b8466f", "#ffd9e6"], guinness_store: ["#2a2226", "#f1e2b8"],
   nike_mandalay: ["#c8402f", "#ffffff"], house_of_blues_store: ["#31458f", "#ffd98a"], surf_city: ["#2787a5", "#ffd98a"], mandalay_souvenirs: ["#a06e23", "#fff0cd"],
 };
-/** Neon and glass colour of each bar. */
-const BAR_COLORS = {
-  eyecandy: ["#f7669a", "#8ee9df"], big_chill: ["#58c8f0", "#ff8f7a"], rhythm_riiffs: ["#e2864a", "#ffd98a"], betty_bar: ["#ff7a5c", "#c98a2a"],
-  skyfall_lounge: ["#9a8cf0", "#ffd98a"], velvet_ledger: ["#d8365a", "#e2ac4a"], pool_beach_club: ["#34c3bf", "#ffb84a"], foundation_room: ["#b48a4a", "#7a1f34"],
-};
-const plain = (text) => text.replaceAll(" — ", ", ");
 /** A purchase this large asks first. */
 const ASK_FROM = 1000;
 
@@ -288,24 +283,10 @@ export function buildAmenitiesRenderers(ctx) {
 
   /* ── Bars ───────────────────────────────────────────────────────────── */
 
-  function barDoor(bar, number) {
-    const gate = canEnterBarVenue(session(), bar.id);
-    const prices = bar.drinks.map((drink) => drink.price);
-    const [glow, glass] = BAR_COLORS[bar.id] ?? BAR_COLORS.eyecandy;
-    return el("li", {}, [el("button", { type: "button", className: "menu-btn bar-door", disabled: !gate.ok, style: `--glow:${glow}`, onclick: () => openOverlay(ctx.barOverlay, "bar", bar.id) }, [
-      el("span", { className: "bar-door__art", innerHTML: barShelf(glow, glass) }),
-      el("span", { className: "num", textContent: `${number}` }),
-      el("span", { className: "bar-door__sign", textContent: bar.name }),
-      el("span", { className: "bar-door__text", textContent: gate.ok ? plain(bar.location) : plain(gate.message ?? gate.reason) }),
-      el("span", { className: "bar-door__price", textContent: `${bar.drinks.length} drinks, ${fmtChips(Math.min(...prices))} to ${fmtChips(Math.max(...prices))}` }),
-      ensureBar(session()).venueVisits[bar.id] ? el("span", { className: "storefront__owned", textContent: "You have been here" }) : null,
-    ])]);
-  }
-
   function renderBarSelect() {
     return el("div", { className: "resort" }, [
       statusBanner(), heading("Bars", "Pick a stool. Each room pours its own list."), chipLine(),
-      el("ul", { className: "store-row menu-list" }, BAR_VENUES.map((bar, i) => barDoor(bar, i + 1))),
+      el("ul", { className: "bar-list menu-list" }, BAR_VENUES.map((bar, i) => barCard(session(), bar, i + 1, () => openOverlay(ctx.barOverlay, "bar", bar.id)))),
       choices([], BACK),
     ]);
   }
@@ -313,7 +294,7 @@ export function buildAmenitiesRenderers(ctx) {
   function renderBarMenu({ barId }) {
     const bar = getBarVenueById(barId);
     return el("div", { className: "resort" }, [
-      statusBanner(), heading(bar?.name ?? "Bars", bar ? plain(bar.vibe) : ""), chipLine(),
+      statusBanner(), heading(bar?.name ?? "Bars", bar ? bar.vibe : ""), chipLine(),
       choices([{ label: "Take a stool", run: () => openOverlay(ctx.barOverlay, "bar", barId) }], BACK),
     ]);
   }

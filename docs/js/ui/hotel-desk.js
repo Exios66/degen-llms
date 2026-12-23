@@ -178,7 +178,7 @@ export function buildFrontDesk(ctx, { enterRoom, skipToDoor }) {
       title: "Thank you for staying",
       lines: [`Room ${stay.roomNumber}, ${ROOM_TYPES[stay.roomType].label}, ${nightsText(stay.nights)}`, `Confirmation ${stay.code}`],
       rows: stay.rows.length ? stay.rows.map((row) => ({ label: row.label, value: fmtChips(row.amount) })) : [{ label: "No charges", value: "" }],
-      totals: [{ label: "Total", value: fmtChips(stay.spent) }, { label: `Stay bonus, ${stay.rate}%`, value: fmtChips(stay.bonus), kind: "bonus" }],
+      totals: [{ label: "Total", value: fmtChips(stay.spent) }, ...(stay.bonus ? [{ label: `Stay bonus, ${stay.rate}%`, value: fmtChips(stay.bonus), kind: "bonus" }] : [])],
       extra: starList(stay.stars, stay.checks, `${stay.stars} of 5 stars for this stay.`),
     });
   }

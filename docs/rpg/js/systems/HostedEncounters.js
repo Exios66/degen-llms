@@ -50,7 +50,7 @@ export const HOSTED_ENCOUNTERS = {
   holdem: { view: "holdem-menu", activityId: "holdem", stakeFor: "holdem", title: "Texas Hold'em" },
   roulette: { view: "roulette", activityId: "roulette", stakeFor: "roulette", title: "Roulette" },
   slots: { view: "slots-menu", activityId: "slots", stakeFor: "slots", title: "Slot Floor" },
-  slots_fortune: { view: "slots-play", activityId: "slots", stakeFor: "slots", machineId: "fortune", title: "Fortune Reels" },
+  slots_fortune: { view: "slots-play", activityId: "slots", stakeFor: "slots", machineId: "fortune", title: "Mandalay Fortune" },
   slots_high_roller: { view: "slots-play", activityId: "slots", stakeFor: "slots", machineId: "high_roller", title: "High Roller" },
   craps: { view: "craps", activityId: "craps", stakeFor: "craps", title: "Craps Pit" },
   lottery: { view: "lottery", activityId: "lottery", stakeFor: "lottery", title: "Lottery Counter" },

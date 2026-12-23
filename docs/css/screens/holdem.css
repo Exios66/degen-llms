@@ -9,7 +9,7 @@
   height: clamp(430px, calc(var(--app-vh, 100dvh) - 322px), 620px);
   margin: 0; padding: 0; border-radius: 0; overflow: visible; background: none; box-shadow: none;
 }
-.terminal-host-mount .hd-felt { height: clamp(400px, calc(100dvh - 332px), 620px); }
+@media (min-width: 641px) { .terminal-host-mount .hd-felt { height: clamp(400px, calc(100dvh - 332px), 620px); } }
 .hd-felt::before { display: none; }
 .hd-felt > * { position: absolute; }
 .hd-floor { inset: 0; pointer-events: none; }

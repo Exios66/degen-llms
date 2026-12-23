@@ -29,6 +29,7 @@
 
 .hub__hero { position: relative; display: grid; grid-template-columns: 1fr minmax(220px, 290px); align-items: end; gap: 1.5rem; min-height: clamp(330px, 46vh, 470px); margin-bottom: 1.8rem; padding: clamp(1.1rem, 3vw, 2.2rem); overflow: hidden; border: 1px solid var(--line-strong); border-radius: 28px; box-shadow: var(--shadow-2); isolation: isolate; }
 .hub__art { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; object-fit: cover; }
+.hub__art svg { display: block; width: 100%; height: 100%; }
 .hub__hero::before { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(80deg, rgba(15, 8, 22, 0.88), rgba(15, 8, 22, 0.38) 60%, rgba(15, 8, 22, 0.25)), linear-gradient(0deg, rgba(15, 8, 22, 0.75), transparent 60%); }
 .hub__hello .banner { margin: 0 0 0.4rem; }
 .hub__hello h1 { font-size: clamp(2.2rem, 1.4rem + 3.4vw, 4.2rem); }

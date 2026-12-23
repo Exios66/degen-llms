@@ -4,7 +4,7 @@
  * clock. With no sound available the simulation clock keeps time instead.
  */
 import { instrument, DRUMS } from "../engine/audio.js";
-import { HEIGHT, WIDTH } from "../engine/runner.js";
+import { WIDTH } from "../engine/runner.js";
 import { INK, TAU, box, clamp, disc, lerp, mix, pool, rgba, vertical, write } from "../engine/paint.js";
 import { Band } from "./band.js";
 import { LEVELS, chartFor, songLength } from "./songs.js";

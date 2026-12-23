@@ -44,7 +44,7 @@ import { startGamepad } from "./gamepad.js";
 import { menuButtonForKey } from "./ui/menu-keys.js";
 import { createHud } from "./ui/hud.js";
 import { openSystemMenu } from "./ui/system-menu.js";
-import { confirmDialog, modalOpen, toast } from "./ui/dialogs.js";
+import { modalOpen, toast } from "./ui/dialogs.js";
 import { setPlace } from "./ui/venue-art.js";
 import { onAchievement, track } from "./achievements.js";
 import { applySettings } from "./settings.js";
@@ -451,6 +451,7 @@ const RENDERERS = {
 };
 
 let shownView = null;
+let shownAt = 0;
 let backGuard = false;
 
 /**
@@ -496,6 +497,7 @@ function render() {
     app.classList.add("view-enter");
     window.scrollTo(0, current.scrollY ?? 0);
     shownView = current;
+    shownAt = performance.now();
     setPlace(current.name, current.data);
     nameTheTab(current);
   }
@@ -629,6 +631,8 @@ armSound();
 startGamepad({ onButton: (name) => { if (name !== "start" || modalOpen()) return false; openMenu(); return true; } });
 onAchievement((item) => toast({ title: item.name, text: item.text, icon: "trophy", sound: "unlock", ms: 6500 }));
 document.addEventListener("click", (e) => {
+  // The second half of a double click belongs to the screen that has just gone.
+  if (e.detail > 1 && performance.now() - shownAt < 400) { e.preventDefault(); e.stopImmediatePropagation(); return; }
   if (e.target instanceof Element && e.target.closest(".btn, .menu-btn:not(.venue-card)") && !e.target.closest("[data-quiet]")) sfx("click");
 }, true);
 

@@ -35,7 +35,7 @@ function cheer(result, cost) {
 const SWELL_LOOK = { ripple: { scale: 0.5, beat: 640 }, roller: { scale: 0.72, beat: 560 }, giant: { scale: 0.98, beat: 490 } };
 const RIDER = { x: 600, y: 706 };
 /** The waterline at the far wall, where the wave starts. */
-const FAR = 500;
+const FAR = 545;
 const WINDOW = { perfect: 105, good: 270 };
 
 export function waveGame(host) {
@@ -101,7 +101,7 @@ export function waveGame(host) {
     if (reducedMotion()) return;
     const t = Math.min(1, ms / 1150);
     const lift = Math.sin(t * Math.PI);
-    if (ride.grade === "miss") place(rider, RIDER.x + 60 * t, RIDER.y + 46 * lift, 1 - 0.25 * lift, 200 * t);
+    if (ride.grade === "miss") place(rider, RIDER.x + 70 * lift, RIDER.y + 26 * lift, 1 - 0.18 * lift, 74 * lift);
     else place(rider, RIDER.x, RIDER.y - (ride.grade === "perfect" ? 400 : 230) * (0.4 + 0.6 * ride.look.scale) * lift, 1, ride.grade === "perfect" ? 360 * t : 14 * lift);
   }
 
@@ -368,7 +368,7 @@ export function raveGame(host) {
 
   const label = () => {
     const owed = ensurePoolComplex(host.session).raveMoves.length > 0;
-    button.textContent = owed ? "Pick up your dance" : `Dance, ${fmtChips(POOL_PRICES.rave)}`;
+    button.textContent = button.disabled ? "The crowd is watching" : owed ? "Pick up your dance" : `Dance, ${fmtChips(POOL_PRICES.rave)}`;
     const round = owed ? ensurePoolComplex(host.session).raveRound : -1;
     pips.replaceChildren(...RAVE_ROUNDS.map((moves, i) => el("li", { className: i < round ? "is-done" : i === round ? "is-now" : "", textContent: `${moves} moves` })));
   };

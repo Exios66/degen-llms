@@ -463,22 +463,6 @@ function amenityAllowed(session, hotel, item) {
   return true;
 }
 
-export function filterTvChannels(session, hotel) {
-  return Object.values(TV_CHANNELS).filter((ch) => amenityAllowed(session, hotel, ch));
-}
-
-export function filterPhoneCalls(session, hotel) {
-  return Object.values(PHONE_CALLS).filter((call) => amenityAllowed(session, hotel, call));
-}
-
-export function filterRoomDecisions(session, hotel) {
-  return Object.values(ROOM_DECISIONS).filter((dec) => amenityAllowed(session, hotel, dec));
-}
-
-export function filterMinibarItems(session, hotel) {
-  return Object.values(MINIBAR_ITEMS).filter((item) => amenityAllowed(session, hotel, item));
-}
-
 function eventRequirementsMet(session, hotel, event) {
   const ra = ensureRoomAmenities(hotel);
   const req = event.requires;

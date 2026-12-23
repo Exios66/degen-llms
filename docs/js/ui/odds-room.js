@@ -205,7 +205,7 @@ export function buildOddsRenderers(ctx) {
     return el("div", { className: "odds-room" }, [
       banner("Odds room"),
       body,
-      el("div", { className: "action-bar" }, [el("button", { type: "button", className: "btn", textContent: "Back", onclick: () => goBack() })]),
+      el("div", { className: "menu-list" }, [el("button", { type: "button", className: "menu-btn back", innerHTML: '<span class="num">0</span> Back', onclick: () => goBack() })]),
     ]);
   }
 

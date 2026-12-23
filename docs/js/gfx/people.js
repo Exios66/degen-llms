@@ -30,7 +30,6 @@ const DEFAULT = {
 // ─── Parts ─────────────────────────────────────────────────────────────────
 
 const HIP = 0.56;
-const SHOULDER = 1.02;
 
 /** Joint name → [parent index, x, y, z] in the parent's space. */
 const RIG = [

@@ -354,7 +354,7 @@
     "choices": [
       {
         "label": "Open the bar menu",
-        "encounter": "bar"
+        "encounter": "bar_betty"
       },
       {
         "label": "What's this bar crawl?",
@@ -1924,7 +1924,7 @@
     "choices": [
       {
         "label": "Pour me something.",
-        "encounter": "bar"
+        "encounter": "bar_skyfall"
       },
       {
         "label": "What's the view worth?",

@@ -46,15 +46,6 @@ function redeemRoomComp(session, rewardsTracker, compId) {
 /** @typedef {"mandalay_bay"} PropertyId */
 /** @typedef {"standard" | "suite" | "penthouse"} RoomTypeId */
 
-export const PROPERTIES = {
-  mandalay_bay: {
-    id: "mandalay_bay",
-    name: "Mandalay Bay",
-    tagline: "Eleven acres of pool, a shark reef and championship boxing",
-    wings: ["south", "east", "sky"],
-  },
-};
-
 export const ROOM_TYPES = {
   standard: {
     id: "standard",
@@ -186,15 +177,6 @@ function generateRoomNumber(floor) {
 
 export function getRoomType(hotel) {
   return ROOM_TYPES[hotel.roomType] ?? ROOM_TYPES.standard;
-}
-
-export function getProperty(hotel) {
-  return PROPERTIES[hotel.propertyId] ?? PROPERTIES.mandalay_bay;
-}
-
-export function reservationHint(hotel) {
-  const room = getRoomType(hotel);
-  return `${room.label}, ${hotel.wing} tower, floor ${hotel.floor}, room ${hotel.roomNumber}. Confirmation ${hotel.reservationCode}.`;
 }
 
 export function sessionNetChips(session) {
@@ -584,13 +566,6 @@ export const WAKE_FEE = 10;
 export const SLEEP_THROUGH_LEVEL = 16;
 
 const pickAlarm = () => WAKE_UP_ALARMS[secureRandomInt(0, WAKE_UP_ALARMS.length - 1)];
-
-/** Ring the phone now instead of at dawn. @returns {{ ok: boolean, message: string }} */
-export function triggerWakeUpCall(session) {
-  const hotel = ensureHotel(session);
-  (hotel.roomAmenities ??= {}).wakeUpScheduled = false;
-  return { ok: true, message: pickAlarm() };
-}
 
 /**
  * The scheduled call at dawn. Answer it and breakfast is on the house; sleep

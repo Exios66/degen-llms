@@ -384,7 +384,7 @@ export const SETS = {
     props: [{ p: "grillHearth", at: [15.6, 4.6] }, { p: "hotelAgeingCabinet", at: [11, 4.6] }, { p: "hotelAgeingCabinet", at: [20.2, 4.6] }, { p: "barPendants", v: { n: 2, gap: 5.2, c: 0xffb46a, shade: 0x7a3a1a, y: 2.4 }, at: [15, 6.4] }],
   }),
 
-  "pool-wave": { room: "mandalay_beach", camera: { eye: [15, 2.5, 15.6], at: [15, 1.05, 5], fov: 42 }, clear: 7, without: ["surf", "resortFacade"], props: [{ p: "resortFacade", at: [15, -22], y: -0.5 }], drop: (item) => item.p === "poolFloat" && item.at[1] > 9 },
+  "pool-wave": { room: "mandalay_beach", camera: { eye: [15, 2.5, 15.6], at: [15, 1.05, 5], fov: 42 }, clear: 9.4, without: ["surf", "resortFacade"], props: [{ p: "resortFacade", at: [15, -22], y: -0.5 }], drop: (item) => item.p === "poolFloat" && item.at[1] > 9 },
   "pool-ring": {
     floor: [{ tile: "PATH", x: 1, y: 12, w: 28, h: 16 }, { tile: "WATER", x: 1, y: 0, w: 28, h: 12 }],
     theme: { base: "night", sky: { top: 0x2b1c6a, mid: 0xc04a7e, low: 0xff9560, stars: 0.5 }, fog: { color: 0xa04a68, near: 40, far: 160 }, key: { color: 0xffb890, intensity: 1.9, dir: [0.5, 0.7, 0.7] }, ambient: { sky: 0xa8a0ff, ground: 0x8a4a58, intensity: 1.2 }, floors: { PATH: "deckWood" }, water: { shallow: 0x4ad8dc, deep: 0x2a4ab0, glow: 0.7, coping: null } },
@@ -420,7 +420,7 @@ const sealife = (name, fov = 24) => ({ size: [560, 340], eye: [0, 0.35, 4.4], at
 const SIDE_ON = HALF - 0.2;
 const swimmer = (kind, s, c, phase = -SIDE_ON) => ({ p: "reefSwimmers", v: { cast: [{ kind, s, c, at: [0, 0, 0], rx: 1e-4, rz: 1e-4, speed: 1e-3, phase, bob: 0 }] } });
 export const SPRITES = {
-  breaker: { size: [1500, 460], eye: [0, 1.1, 9], at: [0, 0.78, 0], fov: 18.5, fade: 0.2, light: 2.6, props: [{ p: "breaker" }] },
+  breaker: { size: [1500, 460], eye: [0, 1.1, 9], at: [0, 0.78, 0], fov: 18.5, fade: 0.34, light: 2.6, props: [{ p: "breaker" }] },
   rider: { size: [420, 420], eye: [0, 1.5, 4.6], at: [0, 0.46, 0], fov: 20, fade: 0.1, props: [{ p: "poolFloat", v: { kind: "ring", drift: 0, c: 0xffb02e }, s: 1.24 }], person: { look: { ...randomGuest("rider7", "pool"), outfit: "swim", color: 0xff6f5a, skin: 0xe0ac84, hair: 0x4a2a1a, hairstyle: "curly", beard: null, hat: null, glasses: "shades" }, pose: "cheer", y: -0.6 } },
   ring: { size: [260, 130], eye: [0, 1.5, 3.6], at: [0, 0, 0], fov: 14, props: [{ p: "tossRing" }] },
   sand_tiger: sealife(swimmer("shark", 0.86, 0x9a8468), 17.5),

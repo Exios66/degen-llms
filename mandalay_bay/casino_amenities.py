@@ -546,7 +546,7 @@ def purchase_shop_item(session: PlayerSession, item_id: str) -> PurchaseResult:
     store = store_for_item(item_id)
     bonus = _set_bonus(session, store)
     extra = f" That completes the {store.name} set: {fmt_chips(bonus)} back." if bonus else ""
-    return PurchaseResult(True, f"{item.name} is yours for {fmt_chips(price)}.{extra}")
+    return PurchaseResult(True, f"Thank you. That is {fmt_chips(price)} for the {item.name}.{extra}")
 
 
 def _owns_unused(amenities: CasinoAmenitiesState, item_id: str) -> bool:

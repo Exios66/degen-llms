@@ -5,14 +5,14 @@ import {
   COURSES, DINING_EGGS, DINING_VENUES, canEnterDining, createSitting, ensureDining, getVenueById, giftRoom, orderAndConsume, resolveEncounter, settleSitting,
 } from "./dining.js";
 import { sfx } from "./sound.js";
-import { DINING_ROOMS } from "./ui/dining-art.js";
+import { DINING_ROOMS, diningCard } from "./ui/dining-art.js";
 import { dishArt } from "./ui/dish-art.js";
 import { choices, outcomeNote, paper } from "./ui/resort-kit.js";
 import { el } from "./ui/shell.js";
 import { celebrate } from "./ui/table-kit.js";
 import { choicePills, progressMeter } from "./ui/venue-kit.js";
 import { VenueOverlay, stageAndSide } from "./ui/venue-overlay.js";
-import { setLayers, setPhoto } from "./ui/venue-sets.js";
+import { setLayers } from "./ui/venue-sets.js";
 
 const BITES = 4;
 const PACES = [
@@ -22,7 +22,6 @@ const PACES = [
 ];
 const TIPS = [0, 15, 18, 20, 25];
 const TIP_WORDS = [[25, "That is very kind. Your table is your table from now on."], [18, "Thank you. It was a pleasure."], [15, "Thank you. Mind the step."], [0, "Of course. Good night."]];
-const SIGNATURE = { aureole: "aur_tasting", border_grill: "bg_guacamole", stripsteak: "ss_wagyu" };
 
 export class DiningOverlay extends VenueOverlay {
   constructor(root, hooks = {}) {
@@ -61,19 +60,9 @@ export class DiningOverlay extends VenueOverlay {
   _rooms() {
     this.phase = "select";
     this.sitting = null;
-    const best = ensureDining(this.session).venueHighScores;
     this._draw({
       key: "select", title: "Resort dining", line: "Three rooms. Pick a table.", still: "dining", back: { label: "Leave", run: () => this.close() },
-      body: [el("ul", { className: "dining-rooms menu-list" }, DINING_VENUES.map((venue, i) => el("li", {}, [el("button", {
-        type: "button", className: "menu-btn dining-room", onclick: () => { sfx("step"); this._sit(venue.id); },
-      }, [
-        el("span", { className: "dining-room__art" }, [setPhoto(`dining-${venue.id}`)]),
-        el("span", { className: "dining-room__dish", innerHTML: dishArt(SIGNATURE[venue.id]) }),
-        el("span", { className: "dining-room__name" }, [el("span", { className: "num", textContent: `${i + 1}` }), el("span", { "data-label": venue.name, textContent: venue.name })]),
-        el("span", { className: "dining-room__kind", textContent: `${venue.type} by ${venue.chef}` }),
-        el("span", { className: "dining-room__text", textContent: venue.description }),
-        el("span", { className: "dining-room__note", textContent: best[venue.id] ? `Your best table score is ${best[venue.id]}` : venue.hours }),
-      ])])))],
+      body: [el("ul", { className: "dining-rooms menu-list" }, DINING_VENUES.map((venue, i) => diningCard(this.session, venue, i + 1, () => this._sit(venue.id))))],
     });
   }
 
@@ -166,8 +155,11 @@ export class DiningOverlay extends VenueOverlay {
   _menuSide() {
     const credit = ensureDining(this.session).buffetCompCredits;
     let number = 0;
+    const cheapest = Math.min(...this.venue.menu.map((item) => item.price));
+    const { balance } = this.session.wallet;
     return [
       this._standing(), outcomeNote(this._result),
+      !credit && balance < cheapest ? outcomeNote({ ok: false, message: `The menu starts at ${fmtChips(cheapest)}. You have ${fmtChips(balance)}.` }) : null,
       el("section", { className: "menu-card", "aria-label": `Menu at ${this.venue.name}` }, [
         el("h2", { textContent: this.venue.name }),
         credit ? el("p", { className: "menu-card__credit", textContent: `You have ${credit} dining ${credit === 1 ? "credit" : "credits"}. Each covers one plate.` }) : null,

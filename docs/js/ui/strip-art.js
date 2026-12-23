@@ -88,5 +88,15 @@ export function showArt(show, outcome = null) {
       + (outcome === "Pass" ? line("M208 120Q330 6 470 92", "#ffe45c", 4, 'stroke-dasharray="4 10"') + oval(470, 92, 9, 6, "#c9743a") : "") + (outcome === "Run" ? line("M208 120q70 60 130 8t140 24", "#ffe45c", 4, 'stroke-dasharray="4 10"') + oval(478, 152, 9, 6, "#c9743a") : "")
       + (outcome ? group(rect(210, 92, 180, 60, "#02030c", 10, 'opacity=".86"') + words(300, 135, outcome, 38, "#ffe45c"), 'class="art-pop"') : group(rect(200, 236, 200, 34, "#15163a", 8) + words(300, 260, "Third and four", 20, "#00e5ff"))) + times(16, (i) => circle(20 + i * 38, 298, 20, i % 2 ? "#15163a" : "#1e1f50")), "strip-art");
   }
-  return svg(W, H, ...PLACES[show === "beam" ? "luxor" : "bellagio"](), `strip-art${outcome ? " is-showing" : ""}`);
+  if (show === "beam") {
+    const looker = (x, color) => group(path("M-15 0q-4-52 15-54t15 54Z", color) + circle(0, -66, 13, color), `transform="translate(${x} 300)"`);
+    const spread = outcome ? 1 : 0.55;
+    const beam = (wide, tall, fill, extra) => path(`M${300 - wide * 0.12} 222 ${300 - wide * spread} ${tall}h${wide * 2 * spread}L${300 + wide * 0.12} 222Z`, fill, extra);
+    return svg(W, H, fade("night", "#04020a", "#120b1c", "#4a2f12") + fade("light", "#ffffff18", "#f1f8ff") + glow("lamp", "#fff6da", outcome ? 0.95 : 0.6),
+      rect(0, 0, W, H, "url(#night)") + stars(60) + group(beam(190, -10, "url(#light)", 'opacity=".5"') + beam(96, -10, "url(#light)", 'opacity=".9"'), 'class="art-beam"')
+      + times(outcome ? 34 : 14, (i) => circle(300 + Math.sin(i * 2.4) * (24 + (i % 9) * 13 * spread), 206 - ((i * 37) % 200), 1.6 + (i % 3) * 0.7, "#fff6da", 'opacity=".85"'))
+      + circle(300, 222, 150, "url(#lamp)") + path("M300 212 40 300h520Z", "#120c08") + times(7, (i) => line(`M${300 - (i + 1) * 36} ${212 + (i + 1) * 12.2}H${300 + (i + 1) * 36}`, "#e6b422", 1.2, 'opacity=".5"')) + line("M40 300 300 212 560 300", "#ffd76a", 2.5) + rect(291, 206, 18, 9, "#fffaf0", 3)
+      + looker(96, "#0a0610") + looker(134, "#160d1c") + looker(498, "#0a0610"), `strip-art${outcome ? " is-showing" : ""}`);
+  }
+  return svg(W, H, ...PLACES.bellagio(), `strip-art${outcome ? " is-showing" : ""}`);
 }

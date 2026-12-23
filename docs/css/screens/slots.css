@@ -110,7 +110,7 @@
 .payline :is(img, i) { width: 28px; height: 28px; padding: 2px; background: linear-gradient(180deg, var(--strip-edge), var(--strip-mid) 40% 60%, var(--strip-edge)); }
 .payline :first-child { border-radius: 6px 0 0 6px; } .payline :last-child { border-radius: 0 6px 6px 0; } .payline :only-child { border-radius: 6px; }
 .payline i { display: grid; place-items: center; }
-.payline i::before { content: ""; width: 10px; height: 2px; border-radius: 1px; background: color-mix(in srgb, var(--cab-body) 55%, transparent); }
+.payline i::before { content: ""; width: 10px; height: 2px; border-radius: 1px; background: color-mix(in srgb, var(--strip-ink) 60%, transparent); }
 .slotrail section + section { margin-top: 0.9rem; padding-top: 0.9rem; border-top: 1px solid var(--line); }
 .slotrail section > b { font: 700 1.7rem/1.1 var(--font-ui); font-variant-numeric: tabular-nums; color: var(--cream); }
 .slotrail section > b.is-up { color: var(--win); }
@@ -392,3 +392,16 @@
 .rooms__rope { display: grid; align-content: end; justify-items: start; min-height: min(520px, 62vh); margin-top: 0.8rem; padding: 1.4rem; border: 1px solid var(--line); border-radius: var(--r-l); background: linear-gradient(180deg, rgba(15, 8, 22, 0.15), rgba(15, 8, 22, 0.94) 78%), var(--art) center / cover; }
 .rooms__rope p { max-width: 58ch; margin: 0.2rem 0; }
 .rooms__rope .rooms__reason { color: var(--brass-100); font: 400 1.45rem/1.25 var(--font-display); }
+@media (max-height: 500px) and (min-width: 600px) {
+  .stakes__game { margin: 0; }
+  .stakes h1 { font-size: 1.7rem; }
+  .stakes__intro { margin: 0.1rem auto 0.2rem; font-size: 0.88rem; }
+  .placards { grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); grid-template-columns: none; gap: 0.5rem; padding-top: 0.3rem; }
+  .placard { min-height: 0; padding: 0.6rem 0.4rem; border-width: 5px; }
+  :is(.placards .num, .placard__label, .placard__chips) { display: none; }
+  .placard__min { font-size: 1.6rem; }
+  .placard__name { margin: 0.35rem 0 0.3rem; padding-top: 0.35rem; font-size: 0.86rem; line-height: 1.2; }
+  .placard__terms { font-size: 0.8rem; }
+  .placards > li { grid-row: 1; }
+  .placards > .placards__back { grid-row: 2; }
+}

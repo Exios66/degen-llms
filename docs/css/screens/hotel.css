@@ -212,15 +212,6 @@ p.outcome.is-idle { max-width: none; background: var(--inset); color: var(--sand
 .guest-book .form-row input { max-width: none; border-color: #a08a78; background: #fffaf0; color: #35202c; }
 .guest-book .error { color: #a8241c; }
 
-.dining-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(270px, 100%), 1fr)); gap: 1rem; padding: 0; list-style: none; }
-.dining-card { display: flex; flex-direction: column; gap: 0.3rem; padding: 0 1.3rem 1.3rem; overflow: hidden; border: 1px solid var(--line); border-radius: var(--r-l); background: linear-gradient(180deg, var(--shade, #5a1a2e), var(--plum-900) 62%); box-shadow: var(--shadow-1); }
-.dining-card__art { margin-inline: auto; }
-.dining-card__art svg { display: block; width: 190px; height: 190px; }
-.dining-card h2 { margin: 0; color: var(--brass-100); }
-.dining-card p { margin: 0 0 0.4rem; }
-.dining-card__kind { color: var(--brass-300); font-weight: 600; }
-.dining-card .btn { margin-top: auto; }
-
 /* ── Shops and the bag ──────────────────────────────────────────────────── */
 
 .place-head--row { display: flex; align-items: flex-end; justify-content: space-between; gap: 1rem; max-width: none; }
@@ -241,17 +232,6 @@ p.outcome.is-idle { max-width: none; background: var(--inset); color: var(--sand
 .storefront__window svg { display: block; width: 31%; }
 .storefront__text { flex: 1; padding: 0.7rem 1rem 0.9rem; color: var(--sand); font-size: 0.92rem; font-weight: 400; line-height: 1.4; }
 .storefront__owned { margin: -0.4rem 1rem 0.9rem; color: var(--lagoon-300); font-size: 0.9rem; }
-
-.menu-btn.bar-door { display: flex; flex-direction: column; height: 100%; padding: 0 0 1rem; overflow: hidden; border: 1px solid color-mix(in srgb, var(--glow) 40%, transparent); background: var(--plum-900); }
-.menu-btn.bar-door:hover, .menu-btn.bar-door:focus-visible { transform: translateY(-4px); border-color: var(--glow); }
-.bar-door > * { margin-inline: 1rem; }
-.bar-door .num { margin: 0; }
-.bar-door .bar-door__art { height: 150px; margin: 0; }
-.bar-door__art svg { display: block; width: 100%; height: 100%; }
-.bar-door__sign { margin-block: 0.7rem 0.1rem; color: color-mix(in srgb, var(--glow) 45%, #fff); font: 400 1.65rem/1.1 var(--font-script); text-shadow: 0 0 16px var(--glow); }
-.bar-door__text { color: var(--sand); font-size: 0.92rem; font-weight: 400; line-height: 1.4; }
-.bar-door__price { margin-top: auto; padding-top: 0.4rem; color: var(--brass-300); font-size: 0.95rem; font-weight: 650; }
-.bar-door .storefront__owned { margin-block: 0; }
 
 .store-head { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 0.6rem 1.5rem; padding: 1rem 1.4rem 2rem; border-radius: var(--r-l) var(--r-l) 0 0; background: repeating-linear-gradient(90deg, var(--awning) 0 40px, color-mix(in srgb, var(--trim) 85%, #fff) 40px 80px) 0 100% / 100% 14px no-repeat, linear-gradient(100deg, color-mix(in srgb, var(--awning) 80%, #000), color-mix(in srgb, var(--awning) 45%, var(--plum-900))); }
 .store-head .place-head { grid-column: 1 / -1; margin: 0; }
@@ -490,6 +470,7 @@ p.outcome.is-idle { max-width: none; background: var(--inset); color: var(--sand
   .album { grid-template-columns: 1fr 1fr; gap: 0.7rem; }
   .menu-btn.room-card .room-card__art { height: 120px; }
   .place-grid .venue-card { min-height: 128px; }
+  .place-grid .venue-card::before { background: linear-gradient(180deg, rgba(15, 8, 22, 0) 8%, rgba(15, 8, 22, 0.62) 46%, rgba(15, 8, 22, 0.92)); }
   .store-row { grid-template-columns: 1fr 1fr; gap: 0.6rem; }
   .cage-head { min-height: 0; padding: 0.9rem 1rem; }
   .cage-head .speaker canvas { width: 60px; height: 60px; }
@@ -523,6 +504,10 @@ p.outcome.is-idle { max-width: none; background: var(--inset); color: var(--sand
   .storefront__text { padding: 0.5rem 0.7rem 0.7rem; font-size: 0.85rem; }
   .storefront__owned { margin-inline: 0.7rem; }
   .store-head { grid-template-columns: 1fr; padding: 0.8rem 1rem 1.7rem; }
+  .slots { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.4rem; }
+  .slots li { padding: 0.4rem 0.2rem; font-size: 0.78rem; }
+  .slots .slot__art, .slots .slot__art svg { height: 48px; }
+  .slots .is-empty .slot__art::before { width: 34px; height: 34px; }
   .bag-btn { width: 56px; padding: 0.3rem 0.4rem; overflow: visible; font-size: 0; }
   .spa-stage { aspect-ratio: 1.25; }
   .spa-stage__words { left: 0; right: 0; bottom: 0; width: auto; border-radius: 0; }

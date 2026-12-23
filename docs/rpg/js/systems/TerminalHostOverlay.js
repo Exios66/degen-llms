@@ -82,6 +82,7 @@ export class TerminalHostOverlay {
         return true;
       },
       runtime: this.runtime,
+      barShowsChips: true,
       persist: () => this.persist(),
       render: () => this.render(),
       recordActivityVisit: (activity) => {

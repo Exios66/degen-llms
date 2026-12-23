@@ -19,20 +19,16 @@ import { getResortCompletion, claimCompletionRewards, maybeAutoSignGuestBook } f
 import * as diningApi from "./dining.js";
 import { track } from "./achievements.js";
 import { reducedMotion } from "./settings.js";
+import { secureRandomInt } from "./secure-random.js";
 import { sfx } from "./sound.js";
 import { buildFrontDesk } from "./ui/hotel-desk.js";
 import { roomDoor, roomScene, shutLift, storyArt, tvPicture, wayUp, WAY_SPOTS } from "./ui/resort-art.js";
 import { announceStories, choices, outcomeNote, paneScreen, priceTag } from "./ui/resort-kit.js";
+import { diningCard } from "./ui/dining-art.js";
 import { dishArt, productArt, snackArt } from "./ui/shop-art.js";
 import { scene } from "./ui/draw.js";
 import { toast } from "./ui/dialogs.js";
 import { venueArt } from "./ui/venue-art.js";
-
-const TABLE_LOOKS = {
-  aureole: { shade: "#5a1a2e", dish: "steak_frites" },
-  border_grill: { shade: "#1f6b57", dish: "club_sandwich" },
-  stripsteak: { shade: "#6b3a14", dish: "burger" },
-};
 
 /** @param {object} ctx host context */
 export function buildHotelRenderers(ctx) {
@@ -589,27 +585,15 @@ export function buildHotelRenderers(ctx) {
     overlay.open(venueId);
   }
 
-  function diningCard(venue, open) {
-    const look = TABLE_LOOKS[venue.id] ?? TABLE_LOOKS.aureole;
-    return el("li", { className: "dining-card", style: `--shade:${look.shade}` }, [
-      el("div", { className: "dining-card__art", innerHTML: dishArt(look.dish) }),
-      el("h2", { textContent: venue.name }),
-      el("p", { className: "dining-card__kind", textContent: `${venue.type}. ${venue.hours.replace("&", "and")}.` }),
-      el("p", { textContent: venue.description.replaceAll(" — ", ", ").replaceAll("'", "\u2019") }),
-      el("p", { className: "dim", textContent: `Plates from ${fmtChips(Math.min(...venue.menu.map((item) => item.price)))} to ${fmtChips(Math.max(...venue.menu.map((item) => item.price)))}. Kitchen by ${venue.chef.replace("&", "and")}.` }),
-      el("button", { type: "button", className: "btn primary", textContent: `Dine at ${venue.name}`, disabled: !open, onclick: () => openDining(venue.id) }),
-    ]);
-  }
-
   function renderHotelDining() {
     const gate = diningApi.canEnterDining(session());
     const summary = diningApi.diningSummary(session());
     return el("div", { className: "resort" }, [
-      heading("Resort dining", "Three tables worth the reservation, and a stomach of steel."), chipLine(),
+      heading("Resort dining", "Three rooms. Pick a table."), chipLine(),
       gate.ok ? null : outcomeNote({ ok: false, message: gate.message }),
-      el("ul", { className: "dining-grid" }, diningApi.DINING_VENUES.map((venue) => diningCard(venue, gate.ok))),
-      el("p", { className: "dim", textContent: summary.visits ? `You have sat down ${summary.visits} ${summary.visits === 1 ? "time" : "times"}, finished ${summary.lifetimeCourses} courses and found ${summary.eggs} of ${summary.eggTotal} dining stories.` : "You have not eaten here yet. The kitchen has noticed." }),
-      choices([{ label: "Let the host pick a table", disabled: !gate.ok, run: () => openDining(null) }], { label: "Back", run: goBack }),
+      el("ul", { className: "dining-rooms menu-list" }, diningApi.DINING_VENUES.map((venue, i) => diningCard(session(), venue, i + 1, () => openDining(venue.id), gate.ok))),
+      el("p", { className: "dim", textContent: summary.visits ? `You have sat down ${summary.visits} ${summary.visits === 1 ? "time" : "times"}, finished ${summary.lifetimeCourses} ${summary.lifetimeCourses === 1 ? "course" : "courses"} and found ${summary.eggs} of ${summary.eggTotal} dining stories.` : "You have not eaten here yet. The kitchen has noticed." }),
+      choices([{ label: "Let the host pick a table", disabled: !gate.ok, run: () => openDining(diningApi.DINING_VENUES[secureRandomInt(0, diningApi.DINING_VENUES.length - 1)].id) }], { label: "Back", run: goBack }, { start: diningApi.DINING_VENUES.length + 1 }),
     ]);
   }
 

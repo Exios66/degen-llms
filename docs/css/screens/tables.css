@@ -6,7 +6,7 @@
 .game:is(.bj, .hd) .game__top .odds-note { min-height: 44px; }
 
 /* In the walk the table sits in a panel with its own edges. */
-.terminal-host-mount .game:is(.bj, .hd) .game__dock { bottom: -22px; padding-right: 1rem; }
+.terminal-host-mount .game:is(.bj, .hd) .game__dock { padding-right: 1rem; }
 
 /* The dock fills the bottom of a phone, so the page's own phone button sits above it until it is opened. */
 @media (max-width: 640px) {
@@ -19,7 +19,6 @@
   .game:is(.bj, .hd) .wd-leave.menu-btn { width: auto; padding-inline: 0.6rem 0.2rem; white-space: nowrap; }
   .game:is(.bj, .hd) .wd-leave .num { display: none; }
   .terminal-host-mount .game:is(.bj, .hd) { --game-room: calc(100dvh - 98px); }
-  .terminal-host-mount .game:is(.bj, .hd) .game__dock { bottom: -18px; }
   .terminal-host-mount .hd-felt { height: auto; min-height: 390px; }
   #app:has(> .card-menu) { padding-top: calc(var(--hud-h) + 0.6rem); }
   #app > .game:is(.bj, .hd) { --game-room: calc(var(--app-vh, 100dvh) - var(--hud-h) - 0.6rem); }

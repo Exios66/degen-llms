@@ -1030,7 +1030,7 @@ export function getDynamicCallScript(contactId, ctx) {
       const nextNode = c.next ? getCallNode(contactId, "voice", c.next, ctx) : null;
       return {
         label: c.label,
-        response: nextNode?.text ?? "…Call dropped.",
+        response: nextNode?.text ?? "The call dropped.",
         egg: c.egg ?? null,
         rapport: c.rapport,
         effect: c.effect,

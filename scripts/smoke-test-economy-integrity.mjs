@@ -2,7 +2,7 @@
 /** Ledger, persistence, rewards, and daily hotel billing regressions. */
 import assert from "node:assert/strict";
 import { BankAccount, buyInForSession } from "../docs/js/bank-account.js";
-import { ChipWallet, PlayerSession, createSlot, loadSlot, loadActiveProfile, loadLibrary, listSlots, saveSlot } from "../docs/js/core.js";
+import { ChipWallet, PlayerSession, createSlot, loadSlot, loadActiveProfile, loadLibrary, saveSlot } from "../docs/js/core.js";
 import { checkoutStay, ensureHotel, extendStay } from "../docs/js/hotel.js";
 import { refundSlips } from "../docs/js/pendingRefunds.js";
 import { RewardsTracker, TIERS, migrateSessionRewards } from "../docs/js/rewards.js";

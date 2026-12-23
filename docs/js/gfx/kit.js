@@ -157,8 +157,6 @@ const FINISHES = {
   brushed: [0.46, 1, 0],
   glow: [1, 0, 1],
 };
-export const FINISH_NAMES = [...Object.keys(FINISHES), "glass", "leaf"];
-
 export function finishMaterial(name) {
   let mat = materialCache.get(name);
   if (mat) return mat;
@@ -565,9 +563,6 @@ export function defineProp(name, build, meta = {}) {
 }
 
 export function hasProp(name) { return registry.has(name); }
-export function propNames() { return [...registry.keys()]; }
-export function propMeta(name) { return registry.get(name)?.meta ?? {}; }
-
 /** Build (once) and return a prop. `variant` is any JSON-able value passed to the builder. */
 export function getProp(name, variant = undefined) {
   const key = variant === undefined ? name : `${name}?${JSON.stringify(variant)}`;

@@ -348,11 +348,12 @@ class StripDrive {
   drawSlice(g, index, a, b, n) {
     const { w } = this;
     const band = Math.floor(index / 3) % 2;
-    const strip = (from, to, color, lap = 1) => poly(g, [[a.x + from * a.s, a.y + lap], [a.x + to * a.s, a.y + lap], [b.x + to * b.s, b.y], [b.x + from * b.s, b.y]], color);
+    // Each layer laps a little further over the nearer slice than the one below it, or the pavement shows through the joins.
+    const strip = (from, to, color, lap = 2) => poly(g, [[a.x + from * a.s, a.y + lap], [a.x + to * a.s, a.y + lap], [b.x + to * b.s, b.y], [b.x + from * b.s, b.y]], color);
     g.fillStyle = band ? "#24142f" : "#20112a";
     g.fillRect(0, b.y, w, a.y - b.y + 1);
-    strip(-16.5, 16.5, band ? "#4a3350" : "#432d49");
-    strip(-HALF_ROAD - 0.9, HALF_ROAD + 0.9, band ? "#f2dcb4" : "#c8304a");
+    strip(-16.5, 16.5, band ? "#4a3350" : "#432d49", 0.5);
+    strip(-HALF_ROAD - 0.9, HALF_ROAD + 0.9, band ? "#f2dcb4" : "#c8304a", 1.2);
     strip(-HALF_ROAD, HALF_ROAD, band ? "#2b2036" : "#271c32");
     // Wet asphalt: the lamps and tail lights smear down the lanes.
     const lamp = index % 12;

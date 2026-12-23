@@ -8,6 +8,7 @@ import { tierForWagered } from "../rewards.js";
 import { tierIndex } from "../rewards-perks.js";
 import { FOUNDATION_MIN_REWARDS_TIER_IDX, canEnterFoundationRoom, canEnterHighLimitSalon, highLimitSalonChipMin } from "../venues.js";
 import { venueArt } from "./venue-art.js";
+import { setArt } from "./venue-sets.js";
 
 export function buildVenueRenderers(ctx) {
   const { el, banner, chipLine, statusBanner, showStatus, pushView, goBack, navigateTo, recordActivityVisitOnce, persist, runtime } = ctx;
@@ -15,7 +16,7 @@ export function buildVenueRenderers(ctx) {
   /** A picture button that also answers to its number key. */
   function door({ art, name, text }, number, onclick) {
     return el("button", { type: "button", className: "menu-btn venue-card", onclick }, [
-      el("img", { className: "venue-card__art", src: venueArt(art), alt: "", loading: "lazy" }),
+      el("img", { className: "venue-card__art", src: art.includes("-") ? setArt(art) : venueArt(art), alt: "", loading: "lazy" }),
       el("span", { className: "num", textContent: `${number}` }),
       el("span", { className: "venue-card__name", textContent: name }),
       el("span", { className: "venue-card__text", textContent: text }),
@@ -116,7 +117,7 @@ export function buildVenueRenderers(ctx) {
       chipLine(),
       el("div", { className: "card-grid" }, [
         door({ art: "dining", name: "A word with Alexandra", text: "Your host keeps the list. Being remembered helps." }, 1, talkToHost),
-        door({ art: "bar", name: "The Foundation Room bar", text: "Take a stool and see what is poured up here." }, 2, orderAtBar),
+        door({ art: "bar-foundation_room", name: "The Foundation Room bar", text: "Take a stool and see what is poured up here." }, 2, orderAtBar),
         door({ art: "casino", name: "Down to the casino floor", text: "The lift is quicker than the queue." }, 3, () => navigateTo("casino-floor")),
       ]),
       wayOut("Back", () => goBack()),

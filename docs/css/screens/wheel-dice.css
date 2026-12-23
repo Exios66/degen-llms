@@ -27,7 +27,6 @@
 
 .wd-dock { display: grid; grid-template-columns: 1fr auto auto minmax(170px, 1.1fr); align-items: center; gap: 0.5rem 1.1rem; padding-block: 0.4rem calc(0.5rem + var(--safe-bottom)); }
 /* In the walk the dock sticks to the panel's padding, which would leave a strip of felt showing below it. */
-.terminal-host-mount .wd-dock { bottom: -22px; }
 .wd-dock .chip-tray { padding: 0.75rem 0.4rem 0.6rem; }
 .wd-dock .chip-tray .chip { --size: 50px !important; }
 .wd-tray { min-height: 72px; }
@@ -72,7 +71,6 @@
   .roulette .wd-leave .num, .craps .wd-leave .num { display: none; }
   .roulette .dealer-spot, .craps .dealer-spot { display: none; }
   .wd-dock { grid-template-columns: 1fr 1fr; gap: 0.3rem 0.5rem; padding-inline: 0.7rem; }
-  .terminal-host-mount .wd-dock { bottom: -18px; }
   .wd-tray, .btn.wd-go { grid-column: 1 / -1; }
   .wd-tray { min-height: 60px; }
   .wd-dock .chip-tray { justify-content: space-around; padding: 0.7rem 0.2rem 0.3rem; }

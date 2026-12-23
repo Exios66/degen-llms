@@ -538,7 +538,7 @@
       "x": 15,
       "y": 8,
       "dialogueId": "barkeep_betty_greet",
-      "encounter": "bar",
+      "encounter": "bar_betty",
       "direction": "down",
       "schedule": {
         "dawn": {
@@ -563,7 +563,7 @@
       "x": 15,
       "y": 10,
       "dialogueId": "sommelier_sy_greet",
-      "encounter": "bar",
+      "encounter": "bar_skyfall",
       "direction": "down"
     }
   ],

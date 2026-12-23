@@ -7,7 +7,6 @@
 const KEY = "mandalay-achievements";
 const TABLES = ["blackjack", "holdem", "roulette", "craps", "slots", "sportsbook", "lottery", "horse_racing", "trading_desk", "dressage", "jumper"];
 
-const played = (id) => (s) => s.games.includes(id);
 const total = (key, n) => (s) => (s.totals[key] ?? 0) >= n;
 
 /** test(state) decides; `goal` gives a progress bar where one makes sense. */

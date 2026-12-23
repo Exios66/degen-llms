@@ -108,7 +108,7 @@ export function buildStakesRenderers(ctx) {
       el("p", { className: "stakes__game", textContent: brand.name }),
       el("h1", { textContent: "Choose your stakes" }),
       el("p", { className: "stakes__intro", textContent: INTRO[activityId] ?? "This is the least you can bet." }),
-      el("ul", { className: "menu-list placards" }, [
+      el("ul", { className: "menu-list placards", style: `--tiers:${tiers.length}` }, [
         ...tiers.map((tier, i) => placard(tier, i, { activityId, nextView, activityMin, last: tier.id === lastId })),
         el("li", { className: "placards__back" }, [el("button", { type: "button", className: "menu-btn back", onclick: () => goBack() }, [el("span", { className: "num", textContent: "0" }), "Back"])]),
       ]),

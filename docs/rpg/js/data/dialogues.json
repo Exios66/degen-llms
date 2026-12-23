@@ -987,7 +987,7 @@
   },
   "hob_stage_greet": {
     "speaker": "Stage Manager",
-    "text": "You play? The drummer went for ribs and never came back. Four lanes, one song, and the encore pays.",
+    "text": "You play? The drummer went for ribs and never came back. Three drums, one song, and the encore pays.",
     "choices": [
       {
         "label": "Take the stage",

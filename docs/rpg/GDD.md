@@ -230,9 +230,10 @@ The limo to other resorts is available only in the casino.
 
 ## 9. Time
 
-`docs/js/world-cycle.js` is the only clock. Two real hours are one resort day with four parts: Dawn, Midday, Neon dusk and 2 AM clarity. While you walk, the scene checks the clock every few seconds and then:
+`docs/js/world-cycle.js` is the only clock. Two real hours are one resort day with four parts: Dawn, Midday, Neon dusk and Late night. While you walk, the scene checks the clock every few seconds and then:
 
 - shows the day, the time and the part of the day
+- moves the light outdoors to that part of the day (`lightAt` in `themes.js`)
 - sends staff to their next position
 - tells you how the hotel is taking reservations today
 - posts room charges when the day turns

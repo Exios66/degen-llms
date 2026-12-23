@@ -371,5 +371,10 @@
   .rl-track { width: min(100%, 350px); }
   .roulette .game__result { min-height: 0; font-size: 1.4rem; }
   .cr-pit { grid-template-columns: 1fr 1.3fr; }
-  .cr-felt { padding-block: 0.7rem; }
+  .cr-stage { min-height: clamp(112px, calc(100vh - 600px), 150px); }
+  .cr-state { bottom: 0.4rem; left: 0.5rem; gap: 0.4rem; padding: 0.15rem 0.7rem 0.15rem 0.2rem; font-size: 0.86rem; }
+  .cr-puck { width: 28px; height: 28px; border-width: 2px; font-size: 0.6rem; }
+  .cr-guide p { margin: 0; }
+  .cr-guide__bets { display: none; }
+  .cr-felt.game__felt { margin-block: 8px 12px; }
 }

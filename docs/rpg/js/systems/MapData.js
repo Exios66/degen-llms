@@ -107,7 +107,7 @@ export const PHASE_KEYS = ["dawn", "midday", "dusk", "late"];
 /**
  * Minutes past midnight at which the world cycle's day starts (Dawn). The
  * mirrored clock runs Dawn 05:00–11:00, Midday 11:00–17:00, Neon dusk
- * 17:00–23:00 and "2 AM clarity" 23:00–05:00, so the HUD time and the phase
+ * 17:00–23:00 and "Late night" 23:00–05:00, so the HUD time and the phase
  * label agree.
  */
 export const WORLD_DAY_START_MINUTES = 300;

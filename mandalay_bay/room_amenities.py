@@ -257,7 +257,7 @@ ROOM_EVENTS = {
     },
 }
 
-RESORT_TIME_LABELS = ["Dawn over the bay", "Midday chlorination", "Neon dusk", "2 AM clarity"]
+RESORT_TIME_LABELS = ["Dawn", "Midday", "Neon dusk", "Late night"]
 
 
 # Food clears the head; "sober" is how many points it takes off.

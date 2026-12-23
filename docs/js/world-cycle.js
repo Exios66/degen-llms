@@ -10,10 +10,10 @@ import { getSessionTierIndex } from "./resort-bridge.js";
 export const MS_PER_GAME_DAY = 2 * 60 * 60 * 1000;
 
 export const WORLD_PHASES = [
-  { id: 0, label: "Dawn over the bay", start: 0, end: 0.25 },
-  { id: 1, label: "Midday chlorination", start: 0.25, end: 0.5 },
+  { id: 0, label: "Dawn", start: 0, end: 0.25 },
+  { id: 1, label: "Midday", start: 0.25, end: 0.5 },
   { id: 2, label: "Neon dusk", start: 0.5, end: 0.75 },
-  { id: 3, label: "2 AM clarity", start: 0.75, end: 1.0 },
+  { id: 3, label: "Late night", start: 0.75, end: 1.0 },
 ];
 
 /** Reservation requirement rotates each in-game day. */

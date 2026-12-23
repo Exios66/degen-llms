@@ -218,7 +218,7 @@ button.bj-circle:disabled { cursor: default; }
 }
 
 @media (min-width: 1000px) and (min-height: 501px) and (max-height: 760px) {
-  .bj-felt { --bj-card-max: clamp(56px, calc(11vh - 12px), 74px); padding-block: 18px 14px; }
+  .bj-felt { --bj-card-max: clamp(56px, calc(21vh - 78px), 74px); padding-block: 18px 14px; }
   .bj-seat.is-you .bj-circle { width: 66px; height: 66px; }
   .bj-seat.is-you .bj-circle--side { width: 62px; height: 62px; }
   .bj-play-dock { grid-template-columns: minmax(0, 0.7fr) 1.6fr; align-items: center; min-height: 60px; }

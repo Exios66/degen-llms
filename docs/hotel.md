@@ -26,7 +26,7 @@ Carmen sells an upgrade only when you are ahead on the casino floor. A comp has 
 
 ## The resort day
 
-Two real hours are one resort day, and the clock keeps going while you are away. A day has four parts of half an hour each: Dawn over the bay, Midday chlorination, Neon dusk and 2 AM clarity.
+Two real hours are one resort day, and the clock keeps going while you are away. A day has four parts of half an hour each: Dawn, Midday, Neon dusk and Late night.
 
 At dawn:
 

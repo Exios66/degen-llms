@@ -155,14 +155,14 @@ Finding a secret never pays chips. Some doors and jokes only make sense once you
 
 ## The resort day
 
-Two real hours make one resort day. The clock is at the top of the screen.
+Two real hours make one resort day. The clock is at the top of the screen, and outdoors the light follows it: pale dawn, full sun, neon dusk, then stars.
 
 | Part of the day | Clock |
 |-----------------|-------|
 | Dawn | 05:00 to 11:00 |
 | Midday | 11:00 to 17:00 |
 | Neon dusk | 17:00 to 23:00 |
-| 2 AM clarity | 23:00 to 05:00 |
+| Late night | 23:00 to 05:00 |
 
 Room charges post when the day turns. If you cannot pay, your key stops working until you settle at the desk. See [Resort Hotel](hotel.md).
 

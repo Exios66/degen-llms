@@ -2,6 +2,7 @@
  * Parts every game table shares: chips and the tray you pick them from, chips in
  * flight, counting numbers, celebrations, the dealer's place and the odds card.
  */
+import { openOddsCard } from "./odds-card.js";
 import { fmtChips } from "../core.js";
 import { getSessionDealer, pickQuip } from "../dealers.js";
 import { pace, reducedMotion, getSetting } from "../settings.js";
@@ -177,7 +178,7 @@ export function oddsButton(gameId, params = {}) {
   if (!getSetting("odds")) return null;
   return el("button", {
     type: "button", className: "odds-note",
-    onclick: () => import("./odds-card.js").then(({ openOddsCard }) => openOddsCard(gameId, params)),
+    onclick: () => openOddsCard(gameId, params),
   }, ["Odds and house edge"]);
 }
 

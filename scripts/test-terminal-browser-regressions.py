@@ -137,11 +137,18 @@ def main():
             page.locator('.tote-window[data-phase="bet"] .runner').nth(5).wait_for()
         print('PASS horse racing settles two races back to back at the prices shown')
 
+        before = chips()
         back_two()
-        settled = chips()
+        staked = before - chips()
+        assert staked > 0
         page.locator('.tote-window .wd-leave').click()
         page.locator('.tote-window').wait_for(state='detached')
-        assert chips() == settled, (settled, chips())
+        # The race was settled when it started: walking out pays what the tickets
+        # won, and the race still running behind the screen adds nothing later.
+        left = chips()
+        assert left >= before - staked, (before, staked, left)
+        page.wait_for_timeout(1500)
+        assert chips() == left, (left, chips())
         print('PASS leaving a race in progress keeps the settled result')
         assert not errors, errors
         browser.close()

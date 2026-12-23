@@ -1,4 +1,5 @@
 /** The blackjack table in play: betting, the cards as they fall, decisions and the pay-out. */
+import { actionValues } from "../odds/blackjack.js";
 import { fmtChips, signedChips } from "../core.js";
 import { track } from "../achievements.js";
 import { hiLo } from "../blackjack/cards.js";
@@ -321,7 +322,6 @@ export function buildBlackjackTable(ctx, { leave, abandon }) {
     keepScore(action === book);
     peeked = false;
     if (action === book) { bookNote = { right: true, text: `${DOING[action]} is the book play.` }; paintBook(); return; }
-    const { actionValues } = await import("../odds/blackjack.js");
     const worth = actionValues(spot);
     const cost = Math.max(0, worth[book] - worth[action]) * stake;
     const price = cost < 0.005 ? "It makes next to no difference here." : `${DOING[action]} costs about ${cost < 10 ? `$${cost.toFixed(2)}` : fmtChips(Math.round(cost))} on average.`;
@@ -334,7 +334,6 @@ export function buildBlackjackTable(ctx, { leave, abandon }) {
     const { player, hand } = game.pendingAction;
     const book = game.bookAction(player, hand);
     const open = legal();
-    const { actionValues } = await import("../odds/blackjack.js");
     if (game.pendingAction?.hand !== hand) return;
     peeked = true;
     const worth = actionValues({ cards: hand.cards, up: game.dealer.hand.cards[0], legal: open, decks: config.numDecks, hitsSoft17: config.dealerHitsSoft17 });

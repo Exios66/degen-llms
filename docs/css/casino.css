@@ -327,6 +327,7 @@ body:has(#hud:not([hidden])) .rewards-phone-root:not(.is-open) { top: calc(7px +
 body:has(#hud:not([hidden])) .rewards-phone-root:not(.is-open) .rewards-phone-fab { width: 46px; height: 46px; }
 body:has(#hud:not([hidden])) .rewards-phone-root:not(.is-open) .rewards-phone-fab__glyph svg { width: 29px; height: 29px; }
 body:has(#hud:not([hidden])) .rewards-phone-root:not(.is-open) .rewards-toasts { top: 60px; bottom: auto; }
+@media (max-width: 960px) { .hud__time { display: none; } }
 @media (max-width: 560px) { .hud { gap: 0.4rem; } .hud__bank, .hud__trophies, .hud__brand > :last-child { display: none; } .hud__home { display: block; } }
 @media (max-width: 760px) { .hud__time, .hud__tier { display: none; } .hud__brand { font-size: 1.05rem; } .hud__stat { padding: 0 0.7rem; } }
 

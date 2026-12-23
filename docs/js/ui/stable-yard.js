@@ -2,6 +2,7 @@
  * The stables behind the track: eight residents to meet, in the yard, out in the
  * pasture or in their stalls. Rename one, brush it, slip it a treat, read its form.
  */
+import { YardCanvas } from "../gfx/horse-yard-2d.js";
 import { webglAvailable } from "../gfx/webgl.js";
 import { createHorseSpriteCanvas, getHorseSprite } from "../horse-sprites.js";
 import { STYLES } from "../horse_racing.js";
@@ -236,7 +237,6 @@ function buildStables(ctx, startMode) {
       }
     }
     if (!stage && !live.signal.aborted) {
-      const { YardCanvas } = await import("../gfx/horse-yard-2d.js");
       stage = new YardCanvas(picture);
     }
     if (live.signal.aborted) { stage?.dispose(); return; }

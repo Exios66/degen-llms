@@ -1,3 +1,15 @@
+import * as blackjack from "./blackjack.js";
+import * as holdem from "./holdem.js";
+import * as roulette from "./roulette.js";
+import * as craps from "./craps.js";
+import * as slots from "./slots.js";
+import * as lottery from "./lottery.js";
+import * as sportsbook from "./sportsbook.js";
+import * as trading_desk from "./trading_desk.js";
+import * as horse_racing from "./horse_racing.js";
+import * as dressage from "./dressage.js";
+import * as jumper from "./jumper.js";
+
 /**
  * The odds layer. One module per game, each working its figures out from the
  * same engine and paytables the game is played on, never from a typed-in number.
@@ -16,26 +28,14 @@
  *     the game's plainest bet, for the bankroll simulator. `draw` takes a 0..1
  *     generator and returns the net result of betting 1.
  */
-export const ODDS_MODULES = {
-  blackjack: () => import("./blackjack.js"),
-  holdem: () => import("./holdem.js"),
-  roulette: () => import("./roulette.js"),
-  craps: () => import("./craps.js"),
-  slots: () => import("./slots.js"),
-  lottery: () => import("./lottery.js"),
-  sportsbook: () => import("./sportsbook.js"),
-  trading_desk: () => import("./trading_desk.js"),
-  horse_racing: () => import("./horse_racing.js"),
-  dressage: () => import("./dressage.js"),
-  jumper: () => import("./jumper.js"),
-};
+export const ODDS_MODULES = { blackjack, holdem, roulette, craps, slots, lottery, sportsbook, trading_desk, horse_racing, dressage, jumper };
 
 export async function oddsReport(gameId, params = {}) {
-  return (await ODDS_MODULES[gameId]()).report(params);
+  return ODDS_MODULES[gameId].report(params);
 }
 
 export async function oddsSampler(gameId, params = {}) {
-  return (await ODDS_MODULES[gameId]()).sampler(params);
+  return ODDS_MODULES[gameId].sampler(params);
 }
 
 /** Chance as a reader would say it: "48.6%", or "1 in 4,096" when it is rare. */

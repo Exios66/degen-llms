@@ -76,7 +76,7 @@ export const STRIP_DESTINATIONS = {
       sportsbook: { name: "Mandalay Sportsbook", blurb: "The big wall, and long shots to go with it." },
       lottery: { name: "Mandalay Lottery", blurb: "Draws, scratchers and a hopeful queue." },
       trading_desk: { name: "Trading Desk", blurb: "Futures and options, no complimentary drinks." },
-      arcade: { name: "Arcade", blurb: "Four cabinets by the beach door." },
+      arcade: { name: "Arcade", blurb: "Four cabinets that pay in prize tickets." },
       horse_racing: { name: "Horse Racing", blurb: "Steve calls the photo finishes." },
     },
     signature: null,

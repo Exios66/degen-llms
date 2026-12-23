@@ -1,4 +1,5 @@
 /** The Trading Floor: one live market, an order ticket, and what you are holding. */
+import { openOddsCard } from "./odds-card.js";
 import { ACTIVITIES, fmtChips, signedChips } from "../core.js";
 import { track } from "../achievements.js";
 import { formatPerf, formatSpot } from "../marketSymbols.js";
@@ -185,7 +186,7 @@ export function buildTradingDeskRenderers(ctx) {
 
     function oddsHere() {
       const button = oddsButton(ID);
-      if (button) button.onclick = () => import("./odds-card.js").then(({ openOddsCard }) => openOddsCard(ID, { market, symbol: desk.symbol }));
+      if (button) button.onclick = () => openOddsCard(ID, { market, symbol: desk.symbol });
       return button;
     }
 

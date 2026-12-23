@@ -2,6 +2,7 @@
  * The race as you watch it: the picture (3D, or a flat canvas without WebGL) with
  * the running order, the race call and the clock laid over it.
  */
+import { RaceCanvas } from "./gfx/horse-race-2d.js";
 import { webglAvailable } from "./gfx/webgl.js";
 import { getJockeySilks } from "./horse-sprites.js";
 import { buildRacePlan, marginText, RACE_LENGTH, STRETCH_AT, TRACK, trackPoint } from "./race-plan.js";
@@ -54,7 +55,6 @@ export function createRaceView() {
       }
     }
     if (!stage && !closed) {
-      const { RaceCanvas } = await import("./gfx/horse-race-2d.js");
       stage = new RaceCanvas(picture);
     }
     if (closed) { stage?.dispose(); return; }

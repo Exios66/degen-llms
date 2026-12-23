@@ -2,6 +2,7 @@
  * An arena event as you watch it: the ring, who is riding, the judges' marks or
  * the clock, and the leader board as it fills. One view serves both sports.
  */
+import { ArenaCanvas } from "./gfx/horse-arena-2d.js";
 import { dressageClips, dressageStandings, jumpingClips, jumpingStandings, COURSE } from "./arena-plan.js";
 import { JUDGES } from "./equestrian.js";
 import { webglAvailable } from "./gfx/webgl.js";
@@ -51,7 +52,6 @@ export function createArenaView(kind) {
       }
     }
     if (!stage && !closed) {
-      const { ArenaCanvas } = await import("./gfx/horse-arena-2d.js");
       stage = new ArenaCanvas(picture, kind);
     }
     if (closed) { stage?.dispose(); return; }

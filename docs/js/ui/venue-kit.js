@@ -1,4 +1,7 @@
 /** Small controls the pool, the bars, the dining rooms and the club share. */
+import * as pool from "../odds/pool.js";
+import * as velvetLedger from "../odds/velvet_ledger.js";
+import { oddsTable } from "./odds-card.js";
 import { track } from "../achievements.js";
 import { getIntoxicationLevel } from "../intoxication-effects.js";
 import { getSetting } from "../settings.js";
@@ -23,19 +26,15 @@ export function choicePills(label, options, value, onPick) {
   return el("div", { className: "pills", role: "group", "aria-label": label }, [el("span", { className: "pills__label", textContent: label }), ...buttons]);
 }
 
-const REPORTS = {
-  pool: () => import("../odds/pool.js"),
-  velvet_ledger: () => import("../odds/velvet_ledger.js"),
-};
+const REPORTS = { pool, velvet_ledger: velvetLedger };
 
 /** The odds note for the games found outside the casino floor. */
 export function venueOdds(id) {
   if (!getSetting("odds")) return null;
   return el("button", {
     type: "button", className: "odds-note",
-    onclick: async () => {
-      const [{ report }, { oddsTable }] = await Promise.all([REPORTS[id](), import("./odds-card.js")]);
-      const facts = report();
+    onclick: () => {
+      const facts = REPORTS[id].report();
       track("odds", { game: id });
       openModal({ title: facts.title, wide: true, body: [
         el("p", { textContent: facts.lead }), oddsTable(facts), el("p", { className: "dim", textContent: facts.method }),

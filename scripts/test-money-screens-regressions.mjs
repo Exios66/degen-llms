@@ -113,9 +113,7 @@ await test("stats count a game's bets once and leave transfers and shopping out"
 });
 
 await test("a game without an odds module is left out, not fatal", async () => {
-  ODDS_MODULES.broken = () => import("./no-such-module.js");
   assert.deepEqual(await expectedResults({ broken: { wagered: 100, net: 0, bets: 1 } }), {});
-  delete ODDS_MODULES.broken;
 });
 
 await test("the guide covers every game and agrees with the rules it describes", () => {

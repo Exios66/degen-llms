@@ -1,4 +1,5 @@
 /** The lottery counter: a rack of tickets, scratch cards you rub, and two draw machines. */
+import { openOddsCard } from "./odds-card.js";
 import { track } from "../achievements.js";
 import { ACTIVITIES, fmtChips, saveSlot, signedChips } from "../core.js";
 import {
@@ -62,7 +63,7 @@ export function buildLotteryRenderers(ctx) {
 
     function oddsHere() {
       const button = oddsButton(ID);
-      if (button) button.onclick = () => import("./odds-card.js").then(({ openOddsCard }) => openOddsCard(ID, { jackpot: currentJackpot(ctx.session) }));
+      if (button) button.onclick = () => openOddsCard(ID, { jackpot: currentJackpot(ctx.session) });
       return button;
     }
 

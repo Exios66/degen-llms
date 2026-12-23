@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.0.0] - 2026-12-23
+
 The resort rebuilt. The walk is now a 3D place, the casino has a new look and full tables, and the betting games show their odds.
 
 ### Added
@@ -19,7 +21,7 @@ The resort rebuilt. The walk is now a 3D place, the casino has a new look and fu
 - **Hold'em**: a choice of one to four opponents, blinds and buy-in, and opponents with their own styles
 - **Slots**: wheel, pick, free-game and hold-and-spin features
 - **Racing**: exactas, quinellas and trifectas at tote prices, and races, dressage and show jumping to watch in 3D
-- **Sports book**: watch a game or a fight as it happens, cash out a live ticket, and bet on a fight night card
+- **Sports book**: watch a game in a 3D stadium, with close shots and replays, or a fight as it happens; cash out a live ticket, and bet on a fight night card
 - **Trading floor**: a live market with price charts, and short futures as well as long
 - **Lottery**: foil to rub off the scratch tickets, a Mega jackpot that grows with every draw, and digit bets split between exact order and any order
 - **Stables**: brush the eight residents, give them a treat, rename them and meet them again in the races
@@ -36,7 +38,8 @@ The resort rebuilt. The walk is now a 3D place, the casino has a new look and fu
 - **The casino** has a new design system (`docs/css/casino.css`, with one stylesheet per screen in `docs/css/screens/`). The lobby shows pictures of the resort's own rooms, and the tables have felt, chips, cards, dice and wheels. Number keys, Esc and P work as before
 - **The walk opens the casino's own screens for every table game**, including roulette and hold'em
 - **Arcade cabinets, Strip Drive and the House of Blues stage** rebuilt with new art and music
-- **Hotel, pool, dining, bars, shops, the Velvet Ledger and the rewards phone** rebuilt with new screens
+- **Hotel, pool, dining, bars, shops, the Velvet Ledger and the rewards phone** rebuilt with new screens. Rooms, plates, drinks and bottles are pictures of the project's own 3D models
+- **The Strip has a day**: sky, skyline and window light follow the resort clock, and the casino's top bar now shows that clock instead of the time in Las Vegas
 - **The Python CLI** has the new roulette, craps, side, tote and fight night bets, the spa and the exploring rewards, in text menus. The French bets and the salon's roulette rule are only in the browser
 - **No CDN**: three.js (`docs/vendor/`) and the fonts (`docs/assets/fonts/`) are served with the site
 - **Guide renamed**: `docs/pixel-rpg.md` is now `docs/resort-walk.md`, and the docs site redirects from the old address
@@ -47,6 +50,7 @@ The resort rebuilt. The walk is now a 3D place, the casino has a new look and fu
 
 ### Notes
 
+- Version is 2.0.0 in `pyproject.toml`, `mandalay-bay.toml` and both package `__version__` values
 - Existing browser and CLI saves keep working; the browser save version is still 8
 
 ## [1.3.0] - 2026-12-16

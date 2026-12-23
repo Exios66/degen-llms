@@ -231,8 +231,9 @@ function froth(into, color, r, y, h, seed = 1) {
 /**
  * A see-through glass with a drink in it.
  * @param {number} level how full it still is, 0 to 1
+ * @param {{ dressed?: boolean, lift?: number }} [options] `lift` is how high above the table the glass stands
  */
-export function pourOut(into, spec, level, { dressed = true } = {}) {
+export function pourOut(into, spec, level, { dressed = true, lift = 0 } = {}) {
   const shape = shapeOf(spec.glass);
   const inside = profileOf(spec.glass);
   const { rimR, rimY } = vessel(into, spec.glass);
@@ -242,7 +243,7 @@ export function pourOut(into, spec, level, { dressed = true } = {}) {
   if (level > 0) {
     const thick = Boolean(spec.frozen);
     const body = filledProfile(inside, top).map(([r, y], i) => [Math.max(0, r - 0.012), y + (i === 0 ? 0.004 : 0)]);
-    put(into, lathe(body), liquid(spec.look, { from: shape.base, to: top, body: thick ? 1 : 0.78, clarity: thick ? 0 : 0.35 }), { order: 4, casts: true });
+    put(into, lathe(body), liquid(spec.look, { from: shape.base + lift, to: top + lift, body: thick ? 1 : 0.78, clarity: thick ? 0 : 0.35 }), { order: 4, casts: true });
     const r = radiusAt(inside, top) - 0.012;
     if (thick) froth(into, spec.frozen, level > 0.9 ? Math.min(r, rimR) : r, top, level > 0.9 ? 0.5 : 0.1, spec.glass.length);
     else {
@@ -457,6 +458,31 @@ export function drinkModel(id, level) {
 /* ── What you pour from ──────────────────────────────────────────────── */
 
 /** A bottle, a carafe or a champagne bottle tipped to the left, its mouth at the left of the picture. */
+/** Tip Cascade's tower: a square pyramid of coupes on a gold tray, empty or filled. */
+export const TOWER_ROWS = 4;
+export function tower(into, filled) {
+  const wide = 2.5; const tall = 2.97;
+  const side = wide * TOWER_ROWS + 0.7;
+  put(into, new RoundedBoxGeometry(side, 0.3, side, 4, 0.12), solid({ color: 0xe0a83c, rough: 0.3, metal: 0.7, shine: 1.6, glowThrough: 0.4 }), { at: [0, 0, 0], order: -2 });
+  put(into, new RoundedBoxGeometry(side - 0.4, 0.1, side - 0.4, 3, 0.04), solid({ color: 0x3c0c26, rough: 0.12, wet: 1, shine: 1.2 }), { at: [0, 0.13, 0], order: -1 });
+  const drink = { ...DRINKS.foundation_champagne, look: ["#dc9a22", "#ffdc7c"] };
+  let order = 0;
+  for (let row = 0; row < TOWER_ROWS; row += 1) {
+    const across = TOWER_ROWS - row;
+    const at = (i) => (i - (across - 1) / 2) * wide;
+    // Far glasses are drawn first, so the near ones lie over them.
+    for (let back = 0; back < across; back += 1) {
+      for (let i = 0; i < across; i += 1) {
+        const glassAt = groupAt(into, { at: [at(i), 0.18 + row * tall, at(back)] });
+        const base = 0.18 + row * tall;
+        pourOut(glassAt, drink, filled ? 1 : 0, { dressed: filled, lift: base });
+        glassAt.traverse((node) => { node.renderOrder += order; });
+        order += 12;
+      }
+    }
+  }
+}
+
 export function pourer(into, kind, color) {
   const tipped = groupAt(into, { at: [-1.6, 0, 0], rot: [0, 0, 1.98] });
   const body = groupAt(tipped, { at: [0, -3.62, 0] });

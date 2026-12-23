@@ -16,7 +16,7 @@ import { celebrate } from "./table-kit.js";
 import { tableStill } from "./table-stills.js";
 import { venueOdds } from "./venue-kit.js";
 import { stageAndSide } from "./venue-overlay.js";
-import { champagneTower, towerY } from "./velvet-art.js";
+import { champagneTower, showTower } from "./velvet-art.js";
 
 const gameOf = (id) => CLUB_MINIGAMES.find((game) => game.id === id);
 
@@ -62,7 +62,6 @@ export function tipCascade(ctx) {
   const game = gameOf("tip_cascade");
   const stage = el("div", { className: "velvet-table", innerHTML: champagneTower(CASCADE_BAND) });
   const call = el("p", { className: "stage-call", role: "status" });
-  const fill = stage.querySelector(".tower-fill");
   stage.append(call);
   const result = resultLine("Press Stop as the champagne reaches the gold line. It climbs once, and it does not wait.");
   const button = el("button", { type: "button", className: "btn primary big", onclick: () => press() });
@@ -71,7 +70,7 @@ export function tipCascade(ctx) {
 
   /** The second half of a double click on Pour is not a stop. */
   const press = () => { if (!pour) start(); else if (performance.now() - pour.began > 350) stop(); };
-  const show = (level) => fill.setAttribute("y", towerY(level).toFixed(1));
+  const show = (level) => showTower(stage, level, Boolean(pour));
   const label = () => {
     button.replaceChildren(pour ? "Stop" : ensureClub(ctx.session).cascade ? "Pour the round you paid for" : `Pour, ${fmtChips(game.ante)}`, el("kbd", { textContent: "Space" }));
     button.classList.toggle("is-hot", Boolean(pour));

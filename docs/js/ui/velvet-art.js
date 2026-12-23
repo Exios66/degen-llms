@@ -1,25 +1,42 @@
 /** The Velvet Ledger's champagne tower and the money in the air. */
 import { seeded } from "../gfx/hash.js";
-import { circle, fade, glow, group, line, path, rect, svg, times } from "./draw.js";
+import { circle, glow, group, line, path, rect, svg, times } from "./draw.js";
+import { stillUrl } from "./table-stills.js";
 
 const note = (x, y, turn, s = 1) => `<g transform="translate(${x} ${y}) rotate(${turn}) scale(${s})">${rect(-23, -11, 46, 22, "#4f9a62", 3)}${rect(-20, -8, 40, 16, "none", 2, 'stroke="#d5efc9" stroke-width="1.500"')}${circle(0, 0, 5.5, "#d5efc9")}</g>`;
 
-/* The champagne tower: four rows of glasses that fill from the table up. */
-const ROWS = 4;
-const TOWER = { top: 26, base: 372, inside: 330 };
-export const towerY = (level) => TOWER.base - 14 - level * TOWER.inside;
-const glassesAt = (draw) => times(ROWS, (r) => times(r + 1, (i) => draw(200 + (i - r / 2) * 84, TOWER.top + r * 84)));
-const bowl = (x, y, grow = 0) => `M${x - 38 - grow} ${y}H${x + 38 + grow}Q${x + 34 + grow} ${y + 38 + grow} ${x} ${y + 42 + grow}Q${x - 34 - grow} ${y + 38 + grow} ${x - 38 - grow} ${y}Z`;
+/* The champagne tower: two pictures of the same glasses, the filled one uncovered from the tray up. */
+const TOWER = { width: 400, height: 440, top: 28, base: 352 };
+const BOTTLE = { width: 176, height: 120, mouth: [28, 92] };
+export const towerY = (level) => TOWER.base - level * (TOWER.base - TOWER.top);
+const still = (id) => `<image href="${stillUrl(id)}" width="${TOWER.width}" height="${TOWER.height}"`;
 
 /** @param {{ from: number, to: number, centre: number }} band where to stop, as shares of full */
 export function champagneTower(band) {
   const y = towerY(band.centre);
-  return svg(400, 400, fade("vt-gold", "#fff2b8", "#f0c04a") + glow("vt-glow", "#ffcf8a", 0.6) + `<clipPath id="vt-in">${glassesAt((x, gy) => `<path d="${bowl(x, gy + 4)}"/><path d="M${x - 3} ${gy + 44}h6v30h-6Z"/>`)}</clipPath>`,
-    circle(200, 210, 210, "url(#vt-glow)") + rect(20, TOWER.base, 360, 12, "#e2ac4a", 6) + rect(40, TOWER.base + 12, 320, 16, "#7a1c46", 4)
-    + rect(8, towerY(band.to), 384, towerY(band.from) - towerY(band.to), "#ffd98a", 8, 'opacity=".16"')
-    + group(`<rect class="tower-fill" x="0" y="${TOWER.base}" width="400" height="400" fill="url(#vt-gold)"/>`, 'clip-path="url(#vt-in)"')
-    + glassesAt((x, gy) => path(bowl(x, gy, 3), "#fff", 'opacity=".1"') + path(bowl(x, gy, 3), "none", 'stroke="#fff" stroke-width="2.200" opacity=".75"') + line(`M${x} ${gy + 46}V${gy + 76}M${x - 18} ${gy + 78}H${x + 18}`, "#fff", 2.6, 'opacity=".75"') + line(`M${x - 28} ${gy + 9}q4 18 14 25`, "#fff", 3, 'opacity=".55"'))
-    + line(`M8 ${y}H392`, "#ffd98a", 4) + path(`M392 ${y}l-16 -10v20ZM8 ${y}l16 -10v20Z`, "#ffd98a"), "velvet-tower");
+  const { width, height } = TOWER;
+  const [mx, my] = BOTTLE.mouth;
+  return svg(width, height + 74, glow("vt-glow", "#ffcf8a", 0.55) + `<linearGradient id="vt-line"><stop offset="0" stop-color="#ffd98a"/><stop offset=".12" stop-color="#ffd98a" stop-opacity=".55"/><stop offset=".88" stop-color="#ffd98a" stop-opacity=".55"/><stop offset="1" stop-color="#ffd98a"/></linearGradient>`
+    + `<clipPath id="vt-full"><rect class="tower-fill" width="${width}" height="${height}"/></clipPath><clipPath id="vt-empty"><rect class="tower-rest" width="${width}" height="${height}"/></clipPath>`,
+    group(circle(200, 200, 215, "url(#vt-glow)")
+      + rect(6, towerY(band.to), width - 12, towerY(band.from) - towerY(band.to), "#ffd98a", 8, 'opacity=".2"')
+      + `${still("tower-empty")} clip-path="url(#vt-empty)"/>${still("tower-full")} clip-path="url(#vt-full)"/>`
+      + rect(8, y - 1.5, width - 16, 3, "url(#vt-line)", 1.5) + path(`M${width - 4} ${y}l-16 -10v20ZM4 ${y}l16 -10v20Z`, "#ffd98a")
+      + group(line(`M200 ${my - 64}V${TOWER.top + 8}`, "#ffe39a", 3.4, 'opacity=".9"') + `<image href="${stillUrl("pour-prosecco")}" x="${200 - mx}" y="${-64}" width="${BOTTLE.width}" height="${BOTTLE.height}"/>`, 'class="tower-pour"'), 'transform="translate(0 74)"'), "velvet-tower");
+}
+
+/**
+ * @param {ParentNode} root holds the tower
+ * @param {number} level 0 to 1
+ * @param {boolean} pouring whether the bottle is tipped over the top glass
+ */
+export function showTower(root, level, pouring) {
+  const tower = root.querySelector(".velvet-tower");
+  const y = towerY(level);
+  tower.dataset.level = level.toFixed(3);
+  tower.classList.toggle("is-pouring", pouring);
+  tower.querySelector(".tower-fill").setAttribute("y", y.toFixed(1));
+  tower.querySelector(".tower-rest").setAttribute("y", (y - TOWER.height).toFixed(1));
 }
 
 /** Banknotes to drift down over the room. Purely for show. */

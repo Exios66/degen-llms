@@ -17,7 +17,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "mandalay-bay"
-version = "1.3.0"
+version = "2.0.0"
 description = "The Mandalay Bay: a satirical Las Vegas resort for the terminal, with tables, slots, lottery, sports book, trading, racing, hotel, pool and rewards"
 readme = "mandalay_bay/README.md"
 license = "MIT"

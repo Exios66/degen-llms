@@ -124,7 +124,12 @@
 
 .velvet-table { position: relative; isolation: isolate; display: grid; place-items: center; width: 100%; min-height: clamp(300px, 56vh, 460px); padding: 3.6rem 1rem 1.2rem; overflow: hidden; border: 1px solid var(--line-strong); border-radius: 22px; background: #2a0a20; }
 .velvet-table::before { content: ""; position: absolute; inset: -16px; z-index: -1; background: radial-gradient(circle at 50% 45%, rgba(90, 20, 54, 0.55), rgba(20, 5, 18, 0.82) 80%), url("../assets/venues/sets/club-trio.webp") 50% 60% / cover; filter: blur(5px); }
-.velvet-tower { width: min(100%, 420px); height: auto; }
+.velvet-tower { width: min(100%, 350px); height: auto; }
+/* The bottle pours in at the top, so the call goes under the tray. */
+.velvet-table:has(.velvet-tower) { padding: 0.6rem 1rem 3.4rem; }
+.velvet-table:has(.velvet-tower) .stage-call { top: auto; bottom: 0.7rem; }
+.tower-pour { opacity: 0; transform: translateY(-14px); transition: opacity 0.18s, transform 0.18s; }
+.velvet-tower.is-pouring .tower-pour { opacity: 1; transform: none; }
 .velvet-chips { color: var(--sand); }
 .velvet-chips strong { color: var(--brass-100); font-size: 1.15rem; font-variant-numeric: tabular-nums; }
 .velvet-pays, .velvet-rounds { display: grid; gap: 0.2rem; padding: 0; list-style: none; }
@@ -162,7 +167,7 @@
 @container (min-width: 861px) { .velvet-closed { grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); } }
 @container (max-width: 860px) {
   .velvet-table { min-height: 0; padding: 3.4rem 0.8rem 0.8rem; }
-  .velvet-tower { width: min(74%, 300px); }
+  .velvet-tower { width: min(74%, 290px); }
   .velvet-bottles { --bottle-h: 130px; }
   .velvet-felt { grid-template-rows: none; gap: 0.6rem; padding-top: 0.8rem; }
   .velvet-card { padding: 0.7rem; }

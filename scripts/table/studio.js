@@ -228,13 +228,13 @@ const encode = (x) => (x <= 0.0031308 ? x * 12.92 : 1.055 * x ** (1 / 2.4) - 0.0
 /**
  * Photograph a model.
  * @param {(scene: Scene) => void} build puts the model in the scene, standing on y = 0
- * @param {{ width: number, height: number, tilt: number, unit: number, floor: number, shadow?: number, reach?: number, pool?: { color: number, at: [number, number], r: number, power: number } }} view
- *   `pool` is light thrown through a drink on to the table
+ * @param {{ width: number, height: number, tilt: number, unit: number, floor: number, shadow?: number, reach?: number, span?: number, pool?: { color: number, at: [number, number], r: number, power: number } }} view
+ *   `pool` is light thrown through a drink on to the table; `span` how far out the lamp reaches, for anything bigger than a glass
  * @returns {Promise<HTMLCanvasElement>}
  */
 export function photograph(build, view, { passes = 72, scale = 1 } = {}) {
   const { renderer, environment, add, sum, blank } = studio();
-  const { width: w, height: h, tilt, unit, floor, shadow = 0.9, reach = 1.9, pool = null } = view;
+  const { width: w, height: h, tilt, unit, floor, shadow = 0.9, reach = 1.9, pool = null, span = 4 } = view;
   const [W, H] = [Math.round(w * scale), Math.round(h * scale)];
   const scene = new Scene();
   build(scene);
@@ -253,11 +253,11 @@ export function photograph(build, view, { passes = 72, scale = 1 } = {}) {
   const lamp = new DirectionalLight(0xffffff, 1);
   lamp.castShadow = true;
   lamp.shadow.mapSize.set(2048, 2048);
-  Object.assign(lamp.shadow.camera, { left: -4, right: 4, top: 4, bottom: -4, near: 1, far: 30 });
+  Object.assign(lamp.shadow.camera, { left: -span, right: span, top: span, bottom: -span, near: 1, far: 30 });
   lamp.shadow.bias = -0.0006;
   lamp.shadow.normalBias = 0.012;
   lamp.shadow.radius = 1.4;
-  lamp.target.position.set(0, 1, 0);
+  lamp.target.position.set(0, span / 4, 0);
   scene.add(lamp, lamp.target);
   const camera = new OrthographicCamera(-w / 2 / unit, w / 2 / unit, floor / unit, (floor - h) / unit, 1, 60);
   camera.position.set(0, Math.sin(tilt) * 25, Math.cos(tilt) * 25);

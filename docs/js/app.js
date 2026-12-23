@@ -1,6 +1,6 @@
 import { teardownHostedView } from "./activity-teardown.js";
 import {
-  CASINO_NAME, FLOOR_ORDER, saveSlot, loadSlot, createGuestSession, PlayerSession,
+  CASINO_NAME, FLOOR_ORDER, saveSlot, loadSlot, createGuestSession, keepGuestVisit, loadGuestVisit, PlayerSession,
 } from "./core.js";
 import { startCasinoClock, stopCasinoClock } from "./casino-time.js";
 import { parseLaunchChips } from "./chip-limits.js";
@@ -167,6 +167,8 @@ function persist() {
     const ok = saveSlot(session);
     if (!ok && lastSaveOk) toast({ title: "Not saved", text: "This browser's storage is full or blocked.", icon: "save", sound: "error", ms: 8000 });
     lastSaveOk = ok;
+  } else {
+    keepGuestVisit(session);
   }
   hud.sync(session);
 }
@@ -597,7 +599,8 @@ function applyLaunchParams() {
   // enterCasino() opens the requested ?view= once the visit exists.
   pendingDeepView = params.get("view") || null;
   if (params.get("guest") === "1") {
-    enterCasino(createGuestSession({
+    const carried = params.get("carry") === "1" ? loadGuestVisit() : null;
+    enterCasino(carried ?? createGuestSession({
       playerName: params.get("name") || "Guest",
       chips: parseLaunchChips(params.get("chips")),
     }));

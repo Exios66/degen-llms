@@ -84,7 +84,7 @@ export function buildHomeRenderers(ctx) {
         el("p", { className: "title__line", textContent: "A whole resort to walk through, and a casino floor that plays by the real odds." }),
         el("div", { className: "action-bar title__actions" }, [
           start,
-          el("a", { className: "btn big", href: last ? `./rpg/?slot=${last.slotId}&skipIntro=1` : "./rpg/", textContent: "Walk the resort in 3D" }),
+          el("a", { className: "btn big", href: last ? `./rpg/?slot=${last.slotId}&skipIntro=1` : "./rpg/?guest=1", textContent: "Walk the resort in 3D" }),
         ]),
         last ? el("p", { className: "title__save", textContent: `${last.playerName}, ${fmtChips(last.balance)} in chips` }) : null,
         el("nav", { className: "title__links", "aria-label": "Main menu" }, [
@@ -244,7 +244,7 @@ export function buildHomeRenderers(ctx) {
       : ["This browser's storage is full or blocked, so the game could not be saved.", "error"]));
   }
 
-  const rpgHref = () => (ctx.session.slotId != null ? `./rpg/?slot=${ctx.session.slotId}&skipIntro=1` : "./rpg/?guest=1");
+  const rpgHref = () => (ctx.session.slotId != null ? `./rpg/?slot=${ctx.session.slotId}&skipIntro=1` : "./rpg/?guest=1&carry=1");
 
   function renderHub() {
     const { session } = ctx;
@@ -285,7 +285,10 @@ export function buildHomeRenderers(ctx) {
           away ? el("p", { className: "strip-away-badge", textContent: `Visiting ${dest.shortName}` }) : null,
           banner(casinoDisplayName(session)),
           el("p", { textContent: `Welcome, ${session.playerName}. ${dest.tagline}` }),
-          el("div", { className: "action-bar" }, [el("a", { className: "btn primary big", href: rpgHref(), onclick: () => ctx.persist(), textContent: "Walk the resort in 3D" })]),
+          el("div", { className: "action-bar" }, [
+            el("a", { className: "btn primary big", href: rpgHref(), onclick: () => ctx.persist(), textContent: "Walk the resort in 3D" }),
+            session.wallet.balance < 5 ? el("button", { type: "button", className: "btn big", textContent: "Go to the cashier", onclick: () => pushView("cashier") }) : null,
+          ]),
         ]),
         el("aside", { className: "hub__club" }, [
           el("strong", { textContent: `${tier.label} member` }),

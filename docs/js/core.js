@@ -677,6 +677,27 @@ export function createGuestSession({ playerName = "Guest", chips = 1000, useColo
   });
 }
 
+const GUEST_VISIT_KEY = "mandalay-bay-guest-visit";
+
+/** Keep a guest's visit for this browser tab, so the casino and the walk can hand it over. */
+export function keepGuestVisit(session) {
+  try {
+    sessionStorage.setItem(GUEST_VISIT_KEY, JSON.stringify(session.toJSON()));
+  } catch {
+    /* storage blocked: the other side starts a new guest */
+  }
+}
+
+/** The visit this tab is carrying, or null. */
+export function loadGuestVisit() {
+  try {
+    const data = JSON.parse(sessionStorage.getItem(GUEST_VISIT_KEY));
+    return data && data.slotId == null ? PlayerSession.fromJSON(data) : null;
+  } catch {
+    return null;
+  }
+}
+
 export const ACTIVITIES = {
   blackjack: {
     id: "blackjack",

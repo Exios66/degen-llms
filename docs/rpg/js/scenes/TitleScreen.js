@@ -1,5 +1,5 @@
 import {
-  CASINO_NAME, listSlots, loadSlot, createSlot, createGuestSession, formatSaveTime, fmtChips, formatSaveSlotPlayTimes,
+  CASINO_NAME, listSlots, loadSlot, createSlot, createGuestSession, loadGuestVisit, formatSaveTime, fmtChips, formatSaveSlotPlayTimes,
   hasCasinoProfileProgress, bootstrapSessionForRpg,
 } from "../../../js/core.js";
 import { getActiveProfileSummary, getActiveSlotId } from "../../../js/profileCache.js";
@@ -23,7 +23,7 @@ export class TitleScreen {
   /**
    * @param {HTMLElement} root
    * @param {(session: import("../../../js/core.js").PlayerSession) => void} onStart
-   * @param {{ launchSlotId?: number | null, launchGuest?: boolean, launchArchetype?: string | null, launchChips?: number | null, skipIntro?: boolean }} [options]
+   * @param {{ launchSlotId?: number | null, launchGuest?: boolean, carryGuest?: boolean, launchArchetype?: string | null, launchChips?: number | null, skipIntro?: boolean }} [options]
    */
   constructor(root, onStart, options = {}) {
     if (!root) throw new Error("TitleScreen requires #title-overlay");
@@ -31,6 +31,7 @@ export class TitleScreen {
     this.onStart = onStart;
     this.launchSlotId = options.launchSlotId ?? null;
     this.launchGuest = options.launchGuest ?? false;
+    this.carryGuest = options.carryGuest ?? false;
     this.launchArchetype = options.launchArchetype ?? null;
     this.launchChips = options.launchChips ?? null;
     this.skipIntro = Boolean(options.skipIntro || this.launchGuest || this.launchSlotId != null);
@@ -99,6 +100,8 @@ export class TitleScreen {
     this._introDone = true;
     this._clearIntroListeners();
     try {
+      const carried = this.launchGuest && this.carryGuest ? loadGuestVisit() : null;
+      if (carried) { this._beginSlotSession(carried); return; }
       if (this.launchGuest) {
         const guest = createGuestSession(this.launchChips != null ? { chips: this.launchChips } : {});
         initSessionRpg(guest);
@@ -119,21 +122,23 @@ export class TitleScreen {
 
   _renderMain() {
     const active = getActiveProfileSummary(listSlots);
+    const slots = listSlots();
+    const firstVisit = !slots.some((slot) => slot.occupied);
+    const guestVisit = button(firstVisit ? "Look around as a guest" : "Guest visit, no save", () => {
+      const guest = createGuestSession();
+      initSessionRpg(guest);
+      this._promptArchetype(guest);
+    }, firstVisit ? "btn primary big title-resume-btn" : "btn");
     this._panel("Who is checking in?", [
       el("p", { className: "subtitle-line", textContent: "The casino and the walk share the same saves: chips, room and club card carry over." }),
       active ? button(`Continue as ${active.playerName}, ${fmtChips(active.balance)}`, () => this._loadAndStart(active.slotId), "btn primary big title-resume-btn") : null,
-      el("div", { className: "save-grid slot-list" }, listSlots().map((slot) => (slot.occupied ? this._slotCard(slot) : el("div", { className: "save-card is-empty" }, [
+      firstVisit ? guestVisit : null,
+      el("div", { className: "save-grid slot-list" }, slots.map((slot) => (slot.occupied ? this._slotCard(slot) : el("div", { className: "save-card is-empty" }, [
         el("button", { type: "button", className: "menu-btn", onclick: () => this._promptCreate(slot.slotId) }, [
           el("strong", { textContent: `Slot ${slot.slotId}` }), el("span", { className: "dim", textContent: "Empty. Start a new visit here." }),
         ]),
       ])))),
-      el("div", { className: "action-bar title-actions" }, [
-        button("Guest visit, no save", () => {
-          const guest = createGuestSession();
-          initSessionRpg(guest);
-          this._promptArchetype(guest);
-        }),
-      ]),
+      firstVisit ? null : el("div", { className: "action-bar title-actions" }, [guestVisit]),
       el("p", { className: "title-link" }, [
         el("a", { href: "../index.html", textContent: "Casino lobby" }),
         el("a", { href: REPO_URL, target: "_blank", rel: "noopener", textContent: "Source on GitHub" }),

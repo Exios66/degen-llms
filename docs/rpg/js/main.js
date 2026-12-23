@@ -322,7 +322,7 @@ async function startOverworld(activeSession) {
       overworld?.refreshPlayerAppearance?.();
     },
     onExit: () => {
-      const url = session.slotId != null ? `../index.html?slot=${session.slotId}` : "../index.html?guest=1";
+      const url = session.slotId != null ? `../index.html?slot=${session.slotId}` : "../index.html?guest=1&carry=1";
       window.location.href = url;
     },
   });
@@ -465,6 +465,7 @@ function parseRpgLaunchParams() {
   return {
     launchSlotId: slotId >= 1 && slotId <= 5 ? slotId : null,
     launchGuest: params.get("guest") === "1",
+    carryGuest: params.get("carry") === "1",
     launchArchetype: params.get("archetype"),
     launchChips: chipsRaw ? parseLaunchChips(chipsRaw, null) : null,
     skipIntro: params.get("skipIntro") === "1" || Boolean(params.get("archetype")),

@@ -19,7 +19,7 @@ export const DIALOGUE_TREES = {
     courtroom: {
       start: {
         text: (ctx) => ctx.band.id === "stranger"
-          ? "Welcome to Brief & Briefier LLP — theatrical division. State your grievance against the house."
+          ? "Welcome to Brief & Briefier LLP, theatrical division. State your grievance against the house."
           : `Counselor ${ctx.playerName} returns to my docket. The casino trembles. What's the motion?`,
         choices: [
           { label: "Objection!", next: "objection", rapport: 2 },
@@ -63,14 +63,14 @@ export const DIALOGUE_TREES = {
         end: true,
       },
       cross: {
-        text: "Dealer on the stand — hypothetical. 'Did you KNOW the player was tilting?'",
+        text: "Dealer on the stand, hypothetical. 'Did you KNOW the player was tilting?'",
         choices: [
           { label: "Badger the witness", next: "badger", rapport: 4 },
           { label: "Ask about comps", next: "cross_comp", rapport: 2 },
         ],
       },
       badger: {
-        text: "OBJECTION — argumentative! Sustained against me. I love when the bit commits.",
+        text: "OBJECTION: argumentative! Sustained against me. I love when the bit commits.",
         end: true,
       },
       cross_comp: {
@@ -80,7 +80,7 @@ export const DIALOGUE_TREES = {
       },
       motion_comp: {
         text: (ctx) => `Motion to comp one (1) dignity restoration drink. `
-          + `${ctx.tierIdx >= 2 ? "Gold+ — I'll stamp it with gold foil." : "Denied pending tier upgrade. Try Pearl tears."}`,
+          + `${ctx.tierIdx >= 2 ? "Gold+. I'll stamp it with gold foil." : "Denied pending tier upgrade. Try Pearl tears."}`,
         end: true,
       },
       opening: {
@@ -92,7 +92,7 @@ export const DIALOGUE_TREES = {
         ],
       },
       closing: {
-        text: "If the math is not kind, let the comps be generous. I rest — billable hours continue off-screen.",
+        text: "If the math is not kind, let the comps be generous. I rest. Billable hours continue off-screen.",
         end: true,
       },
       witness_tina: {
@@ -104,7 +104,7 @@ export const DIALOGUE_TREES = {
         end: true,
       },
       sidebar_betty: {
-        text: "Sidebar at Betty's Bar: settlement reached — one gossip and a heavy pour. Case closed.",
+        text: "Sidebar at Betty's Bar: settlement reached, one gossip and a heavy pour. Case closed.",
         end: true,
       },
       rest: {
@@ -114,7 +114,7 @@ export const DIALOGUE_TREES = {
     },
     retainer: {
       start: {
-        text: "Retainer negotiation — my favorite billable fiction.",
+        text: "Retainer negotiation, my favorite billable fiction.",
         choices: [
           { label: "Pay in chips", next: "chips", rapport: 2, effect: { chips: -500, chipReason: "Harvey Brief retainer" } },
           { label: "Pay in comps", next: "comps", rapport: 2, effect: { buffetCredit: 1 } },
@@ -131,7 +131,7 @@ export const DIALOGUE_TREES = {
         end: true,
       },
       probono: {
-        text: "Pro bono denied — even theater has union rates. Text me after your next tier bump.",
+        text: "Pro bono denied, even theater has union rates. Text me after your next tier bump.",
         end: true,
       },
     },
@@ -163,7 +163,7 @@ export const DIALOGUE_TREES = {
   steve_harvey: {
     feud_board: {
       start: {
-        text: "Show me 'Things Steve Harvey Says At The Table' — top six answers on the board!",
+        text: "Show me 'Things Steve Harvey Says At The Table', top six answers on the board!",
         choices: [
           { label: "Survey says!", next: "survey", rapport: 2, egg: "feud_survey" },
           { label: "Photo finish!", next: "photo", rapport: 2 },
@@ -175,7 +175,7 @@ export const DIALOGUE_TREES = {
         end: true,
       },
       photo: {
-        text: "Royal Flush in the stretch! Wrong sport, right drama. Steve called it — always does.",
+        text: "Royal Flush in the stretch! Wrong sport, right drama. Steve called it, always does.",
         end: true,
       },
       family: {
@@ -201,7 +201,7 @@ export const DIALOGUE_TREES = {
         end: true,
       },
       theme: {
-        text: "DING DING DING — top answer: HYDRATE. Runner-up: call Betty. Third: stop texting Steve.",
+        text: "DING DING DING, top answer: HYDRATE. Runner-up: call Betty. Third: stop texting Steve.",
         end: true,
       },
     },
@@ -218,7 +218,7 @@ export const DIALOGUE_TREES = {
         ],
       },
       shakespeare: {
-        text: "To hit, or not to hit — that is the question. Whether 'tis nobler to split eights…",
+        text: "To hit, or not to hit, that is the question. Whether 'tis nobler to split eights…",
         end: true,
       },
       noir: {
@@ -226,7 +226,7 @@ export const DIALOGUE_TREES = {
         end: true,
       },
       oscar: {
-        text: "Campaign slogan: 'Meryl Screech — Best Supporting Dealer.' Vote with your tips.",
+        text: "Campaign slogan: 'Meryl Screech, Best Supporting Dealer.' Vote with your tips.",
         end: true,
       },
     },
@@ -249,7 +249,7 @@ export const DIALOGUE_TREES = {
       tell: {
         text: (ctx) => ctx.isDownBad
           ? "You sigh before the turn. Hydrate. Fold earlier. Queen's orders."
-          : "You play patient — good. Watch the eyes, not the hoodie.",
+          : "You play patient, good. Watch the eyes, not the hoodie.",
         end: true,
       },
       allin: {
@@ -262,7 +262,7 @@ export const DIALOGUE_TREES = {
   jennifer_lawless: {
     relatable: {
       start: {
-        text: "OK hi — relatable dealer hotline. What's the vibe?",
+        text: "OK hi, relatable dealer hotline. What's the vibe?",
         choices: [
           { label: "I tripped (metaphorically)", next: "trip", rapport: 2 },
           { label: "Hot table?", next: "hot", rapport: 2 },
@@ -274,11 +274,11 @@ export const DIALOGUE_TREES = {
         end: true,
       },
       hot: {
-        text: "Meryl's dramatic, I'm surgical, Octavia's sweet — pick your poison. I won't trip guiding you.",
+        text: "Meryl's dramatic, I'm surgical, Octavia's sweet. Pick your poison. I won't trip guiding you.",
         end: true,
       },
       pep: {
-        text: "You got this! Minimum bet, maximum vibes — that's literally my tagline.",
+        text: "You got this! Minimum bet, maximum vibes, that's literally my tagline.",
         end: true,
       },
     },
@@ -287,7 +287,7 @@ export const DIALOGUE_TREES = {
   sofia_volume: {
     dale_roulette: {
       start: {
-        text: "¡Dale, amigo! The wheel is VOLUME tonight — pick your energy!",
+        text: "¡Dale, amigo! The wheel is VOLUME tonight, pick your energy!",
         choices: [
           { label: "Lucky number?", next: "number", rapport: 2 },
           { label: "Red or black?", next: "color", rapport: 2 },
@@ -295,7 +295,7 @@ export const DIALOGUE_TREES = {
         ],
       },
       number: {
-        text: "Survey says — wait, wrong host. Sofia says… 17! Or 4! Or your heart!",
+        text: "Survey says, wait, wrong host. Sofia says… 17! Or 4! Or your heart!",
         end: true,
       },
       color: {
@@ -320,7 +320,7 @@ export const DIALOGUE_TREES = {
         ],
       },
       pep: {
-        text: "Honey, the house always wins — but you look good trying. That's half the battle.",
+        text: "Honey, the house always wins, but you look good trying. That's half the battle.",
         end: true,
       },
       game: {
@@ -362,7 +362,7 @@ export const DIALOGUE_TREES = {
   host_representative: {
     escalation: {
       start: {
-        text: (ctx) => `Alexandra Vale — ${ctx.tier.label} escalation desk. `
+        text: (ctx) => `Alexandra Vale. ${ctx.tier.label} escalation desk. `
           + "Describe the incident in one typo or less.",
         choices: [
           { label: "Bad beat at blackjack", next: "blackjack", rapport: 2 },
@@ -443,7 +443,7 @@ export const DIALOGUE_TREES = {
     },
     drunk_menu: {
       start: {
-        text: (ctx) => `OK listen — you've had ${ctx.intox.totalDoses} pours and I'm still pouring judgment. `
+        text: (ctx) => `OK listen, you've had ${ctx.intox.totalDoses} pours and I'm still pouring judgment. `
           + "Off-menu after-hours. Pick your poison.",
         choices: [
           { label: "One more for the road", next: "onemore", rapport: 2, egg: "betty_drunk_onemore" },
@@ -475,7 +475,7 @@ export const DIALOGUE_TREES = {
     pit_intel: {
       start: {
         text: (ctx) => ctx.playHours >= 2
-          ? `Night ${Math.floor(ctx.playHours / 2) + 1} intel — you've been on property ${ctx.playHours}h. Respect.`
+          ? `Night ${Math.floor(ctx.playHours / 2) + 1} intel, you've been on property ${ctx.playHours}h. Respect.`
           : "Fresh on the floor? I'll read you tonight's pit weather.",
         choices: [
           { label: "Blackjack heat?", next: "bj", rapport: 2 },
@@ -505,7 +505,7 @@ export const DIALOGUE_TREES = {
     },
     drunk_pit: {
       start: {
-        text: "Chip here — you texting the pit at this hour? Respect. Also concern.",
+        text: "Chip here, you texting the pit at this hour? Respect. Also concern.",
         choices: [
           { label: "Should I double down?", next: "dd", rapport: 2, egg: "chip_drunk_dd" },
           { label: "Is Steve real?", next: "steve", rapport: 3, egg: "chip_drunk_steve" },
@@ -582,7 +582,7 @@ export const DIALOGUE_TREES = {
   pete_bookie: {
     parlay_therapy: {
       start: {
-        text: "Parlay therapy session — how many legs we mourning?",
+        text: "Parlay therapy session, how many legs we mourning?",
         choices: [
           { label: "2-leg (optimist)", next: "two", rapport: 2 },
           { label: "8-leg (delusional)", next: "eight", rapport: 3, egg: "pete_parlay8" },
@@ -611,7 +611,7 @@ export const DIALOGUE_TREES = {
         end: true,
       },
       sgp: {
-        text: "Same game parlay — correlation is a suggestion the house ignores profitably.",
+        text: "Same game parlay, correlation is a suggestion the house ignores profitably.",
         end: true,
       },
       locks: {
@@ -626,7 +626,7 @@ export const DIALOGUE_TREES = {
     drunk_parlay: {
       start: {
         text: (ctx) => `…You sound ${ctx.intox.categories.contraband ? "relaxed" : "hydrated"}. `
-          + "Parlay therapy after hours — no judgment. Much judgment actually.",
+          + "Parlay therapy after hours, no judgment. Much judgment actually.",
         choices: [
           { label: "Bet the field", next: "field", rapport: 3, egg: "pete_drunk_field" },
           { label: "Same bet as last time", next: "again", rapport: 2 },
@@ -651,7 +651,7 @@ export const DIALOGUE_TREES = {
   clerk_carmen: {
     front_desk: {
       start: {
-        text: "Front desk SMS — Carmen. Elevators lying again?",
+        text: "Carmen, front desk. Elevators lying again?",
         choices: [
           { label: "Elevator gaslighting", next: "elevator", rapport: 2 },
           { label: "Room confirmation", next: "conf", rapport: 2 },
@@ -692,7 +692,7 @@ export const DIALOGUE_TREES = {
   lifeguard_lou: {
     wave_check: {
       start: {
-        text: "Lou here — Wave Pool dispatch. You dry?",
+        text: "Lou here. Wave Pool dispatch. You dry?",
         choices: [
           { label: "Pool status?", next: "status", rapport: 2 },
           { label: "Lost sandal protocol", next: "sandal", rapport: 3, egg: "lou_sandal" },
@@ -708,7 +708,7 @@ export const DIALOGUE_TREES = {
         ],
       },
       copy: {
-        text: "Lou out. Whistle means me — or Steve. Assume Steve.",
+        text: "Lou out. Whistle means me, or Steve. Assume Steve.",
         end: true,
       },
       fomo: {
@@ -733,7 +733,7 @@ export const DIALOGUE_TREES = {
   shark_reef_guide: {
     reef_tour: {
       start: {
-        text: "Reef Guide — tunnel texts only. No tapping the glass.",
+        text: "Reef Guide, tunnel texts only. No tapping the glass.",
         choices: [
           { label: "Shark mood?", next: "mood", rapport: 2 },
           { label: "Photo spot?", next: "photo", rapport: 2 },
@@ -774,7 +774,7 @@ export const DIALOGUE_TREES = {
   beach_dj: {
     beach_set: {
       start: {
-        text: "Beach DJ texts — keep it short, the drop waits for no SMS.",
+        text: "Beach DJ texts, keep it short, the drop waits for no SMS.",
         choices: [
           { label: "What's the vibe?", next: "vibe", rapport: 2 },
           { label: "Track request", next: "request", rapport: 2 },
@@ -815,7 +815,7 @@ export const DIALOGUE_TREES = {
   pavilion_paula: {
     paddock_wire: {
       start: {
-        text: "Paula — paddock wire. Ponies moody. Speak.",
+        text: "Paula, paddock wire. Ponies moody. Speak.",
         choices: [
           { label: "Long shot of the day", next: "long", rapport: 2 },
           { label: "Card timing", next: "card", rapport: 2 },
@@ -824,7 +824,7 @@ export const DIALOGUE_TREES = {
         ],
       },
       long: {
-        text: "Gate 4 attitude — not a stat, still a vibe. You're welcome / I'm sorry.",
+        text: "Gate 4 attitude, not a stat, still a vibe. You're welcome / I'm sorry.",
         choices: [
           { label: "Taking Gate 4", next: "gate4", rapport: 2, end: true },
           { label: "Give me the anti-pick", next: "anti", rapport: 3 },
@@ -840,8 +840,8 @@ export const DIALOGUE_TREES = {
       },
       card: {
         text: (ctx) => ctx.playHours >= 3
-          ? "Late card — superstition peaks. Magic optional, math not."
-          : "Early card — optimism and sunscreen.",
+          ? "Late card, superstition peaks. Magic optional, math not."
+          : "Early card, optimism and sunscreen.",
         end: true,
       },
       silk: {
@@ -858,13 +858,13 @@ export const DIALOGUE_TREES = {
 
 /** One-time texts when player first hits heightened intoxication. */
 export const INTOX_UNLOCK_MESSAGES = {
-  chip_chandler: "🥴 Floor alert: you're buzzed enough for after-hours pit texts. Don't double down because of this message.",
-  barkeep_betty: "🍸 Hidden menu unlocked. You know what you did. Hydrate between texts.",
+  chip_chandler: "Floor alert: you're buzzed enough for after-hours pit texts. Don't double down because of this message.",
+  barkeep_betty: "Hidden menu unlocked. You know what you did. Hydrate between texts.",
   steve_harvey: "Survey says… you're texting at volume! Drunk Feud board now on my line.",
   attorney_brief: "Counsel notes your BAC is legally theatrical. Drunk courtroom mode available. (Still not legal advice.)",
-  tourist_tina: "BESTIE are you OK?? Drunk lost quest unlocked if you need me ❤️",
+  tourist_tina: "BESTIE are you OK?? Drunk lost quest unlocked if you need me!",
   pete_bookie: "Lines are closed but drunk parlay therapy isn't. God help us both.",
-  host_representative: "Alexandra here — VIP typo-hotline open. I'll pretend this is intentional.",
+  host_representative: "Alexandra here. VIP typo-hotline open. I'll pretend this is intentional.",
 };
 
 /** Hidden text/call options only visible when buzzed. */
@@ -875,56 +875,56 @@ function intoxTextOptions(contactId, ctx) {
   const push = (opt) => opts.push({ ...opt, intoxHidden: true, requires: { ...buzzed, ...opt.requires } });
 
   if (contactId === "barkeep_betty") {
-    push({ key: "drunk_menu", label: "🥴 Off-menu (shh)", reply: null, startTree: { treeId: "drunk_menu", nodeId: "start" }, rapport: 3 });
+    push({ key: "drunk_menu", label: "Off-menu (shh)", reply: null, startTree: { treeId: "drunk_menu", nodeId: "start" }, rapport: 3 });
     push({ key: "drunk_pour", label: "…betty?", reply: "Yeah I'm here. Slow down, legend. Hidden menu's up if you need chaos.", rapport: 2 });
   }
   if (contactId === "steve_harvey") {
-    push({ key: "drunk_survey", label: "🥴 Drunk Feud", reply: null, startTree: { treeId: "drunk_survey", nodeId: "start" }, rapport: 3 });
+    push({ key: "drunk_survey", label: "Drunk Feud", reply: null, startTree: { treeId: "drunk_survey", nodeId: "start" }, rapport: 3 });
   }
   if (contactId === "attorney_brief") {
-    push({ key: "drunk_court", label: "🥴 Drunk courtroom", reply: null, startTree: { treeId: "drunk_court", nodeId: "start" }, rapport: 4 });
+    push({ key: "drunk_court", label: "Drunk courtroom", reply: null, startTree: { treeId: "drunk_court", nodeId: "start" }, rapport: 4 });
     push({ key: "drunk_objection", label: "OBJECTION!!!", reply: "SUSTAINED. The bartender is overruled. Go home. …After one more text.", egg: "legal_drunk_objection_quick", rapport: 3 });
   }
   if (contactId === "chip_chandler") {
-    push({ key: "drunk_pit", label: "🥴 Drunk pit hotline", reply: null, startTree: { treeId: "drunk_pit", nodeId: "start" }, rapport: 3 });
+    push({ key: "drunk_pit", label: "Drunk pit hotline", reply: null, startTree: { treeId: "drunk_pit", nodeId: "start" }, rapport: 3 });
   }
   if (contactId === "tourist_tina") {
-    push({ key: "drunk_lost", label: "🥴 EVERYTHING SPINS", reply: null, startTree: { treeId: "drunk_lost", nodeId: "start" }, rapport: 3 });
+    push({ key: "drunk_lost", label: "EVERYTHING SPINS", reply: null, startTree: { treeId: "drunk_lost", nodeId: "start" }, rapport: 3 });
   }
   if (contactId === "pete_bookie") {
-    push({ key: "drunk_parlay", label: "🥴 Drunk parlay therapy", reply: null, startTree: { treeId: "drunk_parlay", nodeId: "start" }, rapport: 3 });
+    push({ key: "drunk_parlay", label: "Drunk parlay therapy", reply: null, startTree: { treeId: "drunk_parlay", nodeId: "start" }, rapport: 3 });
   }
   if (contactId === "host_representative") {
-    push({ key: "drunk_comp", label: "🥴 VIP typo hotline", reply: null, startTree: { treeId: "drunk_comp", nodeId: "start" }, rapport: 4 });
+    push({ key: "drunk_comp", label: "VIP typo hotline", reply: null, startTree: { treeId: "drunk_comp", nodeId: "start" }, rapport: 4 });
   }
   if (contactId === "clerk_carmen") {
-    push({ key: "drunk_elevator", label: "🥴 Elevator conspiracy", reply: "Floor 14 sent me this text. It says you're not supposed to be vertical. Sit. Hydrate.", egg: "carmen_drunk_elevator", rapport: 3 });
+    push({ key: "drunk_elevator", label: "Elevator conspiracy", reply: "Floor 14 sent me this text. It says you're not supposed to be vertical. Sit. Hydrate.", egg: "carmen_drunk_elevator", rapport: 3 });
   }
   if (contactId === "meryl_screech") {
-    push({ key: "drunk_drama", label: "🥴 Stage whisper to dealer", reply: "Method ACTING at 2am? The pit boss is concerned. I'm delighted.", egg: "meryl_drunk_drama", rapport: 3 });
+    push({ key: "drunk_drama", label: "Stage whisper to dealer", reply: "Method ACTING at 2am? The pit boss is concerned. I'm delighted.", egg: "meryl_drunk_drama", rapport: 3 });
   }
   if (contactId === "jennifer_lawless") {
-    push({ key: "drunk_trip", label: "🥴 I fell over texting", reply: "OK same energy as me on the felt. Sit. Hydrate. You're iconic.", egg: "jennifer_drunk_trip", rapport: 3 });
+    push({ key: "drunk_trip", label: "I fell over texting", reply: "OK same energy as me on the felt. Sit. Hydrate. You're iconic.", egg: "jennifer_drunk_trip", rapport: 3 });
   }
   if (contactId === "sofia_volume") {
-    push({ key: "drunk_volume", label: "🥴 TURN IT UP", reply: "¡DALE! Volume MAX! Also water. But mostly DALE!", egg: "sofia_drunk_volume", rapport: 3 });
+    push({ key: "drunk_volume", label: "TURN IT UP", reply: "¡DALE! Volume MAX! Also water. But mostly DALE!", egg: "sofia_drunk_volume", rapport: 3 });
   }
   if (contactId === "octavia_spectacular") {
-    push({ key: "drunk_sweet", label: "🥴 Honey I'm fine", reply: "Sugar you're NOT fine but you're loved. Sit down.", egg: "octavia_drunk_sweet", rapport: 3 });
+    push({ key: "drunk_sweet", label: "Honey I'm fine", reply: "Sugar you're NOT fine but you're loved. Sit down.", egg: "octavia_drunk_sweet", rapport: 3 });
   }
   if (contactId === "nicole_widechart") {
-    push({ key: "drunk_chart", label: "🥴 Chart says spin", reply: "Chart says: hydrate. Poise temporarily suspended.", egg: "nicole_drunk_chart", rapport: 3 });
+    push({ key: "drunk_chart", label: "Chart says spin", reply: "Chart says: hydrate. Poise temporarily suspended.", egg: "nicole_drunk_chart", rapport: 3 });
   }
   if (contactId === "judi_bench") {
-    push({ key: "drunk_bond", label: "🥴 Shaken not stirred", reply: "Bond would fold. You should too. After this text.", egg: "judi_drunk_bond", rapport: 3 });
+    push({ key: "drunk_bond", label: "Shaken not stirred", reply: "Bond would fold. You should too. After this text.", egg: "judi_drunk_bond", rapport: 3 });
   }
   if (contactId === "lifeguard_lou" || contactId === "beach_dj") {
-    push({ key: "drunk_pool", label: "🥴 Pool confessions", reply: "No diving. No texting Harvey. Hydrate. The wave pool forgives.", rapport: 2 });
+    push({ key: "drunk_pool", label: "Pool confessions", reply: "No diving. No texting Harvey. Hydrate. The wave pool forgives.", rapport: 2 });
   }
   if (ctx.intox.categories.contraband > 0) {
     push({
       key: "contraband_vibes",
-      label: "🌿 …vibes check",
+      label: "vibes check",
       reply: contactId === "pete_bookie"
         ? "Off-record stays off-record. Lock of the day: Mandalay Bay still standing."
         : "Vibes: elevated. Legal status: ask Harvey. Pool status: ask Lou.",
@@ -943,7 +943,7 @@ export function getIntoxCallChoices(contactId, ctx) {
   const choices = [];
   if (contactId === "barkeep_betty") {
     choices.push({
-      label: "🥴 One more (secret)",
+      label: "One more (secret)",
       next: "intox_betty",
       egg: "betty_drunk_call",
       rapport: 3,
@@ -952,7 +952,7 @@ export function getIntoxCallChoices(contactId, ctx) {
   }
   if (contactId === "steve_harvey") {
     choices.push({
-      label: "🥴 Survey says I'm invincible",
+      label: "Survey says I'm invincible",
       next: "intox_steve",
       egg: "steve_drunk_call",
       rapport: 3,
@@ -960,7 +960,7 @@ export function getIntoxCallChoices(contactId, ctx) {
   }
   if (contactId === "attorney_brief") {
     choices.push({
-      label: "🥴 Drunk objection",
+      label: "Drunk objection",
       next: "intox_legal",
       egg: "legal_drunk_call",
       rapport: 4,
@@ -968,7 +968,7 @@ export function getIntoxCallChoices(contactId, ctx) {
   }
   if (contactId === "chip_chandler") {
     choices.push({
-      label: "🥴 Talk me out of it",
+      label: "Talk me out of it",
       next: "intox_chip",
       rapport: 3,
     });
@@ -1039,13 +1039,13 @@ export function getDynamicCallScript(contactId, ctx) {
   if (!node) {
     return {
       opening: "You've reached the Mandalay Bay mobile desk.",
-      lines: ["Leave a text — calls cost extra personality."],
+      lines: ["Leave a text, calls cost extra personality."],
       choices: [{ label: "Wrong number?", response: "Wrong numbers are right numbers in Vegas. Goodbye!", egg: "wrong_number" }],
     };
   }
   return {
     opening: node.text,
-    lines: ["(Live call — keep talking or hang up.)"],
+    lines: ["(Live call, keep talking or hang up.)"],
     choices: (node.choices ?? []).map((c) => {
       const nextNode = c.next ? getCallNode(contactId, "voice", c.next, ctx) : null;
       return {
@@ -1082,8 +1082,8 @@ export function getDialogueNode(contactId, treeId, nodeId, ctx) {
 /** Tier rank-up congratulation texts per contact subset */
 export const TIER_RANKUP_MESSAGES = {
   pearl: {
-    barkeep_betty: "Pearl tier! 🍸 Your pours get 12% more judgmental — in a good way. First slot free-play comp unlocked.",
-    chip_chandler: "Pearl unlocked — floor staff now pretends to remember you. Progress!",
+    barkeep_betty: "Pearl tier! Your pours get 12% more judgmental, in a good way. First slot free-play comp unlocked.",
+    chip_chandler: "Pearl unlocked, floor staff now pretends to remember you. Progress!",
   },
   gold: {
     attorney_brief: "Gold tier detected. Retainer rates increase; so does my theatrical commitment. OBJECTION ready on standby.",
@@ -1091,12 +1091,12 @@ export const TIER_RANKUP_MESSAGES = {
     host_representative: "Gold status noted. I can't upgrade you yet but I can spell your name right on comps.",
   },
   platinum: {
-    host_representative: "Platinum welcome — you've unlocked my direct line. Text COMPAINT anytime. (One P. Always one P.)",
-    chip_chandler: "Platinum on the floor — pits whisper your tier. Tina still gets lost. Some constants remain.",
+    host_representative: "Platinum welcome, you've unlocked my direct line. Text COMPAINT anytime. (One P. Always one P.)",
+    chip_chandler: "Platinum on the floor, pits whisper your tier. Tina still gets lost. Some constants remain.",
   },
   noir: {
     host_representative: "Noir tier. Suite upgrade comp queued. I escalate with noir-filtered gravitas now.",
-    attorney_brief: "Noir tier — legally you're too cool for small claims. I recommend dramatic pauses at blackjack.",
+    attorney_brief: "Noir tier, legally you're too cool for small claims. I recommend dramatic pauses at blackjack.",
   },
   chairman: {
     host_representative: "Chairman. The penthouse comp whispers your name. I don't ask questions. I arrange vibes.",
@@ -1117,9 +1117,9 @@ function baseTextOptions(contactId, ctx) {
   if (contactId === "attorney_brief") {
     push({ key: "objection", label: "Objection!", reply: band.id === "stranger"
       ? "Sustained. Emotional damages: one (1) bad beat. My retainer accepts chips and dignity."
-      : "OVERRULED — wait, no, SUSTAINED for you. The house looks guilty. Legally meaningless. Emotionally satisfying.",
+      : "OVERRULED. Wait, no, SUSTAINED for you. The house looks guilty. Legally meaningless. Emotionally satisfying.",
       egg: "legal_objection", rapport: 2 });
-    push({ key: "courtroom", label: "🎭 Courtroom mode", reply: null, startTree: { treeId: "courtroom", nodeId: "start" }, rapport: 3 });
+    push({ key: "courtroom", label: "Courtroom mode", reply: null, startTree: { treeId: "courtroom", nodeId: "start" }, rapport: 3 });
     push({ key: "sue", label: "Can I sue the casino?", reply: isDownBad
       ? "You can sue anyone. Winning is another matter. Right now I'd sue the ATM for emotional distress."
       : "You can sue anyone. Winning is another matter. Also you signed the guest directory. That waives… vibes.",
@@ -1129,7 +1129,7 @@ function baseTextOptions(contactId, ctx) {
       requires: { minRapport: 10 }, rapport: 2 });
     push({ key: "tier_legal", label: `${tier.label} legal perks?`, reply: tier.id === "chairman"
       ? "Chairman: I pretend to know judges. Noir: dramatic sidebar rights. Gold: one free OBJECTION per night."
-      : `${tier.label} tier — comps are civil law; bad beats are acts of God. I specialize in God.`,
+      : `${tier.label} tier, comps are civil law; bad beats are acts of God. I specialize in God.`,
       requires: { minTierIdx: 2 }, rapport: 2 });
     push({ key: "long_session", label: "I've been here forever", reply: `Counsel notes ${playHours}h on property. Legally you're a resident. Try the homesteader defense at checkout.`,
       requires: { minPlayHours: 3 }, rapport: 3, onceKey: "attorney_long_session" });
@@ -1138,51 +1138,51 @@ function baseTextOptions(contactId, ctx) {
   if (contactId === "steve_harvey") {
     push({ key: "survey", label: "Survey says…", reply: band.id === "confidant"
       ? "SURVEY SAYS… you're family now! Top answer: MORE CHIPS. Second: STEVE HARVEY."
-      : "SURVEY SAYS… you're my favorite degenerate tonight! 🔔 Top answer: MORE CHIPS.",
+      : "SURVEY SAYS… you're my favorite degenerate tonight! Top answer: MORE CHIPS.",
       egg: "survey_says", rapport: 2 });
     push({ key: "feud_tree", label: "Family Feud board", reply: null, startTree: { treeId: "feud_board", nodeId: "start" }, rapport: 3 });
-    push({ key: "feud", label: "Feud story?", reply: "Show me 'Reason Steve Left Chicago' — I got a whole board. You get free entertainment.", rapport: 1 });
+    push({ key: "feud", label: "Feud story?", reply: "Show me 'Reason Steve Left Chicago'. I got a whole board. You get free entertainment.", rapport: 1 });
     push({ key: "horse", label: "Wrong sport?", reply: "Royal Flush in the stretch! …Wrong animal, right energy.", egg: "steve_horse", rapport: 1 });
-    push({ key: "tier_steve", label: `${tier.label} player check`, reply: `Survey says… ${tier.label} tier! ${tier.id === "chairman" ? "You made it, champ." : "Keep climbing — Feud reruns don't pay rent."}`,
+    push({ key: "tier_steve", label: `${tier.label} player check`, reply: `Survey says… ${tier.label} tier! ${tier.id === "chairman" ? "You made it, champ." : "Keep climbing. Feud reruns don't pay rent."}`,
       requires: { minTierIdx: 1 }, rapport: 2 });
     push({ key: "roulette_tip", label: "Roulette number?", reply: "Survey says… 4! Or 17. Or don't listen to game show hosts for math.", requires: { minRapport: 20 }, rapport: 2 });
   }
 
   if (contactId === "host_representative") {
     push({ key: "compaint", label: "I have a compaint", reply: "One P, noted. I'm escalating to 'smiling harder.' Suite upgrade pending narrative approval.", egg: "host_typo", rapport: 2 });
-    push({ key: "escalation", label: "📋 Escalation desk", reply: null, startTree: { treeId: "escalation", nodeId: "start" }, rapport: 3 });
-    push({ key: "vip", label: "VIP treatment?", reply: `You're ${tier.label} — velvet rope at the buffet line. Noir gets the rope itself.`, rapport: 1 });
+    push({ key: "escalation", label: "Escalation desk", reply: null, startTree: { treeId: "escalation", nodeId: "start" }, rapport: 3 });
+    push({ key: "vip", label: "VIP treatment?", reply: `You're ${tier.label}, velvet rope at the buffet line. Noir gets the rope itself.`, rapport: 1 });
     push({ key: "whale", label: "Am I a whale?", reply: ctx.lifetimeWagered >= 10000
       ? "You're past dolphin. Call yourself a marlin. Chairman gets the harpoon metaphor."
-      : "You're a dolphin with ambition. Keep wagering — Chairman tier gets a literal harpoon metaphor. (It's complimentary.)",
+      : "You're a dolphin with ambition. Keep wagering. Chairman gets a literal harpoon metaphor. (It's complimentary.)",
       egg: "whale_status", rapport: 2 });
-    push({ key: "session_host", label: "Long session check-in", reply: `${playHours}h on property — I'm sending a narratively appropriate wellness vibe. Hydrate. Compliment Carmen.`,
+    push({ key: "session_host", label: "Long session check-in", reply: `${playHours}h on property. I'm sending a narratively appropriate wellness vibe. Hydrate. Compliment Carmen.`,
       requires: { minPlayHours: 4 }, rapport: 4 });
   }
 
   if (contactId === "barkeep_betty") {
-    push({ key: "comp", label: "Comp drink?", reply: `Pour incoming — ${tier.label} tier. Sapphire gets sympathy; Gold gets gin; Chairman gets whatever you want and no questions.`,
+    push({ key: "comp", label: "Comp drink?", reply: `Pour incoming. ${tier.label} tier. Sapphire gets sympathy; Gold gets gin; Chairman gets whatever you want and no questions.`,
       rapport: 2, effect: { drink: "welcome_cocktail" } });
-    push({ key: "gossip_tree", label: "🍸 Gossip chain", reply: null, startTree: { treeId: "gossip_chain", nodeId: "start" }, rapport: 3 });
+    push({ key: "gossip_tree", label: "Gossip chain", reply: null, startTree: { treeId: "gossip_chain", nodeId: "start" }, rapport: 3 });
     push({ key: "gossip", label: "Quick gossip?", reply: "Tina saw a whale cry at penny slots. Steve called a photo finish at roulette. Normal Tuesday.", egg: "betty_gossip", rapport: 1 });
     push({ key: "drink_rec", label: "Drink recommendation?", reply: band.id === "insider"
-      ? "Off-menu: 'The Chairman's Regret' — top shelf, no ice, served with a knowing look."
-      : "The Walk of Shame — tastes like regret, looks like tourism.", requires: { minRapport: 15 }, rapport: 2 });
-    push({ key: "down_bad", label: "Rough session", reply: "First one's on sympathy. Second one's on denial. Third — I'm cutting you off with love.",
+      ? "Off the menu: the Chairman's Regret. Top shelf, no ice, served with a knowing look."
+      : "The Walk of Shame tastes like regret, looks like tourism.", requires: { minRapport: 15 }, rapport: 2 });
+    push({ key: "down_bad", label: "Rough session", reply: "First one's on sympathy. Second one's on denial. Third: I'm cutting you off with love.",
       requires: { minRapport: 5 }, onceKey: "betty_down_bad", rapport: 3 });
   }
 
   if (contactId === "chip_chandler") {
     push({ key: "pit", label: "Who's on pit?", reply: "Tonight: drama at blackjack, chaos at roulette, Steve being Steve at the pavilion. You're welcome.", rapport: 1 });
-    push({ key: "pit_tree", label: "🎲 Pit intel deep dive", reply: null, startTree: { treeId: "pit_intel", nodeId: "start" }, rapport: 3 });
+    push({ key: "pit_tree", label: "Pit intel deep dive", reply: null, startTree: { treeId: "pit_intel", nodeId: "start" }, rapport: 3 });
     push({ key: "tip", label: "Hot tips?", reply: `Hot tip #1: the house has math. Hot tip #2: Betty pours heavy on ${tier.label}+.`, egg: "chip_tip", rapport: 2 });
-    push({ key: "regular", label: "Regular check-in", reply: `${ctx.totalVisits} floor visits — you're basically furniture. Complimentary!`,
+    push({ key: "regular", label: "Regular check-in", reply: `${ctx.totalVisits} floor visits, you're basically furniture. Complimentary!`,
       requires: { minVisits: 15 }, rapport: 4 });
   }
 
   if (contactId === "tourist_tina") {
     push({ key: "lost", label: "I'm lost", reply: "Same!! Try the gold carpet tiles near the plants. Or text CHIP. Or accept destiny.", egg: "tina_lost", rapport: 2 });
-    push({ key: "lost_tree", label: "🗺️ Lost quest", reply: null, startTree: { treeId: "lost_quest", nodeId: "start" }, rapport: 3 });
+    push({ key: "lost_tree", label: "Lost quest", reply: null, startTree: { treeId: "lost_quest", nodeId: "start" }, rapport: 3 });
     push({ key: "food", label: "Where's food?", reply: "Buffet comp maybe? Steve says survey says… line moves if you look confident.", rapport: 1 });
     push({ key: "bff", label: "Are we friends?", reply: band.id === "confidant"
       ? "BFFs!! I put you in my phone as 'Person Who Knows Directions (Maybe)'!"
@@ -1192,7 +1192,7 @@ function baseTextOptions(contactId, ctx) {
 
   if (contactId === "pete_bookie") {
     push({ key: "lock", label: "Lock of the day?", reply: "Mandalay Bay to remain standing. Line: -10000. (Past performance ≠ future Mandalay.)", egg: "pete_lock", rapport: 1 });
-    push({ key: "parlay_tree", label: "📋 Parlay therapy", reply: null, startTree: { treeId: "parlay_therapy", nodeId: "start" }, rapport: 3 });
+    push({ key: "parlay_tree", label: "Parlay therapy", reply: null, startTree: { treeId: "parlay_therapy", nodeId: "start" }, rapport: 3 });
     push({ key: "help", label: "Help my parlay", reply: "I can't fix prayer. I can offer sympathy at 3:1.", rapport: 1 });
     push({ key: "insider_line", label: "Insider line?", reply: "Off-record: bet with your head, not Steve's survey board. Record resumes now.",
       requires: { band: "insider" }, rapport: 4 });
@@ -1200,17 +1200,17 @@ function baseTextOptions(contactId, ctx) {
 
   if (contactId === "meryl_screech") {
     push({ key: "oscar", label: "Oscar tips?", reply: "Method dealing: whisper to the ace. The audience (pit boss) hates it.", egg: "meryl_oscar", rapport: 2 });
-    push({ key: "drama_tree", label: "🎭 Method acting desk", reply: null, startTree: { treeId: "method_acting", nodeId: "start" }, rapport: 3 });
+    push({ key: "drama_tree", label: "Method acting desk", reply: null, startTree: { treeId: "method_acting", nodeId: "start" }, rapport: 3 });
     push({ key: "drama", label: "Table drama?", reply: band.id === "regular"
       ? "Tonight's show: 'Player vs Probability, Act III.' Standing room only."
       : "Every hand is a monologue. Some audiences boo with their wallets.", rapport: 2 });
-    push({ key: "shakespeare", label: "Quote Shakespeare?", reply: "To hit, or not to hit — that is the question. Whether 'tis nobler to split eights…", requires: { minRapport: 20 }, rapport: 3 });
+    push({ key: "shakespeare", label: "Quote Shakespeare?", reply: "To hit, or not to hit, that is the question. Whether 'tis nobler to split eights…", requires: { minRapport: 20 }, rapport: 3 });
   }
 
   if (contactId === "jennifer_lawless") {
     push({ key: "relatable", label: "Relatable check-in", reply: null, startTree: { treeId: "relatable", nodeId: "start" }, rapport: 2 });
     push({ key: "trip", label: "Ever trip on felt?", reply: "Last Tuesday. Shoe survived. Ego didn't. You're fine.", egg: "jennifer_trip", rapport: 2 });
-    push({ key: "vibes", label: "Table vibes?", reply: "Minimum bet, maximum vibes — that's the whole brand.", rapport: 1 });
+    push({ key: "vibes", label: "Table vibes?", reply: "Minimum bet, maximum vibes, that's the whole brand.", rapport: 1 });
     push({ key: "pep", label: "Pep talk?", reply: "You got this! I won't trip over your chips. Probably.", requires: { minRapport: 15 }, rapport: 3 });
   }
 
@@ -1219,7 +1219,7 @@ function baseTextOptions(contactId, ctx) {
     push({ key: "roulette", label: "Roulette energy?", reply: "The wheel is HOT! Bet with your heart, lose with charisma!", egg: "sofia_roulette", rapport: 2 });
     push({ key: "volume", label: "Louder tips?", reply: band.id === "confidant"
       ? "MAXIMUM VOLUME! Steve asked me to whisper. I said SURVEY SAYS NO."
-      : "Turn up the volume after a win — the pit loves confidence.", requires: { minRapport: 20 }, rapport: 2 });
+      : "Turn up the volume after a win, the pit loves confidence.", requires: { minRapport: 20 }, rapport: 2 });
   }
 
   if (contactId === "octavia_spectacular") {
@@ -1235,11 +1235,11 @@ function baseTextOptions(contactId, ctx) {
       ? "They whisper ascent. Composure maintained. Rare."
       : isDownBad ? "They whisper caution. Regroup with poise." : "They whisper patience. Listen.", rapport: 2 });
     push({ key: "poise", label: "Poise check", reply: "Precision. Poise. Patience. The trilogy.", rapport: 1 });
-    push({ key: "session", label: "Session read?", reply: `${playHours}h on property — ${isDownBad ? "corrective phase advised" : "equilibrium holding"}.`, requires: { minPlayHours: 2 }, rapport: 3 });
+    push({ key: "session", label: "Session read?", reply: `${playHours}h on property. ${isDownBad ? "corrective phase advised" : "equilibrium holding"}.`, requires: { minPlayHours: 2 }, rapport: 3 });
   }
 
   if (contactId === "judi_bench") {
-    push({ key: "bond_tree", label: "🎬 Bond table", reply: null, startTree: { treeId: "bond_table", nodeId: "start" }, rapport: 3 });
+    push({ key: "bond_tree", label: "Bond table", reply: null, startTree: { treeId: "bond_table", nodeId: "start" }, rapport: 3 });
     push({ key: "allin", label: "All in?", reply: "Only when you mean it. I fold on bad jokes and bad river cards.", rapport: 2 });
     push({ key: "tell", label: "Any tells?", reply: band.id === "insider"
       ? "You tilt after coolers. Hydrate. Also stop sighing at the river."
@@ -1247,35 +1247,35 @@ function baseTextOptions(contactId, ctx) {
   }
 
   if (contactId === "pavilion_paula") {
-    push({ key: "odds", label: "Long shot of the day?", reply: "Gate 4 has 'attitude' — that's not a stat but it's a vibe.", rapport: 2 });
-    push({ key: "paddock_tree", label: "🏇 Paddock wire", reply: null, startTree: { treeId: "paddock_wire", nodeId: "start" }, rapport: 3 });
-    push({ key: "mood", label: "Paddock mood?", reply: playHours >= 3 ? "Late card — ponies tired, crowd superstitious. Perfect." : "Early card — optimism and sunscreen.", rapport: 1 });
+    push({ key: "odds", label: "Long shot of the day?", reply: "Gate 4 has 'attitude', that's not a stat but it's a vibe.", rapport: 2 });
+    push({ key: "paddock_tree", label: "Paddock wire", reply: null, startTree: { treeId: "paddock_wire", nodeId: "start" }, rapport: 3 });
+    push({ key: "mood", label: "Paddock mood?", reply: playHours >= 3 ? "Late card, ponies tired, crowd superstitious. Perfect." : "Early card, optimism and sunscreen.", rapport: 1 });
     push({ key: "insider_paula", label: "Insider angle?", reply: "Watch the jockey silks, ignore my last three picks. Consistency is for accountants.",
       requires: { minRapport: 30 }, rapport: 4 });
   }
 
   if (contactId === "clerk_carmen") {
     push({ key: "conf", label: "Elevator gaslighting?", reply: "Floor 14 is real. The elevator disagrees for sport. Use stairs or charm.", rapport: 2 });
-    push({ key: "desk_tree", label: "🏨 Front desk mode", reply: null, startTree: { treeId: "front_desk", nodeId: "start" }, rapport: 3 });
+    push({ key: "desk_tree", label: "Front desk mode", reply: null, startTree: { treeId: "front_desk", nodeId: "start" }, rapport: 3 });
     push({ key: "room", label: "Room status?", reply: tier.id === "platinum" || tier.id === "noir" || tier.id === "chairman"
-      ? `${tier.label} — I'll see what narrative upgrade Alexandra queued. Keys still with me.`
+      ? `${tier.label}. I'll see what narrative upgrade Alexandra queued. Keys still with me.`
       : "Reservation's in the system. Somewhere. Try spelling your name slower.", rapport: 1 });
   }
 
   if (contactId === "lifeguard_lou") {
-    push({ key: "wave_tree", label: "🛟 Wave check", reply: null, startTree: { treeId: "wave_check", nodeId: "start" }, rapport: 3 });
+    push({ key: "wave_tree", label: "Wave check", reply: null, startTree: { treeId: "wave_check", nodeId: "start" }, rapport: 3 });
     push({ key: "safe", label: "Pool safe?", reply: "Open, honest waves, dishonest tourists. Stay between the ropes.", rapport: 2 });
     push({ key: "sandal", label: "Lost a sandal", reply: "Filter grate, then destiny. Vegas keeps trophies.", egg: "lou_text_sandal", rapport: 2 });
   }
 
   if (contactId === "shark_reef_guide") {
-    push({ key: "reef_tree", label: "🦈 Reef tour text", reply: null, startTree: { treeId: "reef_tour", nodeId: "start" }, rapport: 3 });
+    push({ key: "reef_tree", label: "Reef tour text", reply: null, startTree: { treeId: "reef_tour", nodeId: "start" }, rapport: 3 });
     push({ key: "sharks", label: "Shark mood?", reply: "Sand tiger judging equally. Don't tap the glass.", rapport: 2 });
     push({ key: "photo", label: "Photo tip?", reply: "Mid-tunnel curve, no flash. Patience photographs better.", rapport: 1 });
   }
 
   if (contactId === "beach_dj") {
-    push({ key: "dj_tree", label: "🎧 Beach set", reply: null, startTree: { treeId: "beach_set", nodeId: "start" }, rapport: 3 });
+    push({ key: "dj_tree", label: "Beach set", reply: null, startTree: { treeId: "beach_set", nodeId: "start" }, rapport: 3 });
     push({ key: "vibe", label: "What's playing?", reply: "Kick drum and zero financial advice. Dance first.", rapport: 2 });
     push({ key: "request", label: "Track request", reply: "If it slaps. No yacht rock after midnight.", rapport: 1 });
   }
@@ -1284,10 +1284,10 @@ function baseTextOptions(contactId, ctx) {
   if (!opts.length) {
     push({ key: "hey", label: band.id === "stranger" ? "Hey!" : "Good to see you again!",
       reply: band.id === "stranger"
-        ? "Got your text. I'm between shifts — hit me again after you visit the floor."
+        ? "Got your text. I'm between shifts, hit me again after you visit the floor."
         : `Back for more? ${playHours >= 2 ? "Long session energy. Respect." : "Floor's waiting."}`,
       rapport: 1 });
-    push({ key: "tier_note", label: `${tier.label} check`, reply: `${tier.label} tier on the floor — comps and gossip scale accordingly.`, requires: { minTierIdx: 1 }, rapport: 1 });
+    push({ key: "tier_note", label: `${tier.label} check`, reply: `${tier.label} tier on the floor, comps and gossip scale accordingly.`, requires: { minTierIdx: 1 }, rapport: 1 });
   }
 
   return opts;
@@ -1322,15 +1322,15 @@ export function getDynamicIntro(contactId, ctx) {
       ? "Harvey Brief, Esq. You've been added to my billable contacts. Text OBJECTION for legal theater. (Not actual legal advice.)"
       : `Counsel recognizes a returning client. Rapport: ${ctx.rapport}/100. Courtroom mode available.`,
     steve_harvey: band === "confidant"
-      ? "Steve Harvey 📺 Survey says… my favorite regular's back! Text SURVEY anytime."
-      : "Steve Harvey 📺 Survey says… you sat at my table! Text SURVEY anytime. Family Feud reruns don't pay rent.",
+      ? "Steve Harvey. Survey says… my favorite regular's back! Text SURVEY anytime."
+      : "Steve Harvey. Survey says… you sat at my table! Text SURVEY anytime. Family Feud reruns don't pay rent.",
     meryl_screech: "Meryl Screech. The felt remembers. Text OSCAR or start METHOD ACTING mode.",
-    judi_bench: "Judi Bench — Hold'em pit. Text BOND TABLE when you mean business.",
-    jennifer_lawless: "Jennifer Lawless — relatable dealer on duty. Text me before you trip over a chair.",
-    sofia_volume: "Sofia Volume 📣 ¡Dale! Roulette energy in text form. Volume optional but encouraged.",
-    octavia_spectacular: "Octavia Spectacular, honey. Sweetheart line open — text PEP for sugar-coated truth.",
+    judi_bench: "Judi Bench, Hold'em pit. Text BOND TABLE when you mean business.",
+    jennifer_lawless: "Jennifer Lawless, relatable dealer on duty. Text me before you trip over a chair.",
+    sofia_volume: "Sofia Volume. ¡Dale! Roulette energy in text form. Volume optional but encouraged.",
+    octavia_spectacular: "Octavia Spectacular, honey. Sweetheart line open, text PEP for sugar-coated truth.",
     nicole_widechart: "Nicole Widechart. The chips whisper; I translate. Text CHART when you're ready.",
-    host_representative: `Alexandra Vale — MGM Host Services. ${ctx.tier.label} welcome. Text COMPAINT (yes, one P) and I'll escalate with a smile.`,
+    host_representative: `Alexandra Vale, MGM Host Services. ${ctx.tier.label} welcome. Text COMPAINT (yes, one P) and I'll escalate with a smile.`,
   };
   return intros[contactId] ?? null;
 }
@@ -1349,15 +1349,15 @@ export function getSessionSwingMessages(session, activityId, net) {
   if (net >= SESSION_SWING_WIN_THRESHOLD) {
     entries.push(["chip_chandler", `Floor alert: +${net.toLocaleString()} at ${actLabel}. Pits are gossiping. Respect.`]);
     if (ctx.tierIdx >= 3) {
-      entries.push(["host_representative", `Big win at ${actLabel} (+${net.toLocaleString()}). Comping a celebratory vibe — text COMPAINT if you want it louder.`]);
+      entries.push(["host_representative", `Big win at ${actLabel} (+${net.toLocaleString()}). Comping a celebratory vibe, text COMPAINT if you want it louder.`]);
     }
     if (activityId === "roulette" || activityId === "horse_racing") {
       entries.push(["steve_harvey", "Survey says… WINNER! Top answer: MORE CHIPS. Number two: STEVE HARVEY."]);
     }
     if (activityId === "blackjack" || activityId === "holdem") {
-      entries.push(["meryl_screech", `Bravo at ${actLabel}! Standing ovation from the pit — quietly, through gritted teeth.`]);
+      entries.push(["meryl_screech", `Bravo at ${actLabel}! Standing ovation from the pit, quietly, through gritted teeth.`]);
     }
-    entries.push(["barkeep_betty", "Victory pour incoming — don't spend it all before you text me again."]);
+    entries.push(["barkeep_betty", "Victory pour incoming, don't spend it all before you text me again."]);
   }
 
   if (net <= -SESSION_SWING_LOSS_THRESHOLD) {
@@ -1367,8 +1367,8 @@ export function getSessionSwingMessages(session, activityId, net) {
       entries.push(["attorney_brief", `Counsel notes ${actLabel} damages of ${Math.abs(net).toLocaleString()} chips. Objection emotionally sustained.`]);
     }
     if (net <= -SESSION_SWING_TIER_LOSS_THRESHOLD && ctx.tierIdx >= 4) {
-      entries.push(["host_representative", `${ctx.tier.label} tier and a rough beat — escalating to 'gentle comp' energy. Hydrate before revenge betting.`]);
-      entries.push(["chip_chandler", `${ctx.tier.label} member down bad — floor staff pretend not to stare. They are staring.`]);
+      entries.push(["host_representative", `${ctx.tier.label} tier and a rough beat, escalating to 'gentle comp' energy. Hydrate before revenge betting.`]);
+      entries.push(["chip_chandler", `${ctx.tier.label} member down bad, floor staff pretend not to stare. They are staring.`]);
     }
   }
 

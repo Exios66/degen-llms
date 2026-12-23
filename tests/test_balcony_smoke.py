@@ -1,11 +1,13 @@
-"""Suite balcony POV smoke-break tests."""
+"""The balcony: who gets one, what a smoke does, and what there is to see."""
 
 from __future__ import annotations
 
 from mandalay_bay.balcony_smoke import (
     BALCONY_HIT_MAX,
+    BALCONY_SIGHTS,
     can_enter_balcony_smoke,
     close_balcony_sitting,
+    look_at_sight,
     start_balcony_visit,
     take_balcony_hit,
 )
@@ -25,13 +27,14 @@ def _suite_session() -> PlayerSession:
     return session
 
 
-def test_balcony_smoke_requires_suite_and_door() -> None:
+def test_every_room_has_a_balcony_once_you_are_upstairs() -> None:
     session = PlayerSession()
     ensure_hotel(session)
     assert can_enter_balcony_smoke(session).ok is False
     find_reservation(session)
     use_room_key_to_door(session)
-    assert can_enter_balcony_smoke(session).ok is False  # still standard room
+    assert session.hotel.room_type == "standard"
+    assert can_enter_balcony_smoke(session).ok is True
 
 
 def test_balcony_smoke_hits_and_close() -> None:
@@ -49,3 +52,12 @@ def test_balcony_smoke_hits_and_close() -> None:
     assert closed.ok
     assert session.balcony_smoke.lifetime_hits >= BALCONY_HIT_MAX
     assert "high_roller_haze" in session.balcony_smoke.eggs
+
+
+def test_seeing_every_sight_is_remembered_once() -> None:
+    session = _suite_session()
+    found = [look_at_sight(session, sight["id"]).egg for sight in BALCONY_SIGHTS]
+    assert found == [None] * (len(BALCONY_SIGHTS) - 1) + ["whole_strip"]
+    assert look_at_sight(session, BALCONY_SIGHTS[0]["id"]).egg is None
+    assert not look_at_sight(session, "the_moon").ok
+    assert session.balcony_smoke.eggs == ["whole_strip"]

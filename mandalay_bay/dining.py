@@ -242,6 +242,8 @@ class DiningState:
     food_coma_hallway: bool = False
     # MGM Rewards buffet comp: each credit pays for one food course.
     buffet_comp_credits: int = 0
+    # The casino day each daily offer was last used.
+    offer_days: dict[str, int] = field(default_factory=dict)
 
 
 @dataclass
@@ -297,6 +299,7 @@ def attach_dining_to_session(session: PlayerSession, data: dict | None = None) -
         unlocked_eggs=list(raw.get("unlocked_eggs", raw.get("unlockedEggs", []))),
         food_coma_hallway=bool(raw.get("food_coma_hallway", raw.get("foodComaHallway", False))),
         buffet_comp_credits=max(0, int(raw.get("buffet_comp_credits", raw.get("buffetCompCredits", 0)) or 0)),
+        offer_days=dict(raw.get("offer_days", raw.get("offerDays", {}))),
     )
     return session.dining
 

@@ -1,4 +1,4 @@
-"""Suite balcony POV smoke-break ledger (CLI parity for web overlay)."""
+"""Your balcony, high over the Strip: something to smoke, and a city to pick out."""
 
 from __future__ import annotations
 
@@ -10,15 +10,29 @@ from mandalay_bay.session import PlayerSession
 from mandalay_bay.world_cycle import can_access_hotel_room
 
 BALCONY_JOINT_ID = "balcony_suite_joint"
-BALCONY_SMOKE_ROOM_TYPES = ("suite", "penthouse")
+# Every guest room has a balcony.
+BALCONY_SMOKE_ROOM_TYPES = ("standard", "suite", "penthouse")
+# How many puffs before it burns down.
 BALCONY_HIT_MAX = 5
 
 BALCONY_VIBE_LINES = [
-    "Luxor's beam cuts the haze. You own this altitude for one more inhale.",
-    "Traffic crawls like chips across a felt. You are above the action.",
-    "Neon blooms. The Strip performs for anyone with a key this high.",
-    "A warm wind lifts the ember. Somewhere below, someone loses a bet.",
-    "Bellagio's fountains stutter in the distance. You don't hurry for anyone.",
+    "The beam from the pyramid goes straight up and does not come back.",
+    "Down there the traffic moves like chips across a felt.",
+    "Somebody on the boulevard is singing. They are nearly in tune.",
+    "A warm wind lifts the ember. Somewhere below, somebody loses a bet and laughs.",
+    "The fountains start again. You can just about hear the music.",
+    "Your own reflection in the glass looks very relaxed about all this.",
+    "The lights run together into one long gold smear. Perfect.",
+]
+
+# What there is to pick out from the rail.
+BALCONY_SIGHTS = [
+    {"id": "pyramid", "name": "The pyramid", "text": "Forty thousand moths live in that beam, and every one of them thinks it is the headliner."},
+    {"id": "wheel", "name": "The big wheel", "text": "One turn takes half an hour. Somebody up there is being proposed to. Somebody always is."},
+    {"id": "tower", "name": "The little Paris", "text": "Half the size of the real one, and twice as many places to buy a hot dog."},
+    {"id": "fountains", "name": "The fountains", "text": "A thousand jets, all in time. The hotel next door has a hose, and tries."},
+    {"id": "sphere", "name": "The great round thing", "text": "Tonight it is an enormous eye. It blinks. You wave, to be polite."},
+    {"id": "plane", "name": "The last flight out", "text": "Two hundred people going home with a story, and one of them with a stuffed shark."},
 ]
 
 
@@ -28,6 +42,7 @@ class BalconySmokeState:
     lifetime_hits: int = 0
     last_visit_at: int | None = None
     eggs: list[str] = field(default_factory=list)
+    sights: list[str] = field(default_factory=list)
 
 
 @dataclass
@@ -45,6 +60,7 @@ class ActionResult:
     message: str
     hits: int = 0
     done: bool = False
+    egg: str | None = None
 
 
 def ensure_balcony_smoke(session: PlayerSession) -> BalconySmokeState:
@@ -56,13 +72,8 @@ def ensure_balcony_smoke(session: PlayerSession) -> BalconySmokeState:
 def can_enter_balcony_smoke(session: PlayerSession) -> ActionResult:
     hotel = ensure_hotel(session)
     if not can_access_hotel_room(session) or not hotel.reached_room:
-        return ActionResult(False, "Reach your suite door first — then the balcony is yours.")
-    if hotel.room_type not in BALCONY_SMOKE_ROOM_TYPES:
-        return ActionResult(
-            False,
-            "Strip POV smoke breaks are a suite and penthouse perk. Ask Carmen about an upgrade.",
-        )
-    return ActionResult(True, "Balcony open.")
+        return ActionResult(False, "Go up to your room first. The balcony is on the other side of the curtains.")
+    return ActionResult(True, "The door slides open and the whole Strip is there.")
 
 
 def start_balcony_visit(session: PlayerSession) -> tuple[ActionResult, BalconySitting | None]:
@@ -70,42 +81,49 @@ def start_balcony_visit(session: PlayerSession) -> tuple[ActionResult, BalconySi
     if not gate.ok:
         return gate, None
     hotel = ensure_hotel(session)
-    ledger = ensure_balcony_smoke(session)
-    ledger.visits += 1
-    sitting = BalconySitting(
-        room_type=hotel.room_type,
-        room_number=hotel.room_number,
-        floor=hotel.floor,
-    )
-    return ActionResult(True, f"Floor {hotel.floor} balcony — visit #{ledger.visits}."), sitting
+    ensure_balcony_smoke(session).visits += 1
+    return gate, BalconySitting(room_type=hotel.room_type, room_number=hotel.room_number, floor=hotel.floor)
+
+
+def _find(ledger: BalconySmokeState, egg: str) -> str | None:
+    """Unlock something once. Returns its id the first time, and None after that."""
+    if egg in ledger.eggs:
+        return None
+    ledger.eggs.append(egg)
+    return egg
 
 
 def take_balcony_hit(session: PlayerSession, sitting: BalconySitting) -> ActionResult:
     if sitting.closed:
-        return ActionResult(False, "Step back onto the balcony first.", done=True)
+        return ActionResult(False, "Step out onto the balcony first.", done=True)
     if sitting.hits >= BALCONY_HIT_MAX:
-        return ActionResult(False, "The joint is ash. Savor the view, then step inside.", hits=sitting.hits, done=True)
+        return ActionResult(False, "It has burned right down. Stay for the view.", hits=sitting.hits, done=True)
     record_consumption(session, BALCONY_JOINT_ID, source="balcony_smoke")
     sitting.hits += 1
     ledger = ensure_balcony_smoke(session)
     ledger.lifetime_hits += 1
-    if sitting.hits >= 3 and "high_roller_haze" not in ledger.eggs:
-        ledger.eggs.append("high_roller_haze")
+    egg = _find(ledger, "high_roller_haze") if sitting.hits >= 3 else None
     vibe = BALCONY_VIBE_LINES[(sitting.hits + sitting.room_number) % len(BALCONY_VIBE_LINES)]
-    done = sitting.hits >= BALCONY_HIT_MAX
-    msg = f"Final hit. {vibe}" if done else f"Hit {sitting.hits}/{BALCONY_HIT_MAX}. {vibe}"
-    return ActionResult(True, msg, hits=sitting.hits, done=done)
+    return ActionResult(True, vibe, hits=sitting.hits, done=sitting.hits >= BALCONY_HIT_MAX, egg=egg)
+
+
+def look_at_sight(session: PlayerSession, sight_id: str) -> ActionResult:
+    """Look at one of the sights. The first time you have seen all of them is remembered."""
+    sight = next((entry for entry in BALCONY_SIGHTS if entry["id"] == sight_id), None)
+    if sight is None:
+        return ActionResult(False, "Only dark out there.")
+    ledger = ensure_balcony_smoke(session)
+    if sight_id not in ledger.sights:
+        ledger.sights.append(sight_id)
+    egg = _find(ledger, "whole_strip") if len(ledger.sights) == len(BALCONY_SIGHTS) else None
+    return ActionResult(True, sight["text"], egg=egg)
 
 
 def close_balcony_sitting(session: PlayerSession, sitting: BalconySitting) -> ActionResult:
-    if sitting.closed:
-        return ActionResult(True, "Already back inside.")
     sitting.closed = True
-    ledger = ensure_balcony_smoke(session)
-    if sitting.hits == 0:
-        return ActionResult(True, "You watched the Strip without lighting up.")
+    if not sitting.hits:
+        return ActionResult(True, "Back inside. The carpet is exactly as you left it.")
+    puffs = "puff" if sitting.hits == 1 else "puffs"
     return ActionResult(
-        True,
-        f"You step inside after {sitting.hits} hit(s). Lifetime balcony hits: {ledger.lifetime_hits}.",
-        hits=sitting.hits,
+        True, f"Back inside after {sitting.hits} {puffs}. The Strip carries on without you.", hits=sitting.hits
     )

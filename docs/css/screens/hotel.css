@@ -399,8 +399,9 @@ p.outcome.is-idle { max-width: none; background: var(--inset); color: var(--sand
 .results .is-down { border-radius: 4px 0 0 4px; background: #e8674a; }
 .results__mark { position: absolute; top: -5px; bottom: -5px; width: 3px; border-radius: 2px; background: var(--cream); box-shadow: 0 0 0 2px var(--plum-850); translate: -50% 0; }
 .results__value { font-weight: 650; text-align: right; }
-.results__key { display: flex; flex-wrap: wrap; align-items: center; gap: 0.2rem 0.5rem; }
-.results__key i { width: 12px; height: 12px; margin-left: 0.6rem; border-radius: 3px !important; }
+.results__key { display: flex; flex-wrap: wrap; align-items: center; gap: 0.2rem 1rem; }
+.results__key span { display: inline-flex; align-items: center; gap: 0.45rem; }
+.results__key i { width: 12px; height: 12px; border-radius: 3px !important; }
 .results__key .is-mark { width: 3px; height: 16px; background: var(--cream); }
 .results__verdict { margin: 1.1rem 0 0.4rem; color: var(--brass-100); font: 400 1.25rem/1.4 var(--font-display); }
 .record { width: 100%; border-collapse: collapse; }

@@ -1,5 +1,5 @@
 /**
- * Smoke checks for suite balcony POV overlay logic.
+ * The balcony: who gets one, what a smoke does, and what there is to see.
  * Run: node scripts/smoke-test-balcony-smoke.mjs
  */
 import path from "node:path";
@@ -20,6 +20,9 @@ const {
   closeBalconySitting,
   BALCONY_HIT_MAX,
   BALCONY_JOINT_ID,
+  BALCONY_SIGHTS,
+  attachBalconySmokeToSession,
+  lookAtSight,
 } = await import(js("balcony-smoke.js"));
 const { CONSUMABLE_POTENCY } = await import(js("intoxication-effects.js"));
 const { ROOM_DECISIONS } = await import(js("room-amenities.js"));
@@ -62,8 +65,20 @@ const closed = closeBalconySitting(session, sitting);
 check(closed.ok && session.balconySmoke.lifetimeHits >= BALCONY_HIT_MAX, "ledger updated");
 check(session.balconySmoke.eggs.includes("high_roller_haze"), "high roller haze egg");
 
+check(!takeBalconyHit(session, sitting).ok, "nothing left to smoke afterwards");
+
+const found = BALCONY_SIGHTS.map((sight) => lookAtSight(session, sight.id).egg);
+check(found.at(-1) === "whole_strip" && found.slice(0, -1).every((egg) => egg === null), "seeing every sight is remembered at the last one");
+check(lookAtSight(session, BALCONY_SIGHTS[0].id).egg === null && !lookAtSight(session, "the_moon").ok, "and only once");
+check(BALCONY_SIGHTS.every(({ at }) => at.every((share) => share > 0.05 && share < 0.95)), "every sight is inside the picture");
+const reloaded = new PlayerSession({ chips: 10 });
+attachBalconySmokeToSession(reloaded, JSON.parse(JSON.stringify({ balconySmoke: session.balconySmoke })));
+check(reloaded.balconySmoke.sights.length === BALCONY_SIGHTS.length && reloaded.balconySmoke.eggs.length === 2, "what you saw survives a save");
+attachBalconySmokeToSession(reloaded, { balconySmoke: { visits: 3, eggs: ["high_roller_haze"] } });
+check(reloaded.balconySmoke.sights.length === 0 && reloaded.balconySmoke.visits === 3, "older saves still open");
+
 if (failed) {
   console.error(`\n${failed} smoke check(s) failed`);
   process.exit(1);
 }
-console.log("\nAll balcony POV smoke checks passed.");
+console.log("\nAll balcony checks passed.");

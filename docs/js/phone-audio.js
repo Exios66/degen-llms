@@ -1,278 +1,152 @@
-/**
- * Procedural Web Audio SFX for the MGM Rewards flip phone.
- * Works in both casino web and RPG hosts (separate from RPG AudioManager).
- */
+/** Everything the phone can sound like. It follows the player's own volume and mute settings. */
+import { getSetting } from "./settings.js";
 
-/** @typedef {"classic"|"casino"|"neon"|"soft"|"urgent"} RingtoneId */
+/** @typedef {"classic" | "casino" | "neon" | "soft" | "urgent"} RingtoneId */
 
 /** @type {{ id: RingtoneId, label: string, pattern: { f: number, d: number, type?: OscillatorType, gap?: number }[] }[]} */
 export const RINGTONE_CATALOG = [
-  {
-    id: "classic",
-    label: "Classic Flip",
-    pattern: [
-      { f: 440, d: 0.18, type: "sine" },
-      { f: 480, d: 0.18, type: "sine", gap: 0.05 },
-      { f: 440, d: 0.18, type: "sine", gap: 0.05 },
-    ],
-  },
-  {
-    id: "casino",
-    label: "Casino Chime",
-    pattern: [
-      { f: 523, d: 0.12, type: "triangle" },
-      { f: 659, d: 0.12, type: "triangle", gap: 0.04 },
-      { f: 784, d: 0.18, type: "triangle", gap: 0.04 },
-      { f: 1047, d: 0.1, type: "sine", gap: 0.06 },
-    ],
-  },
-  {
-    id: "neon",
-    label: "Neon Strip",
-    pattern: [
-      { f: 880, d: 0.08, type: "square" },
-      { f: 660, d: 0.1, type: "square", gap: 0.03 },
-      { f: 990, d: 0.14, type: "sawtooth", gap: 0.03 },
-    ],
-  },
-  {
-    id: "soft",
-    label: "Soft Pulse",
-    pattern: [
-      { f: 330, d: 0.22, type: "sine" },
-      { f: 370, d: 0.22, type: "sine", gap: 0.08 },
-      { f: 294, d: 0.28, type: "triangle", gap: 0.08 },
-    ],
-  },
-  {
-    id: "urgent",
-    label: "Pit Alert",
-    pattern: [
-      { f: 720, d: 0.09, type: "square" },
-      { f: 540, d: 0.09, type: "square", gap: 0.02 },
-      { f: 720, d: 0.09, type: "square", gap: 0.02 },
-      { f: 540, d: 0.12, type: "square", gap: 0.02 },
-    ],
-  },
+  { id: "classic", label: "Classic", pattern: [{ f: 440, d: 0.18 }, { f: 480, d: 0.18, gap: 0.05 }, { f: 440, d: 0.18, gap: 0.05 }] },
+  { id: "casino", label: "Casino chime", pattern: [{ f: 523, d: 0.12, type: "triangle" }, { f: 659, d: 0.12, type: "triangle", gap: 0.04 }, { f: 784, d: 0.18, type: "triangle", gap: 0.04 }, { f: 1047, d: 0.3, gap: 0.06 }] },
+  { id: "neon", label: "Neon", pattern: [{ f: 880, d: 0.1, type: "triangle" }, { f: 660, d: 0.1, type: "triangle", gap: 0.03 }, { f: 990, d: 0.22, type: "triangle", gap: 0.03 }] },
+  { id: "soft", label: "Soft", pattern: [{ f: 330, d: 0.22 }, { f: 370, d: 0.22, gap: 0.08 }, { f: 294, d: 0.28, type: "triangle", gap: 0.08 }] },
+  { id: "urgent", label: "Pit alert", pattern: [{ f: 720, d: 0.09, type: "triangle" }, { f: 540, d: 0.09, type: "triangle", gap: 0.02 }, { f: 720, d: 0.09, type: "triangle", gap: 0.02 }, { f: 540, d: 0.14, type: "triangle", gap: 0.02 }] },
 ];
 
-const DTMF_FREQS = [
-  [697, 1209],
-  [697, 1336],
-  [770, 1209],
-  [770, 1336],
-  [852, 1209],
-];
+const KEY_TONES = [[697, 1209], [697, 1336], [770, 1209], [770, 1336], [852, 1209]];
 
 export class PhoneAudio {
   constructor() {
     this.ctx = null;
-    this.unlocked = false;
     this.gain = null;
-    /** @type {(() => void)|null} */
-    this._loopStop = null;
-    /** Session settings reader — set via bindSession */
+    /** @type {ReturnType<typeof setTimeout>[]} */
+    this._timers = [];
     this._getSettings = () => ({ muted: false, ringtoneId: "classic", smsSound: true });
   }
 
-  /**
-   * @param {() => { muted?: boolean, ringtoneId?: string, smsSound?: boolean }} getter
-   */
+  /** @param {() => { muted?: boolean, ringtoneId?: string, smsSound?: boolean }} getter this phone's own options */
   bindSettings(getter) {
     this._getSettings = getter;
   }
 
+  /** Browsers only allow sound after a press, so every press on the phone calls this. */
   unlock() {
-    if (this.unlocked) return;
-    const AC = typeof window !== "undefined"
-      ? (window.AudioContext || window.webkitAudioContext)
-      : null;
-    if (!AC) return;
-    this.ctx = new AC();
-    this.gain = this.ctx.createGain();
-    this.gain.gain.value = 0.14;
-    this.gain.connect(this.ctx.destination);
-    this.unlocked = true;
+    if (!this.ctx) {
+      const Audio = typeof window === "undefined" ? null : window.AudioContext ?? window.webkitAudioContext;
+      if (!Audio) return;
+      this.ctx = new Audio();
+      this.gain = this.ctx.createGain();
+      this.gain.connect(this.ctx.destination);
+    }
     if (this.ctx.state === "suspended") this.ctx.resume();
   }
 
-  _settings() {
-    try {
-      return this._getSettings() ?? {};
-    } catch {
-      return {};
-    }
-  }
-
   get muted() {
-    return Boolean(this._settings().muted);
+    return Boolean(this._getSettings()?.muted) || getSetting("muted");
   }
 
   get smsSoundEnabled() {
-    const s = this._settings();
-    return s.smsSound !== false;
+    return this._getSettings()?.smsSound !== false;
   }
 
   /** @returns {RingtoneId} */
   get ringtoneId() {
-    const id = this._settings().ringtoneId ?? "classic";
-    return RINGTONE_CATALOG.some((r) => r.id === id) ? id : "classic";
+    const id = this._getSettings()?.ringtoneId;
+    return RINGTONE_CATALOG.some((tone) => tone.id === id) ? id : "classic";
   }
 
+  /** Stop dialling and ringing, including anything still to come. */
   stopLoops() {
-    if (this._loopStop) {
-      this._loopStop();
-      this._loopStop = null;
-    }
+    this._timers.splice(0).forEach((timer) => { clearTimeout(timer); clearInterval(timer); });
   }
 
-  /**
-   * @param {number} freq
-   * @param {number} duration
-   * @param {OscillatorType} [type]
-   * @param {number} [when]
-   * @param {number} [volume]
-   */
-  _beep(freq, duration, type = "sine", when = 0, volume = 0.09) {
-    if (!this.unlocked || !this.ctx || !this.gain || this.muted) return;
-    const now = this.ctx.currentTime + when;
+  _beep(freq, duration, { type = "sine", at = 0, volume = 0.09 } = {}) {
+    if (!this.ctx || this.muted || document.hidden) return;
+    this.gain.gain.value = 0.2 * getSetting("master") * getSetting("sfx");
+    const start = this.ctx.currentTime + at;
     const osc = this.ctx.createOscillator();
-    const g = this.ctx.createGain();
+    const amp = this.ctx.createGain();
     osc.type = type;
     osc.frequency.value = freq;
-    g.gain.setValueAtTime(volume, now);
-    g.gain.exponentialRampToValueAtTime(0.001, now + duration);
-    osc.connect(g);
-    g.connect(this.gain);
-    osc.start(now);
-    osc.stop(now + duration + 0.02);
+    amp.gain.setValueAtTime(0.0001, start);
+    amp.gain.exponentialRampToValueAtTime(volume, start + 0.008);
+    amp.gain.exponentialRampToValueAtTime(0.0001, start + duration);
+    osc.connect(amp).connect(this.gain);
+    osc.start(start);
+    osc.stop(start + duration + 0.02);
   }
 
-  /**
-   * Dual-tone multifrequency keypad beep.
-   * @param {number} [digitIndex]
-   */
+  /** One keypad press. */
   dtmf(digitIndex = 0) {
-    if (!this.unlocked || !this.ctx || !this.gain || this.muted) return;
-    const pair = DTMF_FREQS[digitIndex % DTMF_FREQS.length];
-    const now = this.ctx.currentTime;
-    for (const f of pair) {
-      const osc = this.ctx.createOscillator();
-      const g = this.ctx.createGain();
-      osc.type = "sine";
-      osc.frequency.value = f;
-      g.gain.setValueAtTime(0.05, now);
-      g.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
-      osc.connect(g);
-      g.connect(this.gain);
-      osc.start(now);
-      osc.stop(now + 0.14);
-    }
+    for (const freq of KEY_TONES[digitIndex % KEY_TONES.length]) this._beep(freq, 0.12, { volume: 0.05 });
   }
 
   dialTone() {
     this.stopLoops();
-    if (!this.unlocked || !this.ctx || !this.gain || this.muted) return;
-    const now = this.ctx.currentTime;
-    const osc = this.ctx.createOscillator();
-    const g = this.ctx.createGain();
-    osc.type = "sine";
-    osc.frequency.value = 350;
-    g.gain.setValueAtTime(0.05, now);
-    osc.connect(g);
-    g.connect(this.gain);
-    osc.start(now);
-    const osc2 = this.ctx.createOscillator();
-    const g2 = this.ctx.createGain();
-    osc2.type = "sine";
-    osc2.frequency.value = 440;
-    g2.gain.setValueAtTime(0.04, now);
-    osc2.connect(g2);
-    g2.connect(this.gain);
-    osc2.start(now);
-    const stopAt = now + 0.55;
-    g.gain.setValueAtTime(0.05, stopAt - 0.08);
-    g.gain.exponentialRampToValueAtTime(0.001, stopAt);
-    g2.gain.setValueAtTime(0.04, stopAt - 0.08);
-    g2.gain.exponentialRampToValueAtTime(0.001, stopAt);
-    osc.stop(stopAt + 0.02);
-    osc2.stop(stopAt + 0.02);
+    this._beep(350, 0.5, { volume: 0.05 });
+    this._beep(440, 0.5, { volume: 0.04 });
   }
 
-  /** Caller-side ringback (US-style cadence). */
+  /** What you hear while it rings at the other end. */
   startRingback() {
     this.stopLoops();
-    if (!this.unlocked || !this.ctx || !this.gain || this.muted) return;
-    const playBurst = () => {
-      if (!this.ctx || this.muted) return;
-      this._beep(440, 0.35, "sine", 0, 0.06);
-      this._beep(480, 0.35, "sine", 0, 0.05);
+    const ring = () => {
+      this._beep(440, 0.7, { volume: 0.05 });
+      this._beep(480, 0.7, { volume: 0.05 });
     };
-    playBurst();
-    const timer = setInterval(playBurst, 2000);
-    this._loopStop = () => clearInterval(timer);
+    ring();
+    this._timers.push(setInterval(ring, 2000));
   }
 
-  /** Play selected ringtone preset (preview or incoming flavor). */
   playRingtone(ringtoneId = null) {
     this.stopLoops();
-    if (!this.unlocked || !this.ctx || !this.gain || this.muted) return;
-    const id = ringtoneId ?? this.ringtoneId;
-    const preset = RINGTONE_CATALOG.find((r) => r.id === id) ?? RINGTONE_CATALOG[0];
-    let t = 0;
-    for (const step of preset.pattern) {
-      t += step.gap ?? 0;
-      this._beep(step.f, step.d, step.type ?? "sine", t, 0.1);
-      t += step.d;
+    const tone = RINGTONE_CATALOG.find((entry) => entry.id === (ringtoneId ?? this.ringtoneId)) ?? RINGTONE_CATALOG[0];
+    let at = 0;
+    for (const note of tone.pattern) {
+      at += note.gap ?? 0;
+      this._beep(note.f, note.d, { type: note.type, at, volume: 0.1 });
+      at += note.d;
     }
   }
 
   connect() {
     this.stopLoops();
-    this._beep(620, 0.08, "sine", 0, 0.07);
-    this._beep(820, 0.1, "triangle", 0.09, 0.06);
+    this._beep(620, 0.08, { volume: 0.07 });
+    this._beep(820, 0.1, { type: "triangle", at: 0.09, volume: 0.06 });
   }
 
   hangup() {
     this.stopLoops();
-    this._beep(300, 0.08, "triangle", 0, 0.07);
-    this._beep(180, 0.16, "sine", 0.1, 0.05);
+    this._beep(300, 0.08, { type: "triangle", volume: 0.07 });
+    this._beep(180, 0.16, { at: 0.1, volume: 0.05 });
   }
 
   busy() {
     this.stopLoops();
-    for (let i = 0; i < 4; i += 1) {
-      this._beep(480, 0.2, "square", i * 0.45, 0.05);
-    }
+    for (let i = 0; i < 4; i += 1) this._beep(480, 0.2, { type: "triangle", at: i * 0.45, volume: 0.05 });
   }
 
   smsSend() {
     if (!this.smsSoundEnabled) return;
-    this._beep(980, 0.05, "square", 0, 0.06);
-    this._beep(1200, 0.06, "sine", 0.06, 0.05);
+    this._beep(980, 0.05, { type: "triangle", volume: 0.06 });
+    this._beep(1200, 0.07, { at: 0.06, volume: 0.05 });
   }
 
   smsReceive() {
     if (!this.smsSoundEnabled) return;
-    this._beep(660, 0.07, "sine", 0, 0.07);
-    this._beep(880, 0.1, "triangle", 0.08, 0.06);
+    this._beep(660, 0.07, { volume: 0.07 });
+    this._beep(880, 0.12, { type: "triangle", at: 0.08, volume: 0.06 });
   }
 
-  /**
-   * Full outbound dial sequence: dial tone → DTMF → ringback.
-   * Call connect() when the remote party answers.
-   */
+  /** Dial tone, a few keys, then ringing. Call connect() when they answer. */
   playOutboundDialSequence() {
     this.unlock();
     this.dialTone();
-    setTimeout(() => {
-      this.dtmf(0);
-      this.dtmf(2);
-      this.dtmf(4);
-    }, 400);
-    setTimeout(() => this.startRingback(), 750);
+    this._timers.push(
+      setTimeout(() => [0, 2, 4].forEach((key) => this.dtmf(key)), 400),
+      setTimeout(() => this.startRingback(), 750),
+    );
   }
 }
 
-/** Shared singleton for Rewards Phone hosts. */
+/** One phone, one speaker. */
 export const phoneAudio = new PhoneAudio();

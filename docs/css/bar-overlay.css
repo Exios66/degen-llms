@@ -75,3 +75,99 @@
   .bar-scene__keeper, .bar-sip svg { transition: none; }
   .venue.is-billed .paper { animation: none; }
 }
+
+/* The Velvet Ledger */
+.velvet { --glow: #ff5fa0; }
+.velvet-game [hidden] { display: none; }
+.velvet-floor { grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr)); }
+.velvet-tables { grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); }
+.velvet .bar-list { margin-bottom: 1.1rem; }
+.velvet-hero { min-height: 330px; }
+.velvet-hero::before { background: linear-gradient(80deg, rgba(20, 6, 20, 0.96) 8%, rgba(20, 6, 20, 0.72) 46%, transparent 80%); }
+.velvet-hero > div { max-width: 34rem; }
+.velvet-hero__act { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.2rem 0.6rem; margin: 0.8rem 0 1rem; color: var(--sand); }
+.velvet-hero__act strong { color: var(--brass-100); font: 400 1.35rem/1.2 var(--font-display); }
+.velvet-photo { position: relative; margin: 0; aspect-ratio: 600 / 320; overflow: hidden; border: 1px solid var(--line-strong); border-radius: 22px; background: #1a0614; }
+.velvet > .velvet-photo { max-width: 860px; margin-bottom: 1.1rem; }
+.velvet-photo > img, .velvet-photo > svg { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: cover; }
+.velvet-photo > .velvet-portrait { position: absolute; left: 50%; bottom: 0; width: auto; height: 96%; aspect-ratio: 1; translate: -50% 0; filter: drop-shadow(0 12px 26px rgba(0, 0, 0, 0.6)); }
+.velvet-photo:has(> .velvet-portrait) > img { filter: blur(5px) brightness(0.65); scale: 1.06; }
+.velvet-line { min-height: 7.5em; font: 400 1.35rem/1.45 var(--font-display); }
+.velvet-result { padding: 0; border: 0; background: none; box-shadow: none; min-height: 0; max-height: none; }
+.velvet-result .outcome { min-height: 3.4rem; margin: 0; }
+.velvet-notes { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.velvet-notes i { position: absolute; top: -12%; width: 44px; opacity: 0; animation: velvet-fall 3s linear both; }
+.velvet-notes svg { display: block; width: 100%; }
+@keyframes velvet-fall {
+  0% { opacity: 1; transform: none; }
+  85% { opacity: 1; }
+  100% { opacity: 0; transform: translate(var(--drift), 560px) rotate(var(--turn)) rotateX(520deg); }
+}
+.velvet-people { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(230px, 100%), 1fr)); gap: 1rem; margin: 0 0 1.1rem; padding: 0; list-style: none; }
+.menu-btn.velvet-person { display: flex; flex-direction: column; align-items: flex-start; gap: 0.3rem; width: 100%; height: 100%; padding: 1rem; border: 1px solid var(--line-strong); border-radius: 22px; background: linear-gradient(180deg, #4a1534, #1d0a1a); text-align: left; }
+.menu-btn.velvet-person:hover, .menu-btn.velvet-person:focus-visible { border-color: var(--glow); }
+.velvet-person canvas { align-self: center; width: 150px; height: 150px; border-radius: 50%; background: radial-gradient(circle at 50% 30%, #a8285a, #3a0f2b); }
+.velvet-person .num { display: inline-grid; position: static; margin-right: 0.35rem; }
+.velvet-person .bar-card__text { flex: none; }
+.velvet-person__met { color: var(--sand); font-size: 0.9rem; font-weight: 400; }
+.velvet-secrets { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr)); gap: 0.8rem; margin: 0 0 1.1rem; padding: 0; list-style: none; }
+.velvet-secrets li { padding: 1rem 1.1rem; border-radius: 6px 16px 16px 6px; background: repeating-linear-gradient(#0000 0 27px, rgba(150, 110, 70, 0.22) 27px 28px), #fff6e2; box-shadow: inset 5px 0 #7a1c46, var(--shadow-1); color: #2a1a20; }
+.velvet-secrets li.is-hidden { background: rgba(255, 246, 226, 0.07); color: var(--sand); }
+.velvet-secrets h2 { margin: 0 0 0.2rem; color: inherit; font: 400 1.2rem/1.3 var(--font-display); }
+.velvet-secrets p { margin: 0; color: inherit; line-height: 1.45; }
+
+.velvet-table { position: relative; display: grid; place-items: center; min-height: 460px; padding: 3.6rem 1rem 1.2rem; overflow: hidden; border: 1px solid var(--line-strong); border-radius: 22px; background: radial-gradient(circle at 50% 38%, #7a1c46, #2a0a20 78%); }
+.velvet-tower { width: min(100%, 420px); height: auto; }
+.velvet-chips { color: var(--sand); }
+.velvet-chips strong { color: var(--brass-100); font-size: 1.15rem; font-variant-numeric: tabular-nums; }
+.velvet-pays, .velvet-rounds { display: grid; gap: 0.2rem; padding: 0; list-style: none; }
+.velvet-pays li, .velvet-rounds li { display: flex; justify-content: space-between; gap: 1rem; padding: 0.35rem 0.6rem; border-radius: 10px; }
+.velvet-pays li:nth-child(odd), .velvet-rounds li:nth-child(odd) { background: rgba(255, 255, 255, 0.05); }
+.velvet-pays strong, .velvet-rounds strong { color: var(--brass-300); }
+.velvet-rounds li.is-now { box-shadow: inset 0 0 0 2px var(--brass-300); }
+.velvet-rounds li.is-done { color: var(--green-300, #8fe0a0); }
+.velvet-shelf { align-content: end; gap: 1.4rem; background: radial-gradient(ellipse at 50% 45%, #8a4a22, #2a0a20 76%); }
+.velvet-bottles { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0.5rem; width: 100%; padding-bottom: 0.6rem; border-bottom: 10px solid #5a2a1c; }
+.velvet-bottle { display: grid; justify-items: center; gap: 0.25rem; min-width: 0; padding: 0.5rem 0.2rem; border: 1px solid transparent; border-radius: 16px; background: none; color: var(--brass-100); font: inherit; cursor: pointer; transition: transform 0.15s, background 0.15s, filter 0.15s; }
+.velvet-bottle > span { width: 100%; height: clamp(150px, 26vh, 240px); }
+.velvet-bottle svg { display: block; width: 100%; height: 100%; }
+.velvet-bottle:disabled { cursor: default; filter: brightness(0.55); }
+.velvet-bottle:not(:disabled):hover, .velvet-bottle:focus-visible { border-color: var(--brass-300); background: rgba(255, 217, 138, 0.1); }
+.velvet-bottle:not(:disabled):active { transform: scale(0.95); }
+.velvet-bottle.is-lit { transform: translateY(-10px); background: radial-gradient(closest-side, rgba(255, 225, 150, 0.75), transparent); filter: brightness(1.25); }
+.velvet-dots { display: flex; gap: 0.5rem; min-height: 14px; }
+.velvet-dots i { width: 14px; height: 14px; border: 2px solid var(--brass-300); border-radius: 50%; }
+.velvet-dots i.is-in { background: var(--brass-300); }
+.velvet-felt { grid-template-rows: auto 1fr auto; gap: 1rem; padding-top: 1.6rem; background: radial-gradient(circle at 50% 40%, #1b7a6a, #0b2f2b 80%); }
+.velvet-felt__rule { margin: 0; padding: 0.3rem 2rem; border-block: 2px solid rgba(255, 217, 138, 0.5); color: var(--brass-100); font: 400 1.35rem/1.4 var(--font-display); }
+.velvet-card { display: grid; place-items: center; padding: 1.2rem; border: 2px solid rgba(255, 217, 138, 0.45); border-radius: 24px; perspective: 900px; }
+.velvet-card .playing-card { --card-w: clamp(130px, 22vw, 180px); }
+.velvet-past { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.35rem; min-height: 34px; margin: 0; padding: 0; list-style: none; }
+.velvet-past li { display: grid; place-items: center; min-width: 32px; height: 34px; padding: 0 0.3rem; border-radius: 8px; background: rgba(0, 0, 0, 0.35); font-weight: 650; }
+.velvet-past li.is-win { background: var(--brass-300); color: #241018; }
+.velvet-calls { display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem; }
+.btn.velvet-call { display: grid; justify-items: center; gap: 0.1rem; padding-block: 0.7rem; }
+.velvet-call small { font-size: 0.9rem; font-weight: 500; }
+
+@container (max-width: 860px) {
+  .velvet-table { min-height: 0; padding: 3.4rem 0.8rem 0.8rem; }
+  .velvet-tower { width: min(74%, 300px); }
+  .velvet-bottle > span { height: 130px; }
+  .velvet-felt { grid-template-rows: none; gap: 0.6rem; padding-top: 0.8rem; }
+  .velvet-card { padding: 0.7rem; }
+  .velvet-card .playing-card { --card-w: 108px; }
+  .velvet-game .place-head p { display: none; }
+}
+@container (max-width: 640px) {
+  .velvet-hero { min-height: 300px; }
+  .velvet-hero > img { object-position: 82% 50%; }
+  .velvet-hero::before { background: linear-gradient(rgba(20, 6, 20, 0.62), rgba(20, 6, 20, 0.93)); }
+  .velvet-people { grid-template-columns: 1fr; }
+  .menu-btn.velvet-person { display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: 0 0.9rem; padding: 0.8rem; }
+  .velvet-person canvas { grid-row: 1 / 5; align-self: center; width: 92px; height: 92px; }
+  .velvet-bottle kbd { display: none; }
+  .velvet-bottle strong { font-size: 0.85rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .velvet-bottle { transition: none; }
+}

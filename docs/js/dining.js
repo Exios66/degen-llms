@@ -198,6 +198,8 @@ export function defaultDiningState(overrides = {}) {
     unlockedEggs: [...(overrides.unlockedEggs ?? [])],
     foodComaHallway: Boolean(overrides.foodComaHallway),
     buffetCompCredits: overrides.buffetCompCredits ?? 0,
+    // The casino day each daily offer was last used.
+    offerDays: { ...(overrides.offerDays ?? {}) },
   };
 }
 
@@ -212,6 +214,7 @@ export function ensureDining(session) {
   d.lifetimeDrinks = d.lifetimeDrinks ?? 0;
   d.foodComaHallway = Boolean(d.foodComaHallway);
   d.buffetCompCredits = d.buffetCompCredits ?? 0;
+  d.offerDays ??= {};
   return d;
 }
 
@@ -226,6 +229,7 @@ export function attachDiningToSession(session, data = {}) {
     unlockedEggs: raw.unlockedEggs ?? raw.unlocked_eggs ?? [],
     foodComaHallway: raw.foodComaHallway ?? raw.food_coma_hallway ?? false,
     buffetCompCredits: raw.buffetCompCredits ?? raw.buffet_comp_credits ?? 0,
+    offerDays: raw.offerDays ?? raw.offer_days ?? {},
   });
   return session.dining;
 }

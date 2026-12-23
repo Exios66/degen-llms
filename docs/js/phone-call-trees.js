@@ -16,7 +16,7 @@ export const CALL_TREES = {
     voice: {
       hello: {
         text: (ctx) => ctx.playHours >= 4
-          ? `Harvey Brief. ${ctx.playHours}h on property — billing in metaphors. Speak.`
+          ? `Harvey Brief. ${ctx.playHours}h on property, billing in metaphors. Speak.`
           : "Harvey Brief, Esq. Billable minute starting… now. What's the crisis?",
         choices: [
           { label: "The casino took my chips", next: "chips", rapport: 2 },
@@ -44,7 +44,7 @@ export const CALL_TREES = {
         ],
       },
       motion: {
-        text: "Motion to restore dignity — stamped emotionally, denied legally. Hang up before I bill again.",
+        text: "Motion to restore dignity, stamped emotionally, denied legally. Hang up before I bill again.",
         end: true,
       },
       betty_referral: {
@@ -70,11 +70,11 @@ export const CALL_TREES = {
         ],
       },
       comp_motion: {
-        text: "Motion to comp one (1) buffet dignity course — granted pending narrative approval.",
+        text: "Motion to comp one (1) buffet dignity course, granted pending narrative approval.",
         end: true,
       },
       courtroom: {
-        text: "Court convened telephonically. Text COURTROOM when we hang up — docket continues in SMS.",
+        text: "Court convened telephonically. Text COURTROOM when we hang up, docket continues in SMS.",
         choices: [
           { label: "I'll text you", next: "wrap", rapport: 2, end: true },
           { label: "Opening statement now", next: "opening", rapport: 4, requires: { minRapport: 25 } },
@@ -88,7 +88,7 @@ export const CALL_TREES = {
         ],
       },
       closing: {
-        text: "If the math is not kind, let the comps be generous. I rest — billable hours continue off-line.",
+        text: "If the math is not kind, let the comps be generous. I rest. Billable hours continue off-line.",
         end: true,
       },
       retainer: {
@@ -103,7 +103,7 @@ export const CALL_TREES = {
         end: true,
       },
       checkin: {
-        text: (ctx) => `Rapport ${ctx.rapport}/100. You're past stranger status — I object louder for friends.`,
+        text: (ctx) => `Rapport ${ctx.rapport}/100. You're past stranger status. I object louder for friends.`,
         choices: [
           { label: "Appreciate you", next: "wrap", rapport: 3, end: true },
           { label: "Any insider counsel?", next: "insider", rapport: 4, requires: { band: "insider" } },
@@ -151,7 +151,7 @@ export const CALL_TREES = {
         end: true,
       },
       tina: {
-        text: "Survey says… ALSO correct! She's always lost. Hang up and go find her — or don't.",
+        text: "Survey says… ALSO correct! She's always lost. Hang up and go find her, or don't.",
         end: true,
       },
       horse: {
@@ -183,7 +183,7 @@ export const CALL_TREES = {
       hi: {
         text: (ctx) => ctx.band.id === "regular" || ctx.band.id === "insider" || ctx.band.id === "confidant"
           ? "Regular! I remember regulars. Survey says… loyalty pays in charisma."
-          : "Hey hey! Keep climbing — Feud reruns don't pay rent.",
+          : "Hey hey! Keep climbing. Feud reruns don't pay rent.",
         end: true,
       },
       wrap: {
@@ -206,25 +206,25 @@ export const CALL_TREES = {
         ],
       },
       upgrade: {
-        text: "I've queued the upgrade with Carmen's desk — check Room on your phone if the keys shifted.",
+        text: "I've queued the upgrade with Carmen's desk, check Room on your phone if the keys shifted.",
         choices: [
           { label: "Thank you", next: "wrap", rapport: 2, end: true },
           { label: "Anything else I should know?", next: "tips", rapport: 3, requires: { minRapport: 20 } },
         ],
       },
       tips: {
-        text: "Hydrate. Tip with intention. Text COMPAINT — one P — if the narrative slips.",
+        text: "Hydrate. Tip with intention. Text COMPAINT (one P) if the narrative slips.",
         end: true,
       },
       upset: {
-        text: "I'm so sorry — on a scale of 1 to Steve Harvey, how loud was the incident?",
+        text: "I'm so sorry, on a scale of 1 to Steve Harvey, how loud was the incident?",
         choices: [
           { label: "Steve Harvey loud", next: "loud", rapport: 3, effect: { chips: 25, chipReason: "Host apology marker" } },
           { label: "Quietly devastated", next: "quiet", rapport: 2, effect: { chips: 15, chipReason: "Host soft apology" } },
         ],
       },
       loud: {
-        text: "Noted at maximum volume. Apology marker sent. Please don't yell at Carmen — she has elevators to fight.",
+        text: "Noted at maximum volume. Apology marker sent. Please don't yell at Carmen, she has elevators to fight.",
         end: true,
       },
       quiet: {
@@ -253,7 +253,7 @@ export const CALL_TREES = {
         end: true,
       },
       wellness: {
-        text: (ctx) => `You've been here ${ctx.playHours}h — narrative wellness check: hydrate, stretch, compliment Carmen.`,
+        text: (ctx) => `You've been here ${ctx.playHours}h, narrative wellness check: hydrate, stretch, compliment Carmen.`,
         end: true,
       },
       wrap: {
@@ -267,7 +267,7 @@ export const CALL_TREES = {
     voice: {
       hello: {
         text: (ctx) => ctx.band.id === "insider"
-          ? "Chip here — insider line. Pits are talking. What's the ask?"
+          ? "Chip here, insider line. Pits are talking. What's the ask?"
           : "Chip here. You rang the floor hotline. Talk fast.",
         choices: [
           { label: "Best table?", next: "best", rapport: 2 },
@@ -294,14 +294,14 @@ export const CALL_TREES = {
         end: true,
       },
       insider: {
-        text: "High-limit after 2am. Bring chips or confidence. Preferably both. Tina's lost near there — dodge.",
+        text: "High-limit after 2am. Bring chips or confidence. Preferably both. Tina's lost near there, dodge.",
         choices: [
           { label: "Copy that", next: "wrap", rapport: 2, end: true },
           { label: "Any other intel?", next: "more", rapport: 3, requires: { minRapport: 40 } },
         ],
       },
       more: {
-        text: "Betty pours heavy for regulars. Pete's 'locks' are entertainment. I rotate — save this number.",
+        text: "Betty pours heavy for regulars. Pete's 'locks' are entertainment. I rotate, save this number.",
         end: true,
       },
       pit: {
@@ -334,8 +334,8 @@ export const CALL_TREES = {
     voice: {
       hello: {
         text: (ctx) => ctx.band.id === "regular" || ctx.band.id === "insider" || ctx.band.id === "confidant"
-          ? "Betty's Bar — your usual judgmental glance is ready. Talk."
-          : "Betty's Bar — talk fast, I'm pouring.",
+          ? "Betty's Bar, your usual judgmental glance is ready. Talk."
+          : "Betty's Bar, talk fast, I'm pouring.",
         choices: [
           { label: "Strongest drink?", next: "strong", rapport: 2, egg: "betty_drink", effect: { drink: "welcome_cocktail" } },
           { label: "Gossip?", next: "gossip", rapport: 2 },
@@ -345,7 +345,7 @@ export const CALL_TREES = {
         ],
       },
       strong: {
-        text: "The 'Walk of Shame' — tastes like regret, looks like tourism. Pour logged. Anything else?",
+        text: "The Walk of Shame tastes like regret, looks like tourism. Pour logged. Anything else?",
         choices: [
           { label: "That's the one", next: "wrap", rapport: 1, end: true },
           { label: "Make it a double vibe", next: "double", rapport: 2, effect: { drink: "welcome_cocktail" } },
@@ -367,11 +367,11 @@ export const CALL_TREES = {
         end: true,
       },
       rough: {
-        text: "Sympathy pour incoming. First one's on sympathy. Second's on denial. Third — love-cutoff.",
+        text: "Sympathy pour incoming. First one's on sympathy. Second's on denial. Third: a loving cutoff.",
         end: true,
       },
       comp: {
-        text: (ctx) => `${ctx.tier.label} tier — Sapphire gets sympathy, Gold gets gin, Chairman gets no questions. Pour?`,
+        text: (ctx) => `${ctx.tier.label} tier. Sapphire gets sympathy, Gold gets gin, Chairman gets no questions. Pour?`,
         choices: [
           { label: "Yes please", next: "poured", rapport: 2, effect: { drink: "welcome_cocktail" } },
           { label: "Just checking", next: "wrap", rapport: 1, end: true },
@@ -382,7 +382,7 @@ export const CALL_TREES = {
         end: true,
       },
       offmenu: {
-        text: "Off-menu: 'The Chairman's Regret' — top shelf, no ice, knowing look included. You're welcome.",
+        text: "Off the menu: the Chairman's Regret. Top shelf, no ice, knowing look included. You're welcome.",
         end: true,
       },
       wrap: {
@@ -395,7 +395,7 @@ export const CALL_TREES = {
   pete_bookie: {
     voice: {
       hello: {
-        text: "Pete the Bookie. Speak fast — lines move when I breathe.",
+        text: "Pete the Bookie. Speak fast, lines move when I breathe.",
         choices: [
           { label: "Lock of the day?", next: "lock", rapport: 2, egg: "pete_call_lock" },
           { label: "Fix my parlay", next: "parlay", rapport: 1, effect: { chips: 15, chipReason: "Pete parlay sympathy" } },
@@ -411,7 +411,7 @@ export const CALL_TREES = {
         ],
       },
       sports: {
-        text: "Everything I say is entertainment, not financial advice. Or good advice. Hang up wiser — or not.",
+        text: "Everything I say is entertainment, not financial advice. Or good advice. Hang up wiser, or not.",
         end: true,
       },
       parlay: {
@@ -461,7 +461,7 @@ export const CALL_TREES = {
         ],
       },
       more_lost: {
-        text: "BESTIE same!! Text LOST after we hang up — I run a whole quest for this. We're professionals.",
+        text: "BESTIE same!! Text LOST after we hang up. I run a whole quest for this. We're professionals.",
         end: true,
       },
       friend: {
@@ -480,7 +480,7 @@ export const CALL_TREES = {
         end: true,
       },
       chip: {
-        text: "Chip is everywhere and nowhere. Like Wi-Fi. Or me. Try the pits — he narrates them.",
+        text: "Chip is everywhere and nowhere. Like Wi-Fi. Or me. Try the pits, he narrates them.",
         end: true,
       },
       wrap: {
@@ -502,7 +502,7 @@ export const CALL_TREES = {
         ],
       },
       longshot: {
-        text: "Gate 4 has 'attitude' — that's not a stat but it's a vibe. You buying vibes?",
+        text: "Gate 4 has 'attitude', that's not a stat but it's a vibe. You buying vibes?",
         choices: [
           { label: "Buying vibes", next: "wrap", rapport: 2, end: true },
           { label: "Need a real tip", next: "real", rapport: 2 },
@@ -515,7 +515,7 @@ export const CALL_TREES = {
       card: {
         text: (ctx) => ctx.playHours >= 3
           ? "Night card superstition peaks at 2am. You're late enough for magic."
-          : "Early card — optimism and bad math. Perfect.",
+          : "Early card, optimism and bad math. Perfect.",
         end: true,
       },
       mood: {
@@ -536,7 +536,7 @@ export const CALL_TREES = {
   meryl_screech: {
     voice: {
       hello: {
-        text: "Meryl Screech — method dealing. Curtain up. What's your scene?",
+        text: "Meryl Screech, method dealing. Curtain up. What's your scene?",
         choices: [
           { label: "Oscar tips?", next: "oscar", rapport: 2, egg: "meryl_call_oscar" },
           { label: "Shakespeare?", next: "shake", rapport: 3 },
@@ -556,13 +556,13 @@ export const CALL_TREES = {
         end: true,
       },
       shake: {
-        text: "To hit, or not to hit — whether 'tis nobler to split eights… Exit pursued by a pit boss.",
+        text: "To hit, or not to hit, whether 'tis nobler to split eights… Exit pursued by a pit boss.",
         end: true,
       },
       drama: {
         text: (ctx) => ctx.playHours >= 3
           ? "Act III energy. Standing room at my table."
-          : "Act I — establish character. Tip accordingly.",
+          : "Act I, establish character. Tip accordingly.",
         end: true,
       },
       method: {
@@ -579,7 +579,7 @@ export const CALL_TREES = {
   judi_bench: {
     voice: {
       hello: {
-        text: "Judi Bench. Hold'em pit. Speak with British restraint.",
+        text: "Judi Bench, Hold'em pit. Speak with British restraint.",
         choices: [
           { label: "River complaint", next: "river", rapport: 2 },
           { label: "Read my tell", next: "tell", rapport: 3, requires: { minRapport: 20 } },
@@ -607,7 +607,7 @@ export const CALL_TREES = {
         end: true,
       },
       bond: {
-        text: "License to call — not to chase. Text BOND TABLE when you want the full briefing.",
+        text: "License to call, not to chase. Text BOND TABLE when you want the full briefing.",
         end: true,
       },
       wrap: {
@@ -620,7 +620,7 @@ export const CALL_TREES = {
   jennifer_lawless: {
     voice: {
       hello: {
-        text: "Jennifer Lawless! Relatable dealer hotline — I didn't trip getting to the phone. How can I help?",
+        text: "Jennifer Lawless! Relatable dealer hotline. I didn't trip getting to the phone. How can I help?",
         choices: [
           { label: "Pep talk", next: "pep", rapport: 2 },
           { label: "Hot table?", next: "hot", rapport: 2 },
@@ -640,7 +640,7 @@ export const CALL_TREES = {
         end: true,
       },
       hot: {
-        text: "Meryl's dramatic, I'm surgical — pick your adventure. Both tables run when you're polite.",
+        text: "Meryl's dramatic, I'm surgical, pick your adventure. Both tables run when you're polite.",
         end: true,
       },
       trip: {
@@ -655,11 +655,11 @@ export const CALL_TREES = {
         end: true,
       },
       spiral: {
-        text: "Spiral acknowledged. Same. Text RELATABLE after we hang up — I run a whole check-in.",
+        text: "Spiral acknowledged. Same. Text RELATABLE after we hang up. I run a whole check-in.",
         end: true,
       },
       wrap: {
-        text: "Okay bye — watch the chairs. They're out to get us.",
+        text: "Okay bye, watch the chairs. They're out to get us.",
         end: true,
       },
     },
@@ -668,7 +668,7 @@ export const CALL_TREES = {
   sofia_volume: {
     voice: {
       hello: {
-        text: "¡SOFIA VOLUME! The wheel called — you answered! ¡Dale!",
+        text: "¡SOFIA VOLUME! The wheel called, you answered! ¡Dale!",
         choices: [
           { label: "Lucky number?", next: "number", rapport: 2, egg: "sofia_call_number" },
           { label: "More volume!", next: "volume", rapport: 3, egg: "sofia_call_volume" },
@@ -684,7 +684,7 @@ export const CALL_TREES = {
         ],
       },
       one: {
-        text: "Fine — SEVENTEEN. But if it misses, scream louder next time!",
+        text: "Fine. SEVENTEEN. But if it misses, scream louder next time!",
         end: true,
       },
       volume: {
@@ -699,7 +699,7 @@ export const CALL_TREES = {
         end: true,
       },
       tip: {
-        text: "Bet with your heart, lose with charisma! The house has math — you have STYLE!",
+        text: "Bet with your heart, lose with charisma! The house has math, you have STYLE!",
         end: true,
       },
       quiet: {
@@ -746,7 +746,7 @@ export const CALL_TREES = {
         end: true,
       },
       voice: {
-        text: "Flattery will get you everywhere except a better RTP. Still — thank you, honey.",
+        text: "Flattery will get you everywhere except a better RTP. Still, thank you, honey.",
         end: true,
       },
       wrap: {
@@ -775,7 +775,7 @@ export const CALL_TREES = {
         ],
       },
       deeper: {
-        text: "Precision. Poise. Patience. The trilogy. Ignore Steve's board — correlation is noise.",
+        text: "Precision. Poise. Patience. The trilogy. Ignore Steve's board, correlation is noise.",
         end: true,
       },
       poise: {
@@ -783,7 +783,7 @@ export const CALL_TREES = {
         end: true,
       },
       session: {
-        text: (ctx) => `${ctx.playHours}h on property — ${ctx.isDownBad ? "corrective phase advised" : "equilibrium holding"}.`,
+        text: (ctx) => `${ctx.playHours}h on property. ${ctx.isDownBad ? "corrective phase advised" : "equilibrium holding"}.`,
         end: true,
       },
       whisper: {
@@ -802,7 +802,7 @@ export const CALL_TREES = {
   clerk_carmen: {
     voice: {
       hello: {
-        text: "Front desk — Carmen. Your conf is in the system somewhere. What do you need?",
+        text: "Carmen, front desk. Your conf is in the system somewhere. What do you need?",
         choices: [
           { label: "Elevator gaslighting?", next: "elevator", rapport: 2 },
           { label: "Room status?", next: "room", rapport: 2 },
@@ -811,7 +811,7 @@ export const CALL_TREES = {
         ],
       },
       elevator: {
-        text: "Floor 14 is real. The elevator disagrees for sport. Stairs or charm — your call.",
+        text: "Floor 14 is real. The elevator disagrees for sport. Stairs or charm, your call.",
         choices: [
           { label: "I'll take stairs", next: "wrap", rapport: 1, end: true },
           { label: "Teach me charm", next: "charm", rapport: 3 },
@@ -823,7 +823,7 @@ export const CALL_TREES = {
       },
       room: {
         text: (ctx) => ["platinum", "noir", "chairman"].includes(ctx.tier.id)
-          ? `${ctx.tier.label} — I'll see what narrative upgrade Alexandra queued. Keys still with me.`
+          ? `${ctx.tier.label}. I'll see what narrative upgrade Alexandra queued. Keys still with me.`
           : "Reservation's in the system. Somewhere. Try spelling your name slower.",
         end: true,
       },
@@ -845,7 +845,7 @@ export const CALL_TREES = {
   lifeguard_lou: {
     voice: {
       hello: {
-        text: "Lifeguard Lou — Wave Pool. If you're calling from the water, hang up and swim.",
+        text: "Lifeguard Lou. Wave Pool. If you're calling from the water, hang up and swim.",
         choices: [
           { label: "Pool safe?", next: "safe", rapport: 2 },
           { label: "Wave tips?", next: "waves", rapport: 2 },
@@ -886,7 +886,7 @@ export const CALL_TREES = {
   shark_reef_guide: {
     voice: {
       hello: {
-        text: "Shark Reef after-hours… wait, no — daytime guide line. Tunnel's open. What's up?",
+        text: "Shark Reef after hours… wait, no, daytime guide line. Tunnel's open. What's up?",
         choices: [
           { label: "Any sharks active?", next: "sharks", rapport: 2 },
           { label: "Tunnel tips", next: "tunnel", rapport: 2 },
@@ -906,7 +906,7 @@ export const CALL_TREES = {
         end: true,
       },
       tunnel: {
-        text: "Walk slow. Look up. If Tina's in there, she's still lost — escort her out gently.",
+        text: "Walk slow. Look up. If Tina's in there, she's still lost, escort her out gently.",
         end: true,
       },
       wrong: {
@@ -927,7 +927,7 @@ export const CALL_TREES = {
   beach_dj: {
     voice: {
       hello: {
-        text: "Beach DJ — Mandalay Beach. If you can hear the drop, you're close enough.",
+        text: "Beach DJ. Mandalay Beach. If you can hear the drop, you're close enough.",
         choices: [
           { label: "What's playing?", next: "playing", rapport: 2 },
           { label: "Request a track?", next: "request", rapport: 2 },
@@ -943,7 +943,7 @@ export const CALL_TREES = {
         ],
       },
       casino: {
-        text: "Casino drop locked — metaphorical chips only. Don't throw real ones at the booth.",
+        text: "Casino drop locked, metaphorical chips only. Don't throw real ones at the booth.",
         end: true,
       },
       request: {
@@ -959,7 +959,7 @@ export const CALL_TREES = {
         end: true,
       },
       wrap: {
-        text: "DJ out — catch the next drop live.",
+        text: "DJ out, catch the next drop live.",
         end: true,
       },
     },
@@ -968,7 +968,7 @@ export const CALL_TREES = {
   rideshare_driver: {
     voice: {
       hello: {
-        text: "🚗 Uber / Lyft Strip desk — black car or pink pin. Where are we pin-dropping tonight?",
+        text: "Uber / Lyft Strip desk, black car or pink pin. Where are we pin-dropping tonight?",
         choices: [
           { label: "Need a Strip ride", next: "strip", rapport: 2 },
           { label: "What's the fare vibe?", next: "fare", rapport: 1 },
@@ -976,21 +976,21 @@ export const CALL_TREES = {
         ],
       },
       strip: {
-        text: "Luxor pyramid, Excalibur castle, Bellagio fountains, Circa neon — chips cover the hop. Open dispatch when you're ready.",
+        text: "Luxor pyramid, Excalibur castle, Bellagio fountains, Circa neon, chips cover the hop. Open dispatch when you're ready.",
         choices: [
           { label: "Open dispatch", next: "dispatch", rapport: 2, effect: { unlockRideshare: true, openStripDispatch: true } },
           { label: "Maybe later", next: "later", rapport: 1, effect: { unlockRideshare: true } },
         ],
       },
       fare: {
-        text: "Fares pull from your chip roll — same as the hotel limo desk. Return to Mandalay is complimentary. Dispatch unlocked.",
+        text: "Fares pull from your chip roll, same as the hotel limo desk. Return to Mandalay is complimentary. Dispatch unlocked.",
         choices: [
           { label: "Open dispatch", next: "dispatch", rapport: 2, effect: { unlockRideshare: true, openStripDispatch: true } },
           { label: "Got it", next: "later", rapport: 1, effect: { unlockRideshare: true } },
         ],
       },
       dispatch: {
-        text: "Driver assigned. Opening Strip ride dispatch on your casino terminal — pick Luxor, Excalibur, Bellagio, or Circa.",
+        text: "Driver assigned. Opening Strip ride dispatch on your casino terminal, pick Luxor, Excalibur, Bellagio, or Circa.",
         end: true,
       },
       later: {
@@ -1016,7 +1016,7 @@ export const FALLBACK_CALL_TREE = {
       end: true,
     },
     message: {
-      text: "Leave a text — calls cost extra personality. Desk out.",
+      text: "Leave a text, calls cost extra personality. Desk out.",
       end: true,
     },
   },

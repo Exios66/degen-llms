@@ -1,32 +1,35 @@
-/**
- * Suite balcony POV smoke-break minigame — session ledger + access gates.
- * Web overlay: BalconySmokeOverlay.js
- */
+/** Your balcony, high over the Strip: something to smoke, and a city to pick out light by light. */
 
 import { ensureHotel, getRoomType } from "./hotel.js";
-import { recordConsumption, getIntoxicationSummary } from "./intoxication-effects.js";
+import { recordConsumption } from "./intoxication-effects.js";
 import { canAccessHotelRoom } from "./world-cycle.js";
 
-/** Consumable recorded on each hit from the suite balcony. */
 export const BALCONY_JOINT_ID = "balcony_suite_joint";
 
+/** Every guest room has a balcony. */
 export const BALCONY_SMOKE_ROOM_TYPES = ["standard", "suite", "penthouse"];
 
-/** Every guest room at Mandalay Bay includes a balcony door. */
-export function roomHasBalcony(hotel) {
-  return BALCONY_SMOKE_ROOM_TYPES.includes(hotel?.roomType ?? "standard");
-}
-
+/** How many puffs before it burns down. */
 export const BALCONY_HIT_MAX = 5;
 
 export const BALCONY_VIBE_LINES = [
-  "Luxor’s beam cuts the haze. You own this altitude for one more inhale.",
-  "Traffic crawls like chips across a felt. You are above the action.",
-  "Neon blooms. The Strip performs for anyone with a key this high.",
-  "A warm wind lifts the ember. Somewhere below, someone loses a bet.",
-  "Bellagio’s fountains stutter in the distance. You don’t hurry for anyone.",
-  "The glass railing holds a reflection of a whale who finally sat still.",
-  "City lights smear into gold. High roller stillness. Perfect.",
+  "The beam from the pyramid goes straight up and does not come back.",
+  "Down there the traffic moves like chips across a felt.",
+  "Somebody on the boulevard is singing. They are nearly in tune.",
+  "A warm wind lifts the ember. Somewhere below, somebody loses a bet and laughs.",
+  "The fountains start again. You can just about hear the music.",
+  "Your own reflection in the glass looks very relaxed about all this.",
+  "The lights run together into one long gold smear. Perfect.",
+];
+
+/** What there is to pick out from the rail. `at` is where it stands in the picture, as shares of its size. */
+export const BALCONY_SIGHTS = [
+  { id: "pyramid", name: "The pyramid", at: [0.2, 0.6], text: "Forty thousand moths live in that beam, and every one of them thinks it is the headliner." },
+  { id: "wheel", name: "The big wheel", at: [0.79, 0.52], text: "One turn takes half an hour. Somebody up there is being proposed to. Somebody always is." },
+  { id: "tower", name: "The little Paris", at: [0.443, 0.5], text: "Half the size of the real one, and twice as many places to buy a hot dog." },
+  { id: "fountains", name: "The fountains", at: [0.52, 0.73], text: "A thousand jets, all in time. The hotel next door has a hose, and tries." },
+  { id: "sphere", name: "The great round thing", at: [0.65, 0.56], text: "Tonight it is an enormous eye. It blinks. You wave, to be polite." },
+  { id: "plane", name: "The last flight out", at: [0.3, 0.19], text: "Two hundred people going home with a story, and one of them with a stuffed shark." },
 ];
 
 export function defaultBalconySmokeState(overrides = {}) {
@@ -35,6 +38,7 @@ export function defaultBalconySmokeState(overrides = {}) {
     lifetimeHits: overrides.lifetimeHits ?? 0,
     lastVisitAt: overrides.lastVisitAt ?? null,
     eggs: [...(overrides.eggs ?? [])],
+    sights: [...(overrides.sights ?? [])],
   };
 }
 
@@ -47,9 +51,6 @@ export function ensureBalconySmoke(session) {
     if (session.balconySmoke[key] === undefined) {
       session.balconySmoke[key] = defaults[key];
     }
-  }
-  if (!Array.isArray(session.balconySmoke.eggs)) {
-    session.balconySmoke.eggs = [];
   }
   return session.balconySmoke;
 }
@@ -67,113 +68,59 @@ export function attachBalconySmokeToSession(session, data) {
 export function canEnterBalconySmoke(session) {
   const hotel = ensureHotel(session);
   if (!canAccessHotelRoom(session) || !hotel.reachedRoom) {
-    return { ok: false, message: "Reach your room door first — then the balcony is yours." };
+    return { ok: false, message: "Go up to your room first. The balcony is on the other side of the curtains." };
   }
-  if (!roomHasBalcony(hotel)) {
-    return {
-      ok: false,
-      message: "No balcony on this reservation — ask Carmen about an upgrade.",
-    };
-  }
-  const room = getRoomType(hotel);
-  return { ok: true, roomLabel: room.label };
+  return { ok: true, roomLabel: getRoomType(hotel).label };
 }
 
 export function startBalconyVisit(session) {
   const gate = canEnterBalconySmoke(session);
-  if (!gate.ok) return { ok: false, message: gate.message };
+  if (!gate.ok) return gate;
   const ledger = ensureBalconySmoke(session);
   ledger.visits += 1;
   ledger.lastVisitAt = Date.now();
-  return {
-    ok: true,
-    roomLabel: gate.roomLabel,
-    visits: ledger.visits,
-  };
-}
-
-/**
- * Take a hit — records intoxication and advances the sitting.
- * @returns {{ ok: boolean, message: string, hits: number, done: boolean, vibe: string, intoxLevel: number }}
- */
-export function takeBalconyHit(session, sitting) {
-  if (!sitting || sitting.closed) {
-    return { ok: false, message: "Step back onto the balcony first.", hits: 0, done: true, vibe: "", intoxLevel: 0 };
-  }
-  if (sitting.hits >= BALCONY_HIT_MAX) {
-    return {
-      ok: false,
-      message: "The joint is ash. Savor the view, then step inside.",
-      hits: sitting.hits,
-      done: true,
-      vibe: pickVibe(sitting),
-      intoxLevel: getIntoxicationSummary(session).level,
-    };
-  }
-
-  const r = recordConsumption(session, BALCONY_JOINT_ID, { source: "balcony_smoke" });
-  sitting.hits += 1;
-  const ledger = ensureBalconySmoke(session);
-  ledger.lifetimeHits += 1;
-
-  if (sitting.hits >= 3 && !ledger.eggs.includes("high_roller_haze")) {
-    ledger.eggs.push("high_roller_haze");
-  }
-
-  const vibe = pickVibe(sitting);
-  const summary = getIntoxicationSummary(session);
-  const done = sitting.hits >= BALCONY_HIT_MAX;
-  const message = r.ok
-    ? (done
-      ? `Final hit. ${vibe}`
-      : `Hit ${sitting.hits}/${BALCONY_HIT_MAX}. ${vibe}`)
-    : "The ember catches — atmosphere only, but the Strip still performs.";
-
-  return {
-    ok: true,
-    message,
-    hits: sitting.hits,
-    done,
-    vibe,
-    intoxLevel: summary.level,
-  };
+  return { ok: true, roomLabel: gate.roomLabel, visits: ledger.visits };
 }
 
 export function createBalconySitting(session) {
-  const hotel = ensureHotel(session);
-  return {
-    roomType: hotel.roomType,
-    roomNumber: hotel.roomNumber,
-    floor: hotel.floor,
-    hits: 0,
-    closed: false,
-    startedAt: Date.now(),
-  };
+  const { roomType, roomNumber, floor } = ensureHotel(session);
+  return { roomType, roomNumber, floor, hits: 0, closed: false };
+}
+
+/** Unlock something once. Returns its id the first time, and null after that. */
+function find(ledger, id) {
+  if (ledger.eggs.includes(id)) return null;
+  ledger.eggs.push(id);
+  return id;
+}
+
+/**
+ * Take a puff.
+ * @returns {{ ok: boolean, message: string, hits: number, done: boolean, egg?: string | null }}
+ */
+export function takeBalconyHit(session, sitting) {
+  if (!sitting || sitting.closed) return { ok: false, message: "Step out onto the balcony first.", hits: 0, done: true };
+  if (sitting.hits >= BALCONY_HIT_MAX) return { ok: false, message: "It has burned right down. Stay for the view.", hits: sitting.hits, done: true };
+  recordConsumption(session, BALCONY_JOINT_ID, { source: "balcony_smoke" });
+  sitting.hits += 1;
+  const ledger = ensureBalconySmoke(session);
+  ledger.lifetimeHits += 1;
+  const egg = sitting.hits >= 3 ? find(ledger, "high_roller_haze") : null;
+  const vibe = BALCONY_VIBE_LINES[(sitting.hits + sitting.roomNumber) % BALCONY_VIBE_LINES.length];
+  return { ok: true, message: vibe, hits: sitting.hits, done: sitting.hits >= BALCONY_HIT_MAX, egg };
+}
+
+/** Look at one of the sights. The first time you have seen all of them is remembered. */
+export function lookAtSight(session, sightId) {
+  const sight = BALCONY_SIGHTS.find((entry) => entry.id === sightId);
+  if (!sight) return { ok: false, message: "Only dark out there." };
+  const ledger = ensureBalconySmoke(session);
+  if (!ledger.sights.includes(sightId)) ledger.sights.push(sightId);
+  return { ok: true, message: sight.text, sight, seen: ledger.sights.length, egg: ledger.sights.length === BALCONY_SIGHTS.length ? find(ledger, "whole_strip") : null };
 }
 
 export function closeBalconySitting(session, sitting) {
-  if (!sitting || sitting.closed) {
-    return { ok: true, message: "Back inside. The carpet smells like victory and HVAC." };
-  }
-  sitting.closed = true;
-  const ledger = ensureBalconySmoke(session);
-  const hits = sitting.hits;
-  if (hits === 0) {
-    return { ok: true, message: "You watched the Strip without lighting up. Discipline — or just pacing yourself." };
-  }
-  if (hits >= BALCONY_HIT_MAX) {
-    return {
-      ok: true,
-      message: `Session complete — ${hits} hits from floor ${sitting.floor}. Lifetime balcony hits: ${ledger.lifetimeHits}.`,
-    };
-  }
-  return {
-    ok: true,
-    message: `You step inside after ${hits} hit(s). The Strip keeps glittering without you.`,
-  };
-}
-
-function pickVibe(sitting) {
-  const idx = (sitting.hits + (sitting.roomNumber % 7)) % BALCONY_VIBE_LINES.length;
-  return BALCONY_VIBE_LINES[idx];
+  if (sitting) sitting.closed = true;
+  if (!sitting?.hits) return { ok: true, message: "Back inside. The carpet is exactly as you left it." };
+  return { ok: true, message: `Back inside after ${sitting.hits} ${sitting.hits === 1 ? "puff" : "puffs"}. The Strip carries on without you.` };
 }

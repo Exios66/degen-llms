@@ -325,17 +325,20 @@ def cabana_today(session: PlayerSession) -> bool:
     return day is not None and day == _today(session)
 
 
-def book_cabana(session: PlayerSession) -> PoolResult:
+def book_cabana(session: PlayerSession, *, free: bool = False) -> PoolResult:
+    """``free`` when the club pays."""
     pc = ensure_pool_complex(session)
     visited = _visit_zone(session, "cabanas")
     if cabana_today(session):
         return _finish("Your cabana is ready, and it is yours all day.", visited)
-    cost = cabana_price(session)
-    if not session.wallet.debit(cost, "pool", "Cabana rental"):
+    cost = 0 if free else cabana_price(session)
+    if cost and not session.wallet.debit(cost, "pool", "Cabana rental"):
         return _short(session, "A cabana for the day", cost)
     pc.flags["cabana_booked"] = True
     pc.cabana_day = _today(session)
-    return _finish(f"The cabana is yours for the day. {fmt_chips(cost)} paid.", visited + _try_unlock_events(session))
+    paid = f"The cabana is yours for the day. {fmt_chips(cost)} paid."
+    message = paid if cost else "The cabana is yours for the day, with our compliments."
+    return _finish(message, visited + _try_unlock_events(session))
 
 
 CABANA_SERVICES = {

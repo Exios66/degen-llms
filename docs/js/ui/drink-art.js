@@ -59,7 +59,7 @@ export const DRINKS = {
   gc_bottle_dom: bottle("#20402c", "#e6d9a8", true),
   gc_bottle_cristal: bottle("#d9a944", "#fff4d0", true),
   gc_bottle_ace_of_spades: bottle("#e8b53e", "#2a1a10", true),
-  gc_bottle_louis_xiii: bottle("#a84a18", "#ffd98a", false),
+  gc_bottle_louis_xiii: { glass: "decanter", pour: [], look: [], garnish: [] },
   gc_bottle_rare_scotch: bottle("#8c4414", "#f3e6c8", false),
   aur_tower_pour: drink("wine", [["vermouth", 1]], ["#4a0818", "#a81c3c"]),
   aur_champagne: drink("flute", [["champagne", 1]], ["#eec45c", "#fbeeb4"], { fizz: true }),
@@ -185,6 +185,7 @@ const SPECIAL = {
         + path("M44 158H156L144 232Q100 244 56 232Z", "#c4ccd6") + path("M44 158H156L152 180H48Z", "#e9eef4") + times(6, (i) => rect(54 + i * 16, 146 + (i % 2) * 5, 17, 16, "#eefaff", 4, `opacity=".9" transform="rotate(${i * 23} ${62 + i * 16} 154)"`)) + line("M62 176L70 226", "#fff", 5, 'opacity=".6"')
       : rect(86, 40, 28, 26, "#e2ac4a", 6) + path("M90 64H110V98Q150 108 150 150V214Q150 230 134 230H66Q50 230 50 214V150Q50 108 90 98Z", tone) + path("M90 64H110V98Q150 108 150 150V214Q150 230 134 230H66Q50 230 50 214V150Q50 108 90 98Z", "none", 'stroke="#fff" stroke-width="3" opacity=".35"') + rect(66, 146, 68, 48, label, 5) + line("M76 160H124M82 172H118M88 183H112", "#7a4a20", 3) + times(5, (i) => circle(56 + i * 22, 122, 5, "#fff", 'opacity=".3"')) + line("M60 144V212", "#fff", 5, 'opacity=".4"') };
   },
+  decanter: () => ({ defs: fade("dk-cognac", "#e08a2a", "#8a2e10"), art: times(6, (i) => circle(100 + Math.cos(i * 1.047) * 76, 156 + Math.sin(i * 1.047) * 70, 8, "#fff", 'opacity=".45"')) + path("M88 90H112V100Q168 108 168 158Q168 226 100 226Q32 226 32 158Q32 108 88 100Z", "#fff", 'opacity=".22"') + path("M42 142Q40 216 100 216Q160 216 158 142Z", "url(#dk-cognac)") + path("M88 90H112V100Q168 108 168 158Q168 226 100 226Q32 226 32 158Q32 108 88 100Z", "none", 'stroke="#fff" stroke-width="3" opacity=".7"') + rect(84, 78, 32, 12, "#e2ac4a", 4) + path("M100 24L112 40L128 38L118 52L124 68L100 78L76 68L82 52L72 38L88 40Z", "#eaf6ff", 'opacity=".9"') + path("M100 34V74M84 46L116 62M116 46L84 62", "none", 'stroke="#9ab6cc" stroke-width="2"') + circle(100, 168, 24, "#e2ac4a") + path("M100 150Q112 162 104 176L108 184H92L96 176Q88 162 100 150Z", "#7a3410") + line("M50 150Q50 186 66 202", "#fff", 5, 'opacity=".5"') }),
   chocolate: () => ({ defs: fade("dk-choc", "#7a4424", "#3e1c0e"), art: path("M34 176L100 138L166 176L100 218Z", "#15101a") + path("M34 176L100 138L166 176L100 218Z", "none", 'stroke="#e2ac4a" stroke-width="2"') + path("M66 158L100 138L134 158V176L100 198L66 176Z", "url(#dk-choc)") + path("M66 158L100 138L134 158L100 178Z", "#8e5430") + line("M83 148L117 168M117 148L83 168", "#5a2c14", 3) + path("M92 150q8 -12 18 0q-8 10 -18 0Z", "#e2ac4a") }),
 };
 

@@ -374,7 +374,7 @@ export function buildHotelRenderers(ctx) {
         { label: "Room service", x: 60.5, y: 92, run: () => pushView("hotel-room-service") },
         { label: "Phone", x: 21, y: 74, run: () => pushView("hotel-room-phone") },
         { label: "Around the room", x: 39, y: 78, run: () => pushView("hotel-room-decisions") },
-        { label: "Your things", x: 8, y: 26, run: () => pushView("mall-bag") },
+        { label: "Your things", x: 10, y: 26, run: () => pushView("mall-bag") },
       ],
     });
   }

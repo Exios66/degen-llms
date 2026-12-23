@@ -353,17 +353,18 @@ export function cabanaToday(session) {
 }
 
 /** @returns {PoolResult} */
-export function bookCabana(session) {
+/** @param {{ free?: boolean }} [opts] free when the club pays */
+export function bookCabana(session, { free = false } = {}) {
   const pc = ensurePoolComplex(session);
   const visited = visitZone(session, "cabanas");
   if (cabanaToday(session)) return finishResult(session, "Your cabana is ready, and it is yours all day.", visited);
-  const cost = cabanaPrice(session);
-  if (!session.wallet.debit(cost, "pool", "Cabana rental")) {
+  const cost = free ? 0 : cabanaPrice(session);
+  if (cost && !session.wallet.debit(cost, "pool", "Cabana rental")) {
     return { ok: false, message: `A cabana is ${fmtChips(cost)} for the day. You have ${fmtChips(session.wallet.balance)}.` };
   }
   pc.flags.cabana_booked = true;
   pc.cabanaDay = getWorldCycleState(session).dayIndex;
-  return finishResult(session, `The cabana is yours for the day. ${fmtChips(cost)} paid.`, [...visited, ...tryUnlockEvents(session)]);
+  return finishResult(session, cost ? `The cabana is yours for the day. ${fmtChips(cost)} paid.` : "The cabana is yours for the day, with our compliments.", [...visited, ...tryUnlockEvents(session)]);
 }
 
 export const CABANA_SERVICES = {

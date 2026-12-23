@@ -373,7 +373,7 @@ export function answerBottleMemory(session, guess) {
   session.recordResult("gentlemans_club", payout - anteFor("bottle_memory"));
   return {
     ok: true, correct, done: true, payout, egg, sequence,
-    message: correct ? `Every bottle. There is $${payout} under the last cork.` : `It was ${sequence.join(", ")}.${payout ? ` You keep $${payout} for the rounds you finished.` : ""}`,
+    message: correct ? `There is $${payout} under the last cork.` : `It was ${sequence.join(", ")}.${payout ? ` You keep $${payout} for the rounds you finished.` : ""}`,
   };
 }
 

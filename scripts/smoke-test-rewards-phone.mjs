@@ -106,7 +106,7 @@ function makeSession(overrides = {}) {
   check(result.ok, "buffet-comp food order succeeds");
   check(session.wallet.balance === bal, "buffet credit skips wallet debit");
   check(dining.buffetCompCredits === 0, "buffet credit consumed");
-  check(String(result.message).toLowerCase().includes("buffet"), "order message mentions buffet");
+  check(String(result.message).toLowerCase().includes("dining credit covers it"), "the order says the dining credit paid");
 }
 
 // ── Call multi-turn + fallback script resolves ─────────────────────────────

@@ -94,7 +94,7 @@ export function buildGentlemansClubRenderers(ctx) {
         ]),
       ]),
       chipLine(),
-      el("ul", { className: "bar-list menu-list" }, [
+      el("ul", { className: "bar-list velvet-floor menu-list" }, [
         door(1, { name: "Make it rain", text: "Tip the band, the bar and the coat check, all at once.", note: `From ${fmtChips(RAIN_TIERS[0].amount)}`, art: velvetScene("rain"), run: () => pushView("gentlemans-club-rain") }),
         door(2, { name: "Talk to someone", text: "Four people run this room. Each knows something.", note: met ? `Met ${met} of ${CLUB_ENCOUNTERS.length}` : "Nobody has met you yet", art: velvetScene("people"), run: () => pushView("gentlemans-club-encounters") }),
         door(3, { name: "The Ledger Bar", text: "The deepest shelf in the building. Blair does the climbing.", note: `${CLUB_BAR.length} drinks, from ${fmtChips(CLUB_BAR[0].price)}`, art: barBack("velvet_ledger") + barCounter("velvet_ledger"), run: openBar }),
@@ -113,9 +113,10 @@ export function buildGentlemansClubRenderers(ctx) {
     const line = act.lines[state.line % act.lines.length];
     const last = (state.line + 1) % act.lines.length === 0;
     return screen(act.name, `${act.kind}, tonight at ${CLUB_NAME}.`, [
-      el("figure", { className: "velvet-photo", innerHTML: stageScene(act.id) }),
-      el("p", { className: "velvet-line", role: "status", textContent: line }),
-      choices([{ label: last ? "Applaud, and stay for the second set" : "Stay for the next one", run: () => { state.line += 1; sfx(last ? "win" : "click"); render(); } }], toClub),
+      stageAndSide([el("figure", { className: "velvet-photo", innerHTML: stageScene(act.id) })], [
+        el("p", { className: "velvet-line", role: "status", textContent: line }),
+        choices([{ label: last ? "Applaud, and stay for the second set" : "Stay for the next one", run: () => { state.line += 1; sfx(last ? "win" : "click"); render(); } }], toClub),
+      ]),
     ]);
   }
 
@@ -212,7 +213,7 @@ export function buildGentlemansClubRenderers(ctx) {
   function renderGames() {
     const art = { tip_cascade: velvetScene("games"), bottle_memory: barBack("velvet_ledger") + barCounter("velvet_ledger"), felt_flip: velvetScene("people") };
     return screen("Games at the club", "Small tables, quiet stakes.", [
-      el("ul", { className: "bar-list menu-list" }, CLUB_MINIGAMES.map((game, i) => door(i + 1, { name: game.name, text: game.blurb, note: `${fmtChips(game.ante)} to play`, art: art[game.id], run: () => pushView("gentlemans-club-minigame", { gameId: game.id }) }))),
+      el("ul", { className: "bar-list velvet-tables menu-list" }, CLUB_MINIGAMES.map((game, i) => door(i + 1, { name: game.name, text: game.blurb, note: `${fmtChips(game.ante)} to play`, art: art[game.id], run: () => pushView("gentlemans-club-minigame", { gameId: game.id }) }))),
       choices([], toClub),
     ]);
   }

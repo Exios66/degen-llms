@@ -225,6 +225,7 @@ export function feltFlip(ctx) {
       if (past.children.length > 10) past.lastChild.remove();
       root.paid(res);
       bets.forEach((node) => { node.disabled = false; });
+      if (root.isConnected && document.activeElement === document.body) bets[call === "high" ? 0 : 1].focus({ preventScroll: true });
     }, pace(650));
   }
   const root = frame(ctx, {

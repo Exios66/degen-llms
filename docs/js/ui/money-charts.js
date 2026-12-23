@@ -113,7 +113,7 @@ export function resultBars(rows, { title }) {
   return el("figure", { className: "results" }, [
     el("figcaption", {}, [
       el("strong", { textContent: title }),
-      el("span", { className: "results__key" }, [el("i", { className: "is-up" }), "Ahead", el("i", { className: "is-down" }), "Behind", el("i", { className: "is-mark" }), "What the odds predict"]),
+      el("span", { className: "results__key" }, [["is-up", "Ahead"], ["is-down", "Behind"], ["is-mark", "What the odds predict"]].map(([className, label]) => el("span", {}, [el("i", { className }), label]))),
     ]),
     el("ul", {}, rows.map((row) => el("li", { title: row.expected == null ? "" : `The odds predict ${signed(Math.round(row.expected))}` }, [
       el("span", { className: "results__name" }, [el("strong", { textContent: row.name }), el("small", { textContent: row.note })]),

@@ -397,7 +397,7 @@ def answer_bottle_memory(session, guess: list[str]) -> dict[str, Any]:
         session.wallet.credit(payout, "gentlemans_club", "Bottle Memory")
     session.record_result("gentlemans_club", payout - _ante("bottle_memory"))
     if correct:
-        message = f"Every bottle. There is ${payout} under the last cork."
+        message = f"There is ${payout} under the last cork."
     else:
         message = f"It was {', '.join(sequence)}." + (f" You keep ${payout} for the rounds you finished." if payout else "")
     return {"ok": True, "correct": correct, "done": True, "payout": payout, "egg": egg, "message": message}

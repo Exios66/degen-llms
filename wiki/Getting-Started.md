@@ -1,6 +1,6 @@
 # Getting Started
 
-![The title screen, with the Strip behind the name of the resort](https://raw.githubusercontent.com/Exios66/degen-llms/main/docs/assets/screenshots/title.jpg)
+![The title screen, with the resort at dusk behind its name](https://raw.githubusercontent.com/Exios66/degen-llms/main/docs/assets/screenshots/title.jpg)
 
 ## Play in the browser
 

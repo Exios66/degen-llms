@@ -2,7 +2,7 @@
 
 The **Slot Machines** floor has classic three-reel machines, video slots with bonus rounds, and progressive jackpots that grow with every spin. There are **37 machines**: 14 on the main floor, 3 in the High Limit Salon, and 20 at the other Strip resorts.
 
-![A slot machine up close, with three reels, the bet controls and the jackpot above](assets/screenshots/slots.jpg)
+![A slot machine up close, with three reels, the bet controls and the payouts beside it](assets/screenshots/slots.jpg)
 
 ## Stake tiers
 

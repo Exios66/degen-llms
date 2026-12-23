@@ -16,7 +16,7 @@ _Unofficial fan-made parody; not affiliated with or endorsed by MGM Resorts or a
 
 The casino and the walk share your saves and your chips. There is nothing to install and no account to make.
 
-![A guest on the casino carpet in the resort walk, between slot machines and card tables](https://raw.githubusercontent.com/Exios66/degen-llms/main/docs/assets/screenshots/walk-casino.jpg)
+![A guest on the casino floor in the resort walk, with poker and roulette tables ahead](https://raw.githubusercontent.com/Exios66/degen-llms/main/docs/assets/screenshots/walk-casino.jpg)
 
 See more in the [[Screenshots-Gallery]].
 

@@ -47,7 +47,11 @@ A parlay multiplies the edge as well as the prize. These figures come from the *
 
 ## Watching
 
+![A football game in the 3D stadium just after a touchdown, with confetti, the score and the running chance of winning](https://raw.githubusercontent.com/Exios66/degen-llms/main/docs/assets/screenshots/stadium.jpg)
+
 **Watch** plays any event live, with a scoreboard, play-by-play, a running chance of winning, and the bets you have riding on it. You can cash out a single bet at any point for its fair value less 5%. The result is decided and saved before the first play is shown, so closing the tab cannot change it or lose your winnings.
+
+The seven team, racket and golf sports are played in 3D: a football field, a basketball court, an ice rink, a soccer pitch, a tennis court, a ballpark and a green, each with a crowd. At normal speed, a big score in football, hockey, soccer or baseball gets a close shot of the scorer and a slow replay.
 
 **Settle everything now**, under **Your tickets**, plays every open ticket at once.
 

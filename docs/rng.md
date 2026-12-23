@@ -2,7 +2,7 @@
 
 Every card, spin, roll and race in The Mandalay Bay is drawn by a secure random generator, and every game tells you what it costs to play. This page explains both, and how to check them yourself.
 
-![An odds card, listing each bet with what it pays, how often it wins and the house edge](assets/screenshots/odds.jpg)
+![The odds room, with a bar for each game showing the share of every bet the house keeps](assets/screenshots/odds.jpg)
 
 _Unofficial fan-made parody; not affiliated with or endorsed by MGM Resorts or any other brand named. For adults 18 and over. All chips are play money._
 

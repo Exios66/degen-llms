@@ -6,7 +6,7 @@ _Unofficial fan-made parody; not affiliated with or endorsed by MGM Resorts or a
 
 ## Arriving
 
-![The title screen, with the Strip at sunset behind the name of the resort](https://raw.githubusercontent.com/Exios66/degen-llms/main/docs/assets/screenshots/title.jpg)
+![The title screen, with the resort at dusk behind its name](https://raw.githubusercontent.com/Exios66/degen-llms/main/docs/assets/screenshots/title.jpg)
 
 The title screen. The Strip behind it is a live 3D scene. See [[Getting-Started]].
 
@@ -16,11 +16,11 @@ The casino lobby. Pick a floor with a click, a tap or a number key. See [[Player
 
 ## The resort walk
 
-![A guest on the casino carpet between slot machines and card tables](https://raw.githubusercontent.com/Exios66/degen-llms/main/docs/assets/screenshots/walk-casino.jpg)
+![A guest on the casino floor, with poker and roulette tables ahead](https://raw.githubusercontent.com/Exios66/degen-llms/main/docs/assets/screenshots/walk-casino.jpg)
 
 The main casino floor, on foot. See [[Resort-Walk]].
 
-![Mandalay Beach, with the wave pool, palms, loungers and guests](https://raw.githubusercontent.com/Exios66/degen-llms/main/docs/assets/screenshots/walk-beach.jpg)
+![Mandalay Beach at dusk, with the wave pool, umbrellas, loungers and guests](https://raw.githubusercontent.com/Exios66/degen-llms/main/docs/assets/screenshots/walk-beach.jpg)
 
 Mandalay Beach. See [[Pool-Complex]].
 
@@ -34,7 +34,7 @@ Making a guest. Each guest type has its own perk.
 
 ## Games
 
-![A blackjack hand on green felt, with the dealer, cards and chip stacks](https://raw.githubusercontent.com/Exios66/degen-llms/main/docs/assets/screenshots/blackjack.jpg)
+![A blackjack hand on green felt, with the dealer, cards and a bet](https://raw.githubusercontent.com/Exios66/degen-llms/main/docs/assets/screenshots/blackjack.jpg)
 
 [[Blackjack]], with side bets and optional hints.
 
@@ -54,7 +54,11 @@ One of the 37 [[Slot-Machines]].
 
 The sports book. See [[Sports-Book-and-Prediction-Markets]].
 
-![Horses and jockeys running down the straight in front of the grandstand](https://raw.githubusercontent.com/Exios66/degen-llms/main/docs/assets/screenshots/racing.jpg)
+![A football game in the 3D stadium just after a touchdown, with confetti, the score and the running chance of winning](https://raw.githubusercontent.com/Exios66/degen-llms/main/docs/assets/screenshots/stadium.jpg)
+
+Watching a game from the sports book.
+
+![Horses and jockeys on the dirt track, with the running order and the distance to go](https://raw.githubusercontent.com/Exios66/degen-llms/main/docs/assets/screenshots/racing.jpg)
 
 Race day. See [[Racing-and-Equestrian]].
 
@@ -64,7 +68,7 @@ The [[Trading-Floor]].
 
 ## The resort
 
-![The hotel front desk, with a clerk and room choices](https://raw.githubusercontent.com/Exios66/degen-llms/main/docs/assets/screenshots/hotel.jpg)
+![The hotel page, with your room key, tonight's bill and picture cards for the front desk, spa and pool](https://raw.githubusercontent.com/Exios66/degen-llms/main/docs/assets/screenshots/hotel.jpg)
 
 Checking in. See [[Resort-Hotel]].
 

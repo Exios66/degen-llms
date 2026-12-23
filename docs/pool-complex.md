@@ -2,7 +2,7 @@
 
 Eleven acres of sand and warm water behind the casino. There are six places to go, three ways to win a few chips, and eight stories to find.
 
-![Mandalay Beach in the resort walk, with the wave pool, loungers and palms](assets/screenshots/walk-beach.jpg)
+![Mandalay Beach in the resort walk at dusk, with the wave pool, loungers and umbrellas](assets/screenshots/walk-beach.jpg)
 
 ## How to get there
 

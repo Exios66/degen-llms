@@ -17,7 +17,7 @@ Every room, person, card, chip and sound is made in code. The games run on teste
 <sub>The repository is named `degen-llms`; the project is a game and contains no LLM or AI code.</sub>
 
 <p align="center">
-  <img src="docs/assets/screenshots/title.jpg" width="100%" alt="The casino's title screen: the resort seen from the Strip at blue hour, with the name The Mandalay Bay over it">
+  <img src="docs/assets/screenshots/title.jpg" width="100%" alt="The casino's title screen: the gold resort seen from the Strip at dusk, with the name The Mandalay Bay over it">
 </p>
 
 ## Play it
@@ -36,11 +36,11 @@ It is all play money. Chips cannot be bought, sold or cashed out.
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/assets/screenshots/walk-casino.jpg" alt="The resort walk: a guest stands on the main casino floor in 3D among gaming tables, slot machines and other guests"></td>
-    <td width="50%"><img src="docs/assets/screenshots/walk-beach.jpg" alt="The resort walk: Mandalay Beach in 3D, with the pool, sand and palms"></td>
+    <td width="50%"><img src="docs/assets/screenshots/walk-casino.jpg" alt="The resort walk: a guest in a tuxedo stands on the main casino floor in 3D, below the poker and roulette tables"></td>
+    <td width="50%"><img src="docs/assets/screenshots/walk-beach.jpg" alt="The resort walk: Mandalay Beach in 3D at dusk, with the wave pool, umbrellas and a volleyball net"></td>
   </tr>
   <tr>
-    <td><img src="docs/assets/screenshots/lobby.jpg" alt="The casino lobby: illustrated cards for each floor of the casino, with the player's chips at the top of the screen"></td>
+    <td><img src="docs/assets/screenshots/lobby.jpg" alt="The casino lobby: a picture card for each floor of the casino, with the player's chips at the top of the screen"></td>
     <td><img src="docs/assets/screenshots/blackjack.jpg" alt="A blackjack hand on green felt in the casino, with cards, chips and the buttons for each decision"></td>
   </tr>
   <tr>
@@ -48,7 +48,7 @@ It is all play money. Chips cannot be bought, sold or cashed out.
     <td><img src="docs/assets/screenshots/craps.jpg" alt="Craps in the casino: the dice and the full betting layout"></td>
   </tr>
   <tr>
-    <td><img src="docs/assets/screenshots/odds.jpg" alt="The odds room: the house edge of each game, and a chart of how a night's bankroll could go"></td>
+    <td><img src="docs/assets/screenshots/odds.jpg" alt="The odds room: a bar for each game showing the share of every bet the casino keeps"></td>
     <td><img src="docs/assets/screenshots/racing.jpg" alt="Horse racing in the casino: the field on the track during a race"></td>
   </tr>
 </table>
@@ -63,7 +63,7 @@ It is all play money. Chips cannot be bought, sold or cashed out.
   </tr>
   <tr>
     <td><img src="docs/assets/screenshots/trading.jpg" alt="The trading floor: a live price chart beside the ticket for a trade"></td>
-    <td><img src="docs/assets/screenshots/hotel.jpg" alt="The hotel in the casino, where you check in, see your room and pay the bill"></td>
+    <td><img src="docs/assets/screenshots/hotel.jpg" alt="The hotel page in the casino: your room key, tonight's bill, and picture cards for the front desk, spa, pool and more"></td>
   </tr>
   <tr>
     <td><img src="docs/assets/screenshots/walk-dialogue.jpg" alt="The resort walk: a conversation with someone in the resort, with replies to choose from"></td>

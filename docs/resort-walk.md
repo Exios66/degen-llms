@@ -11,7 +11,7 @@ Walk through **The Mandalay Bay** in 3D. Cross the casino floor, ride up to your
 
 _Unofficial fan-made parody; not affiliated with or endorsed by MGM Resorts or any other brand named. For adults 18 and over. All chips are play money._
 
-![A guest standing on the casino carpet between lit slot machines and card tables, seen from above and behind](assets/screenshots/walk-casino.jpg)
+![A guest standing in the casino at the edge of the carpet, with poker and roulette tables ahead, seen from above](assets/screenshots/walk-casino.jpg)
 
 ## What it is
 
@@ -78,7 +78,7 @@ The perk belongs to the save, so it works in the casino too.
 | Attractions | Shark Reef Tunnel, Shark Reef Exhibit Hall, House of Blues and its green room, the ULTRA Arena Concourse |
 | Back of house | The staff corridor |
 
-![Mandalay Beach, with the wave pool, palms, loungers and guests on the sand](assets/screenshots/walk-beach.jpg)
+![Mandalay Beach at dusk, with the wave pool, umbrellas, loungers and guests playing volleyball](assets/screenshots/walk-beach.jpg)
 
 The **resort map** (M) shows every room and how they connect. You can travel straight to any room you have already visited, as long as its door would let you in.
 

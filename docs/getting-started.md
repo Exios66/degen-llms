@@ -1,6 +1,6 @@
 # Getting Started
 
-![The title screen, with the Strip behind the name of the resort](assets/screenshots/title.jpg)
+![The title screen, with the resort at dusk behind its name](assets/screenshots/title.jpg)
 
 ## Play in the browser
 

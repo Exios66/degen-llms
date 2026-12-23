@@ -15,12 +15,16 @@ Covers confirmed defects (the terminal cases are listed at the bottom):
     betting prompt had no Leave button; there was no in-app guide or project
     credits; and 404.html lost its styles under nested URLs. The parody
     disclaimer must stay legible (AA contrast, 12px on phones) and the active
-    game tab's underline must not run under the separator before it.
+    game tab's underline must not run under the separator before it;
+  * a guest's chips must cross between the casino and the walk in one tab,
+    while a plain guest link always starts fresh; and a hand, throw or spin cut
+    off by a reload must be explained, with its amount, on the next visit.
 
 Run with: python3 scripts/test-web-interaction-gaps.py
 """
 from __future__ import annotations
 
+import re
 import sys
 from pathlib import Path
 
@@ -273,6 +277,128 @@ def main() -> int:
         text = boot("guest=1&view=no-such-floor")
         step("unknown-view-wrong-floor", "Wrong floor" in text and "no-such-floor" in text,
              f"text={text[:120]!r}", errors)
+        context.close()
+
+        # ── A guest visit crosses between the casino and the walk ────────────
+        context, page, errors = new_page()
+        balance = "() => window.__rpg.session.wallet.balance"
+
+        def floor_chips() -> str:
+            page.wait_for_function("window.__casinoReady === true", timeout=20000)
+            return page.locator(".chip-line").first.inner_text()
+
+        def walk_ready() -> None:
+            page.wait_for_function("window.__rpg?.scene?.player", timeout=30000)
+            page.wait_for_timeout(300)
+            page.evaluate("() => { const d = window.__rpg.dialogue; if (d.isActive()) d.close(); }")
+
+        page.goto(f"{base}/index.html?guest=1&chips=5000&view=roulette", wait_until="load")
+        floor_chips()
+        page.locator('[data-spot="red"]').click()
+        page.locator(".wd-go").click()
+        page.locator(".roulette:not(.is-spinning) .wd-readout", has_text="over 1 spin").wait_for(timeout=20000)
+        after_spin = floor_chips()
+        page.locator(".hud__brand").click()
+        page.locator("#app a.btn:has-text('Walk the resort in 3D')").click()
+        page.wait_for_url("**/rpg/**")
+        page.locator("button:has-text('Choose a look')").click(timeout=20000)
+        page.locator(".character-creator__archetype[data-archetype='weekend_warrior']").click(timeout=15000)
+        page.locator(".character-creator__confirm").click()
+        walk_ready()
+        carried = f"Floor chips: ${page.evaluate(balance):,}"
+        step("guest-carries-into-walk", carried == after_spin and after_spin != "Floor chips: $5,000",
+             f"casino={after_spin!r} walk={carried!r}", errors)
+
+        page.evaluate("() => window.__rpg.session.wallet.debit(137, 'bar', 'A round for the band')")
+        spent = page.evaluate(balance)
+        page.evaluate("() => window.__rpg.menu.open('exit')")
+        page.locator("#menu-overlay button:has-text('Go to the casino lobby')").click()
+        page.wait_for_url("**/index.html?guest=1&carry=1")
+        back = floor_chips()
+        step("guest-carries-back", back == f"Floor chips: ${spent:,}", f"walk={spent} casino={back!r}", errors)
+
+        page.goto(f"{base}/index.html?guest=1", wait_until="load")
+        fresh = floor_chips()
+        step("guest-link-starts-fresh", fresh == "Floor chips: $1,000", f"chip line={fresh!r}", errors)
+        page.evaluate("async () => { const c = await import('./js/core.js'); c.keepGuestVisit(c.createGuestSession({ chips: 4321 })); }")
+        page.goto(f"{base}/rpg/index.html?guest=1&archetype=weekend_warrior", wait_until="load")
+        walk_ready()
+        chips = page.evaluate(balance)
+        step("guest-walk-link-starts-fresh", chips != 4321, f"chips={chips}", errors)
+        context.close()
+
+        # ── A reload in the middle of a bet is explained on the next visit ───
+        context, page, errors = new_page()
+        page.goto(f"{base}/index.html", wait_until="load")
+        page.evaluate("async () => { (await import('./js/core.js')).createSlot(3, { playerName: 'Reload', chips: 5000 }); }")
+        page.goto(f"{base}/rpg/index.html?slot=3&skipIntro=1", wait_until="load")
+        page.locator("button:has-text('Choose a look')").click(timeout=20000)
+        page.locator(".character-creator__archetype[data-archetype='weekend_warrior']").click()
+        page.locator(".character-creator__confirm").click()
+        walk_ready()
+        def dollars(text: str) -> int:
+            return int(re.sub(r"\D", "", text))
+
+        at_the_table = {"chips": 0}
+
+        def open_table(view: str) -> None:
+            page.goto(f"{base}/index.html?slot=3&view={view}", wait_until="load")
+            at_the_table["chips"] = dollars(floor_chips())
+
+        def cut_off_hand() -> None:
+            """Deal until the guest has a decision to make, and stop there."""
+            for _ in range(20):
+                open_table("blackjack-menu")
+                page.get_by_role("button", name="Quick hand").first.click()
+                page.get_by_role("button", name="Deal", exact=True).click()
+                turn = page.locator('button[aria-label="Stand (S)"]:enabled')
+                turn.or_(page.get_by_role("button", name="Deal", exact=True)).or_(page.get_by_role("button", name="Decline", exact=True)).first.wait_for(timeout=20000)
+                if turn.count():
+                    return
+            raise AssertionError("no playable blackjack hand in twenty deals")
+
+        def cut_off_poker() -> None:
+            open_table("holdem-menu")
+            page.get_by_role("button", name="Sit down").first.click()
+            page.locator(".hd-moves button:enabled").first.wait_for(timeout=20000)
+
+        def cut_off_throw() -> None:
+            open_table("craps")
+            page.locator('[data-spot="field"]').click()
+            page.locator(".wd-go").click()
+
+        def cut_off_spin() -> None:
+            open_table("roulette")
+            page.locator('[data-spot="red"]').click()
+            page.locator(".wd-go").click()
+
+        def told(where: str) -> str:
+            """What the player reads on arriving back, in the casino or the walk."""
+            if where == "walk":
+                page.goto(f"{base}/rpg/index.html?slot=3&skipIntro=1", wait_until="load")
+                walk_ready()
+                return " ".join(page.locator(".toasts").all_inner_texts())
+            page.goto(f"{base}/index.html?slot=3", wait_until="load")
+            page.wait_for_function("window.__casinoReady === true", timeout=20000)
+            return page.inner_text("#app")
+
+        for game, play, words in (
+            ("blackjack", cut_off_hand, r"Your blackjack hand was cut short, so you stood on it\. (You (win|lose) \$[\d,]+\.|Your bet comes back\.)"),
+            ("holdem", cut_off_poker, r"You left the hold'em table with \$[\d,]+"),
+            ("craps", cut_off_throw, r"Your last craps roll was an? \d+\. You (win|lose) \$[\d,]+\."),
+            ("roulette", cut_off_spin, r"Your last roulette spin landed on .+ You (win|lose) \$[\d,]+\."),
+        ):
+            for where in ("casino", "walk"):
+                play()
+                page.goto("about:blank")
+                text = told(where)
+                chips = page.evaluate(balance) if where == "walk" else dollars(floor_chips())
+                net = re.search(r"You (win|lose) (\$[\d,]+)", text)
+                moved = (dollars(net[2]) * (1 if net[1] == "win" else -1)) if net else 0
+                fits = game == "holdem" or chips - at_the_table["chips"] == moved
+                again = told(where)
+                step(f"reload-{game}-{where}", re.search(words, text) is not None and re.search(words, again) is None and fits,
+                     f"chips={at_the_table['chips']}->{chips} first={text[:300]!r} second={again[:200]!r}", errors)
         context.close()
 
         # ── Web terminal: number-key menus and focus ─────────────────────────

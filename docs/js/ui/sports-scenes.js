@@ -15,13 +15,36 @@ const onPar = (n) => (n === 0 ? "E" : n > 0 ? `+${n}` : String(n));
 function pitchScene(event, live) {
   const banner = el("p", { className: "pitch__banner", hidden: true });
   const node = el("div", { className: "pitch pitch--live" }, [banner]);
-  const stage = new PitchStage(node, event);
-  const plays = createPlays(stage, event, live.frames);
+  let stage = null;
+  let plays = null;
+  let closed = false;
+  let latest = null;
+
+  function act() {
+    if (!stage || !latest) return;
+    const { frame, speed, seconds, hold } = latest;
+    stage.brisk = speed;
+    stage.hold?.(hold);
+    stage.report?.(frame);
+    plays.show(live.frames.indexOf(frame), seconds * speed, hold * speed);
+  }
+  function start(made) {
+    if (closed) { made.dispose(); return; }
+    stage = made;
+    plays = createPlays(stage, event, live.frames);
+    act();
+  }
+  const flat = () => start(new PitchStage(node, event));
+  if (webglAvailable()) {
+    import("./sports-stadium.js").then(({ StadiumStage }) => StadiumStage.create(node, event, live.names)).then(start)
+      .catch((error) => { console.warn("The stadium could not be drawn in 3D.", error); if (!closed && !stage) flat(); });
+  } else flat();
+
   return {
     node,
-    show(frame, view, speed, seconds) {
-      stage.brisk = speed;
-      plays.show(live.frames.indexOf(frame), seconds * speed);
+    show(frame, view, speed, seconds, hold) {
+      latest = { frame, speed, seconds, hold };
+      act();
       banner.hidden = !frame.big || frame.side == null;
       if (banner.hidden) return;
       const name = frame.side === 0 ? event.home : event.away;
@@ -29,7 +52,7 @@ function pitchScene(event, live) {
       banner.replaceChildren(art("crest", badgeSvg(event.sport, name)), el("span", { textContent: frame.text }));
       if (!reducedMotion()) banner.animate([{ transform: "translateY(-12px) scale(.92)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 260, easing: "cubic-bezier(.2,1.4,.4,1)" });
     },
-    dispose() { stage.dispose(); },
+    dispose() { closed = true; stage?.dispose(); },
   };
 }
 
@@ -127,5 +150,5 @@ function fightScene(event, live, catalog) {
 
 const SCENES = { golf: golfScene, bracket: bracketScene, fight: fightScene, game: pitchScene };
 
-/** @returns {{ node: HTMLElement, show: (frame: object, view: object, speed: number, seconds: number) => void, dispose: () => void }} */
+/** @returns {{ node: HTMLElement, show: (frame: object, view: object, speed: number, seconds: number, hold: number) => void, dispose: () => void }} */
 export const sceneFor = (event, live, catalog) => SCENES[live.kind](event, live, catalog);

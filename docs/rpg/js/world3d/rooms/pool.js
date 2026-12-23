@@ -11,7 +11,7 @@ const loungers = (x, z, r, towels, { gap = 1.7, c, use } = {}) => ({ p: "lounger
 
 /** Clipped shrubs along the wall tops and the resort's lower floors beyond the north wall. */
 const horizon = (night = false) => [
-  { p: "resortFacade", v: { night }, at: [15, -5], y: -0.5 },
+  { p: "resortFacade", at: [15, -5], y: -0.5 },
   ...[6.8, 23.2].map((x, k) => ({ p: "shrubRow", v: { n: 12.5, k }, at: [x, 0.7], y: 1.05 })),
   ...[[0.9, 90], [29.1, -90]].map(([x, r]) => ({ p: "shrubRow", v: { n: 28 }, at: [x, 14.5], r, y: 1.05 })),
   ...[[-0.5, 6, 0], [30.6, 9, 90], [-0.8, 15.5, 200], [30.8, 18, 40], [6, -1.6, 0], [23.6, -1.4, 160], [11.4, -2, 90], [19.2, -2, 250]].map(([x, z, r]) => ({ p: "palm", v: { h: 4.6, lit: night }, at: [x, z], r, y: -0.5 })),

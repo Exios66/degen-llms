@@ -191,6 +191,7 @@
 .cr-news { display: grid; align-content: center; gap: 0.25rem; min-width: 0; }
 .cr-news .game__result { min-height: 1.2em; margin: 0; text-align: left; font-size: 1.32rem; }
 .cr-detail:empty { display: none; }
+.cr-news .wd-broke { justify-content: flex-start; }
 .cr-detail { margin: 0; color: var(--sand); font-size: 0.93rem; }
 .cr-guide { min-height: 0; }
 .cr-guide p { margin: 0 0 0.4rem; font-size: 0.95rem; line-height: 1.4; color: #d9f2ec; }
@@ -325,6 +326,7 @@
   .cr-roll:nth-child(n + 5) { display: none; }
   .cr-news .game__result { font-size: 1.15rem; text-align: center; }
   .cr-detail { text-align: center; }
+  .cr-news .wd-broke { justify-content: center; }
 }
 
 /* ── A phone on its side ────────────────────────────────────────────────── */

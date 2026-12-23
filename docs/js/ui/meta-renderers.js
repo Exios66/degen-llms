@@ -11,6 +11,8 @@ import { choices, outcomeNote, paintCast } from "./resort-kit.js";
 const GAMES = new Set(["blackjack", "holdem", "roulette", "craps", "slots", "lottery", "sportsbook", "trading_desk", "arcade", "horse_racing", "dressage", "jumper"]);
 /** Bets here are between guests, or have no fixed price to compare with. */
 const NO_HOUSE_EDGE = new Set(["holdem", "arcade"]);
+/** With fewer bets than this a result says nothing about the odds. */
+const ENOUGH_BETS = 20;
 const GAME_KINDS = new Set(["wager", "win", "push", "refund"]);
 const plural = (n, word) => `${n.toLocaleString("en-US")} ${word}${n === 1 ? "" : "s"}`;
 
@@ -73,12 +75,17 @@ export function buildMetaRenderers(ctx) {
       const known = ids.filter((id) => expected[id] !== undefined);
       const luck = known.reduce((sum, id) => sum + games[id].net - expected[id], 0);
       const lost = known.reduce((sum, id) => sum - expected[id], 0);
+      const bets = known.reduce((sum, id) => sum + games[id].bets, 0);
+      const loss = lost < 1 ? "less than $1" : fmtChips(Math.round(lost));
+      const entries = ctx.session.wallet.transactions.length;
       return [
         resultBars(ids.map((id) => ({
           name: gameName(id), note: `${plural(games[id].bets, "bet")}, ${fmtChips(games[id].wagered)} wagered`, net: games[id].net, expected: expected[id] ?? null,
         })), { title: "Against the odds" }),
-        known.length ? el("p", { className: "results__verdict", textContent: `On average those bets lose ${fmtChips(Math.round(lost))}. You are ${fmtChips(Math.abs(Math.round(luck)))} ${luck >= 0 ? "better" : "worse"} off than that.` }) : null,
-        el("p", { className: "dim", textContent: `Counts the last ${ctx.session.wallet.transactions.length} ledger entries. The prediction uses each game's plainest bet, so long shots and side bets would cost more. Hold'em is played against the other guests, so it has no house edge.` }),
+        known.length ? el("p", { className: "results__verdict", textContent: bets < ENOUGH_BETS
+          ? `Too early to tell. On average ${bets === 1 ? "that bet loses" : `those ${bets} bets lose`} ${loss}, and the rest is luck.`
+          : `On average those bets lose ${loss}. You are ${fmtChips(Math.abs(Math.round(luck)))} ${luck >= 0 ? "better" : "worse"} off than that.` }) : null,
+        el("p", { className: "dim", textContent: `${entries === 1 ? "Counts the one entry in your ledger so far." : `Counts the last ${entries.toLocaleString("en-US")} ledger entries.`} The prediction uses each game's plainest bet, so long shots and side bets would cost more. Hold'em is played against the other guests, so it has no house edge.` }),
       ];
     };
     const node = el("section", { className: "panel" }, draw({}));
@@ -122,7 +129,7 @@ export function buildMetaRenderers(ctx) {
         tile("Card", tier.label, "MGM Rewards tier"),
         tile("Time here", session.slotId == null ? "Guest visit" : hoursText(getCasinoTimeMs(session)), session.slotId == null ? "Nothing is being saved" : "With the doors open"),
       ]),
-      el("section", { className: "panel" }, [balanceChart(chipEntries(session), { title: "Chips on you" })]),
+      el("section", { className: "panel" }, [balanceChart(chipEntries(session), { title: "Chips on you", now: wallet.balance, adds: "Every bet, win, drink and dinner adds a point." })]),
       againstTheOdds(),
       lifetimeTable(),
       spending.length ? el("section", { className: "panel" }, [

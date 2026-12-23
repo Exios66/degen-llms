@@ -216,7 +216,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .tabs > button { flex: 1 0 auto; min-height: 40px; padding: 0.4rem 1rem; border: 0; border-radius: 999px; background: none; color: var(--sand); font-weight: 600; cursor: pointer; }
 .tabs > button[aria-selected="true"] { background: var(--brass-fill); color: #2a1507; }
 kbd { display: inline-grid; place-items: center; min-width: 1.6em; padding: 0.05em 0.45em; border-radius: 6px; background: rgba(0, 0, 0, 0.42); box-shadow: 0 -2px 0 rgba(255, 217, 138, 0.18) inset; color: var(--brass-300); font: 700 0.82em/1.6 var(--font-ui); }
-@media (pointer: coarse) { .btn kbd, .key-hint, .menu-btn > .num { display: none; } .menu-btn:has(> .num) { padding-left: 1rem; } }
+@media (pointer: coarse) { kbd, .key-hint, .menu-btn .num { display: none; } .menu-btn:has(> .num) { padding-left: 1rem; } }
 
 /* ── Forms ──────────────────────────────────────────────────────────────── */
 

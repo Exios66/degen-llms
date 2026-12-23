@@ -1,9 +1,9 @@
 /**
  * What the players do while a game is watched. Each sport is told which result
- * comes next and how long it has to get there, and acts it out on a PitchStage.
+ * comes next and how long it has to get there, and acts it out in a PlayWorld.
  * Home attacks the left end and the visitors the right, as in sports-art.js.
  */
-import { clamp } from "./sports-stage.js";
+import { clamp } from "./sports-world.js";
 
 const MIDDLE = 22.5;
 const way = (side) => (side === 0 ? -1 : 1);
@@ -27,14 +27,13 @@ function gridiron(stage) {
   const LINE = [-7.6, -3.8, 0, 3.8, 7.6];
   const squads = [0, 1].map((side) => Array.from({ length: 11 }, (_, i) => stage.add(side, 50 - way(side) * (3 + (i % 4) * 4), 5 + i * 3.5)));
   let spot = 50;
-  let marker = null;
-  stage.onGround = () => { if (marker != null) stage.line([marker, 0, 0.02], [marker, 45, 0.02], "rgba(120,200,255,.75)", 0.35); };
 
   function lineUp(side, from, points, seconds) {
     const d = way(side);
     const [offense, defense] = [squads[side], squads[1 - side]];
     stage.clear();
-    marker = from;
+    stage.marker = from;
+    stage.toGo = d * 8.2;
     const place = (p, x, y) => run(p, x, y, seconds);
     LINE.forEach((y, i) => place(offense[i], from - d * 1.3, MIDDLE + y));
     place(offense[5], from - d * (points === 3 ? 7 : 4.5), MIDDLE);
@@ -78,6 +77,7 @@ function gridiron(stage) {
     }
     // The defence gives chase, and only gets there when nobody scores.
     defense.slice(4).forEach((p, i) => run(p, stop.x - d * ((points ? 6 : 1.6) + (i % 3)), stop.y + (i - 3) * (points ? 2.4 : 1.1), left * (points ? 1.05 : 0.95)));
+    if (!points) stage.after(left * 0.93, () => { receiver.pose = "down"; nearest(defense.slice(4), receiver).pose = "dive"; });
     spot = points ? 50 : stop.x;
   }
 
@@ -92,12 +92,12 @@ function gridiron(stage) {
   }
 
   return {
-    play(frame, next, seconds) {
-      const wait = frame.big ? seconds * 0.4 : 0;
+    play(frame, next, seconds, { hold }) {
+      const wait = hold;
       stage.after(wait, () => drive(turnOf(frame, next), next.points ?? 0, seconds - wait));
     },
     score(side) {
-      marker = null;
+      stage.marker = null;
       const near = squads[side].filter((p) => distance(p, stage.ball) < 26);
       for (const p of near.length ? near : squads[side].slice(6)) p.pose = "cheer";
     },
@@ -126,6 +126,7 @@ function court(stage) {
     ready = stage.clock + seconds;
     passAt = ready;
     stage.follow.x = null;
+    stage.follow.zoom = 1;
   }
 
   function shoot() {
@@ -133,6 +134,7 @@ function court(stage) {
     const d = way(side);
     const hoop = { x: d < 0 ? 5.6 : 94.4, y: MIDDLE, z: 11.4 };
     shooting = true;
+    stage.follow.zoom = 1.18;
     shooter.pose = "reach";
     stage.send(hoop, 0.62, 3 + distance(shooter, hoop) * 0.14, () => {
       stage.cheer = Math.max(stage.cheer, 0.35);
@@ -179,7 +181,7 @@ const SHAPES = {
 function openPlay(stage, sport) {
   const { rng, ball } = stage;
   const shape = SHAPES[sport];
-  const keepers = [0, 1].map((side) => stage.add(side, side ? shape.keep : 100 - shape.keep, MIDDLE));
+  const keepers = [0, 1].map((side) => stage.add(side, side ? shape.keep : 100 - shape.keep, MIDDLE, { keeper: true }));
   const squads = [0, 1].map((side) => shape.field.map(([x, y]) => stage.add(side, 50 - way(side) * 6 + way(side) * x * 0.7, MIDDLE + y)));
   let holding = 1;
   let nextTouch = 0;
@@ -266,8 +268,8 @@ function openPlay(stage, sport) {
 
   return {
     /** @param {number} until seconds to the next goal, and `goal` who gets it */
-    play(frame, next, seconds, { goal, until }) {
-      if (frame.big) { stage.after(seconds * 0.55, () => kickOff(1 - frame.side)); return; }
+    play(frame, next, seconds, { goal, until, hold }) {
+      if (frame.big) { stage.after(hold, () => kickOff(1 - frame.side)); return; }
       if (goal == null || until > 1.7 || paused || scorer != null) return;
       scorer = goal;
       if (holding !== goal) { holding = goal; stage.send(nearest(squads[goal], ball), 0.2); }
@@ -302,9 +304,8 @@ function diamond(stage) {
     stage.clear();
     stage.players = [];
     runners = [];
-    const fielders = FIELDERS.map(([x, y]) => { const p = stage.add(1 - batting, x + (rng() - 0.5) * 5, y + 1.5); run(p, x, y, 0.4); return p; });
-    const batter = stage.add(batting, 47.6, 42.4);
-    batter.look = { ...batter.look, gear: stage.batGear };
+    const fielders = FIELDERS.map(([x, y]) => { const p = stage.add(1 - batting, x + (rng() - 0.5) * 5, y + 1.5, { glove: "mitt" }); run(p, x, y, 0.4); return p; });
+    const batter = stage.add(batting, 47.6, 42.4, { gear: "bat" });
     Object.assign(ball, { hidden: false, flight: null, holder: fielders[0] });
     return { fielders, batter };
   }
@@ -323,7 +324,7 @@ function diamond(stage) {
         fielders[0].pose = null;
         batter.swing = 1;
         const left = seconds * 0.64;
-        stage.after(0.18, () => { batter.look = { ...batter.look, gear: null }; });
+        stage.after(0.18, () => { batter.gear = null; });
         for (const [runner, base] of runners) circle(runner, base, 4, left * (0.45 + 0.2 * (4 - base)));
         if (points) {
           const x = 18 + rng() * 64;
@@ -351,8 +352,8 @@ function diamond(stage) {
   lineUp(1);
 
   return {
-    play(frame, next, seconds) {
-      const wait = frame.big ? seconds * 0.35 : 0;
+    play(frame, next, seconds, { hold }) {
+      const wait = hold;
       inning(turnOf(frame, next), next.points ?? 0, /home run|slam/i.test(next.text), wait, seconds - wait);
     },
     score(side) { for (const p of stage.of(side)) p.pose = "cheer"; },
@@ -389,8 +390,8 @@ function tennis(stage) {
   }
 
   return {
-    play(frame, next, seconds) {
-      const wait = frame.big ? seconds * 0.35 : 0;
+    play(frame, next, seconds, { hold }) {
+      const wait = hold;
       stage.after(wait, () => { for (const p of pair) p.pose = null; });
       rally(next.side ?? 0, wait, seconds - wait);
     },
@@ -405,7 +406,7 @@ const PLAYS = {
 };
 
 /**
- * @param {import("./sports-stage.js").PitchStage} stage
+ * @param {import("./sports-world.js").PlayWorld} stage
  * @param {{ sport: string, winner: string | null, home: string }} event
  * @param {object[]} frames the whole game, so the run-up to a score can start before it
  */
@@ -413,8 +414,8 @@ export function createPlays(stage, event, frames) {
   const plays = PLAYS[event.sport](stage);
   const winner = event.winner == null ? null : event.winner === event.home ? 0 : 1;
   return {
-    /** Act out frame `i`, with `seconds` to go until the one after it. */
-    show(i, seconds) {
+    /** Act out frame `i`, with `seconds` to go until the one after it, `hold` of them for the celebration. */
+    show(i, seconds, hold = 0) {
       const frame = frames[i];
       if (frame.done) {
         stage.clear();
@@ -433,7 +434,7 @@ export function createPlays(stage, event, frames) {
       }
       const ahead = overtime ? 0 : frames.slice(i + 1).findIndex((f) => f.big && f.side != null);
       const goal = ahead < 0 ? null : overtime ? winner : frames[i + 1 + ahead].side;
-      plays.play(frame, next, seconds, { goal, until: seconds * (ahead + 1) });
+      plays.play(frame, next, seconds, { goal, until: seconds * (ahead + 1), hold });
     },
   };
 }

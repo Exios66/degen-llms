@@ -11,6 +11,7 @@ import { CrapsTable, makeRoll, placeBet, takeDownBet } from "../docs/js/craps.js
 import { BET_TYPES, WHEEL_ORDER, layoutProblem, resolveBet, settleSpin } from "../docs/js/roulette.js";
 import { teardownHostedView } from "../docs/js/activity-teardown.js";
 import { createRuntime } from "../docs/js/ui/shell.js";
+import { advise } from "../docs/js/ui/craps-renderers.js";
 import { POCKET, planSpin } from "../docs/js/ui/wheel-motion.js";
 import { FACES, planThrow, turn } from "../docs/js/ui/dice-motion.js";
 import { PlayerSession } from "../docs/js/core.js";
@@ -228,6 +229,18 @@ test("leaving craps returns loose bets and keeps contract bets on the saved tabl
   assert.equal(session.wallet.balance, 1_000 - 20);
   assert.deepEqual(session.activityStats.craps.table.bets, { pass: 10, come_5: 10 });
   assert.equal(runtime.craps.table, null);
+});
+test("the craps guide never suggests a bet the player cannot pay for", () => {
+  const purse = (balance) => ({ minBet: 10, balance });
+  assert.deepEqual(advise(new CrapsTable(), purse(10)).bets, ["pass", "dont"]);
+  for (const balance of [0, 3, 9]) {
+    const { bets, text } = advise(new CrapsTable(), purse(balance));
+    assert.deepEqual(bets, []);
+    assert.match(text, /cashier/);
+  }
+  const lined = () => new CrapsTable({ point: 6, bets: { pass: 10 } });
+  assert.ok(advise(lined(), purse(100)).bets.includes("pass_odds"));
+  assert.deepEqual(advise(lined(), purse(0)).bets, []);
 });
 test("a craps table survives a reload with its bets, point and puck", () => {
   const { session } = pit();

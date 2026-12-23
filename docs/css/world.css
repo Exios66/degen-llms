@@ -22,6 +22,7 @@
 }
 .world-prompt[hidden] { display: none; }
 .world-prompt kbd { display: grid; place-items: center; min-width: 26px; height: 26px; border-radius: 50%; background: #2a1206; color: #ffe2a6; font: 700 13px/1 var(--font-ui, system-ui); }
+@media (hover: none) and (pointer: coarse) { :root:not([data-input="gamepad"]) .world-prompt { padding-left: 15px; } :root:not([data-input="gamepad"]) .world-prompt kbd { display: none; } }
 .world-reticle { position: absolute; left: 0; top: 0; width: 46px; height: 28px; opacity: 0; }
 .world-reticle::after { content: ""; position: absolute; inset: 0; border-radius: 50%; border: 3px solid #ffd98a; }
 .world-reticle--no::after { border-color: #ff6f6f; }

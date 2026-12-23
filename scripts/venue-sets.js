@@ -17,7 +17,7 @@ import { TILE } from "/rpg/js/systems/MapTiles.js";
 import { crowdActors } from "/rpg/js/world3d/crowd.js";
 import { dressingFor } from "/rpg/js/world3d/dressing.js";
 import { View3D } from "/rpg/js/world3d/View3D.js";
-import { HOTEL_SETS, outside } from "/__hotel-sets.js";
+import { HOTEL_SETS, HOTEL_SPRITES, outside } from "/__hotel-sets.js";
 
 const HALF = Math.PI / 2;
 const TAU = Math.PI * 2;
@@ -390,7 +390,7 @@ export const SETS = {
     floor: [{ tile: "PATH", x: 1, y: 12, w: 28, h: 16 }, { tile: "WATER", x: 1, y: 0, w: 28, h: 12 }],
     theme: { base: "night", sky: { top: 0x2b1c6a, mid: 0xc04a7e, low: 0xff9560, stars: 0.5 }, fog: { color: 0xa04a68, near: 40, far: 160 }, key: { color: 0xffb890, intensity: 1.9, dir: [0.5, 0.7, 0.7] }, ambient: { sky: 0xa8a0ff, ground: 0x8a4a58, intensity: 1.2 }, floors: { PATH: "deckWood" }, water: { shallow: 0x4ad8dc, deep: 0x2a4ab0, glow: 0.7, coping: null } },
     camera: { eye: [15, 1.75, 13.6], at: [15, 0.95, 6], fov: 38 },
-    props: [{ p: "ringPeg", v: { kind: "tube" }, at: [13.6, 8.6] }, { p: "ringPeg", v: { kind: "tower" }, at: [15, 6.2] }, { p: "ringPeg", v: { kind: "cabana" }, at: [16.5, 7.9] }, { p: "resortFacade", v: { night: true }, at: [17, -30], y: -0.5 }, { p: "gardenShore", at: [15, -1.6] },
+    props: [{ p: "ringPeg", v: { kind: "tube" }, at: [13.6, 8.6] }, { p: "ringPeg", v: { kind: "tower" }, at: [15, 6.2] }, { p: "ringPeg", v: { kind: "cabana" }, at: [16.5, 7.9] }, { p: "resortFacade", at: [17, -30], y: -0.5 }, { p: "gardenShore", at: [15, -1.6] },
       { p: "palm", v: { h: 4.4, lit: true }, at: [8.6, 5.4] }, { p: "palm", v: { h: 4.6, lit: true }, at: [21.6, 5], r: 120 }, { p: "poolFloat", v: { kind: "duck", c: 0xffd23a }, at: [11, 5.4] }, { p: "tikiTorch", at: [11.4, 12.3] }, { p: "tikiTorch", at: [18.8, 12.3] }],
     people: [], marks: { tube: [13.6, PEG_TOP.tube, 8.6], tower: [15, PEG_TOP.tower, 6.2], cabana: [16.5, PEG_TOP.cabana, 7.9] },
   },
@@ -458,12 +458,18 @@ function peopleFor(set) {
   return [...staff, ...crowdActors(set.room, dressingFor(set.room)?.crowd, 1), ...cast].filter(keep);
 }
 
+/** The most a sized picture may weigh, in base64 characters: 60 KB. */
+const LIGHT = 80_000;
+
 /** Photograph one set. @returns {Promise<{ image: string, marks: object }>} */
 export async function photograph(parent, id, { type = "image/webp", quality = 0.84 } = {}) {
   const set = SETS[id] ?? HOTEL_SETS[id];
   if (set.vista) outside.canvas = (await develop(parent, HOTEL_SETS[`vista-${set.vista}`])).print;
   const { print, marks } = await develop(parent, set);
-  return { image: print.toDataURL(type, quality), marks };
+  // Fine patterns cost bytes, so a busy picture is saved a little softer to stay light on a phone.
+  let image = print.toDataURL(type, quality);
+  for (let q = quality; set.size && image.length > LIGHT && q > 0.5; image = print.toDataURL(type, q)) q -= 0.04;
+  return { image, marks };
 }
 
 async function develop(parent, set, seconds = 0.4) {
@@ -488,7 +494,7 @@ async function develop(parent, set, seconds = 0.4) {
   for (let i = 0; i < Math.max(8, seconds * 10); i += 1) view.stage.frame((now += 100));
   const print = Object.assign(document.createElement("canvas"), { width: view.canvas.width, height: view.canvas.height });
   const ctx = print.getContext("2d");
-  ctx.filter = "contrast(1.12) saturate(1.14)";
+  ctx.filter = set.print ?? "contrast(1.12) saturate(1.14)";
   ctx.drawImage(view.canvas, 0, 0);
   const marks = Object.fromEntries(Object.entries(set.marks ?? {}).map(([name, point]) => {
     const v = new Vector3(...point).project(camera);
@@ -504,7 +510,7 @@ const ready = () => (world ??= Promise.all([loadKitFonts(), loadWorld("/rpg/js/d
 /** Photograph one cut-out on a clear ground. */
 export async function cutOut(id, { type = "image/webp", quality = 0.9 } = {}) {
   await loadKitFonts();
-  const { size: [w, h], eye, at, fov, fade = 0, light = 1.5, props, person } = SPRITES[id];
+  const { size: [w, h], eye, at, fov, fade = 0, light = 1.5, props, person } = SPRITES[id] ?? HOTEL_SPRITES[id];
   const renderer = new WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
   Object.assign(renderer, { outputColorSpace: SRGBColorSpace, toneMapping: ACESFilmicToneMapping, toneMappingExposure: 1.12 });
   renderer.setSize(w * 2, h * 2, false);

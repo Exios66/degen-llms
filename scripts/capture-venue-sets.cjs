@@ -31,10 +31,12 @@ const SIZE = DRAFT ? { width: 720, height: 480 } : { width: 1200, height: 800 };
   await page.evaluate(() => { document.body.innerHTML = '<div id="room" style="position:fixed;inset:0"></div>'; });
   const { sets, sprites } = await page.evaluate(async () => {
     const { SETS, SPRITES } = await import("/__venue-sets.js");
-    const { HOTEL_SETS } = await import("/__hotel-sets.js");
-    return { sets: Object.keys({ ...SETS, ...HOTEL_SETS }), sprites: Object.keys(SPRITES) };
+    const { HOTEL_SETS, HOTEL_SPRITES } = await import("/__hotel-sets.js");
+    const sizes = Object.entries({ ...SETS, ...HOTEL_SETS }).map(([id, set]) => [id, set.size ?? null]);
+    return { sets: Object.fromEntries(sizes), sprites: Object.keys({ ...SPRITES, ...HOTEL_SPRITES }) };
   });
-  const wanted = args.length ? args : [...sets, ...sprites];
+  // Views of the city hang in the hotel windows; they are not pictures of their own.
+  const wanted = args.length ? args : [...Object.keys(sets).filter((id) => !id.startsWith("vista-")), ...sprites];
   fs.mkdirSync(OUT, { recursive: true });
   for (const id of wanted) {
     if (sprites.includes(id)) {
@@ -43,6 +45,9 @@ const SIZE = DRAFT ? { width: 720, height: 480 } : { width: 1200, height: 800 };
       console.log(id);
       continue;
     }
+    const [width, height] = sets[id] ?? [SIZE.width, SIZE.height];
+    const scale = DRAFT && sets[id] ? 0.6 : 1;
+    await page.setViewportSize({ width: Math.round(width * scale), height: Math.round(height * scale) });
     const { image, marks } = await page.evaluate(async (name) => (await import("/__venue-sets.js")).photograph(document.getElementById("room"), name), id);
     fs.writeFileSync(path.join(OUT, `${id}.webp`), Buffer.from(image.split(",")[1], "base64"));
     console.log(id, JSON.stringify(marks));

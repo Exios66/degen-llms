@@ -179,6 +179,22 @@ def main() -> None:
         page.click("#vegas-strip-drive-overlay >> text=Hand back the keys")
         page.wait_for_function("window.__driveNet === 0", timeout=3000)
         assert page.evaluate(balance) - chips_before == 30
+        landmark = "__rpg.session.ensureRpgState().flags.strip_drive_landmark === true"
+        assert not page.evaluate(landmark), "handing back the keys at once finished the quest step"
+        page.evaluate(f"void {drive}.open()")
+        page.click("#vegas-strip-drive-overlay .drive-start")
+        page.wait_for_function(f"{drive}.running", timeout=8000)
+        # A run with one landmark behind it counts even when it is cut short.
+        page.evaluate(f"""() => {{
+            const {{ game }} = {drive}.shell.runner;
+            const result = game.result.bind(game);
+            game.result = () => {{ const r = result(); return {{ ...r, detail: {{ ...r.detail, stages: 1 }} }}; }};
+        }}""")
+        page.keyboard.press("Escape")
+        page.click("#vegas-strip-drive-overlay >> text=End this run")
+        page.click("#vegas-strip-drive-overlay >> text=Hand back the keys")
+        assert page.evaluate(landmark)
+        print("PASS the Strip Drive quest step needs a landmark, not just a started run")
         print("PASS Strip Drive answers the throttle, pauses, and pays nothing before the first landmark")
         assert not errors, errors
         page.close()

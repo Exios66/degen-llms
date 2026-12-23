@@ -1,7 +1,7 @@
 /** Watching an event you can have money on, from the first whistle to the pay window. */
 import { fmtChips } from "../core.js";
 import { judgesCards } from "../fight-night.js";
-import { pace } from "../settings.js";
+import { pace, reducedMotion } from "../settings.js";
 import { sfx } from "../sound.js";
 import { gradeBet, pickLabel } from "../sports-bets.js";
 import { liveEvent } from "../sports-live.js";
@@ -19,6 +19,8 @@ const LENGTH = { game: 27000, golf: 24000, bracket: 12000, fight: 48000 };
 /** Games of a few long turns need room for each one to be played out. */
 const LONG_TURNS = { NFL: 44000, NCAAF: 44000, MLB: 34000, Tennis: 34000 };
 const HOLD = 650;
+/** Sports whose scores are shown again take longer over each. */
+const HIGHLIGHT = { NFL: 3400, NCAAF: 3400, MLB: 2800, Soccer: 3600, NHL: 3400, Tennis: 1300 };
 const FEED = 6;
 
 /**
@@ -199,7 +201,7 @@ export function createWatch({ desk, event, backText, onNext, onBack }) {
       if (scores[i].textContent !== "" && scores[i].textContent !== String(score)) scores[i].animate?.([{ transform: "scale(1.5)" }, { transform: "none" }], { duration: 320 });
       scores[i].textContent = String(score);
     });
-    scene.show(frame, view, speed, pace(beat(frame)) / 1000);
+    scene.show(frame, view, speed, pace(beat(frame)) / 1000, pace(holdFor(frame) / speed) / 1000);
     if (live.kind === "game" || isFight) paintLines(frame);
     report(frame);
     paintRiding();
@@ -207,7 +209,8 @@ export function createWatch({ desk, event, backText, onNext, onBack }) {
     if (frame.done) finish();
   }
 
-  const beat = (frame) => (Math.min(1900, Math.max(60, (LONG_TURNS[event.sport] ?? LENGTH[live.kind]) / live.frames.length)) + (frame.big ? HOLD : 0) + (frame.bell ? 900 : 0)) / speed;
+  const holdFor = (frame) => (!frame.big ? 0 : live.kind === "game" && !reducedMotion() ? HIGHLIGHT[event.sport] ?? HOLD : HOLD);
+  const beat = (frame) => (Math.min(1900, Math.max(60, (LONG_TURNS[event.sport] ?? LENGTH[live.kind]) / live.frames.length)) + holdFor(frame) + (frame.bell ? 900 : 0)) / speed;
 
   function run() {
     if (at >= last) return;

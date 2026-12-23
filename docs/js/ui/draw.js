@@ -1,5 +1,4 @@
-/** Small helpers for the drawn scenes: SVG shapes as strings, and scenes you can press. */
-import { el } from "./shell.js";
+/** Small helpers for the drawn scenes: SVG shapes as strings. */
 
 const attrs = (extra) => (extra ? ` ${extra}` : "");
 
@@ -27,23 +26,4 @@ export function svg(width, height, defs, content, className = "") {
   drawn += 1;
   const own = (text) => text.replace(/id="([\w-]+)"/g, `id="$1-${drawn}"`).replace(/url\(#([\w-]+)\)/g, `url(#$1-${drawn})`);
   return `<svg class="${className}" viewBox="0 0 ${width} ${height}" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs>${own(defs)}</defs>${own(content)}</svg>`;
-}
-
-/**
- * A drawn place with things in it you can press.
- * @param {string | Node[]} art SVG text, or layers already built
- * @param {{ label: string, x: number, y: number, run: () => void }[]} spots
- *   positions are percentages of the picture
- */
-export function scene(art, { label, spots = [], className = "", layers = [] } = {}) {
-  return el("div", { className: `scene ${className}`.trim(), role: "group", "aria-label": label }, [
-    el("div", { className: "scene__art", innerHTML: art }),
-    ...layers,
-    ...spots.map((spot) => el("button", {
-      type: "button",
-      className: "scene__spot",
-      style: `left:${spot.x}%;top:${spot.y}%`,
-      onclick: spot.run,
-    }, [spot.num ? el("b", { "aria-hidden": "true", textContent: String(spot.num) }) : null, el("span", { textContent: spot.label })])),
-  ]);
 }

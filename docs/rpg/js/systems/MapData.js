@@ -1,6 +1,7 @@
 import { COLLISION, MAP_HEIGHT, MAP_WIDTH, TILE, TILE_SIZE } from "./MapTiles.js";
 import { compileMap } from "./MapLoader.js";
 import { dressingFor } from "../world3d/dressing.js";
+import { WORLD_DAY_START_MINUTES, worldTimeForDayProgress } from "../../../js/world-cycle.js";
 
 export { COLLISION, MAP_HEIGHT, MAP_WIDTH, TILE, TILE_SIZE };
 
@@ -110,12 +111,7 @@ export const PHASE_KEYS = ["dawn", "midday", "dusk", "late"];
  * 17:00–23:00 and "Late night" 23:00–05:00, so the HUD time and the phase
  * label agree.
  */
-export const WORLD_DAY_START_MINUTES = 300;
-
-/** Minutes past midnight for a world-cycle day progress in [0, 1). */
-export function worldTimeForDayProgress(dayProgress = 0) {
-  return Math.floor((dayProgress * 1440 + WORLD_DAY_START_MINUTES) % 1440);
-}
+export { WORLD_DAY_START_MINUTES, worldTimeForDayProgress };
 
 /** World-cycle phase index (0 dawn … 3 late) for a mirrored clock time. */
 export function phaseIdForWorldTime(minutes = 720) {

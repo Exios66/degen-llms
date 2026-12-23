@@ -52,6 +52,11 @@ export function reducedMotion() {
     || (typeof window !== "undefined" && Boolean(window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches));
 }
 
+/** A phone or tablet with nothing but fingers: tell the player what to tap, not which key to press. */
+export function touchOnly() {
+  return typeof window !== "undefined" && Boolean(window.matchMedia?.("(hover: none) and (pointer: coarse)")?.matches);
+}
+
 /** How long a table animation should take, given the game speed and motion options. */
 export function pace(ms) {
   return reducedMotion() ? Math.min(ms, 60) : ms / current.speed;

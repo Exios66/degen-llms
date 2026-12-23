@@ -30,6 +30,7 @@
 .arc-cab__label { display: block; margin-top: 0.35rem; }
 .arc-cab__name { display: block; color: var(--brass-100); font: 400 1.25rem/1.2 var(--font-display); }
 .menu-btn.arc-cab .num { display: inline; position: static; margin-right: 0.15em; padding: 0; background: none; color: var(--muted); font: 500 0.8em var(--font-ui); }
+@media (pointer: coarse) { .menu-btn.arc-cab .num { display: none; } }
 .arc-cab__meta { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 0.9rem; color: var(--sand); font-size: 0.92rem; font-weight: 500; }
 .arc-cab__meta > :first-child { color: var(--brass-300); font-weight: 700; }
 .arc-bulb { fill: #ffd98a; animation: arc-chase 1.6s calc(var(--i) * -0.4s) steps(2, jump-none) infinite; }

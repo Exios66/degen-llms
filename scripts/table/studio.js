@@ -16,7 +16,7 @@ import { seeded } from "/js/gfx/hash.js";
 
 const FLOAT = 1015;
 
-/** What there is to reflect: a window, a warm rim light, a ceiling panel and a dim plum room. */
+/** What there is to reflect: a window, a warm rim light, a ceiling panel, a dim plum room and a pale table. */
 const ROOM = `
   float boxLight(vec3 d, vec3 c, vec2 size, float soft) {
     vec3 n = normalize(c); vec3 u = normalize(cross(vec3(0.0, 1.0, 0.001), n)); vec3 v = cross(n, u);
@@ -26,7 +26,7 @@ const ROOM = `
     return e.x * e.y;
   }
   vec3 room(vec3 d, float soft) {
-    vec3 c = mix(vec3(0.10, 0.055, 0.07), vec3(0.30, 0.21, 0.20), smoothstep(-0.5, 0.35, d.y));
+    vec3 c = mix(vec3(0.42, 0.32, 0.28), vec3(0.26, 0.17, 0.19), smoothstep(-0.32, 0.02, d.y));
     c = mix(c, vec3(0.50, 0.40, 0.34), smoothstep(0.3, 1.0, d.y));
     c += vec3(1.0, 0.93, 0.80) * 5.2 * boxLight(d, vec3(-0.80, 0.42, 0.62), vec2(0.26, 0.52), 0.02 + soft);
     c += vec3(1.0, 0.62, 0.42) * 2.6 * boxLight(d, vec3(0.95, 0.22, 0.10), vec2(0.09, 0.70), 0.02 + soft);
@@ -54,18 +54,18 @@ const NOISE = `
  *   `glowThrough` how much light soaks through, for fruit, fat and leaves.
  */
 export function solid(o) {
-  const { color = 0xffffff, tone = color, toneFreq = 5, toneEdge = [0.35, 0.65], rough = 0.6, metal = 0, wet = 0, bump = 0, bumpFreq = 12, glowThrough = 0, map = null, side = FrontSide, stretch = [1, 1, 1], shine = 1 } = o;
+  const { color = 0xffffff, tone = null, toneFreq = 5, toneEdge = [0.35, 0.65], rough = 0.6, metal = 0, wet = 0, bump = 0, bumpFreq = 12, glowThrough = 0, map = null, side = FrontSide, stretch = [1, 1, 1], shine = 1 } = o;
   const mat = new MeshPhysicalMaterial({ color, roughness: rough, metalness: metal, clearcoat: wet, clearcoatRoughness: 0.14, map, side, envMapIntensity: shine });
   mat.shadowSide = DoubleSide;
   mat.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, {
-      uTone: { value: new Color(tone) }, uToneFreq: { value: toneFreq }, uToneEdge: { value: new Vector2(...toneEdge) }, uBump: { value: bump }, uBumpFreq: { value: bumpFreq },
+      uTone: { value: new Color(tone ?? color) }, uMottle: { value: tone === null ? 0 : 1 }, uToneFreq: { value: toneFreq }, uToneEdge: { value: new Vector2(...toneEdge) }, uBump: { value: bump }, uBumpFreq: { value: bumpFreq },
       uThrough: { value: glowThrough }, uStretch: { value: new Vector3(...stretch) },
     });
     shader.vertexShader = shader.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vOwn;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvOwn = position;");
     shader.fragmentShader = shader.fragmentShader
-      .replace("#include <common>", `#include <common>\nvarying vec3 vOwn; uniform vec3 uTone, uStretch; uniform vec2 uToneEdge; uniform float uToneFreq, uBump, uBumpFreq, uThrough;${NOISE}`)
-      .replace("#include <map_fragment>", "#include <map_fragment>\ndiffuseColor.rgb = mix(diffuseColor.rgb, uTone, smoothstep(uToneEdge.x, uToneEdge.y, fbm3(vOwn * uStretch * uToneFreq + 3.7)));")
+      .replace("#include <common>", `#include <common>\nvarying vec3 vOwn; uniform vec3 uTone, uStretch; uniform vec2 uToneEdge; uniform float uMottle, uToneFreq, uBump, uBumpFreq, uThrough;${NOISE}`)
+      .replace("#include <map_fragment>", "#include <map_fragment>\ndiffuseColor.rgb = mix(diffuseColor.rgb, uTone, uMottle * smoothstep(uToneEdge.x, uToneEdge.y, fbm3(vOwn * uStretch * uToneFreq + 3.7)));")
       .replace("#include <normal_fragment_maps>", `#include <normal_fragment_maps>
         if (uBump > 0.0) {
           vec3 q = vOwn * uStretch * uBumpFreq; float e = 0.12; float h0 = fbm3(q);
@@ -95,10 +95,11 @@ export const glass = ({ tint = 0xdff0f4, back = false, body = 0.05 } = {}) => cl
   void main() {
     vec3 n = normalize(vN); if (dot(n, vV) < 0.0) n = -n;
     float ndv = max(0.0, dot(n, vV)); float edge = pow(1.0 - ndv, 3.4);
-    float f = 0.055 + 0.8 * edge;
+    float f = 0.15 + 0.85 * edge;
     vec3 lit = room(reflect(-vV, n), 0.0) * f${back ? " * 0.45" : ""};
     float a = uBody + 0.42 * edge;
-    gl_FragColor = vec4(uTint * a * (0.34 + 0.4 * edge) + lit, a);
+    lit *= smoothstep(0.02, 0.3, dot(lit, vec3(0.33))) * 0.85 + 0.15;
+    gl_FragColor = vec4(uTint * a * (0.3 + 0.75 * edge) + lit, a);
   }`, { side: back ? BackSide : FrontSide });
 
 /** Thick clear stuff that bends the room behind it: the foot of a tumbler, cut crystal and ice. */
@@ -108,15 +109,15 @@ export const crystal = ({ tint = 0xf2fbff, body = 0.42, frost = 0, bend = 0.7, f
     vec3 w = vec3(fbm3(vP * uFreq), fbm3(vP * uFreq + 9.1), fbm3(vP * uFreq + 21.7)) - 0.5;
     n = normalize(n + w * (0.25 + uFrost));
     float ndv = max(0.0, dot(n, vV)); float edge = pow(1.0 - ndv, 2.6);
-    vec3 through = room(refract(-vV, n, uBend), 0.12 + uFrost * 0.3);
-    vec3 lit = room(reflect(-vV, n), 0.01) * (0.05 + 0.75 * edge);
+    vec3 through = room(refract(-vV, n, uBend), 0.12 + uFrost * 0.3) * 1.25 + 0.1;
+    vec3 lit = room(reflect(-vV, n), 0.01) * (0.10 + 0.9 * edge);
     float cloud = smoothstep(0.52, 0.85, fbm3(vP * uFreq * 1.7 + 4.0)) * uFrost;
     float a = clamp(uBody + 0.4 * edge + cloud * 0.4, 0.0, 1.0);
-    gl_FragColor = vec4(uTint * a * (through * 0.95 + 0.16 + cloud * 0.5) + lit, a);
+    gl_FragColor = vec4(uTint * a * (through + 0.2 + uFrost * 0.5 + cloud * 0.5) + lit, a);
   }`, { depthWrite: writes, side: FrontSide });
 
 /** What is in the glass. Light from the room behind comes through it, deeper where there is more of it. */
-export function liquid(look, { from, to, clarity = 0.35, body = 0.86, glow = 1 }) {
+export function liquid(look, { from, to, clarity = 0.35, body = 0.7, glow = 1 }) {
   const stops = Array.from({ length: 4 }, (_, i) => new Color(look[Math.min(look.length - 1, Math.round((i * (look.length - 1)) / 3))]));
   if (look.length === 2) stops.splice(1, 2, stops[0].clone().lerp(stops[3], 0.34), stops[0].clone().lerp(stops[3], 0.7));
   return clear({ uLook: { value: stops }, uFrom: { value: from }, uTo: { value: to }, uClarity: { value: clarity }, uBody: { value: body }, uGlow: { value: glow } }, `uniform vec3 uLook[4]; uniform float uFrom, uTo, uClarity, uBody, uGlow;
@@ -124,14 +125,18 @@ export function liquid(look, { from, to, clarity = 0.35, body = 0.86, glow = 1 }
     vec3 n = normalize(vN); if (dot(n, vV) < 0.0) n = -n;
     float t = clamp((vP.y - uFrom) / max(0.01, uTo - uFrom), 0.0, 1.0) * 3.0;
     vec3 c = t < 1.0 ? mix(uLook[0], uLook[1], t) : t < 2.0 ? mix(uLook[1], uLook[2], t - 1.0) : mix(uLook[2], uLook[3], t - 2.0);
+    c = pow(c, vec3(1.18));
     float ndv = max(0.0, dot(n, vV));
     vec3 through = room(refract(-vV, n, 0.72), 0.3);
     float light = dot(through, vec3(0.45, 0.4, 0.15));
-    vec3 deep = c * c * 0.72;
-    vec3 col = mix(deep, c, smoothstep(0.05, 0.8, ndv)) * (0.5 + light * 1.05) * uGlow;
-    col += c * smoothstep(0.35, 1.0, ndv) * 0.12 + vec3(1.0, 0.95, 0.85) * uClarity * 0.12 * smoothstep(0.6, 1.0, ndv);
-    vec3 lit = room(reflect(-vV, n), 0.02) * (0.03 + 0.35 * pow(1.0 - ndv, 4.0));
-    float a = mix(uBody, 1.0, pow(1.0 - ndv, 1.6));
+    vec3 deep = c * c * 0.55;
+    float side = dot(n, normalize(cross(vec3(0.0, 1.0, 0.0), vV)));
+    float core = exp(-pow((side - 0.34) / 0.34, 2.0)) + 0.45 * exp(-pow((side + 0.62) / 0.16, 2.0));
+    float low = 1.0 - clamp((vP.y - uFrom) / max(0.3, (uTo - uFrom) * 0.55), 0.0, 1.0);
+    vec3 col = mix(deep, c, smoothstep(0.0, 0.62, ndv)) * (0.62 + light * 0.5) * uGlow;
+    col += (c * 0.62 + c * c * 0.2 + 0.05 * uClarity) * core * (0.35 + 0.85 * low * uClarity + 0.2) * uGlow * 0.62;
+    vec3 lit = room(reflect(-vV, n), 0.02) * (0.02 + 0.3 * pow(1.0 - ndv, 4.0));
+    float a = mix(uBody, 1.0, pow(1.0 - ndv, 1.2));
     gl_FragColor = vec4(col * a + lit, a);
   }`);
 }
@@ -141,7 +146,7 @@ export const surface = (color, { shine = 1, body = 0.9 } = {}) => clear({ uTint:
   void main() {
     vec3 n = normalize(vN + 0.05 * (vec3(vnoise(vP * 3.0), 0.0, vnoise(vP * 3.0 + 7.0)) - 0.5));
     vec3 lit = room(reflect(-vV, n), 0.1) * 0.16 * uShine;
-    gl_FragColor = vec4(mix(uTint, vec3(1.0, 0.97, 0.9), 0.14) * 0.86 * uBody + lit, uBody);
+    gl_FragColor = vec4(mix(uTint, vec3(1.0, 0.97, 0.9), 0.05) * 0.84 * uBody + lit, uBody);
   }`, { side: DoubleSide });
 
 /** A picture painted on a canvas, for labels, citrus faces and paper. */
@@ -193,32 +198,30 @@ function lamps(count) {
   return Array.from({ length: count }, (_, i) => {
     const k = (i + 0.5) / count;
     const [a, b] = [(i * 0.618034 + next() * 0.02) % 1, (i * 0.754878 + next() * 0.02) % 1];
-    if (k < 0.46) return { at: [-0.78 + (a - 0.5) * 0.62, 0.95 + (b - 0.5) * 0.4, 0.62 + (b - 0.5) * 0.5], color: [1.0, 0.92, 0.80], power: 2.5 / 0.46 };
+    if (k < 0.46) return { at: [-0.78 + (a - 0.5) * 0.62, 0.95 + (b - 0.5) * 0.4, 0.62 + (b - 0.5) * 0.5], color: [1.0, 0.92, 0.80], power: 3.1 / 0.46 };
     if (k < 0.58) return { at: [0.95, 0.5 + (a - 0.5) * 0.5, -0.35 + (b - 0.5) * 0.6], color: [1.0, 0.66, 0.46], power: 1.0 / 0.12 };
     const [phi, r] = [a * Math.PI * 2, Math.sqrt(b) * 0.96];
     const up = Math.sqrt(1 - r * r);
-    return { at: [Math.cos(phi) * r, up + 0.04, Math.sin(phi) * r], color: Math.cos(phi) > 0 ? [0.86, 0.80, 0.92] : [1.0, 0.92, 0.88], power: 1.5 / 0.42 };
+    return { at: [Math.cos(phi) * r, up + 0.04, Math.sin(phi) * r], color: Math.cos(phi) > 0 ? [0.86, 0.80, 0.92] : [1.0, 0.92, 0.88], power: 1.9 / 0.42 };
   });
 }
 
-const HALF_WHITE = 3.4;
-/** A gentle film curve that keeps colours clean: straight in the mid tones, rolling off to white. */
-const film = (x) => { const v = Math.max(0, x) * 0.82; return (v * (1 + v / (HALF_WHITE * HALF_WHITE))) / (1 + v * 0.42); };
+/** Straight up to the bright tones so colours stay clean, then rolling off to white. */
+const film = (x) => (x < 0.6 ? Math.max(0, x) : 0.6 + 0.4 * (1 - Math.exp((0.6 - x) / 0.4)));
 const encode = (x) => (x <= 0.0031308 ? x * 12.92 : 1.055 * x ** (1 / 2.4) - 0.055);
 
 /**
  * Photograph a model.
  * @param {(scene: Scene) => void} build puts the model in the scene, standing on y = 0
- * @param {{ width: number, height: number, tilt: number, unit: number, floor: number, shadow?: number, pool?: { color: number, at: [number, number], r: number, power: number } }} view
+ * @param {{ width: number, height: number, tilt: number, unit: number, floor: number, shadow?: number, reach?: number, pool?: { color: number, at: [number, number], r: number, power: number } }} view
  *   `pool` is light thrown through a drink on to the table
  * @returns {Promise<HTMLCanvasElement>}
  */
 export function photograph(build, view, { passes = 72, scale = 1 } = {}) {
   const { renderer, environment, add, sum, blank } = studio();
-  const { width: w, height: h, tilt, unit, floor, shadow = 0.8, pool = null } = view;
+  const { width: w, height: h, tilt, unit, floor, shadow = 0.9, reach = 1.9, pool = null } = view;
   const [W, H] = [Math.round(w * scale), Math.round(h * scale)];
   const scene = new Scene();
-  scene.environment = environment;
   build(scene);
   scene.updateMatrixWorld(true);
   const ground = new Mesh(new PlaneGeometry(60, 60), new MeshLambertMaterial({ color: 0xffffff }));
@@ -226,7 +229,12 @@ export function photograph(build, view, { passes = 72, scale = 1 } = {}) {
   ground.position.y = -0.002;
   ground.receiveShadow = true;
   const models = [];
-  scene.traverse((node) => { if (node.isMesh) models.push([node, node.material]); });
+  scene.traverse((node) => {
+    if (!node.isMesh) return;
+    models.push([node, node.material]);
+    // A material only answers to its own strength of reflection when the room is its own map.
+    if (node.material.isMeshPhysicalMaterial) node.material.envMap = environment;
+  });
   const table = new Scene();
   const lamp = new DirectionalLight(0xffffff, 1);
   lamp.castShadow = true;
@@ -291,12 +299,13 @@ export function photograph(build, view, { passes = 72, scale = 1 } = {}) {
       const from = ((H - 1 - y) * W + x) * 4;
       const to = (y * W + x) * 4;
       const a = Math.min(1, rgb[from + 3]);
-      // The shadow fades out before the picture's edge, or it would show as a box.
-      const edge = Math.min(1, Math.min(x, W - 1 - x, y, H - 1 - y) / (18 * scale));
+      // The shadow stays near the model and fades out before the picture's edge, or it would show as a box.
+      const away = [(x / scale - w / 2) / unit, ((y / scale - floor) / unit) / Math.sin(tilt)];
+      const edge = Math.min(1, Math.min(x, W - 1 - x, y, H - 1 - y) / (30 * scale)) * Math.exp(-(((away[0] * away[0] + away[1] * away[1]) / (reach * reach)) ** 1.5));
       let under = Math.min(1, Math.max(0, 1 - dark[from] / open) * 1.05) * shadow * edge;
       let ground3 = [0.012, 0.006, 0.012];
       if (pool) {
-        const [px, py] = [(x / scale - w / 2) / unit - pool.at[0], ((y / scale - floor) / unit) / Math.sin(tilt) - pool.at[1]];
+        const [px, py] = [away[0] - pool.at[0], away[1] - pool.at[1]];
         const near = Math.exp(-(px * px + py * py) / (pool.r * pool.r)) * pool.power * edge;
         under = Math.max(under, near * 0.62);
         ground3 = [tint.r, tint.g, tint.b].map((c, i) => ground3[i] + c * near * 0.8);

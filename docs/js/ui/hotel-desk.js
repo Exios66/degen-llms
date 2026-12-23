@@ -9,8 +9,8 @@ import {
 import { hasBooking } from "../world-cycle.js";
 import { getSessionTierIndex } from "../resort-bridge.js";
 import { sfx } from "../sound.js";
-import { frontDeskBack, frontDeskCounter, roomScene } from "./resort-art.js";
-import { choices, paintCast, paneScreen, paper, stars } from "./resort-kit.js";
+import { deskScene, roomPhoto } from "./hotel-scenes.js";
+import { choices, paneScreen, paper, stars } from "./resort-kit.js";
 import { confirmDialog, openModal } from "./dialogs.js";
 
 const LOG_LENGTH = 24;
@@ -41,16 +41,6 @@ export function buildFrontDesk(ctx, { enterRoom, skipToDoor }) {
   }
 
   /* ── Carmen ─────────────────────────────────────────────────────────── */
-
-  function deskScene() {
-    const clerk = el("canvas", { className: "desk__clerk", width: "520", height: "520", "aria-hidden": "true" });
-    paintCast(clerk, "clerk_carmen", { frame: "bust", turn: -0.12 });
-    return el("div", { className: "scene desk" }, [
-      el("div", { className: "scene__art", innerHTML: frontDeskBack(getWorldCycleSummary(session()).phase.id) }),
-      clerk,
-      el("div", { className: "scene__art", innerHTML: frontDeskCounter() }),
-    ]);
-  }
 
   function speech() {
     const last = hotel().carmenDeskLog.at(-1);
@@ -129,7 +119,7 @@ export function buildFrontDesk(ctx, { enterRoom, skipToDoor }) {
     const terms = roomTierTerms(session(), type, tracker());
     const price = terms.comp ? "Your comp covers it" : terms.cost ? fmtChips(terms.cost) : "Standard rate";
     return el("button", { type: "button", className: `menu-btn room-card${chosen ? " is-chosen" : ""}`, ...(booked ? {} : { "aria-pressed": String(chosen) }), onclick: run }, [
-      el("span", { className: "room-card__art", innerHTML: roomScene({ type, phase: getWorldCycleSummary(session()).phase.id, channel: null }) }),
+      el("span", { className: "room-card__art" }, [roomPhoto(type, getWorldCycleSummary(session()).phase.id)]),
       el("span", { className: "room-card__name", "data-label": spec.label, textContent: booked ? `Upgrade to ${spec.label}` : spec.label }),
       el("span", { className: "room-card__text", textContent: `${spec.features.join(". ")}.` }),
       el("span", { className: "room-card__price", textContent: price }),

@@ -1,6 +1,6 @@
 /** Options, achievements, controls and credits, opened from any screen. */
 import { achievementList } from "../achievements.js";
-import { getSetting, reducedMotion, setSetting } from "../settings.js";
+import { getSetting, reducedMotion, setSetting, touchOnly } from "../settings.js";
 import { sfx } from "../sound.js";
 import { openModal } from "./dialogs.js";
 import { iconSvg } from "./icons.js";
@@ -109,9 +109,14 @@ const KEYS = [
   ["Walking the resort", [["Arrows or WASD", "Walk"], ["Shift", "Run"], ["E or Enter", "Talk, sit down, open a door"], ["M", "Resort map"], ["T", "Guest card"], ["P", "Players' club phone"], ["Esc or X", "Menu"], ["Click or tap", "Walk there"], ["Gamepad", "Left stick walks, A acts, B backs out, Start opens the menu"]]],
 ];
 
-const controlsPanel = () => KEYS.flatMap(([title, keys]) => [
+const TOUCH = [
+  ["Casino", [["Tap", "Choose, bet, deal, spin"], ["Drag", "Scratch a lottery ticket, slide an arcade paddle"], ["Corner button", "Players' club phone"], ["Gear", "Options"]]],
+  ["Walking the resort", [["Tap the floor", "Walk there"], ["Tap a person", "Walk over and talk"], ["Arrows", "Step one way"], ["Run", "Hold it to hurry"], ["Talk", "Talk, sit down, open a door"], ["Gear", "Menu"]]],
+];
+
+const controlsPanel = () => (touchOnly() ? TOUCH : KEYS).flatMap(([title, controls]) => [
   el("h3", { textContent: title }),
-  el("dl", { className: "keys" }, keys.flatMap(([key, text]) => [el("dt", {}, [el("kbd", { textContent: key })]), el("dd", { textContent: text })])),
+  el("dl", { className: "keys" }, controls.flatMap(([control, text]) => [el("dt", {}, [touchOnly() ? control : el("kbd", { textContent: control })]), el("dd", { textContent: text })])),
 ]);
 
 const creditsPanel = () => [

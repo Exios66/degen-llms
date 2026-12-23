@@ -7,6 +7,7 @@ import { getSetting, setSetting, onSettingChange } from "../settings.js";
 import { iconSvg } from "./icons.js";
 import { countTo } from "./table-kit.js";
 import { el } from "./shell.js";
+import { getWorldPhase, resortClockText } from "../world-cycle.js";
 
 const VEGAS = new Intl.DateTimeFormat("en-US", { timeZone: "America/Los_Angeles", weekday: "short", hour: "numeric", minute: "2-digit" });
 
@@ -18,7 +19,7 @@ export function createHud(root, { onHome, onBank, onTier, onMenu }) {
   const amount = el("span", { "aria-hidden": "true" });
   const spoken = el("span", { className: "sr-only chip-line" });
   const chips = el("span", { className: "hud__stat hud__chips" }, [el("span", { innerHTML: iconSvg("chip"), style: "width:20px;height:20px" }), amount, spoken]);
-  const clock = el("span", { className: "hud__stat hud__time", title: "Las Vegas time" });
+  const clock = el("span", { className: "hud__stat hud__time" });
   const tier = el("button", { type: "button", className: "hud__stat hud__tier", onclick: onTier });
   const bank = el("button", { type: "button", className: "hud__stat hud__bank", onclick: onBank, title: "Offshore account" });
   const mute = el("button", { type: "button", className: "icon-btn", onclick: () => setSetting("muted", !getSetting("muted")) });
@@ -37,9 +38,13 @@ export function createHud(root, { onHome, onBank, onTier, onMenu }) {
   onSettingChange(paintMute);
 
   let last = null;
+  let guest = null;
   const tick = () => {
-    const now = VEGAS.format(new Date());
-    if (clock.textContent !== now) clock.textContent = now;
+    if (!guest) return;
+    const now = resortClockText(guest);
+    if (clock.textContent === now) return;
+    clock.textContent = now;
+    clock.title = `${getWorldPhase(guest).label} at the resort. In Las Vegas it is ${VEGAS.format(new Date())}.`;
   };
   return {
     /** Move the clock on and nothing else: a table may be holding a result back. */
@@ -50,6 +55,7 @@ export function createHud(root, { onHome, onBank, onTier, onMenu }) {
       if (!visible) last = null;
     },
     sync(session) {
+      guest = session;
       const balance = session.wallet.balance;
       spoken.textContent = `Floor chips: ${fmtChips(balance)}`;
       if (last != null && last !== balance) {

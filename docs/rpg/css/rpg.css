@@ -230,6 +230,8 @@ body.has-touch-pad #dialogue-overlay.dialogue-overlay--toast { padding-bottom: 2
 }
 
 @media (max-width: 760px) {
+  /* Below the quest line and any award notice. */
+  #map-banner { top: calc(290px + var(--safe-top)); width: 90vw; }
   body .toasts { top: calc(196px + var(--safe-top)); }
   body .awards { top: calc(196px + var(--safe-top)); right: 12px; left: 12px; max-width: 372px; }
   body:has(.encounter-overlay--active) .awards { top: calc(10px + var(--safe-top)); right: 96px; }

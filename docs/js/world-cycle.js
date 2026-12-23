@@ -115,6 +115,21 @@ export function getWorldCycleState(session) {
   };
 }
 
+/** The resort day dawns at 05:00. */
+export const WORLD_DAY_START_MINUTES = 300;
+
+/** Minutes past midnight for a day progress in [0, 1). */
+export function worldTimeForDayProgress(dayProgress = 0) {
+  return Math.floor((dayProgress * 1440 + WORLD_DAY_START_MINUTES) % 1440);
+}
+
+/** "Day 1 · 19:53", the time at the resort. */
+export function resortClockText(session) {
+  const { displayDay, dayProgress } = getWorldCycleState(session);
+  const minutes = worldTimeForDayProgress(dayProgress);
+  return `Day ${displayDay} · ${Math.floor(minutes / 60)}:${String(minutes % 60).padStart(2, "0")}`;
+}
+
 export function formatTimeRemaining(ms) {
   const totalSec = Math.max(0, Math.ceil(ms / 1000));
   const h = Math.floor(totalSec / 3600);

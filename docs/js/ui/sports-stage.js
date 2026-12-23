@@ -1,19 +1,14 @@
 /**
- * The broadcast camera for team games and tennis: a tilted pitch, a stand full
- * of people and little players drawn on one canvas. It knows how to draw and
- * move things; what the players do is written in sports-plays.js.
+ * The broadcast camera for browsers that cannot do 3D: a tilted pitch, a stand
+ * full of people and little players drawn on one canvas. What moves and where is
+ * kept in sports-world.js.
  *
- * The world is 100 long and 45 deep, the shape of the drawings in
- * sports-art.js. x runs left to right, y from the far side to the near one, and
- * z is height. The camera only pans and zooms, so every row of the ground keeps
- * one scale and can be drawn as a strip.
+ * The camera only pans and zooms, so every row of the ground keeps one scale and
+ * can be drawn as a strip.
  */
 import { seeded } from "../gfx/hash.js";
-import { reducedMotion } from "../settings.js";
-import { surfaceSvg, teamColors } from "./sports-art.js";
-
-export const LENGTH = 100;
-export const DEPTH = 45;
+import { surfaceSvg } from "./sports-art.js";
+import { clamp, DEPTH, LENGTH, PlayWorld, SKINS } from "./sports-world.js";
 
 const EYE = { y: 68, z: 27 };
 const AIM_Y = 24;
@@ -24,10 +19,7 @@ const FOCUS = Math.hypot(EYE.y - AIM_Y, EYE.z);
 /** Where the aim point sits, from the top of the picture. */
 const AIM_ROW = 0.47;
 const TEXTURE = 1600;
-const SKINS = ["#f2cfae", "#d9a57a", "#a86f47", "#6b4028"];
 const BOARDS = ["Mandalay Bay", "Events Center", "Blue Hour Boxing", "Shark Reef", "Foundation Room"];
-
-export const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 
 const surfaces = new Map();
 
@@ -106,7 +98,7 @@ function drawFigure(g, p) {
     const from = [lean + side * 0.05, shoulder - 0.03];
     let hand = [from[0] + s * 0.22 + 0.06, shoulder - 0.27 + Math.abs(s) * 0.06];
     if (p.pose === "cheer") hand = [from[0] + side * 0.17, shoulder + 0.27 + Math.sin(p.stride * 1.7 + side) * 0.03];
-    else if (p.pose === "reach") hand = [from[0] + 0.21, shoulder + 0.17];
+    else if (["reach", "throw"].includes(p.pose)) hand = [from[0] + 0.21, shoulder + 0.17];
     else if (p.pose === "ready" || p.pose === "hold") hand = [from[0] + 0.21, shoulder - 0.15];
     const elbow = [(from[0] + hand[0]) / 2 - (p.pose === "cheer" ? 0 : 0.05), (from[1] + hand[1]) / 2 - 0.03];
     limb(look.shirt, 0.09, [from, elbow]);
@@ -126,7 +118,7 @@ function drawFigure(g, p) {
   g.fill();
   limb(look.trim, 0.045, [[lean - 0.1, hip + 0.17], [lean + 0.11, hip + 0.17]]);
   const hand = arm(-swing, 1);
-  if (look.gear) look.gear(g, { hand, back, limb, pose: p.pose, swing: p.swing });
+  if (p.gear) GEAR[p.gear](g, { hand, back, limb, pose: p.pose, swing: p.swing });
   const [hx, hy] = [lean * 1.35 + 0.01, -shoulder - 0.13];
   g.fillStyle = look.skin;
   g.beginPath();
@@ -146,8 +138,8 @@ function drawFigure(g, p) {
 }
 
 const GEAR = {
-  NHL: (g, { hand, limb }) => limb("#2b2230", 0.035, [[hand[0] - 0.06, hand[1] + 0.12], [hand[0] + 0.27, 0.03], [hand[0] + 0.38, 0.03]]),
-  Tennis: (g, { hand, limb, swing }) => {
+  stick: (g, { hand, limb }) => limb("#2b2230", 0.035, [[hand[0] - 0.06, hand[1] + 0.12], [hand[0] + 0.27, 0.03], [hand[0] + 0.38, 0.03]]),
+  racket: (g, { hand, limb, swing }) => {
     const [x, y] = [hand[0] + 0.05 + swing * 0.12, hand[1] + 0.07 + swing * 0.14];
     limb("#2b2230", 0.035, [hand, [x, y]]);
     g.strokeStyle = "#f3ead2";
@@ -158,18 +150,6 @@ const GEAR = {
   },
   bat: (g, { hand, limb, swing }) => limb("#c99a5b", 0.05, [hand, [hand[0] + (swing ? 0.36 : -0.08), hand[1] + (swing ? 0.02 : 0.36)]]),
 };
-
-/** What a side wears: its colours at home, white with its colours away. */
-function kitFor(sport, name, side) {
-  const [main, second] = teamColors(name);
-  const [shirt, trim] = side ? ["#f3eee3", main] : [main, second];
-  const base = { shirt, trim, shorts: side ? main : second, shade: "#2a2030", sock: shirt, boot: "#1b1420", hat: "#2a1c18", gear: GEAR[sport] ?? null };
-  if (["NFL", "NCAAF", "NHL"].includes(sport)) return { ...base, helmet: true, hat: main };
-  if (sport === "MLB") return { ...base, brim: true, hat: main, shorts: "#e9e4d8", shade: "#bdb6aa" };
-  return base;
-}
-
-const HAIR = ["#2a1c18", "#1c1518", "#4a2c1c", "#8a5a38"];
 
 /** What stands up from the ground at each end, drawn where it belongs among the players. */
 const FIXTURES = {
@@ -200,37 +180,23 @@ const BALLS = {
   gridiron: { r: 0.85, color: "#8a4a22", long: true }, court: { r: 1.05, color: "#e8782a" }, rink: { r: 0.6, color: "#14101a", flat: true },
   pitch: { r: 0.8, color: "#fffdf6" }, tennis: { r: 0.62, color: "#e4f55e" }, diamond: { r: 0.62, color: "#fffdf6" },
 };
-const KIND_OF = { NFL: "gridiron", NCAAF: "gridiron", NBA: "court", NCAAB: "court", NHL: "rink", Soccer: "pitch", Tennis: "tennis", MLB: "diamond" };
 /** How tall a player is drawn and how much of the ground the camera takes in. */
-const SCALE = { gridiron: [5.6, 74], court: [8.6, 78], rink: [6, 78], pitch: [5.2, 80], tennis: [10.5, 96], diamond: [6.4, 82] };
+const TALL = { gridiron: 5.6, court: 8.6, rink: 6, pitch: 5.2, tennis: 10.5, diamond: 6.4 };
+const WIDE = { gridiron: 74, court: 78, rink: 78, pitch: 80, tennis: 96, diamond: 82 };
 
-export class PitchStage {
+export class PitchStage extends PlayWorld {
   constructor(host, event) {
-    this.kind = KIND_OF[event.sport];
+    super(event, TALL);
     this.canvas = Object.assign(document.createElement("canvas"), { className: "pitch__canvas" });
     this.canvas.setAttribute("aria-hidden", "true");
     host.append(this.canvas);
     this.g = this.canvas.getContext("2d");
     this.surface = surfaceImage(event);
-    this.colors = [teamColors(event.home), teamColors(event.away)];
     this.stand = drawStand([this.colors[0][0], this.colors[1][0], this.colors[0][1]]);
-    [this.tall, this.wide] = SCALE[this.kind];
-    this.batGear = GEAR.bat;
-    this.kits = [kitFor(event.sport, event.home, 0), kitFor(event.sport, event.away, 1)];
-    this.players = [];
-    this.ball = { x: 50, y: 22.5, z: 0, holder: null, flight: null, hidden: false };
-    this.queue = [];
+    this.wide = WIDE[this.kind];
     this.confetti = [];
     this.span = this.wide;
     this.cam = { x: 50, zoom: 1 };
-    this.follow = { x: null, zoom: 1 };
-    this.cheer = 0;
-    this.lamp = 0;
-    this.clock = 0;
-    this.brisk = 1;
-    this.rng = seeded(event.label.length * 977 + 13);
-    this.still = reducedMotion();
-    this.onStep = null;
     this.observer = new ResizeObserver(() => this.resize());
     this.observer.observe(host);
     this.resize();
@@ -258,99 +224,23 @@ export class PitchStage {
     this.span = this.wide * (this.kind === "tennis" ? 1 : clamp(w / 560, 0.74, 1));
   }
 
-  /* ── Cast ── */
-
-  add(side, x, y, extra = {}) {
-    const index = this.players.length;
-    const look = { ...this.kits[side], skin: SKINS[(index * 7 + side) % 4], ...(this.kits[side].helmet || this.kits[side].brim ? {} : { hat: HAIR[(index * 5) % 4] }) };
-    const player = { side, x, y, tx: x, ty: y, z: 0, speed: 0, stride: index * 1.7, pace: 16, face: side ? 1 : -1, pose: null, swing: 0, look, ...extra };
-    this.players.push(player);
-    return player;
-  }
-
-  of(side) { return this.players.filter((p) => p.side === side); }
-
-  /** Run `fn` after some seconds of play. */
-  after(seconds, fn) { this.queue.push({ at: this.clock + seconds, fn }); }
-
-  /** Send the ball somewhere, in an arc. `to` may be a player, who is met where they are. */
-  send(to, seconds, height = 0, then = null) {
-    const { ball } = this;
-    ball.holder = null;
-    ball.flight = { from: { x: ball.x, y: ball.y, z: ball.z }, to, seconds: Math.max(0.05, seconds), t: 0, height, then };
-  }
-
-  give(player) { Object.assign(this.ball, { holder: player, flight: null, hidden: false }); }
-
-  /** Everything planned is dropped: a new play is about to start. */
-  clear() { this.queue = []; this.ball.flight = null; for (const p of this.players) { p.pose = null; p.swing = 0; } }
-
   burst(side) {
-    this.cheer = 1;
+    super.burst(side);
     if (this.still) return;
     for (let i = 0; i < 90; i += 1) {
       this.confetti.push({ x: this.rng(), y: -this.rng() * 0.5, vx: (this.rng() - 0.5) * 0.12, vy: 0.3 + this.rng() * 0.35, spin: this.rng() * 6, color: [...this.colors[side], "#ffd98a"][i % 3] });
     }
   }
 
-  /* ── Time ── */
-
   step(dtReal) {
-    const dt = dtReal * this.brisk;
-    this.clock += dt;
-    const due = this.queue.filter((job) => job.at <= this.clock);
-    this.queue = this.queue.filter((job) => job.at > this.clock);
-    for (const job of due) job.fn();
-    this.onStep?.(dt);
-    const { ball } = this;
-    for (const p of this.players) {
-      const [dx, dy] = [p.tx - p.x, p.ty - p.y];
-      const gap = Math.hypot(dx, dy);
-      const move = this.still ? gap : Math.min(gap, dt * Math.max(p.pace, gap * 1.6) * Math.min(1, gap / 1.5 + 0.25));
-      if (gap > 0.01) { p.x += (dx / gap) * move; p.y += (dy / gap) * move; }
-      const speed = dt ? move / dt : 0;
-      p.speed += (speed - p.speed) * Math.min(1, dt * 12);
-      p.stride += dt * (p.pose === "cheer" ? 9 : 5 + p.speed * 0.42);
-      if (Math.abs(dx) > 0.4) p.face = Math.sign(dx);
-      else if (p.pose !== "cheer") p.face = Math.sign(ball.x - p.x) || p.face;
-      p.z = p.pose === "cheer" && !this.still ? Math.abs(Math.sin(p.stride * 0.8)) * 1.1 : 0;
-      p.swing = Math.max(0, p.swing - dt * 3.4);
-    }
-    if (ball.flight) {
-      const f = ball.flight;
-      f.t = this.still ? 1 : Math.min(1, f.t + dt / f.seconds);
-      const to = { x: f.to.x, y: f.to.y, z: f.to.look ? this.tall * 0.5 : f.to.z ?? 0 };
-      ball.x = f.from.x + (to.x - f.from.x) * f.t;
-      ball.y = f.from.y + (to.y - f.from.y) * f.t;
-      ball.z = f.from.z + (to.z - f.from.z) * f.t + f.height * 4 * f.t * (1 - f.t);
-      if (f.t >= 1) {
-        ball.flight = null;
-        if (f.to.look) ball.holder = f.to;
-        f.then?.();
-      }
-    } else if (ball.holder) {
-      const { holder } = ball;
-      ball.x = holder.x + holder.face * this.tall * 0.24;
-      ball.y = holder.y + 0.3;
-      ball.z = this.carry(holder);
-    }
-    const goal = this.follow.x ?? ball.x;
+    super.step(dtReal);
+    const goal = this.follow.x ?? this.ball.x;
     const k = this.still ? 1 : Math.min(1, dtReal * 2.2);
     this.cam.zoom += (this.follow.zoom - this.cam.zoom) * k * 0.7;
     const room = Math.max(0, (LENGTH + 10 - this.span / this.cam.zoom) / 2);
     this.cam.x += (clamp(goal, 50 - room, 50 + room) - this.cam.x) * k;
-    this.cheer = Math.max(0, this.cheer - dtReal * 0.45);
-    this.lamp = Math.max(0, this.lamp - dtReal * 0.6);
     for (const c of this.confetti) { c.x += c.vx * dtReal; c.y += c.vy * dtReal; c.spin += dtReal * 6; }
     this.confetti = this.confetti.filter((c) => c.y < 1.05);
-  }
-
-  /** Height the ball is held at: dribbled, on the ice, at the feet or in the hands. */
-  carry(holder) {
-    if (this.kind === "court") return this.still ? 3 : 0.6 + Math.abs(Math.sin(this.clock * 8)) * 3.4;
-    if (this.kind === "rink") return 0.2;
-    if (this.kind === "pitch") return 0.7;
-    return this.tall * (holder.pose === "reach" ? 0.85 : 0.5);
   }
 
   /* ── Camera ── */
@@ -525,7 +415,7 @@ export class PitchStage {
     const { g, w, h } = this;
     const top = this.drawStand();
     this.drawGround(top);
-    this.onGround?.();
+    if (this.marker != null) this.line([this.marker, 0, 0.02], [this.marker, DEPTH, 0.02], "rgba(120,200,255,.75)", 0.35);
     this.scenery = [];
     FIXTURES[this.kind](this);
     const { ball } = this;
@@ -552,6 +442,6 @@ export class PitchStage {
   dispose() {
     cancelAnimationFrame(this.frameId);
     this.observer.disconnect();
-    this.queue = [];
+    super.dispose();
   }
 }

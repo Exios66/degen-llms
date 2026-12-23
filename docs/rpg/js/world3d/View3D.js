@@ -135,6 +135,7 @@ export class View3D {
     SHARED.uCut.value = 1;
     this.room.update(dt, t, v.set(target.x, 0, target.z));
     if (this.stage.bloom) this.stage.bloom.threshold = this.room.bloom;
+    if (this.stage.grade) this.stage.grade.uniforms.uVignette.value = this.room.vignette;
   }
 
   /** Tile coordinates under a point given in canvas CSS pixels. */

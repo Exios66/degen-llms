@@ -205,7 +205,7 @@ export function buildCashierRenderers(ctx) {
     const { archived } = session().wallet;
     return el("div", { className: "resort" }, [
       heading("Chip ledger", "Every chip that has crossed the felt, the bar and the front desk."), chipLine(),
-      el("section", { className: "panel" }, [balanceChart(entries, { title: "Chips on you" })]),
+      el("section", { className: "panel" }, [balanceChart(entries, { title: "Chips on you", now: session().wallet.balance, adds: "Every bet, win, drink and dinner adds a point." })]),
       statement(entries.slice(-LINES), "Nothing yet. The first bet writes the first line."),
       entries.length > LINES || archived.count ? el("p", { className: "dim", textContent: `Showing the last ${Math.min(LINES, entries.length)} of ${(entries.length + archived.count).toLocaleString("en-US")} entries.` }) : null,
       choices([], BACK),
@@ -235,7 +235,7 @@ export function buildCashierRenderers(ctx) {
     return el("div", { className: "resort" }, [
       statusBanner(),
       heading("Offshore account", "Winnings that are parked here cannot be bet by accident."), chipLine(),
-      el("div", { className: "bank-top" }, [bankCard(), el("section", { className: "panel" }, [balanceChart(entries, { title: "Account balance" })])]),
+      el("div", { className: "bank-top" }, [bankCard(), el("section", { className: "panel" }, [balanceChart(entries, { title: "Account balance", now: bank().balance, adds: "Every deposit, cash-out and bill adds a point." })])]),
       choices([
         { label: "Deposit outside funds", note: "Your own money, wired in", run: () => pushView("bank-deposit") },
         { label: "Cash out chips", note: "From your pocket to the account", run: () => pushView("cashier-cashout") },
@@ -405,7 +405,7 @@ export function buildCashierRenderers(ctx) {
     const entries = bankEntries(session());
     return el("div", { className: "resort" }, [
       heading("Statement", `${bank().accountName}, ${accountNumber()}`), chipLine(),
-      el("section", { className: "panel" }, [balanceChart(entries, { title: "Account balance" })]),
+      el("section", { className: "panel" }, [balanceChart(entries, { title: "Account balance", now: bank().balance, adds: "Every deposit, cash-out and bill adds a point." })]),
       statement(entries.slice(-LINES), "Nothing has moved yet."), choices([], BACK),
     ]);
   }

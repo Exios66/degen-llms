@@ -1,7 +1,7 @@
 /** The boulevard and its neighbours: the Strip, Luxor, Excalibur and the valet garage. */
 
-/** Lower, wider camera for rooms whose stage is a tall facade. */
-const STREET_CAM = { pitch: 30, dist: 17, fov: 43, top: -2.6 };
+/** Lower, wider camera for the street: the resorts stand whole, with sky over them. */
+const STREET_CAM = { pitch: 24, dist: 16.6, fov: 48, top: -2.6, look: 2.8 };
 const BOULEVARD = {
   base: "strip",
   wallHeight: 0.02,
@@ -108,6 +108,7 @@ const strip_luxor = {
     { p: "mandalayTowers", at: [31, -15], s: 0.62, r: -14 },
     { p: "luxorSphinx", at: [8, 4.9], solid: [3.4, 5.8], use: { prompt: "Ask the sphinx", say: ["What walks on four legs at check-in, two at noon and three by last call?", "The sphinx has heard every answer. It is still waiting for a funny one."] } },
     { p: "pylonGate", at: [2, 9.5], r: 90 },
+    { p: "stripLawn", v: { w: 17, d: 5 }, at: [23.4, -2.6] },
     { p: "obelisk", at: [22.5, 5.5], s: 1.05, use: { prompt: "Read the glyphs", area: [20, 4, 25, 7], say: ["Eye, water, bird, bird, ankh. Roughly: no refunds."] } },
     { p: "streetArch", at: [15, 1.9] },
     ...[3.6, 6.4, 9.2].flatMap((z) => [{ p: "ramSphinx", at: [11.9, z], r: 90, solid: [0.8, 1.5] }, { p: "ramSphinx", at: [18.1, z], r: -90, solid: [0.8, 1.5] }]),
@@ -125,7 +126,7 @@ const strip_luxor = {
     { p: "plazaRose", v: { title: "LUXOR · LAS VEGAS", ground: "#0f1430", field: "#1f4f8a" }, at: [15, 22] },
     { p: "souvenirStand", at: [21.5, 19.7], solid: [4.1, 0.8], use: { npc: "strip_vendor_viv", prompt: "Browse gifts", area: [19.5, 20, 23.5, 21] } },
     { p: "poolPyramid", at: [7.5, 23], use: { prompt: "Toss a coin", area: [5, 21, 10, 25], say: ["Plink. The house keeps that one too.", "You wish for a two-mile Strip. No luck."] } },
-    { p: "stripParasol", at: [23.4, 23.6], solid: [2, 0.9], use: { prompt: "Sit in the shade", say: ["It is night. The shade is very effective.", "Somebody left half an iced tea and a room key."] } }, { p: "stripParasol", v: { c: 0xe07a28 }, at: [25.4, 25.8], solid: [2, 0.9] },
+    { p: "stripParasol", at: [23.4, 23.6], solid: [2, 0.9], use: { prompt: "Sit in the shade", say: ["The umbrellas stay up all night. The shade is very effective then.", "Somebody left half an iced tea and a room key."] } }, { p: "stripParasol", v: { c: 0xe07a28 }, at: [25.4, 25.8], solid: [2, 0.9] },
     { p: "stripRing", at: [19, 23.6], solid: [1.8, 1.8] },
     { p: "newsRacks", at: [7.6, 19], solid: [2.3, 0.6], use: { prompt: "Take a map", say: ["The map says two miles. Viv says otherwise.", "Coupon: one free mummy with the purchase of a mummy."] } },
     { p: "stripBench", at: [11.7, 20.7], r: 90, solid: [1.7, 0.6] }, { p: "stripBench", at: [11.7, 24.3], r: 90, solid: [1.7, 0.6] },
@@ -157,6 +158,7 @@ const strip_excalibur = {
     { p: "excaliburCastle", at: [6.5, -0.6], r: 6 },
     { p: "luxorPyramid", v: { b: 6, h: 6.6 }, at: [29, -13], r: 30 },
     { p: "monorail", v: { y: 2.4 }, at: [15, -7.4] },
+    { p: "stripLawn", v: { w: 15, d: 4 }, at: [26.4, -2.2] },
     { p: "castleGate", at: [2, 9.5], r: 90 },
     { p: "moatDragon", at: [7, 3.1], use: { prompt: "Greet the dragon", area: [3, 2, 12, 4], say: ["It retired in 2003. It still takes requests.", "The dragon blinks. Animatronics have good days too."] } },
     { p: "streetArch", v: { text: "LUXOR", c: 0xffd48a, post: 0xcfc4ae }, at: [15, 1.9] },
@@ -248,7 +250,7 @@ const excalibur_courtyard = {
     floors: { STAGE: "concrete", LOBBY: "concrete", CARPET: "concrete", SAND: "concrete", PATH: "border" },
     patches: [{ floor: "sand", x: 6, y: 8, w: 18, h: 5 }, { floor: "spaStone", x: 3, y: 16, w: 11, h: 11 }, { floor: "spaStone", x: 16, y: 16, w: 11, h: 11 }],
     key: { color: 0xffc49a, intensity: 1.75 }, ambient: { sky: 0xa8a8f0, ground: 0x7a4a40, intensity: 1 },
-    sky: { top: 0x141c54, mid: 0x9a4a80, low: 0xff9a62 }, cam: { pitch: 35, dist: 17, fov: 40, top: -2.4 },
+    sky: { top: 0x141c54, mid: 0x9a4a80, low: 0xff9a62 }, cam: { pitch: 28, dist: 16.6, fov: 45, top: -2.4, look: 2.4 },
   },
   npcs: { herald_henry: { x: 15, y: 13, direction: "down" } },
   props: [

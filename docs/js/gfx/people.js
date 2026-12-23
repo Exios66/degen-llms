@@ -10,7 +10,7 @@ import { PAL, PropBuilder, finishMaterial, hashString } from "./kit.js";
 
 export const OUTFITS = [
   "tux", "suit", "dealer", "gown", "cocktail", "polo", "aloha", "swim", "security", "valet",
-  "chef", "hoodie", "showgirl", "concierge", "biker",
+  "chef", "hoodie", "showgirl", "concierge", "biker", "robe",
 ];
 export const HAIRSTYLES = ["short", "side", "long", "bun", "curly", "ponytail", "buzz", "bald", "swept", "afro"];
 
@@ -160,6 +160,11 @@ function buildTorso(p, look) {
     case "concierge":
       trunk(color); shirt(); lapel(accent); p.box(0.04, 0.04, 0.01, { at: [0.1, 0.33, 0.152], color: PAL.goldLight, mat: "metal", bevel: 0.01 }); break;
     case "biker": trunk(0x1b1a20, "gloss"); shirt(0xd8d4cc); p.mirror((s) => p.box(0.05, 0.06, 0.02, { at: [s * 0.06, 0.45, 0.13], rot: [0, 0, s * 0.5], color: 0x2c2a32, mat: "gloss" })); break;
+    case "robe":
+      p.lathe([[0.24, -0.4], [0.235, -0.36], [0.175, -0.04], [0.15, 0.1], [0.178, 0.32], [0.165, 0.42], [0.1, 0.49], [0.001, 0.5]], { color, mat: "fabric", scale: [1.06, 1, 0.9], seg: 24 });
+      p.mirror((s) => p.capsule(0.03, 0.34, { at: [s * 0.045, 0.3, 0.145], rot: [-0.1, 0, s * 0.24], color: shade(color, 1.12), mat: "fabric", seg: 10 }));
+      p.torus(0.158, 0.02, { at: [0, 0.1, 0], rot: [Math.PI / 2, 0, 0], color: accent, mat: "fabric", scale: [1.06, 0.9, 1] }); p.capsule(0.016, 0.16, { at: [0.05, 0, 0.17], rot: [0, 0, 0.2], color: accent, mat: "fabric", seg: 8 });
+      break;
     default: trunk(color);
   }
 }

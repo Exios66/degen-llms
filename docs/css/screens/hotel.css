@@ -13,6 +13,12 @@
 .scene__art { position: absolute; inset: 0; transition: transform 0.5s var(--ease), opacity 0.5s; }
 .scene__art svg { display: block; width: 100%; height: 100%; }
 .scene__art.is-leaving { transform: scale(2.3); opacity: 0.15; }
+/* A still is taller than its frame, so the frame crops ceiling and floor and everything on it stays put. */
+.scene__stage { position: absolute; top: 50%; left: 50%; width: 100%; aspect-ratio: 1200 / 760; translate: -50% -50%; container-type: inline-size; }
+.scene__art > img:first-child { display: block; width: 100%; height: 100%; }
+.scene__sign { position: absolute; display: grid; place-content: center; translate: -50% -50%; color: #ffe9b8; font: 400 min(1.8cqw, 2.4cqw * 12 / var(--letters))/1 var(--font-display); letter-spacing: 0.04em; white-space: nowrap; text-shadow: 0 0 0.6em rgba(255, 196, 110, 0.7); }
+.scene__sign.is-plate { font-size: 3.1cqw; letter-spacing: 0.06em; }
+.scene__sign.is-far { border: 0.18cqw solid #e2ac4a; border-radius: 0.3cqw; background: #1c1220; font-size: 1.9cqw; }
 .scene__spot {
   position: absolute; z-index: 3; display: grid; width: max-content; min-height: 44px; place-content: center; max-width: 230px; padding: 0.35rem 1rem 0.35rem 2rem; translate: -50% -50%;
   border: 1px solid rgba(255, 217, 138, 0.55); border-radius: 999px; background: rgba(24, 12, 34, 0.84); color: var(--brass-100); font-size: 0.94rem; font-weight: 650; line-height: 1.15; cursor: pointer;
@@ -107,7 +113,11 @@ p.outcome.is-idle { max-width: none; background: var(--inset); color: var(--sand
 /* ── Front desk ─────────────────────────────────────────────────────────── */
 
 .desk { aspect-ratio: 1200 / 520; }
-.desk__clerk { position: absolute; left: 50%; bottom: 22%; width: auto; height: 66%; translate: -50% 0; }
+.desk .scene__stage { top: 52%; aspect-ratio: 1200 / 700; }
+.desk__clock { position: absolute; width: 0; height: 0; }
+.desk__clock i { position: absolute; left: -0.22cqw; bottom: 0; width: 0.44cqw; height: 1.7cqw; border-radius: 1cqw; background: #2a1520; transform: rotate(var(--h)); transform-origin: 50% 100%; }
+.desk__clock i + i { left: -0.13cqw; width: 0.26cqw; height: 2.5cqw; transform: rotate(var(--m)); }
+.desk__clock small { position: absolute; top: 4.45cqw; left: 0; translate: -50% 0; color: #ffe1a6; font: 400 1.35cqw/1 var(--font-display); white-space: nowrap; text-shadow: 0 1px 3px #1a0c14; }
 .desk-stage { position: relative; }
 .desk__speech { position: absolute; right: 3%; top: 8%; width: min(330px, 33%); padding: 0.8rem 1.1rem; border-radius: 18px 18px 18px 4px; background: #fff6e6; color: #35202c; box-shadow: 0 12px 30px rgba(5, 2, 9, 0.45); }
 .desk__speech strong { color: #8a3a2c; }
@@ -122,7 +132,7 @@ p.outcome.is-idle { max-width: none; background: var(--inset); color: var(--sand
 .menu-btn.room-card.is-chosen { border-color: var(--brass-300); box-shadow: 0 0 0 2px var(--brass); }
 .room-card > * { margin-inline: 1rem; }
 .room-card .room-card__art { height: 140px; margin: 0 0 0.6rem; }
-.room-card__art svg { display: block; width: 100%; height: 100%; }
+.room-card__art img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .room-card .num { margin: 0; }
 .room-card__name { color: var(--brass-100); font: 400 1.25rem/1.2 var(--font-display); }
 .room-card__text { color: var(--sand); font-size: 0.92rem; font-weight: 400; }
@@ -160,16 +170,23 @@ p.outcome.is-idle { max-width: none; background: var(--inset); color: var(--sand
 .room-columns { display: grid; grid-template-columns: minmax(0, 1.9fr) minmax(260px, 1fr); align-items: start; gap: 1.2rem; }
 .room-columns .panel { margin: 0; }
 .room-columns .choices { margin-top: 0; grid-template-columns: 1fr 1fr; }
-.room-shelf { position: absolute; z-index: 2; left: 1.4%; top: 33%; display: flex; width: 12.6%; pointer-events: none; }
+.room-shelf { position: absolute; display: flex; align-items: flex-end; justify-content: center; translate: 0 -100%; pointer-events: none; }
 .room-shelf span { flex: 0 1 33.3%; }
-.room-shelf svg { display: block; width: 100%; }
+.room-shelf svg { display: block; width: 100%; filter: drop-shadow(0 0.2cqw 0.2cqw rgba(10, 4, 8, 0.7)); }
+.room-tv { position: absolute; overflow: hidden; background: #0a0710; }
+.room-tv::after { content: ""; position: absolute; inset: 0; background: linear-gradient(115deg, rgba(255, 255, 255, 0.16), transparent 34%); }
+.room-tv img { display: block; width: 100%; height: 100%; object-fit: cover; filter: brightness(1.18) saturate(1.1); }
+.room-tv__glow { position: absolute; width: 46%; aspect-ratio: 1.5; translate: -50% -42%; background: radial-gradient(closest-side, rgba(110, 170, 255, 0.42), transparent); mix-blend-mode: screen; }
+.room-tray { position: absolute; left: 67.4%; top: 61.9%; width: 6.6%; filter: drop-shadow(0 0.3cqw 0.25cqw rgba(20, 8, 6, 0.75)); }
+.room-wake { position: absolute; left: 13.6%; top: 66.2%; width: 0.7cqw; height: 0.7cqw; border-radius: 50%; background: #8dffb4; box-shadow: 0 0 0.9cqw 0.4cqw rgba(90, 255, 150, 0.6); }
 
 .tv { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(280px, 1fr); align-items: start; gap: 1.4rem; }
 .tv .choices { grid-template-columns: 1fr; margin: 0; }
 .tv__set { padding: 14px 14px 0; border-radius: 18px; background: #0a0710; box-shadow: 0 0 90px rgba(120, 180, 255, 0.22), var(--shadow-2); }
 .tv__set.is-off { box-shadow: var(--shadow-2); }
 .tv__picture { aspect-ratio: 200 / 112; overflow: hidden; border-radius: 6px; }
-.tv__picture svg { display: block; width: 100%; height: 100%; }
+.tv__picture img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.is-foreign_films:is(img) { filter: grayscale(1) contrast(1.25) sepia(0.12); }
 .tv__caption { min-height: 108px; padding: 0.9rem 0.6rem 1rem; }
 .tv__caption strong { color: var(--brass-300); font: 400 1.2rem/1.3 var(--font-display); }
 .tv__caption p { margin: 0.2rem 0 0; color: var(--sand); }
@@ -193,7 +210,8 @@ p.outcome.is-idle { max-width: none; background: var(--inset); color: var(--sand
 .album { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(230px, 100%), 1fr)); gap: 1.3rem 1.1rem; padding: 0; list-style: none; }
 .album li { padding: 0.65rem 0.65rem 1rem; background: #fffaf0; color: #35202c; box-shadow: 0 12px 28px rgba(5, 2, 9, 0.45); }
 .album__photo { aspect-ratio: 2; overflow: hidden; }
-.album__photo svg { display: block; width: 100%; height: 100%; }
+/* Cropped to the window. */
+.album__photo img { display: block; width: 100%; height: 100%; object-fit: cover; transform: scale(2.7); transform-origin: 43% 28%; }
 .album h3 { margin: 0.7rem 0 0.2rem; font-size: 1.2rem; }
 .album p { margin: 0; font-size: 0.92rem; }
 .album .is-hidden { background: rgba(255, 233, 196, 0.08); color: var(--sand); box-shadow: 0 0 0 1px var(--line) inset; }
@@ -362,7 +380,14 @@ p.outcome.is-idle { max-width: none; background: var(--inset); color: var(--sand
 .chart__tip { position: absolute; z-index: 2; bottom: calc(100% - 26px); width: max-content; max-width: 240px; padding: 0.45rem 0.8rem; border: 1px solid var(--line-strong); border-radius: 10px; background: #1a0f25; box-shadow: var(--shadow-1); font-size: 0.86rem; line-height: 1.35; pointer-events: none; translate: -50% 0; }
 .chart__tip strong { display: block; color: var(--brass-100); font-size: 1.05rem; }
 .chart__tip span { display: block; color: var(--sand); }
-.chart-empty { display: grid; place-content: center; min-height: 80px; max-width: none; margin: 0; text-align: center; }
+.chart--early .chart__plot { height: 150px; margin: 0.4rem 0.4rem 0.4rem; border-bottom: 1px solid var(--line); }
+.chart__ahead { position: absolute; right: 0; height: 2px; translate: 0 -50%; background: radial-gradient(circle, rgba(255, 217, 138, 0.6) 1px, transparent 1.4px) 0 50% / 12px 2px repeat-x; mask-image: linear-gradient(90deg, #000, transparent); }
+.chart__bead { position: absolute; width: 11px; height: 11px; border-radius: 50%; background: var(--brass-300); box-shadow: 0 0 0 3px var(--plum-850), 0 3px 8px rgba(5, 2, 9, 0.6); translate: -50% -50%; }
+.chart__bead.is-now { width: 15px; height: 15px; background: radial-gradient(circle at 35% 30%, #fff6df, var(--brass) 75%); box-shadow: 0 0 0 3px var(--plum-850), 0 0 18px var(--brass); }
+.chart__flag { position: absolute; padding: 0.1rem 0.55rem; border-radius: 999px; background: rgba(28, 15, 40, 0.86); color: var(--cream); font-size: 0.9rem; font-weight: 650; white-space: nowrap; translate: -50% calc(-100% - 14px); }
+.chart__flag.is-below { translate: -50% 14px; }
+.chart__flag.is-first { color: var(--sand); font-weight: 500; translate: -8px calc(-100% - 14px); }
+.chart__flag.is-first.is-below { translate: -8px 14px; }
 
 .statement h3 { margin: 1.2rem 0 0.2rem; color: var(--brass-300); font-size: 1.15rem; }
 .statement table { width: 100%; border-collapse: collapse; }
@@ -522,7 +547,10 @@ p.outcome.is-idle { max-width: none; background: var(--inset); color: var(--sand
   .spa-stage__words { left: 0; right: 0; bottom: 0; width: auto; border-radius: 0; }
   .explorer__track { margin-right: 2rem; }
   .explorer__track b { font-size: 0.8rem; }
-  .scene.is-still { aspect-ratio: 1; }
+  .scene.is-still:not(.desk, .is-wide) { aspect-ratio: 1200 / 760; }
+  .scene.is-door { aspect-ratio: 1; }
+  .is-door .scene__stage { width: 159%; }
+  .desk .scene__stage { width: 132%; left: 66%; top: 50%; }
   /* No room for names on a small picture: the spots show the numbers from the list below. */
   .scene__spot:has(b) { width: 44px; padding: 0; border: 0; background: none; }
   .scene__spot:has(b)::before { left: 6px; top: 6px; width: 32px; height: 32px; margin: 0; border: 2px solid var(--brass-300); background: rgba(24, 12, 34, 0.88); box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5); }

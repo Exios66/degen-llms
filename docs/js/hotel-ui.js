@@ -22,11 +22,10 @@ import { reducedMotion } from "./settings.js";
 import { secureRandomInt } from "./secure-random.js";
 import { sfx } from "./sound.js";
 import { buildFrontDesk } from "./ui/hotel-desk.js";
-import { roomDoor, roomScene, shutLift, storyArt, tvPicture, wayUp, WAY_SPOTS } from "./ui/resort-art.js";
+import { doorScene, roomScene, shutLift, tvPicture, viewPhoto, wayScene, waySpot } from "./ui/hotel-scenes.js";
 import { announceStories, choices, outcomeNote, paneScreen, priceTag } from "./ui/resort-kit.js";
 import { diningCard } from "./ui/dining-art.js";
 import { dishArt, productArt, snackArt } from "./ui/shop-art.js";
-import { scene } from "./ui/draw.js";
 import { toast } from "./ui/dialogs.js";
 import { venueArt } from "./ui/venue-art.js";
 
@@ -187,7 +186,7 @@ export function buildHotelRenderers(ctx) {
   function closedDoor(title, text) {
     return el("div", { className: "resort" }, [
       heading(title, text), chipLine(),
-      scene(shutLift(), { label: "The elevators", className: "is-wide" }),
+      shutLift(),
       choices([
         { label: "Front desk", note: "Carmen can sort out your key.", run: () => navigateTo("hotel-front-desk") },
         { label: "Hotel lobby", run: () => navigateTo("hotel-lobby") },
@@ -206,7 +205,7 @@ export function buildHotelRenderers(ctx) {
       root.querySelector(".outcome")?.scrollIntoView({ block: "nearest" });
       return;
     }
-    const spot = WAY_SPOTS[from]?.[index];
+    const spot = waySpot(from, index);
     const art = root.querySelector(".scene__art");
     art.style.transformOrigin = `${spot.x}% ${spot.y}%`;
     art.classList.add("is-leaving");
@@ -222,7 +221,7 @@ export function buildHotelRenderers(ctx) {
     if (h.reachedRoom) {
       return el("div", { className: "resort" }, [
         heading(`Room ${h.roomNumber}`, "The light goes green on the first try."),
-        scene(roomDoor(h.roomNumber), { label: "Your door", className: "is-still", spots: [{ label: "Open the door", x: 50, y: 66, run: enterRoom }] }),
+        doorScene(h.roomNumber, enterRoom),
         choices([{ label: "Enter your room", run: enterRoom }], back("Back to hotel lobby", "hotel-lobby")),
       ]);
     }
@@ -236,9 +235,9 @@ export function buildHotelRenderers(ctx) {
           return [
             el("p", { className: "scene-text", textContent: beat.text }),
             outcomeNote(hotel().hallwayNote ? { ok: hotel().hallwayNote.ok, message: hotel().hallwayNote.text } : null, `Your key says ${hotel().wing} tower, floor ${hotel().floor}, room ${hotel().roomNumber}.`),
-            scene(wayUp(step, hotel()), {
+            wayScene(step, hotel(), {
               label: `Step ${step + 1} of ${HALLWAY_LENGTH}`,
-              spots: ways.map((way, i) => ({ num: i + 1, label: way.label, ...WAY_SPOTS[step][i], run: () => takeWay(root, i) })),
+              spots: ways.map((way, i) => ({ num: i + 1, label: way.label, ...waySpot(step, i), run: () => takeWay(root, i) })),
             }),
             el("ol", { className: "steps", "aria-label": `Step ${step + 1} of ${HALLWAY_LENGTH}` }, Array.from({ length: HALLWAY_LENGTH }, (_, i) => el("li", { className: i < step ? "is-done" : i === step ? "is-now" : "" }))),
             choices([
@@ -367,19 +366,17 @@ export function buildHotelRenderers(ctx) {
     const h = hotel();
     const ra = ensureRoomAmenities(h);
     const cycle = getWorldCycleSummary(session());
-    return scene(roomScene({ type: h.roomType, phase: cycle.phase.id, channel: ra.tvChannel, tray: h.stay.service > 0, wake: ra.wakeUpScheduled }), {
+    return roomScene({ type: h.roomType, phase: cycle.phase.id, channel: ra.tvChannel, tray: h.stay.service > 0, wake: ra.wakeUpScheduled, shelf: displayShelf() }, {
       label: `Your ${getRoomType(h).label}`,
-      className: "scene--room",
-      layers: [displayShelf()].filter(Boolean),
-      spots: [
-        { num: 6, label: "Balcony", x: 46, y: 15, run: openBalcony },
-        { num: 1, label: "Television", x: 79, y: 50, run: () => pushView("hotel-room-tv") },
-        { num: 2, label: "Minibar", x: 86, y: 82, run: () => pushView("hotel-room-minibar") },
-        { num: 3, label: "Room service", x: 60.5, y: 90, run: () => pushView("hotel-room-service") },
-        { num: 4, label: "Phone", x: 21, y: 74, run: () => pushView("hotel-room-phone") },
-        { num: 5, label: "Around the room", x: 39, y: 78, run: () => pushView("hotel-room-decisions") },
-        { num: 7, label: "Your things", x: 10, y: 26, run: () => pushView("mall-bag") },
-      ],
+      spots: {
+        balcony: openBalcony,
+        television: () => pushView("hotel-room-tv"),
+        minibar: () => pushView("hotel-room-minibar"),
+        service: () => pushView("hotel-room-service"),
+        phone: () => pushView("hotel-room-phone"),
+        around: () => pushView("hotel-room-decisions"),
+        things: () => pushView("mall-bag"),
+      },
     });
   }
 
@@ -425,7 +422,7 @@ export function buildHotelRenderers(ctx) {
       pane(() => {
         const channel = TV_CHANNELS[ensureRoomAmenities(hotel()).tvChannel];
         return el("div", { className: `tv__set${channel ? "" : " is-off"}` }, [
-          el("div", { className: "tv__picture", innerHTML: tvPicture(channel?.id) }),
+          el("div", { className: "tv__picture" }, [tvPicture(channel?.id)]),
           el("div", { className: "tv__caption", role: "status" }, channel
             ? [el("strong", { textContent: `Now playing. ${channel.label}` }), el("p", { textContent: `${channel.description} ${channel.flavor}` })]
             : [el("strong", { textContent: "The television is off" }), el("p", { textContent: "Pick a channel. Channel 47 is the shark tank." })]),
@@ -567,7 +564,7 @@ export function buildHotelRenderers(ctx) {
       return el("ul", { className: "album" }, Object.values(ROOM_EVENTS).map((story, i) => {
         const seen = found.includes(story.id);
         return el("li", { className: seen ? "" : "is-hidden" }, [
-          el("div", { className: "album__photo", innerHTML: storyArt(i) }),
+          el("div", { className: "album__photo" }, [viewPhoto(i)]),
           seen ? el("h3", { textContent: story.label }) : null,
           el("p", { textContent: seen ? story.narrative : getEventHint(story.id) }),
         ]);

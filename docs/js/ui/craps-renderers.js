@@ -4,7 +4,7 @@ import { teardownHostedView } from "../activity-teardown.js";
 import { fmtChips } from "../core.js";
 import { BETS, CrapsTable, placeBet, stickCall, takeDownAll, takeDownBet } from "../craps.js";
 import { isSalonVenue } from "../salon-exclusives.js";
-import { getSetting } from "../settings.js";
+import { getSetting, touchOnly } from "../settings.js";
 import { sfx } from "../sound.js";
 import { clearWord, leaveWord, netWords } from "../while-away.js";
 import { createCrapsFelt, dieFace, explainBet } from "./dice-felt.js";
@@ -206,7 +206,7 @@ export function buildCrapsRenderers(ctx) {
       describe(null);
     };
 
-    const hint = window.matchMedia?.("(hover: none)").matches
+    const hint = touchOnly()
       ? "Tap a bet to put a chip on it and see what wins."
       : "Point at any bet to see what wins it and what it pays.";
     const describe = (id) => {

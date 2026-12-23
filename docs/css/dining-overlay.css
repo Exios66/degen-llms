@@ -119,6 +119,7 @@ body.venue-open .rewards-phone-root:not(.is-open) .rewards-phone-fab { visibilit
 .dining-room__dish svg { display: block; width: 100%; height: auto; overflow: visible; }
 .dining-room__name { font: 400 1.5rem/1.2 var(--font-display); }
 .dining-room .num, .menu-line .num { display: inline-grid; position: static; margin-right: 0.4rem; }
+@media (pointer: coarse) { .dining-room .num, .menu-line .num { display: none; } }
 .dining-room__kind { color: var(--brass-300); font-weight: 600; }
 .dining-room__text { flex: 1; color: var(--sand); font-weight: 400; line-height: 1.45; }
 .dining-room__note { color: var(--muted); font-weight: 500; }

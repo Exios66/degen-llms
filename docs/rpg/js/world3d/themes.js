@@ -39,7 +39,7 @@ const OUTDOOR = {
   cove: null,
   sconce: null,
   trim: 0xc9b48c,
-  sky: { top: 0x1a2a66, mid: 0xc7688a, low: 0xffa56a, stars: 0.6, cloud: 0xffa08c, clouds: 0.5, sun: 0xff9a5a },
+  sky: { top: 0x1a2a66, mid: 0xc7688a, low: 0xffa56a, stars: 0.6, cloud: 0xffa08c, clouds: 0.36, sun: 0xff9a5a },
   ground: 0x2a2028,
   fog: { color: 0x9c5a72, near: 45, far: 190 },
   key: { color: 0xffb37a, intensity: 2.1, dir: [-0.7, 0.75, 0.45], shadow: 0.7 },
@@ -81,8 +81,8 @@ export const BASES = {
   },
   strip: OUTDOOR,
   pool: {
-    ...OUTDOOR, wall: "stucco", wallHeight: 1.1, trim: 0xe8d8b0, ground: 0x9a7a54, windows: 0.5,
-    sky: { top: 0x2f6fc0, mid: 0xffc08a, low: 0xffb07a, stars: 0.1 }, fog: { color: 0xe09a78, near: 50, far: 200 },
+    ...OUTDOOR, wall: "stucco", wallHeight: 1.1, trim: 0xe8d8b0, ground: 0x9a7a54, windows: 0.5, sunset: true,
+    sky: { top: 0x2f6fc0, mid: 0xffc08a, low: 0xffb07a, stars: 0.1, cloud: 0xffe6cc, clouds: 0.5 }, fog: { color: 0xe09a78, near: 50, far: 200 },
     key: { color: 0xffdca8, intensity: 2.7, dir: [-0.6, 0.9, 0.4], shadow: 0.72 },
     ambient: { sky: 0xa8d4ff, ground: 0xb08860, intensity: 1.3 },
   },
@@ -112,22 +112,29 @@ export function resolveTheme(theme = {}, wing = "Casino") {
  * The open air at each part of the resort day, by world-cycle phase id. A
  * room's own theme is its neon dusk; the other hours pull it toward these by
  * `mix`, so every place keeps some of its own colour. The sun comes up low in
- * the east, stands high at midday and leaves the moon in its place.
+ * the east, stands high at midday and leaves the moon in its place. The pools
+ * are sunny by nature, so `sunset` rooms are pulled toward a dusk as well.
  */
 const HOURS = {
   0: {
-    mix: 0.75, lamps: 0.7, glow: 0.8, shine: 1.1, bloom: 1.3, windows: 0.3, sky: { top: 0x6a86d8, mid: 0xf6b09a, low: 0xffdca4, stars: 0.04, cloud: 0xffd6b4, clouds: 0.7, sun: 0xffd08a }, ground: 0x6a5a58, fog: 0xe6b4a4,
-    key: { color: 0xffbe80, intensity: 2.9, dir: [0.82, 0.5, 0.5] }, ambient: { sky: 0xb4c4ff, ground: 0xa87468, intensity: 1.55 },
+    mix: 0.88, lamps: 0.5, glow: 0.8, shine: 1.1, bloom: 1.3, windows: 0.3, sky: { top: 0x5c8ade, mid: 0xffc690, low: 0xffe6b0, stars: 0, cloud: 0xffe0bc, clouds: 0.7, sun: 0xffd08a }, ground: 0x6a5a58, fog: 0xf2c4a0,
+    key: { color: 0xffbe80, intensity: 3.6, dir: [0.82, 0.5, 0.5] }, ambient: { sky: 0xb0c4ff, ground: 0xb08468, intensity: 1.25 },
   },
   1: {
     mix: 0.96, lamps: 0.12, glow: 0.42, shine: 1.1, bloom: 3, windows: 0, sky: { top: 0x1f6fd6, mid: 0x7cc0f2, low: 0xd4ecfa, stars: 0, cloud: 0xffffff, clouds: 0.8, sun: 0x000000 }, ground: 0x9a8a74, fog: 0xb4d8ee,
     key: { color: 0xfff0d0, intensity: 3.3, dir: [-0.5, 1, 0.5] }, ambient: { sky: 0xc4e0ff, ground: 0xb89a78, intensity: 1.6 },
+  },
+  2: {
+    mix: 0.85, lamps: 1.1, glow: 1, shine: 0.8, windows: 0.85, sky: { top: 0x26387e, mid: 0xee8674, low: 0xffb070, stars: 0.4, cloud: 0xffa890, clouds: 0.5, sun: 0xff9a5a }, ground: 0x4a3440, fog: 0xbc7078,
+    key: { color: 0xff9258, intensity: 1.9, dir: [-0.85, 0.5, 0.4] }, ambient: { sky: 0x8f96f0, ground: 0x8a5450, intensity: 0.95 },
   },
   3: {
     mix: 0.85, lamps: 1.25, glow: 1.05, shine: 0.45, windows: 1, sky: { top: 0x040716, mid: 0x12133a, low: 0x3c1c4c, stars: 1, cloud: 0x3a3266, clouds: 0.3, sun: 0x000000 }, ground: 0x0e0a16, fog: 0x1a1230,
     key: { color: 0x8ea2ff, intensity: 0.7, dir: [-0.5, 1, 0.4] }, ambient: { sky: 0x4c58c0, ground: 0x241a34, intensity: 0.6 },
   },
 };
+
+const DUSK = 2;
 
 /** Brightness above which light spills; sunlit stone must stay under it. */
 const BLOOM = 0.92;
@@ -144,7 +151,7 @@ const mixHex = (a, b, k) => [16, 8, 0].reduce((out, shift) => {
 export function lightAt(theme, phase) {
   const { sky, fog, key, ambient, ground, lamps } = theme;
   const now = { sky: { stars: 0, clouds: 0, cloud: 0, sun: 0, ...sky }, windows: theme.windows, fog: fog.color, key, ambient, ground, lamps, glow: 1, shine: theme.reflections, bloom: BLOOM };
-  const hour = theme.outdoor && theme.hours !== false ? HOURS[phase] : null;
+  const hour = theme.outdoor && theme.hours !== false && (phase !== DUSK || theme.sunset) ? HOURS[phase] : null;
   if (!hour) return now;
   const k = hour.mix;
   const num = (a, b) => a + (b - a) * k;

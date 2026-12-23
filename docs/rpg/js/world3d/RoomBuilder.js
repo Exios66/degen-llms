@@ -25,6 +25,8 @@ const TILE_NAME = Object.fromEntries(Object.entries(TILE).map(([name, id]) => [i
 const SOUTH_WALL = 0.36;
 const WATER_Y = -0.1;
 const BASIN_Y = -0.42;
+/** How far the corners darken; far less in full sun. */
+const VIGNETTE = 0.3;
 
 /** Growable triangle soup with colour, for floors, walls and trims. */
 class Soup {
@@ -473,6 +475,7 @@ export class Room {
     this._lamps = this.light.lamps;
     this._glow = this.light.glow;
     this._windows = this.light.windows;
+    this.vignette = VIGNETTE * (0.35 + 0.65 * this.light.windows);
     this.bloom = this.light.bloom;
     this.scene.environmentIntensity = this.light.shine;
     for (let i = 0; i < Math.min(this.tier.lights, Math.max(1, this.lights.length)); i += 1) {
@@ -517,7 +520,7 @@ export class Room {
       [this.scene.fog.color, to.fog], [this.scene.background, to.sky.low], [this.ground.material.color, to.ground],
       ...(dome ? [[dome.uTop.value, to.sky.top], [dome.uMid.value, to.sky.mid], [dome.uLow.value, to.sky.low], [dome.uCloud.value, to.sky.cloud], [dome.uSun.value, to.sky.sun]] : []),
     ].map(([color, hex]) => ({ color, from: color.clone(), to: new Color(hex) }));
-    const start = { sun: this.sun.intensity, hemi: this.hemi.intensity, lamps: this._lamps, glow: this._glow, windows: this._windows, bloom: this.bloom, shine: this.scene.environmentIntensity, stars: dome?.uStars.value ?? 0, clouds: dome?.uClouds.value ?? 0, dir: this.sunDir.clone() };
+    const start = { sun: this.sun.intensity, hemi: this.hemi.intensity, lamps: this._lamps, glow: this._glow, windows: this._windows, vignette: this.vignette, bloom: this.bloom, shine: this.scene.environmentIntensity, stars: dome?.uStars.value ?? 0, clouds: dome?.uClouds.value ?? 0, dir: this.sunDir.clone() };
     const dir = new Vector3(...to.key.dir).normalize();
     let k = 0;
     this._turning = (dt) => {
@@ -529,6 +532,7 @@ export class Room {
       this._lamps = MathUtils.lerp(start.lamps, to.lamps, e);
       this._glow = MathUtils.lerp(start.glow, to.glow, e);
       this._windows = MathUtils.lerp(start.windows, to.windows, e);
+      this.vignette = MathUtils.lerp(start.vignette, VIGNETTE * (0.35 + 0.65 * to.windows), e);
       this.sunDir.lerpVectors(start.dir, dir, e).normalize();
       this.bloom = MathUtils.lerp(start.bloom, to.bloom, e);
       this.scene.environmentIntensity = MathUtils.lerp(start.shine, to.shine, e);

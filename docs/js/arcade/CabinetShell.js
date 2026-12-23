@@ -7,7 +7,7 @@
 import { el } from "../ui/shell.js";
 import { iconSvg } from "../ui/icons.js";
 import { modalOpen } from "../ui/dialogs.js";
-import { reducedMotion } from "../settings.js";
+import { reducedMotion, touchOnly } from "../settings.js";
 import { sfx } from "../sound.js";
 import { HEIGHT, WIDTH } from "./engine/runner.js";
 
@@ -241,11 +241,16 @@ export const PAD_ICONS = {
   fire: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7" fill="currentColor"/></svg>',
 };
 
+/** The controls for whatever this device has: keys, or what to tap. */
+export function controlList({ keys, touch }, className = "") {
+  return el("dl", { className }, (touchOnly() ? touch : keys).flatMap(([control, text]) => [el("dt", { textContent: control }), el("dd", { textContent: text })]));
+}
+
 /** The how-to-play panel. */
-export function howToPanel({ keys, tips }) {
+export function howToPanel({ keys, touch, tips }) {
   return el("div", { className: "cab__how" }, [
     el("h3", { textContent: "How to play" }),
-    el("dl", {}, keys.flatMap(([key, text]) => [el("dt", { textContent: key }), el("dd", { textContent: text })])),
+    controlList({ keys, touch }),
     el("ul", {}, tips.map((text) => el("li", { textContent: text }))),
   ]);
 }

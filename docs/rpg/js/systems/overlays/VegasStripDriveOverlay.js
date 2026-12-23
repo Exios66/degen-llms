@@ -1,4 +1,4 @@
-import { PAD_ICONS, howToPanel } from "../../../../js/arcade/CabinetShell.js";
+import { PAD_ICONS, controlList, howToPanel } from "../../../../js/arcade/CabinetShell.js";
 import { el } from "../../../../js/ui/shell.js";
 import { countTo } from "../../../../js/ui/table-kit.js";
 import { OverlayBase } from "../OverlayBase.js";
@@ -7,6 +7,7 @@ import { DENTS, FARE, createStripDriveGame } from "../vegas-strip-drive.js";
 
 const HOW = {
   keys: [["Up", "Gas. Let go to coast"], ["Down", "Brake"], ["Left and right", "Steer"]],
+  touch: [["Gas", "Hold to drive, let go to coast"], ["Brake", "Hold to slow down"], ["Arrows", "Steer"]],
   tips: ["Every landmark buys more time and adds to the fare.", "Fast cars run wide, so lift before a bend.", "Pass close for tips. The fifth dent ends the drive."],
 };
 const PADS = [
@@ -62,7 +63,7 @@ export class VegasStripDriveOverlay extends OverlayBase {
     this.shell.attract(this._make, el("div", { className: "cab__card" }, [
       el("p", { className: "cab__sign", textContent: "Strip Drive" }),
       el("p", { textContent: "One passenger, five landmarks, twenty-two seconds on the clock. Every landmark buys you more." }),
-      el("dl", { className: "cab__keys" }, HOW.keys.flatMap(([key, text]) => [el("dt", { textContent: key }), el("dd", { textContent: text })])),
+      controlList(HOW, "cab__keys"),
       el("button", { type: "button", className: "btn primary big cab__play drive-start", "data-quiet": "", textContent: "Start the meter", onclick: () => this.play() }),
       el("p", { className: "cab__fine", textContent: left > 0 ? `A fare pays up to ${FARE.cap} chips. ${left} paid fare${left === 1 ? "" : "s"} left today.` : "No more paid fares today. This one is for the view." }),
     ]));
@@ -87,7 +88,7 @@ export class VegasStripDriveOverlay extends OverlayBase {
     const best = result.score > (rpg.stripDriveBest ?? 0);
     if (best) rpg.stripDriveBest = result.score;
     if (result.cleared) rpg.flags.strip_drive_cleared = true;
-    // Handing back the keys at the first light is not a drive.
+    // Handing back the keys before the first landmark is not a drive.
     if (result.detail.stages || !result.quit) rpg.flags.strip_drive_landmark = true;
     const paid = this.faresToday() < FARE.perDay ? result.fare : 0;
     if (paid > 0) {

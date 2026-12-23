@@ -414,7 +414,7 @@ function landmarks(p) {
     }
     p.mirror((s) => p.tube([[0, 0, 0.3], [s * 3, -6.4, 0.9]], 0.16, { ...steel, steps: 1, seg: 6 }));
   });
-  p.group({ at: [27, 0, -26] }, () => {
+  p.group({ at: [29, 0, -20], scale: 0.6 }, () => {
     p.lathe([[1.5, 0], [0.62, 4], [0.42, 12], [0.55, 17], [0.001, 17]], { ...steel, seg: 12 });
     p.cyl(2.1, 0.7, 1.5, { at: [0, 17.6, 0], ...steel, seg: 18 }); p.cyl(1.9, 2.1, 0.7, { at: [0, 18.6, 0], color: 0xffe0a8, mat: "window", seg: 18 }); p.cyl(0.5, 1.9, 0.8, { at: [0, 19.3, 0], ...steel, seg: 18 });
     p.post(0.12, 5, { at: [0, 19.6, 0], ...steel, rTop: 0.02, seg: 6 }); p.sphere(0.2, { at: [0, 24.6, 0], color: 0xff5a4a, mat: "glow", boost: 2, seg: 6 });
@@ -436,15 +436,15 @@ function mountains(p, w, d, z, height, seed, color) {
 /** The rest of the Strip, far to the north, with the desert ranges behind it. */
 defineProp("stripSkyline", (p) => {
   p.grounding = 0; p.shadow = false;
-  for (const [row, count, z, span, low, high] of [[0, 20, 0, 104, 4.5, 9], [1, 24, -15, 132, 7, 13.5], [2, 26, -36, 180, 9, 19]]) {
+  for (const [row, count, z, span, low, high] of [[0, 18, 0, 104, 4, 7.5], [1, 20, -15, 132, 5.5, 11.5], [2, 23, -38, 190, 8, 16]]) {
     for (let i = 0; i < count; i += 1) {
       const n = (k) => hash2(i * 3 + row, k, 31 + row);
       farTower(p, n, ((i + 0.5) / count - 0.5) * span + (n(12) - 0.5) * 2.4, z - n(13) * 6, low + n(14) ** 1.5 * (high - low));
     }
   }
   landmarks(p);
-  mountains(p, 330, 34, -66, 24, 3, 0xa07a5e);
-  mountains(p, 380, 30, -96, 40, 8, 0x8a6a62);
+  mountains(p, 330, 34, -66, 16, 3, 0xa07a5e);
+  mountains(p, 380, 30, -96, 26, 8, 0x8a6a62);
 });
 
 /** Low-rise blocks with neon rooflines and street trees that fill the ground before the skyline. */
@@ -457,8 +457,25 @@ defineProp("stripMidtown", (p, { w = 64, n = 20 }) => {
     p.box(bw + 0.08, 0.07, 2.28, { at: [x, h - 0.12, z], color: neon, mat: "glow", boost: 1.3, bevel: 0 });
     p.box(bw + 0.2, 0.16, 2.4, { at: [x, h, z], color: 0xcabfae, mat: "matte", bevel: 0 }); p.block(0.7, 0.3, 0.7, { at: [x + bw * 0.2, h, z - 0.4], color: 0xa8a29a, mat: "matte", bevel: 0 });
     if (i % 3 === 0) { p.block(0.1, 0.9, 0.1, { at: [x, h, z + 0.6], color: 0x2a2430, bevel: 0 }); p.box(1.1, 0.5, 0.1, { at: [x, h + 1.1, z + 0.6], color: neon, mat: "glow", boost: 1.15, bevel: 0 }); }
-    if (i % 2) for (const k of [-0.4, 0.5]) p.blobby(0.42, { at: [x + k * bw, 0.3, z + 1.7], scale: [1.2, 1, 1], color: PAL.leafDark, grad: PAL.leaf, mat: "leaf" });
   }
+  // The back street: asphalt, a verge of trees and whatever is parked there.
+  p.box(w * 1.8, 0.02, 2.4, { at: [0, -0.03, 6.2], color: ASPHALT, mat: "satin", bevel: 0 }); p.box(w * 1.8, 0.02, 0.07, { at: [0, -0.015, 6.2], color: 0xffd27a, mat: "matte", bevel: 0 });
+  p.box(w * 1.8, 0.06, 1.1, { at: [0, -0.02, 8.1], color: 0x5f8a48, mat: "matte", bevel: 0 });
+  for (let i = 0; i < 30; i += 1) {
+    const x = (i / 29 - 0.5) * w * 1.5 + (p.rand() - 0.5) * 0.9; const s = 0.8 + p.rand() * 0.45;
+    p.post(0.07, 0.8 * s, { at: [x, 0, 8.1], color: 0x785839, mat: "matte", seg: 5 }); p.blobby(0.52 * s, { at: [x, 1.05 * s, 8.1], scale: [1, 0.9, 1], color: PAL.leafDark, grad: PAL.leafLight, mat: "leaf" });
+    if (i % 2) { const c = [0xd8d4d0, 0xb3263e, 0x2f5ea8, 0x3a3a44, 0xe2ac4a][i % 5]; p.block(1.7, 0.4, 0.78, { at: [x, 0.12, 5.4], color: c, mat: "gloss", bevel: 0.1 }); p.block(0.95, 0.32, 0.68, { at: [x - 0.08, 0.5, 5.4], color: 0x1a2230, mat: "gloss", bevel: 0.1 }); }
+  }
+});
+
+/** Resort lawn beyond the plan: mown turf in a stone kerb, with a path, shrubs and flowers. */
+defineProp("stripLawn", (p, { w = 14, d = 5 }) => {
+  p.grounding = 0; p.shadow = false;
+  p.box(w + 0.3, 0.1, d + 0.3, { at: [0, -0.03, 0], color: STONE, mat: "matte", bevel: 0 });
+  for (let i = 0; i < Math.round(w); i += 1) p.box(w / Math.round(w), 0.06, d, { at: [((i + 0.5) / Math.round(w) - 0.5) * w, 0.02, 0], color: i % 2 ? 0x5f8f48 : 0x568442, mat: "matte", bevel: 0 });
+  p.box(w, 0.02, 0.9, { at: [0, 0.06, d * 0.12], color: 0xd8c4a0, mat: "matte", bevel: 0 });
+  for (let i = 0; i < Math.round(w * 0.9); i += 1) p.blobby(0.24 + p.rand() * 0.24, { at: [(p.rand() - 0.5) * (w - 1), 0.16, (p.rand() < 0.5 ? -1 : 1) * d * (0.3 + p.rand() * 0.14)], color: PAL.leafDark, grad: PAL.leaf, mat: "leaf", rough: 0.3 });
+  blossoms(p, Math.round(w * 5), w - 1, 0.5, 0.1);
 });
 
 /** Elevated tram: piers, beam and a train that glides across. Runs along X. */
@@ -485,7 +502,7 @@ defineProp("monorail", (p, { span = 74, y = 2.7, speed = 3.2 }) => {
 // ─── Mandalay Bay ──────────────────────────────────────────────────────────
 
 function goldWing(p, w, h) {
-  p.block(w, h, 2.2, { at: [0, 0, -1.12], color: 0xdb9c3a, mat: "facade", style: "glass", bay: 0.24, storey: 0.265, lit: 0.42, bevel: 0 });
+  p.block(w, h, 2.2, { at: [0, 0, -1.12], color: 0xd8a545, mat: "facade", style: "glass", bay: 0.24, storey: 0.265, lit: 0.42, bevel: 0 });
   const n = Math.round(w / 2);
   for (let i = 0; i <= n; i += 1) p.block(0.1, h + 0.1, 0.16, { at: [-w / 2 + (i / n) * w, 0, 0.05], color: PAL.goldLight, mat: "metal", bevel: 0.03 });
   for (const y of [h * 0.34, h * 0.68]) p.box(w + 0.06, 0.12, 0.2, { at: [0, y, 0.05], color: PAL.gold, mat: "metal", bevel: 0.03 });

@@ -82,7 +82,7 @@ export const SHARED = {
 /**
  * Buildings seen from outside. Windows are drawn from world position, so any
  * shape gets a crisp grid at any size, the sun lights one side of it, and the
- * rooms come on one by one as `uWindows` rises. `surf` carries bay width, storey
+ * rooms and the floodlights at the foot come on as `uWindows` rises. `surf` carries bay width, storey
  * height, and style + share of rooms lit.
  */
 const FACADES = { plain: 0, punched: 1, ribbon: 2, glass: 3, mirror: 4 };
@@ -111,10 +111,13 @@ const FACADE_COLOR = `
     float cloud = 0.5 + 0.5 * sin(grid.y * 0.21 + grid.x * 0.13 + sin(grid.x * 0.17) * 1.7);
     float day = 1.0 - min(uWindows, 1.0);
     vec3 mirror = uSheen * (0.2 + (0.25 + 0.35 * day) * smoothstep(0.35, 0.95, cloud));
-    if (style > 2.5) mirror *= style > 3.5 ? vec3(0.36) : mix(vec3(0.42, 0.4, 0.34), wall * 1.5, 0.6);
+    if (style > 3.5) mirror *= 0.36;
+    else if (style > 2.5) mirror = mix(vec3(dot(mirror, vec3(0.34))), mirror, 0.3 + 0.7 * day) * mix(vec3(0.42, 0.4, 0.34), wall * 1.5, 0.6);
     float on = mix(smoothstep(a, a + 0.06, uWindows * share * 1.06), uWindows * share, blur);
-    vec3 lamp = b < 0.55 ? vec3(1.0, 0.66, 0.28) : (b < 0.88 || style > 2.5 ? vec3(1.0, 0.52, 0.2) : vec3(0.66, 0.8, 1.0));
+    vec3 lamp = b < 0.6 ? vec3(1.0, 0.7, 0.32) : (b < 0.88 || style > 2.5 ? vec3(1.0, 0.52, 0.2) : vec3(0.66, 0.8, 1.0));
     paneLight = pane * (mirror * (1.0 - on * 0.8) + lamp * on * (0.34 + 0.5 * roomHash(id + 7.3)) * (0.7 + 0.5 * f.y));
+    if (style > 2.5 && style < 3.5) paneLight += pane * wall * vec3(1.0, 0.86, 0.5) * uWindows * (0.2 + 0.16 * b);
+    paneLight += wall * vec3(1.0, 0.72, 0.42) * uWindows * 0.32 * exp(-vCutWorld.y * 0.42);
   }`;
 
 /**
@@ -232,7 +235,7 @@ export function finishMaterial(name) {
   if (mat) return mat;
   if (name === "solid" || name === "figure") {
     // Figures skip the cutaway: guests in front of the player stay whole.
-    mat = withCutaway(new MeshStandardMaterial({ vertexColors: true, envMapIntensity: 1.2 }), { surf: true, cut: name === "solid" });
+    mat = withCutaway(new MeshStandardMaterial({ vertexColors: true, envMapIntensity: 1.2, shadowSide: DoubleSide }), { surf: true, cut: name === "solid" });
   } else if (name === "facade") {
     mat = withCutaway(new MeshStandardMaterial({ vertexColors: true, envMapIntensity: 0.6 }), { surf: true, facade: true });
   } else if (name === "glass") {
@@ -394,7 +397,7 @@ export class PropBuilder {
     tmpColor.set(color).multiplyScalar(boost);
     // Whites stop short of paper white, or lamps blow them out.
     const peak = Math.max(tmpColor.r, tmpColor.g, tmpColor.b);
-    if (mat !== "glow" && peak > 0.72) tmpColor.multiplyScalar(0.72 / peak);
+    if (mat !== "glow" && mat !== "window" && peak > 0.72) tmpColor.multiplyScalar(0.72 / peak);
     const { r, g, b } = tmpColor;
     let r2 = r; let g2 = g; let b2 = b; let minY = 0; let spanY = 1;
     if (grad != null) {

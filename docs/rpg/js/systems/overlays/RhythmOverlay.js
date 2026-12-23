@@ -1,4 +1,4 @@
-import { howToPanel, scorePanel } from "../../../../js/arcade/CabinetShell.js";
+import { controlList, howToPanel, scorePanel } from "../../../../js/arcade/CabinetShell.js";
 import { BLUES_HALL } from "../../../../js/arcade/beat/scenery.js";
 import { BeatGame } from "../../../../js/arcade/beat/stage.js";
 import { BLUES_SONGS, LEVELS } from "../../../../js/arcade/beat/songs.js";
@@ -23,7 +23,8 @@ const LANES = [
 const REGULARS = [["Mama Delphine", 9480], ["Otis Reed", 7720], ["The Bouncer", 5100], ["Lou from Sound", 3260]];
 
 const HOW = {
-  keys: [["1 2 3", "Kick, snare and hat"], ["Tap the lanes", "On a phone"]],
+  keys: [["1 2 3", "Kick, snare and hat"]],
+  touch: [["Tap a drum lane", "Kick, snare or hat"]],
   tips: ["You are the drummer. What you hit is what the room hears.", "Hit the drum as it lands on its ring.", "If the crowd meter empties, the band stops and nobody tips."],
 };
 
@@ -90,6 +91,7 @@ export class RhythmOverlay extends OverlayBase {
         pick("Song", BLUES_SONGS, "song", (song) => [["b", song.title], ["small", song.feel]]),
         pick("Difficulty", LEVELS, "difficulty", (level) => [["b", level.name], ["small", level.text]]),
       ]),
+      controlList(HOW, "cab__keys"),
       el("button", { type: "button", className: "btn primary big cab__play rhythm-start", "data-quiet": "", textContent: "Count it in", onclick: () => this.play() }),
       el("p", { className: "cab__fine", textContent: this._tipLine() }),
     ]));
@@ -121,7 +123,7 @@ export class RhythmOverlay extends OverlayBase {
     const { detail, cleared } = result;
     const score = el("p", { className: "cab__score", textContent: "0" });
     const headline = cleared ? (tip ? "Encore" : "They want another one") : result.quit ? "You left the stage" : "The band stopped";
-    const line = tip ? `The band tips you ${tip} chips.` : cleared ? "No tip left today, but the room is yours." : "No tip this time. Go again, or pick another set.";
+    const line = tip ? `The band tips you ${tip} chips.` : cleared ? "No tip left today, but the room is yours." : `No tip this time. ${this.setlist.difficulty > 0 ? `Go again, or try the ${LEVELS[this.setlist.difficulty - 1].name} set.` : "The band will play it again whenever you like."}`;
     this.shell.results(el("div", { className: "cab__card cab__card--results" }, [
       el("h3", { textContent: headline }),
       cleared ? el("p", { className: "cab__grade cab__grade--big", "data-grade": detail.grade, textContent: detail.grade }) : null,

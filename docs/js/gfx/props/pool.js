@@ -536,35 +536,21 @@ defineProp("shrubRow", (p, { n = 6, k = 0 }) => {
 });
 
 /** The gold glass tower's lower floors, seen over the north wall. */
-defineProp("resortFacade", (p, { night = false }) => {
+defineProp("resortFacade", (p) => {
   p.grounding = 0; p.shadow = false;
-  const glass = (w, h, at, r, key) => p.group({ at, rot: [0, r, 0] }, () => {
-    p.picture(w, h, {
-      key: `facade-${key}-${night}`, at: [0, h / 2, 0.02], res: 768, boost: night ? 0.95 : 0.8,
-      draw: (ctx, cw, ch) => {
-        const g = ctx.createLinearGradient(0, 0, cw * 0.3, ch);
-        for (const [o, c] of night ? [[0, "#2a1a3a"], [1, "#4a2434"]] : [[0, "#ffe2a0"], [0.5, "#d99a44"], [1, "#a86a30"]]) g.addColorStop(o, c);
-        ctx.fillStyle = g; ctx.fillRect(0, 0, cw, ch);
-        const nx = Math.round(w * 1.6); const ny = Math.round(h * 1.9); const sx = cw / nx; const sy = ch / ny;
-        for (let y = 0; y < ny; y += 1) for (let x = 0; x < nx; x += 1) {
-          const v = hash2(x, y, key.length); const lit = v > (night ? 0.52 : 0.8);
-          ctx.fillStyle = lit ? (night ? ["#ffc877", "#ffe0a8", "#ff9a62"][Math.floor(v * 30) % 3] : "#fff2c8") : (night ? "rgba(12,8,28,0.7)" : `rgba(120,66,26,${0.25 + v * 0.35})`);
-          ctx.fillRect(x * sx + sx * 0.1, y * sy + sy * 0.16, sx * 0.8, sy * 0.66);
-        }
-        ctx.fillStyle = night ? "rgba(255,190,100,0.35)" : "rgba(255,240,200,0.75)";
-        for (let x = 0; x <= nx; x += 4) ctx.fillRect(x * sx - 2, 0, 4, ch);
-      },
-    });
+  const glass = (w, h, at, r) => p.group({ at, rot: [0, r, 0] }, () => {
+    p.block(w, h, 1.6, { at: [0, 0, -0.8], color: 0xd8a545, mat: "facade", style: "glass", bay: 0.5, storey: 0.48, lit: 0.42, bevel: 0 });
+    for (let i = 0; i <= 6; i += 1) p.block(0.14, h, 0.16, { at: [(i / 6 - 0.5) * w, 0, 0.04], color: PAL.goldLight, mat: "facade", style: "plain", bevel: 0 });
     p.box(w + 0.2, 0.3, 0.5, { at: [0, h + 0.1, 0], color: PAL.gold, mat: "metal", bevel: 0.05, seg: 1 });
   });
-  glass(14, 13, [0, 2.6, -4], 0, "mid"); glass(17, 13, [-14.4, 2.6, -1.2], 0.36, "west"); glass(17, 13, [14.4, 2.6, -1.2], -0.36, "east");
+  glass(14, 13, [0, 2.6, -4], 0); glass(17, 13, [-14.4, 2.6, -1.2], 0.36); glass(17, 13, [14.4, 2.6, -1.2], -0.36);
   // Podium with lit arcades.
-  p.block(44, 2.7, 2.4, { at: [0, 0, 0.4], color: night ? 0x5a4048 : 0xc09a6a, mat: "matte", bevel: 0.1, seg: 1 });
+  p.block(44, 2.7, 2.4, { at: [0, 0, 0.4], color: 0xc8a474, mat: "matte", bevel: 0.1, seg: 1 });
   p.box(44.4, 0.3, 2.8, { at: [0, 2.75, 0.4], color: PAL.gold, mat: "satin", bevel: 0.08, seg: 1 });
   for (let i = 0; i < 17; i += 1) {
     const x = (i - 8) * 2.6;
-    p.extrude([[-0.75, 0], [0.75, 0], [0.75, 1.3], [0.5, 1.8], [0, 2.02], [-0.5, 1.8], [-0.75, 1.3]], 0.1, { at: [x, 0.2, 1.62], color: 0xffb868, grad: 0x7a3418, mat: "glow", boost: night ? 0.8 : 0.7 });
-    p.extrude([[-0.95, 0], [0.95, 0], [0.95, 1.4], [0.62, 2.0], [0, 2.26], [-0.62, 2.0], [-0.95, 1.4]], 0.06, { at: [x, 0.2, 1.6], color: night ? 0x3a2430 : 0x8a5a38, mat: "matte" });
+    p.extrude([[-0.75, 0], [0.75, 0], [0.75, 1.3], [0.5, 1.8], [0, 2.02], [-0.5, 1.8], [-0.75, 1.3]], 0.1, { at: [x, 0.2, 1.62], color: 0xffb868, grad: 0xa8562a, mat: "window", boost: 1.3 });
+    p.extrude([[-0.95, 0], [0.95, 0], [0.95, 1.4], [0.62, 2.0], [0, 2.26], [-0.62, 2.0], [-0.95, 1.4]], 0.06, { at: [x, 0.2, 1.6], color: 0xe0c294, mat: "matte" });
     p.mirror((s) => p.box(0.05, 1.9, 0.05, { at: [x + s * 0.25, 1.1, 1.7], color: 0x4a2a1c, bevel: 0 })); p.box(1.5, 0.05, 0.05, { at: [x, 1.35, 1.7], color: 0x4a2a1c, bevel: 0 });
     p.post(0.14, 2.5, { at: [x + 1.3, 0, 1.75], color: 0xe6cba0, mat: "satin", seg: 12 });
   }

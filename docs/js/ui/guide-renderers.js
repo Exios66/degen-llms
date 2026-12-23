@@ -3,6 +3,7 @@ import { fmtChips } from "../core.js";
 import { oddsReport } from "../odds/index.js";
 import { TIERS } from "../rewards.js";
 import { STAKE_TIERS, TIER_ORDER } from "../stakes.js";
+import { touchOnly } from "../settings.js";
 import { sfx } from "../sound.js";
 import { oddsTable } from "./odds-card.js";
 import { choices } from "./resort-kit.js";
@@ -19,11 +20,11 @@ const TABLE_KEYS = [["Z", "Take back the last chip"], ["C", "Clear your chips"],
 export const GUIDE_CHAPTERS = [
   {
     id: "start", title: "Getting around", art: "lobby",
-    lead: "Everything here can be clicked, tapped or played from the keyboard. Nothing costs real money.",
+    lead: "Everything here works by touch, by mouse and from the keyboard. Nothing costs real money.",
     body: [
-      { p: ["Pick a number, or tap what you want. Your chips, your bank and the time stay at the top of the screen wherever you go."] },
+      { p: ["Choose what you want and it opens. Your chips, your bank and the time stay at the top of the screen wherever you go."] },
       { h: "Save slots", p: ["Five saves live in this browser. The casino saves as you play, and again when you leave. A guest visit plays everything and keeps nothing. The walk around the resort uses the same save: one wallet, one room key, one rewards card."] },
-      { h: "Your phone", p: ["Press P for the MGM Rewards phone. Texts, offers, your card and a ride down the Strip are all in there."] },
+      { h: "Your phone", p: [`${touchOnly() ? "The phone in the corner is your MGM Rewards phone." : "Press P, or use the button in the corner, for the MGM Rewards phone."} Texts, offers, your card and a ride down the Strip are all in there.`] },
     ],
     keys: [["1 to 9", "Choose the numbered option"], ["0 or Esc", "Go back"], ["P", "Your phone"], ["O", "Options: sound, music, motion"], ["Tab, Enter", "Move and choose without a mouse"]],
   },
@@ -61,7 +62,7 @@ export const GUIDE_CHAPTERS = [
     id: "roulette", title: "Roulette", art: "roulette",
     lead: "A single zero wheel: 37 pockets, and every bet on the layout costs the same.",
     body: [
-      { p: ["Pick a chip, then click the layout. A number, a line between two, a corner, a dozen or a color all take chips. Zero beats every outside bet."] },
+      { p: ["Pick a chip, then choose a spot on the layout. A number, a line between two, a corner, a dozen or a color all take chips. Zero beats every outside bet."] },
       { p: ["The board shows what came up before. The ball has not read it."] },
     ],
     keys: [["Space", "Spin"], ...TABLE_KEYS, ["X", "Take bets off one at a time"]],
@@ -207,7 +208,7 @@ export function buildGuideRenderers(ctx) {
       el("header", {}, [el("img", { src: venueArt(chapter.art), alt: "", loading: "lazy" }), el("div", {}, [el("h2", { textContent: chapter.title }), el("p", { textContent: chapter.lead })])]),
       el("div", { className: "guide-body" }, [
         el("div", { className: "guide-text" }, [...chapter.body.flatMap(block), odds]),
-        chapter.keys ? el("aside", {}, [el("h3", { textContent: "On the keyboard" }), el("dl", { className: "keys" }, chapter.keys.flatMap(([key, text]) => [el("dt", {}, [el("kbd", { textContent: key })]), el("dd", { textContent: text })]))]) : null,
+        chapter.keys && !touchOnly() ? el("aside", {}, [el("h3", { textContent: "On the keyboard" }), el("dl", { className: "keys" }, chapter.keys.flatMap(([key, text]) => [el("dt", {}, [el("kbd", { textContent: key })]), el("dd", { textContent: text })]))]) : null,
       ]),
     ]);
     return { node, open: () => chapter.odds && fillOdds(odds, chapter.odds) };

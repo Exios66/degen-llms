@@ -9,7 +9,7 @@ import { reducedMotion } from "../settings.js";
 import { setScene } from "../sound.js";
 import { el } from "../ui/shell.js";
 import { countTo } from "../ui/table-kit.js";
-import { CabinetShell, PAD_ICONS, howToPanel, scorePanel } from "./CabinetShell.js";
+import { CabinetShell, PAD_ICONS, controlList, howToPanel, scorePanel } from "./CabinetShell.js";
 import { LEVELS, REVUE_SONGS } from "./beat/songs.js";
 import { getArcadeGame, runPrize } from "./catalog.js";
 import { play as playSound } from "./engine/audio.js";
@@ -102,7 +102,7 @@ export class ArcadeCabinetOverlay {
       el("p", { className: "cab__sign", textContent: def.title }),
       el("p", { textContent: def.blurb }),
       this.gameId === "showgirl_beat" ? this._setlistPicker() : null,
-      el("dl", { className: "cab__keys" }, def.keys.flatMap(([key, text]) => [el("dt", { textContent: key }), el("dd", { textContent: text })])),
+      controlList(def, "cab__keys"),
       this._playButton("Play"),
       el("p", { className: "cab__fine", textContent: `A run pays up to ${def.cost} tickets and ${runPrize(def, { score: def.par }).payout} chips back, both reached at ${def.par.toLocaleString()} points.${this._ceiling()}` }),
       this._smallBoard(),

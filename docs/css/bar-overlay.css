@@ -9,6 +9,7 @@
 .bar-card.is-locked .bar-card__art { filter: brightness(0.42) saturate(0.6); }
 .menu-btn.bar-card.is-locked { opacity: 1; cursor: default; }
 .bar-card .num, .drink-row .num { display: inline-grid; position: static; margin-right: 0.35rem; }
+@media (pointer: coarse) { .bar-card .num, .drink-row .num { display: none; } }
 .bar-card__name { font: 400 1.25rem/1.25 var(--font-display); }
 .bar-card__text { flex: 1; color: var(--sand); font-weight: 400; line-height: 1.4; }
 .bar-card__price { margin-top: 0.3rem; color: var(--brass-300); font-weight: 650; }
@@ -110,6 +111,7 @@
 .menu-btn.velvet-person:hover, .menu-btn.velvet-person:focus-visible { border-color: var(--glow); }
 .velvet-person canvas { align-self: center; width: 150px; height: 150px; border-radius: 50%; background: radial-gradient(circle at 50% 30%, #a8285a, #3a0f2b); }
 .velvet-person .num { display: inline-grid; position: static; margin-right: 0.35rem; }
+@media (pointer: coarse) { .velvet-person .num { display: none; } }
 .velvet-person .bar-card__text { flex: none; }
 .velvet-person__met { color: var(--sand); font-size: 0.9rem; font-weight: 400; }
 .velvet-secrets { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr)); gap: 0.8rem; margin: 0 0 1.1rem; padding: 0; list-style: none; }

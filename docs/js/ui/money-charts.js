@@ -4,6 +4,8 @@ import { VEGAS_TIMEZONE } from "../vegas-time.js";
 import { el } from "./shell.js";
 
 const MAX_POINTS = 240;
+/** A shorter record than this is drawn as a line just setting off, with room left for the rest. */
+const FULL_LINE = 8;
 const NS = "http://www.w3.org/2000/svg";
 
 export const signed = (n) => `${n < 0 ? "-" : n > 0 ? "+" : ""}${fmtChips(Math.abs(n))}`;
@@ -44,29 +46,52 @@ function shape(tag, attrs) {
   return node;
 }
 
+/** Marks for a short record: a bead at each balance, its start and end in figures, and a dotted way ahead. */
+function earlyMarks(points, x, y) {
+  const values = points.map((p) => p.value);
+  const last = points.length - 1;
+  // Each label sits on the side the line leaves free.
+  const dips = values.slice(1, 3).every((value) => value <= values[0]);
+  const lifts = last > 0 && values[last] > values[last - 1];
+  const flag = (i, text, above) => el("span", { className: `chart__flag${above ? "" : " is-below"}${i ? "" : " is-first"}`, style: `left:${x(i)}%;top:${y(values[i])}%`, textContent: text });
+  return [
+    el("i", { className: "chart__ahead", style: `left:${x(last)}%;top:${y(values[last])}%` }),
+    ...points.map((p, i) => el("i", { className: `chart__bead${i === last ? " is-now" : ""}`, style: `left:${x(i)}%;top:${y(p.value)}%` })),
+    last ? flag(0, `${fmtChips(values[0])} to start`, dips) : null,
+    flag(last, `${fmtChips(values[last])} now`, lifts),
+  ];
+}
+
 /**
  * The balance before the first entry, then after each one, oldest to newest.
  * @param {{ value: number, amount: number, at: string, text: string }[]} entries
+ * @param {{ title: string, now: number, adds: string }} options the balance today, and what puts a new point on the line
  */
-export function balanceChart(entries, { title }) {
-  if (!entries.length) return el("p", { className: "chart-empty dim", textContent: "The chart starts with your first entry." });
+export function balanceChart(entries, { title, now, adds }) {
+  const early = entries.length < FULL_LINE;
   const [first] = entries;
-  const points = thin([{ value: first.value - first.amount, at: first.at, text: "Opening balance" }, ...entries]);
-  const top = niceTop(Math.max(...points.map((p) => p.value)));
-  const x = (i) => (i / (points.length - 1)) * 100;
-  const y = (value) => 100 - (value / top) * 100;
+  const points = thin([{ value: first ? first.value - first.amount : now, at: first?.at, text: first ? "Opening balance" : "Your balance today" }, ...entries]);
+  const most = Math.max(...points.map((p) => p.value));
+  const least = Math.min(...points.map((p) => p.value));
+  const top = niceTop(most);
+  const x = (i) => (i / (early ? FULL_LINE : points.length - 1)) * 100;
+  // A few entries barely move a line drawn from zero, so an early one is drawn close up.
+  const y = early
+    ? (value) => (most === least ? 50 : 76 - ((value - least) / (most - least)) * 52)
+    : (value) => 100 - (value / top) * 100;
   // Balances hold steady between entries, so the line moves in steps.
   const steps = points.map((p, i) => (i ? `H${x(i).toFixed(2)}V${y(p.value).toFixed(2)}` : `M0 ${y(p.value).toFixed(2)}`)).join("");
   const plot = document.createElementNS(NS, "svg");
   for (const [key, value] of [["viewBox", "0 0 100 100"], ["preserveAspectRatio", "none"], ["aria-hidden", "true"]]) plot.setAttribute(key, value);
-  plot.append(shape("path", { d: `${steps}V100H0Z`, class: "chart__area" }), shape("path", { d: steps, class: "chart__line", "vector-effect": "non-scaling-stroke" }));
+  if (!early) plot.append(shape("path", { d: `${steps}V100H0Z`, class: "chart__area" }));
+  plot.append(shape("path", { d: steps, class: "chart__line", "vector-effect": "non-scaling-stroke" }));
 
   const cross = el("i", { className: "chart__cross", hidden: true });
   const dot = el("i", { className: "chart__dot", hidden: true });
   const tip = el("div", { className: "chart__tip", hidden: true });
   const frame = el("div", { className: "chart__plot" }, [
-    ...[1, 0.5, 0].map((share) => el("span", { className: "chart__grid", style: `top:${(1 - share) * 100}%` }, [el("b", { textContent: compact(top * share) })])),
-    plot, cross, dot, tip,
+    ...early ? [] : [1, 0.5, 0].map((share) => el("span", { className: "chart__grid", style: `top:${(1 - share) * 100}%` }, [el("b", { textContent: compact(top * share) })])),
+    plot, ...early ? earlyMarks(points, x, y) : [], cross, dot, tip,
   ]);
   let at = null;
   const point = (i) => {
@@ -77,16 +102,20 @@ export function balanceChart(entries, { title }) {
     cross.style.left = dot.style.left = `${x(i)}%`;
     dot.style.top = `${y(p.value)}%`;
     tip.style.left = `${Math.min(84, Math.max(16, x(i)))}%`;
-    tip.replaceChildren(el("strong", { textContent: fmtChips(p.value) }), el("span", { textContent: p.text }), el("span", { textContent: `${dayText(p.at)}, ${clockText(p.at)}` }));
+    tip.replaceChildren(el("strong", { textContent: fmtChips(p.value) }), el("span", { textContent: p.text }), p.at ? el("span", { textContent: `${dayText(p.at)}, ${clockText(p.at)}` }) : "");
   };
   frame.addEventListener("pointermove", (e) => {
     const box = frame.getBoundingClientRect();
-    point(Math.round(Math.min(1, Math.max(0, (e.clientX - box.left) / box.width)) * (points.length - 1)));
+    const along = Math.min(1, Math.max(0, (e.clientX - box.left) / box.width));
+    point(Math.min(points.length - 1, Math.round(along * (early ? FULL_LINE : points.length - 1))));
   });
   frame.addEventListener("pointerleave", () => point(null));
   const values = points.map((p) => p.value);
-  const summary = `From ${fmtChips(values[0])} to ${fmtChips(values.at(-1))}. High ${fmtChips(Math.max(...values))}, low ${fmtChips(Math.min(...values))}.`;
-  const figure = el("figure", { className: "chart", tabindex: "0", "aria-label": `${title}. ${summary} Use the left and right arrows to read each entry.` }, [
+  const left = FULL_LINE - entries.length;
+  const summary = early
+    ? `${adds} The whole chart opens after ${left} more ${left === 1 ? "entry" : "entries"}.`
+    : `From ${fmtChips(values[0])} to ${fmtChips(values.at(-1))}. High ${fmtChips(most)}, low ${fmtChips(least)}.`;
+  const figure = el("figure", { className: early ? "chart chart--early" : "chart", tabindex: "0", "aria-label": `${title}. ${summary} Use the left and right arrows to read each entry.` }, [
     el("figcaption", {}, [el("strong", { textContent: title }), el("span", { textContent: summary })]), frame,
   ]);
   figure.addEventListener("keydown", (e) => {

@@ -293,7 +293,7 @@ export class MenuOverlay {
       el("p", {
         textContent: this.session.slotId != null
           ? "Leave the walk for the casino lobby? Your progress is saved first."
-          : "Leave the walk for the casino lobby? Guest visits are not saved.",
+          : "Leave the walk for the casino lobby? Your chips come along. A guest visit ends when you close this tab.",
       }),
       this._list([
         { icon: "map", label: "Stay in the resort", onSelect: () => this._go("root") },

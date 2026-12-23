@@ -1214,11 +1214,11 @@ defineProp("hotelDrapes", (p, { w = 2, h = 3.3, c = LINEN, tie = false, glow = n
 });
 
 /** King bed with a tufted headboard, nightstands, lamps, telephone and bench. */
-defineProp("hotelKingBed", (p, { c = 0x1f5a66, throwC = 0xc8843a }) => {
+defineProp("hotelKingBed", (p, { c = 0x1f5a66, sheen = 0x2f7f8a, throwC = 0xc8843a }) => {
   const wood = 0x3a2018; const oat = 0xe9dfca;
   p.box(3.7, 1.55, 0.14, { at: [0, 0.86, -1.58], color: wood, mat: "gloss", bevel: 0.04 });
   p.box(3.74, 0.05, 0.18, { at: [0, 1.65, -1.58], ...GOLD, bevel: 0.015 });
-  across(9, 2.4, (x) => p.box(0.262, 1.12, 0.14, { at: [x, 1.02, -1.47], color: c, grad: 0x2f7f8a, bevel: 0.065 }));
+  across(9, 2.4, (x) => p.box(0.262, 1.12, 0.14, { at: [x, 1.02, -1.47], color: c, grad: sheen, bevel: 0.065 }));
   strip(p, 2.5, 0.03, 0.03, [0, 1.6, -1.45], 0xffcf8a, 1.4);
   p.box(2.3, 0.26, 2.72, { at: [0, 0.2, -0.05], color: wood, mat: "gloss", bevel: 0.04 });
   strip(p, 2.22, 0.03, 2.66, [0, 0.075, -0.05], 0xffb868, 0.9);
@@ -1275,7 +1275,7 @@ defineProp("hotelMediaWall", (p, { w = 4 }) => {
   strip(p, w - 0.2, 0.025, 0.4, [0, 0.14, 0.08], 0xffb868, 1.2);
   const n = Math.round(w / 0.9); across(n, w - 0.3, (x) => drawer(p, x, 0.34, 0.315, (w - 0.3) / n - 0.05, 0.27, 0x5a3422));
   p.box(w - 0.04, 0.04, 0.5, { at: [0, 0.54, 0.08], color: CREAM, mat: "gloss", bevel: 0.012 });
-  orchidPot(p, w / 2 - 0.4, 0.56, 0.1, { h: 0.5 });
+  if (w > 3) orchidPot(p, w / 2 - 0.4, 0.56, 0.1, { h: 0.5 });
   for (let i = 0; i < 4; i += 1) slab(p, 0.05, 0.2 + (i % 2) * 0.04, 0.16, { at: [-w / 2 + 0.3 + i * 0.06, 0.67, 0.08], color: [PAL.crimson, PAL.lagoon, PAL.gold, 0x3a2a4a][i] });
   p.halo({ at: [0, 1.35, 0.4], color: 0x8ad8ff, size: 3.4, alpha: 0.16 });
 }, { solid: [4, 0.8] });

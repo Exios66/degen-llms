@@ -150,6 +150,8 @@ Press C, tap the camera at the top of the screen, or choose **Photo mode** in th
 - Pick a finish (natural, noir, golden, neon or pixel), a pose for your guest, the blur of the lens and the exposure. Outdoors you can also choose the hour.
 - **Save picture** downloads a PNG with the name of the room, which you can turn off. H hides the controls, and Esc puts everything back as it was.
 
+![Photo mode on the Luxor boulevard at dusk: the camera panel with finishes, hours, lens and exposure beside the framed picture](assets/screenshots/walk-photo.jpg)
+
 Photo mode needs the 3D view.
 
 ## Your visit
@@ -186,6 +188,8 @@ Open **Options** from the menu.
 - **Reduce motion** follows your system setting and can be turned on by hand.
 - **Conversation speed**, **larger text**, footstep sounds, and separate volumes for music, effects and ambience.
 - Panels can be used with the keyboard alone, and they hold focus while they are open.
+
+![The casino floor in the pixel art style: square pixels, a short palette and dark outlines](assets/screenshots/walk-pixel.jpg)
 
 ## Saves
 

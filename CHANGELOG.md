@@ -22,6 +22,7 @@ The resort walk redressed: every room, every guest, the light and the sound.
 
 - **All 33 rooms redressed**, each around one centrepiece, with tall walls, a night skyline and moving traffic
 - **People resculpted**: faces with eyes that blink, 18 hairstyles, 30 outfits, 18 hats, luggage, trays and phones, and more to do with their hands
+- **Pictures across the casino retaken** in the new rooms: the lobby cards, bars, dining rooms, the club stage, the pool and the hotel
 - **The camera** leans the way you walk, and looks lower and wider over the boulevards and the beach
 
 ### Fixed

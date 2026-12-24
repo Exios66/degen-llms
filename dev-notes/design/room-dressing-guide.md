@@ -42,7 +42,7 @@ Stylised, rounded, premium: a hand-made miniature of a real resort at blue hour.
 
 ## Budget
 
-Under 450,000 triangles and 140 meshes a room. Prefer `seg` 8–16 on small round parts.
+Under 550,000 triangles and 280 draw calls in view at Medium, shadows aside. Keep one prop under 15,000 triangles. Prefer `seg` 8–16 on small round parts.
 
 ## Check
 

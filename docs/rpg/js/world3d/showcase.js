@@ -15,6 +15,8 @@ import { View3D } from "./View3D.js";
 
 /** Relative to the casino page, which is where these scenes are shown. */
 const DATA = "rpg/js/data";
+/** Tiles between the camera and the guest in the resort walk. */
+const WALK_DISTANCE = 20;
 const FACING = { up: Math.PI, down: 0, left: -Math.PI / 2, right: Math.PI / 2 };
 const PIT_DEALERS = { blackjack: "steve_harvey", holdem: "judi_bench", roulette: "sofia_volume" };
 
@@ -48,6 +50,10 @@ export async function mountRoom(parent, mapId, shot) {
     if (camera.fov !== fov) { camera.fov = fov; camera.updateProjectionMatrix(); }
     camera.position.set(...eye);
     camera.lookAt(...at);
+    // Rooms set their glow, haze and focus for the walk's camera, some twenty tiles off. Closer in, lamps fill more of the picture.
+    const far = Math.hypot(eye[0] - at[0], eye[1] - at[1], eye[2] - at[2]); const near = Math.min(1, far / WALK_DISTANCE);
+    view.stage.air.focus = far; view.stage.air.haze *= near;
+    if (view.stage.bloom) view.stage.bloom.strength *= 0.4 + 0.6 * near;
   });
   return view;
 }

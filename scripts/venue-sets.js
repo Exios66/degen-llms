@@ -152,17 +152,6 @@ defineProp("thatchFringe", (p, { w = 9 }) => {
   for (let i = 0; i < w * 16; i += 1) p.box(0.055, 0.42 + p.rand() * 0.2, 0.02, { at: [-w / 2 + i / 16, 0, 0.2 + p.rand() * 0.08], rot: [0.12, 0, (p.rand() - 0.5) * 0.35], color: [0xc99a56, 0xb0803e, 0xdcb068][i % 3], mat: "matte", bevel: 0 });
 }, {});
 
-/** An upright bass on its spike, leaning back a little. */
-defineProp("uprightBass", (p) => {
-  p.group({ rot: [-0.12, 0, 0.08] }, () => {
-    p.extrude([[-0.2, 0.14], [0.2, 0.14], [0.27, 0.3], [0.24, 0.46], [0.16, 0.56], [0.19, 0.7], [0.17, 0.84], [0.05, 0.92], [-0.05, 0.92], [-0.17, 0.84], [-0.19, 0.7], [-0.16, 0.56], [-0.24, 0.46], [-0.27, 0.3]], 0.16, { color: 0xa8541f, mat: "gloss", bevel: 0.03 });
-    p.box(0.05, 0.62, 0.05, { at: [0, 1.14, 0.06], color: 0x2a1410, mat: "satin", bevel: 0.01 }); p.sphere(0.05, { at: [0, 1.48, 0.05], color: 0x4a2412, mat: "gloss", seg: 10 });
-    p.box(0.12, 0.05, 0.05, { at: [0, 0.44, 0.13], color: 0xe8c890, bevel: 0.01 }); p.post(0.01, 0.16, { at: [0, 0, 0], color: 0xc4ccd6, mat: "metal" });
-    for (const x of [-0.015, -0.005, 0.005, 0.015]) p.box(0.003, 1.1, 0.003, { at: [x, 0.9, 0.145], color: 0xf6e6c0, bevel: 0 });
-    p.mirror((s) => p.box(0.012, 0.13, 0.004, { at: [s * 0.11, 0.44, 0.113], rot: [0, 0, s * 0.14], color: 0x2a120a, bevel: 0 }));
-  });
-}, {});
-
 /** Cards arching from hand to hand over a dove that was not there a moment ago. */
 defineProp("magicTrick", (p) => {
   for (let i = 0; i < 9; i += 1) {
@@ -316,7 +305,7 @@ function table({ theme, props, waiter, cloth, band, wood, floor = INDOOR_FLOOR, 
   };
 }
 
-const CLUB = { room: "gentlemans_club", crowd: false, camera: { eye: [15, 1.9, 12.2], at: [15, 1.72, 5.2], fov: 32 }, without: ["micStand"] };
+const CLUB = { room: "gentlemans_club", crowd: false, camera: { eye: [15, 1.9, 12.2], at: [15, 1.72, 5.2], fov: 32 }, without: ["micStand", "giantLedger", "babyGrand", "drumKit", "uprightBass", "heldHorn", "ledgerChandelier"] };
 const onStage = (cast, x, z, extra = {}) => person(cast, { x, z, y: 0.5, ...extra });
 const PIANIST = guest("pianist", "formal", 13.8, 6.4, { y: 0.5, facing: -1.2, pose: "play", wear: { outfit: "tux", color: 0x14121c, hat: null } });
 
@@ -362,7 +351,7 @@ export const SETS = {
     back: null, lamps: null, counter: { c: 0x1f8a90, c2: 0xf0e0c0, trim: PAL.gold, top: 0x6a4024, glow: 0xffb45a }, sign: null,
     keeper: { cast: "cocktail_cora", look: { outfit: "aloha", color: 0x1f8a90 } },
     props: [
-      { p: "lowBackbar", v: { w: 5.4, c: 0x7a4a26 }, at: [15, 4.9] }, { p: "thatchFringe", v: { w: 9 }, at: [15, 6.2], y: 2.62 }, { p: "resortFacade", at: [29, -34], y: -0.5 },
+      { p: "lowBackbar", v: { w: 5.4, c: 0x7a4a26 }, at: [15, 4.9] }, { p: "thatchFringe", v: { w: 9 }, at: [15, 6.2], y: 2.62 }, { p: "poolTower", v: { pyramid: false }, at: [27, -34], y: -0.5, s: 0.8 },
       { p: "tropicBed", v: { w: 3.4, d: 1, n: 2 }, at: [12.2, 2.9], y: 0.85 }, { p: "palm", v: { h: 2.7 }, at: [12.6, 1.6], r: 40 }, { p: "palm", v: { h: 2.5 }, at: [17.9, 2.4], r: 120 }, { p: "palm", v: { h: 3 }, at: [19.2, -0.6], r: 60 }, { p: "stripParasol", at: [8.6, 2.8] }, { p: "poolFloat", v: { kind: "flamingo" }, at: [17.2, 1.4] },
     ],
   }),
@@ -381,34 +370,34 @@ export const SETS = {
   "dining-border_grill": table({
     floor: [{ tile: "PATH", x: 1, y: 5, w: 28, h: 20 }, { tile: "WATER", x: 2, y: 0, w: 26, h: 5 }],
     theme: { ...SUNSET, floors: { PATH: "deckWood" }, water: { shallow: 0x3fe0d4, deep: 0x0a6a9a, glow: 0.6, coping: 0xf0d8a8 } }, cloth: 0xf6e2b8, band: 0x1f8f8a, waiter: { cast: "cab_line_carl", look: { hat: null, outfit: "aloha", color: 0xd2652f, hairstyle: "short" } },
-    props: [{ p: "papelPicado", v: { w: 9 }, at: [15, 7], y: 2.72 }, { p: "papelPicado", v: { w: 10 }, at: [15.6, 5.6], y: 2.9 }, { p: "resortFacade", at: [24, -34], y: -0.5 }, { p: "palm", v: { h: 4 }, at: [10.8, 4.6] }, { p: "palm", v: { h: 4.3 }, at: [19.4, 4.4], r: 100 }, { p: "tropicBed", v: { w: 5, d: 1 }, at: [18.8, 5.2] }, { p: "tropicBed", v: { w: 4, d: 1, n: 2 }, at: [11, 5.2] }, { p: "poolFloat", v: { kind: "ring" }, at: [16, 2.6] }, { p: "poolFloat", v: { kind: "flamingo" }, at: [13, 1.6] }, { p: "tikiTorch", at: [12.6, 5.6] }, { p: "tikiTorch", at: [17.6, 5.6] }],
+    props: [{ p: "papelPicado", v: { w: 9 }, at: [15, 7], y: 2.72 }, { p: "papelPicado", v: { w: 10 }, at: [15.6, 5.6], y: 2.9 }, { p: "poolTower", v: { pyramid: false }, at: [20, -34], y: -0.5, s: 0.8 }, { p: "palm", v: { h: 4 }, at: [10.8, 4.6] }, { p: "palm", v: { h: 4.3 }, at: [19.4, 4.4], r: 100 }, { p: "tropicBed", v: { w: 5, d: 1 }, at: [18.8, 5.2] }, { p: "tropicBed", v: { w: 4, d: 1, n: 2 }, at: [11, 5.2] }, { p: "poolFloat", v: { kind: "ring" }, at: [16, 2.6] }, { p: "poolFloat", v: { kind: "flamingo" }, at: [13, 1.6] }, { p: "tikiTorch", at: [12.6, 5.6] }, { p: "tikiTorch", at: [17.6, 5.6] }],
   }),
   "dining-stripsteak": table({
     theme: { base: "wood", wallHeight: 3.8, cove: 0xff9a4a, key: { color: 0xffc890, intensity: 0.9 } }, cloth: 0x4a2414, band: 0x2a1410, wood: true, waiter: { cast: "valet_vic", look: { hat: null, outfit: "chef", accent: 0xb3263e } },
     props: [{ p: "grillHearth", at: [15.6, 4.6] }, { p: "hotelAgeingCabinet", at: [11, 4.6] }, { p: "hotelAgeingCabinet", at: [20.2, 4.6] }, { p: "barPendants", v: { n: 2, gap: 5.2, c: 0xffb46a, shade: 0x7a3a1a, y: 2.4 }, at: [15, 6.4] }],
   }),
 
-  "pool-wave": { room: "mandalay_beach", camera: { eye: [15, 2.5, 15.6], at: [15, 1.05, 5], fov: 42 }, clear: 9.4, without: ["surf", "resortFacade"], props: [{ p: "resortFacade", at: [15, -22], y: -0.5 }], drop: (item) => item.p === "poolFloat" && item.at[1] > 9 },
+  "pool-wave": { room: "mandalay_beach", camera: { eye: [15, 2.5, 15.6], at: [15, 1.05, 5], fov: 42 }, clear: 9.4, without: ["surf", "poolSlide"], drop: (item) => item.p === "poolFloat" && item.at[1] > 9 },
   "pool-ring": {
     floor: [{ tile: "PATH", x: 1, y: 12, w: 28, h: 16 }, { tile: "WATER", x: 1, y: 0, w: 28, h: 12 }],
     theme: { base: "night", sky: { top: 0x2b1c6a, mid: 0xc04a7e, low: 0xff9560, stars: 0.5 }, fog: { color: 0xa04a68, near: 40, far: 160 }, key: { color: 0xffb890, intensity: 1.9, dir: [0.5, 0.7, 0.7] }, ambient: { sky: 0xa8a0ff, ground: 0x8a4a58, intensity: 1.2 }, floors: { PATH: "deckWood" }, water: { shallow: 0x4ad8dc, deep: 0x2a4ab0, glow: 0.7, coping: null } },
     camera: { eye: [15, 1.75, 13.6], at: [15, 0.95, 6], fov: 38 },
-    props: [{ p: "ringPeg", v: { kind: "tube" }, at: [13.6, 8.6] }, { p: "ringPeg", v: { kind: "tower" }, at: [15, 6.2] }, { p: "ringPeg", v: { kind: "cabana" }, at: [16.5, 7.9] }, { p: "resortFacade", at: [17, -30], y: -0.5 }, { p: "gardenShore", at: [15, -1.6] },
+    props: [{ p: "ringPeg", v: { kind: "tube" }, at: [13.6, 8.6] }, { p: "ringPeg", v: { kind: "tower" }, at: [15, 6.2] }, { p: "ringPeg", v: { kind: "cabana" }, at: [16.5, 7.9] }, { p: "poolTower", v: { pyramid: false }, at: [17, -30], y: -0.5, s: 0.8 }, { p: "gardenShore", at: [15, -1.6] },
       { p: "palm", v: { h: 4.4, lit: true }, at: [8.6, 5.4] }, { p: "palm", v: { h: 4.6, lit: true }, at: [21.6, 5], r: 120 }, { p: "poolFloat", v: { kind: "duck", c: 0xffd23a }, at: [11, 5.4] }, { p: "tikiTorch", at: [11.4, 12.3] }, { p: "tikiTorch", at: [18.8, 12.3] }],
     people: [], marks: { tube: [13.6, PEG_TOP.tube, 8.6], tower: [15, PEG_TOP.tower, 6.2], cabana: [16.5, PEG_TOP.cabana, 7.9] },
   },
   "pool-hot_tubs": { room: "cabana_row", camera: { eye: [8.7, 2.1, 12.6], at: [8.5, 0.75, 7.6], fov: 40 }, crowd: false,
     people: [person("hot_tub_hal", { x: 7.7, z: 7.7, y: -0.68, facing: 0.5, pose: "sit" }), guest("tub2", "pool", 9.4, 7.8, { y: -0.68, facing: -0.5, pose: "sit" })] },
-  "pool-cabanas": { room: "cabana_row", camera: { eye: [21.6, 1.8, 9.4], at: [21.6, 1.35, 3.4], fov: 40 }, crowd: false, without: ["hotTub"], people: [person("cabana_curtis", { x: 20.2, z: 5.2, facing: 0.3 })] },
+  "pool-cabanas": { room: "cabana_row", camera: { eye: [21.6, 1.8, 9.4], at: [21.6, 1.35, 3.4], fov: 40 }, crowd: false, without: ["hotTub"], people: [person("cabana_curtis", { x: 20.7, z: 6.3, facing: 0.3 })] },
   "pool-reef": { room: "reef_tunnel", camera: { eye: [15, 1.75, 13.4], at: [15, 1.15, 5], fov: 40 }, crowd: false, without: ["reefSwimmers", "reefPanel", "sharkJaws", "photoKiosk"] },
   "pool-beach_club": { room: "beach_club", camera: { eye: [21.2, 2.2, 10.4], at: [22.6, 1.35, 3.6], fov: 42 }, clear: 5.6, without: ["festoon"] },
   "pool-beach_rave": { room: "rave_stage", camera: { eye: [15.5, 2.7, 17.4], at: [15.5, 1.9, 4], fov: 40 }, clear: 3, without: ["laserFan"] },
 
   "club-trio": { ...CLUB, props: [{ p: "babyGrand", at: [13, 5.7], r: 20, y: 0.5 }, { p: "drumKit", v: { c: 0x8a1c48, riser: false, logo: "TLE" }, at: [17, 5.8], y: 0.5, r: -12 }, { p: "uprightBass", at: [15.35, 6.5], y: 0.5 }],
     people: [PIANIST, onStage("salon_pit_boss", 17, 5.1, { pose: "play", y: 0.7 }), guest("bassist", "formal", 15.1, 6.15, { y: 0.5, pose: "play", wear: { outfit: "tux", color: 0x5a0f2c, hat: null } })] },
-  "club-comic": { ...CLUB, props: [{ p: "micStand", v: { h: 1.12 }, at: [15.2, 6.95], y: 0.5 }, { p: "stool", v: { back: false }, at: [16.2, 6.6], y: 0.5 }], people: [onStage("bookie_blake", 15, 6.6, { pose: "wave" })] },
+  "club-comic": { ...CLUB, props: [{ p: "micStand", v: { h: 1.12 }, at: [15.2, 6.95], y: 0.5 }, { p: "stool", v: { back: false }, at: [16.2, 6.6], y: 0.5 }], people: [onStage("bookie_blake", 15, 6.6, { pose: "talk" })] },
   "club-magician": { ...CLUB, props: [{ p: "magicTrick", at: [15, 6.5], y: 0.5 }, { p: "cocktailTable", v: { drink: false }, at: [16.05, 6.6], y: 0.5 }], people: [onStage("high_limit_host", 15, 6.5, { pose: "cheer", look: { hat: "fedora", hatColor: 0x14121c }, facing: 0 })] },
-  "club-singer": { ...CLUB, props: [{ p: "micStand", v: { h: 1.12 }, at: [15.2, 6.95], y: 0.5 }, { p: "babyGrand", at: [13, 5.7], r: 20, y: 0.5 }], people: [onStage("sofia_volume", 15, 6.6, { pose: "wave", look: { outfit: "suit", color: 0xb02040, accent: PAL.gold } }), PIANIST] },
+  "club-singer": { ...CLUB, props: [{ p: "micStand", v: { h: 1.12 }, at: [15.2, 6.95], y: 0.5 }, { p: "babyGrand", at: [13, 5.7], r: 20, y: 0.5 }], people: [onStage("sofia_volume", 15, 6.6, { pose: "talk", look: { outfit: "suit", color: 0xb02040, accent: PAL.gold } }), PIANIST] },
   "club-rain": { ...CLUB, props: [{ p: "notesFalling", at: [15, 6.6], y: 0.4 }], people: [guest("rain1", "formal", 13.6, 6.3, { y: 0.5, pose: "cheer" }), guest("rain3", "formal", 16.5, 6.3, { y: 0.5, pose: "cheer" })] },
   "club-tower": { ...CLUB, camera: { eye: [15, 1.75, 9.9], at: [15, 1.28, 5.6], fov: 32 }, props: [{ p: "champagneTower", at: [15.55, 7], y: 0.02, s: 1.12 }], people: [person("club_bottle_blair", { x: 14.35, z: 6.9, facing: 0.35, pose: "serve", look: WAISTCOAT })] },
   "club-people": { ...CLUB, camera: { eye: [21.6, 1.8, 17.6], at: [18.6, 1.1, 12], fov: 40 }, crowd: true, clear: 2.4 },
@@ -479,7 +468,6 @@ async function develop(parent, set, seconds = 0.4) {
   await ready();
   const view = await View3D.create(parent, { tileSize: 32 });
   view.load(specFor(set));
-  if (view.stage.bloom) view.stage.bloom.strength = set.bloom ?? 0.24;
   const people = peopleFor(set);
   const { camera } = view.stage;
   const { eye, at, fov } = set.camera;
@@ -487,6 +475,9 @@ async function develop(parent, set, seconds = 0.4) {
     view.sync(people, dt, t + (set.time ?? 0));
     view.frame({ x: at[0], z: at[2] }, dt, t + (set.time ?? 0));
     SHARED.uCut.value = 0;
+    // The walk's haze and lens are for a camera across the room; these stand a few steps away.
+    view.stage.air.lens = 0; view.stage.air.haze = 0;
+    if (view.stage.bloom) view.stage.bloom.strength = set.bloom ?? 0.24;
     camera.fov = fov;
     // A shifted lens keeps the walls upright, as an interiors photographer would.
     const { width, height } = view.stage;

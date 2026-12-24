@@ -287,7 +287,7 @@ The 3D picture itself cannot be read by a screen reader. A player who relies on 
 
 Automatic starts phones, tablets and integrated graphics on Medium, other graphics cards on High, and software rendering on Low.
 
-A furnished room should stay under 450,000 triangles and 140 meshes. The [room dressing guide](https://github.com/Exios66/degen-llms/blob/main/dev-notes/design/room-dressing-guide.md) explains how.
+At Medium, a room as seen from its door should stay under 550,000 triangles and 280 draw calls, not counting shadows, which Medium redraws every second frame. The heaviest today are the rave stage by triangles and the Mandalay boulevard by draw calls. The [room dressing guide](https://github.com/Exios66/degen-llms/blob/main/dev-notes/design/room-dressing-guide.md) explains how.
 
 ## 14. Saves
 

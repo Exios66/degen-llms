@@ -32,6 +32,14 @@ Most people have something to say. Many of them run a game.
 
 Making a guest. Each guest type has its own perk.
 
+![Photo mode on the Luxor boulevard at dusk, with the camera panel beside the framed picture](https://raw.githubusercontent.com/Exios66/degen-llms/main/docs/assets/screenshots/walk-photo.jpg)
+
+Photo mode. Press C anywhere on the walk.
+
+![The casino floor in the pixel art style](https://raw.githubusercontent.com/Exios66/degen-llms/main/docs/assets/screenshots/walk-pixel.jpg)
+
+The same room in the pixel art style, from Options.
+
 ## Games
 
 ![A blackjack hand on green felt, with the dealer, cards and a bet](https://raw.githubusercontent.com/Exios66/degen-llms/main/docs/assets/screenshots/blackjack.jpg)

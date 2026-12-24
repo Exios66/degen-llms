@@ -69,6 +69,10 @@ It is all play money. Chips cannot be bought, sold or cashed out.
     <td><img src="docs/assets/screenshots/walk-dialogue.jpg" alt="The resort walk: a conversation with someone in the resort, with replies to choose from"></td>
     <td><img src="docs/assets/screenshots/walk-creator.jpg" alt="Creating a guest for the resort walk: a preview of the character beside guest types, skin, hair and outfit choices"></td>
   </tr>
+  <tr>
+    <td><img src="docs/assets/screenshots/walk-pixel.jpg" alt="The resort walk in the pixel art style: the same casino floor in big square pixels"></td>
+    <td><img src="docs/assets/screenshots/walk-photo.jpg" alt="Photo mode: the Luxor boulevard at dusk beside controls for the finish, hour, camera and lens"></td>
+  </tr>
 </table>
 
 </details>

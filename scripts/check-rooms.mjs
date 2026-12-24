@@ -156,6 +156,12 @@ if (!only.length) {
   globalThis.document ??= { createElement: () => ({ getContext: () => canvas, width: 8, height: 8 }), documentElement: { dataset: {} } };
   for (const room of Object.values(ROOMS)) for (const item of room.props ?? []) getProp(item.p, item.v);
   for (const [key, by] of owners) if (new Set(by.values()).size > 1) problems.push(`picture key "${key}" is drawn by ${[...by.values()].join(" and ")}`);
+  // The still-photography scripts add props of their own to these rooms.
+  for (const file of readdirSync(join(root, "../scripts")).filter((name) => /-sets\.js$/.test(name))) {
+    const code = readFileSync(join(root, "../scripts", file), "utf8"); const own = new Set([...code.matchAll(/defineProp\("(\w+)"/g)].map((m) => m[1]));
+    for (const name of own) if (hasProp(name)) problems.push(`scripts/${file}: "${name}" is already a prop of the resort`);
+    for (const [, name] of code.matchAll(/\bp: "(\w+)"/g)) if (!own.has(name) && !hasProp(name)) problems.push(`scripts/${file}: unknown prop "${name}"`);
+  }
   // Walkers on the footbridge turn back only inside the stair towers, which begin at half its length.
   const { Object3D } = await from("vendor/three.bundle.js");
   for (const part of getProp("stripBridge", { l: 9.6 }).moving) { const o = new Object3D(); let near = Infinity; let last = null; for (let t = 0; t < 60; t += 1 / 30) { part.tick(o, t, 0, 1 / 30); if (last != null && Math.abs(o.position.z - last) > 1) near = Math.min(near, Math.abs(last)); last = o.position.z; } if (near < 9.6 / 2 + 0.4) problems.push(`a footbridge walker vanishes ${near.toFixed(1)} from the middle`); }

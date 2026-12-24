@@ -8,7 +8,7 @@ KIT=os.path.dirname(os.path.abspath(__file__)); sys.path[:0]=[KIT,os.getcwd()]
 import pyarrow.parquet as pq
 from shapely import affinity
 from mathutils import Vector,Matrix
-from nodes import *
+from nodes import *; import look
 A=dict(place='foundation_room',hour='dusk',w=1024,h=512,fov=80,spp=64,pitch=-4,out='x.png',area='near'); A.update(json.loads(sys.argv[1])); t0=time.time()
 D=json.load(open('data.json')); P={**D['P'][A['place']],**A.get('at',{}),'key':A['place']}; BY={b['key']:b for b in D['B']}
 CFAR=pickle.load(open('far.pkl','rb')); C=pickle.load(open('near.pkl','rb')); SOL=C['solids']+CFAR['solids']
@@ -22,10 +22,10 @@ def comp(t,name): n=t.new('ShaderNodeSeparateColor'); t.set(n.inputs[0],t.attr(n
 dm=np.load('../sky/dem.npz'); DZ=dm['D'].astype(np.float32)-655; px0,py0=float(dm['x0']),float(dm['y0']); O=(-115.1745,36.0915); KX=111320*math.cos(math.radians(36.1)); KY=110950
 def dem(x,y):
     lo=O[0]+x/KX; la=math.radians(O[1]+y/KY); n=256*2**10; i=(lo+180)/360*n-px0; j=(1-math.asinh(math.tan(la))/math.pi)/2*n-py0; i=min(max(i,0),1278); j=min(max(j,0),1278); a,b=int(j),int(i); u,v=j-a,i-b; return float((DZ[a,b]*(1-v)+DZ[a,b+1]*v)*(1-u)+(DZ[a+1,b]*(1-v)+DZ[a+1,b+1]*v)*u)
-for part in('relight','towers','props','valley','special','cull','light','grade'): exec(compile(open(f'{KIT}/{part}.py').read(),part+'.py','exec'))
+for part in('relight','towers','props','valley','special','night','cull','light','grade'): exec(compile(open(f'{KIT}/{part}.py').read(),part+'.py','exec'))
 import look
 if A.get('layers'): exec(compile(open(KIT+'/layers.py').read(),'layers.py','exec'))
 else:
-    el,az=A.get('sun') or look.SUNAT[A['hour']]; k=look.lamps(el); switch(); daylight(el,az); base,al,dist=expose('sky',A['spp']); lights=0
+    el,az=A.get('sun') or look.SUNAT[A['hour']]; k=look.lamps(el,A.get('clock',21)); switch(); daylight(el,az); base,al,dist=expose('sky',A['spp']); lights=0
     if max(k.values())>0: dark(); switch(**k); lights=expose('lamps',max(24,A['spp']//2),True)[0]
     np.savez(stem_+'.npz',base=base.astype(np.float16),al=al.astype(np.float16),dist=dist,lights=np.asarray(lights,np.float16),sun=(el,az)); develop(compose(base,al,dist,lights,el,az),A['out'])

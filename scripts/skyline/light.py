@@ -2,7 +2,7 @@
 import look
 W_=bpy.data.worlds.new('w'); sc.world=W_; W_.use_nodes=True; t=T(W_.node_tree); bg=W_.node_tree.nodes['Background']; exec(open(KIT+'/skyset.py').read())
 k=t.new('ShaderNodeTexSky'); skyset(k); SKYN=k; dayk=t.new('ShaderNodeValue'); nitk=t.new('ShaderNodeValue'); tc=t.new('ShaderNodeTexCoord'); up=xyz(t,tc.outputs['Generated'])[2]; u=t.m('ARCSINE',up.clamp())*57.2958
-glow=vadd(t,(*map(float,look.NIGHT_TOP*.8),),t.mul(tuple(map(float,look.NIGHT_LOW)),t.m('EXPONENT',u*(-1/5.5))*.62+t.m('EXPONENT',u*(-1/20))*.30)); shadek=t.new('ShaderNodeValue'); fillk=t.new('ShaderNodeValue'); lp=t.new('ShaderNodeLightPath'); sky_=vmul(t,E(t,k.outputs[0]),tuple(map(float,look.WB)))
+glow=vadd(t,(*map(float,look.NIGHT_TOP*.8),),t.mul(tuple(map(float,look.NIGHT_LOW)),t.m('EXPONENT',u*(-1/6))*.55+t.m('EXPONENT',u*(-1/20))*.45)); shadek=t.new('ShaderNodeValue'); fillk=t.new('ShaderNodeValue'); lp=t.new('ShaderNodeLightPath'); sky_=vmul(t,E(t,k.outputs[0]),tuple(map(float,look.WB)))
 # what falls into the shade is balanced by the eye and by every camera: the sky keeps its blue where one sees it (or its mirror image), the light it sheds loses most of it
 lum=t.new('ShaderNodeVectorMath',operation='DOT_PRODUCT'); t.set(lum.inputs[0],sky_); lum.inputs[1].default_value=(.2126,.7152,.0722); soft=t.mul(t.mix(E(t,shadek.outputs[0]),sky_,t.mul(look.SHADE,E(t,lum.outputs['Value']))),E(t,fillk.outputs[0])); seen_=(E(t,lp.outputs['Is Camera Ray'])+E(t,lp.outputs['Is Glossy Ray'])+E(t,lp.outputs['Is Transmission Ray'])).clamp()
 t.set(bg.inputs[0],vadd(t,t.mul(t.mix(seen_,soft,sky_),E(t,dayk.outputs[0])),t.mul(glow,E(t,nitk.outputs[0])))); bg.inputs[1].default_value=1
@@ -13,7 +13,7 @@ def daylight(el,az):
     """sun and sky for a sun at height el, bearing az, exposed as look.exposure says; after dark the brown glow of the town and a little moon"""
     ev=look.exposure(el); shadek.outputs[0].default_value,fillk.outputs[0].default_value=look.shade(el); [setattr(n.outputs[0],'default_value',look.dayscreen(el)) for m in bpy.data.materials if m.node_tree for n in m.node_tree.nodes if n.type=='VALUE' and n.label=='DAYSCREEN']; SKYN.sun_elevation=math.radians(max(el,-14)); SKYN.sun_rotation=math.radians(az); dayk.outputs[0].default_value=ev if el>-12 else 0; nitk.outputs[0].default_value=float(np.interp(el,[-9,-2],[1,0]))*1.25
     if el>-1: rgb_=np.array([np.interp(el,SUNT[:,0],SUNT[:,i]) for i in(1,2,3)])*look.SUNWB*look.landlight(el)*ev; e=float(rgb_.max()); SUN_.energy=e; SUN_.color=tuple(rgb_/e); SO.hide_render=False; aim(SO,az,el)
-    elif el<-12: SUN_.energy=.045; SUN_.color=(.62,.76,1); SO.hide_render=False; aim(SO,118,56)       # the moon, near full on that night
+    elif el<-12: SUN_.energy=.016; SUN_.color=(.62,.76,1); SO.hide_render=False; aim(SO,118,56)       # the moon, near full on that night
     else: SO.hide_render=True
     W_.node_tree.update_tag()
 def dark(): [setattr(n.outputs[0],'default_value',0) for m in bpy.data.materials if m.node_tree for n in m.node_tree.nodes if n.type=='VALUE' and n.label=='DAYSCREEN']; dayk.outputs[0].default_value=0; nitk.outputs[0].default_value=0; SO.hide_render=True; W_.node_tree.update_tag()

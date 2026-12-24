@@ -11,9 +11,9 @@ def beam(a,b,w,k=0):
 def lum(name,col,es,group='SIGNS',base=0x151515): return simple(name,base,.4,0,col,es,group)
 def at(k): b=BY[k]; return b['x'],b['y'],b['ground'],b['height']
 def rgb(c): return srgb(c)
-def ghost(name,build,group='SIGNS'):
+def ghost(name,build,group='FLOODS'):
     """pure light in the air: adds to what is behind it and hides nothing"""
-    m=bpy.data.materials.new(name); m.use_nodes=True; m.node_tree.nodes.clear(); t=T(m.node_tree); o=t.new('ShaderNodeOutputMaterial'); e=t.new('ShaderNodeEmission'); tr=t.new('ShaderNodeBsdfTransparent'); ad=t.new('ShaderNodeAddShader'); uv=t.new('ShaderNodeUVMap',uv_map='UVMap'); u,v,_=xyz(t,uv.outputs[0]); col,s=build(t,u,v); t.set(e.inputs[0],col if isinstance(col,E) or len(col)==4 else (*col,1)); t.set(e.inputs[1],s*grp(t,group)); t.l.new(e.outputs[0],ad.inputs[0]); t.l.new(tr.outputs[0],ad.inputs[1]); t.l.new(ad.outputs[0],o.inputs[0]); m.cycles.emission_sampling='NONE'; return m
+    m=bpy.data.materials.new(name); m.use_nodes=True; m.node_tree.nodes.clear(); t=T(m.node_tree); o=t.new('ShaderNodeOutputMaterial'); e=t.new('ShaderNodeEmission'); tr=t.new('ShaderNodeBsdfTransparent'); ad=t.new('ShaderNodeAddShader'); uv=t.new('ShaderNodeUVMap',uv_map='UVMap'); u,v,_=xyz(t,uv.outputs[0]); col,s=build(t,u,v); t.set(e.inputs[0],t.mix(grp(t,'MASK'),col,(1,0,0)) if group=='BEAM' else col if isinstance(col,E) or len(col)==4 else (*col,1)); t.set(e.inputs[1],s*grp(t,group)); t.l.new(e.outputs[0],ad.inputs[0]); t.l.new(tr.outputs[0],ad.inputs[1]); t.l.new(ad.outputs[0],o.inputs[0]); m.cycles.emission_sampling='NONE'; return m
 def card(name,x,y,z0,z1,w0,w1,m,lean=0,norm=False):
     """an upright sheet that faces the viewer; u runs -1..1 across, v metres up (0..1 with norm)"""
     d=math.hypot(P['x']-x,P['y']-y); r=Vector(((P['y']-y)/d,-(P['x']-x)/d,0)); K=24; v=[];f=[];uv=[]
@@ -24,7 +24,7 @@ def card(name,x,y,z0,z1,w0,w1,m,lean=0,norm=False):
     o.visible_shadow=False; return o
 BEACONS=[]; dot0=dot
 def dot(x,y,z,r,col,power,group='STREETS',least=.40):
-    if col[0]==1 and col[1]<=.05 and power>=24: BEACONS.append((x,y,z))      # the game lets these blink
+    if col[0]==1 and col[1]<=.05 and power>=24: BEACONS.append((x,y,z)); group='BEACONS'      # the game lets these blink
     dot0(x,y,z,r,col,power,group,least)
 OUT=A.get('hide',[]); HAVE=NEAR_HAS          # shapes the builder of the near hotels has made himself
 iron=simple('iron',0x7a6248,.55,.3); steel=simple('steel',0x8a3b2c,.5,.4); stone=simple('stone',0xd0b88f,.85); copper=simple('copper',0x7fb09a,.6,0,0xc9ffe6,.35); whitep=simple('whitep',0xe9ebee,.4)
@@ -37,21 +37,25 @@ if 'luxor_pyramid' not in OUT and 'luxor' not in HAVE:
     t.set(b.inputs['Base Color'],t.mix(line,t.mul((.030,.028,.026),cell*.5+.75),(.055,.048,.040))); t.set(b.inputs['Roughness'],line*.35+.055+dust*.10); b.inputs['Specular IOR Level'].default_value=1; b.inputs['Coat Weight'].default_value=.7; b.inputs['Coat Roughness'].default_value=.02; b.inputs['Coat IOR'].default_value=1.75
     t.set(b.inputs['Normal'],vadd(t,t.mul(vadd(t,t.rand(cu.floor(),cv.floor(),fx+3,'Color'),(-.5,-.5,-.5)),.010),E(t,geo.outputs['Normal'])))
     # a room is two panes wide and one floor high: seen through black glass, dim, on the grid
-    fv=(cv*.5).fract(); fu=(cu*.5).fract(); on=(room<.115)*(((fv-.27).abs())<.21)*(((fu-.5).abs())<.455)*(((cu.fract()-.5).abs()*2)<.93)*(H<97); r4=t.rand((cu*.5).floor(),(cv*.5).floor(),4); lvl=t.m('EXPONENT',r4*2.4-2.5)*(t.m('EXPONENT',(fu-r4).pow(2)*(-5))*.8+.25); glow=t.mul(t.mix(t.rand((cu*.5).floor(),(cv*.5).floor(),6),(1,.46,.17),(1,.68,.38)),on*lvl*.8*grp(t,'WINDOWS')); base=t.mul(vmul(t,(.05,.045,.04),streetlight(t,px+nx*9,py+ny*9)),t.m('EXPONENT',H*(-.06))*grp(t,'STREETS')*2)
+    fv=(cv*.5).fract(); fu=(cu*.5).fract(); on=(room<.006)*(((fv-.27).abs())<.21)*(((fu-.5).abs())<.455)*(((cu.fract()-.5).abs()*2)<.93)*(H<97); r4=t.rand((cu*.5).floor(),(cv*.5).floor(),4); lvl=t.m('EXPONENT',r4*2.4-2.5)*(t.m('EXPONENT',(fu-r4).pow(2)*(-5))*.8+.25); glow=t.mul(t.mix(t.rand((cu*.5).floor(),(cv*.5).floor(),6),(1,.46,.17),(1,.68,.38)),on*lvl*.8*grp(t,'WINDOWS')); base=t.mul(vmul(t,(.05,.045,.04),streetlight(t,px+nx*9,py+ny*9)),t.m('EXPONENT',H*(-.06))*grp(t,'STREETS')*2)
     t.set(b.inputs['Emission Color'],vadd(t,glow,base)); b.inputs['Emission Strength'].default_value=1; m.cycles.emission_sampling='NONE'
     # dust and frames: a wall seen along its face must not turn into a perfect mirror and vanish into the sky
     out_=next(n for n in m.node_tree.nodes if n.type=='OUTPUT_MATERIAL'); df=t.new('ShaderNodeBsdfDiffuse'); t.set(df.inputs[0],t.mix(line,(.040,.036,.032),(.085,.075,.062))); mx=t.new('ShaderNodeMixShader'); fr=t.new('ShaderNodeLayerWeight'); fr.inputs[0].default_value=.5; t.set(mx.inputs[0],E(t,fr.outputs['Facing']).pow(3)*.55+.10); t.l.new(b.outputs[0],mx.inputs[1]); t.l.new(df.outputs[0],mx.inputs[2]); t.l.new(mx.outputs[0],out_.inputs[0])
     poly('luxor',[(x-s,y-s,z),(x+s,y-s,z),(x+s,y+s,z),(x-s,y+s,z),(x,y,z+h)],[(0,1,4),(1,2,4),(2,3,4),(3,0,4)],m)
-    tube=lum('luxtube',0xf6f3ff,3.0,'STREETS',0x3a3a3e)      # they come on with the street lamps, not with the signs of the afternoon
+    # thin lines of light up the corners, plain above, burning in the lower half; the game gives them their colour, which drifts from green to blue to violet
+    edge_=lum('luxtube',0xffffff,1,'EDGES',0x2a2a2c); t=T(edge_.node_tree); b=next(n for n in edge_.node_tree.nodes if n.type=='BSDF_PRINCIPLED'); geo=t.new('ShaderNodeNewGeometry'); H=xyz(t,geo.outputs['Position'])[2]-z; t.set(b.inputs['Emission Color'],t.mix(grp(t,'MASK'),look.EDGE,(0,1,0))); t.set(b.inputs['Emission Strength'],(((68-H)/16).clamp()*.92+.08)*grp(t,'EDGES')*1.5)
     CV=[];CF=[]
     for a,c in((-1,-1),(1,-1),(1,1),(-1,1)):
-        p0,p1=Vector((x+a*(s+.3),y+c*(s+.3),z+1)),Vector((x,y,z+h+.4)); r0=max(.16,PX*math.hypot(x-P['x'],y-P['y'])*.30); k=[]; rod(CV,CF,k,p0,p1,r0,r0*.8,5,0)
-    poly('luxedges',CV,CF,tube); lathe('luxcap',[(1.9,h-2.2),(1.9,h-.2),(0,h+1.4)],lum('tip',0xeaf2ff,30,'BEAM'),x,y,z,12)
-    d=math.hypot(x-P['x'],y-P['y'])
-    # the beam: a white-hot thread in a soft blue shaft, brightest in the dusty air low down; it thins out and is gone 60 degrees up, wherever one stands
-    top_=float(np.clip(d*1.75,620,3400)); fall=lambda t,v:(t.m('EXPONENT',v*(-6.5/top_))*.82+t.m('EXPONENT',v*(-.022))*.75)*((1-v/top_).clamp())
-    bm_=ghost('beamair',lambda t,u,v:(t.mix(t.m('EXPONENT',(u*u)*(-26)),(.36,.60,1),(.84,.93,1)),t.m('MAXIMUM',t.m('EXPONENT',(u*u)*(-34))*1.9+t.m('EXPONENT',(u*u)*(-6))*.34-.0009,0)*fall(t,v)*(t.noise(t.new('ShaderNodeNewGeometry').outputs['Position'],.05,3)*.6+.7)),'BEAM'); card('beam',x,y,z+h,z+h+top_,max(6.5,d*PX*5.5),max(15,d*PX*9),bm_)
-    hal=ghost('beamhalo',lambda t,u,v:((.62,.80,1),t.m('EXPONENT',(u*u)*(-7)-((v-34)/13).pow(2))*.42),'BEAM'); card('halo',x,y,z+h-34,z+h+34,30,30,hal)
+        p0,p1=Vector((x+a*(s+.2),y+c*(s+.2),z+1.2)),Vector((x+a*4.2,y+c*4.2,z+h-4.6)); k=[]; N_=8
+        for q in range(N_): pa,pb=p0.lerp(p1,q/N_),p0.lerp(p1,(q+1)/N_); w_=lambda p:max(.13,PX*(p-Vector((P['x'],P['y'],EYE))).length*.30); rod(CV,CF,k,pa,pb,w_(pa),w_(pb),5,0)
+    poly('luxedges',CV,CF,edge_)
+    # the lamp room: a small cap of white light
+    tip=lum('tip',0xf2f6ff,2.6,'STREETS',0x9a9a9a); poly('luxcap',[(x+a*4.3,y+c*4.3,z+h-4.9) for a,c in((-1,-1),(1,-1),(1,1),(-1,1))]+[(x,y,z+h+.4)],[(0,1,4),(1,2,4),(2,3,4),(3,0,4)],tip)
+    d=math.hypot(x-P['x'],y-P['y'],z+h-EYE)
+    # the beam as the camera sees it: a slim, soft, deep blue shaft one degree wide, brightest at its foot, wider and fainter with every hundred metres; gone 60 degrees up
+    top_=float(np.clip(d*2.2,900,3600)); w0=max(4.2,d*.0150); w1=w0+top_*.026
+    def shaft_(t,u,v): q=(v/top_).clamp(); geo=t.new('ShaderNodeNewGeometry'); return look.BEAM,(t.m('EXPONENT',(u*u)*(-3.6))-.0273).clamp()*(t.m('EXPONENT',v*(-1/(90+d*.42)))*.78+.30*(1-q))*(1-q).pow(1.6)*(t.noise(geo.outputs['Position'],.012,3)*.5+.75)
+    card('beam',x,y,z+h-1,z+h+top_,w0,w1,ghost('beamair',shaft_,'BEAM'))
 if 'castle' not in HAVE and 'excalibur' not in OUT:
     tw=simple('tw',0xe9e2d4,.8,0,0xffe6c0,.42); cones={'blue':simple('cb',0x2e4f9a,.45,0,0x3f6cff,.40),'red':simple('cr',0xb8322b,.45,0,0xff4030,.36),'gold':simple('cg',0xd6a23a,.35,.5,0xffb840,.42)}
     for b in (q for q in D['B'] if q.get('shape')=='turret'): x,y,z,h=b['x'],b['y'],b['ground'],b['height']; r=6; lathe('tur',[(r,0),(r,h*.66),(r*1.18,h*.68),(r*1.18,h*.73),(r*.98,h*.73)],tw,x,y,z,24); lathe('cone',[(r*1.25,h*.73),(r*.5,h*.92),(.05,h*1.06)],cones.get(b.get('roof'),cones['gold']),x,y,z,24)
@@ -72,9 +76,9 @@ for sx,sy in((1,0),(-1,0),(0,1),(0,-1)):        # the arches between the feet
     pr=None
     for i in range(17): a=math.pi*i/16; r=w(.03)-7; p=(math.cos(a)*r,sy*0+0,math.sin(a)*h*.13+4); q=(x+(p[0] if sx==0 else sx*w(.1)),y+(p[0] if sy==0 else sy*w(.1)),z+p[2]); pr and beam(pr,q,.8); pr=q
 def lattice(name,k):
-    m,t,b=mat(name); geo=t.new('ShaderNodeNewGeometry'); n=xyz(t,geo.outputs['True Normal'])[2]; px,py,pz=xyz(t,geo.outputs['Position']); f=t.noise(geo.outputs['Position'],.22,3); b.inputs['Base Color'].default_value=(*srgb(0x7a6248),1); b.inputs['Roughness'].default_value=.55; b.inputs['Metallic'].default_value=.3; t.set(b.inputs['Emission Color'],t.mix(f,(1,.30,.045),(1,.47,.12))); t.set(b.inputs['Emission Strength'],((n*(-.42)+.40).clamp()+.05)*((f-.25).clamp()*2.6+.12)*grp(t,'SIGNS')*k); m.cycles.emission_sampling='NONE'; return m
+    m,t,b=mat(name); geo=t.new('ShaderNodeNewGeometry'); n=xyz(t,geo.outputs['True Normal'])[2]; px,py,pz=xyz(t,geo.outputs['Position']); f=t.noise(geo.outputs['Position'],.22,3); b.inputs['Base Color'].default_value=(*srgb(0x7a6248),1); b.inputs['Roughness'].default_value=.55; b.inputs['Metallic'].default_value=.3; t.set(b.inputs['Emission Color'],t.mix(f,(1,.30,.045),(1,.47,.12))); t.set(b.inputs['Emission Strength'],((n*(-.42)+.40).clamp()+.05)*((f-.25).clamp()*2.6+.12)*grp(t,'FLOODS')*k); m.cycles.emission_sampling='NONE'; return m
 irong=lattice('irong',1.6)
-m,t,deck_=mat('deck'); geo=t.new('ShaderNodeNewGeometry'); px,py,pz=xyz(t,geo.outputs['Position']); n=xyz(t,geo.outputs['True Normal'])[2]; bar=((((px+py)*.55).fract()-.5).abs()*2)>.72; deck_.inputs['Base Color'].default_value=(*srgb(0x6e583f),1); deck_.inputs['Emission Color'].default_value=(1,.50,.16,1); t.set(deck_.inputs['Emission Strength'],((n.abs()<.5)*((1-bar)*.75+.12)+(n<-.5)*.55)*grp(t,'SIGNS')); m.cycles.emission_sampling='NONE'; deck=m
+m,t,deck_=mat('deck'); geo=t.new('ShaderNodeNewGeometry'); px,py,pz=xyz(t,geo.outputs['Position']); n=xyz(t,geo.outputs['True Normal'])[2]; bar=((((px+py)*.55).fract()-.5).abs()*2)>.72; deck_.inputs['Base Color'].default_value=(*srgb(0x6e583f),1); deck_.inputs['Emission Color'].default_value=(1,.50,.16,1); t.set(deck_.inputs['Emission Strength'],((n.abs()<.5)*((1-bar)*.75+.12)+(n<-.5)*.55)*grp(t,'FLOODS')); m.cycles.emission_sampling='NONE'; deck=m
 DV=[];DF=[]
 def slab(cx,cy,q,z0,z1): 
     n=len(DV); DV.extend([(cx+a*q,cy+b*q,zz) for zz in(z0,z1) for a,b in((-1,-1),(1,-1),(1,1),(-1,1))]); DF.extend([(n+i,n+(i+1)%4,n+4+(i+1)%4,n+4+i) for i in range(4)]+[(n+3,n+2,n+1,n),(n+4,n+5,n+6,n+7)])
@@ -214,9 +218,9 @@ if math.hypot(P['x']-2600,P['y']-8830)<2500 or P['eye']>20:      # the canopy ov
 BLACK='/usr/share/fonts/opentype/inter/InterDisplay-Bold.otf'; WIDE='/usr/share/fonts/opentype/inter/InterDisplay-Medium.otf'; ROMAN='/usr/share/fonts/truetype/crosextra/Caladea-Bold.ttf'; HAND='/usr/share/fonts/truetype/crosextra/Caladea-BoldItalic.ttf'; FONTS={}
 #     text, building, sides, letter height, font, spacing, by day, by night, strength, metres below the roof
 SIGN=[('MANDALAY BAY','mandalay_tower',(0,118,242,60,180),5.0,ROMAN,1.1,0xfff4d8,0xffe7b4,1.6,6),('W','w_tower',(0,90,180),11,BLACK,1,0xffffff,0xffffff,1.6,13),('EXCALIBUR','excalibur_south_tower',(90,180),6,ROMAN,1.05,0xc33a2e,0xff5a3c,1.6,8),('EXCALIBUR','excalibur_north_tower',(0,270),6,ROMAN,1.05,0xc33a2e,0xff5a3c,1.6,8),
- ('MGM GRAND','mgm_grand',(270,180,90),8,BLACK,1.1,0xf0e6c0,0xffe9a8,2.0,10),('PARK MGM','park_mgm',(90,180,0),6,WIDE,1.15,0xffffff,0xeaffea,1.7,7),('ARIA','aria_main',(180,0),6.5,WIDE,1.35,0xffffff,0xffffff,2,9),('VDARA','vdara_1',(180,),5,WIDE,1.3,0xffffff,0xffffff,1.8,7),('WALDORF ASTORIA','waldorf',(200,60),4.6,WIDE,1.15,0xf2efe6,0xfff3d8,1.8,7),
+ ('MGM GRAND','mgm_grand',(270,180,90),8,BLACK,1.1,0xf0e6c0,0xffe9a8,2.0,10),('PARK MGM','park_mgm',(90,180,0),6,WIDE,1.15,0xffffff,0xeaffea,1.7,7),('ARIA','aria_main',(180,0),6.5,WIDE,1.35,0xffffff,0xffffff,2,9),('VDARA','vdara_1',(180,),5,WIDE,1.3,0xffffff,0xffffff,1.8,7),('W','waldorf',(200,60),7,WIDE,1.15,0xf2efe6,0xf4f8ff,2.2,8),
  ('COSMOPOLITAN','cosmo_boulevard',(90,180,0),4.8,WIDE,1.15,0xffffff,0xffffff,2.1,9),('PLANET HOLLYWOOD','planet_hollywood',(243,297),5.6,BLACK,1.05,0xe9e9f2,0xff2f62,2.2,8),('PARIS','paris',(180,270,0),6,ROMAN,1.2,0xe8d27a,0xffd45c,2,19),('BELLAGIO','bellagio',(90,65,115),6.4,ROMAN,1.1,0xf3e2b0,0xffe9b8,2,13),('CAESARS PALACE','caesars_augustus',(180,),6.4,ROMAN,1.1,0xd9a93f,0xffb03a,2,8),('CAESARS PALACE','caesars_palace',(92,0),6.4,ROMAN,1.1,0xd9a93f,0xffb03a,2,8),
- ('elara','elara',(180,0),7,WIDE,1.1,0xffffff,0xffffff,1.8,9),('Flamingo','flamingo_1',(180,270),7,HAND,1,0xff7fb8,0xff4fa0,2.4,10),('Flamingo','flamingo_2',(0,90),7,HAND,1,0xff7fb8,0xff4fa0,2.4,10),('THE LINQ','linq',(180,270),5,WIDE,1.1,0xffffff,0xff5a3c,1.8,7),("Harrah's",'harrahs_1',(180,0,270),7,HAND,1,0xf2e6c0,0xffe08a,1.8,10),('HORSESHOE','horseshoe',(270,180),6,BLACK,1.05,0xd9a93f,0xffc64a,2,8),
+ ('Hilton Grand Vacations','elara',(180,0),5.5,WIDE,1.05,0xffffff,0xffffff,2.2,8),('Flamingo','flamingo_1',(180,270),7,HAND,1,0xff7fb8,0xff4fa0,2.4,10),('Flamingo','flamingo_2',(0,90),7,HAND,1,0xff7fb8,0xff4fa0,2.4,10),('THE LINQ','linq',(180,270),5,WIDE,1.1,0xffffff,0xff5a3c,1.8,7),("Harrah's",'harrahs_1',(180,0,270),7,HAND,1,0xf2e6c0,0xffe08a,1.8,10),('HORSESHOE','horseshoe',(270,180),6,BLACK,1.05,0xd9a93f,0xffc64a,2,8),
  ('VENETIAN','venetian',(180,225,315,90),4.6,ROMAN,1.15,0xffffff,0xffffff,2,12),('PALAZZO','palazzo',(180,240,0),4.6,ROMAN,1.15,0xffffff,0xffffff,2,29),('ti','treasure_island',(180,225,315),10,WIDE,1,0xffffff,0xff8a3c,2,20),('TRUMP','trump',(180,0),6,BLACK,1.35,0xf7e7b0,0xfff6dc,2.2,9),('Wynn','wynn',(270,),13,HAND,1,0xfff3dc,0xfff3dc,2.2,24),('Encore','encore',(217,),11,HAND,1,0xfff3dc,0xfff3dc,2.2,22),
  ('RESORTS WORLD','resorts_world',(205,25),7.5,WIDE,1.15,0xffffff,0xffffff,2.2,11),('Fontainebleau','fontainebleau',(180,150),8.5,HAND,1,0xffffff,0xdff0ff,2.2,13),('SAHARA','sahara',(180,270),6,ROMAN,1.1,0xd9a93f,0xffb84a,2,8),('WESTGATE','westgate',(180,240,0),7,BLACK,1.1,0xffffff,0xffffff,2,9),('CIRCUS CIRCUS','circus_west',(180,270,90),5.4,BLACK,1.05,0xe23b6b,0xff4a7f,2.2,8),('RIO','rio_masquerade',(180,0,90),12,BLACK,1.2,0xffffff,0xffffff,2.2,15),('PALMS','palms_fantasy',(90,180,270),8,WIDE,1.2,0xffffff,0xffffff,2,10),
  ('CIRCA','circa',(118,298),11,BLACK,1.25,0xd9352b,0xff4a3a,2.6,14),('PLAZA','plaza_north',(118,180),8,BLACK,1.15,0xd9a93f,0xffcf5a,2.2,10),('GOLDEN NUGGET','golden_nugget_rush',(90,0,180),6,ROMAN,1.05,0xcaa24a,0xffcf5a,2.2,9),('the D','the_d',(270,180,0),11,HAND,1,0xd9352b,0xff4040,2.4,15),("BINION'S",'binions',(118,180,28),6.5,BLACK,1.05,0xd9352b,0xff5a3a,2.2,8),('FREMONT','fremont',(270,180,0),6,BLACK,1.1,0xd9a93f,0xffa04a,2.2,8),('FOUR QUEENS','four_queens_1',(0,90,270),4.6,ROMAN,1.05,0xd9a93f,0xffc070,2.2,7),('THE ORLEANS','orleans',(90,0,180),6,ROMAN,1.05,0x3f7f5f,0x6fff9f,2,9),('GOLD COAST','gold_coast',(90,180),5,BLACK,1.05,0xd9a93f,0xffc050,2,7)]
@@ -237,7 +241,7 @@ def width(txt,size,font,gap):
 SIGNED=[]
 for txt,key,sides,sz,font,gap,day,nig,st_,down in SIGN:
     if key in OUT or key in HAVE or key not in BY or key in A.get('nosign',[]): continue
-    ring,top=ring_of(key); m_=simple('s_'+txt+key,day,.45,0,nig,st_)
+    ring,top=ring_of(key); m_=simple('s_'+txt+key,day,.45,0,nig,st_,'SIGNS')
     for az in sides:
         facing=math.cos(math.atan2(P['x']-BY[key]['x'],P['y']-BY[key]['y'])-math.radians(az))
         if facing<.05: continue
@@ -260,12 +264,12 @@ def screen(img,cx,cy,w_,h_,az,z0,power=1.5,frame=.6,both=False,post=0):
     if post: [beam((c.x+u.x*a*w_*.3,c.y+u.y*a*w_*.3,g),(c.x+u.x*a*w_*.3,c.y+u.y*a*w_*.3,g+z0),1.6,1) for a in(-1,1)]
 frame_=simple('frame',0x2a2c30,.4,.5)
 SB=shapely.LineString([(D['ROADS'][0]['line'][i],D['ROADS'][0]['line'][i+1]) for i in range(0,len(D['ROADS'][0]['line']),2)])
-for img,x,y,w_,h_,az,z0,po in (('show1',206,1560,12,18,270,6,1),('silk_blue',62,1906,26,18,70,6,0),('silk_pink',86,2040,13,34,0,8,1),
+for img,x,y,w_,h_,az,z0,po in (('show1',206,1560,12,18,270,6,1),('white1',206,1800,54,22,186,22,0),('white3',176,1480,19,36,186,17,0),('white2',150,1612,20,26,186,6,0),('white4',214,1385,17,15,196,9,0),('white2',232,1330,15,12,196,8,0),('white3',238,1455,24,9,196,7,0),('white4',150,1720,15,24,186,8,0),('white1',192,1650,26,11,186,9,0),('white3',160,1880,16,30,186,10,0),('white2',215,1960,18,26,186,12,0),('silk_pink',170,1560,14,22,186,8,0),('silk_blue',62,1906,26,18,70,6,0),('silk_pink',86,2040,13,34,0,8,1),
  ('silk_red',226,2060,16,40,270,10,0),('wide1',226,2010,40,14,270,8,0),('show4',200,1985,11,19,0,8,1),('show2',214,2445,10,17,0,8,1),('silk_red',105,2560,12,44,0,14,1),('show5',222,2560,11,20,0,8,1),('wide2',196,2640,26,11,270,10,0),('silk_pink',216,2770,20,16,270,8,0),('show1',116,2900,10,18,0,9,1),('wide3',226,3010,28,12,270,8,0),('show2',246,3120,10,18,0,8,1),
  ('silk_blue',170,3420,10,22,0,9,1),('show4',262,3560,10,20,0,9,1),('show3',330,3720,11,26,0,10,1),('wide1',420,3960,60,16,120,10,0),('show5',560,3870,11,26,0,9,1),('show1',760,4430,10,20,0,9,1),('silk_red',900,4650,12,30,0,9,1),('show5',980,5060,11,30,0,9,1),('silk_blue',1230,5010,12,26,0,9,1),('show2',1480,5560,11,26,0,9,1)):
     q=SB.interpolate(SB.project(shapely.Point(x,y))); s_=1 if x>q.x else -1; x=q.x+s_*max(abs(x-q.x),27); a_=az
     if po: e=SB.interpolate(SB.project(shapely.Point(x,y))+20); a_=math.degrees(math.atan2(e.x-q.x,e.y-q.y))
-    screen(img,x,y,w_,h_,a_,z0,1.7,both=bool(po),post=po)
+    screen(img,x,y,w_,h_,a_,z0,2.6 if img.startswith('white') else 1.9,both=bool(po),post=po)
 for img,key,az,w_,h_,z0 in(('silk_red','resorts_world',120,46,100,60),('silk_red','resorts_world',300,40,70,80),('silk_pink','palms',90,19,83,30),('silk_blue','the_d',270,14,40,30),('silk_red','circa',28,16,60,40)):
     if key in TOWERS: 
         q=TOWERS[key]; r=wallrun(q['ring'],az,w_,40)
@@ -280,7 +284,17 @@ def rimline(key,below,col,p,step=0,n=1,r=.22):
     if not q: return
     for k in range(n):
         z_=q['roof']-below-k*step; c=grown(q['ring'],.75)+np.array(q['slant'])*(z_-q['ground']); [strip_line((*c[i],z_),(*c[(i+1)%len(c)],z_),r,col,p) for i in range(len(c))]
-for k,b_,c_,p_,s_,n_ in(('fontainebleau',.2,rgb(0x7fc4ff),5,0,1),('elara',.2,rgb(0x5aa0ff),4,0,1),('allure',.2,rgb(0x7fd0ff),4,0,1),('sky_las_vegas',.2,rgb(0x9fd8ff),3,0,1),('waldorf',.2,(1,1,1),3,0,1),('circa',3,rgb(0xff4a3a),2.4,8,14),('rio_masquerade',1,rgb(0xff3fd0),4,17,7),('rio_ipanema',1,rgb(0x9a3fff),4,17,4),('palms_place',.2,rgb(0xbfe0ff),3,0,1),('resorts_world',.2,rgb(0xff5a40),4,0,1),('golden_nugget_rush',.2,rgb(0xffcf5a),4,0,1),('plaza_north',.2,rgb(0xffcf5a),4,0,1),('trump',.2,rgb(0xffdf9a),3,0,1),('encore',30,rgb(0xffd9a0),0,0,0)): rimline(k,b_,c_,p_,s_,n_)
+for k,b_,c_,p_,s_,n_ in(('fontainebleau',.2,rgb(0xffd8ff),4,0,1),('fontainebleau',34,rgb(0xe8f0ff),3,0,1),('allure',.2,rgb(0x7fd0ff),4,0,1),('sky_las_vegas',.2,rgb(0x9fd8ff),3,0,1),('waldorf',.2,(1,1,1),3,0,1),('circa',3,rgb(0xff4a3a),2.4,8,14),('rio_masquerade',1,rgb(0xff3fd0),4,17,7),('rio_ipanema',1,rgb(0x9a3fff),4,17,4),('palms_place',.2,rgb(0xbfe0ff),3,0,1),('resorts_world',.2,rgb(0xff5a40),4,0,1),('golden_nugget_rush',.2,rgb(0xffcf5a),4,0,1),('plaza_north',.2,rgb(0xffcf5a),4,0,1),('trump',.2,rgb(0xffdf9a),3,0,1),('encore',30,rgb(0xffd9a0),0,0,0)): rimline(k,b_,c_,p_,s_,n_)
+def outline_(key,col,p,r=.22,rim=True,below=.4,every=1):
+    """tubes of light up the corners of a tower and round its roof"""
+    b=BY.get(key)
+    if not b: return
+    ring,top=ring_of(key); c=grown(np.array(ring),.7); L_=np.hypot(*(np.roll(c,-1,0)-c).T); c=c[(L_>7)&(np.roll(L_,1)>7)] if (L_>7).sum()>=4 else c
+    for i in range(0,len(c),every): strip_line((*c[i],b['ground']+3),(*c[i],top-below),r,col,p)
+    if rim: [strip_line((*c[i],top-below),(*c[(i+1)%len(c)],top-below),r,col,p) for i in range(len(c))]
+outline_('polo_towers',rgb(0x7a30ff),7,.3); [outline_('signature_%d'%i,rgb(0xffb040),3.2,.3,False,6) for i in(1,2,3)]; outline_('grand_chateau',rgb(0xffc850),0,.2,False)
+c=ring_of('grand_chateau')[0]; [strip_line((*a,ring_of('grand_chateau')[1]+.4),(*b_,ring_of('grand_chateau')[1]+.4),.35,rgb(0xffc040),4) for a,b_ in zip(c,np.roll(c,-1,0))]
+c=BY['tmobile_arena']['outline']; b_=BY['tmobile_arena']; c=[(b_['x']+c[i],b_['y']+c[i+1]) for i in range(0,len(c),2)]; c=list(shapely.Polygon(c).convex_hull.buffer(-6).exterior.coords); [strip_line((*a[:2],b_['ground']+38.6),(*q[:2],b_['ground']+38.6),.3,rgb(0xff30b0),4) for a,q in zip(c,c[1:])]
 for k in('veer_west','veer_east'):
     q=TOWERS.get(k)
     if q: [strip_line((*c,q['ground']),(*(c+np.array(q['slant'])*(q['roof']-q['ground'])),q['roof']),.2,rgb(0xfff4d0),2.4) for c in grown(q['ring'],1.0)]
@@ -290,7 +304,9 @@ for k in('cosmo_chelsea','cosmo_boulevard'):
         c=grown(q['ring'],1.5); [dot(*(lambda i,f:(c[i]*(1-f)+c[(i+1)%len(c)]*f).tolist())(rnd.randrange(len(c)),rnd.random()),q['ground']+rnd.uniform(40,180),.3,rgb(0x4d7dff),7,'SIGNS') for _ in range(130)]
 def glowmesh(name,V_,F_,K_,group,vertex=False):
     if not F_: return
-    m=bpy.data.materials.new(name); m.use_nodes=True; m.node_tree.nodes.clear(); t=T(m.node_tree); o=t.new('ShaderNodeOutputMaterial'); e=t.new('ShaderNodeEmission'); t.set(e.inputs[0],t.attr('e','Color')); t.set(e.inputs[1],grp(t,group)); t.l.new(e.outputs[0],o.inputs[0]); m.cycles.emission_sampling='NONE'
+    m=bpy.data.materials.new(name); m.use_nodes=True; m.node_tree.nodes.clear(); t=T(m.node_tree); o=t.new('ShaderNodeOutputMaterial'); e=t.new('ShaderNodeEmission'); c=t.attr('e','Color')
+    if group=='BEACONS': c=t.mix(grp(t,'MASK'),c,t.mul((0,0,1),xyz(t,c)[0]))
+    t.set(e.inputs[0],c); t.set(e.inputs[1],grp(t,group)); t.l.new(e.outputs[0],o.inputs[0]); m.cycles.emission_sampling='NONE'
     me=bpy.data.meshes.new(name); me.from_pydata(V_,[],F_); me.attributes.new('e','FLOAT_COLOR','FACE').data.foreach_set('color',np.array(K_,np.float32).ravel()); me.materials.append(m); ob=link(bpy.data.objects.new(name,me)); return ob
 glowmesh('lines',LV,LF,LK,'SIGNS')
 # ---- red lamps on the high roofs
@@ -330,4 +346,4 @@ plane(1200,-2050,330,math.radians(262),land=False); plane(-3600,-3900,900,math.r
 for i in range(16): x_,y_=2300+i%8*62,-880-(i//8)*170; plane(x_,y_,gz(x_,y_)+3.4,math.radians(180 if i<8 else 0),lit=0,land=False)
 # ---- all the beams in one mesh
 o=link(bpy.data.objects.new('beams',mesh('beams',BV,BF,[irong,simple('rimw',0xeceef0,.4,0,0xff4fb0,.18),steel,copper,conc,simple('crane',0xe0b83a,.5)],BM)))
-NIGHTONLY=[o for o in(glowmesh('dots_streets',*DOT['STREETS'],'STREETS'),glowmesh('dots_signs',*DOT['SIGNS'],'SIGNS')) if o]      # lamps too small to see by day; print('special %.0fs'%(time.time()-t0))
+NIGHTONLY=[o for o in(glowmesh('dots_streets',*DOT['STREETS'],'STREETS'),glowmesh('dots_signs',*DOT['SIGNS'],'SIGNS'),glowmesh('dots_beacons',*DOT['BEACONS'],'BEACONS')) if o]      # lamps too small to see by day; print('special %.0fs'%(time.time()-t0))

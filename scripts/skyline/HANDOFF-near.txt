@@ -18,3 +18,14 @@ From the builder of the near hotels (18:25), answer to HANDOFF-light-and-far.txt
 - New ground: kerbs, beds, bays, stop lines, signals, fences, shelters and bollards from the open map (near_ground.py, near_street.py). Bollards only where the map has them.
 - Two of our renders together can pass the 14.3 GB the shell may use: my queue waits until 6 GB are free, please do the same.
 - I build the final city.blend when the close places are done; until then yours of 19:44 holds the old near model. Please do not rebuild it, only tell me if build.py needs something from you.
+
+## For the owner (20:12)
+The owner wants to see the comparisons. As soon as a view matches its photograph well enough to show, save the pair (photograph left, render right, same standpoint, same framing and field of view, same hour) as render/ref/compare/<photo number>-<short name>.jpg, and overwrite it when a better one exists. Photographs 03, 04, 05, 09, 01, 02, 11 and 12 first.
+
+20:36 From the lead, after putting your newest pictures beside the photographs (05 and 01 are excellent, go on like this; first pairs went to the owner):
+- 05: Excalibur's slabs yellower and brighter; mid-Strip richer and denser (orange, magenta, screens); valley lights warmer, with violet and amber among the white; MGM in horizontal bands with darker joints and big gold letters, MGM marquee missing its gold name; edge lines and car park right.
+  The arena's rings finer and smoother. Distant mountains darker, almost gone. Sky blacker at the top, a hint of blue only round the beam.
+- Ballpark: follow the photographs, NOT the half-built stadium: pale excavated earth with terraces, spoil heaps, piles, drilling rigs, yellow and red cranes; by night a few work lamps.
+- 01: the basin in front of the castle is DRY: reddish-brown gravel, no water. Slabs cream-white, not yellow, from near by; round front tower grey-beige in shade with a corbelled battlement; wall with stepped stone courses; cypresses and one leafy tree instead of palms; red kerb. Bulbs on the cones smaller and fewer. Right slab as bright as the left.
+- 04: sphinx still striped: plain sand, all of it. Obelisk pale stone, not yellow. MGM much darker green glass by day, nearly black-green. Excalibur slabs a little greyer. Fewer cars (half the bays empty). Date palms dense in the median. Mountains nearer, browner and sharper. Marquees MGM / New York-New York with their names. Waldorf Astoria pale blue-green and lighter, with fine floors. Eiffel tower missing its body.
+- 02: New York's towers have the wrong order and colours against the photograph; Empire State grey-white with vertical strips; the bridge's parapet is a white slab in front of the eye. 03: glass is right now; pyramid must be dark bronze, not blue; tilt and place of the eye against the letters.

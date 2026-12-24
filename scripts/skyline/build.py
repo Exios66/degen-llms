@@ -35,7 +35,7 @@ def finish(name,mats):
     [me.materials.append(m) for m in mats]; o=bpy.data.objects.new(name,me); sc.collection.objects.link(o); print(name,len(F),'faces %.0fs'%(time.time()-t0),flush=True)
 exec(pro)
 sat=np.load('sat_near.npy').astype(np.float32)
-exec(open('near.py').read()); pickle.dump(CN,open('near.pkl','wb'))   # the close neighbourhood is modelled, not extruded
+exec(open('near.py').read()); pickle.dump(CN,open('near.tmp','wb')); os.replace('near.tmp','near.pkl')   # the close neighbourhood is modelled, not extruded
 def seedof(s): return (sum(ord(c)*(i*7+13) for i,c in enumerate(str(s)))%997)/997
 # buildings one may stand in get their own object, so a view from inside can hide them
 for own in [None]:

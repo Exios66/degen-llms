@@ -3,7 +3,9 @@ import numpy as np,cv2,json,math,shapely,pyarrow.parquet as pq,pickle
 O=(-115.1745,36.0915); KX=111320*math.cos(math.radians(36.1)); KY=110950; rng=np.random.default_rng(3)
 #   class: strength, spacing, height
 W={'motorway':(1.5,60,14),'trunk':(1.4,50,12),'primary':(1.35,42,11),'secondary':(1.1,45,10),'tertiary':(.8,50,9),'residential':(.3,60,7),'living_street':(.3,60,6),'service':(.22,70,6),'unclassified':(.4,60,8)}
-LED=(1,.86,.66); SODIUM=(1,.52,.17); WHITE=(.88,.95,1); STRIP=(1,.8,.56)
+LED=(1,.82,.48); SODIUM=(1,.50,.15); WHITE=(.90,.95,1); STRIP=(1,.74,.40)
+MIX=((1,.90,.78),(1,.86,.76),(1,.76,.48),(1,.66,.80),(.72,.82,1),(1,.52,.22),(1,.30,.26),(.45,1,.70)); SHARE=np.cumsum((.30,.20,.17,.13,.09,.07,.025,.015))      # the carpet of the valley: white with grains of every colour
+def grain(): return MIX[min(int(np.searchsorted(SHARE,rng.random())),7)]
 MAPS={'near':(-1300,1500,-900,3300,2.5),'far':(-2700,2900,3300,10300,5),'wide':(-16000,17000,-15000,22000,25)}
 dm=np.load('../sky/dem.npz'); DZ=dm['D'].astype(np.float32)-655; px0,py0=float(dm['x0']),float(dm['y0'])
 def dem(x,y):
@@ -14,7 +16,7 @@ for r in pq.read_table('../sky/seg.parquet').to_pylist():
     c=r['class']
     if r['subtype']!='road' or c not in W: continue
     g=np.array(shapely.from_wkb(r['geometry']).coords)[:,:2]; p=np.c_[(g[:,0]-O[0])*KX,(g[:,1]-O[1])*KY]; s,step,hh=W[c]; q0=p[len(p)//2]
-    nm=((r['names'] or {}).get('primary') or ''); blvd='Las Vegas Boulevard' in nm and -1300<q0[1]<9800; old=(int(q0[0]//900)*7+int(q0[1]//1200)*13)%5==0
+    nm=((r['names'] or {}).get('primary') or ''); blvd='Las Vegas Boulevard' in nm and -1300<q0[1]<9800; old=(int(q0[0]//900)*7+int(q0[1]//1200)*13)%11==0 or (c in('motorway','trunk','primary') and -1100<q0[0]<900 and 600<q0[1]<3600 and not blvd); town=math.hypot(*q0)>2600
     if blvd: s,step=2.1,30
     big=s>=1 and c!='residential'
     if big and math.hypot(*q0)<9500: TRK.append((p.round(1).tolist(),c,bool(blvd)))
@@ -23,13 +25,23 @@ for r in pq.read_table('../sky/seg.parquet').to_pylist():
         if d<1: continue
         u=(b-a)/d; n=int(d/step)+(rng.random()<d/step%1)
         for i in range(n):
-            q=a+(b-a)*(i+rng.random()*.3+.35)/n+np.array([-u[1],u[0]])*(1 if i%2 else -1)*(5 if s<1 else 9); col=STRIP if blvd else SODIUM if old else LED if rng.random()<.8 else WHITE
-            L.append((*q,hh,s*rng.uniform(.7,1.3),*col))
+            q=a+(b-a)*(i+rng.random()*.3+.35)/n+np.array([-u[1],u[0]])*(1 if i%2 else -1)*(5 if s<1 else 9); col=STRIP if blvd else SODIUM if old else grain() if town else LED if rng.random()<.8 else WHITE
+            L.append((*q,hh,s*(rng.lognormal(-.85,1.35) if town else rng.uniform(.7,1.3)),*col))
         if big:
             for f in rng.random(rng.poisson(d/(17 if c=='motorway' else 20 if blvd else 38 if s>1.2 else 70))): sd=1 if rng.random()<.5 else -1; off=rng.choice([5,9,12.5]) if c=='motorway' or blvd else rng.choice([3,6.5]); q=a+(b-a)*f+np.array([u[1],-u[0]])*sd*off; CAR.append((*q,math.atan2(u[1]*sd,u[0]*sd),s))
 # car parks: white lamps on a grid wherever the scan saw cars standing
 for a in('near','far'):
     c=pickle.load(open(a+'.pkl','rb')); P=c['cars'][:,:2]; k=np.unique(np.round(P/38).astype(int),axis=0,return_counts=True); L+=[(x*38+rng.uniform(-6,6),y*38+rng.uniform(-6,6),9,.42*rng.uniform(.6,1.3),*(WHITE if rng.random()<.6 else LED)) for (x,y),n in zip(*k) if n>=3]
+# garage roofs: rows of yellow-white lamps on poles, burning over half-empty decks
+for w,a,b_,z,k,l,s_ in pickle.load(open('near.pkl','rb'))['solids']:
+    g=shapely.from_wkb(w); big=(k or '').endswith('_garage') and g.area>4000; mgm=k is None and g.area>15000 and 700<g.centroid.x<900 and 1100<g.centroid.y<1260
+    if not(big or mgm): continue
+    x0,y0,x1,y1=g.bounds
+    for x in np.arange(x0+12,x1,27):
+        for y in np.arange(y0+12,y1,27):
+            if shapely.contains_xy(g,x,y): L.append((x,y,b_-a*0+7,2.3,1,.84,.40))
+# work lamps round the ballpark's pit
+L+=[(x,y,14,3.2,1,.90,.66) for x,y in((205,700),(470,690),(480,820),(455,930),(300,940),(190,860))]
 # the rest of the valley, beyond the street map: mile roads, half miles, and homes between, up to where the hills begin
 E_=9500; sx=np.arange(-14500,16500,805.); 
 def far_ok(x,y): return (np.hypot(x,y)>0)&((x<-5400)|(x>7600)|(y<-6200)|(y>14500))
@@ -41,9 +53,9 @@ for k,(step,s) in enumerate(((60,1.1),(75,.5))):
     base=sx+(0 if k==0 else 402)
     for along in(0,1):
         for g in base:
-            t=np.arange(-15000,21000,step)+rng.uniform(-9,9,int(36000/step)); x,y=(np.full(t.shape,g),t) if along else (t,np.full(t.shape,g)); ok=far_ok(x,y)&urban(x,y); x,y=x[ok],y[ok]; sod=((x//1700).astype(int)*5+(y//2100).astype(int)*3)%5==0
-            L+=[(a,b,9,s*rng.uniform(.6,1.3),*(SODIUM if q else LED)) for a,b,q in zip(x,y,sod)]
-n=120000; x,y=rng.uniform(-14500,16500,n),rng.uniform(-14000,21000,n); ok=far_ok(x,y)&urban(x,y); L+=[(a,b,5,.16*rng.uniform(.3,2),*((1,.72,.42) if q<.6 else (1,.55,.22) if q<.8 else WHITE)) for a,b,q in zip(x[ok],y[ok],rng.random(ok.sum()))]
+            t=np.arange(-15000,21000,step)+rng.uniform(-9,9,int(36000/step)); x,y=(np.full(t.shape,g),t) if along else (t,np.full(t.shape,g)); ok=far_ok(x,y)&urban(x,y); x,y=x[ok],y[ok]; sod=((x//1700).astype(int)*5+(y//2100).astype(int)*3)%9==0
+            L+=[(a,b,9,s*rng.lognormal(-.95,1.4),*(SODIUM if q and rng.random()<.5 else grain())) for a,b,q in zip(x,y,sod)]
+n=120000; x,y=rng.uniform(-14500,16500,n),rng.uniform(-14000,21000,n); ok=far_ok(x,y)&urban(x,y); L+=[(a,b,5,.16*rng.lognormal(-.75,1.4),*grain()) for a,b,q in zip(x[ok],y[ok],rng.random(ok.sum()))]
 L=np.array(L,np.float32); CAR=np.array(CAR,np.float32); print(len(L),'lamps',len(CAR),'moving cars'); np.savez('lamps.npz',L=L,CAR=CAR); json.dump(TRK,open('tracks.json','w'))
 # ---- light on the ground
 def splat(box,x,y,k,col):
@@ -54,7 +66,7 @@ def pool(g,R,m,share=1): return cv2.GaussianBlur(g,(0,0),max(m/R,.45))*share/(R*
 line=[]; NEON=[(1,.18,.5),(.25,.42,1),(1,.5,.12),(.62,.2,1),(1,.78,.4),(1,.78,.4),(.95,.9,.85)]
 for d in np.arange(strip.project(shapely.Point(130,-300)),strip.project(shapely.Point(1700,6100)),19): 
     q=strip.interpolate(d)
-    for s in(-1,1): line.append((q.x+s*rng.uniform(20,60),q.y,rng.uniform(.4,2.6),*NEON[rng.integers(0,7)]))
+    for s in(-1,1): line.append((q.x+s*rng.uniform(20,60),q.y,rng.uniform(.4,2.6)*(1 if q.y>1250 else .22),*(NEON[rng.integers(0,7)] if q.y>1250 else STRIP)))
 for t in np.linspace(0,1,40): line.append((2590+430*t,8835-225*t,3.2,*NEON[rng.integers(0,5)]))      # Fremont Street
 N=np.array(line,np.float32)
 for nm,box in MAPS.items():

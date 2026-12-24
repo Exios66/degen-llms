@@ -5,7 +5,7 @@ def mesh(name,v,f,mats,mi=None,smooth=False):
     if mi: q.polygons.foreach_set('material_index',mi)
     if smooth: q.polygons.foreach_set('use_smooth',[True]*len(q.polygons))
     return q
-def simple(name,col,rough=.7,metal=0,emit=None,es=0,group='SIGNS'):
+def simple(name,col,rough=.7,metal=0,emit=None,es=0,group='FLOODS'):
     """plain paint; `emit` with strength `es` glows with its group of lights"""
     m,t,b=mat(name); b.inputs['Base Color'].default_value=(*srgb(col),1); b.inputs['Roughness'].default_value=rough; b.inputs['Metallic'].default_value=metal; m.cycles.emission_sampling='NONE'
     if emit is not None: b.inputs['Emission Color'].default_value=(*srgb(emit),1); t.set(b.inputs['Emission Strength'],grp(t,group)*es)
@@ -161,7 +161,7 @@ for src in(C,CFAR):
         d=math.hypot(x-P['x'],y-P['y'])
         if CLEAR<d<near_c and seen(x,y) and not GONE(x,y): drive(float(x),float(y),float(a)+(math.pi if patch(x,y,3,5)>.5 else 0),patch(x,y,2,3),float(z))
 # ---- lamps. a point of light never shrinks below 0.4 of a pixel; past that it dims with the square of the distance, as a real one does
-DOT={k:([],[],[]) for k in('STREETS','SIGNS')}; OCT=((0,2,5),(2,1,5),(1,3,5),(3,0,5),(2,0,4),(1,2,4),(3,1,4),(0,3,4))
+DOT={k:([],[],[]) for k in('STREETS','SIGNS','BEACONS')}; OCT=((0,2,5),(2,1,5),(1,3,5),(3,0,5),(2,0,4),(1,2,4),(3,1,4),(0,3,4))
 _b=bmesh.new(); bmesh.ops.create_icosphere(_b,subdivisions=2,radius=1); BALL=([tuple(v.co) for v in _b.verts],[tuple(v.index for v in f.verts) for f in _b.faces]); _b.free()
 def dot(x,y,z,r,col,power,group='STREETS',least=.40):
     """a round lamp of radius r that shines with `power` times white"""
@@ -178,8 +178,8 @@ for i in np.where((d_>14)&(d_<26000))[0]:
     if d>7000:         # the far grid: half the lamps, twice the light, each off its line, or the rows beat against the pixels
         if (i*2654435761)%1000<500: continue
         x+=rnd.uniform(-38,38); y+=rnd.uniform(-38,38); s*=2*rnd.uniform(.5,1.6)
-    z=gz(x,y); dot(x,y,z+h,.15,(r_,g_,b_),55*s)
-    if CLEAR<d<900: rod(PV,PF,PM,(x,y,z),(x,y,z+h),.11,.07,5,0); rod(PV,PF,PM,(x-.5,y-.5,z+h),(x+.5,y+.5,z+h+.05),.09,.09,4,0)
+    z=gz(x,y); dot(x,y,z+h,.15,(r_,g_,b_),55*s,'STREETS',.40 if d<1500 else .52)
+    if CLEAR<d<900 and h<16: rod(PV,PF,PM,(x,y,z),(x,y,z+h),.11,.07,5,0); rod(PV,PF,PM,(x-.5,y-.5,z+h),(x+.5,y+.5,z+h+.05),.09,.09,4,0)
 if PV: link(bpy.data.objects.new('poles',mesh('poles',PV,PF,[pole],PM)))
 for i,(x,y,a,s) in enumerate(CR.tolist()):
     d=math.hypot(x-P['x'],y-P['y'])

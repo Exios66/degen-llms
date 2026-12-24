@@ -1,35 +1,9 @@
 # ---- streets, bridges, tram, the hotels up the road
 ZONE.append((sbox(-180,725,60,945),16.))      # the whole castle hill is modelled above the casino roof
-# -- New York-New York: each tower its own colour, window rhythm and crown; heights from the scan
-def nytower(key,wall,st,top=None,z0=-6.,trim=None,crown=1.4,poly=None):
-    p=clean(poly or outline(key),.3); t=top or scan_top(p,55); g=G('b_nyny'); s={**dict(wall=wall,trim=trim or wall,glass=0x2c3640,bay=2.5,storey=2.63,fw=.52,fh=.60,sill=.24,deep=.26,metal=.3,lit=.31,npane=1,ledge=0,flood=.12),**st}; n=round((t-z0)/s['storey']); s['storey']=(t-z0)/n
-    walls(g,p,z0,z0,lambda r:(ribbon if s.get('curtain') else punched)(r,0,n,s),1.,(s,t-z0))
-    if crown: cornice(p,t-.6,1.5,.55,g,trim or wall,.35,z0)
-    finish_roof(g,p,t,1.2,trim or wall,z0,.2); kit(g,p,t,5,len(key)*7+int(t)); return p,t
-zone(unary_union([outline(k) for k in 'nyny_1 nyny_empire nyny_2 nyny_3 nyny_4 nyny_5 nyny_6 nyny_8 nyny_chrysler nyny_7'.split()]),4)
-nytower('nyny_1',0x9a5a3e,dict(belt=8),trim=0xd9c4a0); nytower('nyny_2',0xd9cdb4,dict(pier=.16,bay=3.),trim=0xe9e0cc); nytower('nyny_3',0x6f8390,dict(curtain=1,glass=0x32505f,band=.7,metal=.8,bay=2.2,fincol=0x9fb0b8)); nytower('nyny_4',0xc3a273,dict(belt=6),trim=0xe2cda6); nytower('nyny_5',0x84503f,dict(pier=.14),trim=0xcfae88); nytower('nyny_6',0xaea79c,dict(curtain=1,glass=0x23292e,band=.9,metal=.6,bay=2.6)); nytower('nyny_8',0xd6cbb6,{},trim=0xe9e0cc); nytower('nyny_7',0x9b5e44,dict(belt=7),trim=0xe0c9a4)
-def star(p,k): return affinity.scale(p,k,k)
-g=G('b_nyny'); EP=clean(outline('nyny_empire'),.3); ES=dict(wall=0xb9b3a8,trim=0xd4cfc4,glass=0x2b3138,bay=2.12,storey=2.63,fw=.5,fh=.66,sill=.2,deep=.3,metal=.3,lit=.3,npane=1,ledge=0,pier=.22,flood=.16)
-def tier(p,z0,z1,st,fl=None): n=max(1,round((z1-z0)/st['storey'])); walls(g,p,z0,-6,lambda r:punched(r,0,n,{**st,'storey':(z1-z0)/n,'flood':st['flood'] if fl is None else fl}),1.,(st,z1-z0)); cornice(p,z1-.5,1.3,.25,g,st['trim'],.5 if fl is None else fl,-6); finish_roof(g,p,z1,.9,st['trim'],-6,.3)
-tier(EP,-6,98.8,ES); tier(star(EP,.93),98.8,118.8,ES,.35); tier(star(EP,.72),118.8,125.7,ES,.6); tier(star(EP,.56),125.7,131.5,ES,.8); ex,ey=EP.centroid.coords[0]
-turn(g,[(4.6,131.5),(4.6,134),(3.4,134.6),(3.2,143),(3.7,143.4),(3.7,144.4),(2.6,145.2),(1.7,147.6),(.7,149)],ex,ey,0,0xc9cdd0,METAL,16,1.1,(.35,.7,0,0),125); turn(g,[(.55,149),(.35,154),(.06,163)],ex,ey,0,0xd8dcdf,METAL,8,.8,(.3,.8,0,0),140)
-for i in range(8): a=i*math.pi/4; R_=Run(g,(ex+3.32*math.cos(a)+.4*math.sin(a),ey+3.32*math.sin(a)-.4*math.cos(a)),(ex+3.32*math.cos(a)-.4*math.sin(a),ey+3.32*math.sin(a)+.4*math.cos(a)),135,125); led(R_,0,.8,0,7.4,.08,0xfff1d6,2.2)
-CP=clean(outline('nyny_chrysler'),.3); CS=dict(wall=0xdcd7cb,trim=0xefeadf,glass=0x2f363c,bay=2.3,storey=2.62,fw=.5,fh=.6,sill=.25,deep=.26,metal=.3,lit=.3,npane=1,ledge=0,flood=.14); cx,cy=CP.centroid.coords[0]; tier(CP,-6,91.5,CS); core=rect(cx,cy,12.4,12.4); tier(core,91.5,98.6,CS,.4)
-def spire(x,y,z,w,h):       # nested sunburst arches in steel, triangular lamps, needle
-    N=26; f=lambda q:w*(1-q)**.62*(1-.18*q)+.12
-    for k in range(N): turn(g,[(f(k/N)*1.414,z+h*k/N),(f((k+1)/N)*1.414,z+h*(k+1)/N)],x,y,0,0xc4ccd2 if k%4 else 0x8f989f,METAL,4,.9,(.22,.95,0,0),90,a0=math.pi/4,a1=2*math.pi+math.pi/4)
-    for s_ in range(4):
-        n=np.array([math.cos(s_*math.pi/2),math.sin(s_*math.pi/2)]); t=np.array([-n[1],n[0]])
-        for k in range(5):
-            q=.06+k*.15; R=f(q)*.92; zz=z+h*q; nb=max(2,7-k)
-            for i in range(nb): a=math.pi*(i+.5)/nb; c,s2=math.cos(a),math.sin(a); o=n*(f(q)+.10); P=[(*(np.array([x,y])+o+t*(R*.62*c-.28*s2)),zz+R*.62*s2+.28*c),(*(np.array([x,y])+o+t*(R*.62*c+.28*s2)),zz+R*.62*s2-.28*c),(*(np.array([x,y])+n*(f(q)+.04)+t*R*.98*c),zz+R*.98*s2)]; g.add(np.array([P]),GLOW,0xfff3d0,(3.2,0,0,0))
-    turn(g,[(.32,z+h-.6),(.16,z+h+7),(.03,z+h+16)],x,y,0,0xd6dce0,METAL,8,.9,(.2,.95,0,0),90)
-spire(cx,cy,98.6,5.2,15.5)
-for s1 in(-1,1):
-    for s2 in(-1,1): ball(g,cx+s1*7.4,cy+s2*7.4,93.4,1.2,.5,.6,0xc4ccd2,METAL,10,6,.6,(.2,.95,0,0),math.atan2(s2,s1))
+exec(open('near_newyork.py').read())
 # Liberty, 46 m with her base, on the harbour corner where the scan has her
 def liberty(x,y,z,face):
-    g=G('b_liberty'); gr=0x86b39c; st=0xcab693; k=(.65,0,0,0); f=.55
+    g=G('b_liberty'); gr=0xa3c4b4; st=0xcab693; k=(.65,0,0,0); f=1.5
     for a,b,h0,h1 in((13,13,0,3),(9.4,9.4,3,6),(7.2,6.4,6,17.5),(8.0,8.0,17.5,18.6),(6.2,5.8,18.6,20.4)): turn(g,[(a*.707,z+h0),(b*.707,z+h1),(.1,z+h1)],x,y,0,st,WALL,4,.45,base=z,a0=math.pi/4+face,a1=2*math.pi+math.pi/4+face)
     c,s=math.cos(face),math.sin(face); X=lambda u,v:(x+u*c-v*s,y+u*s+v*c); zz=z+20.4
     prof=[(2.7,0),(2.75,2),(2.5,6),(2.25,10),(2.0,13),(2.1,15.2),(1.75,17),(.75,18.0)]; th=np.linspace(0,2*math.pi,41)          # folds of the robe

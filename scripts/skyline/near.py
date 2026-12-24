@@ -30,9 +30,10 @@ class Geo:
         [me.materials.append(m) for m in mats]; me.update(); me.validate(); o=bpy.data.objects.new(s.name,me); sc.collection.objects.link(o); o['spot']=[float(v) for v in P[:,:2].mean(0)]; print(s.name,len(tot),'faces %.0fs'%(time.time()-t0),flush=True) if not s.name.startswith('b_loungers') else None; return o
 # ---- one straight run of wall; u along it, v up it, o outward from it
 class Run:
-    def __init__(s,g,a,b,z,base=None): s.g=g; s.a=np.array(a[:2],float); s.L=math.hypot(b[0]-a[0],b[1]-a[1]); s.t=(np.array(b[:2],float)-s.a)/max(s.L,1e-6); s.n=np.array([s.t[1],-s.t[0]]); s.z=z; s.b=z if base is None else base
+    def __init__(s,g,a,b,z,base=None): s.g=g; s.a=np.array(a[:2],float); s.L=math.hypot(b[0]-a[0],b[1]-a[1]); s.t=(np.array(b[:2],float)-s.a)/max(s.L,1e-6); s.n=np.array([s.t[1],-s.t[0]]); s.z=z; s.b=z if base is None else base; s.fall=0.
     def pt(s,u,v,o): u,v,o=np.broadcast_arrays(*[np.asarray(q,float) for q in(u,v,o)]); return np.stack([s.a[0]+s.t[0]*u+s.n[0]*o,s.a[1]+s.t[1]*u+s.n[1]*o,s.z+v],-1)
     def put(s,c,mat,tint,k,k2,uv):
+        if s.fall and mat==WALL and np.ndim(k)==1: k=(*k[:3],s.fall)          # a wall lit from its foot
         P=np.stack([np.atleast_2d(q).reshape(-1,3) if q.ndim==1 else q.reshape(-1,3) for q in np.broadcast_arrays(*c)],1); n=len(P)
         fx=lambda a:a if a is None or np.ndim(a)<2 else np.asarray(a).reshape(-1,np.shape(a)[-1])
         if uv is None: rel=P[...,:2]-s.a; uv=np.stack([rel@s.t+rel@s.n,P[...,2]-s.b],-1)
@@ -159,13 +160,13 @@ def attr3(t,nm): n=t.new('ShaderNodeSeparateColor'); t.set(n.inputs[0],t.attr(nm
 def vec(t,v): n=t.new('ShaderNodeSeparateXYZ'); t.set(n.inputs[0],v) if isinstance(v,E) else t.l.new(v,n.inputs[0]); return [E(t,o) for o in n.outputs]
 def join(t,x,y,z): n=t.new('ShaderNodeCombineXYZ'); [t.set(n.inputs[i],v) for i,v in enumerate((x,y,z))]; return E(t,n.outputs[0])
 def bump(t,b,h,dist): n=t.new('ShaderNodeBump'); n.inputs['Distance'].default_value=dist; n.inputs['Strength'].default_value=1; t.set(n.inputs['Height'],h); t.l.new(n.outputs[0],b.inputs['Normal'])
-def lights(t,b,base,hh,flood,extra=None):
+def lights(t,b,base,hh,flood,extra=None,rate=.014):
     """Street light fading up the wall, plus floodlight where the real building has it."""
-    gl_,_=glowof(t); st_=t.mul(mulc(t,base,gl_),t.m('EXPONENT',hh*(-.045))*grp(t,'STREETS')*.55); fl=t.mul(base,flood*grp(t,'SIGNS')*(t.m('EXPONENT',hh*(-.014))*.85+.15)); e=addc(t,st_,fl); e=e if extra is None else addc(t,e,extra); t.set(b.inputs['Emission Color'],e); b.inputs['Emission Strength'].default_value=1
+    gl_,_=glowof(t); st_=t.mul(mulc(t,base,gl_),t.m('EXPONENT',hh*(-.045))*grp(t,'STREETS')*.55); fl=t.mul(base,flood*grp(t,'SIGNS')*(t.m('EXPONENT',hh*(-1.)*rate)*.88+.12)); e=addc(t,st_,fl); e=e if extra is None else addc(t,e,extra); t.set(b.inputs['Emission Color'],e); b.inputs['Emission Strength'].default_value=1
 def wallmat():
     m,t,b=mat('n_wall'); geo=t.new('ShaderNodeNewGeometry'); P=geo.outputs['Position']; x,y,z=vec(t,P); uv=t.new('ShaderNodeUVMap',uv_map='m'); u,v,_=vec(t,uv.outputs[0]); tint=t.attr('tint','Color')
     patch=t.noise(P,.07,4); streak=t.noise(join(t,x*1.6,y*1.6,z*.07),1.,3); fine=t.noise(P,2.2,3); foot=t.m('EXPONENT',t.m('MAXIMUM',v,0)*(-.7)); _,_,cs,_=attr3(t,'k'); bed=(z/(cs+1e-3)); jl=t.m('GREATER_THAN',cs,.05)*t.m('MAXIMUM',t.m('LESS_THAN',bed.fract(),.05),t.m('LESS_THAN',((x+y)/(cs*1.9+1e-3)+(bed.floor()*.5)).fract(),.028)); tone_=t.m('GREATER_THAN',cs,.05)*(t.rand(bed.floor(),((x+y)/(cs*1.9+1e-3)+(bed.floor()*.5)).floor(),3)-.5)*.13+1; c=t.mul(tint,(patch*.28+.80)*((streak*.34+.80))*(fine*.10+.95)*(1-foot*.22)*(1-jl*.30)*tone_);      # k.z: height of the stone courses, 0 for plaster
-    t.set(b.inputs['Base Color'],c); b.inputs['Roughness'].default_value=.82; bump(t,b,t.noise(P,7,3),.012); lights(t,b,c,v,t.attr('tint','Alpha')); return m
+    t.set(b.inputs['Base Color'],c); b.inputs['Roughness'].default_value=.82; bump(t,b,t.noise(P,7,3),.012); lights(t,b,c,v,t.attr('tint','Alpha'),None,t.attr('k','Alpha')+.014); return m
 def panemat():
     """A window: mirror or clear glass over a room whose walls, bed wall, ceiling and curtains are worked out per eye ray."""
     m,t,b=mat('n_pane'); geo=t.new('ShaderNodeNewGeometry'); uv=t.new('ShaderNodeUVMap',uv_map='m'); u,v,_=vec(t,uv.outputs[0]); r1,r2,lit,met=attr3(t,'k'); w,h,seed,bl=attr3(t,'k2'); w=w*10; h=h*10; nx_,ny_,_=vec(t,geo.outputs['True Normal']); ix,iy,iz=vec(t,geo.outputs['Incoming'])
@@ -176,14 +177,14 @@ def panemat():
     lx=w*(r2*0+.2+seed*.6); d2=(hx-lx)*(hx-lx)+(hz-1.35)*(hz-1.35)+(hy-D*.72)*(hy-D*.72); lamp=1.15/(d2+.55)+.16
     uc=u+dx*(.22/dn); open_=t.m('MAXIMUM',.5-r1*.42,.06)*w; shut=t.m('GREATER_THAN',bl,t.rand(seed*91,r1*37,5)); curt=t.m('MAXIMUM',shut,((uc-w*.5).abs()>open_)); fold=(t.m('SINE',uc*21.+seed*40)*.5+.5)*.45+.55; cloth=t.mul(t.mix(t.rand(seed*17,3,1),(.72,.66,.56),(.5,.44,.38)),fold)
     inside=t.mix(curt,t.mul(room,lamp),t.mul(cloth,.62)); day=t.mix(curt,t.mul(room,t.m('EXPONENT',hy*(-.42))*.55),t.mul(cloth,.75))
-    glass=t.attr('tint','Color'); base=t.mix(met,mulc(t,t.mul(glass,2.2),day),t.mul(glass,r2*.22+.86)); t.set(b.inputs['Base Color'],base); t.set(b.inputs['Metallic'],met); b.inputs['Roughness'].default_value=.045; b.inputs['Specular IOR Level'].default_value=.62
+    glass=t.attr('tint','Color'); base=t.mix(met,mulc(t,t.mul(glass,2.2),day),t.mul(glass,r2*.22+.86)); t.set(b.inputs['Base Color'],base); t.set(b.inputs['Metallic'],met); b.inputs['Roughness'].default_value=.03; b.inputs['Specular IOR Level'].default_value=.62
     wn=t.new('ShaderNodeVectorMath',operation='SUBTRACT'); t.set(wn.inputs[0],t.rand(r2*713,seed*211,r1*97,'Color')); wn.inputs[1].default_value=(.5,.5,.5); wob=t.new('ShaderNodeTexNoise'); t.l.new(geo.outputs['Position'],wob.inputs['Vector']); wob.inputs['Scale'].default_value=.45; ws=t.new('ShaderNodeVectorMath',operation='SUBTRACT'); t.l.new(wob.outputs[1],ws.inputs[0]); ws.inputs[1].default_value=(.5,.5,.5)
     nn=t.new('ShaderNodeVectorMath',operation='ADD'); t.set(nn.inputs[0],addc(t,t.mul(E(t,wn.outputs[0]),.016),t.mul(E(t,ws.outputs[0]),.022))); t.l.new(geo.outputs['Normal'],nn.inputs[1]); nz=t.new('ShaderNodeVectorMath',operation='NORMALIZE'); t.l.new(nn.outputs[0],nz.inputs[0]); t.l.new(nz.outputs[0],b.inputs['Normal'])
     # the metal film of gold glass also scatters: without it the panes only show blue sky through a yellow filter, which is green
-    df=t.new('ShaderNodeBsdfDiffuse'); t.set(df.inputs[0],t.mul((.62,.40,.135),r2*.25+.75)); mx=t.new('ShaderNodeMixShader'); t.set(mx.inputs[0],t.m('GREATER_THAN',met,.95)*.34); t.l.new(b.outputs[0],mx.inputs[1]); t.l.new(df.outputs[0],mx.inputs[2]); t.l.new(mx.outputs[0],next(n for n in m.node_tree.nodes if n.type=='OUTPUT_MATERIAL').inputs[0])
-    on=t.m('LESS_THAN',r1,lit)*grp(t,'WINDOWS'); tone=t.mix(t.rand(seed*13,r1*7,2),(1,.50,.20),(1,.74,.44)); tone=t.mix(t.m('GREATER_THAN',t.rand(seed*5,r1*3,8),.91),tone,(.62,.8,1)); em=t.mul(mulc(t,inside,tone),on*(t.rand(seed*3,r1*51,9).pow(2.2)*1.5+.16)); lights(t,b,t.mul(glass,.5),v*0+20,t.attr('tint','Alpha')*.5,em); return m
+    df=t.new('ShaderNodeBsdfDiffuse'); t.set(df.inputs[0],t.mul((.50,.33,.11),r2*.25+.75)); mx=t.new('ShaderNodeMixShader'); t.set(mx.inputs[0],t.m('GREATER_THAN',met,.95)*.12); t.l.new(b.outputs[0],mx.inputs[1]); t.l.new(df.outputs[0],mx.inputs[2]); t.l.new(mx.outputs[0],next(n for n in m.node_tree.nodes if n.type=='OUTPUT_MATERIAL').inputs[0])
+    on=t.m('LESS_THAN',r1,lit)*grp(t,'WINDOWS'); tone=t.mix(t.rand(seed*13,r1*7,2),(1,.50,.20),(1,.74,.44)); tone=t.mix(t.m('GREATER_THAN',t.rand(seed*5,r1*3,8),.91),tone,(.62,.8,1)); tone=t.mix(t.m('GREATER_THAN',met,.95)*.7,tone,(.78,1,.80)); em=t.mul(mulc(t,inside,tone),on*(t.rand(seed*3,r1*51,9).pow(2.2)*1.5+.16)*(1-t.m('GREATER_THAN',met,.95)*.72)); lights(t,b,t.mul(glass,.5),v*0+20,t.attr('tint','Alpha')*.5,em); return m
 def glowmat():
-    m,t,b=mat('n_glow'); k1,_,_,_=attr3(t,'k'); c=t.attr('tint','Color'); t.set(b.inputs['Base Color'],t.mul(c,.5)); t.set(b.inputs['Emission Color'],c); t.set(b.inputs['Emission Strength'],k1*grp(t,'SIGNS')); return m
+    m,t,b=mat('n_glow'); k1,k_,_,_=attr3(t,'k'); c=t.attr('tint','Color'); t.set(b.inputs['Base Color'],t.mix(k_,t.mul(c,.5),(.17,.125,.07))); t.set(b.inputs['Emission Color'],c); t.set(b.inputs['Emission Strength'],k1*grp(t,'SIGNS')); return m
 def metalmat():
     m,t,b=mat('n_metal'); r,me_,es,_=attr3(t,'k'); geo=t.new('ShaderNodeNewGeometry'); P=geo.outputs['Position']; c=t.mul(t.attr('tint','Color'),t.noise(P,.8,3)*.3+.85); t.set(b.inputs['Base Color'],c); t.set(b.inputs['Roughness'],r); t.set(b.inputs['Metallic'],me_); _,_,z=vec(t,P); lights(t,b,c,v:=z*0+3,t.attr('tint','Alpha')); return m
 NMATS=[wallmat(),panemat(),glowmat(),metalmat(),RN]

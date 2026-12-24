@@ -1,9 +1,10 @@
-# ---- night on the scanned town: rooms behind the panes, floodlight, light from the street. Four groups of light, each with its own switch:
-#      Value nodes labelled WINDOWS, STREETS, SIGNS and BEAM (Luxor's, which has hours of its own); `switch` turns them, so that one scene gives a picture of each group alone
-GROUPS=('WINDOWS','STREETS','SIGNS','BEAM')
+# ---- night on the scanned town: rooms behind the panes, floodlight, light from the street. Every group of light has its own switch: Value nodes labelled
+#      WINDOWS, STREETS, FLOODS (hotel fronts, dark after two), SIGNS (names, screens, neon: all night), BEAM, EDGES (the pyramid's corners, whose colour drifts) and BEACONS.
+#      `switch` turns them, so that one scene gives a picture of each group alone. MASK 1 paints the last three pure red, green and blue: three masks in one picture
+GROUPS=('WINDOWS','STREETS','FLOODS','SIGNS','BEAM','EDGES','BEACONS')
 def grp(t,name): n=t.new('ShaderNodeValue',label=name); n.outputs[0].default_value=0; return E(t,n.outputs[0])
-def switch(windows=0,streets=0,signs=0,beam=0):
-    k=dict(WINDOWS=windows,STREETS=streets,SIGNS=signs,BEAM=beam,NIGHT=0)
+def switch(windows=0,streets=0,floods=0,signs=0,beam=0,edges=0,beacons=0,mask=0):
+    k=dict(WINDOWS=windows,STREETS=streets,FLOODS=floods,SIGNS=signs,BEAM=beam,EDGES=edges,BEACONS=beacons,MASK=mask,NIGHT=0)
     for m in bpy.data.materials:
         if m.node_tree:
             for n in m.node_tree.nodes:
@@ -22,46 +23,60 @@ def streetlight(t,x,y):
     for img,box in GLOWS:
         c,a=lookup(t,img,box,x,y); out=c if out is None else t.mix(a,out,c)
     return out
-# floodlight: what each hotel puts on its own walls. colour, strength, how it falls off (1 from the ground up, 0 even), crown colour and strength
-FL=dict(mandalay_tower=(0xffc46a,.16,.5,0xffd79a,.55),w_tower=(0xffc46a,.12,.6,0xffe6b8,.35),luxor_west_tower=(0xffc877,.10,1,0xffc877,.5),luxor_east_tower=(0xffc877,.10,1,0xffc877,.5),
- excalibur_north_tower=(0xffe2b8,.30,.8,0xffe2b8,.2),excalibur_south_tower=(0xffe2b8,.30,.8,0xffe2b8,.2),nyny_empire=(0xfff1d6,.34,.2,0xffffff,1.0),nyny_chrysler=(0xfff1d6,.34,.2,0xfff6de,1.1),nyny_1=(0xffc890,.3,.4,0xfff1d6,.5),nyny_2=(0xffe0b0,.3,.4,0xfff1d6,.5),nyny_3=(0xffd9a0,.3,.4,0xfff1d6,.5),nyny_4=(0xffffff,.28,.4,0xfff1d6,.5),nyny_5=(0xffe0b0,.3,.4,0xfff1d6,.5),nyny_6=(0xffd9a0,.3,.4,0xfff1d6,.5),nyny_7=(0xffc890,.3,.4,0xfff1d6,.5),
- mgm_grand=(0x3dffa6,1.15,.25,0x6affc0,.7),mgm_grand_steps=(0x3dffa6,1.15,.25,0x6affc0,.7),mgm_grand_west=(0x3dffa6,1.15,.25,0x6affc0,.7),park_mgm=(0xfff0d8,.20,.6,0xcfeacb,.45),tmobile_arena=(0xffb566,.5,.8,0xff2f9a,.25),
- aria_main=(0xfff3de,.22,1,0xffffff,.12),aria_north=(0xfff3de,.22,1,0xffffff,.12),vdara_1=(0xffe0b0,.30,.8,0xffffff,.1),vdara_2=(0xffe0b0,.30,.8,0xffffff,.1),vdara_3=(0xffe0b0,.30,.8,0xffffff,.1),waldorf=(0xfff3d8,.10,.7,0xffffff,.5),veer_west=(0xffe6b0,.3,.6,0xfff4d0,.5),veer_east=(0xffe6b0,.3,.6,0xfff4d0,.5),
- cosmo_chelsea=(0x7d6bff,.2,.8,0xb070ff,.3),cosmo_boulevard=(0x7d6bff,.25,.8,0xb070ff,.5),elara=(0x9ac0ff,.1,.6,0x5aa0ff,.8),signature_1=(0xe9f2ff,.12,.8,0xe9f2ff,.4),signature_2=(0xe9f2ff,.12,.8,0xe9f2ff,.4),signature_3=(0xe9f2ff,.12,.8,0xe9f2ff,.4),
- planet_hollywood=(0xffb0a8,.13,.8,0xff3b6b,.3),paris=(0xffe2b0,.42,.3,0xa9c4ff,1.0),versailles=(0xffe2b0,.42,.3,0xa9c4ff,.8),bellagio=(0xffd9a0,.62,.35,0xfff0c8,.55),bellagio_spa=(0xffd9a0,.5,.4,0xfff0c8,.5),caesars_palace=(0xc2d6ff,.62,.35,0x6fa8ff,.9),caesars_augustus=(0xc2d6ff,.62,.35,0x6fa8ff,.9),caesars_octavius=(0xc2d6ff,.62,.35,0x6fa8ff,.9),caesars_forum_tower=(0xc2d6ff,.62,.35,0x6fa8ff,.9),
- flamingo_1=(0xff8ac0,.34,.3,0xff4fa0,.9),flamingo_2=(0xff8ac0,.34,.3,0xff4fa0,.9),harrahs_1=(0x9a5dff,.6,.2,0x8a4dff,.9),harrahs_2=(0x9a5dff,.5,.2,0x8a4dff,.8),linq=(0xffb0a0,.25,.5,0xff5a3c,.4),horseshoe=(0xffd48a,.25,.6,0xffc64a,.35),
- venetian=(0xf6efe0,.55,.35,0xffffff,.6),venezia=(0xf6efe0,.5,.35,0xffffff,.5),palazzo=(0xffc46b,.62,.35,0xffd28a,.8),treasure_island=(0xffb98a,.4,.5,0xffcf9a,.6),hard_rock_tower=(0xeef4ff,.05,.5,0xeef4ff,.0),wynn=(0xffd9a0,.24,.4,0xffd9a0,.5),encore=(0xffd9a0,.24,.4,0xffd9a0,.5),trump=(0xffd070,.2,.4,0xffe0a0,.5),
- resorts_world=(0xff4030,.35,.2,0xff5a40,.8),fontainebleau=(0x7fb4ff,.18,.4,0x7fc4ff,1.0),circa=(0xff6a50,.12,.3,0xff4a3a,.8),plaza_north=(0xffcf5a,.4,.3,0xffcf5a,.8),plaza_south=(0xffcf5a,.4,.3,0xffcf5a,.8),golden_nugget_rush=(0xffd890,.4,.3,0xffcf5a,1),golden_nugget=(0xffd890,.4,.3,0xffcf5a,1),the_d=(0xff5a50,.2,.3,0xff4040,.8),binions=(0xff9a60,.2,.3,0xffa050,.8),four_queens_1=(0xffc070,.3,.3,0xffc070,.6),fremont=(0xff7a50,.3,.3,0xff7a50,.8),california_1=(0xffa070,.25,.3,0xffa070,.6),
- rio_masquerade=(0xc040ff,.6,.1,0xff3fd0,1.1),rio_ipanema=(0xff3fd0,.6,.1,0xff3fd0,1.1),palms=(0x8a5cff,.8,.1,0x8a5cff,.9),palms_fantasy=(0x8a5cff,.8,.1,0x8a5cff,.9),palms_place=(0xbfe0ff,.1,.3,0xbfe0ff,.7),grand_chateau=(0xffdca0,.2,.5,0xffdca0,.7),westgate=(0xffe8d0,.4,.4,0xffffff,.5),sahara=(0xffc890,.4,.4,0xffb84a,.5),circus_west=(0xff9ac0,.35,.4,0xff4a7f,.5),circus_skyrise=(0xff9ac0,.35,.4,0xff4a7f,.5),strat_hotel=(0xffe0d0,.3,.4,0xffffff,.3),
- turnberry_1=(0xffdca0,.12,.5,0xffdca0,.8),turnberry_2=(0xffdca0,.12,.5,0xffdca0,.8),turnberry_3=(0xffdca0,.12,.5,0xffdca0,.8),turnberry_4=(0xffdca0,.12,.5,0xffdca0,.8),turnberry_w=(0xffdca0,.12,.5,0xffdca0,.6),turnberry_e=(0xffdca0,.12,.5,0xffdca0,.6),sky_las_vegas=(0x9fd8ff,.1,.5,0x9fd8ff,.6),allure=(0x7fd0ff,.1,.5,0x7fd0ff,.8),hgv_boulevard=(0xffe2a8,.2,.5,0xffe2a8,.6),oyo_tower=(0xff9a50,.3,.4,0xff7a30,.5),orleans=(0xffd9a0,.3,.4,0x6fff9f,.5),gold_coast=(0xffd9a0,.35,.4,0xffb040,.5))
+# floodlight, as the photographs from the top of W show it. colour, strength, how it falls off (1 from the ground up, 0 even), crown colour and strength,
+# then where they differ from the usual: height of the crown in metres (13), light on the panes against the wall (.35), share of the rooms that are lit (1)
+GOLD=0xff9a1e; AMBER=0xff8412; CREAM=0xffd98a
+FL=dict(mandalay_tower=(0xffc46a,0,.5,0xffe2b0,.10),w_tower=(0xffc46a,0,.6,0xffe6b8,.10),luxor_west_tower=(0xffc877,.012,1,0xffc877,0,13,.2,.05),luxor_east_tower=(0xffc877,.012,1,0xffc877,0,13,.2,.05),
+ excalibur_north_tower=(0xffd880,.11,.7,0xffe2b8,.05,6,.15,.35),excalibur_south_tower=(0xffcf52,.80,.7,0xffe2a0,.35,6,.12,.35),nyny_empire=(0xfff0d8,.42,.35,0xfffaf0,3.0,42,.12,.5),nyny_chrysler=(0xfff1d6,.40,.2,0xfff6de,2.6,26,.15,.5),nyny_1=(0x2f8f86,.12,.4,0x9fe0d6,.1,6,.6,.3),nyny_2=(0xff5a34,.16,.4,0xffe8c8,.5,4,.35,.3),nyny_3=(0xffb48a,.62,.55,0xffc8a0,.4,13,.12,.4),nyny_4=(0xffffff,.5,.5,0xfff1d6,.3,6,.12,.4),nyny_5=(0xffb43c,1.05,.5,0xffc860,.9,8,.12,.4),nyny_6=(0xffa630,1.1,.5,0xffb850,.9,8,.2,.4),nyny_7=(0xff9018,.9,.5,0xffa030,.7,6,.3,.4),nyny_8=(0xffffff,.45,.5,0xfff1d6,.3,6,.12,.4),
+ mgm_grand=(0x00ff58,.72,.6,0x10ff60,.03,8,.10,.05),mgm_grand_steps=(0x00ff58,.72,.6,0x10ff60,.03,3,.10,.05),mgm_grand_west=(0x00ff58,1.3,.35,0x10ff60,.4,3,.2,.12),park_mgm=(0xfff0dc,.36,.45,0xffcf60,.55,8,.10,.35),
+ aria_main=(0xfff3de,.05,1,0xffd070,2.2,9,.8,1.5),aria_north=(0xfff3de,.05,1,0xffd070,2.0,8,.8,1.5),vdara_1=(0xffe0b0,.06,.8,0xffffff,.05,13,.4,1.5),vdara_2=(0xffe0b0,.06,.8,0xffffff,.05,13,.4,1.5),vdara_3=(0xffe0b0,.06,.8,0xffffff,.05,13,.4,1.5),waldorf=(0xfff3d8,.03,.7,0xffffff,.05,13,.3,.45),veer_west=(0xffc870,.12,.6,0xffd890,.4),veer_east=(0xffc870,.12,.6,0xffd890,.4),
+ cosmo_chelsea=(0x3d4bff,.10,.8,0x4a60ff,.15,13,.6,1.2),cosmo_boulevard=(0x3d4bff,.12,.8,0x50a8ff,1.4,7,.6,1.2),elara=(0x9ac0ff,.012,.6,0x5aa0ff,.0,13,.4,.3),signature_1=(CREAM,.34,.5,GOLD,.5,6,.2,.35),signature_2=(CREAM,.34,.5,GOLD,.5,6,.2,.35),signature_3=(CREAM,.34,.5,GOLD,.5,6,.2,.35),
+ planet_hollywood=(GOLD,.75,.5,0xfff0c0,2.2,5,.12,.8),planet_hollywood_s=(GOLD,.65,.5,0xffd890,1.0,5,.12,.8),planet_hollywood_n=(GOLD,.65,.5,0xffd890,1.2,5,.25,.8),paris=(GOLD,.7,.45,0x7fb0ff,.8,9,.12,.8),versailles=(GOLD,.7,.45,0x7fb0ff,.6,9,.12,.8),bellagio=(0xffc060,.9,.35,0xffe8a8,.8,9,.2,.8),bellagio_spa=(0xffc060,.7,.4,0xffe8a8,.7,9,.2,.8),caesars_palace=(0xa8c8ff,.85,.35,0x58a0ff,1.2,10,.2,.7),caesars_augustus=(0xa8c8ff,.85,.35,0x58a0ff,1.2,10,.2,.7),caesars_octavius=(0xa8c8ff,.85,.35,0x58a0ff,1.2,10,.2,.7),caesars_forum_tower=(0xa8c8ff,.85,.35,0x58a0ff,1.2,10,.2,.7),
+ flamingo_1=(0xff3c9c,.75,.3,0xff2f90,1.5,8,.4,.7),flamingo_2=(0xff3c9c,.75,.3,0xff2f90,1.5,8,.4,.7),harrahs_1=(0x7a2cff,.95,.3,0x8a3dff,1.4,8,.3,.7),harrahs_2=(0x7a2cff,.8,.3,0x8a3dff,1.2,8,.3,.7),linq=(0xff7a50,.4,.5,0xff4a2c,.8,7,.3,.7),horseshoe=(GOLD,.6,.45,0xffc64a,1.0,8,.25,.8),
+ venetian=(GOLD,.8,.4,0xffe0a0,1.6,8,.25,.8),venezia=(GOLD,.7,.4,0xffe0a0,1.3,8,.25,.8),palazzo=(GOLD,.9,.4,0xffc860,2.2,22,.3,.8),treasure_island=(0xff8a4a,.7,.45,0xffb070,1.0,9,.25,.7),hard_rock_tower=(0xeef4ff,.02,.5,0xeef4ff,.0),wynn=(0xffc070,.12,.4,0xffd9a0,1.0,8,.5,.9),encore=(0xffc070,.12,.4,0xffd9a0,1.0,8,.5,.9),trump=(GOLD,1.3,.25,0xffd070,2.0,7,.8,.4),
+ resorts_world=(0xff2a18,.55,.2,0xff3a20,1.8,9,.8,.7),fontainebleau=(0xcfe0ff,.05,.4,0xffc8f0,.7,6,.8,1.0),circa=(0xff4a34,.16,.3,0xff3a2a,1.4,10,.6),plaza_north=(0xffb838,.7,.3,0xffc040,1.4),plaza_south=(0xffb838,.7,.3,0xffc040,1.4),golden_nugget_rush=(0xffc050,.8,.3,0xffb030,1.6),golden_nugget=(0xffc050,.8,.3,0xffb030,1.6),the_d=(0xff3a34,.35,.3,0xff3030,1.4),binions=(0xff7a30,.35,.3,0xff9030,1.4),four_queens_1=(0xffb050,.6,.3,0xffb050,1.0),fremont=(0xff5a30,.6,.3,0xff6030,1.4),california_1=(0xff9050,.4,.3,0xff9050,1.0),
+ rio_masquerade=(0xb020ff,.7,.1,0xff2fc0,1.6),rio_ipanema=(0xff2fc0,.7,.1,0xff2fc0,1.6),palms=(0x6a3cff,.9,.1,0x6a3cff,1.4),palms_fantasy=(0x6a3cff,.9,.1,0x6a3cff,1.4),palms_place=(0xbfe0ff,.05,.3,0xbfe0ff,.7),grand_chateau=(0xffd9b0,.24,.5,0xffc858,1.1,4,.2,1.3),westgate=(0xdcefe8,.7,.4,0xe8fff6,1.0),sahara=(0xffb868,.6,.4,0xffa030,1.0),circus_west=(0xff7ab0,.55,.4,0xff3a6f,1.0),circus_skyrise=(0xff7ab0,.55,.4,0xff3a6f,1.0),strat_hotel=(0xffe0d0,.35,.4,0xffffff,.4),
+ turnberry_1=(CREAM,.16,.5,0xffc870,1.4),turnberry_2=(CREAM,.16,.5,0xffc870,1.4),turnberry_3=(CREAM,.16,.5,0xffc870,1.4),turnberry_4=(CREAM,.16,.5,0xffc870,1.4),turnberry_w=(CREAM,.12,.5,0xffc870,.9),turnberry_e=(CREAM,.12,.5,0xffc870,.9),sky_las_vegas=(0x9fd8ff,.06,.5,0x9fd8ff,.9),allure=(0x7fd0ff,.06,.5,0x7fd0ff,1.1),hgv_boulevard=(0xffd078,.35,.5,0xffc860,1.0),oyo_tower=(0xffe8c8,.55,.4,0xffe0b0,.6),orleans=(0xffc878,.5,.4,0x4fff8f,.9),gold_coast=(0xffc878,.5,.4,0xffa030,.9),
+ virgin_1=(0x2a48ff,1.0,.3,0x2a48ff,1.4),virgin_2=(0x2a48ff,1.0,.3,0x2a48ff,1.4),polo_towers=(0xc8a0ff,.10,.5,0x9050ff,.15))
+# parts of a building that are lit otherwise: the west end of Excalibur's northern block is as bright as the southern one, its long side lies in the dark
+FLPART=[((-190,790,-150,930),(0xffcf52,.9,.5,0xffe2a0,.35,6,.12,.3),81)]
 FBOX=(-2720,2920,-920,10320); FR=4
 def floodmaps():
     import cv2
-    W,H=(FBOX[1]-FBOX[0])//FR,(FBOX[3]-FBOX[2])//FR; a=np.zeros((H,W,4),np.float32); c=np.zeros((H,W,4),np.float32)
-    for k,(col,s,down,cc,cs) in FL.items():
-        b=BY.get(k)
-        if not b: continue
-        o=b['outline']; p=shapely.Polygon([(b['x']+o[i],b['y']+o[i+1]) for i in range(0,len(o),2)]).buffer(5)
+    W,H=(FBOX[1]-FBOX[0])//FR,(FBOX[3]-FBOX[2])//FR; a=np.zeros((H,W,4),np.float32); c=np.zeros((H,W,4),np.float32); e=np.zeros((H,W,4),np.float32); e[...]=(.13,.35,1,1)
+    def fill(p,v,h):
+        col,s,down,cc,cs,ch,ps,few=(*v,*(13,.35,1)[len(v)-5:])
         for g in getattr(p,'geoms',[p]):
-            q=np.round((np.array(g.exterior.coords)-[FBOX[0],FBOX[2]])/FR-.5).astype(np.int32); f=srgb(col); cv2.fillPoly(a,[q],(*[v*s for v in f],b['height']/400)); f=srgb(cc); cv2.fillPoly(c,[q],(*[v*cs for v in f],down))
-    return fimage('floods',a),fimage('crowns',c)
-FLOODS,CROWNS=floodmaps()
+            q=np.round((np.array(g.exterior.coords)-[FBOX[0],FBOX[2]])/FR-.5).astype(np.int32); f=srgb(col); cv2.fillPoly(a,[q],(*[v*s for v in f],h/400)); f=srgb(cc); cv2.fillPoly(c,[q],(*[v*cs for v in f],down)); cv2.fillPoly(e,[q],(ch/100,ps,few/2,1))
+    for k,v in FL.items():
+        b=BY.get(k)
+        if b: o=b['outline']; fill(shapely.Polygon([(b['x']+o[i],b['y']+o[i+1]) for i in range(0,len(o),2)]).buffer(5),v,b['height'])
+    for q,v,h in FLPART: fill(shapely.box(*q),v,h)
+    return fimage('floods',a),fimage('crowns',c),fimage('floodx',e)
+FLOODS,CROWNS,FLOODX=floodmaps()
+def floodlight(t,x,y,nx,ny,v,run=None):
+    """light on the front `v` metres up: colour, how much of it the panes send back, share of the rooms that burn"""
+    at_=lambda i:lookup(t,i,FBOX,x-nx*2,y-ny*2,interp='Closest'); f,top=at_(FLOODS); cr,down=at_(CROWNS); ex,_=at_(FLOODX); s=t.new('ShaderNodeSeparateColor'); t.set(s.inputs[0],ex); ch,ps,few=[E(t,o) for o in s.outputs[:3]]
+    top=top*400; h=(v/(top+.01)).clamp(); prof=(1-down)*.75+t.m('EXPONENT',h*(-3.2))*(down*1.1+.25); geo=t.new('ShaderNodeNewGeometry'); prof=prof*(t.noise(geo.outputs['Position'],.045,2)*.7+.65)
+    if run is not None: prof=prof*(((t.m('SINE',run*6.2832)*.5+.5).pow(2))*1.5+.25)          # lamps stand in rows: a front is lit in columns, not like a sheet of paper
+    edge=((v-(top-ch*100))/2.5).clamp()*(top>1); return vadd(t,t.mul(f,prof),t.mul(cr,edge)),ps,few*2
 def rooms(t,u,v,bay,sto,fw,fh,lit,seed):
     """what one sees of a lit hotel room from outside: most are dim, few bright; curtains drawn by halves, a lamp to one side, a blue television, whole floors dark"""
     cu=u/bay; cv=v/sto; iu=cu.floor(); iv=cv.floor(); fu=cu.fract(); fv=cv.fract(); s=seed*977
-    inu=((fu-.5).abs()*2)<fw; inv=((fv-.52).abs()*2)<fh; pane=inu*inv*(v>(sto*.95)); y=((fv-.52)/fh+.5).clamp()
+    inu=((fu-.5).abs()*2)<(fw*.80); inv=((fv-.46).abs()*2)<(fh*.62); pane=inu*inv*(v>(sto*.95));      # what shines is the room, not the whole pane
+    y=((fv-.52)/fh+.5).clamp()
     r=[t.rand(iu,iv,s+k*3.7) for k in range(5)]
-    busy=t.rand((iu*.125).floor(),(iv*.2).floor(),s+31)*.8+.6; dark=t.rand(iv,s,9)>.07; share=lit*.86*busy*dark
+    busy=t.rand((iu*.125).floor(),(iv*.2).floor(),s+31)*.8+.6; dark=t.rand(iv,s,9)>.07; share=lit*1.05*busy*dark
     on=r[0]<share
     side=r[1]; drawn=r[2]; half=(fu<(drawn*1.5-.25))*(side>.5)+(fu>(1.25-drawn*1.5))*(side<.5)          # part of the pane that is not curtained
     lamp=t.m('EXPONENT',((fu-(side*.7+.15)).pow(2)*7+(y-.35).pow(2)*3)*(-1))
     sheer=r[3]<.42
     body=sheer*(.26+y*.10)+(1-sheer)*(half.clamp()*(lamp*.95+.22)+(1-half.clamp())*.085)
-    power=t.m('EXPONENT',r[4]*2.7-1.65)            # 0.2 to 2.9, most of them low
-    tv=t.rand(iu,iv,s+55)<.07; cool=t.rand(iu,iv,s+66)>.88
-    col=t.mix(r[3],(1,.45,.15),(1,.66,.34)); col=t.mix(cool,col,(.86,.93,1)); col=t.mix(tv,col,(.30,.52,1))
+    power=t.m('EXPONENT',r[4].pow(1.7)*3.1-2.35)     # 0.1 to 2.1, most of them low
+    tv=t.rand(iu,iv,s+55)<.07; cool=t.rand(iu,iv,s+66)>.80
+    col=t.mix(r[3],(1,.52,.21),(1,.76,.48)); col=t.mix(cool,col,(.86,.93,1)); col=t.mix(tv,col,(.30,.52,1))
     hall=(t.rand(iu,s,71)<.018)*.30*(((fv-.5).abs()*2)<.55)*inu*(v>sto)         # stairs and lift lobbies: one dim strip from bottom to top
-    return t.mul(col,on*body*power*(1-tv*.5)*pane*1.55+hall*(1-on)),pane
+    return t.mul(col,on*body*power*(1-tv*.5)*pane*2.5+hall*(1-on)),pane
 # ---- street fronts: nobody on the Boulevard or on Fremont Street stands before a bare wall
 BLVD=shapely.LineString([(D['ROADS'][0]['line'][i],D['ROADS'][0]['line'][i+1]) for i in range(0,len(D['ROADS'][0]['line']),2)])
 def dress(me,windowless=True):
@@ -87,16 +102,15 @@ def light_wall(m):
     q1=comp(t,'q1'); q2=comp(t,'q2'); glow,pane=rooms(t,u,v,q1[0]*10,q1[1]*10,q1[2],q1[3],q2[0],q2[2])
     shops,glassy,board=fronts(t,u,v,x,y); bc=t.mix(board,t.mix(glassy,bc,(.02,.022,.025)),(.05,.05,.055)); t.set(b.inputs['Base Color'],bc)
     street=t.mul(streetlight(t,x+nx*7,y+ny*7),t.m('EXPONENT',v*(-.085))*1.5+t.m('EXPONENT',v*(-.02))*.20)
-    f,top=lookup(t,FLOODS,FBOX,x-nx*2,y-ny*2,interp='Closest'); cr,down=lookup(t,CROWNS,FBOX,x-nx*2,y-ny*2,interp='Closest'); h=(v/(top*400+.01)).clamp()
-    prof=(1-down)*.75+t.m('EXPONENT',h*(-3.2))*(down*1.1+.25); edge=((v-(top*400-13))/9).clamp()*(top>.01); flood=vadd(t,t.mul(f,prof),t.mul(cr,edge*.9))
-    out=vadd(t,vadd(t,t.mul(glow,grp(t,'WINDOWS')),t.mul(vmul(t,bc,street),grp(t,'STREETS')*1.35)),t.mul(vmul(t,vadd(t,t.mul(bc,.85),(.07,.07,.07)),flood),grp(t,'SIGNS'))); out=vadd(t,out,t.mul(shops,grp(t,'SIGNS')))
+    flood,share,few=floodlight(t,x,y,nx,ny,v,u/(q1[0]*10)*.25); glow=t.mul(glow,few)
+    out=vadd(t,vadd(t,t.mul(glow,grp(t,'WINDOWS')),t.mul(vmul(t,bc,street),grp(t,'STREETS')*1.35)),t.mul(vmul(t,vadd(t,t.mul(bc,.85),(.07,.07,.07)),flood),grp(t,'FLOODS'))); out=vadd(t,out,t.mul(shops,grp(t,'SIGNS')))
     t.set(b.inputs['Emission Color'],out); b.inputs['Emission Strength'].default_value=1
 def light_ground(m):
     """streets, car parks and roofs; a roof (it carries the face attributes, the ground does not) catches only a little"""
     t=T(m.node_tree); b=next(n for n in m.node_tree.nodes if n.type=='BSDF_PRINCIPLED'); bc=E(t,b.inputs['Base Color'].links[0].from_socket) if b.inputs['Base Color'].links else tuple(b.inputs['Base Color'].default_value)[:3]
     for s in('Emission Color','Emission Strength'): [t.l.remove(l) for l in list(b.inputs[s].links)]
     geo=t.new('ShaderNodeNewGeometry'); x,y,z=xyz(t,geo.outputs['Position']); roof=t.attr('wall','Alpha'); 
-    t.set(b.inputs['Emission Color'],t.mul(vmul(t,vadd(t,bc,(.012,.012,.012)),streetlight(t,x,y)),(1-roof*.90)*grp(t,'STREETS')*1.9)); b.inputs['Emission Strength'].default_value=1
+    t.set(b.inputs['Emission Color'],t.mul(vmul(t,vadd(t,bc,(.012,.012,.012)),streetlight(t,x,y)),(1-roof*.90)*grp(t,'STREETS')*1.0)); b.inputs['Emission Strength'].default_value=1
 for k in('b_near','b_far'):
     o=bpy.data.objects.get(k)
     if o: dress(o.data)

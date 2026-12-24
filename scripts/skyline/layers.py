@@ -5,11 +5,10 @@ for name,(el,az) in look.HOURS.items():
     switch(); daylight(el,az); b,al,dist=expose(name,spp); Tr=look.through(dist); U,B=rays()
     Z['day_'+name]=(b*Tr+look.air(B-az,el)*(1-Tr)*al[...,None]).astype(np.float16)          # haze of that hour is in it; the sky is not (premultiplied by al)
     if 'al' not in Z: Z['al']=al.astype(np.float16); Z['dist']=dist.astype(np.float32)
-dark()
-for g in look.LAMPS:
-    if A.get('only') and g not in A['only']: continue
-    if g=='beam' and 'luxor_pyramid' in OUT: continue
-    switch(**{g:1}); Z['lamp_'+g]=(expose(g,max(24,spp),True)[0]*look.through(np.minimum(np.where(Z['al']>.002,Z['dist'],0),LIGHT_FAR))).astype(np.float16)
+dark(); Tr=look.through(np.minimum(np.where(Z['al']>.002,Z['dist'],0),LIGHT_FAR))
+for g in('windows','streets','floods','signs'):
+    if not A.get('only') or g in A['only']: switch(**{g:1}); Z['lamp_'+g]=(expose(g,max(24,spp),True)[0]*Tr).astype(np.float16)
+if not A.get('only') or 'thin' in A['only']: switch(beam=1,edges=1,beacons=1,mask=1); Z['lamp_thin']=(expose('thin',max(24,spp),True)[0]*Tr).astype(np.float16)      # red: Luxor's beam, green: its corners, blue: the red lamps on the roofs
 # where things stand in the picture (0..1 from the left and from the top), for what the game moves itself: blinking beacons, traffic, fountains
 def spot(x,y,z):
     d=Vector((x-P['x'],y-P['y'],z-EYE)); B=math.radians(A.get('bearing',P['bearing'])); r=math.hypot(d.x,d.y); off=(math.atan2(d.x,d.y)-B+math.pi)%(2*math.pi)-math.pi; up=math.atan2(d.z,r); w,h=A['w'],A['h']

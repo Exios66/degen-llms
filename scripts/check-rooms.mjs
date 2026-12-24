@@ -2,7 +2,8 @@
 /**
  * Every furnished room must still be playable: doors, guests, zones and
  * everything usable can be reached on foot, and every prop, floor and encounter
- * a room names exists. `node scripts/check-rooms.mjs [mapId…]` limits the rooms.
+ * a room names exists. Each needs its title card line and small talk too.
+ * `node scripts/check-rooms.mjs [mapId…]` limits the rooms.
  */
 import { readFileSync, readdirSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -13,6 +14,7 @@ const from = (path) => import(join(root, path));
 const { installWorld, buildMapLayersForId, doorsForMap, getMapDefinition, getNpcsForMap, resolveNpcPosition } = await from("rpg/js/systems/MapData.js");
 const { dressingFor, footprint, interactables } = await from("rpg/js/world3d/dressing.js");
 const { ROOMS } = await from("rpg/js/world3d/rooms/index.js");
+const { ROOM_VOICES } = await from("rpg/js/data/room-voices.js");
 const { BASES } = await from("rpg/js/world3d/themes.js");
 const { hasProp } = await from("js/gfx/kit.js");
 const { FLOORS, WALLS } = await from("js/gfx/surfaces.js");
@@ -40,6 +42,9 @@ for (const id of ids) {
   const bad = (text) => problems.push(`${id}: ${text}`);
   const room = dressingFor(id);
   if (!room) { bad("has no dressing"); continue; }
+  const voices = ROOM_VOICES[id];
+  if (!voices?.flavour) bad("has no line for its title card");
+  if (!(voices?.lines.length >= 8)) bad("has fewer than eight overheard lines");
   const def = getMapDefinition(id);
   const { collision } = buildMapLayersForId(id);
   const open = (x, y) => collision[y]?.[x] === 0;

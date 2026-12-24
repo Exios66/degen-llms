@@ -4,13 +4,23 @@
  */
 import { MathUtils, Plane, Raycaster, Vector2, Vector3 } from "../../../vendor/three.bundle.js";
 import { Stage, prefersReducedMotion } from "../../../js/gfx/stage.js";
-import { SHARED, loadKitFonts, setTextureScale } from "../../../js/gfx/kit.js";
+import { HALO_SCALE, SHARED, loadKitFonts, setTextureScale } from "../../../js/gfx/kit.js";
 import { Person } from "../../../js/gfx/people.js";
+import { FINISHES, PHOTO_LIMITS } from "../data/photo.js";
 import { Room } from "./RoomBuilder.js";
 
 const GROUND = new Plane(new Vector3(0, 1, 0), 0);
 const MIN_TILES_ACROSS = 8.5;
 const v = new Vector3();
+
+/** Seconds the camera takes to settle over a room you have just entered. */
+const ARRIVE = 1.1;
+/** How far the camera leans ahead of a walking guest: seconds of their walk, and at most this many tiles. */
+const LEAD = { seconds: 0.27, max: 2.1 };
+/** Long side of a saved picture, in pixels. */
+const PRINT = 2560;
+/** Extra camera work that is worth a pause: the lens and glow of the best tiers, whatever tier the walk runs on. */
+const PHOTO_TIER = { bloom: true, lens: 0.006 };
 
 export class View3D {
   static async create(root, options) {
@@ -28,6 +38,11 @@ export class View3D {
     this._shake = 0;
     this._ray = new Raycaster();
     this._dist = 16;
+    this._arrive = 0;
+    this._lead = { x: 0, z: 0 };
+    this._still = 0;
+    /** The photographer's camera while photo mode is open; see beginPhoto. */
+    this.photo = null;
     setTextureScale(this.stage.tierName === "low" ? 0.5 : 1);
     this.stage.onTier = () => { if (this._spec) this.load(this._spec); };
     this.stage.onResize = () => this._fit();
@@ -47,9 +62,14 @@ export class View3D {
     this._fit();
   }
 
+  /** Come in from a little higher and further back. The guest can walk at once. */
+  arrive() { this._arrive = prefersReducedMotion() ? 0 : ARRIVE; }
+
   /** The day moves on while you stand there. */
   setPhase(id) {
     if (this._spec) this._spec.phase = id;
+    // A photographer chose their own hour; the room catches up afterwards.
+    if (this.photo) return;
     this.room?.setPhase(id, prefersReducedMotion() ? 0 : 6);
   }
 
@@ -104,19 +124,39 @@ export class View3D {
   flash(amount) { this.stage.flash(amount); }
   fade(to, seconds) { this.stage.fadeTo(to, seconds); }
 
+  /** Lean toward where the guest is heading, and breathe a little while they stand. */
+  _carry(target, dt) {
+    const from = this._seen ?? target;
+    this._seen = { x: target.x, z: target.z };
+    const calm = prefersReducedMotion();
+    let vx = dt > 0 ? (target.x - from.x) / dt : 0;
+    let vz = dt > 0 ? (target.z - from.z) / dt : 0;
+    const speed = Math.hypot(vx, vz);
+    // Anything quicker than a golf cart is a new room, not a walk.
+    if (calm || this._snap || speed > 16) { vx = 0; vz = 0; }
+    const reach = speed * LEAD.seconds > LEAD.max ? LEAD.max / speed : LEAD.seconds;
+    this._lead.x = calm || this._snap ? 0 : MathUtils.damp(this._lead.x, vx * reach, 2.6, dt);
+    this._lead.z = calm || this._snap ? 0 : MathUtils.damp(this._lead.z, vz * reach, 2.6, dt);
+    // Big pixels crawl if the camera drifts by less than one of them.
+    const rest = calm || speed > 0.2 || this.stage.look === "pixel" ? 0 : 1;
+    this._still = calm ? 0 : MathUtils.damp(this._still, rest, rest ? 0.7 : 5, dt);
+  }
+
   /** Move the camera and lights and draw. `target` is the player in tiles. */
   frame(target, dt, t) {
+    if (this.photo) { this._photoFrame(dt, t); return; }
     const { camera } = this.stage;
     const goal = this._base * this.userZoom;
     this._dist = this._snap ? goal : MathUtils.damp(this._dist, goal, 7, dt);
+    this._carry(target, dt);
     const halfWidth = this._dist * this._tan * camera.aspect;
     // Hold the camera back from the walls so the room, not the void, fills the frame.
     const lo = Math.min(15, halfWidth * 0.86 + 0.6);
-    const fx = MathUtils.clamp(target.x, lo, 30 - lo);
+    const fx = MathUtils.clamp(target.x + this._lead.x, lo, 30 - lo);
     const depth = (this._dist * this._tan) / Math.sin(this._pitch);
     const loZ = Math.min(15, depth * 0.62 + (this.room.theme.cam.top ?? 0));
     const hiZ = Math.max(15, 29.1 - depth * 0.84);
-    const fz = MathUtils.clamp(target.z, loZ, hiZ);
+    const fz = MathUtils.clamp(target.z + this._lead.z, loZ, hiZ);
     if (this._snap) this.focus.set(fx, 0, fz);
     else {
       this.focus.x = MathUtils.damp(this.focus.x, fx, 6.5, dt);
@@ -125,20 +165,39 @@ export class View3D {
     this._snap = false;
     this._shake = Math.max(0, this._shake - dt * 3.2);
     const s = this._shake ** 2 * 0.28;
+    this._arrive = Math.max(0, this._arrive - dt);
+    const far = (this._arrive / ARRIVE) ** 3;
+    const pitch = this._pitch + far * 0.13;
+    const dist = this._dist * (1 + far * 0.24);
     camera.position.set(
-      this.focus.x + Math.sin(t * 61) * s,
-      Math.sin(this._pitch) * this._dist + Math.sin(t * 73) * s,
-      this.focus.z + Math.cos(this._pitch) * this._dist,
+      this.focus.x + Math.sin(t * 61) * s + Math.sin(t * 0.43) * 0.15 * this._still,
+      Math.sin(pitch) * dist + Math.sin(t * 73) * s + Math.sin(t * 0.31 + 1) * 0.09 * this._still,
+      this.focus.z + Math.cos(pitch) * dist,
     );
     camera.lookAt(this.focus.x, this.room.theme.cam.look, this.focus.z);
+    this._handBack(dt);
     SHARED.uFocus.value.set(target.x, 0, target.z);
     SHARED.uCut.value = 1;
     this.room.update(dt, t, v.set(target.x, 0, target.z));
-    this._finish();
+    this._finish(camera.position.distanceTo(this.focus));
+    // Labels and taps are measured against this picture, not the one before it.
+    camera.updateMatrixWorld();
+  }
+
+  /** Glide from the last photograph back to the walk. */
+  _handBack(dt) {
+    const back = this._back;
+    if (!back) return;
+    const { camera } = this.stage;
+    back.left -= dt;
+    if (back.left <= 0) { this._back = null; return; }
+    const k = (back.left / back.time) ** 3;
+    camera.position.lerp(back.eye, k);
+    camera.quaternion.slerp(back.turn, k);
   }
 
   /** Hand the room's haze, lens and grade to the post-processing. */
-  _finish() {
+  _finish(focus) {
     const { stage, room } = this;
     const { haze, grade, lens, cove } = room.theme;
     stage.air.haze = haze.amount; stage.air.hazeNear = haze.near; stage.air.hazeFar = haze.far;
@@ -146,13 +205,149 @@ export class View3D {
     else if (room.theme.outdoor) stage.air.hazeColor.copy(room.scene.fog.color);
     else stage.air.hazeColor.set(cove ?? 0xffd9a8).multiplyScalar(0.16);
     stage.air.lens = prefersReducedMotion() ? 0 : lens;
-    stage.air.focus = stage.camera.position.distanceTo(this.focus);
+    stage.air.focus = focus;
     if (stage.bloom) { stage.bloom.threshold = room.bloom; stage.bloom.strength = grade.bloom; }
     if (!stage.grade) return;
     const u = stage.grade.uniforms;
     u.uVignette.value = room.vignette; u.uSat.value = grade.sat; u.uContrast.value = grade.contrast;
     u.uShadow.value.set(grade.shadow); u.uLight.value.set(grade.light);
   }
+
+  // ─── Photographs ───────────────────────────────────────────────────────
+
+  /**
+   * Take the camera off the guest. The shot starts as the view on screen;
+   * change its fields, within PHOTO_LIMITS, and the camera follows. `yaw` and `pitch` are radians,
+   * `dist` tiles from the subject at x, y, z; `lens` is blur, `exposure` stops.
+   */
+  beginPhoto() {
+    const { stage, focus } = this;
+    const { camera } = stage;
+    const y = this.room.theme.cam.look;
+    const dx = camera.position.x - focus.x;
+    const dy = camera.position.y - y;
+    const dz = camera.position.z - focus.z;
+    this._walk = { look: stage.look, tier: stage.tier, auto: stage.auto, exposure: stage.renderer.toneMappingExposure };
+    this.photo = {
+      yaw: Math.atan2(dx, dz), pitch: Math.atan2(dy, Math.hypot(dx, dz)), dist: Math.hypot(dx, dy, dz),
+      x: focus.x, y, z: focus.z, lens: this.room.theme.lens, exposure: 0, phase: this._spec.phase ?? 2,
+      finish: stage.look === "pixel" ? "pixel" : "natural",
+    };
+    this._shot = { ...this.photo };
+    // Holding still for a picture is not a slow computer: no stepping down meanwhile.
+    stage.auto = false;
+    stage.tier = { ...stage.tier, ...PHOTO_TIER, ...(stage.tierName === "low" ? {} : { samples: 4 }) };
+    this._develop();
+    return this.photo;
+  }
+
+  /** Whether this room has hours to choose from. */
+  get hasHours() { return Boolean(this.room?.theme.outdoor && this.room.theme.hours !== false); }
+
+  /** Rebuild the picture chain for a change between big pixels and the full picture. */
+  _develop() {
+    const { stage } = this;
+    stage.look = this.photo.finish === "pixel" ? "pixel" : "modern";
+    stage._buildComposer();
+    stage.resize();
+  }
+
+  setPhotoFinish(name) {
+    const pixels = (this.photo.finish === "pixel") !== (name === "pixel");
+    this.photo.finish = name;
+    if (pixels) this._develop();
+  }
+
+  setPhotoPhase(id) {
+    this.photo.phase = id;
+    this.room.setPhase(id, prefersReducedMotion() ? 0 : 0.9);
+  }
+
+  /** Put the walk's camera, light and picture back exactly as they were. */
+  endPhoto() {
+    if (!this.photo) return;
+    const { stage } = this;
+    const { photo, _walk: walk } = this;
+    this.photo = null;
+    stage.tier = walk.tier; stage.auto = walk.auto; stage.look = walk.look;
+    stage.renderer.toneMappingExposure = walk.exposure;
+    stage._buildComposer();
+    stage.resize();
+    if (photo.phase !== (this._spec.phase ?? 2)) this.room.setPhase(this._spec.phase ?? 2, prefersReducedMotion() ? 0 : 0.9);
+    if (!prefersReducedMotion()) this._back = { eye: stage.camera.position.clone(), turn: stage.camera.quaternion.clone(), left: 0.7, time: 0.7 };
+  }
+
+  _photoFrame(dt, t) {
+    const { photo, stage, _shot: shot } = this;
+    const { camera } = stage;
+    const { theme } = this.room;
+    const quick = prefersReducedMotion() ? 60 : 9;
+    for (const key of ["yaw", "pitch", "dist", "x", "y", "z", "lens", "exposure"]) shot[key] = MathUtils.damp(shot[key], photo[key], quick, dt);
+    const out = Math.cos(shot.pitch);
+    const dir = v.set(Math.sin(shot.yaw) * out, Math.sin(shot.pitch), Math.cos(shot.yaw) * out);
+    // Stay on this side of tall walls: outside them there is nothing but their backs.
+    let { dist } = shot;
+    if (theme.tall) {
+      const { wall } = PHOTO_LIMITS;
+      if (dir.x > 0.01) dist = Math.min(dist, (30 - wall - shot.x) / dir.x);
+      if (dir.x < -0.01) dist = Math.min(dist, (wall - shot.x) / dir.x);
+    }
+    camera.position.set(shot.x, shot.y, shot.z).addScaledVector(dir, Math.max(1.6, dist));
+    camera.lookAt(shot.x, shot.y, shot.z);
+    SHARED.uFocus.value.set(shot.x, 0, shot.z);
+    // The whole room stands: nobody needs to be seen through it now.
+    SHARED.uCut.value = 0;
+    this.room.update(dt, t, v.set(shot.x, 0, shot.z));
+    this._finish(Math.max(1.6, dist));
+    stage.air.lens = shot.lens;
+    stage.renderer.toneMappingExposure = this._walk.exposure * 2 ** shot.exposure;
+    this._applyFinish(FINISHES[photo.finish]);
+    camera.updateMatrixWorld();
+  }
+
+  _applyFinish(look) {
+    const { bloom, grade } = this.stage;
+    if (bloom) bloom.strength *= look.bloom ?? 1;
+    if (!grade) return;
+    const u = grade.uniforms;
+    u.uSat.value *= look.sat ?? 1; u.uContrast.value *= look.contrast ?? 1; u.uVignette.value *= look.vignette ?? 1;
+    u.uGrain.value = look.grain ?? 0.016;
+    if (look.shadow != null) u.uShadow.value.set(look.shadow);
+    if (look.light != null) u.uLight.value.set(look.light);
+  }
+
+  /** The picture as a canvas, larger than the screen where the graphics level allows it. */
+  photograph() {
+    const { stage } = this;
+    const { renderer, canvas } = stage;
+    const now = renderer.getPixelRatio();
+    const fine = this.photo?.finish !== "pixel" && stage.tierName !== "low";
+    const ratio = fine ? MathUtils.clamp(PRINT / Math.max(stage.width, stage.height), now, 3) : now;
+    if (ratio !== now) this._printAt(ratio);
+    // Read the canvas in the same task as the draw, before the browser clears it.
+    stage.render();
+    const grow = fine ? 1 : Math.max(1, Math.round(PRINT / Math.max(canvas.width, canvas.height)));
+    const out = document.createElement("canvas");
+    out.width = canvas.width * grow;
+    out.height = canvas.height * grow;
+    const ctx = out.getContext("2d");
+    ctx.imageSmoothingEnabled = this.photo?.finish !== "pixel";
+    ctx.drawImage(canvas, 0, 0, out.width, out.height);
+    if (ratio !== now) { stage.resize(); stage.render(); }
+    return out;
+  }
+
+  _printAt(ratio) {
+    const { renderer, composer, mirror, width, height } = this.stage;
+    renderer.setPixelRatio(ratio);
+    renderer.setSize(width, height, false);
+    composer?.setPixelRatio(ratio);
+    composer?.setSize(width, height);
+    mirror?.setSize(width * ratio, height * ratio);
+    HALO_SCALE.value = (height * ratio) / 2;
+  }
+
+  // ─── Between the picture and the room ──────────────────────────────────
 
   /** Tile coordinates under a point given in canvas CSS pixels. */
   pick(px, py) {

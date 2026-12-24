@@ -26,6 +26,8 @@ import { EGG_REGISTRY, discoverEgg, eggForFlag } from "../systems/EasterEggs.js"
 import { dressingFor, interactables } from "../world3d/dressing.js";
 import { castForNpc } from "../../../js/gfx/cast.js";
 import { WorldLabels } from "../world3d/WorldLabels.js";
+import { Chatter } from "../systems/Chatter.js";
+import { PhotoMode } from "../systems/PhotoMode.js";
 import { lookFromPalette, randomGuest } from "../../../js/gfx/looks.js";
 
 /** Extra walk speed per MGM Rewards tier, plus the comped cart bonus. */
@@ -38,20 +40,10 @@ const FEET = { w: 8.5, h: 6.5 };
 const USE_REACH = 0.95;
 const CENTER = TILE_SIZE / 2;
 
-/** Per-surface footstep sound. */
-const FOOTSTEP_SFX = {
-  [TILE.LOBBY]: "foot_lobby", [TILE.CARPET]: "foot_carpet", [TILE.FELT]: "foot_felt", [TILE.VIP]: "foot_vip",
-  [TILE.AQUA]: "foot_water", [TILE.WATER]: "foot_water", [TILE.SAND]: "foot_lobby", [TILE.ROAD]: "foot_lobby",
-  [TILE.STAGE]: "foot_vip", [TILE.SPA]: "foot_water",
-};
-
 const TABLE_GAMES = new Set(["blackjack", "holdem", "roulette", "craps"]);
 const DIRS = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
 
 const tileToPx = (x, y) => ({ x: x * TILE_SIZE + CENTER, y: y * TILE_SIZE + CENTER });
-
-/** Sub-line under the room placard: which wing you are in, and when. */
-const placardSub = (mapDef, phaseLabel) => [mapDef?.wing, phaseLabel].filter(Boolean).join(" · ");
 
 /** Where the player stands: the feet, in logical pixels. */
 class PlayerBody {
@@ -102,6 +94,8 @@ export class OverworldScene {
       },
     };
     this.labels = new WorldLabels(root);
+    this.chatter = new Chatter(root);
+    this.photo = new PhotoMode(this, root.parentElement ?? root);
     this.actors = new Map();
     this.timers = new Set();
     this.moveKeys = { left: false, right: false, up: false, down: false, run: false };
@@ -192,10 +186,20 @@ export class OverworldScene {
     this._challengeRunning = false;
     this._clearMovePath();
     this._applyWalkSpeed();
-    this._recordMapVisit(mapId);
-    this.audio?.playRoom?.(mapId, def.bgm);
-    this.onMapBanner?.(def.label ?? mapId, placardSub(def, this.dayPhase?.label));
+    const first = this._recordMapVisit(mapId);
+    this.audio?.playRoom?.(mapId, def.bgm, this.dayPhase?.id);
+    this.view.arrive?.();
+    this.chatter.enter(mapId);
+    this._introduceRoom(first);
     this.onHudUpdate?.();
+  }
+
+  /** The room's title card: in full the first time you walk in. */
+  _introduceRoom(first = false) {
+    const id = this.currentMapId;
+    const def = getMapDefinition(id);
+    const visited = Object.keys(this.saveAdapter.rpg.mapVisits ?? {}).filter((map) => mapIds().includes(map));
+    this.onMapBanner?.({ id, name: def.label ?? id, wing: def.wing, hour: this.dayPhase?.label, first, found: visited.length, total: mapIds().length });
   }
 
   /** Chip Chandler's welcome, once, for guests who have not finished it. */
@@ -203,7 +207,7 @@ export class OverworldScene {
     if (this.saveAdapter.hasFlag("tutorial_complete")) return;
     if (!this.currentNpcs.some((n) => n.id === "chip_chandler")) return;
     this._later(600, () => {
-      if (!this.currentNpcs.some((n) => n.id === "chip_chandler") || !this.canMove) return;
+      if (!this.currentNpcs.some((n) => n.id === "chip_chandler") || !this.canMove || this.photo.active) return;
       this.canMove = false;
       this.dialogue.start("chip_chandler_intro").then(() => {
         this.canMove = true;
@@ -223,6 +227,8 @@ export class OverworldScene {
     this.destroyed = true;
     for (const id of this.timers) clearTimeout(id);
     this._unbind?.();
+    this.photo.close();
+    this.chatter.destroy();
     this.labels.destroy();
     this.view.destroy();
   }
@@ -346,8 +352,8 @@ export class OverworldScene {
       this.dayPhase = cycle.phase;
       this._repositionNpcsForPhase();
       this.view.setPhase?.(cycle.phase.id);
-      const mapDef = getMapDefinition(this.currentMapId);
-      this.onMapBanner?.(mapDef.label ?? this.currentMapId, placardSub(mapDef, cycle.phase.label));
+      this.audio?.playRoom?.(this.currentMapId, getMapDefinition(this.currentMapId).bgm, cycle.phase.id);
+      this._introduceRoom();
     }
     this.onHudUpdate?.();
   }
@@ -372,7 +378,7 @@ export class OverworldScene {
 
   // ─── Progress ──────────────────────────────────────────────────────────
 
-  /** First visit to a room counts toward exploration and the trainer card. */
+  /** First visit to a room counts toward exploration and the trainer card. @returns {boolean} whether this is it */
   _recordMapVisit(mapId) {
     const rpg = this.saveAdapter.rpg;
     if (!rpg.mapVisits || typeof rpg.mapVisits !== "object") rpg.mapVisits = {};
@@ -383,6 +389,7 @@ export class OverworldScene {
       this.questManager?.syncDerived?.();
       this.saveAdapter.persist();
     }
+    return first;
   }
 
   /** Walk speed scales with MGM Rewards tier; Platinum and up get the comped cart. */
@@ -425,6 +432,7 @@ export class OverworldScene {
       if (key === "Escape" || key === "x" || key === "X") this.onOpenMenu?.();
       else if (key === "t" || key === "T") this.onOpenMenu?.("trainer");
       else if (key === "m" || key === "M") this.onOpenMenu?.("map");
+      else if ((key === "c" || key === "C") && !e.ctrlKey && !e.metaKey) this.openPhoto();
       else if (["e", "E", "Enter", " "].includes(key)) {
         if (e.target?.closest?.("button, a")) return;
         e.preventDefault();
@@ -470,9 +478,22 @@ export class OverworldScene {
     this._tryInteract();
   }
 
+  /** Hand the camera to the player. Escape gives it back. */
+  openPhoto() {
+    if (this._blocked()) return;
+    if (!this.view.beginPhoto) {
+      this.dialogue.showSystemMessage("Photo mode needs the 3D picture. This browser is showing the floor plan.", { passing: true });
+      return;
+    }
+    this._clearMovePath();
+    this._clearKeys();
+    this.chatter.clear();
+    this.photo.open();
+  }
+
   /** True while anything else owns the player. */
   _blocked() {
-    return !this.canMove || this.isMenuOpen?.() || (this.dialogue?.isBlocking?.() ?? this.dialogue?.isActive?.())
+    return !this.canMove || this.photo.active || this.isMenuOpen?.() || (this.dialogue?.isBlocking?.() ?? this.dialogue?.isActive?.())
       || Boolean(this.encounters?.isAnyActive?.());
   }
 
@@ -671,18 +692,25 @@ export class OverworldScene {
   _frame(dt, t) {
     this._time = t;
     this._clock = (this._clock ?? 0) + dt;
-    if (this._clock > 4) { this._clock = 0; this._tickWorldCycle(); }
+    if (this._clock > 4 && !this.photo.active) { this._clock = 0; this._tickWorldCycle(); }
     this.update(t * 1000, dt * 1000);
     this._tickGuests(dt);
     this._tickNpcWalks(dt);
     const player = this.actors.get("player");
     const x = this.player.x / TILE_SIZE;
     const z = this.player.y / TILE_SIZE;
-    Object.assign(player, { x, z, facing: this._moveAngle ?? this.facing, speed: this._moving ? this._speed / TILE_SIZE : 0 });
+    const { photo } = this;
+    if (photo.active) photo.tick(dt);
+    Object.assign(player, {
+      x, z, facing: (photo.active ? photo.facing : null) ?? this._moveAngle ?? this.facing, speed: this._moving ? this._speed / TILE_SIZE : 0,
+      pose: photo.playerPose, visible: !photo.playerHidden,
+    });
     this._faceNearby();
     this.view.sync(this.actors.values(), dt, t);
     this.view.frame({ x, z }, dt, t);
+    if (photo.active) return;
     this.labels.update(this);
+    this.chatter.update(this, dt);
   }
 
   /** Whoever you are standing with looks at you. */
@@ -753,7 +781,7 @@ export class OverworldScene {
         this._footTimer = 0;
         if (this.saveAdapter.rpg.options?.footsteps !== false) {
           const { x: tx, y: ty } = this.playerTile();
-          this.audio?.sfx?.(FOOTSTEP_SFX[this.groundGrid?.[ty]?.[tx]] ?? "foot_carpet");
+          this.audio?.footstep?.(this.view.room?.floorName(tx, ty), this.groundGrid?.[ty]?.[tx], run);
         }
       }
     }
@@ -1092,6 +1120,8 @@ export class OverworldScene {
       dealerName: npc?.name, dealerProfile: dealerProfile ?? null, ...(data ? { data } : {}),
     });
     this.view.fade(0, 0.3);
+    // A game may have brought its own music.
+    this.audio?.playRoom?.(this.currentMapId, getMapDefinition(this.currentMapId).bgm, this.dayPhase?.id);
     this.canMove = true;
     this._tickWorldCycle();
     this.questManager?.syncDerived?.();

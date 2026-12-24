@@ -3,7 +3,8 @@
  * ordinary 2D canvases by one small shared renderer.
  */
 import {
-  ACESFilmicToneMapping, DirectionalLight, HemisphereLight, PerspectiveCamera, SRGBColorSpace, Scene, WebGLRenderer,
+  ACESFilmicToneMapping, BoxGeometry, Color, DirectionalLight, HemisphereLight, Mesh, MeshBasicMaterial, PerspectiveCamera, PMREMGenerator,
+  SRGBColorSpace, Scene, WebGLRenderer,
 } from "../../vendor/three.bundle.js";
 import { SHARED } from "./kit.js";
 import { webglAvailable } from "./webgl.js";
@@ -11,26 +12,50 @@ import { Person } from "./people.js";
 
 let studio = null;
 
+/** Softboxes for eyes, satin and jewellery to reflect: [x, y, z, w, h, d, colour, strength]. */
+const SOFTBOXES = [[-5, 5, 6, 3, 4, 0.3, 0xffe2bc, 7], [5, 3, 4, 0.6, 5, 0.3, 0xffb0c8, 4], [0, 8, 0, 6, 0.3, 4, 0xffe8cc, 5], [6, 2, -5, 0.4, 5, 4, 0xff8ab0, 3], [-7, 1, -4, 0.4, 5, 4, 0x8ab8e8, 2]];
+
+function reflections(renderer) {
+  const room = new Scene();
+  room.background = new Color(0x2c2028);
+  const box = new BoxGeometry(1, 1, 1);
+  for (const [x, y, z, w, h, d, color, strength] of SOFTBOXES) {
+    const lamp = new Mesh(box, new MeshBasicMaterial({ color }));
+    lamp.material.color.multiplyScalar(strength);
+    lamp.position.set(x, y, z);
+    lamp.scale.set(w, h, d);
+    room.add(lamp);
+  }
+  const baker = new PMREMGenerator(renderer);
+  const { texture } = baker.fromScene(room, 0.03);
+  baker.dispose();
+  box.dispose();
+  room.children.forEach((lamp) => lamp.material.dispose());
+  return texture;
+}
+
 function getStudio() {
-  if (studio) return studio;
+  if (studio && !studio.renderer.getContext().isContextLost()) return studio;
   const renderer = new WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
   renderer.outputColorSpace = SRGBColorSpace;
   renderer.toneMapping = ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.15;
   const scene = new Scene();
-  const key = new DirectionalLight(0xffe0b8, 3);
+  const key = new DirectionalLight(0xffe0b8, 2.6);
   key.position.set(-2.4, 3.2, 3.4);
   const rim = new DirectionalLight(0xff7ab0, 2.2);
   rim.position.set(3, 2.2, -2.6);
-  scene.add(key, rim, new HemisphereLight(0xc4d0ff, 0x6a3a30, 1.5));
+  scene.add(key, rim, new HemisphereLight(0xd8d8ff, 0x8a5444, 1.35));
+  scene.environment = reflections(renderer);
+  scene.environmentIntensity = 0.6;
   studio = { renderer, scene, camera: new PerspectiveCamera(24, 1, 0.1, 30) };
   return studio;
 }
 
 const FRAMES = {
-  bust: { y: 1.22, dist: 2.7 },
-  face: { y: 1.33, dist: 1.75 },
-  full: { y: 0.9, dist: 4.55 },
+  bust: { y: 1.2, dist: 2.5 },
+  face: { y: 1.31, dist: 1.62 },
+  full: { y: 0.87, dist: 4.1 },
 };
 
 /**
@@ -39,7 +64,8 @@ const FRAMES = {
  * @param {{ frame?: "bust"|"face"|"full", turn?: number, pose?: string, time?: number }} [options]
  */
 export function paintPortrait(canvas, look, options = {}) {
-  if (!webglAvailable()) { paintFlat(canvas, look); return; }
+  // Each check opens a context of its own and browsers keep only a few, so ask once.
+  if (!studio && !webglAvailable()) { paintFlat(canvas, look); return; }
   paintStudio(canvas, look, options);
 }
 

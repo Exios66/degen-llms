@@ -114,12 +114,12 @@ function achievementsPanel() {
 const KEYS = [
   ["Casino", [["1 to 9", "Choose the numbered option"], ["0 or Esc", "Go back"], ["P", "Players' club phone"], ["O", "Options"]]],
   ["Blackjack", [["H", "Hit"], ["S", "Stand"], ["D", "Double"], ["P", "Split"], ["U", "Surrender"]]],
-  ["Walking the resort", [["Arrows or WASD", "Walk"], ["Shift", "Run"], ["E or Enter", "Talk, sit down, open a door"], ["M", "Resort map"], ["T", "Guest card"], ["P", "Players' club phone"], ["Esc or X", "Menu"], ["Click or tap", "Walk there"], ["Gamepad", "Left stick walks, A acts, B backs out, Start opens the menu"]]],
+  ["Walking the resort", [["Arrows or WASD", "Walk"], ["Shift", "Run"], ["E or Enter", "Talk, sit down, open a door"], ["M", "Resort map"], ["C", "Photo mode"], ["T", "Guest card"], ["P", "Players' club phone"], ["Esc or X", "Menu"], ["Click or tap", "Walk there"], ["Gamepad", "Left stick walks, A acts, B backs out, Start opens the menu. In photo mode the right stick turns the camera, a shoulder button makes it slide, the triggers zoom and X saves"]]],
 ];
 
 const TOUCH = [
   ["Casino", [["Tap", "Choose, bet, deal, spin"], ["Drag", "Scratch a lottery ticket, slide an arcade paddle"], ["Corner button", "Players' club phone"], ["Gear", "Options"]]],
-  ["Walking the resort", [["Tap the floor", "Walk there"], ["Tap a person", "Walk over and talk"], ["Arrows", "Step one way"], ["Run", "Hold it to hurry"], ["Talk", "Talk, sit down, open a door"], ["Gear", "Menu"]]],
+  ["Walking the resort", [["Tap the floor", "Walk there"], ["Tap a person", "Walk over and talk"], ["Arrows", "Step one way"], ["Run", "Hold it to hurry"], ["Talk", "Talk, sit down, open a door"], ["Camera", "Photo mode: drag to turn, two fingers to move and zoom"], ["Gear", "Menu"]]],
 ];
 
 const controlsPanel = () => (touchOnly() ? TOUCH : KEYS).flatMap(([title, controls]) => [

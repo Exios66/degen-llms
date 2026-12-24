@@ -1,5 +1,5 @@
 /** The gaming floor: slot machines, table games, the cage and the kiosks. */
-import { FONT_DISPLAY, FONT_SCRIPT, FONT_UI, PAL, css, defineProp } from "../kit.js";
+import { FONT_DISPLAY, FONT_SCRIPT, FONT_UI, PAL, canvasTexture, css, defineProp } from "../kit.js";
 
 /** Small parts get fewer segments, which keeps a full floor of machines light. */
 function define(name, build, meta) {
@@ -28,6 +28,49 @@ function wash(ctx, w, h, stops, across = false) {
   ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
 }
 
+/**
+ * A picture with frames, in one draw call: `draw(ctx, w, h, i, n)` paints each
+ * cell of a `cols` × `rows` sheet and `pick(t, n)` says which one shows (default:
+ * in turn at `fps`). Every prop using the same key plays in step.
+ */
+function film(p, w, h, { key, cols = 4, rows = 2, fps = 6, pick, draw, res = 256, ...opts }) {
+  const n = cols * rows; const W = Math.round(res); const H = Math.round((res * h) / w);
+  const tex = canvasTexture(`pic:${key}`, W * cols, H * rows, (ctx) => {
+    for (let i = 0; i < n; i += 1) {
+      ctx.save(); ctx.translate((i % cols) * W, Math.floor(i / cols) * H);
+      ctx.beginPath(); ctx.rect(0, 0, W, H); ctx.clip(); draw(ctx, W, H, i, n); ctx.restore();
+    }
+  });
+  tex.repeat.set(1 / cols, 1 / rows);
+  p.picture(w, h, { key, res, draw, ...opts });
+  p.move({}, () => {}, (o, t, instance) => {
+    if (instance) return;
+    const f = pick ? pick(t, n) : Math.floor(t * fps) % n;
+    tex.offset.set((f % cols) / cols, 1 - (Math.floor(f / cols) + 1) / rows);
+  });
+}
+
+/** Lights running round the edge of a painted sign; frame `i` moves them on by one. */
+function bulbs(ctx, w, h, i, { step = 16, r = 3.4, on = "#fff4c8", off = "#8a4a20", inset = 8 } = {}) {
+  const W = w - inset * 2; const H = h - inset * 2; const per = 2 * (W + H); const n = Math.round(per / step / 4) * 4;
+  for (let k = 0; k < n; k += 1) {
+    let d = (k / n) * per; let x = inset; let y = inset;
+    if (d < W) x += d; else if ((d -= W) < H) { x += W; y += d; } else if ((d -= H) < W) { x += W - d; y += H; } else y += H - (d - W);
+    ctx.fillStyle = (k + i) % 4 < 2 ? on : off; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill();
+  }
+}
+
+/** Steps through a spin: all reels, then one, two and three at rest, then the result. */
+const spinPick = (phase) => (t) => {
+  const u = (t + phase) % 9; const f = Math.floor(t * 14);
+  if (u < 1.6) return f % 3;
+  if (u < 2.2) return 3 + (f % 2);
+  if (u < 2.9) return 5 + (f % 2);
+  if (u < 5) return 7;
+  if (u < 6.6) return 8 + (Math.floor(t * 5) % 2);
+  return 10 + (Math.floor(t * 2.5) % 2);
+};
+
 // ─── Slot machines ─────────────────────────────────────────────────────────
 
 const SLOT_THEMES = {
@@ -38,26 +81,38 @@ const SLOT_THEMES = {
   tiki: { c: 0x3f9a4a, glow: 0x8af070, name: "Tiki Gold", sym: ["♣", "BAR", "♣"], bg: ["#0c3a1c", "#58b850"] },
   diamond: { c: 0x3a62c8, glow: 0x7ab4ff, name: "Diamonds", sym: ["♦", "♦", "♦"], bg: ["#0a1850", "#4a86e8"] },
 };
-function reelScreen(kind) {
-  const t = SLOT_THEMES[kind];
-  return (ctx, w, h) => {
+/** Twelve frames of one spin, a win and the machine asking for more. */
+function reelScreen(t) {
+  return (ctx, w, h, i) => {
     const g = ctx.createRadialGradient(w / 2, h / 2, 4, w / 2, h / 2, w * 0.75);
     g.addColorStop(0, t.bg[1]); g.addColorStop(1, t.bg[0]);
     ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
     ctx.textAlign = "center"; ctx.textBaseline = "middle";
-    for (let i = 0; i < 3; i += 1) {
-      const x = w * (0.04 + i * 0.313); const rw = w * 0.295;
-      const rg = ctx.createLinearGradient(0, h * 0.06, 0, h * 0.82);
-      rg.addColorStop(0, "#b8a890"); rg.addColorStop(0.5, "#fffdf4"); rg.addColorStop(1, "#b8a890");
-      ctx.fillStyle = rg; ctx.beginPath(); ctx.roundRect(x, h * 0.06, rw, h * 0.76, 6); ctx.fill();
-      ctx.fillStyle = css(t.c);
-      ctx.font = `800 ${t.sym[i].length > 1 ? h * 0.24 : h * 0.5}px ${FONT_UI}`;
-      ctx.fillText(t.sym[i], x + rw / 2, h * 0.45, rw * 0.9);
-      ctx.font = `800 ${h * 0.2}px ${FONT_UI}`; ctx.globalAlpha = 0.35;
-      ctx.fillText(t.sym[(i + 1) % 3], x + rw / 2, h * 0.1); ctx.fillText(t.sym[(i + 2) % 3], x + rw / 2, h * 0.79); ctx.globalAlpha = 1;
+    if (i > 9) {
+      for (let k = 0; k < 20; k += 1) { ctx.fillStyle = css(t.glow, (k + i) % 2 ? 0.5 : 0.12); ctx.beginPath(); ctx.moveTo(w / 2, h * 0.48); ctx.arc(w / 2, h * 0.48, w, (k / 20) * 6.283, ((k + 1) / 20) * 6.283); ctx.fill(); }
+      letter(ctx, "BONUS", w / 2, h * 0.36, h * 0.3, { font: FONT_UI, weight: 800, color: i % 2 ? "#ffffff" : "#ffe07a", glow: css(t.c), max: w * 0.9 });
+      letter(ctx, i % 2 ? "ONE MORE" : "SO CLOSE", w / 2, h * 0.7, h * 0.17, { font: FONT_UI, weight: 800, color: "#fff6d0", max: w * 0.9 });
+      return;
     }
-    ctx.fillStyle = "rgba(255,240,180,0.9)"; ctx.fillRect(0, h * 0.44, w, h * 0.022);
-    ctx.fillStyle = "#ffe9a8"; ctx.font = `700 ${h * 0.11}px ${FONT_UI}`; ctx.fillText("CREDIT 1,240   WIN 0", w / 2, h * 0.92);
+    const still = i < 3 ? 0 : (i < 5 ? 1 : (i < 7 ? 2 : 3)); const win = i > 7;
+    for (let k = 0; k < 3; k += 1) {
+      const x = w * (0.04 + k * 0.313); const rw = w * 0.295;
+      const rg = ctx.createLinearGradient(0, h * 0.06, 0, h * 0.82);
+      rg.addColorStop(0, "#b8a890"); rg.addColorStop(0.5, win && i % 2 ? "#ffe27a" : "#fffdf4"); rg.addColorStop(1, "#b8a890");
+      ctx.save(); ctx.fillStyle = rg; ctx.beginPath(); ctx.roundRect(x, h * 0.06, rw, h * 0.76, 6); ctx.fill(); ctx.clip();
+      ctx.fillStyle = css(t.c);
+      if (k < still) {
+        ctx.font = `800 ${t.sym[k].length > 1 ? h * 0.24 : h * 0.5}px ${FONT_UI}`; ctx.fillText(t.sym[k], x + rw / 2, h * 0.45, rw * 0.9);
+        ctx.font = `800 ${h * 0.2}px ${FONT_UI}`; ctx.globalAlpha = 0.35;
+        ctx.fillText(t.sym[(k + 1) % 3], x + rw / 2, h * 0.1); ctx.fillText(t.sym[(k + 2) % 3], x + rw / 2, h * 0.79);
+      } else {
+        // A reel on the move: the same symbols, smeared.
+        for (let q = 0; q < 5; q += 1) for (let b = 0; b < 4; b += 1) { ctx.globalAlpha = 0.2; ctx.font = `800 ${h * 0.3}px ${FONT_UI}`; ctx.fillText(t.sym[(q + k) % 3], x + rw / 2, h * (-0.1 + q * 0.27 + ((i + k) % 3) * 0.09 + b * 0.035), rw * 0.9); }
+      }
+      ctx.restore();
+    }
+    ctx.fillStyle = win ? "rgba(255,90,60,0.9)" : "rgba(255,240,180,0.9)"; ctx.fillRect(0, h * 0.44, w, h * (win ? 0.035 : 0.022));
+    ctx.fillStyle = win ? "#ffffff" : "#ffe9a8"; ctx.font = `700 ${h * 0.11}px ${FONT_UI}`; ctx.fillText(win ? "WIN 25   (YOU BET 40)" : "CREDIT 1,240   WIN 0", w / 2, h * 0.92, w * 0.94);
   };
 }
 
@@ -86,7 +141,7 @@ define("slot", (p, { kind = "sevens", stool = true }) => {
   // Screen body leans back a little.
   p.group({ at: [0, 0.74, 0.02], rot: [-0.1, 0, 0] }, () => {
     p.block(0.84, 0.86, 0.3, { at: [0, 0, -0.12], color: 0x17121e, mat: "gloss", bevel: 0.03 });
-    p.picture(0.68, 0.5, { key: `reel-${kind}`, at: [0, 0.32, 0.036], res: 256, boost: 1.2, draw: reelScreen(kind) });
+    film(p, 0.68, 0.5, { key: `reel-${kind}`, at: [0, 0.32, 0.036], res: 256, cols: 4, rows: 3, boost: 1.2, pick: spinPick(Object.keys(SLOT_THEMES).indexOf(kind) * 1.7), draw: reelScreen(t) });
     p.picture(0.68, 0.2, { key: `marq-${kind}`, at: [0, 0.71, 0.036], res: 256, boost: 1.35, draw: marquee(kind) });
     p.mirror((s) => p.box(0.028, 0.8, 0.03, { at: [s * 0.395, 0.43, 0.035], color: t.glow, mat: "glow", boost: 1.9, bevel: 0 }));
     p.box(0.8, 0.02, 0.03, { at: [0, 0.6, 0.04], color: PAL.gold, mat: "metal", bevel: 0.006 });
@@ -94,42 +149,55 @@ define("slot", (p, { kind = "sevens", stool = true }) => {
     p.extrude([[-0.4, 0], [0.4, 0], [0.36, 0.16], [0.22, 0.27], [0, 0.32], [-0.22, 0.27], [-0.36, 0.16]], 0.12, { at: [0, 0.86, -0.1], color: t.c, mat: "gloss", bevel: 0.02 });
     p.tube([[-0.4, 0.88, 0], [-0.36, 1.03, 0], [-0.22, 1.14, 0], [0, 1.19, 0], [0.22, 1.14, 0], [0.36, 1.03, 0], [0.4, 0.88, 0]], 0.016, { color: t.glow, mat: "glow", boost: 2.2, steps: 20, seg: 5 });
     p.sphere(0.062, { at: [0, 1.0, -0.02], scale: [1, 1, 0.5], color: 0xfff2c0, mat: "glow", boost: 1.7, seg: 12 });
+    // Service candle: two lit bands on a stalk.
+    p.post(0.014, 0.1, { at: [0.3, 1.02, -0.1], color: PAL.chrome, mat: "metal", seg: 6 });
+    p.cyl(0.036, 0.036, 0.05, { at: [0.3, 1.14, -0.1], color: t.glow, mat: "glow", boost: 1.5, seg: 10 }); p.cyl(0.036, 0.036, 0.05, { at: [0.3, 1.195, -0.1], color: 0xfff6dc, mat: "glow", boost: 1.2, seg: 10 });
+    p.mirror((k) => p.box(0.03, 0.78, 0.26, { at: [k * 0.425, 0.44, -0.12], color: t.c, mat: "gloss", bevel: 0.01 }));
   });
+  p.box(0.62, 0.018, 0.02, { at: [0, 0.14, 0.262], color: t.glow, mat: "glow", boost: 1.6, bevel: 0 });
   // The back shows in island rows, so it is finished too.
   p.box(0.66, 1.1, 0.02, { at: [0, 0.86, -0.4], rot: [-0.06, 0, 0], color: t.c, grad: 0x1a1020, mat: "gloss", bevel: 0.008 });
   p.box(0.5, 0.025, 0.03, { at: [0, 1.3, -0.44], color: t.glow, mat: "glow", boost: 1.5, bevel: 0 });
-  p.halo({ at: [0, 1.25, 0.35], color: t.glow, size: 1.5, alpha: 0.2 });
-  if (stool) p.group({ at: [0, 0, 0.72] }, () => {
-    p.cyl(0.2, 0.22, 0.03, { at: [0, 0.015, 0], color: PAL.gold, mat: "metal" });
-    p.post(0.035, 0.45, { color: PAL.gold, mat: "metal" });
-    p.cyl(0.2, 0.18, 0.1, { at: [0, 0.5, 0], color: PAL.wine, mat: "satin" });
-  });
+  p.halo({ at: [0, 1.25, 0.35], color: t.glow, size: 1.5, alpha: 0.2, flicker: 0.12 });
+  if (stool) p.group({ at: [0, 0, 0.76] }, () => stoolShape(p, Math.PI));
 }, { solid: [0.9, 0.9] });
 
-/** A jackpot pylon for the end or middle of a slot aisle. */
-define("jackpotTower", (p, { c = 0xffc24a, text = "MEGA JACKPOT", amount = "$1,284,650" }) => {
+/** Frames of a meter that only ever climbs: the last digits are never still. */
+const meter = (amount, i) => amount.replace(/\d{2}$/, String(10 + ((i * 37 + 13) % 90)));
+
+/** A jackpot pylon for the end or middle of a slot aisle, a coin turning on its crown. */
+define("jackpotTower", (p, { c = 0xffc24a, text = "MEGA JACKPOT", amount = "$1,284,650", body = 0x6b1d34 }) => {
   p.cyl(0.62, 0.7, 0.2, { at: [0, 0.1, 0], color: 0x17121e, mat: "lacquer", seg: 40 });
   p.torus(0.64, 0.025, { at: [0, 0.2, 0], rot: [Math.PI / 2, 0, 0], color: c, mat: "glow", boost: 1.45, seg: 48 });
-  p.cyl(0.34, 0.42, 1.5, { at: [0, 0.95, 0], color: 0x6b1d34, mat: "gloss", seg: 32 });
+  p.cyl(0.34, 0.42, 1.5, { at: [0, 0.95, 0], color: body, mat: "gloss", seg: 32 });
   p.radial(10, 0.4, () => p.box(0.03, 1.4, 0.03, { at: [0, 0.95, 0], rot: [0.05, 0, 0], color: PAL.gold, mat: "metal", bevel: 0.008 }));
   // The drum flares downward so its panels tip up toward the camera.
-  p.cyl(0.66, 0.96, 0.74, { at: [0, 2.05, 0], color: 0x8a1c34, mat: "gloss", seg: 40 });
-  p.lathe([[0.66, 0], [0.5, 0.1], [0.3, 0.14], [0.2, 0.3], [0.08, 0.4], [0.001, 0.56]], { at: [0, 2.42, 0], color: PAL.goldDeep, mat: "brushed", seg: 32 });
+  p.cyl(0.66, 0.96, 0.74, { at: [0, 2.05, 0], color: body, mat: "gloss", seg: 40 });
+  p.lathe([[0.66, 0], [0.64, 0.06], [0.5, 0.1], [0.46, 0.18], [0.3, 0.22], [0.26, 0.3], [0.001, 0.32]], { at: [0, 2.42, 0], color: 0x1c1018, mat: "lacquer", seg: 36 });
+  p.radial(12, 0.4, (i) => p.box(0.045, 0.012, 0.3, { at: [0, 2.61, 0.02], rot: [0.42, 0, 0], color: i % 2 ? c : 0xfff0c0, mat: "glow", boost: 1.2, bevel: 0 }));
   p.torus(0.68, 0.032, { at: [0, 2.43, 0], rot: [Math.PI / 2, 0, 0], color: c, mat: "glow", boost: 1.45, seg: 48 });
   p.torus(0.97, 0.035, { at: [0, 1.68, 0], rot: [Math.PI / 2, 0, 0], color: c, mat: "glow", boost: 1.45, seg: 56 });
-  p.radial(3, 0.85, () => p.picture(1.2, 0.56, {
-    key: `jackpot-${text}-${amount}`, at: [0, 2.06, 0.05], rot: [-0.385, 0, 0], res: 320, boost: 1.4,
-    draw: (ctx, w, h) => {
-      ctx.fillStyle = "#2a0612"; ctx.fillRect(0, 0, w, h);
-      ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillStyle = "#ffd98a";
-      ctx.font = `${h * 0.28}px ${FONT_DISPLAY}`; ctx.fillText(text, w / 2, h * 0.27, w * 0.9);
-      ctx.fillStyle = "#fff6d8"; ctx.shadowColor = "#ff9a3a"; ctx.shadowBlur = 12;
-      ctx.font = `800 ${h * 0.42}px ${FONT_UI}`; ctx.fillText(amount, w / 2, h * 0.67, w * 0.92);
-    },
-  }));
+  p.radial(3, 0.85, (i) => {
+    const panel = { at: [0, 2.06, 0.05], rot: [-0.385, 0, 0], boost: 1.35, draw: (ctx, w, h, f) => {
+      wash(ctx, w, h, ["#4a0a20", "#1c0410"]); bulbs(ctx, w, h, f, { on: css(c), step: 13, r: 2.6, inset: 6 });
+      letter(ctx, text, w / 2, h * 0.3, h * 0.24, { color: "#ffd98a", max: w * 0.84 });
+      letter(ctx, meter(amount, f), w / 2, h * 0.65, h * 0.38, { font: FONT_UI, weight: 800, color: "#fff6d8", glow: css(c), max: w * 0.86 });
+    } };
+    if (i) p.picture(1.2, 0.56, { key: `jackpot-${text}-${amount}`, res: 320, ...panel }); else film(p, 1.2, 0.56, { key: `jackpot-${text}-${amount}`, res: 320, cols: 2, rows: 4, fps: 5, ...panel });
+  });
   p.radial(12, 0.58, () => { p.sphere(0.04, { at: [0, 2.5, 0], color: 0xfff0c0, mat: "glow", boost: 1.9, seg: 8 }); });
+  p.move({ at: [0, 3.12, 0] }, (m) => {
+    m.cyl(0.34, 0.34, 0.07, { rot: [Math.PI / 2, 0, 0], color: PAL.gold, mat: "metal", seg: 40 }); m.torus(0.33, 0.035, { color: PAL.goldLight, mat: "metal", seg: 40 });
+    for (const s of [1, -1]) m.group({ rot: [0, s > 0 ? 0 : Math.PI, 0] }, () => { m.torus(0.25, 0.012, { at: [0, 0, 0.04], color: c, mat: "glow", boost: 1.4, seg: 32, tubeSeg: 5 }); m.extrude(starShape(0.18, 0.075), 0.03, { at: [0, 0, 0.045], color: 0xfff0c0, mat: "glow", boost: 1.1 }); });
+  }, (o, t) => { o.rotation.y = t * 1.1; });
+  p.halo({ at: [0, 3.1, 0], color: c, size: 1.8, alpha: 0.28 });
   p.light({ at: [0, 3.2, 1.2], color: c, intensity: 7, distance: 6.5, halo: 0 });
 }, { solid: [1.2, 1.2] });
+
+/** Five-pointed star as an outline to extrude. */
+function starShape(r, inner) {
+  return Array.from({ length: 10 }, (_, i) => { const a = (i / 10) * Math.PI * 2 + Math.PI / 2; const k = i % 2 ? inner : r; return [Math.cos(a) * k, Math.sin(a) * k]; });
+}
 
 // ─── Table games ───────────────────────────────────────────────────────────
 
@@ -465,6 +533,12 @@ define("cashierCage", (p, { w = 6, text = "CASHIER", c = 0x7a2036 }) => {
 
 // ─── Floor finishes, dividers and wall dressing ────────────────────────────
 
+/** Dark border with two gilt lines, so big floor art ends cleanly. */
+function frame(ctx, w, h, u, ground, line) {
+  ctx.strokeStyle = ground; ctx.lineWidth = u * 0.075; ctx.strokeRect(u * 0.0375, u * 0.0375, w - u * 0.075, h - u * 0.075);
+  ctx.strokeStyle = line; for (const [i, lw] of [[0.014, 0.012], [0.06, 0.005], [0.075, 0.009]]) { ctx.lineWidth = u * lw; ctx.strokeRect(u * i, u * i, w - u * i * 2, h - u * i * 2); }
+}
+
 const RUG_ART = {
   medallion(ctx, w, h, c, c2) {
     ctx.fillStyle = css(c); ctx.fillRect(0, 0, w, h);
@@ -489,6 +563,69 @@ const RUG_ART = {
     const n = Math.round(h / w * 1.6);
     for (let i = 0; i < n; i += 1) { ctx.save(); ctx.translate(w / 2, ((i + 0.5) * h) / n); ctx.rotate(Math.PI / 4); ctx.strokeStyle = css(c2, 0.7); ctx.lineWidth = w * 0.014; ctx.strokeRect(-w * 0.14, -w * 0.14, w * 0.28, w * 0.28); ctx.fillStyle = css(c2, 0.55); ctx.fillRect(-w * 0.05, -w * 0.05, w * 0.1, w * 0.1); ctx.restore(); }
   },
+  /** Lily pond: scalloped water, koi and one great gilded lotus. */
+  lotus(ctx, w, h, c, c2) {
+    const u = Math.min(w, h); const r = u * 0.075; const pond = ctx.createRadialGradient(w / 2, h / 2, u * 0.1, w / 2, h / 2, w * 0.6);
+    pond.addColorStop(0, "#1c6a6c"); pond.addColorStop(0.55, css(c)); pond.addColorStop(1, "#041a22"); ctx.fillStyle = pond; ctx.fillRect(0, 0, w, h);
+    for (let y = 0; y < h / (r * 0.5) + 2; y += 1) for (let x = -1; x < w / (r * 2) + 1; x += 1) for (const k of [1, 0.66, 0.33]) { ctx.strokeStyle = css(c2, 0.07 + k * 0.09); ctx.lineWidth = u * 0.0022; ctx.beginPath(); ctx.arc((x + (y % 2) / 2) * r * 2, y * r * 0.5, r * k, Math.PI, 0); ctx.stroke(); }
+    const pad = (x, y, s, turn) => { ctx.save(); ctx.translate(x, y); ctx.rotate(turn); ctx.fillStyle = "#1f6a44"; ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, s, 0.25, 6.03); ctx.fill(); ctx.strokeStyle = "rgba(190,230,150,0.5)"; ctx.lineWidth = s * 0.05; for (let i = 1; i < 9; i += 1) { ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(Math.cos(0.25 + i * 0.64) * s * 0.9, Math.sin(0.25 + i * 0.64) * s * 0.9); ctx.stroke(); } ctx.restore(); };
+    [[0.11, 0.2, 0.09, 1], [0.17, 0.32, 0.055, 3], [0.88, 0.2, 0.08, 2], [0.1, 0.82, 0.07, 5], [0.9, 0.8, 0.1, 4], [0.82, 0.88, 0.05, 1], [0.36, 0.1, 0.05, 2], [0.66, 0.9, 0.06, 0]].forEach(([x, y, k, t]) => pad(w * x, h * y, u * k, t));
+    const koi = (x, y, turn, tone) => { ctx.save(); ctx.translate(x, y); ctx.rotate(turn); ctx.scale(u * 0.1, u * 0.1); ctx.fillStyle = "rgba(0,20,26,0.35)"; ctx.beginPath(); ctx.ellipse(0.1, 0.14, 1, 0.32, 0, 0, 7); ctx.fill(); ctx.fillStyle = tone; ctx.beginPath(); ctx.moveTo(1, 0); ctx.bezierCurveTo(0.6, -0.42, -0.3, -0.34, -0.9, -0.05); ctx.lineTo(-1.5, -0.42); ctx.quadraticCurveTo(-1.25, 0, -1.5, 0.42); ctx.lineTo(-0.9, 0.05); ctx.bezierCurveTo(-0.3, 0.34, 0.6, 0.42, 1, 0); ctx.fill(); ctx.beginPath(); ctx.ellipse(0.25, -0.42, 0.28, 0.1, 0.6, 0, 7); ctx.ellipse(0.25, 0.42, 0.28, 0.1, -0.6, 0, 7); ctx.fill(); ctx.fillStyle = "#fff6e8"; ctx.beginPath(); ctx.ellipse(0.35, 0, 0.26, 0.16, 0, 0, 7); ctx.ellipse(-0.4, 0.04, 0.2, 0.12, 0, 0, 7); ctx.fill(); ctx.restore(); };
+    koi(w * 0.24, h * 0.62, -0.7, "#f0803a"); koi(w * 0.77, h * 0.36, 2.4, "#e84a3a"); koi(w * 0.72, h * 0.7, 0.5, "#f0b04a"); koi(w * 0.3, h * 0.26, 3.6, "#f4e2c4");
+    ctx.save(); ctx.translate(w / 2, h / 2);
+    for (const [n, len, wide, tone, a] of [[16, 0.36, 0.05, "#8a2a4a", 0.95], [12, 0.29, 0.055, "#c8507a", 0.95], [10, 0.21, 0.05, "#f0a0a8", 0.95], [8, 0.13, 0.036, "#ffe0c8", 1]]) for (let i = 0; i < n; i += 1) { ctx.save(); ctx.rotate(((i + (n % 4 ? 0.5 : 0)) / n) * 6.2832); ctx.globalAlpha = a; ctx.fillStyle = tone; ctx.strokeStyle = css(c2); ctx.lineWidth = u * 0.004; ctx.beginPath(); ctx.moveTo(0, 0); ctx.quadraticCurveTo(-u * wide * 1.4, -u * len * 0.62, 0, -u * len); ctx.quadraticCurveTo(u * wide * 1.4, -u * len * 0.62, 0, 0); ctx.fill(); ctx.stroke(); ctx.restore(); }
+    ctx.fillStyle = css(c2); ctx.beginPath(); ctx.arc(0, 0, u * 0.042, 0, 7); ctx.fill(); ctx.restore();
+    frame(ctx, w, h, u, "#0a1c22", css(c2));
+  },
+  /** Loud on purpose: an arcade carpet with every shape the eighties had. */
+  arcade(ctx, w, h, c, c2) {
+    ctx.fillStyle = "#0a0a16"; ctx.fillRect(0, 0, w, h); const s = 54; let k = 7; const next = () => { k = (k * 1103515245 + 12345) % 2147483648; return k / 2147483648; };
+    const tones = [css(c), css(c2), "#ffd24a", "#8a5af0", "#f4f0ff"]; ctx.lineCap = "round"; ctx.lineJoin = "round";
+    for (let y = 0; y < h / s + 1; y += 1) for (let x = 0; x < w / s + 1; x += 1) {
+      ctx.save(); ctx.translate((x + next() * 0.7) * s, (y + next() * 0.7) * s); ctx.rotate(next() * 6.28); ctx.globalAlpha = 0.8; ctx.strokeStyle = ctx.fillStyle = tones[Math.floor(next() * 5)]; ctx.lineWidth = 4.5; const z = s * (0.18 + next() * 0.14); ctx.beginPath();
+      const kind = Math.floor(next() * 6);
+      if (kind === 0) { ctx.moveTo(-z * 1.6, 0); for (let i = 1; i < 7; i += 1) ctx.lineTo(-z * 1.6 + i * z * 0.55, i % 2 ? -z * 0.5 : z * 0.3); ctx.stroke(); }
+      else if (kind === 1) { ctx.moveTo(0, -z); ctx.lineTo(z, z * 0.8); ctx.lineTo(-z, z * 0.8); ctx.closePath(); ctx.stroke(); }
+      else if (kind === 2) { ctx.arc(0, 0, z * 0.7, 0, 7); ctx.stroke(); } else if (kind === 3) { ctx.arc(0, 0, z * 1.1, 0, 3.6); ctx.stroke(); }
+      else if (kind === 4) for (let i = 0; i < 9; i += 1) ctx.fillRect((i % 3) * 9 - 9, Math.floor(i / 3) * 9 - 9, 4, 4); else ctx.fillRect(-z * 0.5, -z * 0.5, z, z);
+      ctx.restore();
+    }
+    for (const [i, tone, lw] of [[0.016, css(c), 9], [0.034, css(c2), 5]]) { ctx.strokeStyle = tone; ctx.lineWidth = lw; ctx.strokeRect(w * i, w * i, w - w * i * 2, h - w * i * 2); }
+  },
+  /** A football field, woven, with the only two teams that matter. */
+  gridiron(ctx, w, h, c) {
+    for (let i = 0; i < 12; i += 1) { ctx.fillStyle = i % 2 ? css(c) : "#17482c"; ctx.fillRect((i * w) / 12, 0, w / 12 + 1, h); }
+    ctx.fillStyle = "#14284e"; ctx.fillRect(0, 0, w / 12, h); ctx.fillStyle = "#7a1c2a"; ctx.fillRect((w * 11) / 12, 0, w / 12 + 1, h);
+    ctx.strokeStyle = "rgba(250,246,230,0.85)"; ctx.lineWidth = 4; for (let i = 1; i < 12; i += 1) { ctx.beginPath(); ctx.moveTo((i * w) / 12, 0); ctx.lineTo((i * w) / 12, h); ctx.stroke(); }
+    ctx.lineWidth = 2; for (let i = 5; i < 55; i += 1) for (const y of [0.04, 0.36, 0.64, 0.96]) { const x = w / 12 + ((i - 5) / 50) * w * (10 / 12); ctx.beginPath(); ctx.moveTo(x, h * y - 6); ctx.lineTo(x, h * y + 6); ctx.stroke(); }
+    const f = { font: FONT_UI, weight: 800, color: "rgba(250,246,230,0.88)" };
+    ["10", "20", "30", "40", "50", "40", "30", "20", "10"].forEach((t, i) => { letter(ctx, t, ((i + 2) * w) / 12, h * 0.86, h * 0.1, f); ctx.save(); ctx.translate(((i + 2) * w) / 12, h * 0.14); ctx.rotate(Math.PI); letter(ctx, t, 0, 0, h * 0.1, f); ctx.restore(); });
+    for (const [x, t, r] of [[w / 24, "HOUSE", -1], [(w * 23) / 24, "GUESTS", 1]]) { ctx.save(); ctx.translate(x, h / 2); ctx.rotate((r * Math.PI) / 2); letter(ctx, t, 0, 0, w * 0.052, { ...f, color: "#ffe09a", max: h * 0.8 }); ctx.restore(); }
+  },
+  /** Black and gold fans, quiet money. */
+  deco(ctx, w, h, c, c2) {
+    ctx.fillStyle = css(c); ctx.fillRect(0, 0, w, h); const u = Math.min(w, h); const s = u / 5; const nx = Math.round(w / s); const sx = w / nx;
+    for (let y = 0; y < h / (s * 0.5) + 1; y += 1) for (let x = -1; x <= nx; x += 1) { const cx = (x + (y % 2) / 2 + 0.5) * sx; const cy = (y + 1) * s * 0.5; ctx.fillStyle = css(c); ctx.beginPath(); ctx.arc(cx, cy, s * 0.5, Math.PI, 0); ctx.fill(); ctx.strokeStyle = css(c2, 0.55); ctx.lineWidth = u * 0.0035; for (const k of [0.5, 0.42, 0.2]) { ctx.beginPath(); ctx.arc(cx, cy, s * k, Math.PI, 0); ctx.stroke(); } for (let i = 1; i < 8; i += 1) { const a = Math.PI + (i / 8) * Math.PI; ctx.beginPath(); ctx.moveTo(cx + Math.cos(a) * s * 0.2, cy + Math.sin(a) * s * 0.2); ctx.lineTo(cx + Math.cos(a) * s * 0.42, cy + Math.sin(a) * s * 0.42); ctx.stroke(); } }
+    frame(ctx, w, h, u, css(c), css(c2));
+  },
+  /** Knotted silk with a mandala at its heart. */
+  mandala(ctx, w, h, c, c2) {
+    const u = Math.min(w, h); const g = ctx.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w * 0.55); g.addColorStop(0, "#7a2434"); g.addColorStop(1, css(c)); ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+    for (let y = 0; y < 15; y += 1) for (let x = 0; x < Math.round((15 * w) / h); x += 1) { const px = ((x + (y % 2) / 2) / 15) * h; const py = ((y + 0.5) / 15) * h; ctx.fillStyle = css((x + y) % 3 ? c2 : 0x2a8a84, 0.28); for (let k = 0; k < 4; k += 1) { ctx.save(); ctx.translate(px, py); ctx.rotate(k * 1.571 + 0.785); ctx.beginPath(); ctx.ellipse(0, -u * 0.014, u * 0.005, u * 0.012, 0, 0, 7); ctx.fill(); ctx.restore(); } }
+    ctx.save(); ctx.translate(w / 2, h / 2);
+    for (const [r, tone] of [[0.4, "#1c0c1c"], [0.385, css(c2)], [0.375, "#3a1030"], [0.29, css(c2)], [0.282, "#174a4c"], [0.18, css(c2)], [0.172, "#8a2a34"], [0.08, css(c2)], [0.072, "#2a0f22"]]) { ctx.fillStyle = tone; ctx.beginPath(); ctx.arc(0, 0, u * r, 0, 7); ctx.fill(); }
+    for (const [n, r, len, wide, tone] of [[24, 0.33, 0.036, 0.016, css(c2)], [16, 0.23, 0.045, 0.02, "#f0b060"], [12, 0.13, 0.04, 0.018, "#ffd9a0"], [8, 0.045, 0.026, 0.012, "#ffe8c0"]]) for (let i = 0; i < n; i += 1) { ctx.save(); ctx.rotate((i / n) * 6.2832); ctx.fillStyle = tone; ctx.beginPath(); ctx.moveTo(0, -u * (r + len)); ctx.quadraticCurveTo(u * wide * 1.6, -u * r, 0, -u * (r - len)); ctx.quadraticCurveTo(-u * wide * 1.6, -u * r, 0, -u * (r + len)); ctx.fill(); ctx.strokeStyle = "#5a1a24"; ctx.lineWidth = u * 0.0022; ctx.beginPath(); ctx.moveTo(0, -u * (r + len * 0.8)); ctx.lineTo(0, -u * (r - len * 0.8)); ctx.stroke(); ctx.restore(); }
+    ctx.restore(); frame(ctx, w, h, u, "#1c0c1c", css(c2));
+  },
+  /** Concrete that has seen things: tyre arcs, spills, walked paint and arrows. */
+  worn(ctx, w, h, c) {
+    ctx.clearRect(0, 0, w, h); const u = Math.min(w, h);
+    for (const [x, y, r, a] of [[0.3, 0.2, 0.2, 0.16], [0.72, 0.62, 0.26, 0.14], [0.4, 0.86, 0.16, 0.2]]) { const g = ctx.createRadialGradient(w * x, h * y, 0, w * x, h * y, u * r); g.addColorStop(0, `rgba(20,16,22,${a * 2})`); g.addColorStop(0.7, `rgba(20,16,22,${a})`); g.addColorStop(1, "rgba(20,16,22,0)"); ctx.fillStyle = g; ctx.fillRect(0, 0, w, h); }
+    ctx.strokeStyle = "rgba(14,12,18,0.32)"; ctx.lineWidth = u * 0.03; for (const [x, y, r] of [[0.1, 0.4, 0.7], [0.16, 0.42, 0.7], [0.95, 0.1, 0.8]]) { ctx.beginPath(); ctx.arc(w * x, h * y, u * r, 0.2, 1.4); ctx.stroke(); }
+    for (let i = 0; i < 3; i += 1) { const y = h * (0.2 + i * 0.3); ctx.fillStyle = css(c, 0.62); ctx.beginPath(); ctx.moveTo(w * 0.5, y - u * 0.13); ctx.lineTo(w * 0.5 + u * 0.1, y); ctx.lineTo(w * 0.5 + u * 0.04, y); ctx.lineTo(w * 0.5 + u * 0.04, y + u * 0.13); ctx.lineTo(w * 0.5 - u * 0.04, y + u * 0.13); ctx.lineTo(w * 0.5 - u * 0.04, y); ctx.lineTo(w * 0.5 - u * 0.1, y); ctx.fill(); }
+    ctx.globalCompositeOperation = "destination-out"; for (let i = 0; i < 260; i += 1) { ctx.globalAlpha = 0.5; ctx.beginPath(); ctx.arc(((i * 0.618) % 1) * w, ((i * 0.377) % 1) * h, (i % 5) + 1, 0, 7); ctx.fill(); }
+    ctx.globalAlpha = 1; ctx.globalCompositeOperation = "source-over";
+  },
   hazard(ctx, w, h, c, c2) {
     ctx.clearRect(0, 0, w, h);
     const s = 34;
@@ -500,9 +637,9 @@ const RUG_ART = {
   mat(ctx, w, h, c) { ctx.fillStyle = css(c); ctx.fillRect(0, 0, w, h); ctx.fillStyle = "rgba(0,0,0,0.35)"; for (let y = 8; y < h; y += 16) for (let x = 8; x < w; x += 16) { ctx.beginPath(); ctx.arc(x, y, 4, 0, 7); ctx.fill(); } },
 };
 
-/** Flat floor art. `art`: medallion | runner | hazard | mat. */
+/** Flat floor art: any key of `RUG_ART`. */
 define("casinoRug", (p, { w = 4, d = 3, c = 0x4a1226, c2 = 0xd9a24c, art = "medallion" }) => {
-  p.picture(w, d, { key: `rug-${art}-${w}-${d}-${c}-${c2}`, at: [0, 0.02, 0], rot: [-Math.PI / 2, 0, 0], res: Math.min(640, Math.round(w * 110)), lit: true, transparent: art === "hazard", finish: { roughness: 0.95 }, draw: (ctx, cw, ch) => RUG_ART[art](ctx, cw, ch, c, c2) });
+  p.picture(w, d, { key: `rug-${art}-${w}-${d}-${c}-${c2}`, at: [0, 0.02, 0], rot: [-Math.PI / 2, 0, 0], res: Math.min(w > 7 ? 1280 : 640, Math.round(w * 110)), lit: true, transparent: art === "hazard" || art === "worn", finish: { roughness: 0.95 }, draw: (ctx, cw, ch) => RUG_ART[art](ctx, cw, ch, c, c2) });
 });
 
 function foliage(p, w, d, y, blooms, tones = [0xff8fb0, 0xf4f0ff, 0xffd27a]) {
@@ -869,18 +1006,6 @@ function board(title, tone, rows) {
 const LED_ART = {
   odds: board("TONIGHT · SPREADS", "#ffc24a", TOWN.map((t, i) => [t, ["-3.5", "+3.5", "-1.5", "+1.5", "-7", "+7", "-2", "+2"][i], ["-110", "-110", "+165", "-190", "-108", "-112", "O 54", "U 54"][i]])),
   futures: board("FUTURES", "#7ae0f0", [["Rain by Friday", "+900", "9-1"], ["Kona finds shade", "-240", "5-12"], ["Buffet runs out of crab", "+150", "3-2"], ["Dealer busts next", "+130", "13-10"], ["You leave up", "+2500", "25-1"], ["Carl gets a cab", "+400", "4-1"], ["Sal hits the bonus", "+650", "13-2"], ["One more hand", "-5000", "1-50"]]),
-  gridiron(ctx, w, h) {
-    wash(ctx, w, h, ["#10264a", "#1c4a7a", "#0f2a4a"]);
-    for (let i = 0; i < 260; i += 1) { ctx.fillStyle = ["#e0c090", "#c05a5a", "#5a8ac0", "#e8e8e8", "#2a2030"][(i * 7) % 5]; ctx.fillRect(((i * 0.61803) % 1) * w, h * (0.13 + ((i * 0.377) % 1) * 0.2), w * 0.006, h * 0.018); }
-    ctx.fillStyle = "#1f7a3c"; ctx.beginPath(); ctx.moveTo(-w * 0.1, h); ctx.lineTo(w * 0.12, h * 0.36); ctx.lineTo(w * 0.88, h * 0.36); ctx.lineTo(w * 1.1, h); ctx.fill();
-    for (let i = 0; i <= 10; i += 1) { const t = i / 10; const x0 = w * (0.12 + t * 0.76); const x1 = w * (-0.1 + t * 1.2); if (i % 2) { ctx.fillStyle = "rgba(255,255,255,0.06)"; ctx.beginPath(); ctx.moveTo(x0, h * 0.36); ctx.lineTo(x0 + w * 0.076, h * 0.36); ctx.lineTo(x1 + w * 0.12, h); ctx.lineTo(x1, h); ctx.fill(); } ctx.strokeStyle = "rgba(255,255,255,0.75)"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x0, h * 0.36); ctx.lineTo(x1, h); ctx.stroke(); }
-    const man = (x, y, s, c, lean) => { ctx.fillStyle = c; ctx.save(); ctx.translate(x, y); ctx.rotate(lean); ctx.beginPath(); ctx.ellipse(0, -s * 0.5, s * 0.24, s * 0.34, 0, 0, 7); ctx.fill(); ctx.beginPath(); ctx.arc(s * 0.05, -s * 0.95, s * 0.17, 0, 7); ctx.fill(); ctx.strokeStyle = "#f4ead4"; ctx.lineWidth = s * 0.13; ctx.beginPath(); ctx.moveTo(-s * 0.08, -s * 0.25); ctx.lineTo(-s * 0.28, s * 0.2); ctx.moveTo(s * 0.08, -s * 0.25); ctx.lineTo(s * 0.3, s * 0.12); ctx.stroke(); ctx.restore(); };
-    [[0.26, 0.58, 0], [0.36, 0.66, 1], [0.44, 0.56, 0], [0.5, 0.74, 1], [0.6, 0.6, 0], [0.68, 0.7, 1], [0.76, 0.56, 0]].forEach(([x, y, k], i) => man(w * x, h * y, h * (0.06 + y * 0.15), k ? "#e8b03a" : "#c22a42", (i % 3 - 1) * 0.25));
-    ctx.fillStyle = "#8a4a22"; ctx.beginPath(); ctx.ellipse(w * 0.55, h * 0.42, w * 0.016, h * 0.02, -0.5, 0, 7); ctx.fill();
-    panel(ctx, w * 0.24, h * 0.85, w * 0.52, h * 0.12, "rgba(8,12,22,0.92)");
-    letter(ctx, "VEGAS 24", w * 0.27, h * 0.912, h * 0.07, { font: FONT_UI, weight: 800, color: "#ffd98a", align: "left" }); letter(ctx, "21 RENO", w * 0.6, h * 0.912, h * 0.07, { font: FONT_UI, weight: 800, color: "#ff8a8a", align: "right" }); letter(ctx, "4TH 1:58", w * 0.68, h * 0.912, h * 0.05, { font: FONT_UI, weight: 700, color: "#fff" });
-    letter(ctx, "LIVE", w * 0.95, h * 0.07, h * 0.06, { font: FONT_UI, weight: 800, color: "#ff5a5a", align: "right" });
-  },
   tote(ctx, w, h) {
     wash(ctx, w, h, ["#0d2a1a", "#081a12"]);
     letter(ctx, "PAVILION DERBY", w / 2, h * 0.11, h * 0.13, { glow: "#ffb04a" });
@@ -902,12 +1027,6 @@ const LED_ART = {
     ctx.save(); ctx.translate(w * 0.5, h * 0.42); ctx.rotate(-0.28); drawHorse(ctx, 0, 0, h * 0.36, "#7a4220", "#b8203a", false); ctx.restore();
     panel(ctx, w * 0.03, h * 0.05, w * 0.36, h * 0.13, "rgba(12,16,30,0.9)"); letter(ctx, "CLEAR · 61.4s", w * 0.21, h * 0.12, h * 0.075, { font: FONT_UI, weight: 800, color: "#8affb0" });
   },
-  resort(ctx, w, h) {
-    wash(ctx, w, h, ["#1c1040", "#7a2a5a", "#f08a4a", "#3a1c30"]);
-    ctx.fillStyle = "#e2ac4a"; ctx.beginPath(); ctx.moveTo(w * 0.2, h * 0.9); ctx.lineTo(w * 0.24, h * 0.36); ctx.lineTo(w * 0.47, h * 0.24); ctx.lineTo(w * 0.5, h * 0.2); ctx.lineTo(w * 0.53, h * 0.24); ctx.lineTo(w * 0.76, h * 0.36); ctx.lineTo(w * 0.8, h * 0.9); ctx.fill();
-    ctx.fillStyle = "rgba(90,36,10,0.5)"; for (let r = 0; r < 14; r += 1) ctx.fillRect(w * 0.2, h * (0.38 + r * 0.037), w * 0.6, h * 0.01);
-    letter(ctx, "MANDALAY BAY", w / 2, h * 0.68, h * 0.17, { color: "#fff6da", glow: "#ff8a3a", max: w * 0.92 }); letter(ctx, "THE FLOOR NEVER CLOSES", w / 2, h * 0.86, h * 0.07, { font: FONT_UI, weight: 700, color: "#ffe2a8" });
-  },
 };
 
 /** Side-on horse and rider for the simulcast pictures, `s` tall at the withers. */
@@ -927,7 +1046,7 @@ function drawHorse(ctx, x, y, s, coat, jacket, collected) {
 }
 
 /** Seamless LED panel. `y` is its centre; `stand` puts it on a gilt easel base. */
-define("casinoLed", (p, { w = 4, h = 2, y = 2, art = "resort", stand = false, c = 0x8ad0ff }) => {
+define("casinoLed", (p, { w = 4, h = 2, y = 2, art = "odds", stand = false, c = 0x8ad0ff }) => {
   p.grounding = 0;
   p.box(w + 0.16, h + 0.16, 0.14, { at: [0, y, 0.07], color: 0x0c0a12, mat: "gloss", bevel: 0.04 });
   p.box(w + 0.2, 0.05, 0.18, { at: [0, y - h / 2 - 0.09, 0.08], color: PAL.gold, mat: "metal", bevel: 0.015 }); p.box(w + 0.2, 0.05, 0.18, { at: [0, y + h / 2 + 0.09, 0.08], color: PAL.gold, mat: "metal", bevel: 0.015 });
@@ -1561,4 +1680,503 @@ define("serviceRun", (p, { len = 6 }) => {
   p.box(len, 0.36, 0.36, { at: [0, 2.6, 0.24], color: 0xa8b0b8, mat: "brushed", bevel: 0.03 }); for (let i = 0; i <= Math.round(len); i += 1) p.box(0.05, 0.42, 0.42, { at: [-len / 2 + (i / Math.round(len)) * len, 2.6, 0.24], color: 0x7a828c, mat: "brushed", bevel: 0.01 });
   [[2.25, 0x2f8a9a, 0.055], [2.08, 0xd2622a, 0.045], [1.95, 0xb8c0c8, 0.03]].forEach(([y, c, r]) => { p.cyl(r, r, len, { at: [0, y, 0.12], rot: [0, 0, Math.PI / 2], color: c, mat: "gloss", seg: 12 }); for (let i = 0; i < len / 2; i += 1) p.cyl(r * 1.35, r * 1.35, 0.08, { at: [-len / 2 + 0.7 + i * 2, y, 0.12], rot: [0, 0, Math.PI / 2], color: 0x5a626c, mat: "brushed", seg: 12 }); });
   p.cyl(0.045, 0.045, 1.95, { at: [len / 2 - 0.4, 1.02, 0.12], color: 0xd2622a, mat: "gloss", seg: 12 }); p.torus(0.13, 0.022, { at: [len / 2 - 0.4, 1.2, 0.24], color: 0xd2342c, mat: "gloss", seg: 20 }); for (const r of [0, Math.PI / 2]) p.box(0.25, 0.02, 0.02, { at: [len / 2 - 0.4, 1.2, 0.24], rot: [0, 0, r], color: 0xd2342c, mat: "gloss", bevel: 0 });
+});
+
+// ─── Set pieces: one large idea per room, and what gathers round it ────────
+
+/** Silk lantern: lit body between gilt caps, tassel below. `[x, y, z]` is its middle. */
+function silkLantern(p, at, { r = 0.2, h = 0.32, c = 0xff6a3a, cord = 0 } = {}) {
+  p.group({ at }, () => {
+    p.lathe([[r * 0.5, -h / 2], [r * 0.9, -h * 0.3], [r, 0], [r * 0.9, h * 0.3], [r * 0.5, h / 2]], { color: c, mat: "glow", boost: 1.0, seg: 14 });
+    for (const k of [1, -1]) p.cyl(r * 0.52, r * 0.52, 0.035, { at: [0, (k * h) / 2, 0], color: PAL.gold, mat: "metal", seg: 12 });
+    p.radial(7, r * 0.99, () => p.box(0.009, h * 0.62, 0.009, { color: PAL.goldDeep, mat: "metal", bevel: 0 }));
+    p.cyl(0.012, 0.03, h * 0.6, { at: [0, -h * 0.85, 0], color: PAL.crimson, mat: "satin", seg: 7 });
+    if (cord) p.post(0.006, cord, { at: [0, h / 2, 0], color: PAL.goldDeep, mat: "metal", seg: 4 });
+  });
+}
+
+/**
+ * Open lotus of gilded ribs with lanterns hung through it, big enough to roof a
+ * table pit and thin enough to see past. `a` × `b` half-extents, `y` the lowest lantern.
+ */
+define("csLotusCanopy", (p, { a = 5, b = 3.4, y = 3.5, tones = [0xff6a3a, 0xffa84a, 0xe8406a] }) => {
+  p.grounding = 0; p.shadow = false;
+  const petal = (turn, len, rise, wide, r) => p.group({ at: [0, y + 1.1, 0], rot: [0, turn, 0] }, () => {
+    p.mirror((s) => p.tube([[0, 0, 0.3], [s * wide, rise * 0.35, len * 0.5], [s * wide * 0.7, rise * 0.8, len * 0.8], [0, rise, len]], r, { color: PAL.gold, mat: "metal", steps: 14, seg: 5 }));
+    p.tube([[0, 0, 0.3], [0, rise * 0.2, len * 0.55], [0, rise, len]], r * 0.7, { color: PAL.goldLight, mat: "metal", steps: 10, seg: 4 });
+    p.sphere(0.05, { at: [0, rise, len], color: 0xffe0a0, mat: "glow", boost: 1.7, seg: 8 });
+  });
+  for (let i = 0; i < 8; i += 1) petal((i / 8) * 6.2832, 2.1, 0.75, 0.5, 0.022);
+  for (let i = 0; i < 8; i += 1) petal(((i + 0.5) / 8) * 6.2832, 1.35, 1.0, 0.36, 0.02);
+  p.lathe([[0.001, -0.3], [0.2, -0.22], [0.34, 0], [0.26, 0.2], [0.08, 0.34], [0.001, 0.36]], { at: [0, y + 1.15, 0], color: 0xffd08a, mat: "glow", boost: 1.1, seg: 20 });
+  p.halo({ at: [0, y + 1.15, 0], color: 0xffb05a, size: 3, alpha: 0.3 });
+  const n = 22;
+  for (let i = 0; i < n; i += 1) {
+    const u = (i / n) * 6.2832; const k = i % 2 ? 1 : 0.62; const lift = y + ((i * 5) % 7) * 0.1; const big = i % 3 === 0;
+    const at = [Math.sin(u) * a * k, lift, Math.cos(u) * b * k];
+    silkLantern(p, at, { r: big ? 0.27 : 0.19, h: big ? 0.42 : 0.3, c: tones[i % tones.length], cord: 1.9 });
+    if (i % 2) p.halo({ at, color: tones[i % tones.length], size: 1.1, alpha: 0.24 });
+  }
+});
+
+/**
+ * A lantern dragon swimming laps overhead: a lit head, `n` silk drums and a tail
+ * following the same line, each a beat behind the one in front.
+ */
+define("csLanternDragon", (p, { a = 5.6, b = 3.7, y = 4, n = 17, lap = 58, c = 0xff4a2c, c2 = 0xffb03a }) => {
+  p.grounding = 0; p.shadow = false;
+  const fly = (lag) => (o, t) => {
+    const u = t * (6.2832 / lap) - lag * 0.082; const w = u * 6;
+    o.position.set(Math.sin(u) * (a + Math.sin(w * 0.5) * 0.35), y + Math.sin(w) * 0.26, Math.cos(u) * (b + Math.sin(w * 0.5) * 0.35));
+    o.rotation.set(-Math.cos(w) * 0.42, Math.atan2(Math.cos(u) * a, -Math.sin(u) * b), 0, "YXZ");
+  };
+  p.move({}, (m) => m.group({ scale: 1.35 }, () => {
+    m.capsule(0.2, 0.24, { at: [0, 0, 0.08], rot: [Math.PI / 2, 0, 0], color: c, mat: "glow", boost: 1.05, seg: 14 });
+    m.box(0.3, 0.1, 0.34, { at: [0, 0.03, 0.4], rot: [0.1, 0, 0], color: PAL.gold, mat: "metal", bevel: 0.05 }); m.box(0.24, 0.05, 0.3, { at: [0, -0.13, 0.36], rot: [0.35, 0, 0], color: PAL.gold, mat: "metal", bevel: 0.02 });
+    m.mirror((s) => {
+      m.sphere(0.08, { at: [s * 0.13, 0.15, 0.28], color: 0xfff4d0, mat: "glow", boost: 0.95, seg: 10 }); m.sphere(0.036, { at: [s * 0.15, 0.17, 0.345], color: 0x14080a, mat: "gloss", seg: 8 });
+      m.tube([[s * 0.08, 0.18, 0.05], [s * 0.2, 0.36, -0.08], [s * 0.17, 0.5, -0.26], [s * 0.3, 0.56, -0.36]], 0.03, { color: PAL.goldLight, mat: "metal", seg: 6, steps: 12 });
+      m.tube([[s * 0.13, 0, 0.55], [s * 0.36, 0.06, 0.6], [s * 0.5, -0.12, 0.42], [s * 0.62, -0.06, 0.2]], 0.013, { color: 0xffe0a0, mat: "glow", boost: 1.2, seg: 5, steps: 14 });
+      m.sphere(0.035, { at: [s * 0.07, 0.09, 0.55], color: c, mat: "glow", boost: 0.9, seg: 8 });
+      for (let i = 0; i < 4; i += 1) m.cone(0.055, 0.3, { at: [s * (0.15 + i * 0.012), 0.12 - i * 0.09, -0.16 - i * 0.02], rot: [-1.5, 0, s * (0.5 - i * 0.12)], color: i % 2 ? c2 : 0xffe0a0, mat: "glow", boost: 1, seg: 6 });
+    });
+    m.halo({ at: [0, 0.05, 0.1], color: c2, size: 1.3, alpha: 0.16 });
+  }), fly(0));
+  for (let i = 1; i <= n; i += 1) {
+    const k = i < n - 5 ? 1 : 1 - (i - n + 5) * 0.13;
+    p.move({}, (m) => m.group({ scale: k }, () => {
+      m.lathe([[0.15, -0.2], [0.2, -0.12], [0.215, 0], [0.2, 0.12], [0.15, 0.2]], { rot: [Math.PI / 2, 0, 0], color: i % 2 ? c : c2, mat: "glow", boost: i % 2 ? 0.95 : 0.8, seg: 14 });
+      m.torus(0.165, 0.022, { at: [0, 0, 0.2], color: PAL.goldLight, mat: "metal", seg: 16, tubeSeg: 5 });
+      m.extrude([[-0.15, 0], [0.13, 0], [-0.1, 0.22]], 0.02, { at: [0.01, 0.2, 0], rot: [0, Math.PI / 2, 0], color: 0xffd890, mat: "glow", boost: 0.8 });
+      if (i % 5 === 2) m.mirror((s) => m.tube([[s * 0.16, -0.08, 0], [s * 0.34, -0.2, 0.1], [s * 0.36, -0.36, 0.22]], 0.03, { color: PAL.gold, mat: "metal", seg: 5, steps: 8 }));
+      if (i === n) for (const s of [-1, 0, 1]) m.cone(0.07, 0.6, { at: [s * 0.1, 0, -0.42], rot: [-1.57, 0, s * 0.35], color: c2, mat: "glow", boost: 1, seg: 6 });
+      if (i % 4 === 0) m.halo({ color: c, size: 1.4, alpha: 0.2 });
+    }), fly(i));
+  }
+});
+
+/** Framed sign with chasing bulbs; hangs on a wall at `y`, or stands on legs with `stand`. */
+define("csMarquee", (p, { w = 3, h = 1, y = 3.9, text = "JACKPOT", sub = "", c = 0xffc24a, bg = ["#5a0f24", "#1c0410"], stand = false, script = false }) => {
+  p.grounding = stand ? 1 : 0;
+  p.box(w + 0.18, h + 0.18, 0.14, { at: [0, y, 0.06], color: 0x140c14, mat: "lacquer", bevel: 0.04 });
+  p.mirror((s) => { p.box(0.05, h + 0.2, 0.18, { at: [s * (w / 2 + 0.1), y, 0.08], color: PAL.gold, mat: "metal", bevel: 0.015 }); p.box(w + 0.24, 0.05, 0.18, { at: [0, y + s * (h / 2 + 0.1), 0.08], color: PAL.gold, mat: "metal", bevel: 0.015 }); });
+  p.box(w * 0.5, 0.1, 0.12, { at: [0, y + h / 2 + 0.16, 0.07], color: PAL.goldDeep, mat: "metal", bevel: 0.03 });
+  film(p, w, h, { key: `cs-marquee-${text}-${sub}-${c}-${(w / h).toFixed(2)}`, at: [0, y, 0.14], res: Math.min(448, Math.round(w * 130)), cols: 2, rows: 4, fps: 6, boost: 1.2, draw: (ctx, cw, ch, i) => {
+    wash(ctx, cw, ch, bg); const u = Math.min(cw, ch); bulbs(ctx, cw, ch, i, { on: css(c), off: "#5a2418", step: u * 0.13, r: u * 0.036, inset: u * 0.07 });
+    const f = script ? { font: FONT_SCRIPT } : { font: FONT_UI, weight: 800 };
+    letter(ctx, text, cw / 2, ch * (sub ? 0.4 : 0.52), ch * (sub ? 0.36 : 0.5), { ...f, color: "#fff4d4", glow: css(c), max: cw * 0.82 });
+    if (sub) letter(ctx, /\$[\d,]+\d{2}$/.test(sub) ? meter(sub, i) : sub, cw / 2, ch * 0.72, ch * 0.22, { font: FONT_UI, weight: 800, color: css(c), max: cw * 0.8 });
+  } });
+  if (stand) { p.mirror((s) => p.block(0.1, y - h / 2, 0.12, { at: [s * w * 0.36, 0, 0.05], color: PAL.goldDeep, mat: "metal", bevel: 0.02 })); p.block(w * 0.86, 0.08, 0.5, { at: [0, 0, 0.06], color: 0x15101a, mat: "lacquer", bevel: 0.03 }); }
+  p.halo({ at: [0, y, 0.7], color: c, size: w * 0.9, alpha: 0.14 });
+}, { solid: [3, 0.5] });
+
+/** Smoked camera dome on a wall arm. It has seen the shoe trick. */
+define("csEye", (p, { y = 3.3 }) => {
+  p.grounding = 0;
+  p.box(0.2, 0.26, 0.05, { at: [0, y + 0.1, 0.03], color: PAL.steel, mat: "brushed", bevel: 0.015 }); p.tube([[0, y + 0.12, 0.04], [0, y + 0.2, 0.3], [0, y + 0.08, 0.42]], 0.028, { color: PAL.steel, mat: "brushed", seg: 6 });
+  p.cyl(0.17, 0.15, 0.09, { at: [0, y + 0.05, 0.42], color: 0xe8e4dc, mat: "satin", seg: 20 }); p.sphere(0.15, { at: [0, y, 0.42], color: 0x0c0a12, mat: "lacquer", seg: 16 });
+  p.move({ at: [0, y - 0.02, 0.42] }, (m) => { m.sphere(0.03, { at: [0, -0.07, 0.115], color: 0xff3030, mat: "glow", boost: 2, seg: 8 }); m.halo({ at: [0, -0.07, 0.14], color: 0xff3030, size: 0.5, alpha: 0.5, flicker: 0.6 }); }, (o, t, i) => { o.rotation.y = Math.sin(t * 0.35 + i * 2) * 1.1; });
+});
+
+/** Bag of the only snack nobody has ever been given. */
+function b4Bag(p, s = 1) {
+  p.group({ scale: s }, () => {
+    p.box(0.24, 0.3, 0.09, { at: [0, 0.17, 0], color: 0xf0a830, mat: "gloss", bevel: 0.04 }); p.mirror((k) => p.box(0.25, 0.035, 0.03, { at: [0, 0.17 + k * 0.155, 0], color: 0xd8344a, mat: "gloss", bevel: 0.006 }));
+    p.picture(0.19, 0.2, { key: "cs-b4", at: [0, 0.17, 0.047], res: 96, lit: true, finish: { roughness: 0.4 }, draw: (ctx, w, h) => { ctx.fillStyle = "#f0a830"; ctx.fillRect(0, 0, w, h); ctx.fillStyle = "#d8344a"; ctx.beginPath(); ctx.arc(w / 2, h * 0.46, w * 0.4, 0, 7); ctx.fill(); letter(ctx, "B4", w / 2, h * 0.47, h * 0.42, { font: FONT_UI, weight: 800, color: "#fff4d0" }); } });
+  });
+}
+
+/** Paper slips, confetti or chips on the floor. `kind`: tickets | confetti | chips. */
+define("csLitter", (p, { w = 3, d = 2, n = 40, kind = "tickets" }) => {
+  p.grounding = 0; p.shadow = false; const tones = { tickets: [0xf4ead4, 0xe8dcc0, 0xffd98a, 0xc8e4ee], confetti: [0xffc24a, 0xff5a6a, 0x4ad8d0, 0xf4f0ff, 0xe070c0], chips: CHIP_TONES }[kind];
+  for (let i = 0; i < n; i += 1) {
+    const g = () => (p.rand() + p.rand() + p.rand()) / 3 - 0.5; const at = [g() * 1.5 * w, 0.03 + (i % 5) * 0.003, g() * 1.5 * d]; const color = tones[i % tones.length];
+    if (kind === "chips") p.cyl(0.05, 0.05, 0.018, { at, color, mat: "satin", seg: 10 });
+    else p.box(kind === "tickets" ? 0.1 : 0.055, 0.004, kind === "tickets" ? 0.058 : 0.04, { at, rot: [(p.rand() - 0.5) * 0.3, p.rand() * 6.28, (p.rand() - 0.5) * 0.3], color, mat: "matte", bevel: 0 });
+  }
+});
+
+/** A winner's corner: riser, giant cheque, balloons and confetti that never lands. */
+define("csWinner", (p, { name = "JOE", sum = "$4.25", line = "FOUR DOLLARS AND TWENTY-FIVE CENTS" }) => {
+  p.block(3, 0.16, 1.7, { color: 0x1a1018, mat: "lacquer", bevel: 0.04 }); p.box(3.02, 0.03, 0.03, { at: [0, 0.09, 0.85], color: 0xffc24a, mat: "glow", boost: 1.7, bevel: 0 });
+  p.box(2.8, 0.014, 1.5, { at: [0, 0.165, 0], color: 0x7a1428, mat: "fabric", bevel: 0 });
+  p.group({ at: [0, 1.05, -0.3], rot: [-0.24, 0, 0] }, () => {
+    p.box(2.3, 1.06, 0.05, { color: 0xf8f0dc, mat: "satin", bevel: 0.015 });
+    p.picture(2.22, 1.0, { key: `cs-cheque-${name}-${sum}`, at: [0, 0, 0.03], res: 640, lit: true, draw: (ctx, w, h) => {
+      wash(ctx, w, h, ["#fdf6e2", "#dff0dc"]); ctx.strokeStyle = "#1f6a44"; ctx.lineWidth = 7; ctx.strokeRect(12, 12, w - 24, h - 24); ctx.lineWidth = 1.5; for (let i = 0; i < 26; i += 1) { ctx.strokeStyle = "rgba(31,106,68,0.14)"; ctx.beginPath(); ctx.arc(w * 0.5, h * 0.5, i * 13, 0, 7); ctx.stroke(); }
+      const f = { font: FONT_UI, weight: 700, color: "#24382c", align: "left" }; letter(ctx, "MANDALAY BAY RESORT", w * 0.05, h * 0.15, h * 0.1, { ...f, font: FONT_DISPLAY, weight: "" }); letter(ctx, "JACKPOT", w * 0.95, h * 0.15, h * 0.1, { ...f, align: "right", color: "#b01c34", weight: 800 });
+      letter(ctx, "PAY", w * 0.05, h * 0.38, h * 0.07, f); letter(ctx, name, w * 0.16, h * 0.37, h * 0.17, { ...f, font: FONT_SCRIPT, weight: "", color: "#1c2a6a" }); ctx.fillStyle = "#24382c"; ctx.fillRect(w * 0.15, h * 0.47, w * 0.45, 2); ctx.strokeStyle = "#24382c"; ctx.lineWidth = 3; ctx.strokeRect(w * 0.64, h * 0.26, w * 0.31, h * 0.22); letter(ctx, sum, w * 0.795, h * 0.375, h * 0.16, { ...f, align: "center", weight: 800, color: "#1f6a44" });
+      letter(ctx, line, w * 0.05, h * 0.6, h * 0.068, { ...f, max: w * 0.9 }); ctx.fillRect(w * 0.05, h * 0.66, w * 0.9, 2); letter(ctx, "MEMO: for the machine, not the man", w * 0.05, h * 0.83, h * 0.06, { ...f, weight: 500, max: w * 0.46 }); letter(ctx, "The House", w * 0.77, h * 0.81, h * 0.13, { ...f, font: FONT_SCRIPT, weight: "", color: "#1c2a6a", align: "center" });
+    } });
+  });
+  p.mirror((s) => {
+    p.post(0.022, 1.15, { at: [s * 0.8, 0.16, -0.42], color: PAL.gold, mat: "metal", seg: 8 });
+    p.group({ at: [s * 1.32, 0.16, -0.5] }, () => { p.cyl(0.09, 0.11, 0.14, { at: [0, 0.07, 0], color: PAL.gold, mat: "metal" }); });
+    [[0, 1.75, 0xffc24a], [0.22, 1.48, 0xe8405a], [-0.18, 1.42, 0xf4ead4], [0.06, 1.2, 0x2fb6b4]].forEach(([x, y, c], i) => p.move({ at: [s * 1.32, 0.2, -0.5] }, (m) => { m.sphere(0.17, { at: [x, y, (i % 2) * 0.12], scale: [1, 1.18, 1], color: c, mat: "lacquer", seg: 16 }); m.cone(0.03, 0.05, { at: [x, y - 0.21, (i % 2) * 0.12], color: c, mat: "lacquer", seg: 6 }); m.tube([[0, 0, 0], [x * 0.4, y * 0.5, 0], [x, y - 0.2, (i % 2) * 0.12]], 0.005, { color: 0xf4ead4, mat: "matte", seg: 3, steps: 6 }); }, (o, t, k) => { o.rotation.z = Math.sin(t * 0.8 + i * 1.3 + k) * 0.05; }));
+  });
+  for (let k = 0; k < 3; k += 1) p.move({}, (m) => { for (let i = 0; i < 16; i += 1) m.box(0.05, 0.004, 0.035, { at: [(m.rand() - 0.5) * 3, m.rand() * 2.6, (m.rand() - 0.5) * 1.6], rot: [m.rand() * 6, m.rand() * 6, 0], color: [0xffd27a, 0xff6a7a, 0x6ae4dc, 0xffffff][i % 4], mat: "glow", boost: 0.8, bevel: 0 }); }, (o, t) => { const u = (t * 0.22 + k / 3) % 1; o.position.set(Math.sin(t * 0.9 + k * 2) * 0.12, 1.5 - u * 2.4, 0); o.scale.setScalar(Math.min(1, (1 - u) * 5, u * 5)); });
+  p.light({ at: [0, 2.8, 1.2], color: 0xffd9a0, intensity: 7, distance: 5, halo: 0 });
+}, { solid: [3, 1.7] });
+
+/** Brass change cart: coin cups, a rack of rolls, and a bell nobody rings. */
+define("csChangeCart", (p) => {
+  p.block(1.1, 0.62, 0.62, { at: [0, 0.18, 0], color: 0x7a1c30, grad: 0x4a0f20, mat: "lacquer", bevel: 0.05 }); p.box(1.2, 0.06, 0.72, { at: [0, 0.83, 0], color: PAL.gold, mat: "metal", bevel: 0.025 });
+  for (const x of [-0.42, 0.42]) for (const z of [-0.24, 0.24]) { p.cyl(0.1, 0.1, 0.05, { at: [x, 0.1, z], rot: [0, 0, Math.PI / 2], color: 0x18141c, mat: "gloss", seg: 16 }); p.cyl(0.035, 0.035, 0.06, { at: [x, 0.1, z], rot: [0, 0, Math.PI / 2], color: PAL.gold, mat: "metal", seg: 8 }); }
+  p.picture(0.86, 0.3, { key: "cs-change", at: [0, 0.5, 0.315], res: 256, boost: 1.1, draw: (ctx, w, h) => { wash(ctx, w, h, ["#ffe0a0", "#e8a83a"]); letter(ctx, "CHANGE", w / 2, h * 0.42, h * 0.5, { color: "#5a0f20", max: w * 0.9 }); letter(ctx, "exact change, inexact plans", w / 2, h * 0.8, h * 0.18, { font: FONT_UI, weight: 700, color: "#5a0f20", max: w * 0.9 }); } });
+  for (let i = 0; i < 12; i += 1) p.group({ at: [-0.42 + (i % 6) * 0.15, 0.86, -0.12 + Math.floor(i / 6) * 0.17] }, () => { p.cyl(0.062, 0.048, 0.13, { at: [0, 0.065, 0], color: i % 3 ? 0xf4ead4 : 0x2fb6b4, mat: "satin", seg: 12 }); p.sphere(0.056, { at: [0, 0.125, 0], scale: [1, 0.5, 1], color: PAL.goldLight, mat: "metal", seg: 10 }); });
+  p.mirror((s) => p.post(0.018, 0.95, { at: [s * 0.52, 0.84, -0.28], color: PAL.gold, mat: "metal", seg: 8 })); p.box(1.2, 0.05, 0.4, { at: [0, 1.8, -0.16], rot: [0.2, 0, 0], color: 0x7a1c30, mat: "satin", bevel: 0.015 });
+  for (let i = 0; i < 8; i += 1) p.box(0.07, 0.052, 0.405, { at: [-0.52 + i * 0.149, 1.801, -0.16], rot: [0.2, 0, 0], color: 0xf4ead4, mat: "satin", bevel: 0 }); for (let i = 0; i < 7; i += 1) p.sphere(0.03, { at: [-0.54 + i * 0.18, 1.75, 0.05], color: 0xffe2a0, mat: "glow", boost: 1.7, seg: 8 });
+  p.tube([[0.6, 0.8, 0], [0.76, 0.86, 0], [0.8, 0.8, 0.12], [0.8, 0.8, -0.12]], 0.02, { color: PAL.gold, mat: "metal", seg: 6 }); p.halo({ at: [0, 1.7, 0.2], color: 0xffd08a, size: 1.6, alpha: 0.22 });
+}, { solid: [1.3, 0.8] });
+
+/** Silk banner on a pole for tall bare wall: a crest over a fringe. */
+define("csBanner", (p, { w = 0.9, h = 2.4, y = 4.4, c = 0x7a1428, c2 = 0xe2ac4a, mark = "M" }) => {
+  p.grounding = 0; p.post(0.03, w + 0.3, { at: [w / 2 + 0.15, y, 0.1], rot: [0, 0, Math.PI / 2], color: PAL.gold, mat: "metal", seg: 8 }); p.mirror((s) => p.sphere(0.06, { at: [s * (w / 2 + 0.16), y, 0.1], color: PAL.goldLight, mat: "metal", seg: 10 }));
+  p.picture(w, h, { key: `cs-banner-${mark}-${c}-${c2}-${(w / h).toFixed(2)}`, at: [0, y - h / 2, 0.1], res: 160, lit: true, transparent: true, finish: { roughness: 0.6 }, draw: (ctx, cw, ch) => {
+    ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(cw, 0); ctx.lineTo(cw, ch * 0.86); ctx.lineTo(cw / 2, ch); ctx.lineTo(0, ch * 0.86); ctx.closePath(); ctx.save(); ctx.clip(); wash(ctx, cw, ch, [css(c), css(c), "#1c0814"]);
+    ctx.strokeStyle = css(c2); ctx.lineWidth = cw * 0.05; ctx.stroke(); ctx.lineWidth = cw * 0.02; for (let i = 0; i < 9; i += 1) { ctx.beginPath(); ctx.arc(cw / 2, ch * (0.66 + i * 0.03), cw * (0.36 - i * 0.03), Math.PI, 0); ctx.stroke(); } ctx.restore();
+    ctx.lineWidth = cw * 0.03; ctx.beginPath(); ctx.arc(cw / 2, ch * 0.3, cw * 0.34, 0, 7); ctx.stroke(); letter(ctx, mark, cw / 2, ch * 0.305, cw * 0.44, { color: css(c2), max: cw * 0.5 });
+  } });
+});
+
+// ── South floor ──
+
+/** Neon in outline: points in tiles, lit tubes on a wall or a frame. */
+const NEONS = {
+  palm: [[0x5affb0, [[0, 0], [0.06, 0.5], [0.02, 1]]], ...[-1, -0.55, 0.55, 1].map((s) => [0x4ae4e8, [[0.02, 1], [s * 0.32, 1.22 - Math.abs(s) * 0.12], [s * 0.6, 0.95 - Math.abs(s) * 0.2]]]), [0x4ae4e8, [[0.02, 1], [0.05, 1.2], [0.0, 1.36]]]],
+  flamingo: [[0xff6a9a, [[-0.3, 0.72], [-0.1, 0.9], [0.18, 0.84], [0.26, 0.66], [0.02, 0.54], [-0.3, 0.72]]], [0xff6a9a, [[0.22, 0.8], [0.4, 1.0], [0.22, 1.2], [0.36, 1.36], [0.5, 1.28], [0.54, 1.14]]], [0xffa06a, [[0.04, 0.54], [0.02, 0.28], [0.06, 0]]], [0xffa06a, [[0.12, 0.56], [0.26, 0.34], [0.1, 0.26]]]],
+  cocktail: [[0x4ae4e8, [[-0.4, 1.2], [0.4, 1.2], [0, 0.66], [-0.4, 1.2]]], [0x4ae4e8, [[0, 0.66], [0, 0.1]]], [0x4ae4e8, [[-0.24, 0.08], [0.24, 0.08]]], [0xff7a6a, [[0.1, 0.98], [0.42, 1.44]]], [0xffd24a, [[-0.26, 1.04], [0.26, 1.04]]]],
+  shell: [[0xff7a6a, [[-0.5, 0.36], [-0.36, 0.86], [0, 1.08], [0.36, 0.86], [0.5, 0.36], [0.14, 0.1], [-0.14, 0.1], [-0.5, 0.36]]], ...[-0.3, -0.1, 0.1, 0.3].map((x) => [0xffd2b0, [[x * 0.4, 0.14], [x * 0.85, 0.6], [x, 0.9 - Math.abs(x) * 0.4]]])],
+  bolt: [[0xffd24a, [[0.1, 1.36], [-0.24, 0.62], [0.04, 0.66], [-0.1, 0], [0.32, 0.84], [0.04, 0.8], [0.3, 1.36], [0.1, 1.36]]]],
+  dice: [[0xf4f0ff, [[-0.4, 0.2], [0.2, 0.2], [0.2, 0.8], [-0.4, 0.8], [-0.4, 0.2]]], [0xf4f0ff, [[-0.4, 0.8], [-0.16, 1.04], [0.44, 1.04], [0.2, 0.8]]], [0xf4f0ff, [[0.44, 1.04], [0.44, 0.44], [0.2, 0.2]]]],
+  wave: [[0x4ae4e8, [[-0.9, 0.2], [-0.5, 0.5], [-0.1, 0.9], [0.4, 1.0], [0.6, 0.7], [0.4, 0.55], [0.24, 0.7]]], [0x4a8af0, [[-0.9, 0.05], [-0.3, 0.3], [0.2, 0.24], [0.9, 0.05]]]],
+};
+define("csNeon", (p, { kind = "palm", y = 3.2, s = 1 }) => {
+  p.grounding = 0; p.shadow = false;
+  p.group({ at: [0, y, 0.08], scale: s }, () => {
+    for (const [c, pts] of NEONS[kind]) { const soft = pts.length === 3 || kind === "wave" || kind === "shell" || kind === "flamingo"; p.tube(pts.map(([x, h]) => [x, h, 0]), 0.026, { color: c, mat: "glow", boost: 1.75, tension: soft ? 0.5 : 0.01, seg: 6, steps: pts.length * 9 }); }
+    if (kind === "dice") for (const [x, h] of [[-0.24, 0.36], [-0.1, 0.5], [0.04, 0.64], [0.02, 0.92], [0.32, 0.62]]) p.sphere(0.04, { at: [x, h, 0.02], color: 0xff6a8a, mat: "glow", boost: 1.7, seg: 8 });
+  });
+  p.halo({ at: [0, y + 0.7 * s, 0.4], color: NEONS[kind][0][0], size: 2.6 * s, alpha: 0.3, flicker: 0.1 });
+});
+
+/** One post of a neon arch. */
+define("csNeonPost", (p, { c = 0x2fe0d8, c2 = 0xff7a62 }) => {
+  p.block(0.5, 0.2, 0.62, { color: 0x15101a, mat: "lacquer", bevel: 0.03 }); p.block(0.36, 2.34, 0.44, { at: [0, 0.18, 0], color: 0x181426, mat: "lacquer", bevel: 0.05 });
+  [c, c2, c].forEach((tone, i) => p.box(0.04, 2.1, 0.03, { at: [(i - 1) * 0.1, 1.36, 0.23], color: tone, mat: "glow", boost: 1.6, bevel: 0 }));
+  p.box(0.42, 0.07, 0.5, { at: [0, 2.52, 0], color: PAL.chrome, mat: "metal", bevel: 0.02 }); p.halo({ at: [0, 1.4, 0.4], color: c, size: 2.2, alpha: 0.2 });
+}, { solid: [0.6, 0.6] });
+
+/** The arch itself, standing on two posts `w` apart: three neon hoops and a name. */
+define("csNeonArch", (p, { w = 5, c = 0x2fe0d8, c2 = 0xff7a62, text = "" }) => {
+  p.grounding = 0; const R = w / 2; const Y = 2.5;
+  const hoop = (r, z) => Array.from({ length: 17 }, (_, i) => { const a = Math.PI * (i / 16); return [Math.cos(a) * r, Y + Math.sin(a) * r * 0.52, z]; });
+  [[R + 0.1, 0, c], [R, 0.1, c2], [R - 0.1, 0, c]].forEach(([r, z, tone]) => p.tube(hoop(r, 0.1 + z), 0.03, { color: tone, mat: "glow", boost: 1.7, steps: 44, seg: 6 }));
+  p.tube(hoop(R + 0.18, 0), 0.055, { color: 0x181426, mat: "gloss", steps: 44, seg: 6 });
+  if (text) { const lit = `#${c2.toString(16).padStart(6, "0")}`; p.box(w * 0.5, 0.52, 0.08, { at: [0, Y + R * 0.52, 0.16], rot: [-0.2, 0, 0], color: 0x120e1c, mat: "lacquer", bevel: 0.05 }); p.picture(w * 0.47, 0.46, { key: `cs-arch-${text}-${c2}`, at: [0, Y + R * 0.52 + 0.01, 0.215], rot: [-0.2, 0, 0], res: 320, boost: 1.3, draw: (ctx, cw, ch) => { wash(ctx, cw, ch, ["#16122a", "#0a0814"]); letter(ctx, text, cw / 2, ch * 0.54, ch * 0.66, { font: FONT_SCRIPT, color: "#fff2ec", glow: lit, max: cw * 0.92 }); } }); }
+});
+
+/** Lights running along the floor beside an aisle, `len` long on X. */
+define("csChaser", (p, { len = 6, c = 0x2fe0d8 }) => {
+  p.grounding = 0; p.shadow = false; p.box(len, 0.02, 0.12, { at: [0, 0.012, 0], color: 0x14111c, mat: "gloss", bevel: 0 });
+  film(p, len - 0.04, 0.07, { key: `cs-chaser-${len}-${c}`, at: [0, 0.027, 0], rot: [-Math.PI / 2, 0, 0], res: 384, cols: 1, rows: 8, fps: 9, boost: 1.7, draw: (ctx, w, h, i) => { ctx.fillStyle = "#0c0a14"; ctx.fillRect(0, 0, w, h); const n = Math.round(len * 2) * 2; for (let k = 0; k < n; k += 1) { const on = (((i - k * 2) % 8) + 8) % 8; ctx.fillStyle = css(c, Math.max(0.14, 1 - on * 0.2)); ctx.fillRect((k / n) * w + 1, 0, w / n - 3, h); } } });
+});
+
+/** The progressive wheel: two storeys of jackpot that spins up, thinks, and stops short. */
+define("csMegaWheel", (p, { c = 0x2fe0d8, c2 = 0xff7a62 }) => {
+  const R = 1.35; const Y = 2.05; const n = 20; const step = (Math.PI * 2) / n;
+  p.block(2.9, 0.16, 1.3, { color: 0x15101a, mat: "lacquer", bevel: 0.04 }); p.block(2.3, 0.18, 0.94, { at: [0, 0.14, 0], color: 0x1f1a34, mat: "lacquer", bevel: 0.04 });
+  p.box(2.92, 0.035, 0.03, { at: [0, 0.09, 0.65], color: c, mat: "glow", boost: 1.7, bevel: 0 }); p.box(2.32, 0.035, 0.03, { at: [0, 0.25, 0.475], color: c2, mat: "glow", boost: 1.7, bevel: 0 });
+  p.mirror((s) => p.extrude([[-0.2, 0], [0.2, 0], [0.1, 1.85], [-0.1, 1.85]], 0.24, { at: [s * 0.74, 0.3, -0.5], rot: [0, 0, s * 0.36], color: 0x1f1a34, mat: "lacquer", bevel: 0.03 }));
+  p.group({ at: [0, Y, 0], rot: [-0.3, 0, 0] }, () => {
+    p.cyl(R + 0.2, R + 0.2, 0.16, { at: [0, 0, -0.14], rot: [Math.PI / 2, 0, 0], color: 0x181426, mat: "lacquer", seg: 64 });
+    for (const [r, tone] of [[R + 0.2, c], [R + 0.05, c2]]) p.torus(r, 0.03, { at: [0, 0, -0.03], color: tone, mat: "glow", boost: 1.6, seg: 72, tubeSeg: 6 });
+    for (let i = 0; i < 30; i += 1) { const a = (i / 30) * 6.2832; p.sphere(0.034, { at: [Math.cos(a) * (R + 0.125), Math.sin(a) * (R + 0.125), -0.03], color: i % 2 ? 0xfff2d0 : 0xffc24a, mat: "glow", boost: 1.6, seg: 7 }); }
+    p.move({ at: [0, 0, -0.03] }, (m) => {
+      m.cyl(R, R, 0.05, { rot: [Math.PI / 2, 0, 0], color: 0x14101c, mat: "gloss", seg: 56 });
+      m.picture(R * 1.97, R * 1.97, { key: "cs-mega", at: [0, 0, 0.03], res: 640, boost: 0.95, transparent: true, draw: (ctx, w) => {
+        const k = w / 2; const tones = ["#0f8f8c", "#e8604e", "#2a1f5a", "#f0a83a", "#c83a72"]; const pays = ["$5", "$20", "SPIN", "$10", "$50", "$5", "ALMOST", "$10", "$100", "$20"];
+        for (let i = 0; i < n; i += 1) { ctx.save(); ctx.translate(k, k); ctx.rotate(i * step); const top = i === 0; ctx.fillStyle = top ? "#ffe27a" : tones[i % 5]; ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, k * 0.99, -Math.PI / 2 - step / 2, -Math.PI / 2 + step / 2); ctx.fill(); ctx.strokeStyle = "#ffeec0"; ctx.lineWidth = 3; ctx.stroke(); ctx.translate(0, -k * 0.7); ctx.rotate(-Math.PI / 2); letter(ctx, top ? "JACKPOT" : pays[i % 10], 0, 0, w * (top ? 0.066 : 0.056), { font: FONT_UI, weight: 800, color: top ? "#8a1024" : "#fffaf0", max: k * 0.52 }); ctx.restore(); }
+        const g = ctx.createRadialGradient(k, k, 2, k, k, k * 0.36); g.addColorStop(0, "#fff4c8"); g.addColorStop(0.4, "#f0b23a"); g.addColorStop(1, "#7a3a14"); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(k, k, k * 0.36, 0, 7); ctx.fill();
+      } });
+      m.lathe([[0.001, 0.2], [0.1, 0.19], [0.16, 0.1], [0.3, 0.06], [0.34, 0]], { at: [0, 0, 0.03], rot: [Math.PI / 2, 0, 0], color: PAL.gold, mat: "metal", seg: 28 });
+      for (let i = 0; i < n; i += 1) { const a = (i + 0.5) * step; m.cyl(0.018, 0.018, 0.09, { at: [Math.sin(a) * R * 0.95, Math.cos(a) * R * 0.95, 0.07], rot: [Math.PI / 2, 0, 0], color: PAL.goldLight, mat: "metal", seg: 6 }); }
+    }, (o, t) => {
+      // Eighteen seconds a go; it always stops one wedge past the jackpot.
+      const k = Math.min(1, (t % 18) / 11); o.rotation.z = -step - (1 - (1 - k) ** 3) * Math.PI * 12;
+    });
+    p.extrude([[-0.13, 0.14], [0.13, 0.14], [0, -0.2]], 0.08, { at: [0, R + 0.08, 0.08], color: 0xfff2d0, mat: "glow", boost: 1.3, bevel: 0.01 });
+    p.halo({ at: [0, 0, 0.4], color: c2, size: 4.6, alpha: 0.16 });
+  });
+  p.light({ at: [0, 2.6, 1.8], color: 0xff9a7a, intensity: 8, distance: 7, halo: 0 });
+}, { solid: [2.8, 1.2] });
+
+/** Claw machine stocked with prizes, one of them famous. */
+define("csClaw", (p, { c = 0xff7a62 }) => {
+  p.block(1.1, 0.72, 1.0, { color: 0x1f1a34, grad: 0x14101f, mat: "lacquer", bevel: 0.05 }); p.box(1.0, 0.05, 0.9, { at: [0, 0.76, 0], color: 0x3a2a5a, mat: "fabric", bevel: 0.01 });
+  p.mirror((s) => { for (const z of [-0.46, 0.46]) p.box(0.05, 1.1, 0.05, { at: [s * 0.52, 1.28, z], color: PAL.chrome, mat: "metal", bevel: 0.012 }); p.box(0.012, 1.04, 0.86, { at: [s * 0.52, 1.28, 0], color: 0xcfeef4, mat: "glass", bevel: 0 }); }); p.box(1.0, 1.04, 0.012, { at: [0, 1.28, 0.47], color: 0xcfeef4, mat: "glass", bevel: 0 });
+  p.box(1.02, 1.06, 0.03, { at: [0, 1.28, -0.47], color: 0x2a3a7a, grad: 0x7a2a6a, mat: "satin", bevel: 0 }); p.box(1.14, 0.3, 1.04, { at: [0, 1.96, 0], color: 0x1f1a34, mat: "lacquer", bevel: 0.05 }); for (const z of [-0.4, 0.4]) p.box(0.9, 0.03, 0.03, { at: [0, 1.79, z], color: 0xfff2e0, mat: "glow", boost: 1.7, bevel: 0 });
+  p.picture(1.0, 0.24, { key: `cs-claw-${c}`, at: [0, 1.97, 0.525], res: 256, boost: 1.3, draw: (ctx, w, h) => { wash(ctx, w, h, [css(c), "#7a1f4a"]); letter(ctx, "ALMOST!", w / 2, h * 0.55, h * 0.72, { font: FONT_UI, weight: 800, color: "#fff8e0", max: w * 0.9 }); } });
+  const plush = [0xff8a5a, 0x4ad8d0, 0xf0c040, 0xe070b0, 0x8a6af0, 0xf4ead4, 0x5ad08a];
+  for (let i = 0; i < 17; i += 1) p.group({ at: [-0.4 + (i % 6) * 0.16 + p.rand() * 0.04, 0.87 + Math.floor(i / 12) * 0.13, -0.32 + (Math.floor(i / 6) % 3) * 0.27], rot: [0, p.rand() * 1.4 - 0.7, 0] }, () => { const color = plush[i % 7]; p.sphere(0.1, { color, mat: "fabric", seg: 10 }); p.sphere(0.07, { at: [0, 0.12, 0.03], color, mat: "fabric", seg: 9 }); p.mirror((s) => { p.sphere(0.028, { at: [s * 0.05, 0.18, 0.02], color, mat: "fabric", seg: 6 }); p.sphere(0.011, { at: [s * 0.026, 0.135, 0.093], color: 0x120c10, mat: "gloss", seg: 5 }); }); });
+  p.group({ at: [0.12, 0.98, 0.2], rot: [-0.3, 0.2, 0.15] }, () => b4Bag(p, 0.8));
+  p.move({ at: [0, 1.74, 0] }, (m) => { m.box(0.14, 0.08, 0.14, { color: PAL.chrome, mat: "metal", bevel: 0.02 }); m.move({}, (k) => { k.post(0.01, 0.7, { color: PAL.steel, mat: "metal", seg: 5 }); k.sphere(0.05, { color: PAL.chrome, mat: "metal", seg: 10 }); k.radial(3, 0.05, () => k.tube([[0, 0, 0], [0, -0.07, 0.06], [0, -0.17, 0.01]], 0.012, { color: PAL.chrome, mat: "metal", seg: 5, steps: 6 })); }, (o, t) => { const u = (t % 9) / 9; o.position.y = -0.2 - (u > 0.6 && u < 0.86 ? Math.sin(((u - 0.6) / 0.26) * Math.PI) * 0.34 : 0); }); }, (o, t) => { const u = Math.min(1, (t % 9) / 5); o.position.x = Math.sin(u * 5.2) * 0.3 * (1 - u) + 0.12 * u; o.position.z = 0.14 * u - Math.cos(u * 4) * 0.12 * (1 - u); });
+  p.group({ at: [0, 0.74, 0.53] }, () => { p.box(0.9, 0.06, 0.24, { rot: [0.3, 0, 0], color: PAL.chrome, mat: "brushed", bevel: 0.02 }); p.post(0.014, 0.13, { at: [-0.2, 0.02, 0.02], color: 0x1a161e, mat: "gloss", seg: 6 }); p.sphere(0.045, { at: [-0.2, 0.16, 0.02], color: 0xe8304a, mat: "lacquer", seg: 12 }); p.cyl(0.05, 0.05, 0.03, { at: [0.22, 0.045, 0.02], rot: [0.3, 0, 0], color: 0xffd24a, mat: "glow", boost: 1.3, seg: 14 }); });
+  p.box(0.4, 0.3, 0.03, { at: [-0.22, 0.34, 0.5], color: 0x0c0a12, mat: "gloss", bevel: 0.02 }); p.mirror((s) => p.box(0.03, 0.6, 0.03, { at: [s * 0.5, 0.38, 0.5], color: c, mat: "glow", boost: 1.6, bevel: 0 })); p.halo({ at: [0, 1.5, 0.6], color: 0xffd8e8, size: 1.8, alpha: 0.16 });
+}, { solid: [1.2, 1.1] });
+
+// ── Sports book ──
+
+/** Eight frames of a play from snap to score, seen from the stands. */
+function drawPlay(ctx, w, h, i) {
+  const f = i / 8; const sky = ["#12305a", "#1f4a7a"]; wash(ctx, w, h, sky);
+  for (let k = 0; k < 420; k += 1) { const up = i > 5 && (k + i) % 3 === 0 ? 0.02 : 0; ctx.fillStyle = ["#e0c090", "#c05a5a", "#5a8ac0", "#e8e8e8", "#2a2030", "#f0c040"][(k * 7) % 6]; ctx.fillRect(((k * 0.61803) % 1) * w, h * (0.03 + ((k * 0.377) % 1) * 0.29 - up), w * 0.0045, h * 0.026); }
+  ctx.fillStyle = "#0c1a30"; ctx.fillRect(0, h * 0.32, w, h * 0.05); letter(ctx, "BETTY'S   ·   CARL'S CABS (EVENTUALLY)   ·   BUFFET   ·   BETTY'S   ·   B4", w / 2 - i * w * 0.01, h * 0.346, h * 0.036, { font: FONT_UI, weight: 800, color: "#ffd98a" });
+  ctx.fillStyle = "#227a3e"; ctx.fillRect(0, h * 0.37, w, h * 0.63); const pan = f * w * 0.24;
+  for (let k = -2; k < 13; k += 1) { const x = (k * w) / 9 - pan; if (k % 2) { ctx.fillStyle = "rgba(255,255,255,0.055)"; ctx.beginPath(); ctx.moveTo(x, h * 0.37); ctx.lineTo(x + w / 9, h * 0.37); ctx.lineTo(x + w / 9 + (x + w / 9 - w / 2) * 0.4, h); ctx.lineTo(x + (x - w / 2) * 0.4, h); ctx.fill(); } ctx.strokeStyle = "rgba(255,255,255,0.75)"; ctx.lineWidth = w * 0.003; ctx.beginPath(); ctx.moveTo(x, h * 0.37); ctx.lineTo(x + (x - w / 2) * 0.4, h); ctx.stroke(); }
+  const man = (x, y, tone, phase, up = false) => { const s = h * (0.1 + y * 0.13); const run = Math.sin(phase); ctx.save(); ctx.translate(x * w, h * (0.37 + y * 0.6)); ctx.fillStyle = "rgba(0,30,10,0.35)"; ctx.beginPath(); ctx.ellipse(0, s * 0.42, s * 0.3, s * 0.07, 0, 0, 7); ctx.fill(); ctx.lineCap = "round"; ctx.strokeStyle = "#f4ead4"; ctx.lineWidth = s * 0.14; ctx.beginPath(); ctx.moveTo(-s * 0.05, 0); ctx.lineTo(-s * 0.05 - run * s * 0.24, s * 0.38); ctx.moveTo(s * 0.05, 0); ctx.lineTo(s * 0.05 + run * s * 0.24, s * 0.38); ctx.stroke(); ctx.strokeStyle = tone; ctx.lineWidth = s * 0.12; ctx.beginPath(); if (up) { ctx.moveTo(-s * 0.16, -s * 0.36); ctx.lineTo(-s * 0.3, -s * 0.72); ctx.moveTo(s * 0.16, -s * 0.36); ctx.lineTo(s * 0.3, -s * 0.72); } else { ctx.moveTo(-s * 0.16, -s * 0.34); ctx.lineTo(-s * 0.26 + run * s * 0.12, -s * 0.06); ctx.moveTo(s * 0.16, -s * 0.34); ctx.lineTo(s * 0.26 + run * s * 0.12, -s * 0.06); } ctx.stroke(); ctx.fillStyle = tone; ctx.beginPath(); ctx.ellipse(0, -s * 0.22, s * 0.21, s * 0.27, 0, 0, 7); ctx.fill(); ctx.beginPath(); ctx.arc(s * 0.03, -s * 0.58, s * 0.15, 0, 7); ctx.fill(); ctx.fillStyle = "#1a1420"; ctx.fillRect(s * 0.06, -s * 0.6, s * 0.12, s * 0.07); ctx.restore(); };
+  const red = "#d22f46"; const gold = "#f0b83a"; const run = i * 1.57;
+  [[0.2, 0.2], [0.3, 0.44], [0.26, 0.68], [0.42, 0.3], [0.5, 0.6]].forEach(([x, y], k) => man(x + f * 0.16 + Math.sin(k * 2) * 0.02, y, gold, run + k));
+  [[0.44, 0.2], [0.52, 0.46], [0.44, 0.76], [0.62, 0.26]].forEach(([x, y], k) => man(x + f * 0.1, y, red, run + k * 1.3));
+  man(0.62 + Math.min(f, 0.7) * 0.26, 0.5, gold, run, i > 5);
+  if (i < 6) { ctx.fillStyle = "#8a4a22"; ctx.beginPath(); ctx.ellipse(w * (0.3 + f * 0.68), h * (0.5 - Math.sin((f / 0.75) * Math.PI) * 0.34 + f * 0.1), h * 0.036, h * 0.022, -0.4, 0, 7); ctx.fill(); }
+  if (i > 5) { ctx.fillStyle = i % 2 ? "rgba(240,184,58,0.95)" : "rgba(210,47,70,0.95)"; ctx.fillRect(w * 0.18, h * 0.4, w * 0.64, h * 0.3); letter(ctx, "TOUCHDOWN", w / 2, h * 0.56, h * 0.25, { font: FONT_UI, weight: 800, color: "#fffaf0", max: w * 0.6 }); }
+  panel(ctx, w * 0.3, h * 0.87, w * 0.4, h * 0.11, "rgba(8,12,22,0.92)"); const s = { font: FONT_UI, weight: 800 }; letter(ctx, `VEGAS ${i > 5 ? 30 : 24}`, w * 0.32, h * 0.927, h * 0.065, { ...s, color: "#ffd98a", align: "left" }); letter(ctx, "21 RENO", w * 0.6, h * 0.927, h * 0.065, { ...s, color: "#ff8a8a", align: "right" }); letter(ctx, "4TH 1:58", w * 0.685, h * 0.927, h * 0.045, { ...s, color: "#fff", align: "right" });
+}
+const FILMS = {
+  play: { draw: drawPlay, pick: (t) => { const f = Math.floor((t * 2.4) % 14); return f < 6 ? f : 6 + (f % 2); } },
+  race: { fps: 7, draw(ctx, w, h, i) {
+    wash(ctx, w, h, ["#7ab8e4", "#d8ecf0", "#4a8a48", "#b08050"]); for (let k = 0; k < 150; k += 1) { ctx.fillStyle = ["#e0c090", "#c05a5a", "#5a8ac0", "#fff"][(k * 7) % 4]; ctx.fillRect(((k * 0.618) % 1) * w, h * (0.32 + ((k * 0.377) % 1) * 0.1), w * 0.008, h * 0.022); }
+    ctx.fillStyle = "#fff"; ctx.fillRect(0, h * 0.5, w, h * 0.016); for (let k = 0; k < 14; k += 1) ctx.fillRect((((k * w) / 12 - (i * w) / 24) % (w * 1.1) + w * 1.1) % (w * 1.1) - w * 0.05, h * 0.5, w * 0.008, h * 0.1);
+    [["#2a1a16", "#d8344a", 0.24], ["#7a4220", "#3aa0e0", 0.44], ["#5a2f1a", "#f0c040", 0.66]].forEach(([coat, silk, x], k) => { ctx.save(); ctx.translate(w * (x + Math.sin(i * 0.8 + k) * 0.02), h * (0.6 + k * 0.05) - Math.abs(Math.sin((i / 8) * 6.28 + k)) * h * 0.03); ctx.rotate(Math.sin((i / 8) * 6.28 + k) * 0.08); drawHorse(ctx, 0, 0, h * 0.26, coat, silk, false); ctx.restore(); });
+    panel(ctx, w * 0.03, h * 0.04, w * 0.5, h * 0.14, "rgba(12,16,30,0.9)"); letter(ctx, "RACE 7 · LOOSE CHANGE BY A NOSE", w * 0.28, h * 0.115, h * 0.07, { font: FONT_UI, weight: 800, color: "#8affb0", max: w * 0.46 });
+  } },
+  hoops: { fps: 5, draw(ctx, w, h, i) {
+    wash(ctx, w, h, ["#241a34", "#3a2440", "#c88a4a", "#a86a34"]); ctx.strokeStyle = "rgba(255,240,210,0.8)"; ctx.lineWidth = 4; ctx.beginPath(); ctx.ellipse(w * 0.72, h * 0.8, w * 0.24, h * 0.14, 0, 0, 7); ctx.stroke(); ctx.fillStyle = "#f4f0ea"; ctx.fillRect(w * 0.78, h * 0.16, w * 0.14, h * 0.2); ctx.strokeStyle = "#e8502a"; ctx.lineWidth = 6; ctx.beginPath(); ctx.ellipse(w * 0.8, h * 0.36, w * 0.045, h * 0.02, 0, 0, 7); ctx.stroke();
+    const u = i / 7; [[0.3, "#2f7ad0"], [0.48, "#f0a83a"], [0.62, "#2f7ad0"]].forEach(([x, c], k) => { const y = h * (0.74 - (k === 1 ? Math.sin(u * 3.14) * 0.14 : 0)); ctx.fillStyle = c; ctx.beginPath(); ctx.ellipse(w * x, y, h * 0.06, h * 0.12, 0, 0, 7); ctx.fill(); ctx.fillStyle = "#8a5a3a"; ctx.beginPath(); ctx.arc(w * x, y - h * 0.17, h * 0.05, 0, 7); ctx.fill(); ctx.strokeStyle = "#8a5a3a"; ctx.lineWidth = h * 0.035; ctx.beginPath(); ctx.moveTo(w * x, y - h * 0.08); ctx.lineTo(w * x + h * 0.1, y - h * (k === 1 ? 0.28 : 0.12)); ctx.stroke(); });
+    ctx.fillStyle = "#e8782a"; ctx.beginPath(); ctx.arc(w * (0.5 + u * 0.3), h * (0.42 - Math.sin(u * 3.14) * 0.3 + u * 0.1), h * 0.045, 0, 7); ctx.fill(); panel(ctx, w * 0.03, h * 0.84, w * 0.42, h * 0.12, "rgba(12,16,30,0.9)"); letter(ctx, "TUCSON 88  FRESNO 87", w * 0.24, h * 0.905, h * 0.065, { font: FONT_UI, weight: 800, color: "#fff", max: w * 0.38 });
+  } },
+  bout: { fps: 4, draw(ctx, w, h, i) {
+    wash(ctx, w, h, ["#0c0a18", "#2a1830", "#d8d0c4", "#a8a0a0"]); ctx.lineWidth = 6; ["#d8344a", "#f4f0ea", "#3a7ad8"].forEach((c, k) => { ctx.strokeStyle = c; ctx.beginPath(); ctx.moveTo(0, h * (0.42 + k * 0.1)); ctx.lineTo(w, h * (0.42 + k * 0.1)); ctx.stroke(); });
+    [[0.4, "#d8344a", 1], [0.6, "#3a7ad8", -1]].forEach(([x, c, s], k) => { const jab = (i + k * 4) % 8 < 2 ? 1 : 0; const cx = w * (x + s * 0.02 * Math.sin(i)); ctx.fillStyle = "#b07a52"; ctx.beginPath(); ctx.ellipse(cx, h * 0.6, h * 0.09, h * 0.17, 0, 0, 7); ctx.fill(); ctx.beginPath(); ctx.arc(cx, h * 0.36, h * 0.07, 0, 7); ctx.fill(); ctx.fillStyle = c; ctx.fillRect(cx - h * 0.09, h * 0.7, h * 0.18, h * 0.13); ctx.beginPath(); ctx.arc(cx + s * h * (0.13 + jab * 0.2), h * (0.46 - jab * 0.06), h * 0.055, 0, 7); ctx.fill(); });
+    letter(ctx, "ROUND 9 OF PROBABLY", w / 2, h * 0.1, h * 0.09, { font: FONT_UI, weight: 800, color: "#ffd98a", max: w * 0.9 });
+  } },
+};
+
+/** A moving picture on the big wall. `art`: play | race | hoops | bout. */
+define("csGame", (p, { w = 9, h = 3, y = 3.5, art = "play" }) => {
+  p.grounding = 0; p.box(w + 0.14, h + 0.14, 0.12, { at: [0, y, 0.06], color: 0x0a0a12, mat: "gloss", bevel: 0.03 });
+  const f = FILMS[art]; film(p, w, h, { key: `cs-game-${art}-${(w / h).toFixed(2)}`, at: [0, y, 0.13], res: w > 6 ? 960 : 384, cols: 2, rows: 4, boost: 1, ...f });
+  p.box(w, 0.03, 0.03, { at: [0, y - h / 2 - 0.1, 0.12], color: 0x4ab8ff, mat: "glow", boost: 1.6, bevel: 0 }); p.halo({ at: [0, y - h * 0.3, 0.9], color: 0x9ad8ff, size: w * 0.9, alpha: 0.1 });
+}, { solid: [4, 0.4] });
+
+/** Centre-hung scoreboard: four tipped faces, a lit ring, and the house crest on its roof. */
+define("csScoreboard", (p, { y = 4.3 }) => {
+  p.grounding = 0; p.shadow = false; const W = 1.5;
+  const face = { key: "cs-board", res: 320, boost: 1.15 }; const draw = (ctx, w, h, i) => {
+    wash(ctx, w, h, ["#0c1830", "#060a16"]); const f = { font: FONT_UI, weight: 800 }; letter(ctx, "HOUSE", w * 0.24, h * 0.16, h * 0.14, { ...f, color: "#ffd98a" }); letter(ctx, "GUESTS", w * 0.76, h * 0.16, h * 0.14, { ...f, color: "#8ad0ff", max: w * 0.4 });
+    panel(ctx, w * 0.05, h * 0.28, w * 0.38, h * 0.38, "#000"); panel(ctx, w * 0.57, h * 0.28, w * 0.38, h * 0.38, "#000"); letter(ctx, "998", w * 0.24, h * 0.49, h * 0.34, { ...f, color: "#ffb03a", glow: "#ff7a1a" }); letter(ctx, "3", w * 0.76, h * 0.49, h * 0.34, { ...f, color: "#ff5a4a", glow: "#ff2a1a" });
+    if (i % 2 === 0) { ctx.fillStyle = "#fff"; ctx.fillRect(w * 0.488, h * 0.4, w * 0.024, w * 0.024); ctx.fillRect(w * 0.488, h * 0.53, w * 0.024, w * 0.024); }
+    ctx.fillStyle = i % 4 < 2 ? "#d2304a" : "#2f6ad0"; ctx.fillRect(0, h * 0.75, w, h * 0.25); letter(ctx, ["MAKE SOME NOISE", "MAKE SOME NOISE", "ANY PERIOD", "HOUSE BALL", "HOUSE BALL", "STILL HOUSE BALL", "NO REFUNDS", "NO REFUNDS"][i], w / 2, h * 0.885, h * 0.15, { ...f, color: "#fff", max: w * 0.9 });
+  };
+  p.cyl(W * 0.5, W * 0.72, 0.84, { at: [0, y, 0], rot: [0, Math.PI / 4, 0], color: 0x0e0d16, mat: "gloss", seg: 4 });
+  p.radial(4, 0, (i) => p.group({ at: [0, y, W * 0.448], rot: [-0.17, 0, 0] }, () => (i ? p.picture(1.3, 0.72, { ...face, draw }) : film(p, 1.3, 0.72, { ...face, cols: 2, rows: 4, fps: 1.6, draw }))));
+  p.disc(0.74, { at: [0, y + 0.43, 0], color: 0x14213a, mat: "gloss", seg: 40 }); p.torus(0.74, 0.03, { at: [0, y + 0.43, 0], rot: [Math.PI / 2, 0, 0], color: 0xffc24a, mat: "glow", boost: 1.5, seg: 48 });
+  p.picture(1.36, 1.36, { key: "cs-crest", at: [0, y + 0.445, 0], rot: [-Math.PI / 2, 0, 0], res: 256, transparent: true, draw: (ctx, w) => { ctx.strokeStyle = "#ffc24a"; ctx.lineWidth = 5; for (const k of [0.46, 0.36]) { ctx.beginPath(); ctx.arc(w / 2, w / 2, w * k, 0, 7); ctx.stroke(); } ctx.fillStyle = "#a8582a"; ctx.beginPath(); ctx.ellipse(w / 2, w * 0.5, w * 0.27, w * 0.17, -0.4, 0, 7); ctx.fill(); ctx.save(); ctx.translate(w / 2, w * 0.5); ctx.rotate(-0.4); ctx.strokeStyle = "#fff6e0"; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(-w * 0.12, 0); ctx.lineTo(w * 0.12, 0); for (let i = -2; i < 3; i += 1) { ctx.moveTo(i * w * 0.045, -w * 0.035); ctx.lineTo(i * w * 0.045, w * 0.035); } ctx.stroke(); ctx.restore(); } });
+  p.mirror((k) => p.post(0.012, 2.2, { at: [k * 0.5, y + 0.4, 0], color: PAL.steel, mat: "metal", seg: 5 }));
+  p.torus(1.02, 0.045, { at: [0, y - 0.5, 0], rot: [Math.PI / 2, 0, 0], color: 0x15131c, mat: "brushed", seg: 40 }); p.torus(1.02, 0.024, { at: [0, y - 0.45, 0], rot: [Math.PI / 2, 0, 0], color: 0x4ab8ff, mat: "glow", boost: 1.7, seg: 48 });
+  p.halo({ at: [0, y - 0.4, 0], color: 0x8ac8ff, size: 3, alpha: 0.14 }); p.light({ at: [0, y - 1, 0.6], color: 0xcfe6ff, intensity: 7, distance: 7, halo: 0 });
+});
+
+/** Strings of pennants between two points overhead, `len` long on X. */
+define("csPennants", (p, { len = 8, y = 4, sag = 0.4, tones = [0xd22f46, 0xf0b83a, 0x2f6ad0, 0xf4f0ea] }) => {
+  p.grounding = 0; p.shadow = false; const n = Math.round(len * 2.4); const at = (u) => [-len / 2 + u * len, y - Math.sin(u * Math.PI) * sag, 0];
+  p.tube([0, 0.25, 0.5, 0.75, 1].map(at), 0.009, { color: 0xf4ead4, mat: "matte", seg: 4, steps: 24 });
+  for (let i = 0; i < n; i += 1) { const [x, h] = at((i + 0.5) / n); p.extrude([[-0.12, 0], [0.12, 0], [0, -0.34]], 0.012, { at: [x, h, 0], rot: [0.15 * Math.sin(i * 2), 0.2 * Math.sin(i), 0], color: tones[i % tones.length], mat: "satin" }); }
+});
+
+/** Snack cart: hot dogs turning, popcorn piled, cheese under pressure. */
+define("csSnackCart", (p) => {
+  p.block(1.7, 0.8, 0.72, { at: [0, 0.14, 0], color: 0xc22a3e, grad: 0x8a1a2c, mat: "lacquer", bevel: 0.05 }); p.box(1.8, 0.06, 0.82, { at: [0, 0.97, 0], color: PAL.chrome, mat: "brushed", bevel: 0.02 });
+  p.mirror((s) => { p.torus(0.26, 0.03, { at: [s * 0.6, 0.27, 0.4], color: PAL.goldDeep, mat: "metal", seg: 24 }); p.radial(1, 0, () => { for (let i = 0; i < 4; i += 1) p.box(0.5, 0.02, 0.02, { at: [s * 0.6, 0.27, 0.4], rot: [0, 0, (i * Math.PI) / 4], color: PAL.goldDeep, mat: "metal", bevel: 0 }); }); p.post(0.02, 1.05, { at: [s * 0.82, 0.98, -0.34], color: PAL.chrome, mat: "metal", seg: 6 }); p.post(0.02, 0.9, { at: [s * 0.82, 0.98, 0.34], color: PAL.chrome, mat: "metal", seg: 6 }); });
+  p.group({ at: [0, 1.94, 0], rot: [0.14, 0, 0] }, () => { for (let i = 0; i < 9; i += 1) p.box(0.21, 0.04, 0.95, { at: [-0.84 + i * 0.21, 0, 0], color: i % 2 ? 0xf6ecd8 : 0xc22a3e, mat: "satin", bevel: 0.01 }); for (let i = 0; i < 9; i += 1) p.cyl(0.105, 0.105, 0.04, { at: [-0.84 + i * 0.21, 0, 0.475], color: i % 2 ? 0xf6ecd8 : 0xc22a3e, mat: "satin", seg: 12 }); });
+  p.box(0.56, 0.5, 0.44, { at: [-0.5, 1.25, 0], color: 0xdff4f8, mat: "glass", bevel: 0 }); for (let i = 0; i < 26; i += 1) p.blobby(0.055, { at: [-0.7 + p.rand() * 0.42, 1.04 + p.rand() * 0.2, -0.14 + p.rand() * 0.3], color: i % 4 ? 0xfff0c0 : 0xf0c860, mat: "matte", detail: 0 });
+  p.move({ at: [0.32, 1.12, 0.02] }, (m) => { for (let i = 0; i < 5; i += 1) m.capsule(0.035, 0.26, { at: [0, Math.sin((i / 5) * 6.28) * 0.14, Math.cos((i / 5) * 6.28) * 0.14], rot: [0, 0, Math.PI / 2], color: 0xb0482a, mat: "gloss", seg: 8 }); }, (o, t) => { o.rotation.x = t * 0.7; }); p.mirror((s) => p.box(0.02, 0.4, 0.4, { at: [0.32 + s * 0.22, 1.17, 0.02], color: PAL.steel, mat: "brushed", bevel: 0.01 }));
+  [0xf0b83a, 0xd22f46].forEach((c, i) => { p.cyl(0.045, 0.05, 0.19, { at: [0.64 + i * 0.12, 1.1, 0.24], color: c, mat: "gloss", seg: 10 }); p.cone(0.03, 0.08, { at: [0.64 + i * 0.12, 1.23, 0.24], color: c, mat: "gloss", seg: 8 }); });
+  p.picture(1.3, 0.3, { key: "cs-snack", at: [0, 0.68, 0.365], res: 320, boost: 1.1, draw: (ctx, w, h) => { wash(ctx, w, h, ["#ffe2a0", "#f0a83a"]); letter(ctx, "NACHOS, ETC.", w / 2, h * 0.54, h * 0.62, { font: FONT_UI, weight: 800, color: "#8a1428", max: w * 0.92 }); } }); p.halo({ at: [0, 1.5, 0.4], color: 0xffd9a0, size: 1.9, alpha: 0.22 }); p.light({ at: [0, 1.8, 0.8], color: 0xffd9a0, intensity: 3, distance: 3.5, halo: 0 });
+}, { solid: [1.8, 0.8] });
+
+// ── High limit ──
+
+/** Court piece: a black pool as still as glass, one island, one old bonsai. */
+define("csBonsaiCourt", (p, { w = 3.4, d = 2.6 }) => {
+  p.block(w, 0.34, d, { color: 0x120e16, mat: "lacquer", bevel: 0.05 }); p.box(w + 0.05, 0.03, d + 0.05, { at: [0, 0.08, 0], color: 0xffc27a, mat: "glow", boost: 1.3, bevel: 0 }); p.box(w - 0.24, 0.02, d - 0.24, { at: [0, 0.35, 0], color: 0x0c2226, mat: "lacquer", bevel: 0 });
+  p.mirror((s) => { p.box(0.12, 0.06, d, { at: [s * (w / 2 - 0.06), 0.37, 0], color: PAL.goldDeep, mat: "metal", bevel: 0.02 }); p.box(w, 0.06, 0.12, { at: [0, 0.37, s * (d / 2 - 0.06)], color: PAL.goldDeep, mat: "metal", bevel: 0.02 }); });
+  // Raked sand island with stones.
+  p.lathe([[0.95, 0], [0.92, 0.07], [0.7, 0.1], [0.001, 0.11]], { at: [0.1, 0.35, -0.1], scale: [1.15, 1, 0.8], color: 0xd8cbb0, mat: "matte", seg: 36 }); for (const r of [0.5, 0.64, 0.78]) p.torus(r, 0.012, { at: [0.1, 0.45, -0.1], rot: [Math.PI / 2, 0, 0], scale: [1.15, 0.8, 1], color: 0xb8a888, mat: "matte", seg: 40, tubeSeg: 4 });
+  for (const [x, z, r] of [[0.7, 0.24, 0.17], [0.92, 0.1, 0.1], [-0.72, 0.16, 0.13]]) p.blobby(r, { at: [x, 0.46, z], scale: [1.2, 0.8, 1], color: 0x4a4650, grad: 0x7a7480, mat: "matte", detail: 1 });
+  p.blobby(0.44, { at: [0, 0.46, -0.16], scale: [1.2, 0.5, 0.9], color: 0x24482c, grad: 0x5a8a3c, mat: "matte", detail: 2 });
+  p.tube([[0, 0.5, -0.15], [0.16, 0.8, -0.1], [-0.12, 1.1, -0.18], [0.12, 1.4, -0.14], [0.02, 1.72, -0.16]], 0.105, { color: 0x4a2c1c, mat: "matte", seg: 9, steps: 26 }); for (const [a, r] of [[0.2, 0.26], [2.2, 0.24], [4.1, 0.28]]) p.tube([[0, 0.62, -0.15], [Math.cos(a) * r * 0.6, 0.55, -0.15 + Math.sin(a) * r * 0.6], [Math.cos(a) * r * 1.3, 0.46, -0.15 + Math.sin(a) * r * 1.3]], 0.05, { color: 0x4a2c1c, mat: "matte", seg: 6, steps: 8 });
+  const cloud = (x, y, z, r) => { p.tube([[0, y - 0.2, -0.15], [x * 0.5, y - 0.12, z * 0.5 - 0.08], [x, y - 0.06, z]], 0.04, { color: 0x4a2c1c, mat: "matte", seg: 6, steps: 8 }); for (let i = 0; i < 7; i += 1) { const a = (i / 6) * 6.28; const k = i === 6 ? 0 : 1; p.blobby(r * (k ? 0.5 : 0.66), { at: [x + Math.cos(a) * r * 0.62 * k, y + (k ? 0 : r * 0.24), z + Math.sin(a) * r * 0.5 * k], scale: [1, 0.62, 1], color: 0x8a2a50, grad: i % 2 ? 0xffb0c8 : 0xf27aa0, mat: "leaf", detail: 2 }); } };
+  cloud(0.72, 1.32, 0.02, 0.36); cloud(-0.72, 1.12, -0.06, 0.38); cloud(0.36, 1.68, -0.3, 0.3); cloud(-0.3, 1.62, 0.06, 0.32); cloud(0.02, 1.96, -0.16, 0.36);
+  for (let i = 0; i < 22; i += 1) p.box(0.05, 0.004, 0.035, { at: [(p.rand() - 0.5) * (w - 0.5), 0.368, (p.rand() - 0.5) * (d - 0.5)], rot: [0, p.rand() * 6, 0], color: 0xffb8cc, mat: "satin", bevel: 0 });
+  // Floating candles drift a little; the reflection does the rest.
+  [[-1.2, 0.8], [-0.7, 0.98], [1.2, 0.86], [1.32, -0.7], [-1.3, -0.6]].forEach(([x, z], i) => p.move({ at: [x, 0.37, z] }, (m) => { m.cyl(0.09, 0.06, 0.04, { at: [0, 0.02, 0], color: 0xf4e0d0, mat: "satin", seg: 14 }); m.sphere(0.028, { at: [0, 0.075, 0], scale: [0.7, 1.5, 0.7], color: 0xffd08a, mat: "glow", boost: 2, seg: 8 }); m.halo({ at: [0, 0.09, 0], color: 0xffb05a, size: 0.8, alpha: 0.4, flicker: 0.25 }); }, (o, t) => { o.position.x = Math.sin(t * 0.3 + i * 2) * 0.09; o.position.z = Math.cos(t * 0.23 + i) * 0.07; }));
+  p.light({ at: [0.2, 2.9, 1], color: 0xffd2c0, intensity: 8, distance: 6, halo: 0 });
+}, { solid: [3.4, 2.6] });
+
+/** Rain of cut crystal hung in a slow spiral. `r` wide, lowest drop at `y`. */
+define("csCrystalRain", (p, { r = 1.6, y = 3.4, n = 26, c = 0xffe4c0 }) => {
+  p.grounding = 0; p.shadow = false; p.torus(r, 0.03, { at: [0, y + 2.1, 0], rot: [Math.PI / 2, 0, 0], color: PAL.gold, mat: "metal", seg: 48 }); p.torus(r * 0.55, 0.025, { at: [0, y + 2.1, 0], rot: [Math.PI / 2, 0, 0], color: PAL.gold, mat: "metal", seg: 36 });
+  for (let i = 0; i < n; i += 1) {
+    const u = i / n; const a = u * 6.2832 * 3; const k = r * (0.25 + 0.75 * u); const low = y + (1 - u) * 0.2 + u * 1.1 + ((i * 7) % 5) * 0.05; const x = Math.cos(a) * k; const z = Math.sin(a) * k;
+    p.post(0.004, y + 2.1 - low, { at: [x, low, z], color: 0xe8dcc8, mat: "metal", seg: 3 });
+    for (let j = 0; j < 4; j += 1) p.sphere(j ? 0.032 : 0.055, { at: [x, low + j * 0.17, z], scale: [0.75, j ? 1 : 1.6, 0.75], color: j ? 0xf4f0ff : c, mat: j % 2 ? "glass" : "glow", boost: j ? 0.9 : 1.35, seg: j ? 5 : 6 });
+  }
+  p.halo({ at: [0, y + 0.7, 0], color: c, size: r * 2, alpha: 0.14 });
+});
+
+/** Museum plinth and glass, spotlit: the only B4 the machine ever let go. */
+define("csRelic", (p) => {
+  p.block(0.84, 0.14, 0.84, { color: 0x15101a, mat: "lacquer", bevel: 0.03 }); p.block(0.66, 0.9, 0.66, { at: [0, 0.12, 0], color: 0x1c1620, mat: "lacquer", bevel: 0.03 }); p.box(0.76, 0.07, 0.76, { at: [0, 1.04, 0], color: PAL.gold, mat: "metal", bevel: 0.02 });
+  p.box(0.44, 0.08, 0.44, { at: [0, 1.11, 0], color: 0x6b1430, mat: "fabric", bevel: 0.03 }); p.group({ at: [0, 1.15, 0], rot: [-0.12, 0.2, 0] }, () => b4Bag(p, 1.05)); p.box(0.62, 0.62, 0.62, { at: [0, 1.4, 0], color: 0xdcf4f8, mat: "glass", bevel: 0 });
+  p.mirror((s) => { for (const z of [-0.31, 0.31]) p.box(0.022, 0.64, 0.022, { at: [s * 0.31, 1.4, z], color: PAL.gold, mat: "metal", bevel: 0 }); }); p.box(0.68, 0.04, 0.68, { at: [0, 1.73, 0], color: 0x5a3c18, mat: "matte", bevel: 0.015 }); p.sphere(0.03, { at: [0, 1.68, 0], color: 0xfff2d8, mat: "glow", boost: 2, seg: 8 });
+  p.picture(0.5, 0.26, { key: "cs-relic", at: [0, 0.68, 0.335], res: 160, lit: true, finish: { roughness: 0.3, metalness: 0.3 }, draw: (ctx, w, h) => { wash(ctx, w, h, ["#e8c070", "#b8863a"]); letter(ctx, "B4", w / 2, h * 0.28, h * 0.34, { color: "#24140a" }); letter(ctx, "circa 1999, unopened", w / 2, h * 0.58, h * 0.15, { color: "#24140a", max: w * 0.9 }); letter(ctx, "On loan. Do not tell Joe.", w / 2, h * 0.8, h * 0.15, { color: "#24140a", max: w * 0.9 }); } });
+  p.halo({ at: [0, 1.4, 0.2], color: 0xffe0b0, size: 1.7, alpha: 0.3 });
+}, { solid: [0.9, 0.9] });
+
+/** Pyramid of coupes, poured from the top and never quite full. */
+define("csChampagne", (p) => {
+  p.lathe([[0.001, 0], [0.5, 0], [0.48, 0.05], [0.12, 0.12], [0.1, 0.7], [0.62, 0.8], [0.62, 0.86], [0.001, 0.86]], { color: 0x15101a, mat: "lacquer", seg: 32 }); p.torus(0.62, 0.02, { at: [0, 0.83, 0], rot: [Math.PI / 2, 0, 0], color: PAL.gold, mat: "metal", seg: 36 });
+  [[7, 0.42], [6, 0.24], [3, 0.1], [1, 0]].forEach(([n, r], tier) => { for (let i = 0; i < n; i += 1) { const a = (i / n) * 6.28 + tier * 0.4; const at = [Math.cos(a) * r, 0.86 + tier * 0.2, Math.sin(a) * r]; p.lathe([[0.05, 0], [0.012, 0.015], [0.01, 0.1], [0.06, 0.14], [0.085, 0.19]], { at, color: 0xf0f4ff, mat: "glass", seg: 12 }); p.cyl(0.07, 0.04, 0.035, { at: [at[0], at[1] + 0.16, at[2]], color: 0xffd98a, mat: "glow", boost: 0.8, seg: 10 }); } });
+  p.halo({ at: [0, 1.3, 0.2], color: 0xffe0a0, size: 1.5, alpha: 0.3 });
+}, { solid: [1.2, 1.2] });
+
+// ── Foundation Room ──
+
+/** Low cloud of lanterns over a lounge: silk drums and pierced brass globes at every height. */
+define("csLanternCloud", (p, { w = 4, d = 2.6, y = 3.3, n = 11, tones = [0xff7a3a, 0xffa84a, 0xd8405a] }) => {
+  p.grounding = 0; p.shadow = false;
+  for (let i = 0; i < n; i += 1) {
+    const at = [(((i * 0.618) % 1) - 0.5) * w, y + ((i * 3) % 5) * 0.2, ((i + 0.5) / n - 0.5) * d]; const c = tones[i % tones.length];
+    if (i % 3) silkLantern(p, at, { r: 0.13 + (i % 4) * 0.03, h: 0.24 + (i % 4) * 0.05, c, cord: 1.8 });
+    else p.group({ at }, () => {
+      p.sphere(0.13, { color: 0xffc070, mat: "glow", boost: 1.15, seg: 10 }); for (let k = 0; k < 6; k += 1) p.torus(0.17, 0.012, { rot: [0, (k / 6) * Math.PI, 0], color: PAL.goldDeep, mat: "metal", seg: 18, tubeSeg: 4 }); for (const h of [-0.08, 0.08]) p.torus(0.152, 0.012, { at: [0, h, 0], rot: [Math.PI / 2, 0, 0], color: PAL.goldDeep, mat: "metal", seg: 18, tubeSeg: 4 });
+      p.lathe([[0.07, 0.15], [0.03, 0.24], [0.012, 0.3]], { color: PAL.gold, mat: "metal", seg: 10 }); p.post(0.006, 1.8, { at: [0, 0.28, 0], color: PAL.goldDeep, mat: "metal", seg: 4 }); p.cone(0.03, 0.12, { at: [0, -0.23, 0], rot: [Math.PI, 0, 0], color: PAL.gold, mat: "metal", seg: 8 });
+    });
+    if (i % 2) p.halo({ at, color: c, size: 1.4, alpha: 0.3 });
+  }
+  p.light({ at: [0, y - 0.4, 0.3], color: 0xff9a50, intensity: 5, distance: 5.5, halo: 0 });
+});
+
+/** Carved frame hung with strips of silk that breathe a little. */
+define("csSilkScreen", (p, { w = 3, h = 2.1, c = 0x9a2440, c2 = 0xe0963c }) => {
+  const wood = { color: 0x3a1a10, mat: "gloss" };
+  p.mirror((s) => { p.block(0.12, h, 0.14, { at: [s * (w / 2), 0, 0], ...wood, bevel: 0.03 }); p.block(0.26, 0.1, 0.5, { at: [s * (w / 2), 0, 0], ...wood, bevel: 0.03 }); p.lathe([[0.001, 0], [0.07, 0.02], [0.09, 0.09], [0.03, 0.14], [0.05, 0.2], [0.001, 0.28]], { at: [s * (w / 2), h, 0], color: PAL.gold, mat: "metal", seg: 12 }); });
+  p.box(w + 0.3, 0.12, 0.16, { at: [0, h - 0.04, 0], ...wood, bevel: 0.03 }); for (let i = 0; i < 9; i += 1) p.torus(0.075, 0.014, { at: [-w / 2 + ((i + 0.5) / 9) * w, h - 0.2, 0], color: PAL.goldDeep, mat: "metal", seg: 14, tubeSeg: 5 });
+  const n = Math.round(w / 0.34);
+  for (let g = 0; g < 2; g += 1) p.move({ at: [0, h - 0.1, 0] }, (m) => { for (let i = g; i < n; i += 2) { const x = -w / 2 + ((i + 0.5) / n) * w; for (let k = 0; k < 3; k += 1) m.tube([[x + (k - 1) * 0.09, 0, k % 2 ? 0.05 : 0], [x + (k - 1) * 0.1, -0.8, k % 2 ? 0.07 : 0.02], [x + (k - 1) * 0.11, -h + 0.2, k % 2 ? 0.05 : 0]], 0.062, { color: g ? c2 : c, mat: "satin", seg: 6, steps: 6 }); } }, (o, t) => { o.rotation.x = Math.sin(t * 0.8 + g * 2) * 0.025; o.rotation.z = Math.sin(t * 0.5 + g) * 0.008; });
+}, { solid: [3, 0.5] });
+
+/** Bronze censer on three legs; smoke climbs from it in slow curls. */
+define("csCenser", (p, { s = 1 }) => p.group({ scale: s }, () => {
+  p.block(0.62, 0.1, 0.62, { color: 0x2a140c, mat: "gloss", bevel: 0.02 }); p.radial(3, 0.2, () => p.tube([[0, 0.1, 0.06], [0, 0.26, 0.1], [0, 0.42, 0.02]], 0.035, { color: PAL.goldDeep, mat: "metal", seg: 6, steps: 8 }));
+  p.lathe([[0.001, 0.36], [0.2, 0.38], [0.3, 0.52], [0.28, 0.66], [0.22, 0.7], [0.26, 0.74], [0.24, 0.8], [0.12, 0.92], [0.05, 0.98], [0.07, 1.04], [0.001, 1.1]], { color: 0x9a6428, mat: "metal", seg: 24 }); p.mirror((k) => p.torus(0.1, 0.022, { at: [k * 0.32, 0.6, 0], color: PAL.gold, mat: "metal", seg: 14 })); p.radial(6, 0.2, () => p.sphere(0.03, { at: [0, 0.84, 0], color: 0xff7a2a, mat: "glow", boost: 1.8, seg: 6 }));
+  for (let i = 0; i < 6; i += 1) p.move({ at: [0, 1.05, 0] }, (m) => m.halo({ color: 0xd8c0d0, size: 0.75, alpha: 0.2 }), (o, t) => { const u = (t * 0.1 + i / 6) % 1; o.position.set(Math.sin(u * 7 + i) * 0.2 * u, u * 2.1, Math.cos(u * 5) * 0.1 * u); });
+  p.halo({ at: [0, 0.85, 0.2], color: 0xff8a3a, size: 1.1, alpha: 0.3, flicker: 0.2 });
+}), { solid: [0.7, 0.7] });
+
+/** Three prayer wheels in a carved frame, turned by whoever is behind. */
+define("csPrayerWheels", (p, { n = 3 }) => {
+  const W = n * 0.56 + 0.2; p.block(W + 0.2, 0.14, 0.62, { color: 0x3a1c10, mat: "gloss", bevel: 0.03 });
+  p.mirror((s) => { p.block(0.13, 1.6, 0.2, { at: [s * (W / 2), 0.12, 0], color: 0x6a2418, mat: "gloss", bevel: 0.03 }); p.sphere(0.08, { at: [s * (W / 2), 1.86, 0], color: PAL.gold, mat: "metal", seg: 12 }); }); p.box(W + 0.5, 0.12, 0.34, { at: [0, 1.7, 0], color: 0x6a2418, mat: "gloss", bevel: 0.03 }); p.extrude([[-W / 2 - 0.4, 0], [W / 2 + 0.4, 0], [W / 2 + 0.1, 0.2], [-W / 2 - 0.1, 0.2]], 0.5, { at: [0, 1.75, 0], color: 0x2a5a4a, mat: "gloss", bevel: 0.02 });
+  for (let i = 0; i < n; i += 1) p.move({ at: [(i - (n - 1) / 2) * 0.56, 0.9, 0] }, (m) => {
+    m.cyl(0.21, 0.21, 0.72, { color: 0xa8702a, mat: "metal", seg: 24 }); for (const y of [-0.36, -0.12, 0.12, 0.36]) m.torus(0.215, 0.022, { at: [0, y, 0], rot: [Math.PI / 2, 0, 0], color: PAL.goldLight, mat: "metal", seg: 24, tubeSeg: 5 });
+    m.radial(8, 0.212, (k) => { m.box(0.07, 0.13, 0.02, { at: [0, 0.24, 0], color: k % 2 ? 0xb3263e : 0x1f6a70, mat: "gloss", bevel: 0.005 }); m.box(0.07, 0.13, 0.02, { at: [0, -0.24, 0], color: k % 2 ? 0x1f6a70 : 0xb3263e, mat: "gloss", bevel: 0.005 }); m.box(0.03, 0.14, 0.025, { color: PAL.goldLight, mat: "metal", bevel: 0 }); }); m.post(0.03, 0.5, { at: [0, -0.7, 0], color: 0x3a1c10, mat: "gloss", seg: 6 });
+  }, (o, t) => { o.rotation.y = t * (0.5 + i * 0.22); });
+  p.halo({ at: [0, 1, 0.5], color: 0xffb05a, size: 2, alpha: 0.18 });
+}, { solid: [2.1, 0.7] });
+
+/** Bare gilded tree hung with paper wishes, most of them numbers. */
+define("csWishTree", (p) => {
+  p.cyl(0.5, 0.42, 0.42, { at: [0, 0.21, 0], color: 0x2a1420, mat: "lacquer", seg: 28 }); p.torus(0.5, 0.03, { at: [0, 0.41, 0], rot: [Math.PI / 2, 0, 0], color: PAL.gold, mat: "metal", seg: 32 }); p.cyl(0.46, 0.46, 0.02, { at: [0, 0.41, 0], color: 0x24482c, mat: "matte", seg: 24 });
+  p.tube([[0, 0.4, 0], [0.08, 0.9, 0.02], [-0.04, 1.4, 0]], 0.085, { color: PAL.goldDeep, mat: "metal", seg: 8 });
+  for (let i = 0; i < 9; i += 1) { const a = (i / 9) * 6.28; const r = 0.55 + (i % 3) * 0.14; const y = 1.6 + ((i * 4) % 5) * 0.13; p.tube([[0, 1.1 + (i % 3) * 0.12, 0], [Math.cos(a) * r * 0.5, 1.45 + (i % 2) * 0.1, Math.sin(a) * r * 0.5], [Math.cos(a) * r, y, Math.sin(a) * r]], 0.026, { color: PAL.gold, mat: "metal", seg: 5, steps: 8 }); p.sphere(0.035, { at: [Math.cos(a) * r, y, Math.sin(a) * r], color: 0xffd08a, mat: "glow", boost: 1.6, seg: 7 }); }
+  for (let g = 0; g < 3; g += 1) p.move({}, (m) => { for (let i = g; i < 27; i += 3) { const a = (i / 27) * 6.28; const r = 0.3 + ((i * 5) % 7) * 0.06; const y = 1.32 + ((i * 3) % 5) * 0.07; m.box(0.07, 0.24, 0.004, { at: [Math.cos(a) * r, y, Math.sin(a) * r], rot: [0, i, 0], color: [0xd8344a, 0xf4ead4, 0xffc24a, 0x2fa6a0][i % 4], mat: "satin", bevel: 0 }); } }, (o, t) => { o.rotation.set(Math.sin(t * 0.9 + g * 2) * 0.03, Math.sin(t * 0.5 + g) * 0.05, 0); });
+  p.halo({ at: [0, 1.6, 0.3], color: 0xffb870, size: 2.2, alpha: 0.22 });
+}, { solid: [1, 1] });
+
+// ── Back of house ──
+
+/** Garment conveyor: a motor, a loop of rail, and every uniform in the building going round. */
+define("csConveyor", (p, { a = 3.4, r = 0.42, n = 18 }) => {
+  p.grounding = 0.4; const Y = 2.02; const track = loop(a, r, Y);
+  p.tube(track, 0.035, { closed: true, color: PAL.steel, mat: "brushed", steps: 90, seg: 6 }); p.tube(track.map(([x, y, z]) => [x, y + 0.12, z]), 0.018, { closed: true, color: PAL.goldDeep, mat: "metal", steps: 90, seg: 5 });
+  for (const x of [-a, 0, a]) { p.block(0.1, Y + 0.1, 0.1, { at: [x, 0, 0], color: 0xd9a13a, mat: "satin", bevel: 0.015 }); p.box(0.08, 0.06, r * 2 + 0.1, { at: [x, Y + 0.06, 0], color: 0xd9a13a, mat: "satin", bevel: 0.01 }); p.block(0.34, 0.05, 0.6, { at: [x, 0, 0], color: 0x2a2830, mat: "satin", bevel: 0.01 }); }
+  p.box(0.5, 0.42, 0.44, { at: [a + 0.1, Y + 0.38, 0], color: 0x2f6f6a, mat: "satin", bevel: 0.04 }); p.cyl(0.13, 0.13, 0.05, { at: [a + 0.1, Y + 0.38, 0.24], rot: [Math.PI / 2, 0, 0], color: PAL.steel, mat: "brushed", seg: 16 });
+  const wear = [[0x14121c, 0xf4f0ea], [0x7a1428, 0xe2ac4a], [0xf4f0ea, 0xd8d0c4], [0xff6ab0, 0xffd0e4], [0x1f6a70, 0xf4ead4], [0x3a4a7a, 0xffc24a]];
+  for (let i = 0; i < n; i += 1) p.move({}, (m) => {
+    const [c, c2] = wear[i % 6]; const dress = i % 6 === 3; m.torus(0.035, 0.007, { at: [0, -0.03, 0], color: PAL.chrome, mat: "metal", seg: 10, tubeSeg: 4 }); m.tube([[0, -0.06, -0.17], [0, -0.02, 0], [0, -0.06, 0.17]], 0.012, { color: PAL.chrome, mat: "metal", seg: 4, steps: 8 });
+    m.extrude(dress ? [[-0.15, 0], [0.15, 0], [0.11, -0.3], [0.27, -1.02], [-0.27, -1.02], [-0.11, -0.3]] : [[-0.2, -0.02], [-0.07, 0.03], [0.07, 0.03], [0.2, -0.02], [0.27, -0.44], [0.18, -0.46], [0.19, -0.72], [-0.19, -0.72], [-0.18, -0.46], [-0.27, -0.44]], 0.09, { at: [0, -0.09, 0], rot: [0, Math.PI / 2, 0], color: c, mat: dress ? "gloss" : "fabric", bevel: 0.02 });
+    m.box(0.13, 0.36, 0.05, { at: [0, -0.28, 0], color: c2, mat: "fabric", bevel: 0.01 });
+  }, (o, t) => { const u = t / 70 + i / n; const L = 4 * a + 2 * Math.PI * r; let d = (u % 1) * L; let x; let z; let turn = 0; if (d < 2 * a) { x = -a + d; z = r; } else if ((d -= 2 * a) < Math.PI * r) { turn = d / r; x = a + Math.sin(turn) * r; z = Math.cos(turn) * r; } else if ((d -= Math.PI * r) < 2 * a) { x = a - d; z = -r; turn = Math.PI; } else { turn = Math.PI + (d - 2 * a) / r; x = -a + Math.sin(turn) * r; z = Math.cos(turn) * r; } o.position.set(x, Y, z); o.rotation.set(Math.sin(t * 1.7 + i) * 0.05, turn, 0); });
+}, { solid: [7.8, 1.1] });
+
+/** Fluorescent batten and the light under it. `bad` is the one everybody has reported. */
+define("csBatten", (p, { len = 2, y = 3.75, bad = false }) => {
+  p.grounding = 0; p.shadow = false; const c = 0xe4f4ff; p.box(len, 0.08, 0.26, { at: [0, y + 0.06, 0], color: 0xc8ccd2, mat: "satin", bevel: 0.02 }); p.mirror((s) => p.post(0.008, 1.6, { at: [s * len * 0.4, y + 0.1, 0], color: PAL.steel, mat: "metal", seg: 4 }));
+  p.move({}, (m) => { for (const z of [-0.07, 0.07]) m.cyl(0.026, 0.026, len - 0.1, { at: [0, y - 0.01, z], rot: [0, 0, Math.PI / 2], color: c, mat: "glow", boost: 1.9, seg: 8 }); m.halo({ at: [0, y - 0.1, 0], color: c, size: len * 1.1, alpha: 0.26 }); m.beam({ at: [0, y, 0], r0: 0.3, r1: 1.5, h: y, color: 0xcfe6f4, alpha: 0.05 }); }, (o, t) => { o.visible = !bad || (Math.sin(t * 31) + Math.sin(t * 13.7) > -0.5 && t % 5.3 > 0.7); });
+});
+
+/** Pipework along a wall, `len` on X, with valves, gauges and a joint that leaks steam. */
+define("csPipes", (p, { len = 6, y = 2.7, leak = true }) => {
+  p.grounding = 0; const runs = [[0, 0.09, 0xb8683a, "metal"], [0.24, 0.06, 0x3f8a6a, "satin"], [0.42, 0.045, 0xd8a03a, "satin"], [-0.22, 0.05, 0xc2ccd2, "brushed"]];
+  runs.forEach(([dy, r, c, mat], i) => { p.cyl(r, r, len, { at: [0, y + dy, 0.18 + (i % 2) * 0.05], rot: [0, 0, Math.PI / 2], color: c, mat, seg: 12 }); for (let x = -len / 2 + 0.8 + i * 0.3; x < len / 2; x += 1.9) p.cyl(r + 0.022, r + 0.022, 0.09, { at: [x, y + dy, 0.18 + (i % 2) * 0.05], rot: [0, 0, Math.PI / 2], color: c, mat, seg: 12 }); });
+  for (let x = -len / 2 + 0.4; x < len / 2; x += 1.6) p.box(0.05, 0.86, 0.06, { at: [x, y + 0.1, 0.06], color: 0x4a4852, mat: "brushed", bevel: 0.01 });
+  const x = len * 0.22; p.torus(0.12, 0.02, { at: [x, y, 0.38], color: 0xc22a3e, mat: "gloss", seg: 20 }); for (let i = 0; i < 3; i += 1) p.box(0.22, 0.02, 0.02, { at: [x, y, 0.38], rot: [0, 0, i * 1.05], color: 0xc22a3e, mat: "gloss", bevel: 0 }); p.cyl(0.02, 0.02, 0.16, { at: [x, y, 0.3], rot: [Math.PI / 2, 0, 0], color: PAL.steel, mat: "metal", seg: 6 });
+  p.cyl(0.1, 0.1, 0.05, { at: [-len * 0.2, y + 0.02, 0.32], rot: [Math.PI / 2, 0, 0], color: 0xf4f0ea, mat: "satin", seg: 18 }); p.torus(0.1, 0.014, { at: [-len * 0.2, y + 0.02, 0.35], color: PAL.goldDeep, mat: "metal", seg: 20 }); p.box(0.012, 0.08, 0.01, { at: [-len * 0.2 + 0.02, y + 0.04, 0.352], rot: [0, 0, -0.9], color: 0xc22a3e, bevel: 0 });
+  if (leak) for (let i = 0; i < 5; i += 1) p.move({ at: [x + 0.4, y - 0.05, 0.25] }, (m) => m.halo({ color: 0xdfeaf0, size: 0.6, alpha: 0.26 }), (o, t) => { const u = (t * 0.55 + i / 5) % 1; o.position.set(u * 0.35, u * 0.5 - 0.25 * u * (1 - u), u * 0.7); });
+});
+
+/** Floor robot on its one route, with a playing card stuck to it. Its name is on the lid. */
+define("csFloorBot", (p, { run = 5 }) => {
+  p.grounding = 0; p.move({}, (m) => {
+    m.cyl(0.29, 0.32, 0.16, { at: [0, 0.12, 0], color: 0x3a4a5e, mat: "gloss", seg: 28 }); m.cyl(0.27, 0.29, 0.04, { at: [0, 0.22, 0], color: 0xe8ecf0, mat: "satin", seg: 28 }); m.torus(0.31, 0.02, { at: [0, 0.1, 0], rot: [Math.PI / 2, 0, 0], color: 0x18161e, mat: "satin", seg: 28 }); m.picture(0.3, 0.12, { key: "cs-bot", at: [0, 0.243, 0.08], rot: [-Math.PI / 2, 0, 0], res: 96, lit: true, transparent: true, draw: (ctx, w, h) => letter(ctx, "DEREK", w / 2, h * 0.55, h * 0.8, { font: FONT_UI, weight: 800, color: "#24303c", max: w * 0.95 }) });
+    m.box(0.13, 0.008, 0.18, { at: [0.08, 0.245, -0.12], rot: [0, 0.5, 0], color: 0xfffaf0, mat: "satin", bevel: 0 }); m.box(0.04, 0.01, 0.05, { at: [0.08, 0.246, -0.12], rot: [0, 1.28, 0], color: 0xc8203a, bevel: 0 }); m.sphere(0.03, { at: [0, 0.25, -0.2], color: 0x4affa0, mat: "glow", boost: 1.8, seg: 8 }); m.halo({ at: [0, 0.25, -0.2], color: 0x4affa0, size: 0.6, alpha: 0.4, flicker: 0.4 }); m.mirror((s) => m.sphere(0.028, { at: [s * 0.1, 0.13, 0.31], color: 0xfff4d0, mat: "glow", boost: 1.8, seg: 8 }));
+  }, (o, t) => { const u = (t * 0.55) % (run * 2 + 3); const out = u < run; const back = u - run - 1.5; o.position.x = out ? u - run / 2 : back < 0 ? run / 2 : Math.max(-run / 2, run / 2 - back); o.rotation.y = out ? Math.PI / 2 : back < 0 ? Math.PI / 2 + ((back + 1.5) / 1.5) * Math.PI : back < run ? -Math.PI / 2 : -Math.PI / 2 + ((back - run) / 1.5) * Math.PI; });
+});
+
+/** Shelf of retired costume heads and lost property, all facing the break table. */
+define("csMascots", (p) => {
+  p.mirror((s) => p.block(0.07, 2, 0.56, { at: [s * 1.2, 0, 0], color: 0x4a5a6a, mat: "satin", bevel: 0.01 })); for (const y of [0.18, 0.92, 1.66]) p.box(2.44, 0.05, 0.6, { at: [0, y, 0], color: 0x6a7a8a, mat: "satin", bevel: 0.012 });
+  // Shark.
+  p.group({ at: [-0.66, 1.28, 0.04] }, () => { p.sphere(0.34, { scale: [1, 0.86, 1.05], color: 0x6a8aa0, mat: "fabric", seg: 18 }); p.cone(0.13, 0.3, { at: [0, 0.34, -0.06], rot: [-0.4, 0, 0], color: 0x6a8aa0, mat: "fabric", seg: 10 }); p.sphere(0.26, { at: [0, -0.12, 0.14], scale: [1, 0.6, 0.9], color: 0xe8ecf0, mat: "fabric", seg: 14 }); p.box(0.36, 0.05, 0.05, { at: [0, -0.08, 0.33], color: 0x7a1c30, bevel: 0.02 }); for (let i = 0; i < 6; i += 1) p.cone(0.028, 0.07, { at: [-0.14 + i * 0.056, -0.1, 0.36], rot: [Math.PI, 0, 0], color: 0xffffff, seg: 5 }); p.mirror((s) => { p.sphere(0.075, { at: [s * 0.18, 0.1, 0.27], color: 0xffffff, mat: "gloss", seg: 10 }); p.sphere(0.034, { at: [s * 0.19, 0.1, 0.335], color: 0x100c14, mat: "gloss", seg: 8 }); }); });
+  // Lucky seven, who never got over it.
+  p.group({ at: [0.14, 1.26, 0.02], rot: [0, 0.2, 0] }, () => { p.sphere(0.32, { color: 0xf0b83a, mat: "fabric", seg: 18 }); p.picture(0.34, 0.34, { key: "cs-seven", at: [0, 0.02, 0.33], res: 128, lit: true, transparent: true, draw: (ctx, w, h) => { letter(ctx, "7", w / 2, h * 0.56, h * 0.95, { font: FONT_UI, weight: 800, color: "#c22a3e" }); } }); p.mirror((s) => p.sphere(0.07, { at: [s * 0.12, 0.25, 0.22], color: 0xffffff, mat: "gloss", seg: 10 })); p.mirror((s) => p.sphere(0.03, { at: [s * 0.12, 0.24, 0.285], color: 0x100c14, mat: "gloss", seg: 8 })); });
+  // Pharaoh hat from an earlier theme.
+  p.group({ at: [0.78, 1.2, 0] }, () => { p.lathe([[0.3, -0.2], [0.33, 0.05], [0.22, 0.3], [0.001, 0.36]], { color: 0x2f5ea8, mat: "satin", seg: 20 }); for (let i = 0; i < 4; i += 1) p.torus(0.31 - i * 0.025, 0.022, { at: [0, -0.12 + i * 0.12, 0], rot: [Math.PI / 2, 0, 0], color: PAL.gold, mat: "metal", seg: 24 }); });
+  for (let i = 0; i < 6; i += 1) p.block(0.32, 0.26 + (i % 3) * 0.1, 0.4, { at: [-0.96 + i * 0.38, 0.2, 0], color: [0xb88a5a, 0x3a6a7a, 0xc8a070, 0x7a3a4a][i % 4], mat: "matte", bevel: 0.02 });
+  p.block(0.3, 0.4, 0.3, { at: [-0.9, 1.69, 0], color: 0xb88a5a, mat: "matte", bevel: 0.02 }); p.torus(0.17, 0.06, { at: [-0.3, 1.76, 0], rot: [Math.PI / 2, 0, 0], color: 0xff6ab0, mat: "gloss", seg: 20 }); p.sphere(0.2, { at: [0.3, 1.88, 0], color: 0xd8344a, mat: "gloss", seg: 16 }); p.sphere(0.201, { at: [0.3, 1.88, 0], scale: [0.4, 1, 1], color: 0xf4f0ea, mat: "gloss", seg: 16 });
+}, { solid: [2.5, 0.6] });
+
+/** What grew up in front of the vending machine: candles, coins and a running tally. */
+define("csShrine", (p) => {
+  p.block(0.9, 0.3, 0.42, { color: 0x9a6a3c, mat: "matte", bevel: 0.02 }); p.box(0.96, 0.03, 0.48, { at: [0, 0.31, 0], color: 0xf4ead4, mat: "fabric", bevel: 0.01 });
+  p.group({ at: [0, 0.33, -0.1], rot: [-0.2, 0, 0] }, () => { p.box(0.6, 0.46, 0.03, { at: [0, 0.23, 0], color: 0x5a3a20, mat: "gloss", bevel: 0.01 }); p.picture(0.54, 0.4, { key: "cs-tally", at: [0, 0.23, 0.02], res: 192, lit: true, draw: (ctx, w, h) => { ctx.fillStyle = "#1c2a24"; ctx.fillRect(0, 0, w, h); letter(ctx, "B4 WATCH", w / 2, h * 0.16, h * 0.17, { font: FONT_UI, weight: 800, color: "#f4f0e0" }); letter(ctx, "days without: 9,217", w / 2, h * 0.36, h * 0.12, { font: FONT_UI, weight: 700, color: "#ffd98a", max: w * 0.9 }); ctx.strokeStyle = "#f4f0e0"; ctx.lineWidth = 2.5; for (let i = 0; i < 24; i += 1) { const g = Math.floor(i / 5); const x = w * (0.1 + (g % 5) * 0.17); const y = h * 0.52; ctx.beginPath(); if (i % 5 === 4) { ctx.moveTo(x - 4, y + 22); ctx.lineTo(x + 22, y + 4); } else { ctx.moveTo(x + (i % 5) * 5, y); ctx.lineTo(x + (i % 5) * 5, y + 26); } ctx.stroke(); } letter(ctx, "we still believe", w / 2, h * 0.88, h * 0.13, { font: FONT_SCRIPT, color: "#ffb0c0" }); } }); });
+  for (let i = 0; i < 6; i += 1) { const x = -0.38 + i * 0.152; const h = 0.07 + (i % 3) * 0.045; p.cyl(0.032, 0.034, h, { at: [x, 0.33 + h / 2, 0.14 + (i % 2) * 0.05], color: i % 2 ? 0xf4ead4 : 0xd8344a, mat: "satin", seg: 10 }); p.sphere(0.018, { at: [x, 0.36 + h, 0.14 + (i % 2) * 0.05], scale: [0.7, 1.6, 0.7], color: 0xffd08a, mat: "glow", boost: 2, seg: 6 }); } for (let i = 0; i < 12; i += 1) p.cyl(0.024, 0.024, 0.008, { at: [-0.35 + p.rand() * 0.7, 0.335, 0.05 + p.rand() * 0.06], color: i % 3 ? PAL.steel : PAL.goldLight, mat: "metal", seg: 8 });
+  p.halo({ at: [0, 0.5, 0.2], color: 0xffb05a, size: 1.3, alpha: 0.35, flicker: 0.2 });
+}, { solid: [0.9, 0.4] });
+
+/** Crate in the lost-property loft: the dragon's missing segment, still lit, still dressed for work. */
+define("csLostSegment", (p) => {
+  const pine = { color: 0xb88a52, mat: "satin" };
+  for (const s of [-1, 1]) for (let i = 0; i < 3; i += 1) { p.box(1.2, 0.14, 0.05, { at: [0, 0.1 + i * 0.18, s * 0.42], ...pine, bevel: 0.015 }); p.box(0.05, 0.14, 0.84, { at: [s * 0.58, 0.1 + i * 0.18, 0], ...pine, bevel: 0.015 }); }
+  p.block(1.14, 0.3, 0.8, { at: [0, 0.02, 0], color: 0xe8cf8a, mat: "fabric", bevel: 0.08 });
+  p.group({ at: [0, 0.52, 0], rot: [0.1, 0.5, 0.12] }, () => {
+    p.lathe([[0.2, -0.27], [0.27, -0.16], [0.29, 0], [0.27, 0.16], [0.2, 0.27]], { rot: [Math.PI / 2, 0, 0], color: 0xff4a2c, mat: "glow", boost: 0.95, seg: 18 });
+    p.mirror((k) => p.torus(0.22, 0.03, { at: [0, 0, k * 0.27], color: PAL.goldLight, mat: "metal", seg: 20, tubeSeg: 5 })); p.extrude([[-0.2, 0], [0.18, 0], [-0.13, 0.3]], 0.03, { at: [0.015, 0.27, 0], rot: [0, Math.PI / 2, 0], color: 0xffd890, mat: "glow", boost: 0.8 });
+  });
+  p.picture(0.62, 0.26, { key: "cs-lost-tag", at: [0, 0.3, 0.455], res: 256, draw: (ctx, w, h) => { ctx.fillStyle = "#f6efdc"; ctx.fillRect(0, 0, w, h); ctx.strokeStyle = "#c22a3e"; ctx.lineWidth = 6; ctx.strokeRect(6, 6, w - 12, h - 12); letter(ctx, "UNCLAIMED", w / 2, h * 0.36, h * 0.3, { font: FONT_UI, weight: 800, color: "#c22a3e" }); letter(ctx, "warm to the touch", w / 2, h * 0.7, h * 0.18, { font: FONT_UI, weight: 600, color: "#2a2028" }); } });
+  p.halo({ at: [0, 0.7, 0], color: 0xff8a4a, size: 2.2, alpha: 0.34 });
 });

@@ -5,9 +5,11 @@ Covers the title-screen disclaimer and source link, the HUD clock vs. the
 world phase, the guest card wardrobe (looks only, guest type locked), the
 leave-the-walk confirmation, a set at the House of Blues, a fare in Strip
 Drive, easter eggs saving immediately, doors on the autosave frame,
-conversations over waiting notices, daylight outdoors, and the guest-type perks (High
-Roller salon floor, Convention Goer buy-in bonus, none for terminal-only
-sessions). Runs without WebGL, on the flat view; `--webgl` uses the 3D view.
+conversations over waiting notices, daylight outdoors, room title cards,
+overheard small talk, photo mode, and the guest-type perks (High Roller salon
+floor, Convention Goer buy-in bonus, none for terminal-only sessions). Runs
+without WebGL, on the flat view, except photo mode, which needs the 3D view;
+`--webgl` uses the 3D view throughout.
 
 Run with: python3 scripts/test-rpg-browser-regressions.py
 """
@@ -40,6 +42,120 @@ def wait_for_overworld(page):
     page.wait_for_function("window.__rpg && window.__rpg.scene && window.__rpg.scene.player",
                            timeout=30000)
     page.wait_for_timeout(500)
+
+
+def go_to(page, room, x, y):
+    """Step through a door without walking there, and clear any notice about it."""
+    page.evaluate("([room, x, y]) => __rpg.scene._transitionMap(room, x, y, '')", [room, x, y])
+    page.wait_for_function("room => __rpg.scene.currentMapId === room && __rpg.scene.canMove", arg=room, timeout=60000)
+
+
+def check_title_cards(page):
+    go_to(page, "spa", 15, 14)
+    page.wait_for_selector("#map-banner.room-card--first.is-in", timeout=5000)
+    card = page.inner_text("#map-banner")
+    assert "Bathhouse Spa" in card and "Hotel" in card and "of 33 places found" in card, card
+    assert page.locator(".room-card__flavour").count() == 1
+    # The hour turning, or the clock being read for the first time, does not cut it short.
+    page.evaluate("() => { __rpg.scene._lastPhaseId = 9; __rpg.scene._tickWorldCycle(); }")
+    page.wait_for_timeout(300)
+    assert page.locator("#map-banner.room-card--first.is-in").count() == 1
+    go_to(page, "registration_lobby", 15, 20)
+    go_to(page, "spa", 15, 14)
+    page.wait_for_selector("#map-banner.room-card--again.is-in", timeout=5000)
+    assert page.locator(".room-card__flavour").count() == 0
+    print("PASS a room gets its full title card on the first visit and a small one after")
+
+
+def check_chatter(page):
+    go_to(page, "main_resort", 15, 16)
+    page.evaluate("""() => {
+      __rpg.dialogue._dismissSystem?.();
+      // Two guests stand by the player, so there is always somebody to overhear.
+      const { scene } = __rpg;
+      const at = (id, dx) => scene.actors.set(id, { id, guest: true, look: {}, pose: 'idle', facing: 0, x: scene.player.x / 32 + dx, z: scene.player.y / 32 - 1 });
+      at('guest:test-a', -1.4); at('guest:test-b', 1.4);
+      scene.chatter.rand = () => 0;
+      scene.chatter.wait = 0;
+    }""")
+    page.wait_for_function("document.querySelectorAll('.bubble:not(.is-gone)').length === 2", timeout=30000)
+    pair = page.evaluate("""async () => {
+      const { ROOM_VOICES } = await import('./js/data/room-voices.js');
+      const said = [...document.querySelectorAll('.bubble:not(.is-gone)')].map((b) => b.textContent);
+      return [document.querySelector('.chatter').getAttribute('aria-hidden'),
+        ROOM_VOICES.main_resort.lines.some((l) => Array.isArray(l) && l.every((text) => said.includes(text)))];
+    }""")
+    assert pair == ["true", True], pair
+    page.keyboard.press("Escape")
+    page.wait_for_function("!document.querySelector('.bubble')", timeout=5000)
+    page.evaluate("__rpg.scene.chatter.wait = 0")
+    page.wait_for_timeout(800)
+    assert page.locator(".bubble").count() == 0
+    page.keyboard.press("Escape")
+    page.evaluate("['guest:test-a', 'guest:test-b'].forEach((id) => __rpg.scene.actors.delete(id))")
+    print("PASS two guests trade a line, out of the way of screen readers and the menu")
+
+
+def check_photo_mode(browser, base):
+    page = browser.new_page(viewport={"width": 960, "height": 600})
+    errors: list[str] = []
+    page.on("pageerror", lambda e: errors.append(str(e)))
+    page.goto(base + "?guest=1&archetype=high_roller&chips=6000&quality=low", wait_until="load")
+    wait_for_overworld(page)
+    go_to(page, "mandalay_beach", 15, 20)
+    page.evaluate("() => { __rpg.scene._greet = () => {}; __rpg.dialogue._dismissSystem?.(); }")
+    page.wait_for_function("!__rpg.scene._blocked()", timeout=10000)
+    state = """() => { const { scene } = __rpg; const { stage } = scene.view; const { tier } = stage;
+      return JSON.stringify([scene.player.x, scene.player.y, stage.look, stage.auto, tier, stage.renderer.toneMappingExposure, stage.renderer.getPixelRatio(), scene.view._spec.phase]); }"""
+    before = page.evaluate(state)
+    page.keyboard.press("c")
+    page.wait_for_selector("#photo-mode[open]", timeout=5000)
+    assert page.evaluate("getComputedStyle(document.getElementById('hud')).visibility") == "hidden"
+    assert page.evaluate("document.activeElement.textContent") == "Save picture"
+    assert page.locator("#photo-mode").get_attribute("aria-labelledby") == "photo-title"
+
+    # The arrows belong to the camera, and the guest stays put.
+    crowd = "JSON.stringify([...__rpg.scene.actors.values()].filter((a) => a.path).map((a) => [a.x, a.z]))"
+    walking = page.evaluate(crowd)
+    page.keyboard.down("ArrowRight")
+    page.wait_for_function("__rpg.scene.photo.shot.yaw > 0.15", timeout=20000)
+    page.keyboard.up("ArrowRight")
+    page.wait_for_function(f"{crowd} !== {walking!r}", timeout=20000)
+    page.keyboard.press("m")
+    page.keyboard.press("p")
+    assert page.locator(".menu-root").count() == 0 or not page.locator(".menu-root").is_visible()
+    page.evaluate("__rpg.scene.photo._nudge('yaw', 99)")
+    assert page.evaluate("__rpg.scene.photo.shot.yaw") == 1.2
+
+    page.get_by_role("button", name="Late night").click()
+    page.get_by_role("button", name="Noir").click()
+    page.get_by_label("Exposure").press("ArrowRight")
+    shot = page.evaluate("(({ phase, finish, exposure }) => [phase, finish, Math.round(exposure * 10)])(__rpg.scene.photo.shot)")
+    assert shot == [3, "noir", 1], shot
+    print("PASS photo mode hides the HUD, holds the guest still and steers from the keyboard")
+
+    with page.expect_download(timeout=60000) as saved:
+        page.keyboard.press("c")
+    assert saved.value.suggested_filename == "mandalay-bay-mandalay-beach-late-night.png", saved.value.suggested_filename
+    data = Path(saved.value.path()).read_bytes()
+    assert data[:8] == b"\x89PNG\r\n\x1a\n" and len(data) > 100_000, len(data)
+    page.get_by_role("button", name="Pixel").click()
+    assert page.evaluate("__rpg.scene.view.stage.look") == "pixel"
+    print("PASS photo mode saves a PNG named after the room and the hour")
+
+    page.keyboard.press("Escape")
+    page.wait_for_function("!document.getElementById('photo-mode')", timeout=5000)
+    after = page.evaluate(state)
+    assert after == before, f"{before} -> {after}"
+    assert page.evaluate("[document.activeElement.tagName, getComputedStyle(document.getElementById('hud')).visibility]") == ["CANVAS", "visible"]
+    page.keyboard.press("Escape")
+    page.locator(".menu-root button", has_text="Photo mode").click()
+    page.wait_for_selector("#photo-mode[open]", timeout=5000)
+    page.get_by_role("button", name="Leave photo mode").first.click()
+    page.wait_for_function("!__rpg.scene._blocked()", timeout=5000)
+    print("PASS leaving photo mode puts everything back, and the menu opens it too")
+    assert not errors, errors
+    page.close()
 
 
 def main() -> None:
@@ -258,6 +374,15 @@ def main() -> None:
         assert not page.evaluate("Boolean(__rpg.session.rpg.flags.played_blackjack)")
         print("PASS looking at the blackjack menu is not a hand played")
 
+        check_title_cards(page)
+        check_chatter(page)
+        if "--webgl" not in sys.argv:
+            page.keyboard.press("c")
+            page.wait_for_function("document.getElementById('dialogue-overlay').textContent.includes('Photo mode needs the 3D picture')", timeout=5000)
+            assert not page.evaluate("__rpg.scene.photo.active")
+            page.evaluate("__rpg.dialogue._dismissSystem?.()")
+            print("PASS photo mode explains itself on the floor plan")
+
         light = page.evaluate("""async () => {
           const { resolveTheme, lightAt } = await import('./js/world3d/themes.js');
           const { ROOMS } = await import('./js/world3d/rooms/index.js');
@@ -287,6 +412,11 @@ def main() -> None:
         print("PASS a terminal-only session's default archetype earns no perk")
         assert not errors, errors
         page.close()
+        browser.close()
+
+        # ── Photo mode: the 3D view, in software if need be ───────────────
+        browser = p.chromium.launch()
+        check_photo_mode(browser, base)
         browser.close()
     server.shutdown()
     print("\nAll RPG browser regressions passed.")

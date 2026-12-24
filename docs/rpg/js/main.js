@@ -15,7 +15,8 @@ import { BarOverlay } from "../../js/BarOverlay.js";
 import { PoolComplexOverlay } from "../../js/PoolComplexOverlay.js";
 import { BalconySmokeOverlay } from "../../js/BalconySmokeOverlay.js";
 import { QuestManager } from "./systems/QuestManager.js";
-import { MenuOverlay } from "./systems/MenuOverlay.js";
+import { WalkMenu } from "./systems/WalkMenu.js";
+import { RoomCard } from "./systems/RoomCard.js";
 import { loadEggRegistry, syncEggsFromFlags, discoverEgg, eggForFlag } from "./systems/EasterEggs.js";
 import { RPG_ITEMS, giveItem } from "./systems/Inventory.js";
 import { startGamepad } from "../../js/gamepad.js";
@@ -56,6 +57,7 @@ const hudRoot = document.getElementById("hud");
 const rewardsRoot = document.getElementById("rewards-phone");
 const dialogueRoot = document.getElementById("dialogue-overlay");
 const titleRoot = document.getElementById("title-overlay");
+const roomCard = new RoomCard(document.getElementById("map-banner"));
 
 const POOL_FLAG_ZONES = {
   pool_wave_pool: "wave_pool",
@@ -117,6 +119,7 @@ function drawHud() {
   const next = renderHud(hudRoot, saveAdapter, questManager, {
     onMap: () => openWalkMenu("map"),
     onMenu: () => openWalkMenu(),
+    onPhoto: () => overworld?.openPhoto(),
   });
   if (overworld) overworld.guideRoom = next;
 }
@@ -306,7 +309,7 @@ async function startOverworld(activeSession) {
     },
   });
 
-  menu = new MenuOverlay(document.getElementById("menu-overlay"), session, {
+  menu = new WalkMenu(document.getElementById("menu-overlay"), session, {
     saveAdapter,
     questManager,
     terminalHost,
@@ -318,6 +321,7 @@ async function startOverworld(activeSession) {
       overworld?.resumeFromMenu?.();
     },
     onTravel: (mapId) => overworld?.travelTo(mapId),
+    onPhoto: () => overworld?.openPhoto(),
     onTextSpeed: (speed) => dialogue.setTextSpeed?.(speed),
     onAppearanceChange: () => {
       overworld?.refreshPlayerAppearance?.();
@@ -367,7 +371,7 @@ async function startOverworld(activeSession) {
     touchPad,
     onOpenMenu: (page) => menu?.open(page),
     isMenuOpen: () => Boolean(menu?.isActive() || rewardsPhone?.isOpen() || modalOpen()),
-    onMapBanner: (label, phaseLabel) => showMapBanner(label, phaseLabel),
+    onMapBanner: (room) => roomCard.show(room),
     // The scene has already recorded the egg (and played its sfx) before
     // calling this; here we only save, redraw and re-derive the egg quest.
     onEgg: (id) => {
@@ -409,26 +413,6 @@ function mountTouchControls() {
   });
 }
 
-let mapBannerTimer = null;
-
-/** Room placard on every map transition. */
-function showMapBanner(label, phaseLabel) {
-  const root = document.getElementById("map-banner");
-  if (!root) return;
-  root.innerHTML = `<strong>${label}</strong>${phaseLabel ? `<span>${phaseLabel}</span>` : ""}`;
-  root.hidden = false;
-  root.classList.remove("map-banner--out");
-  // Restart the CSS animation on back-to-back transitions.
-  void root.offsetWidth;
-  root.classList.add("map-banner--in");
-  clearTimeout(mapBannerTimer);
-  mapBannerTimer = setTimeout(() => {
-    root.classList.remove("map-banner--in");
-    root.classList.add("map-banner--out");
-    mapBannerTimer = setTimeout(() => { root.hidden = true; }, 400);
-  }, 2200);
-}
-
 applySettings();
 audioManager.arm();
 audioManager.playRoom("strip_sidewalk");
@@ -437,6 +421,13 @@ startGamepad({
   isWalking: () => Boolean(overworld) && titleRoot.hidden && !overworld._blocked(),
   onWalk: (vector) => { if (overworld) overworld.padVector = vector; },
   onButton: (name) => {
+    if (overworld?.photo.active) {
+      // A, B and the d-pad work the controls; the right stick and triggers move the camera.
+      if (name === "x") overworld.photo.take();
+      else if (name === "y") overworld.photo.toggleControls();
+      else return false;
+      return true;
+    }
     if (!overworld || overworld._blocked()) return false;
     if (name === "a") overworld.touchInteract();
     else if (name === "start" || name === "b") menu?.open();

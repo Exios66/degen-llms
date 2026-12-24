@@ -1,6 +1,6 @@
 /** Pool wing: the beach and wave pool, cabanas, beach club, night rave and Shark Reef. */
 import { FONT_DISPLAY, FONT_SCRIPT, FONT_UI, PAL, css, defineProp, fbm, hash2 } from "../kit.js";
-import { CylinderGeometry, LatheGeometry, PlaneGeometry, RepeatWrapping, Shape, SphereGeometry, Vector2 } from "../../../vendor/three.bundle.js";
+import { BufferAttribute, CatmullRomCurve3, CylinderGeometry, LatheGeometry, PlaneGeometry, RepeatWrapping, Shape, SphereGeometry, Vector2, Vector3 } from "../../../vendor/three.bundle.js";
 
 const HALF = Math.PI / 2;
 const TAU = Math.PI * 2;
@@ -143,6 +143,84 @@ function scroll(obj, x, y) {
   });
 }
 
+/** Rounded mass of foliage: a lumpy ball, smooth enough to read as leaves rather than rock. */
+function crown(p, r, opts) {
+  const geo = new SphereGeometry(r, 15, 10); const pos = geo.attributes.position; const seed = Math.floor(p.rand() * 999);
+  for (let i = 0; i < pos.count; i += 1) { const x = pos.getX(i) / r; const y = pos.getY(i) / r; const z = pos.getZ(i) / r; const k = 0.6 + fbm(x * 2.5 + 7, y * 2.5 + z * 2.1 + 7, { octaves: 2, seed }) * 0.82; pos.setXYZ(i, x * r * k, y * r * k, z * r * k); }
+  geo.computeVertexNormals();
+  return p.add(geo, opts);
+}
+
+/** Between two joints: a sleeve, a leg, an arm. */
+function limb(p, pts, r, color, mat = "satin") {
+  p.tube(pts, r, { color, mat, steps: 7, seg: 8 });
+  p.sphere(r * 1.12, { at: pts[pts.length - 1], color, mat, seg: 8 });
+}
+
+/**
+ * A modelled person for places the crowd cannot go: on boards, slides, ropes and
+ * under water. Hips at the origin, facing +Z; `hands` and `feet` are where they end.
+ */
+function figure(p, { skin = 0xc98d62, c = 0x2fb6b4, hair = 0x2e1d16, hands = [[-0.5, 0.5, 0], [0.5, 0.5, 0]], feet = [[-0.12, -0.55, 0], [0.12, -0.55, 0]], lean = 0, suit = false }) {
+  p.group({ rot: [lean, 0, 0] }, () => {
+    p.lathe([[0.001, -0.08], [0.14, -0.07], [0.15, 0.02], [0.135, 0.14], [0.165, 0.32], [0.15, 0.42], [0.08, 0.48], [0.001, 0.49]], { color: suit ? c : skin, scale: [1.06, 1, 0.82], seg: 16 });
+    p.lathe([[0.001, -0.1], [0.152, -0.08], [0.163, 0.05]], { color: c, mat: "fabric", scale: [1.06, 1, 0.86], seg: 16 });
+    p.sphere(0.172, { at: [0, 0.66, 0], scale: [0.95, 1.04, 0.95], color: skin, seg: 16 }); p.sphere(0.182, { at: [0, 0.69, -0.015], rot: [-0.35, 0, 0], to: 1.6, color: hair, seg: 16 });
+    p.mirror((s) => p.sphere(0.024, { at: [s * 0.062, 0.67, 0.152], scale: [0.8, 1.2, 0.45], color: 0x17121a, mat: "gloss", seg: 7 }));
+    hands.forEach((h, i) => { const s = i ? 1 : -1; const a = [s * 0.19, 0.38, 0]; limb(p, [a, [(a[0] + h[0]) / 2 + s * 0.05, (a[1] + h[1]) / 2 - 0.06, (a[2] + h[2]) / 2], h], 0.046, suit ? c : skin); });
+  });
+  feet.forEach((q, i) => { const s = i ? 1 : -1; limb(p, [[s * 0.08, -0.04, 0], [(s * 0.08 + q[0]) / 2 + s * 0.04, q[1] / 2, q[2] / 2 + 0.1], q], 0.06, suit ? c : skin); });
+}
+
+/** Half-pipe swept along `pts`: water slides. Open side up, `span` radians either side of the bottom. */
+function trough(p, pts, { r = 0.5, wall = 0.05, span = 1.5, steps = 90, ...opts }) {
+  const curve = new CatmullRomCurve3(pts.map((v) => new Vector3(...v)));
+  const ring = []; const cut = 8;
+  for (let i = 0; i <= cut; i += 1) ring.push([span - (i / cut) * span * 2, r + wall]);
+  for (let i = 0; i <= cut; i += 1) ring.push([-span + (i / cut) * span * 2, r]);
+  ring.push(ring[0]);
+  const geo = new PlaneGeometry(1, 1, steps, ring.length - 1); const pos = geo.attributes.position;
+  const c = new Vector3(); const t = new Vector3(); const side = new Vector3(); const up = new Vector3();
+  for (let i = 0; i <= steps; i += 1) {
+    curve.getPoint(i / steps, c); curve.getTangent(i / steps, t);
+    side.set(-t.z, 0, t.x).normalize(); up.crossVectors(side, t);
+    ring.forEach(([a, q], k) => { const s = Math.sin(a) * q; const u = -Math.cos(a) * q; pos.setXYZ(k * (steps + 1) + i, c.x + side.x * s + up.x * u, c.y + side.y * s + up.y * u, c.z + side.z * s + up.z * u); });
+  }
+  geo.computeVertexNormals();
+  return p.add(geo, opts);
+}
+
+/** Straight-line samples of a path for things that ride along it: [x, y, z, heading, tilt] each. */
+function track(pts, n = 120) {
+  const curve = new CatmullRomCurve3(pts.map((v) => new Vector3(...v)));
+  return Array.from({ length: n + 1 }, (_, i) => { const c = curve.getPoint(i / n); const t = curve.getTangent(i / n); return [c.x, c.y, c.z, Math.atan2(t.x, t.z), -Math.asin(t.y)]; });
+}
+function ride(o, path, k) {
+  const f = k * (path.length - 1); const i = Math.min(path.length - 2, Math.floor(f)); const u = f - i; const a = path[i]; const b = path[i + 1];
+  o.position.set(mix(a[0], b[0], u), mix(a[1], b[1], u), mix(a[2], b[2], u)); o.rotation.set(a[4], a[3], 0, "YXZ");
+}
+
+/** Soft white puff: steam, spray, stage smoke. Faces up and south. */
+function puff(p, s, { a = 0.11, c = 0xfffaf4, rot = [-0.6, 0, 0], at } = {}) {
+  p.picture(s, s, {
+    key: `puff-${c}-${a}`, res: 128, transparent: true, rot, at,
+    draw: (ctx, w, h) => {
+      for (let i = 0; i < 16; i += 1) {
+        const x = w * (0.3 + hash2(i, 1, 8) * 0.4); const y = h * (0.3 + hash2(i, 2, 8) * 0.4); const r = w * (0.12 + hash2(i, 3, 8) * 0.16);
+        const g = ctx.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, css(c, a)); g.addColorStop(1, css(c, 0));
+        ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+      }
+    },
+  });
+}
+
+/** Lettering centred on a picture: fills `ctx` with one or more short lines. */
+function letter(ctx, w, h, lines, { font = FONT_DISPLAY, color = "#fff", weight = "", size = 0.7, glow = null } = {}) {
+  ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillStyle = color; if (glow) { ctx.shadowColor = glow; ctx.shadowBlur = h * 0.12; }
+  ctx.font = `${weight} ${(h / lines.length) * size}px ${font}`;
+  lines.forEach((l, i) => ctx.fillText(l, w / 2, h * ((i + 0.54) / lines.length), w * 0.94));
+}
+
 // ─── Planting and torches ──────────────────────────────────────────────────
 
 /** Planted island: palms go beside it. `n` varies the planting. */
@@ -253,22 +331,22 @@ defineProp("grottoFalls", (p, { w = 9 }) => {
 });
 
 /**
- * Rolling crest for `surf`: a sheet lifted into a breaking profile along Z.
- * With a `foam` seed it becomes the white water instead, a finer sheet whose
- * noise carries it above the wave only in ragged patches near the lip.
+ * Rolling crest for `surf`: a sheet lifted into a breaking profile along Z, its
+ * lip thrown forward. With a `foam` seed it becomes the white water instead, a
+ * finer sheet whose noise carries it above the wave only in ragged patches.
  */
 function crest(w, d, h, foam = 0) {
-  const geo = new PlaneGeometry(w, d, foam ? 150 : 44, foam ? 22 : 9);
+  const geo = new PlaneGeometry(w, d, foam ? 112 : 56, foam ? 18 : 14);
   geo.rotateX(-HALF);
   const pos = geo.attributes.position;
   for (let i = 0; i < pos.count; i += 1) {
     const x = pos.getX(i); const t = pos.getZ(i) / d + 0.5;
-    const up = t < 0.7 ? smooth(t / 0.7) : 1 - smooth((t - 0.7) / 0.3);
+    const up = t < 0.66 ? smooth(t / 0.66) : 1 - smooth((t - 0.66) / 0.34);
     const edge = 1 - Math.abs((2 * x) / w) ** 10;
-    const bend = Math.sin(x * 0.55) * 0.22;
-    const patch = foam ? (fbm(x * 1.5 + foam * 9, t * 7, { octaves: 3, seed: foam }) - 0.36 - Math.abs(t - 0.74) * 1.5) * 0.3 : 0;
-    pos.setY(i, up * h * edge * (0.82 + 0.18 * Math.sin(x * 1.7)) + Math.max(-0.06, patch));
-    pos.setZ(i, pos.getZ(i) + bend);
+    const tall = edge * (0.74 + 0.26 * Math.sin(x * 0.62 + 0.8));
+    const patch = foam ? (fbm(x * 1.5 + foam * 9, t * 7, { octaves: 3, seed: foam }) - 0.3 - Math.abs(t - 0.78) * 2.1) * 0.34 : 0;
+    pos.setY(i, up * h * tall + Math.max(-0.07, patch));
+    pos.setZ(i, pos.getZ(i) + Math.sin(x * 0.55) * 0.22 + up ** 3 * tall * h * 0.62);
   }
   geo.computeVertexNormals();
   return geo;
@@ -303,8 +381,8 @@ function foamLace(p, w, d, opts) {
 /** Wave machine output: crests rolling south to a shoreline at z 0, then wash up the sand. */
 defineProp("surf", (p, { w = 14, d = 7.5 }) => {
   p.shadow = false;
-  p.picture(w + 1.2, 1.9, {
-    key: "wetsand", at: [0, 0.012, 0.85], rot: [-HALF, 0, 0], res: 256, transparent: true, lit: true, finish: { roughness: 0.25 },
+  p.picture(w + 1.2, 2.3, {
+    key: "wetsand", at: [0, 0.012, 1.05], rot: [-HALF, 0, 0], res: 256, transparent: true, lit: true, finish: { roughness: 0.12, envMapIntensity: 1.5 },
     draw: (ctx, cw, ch) => {
       const g = ctx.createLinearGradient(0, 0, 0, ch);
       g.addColorStop(0, "rgba(120,86,50,0.85)"); g.addColorStop(0.55, "rgba(140,102,62,0.6)"); g.addColorStop(1, "rgba(150,112,70,0)");
@@ -315,16 +393,26 @@ defineProp("surf", (p, { w = 14, d = 7.5 }) => {
       ctx.fillStyle = e; ctx.fillRect(0, 0, cw, ch);
     },
   });
+  const swell = (t, i) => (t * 0.105 + i / 3) % 1; const rise = (k) => 0.02 + smooth(Math.min(1, k * 2.2)) * (1 - smooth(Math.max(0, (k - 0.82) / 0.18)));
   for (let i = 0; i < 3; i += 1) {
     p.move({ at: [0, -0.13, 0] }, (m) => {
-      m.add(crest(w - 0.1, 1.7, 0.5), { color: 0x0f7f9c, grad: 0x59d6d2, mat: "gloss" });
-      m.add(crest(w - 0.1, 1.7, 0.5, i + 1), { at: [0, 0.01, 0], color: 0xe8fbf8, mat: "matte" });
+      m.add(crest(w - 0.1, 2.1, 0.86), { color: 0x0b7294, grad: 0x7deee0, mat: "gloss" });
+      m.add(crest(w - 0.1, 2.1, 0.86, i + 1), { at: [0, 0.012, 0], color: 0xf2fdfb, mat: "matte" });
     }, (o, t) => {
-      const k = (t * 0.115 + i / 3) % 1;
-      o.position.z = mix(-d, -0.75, k ** 0.9);
-      o.scale.y = 0.02 + smooth(Math.min(1, k * 2.6)) * (1 - smooth(Math.max(0, (k - 0.82) / 0.18)));
+      const k = swell(t, i);
+      o.position.z = mix(-d, -0.8, k ** 0.9); o.scale.y = rise(k);
     });
   }
+  // Two regulars and one who will be back in a minute.
+  [[0, -3.2, 1, 0x3a2418, 0xf25c8a, 0xc98d62, [0x2fb6b4, 0xfff4dc]], [1, 2.4, -1, 0xd8b06a, 0x3a62c8, 0xf2cfae, [0xff7a3c, 0xffe08a]], [2, -0.6, 1, 0x1c1518, 0xf6c83a, 0x7a4a30, [0xf4ede0, 0xd2342c]]].forEach(([i, x, dir, hair, c, skin, paint]) => p.move({}, (m) => {
+    m.group({ rot: [HALF, 0, 0], at: [0, 0, -0.95] }, () => surfboard(m, ...paint, 1.9));
+    m.group({ at: [0, 0.52, 0], rot: [0, HALF * dir, 0] }, () => figure(m, { skin, c, hair, lean: 0.35, hands: [[-0.62, 0.42, 0.1], [0.6, 0.62, -0.1]], feet: [[-0.38, -0.46, 0.08], [0.36, -0.46, -0.04]] }));
+    for (let q = 0; q < 9; q += 1) m.sphere(0.07 + m.rand() * 0.08, { at: [(m.rand() - 0.5) * 0.5, 0.03, -0.7 - q * 0.13], color: 0xf6ffff, mat: "matte", seg: 7 });
+  }, (o, t) => {
+    const k = swell(t, i); const q = rise(k); const out = smooth(Math.min(1, Math.max(0, (k - 0.7) / 0.14)));
+    o.position.set(x + dir * (k - 0.4) * 7, -0.12 + q * 0.5 - out * 1.6 - (1 - Math.min(1, k * 4)) * 1.2, mix(-d, -0.8, k ** 0.9) + 0.42);
+    o.rotation.set(-0.12, dir * (1.05 + Math.sin(t * 1.4 + i) * 0.3), dir * (-0.22 + Math.sin(t * 2.1 + i) * 0.1) - out * 1.2, "YXZ");
+  }));
   for (let i = 0; i < 2; i += 1) {
     p.move({ at: [0, 0.024 + i * 0.008, 0] }, (m) => foamLace(m, w, 1.9, { rot: [-HALF, 0, 0] }), (o, t) => {
       const k = (t * 0.115 * 1.5 + i / 2 + 0.2) % 1;
@@ -470,7 +558,13 @@ defineProp("poolFloat", (p, { kind = "ring", drift = 0.5, c = 0xff8ab0 }) => {
       m.capsule(0.15, 0.9, { at: [0, 0.28, -0.68], rot: [0, 0, HALF], color: c, mat: "gloss", seg: 10 });
       return;
     }
+    if (kind === "pizza") {
+      m.extrude([[-0.72, -0.62], [0.72, -0.62], [0, 1.0]], 0.16, { at: [0, 0.1, 0], rot: [HALF, 0, 0], color: 0xffcf5a, mat: "gloss", bevel: 0.05 }); m.capsule(0.16, 1.3, { at: [0, 0.14, -0.68], rot: [0, 0, HALF], color: 0xd8903a, mat: "gloss", seg: 10 });
+      for (const [x, z] of [[-0.3, -0.3], [0.32, -0.25], [0.02, 0.12], [0, 0.55]]) m.cyl(0.14, 0.14, 0.05, { at: [x, 0.24, z], color: 0xd2342c, mat: "gloss", seg: 14 }); return;
+    }
+    if (kind === "banana") { for (const s of [-1, 0, 1]) m.tube([[s * 0.24, 0.3, -1.0], [s * 0.3, 0.08, -0.4], [s * 0.3, 0.08, 0.4], [s * 0.24, 0.34, 1.0]], 0.19 - Math.abs(s) * 0.04, { color: s ? 0xf0b82a : 0xffdc4a, mat: "gloss", steps: 14, seg: 10 }); m.mirror((s) => m.sphere(0.11, { at: [0, 0.38, s * 1.06], color: 0x6a4a1c, mat: "gloss", seg: 8 })); return; }
     m.torus(0.42, 0.16, { at: [0, 0.1, 0], rot: [HALF, 0, 0], color: c, mat: "gloss", seg: 26, tubeSeg: 12 });
+    if (kind === "donut") { m.torus(0.42, 0.166, { at: [0, 0.125, 0], rot: [HALF, 0, 0], scale: [1, 1, 0.85], color: 0xff8ab8, mat: "gloss", seg: 26, tubeSeg: 12 }); for (let i = 0; i < 26; i += 1) { const a = i * 2.4; const q = 0.42 + (m.rand() - 0.5) * 0.2; m.capsule(0.018, 0.05, { at: [Math.cos(a) * q, 0.265, Math.sin(a) * q], rot: [HALF, 0, i], color: PARTY[i % 5], seg: 5 }); } }
     if (kind === "ring") for (let i = 0; i < 6; i += 1) m.torus(0.42, 0.164, { at: [0, 0.1, 0], rot: [HALF, 0, i * TAU / 6], arc: 0.45, color: 0xfff8ea, mat: "gloss", seg: 5, tubeSeg: 12 });
     if (kind === "flamingo") {
       m.tube([[0, 0.12, 0.42], [0, 0.45, 0.62], [0, 0.8, 0.5], [0, 1.0, 0.62], [0, 0.92, 0.78]], 0.075, { color: c, mat: "gloss", steps: 18, seg: 10 });
@@ -523,6 +617,149 @@ defineProp("iceCart", (p) => {
   for (let i = 0; i < 3; i += 1) { p.cone(0.05, 0.16, { at: [-0.62 + i * 0.13, 1.09, -0.22], rot: [Math.PI, 0, 0], color: 0xd89a54, mat: "matte", seg: 8 }); p.sphere(0.06, { at: [-0.62 + i * 0.13, 1.2, -0.22], color: scoops[i], seg: 8 }); }
 });
 
+const SLIDE = [[0.2, 4.0, 0.9], [1.7, 3.85, 0.1], [4.2, 3.4, -0.5], [6.9, 2.95, -0.1], [8.2, 2.5, 1.5], [6.9, 2.05, 3.0], [5.1, 1.65, 2.2], [5.7, 1.25, 0.5], [7.9, 0.85, 0.2], [9.8, 0.42, 1.1], [11.2, 0.16, 2.2]];
+/** Water slide off a timber tower: one and a half turns out over the lagoon, riders all day. Tower at the origin, 2 by 2. */
+defineProp("poolSlide", (p) => {
+  p.grounding = 0.15;
+  for (const [x, z] of [[-0.85, -0.85], [0.85, -0.85], [-0.85, 0.85], [0.85, 0.85]]) p.post(0.09, 5.9, { at: [x, 0, z], color: TEAK_DARK, mat: "satin", seg: 9 });
+  for (const y of [1.3, 2.6, 3.9]) { p.box(2.1, 0.12, 2.1, { at: [0, y, 0], color: TEAK, mat: "satin", bevel: 0.02, seg: 1 }); for (const z of [-0.95, 0.95]) p.box(2, 0.07, 0.07, { at: [0, y + 0.62, z * (z > 0 && y > 3 ? 0 : 1) - (z > 0 && y > 3 ? 0.95 : 0)], color: 0xf4ede0, mat: "satin", bevel: 0 }); }
+  p.mirror((s) => { for (let k = 0; k < 3; k += 1) { p.tube([[s * 0.85, k * 1.3 + 0.1, 0.86], [-s * 0.85, k * 1.3 + 1.25, 0.86]], 0.03, { color: TEAK_DARK, steps: 2, seg: 5 }); } });
+  for (let f = 0; f < 3; f += 1) for (let i = 0; i < 7; i += 1) p.box(0.22, 0.05, 0.62, { at: [(f % 2 ? 1 : -1) * (0.7 - i * 0.23), f * 1.3 + 0.14 + i * 0.18, 0.45], color: 0xe9d2a8, mat: "satin", bevel: 0 });
+  p.group({ at: [0, 5.55, 0] }, () => { thatchRound(p, { r: 1.75, y: 0, h: 1.1 }); });
+  p.radial(8, 1.35, (i) => { p.extrude([[-0.14, 0], [0.14, 0], [0, -0.34]], 0.012, { at: [0, 5.5, 0], color: [0xff7a3c, 0x2fb6b4, 0xf6c83a, 0xf25c8a][i % 4], mat: "fabric" }); });
+  trough(p, SLIDE, { r: 0.52, wall: 0.06, span: 1.55, color: 0xffc62e, mat: "gloss" });
+  trough(p, SLIDE.map(([x, y, z]) => [x, y + 0.02, z]), { r: 0.49, wall: 0.01, span: 0.85, color: 0x46d6ea, mat: "gloss" });
+  for (const [k, c] of [[0.12, 0xff5a7a], [0.3, 0x2fb6b4], [0.5, 0xff5a7a], [0.7, 0x2fb6b4], [0.88, 0xff5a7a]]) { const [x, y, z] = track(SLIDE, 100)[Math.round(k * 100)]; const [x2, , z2] = track(SLIDE, 100)[Math.round(k * 100) + 1]; p.torus(0.6, 0.05, { at: [x, y, z], rot: [0, Math.atan2(x2 - x, z2 - z), 0], arc: Math.PI, scale: [1, -1, 1], color: c, mat: "gloss", seg: 16, tubeSeg: 6 }); p.post(0.07, Math.max(0.1, y - 0.5), { at: [x, -0.4, z], color: 0xf4ede0, mat: "satin", seg: 8 }); }
+  const path = track(SLIDE);
+  [[0x2fb6b4, 0xc98d62, 0x3a2418], [0xf25c8a, 0xf2cfae, 0xd8b06a], [0x5d8a52, 0x7a4a30, 0x1c1518]].forEach(([c, skin, hair], i) => p.move({}, (m) => {
+    m.group({ at: [0, -0.16, 0] }, () => figure(m, { c, skin, hair, lean: -0.5, hands: [[-0.42, 1.0, 0.1], [0.42, 1.0, 0.1]], feet: [[-0.13, 0.02, 0.62], [0.13, 0.02, 0.62]] }));
+    m.torus(0.34, 0.12, { at: [0, -0.24, 0.05], rot: [HALF, 0, 0], color: [0xff7a3c, 0xf6c83a, 0x7a4ce0][i], mat: "gloss", seg: 18 });
+  }, (o, t) => { const k = (t * 0.13 + i / 3) % 1; ride(o, path, Math.min(1, k * 1.12) ** 1.35); o.visible = k < 0.9; }));
+  p.move({ at: [11.5, -0.05, 2.5] }, (m) => { for (let i = 0; i < 16; i += 1) { const a = i * 2.4; m.sphere(0.1 + m.rand() * 0.1, { at: [Math.cos(a) * 0.5, m.rand() * 0.7, Math.sin(a) * 0.4], color: 0xf4ffff, mat: "matte", seg: 7 }); } }, (o, t) => { const k = (t * 0.39) % 1; const q = Math.max(0, Math.sin(Math.min(1, k * 2.4) * Math.PI)); o.scale.set(0.6 + q * 0.7, 0.05 + q * 1.2, 0.6 + q * 0.7); });
+});
+
+/** A small plane towing an advert across the sky along +X, so the words arrive in order. */
+defineProp("poolBanner", (p, { text = "SEAFOOD TOWER  $9.99  SMALLER THAN IT LOOKS", span = 96, every = 44, c = 0xd2342c }) => {
+  p.grounding = 0; p.shadow = false;
+  p.move({}, (m) => {
+    m.capsule(0.26, 1.5, { rot: [0, 0, HALF], color: c, mat: "gloss" }); m.cone(0.26, 0.9, { at: [-1.35, 0, 0], rot: [0, 0, HALF], color: c, mat: "gloss", seg: 14 });
+    for (const y of [-0.12, 0.62]) m.box(0.62, 0.05, 3.4, { at: [0.3, y, 0], color: 0xfff4dc, mat: "satin", bevel: 0.02, seg: 1 }); for (const z of [-1.2, 1.2]) m.post(0.03, 0.74, { at: [0.3, -0.12, z], color: PAL.walnut, seg: 5 });
+    m.box(0.4, 0.6, 0.05, { at: [-1.6, 0.32, 0], color: 0xfff4dc, mat: "satin", bevel: 0.02, seg: 1 }); m.box(0.4, 0.04, 1.2, { at: [-1.6, 0.06, 0], color: 0xfff4dc, mat: "satin", bevel: 0 }); m.sphere(0.2, { at: [-0.1, 0.24, 0], color: 0x8a5a30, seg: 10 });
+    m.move({ at: [1.08, 0, 0] }, (q) => { q.box(0.03, 1.5, 0.1, { color: 0x2a2018, bevel: 0 }); }, (o, t) => { o.rotation.x = t * 24; });
+    m.tube([[-1.6, 0, 0], [-3, -0.15, 0], [-4, 0, 0]], 0.012, { color: 0xf4ede0, steps: 6, seg: 4 });
+    const w = 17;
+    m.move({ at: [-4 - w / 2, 0, 0] }, (q) => q.picture(w, 1.5, { key: `banner-${text}`, res: 1024, double: true, lit: true, draw: (ctx, cw, ch) => { ctx.fillStyle = "#fff6e0"; ctx.fillRect(0, 0, cw, ch); ctx.fillStyle = "#d2342c"; ctx.fillRect(0, 0, cw, ch * 0.09); ctx.fillRect(0, ch * 0.91, cw, ch * 0.09); letter(ctx, cw, ch, [text], { font: FONT_UI, weight: 800, color: "#c0281e", size: 0.62 }); } }), (o, t) => { o.rotation.set(Math.sin(t * 1.7) * 0.12, Math.sin(t * 1.1) * 0.03, Math.sin(t * 0.9) * 0.012); });
+    for (let i = 0; i <= 1; i += 1) m.post(0.03, 1.7, { at: [-4 - i * w, -0.85, 0], color: TEAK_DARK, seg: 5 });
+  }, (o, t) => { const k = (t / every + 0.36) % 1; o.position.set(-span / 2 + span * k, Math.sin(t * 0.5) * 0.4, 0); o.rotation.z = Math.sin(t * 0.4) * 0.03; });
+});
+
+/** Gary the gull. `kit` is what he has stolen: chip, shades, glow, snorkel, towel, chain. */
+defineProp("poolGary", (p, { kit = "chip" }) => {
+  p.move({}, (m) => {
+    m.sphere(0.2, { at: [0, 0.34, -0.03], rot: [-0.25, 0, 0], scale: [0.85, 0.85, 1.5], color: 0xf8f4ee, mat: "satin", seg: 14 }); m.sphere(0.13, { at: [0, 0.62, 0.2], color: 0xf8f4ee, mat: "satin", seg: 12 }); m.capsule(0.09, 0.14, { at: [0, 0.5, 0.15], rot: [0.4, 0, 0], color: 0xf8f4ee, mat: "satin", seg: 10 });
+    m.cone(0.05, 0.2, { at: [0, 0.6, 0.38], rot: [HALF + 0.1, 0, 0], color: 0xf2a02a, mat: "gloss", seg: 8 }); m.sphere(0.02, { at: [0, 0.57, 0.42], color: 0xd2342c, seg: 6 });
+    m.mirror((s) => { m.sphere(0.2, { at: [s * 0.15, 0.38, -0.12], rot: [-0.3, s * 0.12, 0], scale: [0.25, 0.6, 1.6], color: 0x9aa4b0, mat: "satin", seg: 10 }); m.cone(0.05, 0.24, { at: [s * 0.1, 0.34, -0.46], rot: [-HALF - 0.1, 0, 0], scale: [0.7, 1, 0.5], color: 0x1c1a20, seg: 6 }); m.post(0.016, 0.2, { at: [s * 0.07, 0, 0], color: 0xf2a02a, seg: 6 }); m.box(0.1, 0.018, 0.14, { at: [s * 0.07, 0.01, 0.04], color: 0xf2a02a, bevel: 0 }); m.sphere(0.024, { at: [s * 0.085, 0.65, 0.29], color: 0x141014, mat: "gloss", seg: 7 }); m.box(0.075, 0.016, 0.03, { at: [s * 0.08, 0.69, 0.29], rot: [0, 0, s * -0.45], color: 0x8a94a0, bevel: 0 }); });
+    if (kit === "chip") { m.cyl(0.1, 0.1, 0.03, { at: [0, 0.58, 0.52], rot: [0.3, 0, HALF], color: 0xb3263e, mat: "gloss", seg: 18 }); m.cyl(0.055, 0.055, 0.034, { at: [0, 0.58, 0.52], rot: [0.3, 0, HALF], color: 0xfff4dc, mat: "gloss", seg: 14 }); }
+    if (kit === "shades") { m.mirror((s) => m.box(0.11, 0.08, 0.03, { at: [s * 0.075, 0.655, 0.31], color: 0x0b0a10, mat: "lacquer", bevel: 0.02 })); m.torus(0.13, 0.02, { at: [0, 0.46, 0.13], rot: [HALF - 0.3, 0, 0], color: PAL.goldLight, mat: "metal", seg: 16 }); m.cyl(0.05, 0.05, 0.015, { at: [0, 0.35, 0.27], rot: [HALF - 0.2, 0, 0], color: PAL.goldLight, mat: "metal", seg: 12 }); }
+    if (kit === "glow") { m.torus(0.11, 0.022, { at: [0, 0.5, 0.14], rot: [HALF - 0.4, 0, 0], color: 0x3affd0, mat: "glow", boost: 1.8, seg: 16 }); m.torus(0.13, 0.016, { at: [0, 0.75, 0.19], rot: [HALF, 0, 0], color: 0xff4fb8, mat: "glow", boost: 1.8, seg: 16 }); m.halo({ at: [0, 0.6, 0.2], color: 0x9affe0, size: 1.4, alpha: 0.35 }); }
+    if (kit === "snorkel") { m.box(0.24, 0.1, 0.05, { at: [0, 0.66, 0.3], color: 0x3ad0e8, mat: "gloss", bevel: 0.03 }); m.tube([[0.12, 0.56, 0.36], [0.18, 0.62, 0.22], [0.18, 0.96, 0.14]], 0.022, { color: 0xff7a3c, mat: "gloss" }); }
+    if (kit === "towel") { m.torus(0.15, 0.05, { at: [0, 0.46, 0.1], rot: [HALF - 0.3, 0, 0], color: 0xfff4e4, mat: "fabric", seg: 16 }); m.lathe([[0.13, 0], [0.15, 0.08], [0.1, 0.2], [0.001, 0.22]], { at: [0, 0.7, 0.18], color: 0xfff4e4, mat: "fabric", seg: 14 }); }
+  }, (o, t, i) => { const q = Math.sin(t * 0.9 + i) > 0.7 ? 1 : 0; o.rotation.y = Math.sin(t * 0.5 + i * 2) * 0.5; o.rotation.x = q * Math.sin(t * 9) * 0.12; o.position.y = q * Math.abs(Math.sin(t * 9)) * 0.03; });
+});
+
+/** Kite on a long line, dancing over the sand; the line starts at the origin at hand height. */
+defineProp("poolKite", (p, { c = 0xf25c8a, c2 = 0xf6c83a }) => {
+  p.grounding = 0; p.shadow = false;
+  p.move({ at: [0, 1.4, 0] }, (m) => {
+    m.box(0.012, 0.012, 9, { at: [0, 0, -4.5], color: 0xfff8ea, bevel: 0 });
+    m.group({ at: [0, 0, -9], rot: [-0.45, 0, 0] }, () => {
+      m.extrude([[0, 0.95], [0.72, 0.2], [0, 0]], 0.02, { color: c, mat: "fabric" }); m.extrude([[0, 0.95], [0, 0], [-0.72, 0.2]], 0.02, { color: c2, mat: "fabric" }); m.extrude([[0, 0], [0.72, 0.2], [0, -1.05]], 0.02, { color: c2, mat: "fabric" }); m.extrude([[0, 0], [0, -1.05], [-0.72, 0.2]], 0.02, { color: c, mat: "fabric" });
+      m.tube([[0, -1.05, 0], [0.3, -1.6, 0.1], [-0.25, -2.2, 0], [0.25, -2.8, 0.1], [0, -3.4, 0]], 0.02, { color: 0xfff8ea, steps: 20, seg: 4 });
+      for (let i = 0; i < 6; i += 1) m.box(0.3, 0.12, 0.02, { at: [Math.sin(i * 1.9) * 0.24, -1.4 - i * 0.36, 0.05], rot: [0, 0, i], color: [0x2fb6b4, 0xff7a3c, 0xfff4dc][i % 3], mat: "fabric", bevel: 0 });
+    });
+  }, (o, t) => { o.rotation.set(0.62 + Math.sin(t * 0.7) * 0.07, Math.sin(t * 0.43) * 0.3, 0, "YXZ"); });
+});
+
+/** Striped changing huts in a row, `n` of them 1.5 apart, doors toward +Z. */
+defineProp("poolHuts", (p, { n = 4 }) => {
+  const paint = [[0x2fb6b4, 0xf6ead2], [0xff7a5c, 0xfff0dc], [0xf6c83a, 0xfff8e4], [0x5a8ae0, 0xf0f4ff], [0xf25c8a, 0xffeef4]];
+  for (let i = 0; i < n; i += 1) p.group({ at: [(i - (n - 1) / 2) * 1.5, 0, 0] }, () => {
+    const [a, b] = paint[i % 5];
+    p.block(1.4, 0.14, 1.5, { at: [0, 0, 0.05], color: TEAK, mat: "satin", bevel: 0.02, seg: 1 });
+    for (let k = 0; k < 8; k += 1) { p.block(0.158, 1.75 + (3.5 - Math.abs(k - 3.5)) * 0.115, 1.16, { at: [(k - 3.5) * 0.158, 0.14, -0.05], color: k % 2 ? a : b, mat: "satin", bevel: 0.008, seg: 1 }); }
+    p.mirror((s) => { p.box(0.96, 0.07, 1.56, { at: [s * 0.4, 2.23, 0.02], rot: [0, 0, s * -0.62], color: a, mat: "satin", bevel: 0.015, seg: 1 }); p.box(0.98, 0.12, 0.04, { at: [s * 0.4, 2.2, 0.8], rot: [0, 0, s * -0.62], color: 0xfffaf0, mat: "satin", bevel: 0.01, seg: 1 }); });
+    p.box(0.7, 1.45, 0.05, { at: [0, 0.88, 0.55], color: b, mat: "satin", bevel: 0.015, seg: 1 }); p.box(0.52, 0.5, 0.03, { at: [0, 0.5, 0.59], color: a, mat: "satin", bevel: 0.01, seg: 1 }); p.box(0.52, 0.5, 0.03, { at: [0, 1.15, 0.59], color: a, mat: "satin", bevel: 0.01, seg: 1 }); p.sphere(0.03, { at: [0.27, 0.86, 0.6], color: PAL.gold, mat: "metal", seg: 8 });
+    p.torus(0.12, 0.035, { at: [0, 1.86, 0.57], color: 0xfffaf0, mat: "satin", seg: 16 });
+    p.box(0.02, 0.04, 0.14, { at: [0.5, 1.5, 0.62], color: PAL.gold, mat: "metal", bevel: 0 }); p.sphere(0.075, { at: [0.5, 1.4, 0.68], color: 0xffd08a, mat: "window", boost: 1.7, seg: 8 });
+    if (i % 2) p.box(0.34, 0.5, 0.05, { at: [-0.5, 1.12, 0.6], color: paint[(i + 2) % 5][0], mat: "fabric", bevel: 0.02, seg: 1 }); else p.torus(0.17, 0.05, { at: [-0.47, 0.34, 0.68], rot: [-0.3, 0, 0], color: paint[(i + 1) % 5][0], mat: "gloss", seg: 16 });
+  });
+});
+
+const TOWEL_ART = {
+  melon: (ctx, w, h) => { ctx.fillStyle = "#2f8a4a"; ctx.fillRect(0, 0, w, h); ctx.fillStyle = "#d8f0c0"; ctx.fillRect(w * 0.06, w * 0.06, w * 0.88, h - w * 0.12); ctx.fillStyle = "#ff5a6a"; ctx.fillRect(w * 0.12, w * 0.12, w * 0.76, h - w * 0.24); ctx.fillStyle = "#2a1418"; for (let i = 0; i < 26; i += 1) { ctx.beginPath(); ctx.ellipse(w * (0.2 + hash2(i, 1) * 0.6), h * (0.1 + hash2(i, 2) * 0.8), 5, 9, 0.3, 0, 7); ctx.fill(); } },
+  sun: (ctx, w, h) => { ctx.fillStyle = "#ff8a5a"; ctx.fillRect(0, 0, w, h); ctx.translate(w / 2, h * 0.62); for (let i = 0; i < 24; i += 1) { ctx.rotate(TAU / 24); ctx.fillStyle = i % 2 ? "#ffd05a" : "#f25c5a"; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(-h * 0.14, -h); ctx.lineTo(h * 0.14, -h); ctx.fill(); } ctx.fillStyle = "#fff2c8"; ctx.beginPath(); ctx.arc(0, 0, w * 0.26, 0, 7); ctx.fill(); },
+  ace: (ctx, w, h) => { ctx.fillStyle = "#fbf6ea"; ctx.fillRect(0, 0, w, h); ctx.strokeStyle = "#b3263e"; ctx.lineWidth = 8; ctx.strokeRect(12, 12, w - 24, h - 24); ctx.fillStyle = "#b3263e"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.font = `${w * 0.95}px ${FONT_DISPLAY}`; ctx.fillText("\u2665", w / 2, h * 0.52); ctx.font = `${w * 0.24}px ${FONT_DISPLAY}`; ctx.fillText("A", w * 0.18, h * 0.1); ctx.fillText("A", w * 0.82, h * 0.91); },
+  wave: (ctx, w, h) => { for (let i = 0; i < 11; i += 1) { ctx.fillStyle = ["#0f6a8a", "#2fb6b4", "#f6ead2", "#7de8e0"][i % 4]; ctx.beginPath(); ctx.moveTo(0, h); ctx.lineTo(0, i * h * 0.095); for (let x = 0; x <= w; x += 6) ctx.lineTo(x, i * h * 0.095 + Math.sin(x * 0.045 + i) * h * 0.022); ctx.lineTo(w, h); ctx.fill(); } },
+};
+/** A towel on the sand and what its owner left on it. */
+defineProp("poolTowel", (p, { art = "sun", k = 0, w = 1 }) => {
+  p.picture(w, w * 1.9, { key: `towel-${art}`, at: [0, 0.02, 0], rot: [-HALF, 0, 0], res: 256, lit: true, finish: { roughness: 1 }, draw: TOWEL_ART[art] });
+  for (const s of [-1, 1]) for (let i = 0; i < 9; i += 1) p.box(0.02, 0.012, 0.08, { at: [(i - 4) * w * 0.115, 0.012, s * (w * 0.95 + 0.03)], color: 0xfff4dc, bevel: 0 });
+  if (k === 0) { p.lathe([[0.001, 0], [0.2, 0], [0.24, 0.22], [0.2, 0.34], [0.19, 0.34], [0.001, 0.3]], { at: [0.78, 0, -0.6], scale: [1.3, 1, 0.8], color: 0xe0b878, mat: "fabric", seg: 16 }); p.torus(0.15, 0.02, { at: [0.78, 0.36, -0.6], color: TEAK_DARK, seg: 14 }); p.cyl(0.05, 0.05, 0.4, { at: [0.72, 0.42, -0.6], rot: [0.2, 0, 0.4], color: 0x2fb6b4, mat: "fabric", seg: 10 }); }
+  if (k !== 1) p.mirror((s) => { p.box(0.1, 0.03, 0.24, { at: [-0.8 + s * 0.075, 0.018, 0.62 + s * 0.05], rot: [0, s * 0.18, 0], color: k ? 0x3a62c8 : 0xff7a3c, mat: "satin", bevel: 0.012, seg: 1 }); });
+  if (k === 1) { p.box(0.5, 0.26, 0.26, { at: [-0.86, 0.13, -0.4], rot: [0, 0.3, 0], color: 0x2a2632, mat: "satin", bevel: 0.05 }); for (const x of [-0.14, 0.14]) p.cyl(0.085, 0.085, 0.02, { at: [-0.86 + x * 0.95 + 0.04, 0.13, -0.265 - x * 0.3], rot: [HALF, 0, -0.3], color: 0xf6c83a, mat: "gloss", seg: 14 }); p.post(0.008, 0.4, { at: [-0.72, 0.24, -0.44], color: PAL.chrome, mat: "metal", seg: 4 }); }
+  p.cyl(0.035, 0.04, 0.17, { at: [0.3, 0.1, 0.68], color: 0xf6c83a, mat: "satin", seg: 10 }); p.cyl(0.02, 0.03, 0.05, { at: [0.3, 0.21, 0.68], color: 0xfff8ea, seg: 8 });
+  p.group({ at: [-0.18, 0.045, -0.35], rot: [0, 0.4, 0] }, () => { p.mirror((s) => p.box(0.17, 0.03, 0.25, { at: [s * 0.085, 0.01, 0], rot: [0, 0, s * 0.16], color: 0xfbf4e4, bevel: 0 })); p.box(0.36, 0.012, 0.27, { at: [0, -0.01, 0], color: 0x15808c, bevel: 0 }); });
+});
+
+const SAND = { color: 0xb88c50, grad: 0xf0d298, mat: "matte" };
+/** A fortress that got out of hand: walls, gatehouse, towers with paper flags, and the builder's tools. */
+defineProp("poolCastle", (p) => {
+  p.sphere(0.5, { scale: [3.2, 0.26, 2.7], to: HALF, ...SAND, seg: 26 }); p.torus(1.28, 0.07, { at: [0, 0.04, 0], rot: [HALF, 0, 0], scale: [1, 0.84, 1], color: 0x9a7038, mat: "matte", seg: 34, tubeSeg: 6 });
+  const tower = (x, z, r, h, cone = true) => {
+    p.cyl(r * 0.86, r, h, { at: [x, 0.08 + h / 2, z], ...SAND, seg: 14 }); p.cyl(r * 1.08, r * 0.92, 0.09, { at: [x, 0.1 + h, z], ...SAND, seg: 14 });
+    p.group({ at: [x, 0, z] }, () => p.radial(7, r * 0.95, () => p.box(0.07, 0.08, 0.06, { at: [0, h + 0.18, 0], ...SAND, bevel: 0 })));
+    if (cone) { p.cone(r * 0.85, r * 2, { at: [x, h + 0.14 + r, z], ...SAND, seg: 12 }); p.post(0.008, 0.28, { at: [x, h + r * 2 + 0.05, z], color: 0xf4ede0, seg: 4 }); p.extrude([[0, 0], [0.2, 0.06], [0, 0.13]], 0.008, { at: [x, h + r * 2 + 0.2, z], color: [0xd2342c, 0x2f6fd0, 0xf6c83a][Math.round(Math.abs(x) * 3) % 3], mat: "fabric" }); }
+    for (let i = 0; i < 3; i += 1) p.box(0.05, 0.1, 0.02, { at: [x + (i - 1) * r * 0.5, h * 0.55, z + r * 0.93], color: 0x6a4a24, bevel: 0 });
+  };
+  tower(0, -0.1, 0.34, 0.95); tower(-0.78, 0.52, 0.2, 0.56); tower(0.78, 0.52, 0.2, 0.56); tower(-0.72, -0.62, 0.19, 0.62); tower(0.72, -0.62, 0.19, 0.62); tower(0.36, 0.2, 0.17, 0.7, false); tower(-0.36, 0.14, 0.17, 0.62, false);
+  for (const [x, z, w, r] of [[0.46, 0.56, 0.5, 0], [-0.46, 0.56, 0.5, 0], [0, -0.66, 1.3, 0], [0.76, -0.05, 1.0, HALF], [-0.76, -0.05, 1.0, HALF]]) { p.box(w, 0.38, 0.13, { at: [x, 0.25, z], rot: [0, r, 0], ...SAND, bevel: 0.015, seg: 1 }); }
+  p.box(0.3, 0.46, 0.2, { at: [0, 0.29, 0.58], ...SAND, bevel: 0.02, seg: 1 }); p.extrude([[-0.08, 0], [0.08, 0], [0.08, 0.16], [0, 0.24], [-0.08, 0.16]], 0.04, { at: [0, 0.08, 0.68], color: 0x4a3018, mat: "matte" }); p.box(0.18, 0.02, 0.36, { at: [0, 0.1, 0.88], color: TEAK, bevel: 0 });
+  p.cyl(0.17, 0.13, 0.25, { at: [1.5, 0.14, 0.5], rot: [0, 0, 0.9], color: 0x2f6fd0, mat: "satin", seg: 14 }); p.cyl(0.17, 0.13, 0.25, { at: [-1.45, 0.13, 0.62], color: 0xe23a3a, mat: "satin", seg: 14 }); p.cone(0.13, 0.14, { at: [-1.45, 0.3, 0.62], ...SAND, seg: 10 });
+  p.box(0.14, 0.03, 0.2, { at: [1.15, 0.05, 0.98], rot: [0, 0.7, 0], color: 0xf6c83a, mat: "satin", seg: 1 }); p.tube([[1.2, 0.06, 1.05], [1.42, 0.12, 1.26]], 0.022, { color: 0xf6c83a, steps: 2 });
+});
+
+/** One head and ten toes: a man who said "just for a minute". */
+defineProp("poolBuried", (p) => {
+  p.sphere(0.5, { scale: [1.0, 0.62, 2.1], to: HALF, ...SAND, seg: 22 });
+  p.group({ at: [0, 0.02, -1.12], rot: [-0.95, 0, 0] }, () => { p.sphere(0.172, { at: [0, 0.12, 0.05], color: 0xf0c6a0, seg: 18 }); p.sphere(0.182, { at: [0, 0.16, 0.02], rot: [-0.35, 0, 0], to: 1.5, color: 0x8c3422, seg: 16 }); p.mirror((s) => p.box(0.1, 0.07, 0.03, { at: [s * 0.065, 0.15, 0.215], color: 0x0b0a10, mat: "lacquer", bevel: 0.02 })); p.box(0.06, 0.012, 0.01, { at: [0, 0.04, 0.21], color: 0x7e3630, bevel: 0 }); });
+  p.mirror((s) => { p.sphere(0.1, { at: [s * 0.14, 0.1, 1.04], rot: [0, 0, s * -0.3], scale: [0.8, 1.35, 0.5], color: 0xf0c6a0, seg: 10 }); for (let i = 0; i < 4; i += 1) p.sphere(0.026, { at: [s * (0.09 + i * 0.045), 0.235 - i * 0.02, 1.05], color: 0xf0c6a0, seg: 6 }); });
+  p.mirror((s) => p.sphere(0.17, { at: [s * 0.17, 0.27, -0.42], ...SAND, seg: 12 })); p.torus(0.3, 0.03, { at: [0, 0.22, 0.12], rot: [HALF + 0.05, 0, 0], arc: Math.PI, color: 0x2f7d44, mat: "leaf", seg: 14 });
+  tropicalDrink(p, [0.34, 0.03, -1.25]); p.tube([[0.34, 0.19, -1.25], [0.22, 0.3, -1.2], [0.1, 0.25, -1.16]], 0.008, { color: 0xf25c8a, steps: 6, seg: 4 });
+});
+
+/** Lifeguard's buggy: roll cage, rescue cans, a board on the roof and a lamp that turns. */
+defineProp("poolBuggy", (p) => {
+  p.box(1.15, 0.26, 2.0, { at: [0, 0.5, 0], color: 0xd2342c, mat: "gloss", bevel: 0.1, seg: 3 }); p.box(1.0, 0.2, 0.66, { at: [0, 0.7, 0.72], rot: [0.16, 0, 0], color: 0xd2342c, mat: "gloss", bevel: 0.08, seg: 2 });
+  p.mirror((s) => {
+    for (const z of [-0.68, 0.7]) { p.cyl(0.34, 0.34, 0.3, { at: [s * 0.66, 0.34, z], rot: [0, 0, HALF], color: 0x1c1a20, mat: "matte", seg: 20 }); p.cyl(0.17, 0.17, 0.32, { at: [s * 0.66, 0.34, z], rot: [0, 0, HALF], color: 0xf4ede0, mat: "satin", seg: 12 }); p.radial(1, 0, () => { for (let i = 0; i < 9; i += 1) { const a = i * 0.698; p.box(0.31, 0.05, 0.1, { at: [s * 0.66, 0.34 + Math.sin(a) * 0.33, z + Math.cos(a) * 0.33], rot: [-a + HALF, 0, 0], color: 0x2a2830, bevel: 0 }); } }); }
+    p.tube([[s * 0.5, 0.62, 0.45], [s * 0.48, 1.45, 0.1], [s * 0.48, 1.5, -0.7], [s * 0.5, 0.62, -0.92]], 0.035, { color: 0xf4ede0, mat: "gloss", steps: 18, tension: 0.2 });
+    p.sphere(0.09, { at: [s * 0.36, 0.7, 1.05], scale: [1, 1, 0.5], color: 0xfff4d8, mat: "window", boost: 1.8, seg: 10 }); p.box(0.4, 0.12, 0.44, { at: [s * 0.25, 0.68, -0.12], color: 0x2a2632, bevel: 0.05 }); p.box(0.4, 0.42, 0.1, { at: [s * 0.25, 0.9, -0.36], rot: [-0.15, 0, 0], color: 0x2a2632, bevel: 0.05 });
+  });
+  p.torus(0.15, 0.022, { at: [-0.25, 0.98, 0.3], rot: [-0.6, 0, 0], color: 0x1c1a20, seg: 16 }); p.group({ at: [0, 1.6, -1.2], rot: [HALF, 0, 0] }, () => surfboard(p, 0xf4ede0, 0xd2342c, 1.9));
+  p.box(0.34, 0.6, 0.12, { at: [0.2, 0.86, -0.84], rot: [0, 0, 0.3], color: 0xff7a3c, mat: "gloss", bevel: 0.05, seg: 1 });
+  p.move({ at: [0, 1.68, -0.1] }, (m) => { m.cyl(0.07, 0.08, 0.12, { color: 0xffa02a, mat: "glow", boost: 1.6, seg: 12 }); m.halo({ at: [0.1, 0, 0], color: 0xffa02a, size: 1.5, alpha: 0.5 }); }, (o, t) => { o.rotation.y = t * 6; });
+});
+
+/** A dorsal fin on patrol just off the shore. It is strapped to somebody's nephew. */
+defineProp("poolFin", (p) => p.move({}, (m) => {
+  m.extrude([[-0.34, 0], [0.4, 0], [0.24, 0.24], [0.22, 0.46], [-0.02, 0.34]], 0.05, { rot: [0, -HALF, 0], color: 0x4a6074, grad: 0x7a92a6, mat: "gloss", bevel: 0.02 });
+  for (let i = 0; i < 7; i += 1) m.mirror((s) => m.sphere(0.06, { at: [s * (0.05 + i * 0.05), 0.02, 0.3 - i * 0.16], scale: [1, 0.5, 1.3], color: 0xf4ffff, mat: "matte", seg: 6 }));
+}, (o, t) => { const a = t * 0.32; o.position.set(Math.cos(a) * 3.4, Math.sin(t * 1.3) * 0.06, Math.sin(a) * 0.8); o.rotation.y = Math.atan2(-Math.sin(a) * 3.4, Math.cos(a) * 0.8); }));
+
+/** The arc of colour in the spray of the falls. */
+defineProp("poolRainbow", (p, { r = 3.4 }) => p.picture(r * 2, r, { key: "pool-rainbow", at: [0, r / 2, 0], res: 512, transparent: true, lit: true, draw: (ctx, w, h) => { const tones = ["255,70,90", "255,150,60", "255,230,90", "90,230,140", "80,180,255", "150,110,255"]; tones.forEach((c, i) => { const q = h * (0.97 - i * 0.032); const g = ctx.createLinearGradient(0, h, 0, 0); g.addColorStop(0, `rgba(${c},0)`); g.addColorStop(0.4, `rgba(${c},0.24)`); g.addColorStop(1, `rgba(${c},0.36)`); ctx.strokeStyle = g; ctx.lineWidth = h * 0.036; ctx.beginPath(); ctx.arc(w / 2, h, q - h * 0.02, Math.PI, TAU); ctx.stroke(); }); } }));
+
 // ─── Beyond the walls ──────────────────────────────────────────────────────
 
 /** Clipped shrubs for the top of a garden wall, `n` tiles along X. */
@@ -535,28 +772,60 @@ defineProp("shrubRow", (p, { n = 6, k = 0 }) => {
   }
 });
 
-/** The gold glass tower's lower floors, seen over the north wall. */
-defineProp("resortFacade", (p) => {
+/**
+ * The resort itself, far beyond the garden wall: three curved wings of gold
+ * glass with the name across the crown, and the pyramid next door with its beam.
+ */
+defineProp("poolTower", (p, { h = 17, pyramid = true }) => {
   p.grounding = 0; p.shadow = false;
-  const glass = (w, h, at, r) => p.group({ at, rot: [0, r, 0] }, () => {
-    p.block(w, h, 1.6, { at: [0, 0, -0.8], color: 0xd8a545, mat: "facade", style: "glass", bay: 0.5, storey: 0.48, lit: 0.42, bevel: 0 });
-    for (let i = 0; i <= 6; i += 1) p.block(0.14, h, 0.16, { at: [(i / 6 - 0.5) * w, 0, 0.04], color: PAL.goldLight, mat: "facade", style: "plain", bevel: 0 });
-    p.box(w + 0.2, 0.3, 0.5, { at: [0, h + 0.1, 0], color: PAL.gold, mat: "metal", bevel: 0.05, seg: 1 });
+  const wing = (w, d, top, at, r) => p.group({ at, rot: [0, r, 0] }, () => {
+    p.block(w, top, d, { color: 0xd07c10, mat: "facade", style: "glass", bay: 0.4, storey: 0.36, lit: 0.42, bevel: 0 });
+    for (let i = 0; i <= 4; i += 1) p.block(0.42, top, 0.3, { at: [(i / 4 - 0.5) * w, 0, d / 2 + 0.05], color: 0xa86410, mat: "facade", style: "plain", bevel: 0 });
+    for (const y of [0.34, 0.68]) p.box(w + 0.1, 0.5, d + 0.5, { at: [0, top * y, 0], color: 0xc87818, mat: "satin", bevel: 0 });
+    p.box(w + 0.5, 0.5, d + 0.7, { at: [0, top + 0.1, 0], color: PAL.goldLight, mat: "metal", bevel: 0.08, seg: 1 }); p.box(w - 0.6, 0.6, d - 0.4, { at: [0, top + 0.6, 0], color: 0xc89048, mat: "satin", bevel: 0.05, seg: 1 });
   });
-  glass(14, 13, [0, 2.6, -4], 0); glass(17, 13, [-14.4, 2.6, -1.2], 0.36); glass(17, 13, [14.4, 2.6, -1.2], -0.36);
-  // Podium with lit arcades.
-  p.block(44, 2.7, 2.4, { at: [0, 0, 0.4], color: 0xc8a474, mat: "matte", bevel: 0.1, seg: 1 });
-  p.box(44.4, 0.3, 2.8, { at: [0, 2.75, 0.4], color: PAL.gold, mat: "satin", bevel: 0.08, seg: 1 });
-  for (let i = 0; i < 17; i += 1) {
-    const x = (i - 8) * 2.6;
-    p.extrude([[-0.75, 0], [0.75, 0], [0.75, 1.3], [0.5, 1.8], [0, 2.02], [-0.5, 1.8], [-0.75, 1.3]], 0.1, { at: [x, 0.2, 1.62], color: 0xffb868, grad: 0xa8562a, mat: "window", boost: 1.3 });
-    p.extrude([[-0.95, 0], [0.95, 0], [0.95, 1.4], [0.62, 2.0], [0, 2.26], [-0.62, 2.0], [-0.95, 1.4]], 0.06, { at: [x, 0.2, 1.6], color: 0xe0c294, mat: "matte" });
-    p.mirror((s) => p.box(0.05, 1.9, 0.05, { at: [x + s * 0.25, 1.1, 1.7], color: 0x4a2a1c, bevel: 0 })); p.box(1.5, 0.05, 0.05, { at: [x, 1.35, 1.7], color: 0x4a2a1c, bevel: 0 });
-    p.post(0.14, 2.5, { at: [x + 1.3, 0, 1.75], color: 0xe6cba0, mat: "satin", seg: 12 });
+  p.mirror((s) => { wing(8, 5, h, [s * 8.6, 0, 0.7], -s * 0.16); wing(8, 5, h - 0.02, [s * 16.1, 0, 3], -s * 0.4); wing(7, 5, h - 0.04, [s * 22.2, 0, 6.4], -s * 0.62); });
+  p.block(10.5, h + 2.2, 6, { color: 0xe08c18, mat: "facade", style: "glass", bay: 0.4, storey: 0.36, lit: 0.42, bevel: 0 });
+  for (const x of [-5.2, -3.4, 3.4, 5.2]) p.block(0.36, h + 2.6, 0.36, { at: [x, 0, 3.05], color: PAL.goldLight, mat: "facade", style: "plain", bevel: 0 });
+  p.box(11.6, 0.6, 7, { at: [0, h + 2.4, 0], color: PAL.goldLight, mat: "metal", bevel: 0.1, seg: 1 }); p.block(7, 1.3, 4, { at: [0, h + 2.6, 0], color: 0xc89048, mat: "satin", bevel: 0.1, seg: 1 });
+  p.box(10.6, 2.1, 0.3, { at: [0, h + 0.7, 3.2], color: 0x5a1a24, mat: "gloss", bevel: 0.05, seg: 1 });
+  p.picture(10.2, 1.8, { key: "pool-crown", at: [0, h + 0.72, 3.4], res: 768, boost: 1.6, transparent: true, draw: (ctx, w, q) => letter(ctx, w, q, ["MANDALAY BAY"], { color: "#ffe6a8", size: 0.78 }) });
+  p.post(0.1, 4, { at: [0, h + 3.8, 0], color: PAL.gold, mat: "metal", seg: 8 });
+  for (const [x, y] of [[0, h + 7.9], [-24, h + 1], [24, h + 1]]) p.halo({ at: [x, y, x ? 7 : 0], color: 0xff4a3a, size: 3.4, alpha: 0.8, flicker: 0.6 });
+  p.mirror((s) => { for (const x of [4, 12, 20]) p.halo({ at: [s * x, 1.5, 4 + x * 0.3], color: 0xffb45a, size: 9, alpha: 0.16 }); });
+  if (!pyramid) return;
+  p.cone(13, 13, { at: [47, 6.5, -8], rot: [0, 0.5, 0], seg: 4, color: 0x20262e, grad: 0x3a4a58, mat: "gloss" });
+  p.halo({ at: [47, 13, -8], color: 0xe8f4ff, size: 7, alpha: 0.7 }); p.beam({ at: [47, 13, -8], rot: [Math.PI, 0, 0], r0: 0.2, r1: 2.2, h: 80, color: 0xdcecff, alpha: 0.4, night: true });
+});
+
+/** Trees and roofs between the garden wall and the towers, `w` tiles along X, thicker toward the back. */
+defineProp("poolGrove", (p, { w = 40, k = 0, rows = 3 }) => {
+  p.shadow = false; for (let i = 0; i < k; i += 1) p.rand();
+  p.box(w, 0.1, 19, { at: [0, -0.03, -3], color: 0x2c5a28, mat: "matte", bevel: 0 });
+  for (let i = 0; i < w * 0.7; i += 1) { const q = 0.35 + p.rand() * 0.45; crown(p, q, { at: [(p.rand() - 0.5) * w, q * 0.4, 1 + p.rand() * 4.6], scale: [1.25, 0.8, 1], color: 0x1c4a2a, grad: [0x4a9a48, 0x7ab854, 0x3a8448][i % 3], mat: "matte" }); }
+  for (let r = 0; r < rows; r += 1) for (let i = 0; i < w * (0.8 - r * 0.12); i += 1) {
+    const q = 0.75 + p.rand() * 0.75 + r * 0.2; const x = (i + p.rand()) / (0.8 - r * 0.12) - w / 2; const z = -r * 3.4 - p.rand() * 2;
+    crown(p, q, { at: [x, q * 0.5 + r * 0.45, z], scale: [1.2, 0.75 + p.rand() * 0.4, 1], color: [0x143a26, 0x1c4a2a, 0x18402e][i % 3], grad: [0x3f8a44, 0x5aa04a, 0x2f7a44][(i + r) % 3], mat: "matte" });
+  }
+  for (let i = 0; i < w / 5; i += 1) {
+    const x = (i + 0.2 + p.rand() * 0.6) * 5 - w / 2; const z = -1 - p.rand() * 7; const h = 4.6 + p.rand() * 2.6;
+    p.tube([[x, 0, z], [x + 0.2, h * 0.5, z], [x + 0.7, h, z]], 0.13, { color: 0x7a5a3c, grad: 0x9a7a54, mat: "matte", steps: 5, seg: 6 });
+    for (let f = 0; f < 10; f += 1) { const a = f * 0.628 + p.rand() * 0.3; p.group({ at: [x + 0.7, h, z], rot: [0, a, 0] }, () => { p.sphere(1, { at: [0, 0.16, 0.8], rot: [-0.18, 0, 0], scale: [0.2, 0.04, 0.95], color: 0x2f7d44, grad: 0x6ab854, mat: "leaf", seg: 7 }); p.sphere(1, { at: [0, -0.26, 1.85], rot: [0.75, 0, 0], scale: [0.16, 0.04, 0.72], color: 0x2f7d44, grad: 0x5aa04a, mat: "leaf", seg: 7 }); }); }
   }
 });
 
 // ─── Cabanas ───────────────────────────────────────────────────────────────
+
+/** Hanging cloth with folds, `w` by `h`, from the origin down and inward from side `s`. */
+function sheerCloth(w, h, s) {
+  const geo = new PlaneGeometry(w, h, 18, 8); const pos = geo.attributes.position;
+  for (let i = 0; i < pos.count; i += 1) { const u = pos.getX(i) / w + 0.5; const v = 0.5 - pos.getY(i) / h; pos.setXYZ(i, -s * (u - 0.1) * w * (1 - Math.sin(v * Math.PI) * 0.18), -v * h, Math.sin(u * 21) * 0.055 + Math.sin(v * 2.6) * 0.12 * u); }
+  geo.computeVertexNormals();
+  const flat = geo.toNonIndexed(); const both = flat.attributes.position.array.length; const out = new PlaneGeometry(1, 1).toNonIndexed(); const src = flat.attributes.position.array; const verts = new Float32Array(both * 2);
+  verts.set(src); for (let i = 0; i < both; i += 9) { verts.set(src.subarray(i, i + 3), both + i); verts.set(src.subarray(i + 6, i + 9), both + i + 3); verts.set(src.subarray(i + 3, i + 6), both + i + 6); }
+  out.deleteAttribute("uv"); out.deleteAttribute("normal"); out.setAttribute("position", new BufferAttribute(verts, 3)); out.computeVertexNormals();
+  return out;
+}
 
 /** Private cabana, 3.6 by 2.7: pergola front, canopy over the sofa, fan, fruit. */
 defineProp("cabana", (p, { c = 0x15808c, sheer = 0xfff4e0 }) => {
@@ -564,7 +833,7 @@ defineProp("cabana", (p, { c = 0x15808c, sheer = 0xfff4e0 }) => {
   p.box(3.7, 0.1, 2.75, { at: [0, 0.05, 0], color: TEAK, mat: "satin", bevel: 0.03, seg: 1 });
   for (let i = 1; i < 9; i += 1) p.box(3.68, 0.008, 0.02, { at: [0, 0.103, -1.35 + i * 0.3], color: TEAK_DARK, bevel: 0 });
   p.mirror((s) => {
-    for (const z of [-D, D]) { p.block(0.13, H, 0.13, { at: [s * W, 0.1, z], color: 0xf4ede0, mat: "satin", bevel: 0.03, seg: 1 }); drape(p, s * (W - 0.1), z + (z > 0 ? -0.12 : 0.12), H, sheer, 0.21); }
+    for (const z of [-D, D]) { p.block(0.13, H, 0.13, { at: [s * W, 0.1, z], color: 0xf4ede0, mat: "satin", bevel: 0.03, seg: 1 }); if (z < 0) drape(p, s * (W - 0.1), z + 0.12, H, sheer, 0.21); }
     p.box(0.1, 0.14, D * 2 + 0.3, { at: [s * W, H + 0.12, 0], color: 0xf4ede0, mat: "satin", seg: 1 });
   });
   for (const z of [-D, D]) p.box(W * 2 + 0.4, 0.16, 0.12, { at: [0, H + 0.14, z], color: 0xf4ede0, mat: "satin", seg: 1 });
@@ -575,7 +844,10 @@ defineProp("cabana", (p, { c = 0x15808c, sheer = 0xfff4e0 }) => {
     p.box(W * 2 / 9, 0.05, 1.5, { at: [x, H + 0.42, -0.66], rot: [0.26, 0, 0], color: i % 2 ? sheer : c, mat: "fabric", bevel: 0 });
     p.extrude([[-0.19, 0], [0.19, 0], [0.19, -0.16], [0, -0.27], [-0.19, -0.16]], 0.03, { at: [x, H + 0.24, 0.07], color: i % 2 ? sheer : c, mat: "fabric" });
   }
-  p.block(W * 2, 1.9, 0.04, { at: [0, 0.1, -D], color: c, mat: "fabric", bevel: 0 });
+  // Front sheers loose in the breeze.
+  for (const s of [-1, 1]) p.move({ at: [s * (W - 0.06), H + 0.06, D - 0.05] }, (m) => m.add(sheerCloth(0.95, H - 0.06, s), { color: sheer, mat: "fabric" }), (o, t, i) => { const g = Math.sin(t * 0.8 + i * 1.3) * 0.5 + Math.sin(t * 1.9 + i) * 0.2; o.rotation.x = -0.2 - g * 0.26; o.rotation.y = s * (0.35 + g * 0.3); o.scale.x = 0.85 + g * 0.25; });
+  for (const [x, i] of [[-0.9, 0], [0, 1], [0.9, 2]]) { p.post(0.006, 0.36 + (i % 2) * 0.12, { at: [x, H - 0.3 - (i % 2) * 0.12, D], color: 0x2a1c18, seg: 4 }); paperLantern(p, [x, H - 0.5 - (i % 2) * 0.12, D], LANTERNS[i], { s: 0.9, boost: 0.9 }); }
+  p.block(W * 2, 1.9, 0.04, { at: [0, 0.1, -D], color: c, mat: "fabric", bevel: 0 }); p.torus(0.42, 0.045, { at: [0, 1.45, -D + 0.05], color: PAL.gold, mat: "metal", seg: 26 }); p.radial(1, 0, () => { for (let k = 0; k < 8; k += 1) p.sphere(0.1, { at: [Math.sin(k * 0.785) * 0.22, 1.45 + Math.cos(k * 0.785) * 0.22, -D + 0.05], rot: [0, 0, -k * 0.785], scale: [0.6, 1.7, 0.3], color: PAL.goldLight, mat: "metal", seg: 8 }); });
   // L sofa with scatter cushions.
   p.block(2.9, 0.26, 0.82, { at: [0, 0.1, -0.72], color: 0x7a5030, mat: "satin", seg: 1 });
   p.group({ at: [0, 0, -0.72] }, () => { cushions(p, 2.86, 0.76, 0.45, 0xf6ead2, 3); for (let i = 0; i < 3; i += 1) p.box(0.92, 0.44, 0.18, { at: [(i - 1) * 0.95, 0.72, -0.3], rot: [-0.14, 0, 0], color: 0xf6ead2, mat: "fabric", bevel: 0.08, seg: 2 }); });
@@ -618,25 +890,13 @@ defineProp("hotTub", (p, { c = 0x2fb6b4 }) => {
   for (let i = 0; i < 3; i += 1) p.cyl(0.09, 0.09, 0.42, { at: [-2.05 + i * 0.19, 0.47, 2.05], rot: [HALF, 0, 0], color: i % 2 ? 0xf6ead2 : c, mat: "fabric", seg: 10 });
   for (const [x, z] of [[2.1, 2.05], [2.28, 1.86], [-2.15, -2.05], [2.15, -2.1]]) { p.cyl(0.05, 0.05, 0.14 + (x > 2.2 ? 0.08 : 0), { at: [x, 0.45, z], color: 0xfff0d0, mat: "satin", seg: 10 }); p.cone(0.022, 0.07, { at: [x, 0.58, z], color: 0xffc060, mat: "glow", boost: 2, seg: 6 }); p.halo({ at: [x, 0.62, z], color: 0xff9a50, size: 0.7, alpha: 0.4, flicker: 0.15 }); }
   for (let i = 0; i < 26; i += 1) { const a = p.rand() * TAU; const r = Math.sqrt(p.rand()) * 1.2; p.sphere(0.03 + p.rand() * 0.045, { at: [Math.cos(a) * r, -0.05, Math.sin(a) * r], scale: [1, 0.5, 1], color: 0xffffff, mat: "gloss", seg: 6 }); }
-  for (let i = 0; i < 3; i += 1) p.move({ at: [(i - 1) * 0.85, 0.2, 0.2 - (i % 2) * 0.7] }, (m) => steam(m, 1.5), (o, t, n) => {
-    const k = (t * 0.16 + i / 3 + n * 0.21) % 1;
-    o.position.set(Math.sin(t * 0.5 + i) * 0.2, k * 1.7, 0); o.scale.setScalar(Math.sin(k * Math.PI) * (0.7 + k * 0.7) + 0.001);
+  p.cyl(0.24, 0.22, 0.03, { at: [1.2, 0.0, -0.35], color: TEAK, mat: "gloss", seg: 16 }); tropicalDrink(p, [1.12, 0.01, -0.3]); tropicalDrink(p, [1.3, 0.01, -0.42], 0xf25c8a); p.sphere(0.1, { at: [-1.1, 0.02, 0.5], color: 0xffd23a, mat: "gloss", seg: 10 }); p.sphere(0.065, { at: [-1.1, 0.13, 0.57], color: 0xffd23a, mat: "gloss", seg: 8 }); p.cone(0.03, 0.06, { at: [-1.1, 0.12, 0.65], rot: [HALF, 0, 0], color: 0xff7a1a, seg: 6 });
+  for (let i = 0; i < 4; i += 1) p.move({ at: [(i - 1.5) * 0.85, 0.2, 0.3 - (i % 2) * 1.0] }, (m) => puff(m, 2.1, { a: 0.1, rot: [-0.45, 0, 0] }), (o, t, n) => {
+    const k = (t * 0.14 + i / 4 + n * 0.21) % 1;
+    o.position.set(Math.sin(t * 0.5 + i) * 0.2, k * 2.1, 0); o.scale.setScalar(Math.sin(k * Math.PI) * (0.7 + k * 0.7) + 0.001);
   });
   p.light({ at: [0, 3, 0], color: 0x7af4ff, intensity: 4, distance: 6, halo: 0 });
 });
-
-function steam(p, s) {
-  p.picture(s, s, {
-    key: "steam", res: 128, transparent: true, rot: [-0.7, 0, 0],
-    draw: (ctx, w, h) => {
-      for (let i = 0; i < 16; i += 1) {
-        const x = w * (0.3 + hash2(i, 1, 8) * 0.4); const y = h * (0.3 + hash2(i, 2, 8) * 0.4); const r = w * (0.12 + hash2(i, 3, 8) * 0.16);
-        const g = ctx.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, "rgba(255,250,244,0.11)"); g.addColorStop(1, "rgba(255,250,244,0)");
-        ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
-      }
-    },
-  });
-}
 
 /** Round shell daybed with a folding canopy. */
 defineProp("daybed", (p, { c = 0xf25c8a }) => {
@@ -671,6 +931,80 @@ defineProp("fireFountain", (p, { w = 4, d = 2 }) => {
     if (i % 3 === 0) p.group({ at: [x, 0.5, z] }, () => { p.radial(7, 0.05, () => p.sphere(0.055, { at: [0, 0.03, 0], rot: [0.7, 0, 0], scale: [0.5, 1.3, 0.3], color: 0xff9ac0, grad: 0xfff0f6, seg: 7 })); p.sphere(0.03, { at: [0, 0.05, 0], color: 0xffd86a, mat: "glow", boost: 1.1, seg: 7 }); });
   }
   p.light({ at: [0, 3, 0.8], color: 0xff9a4a, intensity: 12, distance: 8, halo: 0 });
+});
+
+/** Paper lantern body around the origin. `kind`: globe, tall or lotus. */
+function paperLantern(p, at, c, { kind = "globe", s = 1, boost = 1.15 } = {}) {
+  p.group({ at, scale: s }, () => {
+    if (kind === "lotus") {
+      for (let r = 0; r < 2; r += 1) p.radial(8, 0.12 + r * 0.07, () => p.sphere(0.1, { at: [0, 0.07 - r * 0.02, 0], rot: [0.75 + r * 0.35, 0, 0], scale: [0.6, 1.35, 0.25], color: c, mat: "window", boost: boost * (r ? 0.75 : 1.05), seg: 7 }), { start: r * 0.4 });
+      p.sphere(0.06, { at: [0, 0.09, 0], color: 0xfff0b0, mat: "glow", boost: 1.8, seg: 8 }); p.cyl(0.24, 0.24, 0.012, { at: [0, -0.01, 0], color: PAL.leafDark, mat: "satin", seg: 12 });
+    } else {
+      const body = kind === "tall" ? [[0.08, -0.26], [0.15, -0.2], [0.17, 0], [0.15, 0.2], [0.08, 0.26]] : [[0.07, -0.19], [0.17, -0.12], [0.22, 0], [0.17, 0.12], [0.07, 0.19]];
+      p.lathe(body, { color: c, mat: "glow", boost, seg: 14 });
+      for (const [r, y] of body.slice(1, 4)) p.torus(r + 0.004, 0.006, { at: [0, y, 0], rot: [HALF, 0, 0], color: 0x6a3018, seg: 14, tubeSeg: 4 });
+      for (const [y, k] of [[body[0][1] - 0.02, 1], [body[4][1] + 0.02, 1]]) p.cyl(0.08, 0.08, 0.04 * k, { at: [0, y, 0], color: 0x3a1c12, mat: "satin", seg: 10 });
+      p.cyl(0.012, 0.03, 0.16, { at: [0, body[0][1] - 0.12, 0], color: PAL.crimson, mat: "fabric", seg: 6 });
+    }
+  });
+}
+const LANTERNS = [0xffa04a, 0xff6f6a, 0xffc85a, 0xf25c9a, 0x5ae0d0];
+
+/** Lanterns on a sagging line between two bamboo poles, `w` along X; they swing together in the breeze. */
+defineProp("cabLanterns", (p, { w = 7, h = 3.7, sag = 0.5, n = 6, k = 0, poles = true }) => {
+  p.grounding = 0.1; const y = (u) => h - sag * (1 - (2 * u) ** 2);
+  if (poles) p.mirror((s) => { p.post(0.055, h + 0.2, { at: [s * w / 2, 0, 0], color: BAMBOO, mat: "satin", seg: 8 }); for (const q of [0.3, 0.9, 1.7, 2.5, 3.3]) p.torus(0.058, 0.012, { at: [s * w / 2, q, 0], rot: [HALF, 0, 0], color: 0x8a6230, seg: 10, tubeSeg: 4 }); p.torus(0.1, 0.03, { at: [s * w / 2, 0.06, 0], rot: [HALF, 0, 0], color: TEAK_DARK, seg: 12 }); });
+  p.tube(Array.from({ length: 11 }, (_, i) => [(i / 10 - 0.5) * w, y(i / 10 - 0.5), 0]), 0.012, { color: 0x2a1c18, steps: 20, seg: 4 });
+  for (let g = 0; g < 2; g += 1) p.move({ at: [0, h, 0] }, (m) => {
+    for (let i = g; i < n; i += 2) { const u = (i + 0.5) / n - 0.5; const top = y(u) - h; const drop = 0.34 + ((i * 7 + k) % 3) * 0.16; const c = LANTERNS[(i * 2 + k) % 5]; m.post(0.006, drop, { at: [u * w, top - drop, 0], color: 0x2a1c18, seg: 4 }); paperLantern(m, [u * w, top - drop - 0.18, 0], c, { kind: (i + k) % 3 === 1 ? "tall" : "globe", s: 1 + ((i + k) % 2) * 0.25 }); m.halo({ at: [u * w, top - drop - 0.18, 0.1], color: c, size: 1.7, alpha: 0.3 }); }
+  }, (o, t, i) => { o.rotation.x = Math.sin(t * 1.1 + g * 1.7 + i) * 0.05; o.rotation.z = Math.sin(t * 0.8 + g + i) * 0.006; });
+  p.light({ at: [0, h - 0.7, 0.4], color: 0xffa860, intensity: 7, distance: 7, halo: 0 });
+});
+
+/** The row's old banyan, hung with every lantern the staff could find. Roots within 1.1 of the trunk. */
+defineProp("cabBanyan", (p) => {
+  p.grounding = 0.2; const bark = { color: 0x5a4030, grad: 0x8a6a4e, mat: "matte" };
+  for (let i = 0; i < 9; i += 1) { const a = i * 0.698; const r = 0.75 + p.rand() * 0.35; p.tube([[Math.cos(a) * r, 0, Math.sin(a) * r * 0.8], [Math.cos(a) * 0.34, 0.5, Math.sin(a) * 0.3], [Math.cos(a) * 0.2, 1.7, Math.sin(a) * 0.18], [Math.cos(a + 0.5) * 0.24, 2.9, Math.sin(a + 0.5) * 0.2]], 0.15, { ...bark, steps: 10, seg: 7 }); }
+  const arms = Array.from({ length: 8 }, (_, i) => { const a = i * 0.785 + 0.3; const l = 2.1 + p.rand() * 0.8; return [Math.cos(a) * l, 3.9 + p.rand() * 0.5, Math.sin(a) * l * 0.72]; });
+  arms.forEach(([x, y, z]) => { p.tube([[x * 0.05, 2.5, z * 0.05], [x * 0.45, 3.5, z * 0.45], [x, y, z]], 0.09, { ...bark, steps: 8, seg: 6 }); });
+  for (let i = 0; i < 44; i += 1) { const a = i * 2.4; const q = Math.sqrt(i / 44); crown(p, 0.66 + p.rand() * 0.35, { at: [Math.cos(a) * q * 3.1, 4.7 + (1 - q) * 1.2 + p.rand() * 0.35, Math.sin(a) * q * 2.2], scale: [1.15, 0.72, 1.05], color: 0x1c4a30, grad: i % 3 ? 0x4a9a48 : 0x7ab854, mat: "leaf" }); }
+  for (let i = 0; i < 12; i += 1) { const [x, y, z] = arms[i % 8]; const k = 0.5 + (i % 3) * 0.2; vine(p, x * k, y - 0.2, z * k, 0.8 + p.rand() * 0.9); }
+  for (let g = 0; g < 2; g += 1) p.move({ at: [0, 4.2, 0] }, (m) => arms.forEach(([x, , z], i) => { if (i % 2 !== g) return; for (const [k, drop] of [[0.95, 0.9 + (i % 3) * 0.3], [0.55, 1.35 - (i % 2) * 0.4]]) { const c = LANTERNS[(i + (k > 0.9 ? 0 : 2)) % 5]; m.post(0.006, drop, { at: [x * k, -drop, z * k], color: 0x2a1c18, seg: 4 }); paperLantern(m, [x * k, -drop - 0.2, z * k], c, { kind: (i + (k > 0.9 ? 1 : 0)) % 2 ? "tall" : "globe", s: 1.25 }); m.halo({ at: [x * k, -drop - 0.2, z * k + 0.1], color: c, size: 2, alpha: 0.32 }); } }), (o, t) => { o.rotation.x = Math.sin(t * 0.9 + g * 2) * 0.03; o.rotation.z = Math.cos(t * 0.7 + g) * 0.025; });
+  p.light({ at: [0, 3.1, 1.6], color: 0xffa860, intensity: 13, distance: 8, halo: 0 });
+});
+
+/** Stone-lipped channel along Z over a water cut, `l` long and 2 wide, with lit lotus afloat and koi beneath. */
+defineProp("cabCanal", (p, { l = 6, k = 0 }) => {
+  for (const s of [-1, 1]) { p.box(0.24, 0.16, l + 0.3, { at: [s * 1.06, 0.04, 0], color: 0xcfb48c, mat: "satin", bevel: 0.03, seg: 1 }); p.box(2.36, 0.16, 0.24, { at: [0, 0.04, s * (l / 2 + 0.06)], color: 0xcfb48c, mat: "satin", bevel: 0.03, seg: 1 }); for (let i = 0; i < l * 2; i += 1) p.box(0.02, 0.09, 0.34, { at: [s * 0.94, -0.02, -l / 2 + 0.25 + i * 0.5], color: [0x2fb6b4, 0x15808c, PAL.gold, 0xf6ead2][i % 4], mat: "gloss", bevel: 0 }); }
+  for (let i = 0; i < l * 1.6; i += 1) { const x = (p.rand() - 0.5) * 1.5; const z = (p.rand() - 0.5) * (l - 0.6); p.cyl(0.13, 0.13, 0.012, { at: [x, -0.07, z], color: i % 3 ? PAL.leaf : PAL.leafLight, mat: "satin", seg: 10 }); }
+  for (let i = 0; i < l; i += 1) p.move({ at: [((i * 7 + k) % 5) * 0.27 - 0.54, -0.05, (i + 0.5 - l / 2) * 0.92] }, (m) => { const c = [0xff9ac0, 0xffb45a, 0xfff0dc][(i + k) % 3]; paperLantern(m, [0, 0, 0], c, { kind: "lotus", s: 1.05 }); m.halo({ at: [0, 0.14, 0], color: c, size: 1.35, alpha: 0.34 }); }, (o, t) => { o.position.set(Math.sin(t * 0.3 + i * 1.9) * 0.14, Math.sin(t * 1.2 + i) * 0.015, Math.cos(t * 0.23 + i) * 0.16); o.rotation.y = t * 0.12 + i; });
+  for (let i = 0; i < 3; i += 1) swim(p, { at: [0, -0.14, 0], rx: 0.5, rz: l / 2 - 0.7, speed: i % 2 ? -0.32 : 0.26, phase: i * 2.1 + k, bob: 0.01, sway: 0.2 }, (m) => { fish(m, [0, 0, 0], 0.42, [0xff7a2a, 0xfff4e4, 0xffb03a][i], [0xfff4e4, 0xff5a2a, 0xfff4e4][i]); });
+});
+
+/** Inlaid path of tile, `w` by `d`: a wave border round scattered lotus. Flush with the deck. */
+defineProp("cabRunner", (p, { w = 12, d = 2 }) => {
+  p.picture(w, d, { key: `cab-runner-${w}-${d}`, at: [0, 0.014, 0], rot: [-HALF, 0, 0], res: 1024, lit: true, transparent: true, finish: { roughness: 0.32, envMapIntensity: 1.1 }, draw: (ctx, cw, ch) => {
+    const u = ch / d; ctx.fillStyle = "#0f4a58"; ctx.fillRect(0, 0, cw, ch);
+    const q = u * 0.125; for (let y = 0; y < ch / q; y += 1) for (let x = 0; x < cw / q; x += 1) { const v = hash2(x, y, 31); ctx.fillStyle = ["#12606c", "#0e4f60", "#177a80", "#0c4252"][Math.floor(v * 4)]; ctx.fillRect(x * q + 0.6, y * q + 0.6, q - 1.2, q - 1.2); }
+    for (const y of [0.13, d - 0.13]) { ctx.fillStyle = "#e2b45a"; ctx.fillRect(0, (y - 0.13) * u, cw, 0.26 * u); ctx.fillStyle = "#f6e8c8"; for (let x = 0; x < cw / u * 3; x += 1) { ctx.beginPath(); ctx.arc((x + 0.5) * u / 3, y * u, u * 0.09, 0, 7); ctx.fill(); } ctx.fillStyle = "#b3403a"; for (let x = 0; x < cw / u * 3; x += 1) { ctx.beginPath(); ctx.arc((x + 0.5) * u / 3, y * u, u * 0.045, 0, 7); ctx.fill(); } }
+    for (let i = 0; i < Math.round(w / 1.5); i += 1) { const x = (i + 0.5) * cw / Math.round(w / 1.5); const y = ch * (0.5 + (i % 2 ? 0.13 : -0.13)); for (let r = 0; r < 2; r += 1) for (let k = 0; k < 8; k += 1) { ctx.save(); ctx.translate(x, y); ctx.rotate(k * TAU / 8 + r * 0.39); ctx.fillStyle = r ? "#fbe6d4" : ["#e87a8a", "#f0a04a"][i % 2]; ctx.beginPath(); ctx.ellipse(0, -u * (0.24 - r * 0.09), u * 0.075, u * (0.18 - r * 0.05), 0, 0, 7); ctx.fill(); ctx.restore(); } ctx.fillStyle = "#e2b45a"; ctx.beginPath(); ctx.arc(x, y, u * 0.06, 0, 7); ctx.fill(); }
+  } });
+});
+
+/** Brass misting post: three ringed nozzles and the cool cloud under them. */
+defineProp("cabMister", (p) => {
+  p.lathe([[0.001, 0], [0.26, 0], [0.26, 0.06], [0.1, 0.14], [0.05, 0.3], [0.045, 2.3], [0.001, 2.3]], { color: PAL.gold, mat: "metal", seg: 14 }); p.sphere(0.09, { at: [0, 2.36, 0], color: PAL.goldLight, mat: "metal", seg: 10 });
+  p.radial(3, 0, () => { p.tube([[0, 2.1, 0], [0, 2.42, 0.3], [0, 2.3, 0.62]], 0.022, { color: PAL.gold, mat: "metal", steps: 8 }); p.cone(0.07, 0.12, { at: [0, 2.24, 0.63], color: 0x7de8e0, mat: "gloss", seg: 10 }); p.beam({ at: [0, 2.18, 0.63], r0: 0.04, r1: 0.5, h: 1.9, color: 0xdff8ff, alpha: 0.13 }); });
+  for (let i = 0; i < 3; i += 1) p.move({}, (m) => puff(m, 1.9, { a: 0.08, c: 0xf0fcff }), (o, t, n) => { const k = (t * 0.22 + i / 3 + n * 0.17) % 1; const a = i * 2.1 + n; o.position.set(Math.cos(a) * 0.6, 1.9 - k * 1.2, Math.sin(a) * 0.5 + 0.2); o.scale.setScalar(Math.sin(k * Math.PI) * (0.5 + k * 0.7) + 0.001); });
+});
+
+/** A guest face down under a towel, stones on, not to be woken. */
+defineProp("cabMassage", (p) => {
+  p.block(0.86, 0.5, 1.9, { color: 0x6b4124, mat: "satin", bevel: 0.04, seg: 1 }); p.box(1.0, 0.16, 2.1, { at: [0, 0.58, 0], color: 0xf6ead2, mat: "fabric", bevel: 0.07, seg: 2 }); p.torus(0.15, 0.06, { at: [0, 0.68, -1.02], rot: [HALF, 0, 0], color: 0xf6ead2, mat: "fabric", seg: 16 });
+  p.group({ at: [0, 0.74, 0.02], rot: [-HALF, Math.PI, 0] }, () => figure(p, { skin: 0xe0ac84, c: 0xfff4e4, hair: 0x5a3520, hands: [[-0.3, -0.12, 0.04], [0.3, -0.12, 0.04]], feet: [[-0.12, -0.78, 0], [0.12, -0.78, 0]] }));
+  p.box(0.62, 0.12, 0.62, { at: [0, 0.8, 0.22], color: 0x2fb6b4, mat: "fabric", bevel: 0.05, seg: 2 });
+  for (let i = 0; i < 4; i += 1) p.sphere(0.06, { at: [0, 0.905, -0.12 - i * 0.12], scale: [1.2, 0.5, 1], color: 0x2a2a30, mat: "gloss", seg: 9 });
+  p.block(0.36, 0.5, 0.36, { at: [0.8, 0, -0.6], color: 0x6b4124, mat: "satin", bevel: 0.03, seg: 1 }); p.lathe([[0.001, 0], [0.09, 0], [0.13, 0.08], [0.001, 0.05]], { at: [0.8, 0.5, -0.6], color: PAL.gold, mat: "metal", seg: 14 }); for (let i = 0; i < 3; i += 1) p.sphere(0.035, { at: [0.76 + i * 0.045, 0.58, -0.6], color: 0xf25c8a, seg: 7 });
 });
 
 // ─── Beach club ────────────────────────────────────────────────────────────
@@ -795,6 +1129,95 @@ defineProp("firePitLounge", (p, { r = 2.1, c = 0xe8d8bc, accent = 0xff7a3c }) =>
   p.light({ at: [0, 2.9, 0.4], color: 0xff8a3a, intensity: 12, distance: 7, halo: 0 });
 });
 
+/** Candy checker round the club pool: `w` by `d` with the pool cut out of it, and a sunburst for the dancers. */
+defineProp("clubDeck", (p, { w = 13, d = 18, hole = [1, 2, 11, 8] }) => {
+  p.picture(w, d, { key: "club-deck", at: [0, 0.012, 0], rot: [-HALF, 0, 0], res: 1024, lit: true, transparent: true, finish: { roughness: 0.3, envMapIntensity: 1.1 }, draw: (ctx, cw, ch) => {
+    const u = cw / w; const tone = ["#ff9dbd", "#fff1e6", "#ffb6cc", "#fbe6da"];
+    for (let y = 0; y < d * 2; y += 1) for (let x = 0; x < w * 2; x += 1) { ctx.fillStyle = tone[((x + y) % 2) + (hash2(x, y, 6) > 0.72 ? 2 : 0)]; ctx.fillRect(x * u / 2, y * u / 2, u / 2 + 0.5, u / 2 + 0.5); ctx.strokeStyle = "rgba(150,80,100,0.22)"; ctx.lineWidth = 1; ctx.strokeRect(x * u / 2, y * u / 2, u / 2, u / 2); }
+    ctx.save(); ctx.translate(cw / 2, u * 14.9); ctx.beginPath(); ctx.arc(0, 0, u * 4.2, 0, 7); ctx.clip();
+    for (let i = 0; i < 32; i += 1) { ctx.rotate(TAU / 32); ctx.fillStyle = ["#ff5f93", "#ffd35a", "#ff8a5a", "#fff4e4"][i % 4]; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(-u * 0.42, -u * 4.3); ctx.lineTo(u * 0.42, -u * 4.3); ctx.fill(); } ctx.restore();
+    ctx.strokeStyle = "#f0c05a"; ctx.lineWidth = u * 0.12; ctx.beginPath(); ctx.arc(cw / 2, u * 14.9, u * 4.2, 0, 7); ctx.stroke(); ctx.strokeRect(u * 0.06, u * 0.06, cw - u * 0.12, ch - u * 0.12);
+    ctx.clearRect(hole[0] * u, hole[1] * u, hole[2] * u, hole[3] * u);
+  } });
+});
+
+/** The club's mascot: an inflatable flamingo four and a half metres tall, moored in the middle of the pool. */
+defineProp("clubFlamingo", (p) => {
+  p.grounding = 0;
+  p.move({}, (m) => {
+    const pink = { color: 0xff5f98, grad: 0xff9ac0, mat: "gloss" };
+    m.torus(1.35, 0.52, { at: [0, 0.26, 0], rot: [HALF, 0, 0], ...pink, seg: 40, tubeSeg: 14 }); m.cyl(1.2, 1.2, 0.12, { at: [0, 0.2, 0], color: 0xfff0f4, mat: "satin", seg: 28 });
+    m.torus(1.35, 0.535, { at: [0, 0.26, 0], rot: [HALF, 0, 0], scale: [1, 1, 0.14], color: 0xfff4f6, mat: "gloss", seg: 40, tubeSeg: 14 });
+    m.tube([[0, 0.5, 1.35], [0, 1.5, 1.95], [0, 2.7, 1.55], [0, 3.6, 1.1], [0, 4.2, 1.45], [0, 4.0, 2.05]], 0.3, { ...pink, steps: 34, seg: 14 });
+    m.sphere(0.5, { at: [0, 4.05, 1.85], scale: [0.86, 0.86, 1.1], ...pink, seg: 20 }); m.sphere(0.32, { at: [0, 3.86, 2.32], scale: [0.72, 0.62, 1.1], color: 0xfff4f0, mat: "gloss", seg: 14 }); m.lathe([[0.001, 0.62], [0.12, 0.46], [0.24, 0.16], [0.24, 0]], { at: [0, 3.76, 2.45], rot: [2.2, 0, 0], color: 0x241820, mat: "gloss", seg: 14 });
+    m.mirror((s) => {
+      m.sphere(0.1, { at: [s * 0.38, 4.18, 2.05], color: 0xfffaf4, mat: "gloss", seg: 12 }); m.sphere(0.055, { at: [s * 0.44, 4.19, 2.1], color: 0x140c12, mat: "gloss", seg: 10 }); m.tube([[s * 0.38, 4.32, 1.94], [s * 0.44, 4.34, 2.06], [s * 0.42, 4.3, 2.18]], 0.022, { color: 0x140c12, steps: 6 });
+      for (let f = 0; f < 3; f += 1) m.sphere(0.8, { at: [s * (1.5 + f * 0.06), 0.95 + f * 0.24, -0.1 - f * 0.42], rot: [0.5 + f * 0.14, 0, s * -0.42], scale: [0.26, 0.62 - f * 0.07, 1.3], color: [0xff4f8c, 0xff72a4, 0xff9ac0][f], mat: "gloss", seg: 16 });
+    });
+    for (let f = 0; f < 5; f += 1) m.sphere(0.5, { at: [(f - 2) * 0.26, 1.05 + (2 - Math.abs(f - 2)) * 0.2, -1.6], rot: [-0.7, (f - 2) * 0.2, 0], scale: [0.5, 0.26, 1.3], color: f % 2 ? 0xff9ac0 : 0xff4f8c, mat: "gloss", seg: 12 });
+    m.mirror((s) => m.box(0.46, 0.27, 0.06, { at: [s * 0.27, 4.2, 2.26], rot: [0.05, s * 0.34, 0], color: 0x0e0b14, mat: "lacquer", bevel: 0.09, seg: 3 })); m.box(0.2, 0.05, 0.05, { at: [0, 4.26, 2.36], color: PAL.goldLight, mat: "metal", bevel: 0.01 });
+    for (let i = 0; i < 9; i += 1) { const a = i * 0.698; m.sphere(0.16, { at: [Math.sin(a) * 0.38, 2.75 + Math.cos(a) * 0.06, 1.5 + Math.cos(a) * 0.4], color: [0xffd35a, 0xffffff, 0x4ad8d0][i % 3], mat: "satin", seg: 8 }); }
+  }, (o, t) => { o.position.y = -0.14 + Math.sin(t * 0.9) * 0.06; o.rotation.set(Math.sin(t * 0.7) * 0.025, Math.sin(t * 0.18) * 0.32, Math.sin(t * 0.55) * 0.03); });
+});
+
+/** Arching jets along a pool side: `n` streams leaping `reach` tiles toward +Z. */
+defineProp("clubJets", (p, { n = 5, gap = 1.6, reach = 2.6, h = 1.7 }) => {
+  p.shadow = false; const beads = 9;
+  for (let i = 0; i < n; i += 1) { p.cyl(0.07, 0.1, 0.12, { at: [(i - (n - 1) / 2) * gap, 0.06, 0], color: PAL.goldLight, mat: "metal", seg: 10 }); p.tube(Array.from({ length: 9 }, (_, k) => { const u = k / 8; return [(i - (n - 1) / 2) * gap, 0.1 + 4 * h * u * (1 - u) - u * 0.15, u * reach]; }), 0.028, { color: 0xe8fcff, mat: "gloss", steps: 16, seg: 5 }); }
+  for (let g = 0; g < 2; g += 1) p.move({}, (m) => { for (let i = 0; i < n; i += 1) for (let b = g; b < beads; b += 2) { const u = b / beads; m.sphere(0.045 + ((b * 3 + i) % 3) * 0.018, { at: [(i - (n - 1) / 2) * gap + (m.rand() - 0.5) * 0.12, 0.1 + 4 * h * u * (1 - u), u * reach], color: 0xffffff, mat: "gloss", seg: 6 }); } }, (o, t) => { const k = (t * 0.9 + g * 0.5) % 1; o.position.set(0, Math.sin(k * TAU) * 0.05, k * 0.24); });
+  p.move({ at: [0, 0.02, reach] }, (m) => { for (let i = 0; i < n; i += 1) for (let b = 0; b < 5; b += 1) m.sphere(0.07, { at: [(i - (n - 1) / 2) * gap + (m.rand() - 0.5) * 0.4, 0, (m.rand() - 0.5) * 0.3], scale: [1, 0.6, 1], color: 0xf4ffff, mat: "matte", seg: 6 }); }, (o, t) => { o.scale.y = 0.7 + Math.abs(Math.sin(t * 8)) * 0.8; });
+});
+
+const PARTY = [0xff5f98, 0xffd35a, 0x4ad8d0, 0xffffff, 0x9a6aff];
+/** Party cannon: a fat striped barrel that coughs foam and paper over the floor every few seconds. */
+defineProp("clubCannon", (p, { delay = 0 }) => {
+  p.block(0.7, 0.3, 0.7, { color: 0x2a2030, mat: "satin", bevel: 0.05, seg: 1 }); p.mirror((s) => p.box(0.08, 0.5, 0.3, { at: [s * 0.3, 0.5, 0], color: PAL.goldLight, mat: "metal", bevel: 0.02 }));
+  p.group({ at: [0, 0.68, 0], rot: [0.7, 0, 0] }, () => { p.lathe([[0.001, -0.3], [0.2, -0.28], [0.22, 0], [0.18, 0.5], [0.24, 0.62], [0.24, 0.68], [0.16, 0.62]], { color: 0xff5f98, mat: "gloss", seg: 20 }); for (const y of [-0.08, 0.14, 0.36]) p.torus(0.215 - y * 0.05, 0.025, { at: [0, y, 0], rot: [HALF, 0, 0], color: 0xfff4e4, mat: "gloss", seg: 20 }); });
+  for (let g = 0; g < 3; g += 1) p.move({ at: [0, 1.15, 0.5] }, (m) => { for (let i = 0; i < 20; i += 1) { const a = i * 2.4; const q = Math.sqrt(i / 20) * 0.55; if (g) m.box(0.13, 0.08, 0.012, { at: [Math.cos(a) * q, Math.sin(a) * q * 0.8, (m.rand() - 0.5) * 0.9], rot: [m.rand() * 6, m.rand() * 6, 0], color: PARTY[(i + g) % 5], mat: "satin", bevel: 0 }); else m.sphere(0.07 + m.rand() * 0.07, { at: [Math.cos(a) * q, Math.sin(a) * q, (m.rand() - 0.5) * 0.7], color: 0xffffff, mat: "matte", seg: 7 }); } }, (o, t) => {
+    const k = ((t + delay + g * 0.12) % 5) / 2.6; o.visible = k < 1; if (k >= 1) return;
+    o.position.set(Math.sin(g * 2) * k * 0.7, k * 3.6 - k * k * 4.6, k * (2.5 + g * 0.5)); o.scale.setScalar((0.25 + k * 1.7) * (1 - Math.max(0, k - 0.8) * 5)); o.rotation.set(k * 2 + g, k * 1.4, k);
+  });
+});
+
+/** A mirrored pineapple turning over the dance floor, with lamps of its own after dark. */
+defineProp("clubPineapple", (p, { y = 3.7 }) => {
+  p.grounding = 0; p.shadow = false; p.post(0.012, 2, { at: [0, y + 0.95, 0], color: 0x2a2030, seg: 5 });
+  p.move({ at: [0, y, 0] }, (m) => {
+    for (let r = 0; r < 9; r += 1) { const v = (r + 0.5) / 9; const q = Math.sin(v * Math.PI) ** 0.6 * 0.52; const n = Math.max(6, Math.round(q * 28)); m.radial(n, q, (i) => { const hot = hash2(i, r, 4); m.box(TAU * q / n * 0.94, 0.125, 0.035, { at: [0, (v - 0.5) * 1.3, 0], color: hot > 0.8 ? 0xffffff : hot > 0.45 ? 0xffd25a : 0xe8a02a, mat: hot > 0.8 ? "glow" : "metal", boost: 1.1, bevel: 0 }); }, { start: r * 0.13 }); }
+    m.sphere(0.5, { scale: [0.98, 1.28, 0.98], color: 0xa8701c, mat: "metal", seg: 16 });
+    for (let r = 0; r < 3; r += 1) m.radial(7, 0.12 - r * 0.03, () => m.cone(0.07, 0.62 - r * 0.06, { at: [0, 0.85 + r * 0.13, 0.08], rot: [0.75 - r * 0.28, 0, 0], scale: [1, 1, 0.35], color: 0x1f9a5a, grad: 0x8ae06a, mat: "gloss", seg: 6 }), { start: r * 0.45 });
+    PARTY.forEach((c, i) => m.beam({ at: [0, -0.3, 0], rot: [Math.cos(i * 1.257) * 0.85, 0, Math.sin(i * 1.257) * 0.85], r0: 0.1, r1: 0.5, h: 6, color: c, alpha: 0.2, night: true }));
+    m.halo({ size: 3, color: 0xffd98a, alpha: 0.35 });
+  }, (o, t) => { o.rotation.y = t * 0.5; });
+});
+
+/** Ice sculpture of the house swan on a seafood table: shrimp, lobster, lemons and a slow drip. */
+defineProp("clubIceSwan", (p) => {
+  p.cyl(1.02, 1.02, 0.7, { at: [0, 0.35, 0], color: 0xfff0f4, mat: "fabric", seg: 30 }); for (let i = 0; i < 14; i += 1) p.sphere(0.13, { at: [Math.cos(i * 0.449) * 1.0, 0.68, Math.sin(i * 0.449) * 1.0], scale: [1.2, 0.5, 0.5], rot: [0, -i * 0.449 + HALF, 0], color: 0xff8ab0, mat: "fabric", seg: 8 });
+  p.cyl(1.0, 1.0, 0.05, { at: [0, 0.74, 0], color: 0xe8f6fa, mat: "gloss", seg: 30 }); const ice = { color: 0xb8e8f8, grad: 0xf4feff, mat: "gloss" };
+  p.sphere(0.4, { at: [0, 1.08, -0.05], scale: [0.85, 0.7, 1.2], ...ice, seg: 12 }); p.tube([[0, 1.1, 0.35], [0, 1.4, 0.6], [0, 1.75, 0.36], [0, 2.0, 0.42], [0, 1.94, 0.6]], 0.085, { ...ice, steps: 18, seg: 7 }); p.cone(0.06, 0.2, { at: [0, 1.87, 0.72], rot: [HALF + 0.5, 0, 0], color: 0xffc060, mat: "gloss", seg: 7 }); p.sphere(0.12, { at: [0, 1.97, 0.55], ...ice, seg: 10 });
+  p.mirror((s) => { for (let f = 0; f < 3; f += 1) p.sphere(0.4, { at: [s * (0.36 + f * 0.03), 1.3 + f * 0.13, -0.1 - f * 0.14], rot: [0.5, 0, s * -0.3], scale: [0.16, 0.8, 0.85], ...ice, seg: 9 }); });
+  for (let i = 0; i < 26; i += 1) { const a = i * 0.483; const q = 0.72 + (i % 2) * 0.13; p.torus(0.055, 0.026, { at: [Math.cos(a) * q, 0.82, Math.sin(a) * q], rot: [0, -a, 0], arc: 4.2, color: 0xff8a5a, mat: "gloss", seg: 9, tubeSeg: 6 }); }
+  for (const a of [0.6, 1.57, 2.5]) { const x = Math.cos(a) * 0.62; const z = Math.sin(a) * 0.62; p.sphere(0.1, { at: [x, 0.85, z], scale: [1.6, 0.7, 0.9], color: 0xe2382a, mat: "gloss", seg: 9 }); p.mirror((s) => p.sphere(0.06, { at: [x + s * 0.12, 0.86, z + 0.14], scale: [0.8, 0.6, 1.4], color: 0xe2382a, mat: "gloss", seg: 7 })); } for (let i = 0; i < 7; i += 1) p.sphere(0.05, { at: [Math.cos(i * 0.9 + 0.2) * 0.5, 0.8, Math.sin(i * 0.9 + 0.2) * 0.5], color: 0xffe04a, seg: 7 });
+  p.halo({ at: [0, 1.4, 0.3], color: 0xa8f0ff, size: 2.6, alpha: 0.2 }); p.light({ at: [0, 2.6, 0.9], color: 0xb8f4ff, intensity: 5, distance: 5, halo: 0 });
+});
+
+/** Stacked-block game taller than its players, one pull from the end. */
+defineProp("clubTower", (p) => {
+  p.block(1.2, 0.1, 1.2, { color: 0xff5f98, mat: "satin", bevel: 0.03, seg: 1 });
+  for (let r = 0; r < 12; r += 1) for (let i = 0; i < 3; i += 1) { if ((r * 3 + i * 5) % 7 === 2) continue; const q = (i - 1) * 0.24 + (hash2(r, i, 8) - 0.5) * 0.03; p.box(r % 2 ? 0.22 : 0.7, 0.13, r % 2 ? 0.7 : 0.22, { at: [(r % 2 ? q : 0) + Math.sin(r * 0.7) * 0.02, 0.17 + r * 0.135, r % 2 ? 0 : q], rot: [0, (hash2(i, r, 2) - 0.5) * 0.05, 0], color: [0xf2dcb0, 0xe4c48c, 0xffb0c8, 0xbfeae4][(r + i * 2) % 4], mat: "satin", bevel: 0.012, seg: 1 }); }
+  for (const [x, z, r] of [[0.75, 0.3, 0.4], [-0.6, 0.62, 1.2], [0.5, 0.75, 2.3]]) p.box(0.7, 0.13, 0.22, { at: [x, 0.07, z], rot: [0, r, 0], color: 0xf2dcb0, mat: "satin", bevel: 0.012, seg: 1 });
+});
+
+/** Clam-shell lounge for people who are on a list: ribbed shell back, velvet, a bucket on ice. */
+defineProp("clubShell", (p, { c = 0xff9ab8 }) => {
+  p.lathe([[0.001, 0], [1.05, 0], [1.12, 0.12], [1.08, 0.32], [0.001, 0.32]], { color: 0xfff0e4, mat: "gloss", seg: 30 }); p.torus(1.09, 0.03, { at: [0, 0.18, 0], rot: [HALF, 0, 0], color: PAL.goldLight, mat: "metal", seg: 34 }); p.lathe([[0.001, 0.52], [0.92, 0.5], [1.0, 0.42], [1.0, 0.32]], { color: 0xff6f9c, mat: "fabric", seg: 30 });
+  for (let i = 0; i < 9; i += 1) { const a = (i - 4) * 0.3; const l = 1.72 - Math.abs(i - 4) * 0.09; p.group({ at: [0, 0.3, -0.62], rot: [-0.3, 0, 0] }, () => p.group({ rot: [0, 0, -a] }, () => { p.sphere(0.5, { at: [0, l * 0.5, -0.03], scale: [0.42, l, 0.3], color: c, grad: 0xfff4ec, mat: "gloss", seg: 14 }); })); }
+  for (const [x, r, col] of [[-0.5, 0.5, 0xffd35a], [0, 0, 0xfff4e4], [0.5, -0.5, 0x4ad8d0]]) pillow(p, [x, 0.7, -0.42], col, { rot: [-0.45, r, 0] }); p.sphere(0.13, { at: [0, 0.68, -0.05], color: 0xfffaf4, mat: "gloss", seg: 14 });
+  p.lathe([[0.001, 0], [0.12, 0], [0.16, 0.26], [0.17, 0.28], [0.14, 0.27], [0.001, 0.2]], { at: [0.55, 0.51, 0.42], color: PAL.chrome, mat: "metal", seg: 16 }); p.cyl(0.035, 0.045, 0.3, { at: [0.57, 0.8, 0.42], rot: [0, 0, -0.35], color: 0x1f5a3a, mat: "gloss", seg: 10 }); p.cyl(0.02, 0.03, 0.12, { at: [0.64, 0.97, 0.42], rot: [0, 0, -0.35], color: PAL.goldLight, mat: "metal", seg: 8 });
+  p.halo({ at: [0, 1.1, -0.2], color: 0xff9ac8, size: 2.6, alpha: 0.16 });
+});
+
 // ─── Night rave ────────────────────────────────────────────────────────────
 
 function truss(p, a, b, s = 0.22) {
@@ -805,30 +1228,6 @@ function truss(p, a, b, s = 0.22) {
     for (let i = 0; i < n; i += 1) { const y = -len / 2 + (i + 0.5) * (len / n); const f = i % 2 ? 1 : -1; for (const z of [-1, 1]) { p.box(0.024, 0.62, 0.024, { at: [0, y, z * s], rot: [0, 0, f * 0.72], color: PAL.chrome, mat: "brushed", bevel: 0 }); p.box(0.024, 0.62, 0.024, { at: [z * s, y, 0], rot: [f * 0.72, 0, 0], color: PAL.chrome, mat: "brushed", bevel: 0 }); } }
   });
 }
-
-/** The rave's landmark: truss gate, a moon-over-lagoon LED wall, moving heads. */
-defineProp("raveStage", (p, { w = 15, h = 4.4 }) => {
-  p.grounding = 0;
-  const top = h + 1.1;
-  p.mirror((s) => { truss(p, [s * (w / 2 + 0.55), 0, 0], [s * (w / 2 + 0.55), top, 0]); p.block(0.9, 0.12, 0.9, { at: [s * (w / 2 + 0.55), 0, 0], color: 0x2a2632, mat: "satin", seg: 1 }); p.box(0.07, h, 0.05, { at: [s * (w / 2 + 0.15), h / 2 + 0.5, 0.1], color: 0x35e0ff, mat: "glow", boost: 1.7, bevel: 0 }); });
-  truss(p, [-w / 2 - 0.55, top, 0], [w / 2 + 0.55, top, 0]);
-  p.block(w + 0.2, 0.5, 0.5, { at: [0, 0, -0.1], color: 0x15121a, mat: "satin", seg: 1 });
-  p.box(w + 0.2, h + 0.14, 0.14, { at: [0, h / 2 + 0.52, -0.1], color: 0x0a0810, mat: "satin", bevel: 0.03, seg: 1 });
-  p.picture(w, h, { key: "rave-moon", at: [0, h / 2 + 0.52, -0.02], res: 768, boost: 1.05, draw: moonlight });
-  // Equaliser running along the wall's foot.
-  for (let k = 0; k < 3; k += 1) p.move({ at: [0, 0.52, 0.03] }, (m) => {
-    for (let i = k; i < 45; i += 3) { const x = (i / 44 - 0.5) * (w - 0.4); const bar = 0.35 + 0.75 * hash2(i, 5) * (1 - Math.abs(x) / w); m.box(0.2, bar, 0.03, { at: [x, bar / 2, 0], color: 0xff3fa8, grad: 0x35e0ff, mat: "glow", boost: 1.1, bevel: 0 }); }
-  }, (o, t) => { o.scale.y = 0.55 + 0.45 * Math.abs(Math.sin(t * (4.2 + k * 0.7) + k * 1.9)); });
-  p.box(w + 0.2, 0.05, 0.05, { at: [0, 0.48, 0.18], color: 0xff4fa8, mat: "glow", boost: 1.9, bevel: 0 });
-  // Moving heads hang off the top truss and sweep the sand.
-  const tones = [0xff4fb8, 0x4ae0ff, 0xa06aff, 0xffc04a, 0x4ae0ff, 0xff4fb8];
-  tones.forEach((c, i) => {
-    const x = (i - 2.5) * (w / 6);
-    p.cyl(0.13, 0.16, 0.3, { at: [x, top - 0.4, 0.1], color: 0x1c1824, mat: "satin", seg: 12 }); p.sphere(0.12, { at: [x, top - 0.56, 0.16], color: c, mat: "glow", boost: 2.4, seg: 10 }); p.halo({ at: [x, top - 0.56, 0.35], color: c, size: 2.1, alpha: 0.5 });
-    p.move({ at: [x, top - 0.56, 0.16], rot: [-0.95, 0, 0] }, (m) => rayPicture(m, 1.7, 11, c, 0.42, { at: [0, -5.5, 0], boost: 1.1 }), (o, t) => { o.rotation.z = Math.sin(t * 0.9 + i * 1.3) * 0.42; o.rotation.x = Math.sin(t * 0.6 + i) * 0.12; });
-  });
-  p.light({ at: [-w * 0.3, 3.6, 3], color: 0xff4fb8, intensity: 14, distance: 9, halo: 0 }); p.light({ at: [w * 0.3, 3.6, 3], color: 0x4ad0ff, intensity: 14, distance: 9, halo: 0 });
-});
 
 function moonlight(ctx, w, h) {
   const g = ctx.createLinearGradient(0, 0, 0, h); for (const [o, c] of [[0, "#12063a"], [0.42, "#5a1a8a"], [0.62, "#ff4f9a"], [0.64, "#1a2a7a"], [1, "#0a1040"]]) g.addColorStop(o, c); ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
@@ -848,14 +1247,94 @@ function moonlight(ctx, w, h) {
   ctx.fillStyle = "#4a1a7a"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.shadowColor = "#fff4ff"; ctx.shadowBlur = 14; ctx.font = `${h * 0.17}px ${FONT_SCRIPT}`; ctx.fillText("Moonlight", w / 2, h * 0.47); ctx.shadowBlur = 0;
 }
 
-/** Fan of thin beams that opens and closes; aim it with `r`. */
-defineProp("laserFan", (p, { c = 0x4aff9a, n = 7, len = 14 }) => {
-  p.shadow = false;
-  p.block(0.4, 0.3, 0.4, { color: 0x15121a, mat: "satin", seg: 1 }); p.box(0.28, 0.06, 0.03, { at: [0, 0.2, 0.21], color: c, mat: "glow", boost: 2.2, bevel: 0 });
-  p.halo({ at: [0, 0.25, 0.3], color: c, size: 1.4, alpha: 0.5 });
-  for (const s of [-1, 1]) p.move({ at: [0, 0.22, 0.15] }, (m) => {
-    for (let i = 0; i < n; i += 1) m.group({ rot: [-0.32, s * (i + 0.5) * 0.085, 0] }, () => m.box(0.016, 0.016, len, { at: [0, 0, len / 2], color: c, mat: "glow", boost: 1.3, bevel: 0 }));
-  }, (o, t) => { o.rotation.y = s * (0.12 + 0.3 * Math.sin(t * 0.8) ** 2); o.rotation.x = Math.sin(t * 0.5) * 0.09; });
+/** The rave's landmark: a cratered moon rising inside four lit arches, with LED wings, flames and smoke either side. */
+defineProp("raveStage", (p, { w = 17 }) => {
+  p.grounding = 0; const cy = 0.6;
+  p.block(w + 1.4, 0.5, 1.3, { at: [0, 0, 0], color: 0x15121a, mat: "satin", bevel: 0.04, seg: 1 }); p.box(w + 1.4, 0.05, 0.05, { at: [0, 0.46, 0.68], color: 0xff4fa8, mat: "glow", boost: 1.9, bevel: 0 });
+  for (let i = 0; i < 24; i += 1) p.box(0.36, 0.24, 0.03, { at: [(i - 11.5) * 0.76, 0.24, 0.66], color: [0xff4fb8, 0x35e0ff, 0x9a5aff][i % 3], mat: "glow", boost: 0.7, bevel: 0 });
+  // Arches, near to far, in the colours of the sky an hour before sunrise.
+  [[3.05, 0xff5ac0], [3.95, 0xb45aff], [4.85, 0x4a8aff], [5.75, 0x35e8e0]].forEach(([r, c], i) => { p.torus(r, 0.15, { at: [0, cy, 0.16 - i * 0.14], arc: Math.PI, color: 0x17131f, mat: "satin", seg: 60, tubeSeg: 8 }); p.torus(r, 0.07, { at: [0, cy, 0.3 - i * 0.14], arc: Math.PI, color: c, mat: "glow", boost: 1.7, seg: 60, tubeSeg: 6 }); for (let k = 0; k <= 18; k += 1) { const a = k * Math.PI / 18; p.sphere(0.07, { at: [Math.cos(a) * (r + 0.24), cy + Math.sin(a) * (r + 0.24), 0.2 - i * 0.14], color: 0xfff0d8, mat: "glow", boost: 1.6, seg: 6 }); } });
+  p.move({ at: [0, cy, 0.42] }, (m) => m.torus(1, 0.022, { arc: Math.PI, color: 0xffffff, mat: "glow", boost: 1.8, seg: 60, tubeSeg: 6 }), (o, t) => { o.scale.setScalar(2.4 + ((t * 0.9) % 1) * 3.6); });
+  // The moon turns once a song.
+  p.move({ at: [0, 3.05, 0.1] }, (m) => {
+    const geo = new SphereGeometry(2.2, 56, 40); const pos = geo.attributes.position; const pits = Array.from({ length: 26 }, (_, i) => { const y = 1 - 2 * (i + 0.5) / 26; const a = i * 2.4; const q = Math.sqrt(1 - y * y); return [Math.cos(a) * q, y, Math.sin(a) * q, 0.14 + hash2(i, 4) * 0.26]; });
+    for (let i = 0; i < pos.count; i += 1) { const x = pos.getX(i) / 2.2; const y = pos.getY(i) / 2.2; const z = pos.getZ(i) / 2.2; let k = 1 + (fbm(x * 3 + 5, y * 3 + z * 2, { octaves: 3, seed: 4 }) - 0.5) * 0.04; for (const [a, b, c, r] of pits) { const d = Math.hypot(x - a, y - b, z - c) / r; if (d < 1.3) k += d < 0.85 ? -0.085 * (1 - (d / 0.85) ** 4) : 0.03 * (1 - Math.abs(d - 1.05) / 0.25); } pos.setXYZ(i, x * 2.2 * k, y * 2.2 * k, z * 2.2 * k); }
+    geo.computeVertexNormals(); m.add(geo, { color: 0xd8a8cc, grad: 0xf4dcd4, mat: "matte" });
+  }, (o, t) => { o.rotation.set(0.2, t * 0.09, 0.15); });
+  p.halo({ at: [0, 3.1, -2.4], color: 0xff8ad8, size: 11, alpha: 0.5 }); p.light({ at: [2.6, 5.4, 3.4], color: 0xffd8ec, intensity: 9, distance: 7, halo: 0 });
+  // Screens on the wings, sea on both, moonrise across them.
+  p.mirror((s) => { p.group({ at: [s * 8.4, 0, 0.5], rot: [0, s * -0.32, 0] }, () => { p.box(3.5, 4.1, 0.2, { at: [0, 2.7, -0.12], color: 0x0c0a12, mat: "satin", bevel: 0.04, seg: 1 }); p.picture(3.2, 3.8, { key: `rave-wing-${s}`, at: [0, 2.7, 0], res: 512, boost: 1.05, draw: (ctx, cw, ch) => { ctx.save(); ctx.translate(s > 0 ? -cw * 1.35 : 0, 0); moonlight(ctx, cw * 2.35, ch); ctx.restore(); } }); truss(p, [-1.95, 0, 0], [-1.95, 5.4, 0], 0.16); truss(p, [1.95, 0, 0], [1.95, 5.4, 0], 0.16); truss(p, [-1.95, 5.3, 0], [1.95, 5.3, 0], 0.16); }); });
+  for (let k = 0; k < 3; k += 1) p.move({ at: [0, 0.5, 0.55] }, (m) => m.mirror((s) => { for (let i = k; i < 18; i += 3) { const bar = 0.5 + 0.9 * hash2(i, 5); m.box(0.12, bar, 0.03, { at: [s * (6.9 + i * 0.17), bar / 2 + 0.35, 0.3 - Math.abs(i - 9) * 0.012], color: 0xff3fa8, grad: 0x35e0ff, mat: "glow", boost: 1.1, bevel: 0 }); } }), (o, t) => { o.scale.y = 0.45 + 0.55 * Math.abs(Math.sin(t * (4.2 + k * 0.7) + k * 1.9)); });
+  // Moving heads: four hung off the wings, six standing on the lip.
+  const tones = [0xff4fb8, 0x4ae0ff, 0xa06aff, 0xffc04a, 0x4affb0];
+  for (let i = 0; i < 10; i += 1) {
+    const hung = i < 4; const x = hung ? [-9.4, -7.2, 7.2, 9.4][i] : (i - 6.5) * 2.1; const c = tones[i % 5]; const at = hung ? [x, 5.0, 0.6] : [x, 0.8, 0.45];
+    p.cyl(0.13, 0.16, 0.3, { at: [at[0], at[1] + (hung ? 0.14 : -0.14), at[2]], color: 0x1c1824, mat: "satin", seg: 12 }); p.sphere(0.12, { at, color: c, mat: "glow", boost: 2.4, seg: 10 }); p.halo({ at: [at[0], at[1], at[2] + 0.15], color: c, size: 1.9, alpha: 0.5 });
+    p.move({ at, rot: [hung ? -0.75 : -2.75, 0, 0] }, (m) => m.beam({ r0: 0.09, r1: hung ? 1 : 0.75, h: hung ? 8.5 : 10, color: c, alpha: hung ? 0.34 : 0.3 }), (o, t) => { o.rotation.z = Math.sin(t * 0.9 + i * 1.3) * 0.44; o.rotation.x = (hung ? -0.75 : -2.7) + Math.sin(t * 0.6 + i) * 0.2; });
+  }
+  p.light({ at: [-w * 0.34, 3.4, 3.6], color: 0xff4fb8, intensity: 16, distance: 10, halo: 0 }); p.light({ at: [w * 0.34, 3.4, 3.6], color: 0x4ad0ff, intensity: 16, distance: 10, halo: 0 });
+});
+
+/** Flame jet and cold smoke on the stage lip: fire on the drop, a white column in between. */
+defineProp("raveJet", (p, { delay = 0 }) => {
+  p.block(0.42, 0.34, 0.42, { color: 0x1c1824, mat: "satin", bevel: 0.04, seg: 1 }); p.cyl(0.09, 0.12, 0.16, { at: [0, 0.4, 0], color: PAL.steel, mat: "metal", seg: 10 });
+  p.move({ at: [0, 0.44, 0] }, (m) => { m.lathe([[0.05, 0], [0.2, 0.5], [0.26, 1.1], [0.15, 1.9], [0.001, 2.6]], { color: 0xff6a1a, grad: 0xffb03a, mat: "glow", boost: 1.3, seg: 10 }); m.lathe([[0.03, 0], [0.12, 0.4], [0.15, 0.9], [0.001, 1.8]], { at: [0, 0, 0.1], color: 0xfff0a0, mat: "glow", boost: 1.7, seg: 8 }); m.halo({ at: [0, 1.2, 0.2], color: 0xff8a2a, size: 4.2, alpha: 0.6 }); }, (o, t) => { const k = (t + delay) % 6; const q = k < 1 ? Math.sin(k * Math.PI) ** 0.5 : 0; o.visible = q > 0.02; o.scale.set(0.8 + Math.sin(t * 31) * 0.15, q * (0.9 + Math.sin(t * 23) * 0.12) + 0.001, 0.8 + Math.sin(t * 27) * 0.15); });
+  for (let i = 0; i < 3; i += 1) p.move({}, (m) => puff(m, 1.6, { a: 0.2, c: 0xd8e8ff, rot: [-0.4, 0, 0] }), (o, t) => { const k = (((t + delay + 3) % 6) - i * 0.12) / 1.7; o.visible = k > 0 && k < 1; if (o.visible) { o.position.set(Math.sin(i * 2) * k * 0.4, 0.6 + k * 3.2, 0.1); o.scale.setScalar((0.35 + k * 1.5) * (1 - k ** 3)); } });
+});
+
+/** Lasers from one box: `n` hair-thin blades that open, close and roll over the heads of the crowd. */
+defineProp("laserFan", (p, { c = 0x4aff9a, n = 6, len = 26 }) => {
+  p.shadow = false; p.grounding = 0;
+  p.box(0.4, 0.3, 0.4, { color: 0x15121a, mat: "satin", seg: 1 }); p.box(0.28, 0.06, 0.03, { at: [0, 0, 0.21], color: c, mat: "glow", boost: 2.2, bevel: 0 }); p.halo({ at: [0, 0, 0.3], color: c, size: 1.6, alpha: 0.6 });
+  for (const s of [-1, 1]) p.move({ at: [0, 0, 0.15] }, (m) => { for (let i = 0; i < n; i += 1) m.beam({ rot: [-HALF, 0, s * (i + 0.5) * 0.075], r0: 0.012, r1: 0.05, h: len, color: c, alpha: 0.6 }); }, (o, t) => { o.rotation.y = s * (0.05 + 0.34 * Math.sin(t * 0.8) ** 2); o.rotation.x = -0.02 + Math.sin(t * 0.5) * 0.1; });
+});
+
+/** A lit sea creature on a pole, held up by somebody who will not see the show: `kind` jelly, squid or fish. */
+defineProp("ravePuppet", (p, { kind = "jelly", c = 0xff5ac0, c2 = 0x5ae8ff, h = 3.1 }) => {
+  p.sphere(0.34, { scale: [1.3, 0.4, 1.3], to: HALF, color: 0xa88a62, mat: "matte", seg: 14 }); p.post(0.035, h, { color: BAMBOO, mat: "satin", seg: 8 });
+  for (let i = 0; i < 14; i += 1) p.torus(0.042, 0.012, { at: [0, 0.25 + i * 0.15, 0], rot: [HALF + 0.35, 0, 0], color: i % 2 ? c : c2, mat: "glow", boost: 1.3, seg: 10, tubeSeg: 4 });
+  p.move({ at: [0, h, 0] }, (m) => {
+    if (kind === "fish") {
+      m.sphere(0.6, { scale: [1.25, 0.8, 0.5], color: c, grad: c2, mat: "glow", boost: 0.85, seg: 18 }); m.extrude([[-0.6, 0], [-1.25, 0.5], [-1.1, 0], [-1.25, -0.5]], 0.06, { color: c2, mat: "glow", boost: 1 }); m.extrude([[-0.35, 0.4], [0.3, 0.44], [-0.3, 0.85]], 0.05, { color: c2, mat: "glow", boost: 1 });
+      for (let i = 0; i < 4; i += 1) m.torus(0.44 - Math.abs(i - 1) * 0.05, 0.02, { at: [-0.3 + i * 0.22, 0, 0], rot: [0, HALF, 0], scale: [0.72, 1, 1], color: 0xffffff, mat: "glow", boost: 1.2, seg: 20, tubeSeg: 4 }); m.mirror((s) => { m.sphere(0.12, { at: [0.48, 0.1, s * 0.2], color: 0xffffff, mat: "glow", boost: 1.4, seg: 10 }); m.sphere(0.06, { at: [0.52, 0.1, s * 0.29], color: 0x140c22, seg: 8 }); });
+    } else {
+      const tall = kind === "squid"; m.lathe(tall ? [[0.4, 0], [0.42, 0.3], [0.34, 0.8], [0.16, 1.25], [0.001, 1.4]] : [[0.66, -0.04], [0.7, 0.12], [0.58, 0.42], [0.3, 0.64], [0.001, 0.7]], { color: c, grad: c2, mat: "glow", boost: 0.8, seg: 24 });
+      for (let i = 0; i < 8; i += 1) { const a = i * 0.785; m.tube([[Math.cos(a) * 0.05, tall ? 1.38 : 0.7, Math.sin(a) * 0.05], [Math.cos(a) * (tall ? 0.36 : 0.52), tall ? 0.8 : 0.5, Math.sin(a) * (tall ? 0.36 : 0.52)], [Math.cos(a) * (tall ? 0.43 : 0.71), 0.08, Math.sin(a) * (tall ? 0.43 : 0.71)]], 0.018, { color: 0xffffff, mat: "glow", boost: 1.5, steps: 8, seg: 4 }); }
+      if (tall) m.mirror((s) => { m.sphere(0.15, { at: [s * 0.2, 0.32, 0.34], color: 0xffffff, mat: "glow", boost: 1.3, seg: 12 }); m.sphere(0.07, { at: [s * 0.2, 0.32, 0.47], color: 0x140c22, seg: 8 }); m.extrude([[0, 1.1], [s * 0.6, 0.85], [0, 0.7]], 0.05, { color: c2, mat: "glow", boost: 1 }); });
+    }
+    m.halo({ at: [0, 0.3, 0.3], color: c, size: 3.4, alpha: 0.35 });
+  }, (o, t, i) => { o.rotation.z = Math.sin(t * 1.6 + i) * 0.13; o.position.y = Math.abs(Math.sin(t * 3.2 + i)) * 0.12; });
+  if (kind !== "fish") p.move({ at: [0, h, 0] }, (m) => { for (let i = 0; i < 10; i += 1) { const a = i * 0.628; const l = 1 + (i % 3) * 0.3; const q = kind === "squid" ? 0.32 : 0.56; m.tube([[Math.cos(a) * q, 0, Math.sin(a) * q], [Math.cos(a) * q * 1.3, -l * 0.35, Math.sin(a) * q * 1.3], [Math.cos(a) * q * 0.9, -l * 0.7, Math.sin(a) * q * 0.9], [Math.cos(a) * q * 1.25, -l, Math.sin(a) * q * 1.25]], 0.028, { color: i % 2 ? c : c2, mat: "glow", boost: 1.1, steps: 12, seg: 5 }); } }, (o, t, i) => { o.position.y = Math.abs(Math.sin(t * 3.2 + i)) * 0.12; o.rotation.set(Math.sin(t * 1.9 + i) * 0.14, Math.sin(t * 0.8 + i) * 0.5, Math.cos(t * 1.6 + i) * 0.14); });
+});
+
+/** Big glowing ball kept in the air by the crowd: hops along `span` tiles of X. */
+defineProp("raveOrb", (p, { c = 0xff5ac0, r = 0.55, span = 6, phase = 0 }) => {
+  p.grounding = 0; p.shadow = false;
+  p.move({}, (m) => { m.sphere(r, { color: c, mat: "glow", boost: 0.85, seg: 22 }); for (let i = 0; i < 3; i += 1) m.torus(r * 1.005, 0.02, { rot: [0, i * 1.047, 0], color: 0xffffff, mat: "glow", boost: 1.3, seg: 26, tubeSeg: 4 }); m.halo({ color: c, size: r * 6, alpha: 0.42 }); }, (o, t) => { const k = t * 0.42 + phase; const hop = k % 1; o.position.set(Math.sin(k * 0.9 + phase) * span * 0.5, 2.3 + 4 * hop * (1 - hop) * 1.7, Math.cos(k * 0.6) * 1.4); o.rotation.set(t * 0.9, t * 0.4, 0); });
+});
+
+/** LED cube to dance on. */
+defineProp("ravePodium", (p, { c = 0x35e0ff, k = 0 }) => {
+  p.block(1.3, 0.62, 1.3, { color: 0x14111c, mat: "gloss", bevel: 0.05, seg: 1 }); p.box(1.22, 0.02, 1.22, { at: [0, 0.625, 0], color: 0x2a2440, mat: "gloss", bevel: 0 });
+  for (let f = 0; f < 4; f += 1) p.group({ rot: [0, f * HALF, 0] }, () => { p.mirror((s) => p.box(0.04, 0.6, 0.04, { at: [s * 0.65, 0.31, 0.65], color: c, mat: "glow", boost: 1.8, bevel: 0 })); p.box(1.3, 0.04, 0.04, { at: [0, 0.61, 0.65], color: c, mat: "glow", boost: 1.8, bevel: 0 }); for (let i = 0; i < 15; i += 1) p.box(0.18, 0.12, 0.01, { at: [((i % 5) - 2) * 0.23, 0.14 + Math.floor(i / 5) * 0.16, 0.655], color: [0xff4fb8, c, 0x9a5aff, 0x241a3a][Math.floor(hash2(i + k, f, 9) * 4)], mat: "glow", boost: 0.8, bevel: 0 }); });
+  p.halo({ at: [0, 0.5, 0.8], color: c, size: 2.2, alpha: 0.3 });
+});
+
+/** Light wands for a stretch of crowd: pairs held up at `spots` [x, z], swinging on the beat. */
+defineProp("raveWands", (p, { spots = [] }) => {
+  p.grounding = 0; p.shadow = false; const tones = [0x5affc0, 0xff5ac8, 0x5ad0ff, 0xffe05a];
+  for (let g = 0; g < 3; g += 1) p.move({ at: [0, 1.72, 0] }, (m) => spots.forEach(([x, z], i) => { if (i % 3 !== g) return; const c = tones[i % 4]; m.mirror((s) => { m.capsule(0.032, 0.34, { at: [x + s * 0.34, 0.2, z], rot: [0, 0, s * -0.35], color: c, mat: "glow", boost: 1.5, seg: 6 }); }); m.halo({ at: [x, 0.3, z + 0.1], color: c, size: 1.5, alpha: 0.3 }); }), (o, t) => { o.position.x = Math.sin(t * 3.2 + g * 2.1) * 0.12; o.position.y = Math.abs(Math.cos(t * 3.2 + g)) * 0.1; });
+});
+
+/** The pier's big wheel, lit rim to hub, turning beyond the wall. */
+defineProp("raveWheel", (p, { r = 6.4 }) => {
+  p.grounding = 0; p.shadow = false;
+  for (const z of [-0.9, 0.9]) p.mirror((s) => p.tube([[0, r + 1.4, z * 0.6], [s * r * 0.5, 0, z * 1.5]], 0.16, { color: 0xd8d0ea, mat: "satin", steps: 2, seg: 8 }));
+  p.move({ at: [0, r + 1.4, 0] }, (m) => {
+    for (const z of [-0.5, 0.5]) { m.torus(r, 0.07, { at: [0, 0, z], color: 0xff5ac0, mat: "glow", boost: 1.2, seg: 60, tubeSeg: 5 }); m.torus(r * 0.62, 0.05, { at: [0, 0, z], color: 0x35e0ff, mat: "glow", boost: 1.2, seg: 44, tubeSeg: 5 }); }
+    for (let i = 0; i < 16; i += 1) { const a = i * TAU / 16; m.box(0.05, r * 2, 0.05, { at: [0, 0, i % 2 ? 0.5 : -0.5], rot: [0, 0, a / 2], color: 0xc8c0e0, mat: "satin", bevel: 0 }); for (let k = 2; k < 8; k += 1) m.sphere(0.09, { at: [Math.cos(a) * r * k / 8, Math.sin(a) * r * k / 8, 0.56], color: k % 2 ? 0xffe0a0 : 0xffffff, mat: "glow", boost: 1.5, seg: 5 }); m.sphere(0.42, { at: [Math.cos(a) * r, Math.sin(a) * r, 0], color: [0xff5ac0, 0x35e0ff, 0xffd05a, 0x9a5aff][i % 4], mat: "glow", boost: 0.8, seg: 10 }); }
+    m.sphere(0.5, { scale: [1, 1, 1.6], color: 0xffd05a, mat: "glow", boost: 1.3, seg: 12 }); m.halo({ at: [0, 0, 0.8], color: 0xff8ad0, size: 11, alpha: 0.2 });
+  }, (o, t) => { o.rotation.z = t * 0.12; });
 });
 
 /** Coloured stage light drifting over the ground. */
@@ -965,6 +1444,8 @@ defineProp("reefSwimmers", (p, { cast = [] }) => {
     if (kind === "shark") shark(m, s * 2.4, { c: c ?? 0x5a7a90 });
     if (kind === "hammer") shark(m, s * 2.5, { c: c ?? 0x6a7f86, hammer: true });
     if (kind === "ray") ray(m, s, c);
+    if (kind === "manta") { ray(m, s * 2.6, c ?? 0x24344e); m.mirror((q) => m.sphere(0.3, { at: [q * 0.3 * s, 0, 1.12 * s], rot: [0, q * -0.2, 0], scale: [0.22, 0.4, 1], color: c ?? 0x24344e, mat: "satin", seg: 10 })); }
+    if (kind === "whale") whale(m, s * 6);
     if (kind === "turtle") {
       m.sphere(0.4, { scale: [0.85, 0.42, 1], color: 0x4a6a3a, grad: 0x9ab060, mat: "gloss", seg: 14 }); m.sphere(0.38, { at: [0, -0.04, 0], scale: [0.85, 0.25, 1], color: 0xe0d0a0, seg: 12 }); m.sphere(0.12, { at: [0, 0.02, 0.48], scale: [0.8, 0.8, 1.2], color: 0x8a9a5a, seg: 10 });
       m.mirror((q) => { m.sphere(0.3, { at: [q * 0.42, 0, 0.2], rot: [0, q * 0.6, q * 0.25], scale: [1, 0.12, 0.42], color: 0x7a8a4a, seg: 10 }); m.sphere(0.16, { at: [q * 0.26, 0, -0.36], rot: [0, q * -0.6, 0], scale: [0.8, 0.14, 0.6], color: 0x7a8a4a, seg: 8 }); });
@@ -981,7 +1462,7 @@ function coral(p, x, z, s, kind, c, y = 0) {
     if (kind === 1) { p.sphere(0.42, { at: [0, 0.12, 0], scale: [1, 0.75, 0.95], color: c, mat: "matte", seg: 16 }); for (let i = 0; i < 5; i += 1) p.torus(0.1 + i * 0.075, 0.022, { at: [0, 0.44 - i * i * 0.02, 0], rot: [HALF, 0, 0], scale: [1, 0.95, 1], color: 0xfff0dc, mat: "matte", seg: 16, tubeSeg: 4 }); }
     if (kind === 2) for (let i = 0; i < 6; i += 1) { const a = i * 1.05; const l = 0.4 + p.rand() * 0.55; const q = i ? 0.2 : 0; p.lathe([[0.07, 0], [0.09, l * 0.6], [0.115, l], [0.075, l], [0.06, l * 0.8]], { at: [Math.cos(a) * q, 0, Math.sin(a) * q], rot: [Math.sin(a) * 0.15, 0, -Math.cos(a) * 0.15], color: c, mat: "satin", seg: 10 }); p.disc(0.07, { at: [Math.cos(a) * q * 1.6, l * 0.93, Math.sin(a) * q * 1.6], color: 0x2a1030, seg: 10 }); }
     if (kind === 3) for (let i = 0; i < 11; i += 1) { const a = (i - 5) * 0.2; const l = 0.75 - Math.abs(i - 5) * 0.05; p.tube([[0, 0, 0], [Math.sin(a) * l * 0.5, Math.cos(a) * l * 0.5, 0.03], [Math.sin(a * 1.15) * l, Math.cos(a) * l, 0]], 0.022, { color: c, steps: 4, seg: 5 }); if (i % 3 === 1) p.torus(l * 0.75, 0.014, { arc: 0.9, rot: [0, 0, HALF - a - 0.45], color: c, seg: 8, tubeSeg: 4 }); }
-    if (kind === 4) { p.cyl(0.16, 0.2, 0.2, { at: [0, 0.1, 0], color: 0x8a4a7a, seg: 12 }); for (let i = 0; i < 20; i += 1) { const a = i * 2.4; const q = Math.sqrt(i / 20) * 0.26; p.capsule(0.026, 0.22, { at: [Math.cos(a) * q * 1.3, 0.3, Math.sin(a) * q * 1.3], rot: [Math.sin(a) * q * 2, 0, -Math.cos(a) * q * 2], color: c, mat: "glow", boost: 0.55, seg: 5 }); } }
+    if (kind === 4) { p.cyl(0.16, 0.2, 0.2, { at: [0, 0.1, 0], color: 0x8a4a7a, seg: 12 }); for (let i = 0; i < 14; i += 1) { const a = i * 2.4; const q = Math.sqrt(i / 14) * 0.26; p.capsule(0.03, 0.22, { at: [Math.cos(a) * q * 1.3, 0.3, Math.sin(a) * q * 1.3], rot: [Math.sin(a) * q * 2, 0, -Math.cos(a) * q * 2], color: c, mat: "glow", boost: 0.55, seg: 5 }); } }
   });
 }
 
@@ -1019,28 +1500,28 @@ function oceanBackdrop(ctx, w, h) {
 }
 
 /** Rolling seabed that sinks into blue at the back. */
-function seabed(p, w, d, rise = 0.5) {
+function seabed(p, w, d, rise = 0.5, sand = 0x8a9a78, dip = 0x1a5a78) {
   const bed = new PlaneGeometry(w, d, Math.round(w * 2), Math.round(d * 2)); bed.rotateX(-HALF);
   const pos = bed.attributes.position; for (let i = 0; i < pos.count; i += 1) pos.setY(i, -0.42 + fbm(pos.getX(i) * 0.4, pos.getZ(i) * 0.5, { octaves: 3, seed: 5 }) * 0.4 + Math.max(0, -pos.getZ(i) / d) * rise);
-  bed.computeVertexNormals(); p.add(bed, { color: 0x8a9a78, grad: 0x1a5a78, mat: "matte" });
+  bed.computeVertexNormals(); p.add(bed, { color: dip, grad: sand, mat: "matte" });
 }
 
 /** Reef heads gathered on boulders, so the seabed reads as gardens rather than dots. */
 function bommie(p, x, z, s, n) {
   rock(p, 0.62 * s, [x, 0, z], { c: 0x16384c, top: 0x4a7a84, scale: [1.3, 0.8, 0.95] }); rock(p, 0.42 * s, [x + 0.6 * s, -0.05, z + 0.25], { c: 0x16384c, top: 0x4a7a84 });
-  for (let i = 0; i < 7; i += 1) { const a = i * 0.9 + n; coral(p, x + Math.cos(a) * 0.85 * s, z + Math.sin(a) * 0.55 * s, s * (0.75 + p.rand() * 0.5), (i + n) % 5, CORAL[(i + n * 2) % 6], i % 3 ? -0.12 : 0.3 * s); }
+  for (let i = 0; i < 5; i += 1) { const a = i * 1.26 + n; coral(p, x + Math.cos(a) * 0.85 * s, z + Math.sin(a) * 0.55 * s, s * (0.75 + p.rand() * 0.5), (i + n) % 5, CORAL[(i + n * 2) % 6], i % 3 ? -0.12 : 0.3 * s); }
 }
 
 /** The tunnel's sea, `w` by `d`: gardens, kelp, and with `h` a painted distance and god rays. */
 defineProp("reefOcean", (p, { w = 26, d = 9, h = 0 }) => {
   p.grounding = 0; p.shadow = false;
-  seabed(p, w, d, h ? 0.6 : 0.1);
-  const n = Math.round(w * d / 17);
-  for (let i = 0; i < n; i += 1) bommie(p, ((i + 0.5) / n - 0.5) * (w - 2.4), (((i * 3) % 5) / 4 - 0.5) * (d - 2.4) + 0.3, h ? 1 + ((i * 7) % 4) * 0.12 : 0.85, i);
+  if (h) seabed(p, w, d, 0.6, 0x1a5a78, 0x8a9a78); else seabed(p, w, d, 0.1, 0xc8b078, 0x3a7a80);
+  const n = h ? Math.round(w * d / 20) : 0;
+  for (let i = 0; i < n; i += 1) bommie(p, ((i + 0.5) / n - 0.5) * (w - 2.4), (((i * 3) % 5) / 4 - 0.5) * (d - 2.4) + 0.3, 1 + ((i * 7) % 4) * 0.12, i);
   if (!h) return;
   p.picture(w, h, { key: "reef-ocean", at: [0, h / 2 - 0.4, -d / 2 + 0.06], res: 1024, boost: 0.95, draw: oceanBackdrop });
   for (let i = 0; i < 16; i += 1) { const x = (i / 15 - 0.5) * (w - 1.2); if (Math.abs(x) > 3.4) kelp(p, x, -d * 0.4 + p.rand() * d * 0.2, 1.8 + p.rand() * 1.8); }
-  for (let i = 0; i < 9; i += 1) rayPicture(p, 1.3 + p.rand() * 1.3, 6.4, 0xb8f4ff, 0.3, { at: [(i - 4) * 2.8 + p.rand(), 2.4, -d * 0.3 + (i % 3) * 1.9], rot: [0, 0, -0.28] });
+  for (let i = 0; i < 9; i += 1) rayPicture(p, 1.3 + p.rand() * 1.3, 6.4, 0xb8f4ff, 0.18, { at: [(i - 4) * 2.8 + p.rand(), 2.4, -d * 0.3 + (i % 3) * 1.9], rot: [0, 0, -0.28] });
   for (const x of [-w * 0.32, 0, w * 0.32]) p.light({ at: [x, 3.6, 1], color: 0x8ad4ff, intensity: 8, distance: 10, halo: 0 });
 });
 
@@ -1084,6 +1565,86 @@ defineProp("causticFloor", (p, { w = 8, d = 4 }) => {
       }
     },
   }), (o, t) => { o.position.set(Math.sin(t * 0.21) * 0.35, 0, Math.cos(t * 0.17) * 0.25); });
+});
+
+/** The gentlest giant in the building: spotted, six metres long, a remora along for the ride. */
+function whale(p, len) {
+  p.group({ scale: len }, () => {
+    const c = 0x35506e; const body = [[0.001, -0.42], [0.02, -0.4], [0.06, -0.22], [0.115, 0], [0.135, 0.18], [0.125, 0.34], [0.1, 0.44], [0.07, 0.475], [0.001, 0.48]];
+    p.lathe(body, { rot: [HALF, 0, 0], scale: [1.12, 1, 0.86], color: c, mat: "satin", seg: 22 }); p.lathe(body.map(([r, y]) => [r * 0.95, y * 0.985]), { at: [0, -0.022, 0], rot: [HALF, 0, 0], scale: [1.08, 1, 0.84], color: 0xe4ece8, mat: "satin", seg: 20 });
+    for (let i = 0; i < 90; i += 1) { const z = -0.3 + (i % 15) * 0.05 + (hash2(i, 1) - 0.5) * 0.02; const a = (Math.floor(i / 15) - 2.5) * 0.42 + (hash2(i, 2) - 0.5) * 0.1; const u = (z + 0.42) / 0.9; const r = Math.sin(Math.min(1, u * 1.12) * 2.3) * 0.12 + 0.012; p.sphere(0.0085, { at: [Math.sin(a) * r * 1.14, Math.cos(a) * r * 0.87, z], scale: [1, 0.5, 1], color: 0xe0f0f4, mat: "satin", seg: 5 }); }
+    const fin = (pts, o) => p.extrude(pts, 0.014, { color: c, mat: "satin", bevel: 0.004, ...o });
+    fin([[0.07, 0], [-0.07, 0], [-0.1, 0.1]], { at: [0, 0.09, -0.08], rot: [0, -HALF, 0] }); fin([[0.05, 0.02], [0.02, -0.02], [-0.09, -0.11], [-0.05, -0.01], [-0.12, 0.2], [-0.05, 0.16]], { at: [0, 0, -0.41], rot: [0, -HALF, 0] });
+    p.mirror((s) => { p.group({ at: [s * 0.13, -0.05, 0.14], rot: [HALF, 0, s * -0.3] }, () => fin(s > 0 ? [[0, 0.07], [0, -0.06], [0.2, -0.15], [0.19, -0.09]] : [[0, 0.07], [-0.19, -0.09], [-0.2, -0.15], [0, -0.06]])); p.sphere(0.009, { at: [s * 0.118, -0.012, 0.4], color: 0x0c0a10, mat: "gloss", seg: 8 }); });
+    p.box(0.17, 0.02, 0.012, { at: [0, -0.018, 0.476], color: 0x1a2430, mat: "satin", bevel: 0.005 });
+  });
+}
+
+/** Rising bubbles in a loose column `h` tall. */
+function bubbles(p, x, y, z, h, n = 9) {
+  for (let g = 0; g < 2; g += 1) p.move({ at: [x, y, z] }, (m) => { for (let i = 0; i < n; i += 1) { const v = i / n; const r = 0.025 + m.rand() * 0.055; const at = [(m.rand() - 0.5) * 0.26, v * h / 2, (m.rand() - 0.5) * 0.2]; m.sphere(r, { at, color: 0xa8ecf8, mat: "gloss", seg: 8 }); m.sphere(r * 0.35, { at: [at[0] - r * 0.4, at[1] + r * 0.5, at[2] + r * 0.7], color: 0xffffff, mat: "glow", boost: 1, seg: 5 }); } }, (o, t, i) => { const k = (t * 0.2 + g * 0.5 + i * 0.13) % 1; o.position.set(Math.sin(t * 1.4 + g) * 0.05, k * h * 0.5, 0); const q = Math.min(1, k * 5, (1 - k) * 5); o.scale.set(q, 1, q); });
+}
+
+/** Diver on shift outside the glass: squeegee, bucket on a line, a steady trail of bubbles. */
+defineProp("deepDiver", (p) => {
+  p.grounding = 0;
+  p.move({}, (m) => {
+    m.group({ rot: [0.35, 0, 0] }, () => {
+      figure(m, { suit: true, c: 0x16181f, skin: 0xe0ac84, hair: 0x16181f, hands: [[-0.42, 0.2, 0.32], [0.3, 0.62, 0.42]], feet: [[-0.16, -0.62, -0.2], [0.14, -0.55, -0.34]] });
+      m.capsule(0.13, 0.42, { at: [0, 0.2, -0.24], color: 0xf6c83a, mat: "gloss", seg: 14 }); m.cyl(0.05, 0.05, 0.1, { at: [0, 0.56, -0.24], color: PAL.steel, mat: "metal", seg: 8 }); m.tube([[0, 0.56, -0.2], [0.2, 0.6, 0], [0.08, 0.58, 0.17]], 0.02, { color: 0x1c1c22, steps: 8 });
+      m.box(0.26, 0.13, 0.06, { at: [0, 0.68, 0.15], color: 0x5ae8f4, mat: "gloss", bevel: 0.04 }); m.torus(0.17, 0.018, { at: [0, 0.68, 0], rot: [HALF, 0, 0], color: 0xff7a3c, seg: 18 }); m.box(0.32, 0.03, 0.02, { at: [0, 0.18, 0.14], color: 0xf6c83a, mat: "satin", bevel: 0 });
+      for (const [x, y, z] of [[-0.16, -0.68, -0.36], [0.14, -0.6, -0.52]]) m.box(0.17, 0.025, 0.42, { at: [x, y, z], rot: [0.9, 0, 0], color: 0xff7a3c, mat: "satin", bevel: 0.01 });
+      m.post(0.016, 0.36, { at: [0.3, 0.55, 0.44], color: PAL.gold, seg: 5 }); m.box(0.34, 0.06, 0.05, { at: [0.3, 0.92, 0.46], color: 0xf25c8a, mat: "satin", bevel: 0.01 });
+    });
+  }, (o, t) => { o.position.set(Math.sin(t * 0.9) * 0.5, Math.sin(t * 0.7) * 0.1, 0); o.rotation.z = Math.sin(t * 0.9 + 0.6) * 0.18; });
+  bubbles(p, 0, 0.8, 0.2, 2.6, 7);
+});
+
+/** What the old casino left on the sea bed: a table still running, a slot with an octopus on a streak, a car nobody claimed. 22 wide, 3.4 deep, low. */
+defineProp("deepCasino", (p) => {
+  p.grounding = 0; const rust = 0x7a5a48;
+  // Slot machine on a lean, and the regular.
+  p.group({ at: [-6.6, 0, -0.1], rot: [0.06, 0.24, -0.12] }, () => {
+    p.box(0.92, 1.2, 0.6, { at: [0, 0.62, 0], color: 0xb3263e, mat: "gloss", bevel: 0.1, seg: 3 }); p.box(0.78, 0.44, 0.05, { at: [0, 0.82, 0.3], color: 0xf6e0a8, mat: "satin", bevel: 0.03 });
+    for (let i = 0; i < 3; i += 1) { p.box(0.21, 0.32, 0.04, { at: [(i - 1) * 0.24, 0.82, 0.325], color: 0xfffaf0, mat: "glow", boost: 0.85, bevel: 0.01 }); p.sphere(0.07, { at: [(i - 1) * 0.24, 0.82, 0.35], scale: [1, 1, 0.3], color: [0xd2342c, 0xd2342c, 0xf6b02a][i], mat: "gloss", seg: 10 }); }
+    p.box(0.8, 0.2, 0.06, { at: [0, 1.12, 0.29], color: 0xffd05a, mat: "glow", boost: 1.1, bevel: 0.02 }); p.box(0.6, 0.12, 0.3, { at: [0, 0.4, 0.38], color: PAL.gold, mat: "brushed", bevel: 0.04 }); p.halo({ at: [0, 0.95, 0.5], color: 0xffc06a, size: 2.2, alpha: 0.4 });
+  });
+  p.group({ at: [-5.5, 0.1, 0.45] }, () => {
+    const c = { color: 0xf0603a, grad: 0xff9a6a, mat: "satin" };
+    p.sphere(0.3, { at: [0, 0.62, -0.05], scale: [0.95, 1.2, 1], ...c, seg: 18 }); p.sphere(0.26, { at: [0, 0.3, 0], scale: [1.1, 0.8, 1.1], ...c, seg: 16 }); p.mirror((s) => { p.sphere(0.075, { at: [s * 0.13, 0.42, 0.22], color: 0xfff6e0, mat: "gloss", seg: 10 }); p.box(0.075, 0.025, 0.03, { at: [s * 0.13, 0.42, 0.285], color: 0x140c12, bevel: 0 }); });
+    for (let i = 0; i < 7; i += 1) { const a = 0.3 + i * 0.72; const l = 0.75 + (i % 2) * 0.2; p.tube([[Math.cos(a) * 0.16, 0.2, Math.sin(a) * 0.16], [Math.cos(a) * l * 0.55, 0.06, Math.sin(a) * l * 0.5], [Math.cos(a + 0.3) * l * 0.85, 0.05, Math.sin(a + 0.3) * l * 0.7], [Math.cos(a + 0.8) * l * 0.85, 0.16, Math.sin(a + 0.8) * l * 0.7]], 0.065, { ...c, steps: 12, seg: 7 }); }
+    p.cyl(0.11, 0.11, 0.045, { at: [0.5, 0.1, 0.42], color: 0x2f6fd0, mat: "gloss", seg: 14 });
+  });
+  p.move({ at: [-5.7, 0.5, 0.4] }, (m) => { m.tube([[0, 0, 0], [-0.22, 0.24, -0.06], [-0.46, 0.2, -0.2], [-0.52, 0.42, -0.3]], 0.055, { color: 0xf0603a, mat: "satin", steps: 12, seg: 7 }); m.post(0.022, 0.4, { at: [-0.54, 0.2, -0.34], color: PAL.chrome, mat: "metal", seg: 6 }); m.sphere(0.075, { at: [-0.54, 0.62, -0.34], color: 0xd2342c, mat: "gloss", seg: 10 }); }, (o, t) => { const k = (t * 0.4) % 1; o.rotation.x = k < 0.16 ? Math.sin(k / 0.16 * Math.PI) * 0.7 : 0; });
+  // Roulette, tilted, wheel still going round.
+  p.group({ at: [-1.5, 0.18, 0.1], rot: [0.3, 0, 0.12] }, () => {
+    p.lathe([[0.001, 0], [0.9, 0], [1.12, 0.16], [1.14, 0.3], [1.0, 0.32], [0.94, 0.22]], { color: PAL.walnut, mat: "gloss", seg: 34 });
+    p.move({ at: [0, 0.2, 0] }, (m) => { for (let i = 0; i < 30; i += 1) { const a = i * TAU / 30; m.box(0.36, 0.05, 0.17, { at: [Math.cos(a) * 0.72, 0, Math.sin(a) * 0.72], rot: [0, -a, 0], color: i ? (i % 2 ? 0xb3263e : 0x17131a) : 0x1f8a4a, mat: "gloss", bevel: 0 }); } m.cone(0.52, 0.2, { at: [0, 0.08, 0], color: PAL.gold, mat: "metal", seg: 24 }); m.radial(4, 0.2, () => m.sphere(0.06, { at: [0, 0.22, 0], color: PAL.goldLight, mat: "metal", seg: 8 })); m.sphere(0.045, { at: [0.72, 0.06, 0], color: 0xffffff, mat: "gloss", seg: 8 }); }, (o, t) => { o.rotation.y = t * 0.5; });
+  });
+  // The old sign, one letter out.
+  p.group({ at: [2.3, 0, -0.9], rot: [-0.16, -0.1, 0.09] }, () => {
+    p.box(3.1, 0.86, 0.2, { at: [0, 0.68, 0], color: 0x3a2030, mat: "satin", bevel: 0.06 }); p.box(3.24, 0.07, 0.24, { at: [0, 1.12, 0], color: rust, mat: "matte", bevel: 0 }); for (let i = 0; i < 13; i += 1) p.sphere(0.05, { at: [(i - 6) * 0.24, 0.3, 0.12], color: i % 4 === 1 ? 0x5a4a40 : 0xffd98a, mat: i % 4 === 1 ? "matte" : "glow", boost: 1.5, seg: 7 });
+    p.picture(3, 0.74, { key: "deep-luck", at: [0, 0.74, 0.115], res: 512, transparent: true, boost: 1.5, draw: (ctx, w, h) => { letter(ctx, w, h, ["LUCK"], { color: "#ff8ad0", size: 0.95, glow: "#ff3fa8" }); } }); p.halo({ at: [0, 0.75, 0.3], color: 0xff5ab8, size: 4, alpha: 0.34 });
+  });
+  p.move({ at: [3.2, 0.8, -0.72], rot: [-0.16, -0.1, 0.09] }, (m) => m.picture(0.62, 0.74, { key: "deep-y", res: 128, transparent: true, boost: 1.7, draw: (ctx, w, h) => letter(ctx, w, h, ["Y"], { color: "#8af4ff", size: 0.95, glow: "#35e0ff" }) }), (o, t) => { o.visible = Math.sin(t * 13) + Math.sin(t * 5.1) > 0.4; });
+  // Convertible, nose down in the sand, a grouper at the wheel.
+  p.group({ at: [7.1, 0.02, 0.1], rot: [0.02, -0.18, -0.14] }, () => {
+    const paint = { color: 0x8a1424, grad: 0xd8323a, mat: "gloss" };
+    p.box(3.3, 0.42, 1.24, { at: [0, 0.36, 0], ...paint, bevel: 0.14, seg: 3 }); p.box(1.05, 0.12, 1.1, { at: [1.02, 0.6, 0], ...paint, bevel: 0.05 }); p.box(0.7, 0.12, 1.1, { at: [-1.25, 0.6, 0], ...paint, bevel: 0.05 }); p.mirror((s) => { p.extrude([[-1.7, 0.6], [-0.9, 0.62], [-1.75, 1.02]], 0.08, { at: [0, 0, s * 0.56], ...paint }); p.box(3.2, 0.05, 0.03, { at: [0, 0.4, s * 0.63], color: PAL.chrome, mat: "metal", bevel: 0 }); for (const x of [-1.05, 1.05]) { p.cyl(0.3, 0.3, 0.2, { at: [x, 0.22, s * 0.58], rot: [HALF, 0, 0], color: 0x1c1a20, seg: 18 }); p.cyl(0.18, 0.18, 0.22, { at: [x, 0.22, s * 0.58], rot: [HALF, 0, 0], color: 0xf4f0e4, mat: "gloss", seg: 14 }); } });
+    p.box(1.2, 0.2, 0.96, { at: [-0.2, 0.6, 0], color: 0xf4ede0, mat: "fabric", bevel: 0.06 }); p.box(0.05, 0.38, 1.1, { at: [0.52, 0.8, 0], rot: [0, 0, 0.4], color: 0x9ae8f4, mat: "glass", bevel: 0 }); p.torus(0.15, 0.022, { at: [0.3, 0.86, 0.26], rot: [0, HALF, 0], color: 0xf4ede0, seg: 16 }); fish(p, [-0.1, 0.96, 0.26], 0.62, 0xd88a4a, 0xf4e0c0); p.sphere(0.09, { at: [1.68, 0.42, 0.4], color: 0xfff4c8, mat: "glow", boost: 1.7, seg: 9 }); p.halo({ at: [1.8, 0.42, 0.45], color: 0xffe8a0, size: 1.7, alpha: 0.5 });
+  });
+  // Dice, chips and the coral that has moved in.
+  for (const [x, z, s, r] of [[0.4, 0.95, 0.46, 0.5], [-3.6, 0.9, 0.4, 1.1]]) p.group({ at: [x, s * 0.36, z], rot: [0.3, r, 0.25] }, () => { p.box(s, s, s, { color: 0xf0586a, mat: "gloss", bevel: s * 0.14, seg: 2 }); for (const [a, b] of [[-1, -1], [1, 1], [0, 0], [-1, 1], [1, -1]]) { p.cyl(s * 0.09, s * 0.09, 0.012, { at: [a * s * 0.25, s * 0.503, b * s * 0.25], color: 0xffffff, seg: 10 }); if (a === b) p.cyl(s * 0.09, s * 0.09, 0.012, { at: [a * s * 0.25, b * s * 0.25, s * 0.503], rot: [HALF, 0, 0], color: 0xffffff, seg: 10 }); } });
+  for (let i = 0; i < 26; i += 1) { const x = -4.4 + hash2(i, 1, 3) * 8.6; const z = 0.6 + hash2(i, 2, 3) * 1.0; const n = 1 + Math.floor(hash2(i, 3, 3) * 4); for (let k = 0; k < n; k += 1) p.cyl(0.13, 0.13, 0.05, { at: [x + k * 0.008, 0.03 + k * 0.052, z], rot: [n === 1 ? 0.3 : 0, 0, n === 1 ? 0.2 : 0], color: [0xb3263e, 0x2f6fd0, 0x1f8a4a, 0xf6c83a, 0x2a2232][i % 5], mat: "gloss", seg: 14 }); }
+  [[-9.6, 0.1, 1, 0, 0], [-8.7, 0.7, 0.8, 4, 1], [-3.6, -0.6, 0.9, 3, 2], [0.4, -0.7, 0.85, 1, 3], [4.7, 0.5, 0.95, 0, 4], [4.5, -0.8, 0.8, 2, 0], [9.8, 0.4, 1.1, 3, 1], [10.6, -0.5, 0.9, 1, 2], [-10.6, -0.6, 1, 2, 3]].forEach(([x, z, s, kind, c]) => coral(p, x, z, s, kind, CORAL[c % CORAL.length]));
+  bubbles(p, -7.6, 0.1, -0.7, 2.2, 7); bubbles(p, 4.1, 0.1, 0.1, 2.0, 7); bubbles(p, 9, 0.5, -0.4, 2.2, 7);
+  for (const [x, c] of [[-6, 0xffb06a], [1.5, 0xff7ac0], [7.4, 0x8af0ff]]) p.light({ at: [x, 1.5, 1.2], color: c, intensity: 2.2, distance: 4.5, halo: 0 });
+});
+
+/** Shafts of daylight through deep water, `w` along X, swinging slowly with the swell above. */
+defineProp("deepRays", (p, { w = 24, n = 9, h = 8 }) => {
+  p.grounding = 0; p.shadow = false;
+  for (let g = 0; g < 3; g += 1) p.move({ at: [0, h, 0] }, (m) => { for (let i = g; i < n; i += 3) m.beam({ at: [(i / (n - 1) - 0.5) * w, 0, (hash2(i, 3) - 0.5) * 3], rot: [-0.12, 0, -0.22], r0: 0.25 + hash2(i, 1) * 0.3, r1: 1 + hash2(i, 2) * 0.9, h: h + 0.5, color: 0xc8fbff, alpha: 0.075 + hash2(i, 4) * 0.05 }); }, (o, t) => { o.rotation.z = Math.sin(t * 0.25 + g * 2) * 0.05; o.position.x = Math.sin(t * 0.17 + g) * 0.6; });
 });
 
 // ─── Shark Reef: exhibits ──────────────────────────────────────────────────
@@ -1331,4 +1892,66 @@ defineProp("reefRuins", (p, { n = 0 }) => {
   moss(p, 8, [1.8, 0.4], 0.62);
   for (const [x, z, s, tilt] of [[0.95, 0.45, 1, 0], [0.55, 0.62, 0.75, 1.3]]) p.group({ at: [x, tilt ? 0.16 : 0, z], rot: [0, 0.5, tilt], scale: s }, () => { p.lathe([[0.001, 0], [0.09, 0], [0.1, 0.04], [0.22, 0.28], [0.2, 0.46], [0.08, 0.6], [0.08, 0.7], [0.13, 0.76], [0.06, 0.74]], { color: 0xa8623a, grad: 0xd89a62, mat: "satin", seg: 18 }); p.mirror((s2) => p.tube([[s2 * 0.09, 0.68, 0], [s2 * 0.22, 0.64, 0], [s2 * 0.2, 0.46, 0]], 0.022, { color: 0xa8623a, steps: 8 })); p.torus(0.21, 0.014, { at: [0, 0.34, 0], rot: [HALF, 0, 0], color: 0x15808c, seg: 18, tubeSeg: 4 }); });
   coral(p, -0.85, 0.5, 0.6, n % 3, CORAL[n % 6]); bladeTuft(p, 1.05, -0.3, { n: 10, len: 0.6 }); rock(p, 0.24, [-0.3, 0.06, 0.55], { c: 0x46564e, top: 0x84927c });
+});
+
+/** Tank the size of a shopfront set in temple stone, `w` by `h`; what lives in it depends on `kind`: lagoon or trench. */
+defineProp("reefWindow", (p, { w = 8.4, h = 4.9, kind = "lagoon" }) => {
+  const d = 1.5; const trench = kind === "trench";
+  p.block(w + 1.1, 0.7, d + 0.6, { ...STONE, bevel: 0.05, seg: 1 }); p.box(w + 1.3, 0.14, d + 0.75, { at: [0, 0.72, 0], color: PAL.gold, mat: "brushed", bevel: 0.04, seg: 1 });
+  p.mirror((s) => { p.block(0.6, h - 0.7, d + 0.5, { at: [s * (w / 2 + 0.25), 0.7, 0], ...STONE, bevel: 0.05, seg: 1 }); for (let i = 0; i < 5; i += 1) p.box(0.3, 0.3, 0.06, { at: [s * (w / 2 + 0.25), 1.2 + i * 0.75, d / 2 + 0.27], rot: [0, 0, HALF / 2], color: i % 2 ? PAL.gold : 0x2fb6b4, mat: "satin", bevel: 0.03, seg: 1 }); });
+  p.box(w + 1.4, 0.62, d + 0.7, { at: [0, h, 0], ...STONE, bevel: 0.06, seg: 1 }); p.box(w + 1.5, 0.1, d + 0.8, { at: [0, h + 0.34, 0], color: PAL.gold, mat: "brushed", bevel: 0.03, seg: 1 }); p.box(w, 0.06, 0.1, { at: [0, h - 0.34, d / 2 + 0.1], color: trench ? 0xc08aff : 0x9affff, mat: "glow", boost: 1.9, bevel: 0 });
+  for (let i = 0; i < 11; i += 1) p.box(0.44, 0.36, 0.06, { at: [(i - 5) * (w / 11), h, d / 2 + 0.36], color: i % 2 ? 0x2a4a50 : 0x3a6468, mat: "satin", bevel: 0.04, seg: 1 });
+  p.picture(w, h - 0.9, { key: `reef-window-${kind}`, at: [0, h / 2 + 0.25, -d / 2 + 0.05], res: 768, boost: 1.12, draw: trench ? (ctx, cw, ch) => { const g = ctx.createLinearGradient(0, 0, 0, ch); g.addColorStop(0, "#3a5ad8"); g.addColorStop(0.5, "#3a2a9a"); g.addColorStop(1, "#1a1048"); ctx.fillStyle = g; ctx.fillRect(0, 0, cw, ch); for (let i = 0; i < 120; i += 1) { ctx.fillStyle = `rgba(${[["160,255,240"], ["255,170,240"], ["190,200,255"]][i % 3]},${0.2 + hash2(i, 3) * 0.6})`; ctx.beginPath(); ctx.arc(hash2(i, 1) * cw, hash2(i, 2) * ch, 1 + hash2(i, 4) * 3, 0, 7); ctx.fill(); } } : oceanBackdrop });
+  p.group({ at: [0, 1.15, 0] }, () => seabed(p, w, d, 0.35, 0x1a5a78, 0x8a9a78)); p.light({ at: [-w * 0.25, 2.6, 2.4], color: trench ? 0xb48aff : 0x7ae8ff, intensity: 11, distance: 8, halo: 0 }); p.halo({ at: [0, h * 0.55, d / 2 + 0.4], color: trench ? 0x9a7aff : 0x6ae0ff, size: 9, alpha: 0.16 });
+  const n = 7; for (let i = 0; i < n; i += 1) { const x = ((i + 0.5) / n - 0.5) * (w - 0.8); coral(p, x, -0.1 + (i % 2) * 0.4, 0.95 + (i % 3) * 0.25, (i * 3 + (trench ? 4 : 0)) % 5, CORAL[(i * 2 + (trench ? 1 : 0)) % CORAL.length], 0.86); }
+  if (trench) {
+    for (let i = 0; i < 8; i += 1) p.move({ at: [((i + 0.5) / 8 - 0.5) * (w - 1), 2.4 + (i % 3) * 0.55, (i % 2) * 0.35 - 0.1] }, (m) => jelly(m, [0xff8ae0, 0x8affe8, 0xffc08a, 0xb49aff][i % 4], 1.7 + (i % 3) * 0.7), (o, t) => { const b = t * 1.4 + i * 1.7; const q = 1 + Math.sin(b) * 0.12; o.scale.set(q, 2 - q, q); o.position.y = Math.sin(t * 0.33 + i) * 0.4; o.rotation.z = Math.sin(t * 0.4 + i) * 0.16; });
+  } else {
+    for (const x of [-0.46, -0.38, 0.4, 0.47]) kelp(p, x * w, -0.3, 2.4 + p.rand());
+    swim(p, { at: [0, 3.1, 0.1], rx: w / 2 - 1.5, rz: 0.22, speed: 0.3, phase: 1 }, (m) => shark(m, 2.1, { c: 0x5a7a90 })); swim(p, { at: [0, 2.2, 0.2], rx: w / 2 - 1.3, rz: 0.2, speed: -0.34, phase: 3 }, (m) => ray(m, 0.75, 0x6a5a9a));
+    for (const [y, c, s, ph] of [[2.7, 0xffb03a, 0.4, 0], [1.9, 0xff6a5a, -0.36, 2], [3.6, 0x5ab0ff, 0.44, 4]]) swim(p, { at: [0, y, 0.25], rx: w / 2 - 1.2, rz: 0.15, speed: s, phase: ph, sway: 0.04 }, (m) => { for (let i = 0; i < 14; i += 1) { const a = i * 2.4; const q = Math.sqrt(i / 14); fish(m, [Math.cos(a) * q * 0.2, Math.sin(a) * q * 0.36, (m.rand() - 0.5) * 1.5], 0.17 + m.rand() * 0.07, c, i % 2 ? 0xfff4dc : null); } });
+  }
+  bubbles(p, -w * 0.4, 1, 0.3, h - 1.6, 8); bubbles(p, w * 0.33, 1, 0.3, h - 1.6, 8);
+  for (const [x, l] of [[-w * 0.38, 2.6], [-w * 0.34, 1.6], [w * 0.4, 2.1]]) p.box(0.03, l, 0.01, { at: [x, h * 0.56, d / 2 + 0.16], rot: [0, 0, -0.4], color: 0xe8ffff, mat: "glow", boost: 0.7, bevel: 0 });
+});
+
+/** Two o'clock feeding: keeper on a jetty over the tank, a fish on a pole, and a shark who knows the time. Jetty runs toward -X. */
+defineProp("reefFeeding", (p) => {
+  p.group({ at: [0.2, 0, 0] }, () => {
+    for (const x of [-1.7, -0.4, 0.9]) p.mirror((s) => p.post(0.07, 1.55, { at: [x, 0, s * 0.62], color: PAL.steel, mat: "brushed", seg: 8 }));
+    p.box(3, 0.12, 1.4, { at: [-0.4, 1.58, 0], color: 0x3a4a50, mat: "satin", bevel: 0.03 }); for (let i = 0; i < 11; i += 1) p.box(0.2, 0.03, 1.3, { at: [-1.75 + i * 0.27, 1.66, 0], color: i % 2 ? 0x8aa0a4 : 0x6a8084, mat: "brushed", bevel: 0 });
+    p.mirror((s) => { for (const x of [-1.8, -0.4, 1]) p.post(0.03, 0.7, { at: [x, 1.65, s * 0.64], color: 0xf6c83a, mat: "satin", seg: 7 }); if (s < 0) p.box(2.8, 0.05, 0.05, { at: [-0.4, 2.34, s * 0.64], color: 0xf6c83a, mat: "satin", bevel: 0.01 }); }); for (let i = 0; i < 6; i += 1) p.box(0.26, 0.06, 0.9, { at: [1.35 + i * 0.2, 1.46 - i * 0.27, 0], color: 0x6a8084, mat: "brushed", bevel: 0 });
+    p.box(1.8, 0.5, 0.04, { at: [-0.2, 1.36, 0.73], color: 0xf6c83a, mat: "satin", bevel: 0.02 }); p.picture(1.7, 0.42, { key: "reef-feeding", at: [-0.2, 1.36, 0.76], res: 256, lit: true, draw: (ctx, w, h) => { ctx.fillStyle = "#1a2a30"; ctx.fillRect(0, 0, w, h); letter(ctx, w, h, ["FEEDING 2 PM", "KEEP YOUR HANDS"], { font: FONT_UI, weight: 800, color: "#ffd85a", size: 0.66 }); } });
+    p.group({ at: [-0.9, 2.26, 0], rot: [0, -HALF, 0] }, () => { figure(p, { suit: true, c: 0x1f8a8a, skin: 0xc98d62, hair: 0x2e1d16, hands: [[-0.2, 0.34, 0.42], [0.24, 0.46, 0.5]], feet: [[-0.13, -0.56, 0], [0.13, -0.56, 0.05]] }); p.lathe([[0.001, 0.12], [0.16, 0.08], [0.19, 0], [0.3, -0.02], [0.3, -0.04], [0.001, -0.04]], { at: [0, 0.78, 0], color: 0xf0dcb0, mat: "fabric", seg: 18 }); });
+    p.cyl(0.2, 0.16, 0.34, { at: [0.1, 1.84, 0.3], color: 0x8a98a0, mat: "metal", seg: 14 }); for (let i = 0; i < 4; i += 1) fish(p, [0.02 + (i % 2) * 0.14, 2.06 + (i % 3) * 0.03, 0.24 + i * 0.05], 0.24, 0x9ab4c4, 0xe8f0f4);
+  });
+  p.move({ at: [-1.2, 2.66, 0] }, (m) => { m.tube([[0, 0, 0], [-1.0, 0.32, 0], [-1.9, 0.3, 0]], 0.028, { color: BAMBOO, steps: 6, seg: 6 }); m.box(0.01, 0.5, 0.01, { at: [-1.9, 0.05, 0], color: 0xe8f0f0, bevel: 0 }); m.group({ at: [-1.9, -0.32, 0], rot: [HALF, 0, 0] }, () => fish(m, [0, 0, 0], 0.4, 0xb4c8d4, 0xf0f4f8)); }, (o, t) => { o.rotation.z = Math.sin(t * 1.3) * 0.06; });
+  p.move({ at: [-3.1, 0.2, 0] }, (m) => shark(m, 2.7, { c: 0x5a7488 }), (o, t) => { const k = (t % 9) / 1.5; o.visible = k < 1; if (k >= 1) return; o.position.set(0, -0.6 + Math.sin(k * Math.PI) * 2.0, -1.6 + k * 3.2); o.rotation.set(-1.15 + k * 2.3, 0, 0); });
+  p.move({ at: [-3.1, 1.3, 0] }, (m) => { for (let i = 0; i < 28; i += 1) { const a = i * 2.4; const q = 0.25 + m.rand() * 0.6; m.sphere(0.05 + m.rand() * 0.09, { at: [Math.cos(a) * q, m.rand() * 0.9, Math.sin(a) * q + (i % 2 ? 1.4 : -1.4)], color: 0xf0fcff, mat: "gloss", seg: 7 }); } }, (o, t) => { const k = (t % 9) / 2; const q = k < 1 ? Math.sin(Math.sqrt(k) * Math.PI) : 0; o.visible = q > 0.02; o.scale.set(0.7 + k * 0.5, q * 1.3 + 0.001, 0.8 + k * 0.3); });
+});
+
+/** Temple pylon with runes that light one after another; stands against a wall. */
+defineProp("reefObelisk", (p, { c = 0x4affd8, h = 3.6 }) => {
+  p.block(1.2, 0.3, 1.2, { ...STONE, bevel: 0.05, seg: 1 }); p.block(1.0, 0.16, 1.0, { at: [0, 0.3, 0], color: PAL.gold, mat: "brushed", bevel: 0.03, seg: 1 });
+  p.cyl(0.42, 0.62, h - 0.9, { at: [0, 0.46 + (h - 0.9) / 2, 0], rot: [0, Math.PI / 4, 0], ...STONE, seg: 4 }); p.cone(0.6, 0.6, { at: [0, h - 0.14, 0], rot: [0, Math.PI / 4, 0], color: PAL.gold, mat: "metal", seg: 4 });
+  for (let g = 0; g < 3; g += 1) p.move({}, (m) => { for (let f = 0; f < 4; f += 1) m.group({ rot: [0, f * HALF, 0] }, () => { const y = 0.95 + g * 0.72; const z = 0.425 - g * 0.036; const o = { color: c, mat: "glow", boost: 1.5, bevel: 0 }; m.group({ at: [0, y, z], rot: [-0.05, 0, 0] }, () => { if (g === 0) { m.torus(0.13, 0.02, { ...o, seg: 16, tubeSeg: 4 }); m.box(0.03, 0.4, 0.02, o); } if (g === 1) { m.box(0.03, 0.4, 0.02, o); m.box(0.28, 0.03, 0.02, { at: [0, 0.1, 0], rot: [0, 0, 0.6], ...o }); m.box(0.28, 0.03, 0.02, { at: [0, -0.08, 0], rot: [0, 0, -0.6], ...o }); } if (g === 2) { for (const s of [-1, 1]) m.box(0.03, 0.34, 0.02, { at: [s * 0.08, 0, 0], rot: [0, 0, s * 0.35], ...o }); m.box(0.2, 0.03, 0.02, { at: [0, 0.18, 0], ...o }); } }); }); m.halo({ at: [0, 0.95 + g * 0.72, 0.6], color: c, size: 1.5, alpha: 0.4 }); }, (o, t, i) => { o.visible = (t * 0.7 + i * 0.4) % 4 > g * 0.6; });
+});
+
+/** Mosaic processional way, `w` by `d`: sharks chasing each other round a gold key border. */
+defineProp("reefWay", (p, { w = 24, d = 2.4 }) => {
+  p.picture(w, d, { key: `reef-way-${w}`, at: [0, 0.013, 0], rot: [-HALF, 0, 0], res: 1024, lit: true, transparent: true, finish: { roughness: 0.3, envMapIntensity: 1.1 }, draw: (ctx, cw, ch) => {
+    const u = ch / d; const q = u * 0.1; ctx.fillStyle = "#0a3040"; ctx.fillRect(0, 0, cw, ch); for (let y = 0; y < ch / q; y += 1) for (let x = 0; x < cw / q; x += 1) { ctx.fillStyle = ["#0f4654", "#135a66", "#0c3a4a", "#1a6c74"][Math.floor(hash2(x, y, 41) * 4)]; ctx.fillRect(x * q + 0.5, y * q + 0.5, q - 1, q - 1); }
+    ctx.strokeStyle = "#e0b04a"; ctx.lineWidth = u * 0.07; ctx.strokeRect(u * 0.07, u * 0.07, cw - u * 0.14, ch - u * 0.14); ctx.lineWidth = u * 0.045; for (const y of [0.3, d - 0.3]) for (let x = 0.4; x < w - 0.4; x += 0.5) { ctx.beginPath(); ctx.moveTo(x * u, (y + 0.1) * u); ctx.lineTo(x * u, (y - 0.1) * u); ctx.lineTo((x + 0.32) * u, (y - 0.1) * u); ctx.lineTo((x + 0.32) * u, (y + 0.05) * u); ctx.lineTo((x + 0.14) * u, (y + 0.05) * u); ctx.stroke(); }
+    for (let i = 0; i < Math.floor(w / 2.4); i += 1) { ctx.save(); ctx.translate((i + 0.5) * cw / Math.floor(w / 2.4), ch / 2 + (i % 2 ? 0.12 : -0.12) * u); ctx.scale(u * 0.95, u * 0.95); ctx.rotate(i % 2 ? 0.1 : -0.1); ctx.fillStyle = i % 2 ? "#ff9a6a" : "#8af0e4"; ctx.beginPath(); ctx.moveTo(0.85, 0); ctx.quadraticCurveTo(0.45, -0.26, 0.1, -0.2); ctx.lineTo(-0.1, -0.46); ctx.lineTo(-0.16, -0.17); ctx.quadraticCurveTo(-0.45, -0.1, -0.62, -0.04); ctx.lineTo(-0.9, -0.36); ctx.lineTo(-0.78, 0); ctx.lineTo(-0.88, 0.26); ctx.lineTo(-0.6, 0.06); ctx.quadraticCurveTo(0.2, 0.3, 0.85, 0); ctx.fill(); ctx.fillStyle = "#0c2a34"; ctx.beginPath(); ctx.arc(0.56, -0.06, 0.035, 0, 7); ctx.fill(); ctx.restore(); }
+  } });
+});
+
+/** Case file on one gull, pinned up by security. */
+defineProp("reefWanted", (p) => {
+  p.mirror((s) => p.post(0.05, 1.6, { at: [s * 0.52, 0, 0], color: TEAK_DARK, mat: "satin", seg: 8 })); p.box(1.2, 1.5, 0.08, { at: [0, 1.12, 0], color: TEAK, mat: "satin", bevel: 0.03 });
+  p.picture(1.04, 1.34, { key: "reef-wanted", at: [0, 1.12, 0.05], res: 384, lit: true, draw: (ctx, w, h) => {
+    ctx.fillStyle = "#f2e2b8"; ctx.fillRect(0, 0, w, h); ctx.fillStyle = "#4a2a18"; ctx.textAlign = "center"; ctx.font = `${h * 0.15}px ${FONT_DISPLAY}`; ctx.fillText("WANTED", w / 2, h * 0.16, w * 0.9);
+    ctx.fillStyle = "#bfe0e4"; ctx.fillRect(w * 0.14, h * 0.21, w * 0.72, h * 0.46); ctx.fillStyle = "#fbf8f0"; ctx.beginPath(); ctx.ellipse(w * 0.46, h * 0.55, w * 0.22, h * 0.1, -0.15, 0, 7); ctx.fill(); ctx.beginPath(); ctx.arc(w * 0.6, h * 0.38, w * 0.105, 0, 7); ctx.fill(); ctx.fillRect(w * 0.52, h * 0.38, w * 0.13, h * 0.14); ctx.fillStyle = "#98a4b0"; ctx.beginPath(); ctx.ellipse(w * 0.4, h * 0.54, w * 0.19, h * 0.05, -0.2, 0, 7); ctx.fill(); ctx.fillStyle = "#f0a02a"; ctx.beginPath(); ctx.moveTo(w * 0.69, h * 0.36); ctx.lineTo(w * 0.83, h * 0.4); ctx.lineTo(w * 0.69, h * 0.42); ctx.fill(); ctx.fillStyle = "#1a1418"; ctx.beginPath(); ctx.arc(w * 0.63, h * 0.365, w * 0.016, 0, 7); ctx.fill(); ctx.fillRect(w * 0.54, h * 0.325, w * 0.16, h * 0.012);
+    ctx.fillStyle = "#4a2a18"; ctx.font = `800 ${h * 0.06}px ${FONT_UI}`; ctx.fillText("GARY", w / 2, h * 0.76); ctx.font = `700 ${h * 0.045}px ${FONT_UI}`; ctx.fillText("ONE CHIP, TWO TOWELS,", w / 2, h * 0.84, w * 0.88); ctx.fillText("A PAIR OF SHADES", w / 2, h * 0.9, w * 0.88);
+  } });
 });

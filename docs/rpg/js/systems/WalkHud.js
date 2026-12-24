@@ -3,6 +3,7 @@ import { fmtChips } from "../../../js/core.js";
 import { iconSvg } from "../../../js/ui/icons.js";
 import { el } from "../../../js/ui/shell.js";
 import { getWorldCycleState } from "../../../js/world-cycle.js";
+import { CAMERA_ICON } from "./PhotoMode.js";
 import { roomName, routeBetween } from "./RoomGraph.js";
 
 const huds = new WeakMap();
@@ -14,7 +15,7 @@ function build(root) {
     goalName: text("walk-goal__name"), goalText: text("walk-goal__text"), goalVia: text("walk-goal__via"),
   };
   const shortcut = (icon, label, action) => el("button", {
-    type: "button", className: "icon-btn", "aria-label": label, title: label, innerHTML: iconSvg(icon),
+    type: "button", className: "icon-btn", "aria-label": label, title: label, innerHTML: icon,
     onclick: (e) => { e.currentTarget.blur(); huds.get(root).actions?.[action]?.(); },
   });
   parts.goal = el("button", { type: "button", className: "walk-goal", title: "Open the resort map", onclick: (e) => { e.currentTarget.blur(); huds.get(root).actions?.onMap?.(); } }, [
@@ -23,7 +24,9 @@ function build(root) {
   root.replaceChildren(el("div", { className: "walk-hud" }, [
     el("div", { className: "walk-hud__who" }, [el("span", { className: "walk-hud__chip", innerHTML: iconSvg("chip") }), parts.chips, parts.name]),
     el("div", { className: "hud-time" }, [parts.time, parts.phase]),
-    el("div", { className: "walk-hud__keys" }, [shortcut("map", "Resort map (M)", "onMap"), shortcut("gear", "Menu (Esc)", "onMenu")]),
+    el("div", { className: "walk-hud__keys" }, [
+      shortcut(CAMERA_ICON, "Photo mode (C)", "onPhoto"), shortcut(iconSvg("map"), "Resort map (M)", "onMap"), shortcut(iconSvg("gear"), "Menu (Esc)", "onMenu"),
+    ]),
   ]), parts.goal, parts.alert);
   const hud = { parts, shown: {}, actions: null };
   huds.set(root, hud);

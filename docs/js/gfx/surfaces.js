@@ -287,7 +287,7 @@ export const FLOORS = {
     },
   },
   onyxRunner: {
-    period: 4, res: 768, mirror: 0.3, mat: { roughness: 0.38, metalness: 0.08, envMapIntensity: 1.05 },
+    period: 4, res: 768, mirror: 0.3, mat: { roughness: 0.6, metalness: 0.08, envMapIntensity: 1.05 },
     draw(ctx, w, h) {
       marble(ctx, w, h, { base: 0xc48a44, vein: 0x8a4c1e, accent: 0xf4d08c, seed: 31, scale: 4, sharp: 9, cloud: 0.7 });
       const s = w / 4;

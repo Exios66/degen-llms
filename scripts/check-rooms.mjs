@@ -75,6 +75,8 @@ for (const id of ids) {
     const landing = buildMapLayersForId(d.targetMap).collision[d.targetY]?.[d.targetX];
     if (landing !== 0) bad(`door to ${d.targetMap} lands on a blocked tile ${d.targetX},${d.targetY}`);
   }
+  // A name hung for a door that is not there does nothing, and nobody would see that it does nothing.
+  for (const to of [...(room.signed ?? []), ...Object.keys(room.labelAt ?? {})]) if (!doorsForMap(id).some((d) => d.targetMap === to)) bad(`hangs a name for a door to ${to} that it does not have`);
   for (const npc of getNpcsForMap(id)) {
     for (const phase of [0, 1, 2, 3]) {
       const at = resolveNpcPosition(npc, 720, phase);

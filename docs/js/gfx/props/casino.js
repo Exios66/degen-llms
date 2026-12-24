@@ -1377,7 +1377,8 @@ define("grandPiano", (p) => {
 /** One bay of the glazing toward the Strip, with a pointed gothic head. Every bay looks out on the same town (vegas/window.js). */
 define("skylineBay", (p, { w = 3.5, h = 3.3 }) => {
   p.grounding = 0.1;
-  cityPane(p, w, h - 0.35, { at: [0, 0.35 + (h - 0.35) / 2, 0.02], horizon: h * 0.62 }); paneTint(p, w, h - 0.35, 0xdcc6a4, [0, 0.35 + (h - 0.35) / 2, 0.03]);
+  // Clear of the lit strip along the top of the wall behind, which stands 0.04 proud of it.
+  cityPane(p, w, h - 0.35, { at: [0, 0.35 + (h - 0.35) / 2, 0.06], horizon: h * 0.62 }); paneTint(p, w, h - 0.35, 0xdcc6a4, [0, 0.35 + (h - 0.35) / 2, 0.068]);
   p.block(w, 0.36, 0.34, { at: [0, 0, 0.12], color: 0x2c1712, mat: "gloss", bevel: 0.03 }); p.box(w, 0.05, 0.42, { at: [0, 0.38, 0.14], color: PAL.goldDeep, mat: "metal", bevel: 0.015 });
   p.mirror((s) => p.block(0.13, h, 0.22, { at: [s * (w / 2), 0, 0.08], color: 0x2c1712, grad: 0x4a2818, mat: "gloss", bevel: 0.03 }));
   const bays = 2; const bw = w / bays;

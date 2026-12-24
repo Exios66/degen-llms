@@ -145,7 +145,7 @@ export function resolveTheme(theme = {}, wing = "Casino") {
  * `outside` lights the city beyond a window, and `shaft` is what comes in through the glass: colour, amount.
  */
 const DAY = [
-  [0, { mix: 0.86, own: 0, lamps: 1.1, shine: 0.55, ground: 0x241c2c, fog: 0x3e3a50, key: [0xe0909a, 0.7], ambient: [0x6a7cb0, 0x4a3c3e, 0.76], outside: [0x5a5490, 0.4], shaft: [0xa89cd8, 0.36] }],
+  [0, { mix: 0.86, own: 0, lamps: 1.1, shine: 0.55, ground: 0x241c2c, fog: 0x3e3a50, key: [0xe0909a, 0.7], ambient: [0x6a7cb0, 0x4a3c3e, 0.76], outside: [0x5a5490, 0.4], shaft: [0xb0a8d0, 0.3] }],
   [0.045, { mix: 0.87, own: 0, lamps: 0.9, shine: 0.8, ground: 0x453a48, fog: 0xa88098, key: [0xff9a80, 1.5], ambient: [0x94a4d2, 0x8a6660, 0.98], outside: [0xb08098, 0.6], shaft: [0xf0a08c, 0.5] }],
   [0.075, { mix: 0.88, own: 0, lamps: 0.72, shine: 0.95, ground: 0x5a4c58, fog: 0xd0a0a8, key: [0xffa468, 2.5], ambient: [0xa2b2f6, 0xa07864, 1.1], outside: [0xe0a090, 0.78], shaft: [0xffa468, 0.7] }],
   [0.12, { mix: 0.88, own: 0, lamps: 0.5, shine: 1.1, ground: 0x6a5a64, fog: 0xe2b0ac, key: [0xffbe80, 3.6], ambient: [0xb0c4ff, 0xb08468, 1.25], outside: [0xf0b8a0, 0.9], shaft: [0xffb878, 0.8] }],
@@ -157,9 +157,9 @@ const DAY = [
   [0.588, { mix: 0.86, own: 0.7, lamps: 0.82, shine: 0.9, ground: 0x584248, fog: 0xbc8a7c, key: [0xff9458, 2.6], ambient: [0x98a8d6, 0x946054, 1.06], outside: [0xbc7884, 0.72], shaft: [0xff9e58, 0.86] }],
   [0.62, { mix: 0.85, own: 1, lamps: 1.1, shine: 0.8, ground: 0x44363a, fog: 0xa87a72, key: [0xff9258, 1.9], ambient: [0x8a9acc, 0x86604e, 0.95], outside: [0x9a5a80, 0.6], shaft: [0xff9a58, 0.8] }],
   [0.67, { mix: 0.85, own: 0.6, lamps: 1.2, shine: 0.62, ground: 0x241e26, fog: 0x463a4c, key: [0xd08a70, 1.1], ambient: [0x6678b2, 0x50393a, 0.78], outside: [0x68509a, 0.42], shaft: [0xc890b0, 0.5] }],
-  [0.73, { mix: 0.85, own: 0.15, lamps: 1.25, shine: 0.5, ground: 0x131116, fog: 0x1a1c2c, key: [0xaebfea, 0.6], ambient: [0x50649c, 0x362b2c, 0.66], outside: [0x4e52a0, 0.32], shaft: [0x9cb0ff, 0.36] }],
-  [0.79, { mix: 0.85, own: 0, lamps: 1.25, shine: 0.45, ground: 0x0d0c11, fog: 0x10131f, key: [0xaebfea, 0.7], ambient: [0x485d94, 0x30282a, 0.6], outside: [0x4a50a0, 0.3], shaft: [0x9cb0ff, 0.34] }],
-  [0.95, { mix: 0.85, own: 0, lamps: 1.25, shine: 0.45, ground: 0x0d0c11, fog: 0x11141f, key: [0xaebfea, 0.7], ambient: [0x485d94, 0x30282a, 0.6], outside: [0x4a50a0, 0.3], shaft: [0x9cb0ff, 0.34] }],
+  [0.73, { mix: 0.85, own: 0.15, lamps: 1.25, shine: 0.5, ground: 0x131116, fog: 0x1a1c2c, key: [0xaebfea, 0.6], ambient: [0x50649c, 0x362b2c, 0.66], outside: [0x4e52a0, 0.32], shaft: [0xa8b6e4, 0.27] }],
+  [0.79, { mix: 0.85, own: 0, lamps: 1.25, shine: 0.45, ground: 0x0d0c11, fog: 0x10131f, key: [0xaebfea, 0.7], ambient: [0x485d94, 0x30282a, 0.6], outside: [0x4a50a0, 0.3], shaft: [0xa8b6e4, 0.25] }],
+  [0.95, { mix: 0.85, own: 0, lamps: 1.25, shine: 0.45, ground: 0x0d0c11, fog: 0x11141f, key: [0xaebfea, 0.7], ambient: [0x485d94, 0x30282a, 0.6], outside: [0x4a50a0, 0.3], shaft: [0xa8b6e4, 0.25] }],
 ];
 for (const [, now] of DAY) {
   for (const name of ["ground", "fog"]) now[name] = new Color(now[name]);

@@ -675,6 +675,10 @@ defineProp("popcornCart", (p) => {
 defineProp("stripPanorama", (p) => {
   p.grounding = 0; p.shadow = false;
   cityPane(p, 22, 6.9, { at: [0, 3.15, -0.2], horizon: 4.35 });
+  // From a dim room the sky over the lights is black: a veil that starts above the mountains and comes with the night.
+  p.picture(22, 2.6, { key: "panorama-night", at: [0, 5.8, -0.17], res: 64, transparent: true, hours: "night", draw: (ctx, cw, ch) => {
+    const g = ctx.createLinearGradient(0, 0, 0, ch); g.addColorStop(0, "rgba(3,4,9,0.78)"); g.addColorStop(0.6, "rgba(3,4,9,0.62)"); g.addColorStop(1, "rgba(3,4,9,0)"); ctx.fillStyle = g; ctx.fillRect(0, 0, cw, ch);
+  } });
   p.box(22, 1.3, 0.3, { at: [0, 7.25, -0.1], color: 0x0c0d16, bevel: 0 }); p.box(22, 0.1, 7, { at: [0, 6.55, -3.7], color: 0x0c0d16, bevel: 0 });
 });
 

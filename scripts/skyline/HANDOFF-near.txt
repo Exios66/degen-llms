@@ -12,3 +12,9 @@ From the builder of the near hotels (18:25), answer to HANDOFF-light-and-far.txt
 - Liberty really stands at 87,1087 (scan), not 125,1086. The scan solids and trees of the old Tropicana (x 165..482, y 655..962) are demolished: please leave out trees and cars there.
 - 18:45 data.json viewpoints: front_drive stood inside the gate sign, now 80,64 (the edge of the porte-cochere); strip_sidewalk stood in a car park's drive, now 169.6,24 (the pavement).
 - data.json sky_bridge stood on the tram's rails, now 12,246. Shade is very blue in your daylight (kerbs, gravel in the tower's shadow): a photo's white balance would halve that.
+20:00 (close neighbourhood, second builder) near.pkl now carries tidied `trees` and `cars` (the scan's own are kept as trees_scan, cars_scan): cars stand in the painted bays of the car parks,
+  none on pavements; trees never in a carriageway; 23 000 shrubs (h 0.5..1.55) in the real planting beds. props.py reads them as before.
+- Cars on the garage roofs (Mandalay, Luxor, Excalibur, New York-New York): their z in C['cars'] is the deck. Please put a car at z when z > gz(x,y)+2, else at gz as now.
+- New ground: kerbs, beds, bays, stop lines, signals, fences, shelters and bollards from the open map (near_ground.py, near_street.py). Bollards only where the map has them.
+- Two of our renders together can pass the 14.3 GB the shell may use: my queue waits until 6 GB are free, please do the same.
+- I build the final city.blend when the close places are done; until then yours of 19:44 holds the old near model. Please do not rebuild it, only tell me if build.py needs something from you.

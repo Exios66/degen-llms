@@ -14,6 +14,7 @@ def dress(r,h,st,area,seed):
     if k=='garage' and h>5: return garage(r,0,h,st)
     if k=='hall' or r.L<3: return plain(r,0,h,{**st,'joint':3.6 if h>8 else 0})
     if k=='glass' and h>9: n=round(h/3.2); return ribbon(r,0,n,dict(wall=wt,glass=st['glass'],bay=3.6,storey=h/n,band=.7,metal=.8,lit=.3,npane=2,fincol=0x6f7a80))
+    if k=='keep' and h>5: n=max(1,round(h/6.2)); punched(r,0,n,dict(wall=wt,trim=st['trim'],glass=0x3a4046,bay=6.4,storey=h/n,fw=.2,fh=.42,sill=.3,deep=.5,metal=.2,lit=.6,flood=.2,npane=2,arch=1,ledge=1)); return r.bar(0,r.L,h-1.6,h-.9,0,.4,WALL,st['trim'],ends=False)
     if k in('podium','shops') and h>7:
         s=dict(wall=wt,trim=st['trim'],glass=0x3a3630,bay=8. if k=='podium' else 6,storey=h,fw=.42 if k=='podium' else .7,fh=.5,sill=.12,deep=.7,metal=.25,lit=.75,flood=st.get('flood',.06),npane=4,vs=.7,arch=k=='podium',ledge=0,pier=.0); punched(r,0,1,s); return r.bar(0,r.L,h-1.1,h-.2,0,.35,WALL,st['trim'],ends=False)
     if k in('podium','shops') and h>3 and r.L>7: return punched(r,0,1,dict(wall=wt,trim=st['trim'],glass=0x4a4a42,bay=7.5 if k=='podium' else 5.4,storey=h,fw=.44 if k=='podium' else .84,fh=.6,sill=.12,deep=.45,metal=.25,lit=.8,npane=3,ledge=0,arch=k=='podium',blind=.1))
@@ -35,6 +36,8 @@ for i,(w_,a_,b_,z_,key,lev,s_) in enumerate(CN['solids']):
     if st and st['kind']=='skip': continue
     r_=random.Random(i)
     if st: st.setdefault('trim',st['wall'])
+    if not st and -290<c.x<112 and 640<c.y<1006: st=dict(kind='keep',wall=0xe6dfd0,trim=0xf2ede2,flood=.2)       # all of Excalibur's ground belongs to the castle: keeps, gatehouse, the passage to Luxor
+    if not st and -235<c.x<130 and -262<c.y<215: st=dict(kind='podium' if b_<11 else 'x',wall=CREAM,trim=CREAM2,flood=.08)      # Mandalay Bay's own pavilions wear its cream stucco
     if not st: st=dict(kind='x',wall=r_.choice(STUCCO),trim=0xd9d0bf)
     for p in(p.geoms if hasattr(p,'geoms') else [p]):
         p=clean(p,.5); g=G('b_low'); lo=z_+a_-(1 if lev else 0); h=b_-a_+(1 if lev else 0)
@@ -44,4 +47,5 @@ for i,(w_,a_,b_,z_,key,lev,s_) in enumerate(CN['solids']):
             if r.L<.25: continue
             if lev==0: r.z=z_-3; r.front(0,r.L,0,3.02,0,WALL,(*hexc(st['wall']),0)); r.z=z_; dress(r,b_,st,p.area,i)
             else: dress(r,h,st,p.area,i) if h>3 else plain(r,0,h,st)
+        if st['kind']=='keep' and b_>8: merlons(g,p,z_+b_+.8,1.3,1.3,st['wall'],.2,z_)
         finish_roof(g,p,z_+b_,.9 if p.area>60 else .3,st['trim'],z_)

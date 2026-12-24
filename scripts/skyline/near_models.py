@@ -8,7 +8,7 @@ def walls(g,p,z,base,fn,minlen=1.6,plain_st=None):
         r=Run(g,a,b,z,base)
         if r.L<minlen and plain_st: plain(r,0,plain_st[1],plain_st[0])
         else: fn(r)
-CREAM=0xe4d3ad; CREAM2=0xefe4c8; GOLDG=0xc9943c
+CREAM=0xe4d3ad; CREAM2=0xefe4c8; GOLDG=0xdd9546
 def finish_roof(g,p,z,h,tint,base,flood=0): cap(g,p,z); parapet(g,p,z,h,tint,flood,base)
 def kit(g,p,z,n,seed,tint=0x9c978c):
     """Plant on a flat roof: air handlers, ducts, stair heads."""

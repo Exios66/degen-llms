@@ -29,7 +29,7 @@ def ballpark(cx=408.,cy=862.,z=-4.):
     for k in(1.0,.9): b=pts(k*.985,0)[::3]; t_=b+[0,0,33.5 if k<1 else 32]; rod(g,b,t_,.95,0xa9a498,WALL,(.5,.5,0,0))
     for (k0,h0),(k1,h1) in zip(((.46,1),(.62,8),(.80,16.5)),((.62,8),(.80,16.5),(.80,16.5))): ringq(pts(k0,h0),pts(k1,h1),0xaaa59a,False) if h1>h0 else None      # the raked stands
     ringq(pts(.78,20.5),pts(.95,31),0xaaa59a,False); s_=pts(.95,31); 
-    for q in(0,n): p=[ell(th[q],k) for k in(.46,.8,.8,1)]; [g.add(np.array([[(*p[0],z),(*p[3],z),(*p[3],z+19),(*p[0],z+1)]])[:,::d],WALL,0x9a958b) for d in(1,-1)]
+    for q in(0,n): p=[ell(th[q],k) for k in(.46,.8,.8,1)]; g.add(np.array([[(*p[0],z),(*p[3],z),(*p[3],z+19),(*p[0],z+1)]]),WALL,0x9a958b)
     f=np.linspace(0,2*math.pi,61); e=np.array([[*ell(a,.455),z+.6] for a in f]); g.add(np.stack([e[1:],e[:-1],np.broadcast_to([cx,cy,z+.6],(60,3))],1),WALL,0xb08d62)
     # vaults: each a pair of arched trusses with purlins between; the shell plates already on the first two
     def vault(u0,u1,span,H,lean,part=1.,skin=0):
@@ -48,7 +48,7 @@ def ballpark(cx=408.,cy=862.,z=-4.):
     # sheds and a fence round the site
     r_=np.random.default_rng(4)
     for i in range(26): t=r_.uniform(0,6.28); x,y=cx+math.cos(t)*r_.uniform(112,150),cy+math.sin(t)*r_.uniform(108,140); (165<x<470 and 665<y<955) and block(g,ring_box(x,y,12.2,2.5,r_.choice([28,118])),float(gnd(x,y)),float(gnd(x,y))+2.6*r_.integers(1,3),int(r_.choice([0xe9e6df,0x2f5fa8,0xb5432e,0xd9d2c0])),METAL,k=(.5,.2,0,0))
-    e=np.array([(176,662),(176,950),(470,950),(470,662),(176,662)],float); l=LineString(e); s=np.arange(0,l.length,3.); p=shapely.get_coordinates(shapely.line_interpolate_point(l,s)); q=np.roll(p,-1,0); zp,zq=gnd(p[:,0],p[:,1]),gnd(q[:,0],q[:,1]); P=np.stack([np.c_[p,zp],np.c_[q,zq],np.c_[q,zq+2.4],np.c_[p,zp+2.4]],1); [g.add(P[:,::d],WALL,0x2f6b4a) for d in(1,-1)]
+    e=np.array([(176,662),(176,950),(470,950),(470,662),(176,662)],float); l=LineString(e); s=np.arange(0,l.length,3.); p=shapely.get_coordinates(shapely.line_interpolate_point(l,s)); q=np.roll(p,-1,0); zp,zq=gnd(p[:,0],p[:,1]),gnd(q[:,0],q[:,1]); P=np.stack([np.c_[p,zp],np.c_[q,zq],np.c_[q,zq+2.4],np.c_[p,zp+2.4]],1); g.add(P,WALL,0x8f8b80)
 ballpark()
 # -- Mandalay Bay's porte-cochere: a hipped roof over the drive, on pairs of columns
 def porte(p,ez,rz,name,wall=CREAM,roof=0xb79a6a,step=9.,inset=7.,eave=1.6,lamps=True):
@@ -87,8 +87,8 @@ def plane(g,x,y,az,L,zg,tail,belly=0xf2f2ef):
     for q in(-1,1):
         w=[(*at(.10*L,q*R*.8),zc-R*.55),(*at(-.13*L,q*L*.46),zc+R*.35),(*at(-.175*L,q*L*.46),zc+R*.35),(*at(-.09*L,q*R*.8),zc-R*.55)]; fin(w if q<0 else w[::-1],.16*s,0); w=[(*at(-.40*L,q*R*.4),zc+R*.75),(*at(-.485*L,q*L*.17),zc+R*.95),(*at(-.515*L,q*L*.17),zc+R*.95),(*at(-.475*L,q*R*.4),zc+R*.75)]; fin(w if q<0 else w[::-1],.1*s,0)
         e=[np.array([[*at(u*L,q*L*.16+math.cos(t)*r_*s),zc-R*.95+math.sin(t)*r_*s] for t in th]) for u,r_ in((.085,.95),(.07,1.1),(.0,1.0),(-.03,.6))]; [g.add(np.stack([a[:-1],a[1:],b[1:],b[:-1]],1)[:,::-1],METAL,belly if tail==0x1d4aa6 else tail,M) for a,b in zip(e,e[1:])]; f=e[0]; g.add(np.stack([f[:-1],f[1:],np.broadcast_to(f.mean(0),(18,3))],1),METAL,0x15171a)
-        a=np.arange(-.30,.41,.0135); u=[np.stack([np.array(at(k*L,q*(R*.99)))for k in a+d]) for d in(0,.0055)]; P=np.stack([np.c_[u[0],np.full(len(a),zc+R*.18)],np.c_[u[1],np.full(len(a),zc+R*.18)],np.c_[u[1],np.full(len(a),zc+R*.36)],np.c_[u[0],np.full(len(a),zc+R*.36)]],1); [g.add(P[:,::d],METAL,0x20262c) for d in(1,-1)]; rod(g,[[*at(-.03*L,q*2.7*s),zg]],[[*at(-.03*L,q*2.7*s),zc]],1.0*s,0x2a2b2d)
-    n=np.array(at(0,1))-at(0,0); T=np.array([(*at(-.335*L,0),zc+R*.8),(*at(-.455*L,0),zc+R+.155*L),(*at(-.50*L,0),zc+R+.155*L),(*at(-.468*L,0),zc+R*.7)]); a=T+[*n*.16*s,0]; b=T-[*n*.16*s,0]; g.add(np.array([a,b[::-1]]),METAL,tail,M); g.add(np.array([a[::-1],b]),METAL,tail,M); rod(g,[[*at(.38*L,0),zg]],[[*at(.38*L,0),zc]],.5*s,0x2a2b2d)
+        a=np.arange(-.30,.41,.0135); u=[np.stack([np.array(at(k*L,q*(R*.99)))for k in a+d]) for d in(0,.0055)]; P=np.stack([np.c_[u[0],np.full(len(a),zc+R*.18)],np.c_[u[1],np.full(len(a),zc+R*.18)],np.c_[u[1],np.full(len(a),zc+R*.36)],np.c_[u[0],np.full(len(a),zc+R*.36)]],1); g.add(P,METAL,0x20262c); rod(g,[[*at(-.03*L,q*2.7*s),zg]],[[*at(-.03*L,q*2.7*s),zc]],1.0*s,0x2a2b2d)
+    n=np.array(at(0,1))-at(0,0); T=np.array([(*at(-.335*L,0),zc+R*.8),(*at(-.455*L,0),zc+R+.155*L),(*at(-.50*L,0),zc+R+.155*L),(*at(-.468*L,0),zc+R*.7)]); a=T+[*n*.16*s,0]; b=T-[*n*.16*s,0]; g.add(np.array([a,b]),METAL,tail,M); rod(g,[[*at(.38*L,0),zg]],[[*at(.38*L,0),zc]],.5*s,0x2a2b2d)
 g=G('b_planes'); r_=random.Random(8)
 for x,y,h_,L,_ in json.load(open('near-model/planes.json')):
     az=90-math.degrees(h_)

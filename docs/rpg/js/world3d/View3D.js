@@ -2,10 +2,11 @@
  * The 3D picture of the overworld. The scene owns the game state in tile units;
  * this owns the renderer, the room, the figures and the camera.
  */
-import { MathUtils, Plane, Raycaster, Vector2, Vector3 } from "../../../vendor/three.bundle.js";
+import { AdditiveBlending, MathUtils, Mesh, MeshBasicMaterial, Plane, PlaneGeometry, Raycaster, Vector2, Vector3 } from "../../../vendor/three.bundle.js";
 import { Stage, prefersReducedMotion } from "../../../js/gfx/stage.js";
-import { HALO_SCALE, SHARED, loadKitFonts, setTextureScale } from "../../../js/gfx/kit.js";
+import { HALO_SCALE, SHARED, canvasTexture, keepTextures, loadKitFonts, setTextureScale } from "../../../js/gfx/kit.js";
 import { Person } from "../../../js/gfx/people.js";
+import { NO_MIRROR } from "../../../js/gfx/post.js";
 import { FINISHES, PHOTO_LIMITS } from "../data/photo.js";
 import { Room } from "./RoomBuilder.js";
 
@@ -22,6 +23,22 @@ const PRINT = 2560;
 /** Extra camera work that is worth a pause: the lens and glow of the best tiers, whatever tier the walk runs on. */
 const PHOTO_TIER = { bloom: true, lens: 0.006 };
 
+/** A finger points at furniture, not at what hangs over it. */
+const TOUCH_TOP = 2.2;
+
+/** The pool of light the guest you are playing stands in. */
+function spotlight() {
+  const map = canvasTexture("player-spot", 128, 128, (ctx, w) => {
+    const g = ctx.createRadialGradient(w / 2, w / 2, 0, w / 2, w / 2, w / 2);
+    for (const [at, a] of [[0, 0.3], [0.5, 0.2], [0.68, 0.24], [0.76, 0.85], [0.82, 0.3], [1, 0]]) g.addColorStop(at, `rgba(255,226,166,${a})`);
+    ctx.fillStyle = g; ctx.fillRect(0, 0, w, w);
+  });
+  const spot = new Mesh(new PlaneGeometry(1.05, 1.05), new MeshBasicMaterial({ map, transparent: true, opacity: 0.6, depthWrite: false, blending: AdditiveBlending }));
+  spot.rotation.x = -Math.PI / 2;
+  spot.layers.set(NO_MIRROR);
+  return spot;
+}
+
 export class View3D {
   static async create(root, options) {
     await loadKitFonts();
@@ -33,6 +50,7 @@ export class View3D {
     this.stage = new Stage(root, { fov: 34, looks: true });
     this.canvas = this.stage.canvas;
     this.people = new Map();
+    this.spot = spotlight();
     this.focus = new Vector3();
     this.userZoom = 1;
     this._shake = 0;
@@ -43,12 +61,23 @@ export class View3D {
     this._still = 0;
     /** The photographer's camera while photo mode is open; see beginPhoto. */
     this.photo = null;
-    setTextureScale(this.stage.tierName === "low" ? 0.5 : 1);
-    this.stage.onTier = () => { if (this._spec) this.load(this._spec); };
+    /** Called when the graphics level changes, so the crowd can match it. */
+    this.onTier = null;
+    this._scaleArt();
+    this.stage.onTier = () => {
+      this._scaleArt();
+      if (!this._spec) return;
+      this.load(this._spec);
+      for (const person of this.people.values()) person.dispose();
+      this.people.clear();
+      this.onTier?.();
+    };
     this.stage.onResize = () => this._fit();
   }
 
   get crowd() { return this.stage.tier.crowd; }
+
+  _scaleArt() { setTextureScale(this.stage.tierName === "low" ? 0.5 : 1); }
 
   /** Build a room and swap it in. */
   load(spec) {
@@ -56,7 +85,10 @@ export class View3D {
     const old = this.room;
     this.room = new Room({ ...spec, tier: this.stage.tier });
     this.stage.setScene(this.room.scene, this.room.theme.mood);
+    // Paint and send every picture now, behind the fade, rather than as each comes into view.
+    for (const tex of keepTextures(this.room.scene)) this.stage.renderer.initTexture(tex);
     for (const person of this.people.values()) this.room.scene.add(person.root);
+    this.room.scene.add(this.spot);
     old?.dispose();
     this._snap = true;
     this._fit();
@@ -81,8 +113,8 @@ export class View3D {
       seen.add(a.id);
       let person = this.people.get(a.id);
       if (!person || person.source !== a.look) {
-        if (person) person.root.removeFromParent();
-        person = new Person(a.look);
+        person?.dispose();
+        person = new Person(a.look, { fine: a.id === "player" || this.stage.tier.crowd === 1 });
         person.source = a.look;
         person.face(a.facing ?? "down", true);
         this.people.set(a.id, person);
@@ -96,7 +128,7 @@ export class View3D {
     }
     for (const [id, person] of this.people) {
       if (seen.has(id)) continue;
-      person.root.removeFromParent();
+      person.dispose();
       this.people.delete(id);
     }
   }
@@ -176,6 +208,8 @@ export class View3D {
     );
     camera.lookAt(this.focus.x, this.room.theme.cam.look, this.focus.z);
     this._handBack(dt);
+    this.spot.visible = true;
+    this.spot.position.set(target.x, 0.05, target.z);
     SHARED.uFocus.value.set(target.x, 0, target.z);
     SHARED.uCut.value = 1;
     this.room.update(dt, t, v.set(target.x, 0, target.z));
@@ -227,13 +261,16 @@ export class View3D {
     const dx = camera.position.x - focus.x;
     const dy = camera.position.y - y;
     const dz = camera.position.z - focus.z;
+    const dist = Math.hypot(dx, dy, dz);
     this._walk = { look: stage.look, tier: stage.tier, auto: stage.auto, exposure: stage.renderer.toneMappingExposure };
     this.photo = {
-      yaw: Math.atan2(dx, dz), pitch: Math.atan2(dy, Math.hypot(dx, dz)), dist: Math.hypot(dx, dy, dz),
+      yaw: Math.atan2(dx, dz), pitch: Math.atan2(dy, Math.hypot(dx, dz)), dist: MathUtils.clamp(dist, ...PHOTO_LIMITS.dist),
       x: focus.x, y, z: focus.z, lens: this.room.theme.lens, exposure: 0, phase: this._spec.phase ?? 2,
       finish: stage.look === "pixel" ? "pixel" : "natural",
     };
-    this._shot = { ...this.photo };
+    // A tall window on the walk stands further back than the camera may: glide in from there.
+    this._shot = { ...this.photo, dist };
+    this.spot.visible = false;
     // Holding still for a picture is not a slow computer: no stepping down meanwhile.
     stage.auto = false;
     stage.tier = { ...stage.tier, ...PHOTO_TIER, ...(stage.tierName === "low" ? {} : { samples: 4 }) };
@@ -351,10 +388,22 @@ export class View3D {
 
   /** Tile coordinates under a point given in canvas CSS pixels. */
   pick(px, py) {
-    const ndc = new Vector2((px / this.stage.width) * 2 - 1, -(py / this.stage.height) * 2 + 1);
-    this._ray.setFromCamera(ndc, this.stage.camera);
+    this._aim(px, py);
     const hit = this._ray.ray.intersectPlane(GROUND, new Vector3());
     return hit ? { x: hit.x, z: hit.z } : null;
+  }
+
+  /** Tile coordinates of the furniture or wall under a point of the canvas, or null over bare floor. */
+  touch(px, py) {
+    this._aim(px, py);
+    this.room.touchables ??= this.room.standing();
+    const hit = this._ray.intersectObjects(this.room.touchables, false).find(({ point }) => point.y < TOUCH_TOP);
+    return hit && hit.point.y > 0.08 ? { x: hit.point.x, z: hit.point.z } : null;
+  }
+
+  _aim(px, py) {
+    const ndc = new Vector2((px / this.stage.width) * 2 - 1, -(py / this.stage.height) * 2 + 1);
+    this._ray.setFromCamera(ndc, this.stage.camera);
   }
 
   /** Canvas CSS position of a point in the room, or null when off screen. */
@@ -370,6 +419,8 @@ export class View3D {
 
   destroy() {
     this.room?.dispose();
+    for (const person of this.people.values()) person.dispose();
+    this.people.clear();
     this.stage.destroy();
   }
 }

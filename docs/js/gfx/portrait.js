@@ -87,7 +87,7 @@ function paintStudio(canvas, look, { frame = "bust", turn = -0.28, pose = "idle"
   SHARED.uCut.value = 0;
   renderer.render(scene, camera);
   SHARED.uCut.value = cut;
-  person.root.removeFromParent();
+  person.dispose();
   const ctx = canvas.getContext("2d");
   ctx.clearRect(0, 0, canvas.width, canvas.height);
   ctx.drawImage(renderer.domElement, 0, 0);

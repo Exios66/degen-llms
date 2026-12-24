@@ -61,7 +61,9 @@ const matrixOf = ({ at = [0, 0, 0], rot = null, scale = 1 }) => new Matrix4().co
 );
 
 export class Sculptor {
-  constructor() {
+  /** `detail` below 1 gives round things fewer sides, for a figure seen from across a room. */
+  constructor(detail = 1) {
+    this.detail = detail;
     this.pos = []; this.nor = []; this.col = []; this.surf = []; this.bones = []; this.weights = []; this.index = [];
     this.stack = [new Matrix4()];
     /** Bone index, or (x, y, z, u, v) → [bone, weight, ...] with up to four pairs. */
@@ -85,9 +87,11 @@ export class Sculptor {
    * A grid of `nu` by `nv` cells through `at(u, v) → [x, y, z]`, u and v 0..1.
    * `wrap` joins the last column to the first. `color` is a hex, a linear triple
    * or (u, v, x, y, z) → either. `hard` colours whole cells for stripes and
-   * checks. Faces turn outward by themselves; `face` settles flat pieces.
+   * checks. Faces turn outward by themselves; `face` settles flat pieces, and
+   * `exact` keeps the columns as given at any level of detail.
    */
-  grid(nu, nv, at, { color = 0xffffff, mat = "cloth", wrap = false, hard = false, face = null, bind = this.bind, ...place } = {}) {
+  grid(nu, nv, at, { color = 0xffffff, mat = "cloth", wrap = false, hard = false, face = null, exact = false, bind = this.bind, ...place } = {}) {
+    if (this.detail < 1 && wrap && !hard && !exact) nu = Math.max(4, Math.round((nu * this.detail) / 2) * 2);
     const m = place.at || place.rot || place.scale ? this.stack[this.stack.length - 1].clone().multiply(matrixOf(place)) : this.stack[this.stack.length - 1];
     const cols = wrap ? nu : nu + 1;
     const count = cols * (nv + 1);
@@ -167,6 +171,7 @@ export class Sculptor {
   /** Ellipsoid. `round` below 1 squares it off into a cushion or a box. */
   ball(r, { seg = 12, rows = Math.ceil(seg * 0.62), from = 0, to = Math.PI, round = 1, ...o } = {}) {
     const [rx, ry, rz] = Array.isArray(r) ? r : [r, r, r];
+    if (this.detail < 1) rows = Math.max(3, Math.round(rows * this.detail));
     return this.grid(seg, rows, (u, w) => {
       const a = (u + (round < 1 ? 0.5 / seg : 0)) * TAU; const b = from + (to - from) * w; const s = spow(Math.sin(b), round);
       return [rx * s * spow(Math.sin(a), round), ry * spow(Math.cos(b), round), rz * s * spow(Math.cos(a), round)];
@@ -187,7 +192,7 @@ export class Sculptor {
       const [inset, top] = steps[row - 1];
       const y = (top ? 1 : -1) * (h / 2 - (inset ? 0 : bevel));
       return [sx * (w / 2 - bevel * (inset ? 1 : ix)), y, sz * (d / 2 - bevel * (inset ? 1 : iz))];
-    }, { wrap: true, ...o });
+    }, { wrap: true, exact: true, ...o });
   }
 
   /** Stack of rings [y, rx, rz, z = 0, x = 0], closed at any end whose radius is 0. */
@@ -214,6 +219,7 @@ export class Sculptor {
       const [a, b, c, d] = [get(i - 1), get(i), get(i + 1), get(i + 2)];
       return [0, 1, 2].map((q) => 0.5 * (2 * b[q] + (c[q] - a[q]) * k + (2 * a[q] - 5 * b[q] + 4 * c[q] - d[q]) * k * k + (3 * b[q] - a[q] - 3 * c[q] + d[q]) * k * k * k));
     };
+    if (this.detail < 1) steps = Math.max(2, Math.ceil(steps * this.detail));
     const rows = steps + (taper ? 2 : 0);
     const frames = [];
     const side = new Vector3(); const top = new Vector3(0, 0, 1); const dir = new Vector3();

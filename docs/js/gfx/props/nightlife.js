@@ -1,5 +1,4 @@
 /** Nightlife wing: Betty's Bar, Skyfall Lounge, the Velvet Ledger and House of Blues. */
-import { RepeatWrapping } from "../../../vendor/three.bundle.js";
 import { FONT_DISPLAY, FONT_SCRIPT, FONT_UI, PAL, css, defineProp, hash2 } from "../kit.js";
 
 const HALF = Math.PI / 2;
@@ -109,25 +108,6 @@ function label(ctx, text, x, y, size, { font = FONT_DISPLAY, color = "#ffd98a", 
   ctx.font = `${weight} ${size}px ${font}`; ctx.textAlign = align; ctx.textBaseline = "middle"; ctx.fillStyle = color; ctx.fillText(text, x, y, max);
 }
 
-/** Endless scrolling band: `span` units of artwork repeated along `w`. */
-function scroller(p, w, h, { at, rot, key, draw, span = 5, speed = 0.05, boost = 1.4, res = 768 }) {
-  p.move({ at, rot }, (m) => m.picture(span, h, { key: `${key}-${w}`, draw, res, boost, scale: [w / span, 1, 1] }), (o, t) => {
-    const { map } = o.children[0].children[0].material;
-    if (map.wrapS !== RepeatWrapping) { map.wrapS = RepeatWrapping; map.repeat.x = w / span; map.needsUpdate = true; }
-    map.offset.x = (t * speed) % 1;
-  });
-}
-
-const TICKS = [["VLVT", "+6.9%"], ["DEGN", "+420%"], ["MARG", "-12.4%"], ["CHIP", "+3.1%"], ["HODL", "0.0%"], ["YOLO", "-31%"], ["BUFF", "+1.9%"]];
-function tickerArt(ctx, w, h) {
-  ctx.fillStyle = "#0c0410"; ctx.fillRect(0, 0, w, h);
-  TICKS.forEach(([sym, move], i) => {
-    const x = (i + 0.5) * (w / TICKS.length); const up = !move.startsWith("-");
-    label(ctx, sym, x - 4, h * 0.54, h * 0.6, { font: FONT_UI, weight: "800", color: "#ffe2a4", align: "right" });
-    label(ctx, `${up ? "▲" : "▼"}${move.replace("-", "")}`, x + 2, h * 0.54, h * 0.5, { font: FONT_UI, weight: "700", color: up ? "#6af0b0" : "#ff6a8a", align: "left" });
-  });
-}
-
 const GUITAR = [[0.02, 0], [0.1, 0.01], [0.17, 0.08], [0.185, 0.17], [0.15, 0.26], [0.115, 0.31], [0.125, 0.37], [0.13, 0.42], [0.09, 0.47], [0.02, 0.48]];
 /** Guitar standing on its strap button, 1.15 tall. */
 function guitar(p, c = PAL.crimson, { hollow = false } = {}) {
@@ -190,7 +170,7 @@ defineProp("loungeRug", (p, { w = 4, d = 3, c = 0x7a1c30, c2 = 0xd9a24a, c3 = 0x
  */
 defineProp("decoRug", (p, { w = 5, d = 4, kind = "fan", c = 0x123c34, c2 = 0xd9a24a, c3 = 0x0a1c1c, round = false, gloss = false, y = 0.02 }) => {
   p.grounding = 0; p.shadow = false; const dd = round ? w : d;
-  p.picture(w, dd, { key: `deco-${kind}-${w}-${dd}-${c}-${c2}-${c3}-${round}`, at: [0, y, 0], rot: FLOOR, res: Math.min(1536, 128 * Math.max(w, 5)), lit: true, transparent: round, finish: gloss ? { roughness: 0.22, envMapIntensity: 1.1 } : { roughness: 1 }, draw: (ctx, cw, ch) => {
+  p.picture(w, dd, { key: `deco-${kind}-${w}-${dd}-${c}-${c2}-${c3}-${round}`, at: [0, y, 0], rot: FLOOR, res: Math.min(1536, 128 * Math.max(w, 5)), lit: true, transparent: round, finish: gloss ? { roughness: kind === "googie" ? 0.5 : 0.22, envMapIntensity: 1.1 } : { roughness: 1 }, draw: (ctx, cw, ch) => {
     const u = cw / w; const cx = cw / 2; const cy = ch / 2; const TAU = Math.PI * 2;
     const line = (color, lw, path) => { ctx.strokeStyle = color; ctx.lineWidth = lw * u; ctx.beginPath(); path(); ctx.stroke(); };
     ctx.beginPath(); if (round) ctx.arc(cx, cy, cx, 0, 7); else ctx.rect(0, 0, cw, ch); ctx.clip(); ctx.fillStyle = css(c); ctx.fillRect(0, 0, cw, ch);
@@ -276,7 +256,7 @@ defineProp("tikiVolcano", (p) => {
   for (let i = 0; i < 9; i += 1) { const a = i * 0.7; p.blobby(0.13, { at: [Math.cos(a) * 0.3, 2.44, Math.sin(a) * 0.3], color: rock[i % 4], detail: 1 }); }
   // Molten blobs thrown up in turn, and steam that never quite clears
   for (let k = 0; k < 5; k += 1) p.move({ at: [0, 2.4, 0] }, (m) => { m.sphere(0.06 + (k % 2) * 0.025, { color: 0xffa83a, mat: "glow", boost: 2.4, seg: 8 }); m.halo({ at: [0, 0, 0], color: 0xff7a2a, size: 0.7, alpha: 0.6 }); }, (o, t) => { const u = (t * 0.55 + k * 0.2) % 1; const a = k * 2.4 + Math.floor(t * 0.55 + k * 0.2) * 1.7; o.position.set(Math.cos(a) * u * 0.75, u * 2.3 - u * u * 3, Math.sin(a) * u * 0.75); o.scale.setScalar(Math.max(0.01, 1 - u * 0.7)); });
-  for (let k = 0; k < 4; k += 1) p.move({ at: [0, 2.6, 0] }, (m) => m.halo({ at: [0, 0, 0], color: 0xffb89a, size: 1.7, alpha: 0.2 }), (o, t) => { const u = (t * 0.11 + k * 0.25) % 1; o.position.set(Math.sin(t * 0.4 + k) * 0.2, u * 1.9, 0); o.scale.setScalar(0.4 + u); });
+  for (let k = 0; k < 4; k += 1) p.move({ at: [0, 2.6, 0] }, (m) => m.halo({ at: [0, 0, 0], color: 0xffb89a, size: 1.7, alpha: 0.2 }), (o, t) => { const u = (t * 0.11 + k * 0.25) % 1; o.position.set(Math.sin(t * 0.4 + k) * 0.2, u * 1.9, 0); o.scale.setScalar(Math.max(0.01, (0.4 + u) * Math.min(1, u * 5, (1 - u) * 5))); });
   p.halo({ at: [0, 2.6, 0], color: 0xff6a1a, size: 4.6, alpha: 0.42, flicker: 0.12 }); p.light({ at: [0, 1.9, 1.7], color: 0xff7a34, intensity: 15, distance: 8, halo: 0 });
   // Island life
   toyPalm(p, 1.12, 0.35, 0.62, 0.95, 0.28); toyPalm(p, -1.2, 0.35, 0.35, 0.8, -0.24); toyPalm(p, 0.42, 0.35, -1.2, 0.9, 0.2);
@@ -415,7 +395,7 @@ const NEON = {
   star: [[0xffc24a, Array.from({ length: 11 }, (_, i) => { const a = HALF + (i / 10) * Math.PI * 2; const r = i % 2 ? 0.2 : 0.5; return [Math.cos(a) * r, Math.sin(a) * r, 0]; }), false, 0.02]],
   flamingo: [[0xff6ab0, [[0.14, 0.5, 0], [0.02, 0.62, 0], [-0.12, 0.52, 0], [-0.1, 0.36, 0], [0.06, 0.22, 0], [0.04, 0.06, 0], [-0.14, 0.0, 0]]], [0xff6ab0, [[-0.14, 0, 0], [0.1, -0.1, 0], [0.38, 0.06, 0], [0.24, 0.16, 0], [0.02, 0.1, 0]]], [0xff9a5a, [[0.12, -0.08, 0], [0.1, -0.36, 0], [0.12, -0.64, 0], [0.22, -0.64, 0]]], [0xff9a5a, [[0.18, -0.06, 0], [0.32, -0.28, 0], [0.12, -0.36, 0]]], [0x5af0e0, [[-0.4, -0.66, 0], [-0.1, -0.7, 0], [0.2, -0.68, 0], [0.5, -0.7, 0]]]],
   guitar: [[0xffa24a, GUITAR.map(([x, y]) => [x * 1.7, y * 1.4 - 0.62, 0])], [0xffa24a, GUITAR.map(([x, y]) => [-x * 1.7, y * 1.4 - 0.62, 0])], [0x5ad0ff, [[0, -0.3, 0], [0, 0.1, 0], [0, 0.55, 0]]], [0xff4a80, [[-0.08, 0.56, 0], [0, 0.72, 0], [0.08, 0.56, 0]]]],
-  palm: [[0xffa24a, [[-0.12, -0.62, 0], [-0.02, -0.2, 0], [0.06, 0.2, 0]]], ...[[-0.5, 0.05], [-0.42, 0.42], [0.02, 0.6], [0.48, 0.42], [0.54, 0.05]].map(([x, y]) => [0x5aff9a, [[0.06, 0.2, 0], [0.06 + (x - 0.06) * 0.5, 0.24 + y * 0.55, 0], [x, y, 0]]]), [0x5af0e0, [[-0.5, -0.62, 0], [-0.1, -0.68, 0], [0.3, -0.62, 0], [0.5, -0.68, 0]]]],
+  palm: [[0xffa24a, [[-0.12, -0.62, 0], [-0.02, -0.2, 0], [0.06, 0.2, 0]]], ...[[-0.5, 0.05], [-0.42, 0.42], [0.02, 0.6], [0.48, 0.42], [0.54, 0.05]].map(([x, y]) => [0x5aff9a, [[0.06, 0.2, 0], [0.06 + (x - 0.06) * 0.5, 0.24 + y * 0.55, 0], [x, y, 0]]]), [0x5af0e0, [[-0.36, -0.6, 0], [-0.1, -0.65, 0], [0.16, -0.6, 0], [0.36, -0.64, 0]]]],
   pineapple: [[0xffc23a, ring(0, -0.2, 0.36).map(([x, y]) => [x * 0.86, -0.2 + (y + 0.2) * 1.2, 0]), true], [0xff9a2a, [[-0.26, -0.42, 0], [0.26, 0, 0]]], [0xff9a2a, [[-0.28, -0.14, 0], [0.1, 0.16, 0]]], [0xff9a2a, [[0.26, -0.42, 0], [-0.26, 0, 0]]], ...[-0.3, -0.1, 0.12, 0.3].map((x) => [0x5aff9a, [[0, 0.22, 0], [x * 0.5, 0.46, 0], [x, 0.62 - Math.abs(x) * 0.4, 0]]])],
   cherries: [[0xff3a5a, ring(-0.22, -0.28, 0.22), true], [0xff3a5a, ring(0.24, -0.2, 0.22), true], [0x5aff9a, [[-0.2, -0.06, 0], [-0.08, 0.26, 0], [0.16, 0.5, 0]]], [0x5aff9a, [[0.22, 0.02, 0], [0.2, 0.28, 0], [0.16, 0.5, 0]]], [0x5aff9a, [[0.16, 0.5, 0], [0.4, 0.56, 0], [0.5, 0.36, 0], [0.16, 0.5, 0]]]],
   rocket: [[0x5af0e0, [[0, 0.62, 0], [0.18, 0.3, 0], [0.18, -0.2, 0], [-0.18, -0.2, 0], [-0.18, 0.3, 0]], true], [0xff5a8a, [[0.18, 0, 0], [0.4, -0.3, 0], [0.18, -0.2, 0]]], [0xff5a8a, [[-0.18, 0, 0], [-0.4, -0.3, 0], [-0.18, -0.2, 0]]], [0xffc23a, ring(0, 0.18, 0.08), true], [0xff9a2a, [[-0.12, -0.26, 0], [-0.04, -0.5, 0], [0, -0.32, 0], [0.05, -0.62, 0], [0.12, -0.26, 0]]]],
@@ -842,8 +822,14 @@ defineProp("starFloor", (p, { w = 11 }) => {
     for (let i = 0; i < 120; i += 1) { const a = (i / 120) * TAU; const long = i % 10 === 0; ctx.strokeStyle = `rgba(150,196,255,${long ? 0.75 : 0.35})`; ctx.lineWidth = long ? 3 : 1.5; ctx.beginPath(); ctx.moveTo(Math.cos(a) * c * 0.95, Math.sin(a) * c * 0.95); ctx.lineTo(Math.cos(a) * c * (long ? 0.915 : 0.935), Math.sin(a) * c * (long ? 0.915 : 0.935)); ctx.stroke(); }
     for (let i = 0; i < 420; i += 1) { const a = hash2(i, 1) * TAU; const r = Math.sqrt(0.2 + hash2(i, 2) * 0.68) * c; ctx.fillStyle = `rgba(220,234,255,${0.2 + hash2(i, 3) * 0.6})`; ctx.beginPath(); ctx.arc(Math.cos(a) * r, Math.sin(a) * r, 0.8 + hash2(i, 4) ** 3 * 3, 0, 7); ctx.fill(); }
     // The house constellations.
-    const figures = [["The Long Shot", [[0, 0], [0.09, -0.04], [0.17, 0], [0.24, -0.09], [0.31, -0.06]]], ["Orion's Belt (pawned)", [[0, 0], [0.08, 0.03], [0.16, 0.06], [0.1, -0.09], [0.02, -0.11], [0, 0]]], ["Ursa Minor Loss", [[0, 0], [0.09, 0], [0.12, 0.08], [0.03, 0.09], [0, 0], [-0.07, -0.06], [-0.15, -0.05]]], ["The River Card", [[0, 0], [0.12, 0], [0.12, 0.17], [0, 0.17], [0, 0]]], ["The Dealer", [[0, 0], [0.06, -0.1], [0.12, 0], [0.06, 0.05], [0.06, 0.16]]], ["Kevin", [[0, 0], [0, 0.14], [0, 0.07], [0.09, 0], [0, 0.07], [0.09, 0.14]]]];
-    figures.forEach(([name, pts], i) => { const a = -HALF + 0.5 + (i / figures.length) * TAU; const ox = Math.cos(a) * c * 0.78 - c * 0.08; const oy = Math.sin(a) * c * 0.78 - c * 0.04; ctx.strokeStyle = "rgba(170,206,255,0.7)"; ctx.lineWidth = 2; ctx.beginPath(); pts.forEach(([x, y]) => ctx.lineTo(ox + x * c, oy + y * c)); ctx.stroke(); for (const [x, y] of pts) { ctx.fillStyle = "#fff4d8"; ctx.shadowColor = "#9ac8ff"; ctx.shadowBlur = 12; ctx.beginPath(); ctx.arc(ox + x * c, oy + y * c, 5, 0, 7); ctx.fill(); ctx.shadowBlur = 0; } label(ctx, name, ox + c * 0.07, oy + c * 0.215, c * 0.045, { color: "rgba(255,226,170,0.9)" }); });
+    const figures = [["The Long Shot", [[0, 0], [0.09, -0.04], [0.17, 0], [0.24, -0.09], [0.31, -0.06]]], ["Orion's Belt|(pawned)", [[0, 0], [0.08, 0.03], [0.16, 0.06], [0.1, -0.09], [0.02, -0.11], [0, 0]]], ["Ursa Minor Loss", [[0, 0], [0.09, 0], [0.12, 0.08], [0.03, 0.09], [0, 0], [-0.07, -0.06], [-0.15, -0.05]]], ["The River Card", [[0, 0], [0.12, 0], [0.12, 0.17], [0, 0.17], [0, 0]]], ["The Dealer", [[0, 0], [0.06, -0.1], [0.12, 0], [0.06, 0.05], [0.06, 0.16]]], ["Kevin", [[0, 0], [0, 0.14], [0, 0.07], [0.09, 0], [0, 0.07], [0.09, 0.14]]]];
+    figures.forEach(([name, pts], i) => {
+      const a = -HALF + 0.5 + (i / figures.length) * TAU; const xs = pts.map((q) => q[0]); const ys = pts.map((q) => q[1]); const mid = (list) => (Math.min(...list) + Math.max(...list)) / 2; const tall = (Math.max(...ys) - Math.min(...ys)) / 2;
+      const cx = Math.cos(a) * c * 0.74; const cy = Math.sin(a) * c * 0.74; const ox = cx - mid(xs) * c; const oy = cy - mid(ys) * c;
+      ctx.strokeStyle = "rgba(170,206,255,0.7)"; ctx.lineWidth = 2; ctx.beginPath(); pts.forEach(([x, y]) => ctx.lineTo(ox + x * c, oy + y * c)); ctx.stroke(); for (const [x, y] of pts) { ctx.fillStyle = "#fff4d8"; ctx.shadowColor = "#9ac8ff"; ctx.shadowBlur = 12; ctx.beginPath(); ctx.arc(ox + x * c, oy + y * c, 5, 0, 7); ctx.fill(); ctx.shadowBlur = 0; }
+      // Captions go on the side away from the bar.
+      name.split("|").forEach((line, k) => label(ctx, line, cx, cy + (Math.sin(a) < -0.1 ? -1 : 1) * (tall + 0.055) * c + k * c * 0.05, c * 0.045, { color: "rgba(255,226,170,0.9)" }));
+    });
   } });
 });
 
@@ -1004,18 +990,6 @@ defineProp("candleLanterns", (p) => {
 
 // ─── The Velvet Ledger ─────────────────────────────────────────────────────
 
-/** Runway joining a stage on -Z, `d` long, with a rounded tip. */
-defineProp("ledgerRunway", (p, { w = 2.8, d = 5.4 }) => {
-  const H = 0.5; const r = w / 2;
-  const plan = (k) => { const pts = [[-r + k, -d / 2], [r - k, -d / 2]]; for (let i = 0; i <= 14; i += 1) { const a = (i / 14) * Math.PI; pts.push([Math.cos(a) * (r - k), d / 2 - r + Math.sin(a) * (r - k)]); } return pts; };
-  slab(p, plan(0.06), 0, H - 0.05, { color: 0x1a0c1c, mat: "satin" }); slab(p, plan(0), H - 0.05, 0.05, { color: 0x1c0e22, mat: "satin", bevel: 0.012 });
-  const edge = (k, y) => plan(k).slice(1).concat([plan(k)[0]]).flatMap(([x, z], i, all) => (i === 0 || i === all.length - 2 ? [[x, y, z], [x, y, z + (i ? -1 : 1) * 2]] : [[x, y, z]]));
-  p.tube(edge(-0.02, H - 0.08), 0.022, { color: 0xff5aa8, mat: "glow", boost: 1.9, steps: 90 }); p.tube(edge(-0.02, 0.05), 0.02, { color: 0xffb45a, mat: "glow", boost: 1.6, steps: 90 }); p.tube(edge(0.16, H + 0.02), 0.018, { color: 0xffd98a, mat: "glow", boost: 1.3, steps: 90 });
-  for (let i = 0; i < 6; i += 1) { const z = -d / 2 + 0.5 + i * 0.76; p.mirror((s) => p.box(0.72, 0.012, 0.08, { at: [s * 0.3, H + 0.016, z], rot: [0, s * 0.5, 0], color: i % 2 ? 0xff7ac0 : 0xffc46a, mat: "glow", boost: 1.1, bevel: 0 })); }
-  p.mirror((s) => scroller(p, d - r - 0.1, 0.26, { at: [s * (r - 0.045), 0.26, -r / 2], rot: [0, s * HALF, 0], key: "ledger-ticker", draw: tickerArt }));
-  p.light({ at: [0, 3.4, d / 2 - 1.4], color: 0xffb0d8, intensity: 10, distance: 7, halo: 0 });
-}, { solid: [2.8, 5.4] });
-
 /** Stepped, fluted deco pier with a lamp in its crown. */
 defineProp("ledgerPier", (p, { h = 3.3, c = 0x14281f }) => {
   p.block(0.86, 0.3, 0.5, { color: 0x0c0d10, mat: "lacquer", bevel: 0.03 }); p.box(0.9, 0.03, 0.54, { at: [0, 0.3, 0], color: PAL.gold, mat: "metal", bevel: 0.008 });
@@ -1064,11 +1038,22 @@ defineProp("heldHorn", (p, { kind = "sax" }) => {
   else p.group({ at: [0, 0.98, 0.3], rot: [HALF - 0.1, 0, 0] }, () => { p.cyl(0.014, 0.014, 0.42, { at: [0, 0.16, 0], ...g, seg: 8 }); p.lathe([[0.014, 0], [0.025, 0.08], [0.09, 0.17], [0.08, 0.17], [0.014, 0.03]], { at: [0, 0.34, 0], ...g, seg: 18 }); p.torus(0.055, 0.012, { at: [0, 0.14, 0.05], rot: [0, HALF, 0], scale: [1, 1.7, 1], ...g, seg: 18, tubeSeg: 5 }); for (let i = 0; i < 3; i += 1) p.cyl(0.013, 0.013, 0.08, { at: [0, 0.1 + i * 0.035, -0.03], rot: FLAT, color: PAL.chrome, mat: "metal", seg: 7 }); });
 });
 
-/** Double bass on its spike, held upright. The player stands behind. */
+/** Half the outline of a double bass: wide lower bout, pinched waist, sloping shoulders. */
+const BASS = [[0.02, 0], [0.15, 0.01], [0.26, 0.08], [0.295, 0.21], [0.265, 0.33], [0.225, 0.39], [0.165, 0.44], [0.15, 0.52], [0.172, 0.6], [0.212, 0.65], [0.205, 0.74], [0.145, 0.83], [0.075, 0.91], [0.03, 0.98]];
+/** Double bass, 1.75 tall on its spike and leaning back. Whoever plays it stands 0.35 behind and 0.3 to its right. */
 defineProp("uprightBass", (p) => {
-  p.group({ at: [0, 0.1, 0], rot: [-0.1, 0, 0.06] }, () => p.group({ scale: [2.1, 2.05, 2.6] }, () => guitar(p, 0x5a2410, { hollow: true })));
-  p.post(0.012, 0.14, { color: PAL.chrome, mat: "metal", seg: 6 }); p.halo({ at: [0, 1, 0.4], color: 0xffb45a, size: 1.2, alpha: 0.14 });
-}, { solid: [0.7, 0.5] });
+  const body = (k) => [...BASS, ...[...BASS].reverse().map(([x, y]) => [-x, y])].map(([x, y]) => [x * k, 0.49 + (y - 0.49) * k]);
+  p.post(0.014, 0.2, { color: PAL.chrome, mat: "metal", seg: 6 });
+  p.group({ at: [0, 0.17, 0], rot: [-0.2, 0, 0.07] }, () => {
+    p.extrude(body(1), 0.17, { color: 0x4a1c0c, mat: "lacquer", bevel: 0.025, curveSeg: 6 }); p.extrude(body(0.93), 0.03, { at: [0, 0, 0.098], color: 0x9a4a1c, grad: 0xc8702c, mat: "lacquer", bevel: 0.012, curveSeg: 6 });
+    p.mirror((s) => { p.tube([[s * 0.075, 0.54, 0.128], [s * 0.095, 0.55, 0.128], [s * 0.1, 0.51, 0.128], [s * 0.11, 0.42, 0.128], [s * 0.118, 0.34, 0.128], [s * 0.125, 0.3, 0.128], [s * 0.145, 0.31, 0.128]], 0.009, { color: 0x120806, seg: 5, steps: 14 }); for (const y of [1.45, 1.52]) p.cyl(0.011, 0.008, 0.1, { at: [s * 0.055, y, 0.085], rot: [0, 0, HALF], color: 0x15101a, mat: "gloss", seg: 7 }); });
+    p.extrude([[-0.03, 0], [0.03, 0], [0.05, 0.26], [-0.05, 0.26]], 0.018, { at: [0, 0.06, 0.135], color: 0x15101a, mat: "lacquer", bevel: 0.006 }); p.box(0.14, 0.09, 0.018, { at: [0, 0.4, 0.145], color: 0xe8c890, mat: "satin", bevel: 0.006 });
+    p.box(0.045, 0.62, 0.045, { at: [0, 1.17, 0.075], color: 0x4a1c0c, mat: "lacquer", bevel: 0.012 }); p.box(0.058, 0.88, 0.022, { at: [0, 1.0, 0.128], color: 0x15101a, mat: "gloss", bevel: 0.008 });
+    for (let i = 0; i < 4; i += 1) p.box(0.0045, 1.14, 0.0045, { at: [(i - 1.5) * 0.014, 0.89, 0.155], color: 0xe8ecf4, mat: "metal", bevel: 0 });
+    p.box(0.052, 0.17, 0.06, { at: [0, 1.5, 0.08], color: 0x4a1c0c, mat: "lacquer", bevel: 0.014 }); p.cyl(0.045, 0.045, 0.052, { at: [0, 1.6, 0.095], rot: [0, 0, HALF], color: 0x6a2c12, mat: "lacquer", seg: 16 }); p.mirror((s) => p.torus(0.028, 0.009, { at: [s * 0.03, 1.6, 0.095], rot: [0, HALF, 0], color: 0xc8702c, mat: "lacquer", seg: 14, tubeSeg: 5 }));
+  });
+  p.halo({ at: [0, 1, 0.4], color: 0xffb45a, size: 1.2, alpha: 0.14 });
+});
 
 const LEDGER_LEFT = [["Kevin", "1 bull (rental, unreturned)"], ["The Bust Outs", "1 clam, as is"], ["Suite 2417", "curtains"], ["Regular Reggie", "his tab, his tab's tab"], ["Table 9", "dignity, 4 seats"], ["Kevin", "interest on bull"], ["The Bear", "1 statue of itself"]];
 const LEDGER_RIGHT = [["You", "it's early"], ["Luck", "pending"], ["The House", "0.00, as ever"], ["Skyfall", "1 ring, size 6"], ["Kevin", "an apology"], ["Llama (HoB)", "2 blankets"], ["Tomorrow", "see tomorrow"]];
@@ -1372,8 +1357,14 @@ function muralArt(scene) {
 /** A wall-length folk mural, washed from below. */
 defineProp("bluesMural", (p, { w = 7, h = 2.7, scene = "river" }) => {
   p.grounding = 0; p.shadow = false; p.box(w + 0.16, h + 0.16, 0.08, { color: 0x4a2414, mat: "satin", bevel: 0.02 });
-  p.picture(w, h, { key: `mural-${scene}-${w}-${h}`, at: [0, 0, 0.05], res: 1280, lit: true, boost: 1.1, finish: { roughness: 0.6, emissive: 0x241810 }, draw: muralArt(scene) });
-  for (let i = 0; i < Math.round(w / 2.3); i += 1) { const x = (i + 0.5) * 2.3 - w / 2 + (w % 2.3) / 2; p.tube([[x, h / 2 + 0.08, 0.02], [x, h / 2 + 0.24, 0.25], [x, h / 2 + 0.12, 0.42]], 0.018, { color: PAL.gold, mat: "metal", seg: 6 }); p.cone(0.11, 0.13, { at: [x, h / 2 + 0.08, 0.44], color: 0x8a5a1a, mat: "metal", seg: 12 }); p.halo({ at: [x, h / 2 - 0.2, 0.4], color: 0xffc27a, size: 2.4, alpha: 0.24 }); }
+  const n = Math.round(w / 2.3); const lamps = Array.from({ length: n }, (_, i) => ((i + 0.5) / n - 0.5) * w); const art = muralArt(scene);
+  // The lamps' light is painted in: a glow standing in front of a wall is cut off where it meets it.
+  p.picture(w, h, { key: `mural-${scene}-${w}-${h}`, at: [0, 0, 0.05], res: 1280, lit: true, boost: 1.1, finish: { roughness: 0.6, emissive: 0x241810 }, draw: (ctx, cw, ch) => {
+    art(ctx, cw, ch); ctx.globalCompositeOperation = "screen";
+    for (const x of lamps) { ctx.save(); ctx.translate((x / w + 0.5) * cw, 0); ctx.scale(0.8, 1); const g = ctx.createRadialGradient(0, 0, 0, 0, 0, ch * 0.95); g.addColorStop(0, "rgba(255,206,132,0.62)"); g.addColorStop(0.4, "rgba(255,180,96,0.26)"); g.addColorStop(1, "rgba(255,170,90,0)"); ctx.fillStyle = g; ctx.fillRect(-ch, 0, ch * 2, ch); ctx.restore(); }
+    ctx.globalCompositeOperation = "source-over";
+  } });
+  for (const x of lamps) { p.tube([[x, h / 2 + 0.08, 0.02], [x, h / 2 + 0.24, 0.25], [x, h / 2 + 0.12, 0.42]], 0.018, { color: PAL.gold, mat: "metal", seg: 6 }); p.cone(0.11, 0.13, { at: [x, h / 2 + 0.08, 0.44], color: 0x8a5a1a, mat: "metal", seg: 12 }); p.halo({ at: [x, h / 2, 0.46], color: 0xffc27a, size: 0.62, alpha: 0.5 }); }
 });
 
 /**
@@ -1442,9 +1433,10 @@ defineProp("hotSauceShelf", (p, { w = 3.4 }) => {
 }, { solid: [3.4, 0.8] });
 
 /** Festoon bulbs strung along X between two walls, sagging `n` times. Anchors at `y`. */
-defineProp("bluesFestoon", (p, { w = 21, y = 4.4, n = 3, c = 0xffc87a }) => {
+defineProp("bluesFestoon", (p, { w = 22, y = 4.4, n = 3, c = 0xffc87a }) => {
   p.grounding = 0; p.shadow = false; const at = (u) => [-w / 2 + u * w, y - 0.75 * Math.abs(Math.sin(u * Math.PI * n)) ** 0.8, 0];
-  p.tube(Array.from({ length: 41 }, (_, i) => at(i / 40)), 0.012, { color: 0x1c1410, seg: 4, steps: 90 }); for (let i = 1; i < w * 1.5; i += 1) { const [x, h] = at(i / (w * 1.5)); p.cyl(0.03, 0.03, 0.07, { at: [x, h - 0.04, 0], color: 0x1c1410, seg: 6 }); p.sphere(0.06, { at: [x, h - 0.12, 0], color: c, mat: "glow", boost: 1.7, seg: 8 }); if (i % 2) p.halo({ at: [x, h - 0.12, 0], color: c, size: 0.7, alpha: 0.24 }); }
+  p.tube(Array.from({ length: 41 }, (_, i) => at(i / 40)), 0.012, { color: 0x1c1410, seg: 4, steps: 90 }); p.mirror((s) => { p.box(0.05, 0.16, 0.12, { at: [s * (w / 2 - 0.02), y + 0.02, 0], color: PAL.gold, mat: "metal", bevel: 0.01 }); p.torus(0.05, 0.012, { at: [s * (w / 2 - 0.09), y, 0], color: PAL.gold, mat: "metal", seg: 12, tubeSeg: 5 }); });
+  for (let i = 1; i < w * 1.5; i += 1) { const [x, h] = at(i / (w * 1.5)); p.cyl(0.03, 0.03, 0.07, { at: [x, h - 0.04, 0], color: 0x1c1410, seg: 6 }); p.sphere(0.06, { at: [x, h - 0.12, 0], color: c, mat: "glow", boost: 1.7, seg: 8 }); if (i % 2) p.halo({ at: [x, h - 0.12, 0], color: c, size: 0.7, alpha: 0.24 }); }
 });
 
 /** Gathered bunting under the balcony rail. */
@@ -1533,8 +1525,17 @@ defineProp("backstageMess", (p, { w = 8, d = 5, v = 0 }) => {
     for (let i = 70; i < 70 + w * 0.5; i += 1) put(i, () => { ctx.fillStyle = "#c8843a"; ctx.beginPath(); ctx.moveTo(-u * 0.12, -u * 0.1); ctx.lineTo(u * 0.12, -u * 0.1); ctx.lineTo(0, u * 0.18); ctx.fill(); ctx.fillStyle = "#f0c03a"; ctx.beginPath(); ctx.moveTo(-u * 0.1, -u * 0.06); ctx.lineTo(u * 0.1, -u * 0.06); ctx.lineTo(0, u * 0.16); ctx.fill(); ctx.fillStyle = "#c8302a"; for (const [x, y] of [[-0.03, -0.02], [0.04, 0], [0, 0.07]]) { ctx.beginPath(); ctx.arc(x * u, y * u, u * 0.022, 0, 7); ctx.fill(); } });
     for (let i = 90; i < 90 + w * 3; i += 1) put(i, () => { ctx.fillStyle = ["#e04a3a", "#2ad0c0", "#ffd23a", "#f6efdc"][i % 4]; ctx.beginPath(); ctx.moveTo(-u * 0.03, -u * 0.025); ctx.lineTo(u * 0.03, -u * 0.025); ctx.lineTo(0, u * 0.04); ctx.fill(); });
   } });
-  for (let k = 0; k < 3; k += 1) { const pts = Array.from({ length: 9 }, (_, i) => [-w / 2 + 0.3 + (i / 8) * (w - 0.6), 0.035, (hash2(i, k, v + 5) - 0.5) * d * 0.8]); p.tube(pts, 0.018, { color: [0x14121a, 0xe8682a, 0x2a6ad0][k], mat: "satin", steps: 70, seg: 5 }); }
-  for (let k = 0; k < 2; k += 1) for (let i = 0; i < 4; i += 1) p.torus(0.2 - i * 0.012, 0.018, { at: [(k ? 0.32 : -0.3) * w, 0.04 + i * 0.03, (k ? -0.3 : 0.32) * d], rot: FLAT, color: k ? 0xe8682a : 0x14121a, seg: 20, tubeSeg: 5 });
+  // Three leads from a stage box to a coil: taped down in straight runs, with the slack in one loop
+  for (let k = 0; k < 3; k += 1) {
+    const h = (n) => hash2(k, v, n) - 0.5; const z0 = (k - 1) * d * 0.27 + h(5) * d * 0.12; const z1 = Math.max(-d * 0.42, Math.min(d * 0.42, z0 + (h(6) < 0 ? -1 : 1) * d * (0.1 + Math.abs(h(6)) * 0.24)));
+    const x0 = -w / 2 + 0.4; const x1 = w / 2 - 0.45; const bend = h(7) * w * 0.4; const loop = bend < 0 ? bend + w * 0.24 : bend - w * 0.24; const zl = bend < 0 ? z1 : z0; const r = 0.17; const c = [0x14121a, 0x262a3a, 0x3a1e16][k]; const y = 0.032 + k * 0.004;
+    const coil = Array.from({ length: 9 }, (_, i) => { const a = (i / 8) * Math.PI * 2; return [loop + Math.sin(a) * r + (i / 8 - 0.5) * 0.1, y + i * 0.003, zl + r - Math.cos(a) * r]; });
+    const corner = [[bend - 0.12, y, z0], [bend + 0.12, y, z1]]; const run = bend < 0 ? [...corner, ...coil] : [...coil, ...corner];
+    p.tube([[x0, y, z0], [x0 + 0.6, y, z0 + h(8) * 0.08], ...run, [x1 - 0.5, y, z1 + h(9) * 0.08], [x1, y, z1]], 0.017, { color: c, mat: "satin", steps: 96, seg: 5, tension: 0.35 });
+    for (const [x, z] of [[(x0 + Math.min(bend, loop)) / 2, bend < 0 || loop > x0 ? z0 : z1], [(x1 + Math.max(bend, loop)) / 2, z1]]) p.box(0.09, 0.006, 0.3, { at: [x, y + 0.018, z], rot: [0, h(3) * 0.4, 0], color: [0xd8d2c4, 0xffd23a, 0x3a3a44][k], mat: "satin", bevel: 0 });
+    p.block(0.24, 0.09, 0.18, { at: [x0 - 0.08, 0.01, z0], color: 0x1c1a24, mat: "satin", bevel: 0.015 }); for (let i = 0; i < 3; i += 1) p.cyl(0.018, 0.018, 0.012, { at: [x0 - 0.15 + i * 0.07, 0.105, z0], color: i === k ? 0x6af0b0 : 0x8a8e98, mat: i === k ? "glow" : "metal", boost: i === k ? 1.6 : undefined, seg: 8 });
+    for (let i = 0; i < 4; i += 1) p.torus(0.17 - i * 0.012, 0.017, { at: [x1 + 0.13, 0.03 + i * 0.026, z1 + 0.12], rot: FLAT, color: c, mat: "satin", seg: 20, tubeSeg: 5 });
+  }
 });
 
 /** Tower of flight cases, `n` high, each stencilled with what is allegedly inside. `low` keeps it under 1.2. */

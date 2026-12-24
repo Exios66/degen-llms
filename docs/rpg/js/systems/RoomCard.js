@@ -4,6 +4,8 @@ import { ROOM_VOICES } from "../data/room-voices.js";
 
 const SHOWN_MS = { first: 4600, again: 2300 };
 const LEAVE_MS = 450;
+/** How long a first visit's card has the middle of the screen. */
+export const FIRST_CARD_MS = SHOWN_MS.first + LEAVE_MS;
 
 export class RoomCard {
   /** @param {HTMLElement | null} root */

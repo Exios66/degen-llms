@@ -5,6 +5,7 @@
 //     two copies it keeps (library + mirror cache), and must serialise it once.
 //   * loadLibrary() is a read: it must not rewrite storage.
 //   * the overworld autosave must skip a write when the player has not moved.
+//   * a browser that blocks storage must still load and keep its choices for the visit.
 import assert from "node:assert/strict";
 import { createSlot, loadSlot, saveSlot, loadLibrary } from "../docs/js/core.js";
 import { PROFILE_CACHE_KEY, readCacheLibrary } from "../docs/js/profileCache.js";
@@ -133,5 +134,27 @@ test("guest sessions never touch storage", () => {
   adapter.persist();
   assert.equal(writes.length, 0);
 });
+
+{
+  // Some browsers throw at the mere mention of localStorage, even inside `typeof`.
+  const kept = Object.getOwnPropertyDescriptor(globalThis, "localStorage");
+  const page = Object.assign(new EventTarget(), { location: { search: "" } });
+  globalThis.window = page;
+  Object.defineProperty(globalThis, "localStorage", { configurable: true, get() { throw new Error("storage is blocked"); } });
+  const { onAchievement, track } = await import("../docs/js/achievements.js");
+  const { graphicsSetting, lookSetting, setGraphics, setLook } = await import("../docs/js/gfx/look.js");
+  test("achievements count with storage blocked", () => {
+    onAchievement(() => {});
+    assert.doesNotThrow(() => track("round", { game: "slots", net: 5 }));
+  });
+  test("look and quality hold for the visit with storage blocked", () => {
+    setLook("pixel"); setGraphics("low");
+    assert.deepEqual([lookSetting(), graphicsSetting()], ["pixel", "low"]);
+    setLook("modern"); setGraphics("auto");
+    assert.deepEqual([lookSetting(), graphicsSetting()], ["modern", "auto"]);
+  });
+  Object.defineProperty(globalThis, "localStorage", kept);
+  delete globalThis.window;
+}
 
 console.log(`${cases} runtime performance regression cases passed.`);

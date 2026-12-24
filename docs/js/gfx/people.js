@@ -7,7 +7,8 @@
  * Look: skin, hair, color, accent (hex), hairstyle, outfit, height, build, and
  * optionally hat (see HATS) + hatColor, glasses ("clear" | "shades"), beard (true or
  * "full" | "short" | "goatee" | "moustache" | "handlebar" | "stubble"), old,
- * femme, belly, streak (hex), wheelchair, and carry (see CARRIES).
+ * femme, belly, streak (hex), wheelchair, worn (lanyard, wristband or badge, tinted
+ * wornColor) and carry (see CARRIES).
  */
 import { Bone, BufferGeometry, Group, MathUtils, Matrix4, Quaternion, Skeleton, SkinnedMesh, Sphere, Vector3 } from "../../vendor/three.bundle.js";
 import { PAL, finishMaterial, hash2, hashString } from "./kit.js";
@@ -18,7 +19,7 @@ import { EYE, sculptHead } from "./figure-head.js";
 export const OUTFITS = [
   "tux", "suit", "dealer", "gown", "cocktail", "polo", "aloha", "swim", "security", "valet",
   "chef", "hoodie", "showgirl", "concierge", "biker", "robe",
-  "tourist", "tee", "jersey", "bachelor", "bride", "bridesmaid", "sundress", "cowboy", "jumpsuit", "business", "server", "housekeeper", "lifeguard", "knight",
+  "tourist", "tee", "jersey", "bachelor", "bride", "bridesmaid", "sundress", "cowboy", "jumpsuit", "business", "server", "housekeeper", "lifeguard", "knight", "boxer",
 ];
 export const HATS = ["cap", "pillbox", "fedora", "chef", "plume", "sunhat", "headset", "cowboy", "bucket", "beanie", "tophat", "visor", "tiara", "veil", "flower", "helm", "nemes", "jester"];
 export const HAIRSTYLES = [
@@ -52,14 +53,16 @@ const rests = (f, carry) => ({
 
 const KEPT = 180;
 const bodies = new Map();
+/** Share of its columns a figure keeps where every triangle counts. */
+const COARSE = 0.6;
 /** The finished person for a look, kept for the last couple of rooms. */
-function bodyOf(look) {
-  const key = JSON.stringify(look);
+function bodyOf(look, fine) {
+  const key = `${fine}${JSON.stringify(look)}`;
   let body = bodies.get(key);
   bodies.delete(key);
   if (!body) {
     const f = frameOf(look);
-    const s = new Sculptor();
+    const s = new Sculptor(fine ? 1 : COARSE);
     sculptBody(s, look, f);
     sculptHead(s, look, f);
     if (look.wheelchair) sculptChair(s, look, f); else if (look.carry) sculptCarry(s, look, f);
@@ -125,7 +128,9 @@ const SEATED = new Set(["sit", "sleep"]);
 const LONG = new Set(["gown", "bride", "robe"]);
 
 export class Person {
-  constructor(look = {}) {
+  /** `fine: false` is for a crowd on weak hardware: the same figure with fewer triangles. */
+  constructor(look = {}, { fine = true } = {}) {
+    this.fine = fine;
     this.root = new Group();
     this.body = new Group();
     this.root.add(this.body);
@@ -155,6 +160,12 @@ export class Person {
     this._fitted = undefined;
     this.root.scale.setScalar(this.look.height);
     this._fit();
+  }
+
+  /** Bodies are shared and stay; the joints' texture is this person's own. */
+  dispose() {
+    this.root.removeFromParent();
+    this.skeleton.dispose();
   }
 
   /** What is in hand right now: the look's own, or what the pose cannot do without. */
@@ -195,7 +206,7 @@ export class Person {
   /** @param {number} dt seconds @param {number} t clock @param {number} speed tiles per second */
   update(dt, t, speed = 0) {
     this._fit();
-    if (!this._body) { this._body = bodyOf(this._wear); this.mesh.geometry = this._body.geometry; }
+    if (!this._body) { this._body = bodyOf(this._wear, this.fine); this.mesh.geometry = this._body.geometry; }
     const moving = speed > 0.05;
     const fresh = this._age === 0;
     this._age += dt;
@@ -286,9 +297,10 @@ export class Person {
 
   /** Walk or run: feet roll heel to toe and the stance foot stays on the floor. */
   _walk(speed, dt) {
-    const run = clamp((speed - 6.2) / 2, 0, 1);
-    const stride = clamp(0.24 + speed * 0.11, 0.3, 0.74) + run * 0.14;
-    const rate = Math.min((speed * Math.PI) / (2 * 0.5 * Math.sin(stride)), 9.4 + speed * 0.72);
+    const run = clamp((speed - 4.4) / 2.6, 0, 1);
+    const stride = clamp(0.24 + speed * 0.11, 0.3, 0.74) + clamp((speed - 3) / 3, 0, 1) * 0.22;
+    // Quick feet, up to a point: past it the rest of the distance goes by in the air.
+    const rate = Math.min((speed * Math.PI) / (2 * 0.5 * Math.sin(stride)), 9.4 + speed * 1.35);
     this._stride += dt * rate;
     const a = this._stride;
     if (this.look.wheelchair) {

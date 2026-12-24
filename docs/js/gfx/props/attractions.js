@@ -602,7 +602,7 @@ defineProp("saleBin", (p, { c = 0xd8283c, text = "EVERYTHING|MUST GO", sub = "in
   for (let i = 0; i < 46; i += 1) { const a = p.rand() * 6.28; const r = Math.sqrt(p.rand()); const x = Math.cos(a) * r * 0.86; const z = Math.sin(a) * r * 0.46; p.box(0.34, 0.09, 0.24, { at: [x, 0.7 + (1 - r) * 0.36 + p.rand() * 0.06, z], rot: [(p.rand() - 0.5) * 1.1, p.rand() * 6, (p.rand() - 0.5) * 1.1], color: tones[i % 7], mat: "fabric", bevel: 0.035, seg: 1 }); }
   for (const [x, z, rx] of [[0.9, 0.55, 0.4], [-0.75, 0.6, -0.2]]) p.box(0.2, 0.42, 0.05, { at: [x, 0.56, z + 0.06], rot: [0.12, 0, rx], color: tones[2], mat: "fabric", bevel: 0.02 });
   // Shirts in the air: somebody is still digging.
-  for (let i = 0; i < 3; i += 1) p.move({}, (m) => { teeShirt(m, [0, 0, 0], tones[(i * 2 + 1) % 7], 0xfaf4e6, 0.85); }, (o, t) => { const k = (t * 0.55 + i * 0.37) % 1; o.position.set((i - 1) * 0.5 + (k - 0.5) * (i - 1) * 1.5, 0.8 + Math.sin(k * Math.PI) * 1.5, 0.1 + k * 0.5 * (i % 2 ? 1 : -1)); o.rotation.set(k * 6 + i, k * 4, k * 3); });
+  for (let i = 0; i < 3; i += 1) p.move({}, (m) => { teeShirt(m, [0, 0, 0], tones[(i * 2 + 1) % 7], 0xfaf4e6, 0.85); }, (o, t) => { const k = (t * 0.55 + i * 0.37) % 1; const up = Math.sin(k * Math.PI); o.position.set((i - 1) * 0.5 + up * (k - 0.5) * (i - 1) * 1.5, 0.4 + up * 1.9, 0.1 + up * k * 0.5 * (i % 2 ? 1 : -1)); o.rotation.set(k * 6 + i, k * 4, k * 3); });
 }, { solid: [2, 1.2] });
 
 /** One sweater, two claimants. Lies along X, about 1.3 long; the guests stand at the ends. */
@@ -899,18 +899,20 @@ defineProp("movingWalkway", (p, { len = 7.5, riders = [] }) => {
     p.mirror((s) => p.box(0.02, 0.03, len - 0.2, { at: [x + s * 0.075, 0.2, 0], color: 0x7ad8ff, mat: "glow", boost: 1.7, bevel: 0 }));
     p.tube([[x, 0.12, len / 2 + 0.05], [x, 0.5, len / 2 + 0.16], [x, 0.8, len / 2 - 0.1], [x, 0.81, 0], [x, 0.8, -len / 2 + 0.1], [x, 0.5, -len / 2 - 0.16], [x, 0.12, -len / 2 - 0.05]], 0.05, { color: 0x14101c, mat: "satin", steps: 36, seg: 8, tension: 0.15 });
   }
-  const pitch = 0.75; const n = Math.floor(len / pitch) - 1;
+  const pitch = 0.75; const n = Math.floor(len / pitch) - 1; const landing = 0.85;
   for (const s of [1, -1]) p.move({ at: [s * 0.62, 0.075, 0] }, (m) => {
     m.shadow = false;
     for (let i = 0; i < n; i += 1) {
       const z = (i - (n - 1) / 2) * pitch;
       m.box(1.04, 0.012, pitch - 0.03, { at: [0, 0, z], color: 0x3a3c54, mat: "brushed", bevel: 0 });
-      if (i % 2) m.mirror((k) => m.box(0.28, 0.008, 0.06, { at: [k * 0.09, 0.012, z], rot: [0, k * s * 0.7, 0], color: s > 0 ? 0x7ad8ff : 0xff8ac8, mat: "glow", boost: 1, bevel: 0 }));
+      m.mirror((k) => m.box(0.28, 0.008, 0.06, { at: [k * 0.09, 0.012, z], rot: [0, k * s * 0.7, 0], color: s > 0 ? 0x7ad8ff : 0xff8ac8, mat: "glow", boost: 1, bevel: 0 }));
     }
-  }, (o, t) => { o.position.z = -s * ((((t * BELT) / (pitch * 2)) % 1) * 2 - 1) * pitch * 0.5; });
+  }, (o, t) => { o.position.z = -s * (((t * BELT) / pitch) % 1 - 0.5) * pitch; });
+  // Comb plates at both ends, where the slats turn under
+  for (const x of [-0.62, 0.62]) for (const s of [-1, 1]) { const z = s * (len / 2 + 0.05 - landing / 2); p.box(1.08, 0.022, landing, { at: [x, 0.098, z], color: 0x8a90a4, mat: "brushed", bevel: 0.006 }); for (let i = 0; i < 9; i += 1) p.box(0.05, 0.006, 0.2, { at: [x + (i - 4) * 0.115, 0.108, z - s * (landing / 2 - 0.1)], color: 0xffd45a, mat: "satin", bevel: 0 }); }
   // Up one belt, across, and down the other, for as long as the building is open.
   const leg = len / BELT; const step = 1.3; const lap = (leg + step) * 2;
-  riders.forEach((who, r) => actor(p, { who, at: [0, 0.08, 0], act: (person, o, t) => {
+  riders.forEach((who, r) => actor(p, { who, at: [0, 0.1, 0], act: (person, o, t) => {
     const k = (t + (r / riders.length) * lap) % lap; const back = k >= lap / 2; const u = back ? k - lap / 2 : k; const s = back ? -1 : 1;
     const cross = Math.max(0, u - leg) / step; const riding = cross === 0;
     o.position.set(s * 0.62 * (1 - 2 * cross), 0, s * (len / 2 - Math.min(u, leg) * BELT) - s * Math.sin(cross * Math.PI) * 0.3);
@@ -1045,16 +1047,17 @@ function paintCity(ctx, cw, ch, x0, z0, u) {
 /** A piece of the city plan, `w` × `d` with its corner at (x, z) of the map. Place at [0, 0]. */
 defineProp("cityGround", (p, { x, z, w, d }) => {
   p.shadow = false;
-  p.picture(w, d, { key: `city-${x}-${z}`, at: [x + w / 2, 0, z + d / 2], rot: FLAT, res: 1024, boost: 0.92, draw: (ctx, cw, ch) => paintCity(ctx, cw, ch, x, z, cw / w) });
+  p.picture(w, d, { key: `city-${x}-${z}`, at: [x + w / 2, 0, z + d / 2], rot: FLAT, res: 1024, boost: 0.78, draw: (ctx, cw, ch) => paintCity(ctx, cw, ch, x, z, cw / w) });
 });
 
-/** The deck itself: the same plan through tinted glass, with walkable panes over it. */
+/** The deck itself: the same plan and its traffic through frosted, tinted glass, quiet enough to stand people on. */
 defineProp("glassDeck", (p, { x = 11, z = 2, w = 8, d = 26 }) => {
   p.shadow = false;
   p.picture(w, d, {
-    key: "glass-deck", at: [x + w / 2, 0.01, z + d / 2], rot: FLAT, res: 768, boost: 0.8, transparent: true,
+    key: "glass-deck", at: [x + w / 2, 0.036, z + d / 2], rot: FLAT, res: 768, boost: 0.8, transparent: true,
     draw: (ctx, cw, ch) => {
-      ctx.globalAlpha = 0.76; const plan = makeCanvas(cw, ch); paintCity(plan.getContext("2d"), cw, ch, x, z, cw / w); ctx.drawImage(plan, 0, 0, cw, ch); ctx.globalAlpha = 1;
+      ctx.globalAlpha = 0.76; const plan = makeCanvas(cw, ch); paintCity(plan.getContext("2d"), cw, ch, x, z, cw / w); ctx.drawImage(plan, 0, 0, cw, ch);
+      ctx.globalCompositeOperation = "saturation"; ctx.globalAlpha = 0.4; ctx.fillStyle = "#808080"; ctx.fillRect(0, 0, cw, ch); ctx.globalCompositeOperation = "source-over"; ctx.globalAlpha = 0.46; ctx.fillStyle = "#10122e"; ctx.fillRect(0, 0, cw, ch); ctx.globalAlpha = 1;
       const g = ctx.createLinearGradient(0, 0, cw, 0); g.addColorStop(0, "rgba(40,70,150,0.35)"); g.addColorStop(0.5, "rgba(10,14,50,0.28)"); g.addColorStop(1, "rgba(90,40,130,0.35)"); ctx.fillStyle = g; ctx.fillRect(0, 0, cw, ch);
     },
   });
@@ -1355,13 +1358,14 @@ defineProp("tubeDancer", (p, { c = 0xff4a3a, c2 = 0xffd02a, seed = 0 }) => {
   p.group({ at: [0, 0.3, 0] }, () => link(p, 0));
 }, { solid: [0.8, 0.8] });
 
-/** Slowly turning ring sign for over a booth: eight panels, hung on wires. Hang at y 3.6 or higher. */
+/** Slowly turning ring sign for over a booth: eight panels, lettered inside and out, hung on wires. Hang it clear of the booth's own name. */
 defineProp("expoHalo", (p, { text = "BOOTH", c = 0x7de8f8, r = 1.25 }) => {
   p.grounding = 0;
   p.move({}, (m) => {
     const side = 2 * r * Math.tan(Math.PI / 8);
     for (const y of [-0.27, 0.27]) m.torus(r * 1.06, 0.03, { at: [0, y, 0], rot: RING, color: c, mat: "glow", boost: 1.7, seg: 40, tubeSeg: 6 });
-    m.radial(8, r, () => m.picture(side, 0.46, { key: `halo-${text}`, at: [0, 0, 0], res: 256, boost: 1.05, double: true, draw: face(c, 0x140c30, [text, 0.54, 0.5, "#ffffff", FONT_UI, { weight: 900, max: 0.9 }]) }));
+    const panel = { key: `halo-${text}`, res: 256, draw: face(c, 0x140c30, [text, 0.54, 0.5, "#ffffff", FONT_UI, { weight: 900, max: 0.9 }]) };
+    m.radial(8, r, () => { m.picture(side, 0.46, { ...panel, boost: 1.05 }); m.picture(side, 0.46, { ...panel, at: [0, 0, -0.03], rot: [0, Math.PI, 0], boost: 0.5 }); });
     m.radial(4, r, () => m.tube([[0, 0.27, 0], [0, 2.6, -r * 0.75]], 0.008, { color: PAL.chrome, steps: 1, seg: 4 }));
   }, (o, t) => { o.rotation.y = t * 0.3; });
 });
@@ -1382,7 +1386,7 @@ defineProp("robotTroupe", (p) => {
   const w = 4.2; const d = 1.7; const tones = [0xff5ab8, 0x7de8f8, 0xffd45a];
   p.block(w, 0.14, d, { color: 0x15101c, mat: "lacquer", bevel: 0.03 }); p.box(w + 0.04, 0.03, d + 0.04, { at: [0, 0.08, 0], color: 0xa88aff, mat: "glow", boost: 1.6, bevel: 0 });
   for (const k of [0, 1]) p.move({}, (m) => { for (let i = 0; i < 10; i += 1) for (let j = 0; j < 4; j += 1) if ((i + j) % 2 === k) m.box(0.38, 0.015, 0.38, { at: [(i - 4.5) * 0.41, 0.148, (j - 1.5) * 0.41], color: [0xff5ab8, 0x7a5aff, 0x2fd0c8, 0xffb04a][(i + j * 3) % 4], mat: "glow", boost: 0.95, bevel: 0 }); }, (o, t) => { o.visible = Math.floor(t * 2) % 2 === k; });
-  tones.forEach((c, i) => p.move({ at: [(i - 1) * 1.32, 0.15, 0] }, (m) => robot(m, [0, 0, 0], 0, c), (o, t) => { const b = t * Math.PI; o.position.y = Math.abs(Math.sin(b)) * 0.13; o.rotation.y = Math.floor((t + i * 0.15) / 4) % 2 ? Math.sin(b) * 0.55 : t * 3.1 * (i % 2 ? -1 : 1); o.rotation.z = Math.sin(b) * 0.14; }));
+  tones.forEach((c, i) => p.move({ at: [(i - 1) * 1.32, 0.15, 0] }, (m) => robot(m, [0, 0, 0], 0, c), (o, t) => { const b = t * Math.PI; o.position.y = Math.abs(Math.sin(b)) * 0.13; const u = (t + i * 0.15) / 4; const k = u % 1; o.rotation.y = Math.floor(u) % 2 ? Math.sin(b) * 0.55 * Math.min(1, k * 6, (1 - k) * 6) : (1 - Math.cos(k * Math.PI)) * Math.PI * 2 * (i % 2 ? -1 : 1); o.rotation.z = Math.sin(b) * 0.14; }));
   p.picture(2.4, 0.13, { key: "troupe-tag", at: [0, 0.07, d / 2 + 0.024], res: 384, boost: 1.2, draw: face(0x15101c, 0x15101c, ["THEY WERE BUILT TO DO YOUR TAXES", 0.55, 0.72, "#ffffff", FONT_UI, { weight: 800 }]) });
 }, { solid: [4.2, 1.7] });
 
@@ -1657,22 +1661,15 @@ defineProp("demoPod", (p, { c = 0x7de8f8, text = "WHAT IS IT?" }) => {
 const RED = 0xc8283c;
 const BLUE = 0x2458c8;
 
-/** Fighter in trunks and gloves, on the same proportions as the guests. */
-function boxer(p, x, dir, { c, skin, hair }) {
+/** Fighter in the ring at `x`, facing `dir`: hands up, bouncing, and a jab every so often. */
+function boxer(p, x, dir, who) {
   const phase = dir > 0 ? 0 : 1.9;
-  p.group({ at: [x, 0.98, 0.1], rot: [0, dir * Math.PI / 2 - dir * 0.45, 0] }, () => {
-    p.move({}, (m) => {
-      const flesh = { color: skin, mat: "satin" };
-      m.mirror((s) => { m.capsule(0.06, 0.34, { at: [s * 0.13, 0.32, s * 0.1], rot: [s * 0.22, 0, s * 0.16], seg: 10, ...flesh }); m.box(0.11, 0.16, 0.2, { at: [s * 0.17, 0.08, s * 0.14 + 0.03], color: c, mat: "gloss", bevel: 0.04 }); m.capsule(0.095, 0.12, { at: [s * 0.095, 0.56, s * 0.04], rot: [s * 0.2, 0, s * 0.14], color: c, mat: "satin", seg: 10 }); });
-      m.lathe([[0.001, 0], [0.16, 0], [0.165, 0.06], [0.15, 0.17], [0.19, 0.36], [0.17, 0.46], [0.07, 0.53], [0.001, 0.54]], { at: [0, 0.6, 0], scale: [1.08, 1, 0.84], seg: 20, ...flesh }); m.torus(0.165, 0.028, { at: [0, 0.66, 0], rot: RING, scale: [1.06, 0.86, 1], color: PAL.goldLight, mat: "satin", seg: 22 });
-      m.sphere(0.205, { at: [0, 1.32, 0.02], scale: [0.94, 1.04, 0.95], seg: 18, ...flesh }); m.sphere(0.215, { at: [0, 1.35, -0.005], rot: [-0.35, 0, 0], to: 1.5, color: hair, mat: "satin", seg: 18 });
-      m.mirror((s) => { m.sphere(0.03, { at: [s * 0.072, 1.33, 0.2], scale: [0.8, 1.1, 0.4], color: 0x17121a, mat: "gloss", seg: 8 }); m.box(0.075, 0.017, 0.02, { at: [s * 0.075, 1.395, 0.2], rot: [-0.2, s * 0.25, s * 0.25], color: hair, bevel: 0.005 }); });
-      m.capsule(0.055, 0.2, { at: [-0.2, 0.92, 0.1], rot: [1.1, 0, 0.3], seg: 10, ...flesh }); m.sphere(0.13, { at: [-0.13, 1.09, 0.27], scale: [0.9, 1, 1.1], color: c, mat: "lacquer", seg: 14 });
-    }, (o, t) => { o.position.y = Math.abs(Math.sin(t * 3.4 + phase)) * 0.05; o.rotation.y = Math.sin(t * 1.7 + phase) * 0.12; });
-    // The jab, on its own clock.
-    p.move({ at: [0.2, 1.0, 0.08] }, (m) => { m.capsule(0.055, 0.22, { at: [0, 0, 0.14], rot: [Math.PI / 2, 0, 0], color: skin, mat: "satin", seg: 10 }); m.sphere(0.13, { at: [-0.03, 0.02, 0.34], scale: [0.9, 1, 1.1], color: c, mat: "lacquer", seg: 14 }); },
-      (o, t) => { const k = Math.max(0, Math.sin(t * 2.3 + phase * 2)) ** 10; o.position.set(-k * 0.06, 0.06 + Math.abs(Math.sin(t * 3.4 + phase)) * 0.05, -0.04 + k * 0.32); });
-  });
+  actor(p, { who: { outfit: "boxer", accent: PAL.gold, height: 1.08, ...who }, at: [x, 0.96, 0.1], rot: [0, dir * (Math.PI / 2 - 0.45), 0], act: (person, o, t) => {
+    const bob = Math.abs(Math.sin(t * 3.4 + phase)); const jab = Math.max(0, Math.sin(t * 2.3 + phase * 2)) ** 10;
+    person.body.position.y = bob * 0.045 - 0.025; person.torso.rotation.set(0.12 + jab * 0.12, Math.sin(t * 1.7 + phase) * 0.1 - 0.12 - jab * 0.4, 0); person.head.rotation.set(0.06, 0.1 + jab * 0.3, 0);
+    person.armL.rotation.set(-0.95 - jab * 0.62, 0, 0.12 - jab * 0.1); person.foreL.rotation.set(-1.85 + jab * 1.75, 0, 0); person.armR.rotation.set(-0.7, 0, -0.1); person.foreR.rotation.set(-2.15, 0, 0);
+    person.legL.rotation.x = -0.34; person.shinL.rotation.x = 0.3 + bob * 0.1; person.legR.rotation.x = 0.2; person.shinR.rotation.x = 0.42 + bob * 0.12;
+  } });
 }
 
 // ─── Arena: the show around the fight ──────────────────────────────────────
@@ -1821,8 +1818,8 @@ defineProp("boxingRing", (p) => {
     p.group({ at: [x * (R - 0.14), H + 0.86, z * (R - 0.14)], rot: [0, Math.atan2(-x, -z), 0] }, () => p.box(0.24, 1.0, 0.14, { color: c, mat: "satin", bevel: 0.05, seg: 3 }));
   }
   for (let i = 0; i < 4; i += 1) { const y = H + 0.4 + i * 0.31; const c = [0xf0e8dc, RED, 0xf0e8dc, BLUE][i]; for (const s of [1, -1]) { p.cyl(0.03, 0.03, R * 2, { at: [0, y, s * R], rot: [0, 0, Math.PI / 2], color: c, mat: "satin", seg: 8 }); p.cyl(0.03, 0.03, R * 2, { at: [s * R, y, 0], rot: RING, color: c, mat: "satin", seg: 8 }); } }
-  boxer(p, -0.56, 1, { c: RED, skin: 0x8a5836, hair: 0x1c1518 }); boxer(p, 0.56, -1, { c: BLUE, skin: 0xe8bc94, hair: 0x7a4626 });
-  for (const [x, z, c] of [[-2.45, 2.4, RED], [2.45, -2.4, BLUE]]) { p.cyl(0.2, 0.2, 0.05, { at: [x, H + 0.4, z], color: c, mat: "satin", seg: 16 }); p.radial(3, 0.13, () => p.post(0.016, 0.38, { color: PAL.chrome, mat: "metal", seg: 6 }), { y: H }); }
+  boxer(p, -0.5, 1, { color: RED, skin: 0x8a5836, hair: 0x1c1518, hairstyle: "buzz", beard: "goatee", build: 1.12 }); boxer(p, 0.5, -1, { color: BLUE, skin: 0xe8bc94, hair: 0x7a4626, hairstyle: "swept", beard: "handlebar", build: 1.04 });
+  for (const [x, z, c] of [[-2.45, 2.4, RED], [2.45, -2.4, BLUE]]) p.group({ at: [x, H, z] }, () => { p.cyl(0.2, 0.2, 0.05, { at: [0, 0.4, 0], color: c, mat: "satin", seg: 16 }); p.radial(3, 0.13, () => p.post(0.016, 0.38, { color: PAL.chrome, mat: "metal", seg: 6 })); });
   p.mirror((s) => p.group({ at: [s * 2.5, 0, s * 3.75] }, () => { for (let i = 0; i < 3; i += 1) p.block(0.9, 0.29 * (3 - i), 0.26, { at: [0, 0, s * i * 0.26], color: 0x3a3448, mat: "brushed", bevel: 0.015 }); }));
   p.light({ at: [0, 4.3, 0.4], color: 0xfff0d8, intensity: 9, distance: 10, halo: 0 });
 }, { solid: [7, 7] });
@@ -1830,14 +1827,22 @@ defineProp("boxingRing", (p) => {
 const JERSEYS = { red: [RED, 0xe8506a, 0x8a1c34, 0xf0e2c8], blue: [BLUE, 0x4a8ae8, 0x1a2f6a, 0xe8ecf4], mixed: [RED, BLUE, 0xe2ac4a, 0x2f8f8c] };
 const FAN_SKIN = [0xf2cfae, 0xe0ac84, 0xc98d62, 0x9a6440, 0x74452c];
 const FAN_HAIR = [0x1c1518, 0x4a2c1c, 0x8a5a30, 0xdcb870, 0x9c3a22, 0xc2bec4];
+const FAN_JEANS = [0x26324a, 0x33415c, 0x1c1c26, 0x5a4a3a, 0x3a3a48];
+const shade = (hex, k = 0.7) => [16, 8, 0].reduce((sum, bit) => sum + (Math.round(((hex >> bit) & 255) * k) << bit), 0);
 
-/** One spectator, seated height, about 450 triangles. `up` throws both arms in the air. */
+/** One spectator, seated height, legs and all, about 550 triangles. `up` throws both arms in the air. */
 function fan(m, i, tones, up) {
   const pick = (listed, k) => listed[(i * k + 3) % listed.length]; const c = pick(tones, 7); const skin = pick(FAN_SKIN, 3); const hair = pick(FAN_HAIR, 5);
   m.lathe([[0.15, 0], [0.16, 0.2], [0.17, 0.4], [0.09, 0.53], [0.001, 0.55]], { scale: [1.1, 1, 0.85], color: c, mat: "fabric", seg: 10 });
-  m.sphere(0.185, { at: [0, 0.76, 0.01], color: skin, seg: 12 }); m.sphere(0.2, { at: [0, 0.79, -0.02], rot: [-0.35, 0, 0], to: 1.55, color: hair, seg: 12 });
-  if (i % 5 === 0) m.cyl(0.13, 0.13, 0.02, { at: [0, 0.84, 0.16], color: c, seg: 12 });
+  m.sphere(0.185, { at: [0, 0.76, 0.01], color: skin, seg: 12 });
+  const crown = i % 11;
+  if (crown === 0 || crown === 5) { m.sphere(0.206, { at: [0, 0.79, -0.01], rot: [-0.12, 0, 0], to: 1.4, color: c, mat: "fabric", seg: 12 }); m.box(0.24, 0.02, 0.15, { at: [0, 0.83, 0.23], rot: [0.12, 0, 0], color: shade(c), mat: "satin", bevel: 0 }); }
+  else if (crown === 3) m.sphere(0.27, { at: [0, 0.86, -0.05], color: hair, mat: "fabric", seg: 10 });
+  else if (crown === 7) { m.cyl(0.3, 0.3, 0.02, { at: [0, 0.88, 0], color: 0xe8dcb8, mat: "fabric", seg: 14 }); m.cyl(0.13, 0.17, 0.14, { at: [0, 0.95, 0], color: 0xe8dcb8, mat: "fabric", seg: 12 }); }
+  else if (crown !== 9) { m.sphere(0.2, { at: [0, 0.79, -0.02], rot: [-0.35, 0, 0], to: 1.55, color: hair, seg: 12 }); if (crown % 2) m.sphere(crown === 1 ? 0.1 : 0.15, { at: [0, crown === 1 ? 1.0 : 0.66, crown === 1 ? -0.05 : -0.11], color: hair, seg: 8 }); }
+  const jeans = pick(FAN_JEANS, 11);
   m.mirror((s) => {
+    m.box(0.13, 0.13, 0.38, { at: [s * 0.085, 0.06, 0.17], color: jeans, mat: "fabric", bevel: 0 }); m.box(0.11, 0.34, 0.12, { at: [s * 0.085, -0.13, 0.31], color: jeans, mat: "fabric", bevel: 0 }); m.box(0.12, 0.08, 0.22, { at: [s * 0.085, -0.34, 0.35], color: i % 3 ? 0xe8e4dc : c, mat: "satin", bevel: 0 });
     m.sphere(0.024, { at: [s * 0.066, 0.77, 0.175], color: 0x17121a, mat: "gloss", seg: 5 });
     m.group({ at: [s * 0.19, 0.45, 0], rot: up ? [-0.25, 0, s * -0.3] : [-2.1, s * -0.35, 0] }, () => { m.cyl(0.045, 0.06, 0.36, { at: [0, 0.18, 0], color: c, mat: "fabric", seg: 7, open: true }); m.sphere(0.055, { at: [0, 0.38, 0], color: skin, seg: 7 }); });
   });

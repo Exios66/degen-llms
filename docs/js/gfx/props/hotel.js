@@ -34,6 +34,12 @@ function candle(p, x, y, z, h = 0.16, r = 0.035) {
   p.sphere(r * 0.62, { at: [x, y + h + r, z], scale: [0.8, 1.7, 0.8], color: 0xffb050, mat: "glow", boost: 2.2, seg: 6 });
 }
 
+/** Flat leaf from its four corners [x, y]: top left, top right, bottom left, bottom right. Shows both sides. */
+function blade(p, corners, opts, lie = false) {
+  const geo = new PlaneGeometry(1, 1); corners.forEach(([x, y], i) => geo.attributes.position.setXYZ(i, x, y, 0));
+  p.add(lie ? geo.rotateX(-Math.PI / 2) : geo, { mat: "leaf", ...opts });
+}
+
 /** Broad tropical leaves fanning from a point. */
 function leaves(p, n, len, { at = [0, 0, 0], width = 0.14, lift = 0.95, droop = 1.3, turn = 0, light = PAL.leafLight } = {}) {
   p.group({ at, rot: [0, turn, 0] }, () => {
@@ -41,14 +47,12 @@ function leaves(p, n, len, { at = [0, 0, 0], width = 0.14, lift = 0.95, droop = 
       p.group({ rot: [0, (i / n) * TAU + p.rand() * 0.4, 0] }, () => {
         const step = (len * (0.8 + p.rand() * 0.35)) / 4;
         let y = 0; let z = 0; let pitch = lift + (p.rand() - 0.5) * 0.4;
+        const wide = (s) => width * Math.sin(((s + 0.3) / 4.4) * Math.PI) + 0.01;
         for (let s = 0; s < 4; s += 1) {
-          const w = width * Math.sin(((s + 0.75) / 4.5) * Math.PI) + 0.015;
-          const dy = Math.sin(pitch) * step; const dz = Math.cos(pitch) * step;
-          p.mirror((side) => tile(p, w, 0.01, step * 1.1, {
-            at: [side * w * 0.45, y + dy / 2, z + dz / 2], rot: [-pitch, 0, side * -0.4],
-            color: s % 2 ? PAL.leaf : light, grad: PAL.leafDark, mat: "leaf",
-          }));
-          y += dy; z += dz; pitch -= droop / 4;
+          // Two halves folded along the midrib, dark where they leave the stem.
+          const [w0, w1] = [wide(s), wide(s + 1)]; const color = [PAL.leafDark, PAL.leaf, PAL.leaf, light][s];
+          for (const [a, b] of [[0, 1], [-1, 0]]) blade(p, [[a * w0, 0], [b * w0, 0], [a * w1, -step], [b * w1, -step]], { at: [0, y, z], rot: [-pitch, 0, a ? 0.4 : -0.4], color }, true);
+          y += Math.sin(pitch) * step; z += Math.cos(pitch) * step; pitch -= droop / 4;
         }
       });
     }
@@ -114,7 +118,7 @@ const towelRoll = (p, x, y, z, color, { r = 0.07, len = 0.3, rot = FLAT } = {}) 
 
 function suitcase(p, w, h, d, c, at, turn = 0) {
   p.group({ at, rot: [0, turn, 0] }, () => {
-    p.box(w, h, d, { at: [0, h / 2 + 0.03, 0], color: c, mat: "satin", bevel: 0.04 });
+    slab(p, w, h, d, { at: [0, h / 2 + 0.03, 0], color: c, mat: "satin", bevel: 0.04 });
     for (const s of [-0.28, 0.28]) slab(p, 0.045, h + 0.012, d + 0.012, { at: [s * w, h / 2 + 0.03, 0], color: 0x3a2216, bevel: 0 });
     p.torus(0.07, 0.013, { at: [0, h + 0.03, 0], arc: Math.PI, ...GOLD, seg: 10, tubeSeg: 5 });
     p.mirror((s) => slab(p, 0.05, 0.05, 0.02, { at: [s * w * 0.28, h * 0.72, d / 2 + 0.01], ...GOLD, bevel: 0 }));
@@ -401,7 +405,7 @@ function wingedLion(p) {
   for (const [n, r, y, z, size] of [[15, 0.34, 1.32, 0.06, 0.1], [13, 0.27, 1.36, 0.16, 0.085], [10, 0.2, 1.4, 0.25, 0.065]]) {
     for (let i = 0; i < n; i += 1) {
       const a = (i / n) * TAU;
-      p.sphere(size, { at: [Math.sin(a) * r, y + Math.cos(a) * r * 1.02, z + (i % 2) * 0.02], scale: [1, 1.15, 0.8], ...(i % 2 ? deep : GILT), seg: 9 });
+      p.sphere(size, { at: [Math.sin(a) * r, y + Math.cos(a) * r * 1.02, z + (i % 2) * 0.02], scale: [1, 1.15, 0.8], ...(i % 2 ? deep : GILT), seg: 7 });
     }
   }
   for (let r = 0; r < 3; r += 1) {
@@ -429,7 +433,7 @@ function wingedLion(p) {
     for (const [n, len, z, w] of [[9, 1.12, -0.05, 0.085], [8, 0.74, 0, 0.08], [6, 0.42, 0.05, 0.075]]) {
       for (let i = 0; i < n; i += 1) {
         const k = i / (n - 1); const a = 0.2 + 1.4 * k; const l = len * (1 - k * 0.42);
-        p.sphere(1, { at: [s * Math.sin(a) * l * 0.55, Math.cos(a) * l * 0.55, z - k * 0.02], rot: [0, 0, -s * a], scale: [w, l * 0.5, 0.022], ...(i % 2 ? PALE_GILT : GILT), seg: 10 });
+        p.sphere(1, { at: [s * Math.sin(a) * l * 0.55, Math.cos(a) * l * 0.55, z - k * 0.02], rot: [0, 0, -s * a], scale: [w, l * 0.5, 0.022], ...(i % 2 ? PALE_GILT : GILT), seg: 7 });
       }
     }
     p.sphere(0.15, { at: [s * 0.03, 0.02, 0.05], scale: [1, 1.15, 0.7], ...GILT, seg: 12 });
@@ -485,14 +489,14 @@ defineProp("hotelCompass", (p, { d = 7.6 }) => {
   }, { res: 1536 });
 });
 
-/** Hand-blown fish hung from the lobby ceiling in a slow whirlpool. Wide at the top, `y` at the bottom. */
-defineProp("hotelShoal", (p, { n = 96, y = 3.9, h = 2.4, r0 = 0.8, r1 = 2.5 }) => {
+/** Hand-blown fish hung from the lobby ceiling in a slow whirlpool, held tight so it hangs between lion and desk. Wide at the top, `y` at the bottom. */
+defineProp("hotelShoal", (p, { n = 84, y = 4, h = 1.2, r0 = 0.5, r1 = 1.7 }) => {
   p.grounding = 0; p.shadow = false;
   const tones = [[0xffc85a, "gloss"], [0xe2942e, "gloss"], [0x4ad0c8, "glow"], [0xff8a5c, "glow"], [0xffe6a8, "gloss"], [0x1f98a0, "gloss"]];
   const ringOf = (from, to, dir) => (m) => {
     for (let i = from; i < to; i += 1) {
       const k = i / n; const a = k * TAU * 5 + m.rand() * 0.3; const r = r0 + (r1 - r0) * k + (m.rand() - 0.5) * 0.5; const [color, mat] = tones[Math.floor(m.rand() * 6)];
-      m.group({ at: [Math.sin(a) * r, k * h + (m.rand() - 0.5) * 0.4, Math.cos(a) * r], rot: [0, a + (dir > 0 ? 0 : Math.PI), m.rand() * 0.4 - 0.2], scale: 0.9 + m.rand() * 0.7 }, () => {
+      m.group({ at: [Math.sin(a) * r, k * h + (m.rand() - 0.5) * 0.4, Math.cos(a) * r], rot: [0, a + (dir > 0 ? 0 : Math.PI), m.rand() * 0.4 - 0.2], scale: 0.75 + m.rand() * 0.5 }, () => {
         m.sphere(0.12, { scale: [1.5, 0.72, 0.4], color, mat, boost: 0.8, seg: 8 });
         m.cone(0.085, 0.15, { at: [-0.22, 0, 0], rot: [0, 0, -Math.PI / 2], scale: [1, 1, 0.3], color, mat, boost: 0.6, seg: 5 });
         m.cone(0.05, 0.1, { at: [-0.02, 0.09, 0], rot: [0, 0, 0.5], scale: [1, 1, 0.3], color: 0xffe0a0, mat: "gloss", seg: 4 });
@@ -542,17 +546,17 @@ defineProp("hotelLuggageHill", (p) => {
 
 function reefFish(p, c, stripe, s = 1) {
   p.group({ scale: s }, () => {
-    p.sphere(0.075, { scale: [1.35, 0.85, 0.42], color: c, seg: 10 });
+    p.sphere(0.075, { scale: [1.35, 0.85, 0.42], color: c, seg: 8 });
     p.cone(0.055, 0.09, { at: [-0.13, 0, 0], rot: [0, 0, -Math.PI / 2], scale: [1, 1, 0.3], color: stripe, seg: 6 });
     p.cone(0.04, 0.07, { at: [-0.01, 0.07, 0], scale: [1.2, 1, 0.25], color: stripe, seg: 5 });
-    p.torus(0.062, 0.012, { at: [0.03, 0, 0], rot: [0, Math.PI / 2, 0], scale: [0.45, 0.95, 1], color: stripe, seg: 10, tubeSeg: 4 });
+    p.torus(0.062, 0.012, { at: [0.03, 0, 0], rot: [0, Math.PI / 2, 0], scale: [0.45, 0.95, 1], color: stripe, seg: 8, tubeSeg: 3 });
     p.mirror((k) => p.sphere(0.012, { at: [0.075, 0.015, k * 0.024], color: 0x0a0810, seg: 5 }));
   });
 }
 
 const CORAL = [
   // Finger coral, brain coral, sea fan, kelp, tube sponge.
-  (p, x, y, z, color) => { for (let k = 0; k < 6; k += 1) p.capsule(0.024, 0.2 + p.rand() * 0.2, { at: [x + (k - 2.5) * 0.05, y + 0.14, z], rot: [0.1, 0, (2.5 - k) * 0.2], color, seg: 6 }); },
+  (p, x, y, z, color) => { for (let k = 0; k < 6; k += 1) p.cyl(0.032, 0.02, 0.24 + p.rand() * 0.2, { at: [x + (k - 2.5) * 0.05, y + 0.14, z], rot: [0.1, 0, (2.5 - k) * 0.2], color, seg: 7 }); },
   (p, x, y, z, color) => p.blobby(0.13, { at: [x, y + 0.05, z], color, grad: 0xffe0b0, detail: 2, rough: 0.16 }),
   (p, x, y, z, color) => { for (let k = -3; k <= 3; k += 1) p.sphere(1, { at: [x + Math.sin(k * 0.32) * 0.17, y + Math.cos(k * 0.32) * 0.2, z], rot: [0, 0, -k * 0.32], scale: [0.024, 0.19, 0.016], color, seg: 6 }); },
   (p, x, y, z) => { for (let k = -1.5; k < 2; k += 1) p.tube([[x + k * 0.07, y - 0.1, z], [x + k * 0.09 + 0.05, y + 0.3, z], [x + k * 0.1 - 0.04, y + 0.7 + k * 0.07, z]], 0.02, { color: 0x2f9c5a, seg: 4, steps: 8 }); },
@@ -576,9 +580,10 @@ defineProp("hotelAquarium", (p, { w = 10, top = 2.15 }) => {
     for (let q = 0; q * 0.36 < mound; q += 1) p.blobby(0.23 + p.rand() * 0.07, { at: [x + (p.rand() - 0.5) * 0.12, y0 + 0.14 + q * 0.34, z - 0.08], scale: [1.3, 1, 0.8], color: i % 2 ? 0x5a4a6a : 0x7a5a64, mat: "matte" });
     p.group({ at: [x, y0 + 0.16 + mound, z], scale: 1.25 }, () => CORAL[i % 5](p, 0, 0, 0, tones[(i * 5) % 6]));
   });
+  // They slow at each end and come about, narrowing as they pass the glass: there is no depth for a wider turn.
   const swim = (span, speed, phase, rise = 0.05) => (o, t) => {
     o.position.set(Math.sin(t * speed + phase) * span, Math.sin(t * 0.9 + phase) * rise, 0);
-    o.rotation.y = Math.cos(t * speed + phase) > 0 ? 0 : Math.PI;
+    const turn = Math.max(-1, Math.min(1, Math.cos(t * speed + phase) * 5)); o.scale.x = Math.sin(turn * 1.5708) || 0.01;
   };
   const school = (y, c, stripe, count, s = 1.6) => (m) => {
     for (let i = 0; i < count; i += 1) m.group({ at: [(i % 4) * 0.36 - 0.5, y + ((i * 7) % 5) * 0.1, (i % 3) * 0.08 - 0.08] }, () => reefFish(m, c, stripe, s));
@@ -815,9 +820,9 @@ defineProp("hotelCoffeeTable", (p, { top = 0x2a1c18, w = 1 }) => {
   }
 }, { solid: [0.9, 0.9] });
 
-/** Concert grand, lid up. The keyboard and bench are on -X. */
-defineProp("hotelPiano", (p) => {
-  const black = { color: 0x120e16, mat: "lacquer" };
+/** Concert grand, lid up. The keyboard and bench are on -X. `c` lacquers all of it, sharps included. */
+defineProp("hotelPiano", (p, { c = 0x120e16, seat = PAL.wine }) => {
+  const black = { color: c, mat: "lacquer" };
   const outline = [[-0.72, -0.72], [-0.72, 0.72], [0.1, 0.72], [0.46, 0.6], [0.72, 0.3], [0.86, -0.05], [1.02, -0.3], [1, -0.6], [0.84, -0.72]];
   p.extrude(outline, 0.28, { at: [0, 0.74, 0], rot: FLAT, ...black, bevel: 0.03 });
   p.extrude(outline.map(([x, z]) => [x * 0.9, z * 0.9]), 0.02, { at: [0.02, 0.92, 0], rot: FLAT, color: 0xc48a3a, mat: "metal" });
@@ -832,7 +837,7 @@ defineProp("hotelPiano", (p) => {
   for (const [x, z] of [[-0.55, 0.52], [-0.55, -0.52], [0.72, -0.3]]) {
     p.lathe([[0.001, 0], [0.05, 0], [0.035, 0.08], [0.06, 0.3], [0.075, 0.6], [0.001, 0.6]], { at: [x, 0, z], ...black, seg: 12 });
   }
-  p.box(0.38, 0.12, 0.8, { at: [-1.3, 0.45, 0], color: PAL.wine, bevel: 0.05 });
+  p.box(0.38, 0.12, 0.8, { at: [-1.3, 0.45, 0], color: seat, bevel: 0.05 });
   p.mirror((s) => { for (const x of [-1.43, -1.17]) p.post(0.022, 0.4, { at: [x, 0, s * 0.33], ...black, seg: 7 }); });
   candle(p, 0.6, 0.9, 0.32, 0.12, 0.03);
   candle(p, 0.7, 0.9, 0.2, 0.18, 0.03);
@@ -961,7 +966,7 @@ defineProp("hotelDecoFrieze", (p, { w = 24, bay = 4 }) => {
     tile(p, bay - 0.5, 0.06, 0.08, { at: [0, -0.02, 0.03], ...GILT });
     p.halo({ at: [0, 0.6, 0.4], color: 0xffb860, size: 4.2, alpha: 0.2 });
   }));
-  for (let i = 0; i <= n; i += 1) p.group({ at: [-w / 2 + (i / n) * w, 0, 0.1] }, () => { for (const [k, ph, d] of [[0.5, 2.05, 0.08], [0.34, 2.4, 0.14], [0.16, 2.75, 0.22]]) { p.block(k, ph, d, { ...black, bevel: 0.015, seg: 1 }); p.box(k + 0.04, 0.05, d + 0.04, { at: [0, ph, 0], ...GILT, bevel: 0.01 }); } });
+  for (let i = 0; i <= n; i += 1) p.group({ at: [-w / 2 + (i / n) * w, 0, 0.1] }, () => { for (const [k, ph, d] of [[0.5, 2.05, 0.08], [0.34, 2.4, 0.14], [0.16, 2.75, 0.22]]) { p.block(k, ph, d, { ...black, bevel: 0.015, seg: 1 }); slab(p, k + 0.04, 0.05, d + 0.04, { at: [0, ph, 0], ...GILT, bevel: 0.01 }); } });
   p.box(w, 0.1, 0.16, { at: [0, 0.05, 0.08], ...GILT, bevel: 0.02 }); p.box(w, 0.1, 0.16, { at: [0, 2.78, 0.08], ...GILT, bevel: 0.02 });
 });
 
@@ -1082,8 +1087,8 @@ defineProp("hotelWineTower", (p, { h = 3.7 }) => {
     for (let side = 0; side < 4; side += 1) p.group({ rot: [0, side * Math.PI / 2, 0] }, () => {
       for (let i = 0; i < 14; i += 1) {
         const r = i % 2; const x = -0.5 + Math.floor(i / 2) * 0.165 + r * 0.04; const by = y + 0.09 + r * 0.17;
-        p.cyl(0.052, 0.052, 0.3, { at: [x, by, 0.42], rot: FLAT, color: tones[(i * 3 + l + side) % 5], mat: "gloss", seg: 8 });
-        p.cyl(0.02, 0.026, 0.13, { at: [x, by, 0.63], rot: FLAT, color: r ? PAL.goldLight : 0xb3263e, seg: 6 });
+        p.cyl(0.052, 0.052, 0.3, { at: [x, by, 0.42], rot: FLAT, color: tones[(i * 3 + l + side) % 5], mat: "gloss", seg: 7 });
+        p.cyl(0.02, 0.026, 0.13, { at: [x, by, 0.63], rot: FLAT, color: r ? PAL.goldLight : 0xb3263e, seg: 5 });
       }
     });
   }
@@ -1710,8 +1715,10 @@ defineProp("hotelKingBed", (p, { c = 0x1f5a66, sheen = 0x2f7f8a, throwC = 0xc884
 defineProp("hotelOpenCase", (p, { c = 0x2c6a74 }) => {
   p.box(0.92, 0.22, 0.62, { at: [0, 0.12, 0.1], color: c, bevel: 0.05 }); p.box(0.92, 0.62, 0.14, { at: [0, 0.42, -0.3], rot: [-0.35, 0, 0], color: c, bevel: 0.05 }); tile(p, 0.8, 0.5, 0.02, { at: [0, 0.43, -0.215], rot: [-0.35, 0, 0], color: 0xd8b48a, mat: "fabric" });
   p.mirror((s) => slab(p, 0.05, 0.23, 0.635, { at: [s * 0.3, 0.12, 0.1], color: 0x3a2216, bevel: 0.006 }));
-  [[-0.24, 0.02, 0xf2ece0], [0.1, 0.1, 0xb3463e], [0.3, -0.02, 0x2f5ea8], [-0.05, 0.24, 0xe8a03a], [0.24, 0.24, 0x6a8a5a]].forEach(([x, z, color], i) => p.group({ at: [x, 0.27, z + 0.1], rot: [0, i * 0.9, 0] }, () => cloth(p, 0.42, 0.34, 8, (u, v) => valueNoise(u * 9 + i * 4, v * 9, 0, i) * 0.12, { color })));
-  p.group({ at: [0.56, 0, 0.3], rot: [0, 0.4, 0] }, () => cloth(p, 0.7, 0.44, 12, (u, v) => Math.max(0.03, 0.3 - Math.max(0, u + 0.2) * 0.9) + valueNoise(u * 8, v * 8, 0, 5) * 0.06, { color: 0xf6f0e4 }));
+  // Folded once, by somebody else, then sat on.
+  [[-0.24, 0.06, 0.24, 0.12, [0xf2ece0, 0x9fd0cc, 0xe8a03a]], [0.06, 0.0, 0.22, -0.2, [0xb3463e, 0xf2ece0]], [0.3, 0.1, 0.22, 0.3, [0x2f5ea8, 0xf0c46a, 0x6a8a5a]]].forEach(([x, z, y, turn, tones]) => p.group({ at: [x, y, z], rot: [0.05, turn, turn * 0.4] }, () => folded(p, 0, 0, 0, 0.3, 0.36, tones.length, tones)));
+  for (const [x, z, c2] of [[-0.02, 0.3, 0xe07a5a], [0.12, 0.33, 0x2a918e], [-0.36, 0.32, 0xf0c46a]]) p.sphere(0.065, { at: [x, 0.3, z], scale: [1.25, 0.85, 0.9], color: c2, mat: "fabric", seg: 10 });
+  p.capsule(0.055, 0.3, { at: [0.5, 0.2, 0.2], rot: [0.2, 0, 0.7], color: 0xf6f0e4, mat: "fabric", seg: 10 }); p.capsule(0.05, 0.26, { at: [0.66, 0.06, 0.24], rot: [0, 0.3, 1.5], color: 0xf6f0e4, mat: "fabric", seg: 10 }); p.cyl(0.055, 0.055, 0.05, { at: [0.82, 0.06, 0.29], rot: [0, 0.3, 1.5], color: 0xe2ac4a, seg: 12 });
   p.tube([[-0.3, 0.3, 0.3], [-0.42, 0.22, 0.46], [-0.46, 0.03, 0.62], [-0.3, 0.025, 0.86], [-0.52, 0.025, 1.04]], 0.032, { color: PAL.crimson, mat: "fabric", seg: 5, scale: [1, 1, 1] });
   p.sphere(0.09, { at: [0.5, 0.06, 0.78], scale: [0.7, 0.6, 1.5], color: 0x17131a, mat: "lacquer", seg: 10 });
 }, { solid: [1.2, 0.8] });
@@ -1859,12 +1866,24 @@ defineProp("hotelBathtub", (p) => {
   p.halo({ at: [-0.4, 0.95, 0], color: 0xffb868, size: 2, alpha: 0.24, flicker: 0.08 });
 }, { solid: [1.8, 1.2] });
 
+/** What a bathroom mirror sees: the bright room behind you, out of focus, and the light sliding down the glass. */
+function mirrorArt(ctx, w, h) {
+  wash(ctx, w, h, [[0, "#dfeaec"], [0.55, "#a9c0c6"], [1, "#7f989f"]]);
+  ctx.save(); ctx.filter = `blur(${h * 0.025}px)`;
+  ctx.fillStyle = "#c9a878"; ctx.fillRect(0, h * 0.8, w, h * 0.2); ctx.fillStyle = "#e9dcc2"; ctx.fillRect(w * 0.08, h * 0.14, w * 0.2, h * 0.7); ctx.fillStyle = "#6a4a30"; ctx.fillRect(w * 0.62, h * 0.24, w * 0.13, h * 0.58);
+  ctx.fillStyle = "#fff2d2"; for (const x of [0.4, 0.5, 0.86]) { ctx.beginPath(); ctx.arc(w * x, h * 0.2, h * 0.06, 0, 7); ctx.fill(); }
+  ctx.fillStyle = "#4f8a62"; for (const x of [0.36, 0.42, 0.47]) { ctx.beginPath(); ctx.ellipse(w * x, h * 0.72, h * 0.06, h * 0.22, (x - 0.42) * 6, 0, 7); ctx.fill(); }
+  ctx.restore(); ctx.globalAlpha = 0.22; ctx.fillStyle = "#ffffff";
+  for (const [x, k] of [[0.12, 0.1], [0.27, 0.03], [0.7, 0.16]]) { ctx.beginPath(); ctx.moveTo(w * (x + 0.12), 0); ctx.lineTo(w * (x + 0.12 + k), 0); ctx.lineTo(w * (x + k), h); ctx.lineTo(w * x, h); ctx.fill(); }
+  ctx.globalAlpha = 1;
+}
+
 /** Double vanity in front of a lit mirror wall, `w` wide. */
 defineProp("hotelVanity", (p, { w = 3 }) => {
   p.block(w + 0.3, 1.95, 0.12, { at: [0, 0, -0.3], color: 0x8a9a9a, grad: 0xb4c0bc, mat: "gloss", bevel: 0.02 });
   p.box(w + 0.36, 0.06, 0.18, { at: [0, 1.96, -0.3], ...GOLD, bevel: 0.015 });
   strip(p, w - 0.2, 0.8, 0.02, [0, 1.42, -0.232], 0xffe2b8, 0.55);
-  tile(p, w - 0.3, 0.7, 0.02, { at: [0, 1.42, -0.215], color: 0xa8bcc8, mat: "metal" });
+  p.picture(w - 0.3, 0.7, { key: `vanity-mirror-${w}`, at: [0, 1.42, -0.215], res: 512, boost: 0.9, draw: mirrorArt });
   p.block(w, 0.7, 0.52, { at: [0, 0.12, 0.02], color: 0x4a2a1c, mat: "gloss", bevel: 0.03 });
   p.box(w + 0.06, 0.07, 0.6, { at: [0, 0.86, 0.03], color: LINEN, mat: "gloss", bevel: 0.02 });
   const n = Math.round(w / 0.75); across(n, w, (x) => drawer(p, x, 0.5, 0.285, w / n - 0.07, 0.5));
@@ -1953,7 +1972,7 @@ defineProp("hotelTelescope", (p) => {
 
 // ─── The Delano ────────────────────────────────────────────────────────────
 
-/** Sheer curtain hung from nowhere, `w` × `h`, breathing. Gauze between soft white folds. */
+/** Sheer curtain hung from nowhere, `w` × `h`. Gauze between soft white folds, and the folds breathe with the air. */
 defineProp("hotelSheer", (p, { w = 2.4, h = 5.2 }) => {
   p.grounding = 0; p.shadow = false;
   // Gathered at the top, loose at the hem: x and z of the cloth at `u` across and `t` down.
@@ -1963,12 +1982,12 @@ defineProp("hotelSheer", (p, { w = 2.4, h = 5.2 }) => {
     for (let i = 0; i < pos.count; i += 1) { const t = 0.5 - pos.getY(i) / h; const [x, z] = at(from + (pos.getX(i) + 0.5) * (to - from), t); pos.setXYZ(i, x, -t * h, z + side); }
     geo.computeVertexNormals(); return geo;
   };
-  p.move({ at: [0, h, 0] }, (m) => {
-    for (const side of [-0.02, 0.02]) m.add(sheet(-0.5, 0.5, 40, side), { color: 0xe6e9f6, mat: "glass" });
+  p.group({ at: [0, h, 0] }, () => {
+    for (const side of [-0.02, 0.02]) p.add(sheet(-0.5, 0.5, 40, side), { color: 0xe6e9f6, mat: "glass" });
     const n = Math.round(w * 2.2);
-    for (let i = 0; i < n; i += 1) { const u = -0.48 + (i / (n - 1)) * 0.9; m.add(sheet(u, u + 0.05 + (i % 3) * 0.018, 2, 0), { color: 0xd9dcea, mat: "leaf" }); }
-    m.cyl(0.03, 0.03, w * 0.86, { rot: ACROSS, ...PALE_GOLD, seg: 8 });
-  }, (o, t, i) => { o.rotation.x = Math.sin(t * 0.6 + i * 1.7) * 0.03; o.rotation.z = Math.sin(t * 0.43 + i) * 0.01; });
+    for (let i = 0; i < n; i += 1) { const u = -0.48 + (i / (n - 1)) * 0.9; p.add(sheet(u, u + 0.05 + (i % 3) * 0.018, 2, 0), { color: 0xd9dcea, mat: "leaf" }); }
+    p.cyl(0.03, 0.03, w * 0.86, { rot: ACROSS, color: 0xd8c08a, mat: "leaf", seg: 8 });
+  });
 });
 
 /** The only colour in the room: a green apple the size of an armchair, on a plinth, under its own lamp. */
@@ -1998,7 +2017,7 @@ defineProp("hotelChessFloor", (p) => {
   }, { res: 1536 });
 });
 
-/** A chessman as tall as a guest. `k` is P, R, N, B, Q or K; `dark` is a slightly greyer white. */
+/** A chessman as tall as a guest. `k` is P, R, N, B, Q or K; `dark` is slate. */
 defineProp("hotelChessman", (p, { k = "P", dark = false }) => {
   const o = { color: dark ? 0x7f86a0 : 0xe2e3ea, mat: "gloss" }; const H = { P: 1.05, R: 1.25, N: 1.5, B: 1.65, Q: 1.95, K: 2.1 }[k]; const b = H - 0.34;
   p.lathe([[0.001, 0], [0.4, 0], [0.41, 0.1], [0.34, 0.14], [0.36, 0.22], [0.27, 0.3], [0.15, 0.46], [0.12, b * 0.72], [0.2, b * 0.86], [0.22, b * 0.9], [0.12, b * 0.96], [0.14, b], [0.001, b]], { ...o, seg: 30 });
@@ -2016,7 +2035,7 @@ defineProp("hotelArcade", (p, { w = 8, bay = 2 }) => {
   p.grounding = 0; p.shadow = false; const n = Math.round(w / bay); const plaster = { color: 0xb4b8c8, mat: "matte" };
   across(n, w, (x) => p.group({ at: [x, 0, 0.04] }, () => {
     tile(p, bay * 0.62, 1.5, 0.02, { at: [0, 0.95, 0], color: 0x7a86c0, grad: 0xc4cbea, mat: "glow", boost: 0.55 }); p.cyl(bay * 0.31, bay * 0.31, 0.02, { at: [0, 1.7, 0], rot: FLAT, color: 0xc4cbea, mat: "glow", boost: 0.55, seg: 28 });
-    p.torus(bay * 0.33, 0.06, { at: [0, 1.7, 0.05], arc: Math.PI, ...plaster, seg: 24 }); p.mirror((s) => { p.block(0.12, 1.5, 0.14, { at: [s * bay * 0.33, 0.2, 0.05], ...plaster, bevel: 0.03 }); p.block(bay * 0.12, 2.8, 0.2, { at: [s * bay * 0.44, 0, 0.04], ...plaster, bevel: 0.03 }); });
+    p.torus(bay * 0.33, 0.06, { at: [0, 1.7, 0.05], arc: Math.PI, ...plaster, seg: 24 }); p.mirror((s) => { p.block(0.12, 1.5, 0.14, { at: [s * bay * 0.33, 0.2, 0.05], ...plaster, bevel: 0.03, seg: 1 }); p.block(bay * 0.12, 2.8, 0.2, { at: [s * bay * 0.44, 0, 0.04], ...plaster, bevel: 0.03, seg: 1 }); });
     p.box(bay * 0.8, 0.09, 0.26, { at: [0, 0.18, 0.1], ...plaster, bevel: 0.03 });
   }));
   p.box(w, 0.16, 0.3, { at: [0, 2.78, 0.1], ...plaster, bevel: 0.05 });
@@ -2238,7 +2257,7 @@ defineProp("hotelMoonGate", (p, { r = 1.9, y = 1.0 }) => {
   p.grounding = 0.2;
   for (let i = 0; i < 34; i += 1) {
     const a = (i / 34) * TAU; if (y + Math.cos(a) * r < -0.3) continue;
-    p.group({ at: [Math.sin(a) * r, y + Math.cos(a) * r, 0], rot: [0, 0, -a] }, () => p.box(0.36, 0.42 + (i % 3) * 0.04, 0.5 + (i % 2) * 0.05, { color: [0x7c8a80, 0x95a296, 0x68766e][i % 3], mat: "satin", bevel: 0.05 }));
+    p.group({ at: [Math.sin(a) * r, y + Math.cos(a) * r, 0], rot: [0, 0, -a] }, () => p.box(0.36, 0.42 + (i % 3) * 0.04, 0.5 + (i % 2) * 0.05, { color: [0x7c8a80, 0x95a296, 0x68766e][i % 3], mat: "satin", bevel: 0.05, seg: 1 }));
   }
   p.torus(r - 0.23, 0.028, { at: [0, y, 0.12], color: 0xffcf90, mat: "glow", boost: 1.7, seg: 60, tubeSeg: 5 }); p.torus(r + 0.24, 0.03, { at: [0, y, 0.2], ...GOLD, seg: 60, tubeSeg: 6 });
   for (let i = 0; i < 17; i += 1) { const a = -0.95 + i * 0.12; vine(p, Math.sin(a) * (r + 0.1), y + Math.cos(a) * (r + 0.1), 0.26, 0.5 + p.rand() * 0.9); }
@@ -2252,13 +2271,13 @@ function vine(p, x, y, z, len) {
   p.tube([[x, y, z], [sway(n / 2), y - len / 2, z + 0.03], [sway(n), y - len, z]], 0.008, { color: 0x2c5a34, seg: 3, steps: 5 });
   for (let i = 0; i < n; i += 1) {
     const s = i % 2 ? 1 : -1; const k = 1.9 - (i / n) * 0.8;
-    p.extrude([[0, 0], [0.05 * k, 0.05 * k], [0.14 * k, 0.012], [0.05 * k, -0.045 * k]], 0.004, { at: [sway(i), y - i * 0.15, z + 0.03 + p.rand() * 0.06], rot: [0.5, s > 0 ? 0.3 : Math.PI - 0.3, s * -0.5], color: [0x3f8a4c, 0x57a45c, 0x2f7a48][(i + n) % 3], grad: PAL.leaf, mat: "leaf", curveSeg: 1 });
+    blade(p, [[0.05 * k, 0.05 * k], [0.14 * k, 0.012], [0, 0], [0.05 * k, -0.045 * k]], { at: [sway(i), y - i * 0.15, z + 0.03 + p.rand() * 0.06], rot: [0.5, s > 0 ? 0.3 : Math.PI - 0.3, s * -0.5], color: [0x3f8a4c, 0x57a45c, 0x2f7a48][(i + n) % 3], grad: PAL.leaf });
   }
 }
 /** Greenery spilling from a teak trough high on a wall, `w` wide, falling `h`. Hang it by its `y`. */
 defineProp("hotelHangingGarden", (p, { w = 4, h = 2.2 }) => {
   p.grounding = 0; p.shadow = false;
-  p.box(w, 0.26, 0.4, { at: [0, 0, 0.22], color: 0x6a4a2c, bevel: 0.03 }); strip(p, w - 0.1, 0.03, 0.03, [0, -0.15, 0.1], 0xffcf8a, 1.4);
+  slab(p, w, 0.26, 0.4, { at: [0, 0, 0.22], color: 0x6a4a2c, bevel: 0.03 }); strip(p, w - 0.1, 0.03, 0.03, [0, -0.15, 0.1], 0xffcf8a, 1.4);
   across(Math.round(w * 3.6), w - 0.1, (x, i) => vine(p, x, -0.02, 0.34 + (i % 3) * 0.06, h * (0.35 + p.rand() * 0.65)));
   across(Math.round(w * 1.2), w, (x, i) => leaves(p, 8, 0.7 + (i % 2) * 0.25, { at: [x, 0.1, 0.25], width: 0.13, turn: i, light: i % 2 ? PAL.leafLight : 0x3f9a58 }));
   p.halo({ at: [0, -0.5, 0.5], color: 0xffd8a0, size: w * 0.8, alpha: 0.12 });
@@ -2323,8 +2342,9 @@ defineProp("hotelSteamRoom", (p, { w = 5 }) => {
 defineProp("hotelWaterWall", (p, { w = 6, h = 2.9 }) => {
   const kerb = { color: 0x8a948c, bevel: 0.03 }; const n = Math.round(w * 1.4); const falls = Math.round(w / 1.5);
   p.block(w, h, 0.24, { at: [0, 0, -0.16], color: 0x2c3a3c, mat: "gloss", bevel: 0.03 });
-  for (let r = 0; r < 9; r += 1) across(n, w, (x) => slab(p, (w / n) * (0.86 + p.rand() * 0.2), 0.27, 0.05 + p.rand() * 0.06, {
-    at: [x + (r % 2 ? 0.05 : -0.05), 0.42 + r * 0.29, -0.03], color: [0x46585a, 0x3a4a4e, 0x546a68][Math.floor(p.rand() * 3)], mat: "gloss", bevel: 0.012,
+  // Riven slate: every stone leans its own way, so the wet faces catch the light in turn.
+  for (let r = 0; r < 9; r += 1) across(n, w, (x) => tile(p, (w / n) * (0.86 + p.rand() * 0.2), 0.27, 0.05 + p.rand() * 0.06, {
+    at: [x + (r % 2 ? 0.05 : -0.05), 0.42 + r * 0.29, -0.03], rot: [(p.rand() - 0.5) * 0.16, (p.rand() - 0.5) * 0.1, 0], color: [0x46585a, 0x3a4a4e, 0x546a68][Math.floor(p.rand() * 3)], mat: "gloss",
   }));
   across(falls, w, (x) => cascade(p, x, 0.22, 0.09, w / falls - 0.42, h - 0.42, { c: 0xa8e8dc, deep: 0x3a8a8c, boost: 0.5, speed: 0.7 }));
   p.box(w + 0.1, 0.16, 0.44, { at: [0, h - 0.06, 0], color: 0xb08a58, bevel: 0.03 });
@@ -2397,8 +2417,8 @@ defineProp("hotelBamboo", (p, { w = 1.6, h = 2.5 }) => {
     const tall = h * (0.7 + p.rand() * 0.3) - 0.38; const r = 0.028 + p.rand() * 0.014; const lean = (p.rand() - 0.5) * 0.08;
     p.group({ at: [x, 0.38, (p.rand() - 0.5) * 0.26], rot: [lean, 0, lean] }, () => {
       for (let k = 0; k < Math.round(tall / 0.32); k += 1) {
-        p.cyl(r, r, 0.31, { at: [0, (k + 0.5) * 0.32, 0], color: i % 3 ? 0x8ab04a : 0xb8b45a, mat: "gloss", seg: 7 });
-        p.torus(r, 0.007, { at: [0, (k + 1) * 0.32, 0], rot: FLAT, color: 0xd8d490, seg: 7, tubeSeg: 3 });
+        p.cyl(r, r, 0.31, { at: [0, (k + 0.5) * 0.32, 0], color: i % 3 ? 0x8ab04a : 0xb8b45a, mat: "gloss", seg: 7, open: true });
+        p.cyl(r + 0.007, r + 0.007, 0.018, { at: [0, (k + 1) * 0.32, 0], color: 0xd8d490, seg: 6 });
         if (k > 1 && (k + i) % 2) leaves(p, 3, 0.34, { at: [0, (k + 0.9) * 0.32, 0], width: 0.035, lift: 0.5, turn: i + k });
       }
       leaves(p, 5, 0.42, { at: [0, tall, 0], width: 0.04, lift: 0.9, turn: i });

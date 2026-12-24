@@ -12,12 +12,13 @@ const loungers = (x, z, r, towels, { gap = 1.7, c, use } = {}) => ({ p: "lounger
 /** Low and wide, so the resort stands whole over the garden wall with sky above it. */
 const POOL_CAM = { pitch: 25, dist: 17.4, fov: 47, top: -2.4, south: 6, look: 2 };
 
-/** Shrubs along the wall tops, the grove beyond and the gold towers over it. `x` slides the towers along the skyline. */
-const horizon = ({ night = false, x = 15, z = -30 } = {}) => [
-  { p: "poolTower", at: [x, z], s: 0.45, y: -0.5 },
+/** Shrubs along the wall tops, the grove beyond, the gold towers over it and the hazy Strip and its hills behind. `x` slides the towers along the skyline. */
+const horizon = ({ night = false, x = 15, z = -30, wheel = true } = {}) => [
+  { p: "stripSkyline", v: { wide: true, wheel }, at: [15, -44], y: -0.6 }, { p: "poolTower", at: [x, z], s: 0.45, y: -0.5 },
   { p: "poolGrove", v: { w: 64 }, at: [15, -9], y: -0.5 }, { p: "poolGrove", v: { w: 34, k: 5, rows: 2 }, at: [-7, 12], r: 90, y: -0.5 }, { p: "poolGrove", v: { w: 34, k: 5, rows: 2 }, at: [37, 12], r: -90, y: -0.5 },
   ...[6.8, 23.2].map((sx, k) => ({ p: "shrubRow", v: { n: 12.5, k }, at: [sx, 0.7], y: 1.05 })),
   ...[[0.9, 90], [29.1, -90]].map(([sx, r]) => ({ p: "shrubRow", v: { n: 28 }, at: [sx, 14.5], r, y: 1.05 })),
+  ...[7.4, 23.4].map((sx, k) => ({ p: "shrubRow", v: { n: 12, k: 3 + k, low: true }, at: [sx, 28.6], y: 0.36 })),
   ...[[-0.5, 6, 0], [30.6, 9, 90], [-0.8, 15.5, 200], [30.8, 18, 40], [6, -1.6, 0], [23.6, -1.4, 160], [11.4, -2, 90], [19.2, -2, 250]].map(([px, pz, r]) => ({ p: "palm", v: { h: 4.6, lit: night }, at: [px, pz], r, y: -0.5 })),
 ];
 /** Gary the gull turns up in every room of this wing with something that is not his. */
@@ -74,7 +75,7 @@ const mandalay_beach = {
     { p: "poolKite", at: [23.2, 14.6] }, { p: "poolKite", v: { c: 0x2fb6b4, c2: 0xff7a3c }, at: [7.4, 15.4] },
     // On the water.
     { p: "poolFloat", v: { kind: "flamingo" }, at: [18.4, 7.4] }, { p: "poolFloat", v: { kind: "ring", c: 0x2fb6b4 }, at: [15.6, 6.9] },
-    { p: "poolFloat", v: { kind: "lounge", c: 0xff7a3c }, at: [20.2, 9.4] }, { p: "poolFloat", v: { kind: "duck", c: 0xffd23a }, at: [9.6, 12.4] },
+    { p: "poolFloat", v: { kind: "lounge", c: 0xff7a3c, drift: 0.05 }, at: [20.2, 9.4], r: 20 }, { p: "poolFloat", v: { kind: "duck", c: 0xffd23a }, at: [9.6, 12.4] },
     // Planting.
     bedPalm(3.3, 10.6, 3.6, 80), bed(3, 10.7, 1.6, 1.8, 1), bed(2.9, 19.2, 1.5, 3.6, 2), bedPalm(2.8, 18.4, 3.8, 200),
     bed(27, 5.4, 1.6, 2.4, 3), bedPalm(27.1, 5.4, 4, 120), bed(27.2, 17.8, 1.3, 1.6, 1), bedPalm(27.2, 17.8, 3.6, 10),
@@ -90,8 +91,8 @@ const mandalay_beach = {
     { at: [15.6, 14.7], r: 190, pose: "point", theme: "pool" }, { at: [16.6, 14.9], r: 170, pose: "photo", theme: "pool" }, { at: [14.5, 15.1], r: 160, pose: "cheer", theme: "pool" },
     { at: [7, 23.6], r: 0, pose: "cheer", theme: "pool" }, { at: [9.8, 26.2], r: 180, pose: "wave", theme: "pool" }, { at: [6.4, 26.4], r: 170, pose: "cheer", theme: "pool" }, { at: [9.6, 2.7], r: 0, theme: "pool", pose: "serve" },
     { at: [23.2, 14.8], r: 180, pose: "look_up", theme: "pool" }, { at: [7.4, 15.6], r: 180, pose: "look_up", theme: "pool" }, { at: [18.1, 24.8], r: 45, pose: "kneel", theme: "pool", look: { outfit: "swim" } }, { at: [20.6, 24.3], r: -20, pose: "point", theme: "pool" }, { at: [24.8, 24.6], r: -100, pose: "photo", theme: "strip" }, { at: [12.7, 23.8], r: 10, pose: "sit", theme: "pool", y: -0.3 },
-    { path: [[4.9, 5], [4.9, 20.8], [24.8, 20.8], [24.8, 15]], theme: "pool" }, { path: [[7, 15.8], [22, 15.8]], theme: "pool" }, { path: [[15.5, 26], [15.5, 21], [6, 21]], theme: "pool", look: { carry: "towel" } }, { path: [[24.6, 20.4], [5, 20.4], [5, 5.2]], theme: "pool", look: { carry: "balloon" } },
-    { at: [22.7, 23.6], r: -60, theme: "pool", pose: "drink" },
+    { path: [[4.9, 5], [4.9, 20.8], [24.8, 20.8], [24.8, 15]], theme: "pool" }, { path: [[8.3, 15.8], [21.4, 15.8]], theme: "pool" }, { path: [[15.5, 26], [15.5, 21], [6, 21]], theme: "pool", look: { carry: "towel" } }, { path: [[24.6, 20.4], [5, 20.4], [5, 5.2]], theme: "pool", look: { carry: "balloon" } },
+    { at: [23.9, 23.4], r: -60, theme: "pool", pose: "drink" },
   ],
 };
 
@@ -105,7 +106,7 @@ const cabana_row = {
   theme: {
     base: "pool", hours: false, windows: 1, trim: 0x8a6440, ground: 0x24362a, floors: { PATH: "deckWood", AQUA: "deckStone", SAND: "spaStone" }, cam: POOL_CAM,
     water: { shallow: 0x5af0e0, deep: 0x1a8ab0, glow: 1, basin: 0x3fb8c0, coping: null, glint: 0xb08890 },
-    sky: { top: 0x182463, mid: 0xa8588c, low: 0xff9a78, stars: 0.75, cloud: 0xff9aa0, clouds: 0.5, sun: 0xff8a5a }, fog: { color: 0x7a4a78, near: 40, far: 170 },
+    sky: { top: 0x182463, mid: 0xa8588c, low: 0xff9a78, stars: 0.75, cloud: 0xff9aa0, clouds: 0.5, sun: 0xff8a5a }, fog: { color: 0xd88090, near: 46, far: 190 },
     key: { color: 0xff9e88, intensity: 1.15, dir: [-0.75, 0.55, 0.45] }, ambient: { sky: 0x8088ee, ground: 0x7a4658, intensity: 0.95 }, lamps: 1.25,
     air: [{ kind: "petals", n: 34 }, { kind: "fireflies", n: 46 }, { kind: "mist", n: 18, alpha: 0.045, color: 0xffd8e0 }],
     grade: { sat: 1.18, contrast: 1.12, shadow: 0x120a2c, light: 0xffeedd, bloom: 0.5 },
@@ -138,7 +139,7 @@ const cabana_row = {
     { p: "cabMassage", at: [25.6, 12.5], r: 90, solid: [2.1, 1], use: { prompt: "Whisper", say: ["Hot stones, cold cucumber, no phone. He has been here since the 7:40 last Thursday."] } },
     gary("towel", 10.6, 18.9, ["Gary has a towel on his head and two more under his wing. One towel per guest, Gary.", "He was asked to leave. He was asked in a robe-only area, by a man in a robe, and it went nowhere."], { r: 20 }),
     ...[[4.4, 12.6], [18.9, 13.2], [18.6, 17.7], [11.2, 17.9]].map(([x, z]) => ({ p: "cabMister", at: [x, z], solid: [0.6, 0.6] })),
-    { p: "cabLanterns", v: { w: 7.4, n: 7 }, at: [8.5, 12.3] }, { p: "cabLanterns", v: { w: 7.4, n: 7, k: 2 }, at: [21.5, 12.3] }, { p: "cabLanterns", v: { w: 7.4, n: 7, k: 2 }, at: [8.5, 18.1] }, { p: "cabLanterns", v: { w: 7.4, n: 7 }, at: [21.5, 18.1] },
+    { p: "cabLanterns", v: { w: 7.4, h: 4.6, n: 5 }, at: [8.5, 12.3] }, { p: "cabLanterns", v: { w: 7.4, h: 4.6, n: 5, k: 2 }, at: [21.5, 12.3] }, { p: "cabLanterns", v: { w: 7.4, h: 4.6, n: 5, k: 2 }, at: [8.5, 18.1] }, { p: "cabLanterns", v: { w: 7.4, h: 4.6, n: 5 }, at: [21.5, 18.1] },
     bed(3.4, 12.1, 1.4, 1, 1), palm(2.6, 12.3, 3.6, 40, true), bed(3.4, 18.3, 2, 0.8, 2), bed(26.5, 18.4, 2, 0.9, 0),
     palm(12.4, 6.5, 3.2, 90, true), palm(17.6, 6.5, 3.2, 270, true), bed(3.3, 26.3, 2, 1.6, 4), bedPalm(3, 26, 3, 20, true), bed(26.7, 26.3, 2, 1.6, 1), bedPalm(27, 26, 3, 120, true),
     bed(11.6, 26.6, 1.4, 1.1, 2), bed(18.4, 26.6, 1.4, 1.1, 3),
@@ -160,7 +161,7 @@ const shell = (x, z, r, c) => ({ p: "clubShell", ...(c ? { v: { c } } : {}), at:
 const beach_club = {
   theme: {
     base: "pool", wall: "stucco", wallHeight: 1.1, trim: 0xffb0c8, floors: { PATH: "deckStone", STAGE: "deckWood", AQUA: "deckStone" }, cam: POOL_CAM,
-    sky: { top: 0x3a6ae0, mid: 0xff9ac0, low: 0xffc88a, stars: 0.1, cloud: 0xffe0ec, clouds: 0.7 }, fog: { color: 0xf0a0b0, near: 50, far: 190 }, ground: 0x3a5a2c,
+    sky: { top: 0x3a6ae0, mid: 0xff9ac0, low: 0xffc88a, stars: 0.1, cloud: 0xffe0ec, clouds: 0.7 }, fog: { color: 0xffb8a0, near: 50, far: 190 }, ground: 0x3a5a2c,
     water: { shallow: 0x6afae8, deep: 0x1a8ae0, glow: 0.9, basin: 0x5ad0f0, coping: 0xfff0f4, glint: 0xb08898 },
     air: ["confetti", { kind: "bubbles", n: 60 }], grade: { sat: 1.24, contrast: 1.1, shadow: 0x200a24, light: 0xfff6f4 },
   },
@@ -190,7 +191,7 @@ const beach_club = {
     { p: "clubIceSwan", at: [24.2, 20], solid: [2, 2], use: { prompt: "Help yourself", say: ["The swan was carved at noon. By nine it is a duck. By ten, a rumour.", "Shrimp count: forty. Guest count: also forty. You take four."] } },
     { p: "clubTower", at: [23.6, 23.6], solid: [1.3, 1.3], use: { prompt: "Pull a block", say: ["It holds. A stranger exhales on your behalf.", "House rules: whoever drops it buys the round. The house has never dropped it."] } },
     { p: "festoon", v: { w: 13, h: 3.3, sag: 0.6, tones: [0xffd08a, 0xff8ad0] }, at: [15.5, 7.2] }, { p: "festoon", v: { w: 13, h: 3.4, sag: 0.6, tones: [0xffd08a, 0x7af0ea] }, at: [15.5, 24] },
-    { p: "poolFloat", v: { kind: "pizza" }, at: [17.4, 12.4] }, { p: "poolFloat", v: { kind: "lounge", c: 0x9a5aff }, at: [18.9, 9.9] }, { p: "poolFloat", v: { kind: "donut", c: 0xe0a860 }, at: [12.6, 14] }, { p: "poolFloat", v: { kind: "banana" }, at: [18.6, 14.1] },
+    { p: "poolFloat", v: { kind: "pizza" }, at: [17.4, 12.4] }, { p: "poolFloat", v: { kind: "lounge", c: 0x9a5aff, drift: 0.05 }, at: [18.9, 9.9], r: 20 }, { p: "poolFloat", v: { kind: "donut", c: 0xe0a860 }, at: [12.6, 14] }, { p: "poolFloat", v: { kind: "banana", drift: 0.05 }, at: [18.6, 14.1], r: 60 },
     { p: "beachBall", v: { r: 0.26 }, at: [11.8, 24.6] }, { p: "beachBall", v: { r: 0.3 }, at: [20.8, 17.3] },
     { p: "poolBoard", v: { title: "Tonight", lines: ["Sunset set  6", "Fire pit  8", "Neon on  9", "Rave next door"], c: "#ff9ad0" }, at: [12.2, 3.1], solid: [1, 0.6], use: { prompt: "What's on", encounter: "pool_events" } },
     gary("shades", 18.9, 26.1, ["Gary has a wristband, a chain and a table. You have a queue.", "He tips in chips. Everyone knows whose. Nobody is saying."], { y: 0.74, area: [18.4, 25.4, 19.6, 26.6] }),
@@ -217,23 +218,23 @@ const CROWD = [[8.6, 11.6, "cheer"], [10, 11.3, "dance"], [11.6, 11.7, "cheer"],
 const rave_stage = {
   theme: {
     base: "night", hours: false, wall: "nightclub", wallHeight: 1.1, trim: 0x3a2050, floors: { PATH: "stageBoards" }, cam: POOL_CAM,
-    sky: { top: 0x080622, mid: 0x3a1a6a, low: 0xc0408a, stars: 1, cloud: 0x7a3a9a, clouds: 0.4 }, fog: { color: 0x3a1650, near: 34, far: 150 },
+    sky: { top: 0x080622, mid: 0x3a1a6a, low: 0xc0408a, stars: 1, cloud: 0x7a3a9a, clouds: 0.4 }, fog: { color: 0x7a2a78, near: 40, far: 180 },
     ambient: { sky: 0x6a62e8, ground: 0x4a1a5c, intensity: 0.72 }, key: { color: 0x8a9cff, intensity: 0.7 }, ground: 0x120a1e,
     air: [{ kind: "embers", n: 60 }, { kind: "glitter", n: 40 }, { kind: "mist", n: 34, alpha: 0.07, color: 0xc8a0ff }],
-    grade: { sat: 1.25, contrast: 1.14, shadow: 0x0c0428, light: 0xfff0fa, bloom: 0.62 },
+    grade: { sat: 1.25, contrast: 1.14, shadow: 0x0c0428, light: 0xfff0fa, bloom: 0.5 },
   },
   tiles: [{ tile: "SAND", x: 3, y: 10, w: 24, h: 18 }, { tile: "STAGE", x: 3, y: 3, w: 24, h: 7 }],
   npcs: { rave_dj: { x: 15, y: 6 } },
   props: [
-    ...horizon({ night: true, x: -8 }), { p: "raveWheel", at: [27.5, -15], r: -14, s: 0.8, y: -0.5 },
+    ...horizon({ night: true, x: -8, wheel: false }), { p: "raveWheel", at: [27.5, -15], r: -14, s: 0.8, y: -0.5 },
     { p: "raveStage", at: [15.5, 3.9], solid: [18.4, 1.2] }, ...[[9.4, 0], [12, 0.25], [19, 0.25], [21.6, 0]].map(([x, delay]) => ({ p: "raveJet", v: { delay }, at: [x, 5.2], solid: [0.5, 0.5] })),
     { p: "beachFloor", v: { w: 9, d: 4 }, at: [15.5, 7] },
     { p: "beachDecks", v: { w: 3.4, text: "MOONLIGHT", c: 0x9a4aff, c2: 0x35e0ff }, at: [15.5, 7.5], solid: [3.4, 0.8], use: { npc: "rave_dj", prompt: "Hail the DJ" } },
     { p: "poolSpeakers", v: { tall: true }, at: [4.6, 6.2], solid: [1.1, 0.9] }, { p: "poolSpeakers", v: { tall: true }, at: [26.4, 6.2], solid: [1.1, 0.9] },
     { p: "poolSpeakers", at: [9.2, 8.6], solid: [1.1, 0.9] }, { p: "poolSpeakers", at: [21.8, 8.6], solid: [1.1, 0.9] },
     { p: "laserFan", at: [7.3, 5], y: 4.6 }, { p: "laserFan", v: { c: 0xff5ad0 }, at: [23.7, 5], y: 4.6 }, { p: "laserFan", v: { c: 0x5ab4ff, n: 6 }, at: [15.5, 4.6], y: 6.9 },
-    { p: "neonBar", at: [4.9, 15], r: 90, solid: [4, 3], use: { prompt: "Order a drink", encounter: "bar_beach_club" } }, { p: "neonBar", v: { c: 0x35e0ff, c2: 0xff4fb8 }, at: [25.1, 15], r: -90, solid: [4, 3], use: { prompt: "Order a drink", encounter: "bar_beach_club" } },
-    ...[13.6, 15, 16.4].flatMap((z) => [{ p: "stool", v: { c: 0x7a4ce0, back: false }, at: [6, z] }, { p: "stool", v: { c: 0x7a4ce0, back: false }, at: [24, z] }]),
+    { p: "neonBar", at: [4, 15], r: 90, solid: [4, 2], use: { prompt: "Order a drink", encounter: "bar_beach_club" } }, { p: "neonBar", v: { c: 0x35e0ff, c2: 0xff4fb8 }, at: [26, 15], r: -90, solid: [4, 2], use: { prompt: "Order a drink", encounter: "bar_beach_club" } },
+    ...[13.6, 15, 16.4].flatMap((z) => [{ p: "stool", v: { c: 0x7a4ce0, back: false }, at: [5.5, z] }, { p: "stool", v: { c: 0x7a4ce0, back: false }, at: [24.5, z] }]),
     { p: "glowSticks", at: [9, 19], solid: [0.7, 0.7], use: { prompt: "Take a glow stick", say: ["It is already glowing. It was glowing before you got here.", "You now have eleven glow sticks and no pockets."] } },
     { p: "lightPools", at: [15.5, 15.5] }, { p: "lightPools", v: { w: 12, d: 6, tones: [0x35e0ff, 0xff4fb8, 0x9a5aff] }, at: [15.5, 23.4] },
     { p: "raveWands", v: { spots: CROWD.filter(([, , pose]) => pose === "cheer").map(([x, z]) => [x - 15.5, z - 15]) }, at: [15.5, 15] },
@@ -255,7 +256,7 @@ const rave_stage = {
     ...CROWD.map(([x, z, pose], i) => ({ at: [x, z], r: 180 + (15.5 - x) * -2 + ((i * 47) % 30) - 15, pose, theme: i % 3 ? "club" : "pool" })),
     { at: [9.6, 24.6], r: 60, pose: "talk", theme: "club" }, { at: [10.6, 25.3], r: -120, pose: "clap", theme: "pool" }, { at: [13.1, 24.6], r: 150, pose: "photo", theme: "club" }, { at: [21.4, 22.6], r: 200, pose: "dance", theme: "pool" }, { at: [25.6, 21.4], r: -60, pose: "sleep", theme: "club", y: 0.02 },
     { at: [8, 9.4], r: 15, pose: "dance", theme: "club", y: 0.63 }, { at: [23, 9.4], r: -15, pose: "dance", theme: "club", y: 0.63 },
-    { at: [4.6, 22.6], r: 90, pose: "sit", theme: "club", y: 0.02 }, { at: [25.9, 23.2], r: -90, pose: "phone", theme: "club", y: 0.02 }, { path: [[15.4, 25.5], [15.4, 11]], theme: "club" }, { path: [[15.9, 13], [15.9, 24], [21, 24.4]], theme: "club", look: { carry: "drink" } },
+    { at: [4.6, 22.6], r: 90, pose: "sit", theme: "club", y: 0.02 }, { at: [25.9, 23.2], r: -90, pose: "phone", theme: "club", y: 0.02 }, { path: [[15.4, 25.5], [15.4, 11]], theme: "club" }, { path: [[15.9, 13], [15.9, 23.5], [21, 23.5]], theme: "club", look: { carry: "drink" } },
   ],
 };
 
@@ -293,7 +294,7 @@ const reef_tunnel = {
   ],
   crowd: [
     { at: [8, 14.1], r: 180, pose: "look_up" }, { at: [12.2, 14.2], r: 190, pose: "wave" }, { at: [15, 14.1], r: 170, pose: "photo", theme: "strip" }, { at: [24.8, 14.2], r: 200, pose: "point", theme: "strip" }, { at: [25.7, 14.3], r: 180, pose: "look_up" }, { at: [19.5, 14.7], r: 0, pose: "cheer", theme: "strip" }, { at: [21.7, 14], r: 200 },
-    { at: [15.2, 16.4], r: 180, pose: "sit", y: 0.04 }, { at: [22.9, 16.4], r: 180, pose: "sit", y: 0.04 }, { path: [[4.5, 15.2], [25.5, 15.2]], theme: "strip" }, { path: [[24, 14.7], [6, 14.7]] },
+    { at: [15.2, 16.4], r: 180, pose: "sit", y: 0.04 }, { at: [22.9, 16.4], r: 180, pose: "sit", y: 0.04 }, { path: [[4.5, 15.2], [25.5, 15.2]], theme: "strip" }, { path: [[24, 15.3], [6, 15.3]] },
   ],
 };
 
@@ -342,7 +343,7 @@ const shark_reef = {
     { at: [12.8, 18], r: 170, pose: "photo" }, { at: [18.4, 18], r: 190, pose: "point", theme: "strip" }, { at: [10, 18], r: 175, pose: "cheer" }, { at: [20.9, 18], r: 185, pose: "clap", theme: "strip" }, { at: [24.9, 10], r: -90, pose: "look_up" }, { at: [8.3, 14], r: 90, pose: "photo", theme: "strip" }, { at: [22.4, 25.2], r: 170, pose: "cheer", theme: "strip" }, { at: [10, 22.4], r: -90, pose: "talk" }, { at: [7, 24.9], r: 180, theme: "strip" },
     { at: [6, 5.1], r: 180, pose: "look_up" }, { at: [7.1, 5.2], r: 190, pose: "point", theme: "strip" }, { at: [24.6, 5.1], r: 180, pose: "photo" }, { at: [25.6, 5.2], r: 170, pose: "look_up", theme: "strip" }, { at: [8.6, 9.4], r: 90, pose: "point" },
     { at: [12.2, 26.4], r: 180, pose: "sit", y: 0.04 }, { at: [18.9, 26.4], r: 180, pose: "phone", y: 0.04, theme: "strip" }, { at: [6.8, 12.2], r: -90, pose: "dance", theme: "club" }, { at: [6.9, 13.4], r: -100, pose: "dance", theme: "strip" },
-    { path: [[25.6, 15.5], [25.6, 19.4], [12, 19.4], [7.4, 18.6], [7.4, 6.3], [24, 6.3], [25.6, 8]] }, { path: [[14.4, 25], [21, 19.4], [25.5, 17]], theme: "strip" },
+    { path: [[25.4, 15.5], [25.4, 19.6], [12, 19.7], [8.6, 19.7], [7.6, 18.6], [7.4, 6.3], [24, 6.3], [25.6, 8]] }, { path: [[14.4, 25], [18.9, 22], [18.9, 19.7], [22.6, 19.7], [24.8, 17]], theme: "strip" },
   ],
 };
 

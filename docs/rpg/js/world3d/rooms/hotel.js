@@ -69,9 +69,9 @@ const registration_lobby = {
     { at: [5.4, 13.1], r: 170, look: { outfit: "valet" } }, { at: [6.9, 20.4], r: -130, look: { outfit: "valet" }, pose: "look_up" }, { at: [10.5, 11.1], pose: "sit", y: 0.1 }, { at: [21.6, 12.4], r: -90, pose: "sit", y: 0.06 },
     { at: [19.2, 18], r: -90, pose: "sit", y: 0.06, look: { outfit: "suit" } }, { at: [11.75, 18.2], r: 80, pose: "sit", y: 0.06, look: { outfit: "polo" } },
     // The wedding, one short.
-    { at: [21.5, 22.2], r: 12, look: BRIDE }, { at: [22.25, 22.2], r: -10, look: { outfit: "tux", color: 0x1c1a26, hairstyle: "swept", hair: 0x2a1c18, skin: 0xe0ac84 }, pose: "phone" }, { at: [20.6, 22.9], r: 40, look: MAID, pose: "talk" }, { at: [23.2, 22.9], r: -40, look: { ...MAID, hairstyle: "curly" }, pose: "look_up" },
+    { at: [21.5, 22.2], r: 12, look: BRIDE }, { at: [22.25, 22.2], r: -10, look: { outfit: "tux", color: 0x1c1a26, hairstyle: "swept", hair: 0x2a1c18, skin: 0xe0ac84 }, pose: "phone" }, { at: [20.2, 23.6], r: 40, look: MAID, pose: "talk" }, { at: [23.2, 22.9], r: -40, look: { ...MAID, hairstyle: "curly" }, pose: "look_up" },
     { at: [21.7, 25.6], r: 180, look: { outfit: "tourist", carry: "camera" }, pose: "photo" },
-    { at: [10, 21.1], r: 30, look: { outfit: "tee", color: 0xf2b83a, height: 0.62, hat: "cap" }, pose: "look_up" }, { at: [8.5, 21.2], r: 60, look: { outfit: "polo" }, pose: "point" },
+    { at: [10, 21.1], r: 30, look: { outfit: "tee", color: 0xf2b83a, height: 0.62, hat: "cap" }, pose: "look_up" }, { at: [8.6, 21.6], r: 60, look: { outfit: "polo" }, pose: "point" },
     { path: [[13, 21.8], [13, 13.6]], speed: 0.7, look: { carry: "suitcase" } }, { path: [[24, 19.8], [18.4, 19.9], [24, 20.1]], speed: 0.6 },
   ].map((g) => ({ theme: "formal", ...g })),
   signs: [
@@ -101,7 +101,7 @@ const hotel_tower = {
     doorway(3, 90), doorway(27, -90), prop("hotelDecoFrieze", [15, 3], { y: 3.75 }),
     prop("hotelLostShoe", [12.9, 3.9], { r: 30, solid: [0.7, 0.7], use: { prompt: "Pick up the shoe", speaker: "One dress shoe, left", say: ["Size eleven. Inside, in gold: BEST MAN.", "It rode the third lift alone from two until four. The card says NOT YET CLAIMED."] } }),
     // Front desk with its key rack, and the concierge.
-    prop("hotelKeyRack", [7.4, 5.3], { solid: [3.8, 0.6], use: look("The key rack", "Forty keys for forty doors that all take cards now.", "Carmen dusts them. She says they get lonely.") }),
+    prop("hotelKeyRack", [7.4, 5.3], { solid: [3.8, 0.6], use: look("The key rack", "Thirty-six keys for thirty-six doors that all take cards now.", "Carmen dusts them. She says they get lonely.") }),
     prop("hotelDesk", [7.4, 7.7], { v: { w: 5, style: "navy", title: "Front desk" }, solid: [5, 1.8], use: { npc: "clerk_carmen", prompt: "Front desk" } }),
     prop("hotelDesk", [23.6, 7.7], { v: { w: 4.2, style: "navy", kit: "concierge", title: "Concierge" }, solid: [4.2, 1.8], use: { npc: "concierge_cleo", prompt: "Ask the concierge" } }),
     prop("hotelDirectory", [19.6, 7.3], { v: { title: "TOWER", rows: [["Lobby", "1"], ["Delano", "2"], ["Guest rooms", "24"], ["Your suite", "24-118"], ["Skyfall", "64"], ["Your luck", "B2"]] }, solid: [0.8, 0.5], use: { prompt: "Read the directory", encounter: "guest_directory" } }),
@@ -111,7 +111,7 @@ const hotel_tower = {
     ...[[10.9, 8.4], [20.6, 9.2], [10.7, 17.6], [20.6, 17.2]].map(([x, z]) => prop("hotelTorchere", [x, z], { solid: [0.7, 0.7] })),
     ...[6.8, 24.2].flatMap((x) => [
       rug(x, 12.4, 5.2, 3.6, { style: "waves", c: 0x12332c, c2: 0x2f6a56 }), sofa(x, 11.3, 0, 0x1f6a54, 2.4), coffee(x, 12.7), chair(x - 1.6, 12.8, 90, 0xc8984a), chair(x + 1.6, 12.8, -90, 0xc8984a),
-      prop("hotelDecoLight", [x, 12.2]), prop("hotelGiantLamp", [x < 15 ? 3.8 : 27 - 0.8, 11.2], { solid: [0.8, 0.8] }),
+      prop("hotelDecoLight", [x, 14.3]), prop("hotelGiantLamp", [x < 15 ? 3.8 : 27 - 0.8, 11.2], { solid: [0.8, 0.8] }),
     ]),
     // South-west: Aureole and its wine tower.
     rug(7, 23.4, 7.4, 8.4, { c: 0x3c1020, c2: 0x8a3a4a }),
@@ -132,7 +132,7 @@ const hotel_tower = {
     { at: [8.6, 9.3], r: 180 }, { at: [6, 9.3], r: 180, pose: "wave" }, { at: [22.6, 9.4], r: 180 }, { at: [18.9, 4.8], r: 170, pose: "look_up", look: { carry: "suitcase" } }, { at: [17.9, 5], r: 160, pose: "phone" }, { at: [13.2, 16.2], r: 20, pose: "point" }, { at: [12.4, 16.4], r: 60, pose: "talk" },
     { at: [6.2, 11.4], pose: "sit", y: 0.1 }, { at: [25.8, 12.8], r: -90, pose: "sit", y: 0.06 }, { at: [8.2, 17.4], look: CLERK, pose: "idle" }, { at: [21.9, 17.4], look: CLERK, pose: "serve" },
     { at: [7.78, 21.6], r: 90, pose: "sit" }, { at: [9.42, 21.6], r: -90, pose: "sit" }, { at: [21.58, 25.4], r: 90, pose: "sit" }, { at: [26.22, 23.2], r: -90, pose: "sit" },
-    { at: [19.3, 23.6], r: -90, look: { outfit: "valet" } }, { path: [[13.4, 25], [13.6, 14.8], [18, 9.6]], speed: 0.7 },
+    { at: [19.3, 23.6], r: -90, look: { outfit: "valet" } }, { path: [[14.2, 25.4], [14.2, 15.6], [13.4, 13], [14, 10.6], [17.2, 10.6], [17.6, 13], [16.6, 25.4]], speed: 0.7 },
   ].map((g) => ({ theme: "formal", ...g })),
   signs: [
     { text: "Tower Lifts", at: [14, 2.72, 3.25], h: 0.3 }, { text: "Aureole", at: [5, 3.42, 20.5], h: 0.62, style: "neon", color: 0xff7a5a, boost: 1 }, { text: "Stripsteak", at: [24.9, 2.62, 19.3], h: 0.62, style: "neon", color: 0xff6a2a, boost: 1 },
@@ -181,7 +181,7 @@ const guest_corridor = {
     // Crossing: an orchid settee. Hana's cart is parked by the turn and her towels have formed up behind it.
     prop("hotelBorne", [15.5, 13.5], { v: { c: 0x4a2a6a }, solid: [2, 2] }), prop("hotelHousekeeping", [19, 12.4], { solid: [1.9, 0.7], use: look("The housekeeping cart", "Towels, tiny bottles, one feather duster at parade rest.", "The mints are counted.") }),
     beast(18, 11.2, "crab", 160), beast(17.5, 10, "swan", 175), beast(17.3, 8.8, "rabbit", 180), beast(17.3, 7.6, "cobra", 176),
-    { ...beast(17.4, 6.4, "elephant", 184), use: { prompt: "Inspect the parade", speaker: "The towels", say: ["Elephant, cobra, rabbit, swan, crab, in that order, marching on your suite.", "Hana says she only folds them. She has never said who drills them."], area: [17, 6, 17.8, 8.2] } }, beast(17.4, 5.2, "swan", 180), beast(17.1, 4, "elephant", 192),
+    { ...beast(17.4, 6.4, "elephant", 184), use: { prompt: "Inspect the parade", speaker: "The towels", say: ["Elephant, swan, elephant, cobra, rabbit, swan, crab, in that order, marching on your suite.", "Hana says she only folds them. She has never said who drills them."], area: [17, 6, 17.8, 8.2] } }, beast(17.4, 5.2, "swan", 180), beast(17.1, 4, "elephant", 192),
     // South leg: doors down both sides.
     door(9, 20.2, 90, { n: "24-104" }, "Someone is practising a speech. It is an apology.", "It is quite good. They stop at the part with the number in it."), room(9, 23.2, 90, { n: "24-102", tag: "clean" }), room(9, 26.2, 90, { n: "24-100" }),
     door(21, 20.2, -90, { n: "24-130" }, "Bouncing. Two sets of springs, then a lamp, then silence, then a very small \"again\"."), room(21, 23.2, -90, { n: "24-132", tag: "dnd" }), room(21, 26.2, -90, { n: "24-134" }),
@@ -194,7 +194,7 @@ const guest_corridor = {
     { at: [4.9, 11.42], r: 20, pose: "sit", y: 0.02, look: { outfit: "robe", color: 0xe8e0d0 } }, { at: [7.4, 17.4], r: -90, pose: "sit", y: 0.06 }, { at: [22.1, 12.7], r: 180, look: { outfit: "robe", color: 0x9cc0d0 } }, { at: [15.5, 14.35], pose: "sit", y: 0.06 },
     { at: [12, 22.4], r: 170, look: { outfit: "valet" } }, { at: [18.8, 23.9], r: 40, look: { outfit: "concierge" }, pose: "tray" }, { path: [[17.4, 26], [17.4, 16.6]], speed: 0.7 }, { path: [[13.4, 6], [13.4, 11]], speed: 0.6 },
   ].map((g) => ({ theme: "strip", ...g })),
-  signs: [{ text: "Ice", at: [22, 2.45, 11.2], h: 0.42, style: "neon", color: 0x2fb4ff, boost: 0.8 }, { text: "24th Floor", at: [15.5, 3.0, 2.2], h: 0.3 }],
+  signs: [{ text: "Ice", at: [22, 2.45, 11.2], h: 0.42, style: "neon", color: 0x2fb4ff, boost: 0.8 }, { text: "24th Floor", at: [13.2, 2.75, 2.2], h: 0.3 }],
 };
 
 const guest_room = {
@@ -218,7 +218,7 @@ const guest_room = {
     prop("hotelWritingDesk", [15.5, 12.45], { solid: [1.9, 0.8], use: { prompt: "Read the minibar bill", speaker: "The minibar bill", say: ["Water, $26. Nuts, $19. Wedding rings, two, chilled: $900.", "Someone put them there for safety. Removing them counts as consumption.", "There is a restocking fee."], area: [14.6, 12, 16.4, 12.9] } }),
     chair(16.6, 13.9, 200, 0x17606a), rug(15.4, 13, 3.6, 3, { c: 0x3a1420, c2: 0x8a3a4a }),
     prop("hotelKingBed", [21, 11.9], { v: { slept: true }, r: -90, solid: [3.8, 3.7], use: { prompt: "The king bed", encounter: "hotel_room" } }), rug(19.6, 12, 3.4, 5, { style: "waves", c: 0x1a3440, c2: 0x3a7a84 }), pool(20.6, 12, 0xffc890, 1.9, 0.07, 5),
-    prop("hotelOpenCase", [19.9, 15.1], { r: 160, solid: [1.2, 0.8], use: look("The suitcase", "Eleven shirts and no trousers.", "You packed this. You remember being proud of it.") }),
+    prop("hotelOpenCase", [19.9, 15.1], { r: -18, solid: [1.2, 0.8], use: look("The suitcase", "Eleven shirts and no trousers.", "You packed this. You remember being proud of it.") }),
     art(7, 14.6, "palms", 90), art(23, 15.6, "koi", -90),
     // South-west: wardrobe, breakfast and unopened luggage.
     prop("hotelWardrobe", [7.4, 18.2], { r: 90, solid: [2, 0.8], use: look("The wardrobe", "Two robes, one suit, and a safe set to somebody's birthday.") }),
@@ -241,6 +241,7 @@ const sheer = (x, z, r = 0, w = 2.6) => prop("hotelSheer", [x, z], { r, v: { w }
 const man = (k, x, z, dark) => prop("hotelChessman", [x + 0.5, z + 0.5], { v: { k, dark }, solid: [0.8, 0.8] });
 const paleCoffee = (x, z) => prop("hotelCoffeeTable", [x, z], { v: { top: 0xc8ccda, w: 1.1 }, solid: [1, 1] });
 const DREAM = { outfit: "suit", color: 0xd8dae4 };
+const BARMAN = { outfit: "tux", color: 0x3a4058 };
 
 const delano_wing = {
   theme: {
@@ -260,7 +261,7 @@ const delano_wing = {
     ...[12.2, 13.5, 14.8, 16.2, 17.5, 18.8].map((x) => prop("stool", [x, 9.55], { v: { c: SNOW }, r: 180, solid: [0.6, 0.6] })),
     // A game of chess nobody admits to. Dana is standing where the queen goes.
     prop("hotelChessFloor", [15, 15]),
-    { ...man("K", 17, 11, true), use: look("The black king", "Both sides are white. Management felt black was a strong opinion.", "White to move. White has been to move since Tuesday.") },
+    { ...man("K", 17, 11, true), use: look("The slate king", "The other side is slate. The decorator calls it a very late white.", "White to move. White has been to move since Tuesday.") },
     man("R", 11, 11, true), man("N", 12, 12, true), man("B", 18, 12, true), man("P", 13, 13, true), man("P", 17, 13, true), man("P", 11, 13, true),
     man("K", 12, 18), man("R", 18, 18), man("P", 13, 17), man("P", 11, 16), man("N", 17, 17), man("P", 18, 16), man("B", 13, 18),
     // West: the big furniture, and the only colour on the property.
@@ -278,12 +279,15 @@ const delano_wing = {
     // South: long table, daybeds, candlelight on the way out.
     prop("hotelEndlessCarpet", [23.4, 22.6], { v: { w: 6.6, d: 4.4 } }), prop("hotelLongTable", [23.4, 22.6], { v: { w: 5 }, solid: [5, 2.2], use: { prompt: "Take a seat", encounter: "hotel_dining" } }), prop("hotelGiantLamp", [27.1, 26.2], { v: { c: 0xf0f0ff }, solid: [0.8, 0.8] }), orchids(21.6, 26.9),
     prop("hotelDaybed", [5, 24], { v: { low: true, c: SNOW }, solid: [2.2, 1.6], use: look("The daybed", "Somebody is asleep in here. It is you, in the photograph on the pillow.") }), prop("hotelCandles", [7.5, 23.3], { solid: [0.9, 0.9] }),
-    orchids(8.6, 26.9), prop("hotelCandles", [13, 22.4], { solid: [0.9, 0.9] }), prop("hotelCandles", [18, 22.4], { solid: [0.9, 0.9] }), orchids(13.2, 26.2), orchids(17.8, 26.2),
+    // South-west: a recital, on a piano with nothing but white keys.
+    prop("hotelEndlessCarpet", [10.9, 23.7], { v: { w: 5.4, d: 4.2 } }), prop("hotelPiano", [11.4, 23.2], { r: -14, v: { c: 0xe2e3ea, seat: 0x9aa0b8 }, solid: [2.6, 1.6], use: look("The white piano", "All eighty-eight keys are white. She has been playing the same chord since six.", "It is a very good chord.") }), sofa(10.9, 25.6, 180, SNOW, 2.2),
+    orchids(8.6, 26.9), prop("hotelCandles", [13, 21.4], { solid: [0.9, 0.9] }), prop("hotelCandles", [18, 22.4], { solid: [0.9, 0.9] }), orchids(13.2, 26.2), orchids(17.8, 26.2),
   ],
   crowd: [
-    { at: [13.8, 7.65], look: { outfit: "tux", color: 0xd8dae4 }, pose: "serve" }, { at: [17.4, 7.65], look: { outfit: "tux", color: 0xd8dae4 }, pose: "tray" }, { at: [13.5, 9.6], r: 180, pose: "sit", look: DREAM }, { at: [17.5, 9.6], r: 180, pose: "sit", look: { outfit: "cocktail", color: 0xe4e6f0 } },
+    // The bar staff stand on a step and wear slate; the guests were not told about the white.
+    { at: [13.8, 7.65], y: 0.34, look: BARMAN, pose: "serve" }, { at: [17.4, 7.65], y: 0.34, look: BARMAN, pose: "tray" }, { at: [13.5, 9.6], r: 180, pose: "sit", look: { outfit: "suit", color: 0x1f6a70 } }, { at: [17.5, 9.6], r: 180, pose: "sit", look: { outfit: "cocktail", color: 0xc8435a } },
     { at: [4.5, 11.2], r: 62, pose: "sit", y: 0.56, look: { outfit: "gown", color: 0xe4e6f0 } }, { at: [24.4, 11.5], y: 0.45, pose: "recline", look: { outfit: "tux", color: 0x1c1a26, hairstyle: "swept", hair: 0x5a3a20 } }, { at: [24.6, 4.9], r: 180, look: DREAM }, { at: [7.7, 16.4], r: -130, pose: "photo", look: { outfit: "sundress", color: 0xe4e6f0, carry: "camera" } },
-    { at: [21.7, 23.4], r: 180, pose: "sit", look: DREAM }, { at: [25.1, 21.8], pose: "sit", look: { outfit: "gown", color: 0xd4d8e8 } }, { path: [[19.6, 25], [19.6, 21]], speed: 0.5, look: { outfit: "gown", color: 0xe4e6f0 } },
+    { at: [21.7, 23.4], r: 180, pose: "sit", look: DREAM }, { at: [25.1, 21.8], pose: "sit", look: { outfit: "gown", color: 0x6a4aa8 } }, { at: [10.14, 22.89], r: 104, pose: "sit", look: { outfit: "gown", color: 0xe0902c, hairstyle: "updo" } }, { at: [11.4, 25.5], r: 180, pose: "sit", y: 0.1, look: { outfit: "suit", color: 0x2f7a52 } }, { path: [[19.6, 25], [19.6, 21]], speed: 0.5, look: { outfit: "gown", color: 0xe4e6f0 } },
   ].map((g) => ({ theme: "formal", ...g })),
   signs: [{ text: "Delano", at: [15.5, 2.98, 6.8], h: 0.6, color: 0xf0f2ff, back: 0x2a2e44 }],
 };
@@ -330,7 +334,7 @@ const spa = {
     prop("hotelDaybed", [22, 23.2], { v: { low: true, c: 0xc8cfb4 }, solid: [2.2, 1.6] }), prop("hotelDaybed", [25.4, 23.2], { v: { low: true, c: 0xc8cfb4 }, solid: [2.2, 1.6], use: look("The quiet daybed", "Two bridesmaids asked for the relaxation package.", "It has been explained to them that relaxing is the package.") }), prop("hotelCandles", [23.7, 25.8], { solid: [0.9, 0.9] }), orchids(21, 26.9), palm(26.3, 26.9, 0.9),
   ],
   crowd: [
-    { at: [11, 14.4], y: -0.5, look: { outfit: "swim" }, pose: "talk" }, { at: [12.4, 16.2], y: -0.5, r: 210, look: { outfit: "swim" } }, { at: [18.6, 15.4], y: -0.5, pose: "wave", look: { outfit: "swim" } }, { at: [5, 2.95], pose: "sit", y: 0.2, look: { outfit: "swim" } }, { at: [8, 2.95], pose: "sleep", y: 0.2, look: { outfit: "swim" } },
+    { at: [11, 14.4], y: -0.5, look: { outfit: "swim" }, pose: "talk" }, { at: [12.4, 16.2], y: -0.5, r: 210, look: { outfit: "swim" } }, { at: [19.4, 16.4], y: -0.5, pose: "wave", look: { outfit: "swim" } }, { at: [5, 2.95], pose: "sit", y: 0.2, look: { outfit: "swim" } }, { at: [8, 2.95], pose: "sleep", y: 0.2, look: { outfit: "swim" } },
     { at: [25, 11], r: -90, pose: "recline", y: 0.12, look: { outfit: "robe", color: 0xe4e0d2 } }, { at: [25, 15], r: -90, pose: "recline", y: 0.12, look: { outfit: "robe", color: 0xe4e0d2 } }, { at: [14.4, 26], r: 180, look: { outfit: "concierge" }, pose: "serve" }, { at: [16.4, 23.3], pose: "drink", look: { outfit: "robe", color: 0xe4e0d2 } }, { path: [[7.6, 20.8], [22, 20.8]], speed: 0.5, look: { outfit: "robe", color: 0xe4e0d2, carry: "towel" } },
     { at: [25, 23.4], pose: "sit", y: 0.12, look: { outfit: "robe", color: 0xe8907c, hairstyle: "wavy" } }, { at: [25.9, 23.4], pose: "sit", y: 0.12, r: -16, look: { outfit: "robe", color: 0xe8907c, hairstyle: "curly" } },
   ].map((g) => ({ theme: "pool", ...g })),

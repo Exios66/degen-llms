@@ -58,14 +58,14 @@ const main_resort = {
   npcs: {
     cashier_carmen: { x: 5, y: 2, direction: "down" },
     high_limit_host: { x: 12, y: 4, direction: "down" },
-    security_sam: { x: 18, y: 4, direction: "down", schedule: { dawn: { x: 11, y: 6 }, midday: { x: 20, y: 19 }, dusk: { x: 18, y: 4 }, late: { x: 8, y: 20 } } },
+    security_sam: { x: 18, y: 4, direction: "down", schedule: { dawn: { x: 13, y: 7 }, midday: { x: 20, y: 19 }, dusk: { x: 18, y: 4 }, late: { x: 9, y: 19 } } },
     shop_clerk: { x: 10, y: 21, direction: "down" },
     spinster_sal: { x: 25, y: 12, direction: "left", schedule: null },
   },
   props: [
-    // The pit: a lily pond underfoot, a gilded lotus overhead and a lantern dragon doing laps between.
+    // The pit: a lily pond underfoot, a gilded lotus overhead and a lantern dragon doing laps outside it.
     rug(15.5, 12.5, 12.8, 8.8, 0x0c3f48, 0xe2ac4a, "lotus"),
-    { p: "csLotusCanopy", at: [15.5, 12.3] }, { p: "csLanternDragon", at: [15.5, 12.6] },
+    { p: "csLotusCanopy", at: [15.5, 12.3] }, { p: "csLanternDragon", at: [15.5, 13.4] },
     ...[[9.4, 8.6], [21.6, 8.6], [9.4, 16.4], [21.6, 16.4]].map(([x, z]) => ({ p: "casinoColumn", v: { h: 3.3, c: 0x5a1426 }, at: [x, z], solid: [0.7, 0.7] })),
     beam(15.5, 12.9), beam(11.5, 16.1, 1.7), beam(19.4, 16.1, 1.8), beam(11.4, 12, 1.9), beam(19.5, 12.1),
     // North wall: cage, high-limit gate, machines, and the meters above them.
@@ -130,11 +130,11 @@ const main_resort = {
     { at: [19.2, 17.15], r: 180, pose: "sit" }, { at: [20.6, 17.2], r: 190, pose: "lean" }, { at: [10.7, 17.2], r: 170, pose: "sit" }, { at: [12.4, 17.15], r: 190, pose: "sit" },
     { at: [22, 3.3], r: 180, pose: "sit" }, { at: [25, 3.3], r: 180, pose: "sit" }, { at: [26.75, 8.9], r: 90, pose: "sit" }, { at: [5.6, 11.1], r: 210, pose: "sit" }, { at: [3.3, 18.1], r: -90, pose: "sit" },
     // Winner's corner: a host, a photographer, and well-wishers.
-    { at: [8.3, 20.8], r: -10, pose: "wave", look: { outfit: "showgirl", color: 0xe2ac4a } }, { at: [6.1, 20.8], r: 10, pose: "clap", look: { outfit: "tux" } }, { at: [6.6, 23.2], r: 170, pose: "photo", look: { outfit: "polo", color: 0x2c2434, carry: "camera" } }, { at: [8, 23], r: 190, pose: "clap" }, { at: [5.5, 22.8], r: 150, pose: "cheer" },
+    { at: [8.9, 21.2], r: -20, pose: "wave", look: { outfit: "showgirl", color: 0xe2ac4a } }, { at: [6.1, 20.8], r: 10, pose: "clap", look: { outfit: "tux" } }, { at: [6.6, 23.2], r: 170, pose: "photo", look: { outfit: "polo", color: 0x2c2434, carry: "camera" } }, { at: [8, 23], r: 190, pose: "clap" }, { at: [5.5, 22.8], r: 150, pose: "cheer" },
     { at: [8.7, 24.75], pose: "sit", y: 0.1 }, { at: [9.8, 24.75], pose: "sit", y: 0.1, look: { carry: "phone" } }, { at: [19, 26.1], r: 160, pose: "photo" }, { at: [24.4, 25.3], r: 215, pose: "point" }, { at: [25.2, 24.7], r: 235, pose: "talk" },
     { at: [9.2, 4.8], r: 180, pose: "talk" }, { at: [4, 4.9], r: 180, pose: "idle" },
-    { path: [[7.4, 18.6], [23.2, 18.6], [23.2, 6.4], [7.4, 6.4]] }, { path: [[14.6, 26], [14.6, 19.4]] }, { path: [[24.7, 19.4], [24.7, 25.5], [17, 25.4], [17, 19.4]] },
-    server(0xb3263e, [[8.4, 18.4], [8.4, 7], [22.6, 6.8], [22.6, 18.2]]), server(0x17606a, [[16.6, 25.6], [16.6, 19], [24.8, 18.6], [24.8, 13.4]]),
+    { path: [[7.4, 18.6], [22.6, 18.6], [22.4, 6.6], [13, 6.4], [11.6, 5.6], [7.6, 6.4]] }, { path: [[14.6, 26], [14.6, 19.4]] }, { path: [[25.9, 19.4], [26, 25], [24.4, 27.3], [17.8, 27.3], [17, 25.8], [17, 19.4], [20.8, 18.6]] },
+    server(0xb3263e, [[8, 18.4], [8, 7.2], [11.7, 5.6], [13, 6.4], [22.4, 6.6], [22.6, 18.2]]), server(0x17606a, [[16.6, 25.6], [16.6, 19], [25.4, 18.5], [24.8, 13.6], [25.4, 18.4], [18.8, 18.8], [17.4, 20]]),
   ],
 };
 
@@ -221,8 +221,8 @@ const casino_floor_south = {
     { at: [7.7, 7.6], r: 180, pose: "sit", y: 0.1 }, { at: [10.7, 7.6], r: 180, pose: "sit", y: 0.1 }, { at: [9.4, 8.7], r: 180, pose: "talk" },
     { at: [3.95, 10.2], r: -100, pose: "play" }, { at: [4.4, 11], r: -120, pose: "point" }, { at: [19.4, 17.1], r: 180, pose: "sit" }, { at: [20.8, 17], r: 195, pose: "sit" }, { at: [10.4, 17.1], r: 170, pose: "sit" }, { at: [26.75, 12.1], r: 90, pose: "sit" }, { at: [26.75, 15.1], r: 90, pose: "sit" }, { at: [3.3, 6.5], r: -90, pose: "sit" },
     { at: [6.9, 21.45], pose: "sit", y: 0.1 }, { at: [8, 21.45], pose: "sit", y: 0.1 }, { at: [23.9, 21.45], pose: "sit", y: 0.1 }, { at: [17.5, 22.7], r: -110, pose: "drink" }, { at: [13.4, 24.4], r: 110, pose: "drink" }, { at: [16.8, 25.3], r: 200, pose: "sit" },
-    { path: [[7.6, 19.5], [22.6, 19.5], [22.6, 9.4], [15.4, 9.4]] }, { path: [[14.5, 4], [14.5, 11], [16.7, 11], [16.7, 4]] }, { path: [[5.5, 24.6], [12.4, 24.8], [12.4, 19.8], [5.5, 19.8]] },
-    server(0xff7a62, [[8.2, 9], [8.2, 18.6], [22.7, 18.4], [22.7, 9.2]]),
+    { path: [[7.6, 18.6], [22.6, 18.6], [22.6, 9.4], [15.4, 9.6], [8.2, 9.8], [8.4, 17.8]] }, { path: [[14.5, 4], [14.5, 11], [16.7, 11], [16.7, 4]] }, { path: [[6, 24.8], [12.6, 25], [12.6, 24], [13.2, 21.4], [10, 21.4], [9.2, 20.6], [6, 19.4], [3.6, 20.4], [3.6, 24.8]] },
+    server(0xff7a62, [[8.6, 9.8], [8.6, 18.6], [22.6, 18.4], [22.6, 9.6]]),
   ],
 };
 
@@ -249,9 +249,9 @@ const race_sports_book = {
     { p: "csGame", v: { w: 2.7, h: 1.15, y: 3.9, art: "race" }, at: [5.5, 2] }, { p: "csGame", v: { w: 2.7, h: 1.15, y: 3.9, art: "hoops" }, at: [8.35, 2] }, { p: "csGame", v: { w: 2.7, h: 1.15, y: 3.9, art: "bout" }, at: [21.65, 2] }, { p: "csGame", v: { w: 2.7, h: 1.15, y: 3.9, art: "race" }, at: [24.5, 2] },
     { p: "csGame", v: { w: 4.4, h: 2, y: 2.7, art: "hoops" }, at: [2, 11.4], r: 90 }, { p: "csGame", v: { w: 4.4, h: 2, y: 2.7, art: "bout" }, at: [28, 9.6], r: -90 },
     { p: "casinoColumn", v: { h: 4.6, c: 0x1a2432, glow: 0x4ab8ff }, at: [2.9, 2.6], solid: [0.7, 0.7] }, { p: "casinoColumn", v: { h: 4.6, c: 0x1a2432, glow: 0x4ab8ff }, at: [27.1, 2.6], solid: [0.7, 0.7] },
-    // A field woven under the recliners, a scoreboard hung over the middle.
+    // A field woven under the recliners, and a scoreboard hung so that it reads against the seats and not the aisle.
     rug(15, 12.6, 23.4, 9.2, 0x1f5a36, 0xf0b83a, "gridiron"),
-    { p: "csScoreboard", at: [15, 16.5] }, { p: "csPennants", v: { len: 9 }, at: [8, 17.6] }, { p: "csPennants", v: { len: 9 }, at: [22, 17.6] },
+    { p: "csScoreboard", at: [15, 15.3] }, { p: "csPennants", v: { len: 9 }, at: [8, 17.6] }, { p: "csPennants", v: { len: 9 }, at: [22, 17.6] },
     { p: "csSnackCart", at: [20.8, 16.1], solid: [1.8, 0.8], use: look("Order the nachos", "The snack cart", "The cheese has a jersey number.", "Hot dogs, 2 for $11. One of them has gone round 400 times. It leads the league.") },
     litter(8.5, 7.9, 6, 2, "tickets", 50), litter(21, 11, 5, 2, "tickets", 44), litter(11.2, 14.4, 4, 3, "tickets", 46), litter(17.6, 7.6, 5, 1.6, "tickets", 34),
     { p: "carvedLowTable", v: { w: 1.2, d: 0.7 }, at: [23.9, 15], solid: [1.3, 0.8], use: look("Read the slips", "A drift of tickets", "Eleven legs, ten of them right. It has been framed in ketchup.", "One slip says only 'JOE, mop, over 4.25 hours'. It paid.") }, litter(23.9, 15, 2.4, 1.6, "tickets", 40),
@@ -281,17 +281,17 @@ const race_sports_book = {
   ],
   signs: [
     { text: "Show Jumping", at: [6.6, 3.3, 19.1], h: 0.5, tilt: -18, style: "caps", back: 0x1c3a5a },
-    { text: "Mandalay Stables", at: [23.6, 3.2, 18.1], h: 0.62, tilt: -18, style: "caps", back: 0x1f3a30 },
+    { text: "Mandalay Stables", at: [23.4, 2.72, 19.25], h: 0.46, tilt: -18, style: "caps", back: 0x1f3a30 },
     { text: "Casino Floor", at: [27.9, 2.5, 12.8], r: -90, h: 0.4, style: "caps" },
   ],
   crowd: [
     { at: [10.9, 4.6], look: { ...DEALER, color: 0x2a3a5e }, pose: "serve" }, { at: [19.1, 4.6], look: { ...DEALER, color: 0x155a36 } }, { at: [20.8, 15.45], look: { outfit: "chef", hat: "cap" }, pose: "serve" },
     // The rows, mid-roar: some still in their seats.
     ...[[4.35, 9.4, 0.24], [6.95, 9.4, 0.24], [8.25, 9.4, 0.24], [13.05, 9.4, 0.24], [14.35, 9.4, 0.24], [15.65, 9.4, 0.24], [21.75, 9.4, 0.24], [24.35, 9.4, 0.24], [5.65, 12.4, 0.4], [8.25, 12.4, 0.4], [14.35, 12.4, 0.4], [16.95, 12.4, 0.4], [23.05, 12.4, 0.4], [25.65, 12.4, 0.4], [4.35, 15.4, 0.56], [6.95, 15.4, 0.56]].map(([x, z, y]) => ({ at: [x, z], r: 180, pose: "sit", y })),
-    ...[[11.4, 10.5], [18.5, 10.4], [19.2, 11.2], [10.7, 11.4], [12.6, 14.5], [13.5, 14.3], [16.4, 14.4], [17.3, 14.6], [9.4, 14.9], [21.9, 13.9]].map(([x, z], i) => ({ at: [x, z], r: 180 + (i % 3 - 1) * 14, pose: ["cheer", "cheer", "clap", "point"][i % 4] })),
+    ...[[11.8, 10.5], [18.2, 10.4], [18.3, 11.8], [11.7, 11.6], [12.6, 14.5], [13.5, 14.3], [16.4, 14.4], [17.3, 14.6], [11.7, 14.2], [22.6, 14]].map(([x, z], i) => ({ at: [x, z], r: 180 + (i % 3 - 1) * 14, pose: ["cheer", "cheer", "clap", "point"][i % 4] })),
     { at: [16.2, 7.2], r: 180, pose: "drink" }, { at: [12, 7.3], r: 180, pose: "cheer" }, { at: [10.4, 6.9], r: 180, pose: "talk" }, { at: [19.7, 6.9], r: 175, pose: "lean" }, { at: [21.2, 17.4], r: 180, look: { carry: "phone" }, pose: "phone" },
     { at: [15.4, 20.75], pose: "sit", y: 0.1 }, { at: [14.4, 20.75], pose: "sit", y: 0.1 }, { at: [12.75, 22.7], r: 90, pose: "sleep", y: 0.1 }, { at: [17.25, 22], r: -90, pose: "sit", y: 0.1 }, { at: [13, 25.3], r: 60, pose: "sweep", look: { outfit: "polo", color: 0x5a6a7a, hat: "cap" } }, { at: [9.4, 23.4], r: 210, pose: "cheer" }, { at: [22.4, 22.6], r: 160 },
-    { path: [[19, 18.2], [11, 18.2], [11, 24.6], [19, 24.6]] }, { path: [[26.8, 16.8], [18.9, 18.2], [18.9, 8.2], [26.8, 8]] }, server(0x2f6ad0, [[11.2, 7.9], [11.2, 17.9], [19, 17.8], [19, 7.9]]),
+    { path: [[19.6, 18.6], [19.2, 19.4], [10.8, 19.4], [10, 18.6], [11, 24.6], [18.8, 24.4]] }, { path: [[26.6, 16.8], [23, 15.6], [20.8, 14.6], [19.6, 14], [19.6, 8.2], [19.6, 14], [20.8, 14.6], [23, 15.6]] }, server(0x2f6ad0, [[10.2, 7.8], [10.2, 17.6], [19.4, 17.6], [19.4, 7.8], [16.4, 6.4], [11.8, 6.4], [11, 7.4]]),
   ],
 };
 
@@ -315,7 +315,7 @@ const high_limit_salon = {
     { p: "cashierCage", v: { w: 4, text: "PRIVATE CAGE", c: 0x1f5a4a }, at: [9.2, 4], solid: [4.2, 2], use: { npc: "salon_cage", prompt: "Private cage" } },
     // The court: old bonsai, black water, and crystal raining over it.
     { p: "csBonsaiCourt", at: [15.5, 18.2], solid: [3.4, 2.6], use: look("Sit with the bonsai", "The bonsai", "Three hundred years old. It has never been up either.", "A petal falls. Somebody at baccarat calls it.", "The gardener trims it with cuticle scissors. He is on the payroll as Security.") },
-    { p: "csCrystalRain", v: { r: 1.7 }, at: [15.5, 18] },
+    { p: "csCrystalRain", v: { r: 1.5 }, at: [15.5, 18.5] },
     { p: "csRelic", at: [11.2, 21.6], solid: [0.9, 0.9], use: look("Study the exhibit", "A bag of B4", "B4, circa 1999, unopened. The only one the machine ever let go.", "The placard says: on loan. Do not tell Joe.", "Insured for more than the piano.") }, beam(11.2, 21.6, 0.8, 0xffecd0, 0.07),
     { p: "csChampagne", at: [19.6, 5.9], solid: [1.2, 1.2], use: look("Take a glass", "The champagne tower", "Taking one from the bottom is how you meet everybody.", "It is refilled from the top. So is the house.") },
     ...[[11.2, 9], [19.8, 9], [15.5, 13.9], [11, 16], [20, 16]].map(([x, z]) => beam(x, z, 1.7, 0xffdcb4, 0.11)), beam(15.5, 18.2, 1.9, 0xffd0dc, 0.09),
@@ -352,8 +352,8 @@ const high_limit_salon = {
     { at: [11.2, 10.3], r: 180, pose: "sit", theme: "formal", look: { outfit: "tux" } }, { at: [20.7, 10.1], r: 200, pose: "sit", theme: "formal", look: { outfit: "suit" } }, { at: [15.5, 14.9], r: 180, pose: "sit", theme: "formal", look: { outfit: "gown" } }, { at: [21.3, 21.95], pose: "sit", y: 0.1, theme: "formal", look: { outfit: "tux" } }, { at: [22.1, 5.6], r: 180, pose: "drink", theme: "formal", look: { outfit: "suit" } },
     { at: [10.3, 10.35], r: 175, pose: "sit", theme: "formal", look: { outfit: "gown" } }, { at: [18.9, 10.35], r: 180, pose: "sit", theme: "formal", look: { outfit: "tux" } }, { at: [14.4, 15.05], r: 165, pose: "sit", theme: "formal", look: { outfit: "tux" } }, { at: [13.2, 18.6], r: 95, pose: "drink", theme: "formal", look: { outfit: "gown" } }, { at: [18, 18.9], r: -110, pose: "talk", theme: "formal", look: { outfit: "tux" } }, { at: [18.9, 19], r: -80, pose: "drink", theme: "formal", look: { outfit: "gown" } }, { at: [10.1, 21.4], r: 80, pose: "look_up", theme: "formal", look: { outfit: "suit" } },
     // The butler, who has been asked for everything.
-    { path: [[13.1, 17.2], [13.1, 11.2], [17.9, 11.2], [17.9, 16.6], [18.2, 20.6], [13, 20.6]], speed: 1.1, pose: "tray", look: { outfit: "tux", hairstyle: "side", hair: 0xd8d4cc, carry: "tray" } },
-    { path: [[15, 26], [15, 20.4], [16.6, 20.4], [16.6, 26]], theme: "formal" }, { path: [[8.7, 6.4], [21, 6.4], [21, 6.9], [8.7, 6.9]], theme: "formal" },
+    { path: [[13.6, 16.5], [13.1, 11.2], [17.8, 11.2], [17.6, 16.5]], speed: 1.1, pose: "tray", look: { outfit: "tux", hairstyle: "side", hair: 0xd8d4cc, carry: "tray" } },
+    { path: [[15, 26], [15, 20.4], [15.9, 20.4], [15.7, 25.8]], theme: "formal" }, { path: [[9, 6.2], [18.3, 6.3], [18.3, 5.6], [9, 5.8]], theme: "formal" },
   ],
 };
 
@@ -387,9 +387,8 @@ const foundation_room = {
     ...[[9.4, 0xff8a3a], [11.8, 0xf25c8a], [19.2, 0xf25c8a], [21.6, 0xff8a3a]].map(([x, c]) => ({ p: "moorLantern", v: { c }, at: [x, 4.4], y: 2.7 })),
     { p: "bar", v: { w: 3.6, shelf: true, c: 0x3a1a14, glow: 0xff8a4a }, at: [25.1, 4.55], solid: [3.6, 0.8], use: { prompt: "Order a drink", encounter: "bar_foundation" } }, staffOnly(25.1, 3.6, 3.6, 0.9),
     ...[23.8, 24.7, 25.6, 26.4].map((x) => ({ p: "stool", v: { c: 0x4a1030 }, at: [x, 5.5], r: 180 })),
-    // Silk, smoke and slow brass: every lounge under its own cloud of lanterns.
-    { p: "csLanternCloud", at: [6, 8.6] }, { p: "csLanternCloud", v: { w: 5.4, n: 13 }, at: [15.5, 11.4] }, { p: "csLanternCloud", v: { tones: [0xffa84a, 0xff7a3a, 0xffd08a] }, at: [7.4, 17.4] }, { p: "csLanternCloud", v: { tones: [0xe05a9a, 0xff8a5a, 0xa86af0] }, at: [22.6, 17.8] }, { p: "csLanternCloud", v: { w: 3.4, n: 8 }, at: [7, 24.4] }, { p: "csLanternCloud", v: { w: 3.4, n: 8 }, at: [23.6, 24.4] },
-    { p: "csLanternCloud", v: { w: 1.8, d: 3, n: 7 }, at: [11.6, 22.8] }, { p: "csLanternCloud", v: { w: 1.8, d: 3, n: 7 }, at: [19.4, 23.6] },
+    // Silk, smoke and slow brass: every lounge has its own cloud of lanterns, hung to read against the screens and the walls behind it and never across a face.
+    { p: "csLanternCloud", v: { d: 1.2 }, at: [6, 8.1] }, { p: "csLanternCloud", v: { w: 5.4, n: 13, d: 1.3 }, at: [15.5, 10.6] }, { p: "csLanternCloud", v: { tones: [0xffa84a, 0xff7a3a, 0xffd08a] }, at: [7.4, 17.5] }, { p: "csLanternCloud", v: { tones: [0xe05a9a, 0xff8a5a, 0xa86af0] }, at: [22.6, 17.8] }, { p: "csLanternCloud", v: { w: 3.4, n: 8 }, at: [5.6, 23.4] }, { p: "csLanternCloud", v: { w: 2.6, d: 0.9, n: 7 }, at: [11.6, 23.5] }, { p: "csLanternCloud", v: { w: 3.4, d: 0.9, n: 9 }, at: [22.6, 23.5] },
     { p: "csSilkScreen", at: [7.4, 14.9], solid: [3, 0.4] }, { p: "csSilkScreen", v: { c: 0x5a2a7a, c2: 0xd8608a }, at: [22.6, 15.3], solid: [3, 0.4] },
     { p: "csCenser", at: [12.4, 7.6], solid: [0.7, 0.7], use: look("Breathe in", "The incense", "Sandalwood, cedar, and faintly, poker room.", "It covers the smell of ambition. Mostly.") }, { p: "csCenser", at: [18.6, 7.6], solid: [0.7, 0.7] },
     { p: "csPrayerWheels", at: [3.75, 16.2], r: 90, solid: [2.1, 0.7], use: look("Turn the wheels", "The prayer wheels", "One turn for health, one for patience, one for the river card.", "Variance: unaffected. You feel better, though.", "A small sign: CLOCKWISE ONLY. Sir. Sir.") },
@@ -419,8 +418,8 @@ const foundation_room = {
     { at: [15, 9.95], pose: "sit", y: 0.12, theme: "formal", look: { outfit: "tux" } }, { at: [16.2, 9.95], pose: "sit", y: 0.12, theme: "formal", look: { outfit: "gown" } }, { at: [12.65, 12.2], r: 90, pose: "sit", y: 0.12, theme: "formal", look: { outfit: "suit" } }, { at: [6.5, 7.75], pose: "sit", y: 0.12, theme: "formal", look: { outfit: "tux" } }, { at: [22, 16.95], pose: "sit", y: 0.12, theme: "formal", look: { outfit: "suit" } }, { at: [24.1, 23.35], pose: "sit", y: 0.12, theme: "formal", look: { outfit: "gown" } },
     { at: [15.4, 16.1], pose: "deal", look: { ...DEALER, color: 0x1c1a24 } }, { at: [10.6, 6], r: 180, pose: "drink", theme: "formal", look: { outfit: "tux" } }, { at: [20.6, 5.6], r: 200, theme: "formal" },
     { at: [5.3, 7.75], pose: "sit", y: 0.12, theme: "formal", look: { outfit: "gown" } }, { at: [23.2, 16.95], pose: "sit", y: 0.12, theme: "formal", look: { outfit: "gown" } }, { at: [7.4, 16.5], pose: "sit", y: 0.12, theme: "formal", look: { outfit: "suit" } }, { at: [6.6, 23.35], pose: "sit", y: 0.12, theme: "formal", look: { outfit: "gown" } }, { at: [23, 23.35], pose: "sit", y: 0.12, theme: "formal", look: { outfit: "tux" } }, { at: [5, 15.7], r: -90, pose: "play", theme: "formal", look: { outfit: "suit" } }, { at: [19.4, 10], r: 125, pose: "look_up", theme: "formal", look: { outfit: "gown" } }, { at: [16.4, 7.4], r: 180, pose: "photo", theme: "formal", look: { outfit: "suit" } }, { at: [14.2, 18.7], r: 175, pose: "sit", theme: "formal" }, { at: [16.6, 18.7], r: 185, pose: "sit", theme: "formal" },
-    { path: [[10, 21.4], [10, 9], [21.4, 8.6], [21.4, 12.6], [20.6, 20.2]], pose: "tray", look: { outfit: "cocktail", color: 0x7a1428, carry: "tray" } },
-    { path: [[14.8, 26], [14.8, 20.2], [10.4, 19.6], [10.4, 14.2], [20.4, 14.4], [20.4, 20]], theme: "formal" },
+    { path: [[10, 21.8], [9.6, 21.2], [9.6, 19.8], [10.4, 19.2], [10.4, 9.2], [15.2, 8.6], [21.4, 8.6], [21.4, 11.6], [20, 14.4], [19.6, 20.6]], pose: "tray", look: { outfit: "cocktail", color: 0x7a1428, carry: "tray" } },
+    { path: [[14.8, 26], [14.8, 20.2], [10.4, 19.6], [10.4, 14.4], [20, 14.6], [19.6, 19.8], [16.4, 21]], theme: "formal" },
   ],
 };
 
@@ -428,7 +427,7 @@ const STAFF = (color, outfit = "polo") => ({ outfit, color });
 
 const staff_corridor = {
   theme: {
-    base: "service", floors: { CARPET: "concrete" },
+    base: "service", floors: { CARPET: "concrete" }, cap: 0xa4aab4, trim: 0x74777e, tall: 0,
     key: { color: 0xdcecff, intensity: 0.95 }, ambient: { sky: 0xb8d0e8, ground: 0x3a3a48, intensity: 0.62 }, pools: { strength: 0.85, every: 4 },
     air: [{ kind: "steam", n: 26 }, { kind: "dust", n: 50 }], haze: { amount: 0.3, near: 14, far: 30, color: 0x18242c }, grade: { sat: 1.12, contrast: 1.12, shadow: 0x081018, light: 0xf4fbff },
   },
@@ -471,6 +470,10 @@ const staff_corridor = {
     { p: "csLostSegment", at: [6.4, 18.4], y: 0.37, r: 8 }, { p: "stockPallet", v: { v: 1 }, at: [5, 19.8], y: 0.37, r: 90 }, { p: "goldenDice", s: 0.55, at: [8, 18.2], y: 0.37 }, { p: "linenCart", v: { c: 0xb3463a }, at: [7.6, 20], y: 0.37, r: 12 }, { p: "stockPallet", at: [4.9, 18], y: 0.37 },
     { p: "slot", v: { kind: "neon", stool: false }, at: [22, 19], y: 0.37, r: -14 }, { p: "slot", v: { kind: "reef", stool: false }, at: [23.1, 19.3], y: 0.37, r: 9 }, { p: "guardianLion", v: { h: 0.3 }, at: [24.7, 19], y: 0.37, r: -20 }, { p: "stockPallet", v: { v: 1 }, at: [21.6, 20.4], y: 0.37 },
     beam(6.4, 18.8, 1.8, 0xffd9a8, 0.07), beam(23.4, 19, 1.8, 0xd8e8ff, 0.07),
+    // Above it all, on the wall tops: decking, ventilation, and whatever was put down up there.
+    ...[[1.9, 17, 3.6, 18], [6.4, 22.9, 5, 3.6], [4.8, 6, 7.2, 9.6]].flatMap(([x, z, w, d]) => [x, 30 - x].map((at) => ({ p: "csRoofDeck", v: { w, d }, at: [at, z], y: 3.1 }))),
+    ...[[7.4, 22.6, 0, 8], [22.6, 22.6, 180, 8], [10, 6.2, 90, 9], [20, 6.2, -90, 9], [2.2, 15.6, 90, 9], [27.8, 15.6, -90, 9]].map(([x, z, r, len]) => ({ p: "csRoofDuct", v: { len }, at: [x, z], y: 3.1, r })),
+    { p: "stockPallet", v: { v: 1 }, at: [9.8, 24.6], y: 3.1, r: 14 }, { p: "stockPallet", at: [20.4, 24.8], y: 3.1, r: -12 }, { p: "stockPallet", at: [7, 9.4], y: 3.1, r: 8 }, { p: "stockPallet", v: { v: 1 }, at: [22.8, 9.2], y: 3.1, r: -6 },
     // Strip lights. One of them has been reported.
     { p: "csBatten", at: [15, 7] }, { p: "csBatten", at: [9, 14.6] }, { p: "csBatten", v: { bad: true }, at: [15.4, 14.4] }, { p: "csBatten", at: [22, 14.6] }, { p: "csBatten", at: [15.4, 19] }, { p: "csBatten", at: [15.4, 24] },
     { p: "csLitter", v: { w: 2, d: 5, n: 24, kind: "tickets" }, at: [16, 20] },
@@ -483,7 +486,7 @@ const staff_corridor = {
     { at: [21.7, 15.4], r: 60, pose: "sit", y: 0.12, look: STAFF(0x8fb8b0) }, { at: [23.5, 14.4], r: -110, pose: "sit", y: 0.12, look: STAFF(0x6b1d34, "valet") }, { at: [22.9, 13.75], r: -20, pose: "talk", look: STAFF(0xf4f0ea, "chef") },
     { at: [16.4, 7.2], r: 90, pose: "point", look: STAFF(0xf25c8a, "showgirl") }, { at: [20.2, 13.3], r: 180, look: STAFF(0x2c2434, "concierge") }, { at: [24.1, 13.35], r: 180, pose: "look_up", look: STAFF(0x8fb8b0) },
     { at: [14.3, 9.8], r: 140, pose: "phone", look: { ...STAFF(0x6b1d34, "valet"), carry: "phone" } }, { at: [14.25, 21], r: -90, pose: "point", look: STAFF(0x24406e) }, { at: [14.9, 21.7], r: -110, pose: "talk", look: STAFF(0xf4f0ea, "chef") },
-    { path: [[15.8, 26], [15.8, 17], [15, 9.4], [15.8, 17]], look: STAFF(0x8fb8b0) }, { path: [[10.8, 16.4], [17.6, 16.4]], look: STAFF(0x3a4a5e) }, { path: [[14.4, 26], [14.4, 17.2], [14.2, 11.2]], pose: "tray", look: { outfit: "cocktail", color: 0xb3263e, carry: "tray" } },
+    { path: [[15.8, 26], [15.8, 17], [15, 9.4], [15.8, 17]], look: STAFF(0x8fb8b0) }, { path: [[10.8, 16.4], [17.6, 16.4]], look: STAFF(0x3a4a5e) }, { path: [[14.4, 26], [15.8, 21.6], [15.4, 20], [14.4, 17.2], [14.2, 11.2], [14.4, 17.2], [15.4, 20], [15.8, 21.6]], pose: "tray", look: { outfit: "cocktail", color: 0xb3263e, carry: "tray" } },
   ],
 };
 

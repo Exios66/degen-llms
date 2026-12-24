@@ -11,6 +11,8 @@ const DARK_HAIR = [0x1c1518, 0x2e1d16, 0x3a2a2c];
 const HAIRS = [...DARK_HAIR, 0x5a3520, 0x8a5a30, 0xd8b06a, 0x8c3422, 0x6a4a3a];
 const GREY_HAIR = [0xb9b4b8, 0xe4dfe0, 0x8a868c];
 const COLORS = [0x2f6f86, 0xb5404e, 0x3b4f86, 0xd58a3a, 0x5d8a52, 0x7c4a8a, 0xd9c9a8, 0x2c2c38, 0xc9607e, 0x2f8a7a, 0xe0b84a, 0x8ab4d0];
+/** Swimwear has to read against skin, sand and water, so nothing beige. */
+const SWIMS = [0x0fa8a0, 0xff5f4a, 0x23388f, 0xffc21a, 0xe0308a, 0x1f9a4e, 0x7a3ad0, 0xff8a1a];
 const SUITS = [0x24222e, 0x2a3450, 0x3e4048, 0x4a3a34, 0x2c4240, 0x5a2436, 0x8a8478, 0x1f2a3a];
 const GOWNS = [0x9c1f3a, 0x1f5a6e, 0x4a2468, 0x0f6a4a, 0xc79a3a, 0x24222e, 0xc9607e, 0xd8d0e0];
 const ACCENTS = [0xe2ac4a, 0x2fb6b4, 0xf25c8a, 0xff7a3c, 0x7de8e0, 0xb3263e];
@@ -38,14 +40,18 @@ const DRESSY = new Set(["gown", "cocktail", "bridesmaid", "suit", "tux", "busine
 const SKIRTS = new Set(["gown", "cocktail", "bridesmaid", "sundress", "robe"]);
 const TAILORED = new Set(["suit", "tux"]);
 
-/** Bag items that show on the player. */
-const WORN = {};
+/** What each wearable in the Bag adds to the player (see RPG_ITEMS). */
+const WORN = {
+  pool_wristband: { worn: "wristband", wornColor: 0x2fb6e0 }, wave_wristband: { worn: "wristband", wornColor: 0xff7a3c },
+  staff_lanyard: { worn: "lanyard", wornColor: 0x2f7d44 }, golden_chip: { worn: "badge", wornColor: 0xe2ac4a }, reef_badge: { worn: "badge", wornColor: 0x1b8f9c },
+  mandalay_tote: { carry: "bag", bagColor: 0x1f7a80 },
+};
 
 /** The player's saved appearance (palette ids resolved by the caller). */
 export function lookFromPalette(palette, archetype = "weekend_warrior", equipped = null) {
   const base = {
-    ...(WORN[equipped] ?? {}),
     skin: palette.skinMid, hair: palette.hair, color: palette.body, accent: 0xb3263e, hairstyle: "side", outfit: "tux",
+    ...WORN[equipped],
   };
   if (archetype === "high_roller") return { ...base, hairstyle: "swept", accent: 0xe2ac4a };
   if (archetype === "convention_goer") return { ...base, hairstyle: "short", glasses: "clear", outfit: "suit", accent: 0x2fb6b4 };
@@ -75,7 +81,7 @@ export function randomGuest(seedText, theme = "casino") {
   if (old && !femme && chance(55)) hairstyle = "balding";
   if (old && femme && chance(60)) hairstyle = pick(["bob", "curly", "updo", "pixie"]);
   if (outfit === "jumpsuit") hairstyle = "pomp";
-  const color = outfit === "jumpsuit" ? 0xf2ece0 : theme === "bridal" ? 0xe58aa6 : TAILORED.has(outfit) ? pick(SUITS) : outfit === "gown" ? pick(GOWNS) : outfit === "robe" ? pick([0xf2ede4, 0xe8dcc8, 0xcfe0dc]) : pick(COLORS);
+  const color = outfit === "jumpsuit" ? 0xf2ece0 : theme === "bridal" ? 0xe58aa6 : TAILORED.has(outfit) ? pick(SUITS) : outfit === "gown" ? pick(GOWNS) : outfit === "robe" ? pick([0xf2ede4, 0xe8dcc8, 0xcfe0dc]) : pick(outfit === "swim" ? SWIMS : COLORS);
 
   const size = roll(); const build = size < 0.16 ? 0.85 + roll() * 0.06 : size > 0.8 ? 1.1 + roll() * 0.17 : 0.94 + roll() * 0.14;
   const height = (femme ? 0.9 : 0.94) + roll() * 0.15 - (old ? 0.03 : 0);

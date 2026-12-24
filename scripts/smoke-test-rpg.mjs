@@ -36,6 +36,8 @@ const jsRoot = join(here, "..", "docs", "js");
 const { CAST, castDealer, castForNpc, castForSpeaker } = await import(join(jsRoot, "gfx/cast.js"));
 const { HAIRSTYLES, OUTFITS } = await import(join(jsRoot, "gfx/people.js"));
 const { lookFromPalette, randomGuest } = await import(join(jsRoot, "gfx/looks.js"));
+const { crowdActors, walkCrowd } = await import(join(rpgRoot, "js/world3d/crowd.js"));
+const { Chatter } = await import(join(rpgRoot, "js/systems/Chatter.js"));
 const { ARCHETYPES } = await import(join(rpgRoot, "js/systems/CharacterAppearance.js"));
 const {
   ARCHETYPE_PERKS, HIGH_ROLLER_SALON_CHIP_MIN, applyBuyInBonus, applyFirstSpinBonus, chosenArchetype,
@@ -1044,7 +1046,32 @@ for (const mapId of MAP_IDS) {
   ];
   const drawn = new Set(samples.map((a) => JSON.stringify(lookFromPalette(resolvePalette(a), "local"))));
   check(drawn.size === new Set(samples.map((a) => JSON.stringify(a))).size, "two wardrobe choices look the same on the player");
+  const plain = JSON.stringify(lookFromPalette(resolvePalette(base), "local"));
+  const worn = Object.keys(RPG_ITEMS).filter((id) => RPG_ITEMS[id].wearable).map((id) => JSON.stringify(lookFromPalette(resolvePalette(base), "local", id)));
+  check(new Set([plain, ...worn]).size === worn.length + 1, "a wearable souvenir does not show on the player");
   check(JSON.stringify(randomGuest("a")) === JSON.stringify(randomGuest("a")), "a guest should look the same every visit");
+}
+
+// ── Crowd walks and small talk ────────────────────────────────────────────
+{
+  // A guest walks to the end of a path and back; only a closed path goes from its end to its start.
+  const legs = (guest) => {
+    const [walker] = crowdActors("test", [{ look: {}, ...guest }]);
+    const seen = [];
+    let leg = walker.leg;
+    for (let i = 0; i < 4000 && seen.length < guest.path.length * 3; i += 1) {
+      walkCrowd([walker], 0.1, { x: -50, z: -50 });
+      if (walker.leg !== leg) { seen.push([leg, walker.leg]); leg = walker.leg; }
+    }
+    return seen;
+  };
+  const open = [[2, 2], [6, 2], [6, 6]];
+  check(legs({ path: open }).every(([a, b]) => Math.abs(a - b) === 1), "an open path is cut short from its end to its start");
+  check(legs({ path: open, loop: true }).some(([a, b]) => a === 2 && b === 0), "a loop does not close");
+
+  const chatter = Object.assign(Object.create(Chatter.prototype), { mapId: "test", bags: new Map(), order: new Map(), rand: Math.random, voices: { lines: [..."abcdefgh"] } });
+  const heard = Array.from({ length: 80 }, () => chatter._draw(false));
+  check(heard.every((line, i) => !heard.slice(Math.max(0, i - 3), i).includes(line)), "small talk repeats itself within a few lines");
 }
 
 // ── Casino door chain (feet tile reachability) ────────────────────────────

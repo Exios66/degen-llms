@@ -4,6 +4,12 @@
  */
 const NAME_RANGE = 5.2;
 const DOOR_RANGE = 6.5;
+/** Height of a door's name by the side the door is on: over its frame, or on the low south wall. */
+const LABEL_AT = { n: 2.75, s: 0.5, w: 2.95, e: 2.95 };
+/** Height of the prompt in pixels. */
+const PILL = 36;
+/** Pixels kept between a label and the edge of the picture. */
+const MARGIN = 8;
 
 export class WorldLabels {
   constructor(root) {
@@ -27,6 +33,13 @@ export class WorldLabels {
     this._tap = null;
   }
 
+  /** Keep the names down for `ms` while a new room introduces itself. */
+  hush(ms) {
+    clearTimeout(this._hush);
+    this.root.classList.add("is-hushed");
+    this._hush = setTimeout(() => this.root.classList.remove("is-hushed"), ms);
+  }
+
   tap(x, z, ok) {
     this._tap = { x, z, until: performance.now() + 420 };
     this.reticle.className = `world-reticle world-reticle--${ok ? "ok" : "no"}`;
@@ -45,8 +58,18 @@ export class WorldLabels {
     return el;
   }
 
+  /** Give a label its text; how wide that makes it is measured when it is next placed. */
+  _write(el, text) {
+    if (el.textContent === text) return;
+    el.textContent = text;
+    el._half = null;
+  }
+
   _place(el, at, alpha = 1) {
-    el.style.transform = `translate3d(${at.x.toFixed(1)}px, ${at.y.toFixed(1)}px, 0) translate(-50%, -100%)`;
+    el._half ??= el.offsetWidth / 2;
+    const edge = el._half + MARGIN;
+    const x = edge * 2 < this.width ? Math.min(this.width - edge, Math.max(edge, at.x)) : at.x;
+    el.style.transform = `translate3d(${x.toFixed(1)}px, ${at.y.toFixed(1)}px, 0) translate(-50%, -100%)`;
     el.style.opacity = alpha.toFixed(2);
   }
 
@@ -57,13 +80,15 @@ export class WorldLabels {
     const pz = scene.player.y / scene.tileSize;
     const used = new Set();
     const quiet = !scene.nearbyShown;
+    this.width = view.width ?? view.stage.width;
 
     for (const npc of scene.currentNpcs) {
       const a = scene.actors.get(npc.id);
       if (!a) continue;
       const dist = Math.hypot(a.x - px, a.z - pz);
       const alerting = a.alert > scene._time;
-      const marker = scene.questManager?.markerFor?.(npc.id) ?? null;
+      // The prompt hangs where the marker would.
+      const marker = npc === scene.nearbyNpc && !quiet ? null : scene.questManager?.markerFor?.(npc.id) ?? null;
       const alpha = Math.min(1, (NAME_RANGE - dist) / 1.2);
       if (alpha <= 0 && !alerting && !marker) continue;
       const at = view.project(a.x, a.object ? 1.55 : 1.98 * (a.look?.height ?? 1), a.z);
@@ -73,7 +98,8 @@ export class WorldLabels {
       const key = `${text}|${marker ?? ""}`;
       if (el.dataset.key !== key) {
         el.dataset.key = key;
-        el.textContent = text;
+        this._write(el, text);
+        el._half = null;
         el.classList.toggle("is-alert", alerting);
         el.classList.toggle("is-pit", Boolean(npc.zone));
         el.classList.toggle("is-bare", !text);
@@ -87,13 +113,13 @@ export class WorldLabels {
       const dist = Math.hypot(d.x + 0.5 - px, d.y + 0.5 - pz);
       const guide = d.door.targetMap === scene.guideRoom;
       const alpha = guide ? 1 : Math.min(1, (DOOR_RANGE - dist) / 1.5);
-      if (alpha <= 0 || !d.label) continue;
-      const at = view.project(d.x + 0.5, d.side === "n" ? 2.75 : (d.side === "s" ? 0.5 : 2.4), d.side === "n" ? d.y : d.y + 0.5);
+      if (alpha <= 0 || !d.label || (d.signed && !guide)) continue;
+      const at = view.project(d.x + 0.5, d.signed ? 1.1 : LABEL_AT[d.side] ?? LABEL_AT.w, d.side === "n" ? d.y : d.y + 0.5);
       if (!at) continue;
       const id = `door:${d.door.targetMap}`;
       if (used.has(id)) continue;
       const el = this._label(id, "world-label--door");
-      if (el.textContent !== d.label) el.textContent = d.label;
+      this._write(el, d.label);
       el.classList.toggle("is-route", guide);
       this._place(el, at, alpha);
       used.add(id);
@@ -128,10 +154,31 @@ export class WorldLabels {
       this.prompt.dataset.key = `${pad}${verb}`;
       this.prompt.innerHTML = html;
       this.prompt.lastChild.textContent = verb;
+      this.prompt._half = null;
     }
     this.prompt.hidden = false;
+    this.prompt._half ??= this.prompt.offsetWidth / 2;
+    this._overHeads(scene, at);
     this._place(this.prompt, at);
   }
 
-  destroy() { this.root.remove(); }
+  /** Behind a low table the prompt would hang in front of somebody's face, so lift it over them. */
+  _overHeads(scene, at) {
+    const reach = this.prompt._half + 10;
+    for (let pass = 0; pass < 3; pass += 1) {
+      let clear = true;
+      for (const a of scene.actors.values()) {
+        if (a.object || !a.look || (a.speed && a.id !== "player") || Math.abs(a.x - scene.player.x / scene.tileSize) > 4) continue;
+        const y = (a.y ?? 0) - (a.pose === "sit" ? 0.15 : 0);
+        const crown = scene.view.project(a.x, y + 1.5 * (a.look.height ?? 1), a.z);
+        const chin = scene.view.project(a.x, y + 1.08 * (a.look.height ?? 1), a.z);
+        if (!crown || !chin || Math.abs(crown.x - at.x) > reach || at.y < crown.y + 1 || at.y - PILL > chin.y) continue;
+        at.y = crown.y;
+        clear = false;
+      }
+      if (clear) return;
+    }
+  }
+
+  destroy() { clearTimeout(this._hush); this.root.remove(); }
 }

@@ -23,12 +23,13 @@ import { tierIndex } from "../../../js/rewards-perks.js";
 import { recordDex } from "../systems/Dex.js";
 import { COUNTER_REACH, TALK_REACH, counterBetween, findPath, nearestReachable } from "../systems/Pathfinder.js";
 import { EGG_REGISTRY, discoverEgg, eggForFlag } from "../systems/EasterEggs.js";
-import { dressingFor, interactables } from "../world3d/dressing.js";
+import { dressingFor, interactables, standOff, usableAt } from "../world3d/dressing.js";
 import { castForNpc } from "../../../js/gfx/cast.js";
 import { lookSetting, setLook } from "../../../js/gfx/look.js";
 import { WorldLabels } from "../world3d/WorldLabels.js";
 import { Chatter } from "../systems/Chatter.js";
 import { PhotoMode } from "../systems/PhotoMode.js";
+import { FIRST_CARD_MS } from "../systems/RoomCard.js";
 import { lookFromPalette, randomGuest } from "../../../js/gfx/looks.js";
 
 /** Extra walk speed per MGM Rewards tier, plus the comped cart bonus. */
@@ -39,6 +40,8 @@ const GOLF_CART_TIER_IDX = 3;
 /** Half extents of the player's feet, in logical pixels. */
 const FEET = { w: 8.5, h: 6.5 };
 const USE_REACH = 0.95;
+/** Pixels by which a tap may miss something small and still mean it. */
+const NEAR_MISS = 22;
 const CENTER = TILE_SIZE / 2;
 
 const TABLE_GAMES = new Set(["blackjack", "holdem", "roulette", "craps"]);
@@ -79,6 +82,8 @@ export class OverworldScene {
     this.root = root;
     this.view = view;
     this.canvas = view.canvas;
+    // Arrow keys belong to the walk, not to a screen reader's own cursor.
+    this.canvas.setAttribute("role", "application");
     Object.assign(this, {
       session: data.session, saveAdapter: data.saveAdapter, dialogue: data.dialogue, encounters: data.encounters,
       onHudUpdate: data.onHudUpdate, dialogues: data.dialogues ?? {}, triggers: data.triggers ?? [],
@@ -114,6 +119,7 @@ export class OverworldScene {
 
     this._bindInput();
     this._enterMap();
+    this.view.onTier = () => this._addCrowd();
     this.view.onFrame((dt, t) => this._frame(dt, t));
     this.view.start();
     this._later(1400, () => this._announceDay());
@@ -141,6 +147,7 @@ export class OverworldScene {
     }
     const dressing = dressingFor(mapId);
     this.usables = interactables(mapId);
+    this.canvas.setAttribute("aria-label", `${def.label ?? mapId}. Arrow keys or W A S D to walk, Shift to run, E to talk or use, M for the map, Escape for the menu.`);
 
     const cycle = syncWorldCycle(this.session);
     this.dayPhase = cycle.phase;
@@ -168,7 +175,7 @@ export class OverworldScene {
       return { ...npc, x: pos.x, y: pos.y };
     });
     for (const npc of this.currentNpcs) this._addNpc(npc);
-    this._addCrowd(dressing?.crowd ?? []);
+    this._addCrowd();
     this._refreshNpcGrid();
 
     this.view.load({
@@ -200,6 +207,7 @@ export class OverworldScene {
     const id = this.currentMapId;
     const def = getMapDefinition(id);
     const visited = Object.keys(this.saveAdapter.rpg.mapVisits ?? {}).filter((map) => mapIds().includes(map));
+    if (first) this.labels.hush(FIRST_CARD_MS);
     this.onMapBanner?.({ id, name: def.label ?? id, wing: def.wing, hour: this.dayPhase?.label, first, found: visited.length, total: mapIds().length });
   }
 
@@ -259,8 +267,10 @@ export class OverworldScene {
     });
   }
 
-  _addCrowd(crowd) {
-    for (const actor of crowdActors(this.currentMapId, crowd, this.view.crowd)) this.actors.set(actor.id, actor);
+  /** As many guests as the graphics level has room for; called again when it changes. */
+  _addCrowd() {
+    for (const [id, actor] of this.actors) if (actor.guest) this.actors.delete(id);
+    for (const actor of crowdActors(this.currentMapId, dressingFor(this.currentMapId)?.crowd, this.view.crowd)) this.actors.set(actor.id, actor);
   }
 
   _tickGuests(dt) {
@@ -513,8 +523,22 @@ export class OverworldScene {
         if (d < bestDist) { bestDist = d; best = npc; }
       }
     }
-    if (best) this.walkTo(best.x, best.y);
-    else this.walkTo(Math.floor(hit.x), Math.floor(hit.z));
+    if (best) { this.walkTo(best.x, best.y); return; }
+    // Furniture is tall too, so go by what the finger is on; then by anything small just beside it.
+    const on = this.view.touch?.(px, py) ?? hit;
+    let use = usableAt(this.usables, on.x, on.z, 0.2);
+    if (!use) {
+      bestDist = NEAR_MISS;
+      for (const item of this.usables) {
+        for (const y of [0.15, 0.5, 0.85]) {
+          const at = this.view.project(item.x, item.height * y, item.z);
+          const d = at ? Math.hypot(at.x - px, at.y - py) : Infinity;
+          if (d < bestDist) { bestDist = d; use = item; }
+        }
+      }
+    }
+    if (use) this.walkTo(Math.floor(use.x), Math.floor(use.z), use);
+    else this.walkTo(Math.floor(on.x), Math.floor(on.z), null);
   }
 
   _readMoveVector() {
@@ -538,19 +562,21 @@ export class OverworldScene {
 
   /**
    * Walk to a tapped tile, routing around anything solid. Tapping a guest, a
-   * table or a slot machine walks up to it and uses it.
+   * table or a slot machine walks up to it and uses it. `on` names the thing
+   * when the caller knows it; null means the floor and nothing else.
    * @returns {boolean} whether a route was found
    */
-  walkTo(tileX, tileY) {
+  walkTo(tileX, tileY, on = undefined) {
     const start = this.playerTile();
-    const npc = this._npcAtTile(tileX, tileY);
-    const use = npc ? null : this.usables.find(({ rect }) => tileX + 0.5 > rect[0] && tileX + 0.5 < rect[2] && tileY + 0.5 > rect[1] && tileY + 0.5 < rect[3]);
+    const npc = on ? null : this._npcAtTile(tileX, tileY);
+    const use = npc ? null : on === undefined ? usableAt(this.usables, tileX + 0.5, tileY + 0.5, 0.35) : on;
     const target = npc ? { x: npc.x, y: npc.y } : { x: tileX, y: tileY };
+    const within = npc ? 2 : use ? standOff(use) : 3;
     let grid = this.npcGrid;
-    let goal = nearestReachable(grid, start, target, npc ? 2 : 3);
+    let goal = nearestReachable(grid, start, target, within);
     if (!goal) {
       grid = this.collisionGrid;
-      goal = nearestReachable(grid, start, target, npc ? 2 : 3);
+      goal = nearestReachable(grid, start, target, within);
     }
     if (!goal) {
       this.labels.tap(tileX + 0.5, tileY + 0.5, false);
@@ -1139,9 +1165,11 @@ export class OverworldScene {
     if (this._konami.length > code.length) this._konami.shift();
     if (this._konami.join(",") !== code.join(",")) return;
     this._findEgg("konami_mode");
-    const retro = lookSetting() !== "pixel";
-    setLook(retro ? "pixel" : "modern");
-    this.dialogue.showSystemMessage(retro ? "Retro palette unlocked. The statue winks, one pixel at a time." : "Modern palette restored. The statue looks relieved.");
+    const before = lookSetting();
+    setLook(before === "pixel" ? "modern" : "pixel");
+    const now = lookSetting();
+    if (now === before || !this.view.stage) this.dialogue.showSystemMessage("The statue winks. Nothing else changes, which is how you know it was the statue.");
+    else this.dialogue.showSystemMessage(now === "pixel" ? "Retro palette unlocked. The statue winks, one pixel at a time." : "Modern palette restored. The statue looks relieved.");
     this._konami = [];
   }
 

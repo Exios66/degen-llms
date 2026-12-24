@@ -9,22 +9,19 @@ import {
   MeshBasicMaterial, OutputPass,
 } from "../../vendor/three.bundle.js";
 import { HALO_SCALE, SHARED } from "./kit.js";
-import { lookSetting } from "./look.js";
+import { graphicsSetting, lookSetting, QUALITY_TIERS } from "./look.js";
 import { FloorMirror, NO_MIRROR, ScenePass } from "./post.js";
 
 export { webglAvailable } from "./webgl.js";
 
-const SETTINGS_KEY = "mandalay-graphics";
-export const QUALITY_TIERS = ["low", "medium", "high", "ultra"];
-
 /**
  * `ao` samples of ambient occlusion, `mirror` size of the floor reflection as a
  * share of the picture, `lens` blur radius as a share of its height, `air`
- * share of the drifting dust and petals.
+ * share of the drifting dust and petals, `every` how many frames a shadow lasts.
  */
 const TIERS = {
   low: { ratio: 0.75, shadows: 0, bloom: false, lights: 3, samples: 0, crowd: 0.35, ao: 0, mirror: 0, lens: 0, air: 0.3 },
-  medium: { ratio: 1, shadows: 1024, bloom: true, lights: 5, samples: 0, crowd: 0.7, ao: 7, mirror: 0, lens: 0, air: 0.6 },
+  medium: { ratio: 1, shadows: 1024, every: 2, bloom: true, lights: 5, samples: 0, crowd: 0.7, ao: 7, mirror: 0, lens: 0, air: 0.6 },
   high: { ratio: 1.5, shadows: 2048, bloom: true, lights: 8, samples: 4, crowd: 1, ao: 10, mirror: 0.5, lens: 0.006, air: 1 },
   ultra: { ratio: 2, shadows: 4096, bloom: true, lights: 10, samples: 4, crowd: 1, ao: 16, mirror: 0.75, lens: 0.006, air: 1 },
 };
@@ -32,28 +29,18 @@ const TIERS = {
 /** Rows of pixels in the pixel look. */
 const PIXEL_ROWS = 270;
 
-/** "auto" or a tier name. `?quality=` wins, for tests and captures. */
-export function graphicsSetting() {
-  const fromUrl = new URLSearchParams(window.location.search).get("quality");
-  if (QUALITY_TIERS.includes(fromUrl)) return fromUrl;
-  try {
-    const saved = localStorage.getItem(SETTINGS_KEY);
-    if (QUALITY_TIERS.includes(saved)) return saved;
-  } catch { /* storage blocked */ }
-  return "auto";
-}
-
 export function prefersReducedMotion() {
   return window.matchMedia?.("(prefers-reduced-motion: reduce)").matches
     || document.documentElement.dataset.motion === "reduced";
 }
 
-function detectTier(renderer) {
+/** @param {boolean} walk a whole furnished room, which asks far more of a phone than one table does */
+function detectTier(renderer, walk) {
   const gl = renderer.getContext();
   const info = gl.getExtension("WEBGL_debug_renderer_info");
   const name = String(info ? gl.getParameter(info.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER)).toLowerCase();
   if (/swiftshader|llvmpipe|software|basic render/.test(name)) return "low";
-  if (window.matchMedia?.("(pointer: coarse)").matches) return "medium";
+  if (window.matchMedia?.("(pointer: coarse)").matches) return walk ? "low" : "medium";
   if (/intel|mali|adreno|powervr/.test(name)) return "medium";
   return "high";
 }
@@ -176,17 +163,18 @@ export class Stage {
     this.camera.layers.enable(NO_MIRROR);
     this._frameCallbacks = new Set();
     this._slowFrames = 0;
+    this._shadowAge = 0;
     this._lastTime = performance.now();
     this._elapsed = 0;
 
     const requested = graphicsSetting();
     this.auto = requested === "auto";
-    this.applyTier(this.auto ? detectTier(this.renderer) : requested);
+    this.applyTier(this.auto ? detectTier(this.renderer, options.looks) : requested);
 
     this._onSetting = () => {
       const next = graphicsSetting();
       this.auto = next === "auto";
-      this.applyTier(this.auto ? detectTier(this.renderer) : next);
+      this.applyTier(this.auto ? detectTier(this.renderer, options.looks) : next);
     };
     this._onLook = () => { this.look = lookSetting(); this.applyTier(this.tierName); };
     window.addEventListener("mandalay:graphics", this._onSetting);
@@ -200,6 +188,7 @@ export class Stage {
     this.tierName = name;
     this.tier = TIERS[name];
     this.renderer.shadowMap.enabled = this.tier.shadows > 0;
+    this.renderer.shadowMap.autoUpdate = !this.tier.every;
     this._buildComposer();
     this.resize();
     this.onTier?.(this.tier, name);
@@ -224,6 +213,8 @@ export class Stage {
     }
     this.composer.addPass(new OutputPass());
     this.grade = new ShaderPass(GRADE);
+    // The pass copies what it is given, so hand it the real clock again.
+    if (!prefersReducedMotion()) this.grade.uniforms.uTime = SHARED.uTime;
     this.grade.uniforms.uPixel.value = pixel ? 1 : 0;
     this.composer.addPass(this.grade);
   }
@@ -233,6 +224,7 @@ export class Stage {
     this.scene = scene;
     if (!this.moods.has(mood)) this.moods.set(mood, buildEnvironment(this.renderer, MOODS[mood] ?? MOODS.indoor));
     scene.environment = this.moods.get(mood);
+    this._shadowAge = 0;
   }
 
   resize() {
@@ -293,6 +285,10 @@ export class Stage {
   }
 
   render() {
+    if (this.tier.every) {
+      this.renderer.shadowMap.needsUpdate = !this._shadowAge;
+      this._shadowAge = (this._shadowAge + 1) % this.tier.every;
+    }
     if (this.mirror && this.scene.userData.mirror) this.mirror.render(this.renderer, this.scene, this.camera);
     if (this.composer) this.composer.render();
     else this.renderer.render(this.scene, this.camera);

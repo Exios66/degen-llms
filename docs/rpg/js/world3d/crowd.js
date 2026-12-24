@@ -16,18 +16,29 @@ const CARRIES_IN = {
   point: ["bag", "camera", "towel"], photo: ["bag", "camera"], phone: ["bag", "suitcase", "towel"], drink: ["bag", "towel"], sit: ["drink", "phone", "camera"], clap: ["camera"],
 };
 
+/** Whoever is at work stays when a slow computer thins the crowd: a table needs its dealer. */
+const STAFF = new Set(["dealer", "concierge", "security", "valet", "chef", "housekeeper", "server", "lifeguard", "knight", "showgirl", "bride", "bridesmaid"]);
+const WORK = new Set(["deal", "serve", "guard", "sweep", "tray"]);
+const stays = (g) => g.keep ?? (STAFF.has(g.look?.outfit) || WORK.has(g.pose));
+
+const same = (a, b) => a[0] === b[0] && a[1] === b[1];
+/**
+ * Whether a walk goes from its last point straight to its first. Otherwise it
+ * turns round at each end; a path written there and back already does both.
+ */
+export const closes = ({ path, loop = false }) => loop || (path.length > 2 && same(path[1], path.at(-1)));
+
 /** @param {number} share portion of the crowd this graphics tier can afford */
 export function crowdActors(mapId, crowd = [], share = 1) {
   return crowd.flatMap((g, i) => {
-    // Dealers and staff have a look of their own and always stay.
-    if (share < 1 && !g.look && ((i * 7) % 10) / 10 >= share) return [];
+    if (share < 1 && !stays(g) && ((i * 7) % 10) / 10 >= share) return [];
     const leg = g.path ? (i * 3) % g.path.length : 0;
     const [x, z] = g.path?.[leg] ?? g.at;
     const pose = g.pose ?? "idle";
     return [{
       id: `guest:${i}`, guest: true, look: dress(randomGuest(g.seed ?? `${mapId}:${i}`, g.theme ?? CROWDS[mapId] ?? "casino"), g, pose),
       pose, x, z, y: g.y ?? 0, facing: angleOf(g.r), speed: 0,
-      path: g.path ?? null, leg, pace: g.speed ?? 1.5 + ((i * 13) % 7) / 12, wait: (i % 5) * 0.8,
+      path: g.path ?? null, loop: Boolean(g.path && closes(g)), way: 1, leg, pace: g.speed ?? 1.5 + ((i * 13) % 7) / 12, wait: (i % 5) * 0.8,
     }];
   });
 }
@@ -42,17 +53,19 @@ function dress(stranger, { look = {}, y = 0, path }, pose) {
   return { ...rest, ...(wheels ? { wheelchair: true } : free && fits ? { carry: free } : {}), ...look };
 }
 
-/** Walk guests along their paths, giving `player` (tiles) room to pass. */
+/** Walk guests along their paths, out and back unless the path is a loop, giving `player` (tiles) room to pass. */
 export function walkCrowd(actors, dt, player = null) {
   for (const a of actors) {
     if (!a.path) continue;
     if (a.wait > 0) { a.wait -= dt; a.speed = 0; continue; }
-    const next = a.path[(a.leg + 1) % a.path.length];
+    if (!a.loop && !a.path[a.leg + a.way]) a.way = -a.way;
+    const to = (a.leg + a.way) % a.path.length;
+    const next = a.path[to];
     const dx = next[0] - a.x;
     const dz = next[1] - a.z;
     const dist = Math.hypot(dx, dz);
     if (dist < 0.06) {
-      a.leg = (a.leg + 1) % a.path.length;
+      a.leg = to;
       a.wait = a.leg % 3 === 0 ? 1.6 : 0;
       continue;
     }

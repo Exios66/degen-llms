@@ -6,8 +6,11 @@
  *   theme    see themes.js (`base` plus overrides, floor `patches`)
  *   props    [{ p: "propName", v: variant, at: [x, z], r: degrees, s: scale, y: height,
  *              solid: [w, d], use: {...} }]
- *   crowd    [{ at: [x, z], r, pose, theme, y }] or [{ path: [[x, z], …], theme, speed }]
+ *   crowd    [{ at: [x, z], r, pose, theme, y, look, keep }] or [{ path: [[x, z], …], loop, theme, speed }]
+ *            A path is walked to its end and back; `loop: true` closes it. `keep: true` stays
+ *            when a slow computer thins the crowd.
  *   signs    [{ text, at: [x, y, z], h, style, color, r, tilt, back }]
+ *   signed   [mapId, …] rooms whose door already has its name built over it, so no label floats there
  *   tiles    [{ tile: "CARPET", x, y, w, h }]  floor changes made after the map's own
  *
  * Coordinates are in tiles: tile (4, 7) spans x 4–5, z 7–8 and its centre is
@@ -30,7 +33,15 @@ export function footprint(item) {
   return [x - hw, z - hd, x + hw, z + hd];
 }
 
-/** Tiles a prop blocks: any tile it covers by more than a third. */
+/** The whole tiles a span of floor belongs to: the one it is most on, and any other it covers a good third of. */
+function tilesAcross(from, to) {
+  const tiles = [];
+  for (let i = Math.floor(from); i < Math.ceil(to); i += 1) tiles.push([i, Math.min(i + 1, to) - Math.max(i, from)]);
+  const most = tiles.reduce((a, b) => (b[1] > a[1] + 1e-6 ? b : a));
+  return tiles.filter((tile) => tile === most || (to - from > 1 && tile[1] > 0.34)).map(([i]) => i);
+}
+
+/** Tiles a prop blocks: any it covers by more than a third, or for something too small for that, where it stands. */
 export function solidCells(item) {
   const rect = footprint(item);
   if (!rect) return [];
@@ -43,8 +54,25 @@ export function solidCells(item) {
       if (w * h > 0.34) cells.push([x, y]);
     }
   }
-  return cells;
+  return cells.length ? cells : tilesAcross(z0, z1).flatMap((y) => tilesAcross(x0, x1).map((x) => [x, y]));
 }
+
+/** The thing to use at a point, within `slack` tiles of it: the nearest, and of several there the one centred closest. */
+export function usableAt(usables, x, z, slack = 0) {
+  let found = null;
+  let best = Infinity;
+  for (const item of usables) {
+    const [x0, z0, x1, z1] = item.rect;
+    const away = Math.hypot(Math.max(x0 - x, 0, x - x1), Math.max(z0 - z, 0, z - z1));
+    if (away > slack) continue;
+    const score = away * 100 + Math.hypot(item.x - x, item.z - z);
+    if (score < best) { best = score; found = item; }
+  }
+  return found;
+}
+
+/** How many tiles from the middle of a thing to look for a place to stand: its own half, and a little. */
+export const standOff = ({ rect }) => Math.ceil(Math.max(rect[2] - rect[0], rect[3] - rect[1]) / 2) + 2;
 
 /** Everything in a room the player can use, with its reach rectangle. */
 export function interactables(mapId) {

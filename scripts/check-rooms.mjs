@@ -2,7 +2,9 @@
 /**
  * Every furnished room must still be playable: doors, guests, zones and
  * everything usable can be reached on foot, and every prop, floor and encounter
- * a room names exists. Each needs its title card line and small talk too.
+ * a room names exists. A tap on each usable thing must find it, and guests
+ * who walk about must not walk through furniture or each other. Each room needs
+ * its title card line and small talk too.
  * `node scripts/check-rooms.mjs [mapId…]` limits the rooms.
  */
 import { readFileSync, readdirSync } from "node:fs";
@@ -11,8 +13,10 @@ import { fileURLToPath } from "node:url";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..", "docs");
 const from = (path) => import(join(root, path));
-const { installWorld, buildMapLayersForId, doorsForMap, getMapDefinition, getNpcsForMap, resolveNpcPosition } = await from("rpg/js/systems/MapData.js");
-const { dressingFor, footprint, interactables } = await from("rpg/js/world3d/dressing.js");
+const { installWorld, buildMapLayersForId, doorsForMap, getMapDefinition, getNpcsForMap, resolveNpcPosition, TILE } = await from("rpg/js/systems/MapData.js");
+const { nearestReachable } = await from("rpg/js/systems/Pathfinder.js");
+const { closes } = await from("rpg/js/world3d/crowd.js");
+const { dressingFor, footprint, interactables, standOff, usableAt } = await from("rpg/js/world3d/dressing.js");
 const { ROOMS } = await from("rpg/js/world3d/rooms/index.js");
 const { ROOM_VOICES } = await from("rpg/js/data/room-voices.js");
 const { BASES } = await from("rpg/js/world3d/themes.js");
@@ -46,7 +50,7 @@ for (const id of ids) {
   if (!voices?.flavour) bad("has no line for its title card");
   if (!(voices?.lines.length >= 8)) bad("has fewer than eight overheard lines");
   const def = getMapDefinition(id);
-  const { collision } = buildMapLayersForId(id);
+  const { collision, ground } = buildMapLayersForId(id);
   const open = (x, y) => collision[y]?.[x] === 0;
   const seen = new Set();
   const queue = [[def.spawn.x, def.spawn.y]];
@@ -84,13 +88,17 @@ for (const id of ids) {
     if (!FLOORS[name]) bad(`unknown floor "${name}"`);
   }
   for (const item of room.props ?? []) if (!hasProp(item.p)) bad(`unknown prop "${item.p}"`);
-  for (const use of interactables(id)) {
+  const usables = interactables(id);
+  for (const use of usables) {
     uses += 1;
+    if (usableAt(usables, use.x, use.z) !== use) bad(`a tap on "${use.prompt ?? use.id}" at ${use.x.toFixed(1)},${use.z.toFixed(1)} finds something else`);
+    if (!nearestReachable(collision, def.spawn, { x: Math.floor(use.x), y: Math.floor(use.z) }, standOff(use))) bad(`nobody who taps "${use.prompt ?? use.id}" at ${use.x.toFixed(1)},${use.z.toFixed(1)} can walk up to it`);
     const [x0, z0, x1, z1] = use.rect;
     let ok = false;
     for (const key of seen) {
       const [x, y] = key.split(",").map(Number);
-      const dx = Math.max(x0 - (x + 0.5), 0, x + 0.5 - x1); const dz = Math.max(z0 - (y + 0.5), 0, y + 0.5 - z1);
+      // Feet can stand anywhere in an open tile but its rim.
+      const dx = Math.max(x0 - (x + 0.72), 0, x + 0.28 - x1); const dz = Math.max(z0 - (y + 0.78), 0, y + 0.22 - z1);
       if (Math.hypot(dx, dz) < 0.9) { ok = true; break; }
     }
     if (!ok) bad(`"${use.prompt ?? use.id}" at ${use.x.toFixed(1)},${use.z.toFixed(1)} cannot be reached`);
@@ -99,6 +107,37 @@ for (const id of ids) {
     if (use.dialogue && !dialogues[use.dialogue]) bad(`unknown dialogue "${use.dialogue}"`);
     if (!use.encounter && !use.dialogue && !use.say && !use.npc) bad(`"${use.prompt ?? use.id}" does nothing`);
   }
+  // Whoever walks about goes round the furniture, the walls and the people standing there.
+  const crowd = room.crowd ?? [];
+  const inside = (x, z) => ground[Math.floor(z)]?.[Math.floor(x)] === TILE.WALL ? "a wall" : (room.props ?? []).find((item) => {
+    const r = footprint(item);
+    return r && x > r[0] + 0.05 && x < r[2] - 0.05 && z > r[1] + 0.05 && z < r[3] - 0.05;
+  })?.p;
+  const standing = crowd.filter((g) => !g.path);
+  const staff = getNpcsForMap(id).flatMap((n) => [0, 1, 2, 3].map((phase) => { const at = resolveNpcPosition(n, 720, phase); return [at.x + 0.5, at.y + 0.5]; }));
+  crowd.forEach((g, i) => {
+    if (!g.path) return;
+    const hits = new Set();
+    for (let k = 0; k < g.path.length - (closes(g) ? 0 : 1); k += 1) {
+      const [ax, az] = g.path[k]; const [bx, bz] = g.path[(k + 1) % g.path.length];
+      const n = Math.ceil(Math.hypot(bx - ax, bz - az) / 0.1);
+      for (let j = 0; j <= n; j += 1) {
+        const x = ax + ((bx - ax) * j) / n; const z = az + ((bz - az) * j) / n;
+        const through = inside(x, z) ?? (standing.some(({ at }) => Math.hypot(at[0] - x, at[1] - z) < 0.35) ? "a guest" : staff.some(([sx, sz]) => Math.hypot(sx - x, sz - z) < 0.35) ? "staff" : null);
+        if (through) hits.add(`${through} near ${x.toFixed(1)},${z.toFixed(1)}`.replace(/(\d+)\.\d/g, "$1"));
+      }
+    }
+    if (hits.size) bad(`walking guest ${i} goes through ${[...hits].join("; ")}`);
+  });
+  // Staff keep to clear floor at every hour of the day.
+  for (const npc of getNpcsForMap(id)) for (const phase of [0, 1, 2, 3]) {
+    const at = resolveNpcPosition(npc, 720, phase); const x = at.x + 0.5; const z = at.y + 0.5;
+    if (at.x === npc.x && at.y === npc.y) continue;
+    const thing = inside(x, z);
+    if (thing) bad(`${npc.id} stands in ${thing} at ${at.x},${at.y} in phase ${phase}`);
+    const guest = standing.find((g) => Math.hypot(g.at[0] - x, g.at[1] - z) < 0.7);
+    if (guest) bad(`${npc.id} stands on the guest at ${guest.at} in phase ${phase}`);
+  }
   // Furniture that overlaps other furniture by more than a sliver.
   const solids = (room.props ?? []).filter((i) => i.solid).map((i) => ({ i, r: footprint(i) }));
   for (let a = 0; a < solids.length; a += 1) for (let b = a + 1; b < solids.length; b += 1) {
@@ -106,6 +145,22 @@ for (const id of ids) {
     const w = Math.min(A[2], B[2]) - Math.max(A[0], B[0]); const h = Math.min(A[3], B[3]) - Math.max(A[1], B[1]);
     if (w > 0.3 && h > 0.3) bad(`${solids[a].i.p} at ${solids[a].i.at} overlaps ${solids[b].i.p} at ${solids[b].i.at}`);
   }
+}
+
+if (!only.length) {
+  const { getProp, PropBuilder } = await from("js/gfx/kit.js");
+  // A picture's key names its canvas: two props that share a key would show one drawing on both.
+  const { picture } = PropBuilder.prototype; const owners = new Map();
+  PropBuilder.prototype.picture = function record(w, h, o) { const by = owners.get(o.key) ?? new Map(); owners.set(o.key, by.set(`${o.draw}`, this.name.split(/[?:]/)[0])); return picture.call(this, w, h, o); };
+  const canvas = new Proxy({}, { get: (_, k) => (k === "measureText" ? () => ({ width: 20 }) : k === "getImageData" || k === "createImageData" ? () => ({ data: new Uint8ClampedArray(4) }) : () => ({ addColorStop() {} })), set: () => true });
+  globalThis.document ??= { createElement: () => ({ getContext: () => canvas, width: 8, height: 8 }), documentElement: { dataset: {} } };
+  for (const room of Object.values(ROOMS)) for (const item of room.props ?? []) getProp(item.p, item.v);
+  for (const [key, by] of owners) if (new Set(by.values()).size > 1) problems.push(`picture key "${key}" is drawn by ${[...by.values()].join(" and ")}`);
+  // Walkers on the footbridge turn back only inside the stair towers, which begin at half its length.
+  const { Object3D } = await from("vendor/three.bundle.js");
+  for (const part of getProp("stripBridge", { l: 9.6 }).moving) { const o = new Object3D(); let near = Infinity; let last = null; for (let t = 0; t < 60; t += 1 / 30) { part.tick(o, t, 0, 1 / 30); if (last != null && Math.abs(o.position.z - last) > 1) near = Math.min(near, Math.abs(last)); last = o.position.z; } if (near < 9.6 / 2 + 0.4) problems.push(`a footbridge walker vanishes ${near.toFixed(1)} from the middle`); }
+  // Whoever sits on a float is fixed to the floor, so the float stays under them.
+  for (const [id, room] of Object.entries(ROOMS)) for (const item of (room.props ?? []).filter((i) => i.p === "poolFloat")) for (const g of (room.crowd ?? []).filter((q) => q.at && q.pose === "sit" && Math.hypot(q.at[0] - item.at[0], q.at[1] - item.at[1]) < 0.6)) if (!((item.v?.drift ?? 1) <= 0.06)) problems.push(`${id}: the ${item.v?.kind} at ${item.at} drifts away from the guest at ${g.at}`);
 }
 
 if (problems.length) {

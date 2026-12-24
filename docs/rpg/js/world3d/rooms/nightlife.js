@@ -37,7 +37,7 @@ const betty_bar = {
     ...row({ p: "dinerBooth", v: { c: 0x1f8a90, c2: 0xd8e4dc }, at: [24, 9.2], r: 180, solid: [1.9, 2.6] }, 3, 2.75, 1),
     ...[6.1, 23.9].flatMap((x, k) => [9.2, 11.95, 14.7].map((z, i) => ({ p: "pufferLamp", v: { y: 2.25, r: 0.24, c: [0xffc46a, 0xff8a9a, 0x7af0d8][(i + k) % 3] }, at: [x, z], r: k ? -50 : 50 }))),
     ...[[9.2, "board", 0x2ab0a6], [11.95, "net"], [14.7, "paddles", 0xffc24a]].flatMap(([z, hang, c], i) => [{ p: "bambooWall", v: { hang, c }, at: [5.03, z], r: 90 }, { p: "bambooWall", v: { hang: ["paddles", "board", "net"][i], c: [0x2ab0a6, 0xff6a5a, 0][i] }, at: [24.97, z], r: -90 }]),
-    { p: "bambooWall", v: { w: 3.4 }, at: [5.03, 20.9], r: 90 }, { p: "bannedWall", at: [5.12, 20.9], r: 90, use: { prompt: "Read the wall", speaker: "Betty", area: [5, 19.6, 6.4, 22.2], say: ["Eight frames. Five of them are the same man in progressively worse disguises.", "Kevin's Mum was pardoned. She brought a casserole.", "The last frame is reserved. Your name is already pencilled in."] } },
+    { p: "bambooWall", v: { w: 3.4 }, at: [5.03, 20.9], r: 90 }, { p: "bannedWall", at: [5.12, 20.9], r: 90, use: { prompt: "Read the wall", speaker: "Betty", area: [5, 19.6, 6.4, 22.2], say: ["Eight frames. Three of them are the same man in progressively worse disguises.", "Kevin's Mum was pardoned. She brought a casserole.", "The last frame is reserved. Your name is already pencilled in."] } },
     { p: "pinball", v: { kind: "neon" }, at: [24.2, 18], r: -90, solid: [0.8, 1.4], use: { prompt: "Play pinball", speaker: "Degen Ball", say: ["TILT. You barely touched it. Allegedly.", "High score: 1,337,420, by BTY. Every line of it is BTY."] } },
     { p: "pinball", v: { kind: "reef" }, at: [24.2, 19.2], r: -90, solid: [0.8, 1.4] }, { p: "pinball", v: { kind: "ranch" }, at: [24.2, 20.4], r: -90, solid: [0.8, 1.4] },
     // The volcano
@@ -69,7 +69,7 @@ const betty_bar = {
     // Band and dance floor
     { at: [18.08, 12.4], r: -28, pose: "play", y: 0.27, look: { outfit: "aloha", color: 0xff6a5a } }, { at: [19.95, 13.35], r: -28, pose: "play", y: 0.27, look: { outfit: "aloha", color: 0x1fb0a8 } }, { at: [19.5, 11.82], r: -28, pose: "play", y: 0.3, look: { outfit: "aloha", color: 0xffc24a } },
     { at: [11.6, 12.2], r: 80, pose: "dance", look: { outfit: "aloha" } }, { at: [13, 12.7], r: -70, pose: "dance", look: { outfit: "cocktail", color: 0xff5a8a } }, { at: [14.8, 11.6], r: 120, pose: "dance", theme: "club" }, { at: [12.6, 14.4], r: 150, pose: "dance", theme: "strip" }, { at: [15.4, 13.9], r: 60, pose: "dance", look: { outfit: "gown", color: 0xffc24a } }, { at: [10, 13.8], r: 70, pose: "clap" }, { at: [16.4, 15], r: 160, pose: "drink", theme: "strip" },
-    { at: [23, 18], r: 90, pose: "play", theme: "strip" }, { at: [23, 20.4], r: 90, pose: "play" }, { at: [8.5, 19.85], pose: "sit", y: 0.24 }, { at: [9.7, 19.85], pose: "sit", y: 0.24, theme: "strip" }, { at: [18.9, 22.3], r: 120, pose: "drink", theme: "strip" }, { at: [21.4, 23], r: 180, theme: "strip" }, { at: [20.2, 17.3], theme: "strip", pose: "point" },
+    { at: [23, 19.2], r: 90, pose: "play", theme: "strip" }, { at: [23, 20.4], r: 90, pose: "play" }, { at: [8.5, 19.85], pose: "sit", y: 0.24 }, { at: [9.7, 19.85], pose: "sit", y: 0.24, theme: "strip" }, { at: [18.9, 22.3], r: 120, pose: "drink", theme: "strip" }, { at: [21.4, 23], r: 180, theme: "strip" }, { at: [20.2, 17.3], theme: "strip", pose: "point" },
     { at: [13.4, 22.6], r: 150, pose: "photo", theme: "strip" }, { at: [8.45, 25], r: 80, pose: "sit", y: 0.14 }, { at: [10.75, 25], r: -80, pose: "sit", y: 0.14, theme: "strip" }, { at: [21.75, 25.1], r: -80, pose: "sit", y: 0.14 },
     { path: [[12, 25], [12, 16.4], [8, 15.2], [12, 16.4]] }, { path: [[17.8, 25.6], [17.8, 16.3], [22, 16.2], [17.8, 16.3]], theme: "strip", look: { outfit: "aloha", carry: "tray" } },
   ],
@@ -110,10 +110,10 @@ const skyfall_lounge = {
     // Piano corner and the champagne incident
     { p: "decoRug", v: { w: 5, kind: "orbit", round: true, c: 0x2a1238, c2: 0xd8a24a, c3: 0x0c0a1c }, at: [7.6, 14.6] },
     { p: "babyGrand", at: [7.9, 14.6], solid: [2.2, 1.6], use: { prompt: "Request a song", speaker: "Pianist", say: ["He nods, and plays something eight times more expensive.", "Moon River again. The moon tipped him.", "He only takes requests in C and in cash."] } },
-    { p: "downlight", v: { c: 0xffd2a0, h: 5.5, r: 1.7, a: 0.13 }, at: [7.6, 14.6] },
+    { p: "downlight", v: { c: 0xffd2a0, h: 5.5, r: 1.7, a: 0.13, can: false }, at: [7.6, 14.6] },
     { p: "decoRug", v: { w: 5, kind: "orbit", round: true, c: 0x2a1238, c2: 0xd8a24a, c3: 0x0c0a1c }, at: [23, 14.6] },
-    { p: "champagneTower", at: [23, 14.4], solid: [1.1, 1.1], use: { prompt: "Admire the tower", speaker: "Sy", say: ["The gentleman hid a ring in one of the coupes. He did not note which one.", "Thirty-five glasses. We are drinking our way to the engagement.", "The bottom row holds it all up. There's a lesson there, and it's margin."] } },
-    { p: "downlight", v: { c: 0xffd2a0, h: 5.5, r: 1.7, a: 0.13 }, at: [23, 14.4] },
+    { p: "champagneTower", at: [23, 14.4], solid: [1.1, 1.1], use: { prompt: "Admire the tower", speaker: "Sy", say: ["The gentleman hid a ring in one of the coupes. He did not note which one.", "Fifty-one glasses. We are drinking our way to the engagement.", "The bottom row holds it all up. There's a lesson there, and it's margin."] } },
+    { p: "downlight", v: { c: 0xffd2a0, h: 5.5, r: 1.7, a: 0.13, can: false }, at: [23, 14.4] },
     { p: "cocktailTable", at: [22.4, 17.5], solid: [0.7, 0.7] }, { p: "barCart", at: [25, 12.7], r: -30, solid: [0.9, 0.6], use: { prompt: "Inspect the trolley", speaker: "Bar Cart", say: ["Ice from a glacier, tonic from a tap, garnish from a man called Lou.", "The empty coupes have been checked for rings. Twice."] } },
     ...FIRESIDE(10.2), ...FIRESIDE(20.8),
     { p: "tubChair", v: { c: 0x7a2a5a }, at: [7.75, 22], r: 90, solid: [0.8, 0.8] }, { p: "tubChair", v: { c: 0x7a2a5a }, at: [23.25, 22], r: -90, solid: [0.8, 0.8] },
@@ -163,9 +163,9 @@ const gentlemans_club = {
   props: [
     { p: "decoRug", v: { w: 13.4, d: 8.6, kind: "sun", c: BURGUNDY, c2: 0xd9a24a, c3: 0x22060e }, at: [15, 12.2], r: 180, use: { npc: "club_hostess_viva", prompt: "Take a table", area: [13.6, 13.1, 16.4, 15.2] } },
     { p: "decoRug", v: { w: 5, d: 8.4, kind: "fan", c: 0x0f4a38, c2: 0xd9a24a, c3: 0x0a1c18 }, at: [15, 22.6] },
-    // The Overdrafts, eight-piece, seven paid
-    { p: "ledgerBandstand", at: [15, 5.85], solid: [14, 3.6], use: { prompt: "Request a number", speaker: "The Overdrafts", area: [11, 7.7, 19, 9.2], say: ["We do 'Take Five', 'Take Ten', and by closing, 'Take Everything'.", "Eight players, seven stools. The trumpet stands for something.", "The band is paid in exposure. The exposure is to interest rates."] } },
-    { p: "babyGrand", at: [18.2, 6.1], y: 0.5, s: 0.92, r: 10 }, { p: "drumKit", v: { c: 0x7a1428, riser: false, logo: "VL" }, at: [15.4, 5.2], y: 0.505, s: 0.8 }, { p: "uprightBass", at: [20.7, 6.3], y: 0.5, r: -12 }, { p: "micStand", at: [16.1, 7.1], y: 0.5, s: 0.85 },
+    // The Overdrafts, billed as an eight-piece
+    { p: "ledgerBandstand", at: [15, 5.85], solid: [14, 3.6], use: { prompt: "Request a number", speaker: "The Overdrafts", area: [11, 7.7, 19, 9.2], say: ["We do 'Take Five', 'Take Ten', and by closing, 'Take Everything'.", "Ten players, seven stools. The trumpets stand for something.", "The band is paid in exposure. The exposure is to interest rates."] } },
+    { p: "babyGrand", at: [18.2, 6.1], y: 0.5, s: 0.92, r: 10 }, { p: "drumKit", v: { c: 0x7a1428, riser: false, logo: "VL" }, at: [15.4, 5.2], y: 0.505, s: 0.8 }, { p: "uprightBass", at: [20.95, 6.35], y: 0.5, r: -12 }, { p: "micStand", at: [16.1, 7.1], y: 0.5, s: 0.85 },
     ...[[9.9, 5.02], [11.4, 5.02], [12.9, 5.02]].map(([x, z]) => ({ p: "heldHorn", v: { kind: "trumpet" }, at: [x, z], y: 0.74 })), ...[[10.3, 6.1], [11.8, 6.1], [13.3, 6.1]].map(([x, z]) => ({ p: "heldHorn", at: [x, z], y: 0.62 })),
     // The book
     { p: "giantLedger", at: [15, 11.3], solid: [3.3, 2.3], use: { prompt: "Read the ledger", speaker: "The Ledger", area: [12.4, 9.8, 17.6, 12.9], say: ["Left page: what is owed to the house. It continues onto the floor below.", "Right page: what the house owes. Someone has drawn a small flower.", "Kevin owes one bull, plus interest. The interest is also a bull."] } },
@@ -207,7 +207,7 @@ const gentlemans_club = {
   crowd: [
     // Trumpets, saxes, piano, drums, bass and the voice
     ...[9.9, 11.4, 12.9].map((x) => ({ at: [x, 5.02], pose: "play", y: 0.74, look: { outfit: "tux", color: 0x1c1a24 } })), ...[10.3, 11.8, 13.3].map((x) => ({ at: [x, 6.1], pose: "sit", y: 0.62, look: { outfit: "tux", color: 0x1c1a24 } })),
-    { at: [17, 6.3], r: 100, pose: "sit", y: 0.66, look: { outfit: "tux", color: 0x1c1a24 } }, { at: [15.4, 4.7], pose: "play", y: 0.5, look: { outfit: "tux", color: 0x1c1a24 } }, { at: [20.75, 5.95], r: -12, pose: "play", y: 0.5, look: { outfit: "tux", color: 0x1c1a24, hat: "fedora", hatColor: 0x1c1a24 } }, { at: [16.1, 6.75], pose: "talk", y: 0.5, look: { outfit: "gown", color: 0x1fa06a } },
+    { at: [17, 6.3], r: 100, pose: "sit", y: 0.66, look: { outfit: "tux", color: 0x1c1a24 } }, { at: [15.4, 4.7], pose: "play", y: 0.5, look: { outfit: "tux", color: 0x1c1a24 } }, { at: [20.6, 6.0], r: -12, pose: "play", y: 0.5, look: { outfit: "tux", color: 0x1c1a24, hat: "fedora", hatColor: 0x1c1a24 } }, { at: [16.1, 6.75], pose: "talk", y: 0.5, look: { outfit: "gown", color: 0x1fa06a } },
     { at: [12.9, 9.1], r: 70, pose: "dance", theme: "formal", look: { outfit: "gown", color: 0xd8a24a } }, { at: [13.9, 9.3], r: -110, pose: "dance", look: { outfit: "tux", color: 0x1c1a24 } }, { at: [17.6, 9.2], r: -70, pose: "dance", look: { outfit: "gown", color: 0xb02a40 } }, { at: [16.6, 9], r: 110, pose: "dance", look: { outfit: "suit" } },
     { at: [9, 9.6], r: 90, pose: "sit", y: 0.1, theme: "formal" }, { at: [9.1, 12.95], r: 90, pose: "sit", y: 0.1, theme: "formal" }, { at: [9.4, 11.95], r: 40, pose: "sit", y: 0.1, theme: "formal" }, { at: [21, 9.4], r: -90, pose: "sit", y: 0.1, theme: "formal" }, { at: [20.9, 12.65], r: -90, pose: "sit", y: 0.1, theme: "formal" },
     { at: [5.6, 8.65], r: -90, pose: "sit", y: 0.24, theme: "formal" }, { at: [5.6, 11.35], r: -90, pose: "sit", y: 0.24, theme: "formal" }, { at: [24.4, 9.4], pose: "deal", look: { outfit: "dealer" } },
@@ -234,7 +234,7 @@ const house_of_blues = {
     { p: "ampStack", at: [12.7, 7], y: 0.55 }, { p: "ampStack", at: [17.3, 7], y: 0.55 },
     { p: "guitarRack", at: [20, 7.6], r: -14, y: 0.55 },
     { p: "uprightPiano", at: [10, 7.9], r: 50, y: 0.55 },
-    { p: "micStand", at: [15, 10], y: 0.55 }, { p: "micStand", v: { h: 1.25 }, at: [12.4, 9.8], y: 0.55 }, { p: "micStand", v: { h: 1.25 }, at: [17.8, 9.8], y: 0.55 }, { p: "heldGuitar", at: [17.8, 9.3], y: 0.55 }, { p: "heldHorn", at: [12.4, 9.3], y: 0.55 }, { p: "heldHorn", v: { kind: "trumpet" }, at: [11.4, 9.2], y: 0.55 }, { p: "uprightBass", at: [19, 8.7], y: 0.55, r: -10 },
+    { p: "micStand", at: [15, 10], y: 0.55 }, { p: "micStand", v: { h: 1.25 }, at: [12.4, 9.8], y: 0.55 }, { p: "micStand", v: { h: 1.25 }, at: [17.8, 9.8], y: 0.55 }, { p: "heldGuitar", at: [17.8, 9.3], y: 0.55 }, { p: "heldHorn", at: [12.4, 9.3], y: 0.55 }, { p: "heldHorn", v: { kind: "trumpet" }, at: [11.4, 9.2], y: 0.55 }, { p: "uprightBass", at: [19.2, 8.75], y: 0.55, r: -10 },
     { p: "paTower", at: [7.2, 10], r: 8, solid: [1, 0.9] }, { p: "paTower", at: [22.8, 10], r: -8, solid: [1, 0.9] },
     // Galleries: along both sides, and hung on the tall wall either side of the heart
     { p: "bluesBalcony", at: [4.88, 10.1], r: 90, solid: [7, 1.7] }, { p: "bluesBalcony", at: [25.12, 10.1], r: -90, solid: [7, 1.7] },
@@ -244,12 +244,12 @@ const house_of_blues = {
     { p: "nicheBackbar", v: { w: 7.4, n: 3, c: 0x3a1a10, glow: 0xffb04a, glow2: 0x8a2a1a, neon: 0xffa24a, neon2: 0x5ad0ff }, at: [25.98, 20], r: -90, solid: [7.4, 1.4] },
     { p: "rollBar", v: { w: 7, c: 0x7a3a1a, c2: 0x9a5024, trim: 0xe2ac4a, glow: 0xffa24a }, at: [23.5, 20], r: -90, solid: [7, 0.9], use: { prompt: "Order a drink", encounter: "bar_rhythm" } }, { p: "capMosaic", v: { h: 0.6 }, at: [23.12, 20], r: -90, y: 0.52 },
     ...row({ p: "stool", v: { c: 0x8a1c28 }, at: [22.5, 17.3], r: -90 }, 5, 1.35, 1),
-    { p: "bluesMerch", at: [4.82, 19.2], r: 90, solid: [3.4, 1.6], use: { prompt: "Browse merch", speaker: "Merch Table", say: ["Tour shirt, 40 dollars. The tour was this room and the parking lot.", "The 'I'm With Kevin' shirts are half price. They were full price until the incident.", "One size fits all, if all are named Reggie."] } },
+    { p: "bluesMerch", at: [4.82, 21.1], r: 90, solid: [3.4, 1.6], use: { prompt: "Browse merch", speaker: "Merch Table", say: ["Tour shirt, 40 dollars. The tour was this room and the parking lot.", "The 'I'm With Kevin' shirts are half price. They were full price until the incident.", "One size fits all, if all are named Reggie."] } },
     // The bottle tree, where the aisle opens
     { p: "bottleTree", v: { h: 3 }, at: [15.5, 20], solid: [1.3, 1.3], use: { prompt: "Listen to the tree", speaker: "Bottle Tree", say: ["The bottles catch bad spirits. Betty's bottles do the opposite.", "It hums in E. The band tunes to it. This explains a lot.", "One bottle has a note in it: 'IOU one bull.'"] } },
     { p: "decoRug", v: { w: 4.4, kind: "fan", round: true, c: 0x1c2a5a, c2: 0xe8a84a, c3: 0x5a1424 }, at: [15.5, 20] },
     // Crossroads supper corner and the wall of heat
-    { p: "crossroadsPost", at: [5.1, 22.4], solid: [0.8, 0.8], use: { prompt: "Read the signs", speaker: "The Crossroads", say: ["Deals struck after midnight are final. See host for gumbo.", "Left for Highway 49, right for dessert.", "The devil validates parking."] } },
+    { p: "crossroadsPost", at: [5.4, 23.4], solid: [0.8, 0.8], use: { prompt: "Read the signs", speaker: "The Crossroads", say: ["Deals struck after midnight are final. See host for gumbo.", "Left for Highway 49, right for dessert.", "The devil validates parking."] } },
     { p: "hotSauceShelf", at: [4.02, 25.2], r: 90, solid: [3.4, 0.9], use: { prompt: "Pick a sauce", speaker: "Hot Sauce", say: ["Heat runs left to right: Polite, Chatty, Rude, Legal, Kevin.", "The last bottle is in a locked box. The box is warm.", "House rule: whoever cries first buys the cornbread."] } },
     ...[[7.6, 23.3], [10.7, 23.6], [7.2, 26], [10.2, 26.3]].map((at, i) => ({ p: "supperTable", at, solid: [1.3, 1.2], ...(i === 1 ? { use: { prompt: "Order supper", speaker: "Crossroads", say: ["The jambalaya has a two-drink minimum and a one-napkin maximum.", "Cornbread first. Regrets later. That's the prix fixe."] } } : {}) })),
     { p: "loungeRug", v: { w: 7.4, d: 5.4, c: 0x1f5a58, c2: 0xe8a84a, c3: 0x5a1424 }, at: [8.9, 24.8] },
@@ -258,31 +258,33 @@ const house_of_blues = {
     { p: "loungeRug", v: { w: 5.4, d: 3.4, c: 0x8a2a1c, c2: 0xe8a84a, c3: 0x123c48 }, at: [10.4, 18] }, { p: "loungeRug", v: { w: 4.4, d: 3.2, c: 0x2a3a7a, c2: 0xf0b850, c3: 0x4a1420 }, at: [19.6, 18.2] },
     ...[[9.2, 17.6], [11.8, 18.6], [18.6, 17.6], [20.4, 19.2], [19, 21.8]].flatMap(([x, z], i) => [{ p: "cocktailTable", v: { c: 0x3a1a10 }, at: [x, z], solid: [0.7, 0.7] }, ...[-1, 1].map((k) => ({ p: "stool", v: { c: i % 2 ? 0x1f5a68 : 0xb02430 }, at: [x + k * 0.82, z + k * 0.2], r: k * 80 }))]),
     { p: "roadCase", at: [25.4, 15.1], r: -90, solid: [1.1, 0.7] }, { p: "roadCase", at: [25.4, 15.1], r: -84, y: 0.78 },
-    { p: "rope", v: { n: 3 }, at: [5.4, 14.05] },
+    // The way backstage, in the gap between the gallery and the merch
+    { p: "loungeRug", v: { w: 4.8, d: 1.7, c: 0x1f5a58, c2: 0xe8a84a, c3: 0x5a1424 }, at: [4.7, 15.5] }, { p: "rope", v: { n: 3 }, at: [5.4, 14.05] },
     { p: "loungeRug", v: { w: 5.6, d: 3.4, c: 0x8a2a1c, c2: 0xe8a84a, c3: 0x123c48 }, at: [21.2, 25.6] },
     { p: "sofa", v: { w: 3, c: 0x8a1c28 }, at: [21.2, 24.5], solid: [3, 0.8] }, { p: "cocktailTable", v: { c: 0x3a1a10 }, at: [21.2, 25.9], solid: [0.7, 0.7] }, { p: "tubChair", v: { c: 0x1f5a68 }, at: [23.4, 25.9], r: -80, solid: [0.8, 0.8] }, { p: "tubChair", v: { c: 0x1f5a68 }, at: [19, 25.9], r: 80, solid: [0.8, 0.8] },
     { p: "planter", v: { kind: "palm" }, at: [25.2, 27.2], solid: [0.8, 0.8] }, { p: "planter", v: { kind: "fern" }, at: [12.6, 27.1], solid: [0.8, 0.8] }, { p: "planter", v: { kind: "fern" }, at: [17.8, 27.1], solid: [0.8, 0.8] },
     ...[17.6, 24.4].map((z, i) => ({ p: "bluesFestoon", v: { y: 5.7, n: 3 + i }, at: [15, z] })),
     // Every wall painted, most of them twice
     { p: "bluesMural", v: { w: 7, h: 2, scene: "band" }, at: [4.05, 10.1], r: 90, y: 5.1 }, { p: "bluesMural", v: { w: 7, h: 2, scene: "garden" }, at: [25.95, 10.1], r: -90, y: 5.1 },
-    { p: "bluesMural", v: { w: 10, h: 2.4, scene: "river" }, at: [4.05, 21.6], r: 90, y: 4.6 }, { p: "bluesMural", v: { w: 10.6, h: 2.6, scene: "train" }, at: [25.95, 20.4], r: -90, y: 4.7 },
-    { p: "folkPainting", v: { kind: "hand", tone: 1, w: 1.1, h: 1.3 }, at: [4.05, 22.4], r: 90, y: 2.2 }, { p: "folkPainting", v: { kind: "heart", tone: 2 }, at: [25.95, 26.2], r: -90, y: 2.3 }, { p: "folkPainting", v: { kind: "sun", tone: 3, w: 1.2, h: 1.4 }, at: [25.97, 15.1], r: -90, y: 2.5 },
+    { p: "bluesMural", v: { w: 7.6, h: 2.4, scene: "river" }, at: [4.05, 23], r: 90, y: 4.6 }, { p: "bluesMural", v: { w: 10.6, h: 2.6, scene: "train" }, at: [25.95, 20.4], r: -90, y: 4.7 },
+    { p: "folkPainting", v: { kind: "hand", tone: 1, w: 1.1, h: 1.3 }, at: [4.05, 18.2], r: 90, y: 1.9 }, { p: "folkPainting", v: { kind: "heart", tone: 2 }, at: [25.95, 26.2], r: -90, y: 2.3 }, { p: "folkPainting", v: { kind: "sun", tone: 3, w: 1.2, h: 1.4 }, at: [25.97, 15.1], r: -90, y: 2.5 },
     { p: "folkPainting", v: { kind: "sun", tone: 2, w: 1.1, h: 1.3 }, at: [7, 6.03], y: 2.5 }, { p: "folkPainting", v: { kind: "guitar", tone: 0, w: 1.1, h: 1.3 }, at: [23, 6.03], y: 2.5 },
   ],
   signs: [
-    { text: "Crossroads", at: [4.4, 3.05, 22.6], h: 0.56, style: "neon", color: 0xff8a1a, back: 0x1c0e0a, boost: 1.05, light: false, r: 60 },
+    { text: "Crossroads", at: [4.4, 3.05, 24.2], h: 0.56, style: "neon", color: 0xff8a1a, back: 0x1c0e0a, boost: 1.05, light: false, r: 60 },
     { text: "Rhythm & Riffs", at: [25.1, 3.2, 20], h: 0.62, style: "neon", color: 0x2a9aff, back: 0x1c0e0a, boost: 1.05, light: false, r: -60 },
-    { text: "Merch", at: [4.6, 3.15, 19.2], h: 0.56, style: "neon", color: 0xff3a3a, back: 0x1c0e0a, boost: 1.05, light: false, r: 60 },
+    { text: "Merch", at: [4.6, 3.15, 21.1], h: 0.56, style: "neon", color: 0xff3a3a, back: 0x1c0e0a, boost: 1.05, light: false, r: 60 },
+    { text: "← Stage Door", at: [4.5, 3.05, 17.9], h: 0.46, style: "neon", color: 0x2ae078, back: 0x0a1410, boost: 1.05, light: false, r: 60 },
   ],
   crowd: [
-    { at: [15, 9.55], pose: "talk", y: 0.55, look: { outfit: "gown", color: 0xc8302a } }, { at: [15, 6.9], pose: "play", y: 0.8, theme: "strip" }, { at: [17.8, 9.3], pose: "play", y: 0.55, look: { outfit: "suit", hat: "fedora" } }, { at: [12.4, 9.3], pose: "play", y: 0.55, look: { outfit: "suit", hat: "fedora" } }, { at: [11.4, 9.2], pose: "play", y: 0.55, look: { outfit: "suit", hat: "fedora" } }, { at: [19.05, 8.3], r: -10, pose: "play", y: 0.55, look: { outfit: "suit" } }, { at: [10.7, 8.5], r: 230, pose: "sit", y: 0.67, look: { outfit: "suit", hat: "fedora" } },
+    { at: [15, 9.55], pose: "talk", y: 0.55, look: { outfit: "gown", color: 0xc8302a } }, { at: [15, 6.9], pose: "play", y: 0.8, theme: "strip" }, { at: [17.8, 9.3], pose: "play", y: 0.55, look: { outfit: "suit", hat: "fedora" } }, { at: [12.4, 9.3], pose: "play", y: 0.55, look: { outfit: "suit", hat: "fedora" } }, { at: [11.4, 9.2], pose: "play", y: 0.55, look: { outfit: "suit", hat: "fedora" } }, { at: [18.85, 8.4], r: -10, pose: "play", y: 0.55, look: { outfit: "suit" } }, { at: [10.7, 8.5], r: 230, pose: "sit", y: 0.67, look: { outfit: "suit", hat: "fedora" } },
     // The pit
     ...[[11.4, 11.8, "cheer"], [12.8, 11.7, "photo"], [14, 12.1, "cheer"], [16.6, 11.8, "cheer"], [17.8, 12.2, "dance"], [19, 11.7, "clap"], [20.2, 12.2, "cheer"], [10.6, 13.1, "dance"], [12.2, 13.2, "clap"], [13.4, 13.6, "dance"], [17, 13.4, "cheer"], [18.5, 13.5, "dance"], [19.8, 13.8, "photo"], [11.4, 14.7, "cheer"], [13, 15, "dance"], [17.4, 14.9, "clap"], [18.8, 15.1, "cheer"]].map(([x, z, pose], i) => ({ at: [x, z], r: 180 + ((i * 37) % 30) - 15, pose, theme: ["club", "strip", "casino"][i % 3] })),
     // Upstairs
     ...[[7.6, "cheer"], [8.9, "clap"], [10.2, "drink"], [11.5, "cheer"], [18.6, "cheer"], [19.9, "photo"], [21.2, "cheer"], [22.4, "clap"]].map(([x, pose], i) => ({ at: [x, 6.65], y: 4.25, pose, theme: ["strip", "club", "formal"][i % 3] })),
     ...[[5, 8.4, 90, "cheer"], [5, 11, 90, "clap"], [25, 9.2, -90, "cheer"], [25, 10.9, -90, "drink"]].map(([x, z, r, pose]) => ({ at: [x, z], r, y: 2.12, pose, theme: "formal" })),
     { at: [8.52, 23.3], r: -90, pose: "sit", y: 0.1 }, { at: [6.68, 23.3], r: 90, pose: "sit", y: 0.1, theme: "strip" }, { at: [11.12, 26.3], r: -90, pose: "sit", y: 0.1, theme: "formal" }, { at: [9.28, 26.3], r: 90, pose: "sit", y: 0.1, theme: "strip" }, { at: [5.6, 24.6], r: -90, pose: "point", theme: "strip" },
-    { at: [24.7, 20.4], r: -90, pose: "serve", look: { outfit: "dealer" } }, { at: [22.5, 18.65], r: 90, pose: "sit", y: 0.24, theme: "strip" }, { at: [22.5, 20], r: 90, pose: "sit", y: 0.24, theme: "club" }, { at: [20.6, 24.6], pose: "sit", y: 0.12, theme: "club" }, { at: [23.4, 25.9], r: -80, pose: "phone", y: 0, theme: "club" }, { at: [18.4, 18.5], r: 170, pose: "drink", theme: "strip" },
+    { at: [24.7, 20.4], r: -90, pose: "serve", look: { outfit: "dealer" } }, { at: [22.5, 18.65], r: 90, pose: "sit", y: 0.24, theme: "strip" }, { at: [22.5, 20], r: 90, pose: "sit", y: 0.24, theme: "club" }, { at: [20.6, 24.6], pose: "sit", y: 0.12, theme: "club" }, { at: [23.4, 25.9], r: -80, pose: "sit", y: 0.14, theme: "club", look: { carry: "phone" } }, { at: [18.4, 18.5], r: 170, pose: "drink", theme: "strip" },
     { path: [[13.4, 25.6], [13.4, 16.4], [8, 15.8], [13.4, 16.4]] }, { path: [[17, 24.4], [17.2, 21.8], [17.2, 16.4], [17.2, 21.8]], theme: "strip", look: { outfit: "dealer", carry: "tray" } },
   ],
 };
@@ -306,7 +308,7 @@ const hob_green_room = {
     // Paper on every wall
     ...[9.7, 17, 24.3].map((x, v) => ({ p: "posterWall", v: { v }, at: [x, 8.02] })), ...[[11.6, 1], [18.9, 2]].flatMap(([z, v]) => [{ p: "posterWall", v: { v, h: 4.4 }, at: [6.02, z], r: 90 }, { p: "posterWall", v: { v: 2 - v, h: 4.4 }, at: [27.98, z + 0.4], r: -90 }]),
     // North wall: mirrors, fridge, rider, piano, trophies
-    { p: "vanityMirrors", v: { n: 3 }, at: [9.2, 8.03], solid: [4.5, 1.4], use: { prompt: "Check your look", speaker: "Mirror", say: ["Twenty-six bulbs and not one of them is on your side.", "You practise the face you'll make when you lose. It's already good."] } },
+    { p: "vanityMirrors", v: { n: 3 }, at: [9.2, 8.03], solid: [4.5, 1.4], use: { prompt: "Check your look", speaker: "Mirror", say: ["Forty-eight bulbs and not one of them is on your side.", "You practise the face you'll make when you lose. It's already good."] } },
     { p: "miniFridge", at: [12.4, 8.5], solid: [0.8, 0.8], use: { prompt: "Raid the fridge", speaker: "Mini Fridge", say: ["Six waters, one oat milk, a set list from 1998.", "The label says BAND ONLY. You have been in a band emotionally."] } },
     { p: "riderBoard", at: [14.7, 8.05], y: 1.95, s: 1.3, use: { prompt: "Read the rider", speaker: "The Rider", area: [13.6, 8, 15.8, 8.6], say: ["Item 4: no brown ones. Underlined three times, in three handwritings.", "Item 6: nobody named Kevin. There is a story. Nobody will tell it.", "Item 9, in different ink: one llama. Non-negotiable. It worked."] } },
     { p: "backstageTV", at: [17.8, 8.6], solid: [1, 0.8], use: { prompt: "Watch the feed", speaker: "The Telly", say: ["The stage next door, two seconds late. The drummer is three.", "Channel 4 is Betty's volcano. People have paid for worse."] } },
@@ -346,11 +348,11 @@ const hob_green_room = {
   ],
   signs: [{ text: "The Green Room", at: [14.7, 3.36, 8.14], h: 0.8, style: "neon", color: 0x2ae078, back: 0x0a1410, boost: 1.05, light: false }],
   crowd: [
-    { at: [14, 12.2], pose: "sleep", y: 0.14, theme: "strip" }, { at: [16, 12.2], pose: "phone", y: 0, theme: "club" }, { at: [12.3, 13.8], r: 70, pose: "sit", y: 0.14, theme: "club" }, { at: [9.9, 9.1], r: 180, pose: "sit", y: 0.12, theme: "club" }, { at: [8.4, 9.1], r: 180, pose: "sit", y: 0.12, theme: "strip" },
+    { at: [14, 12.2], pose: "sleep", y: 0.14, theme: "strip" }, { at: [16, 12.2], pose: "sit", y: 0.14, theme: "club", look: { carry: "phone" } }, { at: [12.3, 13.8], r: 70, pose: "sit", y: 0.14, theme: "club" }, { at: [9.9, 9.1], r: 180, pose: "sit", y: 0.12, theme: "club" }, { at: [8.4, 9.1], r: 180, pose: "sit", y: 0.12, theme: "strip" },
     { at: [20.6, 9.45], r: 180, pose: "sit", y: 0.12, theme: "formal" }, { at: [17.4, 20.3], r: 180, theme: "strip", pose: "point" }, { at: [15, 18.6], r: 90, pose: "drink", theme: "strip" }, { at: [21.9, 12.7], r: 135, pose: "photo", theme: "strip" }, { at: [22.4, 13.4], r: 160, pose: "clap", theme: "strip" },
     { at: [25, 20], r: -12, pose: "play", look: { outfit: "suit", color: 0x8a7a52, hat: "fedora", beard: "moustache", glasses: "clear", hairstyle: "short" } }, { at: [8.35, 17.45], r: 25, pose: "play", theme: "strip" }, { at: [10.9, 19.2], pose: "talk", look: { outfit: "biker" } },
-    { at: [9.3, 25.5], r: 90, pose: "sit", y: 0.36, look: { outfit: "hoodie", color: 0x2a2a34 } }, { at: [22.6, 25.7], r: -20, pose: "sleep", y: 0.32, look: { outfit: "hoodie", color: 0x3a4a3a } }, { at: [24.6, 23.6], r: 110, pose: "sweep", look: { outfit: "hoodie", color: 0x2a2a34, hat: "cap" } }, { at: [15.2, 23.2], r: 60, pose: "phone", look: { outfit: "security" } }, ...[[17.4, 25.1, 80, 0x4a2a5a], [19.8, 24.4, -80, 0x2a2a34], [18.8, 26, 180, 0x5a2a2a]].map(([x, z, r, color]) => ({ at: [x, z], r, pose: "sit", y: 0.14, look: { outfit: "hoodie", color } })),
-    { path: [[25.6, 15], [20, 15.6], [19.4, 10.2], [20, 15.6]], theme: "strip" }, { path: [[10.4, 23.2], [22.6, 23.2], [22.4, 16.6], [22.6, 23.2]], look: { outfit: "hoodie", color: 0x2a2a34, hat: "cap", carry: "suitcase" } },
+    { at: [9.3, 25.5], r: 90, pose: "sit", y: 0.36, look: { outfit: "hoodie", color: 0x2a2a34 } }, { at: [22.6, 25.7], r: -20, pose: "sleep", y: 0.32, look: { outfit: "hoodie", color: 0x3a4a3a } }, { at: [24.6, 23.6], r: 110, pose: "sweep", look: { outfit: "hoodie", color: 0x2a2a34, hat: "cap" } }, { at: [15.2, 24.3], r: 60, pose: "phone", look: { outfit: "security" } }, ...[[17.4, 25.1, 80, 0x4a2a5a], [19.8, 24.4, -80, 0x2a2a34], [18.8, 26, 180, 0x5a2a2a]].map(([x, z, r, color]) => ({ at: [x, z], r, pose: "sit", y: 0.14, look: { outfit: "hoodie", color } })),
+    { path: [[25.6, 15], [18.6, 15.6], [18.6, 10.2], [18.6, 15.6]], theme: "strip" }, { path: [[10.4, 23.2], [22.6, 23.2], [22.4, 16.6], [22.6, 23.2]], look: { outfit: "hoodie", color: 0x2a2a34, hat: "cap", carry: "suitcase" } },
   ],
 };
 

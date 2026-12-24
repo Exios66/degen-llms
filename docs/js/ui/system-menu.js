@@ -1,6 +1,6 @@
 /** Options, achievements, controls and credits, opened from any screen. */
 import { achievementList } from "../achievements.js";
-import { LOOKS, lookSetting, setLook } from "../gfx/look.js";
+import { graphicsSetting, LOOKS, lookSetting, setGraphics, setLook } from "../gfx/look.js";
 import { getSetting, reducedMotion, setSetting, touchOnly } from "../settings.js";
 import { sfx } from "../sound.js";
 import { openModal } from "./dialogs.js";
@@ -47,13 +47,6 @@ function motionRow() {
 }
 
 function optionsPanel() {
-  let graphics = "auto";
-  try { graphics = localStorage.getItem("mandalay-graphics") ?? "auto"; } catch { /* storage blocked */ }
-  const setGraphics = (value) => {
-    // Same key and event as gfx/stage.js, without loading the 3D engine for a menu.
-    try { if (value === "auto") localStorage.removeItem("mandalay-graphics"); else localStorage.setItem("mandalay-graphics", value); } catch { /* storage blocked */ }
-    window.dispatchEvent(new CustomEvent("mandalay:graphics", { detail: value }));
-  };
   const nodes = [
     el("h3", { textContent: "Sound" }),
     row("Mute everything", toggle(getSetting("muted"), (v) => setSetting("muted", v))),
@@ -62,7 +55,7 @@ function optionsPanel() {
     row("Effects", slider("sfx")),
     row("Room ambience", slider("ambience")),
     el("h3", { textContent: "Picture" }),
-    row("Graphics quality", select(GRAPHICS, graphics, setGraphics), "Automatic picks a level for your device."),
+    row("Graphics quality", select(GRAPHICS, graphicsSetting(), setGraphics), "Automatic picks a level for your device."),
     row("Resort walk style", select(LOOKS, lookSetting(), setLook), "Pixel art gives the walk big pixels and a small palette."),
     motionRow(),
     row("Larger text", toggle(getSetting("text") === "large", (v) => setSetting("text", v ? "large" : "normal"))),

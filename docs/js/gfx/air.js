@@ -6,6 +6,7 @@
 import {
   AdditiveBlending, BufferAttribute, BufferGeometry, Color, NormalBlending, Points, ShaderMaterial, Vector3,
 } from "../../vendor/three.bundle.js";
+import { prefersReducedMotion } from "./stage.js";
 import { HALO_SCALE, SHARED, seeded } from "./kit.js";
 
 /**
@@ -49,7 +50,8 @@ export function airCloud(spec, share = 1) {
   geo.setAttribute("color", new BufferAttribute(color, 3));
   const mat = new ShaderMaterial({
     uniforms: {
-      uTime: SHARED.uTime, uScale: HALO_SCALE, uWindows: SHARED.uWindows, uAt: { value: new Vector3() },
+      // With reduced motion the motes hang where they are.
+      uTime: prefersReducedMotion() ? { value: 20 } : SHARED.uTime, uScale: HALO_SCALE, uWindows: SHARED.uWindows, uAt: { value: new Vector3() },
       uMove: { value: new Vector3(kind.fall, kind.drift, kind.top) }, uSize: { value: kind.size },
       uLook: { value: new Vector3(kind.twinkle ?? 0, kind.spin ?? 0, kind.ring ?? 0) }, uAlpha: { value: kind.alpha }, uNight: { value: kind.night ? 1 : 0 },
     },

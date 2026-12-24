@@ -16,7 +16,7 @@ const ROAD_PATCHES = [
   { floor: "asphalt", x: 13, y: 12, w: 4, h: 6 }, { floor: "deckStone", x: 2, y: 14, w: 11, h: 2 }, { floor: "deckStone", x: 17, y: 14, w: 11, h: 2 },
 ];
 
-/** Both carriageways: paint, kerbs, traffic and the lanes nobody may walk along. */
+/** Both carriageways: paint, kerbs, traffic and the lanes nobody may walk along. A vehicle is [kind, colour, advert]. */
 function boulevard(west, east) {
   const lane = [11, 1.9];
   return [
@@ -47,7 +47,7 @@ const strip_sidewalk = {
   theme: { ...BOULEVARD, patches: [...ROAD_PATCHES, { floor: "spaStone", x: 2, y: 8, w: 26, h: 3 }] },
   tiles: [{ tile: "WATER", x: 6, y: 4, w: 5, h: 3 }, { tile: "WATER", x: 19, y: 4, w: 5, h: 3 }],
   props: [
-    ...boulevard([["taxi", 0xf2b51d], ["sport", 0x2f5ea8], ["bus"], ["suv", 0x20222c], ["cabrio", 0xf25c8a], ["sedan", 0xd8d4d0]], [["sport", 0xc8281e], ["taxi", 0xf2b51d], ["poster"], ["sedan", 0x2f8a7a], ["limo", 0x15131c], ["coupe", 0xf4efe4]]),
+    ...boulevard([["taxi", 0xf2b51d], ["sport", 0x2f5ea8], ["bus", 0x1f4f9a, "THE BUFFET CLOSES WHEN YOU DO"], ["suv", 0x20222c], ["cabrio", 0xf25c8a], ["sedan", 0xd8d4d0]], [["sport", 0xc8281e], ["taxi", 0xf2b51d], ["poster", null, "slots"], ["sedan", 0x2f8a7a], ["limo", 0x15131c], ["coupe", 0xf4efe4]]),
     ...night(1, [[11.2, 15.4], [24.6, 18.4], [6.4, 11.3]]),
     // Resort front.
     { p: "stripSkyline", at: [15, -20] },
@@ -55,7 +55,7 @@ const strip_sidewalk = {
     { p: "stripBoard", at: [30.6, 6.6], r: -30, s: 1.05 },
     { p: "stripBridge", v: { l: 9.6 }, at: [30.6, 15] },
     ...[[11, 1.2], [19, 1.2], [3.2, 9.4], [26.8, 7.6]].map(([x, z], i) => ({ p: "stripFlag", v: i % 2 ? { c: 0x123a4a } : {}, at: [x, z] })),
-    { p: "stripRelic", v: { kind: "arrow" }, at: [3.2, 19.4], r: 14, solid: [1.7, 0.9], use: { prompt: "Admire the arrow", say: ["Neon from a motel that charged by the hour and apologised by the minute.", "It still points at the valet. The valet still denies everything."] } },
+    { p: "stripRelic", v: { kind: "arrow" }, at: [3.2, 19.4], r: 14, solid: [1.7, 0.9], use: { prompt: "Admire the arrow", say: ["Neon from a motel with forty rooms and one working ice machine.", "It still points at the valet. The valet still denies everything."] } },
     { p: "stripRelic", v: { kind: "shoe" }, at: [25.9, 14.7], solid: [1.7, 0.8], use: { prompt: "Admire the shoe", say: ["Eight feet of pink neon heel. Somewhere there is a very tall woman with one bare foot.", "A plaque: “Left at the coat check, 1974. Please claim.”"] } },
     { p: "mandalayTowers", at: [15, -7.5] },
     { p: "monorail", at: [15, -1.6] },
@@ -105,11 +105,11 @@ const strip_sidewalk = {
     ...palms([[-1.5, 11], [-5, 11], [31.5, 11], [35, 11], [-1.5, 19.4], [31.5, 19.4], [35, 19.4], [-5, 19.4]], 4),
   ],
   crowd: [
-    guest("Marguerite", { path: [[4, 7.8], [11.6, 7.8]] }), guest("Leopold", { path: [[26, 7.8], [18.6, 7.8]] }),
+    guest("Marguerite", { path: [[4, 7.8], [11.6, 7.8]] }), guest("Leopold", { path: [[25.4, 7], [19, 7]] }),
     guest("Clementine", { at: [10.8, 23.7], r: -90, pose: "phone" }), guest("Hiroshi", { at: [11.7, 23.8], r: -90, look: { carry: "suitcase" } }), guest("Lucinda", { at: [12.6, 24], r: -80, pose: "drink" }),
     guest("Farouk", { at: [7.3, 19.3], pose: "sit" }), guest("Theodora", { at: [21.7, 15.9], r: 180, pose: "photo" }),
     guest("Imogen", { at: [22.9, 23.6], r: 90, pose: "sit" }), guest("Konstantin", { at: [26.3, 24.6], r: -90, pose: "sit" }), guest("Zelda", { at: [24.6, 20.8], pose: "serve" }),
-    guest("Rosalind", { path: [[4.4, 21.4], [13.5, 21.4], [13.5, 25.4]] }),
+    guest("Rosalind", { path: [[4.4, 21.9], [13.5, 21.9], [13.5, 25.4]] }),
     // The band, the crowd it nearly has, and a very still man on a box.
     guest("Otis", { at: [20.1, 24.2], pose: "play", look: { outfit: "suit", hat: "fedora", hatColor: 0x1a1622, glasses: true } }), guest("Marlowe", { at: [19.1, 24.8], r: 20, pose: "dance", look: { outfit: "aloha" } }),
     guest("Pippa", { at: [19.8, 26.1], r: 176, pose: "clap" }), guest("Anselm", { at: [21, 26], r: 200, pose: "cheer", look: { carry: "drink" } }), guest("Beatrix", { at: [18.2, 25.4], r: 130, pose: "photo" }),
@@ -118,7 +118,7 @@ const strip_sidewalk = {
     guest("Dolores", { at: [18.4, 9.9], r: 10, pose: "wave", look: { outfit: "showgirl", hat: "plume", color: 0xd21a5a } }), guest("Fontaine", { at: [19.5, 9.8], r: -10, pose: "wave", look: { outfit: "showgirl", hat: "plume", color: 0x2fb6b4 } }), guest("Walter", { at: [19, 11.2], r: 180, pose: "photo", look: { outfit: "aloha", hat: "cap" } }),
     // A question by the fountain.
     guest("Romeo", { at: [21, 7.7], r: 90, pose: "play", look: { outfit: "tux" } }), guest("Juliet", { at: [21.9, 7.7], r: -90, pose: "cheer", look: { outfit: "gown", color: 0xf4efe4 } }),
-    guest("Bruno", { at: [12.6, 9.2], r: 120, pose: "guard", look: { outfit: "concierge", hat: "pillbox", carry: "suitcase" } }), guest("Ferdinand", { at: [25.9, 21.4], r: 200, look: { carry: "balloon" } }), guest("Henrietta", { path: [[16.4, 24.8], [16.4, 19.2]], look: { carry: "bag" } }), guest("Cosmo", { path: [[17, 20], [26, 20]], look: { carry: "camera" } }),
+    guest("Bruno", { at: [12.6, 9.2], r: 120, pose: "guard", look: { outfit: "concierge", hat: "pillbox", carry: "suitcase" } }), guest("Ferdinand", { at: [25.9, 21.4], r: 200, look: { carry: "balloon" } }), guest("Henrietta", { path: [[16.4, 24.8], [16.4, 19.2]], look: { carry: "bag" } }), guest("Cosmo", { path: [[19.4, 20], [26, 20]], look: { carry: "camera" } }),
   ],
 };
 
@@ -127,7 +127,7 @@ const strip_luxor = {
   tiles: [{ tile: "WATER", x: 20, y: 4, w: 5, h: 3 }, { tile: "WATER", x: 5, y: 21, w: 5, h: 4 }],
   npcs: { strip_vendor_viv: { x: 21, y: 19, direction: "down" }, photographer_pam: { x: 22, y: 10, direction: "up" } },
   props: [
-    ...boulevard([["cabrio", 0x2fb6b4], ["taxi", 0xf2b51d], ["sport", 0xe07a28], ["poster"], ["sedan", 0x2f7d44], ["limo", 0xf4efe4]], [["suv", 0xd8d4d0], ["bus", 0xb3263e], ["sport", 0x6b3a8c], ["taxi", 0xf2b51d], ["sedan", 0x6b1d34], ["coupe", 0x4ab0d8]]),
+    ...boulevard([["cabrio", 0x2fb6b4], ["taxi", 0xf2b51d], ["sport", 0xe07a28], ["poster", null, "camel"], ["sedan", 0x2f7d44], ["limo", 0xf4efe4]], [["suv", 0xd8d4d0], ["bus", 0xb3263e, "TOMB IT MAY CONCERN"], ["sport", 0x6b3a8c], ["taxi", 0xf2b51d], ["sedan", 0x6b1d34], ["coupe", 0x4ab0d8]]),
     ...night(5, [[11, 15.4], [24.2, 18.4], [19.2, 11.2]]),
     { p: "stripSkyline", at: [15, -24] },
     { p: "luxorPyramid", v: { h: 7.6 }, at: [3.4, -9.6], r: 24 },
@@ -191,7 +191,7 @@ const strip_excalibur = {
   ],
   npcs: { jester_jess: { x: 18, y: 20, direction: "left" } },
   props: [
-    ...boulevard([["sport", 0xf2d23a], ["sedan", 0x7a7f8a], ["taxi", 0xf2b51d], ["bus", 0x6b3a8c], ["coupe", 0xc8281e], ["suv", 0x24443a]], [["taxi", 0xf2b51d], ["suv", 0x2f5ea8], ["cabrio", 0xf2d23a], ["sedan", 0xb3263e], ["poster"], ["sport", 0xf4efe4]]),
+    ...boulevard([["sport", 0xf2d23a], ["sedan", 0x7a7f8a], ["taxi", 0xf2b51d], ["bus", 0x6b3a8c, "JOUST ASKING  ·  TWICE NIGHTLY"], ["coupe", 0xc8281e], ["suv", 0x24443a]], [["taxi", 0xf2b51d], ["suv", 0x2f5ea8], ["cabrio", 0xf2d23a], ["sedan", 0xb3263e], ["poster", null, "knights"], ["sport", 0xf4efe4]]),
     ...night(9, [[19, 15.4], [9.6, 18.4], [24.4, 11.3]]),
     { p: "stripSkyline", at: [15, -26] },
     { p: "stripFireworks", at: [12, -22] },
@@ -244,7 +244,7 @@ const strip_excalibur = {
     guest("Nettie", { path: [[16.8, 18.8], [16.8, 24]], look: { carry: "balloon" } }), guest("Osric", { path: [[19, 7.6], [26, 7.6]], look: { carry: "bag" } }), guest("Mabel", { at: [16.4, 25.7], r: 0, pose: "look_up" }), guest("Rowan", { at: [23, 21], r: 60, pose: "talk", look: { carry: "drink" } }), guest("Bertram", { at: [23.8, 23.2], r: -130, pose: "talk" }),
     guest("Reginald", { at: [10.3, 9.8], r: 180, pose: "phone" }), guest("Desdemona", { at: [9.4, 10.3], r: 170 }), guest("Jamal", { at: [6.4, 21.8], r: 180, pose: "cheer" }), guest("Gwendolyn", { at: [7, 19.4], pose: "serve" }),
     guest("Xiomara", { at: [6, 23.5], r: 90, pose: "sit" }), guest("Celeste", { at: [21, 22.9], pose: "cheer" }), guest("Anita", { at: [21.4, 24.8], r: 180 }), guest("Priscilla", { at: [24, 21.7], r: 90, pose: "sit" }),
-    guest("Penelope", { path: [[18.8, 5], [18.8, 8], [21, 8.4]] }), guest("Ulysses", { path: [[13.5, 20], [13.5, 25.4], [16.8, 25.4]] }), guest("Ignatius", { path: [[9, 22.2], [3.4, 22.6]] }), guest("Esperanza", { at: [12.4, 25.8], r: 0 }),
+    guest("Penelope", { path: [[18.8, 5], [18.8, 8], [21, 8.4]] }), guest("Ulysses", { path: [[13.5, 20], [13.5, 25], [15.7, 25]] }), guest("Ignatius", { path: [[9, 22.2], [3.4, 22.6]] }), guest("Esperanza", { at: [12.4, 25.8], r: 0 }),
   ],
 };
 
@@ -286,12 +286,12 @@ const luxor_atrium = {
     { p: "sarcophagus", at: [22.6, 4.8], solid: [1.2, 0.9], use: { prompt: "Knock twice", say: ["Hollow. Probably.", "Something inside knocks back once. A speaker, surely."] } }, { p: "sarcophagus", at: [24.2, 4.8], solid: [1.2, 0.9] }, { p: "stripAnubis", at: [25.8, 5.2], r: -30, solid: [1, 1] }, { p: "stripMascot", v: { kind: "mummy" }, at: [25.6, 7.8], r: -50, use: { prompt: "Ask the mummy", say: ["“Second sarcophagus on the left. Mind the previous guest.”", "He is on his break. He has been on it since the Middle Kingdom."] } },
     { p: "sofa", v: { w: 3, c: 0xb3463a }, at: [22.8, 9], solid: [3, 0.8], use: { prompt: "Look up", say: ["Thirty floors of doors, all leaning over you. The acoustics are excellent for regret."] } }, { p: "cocktailTable", at: [22.8, 10.4], solid: [0.7, 0.7] },
     { p: "kiosk", v: { c: 0xe2ac4a, title: "INCLINATOR", line: "39 degrees" }, at: [22.6, 13], solid: [0.8, 0.7], use: { prompt: "Ride the inclinator", say: ["It goes up sideways. Your stomach files a complaint at floor nine.", "Room key required. The doors close, politely, in your face."] } },
-    // South: gifts on one side, a fallen king on the other.
-    { p: "souvenirStand", v: { text: "MUMMY'S BOY GIFTS", c: 0x1f4f9a, c2: 0xe8c070 }, at: [23.8, 18.6], solid: [4.1, 2.4], use: { prompt: "Browse the tomb", say: ["Replica ankhs, real prices.", "A snow globe with a pyramid in it. The snow is gold. Of course it is."] } },
+    // South: gifts on one side, a fallen king on the other. The stall stays well below the door, or its awning hides whoever comes in.
+    { p: "souvenirStand", v: { text: "MUMMY'S BOY GIFTS", c: 0x1f4f9a, c2: 0xe8c070 }, at: [23.8, 22.2], solid: [4.1, 2.4], use: { prompt: "Browse the tomb", say: ["Replica ankhs, real prices.", "A snow globe with a pyramid in it. The snow is gold. Of course it is."] } },
     { p: "pharaohCutout", at: [19.2, 22.2], r: -14, solid: [1.5, 0.7], use: { prompt: "Strike a pose", say: ["You look like a king with a parking ticket."] } },
     { p: "stripRuin", at: [7.4, 24.2], r: 6, solid: [3.6, 1.8], use: { prompt: "Read the plaque", say: ["“Look on my works, ye mighty, and tip your dealer.”", "The face is forty feet of history, minus thirty-six."] } },
-    { p: "stripSignpost", v: { lines: ["NO CAMELS PAST", "THIS POINT", "(YOU KNOW WHO)"], c: "#7a2a14" }, at: [12, 23.4], solid: [0.7, 0.7] }, { p: "stripHoofprints", v: { l: 7 }, at: [9.6, 22.3], r: 6 }, { p: "stripHoofprints", v: { l: 5 }, at: [23.2, 24.6], r: 12 },
-    { p: "sofa", v: { w: 2, c: 0xb3463a }, at: [22.4, 23], r: 90, solid: [2, 0.8] }, { p: "cocktailTable", at: [23.8, 23], solid: [0.7, 0.7] }, { p: "sofa", v: { w: 2, c: 0xb3463a }, at: [25.2, 23], r: -90, solid: [2, 0.8] },
+    { p: "stripSignpost", v: { lines: ["NO CAMELS PAST", "THIS POINT", "(YOU KNOW WHO)"], c: "#7a2a14" }, at: [12, 23.4], solid: [0.7, 0.7] }, { p: "stripHoofprints", v: { l: 7 }, at: [9.6, 22.3], r: 6 }, { p: "stripHoofprints", v: { l: 5 }, at: [22.8, 25.4], r: 12 },
+    { p: "sofa", v: { w: 2, c: 0xb3463a }, at: [22.4, 18.3], r: 90, solid: [2, 0.8] }, { p: "cocktailTable", at: [23.8, 18.3], solid: [0.7, 0.7] }, { p: "sofa", v: { w: 2, c: 0xb3463a }, at: [25.2, 18.3], r: -90, solid: [2, 0.8] },
     { p: "plazaRose", v: { title: "HOUSE OF THE SUN", ground: "#0f1430", field: "#1f4f8a", d: 3.6 }, at: [15, 23.6] },
     ...[[25.6, 14.2, 3.4], [4.2, 22.4, 2.4], [25.8, 25.8, 2.2], [4.4, 25.8, 2.2]].flatMap(([x, z, h]) => [{ p: "stripRing", v: { r: 0.8 }, at: [x, z], solid: [1.4, 1.4] }, { p: "stripPalm", v: { h }, at: [x, z] }]),
     ...[[4.2, 15.9, 2.6, 1, 0], [21.8, 6.9, 2.4, 1, 0], [25.9, 9.6, 1.8, 2.4, 9], [4, 23.8, 2, 2.4, 9], [20.6, 24.6, 3, 1.2, 0], [9.6, 21.8, 2.6, 0.8, 0]].map(([x, z, w, d, fall]) => ({ p: "stripDrift", v: { w, d, fall, h: 0.3 }, at: [x, z] })),
@@ -300,13 +300,13 @@ const luxor_atrium = {
   ],
   crowd: [
     guest("Seraphina", { at: [5.9, 9.9], r: 150, theme: "formal", pose: "drink" }), guest("Reginald", { at: [8.7, 9.7], r: 200, theme: "formal", pose: "talk" }), guest("Imelda", { at: [9.9, 8], r: -100, theme: "formal", pose: "drink" }),
-    guest("Penelope", { at: [22.3, 9.1], pose: "sit", theme: "formal" }), guest("Quentin", { at: [23.4, 9.1], pose: "sit" }), guest("Tallulah", { at: [22.5, 23], r: 90, pose: "sit" }), guest("Ignatius", { at: [25.1, 22.8], r: -90, pose: "sit" }),
-    guest("Gwendolyn", { at: [19, 21.5], r: -10, pose: "cheer" }), guest("Monty", { at: [18.3, 23.9], r: 160, pose: "photo", look: { carry: "camera", outfit: "aloha", hat: "sunhat" } }), guest("Clementine", { path: [[4.6, 15.4], [22, 14.6]], look: { carry: "bag" } }), guest("Farouk", { path: [[15.8, 25], [15.8, 17.4]] }), guest("Celeste", { path: [[14.2, 8.6], [14.2, 13]], look: { carry: "suitcase" } }),
-    guest("Theodora", { at: [23.2, 20.5], r: 180 }), guest("Anita", { at: [24.4, 20.6], r: 180, look: { carry: "bag" } }), guest("Ulysses", { at: [4.9, 12.9], r: 40, pose: "sit" }), guest("Yasmin", { at: [6.5, 12.7], pose: "sit", look: { outfit: "robe", color: 0xf2ead8 } }),
+    guest("Penelope", { at: [22.3, 9.1], pose: "sit", theme: "formal" }), guest("Quentin", { at: [23.4, 9.1], pose: "sit" }), guest("Tallulah", { at: [22.5, 18.3], r: 90, pose: "sit" }), guest("Ignatius", { at: [25.1, 18.1], r: -90, pose: "sit" }),
+    guest("Gwendolyn", { at: [19, 21.5], r: -10, pose: "cheer" }), guest("Monty", { at: [18.3, 23.9], r: 160, pose: "photo", look: { carry: "camera", outfit: "aloha", hat: "sunhat" } }), guest("Clementine", { path: [[4.6, 15.4], [15.4, 15.2], [16.2, 14.2], [21.6, 14.4]], look: { carry: "bag" } }), guest("Farouk", { path: [[15.8, 25], [15.8, 17.4]] }), guest("Celeste", { path: [[14.2, 8.6], [14.2, 13]], look: { carry: "suitcase" } }),
+    guest("Theodora", { at: [23.2, 24.1], r: 180 }), guest("Anita", { at: [24.4, 24.2], r: 180, look: { carry: "bag" } }), guest("Ulysses", { at: [4.9, 12.9], r: 40, pose: "sit" }), guest("Yasmin", { at: [6.5, 12.7], pose: "sit", look: { outfit: "robe", color: 0xf2ead8 } }),
     // The guard detail, tourists agape, and a proposal at the end of the gangplank.
     guest("Ramses", { at: [13.6, 5.6], pose: "guard", look: { outfit: "swim", color: 0xd8a23a, skin: 0x9a6440, hat: "pillbox", hatColor: 0xd8a23a } }), guest("Seti", { at: [17.3, 5.6], pose: "guard", look: { outfit: "swim", color: 0xd8a23a, skin: 0x9a6440, hat: "pillbox", hatColor: 0xd8a23a } }),
     guest("Dudley", { at: [17, 14.8], r: -90, pose: "look_up", look: { carry: "camera" } }), guest("Prudence", { at: [17.1, 15.7], r: -100, pose: "look_up" }), guest("Orson", { at: [13.4, 16.1], r: 120, pose: "point" }),
-    guest("Percival", { at: [8.2, 21.9], r: 90, pose: "play", look: { outfit: "tux" } }), guest("Marisol", { at: [9.1, 21.9], r: -90, pose: "cheer", look: { outfit: "gown", color: 0xf4efe4 } }), guest("Bram", { path: [[21.6, 21.6], [16.8, 21.4]], look: { outfit: "valet", carry: "tray" } }), guest("Cass", { at: [22.4, 16.4], r: 90, pose: "phone", look: { carry: "suitcase" } }),
+    guest("Percival", { at: [8.2, 21.9], r: 90, pose: "play", look: { outfit: "tux" } }), guest("Marisol", { at: [9.1, 21.9], r: -90, pose: "cheer", look: { outfit: "gown", color: 0xf4efe4 } }), guest("Bram", { path: [[21.3, 20.7], [16.8, 20.7]], look: { outfit: "valet", carry: "tray" } }), guest("Cass", { at: [22.4, 16.4], r: 90, pose: "phone", look: { carry: "suitcase" } }),
     guest("Nile", { at: [18.4, 7.4], r: 160, pose: "photo" }), guest("Bea", { at: [12.2, 7.3], r: 190, pose: "photo", look: { hat: "cap" } }),
   ],
 };
@@ -375,10 +375,11 @@ const valet_garage = {
   props: [
     // North row: the collection, under a honeycomb of tubes, either side of the valet desk.
     { p: "parkingBays", v: { n: 3, from: 1, row: "A", c: "58,20,96" }, at: [6.2, 4.6] }, { p: "parkingBays", v: { n: 3, from: 4, row: "A", c: "14,64,110" }, at: [23.8, 4.6] },
-    bay("sport", 0xf2c21c, 3.6, 4.6, 0, { use: { prompt: "Admire the wedge", say: ["Bright yellow, forty inches tall, and parked across two feelings.", "The odometer says 212 miles. All of them valet."] } }, { glow: 0xffb43a }), bay("sport", 0x2f6ae0, 6.2, 4.6, 0, {}, { glow: 0x3ad8ff, lamps: true, beams: true }), bay("cabrio", 0xf25c8a, 8.8, 4.6, 0),
+    bay("sport", 0xf2c21c, 3.6, 4.6, 0, { use: { prompt: "Admire the wedge", say: ["Bright yellow, forty inches tall, and parked across two feelings.", "The odometer says 212 miles. All of them valet."] } }, { glow: 0xffb43a }), bay("sport", 0x2f6ae0, 6.2, 4.6, 0, {}, { glow: 0x3ad8ff, lamps: true, beams: true }), bay("cabrio", 0xf25c8a, 8.8, 4.6, 0, {}, { empty: true }),
     bay("suv", 0x1a1c26, 21.2, 4.5, 0), bay("sport", 0xd21a2e, 23.8, 4.6, 0, { use: { prompt: "Listen to the red one", say: ["It is ticking as it cools. It was “just moved”. From Arizona.", "The passenger seat holds one hoof-shaped dent."] } }, { glow: 0xff3aa0, lamps: true, beams: true }), bay("sport", 0x2fa87a, 26.4, 4.6, 0, {}, { glow: 0x5affb0 }),
     { p: "stripExhaust", at: [24.2, 2.6] }, { p: "stripExhaust", at: [7.6, 7.3] },
-    { p: "stripHexes", v: { n: 4 }, at: [6.4, 5], y: 3.7 }, { p: "stripHexes", v: { n: 4 }, at: [23.6, 5], y: 3.7 },
+    // High enough that the painted signs on the wall read underneath.
+    { p: "stripHexes", v: { n: 4 }, at: [6.4, 6], y: 5.2 }, { p: "stripHexes", v: { n: 4 }, at: [23.6, 6], y: 5.2 },
     { p: "stripNeon", at: [15.5, 2.25], y: 3.9 }, { p: "stripLevel", at: [6.2, 2.2], y: 1.2, s: 0.95 }, { p: "stripLevel", v: { text: "ROW A", c: "#3ad8ff", c2: "#ff3aa0" }, at: [23.8, 2.2], y: 1.2, s: 0.95 },
     ...[[6.2, 2.2, 0, 7.6, 0xff3aa0], [23.8, 2.2, 0, 7.6, 0x3ad8ff], [2.2, 14, 90, 22, 0x8a6aff], [27.8, 8, -90, 10, 0x3ad8ff], [27.8, 22.5, -90, 9, 0xff3aa0]].map(([x, z, r, w, c]) => ({ p: "stripLed", v: { w, c }, at: [x, z], r })),
     { p: "valetDesk", at: [15.6, 5.4], solid: [4.4, 2.6], use: { npc: "valet_vic", prompt: "Ask the valet" } },
@@ -400,7 +401,7 @@ const valet_garage = {
     ...[["A", 10.4, 4.2], ["B", 19.6, 4.2], ["C", 10.4, 14.4], ["D", 19.6, 14.4], ["E", 8.8, 18.9], ["F", 21.2, 18.9]].map(([text, x, z]) => ({ p: "garagePillar", v: { text }, at: [x, z], solid: [0.8, 0.8] })),
     ...[[2.6, 18, 0xffb43a], [27.4, 10, 0x9fe0ff], [27.4, 21.4, 0xff9ad8]].map(([x, z, c]) => ({ p: "tubeLight", v: { w: 3, c }, at: [x, z], r: 90, y: 3.2 })),
     { p: "garagePipes", v: { w: 22 }, at: [2.5, 15], r: 90, y: 2.2 },
-    { p: "laneArrow", v: { text: "EXIT" }, at: [21, 15.9], r: 90 }, { p: "laneArrow", v: { text: "ROW F" }, at: [11.4, 16.2], r: -90 }, { p: "laneArrow", v: { text: "SLOW" }, at: [21.1, 22.2] },
+    { p: "laneArrow", v: { text: "EXIT" }, at: [17.9, 17.4], r: 90 }, { p: "laneArrow", v: { text: "ROW F" }, at: [11.4, 16.2], r: -90 }, { p: "laneArrow", v: { text: "SLOW" }, at: [21.1, 22.2] },
     { p: "stripSkids", v: { kind: "ess", w: 9, d: 4 }, at: [20, 10.8], r: 8 }, { p: "stripSkids", v: { kind: "donut", w: 4.6, d: 4.6 }, at: [12.4, 18.1], s: 0.84 },
     // Ramp to the Strip.
     { p: "rampGate", at: [23.4, 13], r: -90, solid: [0.6, 0.6], use: { prompt: "Take a ticket", say: ["Lost ticket pays the daily maximum. So does the found one.", "The arm lifts. The arm always lifts, eventually."] } },
@@ -414,7 +415,9 @@ const valet_garage = {
     { p: "garageClutter", v: { kind: "tyres" }, at: [9.4, 24.8], solid: [1.2, 0.7] }, { p: "garageClutter", v: { kind: "tools" }, at: [8.8, 21], r: 90, solid: [1, 0.5], use: { prompt: "Borrow a wrench", say: ["Put that back. It is load-bearing."] } },
   ],
   crowd: [
-    guest("Xiomara", { at: [11.1, 23.4], r: 90, pose: "sit" }), guest("Konstantin", { at: [16.6, 10.4], r: 180, pose: "phone" }), guest("Marguerite", { path: [[18.6, 19.4], [18.6, 11], [21, 10.4]] }), guest("Octavius", { path: [[21.6, 17.6], [9.6, 17.6]], look: { carry: "suitcase" } }),
+    // Three in the pink convertible, which has not moved since they got in.
+    guest("Peaches", { at: [8.44, 4.3], y: 0.55, pose: "sit", look: { outfit: "cocktail" } }), guest("Duke", { at: [9.16, 4.3], y: 0.55, pose: "sit", look: { outfit: "aloha", hat: "cap" } }), guest("Trixie", { at: [8.8, 3.4], y: 0.5, pose: "cheer", look: { outfit: "aloha" } }),
+    guest("Xiomara", { at: [11.1, 23.4], r: 90, pose: "sit" }), guest("Konstantin", { at: [16.6, 10.4], r: 180, pose: "phone" }), guest("Marguerite", { path: [[18.6, 19.4], [18.6, 11], [21, 10.4]] }), guest("Octavius", { path: [[20.2, 18.2], [9.9, 18.2]], look: { carry: "suitcase" } }),
     guest("Zelda", { at: [17.4, 23], r: 70 }), guest("Jamal", { at: [6.6, 24.6], r: -100, pose: "cheer" }), guest("Esperanza", { path: [[22, 17.4], [22, 23.4]] }),
     guest("Dash", { path: [[11.8, 9.6], [11.8, 19.6]], look: { outfit: "valet", hat: "cap", hatColor: 0xb3263e } }), guest("Flash", { path: [[18.4, 9.8], [26, 7.8]], look: { outfit: "valet", hat: "cap", hatColor: 0xb3263e } }), guest("Milo", { at: [10.1, 12.6], r: -110, pose: "sweep", look: { outfit: "hoodie", carry: "towel" } }), guest("Suds", { at: [9.9, 9.6], r: -100, pose: "wave", look: { outfit: "polo", color: 0xf25c8a, carry: "towel" } }),
     guest("Vivienne", { at: [13.2, 17.5], r: 150, pose: "wave", look: { outfit: "gown", color: 0xd8a23a } }), guest("Bobby", { at: [16.4, 17.5], r: 190, pose: "photo" }), guest("Carla", { at: [17.3, 17.2], r: 200, pose: "point" }), guest("Tycoon", { at: [5, 7.7], r: 170, pose: "point", look: { outfit: "suit", hat: "fedora", carry: "drink" } }), guest("Ruby", { at: [23, 7.8], r: 170, pose: "photo", look: { outfit: "cocktail" } }), guest("Clive", { at: [7.5, 17.8], r: -90, pose: "talk", look: { outfit: "suit" } }), guest("Mona", { at: [7.5, 18.8], r: -80, pose: "phone" }),

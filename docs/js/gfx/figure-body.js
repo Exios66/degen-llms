@@ -407,19 +407,30 @@ export function sculptBody(s, look, f) {
     }
     case "swim": case "lifeguard": {
       const guard = outfit === "lifeguard"; const c = guard ? 0xd2342c : color; const light = mix(c, 0xffffff, 0.6);
+      const vest = !guard && !f.femme && rand.pick % 2 ? mix(accent, 0xffffff, 0.12) : null; const loud = rand.pick % 3; const trunks = (a, y) => (guard ? lin(c) : [Math.abs(Math.sin(a * 6)) > 0.72, Math.abs(Math.sin(y * 62)) > 0.7, Math.sin(a * 7) * Math.sin(y * 70) > 0.35][loud] ? mix(accent, 0xffffff, 0.3) : lin(c));
       chest(s, f, 0.5);
       if (f.femme) {
         layer(s, f, { neck: (a) => 0.94 - 0.07 * bump(a, 0, 0.7) - 0.16 * ease(Math.abs(a), 1.5, 2.6), top: 0.94, bottom: 0.5, lift: 0.006, mat: "satin", folds: 0.2, color: (a, y) => (!guard && Math.abs(Math.sin(y * 34 + 1)) > 0.86 ? light : lin(c)) }); straps(s, f, c, "thin");
         if (!guard && rand.pick % 2) { s.grid(26, 6, (u, w) => { const a = u * Math.PI * 2; const y = lerp(0.6, 0.34 - 0.12 * Math.max(0, Math.sin(a)), w); const p = on(f, a, Math.max(0.5, y), 0.014 + 0.03 * w + 0.006 * Math.sin(a * 9) * w); return [p[0], y, p[2]]; }, { wrap: true, bind: hang, color: (u, w) => mix(accent, 0xffffff, 0.35 * Math.abs(Math.sin(w * 9 + u * 12))) }); s.ball([0.03, 0.02, 0.016], { at: on(f, 1.2, 0.59, 0.03), seg: 7, color: accent }); }
         else legs(s, f, { to: 0.45, color: c, mat: "satin", bare: false });
       } else {
-        layer(s, f, { top: 0.6, bottom: 0.47, lift: 0.009, rows: 4, color: (a, y) => (y > 0.575 ? light : lin(c)) });
-        if (guard) { layer(s, f, { neck: (a) => 0.97 - 0.08 * bump(a, 0, 0.8) - 0.14 * bump(Math.abs(a), 1.57, 0.5), top: 0.97, bottom: 0.58, lift: 0.01, color: 0xf6f1e8 }); }
-        for (const d of [-1, 1]) s.tube([[d * 0.004, 0.585, on(f, 0, 0.585, 0.014)[2]], [d * 0.016, 0.55, on(f, 0, 0.55, 0.022)[2]], [d * 0.012, 0.52, on(f, 0, 0.53, 0.026)[2]]], 0.0036, { seg: 4, steps: 4, color: 0xffffff });
+        // Trunks up to the waist in a loud print; every other bather wears a rash vest, so a head above the water has a collar.
+        layer(s, f, { top: 0.635, bottom: 0.47, lift: 0.012, rows: 6, color: trunks }); layer(s, f, { top: 0.642, bottom: 0.606, lift: 0.016, rows: 2, color: light });
+        if (guard) layer(s, f, { neck: (a) => 0.97 - 0.08 * bump(a, 0, 0.8) - 0.14 * bump(Math.abs(a), 1.57, 0.5), top: 0.97, bottom: 0.58, lift: 0.01, color: 0xf6f1e8 });
+        else if (vest) { layer(s, f, { top: 1.02, bottom: 0.6, lift: 0.008, mat: "satin", folds: 0.4, color: (a, y) => (Math.abs(y - 0.86) < 0.035 ? lin(c) : lin(vest)) }); sleeves(s, f, { to: 0.845, color: c, mat: "satin", loose: 0.004 }); }
+        for (const d of [-1, 1]) s.tube([[d * 0.004, 0.618, on(f, 0, 0.618, 0.02)[2]], [d * 0.016, 0.58, on(f, 0, 0.58, 0.026)[2]], [d * 0.012, 0.545, on(f, 0, 0.55, 0.03)[2]]], 0.0036, { seg: 4, steps: 4, color: 0xffffff });
       }
       if (guard) { pin(s, f, 0.55, 0.87, 0.014, () => { s.box(0.036, 0.012, 0.005, { color: c === 0xd2342c && f.femme ? 0xffffff : c }); s.box(0.012, 0.036, 0.0052, { color: c === 0xd2342c && f.femme ? 0xffffff : c }); }); for (const d of [-1, 1]) strap(s, f, [[d * 2, 1.0], [d * 0.8, 0.98], [d * 0.1, 0.84]], 0.014, 0.0035, { steps: 7, color: 0xffd23a }); s.ball([0.016, 0.014, 0.012], { at: on(f, 0, 0.828, 0.024), seg: 7, color: 0xffd23a, mat: "metal" }); }
-      if (!f.femme) legs(s, f, { to: 0.36, loose: 0.02, color: (u, y) => (Math.abs(y - 0.385) < 0.014 ? light : guard || Math.abs(Math.sin(u * 18.8 + y * 40)) < 0.9 ? lin(c) : mix(c, accent, 0.7)) }); else legs(s, f, {});
-      shoes(s, f, rand.pick % 3 ? "sandal" : "bare", rand.pick % 2 ? c : 0x2a2a34); arms(s, f, { from: 0.985, grip, gripLeft }); break;
+      if (!f.femme) legs(s, f, { to: 0.34, loose: 0.022, color: (u, y) => (Math.abs(y - 0.365) < 0.014 ? light : trunks(u * 6.28, y)) }); else legs(s, f, {});
+      shoes(s, f, rand.pick % 3 ? "sandal" : "bare", rand.pick % 2 ? c : 0x2a2a34); arms(s, f, { from: vest && !guard ? 0.87 : 0.985, grip, gripLeft }); break;
+    }
+    case "boxer": {
+      const trim = mix(accent, 0xffffff, 0.35); chest(s, f, 0.5);
+      if (f.femme) { layer(s, f, { top: 0.95, bottom: 0.76, lift: 0.006, mat: "satin", folds: 0.2, color }); straps(s, f, color, "thin"); }
+      layer(s, f, { top: 0.66, bottom: 0.47, lift: (y) => 0.012 + 0.014 * (1 - ease(y, 0.5, 0.6)), rows: 6, mat: "satin", color: (a, y) => lin(y > 0.605 ? trim : color) });
+      legs(s, f, { to: 0.31, loose: 0.032, flare: 0.012, mat: "satin", color: (u, y, d) => (Math.abs(u - (d > 0 ? 0.25 : 0.75)) < 0.07 || y < 0.33 ? trim : lin(color)) }); shoes(s, f, "boot", 0xf0ece4, { shaft: 0.2, sole: color }); arms(s, f, { from: 0.985, grip: true, gripLeft: true });
+      for (const d of [-1, 1]) s.group({ at: [d * f.sx, 0.56, 0.012], bind: d > 0 ? B.foreL : B.foreR }, () => { s.ball([0.082, 0.098, 0.092], { at: [0, -0.012, 0.012], seg: 14, rows: 9, color, mat: "patent" }); s.ball([0.034, 0.056, 0.04], { at: [-d * 0.062, 0.004, 0.046], seg: 9, rows: 6, color: dim(color, 0.88), mat: "patent" }); s.loft([[0.05, 0.056], [0.058, 0.064], [0.108, 0.058], [0.112, 0.045]].map(([y, r]) => [y, r, r]), { seg: 12, color: trim, mat: "satin" }); });
+      break;
     }
     case "security":
       chest(s, f, 1); jacket(s, f, { color, shirt: 0x22242e, cuffs: null, n: 2, button: 0.71 }); shirtCollar(s, f, 0x22242e); tie(s, f, 0x0e0e14, { low: 0.72 });
@@ -470,10 +481,10 @@ export function sculptBody(s, look, f) {
       belt(s, f, 0.525, 0x2a1810, 0xe8e2d8, 0.013, 0.014); legs(s, f, { color: 0x20242e, mat: "cloth" }); shoes(s, f, "boot", 0x17121a, { shaft: null }); hands(); break;
     }
     case "robe": {
-      const open = (y) => (y > 0.7 ? 0.02 + 0.5 * ((y - 0.7) / 0.3) : 0.02 + (0.7 - y) * 0.25); const light = mix(color, 0xffffff, 0.35);
+      const open = (y) => (y > 0.86 ? 0.02 + 0.3 * ((y - 0.86) / 0.14) : 0.02 + Math.max(0, 0.7 - y) * 0.25); const light = mix(color, 0xffffff, 0.35);
       chest(s, f, 0.72); layer(s, f, { top: 1.0, bottom: 0.67, open, lift: 0.02, color, folds: 1.4 });
       s.grid(30, 8, (u, w) => { const y = lerp(0.675, 0.2, w); const g = open(y); const a = lerp(g, Math.PI * 2 - g, u); const p = on(f, a, Math.max(0.5, y), 0.022 + 0.03 * w + 0.008 * w * Math.sin(a * 8)); return [p[0], y, p[2]]; }, { bind: hang, color: (u, w) => dim(color, 0.95 + 0.12 * w * Math.sin(u * 50) - (w > 0.93 ? 0.12 : 0)) });
-      for (const d of [-1, 1]) strap(s, f, [[d * 2.4, 1.01], [d * 1.2, 1.01], [d * 0.48, 0.96], [d * 0.26, 0.84], [d * 0.05, 0.7]], 0.026, () => [0.027, 0.01], { seg: 6, steps: 12, color: light });
+      for (const d of [-1, 1]) strap(s, f, [[d * 2.4, 1.01], [d * 1.2, 1.01], [d * 0.4, 0.965], [d * 0.16, 0.88], [d * 0.05, 0.7]], 0.026, () => [0.027, 0.01], { seg: 6, steps: 12, color: light });
       belt(s, f, 0.68, accent, null, 0.024, 0.018); for (const d of [-1, 1]) s.tube([[0.04, 0.68, on(f, 0.2, 0.68, 0.045)[2]], [0.04 + d * 0.022, 0.6, on(f, 0.2, 0.6, 0.05)[2]], [0.04 + d * 0.026, 0.5, on(f, 0.2, 0.5, 0.055)[2]]], () => [0.012, 0.006], { seg: 5, steps: 6, color: accent, up: () => [0, 0, 1], bind: hang });
       sleeves(s, f, { to: 0.65, color, loose: 0.02, flare: 0.012, cuff: light }); arms(s, f, { from: 0.68, grip, gripLeft }); legs(s, f, {}); shoes(s, f, "slipper", light); break;
     }
@@ -523,8 +534,16 @@ export function sculptBody(s, look, f) {
     }
     default: chest(s, f, 1); top(s, f, { color }); legs(s, f, { color: dark }); shoes(s, f, "sneaker", 0xf0ece4); arms(s, f, { from: 0.87, grip, gripLeft });
   }
-  if (!["gown", "bride", "showgirl", "swim", "lifeguard", "robe", "cocktail", "bridesmaid"].includes(outfit) && rand.pick % 2) watch(s, f);
+  if (!["gown", "bride", "showgirl", "swim", "lifeguard", "robe", "cocktail", "bridesmaid"].includes(outfit) && rand.pick % 2 && look.worn !== "wristband") watch(s, f);
+  if (look.worn) WORN[look.worn](s, f, look.wornColor ?? accent);
 }
+
+/** Souvenirs that show: `look.worn` names one, `look.wornColor` tints it. */
+const WORN = {
+  lanyard: (s, f, c) => lanyard(s, f, c, 0xfaf6ee),
+  wristband: (s, f, c) => s.loft([[0.612, 0.044], [0.612, 0.052], [0.642, 0.053], [0.642, 0.045]].map(([y, r]) => [y, r * f.limb, r * 1.06 * f.limb, 0.006, f.sx]), { seg: 14, color: (u) => (Math.abs(u - 0.25) < 0.09 ? lin(0xffffff) : lin(c)), mat: "satin", bind: B.foreL }),
+  badge: (s, f, c) => pin(s, f, -0.62, 0.87, 0.034, () => { s.ball([0.032, 0.032, 0.007], { seg: 16, rows: 4, color: 0xf0c060, mat: "metal" }); s.ball([0.024, 0.024, 0.009], { seg: 14, rows: 4, color: c, mat: "satin" }); s.ball([0.009, 0.006, 0.011], { seg: 7, rows: 4, color: 0xffffff, mat: "satin" }); }),
+};
 
 const watch = (s, f) => { s.group({ at: [f.sx + 0.038 * f.limb, 0.626, 0.006], rot: [0, Math.PI / 2, 0], bind: B.foreL }, () => { s.ball([0.017, 0.017, 0.007], { seg: 9, rows: 4, color: 0xf0c060, mat: "metal" }); s.ball([0.012, 0.012, 0.009], { seg: 8, rows: 4, color: 0xf6f2ea, mat: "satin" }); }); };
 /** A straight or A-line skirt on its own. */

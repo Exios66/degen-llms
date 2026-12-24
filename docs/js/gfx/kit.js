@@ -131,9 +131,10 @@ const FACADE_COLOR = `
 /**
  * Lets the camera see the player through anything standing in front of them:
  * fragments nearer the camera than the player, close to the line of sight, are
- * dithered away. Applied to every lit prop and wall material.
+ * dithered away. Applied to every prop, picture, sign and wall material. `hours`
+ * "day" or "night" fades a picture out at the other end of the day.
  */
-function withCutaway(material, { wind = false, surf = false, cut = true, facade = false, rim = 0 } = {}) {
+function withCutaway(material, { wind = false, surf = false, cut = true, facade = false, rim = 0, hours = "" } = {}) {
   material.onBeforeCompile = (shader) => {
     shader.uniforms.uTime = SHARED.uTime;
     shader.uniforms.uFocus = SHARED.uFocus;
@@ -191,6 +192,7 @@ function withCutaway(material, { wind = false, surf = false, cut = true, facade 
           float hole = (1.0 - smoothstep(0.75, 1.45, off)) * inFront;
           if (hole > cutBayer(gl_FragCoord.xy) + 0.02) discard;
         }`);
+    if (hours) shader.fragmentShader = shader.fragmentShader.replace("#include <map_fragment>", `#include <map_fragment>\ndiffuseColor.a *= ${hours === "day" ? "1.0 - uWindows" : "uWindows"};`);
     if (facade) {
       shader.fragmentShader = shader.fragmentShader
         .replace("#include <common>", `#include <common>\n${FACADE_HEAD}`)
@@ -222,7 +224,7 @@ function withCutaway(material, { wind = false, surf = false, cut = true, facade 
   };
   // Three caches programs by onBeforeCompile source, which is the same text for
   // every variant, so the flags have to be part of the key.
-  material.customProgramCacheKey = () => `cutaway:${wind}:${surf}:${cut}:${facade}:${rim}`;
+  material.customProgramCacheKey = () => `cutaway:${wind}:${surf}:${cut}:${facade}:${rim}:${hours}`;
   return material;
 }
 
@@ -315,7 +317,40 @@ export function litMaterial(options, { cut = true } = {}) {
 const textureCache = new Map();
 /** Procedural maps are painted at this fraction of full size on weak hardware. */
 let textureScale = 1;
-export function setTextureScale(scale) { textureScale = scale; }
+/** Everything already on the graphics card is painted again at the new size. */
+export function setTextureScale(scale) {
+  if (scale === textureScale) return;
+  textureScale = scale;
+  for (const tex of textureCache.values()) tex.dispose();
+}
+
+/**
+ * A texture that paints its canvas when the graphics card asks for it and lets
+ * the canvas go once it is sent. Whatever the card has dropped since (see
+ * `keepTextures`) is painted again the next time it is drawn.
+ */
+function paintedTexture(paint) {
+  const tex = new CanvasTexture(null);
+  let canvas = null;
+  Object.defineProperty(tex.source, "data", { configurable: true, get: () => (canvas ??= paint()), set: (value) => { canvas = value; } });
+  tex.onUpdate = () => {
+    if (canvas) { canvas.width = 0; canvas.height = 0; }
+    canvas = null;
+  };
+  return tex;
+}
+
+/** The pictures of the last few rooms stay on the graphics card; older ones make way. */
+const ROOMS_KEPT = 3;
+const roomTextures = [];
+/** Call with a new room once it is built. Returns the textures it shows. */
+export function keepTextures(scene) {
+  const maps = new Set();
+  scene.traverse((o) => { for (const m of [o.material].flat()) if (m?.map) maps.add(m.map); });
+  roomTextures.push(maps);
+  if (roomTextures.length > ROOMS_KEPT) for (const tex of roomTextures.shift()) if (!roomTextures.some((kept) => kept.has(tex))) tex.dispose();
+  return maps;
+}
 export const css = (hex, a = 1) => {
   const r = (hex >> 16) & 255;
   const g = (hex >> 8) & 255;
@@ -331,19 +366,22 @@ export function makeCanvas(w, h = w) {
 }
 
 /**
- * Cached canvas texture. `draw(ctx, w, h)` runs once per key.
+ * Cached canvas texture. `draw(ctx, w, h)` runs when the texture is first shown,
+ * and again if it comes back after a long absence, so it must not keep state.
  * @param {string} key
  */
 export function canvasTexture(key, w, h, draw, { srgb = true, repeat = false, aniso = 8 } = {}) {
   const hit = textureCache.get(key);
   if (hit) return hit;
-  const canvas = makeCanvas(Math.max(8, Math.round(w * textureScale)), Math.max(8, Math.round(h * textureScale)));
-  const ctx = canvas.getContext("2d", { willReadFrequently: repeat });
-  if (!repeat) ctx.scale(canvas.width / w, canvas.height / h);
-  // Tiling surfaces work per pixel, so they get the real canvas size; pictures
-  // draw in their nominal units.
-  draw(ctx, repeat ? canvas.width : w, repeat ? canvas.height : h);
-  const tex = new CanvasTexture(canvas);
+  const tex = paintedTexture(() => {
+    const canvas = makeCanvas(Math.max(8, Math.round(w * textureScale)), Math.max(8, Math.round(h * textureScale)));
+    const ctx = canvas.getContext("2d", { willReadFrequently: repeat });
+    if (!repeat) ctx.scale(canvas.width / w, canvas.height / h);
+    // Tiling surfaces work per pixel, so they get the real canvas size; pictures
+    // draw in their nominal units.
+    draw(ctx, repeat ? canvas.width : w, repeat ? canvas.height : h);
+    return canvas;
+  });
   if (srgb) tex.colorSpace = SRGBColorSpace;
   if (repeat) {
     tex.wrapS = RepeatWrapping;
@@ -659,25 +697,20 @@ export class PropBuilder {
 }
 
 function pictureMaterial(pic) {
-  const id = `pic:${pic.key}:${pic.lit}:${pic.day}:${pic.boost}:${pic.double}`;
+  // The size is part of the name, so one key can serve boards of several shapes.
+  const size = pic.res.join("x");
+  const id = `pic:${pic.key}:${size}:${pic.lit}:${pic.night}:${pic.day}:${pic.boost}:${pic.double}`;
   const hit = materialCache.get(id);
   if (hit) return hit;
-  const map = canvasTexture(`pic:${pic.key}`, pic.res[0], pic.res[1], pic.draw);
+  // A prop may have put a sheet of its own under the plain key first.
+  const map = textureCache.get(`pic:${pic.key}`) ?? canvasTexture(`pic:${pic.key}:${size}`, pic.res[0], pic.res[1], pic.draw);
   const side = pic.double ? DoubleSide : undefined;
   let mat;
   if (pic.lit && !pic.day) {
     mat = litMaterial({ map, roughness: 0.6, transparent: pic.transparent, ...pic.finish, ...(side ? { side } : {}) });
   } else {
-    mat = new MeshBasicMaterial({ map, transparent: pic.transparent, ...(side ? { side } : {}) });
+    mat = withCutaway(new MeshBasicMaterial({ map, transparent: pic.transparent, ...(side ? { side } : {}) }), { hours: pic.day ? "day" : pic.night ? "night" : "" });
     mat.color.setScalar(pic.boost);
-    if (pic.night || pic.day) {
-      mat.onBeforeCompile = (shader) => {
-        shader.uniforms.uWindows = SHARED.uWindows;
-        shader.fragmentShader = shader.fragmentShader.replace("#include <common>", "#include <common>\nuniform float uWindows;")
-          .replace("#include <map_fragment>", `#include <map_fragment>\ndiffuseColor.a *= ${pic.day ? "1.0 - uWindows" : "uWindows"};`);
-      };
-      mat.customProgramCacheKey = () => (pic.day ? "picture:day" : "picture:night");
-    }
   }
   if (pic.transparent) mat.depthWrite = false;
   materialCache.set(id, mat);
@@ -828,7 +861,8 @@ export function haloCloud(halos) {
         vA = data.y * f * uGlow;
         vec4 mv = modelViewMatrix * vec4(position, 1.0);
         gl_Position = projectionMatrix * mv;
-        gl_PointSize = min(data.x * uScale * projectionMatrix[1][1] / max(0.1, -mv.z), 512.0);
+        // A glow on a moving part grows and shrinks with the part.
+        gl_PointSize = min(data.x * length(modelMatrix[0].xyz) * uScale * projectionMatrix[1][1] / max(0.1, -mv.z), 512.0);
       }`,
     fragmentShader: `varying vec3 vC; varying float vA;
       void main() {
@@ -852,7 +886,7 @@ export const HALO_SCALE = { value: 450 };
  * Lettering as a glowing panel.
  * style: "neon" (script tube), "caps" (engraved serif), "marquee" (bulb frame).
  */
-export function signCanvas(text, { style = "caps", color = PAL.goldLight, back = null, width = 1024 } = {}) {
+function signCanvas(text, { style = "caps", color = PAL.goldLight, back = null, width = 1024 } = {}) {
   const font = style === "neon" ? FONT_SCRIPT : (style === "ui" ? `700 1px ${FONT_UI}`.replace("700 1px ", "") : FONT_DISPLAY);
   const measure = makeCanvas(8).getContext("2d");
   const size = 150;
@@ -864,69 +898,73 @@ export function signCanvas(text, { style = "caps", color = PAL.goldLight, back =
   const pad = style === "marquee" ? 90 : 70;
   const w = Math.ceil(textW + pad * 2);
   const h = Math.ceil(size * 1.25 + pad);
-  const k = Math.min(1, width / w);
-  const canvas = makeCanvas(Math.ceil(w * k), Math.ceil(h * k));
-  const ctx = canvas.getContext("2d");
-  ctx.scale(k, k);
-  if (back != null) {
-    ctx.fillStyle = css(back);
-    ctx.beginPath();
-    ctx.roundRect(6, 6, w - 12, h - 12, style === "marquee" ? 40 : 18);
-    ctx.fill();
-    ctx.lineWidth = 8;
-    ctx.strokeStyle = css(PAL.gold);
-    ctx.stroke();
-  }
-  if (style === "marquee") {
-    ctx.fillStyle = "#fff3cf";
-    const bulbs = Math.round((w + h) / 26);
-    for (let i = 0; i < bulbs * 2; i += 1) {
-      const per = 2 * (w - 60 + h - 60);
-      let d = (i / (bulbs * 2)) * per;
-      let x = 30; let y = 30;
-      if (d < w - 60) { x += d; } else if ((d -= w - 60) < h - 60) { x = w - 30; y += d; }
-      else if ((d -= h - 60) < w - 60) { x = w - 30 - d; y = h - 30; } else { d -= w - 60; y = h - 30 - d; }
-      ctx.beginPath(); ctx.arc(x, y, 6, 0, 7); ctx.fill();
+  const paint = () => {
+    const k = Math.min(1, width / w) * textureScale;
+    const canvas = makeCanvas(Math.ceil(w * k), Math.ceil(h * k));
+    const ctx = canvas.getContext("2d");
+    ctx.scale(k, k);
+    if (back != null) {
+      ctx.fillStyle = css(back);
+      ctx.beginPath();
+      ctx.roundRect(6, 6, w - 12, h - 12, style === "marquee" ? 40 : 18);
+      ctx.fill();
+      ctx.lineWidth = 8;
+      ctx.strokeStyle = css(PAL.gold);
+      ctx.stroke();
     }
-  }
-  ctx.font = `${weight}${size}px ${font}`;
-  ctx.textBaseline = "middle";
-  if ("letterSpacing" in ctx) ctx.letterSpacing = `${spacing}px`;
-  const x = (w - textW) / 2 + spacing / 2;
-  const y = h / 2 + size * 0.04;
-  if (style === "neon") {
-    ctx.lineJoin = "round";
-    for (const [lw, a] of [[34, 0.12], [22, 0.18], [13, 0.4]]) {
-      ctx.lineWidth = lw; ctx.strokeStyle = css(color, a); ctx.strokeText(label, x, y);
+    if (style === "marquee") {
+      ctx.fillStyle = "#fff3cf";
+      const bulbs = Math.round((w + h) / 26);
+      for (let i = 0; i < bulbs * 2; i += 1) {
+        const per = 2 * (w - 60 + h - 60);
+        let d = (i / (bulbs * 2)) * per;
+        let x = 30; let y = 30;
+        if (d < w - 60) { x += d; } else if ((d -= w - 60) < h - 60) { x = w - 30; y += d; }
+        else if ((d -= h - 60) < w - 60) { x = w - 30 - d; y = h - 30; } else { d -= w - 60; y = h - 30 - d; }
+        ctx.beginPath(); ctx.arc(x, y, 6, 0, 7); ctx.fill();
+      }
     }
-    ctx.lineWidth = 6; ctx.strokeStyle = css(color); ctx.strokeText(label, x, y);
-    ctx.fillStyle = "#fffaf0"; ctx.fillText(label, x, y);
-  } else {
-    ctx.shadowColor = css(color, 0.8); ctx.shadowBlur = 18 * k;
-    ctx.fillStyle = css(color); ctx.fillText(label, x, y);
-    ctx.shadowBlur = 0;
-  }
-  return { canvas, aspect: w / h };
+    ctx.font = `${weight}${size}px ${font}`;
+    ctx.textBaseline = "middle";
+    if ("letterSpacing" in ctx) ctx.letterSpacing = `${spacing}px`;
+    const x = (w - textW) / 2 + spacing / 2;
+    const y = h / 2 + size * 0.04;
+    if (style === "neon") {
+      ctx.lineJoin = "round";
+      for (const [lw, a] of [[34, 0.12], [22, 0.18], [13, 0.4]]) {
+        ctx.lineWidth = lw; ctx.strokeStyle = css(color, a); ctx.strokeText(label, x, y);
+      }
+      ctx.lineWidth = 6; ctx.strokeStyle = css(color); ctx.strokeText(label, x, y);
+      ctx.fillStyle = "#fffaf0"; ctx.fillText(label, x, y);
+    } else {
+      ctx.shadowColor = css(color, 0.8); ctx.shadowBlur = 18 * k;
+      ctx.fillStyle = css(color); ctx.fillText(label, x, y);
+      ctx.shadowBlur = 0;
+    }
+    return canvas;
+  };
+  return { paint, aspect: w / h };
 }
 
 /** Sign mesh `height` units tall, centred, facing +Z. */
 export function signMesh(text, { height = 0.8, boost = 1.5, double = false, ...opts } = {}) {
   const key = `sign:${text}:${JSON.stringify(opts)}`;
-  let entry = textureCache.get(key);
-  if (!entry) {
-    const { canvas, aspect } = signCanvas(text, opts);
-    const tex = new CanvasTexture(canvas);
+  let tex = textureCache.get(key);
+  if (!tex) {
+    const { paint, aspect } = signCanvas(text, opts);
+    tex = paintedTexture(paint);
     tex.colorSpace = SRGBColorSpace;
     tex.anisotropy = 8;
-    entry = { tex, aspect };
-    textureCache.set(key, entry);
+    tex.userData.aspect = aspect;
+    textureCache.set(key, tex);
   }
-  const mat = new MeshBasicMaterial({
-    map: entry.tex, transparent: true, depthWrite: opts.back != null, ...(double ? { side: DoubleSide } : {}),
-  });
+  const { aspect } = tex.userData;
+  const mat = withCutaway(new MeshBasicMaterial({
+    map: tex, transparent: true, depthWrite: opts.back != null, ...(double ? { side: DoubleSide } : {}),
+  }));
   mat.color.setScalar(boost);
-  const mesh = new Mesh(new PlaneGeometry(height * entry.aspect, height), mat);
+  const mesh = new Mesh(new PlaneGeometry(height * aspect, height), mat);
   mesh.name = `sign:${text}`;
-  mesh.userData.width = height * entry.aspect;
+  mesh.userData.width = height * aspect;
   return mesh;
 }

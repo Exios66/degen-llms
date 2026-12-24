@@ -3,6 +3,8 @@
 #phaser-root canvas { display: block; touch-action: none; }
 .world-labels { position: absolute; inset: 0; overflow: hidden; pointer-events: none; font-family: var(--font-ui, "Figtree Variable", system-ui, sans-serif); }
 .world-label { position: absolute; left: 0; top: 0; white-space: nowrap; will-change: transform; }
+.world-label--name { transition: opacity .3s; }
+.world-labels.is-hushed .world-label--name { opacity: 0 !important; }
 .world-label--name {
   padding: 3px 10px 4px; border-radius: 999px; font-size: 12.5px; font-weight: 600; letter-spacing: .01em; color: #fff6e4;
   background: rgba(16, 9, 22, .72); box-shadow: 0 0 0 1px rgba(255, 217, 138, .3), 0 6px 18px rgba(0, 0, 0, .35);
@@ -14,7 +16,7 @@
   content: attr(data-marker); position: absolute; left: 50%; bottom: calc(100% + 5px); translate: -50% 0; width: 24px; height: 24px; border-radius: 50%;
   display: grid; place-items: center; background: #ffd98a; color: #2a1206; font-weight: 800; font-size: 15px; box-shadow: 0 0 18px rgba(255, 200, 100, .7); animation: world-bob 1.6s ease-in-out infinite;
 }
-.world-label--door { font-family: var(--font-display, "Marcellus", serif); font-size: 16px; letter-spacing: .05em; color: #ffe6b4; text-shadow: 0 0 14px rgba(255, 170, 80, .75), 0 2px 5px rgba(0, 0, 0, .9); }
+.world-label--door { padding: 3px 13px 4px; border-radius: 999px; font-family: var(--font-display, "Marcellus", serif); font-size: 16px; letter-spacing: .05em; color: #ffe6b4; background: rgba(16, 9, 22, .62); text-shadow: 0 0 14px rgba(255, 170, 80, .5); }
 .world-prompt {
   position: absolute; left: 0; top: 0; pointer-events: auto; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; min-height: 36px; padding: 5px 15px 5px 6px;
   border: 0; border-radius: 999px; font: 600 14px/1.2 var(--font-ui, "Figtree Variable", system-ui, sans-serif); color: #23100a;
@@ -32,4 +34,4 @@
 @keyframes world-pop { from { scale: .2; } to { scale: 1; } }
 @keyframes world-bob { 50% { translate: -50% -5px; } }
 @media (prefers-reduced-motion: reduce) { .world-label, .world-label--name[data-marker]::before { animation: none !important; } }
-.world-label--door.is-route { padding: 4px 14px 5px; border-radius: 999px; color: #2a1206; background: #ffd98a; text-shadow: none; box-shadow: 0 0 24px rgba(255, 200, 100, .65); }
+.world-label--door.is-route { padding: 4px 14px 5px; color: #2a1206; background: #ffd98a; text-shadow: none; box-shadow: 0 0 24px rgba(255, 200, 100, .65); }

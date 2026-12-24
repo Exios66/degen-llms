@@ -77,6 +77,20 @@ function withSurf(mesh, rough, metal, glow = 0) {
   return mesh;
 }
 
+/** Radius of the smallest thing that casts a shadow on the middle graphics level. */
+const SMALL = 0.4;
+
+/**
+ * The last material of each shader stays alive after its room, so the next room
+ * with water, sky, dust or lamps finds the program compiled.
+ */
+const retired = new Map();
+function retire(material) {
+  const last = retired.get(material.fragmentShader);
+  if (last !== material) last?.dispose();
+  retired.set(material.fragmentShader, material);
+}
+
 export class Room {
   /**
    * @param {{ mapId: string, layers: object, def: object, doors: object[], dressing: object, tier: object,
@@ -104,6 +118,8 @@ export class Room {
     const cloud = haloCloud(this.halos);
     if (cloud) { cloud.userData.owned = true; this.scene.add(cloud); }
     this._air();
+    // Where shadows are rationed, a glass on a table does not get one.
+    if (this.tier.every) this.scene.traverse((o) => { if (o.castShadow && !o.isInstancedMesh && o.geometry?.boundingSphere?.radius < SMALL) o.castShadow = false; });
     this.scene.traverse((o) => { if (o !== this.scene && !o.isLight && !o.userData.live) { o.updateMatrixWorld(); } });
   }
 
@@ -391,7 +407,7 @@ export class Room {
       this.scene.add(mat);
       this.halos.push({ at: new Vector3(cx, 0.3, cz), color, size: 1.5, alpha: 0.1, flicker: 0 });
       const label = door.label ?? this.doorLabel?.(door.targetMap) ?? "";
-      this.doorViews.push({ x: door.x, y: door.y, side, label, door });
+      this.doorViews.push({ x: door.x, y: door.y, side, label, door, signed: this.dressing?.signed?.includes(door.targetMap) ?? false });
       if (seen.has(key) || this.theme.doorFrames === false || door.frame === false) continue;
       seen.add(key);
       const h = this.theme.wallHeight;
@@ -652,12 +668,22 @@ export class Room {
     this._assignLights(focus, dt);
   }
 
+  /** Everything solid to look at: not glows, glass, light or people. */
+  standing() {
+    const list = [];
+    this.scene.traverse((o) => { if (o.isMesh && !o.isSkinnedMesh && !o.material.transparent) list.push(o); });
+    return list;
+  }
+
   dispose() {
     this.scene.traverse((o) => {
       if (o.isInstancedMesh) o.dispose();
+      // Boatmen, riders and boxers: people who belong to the furniture.
+      if (o.isSkinnedMesh) o.skeleton.dispose();
       if (!o.userData.owned) return;
       o.geometry?.dispose();
-      if (o.material?.userData?.owned || o.material?.isShaderMaterial) o.material.dispose();
+      if (o.material?.isShaderMaterial) retire(o.material);
+      else if (o.material?.userData?.owned) o.material.dispose();
     });
     this.sun.shadow?.map?.dispose();
     SHARED.uGlow.value = 1;

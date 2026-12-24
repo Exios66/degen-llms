@@ -14,6 +14,9 @@ const PAIR_SHARE = 0.45;
 const MAX_BUBBLES = 2;
 const FIRST_WAIT = 5.5;
 const GAP = [7, 13];
+/** A guest who stays has heard the room: each line said makes the next wait this much longer, up to a point. */
+const SETTLE = 0.12;
+const SETTLED = 14;
 const REPLY_AFTER = 1.7;
 /** Keep clear of the status bar above and the screen's edges. */
 const MARGIN = { top: 74, side: 10 };
@@ -30,6 +33,7 @@ export class Chatter {
     root.appendChild(this.root);
     this.bubbles = [];
     this.bags = new Map();
+    this.order = new Map();
     this.rand = seeded(Date.now() % 2147483647);
     this.enter(null);
   }
@@ -39,6 +43,7 @@ export class Chatter {
     this.mapId = mapId;
     this.voices = ROOM_VOICES[mapId] ?? null;
     this.wait = FIRST_WAIT;
+    this.said = 0;
   }
 
   clear() {
@@ -49,7 +54,7 @@ export class Chatter {
 
   destroy() { this.clear(); this.root.remove(); }
 
-  /** A line for one voice, or for two. Each comes round once, in a new order, before any is heard again. */
+  /** A line for one voice, or for two. Each comes round once, in a new order, before any is heard again, and the half heard last waits longest. */
   _draw(pair) {
     const key = `${this.mapId}:${pair}`;
     if (!this.bags.get(key)?.length) {
@@ -58,6 +63,10 @@ export class Chatter {
         const k = Math.floor(this.rand() * (i + 1));
         [bag[i], bag[k]] = [bag[k], bag[i]];
       }
+      // Lines are taken from the end, so what was heard last stood at the front.
+      const recent = new Set(this.order.get(key)?.slice(0, Math.ceil(bag.length / 2)));
+      bag.sort((a, b) => recent.has(b) - recent.has(a));
+      this.order.set(key, [...bag]);
       this.bags.set(key, bag);
     }
     return this.bags.get(key).pop();
@@ -103,9 +112,10 @@ export class Chatter {
   }
 
   _start(scene) {
-    this.wait = GAP[0] + this.rand() * (GAP[1] - GAP[0]);
+    this.wait = (GAP[0] + this.rand() * (GAP[1] - GAP[0])) * (1 + SETTLE * Math.min(this.said, SETTLED));
     const near = this._speakers(scene);
     if (!near.length) { this.wait = 1.5; return; }
+    this.said += 1;
     const answers = (a) => near.find((other) => other !== a && (a.spot || Math.hypot(a.x - other.x, a.z - other.z) < PAIR_REACH));
     const company = near.filter(answers);
     const line = this._draw(company.length > 0 && this.rand() < PAIR_SHARE) ?? this._draw(false);

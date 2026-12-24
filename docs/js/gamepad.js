@@ -57,6 +57,14 @@ function press(name) {
     active.dispatchEvent(new Event("change", { bubbles: true }));
     return;
   }
+  if (active?.tagName === "SELECT" && (name === "left" || name === "right")) {
+    const to = active.selectedIndex + STEP[name][0];
+    if (to < 0 || to >= active.length) return;
+    active.selectedIndex = to;
+    active.dispatchEvent(new Event("input", { bubbles: true }));
+    active.dispatchEvent(new Event("change", { bubbles: true }));
+    return;
+  }
   if (sendKey(name)) return;
   if (STEP[name]) moveFocus(name);
   else if (name === "a" && active?.matches?.(FOCUSABLE)) active.click();

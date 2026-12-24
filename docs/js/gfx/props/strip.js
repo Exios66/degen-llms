@@ -98,8 +98,22 @@ const CARS = {
 CARS.taxi = CARS.sedan;
 const GLASS = 0x111722;
 
-/** One wheel with a five-spoke rim and a brake behind it, outer face on +Y. */
-function wheel(p, r, rim = 0xc8c4c4) {
+/**
+ * Traffic never stops for a close look, so its small boxes lose their rounded
+ * edges (108 triangles down to 12). Runs `build` with that saving on.
+ */
+function sharp(p, build) {
+  const { box } = p; p.box = (w, h, d, o = {}) => box.call(p, w, h, d, Math.min(w, h, d) < 0.5 ? { ...o, bevel: 0 } : o);
+  build(); p.box = box;
+}
+
+/** One wheel with a five-spoke rim and a brake behind it, outer face on +Y. `far` 1 is for moving traffic, 2 for its side we never see. */
+function wheel(p, r, rim = 0xc8c4c4, far = 0) {
+  if (far) {
+    p.lathe([[r * 0.66, -0.13], [r, -0.11], [r, 0.1], [r * 0.68, 0.13]], { color: 0x16151a, mat: "satin", seg: 16 }); p.disc(r * 0.7, { at: [0, 0.05, 0], color: 0x2a2830, mat: "metal", seg: 12 }); if (far > 1) return;
+    p.torus(r * 0.66, 0.026, { at: [0, 0.11, 0], rot: [HALF, 0, 0], color: rim, mat: "metal", seg: 16, tubeSeg: 3 }); p.radial(5, r * 0.33, () => p.box(0.075, 0.035, r * 0.64, { at: [0, 0.1, 0], color: rim, mat: "metal", bevel: 0 })); p.cyl(0.05, 0.06, 0.05, { at: [0, 0.12, 0], color: PAL.gold, mat: "metal", seg: 6 });
+    return;
+  }
   p.lathe([[r * 0.6, -0.13], [r * 0.93, -0.13], [r, -0.09], [r, 0.09], [r * 0.93, 0.13], [r * 0.68, 0.13], [r * 0.66, 0.05]], { color: 0x16151a, mat: "satin", seg: 22 });
   p.disc(r * 0.67, { at: [0, 0.05, 0], color: 0x2a2830, mat: "metal", seg: 18 }); p.box(0.12, 0.05, 0.1, { at: [r * 0.42, 0.075, 0], color: 0xc8281e, mat: "gloss", bevel: 0 });
   p.torus(r * 0.66, 0.022, { at: [0, 0.12, 0], rot: [HALF, 0, 0], color: rim, mat: "metal", seg: 22, tubeSeg: 5 });
@@ -107,25 +121,28 @@ function wheel(p, r, rim = 0xc8c4c4) {
   p.cyl(0.05, 0.06, 0.05, { at: [0, 0.12, 0], color: PAL.gold, mat: "metal", seg: 10 });
 }
 
-/** Lamplight thrown ahead of a car facing +X, seen in the air and on the road after dark. */
-function headlights(p, l, y, z) {
+/** Lamplight thrown ahead of a car facing +X, seen in the air and on the road after dark. `far` lays the road pool as a flat beam, one draw call fewer. */
+function headlights(p, l, y, z, far = false) {
   for (const s of [1, -1]) {
-    p.beam({ at: [l, y, s * z], rot: [0, s * -0.03, HALF - 0.1], r0: 0.09, r1: 0.8, h: 5.5, color: 0xffeec8, alpha: 0.2, night: true, seg: 12 });
+    p.beam({ at: [l, y, s * z], rot: [0, s * -0.03, HALF - 0.1], r0: 0.09, r1: 0.8, h: 5.5, color: 0xffeec8, alpha: 0.2, night: true, seg: far ? 8 : 12 });
     p.halo({ at: [l + 0.1, y, s * z], color: 0xfff0d0, size: 1.7, alpha: 0.7 }); p.halo({ at: [-l - 0.1, y + 0.12, s * z], color: 0xff2a20, size: 1.4, alpha: 0.6 });
   }
+  if (far) { for (const [r1, h, alpha] of [[1.25, 5, 0.42], [0.7, 3.4, 0.5]]) p.beam({ at: [l + 0.15, 0.07, 0], rot: [0, 0, HALF], scale: [0.03, 1, 1], r0: 0.55, r1, h, color: 0xffe8ba, alpha, night: true, seg: 12 }); return; }
   p.picture(5, 2.2, { key: "headlight-pool", at: [l + 2.5, 0.05, 0], rot: [-HALF, 0, 0], res: 128, night: true, transparent: true, boost: 0.9, draw: (ctx, w, h) => {
     ctx.scale(w, h); for (const [x, r, a] of [[0.3, 0.3, 0.5], [0.52, 0.46, 0.3]]) { const g = ctx.createRadialGradient(x, 0.5, 0, x, 0.5, r); g.addColorStop(0, `rgba(255,232,186,${a})`); g.addColorStop(0.5, `rgba(255,232,186,${a * 0.4})`); g.addColorStop(1, "rgba(255,232,186,0)"); ctx.fillStyle = g; ctx.fillRect(0, 0, 1, 1); }
   } });
 }
 
-function car(p, { kind = "sedan", c = 0x8c1f33, mat = "lacquer", lamps = true, beams = false, rim, glow = null }) {
+/** `far` builds the same car for traffic at a third of the triangles, with its best side to `seen` (1 is +Z in here); `empty` leaves an open car without its party. */
+function car(p, { far = false, ...v }) { if (far) sharp(p, () => carBody(p, { far, ...v })); else carBody(p, v); }
+function carBody(p, { kind = "sedan", c = 0x8c1f33, mat = "lacquer", lamps = true, beams = false, rim, glow = null, far = false, seen = 1, empty = false }) {
   const k = CARS[kind]; const { l, w, axles } = k; const side = w / 2; const r = k.r ?? 0.085; const wr = k.wheel ?? 0.34; const arch = wr + 0.055;
   const belt = curve(k.belt); const roof = k.roof && curve(k.roof);
   const plan = (x) => side * (1 - 0.15 * (Math.abs(x) / l) ** 5) + axles.reduce((sum, a) => sum + 0.045 * Math.exp(-(((x - a) / 0.42) ** 2)), 0) - 0.045;
   const sill = (x) => { for (const a of axles) if (Math.abs(x - a) < arch) return wr + Math.sqrt(arch ** 2 - (x - a) ** 2); return 0.24; };
   const flank = (x, q) => plan(x) * (1 + 0.025 * Math.sin(q * Math.PI)) - 0.09 * q * q;
-  const along = [...new Set([...steps(-l, l, Math.round(l * 9)), ...axles.flatMap((a) => steps(0, 10, 10).flatMap((i) => { const e = a + arch * Math.cos((i / 10) * Math.PI); return i === 0 || i === 10 ? [e - 0.002, e + 0.002] : [e]; }))].map((x) => Math.round(x * 1000) / 1000))].sort((a, b) => a - b);
-  const around = [0, 0.2, 0.36, 0.45, 0.52, 0.6, 0.7, 0.77, 0.86, 0.93, 1];
+  const along = [...new Set([...steps(-l, l, Math.round(l * (far ? 4.5 : 9))), ...axles.flatMap((a) => steps(0, 10, far ? 5 : 10).flatMap((i) => { const e = a + arch * Math.cos((i / 10) * Math.PI); return i === 0 || i === 10 ? [e - 0.002, e + 0.002] : [e]; }))].map((x) => Math.round(x * 1000) / 1000))].sort((a, b) => a - b);
+  const around = far ? [0, 0.3, 0.45, 0.57, 0.7, 0.85, 1] : [0, 0.2, 0.36, 0.45, 0.52, 0.6, 0.7, 0.77, 0.86, 0.93, 1];
   p.group({ rot: [0, -HALF, 0] }, () => {
     const paint = { color: c, mat };
     skin(p, along, [...around.slice(1).reverse().map((v) => -v), ...around], (x, v) => {
@@ -135,32 +152,32 @@ function car(p, { kind = "sedan", c = 0x8c1f33, mat = "lacquer", lamps = true, b
       const q = (e - 0.7) / 0.3; return [x, y - r + (Math.min(sill(x), y - r - 0.01) - y + r) * q, s * flank(x, q)];
     }, paint);
     // Bumpers close both ends; the underbody and wheel wells are dark.
-    for (const e of [1, -1]) skin(p, steps(0, 1, 5), steps(-e, e, 8), (u, v) => { const W = plan(l); const over = Math.max(0, Math.abs(v) * W - W + r); const lip = belt(e * l) + 0.05 * (1 - v * v) - r + Math.sqrt(Math.max(0, r * r - over * over)); return [e * (l + 0.13 * (1 - v * v) * Math.sin(Math.min(1, (1 - u) * 1.7) * HALF)), 0.24 + (lip - 0.24) * u, -v * W * (0.955 + 0.045 * u)]; }, paint);
+    for (const e of [1, -1]) skin(p, steps(0, 1, far ? 3 : 5), steps(-e, e, far ? 6 : 8), (u, v) => { const W = plan(l); const over = Math.max(0, Math.abs(v) * W - W + r); const lip = belt(e * l) + 0.05 * (1 - v * v) - r + Math.sqrt(Math.max(0, r * r - over * over)); return [e * (l + 0.13 * (1 - v * v) * Math.sin(Math.min(1, (1 - u) * 1.7) * HALF)), 0.24 + (lip - 0.24) * u, -v * W * (0.955 + 0.045 * u)]; }, paint);
     for (const x of axles) p.box(arch * 1.9, 0.5, w - 0.6, { at: [x, Math.min(belt(x - arch), belt(x + arch)) - 0.36, 0], color: 0x0a090d, mat: "matte", bevel: 0 }); p.box(l * 2 - 0.5, 0.05, w - 0.12, { at: [0, 0.22, 0], color: 0x121016, mat: "satin", bevel: 0 });
     if (roof) {
-      const xs = steps(k.roof[0][0], k.roof[k.roof.length - 1][0], Math.round((k.roof[k.roof.length - 1][0] - k.roof[0][0]) * 9)); const phi = steps(0, 20, 20);
+      const xs = steps(k.roof[0][0], k.roof[k.roof.length - 1][0], Math.round((k.roof[k.roof.length - 1][0] - k.roof[0][0]) * (far ? 5 : 9))); const phi = steps(0, 20, far ? 10 : 20);
       const at = (x, j) => { const a = (j / 20) * Math.PI; const W = plan(x) - 0.09; const cz = Math.cos(a); return [x, belt(x) - 0.02 + (roof(x) + 0.02) * Math.sin(a) ** 0.7, -Math.sign(cz) * Math.abs(cz) ** 0.6 * W * (1 - 0.07 * roof(x))]; };
       const painted = (i, j) => {
-        const x = (xs[i] + xs[i + 1]) / 2; const deg = Math.abs(j - 9.5); const rail = deg > 4 && deg < 6;
+        const x = (xs[i] + xs[i + 1]) / 2; const deg = Math.abs((phi[j] + phi[j + 1]) / 2 - 10); const rail = deg > 4 && deg < 6;
         if (rail) return true; if (deg < 5) return x > k.top[0] && x < k.top[1];
-        return k.posts.some((post) => Math.abs(x - post) < 0.06) || (kind !== "sport" && x < k.roof[0][0] + 0.3);
+        return k.posts.some((post) => Math.abs(x - post) < (far ? 0.1 : 0.06)) || (kind !== "sport" && x < k.roof[0][0] + 0.3);
       };
       skin(p, xs, phi, at, { color: GLASS, mat: "lacquer" }, (i, j) => !painted(i, j)); skin(p, xs, phi, at, paint, painted);
-    } else cabin(p, k, plan, belt);
+    } else cabin(p, k, plan, belt, { far, empty });
     // Shut lines, handles, mirrors, sills and wheels.
     p.mirror((s) => {
-      for (const x of [...k.posts, axles[1] - 0.56]) p.tube([0.02, 0.3, 0.6, 0.92].map((q) => { const y = belt(x) - r; return [x + q * 0.05, y + (0.27 - y) * q, s * (flank(x, q) + 0.002)]; }), 0.007, { color: 0x08070b, seg: 3, steps: 5 });
+      for (const x of [...k.posts, axles[1] - 0.56]) p.tube([0.02, 0.3, 0.6, 0.92].map((q) => { const y = belt(x) - r; return [x + q * 0.05, y + (0.27 - y) * q, s * (flank(x, q) + 0.002)]; }), 0.007, { color: 0x08070b, seg: 3, steps: far ? 3 : 5 });
       for (const x of k.posts) p.box(0.17, 0.028, 0.03, { at: [x - 0.2, belt(x) - r - 0.05, s * (flank(x, 0.1) + 0.006)], color: 0xd8d4d0, mat: "metal", bevel: 0.01 });
       p.box(axles[1] - axles[0] - arch * 2 - 0.06, 0.05, 0.05, { at: [(axles[0] + axles[1]) / 2, 0.25, s * (flank(0, 1) + 0.01)], color: kind === "sport" ? 0x0c0a10 : 0xb8b2b0, mat: kind === "sport" ? "gloss" : "metal", bevel: 0.015 });
-      const mx = k.roof ? k.roof[k.roof.length - 1][0] - 0.28 : 0.72; p.group({ at: [mx, belt(mx) + 0.07, s * (plan(mx) + 0.01)] }, () => { p.sphere(0.1, { scale: [0.8, 0.6, 1.1], ...paint, seg: 10 }); p.box(0.02, 0.08, 0.14, { at: [-0.07, 0, 0], color: 0x9ab0c8, mat: "metal", bevel: 0 }); });
-      for (const x of axles) p.group({ at: [x, wr, s * (plan(x) - 0.12)], rot: [s * HALF, 0, 0] }, () => wheel(p, wr, rim ?? (kind === "sport" ? 0x3a3a44 : 0xc8c4c4)));
+      const mx = k.roof ? k.roof[k.roof.length - 1][0] - 0.28 : 0.72; p.group({ at: [mx, belt(mx) + 0.07, s * (plan(mx) + 0.01)] }, () => { p.sphere(0.1, { scale: [0.8, 0.6, 1.1], ...paint, seg: far ? 7 : 10 }); p.box(0.02, 0.08, 0.14, { at: [-0.07, 0, 0], color: 0x9ab0c8, mat: "metal", bevel: 0 }); });
+      for (const x of axles) p.group({ at: [x, wr, s * (plan(x) - 0.12)], rot: [s * HALF, 0, 0] }, () => wheel(p, wr, rim ?? (kind === "sport" ? 0x3a3a44 : 0xc8c4c4), far ? (s === seen ? 1 : 2) : 0));
     });
     // Faces: lamps front and rear, grille, plates.
     const ly = belt(l) - (kind === "sport" ? 0.02 : 0.07); const ty = belt(-l) - 0.05; const lz = side - 0.38; const cap = (z) => l + 0.1 * (1 - (z / plan(l)) ** 2) + 0.008;
     const front = { color: 0xfff0cc, mat: lamps ? "glow" : "gloss", boost: 1.9, bevel: 0.015 }; const rear = { color: 0xff2a24, mat: lamps ? "glow" : "gloss", boost: 1.7, bevel: 0.012 };
     p.mirror((s) => {
       if (kind === "sport") { p.box(0.3, 0.035, 0.36, { at: [l - 0.2, belt(l - 0.2) + 0.012, s * (lz - 0.02)], rot: [0, s * 0.35, -0.42], ...front }); p.box(0.05, 0.16, 0.42, { at: [cap(lz) - 0.03, 0.31, s * lz], rot: [0, s * 0.2, 0], color: 0x0a090d, mat: "gloss", bevel: 0.02 }); }
-      else if (kind === "cabrio") for (const z of [lz + 0.06, lz - 0.2]) p.cyl(0.1, 0.11, 0.08, { at: [cap(z) - 0.02, ly - 0.05, s * z], rot: [0, 0, -HALF], ...front, seg: 14 });
+      else if (kind === "cabrio") for (const z of [lz + 0.06, lz - 0.2]) p.cyl(0.1, 0.11, 0.08, { at: [cap(z) - 0.02, ly - 0.05, s * z], rot: [0, 0, -HALF], ...front, seg: far ? 9 : 14 });
       else p.box(0.07, 0.1, 0.36, { at: [cap(lz) - 0.03, ly, s * (lz - 0.03)], rot: [0, s * 0.24, 0], ...front });
       p.box(0.05, kind === "suv" ? 0.26 : 0.07, kind === "sport" ? 0.62 : 0.42, { at: [-cap(lz) + 0.02, ty, s * (kind === "sport" ? lz - 0.1 : lz)], rot: [0, s * -0.2, 0], ...rear });
       p.box(0.09, 0.05, 0.12, { at: [-cap(0.3) + 0.02, 0.25, s * 0.42], color: 0xc8c4c4, mat: "metal", bevel: 0.02 });
@@ -181,7 +198,7 @@ function car(p, { kind = "sedan", c = 0x8c1f33, mat = "lacquer", lamps = true, b
     if (kind === "taxi") {
       const mid = -0.35; const y = belt(mid) + roof(mid); p.box(0.3, 0.05, 0.9, { at: [mid, y + 0.02, 0], color: 0x1a161e, mat: "gloss", bevel: 0.01 });
       p.extrude([[-0.13, 0], [0.13, 0], [0.05, 0.24], [-0.05, 0.24]], 0.82, { at: [mid, y + 0.04, 0], color: 0xffe08a, mat: "glow", boost: 1.35 });
-      p.mirror((s) => { for (let i = 0; i < 20; i += 1) { const x = -0.92 + i * 0.09; const q = 0.18 + (i % 2) * 0.1; p.box(0.09, 0.055, 0.014, { at: [x, belt(x) - r - q * 0.56, s * (flank(x, q) + 0.001)], color: i % 2 ? 0x14121a : 0xf4ead4, bevel: 0 }); } });
+      p.mirror((s) => { for (let i = 0; i < 20; i += 1) { if (far && i % 2 === 0) continue; const x = -0.92 + i * 0.09; const q = 0.18 + (i % (far ? 4 : 2) === 1 ? 0.1 : 0); p.box(0.09, 0.055, 0.014, { at: [x, belt(x) - r - q * 0.56, s * (flank(x, q) + 0.001)], color: i % 2 ? 0x14121a : 0xf4ead4, bevel: 0 }); } });
     }
     if (kind === "suv") p.mirror((s) => p.tube([[-1.75, belt(-1.7) + 0.5, s * 0.6], [-1.6, belt(-1.6) + 0.68, s * 0.6], [0.1, belt(0) + 0.68, s * 0.6], [0.3, belt(0.3) + 0.5, s * 0.6]], 0.022, { color: 0xb8b2b0, mat: "metal", tension: 0.1 }));
     if (kind === "limo") {
@@ -189,26 +206,43 @@ function car(p, { kind = "sedan", c = 0x8c1f33, mat = "lacquer", lamps = true, b
       p.box(0.02, 0.14, 0.02, { at: [l - 0.2, belt(l - 0.2) + 0.1, 0], color: PAL.gold, mat: "metal", bevel: 0 });
     }
     if (glow != null) { p.box(axles[1] - axles[0] - 0.9, 0.02, w - 0.3, { at: [0, 0.16, 0], color: glow, mat: "glow", boost: 1.6, bevel: 0 }); p.halo({ at: [0, 0.12, 0.6], color: glow, size: 3.2, alpha: 0.35 }); p.halo({ at: [0, 0.12, -0.6], color: glow, size: 3.2, alpha: 0.35 }); }
-    if (beams) headlights(p, l, ly, lz);
+    if (beams) headlights(p, l, ly, lz, far);
   });
 }
 
 /** Open cabin: screen, tan bench seats and a party of three going nowhere in particular. */
-function cabin(p, k, plan, belt) {
+function cabin(p, k, plan, belt, { far = false, empty = false }) {
   p.box(2.1, 0.04, k.w - 0.42, { at: [-0.45, belt(-0.4) + 0.045, 0], color: 0x3a1a14, mat: "satin", bevel: 0 });
   for (const x of [-0.35, -1.25]) { p.box(0.5, 0.12, 1.36, { at: [x, 0.98, 0], color: 0xf2e2c0, mat: "satin", bevel: 0.05 }); p.box(0.18, 0.46, 1.38, { at: [x - 0.28, 1.14, 0], rot: [0, 0, 0.18], color: 0xf2e2c0, mat: "satin", bevel: 0.07 }); }
-  p.box(0.36, 0.14, 1.4, { at: [0.5, 0.99, 0], color: 0x3a1a14, mat: "gloss", bevel: 0.06 }); p.torus(0.15, 0.02, { at: [0.26, 1.1, -0.36], rot: [0.3, HALF, 0], color: 0xf2e2c0, mat: "gloss", seg: 16 });
+  p.box(0.36, 0.14, 1.4, { at: [0.5, 0.99, 0], color: 0x3a1a14, mat: "gloss", bevel: 0.06 }); p.torus(0.15, 0.02, { at: [0.26, 1.1, -0.36], rot: [0.3, HALF, 0], color: 0xf2e2c0, mat: "gloss", seg: far ? 10 : 16, tubeSeg: far ? 5 : 8 });
   const z = plan(0.7) - 0.16; const top = [[0.46, 1.42, -z + 0.1], [0.46, 1.42, z - 0.1]];
   p.tube([[0.82, 0.92, -z], ...top, [0.82, 0.92, z]], 0.026, { color: 0xd8d4d0, mat: "metal", tension: 0.05, steps: 20 }); p.box(0.02, 0.56, z * 2 - 0.16, { at: [0.64, 1.18, 0], rot: [0, 0, 0.62], color: 0xaed4ea, mat: "glass", bevel: 0 });
-  for (const [x, s, shirt, face, hair, up] of [[-0.3, -0.36, 0x2fb6b4, 0xc98d62, 0x1c1518, 0], [-0.3, 0.36, 0xf25c8a, 0xf2cfae, 0xd8b06a, 1], [-1.2, 0, 0xffc24a, 0x7a4a30, 0x2e1d16, 1]]) p.group({ at: [x, 1.02, s] }, () => {
-    p.capsule(0.17, 0.26, { at: [0, 0.22, 0], color: shirt, mat: "fabric", seg: 10 }); p.sphere(0.16, { at: [0, 0.6, 0], color: face, seg: 12 }); p.sphere(0.175, { at: [-0.03, 0.63, 0], color: hair, seg: 12, to: 1.7 });
-    p.box(0.04, 0.05, 0.22, { at: [0.145, 0.62, 0], color: 0x0b0a10, mat: "gloss", bevel: 0.01 });
-    if (up) p.mirror((q) => { p.capsule(0.045, 0.34, { at: [0, 0.62, q * 0.26], rot: [q * 0.35, 0, 0], color: face, seg: 8 }); }); else p.capsule(0.045, 0.34, { at: [0.26, 0.28, 0.02], rot: [0, 0, -1.2], color: face, seg: 8 });
+  if (empty) return;
+  for (const [x, z2, look] of [[-0.3, -0.36, { shirt: 0x2fb6b4, face: 0xc98d62, hair: 0x1c1518, style: "quiff", pose: "drive" }], [-0.3, 0.36, { shirt: 0xf25c8a, face: 0xf2cfae, hair: 0xd8b06a, style: "tail", pose: "wave" }], [-1.2, 0, { shirt: 0xffc24a, face: 0x7a4a30, hair: 0x2e1d16, style: "curls", pose: "cheer" }]]) p.group({ at: [x, 1.02, z2] }, () => rider(p, look, far));
+}
+
+/** One of the party, sat at the origin and facing +X: shoulders, jointed arms, a haircut and real sunglasses. */
+function rider(p, { shirt, face, hair, style, pose }, far) {
+  const n = far ? 8 : 14; const skinTone = { color: face, mat: "satin" }; const cut = { color: hair, mat: "satin" };
+  p.lathe([[0.001, 0], [0.15, 0], [0.165, 0.12], [0.185, 0.3], [0.17, 0.38], [0.075, 0.44], [0.001, 0.44]], { scale: [0.78, 1, 1.12], color: shirt, mat: "fabric", seg: n }); p.cyl(0.055, 0.065, 0.12, { at: [0, 0.46, 0], ...skinTone, seg: 8 });
+  p.mirror((q) => p.sphere(0.078, { at: [0, 0.36, q * 0.18], color: shirt, mat: "fabric", seg: n - 2 }));
+  // Shoulder, elbow, hand. The driver keeps both on the wheel; somebody has to.
+  const arm = (q, elbow, hand) => { p.tube([[0.01, 0.35, q * 0.2], [(elbow[0] + 0.02) / 2, (elbow[1] + 0.36) / 2, q * (elbow[2] + 0.22) / 2], [elbow[0], elbow[1], q * elbow[2]], [(elbow[0] + hand[0]) / 2, (elbow[1] + hand[1]) / 2, q * (elbow[2] + hand[2]) / 2], [hand[0], hand[1], q * hand[2]]], 0.04, { ...skinTone, steps: far ? 5 : 10, seg: far ? 5 : 7 }); p.sphere(0.058, { at: [hand[0], hand[1] + 0.02, q * hand[2]], scale: [0.7, 1.15, 1], ...skinTone, seg: n - 2 }); };
+  if (pose === "drive") p.mirror((q) => arm(q, [0.24, 0.16, 0.25], [0.52, 0.16, 0.11]));
+  else if (pose === "wave") { arm(1, [0.04, 0.5, 0.42], [0.02, 0.82, 0.36]); arm(-1, [0.18, 0.12, 0.27], [0.36, 0.06, 0.1]); }
+  else p.mirror((q) => arm(q, [0.02, 0.58, 0.38], [0.05, 0.92, 0.27]));
+  p.group({ at: [0.02, 0.64, 0] }, () => {
+    p.sphere(0.165, { scale: [0.98, 1.05, 0.95], ...skinTone, seg: n + 2 }); p.sphere(0.026, { at: [0.165, -0.025, 0], ...skinTone, seg: 6 }); p.box(0.012, 0.016, 0.07, { at: [0.152, -0.085, 0], color: 0x8a2a34, bevel: 0 });
+    p.mirror((q) => { p.sphere(0.052, { at: [0.142, 0.03, q * 0.062], rot: [0, -q * 0.32, 0], scale: [0.35, 0.8, 1], color: 0x0b0a10, mat: "lacquer", seg: n - 2 }); p.box(0.15, 0.014, 0.012, { at: [0.07, 0.04, q * 0.156], color: 0xf2e2c0, mat: "gloss", bevel: 0 }); p.sphere(0.03, { at: [-0.01, -0.01, q * 0.158], scale: [1, 1.3, 0.6], ...skinTone, seg: 6 }); }); p.box(0.012, 0.014, 0.05, { at: [0.16, 0.045, 0], color: 0xf2e2c0, mat: "gloss", bevel: 0 });
+    p.sphere(0.182, { at: [-0.022, 0.028, 0], rot: [0, 0, 0.42], to: 1.55, ...cut, seg: n + 2 });
+    if (style === "quiff") for (let i = 0; i < 4; i += 1) p.sphere(0.06, { at: [0.1 - i * 0.045, 0.17 + (i === 1 ? 0.03 : 0.015), (i - 1.5) * 0.045], scale: [1.5, 0.85, 0.8], rot: [0, 0, 0.5], ...cut, seg: 7 });
+    if (style === "tail") { p.sphere(0.05, { at: [-0.19, 0.07, 0], color: 0xf25c8a, mat: "fabric", seg: 7 }); p.tube([[-0.18, 0.07, 0], [-0.32, 0.12, 0.02], [-0.45, 0.04, -0.02], [-0.58, 0.08, 0.03]], 0.052, { ...cut, steps: far ? 6 : 12, seg: far ? 5 : 8 }); p.sphere(0.052, { at: [-0.58, 0.08, 0.03], scale: [1.5, 0.8, 0.8], ...cut, seg: 6 }); }
+    if (style === "curls") for (let i = 0; i < (far ? 9 : 14); i += 1) { const a = i * 2.4; const y = 0.2 - (i / (far ? 9 : 14)) * 0.2; const q = Math.sqrt(Math.max(0, 0.2 - (y - 0.02) ** 2)) * 0.42; p.sphere(0.07, { at: [-0.05 + Math.cos(a) * q * 0.8, y, Math.sin(a) * q], ...cut, seg: 6 }); }
   });
 }
 
-/** The Deuce: a double-decker with lit decks and an advert down each side. Faces +Z. */
-function deckerBus(p, { c = 0x1f4f9a, ad = "TOMB|IT|MAY CONCERN", beams = true }) {
+/** The Deuce: a double-decker with lit decks and an advert down the side we see. Faces +Z. */
+function deckerBus(p, { c = 0x1f4f9a, ad = "TOMB IT MAY CONCERN", seen = 1 }) {
   const l = 4.1; const w = 1.96; const H = 3.45;
   p.group({ rot: [0, -HALF, 0] }, () => {
     p.box(l * 2, H - 0.3, w, { at: [0, 0.3 + (H - 0.3) / 2, 0], color: c, mat: "gloss", bevel: 0.2 }); p.box(l * 2 - 0.2, 0.2, w - 0.2, { at: [0, 0.32, 0], color: 0x0c0b10, bevel: 0 });
@@ -219,50 +253,73 @@ function deckerBus(p, { c = 0x1f4f9a, ad = "TOMB|IT|MAY CONCERN", beams = true }
       for (let i = 0; i < 6; i += 1) p.mirror((s) => { if ((i * 5 + (y > 2 ? 2 : 0) + (s > 0 ? 1 : 0)) % 3) { p.sphere(0.13, { at: [-2.95 + i * 1.02, y - 0.12, s * (w / 2 + 0.02)], scale: [1, 1.1, 0.12], color: 0x3a2430, seg: 8 }); p.box(0.32, 0.22, 0.02, { at: [-2.95 + i * 1.02, y - 0.3, s * (w / 2 + 0.02)], color: 0x3a2430, bevel: 0 }); } });
     }
     p.mirror((s) => {
-      p.group({ at: [-0.2, 2.03, s * (w / 2 + 0.02)], rot: [0, s > 0 ? 0 : Math.PI, 0] }, () => p.picture(6.6, 0.56, { key: `bus-ad-${ad}`, res: 1024, boost: 1.1, draw: (ctx, W, h) => { const g = ctx.createLinearGradient(0, 0, W, 0); g.addColorStop(0, "#ff7a3c"); g.addColorStop(0.5, "#e0409a"); g.addColorStop(1, "#5a3ae0"); ctx.fillStyle = g; ctx.fillRect(0, 0, W, h); ctx.fillStyle = "#fff4d0"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.font = `${h * 0.7}px ${FONT_DISPLAY}`; ctx.fillText(ad.replaceAll("|", " "), W / 2, h * 0.55, W * 0.9); } }));
-      for (const x of [-2.6, 2.5]) { p.cyl(0.52, 0.52, 0.03, { at: [x, 0.44, s * (w / 2 - 0.005)], rot: [HALF, 0, 0], color: 0x0c0b10, seg: 20 }); p.group({ at: [x, 0.42, s * (w / 2 - 0.1)], rot: [s * HALF, 0, 0] }, () => wheel(p, 0.42)); }
+      if (s === seen) p.group({ at: [-0.2, 2.03, s * (w / 2 + 0.02)], rot: [0, s > 0 ? 0 : Math.PI, 0] }, () => p.picture(6.6, 0.56, { key: `bus-ad-${ad}`, res: 1024, boost: 1.1, draw: (ctx, W, h) => { const g = ctx.createLinearGradient(0, 0, W, 0); g.addColorStop(0, "#ff7a3c"); g.addColorStop(0.5, "#e0409a"); g.addColorStop(1, "#5a3ae0"); ctx.fillStyle = g; ctx.fillRect(0, 0, W, h); ctx.fillStyle = "#fff4d0"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.font = `${h * 0.7}px ${FONT_DISPLAY}`; ctx.fillText(ad, W / 2, h * 0.55, W * 0.92); } }));
+      for (const x of [-2.6, 2.5]) { p.cyl(0.52, 0.52, 0.03, { at: [x, 0.44, s * (w / 2 - 0.005)], rot: [HALF, 0, 0], color: 0x0c0b10, seg: 16 }); p.group({ at: [x, 0.42, s * (w / 2 - 0.1)], rot: [s * HALF, 0, 0] }, () => wheel(p, 0.42, undefined, s === seen ? 1 : 2)); }
       p.box(0.06, 0.16, 0.3, { at: [l + 0.01, 0.62, s * 0.7], color: 0xfff0cc, mat: "glow", boost: 1.9, bevel: 0.02 }); p.box(0.06, 0.26, 0.14, { at: [-l - 0.01, 0.8, s * 0.8], color: 0xff2a24, mat: "glow", boost: 1.6, bevel: 0.02 });
       p.box(l * 2 - 0.4, 0.05, 0.02, { at: [0, 0.74, s * (w / 2 + 0.01)], color: PAL.gold, mat: "metal", bevel: 0 });
     });
     p.box(0.05, 0.3, 1.5, { at: [l + 0.02, 2.05, 0], color: 0x120e16, mat: "gloss", bevel: 0.01 }); p.group({ at: [l + 0.05, 2.05, 0], rot: [0, HALF, 0] }, () => p.picture(1.4, 0.24, { key: "bus-blind", res: 192, boost: 1.6, draw: lettering(["DEUCE  LOOP"], { bg: "#120e16", fg: "#ffb43a", font: FONT_UI }) }));
-    if (beams) headlights(p, l, 0.62, 0.7);
+    headlights(p, l, 0.62, 0.7, true);
   });
 }
 
+/** The camel in profile, about 170 by 140 units round the origin. */
+function camelShape(ctx) {
+  ctx.beginPath(); ctx.moveTo(-70, 60); ctx.lineTo(-62, -8); ctx.quadraticCurveTo(-52, -34, -24, -30); ctx.quadraticCurveTo(-4, -80, 18, -30); ctx.quadraticCurveTo(34, -20, 44, -26); ctx.quadraticCurveTo(58, -36, 58, -74); ctx.lineTo(96, -74); ctx.lineTo(96, -60); ctx.lineTo(76, -56); ctx.quadraticCurveTo(76, -6, 44, 6); ctx.lineTo(40, 60); ctx.lineTo(28, 60); ctx.lineTo(24, 12); ctx.lineTo(-34, 12); ctx.lineTo(-42, 60); ctx.lineTo(-54, 60); ctx.lineTo(-54, 20); ctx.lineTo(-58, 60); ctx.fill();
+}
+
+/** What the poster trucks advertise, one to a block: ground colours, headline, small print, and the picture on the right. */
+const POSTERS = {
+  slots: { tones: ["#12063a", "#a01a7a", "#ff8a3a"], text: ["Loose-ish slots", "THIS TRUCK ALSO GOES", "ROUND IN CIRCLES"], art: (ctx, w, h) => {
+    for (let i = 0; i < 3; i += 1) { ctx.save(); ctx.translate(w * (0.73 + i * 0.09), h * (0.62 - i * 0.04)); ctx.rotate(-0.24 + i * 0.24); ctx.fillStyle = "#fffaf0"; ctx.beginPath(); ctx.roundRect(-w * 0.06, -h * 0.24, w * 0.12, h * 0.46, 10); ctx.fill(); ctx.fillStyle = i % 2 ? "#c81e2a" : "#1a1420"; ctx.font = `${h * 0.3}px ${FONT_DISPLAY}`; ctx.textAlign = "center"; ctx.fillText("♥♠♦"[i], 0, h * 0.1); ctx.restore(); }
+  } },
+  camel: { tones: ["#0c1a4a", "#8a4a1a", "#ffc24a"], text: ["Seen this camel?", "REWARD: ONE CHIP.", "NO, YOU MAY NOT RIDE IT"], art: (ctx, w, h) => {
+    ctx.fillStyle = "#fff0c0"; ctx.beginPath(); ctx.arc(w * 0.82, h * 0.42, h * 0.3, 0, 7); ctx.fill(); ctx.fillStyle = "#5a2a10"; ctx.save(); ctx.translate(w * 0.805, h * 0.58); ctx.scale(h * 0.0049, h * 0.0049); camelShape(ctx); ctx.restore(); ctx.fillRect(w * 0.64, h * 0.86, w * 0.34, h * 0.02);
+  } },
+  knights: { tones: ["#1a0a3a", "#3a2f9a", "#d8405a"], text: ["Knights stay free", "DRAGONS PAY THE", "RESORT FEE"], art: (ctx, w, h) => {
+    ctx.save(); ctx.translate(w * 0.82, h * 0.52); for (const q of [-1, 1]) { ctx.save(); ctx.rotate(q * 0.72); ctx.fillStyle = "#e8eef6"; ctx.fillRect(-h * 0.022, -h * 0.5, h * 0.044, h * 0.72); ctx.fillStyle = "#ffc24a"; ctx.fillRect(-h * 0.1, h * 0.22, h * 0.2, h * 0.04); ctx.fillRect(-h * 0.02, h * 0.24, h * 0.04, h * 0.16); ctx.restore(); }
+    const shield = (q) => { ctx.beginPath(); ctx.moveTo(-q, -q); ctx.lineTo(q, -q); ctx.quadraticCurveTo(q * 1.05, q * 0.5, 0, q * 1.3); ctx.quadraticCurveTo(-q * 1.05, q * 0.5, -q, -q); }; ctx.fillStyle = "#ffd98a"; shield(h * 0.29); ctx.fill(); shield(h * 0.25); ctx.clip(); for (const [x, y, c] of [[-1, -1, "#b3263e"], [0, -1, "#f6ead0"], [-1, 0, "#f6ead0"], [0, 0, "#2f5ea8"]]) { ctx.fillStyle = c; ctx.fillRect(x * h * 0.4, y * h * 0.4, h * 0.4, h * 0.4); } ctx.restore();
+  } },
+};
+
 /** A lorry whose whole job is to drive a lit poster up and down the boulevard. Faces +Z. */
-function posterTruck(p, { c = 0xf2ead8, beams = true }) {
+function posterTruck(p, { c = 0xf2ead8, ad = "slots", seen = 1 }) {
   const l = 2.9;
   p.group({ rot: [0, -HALF, 0] }, () => {
     p.box(1.5, 0.75, 1.7, { at: [2.1, 0.72, 0], color: c, mat: "lacquer", bevel: 0.12, seg: 3 }); p.box(1.1, 0.72, 1.56, { at: [1.86, 1.36, 0], color: GLASS, mat: "lacquer", bevel: 0.14, seg: 3 }); p.box(0.9, 0.08, 1.4, { at: [1.76, 1.72, 0], color: c, mat: "lacquer", bevel: 0.03 });
     p.box(4.4, 0.16, 1.6, { at: [-0.7, 0.62, 0], color: 0x1a181e, mat: "satin", bevel: 0.03 });
     p.mirror((s) => {
       p.box(4.1, 2.1, 0.1, { at: [-0.85, 1.86, s * 0.62], color: 0x1a181e, mat: "gloss", bevel: 0.03 });
-      p.group({ at: [-0.85, 1.86, s * 0.68], rot: [0, s > 0 ? 0 : Math.PI, 0] }, () => p.picture(3.94, 1.94, { key: "poster-truck", res: 640, boost: 0.95, draw: (ctx, w, h) => {
-        const g = ctx.createLinearGradient(0, 0, w, h); g.addColorStop(0, "#12063a"); g.addColorStop(0.55, "#a01a7a"); g.addColorStop(1, "#ff8a3a"); ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
-        ctx.fillStyle = "rgba(255,240,200,0.14)"; for (let i = 0; i < 12; i += 1) { ctx.save(); ctx.translate(w * 0.78, h * 0.6); ctx.rotate((i / 12) * Math.PI * 2); ctx.fillRect(0, -h * 0.05, w, h * 0.1); ctx.restore(); }
-        ctx.fillStyle = "#ffd98a"; for (let i = 0; i < 3; i += 1) { ctx.save(); ctx.translate(w * (0.7 + i * 0.09), h * (0.62 - i * 0.04)); ctx.rotate(-0.24 + i * 0.24); ctx.fillStyle = "#fffaf0"; ctx.beginPath(); ctx.roundRect(-w * 0.06, -h * 0.24, w * 0.12, h * 0.46, 10); ctx.fill(); ctx.fillStyle = i % 2 ? "#c81e2a" : "#1a1420"; ctx.font = `${h * 0.3}px ${FONT_DISPLAY}`; ctx.textAlign = "center"; ctx.fillText("♥♠♦"[i], 0, h * 0.1); ctx.restore(); }
-        ctx.textAlign = "left"; ctx.fillStyle = "#fff4d0"; ctx.font = `${h * 0.24}px ${FONT_SCRIPT}`; ctx.fillText("Loose-ish slots", w * 0.05, h * 0.32); ctx.font = `800 ${h * 0.12}px ${FONT_UI}`; ctx.fillText("THIS TRUCK ALSO GOES", w * 0.05, h * 0.58); ctx.fillText("ROUND IN CIRCLES", w * 0.05, h * 0.74);
+      if (s === seen) p.group({ at: [-0.85, 1.86, s * 0.68], rot: [0, s > 0 ? 0 : Math.PI, 0] }, () => p.picture(3.94, 1.94, { key: `poster-truck-${ad}`, res: 640, boost: 0.95, draw: (ctx, w, h) => {
+        const { tones, text, art } = POSTERS[ad]; const g = ctx.createLinearGradient(0, 0, w, h); tones.forEach((tone, i) => g.addColorStop([0, 0.55, 1][i], tone)); ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+        ctx.fillStyle = "rgba(255,240,200,0.14)"; for (let i = 0; i < 12; i += 1) { ctx.save(); ctx.translate(w * 0.82, h * 0.6); ctx.rotate((i / 12) * Math.PI * 2); ctx.fillRect(0, -h * 0.05, w, h * 0.1); ctx.restore(); }
+        art(ctx, w, h);
+        // The words stop short of the picture, whatever they say.
+        const room = w * 0.57; ctx.textAlign = "left"; ctx.fillStyle = "#fff4d0"; ctx.font = `${h * 0.25}px ${FONT_SCRIPT}`; ctx.fillText(text[0], w * 0.05, h * 0.34, room); ctx.font = `800 ${h * 0.115}px ${FONT_UI}`; ctx.fillText(text[1], w * 0.05, h * 0.6, room); ctx.fillText(text[2], w * 0.05, h * 0.76, room);
       } }));
       p.box(4.1, 0.05, 0.06, { at: [-0.85, 2.93, s * 0.64], color: 0xff5ad0, mat: "glow", boost: 1.8, bevel: 0 });
-      for (const x of [-2, -1.2, 2]) p.group({ at: [x, 0.36, s * 0.74], rot: [s * HALF, 0, 0] }, () => wheel(p, 0.36));
+      for (const x of [-2, -1.2, 2]) p.group({ at: [x, 0.36, s * 0.74], rot: [s * HALF, 0, 0] }, () => wheel(p, 0.36, undefined, s === seen ? 1 : 2));
       p.box(0.06, 0.14, 0.3, { at: [l - 0.03, 0.7, s * 0.6], color: 0xfff0cc, mat: "glow", boost: 1.9, bevel: 0.02 }); p.box(0.05, 0.1, 0.24, { at: [-l, 0.62, s * 0.62], color: 0xff2a24, mat: "glow", boost: 1.6, bevel: 0 });
     });
     p.halo({ at: [-0.85, 1.9, 1.2], color: 0xff6ad0, size: 5, alpha: 0.22 });
-    if (beams) headlights(p, l, 0.7, 0.6);
+    headlights(p, l, 0.7, 0.6, true);
   });
 }
 const VEHICLES = { bus: [deckerBus, 4.2], poster: [posterTruck, 3] };
+/** Anything that drives. Only the south side of a lane faces us, so signs and good wheels go on `seen`. */
+const vehicle = (m, kind, v) => (VEHICLES[kind] ? sharp(m, () => VEHICLES[kind][0](m, v)) : car(m, { kind, beams: true, far: true, ...v }));
 
 defineProp("car", (p, v) => car(p, v), { solid: [1.9, 4.2] });
 
 /**
  * One lane of moving traffic, centred on x = 15 of the map. `dir` 1 drives east.
- * Vehicles keep their distance and stop short of the player.
+ * Vehicles keep their distance and stop short of the player. `cars` holds
+ * [kind, colour, advert] records; the advert is a bus's banner or a POSTERS name.
  */
 defineProp("stripTraffic", (p, { dir = 1, cars = [["sedan", 0x8c1f33]], speed = 4.2, reach = 36 }) => {
   const gap = (reach * 2) / cars.length;
   const lane = cars.map(([kind], i) => ({ s: -reach + i * gap + 4, v: speed, half: VEHICLES[kind]?.[1] ?? CARS[kind].l + 0.1 }));
-  cars.forEach(([kind, c], i) => p.move({ rot: [0, dir * HALF, 0] }, (m) => (VEHICLES[kind] ? VEHICLES[kind][0](m, c == null ? {} : { c }) : car(m, { kind, c, beams: true })), (o, t, _, dt = 0) => {
+  cars.forEach(([kind, c, ad], i) => p.move({ rot: [0, dir * HALF, 0] }, (m) => vehicle(m, kind, { c: c ?? undefined, ad, seen: dir }), (o, t, _, dt = 0) => {
     const me = lane[i];
     const you = SHARED.uFocus.value;
     let room = 99;
@@ -586,7 +643,8 @@ defineProp("stripBridge", (p, { l = 11, text = "BRIDGE OPEN LATE", y = 3.9 }) =>
     p.group({ at: [s * 1.2, y + 2.05, 0], rot: [0, s * HALF, 0] }, () => { p.box(l * 0.62, 0.62, 0.1, { color: 0x140e1c, mat: "gloss", bevel: 0.03 }); p.picture(l * 0.6, 0.5, { key: `bridge-${text}`, at: [0, 0, 0.06], res: 768, boost: 1.6, draw: lettering([text], { bg: "#140e1c", fg: "#7de8e0", font: FONT_UI }) }); });
   });
   for (let i = 0; i < 5; i += 1) p.move({ at: [(i % 2 ? 0.45 : -0.45), y + 0.16, 0] }, (m) => { const c = [0xb5404e, 0x2f8a7a, 0xd9c9a8, 0x7c4a8a, 0xd58a3a][i]; m.capsule(0.17, 0.42, { at: [0, 0.82, 0], color: c, mat: "fabric", seg: 8 }); m.sphere(0.17, { at: [0, 1.4, 0], color: [0xf2cfae, 0x7a4a30, 0xc98d62][i % 3], seg: 10 }); m.mirror((s) => m.capsule(0.07, 0.4, { at: [s * 0.09, 0.3, 0], color: 0x2a2a38, seg: 6 })); },
-    (o, t) => { const k = ((t * (0.05 + i * 0.008) + i * 0.21) % 1) * 2 - 1; const d = i % 2 ? 1 : -1; o.position.z = d * k * (l / 2 - 0.3); o.position.y = Math.abs(Math.sin(t * 5 + i)) * 0.05; });
+    // The walk ends inside the stair towers, so nobody is seen to start it again.
+    (o, t) => { const k = ((t * (0.045 + i * 0.007) + i * 0.21) % 1) * 2 - 1; const d = i % 2 ? 1 : -1; o.position.z = d * k * (l / 2 + 0.65); o.position.y = Math.abs(Math.sin(t * 5 + i)) * 0.05; });
 });
 
 /** Flagpole with a flag that streams in the wind. */
@@ -767,9 +825,9 @@ function farTower(p, n, x, z, h) {
 }
 
 /** The big wheel and the needle: two shapes nobody mistakes for an office block. */
-function landmarks(p) {
+function landmarks(p, wheel = true) {
   const steel = { color: 0xe8e2da, mat: "facade", style: "plain" };
-  p.group({ at: [-15, 6.4, -9] }, () => {
+  if (wheel) p.group({ at: [-15, 6.4, -9] }, () => {
     p.torus(5.4, 0.13, { ...steel, seg: 44, tubeSeg: 5 }); p.torus(4.9, 0.05, { ...steel, seg: 36, tubeSeg: 4 });
     for (let i = 0; i < 20; i += 1) {
       const a = (i / 20) * Math.PI * 2; const x = Math.cos(a); const y = Math.sin(a);
@@ -797,8 +855,8 @@ function mountains(p, w, d, z, height, seed, color) {
   p.add(geo, { color, grad: 0xa8857c, mat: "facade", style: "plain" });
 }
 
-/** The rest of the Strip, far to the north, with the desert ranges behind it. */
-defineProp("stripSkyline", (p) => {
+/** The rest of the Strip, far to the north, with the desert ranges behind it. `wheel: false` where another big wheel stands in front; `wide` runs the town on past both ends for the low garden walls of the pools. */
+defineProp("stripSkyline", (p, { wheel = true, wide = false }) => {
   p.grounding = 0; p.shadow = false;
   for (const [row, count, z, span, low, high] of [[0, 18, 0, 104, 4, 7.5], [1, 20, -15, 132, 5.5, 11.5], [2, 23, -38, 190, 8, 16]]) {
     for (let i = 0; i < count; i += 1) {
@@ -806,7 +864,8 @@ defineProp("stripSkyline", (p) => {
       farTower(p, n, ((i + 0.5) / count - 0.5) * span + (n(12) - 0.5) * 2.4, z - n(13) * 6, low + n(14) ** 1.5 * (high - low));
     }
   }
-  landmarks(p);
+  if (wide) for (let i = 0; i < 16; i += 1) { const n = (k) => hash2(i * 3, k, 47); farTower(p, n, (i % 2 ? 1 : -1) * (53 + (i >> 1) * 6 + n(12) * 2), -n(13) * 5, 3.6 + n(14) * 3); }
+  landmarks(p, wheel);
   mountains(p, 330, 34, -66, 16, 3, 0xa07a5e);
   mountains(p, 380, 30, -96, 26, 8, 0x8a6a62);
 });
@@ -1233,8 +1292,9 @@ defineProp("souvenirStand", (p, { text = "PYRAMID GIFTS", c = 0x2fb6b4, c2 = 0xf
     p.box(0.48, 0.05, 2.35, { at: [x, 2.72, 0.12], rot: [0.17, 0, 0], color, mat: "fabric", bevel: 0 });
     p.cyl(0.24, 0.24, 0.03, { at: [x, 2.46, 1.29], rot: [HALF, 0, 0], color, mat: "fabric", seg: 14 });
   }
-  p.box(2.9, 0.5, 0.1, { at: [0, 3.05, 0.35], color: 0x1a1230, mat: "gloss", bevel: 0.04 });
-  p.picture(2.7, 0.4, { key: `stand-${text}`, at: [0, 3.05, 0.41], res: 320, boost: 1.4, draw: lettering([text], { bg: "#1a1230" }) });
+  // The board stands on the front lip, where it covers neither the vendor nor whoever walks behind the stall.
+  p.box(2.9, 0.48, 0.1, { at: [0, 2.84, 1.2], color: 0x1a1230, mat: "gloss", bevel: 0.04 }); p.box(3, 0.05, 0.14, { at: [0, 3.1, 1.2], color: PAL.gold, mat: "metal", bevel: 0.01 });
+  p.picture(2.7, 0.4, { key: `stand-${text}`, at: [0, 2.84, 1.26], res: 512, boost: 1.4, draw: lettering([text], { bg: "#1a1230" }) });
   p.halo({ at: [0, 2.1, 0.9], color: 0xffc27a, size: 4, alpha: 0.18 });
   p.light({ at: [0, 2.95, 1.7], color: 0xffcf8a, intensity: 5, distance: 5.5, halo: 0 });
 });
@@ -1511,9 +1571,11 @@ defineProp("stripSunShaft", (p, { d = 5, h = 13 }) => {
     for (let i = 0; i < 24; i += 1) { ctx.save(); ctx.rotate((i / 24) * Math.PI * 2); ctx.fillStyle = i % 2 ? "#e2933a" : "#ffd98a"; ctx.beginPath(); ctx.moveTo(-c * 0.06, -c * 0.3); ctx.lineTo(0, -c * (i % 2 ? 0.58 : 0.7)); ctx.lineTo(c * 0.06, -c * 0.3); ctx.fill(); ctx.translate(-c * 0.05, -c * 0.92); glyphs(ctx, 0, 0, c * 0.1, c * 0.17, 1, "#ffd98a", 30 + i); ctx.restore(); }
     ctx.fillStyle = "#ffe6a0"; ctx.beginPath(); ctx.arc(0, 0, c * 0.3, 0, 7); ctx.fill(); ctx.fillStyle = "#c97a28"; ctx.beginPath(); ctx.ellipse(0, 0, c * 0.2, c * 0.09, 0, 0, 7); ctx.fill(); ctx.fillStyle = "#17305e"; ctx.beginPath(); ctx.arc(0, 0, c * 0.08, 0, 7); ctx.fill();
   } });
-  for (const [r0, r1, alpha] of [[0.5, d * 0.46, 0.2], [0.24, d * 0.26, 0.24]]) p.beam({ at: [2.6, h, -3.4], rot: [-0.255, 0, 0.196], r0, r1, h: h + 1, color: 0xffd48a, alpha, seg: 26 });
+  // It leans away from the camera, and draws in to a thread once the player is north of it and the camera is about to pass through.
+  const lean = [0.3, -0.52]; const draw = (o) => { const k = Math.min(1, Math.max(0, (SHARED.uFocus.value.z - o.parent.matrixWorld.elements[14] + 8.5) / 3.5)); return k * k * (3 - 2 * k); };
+  p.move({ rot: [Math.atan(lean[1]), 0, -Math.atan(lean[0] / Math.hypot(1, lean[1]))] }, (m) => { for (const [r0, r1, alpha] of [[0.5, d * 0.46, 0.2], [0.24, d * 0.26, 0.24]]) m.beam({ at: [0, h * 1.2, 0], r0, r1, h: h * 1.2 + 0.6, color: 0xffd48a, alpha, seg: 26 }); }, (o) => { const k = draw(o); o.scale.set(0.04 + 0.96 * k, 1, 0.04 + 0.96 * k); });
   p.halo({ at: [0, 0.5, 0], color: 0xffd48a, size: 6.5, alpha: 0.34 });
-  for (const k of [0, 1]) p.move({}, (m) => { for (let i = 0; i < 24; i += 1) { const y = m.rand() * 6; const r = Math.sqrt(m.rand()) * 1.7; const a = m.rand() * 7; m.halo({ at: [Math.cos(a) * r + y * 0.2, y, Math.sin(a) * r - y * 0.26], color: 0xffe9b8, size: 0.16 + m.rand() * 0.16, alpha: 0.8, flicker: 0.5 }); } }, (o, t) => { o.position.y = Math.sin(t * 0.21 + k * 2) * 0.5 + 0.4; o.rotation.y = Math.sin(t * 0.1 + k) * 0.3; });
+  for (const k of [0, 1]) p.move({}, (m) => { for (let i = 0; i < 24; i += 1) { const y = m.rand() * 5; const r = Math.sqrt(m.rand()) * 1.7; const a = m.rand() * 7; m.halo({ at: [Math.cos(a) * r + y * lean[0], y, Math.sin(a) * r + y * lean[1]], color: 0xffe9b8, size: 0.13 + m.rand() * 0.12, alpha: 0.8, flicker: 0.5 }); } }, (o, t) => { o.scale.setScalar(0.05 + 0.95 * draw(o)); o.position.y = Math.sin(t * 0.21 + k * 2) * 0.5 + 0.4; o.rotation.y = Math.sin(t * 0.1 + k) * 0.3; });
   p.light({ at: [0.4, 3.4, -0.4], color: 0xffd08a, intensity: 16, distance: 11, halo: 0 });
 });
 
@@ -1990,9 +2052,9 @@ defineProp("stripHexes", (p, { n = 5, rows = 2, r = 0.95, tones = [0xeaf6ff, 0x6
   p.grounding = 0; p.shadow = false;
   for (let j = 0; j < rows; j += 1) for (let i = 0; i < n; i += 1) {
     const cx = (i - (n - 1) / 2) * r * Math.sqrt(3) + (j % 2 ? (r * Math.sqrt(3)) / 2 : 0); const cz = (j - (rows - 1) / 2) * r * 1.5; const c = tones[hash2(i, j, 3) < 0.6 ? 0 : 1 + ((i + j) % 2)];
-    for (let k = 0; k < 6; k += 1) { const a = (k / 6) * Math.PI * 2; p.group({ at: [cx, 0, cz], rot: [0, a, 0] }, () => p.box(r * 0.95, 0.05, 0.06, { at: [0, 0, r * 0.84], color: c, mat: "glow", boost: 1.9, bevel: 0 })); } p.halo({ at: [cx, -0.1, cz], color: c, size: 1.8, alpha: 0.05 });
+    for (let k = 0; k < 6; k += 1) { const a = (k / 6) * Math.PI * 2; p.group({ at: [cx, 0, cz], rot: [0, a, 0] }, () => p.box(r * 0.95, 0.05, 0.06, { at: [0, 0, r * 0.84], color: c, mat: "glow", boost: 1.35, bevel: 0 })); } p.halo({ at: [cx, -0.1, cz], color: c, size: 1.8, alpha: 0.05 });
   }
-  p.light({ at: [0, -0.3, 0.6], color: 0xdceeff, intensity: 8, distance: 9, halo: 0 });
+  p.light({ at: [0, -1.4, 0.2], color: 0xdceeff, intensity: 9, distance: 9, halo: 0 });
 });
 
 /** Strip light along a wall foot or bay edge, `w` long, with a pulse that runs down it. */
@@ -2017,7 +2079,7 @@ defineProp("stripTurntable", (p, { c = 0xf0b42a }) => {
   p.radial(24, R - 0.38, (i) => p.sphere(0.04, { at: [0, 0.21, 0], color: i % 2 ? 0xffe9b0 : 0x6ad8ff, mat: "glow", boost: 1.8, seg: 6 }));
   p.move({ at: [0, 0.2, 0] }, (m) => { m.cyl(R - 0.55, R - 0.55, 0.03, { at: [0, 0.015, 0], color: 0x2a2634, mat: "metal", seg: 48 }); m.group({ at: [0, 0.03, 0], scale: [0.9, 0.9, 0.9] }, () => car(m, { kind: "sport", c, mat: "metal", rim: 0x17141c })); }, (o, t) => { o.rotation.y = t * 0.28 + 0.6; });
   for (const [x, z, a] of [[-2.1, -2.1, 0.7], [2.1, -2.1, -0.7]]) p.group({ at: [x * 0.98, 0, z * 0.98], rot: [0, a, 0] }, () => { p.post(0.05, 2.3, { color: 0x2a2634, mat: "metal", seg: 8 }); p.box(0.36, 0.2, 0.26, { at: [0, 2.36, 0.08], rot: [0.5, 0, 0], color: 0x14121c, mat: "gloss", bevel: 0.03 }); p.beam({ at: [0, 2.3, 0.12], rot: [-0.72, 0, 0], r0: 0.12, r1: 1.1, h: 3, color: 0xffe2b0, alpha: 0.3, seg: 14 }); });
-  p.group({ at: [0, 0, 2.5] }, () => { p.block(2.4, 0.5, 0.16, { color: 0x14121c, mat: "gloss", bevel: 0.03 }); p.picture(2.3, 0.4, { key: "win-this-car", at: [0, 0.27, 0.09], res: 512, boost: 1.4, draw: lettering(["WIN THIS CAR", "(or one of its photographs)"], { bg: "#14121c", fg: "#ffd35a", font: FONT_UI }) }); });
+  p.group({ at: [0, 0, 2.5] }, () => { p.block(2.4, 0.5, 0.16, { color: 0x14121c, mat: "gloss", bevel: 0.03 }); p.picture(2.3, 0.4, { key: "turntable-win-this-car", at: [0, 0.27, 0.09], res: 512, boost: 1.4, draw: lettering(["WIN THIS CAR", "(or one of its photographs)"], { bg: "#14121c", fg: "#ffd35a", font: FONT_UI }) }); });
   p.light({ at: [0, 3.4, 1], color: 0xffe0b0, intensity: 13, distance: 7.5, halo: 0 }); p.halo({ at: [0, 0.6, 0], color: 0xffb43a, size: 6.5, alpha: 0.2 });
 }, { solid: [4.4, 4.8] });
 
@@ -2045,14 +2107,14 @@ defineProp("stripNeon", (p, { text = "Valet", w = 5, h = 1.5, c = 0xff3aa0, ink 
 
 /** Warm exhaust curling away from a tailpipe, drifting toward +Z. */
 defineProp("stripExhaust", (p, { c = 0xb8c4e0 }) => {
-  p.grounding = 0; p.shadow = false; for (const k of [0, 1, 2]) p.move({}, (m) => { m.halo({ at: [0, 0, 0], color: c, size: 1.2, alpha: 0.2 }); m.halo({ at: [0.2, 0.1, 0.24], color: c, size: 1.6, alpha: 0.13 }); }, (o, t, i) => { const q = (t * 0.3 + k / 3 + i * 0.2) % 1; o.position.set(Math.sin(t * 0.9 + k * 2) * 0.14, 0.24 + q * 0.7, q * 1.7); o.scale.setScalar(0.4 + q * 1.3); });
+  p.grounding = 0; p.shadow = false; for (const k of [0, 1, 2]) p.move({}, (m) => { m.halo({ at: [0, 0, 0], color: c, size: 1.2, alpha: 0.2 }); m.halo({ at: [0.2, 0.1, 0.24], color: c, size: 1.6, alpha: 0.13 }); }, (o, t, i) => { const q = (t * 0.3 + k / 3 + i * 0.2) % 1; o.position.set(Math.sin(t * 0.9 + k * 2) * 0.14, 0.24 + q * 0.7, q * 1.7); o.scale.setScalar(Math.max(0.01, (0.4 + q * 1.3) * Math.min(1, q * 5, (1 - q) * 5))); });
 });
 
 /** The bay in Row F with somebody's name on it: hay, a water bucket, hoofprints and no camel. Bay runs along Z. */
 defineProp("stripCamelBay", (p) => {
   p.picture(2.3, 4.4, { key: "camel-bay", at: [0, 0.026, 0], rot: [-HALF, 0, 0], res: 384, lit: true, transparent: true, finish: { roughness: 0.6 }, draw: (ctx, w, h) => {
     ctx.fillStyle = "rgba(200,120,30,0.9)"; ctx.fillRect(0, 0, w, h); ctx.fillStyle = "#fff0c8"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.font = `800 ${w * 0.15}px ${FONT_UI}`; ctx.fillText("RESERVED", w / 2, h * 0.8); ctx.fillText("CAMEL", w / 2, h * 0.88);
-    ctx.save(); ctx.translate(w * 0.5, h * 0.52); ctx.scale(w * 0.0042, w * 0.0042); ctx.beginPath(); ctx.moveTo(-70, 60); ctx.lineTo(-62, -8); ctx.quadraticCurveTo(-52, -34, -24, -30); ctx.quadraticCurveTo(-4, -80, 18, -30); ctx.quadraticCurveTo(34, -20, 44, -26); ctx.quadraticCurveTo(58, -36, 58, -74); ctx.lineTo(96, -74); ctx.lineTo(96, -60); ctx.lineTo(76, -56); ctx.quadraticCurveTo(76, -6, 44, 6); ctx.lineTo(40, 60); ctx.lineTo(28, 60); ctx.lineTo(24, 12); ctx.lineTo(-34, 12); ctx.lineTo(-42, 60); ctx.lineTo(-54, 60); ctx.lineTo(-54, 20); ctx.lineTo(-58, 60); ctx.fill(); ctx.restore();
+    ctx.save(); ctx.translate(w * 0.5, h * 0.52); ctx.scale(w * 0.0042, w * 0.0042); camelShape(ctx); ctx.restore();
     for (let i = 0; i < 7; i += 1) { ctx.fillStyle = "rgba(60,30,10,0.7)"; for (const s of [-1, 1]) { ctx.beginPath(); ctx.ellipse(w * (0.3 + (i % 2) * 0.3) + s * w * 0.03, h * (0.06 + i * 0.045), w * 0.022, w * 0.05, 0, 0, 7); ctx.fill(); } }
   } });
   p.block(1, 0.5, 0.5, { at: [0.2, 0, -1.7], rot: [0, 0.1, 0], color: 0xd8b05a, mat: "fabric", bevel: 0.07 }); for (const x of [-0.05, 0.42]) p.box(0.03, 0.52, 0.54, { at: [x, 0.26, -1.7], rot: [0, 0.1, 0], color: 0x8a5a34, bevel: 0 }); for (let i = 0; i < 16; i += 1) p.box(0.02, 0.012, 0.26, { at: [(p.rand() - 0.4) * 1.7, 0.036, -1.7 + p.rand() * 1.1], rot: [0, p.rand() * 6, 0], color: 0xe8c878, bevel: 0 });

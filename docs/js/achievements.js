@@ -104,7 +104,6 @@ const HANDLERS = {
 
 /** Report something that happened. Events with no handler above are counted by name. */
 export function track(event, data = {}) {
-  if (typeof localStorage === "undefined") return;
   if (HANDLERS[event]) HANDLERS[event](data);
   else add(event);
   for (const item of ACHIEVEMENTS) {

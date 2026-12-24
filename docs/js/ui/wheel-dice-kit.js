@@ -1,5 +1,6 @@
 /** What the roulette and craps tables share: limits, saving, the dock, keys and chips on the felt. */
 import { ACTIVITIES, fmtChips, keepGuestVisit, saveSlot, signedChips } from "../core.js";
+import { graphicsSetting } from "../gfx/look.js";
 import { getActivityTiming, rewardsTierId } from "../rewards-perks.js";
 import { resolveActivityMin } from "../salon-exclusives.js";
 import { pace } from "../settings.js";
@@ -20,10 +21,8 @@ const toolIcon = (name) => (TOOL_ICONS[name]
 
 /** The quality the player asked for in Options or the address bar, or null for automatic. */
 export function graphicsQuality() {
-  const known = (value) => (["low", "medium", "high", "ultra"].includes(value) ? value : null);
-  const asked = known(new URLSearchParams(window.location.search).get("quality"));
-  if (asked) return asked;
-  try { return known(localStorage.getItem("mandalay-graphics")); } catch { return null; }
+  const asked = graphicsSetting();
+  return asked === "auto" ? null : asked;
 }
 
 /** The least this table takes, from the stake tier or the salon it was entered through. */

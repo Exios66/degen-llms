@@ -316,7 +316,7 @@ function table({ theme, props, waiter, cloth, band, wood, floor = INDOOR_FLOOR, 
   };
 }
 
-const CLUB = { room: "gentlemans_club", crowd: false, camera: { eye: [15, 1.9, 12.2], at: [15, 1.72, 5.2], fov: 32 }, without: ["micStand", "ledgerRunway"] };
+const CLUB = { room: "gentlemans_club", crowd: false, camera: { eye: [15, 1.9, 12.2], at: [15, 1.72, 5.2], fov: 32 }, without: ["micStand"] };
 const onStage = (cast, x, z, extra = {}) => person(cast, { x, z, y: 0.5, ...extra });
 const PIANIST = guest("pianist", "formal", 13.8, 6.4, { y: 0.5, facing: -1.2, pose: "play", wear: { outfit: "tux", color: 0x14121c, hat: null } });
 

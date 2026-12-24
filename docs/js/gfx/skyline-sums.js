@@ -35,12 +35,16 @@ export async function loadSmall(name, { small: { w, h, order } }) {
   return Object.fromEntries(await Promise.all(order.map(async (layer, i) => [layer, await createImageBitmap(sheet, 0, i * h, w, h, plain)])));
 }
 
-/** The picture to show at a spot on the map: its own, or else the one taken nearest to it that looks its way. A step up or down counts for more than one along the street. */
+/**
+ * The picture to show at a spot on the map: its own, or else the one taken nearest to it that looks its way. Twice as high up counts like a walk of
+ * two hundred metres: the town from a roof does not pass for the town from the kerb.
+ */
 export function pictureFor(spot, name = "") {
   if (PICTURES[name]) return name;
-  let best = null; let least = Infinity;
+  const above = (z) => Math.log2(Math.max(3, z + 4)); let best = null; let least = Infinity;
   for (const [key, [x, y, z, bearing, wide]] of Object.entries(PICTURES)) {
-    const turned = Math.abs(((spot.bearing - bearing + 540) % 360) - 180); const far = Math.hypot(x - spot.x, y - spot.y, (z - spot.ground - spot.eye) * 6) + (turned > Math.max(4, wide / 2 - 25) ? 1e6 + turned : 0);
+    const turned = Math.abs(((spot.bearing - bearing + 540) % 360) - 180); const aside = wide < 359 && turned > Math.max(4, wide / 2 - 25) ? 1e6 + turned : 0;
+    const far = Math.hypot(x - spot.x, y - spot.y) + 200 * Math.abs(above(z) - above(spot.ground + spot.eye)) + aside;
     if (far < least) { least = far; best = key; }
   }
   return best;

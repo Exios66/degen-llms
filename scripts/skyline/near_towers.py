@@ -30,12 +30,15 @@ def goldtower(name,p,z0,zdeck,zl,zw,zc,zb,ztop,base,piers=True):
     g=G('b_'+name); PP=pierplan(p); sh=2.852
     # foot: stone below the deck, then one tall order of windows lit amber, a gilt grille over each
     walls(g,p,z0,base,lambda r:punched(r,0,2,dict(wall=STONE,trim=PALE,glass=0x30291d,bay=4.95,storey=(zdeck-z0)/2,fw=.5,fh=.6,sill=.2,deep=.4,metal=.3,lit=.5,npane=2,ledge=0)))
-    q=p.buffer(-.5,join_style=2); H=zl-zdeck; walls(g,q,zdeck,base,lambda r:(glaze(r,0,r.L,.5,H-3.4,-.1,dict(glass=0x2b2419,metal=.35,lit=.1,blind=0.,mull=.09,frame=BRONZE),npane=max(1,round(r.L/1.6)),vs=.36),led(r,0,r.L,.9,H-3.9,-.07,0xff9a3c,.10,1.),r.bar(A_(1,max(2,round(r.L/1.6)))*r.L/max(1,round(r.L/1.6))-.06,A_(1,max(2,round(r.L/1.6)))*r.L/max(1,round(r.L/1.6))+.06,.5,H-3.4,-.1,.02,METAL,BRONZE,(.4,.5,0,0)) if r.L>3.3 else None,r.bar(0,r.L,2.6,2.75,-.1,.02,METAL,BRONZE,(.4,.5,0,0)),r.front(0,r.L,-.2,.5,0,WALL,hexc(STONE)),r.front(0,r.L,H-3.4,H,0,WALL,hexc(STONE))))
+    q=p.buffer(-.5,join_style=2); H=zl-zdeck; walls(g,q,zdeck,base,lambda r:(glaze(r,0,r.L,.5,H-3.4,-.1,dict(glass=0x2b2419,metal=.35,lit=.1,blind=0.,mull=.09,frame=BRONZE),npane=max(1,round(r.L/1.6)),vs=.36),led(r,0,r.L,.9,H-3.9,-.07,0xffb469,.05,1.),r.bar(A_(1,max(2,round(r.L/1.6)))*r.L/max(1,round(r.L/1.6))-.06,A_(1,max(2,round(r.L/1.6)))*r.L/max(1,round(r.L/1.6))+.06,.5,H-3.4,-.1,.02,METAL,BRONZE,(.4,.5,0,0)) if r.L>3.3 else None,r.bar(0,r.L,2.6,2.75,-.1,.02,METAL,BRONZE,(.4,.5,0,0)),r.front(0,r.L,-.2,.5,0,WALL,hexc(STONE)),r.front(0,r.L,H-3.4,H,0,WALL,hexc(STONE))))
     for a,b in edges(p):
         r=Run(g,a,b,zdeck,base); r.bar(0,r.L,H-.75,H+.05,-.5,.35,WALL,(*hexc(PALE),.05),ends=False); r.bar(0,r.L,H-3.5,H-3.1,-.5,.12,WALL,(*hexc(PALE),.05),ends=False)
     for x,y,n in PP:           # the stone order, a lamp at the foot of each pier
         t=np.array([-n[1],n[0]]); c=np.array([x,y]); B=lambda q,b:shapely.geometry.polygon.orient(Polygon([tuple(c+t*q/2-n*.6),tuple(c-t*q/2-n*.6),tuple(c-t*q/2+n*b),tuple(c+t*q/2+n*b)])); block(g,B(2.7,.75),zdeck-.5,zl-3.2,STONE,base=base); block(g,B(3.,.95),zdeck-.5,zdeck+1.1,PALE,base=base); block(g,B(3.,.95),zl-4.3,zl-3.4,PALE,base=base)
-        for k,(h0,h1,e,w_) in enumerate(((.0,.7,5.,.5),(.7,1.6,1.9,.9),(1.6,2.9,.75,1.3),(2.9,4.6,.30,1.7),(4.6,7.,.11,2.1))): a,b=c-t*w_/2+n*(.97 if h0<1. else .77),c+t*w_/2+n*(.97 if h0<1. else .77); r=Run(g,a,b,zdeck+1.1,base); r.front(0,r.L,h0,h1,0,GLOW,AMB,(e,2,0,0))
+        hh=np.linspace(0,1,27)**1.5*8.2          # the lamp's fan on the stone: fine steps, soft to both sides
+        for h0,h1 in zip(hh[:-1],hh[1:]):
+            hm=(h0+h1)/2; e=4.2*math.exp(-hm*1.15)+.42*math.exp(-hm*.33)*(1-hm/8.4); w_=.45+1.75*(1-math.exp(-hm*.55)); o_=.97 if h1<1. else .77
+            for q0,q1,f_ in((-1,-.72,.16),(-.72,-.4,.52),(-.4,.4,1.),(.4,.72,.52),(.72,1,.16)): a,b=c+t*w_/2*q0+n*o_,c+t*w_/2*q1+n*o_; r=Run(g,a,b,zdeck+1.1,base); r.front(0,r.L,h0,h1,0,GLOW,AMB,(max(e*f_,.02),2,0,0))
     for w_,a_,b_,z_,*_r in CN['solids']:      # the lamps' warm pool, only where there is a roof to fall on
         if not zdeck-9<z_+b_<zdeck+.4: continue
         P_=shapely.from_wkb(w_)

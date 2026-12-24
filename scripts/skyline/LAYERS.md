@@ -9,7 +9,7 @@ Format version 2, fixed since 20:55 on 24 December. Numbers in look.json (shares
 ```
 python shot.py '{"place":"foundation_room","hide":["mandalay_tower"],"w":2048,"h":950,"fov":80,"pitch":-4,"spp":32,"layers":1,"out":"out/foundation_room.png"}'
 # `"keep":1` keeps every finished light in out/foundation_room.ck/: a run that was stopped goes on where it was
-python pack.py out/foundation_room.layers.npz web/foundation_room          # a second call with a width (1024) makes the set for phones
+python pack.py out/foundation_room.layers.npz web/foundation_room          # a second call with a quality and a width (1024) makes the set for phones
 python pack.py look web/look                                               # once for all views, and again after every change in look.py
 python rebuild.py web/foundation_room out.png -4.5 245                     # sun height, sun bearing; then `am` for a morning, hour, minute
 python rebuild.py web/foundation_room strip.png day                        # twelve times of day
@@ -33,7 +33,8 @@ A layer holds linear light. 8 bits are enough because they are spent on ratios, 
 
     v = log2(1 + L*k) / log2(1 + S*k)          L = (exp2(v * log2(1 + S*k)) - 1) / k
 
-`S` is the brightest value kept (99.97 %), `k` is 24 for the day layers and 48 for the lamps. One step is about 3 %, dark or bright.
+`S` is the brightest value kept (99.97 %, by day never above 8), `k` how far down into the dark the ratios reach (120; read both from `x.json`). One step is about 3 %, dark or bright.
+The matte is stored without loss: a ground that lets one part in 250 of a setting sun through shows it as orange tiles.
 Load these textures as data: `NoColorSpace`, no mipmaps made in sRGB, linear filter. Filtering the coded value is fine at the sizes used.
 
 ## Weights
@@ -63,6 +64,7 @@ times these by the hour (`late` in look.json; the rest is 100 %). After two most
 | `floods` | 1:00 100 %, 2:30 14 %, 6:00 14 % |
 | `windows` | 0:00 100 %, 3:00 45 %, 6:00 50 % |
 | `beam` | 2:00 100 %, 2:36 0 %, 6:00 0 % |
+| `streets` (less traffic) | 1:00 100 %, 3:00 62 %, 5:00 62 %, 6:00 100 % |
 
 Between those, take what the game likes: a power cut on the Strip is `signs = floods = 0`, New Year's Eve is `signs = 1.4`.
 
@@ -113,3 +115,9 @@ The sky changes slowly over the picture: write `look.sky` for the view into a 64
 * `roads`: a white point towards the viewer, a red one away, along each line at 15 m/s; size by the metres.
 * windows: multiply `lamp_windows` by a slow noise of `floor(uv * 400)` around 1 and a few rooms go on and off.
 * haze, rain, dust: `metres` from the matte gives any extra fog, `lin = mix(fog, lin, exp(-metres * density))`, before the tone.
+
+## STATUS, 24 December 2026, 22:50: the game shows these layers
+
+Finished: `docs/js/gfx/skyline.js` (interface at its head) draws a view round an outdoor room, `skyline-frames.js` behind windows and on pages, `skyline-sums.js` holds the sums without three.js and a version for browsers without WebGL. `Outlook.js`, `RoomBuilder.js`, `View3D.js`, `vegas/window.js`, `vegas/live.js` and `ui/city-scene.js` use them; nothing a guest sees draws the box city any more. `scripts/skyline/install.py` puts a packed view into `docs/assets/skyline` and lists it in `docs/js/gfx/vegas/pictures.js`. Three proof views are in: strip_sidewalk, mandalay_beach (new standpoint on the sand, looking at 232 degrees over the water) and foundation_room; stills of the balcony and of the kerb at Mandalay Bay are taken from them.
+Left: final renders under the same names, sizes and what to leave out in DECISIONS.md; a view of its own for every other place (they borrow the nearest one until then, which is wrong for the kerbs of Luxor, Excalibur, Bellagio and Circa and poor in the gardens); then `scripts/capture-city-stills.cjs` for all stills: those of stop-luxor, stop-excalibur, stop-bellagio and stop-circa still show the box city.
+Check: `node scripts/smoke-test-skyline.mjs` (files, sizes, blending, bearings), `smoke-test-vegas-data.mjs`, `smoke-test-vegas-view.mjs`, `check-rooms.mjs`; then look at a room at five hours in the walk and in photo mode.

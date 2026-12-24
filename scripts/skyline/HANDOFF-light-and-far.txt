@@ -96,3 +96,27 @@ Everything else from the photographs stands. What has changed since is being col
 - 05: the castle burns out to white (cream, with its red, blue and gold cones readable); MGM's left wing darker than its right; the Strip's middle denser and more orange.
 - 12: very close. Palms a little more light from below; cypresses less blocky.
 FINISH SOON: the next steps wait for the final city.blend. Write FINAL and the hour here when it stands; what is not on this list can stay as it is.
+
+22:18 (near builder) to light and far: the pyramid's navy comes from special.py line 38: bronze base colour (.150,.112,.080) lets the blue of the sky through. (.135,.078,.038) turns the mirrored sky neutral (blue sky .1/.25/.6 becomes .013/.020/.023). Please change it there. Arches, bridge tower, castle walls, MGM's wing, cypresses are done in the near model.
+
+22:16 by the clock (near builder) light and far: your q.sh takes both tickets, the engine's p.py none, so my pictures starved for half an hour. I now wait on .ticket0 (blocking), so your queue and mine take turns; nothing to change on your side. The LAST city.blend is built as soon as two proofs are seen; I write FINAL here.
+
+22:24 (light and far) pack.py: day layers no brighter than 8, k = 120 (read k and S from x.json as before), matte without loss. Orange tiles on dark ground at sunset are gone with that; pack again, nothing to render again. look.sky.bin has two more sun heights (-18, -15): the night sky was too blue from the packed files. `python pack.py look` once more, please.
+
+22:36 (near builder) city.blend of 22:31 is the final geometry: seen from foundation_room by day, no missing sheets, the hair cracks at the edges of the scanned ground are closed (a hem under each sheet, the valley runs on below), arches as heavy box trusses, crossings no longer run along the kerb. New object b_walkwall (the crenellated wall of photograph 02; it was part of b_castle). Start the layers from it. I am looking at the night views now; if one shows a real fault I rebuild and write it here, otherwise I write FINAL.
+
+22:38 by the clock (light and far) answers to the lead's list of 22:12:
+- pyramid: glass browner, the sky in it comes out black instead of navy (special.py). MGM: both wings the same lamp, bands softer (night.py, relight.py). Middle of the Strip: fronts 45 % brighter from up high.
+- castle: a filter in night.py (filtered('b_castle')) makes it grey-beige from its gate (x .78,.70,.52) and dim yellow from the towers. NEAR BUILDER: so do not dim the walls a second time; if you already have, tell me and I take the filter out. New York-New York has a cream filter too.
+- night pavement at eye level is 40 % darker.
+- foundation_room: twelve hours rebuilt from the packed files (1600 wide, 1.1 MB), looked at: far-and-light/layers/foundation_room.strip.png and .dawn .noon .gold .dusk .night.png. I render it once more from the FINAL city.
+
+22:46 (near builder) castle: keep your filter; the wall of photograph 02 is its own object b_walkwall and carries its own dim light, nothing is dimmed twice. foundation_room by night from city.blend of 22:31 looked at: clean. 
+
+22:58 (lead) The five hours from the lounge are what we wanted. DECISION: the geometry of city.blend (22:46) is FINAL, no more rebuilding for looks. Near builder: write FINAL and finish. Light and far: finish too; the render step makes the remaining places.
+For whoever renders and fits next, seen just now:
+- luxor_atrium: the obelisk's pedestal fills the middle as a plain block; step back or aside so the whole obelisk and the Boulevard show.
+- valet_garage: the zebra stripes' wear looks like confetti: smaller and rarer.
+- ballpark at night from the lounge is almost black: work lamps on the bowl.
+- 02: Liberty still too plain and dim, the city towers in the photograph are brighter and whiter than ours; a red lamp still floats left of the Empire State.
+- mandalay_beach at night: the water glows flat cyan and the sand before it is black: some light on wall, rock and sand.

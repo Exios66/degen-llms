@@ -36,14 +36,16 @@ const edges = (runs, xs = [1.6, 28.4]) => xs.flatMap((x) => runs.map(([z, w]) =>
 
 const SOUTH_HEDGE = [7.4, 23.4].map((x) => ({ p: "stripHedge", v: { w: 11 }, at: [x, 28.5] }));
 const guest = (seed, rest) => ({ seed, theme: "strip", ...rest });
-/** Neon in the wet road, steam from the drains and a jet on approach. */
+/** Lights on the road, steam from the drains and a jet on approach. */
 const night = (seed, steam) => [
-  ...[[13, 2], [17, 2], [10.6, 1.6]].map(([z, d], i) => ({ p: "stripWet", v: { w: 28, d, seed: seed + i }, at: [15, z] })),
+  ...[[13, 2], [17, 2]].map(([z, d], i) => ({ p: "stripWet", v: { w: 28, d, seed: seed + i }, at: [15, z] })),
   ...steam.map(([x, z]) => ({ p: "stripSteam", at: [x, z] })),
   { p: "jetliner", v: { span: 130, every: 34, tail: 0xffc24a, offset: seed * 9 }, at: [15, -46], y: 25 }, { p: "birdFlock", v: { n: 4, r: 11, h: 9, speed: 0.35 }, at: [15, -4] },
 ];
 
 const strip_sidewalk = {
+  // Under the canopy, so that the hotel's name on it can be read.
+  labelAt: { registration_lobby: 1.9 },
   theme: { ...BOULEVARD, patches: [...ROAD_PATCHES, { floor: "drivePavers", x: 2, y: 7, w: 26, h: 5 }], city: { omit: ["mandalay_porte_cochere"] } },
   tiles: [{ tile: "WATER", x: 6, y: 4, w: 5, h: 3 }, { tile: "WATER", x: 19, y: 4, w: 5, h: 3 }],
   props: [
@@ -51,7 +53,8 @@ const strip_sidewalk = {
     ...night(1, [[11.2, 15.4], [24.6, 18.4], [6.4, 11.3]]),
     // Resort front.
     { p: "stripPylon", at: [0.4, 7.4], r: 24, use: { prompt: "Watch the big screen", area: [2, 7, 4, 9], say: ["Shark Reef. Feathers. Buffet. Shark Reef. You have now seen all of culture.", "The advert for quitting while you are ahead runs at 4 a.m., for one second."] } },
-    { p: "stripBoard", at: [31.4, 9.6], r: -34, s: 0.9 },
+    // On the hotel's side: on the other one it would hide the pyramid and the Strip behind it.
+    { p: "stripBoard", at: [-7.6, 8.4], r: 34, s: 0.9 },
     ...[[11, 1.2], [19, 1.2], [3.2, 9.4], [26.8, 7.6]].map(([x, z], i) => ({ p: "stripFlag", v: i % 2 ? { c: 0x123a4a } : {}, at: [x, z] })),
     { p: "stripRelic", v: { kind: "arrow" }, at: [3.2, 19.4], r: 14, solid: [1.7, 0.9], use: { prompt: "Admire the arrow", say: ["Neon from a motel with forty rooms and one working ice machine.", "It still points at the valet. The valet still denies everything."] } },
     { p: "stripRelic", v: { kind: "shoe" }, at: [25.9, 14.7], solid: [1.7, 0.8], use: { prompt: "Admire the shoe", say: ["Eight feet of pink neon heel. Somewhere there is a very tall woman with one bare foot.", "A plaque: “Left at the coat check, 1974. Please claim.”"] } },
@@ -121,6 +124,7 @@ const strip_sidewalk = {
 };
 
 const strip_luxor = {
+  signed: ["strip_sidewalk"],
   theme: { ...BOULEVARD, floors: { ...BOULEVARD.floors, SAND: "sand", PATH: "onyxRunner", VIP: "onyxRunner" }, patches: ROAD_PATCHES, key: { color: 0xffc08a, intensity: 1.5 }, ambient: { sky: 0x8094f0, intensity: 1 }, sky: { top: 0x101a4c, mid: 0x8a4a80, low: 0xe07a5a }, city: { omit: ["luxor_sphinx", "luxor_obelisk"] } },
   tiles: [{ tile: "WATER", x: 6, y: 4, w: 5, h: 3 }, { tile: "WATER", x: 5, y: 21, w: 5, h: 4 }],
   npcs: { strip_vendor_viv: { x: 21, y: 19, direction: "down" }, photographer_pam: { x: 22, y: 10, direction: "up" } },
@@ -180,6 +184,7 @@ const strip_luxor = {
 };
 
 const strip_excalibur = {
+  signed: ["strip_luxor"],
   theme: { ...BOULEVARD, floors: { ...BOULEVARD.floors, LOBBY: "castleFlags", SAND: "castleFlags", STAGE: "castleFlags", PATH: "gravel" }, patches: [...ROAD_PATCHES, { floor: "castleFlags", x: 13, y: 18, w: 4, h: 10 }], key: { color: 0xffccaa, intensity: 1.9 }, sky: { top: 0x1a2260, mid: 0xb0608a, low: 0xffa070 } },
   npcs: { jester_jess: { x: 18, y: 20, direction: "left" } },
   props: [

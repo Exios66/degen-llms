@@ -135,8 +135,16 @@ def garden(E=(-92.,-56.5),brg=81.5):
     for q in np.linspace(0,1,15): XT.append((17.6-1.9*q,-1.4+11*q,float(PS.uniform(.5,.75))))
     for q in range(20): XT.append((float(PS.uniform(3.8,9.)),float(PS.uniform(-8.5,-2.9)),float(PS.uniform(.6,1.4))))
     for d,l in((15.4,-.05),(16.4,.45),(15.6,3.2)):          # slim cypresses trained as columns
-        x,y=at(d,l); z=zg(d,l); th=np.linspace(0,2*math.pi,19); hh=np.linspace(0,1,40); T,H=np.meshgrid(th,hh); R_=(.36*np.clip(1.15-H**3,0,1))*(1+.18*np.sin(T*7+H*60)+.14*np.sin(T*11-H*83)); P=np.stack([x+R_*np.cos(T),y+R_*np.sin(T),z+H*4.4],-1); q=np.stack([P[:-1,:-1],P[:-1,1:],P[1:,1:],P[1:,:-1]],2).reshape(-1,4,3); c=np.array(hexc(0x2a3a22))*np.random.default_rng(3).uniform(.6,1.3,(len(q),1)); g.add(q,WALL,np.c_[c,np.full(len(q),.10)])
+        x,y=at(d,l); z=zg(d,l); th=np.linspace(0,2*math.pi,56); hh=np.linspace(0,1,150); T,H=np.meshgrid(th,hh); R_=(.36*np.clip(1.15-H**3,0,1))*(1+.18*np.sin(T*7+H*60)+.14*np.sin(T*11-H*83)+.16*np.sin(T*23+H*310)*np.sin(T*17-H*190)); P=np.stack([x+R_*np.cos(T),y+R_*np.sin(T),z+H*4.4],-1); q=np.stack([P[:-1,:-1],P[:-1,1:],P[1:,1:],P[1:,:-1]],2).reshape(-1,4,3); c=np.array(hexc(0x2a3a22))*np.random.default_rng(3).uniform(.6,1.3,(len(q),1)); g.add(q,WALL,np.c_[c,np.full(len(q),.10)])
     lamp(15.,1.,22.); lamp(15.,7.6,60.); lamp(15.2,9.4,60.); lamp(20.2,-3.4,60.)
     return np.array([(*at(d,l),zg(d,l)+.05,h) for d,l,h in XT])
 _x=garden(); _t=np.asarray(CN['trees_scan']); _d=(_t[:,:2]-np.array([-92.,-56.5]))@np.array([math.sin(math.radians(81.5)),math.cos(math.radians(81.5))]); _l=(_t[:,:2]-np.array([-92.,-56.5]))@np.array([math.cos(math.radians(81.5)),-math.sin(math.radians(81.5))]); CN['trees_scan']=_t[~((_d>-3)&(_d<17)&(np.abs(_l)<8))]; CN['dates']=[(round(float(a),1),round(float(b),1)) for a,b,z,h in _x[:5]]; CN['trees_scan']=np.concatenate([np.asarray(CN['trees_scan'])[:,:4],_x])
 if 'TREE' in globals() and TREE is not None: TREE=np.concatenate([TREE,_x])
+def palmlamps(eye=(-95.,-133.),most=24):
+    """Small spots in the beds round the wave pool, thrown up into the crowns of the tall palms: at night they are the bank's own light."""
+    g=G('b_garden'); t=np.asarray(CN['trees_scan'])[:,:4]; t=t[(t[:,0]>-240)&(t[:,0]<-55)&(t[:,1]>-292)&(t[:,1]<-148)&(t[:,3]>9)]; t=t[np.argsort(np.hypot(t[:,0]-eye[0],t[:,1]-eye[1]))]; got=[]
+    for x,y,z,h in t:
+        if len(got)>=most or any(math.hypot(x-a,y-b)<11 for a,b in got): continue
+        got.append((x,y)); d=np.array([eye[0]-x,eye[1]-y]); d/=np.hypot(*d); x_,y_=x+d[0]*1.5,y+d[1]*1.5; z_=float(gnd(x_,y_))+.45; q=np.linspace(0,2*math.pi,9); P=np.array([[x_+.24*math.cos(a),y_+.24*math.sin(a),z_] for a in q]); g.add(np.stack([P[:-1],P[1:],np.broadcast_to([x_,y_,z_],(8,3))],1),GLOW,0xffe2b0,(520.,3,0,0)); turn(g,[(.04,z_-.45),(.05,z_-.3),(.29,z_-.03),(.29,z_+.02)],x_,y_,0,0x1a1a1a,METAL,8,base=z_)
+    print('palm lamps',len(got))
+palmlamps()

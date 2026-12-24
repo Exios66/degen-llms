@@ -336,8 +336,10 @@ defineProp("stripTraffic", (p, { dir = 1, cars = [["sedan", 0x8c1f33]], speed = 
 // ─── Street ────────────────────────────────────────────────────────────────
 
 /** Everything under foot beyond the plan, as far as the set goes: paving, and the boulevard running on to both sides. The real city lies round it (vegas/view.js). */
-defineProp("stripGround", (p, { pave = 0x6e665e, road = true, back = 5, side = 7, kerb = STONE }) => {
+defineProp("stripGround", (p, { pave = 0x6e6454, road = true, back = 5, side = 7, kerb = STONE }) => {
   p.grounding = 0; p.shadow = false;
+  // Street lamps reach it after dark, as they do the ground in the picture it runs into.
+  p.flood = () => 0.36;
   const slab = (x, z, w, d) => p.box(w, 0.02, d, { at: [x, -0.06, z], color: pave, mat: "matte", bevel: 0 });
   // Around the plan, not under it, so pools inside it keep their depth.
   slab(0, -15 - back / 2, 30 + side * 2, back); slab(0, 24, 30 + side * 2, 18);
@@ -565,10 +567,10 @@ defineProp("telescope", (p) => {
 
 // ─── Boulevard spectacle ───────────────────────────────────────────────────
 
-/** Neon smeared across a wet road after dark; long streaks reach for the camera. */
-defineProp("stripWet", (p, { w = 26, d = 6, seed = 1, tones = ["255,70,170", "80,220,255", "255,190,80", "150,90,255", "255,110,60"] }) => {
+/** The lights of the street lying on smooth asphalt after dark, long streaks that reach for the camera: lamps for the most part, a tail light, a sign. */
+defineProp("stripWet", (p, { w = 26, d = 6, seed = 1, tones = ["255,196,120", "255,170,90", "255,214,160", "255,190,110", "255,96,70", "120,170,255"] }) => {
   p.grounding = 0; p.shadow = false;
-  p.picture(w, d, { key: `wet-${w}-${d}-${seed}`, at: [0, 0.03, 0], rot: [-HALF, 0, 0], res: 1024, night: true, transparent: true, boost: 1.15, draw: (ctx, cw, ch) => {
+  p.picture(w, d, { key: `wet-${w}-${d}-${seed}`, at: [0, 0.03, 0], rot: [-HALF, 0, 0], res: 1024, night: true, transparent: true, boost: 0.8, draw: (ctx, cw, ch) => {
     const u = cw / w; ctx.globalCompositeOperation = "lighter";
     for (let i = 0; i < w * 1.6; i += 1) {
       const x = hash2(i, 1, seed) * cw; const y = hash2(i, 2, seed) * ch; const half = (0.18 + hash2(i, 3, seed) * 0.6) * u; const long = (0.9 + hash2(i, 4, seed) * 1.8) * u; const a = 0.06 + hash2(i, 5, seed) * 0.13; const tone = tones[Math.floor(hash2(i, 6, seed) * tones.length)];
@@ -577,6 +579,8 @@ defineProp("stripWet", (p, { w = 26, d = 6, seed = 1, tones = ["255,70,170", "80
     // Ripples break the streaks into slivers.
     ctx.globalCompositeOperation = "destination-out";
     for (let i = 0; i < 200; i += 1) { ctx.fillStyle = `rgba(0,0,0,${0.1 + hash2(i, 7, seed) * 0.3})`; ctx.beginPath(); ctx.ellipse(hash2(i, 8, seed) * cw, hash2(i, 9, seed) * ch, (0.2 + hash2(i, 10, seed) * 0.7) * u, 0.03 * u, 0, 0, 7); ctx.fill(); }
+    // They fade out at the kerbs: a streak cut off along a line gives the sheet away.
+    ctx.globalCompositeOperation = "destination-in"; const fade = ctx.createLinearGradient(0, 0, 0, ch); for (const [at, a] of [[0, 0], [0.35, 1], [0.65, 1], [1, 0]]) fade.addColorStop(at, `rgba(0,0,0,${a})`); ctx.fillStyle = fade; ctx.fillRect(0, 0, cw, ch); ctx.globalCompositeOperation = "source-over";
   } });
 });
 
@@ -792,8 +796,8 @@ const DARK = 0.6;
 /** Fireworks over the rooftops after dark: shells open, hang and fade in turn. Place it far behind the room. */
 defineProp("stripFireworks", (p, { n = 4, spread = 22, h = 17 }) => {
   p.grounding = 0; p.shadow = false; const tones = [0xffd06a, 0xff5a9a, 0x6ad8ff, 0xa88aff, 0x7aff9a];
-  for (let i = 0; i < n; i += 1) for (const [stage, size, alpha] of [[0, 0.6, 0.5], [1, 0.45, 0.3]]) p.move({ at: [((i + 0.5) / n - 0.5) * spread, h + ((i * 7) % 5) * 0.9, 0] }, (m) => {
-    for (let k = 0; k < 46; k += 1) { const y = 1 - (2 * (k + 0.5)) / 46; const r = Math.sqrt(1 - y * y); const a = k * 2.4; const far = 0.82 + m.rand() * 0.3; m.halo({ at: [Math.cos(a) * r * far, y * far, Math.sin(a) * r * far], color: k % 4 ? tones[i % 5] : 0xffffff, size, alpha, flicker: 0.5 }); }
+  for (let i = 0; i < n; i += 1) for (const [stage, size, alpha] of [[0, 0.22, 0.9], [1, 0.16, 0.55]]) p.move({ at: [((i + 0.5) / n - 0.5) * spread, h + ((i * 7) % 5) * 0.9, 0] }, (m) => {
+    for (let k = 0; k < 64; k += 1) { const y = 1 - (2 * (k + 0.5)) / 64; const r = Math.sqrt(1 - y * y); const a = k * 2.4; const far = 0.82 + m.rand() * 0.3; m.halo({ at: [Math.cos(a) * r * far, y * far, Math.sin(a) * r * far], color: k % 4 ? tones[i % 5] : 0xffffff, size, alpha, flicker: 0.5 }); }
     if (!stage) m.halo({ at: [0, 0, 0], color: tones[i % 5], size: 12, alpha: 0.1 });
   }, (o, t) => { const k = ((t * 0.31 + i * 0.37) % 1.4) * 2.2; const on = SHARED.uWindows.value > DARK && (stage ? k >= 0.75 && k < 1.5 : k < 0.75); o.visible = on; if (on) { const open = 1 - (1 - Math.min(1, k / 1.5)) ** 3; o.scale.setScalar(0.3 + open * 4.4); o.position.y = -k * k * 0.9; } }, 2);
 });
@@ -964,7 +968,7 @@ function amberBand(p, w, h, at) {
   p.group({ at }, () => { p.box(w, h, 0.06, { color: 0xff9a1e, grad: 0xffd05a, mat: "window", boost: 1.25, bevel: 0 }); p.picture(w, h, { key: "amber-grille", at: [0, 0, 0.035], res: Math.round(w * 110), lit: true, transparent: true, draw: AMBER_GRILLE }); p.halo({ at: [0, 0, 0.3], color: 0xffa838, size: Math.min(4, w), alpha: 0.2, night: true }); });
 }
 /** Slim pale pier with a stepped foot and one fine line of light up its face. */
-function lightPier(p, x, z, y0, y1) { const c = { color: 0xb9b2bd, mat: "satin", bevel: 0 }; const { flood } = p; p.flood = () => 0.3; p.block(0.3, y1 - y0, 0.26, { at: [x, y0, z], ...c }); p.block(0.38, 0.3, 0.34, { at: [x, y0, z], ...c }); p.block(0.2, 0.34, 0.2, { at: [x, y1, z], ...c }); p.box(0.045, y1 - y0 + 0.1, 0.03, { at: [x, (y0 + y1) / 2 + 0.2, z + 0.14], color: 0xfff0dc, mat: "window", boost: 1.7, bevel: 0 }); p.flood = flood; }
+function lightPier(p, x, z, y0, y1) { const c = { color: 0xc6bdae, mat: "satin", bevel: 0 }; const { flood } = p; p.flood = () => 0.3; p.block(0.3, y1 - y0, 0.26, { at: [x, y0, z], ...c }); p.block(0.38, 0.3, 0.34, { at: [x, y0, z], ...c }); p.block(0.2, 0.34, 0.2, { at: [x, y1, z], ...c }); p.box(0.045, y1 - y0 + 0.1, 0.03, { at: [x, (y0 + y1) / 2 + 0.2, z + 0.14], color: 0xfff0dc, mat: "window", boost: 1.7, bevel: 0 }); p.flood = flood; }
 
 /** The resort's own entrance, 10 wide: gold doors on z = 0 in a cream stone base, an amber band, and a canopy of dark mirror glass out to z = 2 on pale piers. */
 defineProp("porteCochere", (p) => {
@@ -984,7 +988,7 @@ defineProp("porteCochere", (p) => {
   } });
   for (const x of [-3.7, 0, 3.7]) amberBand(p, x ? 2.1 : 4.7, 0.5, [x, 2.93, 0.02]);
   // Canopy: a deep slab of dark glass with lines of light running out under it, and the name in white on a pale band.
-  p.box(10.8, 0.62, 2.9, { at: [0, 3.66, 0.7], ...glassy }); p.box(11, 0.1, 3.1, { at: [0, 3.38, 0.7], color: 0x8d8792, mat: "brushed", bevel: 0.02 }); p.flood = () => 0.4; p.box(10.9, 0.62, 0.12, { at: [0, 3.76, 2.2], color: 0xb4aebc, mat: "satin", bevel: 0.02 }); p.flood = null;
+  p.box(10.8, 0.62, 2.9, { at: [0, 3.66, 0.7], color: 0x23262c, mat: "satin", bevel: 0.02 }); p.box(11, 0.1, 3.1, { at: [0, 3.38, 0.7], color: 0x8d857a, mat: "brushed", bevel: 0.02 }); p.flood = () => 0.34; p.box(10.9, 0.62, 0.12, { at: [0, 3.76, 2.2], color: 0x8f8778, mat: "satin", bevel: 0.02 }); p.flood = null;
   for (let i = 0; i < 9; i += 1) p.box(0.05, 0.03, 2.6, { at: [-4.8 + i * 1.2, 3.32, 0.75], color: 0xfff0dc, mat: "glow", boost: 1.5, bevel: 0 });
   p.picture(5.6, 0.6, { key: "mandalay-canopy", at: [0, 3.77, 2.27], res: 768, boost: 1.7, transparent: true, draw: (ctx, w, h) => { ctx.fillStyle = "#ffffff"; ctx.strokeStyle = "#ffffff"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.letterSpacing = `${h * 0.1}px`; ctx.font = `${h * 0.92}px ${FONT_DISPLAY}`; ctx.lineWidth = h * 0.02; ctx.fillText("MANDALAY BAY", w / 2, h * 0.54, w * 0.96); ctx.strokeText("MANDALAY BAY", w / 2, h * 0.54, w * 0.96); } });
   p.mirror((s) => { for (const [x, z] of [[2.7, 1.7], [5, 1.7]]) lightPier(p, s * x, z, 0, 3.3); });

@@ -476,7 +476,7 @@ export class Room {
       this.scene.add(mat);
       this.halos.push({ at: new Vector3(cx, 0.3, cz), color, size: 1.5, alpha: 0.1, flicker: 0 });
       const label = door.label ?? this.doorLabel?.(door.targetMap) ?? "";
-      this.doorViews.push({ x: door.x, y: door.y, side, label, door, signed: this.dressing?.signed?.includes(door.targetMap) ?? false });
+      this.doorViews.push({ x: door.x, y: door.y, side, label, door, signed: this.dressing?.signed?.includes(door.targetMap) ?? false, high: this.dressing?.labelAt?.[door.targetMap] ?? null });
       if (seen.has(key) || this.theme.doorFrames === false || door.frame === false) continue;
       seen.add(key);
       const h = this.theme.wallHeight;
@@ -596,7 +596,7 @@ export class Room {
     this.scene.fog = new Fog(this.light.fog, fog.near, fog.far);
     this.city = outlook(this, this.quality);
     /** The town behind the windows of an indoor room. */
-    this.glass = this.theme.glass ? cityGlass(this.theme.glass, this.quality) : null;
+    this.glass = this.theme.glass ? cityGlass(this.theme.glass, this.quality, this.theme.grade) : null;
   }
 
   /** Dust, petals or embers in the air: `theme.air` is a kind, a record or a list. */

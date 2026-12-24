@@ -109,10 +109,13 @@ def tris(gs):
     gs=np.concatenate(gs); gs=shapely.get_parts(shapely.get_parts(gs[~shapely.is_empty(gs)])); gs=gs[shapely.get_type_id(gs)==3]; gs=gs[shapely.area(gs)>.004]; t=shapely.get_parts(shapely.constrained_delaunay_triangles(gs)); t=t[shapely.area(t)>1e-5]; c=shapely.get_coordinates(t).reshape(-1,4,2)[:,:3]; cr=(c[:,1,0]-c[:,0,0])*(c[:,2,1]-c[:,0,1])-(c[:,1,1]-c[:,0,1])*(c[:,2,0]-c[:,0,0]); c[cr<0]=c[cr<0][:,::-1]; return c
 lay_(tiles(mix),1,dz=-.10);      # a second floor under every cut tile: through the hair cracks between kerb and slab one saw the sky below
 lay_(tris([p[0] for p in parts_]),0); lay_(tris([p[1] for p in parts_]),1,dz=KH); lay_(tris([p[2] for p in parts_]),6,dz=KH+.02); lay_(tris([p[3] for p in parts_]),7,dz=KH+.04)
+def longruns(k,L,least=9.):
+    """Leaves out the stumps: pieces of kerb shorter than nine metres that a neighbouring road cut off."""
+    g_=np.cumsum(np.r_[True,k[1:]!=k[:-1]])-1; return np.bincount(g_,L)[g_]>least
 def strip(l0,o0,o1,d0,d1,mat_,tint,step=2.8,clear=0):
     """A ribbon beside every boundary line: kerb face, kerb top, gutter."""
     for c in l0:
-        s=shapely.segmentize(LineString(c),step); c=np.array(s.coords); d=np.diff(c,axis=0); L=np.linalg.norm(d,axis=1); k=L>.02; k&=~(cv2dist(c[:-1]+d/2)<clear) if clear else k; d=d/np.maximum(L,1e-6)[:,None]; n=np.r_[d,d[-1:]]; n[1:-1]=(d[:-1]+d[1:])/2; n/=np.maximum(np.linalg.norm(n,axis=1),.3)[:,None]; 
+        s=shapely.segmentize(LineString(c),step); c=np.array(s.coords); d=np.diff(c,axis=0); L=np.linalg.norm(d,axis=1); k=L>.02; k&=~(cv2dist(c[:-1]+d/2)<clear) if clear else k; k&=longruns(k,L) if clear else k; d=d/np.maximum(L,1e-6)[:,None]; n=np.r_[d,d[-1:]]; n[1:-1]=(d[:-1]+d[1:])/2; n/=np.maximum(np.linalg.norm(n,axis=1),.3)[:,None]; 
         if np.allclose(c[0],c[-1]): v=(d[0]+d[-1])/2; v/=max(np.linalg.norm(v),.3); n[0]=n[-1]=v
         n=np.c_[n[:,1],-n[:,0]]; a,b=c+n*o0,c+n*o1; za,zb=gnd(a[:,0],a[:,1])+d0,gnd(b[:,0],b[:,1])+d1; A,B=np.c_[a,za],np.c_[b,zb]; gg.add(np.stack([A[:-1],A[1:],B[1:],B[:-1]],1)[k],mat_,tint,uv=np.zeros((int(k.sum()),4,2))+4)
 def ringsof(p): return [[k[:2] for k in r_.coords][::(1 if r_.is_ccw==(i==0) else -1)] for q in shapely.get_parts(p).tolist() for i,r_ in enumerate([q.exterior,*q.interiors])]

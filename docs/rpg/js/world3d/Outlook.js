@@ -13,7 +13,7 @@ export function outlook(room, quality) {
   const { city, outdoor } = room.theme;
   const { place = room.mapId, apron = 22, ...options } = city === true ? {} : city ?? {};
   if (!outdoor || !city || !PLACES[place]) return null;
-  const view = new Skyline(place, { quality, grade: room.theme.grade, ...options });
+  const view = new Skyline(place, { quality, stage: true, grade: room.theme.grade, ...options });
   room.scene.add(view.group);
   // The painted sky stands in until the pictures are there, with the same horizon.
   view.mesh.visible = false; if (room.dome) { room.dome.rotation.x = (-view.frame.dip * Math.PI) / 180; room.dome.renderOrder = -11; }

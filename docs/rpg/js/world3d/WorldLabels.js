@@ -114,7 +114,7 @@ export class WorldLabels {
       const guide = d.door.targetMap === scene.guideRoom;
       const alpha = guide ? 1 : Math.min(1, (DOOR_RANGE - dist) / 1.5);
       if (alpha <= 0 || !d.label || (d.signed && !guide)) continue;
-      const at = view.project(d.x + 0.5, d.signed ? 1.1 : LABEL_AT[d.side] ?? LABEL_AT.w, d.side === "n" ? d.y : d.y + 0.5);
+      const at = view.project(d.x + 0.5, d.signed ? 1.1 : d.high ?? LABEL_AT[d.side] ?? LABEL_AT.w, d.side === "n" ? d.y : d.y + 0.5);
       if (!at) continue;
       const id = `door:${d.door.targetMap}`;
       if (used.has(id)) continue;

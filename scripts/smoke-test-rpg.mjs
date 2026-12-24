@@ -1104,7 +1104,7 @@ for (const mapId of MAP_IDS) {
   check(["Good morning, and in.", "Good afternoon, and in.", "Good evening, and in.", "Good evening, and in."].every((line, id) => atThisHour("Good evening, and in.", id) === line), "a greeting does not follow the clock");
   check(atThisHour("Evening, honey.", 0) === "Morning, honey." && atThisHour("An evening out", 0) === "An evening out", "only a greeting changes with the hour");
   const noon = WORLD_PHASES[1];
-  check(hourLabel("sky_bridge", noon) === "Late night" && hourLabel("cabana_row", noon) === "Sunset" && hourLabel("strip_sidewalk", noon) === "Midday", "a room with its own hour is labelled with the clock's");
+  check(hourLabel("sky_bridge", noon) === "Late night" && hourLabel("rave_stage", noon) === "Late night" && hourLabel("strip_sidewalk", noon) === "Midday" && hourLabel("cabana_row", noon) === "Midday", "a room with its own hour is labelled with the clock's");
 }
 
 // ── Casino door chain (feet tile reachability) ────────────────────────────

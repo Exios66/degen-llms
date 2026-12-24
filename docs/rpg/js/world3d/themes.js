@@ -68,7 +68,7 @@ const OUTDOOR = {
   ground: 0x2a2028,
   fog: { color: 0x9c5a72, near: 45, far: 190 },
   key: { color: 0xffb37a, intensity: 2.1, dir: [-0.7, 0.75, 0.45], shadow: 0.7 },
-  ambient: { sky: 0x93a4f0, ground: 0x7a4a48, intensity: 1.15 },
+  ambient: { sky: 0x94a6d4, ground: 0x7a5446, intensity: 1.15 },
   reflections: 0.7,
   cam: { pitch: 42, dist: 17, fov: 38, look: 0.7 },
 };
@@ -141,24 +141,25 @@ export function resolveTheme(theme = {}, wing = "Casino") {
  * A room's own theme is its neon dusk: `own` is how much of that comes back at dusk, and at other times the room is pulled toward
  * the hour by `mix`, so every place keeps some of its own colour. The pools are sunny by nature, so `sunset` rooms never go back.
  * `key` is the sun, its afterglow or the moon, and `ambient` the sky: colour(s), strength. `lamps` and `shine` multiply the room's own.
+ * Nights are a near-neutral deep blue: the town behind is lit by warm lamps under a black sky, and a violet set in front of it looks cut out.
  * `outside` lights the city beyond a window, and `shaft` is what comes in through the glass: colour, amount.
  */
 const DAY = [
-  [0, { mix: 0.86, own: 0, lamps: 1.1, shine: 0.55, ground: 0x241c2c, fog: 0x4a3c5c, key: [0xe0909a, 0.7], ambient: [0x6a76cc, 0x4a3844, 0.76], outside: [0x5a5490, 0.4], shaft: [0xa89cd8, 0.36] }],
-  [0.045, { mix: 0.87, own: 0, lamps: 0.9, shine: 0.8, ground: 0x453a48, fog: 0xa88098, key: [0xff9a80, 1.5], ambient: [0x929ee6, 0x8a6660, 0.98], outside: [0xb08098, 0.6], shaft: [0xf0a08c, 0.5] }],
+  [0, { mix: 0.86, own: 0, lamps: 1.1, shine: 0.55, ground: 0x241c2c, fog: 0x3e3a50, key: [0xe0909a, 0.7], ambient: [0x6a7cb0, 0x4a3c3e, 0.76], outside: [0x5a5490, 0.4], shaft: [0xa89cd8, 0.36] }],
+  [0.045, { mix: 0.87, own: 0, lamps: 0.9, shine: 0.8, ground: 0x453a48, fog: 0xa88098, key: [0xff9a80, 1.5], ambient: [0x94a4d2, 0x8a6660, 0.98], outside: [0xb08098, 0.6], shaft: [0xf0a08c, 0.5] }],
   [0.075, { mix: 0.88, own: 0, lamps: 0.72, shine: 0.95, ground: 0x5a4c58, fog: 0xd0a0a8, key: [0xffa468, 2.5], ambient: [0xa2b2f6, 0xa07864, 1.1], outside: [0xe0a090, 0.78], shaft: [0xffa468, 0.7] }],
   [0.12, { mix: 0.88, own: 0, lamps: 0.5, shine: 1.1, ground: 0x6a5a64, fog: 0xe2b0ac, key: [0xffbe80, 3.6], ambient: [0xb0c4ff, 0xb08468, 1.25], outside: [0xf0b8a0, 0.9], shaft: [0xffb878, 0.8] }],
   [0.19, { mix: 0.92, own: 0, lamps: 0.24, shine: 1.1, ground: 0x867868, fog: 0xc8c8d0, key: [0xffdeac, 3.55], ambient: [0xb8d2ff, 0xb68f70, 1.45], outside: [0xfadcc4, 0.96], shaft: [0xffcc90, 0.9] }],
   [0.27, { mix: 0.96, own: 0, lamps: 0.12, shine: 1.1, ground: 0x9a8a74, fog: 0xb4d8ee, key: [0xfff0d0, 3.35], ambient: [0xc4e0ff, 0xb89a78, 1.6], outside: [0xfff4e4, 1], shaft: [0xffdfa4, 0.95] }],
   [0.44, { mix: 0.96, own: 0, lamps: 0.12, shine: 1.1, ground: 0x9a8a74, fog: 0xb4d8ee, key: [0xfff0d0, 3.25], ambient: [0xc4e0ff, 0xb89a78, 1.6], outside: [0xfff4e4, 1], shaft: [0xffdfa4, 0.95] }],
   [0.51, { mix: 0.93, own: 0.05, lamps: 0.22, shine: 1.05, ground: 0x8a7462, fog: 0xccc0c4, key: [0xffd6a0, 3.3], ambient: [0xb4ccff, 0xb08c6c, 1.42], outside: [0xf4d8c0, 0.95], shaft: [0xffcc8c, 0.92] }],
-  [0.56, { mix: 0.88, own: 0.35, lamps: 0.5, shine: 0.98, ground: 0x6a5450, fog: 0xd09c90, key: [0xffaa66, 3.1], ambient: [0xa2b0f8, 0xa07058, 1.18], outside: [0xe0a088, 0.84], shaft: [0xffaa60, 0.9] }],
-  [0.588, { mix: 0.86, own: 0.7, lamps: 0.82, shine: 0.9, ground: 0x584248, fog: 0xc48680, key: [0xff9458, 2.6], ambient: [0x98a2f4, 0x946054, 1.06], outside: [0xbc7884, 0.72], shaft: [0xff9e58, 0.86] }],
-  [0.62, { mix: 0.85, own: 1, lamps: 1.1, shine: 0.8, ground: 0x4a3440, fog: 0xbc7078, key: [0xff9258, 1.9], ambient: [0x8f96f0, 0x8a5450, 0.95], outside: [0x9a5a80, 0.6], shaft: [0xff9a58, 0.8] }],
-  [0.67, { mix: 0.85, own: 0.6, lamps: 1.2, shine: 0.62, ground: 0x2a1e2c, fog: 0x603a58, key: [0xe07c80, 1.1], ambient: [0x6a72d8, 0x523444, 0.78], outside: [0x68509a, 0.42], shaft: [0xc890b0, 0.5] }],
-  [0.73, { mix: 0.85, own: 0.15, lamps: 1.25, shine: 0.5, ground: 0x160f1e, fog: 0x2c1e40, key: [0x8ea2ff, 0.6], ambient: [0x545fc8, 0x2e2038, 0.66], outside: [0x4e52a0, 0.32], shaft: [0x9cb0ff, 0.36] }],
-  [0.79, { mix: 0.85, own: 0, lamps: 1.25, shine: 0.45, ground: 0x0e0a16, fog: 0x1a1230, key: [0x8ea2ff, 0.7], ambient: [0x4c58c0, 0x241a34, 0.6], outside: [0x4a50a0, 0.3], shaft: [0x9cb0ff, 0.34] }],
-  [0.95, { mix: 0.85, own: 0, lamps: 1.25, shine: 0.45, ground: 0x0e0a16, fog: 0x1c1432, key: [0x8ea2ff, 0.7], ambient: [0x4c58c0, 0x241a34, 0.6], outside: [0x4a50a0, 0.3], shaft: [0x9cb0ff, 0.34] }],
+  [0.56, { mix: 0.88, own: 0.35, lamps: 0.5, shine: 0.98, ground: 0x6a5450, fog: 0xd09c90, key: [0xffaa66, 3.1], ambient: [0xa2b4e0, 0xa07058, 1.18], outside: [0xe0a088, 0.84], shaft: [0xffaa60, 0.9] }],
+  [0.588, { mix: 0.86, own: 0.7, lamps: 0.82, shine: 0.9, ground: 0x584248, fog: 0xbc8a7c, key: [0xff9458, 2.6], ambient: [0x98a8d6, 0x946054, 1.06], outside: [0xbc7884, 0.72], shaft: [0xff9e58, 0.86] }],
+  [0.62, { mix: 0.85, own: 1, lamps: 1.1, shine: 0.8, ground: 0x44363a, fog: 0xa87a72, key: [0xff9258, 1.9], ambient: [0x8a9acc, 0x86604e, 0.95], outside: [0x9a5a80, 0.6], shaft: [0xff9a58, 0.8] }],
+  [0.67, { mix: 0.85, own: 0.6, lamps: 1.2, shine: 0.62, ground: 0x241e26, fog: 0x463a4c, key: [0xd08a70, 1.1], ambient: [0x6678b2, 0x50393a, 0.78], outside: [0x68509a, 0.42], shaft: [0xc890b0, 0.5] }],
+  [0.73, { mix: 0.85, own: 0.15, lamps: 1.25, shine: 0.5, ground: 0x131116, fog: 0x1a1c2c, key: [0xaebfea, 0.6], ambient: [0x50649c, 0x362b2c, 0.66], outside: [0x4e52a0, 0.32], shaft: [0x9cb0ff, 0.36] }],
+  [0.79, { mix: 0.85, own: 0, lamps: 1.25, shine: 0.45, ground: 0x0d0c11, fog: 0x10131f, key: [0xaebfea, 0.7], ambient: [0x485d94, 0x30282a, 0.6], outside: [0x4a50a0, 0.3], shaft: [0x9cb0ff, 0.34] }],
+  [0.95, { mix: 0.85, own: 0, lamps: 1.25, shine: 0.45, ground: 0x0d0c11, fog: 0x11141f, key: [0xaebfea, 0.7], ambient: [0x485d94, 0x30282a, 0.6], outside: [0x4a50a0, 0.3], shaft: [0x9cb0ff, 0.34] }],
 ];
 for (const [, now] of DAY) {
   for (const name of ["ground", "fog"]) now[name] = new Color(now[name]);

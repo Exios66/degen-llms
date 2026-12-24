@@ -4,7 +4,7 @@ exec(open('near_newyork.py').read())
 # Liberty, 46 m with her base, on the harbour corner where the scan has her
 def liberty(x,y,z,face):
     """She looks along `face` (radians from east); u forward, v to her left. The torch is in her right hand and dark, the tablet on her left arm."""
-    g=G('b_liberty'); gr=0xb9c9bd; st=0xc2b08f; k=(.75,0,0,0); f=.72
+    g=G('b_liberty'); gr=0xb9c9bd; st=0xc2b08f; k=(.75,0,0,0); f=.2
     for a,b,h0,h1 in((13,13,0,3),(9.4,9.4,3,6),(7.2,6.4,6,17.5),(8.0,8.0,17.5,18.6),(6.2,5.8,18.6,20.4)): turn(g,[(a*.707,z+h0),(b*.707,z+h1),(.1,z+h1)],x,y,0,st,WALL,4,.22,base=z,a0=math.pi/4+face,a1=2*math.pi+math.pi/4+face)
     c,s=math.cos(face),math.sin(face); X=lambda u,v:(x+u*c-v*s,y+u*s+v*c); zz=z+20.4; W3=lambda u,v,h:np.stack([x+u*c-v*s,y+u*s+v*c,zz+h],-1)
     def skin(P): q=np.stack([P[:-1,:-1],P[:-1,1:],P[1:,1:],P[1:,:-1]],2).reshape(-1,4,3); g.add(q,WALL,(*hexc(gr),f),k=(.5,.5,0,.012))
@@ -57,7 +57,7 @@ coaster([(50,1166,31),(48.6,1155,33),(48,1140,31.6),(47.5,1125,30.2),(48.5,1114,
 # -- MGM Grand: a cross of emerald glass, west arm stepping up two storeys at a time, eight-metre crown band with the name
 MG=dict(wall=0x1c4e3e,glass=0x154c3c,bay=4.05,storey=2.63,band=.55,npane=2,metal=.9,lit=.27,fin=.09,fincol=0x133a2e,mull=.05,frame=0x0a3025,flood=.32,deep=.14); MB_=-13.4
 def mgm(p,z1,crown=True):
-    g=G('b_mgm_grand'); p=clean(p,.2); zt=z1-7.4 if crown else z1-1.4; n=round((zt+10.5)/2.63); walls(g,p,-10.5,MB_,lambda r:ribbon(r,0,n,{**MG,'storey':(zt+10.5)/n})); cornice(p,zt-.1,.7,.5,g,0x3c8a72,.6,MB_); q=p.buffer(.25,join_style=2)
+    g=G('b_mgm_grand'); MG_=MG if crown else {**MG,'flood':.44}; p=clean(p,.2); zt=z1-7.4 if crown else z1-1.4; n=round((zt+10.5)/2.63); walls(g,p,-10.5,MB_,lambda r:ribbon(r,0,n,{**MG_,'storey':(zt+10.5)/n})); cornice(p,zt-.1,.7,.5,g,0x3c8a72,.6,MB_); q=p.buffer(.25,join_style=2)
     walls(g,q,zt+.6,MB_,lambda r:plain(r,0,z1-zt-1.2,dict(wall=0x215c4a,flood=.7,trim=0x2b6a56,joint=2.2 if crown else 0))); cornice(p,z1-.7,.8,.55,g,0x4a9680,.7,MB_); finish_roof(g,p,zt+.6,z1-zt-.6,0x2a7d62,MB_,.3); kit(g,p,zt+.6,14,9); return q
 cross=outline('mgm_grand'); mq=mgm(cross,81.); zone(cross,6); W_=[(228,322,30.6),(322,334,34.),(334,343.5,41.2),(343.5,351.5,46.4),(351.5,359.5,51.7),(359.5,367.5,57.),(367.5,375.5,62.2),(375.5,383.5,66.6),(383.5,391.5,71.8),(391.5,405,75.4)]; zone(sbox(228,1198,410,1223),4)
 for a,b,h in W_: mgm(sbox(a,1201.4,b+.4,1219.6 if a<344 else 1221.6),h,False)

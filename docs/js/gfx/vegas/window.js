@@ -14,20 +14,20 @@ import { cityWindow } from "../skyline-frames.js";
 
 /** Width of the picture and seconds between two pictures while cars drive. */
 const FINE = {
-  low: { width: 1280, pause: Infinity }, medium: { width: 1920, pause: 0.2 },
-  high: { width: 2560, pause: 0.1 }, ultra: { width: 3072, pause: 0.06 },
+  low: { width: 1280, pause: Infinity }, medium: { width: 2560, pause: 0.2 },
+  high: { width: 3584, pause: 0.1 }, ultra: { width: 4096, pause: 0.06 },
 };
 /** Frames that go by between two pictures at least, so that a slow machine is not asked for one every time. */
 const REST = 3;
 /** How far the clock moves before the light is worth another picture: four seconds of a two-hour day. */
 const TICK = 0.0006;
 
-/** @param {object | object[]} spec see the head of this file @param {string} quality name of the graphics level */
-export function cityGlass(spec, quality = "medium") {
+/** @param {object | object[]} spec see the head of this file @param {string} quality name of the graphics level @param {object} [grade] the room's own finish, for the city to go through unharmed */
+export function cityGlass(spec, quality = "medium", grade = null) {
   const fine = FINE[quality] ?? FINE.medium;
   const panes = [spec].flat().map(({ side = "north", place, range = [-1, 1, -0.4, 0.3], lens = 1, nearest = 6, share = 1, ...options }) => {
     const [left, right, bottom, top] = range; const width = Math.round(fine.width * share);
-    const out = cityWindow(place, { pane: range, width, height: Math.round((width * (top - bottom)) / (right - left)), quality, ...options });
+    const out = cityWindow(place, { pane: range, width, height: Math.round((width * (top - bottom)) / (right - left)), quality, grade, ...options });
     // A pane far off is smaller than its picture: without smaller copies the lamps in it would crawl.
     out.texture.generateMipmaps = true; out.texture.minFilter = LinearMipmapLinearFilter; out.texture.anisotropy = 4;
     const { uniforms } = glassOn(side);
@@ -35,7 +35,7 @@ export function cityGlass(spec, quality = "medium") {
     return { out, uniforms };
   });
   let shown = -1; let age = 0; let frames = 0; let next = 0; let seen = 0;
-  const paint = (renderer, { out, uniforms }) => { out.draw(renderer, shown, SHARED.uTime.value, true); uniforms.uTint.value = 0.8 + 0.2 * out.hour.lamps; uniforms.uKnee.value = 1.2 + 4 * out.hour.lamps; };
+  const paint = (renderer, { out, uniforms }) => { out.draw(renderer, shown, SHARED.uTime.value, true); uniforms.uTint.value = 1; uniforms.uKnee.value = 1.6 + 4 * out.hour.lamps; };
   return {
     panes,
     /** Call once a frame, before the room is drawn, with the time of its day (0 to 1). */

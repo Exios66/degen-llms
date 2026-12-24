@@ -51,9 +51,9 @@ defineProp("skyfallCeiling", (p, { w = 22, d = 20 }) => {
   p.overhead = true; p.shadow = false; p.grounding = 0; p.bounce = 0.12;
   p.box(w, 0.1, d, { at: [0, 6.35, 0], color: 0x15130f, mat: "matte", bevel: 0 });
   // Clouds of plaster, one behind the other, with light along the edge of the nearer.
-  for (const [x, z, r, a0, a1, y] of [[0, 9, 15.5, -0.79, 0.79, 5.75], [2.5, 6, 8.5, -1.57, 1.57, 5.35]]) p.sweep(arc(x, z, r, a0, a1), [[-1.8, y + 0.55], [0, y], [0.35, y + 0.04], [0.42, y + 0.6]], { smooth: true, color: 0x3a2f28, mat: "satin" });
-  p.bounce = 0.1; bulkhead(p, arc(0.5, 13.2, 14.6, -0.86, 0.86), 4.05, 0.86, 0.6); p.bounce = 0;
-  band(p, arc(3.6, 6.4, 8.6, -0.3, 1.25), 3.42, 0.62, { flare: 0.5 }); band(p, arc(-3, 6.4, 8.8, -1.25, -0.78), 3.42, 0.62, { flare: 0.5 });
+  for (const [x, z, r, a0, a1, y] of [[0, 9, 15.5, -0.79, 0.79, 5.9], [2.5, 6, 8.5, -1.57, 1.57, 5.6]]) p.sweep(arc(x, z, r, a0, a1), [[-1.8, y + 0.55], [0, y], [0.35, y + 0.04], [0.42, y + 0.6]], { smooth: true, color: 0x3a2f28, mat: "satin" });
+  p.bounce = 0.1; bulkhead(p, arc(0.5, 13.2, 14.6, -0.86, 0.86), 4.6, 0.82, 0.6); p.bounce = 0;
+  band(p, arc(3.6, 6.4, 8.6, -0.3, 1.25), 3.95, 0.62, { flare: 0.5 }); band(p, arc(-3, 6.4, 8.8, -1.25, -0.78), 3.95, 0.62, { flare: 0.5 });
   for (let i = 0; i < 46; i += 1) { const x = (((i * 0.618) % 1) - 0.5) * (w - 1.5); const z = (((i * 0.382 + 0.11) % 1) - 0.5) * (d - 1.5); p.cyl(0.075, 0.075, 0.03, { at: [x, 6.29, z], color: 0x0a0806, mat: "satin", seg: 10 }); p.sphere(0.042, { at: [x, 6.275, z], scale: [1, 0.5, 1], color: 0xffe2b4, mat: "glow", boost: 2.6, seg: 7 }); if (i % 3 === 0) p.halo({ at: [x, 6.24, z], color: 0xffcf94, size: 0.7, alpha: 0.4 }); }
 });
 
@@ -95,7 +95,7 @@ defineProp("skyfallBar", (p, { w = 10, stools = 9 }) => {
   for (const s of [-1, 1]) { frame([[s * (bw / 2), 0.92, zb + 0.26], [s * (bw / 2 - 0.26), 2.1, zb + 0.1]]); frame([[s * (bw / 2 - 0.26), 2.1, zb + 0.1], [s * (bw / 2 - 0.26), 2.2, zb - 0.22]]); }
   p.box(bw - 0.48, 0.04, 0.04, { at: [0, 2.1, zb + 0.1], ...BRASS, bevel: 0 }); p.box(bw - 0.48, 0.03, 0.34, { at: [0, 2.17, zb - 0.06], color: 0x120e0d, mat: "gloss", bevel: 0 }); for (const x of [-0.25, 0, 0.25]) frame([[x * bw, 1.56, zb + 0.08], [x * bw, 2.1, zb + 0.1]]);
   p.box(bw - 0.1, 1.4, 0.05, { at: [0, 1.5, zb - 0.25], color: 0x0d0a09, mat: "satin", bevel: 0 });
-  for (const x of [-0.41, -0.1, 0.3]) drum(p, x * w, 2.19, zb - 0.06, { r: 0.19, h: 0.4, tall: 0.27 });
+  for (const x of [-0.41, -0.17, 0.3]) drum(p, x * w, 2.19, zb - 0.06, { r: 0.19, h: 0.4, tall: 0.27 });
   // On the counter: lamps, glasses, somebody's change.
   for (const s of [-1, 1]) drum(p, s * (w / 2 - 0.28), 1.065, 0.3, { h: 0.58 });
   for (let i = 0; i < stools; i += 1) if (i % 3 !== 1) { const x = -w / 2 + ((i + 0.5) * w) / stools + 0.2; p.cyl(0.04, 0.03, 0.09, { at: [x, 1.115, zf + 0.15], color: [0xffb65a, 0xe8c060, 0xc85a2a][i % 3], grad: 0xffdf9a, mat: "gloss", seg: 12 }); p.cyl(0.045, 0.036, 0.12, { at: [x, 1.128, zf + 0.15], color: 0xe4f2ff, mat: "glass", seg: 14, open: true }); }
@@ -140,8 +140,8 @@ defineProp("skyfallGlass", (p, { w = 22, h = 6.4, n = 6 }) => {
   for (const x of [-7.4, 0, 7.4]) p.light({ at: [x, 2.6, 2.6], color: 0xffffff, intensity: 16, distance: 12, halo: 0, from: "sun" });
   for (const x of [-7.4, 7.4]) p.light({ at: [x, 1.6, 1.6], color: 0xffb070, intensity: 4, distance: 6, halo: 0, from: "window" });
 }, { solid: [22, 1] });
-/** The house's name over the bottles, in one line of warm light. */
-defineProp("skyfallName", (p) => { p.grounding = 0; p.box(2.1, 0.58, 0.05, { at: [0, 0, -0.05], color: 0x0a0a0e, mat: "gloss", bevel: 0.015 }); p.box(2.1, 0.02, 0.06, { at: [0, -0.29, -0.05], ...BRASS, bevel: 0 }); p.picture(1.9, 0.56, { key: "skyfall-name", res: 512, add: true, transparent: true, boost: 1.5, draw: (ctx, w, h) => { ctx.font = `${h * 0.72}px ${FONT_SCRIPT}`; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.shadowColor = css(0xff8a2a); ctx.shadowBlur = 16; ctx.fillStyle = "#ffcf8a"; ctx.fillText("Skyfall", w / 2, h * 0.54); } }); p.halo({ at: [0, 0, 0.1], color: 0xffa04a, size: 1.8, alpha: 0.1 }); });
+/** The house's name on two brass feet on top of the bottles, in one line of warm light. */
+defineProp("skyfallName", (p) => { p.grounding = 0; p.mirror((k) => p.post(0.018, 0.2, { at: [k * 0.7, -0.46, -0.05], ...BRASS, seg: 8 })); p.box(2.1, 0.58, 0.05, { at: [0, 0, -0.05], color: 0x0a0a0e, mat: "gloss", bevel: 0.015 }); p.box(2.1, 0.02, 0.06, { at: [0, -0.29, -0.05], ...BRASS, bevel: 0 }); p.picture(1.9, 0.56, { key: "skyfall-name", res: 512, add: true, transparent: true, boost: 1.5, draw: (ctx, w, h) => { ctx.font = `${h * 0.72}px ${FONT_SCRIPT}`; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.shadowColor = css(0xff8a2a); ctx.shadowBlur = 16; ctx.fillStyle = "#ffcf8a"; ctx.fillText("Skyfall", w / 2, h * 0.54); } }); p.halo({ at: [0, 0, 0.1], color: 0xffa04a, size: 1.8, alpha: 0.1 }); });
 
 /** Upright bronze fins over blue-black, light only at their edges. */
 WALLS.skyfall = {

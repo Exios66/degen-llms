@@ -1,6 +1,6 @@
 # ---- the pavement at one's feet: north of the near model the ground is an air photograph, a smear at eye level. Where somebody stands on it, streets, lanes, kerbs and slabs
-#      are painted from the open map, 15 cm to the pixel, and laid over the photograph (it drapes itself: only the colour changes)
-def feet(half=170,res=.15):
+#      are painted from the open map, 8 cm to the pixel, and laid over the photograph (it drapes itself: only the colour changes)
+def feet(half=120,res=.08):
     import cv2
     cx,cy=P['x'],P['y']; X0,Y0=cx-half,cy-half; n=int(half*2/res); g=np.random.default_rng(6); S_=lambda c:np.round((np.asarray(c)-[X0,Y0])/res*16).astype(np.int32)
     slab=np.empty((n,n,3),np.float32); slab[:]=(.265,.245,.215); k=int(1.5/res); tone=g.normal(1,.05,(n//k+2,n//k+2)); slab*=np.kron(tone,np.ones((k,k)))[:n,:n,None]; j=np.arange(n)%k<1; slab[j]*=.62; slab[:,j]*=.62
@@ -28,7 +28,8 @@ def feet(half=170,res=.15):
             for q in getattr(q,'geoms',[q]):
                 edge=abs(o)>w/2-1; t_=yel if (edge and o>0 and w>=14) else line; s=0
                 while s<q.length:
-                    e=q.length if edge else min(s+3,q.length); pts=np.array([q.interpolate(v).coords[0] for v in np.linspace(s,e,2 if e-s<=3 else max(2,int((e-s)/3)))]); cv2.polylines(t_,[S_(pts)],False,.85,1,cv2.LINE_AA,4); s=e+.01 if edge else s+12
+                    e=q.length if edge else min(s+3,q.length); pts=np.array([q.interpolate(v).coords[0] for v in np.linspace(s,e,2 if e-s<=3 else max(2,int((e-s)/3)))]); cv2.polylines(t_,[S_(pts)],False,.85,2,cv2.LINE_AA,4); s=e+.01 if edge else s+12
+    line=cv2.GaussianBlur(line,(0,0),.7); yel=cv2.GaussianBlur(yel,(0,0),.7)
     wear=(n2*.12+.72).clip(.3,1)[...,None]*mz; line=line[...,None]*wear; yel=yel[...,None]*wear; a=a*(1-line)+np.array([.62,.60,.55],np.float32)*line; a=a*(1-yel)+np.array([.62,.40,.07],np.float32)*yel
     d=np.hypot(*np.meshgrid((np.arange(n)+.5)*res-half,(np.arange(n)+.5)*res-half)); al=np.clip((half-d)/40,0,1)[...,None].astype(np.float32)
     return fimage('feet',np.concatenate([a,al],2)),(X0,X0+n*res,Y0,Y0+n*res)

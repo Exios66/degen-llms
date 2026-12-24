@@ -57,14 +57,14 @@ def ballpark(cx=BPC[0],cy=BPC[1],z=BPC[2]):
         for d in(1,-1): p=[ell(th[q],k) for k in(.50,.66,.80,1)]; g.add(np.array([[(*p[0],z),(*p[1],z),(*p[1],z+7.4),(*p[0],z+1)],[(*p[1],z),(*p[2],z),(*p[2],z+16.4),(*p[1],z+7.4)]])[:,::d],WALL,0x9a958b)
     f=np.linspace(0,2*math.pi,61); e=np.array([[*ell(a,.50),z+.25] for a in f]); g.add(np.stack([e[1:],e[:-1],np.broadcast_to([cx,cy,z+.25],(60,3))],1),WALL,0xbfa77e)
     for i in range(46): a,k=r_.uniform(0,6.28),r_.uniform(.05,.45); x,y=ell(a,k); block(g,ring_box(x,y,r_.uniform(3,9),r_.uniform(1.4,2.6),r_.choice([28,118])),z+.2,z+r_.uniform(.7,2.2),int(r_.choice([0x7a4a36,0x9a958b,0xd9d2c0,0x8a6d4a,0xc8352b])),METAL,k=(.6,.1,0,0),base=z)
-    # the arches: a box of four chords with lacing, 4.6 m wide and as deep, standing on concrete footings; bare grey-white steel
+    # the arches: a box of four chords with lacing, 6.6 m wide and as deep, standing on concrete footings; bare grey-white steel
     W=0xcfcbc1; WK=(.45,.35,0,0)
     def arch(u,span,H,lean,lo=0.,hi=1.,towers=()):
-        k=int(66*(hi-lo)); a=math.pi*(1-np.linspace(lo,hi,k+1)); c=np.cos(a)*span; s=np.sin(a)**.80; dn=np.gradient(c),np.gradient(s*H); l=np.hypot(*dn); nx,nz=-dn[1]/l,dn[0]/l; dp=2.3; ch=[]
+        k=int(44*(hi-lo)); a=math.pi*(1-np.linspace(lo,hi,k+1)); c=np.cos(a)*span; s=np.sin(a)**.80; dn=np.gradient(c),np.gradient(s*H); l=np.hypot(*dn); nx,nz=-dn[1]/l,dn[0]/l; dp=3.3; ch=[]
         for e,o in((-1,1),(1,1),(1,-1),(-1,-1)): cc,zz=c+nx*o*dp,s*H+nz*o*dp; P=np.array([at(u+lean*w+e*dp,q) for w,q in zip(s,cc)]); ch.append(np.c_[P,z+3+zz])
         for i in range(4):
-            j=(i+1)%4; p,q=ch[i],ch[j]; rod(g,p[:-1],p[1:],.78,W,METAL,WK,6); rod(g,p,q,.34,W,METAL,WK); w=np.arange(k)%2==0; rod(g,p[:-1][w],q[1:][w],.30,W,METAL,WK); rod(g,q[:-1][~w],p[1:][~w],.30,W,METAL,WK)
-        for t in((lo<=0)*[0]+(hi>=1)*[-1]): x,y=(ch[0][t,:2]+ch[2][t,:2])/2; block(g,ring_box(x,y,11,9,28),z-2,z+4.4,0xb1aca1,base=z)
+            j=(i+1)%4; p,q=ch[i],ch[j]; rod(g,p[:-1],p[1:],1.35,W,METAL,WK,6); rod(g,p,q,.62,W,METAL,WK); w=np.arange(k)%2==0; rod(g,p[:-1][w],q[1:][w],.55,W,METAL,WK); rod(g,q[:-1][~w],p[1:][~w],.55,W,METAL,WK)
+        for t in((lo<=0)*[0]+(hi>=1)*[-1]): x,y=(ch[0][t,:2]+ch[2][t,:2])/2; block(g,ring_box(x,y,14,12,28),z-2,z+6.5,0xb1aca1,base=z)
         for t in towers: i=int(np.argmin(np.abs(np.linspace(lo,hi,k+1)-t))); x,y=(ch[0][i,:2]+ch[2][i,:2])/2; top=min(q[i,2] for q in ch); c4=[np.array([x+i_*2.2,y+j_*2.2,z]) for i_,j_ in((-1,-1),(1,-1),(1,1),(-1,1))]; m=max(1,int((top-z)/4.5)); v=np.linspace(0,top-z,m+1)[:,None]*np.array([0,0,1.]); [(rod(g,c4[i_]+v[:-1],c4[i_]+v[1:],.3,0xc8963a,METAL,RK),rod(g,c4[i_]+v,c4[(i_+1)%4]+v,.18,0xc8963a,METAL,RK),rod(g,c4[i_]+v[:-1],c4[(i_+1)%4]+v[1:],.15,0xc8963a,METAL,RK)) for i_ in range(4)]
         return ch
     arch(-78,74,54,-9); arch(-42,94,70,-6); T_=arch(-4,106,82.5,-1); arch(34,98,74,5); arch(68,84,57,9,0,.36,(.13,.24,.34)); arch(68,84,57,9,.72,1.,(.75,.88))

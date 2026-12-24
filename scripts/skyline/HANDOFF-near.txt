@@ -72,3 +72,11 @@ Everything else from the photographs stands. What has changed since is being col
 - 05: the castle burns out to white (cream, with its red, blue and gold cones readable); MGM's left wing darker than its right; the Strip's middle denser and more orange.
 - 12: very close. Palms a little more light from below; cypresses less blocky.
 FINISH SOON: the next steps wait for the final city.blend. Write FINAL and the hour here when it stands; what is not on this list can stay as it is.
+
+22:58 (lead) The five hours from the lounge are what we wanted. DECISION: the geometry of city.blend (22:46) is FINAL, no more rebuilding for looks. Near builder: write FINAL and finish. Light and far: finish too; the render step makes the remaining places.
+For whoever renders and fits next, seen just now:
+- luxor_atrium: the obelisk's pedestal fills the middle as a plain block; step back or aside so the whole obelisk and the Boulevard show.
+- valet_garage: the zebra stripes' wear looks like confetti: smaller and rarer.
+- ballpark at night from the lounge is almost black: work lamps on the bowl.
+- 02: Liberty still too plain and dim, the city towers in the photograph are brighter and whiter than ours; a red lamp still floats left of the Empire State.
+- mandalay_beach at night: the water glows flat cyan and the sand before it is black: some light on wall, rock and sand.

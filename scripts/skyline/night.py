@@ -42,7 +42,7 @@ if bpy.data.materials.get('n_wall'):
         o=bpy.data.objects.get(name)
         for i,m0 in enumerate(o.data.materials if o else ()):
             if m0 and m0.name in mats: m=m0.copy(); m.name=m0.name+'_'+name; t=T(m.node_tree); b=next(n for n in m.node_tree.nodes if n.type=='BSDF_PRINCIPLED'); t.set(b.inputs['Emission Color'],vmul(t,E(t,b.inputs['Emission Color'].links[0].from_socket),col)); o.data.materials[i]=m
-    if not LOW: filtered('b_castle',(.62,.47,.22))          # from the towers across the way the castle is a dim yellow like its slabs, not white
+    filtered('b_castle',(.78,.70,.52) if LOW else (.62,.47,.22))          # grey-beige from its gate; from the towers across the way a dim yellow like its slabs, not white
     filtered('b_nyny',(1,.93,.76) if LOW else (1,.86,.58))
     stronger('b_arena',.95,(1,.44,.05),flat=.8); stronger('b_liberty',2.4,(.85,1,.95))
     # ground, decks and pavements take the light of my street map, not of the first rough one
@@ -50,7 +50,7 @@ if bpy.data.materials.get('n_wall'):
         if m.name.startswith('n_') and m.node_tree:
             for n in list(m.node_tree.nodes):
                 if n.type=='TEX_IMAGE' and n.image and n.image.name=='glow':
-                    t=T(m.node_tree); to=[l.to_socket for l in n.outputs[0].links]; geo=t.new('ShaderNodeNewGeometry'); x,y,z=xyz(t,geo.outputs['Position']); q=t.mul(streetlight(t,x,y),(.8 if LOW else 1.15) if m.name in('n_asphalt','n_pave','n_paint') else .9); [t.set(i,q) for i in to]
+                    t=T(m.node_tree); to=[l.to_socket for l in n.outputs[0].links]; geo=t.new('ShaderNodeNewGeometry'); x,y,z=xyz(t,geo.outputs['Position']); q=t.mul(streetlight(t,x,y),(.5 if LOW else 1.15) if m.name in('n_asphalt','n_pave','n_paint') else .9); [t.set(i,q) for i in to]
     for o in sc.objects:          # the lines of gold along Luxor's towers are faint; MGM's letters are gold; Excalibur carries no name on its slabs
         n0=o.name.split('.')[0]
         if n0=='b_luxor_towers': 
@@ -71,5 +71,5 @@ if bpy.data.materials.get('n_wall'):
 for m in bpy.data.materials:
     if m.name.startswith(('mount','roof_sat','roof_far')) and m.node_tree:
         t=T(m.node_tree); b=next(n for n in m.node_tree.nodes if n.type=='BSDF_PRINCIPLED'); l=b.inputs['Base Color'].links
-        if l: t.set(b.inputs['Base Color'],vmul(t,E(t,l[0].from_socket),(.74,.62,.52) if m.name.startswith('mount') else (.96,.90,.78)))
+        if l: t.set(b.inputs['Base Color'],vmul(t,E(t,l[0].from_socket),(.66,.59,.52) if m.name.startswith('mount') else (.96,.90,.78)))
 print('night %.0fs'%(time.time()-t0))

@@ -113,14 +113,11 @@ const daybed = (x, z, c = 0xa8101e, r = 0) => ({ p: "daybed", v: { c }, at: [x, 
 const tub = (x, z) => ({ p: "hotTub", at: [x, z], use: { prompt: "Get in", encounter: "pool_hot_tubs", area: [x - 2.6, z - 2.6, x + 2.6, z + 2.6] } });
 
 const cabana_row = {
-  // The row keeps its own hour: it is always just after sunset here, whatever the clock says.
   theme: {
-    base: "pool", hours: false, hourLabel: "Sunset", windows: 1, ...GARDEN, cam: POOL_CAM, city: true,
-    water: { shallow: 0x5af0e0, deep: 0x1a8ab0, glow: 1, basin: 0x3fb8c0, coping: null, glint: 0xb08890 },
-    sky: { top: 0x182463, mid: 0xa8588c, low: 0xff9a78, stars: 0.75, cloud: 0xff9aa0, clouds: 0.5, sun: 0xff8a5a }, fog: { color: 0xd88090, near: 46, far: 190 },
-    key: { color: 0xff9e88, intensity: 1.15, dir: [-0.75, 0.55, 0.45] }, ambient: { sky: 0x8088ee, ground: 0x7a4658, intensity: 0.95 }, lamps: 1.25,
+    base: "pool", ...GARDEN, cam: POOL_CAM, city: true,
+    water: { shallow: 0x5af0e0, deep: 0x1a8ab0, glow: 1, basin: 0x3fb8c0, coping: null, glint: 0xb08890 }, lamps: 1.25,
     air: [{ kind: "petals", n: 34 }, { kind: "fireflies", n: 46 }, { kind: "mist", n: 18, alpha: 0.045, color: 0xffd8e0 }],
-    grade: { sat: 1.18, contrast: 1.12, shadow: 0x120a2c, light: 0xffeedd, bloom: 0.5 },
+    grade: { sat: 1.16, contrast: 1.12, shadow: 0x0a1020, light: 0xfff6ea, bloom: 0.46 },
   },
   // Lotus canals run down the middle, a banyan growing out of the north one.
   tiles: [
@@ -145,7 +142,7 @@ const cabana_row = {
     daybed(3.6, 9.4, 0xa8101e, 45), daybed(26.4, 9.4, 0xa8101e, -45),
     rows(7.5, 26, 0, 4, { up: [0.8, 0.8, 0], towels: { 1: "spread" }, use: { prompt: "Lie down", say: ["You close your eyes for one minute. It is now a different kind of evening."] } }), rows(21.5, 26, 0, 4, { up: [0, 0.8, 0.8, 0.8], towels: { 2: "roll" } }), brolly(5.3, 25.4), brolly(9.7, 25.4, true), brolly(19.3, 25.4, true), brolly(23.7, 25.4),
     { p: "poolBoard", v: { title: "Hot tubs", lines: ["99 degrees", "All day", "Every day", "Ask Hal why"] }, at: [12.4, 12.1], r: 12, solid: [1, 0.6], use: { prompt: "Read board", say: ["Under \"Every day\" someone has added \"even the ones with rain\". It does not rain. That is Hal's point."] } },
-    { p: "poolBoard", v: { title: "7:40 pm", lines: ["Sunset, held over", "by popular demand", "Do not adjust", "your watch"], c: "#ffb0c8" }, at: [6.6, 13.1], r: 10, solid: [1, 0.6], use: { prompt: "Check the time", say: ["It is always twenty to eight on Cabana Row. The resort rents the sunset by the season.", "Your phone disagrees. Your phone is not a paying guest."] } },
+    { p: "poolBoard", v: { title: "7:40 pm", lines: ["Happy hour, held over", "by popular demand", "Do not adjust", "your watch"], c: "#ffb0c8" }, at: [6.6, 13.1], r: 10, solid: [1, 0.6], use: { prompt: "Check the time", say: ["It is always twenty to eight at the Cabana Row bar. Happy hour ends at eight.", "Your phone disagrees. Your phone is not a paying guest."] } },
     { ...daybed(15, 25.8, 0xa8101e), use: { prompt: "Grab a towel", say: ["One towel per guest. You take two. Nobody has ever stopped anybody."] } },
     { p: "cabMassage", at: [25.6, 12.5], r: 90, solid: [2.1, 1], use: { prompt: "Whisper", say: ["Hot stones, cold cucumber, no phone. He has been here since the 7:40 last Thursday."] } },
     gary("towel", 10.6, 18.9, ["Gary has a towel on his head and two more under his wing. One towel per guest, Gary.", "He was asked to leave. He was asked in a robe-only area, by a man in a robe, and it went nowhere."], { r: 20 }),

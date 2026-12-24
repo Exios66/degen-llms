@@ -21,8 +21,8 @@ const registration_lobby = {
   theme: {
     base: "marble", wall: "arrival", upper: "arrival", ceiling: 6.5, sconce: null, doorFrames: "arrivalDoorway",
     floors: { LOBBY: "arrivalMarble", PATH: "arrivalWalk", CARPET: "arrivalMarble" }, cove: 0xf6f0e6, wash: 0.24, trim: 0xb08a4c,
-    key: { color: 0xfff0dc, intensity: 1.35, dir: [-0.55, 1, 0.45], shadow: 0.8 }, ambient: { sky: 0xf2eee8, ground: 0x9a8662, intensity: 0.8 },
-    pools: { strength: 0.5, every: 5 }, air: ["dust"], grade: { sat: 1.08, contrast: 1.12, shadow: 0x140d06, bloom: 0.46 },
+    key: { color: 0xfff0dc, intensity: 1.35, dir: [-0.55, 1, 0.45], shadow: 0.8 }, ambient: { sky: 0xf2eee8, ground: 0x9a8662, intensity: 0.7 },
+    pools: { strength: 0.5, every: 5 }, air: ["dust"], haze: { amount: 0.03, near: 22, far: 44 }, grade: { sat: 1.12, contrast: 1.24, shadow: 0x060402, bloom: 0.34 },
   },
   tiles: [{ tile: "WALL", x: 2, y: 2, w: 26, h: 1 }],
   npcs: { bell_desk_bruno: { x: 5, y: 7, direction: "down" } },
@@ -205,7 +205,7 @@ const guest_corridor = {
 const guest_room = {
   theme: {
     base: "hotel", view: 0.75, glass: { place: "guest_room", range: [-1.3, 1.3, -0.5, 0.36], nearest: 9, lens: 0.75 }, cam: { pitch: 45, dist: 16, fov: 36, look: 1.3 }, wall: "hotelSuite", upper: "hotelSuite", floors: { PATH: "hotelWalnut", CARPET: "hotelWalnut", LOBBY: "hotelWalnut", VIP: "arrivalMarble" }, patches: [{ floor: "arrivalMarble", x: 16, y: 18, w: 7, h: 9 }], cove: 0xffc98a, wash: 0.2, rim: 0xffd2a0,
-    key: { color: 0xffe0b8, intensity: 1.0, dir: [0.35, 1, -0.75], shadow: 0.85 }, ambient: { sky: 0xb0aab4, ground: 0x5a3c28, intensity: 0.56 },
+    key: { color: 0xffe0b8, intensity: 1.0, dir: [1.0, 1, -0.45], shadow: 0.85 }, ambient: { sky: 0xb0aab4, ground: 0x5a3c28, intensity: 0.56 },
     pools: { strength: 0.5, every: 6 }, grade: { sat: 1.12, contrast: 1.12, shadow: 0x0c0804, bloom: 0.5 }, haze: { amount: 0.06, near: 18, far: 34, color: 0x2a2018 },
   },
   npcs: { minibar: { x: 12, y: 9 }, room_console: { x: 15, y: 12 } },
@@ -250,9 +250,9 @@ const BARMAN = { outfit: "tux", color: 0x3a4058 };
 
 const delano_wing = {
   theme: {
-    base: "marble", view: 0.9, glass: { place: "delano_wing", range: [-1.2, 1.2, -0.45, 0.3], nearest: 8 }, wall: "hotelWhite", upper: "stucco", floors: { PATH: "hotelMilk", TRIM: "hotelMilk", VIP: "hotelMilk", CARPET: "hotelMilk", LOBBY: "hotelMilk" }, cove: 0xc8d0ff, wash: 0.16, sconce: null, door: 0xe8ecff, trim: 0xb0b4c4, rim: 0xe0e6ff,
-    key: { color: 0xe2e8ff, intensity: 1.9, dir: [-0.95, 0.85, 0.25], shadow: 0.95 }, ambient: { sky: 0xb4c0f0, ground: 0x6a76a4, intensity: 0.76 },
-    pools: { strength: 0 }, air: [{ kind: "petals", n: 34, color: 0xf0f2ff }], grade: { sat: 1.05, contrast: 1.12, shadow: 0x0a0e24, light: 0xeaf0ff, bloom: 0.42 }, haze: { amount: 0.18, near: 17, far: 34, color: 0xaab0d0 },
+    base: "marble", view: 0.9, glass: { place: "delano_wing", range: [-1.2, 1.2, -0.45, 0.3], nearest: 8 }, wall: "hotelWhite", upper: "stucco", floors: { PATH: "hotelMilk", TRIM: "hotelMilk", VIP: "hotelMilk", CARPET: "hotelMilk", LOBBY: "hotelMilk" }, cove: 0xffeed8, wash: 0.16, sconce: null, door: 0xfff2dc, trim: 0xb8b2a6, rim: 0xf2f0ec,
+    key: { color: 0xfff6ea, intensity: 1.8, dir: [-0.95, 0.85, 0.25], shadow: 0.95 }, ambient: { sky: 0xd4dae6, ground: 0x8c8378, intensity: 0.74 },
+    pools: { strength: 0 }, air: [{ kind: "petals", n: 34, color: 0xf0f2ff }], grade: { sat: 1.08, contrast: 1.14, shadow: 0x10121a, light: 0xfffaf2, bloom: 0.42 }, haze: { amount: 0.12, near: 18, far: 34, color: 0xc0c2c6 },
   },
   tiles: [{ tile: "WALL", x: 14, y: 1, w: 3, h: 1 }],
   props: [

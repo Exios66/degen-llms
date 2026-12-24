@@ -61,7 +61,8 @@ def floodlight(t,x,y,nx,ny,v,run=None):
     at_=lambda i:lookup(t,i,FBOX,x-nx*2,y-ny*2,interp='Closest'); f,top=at_(FLOODS); cr,down=at_(CROWNS); ex,_=at_(FLOODX); s=t.new('ShaderNodeSeparateColor'); t.set(s.inputs[0],ex); ch,ps,few=[E(t,o) for o in s.outputs[:3]]
     top=top*400; h=(v/(top+.01)).clamp(); prof=(1-down)*.75+t.m('EXPONENT',h*(-3.2))*(down*1.1+.25); geo=t.new('ShaderNodeNewGeometry'); prof=prof*(t.noise(geo.outputs['Position'],.045,2)*.7+.65)
     if run is not None: prof=prof*(((t.m('SINE',run*6.2832)*.5+.5).pow(2))*1.5+.25)          # lamps stand in rows: a front is lit in columns, not like a sheet of paper
-    edge=((v-(top-ch*100))/2.5).clamp()*(top>1); return vadd(t,t.mul(f,prof),t.mul(cr,edge)),ps,few*2
+    edge=((v-(top-ch*100))/2.5).clamp()*(top>1); far_=1 if LOW else (y>1750)*(y<4400)*.45+1          # from up high the middle of the Strip is one bank of orange fronts
+    return t.mul(vadd(t,t.mul(f,prof),t.mul(cr,edge)),far_),ps,few*2
 def rooms(t,u,v,bay,sto,fw,fh,lit,seed):
     """what one sees of a lit hotel room from outside: most are dim, few bright; curtains drawn by halves, a lamp to one side, a blue television, whole floors dark"""
     cu=u/bay; cv=v/sto; iu=cu.floor(); iv=cv.floor(); fu=cu.fract(); fv=cv.fract(); s=seed*977

@@ -87,7 +87,7 @@ const skyfall_lounge = {
   // Behind the glass there is no floor: the valley lies on a table just below it.
   tiles: [{ tile: "WATER", x: 4, y: 1, w: 22, h: 7 }],
   theme: {
-    base: "casino", view: 1, glass: { place: "skyfall_lounge", range: [-1.05, 1.05, -0.42, 0.2], nearest: 10 }, wall: "skyfall", upper: "skyfall", wallHeight: 3.7, cove: null, sconce: null, trim: 0x6a4a2a, door: 0xffb866, water: null, ceiling: 6.2,
+    base: "casino", view: 1, glass: { place: "skyfall_lounge", range: [-1.05, 1.05, -0.42, 0.2], nearest: 10 }, wall: "skyfall", upper: "skyfall", wallHeight: 3.7, cove: null, sconce: null, trim: 0x6a4a2a, door: 0xffb866, water: null, ceiling: 4.5,
     cam: { pitch: 40, dist: 16, fov: 40, south: 1.8, look: 1.9 },
     key: { color: 0xffe2c0, intensity: 1.05 }, ambient: { sky: 0x6474a0, ground: 0x34221a, intensity: 0.74 },
     sky: { top: 0x05060f, mid: 0x05060f, low: 0x05060f }, ground: 0x04040a, fog: { color: 0x0c0c14, near: 34, far: 90 }, rim: 0xffb878,
@@ -99,7 +99,7 @@ const skyfall_lounge = {
     { p: "stripPanorama", at: [15, 8] },
     { p: "skyfallGlass", at: [15, 8.05], solid: [22, 1.3], use: { prompt: "Look out", speaker: "Skyfall", area: [12.5, 8, 17.5, 9.2], say: ["Sixty-four floors down, somebody just hit a hand pay. You can feel it.", "From here the whole Strip is one long slot machine.", "The beam off the pyramid is visible from space. So is the resort fee."] } },
     { p: "starFloor", v: { w: 5 }, at: [15.5, 21.6], use: { prompt: "Read the floor", speaker: "Star Chart", area: [13.4, 19.6, 17.6, 23.6], say: ["Orion's Belt (pawned). The ticket is behind the bar.", "Ursa Minor Loss is only visible the morning after.", "The last constellation is just called Kevin. Nobody up here will discuss it."] } },
-    { p: "skyfallBar", at: [15.5, 15.2], solid: [10, 3.4], use: { prompt: "Order a drink", encounter: "bar_skyfall" } }, { p: "skyfallName", at: [15.5, 13.96], y: 2.86 },
+    { p: "skyfallBar", at: [15.5, 15.2], solid: [10, 3.4], use: { prompt: "Order a drink", encounter: "bar_skyfall" } }, { p: "skyfallName", at: [15.5, 13.96], y: 2.62 },
     // One long beam and the lit wood under it: along the walls, and overhead for anyone low enough to look up.
     { p: "skyfallBand", at: [4, 17.6], r: 90 }, { p: "skyfallBand", at: [26, 17.6], r: -90 }, { p: "skyfallCeiling", at: [15, 18] },
     { p: "hotelFloorLight", v: { w: 21, d: 7, n: 6, a: 0.95, skew: 0.12, bars: 1 }, at: [15, 12] },

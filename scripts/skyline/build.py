@@ -67,13 +67,15 @@ for r in pq.read_table('../sky/b.parquet',columns=['geometry','height','num_floo
     k+=1; stv=dict(style(None,h,ar,k)); stv['lit']*=.3 if h<9 else .7; prism(g.simplify(1.2).buffer(0) if g.simplify(1.2).is_valid else g.envelope,-4,h,dem(x,y),stv,(k%997)/997,.3) if g.simplify(1.2).geom_type=='Polygon' and g.simplify(1.2).buffer(0).geom_type=='Polygon' else None
 finish('b_valley',[FAC,RS])
 # ground: two scanned sheets, then the valley and its mountains
-def sheet(name,xs,ys,zf,m,hole=None):
+def sheet(name,xs,ys,zf,m,hole=None,skirt=0.):
+    if skirt: xs=np.r_[xs[0],xs,xs[-1]]; ys=np.r_[ys[0],ys,ys[-1]]; zf=np.pad(np.asarray(zf,float),1,mode='edge'); zf[[0,-1]]-=skirt; zf[1:-1,[0,-1]]-=skirt      # a hem hanging down all round
     H,Wd=len(ys),len(xs); v=np.stack([*np.meshgrid(xs,ys),zf],-1).reshape(-1,3); ix=np.arange(H*Wd).reshape(H,Wd); q=np.stack([ix[:-1,:-1],ix[:-1,1:],ix[1:,1:],ix[1:,:-1]],-1).reshape(-1,4)
     if hole is not None: c=v[q].mean(1); q=q[~hole(c[:,0],c[:,1])]
     me=bpy.data.meshes.new(name); me.from_pydata(v.tolist(),[],q.tolist()); me.polygons.foreach_set('use_smooth',[True]*len(q)); me.materials.append(m); sc.collection.objects.link(bpy.data.objects.new(name,me)); print(name,len(q),'%.0fs'%(time.time()-t0),flush=True)
 for C_,m,nm in((CN,RN,'near'),(CF,RF_,'far')):
-    X0,X1,Y0,Y1,R=C_['box']; gs=C_['gs']; g=C_['gm'][::2,::2]; sheet('g_'+nm,X0+(np.arange(g.shape[1])*2+.5)*gs,Y0+(np.arange(g.shape[0])*2+.5)*gs,g,m,HOLE if nm=='near' else None)
-vd=np.vectorize(dem); xs=np.arange(-7000,7001,70.); ys=np.arange(-7000,13001,70.); sheet('g_valley',xs,ys,vd(*np.meshgrid(xs,ys))-1.2,RS,lambda x,y:((x>-1270)&(x<1470)&(y>-870)&(y<3290))|((x>-2660)&(x<2860)&(y>3310)&(y<10260)))
+    X0,X1,Y0,Y1,R=C_['box']; gs=C_['gs']; g=C_['gm'][::2,::2]; sheet('g_'+nm,X0+(np.arange(g.shape[1])*2+.5)*gs,Y0+(np.arange(g.shape[0])*2+.5)*gs,g,m,HOLE if nm=='near' else None,skirt=16.)
+vd=np.vectorize(dem); xs=np.arange(-7000,7001,70.); ys=np.arange(-7000,13001,70.); under=lambda x,y,e=0.:((x>-1270+e)&(x<1470-e)&(y>-870+e)&(y<3290-e))|((x>-2660+e)&(x<2860-e)&(y>3310+e)&(y<10260-e))
+gx_,gy_=np.meshgrid(xs,ys); sheet('g_valley',xs,ys,vd(gx_,gy_)-1.2-9*under(gx_,gy_),RS,lambda x,y:under(x,y,150.))      # it runs on for 150 m, lower, below the scanned sheets: no crack to the sky at their edges
 m,t,b=mat('mount'); geo=t.new('ShaderNodeNewGeometry'); s=t.new('ShaderNodeSeparateXYZ'); t.l.new(geo.outputs['Position'],s.inputs[0]); c=t.new('ShaderNodeCombineXYZ'); t.set(c.inputs[0],(E(t,s.outputs[0])+60000)/120000); t.set(c.inputs[1],(E(t,s.outputs[1])+60000)/120000); i=t.new('ShaderNodeTexImage',extension='EXTEND'); i.image=bpy.data.images.load(os.path.abspath('sat_wide.png')); t.l.new(c.outputs[0],i.inputs[0]); t.set(b.inputs['Base Color'],t.mul(E(t,i.outputs[0]),.85)); b.inputs['Roughness'].default_value=.95
 xs=np.arange(-60000,60001,150.); sheet('g_mount',xs,xs,vd(*np.meshgrid(xs,xs))-(np.hypot(*np.meshgrid(xs,xs))**2)/12742000*.86-6,m,lambda x,y:(x>-6900)&(x<6900)&(y>-6900)&(y<12900))
 for m_ in bpy.data.materials: m_.cycles.emission_sampling='NONE'

@@ -18,6 +18,7 @@
  *                      whole circle still closes, every wall stays upright and every building keeps its proportions
  *             dip      degrees the horizon is lowered, for a camera that looks down on its room and would have it over the top of the picture
  *             grade    { sat, contrast } of a room's own finish (its theme), which the city then goes through unharmed
+ *             stage    true round an outdoor set: a little brighter, and a breath of haze
  *             quality  "low" shows the small set and fewer lamps
  *   returns   group (mesh "skyline" and points "skyline-lights"), ready (the small set is there), whole (the pictures due now are there at full size)
  *
@@ -36,7 +37,7 @@
  */
 import {
   AdditiveBlending, BackSide, BufferGeometry, DataTexture, Float32BufferAttribute, Group, HalfFloatType, LinearFilter, LinearMipmapLinearFilter, Matrix3, Mesh, Points,
-  ShaderMaterial, Sphere, SphereGeometry, Texture, Vector2, Vector3, Vector4,
+  RepeatWrapping, ShaderMaterial, Sphere, SphereGeometry, Texture, Vector2, Vector3, Vector4,
 } from "../../vendor/three.bundle.js";
 import { HALO_SCALE, SHARED } from "./kit.js";
 import { LAMPS, burning, daylights, edgeColor, loadLayer, loadLook, loadSmall, loadView, pictureFor } from "./skyline-sums.js";
@@ -46,7 +47,7 @@ const RAD = Math.PI / 180;
 
 /** How each room frames the city; places not listed show it as the eye sees it, with the horizon where it is. */
 export const FRAMES = {
-  mandalay_beach: { lens: 0.85, dip: 8 }, beach_club: { lens: 0.45, dip: 8 }, cabana_row: { lens: 0.5, dip: 8 }, lazy_river: { lens: 0.5, dip: 8 }, rave_stage: { lens: 0.5, dip: 8 },
+  mandalay_beach: { lens: 0.58, dip: 8 }, beach_club: { lens: 0.45, dip: 8 }, cabana_row: { lens: 0.5, dip: 8 }, lazy_river: { lens: 0.5, dip: 8 }, rave_stage: { lens: 0.5, dip: 8 },
   strip_sidewalk: { lens: 0.38, dip: 7 }, front_drive: { lens: 0.8, dip: 7 }, strip_luxor: { lens: 0.5, dip: 7 }, strip_excalibur: { lens: 0.55, dip: 7 },
   excalibur_courtyard: { lens: 0.4, dip: 9 }, sky_bridge: { lens: 0.55, dip: 6 }, valet_garage: { lens: 0.5, dip: 7 },
 };
@@ -70,21 +71,16 @@ const LOOKUP = `uniform mat3 uDip; uniform float uLens; uniform vec4 uCut; unifo
 const SKY_VERT = `varying vec3 vRay; void main() { vRay = position; vec4 p = projectionMatrix * vec4(mat3(viewMatrix) * position, 1.0); gl_Position = vec4(p.xy, p.w * 0.9999999, p.w); }`;
 
 const SKY_FRAG = `${LOOKUP}
-  uniform sampler2D dayA, dayB, lampW, lampT, lampF, lampG, thin, matte, tSky;
+  uniform sampler2D dayA, dayB, lampW, lampT, lampF, lampG, thin, matte, tSky, tNoise;
   uniform vec2 kA, kB, kW, kT, kF, kG, kL, uTone, uSize, uGrade;
   uniform float uMix, uTime, uCalm, uExposure, uIn, uClouds, uStars, uMoon, uVeil, uGain, uSoft, uShow, uDayScreen; uniform vec4 uShare;
   uniform vec3 uBeam, uEdge, uBeacon, uSlice, uSunAt, uMoonAt; uniform vec4 uBall; uniform mat3 uUnIn, uUnOut;
   varying vec3 vRay;
   vec2 uv, gx, gy;
   float h2(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
-  float no(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h2(i), h2(i + vec2(1, 0)), f.x), mix(h2(i + vec2(0, 1)), h2(i + vec2(1, 1)), f.x), f.y); }
-  float fbm(vec2 p) { return no(p) * 0.5 + no(p * 2.03 + 7.3) * 0.25 + no(p * 4.1 + 1.7) * 0.13
-    #ifndef PLAIN
-      + no(p * 8.3 + 4.1) * 0.08 + no(p * 17.0) * 0.04
-    #else
-      + 0.06
-    #endif
-    ; }
+  /** Value noise with one bump a unit, and five octaves of it in one, both read from one sheet: sums like these for every dot of the sky would cost more than the city. */
+  float no(vec2 p) { vec2 i = floor(p), f = p - i; f = f * f * (3.0 - 2.0 * f); return textureLod(tNoise, (i + f + 0.5) / 256.0, 0.0).g; }
+  float fbm(vec2 p) { return textureLod(tNoise, p / 16.0, 0.0).r; }
   vec3 lin(sampler2D t, vec2 k) { return (exp2(textureGrad(t, uv, gx, gy).rgb * k.y) - 1.0) / k.x; }
   /** The open sky at a height and an angle from the sun, both radians: [sun height][height][angle] stacked in one texture. */
   vec3 air(float up, float off) {
@@ -100,7 +96,7 @@ const SKY_FRAG = `${LOOKUP}
     if (uStars > 0.01 && up > 0.0) {
       vec2 g = vec2(b * 70.0 * max(cos(up), 0.2), up * 70.0), f = fract(g) - 0.5; float s = h2(floor(g));
       // Over the lights of the Strip only the brightest stars are left, and none low down.
-      c += vec3(1.0, 0.95, 0.88) * step(0.972, s) * smoothstep(0.13, 0.0, length(f + (vec2(h2(floor(g) + 3.1), h2(floor(g) + 7.7)) - 0.5) * 0.6)) * (0.75 + 0.25 * sin(now * 2.2 + s * 900.0)) * (0.1 + 3.0 * (s - 0.972) * 12.0) * 0.28 * uStars * smoothstep(0.08, 0.5, up);
+      c += vec3(1.0, 0.95, 0.88) * step(0.972, s) * smoothstep(clamp(70.0 * length(vec2(dFdx(up), dFdy(up))) * 1.5, 0.02, 0.16), 0.0, length(f + (vec2(h2(floor(g) + 3.1), h2(floor(g) + 7.7)) - 0.5) * 0.6)) * (0.75 + 0.25 * sin(now * 2.2 + s * 900.0)) * (0.1 + 3.0 * (s - 0.972) * 12.0) * 0.28 * uStars * smoothstep(0.08, 0.5, up);
     }
     if (uMoon > 0.01) {
       float m = dot(d, uMoonAt), disc = smoothstep(0.99955, 0.99965, m); vec2 q = (d.xy - uMoonAt.xy) * 90.0;
@@ -111,9 +107,7 @@ const SKY_FRAG = `${LOOKUP}
     if (uClouds > 0.0 && up > 0.0) {
       // Cirrus: long combed veils, bright as the sky beside the sun, thicker in some places than in others.
       vec2 p = d.xz / (d.y + 0.16); p = vec2(p.x * 0.82 + p.y * 0.57, p.y * 0.82 - p.x * 0.57) * vec2(0.5, 1.15) + vec2(now * 0.0016, 0.0);
-      #ifndef PLAIN
-        p += (vec2(fbm(p * 0.9 + 3.0), fbm(p * 0.9 + 11.0)) - 0.5) * vec2(1.5, 0.9);
-      #endif
+      p += (vec2(fbm(p * 0.9 + 3.0), fbm(p * 0.9 + 11.0)) - 0.5) * vec2(1.5, 0.9);
       float veil = fbm(p * vec2(1.4, 3.4)), comb = fbm(p * vec2(3.0, 15.0) + 5.0), where_ = smoothstep(0.42, 0.74, fbm(p * 0.55 + 9.0));
       float k = smoothstep(0.34, 0.85, veil * 0.72 + comb * 0.42) * where_ * smoothstep(0.02, 0.22, up);
       // Two trails of vapour, the younger one sharp.
@@ -142,6 +136,8 @@ const SKY_FRAG = `${LOOKUP}
     uv = at(b, tall); gx = dFdx(uv); gy = dFdy(uv);
     // Where the ends of the full circle meet, neighbours lie a whole picture apart.
     gx.x -= floor(gx.x + 0.5); gy.x -= floor(gy.x + 0.5); gx *= uSoft; gy *= uSoft;
+    // Under the lower edge its last line goes on, softer and softer.
+    float past = max(uv.y - 1.0, 0.0); gx.x += past * 0.15; uv.y = min(uv.y, 1.0 - past * 0.02);
     float in_ = uCut.y > 6.28 && uFlat.x == 0.0 ? 1.0 : smoothstep(0.0, 0.02, uv.x) * smoothstep(1.0, 0.98, uv.x);
     float under = step(0.0, uv.y) * in_ * uShow;
     vec2 m = textureGrad(matte, uv, gx, gy).rg; float cover = m.r * under, metres = 50.0 * (pow(1201.0, m.g) - 1.0);
@@ -243,6 +239,24 @@ function nothing() {
   return blank;
 }
 
+/** The noise of the sky's veils and the lamps: five octaves that close at the edges (red) and plain dice (green). */
+let dice = null;
+function noiseSheet() {
+  if (dice) return dice;
+  const n = 256; const data = new Uint8Array(n * n * 4); const roll = new Float32Array(n * n); let seed = 7;
+  for (let i = 0; i < roll.length; i += 1) { seed = (seed * 16807) % 2147483647; roll[i] = seed / 2147483647; }
+  const ease = (t) => t * t * (3 - 2 * t);
+  for (let y = 0; y < n; y += 1) for (let x = 0; x < n; x += 1) {
+    let sum = 0;
+    for (let o = 0, share = 0.5; o < 5; o += 1, share /= 2) {
+      const step = 16 >> o; const cells = n / step; const [cx, cy] = [Math.floor(x / step), Math.floor(y / step)]; const [fx, fy] = [ease((x % step) / step), ease((y % step) / step)];
+      const at = (i, j) => roll[(((cy + j) % cells) * n + ((cx + i) % cells) + o * 9472) % roll.length]; const a = at(0, 0) + (at(1, 0) - at(0, 0)) * fx; const b = at(0, 1) + (at(1, 1) - at(0, 1)) * fx; sum += (a + (b - a) * fy) * share;
+    }
+    const i = (y * n + x) * 4; data[i] = Math.min(255, sum * 263); data[i + 1] = roll[y * n + x] * 255; data[i + 3] = 255;
+  }
+  dice = new DataTexture(data, n, n); dice.wrapS = dice.wrapT = RepeatWrapping; dice.minFilter = dice.magFilter = LinearFilter; dice.needsUpdate = true; return dice;
+}
+
 /** The sky's light, one texture for all views. */
 let heaven = null;
 function skyTexture(look) {
@@ -272,13 +286,13 @@ const giveBack = (kind, material) => spare.get(kind).push(material);
 
 const PICTURE_SLOTS = ["dayA", "dayB", "lampW", "lampT", "lampF", "lampG", "thin", "matte", "tSky"];
 const dome = (plain) => new ShaderMaterial({
-  name: "skyline", side: BackSide, depthWrite: false, fog: false, vertexShader: SKY_VERT, fragmentShader: SKY_FRAG, defines: plain ? { PLAIN: 1 } : { BALL: 1 },
+  name: "skyline", side: BackSide, depthWrite: false, fog: false, vertexShader: SKY_VERT, fragmentShader: SKY_FRAG, defines: plain ? {} : { BALL: 1 },
   uniforms: {
     ...Object.fromEntries(PICTURE_SLOTS.map((k) => [k, { value: null }])),
     ...Object.fromEntries(["kA", "kB", "kW", "kT", "kF", "kG", "kL", "uTone", "uSize", "uGrade"].map((k) => [k, { value: new Vector2(1, 1) }])),
     ...Object.fromEntries(["uBeam", "uEdge", "uBeacon", "uSlice", "uSunAt", "uMoonAt"].map((k) => [k, { value: new Vector3() }])),
     ...Object.fromEntries(["uMix", "uIn", "uClouds", "uStars", "uMoon", "uShow", "uDayScreen"].map((k) => [k, { value: 0 }])),
-    uVeil: { value: 0 }, uGain: { value: 1 }, uSoft: { value: 1 }, uExposure: { value: EXPOSURE }, uShare: { value: new Vector4() }, uBall: { value: new Vector4() }, uUnIn: { value: ACES_IN }, uUnOut: { value: ACES_OUT },
+    tNoise: { value: noiseSheet() }, uVeil: { value: 0 }, uGain: { value: 1 }, uSoft: { value: 1 }, uExposure: { value: EXPOSURE }, uShare: { value: new Vector4() }, uBall: { value: new Vector4() }, uUnIn: { value: ACES_IN }, uUnOut: { value: ACES_OUT },
     uTime: SHARED.uTime, uCalm: SHARED.uCalm, uDip: { value: new Matrix3() }, uLens: { value: 1 }, uCut: { value: new Vector4(0, 6.3, 1, 0) }, uFlat: { value: new Vector4() },
   },
 });
@@ -302,7 +316,7 @@ export class Skyline {
     for (const k of PICTURE_SLOTS) u[k].value = nothing();
     u.uShow.value = 0; u.uLens.value = lens; u.uSoft.value = options.soft ?? 0.85; u.uGrade.value.set(options.grade?.sat ?? 1, Math.min(1, Math.max(0, ((options.grade?.contrast ?? 1) - 1) * 2)));
     /** Behind a set of toys in full sun the town stands a little brighter, and a breath of air farther off, than in a photograph by itself. */
-    this.stage = options.grade ? 1 : 0; u.uVeil.value = 0.3 * this.stage;
+    this.stage = options.stage ? 1 : 0; u.uVeil.value = 0.3 * this.stage;
     this.mesh = new Mesh(new SphereGeometry(250, 32, 16), this.material); this.mesh.name = "skyline"; this.mesh.frustumCulled = false; this.mesh.renderOrder = 900; this.mesh.userData.owned = false;
     this.group.add(this.mesh); this.faced = null; this.face(0);
     /** The small set, the layers at full size so far, how many deliveries there were, and which files this view holds. */
@@ -373,7 +387,7 @@ export class Skyline {
     if (!look) return;
     const { suns } = look.sky; let i = 1; while (i < suns.length - 1 && suns[i] < height) i += 1; u.uSlice.value.set(i - 1, i, Math.min(1, Math.max(0, (height - suns[i - 1]) / (suns[i] - suns[i - 1]))));
     const { from, to } = this.day; daylights(look, height, hour.solar, this.day); u.uMix.value = this.day.mix;
-    const share = (g) => burning(look, g, height, hour.solar); const [w, t, f, g] = LAMPS.map(share); u.uShare.value.set(w, t, f, g); u.uDayScreen.value = Math.max(0, 0.55 * (1 - t)); u.uGain.value = 1 + this.stage * (0.15 + 0.3 * Math.min(1, Math.max(0, height / 12)));
+    const share = (g) => burning(look, g, height, hour.solar); const [w, t, f, g] = LAMPS.map(share); u.uShare.value.set(w, t, f, g); u.uDayScreen.value = Math.max(0, 0.55 * (1 - t)); u.uGain.value = 1 + this.stage * (0.15 + 0.4 * Math.min(1, Math.max(0, (height + 5) / 9)));
     u.uBeam.value.fromArray(look.beam).multiplyScalar(share("beam")); u.uEdge.value.fromArray(edgeColor(look, hour.clock * 120, this._edge ??= [0, 0, 0])).multiplyScalar(share("edges"));
     this._red = share("beacons"); u.uBeacon.value.fromArray(look.beacon).multiplyScalar(this._red); this.sparks.uniforms.uLit.value.set(t, g, f, 0); this.sparks.uniforms.uDark.value = Math.max(0.12, t);
     if (from !== this.day.from || to !== this.day.to) this._bind();

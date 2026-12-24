@@ -7,7 +7,7 @@ EXP=[(-18,7.5),(-11,5.5),(-7.5,3.6),(-4.5,2.1),(-2,.72),(0,.31),(2,.165),(5,.115
 def exposure(el): return float(np.exp(np.interp(el,[a for a,_ in EXP],[np.log(b) for _,b in EXP])))
 # the shade: how much of the sky's blue is taken out of the light it sheds, what colour is left, and how far the shadows are lifted (a camera at sunset is set for the ground, not for the sun)
 SHADE=(1.05,1.0,.90); SUNWB=np.array([.93,1.0,1.10],np.float32)
-def shade(el): return float(np.interp(el,[-9,-4.5,5,12,31],[.35,.55,.86,.86,.84])),float(np.interp(el,[-9,-4.5,0,5,12,31],[1.1,1.35,2.1,2.1,1.25,.90]))
+def shade(el): return float(np.interp(el,[-9,-4.5,5,12,31],[.35,.55,.86,.86,.84])),float(np.interp(el,[-9,-4.5,0,5,12,31],[1.1,1.35,2.1,2.1,1.12,.78]))
 def landlight(el): return float(np.interp(el,[0,5,16],[1.25,1.2,1]))
 # screens that play in full sun (the Sphere, the big boards) keep this much of their picture by day; by night the lamp layer brings them
 def dayscreen(el): return float(np.interp(el,[-4.5,0,5,31],[0,.22,.45,.55]))
@@ -27,7 +27,7 @@ def weights(el,morning):
 LAMPS={'windows':[(-40,1),(-9,1),(-4.5,.85),(-1,.45),(3,.14),(8,0)],'streets':[(-40,1),(-5,1),(-2.5,.8),(0,.25),(2,0)],'floods':[(-40,1),(-6,1),(-3.5,.8),(-1,.25),(1,0)],'signs':[(-40,1),(-6,1),(-3,.95),(0,.7),(4,.4),(10,.16),(31,.10)],
  'beam':[(-40,1),(-10,1),(-7.5,.75),(-4.5,.4),(-2.5,0)],'edges':[(-40,1),(-6,1),(-3.5,.7),(-1.5,0)],'beacons':[(-40,1),(-5,1),(0,.6),(3,0)]}
 # and against the clock: after two at night most hotel fronts are dark and most rooms asleep, while signs, screens and the streets burn on. hour of the day -> share
-LATE={'floods':[(12,1),(25,1),(26.5,.14),(30,.14),(36,1)],'windows':[(12,1),(24,1),(27,.45),(30,.5),(36,1)],'beam':[(12,1),(26,1),(26.6,0),(30,0),(36,1)]}
+LATE={'floods':[(12,1),(25,1),(26.5,.14),(30,.14),(36,1)],'windows':[(12,1),(24,1),(27,.45),(30,.5),(36,1)],'beam':[(12,1),(26,1),(26.6,0),(30,0),(36,1)],'streets':[(12,1),(25,1),(27,.62),(29,.62),(30,1),(36,1)]}
 def lamps(el,hour=21.):
     h=hour if hour>=12 else hour+24; f=lambda t,x:float(np.interp(x,[a for a,_ in t],[b for _,b in t])); return {k:f(v,el)*(f(LATE[k],h) if k in LATE else 1) for k,v in LAMPS.items()}
 # the three thin lights are kept as masks; this is their colour. The pyramid's corners drift through EDGES, twenty minutes a round
@@ -48,7 +48,7 @@ def sky(up,off,el,raw=False):
     g=(c@np.array([.2126,.7152,.0722],np.float32))[...,None]; c=lerp(c,g*np.array([.90,.99,1.16],np.float32),float(np.interp(el,[-9,-5,0,6],[.42,.50,.26,0])))      # the model's blue hour is deeper than any photograph's
     c=c*lerp(1,np.array([.80,.97,1.03],np.float32),float(np.interp(el,[6,14],[0,1])))      # the high sun's sky without the violet the tone curve gives it
     if raw: return c
-    c=c*exposure(el); return c+night(up)*float(np.interp(el,[-9,-2],[1,0]))*(1 if el<-12 else .8)
+    c=c*exposure(el)*float(np.interp(el,[-18,-12],[.35,1])); return c+night(up)*float(np.interp(el,[-9,-2],[1,0]))*(1 if el<-12 else .8)
 # clear desert air: blue is lost first. per metre
 BETA=np.array([1.35e-5,1.75e-5,2.9e-5],np.float32)
 # ---- high ice clouds, as over the pool in the photographs: a veil nine kilometres up in the south and west, combed by the wind; the north stays clear

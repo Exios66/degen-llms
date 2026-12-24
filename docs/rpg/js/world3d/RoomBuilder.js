@@ -233,6 +233,14 @@ export class Room {
         [[u(along[0]), v(y0)], [u(along[1]), v(y0)], [u(along[1]), v(y1)], [u(along[0]), v(y1)]], [0.95, 0.95, 0.5, 0.5]);
       for (const [lo, hi, out] of [[y1 - 0.16, y1, 0.16], [y1 - 0.3, y1 - 0.2, 0.07]]) band(caps, a, b, normal, lo, hi, out, trim);
     };
+    /** Inlaid lines on the top of a thick wall, so a wide one is a panelled roof and not a hole. */
+    const coffer = (x, y, h, shade) => {
+      const t = 0.03; const m = 0.12;
+      for (const [x0, z0, x1, z1] of [[m, m, 1 - m, m + t], [m, 1 - m - t, 1 - m, 1 - m], [m, m, m + t, 1 - m], [1 - m - t, m, 1 - m, 1 - m]]) {
+        caps.quad([x + x0, h, y + z1], [x + x1, h, y + z1], [x + x1, h, y + z0], [x + x0, h, y + z0], [0, 1, 0], null, shade, trim);
+      }
+      caps.quad([x + 0.38, h, y + 0.5], [x + 0.5, h, y + 0.62], [x + 0.62, h, y + 0.5], [x + 0.5, h, y + 0.38], [0, 1, 0], null, shade, trim);
+    };
     /** Tiles from a wall cell to the nearest open floor. */
     const depth = (x, y) => {
       for (let d = 1; d < 4; d += 1) {
@@ -245,8 +253,10 @@ export class Room {
         if (!this.isWall(x, y)) continue;
         const h = this.wallTop(x, y, full);
         // The rim of the room is finished; what lies beyond falls away into the dark.
-        const shade = outdoor ? 1 : [0, 1, 0.42, 0.16, 0.06][depth(x, y)];
+        const away = depth(x, y);
+        const shade = outdoor ? 1 : [0, 1, 0.5, 0.3, 0.12][away];
         caps.quad([x, h, y + 1], [x + 1, h, y + 1], [x + 1, h, y], [x, h, y], [0, 1, 0], null, shade, capColor);
+        if (!outdoor && away > 1 && away < 4) coffer(x, y, h + 0.006, away === 2 ? 0.34 : 0.2);
         const drop = (nx, ny, a, b, normal) => {
           const other = this.isWall(nx, ny) ? this.wallTop(nx, ny, full) : 0;
           if (nx < 0 || ny < 0 || nx >= N || ny >= N || other >= h) return;

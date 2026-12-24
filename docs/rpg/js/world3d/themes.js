@@ -28,7 +28,10 @@ const INDOOR = {
   lamps: 1,
   /** Share of window light that is on in the buildings outside. */
   windows: 1,
-  /** `look` is the height the camera aims at: higher lets the sky in over a street. */
+  /**
+   * `look` is the height the camera aims at: higher lets the sky in over a street.
+   * `top` and `south` let it travel that many more tiles north or south, for low, wide views.
+   */
   cam: { pitch: 50, dist: 15.5, fov: 34, look: 0.7 },
   /** What drifts in the air (see air.js): a kind, `{ kind, n, color, alpha, night }`, or a list. */
   air: "dust",

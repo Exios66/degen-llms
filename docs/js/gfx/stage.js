@@ -9,12 +9,12 @@ import {
   MeshBasicMaterial, OutputPass,
 } from "../../vendor/three.bundle.js";
 import { HALO_SCALE, SHARED } from "./kit.js";
+import { lookSetting } from "./look.js";
 import { FloorMirror, NO_MIRROR, ScenePass } from "./post.js";
 
 export { webglAvailable } from "./webgl.js";
 
 const SETTINGS_KEY = "mandalay-graphics";
-const LOOK_KEY = "mandalay-look";
 export const QUALITY_TIERS = ["low", "medium", "high", "ultra"];
 
 /**
@@ -41,13 +41,6 @@ export function graphicsSetting() {
     if (QUALITY_TIERS.includes(saved)) return saved;
   } catch { /* storage blocked */ }
   return "auto";
-}
-
-/** "modern" or "pixel": big square pixels, a short palette and dark outlines. */
-export function lookSetting() {
-  const fromUrl = new URLSearchParams(window.location.search).get("look");
-  if (fromUrl === "pixel" || fromUrl === "modern") return fromUrl;
-  try { return localStorage.getItem(LOOK_KEY) === "pixel" ? "pixel" : "modern"; } catch { return "modern"; }
 }
 
 export function prefersReducedMotion() {

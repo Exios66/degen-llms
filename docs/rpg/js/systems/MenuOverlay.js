@@ -194,6 +194,7 @@ export class MenuOverlay {
     const key = (letter) => (touchOnly() ? undefined : letter);
     const list = this._list([
       { icon: "map", label: "Resort map", detail: key("M"), onSelect: () => this._go("map") },
+      { icon: "camera", label: "Photo mode", detail: key("C"), onSelect: () => { this.close(); this.deps.onPhoto?.(); } },
       { icon: "star", label: "Quests", detail: `${quests.filter((q) => !q.complete).length} open`, onSelect: () => this._go("quests") },
       { icon: "cards", label: "Guest card", detail: key("T"), onSelect: () => this._go("trainer") },
       { icon: "trophy", label: "Collections", detail: `${collected} found`, onSelect: () => this._go("dex") },

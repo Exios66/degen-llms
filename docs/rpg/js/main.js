@@ -15,7 +15,7 @@ import { BarOverlay } from "../../js/BarOverlay.js";
 import { PoolComplexOverlay } from "../../js/PoolComplexOverlay.js";
 import { BalconySmokeOverlay } from "../../js/BalconySmokeOverlay.js";
 import { QuestManager } from "./systems/QuestManager.js";
-import { WalkMenu } from "./systems/WalkMenu.js";
+import { MenuOverlay } from "./systems/MenuOverlay.js";
 import { RoomCard } from "./systems/RoomCard.js";
 import { loadEggRegistry, syncEggsFromFlags, discoverEgg, eggForFlag } from "./systems/EasterEggs.js";
 import { RPG_ITEMS, giveItem } from "./systems/Inventory.js";
@@ -309,7 +309,7 @@ async function startOverworld(activeSession) {
     },
   });
 
-  menu = new WalkMenu(document.getElementById("menu-overlay"), session, {
+  menu = new MenuOverlay(document.getElementById("menu-overlay"), session, {
     saveAdapter,
     questManager,
     terminalHost,

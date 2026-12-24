@@ -10,7 +10,7 @@ const TOWELS = [0x2fb6b4, 0xff9a76, 0xf25c8a, 0xf6c83a];
 const loungers = (x, z, r, towels, { gap = 1.7, c, use } = {}) => ({ p: "loungerRow", v: { towels: towels.map((t) => TOWELS[t]), gap, c }, at: [x, z], r, solid: [(towels.length - 1) * gap + 0.8, 1.8], ...(use ? { use } : {}) });
 
 /** Low and wide, so the resort stands whole over the garden wall with sky above it. */
-const POOL_CAM = { pitch: 20, dist: 19.4, fov: 48, top: -2.4, look: -0.25 };
+const POOL_CAM = { pitch: 25, dist: 17.4, fov: 47, top: -2.4, south: 6, look: 2 };
 
 /** Shrubs along the wall tops, the grove beyond and the gold towers over it. `x` slides the towers along the skyline. */
 const horizon = ({ night = false, x = 15, z = -30 } = {}) => [

@@ -571,11 +571,11 @@ export class PropBuilder {
    * A flat picture: screens, menus, playing surfaces, posters.
    * `draw(ctx, w, h)` paints it once per `key`. `lit: true` shades it with the
    * room; otherwise it emits (`boost` above 1 blooms). `night: true` is for
-   * beams of light, which the sun washes out.
+   * beams of light, which the sun washes out, and `day: true` for what needs the sun.
    */
-  picture(w, h, { key, draw, res = 256, lit = false, night = false, boost = 1, finish = {}, ...opts }) {
+  picture(w, h, { key, draw, res = 256, lit = false, night = false, day = false, boost = 1, finish = {}, ...opts }) {
     this._pictures.push({
-      key, w, h, lit, night, boost, finish, draw,
+      key, w, h, lit, night, day, boost, finish, draw,
       res: [Math.round(res), Math.round((res * h) / w)],
       matrix: this._top.clone().multiply(matrixFrom(opts)),
       transparent: opts.transparent ?? false,
@@ -605,7 +605,7 @@ export class PropBuilder {
     for (let i = 0; i < n; i += 1) {
       const t = -geo.attributes.position.getY(i) / h;
       tmpColor.toArray(colors, i * 3);
-      data.set([Math.min(1, t * 14) * (1 - t) ** 0.8, t, night ? 1 : 0], i * 3);
+      data.set([Math.min(1, t * 14) * Math.max(0, 1 - t) ** 0.8, t, night ? 1 : 0], i * 3);
     }
     geo.deleteAttribute("uv");
     geo.setAttribute("color", new BufferAttribute(colors, 3));
@@ -659,24 +659,24 @@ export class PropBuilder {
 }
 
 function pictureMaterial(pic) {
-  const id = `pic:${pic.key}:${pic.lit}:${pic.boost}:${pic.double}`;
+  const id = `pic:${pic.key}:${pic.lit}:${pic.day}:${pic.boost}:${pic.double}`;
   const hit = materialCache.get(id);
   if (hit) return hit;
   const map = canvasTexture(`pic:${pic.key}`, pic.res[0], pic.res[1], pic.draw);
   const side = pic.double ? DoubleSide : undefined;
   let mat;
-  if (pic.lit) {
+  if (pic.lit && !pic.day) {
     mat = litMaterial({ map, roughness: 0.6, transparent: pic.transparent, ...pic.finish, ...(side ? { side } : {}) });
   } else {
     mat = new MeshBasicMaterial({ map, transparent: pic.transparent, ...(side ? { side } : {}) });
     mat.color.setScalar(pic.boost);
-    if (pic.night) {
+    if (pic.night || pic.day) {
       mat.onBeforeCompile = (shader) => {
         shader.uniforms.uWindows = SHARED.uWindows;
         shader.fragmentShader = shader.fragmentShader.replace("#include <common>", "#include <common>\nuniform float uWindows;")
-          .replace("#include <map_fragment>", "#include <map_fragment>\ndiffuseColor.a *= uWindows;");
+          .replace("#include <map_fragment>", `#include <map_fragment>\ndiffuseColor.a *= ${pic.day ? "1.0 - uWindows" : "uWindows"};`);
       };
-      mat.customProgramCacheKey = () => "picture:night";
+      mat.customProgramCacheKey = () => (pic.day ? "picture:day" : "picture:night");
     }
   }
   if (pic.transparent) mat.depthWrite = false;

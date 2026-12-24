@@ -3,7 +3,6 @@ import { fmtChips } from "../../../js/core.js";
 import { iconSvg } from "../../../js/ui/icons.js";
 import { el } from "../../../js/ui/shell.js";
 import { getWorldCycleState } from "../../../js/world-cycle.js";
-import { CAMERA_ICON } from "./PhotoMode.js";
 import { roomName, routeBetween } from "./RoomGraph.js";
 
 const huds = new WeakMap();
@@ -25,7 +24,7 @@ function build(root) {
     el("div", { className: "walk-hud__who" }, [el("span", { className: "walk-hud__chip", innerHTML: iconSvg("chip") }), parts.chips, parts.name]),
     el("div", { className: "hud-time" }, [parts.time, parts.phase]),
     el("div", { className: "walk-hud__keys" }, [
-      shortcut(CAMERA_ICON, "Photo mode (C)", "onPhoto"), shortcut(iconSvg("map"), "Resort map (M)", "onMap"), shortcut(iconSvg("gear"), "Menu (Esc)", "onMenu"),
+      shortcut(iconSvg("camera"), "Photo mode (C)", "onPhoto"), shortcut(iconSvg("map"), "Resort map (M)", "onMap"), shortcut(iconSvg("gear"), "Menu (Esc)", "onMenu"),
     ]),
   ]), parts.goal, parts.alert);
   const hud = { parts, shown: {}, actions: null };

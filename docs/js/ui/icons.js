@@ -22,6 +22,7 @@ const PATHS = {
   repeat: '<path d="M17 3.5 20.5 7 17 10.5M20.5 7H8a4.5 4.5 0 0 0-4.5 4.5M7 20.5 3.5 17 7 13.5M3.5 17H16a4.5 4.5 0 0 0 4.5-4.5"/>',
   dice: '<rect x="4" y="4" width="16" height="16" rx="3.4"/><path d="M8.5 8.5v.1M15.5 15.5v.1M12 12v.1M15.5 8.5v.1M8.5 15.5v.1"/>',
   cards: '<rect x="4" y="6" width="10" height="14.5" rx="2" transform="rotate(-8 9 13)"/><path d="m13 4.3 5.4 1a2 2 0 0 1 1.6 2.3l-1.7 9.6a2 2 0 0 1-2 1.7"/>',
+  camera: '<path d="M3.5 8.5h4L9.2 5.6h5.6l1.7 2.9h4v11h-17z"/><circle cx="12" cy="13.6" r="3.5"/>',
   play: '<path d="M8 5v14l11-7z"/>',
   fullscreen: '<path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/>',
 };

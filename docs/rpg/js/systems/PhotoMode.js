@@ -11,9 +11,6 @@ import { WORLD_PHASES } from "../../../js/world-cycle.js";
 import { FINISHES, PHOTO_LIMITS as LIMITS, PLAYER_POSES } from "../data/photo.js";
 import { getMapDefinition } from "./MapData.js";
 
-/** Drawn like the shared icon set. */
-export const CAMERA_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 8.5h4L9.2 5.6h5.6l1.7 2.9h4v11h-17z"/><circle cx="12" cy="13.6" r="3.5"/></svg>';
-
 /** Short enough for four in a row; the full name is read out. */
 const HOUR_NAMES = ["Dawn", "Midday", "Dusk", "Night"];
 const DEGREES = 180 / Math.PI;
@@ -120,7 +117,7 @@ export class PhotoMode {
     const poses = el("select", { id: "photo-pose", onchange: (e) => this.setPose(e.target.value) }, PLAYER_POSES.map(([value, text]) => el("option", { value, textContent: text })));
     const caption = el("input", { type: "checkbox", role: "switch", className: "switch", id: "photo-caption", checked: this.caption, onchange: (e) => { this.caption = e.target.checked; this._sync(); sfx("click"); } });
 
-    this.save = el("button", { type: "button", className: "btn primary photo__save", onclick: () => this.take(), innerHTML: `${CAMERA_ICON}<span>Save picture</span>` });
+    this.save = el("button", { type: "button", className: "btn primary photo__save", onclick: () => this.take(), innerHTML: `${iconSvg("camera")}<span>Save picture</span>` });
     this.status = el("p", { className: "photo-status", role: "status" });
     this.panel = el("dialog", { className: "photo", id: "photo-mode", "aria-labelledby": "photo-title", "aria-describedby": "photo-help" }, [
       el("div", { className: "photo__head" }, [
@@ -152,7 +149,7 @@ export class PhotoMode {
     // With the controls away there is still a shutter and a way back.
     this.bar = el("div", { className: "photo-bar", hidden: "" }, [
       el("button", { type: "button", className: "icon-btn", "aria-label": "Show the controls", title: "Show controls (H)", innerHTML: iconSvg("gear"), onclick: () => this.toggleControls() }),
-      el("button", { type: "button", className: "icon-btn photo-bar__shutter", "aria-label": "Save picture", title: "Save picture (C)", innerHTML: CAMERA_ICON, onclick: () => this.take() }),
+      el("button", { type: "button", className: "icon-btn photo-bar__shutter", "aria-label": "Save picture", title: "Save picture (C)", innerHTML: iconSvg("camera"), onclick: () => this.take() }),
       el("button", { type: "button", className: "icon-btn", "aria-label": "Leave photo mode", title: "Leave (Esc)", innerHTML: iconSvg("close"), onclick: () => this.close() }),
     ]);
     this.strip = el("div", { className: "photo-caption", "aria-hidden": "true" }, [

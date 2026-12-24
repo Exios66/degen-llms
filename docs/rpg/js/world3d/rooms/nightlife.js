@@ -88,7 +88,7 @@ const skyfall_lounge = {
   tiles: [{ tile: "WATER", x: 4, y: 1, w: 22, h: 7 }],
   theme: {
     base: "casino", wall: "hotel", wallHeight: 3.4, cove: 0x4a7dff, sconce: null, trim: 0x8a90a8, door: 0x8ab4ff, wash: 0.26, water: null,
-    cam: { pitch: 40, dist: 16, fov: 40, look: 1.9 },
+    cam: { pitch: 40, dist: 16, fov: 40, south: 1.8, look: 1.9 },
     key: { color: 0xa8b8ff, intensity: 0.8 }, ambient: { sky: 0x7a90ff, ground: 0x2a1c3a, intensity: 0.72 },
     sky: { top: 0x05060f, mid: 0x05060f, low: 0x05060f }, ground: 0x04050d, fog: { color: 0x151a3c, near: 34, far: 90 }, rim: 0x7aa0ff,
     haze: { amount: 0.08, near: 26, far: 60, color: 0x1a2250 }, grade: { sat: 1.16, contrast: 1.12, shadow: 0x040818, light: 0xfff2e2, bloom: 0.5 }, lens: 0.25, pools: { strength: 0.4, every: 6 },
@@ -222,7 +222,7 @@ const house_of_blues = {
   tiles: [{ tile: "WALL", x: 4, y: 4, w: 22, h: 2 }],
   theme: {
     base: "wood", wallHeight: 4.6, cove: 0xffa040, sconce: null, wash: 0.26, floors: { STAGE: "parquet", CARPET: "parquet" }, patches: [{ floor: "stageBoards", x: 7, y: 10, w: 16, h: 7 }],
-    cam: { pitch: 37, dist: 15.5, fov: 40, look: 2 },
+    cam: { pitch: 37, dist: 15.5, fov: 40, south: 2.4, look: 2 },
     key: { color: 0xffc890, intensity: 0.7 }, ambient: { sky: 0xb09aff, ground: 0x5a1c28, intensity: 0.66 },
     haze: { amount: 0.05, near: 24, far: 54, color: 0x3a1a4a }, grade: { sat: 1.18, contrast: 1.12, shadow: 0x0e0618, light: 0xfff0d8, bloom: 0.46 }, air: { kind: "dust", color: 0xffc8a0, n: 110 },
   },

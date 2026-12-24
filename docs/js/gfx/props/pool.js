@@ -734,7 +734,7 @@ defineProp("poolBuried", (p) => {
   p.sphere(0.5, { scale: [1.0, 0.62, 2.1], to: HALF, ...SAND, seg: 22 });
   p.group({ at: [0, 0.02, -1.12], rot: [-0.95, 0, 0] }, () => { p.sphere(0.172, { at: [0, 0.12, 0.05], color: 0xf0c6a0, seg: 18 }); p.sphere(0.182, { at: [0, 0.16, 0.02], rot: [-0.35, 0, 0], to: 1.5, color: 0x8c3422, seg: 16 }); p.mirror((s) => p.box(0.1, 0.07, 0.03, { at: [s * 0.065, 0.15, 0.215], color: 0x0b0a10, mat: "lacquer", bevel: 0.02 })); p.box(0.06, 0.012, 0.01, { at: [0, 0.04, 0.21], color: 0x7e3630, bevel: 0 }); });
   p.mirror((s) => { p.sphere(0.1, { at: [s * 0.14, 0.1, 1.04], rot: [0, 0, s * -0.3], scale: [0.8, 1.35, 0.5], color: 0xf0c6a0, seg: 10 }); for (let i = 0; i < 4; i += 1) p.sphere(0.026, { at: [s * (0.09 + i * 0.045), 0.235 - i * 0.02, 1.05], color: 0xf0c6a0, seg: 6 }); });
-  p.mirror((s) => p.sphere(0.17, { at: [s * 0.17, 0.27, -0.42], ...SAND, seg: 12 })); p.torus(0.3, 0.03, { at: [0, 0.22, 0.12], rot: [HALF + 0.05, 0, 0], arc: Math.PI, color: 0x2f7d44, mat: "leaf", seg: 14 });
+  p.cone(0.13, 0.2, { at: [0, 0.36, -0.42], ...SAND, seg: 12 }); p.torus(0.3, 0.03, { at: [0, 0.22, 0.12], rot: [HALF + 0.05, 0, 0], arc: Math.PI, color: 0x2f7d44, mat: "leaf", seg: 14 });
   tropicalDrink(p, [0.34, 0.03, -1.25]); p.tube([[0.34, 0.19, -1.25], [0.22, 0.3, -1.2], [0.1, 0.25, -1.16]], 0.008, { color: 0xf25c8a, steps: 6, seg: 4 });
 });
 
@@ -758,7 +758,7 @@ defineProp("poolFin", (p) => p.move({}, (m) => {
 }, (o, t) => { const a = t * 0.32; o.position.set(Math.cos(a) * 3.4, Math.sin(t * 1.3) * 0.06, Math.sin(a) * 0.8); o.rotation.y = Math.atan2(-Math.sin(a) * 3.4, Math.cos(a) * 0.8); }));
 
 /** The arc of colour in the spray of the falls. */
-defineProp("poolRainbow", (p, { r = 3.4 }) => p.picture(r * 2, r, { key: "pool-rainbow", at: [0, r / 2, 0], res: 512, transparent: true, lit: true, draw: (ctx, w, h) => { const tones = ["255,70,90", "255,150,60", "255,230,90", "90,230,140", "80,180,255", "150,110,255"]; tones.forEach((c, i) => { const q = h * (0.97 - i * 0.032); const g = ctx.createLinearGradient(0, h, 0, 0); g.addColorStop(0, `rgba(${c},0)`); g.addColorStop(0.4, `rgba(${c},0.24)`); g.addColorStop(1, `rgba(${c},0.36)`); ctx.strokeStyle = g; ctx.lineWidth = h * 0.036; ctx.beginPath(); ctx.arc(w / 2, h, q - h * 0.02, Math.PI, TAU); ctx.stroke(); }); } }));
+defineProp("poolRainbow", (p, { r = 3.4 }) => p.picture(r * 2, r, { key: "pool-rainbow", at: [0, r / 2, 0], res: 512, transparent: true, day: true, draw: (ctx, w, h) => { const tones = ["255,70,90", "255,150,60", "255,230,90", "90,230,140", "80,180,255", "150,110,255"]; tones.forEach((c, i) => { const q = h * (0.97 - i * 0.032); const g = ctx.createLinearGradient(0, h, 0, 0); g.addColorStop(0, `rgba(${c},0)`); g.addColorStop(0.4, `rgba(${c},0.24)`); g.addColorStop(1, `rgba(${c},0.36)`); ctx.strokeStyle = g; ctx.lineWidth = h * 0.036; ctx.beginPath(); ctx.arc(w / 2, h, q - h * 0.02, Math.PI, TAU); ctx.stroke(); }); } }));
 
 // ─── Beyond the walls ──────────────────────────────────────────────────────
 

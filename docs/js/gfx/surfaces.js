@@ -740,11 +740,11 @@ export function washMaterial() {
 
 // ─── Water ─────────────────────────────────────────────────────────────────
 
-export function waterMaterial({ shallow = 0x3fd0cc, deep = 0x0b4a78, glint = 0xfff0cf, opacity = 0.86, glow = 0.5 } = {}) {
+export function waterMaterial({ shallow = 0x3fd0cc, deep = 0x0b4a78, glint = 0xfff0cf, opacity = 0.86, glow = 0.5, foam = 0.55 } = {}) {
   return new ShaderMaterial({
     transparent: true, side: DoubleSide, fog: false,
     uniforms: {
-      uTime: SHARED.uTime, uShallow: { value: new Color(shallow) }, uDeep: { value: new Color(deep) },
+      uFoam: { value: foam }, uTime: SHARED.uTime, uShallow: { value: new Color(shallow) }, uDeep: { value: new Color(deep) },
       uGlint: { value: new Color(glint) }, uOpacity: { value: opacity }, uGlow: { value: glow },
       uSun: { value: new Vector3(0.45, 0.6, -0.65).normalize() },
     },
@@ -754,7 +754,7 @@ export function waterMaterial({ shallow = 0x3fd0cc, deep = 0x0b4a78, glint = 0xf
         w.y += sin(w.x * 1.3 + uTime * 1.2) * 0.02 + cos(w.z * 1.7 + uTime) * 0.02;
         vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w;
       }`,
-    fragmentShader: `uniform float uTime, uOpacity, uGlow; uniform vec3 uShallow, uDeep, uGlint, uSun;
+    fragmentShader: `uniform float uTime, uOpacity, uGlow, uFoam; uniform vec3 uShallow, uDeep, uGlint, uSun;
       varying vec3 vW; varying float vShore;
       vec2 h2(vec2 p) { return fract(sin(vec2(dot(p, vec2(127.1, 311.7)), dot(p, vec2(269.5, 183.3)))) * 43758.5453); }
       float cell(vec2 p) {
@@ -782,7 +782,7 @@ export function waterMaterial({ shallow = 0x3fd0cc, deep = 0x0b4a78, glint = 0xf
         col = mix(col, uGlint * vec3(0.95, 0.62, 0.55), fres * 0.45);
         col += uGlint * spec * 1.6;
         float foam = smoothstep(0.86, 0.99, shore + c2 * 0.09 + sin(uTime * 0.9 + p.x + p.y) * 0.03);
-        col = mix(col, vec3(0.95, 1.0, 0.98), foam * 0.55);
+        col = mix(col, vec3(0.95, 1.0, 0.98), foam * uFoam);
         gl_FragColor = vec4(col, mix(uOpacity, 0.96, fres));
         #include <tonemapping_fragment>
         #include <colorspace_fragment>

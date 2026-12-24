@@ -25,6 +25,7 @@ import { COUNTER_REACH, TALK_REACH, counterBetween, findPath, nearestReachable }
 import { EGG_REGISTRY, discoverEgg, eggForFlag } from "../systems/EasterEggs.js";
 import { dressingFor, interactables } from "../world3d/dressing.js";
 import { castForNpc } from "../../../js/gfx/cast.js";
+import { lookSetting, setLook } from "../../../js/gfx/look.js";
 import { WorldLabels } from "../world3d/WorldLabels.js";
 import { Chatter } from "../systems/Chatter.js";
 import { PhotoMode } from "../systems/PhotoMode.js";
@@ -1138,8 +1139,9 @@ export class OverworldScene {
     if (this._konami.length > code.length) this._konami.shift();
     if (this._konami.join(",") !== code.join(",")) return;
     this._findEgg("konami_mode");
-    this.dialogue.showSystemMessage("Retro palette unlocked. The statue winks.");
-    document.getElementById("game-shell")?.classList.add("konami-mode");
+    const retro = lookSetting() !== "pixel";
+    setLook(retro ? "pixel" : "modern");
+    this.dialogue.showSystemMessage(retro ? "Retro palette unlocked. The statue winks, one pixel at a time." : "Modern palette restored. The statue looks relieved.");
     this._konami = [];
   }
 

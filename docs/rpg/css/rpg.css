@@ -5,7 +5,6 @@ html, body { height: 100%; margin: 0; overflow: hidden; }
 body { background: var(--night); }
 
 body > #game-shell { position: fixed; inset: 0; overflow: hidden; background: #0b0710; }
-#game-shell.konami-mode #phaser-root { filter: contrast(1.15) saturate(0.65) hue-rotate(-15deg); }
 
 /* ── Status bar and goal ── */
 #hud { position: absolute; z-index: 10; inset: 0 0 auto; padding: calc(12px + var(--safe-top)) max(14px, var(--safe-right)) 0 max(14px, var(--safe-left)); pointer-events: none; }

@@ -6,7 +6,7 @@
 import { track } from "../achievements.js";
 import { fmtChips } from "../core.js";
 import { reducedMotion } from "../settings.js";
-import { setScene } from "../sound.js";
+import { hushScene } from "../sound.js";
 import { el } from "../ui/shell.js";
 import { countTo } from "../ui/table-kit.js";
 import { CabinetShell, PAD_ICONS, controlList, howToPanel, scorePanel } from "./CabinetShell.js";
@@ -74,7 +74,7 @@ export class ArcadeCabinetOverlay {
       quit: "Back to the alley",
       onLeave: () => this.close(),
       onQuitRun: (runner) => this._quit(runner),
-      onHush: gameId === "showgirl_beat" ? (quiet) => setScene(quiet ? null : "club") : undefined,
+      onHush: gameId === "showgirl_beat" ? hushScene : undefined,
     });
     this.shell.mount();
     this._drawBoard();

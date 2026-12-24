@@ -21,7 +21,7 @@ const FINDS = {
 export class BalconySmokeOverlay extends VenueOverlay {
   constructor(root, hooks = {}) {
     super(root, hooks, {
-      name: "balcony", openClass: "balcony-smoke-overlay--open", bodyClass: "balcony-smoke-overlay-active", label: "Balcony",
+      name: "balcony", openClass: "balcony-smoke-overlay--open", bodyClass: "balcony-smoke-overlay-active", label: "Balcony", sound: ["calm", { air: "balcony" }],
     });
     this.sitting = null;
   }

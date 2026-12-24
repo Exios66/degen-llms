@@ -1,5 +1,6 @@
 import { CabinetShell } from "../../../js/arcade/CabinetShell.js";
 import { keepGuestVisit, saveSlot } from "../../../js/core.js";
+import { coverScene } from "../../../js/sound.js";
 import { maybePitBossTopUp } from "../../../js/rewards-perks.js";
 import { getWorldCycleState } from "../../../js/world-cycle.js";
 
@@ -24,7 +25,7 @@ export function settleSitting(session, activityId, net, bets = 1, hooks = {}, ro
 
 /**
  * A mini-game that only exists in the resort walk, played in the cabinet frame.
- * Subclasses describe the frame in `_spec()`, show their first card in
+ * Subclasses name their place in `sound`, describe the frame in `_spec()`, show their first card in
  * `_attract()` and pay a finished run in `_settle(result)`.
  */
 export class OverlayBase {
@@ -61,6 +62,7 @@ export class OverlayBase {
     this.sessionNet = 0;
     this.runs = 0;
     this.session.recordVisit(this.activityId);
+    this._cover = coverScene(...this.sound);
     this.root.hidden = false;
     this.root.setAttribute("aria-live", "off");
     this.shell = new CabinetShell(this.root, { onLeave: () => this.close(), ...this._spec() });
@@ -77,6 +79,7 @@ export class OverlayBase {
     if (this.runs) settleSitting(this.session, this.activityId, this.sessionNet, this.runs, this.hooks);
     this.shell.close();
     this.shell = null;
+    this._cover.lift();
     this.root.hidden = true;
     this._active = false;
     const net = this.sessionNet;

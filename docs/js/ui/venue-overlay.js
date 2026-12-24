@@ -4,7 +4,7 @@
  * closing, focus, keys and the chip readout; each place draws its own screens.
  */
 import { fmtChips } from "../core.js";
-import { setScene, sfx } from "../sound.js";
+import { coverScene, sfx } from "../sound.js";
 import { reducedMotion } from "../settings.js";
 import { modalOpen } from "./dialogs.js";
 import { iconSvg } from "./icons.js";
@@ -26,7 +26,7 @@ export class VenueOverlay {
    * @param {HTMLElement} root
    * @param {{ onPersist?: () => void, onStatus?: (msg: string, kind?: string) => void,
    *           onClosed?: (result?: { net: number }) => void, onChipDelta?: (delta: number) => void }} hooks
-   * @param {{ name: string, openClass: string, bodyClass: string, label: string, sound?: string }} frame
+   * @param {{ name: string, openClass: string, bodyClass: string, label: string, sound: [string, { air: string }] }} frame
    */
   constructor(root, hooks, frame) {
     this.root = root;
@@ -63,7 +63,7 @@ export class VenueOverlay {
     document.body.classList.add(this.frame.bodyClass);
     document.body.classList.add("venue-open");
     window.addEventListener("keydown", this._onKey);
-    this._playScene();
+    this._cover = coverScene(...this.frame.sound);
     sfx("door");
   }
 
@@ -72,6 +72,7 @@ export class VenueOverlay {
     if (!this.active) return;
     this.active = false;
     this._stopActivity();
+    this._cover.lift();
     const index = open.indexOf(this);
     if (index >= 0) open.splice(index, 1);
     window.removeEventListener("keydown", this._onKey);
@@ -92,9 +93,9 @@ export class VenueOverlay {
     open.at(-1)?._refresh();
   }
 
-  /** The casino sets its own sound bed again when it redraws; the pixel world keeps its own throughout. */
-  _playScene() {
-    if (this.frame.sound && document.getElementById?.("app")) setScene(this.frame.sound);
+  /** Move to another part of the place, which sounds different: a zone of the pool, one of the bars. */
+  _playScene([band, place]) {
+    this._cover.change(band, place);
   }
 
   /** Redraw when another place on top has closed. */

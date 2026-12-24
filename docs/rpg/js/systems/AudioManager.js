@@ -7,17 +7,17 @@ const EFFECT = { win: "bigWin", secret: "unlock", denied: "error" };
 /** The band for each `bgm` name a map can carry. */
 const BED = { casino: "casino", secret: "lounge", encounter: "club", title: "water", lobby: "hotel" };
 
-/** Each room: what the place sounds like, and its band where the map's own `bgm` does not fit. */
-const ROOMS = {
+/** Each room: what the place sounds like, which no other room shares, and its band where the map's own `bgm` does not fit. */
+export const ROOMS = {
   registration_lobby: { air: "lobby" }, hotel_tower: { air: "lifts" }, guest_corridor: { air: "hall", band: "calm" }, guest_room: { air: "hush", band: "calm" },
-  delano_wing: { air: "lobby", band: "hotel" }, spa: { air: "spa", band: "water" }, gentlemans_club: { air: "velvet" }, staff_corridor: { air: "service" },
-  main_resort: { air: "floor" }, casino_floor_south: { air: "floor", band: "casino" }, high_limit_salon: { air: "tables" },
-  race_sports_book: { air: "sports", band: "casino" }, foundation_room: { air: "sky" },
+  delano_wing: { air: "suites", band: "hotel" }, spa: { air: "spa", band: "water" }, gentlemans_club: { air: "velvet" }, staff_corridor: { air: "service" },
+  main_resort: { air: "floor" }, casino_floor_south: { air: "south", band: "casino" }, high_limit_salon: { air: "salon" },
+  race_sports_book: { air: "sports", band: "casino" }, foundation_room: { air: "members" },
   betty_bar: { air: "bar", band: "lounge" }, skyfall_lounge: { air: "sky", band: "lounge" }, house_of_blues: { air: "crowd", band: "club" }, hob_green_room: { air: "backstage" },
   mandalay_place: { air: "shops" }, sky_bridge: { air: "bridge" }, convention_center: { air: "expo" }, ultra_arena: { air: "arena" },
   reef_tunnel: { air: "reef", band: "water" }, shark_reef: { air: "jungle", band: "water" },
-  mandalay_beach: { air: "beach", band: "pool" }, cabana_row: { air: "cabanas", band: "pool" }, beach_club: { air: "party", band: "pool" }, rave_stage: { air: "party", band: "club" },
-  strip_sidewalk: { air: "street", band: "strip" }, strip_luxor: { air: "street", band: "strip" }, strip_excalibur: { air: "fair", band: "strip" },
+  mandalay_beach: { air: "beach", band: "pool" }, cabana_row: { air: "cabanas", band: "pool" }, beach_club: { air: "party", band: "pool" }, rave_stage: { air: "rave", band: "club" },
+  strip_sidewalk: { air: "street", band: "strip" }, strip_luxor: { air: "luxor", band: "strip" }, strip_excalibur: { air: "fair", band: "strip" },
   luxor_atrium: { air: "tomb" }, excalibur_courtyard: { air: "court", band: "strip" }, valet_garage: { air: "garage", band: "strip" },
 };
 
@@ -43,4 +43,6 @@ export const audioManager = {
     const { air, band } = ROOMS[mapId] ?? {};
     setScene(band ?? BED[bgm] ?? "hotel", { air, night: phase === LATE_NIGHT });
   },
+  /** Before the walk begins: the lobby, as pictured behind the title. */
+  playTitle: () => setScene("hotel", { air: "lobby" }),
 };

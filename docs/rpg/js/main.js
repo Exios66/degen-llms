@@ -415,7 +415,7 @@ function mountTouchControls() {
 
 applySettings();
 audioManager.arm();
-audioManager.playRoom("strip_sidewalk");
+audioManager.playTitle();
 onAchievement(announceAward);
 startGamepad({
   isWalking: () => Boolean(overworld) && titleRoot.hidden && !overworld._blocked(),

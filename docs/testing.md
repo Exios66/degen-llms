@@ -85,6 +85,7 @@ Only `smoke-test-site-bundle.py` needs the network, to fetch esbuild.
 | `smoke-test-economy-integrity.mjs`, `smoke-test-pending-refunds.mjs`, `test-money-screens-regressions.mjs`, `test-resort-economy-regressions.mjs` | The ledger, refunds, the cashier and the bank |
 | `test-table-game-regressions.mjs`, `test-arcade-slot-regressions.mjs`, `test-market-settlement-regressions.mjs`, `smoke-test-arcade.mjs`, `smoke-test-racing.mjs` | Games |
 | `smoke-test-hotel-salon.mjs`, `smoke-test-carmen-desk.mjs`, `test-resort-stay-regressions.mjs`, `smoke-test-lounge-shops.mjs`, `smoke-test-pool-overlay.mjs`, `smoke-test-balcony-smoke.mjs`, `smoke-test-rewards-phone.mjs`, `smoke-test-strip-limo.mjs` | The resort |
+| `smoke-test-sound.mjs` | Every room and screen has a sound of its own, and waves stay by the water |
 | `smoke-test-horse-sprites.mjs`, `smoke-test-viewport-fit.mjs`, `test-runtime-perf-regressions.mjs`, `test-secure-random-regressions.mjs` | Horse drawing, screen sizes, speed, chance |
 
 ### Browser suites
@@ -98,6 +99,7 @@ Only `smoke-test-site-bundle.py` needs the network, to fetch esbuild.
 | `test-resort-browser-regressions.py` | Hotel, cashier, stats, guide and Strip screens |
 | `test-markets-ui.py` | Lottery counter and trading floor |
 | `test-sports-ui.py` | Sports book, prediction markets, fight night |
+| `test-sound-places.py` | The sound of every place: what is heard there, and that it stops on leaving |
 | `smoke-test-site-bundle.py` | The bundled game that visitors receive |
 
 `smoke-test-packages.py` is a build check rather than a browser suite. It builds the Python packages and installs them in a clean place.

@@ -20,6 +20,7 @@ Run everything from the repository root. **CI** marks what the Checks workflow (
 | `test-resort-browser-regressions.py` | Playwright: hotel, cashier, stats, guide and Strip screens, including small screens | CI |
 | `test-markets-ui.py` | Playwright: the lottery counter and trading floor, by mouse, keyboard and touch | CI |
 | `test-sports-ui.py` | Playwright: the sports book, prediction markets and fight night | CI |
+| `test-sound-places.py` | Playwright: listens to every place on an offline audio clock, then goes in and out of rooms and screens. Nothing carries over, and only the beach sounds like waves (`--listen` or `--pages` for one half) | CI |
 | `smoke-test-site-bundle.py` | Builds the esbuild bundles into a temporary copy and boots both pages from them | CI |
 | `smoke-test-packages.py` | Builds wheels from `pyproject.toml` and `mandalay-bay.toml` and imports them outside the checkout (needs `build` and `setuptools>=77`) | CI |
 | `audit-site.py` | A long audit of the whole site: every page, link, casino screen, phone panel and room (`--stage` for bundles, `--base-url` for the live site) | manual |

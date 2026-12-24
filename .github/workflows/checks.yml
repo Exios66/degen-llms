@@ -117,5 +117,8 @@ jobs:
       - name: Sports book screens
         run: python scripts/test-sports-ui.py
 
+      - name: The sound of each place
+        run: python scripts/test-sound-places.py
+
       - name: Bundled site smoke (esbuild via npx)
         run: python scripts/smoke-test-site-bundle.py

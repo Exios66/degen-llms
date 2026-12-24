@@ -21,6 +21,7 @@ const PADS = [
 export class VegasStripDriveOverlay extends OverlayBase {
   constructor(root, session, hooks) {
     super(root, session, hooks, "vegas_strip_drive");
+    this.sound = ["strip", { air: "limo" }];
   }
 
   faresToday() {

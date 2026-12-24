@@ -21,9 +21,16 @@ const CARD_NOTES = {
   beach_rave: `Dances ${fmtChips(POOL_PRICES.rave)}`,
 };
 
+/** Only the beach and the wave pool have the big surf; each other corner has its own water. */
+const ZONE_SOUND = {
+  hub: ["pool", { air: "beach" }], events: ["pool", { air: "beach" }], wave_pool: ["pool", { air: "beach" }],
+  hot_tubs: ["pool", { air: "tubs" }], cabanas: ["pool", { air: "cabanas" }], shark_reef: ["water", { air: "reef" }],
+  beach_club: ["pool", { air: "sundeck" }], beach_rave: ["club", { air: "rave" }],
+};
+
 export class PoolComplexOverlay extends VenueOverlay {
   constructor(root, hooks = {}) {
-    super(root, hooks, { openClass: "pool-overlay--open", bodyClass: "pool-overlay-active", sound: "pool" });
+    super(root, hooks, { openClass: "pool-overlay--open", bodyClass: "pool-overlay-active", sound: ZONE_SOUND.hub });
     this.zoneId = "hub";
     this.returnView = null;
     this._waveGame = "wave";
@@ -41,6 +48,7 @@ export class PoolComplexOverlay extends VenueOverlay {
   openZone(zoneId) {
     if (!this.active) { this.open(zoneId); return; }
     this.zoneId = EXTRA_VIEWS.has(zoneId) || POOL_ZONES[zoneId] ? zoneId : "hub";
+    this._playScene(ZONE_SOUND[this.zoneId]);
     this._result = null;
     const paysAtTheRope = this.zoneId === "beach_club" && !ensurePoolComplex(this.session).flags.beach_club_pass;
     if (POOL_ZONES[this.zoneId] && !paysAtTheRope) {

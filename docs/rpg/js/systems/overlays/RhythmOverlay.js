@@ -4,7 +4,7 @@ import { BeatGame } from "../../../../js/arcade/beat/stage.js";
 import { BLUES_SONGS, LEVELS } from "../../../../js/arcade/beat/songs.js";
 import { INK } from "../../../../js/arcade/engine/paint.js";
 import { createRunner } from "../../../../js/arcade/engine/runner.js";
-import { setScene } from "../../../../js/sound.js";
+import { hushScene } from "../../../../js/sound.js";
 import { el } from "../../../../js/ui/shell.js";
 import { countTo } from "../../../../js/ui/table-kit.js";
 import { OverlayBase } from "../OverlayBase.js";
@@ -35,6 +35,7 @@ const HOW = {
 export class RhythmOverlay extends OverlayBase {
   constructor(root, session, hooks) {
     super(root, session, hooks, "house_of_blues");
+    this.sound = ["club", { air: "crowd" }];
     this.setlist = { song: 0, difficulty: 0 };
     /** Passed to the game; tests play a silent set at speed with it. */
     this.options = {};
@@ -61,7 +62,7 @@ export class RhythmOverlay extends OverlayBase {
       quit: "Leave stage",
       pauseText: "The band is vamping until you are ready.",
       onQuitRun: (runner) => { if (this.running) this._show({ ...runner.game.result(), quit: true }, this._finish({ ...runner.game.result(), cleared: false })); else this._attract(); },
-      onHush: (quiet) => setScene(quiet ? null : "club"),
+      onHush: hushScene,
     };
   }
 

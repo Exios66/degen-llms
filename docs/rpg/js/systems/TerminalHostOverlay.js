@@ -5,6 +5,8 @@ import { fmtChips } from "../../../js/core.js";
 import { track } from "../../../js/achievements.js";
 import { menuButtonForKey } from "../../../js/ui/menu-keys.js";
 import { modalOpen } from "../../../js/ui/dialogs.js";
+import { coverScene } from "../../../js/sound.js";
+import { soundFor } from "../../../js/ui/venue-art.js";
 import { buildOddsRenderers } from "../../../js/ui/odds-room.js";
 import { buildStakesRenderers } from "../../../js/ui/stakes-ui.js";
 import { buildSlotsRenderers } from "../../../js/ui/slots-renderers.js";
@@ -58,6 +60,8 @@ export class TerminalHostOverlay {
     this._active = false;
     this._resolve = null;
     this._chipsAtOpen = 0;
+    /** The sound of the screen shown, over the sound of the room. */
+    this._cover = null;
     this.activityId = null;
 
     this.runtime = createRuntime({
@@ -248,6 +252,8 @@ export class TerminalHostOverlay {
       teardownHostedView(this.ctx, name, { clearSlotsSpinTimers: this.clearSlotsSpinTimers });
     }
     this.clearSlotsSpinTimers?.();
+    this._cover?.lift();
+    this._cover = null;
     const net = this.session.wallet.balance - this._chipsAtOpen;
     this.persist();
     this.root.hidden = true;
@@ -281,6 +287,8 @@ export class TerminalHostOverlay {
       recordDex(this.session, "slots", this.runtime.slots.machine.id);
     }
     this.hooks.onView?.(current.name);
+    const sound = soundFor(current.name, current.data);
+    if (sound) { if (this._cover) this._cover.change(...sound); else this._cover = coverScene(...sound); }
     if (current !== this._shown) this.ctx.retireStatus();
     let content;
     try {

@@ -23,9 +23,16 @@ const TAP_MS = 180;
 /** How long the bottle takes to tip or lift. */
 const TIP_SECONDS = 0.16;
 
+/** Each bar sounds like the room it is in. */
+const BAR_SOUND = {
+  bar: ["lounge", { air: "bar" }], skyfall_lounge: ["lounge", { air: "sky" }], velvet_ledger: ["club", { air: "velvet" }],
+  pool_beach_club: ["pool", { air: "sundeck" }], foundation_room: ["lounge", { air: "members" }],
+  eyecandy: ["club", { air: "crowd" }], rhythm_riiffs: ["club", { air: "crowd" }],
+};
+
 export class BarOverlay extends VenueOverlay {
   constructor(root, hooks = {}) {
-    super(root, hooks, { openClass: "bar-overlay--open", bodyClass: "bar-overlay-active", sound: "lounge" });
+    super(root, hooks, { openClass: "bar-overlay--open", bodyClass: "bar-overlay-active", sound: BAR_SOUND.bar });
     this.round = null;
     this.phase = "select";
   }
@@ -63,6 +70,7 @@ export class BarOverlay extends VenueOverlay {
   _list() {
     this.phase = "select";
     this.round = null;
+    this._playScene(BAR_SOUND.bar);
     const gate = canEnterBar(this.session);
     this._draw({
       key: "select", title: "Bars", line: "Pick a stool. Each room pours its own list.", still: "bar", back: { label: "Leave", run: () => this.close() },
@@ -74,6 +82,7 @@ export class BarOverlay extends VenueOverlay {
 
   _sit(venueId) {
     this.phase = "bar";
+    this._playScene(BAR_SOUND[venueId] ?? BAR_SOUND.bar);
     this.round = createBarRound(venueId);
     this.glass = null;
     this.pick = null;

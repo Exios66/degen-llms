@@ -27,6 +27,9 @@ The resort walk redressed: every room, every guest, the light and the sound.
 
 ### Fixed
 
+- **Places no longer sound like each other.** The casino's crowd was swelling noise that sounded like the wave pool; crowds are now voices, and casinos have slot machines. All 33 rooms and every casino screen have an ambience of their own, and only places on the water have waves
+- Closing the pool, a bar or a restaurant in the casino left its sound playing. The page's own sound now comes back
+- Echoes and one-off sounds stop at the door with the rest of the room
 - Guests no longer walk below the edge of the picture on the south side of the boulevards
 - Portraits no longer go blank after many conversations
 

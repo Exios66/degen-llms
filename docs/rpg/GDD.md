@@ -246,7 +246,7 @@ The limo to other resorts is available only in the casino.
 
 ## 10. Sound
 
-`docs/js/sound.js` makes every sound with Web Audio. Nothing is downloaded. Rooms have an ambience, such as casino, strip, pool, club, water or lounge, and a small lounge band plays over it. Each room adds its own sounds from the side they belong to: gulls at the beach, drips in the spa, a far jackpot on the casino floor. Footsteps change with the floor. Music, effects and ambience have separate volumes.
+`docs/js/sound.js` makes every sound with Web Audio. Nothing is downloaded. Each of the 33 rooms has an ambience no other room shares, listed in `docs/js/ambience.js`, and a small lounge band plays over it. Crowds are made of voices, casinos of slot machines, and only places on the water have waves. One-off sounds come from the side they belong to: gulls at the beach, drips in the spa, a far jackpot on the casino floor. A place is sealed: its sounds and echoes go through one fader that shuts within a second of leaving. A game or screen opened in a room covers the room's sound and gives it back when it closes. Footsteps change with the floor. Music, effects and ambience have separate volumes.
 
 ## 11. Controls
 

@@ -25,7 +25,7 @@ const TIP_WORDS = [[25, "That is very kind. Your table is your table from now on
 
 export class DiningOverlay extends VenueOverlay {
   constructor(root, hooks = {}) {
-    super(root, hooks, { openClass: "dining-overlay--open", bodyClass: "dining-overlay-active", sound: "lounge" });
+    super(root, hooks, { openClass: "dining-overlay--open", bodyClass: "dining-overlay-active", sound: ["lounge", { air: "dining" }] });
     this.sitting = null;
     this.phase = "select";
   }

@@ -7,7 +7,7 @@
     "width": 4,
     "height": 1,
     "type": "zone_message",
-    "message": "Las Vegas Boulevard. The gold doors of the Mandalay Bay are to the north, the Luxor is a walk south."
+    "message": "Las Vegas Boulevard. The gold doors of the Mandalay Bay are across the road, the Luxor is the next block up."
   },
   {
     "id": "strip_to_luxor",
@@ -27,7 +27,7 @@
     "width": 4,
     "height": 1,
     "type": "zone_message",
-    "message": "The pyramid is to the west. The Excalibur is further south."
+    "message": "The pyramid is on your right as you look back to the Mandalay Bay. The Excalibur is the next block up."
   },
   {
     "id": "strip_excalibur_mid",
@@ -37,7 +37,7 @@
     "width": 4,
     "height": 1,
     "type": "zone_message",
-    "message": "Turrets, banners and tourists in plastic armor. The courtyard is to the west."
+    "message": "Turrets, banners and tourists in plastic armor. The courtyard is over the drawbridge on the right."
   },
   {
     "id": "luxor_atrium_lagoon",

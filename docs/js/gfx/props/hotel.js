@@ -1,8 +1,9 @@
 /** The hotel wing: lobbies, lifts, guest floors, the suite, the Delano and the spa. */
 import { PlaneGeometry } from "../../../vendor/three.bundle.js";
 import { FONT_DISPLAY, FONT_SCRIPT, FONT_UI, PAL, css, defineProp, seeded, valueNoise } from "../kit.js";
-import { FLOORS, WALLS } from "../surfaces.js";
+import { FLOORS, UPPERS, WALLS } from "../surfaces.js";
 import { cityPane } from "../vegas/pane.js";
+import { paneTint } from "./panetint.js";
 
 const TAU = Math.PI * 2;
 /** Turns a ring flat, or a cylinder to point at the camera. */
@@ -297,6 +298,9 @@ Object.assign(FLOORS, {
   hotelSlate: { period: 4, res: 768, mirror: 0.46, mat: { ...POLISHED, envMapIntensity: 1.1 }, draw: (ctx, w, h) => slabStone(ctx, w, h, { base: 0x31413d, cloud: 0x466058, vein: 0x7c9488, veins: 7, n: 4, joint: 0x16201e, line: 4, tone: 0.16, seed: 61 }) },
 });
 
+/** The same linen, going up into the shade. */
+UPPERS.hotelSuite = (ctx, w, h) => { const g = ctx.createLinearGradient(0, 0, 0, h); g.addColorStop(0, "#a8957a"); g.addColorStop(1, "#cbb898"); ctx.fillStyle = g; ctx.fillRect(0, 0, w, h); ctx.fillStyle = "rgba(90,64,40,0.25)"; for (let i = 0; i < 4; i += 1) ctx.fillRect((i * w) / 4, 0, 4, h); };
+
 /** Tall recess with a shadow down one side, `x0`–`x1` across. */
 function recess(ctx, x0, x1, y0, y1, { fill, line, arch = false }) {
   const r = (x1 - x0) / 2; ctx.beginPath(); ctx.moveTo(x0, y1); ctx.lineTo(x0, y0 + (arch ? r : 0));
@@ -327,6 +331,18 @@ Object.assign(WALLS, {
       ctx.fillStyle = "#3a2018"; ctx.fillRect(0, h * 0.6, w, h * 0.4); ctx.lineWidth = 3;
       for (let i = 0; i < 2; i += 1) recess(ctx, w * (i * 0.5 + 0.05), w * (i * 0.5 + 0.45), h * 0.67, h * 0.93, { fill: "#4c2c20", line: "#9a6a34" });
       ctx.fillStyle = "#c8923e"; ctx.fillRect(0, h * 0.59, w, 10); ctx.fillRect(0, h - 12, w, 12);
+    },
+  },
+  /** The guest rooms: sand-coloured linen between walnut rails, a low walnut dado. */
+  hotelSuite: {
+    cap: 0x3a281c, mat: { roughness: 0.8 },
+    draw(ctx, w, h) {
+      ctx.fillStyle = "#c9b596"; ctx.fillRect(0, 0, w, h); const rand = seeded("linen");
+      for (let i = 0; i < 2600; i += 1) { const up = i % 2; ctx.fillStyle = i % 4 < 2 ? "rgba(255,244,220,0.09)" : "rgba(80,56,32,0.09)"; ctx.fillRect(rand() * w, rand() * h * 0.7, up ? 2 : 26, up ? 26 : 2); }
+      ctx.fillStyle = "#4a3020"; ctx.fillRect(0, h * 0.7, w, h * 0.3); ctx.lineWidth = 4;
+      for (let i = 0; i < 2; i += 1) recess(ctx, w * (i * 0.5 + 0.04), w * (i * 0.5 + 0.46), h * 0.755, h * 0.93, { fill: "#5e3f2a", line: "#7d5838" });
+      for (const x of [0, 0.5]) { ctx.fillStyle = "rgba(70,46,28,0.35)"; ctx.fillRect(w * x, 0, w * 0.008, h * 0.7); }
+      ctx.fillStyle = "#8a6440"; ctx.fillRect(0, h * 0.69, w, h * 0.018); ctx.fillStyle = "#33200f"; ctx.fillRect(0, h * 0.975, w, h * 0.025);
     },
   },
   /** White plaster with arched niches; all the drawing is shadow. */
@@ -447,11 +463,11 @@ function wingedLion(p) {
 
 /** The golden winged lion on its lacquer plinth, 3 high. */
 defineProp("hotelLion", (p) => {
-  p.cyl(1.02, 1.08, 0.14, { at: [0, 0.07, 0], color: 0x2a1c22, mat: "lacquer", seg: 44 });
-  p.lathe([[0.86, 0.14], [0.9, 0.24], [0.74, 0.34], [0.72, 0.66], [0.84, 0.76], [0.86, 0.84], [0.001, 0.84]], { color: 0x7d1a2c, mat: "lacquer", seg: 44 });
+  p.cyl(1.02, 1.08, 0.14, { at: [0, 0.07, 0], color: 0x2f261d, mat: "lacquer", seg: 44 });
+  p.lathe([[0.86, 0.14], [0.9, 0.24], [0.74, 0.34], [0.72, 0.66], [0.84, 0.76], [0.86, 0.84], [0.001, 0.84]], { color: 0xcdbd9f, mat: "gloss", seg: 44 });
   for (const [r, y, t] of [[1.03, 0.15, 0.025], [0.86, 0.8, 0.03], [0.74, 0.36, 0.018]]) ring(p, r, y, t, { seg: 44 });
   p.radial(18, 0.84, () => p.sphere(0.13, { rot: [-0.5, 0, 0], scale: [0.75, 1.15, 0.3], ...GOLD, seg: 8 }), { y: 0.25 });
-  p.radial(24, 0.735, (i) => tile(p, 0.09, 0.09, 0.02, { at: [0, 0.52, 0], rot: [0, 0, Math.PI / 4], color: i % 2 ? PAL.teal : PAL.goldLight, mat: "gloss" }));
+  p.radial(24, 0.735, (i) => tile(p, 0.09, 0.09, 0.02, { at: [0, 0.52, 0], rot: [0, 0, Math.PI / 4], color: i % 2 ? 0x5a452c : PAL.goldLight, mat: "gloss" }));
   p.box(0.66, 0.24, 0.05, { at: [0, 0.52, 0.74], ...GOLD, bevel: 0.02 });
   p.picture(0.58, 0.17, {
     key: "lion-plaque", at: [0, 0.52, 0.77], res: 192, lit: true,
@@ -467,7 +483,7 @@ defineProp("hotelLion", (p) => {
   p.light({ at: [0, 3.2, 1.6], color: 0xffdca0, intensity: 11, distance: 8, halo: 0 });
   p.halo({ at: [0, 1.9, -0.1], color: 0xffc46a, size: 4.6, alpha: 0.2 });
   // Four lamps in the ceiling have nothing else to do.
-  for (const [x, z] of [[-2.4, -1.2], [2.4, -1.2], [-1.8, 2], [1.8, 2]]) p.beam({ at: [x, 6.4, z], rot: [Math.atan2(z, 5.2), 0, Math.atan2(-x, 5.2)], r0: 0.1, r1: 0.85, h: 6.2, color: 0xffd890, alpha: 0.13 });
+  for (const [x, z] of [[-2.4, -1.2], [2.4, -1.2], [-1.8, 2], [1.8, 2]]) p.beam({ at: [x, 6.4, z], rot: [Math.atan2(z, 5.2), 0, Math.atan2(-x, 5.2)], r0: 0.1, r1: 0.85, h: 6.2, color: 0xffe6b8, alpha: 0.06 });
 }, { solid: [2, 2] });
 
 /** Compass laid in the arrival floor around the lion; the bearings are honest. */
@@ -476,9 +492,9 @@ defineProp("hotelCompass", (p, { d = 7.6 }) => {
   inlay(p, d, d, "arrival-compass", (ctx, w) => {
     const c = w / 2; const R = w * 0.49; ctx.translate(c, c);
     const band = (r0, r1, fill) => { ctx.fillStyle = fill; ctx.beginPath(); ctx.arc(0, 0, R * r1, 0, TAU); ctx.arc(0, 0, R * r0, 0, TAU, true); ctx.fill(); };
-    band(0, 1, "#0b2f39"); band(0.965, 0.985, "#e0b058"); band(0.74, 0.755, "#e0b058"); band(0.43, 0.74, "#d9cbb0");
-    for (let i = 0; i < 72; i += 1) { const a = (i / 72) * TAU; ctx.save(); ctx.rotate(a); ctx.fillStyle = i % 2 ? "#14606a" : "#e0b058"; ctx.beginPath(); ctx.moveTo(-R * 0.02, -R * 0.755); ctx.lineTo(0, -R * (i % 2 ? 0.79 : 0.8)); ctx.lineTo(R * 0.02, -R * 0.755); ctx.fill(); ctx.restore(); }
-    for (const [n, len, wide, off, dark, pale] of [[16, 0.6, 0.05, 0.5, "#a86a2c", "#e8c078"], [8, 0.68, 0.075, 0.5, "#0f525c", "#3aa09c"], [4, 0.9, 0.11, 0, "#8c2f2a", "#e07a5c"]]) {
+    band(0, 1, "#322a21"); band(0.965, 0.985, "#e0b058"); band(0.74, 0.755, "#e0b058"); band(0.43, 0.74, "#e6dcc8");
+    for (let i = 0; i < 72; i += 1) { const a = (i / 72) * TAU; ctx.save(); ctx.rotate(a); ctx.fillStyle = i % 2 ? "#8a7352" : "#e0b058"; ctx.beginPath(); ctx.moveTo(-R * 0.02, -R * 0.755); ctx.lineTo(0, -R * (i % 2 ? 0.79 : 0.8)); ctx.lineTo(R * 0.02, -R * 0.755); ctx.fill(); ctx.restore(); }
+    for (const [n, len, wide, off, dark, pale] of [[16, 0.6, 0.05, 0.5, "#b39468", "#d9c39a"], [8, 0.68, 0.075, 0.5, "#4c4338", "#8b7f6e"], [4, 0.9, 0.11, 0, "#7a4a22", "#c98f45"]]) {
       for (let i = 0; i < n; i += 1) {
         ctx.save(); ctx.rotate(((i + off * (n === 16 ? 1 : 0)) / n) * TAU + (n === 8 ? TAU / 16 : 0));
         for (const [k, fill] of [[-1, dark], [1, pale]]) { ctx.fillStyle = fill; ctx.beginPath(); ctx.moveTo(0, -R * len); ctx.lineTo(k * R * wide, -R * 0.2); ctx.lineTo(0, 0); ctx.fill(); }
@@ -624,7 +640,7 @@ defineProp("hotelAquarium", (p, { w = 10, top = 2.15 }) => {
 }, { solid: [10, 0.7] });
 
 const DESKS = {
-  marble: { body: CREAM, panel: 0x15808c, top: 0x2a1c22, trim: PAL.gold, glow: 0xffce86 },
+  marble: { body: CREAM, panel: 0x1c2f4e, top: 0x2a1c22, trim: PAL.gold, glow: 0xffce86 },
   teak: { body: TEAK, panel: 0x4e2c18, top: 0x1c1418, trim: PAL.gold, glow: 0xffb45e },
   navy: { body: 0x1c2a48, panel: 0x2f4a78, top: 0xd8c4a0, trim: PAL.gold, glow: 0xffd79a },
   spa: { body: 0xa87c4c, panel: 0x8a9c86, top: 0xd9cdb4, trim: 0xc9a86a, glow: 0xd8f4c8 },
@@ -1554,15 +1570,15 @@ defineProp("hotelRug", (p, { w = 4, d = 3, style = "medallion", c = 0x143e46, c2
 /** The suite's glass wall, `w` × `h`, on the Strip as it stands (vegas/window.js). */
 defineProp("hotelSkyWindow", (p, { w = 16, h = 6.3 }) => {
   p.grounding = 0; p.shadow = false;
-  const dark = { color: 0x1a1420, mat: "metal" }; const n = Math.round(w / 2);
-  cityPane(p, w, h, { at: [0, h / 2, -0.6], horizon: h * 0.5 });
-  tile(p, w, 0.1, 0.9, { at: [0, 0.05, -0.4], color: 0x14101a });
+  const dark = { color: 0x241a12, mat: "brushed" }; const n = Math.round(w / 2);
+  cityPane(p, w, h, { at: [0, h / 2, -0.6], horizon: h * 0.5 }); paneTint(p, w, h, 0xf2e6cc, [0, h / 2, -0.58]);
+  tile(p, w, 0.1, 0.9, { at: [0, 0.05, -0.4], color: 0x1c140e });
   tile(p, w, 0.82, 0.02, { at: [0, 0.52, -0.2], color: 0xa8dcf0, mat: "glass" });
   p.cyl(0.03, 0.03, w, { at: [0, 0.95, -0.2], rot: ACROSS, ...GOLD, seg: 8 });
   for (let i = 0; i <= n; i += 1) p.block(0.06, h, 0.12, { at: [-w / 2 + 0.04 + (i / n) * (w - 0.08), 0, 0], ...dark, bevel: 0.012, seg: 1 });
   for (const y of [3.05, h - 0.02]) p.box(w, 0.08, 0.14, { at: [0, y, 0], ...dark, bevel: 0.015 });
   p.box(w, 0.07, 0.16, { at: [0, 0.035, 0.02], color: PAL.goldDeep, mat: "metal", bevel: 0.015 });
-  for (const [x, c] of [[-0.34, 0x8a7aff], [0, 0xff7ab8], [0.34, 0x7a9aff]]) p.light({ at: [x * w, 2.6, 1.6], color: c, intensity: 7, distance: 7.5, halo: 0, from: "window" });
+  for (const [x, c] of [[-0.34, 0xffc890], [0, 0xffd8ac], [0.34, 0xa8bce8]]) p.light({ at: [x * w, 2.6, 1.6], color: c, intensity: 7, distance: 7.5, halo: 0, from: "window" });
 }, { solid: [16, 0.6] });
 
 /** Curtain panel, `w` wide, on a brass pole. `glow` washes light up from the hem. */

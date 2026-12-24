@@ -12,6 +12,7 @@ const CLERK = { outfit: "concierge" };
 /** Light in the air and on the floor, without a lamp to show for it. */
 const pool = (x, z, c = 0xffd09a, r = 1.2, a = 0.1, h = 3.6) => prop("downlight", [x, z], { v: { c, r, a, h, can: false } });
 const tallPalm = (x, z, h = 3.3) => [prop("planter", [x, z], { v: { kind: "fern", w: 1.05 }, solid: [0.9, 0.9] }), prop("palm", [x, z], { v: { h, lit: true }, y: 0.4 })];
+const parlour = (x, z, s = 1) => prop("arrivalPalm", [x, z], { s, solid: [0.8, 0.8] });
 const garden = (x, z, r = 0, w = 4, y = 5.5) => prop("hotelHangingGarden", [x, z], { r, y, v: { w } });
 const BRIDE = { outfit: "bride", color: 0xf6f0e8, accent: 0xf0907c, hairstyle: "updo", hair: 0x5a3520, skin: 0xc98d62 };
 const MAID = { outfit: "bridesmaid", color: 0xe8907c, hairstyle: "wavy" };
@@ -19,48 +20,53 @@ const MAID = { outfit: "bridesmaid", color: 0xe8907c, hairstyle: "wavy" };
 // The wing shares one story: the wedding downstairs has mislaid its best man.
 const registration_lobby = {
   theme: {
-    base: "marble", floors: { LOBBY: "hotelIvory", PATH: "hotelScales", CARPET: "hotelCoral" }, cove: 0xffd9a0, wash: 0.3,
-    key: { color: 0xffe6c4, intensity: 1.45, dir: [-0.55, 1, 0.45], shadow: 0.85 }, ambient: { sky: 0xd8e4f4, ground: 0x2c5a5e, intensity: 0.68 },
-    pools: { strength: 0.62, every: 5 }, air: ["dust", { kind: "petals", n: 16 }], grade: { sat: 1.14, contrast: 1.12, shadow: 0x04141c, bloom: 0.48 },
+    base: "marble", wall: "arrival", upper: "arrival", ceiling: 6.5, sconce: null, doorFrames: "arrivalDoorway",
+    floors: { LOBBY: "arrivalMarble", PATH: "arrivalWalk", CARPET: "arrivalMarble" }, cove: 0xf6f0e6, wash: 0.24, trim: 0xb08a4c,
+    key: { color: 0xfff0dc, intensity: 1.35, dir: [-0.55, 1, 0.45], shadow: 0.8 }, ambient: { sky: 0xf2eee8, ground: 0x9a8662, intensity: 0.8 },
+    pools: { strength: 0.5, every: 5 }, air: ["dust"], grade: { sat: 1.08, contrast: 1.12, shadow: 0x140d06, bloom: 0.46 },
   },
   tiles: [{ tile: "WALL", x: 2, y: 2, w: 26, h: 1 }],
   npcs: { bell_desk_bruno: { x: 5, y: 7, direction: "down" } },
   props: [
-    // North: two storeys of reef behind the front desk, a grotto in each corner.
+    // Overhead and all round: tray ceiling, lanterns, the balcony on its lit columns.
+    prop("arrivalCeiling", [15.5, 15.5], { v: { w: 27, d: 25.4, tw: 11.6, td: 17, r: 0.85, lamps: [-4.7, 0, 4.7].flatMap((z) => [[-2.1, z], [2.1, z]]) } }),
+    prop("arrivalBalcony", [15, 15.5]),
+    ...[8.5, 22.5].flatMap((x) => [10.5, 19.5].flatMap((z) => [prop("arrivalColumn", [x, z], { solid: [0.9, 0.9] }), prop("arrivalColumnStub", [x, z])])),
+    ...[7.1, 10.05, 13.7, 17.3, 19.95, 23.1].map((x) => prop("arrivalPilaster", [x, 3])), ...[12.7, 17.0, 21.2, 25.2].flatMap((z) => [prop("arrivalPilaster", [2, z], { r: 90 }), prop("arrivalPilaster", [28, z], { r: -90 })]),
+    // North: two storeys of reef behind the front desk, brass doors in each corner.
     prop("hotelAquarium", [15.5, 5.55], { v: { top: 3.15 }, solid: [10.2, 0.8], use: look("The reef", "Eleven hundred fish and one turtle.", "The turtle checked in years ago. It has late checkout.") }),
     prop("hotelDesk", [15.5, 7.25], { v: { w: 10 }, solid: [10, 1.8], use: { prompt: "Check in", encounter: "hotel_front_desk" } }),
-    prop("hotelWaterfall", [4.5, 4], { solid: [4.4, 1.9], use: look("The grotto", "Somebody imported every rock.", "There is $41.16 in coins in the basin and a sign about it.") }),
-    prop("hotelWaterfall", [25.4, 4], { solid: [4.4, 1.9] }),
-    ...[5, 11.6, 18.4, 25].map((x) => garden(x, 3)), ...[7, 12, 19.6, 25].flatMap((z) => [garden(2, z, 90), garden(28, z, -90)]),
+    prop("arrivalDoors", [4.6, 3], { v: { text: "Group check-in" }, use: look("The brass doors", "Four doors. All four say pull.", "Three of them are push. The doorman has stopped helping.") }),
+    prop("arrivalDoors", [25.5, 3], { v: { text: "Wedding party this way" } }), prop("rope", [4.6, 4.7], { v: { n: 4 }, solid: [3, 0.4] }), prop("rope", [25.5, 4.7], { v: { n: 4 }, solid: [3, 0.4] }),
     // West: bell desk, and the pile the bell desk is meant to be moving.
     prop("hotelDesk", [5.6, 8.4], { v: { w: 2.8, style: "teak", kit: "bell", title: "Bell desk" }, solid: [2.8, 1.8], use: { npc: "bell_desk_bruno", prompt: "Bell desk" } }),
     prop("hotelLuggageCart", [2.9, 11.4], { r: 70, solid: [1.2, 0.8] }), prop("hotelLuggageCart", [5.4, 11.9], { v: { load: 1 }, r: 12, solid: [1.2, 0.8] }),
-    prop("hotelLuggage", [2.8, 9.1], { r: 90, solid: [1, 0.7] }), palm(2.7, 6.5, 1.1), blooms(2.7, 13.4),
+    prop("hotelLuggage", [2.8, 9.1], { r: 90, solid: [1, 0.7] }), parlour(2.7, 6.3), parlour(2.8, 14.4),
     prop("hotelStaffBoard", [3.1, 18.7], { r: 62, solid: [1, 1], use: { prompt: "Read the staff board", encounter: "staff_manifest" } }),
     prop("hotelLuggageHill", [5.4, 22.2], { solid: [3, 3], use: look("The luggage", "Everyone's bags. The bell desk calls it geology.", "The flag went up at noon. There is a base camp and a waiting list.") }),
-    prop("hotelLuggageCart", [7.9, 19.4], { v: { load: 2 }, r: -30, solid: [1, 0.8] }), pool(5.4, 22.2, 0xffd090, 1.9, 0.12, 5),
+    prop("hotelLuggageCart", [4.6, 16.4], { v: { load: 2 }, r: -30, solid: [1, 0.8] }), pool(5.4, 22.2, 0xffd090, 1.9, 0.12, 5),
     // East: concierge and a welcome bar.
     prop("hotelDesk", [24.6, 8.4], { v: { w: 3.4, kit: "concierge", title: "Concierge" }, solid: [3.4, 1.8], use: { prompt: "Resort directory", encounter: "guest_directory" } }),
-    palm(27.3, 6.5, 1.1), prop("hotelLuggageCart", [26.8, 11.7], { v: { load: 2 }, r: -75, solid: [1.2, 0.8] }), chair(24.6, 12.2, -30, 0xd98a4a), prop("hotelConsole", [27.95, 14], { r: -90, solid: [1.5, 0.6] }),
+    parlour(27.3, 6.3), prop("hotelLuggageCart", [26.8, 11.7], { v: { load: 2 }, r: -75, solid: [1.2, 0.8] }), chair(24.6, 12.2, -30, 0xd98a4a), prop("hotelConsole", [27.95, 14], { r: -90, solid: [1.5, 0.6] }),
     prop("hotelTeaBar", [27.4, 18.7], { r: -90, solid: [2.6, 0.8], use: look("The welcome bar", "Cucumber water, orange water, and a third one nobody will explain.") }),
-    prop("hotelDirectory", [24.6, 18.6], { v: { title: "WELCOME", rows: [["Casino", "1"], ["Pool & beach", "1"], ["Tower lifts", "E"], ["Guest rooms", "24"], ["Spa", "2"], ["The Strip", "S"]] }, solid: [0.8, 0.5], use: { prompt: "Read the directory", encounter: "guest_directory" } }),
-    // Centre: the lion on its compass under a whirlpool of glass fish.
+    prop("arrivalScreen", [24.6, 18.6], { v: { rows: [["n", "Casino"], ["e", "Elevators"], ["w", "Self parking"], ["s", "Las Vegas Strip"]] }, solid: [1.6, 0.5], use: { prompt: "Read the directory", encounter: "guest_directory" } }),
+    prop("arrivalScreen", [11.9, 3.55], { y: 3.1, v: { post: false, w: 2.2, rows: [["w", "Bell desk"], ["n", "Casino"]] } }), prop("arrivalScreen", [19.1, 3.55], { y: 3.1, v: { post: false, w: 2.2, rows: [["n", "Guest rooms"], ["e", "Concierge"]] } }),
+    // Centre: the lion on its compass, laid in the marble.
     prop("hotelCompass", [15.5, 15.5], { use: { prompt: "Read the floor", speaker: "The compass", say: ["North, the casino. South, the Strip. West, your car.", "Whoever laid it wanted you to have every chance."], area: [11.8, 15, 12.6, 16] } }),
-    prop("hotelLion", [15.5, 15.5], { solid: [2, 2] }), prop("hotelShoal", [15.5, 15.5]),
-    prop("hotelColumn", [8.4, 10.7], { solid: [0.9, 0.9] }), prop("hotelColumn", [22.6, 10.7], { solid: [0.9, 0.9] }),
+    prop("hotelLion", [15.5, 15.5], { solid: [2, 2] }),
     ...[11, 20].flatMap((x) => [
-      sofa(x, 11, 0, 0xc8573f, 2.4), coffee(x, 12.35), chair(x - 1.6, 12.4, 90, 0x17808a), chair(x + 1.6, 12.4, -90, 0x17808a), prop("hotelBorne", [x, 18], { v: { c: 0xc8573f }, solid: [2, 2] }), pool(x, 12, 0xffd8a0, 1.7),
+      rug(x, 12.1, 4.2, 3, { c: 0x6d5a42, c2: 0xa88a5c }), sofa(x, 11, 0, 0x9c5a3c, 2.4), coffee(x, 12.35), chair(x - 1.6, 12.4, 90, 0x17808a), chair(x + 1.6, 12.4, -90, 0x17808a), prop("hotelBorne", [x, 18], { v: { c: 0x9c5a3c }, solid: [2, 2] }), pool(x, 12, 0xffd8a0, 1.7),
     ]),
     prop("rope", [13.5, 11.6], { v: { n: 3 }, r: 90, solid: [2, 0.4] }), prop("rope", [17.5, 11.6], { v: { n: 3 }, r: 90, solid: [2, 0.4] }),
-    // South: lit palms from the front door to the lion.
-    ...[20.6, 26.8].flatMap((z) => [...tallPalm(12, z, 2.9), ...tallPalm(18.9, z, 2.9)]),
+    // South: lanterns and palms from the front door to the lion.
+    ...[12, 19].flatMap((x) => [prop("arrivalLamp", [x, 21.5], { solid: [0.7, 0.7] }), parlour(x, 23.6, 1.15), prop("arrivalLamp", [x, 26.4], { solid: [0.7, 0.7] })]),
     // The piano plays for the wedding, which is waiting.
     rug(8.4, 24.6, 4.8, 4, { c: 0x4a1626, c2: 0x9c4a3a }),
-    prop("hotelPiano", [8.6, 24.4], { solid: [2.6, 1.6], use: look("The piano", "It plays itself from six until midnight.", "It has been doing the wedding march since four. It is starting to improvise.") }), chair(4, 26.8, 130, 0xb3263e), palm(2.7, 27.3, 0.9), blooms(7, 27.3),
+    prop("hotelPiano", [8.6, 24.4], { solid: [2.6, 1.6], use: look("The piano", "It plays itself from six until midnight.", "It has been doing the wedding march since four. It is starting to improvise.") }), chair(4, 26.8, 130, 0xb3263e), parlour(2.7, 27.3), blooms(7, 27.3),
     prop("hotelWeddingArch", [21.9, 21.2], { solid: [2.6, 0.6], use: look("The wedding", "Flowers, a photographer, two bridesmaids, a piano that takes requests.", "No best man. He has the rings. Nobody has him.") }),
     prop("hotelBalloons", [20.3, 21.4], { solid: [0.6, 0.6] }), prop("hotelBalloons", [23.6, 21.4], { solid: [0.6, 0.6] }),
     prop("hotelBalloons", [9.2, 20.4], { v: { tones: [0xf2b83a, 0x2fa09c, 0xe07a5c] }, solid: [0.6, 0.6], use: look("The balloons", "Three balloons, and a fourth string with nothing on it.", "The small person would like you to look up. Further up. It is on twenty-four by now.") }),
-    prop("hotelKoiPond", [25.6, 24.6], { solid: [2.4, 2.4], use: look("The koi", "The orange one is called Marker. Nobody has ever collected on him.") }), chair(27.2, 26.8, -140), palm(27.3, 21.3), blooms(24, 27.2), pool(25.6, 24.6, 0x8ff0e8, 1.6),
+    prop("hotelKoiPond", [25.6, 24.6], { solid: [2.4, 2.4], use: look("The koi", "The orange one is called Marker. Nobody has ever collected on him.") }), chair(27.2, 26.8, -140), parlour(27.3, 21.3), blooms(24, 27.2), pool(25.6, 24.6, 0x8ff0e8, 1.6),
     prop("hotelOrchids", [13.2, 27.2], { v: { c: 0xf29ac0 }, solid: [0.8, 0.8] }), prop("hotelOrchids", [17.8, 27.2], { v: { c: 0xf29ac0 }, solid: [0.8, 0.8] }),
   ],
   crowd: [
@@ -72,10 +78,10 @@ const registration_lobby = {
     { at: [21.5, 22.2], r: 12, look: BRIDE }, { at: [22.25, 22.2], r: -10, look: { outfit: "tux", color: 0x1c1a26, hairstyle: "swept", hair: 0x2a1c18, skin: 0xe0ac84 }, pose: "phone" }, { at: [20.2, 23.6], r: 40, look: MAID, pose: "talk" }, { at: [23.2, 22.9], r: -40, look: { ...MAID, hairstyle: "curly" }, pose: "look_up" },
     { at: [21.7, 25.6], r: 180, look: { outfit: "tourist", carry: "camera" }, pose: "photo" },
     { at: [10, 21.1], r: 30, look: { outfit: "tee", color: 0xf2b83a, height: 0.62, hat: "cap" }, pose: "look_up" }, { at: [8.6, 21.6], r: 60, look: { outfit: "polo" }, pose: "point" },
-    { path: [[13, 21.8], [13, 13.6]], speed: 0.7, look: { carry: "suitcase" } }, { path: [[24, 19.8], [18.4, 19.9], [24, 20.1]], speed: 0.6 },
+    { path: [[13, 21.8], [13, 13.6]], speed: 0.7, look: { carry: "suitcase" } }, { path: [[24.5, 16.6], [18.4, 16.7], [24.5, 16.8]], speed: 0.6 },
   ].map((g) => ({ theme: "formal", ...g })),
   signs: [
-    { text: "Registration", at: [15.5, 3.62, 5.95], h: 0.66, back: 0x0b2a34, glow: 3, boost: 1.2 },
+    { text: "Registration", at: [15.5, 3.62, 5.95], h: 0.66, back: 0x2c2013, glow: 3, boost: 1.2 },
   ],
 };
 
@@ -199,30 +205,30 @@ const guest_corridor = {
 
 const guest_room = {
   theme: {
-    base: "hotel", view: 0.75, glass: { place: "guest_room", range: [-1.3, 1.3, -0.5, 0.36], nearest: 9, lens: 0.75 }, cam: { pitch: 45, dist: 16, fov: 36, look: 1.3 }, floors: { PATH: "hotelWalnut", CARPET: "hotelWalnut", LOBBY: "hotelWalnut", VIP: "blackMarble" }, patches: [{ floor: "blackMarble", x: 16, y: 18, w: 7, h: 9 }], cove: 0xb08aff, wash: 0.22, rim: 0xff9ad0,
-    key: { color: 0xb8a8ff, intensity: 1.15, dir: [0.35, 1, -0.75], shadow: 0.85 }, ambient: { sky: 0x8a86d0, ground: 0x4a2c38, intensity: 0.55 },
-    pools: { strength: 0.5, every: 6 }, grade: { sat: 1.16, contrast: 1.12, shadow: 0x0a0620, bloom: 0.55 }, haze: { amount: 0.12, near: 18, far: 34, color: 0x2a1648 },
+    base: "hotel", view: 0.75, glass: { place: "guest_room", range: [-1.3, 1.3, -0.5, 0.36], nearest: 9, lens: 0.75 }, cam: { pitch: 45, dist: 16, fov: 36, look: 1.3 }, wall: "hotelSuite", upper: "hotelSuite", floors: { PATH: "hotelWalnut", CARPET: "hotelWalnut", LOBBY: "hotelWalnut", VIP: "arrivalMarble" }, patches: [{ floor: "arrivalMarble", x: 16, y: 18, w: 7, h: 9 }], cove: 0xffc98a, wash: 0.2, rim: 0xffd2a0,
+    key: { color: 0xffe0b8, intensity: 1.0, dir: [0.35, 1, -0.75], shadow: 0.85 }, ambient: { sky: 0xb0aab4, ground: 0x5a3c28, intensity: 0.56 },
+    pools: { strength: 0.5, every: 6 }, grade: { sat: 1.12, contrast: 1.12, shadow: 0x0c0804, bloom: 0.5 }, haze: { amount: 0.06, near: 18, far: 34, color: 0x2a2018 },
   },
   npcs: { minibar: { x: 12, y: 9 }, room_console: { x: 15, y: 12 } },
   props: [
     // The Strip, two storeys of it, and the light it throws across the floor.
     prop("hotelSkyWindow", [15, 7.05], { use: { ...look("The Strip", "All of it, from up here, looks like it is doing fine.", "Somewhere down there is your car."), area: [16.4, 6, 18, 7.2] } }),
-    prop("hotelFloorLight", [15.6, 11], { v: { w: 13, d: 7, n: 7, c: 0xc890ff, a: 0.36, skew: 0.1, bars: 2 } }), prop("hotelFloorLight", [14, 9.8], { v: { w: 11, d: 4.6, n: 6, c: 0xff7ac0, a: 0.22, skew: -0.12, bars: 2 } }),
-    ...[7.6, 22.4].map((x) => prop("hotelDrapes", [x, 7.12], { v: { w: 1.2, h: 6, c: 0x3e2258, tie: true } })),
+    prop("hotelFloorLight", [15.6, 11], { v: { w: 13, d: 7, n: 7, c: 0xffc48a, a: 0.24, skew: 0.1, bars: 2 } }), prop("hotelFloorLight", [14, 9.8], { v: { w: 11, d: 4.6, n: 6, c: 0x9ab4f0, a: 0.14, skew: -0.12, bars: 2 } }),
+    ...[7.6, 22.4].map((x) => prop("hotelDrapes", [x, 7.12], { v: { w: 1.2, h: 6, c: 0xb39a72, tie: true } })),
     prop("hotelTelescope", [16.9, 8.4], { solid: [0.7, 0.7], use: look("The telescope", "It is pointed at a car park on level three. Somebody is really checking.") }),
     // Lounge around the television, the morning after.
-    rug(10, 12, 5.4, 4.8, { c: 0x2a1c40, c2: 0x8a4a7a }), prop("hotelMediaWall", [9.8, 9.7], { v: { w: 3.7 }, solid: [3.7, 0.8], use: { prompt: "Resort channel", encounter: "hotel_room" } }),
+    rug(10, 12, 5.4, 4.8, { c: 0x1e2c40, c2: 0x7c6242 }), prop("hotelMediaWall", [9.8, 9.7], { v: { w: 3.7 }, solid: [3.7, 0.8], use: { prompt: "Resort channel", encounter: "hotel_room" } }),
     prop("hotelMinibar", [12.5, 9.6], { v: { rings: true }, solid: [1, 0.8], use: { npc: "minibar", prompt: "Open the minibar" } }),
     sofa(10, 14.2, 180, 0x33507e, 2.6), prop("hotelAfterParty", [10, 12.3], { solid: [1.3, 1.3], use: look("The coffee table", "One slice left, a hand of cards face up, and eleven dollars in chips.", "Whoever held the queens went out for ice and did not come back.") }), chair(7.9, 12, 75, 0xc8843a), chair(12.3, 12.4, -75, 0xc8843a),
     // The desk, and the bill on it.
     prop("hotelWritingDesk", [15.5, 12.45], { solid: [1.9, 0.8], use: { prompt: "Read the minibar bill", speaker: "The minibar bill", say: ["Water, $26. Nuts, $19. Wedding rings, two, chilled: $900.", "Someone put them there for safety. Removing them counts as consumption.", "There is a restocking fee."], area: [14.6, 12, 16.4, 12.9] } }),
-    chair(16.6, 13.9, 200, 0x17606a), rug(15.4, 13, 3.6, 3, { c: 0x3a1420, c2: 0x8a3a4a }),
+    chair(16.6, 13.9, 200, 0x17606a), rug(15.4, 13, 3.6, 3, { c: 0x4a3524, c2: 0x9a7044 }),
     prop("hotelKingBed", [21, 11.9], { v: { slept: true }, r: -90, solid: [3.8, 3.7], use: { prompt: "The king bed", encounter: "hotel_room" } }), rug(19.6, 12, 3.4, 5, { style: "waves", c: 0x1a3440, c2: 0x3a7a84 }), pool(20.6, 12, 0xffc890, 1.9, 0.07, 5),
     prop("hotelOpenCase", [19.9, 15.1], { r: -18, solid: [1.2, 0.8], use: look("The suitcase", "Eleven shirts and no trousers.", "You packed this. You remember being proud of it.") }),
     art(7, 14.6, "palms", 90), art(23, 15.6, "koi", -90),
     // South-west: wardrobe, breakfast and unopened luggage.
     prop("hotelWardrobe", [7.4, 18.2], { r: 90, solid: [2, 0.8], use: look("The wardrobe", "Two robes, one suit, and a safe set to somebody's birthday.") }),
-    rug(10.8, 22.8, 5, 4.6, { c: 0x4a1626, c2: 0x9c4a3a }), table(10.8, 22.8, 0, 0x33507e), prop("hotelTrolley", [11.8, 18.4], { solid: [1.1, 0.7], use: { prompt: "Room service", encounter: "hotel_dining" } }),
+    rug(10.8, 22.8, 5, 4.6, { c: 0x4e2a1c, c2: 0xa2623a }), table(10.8, 22.8, 0, 0x33507e), prop("hotelTrolley", [11.8, 18.4], { solid: [1.1, 0.7], use: { prompt: "Room service", encounter: "hotel_dining" } }),
     prop("pendants", [10.8, 22.8], { v: { kind: "drum", n: 3, y: 3.4, c: 0xffc070 } }), prop("hotelBalloons", [13, 20.9], { v: { tones: [0xf0907c, 0xfff0e4, 0xe2ac4a] }, solid: [0.6, 0.6] }),
     prop("hotelLuggage", [7.7, 20.6], { r: 90, solid: [1.1, 0.7] }), prop("hotelGiantLamp", [7.7, 25.6], { v: { h: 1.9, c: 0xffd8a8 }, s: 0.8, solid: [0.6, 0.6] }), palm(8.4, 27.2, 0.8), chair(12.6, 26.6, -150, 0xc8843a), palm(13.1, 16, 0.8),
     // South-east: the bathroom, open plan as the brochure insisted.

@@ -1,5 +1,5 @@
 """the proof of LAYERS.md: any time of day from the packed files alone (out/x.* and out/look.*), with no help from look.py
-python rebuild.py out/x picture.png <sun height> <sun bearing> [am]   or   python rebuild.py out/x strip.png day"""
+python rebuild.py out/x picture.png <sun height> <sun bearing> [am] [hour of the clock] [minute for the pyramid]   or   python rebuild.py out/x strip.png day"""
 import sys,json,os,math,numpy as np
 from PIL import Image
 import cv2
@@ -20,13 +20,18 @@ def weights(el,morning):
 IN=np.array([[.842479062253094,.0423282422610123,.0423756549057051],[.0784335999999992,.878468636469772,.0784336],[.0792237451477643,.0791661274605434,.879142973793104]],np.float32); OUT=np.array([[1.19687900512017,-.0528968517574562,-.0529716355144438],[-.0980208811401368,1.15190312990417,-.0980434501171241],[-.0990297440797205,-.0989611768448433,1.15107367264116]],np.float32)
 def tone(c):
     x=(np.clip(np.log2(np.maximum(np.maximum(c,1e-10)@IN,1e-10)),-12.47393,4.026069)+12.47393)/16.5; x=np.clip(((((((15.5*x-40.14)*x+31.96)*x-6.868)*x+.4298)*x+.1191)*x-.00232),0,1)**K['power']; l=(x@np.array([.2126,.7152,.0722],np.float32))[...,None]; return np.clip((l+(x-l)*K['saturation'])@OUT,0,1)
-def at(el,az,morning):
+def share(g,el,hour):
+    line=lambda q,x:float(np.interp(x,[a for a,_ in q],[b for _,b in q])); return line(K['lamps'][g],el)*(line(K['late'][g],hour if hour>=12 else hour+24) if g in K['late'] else 1)
+def edge(minute): c=K['edges']; p=minute/20*len(c)%len(c); i=int(p); return np.array(c[i])*(1-p+i)+np.array(c[(i+1)%len(c)])*(p-i)      # the pyramid's corners: once round the colours in twenty minutes
+def at(el,az,morning,hour=21.,minute=0):
     lin=sum(v*LAY['day_'+n] for n,v in weights(el,morning).items())+sky(el,az)*(1-al[...,None])
-    for g,q in K['lamps'].items():
-        v=float(np.interp(el,[a for a,_ in q],[b for _,b in q]))
+    for g in('windows','streets','floods','signs'):
+        v=share(g,el,hour)
         if 'lamp_'+g in LAY and v>0: lin=lin+v*LAY['lamp_'+g]
+    if 'lamp_thin' in LAY: q=LAY['lamp_thin']; lin=lin+(q@np.array([np.array(K['beam'])*share('beam',el,hour),edge(minute)*share('edges',el,hour),np.array(K['beacon'])*share('beacons',el,hour)])).astype(np.float32)
     return tone(lin)
-if sys.argv[3]=='day':
-    c=6 if w/h>4 else 3; rows=[cv2.resize(at(*q),None,fx=1800/w/c*1.0,fy=1800/w/c*1.0,interpolation=cv2.INTER_AREA) for q in((-9,112,1),(1,119,1),(4,122,1),(12,134,1),(30.5,180,0),(14,224,0),(5,236.5,0),(0,241,0),(-4.5,245,0),(-8,248,0),(-14,253,0),(-40,300,0))]; o=np.vstack([np.hstack(rows[i:i+c]) for i in range(0,12,c)])
-else: o=at(float(sys.argv[3]),float(sys.argv[4]),len(sys.argv)>5)
-Image.fromarray((o*255+.5).astype(np.uint8)).save(dst)
+if sys.argv[3]=='day':          # noon to noon: height, bearing, morning, hour of the clock, minute for the pyramid's colour
+    c=6 if w/h>4 else 3; sun=((30.5,180,0,12,0),(14,224,0,15,0),(5,236.5,0,16,0),(0,241,0,16.7,0),(-4.5,245,0,17,0),(-8,248,0,17.3,3),(-14,253,0,18,6),(-40,300,0,22,10),(-60,60,1,3.5,13),(-6,110,1,6.3,16),(4,122,1,7.4,0),(16,139,1,9,0))
+    rows=[cv2.resize(at(*q),None,fx=1800/w/c,fy=1800/w/c,interpolation=cv2.INTER_AREA) for q in sun]; o=np.vstack([np.hstack(rows[i:i+c]) for i in range(0,12,c)])
+else: o=at(float(sys.argv[3]),float(sys.argv[4]),'am' in sys.argv[5:],*[float(v) for v in sys.argv[5:] if v!='am'])
+Image.fromarray((o*255+np.random.default_rng(1).random((*o.shape[:2],1))).astype(np.uint8)).save(dst)

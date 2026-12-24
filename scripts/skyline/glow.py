@@ -4,7 +4,7 @@ O=(-115.1745,36.0915); KX=111320*math.cos(math.radians(36.1)); KY=110950; rng=np
 #   class: strength, spacing, height
 W={'motorway':(1.5,60,14),'trunk':(1.4,50,12),'primary':(1.35,42,11),'secondary':(1.1,45,10),'tertiary':(.8,50,9),'residential':(.3,60,7),'living_street':(.3,60,6),'service':(.22,70,6),'unclassified':(.4,60,8)}
 LED=(1,.82,.48); SODIUM=(1,.50,.15); WHITE=(.90,.95,1); STRIP=(1,.74,.40)
-MIX=((1,.90,.78),(1,.86,.76),(1,.76,.48),(1,.66,.80),(.72,.82,1),(1,.52,.22),(1,.30,.26),(.45,1,.70)); SHARE=np.cumsum((.30,.20,.17,.13,.09,.07,.025,.015))      # the carpet of the valley: white with grains of every colour
+MIX=((1,.88,.74),(1,.80,.56),(1,.64,.28),(1,.52,.84),(.72,.64,1),(1,.44,.13),(1,.26,.24),(.45,1,.70)); SHARE=np.cumsum((.28,.20,.19,.12,.08,.08,.035,.015))      # the carpet of the valley: white with grains of every colour
 def grain(): return MIX[min(int(np.searchsorted(SHARE,rng.random())),7)]
 MAPS={'near':(-1300,1500,-900,3300,2.5),'far':(-2700,2900,3300,10300,5),'wide':(-16000,17000,-15000,22000,25)}
 dm=np.load('../sky/dem.npz'); DZ=dm['D'].astype(np.float32)-655; px0,py0=float(dm['x0']),float(dm['y0'])
@@ -40,6 +40,10 @@ for w,a,b_,z,k,l,s_ in pickle.load(open('near.pkl','rb'))['solids']:
     for x in np.arange(x0+12,x1,27):
         for y in np.arange(y0+12,y1,27):
             if shapely.contains_xy(g,x,y): L.append((x,y,b_-a*0+7,2.3,1,.84,.40))
+# globes round Bellagio's lake
+for r in pq.read_table('../sky/water.parquet').to_pylist():
+    if 'Bellagio' in ((r.get('names') or {}).get('primary') or ''):
+        g=np.array(shapely.from_wkb(r['geometry']).exterior.coords)[:,:2]; q=shapely.Polygon(np.c_[(g[:,0]-O[0])*KX,(g[:,1]-O[1])*KY]).buffer(5).exterior; LAKE=[(*q.interpolate(s).coords[0],4.5,.34,1,.80,.48) for s in np.arange(0,q.length,13)]
 # work lamps round the ballpark's pit
 L+=[(x,y,14,3.2,1,.90,.66) for x,y in((205,700),(470,690),(480,820),(455,930),(300,940),(190,860))]
 # the rest of the valley, beyond the street map: mile roads, half miles, and homes between, up to where the hills begin
@@ -69,8 +73,9 @@ for d in np.arange(strip.project(shapely.Point(130,-300)),strip.project(shapely.
     for s in(-1,1): line.append((q.x+s*rng.uniform(20,60),q.y,rng.uniform(.4,2.6)*(1 if q.y>1250 else .22),*(NEON[rng.integers(0,7)] if q.y>1250 else STRIP)))
 for t in np.linspace(0,1,40): line.append((2590+430*t,8835-225*t,3.2,*NEON[rng.integers(0,5)]))      # Fremont Street
 N=np.array(line,np.float32)
+LL=np.vstack([L,np.array(LAKE,np.float32)])      # the globes are drawn with their posts (special.py), here they only light the walk
 for nm,box in MAPS.items():
-    R=box[4]; g=splat(box,L[:,0],L[:,1],L[:,3],L[:,4:7]); out=pool(g,R,8,210)+pool(g,R,22,330)
+    R=box[4]; g=splat(box,LL[:,0],LL[:,1],LL[:,3],LL[:,4:7]); out=pool(g,R,8,210)+pool(g,R,22,330)
     c=np.tile(np.array([[1,.9,.72]],np.float32),(len(CAR),1)); f=CAR[:,:2]+np.c_[np.cos(CAR[:,2]),np.sin(CAR[:,2])]*11; out+=pool(splat(box,f[:,0],f[:,1],np.full(len(f),.75,np.float32),c),R,5,60)
     out+=pool(splat(box,N[:,0],N[:,1],N[:,2],N[:,3:6]),R,16,900)+pool(splat(box,N[:,0],N[:,1],N[:,2],N[:,3:6]),R,55,900)
     np.save(f'glow_{nm}.npy',out.astype(np.float32)); print(nm,out.shape,np.percentile(out,[50,90,99,99.9]))

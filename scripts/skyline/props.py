@@ -158,6 +158,7 @@ def drive(x,y,a,r,deck=None): k=fleet[0 if r<.42 else 1 if r<.82 else 2]; s=.94+
 near_c=A.get('cars',1900)
 for src in(C,CFAR):
     for x,y,z,a in src['cars']:
+        if patch(x,y,7,11)<.42: continue          # many bays are empty
         d=math.hypot(x-P['x'],y-P['y'])
         if CLEAR<d<near_c and seen(x,y) and not GONE(x,y): drive(float(x),float(y),float(a)+(math.pi if patch(x,y,3,5)>.5 else 0),patch(x,y,2,3),float(z))
 # ---- lamps. a point of light never shrinks below 0.4 of a pixel; past that it dims with the square of the distance, as a real one does
@@ -179,7 +180,7 @@ for i in np.where((d_>14)&(d_<26000))[0]:
         if (i*2654435761)%1000<500: continue
         x+=rnd.uniform(-38,38); y+=rnd.uniform(-38,38); s*=2*rnd.uniform(.5,1.6)
     z=gz(x,y); dot(x,y,z+h,.15,(r_,g_,b_),55*s,'STREETS',.40 if d<1500 else .52)
-    if CLEAR<d<900 and h<16: rod(PV,PF,PM,(x,y,z),(x,y,z+h),.11,.07,5,0); rod(PV,PF,PM,(x-.5,y-.5,z+h),(x+.5,y+.5,z+h+.05),.09,.09,4,0)
+    if 14<d<900 and h<16: rod(PV,PF,PM,(x,y,z),(x,y,z+h),.11,.07,5,0); rod(PV,PF,PM,(x-.5,y-.5,z+h),(x+.5,y+.5,z+h+.05),.09,.09,4,0)
 if PV: link(bpy.data.objects.new('poles',mesh('poles',PV,PF,[pole],PM)))
 for i,(x,y,a,s) in enumerate(CR.tolist()):
     d=math.hypot(x-P['x'],y-P['y'])

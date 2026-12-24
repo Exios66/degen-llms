@@ -355,6 +355,61 @@ export const FLOORS = {
       });
     },
   },
+  /** The resort's beach: pale, dry, and trodden all day. Every dent is a soft heel mark with a lit rim on its far side. */
+  beachSand: {
+    period: 6, res: 1024, mat: { roughness: 1 },
+    draw(ctx, w, h) {
+      const a = rgb(0x97866a); const b = rgb(0xd8caae); const N = 256; const high = new Float32Array(N * N);
+      for (let y = 0; y < N; y += 1) for (let x = 0; x < N; x += 1) high[y * N + x] = fbm((x / N) * 9, (y / N) * 9, { octaves: 4, period: 9, seed: 83 }) * 0.9 + fbm((x / N) * 3, (y / N) * 3, { octaves: 2, period: 3, seed: 84 }) * 0.5;
+      for (let i = 0; i < 620; i += 1) {
+        const cx = hash2(i, 1, 85) * N; const cy = hash2(i, 2, 85) * N; const turn = hash2(i, 3, 85) * Math.PI; const l = 4.6 + hash2(i, 4, 85) * 2.6; const k = 0.4 + hash2(i, 5, 85) * 0.45; const c = Math.cos(turn); const s = Math.sin(turn);
+        for (let dy = -10; dy <= 10; dy += 1) for (let dx = -10; dx <= 10; dx += 1) {
+          const q = Math.hypot((dx * c + dy * s) / l, (dy * c - dx * s) / (l * 0.52)); if (q > 1.7) continue;
+          high[((Math.floor(cy) + dy + N) % N) * N + ((Math.floor(cx) + dx + N) % N)] += k * (q < 1 ? -0.5 * (1 - q * q) : 0.13 * Math.sin((q - 1) / 0.7 * Math.PI));
+        }
+      }
+      const at = (x, y) => { const fx = Math.floor(x); const fy = Math.floor(y); const u = x - fx; const v = y - fy; const g = (i, j) => high[((fy + j + N) % N) * N + ((fx + i + N) % N)]; return (g(0, 0) * (1 - u) + g(1, 0) * u) * (1 - v) + (g(0, 1) * (1 - u) + g(1, 1) * u) * v; };
+      paintPixels(ctx, w, h, (u, v, x, y) => {
+        const n = at(u * N, v * N); const lit = (n - at(u * N + 1.4, v * N - 1.2)) * 1.5;
+        return mix3(a, b, 0.6 + Math.max(-0.42, Math.min(0.3, lit)) + (n - 0.7) * 0.18 + (hash2(x, y, 6) - 0.5) * 0.1);
+      });
+    },
+  },
+  /** Broad pale walks round the pools: brushed concrete, sawn joints, damp stains and sand that never quite gets swept. */
+  beachConcrete: {
+    period: 6, res: 1024, mirror: 0.12, mat: { roughness: 0.86 },
+    draw(ctx, w, h) {
+      const a = rgb(0x8e877c); const b = rgb(0xb9b2a4); const sand = rgb(0xcdbd98);
+      paintPixels(ctx, w, h, (u, v, x, y) => {
+        const n = fbm(u * 4, v * 4, { octaves: 5, period: 4, seed: 87 }); const stain = fbm(u * 3, v * 3, { octaves: 3, period: 3, seed: 88 }); const grit = fbm(u * 6, v * 6, { octaves: 4, period: 6, seed: 89 });
+        const base = mix3(a, b, 0.2 + n * 0.75 - Math.max(0, stain - 0.6) * 0.9 + (hash2(x, y, 7) - 0.5) * 0.09);
+        return mix3(base, sand, Math.min(0.75, Math.max(0, (grit - 0.52) * 3.4)) * (0.6 + hash2(x, y, 8) * 0.4));
+      });
+      ctx.strokeStyle = "rgba(62,56,50,0.75)"; ctx.lineWidth = w * 0.0042;
+      for (const [x0, y0, x1, y1] of [[0, 0.5, 1, 0.5], [0, 0, 1, 0], [0, 1, 1, 1], [0.31, 0, 0.31, 0.5], [0.82, 0.5, 0.82, 1]]) { ctx.beginPath(); ctx.moveTo(x0 * w, y0 * h); ctx.lineTo(x1 * w, y1 * h); ctx.stroke(); }
+      ctx.strokeStyle = "rgba(240,232,212,0.3)"; ctx.lineWidth = w * 0.002; for (const y of [0.5, 0.0]) { ctx.beginPath(); ctx.moveTo(0, y * h + w * 0.004); ctx.lineTo(w, y * h + w * 0.004); ctx.stroke(); }
+    },
+  },
+  /** The castle's yard: loose dry gravel, reddish brown, every stone its own shade. */
+  gravel: {
+    period: 4, res: 1024, mat: { roughness: 1 },
+    draw(ctx, w, h) {
+      const a = rgb(0x5e3c2e); const b = rgb(0x8c604a);
+      paintPixels(ctx, w, h, (u, v) => mix3(a, b, fbm(u * 5, v * 5, { octaves: 4, period: 5, seed: 131 })));
+      const q = w / 1024;
+      for (let i = 0; i < 9000; i += 1) { const c = [0xb48a72, 0x7a4c3a, 0xd0ac92, 0x4a2c24, 0x946650][Math.floor(hash2(i, 1, 132) * 5)]; const r = (2.4 + hash2(i, 2, 132) * 4.4) * q; wrapDraw(w, h, hash2(i, 3, 132) * w, hash2(i, 4, 132) * h, r * 2, ctx, (k) => { k.rotate(hash2(i, 5, 132) * TAU); k.fillStyle = "rgba(34,18,14,0.55)"; k.beginPath(); k.ellipse(r * 0.2, r * 0.34, r, r * 0.72, 0, 0, TAU); k.fill(); k.fillStyle = css(c); k.beginPath(); k.ellipse(0, 0, r, r * 0.7, 0, 0, TAU); k.fill(); }); }
+    },
+  },
+  /** Castle flags: big sawn blocks of grey-beige stone. */
+  castleFlags: {
+    period: 6, res: 768, mat: { roughness: 0.86 },
+    draw(ctx, w, h) { const a = rgb(0x7d705c); const b = rgb(0xa39680); paintPixels(ctx, w, h, (u, v, x, y) => mix3(a, b, fbm(u * 6, v * 6, { octaves: 5, period: 6, seed: 133 }) * 0.9 + (hash2(x, y, 9) - 0.5) * 0.16)); slabs(ctx, w, h, { n: 5, joint: 0x4e4436, jointWidth: 4, seed: 8, shade: 26 }); },
+  },
+  /** The drives round the towers: dark brown pavers, sealed so that every lamp lies in them. */
+  drivePavers: {
+    period: 5, res: 768, mirror: 0.4, mat: { roughness: 0.34, metalness: 0.04, envMapIntensity: 1.05 },
+    draw(ctx, w, h) { marble(ctx, w, h, { cuts: 5, base: 0x2e211b, vein: 0x4a352a, seed: 135, scale: 5, cloud: 0.6, sharp: 7 }); slabs(ctx, w, h, { n: 5, joint: 0x140d0a, jointWidth: 3, seed: 9, shade: 14 }); },
+  },
   stageBoards: {
     period: 4, res: 768, mirror: 0.34, mat: { roughness: 0.38, envMapIntensity: 1.1 },
     draw(ctx, w, h) { planks(ctx, w, h, { tones: [0x1c1418, 0x261a1c, 0x201820, 0x2c1e20], rows: 12, seed: 91 }); },
@@ -554,6 +609,22 @@ export const WALLS = {
       }
     },
   },
+  /** Garden wall round the pools: carved panels in pale grey stone under a plain coping. */
+  poolStone: {
+    cap: 0xc9bfa6, mat: { roughness: 0.92 },
+    draw(ctx, w, h) {
+      const a = rgb(0x9d937e); const b = rgb(0xcfc5ac);
+      paintPixels(ctx, w, h, (u, v) => mix3(a, b, 0.15 + fbm(u * 6, v * 6, { octaves: 4, period: 6, seed: 143 }) * 0.8 - v * 0.16));
+      ctx.fillStyle = "rgba(84,74,58,0.35)"; ctx.fillRect(0, h * 0.88, w, h * 0.12); ctx.fillStyle = "rgba(70,62,48,0.5)"; ctx.fillRect(0, h * 0.875, w, 3);
+      for (let i = 0; i < 4; i += 1) {
+        const x = (i + 0.14) * (w / 4); const s = w * 0.18; const y = h * 0.24; const t = h * 0.5;
+        ctx.fillStyle = "rgba(78,70,56,0.42)"; ctx.fillRect(x, y, s, t); ctx.fillStyle = "rgba(244,236,214,0.5)"; ctx.fillRect(x, y + t, s, 4); ctx.fillRect(x + s, y, 3, t);
+        ctx.fillStyle = css(0xc2b89f); ctx.fillRect(x + s * 0.14, y + t * 0.16, s * 0.72, t * 0.68); ctx.strokeStyle = "rgba(78,70,56,0.55)"; ctx.lineWidth = 4;
+        ctx.beginPath(); ctx.moveTo(x + s * 0.14, y + t * 0.84); ctx.lineTo(x + s * 0.5, y + t * 0.24); ctx.lineTo(x + s * 0.86, y + t * 0.84); ctx.stroke(); ctx.beginPath(); ctx.arc(x + s * 0.5, y + t * 0.6, s * 0.11, 0, TAU); ctx.stroke();
+        ctx.fillStyle = "rgba(78,70,56,0.4)"; ctx.fillRect(x + s * 1.17, y - 6, 4, t + 12);
+      }
+    },
+  },
   hedge: {
     cap: 0x1c4a2c, mat: { roughness: 0.95 },
     draw(ctx, w, h) {
@@ -693,7 +764,7 @@ const ducts = (ctx, w, h) => {
   ctx.fillStyle = "rgba(20,22,28,0.8)"; for (let i = 0; i < 4; i += 1) ctx.fillRect((i / 4) * w, h * 0.16, 7, h * 0.28);
 };
 
-const UPPERS = {
+export const UPPERS = {
   casino: arches({ body: 0x2e1126, stone: 0x4a2030, line: 0xc8934a, glow: 0xffb45a, glowTo: 0x8a2c3c }),
   marble: panels({ body: 0xc8b28c, inset: 0xe4d3b2, line: 0xb08444, stone: 0xd8c6a2, rows: 1, cols: 2 }),
   wood: panels({ body: 0x3a2014, inset: 0x5c3622, line: 0xa06f3e, rows: 2, cols: 4 }),
@@ -704,6 +775,7 @@ const UPPERS = {
   service: ducts,
   reef: (ctx, w, h) => WALLS.reef.draw(ctx, w, h),
   ice: (ctx, w, h) => WALLS.ice.draw(ctx, w, h),
+  poolStone: (ctx, w, h) => WALLS.poolStone.draw(ctx, w, h),
   stucco: (ctx, w, h) => { const a = rgb(0xcaa06a); const b = rgb(0xe2bd86); paintPixels(ctx, w, h, (u, v) => mix3(a, b, fbm(u * 6, v * 6, { octaves: 4, period: 6, seed: 141 }))); },
 };
 

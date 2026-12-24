@@ -1,6 +1,6 @@
 # ---- Excalibur: two white L blocks of 28 storeys whose ends are castle gables, and between them the castle itself, floodlit from its own roofs
 EXW=0xf0ece2; EXT=0xe2d8c0; EX=dict(wall=EXW,trim=0xf5f1e8,glass=0x262b30,bay=3.62,storey=2.6,fw=.40,fh=.60,sill=.2,deep=.55,metal=.15,lit=.20,blind=.5,npane=1,arch=1,flood=.30,ledge=1,mull=0,frame=0xd8d2c4)
-RD=0xc01e1c; BL=0x2a72c4; GD=0xc9a545; WH=0xf3efe6; BULB=0xfff2dc
+RD=0xc01e1c; BL=0x1f63b8; GD=0xc9a545; WH=0xf3efe6; BULB=0xfff2dc
 def lathe(g,x,y,prof,tint,mat=WALL,n=28,fl=(.5,.5),k=(.5,.5,0,0),base=0,a0=0.):
     """Turned shape whose floodlight runs from fl[0] at the foot to fl[1] at the top."""
     m=len(prof)-1
@@ -11,9 +11,9 @@ def merlons(g,p,z,h,w,tint,flood,base,gap=None,th=.5):
         r=Run(g,a,b,z,base); n=max(1,int(r.L/(w+gap))); u=(A_(n)+.5)*r.L/n-w/2; r.bar(u,u+w,0,h,-th,0,WALL,(*hexc(tint),flood),under=False); r.front(0,r.L,0,.02,0,WALL,(*hexc(tint),flood))
         c=[r.pt(u+w,0,-th),r.pt(u,0,-th),r.pt(u,h,-th),r.pt(u+w,h,-th)]; r.put(c,WALL,(*hexc(tint),flood),(.5,.5,0,0),(.4,.3,.5,0),None)
 def ringpts(x,y,r,n,a0=0.): a=a0+2*math.pi*np.arange(n)/n; return np.stack([x+r*np.cos(a),y+r*np.sin(a)],-1),a
-def bulbs(g,x,y,prof,ribs=10,step=1.25,e=16.):
+def bulbs(g,x,y,prof,ribs=8,step=1.9,e=7.):
     """White lamps in rows up the ribs of a cone."""
-    P=np.array(prof,float); L=np.r_[0,np.cumsum(np.hypot(*np.diff(P,axis=0).T))]; s=np.arange(.5,L[-1]-1.,step); r=np.interp(s,L,P[:,0])+.07; z=np.interp(s,L,P[:,1]); a=2*math.pi*np.arange(ribs)/ribs; A,I=[q.ravel() for q in np.meshgrid(a,np.arange(len(s)))]; c=np.stack([x+r[I]*np.cos(A),y+r[I]*np.sin(A),z[I]],-1); w=.11
+    P=np.array(prof,float); L=np.r_[0,np.cumsum(np.hypot(*np.diff(P,axis=0).T))]; s=np.arange(.5,L[-1]-1.,step); r=np.interp(s,L,P[:,0])+.07; z=np.interp(s,L,P[:,1]); a=2*math.pi*np.arange(ribs)/ribs; A,I=[q.ravel() for q in np.meshgrid(a,np.arange(len(s)))]; c=np.stack([x+r[I]*np.cos(A),y+r[I]*np.sin(A),z[I]],-1); w=.075
     n=np.stack([np.cos(A),np.sin(A),np.full(len(A),.35)],-1); u=np.stack([-np.sin(A),np.cos(A),np.zeros(len(A))],-1); v=np.cross(n,u); g.add(np.stack([c-u*w-v*w,c+u*w-v*w,c+u*w+v*w,c-u*w+v*w],1),GLOW,0xffffff,(e,0,0,0))
 def finial(g,x,y,z,s=1.): turn(g,[(.16*s,0),(.42*s,.5*s),(.16*s,1.*s),(.10*s,1.5*s),(.30*s,1.8*s),(.08*s,2.1*s),(.02,3.*s)],x,y,z,GD,METAL,8,.9,(.3,.7,0,0),z); rod(g,[(x-.6*s,y,z+1.75*s),(x,y-.6*s,z+1.75*s)],[(x+.6*s,y,z+1.75*s),(x,y+.6*s,z+1.75*s)],.16*s,GD,METAL,(.3,.7,0,0))
 def coneroof(g,x,y,z,r,t,col,n=32,bell=1.,ribs=10,fl=(2.0,.75)):
@@ -50,9 +50,9 @@ def quoins(r,u,v0,v1,o,side):
 def mansard(g,p,z0,z1,inset,B):
     """Blue sheet-metal cap with standing seams, a rail and lamps at the corners."""
     q=p.buffer(-inset,join_style=2); a_=list(rings(p))[0]; b_=[]; x0,y0=p.centroid.coords[0]; k=(math.sqrt(q.area/p.area)); f=lambda c:(x0+(c[0]-x0)*k,y0+(c[1]-y0)*k)
-    block(g,p.buffer(.25,join_style=2),z0-.5,z0,BL,METAL,.7,(.45,.1,0,0),base=z0-2)
+    block(g,p.buffer(.25,join_style=2),z0-.5,z0,BL,METAL,.7,(.62,0,0,0),base=z0-2)
     for a,b in a_:
-        A0,B0=np.array([*a,z0]),np.array([*b,z0]); A1,B1=np.array([*f(a),z1]),np.array([*f(b),z1]); g.add(np.array([[A0,B0,B1,A1]]),METAL,(*hexc(BL),.75),(.45,.12,0,0)); n=max(2,int(math.dist(a,b)/.9)); t=np.linspace(0,1,n+1)[:,None]; rod(g,A0+(B0-A0)*t,A1+(B1-A1)*t,.13,np.array([*hexc(0x1f5aa0),.7]),METAL,(.45,.12,0,0)); rod(g,[A1+[0,0,.9],A1],[B1+[0,0,.9],A1+[0,0,.95]],.10,0x2b2f36)
+        A0,B0=np.array([*a,z0]),np.array([*b,z0]); A1,B1=np.array([*f(a),z1]),np.array([*f(b),z1]); g.add(np.array([[A0,B0,B1,A1]]),METAL,(*hexc(BL),.75),(.62,.0,0,0)); n=max(2,int(math.dist(a,b)/.9)); t=np.linspace(0,1,n+1)[:,None]; rod(g,A0+(B0-A0)*t,A1+(B1-A1)*t,.13,np.array([*hexc(0x1f5aa0),.7]),METAL,(.45,.12,0,0)); rod(g,[A1+[0,0,.9],A1],[B1+[0,0,.9],A1+[0,0,.95]],.10,0x2b2f36)
         for e,q_ in((26.,.22),): ball(g,A1[0],A1[1],z1+.3,q_,q_,q_,0xffffff,GLOW,6,4,k=(e,0,0,0))
     cap(g,Polygon([f(a) for a,_ in a_]),z1,METAL,0x24486e)
 def redcone(g,x,y,z0,B,r=1.55,h=8.6,ztop=None,square=0,ang=0.,foot=22.):
@@ -111,7 +111,7 @@ def castle(x,y,kind,top,col,seed):
     if kind=='E':          # small tower with battlements and a little hat
         lathe(g,x,y,[(4.6,-4),(4.4,22)],WH,WALL,28,(f*.9,f*.7),base=B); slits(g,x,y,4.5,6,20,6,2,seed,B,f); battle(g,x,y,25.,5.8,14,f); coneroof(g,x,y,26.2,2.9,top,col,8,ribs=0)
     if kind=='F':          # the great round corner towers: raking buttresses, a deep battlemented head, red hat with a white dormer
-        c0=0xe6d8cc; f2=.34; lathe(g,x,y,[(4.0,-6),(3.75,12.4)],c0,WALL,36,(f2,f2*.8),base=B); battle(g,x,y,15.2,5.05,B,f2,3.3,10,5.2,8,3.7); lathe(g,x,y,[(6.9,-7),(6.9,-5.0),(6.3,-5.0)],c0,WALL,36,(f2,f2),base=B)
+        c0=0xd3c6ba; f2=.24; lathe(g,x,y,[(4.0,-6),(3.75,12.4)],c0,WALL,36,(f2,f2*.8),base=B); battle(g,x,y,15.2,5.05,B,f2,3.3,10,5.2,8,3.7); lathe(g,x,y,[(6.9,-7),(6.9,-5.0),(6.3,-5.0)],c0,WALL,36,(f2,f2),base=B)
         for a in 2*math.pi*np.arange(8)/8:         # buttresses
             c,s=math.cos(a),math.sin(a); t=np.array([-s,c]); q=lambda r,u,z:(x+r*c+t[0]*u,y+r*s+t[1]*u,z); w=.62; P=[(3.6,-5.4),(6.1,-5.4),(5.6,-3.),(4.3,2.8),(3.7,3.4)]; g.add(np.array([[q(a_[0],-w*.8,a_[1]),q(a_[0],w*.8,a_[1]),q(b_[0],w*.8,b_[1]),q(b_[0],-w*.8,b_[1])] for a_,b_ in zip(P[1:],P[2:])]),WALL,(*hexc(c0),f2)); [g.add(np.array([[q(3.6,o*w*.8,-5.4),q(6.1,o*w*.8,-5.4),q(5.6,o*w*.8,-3.),q(4.3,o*w*.8,2.8)],[q(3.6,o*w*.8,-5.4),q(4.3,o*w*.8,2.8),q(3.7,o*w*.8,3.4),q(3.6,o*w*.8,3.4)]])[:,::(-o)],WALL,(*hexc(c0),f2)) for o in(-1,1)]
         lathe(g,x,y,[(3.1,15.3),(3.1,17.4)],WH,WALL,8,(1.2,1.2),base=14); coneroof(g,x,y,17.4,3.3,top+1.2,col,8,bell=1.2,ribs=0,fl=(1.1,.7))
@@ -137,7 +137,7 @@ for a,b,z in((0,1,25.),(1,10,21.),(10,8,17.4),(9,11,17.4),(11,6,21.),(6,12,21.),
 for a,b,z in((0,6,24.),(6,4,24.),(4,1,24.),(1,7,24.)): curtain(SW_[a][:2],SW_[b][:2],2,z)
 # -- the gatehouse toward the Boulevard's corner: one broad flat-pointed opening, its portcullis drawn up, three columns, lamps on the floor inside
 def gate():
-    g=G('b_castle'); a,b=np.array([.2,933.2]),np.array([24.8,909.2]); L=np.hypot(*(b-a)); u=(b-a)/L; n=np.array([-u[1],u[0]]); n=n if n[0]+n[1]>0 else -n; at=lambda s,o:tuple(a+u*s+n*o); O=shapely.geometry.polygon.orient; bx=lambda s0,s1,o0,o1:O(Polygon([at(s0,o0),at(s1,o0),at(s1,o1),at(s0,o1)])); c1=0xe9dfd2; f=.34; zone(bx(0,L,-9.5,2.),-30); r=Run(g,at(0,1.),at(L,1.),0,CB); r=Run(g,at(L,1.),at(0,1.),0,CB) if r.n@n<0 else r; s0,s1=8.,28.6; zf=-1.4; flp=r.t@u<0; U=(lambda q:L-q) if flp else (lambda q:q)
+    g=G('b_castle'); a,b=np.array([.2,933.2]),np.array([24.8,909.2]); L=np.hypot(*(b-a)); u=(b-a)/L; n=np.array([-u[1],u[0]]); n=n if n[0]+n[1]>0 else -n; at=lambda s,o:tuple(a+u*s+n*o); O=shapely.geometry.polygon.orient; bx=lambda s0,s1,o0,o1:O(Polygon([at(s0,o0),at(s1,o0),at(s1,o1),at(s0,o1)])); c1=0xded4c8; f=.26; zone(bx(0,L,-9.5,2.),-30); r=Run(g,at(0,1.),at(L,1.),0,CB); r=Run(g,at(L,1.),at(0,1.),0,CB) if r.n@n<0 else r; s0,s1=8.,28.6; zf=-1.4; flp=r.t@u<0; U=(lambda q:L-q) if flp else (lambda q:q)
     block(g,bx(0,L,-.6,1.),-6.,zf,c1,flood=f,base=CB); block(g,bx(0,s0,-.6,1.),zf,13.2,c1,flood=f,base=CB); block(g,bx(s1,L,-.6,1.),zf,13.2,c1,flood=f,base=CB); block(g,bx(s0,s1,-.6,1.),6.9,13.2,c1,flood=f,base=CB); merlons(g,bx(0,L,-.6,1.3),13.2,1.7,2.2,c1,f,CB,2.); block(g,bx(0,L,-.6,1.3),12.2,13.2,c1,flood=f,base=CB)
     m=(s0+s1)/2          # the flat gable of the arch, in steps of stone
     for i in range(10): q0,q1=s0+(s1-s0)*i/10,s0+(s1-s0)*(i+1)/10; h=lambda s:6.9-2.6*abs(s-m)/(m-s0); A,B_,C_,D_=[r.pt(U(s),v,0.02) for s,v in((q0,h(q0)),(q1,h(q1)),(q1,6.95),(q0,6.95))]; g.add(np.array([[A,B_,C_,D_]] if not flp else [[B_,A,D_,C_]]),WALL,(*hexc(c1),f)); rod(g,[r.pt(U(q0),h(q0),.12)],[r.pt(U(q1),h(q1),.12)],.55,np.array([*hexc(0xf5f1e8),f*1.4]),WALL,(.5,.5,0,0))
@@ -169,3 +169,41 @@ def excsign(x=92.5,y=845.):
     for s in(-1,1): X=x+s*10.2; lathe(g,X,y,[(1.5,z+33),(1.5,z+40),(2.,z+40.6),(2.,z+42)],WH,WALL,12,(.9,.6),base=z+32); coneroof(g,X,y,z+42,1.9,z+49.5,0xf0ece2,12,ribs=0,fl=(1.,.6))
 excsign()
 for q in(sbox(-16,888,4,928),sbox(-150,745,-90,800)): ZONE.append((q,17.))
+
+# cypresses along the wall under the keep, where the scan has them, and the low red tile roofs over the plinth of the southern block
+def cypress(x,y,z,h,s):
+    g=G('b_castle_trees'); r_=np.random.default_rng(s); n,m=14,16; th=np.linspace(0,2*math.pi,n+1); q=np.linspace(0,1,m+1); R=np.interp(q,[0,.06,.25,.6,.88,1],[.25,.75,1.,.8,.34,.02])*h*.085; R=R[:,None]*(1+r_.normal(0,.10,(m+1,n+1))); R[:,-1]=R[:,0]; T_,Q=np.meshgrid(th+s,q); P=np.stack([x+R*np.cos(T_),y+R*np.sin(T_),z+.3+(h-.3)*Q],-1); a=np.stack([P[:-1,:-1],P[:-1,1:],P[1:,1:],P[1:,:-1]],2).reshape(-1,4,3); tr=np.concatenate([a[:,[0,1,2]],a[:,[0,2,3]]]); k=r_.uniform(.6,1.25,(len(tr),1)); g.add(tr,WALL,np.c_[np.array([[*hexc(0x25381f)]])*k,np.full(len(tr),.05)])
+CYP=[(7.9,890.2,13.7),(12.8,893.7,14.7),(17.8,899.4,13.1),(21.2,901.4,12.6),(24.,898.6,14.5),(26.8,895.8,13.4),(28.9,893.7,12.8),(31.8,890.9,14.4)]
+[cypress(x,y,float(gnd(x,y))+.1,h,i) for i,(x,y,h) in enumerate(CYP)]
+NOTREE=[(x,y,1.4) for x,y,_ in CYP]+[(25.4,903.6,3.),(19.1,921.7,3),(22.6,925.2,3),(28.9,931.6,3),(35.2,937.8,3),(38.,941.4,3),(70.2,918.2,3)]
+CN['trees_scan']=np.array([t for t in np.asarray(CN['trees_scan']).tolist() if all(math.hypot(t[0]-x,t[1]-y)>r for x,y,r in NOTREE)]); CN['trees_scan'][np.hypot(CN['trees_scan'][:,0]-54.8,CN['trees_scan'][:,1]-927.4)<2,3]=7.
+def redroof(x,y,az,w=4.2):
+    g=G('b_excalibur_blocks'); at=frame_(x,y,az); O=shapely.geometry.polygon.orient; p=O(Polygon([at(-.5,-w/2),at(-.5,w/2),at(2.,w/2),at(2.,-w/2)])); block(g,p,9.,21.6,EXW,flood=.3,base=-5.7); merlons(g,p,21.6,1.1,1.,EXW,.3,-5.7); q=[(*at(-.6,-w/2-.2),22.6),(*at(-.6,w/2+.2),22.6),(*at(2.3,w/2+.2),22.6),(*at(2.3,-w/2-.2),22.6)]; t=(*at(.6,0),27.); g.add(np.array([[q[i],q[(i+1)%4],t] for i in range(4)])[:,::-1],METAL,(*hexc(RD),.6),(.45,.1,0,0)); g.add(np.array([[q[i],q[(i+1)%4],t] for i in range(4)]),METAL,(*hexc(RD),.6),(.45,.1,0,0))
+def frame_(x,y,az): a=math.radians(az); f=np.array([math.sin(a),math.cos(a)]); r=np.array([f[1],-f[0]]); return lambda u,v:(x+f[0]*u+r[0]*v,y+f[1]*u+r[1]*v)
+[redroof(14.3,y,90) for y in(757,771,785,799,813)]
+# -- the walkway wall of photograph 02, where the footbridge from New York-New York comes down to the castle: battlements, turrets on corbels, a flat-pointed opening onto the lit walk
+def walkwall(x=66.4,y=945.7,brg=345.2):
+    g=G('b_castle'); a=math.radians(brg); f=np.array([math.sin(a),math.cos(a)]); r=np.array([f[1],-f[0]]); at=lambda u,d:np.array([x,y])+f*d+r*u; O=shapely.geometry.polygon.orient; bx=lambda u0,u1,d0,d1:O(Polygon([tuple(at(u0,d0)),tuple(at(u1,d0)),tuple(at(u1,d1)),tuple(at(u0,d1))])); zone(O(Polygon([tuple(at(*q)) for q in((-10,3),(9,3),(15,14),(15,24.5),(-11,24.5))])),-30)
+    ST=0xd3c6b0; WARM=0xeed3ac; fl=.16; z0=.2; D0,D1=17.,17.7; TOP=9.15
+    def wall(u0,u1,uo0,uo1,apex,sh,sill,d0,d1,f0,f1,t):          # a wall with a flat-pointed hole, both faces and the reveal
+        um=(uo0+uo1)/2; P=lambda u,z,d:np.array([*at(u,d),z]); F=[]; prof=[(uo0,sh),(um,apex),(uo1,sh)]
+        for d,s,k in((d0,1,f0),(d1,-1,f1)):
+            q=[[(u0,z0),(uo0,z0),(uo0,TOP),(u0,TOP)],[(uo1,z0),(u1,z0),(u1,TOP),(uo1,TOP)],[(uo0,z0),(uo1,z0),(uo1,sill),(uo0,sill)]]+[[a_,b_,(b_[0],TOP),(a_[0],TOP)] for a_,b_ in zip(prof,prof[1:])]
+            g.add(np.array([[P(*c,d) for c in(v if s>0 else v[::-1])] for v in q]),WALL,(*hexc(t),k),(.5,.5,.62,0))
+        ring=[(uo0,sill),(uo0,sh),(um,apex),(uo1,sh),(uo1,sill),(uo0,sill)]; g.add(np.array([[P(*a_,d0),P(*b_,d0),P(*b_,d1),P(*a_,d1)] for a_,b_ in zip(ring,ring[1:])]),WALL,(*hexc(t),f1))
+        for a_,b_ in zip(ring[:4],ring[1:4]):                      # the moulding round it
+            v=np.array(b_)-np.array(a_); v=v/np.hypot(*v); n=np.array([-v[1],v[0]])*.34; c=[a_,b_,tuple(np.array(b_)+n),tuple(np.array(a_)+n)]; g.add(np.array([[P(*q,d0-.16) for q in c[::-1]],[P(*a_,d0-.16),P(*b_,d0-.16),P(*b_,d0),P(*a_,d0)],[P(*c[3],d0),P(*c[2],d0),P(*c[2],d0-.16),P(*c[3],d0-.16)]]),WALL,(*hexc(0xddd1bc),f0*1.1))
+        for s,uo in((-1,uo0),(1,uo1)):                               # long and short stones beside it, stepped courses over it
+            for i in range(5): w=.95 if i%2 else .55; block(g,bx(*sorted((uo+s*.36,uo+s*(.36+w))),d0-.13,d0),sill+i*.42,sill+i*.42+.34,t,flood=f0,base=z0)
+        for i,w in enumerate((8.4,6.4,3.6)): block(g,bx(um-w/2,um+w/2,d0-.13,d0),apex+.36+i*.44-(0.35 if i==0 else .2),apex+.36+i*.44+.14,t,flood=f0,base=z0)
+    wall(-7.6,2.0,-5.9,1.05,7.55,6.3,4.75,D0,D1,fl,.5,ST); wall(2.0,10.6,3.6,9.4,7.55,6.3,4.75,D0+.4,D1+.4,fl*.7,.45,ST); wall(10.6,16.,11.8,15.2,7.4,6.2,4.75,D0+.8,D1+.8,fl*.6,.4,ST)
+    for u0,u1,d in((-7.6,2.,0),(2.,10.6,.4),(10.6,16.,.8)):
+        block(g,bx(u0,u1,D0+d-.22,D1+d+.1),TOP-.32,TOP,0xddd1bc,flood=fl,base=z0); n=round((u1-u0)/1.75); [block(g,bx(u0+(i+.22)*(u1-u0)/n,u0+(i+.78)*(u1-u0)/n,D0+d-.22,D1+d+.1),TOP,TOP+.5,0xddd1bc,flood=fl,base=z0) for i in range(n)]
+        block(g,bx(u0,u1,D0+d-.34,D0+d),4.3,4.6,0xddd1bc,flood=fl,base=z0); n=round((u1-u0)/.95); [block(g,bx(u0+(i+.2)*(u1-u0)/n,u0+(i+.8)*(u1-u0)/n,D0+d-.3,D0+d-.02),4.6,4.85,0xddd1bc,flood=fl,base=z0) for i in range(n)]; n=round((u1-u0)/1.15); R=Run(g,at(u0,D0+d-.02),at(u1,D0+d-.02),0,z0); R=Run(g,at(u1,D0+d-.02),at(u0,D0+d-.02),0,z0) if R.n@f>0 else R; [ogive(R,(i+.5)*R.L/n,.92,2.2,1.75,.10,WALL,(*hexc(0xddd1bc),fl)) or ogive(R,(i+.5)*R.L/n,.66,2.2,1.5,.13,WALL,(*hexc(0x8f8572),fl*.5)) for i in range(n)]
+    for u,d,r_ in((2.27,17.,.95),(10.6,17.8,.95)): c=at(u,d); lathe(g,*c,[(r_*.78,z0),(r_*.78,TOP-.5)],ST,WALL,20,(fl,fl),base=z0); battle(g,*c,TOP+.25,r_*1.12,z0,fl*1.3,h=.85,n=8,drop=1.1,arches=8,rs=r_*.78)
+    # the bigger tower at the near end, square with canted corners, arches under a battlement
+    c=at(-5.9,8.6); lathe(g,*c,[(2.0,z0),(2.0,7.9),(2.45,9.6),(2.45,10.5)],ST,WALL,8,(fl,fl*1.2),base=z0,a0=math.radians(22.5-brg)); battle(g,*c,10.5,2.6,z0,fl*1.2,h=1.2,n=8,drop=2.4,arches=8,rs=2.1)
+    # behind: the walk itself, its cream walls lit warm, a bench, planting
+    block(g,bx(-8,16,D1+.8,22.4),3.2,3.9,0xb9ad98,flood=.6,base=z0); block(g,bx(-8,16,22.4,22.9),3.2,5.6,WARM,flood=.95,base=z0); n=16; [block(g,bx(-8+i*1.5+.3,-8+i*1.5+1.15,22.35,22.95),5.6,5.95,WARM,flood=.7,base=z0) for i in range(n)]; block(g,bx(-1.,2.2,21.4,22.4),3.9,9.1,WARM,flood=1.,base=z0); block(g,bx(7.,9.6,21.4,22.4),3.9,9.1,WARM,flood=1.,base=z0)
+    b=at(-2.4,20.); rod(g,[(*at(-3.1+i*.0,20.+i*.12),4.35) for i in range(5)],[(*at(-1.5,20.+i*.12),4.35) for i in range(5)],.05,0x1c1c1c,METAL); rod(g,[(*at(-3.1,20.6),4.4+i*.11) for i in range(5)],[(*at(-1.5,20.6),4.4+i*.11) for i in range(5)],.05,0x1c1c1c,METAL)
+walkwall()

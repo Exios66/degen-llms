@@ -17,6 +17,7 @@ def feats(f,want):
     return out
 GARDEN=unary_union([g_.buffer(0) for c,_,g_ in feats('landuse',('garden',))]); TURF=unary_union([g_.buffer(0) for c,_,g_ in feats('landuse',('grass',))])
 LOTS=[g_.buffer(0) for c,k,g_ in feats('infra',('parking',)) if k.get('parking')=='surface' or not(k.get('parking') or k.get('building'))]; MAPWATER=[g_.buffer(0) for c,_,g_ in feats('water',('swimming_pool','water')) if g_.geom_type=='Polygon' and g_.area>40]
+DRY=[q_ for q_ in MAPWATER if q_.distance(Point(48,922))<14]; MAPWATER=[q_ for q_ in MAPWATER if not any(q_ is d_ for d_ in DRY)]
 WID={'primary':12.,'secondary':6.4,'tertiary':6.,'service':3.6,'residential':5.,'unclassified':5.,'trunk':8.,'motorway':12.}
 PX=lambda c:np.round((np.asarray(c)-[GBOX[0],GBOX[2]])/NR*16).astype(np.int32)
 road=np.zeros((hg,wg),np.uint8)
@@ -28,8 +29,11 @@ site=(bx_>172)&(bx_<520)&(by_>655)&(by_<975)&(np.hypot(bx_-408,by_-862)<185); as
 LOTM=np.zeros((hg,wg),np.uint8); [cv2.fillPoly(LOTM,[PX(q_.exterior.coords)],1,cv2.LINE_8,4) for q_ in LOTS]; asph[(LOTM>0)&(bm==0)&(hc<6)&~WALK]=1      # car parks are paved from edge to edge
 # the beach: the laser gets nothing back from water, so the pools draw themselves
 SHORE=max((g_ for g_ in MAPWATER if g_.distance(Point(-140,-170))<5),key=lambda g_:g_.area) if MAPWATER else Polygon([(-164,-137),(-155,-138),(-140,-143),(-122,-153),(-107,-167),(-98,-178),(-94,-190),(-94,-200),(-102,-203),(-108,-200),(-118,-190),(-128,-188),(-140,-190),(-150,-197),(-158,-205),(-166,-212),(-172,-215),(-190,-199),(-180,-190),(-172,-178),(-167,-163),(-164,-150)]); BEACH=Polygon([(-206,-62),(-20,-60),(-24,-150),(-42,-205),(-60,-236),(-215,-232)])
+def raster_(p):
+    m=np.zeros((hg,wg),np.uint8); [cv2.fillPoly(m,[PX(q.exterior.coords)],1,cv2.LINE_8,4) for q in shapely.get_parts(p).tolist()]; return m
 def fillp(p): m=np.zeros((hg,wg),np.uint8); cv2.fillPoly(m,[PX(p.exterior.coords)],1,cv2.LINE_8,4); return m>0
 beach=fillp(BEACH); asph[beach]=0; wav=fillp(SHORE.buffer(-1)); water=(beach&(((med<27)&(rough<15)&(hc<1.2)&(bm==0))|wav)).astype(np.uint8); water=cv2.morphologyEx(cv2.morphologyEx(water,cv2.MORPH_OPEN,el_(5)),cv2.MORPH_CLOSE,el_(9)); sand=fillp(SHORE.buffer(17))&(bx_+by_*.0>-168)&((by_-(-137)>-(bx_+164)*1.15-0)|(bx_>-100))&~(water>0)      # the ballpark's building site
+POOLSAND=SHORE.buffer(26).intersection(Polygon([(-163,-131),(-146,-116),(-120,-112),(-97,-122),(-78,-146),(-74,-172),(-78,-206),(-92,-206),(-90,-190),(-140,-141)])); sand=(raster_(POOLSAND)>0)&~(water>0)
 def vectors(mask,amin=700,hmin=70,blur=2.4,tol=.28):
     """Smooth outlines of a mask, in metres."""
     big=cv2.GaussianBlur(cv2.resize(mask*255,None,fx=2,fy=2,interpolation=cv2.INTER_LINEAR),(0,0),blur); cs,hi=cv2.findContours((big>127).astype(np.uint8),cv2.RETR_CCOMP,cv2.CHAIN_APPROX_NONE); polys=[]; w_=lambda c:(c[:,0,:]+.5)*NR/2+[GBOX[0],GBOX[2]]
@@ -63,7 +67,7 @@ soil&=~walk_
 plant=((hc>.35)&(hc<20)|(rough>15)|((lit_>38)&(lit_<92)&(rough>9)))&(bm==0)&(asph==0)&~soil&~beach&~WALK; plant=cv2.morphologyEx(cv2.morphologyEx(plant.astype(np.uint8),cv2.MORPH_CLOSE,el_(9)),cv2.MORPH_OPEN,el_(9))
 BED=unary_union([GARDEN,*[q for p in vectors(plant,320,500,3.,.5) for q in shapely.get_parts(regular(p,1.1,1.3)).tolist() if q.area>25]]); FOOT=unary_union([l.buffer(1.5) for c,nm,l in SEG if c in('footway','pedestrian','steps','cycleway')]); BUILT=unary_union([shapely.from_wkb(w_[0]) for w_ in CN['solids'] if w_[5]==0]).buffer(.4)
 BED=BED.difference(unary_union([ASPH.buffer(.17),TURF,FOOT,BUILT,*MAPWATER])); BED=unary_union([p.simplify(.08) for p in shapely.get_parts(BED).tolist() if p.area>9 and not p.buffer(-.9).is_empty]); TURF=TURF.difference(ASPH.buffer(.17))
-KM=np.zeros((hg,wg,4),np.float32); KM[...,1]=sm(soil,.7); KM[...,2]=np.clip(lit_/210,0,1); KM[...,3]=sm(sand,1.4)
+BED=unary_union([BED,*[d_.buffer(0) for d_ in DRY]]).difference(POOLSAND); KM=np.zeros((hg,wg,4),np.float32); KM[...,1]=sm(soil,.7); KM[...,2]=np.clip(lit_/210,0,1); KM[...,3]=sm(sand,1.4)
 gc_=np.clip(Ic,0,255).astype(np.float32); q_=cv2.medianBlur(gc_.astype(np.uint8),5).astype(np.float32); gc_=np.where((hc>.35)|(gc_>150),q_,gc_); KM[...,0]=np.clip(gc_/110,0,1)           # the scan's own picture of the asphalt: seams, patches, faded bays
 def cimg(nm,a): i=bpy.data.images.new(nm,a.shape[1],a.shape[0],float_buffer=True,alpha=True); i.colorspace_settings.name='Non-Color'; i.alpha_mode='CHANNEL_PACKED'; i.pixels.foreach_set(a.astype(np.float32).ravel()); i.pack(); return i
 KI=cimg('ground_kinds',KM); dist=cv2.distanceTransform((asph>0).astype(np.uint8),cv2.DIST_L2,5)*NR
@@ -74,11 +78,11 @@ def glowfloor(t,b,c,k=.5): g_,_=glowof(t); t.set(b.inputs['Emission Color'],t.mu
 def vor(t,P,s,out='Distance',f='F1'): n=t.new('ShaderNodeTexVoronoi',feature=f); t.set(n.inputs['Vector'],P) if isinstance(P,E) else t.l.new(P,n.inputs['Vector']); n.inputs['Scale'].default_value=s; return E(t,n.outputs[out])
 def asphaltmat():
     m,t,b=mat('n_asphalt'); P=t.new('ShaderNodeNewGeometry').outputs['Position']; own=kinds(t,P)[0]; agg=vor(t,P,42.); g1=t.noise(P,9.,4); wear=t.noise(P,.11,4); patch=t.noise(P,.9,3); wn=t.new('ShaderNodeTexNoise'); wn.inputs['Scale'].default_value=.9; wn.inputs['Detail'].default_value=5; t.l.new(P,wn.inputs['Vector']); wv=t.new('ShaderNodeVectorMath',operation='MULTIPLY_ADD'); t.l.new(wn.outputs[1],wv.inputs[0]); wv.inputs[1].default_value=(2.6,2.6,0); t.l.new(P,wv.inputs[2]); cr=vor(t,E(t,wv.outputs[0]),.17,'Distance','DISTANCE_TO_EDGE'); crack=t.m('LESS_THAN',cr,.0028)*t.m('GREATER_THAN',t.noise(P,.13,2),.5); stain=t.m('SMOOTH_MIN',t.noise(P,.55,2),.5)
-    c=t.mix(wear,(.028,.028,.030),(.074,.071,.068)); c=t.mul(c,(agg*.55+.72)*(patch*.4+.8)*(g1*.3+.85)*(own*1.5+.42)); c=t.mix(crack*.6,c,(.012,.012,.013)); t.set(b.inputs['Base Color'],c); t.set(b.inputs['Roughness'],.96-wear*.10); b.inputs['Specular IOR Level'].default_value=.28; bump(t,b,agg*.7+g1*.5-crack*1.2,.006); glowfloor(t,b,c,1.25); return m
+    c=t.mix(wear,(.058,.058,.059),(.128,.124,.118)); c=t.mul(c,(agg*.55+.72)*(patch*.4+.8)*(g1*.3+.85)*(own*1.5+.42)); c=t.mix(crack*.6,c,(.024,.024,.025)); t.set(b.inputs['Base Color'],c); t.set(b.inputs['Roughness'],.96-wear*.10); b.inputs['Specular IOR Level'].default_value=.28; bump(t,b,agg*.7+g1*.5-crack*1.2,.006); glowfloor(t,b,c,1.25); return m
 def pavemat():
     m,t,b=mat('n_pave'); P=t.new('ShaderNodeNewGeometry').outputs['Position']; _,so,br,x,y,sa=kinds(t,P); fx=((x/1.5).fract()-.5).abs(); fy=((y/1.5).fract()-.5).abs(); jt=t.m('GREATER_THAN',t.m('MAXIMUM',fx,fy),.494); slab=t.rand((x/1.5).floor(),(y/1.5).floor(),2); g1=t.noise(P,14.,4); sp=t.noise(P,.5,5); gum=t.m('LESS_THAN',vor(t,P,1.7),.035)
     conc=t.mul(t.mix(br,(.30,.275,.24),(.47,.44,.385)),(slab*.13+.90)*(sp*.45+.74)*(g1*.18+.91)*(1-jt*.45)*(1-gum*.35)); dirt=t.mul(t.mix(sp,(.27,.205,.145),(.43,.345,.255)),(g1*.4+.8)*(vor(t,P,7.)*.35+.82))
-    d=((so+t.noise(P,.4,4)*.5-.25-.35)*5).clamp(); c=t.mix(d,conc,dirt); c=t.mix((sa*4-1.5).clamp(),c,t.mul((.66,.54,.38),(g1*.25+.8)*(sp*.25+.85))); t.set(b.inputs['Base Color'],c); b.inputs['Roughness'].default_value=.88; bump(t,b,g1*.35-jt*(1-d)*.9,.012); glowfloor(t,b,c,1.0); return m
+    d=((so+t.noise(P,.4,4)*.5-.25-.35)*5).clamp(); c=t.mix(d,conc,dirt); c=t.mix((sa*4-1.5).clamp(),c,t.mul((.74,.665,.53),(g1*.2+.82)*(sp*.22+.86))); t.set(b.inputs['Base Color'],c); b.inputs['Roughness'].default_value=.88; sk=(sa*4-1.5).clamp(); feet=t.noise(P,2.3,2)*3.4+vor(t,P,2.6,'Distance','SMOOTH_F1')*2.6; bump(t,b,(g1*.35-jt*(1-d)*.9)*(1-sk)+feet*sk*2.2,.012); glowfloor(t,b,c,1.0); return m
 def bedmat():
     """Desert planting: raked gravel, buff to brown, leaves and darker soil under the shrubs."""
     m,t,b=mat('n_bed'); P=t.new('ShaderNodeNewGeometry').outputs['Position']; peb=vor(t,P,42.,'Color'); pk=vor(t,P,42.); s3=t.new('ShaderNodeSeparateColor'); t.set(s3.inputs[0],peb); peb=E(t,s3.outputs[0]); sp=t.noise(P,.35,5); c=t.mul(t.mix(peb,(.24,.175,.12),(.45,.355,.26)),(1-pk*.75)*(sp*.5+.72)); lit=t.m('GREATER_THAN',t.noise(P,3.1,4)+t.noise(P,.22,2)*.5,.93); c=t.mix(lit*.6,c,(.10,.085,.045)); t.set(b.inputs['Base Color'],c); b.inputs['Roughness'].default_value=.92; bump(t,b,(1-pk)*1.1,.006); glowfloor(t,b,c,1.0); return m
@@ -95,7 +99,7 @@ GM3=[asphaltmat(),pavemat(),linemat(),NMATS[WALL],NMATS[METAL],watermat(),bedmat
 def lay_(P,mat_,tint=0x808080,dz=0.): P=np.asarray(P,float); z=gnd(P[...,0],P[...,1])+dz; gg.add(np.stack([P[...,0],P[...,1],z],-1),mat_,tint,uv=np.zeros((*P.shape[:2],2)))
 KH=.15; xs_=np.arange(GBOX[0],GBOX[1]-.1,TS); ys_=np.arange(GBOX[2],GBOX[3]-.1,TS); cellpx=int(TS/NR); A8=cv2.resize(asph,(wg//cellpx*cellpx,hg//cellpx*cellpx),interpolation=cv2.INTER_NEAREST) if False else asph[:hg//cellpx*cellpx,:wg//cellpx*cellpx]; WATER=[q for p in MAPWATER for q in shapely.get_parts(p.difference(BUILT)).tolist() if q.geom_type=='Polygon' and q.area>30]; WATER=[q for q in WATER if q.within(sbox(GBOX[0],GBOX[2],GBOX[1],GBOX[3]))]; POOL=unary_union(WATER); bedr=raster(unary_union([BED,TURF,POOL])); pad=cv2.dilate(asph|bedr,el_(5))[:A8.shape[0],:A8.shape[1]]; ero=cv2.erode(asph,el_(5))[:A8.shape[0],:A8.shape[1]]; bl=lambda a,f:f(a.reshape(a.shape[0]//cellpx,cellpx,a.shape[1]//cellpx,cellpx),axis=(1,3)); allA=bl(ero,np.min)>0; noA=bl(pad,np.max)==0
 def tiles(m): j,i=np.where(m); x,y=GBOX[0]+i*TS,GBOX[2]+j*TS; return np.stack([np.stack([x,y],-1),np.stack([x+TS,y],-1),np.stack([x+TS,y+TS],-1),np.stack([x,y+TS],-1)],1)
-lay_(tiles(allA),0); lay_(tiles(noA),1,dz=KH); mix=~allA&~noA; T4=tiles(mix)[:,0]; bx4=shapely.box(T4[:,0],T4[:,1],T4[:,0]+TS,T4[:,1]+TS)
+pit_=(lambda j,i:(i>=PITB[0])&(i<PITB[2])&(j>=PITB[1])&(j<PITB[3]))(*np.meshgrid(ys_[:allA.shape[0]]+TS/2,xs_[:allA.shape[1]]+TS/2,indexing='ij')); allA&=~pit_; noA&=~pit_; mix=~allA&~noA&~pit_; lay_(tiles(allA),0); lay_(tiles(noA),1,dz=KH); T4=tiles(mix)[:,0]; bx4=shapely.box(T4[:,0],T4[:,1],T4[:,0]+TS,T4[:,1]+TS)
 parts_=[]   # the sheet cut in 56 m blocks first, so that each small cut stays cheap
 for X in np.arange(GBOX[0],GBOX[1],56.):
     for Y in np.arange(GBOX[2],GBOX[3],56.):
@@ -122,18 +126,7 @@ for q in WATER:          # still water is level: it stands at the height of its 
     rs=ringsof(q); c=np.concatenate([np.array(r) for r in rs]); lv=float(np.percentile(gnd(c[:,0],c[:,1]),80))+KH; T_=tris([np.array([q])]); gg.add(np.dstack([T_,np.full(T_.shape[:2],lv-.06)]),5,0x808080,uv=np.zeros((len(T_),3,2)))
     big=q.area>2500; level_strip(rs if not big else rs[1:],0,.5,lv+.06,lv+.06,0xd9cdb4); level_strip(rs if not big else rs[1:],0,0,lv-.5,lv+.06,0xc9d6d2); level_strip(rs if not big else rs[1:],.5,.5,lv+.06,lv-1.2,0xbfb39a)
 print('pools %.0f m2'%sum(q.area for q in WATER))
-# loungers in rows and thatched shades on the sand
-SH=SHORE.exterior; r_=np.random.default_rng(5)
-for off in(7.5,10.6,13.7):
-    l=SHORE.buffer(off).exterior
-    for s in np.arange(0,l.length,1.55):
-        p=l.interpolate(s); q=l.interpolate(s+.2); x,y=p.x,p.y
-        if not(-150<x and (y>-137-(x+164)*1.15+6 or x>-92)) or r_.random()<.16: continue
-        i,j=int((x-GBOX[0])/NR),int((y-GBOX[2])/NR)
-        if not sand[j,i] or bm[j,i]: continue
-        gl_=G('b_loungers_%d_%d'%(x//14,y//14))      # in small groups, so that shot.py leaves out those round the viewer's feet
-        f=math.atan2(q.y-y,q.x-x)-math.pi/2; at=lambda a,b:(x+a*math.cos(f)-b*math.sin(f),y+a*math.sin(f)+b*math.cos(f)); z=float(gnd(x,y))+KH; col=0x2f6fb0; B=lambda a0,a1:Polygon([at(a0,-.32),at(a1,-.32),at(a1,.32),at(a0,.32)]); block(gl_,B(-.55,.95),z+.26,z+.36,col); P=np.array([[(*at(-.55,-.32),z+.34),(*at(-.55,.32),z+.34),(*at(-1.05,.32),z+.86),(*at(-1.05,-.32),z+.86)]]); gl_.add(P,WALL,col)
-        if int(s/1.55)%5==0: turn(gl_,[(.05,0),(.05,2.3)],*at(-.7,.8),z,0x7a5a38,WALL,6); turn(gl_,[(1.55,2.05),(1.5,2.1),(.05,2.85)],*at(-.7,.8),z,0xb08c55,WALL,14); turn(gl_,[(.05,2.6),(1.5,2.06)],*at(-.7,.8),z,0x6b5434,WALL,14)
+exec(open('near_pool.py').read())
 # lane lines beside the mapped centre lines, only where there is asphalt to paint
 PAINTED=[]
 def paint(l,off,w,on,gap,col,m=1.,most=99.):

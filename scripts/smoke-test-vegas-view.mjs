@@ -28,7 +28,10 @@ check("each quality has its budget", () => {
   const most = { low: 9000, medium: 14000, high: 26000, ultra: 42000 }; let last = 0;
   for (const [quality, cap] of Object.entries(most)) { const v = cityView("foundation_room", { quality }); assert(v.triangles <= cap, `${quality}: ${v.triangles}`); assert(v.triangles > last); last = v.triangles; v.dispose(); }
 });
-check("the pool sees the two gold towers and the pyramid's tip, and no more of the Strip", () => { sees("mandalay_beach", "mandalay_tower", "w_tower", "luxor_pyramid"); not("mandalay_beach", "strat", "eiffel", "paris", "venetian"); });
+check("over the wave pool stand the convention centre and the stadium, the towers and the Strip are at your back", () => { sees("mandalay_beach", "mandalay_convention", "allegiant"); not("mandalay_beach", "mandalay_tower", "strat", "eiffel", "paris", "venetian"); });
+check("the deck behind the wave wall sees the two gold towers and the pyramid's tip, and no more of the Strip", () => {
+  const { seen } = cityView({ x: -145, y: -222, ground: 3, eye: 2, bearing: 15 }, { quality: "medium", lens: 0.42, dip: 8 }); for (const k of ["mandalay_tower", "w_tower", "luxor_pyramid"]) assert(seen.includes(k), k); for (const k of ["strat", "eiffel", "paris", "venetian"]) assert(!seen.includes(k), k);
+});
 check("the front doors look at the airport side, away from the Strip", () => {
   const { seen } = cityView("front_drive", { fov: 70 }); for (const k of ["mandalay_tower", "luxor_pyramid", "bellagio", "strat", "eiffel"]) assert(!seen.includes(k), k);
   assert(!views.front_drive.seen.includes("mandalay_tower"), "the hotel is behind you");

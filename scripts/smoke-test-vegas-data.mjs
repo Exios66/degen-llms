@@ -54,8 +54,10 @@ assert.ok(from("foundation_room", "strat").top > 1, "the Strat rises above the h
 
 // The wave pool, the front, the stadium side: three different skies
 const pool = from("mandalay_beach", "mandalay_tower");
-near(pool.bearing, 24.6, 2, "the gold tower from the beach"); assert.ok(pool.top > 24 && pool.right - pool.left > 30, "the gold tower does not loom over the beach");
-assert.ok(turn(from("mandalay_beach", "w_tower").bearing, 342) < 2); assert.ok(turn(from("mandalay_beach", "allegiant").bearing, 282) < 3);
+near(pool.bearing, 21.9, 2, "the gold tower from the beach"); assert.ok(pool.top > 24 && (pool.right - pool.left + 360) % 360 > 30, "the gold tower does not loom over the beach");
+assert.ok(turn(pool.bearing, PLACES.mandalay_beach.bearing) > 140, "a guest who looks over the water has the tower at his back, as in the photographs");
+const hall = from("mandalay_beach", "mandalay_convention"); assert.ok(hall.left < 225 && hall.right > 240 && hall.top > 3 && hall.top < 9, "the convention centre is not behind the wave wall");
+assert.ok(turn(from("mandalay_beach", "w_tower").bearing, 329.7) < 2); assert.ok(turn(from("mandalay_beach", "allegiant").bearing, 274) < 3);
 assert.ok(turn(PLACES.front_drive.bearing, 90) < 10, "the front doors look east");
 assert.ok(from("ultra_arena", "allegiant").top > 9 && turn(from("ultra_arena", "allegiant").bearing, PLACES.ultra_arena.bearing) < 15, "the stadium is not across from the arena");
 

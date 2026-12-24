@@ -297,12 +297,15 @@ function withCutaway(material, { wind = false, surf = false, cut = true, facade 
           if (vSurf.z > 1.5) {
             totalEmissiveRadiance += diffuseColor.rgb * uWindows + uSheen * 0.16 * (1.0 - min(uWindows, 1.0));
             diffuseColor.rgb = mix(vec3(0.055, 0.07, 0.1), diffuseColor.rgb * 0.1, min(uWindows, 1.0));
+          } else if (vSurf.z < 0.0) {
+            // Floodlit after dark (see PropBuilder.flood): warmer where the lamps only just reach.
+            totalEmissiveRadiance += diffuseColor.rgb * mix(vec3(1.0, 0.76, 0.5), vec3(1.0, 0.95, 0.86), min(-vSurf.z * 1.4, 1.0)) * -vSurf.z * uWindows;
           } else {
             totalEmissiveRadiance += diffuseColor.rgb * vSurf.z * uGlow;
             diffuseColor.rgb *= 1.0 - vSurf.z * min(uGlow, 1.0);
           }
           ${rim ? `float edge = 1.0 - max(dot(normal, normalize(vViewPosition)), 0.0);
-          totalEmissiveRadiance += uRim * edge * edge * edge * ${rim.toFixed(2)} * (0.45 + 0.55 * normal.y) * (1.0 - min(vSurf.z, 1.0));` : ""}`);
+          totalEmissiveRadiance += uRim * edge * edge * edge * ${rim.toFixed(2)} * (0.45 + 0.55 * normal.y) * (1.0 - clamp(vSurf.z, 0.0, 1.0));` : ""}`);
     }
   };
   // Three caches programs by onBeforeCompile source, which is the same text for
@@ -325,6 +328,8 @@ const FINISHES = {
   glow: [1, 0, 1],
   /** A lit room behind glass: `color` after dark, plain dark glass by day. */
   window: [0.2, 0, 2],
+  /** Two-sided and moved by the wind, so it keeps a material of its own. */
+  leaf: [0.75, 0, 0],
 };
 export function finishMaterial(name) {
   let mat = materialCache.get(name);
@@ -341,8 +346,8 @@ export function finishMaterial(name) {
     }));
   } else if (name === "leaf") {
     mat = withCutaway(new MeshStandardMaterial({
-      vertexColors: true, roughness: 0.75, metalness: 0, side: DoubleSide,
-    }), { wind: true });
+      vertexColors: true, side: DoubleSide,
+    }), { wind: true, surf: true });
   } else {
     throw new Error(`kit: unknown finish "${name}"`);
   }
@@ -495,6 +500,38 @@ export async function loadKitFonts() {
 
 // ─── Prop builder ──────────────────────────────────────────────────────────
 
+/**
+ * Things on this layer hang over the guests' heads: the polished floor reflects them, and a camera low enough to
+ * look up at them sees them. The walk's own camera is above the ceiling and looks down through it (see Stage.render).
+ */
+export const OVERHEAD = 2;
+
+/**
+ * A moulding: the `profile` [[out, y], …], listed from the foot up, carried along a `plan` [[x, z], …]. Walking east it
+ * faces south, so a plan that goes round a room clockwise from its south-west corner faces into the room. UVs run in tiles along the
+ * plan and 0 to 1 up the profile. Corners are mitred; `smooth` rounds them and the profile, `closed` joins the ends.
+ */
+export function moulding(plan, profile, { closed = false, smooth = false } = {}) {
+  const n = plan.length; const last = closed ? n : n - 1;
+  const step = (i) => { const a = plan[(i + n) % n]; const b = plan[(i + 1) % n]; const l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [-(b[1] - a[1]) / l, (b[0] - a[0]) / l, l]; };
+  const position = []; const uv = []; const index = []; let along = 0;
+  const up = [0]; for (let j = 1; j < profile.length; j += 1) up.push(up[j - 1] + Math.hypot(profile[j][0] - profile[j - 1][0], profile[j][1] - profile[j - 1][1]));
+  for (let i = 0; i <= last; i += 1) {
+    const before = step(closed ? i - 1 : Math.max(0, i - 1)); const after = step(closed ? i : Math.min(n - 2, i));
+    let x = before[0] + after[0]; let z = before[1] + after[1]; const l = Math.hypot(x, z) || 1; x /= l; z /= l;
+    const mitre = 1 / Math.max(0.35, x * after[0] + z * after[1]); const [px, pz] = plan[i % n];
+    profile.forEach(([out, y], j) => { position.push(px + x * out * mitre, y, pz + z * out * mitre); uv.push(along, up[j] / up[up.length - 1]); });
+    along += after[2];
+  }
+  const m = profile.length;
+  for (let i = 0; i < last; i += 1) for (let j = 0; j < m - 1; j += 1) { const a = i * m + j; index.push(a, a + m, a + m + 1, a, a + m + 1, a + 1); }
+  let geometry = new BufferGeometry();
+  geometry.setAttribute("position", new BufferAttribute(new Float32Array(position), 3)); geometry.setAttribute("uv", new BufferAttribute(new Float32Array(uv), 2)); geometry.setIndex(index);
+  if (!smooth) geometry = geometry.toNonIndexed();
+  geometry.computeVertexNormals();
+  return geometry;
+}
+
 const tmpColor = new Color();
 const tmpMatrix = new Matrix4();
 const tmpQuat = new Quaternion();
@@ -529,7 +566,13 @@ export class PropBuilder {
     this.moving = [];
     /** Darken toward the floor so props sit in the room. 0 turns it off. */
     this.grounding = 0.32;
+    /** Garden lamps after dark on whatever is added while it is set: `(x, y, z, nx, ny, nz)` gives how strongly, 0 to 1. */
+    this.flood = null;
     this.shadow = true;
+    /** Hangs under the ceiling: see OVERHEAD. */
+    this.overhead = false;
+    /** How far what is added shines by the light the floor throws back, 0 to 1: for a ceiling, which no lamp here reaches. */
+    this.bounce = 0;
     this.blob = null;
   }
 
@@ -591,7 +634,7 @@ export class PropBuilder {
     const facade = mat === "facade";
     if (facade) geo.computeVertexNormals();
     const finish = facade ? [opts.bay ?? 0.4, opts.storey ?? 0.36, FACADES[opts.style ?? "punched"] + (opts.lit ?? 0.45)] : FINISHES[mat];
-    if (!finish && mat !== "glass" && mat !== "leaf") throw new Error(`kit: ${this.name} uses unknown finish "${mat}"`);
+    if (!finish && mat !== "glass") throw new Error(`kit: ${this.name} uses unknown finish "${mat}"`);
     if (finish) {
       const surf = new Float32Array(count * 3);
       for (let i = 0; i < count; i += 1) surf.set(finish, i * 3);
@@ -602,8 +645,10 @@ export class PropBuilder {
     const flip = tmpMatrix.determinant() < 0;
     geo.applyMatrix4(tmpMatrix);
     if (flip) geo = flipWinding(geo);
-    if (this.grounding && finish && mat !== "glow") ground(geo, this.grounding);
-    const batch = finish && !facade ? "solid" : mat;
+    if (this.grounding && finish && mat !== "glow" && mat !== "leaf") ground(geo, this.grounding);
+    if (this.flood && finish && !facade && finish[2] === 0) flood(geo, this.flood);
+    if (this.bounce && finish && !facade && finish[2] === 0) for (let i = 0; i < count; i += 1) geo.attributes.surf.setZ(i, this.bounce);
+    const batch = finish && !facade && mat !== "leaf" ? "solid" : mat;
     if (!this._parts.has(batch)) this._parts.set(batch, []);
     this._parts.get(batch).push(geo);
     geometry.dispose?.();
@@ -682,6 +727,12 @@ export class PropBuilder {
     });
     geo.translate(0, 0, -depth / 2);
     return this.add(geo, opts);
+  }
+
+  /** A moulding along a plan (see `moulding`); give it a `material` to use its UVs. */
+  sweep(plan, profile, { closed, smooth, material = null, ...opts } = {}) {
+    const geometry = moulding(plan, profile, { closed, smooth });
+    return material ? this.own(geometry, material, opts) : this.add(geometry, opts);
   }
 
   /** Tube through a list of [x, y, z] points: cables, neon, rails. */
@@ -818,7 +869,7 @@ export class PropBuilder {
       buckets.push({ geometry, material: pictureMaterial(pic), cast: false, receive: pic.lit });
     }
     return {
-      name: this.name, buckets, lights: this.lights, halos: this.halos, moving: this.moving, blob: this.blob,
+      name: this.name, buckets, lights: this.lights, halos: this.halos, moving: this.moving, blob: this.blob, overhead: this.overhead,
     };
   }
 }
@@ -887,6 +938,12 @@ function flipWinding(geo) {
   return geo;
 }
 
+/** Garden lamps after dark: how strongly each point is lit, kept where the glow of a lamp would be, below nought. */
+function flood(geometry, strength) {
+  const pos = geometry.attributes.position; const nor = geometry.attributes.normal; const { surf } = geometry.attributes;
+  for (let i = 0; i < pos.count; i += 1) surf.setZ(i, -Math.min(1.5, Math.max(0, strength(pos.getX(i), pos.getY(i), pos.getZ(i), nor.getX(i), nor.getY(i), nor.getZ(i)))));
+}
+
 /** Bake a soft darkening near the floor into the vertex colours. */
 function ground(geometry, amount) {
   const pos = geometry.attributes.position;
@@ -950,7 +1007,8 @@ export function instanceProp(prop, places) {
       });
       mesh.computeBoundingSphere();
     }
-    mesh.castShadow = bucket.cast;
+    if (prop.overhead) mesh.layers.set(OVERHEAD);
+    mesh.castShadow = bucket.cast && !prop.overhead;
     mesh.receiveShadow = bucket.receive;
     mesh.matrixAutoUpdate = false;
     mesh.updateMatrix();

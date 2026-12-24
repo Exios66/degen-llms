@@ -8,7 +8,7 @@ NEARONLY=os.environ.get('NEARONLY'); OUTB=os.environ.get('CITY','city.blend')   
 t0=time.time(); D=json.load(open('data.json')); BY={b['key']:b for b in D['B']}; SKIN=json.load(open('skins.json')); A={}
 bpy.ops.wm.read_factory_settings(use_empty=True); sc=bpy.context.scene; NIGHT=1; rnd=random.Random(4)
 src=open('scene.py').read(); exec(src[src.index('STUCCO='):src.index('# ---- one mesh')])
-CN=pickle.load(open('near.pkl','rb')); CF=pickle.load(open('far.pkl','rb')); [CN.setdefault(k+'_scan',CN[k]) for k in('trees','cars')]      # near_street.py tidies trees and cars; the scan's own stay beside them
+CN=pickle.load(open('near.pkl','rb')); CF=pickle.load(open('far.pkl','rb')); [CN.setdefault(k+'_scan',CN[k]) for k in('trees','cars')]; CN['trees_scan']=CN.setdefault('trees_raw',CN['trees_scan'])      # near_street.py tidies trees and cars; the scan's own stay beside them
 def night(t): n=t.new('ShaderNodeValue',label='NIGHT'); n.outputs[0].default_value=1; return E(t,n.outputs[0])
 pro=src[src.index('V=[];F=[]'):src.index('SKIP=set')]; pro=pro.replace("st.get('floor0',0)","st.get('flood',0)"); matd=src[src.index('def mat(name)'):src.index("m,t,b=mat('facade')")]; fac=src[src.index("m,t,b=mat('facade')"):src.index("m,t,b=mat('roof')")]
 exec(matd); SKIP={'luxor_pyramid','luxor_sphinx','luxor_obelisk','allegiant','ballpark','sphere','eiffel','high_roller','strat','guitar'}

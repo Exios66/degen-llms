@@ -8,7 +8,7 @@ def loft(g,S,tint,mat=WALL,flood=0,k=(.5,.5,0,0),base=0,cap_=True,stripes=None):
         for s in(S[0],S[-1]): c=s.mean(0); g.add(np.stack([s[:-1],s[1:],np.broadcast_to(c,s[1:].shape)],1),mat,(*hexc(tint),flood),k)
 HAS|={'sphinx','obelisk','arena','ballpark','tram'}
 def sphinx(yc=441.):
-    g=G('b_sphinx'); T_=0xceb084; F=.5; z0=1.4; th=np.linspace(0,math.pi,29)
+    g=G('b_sphinx'); T_=0xcdbd9a; F=.5; z0=1.4; th=np.linspace(0,math.pi,29)
     def arc(x,w,zt,zb=z0,e=2.6,dy=0): c,s=np.cos(th),np.sin(th); return np.stack([np.full(29,x),yc+dy+w*np.sign(c)*np.abs(c)**(2/e),zb+(zt-zb)*np.abs(s)**(2/e)],-1)
     body=[(-18.6,9.5,7),(-16.6,11.2,14.6),(-14,12.2,16.6),(-10,12.7,18.0),(-5,12.9,19.3),(-1.4,12.7,20.4),(.6,11.4,19.5),(6,10.8,20.3),(12,10.9,21.6),(18,11.4,22.7),(23,11.5,23.2),(26.4,10.3,22.4),(28.6,8.8,19.8),(30.4,7.6,16.0),(31.6,6.8,12.0),(32.4,6.4,7.8)]; loft(g,[arc(x,w,zt) for x,w,zt in body],T_,flood=F,base=z0,k=(.5,.5,1.25,0))
     for s in(-1,1):
@@ -16,19 +16,19 @@ def sphinx(yc=441.):
         for t in(-1.5,-.5,.5,1.5): ball(g,59.2,yc+s*8.4+t*2.05,z0+2.6,2.2,1.0,2.4,T_,WALL,12,8,F)        # toes
         loft(g,[arc(x,w,zt,dy=s*10.4,e=2.4) for x,w,zt in((-17,2.4,8),(-13,3.9,12.8),(-7,4.6,14.4),(-1,4.4,13.8),(5,3.6,10.4),(10,2.6,6.8),(14,1.8,4.4))],T_,flood=F,base=z0,k=(.5,.5,1.25,0))
     # chest, headcloth, face
-    hx=26.6; el=lambda z,wy,xf,xb,e=2.3:np.stack([hx+np.where(np.cos(ph)>0,xf,xb)*np.sign(np.cos(ph))*np.abs(np.cos(ph))**(2/e),yc+wy*np.sign(np.sin(ph))*np.abs(np.sin(ph))**(2/e),np.full(41,z)],-1); ph=np.linspace(0,2*math.pi,41); GL=0xd9a22e; BU=0x26549c
+    hx=26.6; el=lambda z,wy,xf,xb,e=2.3:np.stack([hx+np.where(np.cos(ph)>0,xf,xb)*np.sign(np.cos(ph))*np.abs(np.cos(ph))**(2/e),yc+wy*np.sign(np.sin(ph))*np.abs(np.sin(ph))**(2/e),np.full(41,z)],-1); ph=np.linspace(0,2*math.pi,41); GL=T_; BU=0xbcab88
     zs=np.linspace(18.2,34.4,28); wy=np.interp(zs,[18.2,22,25,28,31,33.4,34.4],[6.4,8.6,9.7,8.3,6.6,5.0,2.6]); xb=np.interp(zs,[18.2,22,25,28,31,33.4,34.4],[5,8,9.6,8.4,6.9,5.4,2.8]); xf=np.interp(zs,[18.2,22,25,28,31,33.4,34.4],[2.4,1.6,1.5,2.0,3.4,4.0,2.2])
-    loft(g,[el(z,a,b,c) for z,a,b,c in zip(zs,wy,xf,xb)],GL,METAL,F,(.45,.35,0,0),stripes=[GL,BU])
+    loft(g,[el(z,a,b,c) for z,a,b,c in zip(zs,wy,xf,xb)],T_,WALL,F,(.5,.5,1.25,0))
     X=hx+3.0; ball(g,X-.9,yc,28.3,3.9,3.55,4.7,T_,WALL,28,18,F); ball(g,X+.3,yc,25.4,2.6,2.4,2.0,T_,WALL,20,10,F)                    # skull, jaw
     turn(g,[(3.0,17.5),(2.7,20),(2.5,24)],X-1.6,yc,0,T_,WALL,20,F,base=z0)
     loft(g,[np.array([(X+2.75+a,yc+s*w,z) for a,s,w in((0,-1,.35+(30-z)*.07),(.45+(30-z)*.13,-1,.3+(30-z)*.05),(.62+(30-z)*.16,0,0),(.45+(30-z)*.13,1,.3+(30-z)*.05),(0,1,.35+(30-z)*.07))]) for z in(30.1,29.2,28.2,27.55,27.2)],T_,flood=F,base=z0,k=(.5,.5,1.25,0))   # nose
     for s in(-1,1):
-        ball(g,X+2.35,yc+s*1.45,29.35,.62,.86,.40,0xf4efe2,WALL,14,8,F); ball(g,X+2.86,yc+s*1.42,29.35,.22,.34,.36,0x1c1612,WALL,10,6,0); ball(g,X+2.36,yc+s*1.5,29.98,.72,1.25,.17,0x2a3f78,WALL,12,6,F); ball(g,X+2.2,yc+s*2.35,29.28,.5,.7,.12,0x2a3f78,WALL,10,5,F); ball(g,X-.7,yc+s*3.75,28.6,.55,.32,1.05,T_,WALL,10,8,F); ball(g,X+2.0,yc+s*1.9,27.2,1.0,1.1,.9,T_,WALL,12,8,F)
-        loft(g,[np.array([(hx+c0+dx,yc+s*(cy_+dy),z) for dx,dy in((-.8,-1.5),(.9,-1.5),(1.15,0),(.9,1.5),(-.8,1.5),(-.8,-1.5))]) for z,c0,cy_ in[(25.6-i*.62,1.6+i*.16,6.3-i*.10) for i in range(15)]],GL,METAL,F,(.45,.35,0,0),stripes=[BU,GL])   # lappets
-    ball(g,X+2.55,yc,26.35,.42,1.15,.22,0xb8845a,WALL,14,6,F); ball(g,X+2.45,yc,25.9,.45,1.0,.24,0xb8845a,WALL,14,6,F); turn(g,[(.62,21.4),(.95,23.6),(1.0,24.7),(.5,25.0)],X+1.5,yc,0,BU,METAL,10,F,(.45,.3,0,0),z0); turn(g,[(3.95,31.2),(4.1,32.2),(3.9,32.4)],X-1.0,yc,0,GL,METAL,28,F,(.35,.6,0,0),z0); ball(g,X+3.1,yc,33.0,.35,.4,1.3,GL,METAL,8,8,F,(.3,.8,0,0))
+        ball(g,X+2.35,yc+s*1.45,29.35,.62,.86,.40,0xd8cbab,WALL,14,8,F); ball(g,X+2.86,yc+s*1.42,29.35,.22,.34,.36,0x5d5342,WALL,10,6,0); ball(g,X+2.36,yc+s*1.5,29.98,.72,1.25,.17,0x6f6450,WALL,12,6,F); ball(g,X+2.2,yc+s*2.35,29.28,.5,.7,.12,0x6f6450,WALL,10,5,F); ball(g,X-.7,yc+s*3.75,28.6,.55,.32,1.05,T_,WALL,10,8,F); ball(g,X+2.0,yc+s*1.9,27.2,1.0,1.1,.9,T_,WALL,12,8,F)
+        loft(g,[np.array([(hx+c0+dx,yc+s*(cy_+dy),z) for dx,dy in((-.8,-1.5),(.9,-1.5),(1.15,0),(.9,1.5),(-.8,1.5),(-.8,-1.5))]) for z,c0,cy_ in[(25.6-i*.62,1.6+i*.16,6.3-i*.10) for i in range(15)]],T_,WALL,F,(.5,.5,0,0),stripes=[BU,GL])   # lappets
+    ball(g,X+2.55,yc,26.35,.42,1.15,.22,0xb7a582,WALL,14,6,F); ball(g,X+2.45,yc,25.9,.45,1.0,.24,0xb7a582,WALL,14,6,F); turn(g,[(.62,21.4),(.95,23.6),(1.0,24.7),(.5,25.0)],X+1.5,yc,0,BU,WALL,10,F,(.5,.5,0,0),z0); turn(g,[(3.95,31.2),(4.1,32.2),(3.9,32.4)],X-1.0,yc,0,BU,WALL,28,F,(.5,.5,0,0),z0); ball(g,X+3.1,yc,33.0,.35,.4,1.3,BU,WALL,8,8,F,(.5,.5,0,0))
     # the doors between the paws, and the hall that joins sphinx to pyramid
-    for a,b in edges(sbox(27.5,yc-3.9,36,yc+3.9)): r=Run(g,a,b,z0-1,z0-1); r.front(0,r.L,6.6,8.4,0,WALL,(*hexc(0xcaa25f),.6)); (glaze(r,A_(4)*r.L/4+.1,(A_(4)+1)*r.L/4-.1,.1,6.6,-.1,dict(glass=0x3a3028,metal=.1,lit=1.,blind=0),npane=2) if a[0]>30 and b[0]>30 else r.front(0,r.L,0,6.6,0,WALL,hexc(T_)))
-    cap(g,sbox(27.5,yc-3.9,36,yc+3.9),z0+7.4,WALL,0xcaa25f)
+    for a,b in edges(sbox(27.5,yc-3.9,36,yc+3.9)): r=Run(g,a,b,z0-1,z0-1); r.front(0,r.L,6.6,8.4,0,WALL,(*hexc(0xcdbd9a),.6)); (glaze(r,A_(4)*r.L/4+.1,(A_(4)+1)*r.L/4-.1,.1,6.6,-.1,dict(glass=0x3a3028,metal=.1,lit=1.,blind=0),npane=2) if a[0]>30 and b[0]>30 else r.front(0,r.L,0,6.6,0,WALL,hexc(T_)))
+    cap(g,sbox(27.5,yc-3.9,36,yc+3.9),z0+7.4,WALL,0xcdbd9a)
     for a,b in edges(sbox(-36,yc-12.5,-16,yc+12.5)): punched(Run(g,a,b,z0-1,z0-1),0,1,dict(wall=T_,glass=0x2a2620,bay=5,storey=9.5,fw=.4,fh=.7,sill=.05,deep=.6,metal=.3,lit=.9,npane=2,ledge=0,flood=.3))
     finish_roof(g,sbox(-36,yc-12.5,-16,yc+12.5),z0+8.5,1.1,T_,z0,.3)
 zone(sbox(-40,424,62,458),-10); zone(sbox(-214,344,-23,535),-20); sphinx()
@@ -37,10 +37,10 @@ GLYPH={'ankh':[((0,0),(0,.95)),((-.42,.85),(.42,.85)),((0,.95),(-.27,1.3)),((-.2
  'sun':[((-.4,.7),(-.28,.98)),((-.28,.98),(0,1.1)),((0,1.1),(.28,.98)),((.28,.98),(.4,.7)),((.4,.7),(.28,.42)),((.28,.42),(0,.3)),((0,.3),(-.28,.42)),((-.28,.42),(-.4,.7))],'snake':[((-.6,.2),(-.2,.45)),((-.2,.45),(.1,.2)),((.1,.2),(.45,.45)),((.45,.45),(.45,1.)),((.45,1.),(.7,1.1))],'house':[((-.5,0),(-.5,.8)),((-.5,.8),(.5,.8)),((.5,.8),(.5,0))],'feather':[((0,0),(0,1.5)),((0,1.5),(.35,1.6)),((.35,1.6),(.3,.7)),((.3,.7),(0,.5))]}
 def glyph(g,c,t,r_,s):
     """One carved sign, as strokes cut darker into the stone."""
-    q=np.array(list(GLYPH.values())[int(r_.integers(len(GLYPH)))])*s*[r_.choice([-1,1]),1.]; P=np.concatenate([c[:2]+q[...,:1]*t,c[2]+q[...,1:]],-1); rod(g,P[:,0],P[:,1],.085,0x5b4226,WALL,(.5,.5,0,0))
+    q=np.array(list(GLYPH.values())[int(r_.integers(len(GLYPH)))])*s*[r_.choice([-1,1]),1.]; P=np.concatenate([c[:2]+q[...,:1]*t,c[2]+q[...,1:]],-1); rod(g,P[:,0],P[:,1],.085,0xa89b7e,WALL,(.5,.5,0,0))
 def obelisk(x=107.8,y=441.3):
-    g=G('b_obelisk'); z=float(gnd(x,y)); T_=0xcfae74; H=55.2; h0=8.; a,b=2.55,1.55; W=lambda q:a+(b-a)*q; zone(sbox(x-6,y-6,x+6,y+6),-10)
-    block(g,sbox(x-5,y-5,x+5,y+5),z-1,z+1.6,0xb89662,base=z); block(g,sbox(x-3.9,y-3.9,x+3.9,y+3.9),z+1.6,z+h0,T_,flood=.5,base=z,k=(.5,.5,1.6,0)); block(g,sbox(x-4.3,y-4.3,x+4.3,y+4.3),z+h0-.7,z+h0,0xe0c48c,flood=.5,base=z)
+    g=G('b_obelisk'); z=float(gnd(x,y)); T_=0xcfc2a2; H=55.2; h0=8.; a,b=2.55,1.55; W=lambda q:a+(b-a)*q; zone(sbox(x-6,y-6,x+6,y+6),-10)
+    block(g,sbox(x-5,y-5,x+5,y+5),z-1,z+1.6,0xb5a98c,base=z); block(g,sbox(x-3.9,y-3.9,x+3.9,y+3.9),z+1.6,z+h0,T_,flood=.5,base=z,k=(.5,.5,1.6,0)); block(g,sbox(x-4.3,y-4.3,x+4.3,y+4.3),z+h0-.7,z+h0,0xd9cdaf,flood=.5,base=z)
     turn(g,[(W(0)*1.414,h0),(W(1)*1.414,H-4.2),(.05,H)],x,y,z,T_,WALL,4,.6,base=z+h0-6,a0=math.pi/4,a1=2.25*math.pi); r_=np.random.default_rng(2)
     for s in range(4):
         n=np.array([math.cos(s*math.pi/2),math.sin(s*math.pi/2)]); t=np.array([-n[1],n[0]])
@@ -49,7 +49,7 @@ def obelisk(x=107.8,y=441.3):
             for u in(-.62,.62) if (s%2) else (-.72,.72): glyph(g,np.array([*(np.array([x,y])+n*(R+.05)+t*u*R),z+zz]),t,r_,.44)
         for i,ch in enumerate('LUXOR'):
             if s%2: continue
-            zz=H-13-i*4.3; q=(zz-h0)/(H-4.2-h0); c=np.array([x,y])+n*(W(q)+.12); sign(ch,c-t*1.1,c+t*1.1,z+zz,2.9,0xe8c25a,0xffd35c,2.4,'serif',2.1,.1,.16)
+            zz=H-13-i*4.3; q=(zz-h0)/(H-4.2-h0); c=np.array([x,y])+n*(W(q)+.12); sign(ch,c-t*1.1,c+t*1.1,z+zz,2.9,0x4a4234,0xffd35c,2.4,'serif',2.1,.1,.16)
 obelisk()
 # -- the tram: twin guideways on portal columns, traced from the map, levels from the scan
 TP=np.load('near-model/hi/p_tram.npy')[:,:3]; TK=cKDTree(TP[:,:2])
@@ -66,7 +66,11 @@ def follow(q,z,off,lo,hi,w,tint,mat=WALL,k=(.5,.5,0,0),flood=0):
     d=np.gradient(q,axis=0); d/=np.linalg.norm(d,axis=1,keepdims=True); n=np.c_[d[:,1],-d[:,0]]; a=q+n*(off-w/2); b=q+n*(off+w/2); f=lambda p,h:np.c_[p,z+h]
     for P0,P1,h0,h1 in((a,b,hi,hi),(b,b,lo,hi),(a,a,hi,lo),(a,b,lo,lo)): A,B=f(P0,h0),f(P1,h1); g.add(np.stack([A[:-1],A[1:],B[1:],B[:-1]],1),mat,(*hexc(tint),flood),k,uv=np.zeros((len(A)-1,4,2))+8)
 for j,p in enumerate(RAIL):
-    q,z=railpath(p); z=z-.5; follow(q,z,0,-1.35,-.55,1.5,0xbdb5a6); [follow(q,z,o,-.55,-.1,.35,0x8f9498,METAL,(.4,.6,0,0)) for o in(-1.0,1.0)]; [follow(q,z,o,.1,.9,.06,0xd8d4ca,METAL,(.5,.3,0,0)) for o in(-1.75,1.75)]
+    q,z=railpath(p); z=z-.5; GR=0x9aa19c; q2=np.stack([np.interp(np.arange(0,len(q)-1+.01,.25),np.arange(len(q)),q[:,c]) for c in(0,1)],-1); z2=np.interp(np.arange(0,len(q)-1+.01,.25),np.arange(len(q)),z); d2=np.gradient(q2,axis=0); d2/=np.linalg.norm(d2,axis=1,keepdims=True); n2=np.c_[d2[:,1],-d2[:,0]]; pt_=lambda o,h:np.c_[q2+n2*o,z2+h]      # two pale lattice girders with nothing between them but cross ties
+    for o in(-1.15,1.15):
+        for h,w_ in((-.12,.26),(-1.25,.22)): P=pt_(o,h); rod(g,P[:-1],P[1:],w_,GR,METAL,(.5,.25,0,0))
+        A,B=pt_(o,-.12),pt_(o,-1.25); rod(g,A[::2],B[::2],.10,GR,METAL,(.5,.25,0,0)); rod(g,A[:-1:2],B[1::2],.10,GR,METAL,(.5,.25,0,0)); rod(g,B[1:-1:2],A[2::2],.10,GR,METAL,(.5,.25,0,0))
+    rod(g,pt_(-1.15,-1.25)[::2],pt_(1.15,-1.25)[::2],.12,GR,METAL,(.5,.25,0,0)); A,B=pt_(-1.15,-1.25),pt_(1.15,-1.25); rod(g,A[:-2:2],B[2::2],.08,GR,METAL,(.5,.25,0,0)); follow(q,z,1.75,-.35,-.28,.8,0xb7bab4,METAL,(.6,.3,0,0)); follow(q,z,1.75+.42,-.3,.75,.04,0xb7bab4,METAL,(.6,.3,0,0))
     d=np.gradient(q,axis=0); d/=np.linalg.norm(d,axis=1,keepdims=True)
     for e,s in((0,1),(-1,-1)): n=np.array([d[e][1],-d[e][0]])*.75*s; g.add(np.array([[(*(q[e]+n),z[e]-1.35),(*(q[e]-n),z[e]-1.35),(*(q[e]-n),z[e]-.55),(*(q[e]+n),z[e]-.55)]]),WALL,0xbdb5a6)
     for i in range(2,len(q),5):

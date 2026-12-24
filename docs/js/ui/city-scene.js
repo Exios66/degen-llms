@@ -1,6 +1,6 @@
 /**
  * Las Vegas out of doors on the casino's pages: which way each picture looks, its still for each of the resort's hours, and the live view that
- * takes the still's place where the browser can draw it. The town itself is gfx/vegas/view.js; the stills are taken by scripts/capture-city-stills.cjs.
+ * takes the still's place where the browser can draw it. The town itself is gfx/skyline.js; the stills are taken by scripts/capture-city-stills.cjs.
  */
 import { webglAvailable } from "../gfx/webgl.js";
 import { graphicsSetting } from "../gfx/look.js";
@@ -64,7 +64,7 @@ function tooSlow() {
 export function liveCity(node, id) {
   let live = null; let wanted = id; let over = false;
   if (webglAvailable() && !tooSlow()) {
-    // After the page itself has been drawn: the first town takes a moment to build.
+    // After the page itself has been drawn: the first town takes a moment to arrive.
     setTimeout(async () => {
       try {
         const { CityLive } = await import("../gfx/vegas/live.js");
@@ -105,11 +105,11 @@ export function stopView(id, session) {
   };
 }
 
-/** A sight without a still, drawn once: live views replace it where they can. Without 3D it comes in flat colours. */
+/** A sight without a still, drawn once: live views replace it where they can. Without 3D the processor adds the same pictures up. */
 export async function cityDrawing(id, clock) {
-  const { cityPicture } = await import("../gfx/vegas/view.js");
+  const { cityPicture } = await import("../gfx/skyline-frames.js");
   const [place, options] = framing(id);
-  const canvas = cityPicture(place, { ...options, clock, quality: "medium" });
+  const canvas = await cityPicture(place, { ...options, clock });
   canvas.className = "city-still";
   return canvas;
 }

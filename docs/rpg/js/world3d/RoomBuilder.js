@@ -11,7 +11,7 @@ import {
   Scene, ShaderMaterial, SphereGeometry, Vector3,
 } from "../../../vendor/three.bundle.js";
 import {
-  PAL, SHARED, SKY, SKY_GLSL, canvasTexture, finishMaterial, getProp, hasProp, haloCloud, instanceProp, signMesh,
+  OVERHEAD, PAL, SHARED, SKY, SKY_GLSL, canvasTexture, finishMaterial, getProp, hasProp, haloCloud, instanceProp, signMesh,
 } from "../../../js/gfx/kit.js";
 import {
   TILE_FLOORS, floorMaterial, floorPeriod, floorShines, upperMaterial, wallCap, wallMaterial, washMaterial, waterMaterial,
@@ -131,8 +131,12 @@ export class Room {
     this.light = new RoomLight(this.theme).at(this.clock);
     this.sunDir = new Vector3(...this.light.key.dir).normalize();
     this.scene = new Scene();
+    // Height under which a camera sees what hangs overhead.
+    this.scene.userData.ceiling = this.theme.ceiling ?? 0;
     this.lights = [];
     this.halos = [];
+    /** Those of lamps on the ceiling, which the walk looks down through. */
+    this.overhead = [];
     this.tickers = [];
     this.pool = [];
     this._floors();
@@ -147,6 +151,8 @@ export class Room {
     this.surf?.lamps?.(this.lights);
     const cloud = haloCloud(this.halos);
     if (cloud) { cloud.userData.owned = true; this.scene.add(cloud); }
+    const high = haloCloud(this.overhead);
+    if (high) { high.userData.owned = true; high.layers.set(OVERHEAD); this.scene.add(high); }
     this._air();
     // Where shadows are rationed, a glass on a table does not get one.
     if (this.tier.every) this.scene.traverse((o) => { if (o.castShadow && !o.isInstancedMesh && o.geometry?.boundingSphere?.radius < SMALL) o.castShadow = false; });
@@ -475,7 +481,7 @@ export class Room {
       if (side === "n" || side === "w" || side === "e") {
         const rot = { n: 0, w: Math.PI / 2, e: -Math.PI / 2 }[side];
         const at = { n: [cx, door.y], w: [door.x, cz], e: [door.x + 1, cz] }[side];
-        if (h >= 2) this._place(getProp("doorway", { c: color, gate: Boolean(door.venueGate) }), [{ x: at[0], z: at[1], ry: rot }]);
+        if (h >= 2) this._place(getProp(typeof this.theme.doorFrames === "string" ? this.theme.doorFrames : "doorway", { c: color, gate: Boolean(door.venueGate) }), [{ x: at[0], z: at[1], ry: rot }]);
       }
     }
   }
@@ -513,7 +519,7 @@ export class Room {
     const built = instanceProp(prop, places);
     this.scene.add(built.group);
     this.lights.push(...built.lights);
-    this.halos.push(...built.halos);
+    (prop.overhead ? this.overhead : this.halos).push(...built.halos);
     this.tickers.push(...built.tickers);
     return built;
   }
@@ -675,6 +681,7 @@ export class Room {
     const { view } = theme;
     if (view) { paint4(SHARED.uOutside.value, light.outside, 1); paint4(SHARED.uShaft.value, light.shaft); }
     else { SHARED.uOutside.value.set(0, 0, 0, 0); SHARED.uShaft.value.set(1, 1, 1, 1); }
+    this.city?.show(hour);
     if (!this.skied) return;
     this._sky ??= { lamps: false, lens: this.city?.frame.lens ?? 1 };
     applyHour(hour, this.bearing, this._sky);
@@ -740,6 +747,7 @@ export class Room {
     for (const cloud of this.air) cloud.userData.follow.copy(focus);
     this.sea?.update(t, Boolean(SHARED.uCalm.value));
     this.surf?.light(this);
+    this.city?.tick(t);
     this._aim(focus);
     for (const tick of this.tickers) tick(t, dt);
     this._assignLights(focus, dt);

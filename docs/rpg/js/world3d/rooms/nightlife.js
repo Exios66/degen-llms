@@ -75,66 +75,66 @@ const betty_bar = {
   ],
 };
 
-/** Two sofas across a line of fire. */
+/** Two sofas facing each other over candles. */
 const FIRESIDE = (x) => [
-  { p: "decoRug", v: { w: 5, d: 4.6, kind: "orbit", c: 0x101c3e, c2: 0xc89a54, c3: 0x070b1c }, at: [x, 22] },
-  { p: "sofa", v: { w: 3.6, c: 0x24407a }, at: [x, 20.3], solid: [3.6, 0.8] },
-  { p: "fireLine", at: [x, 22], solid: [3.6, 0.7] },
-  { p: "sofa", v: { w: 3.6, c: 0x24407a }, at: [x, 23.7], r: 180, solid: [3.6, 0.8] },
+  { p: "decoRug", v: { w: 5, d: 4.6, kind: "weave", c: 0x182236, c2: 0x5a4428, c3: 0x111828 }, at: [x, 22] },
+  { p: "skyfallSofa", v: { side: x < 15 ? 1 : -1 }, at: [x, 20.3], solid: [3.6, 0.8] },
+  ...[-0.95, 0.95].map((dx) => ({ p: "skyfallTable", at: [x + dx, 22], solid: [0.9, 0.9] })),
+  { p: "skyfallSofa", v: { side: x < 15 ? -1 : 1 }, at: [x, 23.7], r: 180, solid: [3.6, 0.8] },
 ];
 
 const skyfall_lounge = {
   // Behind the glass there is no floor: the valley lies on a table just below it.
   tiles: [{ tile: "WATER", x: 4, y: 1, w: 22, h: 7 }],
   theme: {
-    base: "casino", view: 0.35, glass: { place: "skyfall_lounge", range: [-1.05, 1.05, -0.42, 0.2], nearest: 10 }, wall: "hotel", wallHeight: 3.4, cove: 0x4a7dff, sconce: null, trim: 0x8a90a8, door: 0x8ab4ff, wash: 0.26, water: null,
+    base: "casino", view: 1, glass: { place: "skyfall_lounge", range: [-1.05, 1.05, -0.42, 0.2], nearest: 10 }, wall: "skyfall", upper: "skyfall", wallHeight: 3.7, cove: null, sconce: null, trim: 0x6a4a2a, door: 0xffb866, water: null, ceiling: 6.2,
     cam: { pitch: 40, dist: 16, fov: 40, south: 1.8, look: 1.9 },
-    key: { color: 0xa8b8ff, intensity: 0.8 }, ambient: { sky: 0x7a90ff, ground: 0x2a1c3a, intensity: 0.72 },
-    sky: { top: 0x05060f, mid: 0x05060f, low: 0x05060f }, ground: 0x04050d, fog: { color: 0x151a3c, near: 34, far: 90 }, rim: 0x7aa0ff,
-    haze: { amount: 0.08, near: 26, far: 60, color: 0x1a2250 }, grade: { sat: 1.16, contrast: 1.12, shadow: 0x040818, light: 0xfff2e2, bloom: 0.5 }, lens: 0.25, pools: { strength: 0.4, every: 6 },
-    air: { kind: "dust", color: 0xa8c4ff, n: 90 },
+    key: { color: 0xffd9b0, intensity: 0.62 }, ambient: { sky: 0x5a6a94, ground: 0x2a1a12, intensity: 0.52 },
+    sky: { top: 0x05060f, mid: 0x05060f, low: 0x05060f }, ground: 0x04040a, fog: { color: 0x0c0c14, near: 34, far: 90 }, rim: 0xffb878,
+    haze: { amount: 0.05, near: 26, far: 60, color: 0x1a1a2a }, grade: { sat: 1.12, contrast: 1.14, shadow: 0x03050c, light: 0xfff0dc, bloom: 0.5 }, lens: 0.25, pools: { strength: 0.3, every: 6 },
+    air: { kind: "dust", color: 0xffcf9a, n: 50 },
   },
   npcs: { sommelier_sy: { x: 15, y: 15, direction: "down" } },
   props: [
     { p: "stripPanorama", at: [15, 8] },
-    { p: "fireSillWindow", at: [15, 8.05], solid: [22, 1.3], use: { prompt: "Look out", speaker: "Skyfall", area: [12.5, 8, 17.5, 9.2], say: ["Sixty-four floors down, somebody just hit a hand pay. You can feel it.", "From here the whole Strip is one long slot machine.", "The beam off the pyramid is visible from space. So is the resort fee."] } },
-    { p: "starFloor", at: [15.5, 14.6], use: { prompt: "Read the floor", speaker: "Star Chart", area: [12.6, 17.6, 18.4, 19], say: ["Orion's Belt (pawned). The ticket is behind the bar.", "Ursa Minor Loss is only visible the morning after.", "The last constellation is just called Kevin. Nobody up here will discuss it."] } },
-    { p: "islandBar", v: { c: 0x1a2c4e }, at: [15.5, 14.6], solid: [4.6, 4.6], use: { prompt: "Order a drink", encounter: "bar_skyfall" } },
-    { p: "meteorShower", at: [15.5, 14.6] },
-    { p: "floorStuds", v: { d: 7, w: 3 }, at: [15.5, 23.8] },
+    { p: "skyfallGlass", at: [15, 8.05], solid: [22, 1.3], use: { prompt: "Look out", speaker: "Skyfall", area: [12.5, 8, 17.5, 9.2], say: ["Sixty-four floors down, somebody just hit a hand pay. You can feel it.", "From here the whole Strip is one long slot machine.", "The beam off the pyramid is visible from space. So is the resort fee."] } },
+    { p: "starFloor", v: { w: 5 }, at: [15.5, 21.6], use: { prompt: "Read the floor", speaker: "Star Chart", area: [13.4, 19.6, 17.6, 23.6], say: ["Orion's Belt (pawned). The ticket is behind the bar.", "Ursa Minor Loss is only visible the morning after.", "The last constellation is just called Kevin. Nobody up here will discuss it."] } },
+    { p: "skyfallBar", at: [15.5, 15.2], solid: [10, 3.4], use: { prompt: "Order a drink", encounter: "bar_skyfall" } }, { p: "skyfallName", at: [15.5, 13.96], y: 2.86 },
+    // One long beam and the lit wood under it: along the walls, and overhead for anyone low enough to look up.
+    { p: "skyfallBand", at: [4, 17.6], r: 90 }, { p: "skyfallBand", at: [26, 17.6], r: -90 }, { p: "skyfallCeiling", at: [15, 18] },
+    { p: "hotelFloorLight", v: { w: 21, d: 7, n: 6, a: 0.5, skew: 0.12, bars: 1 }, at: [15, 12] },
+    ...[10.2, 20.8].map((x) => ({ p: "skyfallColumn", at: [x, 11.6], solid: [0.9, 0.9] })),
     { p: "brassTelescope", at: [10.6, 9.7], r: 180, solid: [0.7, 0.7], use: { prompt: "Use telescope", speaker: "Telescope", say: ["Focus. Focus. That is a man arguing with a parking meter.", "You can read the odds board from here. You already missed the line.", "Room 2417 left the curtains open. You look at the pyramid instead."] } },
     { p: "brassTelescope", at: [20.4, 9.7], r: 180, solid: [0.7, 0.7], use: { prompt: "Use the other one", speaker: "Telescope", say: ["This one is pointed at Betty's roof. The volcano is on schedule.", "Somebody has scratched into the brass: LOOK UP. You look up. It says LOOK DOWN."] } },
     // Front row at the glass
-    ...[5.4, 7.5, 22.5, 24.6].map((x, i) => ({ p: "tubChair", v: { c: i % 3 ? 0x2a5a8a : 0x7a2a5a }, at: [x, 10.6], r: 180 + (i % 2 ? -18 : 18), solid: [0.8, 0.8] })),
+    ...[5.4, 7.5, 22.5, 24.6].map((x, i) => ({ p: "tubChair", v: { c: i % 3 ? 0x1f3354 : 0xa87a2c, trim: 0x6a4a2a }, at: [x, 10.6], r: 180 + (i % 2 ? -18 : 18), solid: [0.8, 0.8] })),
     ...[6.45, 23.55].map((x) => ({ p: "cocktailTable", at: [x, 9.9], solid: [0.7, 0.7] })),
     // Piano corner and the champagne incident
-    { p: "decoRug", v: { w: 5, kind: "orbit", round: true, c: 0x2a1238, c2: 0xd8a24a, c3: 0x0c0a1c }, at: [7.6, 14.6] },
+    { p: "decoRug", v: { w: 5, kind: "orbit", round: true, c: 0x121a2c, c2: 0x9a6c34, c3: 0x0a0c14 }, at: [7.6, 14.6] },
     { p: "babyGrand", at: [7.9, 14.6], solid: [2.2, 1.6], use: { prompt: "Request a song", speaker: "Pianist", say: ["He nods, and plays something eight times more expensive.", "Moon River again. The moon tipped him.", "He only takes requests in C and in cash."] } },
-    { p: "downlight", v: { c: 0xffd2a0, h: 5.5, r: 1.7, a: 0.13, can: false }, at: [7.6, 14.6] },
-    { p: "decoRug", v: { w: 5, kind: "orbit", round: true, c: 0x2a1238, c2: 0xd8a24a, c3: 0x0c0a1c }, at: [23, 14.6] },
+    { p: "downlight", v: { c: 0xffd2a0, h: 5.5, r: 1.3, a: 0.1, can: false }, at: [7.6, 14.6] },
+    { p: "decoRug", v: { w: 5, kind: "orbit", round: true, c: 0x121a2c, c2: 0x9a6c34, c3: 0x0a0c14 }, at: [23, 14.6] },
     { p: "champagneTower", at: [23, 14.4], solid: [1.1, 1.1], use: { prompt: "Admire the tower", speaker: "Sy", say: ["The gentleman hid a ring in one of the coupes. He did not note which one.", "Fifty-one glasses. We are drinking our way to the engagement.", "The bottom row holds it all up. There's a lesson there, and it's margin."] } },
-    { p: "downlight", v: { c: 0xffd2a0, h: 5.5, r: 1.7, a: 0.13, can: false }, at: [23, 14.4] },
+    { p: "downlight", v: { c: 0xffd2a0, h: 5.5, r: 1.3, a: 0.1, can: false }, at: [23, 14.4] },
     { p: "cocktailTable", at: [22.4, 17.5], solid: [0.7, 0.7] }, { p: "barCart", at: [25, 12.7], r: -30, solid: [0.9, 0.6], use: { prompt: "Inspect the trolley", speaker: "Bar Cart", say: ["Ice from a glacier, tonic from a tap, garnish from a man called Lou.", "The empty coupes have been checked for rings. Twice."] } },
     ...FIRESIDE(10.2), ...FIRESIDE(20.8),
-    { p: "tubChair", v: { c: 0x7a2a5a }, at: [7.75, 22], r: 90, solid: [0.8, 0.8] }, { p: "tubChair", v: { c: 0x7a2a5a }, at: [23.25, 22], r: -90, solid: [0.8, 0.8] },
-    ...[[5.3, 90], [25, -90]].flatMap(([x, r]) => row({ p: "velvetBooth", v: { c: 0x30285e, h: 0.92 }, at: [x, 19.2], r, solid: [2.7, 1.8] }, 2, 3.7, 1)),
-    ...[4.02, 25.98].flatMap((x) => [9.6, 12.4, 17.35, 21.05, 24.75].map((z) => ({ p: "lightFin", at: [x, z], r: x < 9 ? 90 : -90 }))),
+    { p: "tubChair", v: { c: 0xa87a2c, trim: 0x6a4a2a }, at: [7.75, 22], r: 90, solid: [0.8, 0.8] }, { p: "tubChair", v: { c: 0xa87a2c, trim: 0x6a4a2a }, at: [23.25, 22], r: -90, solid: [0.8, 0.8] },
+    ...[[5.3, 90], [25, -90]].flatMap(([x, r]) => row({ p: "velvetBooth", v: { c: 0x1a2c4c, h: 0.92, trim: 0x8a6232 }, at: [x, 19.2], r, solid: [2.7, 1.8] }, 2, 3.7, 1)),
     // Arrivals
-    { p: "hostPodium", v: { c: 0x1a2c4e }, at: [18, 25.6], solid: [0.9, 0.6], use: { prompt: "Read the list", speaker: "Skyfall", say: ["Your name is on the list. Someone spelled it like a stock ticker.", "Dress code: smart, or winning.", "Kevin, plus seven. Crossed out, in three different inks."] } },
-    { p: "rope", v: { n: 3, c: 0x2a4a9a }, at: [12.2, 25.6] },
+    { p: "hostPodium", v: { c: 0x1c120d, glow: 0xffb45a }, at: [18, 25.6], solid: [0.9, 0.6], use: { prompt: "Read the list", speaker: "Skyfall", say: ["Your name is on the list. Someone spelled it like a stock ticker.", "Dress code: smart, or winning.", "Kevin, plus seven. Crossed out, in three different inks."] } },
+    { p: "rope", v: { n: 3, c: 0x1c2c4c }, at: [12.2, 25.6] },
     ...[[12.3, 19.9], [18.7, 19.9]].map((at) => ({ p: "candleLanterns", at, solid: [0.6, 0.6] })),
-    { p: "planter", v: { kind: "palm", c: 0x101a34 }, at: [4.8, 16.9], solid: [0.8, 0.8] }, { p: "planter", v: { kind: "palm", c: 0x101a34 }, at: [25.2, 16.9], solid: [0.8, 0.8] }, { p: "planter", v: { kind: "palm", c: 0x101a34 }, at: [5, 26.8], solid: [0.8, 0.8] }, { p: "planter", v: { kind: "palm", c: 0x101a34 }, at: [25, 26.8], solid: [0.8, 0.8] },
-    ...[[6.9, 50], [9.1, -50], [21.9, 50], [24.1, -50]].map(([x, r]) => ({ p: "tubChair", v: { c: 0x2a5a8a }, at: [x, 26.2], r, solid: [0.8, 0.8] })), ...[8, 23].map((x) => ({ p: "cocktailTable", at: [x, 26.9], solid: [0.7, 0.7] })),
+    { p: "planter", v: { kind: "palm", c: 0x15110f }, at: [4.8, 16.9], solid: [0.8, 0.8] }, { p: "planter", v: { kind: "palm", c: 0x15110f }, at: [25.2, 16.9], solid: [0.8, 0.8] }, { p: "planter", v: { kind: "palm", c: 0x15110f }, at: [5, 26.8], solid: [0.8, 0.8] }, { p: "planter", v: { kind: "palm", c: 0x15110f }, at: [25, 26.8], solid: [0.8, 0.8] },
+    ...[[6.9, 50], [9.1, -50], [21.9, 50], [24.1, -50]].map(([x, r]) => ({ p: "tubChair", v: { c: 0xa87a2c, trim: 0x6a4a2a }, at: [x, 26.2], r, solid: [0.8, 0.8] })), ...[8, 23].map((x) => ({ p: "cocktailTable", at: [x, 26.9], solid: [0.7, 0.7] })),
   ],
-  signs: [{ text: "Skyfall", at: [15, 5.9, 8.5], h: 1.05, style: "neon", color: 0x5a9cff, back: 0x101a38, boost: 1.1, light: false }],
   crowd: [
     { at: [5.4, 10.65], r: 198, pose: "sit", y: 0.14, theme: "formal" }, { at: [7.5, 10.65], r: 162, pose: "sit", y: 0.14, theme: "formal" }, { at: [10.6, 10.6], r: 180, theme: "formal", pose: "lean" }, { at: [16.6, 9.6], r: 180, theme: "formal", pose: "photo" }, { at: [13.2, 9.7], r: 170, theme: "formal", pose: "point" }, { at: [12.4, 9.8], r: 165, theme: "formal" },
-    { at: [6.45, 14.6], r: 90, pose: "sit", y: 0.18, theme: "formal", look: { outfit: "tux" } }, { at: [12.8, 15.2], r: 90, pose: "drink", theme: "formal" }, { at: [18.2, 13.8], r: -90, pose: "drink", theme: "formal" }, { at: [9.8, 16.1], r: 235, pose: "clap", theme: "formal" }, { at: [8.9, 16.6], r: 215, pose: "drink", theme: "formal" },
+    { at: [6.45, 14.6], r: 90, pose: "sit", y: 0.18, theme: "formal", look: { outfit: "tux" } }, { at: [12.2, 17.6], r: 180, pose: "drink", theme: "formal" }, { at: [18.9, 17.65], r: 170, pose: "talk", theme: "formal" }, { at: [9.8, 16.1], r: 235, pose: "clap", theme: "formal" }, { at: [8.9, 16.6], r: 215, pose: "drink", theme: "formal" },
     // Four people looking for one ring
     { at: [21.9, 14], r: 90, pose: "drink", theme: "formal" }, { at: [24.2, 14.3], r: -90, pose: "drink", theme: "formal" }, { at: [22.4, 15.8], r: 160, pose: "phone", theme: "formal", look: { outfit: "tux", hairstyle: "side" } }, { at: [23.7, 13.2], r: -20, pose: "point", theme: "formal", look: { outfit: "gown", color: 0xf0ece4 } },
     { at: [9.2, 20.4], pose: "sit", y: 0.12, theme: "formal" }, { at: [10.4, 20.4], pose: "sit", y: 0.12, theme: "formal" }, { at: [21.4, 20.4], pose: "sit", y: 0.12, theme: "formal" }, { at: [20.2, 23.6], r: 180, pose: "sit", y: 0.12, theme: "formal" }, { at: [23.25, 22], r: -90, pose: "sit", y: 0.14, theme: "formal" },
     { at: [5, 19.2], r: 90, pose: "sit", y: 0.1, theme: "formal" }, { at: [25.3, 22.9], r: -90, pose: "sit", y: 0.1, theme: "formal" }, { at: [18.9, 24.9], r: -60, pose: "serve", theme: "formal", look: { outfit: "concierge" } }, { at: [6.9, 26.2], r: 50, pose: "sit", y: 0.14, theme: "formal" }, { at: [24.1, 26.2], r: -50, pose: "sit", y: 0.14, theme: "formal" },
-    { path: [[14.6, 26], [14.6, 18.2], [11, 17.8], [14.6, 18.2]], theme: "formal" }, { path: [[16.6, 18.4], [20.2, 17.6], [19.6, 11.2], [20.2, 17.6]], theme: "formal", look: { outfit: "dealer", carry: "tray" } },
+    { path: [[14.6, 26], [14.6, 18.8], [11, 18.8], [14.6, 18.8]], theme: "formal" }, { path: [[16.6, 18.6], [21.2, 18.4], [21.4, 12.8], [21.2, 18.4]], theme: "formal", look: { outfit: "dealer", carry: "tray" } },
   ],
 };
 

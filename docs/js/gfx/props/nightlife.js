@@ -694,18 +694,18 @@ defineProp("fireSillWindow", (p, { w = 22, h = 6.2, bays = 5 }) => {
 /** Star chart let into the floor, `w` across, drawn by somebody who lost. */
 defineProp("starFloor", (p, { w = 11 }) => {
   p.grounding = 0; p.shadow = false;
-  p.picture(w, w, { key: "star-floor", at: [0, 0.024, 0], rot: FLOOR, res: 1280, transparent: true, boost: 0.95, draw: (ctx, cw) => {
+  p.picture(w, w, { key: "star-floor", at: [0, 0.024, 0], rot: FLOOR, res: 1280, transparent: true, boost: 0.6, draw: (ctx, cw) => {
     const c = cw / 2; const TAU = Math.PI * 2; ctx.translate(c, c);
-    const arc = (r, a, lw) => { ctx.strokeStyle = `rgba(120,176,255,${a})`; ctx.lineWidth = lw; ctx.beginPath(); ctx.arc(0, 0, r * c, 0, 7); ctx.stroke(); };
+    const arc = (r, a, lw) => { ctx.strokeStyle = `rgba(196,146,82,${a})`; ctx.lineWidth = lw; ctx.beginPath(); ctx.arc(0, 0, r * c, 0, 7); ctx.stroke(); };
     arc(0.985, 0.7, 4); arc(0.95, 0.35, 2); arc(0.78, 0.22, 1.5); arc(0.62, 0.35, 2);
-    for (let i = 0; i < 120; i += 1) { const a = (i / 120) * TAU; const long = i % 10 === 0; ctx.strokeStyle = `rgba(150,196,255,${long ? 0.75 : 0.35})`; ctx.lineWidth = long ? 3 : 1.5; ctx.beginPath(); ctx.moveTo(Math.cos(a) * c * 0.95, Math.sin(a) * c * 0.95); ctx.lineTo(Math.cos(a) * c * (long ? 0.915 : 0.935), Math.sin(a) * c * (long ? 0.915 : 0.935)); ctx.stroke(); }
-    for (let i = 0; i < 420; i += 1) { const a = hash2(i, 1) * TAU; const r = Math.sqrt(0.2 + hash2(i, 2) * 0.68) * c; ctx.fillStyle = `rgba(220,234,255,${0.2 + hash2(i, 3) * 0.6})`; ctx.beginPath(); ctx.arc(Math.cos(a) * r, Math.sin(a) * r, 0.8 + hash2(i, 4) ** 3 * 3, 0, 7); ctx.fill(); }
+    for (let i = 0; i < 120; i += 1) { const a = (i / 120) * TAU; const long = i % 10 === 0; ctx.strokeStyle = `rgba(206,160,96,${long ? 0.75 : 0.35})`; ctx.lineWidth = long ? 3 : 1.5; ctx.beginPath(); ctx.moveTo(Math.cos(a) * c * 0.95, Math.sin(a) * c * 0.95); ctx.lineTo(Math.cos(a) * c * (long ? 0.915 : 0.935), Math.sin(a) * c * (long ? 0.915 : 0.935)); ctx.stroke(); }
+    for (let i = 0; i < 420; i += 1) { const a = hash2(i, 1) * TAU; const r = Math.sqrt(0.2 + hash2(i, 2) * 0.68) * c; ctx.fillStyle = `rgba(255,226,178,${0.2 + hash2(i, 3) * 0.6})`; ctx.beginPath(); ctx.arc(Math.cos(a) * r, Math.sin(a) * r, 0.8 + hash2(i, 4) ** 3 * 3, 0, 7); ctx.fill(); }
     // The house constellations.
     const figures = [["The Long Shot", [[0, 0], [0.09, -0.04], [0.17, 0], [0.24, -0.09], [0.31, -0.06]]], ["Orion's Belt|(pawned)", [[0, 0], [0.08, 0.03], [0.16, 0.06], [0.1, -0.09], [0.02, -0.11], [0, 0]]], ["Ursa Minor Loss", [[0, 0], [0.09, 0], [0.12, 0.08], [0.03, 0.09], [0, 0], [-0.07, -0.06], [-0.15, -0.05]]], ["The River Card", [[0, 0], [0.12, 0], [0.12, 0.17], [0, 0.17], [0, 0]]], ["The Dealer", [[0, 0], [0.06, -0.1], [0.12, 0], [0.06, 0.05], [0.06, 0.16]]], ["Kevin", [[0, 0], [0, 0.14], [0, 0.07], [0.09, 0], [0, 0.07], [0.09, 0.14]]]];
     figures.forEach(([name, pts], i) => {
       const a = -HALF + 0.5 + (i / figures.length) * TAU; const xs = pts.map((q) => q[0]); const ys = pts.map((q) => q[1]); const mid = (list) => (Math.min(...list) + Math.max(...list)) / 2; const tall = (Math.max(...ys) - Math.min(...ys)) / 2;
       const cx = Math.cos(a) * c * 0.74; const cy = Math.sin(a) * c * 0.74; const ox = cx - mid(xs) * c; const oy = cy - mid(ys) * c;
-      ctx.strokeStyle = "rgba(170,206,255,0.7)"; ctx.lineWidth = 2; ctx.beginPath(); pts.forEach(([x, y]) => ctx.lineTo(ox + x * c, oy + y * c)); ctx.stroke(); for (const [x, y] of pts) { ctx.fillStyle = "#fff4d8"; ctx.shadowColor = "#9ac8ff"; ctx.shadowBlur = 12; ctx.beginPath(); ctx.arc(ox + x * c, oy + y * c, 5, 0, 7); ctx.fill(); ctx.shadowBlur = 0; }
+      ctx.strokeStyle = "rgba(206,160,96,0.7)"; ctx.lineWidth = 2; ctx.beginPath(); pts.forEach(([x, y]) => ctx.lineTo(ox + x * c, oy + y * c)); ctx.stroke(); for (const [x, y] of pts) { ctx.fillStyle = "#fff4d8"; ctx.shadowColor = "#ffb45a"; ctx.shadowBlur = 12; ctx.beginPath(); ctx.arc(ox + x * c, oy + y * c, 5, 0, 7); ctx.fill(); ctx.shadowBlur = 0; }
       // Captions go on the side away from the bar.
       name.split("|").forEach((line, k) => label(ctx, line, cx, cy + (Math.sin(a) < -0.1 ? -1 : 1) * (tall + 0.055) * c + k * c * 0.05, c * 0.045, { color: "rgba(255,226,170,0.9)" }));
     });

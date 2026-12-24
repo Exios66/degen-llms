@@ -16,7 +16,7 @@ def ghost(name,build,group='FLOODS'):
     m=bpy.data.materials.new(name); m.use_nodes=True; m.node_tree.nodes.clear(); t=T(m.node_tree); o=t.new('ShaderNodeOutputMaterial'); e=t.new('ShaderNodeEmission'); tr=t.new('ShaderNodeBsdfTransparent'); ad=t.new('ShaderNodeAddShader'); uv=t.new('ShaderNodeUVMap',uv_map='UVMap'); u,v,_=xyz(t,uv.outputs[0]); col,s=build(t,u,v); t.set(e.inputs[0],t.mix(grp(t,'MASK'),col,(1,0,0)) if group=='BEAM' else col if isinstance(col,E) or len(col)==4 else (*col,1)); t.set(e.inputs[1],s*grp(t,group)); t.l.new(e.outputs[0],ad.inputs[0]); t.l.new(tr.outputs[0],ad.inputs[1]); t.l.new(ad.outputs[0],o.inputs[0]); m.cycles.emission_sampling='NONE'; return m
 def card(name,x,y,z0,z1,w0,w1,m,lean=0,norm=False):
     """an upright sheet that faces the viewer; u runs -1..1 across, v metres up (0..1 with norm)"""
-    d=math.hypot(P['x']-x,P['y']-y); r=Vector(((P['y']-y)/d,-(P['x']-x)/d,0)); K=24; v=[];f=[];uv=[]
+    d=math.hypot(P['x']-x,P['y']-y); r=Vector(((P['y']-y)/d,-(P['x']-x)/d,0)); K=160; v=[];f=[];uv=[]
     for k in range(K+1): q=(k/K)**1.6; z=z0+(z1-z0)*q; w=w0+(w1-w0)*q; c=Vector((x,y,z))+r*lean*q; v+=[tuple(c-r*w),tuple(c+r*w)]; h_=(z-z0)/((z1-z0) if norm else 1); uv+=[(-1,h_),(1,h_)]
     f=[(k*2,k*2+1,k*2+3,k*2+2) for k in range(K)]; o=poly(name,v,f,m); l=o.data.uv_layers.new(name='UVMap')
     for p in o.data.polygons:
@@ -34,13 +34,13 @@ def polyring(k,buf=0):
 if 'luxor_pyramid' not in OUT and 'luxor' not in HAVE:
     x,y,z,h=at('luxor_pyramid'); s=92; m,t,b=mat('blackglass'); geo=t.new('ShaderNodeNewGeometry'); px,py,pz=xyz(t,geo.outputs['Position']); nx,ny,nz=xyz(t,geo.outputs['True Normal']); fx=nx.abs()>.5; u=fx*(py-y)+(1-fx)*(px-x); H=pz-z
     cu,cv=u/2.05,H/1.75; line=((((cu.fract()-.5).abs()*2)>.955)+(((cv.fract()-.5).abs()*2)>.94)).clamp(); cell=t.rand(cu.floor(),cv.floor(),fx*7+(nx+ny)*3); room=t.rand((cu*.5).floor(),(cv*.5).floor(),fx*7+(nx+ny)*3+1); dust=t.noise(geo.outputs['Position'],.05,4)
-    t.set(b.inputs['Base Color'],t.mix(line,t.mul((.030,.028,.026),cell*.5+.75),(.055,.048,.040))); t.set(b.inputs['Roughness'],line*.35+.055+dust*.10); b.inputs['Specular IOR Level'].default_value=1; b.inputs['Coat Weight'].default_value=.7; b.inputs['Coat Roughness'].default_value=.02; b.inputs['Coat IOR'].default_value=1.75
+    t.set(b.inputs['Base Color'],t.mix(line,t.mul((.150,.112,.080),cell*.3+.85),(.050,.040,.032))); t.set(b.inputs['Roughness'],line*.22+.045+dust*.07); b.inputs['Metallic'].default_value=1; b.inputs['Specular Tint'].default_value=(.50,.40,.31,1)      # a bronze mirror: what it shows is darker and browner than the thing itself
     t.set(b.inputs['Normal'],vadd(t,t.mul(vadd(t,t.rand(cu.floor(),cv.floor(),fx+3,'Color'),(-.5,-.5,-.5)),.010),E(t,geo.outputs['Normal'])))
     # a room is two panes wide and one floor high: seen through black glass, dim, on the grid
     fv=(cv*.5).fract(); fu=(cu*.5).fract(); on=(room<.006)*(((fv-.27).abs())<.21)*(((fu-.5).abs())<.455)*(((cu.fract()-.5).abs()*2)<.93)*(H<97); r4=t.rand((cu*.5).floor(),(cv*.5).floor(),4); lvl=t.m('EXPONENT',r4*2.4-2.5)*(t.m('EXPONENT',(fu-r4).pow(2)*(-5))*.8+.25); glow=t.mul(t.mix(t.rand((cu*.5).floor(),(cv*.5).floor(),6),(1,.46,.17),(1,.68,.38)),on*lvl*.8*grp(t,'WINDOWS')); base=t.mul(vmul(t,(.05,.045,.04),streetlight(t,px+nx*9,py+ny*9)),t.m('EXPONENT',H*(-.06))*grp(t,'STREETS')*2)
     t.set(b.inputs['Emission Color'],vadd(t,glow,base)); b.inputs['Emission Strength'].default_value=1; m.cycles.emission_sampling='NONE'
     # dust and frames: a wall seen along its face must not turn into a perfect mirror and vanish into the sky
-    out_=next(n for n in m.node_tree.nodes if n.type=='OUTPUT_MATERIAL'); df=t.new('ShaderNodeBsdfDiffuse'); t.set(df.inputs[0],t.mix(line,(.040,.036,.032),(.085,.075,.062))); mx=t.new('ShaderNodeMixShader'); fr=t.new('ShaderNodeLayerWeight'); fr.inputs[0].default_value=.5; t.set(mx.inputs[0],E(t,fr.outputs['Facing']).pow(3)*.55+.10); t.l.new(b.outputs[0],mx.inputs[1]); t.l.new(df.outputs[0],mx.inputs[2]); t.l.new(mx.outputs[0],out_.inputs[0])
+    out_=next(n for n in m.node_tree.nodes if n.type=='OUTPUT_MATERIAL'); df=t.new('ShaderNodeBsdfDiffuse'); t.set(df.inputs[0],t.mix(line,(.022,.019,.016),(.036,.031,.026))); mx=t.new('ShaderNodeMixShader'); fr=t.new('ShaderNodeLayerWeight'); fr.inputs[0].default_value=.5; t.set(mx.inputs[0],E(t,fr.outputs['Facing']).pow(3)*.5+.05); t.l.new(b.outputs[0],mx.inputs[1]); t.l.new(df.outputs[0],mx.inputs[2]); t.l.new(mx.outputs[0],out_.inputs[0])
     poly('luxor',[(x-s,y-s,z),(x+s,y-s,z),(x+s,y+s,z),(x-s,y+s,z),(x,y,z+h)],[(0,1,4),(1,2,4),(2,3,4),(3,0,4)],m)
     # thin lines of light up the corners, plain above, burning in the lower half; the game gives them their colour, which drifts from green to blue to violet
     edge_=lum('luxtube',0xffffff,1,'EDGES',0x2a2a2c); t=T(edge_.node_tree); b=next(n for n in edge_.node_tree.nodes if n.type=='BSDF_PRINCIPLED'); geo=t.new('ShaderNodeNewGeometry'); H=xyz(t,geo.outputs['Position'])[2]-z; t.set(b.inputs['Emission Color'],t.mix(grp(t,'MASK'),look.EDGE,(0,1,0))); t.set(b.inputs['Emission Strength'],(((68-H)/16).clamp()*.92+.08)*grp(t,'EDGES')*1.5)
@@ -54,12 +54,13 @@ if 'luxor_pyramid' not in OUT and 'luxor' not in HAVE:
     d=math.hypot(x-P['x'],y-P['y'],z+h-EYE)
     # the beam as the camera sees it: a slim, soft, deep blue shaft one degree wide, brightest at its foot, wider and fainter with every hundred metres; gone 60 degrees up
     top_=float(np.clip(d*2.2,900,3600)); w0=max(4.2,d*.0150); w1=w0+top_*.026
-    def shaft_(t,u,v): q=(v/top_).clamp(); geo=t.new('ShaderNodeNewGeometry'); return look.BEAM,(t.m('EXPONENT',(u*u)*(-3.6))-.0273).clamp()*(t.m('EXPONENT',v*(-1/(90+d*.42)))*.78+.30*(1-q))*(1-q).pow(1.6)*(t.noise(geo.outputs['Position'],.012,3)*.5+.75)
-    card('beam',x,y,z+h-1,z+h+top_,w0,w1,ghost('beamair',shaft_,'BEAM'))
+    def shaft_(t,u,v): q=(v/top_).clamp(); geo=t.new('ShaderNodeNewGeometry'); s_=u*5; return look.BEAM,(t.m('EXPONENT',(s_*s_)*(-3.2))+(t.m('EXPONENT',(u*u)*(-4))-.019).clamp()*.10)*(t.m('EXPONENT',v*(-1/(90+d*.42)))*.78+.30*(1-q))*(1-q).pow(1.6)*(t.noise(geo.outputs['Position'],.012,3)*.5+.75)
+    card('beam',x,y,z+h-1,z+h+top_,w0*5,w1*5,ghost('beamair',shaft_,'BEAM'))
 if 'castle' not in HAVE and 'excalibur' not in OUT:
     tw=simple('tw',0xe9e2d4,.8,0,0xffe6c0,.42); cones={'blue':simple('cb',0x2e4f9a,.45,0,0x3f6cff,.40),'red':simple('cr',0xb8322b,.45,0,0xff4030,.36),'gold':simple('cg',0xd6a23a,.35,.5,0xffb840,.42)}
     for b in (q for q in D['B'] if q.get('shape')=='turret'): x,y,z,h=b['x'],b['y'],b['ground'],b['height']; r=6; lathe('tur',[(r,0),(r,h*.66),(r*1.18,h*.68),(r*1.18,h*.73),(r*.98,h*.73)],tw,x,y,z,24); lathe('cone',[(r*1.25,h*.73),(r*.5,h*.92),(.05,h*1.06)],cones.get(b.get('roof'),cones['gold']),x,y,z,24)
 # ---- Eiffel, half size: four legs that bend into one, lattice all the way, gold after dark
+thick=lambda w_,d_=math.hypot(BY['eiffel']['x']-P['x'],BY['eiffel']['y']-P['y']): max(w_,d_*PX*.42)      # iron finer than half a pixel would dissolve in the sky
 x,y,z,h=at('eiffel'); w=lambda f:27*(1-f)**2.35+2.2*(1-f)+.7; NK=44
 for k in range(NK):
     f0,f1=(k/NK)**.93*.90,((k+1)/NK)**.93*.90; a,c=w(f0),w(f1); th=max(.24,1.5*(1-f0)**1.3); Lg=lambda f:max(0,8.6*(1-f/.36)+1.2)
@@ -67,11 +68,11 @@ for k in range(NK):
         if f0<.34:       # each leg is a box of its own
             q0,q1=max(a-Lg(f0),0),max(c-Lg(f1),0); P0=[(x+sx*a,y+sy*a),(x+sx*q0,y+sy*a),(x+sx*q0,y+sy*q0),(x+sx*a,y+sy*q0)]; P1=[(x+sx*c,y+sy*c),(x+sx*q1,y+sy*c),(x+sx*q1,y+sy*q1),(x+sx*c,y+sy*q1)]
             for i in range(4):
-                j=(i+1)%4; A0,A1,B0,B1=(*P0[i],z+h*f0),(*P1[i],z+h*f1),(*P0[j],z+h*f0),(*P1[j],z+h*f1); beam(A0,A1,th*.55); beam(A0,B1,.26); beam(B0,A1,.26); beam(A0,B0,.24)
-        else: beam((x+sx*a,y+sy*a,z+h*f0),(x+sx*c,y+sy*c,z+h*f1),th*.62)
+                j=(i+1)%4; A0,A1,B0,B1=(*P0[i],z+h*f0),(*P1[i],z+h*f1),(*P0[j],z+h*f0),(*P1[j],z+h*f1); beam(A0,A1,thick(th*.55)); beam(A0,B1,thick(.26)); beam(B0,A1,thick(.26)); beam(A0,B0,thick(.24))
+        else: beam((x+sx*a,y+sy*a,z+h*f0),(x+sx*c,y+sy*c,z+h*f1),thick(th*.62))
     if f0>=.34:
         co_=[(1,1),(-1,1),(-1,-1),(1,-1)]
-        for i in range(4): p,q=co_[i],co_[(i+1)%4]; beam((x+p[0]*a,y+p[1]*a,z+h*f0),(x+q[0]*c,y+q[1]*c,z+h*f1),.24); beam((x+q[0]*a,y+q[1]*a,z+h*f0),(x+p[0]*c,y+p[1]*c,z+h*f1),.24); beam((x+p[0]*a,y+p[1]*a,z+h*f0),(x+q[0]*a,y+q[1]*a,z+h*f0),.22)
+        for i in range(4): p,q=co_[i],co_[(i+1)%4]; beam((x+p[0]*a,y+p[1]*a,z+h*f0),(x+q[0]*c,y+q[1]*c,z+h*f1),thick(.24)); beam((x+q[0]*a,y+q[1]*a,z+h*f0),(x+p[0]*c,y+p[1]*c,z+h*f1),thick(.24)); beam((x+p[0]*a,y+p[1]*a,z+h*f0),(x+q[0]*a,y+q[1]*a,z+h*f0),thick(.22))
 for sx,sy in((1,0),(-1,0),(0,1),(0,-1)):        # the arches between the feet
     pr=None
     for i in range(17): a=math.pi*i/16; r=w(.03)-7; p=(math.cos(a)*r,sy*0+0,math.sin(a)*h*.13+4); q=(x+(p[0] if sx==0 else sx*w(.1)),y+(p[0] if sy==0 else sy*w(.1)),z+p[2]); pr and beam(pr,q,.8); pr=q
@@ -169,11 +170,31 @@ for r in pq.read_table('../sky/water.parquet').to_pylist():
         if 'Bellagio' in nm: LAKE=(q,zz)
 if LAKE and bpy.data.objects.get('g_near'):      # the scan has no return from water: its ground bulges over the shore. push it under
     me=bpy.data.objects['g_near'].data; V=np.empty(len(me.vertices)*3,np.float32); me.vertices.foreach_get('co',V); V=V.reshape(-1,3); i_=shapely.contains_xy(LAKE[0].buffer(3),V[:,0],V[:,1]); V[i_,2]=np.minimum(V[i_,2],LAKE[1]-1.2); me.vertices.foreach_set('co',V.ravel()); me.update()
+def promenade(lk,z):
+    """the walk round Bellagio's lake: pale stone, a balustrade, globes on posts every thirteen metres"""
+    walk=lk.buffer(8.5).difference(lk.buffer(.2)); m,t,b=mat('lakewalk'); geo=t.new('ShaderNodeNewGeometry'); px_,py_,pz_=xyz(t,geo.outputs['Position']); joint=((((px_/1.2).fract()-.5).abs()*2>.965)+(((py_/1.2).fract()-.5).abs()*2>.965)).clamp(); t.set(b.inputs['Base Color'],t.mul(t.mix(joint,(.46,.40,.33),(.24,.21,.18)),t.noise(geo.outputs['Position'],.5,3)*.35+.8)); b.inputs['Roughness'].default_value=.62; light_ground(m)
+    v=[];f=[]
+    for tr_ in shapely.constrained_delaunay_triangles(walk.simplify(.4)).geoms: c=list(tr_.exterior.coords)[:3]; c=c if tr_.exterior.is_ccw else c[::-1]; f.append((len(v),len(v)+1,len(v)+2)); v+=[(a,b_,z) for a,b_,*_ in c]
+    poly('lakewalk',v,f,m); st=simple('balustrade',0xd9cbb0,.7,0,0xffd8a0,.16,'STREETS'); BV_=[];BF_=[]
+    def bar(p,q,w,z0,z1):
+        d=np.subtract(q,p); L_=np.hypot(*d); n_=np.array([-d[1],d[0]])/max(L_,1e-6)*w/2; o=len(BV_); r4=[np.add(p,n_),np.subtract(p,n_),np.subtract(q,n_),np.add(q,n_)]; BV_.extend([(*map(float,k),zz_) for zz_ in(z0,z1) for k in r4]); BF_.extend([(o+i,o+(i+1)%4,o+4+(i+1)%4,o+4+i) for i in range(4)]+[(o+4,o+5,o+6,o+7)])
+    ring=shapely.LineString(lk.buffer(.55).simplify(.25).exterior.coords); me_=shapely.Point(P['x'],P['y']); c=list(ring.coords)
+    for a,b_ in zip(c,c[1:]): bar(a,b_,.34,z,z+.20); bar(a,b_,.30,z+.86,z+1.02)
+    for s in np.arange(0,ring.length,.38):
+        p=ring.interpolate(s); d=p.distance(me_)
+        if d<90 or (d<220 and int(s/.38)%3==0): q=ring.interpolate(s+.14); bar((p.x,p.y),(q.x,q.y),.14,z+.2,z+.86)
+    out_=shapely.LineString(lk.buffer(7.4).simplify(.4).exterior.coords); post=simple('lakepost',0x23282a,.5,.6)
+    PV_,PF_,PM_=[],[],[]
+    for s in np.arange(0,out_.length,13):
+        p=out_.interpolate(s); d=p.distance(me_)
+        if d>5: rod(PV_,PF_,PM_,(p.x,p.y,z),(p.x,p.y,z+3.5),.07,.05,6,0); dot(p.x,p.y,z+3.7,.21,(1,.80,.50),7 if d<150 else 20,'STREETS')
+    poly('balustrade',BV_,BF_,st); PV_ and poly('lakeposts',PV_,PF_,post)
+if LAKE and math.hypot(LAKE[0].centroid.x-P['x'],LAKE[0].centroid.y-P['y'])<1500: promenade(LAKE[0],LAKE[1]+.42)
 if LAKE and A.get('fountains',True):
     # a jet leaves the nozzle as a rod, opens as it climbs, rounds off at the top and falls back as spray
     def water_(t,u,v):
         top=((1-v)/.42).clamp(); w_=v*.55+.16; e=(1-u*u).clamp(); geo=t.new('ShaderNodeNewGeometry'); mp=t.new('ShaderNodeMapping'); t.l.new(geo.outputs['Position'],mp.inputs[0]); mp.inputs['Scale'].default_value=(2.6,2.6,.30); n=t.noise(mp.outputs[0],1,5); n2=t.noise(geo.outputs['Position'],.35,3)
-        core=t.m('EXPONENT',(u/w_).pow(2)*(-2.6)); return (1,.94,.84),core*e*e*top*(2-top)*((n-.30).clamp()*2.4)*(n2*.9+.35)*(1.05-v*.62)
+        core=t.m('EXPONENT',(u/w_).pow(2)*(-2.6)); return (1,.94,.84),core*e*e*top*(2-top)*(n*1.5-.12).clamp()*(n2*.8+.45)*(1.05-v*.62)
     jet=ghost('jet',water_); mist_=ghost('jetmist',lambda t,u,v:((1,.93,.82),(1-u*u).clamp().pow(2)*(1-v).clamp().pow(2)*t.noise(t.new('ShaderNodeNewGeometry').outputs['Position'],.06,3)*.07)); lk,lz=LAKE; lx,ly=lk.centroid.x+14,lk.centroid.y
     jets=lambda px,py,H_,w_=1.5: shapely.contains_xy(lk,px,py) and card('jet',px,py,lz,lz+H_,w_,w_,jet,norm=True)
     for i in range(58): a=math.pi*(i/57); jets(lx-52+92*math.sin(a),ly+122*math.cos(a),11+9*math.sin(i*.33)**2,1.3)
@@ -264,8 +285,8 @@ def screen(img,cx,cy,w_,h_,az,z0,power=1.5,frame=.6,both=False,post=0):
     if post: [beam((c.x+u.x*a*w_*.3,c.y+u.y*a*w_*.3,g),(c.x+u.x*a*w_*.3,c.y+u.y*a*w_*.3,g+z0),1.6,1) for a in(-1,1)]
 frame_=simple('frame',0x2a2c30,.4,.5)
 SB=shapely.LineString([(D['ROADS'][0]['line'][i],D['ROADS'][0]['line'][i+1]) for i in range(0,len(D['ROADS'][0]['line']),2)])
-for img,x,y,w_,h_,az,z0,po in (('show1',206,1560,12,18,270,6,1),('white1',206,1800,54,22,186,22,0),('white3',176,1480,19,36,186,17,0),('white2',150,1612,20,26,186,6,0),('white4',214,1385,17,15,196,9,0),('white2',232,1330,15,12,196,8,0),('white3',238,1455,24,9,196,7,0),('white4',150,1720,15,24,186,8,0),('white1',192,1650,26,11,186,9,0),('white3',160,1880,16,30,186,10,0),('white2',215,1960,18,26,186,12,0),('silk_pink',170,1560,14,22,186,8,0),('silk_blue',62,1906,26,18,70,6,0),('silk_pink',86,2040,13,34,0,8,1),
- ('silk_red',226,2060,16,40,270,10,0),('wide1',226,2010,40,14,270,8,0),('show4',200,1985,11,19,0,8,1),('show2',214,2445,10,17,0,8,1),('silk_red',105,2560,12,44,0,14,1),('show5',222,2560,11,20,0,8,1),('wide2',196,2640,26,11,270,10,0),('silk_pink',216,2770,20,16,270,8,0),('show1',116,2900,10,18,0,9,1),('wide3',226,3010,28,12,270,8,0),('show2',246,3120,10,18,0,8,1),
+for img,x,y,w_,h_,az,z0,po in (('show1',206,1560,12,18,270,6,1),('white1',206,1800,54,22,186,22,0),('white3',176,1480,19,36,186,17,0),('white2',150,1612,20,26,186,6,0),('white4',214,1385,17,15,196,9,0),('white2',232,1330,15,12,196,8,0),('white3',238,1455,24,9,196,7,0),('white4',150,1720,15,24,186,8,0),('white1',192,1650,26,11,186,9,0),('white3',160,1880,16,30,186,10,0),('white2',215,1960,18,26,186,12,0),('silk_pink',170,1560,14,22,186,8,0),('silk_red',245,1760,16,30,188,14,0),('silk_pink',262,1905,30,14,188,16,0),('show2',300,2030,16,28,188,18,0),('white3',330,2140,28,14,190,14,0),('silk_blue',120,1960,14,30,184,16,0),('white2',98,2060,16,26,184,14,0),('silk_red',360,2260,20,26,190,16,0),('white4',140,1850,20,14,186,24,0),('silk_blue',62,1906,26,18,70,6,0),('silk_pink',86,2040,13,34,0,8,1),
+ ('silk_red',226,2060,16,40,270,10,0),('wide1',226,2010,40,14,270,8,0),('show4',200,1985,11,19,0,8,1),('show2',214,2445,10,17,0,8,1),('silk_red',105,2560,18,47,0,15,1),('wide1',232,2600,34,5,270,11,0),('wide3',216,2588,30,5,180,11,0),('show5',222,2560,11,20,0,8,1),('wide2',196,2640,26,11,270,10,0),('silk_pink',216,2770,20,16,270,8,0),('show1',116,2900,10,18,0,9,1),('wide3',226,3010,28,12,270,8,0),('show2',246,3120,10,18,0,8,1),
  ('silk_blue',170,3420,10,22,0,9,1),('show4',262,3560,10,20,0,9,1),('show3',330,3720,11,26,0,10,1),('wide1',420,3960,60,16,120,10,0),('show5',560,3870,11,26,0,9,1),('show1',760,4430,10,20,0,9,1),('silk_red',900,4650,12,30,0,9,1),('show5',980,5060,11,30,0,9,1),('silk_blue',1230,5010,12,26,0,9,1),('show2',1480,5560,11,26,0,9,1)):
     q=SB.interpolate(SB.project(shapely.Point(x,y))); s_=1 if x>q.x else -1; x=q.x+s_*max(abs(x-q.x),27); a_=az
     if po: e=SB.interpolate(SB.project(shapely.Point(x,y))+20); a_=math.degrees(math.atan2(e.x-q.x,e.y-q.y))
@@ -292,7 +313,7 @@ def outline_(key,col,p,r=.22,rim=True,below=.4,every=1):
     ring,top=ring_of(key); c=grown(np.array(ring),.7); L_=np.hypot(*(np.roll(c,-1,0)-c).T); c=c[(L_>7)&(np.roll(L_,1)>7)] if (L_>7).sum()>=4 else c
     for i in range(0,len(c),every): strip_line((*c[i],b['ground']+3),(*c[i],top-below),r,col,p)
     if rim: [strip_line((*c[i],top-below),(*c[(i+1)%len(c)],top-below),r,col,p) for i in range(len(c))]
-outline_('polo_towers',rgb(0x7a30ff),7,.3); [outline_('signature_%d'%i,rgb(0xffb040),3.2,.3,False,6) for i in(1,2,3)]; outline_('grand_chateau',rgb(0xffc850),0,.2,False)
+outline_('polo_towers',rgb(0x7a30ff),9,.35); outline_('horseshoe',rgb(0xff3a20),3,.25); outline_('planet_hollywood',rgb(0xffb040),3.5,.3,True,.4,3); outline_('linq',rgb(0xff30a0),3,.3); outline_('harrahs_1',rgb(0xb040ff),4,.3); outline_('flamingo_1',rgb(0xff30a0),5,.35); [outline_('signature_%d'%i,rgb(0xffb040),3.2,.3,False,6) for i in(1,2,3)]; outline_('grand_chateau',rgb(0xffc850),0,.2,False)
 c=ring_of('grand_chateau')[0]; [strip_line((*a,ring_of('grand_chateau')[1]+.4),(*b_,ring_of('grand_chateau')[1]+.4),.35,rgb(0xffc040),4) for a,b_ in zip(c,np.roll(c,-1,0))]
 c=BY['tmobile_arena']['outline']; b_=BY['tmobile_arena']; c=[(b_['x']+c[i],b_['y']+c[i+1]) for i in range(0,len(c),2)]; c=list(shapely.Polygon(c).convex_hull.buffer(-6).exterior.coords); [strip_line((*a[:2],b_['ground']+38.6),(*q[:2],b_['ground']+38.6),.3,rgb(0xff30b0),4) for a,q in zip(c,c[1:])]
 for k in('veer_west','veer_east'):

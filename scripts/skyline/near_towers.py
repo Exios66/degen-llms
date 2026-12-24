@@ -1,6 +1,6 @@
 # ---- the two gold towers, Mandalay Bay and W: mirror glass from pier to pier, stone piers that stop short of a slim fin, a light in each,
 # a tall stone order at the foot and a plain pale band for the name. Heights from the ledges the laser caught on the facade.
-GT=dict(glass=0xd6a85c,metal=.97,lit=.045,blind=.45,mull=0,frame=0x2e2417); STONE=0xb4a78f; PALE=0xdcd6c9; BRONZE=0x35291a; LEDC=0xffd9a4; AMB=0xffa42e
+GT=dict(glass=0xdaa25e,metal=.97,lit=.03,blind=.6,mull=0,frame=0x2e2417); STONE=0xb3a898; PALE=0xdcd6c9; BRONZE=0x35291a; LEDC=0xf6e6b4; AMB=0xffa42e
 def mirrored(r,v0,ns,sh,pitch=1.24,room=4):
     """Glass skin: every storey a tall pane over a low one, thin dark bars, no wall to be seen."""
     n=max(1,round(r.L/pitch)); w=r.L/n; j=A_(ns); q=max(1,round(n/room)); e=np.round(np.linspace(0,n,q+1)).astype(int); 
@@ -11,8 +11,8 @@ def mirrored(r,v0,ns,sh,pitch=1.24,room=4):
 def pier(g,x,y,n,z0,zw,zt,base,led_=1.,w=2.25):
     """One pier: a stone box to zw, above it only the slim fin to zt, the light line down the middle of both."""
     t=np.array([-n[1],n[0]]); c=np.array([x,y]); B=lambda q,a,b:Polygon([tuple(c+t*q/2+n*a),tuple(c-t*q/2+n*a),tuple(c-t*q/2+n*b),tuple(c+t*q/2+n*b)])
-    block(g,shapely.geometry.polygon.orient(B(.95,-.2,.42)),z0,zt,STONE,base=base,flood=.05); [block(g,shapely.geometry.polygon.orient(affinity.translate(B(w/2-.13,-.2,.86),*(t*s*(w/4+.065)))),z0,zw,STONE,base=base,flood=.10) for s in(-1,1)]
-    if led_: a,b=c-t*.085+n*.46,c+t*.085+n*.46; r=Run(g,a,b,z0,base); r.front(0,r.L,.4,zt-z0-.3,0,GLOW,LEDC,(led_*3.4,1,0,0))
+    block(g,shapely.geometry.polygon.orient(B(.95,-.2,.42)),z0,zt,STONE,base=base,flood=.05); [block(g,shapely.geometry.polygon.orient(affinity.translate(B(w/2-.13,-.2,.86),*(t*s*(w/4+.065)))),z0,zw,STONE,base=base,flood=.26) for s in(-1,1)]
+    if led_: a,b=c-t*.06+n*.46,c+t*.06+n*.46; r=Run(g,a,b,z0,base); r.front(0,r.L,.4,zt-z0-.3,0,GLOW,LEDC,(led_*2.6,1,0,0))
 def pierplan(p,pitch=9.9):
     """Where the piers stand: one at every corner of a curve, evenly along the straights, a little way in from the sharp corners."""
     out=[]; 
@@ -30,12 +30,18 @@ def goldtower(name,p,z0,zdeck,zl,zw,zc,zb,ztop,base,piers=True):
     g=G('b_'+name); PP=pierplan(p); sh=2.852
     # foot: stone below the deck, then one tall order of windows lit amber, a gilt grille over each
     walls(g,p,z0,base,lambda r:punched(r,0,2,dict(wall=STONE,trim=PALE,glass=0x30291d,bay=4.95,storey=(zdeck-z0)/2,fw=.5,fh=.6,sill=.2,deep=.4,metal=.3,lit=.5,npane=2,ledge=0)))
-    q=p.buffer(-.5,join_style=2); H=zl-zdeck; walls(g,q,zdeck,base,lambda r:(glaze(r,0,r.L,.5,H-3.4,-.1,dict(glass=0x2b2419,metal=.35,lit=1.,blind=0.,mull=.09,frame=BRONZE),npane=max(1,round(r.L/1.6)),vs=.36),r.front(0,r.L,-.2,.5,0,WALL,hexc(STONE)),r.front(0,r.L,H-3.4,H,0,WALL,hexc(STONE))))
+    q=p.buffer(-.5,join_style=2); H=zl-zdeck; walls(g,q,zdeck,base,lambda r:(glaze(r,0,r.L,.5,H-3.4,-.1,dict(glass=0x2b2419,metal=.35,lit=.1,blind=0.,mull=.09,frame=BRONZE),npane=max(1,round(r.L/1.6)),vs=.36),led(r,0,r.L,.9,H-3.9,-.07,0xff9a3c,.22,1.),r.bar(A_(1,max(2,round(r.L/1.6)))*r.L/max(1,round(r.L/1.6))-.06,A_(1,max(2,round(r.L/1.6)))*r.L/max(1,round(r.L/1.6))+.06,.5,H-3.4,-.1,.02,METAL,BRONZE,(.4,.5,0,0)) if r.L>3.3 else None,r.bar(0,r.L,2.6,2.75,-.1,.02,METAL,BRONZE,(.4,.5,0,0)),r.front(0,r.L,-.2,.5,0,WALL,hexc(STONE)),r.front(0,r.L,H-3.4,H,0,WALL,hexc(STONE))))
     for a,b in edges(p):
         r=Run(g,a,b,zdeck,base); r.bar(0,r.L,H-.75,H+.05,-.5,.35,WALL,(*hexc(PALE),.05),ends=False); r.bar(0,r.L,H-3.5,H-3.1,-.5,.12,WALL,(*hexc(PALE),.05),ends=False)
     for x,y,n in PP:           # the stone order, a lamp at the foot of each pier
         t=np.array([-n[1],n[0]]); c=np.array([x,y]); B=lambda q,b:shapely.geometry.polygon.orient(Polygon([tuple(c+t*q/2-n*.6),tuple(c-t*q/2-n*.6),tuple(c-t*q/2+n*b),tuple(c+t*q/2+n*b)])); block(g,B(2.7,.75),zdeck-.5,zl-3.2,STONE,base=base); block(g,B(3.,.95),zdeck-.5,zdeck+1.1,PALE,base=base); block(g,B(3.,.95),zl-4.3,zl-3.4,PALE,base=base)
-        for k,(h0,h1,e,w_) in enumerate(((.0,.7,5.,.5),(.7,1.6,1.9,.9),(1.6,2.9,.75,1.3),(2.9,4.6,.30,1.7),(4.6,7.,.11,2.1))): a,b=c-t*w_/2+n*(.97 if h0<1. else .77),c+t*w_/2+n*(.97 if h0<1. else .77); r=Run(g,a,b,zdeck+1.1,base); r.front(0,r.L,h0,h1,0,GLOW,AMB,(e,1,0,0))
+        for k,(h0,h1,e,w_) in enumerate(((.0,.7,5.,.5),(.7,1.6,1.9,.9),(1.6,2.9,.75,1.3),(2.9,4.6,.30,1.7),(4.6,7.,.11,2.1))): a,b=c-t*w_/2+n*(.97 if h0<1. else .77),c+t*w_/2+n*(.97 if h0<1. else .77); r=Run(g,a,b,zdeck+1.1,base); r.front(0,r.L,h0,h1,0,GLOW,AMB,(e,2,0,0))
+    for w_,a_,b_,z_,*_r in CN['solids']:      # the lamps' warm pool, only where there is a roof to fall on
+        if not zdeck-9<z_+b_<zdeck+.4: continue
+        P_=shapely.from_wkb(w_)
+        if P_.distance(p)>18: continue
+        up=[shapely.from_wkb(o_[0]) for o_ in CN['solids'] if o_[1]>=b_-.05 and o_[3]+o_[2]>z_+b_+.5 and shapely.from_wkb(o_[0]).intersects(P_)]; P_=P_.difference(unary_union(up)) if up else P_
+        for d_,f_ in((2.,.42),(5.,.24),(10.,.10),(18.,.04)): q_=P_.intersection(p.buffer(d_).difference(p)); q_.area>1 and cap(g,unary_union([v for v in getattr(q_,'geoms',[q_]) if v.geom_type=='Polygon']),z_+b_+.08-d_*.003,WALL,(*hexc(0xc9b59a),f_))
     pts=[np.array(q[:2]) for q in PP]
     for a,b in edges(p):       # the grilles between the piers
         r=Run(g,a,b,zdeck,base); u=sorted([(q-r.a)@r.t for q in pts if abs((q-r.a)@r.n)<.6 and -.5<(q-r.a)@r.t<r.L+.5]); u=[0.]+u+[r.L] if not u or u[0]>3 else u+([r.L] if r.L-u[-1]>3 else [])
@@ -46,7 +52,7 @@ def goldtower(name,p,z0,zdeck,zl,zw,zc,zb,ztop,base,piers=True):
     for a,b in edges(p): r=Run(g,a,b,zc,base); r.bar(0,r.L,-.3,.35,0,.6,METAL,BRONZE,(.5,.4,0,0),ends=False)
     k=round((zb-zc-1.8)/4.2); walls(g,p,zc+.35,base,lambda r:mirrored(r,0,k+1,(zb-zc-.35)/(k+1))); cap(g,p,zb,WALL,PALE)
     q=p.buffer(.28,join_style=2)
-    for a,b in edges(q): r=Run(g,a,b,zb,base); r.front(0,r.L,0,ztop-zb,0,WALL,(*hexc(PALE),.10)); r.flat(0,r.L,-.6,0,0,WALL,(*hexc(PALE),0),False); u=A_(1,max(2,round(r.L/4.95)))*4.95; u=u[u<r.L-.5]; len(u) and r.bar(u-.02,u+.02,0,ztop-zb,0,.02,WALL,0x9a948a,top=False,under=False)
+    for a,b in edges(q): r=Run(g,a,b,zb,base); r.front(0,r.L,0,ztop-zb,0,WALL,(*hexc(PALE),.05)); r.flat(0,r.L,-.6,0,0,WALL,(*hexc(PALE),0),False); u=A_(1,max(2,round(r.L/4.95)))*4.95; u=u[u<r.L-.5]; len(u) and r.bar(u-.02,u+.02,0,ztop-zb,0,.02,WALL,0x9a948a,top=False,under=False)
     finish_roof(g,q,ztop-1.6,1.6,PALE,base,.03); kit(g,q,ztop-1.6,26,5); return q
 ZB=-2.; hub=(-28.6,30.); MB=unary_union([wingbox(*hub,math.radians(b),L,22,5.6) for b,L in((0,108.5),(118,97.),(242,97.))]).buffer(41,quad_segs=5).buffer(-41,quad_segs=5).buffer(0); MB=clean(MB,.12)
 MBC=goldtower('mandalay_tower',MB,-2,14.5,30.4,109.6,121.2,132.4,144.2,ZB); zone(MB,13)

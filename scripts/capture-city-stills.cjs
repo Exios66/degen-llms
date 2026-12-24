@@ -1,6 +1,6 @@
 /**
  * Draws the stills of Las Vegas that the casino's pages show before (or instead of) their live views: the balcony and the kerb of each stop on the
- * Strip, at the resort's four hours. The frames are SIGHTS in docs/js/ui/city-scene.js, the town is docs/js/gfx/vegas/view.js.
+ * Strip, at the resort's four hours. The frames are SIGHTS in docs/js/ui/city-scene.js, the town is docs/js/gfx/skyline.js.
  *
  *   python3 -m http.server 8000 --directory docs
  *   node scripts/capture-city-stills.cjs [id ...] [--out <dir>] [--base http://localhost:8000]
@@ -28,9 +28,9 @@ const BASE = option("--base", "http://localhost:8000");
   fs.mkdirSync(OUT, { recursive: true });
   for (const id of args.length ? args : ids) for (let hour = 0; hour < 4; hour += 1) {
     const url = await page.evaluate(async ([name, phase]) => {
-      const [{ SIGHTS, framing }, { PHASE_CLOCK, cityPicture }] = await Promise.all([import("/js/ui/city-scene.js"), import("/js/gfx/vegas/view.js")]);
+      const [{ SIGHTS, framing }, { PHASE_CLOCK, cityPicture }] = await Promise.all([import("/js/ui/city-scene.js"), import("/js/gfx/skyline-frames.js")]);
       const [place, options] = framing(name); const { size: [width, height], quality = 0.78 } = SIGHTS[name];
-      return cityPicture(place, { ...options, width, height, quality: "ultra", clock: PHASE_CLOCK[phase] }).toDataURL("image/webp", quality);
+      return (await cityPicture(place, { ...options, width, height, quality: "ultra", clock: PHASE_CLOCK[phase] })).toDataURL("image/webp", quality);
     }, [id, hour]);
     const data = Buffer.from(url.split(",")[1], "base64");
     fs.writeFileSync(path.join(OUT, `${id}-${hour}.webp`), data);

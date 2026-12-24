@@ -3,7 +3,7 @@ import { FONT_DISPLAY, FONT_SCRIPT, FONT_UI, PAL, css, defineProp, fbm, finishMa
 import { Sea, looseWater, seaOf } from "../surf.js";
 import { waterMaterial } from "../surfaces.js";
 import { RIDER_COUNT, Rider, SURFER_COUNT, Surfer, slideRun } from "../sea-life.js";
-import { BufferAttribute, CatmullRomCurve3, CircleGeometry, CylinderGeometry, LatheGeometry, Mesh, PlaneGeometry, Quaternion, RepeatWrapping, Shape, SphereGeometry, Vector2, Vector3 } from "../../../vendor/three.bundle.js";
+import { BufferAttribute, BufferGeometry, CatmullRomCurve3, CircleGeometry, CylinderGeometry, IcosahedronGeometry, LatheGeometry, Mesh, PlaneGeometry, Quaternion, RepeatWrapping, Shape, SphereGeometry, Vector2, Vector3 } from "../../../vendor/three.bundle.js";
 
 const HALF = Math.PI / 2;
 const TAU = Math.PI * 2;
@@ -53,18 +53,6 @@ function thatch(p, { w, d, h = 1.2, y = 2.4, tiers = 4 }) {
     }
   }
   p.box(Math.max(0.3, w - d + 0.4), 0.16, 0.3, { at: [0, y + h * 1.02, 0], color: 0x8a6230, mat: "matte", bevel: 0.06, seg: 1 });
-}
-
-/** Round thatched cone for palapas and huts. */
-function thatchRound(p, { r, h = 0.8, y = 2.1, tiers = 3 }) {
-  const tones = [0xb98a48, 0xd0a45e, 0xa87a3c, 0xdcb670];
-  for (let t = 0; t < tiers; t += 1) {
-    const r0 = r * (1 - (t / tiers) * 0.8); const r1 = Math.max(0.02, r * (1 - ((t + 1.3) / tiers) * 0.8));
-    const y0 = y + (t / tiers) * h; const rise = (h / tiers) * 1.3; const slope = Math.atan2(rise, r0 - r1); const len = Math.hypot(rise, r0 - r1);
-    p.radial(Math.round(r0 * 24), (r0 + r1) / 2, () => p.box(r0 * 0.3, 0.045, len * (1.05 + p.rand() * 0.25), {
-      at: [0, y0 + rise / 2 - 0.02, 0], rot: [slope, 0, 0], bevel: 0, color: tones[Math.floor(p.rand() * 4)], mat: "matte" }));
-  }
-  p.cone(0.14, 0.26, { at: [0, y + h * 1.04, 0], color: 0x8a6230, mat: "matte", seg: 8 });
 }
 
 function bladeTuft(p, x, z, { n = 9, len = 0.6, c = PAL.leaf, tip = PAL.leafLight, y = 0.04, wide = 0.07 } = {}) {
@@ -256,7 +244,7 @@ defineProp("tropicBed", (p, { w = 2, d = 1.2, n = 0, rocks = true }) => {
   const ring = Math.round((w + d) * 3.2);
   for (let i = 0; rocks && i < ring; i += 1) {
     const a = (i / ring) * TAU;
-    rock(p, 0.14 + p.rand() * 0.07, [Math.sin(a) * w * 0.49, 0.03, Math.cos(a) * d * 0.49], { scale: [1.1, 0.75, 1] });
+    rock(p, 0.14 + p.rand() * 0.07, [Math.sin(a) * w * 0.49, 0.03, Math.cos(a) * d * 0.49], { scale: [1.1, 0.75, 1], c: 0x94806a, top: 0xe0d0b4 });
   }
   const spots = Math.max(3, Math.round(w * d * 2.2));
   for (let i = 0; i < spots; i += 1) {
@@ -292,27 +280,6 @@ defineProp("tikiTorch", (p, { h = 1.7, light = true }) => {
 
 // ─── Beach ─────────────────────────────────────────────────────────────────
 
-/** Bamboo gateway with a carved, lit name board. */
-defineProp("beachArch", (p, { text = "Mandalay Beach", w = 3.4, c = 0x7df0e0 }) => {
-  p.mirror((s) => {
-    const x = s * (w / 2);
-    for (const [ox, oz, r] of [[0, 0, 0.075], [0.13, 0.05, 0.055], [-0.03, 0.14, 0.055]]) p.post(r, 2.75, { at: [x + ox * s, 0, oz], color: BAMBOO, mat: "satin", seg: 10 });
-    for (const y of [0.35, 1.25, 2.2]) p.torus(0.15, 0.03, { at: [x + 0.03 * s, y, 0.06], rot: [HALF, 0, 0], color: 0x6b4a28, mat: "matte", seg: 14, tubeSeg: 6 });
-    rock(p, 0.3, [x + 0.1 * s, 0.08, 0.12]); rock(p, 0.2, [x + 0.36 * s, 0.05, 0.3]);
-    bladeTuft(p, x + 0.25 * s, 0.28, { n: 10, len: 0.6 });
-    p.group({ at: [x + 0.05 * s, 2.72, 0.05] }, () => broadLeaves(p, 0, 0, { n: 6, len: 0.55, y: 0 }));
-  });
-  p.extrude([[-w / 2 - 0.1, 0.1], [-w / 2 + 0.2, -0.02], [w / 2 - 0.2, -0.02], [w / 2 + 0.1, 0.1], [w / 2 - 0.05, 0.62], [w * 0.22, 0.72], [0, 0.8], [-w * 0.22, 0.72], [-w / 2 + 0.05, 0.62]], 0.12, { at: [0, 2.15, 0.1], color: TEAK_DARK, grad: TEAK, mat: "satin", bevel: 0.03 });
-  p.picture(w * 0.86, w * 0.17, {
-    key: `arch-${text}-${c}`, at: [0, 2.5, 0.205], res: 640, boost: 1.35, transparent: true,
-    draw: (ctx, cw, ch) => {
-      ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.font = `${ch * 0.78}px ${FONT_SCRIPT}`;
-      ctx.shadowColor = css(c); ctx.shadowBlur = ch * 0.2; ctx.fillStyle = "#fffdf0"; ctx.fillText(text, cw / 2, ch * 0.52, cw * 0.95);
-    },
-  });
-  p.halo({ at: [0, 2.5, 0.5], color: c, size: 2.6, alpha: 0.16 });
-});
-
 function waterfallPicture(p, w, h, opts) {
   p.picture(w, h, {
     key: "falls", res: 256, transparent: true, double: true, ...opts,
@@ -331,15 +298,15 @@ function waterfallPicture(p, w, h, opts) {
 
 /** The beach's landmark: a stepped rock grotto with three falls, about `w` wide. */
 defineProp("grottoFalls", (p, { w = 9 }) => {
-  const cliff = { c: 0x4a372e, top: 0xa88468 };
+  const cliff = { c: 0x8a705c, top: 0xe2cfb4 };
   const n = Math.round(w * 1.5);
   for (let i = 0; i < n; i += 1) {
     const u = i / (n - 1) - 0.5; const crown = 1 - Math.abs(u) ** 1.6 * 2.4;
-    rock(p, 0.95, [u * w * 0.92, 0.35, -0.55 + p.rand() * 0.3], { ...cliff, scale: [1, 0.9 + crown * 0.5, 0.9] });
-    if (crown > 0.45) rock(p, 0.85, [u * w * 0.8, 1.45 + p.rand() * 0.2, -0.85], { ...cliff, scale: [1.05, 0.75 + crown * 0.35, 0.8] });
-    if (crown > 0.75) rock(p, 0.75, [u * w * 0.75, 2.35, -1.05], { ...cliff, scale: [1.1, 0.8, 0.75] });
+    if (i % 2) continue;
+    crag(p, 2.3, 1.7 + crown * 1.35 + p.rand() * 0.3, 1.9, [u * w * 0.92, -0.1, -0.75 + p.rand() * 0.2]);
+    if (crown > 0.4) crag(p, 1.7, 2.3 + crown * 1.0, 1.2, [u * w * 0.8 + 0.4, -0.1, -1.25]);
   }
-  for (let i = 0; i < 14; i += 1) rock(p, 0.28 + p.rand() * 0.22, [(p.rand() - 0.5) * w * 0.98, 0.05, 0.45 + p.rand() * 0.7], cliff);
+  for (let i = 0; i < 12; i += 1) { const q = 0.6 + p.rand() * 0.6; crag(p, q * 1.3, q * 0.8, q, [(p.rand() - 0.5) * w * 0.98, -0.12, 0.45 + p.rand() * 0.6], { fine: 2 }); }
   for (const [x, y, z, h, fw] of [[0, 2.62, 0.02, 2.85, 1.5], [-w * 0.26, 1.85, 0.2, 2.05, 0.95], [w * 0.255, 1.75, 0.2, 1.95, 1.05]]) {
     p.mirror((s) => rock(p, 0.3, [x + s * (fw / 2 + 0.12), y + 0.08, z - 0.12], cliff));
     p.box(fw * 0.9, 0.05, 0.66, { at: [x, y + 0.18, z - 0.24], color: 0x8fe6ee, mat: "gloss", bevel: 0.02, seg: 1 });
@@ -355,7 +322,8 @@ defineProp("grottoFalls", (p, { w = 9 }) => {
     if (x % 1 && y > 1) broadLeaves(p, x, z, { y, n: 7, len: 0.65 }); else bladeTuft(p, x, z, { y, n: 11, len: 0.55 });
     p.sphere(0.06, { at: [x + 0.12, y + 0.32, z + 0.18], color: BLOOMS[Math.round(Math.abs(x)) % 5], seg: 8 });
   }
-  p.light({ at: [0, 3, 2], color: 0x9ff4ff, intensity: 7, distance: 8, halo: 0 });
+  terraPot(p, [-w * 0.31, 2.1, -0.95], 0.46, 0); terraPot(p, [w * 0.33, 2.0, -0.95], 0.5, 1);
+  p.light({ at: [0, 3, 2], color: 0xffc890, intensity: 7, distance: 8, halo: 0 });
 });
 
 /**
@@ -375,28 +343,9 @@ defineProp("lagoonEdge", (p, { n = 4, k = 0 }) => {
   const count = Math.round(n * 2.3);
   for (let i = 0; i < count; i += 1) {
     const x = ((i + 0.5) / count - 0.5) * n;
-    rock(p, 0.27 + p.rand() * 0.1, [x, 0.02, (p.rand() - 0.5) * 0.12], { scale: [1.05, 0.62 + p.rand() * 0.3, 0.85], c: 0x7a604a, top: 0xd6b48a });
+    rock(p, 0.27 + p.rand() * 0.1, [x, 0.02, (p.rand() - 0.5) * 0.12], { scale: [1.05, 0.62 + p.rand() * 0.3, 0.85], c: 0x94806a, top: 0xe6d8be });
     if (i % 4 === 2) bladeTuft(p, x, -0.22, { n: 8, len: 0.42 });
   }
-});
-
-defineProp("lifeguardTower", (p) => {
-  p.mirror((s) => { for (const z of [-0.6, 0.6]) p.tube([[s * 0.86, 0, z * 1.25], [s * 0.66, 1.35, z]], 0.06, { color: TEAK, mat: "satin", steps: 3, seg: 8 }); });
-  p.tube([[-0.84, 0.15, 0.73], [0.68, 1.2, 0.62]], 0.03, { color: TEAK, mat: "satin", steps: 3 });
-  p.block(1.7, 0.12, 1.6, { at: [0, 1.32, 0], color: 0xe9dfd0, mat: "satin", seg: 1 });
-  p.block(1.36, 1.05, 1.0, { at: [0, 1.44, -0.22], color: 0xd2342c, grad: 0xe85a44, mat: "satin", bevel: 0.04, seg: 1 });
-  p.box(1.0, 0.46, 0.03, { at: [0, 2.05, 0.29], color: 0x9fe4f0, mat: "gloss", bevel: 0.02, seg: 1 });
-  p.box(1.1, 0.06, 0.07, { at: [0, 1.8, 0.3], color: 0xf4ede0, mat: "satin", seg: 1 }); p.box(1.1, 0.06, 0.07, { at: [0, 2.3, 0.3], color: 0xf4ede0, mat: "satin", seg: 1 });
-  p.picture(1.2, 0.27, { key: "lifeguard", at: [0, 1.62, 0.292], res: 256, lit: true, draw: (ctx, w, h) => { ctx.fillStyle = "#d2342c"; ctx.fillRect(0, 0, w, h); ctx.fillStyle = "#fff8ec"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.font = `800 ${h * 0.62}px ${FONT_UI}`; ctx.fillText("LIFEGUARD", w / 2, h * 0.54, w * 0.94); } });
-  p.extrude([[-1.02, 0], [1.02, 0], [0.92, 0.12], [0, 0.42], [-0.92, 0.12]], 1.62, { at: [0, 2.5, -0.08], color: 0xf4ede0, mat: "satin", bevel: 0.03 });
-  for (let i = -2; i <= 2; i += 1) p.mirror((s) => p.box(1.0, 0.02, 0.17, { at: [s * 0.5, 2.79, -0.08 + i * 0.36], rot: [0, 0, s * -0.32], color: 0xd2342c, mat: "satin", bevel: 0 }));
-  for (let i = 0; i < 6; i += 1) p.box(0.5, 0.05, 0.12, { at: [0, 0.2 + i * 0.21, 1.42 - i * 0.12], color: 0xe9dfd0, mat: "satin", seg: 1 });
-  p.mirror((s) => { p.tube([[s * 0.27, 0.02, 1.52], [s * 0.27, 1.38, 0.78]], 0.03, { color: TEAK, steps: 3 }); p.tube([[s * 0.8, 1.44, 0.74], [s * 0.8, 1.86, 0.74], [s * 0.8, 1.86, -0.3]], 0.025, { color: 0xf4ede0, steps: 8, tension: 0 }); });
-  p.torus(0.2, 0.06, { at: [0.5, 1.68, 0.8], color: 0xf4ede0, mat: "satin", seg: 20 });
-  for (let i = 0; i < 4; i += 1) p.torus(0.2, 0.064, { at: [0.5, 1.68, 0.8], rot: [0, 0, i * HALF], arc: 0.5, color: 0xd2342c, mat: "satin", seg: 6 });
-  p.box(0.17, 0.72, 0.09, { at: [-0.62, 1.82, 0.62], rot: [-0.2, 0, 0.12], color: 0xd2342c, mat: "gloss", bevel: 0.04, seg: 1 });
-  p.post(0.025, 1.0, { at: [0.72, 2.6, -0.6], color: PAL.chrome, mat: "metal" });
-  p.move({ at: [0.73, 3.42, -0.6] }, (m) => { m.box(0.6, 0.36, 0.015, { at: [0.3, 0, 0], color: 0x3fc060, mat: "fabric", bevel: 0 }); }, (o, t) => { o.rotation.y = 0.2 + (0.7 + 0.3 * Math.sin(t * 0.37)) * (Math.sin(t * 2.2) * 0.24 + Math.sin(t * 3.7 + 1) * 0.11); });
 });
 
 /** Eight-panel parasol. `c2` alternates; `r` is the canopy radius. */
@@ -410,57 +359,6 @@ function parasol(p, { r = 1.15, y = 2.05, c = 0xe85a44, c2 = 0xf6ead2 }) {
   }
   p.sphere(0.05, { at: [0, y + 0.41, 0], color: PAL.gold, mat: "metal", seg: 10 });
 }
-defineProp("palapa", (p, { r = 1.35 }) => {
-  p.post(0.07, 2.4, { color: TEAK_DARK, mat: "matte", seg: 10 });
-  p.radial(6, 0.42, () => p.box(0.04, 0.04, 0.95, { at: [0, 2.12, 0], rot: [0.5, 0, 0], color: TEAK_DARK, mat: "matte", bevel: 0 }));
-  thatchRound(p, { r, y: 1.98, h: 0.85 });
-  p.cyl(0.42, 0.42, 0.05, { at: [0, 0.72, 0], color: TEAK, mat: "satin", seg: 24 });
-  tropicalDrink(p, [0.24, 0.745, 0.18]); tropicalDrink(p, [-0.22, 0.745, 0.2], 0xf25c8a);
-});
-
-/** Teak lounger, feet toward +Z. */
-function lounger(p, { c = 0xf3e6cd, towel = 0x2fb6b4, stuff = true }) {
-  p.mirror((s) => { p.box(0.06, 0.07, 1.9, { at: [s * 0.32, 0.27, 0], color: TEAK, mat: "satin", seg: 1 }); for (const z of [-0.8, 0.8]) p.post(0.03, 0.26, { at: [s * 0.32, 0, z], color: TEAK_DARK, seg: 8 }); });
-  p.box(0.6, 0.1, 1.2, { at: [0, 0.34, 0.33], color: c, mat: "fabric", bevel: 0.045, seg: 2 });
-  p.group({ at: [0, 0.32, -0.26], rot: [0.62, 0, 0] }, () => {
-    p.box(0.66, 0.04, 0.78, { at: [0, -0.04, -0.38], color: TEAK, mat: "satin", bevel: 0.01, seg: 1 });
-    p.box(0.6, 0.1, 0.76, { at: [0, 0.03, -0.38], color: c, mat: "fabric", bevel: 0.045, seg: 2 });
-    p.box(0.42, 0.11, 0.2, { at: [0, 0.12, -0.6], color: towel, mat: "fabric", bevel: 0.05, seg: 2 });
-  });
-  p.box(0.46, 0.025, 0.86, { at: [0, 0.4, 0.46], color: towel, mat: "fabric", bevel: 0.01, seg: 1 });
-  for (const z of [0.12, 0.72, 0.82]) p.box(0.462, 0.027, 0.045, { at: [0, 0.4, z], color: 0xf6ead2, mat: "fabric", bevel: 0 });
-  p.box(0.61, 0.05, 0.02, { at: [0, 0.39, 0.95], color: towel, mat: "fabric", bevel: 0 });
-  if (stuff) {
-    p.cyl(0.17, 0.17, 0.03, { at: [0.62, 0.3, -0.2], color: TEAK, mat: "satin", seg: 16 }); p.post(0.025, 0.3, { at: [0.62, 0, -0.2], color: TEAK_DARK, seg: 8 });
-    tropicalDrink(p, [0.62, 0.315, -0.2]);
-    p.mirror((s) => p.box(0.08, 0.025, 0.2, { at: [0.56 + s * 0.055, 0.015, 0.42], color: 0xe85a44, mat: "satin", bevel: 0.01, seg: 1 }));
-  }
-}
-
-/** One lounger per towel, `gap` apart along X; `c` plants an umbrella behind the middle. */
-defineProp("loungerRow", (p, { towels = [0x2fb6b4, 0xff9a76], gap = 1.7, c = null }) => {
-  towels.forEach((towel, i) => p.group({ at: [(i - (towels.length - 1) / 2) * gap, 0, 0] }, () => lounger(p, { towel })));
-  if (c != null) p.group({ at: [towels.length > 1 ? 0 : -0.7, 0, -0.6] }, () => parasol(p, { c }));
-});
-
-/** Thatched towel desk, clerk side to the north. */
-defineProp("towelHut", (p, { w = 3 }) => {
-  p.mirror((s) => { for (const z of [-0.85, 0.45]) p.post(0.07, 2.45, { at: [s * (w / 2 - 0.05), 0, z], color: BAMBOO, mat: "satin", seg: 10 }); });
-  p.block(w, 0.9, 0.5, { at: [0, 0, 0.45], color: TEAK, mat: "satin", seg: 1 });
-  for (let i = 0; i < w * 4; i += 1) p.post(0.05, 0.86, { at: [-w / 2 + 0.14 + i * 0.25, 0, 0.71], color: i % 2 ? BAMBOO : 0xb0843e, mat: "satin", seg: 8 });
-  p.box(w + 0.16, 0.08, 0.68, { at: [0, 0.94, 0.46], color: TEAK_DARK, mat: "gloss", bevel: 0.03, seg: 1 });
-  p.block(w - 0.2, 1.9, 0.1, { at: [0, 0, -0.95], color: TEAK_DARK, mat: "satin", seg: 1 });
-  const tones = [0x2fb6b4, 0xf6ead2, 0xff9a76, 0xf6ead2];
-  for (let r = 0; r < 4; r += 1) {
-    p.box(w - 0.3, 0.04, 0.4, { at: [0, 0.52 + r * 0.4, -0.72], color: BAMBOO, mat: "satin", bevel: 0.01, seg: 1 });
-    for (let i = 0; i < w * 4.4; i += 1) p.cyl(0.1, 0.1, 0.34, { at: [-w / 2 + 0.3 + i * 0.22, 0.64 + r * 0.4, -0.7], rot: [HALF, 0, 0], color: tones[(i + r) % 4], mat: "fabric", seg: 10 });
-  }
-  for (let i = 0; i < 5; i += 1) p.box(0.42, 0.075, 0.3, { at: [-w / 2 + 0.45, 1.02 + i * 0.075, 0.45], color: tones[i % 4], mat: "fabric", bevel: 0.03, seg: 1 });
-  p.torus(0.1, 0.012, { at: [w / 2 - 0.4, 1.09, 0.45], color: PAL.gold, mat: "metal", seg: 16 }); p.sphere(0.07, { at: [w / 2 - 0.4, 0.98, 0.45], to: HALF, color: PAL.gold, mat: "metal" });
-  p.picture(1.5, 0.42, { key: "towels", at: [0.1, 0.46, 0.77], res: 256, lit: true, draw: (ctx, cw, ch) => { ctx.fillStyle = "#f3e6cd"; ctx.fillRect(0, 0, cw, ch); ctx.strokeStyle = "#15808c"; ctx.lineWidth = 6; ctx.strokeRect(6, 6, cw - 12, ch - 12); ctx.fillStyle = "#15808c"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.font = `${ch * 0.6}px ${FONT_SCRIPT}`; ctx.fillText("Towels & Tubes", cw / 2, ch * 0.54, cw * 0.88); } });
-  thatch(p, { w: w + 0.9, d: 2.3, h: 0.95, y: 2.3, tiers: 3 });
-  p.mirror((s) => { p.sphere(0.08, { at: [s * (w / 2 - 0.2), 2.1, 0.75], color: 0xffc070, mat: "glow", boost: 1.7, seg: 10 }); p.halo({ at: [s * (w / 2 - 0.2), 2.1, 0.85], color: 0xffb060, size: 1.2, alpha: 0.35 }); });
-});
 
 function surfboard(p, c, c2, l = 1.95) {
   p.sphere(0.5, { at: [0, l / 2, 0], scale: [0.46, l, 0.09], color: c, mat: "gloss", seg: 20 });
@@ -561,27 +459,32 @@ defineProp("iceCart", (p) => {
   const scoops = [0xff9ab8, 0xfff0c8, 0x8a5a3a, 0x9ae0b0, 0xffb45a];
   for (let i = 0; i < 5; i += 1) p.sphere(0.12, { at: [-0.5 + i * 0.25, 1.0, 0.12], to: HALF, color: scoops[i], mat: "satin", seg: 12 });
   p.mirror((s) => { p.torus(0.22, 0.03, { at: [s * 0.5, 0.24, 0.42], color: PAL.gold, mat: "metal", seg: 20 }); p.radial(1, 0, () => { for (let k = 0; k < 4; k += 1) p.box(0.4, 0.02, 0.02, { at: [s * 0.5, 0.24, 0.42], rot: [0, 0, k * Math.PI / 4], color: PAL.gold, mat: "metal", bevel: 0 }); }); });
-  p.group({ at: [0.45, 0.95, -0.15] }, () => parasol(p, { r: 0.95, y: 1.15, c: 0xf25c8a, c2: 0xfff4dc }));
+  p.group({ at: [0.45, 0.95, -0.15] }, () => parasol(p, { r: 0.95, y: 1.15, c: 0xa8101e, c2: 0xfaf8f2 }));
   for (let i = 0; i < 3; i += 1) { p.cone(0.05, 0.16, { at: [-0.62 + i * 0.13, 1.09, -0.22], rot: [Math.PI, 0, 0], color: 0xd89a54, mat: "matte", seg: 8 }); p.sphere(0.06, { at: [-0.62 + i * 0.13, 1.2, -0.22], color: scoops[i], seg: 8 }); }
 });
 
-const SLIDE = [[0.2, 4.0, 0.9], [1.7, 3.85, 0.1], [4.2, 3.4, -0.5], [6.9, 2.95, -0.1], [8.2, 2.5, 1.5], [6.9, 2.05, 3.0], [5.1, 1.65, 2.2], [5.7, 1.25, 0.5], [7.9, 0.85, 0.2], [9.8, 0.42, 1.1], [11.2, 0.16, 2.2]];
-/** Water slide off a timber tower: one and a half turns out over the lagoon, riders all day. Tower at the origin, 2 by 2. */
+const SLIDE = [[0.2, 4.0, 0.9], [1.7, 3.8, 0.6], [3.6, 3.4, -0.25], [5.2, 2.95, 0.1], [5.9, 2.5, 1.5], [4.9, 2.08, 2.7], [3.6, 1.72, 2.0], [3.7, 1.3, 0.7], [4.9, 0.85, 0.15], [6.0, 0.42, 0.5], [7.0, 0.16, 1.1]];
+/** Water slide off a little stone temple on its rock: once round and out into the lagoon, riders all day. Tower at the origin, 2 by 2. */
 defineProp("poolSlide", (p) => {
   p.grounding = 0.15;
-  for (const [x, z] of [[-0.85, -0.85], [0.85, -0.85], [-0.85, 0.85], [0.85, 0.85]]) p.post(0.09, 5.9, { at: [x, 0, z], color: TEAK_DARK, mat: "satin", seg: 9 });
-  for (const y of [1.3, 2.6, 3.9]) { p.box(2.1, 0.12, 2.1, { at: [0, y, 0], color: TEAK, mat: "satin", bevel: 0.02, seg: 1 }); for (const z of [-0.95, 0.95]) p.box(2, 0.07, 0.07, { at: [0, y + 0.62, z * (z > 0 && y > 3 ? 0 : 1) - (z > 0 && y > 3 ? 0.95 : 0)], color: 0xf4ede0, mat: "satin", bevel: 0 }); }
-  p.mirror((s) => { for (let k = 0; k < 3; k += 1) { p.tube([[s * 0.85, k * 1.3 + 0.1, 0.86], [-s * 0.85, k * 1.3 + 1.25, 0.86]], 0.03, { color: TEAK_DARK, steps: 2, seg: 5 }); } });
-  for (let f = 0; f < 3; f += 1) for (let i = 0; i < 7; i += 1) p.box(0.22, 0.05, 0.62, { at: [(f % 2 ? 1 : -1) * (0.7 - i * 0.23), f * 1.3 + 0.14 + i * 0.18, 0.45], color: 0xe9d2a8, mat: "satin", bevel: 0 });
-  p.group({ at: [0, 5.55, 0] }, () => { thatchRound(p, { r: 1.75, y: 0, h: 1.1 }); });
-  p.radial(8, 1.35, (i) => { p.extrude([[-0.14, 0], [0.14, 0], [0, -0.34]], 0.012, { at: [0, 5.5, 0], color: [0xff7a3c, 0x2fb6b4, 0xf6c83a, 0xf25c8a][i % 4], mat: "fabric" }); });
-  trough(p, SLIDE, { r: 0.52, wall: 0.06, span: 1.55, color: 0xffc62e, mat: "gloss" });
-  trough(p, SLIDE.map(([x, y, z]) => [x, y + 0.02, z]), { r: 0.49, wall: 0.01, span: 0.85, color: 0x46d6ea, mat: "gloss" });
-  for (const [k, c] of [[0.12, 0xff5a7a], [0.3, 0x2fb6b4], [0.5, 0xff5a7a], [0.7, 0x2fb6b4], [0.88, 0xff5a7a]]) { const [x, y, z] = track(SLIDE, 100)[Math.round(k * 100)]; const [x2, , z2] = track(SLIDE, 100)[Math.round(k * 100) + 1]; p.torus(0.6, 0.05, { at: [x, y, z], rot: [0, Math.atan2(x2 - x, z2 - z), 0], arc: Math.PI, scale: [1, -1, 1], color: c, mat: "gloss", seg: 16, tubeSeg: 6 }); p.post(0.07, Math.max(0.1, y - 0.5), { at: [x, -0.4, z], color: 0xf4ede0, mat: "satin", seg: 8 }); }
+  const stone = { color: 0xa88f70, grad: 0xd4bf9c, mat: "matte", bevel: 0.02, seg: 1 };
+  for (const [x, z] of [[-0.82, -0.82], [0.82, -0.82], [-0.82, 0.82], [0.82, 0.82]]) { p.block(0.3, 5.5, 0.3, { ...stone, at: [x, 0, z] }); for (const y of [0, 1.24, 2.54, 3.84]) p.block(0.38, 0.16, 0.38, { ...stone, at: [x, y, z] }); }
+  p.block(1.4, 3.85, 0.12, { at: [0, 0, -0.86], color: 0x7c6650, grad: 0xb8a282, mat: "matte", bevel: 0 });
+  for (const y of [1.3, 2.6, 3.9]) p.box(1.9, 0.12, 1.9, { ...stone, at: [0, y, 0] });
+  // Arched lights between the piers, as on the real one.
+  for (const y of [0, 1.42, 2.72]) p.extrude(archway(1.36, 1.14, 0.8, 0.52), 0.12, { at: [0, y, -0.76], color: 0xa88f70, grad: 0xcdb692, mat: "matte", bevel: 0.01 });
+  for (const s of [-1, 1]) p.box(0.07, 0.07, 1.4, { at: [s * 0.86, 4.55, 0], color: PAL.chrome, mat: "metal", bevel: 0 });
+  for (let f = 0; f < 3; f += 1) for (let i = 0; i < 7; i += 1) p.box(0.22, 0.05, 0.62, { at: [(f % 2 ? 1 : -1) * (0.7 - i * 0.23), f * 1.3 + 0.14 + i * 0.18, 0.45], color: 0xd8ccb2, mat: "matte", bevel: 0 });
+  p.group({ at: [0, 5.45, 0] }, () => templeRoof(p, 1.95));
+  crag(p, 1.5, 1.5, 1.1, [-0.7, -0.1, -1.25]); crag(p, 1.3, 1.0, 1, [0.75, -0.1, -1.3]); terraPot(p, [-1.32, 0, 0.72], 0.3, 0);
+  trough(p, SLIDE, { r: 0.52, wall: 0.06, span: 1.45, color: 0xe6dcc4, mat: "satin" });
+  trough(p, SLIDE.map(([x, y, z]) => [x, y + 0.02, z]), { r: 0.49, wall: 0.01, span: 0.85, color: 0x7ed3dc, mat: "gloss" });
+  const along = track(SLIDE, 100);
+  for (const k of [18, 34, 50, 64, 84]) { const [x, y, z, a] = along[k]; p.torus(0.59, 0.04, { at: [x, y, z], rot: [0, a, 0], arc: Math.PI, scale: [1, -1, 1], color: 0xb9ab90, mat: "satin", seg: 16, tubeSeg: 6 }); if (k !== 64 && k !== 50) p.block(0.2, Math.max(0.1, y - 0.1), 0.2, { at: [x, -0.45, z], color: 0xa88f70, grad: 0xcdb692, mat: "matte", bevel: 0.01, seg: 1 }); }
   // Riders go round for ever: down, splash, paddle to the side, out, along the deck and up the tower again.
   const path = track(SLIDE); const run = slideRun(path);
-  const tour = [[12, 0, -1.3], [12, 0, -2.2], [1.5, 0, -2.2], [1.45, 0, 0.45], [0.75, 0.14, 0.45], [-0.7, 1.27, 0.45], [-0.62, 1.38, 0.35], [0.7, 2.57, 0.45], [0.62, 2.68, 0.35], [-0.7, 3.84, 0.45], [-0.45, 3.96, 0.7], [-0.1, 3.96, 0.9]];
-  for (let i = 0; i < RIDER_COUNT; i += 1) p.move({}, (m) => m.torus(0.3, 0.11, { rot: [HALF, 0, 0], color: [0xff7a3c, 0xf6c83a, 0x7a4ce0][i], mat: "gloss", seg: 18 }), (o, t, _, dt = 0.016) => {
+  const tour = [[8.4, 0, -1.3], [8.4, 0, -2.2], [1.5, 0, -2.2], [1.45, 0, 0.45], [0.75, 0.14, 0.45], [-0.7, 1.27, 0.45], [-0.62, 1.38, 0.35], [0.7, 2.57, 0.45], [0.62, 2.68, 0.35], [-0.7, 3.84, 0.45], [-0.45, 3.96, 0.7], [-0.1, 3.96, 0.9]];
+  for (let i = 0; i < RIDER_COUNT; i += 1) p.move({}, (m) => m.torus(0.3, 0.11, { rot: [HALF, 0, 0], color: [0xd8242c, 0xf4f0e6, 0x2a50b8][i], mat: "gloss", seg: 18 }), (o, t, _, dt = 0.016) => {
     const u = o.userData; if (!u.rider) { const m = o.parent.matrixWorld.elements; u.base = { x: m[12], z: m[14] }; u.rider = new Rider(o, i, path, run, tour); }
     u.rider.update(water(o, t), u.base, t, dt);
   });
@@ -618,37 +521,8 @@ defineProp("poolGary", (p, { kit = "chip" }) => {
     o.rotation.y = Math.tanh(look * 4) * 0.42 + look * 0.08; o.rotation.x = q * Math.sin(t * 8) * 0.12; o.position.y = q * (0.5 - 0.5 * Math.cos(t * 16)) * 0.03; });
 });
 
-/** Kite on a long line, dancing over the sand; the line starts at the origin at hand height. */
-defineProp("poolKite", (p, { c = 0xf25c8a, c2 = 0xf6c83a }) => {
-  p.grounding = 0; p.shadow = false;
-  p.move({ at: [0, 1.4, 0] }, (m) => {
-    m.box(0.012, 0.012, 9, { at: [0, 0, -4.5], color: 0xfff8ea, bevel: 0 });
-    m.group({ at: [0, 0, -9], rot: [-0.45, 0, 0] }, () => {
-      m.extrude([[0, 0.95], [0.72, 0.2], [0, 0]], 0.02, { color: c, mat: "fabric" }); m.extrude([[0, 0.95], [0, 0], [-0.72, 0.2]], 0.02, { color: c2, mat: "fabric" }); m.extrude([[0, 0], [0.72, 0.2], [0, -1.05]], 0.02, { color: c2, mat: "fabric" }); m.extrude([[0, 0], [0, -1.05], [-0.72, 0.2]], 0.02, { color: c, mat: "fabric" });
-      m.tube([[0, -1.05, 0], [0.3, -1.6, 0.1], [-0.25, -2.2, 0], [0.25, -2.8, 0.1], [0, -3.4, 0]], 0.02, { color: 0xfff8ea, steps: 20, seg: 4 });
-      for (let i = 0; i < 6; i += 1) m.box(0.3, 0.12, 0.02, { at: [Math.sin(i * 1.9) * 0.24, -1.4 - i * 0.36, 0.05], rot: [0, 0, i], color: [0x2fb6b4, 0xff7a3c, 0xfff4dc][i % 3], mat: "fabric", bevel: 0 });
-    });
-  }, (o, t) => { // It hangs on the gusts, and shivers when they are strong.
-    const at = o.parent.matrixWorld.elements; const k = at[12] * 0.7 + at[14]; const gust = 0.5 * Math.sin(t * 0.7 + k) + 0.3 * Math.sin(t * 1.13 + k * 1.7) + 0.2 * Math.sin(t * 0.29 + k);
-    o.rotation.set(0.62 + gust * 0.1 + Math.max(0, gust) * 0.014 * Math.sin(t * 11), (Math.sin(t * 0.43 + k) + 0.45 * Math.sin(t * 0.97 + k * 2.1)) * 0.24, gust * 0.05, "YXZ"); });
-});
-
-/** Striped changing huts in a row, `n` of them 1.5 apart, doors toward +Z. */
-defineProp("poolHuts", (p, { n = 4 }) => {
-  const paint = [[0x2fb6b4, 0xf6ead2], [0xff7a5c, 0xfff0dc], [0xf6c83a, 0xfff8e4], [0x5a8ae0, 0xf0f4ff], [0xf25c8a, 0xffeef4]];
-  for (let i = 0; i < n; i += 1) p.group({ at: [(i - (n - 1) / 2) * 1.5, 0, 0] }, () => {
-    const [a, b] = paint[i % 5];
-    p.block(1.4, 0.14, 1.5, { at: [0, 0, 0.05], color: TEAK, mat: "satin", bevel: 0.02, seg: 1 });
-    for (let k = 0; k < 8; k += 1) { p.block(0.158, 1.75 + (3.5 - Math.abs(k - 3.5)) * 0.115, 1.16, { at: [(k - 3.5) * 0.158, 0.14, -0.05], color: k % 2 ? a : b, mat: "satin", bevel: 0.008, seg: 1 }); }
-    p.mirror((s) => { p.box(0.96, 0.07, 1.56, { at: [s * 0.4, 2.23, 0.02], rot: [0, 0, s * -0.62], color: a, mat: "satin", bevel: 0.015, seg: 1 }); p.box(0.98, 0.12, 0.04, { at: [s * 0.4, 2.2, 0.8], rot: [0, 0, s * -0.62], color: 0xfffaf0, mat: "satin", bevel: 0.01, seg: 1 }); });
-    p.box(0.7, 1.45, 0.05, { at: [0, 0.88, 0.55], color: b, mat: "satin", bevel: 0.015, seg: 1 }); p.box(0.52, 0.5, 0.03, { at: [0, 0.5, 0.59], color: a, mat: "satin", bevel: 0.01, seg: 1 }); p.box(0.52, 0.5, 0.03, { at: [0, 1.15, 0.59], color: a, mat: "satin", bevel: 0.01, seg: 1 }); p.sphere(0.03, { at: [0.27, 0.86, 0.6], color: PAL.gold, mat: "metal", seg: 8 });
-    p.torus(0.12, 0.035, { at: [0, 1.86, 0.57], color: 0xfffaf0, mat: "satin", seg: 16 });
-    p.box(0.02, 0.04, 0.14, { at: [0.5, 1.5, 0.62], color: PAL.gold, mat: "metal", bevel: 0 }); p.sphere(0.075, { at: [0.5, 1.4, 0.68], color: 0xffd08a, mat: "window", boost: 1.7, seg: 8 });
-    if (i % 2) p.box(0.34, 0.5, 0.05, { at: [-0.5, 1.12, 0.6], color: paint[(i + 2) % 5][0], mat: "fabric", bevel: 0.02, seg: 1 }); else p.torus(0.17, 0.05, { at: [-0.47, 0.34, 0.68], rot: [-0.3, 0, 0], color: paint[(i + 1) % 5][0], mat: "gloss", seg: 16 });
-  });
-});
-
 const TOWEL_ART = {
+  plain: (ctx, w, h) => { ctx.fillStyle = "#f2efe6"; ctx.fillRect(0, 0, w, h); ctx.fillStyle = "#8fb0d8"; for (const y of [0.08, 0.11, 0.87, 0.9]) ctx.fillRect(0, h * y, w, h * 0.014); ctx.fillStyle = "rgba(120,110,90,0.12)"; for (let i = 0; i < 40; i += 1) ctx.fillRect(hash2(i, 1) * w, hash2(i, 2) * h, w * 0.3 * hash2(i, 3), 2); },
   melon: (ctx, w, h) => { ctx.fillStyle = "#2f8a4a"; ctx.fillRect(0, 0, w, h); ctx.fillStyle = "#d8f0c0"; ctx.fillRect(w * 0.06, w * 0.06, w * 0.88, h - w * 0.12); ctx.fillStyle = "#ff5a6a"; ctx.fillRect(w * 0.12, w * 0.12, w * 0.76, h - w * 0.24); ctx.fillStyle = "#2a1418"; for (let i = 0; i < 26; i += 1) { ctx.beginPath(); ctx.ellipse(w * (0.2 + hash2(i, 1) * 0.6), h * (0.1 + hash2(i, 2) * 0.8), 5, 9, 0.3, 0, 7); ctx.fill(); } },
   sun: (ctx, w, h) => { ctx.fillStyle = "#ff8a5a"; ctx.fillRect(0, 0, w, h); ctx.translate(w / 2, h * 0.62); for (let i = 0; i < 24; i += 1) { ctx.rotate(TAU / 24); ctx.fillStyle = i % 2 ? "#ffd05a" : "#f25c5a"; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(-h * 0.14, -h); ctx.lineTo(h * 0.14, -h); ctx.fill(); } ctx.fillStyle = "#fff2c8"; ctx.beginPath(); ctx.arc(0, 0, w * 0.26, 0, 7); ctx.fill(); },
   ace: (ctx, w, h) => { ctx.fillStyle = "#fbf6ea"; ctx.fillRect(0, 0, w, h); ctx.strokeStyle = "#b3263e"; ctx.lineWidth = 8; ctx.strokeRect(12, 12, w - 24, h - 24); ctx.fillStyle = "#b3263e"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.font = `${w * 0.95}px ${FONT_DISPLAY}`; ctx.fillText("\u2665", w / 2, h * 0.52); ctx.font = `${w * 0.24}px ${FONT_DISPLAY}`; ctx.fillText("A", w * 0.18, h * 0.1); ctx.fillText("A", w * 0.82, h * 0.91); },
@@ -732,9 +606,6 @@ defineProp("poolFin", (p) => p.move({}, (m) => {
   o.position.set(x, u.y, z + w.carry * 0.4); o.rotation.set(-0.16 * w.sz + 0.05 * Math.sin(t * 2.7), u.ry + 0.13 * Math.sin(t * 5.1) * Math.min(1, speed), 0.1 * Math.sin(t * 5.1 - 0.8), "YXZ");
 }));
 
-/** The arc of colour in the spray of the falls. */
-defineProp("poolRainbow", (p, { r = 3.4 }) => p.picture(r * 2, r, { key: "pool-rainbow", at: [0, r / 2, 0], res: 512, transparent: true, day: true, draw: (ctx, w, h) => { const tones = ["255,70,90", "255,150,60", "255,230,90", "90,230,140", "80,180,255", "150,110,255"]; tones.forEach((c, i) => { const q = h * (0.97 - i * 0.032); const g = ctx.createLinearGradient(0, h, 0, 0); g.addColorStop(0, `rgba(${c},0)`); g.addColorStop(0.4, `rgba(${c},0.24)`); g.addColorStop(1, `rgba(${c},0.36)`); ctx.strokeStyle = g; ctx.lineWidth = h * 0.036; ctx.beginPath(); ctx.arc(w / 2, h, q - h * 0.02, Math.PI, TAU); ctx.stroke(); }); } }));
-
 // ─── Beyond the walls ──────────────────────────────────────────────────────
 
 /** Clipped shrubs for the top of a garden wall, `n` tiles along X. `low` is the flowering kind for the near wall, which we look over. */
@@ -742,7 +613,7 @@ defineProp("shrubRow", (p, { n = 6, k = 0, low = false }) => {
   for (let i = 0; i < k; i += 1) p.rand();
   for (let i = 0; i < n * 2.2; i += 1) {
     const x = (i + 0.5) / 2.2 - n / 2;
-    p.blobby(0.42 + p.rand() * 0.16, { at: [x, low ? 0.04 : 0.16, (p.rand() - 0.5) * (low ? 0.5 : 0.7)], scale: [1.1, low ? 0.7 : 0.85, 1], color: PAL.leafDark, grad: i % 3 ? PAL.leaf : PAL.leafLight, mat: "leaf" });
+    p.blobby(0.42 + p.rand() * 0.16, { at: [x, low ? 0.04 : 0.16, (p.rand() - 0.5) * (low ? 0.5 : 0.7)], scale: [1.1, low ? 0.7 : 0.85, 1], color: 0x1c2e1a, grad: i % 3 ? 0x3f5c30 : 0x5c723a, mat: "leaf" });
     if (low) for (let f = 0; f < 3; f += 1) p.sphere(0.055, { at: [x + (p.rand() - 0.5) * 0.5, 0.3 + p.rand() * 0.08, (p.rand() - 0.5) * 0.6], scale: [1, 0.7, 1], color: BLOOMS[Math.floor(p.rand() * 5)], seg: 6 });
     else if (i % 4 === 1) p.sphere(0.07, { at: [x + 0.1, 0.52, 0.3], color: BLOOMS[Math.floor(p.rand() * 5)], seg: 7 });
   }
@@ -781,19 +652,388 @@ defineProp("poolTower", (p, { h = 17, pyramid = true }) => {
  */
 defineProp("poolGrove", (p, { w = 40, k = 0, rows = 3, gap = null }) => {
   p.shadow = false; for (let i = 0; i < k; i += 1) p.rand();
-  p.box(w, 0.1, 19, { at: [0, -0.03, -3], color: 0x2c5a28, mat: "matte", bevel: 0 });
-  for (let i = 0; i < w * 0.7; i += 1) { const q = 0.35 + p.rand() * 0.45; crown(p, q, { at: [(p.rand() - 0.5) * w, q * 0.4, 1 + p.rand() * 4.6], scale: [1.25, 0.8, 1], fine: [8, 4], cap: 2, color: 0x1c4a2a, grad: [0x4a9a48, 0x7ab854, 0x3a8448][i % 3], mat: "matte" }); }
+  p.box(w, 0.1, 19, { at: [0, -0.03, -3], color: 0x4c5a34, mat: "matte", bevel: 0 });
+  for (let i = 0; i < w * 0.55; i += 1) { const q = 0.35 + p.rand() * 0.45; crown(p, q, { at: [(p.rand() - 0.5) * w, q * 0.4, 1 + p.rand() * 4.6], scale: [1.25, 0.8, 1], fine: [8, 4], cap: 2, color: 0x1c2e1a, grad: [0x4c6636, 0x66743c, 0x3c5a30][i % 3], mat: "matte" }); }
   for (let r = 0; r < rows; r += 1) for (let i = 0; i < w * (0.8 - r * 0.12); i += 1) {
-    const q = 0.75 + p.rand() * 0.75 + r * 0.2; const x = (i + p.rand()) / (0.8 - r * 0.12) - w / 2; const z = -r * 3.4 - p.rand() * 2;
-    crown(p, q, { at: [x, q * 0.5 + r * 0.45, z], scale: [1.2, 0.75 + p.rand() * 0.4, 1], fine: r ? [9, 4] : [10, 5], cap: 2.1, color: [0x143a26, 0x1c4a2a, 0x18402e][i % 3], grad: [0x3f8a44, 0x5aa04a, 0x2f7a44][(i + r) % 3], mat: "matte" });
+    const q = 0.6 + p.rand() * 0.6 + r * 0.2; const x = (i + p.rand()) / (0.8 - r * 0.12) - w / 2; const z = -r * 3.4 - p.rand() * 2;
+    crown(p, q, { at: [x, q * 0.5 + r * 0.45, z], scale: [1.2, 0.75 + p.rand() * 0.4, 1], fine: r ? [9, 4] : [10, 5], cap: 2.1, color: [0x14241a, 0x1c2e1a, 0x18281c][i % 3], grad: [0x3c582e, 0x566c38, 0x304e2e][(i + r) % 3], mat: "matte" });
   }
+  // Young fan palms and clumps of yucca, so that the edge of the planting is spiky and not a row of balls.
+  for (let i = 0; i < w * 0.36; i += 1) { const x = (p.rand() - 0.5) * w; const z = 2.6 - p.rand() * 4; const y = 0.9 + p.rand() * 1.1; if (i % 3) p.group({ at: [x, 0, z] }, () => fanCrown(p, y, { s: 0.95, leaves: 11, skirt: 0 })); else bladeTuft(p, x, z, { n: 12, len: 1.3, y: y * 0.7, c: 0x3a5230, tip: 0x8a9a5c, wide: 0.09 }); }
   for (let i = 0; i < w / 5; i += 1) {
     const x = (i + 0.2 + p.rand() * 0.6) * 5 - w / 2; const z = -1 - p.rand() * 7; const h = 4.6 + p.rand() * 2.6;
     // No palm before the best of the view.
     if (gap && x > gap[0] && x < gap[1]) continue;
-    p.tube([[x, 0, z], [x + 0.2, h * 0.5, z], [x + 0.7, h, z]], 0.13, { color: 0x7a5a3c, grad: 0x9a7a54, mat: "matte", steps: 4, seg: 5 });
-    for (let f = 0; f < 7; f += 1) { const a = f * 0.898 + p.rand() * 0.3; p.group({ at: [x + 0.7, h, z], rot: [0, a, 0] }, () => { p.sphere(1, { at: [0, 0.16, 0.8], rot: [-0.18, 0, 0], scale: [0.25, 0.04, 0.95], color: 0x2f7d44, grad: 0x6ab854, mat: "leaf", seg: 5 }); p.sphere(1, { at: [0, -0.26, 1.85], rot: [0.75, 0, 0], scale: [0.2, 0.04, 0.72], color: 0x2f7d44, grad: 0x5aa04a, mat: "leaf", seg: 5 }); }); }
+    p.tube([[x, 0, z], [x + 0.1, h * 0.5, z], [x + 0.25, h, z]], 0.1, { color: 0x7a5236, grad: 0x9a7250, mat: "matte", steps: 4, seg: 6 });
+    p.group({ at: [x + 0.25, 0, z] }, () => fanCrown(p, h, { s: 1.25, leaves: 18, skirt: 7 }));
   }
+});
+
+// ─── The beach as it stands behind the resort ──────────────────────────────
+
+const ASHLAR = 0xd8ccb2;
+const ASHLAR_DARK = 0xa89a80;
+const CLIFF = 0xa58a74;
+const CLIFF_LIGHT = 0xecdcc4;
+const TERRACOTTA = 0xb8623a;
+const RED = 0xa8101e;
+const RED_DARK = 0x780c18;
+const WHITE = 0xfaf8f2;
+const MESH = 0xae9a78;
+const AWNING = 0x142c96;
+
+/** Artificial rock as resorts cast it: broken faces in level beds, pale on top. Fills about `w` by `h` by `d`, standing on `at`. */
+function crag(p, w, h, d, at = [0, 0, 0], { c = CLIFF, top = CLIFF_LIGHT, fine = 3, turn = p.rand() * TAU } = {}) {
+  const geo = new IcosahedronGeometry(1, fine); const pos = geo.attributes.position; const seed = Math.floor(p.rand() * 999);
+  for (let i = 0; i < pos.count; i += 1) {
+    const x = pos.getX(i); const y = pos.getY(i); const z = pos.getZ(i);
+    const n = fbm(x * 1.9 + z * 0.9 + 9, y * 2.3 - z * 1.4 + 9, { octaves: 3, seed });
+    // Beds of stone: every third of the height steps back a little.
+    const bed = y * 3.2 + n * 1.6; const step = bed - Math.floor(bed);
+    const k = 0.7 + n * 0.62 + (step < 0.24 ? -0.11 : 0.05);
+    pos.setXYZ(i, x * k, Math.min(y * k, 0.92) + (y > 0.5 ? n * 0.12 : 0), z * k);
+  }
+  geo.computeVertexNormals();
+  p.group({ at: [at[0], at[1] + h * 0.3, at[2]], scale: [w / 2, h * 0.72, d / 2] }, () => p.add(geo, { rot: [0, turn, 0], color: c, grad: top, mat: "matte" }));
+}
+
+/** One stiff fan of a leaf on its stalk, along +Z from the crown. */
+function fanLeaf(stalk, r, droop, n = 9) {
+  const span = 1.75; const verts = []; const norms = [];
+  const at = (a, q, y) => [Math.sin(a) * q, y - droop * (q / r) ** 2 * r, stalk + Math.cos(a) * q];
+  const tri = (...pts) => { for (const [x, y, z] of pts) { verts.push(x, y, z); const l = Math.hypot(x * 0.7, 0.8, (z - stalk) * 0.5); norms.push((x * 0.7) / l, 0.8 / l, ((z - stalk) * 0.5) / l); } };
+  tri([-0.022, 0, 0], [0.022, 0, 0], [0, 0, stalk + 0.05]);
+  for (let i = 0; i < n; i += 1) {
+    const a0 = -span + (i * 2 * span) / n; const a1 = a0 + (2 * span) / n; const am = (a0 + a1) / 2; const q = r * (1 - 0.16 * Math.abs(am / span) - 0.1 * (i % 2));
+    const L = at(a0, q * 0.58, 0); const R = at(a1, q * 0.58, 0); const M = at(am, q * 0.62, 0.035); const T = at(am, q, -0.02);
+    tri([0, 0, stalk], M, L); tri([0, 0, stalk], R, M); tri(L, M, T); tri(M, R, T);
+  }
+  const geo = new BufferGeometry();
+  geo.setAttribute("position", new BufferAttribute(new Float32Array(verts), 3)); geo.setAttribute("normal", new BufferAttribute(new Float32Array(norms), 3));
+  return geo;
+}
+
+/** Crown of a fan palm at `y`: green fans above, and under them the dry ones that hang on as a skirt. */
+function fanCrown(p, y, { s = 1, leaves = 26, skirt = 14 } = {}) {
+  for (let i = 0; i < leaves; i += 1) {
+    const u = i / (leaves - 1); const lift = 1.25 - u * 1.75; const green = [0x3a5e2a, 0x4a7032, 0x2f5228, 0x648a3e][i % 4];
+    p.group({ at: [0, y - u * 0.2, 0], rot: [0, i * 2.399 + p.rand() * 0.3, 0], scale: s }, () => p.add(fanLeaf(0.62 + p.rand() * 0.16, 0.66, 0.25 + u * 0.4), { rot: [-lift, 0, (p.rand() - 0.5) * 0.5], color: u > 0.88 ? 0xa09048 : green, mat: "leaf" }));
+  }
+  for (let i = 0; i < skirt; i += 1) p.group({ at: [0, y - 0.22 - (i % 3) * 0.14, 0], rot: [0, i * 2.399, 0], scale: s }, () => p.add(fanLeaf(0.3 + p.rand() * 0.12, 0.5, 0.2, 7), { rot: [1.02 + p.rand() * 0.38, 0, 0], color: [0x8a6a40, 0xa07e4c, 0x745434][i % 3], mat: "leaf" }));
+}
+
+/**
+ * Fan palm: a bare slender trunk `h` high that leans `lean` tiles at the top, and a small round crown a long way up.
+ * `lit` stands a lamp at its foot; those burn after dark and wash the trunk and the underside of the crown.
+ */
+defineProp("fanPalm", (p, { h = 7.5, lean = 0.3, lit = false, k = 0, lamp = lit }) => {
+  for (let i = 0; i < k; i += 1) p.rand();
+  const r = 0.1 + h * 0.0055; const rows = Math.round(h * 4.5); const profile = [];
+  for (let i = 0; i <= rows; i += 1) { const t = i / rows; const q = r * (1 - 0.36 * t) + 0.12 * Math.exp(-t * h * 3.2) + (t > 0.93 ? 0.035 : 0); profile.push(new Vector2(q * (i % 2 ? 1.1 : 0.93), t * h)); }
+  const geo = new LatheGeometry(profile, 9); const pos = geo.attributes.position; const bend = (y) => lean * (y / h) ** 1.7 + Math.sin((y / h) * 4.4 + k) * 0.035 * h * 0.2;
+  for (let i = 0; i < pos.count; i += 1) pos.setX(i, pos.getX(i) + bend(pos.getY(i)));
+  geo.computeVertexNormals();
+  // Garden lamps at the foot: strongest on the first tiles of the trunk and again on the fronds that lean over it.
+  if (lit) p.flood = (x, y, z, nx, ny) => (y > h - 1.1 ? 0.3 + 0.3 * Math.max(0, -ny) : 0.75 * Math.exp(-y * 0.32) + 0.16);
+  p.add(geo, { color: 0x5c3a26, grad: 0x86603f, mat: "matte" });
+  p.group({ at: [bend(h), 0, 0] }, () => fanCrown(p, h, { s: 0.92 + h * 0.028 }));
+  p.flood = null;
+  if (!lit) return;
+  p.halo({ at: [0.1, 0.4, 0.2], color: 0xffb45e, size: 1.6, alpha: 0.4, night: true });
+  if (lamp) { p.cyl(0.07, 0.085, 0.13, { at: [0.36, 0.1, 0.22], rot: [-0.25, 0, 0.3], color: 0x241e1c, mat: "satin", seg: 10 }); p.disc(0.055, { at: [0.342, 0.17, 0.205], rot: [-HALF - 0.25, 0.3, 0], color: 0xffdca0, mat: "window", boost: 2, seg: 10 }); p.light({ at: [0.5, 1.5, 0.8], color: 0xffae5c, intensity: 7, distance: 6, halo: 0 }); }
+});
+
+/** Big thrown pot, `r` across the shoulder, with something green in it. */
+function terraPot(p, at, r = 0.5, plant = 0) {
+  p.group({ at, scale: r }, () => {
+    p.lathe([[0.001, 0], [0.66, 0], [0.7, 0.05], [0.9, 0.72], [0.94, 0.76], [0.9, 0.84], [0.99, 1.24], [1.1, 1.3], [1.12, 1.44], [0.98, 1.46], [0.94, 1.3], [0.001, 1.26]], { color: TERRACOTTA, grad: 0xd68a58, mat: "matte", seg: 22 });
+    if (plant === 0) for (let i = 0; i < 16; i += 1) { const a = i * 2.399; const lift = 0.35 + (i / 16) * 0.95; p.group({ at: [0, 1.28, 0], rot: [0, a, 0] }, () => p.cone(0.1, 1.15, { at: [0, Math.sin(lift) * 0.55, Math.cos(lift) * 0.55], rot: [HALF - lift, 0, 0], scale: [1, 1, 0.3], seg: 4, color: 0x567a4c, grad: 0x9cb878, mat: "leaf" })); }
+    else for (let i = 0; i < 6; i += 1) p.blobby(0.5, { at: [Math.sin(i * 2.4) * 0.5, 1.5 + (i % 2) * 0.22, Math.cos(i * 2.4) * 0.5], color: 0x2f5a2c, grad: 0x6f9a48, mat: "leaf" });
+  });
+}
+
+/** Rock garden for the far side of a wall: crags with terracotta pots, agaves and shrubs among them, `w` along X, highest in the middle. */
+defineProp("beachRocks", (p, { w = 8, h = 2.2, k = 0, pots = 2 }) => {
+  for (let i = 0; i < k; i += 1) p.rand();
+  p.shadow = false; p.grounding = 0.15;
+  const n = Math.max(3, Math.round(w / 1.5));
+  for (let i = 0; i < n; i += 1) { const u = (i + 0.5) / n - 0.5; const y = h * (0.55 + 0.45 * Math.cos(u * 2.6)) * (0.8 + p.rand() * 0.35); crag(p, 2.5 + p.rand() * 0.8, y, 1.9, [u * w, -0.1, -0.2 - (i % 2) * 0.6]); }
+  for (let i = 0; i < n; i += 1) crag(p, 1.1 + p.rand() * 0.6, h * 0.38, 1, [(p.rand() - 0.5) * w * 0.96, -0.05, 0.7 + p.rand() * 0.3], { fine: 2 });
+  for (let i = 0; i < pots; i += 1) { const u = pots === 1 ? 0.06 : (i / (pots - 1) - 0.5) * 0.62; terraPot(p, [u * w, h * 0.72, 0.1], 0.5 + p.rand() * 0.14, i % 2); }
+  for (let i = 0; i < w * 1.3; i += 1) { const u = p.rand() - 0.5; const q = 0.28 + p.rand() * 0.26; crown(p, q, { at: [u * w, h * (0.5 + 0.35 * Math.cos(u * 2.6)) + p.rand() * 0.2, -0.9 + p.rand() * 1.3], scale: [1.2, 0.85, 1], fine: [8, 5], cap: 2.2, color: 0x2c4c26, grad: [0x6a8c40, 0x4f7c3a, 0x86a052][i % 3], mat: "matte" }); }
+});
+
+/** The wave machine's wall along the water, `w` along X, water on +Z: pale blocks, a dark slot every few feet where the sea is pushed through. */
+defineProp("waveWall", (p, { w = 5, h = 0.6, k = 0 }) => {
+  p.grounding = 0.12; for (let i = 0; i < k; i += 1) p.rand();
+  p.block(w, h + 0.4, 0.3, { at: [0, -0.42, 0], color: 0x8f8468, mat: "matte", bevel: 0 });
+  const n = Math.max(1, Math.round(w / 0.62)); const bw = w / n; const tones = [0xd9cfa9, 0xcdc39c, 0xe0d8b8, 0xc8bd98];
+  for (let r = 0; r < 2; r += 1) for (let i = 0; i < n; i += 1) p.box(bw - 0.018, h / 2 - 0.018, 0.02, { at: [-w / 2 + (i + 0.5) * bw, 0.01 + h * (0.25 + r * 0.5), 0.155], color: tones[Math.floor(p.rand() * 4)], mat: "matte", bevel: 0 });
+  for (let i = 0; i < n; i += 1) p.box(bw * 0.52, 0.17, 0.03, { at: [-w / 2 + (i + 0.5) * bw, -0.09, 0.15], color: 0x1d2c30, mat: "satin", bevel: 0 });
+  p.box(w + 0.05, 0.075, 0.42, { at: [0, h, 0], color: ASHLAR, grad: 0xf2ead6, mat: "matte", bevel: 0.02, seg: 1 });
+});
+
+/** Two polished rails down into the water, `w` apart. */
+defineProp("poolRails", (p, { w = 1.8 }) => p.mirror((s) => {
+  p.tube([[s * w / 2, 0, -0.5], [s * w / 2, 0.82, -0.5], [s * w / 2, 0.86, -0.36], [s * w / 2, 0.52, 0.42], [s * w / 2, -0.3, 0.6]], 0.032, { color: PAL.chrome, mat: "metal", steps: 18, seg: 8, tension: 0.25 });
+}));
+
+/** Slim aluminium lattice from the ground to `h`. */
+function lattice(p, x, z, h, s = 0.11, y0 = 0) {
+  for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) p.box(0.026, h, 0.026, { at: [x + a * s, y0 + h / 2, z + b * s], color: 0xc4c9ce, mat: "brushed", bevel: 0 });
+  const n = Math.round(h / 0.3); const run = Math.hypot(h / n, s * 2); const tilt = Math.atan2(s * 2, h / n);
+  for (let i = 0; i < n; i += 1) { const y = y0 + (i + 0.5) * (h / n); const f = i % 2 ? 1 : -1; for (const q of [-1, 1]) { p.box(0.016, run, 0.016, { at: [x, y, z + q * s], rot: [0, 0, f * tilt], color: 0xb4bac0, mat: "brushed", bevel: 0 }); p.box(0.016, run, 0.016, { at: [x + q * s, y, z], rot: [f * tilt, 0, 0], color: 0xb4bac0, mat: "brushed", bevel: 0 }); } }
+}
+/** Round stage lamp pointing along +Z: grey can, lens that burns after dark. */
+function stageLamp(p, at, r = 0.13, rot = [0.35, 0, 0]) {
+  p.group({ at, rot }, () => { p.lathe([[0.001, -0.2], [r * 0.6, -0.18], [r, 0.02], [r * 1.08, 0.04], [r * 0.9, 0.05], [r * 0.86, 0.0]], { rot: [HALF, 0, 0], color: 0x3a3c40, mat: "satin", seg: 14 }); p.disc(r * 0.9, { at: [0, 0, 0.012], rot: [0, 0, 0], color: 0xffe2b0, mat: "window", boost: 1.7, seg: 14 }); });
+}
+/** Lighting tower of the beach stage: a lattice with a crossbar of lamps (`kind` "truss"), or a pole with round lamps one above the other ("pole"). */
+defineProp("beachLights", (p, { h = 5, kind = "truss", n = 5 }) => {
+  p.grounding = 0.1;
+  if (kind === "truss") {
+    lattice(p, 0, 0, h); p.box(0.7, 0.05, 0.7, { at: [0, 0.03, 0], color: 0x5a5c60, mat: "satin", bevel: 0 }); p.box(1.1, 0.06, 0.06, { at: [0, h - 0.12, 0.1], color: 0x8a9096, mat: "brushed", bevel: 0 });
+    for (const x of [-0.42, 0, 0.42]) stageLamp(p, [x, h - 0.05, 0.22]);
+  } else {
+    p.post(0.045, h, { color: 0x4a4540, mat: "satin", seg: 8 }); p.cyl(0.26, 0.3, 0.08, { at: [0, 0.04, 0], color: 0x3a3632, mat: "satin", seg: 16 });
+    for (let i = 0; i < n; i += 1) stageLamp(p, [(i % 2 ? 1 : -1) * 0.05, h - 0.1 - i * 0.33, 0.1], 0.13, [0.2, (i % 2 ? 1 : -1) * 0.18, 0]);
+    p.light({ at: [0, 3, 1.4], color: 0xffd2a0, intensity: 11, distance: 10, halo: 0 });
+  }
+  p.halo({ at: [0, h - (kind === "truss" ? 0.05 : n * 0.16), 0.3], color: 0xffd9a0, size: kind === "truss" ? 1.8 : 2.2, alpha: 0.42, night: true });
+});
+
+/** The concert stage on the wave wall: a deep blue canopy on aluminium legs over a dark stage, the resort's name in plain letters. */
+defineProp("beachStage", (p, { w = 6.4, d = 2.6 }) => {
+  p.grounding = 0.2;
+  p.block(w, 0.34, d, { color: ASHLAR_DARK, grad: ASHLAR, mat: "matte", bevel: 0.02, seg: 1 }); p.box(w - 0.1, 0.04, d - 0.1, { at: [0, 0.36, 0], color: 0x2a2624, mat: "satin", bevel: 0 });
+  for (let i = 0; i < 2; i += 1) p.block(1.2, 0.17 - i * 0.0, 0.24, { at: [-w / 2 + 0.9, 0, d / 2 + 0.34 - i * 0.22], color: ASHLAR, mat: "matte", bevel: 0.01, seg: 1 });
+  const eave = 2.3; const rise = 0.66; const over = 0.35; const W = w + over * 2; const D = d + over * 2;
+  p.mirror((s) => { for (const z of [-d / 2 + 0.12, d / 2 - 0.12]) lattice(p, s * (w / 2 - 0.12), z, eave - 0.3, 0.08, 0.36); });
+  // One skin over four slopes, a little slack between the ribs; the same again inside out for the shade under it.
+  const roof = (flip) => {
+    const geo = new PlaneGeometry(W, D, 28, 10); const pos = geo.attributes.position;
+    for (let i = 0; i < pos.count; i += 1) { const x = pos.getX(i); const z = -pos.getY(i); const up = Math.min(1, (W / 2 - Math.abs(x)) / 1.5, (D / 2 - Math.abs(z)) / (D / 2)); pos.setXYZ(i, x, eave + rise * up - 0.05 * Math.sin(up * Math.PI) - (flip ? 0.03 : 0), z); }
+    geo.computeVertexNormals(); if (!flip) return geo;
+    const out = geo.toNonIndexed(); const a = out.attributes.position.array;
+    for (let i = 0; i < a.length; i += 9) for (let q = 0; q < 3; q += 1) [a[i + 3 + q], a[i + 6 + q]] = [a[i + 6 + q], a[i + 3 + q]];
+    out.computeVertexNormals(); return out;
+  };
+  p.add(roof(false), { color: AWNING, mat: "fabric" }); p.add(roof(true), { color: 0x0c1650, mat: "fabric" });
+  for (const [x, z, l, r] of [[0, D / 2, W, 0], [0, -D / 2, W, 0], [W / 2, 0, D, HALF], [-W / 2, 0, D, HALF]]) p.box(l, 0.26, 0.025, { at: [x, eave - 0.12, z], rot: [0, r, 0], color: 0x112480, mat: "fabric", bevel: 0 });
+  const slope = Math.atan2(rise, D / 2);
+  p.picture(3.1, 0.62, { key: "beach-stage", at: [0, eave + rise * 0.5 + 0.0, D / 4 + 0.03], rot: [slope - HALF, 0, 0], res: 512, lit: true, transparent: true, draw: (ctx, cw, ch) => letter(ctx, cw, ch, ["MANDALAY BAY"], { font: FONT_UI, weight: 700, color: "#f6f8ff", size: 0.62 }) });
+  p.picture(2.6, 0.2, { key: "beach-stage-edge", at: [0, eave - 0.12, D / 2 + 0.016], res: 512, lit: true, transparent: true, draw: (ctx, cw, ch) => letter(ctx, cw, ch, ["LIVE ON THE SAND"], { font: FONT_UI, weight: 600, color: "#dfe6ff", size: 0.7 }) });
+  // Black drapes, risers under white covers, a drum kit, wedges and a stack of speakers either side.
+  p.block(w - 0.4, eave - 0.36, 0.06, { at: [0, 0.36, -d / 2 + 0.1], color: 0x14141a, mat: "fabric", bevel: 0 });
+  for (let i = 0; i < 16; i += 1) p.cyl(0.05, 0.05, eave - 0.4, { at: [-w / 2 + 0.36 + i * ((w - 0.72) / 15), 0.36 + (eave - 0.4) / 2, -d / 2 + 0.14], color: 0x1b1b24, mat: "fabric", seg: 6 });
+  p.block(1.7, 0.3, 1.1, { at: [0, 0.36, -0.55], color: 0x24242a, mat: "satin", bevel: 0.02, seg: 1 });
+  p.group({ at: [0, 0.66, -0.55] }, () => { p.cyl(0.27, 0.27, 0.36, { at: [0, 0.29, 0.1], rot: [HALF, 0, 0], color: 0xa8182a, mat: "gloss", seg: 18 }); p.disc(0.25, { at: [0, 0.29, 0.285], rot: [0, 0, 0], color: 0xf4f0e6, seg: 18 }); p.mirror((s) => { p.cyl(0.15, 0.15, 0.2, { at: [s * 0.2, 0.62, 0.02], color: 0xa8182a, mat: "gloss", seg: 14 }); p.post(0.012, 0.86, { at: [s * 0.55, 0, 0.05], color: PAL.chrome, mat: "metal", seg: 5 }); p.cyl(0.22, 0.22, 0.012, { at: [s * 0.55, 0.88, 0.05], rot: [0.2, 0, s * 0.12], color: 0xd8b050, mat: "metal", seg: 16 }); }); });
+  p.mirror((s) => { for (let i = 0; i < 2; i += 1) p.block(0.56, 0.6, 0.46, { at: [s * (w / 2 - 0.62), 0.36 + i * 0.61, 0.5], color: 0x1a1a1f, mat: "satin", bevel: 0.02, seg: 1 }); p.box(0.5, 0.2, 0.3, { at: [s * 1.1, 0.47, 0.86], rot: [-0.45, 0, 0], color: 0x1f1f25, mat: "satin", bevel: 0.02, seg: 1 }); });
+  for (const x of [-0.55, 0.62]) { p.post(0.011, 1.05, { at: [x, 0.36, 0.55], color: PAL.chrome, mat: "metal", seg: 5 }); p.tube([[x, 1.38, 0.55], [x, 1.46, 0.74]], 0.011, { color: PAL.chrome, steps: 2, seg: 5 }); p.sphere(0.04, { at: [x, 1.47, 0.78], color: 0x2a2a30, seg: 8 }); }
+  for (let i = 0; i < 5; i += 1) { const x = -1.9 + i * 0.95; stageLamp(p, [x, eave - 0.18, d / 2 - 0.4], 0.09, [0.9, Math.PI, 0]); p.halo({ at: [x, eave - 0.3, d / 2 - 0.4], color: [0x6a8cff, 0xffb070, 0xff6a7a][i % 3], size: 0.9, alpha: 0.4, night: true }); }
+  p.light({ at: [0, 1.7, d / 2 + 0.7], color: 0x7a92ff, intensity: 6, distance: 6, halo: 0 });
+});
+
+/** White resort lounger with a beige mesh bed, feet toward +Z. `up` is how far the back stands: 0 flat, 1 to sit. `towel` "roll" or "spread". */
+function meshLounger(p, { up = 0, towel = null } = {}) {
+  const lift = up * 0.92; const y = 0.33; const joint = -0.2;
+  p.mirror((s) => {
+    p.box(0.05, 0.075, 1.24, { at: [s * 0.32, y, joint + 0.62], color: WHITE, mat: "satin", bevel: 0.014, seg: 1 });
+    p.box(0.055, y + 0.02, 0.07, { at: [s * 0.32, y / 2, 0.8], rot: [0.3, 0, 0], color: WHITE, mat: "satin", bevel: 0 }); p.box(0.055, y + 0.04, 0.07, { at: [s * 0.32, y / 2, -0.42], rot: [-0.34, 0, 0], color: WHITE, mat: "satin", bevel: 0 });
+    p.box(0.05, 0.06, 0.5, { at: [s * 0.32, y - 0.06, joint - 0.18], color: WHITE, mat: "satin", bevel: 0 });
+  });
+  p.box(0.62, 0.05, 0.05, { at: [0, y, joint + 1.23], color: WHITE, mat: "satin", bevel: 0 });
+  p.box(0.6, 0.02, 1.2, { at: [0, y + 0.035, joint + 0.62], color: MESH, mat: "matte", bevel: 0 }); p.box(0.6, 0.006, 0.03, { at: [0, y + 0.048, joint + 0.05], color: 0xe9e2d2, bevel: 0 });
+  p.group({ at: [0, y, joint], rot: [lift, 0, 0] }, () => {
+    p.mirror((s) => p.box(0.05, 0.07, 0.76, { at: [s * 0.32, 0, -0.38], color: WHITE, mat: "satin", bevel: 0.014, seg: 1 }));
+    p.box(0.68, 0.06, 0.05, { at: [0, 0, -0.76], color: WHITE, mat: "satin", bevel: 0 }); p.box(0.6, 0.02, 0.74, { at: [0, 0.035, -0.38], color: MESH, mat: "matte", bevel: 0 }); p.box(0.6, 0.02, 0.74, { at: [0, -0.01, -0.38], color: 0xa89876, mat: "matte", bevel: 0 });
+    if (towel === "spread") p.box(0.5, 0.03, 0.66, { at: [0, 0.055, -0.36], color: WHITE, mat: "fabric", bevel: 0.012, seg: 1 });
+    if (towel === "roll") p.cyl(0.075, 0.075, 0.44, { at: [0, 0.12, -0.6], rot: [0, 0, HALF], color: WHITE, mat: "fabric", seg: 10 });
+  });
+  if (towel === "spread") { p.box(0.5, 0.03, 0.98, { at: [0, y + 0.055, joint + 0.52], color: WHITE, mat: "fabric", bevel: 0.012, seg: 1 }); p.box(0.502, 0.032, 0.05, { at: [0, y + 0.055, joint + 0.86], color: 0x8fb0d8, mat: "fabric", bevel: 0 }); }
+}
+/** A long row of them side by side along X. `up` lists how each back stands, over and over; `towels` who has already been claimed. */
+defineProp("beachLoungers", (p, { n = 6, gap = 1.1, up = [0], towels = {} }) => {
+  for (let i = 0; i < n; i += 1) p.group({ at: [(i - (n - 1) / 2) * gap, 0, (p.rand() - 0.5) * 0.12], rot: [0, (p.rand() - 0.5) * 0.09, 0] }, () => meshLounger(p, { up: up[i % up.length], towel: towels[i] ?? null }));
+});
+/** The same, stacked for the night. */
+defineProp("loungerStack", (p, { n = 9 }) => { for (let i = 0; i < n; i += 1) p.group({ at: [0, i * 0.115, (i % 2) * 0.02] }, () => { p.mirror((s) => p.box(0.05, 0.06, 1.94, { at: [s * 0.32, 0.31, 0], color: WHITE, mat: "satin", bevel: 0 })); p.box(0.6, 0.02, 1.9, { at: [0, 0.33, 0], color: MESH, mat: "matte", bevel: 0 }); if (!i) for (const z of [-0.6, 0.7]) p.box(0.68, 0.3, 0.06, { at: [0, 0.15, z], color: WHITE, mat: "satin", bevel: 0 }); }); });
+
+/** Red padded seats at the water's edge, facing +Z, white towels over their backs. */
+defineProp("redChairs", (p, { n = 2, gap = 1.05, towels = [1, 1, 0] }) => {
+  for (let i = 0; i < n; i += 1) p.group({ at: [(i - (n - 1) / 2) * gap, 0, 0], rot: [0, (p.rand() - 0.5) * 0.14, 0] }, () => {
+    p.mirror((s) => { p.box(0.045, 0.05, 1.2, { at: [s * 0.36, 0.24, 0.1], color: 0x2a2024, mat: "satin", bevel: 0 }); for (const z of [-0.42, 0.62]) p.post(0.024, 0.24, { at: [s * 0.36, 0, z], color: 0x2a2024, mat: "satin", seg: 6 }); p.box(0.05, 0.045, 0.52, { at: [s * 0.39, 0.52, -0.1], color: 0x2a2024, mat: "satin", bevel: 0.01, seg: 1 }); p.box(0.04, 0.3, 0.04, { at: [s * 0.39, 0.38, 0.14], color: 0x2a2024, bevel: 0 }); });
+    p.box(0.68, 0.13, 0.66, { at: [0, 0.32, 0.02], color: RED, mat: "fabric", bevel: 0.05, seg: 2 }); p.box(0.66, 0.11, 0.5, { at: [0, 0.3, 0.58], color: RED, mat: "fabric", bevel: 0.045, seg: 2 });
+    p.group({ at: [0, 0.34, -0.32], rot: [-0.42, 0, 0] }, () => {
+      p.box(0.7, 0.76, 0.13, { at: [0, 0.36, 0], color: RED, grad: 0xb81826, mat: "fabric", bevel: 0.055, seg: 2 }); p.box(0.62, 0.7, 0.03, { at: [0, 0.35, -0.085], color: RED_DARK, mat: "fabric", bevel: 0 });
+      if (towels[i % towels.length]) { p.box(0.4, 0.05, 0.2, { at: [0, 0.75, 0], color: WHITE, mat: "fabric", bevel: 0.02, seg: 1 }); p.box(0.4, 0.4, 0.028, { at: [0, 0.56, -0.115], color: WHITE, mat: "fabric", bevel: 0.01, seg: 1 }); p.box(0.4, 0.26, 0.028, { at: [0, 0.64, 0.085], color: WHITE, mat: "fabric", bevel: 0.01, seg: 1 }); }
+    });
+  });
+});
+
+/** Posts with a slack cord, `n` of them `gap` apart along X: this far and the seats cost extra. */
+defineProp("beachRope", (p, { n = 5, gap = 1.6 }) => {
+  for (let i = 0; i < n; i += 1) { const x = (i - (n - 1) / 2) * gap; p.post(0.035, 0.78, { at: [x, 0, 0], color: 0xe4d9bc, mat: "satin", seg: 8 }); p.sphere(0.048, { at: [x, 0.8, 0], color: 0xe4d9bc, mat: "satin", seg: 8 }); if (i < n - 1) p.tube([[x, 0.7, 0], [x + gap / 2, 0.46, 0], [x + gap, 0.7, 0]], 0.02, { color: 0xcdb98a, mat: "fabric", steps: 10, seg: 6 }); }
+});
+
+/** The beach's parasol, all red. Shut, the cloth hangs in folds under a strap. */
+defineProp("redParasol", (p, { open = true, r = 1.25, y = 2.05, white = false }) => {
+  p.cyl(0.19, 0.23, 0.09, { at: [0, 0.045, 0], color: 0xd9d2c2, mat: "matte", seg: 16 });
+  if (open) {
+    p.post(0.028, y + 0.36, { color: 0xdedad0, mat: "satin", seg: 8 }); const tone = (i) => (white && i % 2 ? WHITE : RED);
+    for (let i = 0; i < 8; i += 1) {
+      const skin = (pts, color) => p.add(new LatheGeometry(pts.map(([a, b]) => new Vector2(a, b)), 1, (i * TAU) / 8, TAU / 8), { at: [0, y, 0], color, mat: "fabric" });
+      skin([[r, 0], [r * 0.5, 0.25], [0.001, 0.44]], tone(i)); skin([[0.001, 0.42], [r * 0.5, 0.23], [r * 0.99, -0.02]], white && i % 2 ? 0xcfc6b8 : RED_DARK); skin([[r * 0.985, -0.17], [r, 0]], tone(i));
+    }
+    p.sphere(0.045, { at: [0, y + 0.47, 0], color: 0xdedad0, mat: "satin", seg: 8 });
+    p.radial(8, r * 0.48, () => p.box(0.014, 0.014, r * 0.95, { at: [0, y + 0.2, 0], rot: [0.32, 0, 0], color: 0xb8b2a4, bevel: 0 }), { start: TAU / 16 });
+    return;
+  }
+  p.post(0.026, y + 0.5, { color: 0xdedad0, mat: "satin", seg: 8 });
+  const geo = new LatheGeometry([[0.055, 0.86], [0.17, 0.95], [0.185, 1.18], [0.12, 1.42], [0.155, 1.6], [0.16, 1.95], [0.1, 2.3], [0.03, 2.42]].map(([a, b]) => new Vector2(a, b)), 24); const pos = geo.attributes.position;
+  for (let i = 0; i < pos.count; i += 1) { const a = Math.atan2(pos.getX(i), pos.getZ(i)); const k = 1 + 0.2 * Math.cos(a * 8) * (pos.getY(i) < 2.3 ? 1 : 0.2); pos.setX(i, pos.getX(i) * k); pos.setZ(i, pos.getZ(i) * k); }
+  geo.computeVertexNormals(); p.add(geo, { color: RED_DARK, grad: 0xb0121f, mat: "fabric" });
+  p.torus(0.128, 0.018, { at: [0, 1.42, 0], rot: [HALF, 0, 0], color: 0x74101c, mat: "fabric", seg: 14, tubeSeg: 5 });
+});
+
+/** Half a wicker egg with a red cushion in it, open toward +Z. */
+defineProp("wickerPod", (p, { c = RED }) => p.group({ scale: 0.88 }, () => {
+  p.lathe([[0.001, 0], [0.86, 0], [0.92, 0.08], [0.9, 0.34], [0.001, 0.36]], { color: 0x3a2c24, mat: "satin", seg: 26 }); p.lathe([[0.001, 0.5], [0.76, 0.49], [0.84, 0.42], [0.84, 0.34]], { color: c, mat: "fabric", seg: 26 });
+  for (let i = 0; i <= 9; i += 1) p.torus(0.9, 0.03, { at: [0, 0.34, 0], rot: [-0.1 - i * 0.155, 0, 0], arc: Math.PI, color: 0x5c4636, mat: "satin", seg: 20, tubeSeg: 5 });
+  p.sphere(0.88, { at: [0, 0.34, -0.01], rot: [-0.1, 0, 0], scale: [1, 1, 1], from: 0, to: HALF, color: 0x30241e, mat: "matte", seg: 20 });
+  for (const [x, col] of [[-0.42, WHITE], [0.4, WHITE]]) pillow(p, [x, 0.66, -0.36], col, { s: 0.34 });
+}));
+
+/** Cream board on a post: where the other pools are. An arrow of -1 points left, 1 right. */
+defineProp("poolSignpost", (p, { rows = [["MOOREA BEACH CLUB", -1], ["WEST / EAST\nLAGOON POOLS", 1], ["BEACHSIDE BALLROOM", -1], ["LAZY RIVER", 1], ["BIKINI BAR", 1], ["WET DECK", 1]], w = 1.35, h = 1.5 }) => {
+  p.block(0.1, 1.0, 0.07, { at: [0, 0, -0.04], color: 0xd9cba0, mat: "satin", bevel: 0 }); p.block(0.115, 0.34, 0.085, { at: [0, 0, -0.04], color: 0x1c1a1a, mat: "satin", bevel: 0 });
+  p.box(w * 0.94, 0.06, 0.07, { at: [0, 0.9, -0.03], color: 0x1c1a1a, mat: "satin", bevel: 0 }); p.box(w, h, 0.05, { at: [0, 0.94 + h / 2, 0], color: 0xd4c6a4, mat: "satin", bevel: 0.012, seg: 1 });
+  p.picture(w - 0.02, h - 0.02, { key: "pool-signpost", at: [0, 0.94 + h / 2, 0.028], res: 512, lit: true, draw: (ctx, cw, ch) => {
+    ctx.fillStyle = "#ded2b2"; ctx.fillRect(0, 0, cw, ch); const total = rows.reduce((a, [t]) => a + (t.includes("\n") ? 1.55 : 1), 0); let y = 0;
+    for (const [text, way] of rows) {
+      const lines = text.split("\n"); const rh = (ch / total) * (lines.length > 1 ? 1.55 : 1);
+      ctx.fillStyle = "rgba(96,78,44,0.42)"; ctx.fillRect(0, y + rh - 2, cw, 3); ctx.fillStyle = "rgba(255,250,232,0.55)"; ctx.fillRect(0, y + rh + 1, cw, 2);
+      ctx.fillStyle = "#23201e"; ctx.textBaseline = "middle"; ctx.textAlign = "left"; ctx.font = `600 ${(ch / total) * 0.5}px ${FONT_UI}`;
+      lines.forEach((l, i) => ctx.fillText(l, cw * 0.15 + (i === 0 && lines.length > 1 ? cw * 0.1 : 0), y + rh * ((i + 0.5) / lines.length), cw * 0.82));
+      const s = ch * 0.026; const ax = cw * 0.075; const ay = y + rh / 2; ctx.beginPath(); ctx.moveTo(ax + way * s, ay); ctx.lineTo(ax - way * s * 0.7, ay - s); ctx.lineTo(ax - way * s * 0.7, ay + s); ctx.fill();
+      y += rh;
+    }
+  } });
+});
+
+/** Cream notice on two legs, black print. */
+defineProp("poolNotice", (p, { title = "WAVE POOL RULES", lines = ["No running"], w = 1.05, h = 0.95 }) => {
+  p.mirror((s) => p.block(0.06, 0.75 + h, 0.05, { at: [s * (w / 2 - 0.08), 0, -0.05], color: 0x3a3430, mat: "satin", bevel: 0 }));
+  p.box(w + 0.06, h + 0.06, 0.05, { at: [0, 0.7 + h / 2, 0], color: 0x3a3430, mat: "satin", bevel: 0.01, seg: 1 });
+  p.picture(w, h, { key: `notice-${title}-${lines.join("|")}`, at: [0, 0.7 + h / 2, 0.028], res: 384, lit: true, draw: (ctx, cw, ch) => {
+    ctx.fillStyle = "#e8dfc6"; ctx.fillRect(0, 0, cw, ch); ctx.strokeStyle = "#7a6c50"; ctx.lineWidth = 4; ctx.strokeRect(8, 8, cw - 16, ch - 16); ctx.fillStyle = "#26221f"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.font = `800 ${ch * 0.13}px ${FONT_UI}`; ctx.fillText(title, cw / 2, ch * 0.16, cw * 0.86); ctx.fillRect(cw * 0.12, ch * 0.25, cw * 0.76, 3); ctx.font = `600 ${ch * 0.092}px ${FONT_UI}`; lines.forEach((l, i) => ctx.fillText(l, cw / 2, ch * (0.36 + i * (0.56 / Math.max(4, lines.length))), cw * 0.86));
+  } });
+});
+
+/** Outline of a wall `w` by `h` with a round-headed opening `o` wide that springs at `s`. */
+function archway(w, h, o, s) {
+  const arc = Array.from({ length: 13 }, (_, i) => { const a = Math.PI * (1 - i / 12); return [(Math.cos(a) * o) / 2, s + (Math.sin(a) * o) / 2]; });
+  return [[-w / 2, 0], [-o / 2, 0], ...arc, [o / 2, 0], [w / 2, 0], [w / 2, h], [-w / 2, h]];
+}
+
+/** Stepped roof of the little temple with its lantern and ball, `w` square, standing on the origin. */
+function templeRoof(p, w, c = 0xb39a78, top = 0xe0cba6) {
+  const stone = { color: c, grad: top, mat: "matte", bevel: 0.015, seg: 1 };
+  p.block(w + 0.24, 0.14, w + 0.24, stone); p.block(w + 0.04, 0.12, w + 0.04, { ...stone, at: [0, 0.14, 0] });
+  for (let i = 0; i < 6; i += 1) p.block(w * (0.98 - i * 0.12), 0.13, w * (0.98 - i * 0.12), { ...stone, at: [0, 0.26 + i * 0.13, 0] });
+  const y = 1.04; p.block(w * 0.34, 0.1, w * 0.34, { ...stone, at: [0, y, 0] });
+  p.mirror((s) => { for (const z of [-1, 1]) p.block(w * 0.07, 0.3, w * 0.07, { ...stone, at: [s * w * 0.11, y + 0.1, z * w * 0.11] }); }); p.block(w * 0.13, 0.28, w * 0.13, { at: [0, y + 0.1, 0], color: 0x3a2e24, mat: "matte", bevel: 0 });
+  p.block(w * 0.32, 0.07, w * 0.32, { ...stone, at: [0, y + 0.4, 0] }); p.sphere(w * 0.13, { at: [0, y + 0.47, 0], to: HALF, ...stone, seg: 14 }); p.sphere(w * 0.045, { at: [0, y + 0.47 + w * 0.15, 0], ...stone, seg: 10 });
+}
+
+/** A carved gable for the top of a garden wall: steps up to a point, a wheel in the middle. */
+defineProp("wallGable", (p, { w = 2.2, h = 0.85 }) => {
+  const s = w / 2; p.extrude([[-s, 0], [s, 0], [s, h * 0.3], [s * 0.74, h * 0.36], [s * 0.7, h * 0.54], [s * 0.42, h * 0.62], [s * 0.36, h * 0.8], [0, h], [-s * 0.36, h * 0.8], [-s * 0.42, h * 0.62], [-s * 0.7, h * 0.54], [-s * 0.74, h * 0.36], [-s, h * 0.3]], 0.26, { color: 0xa8a08c, grad: 0xd8d0ba, mat: "matte", bevel: 0.03 });
+  for (const z of [-1, 1]) { p.torus(h * 0.24, 0.035, { at: [0, h * 0.42, z * 0.16], color: 0xc9c0aa, mat: "matte", seg: 18, tubeSeg: 5 }); p.sphere(h * 0.1, { at: [0, h * 0.42, z * 0.15], scale: [1, 1, 0.5], color: 0xc9c0aa, mat: "matte", seg: 10 }); p.mirror((q) => p.box(w * 0.16, h * 0.2, 0.04, { at: [q * w * 0.33, h * 0.18, z * 0.155], color: 0x8f8874, mat: "matte", bevel: 0 })); }
+});
+
+/** Sand that wind and feet have carried over the edge of a path, `l` along X. */
+defineProp("sandDrift", (p, { l = 6, d = 1, k = 0 }) => {
+  p.grounding = 0; p.shadow = false;
+  p.picture(l, d, { key: `sand-drift-${l}-${k}`, at: [0, 0.02, 0], rot: [-HALF, 0, 0], res: Math.min(1024, Math.round(l * 110)), lit: true, transparent: true, finish: { roughness: 1 }, draw: (ctx, cw, ch) => {
+    const u = cw / l;
+    for (let pass = 0; pass < 2; pass += 1) for (let x = 0; x < cw; x += 2) {
+      const n = fbm(x / u * 0.9 + 3, k * 7 + 2, { octaves: 4, seed: 7 + k }); const m = fbm(x / u * 0.9 + 3, k * 7 + 12, { octaves: 4, seed: 19 + k }); const end = Math.min(1, Math.min(x, cw - x) / (u * 0.6)); const a = ch * (0.5 - (0.06 + n * 0.55) * end * (pass ? 0.8 : 1)); const b = ch * (0.5 + (0.06 + m * 0.55) * end * (pass ? 0.8 : 1));
+      ctx.fillStyle = pass ? "rgba(214,192,154,0.92)" : "rgba(190,166,126,0.55)"; ctx.fillRect(x, a, 2, Math.max(0, b - a));
+    }
+    for (let i = 0; i < l * 160; i += 1) { ctx.fillStyle = hash2(i, 3) > 0.5 ? "rgba(236,218,184,0.5)" : "rgba(168,142,104,0.45)"; ctx.fillRect(hash2(i, 1) * cw, ch * (0.5 + (hash2(i, 2) - 0.5) * 0.8), 2, 2); }
+  } });
+});
+
+/** Shingled hip roof, `w` by `d`, eaves at `y`: grey courses with ragged lower edges over a boarded soffit. */
+function shingles(p, { w, d, h = 0.7, y = 2.3, c = 0x6f6a66 }) {
+  const rows = 6; const tones = [c, 0x7f7a75, 0x625e5b, 0x8a857e];
+  p.box(w - 0.1, 0.05, d - 0.1, { at: [0, y - 0.02, 0], color: 0xd8ccb2, mat: "matte", bevel: 0 });
+  for (let r = 0; r < rows; r += 1) {
+    const k = r / rows; const inset = k * (d / 2 - 0.12); const y0 = y + k * h; const step = (d / 2 - 0.12) / rows; const tilt = Math.atan2(h / rows, step); const len = Math.hypot(h / rows, step) * 1.25;
+    for (let side = 0; side < 4; side += 1) {
+      const span = (side % 2 ? d : w) - inset * 2; const out = (side % 2 ? w : d) / 2 - inset; const n = Math.max(2, Math.round(span / 0.34));
+      p.group({ rot: [0, side * HALF, 0] }, () => { for (let i = 0; i < n; i += 1) p.box(span / n - 0.012, 0.035, len * (0.96 + p.rand() * 0.1), { at: [((i + 0.5) / n - 0.5) * span, y0 + h / rows / 2 + 0.02, out - step / 2 + 0.02], rot: [tilt, 0, 0], color: tones[Math.floor(p.rand() * 4)], mat: "matte", bevel: 0 }); });
+    }
+  }
+  p.box(Math.max(0.3, w - d + 0.3), 0.1, 0.28, { at: [0, y + h + 0.03, 0], color: 0x5c5855, mat: "matte", bevel: 0.03, seg: 1 });
+}
+
+/** Low cream pavilion under grey shingles: towels on the shelves, clerk behind the counter to the north. */
+defineProp("beachKiosk", (p, { w = 3, sign = "TOWELS" }) => {
+  const wall = { color: 0xd9cdb2, grad: 0xefe6d0, mat: "matte", bevel: 0.015, seg: 1 };
+  p.mirror((s) => { p.block(0.2, 2.3, 0.2, { ...wall, at: [s * (w / 2 - 0.1), 0, 0.56] }); p.block(0.12, 2.3, 1.5, { ...wall, at: [s * (w / 2 - 0.06), 0, -0.2] }); });
+  p.block(w, 0.92, 0.42, { ...wall, at: [0, 0, 0.45] }); p.box(w - 0.3, 0.56, 0.02, { at: [0, 0.46, 0.67], color: 0xc9bc9e, mat: "matte", bevel: 0 }); p.box(w + 0.1, 0.07, 0.6, { at: [0, 0.95, 0.47], color: 0xf2ecdf, mat: "gloss", bevel: 0.02, seg: 1 });
+  p.block(w - 0.1, 2.3, 0.1, { ...wall, at: [0, 0, -0.95] });
+  for (let r = 0; r < 4; r += 1) { p.box(w - 0.3, 0.035, 0.4, { at: [0, 0.52 + r * 0.42, -0.72], color: 0xb9ab8c, mat: "matte", bevel: 0 }); for (let i = 0; i < w * 4.4; i += 1) p.cyl(0.1, 0.1, 0.34, { at: [-w / 2 + 0.3 + i * 0.22, 0.64 + r * 0.42, -0.7], rot: [HALF, 0, 0], color: (i * 7 + r * 3) % 11 ? WHITE : 0xc9d6e8, mat: "fabric", seg: 9 }); }
+  for (let k = 0; k < 2; k += 1) for (let i = 0; i < 6 - k * 2; i += 1) p.box(0.42, 0.07, 0.3, { at: [-w / 2 + 0.5 + k * 0.5, 1.02 + i * 0.07, 0.45], color: WHITE, mat: "fabric", bevel: 0.03, seg: 1 });
+  shingles(p, { w: w + 0.9, d: 2.5, h: 0.72, y: 2.3 });
+  p.box(w * 0.62, 0.34, 0.05, { at: [0, 2.06, 0.68], color: 0xe8dfc6, mat: "satin", bevel: 0.01, seg: 1 });
+  p.picture(w * 0.6, 0.3, { key: `kiosk-${sign}`, at: [0, 2.06, 0.712], res: 320, lit: true, transparent: true, draw: (ctx, cw, ch) => letter(ctx, cw, ch, [sign], { font: FONT_UI, weight: 700, color: "#26221f", size: 0.72 }) });
+  p.mirror((s) => { p.sphere(0.06, { at: [s * (w / 2 - 0.35), 2.16, 0.6], color: 0xffd9a0, mat: "window", boost: 1.7, seg: 8 }); p.halo({ at: [s * (w / 2 - 0.35), 2.1, 0.75], color: 0xffc070, size: 1.3, alpha: 0.4, night: true }); });
+});
+
+/** Changing cabins in a row, `n` of them 1.5 apart, doors toward +Z: cream boards, red doors, grey shingles. */
+defineProp("beachCabins", (p, { n = 4 }) => {
+  for (let i = 0; i < n; i += 1) p.group({ at: [(i - (n - 1) / 2) * 1.5, 0, 0] }, () => {
+    p.block(1.46, 0.12, 1.5, { color: 0xb8ae9a, mat: "matte", bevel: 0.01, seg: 1 }); p.block(1.36, 2.0, 1.16, { at: [0, 0.12, -0.08], color: 0xd9cdb2, grad: 0xf0e8d4, mat: "matte", bevel: 0.02, seg: 1 });
+    p.box(0.74, 1.6, 0.05, { at: [0, 0.94, 0.51], color: 0xf0e8d4, mat: "satin", bevel: 0.01, seg: 1 }); p.box(0.62, 1.5, 0.04, { at: [0, 0.92, 0.54], color: i % 2 ? RED_DARK : 0xa8182a, mat: "satin", bevel: 0.01, seg: 1 }); for (let k = 0; k < 9; k += 1) p.box(0.46, 0.03, 0.02, { at: [0, 1.0 + k * 0.065, 0.565], rot: [0.5, 0, 0], color: 0xc42a3a, mat: "satin", bevel: 0 });
+    p.sphere(0.028, { at: [0.24, 0.86, 0.58], color: PAL.chrome, mat: "metal", seg: 8 }); p.sphere(0.07, { at: [0.52, 1.72, 0.56], color: 0xffd9a0, mat: "window", boost: 1.7, seg: 8 });
+    if (i % 2) p.box(0.32, 0.5, 0.04, { at: [-0.52, 1.1, 0.53], color: WHITE, mat: "fabric", bevel: 0.015, seg: 1 });
+  });
+  shingles(p, { w: n * 1.5 + 0.25, d: 1.9, h: 0.6, y: 2.14 });
+});
+
+/** The guard's high white chair under a red and white umbrella, ring and rescue float on its side. */
+defineProp("guardChair", (p) => {
+  const w = { color: WHITE, mat: "satin", bevel: 0.012, seg: 1 };
+  p.mirror((s) => {
+    p.tube([[s * 0.72, 0, 0.72], [s * 0.42, 1.5, 0.34]], 0.05, { color: WHITE, mat: "satin", steps: 2, seg: 7 }); p.tube([[s * 0.72, 0, -0.72], [s * 0.42, 1.5, -0.34]], 0.05, { color: WHITE, mat: "satin", steps: 2, seg: 7 });
+    for (const y of [0.45, 0.95]) p.box(0.05, 0.06, 1.3 - y * 0.44, { ...w, at: [s * (0.72 - y * 0.2), y, 0] }); p.box(0.06, 0.05, 0.66, { ...w, at: [s * 0.4, 1.83, 0.02] }); p.box(0.05, 0.34, 0.05, { ...w, at: [s * 0.4, 1.66, 0.3] });
+  });
+  for (let i = 0; i < 5; i += 1) p.box(1.16 - i * 0.12, 0.05, 0.1, { ...w, at: [0, 0.26 + i * 0.26, 0.68 - i * 0.068] });
+  p.box(0.92, 0.07, 0.84, { ...w, at: [0, 1.52, 0] }); p.box(0.7, 0.1, 0.62, { at: [0, 1.6, 0.02], color: RED, mat: "fabric", bevel: 0.04, seg: 2 });
+  p.group({ at: [0, 1.6, -0.32], rot: [-0.16, 0, 0] }, () => { for (let i = 0; i < 4; i += 1) p.box(0.17, 0.86, 0.045, { ...w, at: [(i - 1.5) * 0.2, 0.42, 0] }); p.box(0.84, 0.1, 0.05, { ...w, at: [0, 0.82, 0.01] }); });
+  p.post(0.026, 1.9, { at: [-0.5, 1.4, -0.4], color: PAL.chrome, mat: "metal", seg: 7 });
+  for (let i = 0; i < 8; i += 1) { const skin = (pts, color) => p.add(new LatheGeometry(pts.map(([a, b]) => new Vector2(a, b)), 2, (i * TAU) / 8, TAU / 8), { at: [-0.3, 3.1, -0.2], rot: [0.1, 0, -0.1], color, mat: "fabric" }); skin([[1.15, 0], [0.6, 0.25], [0.001, 0.4]], i % 2 ? WHITE : RED); skin([[0.001, 0.38], [0.6, 0.23], [1.14, -0.02]], i % 2 ? 0xcfc6b8 : RED_DARK); skin([[1.13, -0.15], [1.15, 0]], i % 2 ? WHITE : RED); }
+  p.group({ at: [0.62, 0.86, 0.3], rot: [0, HALF, 0] }, () => { p.torus(0.2, 0.055, { color: WHITE, mat: "satin", seg: 20 }); for (let i = 0; i < 4; i += 1) p.torus(0.2, 0.059, { rot: [0, 0, i * HALF], arc: 0.5, color: RED, mat: "satin", seg: 6 }); });
+  p.box(0.15, 0.74, 0.09, { at: [-0.68, 0.75, 0.2], rot: [0, 0, -0.18], color: RED, mat: "gloss", bevel: 0.04, seg: 1 });
+  p.box(0.86, 0.24, 0.03, { ...w, at: [0, 1.36, 0.42] }); p.picture(0.82, 0.2, { key: "guard-chair", at: [0, 1.36, 0.438], res: 256, lit: true, draw: (ctx, cw, ch) => { ctx.fillStyle = "#f6f2ea"; ctx.fillRect(0, 0, cw, ch); letter(ctx, cw, ch, ["LIFEGUARD"], { font: FONT_UI, weight: 800, color: "#b8182a", size: 0.74 }); } });
+  p.post(0.02, 2.3, { at: [0.44, 1.5, -0.42], color: PAL.chrome, mat: "metal", seg: 6 });
+  p.move({ at: [0.45, 3.6, -0.42] }, (m) => { m.box(0.5, 0.3, 0.015, { at: [0.26, 0, 0], color: 0x3fc060, mat: "fabric", bevel: 0 }); }, (o, t) => { o.rotation.y = 0.2 + (0.7 + 0.3 * Math.sin(t * 0.37)) * (Math.sin(t * 2.2) * 0.24 + Math.sin(t * 3.7 + 1) * 0.11); });
+});
+
+/** Way in from the resort: two cream stone piers, a lintel with the place's name, a lantern on each side. */
+defineProp("stoneGate", (p, { text = "MANDALAY BAY BEACH", w = 3.4 }) => {
+  const stone = { color: 0xb6a786, grad: 0xe6dabd, mat: "matte", bevel: 0.02, seg: 1 };
+  p.mirror((s) => {
+    const x = s * (w / 2); p.block(0.62, 0.3, 0.62, { ...stone, at: [x, 0, 0] }); p.block(0.48, 2.05, 0.48, { ...stone, at: [x, 0.3, 0] }); p.box(0.3, 1.2, 0.02, { at: [x, 1.35, 0.245], color: 0xa89a7a, mat: "matte", bevel: 0 });
+    p.block(0.62, 0.12, 0.62, { ...stone, at: [x, 2.92, 0] }); p.cone(0.34, 0.34, { at: [x, 3.2, 0], rot: [0, Math.PI / 4, 0], seg: 4, ...stone }); p.sphere(0.09, { at: [x, 3.42, 0], ...stone, seg: 10 });
+    p.box(0.16, 0.3, 0.14, { at: [x, 1.75, 0.34], color: 0x2a2420, mat: "satin", bevel: 0.01, seg: 1 }); p.box(0.1, 0.2, 0.1, { at: [x, 1.75, 0.38], color: 0xffd9a0, mat: "window", boost: 1.8, bevel: 0 }); p.halo({ at: [x, 1.75, 0.55], color: 0xffb860, size: 1.3, alpha: 0.42, night: true });
+  });
+  p.box(w + 0.5, 0.58, 0.42, { ...stone, at: [0, 2.62, 0] }); p.box(w + 0.74, 0.1, 0.56, { ...stone, at: [0, 2.95, 0] }); p.box(w + 0.6, 0.07, 0.5, { ...stone, at: [0, 2.32, 0] });
+  p.picture(w * 0.94, 0.44, { key: `gate-${text}`, at: [0, 2.62, 0.216], res: 640, lit: true, transparent: true, draw: (ctx, cw, ch) => letter(ctx, cw, ch, [text], { font: FONT_UI, weight: 700, color: "#2c3c5c", size: 0.62 }) });
 });
 
 // ─── Cabanas ───────────────────────────────────────────────────────────────
@@ -1112,13 +1352,13 @@ defineProp("firePitLounge", (p, { r = 2.1, c = 0xe8d8bc, accent = 0xff7a3c }) =>
   p.light({ at: [0, 2.9, 0.4], color: 0xff8a3a, intensity: 12, distance: 7, halo: 0 });
 });
 
-/** Candy checker round the club pool: `w` by `d` with the pool cut out of it, and a sunburst for the dancers. */
+/** Pale stone checker round the club pool: `w` by `d` with the pool cut out of it, and a sunburst for the dancers. */
 defineProp("clubDeck", (p, { w = 13, d = 18, hole = [1, 2, 11, 8] }) => {
   p.picture(w, d, { key: "club-deck", at: [0, 0.012, 0], rot: [-HALF, 0, 0], res: 1024, lit: true, transparent: true, finish: { roughness: 0.3, envMapIntensity: 1.1 }, draw: (ctx, cw, ch) => {
-    const u = cw / w; const tone = ["#ff9dbd", "#fff1e6", "#ffb6cc", "#fbe6da"];
-    for (let y = 0; y < d * 2; y += 1) for (let x = 0; x < w * 2; x += 1) { ctx.fillStyle = tone[((x + y) % 2) + (hash2(x, y, 6) > 0.72 ? 2 : 0)]; ctx.fillRect(x * u / 2, y * u / 2, u / 2 + 0.5, u / 2 + 0.5); ctx.strokeStyle = "rgba(150,80,100,0.22)"; ctx.lineWidth = 1; ctx.strokeRect(x * u / 2, y * u / 2, u / 2, u / 2); }
+    const u = cw / w; const tone = ["#c9bfa8", "#e6dcc6", "#bfb49c", "#ddd2ba"];
+    for (let y = 0; y < d * 2; y += 1) for (let x = 0; x < w * 2; x += 1) { ctx.fillStyle = tone[((x + y) % 2) + (hash2(x, y, 6) > 0.72 ? 2 : 0)]; ctx.fillRect(x * u / 2, y * u / 2, u / 2 + 0.5, u / 2 + 0.5); ctx.strokeStyle = "rgba(90,76,56,0.3)"; ctx.lineWidth = 1; ctx.strokeRect(x * u / 2, y * u / 2, u / 2, u / 2); }
     ctx.save(); ctx.translate(cw / 2, u * 14.9); ctx.beginPath(); ctx.arc(0, 0, u * 4.2, 0, 7); ctx.clip();
-    for (let i = 0; i < 32; i += 1) { ctx.rotate(TAU / 32); ctx.fillStyle = ["#ff5f93", "#ffd35a", "#ff8a5a", "#fff4e4"][i % 4]; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(-u * 0.42, -u * 4.3); ctx.lineTo(u * 0.42, -u * 4.3); ctx.fill(); } ctx.restore();
+    for (let i = 0; i < 32; i += 1) { ctx.rotate(TAU / 32); ctx.fillStyle = ["#b01424", "#e8d2a0", "#c4303a", "#f4ead4"][i % 4]; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(-u * 0.42, -u * 4.3); ctx.lineTo(u * 0.42, -u * 4.3); ctx.fill(); } ctx.restore();
     ctx.strokeStyle = "#f0c05a"; ctx.lineWidth = u * 0.12; ctx.beginPath(); ctx.arc(cw / 2, u * 14.9, u * 4.2, 0, 7); ctx.stroke(); ctx.strokeRect(u * 0.06, u * 0.06, cw - u * 0.12, ch - u * 0.12);
     ctx.clearRect(hole[0] * u, hole[1] * u, hole[2] * u, hole[3] * u);
   } });

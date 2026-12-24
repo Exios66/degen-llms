@@ -389,7 +389,7 @@ def centreline(pieces, axis, step=300, tol=22):
 # (key, x, y, eye above the ground, bearing of the room's -Z, why). A key that is a room of the resort walk is that room.
 PLACES = [
     ("Mandalay Bay, outdoors", [
-        ("mandalay_beach", -145, -222, 2, 15, "The deck between the wave wall and the stage: water ahead, the sand on its far side, gold tower ahead and to the right, W on the left. Allegiant Stadium is at 281 degrees, level with the roof of the wing beside the pools"),
+        ("mandalay_beach", -95, -133, 2, 232, "On the sand by the water, as every guest sees it: across the wave pool to the wave wall, the convention centre behind it and the McCullough Range. In December the sun sets to the right of the middle. The gold tower stands behind you"),
         ("beach_club", -84, -186, 2, 350, "Moorea, the beach club between the wave pool and its bungalows. Tower ahead to the right, W to the left, as the room has them"),
         ("cabana_row", -20, -240, 2, 10, "The cabanas and villas in the south-east corner of the gardens. Tower ahead to the left, the Tropicana corner beyond its east wing"),
         ("lazy_river", -190, -205, 2, 30, "Inside the lazy river's loop, west of the wave pool. Tower ahead"),

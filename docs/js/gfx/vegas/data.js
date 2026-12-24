@@ -496,7 +496,7 @@ export function ridgesFor({ y }) {
  */
 export const PLACES = {
   // Mandalay Bay, outdoors
-  mandalay_beach: { x: -145, y: -222, ground: 3, eye: 2, bearing: 15 }, // The deck between the wave wall and the stage: water ahead, the sand on its far side, gold tower ahead and to the right, W on the left. Allegiant Stadium is at 281 degrees, level with the roof of the wing beside the pools
+  mandalay_beach: { x: -95, y: -133, ground: 4, eye: 2, bearing: 232 }, // On the sand by the water, as every guest sees it: across the wave pool to the wave wall, the convention centre behind it and the McCullough Range. In December the sun sets to the right of the middle. The gold tower stands behind you
   mandalay_place: { x: -95, y: 262, ground: 0, eye: 9, bearing: 0 }, // The shops on their bridge over Mandalay Bay Road, halfway to Luxor: the pyramid fills the north
   beach_club: { x: -84, y: -186, ground: 2, eye: 2, bearing: 350 }, // Moorea, the beach club between the wave pool and its bungalows. Tower ahead to the right, W to the left, as the room has them
   cabana_row: { x: -20, y: -240, ground: 2, eye: 2, bearing: 10 }, // The cabanas and villas in the south-east corner of the gardens. Tower ahead to the left, the Tropicana corner beyond its east wing

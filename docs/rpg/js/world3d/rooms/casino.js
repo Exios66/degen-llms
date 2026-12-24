@@ -366,9 +366,9 @@ const lounge = (x, z, c, { rugC = 0x4a1226, c2 = 0xd9a24c, w = 2.4 } = {}) => [
 
 const foundation_room = {
   theme: {
-    base: "wood", view: 0.25, glass: { place: "foundation_room", range: [-1.3, 1.3, -0.5, 0.3], nearest: 9, lens: 0.75 }, cam: { pitch: 41, dist: 16.5, fov: 40, look: 1.9, top: -4 }, wallHeight: 3.9, cove: 0xff8a4a, sconce: 0xff9a50, door: 0xffa860,
+    base: "wood", view: 0.55, glass: { place: "foundation_room", range: [-1.3, 1.3, -0.5, 0.3], nearest: 9, lens: 0.75 }, cam: { pitch: 41, dist: 16.5, fov: 40, look: 1.9, top: -4 }, wallHeight: 3.9, cove: 0xff8a4a, sconce: 0xff9a50, door: 0xffa860,
     floors: { VIP: "blackMarble", FELT: "parquet", GLASS: "blackMarble" },
-    key: { color: 0xffb080, intensity: 0.95 }, ambient: { sky: 0xd8a0c8, ground: 0x5a2420, intensity: 0.72 }, pools: { strength: 0.75, every: 4 },
+    key: { color: 0xffc896, intensity: 0.95 }, ambient: { sky: 0xd8b8a8, ground: 0x5a2c1c, intensity: 0.7 }, pools: { strength: 0.75, every: 4 },
     air: ["embers", { kind: "mist", n: 20, color: 0xc8a0b0, alpha: 0.035 }], haze: { amount: 0.34, near: 13, far: 30, color: 0x3a1a20 }, grade: { sat: 1.14, contrast: 1.12, shadow: 0x12060c, light: 0xffeeda },
   },
   noSconce: [[3, 27, 3, 4]],
@@ -384,12 +384,12 @@ const foundation_room = {
     { p: "velvetDrape", v: { w: 1.3, h: 6.2, c: 0x4a1030, tie: -1 }, at: [7.6, 3.1] }, { p: "velvetDrape", v: { w: 0.9, h: 6.2, c: 0x4a1030, tie: 1 }, at: [22.9, 3.1] },
     { p: "carvedBuddha", at: [15.5, 5.2], solid: [2.4, 1.6], use: { prompt: "Make a wish", say: ["The candle leans toward you, then thinks better of it.", "He has heard every bet in this building. He is still smiling.", "You ask for nothing. It feels expensive."] } },
     { p: "candelabrum", at: [13.4, 5.4], solid: [0.5, 0.5] }, { p: "candelabrum", at: [17.6, 5.4], solid: [0.5, 0.5] },
-    ...[[9.4, 0xff8a3a], [11.8, 0xf25c8a], [19.2, 0xf25c8a], [21.6, 0xff8a3a]].map(([x, c]) => ({ p: "moorLantern", v: { c }, at: [x, 4.4], y: 2.7 })),
+    ...[[9.4, 0xff9a4a], [11.8, 0xd8502c], [19.2, 0xd8502c], [21.6, 0xff9a4a]].map(([x, c]) => ({ p: "moorLantern", v: { c }, at: [x, 4.4], y: 2.7 })),
     { p: "bar", v: { w: 3.6, shelf: true, c: 0x3a1a14, glow: 0xff8a4a }, at: [25.1, 4.55], solid: [3.6, 0.8], use: { prompt: "Order a drink", encounter: "bar_foundation" } }, staffOnly(25.1, 3.6, 3.6, 0.9),
     ...[23.8, 24.7, 25.6, 26.4].map((x) => ({ p: "stool", v: { c: 0x4a1030 }, at: [x, 5.5], r: 180 })),
     // Silk, smoke and slow brass: every lounge has its own cloud of lanterns, hung to read against the screens and the walls behind it and never across a face.
-    { p: "csLanternCloud", v: { d: 1.2 }, at: [6, 8.1] }, { p: "csLanternCloud", v: { w: 5.4, n: 13, d: 1.3 }, at: [15.5, 10.6] }, { p: "csLanternCloud", v: { tones: [0xffa84a, 0xff7a3a, 0xffd08a] }, at: [7.4, 17.5] }, { p: "csLanternCloud", v: { tones: [0xe05a9a, 0xff8a5a, 0xa86af0] }, at: [22.6, 17.8] }, { p: "csLanternCloud", v: { w: 3.4, n: 8 }, at: [5.6, 23.4] }, { p: "csLanternCloud", v: { w: 2.6, d: 0.9, n: 7 }, at: [11.6, 23.5] }, { p: "csLanternCloud", v: { w: 3.4, d: 0.9, n: 9 }, at: [22.6, 23.5] },
-    { p: "csSilkScreen", at: [7.4, 14.9], solid: [3, 0.4] }, { p: "csSilkScreen", v: { c: 0x5a2a7a, c2: 0xd8608a }, at: [22.6, 15.3], solid: [3, 0.4] },
+    { p: "csLanternCloud", v: { d: 1.2 }, at: [6, 8.1] }, { p: "csLanternCloud", v: { w: 5.4, n: 13, d: 1.3 }, at: [15.5, 10.6] }, { p: "csLanternCloud", v: { tones: [0xffa84a, 0xff7a3a, 0xffd08a] }, at: [7.4, 17.5] }, { p: "csLanternCloud", v: { tones: [0xffc070, 0xe88a3a, 0xa83a2a] }, at: [22.6, 17.8] }, { p: "csLanternCloud", v: { w: 3.4, n: 8 }, at: [5.6, 23.4] }, { p: "csLanternCloud", v: { w: 2.6, d: 0.9, n: 7 }, at: [11.6, 23.5] }, { p: "csLanternCloud", v: { w: 3.4, d: 0.9, n: 9 }, at: [22.6, 23.5] },
+    { p: "csSilkScreen", at: [7.4, 14.9], solid: [3, 0.4] }, { p: "csSilkScreen", v: { c: 0x6a2420, c2: 0xc8883c }, at: [22.6, 15.3], solid: [3, 0.4] },
     { p: "csCenser", at: [12.4, 7.6], solid: [0.7, 0.7], use: look("Breathe in", "The incense", "Sandalwood, cedar, and faintly, poker room.", "It covers the smell of ambition. Mostly.") }, { p: "csCenser", at: [18.6, 7.6], solid: [0.7, 0.7] },
     { p: "csPrayerWheels", at: [3.75, 16.2], r: 90, solid: [2.1, 0.7], use: look("Turn the wheels", "The prayer wheels", "One turn for health, one for patience, one for the river card.", "Variance: unaffected. You feel better, though.", "A small sign: CLOCKWISE ONLY. Sir. Sir.") },
     { p: "csWishTree", at: [20.3, 9.4], solid: [1, 1], use: look("Read the wishes", "The wishing tree", "'Red.' 'Red.' 'Black.' 'Red.'", "One in careful capitals: B4. PLEASE. - JOE", "'To be asked to leave less often.' Unsigned. Everyone knows.") },
@@ -399,7 +399,7 @@ const foundation_room = {
     { p: "tuftedSofa", v: { w: 3.2, c: 0x173a44 }, at: [15.5, 9.8], solid: [3.2, 1], use: { prompt: "Sink in", say: ["The sofa accepts you as a member, provisionally.", "Horsehair, brass tacks, and the shape of a senator."] } },
     { p: "tuftedSofa", v: { w: 2.2, c: 0x173a44 }, at: [12.5, 11.8], r: 90, solid: [2.2, 1] }, { p: "tuftedSofa", v: { w: 2.2, c: 0x173a44 }, at: [18.5, 11.8], r: -90, solid: [2.2, 1] },
     { p: "carvedLowTable", v: { w: 2, d: 1 }, at: [15.5, 11.7], solid: [2, 1] },
-    ...lounge(7.4, 17.4, 0x6a3a14, { rugC: 0x173a34 }), ...lounge(22.6, 17.8, 0x4a1a4a, { rugC: 0x2a1434, c2: 0xe08ab0 }),
+    ...lounge(7.4, 17.4, 0x6a3a14, { rugC: 0x173a34 }), ...lounge(22.6, 17.8, 0x3a2430, { rugC: 0x2a1a1e, c2: 0xd09a5a }),
     { p: "pokerTable", v: { felt: "wine" }, at: [15.4, 17.2], solid: [3, 1.6], use: { prompt: "Sit in", encounter: "holdem" } },
     // Warren's machines.
     ...highSlots(26.4, 11.4, 2, -90, 1.25), { p: "casinoColumn", v: { h: 3, c: 0x7a3a24 }, at: [26.5, 9.6], solid: [0.7, 0.7] }, { p: "casinoColumn", v: { h: 3, c: 0x7a3a24 }, at: [26.5, 14.6], solid: [0.7, 0.7] },

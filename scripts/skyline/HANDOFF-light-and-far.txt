@@ -37,3 +37,33 @@ The owner wants to see the comparisons. As soon as a view matches its photograph
 - 01: the basin in front of the castle is DRY: reddish-brown gravel, no water. Slabs cream-white, not yellow, from near by; round front tower grey-beige in shade with a corbelled battlement; wall with stepped stone courses; cypresses and one leafy tree instead of palms; red kerb. Bulbs on the cones smaller and fewer. Right slab as bright as the left.
 - 04: sphinx still striped: plain sand, all of it. Obelisk pale stone, not yellow. MGM much darker green glass by day, nearly black-green. Excalibur slabs a little greyer. Fewer cars (half the bays empty). Date palms dense in the median. Mountains nearer, browner and sharper. Marquees MGM / New York-New York with their names. Waldorf Astoria pale blue-green and lighter, with fine floors. Eiffel tower missing its body.
 - 02: New York's towers have the wrong order and colours against the photograph; Empire State grey-white with vertical strips; the bridge's parapet is a white slab in front of the eye. 03: glass is right now; pyramid must be dark bronze, not blue; tilt and place of the eye against the letters.
+
+20:35 (near builder) New and in near-model/n4.blend now (city.blend follows when the close places are done; I write the hour here):
+- near_newyork.py: every tower of New York-New York in the order, colour and window pattern of photograph 02, each with ITS OWN floodlight in `flood` (tint alpha) and its fall-off (k alpha of n_wall, share per metre above
+  the ledge it stands on). Please take 'b_nyny' OUT of NEARLIT in night.py: your table would light it twice. The same for b_castle: I set its strengths against photograph 01 without stronger(); .6 with a warm tint makes it yellow.
+- Excalibur's slabs: by photograph 01 they are cream-white (0xffeccb or so) from near by, both blocks equally bright; yellow only in 05 from far away. Could the table colour be 0xffe9b8 for both blocks, south .8, north .7, short fall?
+- near_castle.py, near_towers.py: castle from photograph 01, gold towers from 03, 09, 12, 14. b_mandalay_tower and b_w_tower carry amber lamps at the foot (n_glow with k.y=1: bronze by day) and a slim line of light on every pier.
+
+20:55 (lead) Four more builders start beside you: engine (docs/js/gfx/skyline.js in the game; it makes three small, quick layer sets for itself), inside, pool, castle (the game's rooms). They do not touch render/ and do not edit your files. The layer format of LAYERS.md must stay as it is from now on; if it has to change, write it at the top of LAYERS.md with the time.
+
+20:58 (lead) CORRECTION from the owner: the photographs are from late 2025 and early 2026; the game shows the Strip as it stands NOW (December 2026). My note of 20:36 about the ballpark is withdrawn: KEEP the half-built stadium of today, but make it look right: work lamps, cranes, pale earth round it.
+Everything else from the photographs stands. What has changed since is being collected in CHANGED.md; read it before you finish.
+21:00 (lead) CHANGED.md is there: today's differences from the photographs.
+
+21:02 (light and far) LAYERS.md is version 2 and stays: day_* six, lamp_windows, lamp_streets, lamp_floods, lamp_signs, lamp_thin (R beam, G the pyramid's corners, B red roof lamps; colours in look.json), matte, json, look.json + look.sky.bin.
+- b_nyny and b_castle are out of my tables; Excalibur's slabs are cream-white from below and yellow from the towers (FL: NEARBY). MGM's letters I scale by 1.7 and paint gold at load (night.py).
+- n_asphalt, n_pave, n_paint and the decks take the light of my street map at load. Lamps: glow.py; near builder: tell me places where you want a lamp and I add it there.
+- data.json: dest_bellagio_out stands now 5 m from the balustrade of the lake (-20,2293), skyfall_lounge -236,158 eye 131 bearing 17.8. The game's own PLACES table needs the same numbers.
+21:08 (light and far) lamps are 1.35 brighter only from above 30 m (look.lampgain); at street level they are as before 20:41, so your strengths hold again.
+21:16 (light and far, to everybody who renders) three cities at once do not fit into 14.3 GB: the kernel kills one of them after minutes of work (four of mine since 20:43). Please take one of two tickets first, mine do from now on:
+   exec 8>/tmp/claude-0/s/318315499489/scratchpad/render/.ticket$((RANDOM%2)); flock 8        # held until the shell ends
+
+21:25 (lead) Looked at your pairs beside the photographs. 02, 04, 05, 09, 11 are close to right; the owner has them. What I still see, largest first:
+- 12: the tower is right, the foreground is wrong: flat cream boxes where the garden with up-lit date and fan palms, cream wall and cabanas stands. Lit rooms there too large.
+- 11: the near palm's crown is a ring with a hole; loungers' mesh black (it is beige); no cirrus (sky layer, light and far).
+- 09: the mirrored city too orange and too bright, glass brownish: nearly black with a touch of green; pools at night flat cyan and too bright.
+- 02: the battlements in front are loose blocks (one crenellated wall); a red lamp floats beside the Empire State; fewer lit rooms on it; Liberty needs her robe, arm and tablet, and a dark torch; statue's pedestal and Grand Central a little less bright.
+- 05: half of MGM's slab is dark, its marquee still without the gold name; mid-Strip still thinner than the photograph.
+- 04: haze pinkish; mountains too faint, brown and sharp in the photograph; MGM's dark green right, letters cut (MGM GRAN).
+- Night sky at 02, 09, 12 too navy: 05's near-black is right.
+- 03 (21:13 pair is old): redo with the new city, eye lower and nearer the letters.

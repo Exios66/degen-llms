@@ -7,7 +7,7 @@ EXP=[(-18,7.5),(-11,5.5),(-7.5,3.6),(-4.5,2.1),(-2,.72),(0,.31),(2,.165),(5,.115
 def exposure(el): return float(np.exp(np.interp(el,[a for a,_ in EXP],[np.log(b) for _,b in EXP])))
 # the shade: how much of the sky's blue is taken out of the light it sheds, what colour is left, and how far the shadows are lifted (a camera at sunset is set for the ground, not for the sun)
 SHADE=(1.05,1.0,.90); SUNWB=np.array([.93,1.0,1.10],np.float32)
-def shade(el): return float(np.interp(el,[-9,-4.5,5,12,31],[.35,.55,.86,.86,.84])),float(np.interp(el,[-9,-4.5,0,5,12,31],[1.1,1.35,2.1,2.5,1.75,1.25]))
+def shade(el): return float(np.interp(el,[-9,-4.5,5,12,31],[.35,.55,.86,.86,.84])),float(np.interp(el,[-9,-4.5,0,5,12,31],[1.1,1.35,2.1,2.2,1.45,1.05]))
 def landlight(el): return float(np.interp(el,[0,5,16],[1.25,1.2,1]))
 # screens that play in full sun (the Sphere, the big boards) keep this much of their picture by day; by night the lamp layer brings them
 def dayscreen(el): return float(np.interp(el,[-4.5,0,5,31],[0,.22,.45,.55]))
@@ -25,7 +25,7 @@ def weights(el,morning):
     return w
 # share of each group of lights that burns, against the height of the sun (evening; mornings run the same way back)
 LAMPS={'windows':[(-40,1),(-9,1),(-4.5,.85),(-1,.45),(3,.14),(8,0)],'streets':[(-40,1),(-5,1),(-2.5,.8),(0,.25),(2,0)],'floods':[(-40,1),(-6,1),(-3.5,.8),(-1,.25),(1,0)],'signs':[(-40,1),(-6,1),(-3,.95),(0,.7),(4,.4),(10,.16),(31,.10)],
- 'beam':[(-40,1),(-10,1),(-7.5,.55),(-5,.12),(-4,0)],'edges':[(-40,1),(-6,1),(-3.5,.7),(-1.5,0)],'beacons':[(-40,1),(-5,1),(0,.6),(3,0)]}
+ 'beam':[(-40,1),(-10,1),(-7.5,.75),(-4.5,.4),(-2.5,0)],'edges':[(-40,1),(-6,1),(-3.5,.7),(-1.5,0)],'beacons':[(-40,1),(-5,1),(0,.6),(3,0)]}
 # and against the clock: after two at night most hotel fronts are dark and most rooms asleep, while signs, screens and the streets burn on. hour of the day -> share
 LATE={'floods':[(12,1),(25,1),(26.5,.14),(30,.14),(36,1)],'windows':[(12,1),(24,1),(27,.45),(30,.5),(36,1)],'beam':[(12,1),(26,1),(26.6,0),(30,0),(36,1)]}
 def lamps(el,hour=21.):
@@ -33,7 +33,7 @@ def lamps(el,hour=21.):
 # the three thin lights are kept as masks; this is their colour. The pyramid's corners drift through EDGES, twenty minutes a round
 BEAM=(.012,.090,.27); EDGES=[(.0,.62,.17),(.02,.42,.62),(.05,.14,1.),(.38,.07,1.),(.62,.06,.62),(.05,.14,1.),(.02,.42,.62)]; EDGE=EDGES[0]; BEACON=(1.,.04,.025)
 def lerp(a,b,t): return a+(b-a)*t
-NIGHT_LOW=np.array([.0165,.0145,.0180],np.float32); NIGHT_TOP=np.array([.0040,.0054,.0118],np.float32)
+NIGHT_LOW=np.array([.0165,.0145,.0180],np.float32); NIGHT_TOP=np.array([.0026,.0034,.0088],np.float32)
 def night(up):
     """the sky over a lit town as a camera set for the lights sees it: near black, a little blue, one shade lighter over the roofs"""
     u=np.clip(up,0,90)[...,None]; return NIGHT_TOP*(1-np.exp(-u/14)*.4)+NIGHT_LOW*(np.exp(-u/6)*.55+np.exp(-u/20)*.45)
@@ -45,19 +45,22 @@ def sky(up,off,el,raw=False):
     c=np.exp(lerp(at(s0),at(s0+1),fs))*WB
     # dust of the desert reddens the band over a sun that has just gone
     tw=float(np.exp(-((el+3.2)/3.4)**2)); toward=(np.cos(np.radians(off))*.5+.5)[...,None]**1.6; band=np.exp(-np.clip(up,0,90)/6.5)[...,None]; c=c*(1+tw*toward*band*np.array([1.5,.45,-.35],np.float32)); c=c*lerp(1,np.array([1.25,.90,.98],np.float32),tw*np.exp(-np.clip(up,0,90)/22)[...,None])
-    g=(c@np.array([.2126,.7152,.0722],np.float32))[...,None]; c=lerp(c,g*np.array([.90,.99,1.16],np.float32),float(np.interp(el,[-9,-5,0,6],[.34,.38,.22,0])))      # the model's blue hour is deeper than any photograph's
+    g=(c@np.array([.2126,.7152,.0722],np.float32))[...,None]; c=lerp(c,g*np.array([.90,.99,1.16],np.float32),float(np.interp(el,[-9,-5,0,6],[.42,.50,.26,0])))      # the model's blue hour is deeper than any photograph's
     if raw: return c
     c=c*exposure(el); return c+night(up)*float(np.interp(el,[-9,-2],[1,0]))*(1 if el<-12 else .8)
 # clear desert air: blue is lost first. per metre
-BETA=np.array([2.0e-5,2.7e-5,4.4e-5],np.float32)
+BETA=np.array([1.35e-5,1.75e-5,2.9e-5],np.float32)
 def through(dist): return np.exp(-np.asarray(dist)[...,None]*BETA)
+# at night the lit haze hides the hills; and how much brighter a camera shows the lamps than the lamps of the model are
+NIGHTHAZE=3.5
+def lampgain(eye): return 1.35 if eye>30 else 1.      # from a tower one looks at lit walls, from the street into the lamps
 def air(off,el): 
     """what the haze itself sends to the eye, per bearing: the sky just above the horizon"""
     up=np.full(np.shape(off),2.2); return sky(up,off,el)*(.80 if el>-3 else .95)
 # ---- tone: AgX (Troy Sobotka), the short form by Benjamin Wrensch, with a little more punch. In linear, out ready for the screen (sRGB)
 _IN=np.array([[.842479062253094,.0423282422610123,.0423756549057051],[.0784335999999992,.878468636469772,.0784336],[.0792237451477643,.0791661274605434,.879142973793104]],np.float32)
 _OUT=np.array([[1.19687900512017,-.0528968517574562,-.0529716355144438],[-.0980208811401368,1.15190312990417,-.0980434501171241],[-.0990297440797205,-.0989611768448433,1.15107367264116]],np.float32)
-POWER=1.28; SAT=1.36
+POWER=1.38; SAT=1.34
 def tone(c,power=POWER,sat=SAT):
     c=np.maximum(c,1e-10)@_IN; x=(np.clip(np.log2(np.maximum(c,1e-10)),-12.47393,4.026069)+12.47393)/16.5
     x=np.clip(((((((15.5*x-40.14)*x+31.96)*x-6.868)*x+.4298)*x+.1191)*x-.00232),0,1)

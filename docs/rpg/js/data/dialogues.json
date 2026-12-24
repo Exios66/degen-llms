@@ -2546,7 +2546,7 @@
   },
   "strip_hawker_hal_mandalay": {
     "speaker": "Hawker Hal",
-    "text": "Then you're home, it's the gold doors behind me. The garage is down the ramp to the west.",
+    "text": "Then you're home, it's the gold doors behind me. The garage is down the ramp past the cab line.",
     "next": "strip_hawker_hal_bye"
   },
   "strip_hawker_hal_bye": {
@@ -2587,7 +2587,7 @@
   },
   "pyramid_pete_greet": {
     "speaker": "Pyramid Pete",
-    "text": "Welcome to the pyramid. The Luxor is right behind me, and the castle's a block south if you prefer turrets.",
+    "text": "Welcome to the pyramid. The Luxor is right behind me, and the castle's the next block up if you prefer turrets.",
     "choices": [
       {
         "label": "Enter Luxor",
@@ -2657,13 +2657,13 @@
   },
   "knight_nate_enter": {
     "speaker": "Knight Nate",
-    "text": "Through the drawbridge doors to the west. Herald Henry will announce you whether you like it or not.",
+    "text": "Over the drawbridge, right behind me. Herald Henry will announce you whether you like it or not.",
     "setFlag": "met_knight_nate",
     "next": "knight_nate_bye"
   },
   "knight_nate_north": {
     "speaker": "Knight Nate",
-    "text": "North along the Boulevard. First the pyramid, then the gold doors of the Mandalay Bay. Safe travels.",
+    "text": "Back down the Boulevard. First the pyramid, then the gold doors of the Mandalay Bay. Safe travels.",
     "next": "knight_nate_bye"
   },
   "knight_nate_bye": {
@@ -2779,7 +2779,7 @@
   },
   "herald_henry_strip": {
     "speaker": "Herald Henry",
-    "text": "The east gate. Then north past the pyramid to the Mandalay Bay.",
+    "text": "The east gate. Then back down past the pyramid to the Mandalay Bay.",
     "next": "herald_henry_bye"
   },
   "herald_henry_bye": {

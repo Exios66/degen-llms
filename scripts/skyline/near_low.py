@@ -3,15 +3,20 @@ LOW={}
 def low(keys,**k):
     for q in keys.split(): LOW[q]=k
 low('mandalay_podium mandalay_porte_cochere four_seasons moorea mandalay_beach_stage',kind='podium',wall=CREAM,trim=CREAM2,flood=.1)
-low('mandalay_west_wing mandalay_convention michelob_arena',kind='hall',wall=0xd9c6a0,trim=CREAM2,flood=.03)
+low('mandalay_west_wing mandalay_convention michelob_arena',kind='hall',wall=0xdacdb6,trim=CREAM2,flood=.03)
 low('mandalay_garage luxor_garage excalibur_garage nyny_garage',kind='garage',wall=0xcfc0a2)
-low('luxor_podium',kind='podium',wall=0xc9a873,trim=0xe0c48c); low('excalibur_podium',kind='podium',wall=0xe3dccd,trim=0xf2ede2); low('nyny_podium',kind='shops',wall=0xa98f72,trim=0xd9ccb2); low('mgm_podium showcase',kind='shops',wall=0xb9c4bd,trim=0x3f8f74); low('mgm_arena',kind='hall',wall=0x9aa79f,trim=0x2f7a60)
+low('luxor_podium',kind='podium',wall=0xc9a873,trim=0xe0c48c); low('excalibur_podium',kind='podium',wall=0xe3dccd,trim=0xf2ede2); low('nyny_podium',kind='shops',wall=0xa98f72,trim=0xd9ccb2); low('mgm_podium',kind='ribs',wall=0xe3e2da,trim=0xf1f0ea,flood=.12); low('showcase',kind='shops',wall=0xc9cdc6,trim=0x3f8f74); low('mgm_arena',kind='hall',wall=0x9aa79f,trim=0x2f7a60)
 low('park_mgm_podium',kind='shops',wall=0xd9d4c8,trim=0xf0ece2); low('tmobile_arena allegiant ballpark luxor_pyramid luxor_sphinx luxor_obelisk',kind='skip')
 low('signature_1 signature_2 signature_3 waldorf panorama_2 panorama_1',kind='glass',wall=0xb7c0c4,glass=0x5d7886)
 def dress(r,h,st,area,seed):
     st.setdefault('trim',st['wall']); k=st.get('kind'); wt=st['wall']
     if area<75 and k not in('podium','garage'): return plain(r,0,h,st)      # lift shafts and kiosks have no rooms
     if k=='garage' and h>5: return garage(r,0,h,st)
+    if k=='ribs' and h>6 and r.L>6:      # MGM's forecourt: a white wall in upright folds, banners between
+        plain(r,0,h,st); u=A_(1,max(2,int(r.L/4.2)))*4.2; r.bar(u-.45,u+.45,0,h-.6,0,1.1,WALL,(*hexc(st['trim']),.12),under=False); r.bar(0,r.L,h-1.,h,0,1.25,WALL,(*hexc(st['trim']),.12))
+        if r.L>24 and h>10 and r.n[1]<.3: 
+            for i,q in enumerate(np.arange(8,r.L-10,21.)): screen(r.pt(q,0,1.35),r.pt(q+6.6,0,1.35),r.z+2.6,min(h-4,13),('show1','show2','show3','show4','show5')[(i+seed)%5])
+        return
     if k=='hall' or r.L<3: return plain(r,0,h,{**st,'joint':3.6 if h>8 else 0})
     if k=='glass' and h>9: n=round(h/3.2); return ribbon(r,0,n,dict(wall=wt,glass=st['glass'],bay=3.6,storey=h/n,band=.7,metal=.8,lit=.3,npane=2,fincol=0x6f7a80))
     if k=='keep' and h>5: n=max(1,round(h/6.2)); punched(r,0,n,dict(wall=wt,trim=st['trim'],glass=0x3a4046,bay=6.4,storey=h/n,fw=.2,fh=.42,sill=.3,deep=.5,metal=.2,lit=.6,flood=.2,npane=2,arch=1,ledge=1)); return r.bar(0,r.L,h-1.6,h-.9,0,.4,WALL,st['trim'],ends=False)
@@ -37,11 +42,11 @@ for i,(w_,a_,b_,z_,key,lev,s_) in enumerate(CN['solids']):
     r_=random.Random(i)
     if st: st.setdefault('trim',st['wall'])
     if not st and -290<c.x<112 and 640<c.y<1006: st=dict(kind='keep',wall=0xe6dfd0,trim=0xf2ede2,flood=.2)       # all of Excalibur's ground belongs to the castle: keeps, gatehouse, the passage to Luxor
-    if not st and -235<c.x<130 and -262<c.y<215: st=dict(kind='podium' if b_<11 else 'x',wall=CREAM,trim=CREAM2,flood=.08)      # Mandalay Bay's own pavilions wear its cream stucco
+    if not st and -420<c.x<130 and -262<c.y<225: st=dict(kind='podium' if b_<11 else 'x',wall=CREAM,trim=CREAM2,flood=.08)      # Mandalay Bay's own pavilions wear its cream stucco
     if not st: st=dict(kind='x',wall=r_.choice(STUCCO),trim=0xd9d0bf)
     for p in(p.geoms if hasattr(p,'geoms') else [p]):
         p=clean(p,.5); g=G('b_low'); lo=z_+a_-(1 if lev else 0); h=b_-a_+(1 if lev else 0)
-        if p.area<12: continue
+        if p.area<(45 if st['kind']=='keep' else 12): continue      # the scan's own crumbs of battlements
         for a,b in edges(p):
             r=Run(g,a,b,lo,z_)
             if r.L<.25: continue

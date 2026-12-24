@@ -8,7 +8,7 @@ import {
   NearestFilter, NoToneMapping, Pass, PerspectiveCamera, ShaderMaterial, UnsignedIntType, Vector2, Vector3,
   WebGLRenderTarget,
 } from "../../vendor/three.bundle.js";
-import { HALO_SCALE, SHARED } from "./kit.js";
+import { HALO_SCALE, OVERHEAD, SHARED } from "./kit.js";
 
 const VERT = "varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }";
 const DEPTH = `uniform sampler2D tDepth; uniform vec2 uClip;
@@ -58,7 +58,8 @@ const COMBINE_FRAG = `${DEPTH}
     vec3 c = tap(vUv);
     #ifdef LENS
       // A miniature lens: sharp round the player, softer toward the far and near edges.
-      float coc = smoothstep(0.16, 0.95, abs(z - uFocusZ) / uFocusZ) * uLens;
+      // The real city behind the set (skyline.js) keeps every window: only what is built is a miniature.
+      float coc = z > 180.0 ? 0.0 : smoothstep(0.16, 0.95, abs(z - uFocusZ) / uFocusZ) * uLens;
       if (coc > 0.06) {
         float w = 1.0; float turn = 6.2831 * fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453);
         for (int i = 0; i < 14; i++) {
@@ -183,6 +184,7 @@ export class FloorMirror {
   constructor(share) {
     this.share = share;
     this.camera = new PerspectiveCamera();
+    this.camera.layers.enable(OVERHEAD);
     this.target = new WebGLRenderTarget(4, 4, { type: HalfFloatType, generateMipmaps: true, minFilter: LinearMipmapLinearFilter, magFilter: LinearFilter });
   }
 

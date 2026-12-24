@@ -43,10 +43,10 @@
     {
       "id": "pyramid_pete",
       "name": "Pyramid Pete",
-      "x": 5,
+      "x": 24,
       "y": 9,
       "dialogueId": "pyramid_pete_greet",
-      "direction": "right"
+      "direction": "left"
     },
     {
       "id": "strip_vendor_viv",
@@ -62,10 +62,10 @@
     {
       "id": "knight_nate",
       "name": "Knight Nate",
-      "x": 5,
+      "x": 24,
       "y": 9,
       "dialogueId": "knight_nate_greet",
-      "direction": "right"
+      "direction": "left"
     },
     {
       "id": "jester_jess",

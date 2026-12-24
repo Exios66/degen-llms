@@ -60,7 +60,7 @@
     },
     {
       "tile": "VIP",
-      "x": 2,
+      "x": 25,
       "y": 6,
       "w": 3,
       "h": 6
@@ -81,7 +81,7 @@
     },
     {
       "tile": "PATH",
-      "x": 2,
+      "x": 24,
       "y": 8,
       "w": 4,
       "h": 3
@@ -102,7 +102,7 @@
     },
     {
       "tile": "PATH",
-      "x": 2,
+      "x": 23,
       "y": 7,
       "w": 5,
       "h": 5
@@ -115,7 +115,7 @@
       "to": "strip_sidewalk",
       "toX": 15,
       "toY": 26,
-      "message": "North, back to the Mandalay Bay."
+      "message": "Back down the Boulevard to the Mandalay Bay."
     },
     {
       "x": 15,
@@ -123,10 +123,10 @@
       "to": "strip_excalibur",
       "toX": 15,
       "toY": 3,
-      "message": "South, toward the castle."
+      "message": "Up the Boulevard, toward the castle."
     },
     {
-      "x": 2,
+      "x": 27,
       "y": 9,
       "to": "luxor_atrium",
       "toX": 26,

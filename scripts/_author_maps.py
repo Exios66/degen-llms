@@ -72,7 +72,7 @@ MAPS_SPEC: list[dict] = [
         "doors": [
             door(15, 2, "registration_lobby", 15, 26, "Through the gold doors."),
             door(2, 22, "valet_garage", 26, 15, "Down the ramp to the garage."),
-            door(15, 27, "strip_luxor", 15, 3, "South along the Boulevard."),
+            door(15, 27, "strip_luxor", 15, 3, "Up the Boulevard to the Luxor."),
         ],
     },
     {
@@ -81,7 +81,7 @@ MAPS_SPEC: list[dict] = [
         "bgm": "lobby",
         "spawn": {"x": 15, "y": 3},
         "base": "WALL",
-        # Mid-Strip block: warm sidewalks, neon marquees, Luxor atrium west.
+        # Mid-Strip block: warm sidewalks, neon marquees, Luxor atrium on the right, as it stands from here.
         "rects": [
             rect("ROAD", 2, 12, 26, 6),
             rect("LOBBY", 3, 2, 24, 10),
@@ -90,18 +90,18 @@ MAPS_SPEC: list[dict] = [
             rect("SAND", 21, 4, 5, 5),
             rect("SAND", 4, 21, 5, 5),
             rect("SAND", 21, 21, 5, 5),
-            rect("VIP", 2, 6, 3, 6),
+            rect("VIP", 25, 6, 3, 6),
             rect("PATH", 13, 2, 4, 26),
             rect("PATH", 2, 14, 26, 2),
-            rect("PATH", 2, 8, 4, 3),
+            rect("PATH", 24, 8, 4, 3),
             rect("PATH", 13, 2, 4, 26),
             rect("PATH", 2, 14, 26, 2),
-            rect("PATH", 2, 7, 5, 5),
+            rect("PATH", 23, 7, 5, 5),
         ],
         "doors": [
-            door(15, 2, "strip_sidewalk", 15, 26, "North, back to the Mandalay Bay."),
-            door(15, 27, "strip_excalibur", 15, 3, "South, toward the castle."),
-            door(2, 9, "luxor_atrium", 26, 15, "Into the Luxor atrium."),
+            door(15, 2, "strip_sidewalk", 15, 26, "Back down the Boulevard to the Mandalay Bay."),
+            door(15, 27, "strip_excalibur", 15, 3, "Up the Boulevard, toward the castle."),
+            door(27, 9, "luxor_atrium", 26, 15, "Into the Luxor atrium."),
         ],
     },
     {
@@ -110,7 +110,7 @@ MAPS_SPEC: list[dict] = [
         "bgm": "lobby",
         "spawn": {"x": 15, "y": 3},
         "base": "WALL",
-        # Further Strip: castle-colored stage accents, courtyard entrance west.
+        # Further Strip: castle-colored stage accents, courtyard entrance on the right.
         "rects": [
             rect("ROAD", 2, 12, 26, 6),
             rect("LOBBY", 3, 2, 24, 10),
@@ -119,17 +119,17 @@ MAPS_SPEC: list[dict] = [
             rect("SAND", 22, 5, 4, 4),
             rect("SAND", 4, 22, 4, 4),
             rect("SAND", 22, 22, 4, 4),
-            rect("STAGE", 2, 6, 3, 6),
+            rect("STAGE", 25, 6, 3, 6),
             rect("PATH", 13, 2, 4, 26),
             rect("PATH", 2, 14, 26, 2),
-            rect("PATH", 2, 8, 4, 3),
+            rect("PATH", 24, 8, 4, 3),
             rect("PATH", 13, 2, 4, 26),
             rect("PATH", 2, 14, 26, 2),
-            rect("PATH", 2, 7, 5, 5),
+            rect("PATH", 23, 7, 5, 5),
         ],
         "doors": [
-            door(15, 2, "strip_luxor", 15, 26, "North, back to the pyramid."),
-            door(2, 9, "excalibur_courtyard", 26, 15, "Over the drawbridge."),
+            door(15, 2, "strip_luxor", 15, 26, "Back down the Boulevard to the pyramid."),
+            door(27, 9, "excalibur_courtyard", 26, 15, "Over the drawbridge."),
         ],
     },
     {
@@ -152,7 +152,7 @@ MAPS_SPEC: list[dict] = [
             rect("LOBBY", 14, 2, 3, 3),
         ],
         "doors": [
-            door(27, 15, "strip_luxor", 3, 9, "Back out to the Boulevard."),
+            door(27, 15, "strip_luxor", 26, 9, "Back out to the Boulevard."),
             door(15, 2, "sky_bridge", 15, 14, "Sky bridge toward Mandalay Place."),
         ],
     },
@@ -176,7 +176,7 @@ MAPS_SPEC: list[dict] = [
             rect("STAGE", 25, 14, 3, 3),
         ],
         "doors": [
-            door(27, 15, "strip_excalibur", 3, 9, "Back out to the Boulevard."),
+            door(27, 15, "strip_excalibur", 26, 9, "Back out to the Boulevard."),
         ],
     },
     {
@@ -789,14 +789,14 @@ NPCS: dict[str, list[dict]] = {
     "strip_luxor": [
         {"id": "photographer_pam", "name": "Photographer Pam", "x": 10, "y": 10,
          "dialogueId": "photographer_pam_greet", "direction": "down"},
-        {"id": "pyramid_pete", "name": "Pyramid Pete", "x": 5, "y": 9,
-         "dialogueId": "pyramid_pete_greet", "direction": "right"},
+        {"id": "pyramid_pete", "name": "Pyramid Pete", "x": 24, "y": 9,
+         "dialogueId": "pyramid_pete_greet", "direction": "left"},
         {"id": "strip_vendor_viv", "name": "Vendor Viv", "x": 18, "y": 20,
          "dialogueId": "strip_vendor_viv_greet", "encounter": "shops", "direction": "up"},
     ],
     "strip_excalibur": [
-        {"id": "knight_nate", "name": "Knight Nate", "x": 5, "y": 9,
-         "dialogueId": "knight_nate_greet", "direction": "right"},
+        {"id": "knight_nate", "name": "Knight Nate", "x": 24, "y": 9,
+         "dialogueId": "knight_nate_greet", "direction": "left"},
         {"id": "jester_jess", "name": "Jester Jess", "x": 18, "y": 20,
          "dialogueId": "jester_jess_greet", "direction": "left",
          "sight": {"dir": "left", "range": 3}, "challengeDialogueId": "jester_jess_challenge"},
@@ -829,8 +829,8 @@ NPCS: dict[str, list[dict]] = {
          "dialogueId": "lobby_statue", "direction": "down"},
         {"id": "tourist_tina", "name": "Tourist Tina", "x": 9, "y": 18,
          "dialogueId": "tourist_tina", "direction": "right",
-         "schedule": {"dawn": {"x": 20, "y": 22}, "dusk": {"x": 21, "y": 12},
-                      "late": {"x": 6, "y": 22}}},
+         "schedule": {"dawn": {"x": 20, "y": 22}, "dusk": {"x": 18, "y": 13},
+                      "late": {"x": 8, "y": 20}}},
         {"id": "bell_desk_bruno", "name": "Bell Desk Bruno", "x": 12, "y": 8,
          "dialogueId": "bell_desk_bruno_greet", "direction": "down"},
     ],
@@ -856,7 +856,7 @@ NPCS: dict[str, list[dict]] = {
         {"id": "security_sam", "name": "Security Sam", "x": 15, "y": 6,
          "dialogueId": "security_sam_greet", "direction": "down",
          "schedule": {"dawn": {"x": 11, "y": 6}, "midday": {"x": 20, "y": 19},
-                      "dusk": {"x": 15, "y": 6}, "late": {"x": 8, "y": 22}}},
+                      "dusk": {"x": 15, "y": 6}, "late": {"x": 10, "y": 19}}},
         {"id": "high_limit_host", "name": "High Limit Host", "x": 15, "y": 5,
          "dialogueId": "high_limit_host_greet", "encounter": "high_limit_salon",
          "direction": "down"},
@@ -978,7 +978,7 @@ NPCS: dict[str, list[dict]] = {
         {"id": "lifeguard_lou", "name": "Lifeguard Lou", "x": 15, "y": 22,
          "dialogueId": "lifeguard_lou_greet", "challengeDialogueId": "lifeguard_lou_challenge",
          "encounter": "pool_wave", "direction": "down",
-         "sight": {"dir": "down", "range": 4}, "schedule": {"late": {"x": 22, "y": 23}}},
+         "sight": {"dir": "down", "range": 4}, "schedule": {"late": {"x": 20, "y": 21}}},
         {"id": "shark_reef_guide", "name": "Reef Guide", "x": 6, "y": 12,
          "dialogueId": "shark_reef_guide_greet", "direction": "right"},
     ],

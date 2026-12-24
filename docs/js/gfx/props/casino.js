@@ -1,6 +1,7 @@
 /** The gaming floor: slot machines, table games, the cage and the kiosks. */
 import { FONT_DISPLAY, FONT_SCRIPT, FONT_UI, PAL, canvasTexture, css, defineProp } from "../kit.js";
 import { cityPane } from "../vegas/pane.js";
+import { paneTint } from "./panetint.js";
 
 /**
  * Small parts get fewer segments, which keeps a full floor of machines light.
@@ -1376,7 +1377,7 @@ define("grandPiano", (p) => {
 /** One bay of the glazing toward the Strip, with a pointed gothic head. Every bay looks out on the same town (vegas/window.js). */
 define("skylineBay", (p, { w = 3.5, h = 3.3 }) => {
   p.grounding = 0.1;
-  cityPane(p, w, h - 0.35, { at: [0, 0.35 + (h - 0.35) / 2, 0.02], horizon: h * 0.62 });
+  cityPane(p, w, h - 0.35, { at: [0, 0.35 + (h - 0.35) / 2, 0.02], horizon: h * 0.62 }); paneTint(p, w, h - 0.35, 0xdcc6a4, [0, 0.35 + (h - 0.35) / 2, 0.03]);
   p.block(w, 0.36, 0.34, { at: [0, 0, 0.12], color: 0x2c1712, mat: "gloss", bevel: 0.03 }); p.box(w, 0.05, 0.42, { at: [0, 0.38, 0.14], color: PAL.goldDeep, mat: "metal", bevel: 0.015 });
   p.mirror((s) => p.block(0.13, h, 0.22, { at: [s * (w / 2), 0, 0.08], color: 0x2c1712, grad: 0x4a2818, mat: "gloss", bevel: 0.03 }));
   const bays = 2; const bw = w / bays;
@@ -1388,7 +1389,7 @@ define("skylineBay", (p, { w = 3.5, h = 3.3 }) => {
     p.box(bw, 0.035, 0.05, { at: [x, 1.35, 0.06], color: 0x3a1e14, mat: "gloss", bevel: 0.01 });
   }
   p.box(w + 0.1, 0.16, 0.3, { at: [0, h, 0.1], color: PAL.goldDeep, mat: "metal", bevel: 0.04 });
-  p.halo({ at: [0, 0.8, 0.5], color: 0xff8a5a, size: 3, alpha: 0.1, night: true });
+  p.halo({ at: [0, 0.8, 0.5], color: 0xffa860, size: 3, alpha: 0.08, night: true });
 });
 
 /** Seated Buddha, 2.9 high, gilded teak against a carved aureole. */
@@ -2047,7 +2048,7 @@ define("csChampagne", (p) => {
 // ── Foundation Room ──
 
 /** Low cloud of lanterns over a lounge: silk drums and pierced brass globes at every height. */
-define("csLanternCloud", (p, { w = 4, d = 1.5, y = 3.4, n = 10, tones = [0xff7a3a, 0xffa84a, 0xd8405a] }) => {
+define("csLanternCloud", (p, { w = 4, d = 1.5, y = 3.4, n = 10, tones = [0xffb45a, 0xffd090, 0xc8482c] }) => {
   p.grounding = 0; p.shadow = false;
   for (let i = 0; i < n; i += 1) {
     const at = [(((i * 0.618) % 1) - 0.5) * w, y + ((i * 3) % 5) * 0.14, ((i + 0.5) / n - 0.5) * d]; const c = tones[i % tones.length];

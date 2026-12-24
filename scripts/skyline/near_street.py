@@ -36,13 +36,13 @@ for x,y,z_,a in CAR0.tolist():
     if not(GBOX[0]+6<x<GBOX[1]-6 and GBOX[2]+6<y<GBOX[3]-6): CARS.append((x,y,z_,a)); continue
     d,i=T1.query((x,y))
     if d<2.7:
-        if i not in used: used[i]=1; CARS.append((*BAYA[i][:2],float(gnd(*BAYA[i][:2])),BAYA[i][2]+(math.pi if r_.random()<.3 else 0)))
+        if i not in used: used[i]=1; r_.random()<(.16 if -70<x<112 and 215<y<345 else .56) and CARS.append((*BAYA[i][:2],float(gnd(*BAYA[i][:2])),BAYA[i][2]+(math.pi if r_.random()<.3 else 0)))
         continue
     if not inside(x,y,1.0): continue
     l=LN[LT.nearest(Point(x,y))]
     if l.distance(Point(x,y))<9: s=l.project(Point(x,y)); p0,p1=l.interpolate(max(0,s-2)),l.interpolate(min(l.length,s+2)); a=math.atan2(p1.y-p0.y,p1.x-p0.x)
     if min((math.hypot(x-c[0],y-c[1]) for c in CARS[-60:]),default=9)>4.9: CARS.append((x,y,z_,a))
-import collections; full=collections.Counter(BAYS[i][3] for i in used); size=collections.Counter(b[3] for b in BAYS); BAYS=[(*b[:4],b[4] if b[4] is not None else max(0,.42-full[b[3]]/size[b[3]])) for b in BAYS]
+import collections; full=collections.Counter(BAYS[i][3] for i in used); size=collections.Counter(b[3] for b in BAYS); BAYS=[(*b[:4],b[4] if b[4] is not None else max(0,.26-full[b[3]]/size[b[3]])) for b in BAYS]
 for i,b in enumerate(BAYS):          # lots the scan caught empty fill from the end nearer the doors
     if i in used or not b[4]: continue
     if r_.random()<b[4]*(1.5 if math.sin(b[0]*.021)+math.sin(b[1]*.05+b[0]*.013)>0 else .45): CARS.append((*b[:2],float(gnd(*b[:2])),b[2]+(math.pi if r_.random()<.3 else 0))); used[i]=1
@@ -64,8 +64,8 @@ for w_,a_,b_,z_,key,lev,s_ in CN['solids']:
     if P: gg.add(np.array(P),2,0xd9d6cc,uv=np.zeros((len(P),4,2)))
 CN['cars']=np.array(CARS); print(len(BAYS),'bays,',DECK,'on roofs,',len(CARS),'cars (scan',len(CAR0),')')
 # -- trees: none in a carriageway; a tree in a car park stands on an island; what the scan sees knee to head high beside the road is shrubs
-TR=[]; sq=[]
-for x,y,z_,h in np.asarray(CN['trees_scan']).tolist():
+MED=[(x+float(r_.normal(0,.5)),y+float(r_.normal(0,1.)),float(gnd(x,y))+KH,float(r_.uniform(7.5,11.5))) for x in(139.4,146.8) for y in np.arange(262,730,8.2) if not inside(x,y,-.0) and r_.random()<.9]; print(len(MED),'date palms in the median'); TR=[]; sq=[]
+for x,y,z_,h in np.asarray(CN['trees_scan']).tolist()+MED:
     if GBOX[0]+6<x<GBOX[1]-6 and GBOX[2]+6<y<GBOX[3]-6 and inside(x,y,.3):
         i,j=int((x-GBOX[0])/NR),int((y-GBOX[2])/NR)
         if h<3.2 or h>7.4 and dist[j,i]>3 and not LOTM[j,i]: continue          # lamps and signs over the road

@@ -8,7 +8,7 @@ import {
   WebGLRenderTarget, WebGLRenderer, Mesh, SphereGeometry, ShaderMaterial, BackSide, BoxGeometry,
   MeshBasicMaterial, OutputPass,
 } from "../../vendor/three.bundle.js";
-import { HALO_SCALE, SHARED } from "./kit.js";
+import { HALO_SCALE, OVERHEAD, SHARED } from "./kit.js";
 import { graphicsSetting, lookSetting, QUALITY_TIERS } from "./look.js";
 import { FloorMirror, NO_MIRROR, ScenePass } from "./post.js";
 
@@ -291,6 +291,8 @@ export class Stage {
       this.renderer.shadowMap.needsUpdate = !this._shadowAge;
       this._shadowAge = (this._shadowAge + 1) % this.tier.every;
     }
+    // Under a ceiling the camera sees it; the walk's, high over the room, looks down through it.
+    if (this.camera.position.y < (this.scene.userData.ceiling ?? 0)) this.camera.layers.enable(OVERHEAD); else this.camera.layers.disable(OVERHEAD);
     if (this.mirror && this.scene.userData.mirror) this.mirror.render(this.renderer, this.scene, this.camera);
     if (this.composer) this.composer.render();
     else this.renderer.render(this.scene, this.camera);

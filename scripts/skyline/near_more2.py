@@ -19,37 +19,7 @@ def lion(x=190.8,y=1082.6,z=.1):
     for s in(-1,1): b(2.62,s*.3,5.95,.48,.32,.3,12,8); b(2.42,s*.42,6.82,.16,.2,.12,10,6); b(2.35,s*.45,7.02,.32,.36,.12,10,6); b(1.2,s*1.0,7.55,.22,.36,.42,10,8)
     p=np.array([[*at(-2.6-.5*math.sin(t*1.6),1.0+t*1.1),z+.35+.25*t*t*.4] for t in np.linspace(0,2.2,12)]); rod(g,p[:-1],p[1:],.42,B,METAL,M,8); X,Y=at(-3.1,3.3); ball(g,X,Y,z+.95,.5,.4,.5,B,METAL,10,8,F,M)
 lion()
-# -- the ballpark: a concrete bowl, four vaults up and the fifth rising, its cranes
-def ballpark(cx=408.,cy=862.,z=-4.):
-    g=G('b_ballpark'); at=frame(cx,cy,118); C_=0xb7b2a8; ST=(.5,.35,0,0); W=0xe6e4de; n=108; th=np.linspace(math.radians(40),math.radians(320),n+1)      # open toward the corner of the Boulevard
-    ell=lambda a,k:np.array(at(-math.cos(a)*102*k,math.sin(a)*96*k)); pts=lambda k,h:np.array([[*ell(a,k),z+h] for a in th])
-    def ringq(p,q,t,flip=False,m=WALL): P=np.stack([p[:-1],p[1:],q[1:],q[:-1]],1); g.add(P if not flip else P[:,::-1],m,t,uv=np.zeros((n,4,2))+6)
-    for h in(0.3,7.5,13.5,19.5,26.,32.):                     # decks as open slabs
-        o,i=1.0,.80 if h<20 else .86; ringq(pts(o,h-.55),pts(o,h),C_,True); ringq(pts(o,h),pts(i,h),0xc6c1b6,True); ringq(pts(i,h-.55),pts(o,h-.55),0x8d8981,True); ringq(pts(o,h),pts(o,h+1.05),0xd97f2a,True,GLOW) if False else None; e=pts(.995,h+1.05); rod(g,e[:-1],e[1:],.07,0xd9862a,METAL,ST)
-    for k in(1.0,.9): b=pts(k*.985,0)[::3]; t_=b+[0,0,33.5 if k<1 else 32]; rod(g,b,t_,.95,0xa9a498,WALL,(.5,.5,0,0))
-    for (k0,h0),(k1,h1) in zip(((.46,1),(.62,8),(.80,16.5)),((.62,8),(.80,16.5),(.80,16.5))): ringq(pts(k0,h0),pts(k1,h1),0xaaa59a,False) if h1>h0 else None      # the raked stands
-    ringq(pts(.78,20.5),pts(.95,31),0xaaa59a,False); s_=pts(.95,31); 
-    for q in(0,n): p=[ell(th[q],k) for k in(.46,.8,.8,1)]; g.add(np.array([[(*p[0],z),(*p[3],z),(*p[3],z+19),(*p[0],z+1)]]),WALL,0x9a958b)
-    f=np.linspace(0,2*math.pi,61); e=np.array([[*ell(a,.455),z+.6] for a in f]); g.add(np.stack([e[1:],e[:-1],np.broadcast_to([cx,cy,z+.6],(60,3))],1),WALL,0xb08d62)
-    # vaults: each a pair of arched trusses with purlins between; the shell plates already on the first two
-    def vault(u0,u1,span,H,lean,part=1.,skin=0):
-        a=np.linspace(math.pi,math.pi*(1-part),int(44*part)+1); arc=lambda u,k,l:np.stack([*np.array([at(u+l*math.sin(t),math.cos(t)*span*k) for t in a]).T,z+2+np.sin(a)**.82*H*k],-1); A=arc(u0,1,lean); B=arc(u1,1,lean*.5); A2=arc(u0+1.5,.955,lean); B2=arc(u1-1.5,.955,lean*.5)
-        for p,q in((A,A2),(B,B2)): rod(g,p[:-1],p[1:],.85,W,METAL,ST,6); rod(g,q[:-1],q[1:],.6,W,METAL,ST,6); rod(g,p,q,.32,W,METAL,ST); rod(g,p[:-1],q[1:],.26,W,METAL,ST); 
-        rod(g,A,B,.42,0xd8d5cd,METAL,ST); rod(g,A[:-1:2],B[1::2][:len(A[:-1:2])],.2,0xd8d5cd,METAL,ST); m_=(A+B)/2; rod(g,m_[:-1],m_[1:],.35,0xd8d5cd,METAL,ST)
-        if skin: k=int(len(A)*skin); i0=(len(A)-k)//2; P=np.stack([A[i0:i0+k-1],A[i0+1:i0+k],B[i0+1:i0+k],B[i0:i0+k-1]],1)+[0,0,.5]; [g.add(P[:,::d]+[0,0,.12*(d<0)],METAL,0xeeece6,(.35,.25,0,0)) for d in(1,-1)]
-    vault(-92,-62,70,52,-10,skin=.92); vault(-58,-26,88,68,-7,skin=.7); vault(-22,12,97,80,-3); vault(16,50,96,76,4); vault(54,84,84,62,9,part=.46)
-    # crawler cranes: red lattice, black tracks
-    def crane(u,v,az,L,el,jib=0):
-        x,y=at(u,v); zg=float(gnd(x,y)); a2=frame(x,y,az); R_=0xb3261c; e=math.radians(el); q=Polygon([a2(4,-3.4),a2(4,3.4),a2(-6,3.4),a2(-6,-3.4)]); [block(g,Polygon([a2(5,s*4.4-.6),a2(5,s*4.4+.6),a2(-5,s*4.4+.6),a2(-5,s*4.4-.6)]),zg,zg+1.5,0x1d1d1f,base=zg) for s in(-1,1)]; block(g,q,zg+1.7,zg+4.6,R_,METAL,k=(.4,.1,0,0),base=zg)
-        P0=np.array([*a2(3.4,0),zg+3]); d=np.array([*(np.array(a2(1,0))-a2(0,0))*math.cos(e),math.sin(e)]); s=np.array([*(np.array(a2(0,1))-a2(0,0)),0]); u_=np.cross(d,s); k=int(L/3); t=np.linspace(0,L,k+1)[:,None]; w=np.clip(np.minimum(t/5,(L-t)/7),.25,1)*1.25; c=[P0+d*t+s*w*i+u_*w*j for i,j in((-1,-1),(1,-1),(1,1),(-1,1))]
-        for i in range(4): j=(i+1)%4; rod(g,c[i][:-1],c[i][1:],.26,R_); rod(g,c[i][:-1],c[j][1:],.13,R_); rod(g,c[i],c[j],.12,R_)
-        tip=P0+d*L; back=np.array([*a2(-7,0),zg+17]); M0=np.array([*a2(-3,0),zg+4]); rod(g,[M0,back,back],[back,tip,[*a2(-6,0),zg+4]],[.5,.09,.09],R_); hook=tip-[0,0,L*.42]; rod(g,[tip],[hook],.2,0x222222); ball(g,*hook,.45,.45,.8,0xe0a520,METAL,8,6)
-    crane(70,-62,250,96,71); crane(98,30,285,104,74); crane(20,118,205,92,68); crane(-70,-104,60,84,70)
-    # sheds and a fence round the site
-    r_=np.random.default_rng(4)
-    for i in range(26): t=r_.uniform(0,6.28); x,y=cx+math.cos(t)*r_.uniform(112,150),cy+math.sin(t)*r_.uniform(108,140); (165<x<470 and 665<y<955) and block(g,ring_box(x,y,12.2,2.5,r_.choice([28,118])),float(gnd(x,y)),float(gnd(x,y))+2.6*r_.integers(1,3),int(r_.choice([0xe9e6df,0x2f5fa8,0xb5432e,0xd9d2c0])),METAL,k=(.5,.2,0,0))
-    e=np.array([(176,662),(176,950),(470,950),(470,662),(176,662)],float); l=LineString(e); s=np.arange(0,l.length,3.); p=shapely.get_coordinates(shapely.line_interpolate_point(l,s)); q=np.roll(p,-1,0); zp,zq=gnd(p[:,0],p[:,1]),gnd(q[:,0],q[:,1]); P=np.stack([np.c_[p,zp],np.c_[q,zq],np.c_[q,zq+2.4],np.c_[p,zp+2.4]],1); g.add(P,WALL,0x8f8b80)
-ballpark()
+exec(open('near_site.py').read())
 # -- Mandalay Bay's porte-cochere: a hipped roof over the drive, on pairs of columns
 def porte(p,ez,rz,name,wall=CREAM,roof=0xb79a6a,step=9.,inset=7.,eave=1.6,lamps=True):
     g=G(name); zone(p.buffer(.5),-20); q=p; h=ez-1.7

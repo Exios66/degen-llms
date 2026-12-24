@@ -18,18 +18,19 @@ const ROAD_PATCHES = [
 ];
 
 /** Both carriageways: paint, kerbs, traffic and the lanes nobody may walk along. A vehicle is [kind, colour, advert]. */
-function boulevard(west, east) {
-  const lane = [11, 1.9];
+function boulevard(west, east, kerb = undefined) {
+  const lane = [11, 1.9]; const edge = kerb ? { v: { kerb } } : {};
   return [
-    { p: "stripGround", at: [15, 15] },
-    { p: "roadPaint", at: [15, 15], y: 0.01 },
+    { p: "stripGround", at: [15, 15], ...edge },
+    { p: "roadPaint", at: [15, 15], y: 0.01, ...edge },
     { p: "stripTraffic", v: { dir: -1, cars: west }, at: [15, 13] },
     { p: "stripTraffic", v: { dir: 1, cars: east, speed: 4.8 }, at: [15, 17] },
     ...[[7.5, 13], [22.5, 13], [7.5, 17], [22.5, 17]].map((at) => ({ p: "stripLane", at, solid: lane })),
   ];
 }
 const lamps = (z, xs) => xs.map((x) => ({ p: "stripLamp", at: [x, z], solid: [0.7, 0.7] }));
-const palms = (list, h = 3.8) => list.map(([x, z]) => ({ p: "stripPalm", v: { h }, at: [x, z] }));
+const palms = (list, h = 3.8, more = {}) => list.map(([x, z]) => ({ p: "stripPalm", v: { h, ...more }, at: [x, z] }));
+const FAN = { kind: "fan" };
 /** Hedges along the plan's west and east edges, as [z, length] runs. */
 const edges = (runs, xs = [1.6, 28.4]) => xs.flatMap((x) => runs.map(([z, w]) => ({ p: "stripHedge", v: { w }, at: [x, z], r: x < 15 ? 90 : -90 })));
 
@@ -43,7 +44,7 @@ const night = (seed, steam) => [
 ];
 
 const strip_sidewalk = {
-  theme: { ...BOULEVARD, patches: [...ROAD_PATCHES, { floor: "spaStone", x: 2, y: 8, w: 26, h: 3 }], city: { omit: ["mandalay_porte_cochere"] } },
+  theme: { ...BOULEVARD, patches: [...ROAD_PATCHES, { floor: "drivePavers", x: 2, y: 7, w: 26, h: 5 }], city: { omit: ["mandalay_porte_cochere"] } },
   tiles: [{ tile: "WATER", x: 6, y: 4, w: 5, h: 3 }, { tile: "WATER", x: 19, y: 4, w: 5, h: 3 }],
   props: [
     ...boulevard([["taxi", 0xf2b51d], ["sport", 0x2f5ea8], ["bus", 0x1f4f9a, "THE BUFFET CLOSES WHEN YOU DO"], ["suv", 0x20222c], ["cabrio", 0xf25c8a], ["sedan", 0xd8d4d0]], [["sport", 0xc8281e], ["taxi", 0xf2b51d], ["poster", null, "slots"], ["sedan", 0x2f8a7a], ["limo", 0x15131c], ["coupe", 0xf4efe4]]),
@@ -61,7 +62,10 @@ const strip_sidewalk = {
     { p: "stoneElephant", at: [17.8, 5.6], r: -12, solid: [1.2, 1.9] },
     { p: "stripBed", v: { w: 7, d: 1 }, at: [8.5, 2.6], solid: [7, 1] }, { p: "stripBed", v: { w: 7, d: 1 }, at: [21.5, 2.6], solid: [7, 1] },
     { p: "planter", v: { kind: "flowers", w: 1 }, at: [12.5, 3.5], solid: [0.8, 0.8] }, { p: "planter", v: { kind: "flowers", w: 1 }, at: [17.5, 3.5], solid: [0.8, 0.8] },
-    ...palms([[5, 2.5], [8.5, 2.4], [19.6, 2.4], [4.6, 7], [2.8, 11], [27.2, 11]], 4.2),
+    { p: "gardenWall", v: { w: 8.4 }, at: [5.4, 1.3] }, { p: "gardenWall", v: { w: 8.4 }, at: [24.6, 1.3] },
+    // Lamps in the ground light the palms from below; one by the drive is wound with rope light.
+    ...palms([[5, 2.5], [25, 2.4], [2.8, 11]], 4.2), ...palms([[4.6, 7]], 4.4, { rope: true }), ...palms([[8.5, 2.4], [20.6, 2.4], [27.2, 11]], 4.8, FAN),
+    ...[2.2, 3.4, 26.6, 27.8].map((x) => ({ p: "cypress", v: { h: 3.6 }, at: [x, 2] })),
     // Drive: the stretch one side, a cab the other.
     { p: "car", v: { kind: "limo", c: 0xf4efe4 }, at: [8.2, 9.5], r: 90, solid: [1.8, 7.2], use: { prompt: "Take the limo", encounter: "vegas_strip_drive" } },
     { p: "car", v: { kind: "taxi", c: 0xf2b51d }, at: [23.8, 9.5], r: -90, solid: [1.8, 4.1], use: { prompt: "Hail a cab", say: ["The driver points at the line across the road. The line points at its watch.", "“Where to?” Everywhere good is walking distance. Nothing here is walking distance."] } },
@@ -96,7 +100,7 @@ const strip_sidewalk = {
     ...edges([[9.8, 3.4], [23, 9.6]], [28.5]), ...edges([[9.8, 3.4], [19.5, 2.8], [26, 3.6]], [1.5]),
     ...edges([[5, 5.6]], [3.5, 26.5]), ...SOUTH_HEDGE,
     ...[1, 29].map((x) => ({ p: "stripBed", v: { w: 5.6, d: 3 }, at: [x, 5], r: 90 })), ...palms([[0.8, 3.4], [1.4, 6.6]], 4.6), ...palms([[29.2, 3.4], [28.6, 6.6]], 3),
-    ...palms([[-1.5, 11], [-5, 11], [31.5, 11], [35, 11], [-1.5, 19.4], [31.5, 19.4], [35, 19.4], [-5, 19.4]], 4),
+    ...palms([[-1.5, 11], [31.5, 11], [-5, 19.4], [35, 19.4]], 4.4), ...palms([[-5, 11], [35, 11], [-1.5, 19.4], [31.5, 19.4]], 5, FAN),
   ],
   crowd: [
     guest("Marguerite", { path: [[4, 7.8], [11.6, 7.8]] }), guest("Leopold", { path: [[25.4, 7], [19, 7]] }),
@@ -123,27 +127,27 @@ const strip_luxor = {
   props: [
     ...boulevard([["cabrio", 0x2fb6b4], ["taxi", 0xf2b51d], ["sport", 0xe07a28], ["poster", null, "camel"], ["sedan", 0x2f7d44], ["limo", 0xf4efe4]], [["suv", 0xd8d4d0], ["bus", 0xb3263e, "TOMB IT MAY CONCERN"], ["sport", 0x6b3a8c], ["taxi", 0xf2b51d], ["sedan", 0x6b1d34], ["coupe", 0x4ab0d8]]),
     ...night(5, [[11, 15.4], [24.2, 18.4], [19.2, 11.2]]),
-    // Obelisk to the left and sphinx to the right, before the pyramid's door, as they lie from here.
+    // Obelisk to the left, sphinx and the pyramid's door to the right, as they lie from here.
     { p: "luxorSphinx", at: [22.2, 4.6], r: -8, solid: [3.4, 5.8], use: { prompt: "Ask the sphinx", say: ["What walks on four legs at check-in, two at noon and three by last call?", "The sphinx has heard every answer. It is still waiting for a funny one."] } },
-    { p: "pylonGate", at: [2, 9.5], r: 90 },
+    { p: "pylonGate", at: [28, 9.5], r: -90 },
     { p: "stripLawn", v: { w: 17, d: 5 }, at: [23.4, -2.6] },
     { p: "obelisk", at: [8.5, 5.5], s: 1.05, use: { prompt: "Read the glyphs", area: [6, 4, 11, 7], say: ["Eye, water, bird, bird, ankh. Roughly: no refunds."] } },
     { p: "streetArch", at: [15, 1.9] },
     ...[3.6, 6.4, 9.2].flatMap((z) => [{ p: "ramSphinx", at: [11.9, z], r: 90, solid: [0.8, 1.5] }, { p: "ramSphinx", at: [18.1, z], r: -90, solid: [0.8, 1.5] }]),
     { p: "stripBed", v: { w: 6.6, d: 1, kind: "desert" }, at: [8, 2.6], solid: [6.6, 1] },
-    ...[[4.2, 7.3], [4.2, 11.4]].map(([x, z]) => ({ p: "stripAnubis", at: [x, z], r: 62, s: 0.94, solid: [1, 1] })),
-    { p: "stripCamel", at: [24.8, 8.7], r: -58, solid: [2, 1.6], use: { prompt: "Greet the camel", say: ["It wears a valet ticket. Number one. It has been waiting eleven minutes.", "The camel chews, considers your offer, and declines.", "“Do not lend it money,” says the handler."] } },
-    ...[[4.6, 2.9, 4, 1.4], [26.6, 3.6, 2.2, 3], [12.4, 10.9, 1.8, 0.8], [18, 10.9, 1.6, 0.7], [25.9, 24, 2.4, 1.6], [4, 19, 2, 1]].map(([x, z, w, d]) => ({ p: "stripDrift", v: { w, d, h: 0.26 }, at: [x, z] })),
-    { p: "stripFlag", v: { c: 0x1f4f9a }, at: [19.6, 1.3] }, { p: "stripFlag", v: { c: 0xd8a23a, c2: 0x1f4f9a }, at: [26.9, 6.2] },
-    { p: "stripPylon", v: { text: "LUXOR", art: ["pyramid", "show", "jackpot"], c: 0xd2aa68 }, at: [30.4, 7.6], r: -30 },
-    { p: "stripBridge", v: { l: 9.6, text: "TO EXCALIBUR · MIND THE GAP" }, at: [-1.2, 15] },
+    ...[[25.8, 7.3], [25.8, 11.4]].map(([x, z]) => ({ p: "stripAnubis", at: [x, z], r: -62, s: 0.94, solid: [1, 1] })),
+    { p: "stripCamel", at: [5.2, 9], r: 58, solid: [2, 1.6], use: { prompt: "Greet the camel", say: ["It wears a valet ticket. Number one. It has been waiting eleven minutes.", "The camel chews, considers your offer, and declines.", "“Do not lend it money,” says the handler."] } },
+    ...[[4.6, 2.9, 4, 1.4], [25.6, 3.2, 2.4, 2], [12.4, 10.9, 1.8, 0.8], [18, 10.9, 1.6, 0.7], [25.9, 24, 2.4, 1.6], [4, 19, 2, 1]].map(([x, z, w, d]) => ({ p: "stripDrift", v: { w, d, h: 0.26 }, at: [x, z] })),
+    { p: "stripFlag", v: { c: 0x1f4f9a }, at: [19.6, 1.3] }, { p: "stripFlag", v: { c: 0xd8a23a, c2: 0x1f4f9a }, at: [3.2, 6.6] },
+    { p: "stripPylon", v: { text: "LUXOR", art: ["pyramid", "show", "jackpot"], c: 0xd2aa68 }, at: [-0.4, 7.6], r: 30 },
+    { p: "stripBridge", v: { l: 9.6, text: "TO EXCALIBUR · MIND THE GAP" }, at: [31.2, 15] },
     { p: "stripRelic", v: { kind: "lamp" }, at: [5.6, 18.9], r: 10, solid: [1.7, 0.9], use: { prompt: "Rub the lamp", say: ["The genie is on a union break. The neon hums in his place.", "Three wishes, terms apply, excluding blackjack."] } },
     { p: "stripMascot", v: { kind: "mummy" }, at: [10.5, 19], use: { prompt: "Take the mummy's flyer", say: ["“Two for one unwrapping.” You take it gently. Some of the arm comes too.", "He has handed out flyers for four thousand years. Turnout is still poor."] } },
     { p: "stripStars", v: { names: ["KING TUT", "HIS MUMMY", "THE CAMEL"] }, at: [22.6, 22.2] },
-    { p: "pharaohCutout", at: [21.6, 8.3], solid: [1.5, 0.7], use: { prompt: "Strike a pose", say: ["You put your face through the hole. Immortality takes about a second.", "Pam counts to three in ancient Egyptian. It sounds like English."] } },
-    { p: "tripodCamera", at: [21.2, 10.7], r: 180, solid: [0.7, 0.7] },
-    { p: "stripBench", at: [8, 9.9], r: 180, solid: [1.7, 0.6] }, { p: "telescope", at: [24.6, 10.4], r: 180, solid: [0.7, 0.7], use: { prompt: "Look up the beam", say: ["Moths, bats, and the brightest light on the boulevard. Nature adapts.", "It takes quarters. It also takes your whole evening."] } },
-    ...palms([[3.7, 6.4], [5, 2.6], [10.9, 2.6], [5.2, 10.9], [26.2, 10.8]], 4), ...palms([[26.2, 7]], 2.8),
+    { p: "pharaohCutout", at: [20.8, 8.3], solid: [1.5, 0.7], use: { prompt: "Strike a pose", say: ["You put your face through the hole. Immortality takes about a second.", "Pam counts to three in ancient Egyptian. It sounds like English."] } },
+    { p: "tripodCamera", at: [20.6, 10.7], r: 180, solid: [0.7, 0.7] },
+    { p: "stripBench", at: [8, 9.9], r: 180, solid: [1.7, 0.6] }, { p: "telescope", at: [4.6, 11], r: 180, solid: [0.7, 0.7], use: { prompt: "Look up the beam", say: ["Moths, bats, and the brightest light on the boulevard. Nature adapts.", "It takes quarters. It also takes your whole evening."] } },
+    ...palms([[5, 2.6], [26.4, 2.6]], 4.2), ...palms([[10.9, 2.6], [3.4, 11]], 5, FAN),
     ...lamps(11.5, [8.4, 12.4, 17.6, 22]), ...lamps(18.5, [3.4, 12.4, 17.6, 26.4]),
     { p: "stripBed", v: { w: 5, d: 0.9, kind: "desert" }, at: [9.9, 14.6], solid: [5, 0.8] }, { p: "stripBed", v: { w: 5, d: 0.9, kind: "desert" }, at: [20.3, 14.6], solid: [5, 0.8] },
     { p: "obelisk", v: { h: 2.9 }, at: [5.6, 14.6], solid: [0.9, 0.8] }, { p: "obelisk", v: { h: 2.9 }, at: [24.4, 14.6], solid: [0.9, 0.8] },
@@ -159,16 +163,16 @@ const strip_luxor = {
     ...palms([[4.4, 20.4], [10.6, 25.8], [4.2, 25.8]], 3.4), ...palms([[27, 21.6]], 3.6),
     { p: "stripBed", v: { w: 6, d: 1, kind: "desert" }, at: [7.6, 27], solid: [6, 1] }, { p: "stripBed", v: { w: 5, d: 1, kind: "desert" }, at: [20.4, 27], solid: [5, 1] },
     { p: "stripGate", at: [15.5, 27.5], v: { c: 0xd2aa68 } },
-    { p: "stripSignpost", v: { lines: ["EXCALIBUR ↓"], c: "#5a1226" }, at: [18.2, 25.8], solid: [0.7, 0.7] }, { p: "stripSignpost", v: { lines: ["← LUXOR"], c: "#3a2a10" }, at: [3.4, 11.4], solid: [0.7, 0.7] },
-    ...edges([[23, 9.6]]), ...edges([[7, 9.4]], [27.5]), ...SOUTH_HEDGE,
-    ...palms([[-1.5, 11], [-5, 11], [31.5, 11], [35, 11], [-1.5, 19.4], [31.5, 19.4]], 4.2), ...palms([[30, 6], [19.6, -0.4], [29, 1.6]], 2.8),
+    { p: "stripSignpost", v: { lines: ["EXCALIBUR ↓"], c: "#5a1226" }, at: [18.2, 25.8], solid: [0.7, 0.7] }, { p: "stripSignpost", v: { lines: ["LUXOR →"], c: "#3a2a10" }, at: [23.4, 11.5], solid: [0.7, 0.7] },
+    ...edges([[23, 9.6]]), ...edges([[7, 9.4]], [2.5]), ...SOUTH_HEDGE,
+    ...palms([[-1.5, 11], [35, 11], [-1.5, 19.4]], 4.4), ...palms([[-5, 11], [35, 19.4], [30.6, 4.4]], 5.4, FAN), ...palms([[19.6, -0.4], [29, 1.6]], 3.4),
   ],
   crowd: [
-    guest("Khalid", { at: [23.4, 10], r: 20, pose: "wave", look: { outfit: "robe", color: 0xf2ead8, hat: "sunhat" } }), guest("Marigold", { at: [22.4, 11.1], r: 140, pose: "photo", look: { outfit: "cocktail" } }),
+    guest("Khalid", { at: [6.8, 10.2], r: -30, pose: "wave", look: { outfit: "robe", color: 0xf2ead8, hat: "sunhat" } }), guest("Marigold", { at: [8, 11], r: -120, pose: "photo", look: { outfit: "cocktail" } }),
     guest("Cleo", { at: [17, 21.2], r: -20, pose: "wave", look: { outfit: "showgirl", hat: "plume", color: 0xd8a23a } }), guest("Nefer", { at: [18.2, 20.9], r: 10, pose: "wave", look: { outfit: "showgirl", hat: "plume", color: 0x1f4f9a } }), guest("Clifford", { at: [17.7, 22.9], r: 180, pose: "photo", look: { outfit: "polo", hat: "cap", carry: "camera" } }),
-    guest("Ingrid", { at: [6.6, 10.6], r: 200, pose: "look_up" }), guest("Matteo", { at: [7.4, 11], r: 190, pose: "point" }), guest("Poppy", { at: [9.8, 20.6], r: 10, pose: "talk", look: { carry: "balloon" } }), guest("Rufus", { path: [[16.6, 19], [16.6, 25.6]], look: { carry: "suitcase", outfit: "hoodie" } }), guest("Agnes", { path: [[17, 8.6], [17, 3.4]], look: { carry: "bag" } }),
+    guest("Ingrid", { at: [23.2, 8], r: 170, pose: "look_up" }), guest("Matteo", { at: [24.2, 7.9], r: 190, pose: "point" }), guest("Poppy", { at: [9.8, 20.6], r: 10, pose: "talk", look: { carry: "balloon" } }), guest("Rufus", { path: [[16.6, 19], [16.6, 25.6]], look: { carry: "suitcase", outfit: "hoodie" } }), guest("Agnes", { path: [[17, 8.6], [17, 3.4]], look: { carry: "bag" } }),
     guest("Desmond", { at: [10.7, 22.6], r: -90, pose: "lean" }), guest("Luz", { at: [4.2, 22.4], r: 90, pose: "phone" }), guest("Tobias", { path: [[25.8, 20.4], [18.4, 20]] }), guest("Greta", { at: [5.4, 4.6], r: 80, pose: "look_up" }),
-    guest("Seraphina", { at: [21.7, 7.8], r: 0, pose: "cheer" }), guest("Yevgeny", { at: [22.4, 21.2], r: 180 }), guest("Winifred", { at: [20.6, 21.3], r: 170, pose: "cheer" }),
+    guest("Seraphina", { at: [20.9, 7.8], r: 0, pose: "cheer" }), guest("Yevgeny", { at: [22.4, 21.2], r: 180 }), guest("Winifred", { at: [20.6, 21.3], r: 170, pose: "cheer" }),
     guest("Tallulah", { at: [22.6, 23.7], r: 90, pose: "sit" }), guest("Bartholomew", { at: [24.2, 23.7], r: -90, pose: "drink" }), guest("Nnamdi", { at: [8.1, 9.8], r: 180, pose: "sit" }),
     guest("Ottoline", { path: [[19.4, 7.8], [19.4, 10.6]] }), guest("Dmitri", { path: [[13.6, 20], [13.6, 26]] }), guest("Evangeline", { path: [[10.8, 19.9], [4, 19.9]] }),
     guest("Valentina", { at: [11.6, 24.2], r: 90, pose: "sit" }), guest("Quentin", { path: [[17, 25.4], [20.8, 25.2], [20.8, 22]] }),
@@ -176,35 +180,36 @@ const strip_luxor = {
 };
 
 const strip_excalibur = {
-  theme: { ...BOULEVARD, floors: { ...BOULEVARD.floors, LOBBY: "concrete", SAND: "concrete", STAGE: "concrete", PATH: "border" }, patches: ROAD_PATCHES, key: { color: 0xffccaa, intensity: 1.9 }, sky: { top: 0x1a2260, mid: 0xb0608a, low: 0xffa070 }, water: { shallow: 0x2f9ac0, deep: 0x123a6a, basin: 0x2a5a78, coping: 0xcfc4ae } },
+  theme: { ...BOULEVARD, floors: { ...BOULEVARD.floors, LOBBY: "castleFlags", SAND: "castleFlags", STAGE: "castleFlags", PATH: "gravel" }, patches: [...ROAD_PATCHES, { floor: "castleFlags", x: 13, y: 18, w: 4, h: 10 }], key: { color: 0xffccaa, intensity: 1.9 }, sky: { top: 0x1a2260, mid: 0xb0608a, low: 0xffa070 }, water: { shallow: 0x2f9ac0, deep: 0x123a6a, basin: 0x2a5a78, coping: 0xcfc4ae } },
   tiles: [
-    { tile: "WATER", x: 3, y: 2, w: 9, h: 2 }, { tile: "WATER", x: 3, y: 4, w: 2, h: 4 }, { tile: "WATER", x: 2, y: 6, w: 1, h: 2 }, { tile: "WATER", x: 2, y: 11, w: 3, h: 1 },
+    { tile: "WATER", x: 18, y: 2, w: 9, h: 2 }, { tile: "WATER", x: 25, y: 4, w: 2, h: 3 }, { tile: "WATER", x: 27, y: 6, w: 1, h: 1 }, { tile: "WATER", x: 25, y: 11, w: 3, h: 1 },
   ],
   npcs: { jester_jess: { x: 18, y: 20, direction: "left" } },
   props: [
-    ...boulevard([["sport", 0xf2d23a], ["sedan", 0x7a7f8a], ["taxi", 0xf2b51d], ["bus", 0x6b3a8c, "JOUST ASKING  ·  TWICE NIGHTLY"], ["coupe", 0xc8281e], ["suv", 0x24443a]], [["taxi", 0xf2b51d], ["suv", 0x2f5ea8], ["cabrio", 0xf2d23a], ["sedan", 0xb3263e], ["poster", null, "knights"], ["sport", 0xf4efe4]]),
+    ...boulevard([["sport", 0xf2d23a], ["sedan", 0x7a7f8a], ["taxi", 0xf2b51d], ["bus", 0x6b3a8c, "JOUST ASKING  ·  TWICE NIGHTLY"], ["coupe", 0xc8281e], ["suv", 0x24443a]], [["taxi", 0xf2b51d], ["suv", 0x2f5ea8], ["cabrio", 0xf2d23a], ["sedan", 0xb3263e], ["poster", null, "knights"], ["sport", 0xf4efe4]], 0xb3221c),
     ...night(9, [[19, 15.4], [9.6, 18.4], [24.4, 11.3]]),
     { p: "stripFireworks", at: [12, -22] },
-    { p: "stripLawn", v: { w: 15, d: 4 }, at: [26.4, -2.2] },
-    { p: "castleGate", at: [2, 9.5], r: 90 },
-    { p: "moatDragon", at: [8.4, 3], s: 1.05, use: { prompt: "Greet the dragon", area: [3, 2, 12, 4], say: ["It retired in 2003. It still takes requests.", "The dragon breathes fire at the ticket line. Queue jumping has stopped.", "Animatronics have good days too. This one is having a warm one."] } },
-    { p: "streetArch", v: { text: "LUXOR", c: 0xffd48a, post: 0xcfc4ae }, at: [15, 1.9] },
-    { p: "ticketBooth", at: [10.3, 7.7], solid: [2.1, 2], use: { prompt: "Enter the joust", encounter: "jumper" } },
-    { p: "rope", v: { n: 3, c: 0x2f5ea8 }, at: [8.3, 9.7], r: 90, solid: [2.4, 0.4] },
-    { p: "jouster", v: { statue: true }, at: [22.4, 6], r: -20, solid: [1.6, 2.7], use: { prompt: "Read the plaque", say: ["“Sir Comps-a-Lot. Undefeated until the lunch buffet.”"] } },
-    { p: "stripBed", v: { w: 8, d: 1, kind: "flowers" }, at: [22, 2.7], solid: [8, 1] },
-    { p: "stripBed", v: { w: 3, d: 1, kind: "hedge" }, at: [19.6, 9.6], solid: [3, 1] },
-    { p: "stripCatapult", at: [24.6, 9.2], r: 172, solid: [3.4, 1.8], use: { prompt: "Inspect the catapult", say: ["Loaded with one watermelon. The range is “Luxor”.", "A sign: “Please do not launch the staff. Again.”"] } },
-    ...[[4.8, 7.6], [4.8, 11], [13, 2.9], [17, 2.9]].map((at) => ({ p: "fireBowl", v: { h: 1.5, base: 0x4a4048 }, at, solid: [0.6, 0.6] })),
-    { p: "stripFlag", v: { c: 0x2f5ea8 }, at: [20.6, 1.3] }, { p: "stripFlag", at: [24.6, 1.3] }, { p: "stripFlag", v: { c: 0x6b3a8c }, at: [27, 5.6] },
-    { p: "stripPylon", v: { text: "EXCALIBUR", art: ["joust", "buffet", "jackpot"], c: 0xcfc4ae }, at: [30.4, 8], r: -30 },
-    { p: "stripBridge", v: { l: 9.6, text: "TROLL TOLL: ONE CHIP" }, at: [-1.2, 15] },
+    // The castle stands to the right, as it does from this corner: moat, gate, and white towers over the garden wall.
+    { p: "castleGate", at: [28, 9.5], r: -90 }, { p: "castleRange", v: { w: 8, h: 2.9 }, at: [29.6, 0.4], r: -72 },
+    { p: "castleRange", v: { w: 10, h: 0.9, kind: "low" }, at: [22.2, 1.4] }, { p: "castleGarden", v: { w: 10, d: 2.4, trees: 5, lamps: 4 }, at: [22.2, -0.2] }, { p: "castleGarden", v: { w: 12, d: 2.6, trees: 3, lamps: 4, plants: 1.4 }, at: [5.4, -0.4] },
+    { p: "moatDragon", at: [21.6, 3], s: 1.05, use: { prompt: "Greet the dragon", area: [18, 2, 27, 4], say: ["It retired in 2003. It still takes requests.", "The dragon breathes fire at the ticket line. Queue jumping has stopped.", "Animatronics have good days too. This one is having a warm one."] } },
+    { p: "streetArch", v: { text: "LUXOR", c: 0xffd48a, post: 0xf4eedf }, at: [15, 1.9] },
+    { p: "ticketBooth", at: [19.7, 7.7], solid: [2.1, 2], use: { prompt: "Enter the joust", encounter: "jumper" } },
+    { p: "rope", v: { n: 3, c: 0x2f5ea8 }, at: [21.7, 9.9], r: -90, solid: [2.4, 0.4] },
+    { p: "jouster", v: { statue: true }, at: [7.6, 6], r: 20, solid: [1.6, 2.7], use: { prompt: "Read the plaque", say: ["“Sir Comps-a-Lot. Undefeated until the lunch buffet.”"] } },
+    { p: "castleGarden", v: { w: 8, d: 1.1, plants: 1.3 }, at: [8, 2.7], solid: [8, 1] },
+    { p: "castleGarden", v: { w: 3, d: 1 }, at: [10.4, 9.6], solid: [3, 1] },
+    { p: "stripCatapult", at: [5.4, 9.2], r: -172, solid: [3.4, 1.8], use: { prompt: "Inspect the catapult", say: ["Loaded with one watermelon. The range is “Luxor”.", "A sign: “Please do not launch the staff. Again.”"] } },
+    ...[[24.4, 7.4], [24.4, 11.4], [13, 2.9], [17, 2.9]].map((at) => ({ p: "fireBowl", v: { h: 1.5, base: 0x4a4048 }, at, solid: [0.6, 0.6] })),
+    { p: "stripFlag", v: { c: 0x2f5ea8 }, at: [9.4, 1.3] }, { p: "stripFlag", at: [5.4, 1.3] }, { p: "stripFlag", v: { c: 0x6b3a8c }, at: [3, 5.6] },
+    { p: "stripPylon", v: { text: "EXCALIBUR", art: ["joust", "buffet", "jackpot"], c: 0xcfc4ae }, at: [-0.4, 8], r: 30 },
+    { p: "stripBridge", v: { l: 9.6, text: "TROLL TOLL: ONE CHIP", castle: true }, at: [31.2, 15] },
     { p: "stripRelic", v: { kind: "martini" }, at: [25.6, 19.4], r: -10, solid: [1.7, 0.9], use: { prompt: "Admire the martini", say: ["Rescued from the Merlin Lounge, where the drinks also vanished.", "The olive is original. Nobody has checked its age."] } },
     { p: "stripMascot", v: { kind: "wizard" }, at: [10.6, 19.4], use: { prompt: "Ask for a spell", say: ["“I can make your money disappear.” He nods toward the casino.", "He pulls a coin from behind your ear and keeps it."] } },
     { p: "stripMascot", v: { kind: "dino" }, at: [18.9, 22.4], r: -20, use: { prompt: "Hug the dinosaur", say: ["Wrong millennium, right attitude.", "“I answered the advert for a dragon,” says the zip."] } },
     { p: "stripBusker", v: { sign: "LUTE LESSONS|OR LOOT" }, at: [9, 25.2], solid: [2.2, 1.4], use: { prompt: "Request a ballad", say: ["Fourteen verses about a parking dispute. The chorus is “eleven minutes”.", "They know one modern song. It is about a camel."] } },
     ...[[12.4, 4.6, 0], [12.4, 8.6, 1], [17.6, 4.6, 1], [17.6, 8.6, 0]].map(([x, z, d]) => ({ p: "heraldBanner", v: { device: d, ...(d ? { c: 0x2f5ea8 } : {}) }, at: [x, z], solid: [0.7, 0.7] })),
-    ...palms([[25.8, 3.8], [19, 3.8], [26.2, 7.4]], 4),
+    ...palms([[4.2, 3.9]], 4.2), ...palms([[11, 3.9], [3.8, 7.4]], 5, FAN),
     ...lamps(11.5, [8.4, 12.4, 17.6, 22.2, 26]), ...lamps(18.5, [3.4, 12.4, 17.6, 26.4]),
     { p: "stripBed", v: { w: 6, d: 0.9, kind: "flowers" }, at: [9.4, 14.6], solid: [6, 0.8] }, { p: "stripBed", v: { w: 6, d: 0.9, kind: "flowers" }, at: [20.6, 14.6], solid: [6, 0.8] },
     ...[[5, 14.6, 2], [25, 14.6, 2]].map(([x, z, d]) => ({ p: "heraldBanner", v: { device: d, c: 0x6b3a8c }, at: [x, z], solid: [0.7, 0.7] })),
@@ -221,16 +226,16 @@ const strip_excalibur = {
     { p: "stripBed", v: { w: 7, d: 1, kind: "flowers" }, at: [7, 27], solid: [7, 1] }, { p: "stripBed", v: { w: 6, d: 1, kind: "flowers" }, at: [22.4, 27], solid: [6, 1] },
     { p: "stripSignpost", v: { lines: ["STRIP VIEW ↓"], c: "#2a1640" }, at: [18.4, 25], solid: [0.7, 0.7] },
     ...palms([[3, 26.4], [27.2, 20.4]], 3.6),
-    ...edges([[23, 9.6]]), ...edges([[7, 9.4]], [27.5]), { p: "stripHedge", v: { w: 26 }, at: [15, 28.4] },
-    ...palms([[-4, 11], [31.5, 11], [35, 11], [-1.5, 19.4], [31.5, 19.4], [29.5, 5], [22, 0], [27, 0.4]], 4.2),
+    ...edges([[23, 9.6]]), ...edges([[7, 9.4]], [2.5]), { p: "castleRange", v: { w: 26, h: 0.62, kind: "low" }, at: [15, 28.5] },
+    ...palms([[-4, 11], [35, 11], [-1.5, 19.4], [0.5, 5]], 4.4), ...palms([[35, 19.4], [8, -2], [-3, 1]], 5.4, FAN),
   ],
   crowd: [
     guest("Wat", { at: [9.1, 25.1], pose: "play", look: { outfit: "robe", color: 0x2f7d44, hat: "fedora", hatColor: 0x6b1d34 } }), guest("Isolde", { at: [8.2, 25.6], r: 20, pose: "dance", look: { outfit: "gown", color: 0x6b3a8c } }), guest("Hob", { at: [10.4, 24.6], r: -60, pose: "clap" }),
-    guest("Sir Percy", { at: [16.9, 9.6], r: 90, pose: "guard", look: { outfit: "knight", color: 0x2f5ea8, hat: "helm", hatColor: 0x2f5ea8, accent: 0xf0e2c0 } }), guest("Tamsin", { at: [20.4, 21.4], r: 200, pose: "photo", look: { carry: "camera" } }), guest("Edmund", { at: [6.2, 5], r: 160, pose: "point", look: { hat: "cap" } }), guest("Freya", { at: [7.2, 5.4], r: 180, pose: "cheer" }), guest("Alaric", { at: [8.3, 5.2], r: 190, pose: "photo" }),
-    guest("Nettie", { path: [[16.8, 18.8], [16.8, 24]], look: { carry: "balloon" } }), guest("Osric", { path: [[19, 7.6], [26, 7.6]], look: { carry: "bag" } }), guest("Mabel", { at: [16.4, 25.7], r: 0, pose: "look_up" }), guest("Rowan", { at: [23, 21], r: 60, pose: "talk", look: { carry: "drink" } }), guest("Bertram", { at: [23.8, 23.2], r: -130, pose: "talk" }),
-    guest("Reginald", { at: [10.3, 9.8], r: 180, pose: "phone" }), guest("Desdemona", { at: [9.4, 10.3], r: 170 }), guest("Jamal", { at: [6.4, 21.8], r: 180, pose: "cheer" }), guest("Gwendolyn", { at: [7, 19.4], pose: "serve" }),
+    guest("Sir Percy", { at: [13.1, 9.6], r: -90, pose: "guard", look: { outfit: "knight", color: 0x2f5ea8, hat: "helm", hatColor: 0x2f5ea8, accent: 0xf0e2c0 } }), guest("Tamsin", { at: [20.4, 21.4], r: 200, pose: "photo", look: { carry: "camera" } }), guest("Edmund", { at: [23.8, 5], r: -160, pose: "point", look: { hat: "cap" } }), guest("Freya", { at: [22.8, 5.4], r: 180, pose: "cheer" }), guest("Alaric", { at: [21.7, 5.2], r: 170, pose: "photo" }),
+    guest("Nettie", { path: [[16.8, 18.8], [16.8, 24]], look: { carry: "balloon" } }), guest("Osric", { path: [[11, 7.8], [5, 7.8]], look: { carry: "bag" } }), guest("Mabel", { at: [16.4, 25.7], r: 0, pose: "look_up" }), guest("Rowan", { at: [23, 21], r: 60, pose: "talk", look: { carry: "drink" } }), guest("Bertram", { at: [23.8, 23.2], r: -130, pose: "talk" }),
+    guest("Reginald", { at: [19.7, 9.8], r: 180, pose: "phone" }), guest("Desdemona", { at: [20.6, 10.3], r: 190 }), guest("Jamal", { at: [6.4, 21.8], r: 180, pose: "cheer" }), guest("Gwendolyn", { at: [7, 19.4], pose: "serve" }),
     guest("Xiomara", { at: [6, 23.5], r: 90, pose: "sit" }), guest("Celeste", { at: [21, 22.9], pose: "cheer" }), guest("Anita", { at: [21.4, 24.8], r: 180 }), guest("Priscilla", { at: [24, 21.7], r: 90, pose: "sit" }),
-    guest("Penelope", { path: [[18.8, 5], [18.8, 8], [21, 8.4]] }), guest("Ulysses", { path: [[13.5, 20], [13.5, 25], [15.7, 25]] }), guest("Ignatius", { path: [[9, 22.2], [3.4, 22.6]] }), guest("Esperanza", { at: [12.4, 25.8], r: 0 }),
+    guest("Penelope", { path: [[11.2, 5], [11.2, 8], [9, 8.4]] }), guest("Ulysses", { path: [[13.5, 20], [13.5, 25], [15.7, 25]] }), guest("Ignatius", { path: [[9, 22.2], [3.4, 22.6]] }), guest("Esperanza", { at: [12.4, 25.8], r: 0 }),
   ],
 };
 
@@ -299,24 +304,25 @@ const luxor_atrium = {
 
 const excalibur_courtyard = {
   theme: {
-    base: "strip", wall: "service", wallHeight: 2.4, cap: 0x8f8474, sconce: null, door: 0xffb860,
-    floors: { STAGE: "deckStone", LOBBY: "deckStone", CARPET: "deckStone", SAND: "deckStone", PATH: "border" },
-    patches: [{ floor: "sand", x: 6, y: 8, w: 18, h: 5 }, { floor: "spaStone", x: 3, y: 16, w: 11, h: 11 }, { floor: "spaStone", x: 16, y: 16, w: 11, h: 11 }],
+    base: "strip", wall: "stucco", wallHeight: 2.4, cap: 0xd8cdb6, sconce: null, door: 0xffb860,
+    floors: { STAGE: "gravel", LOBBY: "gravel", CARPET: "gravel", SAND: "gravel", PATH: "castleFlags" },
+    patches: [{ floor: "sand", x: 6, y: 8, w: 18, h: 5 }, { floor: "castleFlags", x: 10, y: 3, w: 10, h: 5 }, { floor: "castleFlags", x: 8, y: 13, w: 14, h: 10 }],
     key: { color: 0xffc49a, intensity: 1.85 }, ambient: { sky: 0xa8a8f0, ground: 0x7a4a40, intensity: 1 }, water: { shallow: 0x2f9ac0, deep: 0x123a6a, basin: 0x2a5a78, coping: 0xcfc4ae },
     sky: { top: 0x141c54, mid: 0x9a4a80, low: 0xff9a62 }, cam: { pitch: 28, dist: 16.6, fov: 45, top: -2.4, south: 4, look: 2.4 }, city: true,
   },
   tiles: [{ tile: "WATER", x: 3, y: 3, w: 7, h: 3 }, { tile: "WATER", x: 20, y: 3, w: 7, h: 3 }],
   npcs: { herald_henry: { x: 15, y: 13, direction: "down" } },
   props: [
-    { p: "stripGround", v: { road: false }, at: [15, 15] },
+    { p: "stripGround", v: { road: false, pave: 0x6e4a3a }, at: [15, 15] },
     { p: "stripFireworks", v: { spread: 30 }, at: [15, -22] }, { p: "birdFlock", v: { n: 4, r: 8, h: 8, speed: 0.4 }, at: [15, 1] },
-    // Castle: the keep, the curtain wall and its towers.
-    { p: "castleKeep", at: [15, 2.9] },
+    // Castle: the gate and its crowd of towers, then the curtain wall, white and lit from the ground.
+    { p: "castleKeep", at: [15, 2.9] }, { p: "castleGarden", v: { w: 8, d: 3, trees: 4, kerb: false }, at: [1.4, 0.4] }, { p: "castleGarden", v: { w: 8, d: 3, trees: 4, kerb: false }, at: [28.6, 0.4] },
     ...[[5.4, 2.9], [24.6, 2.9]].map((at) => ({ p: "battlement", v: { w: 5 }, at, y: 2.4 })), ...[[5.4, 3.04, 1], [24.6, 3.04, 2]].map(([x, z, seed]) => ({ p: "stripCurtain", v: { w: 4.8, seed }, at: [x, z] })),
     ...[9, 21].flatMap((z) => [{ p: "battlement", v: { w: 11 }, at: [2.9, z], r: 90, y: 2.4 }]), { p: "battlement", v: { w: 10 }, at: [27.1, 8.6], r: -90, y: 2.4 }, { p: "battlement", v: { w: 9 }, at: [27.1, 22], r: -90, y: 2.4 },
     { p: "stripCurtain", v: { w: 12, seed: 3, torches: 3 }, at: [3.04, 9], r: 90 }, { p: "stripCurtain", v: { w: 12, seed: 4, torches: 3 }, at: [3.04, 21], r: 90 }, { p: "stripCurtain", v: { w: 10.6, seed: 5, torches: 3 }, at: [26.96, 8.4], r: -90 }, { p: "stripCurtain", v: { w: 10, seed: 6, torches: 3 }, at: [26.96, 22], r: -90 },
-    { p: "castleTurret", v: { r: 1.2, h: 5 }, at: [2, 2] }, { p: "castleTurret", v: { r: 1.2, h: 5, roof: 0x2f5ea8 }, at: [28, 2] },
-    { p: "castleTurret", v: { r: 0.9, h: 3.6, roof: 0x2f5ea8 }, at: [1.8, 15] }, { p: "castleTurret", v: { r: 0.8, h: 3.4, roof: 0xd98a2a }, at: [28.4, 12.8] }, { p: "castleTurret", v: { r: 0.8, h: 3.4 }, at: [28.4, 18.2] },
+    { p: "castleTurret", v: { r: 1.05, h: 4.2, open: true, stone: true, fins: 9 }, at: [1.6, 2.6] }, { p: "castleTurret", v: { r: 0.95, h: 4.4, roof: 0x1a5cc4 }, at: [28.4, 2.4] },
+    { p: "castleTurret", v: { r: 0.8, h: 3.7, roof: 0x1a5cc4 }, at: [1.7, 15] }, { p: "castleTurret", v: { r: 0.62, h: 5, roof: 0xd9a02a, tall: 4 }, at: [0.2, 7.4] }, { p: "castleTurret", v: { r: 0.8, h: 4.2 }, at: [-0.4, 11] },
+    { p: "castleTurret", v: { r: 0.62, h: 3.6, roof: 0xd9a02a, tall: 4 }, at: [28.4, 12.6] }, { p: "castleTurret", v: { r: 0.72, h: 3.5 }, at: [28.4, 18.4] }, { p: "castleTurret", v: { r: 0.7, h: 5, roof: 0xc4201c }, at: [29.8, 7.6] },
     // Moats either side of the throne: a dragon in one, an arm in the other.
     { p: "moatDragon", at: [8.4, 4.5], s: 0.98, use: { prompt: "Mind the dragon", area: [3, 3, 10, 6], say: ["It breathes fire on the hour, and also whenever it likes.", "“No refunds for eyebrows,” says the sign.", "He is a vegetarian. The barbecue is for you."] } },
     { p: "stripLake", at: [23.2, 4.5], use: { prompt: "Take the sword", area: [20, 3, 27, 6], say: ["The hand holds on. You are apparently not the king.", "A voice from under the water: “Do you have a claim ticket?”"] } }, { p: "lotusReeds", at: [21, 4.2] }, { p: "lotusReeds", at: [25.7, 4], r: 40 },
@@ -338,7 +344,7 @@ const excalibur_courtyard = {
     { p: "stripMinstrels", at: [10.6, 24.5], s: 0.92, solid: [3, 2.6], use: { prompt: "Request a song", say: ["“Any requests?” “Yes,” says the drummer, “stop asking.”", "A ballad about a knight, a camel and an unpaid parking ticket. Not a dry eye."] } },
     { p: "pillory", at: [25, 24.6], r: -20, solid: [1.7, 0.9] }, { p: "stripMascot", v: { kind: "wizard" }, at: [20.6, 21], r: -20, use: { prompt: "Ask the wizard", say: ["“Pick a card.” You pick one. “That,” he says, “is a room key. Whose is it?”", "He predicts rain. It is a desert. He has predicted it for eleven years."] } },
     { p: "plazaRose", v: { title: "EXCALIBUR", ground: "#1c1636", field: "#3a2a7a", d: 3 }, at: [15, 24.4] },
-    ...[[4.2, 26.2], [25.8, 26.2]].map((at) => ({ p: "fireBowl", v: { h: 0.6, base: 0x4a4048 }, at, solid: [0.7, 0.7] })), { p: "stripBed", v: { w: 6, d: 0.8, kind: "flowers", curb: 0x9a8e7c }, at: [9.4, 26.5], solid: [6, 0.8] }, { p: "stripBed", v: { w: 6, d: 1, kind: "flowers", curb: 0x9a8e7c }, at: [20.6, 26.4], solid: [6, 1] },
+    ...[[4.2, 26.2], [25.8, 26.2]].map((at) => ({ p: "fireBowl", v: { h: 0.6, base: 0x4a4048 }, at, solid: [0.7, 0.7] })), { p: "castleGarden", v: { w: 6, d: 0.8, plants: 1.4 }, at: [9.4, 26.5], solid: [6, 0.8] }, { p: "castleGarden", v: { w: 6, d: 1, plants: 1.4 }, at: [20.6, 26.4], solid: [6, 1] },
   ],
   crowd: [
     guest("Yevgeny", { at: [10.6, 12.9], r: 180, pose: "cheer" }), guest("Lucinda", { at: [11.7, 13], r: 170, pose: "photo" }), guest("Dmitri", { at: [18.4, 12.9], r: 180, pose: "cheer" }), guest("Winifred", { at: [19.6, 12.9], r: 190, pose: "clap" }), guest("Hugo", { at: [8.6, 13], r: 175, pose: "cheer", look: { carry: "balloon" } }), guest("Maud", { at: [21.6, 13], r: 190, pose: "point" }), guest("Cedric", { at: [22.6, 13.1], r: 185, look: { carry: "drink" } }), guest("Petra", { at: [9.5, 13.2], r: 180, pose: "look_up" }),
@@ -355,7 +361,7 @@ const excalibur_courtyard = {
 const bay = (kind, c, x, z, r, more = {}, v = {}) => ({ p: "car", v: { kind, c, lamps: false, ...v }, at: [x, z], r, solid: [1.9, 4.2], ...more });
 const valet_garage = {
   theme: {
-    base: "service", wallHeight: 3, floors: { ROAD: "blackMarble", SAND: "blackMarble", PATH: "blackMarble", LOBBY: "lobbyMarble" }, patches: [{ floor: "onyxRunner", x: 12, y: 22, w: 6, h: 6 }], trim: 0xff3aa0, sconce: null, door: 0xffc24a,
+    base: "service", wallHeight: 3, floors: { ROAD: "drivePavers", SAND: "drivePavers", PATH: "drivePavers", LOBBY: "lobbyMarble" }, patches: [{ floor: "onyxRunner", x: 12, y: 22, w: 6, h: 6 }], trim: 0xff3aa0, sconce: null, door: 0xffc24a,
     ambient: { sky: 0x9aa4ff, ground: 0x4a2a5a, intensity: 0.8 }, key: { color: 0xc8d4ff, intensity: 0.95 }, air: [{ kind: "mist", n: 14, color: 0x8a9aff, alpha: 0.05 }], cam: { pitch: 28, dist: 15.5, fov: 45, top: -2, look: 2.8 }, outdoor: true, tall: 0, city: true,
   },
   props: [
@@ -381,6 +387,10 @@ const valet_garage = {
     bay("coupe", 0x2f8a7a, 4.7, 15.4, 90),
     bay("suv", 0x6b1d34, 25.4, 20.2, -90), { p: "car", v: { kind: "taxi", c: 0xf2b51d }, at: [25.4, 22.7], r: -90, solid: [1.9, 4.2], use: { prompt: "Ask about the meter", say: ["The driver is asleep. The meter is not.", "It has reached four figures. He is dreaming about a boat."] } },
     { p: "golfCart", at: [4.6, 24.6], r: 60, solid: [1.4, 2], use: { prompt: "Try the golf cart", say: ["Click. Click. It dreams of the eighteenth hole.", "Top speed: eventually."] } },
+    // Over the parapet: the garden between the garage and the dark glass tower, its walls and palms lit from the ground.
+    { p: "stripGround", v: { road: false, pave: 0x3a2a22 }, at: [15, 15] }, ...[[4.4, 0], [15, 0], [25.6, 0]].map(([x]) => ({ p: "gardenWall", v: { w: 10, h: 3.4, plants: false }, at: [x, -2.4] })), ...[5, 15.4, 25.8].map((z) => ({ p: "gardenWall", v: { w: 9.8, h: 3.4, plants: false, amber: true }, at: [32.6, z], r: -90 })),
+    ...palms([[3, -0.6], [11, -0.8], [27, -0.6], [30.2, 3.4], [30, 12]], 5.6), ...palms([[19.4, -0.8]], 5.8, { rope: true }), ...palms([[7, -1], [23.4, -1], [30.6, 7.6], [30.2, 18]], 6.8, FAN),
+    ...[[1, -1], [5.2, -1.2], [13.2, -1.2], [17.4, -1.2], [25.2, -1.2], [29.2, 0.4], [31.2, 5.6], [31.2, 9.8], [31.2, 14.4], [31, 16.2]].map((at) => ({ p: "cypress", v: { h: 4.6 }, at })),
     // Structure and light.
     ...[["A", 10.4, 4.2], ["B", 19.6, 4.2], ["C", 10.4, 14.4], ["D", 19.6, 14.4], ["E", 8.8, 18.9], ["F", 21.2, 18.9]].map(([text, x, z]) => ({ p: "garagePillar", v: { text }, at: [x, z], solid: [0.8, 0.8] })),
     ...[[2.6, 18, 0xffb43a], [27.4, 10, 0x9fe0ff], [27.4, 21.4, 0xff9ad8]].map(([x, z, c]) => ({ p: "tubeLight", v: { w: 3, c }, at: [x, z], r: 90, y: 2.1 })),

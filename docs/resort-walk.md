@@ -55,6 +55,7 @@ The perk belongs to the save, so it works in the casino too.
 | M | Resort map |
 | T | Guest card |
 | P | Players' club phone |
+| C | Photo mode |
 | Esc or X | Your visit (the menu) |
 | Mouse wheel | Zoom |
 
@@ -141,6 +142,16 @@ Four story quests lead you around the property, one step at a time. **First nigh
 
 Ten more quests count things you were going to do anyway: photographing the reef, visiting bars, meeting dealers, trying slot machines, finding secrets. They pay chips, and most add a keepsake to your bag. Anything you did before you took the quest still counts.
 
+## Photo mode
+
+Press C, tap the camera at the top of the screen, or choose **Photo mode** in the menu. The panels clear, your guest stands still and the room carries on around you.
+
+- Drag to turn, pinch or scroll to zoom, or use the arrow keys and the sliders.
+- Pick a finish (natural, noir, golden, neon or pixel), a pose for your guest, the blur of the lens and the exposure. Outdoors you can also choose the hour.
+- **Save picture** downloads a PNG with the name of the room, which you can turn off. H hides the controls, and Esc puts everything back as it was.
+
+Photo mode needs the 3D view.
+
 ## Your visit
 
 Esc or X opens the menu:
@@ -151,7 +162,7 @@ Esc or X opens the menu:
 - **Players' club phone**, **Offshore account**, **Player stats**, **Odds room**, **Staff directory** and **Guest book**
 - **Options**, **Save**, and **Leave for the casino lobby**
 
-Finding a secret never pays chips. Some doors and jokes only make sense once you know one.
+The rooms talk too. Guests near you let slip a line now and then, and most of the furniture has something to say if you press E. Finding a secret never pays chips. Some doors and jokes only make sense once you know one.
 
 ## The resort day
 
@@ -171,6 +182,7 @@ Room charges post when the day turns. If you cannot pay, your key stops working 
 Open **Options** from the menu.
 
 - **Graphics quality** is automatic by default. Pick Low if the walk stutters, or High or Ultra on a fast computer.
+- **Resort walk style** switches between the modern 3D look and **Pixel art**, which draws the same rooms in big square pixels with a short palette and dark outlines, after the game's first version.
 - **Reduce motion** follows your system setting and can be turned on by hand.
 - **Conversation speed**, **larger text**, footstep sounds, and separate volumes for music, effects and ambience.
 - Panels can be used with the keyboard alone, and they hold focus while they are open.

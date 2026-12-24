@@ -115,10 +115,13 @@ The camera looks north, a little like a dollhouse with the front wall removed.
 | Distance | 15.5 | 17 |
 | Field of view | 34 degrees | 38 degrees |
 
+Those are the starting values. A room can set its own in `theme.cam`: the boulevards and the beach look lower and wider, so the skyline is in the picture.
+
 - It follows the player smoothly and stops at the edges, so a room always fills the frame.
 - At least 8.5 tiles fit across any screen, including a phone held upright.
 - The mouse wheel zooms in and out.
-- A wall that comes between the camera and the player is cut away around them.
+- It leans a little toward where you are heading, and sways slightly while you stand. Reduced motion turns both off.
+- A wall or prop that comes between the camera and the player is cut away around them.
 
 Because the view never turns, the **north wall is the stage**. Landmarks, signs and backdrops belong there. South walls are kept to a low edge.
 
@@ -128,13 +131,15 @@ Everything you see is built in code when a room loads. The engine is three.js, s
 
 | Part | File | What it does |
 |------|------|--------------|
-| Kit | `docs/js/gfx/kit.js` | Palette, prop builder, shared materials, sign lettering, light halos |
-| Props | `docs/js/gfx/props/` | More than 300 named props in families: core, casino, hotel, nightlife, pool, attractions, strip |
+| Kit | `docs/js/gfx/kit.js` | Palette, prop builder, shared materials, sign lettering, light halos, light shafts |
+| Props | `docs/js/gfx/props/` | About 500 named props in families: core, casino, hotel, nightlife, pool, attractions, strip |
 | Surfaces | `docs/js/gfx/surfaces.js` | Carpets, marble, sand, walls and water |
-| People | `docs/js/gfx/people.js` | A jointed figure with outfits, hairstyles and poses |
+| Air | `docs/js/gfx/air.js` | What drifts in a room: dust, petals, embers, bubbles, mist and more |
+| People | `docs/js/gfx/people.js`, `figure-*.js` | A jointed figure with 30 outfits, 18 hairstyles, 18 hats, poses and things to carry, drawn as one mesh |
 | Cast | `docs/js/gfx/cast.js` | Who wears what: one look for each named character |
 | Portraits | `docs/js/gfx/portrait.js` | The face beside a conversation, painted from the same look |
 | Stage | `docs/js/gfx/stage.js` | Renderer, light, bloom, color grade, quality levels |
+| Picture | `docs/js/gfx/post.js` | Floor reflections, contact shadows, haze, lens blur and the pixel look |
 | Room builder | `docs/rpg/js/world3d/RoomBuilder.js` | Turns the two room records into a lit scene |
 | Themes | `docs/rpg/js/world3d/themes.js` | Light and finish presets: casino, marble, wood, hotel, club, reef, spa, service, strip, pool, night |
 
@@ -241,7 +246,7 @@ The limo to other resorts is available only in the casino.
 
 ## 10. Sound
 
-`docs/js/sound.js` makes every sound with Web Audio. Nothing is downloaded. Rooms have an ambience, such as casino, strip, pool, club, water or lounge, and a small lounge band plays over it. Music, effects and ambience have separate volumes.
+`docs/js/sound.js` makes every sound with Web Audio. Nothing is downloaded. Rooms have an ambience, such as casino, strip, pool, club, water or lounge, and a small lounge band plays over it. Each room adds its own sounds from the side they belong to: gulls at the beach, drips in the spa, a far jackpot on the casino floor. Footsteps change with the floor. Music, effects and ambience have separate volumes.
 
 ## 11. Controls
 
@@ -253,6 +258,7 @@ The limo to other resorts is available only in the casino.
 | E, Enter, Space | Talk, use, continue |
 | M / T / P | Resort map / guest card / phone |
 | Esc or X | Your visit (the menu) |
+| C | Photo mode |
 | Mouse wheel | Zoom |
 | Controller | Stick or d-pad walks, A acts, B or Start opens the menu, Y the map, X the phone, shoulder or trigger runs |
 | Touch buttons | Four arrows on the left; menu, Run and Talk on the right |
@@ -262,7 +268,7 @@ The limo to other resorts is available only in the casino.
 - Everything in the walk can be done with the keyboard, with touch, or by clicking.
 - Names, doors and prompts are real text over the picture, so they stay sharp and scale with **Larger text**.
 - An open panel keeps keyboard and screen reader focus. The room behind it is switched off until the panel closes.
-- **Reduce motion** follows the system setting or can be set by hand. It turns off camera shake and animated labels.
+- **Reduce motion** follows the system setting or can be set by hand. It turns off camera shake, sway and animated labels.
 - Conversation speed has three settings, and a key press completes the line at once.
 - Without WebGL, `FlatView.js` draws a flat map with the same people, doors and controls.
 
@@ -272,12 +278,12 @@ The 3D picture itself cannot be read by a screen reader. A player who relies on 
 
 `stage.js` picks a level when the walk starts and drops down one if frames stay slow. A player can choose a level in Options, and `?quality=` in the address overrides both.
 
-| Level | Pixel density | Shadow map | Bloom | Lights | Crowd |
-|-------|---------------|------------|-------|--------|-------|
-| Low | At most 1x | None | Off | 3 | 35% |
-| Medium | At most 1.35x | 1024 | On | 5 | 70% |
-| High | At most 2x | 2048 | On | 8 | Full |
-| Ultra | At most 2x | 4096 | On | 10 | Full |
+| Level | Pixel density | Shadow map | Bloom | Contact shadows | Floor reflections | Lights | Crowd |
+|-------|---------------|------------|-------|-----------------|-------------------|--------|-------|
+| Low | At most 0.75x | None | Off | Off | Off | 3 | 35% |
+| Medium | At most 1x | 1024 | On | On | Off | 5 | 70% |
+| High | At most 1.5x | 2048 | On | On | Half size | 8 | Full |
+| Ultra | At most 2x | 4096 | On | Finer | Three-quarter size | 10 | Full |
 
 Automatic starts phones, tablets and integrated graphics on Medium, other graphics cards on High, and software rendering on Low.
 

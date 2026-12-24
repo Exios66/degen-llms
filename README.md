@@ -83,7 +83,8 @@ The [wiki gallery](https://github.com/Exios66/degen-llms/wiki/Screenshots-Galler
 
 ## Highlights
 
-- **A resort built in code.** The resort walk has 33 furnished rooms drawn live with three.js. More than 300 props, from chandeliers to slot cabinets, are modelled in [`docs/js/gfx/`](docs/js/gfx/), and so are the people, who walk, sit, deal and dance. There are no downloaded models or textures. The pictures on the casino's lobby cards are stills of these same rooms, and the bars and restaurants are close-up sets built the same way.
+- **A resort built in code.** The resort walk has 33 furnished rooms drawn live with three.js. About 500 props, from chandeliers to slot cabinets, are modelled in [`docs/js/gfx/`](docs/js/gfx/), and so are the people, who walk, sit, deal and dance. Polished floors reflect the room, light falls in shafts, and the skyline moves behind the Strip. There are no downloaded models or textures. The pictures on the casino's lobby cards are stills of these same rooms, and the bars and restaurants are close-up sets built the same way.
+- **A pixel art mode and a photo mode.** One option redraws the whole walk in big square pixels, after the game's first version. Press C to stop, frame a shot, pick a finish and save it.
 - **Honest odds.** Eleven games have an odds card that shows what each bet pays, how often it wins and what it costs. The figures come from the game's own rules and paytables ([`docs/js/odds/`](docs/js/odds/)), and a test suite plays the real engines to confirm them.
 - **An odds room.** It ranks the games by house edge, simulates hundreds of nights with a budget you choose, and compares your own results with what the odds predict.
 - **One set of screens for two games.** Sit down at a table on the walk and the casino's own screen opens over the room. Each game is written once and played in both places.
@@ -93,7 +94,7 @@ The [wiki gallery](https://github.com/Exios66/degen-llms/wiki/Screenshots-Galler
 - **Playable by most people, on most machines.** Graphics quality adjusts from integrated graphics up. Without WebGL the walk becomes a flat map with every room, door and guest still there. Reduced motion, text size, game speed and volume are in the options, and the menus and tables can be played from the keyboard.
 - **No runtime dependencies.** The CLI uses the Python standard library. The browser games are plain HTML, CSS and JavaScript with no framework. three.js and the fonts are in the repository, so nothing loads from a CDN.
 
-The code is about 19,000 lines of Python, 75,000 lines of browser JavaScript and 5,600 lines of CSS. More than 750 pytest tests, over 20 Node suites and a set of Playwright suites check it.
+The code is about 19,000 lines of Python, 84,000 lines of browser JavaScript and 5,700 lines of CSS. More than 750 pytest tests, over 20 Node suites and a set of Playwright suites check it.
 
 ## The casino
 

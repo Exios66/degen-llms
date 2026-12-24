@@ -7,6 +7,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+The resort walk redressed: every room, every guest, the light and the sound.
+
+### Added
+
+- **A pixel art look** for the walk, under Options: big square pixels, a short palette and dark outlines, after the game's first version. The old button code now switches it on
+- **Photo mode** (C, the camera button or the menu): move the camera, choose a finish, a pose, the lens and the hour, and save a PNG
+- **Overheard chatter** in all 33 rooms, and a title card the first time you walk into each
+- **Reflections, contact shadows, light shafts, haze and drifting air** in the 3D view, scaled by graphics level
+- **About 200 new props and 160 more things to look at**, from a lantern dragon over the casino to a whale shark over the reef tunnel, with small stories that run from room to room
+- **A sound of its own for every room**, and footsteps that change with the floor
+
+### Changed
+
+- **All 33 rooms redressed**, each around one centrepiece, with tall walls, a night skyline and moving traffic
+- **People resculpted**: faces with eyes that blink, 18 hairstyles, 30 outfits, 18 hats, luggage, trays and phones, and more to do with their hands
+- **The camera** leans the way you walk, and looks lower and wider over the boulevards and the beach
+
+### Fixed
+
+- Guests no longer walk below the edge of the picture on the south side of the boulevards
+- Portraits no longer go blank after many conversations
+
 ## [2.0.0] - 2026-12-23
 
 The resort rebuilt. The walk is now a 3D place, the casino has a new look and full tables, and the betting games show their odds.

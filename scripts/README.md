@@ -16,7 +16,7 @@ Run everything from the repository root. **CI** marks what the Checks workflow (
 | `smoke-test-web.py` | Playwright: opens every casino screen and boots the resort walk (`--terminal-only` or `--rpg-only` for one of them) | CI |
 | `test-terminal-browser-regressions.py` | Playwright: real wagers in the casino, and keys that stay inside their own screen | CI |
 | `test-web-interaction-gaps.py` | Playwright: launch parameters, deep links, keys, guide, credits, 404 pages | CI |
-| `test-rpg-browser-regressions.py` | Playwright: the walk's title, clock, wardrobe, guest perks, House of Blues, Strip Drive and leaving. Runs on the flat map; `--webgl` uses the 3D view | CI |
+| `test-rpg-browser-regressions.py` | Playwright: the walk's title, clock, wardrobe, guest perks, House of Blues, Strip Drive, title cards, overheard chatter, photo mode and leaving. Runs on the flat map, with a 3D section for photo mode; `--webgl` uses the 3D view throughout | CI |
 | `test-resort-browser-regressions.py` | Playwright: hotel, cashier, stats, guide and Strip screens, including small screens | CI |
 | `test-markets-ui.py` | Playwright: the lottery counter and trading floor, by mouse, keyboard and touch | CI |
 | `test-sports-ui.py` | Playwright: the sports book, prediction markets and fight night | CI |

@@ -1,6 +1,6 @@
 /** Sitting at a slot machine: the cabinet, its controls and how each spin is shown. */
 import { fmtChips, signedChips } from "../core.js";
-import { track } from "../achievements.js";
+import { track, trackWin } from "../achievements.js";
 import { hasArcadeSlotVoucher } from "../arcade/state.js";
 import { machineOdds } from "../odds/slots.js";
 import { getActivityTiming, rewardsTierId } from "../rewards-perks.js";
@@ -9,6 +9,7 @@ import { sfx } from "../sound.js";
 import { clearWord, leaveWord, netWords } from "../while-away.js";
 import { paytableEntries } from "../slots-ui.js";
 import { poolBalance } from "../slots.js";
+import { gameKeys } from "./card-table.js";
 import { modalOpen } from "./dialogs.js";
 import { el } from "./shell.js";
 import { cabinetOf, cabinetStyle, topper } from "./slot-cabinets.js";
@@ -101,11 +102,13 @@ export function buildSlotScreen(ctx, leave) {
   const netNote = el("p", { className: "dim" });
   const chart = el("div", { className: "slotchart", "aria-hidden": "true" });
   const oddsNote = el("dl", { className: "slotodds" });
+  const oddsRail = el("section", {}, [el("h2", { textContent: "What it pays back" }), oddsNote]);
+  oddsRail.hidden = !getSetting("odds");
   const infoRail = el("aside", { className: "slotrail slotrail--info", "aria-label": "Your session" }, [
     el("section", {}, [el("h2", { textContent: "This sitting" }), netValue, chart, netNote]),
     el("section", { className: "slotlast" }, [el("h2", { textContent: "Last spins" }), lastSpins]),
     machine.feature ? el("section", { className: "slotrail__feature" }, [symbolRow(machine, { symbols: machine.feature.key.split("|") }), el("h2", { textContent: machine.feature.name }), el("p", { textContent: featureRules(machine) })]) : null,
-    getSetting("odds") ? el("section", {}, [el("h2", { textContent: "What it pays back" }), oddsNote]) : null,
+    oddsRail,
   ]);
 
   const cabinetNode = el("div", { className: `slotcab slotcab--${cabinet.trim}` }, [
@@ -337,6 +340,7 @@ export function buildSlotScreen(ctx, leave) {
       plate.classList.add("is-on");
     }
     if (outcome.jackpot) track("jackpot");
+    trackWin(outcome.net);
     if (auto) nextAuto(outcome);
   }
 
@@ -377,36 +381,33 @@ export function buildSlotScreen(ctx, leave) {
     openPaytable({ machine, tier, bet, pool: Math.floor(shownPool), slots });
   }
 
-  const KEYS = {
-    " ": press, Enter: press, ArrowUp: () => step(1), ArrowRight: () => step(1), ArrowDown: () => step(-1), ArrowLeft: () => step(-1),
+  const more = () => step(1);
+  const less = () => step(-1);
+  const releaseKeys = gameKeys(ctx, root, {
+    space: press, enter: press, arrowup: more, arrowright: more, arrowdown: less, arrowleft: less,
     m: () => { if (!maxButton.disabled) maxButton.click(); }, a: () => { if (!autoButton.disabled) autoButton.click(); }, i: showPaytable,
-  };
-  function onKey(event) {
-    if (event.repeat || event.ctrlKey || event.metaKey || event.altKey || !root.isConnected || modalOpen() || ctx.rewardsPhone?.isOpen?.()) return;
-    const target = event.target;
-    if (target instanceof Element && target.closest("input, select, textarea")) return;
-    const pressing = event.key === " " || event.key === "Enter";
-    if (pressing && target instanceof Element && target.closest("button, a")) return;
-    const action = KEYS[event.key.length === 1 ? event.key.toLowerCase() : event.key];
-    if (!action) return;
-    event.preventDefault();
-    action();
-  }
-  document.addEventListener("keydown", onKey);
+  });
 
   /** Stop everything that moves. Chips are already settled. */
   function halt() {
     if (halted) return;
     halted = true;
+    // A spin left before it stopped is paid all the same, so it counts too.
+    if (busy) trackWin(slots.last?.net ?? 0);
     auto = null;
     slots.spinning = false;
     feature?.close();
     reels.dispose();
-    document.removeEventListener("keydown", onKey);
+    releaseKeys();
   }
 
   reels.show((slots.last?.reels ?? machine.symbols.slice(0, 3)).map((r) => r.name));
   root.update = refresh;
+  root.follow = (key) => {
+    if (key !== "odds") return;
+    oddsRail.hidden = !getSetting("odds");
+    if (!busy) refreshSession();
+  };
   root.halt = halt;
   root.dispose = halt;
   // The host moves focus to the first button, which is Leave. The machine wants Spin.

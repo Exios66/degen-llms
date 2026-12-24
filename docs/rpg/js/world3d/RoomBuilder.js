@@ -11,12 +11,13 @@ import {
   Scene, ShaderMaterial, SphereGeometry, Vector3,
 } from "../../../vendor/three.bundle.js";
 import {
-  PAL, SHARED, canvasTexture, finishMaterial, getProp, hasProp, haloCloud, instanceProp, signMesh,
+  PAL, SHARED, SKY, SKY_GLSL, canvasTexture, finishMaterial, getProp, hasProp, haloCloud, instanceProp, signMesh,
 } from "../../../js/gfx/kit.js";
 import {
   TILE_FLOORS, floorMaterial, floorPeriod, floorShines, upperMaterial, wallCap, wallMaterial, washMaterial, waterMaterial,
 } from "../../../js/gfx/surfaces.js";
 import { airCloud } from "../../../js/gfx/air.js";
+import { Sea, Splashes, SurfPool, seaMaths } from "../../../js/gfx/surf.js";
 import { NO_MIRROR } from "../../../js/gfx/post.js";
 import { TILE } from "../systems/MapTiles.js";
 import { lightAt, resolveTheme } from "./themes.js";
@@ -31,6 +32,19 @@ const WATER_Y = -0.1;
 const BASIN_Y = -0.42;
 /** How far the corners darken; far less in full sun. */
 const VIGNETTE = 0.3;
+
+/** The sky's colours in kit.js and what a theme calls them. */
+const SKY_COLORS = [["uTop", "top"], ["uMid", "mid"], ["uLow", "low"], ["uCloud", "cloud"], ["uSun", "sun"]];
+/** The disc hangs in the north, where the camera looks, on the side its light comes from. */
+const sunAt = (out, dir, up) => out.set(dir.x * 0.6, up, -Math.abs(dir.z) - 0.6);
+const DARK = [0x000000, 0];
+const PLAIN = [0xffffff, 1];
+const swatch = new Color();
+/** Put a theme's [colour, amount] in a shader's vector: the amount brightens the colour if `w` is given, or goes there itself. */
+function paint4(out, [color, amount], w = null) {
+  swatch.set(color);
+  return w === null ? out.set(swatch.r, swatch.g, swatch.b, amount) : out.set(swatch.r * amount, swatch.g * amount, swatch.b * amount, w);
+}
 
 /** Growable triangle soup with colour, for floors, walls and trims. */
 class Soup {
@@ -115,6 +129,7 @@ export class Room {
     this._props();
     this._backdrop();
     this._lighting();
+    this.surf?.lamps?.(this.lights);
     const cloud = haloCloud(this.halos);
     if (cloud) { cloud.userData.owned = true; this.scene.add(cloud); }
     this._air();
@@ -300,8 +315,8 @@ export class Room {
     const add = (mesh) => { if (mesh) this.scene.add(mesh); return mesh; };
     add(faces.mesh(wallMaterial(this.theme.wall), { cast: full > 1 }));
     add(upper.mesh(upperMaterial(this.theme.upper ?? this.theme.wall)));
-    add(withSurf(caps.mesh(finishMaterial("solid"), { cast: false }), 0.6, 0));
-    add(withSurf(cove.mesh(finishMaterial("solid"), { receive: false }), 1, 0, 1));
+    add(withSurf(caps.mesh(finishMaterial("wall"), { cast: false }), 0.6, 0));
+    add(withSurf(cove.mesh(finishMaterial("wall"), { receive: false }), 1, 0, 1));
     const glow = add(wash.mesh(washMaterial(), { receive: false, extraName: "reach" }));
     if (glow) glow.renderOrder = 1;
   }
@@ -316,6 +331,9 @@ export class Room {
     if (!cells.length || this.theme.water === null) return;
     const style = this.theme.water;
     const tank = style.tank ?? 0;
+    // A pool with a wave machine has a beach instead of a south wall. `surf` stands in the middle of its shore.
+    const beach = this.dressing?.props?.find((item) => item.p === "surf");
+    this.sea = this.scene.userData.sea = beach ? new Sea({ x: beach.at[0], shore: beach.at[1], surf: true }) : new Sea();
     const top = tank || WATER_Y;
     const surface = new Soup();
     const basin = new Soup();
@@ -323,6 +341,7 @@ export class Room {
     const glass = new Soup();
     const depth = new Color(style.basin ?? 0x2f9fb0);
     const coping = new Color(style.coping ?? 0xf0e2c4);
+    const bank = new Color(0xd9bf8c);
     const shoreAt = (px, py) => {
       let best = 3;
       for (let oy = -2; oy <= 1; oy += 1) {
@@ -342,9 +361,9 @@ export class Room {
           [shoreAt(x0, y1), shoreAt(x1, y1), shoreAt(x1, y0), shoreAt(x0, y0)]);
       }
       const bottom = tank ? 0.02 : BASIN_Y;
-      basin.quad([x, bottom, y + 1], [x + 1, bottom, y + 1], [x + 1, bottom, y], [x, bottom, y], [0, 1, 0], null, 0.7, depth);
+      if (!beach) basin.quad([x, bottom, y + 1], [x + 1, bottom, y + 1], [x + 1, bottom, y], [x, bottom, y], [0, 1, 0], null, 0.7, depth);
       const side = (nx, ny, a, b, normal) => {
-        if (this.isWater(nx, ny)) return;
+        if (this.isWater(nx, ny) || (beach && ny === beach.at[1])) return;
         if (tank) {
           const seg = this.isWall(nx, ny) ? null : glass;
           seg?.quad([a[0], 0, a[1]], [b[0], 0, b[1]], [b[0], tank + 0.12, b[1]], [a[0], tank + 0.12, a[1]], normal, null, 1, new Color(0x9fe8f0));
@@ -355,7 +374,7 @@ export class Room {
         }
         // Basin wall, then a pale coping stone just outside it.
         basin.quad([b[0], BASIN_Y, b[1]], [a[0], BASIN_Y, a[1]], [a[0], 0.03, a[1]], [b[0], 0.03, b[1]],
-          normal.map((v) => -v), null, [0.6, 0.6, 1, 1], depth);
+          normal.map((v) => -v), null, [0.6, 0.6, 1, 1], beach && y >= beach.at[1] - 3 ? bank : depth);
         const w = style.coping === null || this.isWall(nx, ny) ? 0 : 0.2;
         if (w) {
           const o = [a, b].map((v) => [v[0] + normal[0] * w, v[1] + normal[2] * w]);
@@ -368,16 +387,41 @@ export class Room {
       side(x + 1, y, [x + 1, y + 1], [x + 1, y], [1, 0, 0]);
       side(x - 1, y, [x, y], [x, y + 1], [-1, 0, 0]);
     }
-    const water = surface.mesh(waterMaterial(style), { receive: false, extraName: "shore" });
-    water.material.userData.owned = true;
-    water.renderOrder = 2;
-    water.layers.set(NO_MIRROR);
-    this.scene.add(water);
+    if (beach) this._surf(cells, style);
+    else {
+      const water = surface.mesh(waterMaterial({ ...style, sea: this.sea }), { receive: false, extraName: "shore" });
+      water.material.userData.owned = true;
+      water.renderOrder = 2;
+      water.layers.set(NO_MIRROR);
+      this.scene.add(water);
+      this.surf = new Splashes(this.sea);
+      for (const mesh of this.surf.meshes) { mesh.layers.set(NO_MIRROR); this.scene.add(mesh); }
+    }
     this.scene.add(withSurf(basin.mesh(finishMaterial("solid")), 0.5, 0));
     const rimMesh = withSurf(rim.mesh(finishMaterial("solid")), 0.55, tank ? 0.6 : 0);
     if (rimMesh) this.scene.add(rimMesh);
     const glassMesh = glass.mesh(finishMaterial("glass"));
     if (glassMesh) { glassMesh.renderOrder = 3; this.scene.add(glassMesh); }
+  }
+
+  /** The wave pool: the sand carried on down under the water, and the moving sea over it. */
+  _surf(cells, style) {
+    const { sea } = this;
+    const bed = new Soup();
+    const per = floorPeriod("sand");
+    // The ground beyond the room lies half a tile down, so the sand stops short of it; the water is dark by then.
+    const at = (x, z) => [x, Math.max(BASIN_Y - 0.06, seaMaths.bedAt(z - sea.shore)), z];
+    for (const [x, y] of cells) for (let k = 0; k < 4; k += 1) {
+      const z0 = y + k / 4; const z1 = z0 + 0.25;
+      const shade = (z) => 0.72 + 0.28 * Math.min(1, Math.exp((z - sea.shore) * 0.9));
+      bed.quad(at(x, z1), at(x + 1, z1), at(x + 1, z0), at(x, z0), [0, 1, 0],
+        [[x / per, -z1 / per], [(x + 1) / per, -z1 / per], [(x + 1) / per, -z0 / per], [x / per, -z0 / per]], [shade(z1), shade(z1), shade(z0), shade(z0)]);
+    }
+    const sand = bed.mesh(floorMaterial("sand"));
+    sand.layers.set(NO_MIRROR);
+    this.scene.add(sand);
+    this.surf = new SurfPool(sea, cells, style, this.tier.surf);
+    for (const mesh of this.surf.meshes) { mesh.layers.set(NO_MIRROR); this.scene.add(mesh); }
   }
 
   // ─── Doors ─────────────────────────────────────────────────────────────
@@ -494,44 +538,25 @@ export class Room {
   // ─── Sky, ground beyond the room, lights ───────────────────────────────
 
   _backdrop() {
-    const { sky, ground } = this.light;
-    const bg = new Color(sky.low);
-    this.scene.background = bg;
+    const { sky, ground, backdrop } = this.light;
+    this.scene.background = new Color(backdrop);
+    // One sky at a time: the dome out of doors and the windows of a room with a view both draw it.
+    for (const [name, key] of SKY_COLORS) SKY[name].value.set(sky[key]);
+    SKY.uStars.value = sky.stars; SKY.uMoon.value = sky.moon; SKY.uClouds.value = sky.clouds;
+    SKY.uSunDir.value.set(...sky.from).normalize();
+    sunAt(SKY.uSunAt.value, SKY.uSunDir.value, sky.up);
+    this.skied = Boolean(this.theme.outdoor || this.theme.view);
+    const { view } = this.theme;
+    paint4(SHARED.uOutside.value, view ? this.light.outside : DARK, view ? 1 : 0);
+    paint4(SHARED.uShaft.value, view ? this.light.shaft : PLAIN);
     if (this.theme.outdoor) {
       const dome = new Mesh(new SphereGeometry(260, 32, 18), new ShaderMaterial({
-        side: BackSide, depthWrite: false, fog: false,
-        uniforms: { uTop: { value: new Color(sky.top) }, uMid: { value: new Color(sky.mid) }, uLow: { value: new Color(sky.low) }, uTime: SHARED.uTime, uStars: { value: sky.stars }, uCloud: { value: new Color(sky.cloud) }, uClouds: { value: sky.clouds }, uSun: { value: new Color(sky.sun) }, uSunDir: { value: this.sunDir }, uMoon: { value: sky.moon ?? 0 } },
+        side: BackSide, depthWrite: false, fog: false, uniforms: SKY,
         vertexShader: "varying vec3 vP; void main() { vP = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
-        fragmentShader: `uniform vec3 uTop, uMid, uLow, uCloud, uSun, uSunDir; uniform float uTime, uStars, uClouds, uMoon; varying vec3 vP;
-          float h(vec2 p) { return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5); }
-          float n(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + vec2(1, 1)), f.x), f.y); }
-          float puff(vec2 p) { return n(p) * 0.5 + n(p * 2.1 + 7.3) * 0.25 + n(p * 4.3 + 1.7) * 0.13 + n(p * 8.9) * 0.08 + n(p * 18.0) * 0.04; }
+        fragmentShader: `${SKY_GLSL}
+          varying vec3 vP;
           void main() {
-            float y = vP.y; vec3 c = mix(uLow, uMid, smoothstep(-0.04, 0.1, y)); c = mix(c, uTop, smoothstep(0.06, 0.55, y));
-            vec2 g = vec2(atan(vP.x, vP.z) * 60.0, y * 90.0); float s = h(floor(g)); vec2 f = fract(g) - 0.5;
-            float star = step(0.985, s) * smoothstep(0.22, 0.0, length(f)) * (0.6 + 0.4 * sin(uTime * 2.0 + s * 90.0));
-            vec3 d = normalize(vP);
-            // A band of finer stars across the dark, bright where it is dusty.
-            vec3 across = normalize(vec3(0.45, 0.52, 0.72)); float band = exp(-pow(dot(d, across) * 3.2, 2.0));
-            vec2 g2 = g * 2.3 + 31.0; float s2 = h(floor(g2)); vec2 f2 = fract(g2) - 0.5;
-            star += step(0.955 - band * 0.05, s2) * smoothstep(0.3, 0.0, length(f2)) * 0.35;
-            c += (star * vec3(1.0, 0.95, 0.88) + band * puff(d.xz * 7.0 + 3.0) * vec3(0.16, 0.12, 0.3) * 0.55) * uStars * smoothstep(0.08, 0.3, y);
-            if (uMoon > 0.0) {
-              vec3 at = normalize(vec3(0.42, 0.3, -0.86)); float m = dot(d, at); float disc = smoothstep(0.99885, 0.99905, m);
-              float mare = puff((d.xy - at.xy) * 70.0 + 5.0);
-              c += uMoon * (disc * mix(vec3(0.62, 0.66, 0.8), vec3(1.5, 1.45, 1.3), smoothstep(0.35, 0.62, mare)) + vec3(0.3, 0.34, 0.55) * (pow(max(m, 0.0), 260.0) * 0.6 + pow(max(m, 0.0), 40.0) * 0.12));
-            } float low = 1.0 - smoothstep(0.0, 0.42, y);
-            float ray = max(dot(d, normalize(vec3(uSunDir.x * 0.6, 0.12, -abs(uSunDir.z) - 0.6))), 0.0);
-            c += uSun * (smoothstep(0.9985, 0.9992, ray) * 2.4 + pow(ray, 180.0) * 0.9 + pow(ray, 14.0) * 0.22);
-            c += uSun * pow(max(dot(normalize(d.xz + 1e-4), normalize(uSunDir.xz)) * 0.5 + 0.5, 0.0), 3.0) * low * 0.5;
-            if (uClouds > 0.0 && y > 0.0) {
-              vec2 p = d.xz / (y + 0.2) * vec2(1.7, 2.6) + vec2(uTime * 0.008, 0.0);
-              float k = puff(p); float above = puff(p + d.xz * 0.22);
-              float body = smoothstep(0.66 - 0.16 * uClouds, 0.8 - 0.16 * uClouds, k) * smoothstep(0.03, 0.12, y) * (1.0 - smoothstep(0.55, 0.9, y));
-              vec3 lit = mix(mix(uMid, uCloud, 0.35), uCloud, clamp(0.55 + (k - above) * 3.6, 0.0, 1.0));
-              c = mix(c, lit, body * min(1.0, 0.35 + uClouds));
-            }
-            gl_FragColor = vec4(c, 1.0);
+            gl_FragColor = vec4(skyAt(normalize(vP)), 1.0);
             #include <tonemapping_fragment>
             #include <colorspace_fragment>
           }`,
@@ -580,13 +605,13 @@ export class Room {
     this._lamps = this.light.lamps;
     this._glow = this.light.glow;
     this._windows = this.light.windows;
-    this.vignette = VIGNETTE * (0.35 + 0.65 * this.light.windows);
+    this.vignette = VIGNETTE * (0.35 + 0.65 * this.light.shade);
     this.bloom = this.light.bloom;
     this.scene.environmentIntensity = this.light.shine;
     for (let i = 0; i < Math.min(this.tier.lights, Math.max(1, this.lights.length)); i += 1) {
       const lamp = new PointLight(0xffffff, 0, 6, 1.6);
       lamp.userData.live = true;
-      this.pool.push({ lamp, source: null, level: 0 });
+      this.pool.push({ lamp, source: null, level: 0, tint: new Color() });
       this.scene.add(lamp);
     }
   }
@@ -607,26 +632,40 @@ export class Room {
       if (!keep && slot.level <= 0.01) {
         const next = free.shift();
         slot.source = next ?? null;
-        if (next) { slot.lamp.position.copy(next.at); slot.lamp.color.set(next.color); slot.lamp.distance = next.distance; }
+        if (next) { slot.lamp.position.copy(next.at); slot.lamp.color.set(next.color); slot.tint.copy(slot.lamp.color); slot.lamp.distance = next.distance; }
       }
       const goal = slot.source && this._wanted.includes(slot.source) ? 1 : 0;
       slot.level += (goal - slot.level) * Math.min(1, dt * 7);
       if (!goal && slot.level < 0.02) slot.level = 0;
       slot.lamp.intensity = slot.source ? slot.source.intensity * slot.level * this._lamps : 0;
+      if (!slot.source?.from) continue;
+      // Light through a window: the sky's own, or the city's until the day takes over.
+      const { x, y, z, w } = SHARED.uShaft.value; const day = slot.source.from === "sun" ? 1 : 1 - Math.min(1, this._windows);
+      slot.lamp.color.setRGB(x, y, z).lerpColors(slot.tint, slot.lamp.color, day);
+      slot.lamp.intensity *= 1 + (w - 1) * day;
     }
   }
 
   /** Move the sun on to another part of the day, over `seconds`. */
   setPhase(phase, seconds) {
     const to = lightAt(this.theme, phase);
-    const dome = this.dome?.material.uniforms;
+    const sky = this.skied ? SKY : null;
+    const { view } = this.theme;
     const colors = [
       [this.sun.color, to.key.color], [this.hemi.color, to.ambient.sky], [this.hemi.groundColor, to.ambient.ground],
-      [this.scene.fog.color, to.fog], [this.scene.background, to.sky.low], [this.ground.material.color, to.ground],
-      ...(dome ? [[dome.uTop.value, to.sky.top], [dome.uMid.value, to.sky.mid], [dome.uLow.value, to.sky.low], [dome.uCloud.value, to.sky.cloud], [dome.uSun.value, to.sky.sun]] : []),
+      [this.scene.fog.color, to.fog], [this.scene.background, to.backdrop], [this.ground.material.color, to.ground],
+      ...(sky ? SKY_COLORS.map(([name, key]) => [sky[name].value, to.sky[key]]) : []),
     ].map(([color, hex]) => ({ color, from: color.clone(), to: new Color(hex) }));
-    const start = { sun: this.sun.intensity, hemi: this.hemi.intensity, lamps: this._lamps, glow: this._glow, windows: this._windows, vignette: this.vignette, bloom: this.bloom, shine: this.scene.environmentIntensity, stars: dome?.uStars.value ?? 0, moon: dome?.uMoon.value ?? 0, clouds: dome?.uClouds.value ?? 0, dir: this.sunDir.clone() };
+    const start = { sun: this.sun.intensity, hemi: this.hemi.intensity, lamps: this._lamps, glow: this._glow, windows: this._windows, vignette: this.vignette, bloom: this.bloom, shine: this.scene.environmentIntensity, stars: SKY.uStars.value, moon: SKY.uMoon.value, clouds: SKY.uClouds.value, up: SKY.uSunAt.value.y, dir: this.sunDir.clone() };
     const dir = new Vector3(...to.key.dir).normalize();
+    // Each sun has its own side of the sky and never slides to another. One that has set comes up
+    // in its new place at once, one that is setting stays put, and one that is replaced blinks out between.
+    const sun = SKY.uSun.value; const up = sun.r + sun.g + sun.b > 0.02;
+    const seat = new Vector3(...to.sky.from).normalize();
+    const moved = Math.abs(seat.x - SKY.uSunDir.value.x) > 0.01;
+    const swap = up && moved && to.sky.sun !== 0;
+    let place = !up || (!moved && to.sky.sun !== 0) ? 0 : swap ? 0.5 : 2;
+    const vectors = view ? [[SHARED.uOutside.value, to.outside, 1], [SHARED.uShaft.value, to.shaft, null]].map(([value, paint, w]) => ({ value, from: value.clone(), to: paint4(value.clone(), paint, w) })) : [];
     let k = 0;
     this._turning = (dt) => {
       k = seconds ? Math.min(1, k + dt / seconds) : 1;
@@ -637,14 +676,18 @@ export class Room {
       this._lamps = MathUtils.lerp(start.lamps, to.lamps, e);
       this._glow = MathUtils.lerp(start.glow, to.glow, e);
       this._windows = MathUtils.lerp(start.windows, to.windows, e);
-      this.vignette = MathUtils.lerp(start.vignette, VIGNETTE * (0.35 + 0.65 * to.windows), e);
+      this.vignette = MathUtils.lerp(start.vignette, VIGNETTE * (0.35 + 0.65 * to.shade), e);
       this.sunDir.lerpVectors(start.dir, dir, e).normalize();
       this.bloom = MathUtils.lerp(start.bloom, to.bloom, e);
       this.scene.environmentIntensity = MathUtils.lerp(start.shine, to.shine, e);
-      if (dome) {
-        dome.uStars.value = MathUtils.lerp(start.stars, to.sky.stars, e);
-        dome.uClouds.value = MathUtils.lerp(start.clouds, to.sky.clouds, e);
-        dome.uMoon.value = MathUtils.lerp(start.moon, to.sky.moon, e);
+      for (const v of vectors) v.value.lerpVectors(v.from, v.to, e);
+      if (sky) {
+        sky.uStars.value = MathUtils.lerp(start.stars, to.sky.stars, e);
+        sky.uClouds.value = MathUtils.lerp(start.clouds, to.sky.clouds, e);
+        sky.uMoon.value = MathUtils.lerp(start.moon, to.sky.moon, e);
+        if (e >= place) { place = 2; sky.uSunDir.value.copy(seat); }
+        if (swap) sky.uSun.value.multiplyScalar(Math.abs(1 - 2 * e));
+        sunAt(sky.uSunAt.value, sky.uSunDir.value, swap ? to.sky.up : MathUtils.lerp(start.up, to.sky.up, e));
       }
       if (k === 1) this._turning = null;
     };
@@ -654,13 +697,15 @@ export class Room {
     this._turning?.(dt);
     SHARED.uGlow.value = this._glow;
     SHARED.uWindows.value = this._windows;
-    if (this.dome) SHARED.uSheen.value.copy(this.dome.material.uniforms.uMid.value);
+    if (this.skied) SHARED.uSheen.value.copy(SKY.uMid.value);
     const { pools } = this.theme;
     SHARED.uPools.value.set(pools.strength, pools.every, 0.5, 1.5);
     // Edges catch the cove indoors and the sky outside.
     if (this.theme.outdoor) SHARED.uRim.value.copy(this.hemi.color).multiplyScalar(0.3);
     else SHARED.uRim.value.set(this.theme.rim ?? this.theme.cove ?? 0xffd9a8).multiplyScalar(0.42);
     for (const cloud of this.air) cloud.userData.follow.copy(focus);
+    this.sea?.update(t, Boolean(SHARED.uCalm.value));
+    this.surf?.light(this);
     this.sun.position.copy(focus).addScaledVector(this.sunDir, 30);
     this.sun.target.position.copy(focus);
     this.sun.target.updateMatrixWorld();

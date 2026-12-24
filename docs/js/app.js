@@ -50,6 +50,7 @@ import { onAchievement, track } from "./achievements.js";
 import { applySettings } from "./settings.js";
 import { armSound, sfx } from "./sound.js";
 import { takeWords } from "./while-away.js";
+import { getWorldCycleState } from "./world-cycle.js";
 
 const META_VIEWS = new Set(["title-intro", "save-picker", "save-create", "save-delete", "casino-guide"]);
 
@@ -137,7 +138,9 @@ function isInCasinoView() {
 function startCasinoTimeTicker() {
   stopCasinoTimeTicker();
   casinoTimeTicker = window.setInterval(() => {
-    if (isInCasinoView()) hud.tick();
+    if (!isInCasinoView()) return;
+    hud.tick();
+    if (isNight() !== shownNight) hearPlace();
   }, 15000);
 }
 
@@ -403,11 +406,7 @@ function returnToSavePicker({ library = true } = {}) {
   stopCasinoTimeTicker();
   rewardsPhone?.destroy();
   rewardsPhone = null;
-  arcadeOverlay?.close();
-  diningOverlay?.close();
-  barOverlay?.close();
-  poolOverlay?.close();
-  balconySmokeOverlay?.close();
+  closePlaces();
   runtime.sportsbook = new SportsbookState();
   runtime.tradingDesk = new TradingDeskState();
   runtime.blackjackGame = null;
@@ -462,8 +461,19 @@ const RENDERERS = {
 };
 
 let shownView = null;
+let shownNight = false;
 let shownAt = 0;
 let backGuard = false;
+const OVERLAY_ROOT_IDS = ["arcade-overlay", "dining-overlay", "bar-overlay", "pool-overlay", "balcony-smoke-overlay"];
+
+const LATE_NIGHT = 3;
+const isNight = () => isInCasinoView() && getWorldCycleState(session).phase.id === LATE_NIGHT;
+
+/** Show and sound the place on screen, as it is at this hour. */
+function hearPlace() {
+  shownNight = isNight();
+  setPlace(shownView.name, shownView.data, shownNight);
+}
 
 /**
  * Put focus back where the player was after #app is rebuilt: the same button by
@@ -481,7 +491,7 @@ function restoreAppFocus(prev) {
   const buttons = [...app.querySelectorAll("button")].filter((b) => !b.disabled);
   const same = prev.view === viewStack.at(-1);
   const target = (same && (buttons.find((b) => b.textContent === prev.label) ?? buttons[prev.index]))
-    || app.querySelector("[data-first-focus]")
+    || [...app.querySelectorAll("[data-first-focus]")].find((node) => !node.disabled && node.offsetParent)
     || app.querySelector(".menu-btn:not([disabled])")
     || buttons[0];
   target?.focus({ preventScroll: true });
@@ -510,7 +520,7 @@ function render() {
     window.scrollTo(0, current.scrollY ?? 0);
     shownView = current;
     shownAt = performance.now();
-    setPlace(current.name, current.data);
+    hearPlace();
     nameTheTab(current);
   }
   hud.show(isInCasinoView());
@@ -528,15 +538,20 @@ function nameTheTab(view) {
 
 /** The browser's Back button steps back one screen instead of leaving the site. */
 function armBackButton() {
-  if (backGuard || viewStack.length < 2) return;
+  if (backGuard || (viewStack.length < 2 && !overlayOwnsKeys())) return;
   window.history.pushState({ casino: true }, "");
   backGuard = true;
 }
+
+// A place, the phone or a dialog opened from the lobby is a step in, though the page under it stays the first one.
+for (const type of ["page-cover", "step-in"]) document.addEventListener(type, armBackButton);
 
 window.addEventListener("popstate", () => {
   backGuard = false;
   const dialog = document.querySelector("dialog.modal[open]");
   if (dialog) dialog.close();
+  // A cabinet takes no made-up keys while it is played, so ask it: it pauses a run, and closes from anywhere else.
+  else if (arcadeOverlay?.active) arcadeOverlay.shell.leave();
   // The phone and the full-screen venues handle Escape themselves.
   else if (overlayOwnsKeys()) document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
   else stepBack();
@@ -561,13 +576,25 @@ function goHome() {
   render();
 }
 
+/** Close whatever fills the page, so that the screen asked for can be seen. */
+function closePlaces() {
+  for (const overlay of [balconySmokeOverlay, barOverlay, diningOverlay, poolOverlay, arcadeOverlay]) overlay?.close();
+}
+
+/** Go to a screen of the page from a menu that can be opened anywhere. */
+function leaveFor(view) {
+  if (rewardsPhone?.isOpen()) rewardsPhone.close();
+  closePlaces();
+  pushView(view);
+}
+
 function openMenu(tab = "options") {
   const actions = isInCasinoView() ? [
     { label: session.slotId != null ? "Save now" : "Save this visit", run: () => {
-      if (session.slotId == null) pushView("save-guest");
+      if (session.slotId == null) leaveFor("save-guest");
       else toast(ctx.saveNow() ? { title: "Saved", text: session.slotLabel, icon: "save" } : { title: "Not saved", text: "Storage is full or blocked.", icon: "save" });
     } },
-    { label: "Leave to the title", danger: true, run: () => pushView("leave") },
+    { label: "Leave to the title", danger: true, run: () => leaveFor("leave") },
   ] : [];
   openSystemMenu({ tab, actions });
 }
@@ -641,7 +668,12 @@ function applyLaunchParams() {
 
 applySettings();
 armSound();
-startGamepad({ onButton: (name) => { if (name !== "start" || modalOpen()) return false; openMenu(); return true; } });
+startGamepad({ onButton: (name) => {
+  // A run in a cabinet reads the pad itself: there Start pauses.
+  if (name !== "start" || modalOpen() || arcadeOverlay?.shell?.runs) return false;
+  openMenu();
+  return true;
+} });
 onAchievement(announceAward);
 document.addEventListener("click", (e) => {
   // The second half of a double click belongs to the screen that has just gone.
@@ -657,8 +689,6 @@ window.addEventListener("mandalay:intoxication-settled", persist);
 
 if (!applyLaunchParams()) render();
 loadBundledHorseNames();
-
-const OVERLAY_ROOT_IDS = ["arcade-overlay", "dining-overlay", "bar-overlay", "pool-overlay", "balcony-smoke-overlay"];
 
 function overlayOwnsKeys() {
   if (modalOpen()) return true;

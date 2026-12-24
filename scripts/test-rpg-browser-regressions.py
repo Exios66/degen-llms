@@ -6,9 +6,11 @@ world phase, the guest card wardrobe (looks only, guest type locked), the
 leave-the-walk confirmation, a set at the House of Blues, a fare in Strip
 Drive, easter eggs saving immediately, doors on the autosave frame,
 conversations over waiting notices, daylight outdoors, room title cards,
-overheard small talk, photo mode, and the guest-type perks (High Roller salon
+overheard small talk, photo mode, the hour in every window, lights held still for
+reduced motion, walls that open only for whoever stands behind them, signs, taps that act once on a phone, the phone's
+status bar, the menu and the phone together, and the guest-type perks (High Roller salon
 floor, Convention Goer buy-in bonus, none for terminal-only sessions). Runs
-without WebGL, on the flat view, except photo mode, which needs the 3D view;
+without WebGL, on the flat view, except photo mode, the windows, the lights and the walls, which need the 3D view;
 `--webgl` uses the 3D view throughout.
 
 Run with: python3 scripts/test-rpg-browser-regressions.py
@@ -108,8 +110,9 @@ def check_photo_mode(browser, base):
     state = """() => { const { scene } = __rpg; const { stage } = scene.view; const { tier } = stage;
       return JSON.stringify([scene.player.x, scene.player.y, stage.look, stage.auto, tier, stage.renderer.toneMappingExposure, stage.renderer.getPixelRatio(), scene.view._spec.phase]); }"""
     before = page.evaluate(state)
+    # Every shader is built again for the full picture: slow work without a graphics card.
     page.keyboard.press("c")
-    page.wait_for_selector("#photo-mode[open]", timeout=5000)
+    page.wait_for_selector("#photo-mode[open]", timeout=30000)
     assert page.evaluate("getComputedStyle(document.getElementById('hud')).visibility") == "hidden"
     assert page.evaluate("document.activeElement.textContent") == "Save picture"
     assert page.locator("#photo-mode").get_attribute("aria-labelledby") == "photo-title"
@@ -150,12 +153,442 @@ def check_photo_mode(browser, base):
     assert page.evaluate("[document.activeElement.tagName, getComputedStyle(document.getElementById('hud')).visibility]") == ["CANVAS", "visible"]
     page.keyboard.press("Escape")
     page.locator(".menu-root button", has_text="Photo mode").click()
-    page.wait_for_selector("#photo-mode[open]", timeout=5000)
+    page.wait_for_selector("#photo-mode[open]", timeout=30000)
     page.get_by_role("button", name="Leave photo mode").first.click()
     page.wait_for_function("!__rpg.scene._blocked()", timeout=5000)
     print("PASS leaving photo mode puts everything back, and the menu opens it too")
+
+    # The bridge is always at its own hour, so its pictures are not named after the clock's.
+    go_to(page, "sky_bridge", 15, 14)
+    assert page.evaluate("document.querySelector('#map-banner').textContent.includes('Late night')")
+    page.evaluate("() => { const { scene } = __rpg; scene.openPhoto(); scene.photo.shot.phase = 1; scene.photo._sync(); }")
+    assert page.inner_text(".photo-caption small").lower().endswith("late night"), page.inner_text(".photo-caption small")
+    with page.expect_download(timeout=60000) as saved:
+        page.evaluate("__rpg.scene.photo.take()")
+    assert saved.value.suggested_filename == "mandalay-bay-sky-bridge-late-night.png", saved.value.suggested_filename
+    print("PASS a room that keeps its own hour is labelled with it")
     assert not errors, errors
     page.close()
+
+
+# Everything below draws frames by hand: the stage's own loop is stopped and its clock moved on.
+DRAW = """() => {
+  const { stage } = __rpg.scene.view; stage.stop(); const { render } = stage; let now = 1000;
+  const step = (n, ms) => { for (let i = 0; i < n; i += 1) { stage._lastTime = now; now += ms; stage.frame(now); } };
+  const copy = document.createElement('canvas'); copy.width = stage.canvas.width; copy.height = stage.canvas.height;
+  const ctx = copy.getContext('2d', { willReadFrequently: true });
+  window.draw = {
+    run(n, ms = 50) { stage.render = () => {}; step(n, ms); stage.fade = 0; stage._fadeTween = null; stage.render = render; },
+    frame(ms = 50) { stage.render = render; step(1, ms); return this.read(); },
+    read() { ctx.drawImage(stage.canvas, 0, 0); return ctx.getImageData(0, 0, copy.width, copy.height).data; },
+    changed(a, b) { let n = 0; for (let i = 0; i < a.length; i += 4) if (Math.abs(a[i] - b[i]) + Math.abs(a[i + 1] - b[i + 1]) + Math.abs(a[i + 2] - b[i + 2]) > 60) n += 1; return (400 * n) / a.length; },
+  };
+}"""
+
+
+def draw_room(browser, base, room, x, y, **context):
+    page = browser.new_page(viewport={"width": 640, "height": 400}, **context)
+    page.goto(base + "?guest=1&archetype=high_roller&chips=6000&quality=low", wait_until="load")
+    wait_for_overworld(page)
+    page.evaluate("() => { __rpg.scene._greet = () => {}; }")
+    go_to(page, room, x, y)
+    page.evaluate(DRAW)
+    return page
+
+
+def check_held_lights(browser, base):
+    """Reduced motion: the show lights hold still. Without it they sweep."""
+    moved = {}
+    for motion in ("reduce", "no-preference"):
+        page = draw_room(browser, base, "ultra_arena", 15, 6, reduced_motion=motion)
+        moved[motion] = page.evaluate("() => { draw.run(30); const a = draw.frame(); draw.run(59); return draw.changed(a, draw.frame()); }")
+        page.close()
+    assert moved["reduce"] < 10 and moved["no-preference"] > 20, moved
+    print(f"PASS reduced motion holds the show lights and screens still ({moved['reduce']:.0f}% of the picture moves, not {moved['no-preference']:.0f}%)")
+
+
+def check_walls_and_signs(browser, base):
+    """A wall opens for a guest behind it and not beside one, and the escalator signs can be read."""
+    page = draw_room(browser, base, "staff_corridor", 12, 5)
+    opened = """async () => {
+      const { SHARED } = await import('../js/gfx/kit.js'); const { stage, room } = __rpg.scene.view;
+      // Only the walls: a shelf in front of the guest may open as it likes.
+      room.scene.traverse((o) => { if ((o.isMesh || o.isPoints) && !/:close:/.test(o.material.customProgramCacheKey?.() ?? '')) o.visible = false; });
+      const look = (cut) => { SHARED.uCut.value = cut; stage.render(); return draw.read(); };
+      draw.run(20); draw.frame(); return draw.changed(look(1), look(0));
+    }"""
+    beside = page.evaluate(opened)
+    page.close()
+    page = draw_room(browser, base, "guest_corridor", 5, 7)
+    behind = page.evaluate(opened)
+    page.close()
+    assert beside < 0.02 < 0.2 < behind, (beside, behind)
+    print("PASS a wall opens for the guest behind it and stays whole beside one")
+
+    page = draw_room(browser, base, "mandalay_place", 15, 5)
+    contrast = page.evaluate("""() => {
+      draw.run(20); const d = draw.frame(); const { stage, room } = __rpg.scene.view; const V = room.sunDir.constructor; const { width: w, height: h } = stage.canvas;
+      const lin = (v) => { const c = v / 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; };
+      return [[12.3, 3.75, 2.1, 0.62, 0.62], [18.7, 3.75, 2.1, 0.62, 0.62]].map(([x, y, z, hw, hh]) => {
+        const at = [[-hw, hh], [hw, hh], [-hw, -hh], [hw, -hh]].map(([a, b]) => { const v = new V(x + a, y + b, z).project(stage.camera); return [(v.x + 1) / 2 * w, (1 - v.y) / 2 * h]; });
+        const [xs, ys] = [0, 1].map((k) => at.map((p) => p[k])); const seen = [];
+        for (let j = Math.ceil(Math.min(...ys)); j < Math.max(...ys); j += 1) for (let i = Math.ceil(Math.min(...xs)); i < Math.max(...xs); i += 1) { const k = (j * w + i) * 4; seen.push(0.2126 * lin(d[k]) + 0.7152 * lin(d[k + 1]) + 0.0722 * lin(d[k + 2])); }
+        seen.sort((a, b) => a - b); return (seen[Math.floor(seen.length * 0.97)] + 0.05) / (seen[Math.floor(seen.length * 0.3)] + 0.05);
+      });
+    }""")
+    assert min(contrast) > 2.4, contrast
+    print("PASS the escalator signs stand out from their boards")
+    page.close()
+
+
+def check_windows(browser, base):
+    """The day outside is the day in the window, and in the light it throws on the floor."""
+    page = browser.new_page(viewport={"width": 640, "height": 400})
+    errors: list[str] = []
+    page.on("pageerror", lambda e: errors.append(str(e)))
+    page.goto(base + "?guest=1&archetype=high_roller&chips=6000&quality=low", wait_until="load")
+    wait_for_overworld(page)
+
+    # A prop that shows the sky, or lets it in, belongs in a room that is told the hour.
+    windows = page.evaluate("""async () => {
+      const { getProp } = await import('../js/gfx/kit.js');
+      const { ROOMS } = await import('./js/world3d/rooms/index.js');
+      const found = {};
+      for (const [id, room] of Object.entries(ROOMS)) {
+        const seen = room.props.filter(({ p, v }) => { const made = getProp(p, v); return made.buckets.some((b) => b.material.name === 'kit-sky') || made.lights.some((l) => l.from); });
+        if (seen.length || room.theme.view) found[id] = [seen.length > 0, Boolean(room.theme.view || room.theme.outdoor)];
+      }
+      return found;
+    }""")
+    rooms = ["guest_room", "guest_corridor", "skyfall_lounge", "foundation_room", "mandalay_place", "delano_wing", "luxor_atrium"]
+    assert all(windows.get(room) == [True, True] for room in rooms), windows
+    assert all(told for _, told in windows.values()), windows
+
+    hours = page.evaluate("""async (rooms) => {
+      const { resolveTheme, lightAt } = await import('./js/world3d/themes.js');
+      const { ROOMS } = await import('./js/world3d/rooms/index.js');
+      const street = resolveTheme(ROOMS.strip_sidewalk.theme);
+      return rooms.map((id) => { const at = [0, 1, 2, 3].map((h) => lightAt(resolveTheme(ROOMS[id].theme), h)); const n = (pick) => new Set(at.map((l) => JSON.stringify(pick(l)))).size;
+        return [n((l) => l.sky), n((l) => l.outside), n((l) => l.shaft), n((l) => l.key), at[1].windows === lightAt(street, 1).windows, at[3].shaft[1] < at[1].shaft[1] / 2]; });
+    }""", [*rooms, "spa"])
+    assert all(h == [4, 4, 4, 4, True, True] for h in hours), hours
+
+    go_to(page, "guest_room", 15, 9)
+    assert page.evaluate("__rpg.scene.view.hasHours")
+    glass = page.evaluate("""async () => {
+      const { SHARED, SKY } = await import('../js/gfx/kit.js'); const { room } = __rpg.scene.view; const out = [];
+      for (const hour of [0, 1, 2, 3]) { room.setPhase(hour, 0); room.update(0.1, 1, room.sun.position.clone()); out.push([SKY.uTop.value.getHex(), SHARED.uShaft.value.toArray().map((n) => n.toFixed(2)).join(), SHARED.uOutside.value.w, SHARED.uWindows.value]); }
+      return out;
+    }""")
+    assert len({g[0] for g in glass}) == 4 and len({g[1] for g in glass}) == 4 and all(g[2] == 1 for g in glass), glass
+    assert glass[1][3] < 0.2 < 0.9 < glass[3][3], glass
+    print("PASS every window shows the hour's sky, and its light on the floor agrees")
+
+    go_to(page, "strip_sidewalk", 15, 14)
+    sky = page.evaluate("""async () => {
+      const { SHARED, SKY, SKY_GLSL } = await import('../js/gfx/kit.js'); const { room } = __rpg.scene.view; const spot = room.sun.position.clone();
+      const turn = (from, to) => { room.setPhase(from, 0); room.update(0.1, 1, spot); room.setPhase(to, 6); return Array.from({ length: 62 }, () => { room.update(0.1, 1, spot); const c = SKY.uSun.value; return [SKY.uSunAt.value.x, SKY.uSunAt.value.y, c.r + c.g + c.b]; }); };
+      const dawn = turn(3, 0); const skipped = turn(0, 2); const dusk = turn(2, 3);
+      const moon = Number(SKY_GLSL.match(/uMoon > 0\\.0[^]*?normalize\\(vec3\\((-?[\\d.]+)/)[1]);
+      return { dawn, skipped, dusk, moon, key: room.sunDir.x, plain: SHARED.uOutside.value.w };
+    }""")
+    dawn, dusk = sky["dawn"], sky["dusk"]
+    assert len({round(x, 3) for x, _, _ in dawn}) == 1 and dawn[0][1] < 0 < dawn[-1][1], dawn[::10]
+    assert len({round(x, 3) for x, _, _ in dusk}) == 1 and dusk[-1][1] < 0 and dusk[-1][2] < 0.01, dusk[::10]
+    # From one sun to another, the first has gone out before the second appears.
+    jumps = [min(a[2], b[2]) for a, b in zip(sky["skipped"], sky["skipped"][1:], strict=False) if abs(a[0] - b[0]) > 0.001]
+    assert len(jumps) == 1 and jumps[0] < 0.2, jumps
+    assert sky["moon"] * sky["key"] > 0 and sky["plain"] == 0, (sky["moon"], sky["key"], sky["plain"])
+    print("PASS the sun rises and sets in its own place, and the moon stands where its light comes from")
+    assert not errors, errors
+    page.close()
+
+
+def open_guest(browser, base, query, **context):
+    """A guest in the lobby who has already met Chip Chandler, with no notices waiting."""
+    page = browser.new_context(**context).new_page()
+    page.on("pageerror", lambda e: page.problems.append(str(e)))
+    page.problems = []
+    page.goto(f"{base}?guest=1&archetype=high_roller&{query}", wait_until="load")
+    wait_for_overworld(page)
+    page.evaluate("""() => { __rpg.saveAdapter.setFlag('tutorial_complete'); __rpg.scene._greet = () => {}; }""")
+    settle(page)
+    return page
+
+
+def settle(page):
+    """Close whatever is open and wait until the guest can walk."""
+    page.evaluate("""() => {
+      const { menu, dialogue, terminalHost, rewardsPhone } = __rpg;
+      terminalHost.close();
+      if (menu.isActive()) menu.close();
+      if (rewardsPhone.isOpen()) rewardsPhone.close();
+      dialogue._toasts = [];
+      if (dialogue.isBlocking()) dialogue.close();
+      if (dialogue.isActive()) dialogue._dismissSystem();
+    }""")
+    page.wait_for_function("!__rpg.scene._blocked()", timeout=10000)
+    page.wait_for_timeout(150)
+
+
+def check_one_tap(browser, base):
+    """Whatever opens as the finger lands must not also get the click of that finger."""
+    for width in (360, 390):
+        page = open_guest(browser, base, "chips=25000", viewport={"width": width, "height": 844}, has_touch=True, is_mobile=True)
+        cdp = page.context.new_cdp_session(page)
+
+        def tap(x, y, ms, cdp=cdp, page=page):
+            cdp.send("Input.dispatchTouchEvent", {"type": "touchStart", "touchPoints": [{"x": x, "y": y}]})
+            page.wait_for_timeout(ms)
+            cdp.send("Input.dispatchTouchEvent", {"type": "touchEnd", "touchPoints": []})
+            page.wait_for_timeout(300)
+
+        def middle(selector, page=page):
+            box = page.locator(selector).first.bounding_box()
+            return box["x"] + box["width"] / 2, box["y"] + box["height"] / 2
+
+        for ms in (30, 150, 600):
+            settle(page)
+            tap(*middle(".touch-btn--menu"), ms)
+            state = page.evaluate("[__rpg.menu.isActive() && __rpg.menu._page, __rpg.terminalHost.isActive()]")
+            assert state == ["root", False], f"gear held {ms} ms at {width}: {state}"
+        tap(*middle("#menu-overlay .menu-panel-list li:nth-child(6) button"), 80)
+        assert page.evaluate("__rpg.menu._page") == "bag", "a second tap does not work the menu"
+
+        # A machine you stand beside opens as the finger lands: the stakes are still yours to pick.
+        settle(page)
+        go_to(page, "main_resort", 15, 24)
+        settle(page)
+        page.evaluate("""() => { const { scene } = __rpg; const slot = scene.usables.find((u) => u.encounter === 'slots' && !u.dialogue);
+          scene.walkTo(Math.floor(slot.x), Math.floor(slot.z), slot); }""")
+        page.wait_for_function("__rpg.encounters.isAnyActive()", timeout=30000)
+        for ms in (30, 300):
+            settle(page)
+            at = page.evaluate("""() => { const { scene } = __rpg; const slot = scene.nearbyUse; const box = scene.canvas.getBoundingClientRect();
+              __rpg.terminalHost.runtime.stakeTier = null;
+              const p = scene.view.project(slot.x, slot.height * 0.5, slot.z); return [p.x + box.x, p.y + box.y]; }""")
+            tap(*at, ms)
+            state = page.evaluate("[__rpg.terminalHost.isActive(), __rpg.terminalHost.runtime.stakeTier?.id ?? null]")
+            assert state == [True, None], f"machine tapped for {ms} ms at {width}: {state}"
+
+        # A tap that finishes the line leaves the answer to you.
+        for y in (790, 740, 690, 640):
+            settle(page)
+            page.evaluate("""() => { const { dialogue } = __rpg; dialogue.setTextSpeed('slow'); window.__picked = null;
+              dialogue._pickChoice = (choice) => { window.__picked = choice.label; };
+              void dialogue.start('steve_harvey_greet'); }""")
+            page.wait_for_timeout(100)
+            tap(width / 2, y, 80)
+            assert page.locator(".dialogue-choices button").count() == 4
+            assert page.evaluate("window.__picked") is None, f"tap at {y}: {page.evaluate('window.__picked')}"
+        tap(*middle(".dialogue-choices li:nth-child(2) button"), 80)
+        assert page.evaluate("window.__picked") == "Just watching for now."
+        page.evaluate("delete __rpg.dialogue._pickChoice")
+
+        # Holding the pad still walks from the first moment.
+        settle(page)
+        x, y = middle(".touch-btn--left")
+        cdp.send("Input.dispatchTouchEvent", {"type": "touchStart", "touchPoints": [{"x": x, "y": y}]})
+        assert page.evaluate("__rpg.scene.touchPad.state.left")
+        cdp.send("Input.dispatchTouchEvent", {"type": "touchEnd", "touchPoints": []})
+        page.wait_for_function("!__rpg.scene.touchPad.state.left", timeout=2000)
+        assert not page.problems, page.problems
+        page.context.close()
+    print("PASS a tap on a phone acts once: the gear, a machine beside you, and the end of a line")
+
+
+def check_phone_bars(browser, base):
+    page = open_guest(browser, base, "chips=25000", viewport={"width": 360, "height": 780}, has_touch=True, is_mobile=True)
+    for width in (360, 390):
+        page.set_viewport_size({"width": width, "height": 780})
+        for size in ("normal", "large"):
+            for chips in (25000, 999999, 1234567, 123481789):
+                at = page.evaluate("""async ([size, chips]) => {
+                  (await import('../js/settings.js')).setSetting('text', size);
+                  __rpg.session.wallet.balance = chips;
+                  __rpg.saveAdapter.rpg.worldTime = 23 * 60 + 59;
+                  const { renderHud } = await import('./js/systems/WalkHud.js');
+                  renderHud(document.getElementById('hud'), __rpg.saveAdapter, __rpg.questManager);
+                  const box = (s) => document.querySelector(s).getBoundingClientRect();
+                  return { gear: box('.walk-hud__keys button:last-child').right, keys: box('.walk-hud__keys').left, time: box('.hud-time').right,
+                    cut: [...document.querySelectorAll('.walk-hud > *')].some((n) => n.scrollWidth > n.clientWidth + 1) };
+                }""", [size, chips])
+                where = f"{width} px, {size} text, {chips} chips: {at}"
+                assert at["gear"] <= width - 8 and at["time"] < at["keys"] and not at["cut"], where
+    page.evaluate("async () => { (await import('../js/settings.js')).setSetting('text', 'normal'); __rpg.session.wallet.balance = 9876543210; __rpg.menu.open('dex'); }")
+    assert page.locator("[aria-label='Close menu']").bounding_box()["x"] + 40 <= 390 - 8
+    settle(page)
+
+    # A notice over a venue or a game leaves its bar, its way out and its choices alone.
+    page.evaluate("""async () => { __rpg.session.wallet.balance = 25000; void __rpg.encounters.start('restaurant_aureole', {});
+      (await import('../js/ui/dialogs.js')).toast({ title: 'New quest', text: 'Something to do.', ms: 20000 }); }""")
+    page.wait_for_selector(".dining-overlay--open .venue__bar", timeout=8000)
+    page.wait_for_timeout(600)
+    notice, bar = page.locator(".toast").bounding_box(), page.locator(".venue__bar").bounding_box()
+    assert notice["y"] > 600 and notice["height"] <= 50 and bar["y"] + bar["height"] < notice["y"], (notice, bar)
+    page.evaluate("__rpg.encounters.diningOverlay.close()")
+    page.set_viewport_size({"width": 740, "height": 360})
+    settle(page)
+    page.evaluate("void __rpg.dialogue.start('steve_harvey_greet')")
+    page.keyboard.press("Enter")
+    page.wait_for_selector(".dialogue-choices button")
+    page.wait_for_timeout(400)
+    notice, box = page.locator(".toast").bounding_box(), page.locator(".dialogue-text").bounding_box()
+    assert notice["y"] + notice["height"] < box["y"], (notice, box)
+    assert not page.problems, page.problems
+    page.context.close()
+    print("PASS the gear stays on a 360 px screen whatever the balance, and notices keep off venues and answers")
+
+
+def check_menu_and_phone(browser, base):
+    page = open_guest(browser, base, "chips=25000", viewport={"width": 1100, "height": 650})
+    phone, menu = "__rpg.rewardsPhone.isOpen()", "__rpg.menu.isActive()"
+    # P works through a passing notice, and always puts the phone away.
+    page.evaluate("__rpg.dialogue.showSystemMessage('A notice.', { durationMs: 60000 })")
+    page.keyboard.press("p")
+    assert page.evaluate(phone)
+    page.keyboard.press("p")
+    assert not page.evaluate(phone)
+    settle(page)
+    # From the menu, P does what the row that prints it does: one thing on screen, and Esc closes that.
+    page.keyboard.press("Escape")
+    page.wait_for_selector(".menu-root")
+    page.keyboard.press("p")
+    page.wait_for_function(phone, timeout=3000)
+    assert not page.evaluate(menu)
+    page.keyboard.press("Escape")
+    assert not page.evaluate(phone) and not page.evaluate(menu)
+    assert page.evaluate("document.activeElement.tagName") == "CANVAS"
+    page.keyboard.press("m")
+    page.keyboard.press("p")
+    assert page.evaluate(menu) and not page.evaluate(phone)
+    page.keyboard.press("Escape")
+    page.keyboard.press("m")
+    assert page.evaluate("__rpg.menu._page") == "map", "the letter beside a row does not open it"
+    settle(page)
+    print("PASS P opens the phone in place of the menu, and closes it through a notice")
+
+    # The guest card tells the day, and keeps telling it.
+    page.keyboard.press("Escape")
+    card = page.inner_text(".menu-summary__when")
+    assert re.search(r"member\. Day 1, \w+", card), card
+    page.evaluate("() => { __rpg.menu._when = () => 'Later'; __rpg.scene.onHudUpdate(); }")
+    assert page.inner_text(".menu-summary__when") == "Later"
+    page.evaluate("delete __rpg.menu._when")
+    settle(page)
+
+    # Choosing the last quest leaves you at the last quest, and nothing blinks.
+    page.evaluate("""() => { const { questManager, menu } = __rpg;
+      for (const id of Object.keys(questManager.defs)) questManager.start(id);
+      menu.open('quests'); }""")
+    state = """() => { const body = document.querySelector('.menu-panel-body');
+      return [body.scrollTop, getComputedStyle(document.querySelector('.menu-panel')).animationName]; }"""
+    page.wait_for_timeout(300)
+    page.locator(".menu-panel-list--quests li:last-child button").click()
+    top, animation = page.evaluate(state)
+    assert top > 200 and animation == "none", (top, animation)
+    assert page.locator(".menu-panel-list--quests li:last-child").get_by_text("Following").is_visible()
+    settle(page)
+    page.evaluate("void __rpg.dialogue.start('chip_chandler_intro')")
+    entrance = "getComputedStyle(document.querySelector('.dialogue-box')).animationName"
+    assert page.evaluate(entrance) == "talk-in"
+    page.keyboard.press("Enter")
+    page.keyboard.press("Enter")
+    assert page.evaluate(entrance) == "none"
+    settle(page)
+    print("PASS the menu keeps its place, tells the day and does not blink")
+
+    # One name for one person: the tag, the map and the quests.
+    names = page.evaluate("""async () => {
+      const { updateStaffOverride } = await import('../js/staff-manifest.js');
+      updateStaffOverride(__rpg.session, 'npcs', 'barkeep_betty', { name: 'Zelda Zap' });
+      const { rpg } = __rpg.session;
+      rpg.mapVisits = { ...rpg.mapVisits, betty_bar: 1, main_resort: 1 };
+      delete rpg.quests?.bar_crawl; delete __rpg.questManager.quests.bar_crawl;
+      __rpg.menu.open('map');
+      const said = (room) => { document.querySelector(`[data-room="${room}"]`).click(); return document.querySelector('.resort-map__detail').textContent; };
+      const [bar, floor] = [said('betty_bar'), said('main_resort')];
+      __rpg.menu._go('quests');
+      return { bar, floor, dealer: __rpg.scene._dealerForZone('blackjack').name, quests: document.querySelector('.menu-panel-body').textContent };
+    }""")
+    assert "Zelda Zap" in names["bar"] and "Barkeep Betty" not in names["bar"], names
+    assert names["dealer"] in names["floor"] and "Pit" not in names["floor"], names
+    assert "Talk to Zelda Zap" in names["quests"], names
+    settle(page)
+
+    # Every mention of your room is the room the hotel gave you.
+    room = page.evaluate("""async () => {
+      const { giveItem, bagContents } = await import('./js/systems/Inventory.js');
+      giveItem(__rpg.session, 'room_key');
+      return { number: String(__rpg.session.hotel.roomNumber), bag: bagContents(__rpg.session).find((i) => i.id === 'room_key').note };
+    }""")
+    go_to(page, "guest_corridor", 15, 12)
+    settle(page)
+    door = page.evaluate("[__rpg.scene.actors.get('hotel_room_door').name, __rpg.scene.usables.map((u) => u.speaker ?? '').join()]")
+    page.evaluate("void __rpg.dialogue.start('hotel_room_door')")
+    page.keyboard.press("Enter")
+    said = [room["bag"], door[0], page.inner_text(".dialogue-text")]
+    assert all(room["number"] in text for text in said) and "24-1" not in "".join([*said, door[1]]), (room, door, said)
+    settle(page)
+    print("PASS the map, the quests, the bag and the doors use the names and numbers in the room")
+    assert not page.problems, page.problems
+    page.context.close()
+
+    # Chip Chandler waits for the menu to close before he says hello.
+    page = browser.new_page()
+    page.goto(base + "?guest=1&archetype=high_roller&chips=6000", wait_until="load")
+    wait_for_overworld(page)
+    # Stepping in and straight out again leaves him, and his welcome, in the lobby.
+    page.evaluate("""async () => {
+      const { scene } = __rpg;
+      scene._transitionMap('registration_lobby', 15, 20, '');
+      while (scene.currentMapId !== 'registration_lobby') await new Promise((r) => setTimeout(r, 5));
+      scene._transitionMap('strip_sidewalk', 15, 20, '');
+    }""")
+    page.wait_for_timeout(1500)
+    assert page.evaluate("[__rpg.scene.currentMapId, __rpg.dialogue.isBlocking()]") == ["strip_sidewalk", False]
+    page.evaluate("__rpg.scene._transitionMap('registration_lobby', 15, 20, '')")
+    page.wait_for_function("__rpg.scene.currentMapId === 'registration_lobby' && __rpg.scene.canMove", timeout=20000)
+    page.keyboard.press("m")
+    page.wait_for_timeout(1500)
+    assert page.evaluate("[__rpg.menu.isActive(), __rpg.dialogue.isBlocking()]") == [True, False]
+    page.keyboard.press("Escape")
+    page.keyboard.press("Escape")
+    page.wait_for_function("__rpg.dialogue.isBlocking()", timeout=5000)
+    assert "Chip Chandler" in page.inner_text("#dialogue-overlay")
+    page.close()
+    print("PASS Chip Chandler waits for the menu to close")
+
+
+def check_title_back(browser, base):
+    page = browser.new_page()
+    page.goto(base + "?skipIntro=1", wait_until="load")
+    page.locator(".save-card.is-empty button").first.click()
+    page.keyboard.press("Escape")
+    page.wait_for_selector(".save-grid", timeout=3000)
+    page.locator(".save-card.is-empty button").first.click()
+    page.fill("#title-name", "Wilhelmina")
+    page.fill("#title-chips", "7777")
+    page.keyboard.press("Enter")
+    page.wait_for_selector(".character-creator", timeout=5000)
+    page.keyboard.press("Escape")
+    # One step back, with the form as it was, and nothing saved yet.
+    assert page.input_value("#title-name") == "Wilhelmina" and page.input_value("#title-chips") == "7777"
+    page.keyboard.press("Escape")
+    page.wait_for_selector(".save-grid", timeout=3000)
+    assert page.locator(".save-card.is-empty").count() == 5
+    page.locator(".save-card.is-empty button").first.click()
+    page.fill("#title-name", "Wilhelmina")
+    page.fill("#title-chips", "7777")
+    page.keyboard.press("Enter")
+    page.click(".character-creator__archetype[data-archetype='local']")
+    page.click(".character-creator__confirm")
+    wait_for_overworld(page)
+    saved = page.evaluate("""async () => { const core = await import('../js/core.js'); const s = core.loadSlot(1);
+      return [s.playerName, s.wallet.balance, s.rpg.archetype, __rpg.session.slotId]; }""")
+    assert saved == ["Wilhelmina", 7777, "local", 1], saved
+    page.close()
+    print("PASS Esc steps back on the title, and a slot is taken only when the look is confirmed")
 
 
 def main() -> None:
@@ -395,7 +828,7 @@ def main() -> None:
           return [keys('strip_sidewalk'), keys('mandalay_beach'), keys('main_resort'), keys('rave_stage')];
         }""")
         assert light == [4, 4, 1, 1], light
-        print("PASS outdoor rooms are lit by the hour, indoor rooms are not")
+        print("PASS outdoor rooms are lit by the hour, rooms without a window are not")
 
         page.evaluate("void __rpg.terminalHost.open({ view: 'cashier', title: 'CASHIER' })")
         page.wait_for_selector("#terminal-overlay .menu-btn", timeout=5000)
@@ -417,11 +850,20 @@ def main() -> None:
         print("PASS a terminal-only session's default archetype earns no perk")
         assert not errors, errors
         page.close()
+
+        # ── Phone taps, bars, menu and title ──────────────────────────────
+        check_one_tap(browser, base)
+        check_phone_bars(browser, base)
+        check_menu_and_phone(browser, base)
+        check_title_back(browser, base)
         browser.close()
 
         # ── Photo mode: the 3D view, in software if need be ───────────────
         browser = p.chromium.launch()
         check_photo_mode(browser, base)
+        check_windows(browser, base)
+        check_held_lights(browser, base)
+        check_walls_and_signs(browser, base)
         browser.close()
     server.shutdown()
     print("\nAll RPG browser regressions passed.")

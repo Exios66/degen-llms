@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
-from mandalay_bay.chips import ChipWallet, TransactionKind
+from mandalay_bay.chips import ChipWallet
 from mandalay_bay.intoxication import ensure_intoxication, record_consumption
 from mandalay_bay.rounding import round_half_up
 from mandalay_bay.session import PlayerSession
@@ -522,7 +522,7 @@ def _set_bonus(session: PlayerSession, store: ShopStore) -> int:
         return 0
     amenities.sets.append(store.id)
     bonus = round_half_up(sum(i.price for i in store.items) / 10)
-    session.wallet.credit(bonus, "shopping", f"Full set at {store.name}", kind=TransactionKind.COMP)
+    session.wallet.credit(bonus, "shopping", f"Full set at {store.name}")
     return bonus
 
 
@@ -576,7 +576,7 @@ def sell_shop_item(session: PlayerSession, item_id: str) -> PurchaseResult:
     amenities.purchased_items.remove(item_id)
     value = resale_value(item_id)
     name = SHOP_ITEMS_BY_ID[item_id].name
-    session.wallet.credit(value, "shopping", f"{name}, returned", kind=TransactionKind.REFUND)
+    session.wallet.credit(value, "shopping", f"{name}, returned")
     return PurchaseResult(True, f"Sold the {name} back for {fmt_chips(value)}.")
 
 

@@ -76,7 +76,7 @@ function dress(slices) {
   add(STAGE_SLICES * 2 + 90, "volcano", 40);
 }
 
-class StripDrive {
+export class StripDrive {
   constructor({ fx, sound, width, height }) {
     this.fx = fx;
     this.sound = sound;
@@ -147,13 +147,17 @@ class StripDrive {
     return { score: this.score, level: Math.min(STAGES.length, this.stage + 1), cleared: this.arrived, fare: this.fare, detail: { stages: this.stage, chips: this.chips, close: this.close, dents: this.dents, wrecked: this.dents >= DENTS } };
   }
 
-  begin() { this.hum = engineHum(); }
+  begin() { this.quiet(); this.hum = engineHum(); }
 
-  suspend(paused) {
-    if (paused) { this.hum?.stop(); this.hum = null; } else this.begin();
-  }
+  /** Switch the engine off: it would hold its last note for as long as nobody did. */
+  quiet() { this.hum?.stop(); this.hum = null; }
 
-  dispose() { this.hum?.stop(); this.hum = null; }
+  /** The drive is done, and the car with it. */
+  end() { this.over = true; this.quiet(); }
+
+  suspend(paused) { if (paused) this.quiet(); else this.begin(); }
+
+  dispose() { this.quiet(); }
 
   slice(z) { return this.road[clamp(Math.floor(z / SLICE), 0, this.road.length - 1)]; }
 
@@ -208,7 +212,7 @@ class StripDrive {
       this.fx.flash(STAGES[this.stage - 1].glow, 0.3);
       if (this.stage >= STAGES.length) {
         this.arrived = true;
-        this.over = true;
+        this.end();
         this.sound("level");
         return;
       }
@@ -217,7 +221,7 @@ class StripDrive {
       this.fx.word(`${STAGES[this.stage - 1].name}, ${more.toFixed(0)} more seconds`, this.w / 2, this.h * 0.24, { size: 24, color: INK.cream });
       this.sound("gift");
     }
-    if (this.time <= 0) { this.over = true; this.sound("over"); }
+    if (this.time <= 0) { this.end(); this.sound("over"); }
   }
 
   /** Bumpers meet when the cars overlap side to side and nose to tail. Sides touch where they look like they touch. */
@@ -252,7 +256,7 @@ class StripDrive {
     this.fx.flash(INK.coral, 0.4);
     this.fx.burst(this.w / 2, this.h * 0.76, [INK.gold, INK.cream, "#ff9a5c"], { count: 32, speed: 360, life: 0.7 });
     this.sound("crash");
-    if (this.dents >= DENTS) { this.over = true; return; }
+    if (this.dents >= DENTS) { this.end(); return; }
     this.fx.word(this.dents === DENTS - 1 ? "One more and she gets out" : `Dent ${this.dents} of ${DENTS}`, this.w / 2, this.h * 0.3, { size: 22, color: INK.cream });
   }
 

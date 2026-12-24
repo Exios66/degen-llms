@@ -22,6 +22,16 @@ class TransactionKind(str, Enum):
     # Promotional chips (pit-boss free play, comp vouchers): not a win, not a
     # buy-in. Matches TransactionKind.COMP in docs/js/core.js.
     COMP = "comp"
+    # Bought from the resort, or money back on it (then the amount is positive):
+    # never a bet. Matches TransactionKind.SPEND in docs/js/core.js.
+    SPEND = "spend"
+
+
+#: Ledger places that sell things. Their rows are spending unless the caller says
+#: WAGER or WIN. Mirrors SERVICES in docs/js/core.js.
+SERVICES = frozenset({
+    "hotel", "dining", "bar", "shopping", "spa", "pool", "gentlemans_club", "limo", "rideshare", "strip", "phone",
+})
 
 
 @dataclass(frozen=True, slots=True)
@@ -60,19 +70,21 @@ class ChipWallet:
     def can_afford(self, amount: int) -> bool:
         return is_finite_amount(amount) and amount > 0 and self.balance >= amount
 
-    def debit(self, amount: int, activity: str, description: str) -> bool:
+    def debit(self, amount: int, activity: str, description: str, *, kind: TransactionKind | None = None) -> bool:
         if not self.can_afford(amount):
             return False
         self.balance -= amount
-        self._record(TransactionKind.WAGER, -amount, activity, description)
+        kind = kind or (TransactionKind.SPEND if activity in SERVICES else TransactionKind.WAGER)
+        self._record(kind, -amount, activity, description)
         return True
 
-    def credit(self, amount: int, activity: str, description: str, *, kind: TransactionKind = TransactionKind.WIN) -> None:
+    def credit(self, amount: int, activity: str, description: str, *, kind: TransactionKind | None = None) -> None:
         if not is_finite_amount(amount) or not is_finite_amount(self.balance + amount):
             raise ValueError("Credit must be finite")
         if amount <= 0:
             return
         self.balance += amount
+        kind = kind or (TransactionKind.SPEND if activity in SERVICES else TransactionKind.WIN)
         self._record(kind, amount, activity, description)
 
     def buy_in(self, amount: int) -> None:
@@ -106,10 +118,11 @@ class ChipWallet:
 
     @property
     def net_session(self) -> int:
+        """Result of play, leaving out chips bought, cashed and spent around the resort."""
         return sum(
             t.amount
             for t in self.transactions
-            if t.kind not in (TransactionKind.BUY_IN, TransactionKind.CASH_OUT)
+            if t.kind not in (TransactionKind.BUY_IN, TransactionKind.CASH_OUT, TransactionKind.SPEND)
         )
 
     def recent_transactions(self, limit: int = 10) -> list[ChipTransaction]:

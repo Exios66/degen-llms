@@ -1,8 +1,10 @@
 /** The stakes picker: a row of table-limit placards you choose from before sitting down. */
 import { ACTIVITIES, fmtChips } from "../core.js";
 import { holdemGames, leastToSit } from "../holdem/stakes.js";
+import { TICKET_TYPES, scaledTicketPrice } from "../lottery.js";
 import { TIER_ORDER, effectiveTableStakes, getTier, getTierPayoutBoost } from "../stakes.js";
 import { getActivityBranding } from "../strip-destinations.js";
+import { waitingAt } from "../waiting-at.js";
 import { chipEl } from "./table-kit.js";
 
 const LAST_KEY = "mandalay-last-stakes";
@@ -17,7 +19,7 @@ const INTRO = {
   slots: "Higher stakes play on looser reels: the pays stay the same, the blanks get fewer.",
   lottery: "The odds on a ticket never change. The tier sets what it costs, and prizes grow with the price.",
   blackjack: "This is the least you can put on a hand. The rules are the same at every table.",
-  holdem: "This is the usual least you bring to the table. Bigger blinds make bigger pots.",
+  holdem: "This is the fewest chips that gets you a seat. Bigger blinds make bigger pots.",
   roulette: "This is the least you can put on a spin. The wheel is the same at every table.",
   craps: "This is the least you can put on the line. The dice do not care.",
   horse_racing: "This is the least you can put on a horse.",
@@ -25,18 +27,24 @@ const INTRO = {
   jumper: "This is the least you can put on a rider.",
 };
 
-/** The least this game takes at this tier. Slot machines and tickets set their own, so the tier's figure stands. */
-const leastAt = (activityId, tier, activityMin) => (["slots", "lottery"].includes(activityId) ? tier.minBet : effectiveTableStakes(tier, Infinity, activityMin).minBet);
+const CHEAPEST_TICKET = Math.min(...Object.values(TICKET_TYPES).map((ticket) => ticket.price));
+
+/** The least this game takes at this tier. Slot machines set their own, so the tier's figure stands. */
+function leastAt(activityId, tier, activityMin) {
+  if (activityId === "slots") return tier.minBet;
+  if (activityId === "lottery") return scaledTicketPrice(CHEAPEST_TICKET, tier.id);
+  return effectiveTableStakes(tier, Infinity, activityMin).minBet;
+}
 
 /**
- * What a tier asks for: the figure on its placard, and the fewest chips that open it.
+ * The fewest chips that open a tier, which is the figure on its placard.
  * Hold'em is entered with a buy-in, which follows from the blinds.
  */
-function entry(activityId, tier, activityMin) {
+export function entry(activityId, tier, activityMin) {
   const least = leastAt(activityId, tier, activityMin);
-  if (activityId !== "holdem") return { least, needs: least };
+  if (activityId !== "holdem") return { needs: least };
   const games = holdemGames(tier.id, Infinity, least);
-  return { least: games[0].min, needs: leastToSit(games[0].bigBlind, least), games };
+  return { needs: leastToSit(games[0].bigBlind, least), games };
 }
 
 /** "$25" or "$1K", to fit a small space. */
@@ -45,7 +53,7 @@ export const blinds = ({ smallBlind, bigBlind }) => `${brief(smallBlind)}/${brie
 
 /** The two lines under a placard's number, in the words of the game. */
 function terms(activityId, tier, games) {
-  if (activityId === "holdem") return games.length > 1 ? [`blinds ${blinds(games[0])}`, `up to ${blinds(games.at(-1))}`] : ["to sit down", `blinds ${blinds(games[0])}`];
+  if (activityId === "holdem") return [`blinds ${blinds(games[0])}${games.length > 1 ? ` to ${blinds(games.at(-1))}` : ""}`, `usual buy-in from ${fmtChips(games[0].min)}`];
   if (activityId === "slots") return [tier.maxBet ? `up to ${fmtChips(tier.maxBet)} a spin` : "no maximum", `pays back ${SLOT_RETURN[tier.id]}`];
   if (activityId === "lottery") {
     const times = getTierPayoutBoost(tier.id);
@@ -54,6 +62,9 @@ function terms(activityId, tier, games) {
   const unit = { blackjack: "a hand", craps: "on the line", roulette: "a spin" }[activityId] ?? "a bet";
   return [unit, "no maximum"];
 }
+
+/** What the player pays for once they have picked up what they left here. */
+const NEXT = { slots: "paid spins", trading_desk: "new trades" };
 
 /* Storage can be missing or blocked; the picker then just starts fresh. */
 function readLast() {
@@ -73,10 +84,12 @@ export function buildStakesRenderers(ctx) {
     pushView(nextView);
   }
 
-  function placard(tier, index, { activityId, nextView, activityMin, last }) {
-    const { least, needs, games } = entry(activityId, tier, activityMin);
-    const short = ctx.session.wallet.balance < needs;
-    const [first, second] = terms(activityId, tier, games);
+  /** `waiting` says what the player has left here, on the placards that lead back to it. */
+  function placard(tier, index, { activityId, nextView, activityMin, last, waiting }) {
+    const { needs, games } = entry(activityId, tier, activityMin);
+    const short = ctx.session.wallet.balance < needs && !waiting;
+    const [first, second] = waiting && ctx.session.wallet.balance < needs
+      ? [waiting, `${NEXT[activityId] ?? "new bets"} from ${fmtChips(needs)}`] : terms(activityId, tier, games);
     return el("li", {}, [
       el("button", {
         type: "button", className: "menu-btn placard", "data-tier": tier.id, disabled: short,
@@ -84,8 +97,8 @@ export function buildStakesRenderers(ctx) {
       }, [
         el("span", { className: "num", textContent: `${index + 1}` }),
         last ? el("span", { className: "placard__last", textContent: "Last time" }) : null,
-        el("span", { className: "placard__label", textContent: "Minimum" }),
-        el("span", { className: "placard__min", textContent: fmtChips(least) }),
+        el("span", { className: "placard__label", textContent: activityId === "lottery" ? "Tickets from" : "Minimum" }),
+        el("span", { className: "placard__min", textContent: fmtChips(needs) }),
         el("span", { className: "placard__name", textContent: tier.name }),
         el("span", { className: "placard__terms" }, short
           ? [el("span", { textContent: `Needs ${fmtChips(needs)}` }), el("span", { textContent: `you have ${fmtChips(ctx.session.wallet.balance)}` })]
@@ -102,14 +115,20 @@ export function buildStakesRenderers(ctx) {
     const activityMin = activity?.minBet ?? 1;
     // Where the game's own minimum makes two tiers the same table, only the higher one is offered.
     const all = TIER_ORDER.map(getTier);
-    const least = all.map((tier) => entry(activityId, tier, activityMin).least);
-    const tiers = all.filter((tier, i) => least[i] !== least[i + 1]);
+    const needs = all.map((tier) => entry(activityId, tier, activityMin).needs);
+    const tiers = all.filter((tier, i) => needs[i] !== needs[i + 1]);
+    // Anything left at the game stays in reach without the chips for a new bet. A free spin works at any
+    // stake; the rest is the same at every one, so the table they know, or the cheapest, is enough.
+    const waiting = waitingAt(ctx.session, activityId);
+    const known = tiers.find((tier) => tier.id === lastId) ?? tiers[0];
+    const affordable = ctx.session.wallet.balance >= Math.min(...needs);
+    const leadsBack = (tier) => waiting && (activityId === "slots" || (!affordable && tier === known));
     const root = el("div", { className: "stakes" }, [
       el("p", { className: "stakes__game", textContent: brand.name }),
       el("h1", { textContent: "Choose your stakes" }),
       el("p", { className: "stakes__intro", textContent: INTRO[activityId] ?? "This is the least you can bet." }),
       el("ul", { className: "menu-list placards", style: `--tiers:${tiers.length}` }, [
-        ...tiers.map((tier, i) => placard(tier, i, { activityId, nextView, activityMin, last: tier.id === lastId })),
+        ...tiers.map((tier, i) => placard(tier, i, { activityId, nextView, activityMin, last: tier.id === lastId, waiting: leadsBack(tier) ? waiting : null })),
         el("li", { className: "placards__back" }, [el("button", { type: "button", className: "menu-btn back", onclick: () => goBack() }, [el("span", { className: "num", textContent: "0" }), "Back"])]),
       ]),
     ]);

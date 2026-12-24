@@ -48,6 +48,7 @@ export function buildHoldemRenderers(ctx) {
     const least = tableMinimum(ctx, "holdem", runtime.stakeTier);
     const games = holdemGames(runtime.stakeTier?.id ?? null, balance, least);
     const open = games.filter((game) => game.min != null);
+    const shut = games.find((game) => game.min == null);
     const head = [el("h1", { textContent: "Texas Hold'em" }), ctx.statusBanner(), ctx.chipLine(), dealerSpot(ctx, "holdem")];
     if (!open.length) {
       return el("div", { className: "panel card-menu" }, [...head, brokeNote(ctx, leastToSit(games[0].bigBlind, least)), el("div", { className: "action-bar" }, [backRow("card-menu__back")])]);
@@ -61,8 +62,9 @@ export function buildHoldemRenderers(ctx) {
 
     const pick = (label, options, chosen, choose) => {
       const row = el("div", { className: `segments${options.length > 5 ? " segments--grid" : ""}`, role: "radiogroup", "aria-label": label });
-      const draw = () => row.replaceChildren(...options.map(({ value, text, disabled = false }) => el("button", {
-        type: "button", role: "radio", "aria-checked": String(value === chosen()), textContent: text, disabled,
+      const draw = () => row.replaceChildren(...options.map(({ value, text, needs = null }) => el("button", {
+        type: "button", role: "radio", "aria-checked": String(value === chosen()), textContent: text, disabled: needs != null,
+        ...(needs == null ? {} : { title: `Needs ${fmtChips(needs)}`, "aria-label": `${text}, needs ${fmtChips(needs)}` }),
         onclick: () => { choose(value); draw(); row.querySelector('[aria-checked="true"]').focus(); },
       })));
       draw();
@@ -80,11 +82,12 @@ export function buildHoldemRenderers(ctx) {
       el("div", { className: "card-menu__more" }, [
         oddsButton("holdem"), el("button", { type: "button", className: "odds-note", textContent: "Hand rankings", onclick: openRankings }),
       ]),
-      pick("Blinds", games.map((g) => ({ value: g.bigBlind, text: blinds(g), disabled: g.min == null })), () => game.bigBlind, (value) => {
+      pick("Blinds", games.map((g) => ({ value: g.bigBlind, text: blinds(g), needs: g.min == null ? leastToSit(g.bigBlind, least) : null })), () => game.bigBlind, (value) => {
         game = games.find((g) => g.bigBlind === value);
         setup.bigBlind = value;
         showPicker();
       }),
+      shut ? el("p", { className: "dim card-menu__shut", textContent: `${blinds(shut)} opens at ${fmtChips(leastToSit(shut.bigBlind, least))}. You have ${fmtChips(balance)}.` }) : null,
       el("div", { className: "setup-row" }, [el("span", { textContent: "Chips to bring" }), seat]),
       pick("Other players", [1, 2, 3, 4].map((n) => ({ value: n, text: String(n) })), () => setup.others, (n) => { setup.others = n; }),
       pick("Time to act", [{ value: 0, text: "No limit" }, { value: 30, text: "30 sec" }, { value: 15, text: "15 sec" }], () => setup.seconds, (n) => { setup.seconds = n; }),

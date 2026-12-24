@@ -282,7 +282,8 @@ input[type="range"]::-moz-range-thumb { width: 22px; height: 22px; border: 0; bo
 @keyframes modal-in { from { opacity: 0; transform: translateY(14px) scale(0.985); } }
 
 .modal h3 { margin: 1.4rem 0 0.4rem; color: var(--brass-300); }
-.modal .tabs { position: sticky; top: 0; z-index: 2; margin-bottom: 0.8rem; background: #2a1836; }
+/* The ring in the dialog's own colour covers what scrolls past above the tabs and at their round ends. */
+.modal .tabs { position: sticky; top: 0; z-index: 2; margin-bottom: 1rem; background: #2a1836; box-shadow: 0 0 0 0.95rem #351f42; }
 @media (max-width: 480px) { .modal .tabs { gap: 0; } .modal .tabs > button { padding-inline: 0.35rem; font-size: min(0.86rem, 3.6vw); } }
 .option-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 46%); align-items: center; gap: 1rem; min-height: 52px; padding-block: 0.3rem; }
 .option-row label { font-weight: 550; }
@@ -384,6 +385,8 @@ body:has(.hud:not([hidden])) .rewards-phone-root:not(.is-open) .rewards-toasts {
 .game__result.is-win { color: var(--brass-300); text-shadow: 0 0 26px rgba(255, 190, 80, 0.7); }
 .game__result.is-loss { color: var(--sand); }
 .odds-note { display: inline-flex; align-items: center; gap: 0.5em; min-height: 36px; padding: 0.25rem 0.85rem; border: 0; border-radius: 999px; background: rgba(52, 195, 191, 0.14); color: var(--lagoon-300); font-size: 0.88rem; font-weight: 600; cursor: pointer; }
+/* Show odds is off in Options. */
+:root[data-odds="off"] .odds-note--card { display: none; }
 .odds-note:hover { background: rgba(52, 195, 191, 0.26); }
 @media (pointer: coarse) { .btn.small, .odds-note { min-height: 44px; } }
 

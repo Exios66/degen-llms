@@ -6,6 +6,7 @@ import { AdditiveBlending, MathUtils, Mesh, MeshBasicMaterial, Plane, PlaneGeome
 import { Stage, prefersReducedMotion } from "../../../js/gfx/stage.js";
 import { HALO_SCALE, SHARED, canvasTexture, keepTextures, loadKitFonts, setTextureScale } from "../../../js/gfx/kit.js";
 import { Person } from "../../../js/gfx/people.js";
+import { afloat, atEdge } from "../../../js/gfx/sea-life.js";
 import { NO_MIRROR } from "../../../js/gfx/post.js";
 import { FINISHES, PHOTO_LIMITS } from "../data/photo.js";
 import { Room } from "./RoomBuilder.js";
@@ -102,7 +103,8 @@ export class View3D {
     if (this._spec) this._spec.phase = id;
     // A photographer chose their own hour; the room catches up afterwards.
     if (this.photo) return;
-    this.room?.setPhase(id, prefersReducedMotion() ? 0 : 6);
+    // Behind a screen that fills the page nobody sees the light turn, so it is there when they come back.
+    this.room?.setPhase(id, prefersReducedMotion() || !this.stage._running ? 0 : 6);
   }
 
   /** @param {Iterable<object>} actors plain records: id, look, x, z, y, facing, speed, pose, object */
@@ -124,7 +126,11 @@ export class View3D {
       person.root.visible = a.visible !== false;
       person.pose = a.pose ?? "idle";
       person.face(a.facing ?? "down");
+      const { sea } = this.room; const wet = sea && a.y < -0.15 && this.room.isWater(Math.floor(a.x), Math.floor(a.z));
+      if (wet) afloat(person, a, sea, dt, false);
+      else if (sea?.surf && a.z < sea.shore + 2 && a.z > sea.shore - 0.3 && Math.abs(a.x - sea.x) < 7) atEdge(person, a, sea, dt);
       person.update(dt, t, a.speed ?? 0);
+      if (wet) afloat(person, a, sea, dt, true);
     }
     for (const [id, person] of this.people) {
       if (seen.has(id)) continue;
@@ -279,7 +285,7 @@ export class View3D {
   }
 
   /** Whether this room has hours to choose from. */
-  get hasHours() { return Boolean(this.room?.theme.outdoor && this.room.theme.hours !== false); }
+  get hasHours() { const { outdoor, view, hours } = this.room?.theme ?? {}; return Boolean(outdoor || view) && hours !== false; }
 
   /** Rebuild the picture chain for a change between big pixels and the full picture. */
   _develop() {

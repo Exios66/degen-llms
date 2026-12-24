@@ -7,10 +7,17 @@ import { roomName, routeBetween } from "./RoomGraph.js";
 
 const huds = new WeakMap();
 
+/** A fortune in few enough letters for a phone's status bar. Rounded down: nobody is told they have more than they do. */
+const shortChips = (n) => {
+  const [unit, letter] = n >= 1e12 ? [1e12, "T"] : n >= 1e9 ? [1e9, "B"] : [1e6, "M"];
+  const places = n / unit >= 100 ? 10 : 100;
+  return `$${Math.floor((n / unit) * places) / places}${letter}`;
+};
+
 function build(root) {
   const text = (className, tag = "span") => el(tag, { className });
   const parts = {
-    chips: text("hud-chips"), name: text("hud-name"), time: text("hud-time__clock"), phase: text("hud-time__phase"), alert: text("hud-alert", "p"),
+    chips: text("hud-chips"), name: text("hud-name"), day: text("hud-time__day"), time: text("hud-time__clock"), phase: text("hud-time__phase"), alert: text("hud-alert", "p"),
     goalName: text("walk-goal__name"), goalText: text("walk-goal__text"), goalVia: text("walk-goal__via"),
   };
   const shortcut = (icon, label, action) => el("button", {
@@ -22,7 +29,7 @@ function build(root) {
   ]);
   root.replaceChildren(el("div", { className: "walk-hud" }, [
     el("div", { className: "walk-hud__who" }, [el("span", { className: "walk-hud__chip", innerHTML: iconSvg("chip") }), parts.chips, parts.name]),
-    el("div", { className: "hud-time" }, [parts.time, parts.phase]),
+    el("div", { className: "hud-time" }, [parts.day, parts.time, parts.phase]),
     el("div", { className: "walk-hud__keys" }, [
       shortcut(iconSvg("camera"), "Photo mode (C)", "onPhoto"), shortcut(iconSvg("map"), "Resort map (M)", "onMap"), shortcut(iconSvg("gear"), "Menu (Esc)", "onMenu"),
     ]),
@@ -51,7 +58,10 @@ export function renderHud(root, saveAdapter, questManager = null, actions = null
   const cycle = getWorldCycleState(session);
   set("name", name);
   set("chips", chips);
-  set("time", `Day ${cycle.displayDay} · ${Math.floor(minutes / 60)}:${String(minutes % 60).padStart(2, "0")}`);
+  if (session.wallet.balance >= 1e6) parts.chips.dataset.short = shortChips(session.wallet.balance);
+  else delete parts.chips.dataset.short;
+  set("day", `Day ${cycle.displayDay} · `);
+  set("time", `${Math.floor(minutes / 60)}:${String(minutes % 60).padStart(2, "0")}`);
   set("phase", ` · ${cycle.phase.label}`);
   set("alert", cycle.roomEvicted ? `Your room is locked. ${fmtChips(cycle.overdueBalance)} is owed at the front desk.` : "");
 

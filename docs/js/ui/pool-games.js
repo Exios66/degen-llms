@@ -7,15 +7,29 @@ import {
 } from "../pool-complex.js";
 import { reducedMotion } from "../settings.js";
 import { sfx } from "../sound.js";
-import { fishArt, fishPicture, raveScene, reefScene, ringScene, ringSpot, waveScene } from "./pool-art.js";
+import { fishArt, fishPicture, raveScene, reefScene, ringScene } from "./pool-art.js";
 import { outcomeNote, speaker } from "./resort-kit.js";
 import { el } from "./shell.js";
 import { celebrate } from "./table-kit.js";
 import { choicePills, venueOdds } from "./venue-kit.js";
+import { setArt, setPhoto } from "./venue-sets.js";
+import { FLIGHT, Toss } from "./ring-motion.js";
+import { createRingPainter } from "./ring-toss-2d.js";
+import { enliven } from "./living-still.js";
+import { mountWavePool } from "./wave-pool-view.js";
 
 const place = (node, x, y, scale = 1, turn = 0) => node?.setAttribute("transform", `translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${turn.toFixed(1)}) scale(${scale})`);
 const shape = (root, name) => root.querySelector?.(`.${name}`) ?? null;
 const picture = (html, label) => el("div", { className: "pool-picture", role: "img", "aria-label": label, innerHTML: html });
+
+/** The still behind a scene's moving parts, and the life in it. */
+function backdrop(stage, id, host) {
+  const still = setPhoto(id);
+  still.loading = "eager";
+  stage.prepend?.(still);
+  enliven(stage, id, setArt(id), host);
+  return still;
+}
 
 /** A note that announces the latest result and keeps its place in the layout. */
 function resultLine(idle) {
@@ -32,16 +46,13 @@ function cheer(result, cost) {
 
 /* Wave pool */
 
-const SWELL_LOOK = { ripple: { scale: 0.5, beat: 640 }, roller: { scale: 0.72, beat: 560 }, giant: { scale: 0.98, beat: 490 } };
-const RIDER = { x: 600, y: 706 };
-/** The waterline at the far wall, where the wave starts. */
-const FAR = 545;
+/** Milliseconds between the lights: the bigger the swell, the faster it comes. */
+export const SWELL_BEATS = { ripple: 640, roller: 560, giant: 490 };
 const WINDOW = { perfect: 105, good: 270 };
 
 export function waveGame(host) {
-  const stage = picture(waveScene(), "The wave pool, with you floating in a rubber ring");
-  const crest = shape(stage, "wave-crest");
-  const rider = shape(stage, "wave-rider");
+  const stage = picture("", "The wave pool, with you floating in a rubber ring");
+  const pool = mountWavePool(stage, host);
   const lights = el("div", { className: "beat-lights", "aria-hidden": "true" });
   const call = el("p", { className: "stage-call", role: "status" });
   const result = resultLine("Press Jump as the crest reaches your ring. Every light is one beat.");
@@ -54,31 +65,26 @@ export function waveGame(host) {
     button.textContent = ride ? "Jump" : owed ? "Ride the wave you paid for" : `Ride a wave, ${fmtChips(POOL_PRICES.wave)}`;
     button.classList.toggle("is-hot", Boolean(ride));
   };
-  const rest = () => { crest?.setAttribute("opacity", "0"); place(rider, RIDER.x, RIDER.y); };
 
   function start() {
     const res = startWave(host.session);
     host._paid();
     if (!res.ok) { sfx("error"); result.show(res); return; }
     const swell = SWELLS.find((entry) => entry.id === res.ride.swell);
-    const look = SWELL_LOOK[swell.id];
-    ride = { ...res.ride, look, due: res.ride.beat * look.beat, began: performance.now(), beats: 0, done: false };
+    const beat = SWELL_BEATS[swell.id];
+    ride = { ...res.ride, due: res.ride.beat * beat, began: performance.now(), beats: 0, done: false };
+    lights.classList.remove("is-over");
     call.textContent = `${swell.label}: perfect pays ${fmtChips(swell.perfect)}`;
     lights.replaceChildren(...Array.from({ length: ride.beat }, (_, i) => el("i", { className: i === ride.beat - 1 ? "is-jump" : "" })));
     label();
     sfx("push");
+    // The crest stands in the ring on the last light, so watching the water is as good as counting.
+    pool.send(swell.id, ride.due / 1000);
     host._loop(() => {
       const t = performance.now() - ride.began;
-      const beats = Math.min(ride.beat, Math.floor(t / look.beat));
+      const beats = Math.min(ride.beat, Math.floor(t / beat));
       while (ride.beats < beats) { lights.children[ride.beats]?.classList.add("is-lit"); ride.beats += 1; sfx("tick"); }
-      if (!reducedMotion()) {
-        const near = (t / ride.due) ** 1.5;
-        place(crest, 600 + Math.sin(t / 700) * 14, FAR + (RIDER.y - FAR) * near, look.scale * (0.14 + 0.86 * near));
-        crest?.setAttribute("opacity", String(Math.max(0, Math.min(1, t / 400, (1.5 - near) * 2.2)).toFixed(2)));
-        if (!ride.done) place(rider, RIDER.x, RIDER.y + Math.sin(t / 210) * 7, 1, Math.sin(t / 330) * 4);
-      }
       if (!ride.done && t > ride.due + WINDOW.good) land("miss");
-      if (ride.done) fling(performance.now() - ride.doneAt);
       return !(ride.done && performance.now() - ride.doneAt > 1250) || finish();
     });
   }
@@ -93,24 +99,17 @@ export function waveGame(host) {
   function land(grade) {
     Object.assign(ride, { done: true, doneAt: performance.now(), grade, result: finishWave(host.session, grade) });
     host.hooks.onPersist?.();
+    pool.leap(grade, (ride.began + ride.due - ride.doneAt) / 1000);
     button.disabled = true;
+    lights.classList.add("is-over");
     call.textContent = { perfect: "Perfect", good: "Good", miss: performance.now() - ride.began < ride.due ? "Too early" : "Too late" }[grade];
     sfx(grade === "miss" ? "back" : "gate");
-  }
-
-  function fling(ms) {
-    if (reducedMotion()) return;
-    const t = Math.min(1, ms / 1150);
-    const lift = Math.sin(t * Math.PI);
-    if (ride.grade === "miss") place(rider, RIDER.x + 70 * lift, RIDER.y + 26 * lift, 1 - 0.18 * lift, 74 * lift);
-    else place(rider, RIDER.x, RIDER.y - (ride.grade === "perfect" ? 400 : 230) * (0.4 + 0.6 * ride.look.scale) * lift, 1, ride.grade === "perfect" ? 360 * t : 14 * lift);
   }
 
   function finish() {
     const res = ride.result;
     ride = null;
     button.disabled = false;
-    rest();
     result.show(res);
     lou.say(res.payout ? "The judges liked that one." : "Everybody drinks a little of the pool sooner or later.", res.payout > 0);
     cheer(res, POOL_PRICES.wave);
@@ -119,7 +118,6 @@ export function waveGame(host) {
     return false;
   }
 
-  rest();
   label();
   stage.addEventListener("pointerdown", () => { if (ride) jump(); });
   stage.append?.(lights, call);
@@ -140,14 +138,13 @@ export function waveGame(host) {
 /* Ring toss */
 
 const STAKES = [10, 25, 50, 100, 250];
-/** Where a ring leaves your hand, how high it arcs and how big it looks there. */
-const THROW = { x: 600, y: 860, lift: 210, scale: 2.4 };
 const AIM_BAND = { true: 0.055, near: 0.16 };
 const AIM_WORDS = { true: "Dead on", near: "A little off", wide: "Well wide" };
 
 export function ringGame(host) {
   const stage = picture(ringScene(), "Three targets on the water: a tube, a lifeguard tower and a cabana post");
-  const ring = shape(stage, "ring-fly");
+  const still = backdrop(stage, "pool-ring", host);
+  const toss = new Toss(1 + Math.floor(secureRandom() * 900));
   const needle = el("i", { className: "aim__needle" });
   const bands = el("div", { className: "aim__bands" });
   const meter = el("div", { className: "aim", "aria-hidden": "true" }, [bands, needle]);
@@ -193,34 +190,36 @@ export function ringGame(host) {
     button.disabled = true;
     sfx("deal");
     result.show({ ok: true, message: `${AIM_WORDS[aim]}. The ring is in the air.` });
-    const { x, y, scale, drop } = ringSpot(target);
-    const slip = res.won ? 0 : (aim === "wide" ? 150 : 86) * scale * (position < centre ? -1 : 1);
-    const flight = reducedMotion() ? 0.05 : 0.95;
-    ring?.classList.remove("is-hung");
-    host._loop((dt, t) => {
-      const k = Math.min(1, t / flight);
-      const after = Math.max(0, t - flight);
-      const fall = res.won ? Math.min(drop, after * 300) : Math.min(120, after * 240);
-      if (res.won && after) ring?.classList.add("is-hung");
-      ring?.setAttribute("opacity", res.won ? "1" : String(Math.max(0, 1 - after * 1.7)));
-      place(ring, THROW.x + (x + slip - THROW.x) * k, THROW.y + (y - THROW.y) * k - THROW.lift * Math.sin(k * Math.PI) + fall, THROW.scale + (scale - THROW.scale) * k, res.won ? Math.sin(k * 9) * 16 * (1 - k) : after * 60);
-      if (t < flight + 0.75) return true;
+    const calm = reducedMotion();
+    if (toss.hoop.mode !== "hand") toss.reload(true);
+    toss.throwAt(target, { won: res.won, wide: aim === "wide", side: position < centre ? -1 : 1, wind: centre - 0.5 });
+    // Asked for less motion: the ring is simply there, or gone.
+    if (calm) for (let i = 0; i < 6; i += 1) toss.step(0.5);
+    host._later(() => {
       result.show(res);
       cheer(res, stake);
       host._paid();
-      host._later(() => ring?.setAttribute("opacity", "0"), 900);
+      host._later(() => { if (!throwing) toss.clear(); }, 900);
       throwing = false;
       button.disabled = false;
       newWind();
-      return false;
-    });
+    }, calm ? 800 : (FLIGHT + 0.75) * 1000);
   }
 
   newWind();
   label();
   let sweep = 0;
   const speed = reducedMotion() ? 1.1 : 2.3;
+  let painter = null;
+  let last = null;
+  host._onStop(() => painter?.dispose());
   host._loop((dt) => {
+    painter ??= createRingPainter(stage, still);
+    const now = performance.now();
+    toss.aim = position;
+    toss.step(last === null ? 0 : (now - last) / 1000);
+    last = now;
+    painter.draw(toss);
     if (throwing) return true;
     sweep += dt * speed;
     position = 0.5 + Math.sin(sweep) * 0.5;
@@ -240,17 +239,19 @@ export function ringGame(host) {
 
 /* Shark Reef */
 
+/** `sway` is how far each wanders up and down, `beat` how often it swims a stroke and `surge` how much of its way it makes on it. */
 const SWIMMERS = {
-  jellyfish: { y: 380, speed: 34, scale: 0.7, sway: 70 },
-  golden_ray: { y: 165, speed: 138, scale: 0.8, sway: 44 },
-  green_sea_turtle: { y: 500, speed: 62, scale: 0.86, sway: 36 },
-  sand_tiger: { y: 290, speed: 105, scale: 1.02, sway: 18 },
-  sawfish: { y: 645, speed: 84, scale: 0.98, sway: 10 },
+  jellyfish: { y: 380, speed: 34, scale: 0.7, sway: 70, beat: 2.3, surge: 0.8 },
+  golden_ray: { y: 165, speed: 138, scale: 0.8, sway: 44, beat: 2.9, surge: 0.3 },
+  green_sea_turtle: { y: 500, speed: 62, scale: 0.86, sway: 36, beat: 1.7, surge: 0.6 },
+  sand_tiger: { y: 290, speed: 105, scale: 1.02, sway: 18, beat: 4.3, surge: 0.12 },
+  sawfish: { y: 645, speed: 84, scale: 0.98, sway: 10, beat: 3.7, surge: 0.18 },
 };
 const FINDER = { w: 330, h: 230 };
 
 export function reefGame(host) {
   const stage = picture(reefScene(), "The big tank, with five kinds of animal swimming past");
+  backdrop(stage, "pool-reef", host);
   const life = shape(stage, "reef-life");
   const tank = stage.querySelector?.("svg") ?? null;
   const result = resultLine("Move the frame over an animal and take the picture. The closer to the middle, the better the score.");
@@ -268,8 +269,20 @@ export function reefGame(host) {
   const frame = shape(stage, "reef-finder");
   const spread = Object.keys(SWIMMERS).length;
   const fish = Object.entries(SWIMMERS).map(([id, swim], i) => ({
-    id, ...swim, node: life?.querySelector(`[data-id="${id}"]`), dir: i % 2 ? -1 : 1, x: 220 + ((i * 760) / spread + secureRandom() * 160) % 760, phase: i * 1.7,
+    id, ...swim, node: life?.querySelector(`[data-id="${id}"]`), dir: i % 2 ? -1 : 1, x: 220 + ((i * 760) / spread + secureRandom() * 160) % 760, phase: i * 1.7, stroke: i * 2.1, tilt: 0,
   }));
+
+  /** Air leaves the rocks in little strings: a few bubbles from one crack, then nothing for a while. */
+  const cracks = [118, 402, 860, 1064];
+  let crack = 0;
+  const breathe = (b, wait) => {
+    if (secureRandom() < 0.4) crack = Math.floor(secureRandom() * cracks.length);
+    const size = 0.25 + secureRandom() ** 2 * 0.75;
+    Object.assign(b, { wait, x: cracks[crack] + (secureRandom() - 0.5) * 34, y: 700 + secureRandom() * 110, up: 0, size, top: 70 + size * 150 + secureRandom() * 30, wide: 3 + secureRandom() * 7, at: secureRandom() * 6 });
+    b.node.setAttribute("opacity", "0");
+  };
+  const bubbles = reducedMotion() ? [] : [...stage.querySelectorAll?.(".reef-bubble") ?? []].map((node) => ({ node }));
+  bubbles.forEach((b, i) => breathe(b, i * 0.5 * secureRandom()));
 
   const drawAlbum = () => {
     const pc = ensurePoolComplex(host.session);
@@ -318,13 +331,35 @@ export function reefGame(host) {
   window.addEventListener("keyup", release);
   host._onStop(() => window.removeEventListener("keyup", release));
   host._loop((dt, t) => {
-    for (const f of fish) {
-      f.x += f.dir * f.speed * pace * dt;
+    for (const [i, f] of fish.entries()) {
+      // A push and a glide: the strokes themselves quicken and slacken, so nothing swims to a count.
+      f.stroke += f.beat * pace * dt * (1 + 0.3 * Math.sin(t * 0.37 * pace + f.phase * 2));
+      const push = Math.sin(f.stroke) + 0.35 * Math.sin(f.stroke * 2 + 0.6);
+      f.x += f.dir * f.speed * pace * dt * (1 + f.surge * push);
       if (f.x > 1420) f.dir = -1;
       if (f.x < -220) f.dir = 1;
       f.px = f.x;
-      f.py = f.y + Math.sin(t * 0.9 * pace + f.phase) * f.sway;
-      f.node?.setAttribute("transform", `translate(${f.px.toFixed(1)} ${f.py.toFixed(1)}) scale(${f.id === "jellyfish" ? f.scale : f.dir * f.scale} ${f.scale})`);
+      const bell = f.id === "jellyfish";
+      const slow = (0.62 + i * 0.083) * pace;
+      const before = f.py;
+      f.py = f.y + (Math.sin(t * slow + f.phase) * 0.72 + Math.sin(t * slow * 0.57 + f.phase * 1.9) * 0.28) * f.sway - (bell ? push * 9 : 0);
+      // Nose up when it climbs; the body gives a little with each stroke.
+      const climb = dt > 0 && before !== undefined ? (f.py - before) / dt : 0;
+      f.tilt += (Math.max(-16, Math.min(16, (climb / f.speed) * 34)) - f.tilt) * Math.min(1, dt * 3);
+      const give = push * (bell ? 0.07 : 0.022) * pace;
+      const turn = bell ? Math.sin(t * 0.43 + 1) * 7 : f.dir * f.tilt + Math.sin(f.stroke - 0.8) * f.dir * 1.1;
+      f.node?.setAttribute("transform", `translate(${f.px.toFixed(1)} ${f.py.toFixed(1)}) rotate(${turn.toFixed(2)}) scale(${((bell ? 1 : f.dir) * f.scale * (1 - give)).toFixed(3)} ${(f.scale * (1 + give)).toFixed(3)})`);
+    }
+    for (const b of bubbles) {
+      b.wait -= dt;
+      if (b.wait > 0) continue;
+      // Little ones crawl and shiver, big ones hurry and swell on the way up.
+      b.up = Math.min(b.top, b.up + b.top * 1.8 * dt);
+      b.y -= b.up * dt; b.at += b.up * dt * 0.06;
+      const size = b.size * (1 + (820 - b.y) / 2600);
+      place(b.node, b.x + Math.sin(b.at) * b.wide + Math.sin(b.at * 0.41 + b.wide) * 6, b.y, `${(size * (1 + 0.07 * Math.sin(b.at * 2.3))).toFixed(3)} ${(size * (1 - 0.07 * Math.sin(b.at * 2.3))).toFixed(3)}`);
+      b.node.setAttribute("opacity", Math.min(0.75, (820 - b.y) / 90).toFixed(2));
+      if (b.y < -30) breathe(b, 0.2 + secureRandom() * 5);
     }
     if (held.size) {
       const step = 460 * dt;
@@ -355,6 +390,7 @@ const PAD_LOOK = [
 
 export function raveGame(host) {
   const stage = picture(raveScene(), "The rave: a lit stage by the water and a dance floor full of glow sticks");
+  backdrop(stage, "pool-beach_rave", host);
   const call = el("p", { className: "stage-call", role: "status" });
   const dj = speaker("rave_dj", "Neon Nora, DJ", "I play it, you dance it. Three rounds, and the crowd pays for all three.");
   const result = resultLine("The pads light up in order. Press them back in the same order.");

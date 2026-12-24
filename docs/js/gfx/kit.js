@@ -67,6 +67,8 @@ export function fbm(x, y, { octaves = 4, period = 0, seed = 0 } = {}) {
 /** Updated once per frame by the stage; every animated material reads these. */
 export const SHARED = {
   uTime: { value: 0 },
+  /** 1 for a guest who asked for reduced motion: lights hold still and nothing flickers. */
+  uCalm: { value: 0 },
   uFocus: { value: new Vector3(0, 0, 0) },
   /** 0 disables the see-through cut around the player (title scene, renders). */
   uCut: { value: 0 },
@@ -85,7 +87,51 @@ export const SHARED = {
   uMirrorMatrix: { value: new Matrix4() },
   /** Pools of ceiling light on the floor: strength, tiles between lamps, and an offset. */
   uPools: { value: new Vector4(0, 5, 0, 0) },
+  /** Daylight on what stands beyond a window, and 1 in a room with a view: no lamp in here reaches it. */
+  uOutside: { value: new Vector4(0, 0, 0, 0) },
+  /** What comes in through a window and lies on the floor: its colour, and how much of it there is. */
+  uShaft: { value: new Vector4(1, 1, 1, 1) },
 };
+
+/** The sky of the hour, for the dome out of doors and for every window with a view. */
+export const SKY = {
+  uTime: SHARED.uTime, uCalm: SHARED.uCalm,
+  uTop: { value: new Color(0x1a2a66) }, uMid: { value: new Color(0xc7688a) }, uLow: { value: new Color(0xffa56a) },
+  uStars: { value: 0 }, uMoon: { value: 0 }, uClouds: { value: 0 }, uCloud: { value: new Color(0) },
+  /** The disc's colour, where it stands, and the way its glow lies along the horizon. */
+  uSun: { value: new Color(0) }, uSunAt: { value: new Vector3(0, 0.12, -1) }, uSunDir: { value: new Vector3(0, 1, 0) },
+};
+/** `skyAt(d)`: the colour of the sky in direction `d`. */
+export const SKY_GLSL = `uniform vec3 uTop, uMid, uLow, uCloud, uSun, uSunAt, uSunDir; uniform float uTime, uCalm, uStars, uClouds, uMoon;
+  float h(vec2 p) { return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5); }
+  float n(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + vec2(1, 1)), f.x), f.y); }
+  float puff(vec2 p) { return n(p) * 0.5 + n(p * 2.1 + 7.3) * 0.25 + n(p * 4.3 + 1.7) * 0.13 + n(p * 8.9) * 0.08 + n(p * 18.0) * 0.04; }
+  vec3 skyAt(vec3 d) {
+    float now = uTime * (1.0 - uCalm); float y = d.y; vec3 c = mix(uLow, uMid, smoothstep(-0.04, 0.1, y)); c = mix(c, uTop, smoothstep(0.06, 0.55, y));
+    vec2 g = vec2(atan(d.x, d.z) * 60.0, y * 90.0); float s = h(floor(g)); vec2 f = fract(g) - 0.5;
+    float star = step(0.985, s) * smoothstep(0.22, 0.0, length(f)) * (0.6 + 0.4 * sin(now * 2.0 + s * 90.0));
+    // A band of finer stars across the dark, bright where it is dusty.
+    vec3 across = normalize(vec3(0.45, 0.52, 0.72)); float band = exp(-pow(dot(d, across) * 3.2, 2.0));
+    vec2 g2 = g * 2.3 + 31.0; float s2 = h(floor(g2)); vec2 f2 = fract(g2) - 0.5;
+    star += step(0.955 - band * 0.05, s2) * smoothstep(0.3, 0.0, length(f2)) * 0.35;
+    c += (star * vec3(1.0, 0.95, 0.88) + band * puff(d.xz * 7.0 + 3.0) * vec3(0.16, 0.12, 0.3) * 0.55) * uStars * smoothstep(0.08, 0.3, y);
+    if (uMoon > 0.0) {
+      vec3 at = normalize(vec3(0.42, 0.3, -0.86)); float m = dot(d, at); float disc = smoothstep(0.99885, 0.99905, m);
+      float mare = puff((d.xy - at.xy) * 70.0 + 5.0);
+      c += uMoon * (disc * mix(vec3(0.62, 0.66, 0.8), vec3(1.5, 1.45, 1.3), smoothstep(0.35, 0.62, mare)) + vec3(0.3, 0.34, 0.55) * (pow(max(m, 0.0), 260.0) * 0.6 + pow(max(m, 0.0), 40.0) * 0.12));
+    }
+    float low = 1.0 - smoothstep(0.0, 0.42, y); float ray = max(dot(d, normalize(uSunAt)), 0.0);
+    c += uSun * (smoothstep(0.9985, 0.9992, ray) * 2.4 + pow(ray, 180.0) * 0.9 + pow(ray, 14.0) * 0.22);
+    c += uSun * pow(max(dot(normalize(d.xz + 1e-4), normalize(uSunDir.xz)) * 0.5 + 0.5, 0.0), 3.0) * low * 0.5;
+    if (uClouds > 0.0 && y > 0.0) {
+      vec2 p = d.xz / (y + 0.2) * vec2(1.7, 2.6) + vec2(now * 0.008, 0.0);
+      float k = puff(p); float above = puff(p + d.xz * 0.22);
+      float body = smoothstep(0.66 - 0.16 * uClouds, 0.8 - 0.16 * uClouds, k) * smoothstep(0.03, 0.12, y) * (1.0 - smoothstep(0.55, 0.9, y));
+      vec3 lit = mix(mix(uMid, uCloud, 0.35), uCloud, clamp(0.55 + (k - above) * 3.6, 0.0, 1.0));
+      c = mix(c, lit, body * min(1.0, 0.35 + uClouds));
+    }
+    return c;
+  }`;
 
 /**
  * Buildings seen from outside. Windows are drawn from world position, so any
@@ -126,13 +172,32 @@ const FACADE_COLOR = `
     paneLight = pane * (mirror * (1.0 - on * 0.8) + lamp * on * (0.34 + 0.5 * roomHash(id + 7.3)) * (0.7 + 0.5 * f.y));
     if (style > 2.5 && style < 3.5) paneLight += pane * wall * vec3(1.0, 0.86, 0.5) * uWindows * (0.2 + 0.16 * b);
     paneLight += wall * vec3(1.0, 0.72, 0.42) * uWindows * 0.32 * exp(-vCutWorld.y * 0.42);
-  }`;
+  }
+  // A model city beyond a window has the hour's daylight, not the lamps of the room.
+  paneLight += diffuseColor.rgb * uOutside.rgb * (0.45 + 0.25 * max(vFace.y, 0.0) + 0.45 * max(dot(vFace, vec3(-0.5, 0.3, 0.81)), 0.0));
+  diffuseColor.rgb *= 1.0 - uOutside.w;`;
+
+// Low graphics blend after tone mapping, where the same alpha adds far less light: give it back.
+const SHINE = "\n#ifdef TONE_MAPPING\n  diffuseColor.a = pow(diffuseColor.a, 0.65);\n#endif";
+
+/**
+ * "day" and "night" fade a picture out at the other end of the day. "outside" is a view under the hour's
+ * own light. "sun" is light through a window at any hour; "window" is that by day and its own colour after dark.
+ */
+const HOURLY = {
+  day: "diffuseColor.a *= 1.0 - uWindows;",
+  night: "diffuseColor.a *= uWindows;",
+  outside: "diffuseColor.rgb *= uOutside.rgb;",
+  sun: `diffuseColor.rgb = uShaft.rgb; diffuseColor.a *= uShaft.a;${SHINE}`,
+  window: `diffuseColor.rgb = mix(uShaft.rgb, diffuseColor.rgb, min(uWindows, 1.0)); diffuseColor.a *= mix(uShaft.a, 1.0, min(uWindows, 1.0));${SHINE}`,
+};
 
 /**
  * Lets the camera see the player through anything standing in front of them:
  * fragments nearer the camera than the player, close to the line of sight, are
- * dithered away. Applied to every prop, picture, sign and wall material. `hours`
- * "day" or "night" fades a picture out at the other end of the day.
+ * dithered away. Applied to every prop, picture, sign and wall material. `cut`
+ * "close" opens no wider than the player: behind a wall there is only the dark. `hours`
+ * is how a picture follows the day (see HOURLY).
  */
 function withCutaway(material, { wind = false, surf = false, cut = true, facade = false, rim = 0, hours = "" } = {}) {
   material.onBeforeCompile = (shader) => {
@@ -144,6 +209,7 @@ function withCutaway(material, { wind = false, surf = false, cut = true, facade 
     shader.uniforms.uWindows = SHARED.uWindows;
     shader.uniforms.uSheen = SHARED.uSheen;
     shader.uniforms.uRim = SHARED.uRim;
+    if (facade || hours) { shader.uniforms.uOutside = SHARED.uOutside; shader.uniforms.uShaft = SHARED.uShaft; }
     shader.vertexShader = shader.vertexShader
       .replace("#include <common>", `#include <common>
         varying vec3 vCutWorld; uniform float uTime; uniform float uWind;
@@ -174,6 +240,7 @@ function withCutaway(material, { wind = false, surf = false, cut = true, facade 
     shader.fragmentShader = shader.fragmentShader
       .replace("#include <common>", `#include <common>
         varying vec3 vCutWorld; uniform vec3 uFocus; uniform float uCut; uniform float uGlow; uniform float uWindows; uniform vec3 uSheen; uniform vec3 uRim;
+        ${facade || hours ? "uniform vec4 uOutside, uShaft;" : ""}
         ${surf ? "varying vec3 vSurf;" : ""}
         float cutBayer(vec2 p) {
           vec2 a = floor(mod(p, 4.0));
@@ -189,10 +256,14 @@ function withCutaway(material, { wind = false, surf = false, cut = true, facade 
           float along = dot(rel, dir);
           float off = length(rel - dir * along);
           float inFront = smoothstep(0.35, 1.1, reach - along);
-          float hole = (1.0 - smoothstep(0.75, 1.45, off)) * inFront;
+          ${cut === "close" ? `// How far this wall stands from the player's whole figure, as seen past it.
+          vec3 past = rel * (reach / max(along, 0.01)) - ray;
+          vec3 up = vec3(0.0, 1.0, 0.0) - dir * dir.y;
+          past -= up * clamp(dot(past, up) / dot(up, up), -0.85, 0.85);
+          float hole = (1.0 - smoothstep(0.3, 0.55, length(past))) * inFront;` : "float hole = (1.0 - smoothstep(0.75, 1.45, off)) * inFront;"}
           if (hole > cutBayer(gl_FragCoord.xy) + 0.02) discard;
         }`);
-    if (hours) shader.fragmentShader = shader.fragmentShader.replace("#include <map_fragment>", `#include <map_fragment>\ndiffuseColor.a *= ${hours === "day" ? "1.0 - uWindows" : "uWindows"};`);
+    if (hours) shader.fragmentShader = shader.fragmentShader.replace("#include <map_fragment>", `#include <map_fragment>\n${HOURLY[hours]}`);
     if (facade) {
       shader.fragmentShader = shader.fragmentShader
         .replace("#include <common>", `#include <common>\n${FACADE_HEAD}`)
@@ -246,9 +317,9 @@ const FINISHES = {
 export function finishMaterial(name) {
   let mat = materialCache.get(name);
   if (mat) return mat;
-  if (name === "solid" || name === "figure") {
+  if (name === "solid" || name === "wall" || name === "figure") {
     // Figures skip the cutaway: guests in front of the player stay whole.
-    mat = withCutaway(new MeshStandardMaterial({ vertexColors: true, envMapIntensity: 1.2, shadowSide: DoubleSide }), { surf: true, cut: name === "solid", rim: name === "figure" ? 1.7 : 0.7 });
+    mat = withCutaway(new MeshStandardMaterial({ vertexColors: true, envMapIntensity: 1.2, shadowSide: DoubleSide }), { surf: true, cut: { solid: true, wall: "close", figure: false }[name], rim: name === "figure" ? 1.7 : 0.7 });
   } else if (name === "facade") {
     mat = withCutaway(new MeshStandardMaterial({ vertexColors: true, envMapIntensity: 0.6 }), { surf: true, facade: true });
   } else if (name === "glass") {
@@ -271,13 +342,13 @@ export function finishMaterial(name) {
 /**
  * Light you can see in the air: spotlights, moving heads, sun through a window.
  * A soft cone that fades down its length, toward its edges and where you look
- * along it, with slow dust in it. Vertex `beam` is [fade, width share, night].
+ * along it, with slow dust in it. Vertex `beam` is [fade, width share, source]: 0 a lamp, 1 one lit after dark, 2 the sky.
  */
 let beamMat = null;
 function beamMaterial() {
   if (beamMat) return beamMat;
   beamMat = new ShaderMaterial({
-    uniforms: { uTime: SHARED.uTime, uGlow: SHARED.uGlow, uWindows: SHARED.uWindows, uFocus: SHARED.uFocus, uCut: SHARED.uCut },
+    uniforms: { uTime: SHARED.uTime, uCalm: SHARED.uCalm, uGlow: SHARED.uGlow, uWindows: SHARED.uWindows, uShaft: SHARED.uShaft, uFocus: SHARED.uFocus, uCut: SHARED.uCut },
     vertexShader: `attribute vec3 color; attribute vec3 beam; varying vec3 vC, vB, vN, vV, vP;
       void main() {
         vC = color; vB = beam; vec4 p = vec4(position, 1.0); vec3 n = normal;
@@ -287,18 +358,19 @@ function beamMaterial() {
         p = modelMatrix * p; vP = p.xyz; vN = normalize(mat3(modelMatrix) * n); vV = cameraPosition - p.xyz;
         gl_Position = projectionMatrix * viewMatrix * p;
       }`,
-    fragmentShader: `uniform float uTime, uGlow, uWindows, uCut; uniform vec3 uFocus; varying vec3 vC, vB, vN, vV, vP;
+    fragmentShader: `uniform float uTime, uCalm, uGlow, uWindows, uCut; uniform vec3 uFocus; uniform vec4 uShaft; varying vec3 vC, vB, vN, vV, vP;
       float h(vec3 p) { return fract(sin(dot(p, vec3(41.3, 289.1, 97.7))) * 43758.5); }
       float noise(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         return mix(mix(mix(h(i), h(i + vec3(1, 0, 0)), f.x), mix(h(i + vec3(0, 1, 0)), h(i + vec3(1, 1, 0)), f.x), f.y),
                    mix(mix(h(i + vec3(0, 0, 1)), h(i + vec3(1, 0, 1)), f.x), mix(h(i + vec3(0, 1, 1)), h(i + vec3(1, 1, 1)), f.x), f.y), f.z); }
       void main() {
         float face = abs(dot(normalize(vN), normalize(vV)));
-        float dust = 0.62 + 0.38 * noise(vP * 1.6 + vec3(uTime * 0.12, -uTime * 0.09, uTime * 0.07)) + 0.25 * (noise(vP * 5.0 - uTime * 0.15) - 0.5);
-        float a = pow(face, 1.7) * vB.x * vB.x * dust * mix(uGlow, uWindows, vB.z);
+        float now = uTime * (1.0 - uCalm);
+        float dust = 0.62 + 0.38 * noise(vP * 1.6 + vec3(now * 0.12, -now * 0.09, now * 0.07)) + 0.25 * (noise(vP * 5.0 - now * 0.15) - 0.5);
+        float a = pow(face, 1.7) * vB.x * vB.x * dust * (vB.z > 1.5 ? uShaft.a : mix(uGlow, uWindows, vB.z));
         // Never a veil over the player.
         if (uCut > 0.5) a *= 1.0 - 0.6 * smoothstep(2.4, 0.6, length(vP.xz - uFocus.xz));
-        gl_FragColor = vec4(vC * a, 1.0);
+        gl_FragColor = vec4(vC * (vB.z > 1.5 ? uShaft.rgb : vec3(1.0)) * a, 1.0);
       }`,
     blending: AdditiveBlending, depthWrite: false, transparent: true, side: DoubleSide,
   });
@@ -309,7 +381,7 @@ function beamMaterial() {
 /** A lit material with its own maps (floors, walls) that still honours the cutaway. */
 export function litMaterial(options, { cut = true } = {}) {
   const mat = new MeshStandardMaterial(options);
-  return cut ? withCutaway(mat) : mat;
+  return cut ? withCutaway(mat, { cut }) : mat;
 }
 
 // ─── Canvas textures ───────────────────────────────────────────────────────
@@ -437,6 +509,7 @@ export class PropBuilder {
     this.rand = seeded(name);
     this._parts = new Map();
     this._pictures = [];
+    this._skies = [];
     this._stack = [new Matrix4()];
     this.lights = [];
     this.halos = [];
@@ -610,10 +683,12 @@ export class PropBuilder {
    * `draw(ctx, w, h)` paints it once per `key`. `lit: true` shades it with the
    * room; otherwise it emits (`boost` above 1 blooms). `night: true` is for
    * beams of light, which the sun washes out, and `day: true` for what needs the sun.
+   * `hours` names the other ways to follow the day (see HOURLY), `tint` colours a
+   * picture painted in white, and `add: true` lays it on as light.
    */
-  picture(w, h, { key, draw, res = 256, lit = false, night = false, day = false, boost = 1, finish = {}, ...opts }) {
+  picture(w, h, { key, draw, res = 256, lit = false, night = false, day = false, hours = day ? "day" : night ? "night" : "", tint = null, add = false, boost = 1, finish = {}, ...opts }) {
     this._pictures.push({
-      key, w, h, lit, night, day, boost, finish, draw,
+      key, w, h, lit, hours, tint, add, boost, finish, draw,
       res: [Math.round(res), Math.round((res * h) / w)],
       matrix: this._top.clone().multiply(matrixFrom(opts)),
       transparent: opts.transparent ?? false,
@@ -622,28 +697,56 @@ export class PropBuilder {
     return this;
   }
 
-  /** Real light request. The room lights the nearest few to the player. */
+  /**
+   * The hour's sky through a window, `w` × `h`, or half a disc of radius `round`. `horizon` is the height
+   * at which the sky meets the ground and `far` how far back the eye stands: more of it, less sky. `eye` moves
+   * it sideways, so that several panes share one sky.
+   */
+  sky(w, h, { horizon = 0, far = 8, eye = 0, round = 0, ...opts } = {}) {
+    const geometry = round ? new CircleGeometry(round, 36, 0, Math.PI) : new PlaneGeometry(w, h);
+    geometry.applyMatrix4(tmpMatrix.multiplyMatrices(this._top, matrixFrom(opts)));
+    const from = new Vector3(eye, horizon, far).applyMatrix4(this._top);
+    const look = geometry.attributes.position.clone();
+    for (let i = 0; i < look.count; i += 1) look.setXYZ(i, look.getX(i) - from.x, look.getY(i) - from.y, look.getZ(i) - from.z);
+    geometry.setAttribute("look", look);
+    this._skies.push(geometry);
+    return this;
+  }
+
+  /**
+   * A view of things out there, painted twice: `draw(false)` in plain daylight, which the hour tints, and
+   * `draw(true)` as nothing but its lamps, which come on over it after dark. Clear canvas is sky.
+   */
+  view(w, h, { key, draw, at = [0, 0, 0], boost = 1, ...opts }) {
+    this.picture(w, h, { key, draw: draw(false), hours: "outside", transparent: true, at, ...opts });
+    return this.picture(w, h, { key: `${key}-lit`, draw: draw(true), night: true, add: true, transparent: true, boost, at, ...opts });
+  }
+
+  /**
+   * Real light request. The room lights the nearest few to the player. `from: "window"` is light through
+   * glass, its own colour after dark and daylight by day; `from: "sun"` is the sky's at every hour.
+   */
   light(opts) {
     const at = new Vector3(...(opts.at ?? [0, 1, 0])).applyMatrix4(this._top);
-    this.lights.push({ at, color: opts.color ?? PAL.goldLight, intensity: opts.intensity ?? 6, distance: opts.distance ?? 6 });
+    this.lights.push({ at, color: opts.color ?? PAL.goldLight, intensity: opts.intensity ?? 6, distance: opts.distance ?? 6, from: opts.from ?? null });
     return this.halo({ at: opts.at, color: opts.color, size: opts.halo ?? 1.2, alpha: opts.haloAlpha ?? 0.35, _abs: at });
   }
 
   /**
    * A visible shaft of light from `at` down (local -Y) for `h`, `r0` wide at the
    * lamp and `r1` at the far end. `rot` aims it. `alpha` 0.05–0.25 reads as haze.
-   * `night: true` fades it out in daylight. Works inside `move`.
+   * `night: true` fades it out in daylight; `sun: true` is the sky's own light, in the hour's colour. Works inside `move`.
    */
-  beam({ r0 = 0.12, r1 = 0.9, h = 3, color = PAL.goldLight, alpha = 0.14, night = false, seg = 20, ...opts } = {}) {
+  beam({ r0 = 0.12, r1 = 0.9, h = 3, color = PAL.goldLight, alpha = 0.14, night = false, sun = false, seg = 20, ...opts } = {}) {
     const geo = new CylinderGeometry(r0, r1, h, seg, 6, true).toNonIndexed();
     geo.translate(0, -h / 2, 0);
     const n = geo.attributes.position.count;
     const colors = new Float32Array(n * 3); const data = new Float32Array(n * 3);
-    tmpColor.set(color).multiplyScalar(alpha * 2);
+    tmpColor.set(sun ? 0xffffff : color).multiplyScalar(alpha * 2);
     for (let i = 0; i < n; i += 1) {
       const t = -geo.attributes.position.getY(i) / h;
       tmpColor.toArray(colors, i * 3);
-      data.set([Math.min(1, t * 14) * Math.max(0, 1 - t) ** 0.8, t, night ? 1 : 0], i * 3);
+      data.set([Math.min(1, t * 14) * Math.max(0, 1 - t) ** 0.8, t, sun ? 2 : night ? 1 : 0], i * 3);
     }
     geo.deleteAttribute("uv");
     geo.setAttribute("color", new BufferAttribute(colors, 3));
@@ -654,23 +757,25 @@ export class PropBuilder {
     return this;
   }
 
-  /** Soft additive glow sprite. Cheap; use freely on lamps and neon. */
+  /** Soft additive glow sprite. Cheap; use freely on lamps and neon. `night` and `sun` as for a beam. */
   halo(opts) {
     const at = opts._abs ?? new Vector3(...(opts.at ?? [0, 1, 0])).applyMatrix4(this._top);
     if (opts.size === 0) return this;
-    this.halos.push({ at: at.clone(), color: opts.color ?? PAL.goldLight, size: opts.size ?? 1, alpha: opts.alpha ?? 0.4, flicker: opts.flicker ?? 0 });
+    this.halos.push({ at: at.clone(), color: opts.color ?? PAL.goldLight, size: opts.size ?? 1, alpha: opts.alpha ?? 0.4, flicker: opts.flicker ?? 0, source: opts.sun ? 2 : opts.night ? 1 : 0 });
     return this;
   }
 
   /**
    * A part that moves. `build(sub)` models it around its own origin; `tick(obj,
    * t, i)` runs every frame with the object, the time and the instance index.
+   * `still` is for lights that sweep, flash or change: the time they hold at
+   * for a guest who asked for reduced motion.
    */
-  move(transform, build, tick) {
+  move(transform, build, tick, still = null) {
     const sub = new PropBuilder(`${this.name}:m${this.moving.length}`);
     sub.grounding = 0;
     build(sub);
-    this.moving.push({ matrix: this._top.clone().multiply(matrixFrom(transform)), prop: sub.finish(), tick });
+    this.moving.push({ matrix: this._top.clone().multiply(matrixFrom(transform)), prop: sub.finish(), tick, still });
     return this;
   }
 
@@ -685,6 +790,7 @@ export class PropBuilder {
         receive: mat !== "beam",
       });
     }
+    if (this._skies.length) buckets.push({ geometry: this._skies.length === 1 ? this._skies[0] : mergeGeometries(this._skies, false), material: skyMaterial(), cast: false, receive: false });
     for (const pic of this._pictures) {
       const geometry = new PlaneGeometry(pic.w, pic.h);
       geometry.applyMatrix4(pic.matrix);
@@ -696,21 +802,48 @@ export class PropBuilder {
   }
 }
 
+/** A pane of the hour's sky, exactly as the dome paints it out of doors. */
+let skyMat = null;
+function skyMaterial() {
+  if (skyMat) return skyMat;
+  skyMat = new ShaderMaterial({
+    uniforms: SKY, fog: false,
+    vertexShader: `attribute vec3 look; varying vec3 vLook;
+      void main() {
+        vec4 p = vec4(position, 1.0); vLook = look;
+        #ifdef USE_INSTANCING
+          p = instanceMatrix * p; vLook = mat3(instanceMatrix) * vLook;
+        #endif
+        vLook = mat3(modelMatrix) * vLook; gl_Position = projectionMatrix * modelViewMatrix * p;
+      }`,
+    fragmentShader: `${SKY_GLSL}
+      varying vec3 vLook;
+      void main() {
+        gl_FragColor = vec4(skyAt(normalize(vLook)), 1.0);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }`,
+  });
+  skyMat.name = "kit-sky";
+  return skyMat;
+}
+
 function pictureMaterial(pic) {
   // The size is part of the name, so one key can serve boards of several shapes.
   const size = pic.res.join("x");
-  const id = `pic:${pic.key}:${size}:${pic.lit}:${pic.night}:${pic.day}:${pic.boost}:${pic.double}`;
+  const id = `pic:${pic.key}:${size}:${pic.lit}:${pic.hours}:${pic.tint}:${pic.add}:${pic.boost}:${pic.double}`;
   const hit = materialCache.get(id);
   if (hit) return hit;
   // A prop may have put a sheet of its own under the plain key first.
   const map = textureCache.get(`pic:${pic.key}`) ?? canvasTexture(`pic:${pic.key}:${size}`, pic.res[0], pic.res[1], pic.draw);
   const side = pic.double ? DoubleSide : undefined;
   let mat;
-  if (pic.lit && !pic.day) {
+  if (pic.lit && pic.hours !== "day") {
     mat = litMaterial({ map, roughness: 0.6, transparent: pic.transparent, ...pic.finish, ...(side ? { side } : {}) });
   } else {
-    mat = withCutaway(new MeshBasicMaterial({ map, transparent: pic.transparent, ...(side ? { side } : {}) }), { hours: pic.day ? "day" : pic.night ? "night" : "" });
-    mat.color.setScalar(pic.boost);
+    mat = withCutaway(new MeshBasicMaterial({ map, transparent: pic.transparent, ...(side ? { side } : {}) }), { hours: pic.hours });
+    mat.color.set(pic.tint ?? 0xffffff).multiplyScalar(pic.boost);
+    if (pic.add) mat.blending = AdditiveBlending;
   }
   if (pic.transparent) mat.depthWrite = false;
   materialCache.set(id, mat);
@@ -825,7 +958,7 @@ export function instanceProp(prop, places) {
         pivot.add(cloud);
       } else for (const h of inner.halos) halos.push({ ...h, at: h.at.applyMatrix4(holder.matrixWorld) });
       tickers.push(...inner.tickers);
-      if (part.tick) tickers.push((t, dt) => part.tick(pivot, t, i, dt));
+      if (part.tick) tickers.push((t, dt) => part.tick(pivot, part.still != null && SHARED.uCalm.value ? part.still : t, i, dt));
     }
   });
   return { group, lights, halos, tickers };
@@ -840,25 +973,23 @@ export function haloCloud(halos) {
   const geo = new BufferGeometry();
   const position = new Float32Array(n * 3);
   const color = new Float32Array(n * 3);
-  const data = new Float32Array(n * 3);
+  const data = new Float32Array(n * 4);
   halos.forEach((h, i) => {
     h.at.toArray(position, i * 3);
     tmpColor.set(h.color).toArray(color, i * 3);
-    data[i * 3] = h.size;
-    data[i * 3 + 1] = h.alpha;
-    data[i * 3 + 2] = h.flicker ?? 0;
+    data.set([h.size, h.alpha, h.flicker ?? 0, h.source ?? 0], i * 4);
   });
   geo.setAttribute("position", new BufferAttribute(position, 3));
   geo.setAttribute("color", new BufferAttribute(color, 3));
-  geo.setAttribute("data", new BufferAttribute(data, 3));
+  geo.setAttribute("data", new BufferAttribute(data, 4));
   const mat = new ShaderMaterial({
-    uniforms: { uTime: SHARED.uTime, uScale: HALO_SCALE, uGlow: SHARED.uGlow },
-    vertexShader: `attribute vec3 color; attribute vec3 data; varying vec3 vC; varying float vA;
-      uniform float uTime; uniform float uScale; uniform float uGlow;
+    uniforms: { uTime: SHARED.uTime, uCalm: SHARED.uCalm, uScale: HALO_SCALE, uGlow: SHARED.uGlow, uWindows: SHARED.uWindows, uShaft: SHARED.uShaft },
+    vertexShader: `attribute vec3 color; attribute vec4 data; varying vec3 vC; varying float vA;
+      uniform float uTime, uCalm, uScale, uGlow, uWindows; uniform vec4 uShaft;
       void main() {
-        vC = color;
-        float f = data.z > 0.0 ? 1.0 - data.z * step(0.82, fract(sin(floor(uTime * 9.0) + position.x * 7.0 + position.z) * 43758.5)) : 1.0;
-        vA = data.y * f * uGlow;
+        vC = data.w > 1.5 ? uShaft.rgb : color;
+        float f = data.z * (1.0 - uCalm) > 0.0 ? 1.0 - data.z * step(0.82, fract(sin(floor(uTime * 9.0) + position.x * 7.0 + position.z) * 43758.5)) : 1.0;
+        vA = data.y * f * (data.w > 1.5 ? uShaft.a : data.w > 0.5 ? uWindows : uGlow);
         vec4 mv = modelViewMatrix * vec4(position, 1.0);
         gl_Position = projectionMatrix * mv;
         // A glow on a moving part grows and shrinks with the part.

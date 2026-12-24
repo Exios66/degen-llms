@@ -5,7 +5,6 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 
 from mandalay_bay.casino_amenities import has_mood, perk_total
-from mandalay_bay.chips import TransactionKind
 from mandalay_bay.intoxication import get_intoxication_level
 from mandalay_bay.rewards import RewardsState, has_unredeemed_comp, redeem_comp
 from mandalay_bay.session import PlayerSession
@@ -410,6 +409,12 @@ class StayQuote:
     room_night: bool
 
 
+def booking_range(session: PlayerSession) -> tuple[int, int]:
+    """Fewest and most nights a new booking can run for: held nights are all used, so it never starts below them."""
+    held = ensure_hotel(session).nights_remaining
+    return max(1, held), max(7, held)
+
+
 def quote_stay(session: PlayerSession, room_type: str, nights: int) -> StayQuote:
     """What a new booking would cost. Unused nights from the last stay come first."""
     hotel = ensure_hotel(session)
@@ -431,11 +436,14 @@ def book_stay(session: PlayerSession, room_type: str, nights: int) -> ActionResu
     spec = ROOM_TYPES.get(room_type)
     if not spec:
         return ActionResult(False, "Unknown room type.")
-    if type(nights) is not int or not 1 <= nights <= 7:
+    fewest, most = booking_range(session)
+    if type(nights) is not int or not 1 <= nights <= most:
         return ActionResult(False, "Book between one and seven nights.")
     hotel = ensure_hotel(session)
     if has_booking(hotel):
         return ActionResult(False, "You already have a room. Check out first.")
+    if nights < fewest:
+        return ActionResult(False, f"You have {nights_text(fewest)} held from last time. Book at least that many.")
     overdue = ensure_world_cycle(session).overdue_balance
     if overdue > 0:
         return ActionResult(False, f"Settle the {fmt_chips(overdue)} you owe from last time first.")
@@ -451,7 +459,7 @@ def book_stay(session: PlayerSession, room_type: str, nights: int) -> ActionResu
     _open_stay(hotel)
     if quote.total > 0:
         record_charge(hotel, f"Booking, {nights_text(nights)}", quote.total, "room")
-    hotel.nights_remaining = max(nights, hotel.nights_remaining)
+    hotel.nights_remaining = nights
     hotel.reservation_code = _generate_reservation_code()
     _apply_room(session, room_type, spec)
     return ActionResult(
@@ -593,7 +601,7 @@ def ring_wake_up_call(session: PlayerSession, days_away: int = 1) -> dict | None
             text += f" The second knock cost {fmt_chips(fee)}."
         return {"alarm": alarm, "answered": False, "chips": -fee, "text": text}
     hotel.stay["wake"] += 1
-    session.wallet.credit(WAKE_BONUS, "hotel", "Early riser breakfast credit", kind=TransactionKind.COMP)
+    session.wallet.credit(WAKE_BONUS, "hotel", "Early riser breakfast credit")
     text = f"You answered the wake-up call and got {fmt_chips(WAKE_BONUS)} toward breakfast."
     return {"alarm": alarm, "answered": True, "chips": WAKE_BONUS, "text": text}
 
@@ -634,7 +642,7 @@ def close_stay(session: PlayerSession, *, day: int | None = None, express: bool 
     hotel.late_checkout_pending = False
     _clear_key(hotel)
     if bonus > 0:
-        session.wallet.credit(bonus, "hotel", f"Stay bonus, {stars} stars", kind=TransactionKind.COMP)
+        session.wallet.credit(bonus, "hotel", f"Stay bonus, {stars} stars")
     return hotel.last_stay
 
 

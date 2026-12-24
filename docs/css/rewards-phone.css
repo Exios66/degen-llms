@@ -63,7 +63,7 @@
 .rewards-toasts:empty { display: none; }
 /* The game's own notices use the same corner. */
 body:has(.hud:not([hidden])):has(.toast) .rewards-phone-root:not(.is-open) .rewards-toasts { margin-top: 112px; }
-.rewards-phone-root.is-open .rewards-toasts { z-index: 2; bottom: auto; top: calc(56px - min(660px, var(--app-vh, 100dvh) - 32px)); right: 12px; width: 320px; }
+.rewards-phone-root.is-open .rewards-toasts { z-index: 2; bottom: auto; top: var(--below-bar, calc(116px - min(660px, var(--app-vh, 100dvh) - 32px))); right: 12px; width: 320px; }
 .rewards-toast {
   display: flex;
   gap: 12px;
@@ -276,7 +276,7 @@ body.has-touch-pad .rewards-phone-root:not(.is-open) .rewards-toasts { top: 66px
   .rewards-lcd { border-radius: 30px; font-size: 16px; }
   .rewards-status-bar > i { visibility: hidden; }
   .rewards-phone-root .rewards-toasts { position: fixed; top: calc(70px + var(--safe-top, 0px)); right: 12px; bottom: auto; }
-  .rewards-phone-root.is-open .rewards-toasts { width: calc(100vw - 24px); }
+  .rewards-phone-root.is-open .rewards-toasts { top: var(--below-bar, calc(130px + var(--safe-top, 0px))); width: calc(100vw - 24px); }
   body.has-touch-pad .rewards-phone-root:not(.is-open) .rewards-toasts { top: calc(192px + var(--safe-top, 0px)); }
 }
 
@@ -296,7 +296,7 @@ body.has-touch-pad .rewards-phone-root:not(.is-open) .rewards-toasts { top: 66px
 
 @media (min-width: 1100px) and (min-height: 760px) {
   body:not(.has-touch-pad) .rewards-phone-shell { width: 372px; height: 720px; }
-  body:not(.has-touch-pad) .rewards-phone-root.is-open .rewards-toasts { top: calc(70px - 720px); width: 348px; }
+  body:not(.has-touch-pad) .rewards-phone-root.is-open .rewards-toasts { width: 348px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

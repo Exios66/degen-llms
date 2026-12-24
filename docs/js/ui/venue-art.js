@@ -71,10 +71,11 @@ export const FLOOR_ART = {
 
 let shown = null;
 
-/** Cross-fade the page backdrop and sound bed to the place a view belongs to. */
-export function setPlace(view, data) {
+/** Cross-fade the page backdrop and sound bed to the place a view belongs to. At `night` the gulls and the lifeguard have gone home. */
+export function setPlace(view, data, night = false) {
   const art = view === "floor" ? FLOOR_ART[data?.floor] ?? "casino" : placeOf(view)?.[1] ?? "casino";
-  setScene(...(soundFor(view, data) ?? ["casino"]));
+  const [band, place] = soundFor(view, data) ?? ["casino"];
+  setScene(band, { ...place, night });
   const root = document.getElementById("backdrop");
   if (!root || shown === art) return;
   shown = art;

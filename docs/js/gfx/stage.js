@@ -17,13 +17,14 @@ export { webglAvailable } from "./webgl.js";
 /**
  * `ao` samples of ambient occlusion, `mirror` size of the floor reflection as a
  * share of the picture, `lens` blur radius as a share of its height, `air`
- * share of the drifting dust and petals, `every` how many frames a shadow lasts.
+ * share of the drifting dust and petals, `every` how many frames a shadow lasts,
+ * `surf` how finely the wave pool is cut.
  */
 const TIERS = {
-  low: { ratio: 0.75, shadows: 0, bloom: false, lights: 3, samples: 0, crowd: 0.35, ao: 0, mirror: 0, lens: 0, air: 0.3 },
-  medium: { ratio: 1, shadows: 1024, every: 2, bloom: true, lights: 5, samples: 0, crowd: 0.7, ao: 7, mirror: 0, lens: 0, air: 0.6 },
-  high: { ratio: 1.5, shadows: 2048, bloom: true, lights: 8, samples: 4, crowd: 1, ao: 10, mirror: 0.5, lens: 0.006, air: 1 },
-  ultra: { ratio: 2, shadows: 4096, bloom: true, lights: 10, samples: 4, crowd: 1, ao: 16, mirror: 0.75, lens: 0.006, air: 1 },
+  low: { ratio: 0.75, shadows: 0, bloom: false, lights: 3, samples: 0, crowd: 0.35, ao: 0, mirror: 0, lens: 0, air: 0.3, surf: "low" },
+  medium: { ratio: 1, shadows: 1024, every: 2, bloom: true, lights: 5, samples: 0, crowd: 0.7, ao: 7, mirror: 0, lens: 0, air: 0.6, surf: "medium" },
+  high: { ratio: 1.5, shadows: 2048, bloom: true, lights: 8, samples: 4, crowd: 1, ao: 10, mirror: 0.5, lens: 0.006, air: 1, surf: "high" },
+  ultra: { ratio: 2, shadows: 4096, bloom: true, lights: 10, samples: 4, crowd: 1, ao: 16, mirror: 0.75, lens: 0.006, air: 1, surf: "ultra" },
 };
 
 /** Rows of pixels in the pixel look. */
@@ -278,6 +279,7 @@ export class Stage {
     const dt = MathUtils.clamp(raw, 0, 100) / 1000;
     this._elapsed += dt;
     SHARED.uTime.value = this._elapsed;
+    SHARED.uCalm.value = prefersReducedMotion() ? 1 : 0;
     for (const fn of this._frameCallbacks) fn(dt, this._elapsed);
     this._tickFade(dt);
     this.render();

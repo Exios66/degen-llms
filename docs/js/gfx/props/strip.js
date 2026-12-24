@@ -340,6 +340,11 @@ defineProp("stripGround", (p, { pave = 0x9c8a7c, road = true }) => {
   p.grounding = 0; p.shadow = false;
   // Four slabs around the plan, so pools inside it keep their depth.
   for (const [x, z, w, d] of [[0, -46, 150, 62], [0, 46, 150, 62], [-45, 0, 60, 30], [45, 0, 60, 30]]) p.box(w, 0.02, d, { at: [x, -0.06, z], color: pave, mat: "matte", bevel: 0 });
+  // The camera can turn to either side: the town thins out there too, and hills stand on the edge of the slabs.
+  p.mirror((s) => p.group({ rot: [0, -s * HALF, 0] }, () => {
+    for (let i = 0; i < 13; i += 1) { const n = (k) => hash2(i * 3 + (s > 0 ? 1 : 0), k, 61); farTower(p, n, (i / 12 - 0.5) * 104 + (n(12) - 0.5) * 4, -47 - n(13) * 16, 2.6 + n(14) ** 1.5 * 5); }
+    mountains(p, 300, 22, -66, 9, s > 0 ? 5 : 11, 0xa07a5e); mountains(p, 330, 26, -84, 17, s > 0 ? 7 : 13, 0x8a6a62);
+  }));
   if (!road) return;
   p.mirror((s) => {
     p.box(58, 0.02, 6, { at: [s * 42, 0.02, 0], color: ASPHALT, mat: "satin", bevel: 0 });
@@ -555,7 +560,7 @@ defineProp("stripWet", (p, { w = 26, d = 6, seed = 1, tones = ["255,70,170", "80
 defineProp("stripSearch", (p, { c = 0xbfd4ff, h = 44, lean = 0.35, phase = 0, a = 0.16 }) => {
   p.block(1.6, 0.5, 1, { at: [0, 0.2, 0], color: 0x3a3a44, mat: "satin" });
   p.move({ at: [0, 0.9, 0] }, (m) => { m.cyl(0.5, 0.42, 0.6, { at: [0, 0.2, 0], color: 0x2a2830, mat: "metal" }); m.disc(0.44, { at: [0, 0.51, 0], color: c, mat: "glow", boost: 2.6 }); m.halo({ at: [0, 0.7, 0], color: c, size: 5, alpha: 0.6 }); m.beam({ at: [0, 0.5, 0], rot: [Math.PI, 0, 0], r0: 0.42, r1: 2.6, h, color: c, alpha: a, night: true, seg: 16 }); },
-    (o, t) => { o.rotation.z = Math.sin(t * 0.23 + phase) * lean; o.rotation.x = -0.28 + Math.sin(t * 0.17 + phase * 2) * 0.16; });
+    (o, t) => { o.rotation.z = Math.sin(t * 0.23 + phase) * lean; o.rotation.x = -0.28 + Math.sin(t * 0.17 + phase * 2) * 0.16; }, 0);
 });
 
 /** Manhole breathing steam: warm air under a cold street. */
@@ -609,7 +614,7 @@ function adText(ctx, w, h, title, line) {
 function ledPanel(p, { w, h, at, art, boost = 0.95, hold = 5 }) {
   p.group({ at }, () => {
     p.box(w + 0.3, h + 0.3, 0.3, { at: [0, 0, -0.17], color: 0x120e18, mat: "gloss", bevel: 0.06 }); for (const s of [1, -1]) { p.box(w + 0.2, 0.05, 0.05, { at: [0, s * (h / 2 + 0.07), 0.01], color: 0xffd98a, mat: "glow", boost: 1.6, bevel: 0 }); p.box(0.05, h + 0.2, 0.05, { at: [s * (w / 2 + 0.07), 0, 0.01], color: 0xffd98a, mat: "glow", boost: 1.6, bevel: 0 }); }
-    art.forEach((name, i) => p.move({ at: [0, 0, 0.02] }, (m) => m.picture(w, h, { key: `ad-${name}-${Math.round((w / h) * 10)}`, res: w > h ? 640 : 400, boost, draw: AD_ART[name] }), (o, t) => { o.visible = Math.floor(t / hold) % art.length === i; }));
+    art.forEach((name, i) => p.move({ at: [0, 0, 0.02] }, (m) => m.picture(w, h, { key: `ad-${name}-${Math.round((w / h) * 10)}`, res: w > h ? 640 : 400, boost, draw: AD_ART[name] }), (o, t) => { o.visible = Math.floor(t / hold) % art.length === i; }, 0));
     p.halo({ at: [0, 0, 1], color: 0xc080ff, size: Math.max(w, h) * 1.5, alpha: 0.13 });
   });
 }
@@ -620,7 +625,7 @@ defineProp("stripPylon", (p, { w = 3, h = 4.4, base = 2.2, text = "MANDALAY BAY"
   ledPanel(p, { w, h, at: [0, base + h / 2, 0], art });
   p.box(w + 0.7, 1, 0.5, { at: [0, base + h + 0.75, -0.15], color: 0x5a1226, mat: "gloss", bevel: 0.1 }); p.box(w + 0.9, 0.12, 0.62, { at: [0, base + h + 1.3, -0.15], color: c, mat: "metal", bevel: 0.04 }); p.box(w + 0.9, 0.12, 0.62, { at: [0, base + h + 0.22, -0.15], color: c, mat: "metal", bevel: 0.04 });
   p.picture(w + 0.5, 0.7, { key: `pylon-crown-${text}`, at: [0, base + h + 0.77, 0.12], res: 512, transparent: true, boost: 1.7, draw: lettering(text.split("|"), { bg: null, fg: "#ffe3a0" }) });
-  for (const k of [0, 1]) p.move({}, (m) => { for (let i = 0; i < 22; i += 1) if (i % 2 === k) m.mirror((s) => m.sphere(0.055, { at: [s * (w / 2 + 0.24), base + 0.1 + (i / 21) * h, 0.02], color: 0xffe9a0, mat: "glow", boost: 2, seg: 5 })); }, (o, t) => { o.visible = Math.floor(t * 3) % 2 === k; });
+  for (const k of [0, 1]) p.move({}, (m) => { for (let i = 0; i < 22; i += 1) if (i % 2 === k) m.mirror((s) => m.sphere(0.055, { at: [s * (w / 2 + 0.24), base + 0.1 + (i / 21) * h, 0.02], color: 0xffe9a0, mat: "glow", boost: 2, seg: 5 })); }, (o, t) => { o.visible = Math.floor(t * 3) % 2 === k; }, 0);
 });
 
 /** Hoarding on two legs with a wide changing screen. */
@@ -682,11 +687,11 @@ defineProp("stripRelic", (p, { kind = "martini" }) => {
       plate([[-1, 1.1], [0.35, 1.1], [0.35, 0], [0.8, 0], [0.05, -1], [-0.7, 0], [-0.25, 0], [-0.25, 0.55], [-1, 0.55]], 0xc87a1a);
       p.picture(1.2, 0.42, { key: "relic-motel", at: [-0.34, 0.82, 0.13], res: 192, boost: 1.4, transparent: true, draw: lettering(["MOTEL"], { bg: null, fg: "#fff2c8", font: FONT_UI }) });
       const path = [[-0.05, 0.42], [-0.05, 0.16], [-0.05, -0.1], [-0.05, -0.36], [0.05, -0.62], [-0.45, -0.1], [-0.28, -0.34], [0.55, -0.1], [0.35, -0.36]];
-      for (const k of [0, 1, 2]) p.move({}, (m) => bulbs(m, path.filter((_, i) => i % 3 === k).map(([x, y]) => [x, y, 0.16]), 0.06, 0xffd25a, 1.6), (o, t) => { o.visible = Math.floor(t * 5) % 3 !== k; }); p.halo({ at: [0, 0, 0.5], color: 0xffa83a, size: 3.6, alpha: 0.32 });
+      for (const k of [0, 1, 2]) p.move({}, (m) => bulbs(m, path.filter((_, i) => i % 3 === k).map(([x, y]) => [x, y, 0.16]), 0.06, 0xffd25a, 1.6), (o, t) => { o.visible = Math.floor(t * 5) % 3 !== k; }, 0); p.halo({ at: [0, 0, 0.5], color: 0xffa83a, size: 3.6, alpha: 0.32 });
     } else {
       plate([[-1.15, 0.2], [-0.75, 0.05], [-0.45, -0.45], [-0.25, -0.6], [-0.4, -0.95], [0.4, -0.95], [0.25, -0.6], [0.6, -0.35], [0.85, 0.1], [0.55, 0.35], [0.1, 0.4], [0, 0.65], [-0.1, 0.4], [-0.6, 0.35]], 0x8a5a14);
       tube([[-1, 0.18, 0.13], [-0.66, 0.06, 0.13], [-0.36, -0.44, 0.13], [0.2, -0.52, 0.13], [0.5, -0.3, 0.13], [0.72, 0.1, 0.13], [0.4, 0.27, 0.13], [-0.4, 0.27, 0.13]], 0xffd24a, 0.035, { closed: true, steps: 80 }); p.torus(0.26, 0.035, { at: [0.92, -0.06, 0.1], color: 0xffd24a, mat: "glow", boost: 1.9 });
-      p.move({}, (m) => m.tube([[-1.05, 0.3, 0.13], [-1.2, 0.6, 0.13], [-0.8, 0.85, 0.13], [-1, 1.15, 0.13], [-0.55, 1.35, 0.13]], 0.04, { color: 0x8a6aff, mat: "glow", boost: 2, seg: 6 }), (o, t) => { o.scale.y = 1 + Math.sin(t * 2.2) * 0.06; o.visible = t % 6 < 5.7; }); p.halo({ at: [0, 0.2, 0.5], color: 0xffc04a, size: 3.6, alpha: 0.32, flicker: 0.1 });
+      p.move({}, (m) => m.tube([[-1.05, 0.3, 0.13], [-1.2, 0.6, 0.13], [-0.8, 0.85, 0.13], [-1, 1.15, 0.13], [-0.55, 1.35, 0.13]], 0.04, { color: 0x8a6aff, mat: "glow", boost: 2, seg: 6 }), (o, t) => { o.scale.y = 1 + Math.sin(t * 2.2) * 0.06; o.visible = t % 6 < 5.7; }, 0); p.halo({ at: [0, 0.2, 0.5], color: 0xffc04a, size: 3.6, alpha: 0.32, flicker: 0.1 });
     }
   });
 });
@@ -758,13 +763,15 @@ defineProp("stripCamel", (p, { ticket = true }) => {
   }, (o, t) => { o.rotation.y = Math.sin(t * 0.34) * 0.45; o.rotation.x = Math.sin(t * 0.5) * 0.05; });
 }, { solid: [1.2, 2.4] });
 
-/** Fireworks over the rooftops: shells open, hang and fade in turn. Place it far behind the room. */
+/** Nobody lights a firework until the towers have most of their windows on. */
+const DARK = 0.6;
+/** Fireworks over the rooftops after dark: shells open, hang and fade in turn. Place it far behind the room. */
 defineProp("stripFireworks", (p, { n = 4, spread = 22, h = 17 }) => {
   p.grounding = 0; p.shadow = false; const tones = [0xffd06a, 0xff5a9a, 0x6ad8ff, 0xa88aff, 0x7aff9a];
   for (let i = 0; i < n; i += 1) for (const [stage, size, alpha] of [[0, 1.6, 1], [1, 1, 0.55]]) p.move({ at: [((i + 0.5) / n - 0.5) * spread, h + ((i * 7) % 5) * 0.9, 0] }, (m) => {
     for (let k = 0; k < 46; k += 1) { const y = 1 - (2 * (k + 0.5)) / 46; const r = Math.sqrt(1 - y * y); const a = k * 2.4; const far = 0.82 + m.rand() * 0.3; m.halo({ at: [Math.cos(a) * r * far, y * far, Math.sin(a) * r * far], color: k % 4 ? tones[i % 5] : 0xffffff, size, alpha, flicker: 0.5 }); }
     if (!stage) m.halo({ at: [0, 0, 0], color: tones[i % 5], size: 14, alpha: 0.22 });
-  }, (o, t) => { const k = ((t * 0.31 + i * 0.37) % 1.4) * 2.2; const on = stage ? k >= 0.75 && k < 1.5 : k < 0.75; o.visible = on; if (on) { const open = 1 - (1 - Math.min(1, k / 1.5)) ** 3; o.scale.setScalar(0.3 + open * 4.4); o.position.y = -k * k * 0.9; } });
+  }, (o, t) => { const k = ((t * 0.31 + i * 0.37) % 1.4) * 2.2; const on = SHARED.uWindows.value > DARK && (stage ? k >= 0.75 && k < 1.5 : k < 0.75); o.visible = on; if (on) { const open = 1 - (1 - Math.min(1, k / 1.5)) ** 3; o.scale.setScalar(0.3 + open * 4.4); o.position.y = -k * k * 0.9; } }, 2);
 });
 
 // ─── Skyline ───────────────────────────────────────────────────────────────
@@ -1070,7 +1077,7 @@ defineProp("welcomeSign", (p) => {
     p.extrude(star.map(([x, y]) => [x * 0.62, y * 0.62]), 0.18, { color: 0xe02a30, mat: "glow", boost: 1.2 });
   });
   const ring = diamond(A + 0.115, B + 0.115, 52).map(([x, y]) => [x, Y + y, 0.2]);
-  for (const k of [0, 1]) p.move({}, (m) => bulbs(m, ring.filter((_, i) => i % 2 === k), 0.055, 0xffe9a0, 2.1), (o, t) => { o.visible = Math.floor(t * 2.6) % 2 === k || t % 9 < 5; });
+  for (const k of [0, 1]) p.move({}, (m) => bulbs(m, ring.filter((_, i) => i % 2 === k), 0.055, 0xffe9a0, 2.1), (o, t) => { o.visible = Math.floor(t * 2.6) % 2 === k || t % 9 < 5; }, 0);
   p.halo({ at: [0, Y, 0.8], color: 0xffa050, size: 6, alpha: 0.1 });
   p.light({ at: [0, 3.4, 2.4], color: 0xffdca0, intensity: 5, distance: 6.5, halo: 0 });
 }, { solid: [3.2, 0.8] });
@@ -1159,7 +1166,7 @@ defineProp("luxorPyramid", (p, { b = 8, h = 8.6 }) => {
   } });
   p.halo({ at: [0, h, 0.4], color: 0xcfdcff, size: 7, alpha: 0.5 });
   // Light runs up the ridges; moths circle in the beam.
-  for (let i = 0; i < 4; i += 1) { const a = Math.PI / 4 + i * HALF; p.move({}, (m) => { for (let k = 0; k < 4; k += 1) m.halo({ at: [-Math.sin(a) * k * 0.3, k * -0.28 * (h / b), -Math.cos(a) * k * 0.3], color: 0xdfe8ff, size: 1.5 - k * 0.28, alpha: 0.9 - k * 0.2 }); }, (o, t) => { const k = (t * 0.22) % 1; const r = b * Math.SQRT2 * (1 - k); o.position.set(Math.sin(a) * r, k * h, Math.cos(a) * r); }); }
+  for (let i = 0; i < 4; i += 1) { const a = Math.PI / 4 + i * HALF; p.move({}, (m) => { for (let k = 0; k < 4; k += 1) m.halo({ at: [-Math.sin(a) * k * 0.3, k * -0.28 * (h / b), -Math.cos(a) * k * 0.3], color: 0xdfe8ff, size: 1.5 - k * 0.28, alpha: 0.9 - k * 0.2 }); }, (o, t) => { const k = (t * 0.22) % 1; const r = b * Math.SQRT2 * (1 - k); o.position.set(Math.sin(a) * r, k * h, Math.cos(a) * r); }, 2); }
   p.move({ at: [0, h + 2.4, 0] }, (m) => { for (let i = 0; i < 16; i += 1) m.halo({ at: [(m.rand() - 0.5) * 1.3, (m.rand() - 0.5) * 4.6, (m.rand() - 0.5) * 1.3], color: 0xffffff, size: 0.3, alpha: 0.7, flicker: 0.6 }); }, (o, t) => { o.rotation.y = t * 0.7; o.position.y = h + 2.4 + Math.sin(t * 0.6) * 0.3; });
   p.block(b * 2 + 1, 0.4, b * 2 + 1, { at: [0, -0.1, 0], color: 0x9a7a4c, mat: "satin", bevel: 0.08 });
 });
@@ -1563,7 +1570,7 @@ defineProp("pillory", (p) => {
 
 // ─── Luxor atrium ──────────────────────────────────────────────────────────
 
-/** Daylight from the pyramid's tip: a slanted shaft with dust turning in it, landing on a sun let into the floor. */
+/** Light from the pyramid's tip, the sun's or the moon's: a slanted shaft with dust turning in it, landing on a sun let into the floor. */
 defineProp("stripSunShaft", (p, { d = 5, h = 13 }) => {
   p.grounding = 0; p.shadow = false;
   p.picture(d, d, { key: "sun-floor", at: [0, 0.025, 0], rot: [-HALF, 0, 0], res: 768, lit: true, transparent: true, finish: { roughness: 0.25, metalness: 0.2 }, draw: (ctx, w) => {
@@ -1573,10 +1580,10 @@ defineProp("stripSunShaft", (p, { d = 5, h = 13 }) => {
   } });
   // It leans away from the camera, and draws in to a thread once the player is north of it and the camera is about to pass through.
   const lean = [0.3, -0.52]; const draw = (o) => { const k = Math.min(1, Math.max(0, (SHARED.uFocus.value.z - o.parent.matrixWorld.elements[14] + 8.5) / 3.5)); return k * k * (3 - 2 * k); };
-  p.move({ rot: [Math.atan(lean[1]), 0, -Math.atan(lean[0] / Math.hypot(1, lean[1]))] }, (m) => { for (const [r0, r1, alpha] of [[0.5, d * 0.46, 0.2], [0.24, d * 0.26, 0.24]]) m.beam({ at: [0, h * 1.2, 0], r0, r1, h: h * 1.2 + 0.6, color: 0xffd48a, alpha, seg: 26 }); }, (o) => { const k = draw(o); o.scale.set(0.04 + 0.96 * k, 1, 0.04 + 0.96 * k); });
-  p.halo({ at: [0, 0.5, 0], color: 0xffd48a, size: 6.5, alpha: 0.34 });
-  for (const k of [0, 1]) p.move({}, (m) => { for (let i = 0; i < 24; i += 1) { const y = m.rand() * 5; const r = Math.sqrt(m.rand()) * 1.7; const a = m.rand() * 7; m.halo({ at: [Math.cos(a) * r + y * lean[0], y, Math.sin(a) * r + y * lean[1]], color: 0xffe9b8, size: 0.13 + m.rand() * 0.12, alpha: 0.8, flicker: 0.5 }); } }, (o, t) => { o.scale.setScalar(0.05 + 0.95 * draw(o)); o.position.y = Math.sin(t * 0.21 + k * 2) * 0.5 + 0.4; o.rotation.y = Math.sin(t * 0.1 + k) * 0.3; });
-  p.light({ at: [0.4, 3.4, -0.4], color: 0xffd08a, intensity: 16, distance: 11, halo: 0 });
+  p.move({ rot: [Math.atan(lean[1]), 0, -Math.atan(lean[0] / Math.hypot(1, lean[1]))] }, (m) => { for (const [r0, r1, alpha] of [[0.5, d * 0.46, 0.2], [0.24, d * 0.26, 0.24]]) m.beam({ at: [0, h * 1.2, 0], r0, r1, h: h * 1.2 + 0.6, alpha, sun: true, seg: 26 }); }, (o) => { const k = draw(o); o.scale.set(0.04 + 0.96 * k, 1, 0.04 + 0.96 * k); });
+  p.halo({ at: [0, 0.5, 0], size: 6.5, alpha: 0.34, sun: true });
+  for (const k of [0, 1]) p.move({}, (m) => { for (let i = 0; i < 24; i += 1) { const y = m.rand() * 5; const r = Math.sqrt(m.rand()) * 1.7; const a = m.rand() * 7; m.halo({ at: [Math.cos(a) * r + y * lean[0], y, Math.sin(a) * r + y * lean[1]], color: 0xffe9b8, size: 0.13 + m.rand() * 0.12, alpha: 0.8, flicker: 0.5, sun: true }); } }, (o, t) => { o.scale.setScalar(0.05 + 0.95 * draw(o)); o.position.y = Math.sin(t * 0.21 + k * 2) * 0.5 + 0.4; o.rotation.y = Math.sin(t * 0.1 + k) * 0.3; });
+  p.light({ at: [0.4, 3.4, -0.4], color: 0xffd08a, intensity: 16, distance: 11, halo: 0, from: "sun" });
 });
 
 /** Winged sun disc, `w` across, to hang over a doorway. */
@@ -2060,7 +2067,7 @@ defineProp("stripHexes", (p, { n = 5, rows = 2, r = 0.95, tones = [0xeaf6ff, 0x6
 /** Strip light along a wall foot or bay edge, `w` long, with a pulse that runs down it. */
 defineProp("stripLed", (p, { w = 6, c = 0xff3aa0, lift = 0.06, chase = true }) => {
   p.grounding = 0; p.shadow = false; p.box(w, 0.05, 0.05, { at: [0, lift, 0], color: c, mat: "glow", boost: 1.7, bevel: 0 }); for (let i = 0; i < w / 1.6; i += 1) p.halo({ at: [-w / 2 + 0.8 + i * 1.6, lift, 0.1], color: c, size: 1.9, alpha: 0.2 });
-  if (chase) p.move({ at: [0, lift, 0] }, (m) => { m.box(0.7, 0.07, 0.07, { color: 0xffffff, mat: "glow", boost: 2.2, bevel: 0 }); m.halo({ at: [0, 0, 0.1], color: c, size: 1.6, alpha: 0.6 }); }, (o, t, i) => { o.position.x = (((t * 0.22 + i * 0.17) % 1) - 0.5) * (w - 0.7); });
+  if (chase) p.move({ at: [0, lift, 0] }, (m) => { m.box(0.7, 0.07, 0.07, { color: 0xffffff, mat: "glow", boost: 2.2, bevel: 0 }); m.halo({ at: [0, 0, 0.1], color: c, size: 1.6, alpha: 0.6 }); }, (o, t, i) => { o.position.x = (((t * 0.22 + i * 0.17) % 1) - 0.5) * (w - 0.7); }, 0);
 });
 
 /** Rubber laid down by somebody in a hurry: "ess", "donut" or a pair of straight "launch" marks. */
@@ -2077,10 +2084,10 @@ defineProp("stripSkids", (p, { kind = "ess", w = 7, d = 4 }) => {
 defineProp("stripTurntable", (p, { c = 0xf0b42a }) => {
   const R = 2.3; p.lathe([[0.001, 0], [R, 0], [R, 0.1], [R - 0.06, 0.2], [0.001, 0.2]], { color: 0x14121c, mat: "lacquer", seg: 64 }); for (const [r, y, tone] of [[R + 0.02, 0.06, 0xffc24a], [R - 0.14, 0.205, 0xff3aa0]]) p.torus(r, 0.028, { at: [0, y, 0], rot: [HALF, 0, 0], color: tone, mat: "glow", boost: 1.9, seg: 72, tubeSeg: 5 });
   p.radial(24, R - 0.38, (i) => p.sphere(0.04, { at: [0, 0.21, 0], color: i % 2 ? 0xffe9b0 : 0x6ad8ff, mat: "glow", boost: 1.8, seg: 6 }));
-  p.move({ at: [0, 0.2, 0] }, (m) => { m.cyl(R - 0.55, R - 0.55, 0.03, { at: [0, 0.015, 0], color: 0x2a2634, mat: "metal", seg: 48 }); m.group({ at: [0, 0.03, 0], scale: [0.9, 0.9, 0.9] }, () => car(m, { kind: "sport", c, mat: "metal", rim: 0x17141c })); }, (o, t) => { o.rotation.y = t * 0.28 + 0.6; });
+  p.move({ at: [0, 0.2, 0] }, (m) => { m.cyl(R - 0.55, R - 0.55, 0.03, { at: [0, 0.015, 0], color: 0x2a2634, mat: "metal", seg: 48 }); m.group({ at: [0, 0.03, 0], scale: [0.9, 0.9, 0.9] }, () => car(m, { kind: "sport", c, mat: "gloss", rim: 0x17141c })); }, (o, t) => { o.rotation.y = t * 0.28 + 0.6; });
   for (const [x, z, a] of [[-2.1, -2.1, 0.7], [2.1, -2.1, -0.7]]) p.group({ at: [x * 0.98, 0, z * 0.98], rot: [0, a, 0] }, () => { p.post(0.05, 2.3, { color: 0x2a2634, mat: "metal", seg: 8 }); p.box(0.36, 0.2, 0.26, { at: [0, 2.36, 0.08], rot: [0.5, 0, 0], color: 0x14121c, mat: "gloss", bevel: 0.03 }); p.beam({ at: [0, 2.3, 0.12], rot: [-0.72, 0, 0], r0: 0.12, r1: 1.1, h: 3, color: 0xffe2b0, alpha: 0.3, seg: 14 }); });
   p.group({ at: [0, 0, 2.5] }, () => { p.block(2.4, 0.5, 0.16, { color: 0x14121c, mat: "gloss", bevel: 0.03 }); p.picture(2.3, 0.4, { key: "turntable-win-this-car", at: [0, 0.27, 0.09], res: 512, boost: 1.4, draw: lettering(["WIN THIS CAR", "(or one of its photographs)"], { bg: "#14121c", fg: "#ffd35a", font: FONT_UI }) }); });
-  p.light({ at: [0, 3.4, 1], color: 0xffe0b0, intensity: 13, distance: 7.5, halo: 0 }); p.halo({ at: [0, 0.6, 0], color: 0xffb43a, size: 6.5, alpha: 0.2 });
+  p.light({ at: [-1.6, 3.4, -0.6], color: 0xffe0b0, intensity: 8, distance: 7.5, halo: 0 }); p.halo({ at: [0, 0.6, 0], color: 0xffb43a, size: 6.5, alpha: 0.12 });
 }, { solid: [4.4, 4.8] });
 
 /** Wash tunnel along X, `w` long: neon arches, spinning brushes, foam and wet floor. A car fits through it. */
@@ -2181,7 +2188,7 @@ defineProp("stripDriveCabinet", (p) => {
     ctx.fillStyle = "#e02a4a"; ctx.beginPath(); ctx.roundRect(w * 0.39, h * 0.78, w * 0.22, h * 0.12, 8); ctx.fill(); ctx.fillStyle = "#1a2030"; ctx.fillRect(w * 0.43, h * 0.73, w * 0.14, h * 0.07); ctx.fillStyle = "#ffe27a"; ctx.fillRect(w * 0.4, h * 0.82, w * 0.04, h * 0.03); ctx.fillRect(w * 0.56, h * 0.82, w * 0.04, h * 0.03);
     ctx.fillStyle = "#fff"; ctx.font = `800 ${h * 0.075}px ${FONT_UI}`; ctx.fillText("SCORE 04710", w * 0.04, h * 0.1); ctx.textAlign = "right"; ctx.fillText("TIME 32", w * 0.96, h * 0.1);
   } });
-  p.picture(1, 0.27, { key: "strip-drive-marquee", at: [0, 1.9, 0.28], res: 256, boost: 1.6, draw: (ctx, w, h) => { const g = ctx.createLinearGradient(0, 0, w, 0); g.addColorStop(0, "#e0409a"); g.addColorStop(1, "#ff8a3a"); ctx.fillStyle = g; ctx.fillRect(0, 0, w, h); ctx.fillStyle = "#fffbe0"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.font = `${h * 0.72}px ${FONT_SCRIPT}`; ctx.fillText("Strip Drive", w / 2, h * 0.52); } });
+  p.picture(1, 0.27, { key: "strip-drive-marquee", at: [0, 1.9, 0.28], res: 256, boost: 1.6, draw: (ctx, w, h) => { const g = ctx.createLinearGradient(0, 0, w, 0); g.addColorStop(0, "#7a1050"); g.addColorStop(1, "#a83a10"); ctx.fillStyle = g; ctx.fillRect(0, 0, w, h); ctx.fillStyle = "#fffbe0"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.font = `${h * 0.72}px ${FONT_SCRIPT}`; ctx.fillText("Strip Drive", w / 2, h * 0.52); } });
   p.group({ at: [0, 0.94, 0.42], rot: [-0.55, 0, 0] }, () => { p.torus(0.19, 0.03, { color: 0x17141c, mat: "satin", seg: 22 }); for (const a of [0, 2.1, 4.2]) p.box(0.035, 0.18, 0.02, { at: [Math.sin(a) * 0.09, Math.cos(a) * 0.09, 0], rot: [0, 0, -a], color: 0xc8c4c4, mat: "metal", bevel: 0 }); p.cyl(0.05, 0.05, 0.05, { rot: [HALF, 0, 0], color: 0xe02a4a, mat: "gloss", seg: 12 }); });
   p.group({ at: [0, 0, 1.15] }, () => { p.block(0.72, 0.12, 0.95, { color: body, mat: "gloss", bevel: 0.03 }); p.box(0.56, 0.2, 0.52, { at: [0, 0.4, 0], color: 0xb3263e, mat: "satin", bevel: 0.07 }); p.box(0.56, 0.7, 0.16, { at: [0, 0.76, 0.28], rot: [0.16, 0, 0], color: 0xb3263e, mat: "satin", bevel: 0.07 }); p.block(0.3, 0.24, 0.4, { at: [0, 0.1, 0.02], color: 0x17141c }); });
   p.halo({ at: [0, 1.5, 0.6], color: 0xff7ac0, size: 3, alpha: 0.24, flicker: 0.12 });

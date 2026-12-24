@@ -1,8 +1,8 @@
-/** Your balcony, high over the Strip: something to smoke, and a city to pick out light by light. */
+/** Your balcony, high over the Strip: something to smoke, and a city to pick out piece by piece. */
 
 import { ensureHotel, getRoomType } from "./hotel.js";
 import { recordConsumption } from "./intoxication-effects.js";
-import { canAccessHotelRoom } from "./world-cycle.js";
+import { canAccessHotelRoom, getWorldPhase } from "./world-cycle.js";
 
 export const BALCONY_JOINT_ID = "balcony_suite_joint";
 
@@ -19,14 +19,27 @@ export const BALCONY_VIBE_LINES = [
   "The lights run together into one long gold smear. Perfect.",
 ];
 
-/** What there is to pick out from the rail. `at` is where it stands in the picture, as shares of its size. */
+/** The same, line for line, while the sun is up and the lights are off. */
+export const BALCONY_DAY_LINES = [
+  "The pyramid has switched its beam off for the day. It looks smaller without it.",
+  ...BALCONY_VIBE_LINES.slice(1, 6),
+  "In this light you can see the car parks. Look higher up. Perfect.",
+];
+
+/** True at dawn and midday, when the beam is off and it is not tonight yet. */
+export const isDaytime = (session) => getWorldPhase(session).id < 2;
+
+/**
+ * What there is to pick out from the rail. `at` is where it stands in the picture, as shares of its size;
+ * `day` is what is different about it by day.
+ */
 export const BALCONY_SIGHTS = [
-  { id: "pyramid", name: "The pyramid", at: [0.2, 0.6], text: "Forty thousand moths live in that beam, and every one of them thinks it is the headliner." },
+  { id: "pyramid", name: "The pyramid", at: [0.2, 0.6], text: "Forty thousand moths live in that beam, and every one of them thinks it is the headliner.", day: { text: "The beam is off by day. Forty thousand moths are asleep in there, and every one of them thinks it was the headliner." } },
   { id: "wheel", name: "The big wheel", at: [0.79, 0.52], text: "One turn takes half an hour. Somebody up there is being proposed to. Somebody always is." },
   { id: "tower", name: "The little Paris", at: [0.443, 0.5], text: "Half the size of the real one, and twice as many places to buy a hot dog." },
   { id: "fountains", name: "The fountains", at: [0.52, 0.73], text: "A thousand jets, all in time. The hotel next door has a hose, and tries." },
-  { id: "sphere", name: "The great round thing", at: [0.65, 0.56], text: "Tonight it is an enormous eye. It blinks. You wave, to be polite." },
-  { id: "plane", name: "The last flight out", at: [0.3, 0.19], text: "Two hundred people going home with a story, and one of them with a stuffed shark." },
+  { id: "sphere", name: "The great round thing", at: [0.65, 0.56], text: "Tonight it is an enormous eye. It blinks. You wave, to be polite.", day: { text: "It is an enormous eye, even by day. It blinks. You wave, to be polite." } },
+  { id: "plane", name: "The last flight out", at: [0.3, 0.19], text: "Two hundred people going home with a story, and one of them with a stuffed shark.", day: { name: "A flight home" } },
 ];
 
 export function defaultBalconySmokeState(overrides = {}) {
@@ -103,9 +116,12 @@ export function takeBalconyHit(session, sitting) {
   const ledger = ensureBalconySmoke(session);
   ledger.lifetimeHits += 1;
   const egg = sitting.hits >= 3 ? find(ledger, "high_roller_haze") : null;
-  const vibe = BALCONY_VIBE_LINES[(sitting.hits + sitting.roomNumber) % BALCONY_VIBE_LINES.length];
+  const vibe = (isDaytime(session) ? BALCONY_DAY_LINES : BALCONY_VIBE_LINES)[(sitting.hits + sitting.roomNumber) % BALCONY_VIBE_LINES.length];
   return { ok: true, message: vibe, hits: sitting.hits, done: sitting.hits >= BALCONY_HIT_MAX, egg };
 }
+
+/** A sight as it is now. */
+export const sightNow = (session, sight) => (isDaytime(session) ? { ...sight, ...sight.day } : sight);
 
 /** Look at one of the sights. The first time you have seen all of them is remembered. */
 export function lookAtSight(session, sightId) {
@@ -113,7 +129,7 @@ export function lookAtSight(session, sightId) {
   if (!sight) return { ok: false, message: "Only dark out there." };
   const ledger = ensureBalconySmoke(session);
   if (!ledger.sights.includes(sightId)) ledger.sights.push(sightId);
-  return { ok: true, message: sight.text, sight, seen: ledger.sights.length, egg: ledger.sights.length === BALCONY_SIGHTS.length ? find(ledger, "whole_strip") : null };
+  return { ok: true, message: sightNow(session, sight).text, sight, seen: ledger.sights.length, egg: ledger.sights.length === BALCONY_SIGHTS.length ? find(ledger, "whole_strip") : null };
 }
 
 export function closeBalconySitting(session, sitting) {

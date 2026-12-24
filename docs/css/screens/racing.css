@@ -198,6 +198,7 @@
   .tote-window .game__top h1 { font-size: 1.35rem; }
   .tote-window .game__top .dim { font-size: 0.85rem; }
   .tote-window .game__top :is(.btn, .odds-note) { padding-inline: 0.75rem; font-size: 0.82rem; white-space: nowrap; }
+  .tote-window .game__top :is(.book-links .btn, .odds-note) { padding-inline: 0.6rem; }
   .tote-window .game__top .action-bar { display: contents; }
   .tote-window .game__top > div:first-child { grid-column: 1 / span 2; grid-row: 1; }
   .tote-window .wd-leave { grid-column: 3; grid-row: 1; padding-right: 0.4rem; }

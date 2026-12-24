@@ -28,6 +28,8 @@ const INDOOR = {
   lamps: 1,
   /** Share of window light that is on in the buildings outside. */
   windows: 1,
+  /** How much of the hour comes in from outside, 0..1; 0 is a room without a window. */
+  view: 0,
   /**
    * `look` is the height the camera aims at: higher lets the sky in over a street.
    * `top` and `south` let it travel that many more tiles north or south, for low, wide views.
@@ -110,7 +112,7 @@ export const BASES = {
   night: {
     ...OUTDOOR, sky: { top: 0x080a24, mid: 0x3a1650, low: 0x6a2450, stars: 1 }, ground: 0x140c1c,
     fog: { color: 0x2a1038, near: 36, far: 150 },
-    key: { color: 0x9aa8ff, intensity: 1.0, dir: [-0.5, 1, 0.4], shadow: 0.7 },
+    key: { color: 0x9aa8ff, intensity: 1.0, dir: [0.5, 1, 0.4], shadow: 0.7 },
     ambient: { sky: 0x7a70e0, ground: 0x4a1c3c, intensity: 0.9 },
   },
 };
@@ -135,23 +137,30 @@ export function resolveTheme(theme = {}, wing = "Casino") {
  * `mix`, so every place keeps some of its own colour. The sun comes up low in
  * the east, stands high at midday and leaves the moon in its place. The pools
  * are sunny by nature, so `sunset` rooms are pulled toward a dusk as well.
+ * `up` is how high the sun's disc stands, so that it rises and sets rather than fading in place.
+ * `key.dir` is on the disc's side of the sky, or the moon's, so shadows fall away from it.
+ * `outside` lights the city beyond a window, and `shaft` is what comes in through the glass: colour, amount.
  */
 const HOURS = {
   0: {
-    mix: 0.88, lamps: 0.5, glow: 0.8, shine: 1.1, bloom: 1.3, windows: 0.3, sky: { top: 0x5c8ade, mid: 0xffb49a, low: 0xffdc9c, stars: 0, cloud: 0xffd2c4, clouds: 0.7, sun: 0xffc27a }, ground: 0x6a5a64, fog: 0xe2b0ac,
+    mix: 0.88, lamps: 0.5, glow: 0.8, shine: 1.1, bloom: 1.3, windows: 0.3, sky: { top: 0x5c8ade, mid: 0xffb49a, low: 0xffdc9c, stars: 0, cloud: 0xffd2c4, clouds: 0.7, sun: 0xffc27a, up: 0.12 }, ground: 0x6a5a64, fog: 0xe2b0ac,
     key: { color: 0xffbe80, intensity: 3.6, dir: [0.82, 0.5, 0.5] }, ambient: { sky: 0xb0c4ff, ground: 0xb08468, intensity: 1.25 },
+    outside: [0xf0b8a0, 0.9], shaft: [0xffb878, 0.8],
   },
   1: {
-    mix: 0.96, lamps: 0.12, glow: 0.42, shine: 1.1, bloom: 3, windows: 0, sky: { top: 0x1f6fd6, mid: 0x7cc0f2, low: 0xd4ecfa, stars: 0, cloud: 0xffffff, clouds: 0.8, sun: 0x000000 }, ground: 0x9a8a74, fog: 0xb4d8ee,
+    mix: 0.96, lamps: 0.12, glow: 0.42, shine: 1.1, bloom: 3, windows: 0, sky: { top: 0x1f6fd6, mid: 0x7cc0f2, low: 0xd4ecfa, stars: 0, cloud: 0xffffff, clouds: 0.8, sun: 0x000000, up: 0.32 }, ground: 0x9a8a74, fog: 0xb4d8ee,
     key: { color: 0xfff0d0, intensity: 3.3, dir: [-0.5, 1, 0.5] }, ambient: { sky: 0xc4e0ff, ground: 0xb89a78, intensity: 1.6 },
+    outside: [0xfff4e4, 1], shaft: [0xffdfa4, 0.95],
   },
   2: {
-    mix: 0.85, lamps: 1.1, glow: 1, shine: 0.8, windows: 0.85, sky: { top: 0x26387e, mid: 0xee8674, low: 0xffb070, stars: 0.4, cloud: 0xffa890, clouds: 0.5, sun: 0xff9a5a }, ground: 0x4a3440, fog: 0xbc7078,
+    mix: 0.85, lamps: 1.1, glow: 1, shine: 0.8, windows: 0.85, sky: { top: 0x26387e, mid: 0xee8674, low: 0xffb070, stars: 0.4, cloud: 0xffa890, clouds: 0.5, sun: 0xff9a5a, up: 0.12 }, ground: 0x4a3440, fog: 0xbc7078,
     key: { color: 0xff9258, intensity: 1.9, dir: [-0.85, 0.5, 0.4] }, ambient: { sky: 0x8f96f0, ground: 0x8a5450, intensity: 0.95 },
+    outside: [0x9a5a80, 0.6], shaft: [0xff9a58, 0.8],
   },
   3: {
-    mix: 0.85, lamps: 1.25, glow: 1.05, shine: 0.45, windows: 1, sky: { top: 0x040716, mid: 0x12133a, low: 0x3c1c4c, stars: 1, cloud: 0x3a3266, clouds: 0.3, sun: 0x000000 }, ground: 0x0e0a16, fog: 0x1a1230,
-    key: { color: 0x8ea2ff, intensity: 0.7, dir: [-0.5, 1, 0.4] }, ambient: { sky: 0x4c58c0, ground: 0x241a34, intensity: 0.6 },
+    mix: 0.85, lamps: 1.25, glow: 1.05, shine: 0.45, windows: 1, sky: { top: 0x040716, mid: 0x12133a, low: 0x3c1c4c, stars: 1, cloud: 0x3a3266, clouds: 0.3, sun: 0x000000, up: -0.08 }, ground: 0x0e0a16, fog: 0x1a1230,
+    key: { color: 0x8ea2ff, intensity: 0.7, dir: [0.5, 1, 0.4] }, ambient: { sky: 0x4c58c0, ground: 0x241a34, intensity: 0.6 },
+    outside: [0x4a50a0, 0.3], shaft: [0x9cb0ff, 0.34],
   },
 };
 
@@ -165,23 +174,52 @@ const mixHex = (a, b, k) => [16, 8, 0].reduce((out, shift) => {
   return out | (Math.round(from + (((b >> shift) & 255) - from) * k) << shift);
 }, 0);
 
+/** The sky every window in the resort looks out on. */
+const BOULEVARD = OUTDOOR;
+
 /**
- * How a room is lit at one part of the day. Indoors it never changes, and a
- * theme with `hours: false` (the moonlight rave, the tinted bridge) is always at its own hour.
+ * An indoor room with a window. Its own theme is its neon dusk; `view` 0..1 is how much of the
+ * other hours gets in, from a bar with its back to the glass to a white hall full of arches.
+ */
+function lightInside(theme, phase, now) {
+  const { view, key, ambient } = theme;
+  const hour = HOURS[phase] ?? HOURS[DUSK];
+  const home = HOURS[DUSK];
+  const beyond = lightAt(BOULEVARD, phase);
+  const num = (a, b) => a + (b - a) * view;
+  const tint = hour === home ? 0 : view * 0.5;
+  return {
+    ...now,
+    sky: beyond.sky, windows: hour.windows, outside: hour.outside, shaft: hour.shaft,
+    key: { ...key, color: mixHex(key.color, hour.key.color, tint), intensity: key.intensity * num(1, hour.key.intensity / home.key.intensity) },
+    ambient: {
+      sky: mixHex(ambient.sky, hour.ambient.sky, tint), ground: mixHex(ambient.ground, hour.ambient.ground, tint),
+      intensity: ambient.intensity * num(1, hour.ambient.intensity / home.ambient.intensity),
+    },
+    shade: theme.windows * num(1, hour === home ? 1 : hour.windows), bloom: num(BLOOM, Math.min(hour.bloom ?? BLOOM, 1.4)),
+  };
+}
+
+/**
+ * How a room is lit at one part of the day. Indoors it changes only where there is a window (`view`),
+ * and a theme with `hours: false` (the moonlight rave, the tinted bridge) is always at its own hour.
  */
 export function lightAt(theme, phase) {
   const { sky, fog, key, ambient, ground, lamps } = theme;
-  const now = { sky: { stars: 0, clouds: 0, cloud: 0, sun: 0, ...sky, moon: sky.moon ?? ((sky.stars ?? 0) >= 1 ? 1 : 0) }, windows: theme.windows, fog: fog.color, key, ambient, ground, lamps, glow: 1, shine: theme.reflections, bloom: BLOOM };
+  const now = { backdrop: sky.low, sky: { stars: 0, clouds: 0, cloud: 0, sun: 0, up: 0.12, from: key.dir, ...sky, moon: sky.moon ?? ((sky.stars ?? 0) >= 1 ? 1 : 0) }, windows: theme.windows, fog: fog.color, key, ambient, ground, lamps, glow: 1, shine: theme.reflections, bloom: BLOOM, shade: theme.windows };
+  if (theme.view) return lightInside(theme, phase, now);
   const hour = theme.outdoor && theme.hours !== false && (phase !== DUSK || theme.sunset) ? HOURS[phase] : null;
   if (!hour) return now;
   const k = hour.mix;
   const num = (a, b) => a + (b - a) * k;
+  const low = mixHex(sky.low, hour.sky.low, k);
   return {
+    backdrop: low,
     sky: {
-      top: mixHex(sky.top, hour.sky.top, k), mid: mixHex(sky.mid, hour.sky.mid, k), low: mixHex(sky.low, hour.sky.low, k),
-      stars: num(sky.stars ?? 0, hour.sky.stars), moon: hour.sky.stars >= 1 ? 1 : 0, clouds: hour.sky.clouds, cloud: hour.sky.cloud, sun: hour.sky.sun,
+      top: mixHex(sky.top, hour.sky.top, k), mid: mixHex(sky.mid, hour.sky.mid, k), low,
+      stars: num(sky.stars ?? 0, hour.sky.stars), moon: hour.sky.stars >= 1 ? 1 : 0, clouds: hour.sky.clouds, cloud: hour.sky.cloud, sun: hour.sky.sun, up: hour.sky.up, from: hour.key.dir,
     },
-    windows: hour.windows,
+    windows: hour.windows, shade: hour.windows,
     fog: mixHex(fog.color, hour.fog, k),
     key: { ...key, color: mixHex(key.color, hour.key.color, k), intensity: num(key.intensity, hour.key.intensity), dir: hour.key.dir },
     ambient: {

@@ -303,7 +303,8 @@ export function reservationStatusMessage(session) {
   if (!session.hotel) return "Check in at the hotel lobby.";
   const hotel = session.hotel;
   if (!hasBooking(hotel)) return "You have checked out. Book a room at the front desk to get a new key.";
-  const { dayIndex, requirement: req } = getWorldCycleState(session);
+  const { dayIndex, requirement: req, roomEvicted, overdueBalance } = getWorldCycleState(session);
+  if (hotel.roomEvicted || roomEvicted) return `Your room is locked until the ${fmtChips(overdueBalance)} you owe is paid at the front desk.`;
   if (hotel.keyHeldForDay === dayIndex) return "Late checkout: your key works all day.";
   const done = (!req.needsPhone || hotel.foundReservation)
     && (!req.needsDesk || hotel.reservationConfirmedDesk)
@@ -316,7 +317,7 @@ export function locateReservationViaPhone(session) {
   syncWorldCycle(session);
   if (!session.hotel) session.hotel = defaultHotelState();
   const hotel = session.hotel;
-  if (!hasBooking(hotel)) return { ok: false, message: reservationStatusMessage(session) };
+  if (!hasBooking(hotel) || hotel.roomEvicted) return { ok: false, message: reservationStatusMessage(session) };
   const req = getReservationRequirement(session);
   if (!req.needsPhone && req.needsDesk) {
     if (req.needsNetPositive) {
@@ -435,7 +436,9 @@ export function settleHotelOverdue(session) {
   wc.roomEvicted = false;
   const hotel = ensureHotel(session);
   hotel.roomEvicted = false;
-  return { ok: true, message: `${fmtChips(amount)} paid. Your room is open again.` };
+  if (!hasBooking(hotel)) return { ok: true, message: `${fmtChips(amount)} paid. You owe nothing.` };
+  const open = grantRoomKeyIfReservationReady(session);
+  return { ok: true, message: `${fmtChips(amount)} paid. ${open ? "Your key works again." : "Check in to get your key back."}` };
 }
 
 export function getWorldCycleSummary(session) {

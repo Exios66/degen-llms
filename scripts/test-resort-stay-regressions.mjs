@@ -4,9 +4,11 @@ import assert from "node:assert/strict";
 import { PlayerSession } from "../docs/js/core.js";
 import {
   STAR_REBATE, SLEEP_THROUGH_LEVEL, WAKE_BONUS, WAKE_FEE, bookStay, buildFolioLines, checkoutStay, ensureHotel, extendStay,
-  findReservationAtDesk, getFolio, hallwayChoice, lateCheckout, quoteStay, useRoomKeyToDoor,
+  bookingRange, findReservationAtDesk, getFolio, hallwayChoice, lateCheckout, quoteStay, stayRebate, useRoomKeyToDoor,
 } from "../docs/js/hotel.js";
-import { DAILY_RATES, MS_PER_GAME_DAY, canAccessHotelRoom, ensureWorldCycle, syncWorldCycle } from "../docs/js/world-cycle.js";
+import {
+  DAILY_RATES, MS_PER_GAME_DAY, canAccessHotelRoom, ensureWorldCycle, locateReservationViaPhone, reservationStatusMessage, settleHotelOverdue, syncWorldCycle,
+} from "../docs/js/world-cycle.js";
 import { ensureRoomAmenities, makePhoneCall, makeRoomDecision, orderRoomService, purchaseMinibarItem } from "../docs/js/room-amenities.js";
 import {
   ALL_SHOP_STORES, ITEM_DETAILS, PERK_CAP, SHOP_ITEMS_BY_ID, WEAR_SLOTS, hasMood, isInUse, itemDetails, perkTotal,
@@ -15,6 +17,7 @@ import {
 import { SPA_CARD_SIZE, SPA_TREATMENTS, bookTreatment, pourTea, spaQuote } from "../docs/js/spa.js";
 import { claimCompletionRewards, getResortCompletion } from "../docs/js/resort-completion.js";
 import { STRIP_DESTINATIONS, seeSignatureShow, travelByLimo, unlockLimoService } from "../docs/js/strip-destinations.js";
+import { createBarRound, getBarVenueById, orderBarVenueDrink } from "../docs/js/bar.js";
 import { ensureIntoxication } from "../docs/js/intoxication-effects.js";
 
 let passed = 0;
@@ -297,6 +300,59 @@ test("each Strip property has one free show a day, and it never beats the fare",
     assert.equal(show.ok, true);
     assert.equal(session.wallet.balance, before + show.won);
     assert.equal(seeSignatureShow(session, picks?.[0]).ok, false);
+  }
+});
+
+test("a locked room says what is owed, and paying it opens the door", () => {
+  const session = guest(200);
+  findReservationAtDesk(session);
+  session.hotel.nightsRemaining = 3;
+  session.wallet.balance = 50;
+  sleep(session);
+  assert.equal(session.hotel.roomEvicted, true);
+  const owed = session.worldCycle.overdueBalance;
+  assert.ok(owed > 0 && reservationStatusMessage(session).includes(`locked until the $${owed}`), reservationStatusMessage(session));
+  assert.equal(locateReservationViaPhone(session).ok, false);
+  session.wallet.balance = 5000;
+  const paid = settleHotelOverdue(session);
+  assert.equal(paid.ok, true);
+  assert.equal(canAccessHotelRoom(session), paid.message.includes("key works again"), paid.message);
+  assert.ok(!/locked/.test(reservationStatusMessage(session)));
+});
+
+test("a booking runs for exactly the nights you choose, and never fewer than you hold", () => {
+  const session = guest();
+  checkoutStay(session);
+  session.hotel.nightsRemaining = 2;
+  assert.deepEqual(bookingRange(session), { min: 2, max: 7 });
+  const refused = bookStay(session, "standard", 1);
+  assert.ok(!refused.ok && refused.message.includes("2 nights"), refused.message);
+  assert.equal(bookStay(session, "standard", 3).ok, true);
+  assert.equal(session.hotel.nightsRemaining, 3);
+});
+
+test("the folio and the receipt work out the stay bonus the same way", () => {
+  const session = guest(200_000);
+  assert.equal(stayRebate(session, 1), STAR_REBATE[1]);
+  const watch = "rolex_datejust";
+  purchaseShopItem(session, watch);
+  if (!isInUse(session, watch)) toggleItem(session, watch);
+  assert.equal(stayRebate(session, 1), STAR_REBATE[1] + perkTotal(session, "rebate"));
+  assert.ok(stayRebate(session, 1) > STAR_REBATE[1]);
+  assert.equal(stayRebate(session, 1, { express: true }), stayRebate(session, 1) + 2);
+});
+
+test("nobody comes over twice in one sitting at the bar", () => {
+  for (let i = 0; i < 40; i += 1) {
+    const session = guest();
+    const round = createBarRound("eyecandy");
+    const met = [];
+    for (let n = 0; n < 6; n += 1) {
+      const served = orderBarVenueDrink(session, "eyecandy", getBarVenueById("eyecandy").drinks[0].id, round);
+      if (served.encounter) { met.push(served.encounter.id); round.pendingEncounter = null; }
+      session.intoxication.level = 0;
+    }
+    assert.equal(new Set(met).size, met.length, met.join());
   }
 });
 

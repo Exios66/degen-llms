@@ -9,6 +9,7 @@ import { reducedMotion } from "../settings.js";
 import { modalOpen } from "./dialogs.js";
 import { iconSvg } from "./icons.js";
 import { menuButtonForKey } from "./menu-keys.js";
+import { coverPage } from "./page-cover.js";
 import { el } from "./shell.js";
 import { countTo } from "./table-kit.js";
 import { venueArt } from "./venue-art.js";
@@ -64,6 +65,7 @@ export class VenueOverlay {
     document.body.classList.add("venue-open");
     window.addEventListener("keydown", this._onKey);
     this._cover = coverScene(...this.frame.sound);
+    coverPage(true);
     sfx("door");
   }
 
@@ -73,6 +75,7 @@ export class VenueOverlay {
     this.active = false;
     this._stopActivity();
     this._cover.lift();
+    coverPage(false);
     const index = open.indexOf(this);
     if (index >= 0) open.splice(index, 1);
     window.removeEventListener("keydown", this._onKey);
@@ -142,7 +145,7 @@ export class VenueOverlay {
   _draw({ key, title, line = "", still = null, tone = "", back, body, className = "" }) {
     this._stopActivity();
     const same = this._panel && this._screenKey === key;
-    const active = same && this.root.contains?.(document.activeElement) ? document.activeElement : null;
+    const active = same && document.activeElement !== this._panel && this.root.contains?.(document.activeElement) ? document.activeElement : null;
     const label = labelOf(active);
     const scroll = same ? this._body?.scrollTop ?? 0 : 0;
     this._screenKey = key;

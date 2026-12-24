@@ -3,7 +3,7 @@ import { hasArcadeSlotVoucher } from "../arcade/state.js";
 import { fmtChips } from "../core.js";
 import { machineOdds } from "../odds/slots.js";
 import { SALON_STAKE_TIER_ORDER, isSalonOnlySlot, isSalonVenue } from "../salon-exclusives.js";
-import { getSetting } from "../settings.js";
+import { getSetting, onSettingChange } from "../settings.js";
 import { MACHINES, poolBalance } from "../slots.js";
 import { SLOT_CATEGORIES } from "../slots-ui.js";
 import { STAKE_TIERS, TIER_ORDER, effectiveSlotStakes } from "../stakes.js";
@@ -144,6 +144,8 @@ export function buildSlotFloor(ctx) {
     type: "button", className: "btn small slotfilters__toggle", textContent: label, "aria-pressed": String(view[key]),
     onclick: (e) => { view[key] = !view[key]; e.currentTarget.setAttribute("aria-pressed", String(view[key])); sfx("click"); draw(); },
   });
+  // The casino asks for a stake first; in the walk that question was answered before this screen opened.
+  const fromStakes = ctx.viewStack?.at(-2)?.name === "stake-tier";
   const stakes = tiers.map((id) => ({ id, text: SHORT[id], disabled: !canPlay(id) }));
   const aisles = [{ id: "all", text: "All" }, ...families.map((c) => ({ id: c.id, text: c.label }))];
 
@@ -153,7 +155,7 @@ export function buildSlotFloor(ctx) {
         el("h1", { textContent: salon ? "Salon slots" : brand.name }),
         el("p", { className: "dim", textContent: salon ? "Four cabinets, no crowd. Salon limits apply." : `Pick a stake, then a machine. The higher the stake, the more a machine pays back. You are at ${getCurrentDestination(session).name}.` }),
       ]),
-      el("button", { type: "button", className: "menu-btn back slotleave", onclick: () => ctx.goBack() }, [el("span", { className: "num", textContent: "0" }), salon ? "Back to the salon" : "Back to the floor"]),
+      el("button", { type: "button", className: "menu-btn back slotleave", onclick: () => ctx.goBack() }, [el("span", { className: "num", textContent: "0" }), salon ? "Back to the salon" : fromStakes ? "Back to the stakes" : "Back to the floor"]),
     ]),
     el("div", { className: "slotfilters" }, [
       tabs("Stake", stakes, slotTier(runtime).id, (id) => { runtime.stakeTier = runtime.slots.tier = STAKE_TIERS[id]; }),
@@ -164,5 +166,6 @@ export function buildSlotFloor(ctx) {
     aisle,
   ]);
   draw();
+  root.dispose = onSettingChange((key) => { if (key === "odds") draw(); });
   return root;
 }

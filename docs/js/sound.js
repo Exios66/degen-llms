@@ -3,7 +3,7 @@
  * effects and a small generative lounge band here, the places themselves in
  * ambience.js. Nothing is downloaded. The context opens on the first key press or tap.
  */
-import { AIRS, openPlace, placed } from "./ambience.js";
+import { AIRS, openPlace, placed, writeAhead } from "./ambience.js";
 import { seeded } from "./gfx/hash.js";
 import { getSetting, onSettingChange } from "./settings.js";
 
@@ -18,8 +18,9 @@ let base = null;
 const covers = [];
 /** Wheels and drums still turning. They stop with the place they are in. */
 const rolls = new Set();
-/** True between the first gesture and the audio clock starting, so that gesture is heard too. */
-let waking = false;
+/** Until when a gesture made before the audio clock has started may leave a sound behind, so that it is heard too. */
+let waking = 0;
+const WAKING_MS = 500;
 
 const between = (a, b) => a + rng() * (b - a);
 const midi = (n) => 440 * 2 ** ((n - 69) / 12);
@@ -168,7 +169,7 @@ const EFFECTS = {
 
 /** Play a named effect. Silent until the player has interacted with the page. */
 export function sfx(name) {
-  if (!ctx || (ctx.state !== "running" && !waking) || getSetting("muted")) return;
+  if (!ctx || (ctx.state !== "running" && performance.now() > waking) || getSetting("muted")) return;
   EFFECTS[name]?.();
 }
 
@@ -256,7 +257,7 @@ function settle() {
   if ((heard.place?.name ?? null) !== air) {
     heard.place?.leave();
     for (const stop of [...rolls]) stop();
-    heard.place = air && openPlace({ ctx, noise, tone, hiss, rng, to: bus.ambience, quiet: () => ctx.state !== "running" || getSetting("muted") }, air, night);
+    heard.place = air && openPlace({ ctx, tone, hiss, rng, to: bus.ambience, quiet: () => ctx.state !== "running" || getSetting("muted") }, air, night);
   }
   // A screen has no clock of its own: it is night there when it is night outside.
   if (heard.place) heard.place.night = night;
@@ -299,7 +300,7 @@ export function hushScene(quiet) {
 }
 
 /** The band and the place being heard now, for checks. */
-export const nowPlaying = () => ({ band: heard.band, air: heard.place?.name ?? null, covers: covers.length });
+export const nowPlaying = () => ({ band: heard.band, air: heard.place?.name ?? null, night: heard.place?.night ?? false, layers: heard.place?.layers ?? 0, covers: covers.length });
 
 function startBand(spec) {
   const beat = 60 / spec.bpm;
@@ -357,20 +358,24 @@ function playBar({ band, feel }, bar, at, beat, out) {
   }
 }
 
-/** Open the audio context on the first gesture and pause it in the background. */
+/** A finger going down does not count as a gesture until it lifts, so listen to both ends of a touch. */
+const GESTURES = ["pointerdown", "pointerup", "click", "keydown"];
+
+/** Open the audio context on the first gesture the browser accepts, and pause it in the background. */
 export function armSound() {
   if (typeof window === "undefined" || armSound.done) return;
   armSound.done = true;
+  // Kept for the whole visit: the browser may refuse one gesture and take the next, and a phone call stops the clock again.
   const start = () => {
+    if (ctx?.state === "running") return;
     if (!open()) return;
-    waking = true;
+    waking = performance.now() + WAKING_MS;
     ctx.onstatechange = settle;
-    ctx.resume().then(settle).catch(() => {}).finally(() => { waking = false; });
-    window.removeEventListener("pointerdown", start, true);
-    window.removeEventListener("keydown", start, true);
+    ctx.resume().then(settle).catch(() => {});
   };
-  window.addEventListener("pointerdown", start, true);
-  window.addEventListener("keydown", start, true);
+  for (const type of GESTURES) window.addEventListener(type, start, true);
+  // The loops are written while nobody is waiting for them.
+  (globalThis.requestIdleCallback ?? ((run) => setTimeout(run, 1200)))(writeAhead);
   document.addEventListener("visibilitychange", () => {
     if (!ctx) return;
     if (document.hidden) ctx.suspend(); else ctx.resume();

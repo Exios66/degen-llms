@@ -7,6 +7,7 @@ import {
   AdditiveBlending, Color, DoubleSide, MeshStandardMaterial, ShaderMaterial, Vector3,
 } from "../../vendor/three.bundle.js";
 import { PAL, SHARED, canvasTexture, css, fbm, hash2, litMaterial, seeded } from "./kit.js";
+import { stillWater } from "./surf.js";
 
 const TAU = Math.PI * 2;
 
@@ -614,7 +615,7 @@ export function wallMaterial(name) {
   if (hit) return hit;
   const def = WALLS[name] ?? WALLS.casino;
   const map = canvasTexture(`wall:${name}`, 512, 640, def.draw, { repeat: true });
-  const mat = litMaterial({ map, vertexColors: true, metalness: 0, ...def.mat });
+  const mat = litMaterial({ map, vertexColors: true, metalness: 0, ...def.mat }, { cut: "close" });
   mat.name = `wall-${name}`;
   wallMaterials.set(name, mat);
   return mat;
@@ -713,7 +714,7 @@ export function upperMaterial(name) {
   if (hit) return hit;
   const draw = UPPERS[name] ?? UPPERS.wood;
   const map = canvasTexture(`upper:${name}`, 1024, 768, draw, { repeat: true });
-  const mat = litMaterial({ map, vertexColors: true, metalness: 0, roughness: 0.7 });
+  const mat = litMaterial({ map, vertexColors: true, metalness: 0, roughness: 0.7 }, { cut: "close" });
   mat.name = `upper-${name}`;
   upperMaterials.set(name, mat);
   return mat;
@@ -740,21 +741,24 @@ export function washMaterial() {
 
 // ─── Water ─────────────────────────────────────────────────────────────────
 
-export function waterMaterial({ shallow = 0x3fd0cc, deep = 0x0b4a78, glint = 0xfff0cf, opacity = 0.86, glow = 0.5, foam = 0.55 } = {}) {
+export function waterMaterial({ shallow = 0x3fd0cc, deep = 0x0b4a78, glint = 0xfff0cf, opacity = 0.86, glow = 0.5, foam = 0.55, sea = null, swell = 1 } = {}) {
+  const { uniforms, glsl } = stillWater(sea);
   return new ShaderMaterial({
     transparent: true, side: DoubleSide, fog: false,
     uniforms: {
+      ...uniforms, uCalm: SHARED.uCalm, uSwell: { value: swell },
       uFoam: { value: foam }, uTime: SHARED.uTime, uShallow: { value: new Color(shallow) }, uDeep: { value: new Color(deep) },
       uGlint: { value: new Color(glint) }, uOpacity: { value: opacity }, uGlow: { value: glow },
       uSun: { value: new Vector3(0.45, 0.6, -0.65).normalize() },
     },
-    vertexShader: `attribute float shore; varying vec3 vW; varying float vShore; uniform float uTime;
+    // The same surface the floats and swimmers ride: see surf.js.
+    vertexShader: `attribute float shore; varying vec3 vW; varying float vShore; uniform float uTime, uCalm, uSwell; ${glsl}
       void main() {
         vShore = shore; vec4 w = modelMatrix * vec4(position, 1.0);
-        w.y += sin(w.x * 1.3 + uTime * 1.2) * 0.02 + cos(w.z * 1.7 + uTime) * 0.02;
+        w.y += surfaceAt(w.xz, uTime * mix(1.0, 0.3, uCalm)) * uSwell;
         vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w;
       }`,
-    fragmentShader: `uniform float uTime, uOpacity, uGlow, uFoam; uniform vec3 uShallow, uDeep, uGlint, uSun;
+    fragmentShader: `uniform float uTime, uCalm, uOpacity, uGlow, uFoam; uniform vec3 uShallow, uDeep, uGlint, uSun; ${glsl}
       varying vec3 vW; varying float vShore;
       vec2 h2(vec2 p) { return fract(sin(vec2(dot(p, vec2(127.1, 311.7)), dot(p, vec2(269.5, 183.3)))) * 43758.5453); }
       float cell(vec2 p) {
@@ -771,8 +775,11 @@ export function waterMaterial({ shallow = 0x3fd0cc, deep = 0x0b4a78, glint = 0xf
         float c1 = 1.0 - smoothstep(0.0, 0.16, cell(p * 0.95 + warp));
         float c2 = 1.0 - smoothstep(0.0, 0.22, cell(p * 1.9 - warp + 7.0));
         float caustic = c1 * 0.6 + c2 * 0.25;
-        vec3 n = normalize(vec3(sin(p.x * 3.1 + uTime * 1.3) * 0.10 + sin(p.y * 5.3 - uTime * 1.1) * 0.06, 1.0,
-                                cos(p.y * 2.7 + uTime * 1.2) * 0.10 + cos(p.x * 4.9 + uTime) * 0.06));
+        // Ripples cross at odd angles; the swell and the rings under them come from the surface itself.
+        float t = uTime * mix(1.0, 0.3, uCalm), here = surfaceAt(p, t);
+        vec2 slope = vec2(surfaceAt(p + vec2(0.05, 0.0), t) - here, surfaceAt(p + vec2(0.0, 0.05), t) - here) * -20.0;
+        slope += vec2(0.8, 0.6) * sin(dot(p, vec2(3.1, 2.2)) + t * 1.9) * 0.05 + vec2(-0.5, 0.87) * sin(dot(p, vec2(-2.7, 4.4)) + t * 2.3) * 0.05 + vec2(0.95, -0.3) * sin(dot(p, vec2(6.3, -1.9)) - t * 2.7 + sin(p.y * 1.3) * 1.2) * 0.04;
+        vec3 n = normalize(vec3(slope.x, 1.0, slope.y));
         vec3 v = normalize(cameraPosition - vW);
         float fres = pow(1.0 - max(dot(n, v), 0.0), 3.0);
         float spec = pow(max(dot(reflect(-uSun, n), v), 0.0), 90.0);
@@ -782,7 +789,7 @@ export function waterMaterial({ shallow = 0x3fd0cc, deep = 0x0b4a78, glint = 0xf
         col = mix(col, uGlint * vec3(0.95, 0.62, 0.55), fres * 0.45);
         col += uGlint * spec * 1.6;
         float foam = smoothstep(0.86, 0.99, shore + c2 * 0.09 + sin(uTime * 0.9 + p.x + p.y) * 0.03);
-        col = mix(col, vec3(0.95, 1.0, 0.98), foam * uFoam);
+        col = mix(col, vec3(0.95, 1.0, 0.98), max(foam * uFoam, whiteAt(p, clamp(c2 * 0.7 + c1 * 0.6 + 0.2, 0.0, 1.0)) * 0.9));
         gl_FragColor = vec4(col, mix(uOpacity, 0.96, fres));
         #include <tonemapping_fragment>
         #include <colorspace_fragment>

@@ -1,4 +1,4 @@
-import { secureRandomInt } from "./core.js";
+import { secureRandomInt, TransactionKind } from "./core.js";
 import { getTierExperience } from "./rewards-perks.js";
 import { onTierRankUp } from "./phone-contacts.js";
 import { recordConsumption } from "./intoxication-effects.js";
@@ -206,10 +206,11 @@ export class RewardsTracker {
 
   /**
    * Mark a comp redeemed and apply real resort effects (drink, chips, dining credit).
-   * Room upgrades / stay extensions are handled by hotel helpers that call this.
+   * Room upgrades / stay extensions are handled by hotel helpers that call this
+   * with `quiet`, because whoever asked them for the room tells the guest about it.
    * @returns {false | { ok: true, effectNote?: string }}
    */
-  redeemComp(compId) {
+  redeemComp(compId, { quiet = false } = {}) {
     const rewards = this.ensureRewards();
     if (!rewards.unlockedComps.includes(compId)) return false;
     if (rewards.redeemedComps.includes(compId)) return false;
@@ -232,7 +233,7 @@ export class RewardsTracker {
         : "Betty is keeping it for you.";
     } else if (compId === "slot_freeplay") {
       const amount = 10;
-      this.session.wallet?.credit?.(amount, "rewards", "Pearl slot free-play");
+      this.session.wallet?.credit?.(amount, "rewards", "Pearl slot free-play", TransactionKind.COMP);
       effectNote = `$${amount} added to your chips. Any machine you like.`;
     } else if (compId === "buffet_comp") {
       const dining = ensureDining(this.session);
@@ -240,6 +241,7 @@ export class RewardsTracker {
       effectNote = "Your next dinner course is on the house, at any restaurant here.";
     }
 
+    if (quiet) return { ok: true, effectNote };
     const note = {
       id: `redeem_${compId}_${Date.now()}`,
       title: meta?.title ?? "Your comp",

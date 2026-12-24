@@ -12,7 +12,7 @@ function thrifty(p, scale = 1) {
   p.cyl = (a, b, h, o = {}) => cyl.call(p, a, b, h, { ...o, seg: cap(Math.max(a, b), o.seg ?? 18) });
   p.sphere = (radius, o = {}) => sphere.call(p, radius, { ...o, seg: cap(radius, o.seg ?? 16) });
   if (scale < 0.5) p.capsule = (radius, length, o = {}) => p.sphere(radius, { ...o, scale: [1, 1 + length / radius / 2, 1] });
-  p.move = (at, build, tick) => move.call(p, at, (m) => build(thrifty(m)), tick);
+  p.move = (at, build, tick, still) => move.call(p, at, (m) => build(thrifty(m)), tick, still);
   return p;
 }
 const define = (name, build, meta) => defineProp(name, (p, v) => build(thrifty(p), v), meta);
@@ -35,9 +35,10 @@ function wash(ctx, w, h, stops, across = false) {
 /**
  * A picture with frames, in one draw call: `draw(ctx, w, h, i, n)` paints each
  * cell of a `cols` × `rows` sheet and `pick(t, n)` says which one shows (default:
- * in turn at `fps`). Every prop using the same key plays in step.
+ * in turn at `fps`). Every prop using the same key plays in step. `still` is
+ * the moment it holds for a guest who asked for reduced motion.
  */
-function film(p, w, h, { key, cols = 4, rows = 2, fps = 6, pick, draw, res = 256, ...opts }) {
+function film(p, w, h, { key, cols = 4, rows = 2, fps = 6, pick, draw, res = 256, still = 0, ...opts }) {
   const n = cols * rows; const W = Math.round(res); const H = Math.round((res * h) / w);
   const tex = canvasTexture(`pic:${key}`, W * cols, H * rows, (ctx) => {
     for (let i = 0; i < n; i += 1) {
@@ -51,7 +52,7 @@ function film(p, w, h, { key, cols = 4, rows = 2, fps = 6, pick, draw, res = 256
     if (instance) return;
     const f = pick ? pick(t, n) : Math.floor(t * fps) % n;
     tex.offset.set((f % cols) / cols, 1 - (Math.floor(f / cols) + 1) / rows);
-  });
+  }, still);
 }
 
 /** Lights running round the edge of a painted sign; frame `i` moves them on by one. */
@@ -145,7 +146,7 @@ define("slot", (p, { kind = "sevens", stool = true }) => {
   // Screen body leans back a little.
   p.group({ at: [0, 0.74, 0.02], rot: [-0.1, 0, 0] }, () => {
     p.block(0.84, 0.86, 0.3, { at: [0, 0, -0.12], color: 0x17121e, mat: "gloss", bevel: 0.03 });
-    film(p, 0.68, 0.5, { key: `reel-${kind}`, at: [0, 0.32, 0.036], res: 256, cols: 4, rows: 3, boost: 1.2, pick: spinPick(Object.keys(SLOT_THEMES).indexOf(kind) * 1.7), draw: reelScreen(t) });
+    film(p, 0.68, 0.5, { key: `reel-${kind}`, at: [0, 0.32, 0.036], res: 256, cols: 4, rows: 3, boost: 1.2, pick: spinPick(Object.keys(SLOT_THEMES).indexOf(kind) * 1.7), still: 22 - Object.keys(SLOT_THEMES).indexOf(kind) * 1.7, draw: reelScreen(t) });
     p.picture(0.68, 0.2, { key: `marq-${kind}`, at: [0, 0.71, 0.036], res: 256, boost: 1.35, draw: marquee(kind) });
     p.mirror((s) => p.box(0.028, 0.8, 0.03, { at: [s * 0.395, 0.43, 0.035], color: t.glow, mat: "glow", boost: 1.9, bevel: 0 }));
     p.box(0.8, 0.02, 0.03, { at: [0, 0.6, 0.04], color: PAL.gold, mat: "metal", bevel: 0.006 });
@@ -1372,35 +1373,39 @@ define("grandPiano", (p) => {
 // ─── Foundation Room ───────────────────────────────────────────────────────
 
 const SKY_W = 1800; const SKY_H = 330;
-/** The Strip from the 63rd floor, one long picture shared by all the windows. */
-function paintStrip(ctx) {
+/** The Strip from the 63rd floor, one long picture shared by all the windows, on clear canvas: by daylight, or (`lit`) only its lamps. */
+function paintStrip(ctx, lit) {
   const n = (i, k) => ((Math.sin(i * 127.1 + k * 311.7) * 43758.5) % 1 + 1) % 1;
-  wash(ctx, SKY_W, SKY_H, ["#0a0a2a", "#2a1450", "#8a2f6a", "#f07a4a"]);
-  for (let i = 0; i < 160; i += 1) { ctx.fillStyle = `rgba(255,255,255,${0.2 + n(i, 1) * 0.6})`; ctx.fillRect(n(i, 2) * SKY_W, n(i, 3) * 110, 1.6, 1.6); }
-  ctx.fillStyle = "#3a1a48"; ctx.beginPath(); ctx.moveTo(0, 235); for (let x = 0; x <= SKY_W; x += 30) ctx.lineTo(x, 205 + Math.sin(x * 0.011) * 16 + n(x, 4) * 12); ctx.lineTo(SKY_W, SKY_H); ctx.lineTo(0, SKY_H); ctx.fill();
-  const tower = (x, w, h, body, lit, k) => {
-    const g = ctx.createLinearGradient(x, 0, x + w, 0); g.addColorStop(0, body); g.addColorStop(1, "#160a20"); ctx.fillStyle = g; ctx.fillRect(x, 282 - h, w, h);
-    ctx.fillStyle = lit; for (let r = 0; r < h / 6 - 1; r += 1) for (let c = 0; c < w / 5 - 1; c += 1) if (n(r + k * 7, c + k) > 0.42) { ctx.globalAlpha = 0.45 + n(c, r + k) * 0.55; ctx.fillRect(x + 3 + c * 5, 285 - h + r * 6, 2.6, 2.6); } ctx.globalAlpha = 1;
-    ctx.fillStyle = lit; ctx.fillRect(x, 281 - h, w, 2);
+  // Whatever stands in front hides the lamps behind it.
+  const body = (fill, path) => { ctx.globalCompositeOperation = lit ? "destination-out" : "source-over"; ctx.fillStyle = lit ? "#000" : fill; ctx.beginPath(); path(); ctx.fill(); ctx.globalCompositeOperation = "source-over"; };
+  if (!lit) for (const [y, tall, fill] of [[186, 20, "rgba(160,142,166,0.55)"], [206, 14, "rgba(150,122,120,0.85)"]]) { ctx.fillStyle = fill; ctx.beginPath(); ctx.moveTo(0, SKY_H); for (let x = 0; x <= SKY_W; x += 30) ctx.lineTo(x, y + Math.sin(x * 0.011 + y) * tall + n(x, 4) * 12); ctx.lineTo(SKY_W, SKY_H); ctx.fill(); }
+  const tower = (x, w, h, stone, lamps, k) => {
+    body(stone, () => ctx.rect(x, 282 - h, w, h));
+    if (!lit) { const g = ctx.createLinearGradient(x, 0, x + w, 0); g.addColorStop(0, "rgba(255,246,228,0.24)"); g.addColorStop(1, "rgba(24,22,56,0.42)"); ctx.fillStyle = g; ctx.fillRect(x, 282 - h, w, h); }
+    ctx.fillStyle = lit ? lamps : "#3a4660"; for (let r = 0; r < h / 6 - 1; r += 1) for (let c = 0; c < w / 5 - 1; c += 1) if (!lit || n(r + k * 7, c + k) > 0.42) { ctx.globalAlpha = lit ? 0.45 + n(c, r + k) * 0.55 : 0.6; ctx.fillRect(x + 3 + c * 5, 285 - h + r * 6, 2.6, 2.6); } ctx.globalAlpha = 1;
+    ctx.fillStyle = lit ? lamps : "#ece2d0"; ctx.fillRect(x, 281 - h, w, 2);
   };
-  for (let i = 0; i < 46; i += 1) tower(i * 40 + n(i, 5) * 14, 22 + n(i, 6) * 20, 26 + n(i, 7) * 48, "#2c1a40", ["#ffd08a", "#ffb0a0", "#a0d8ff"][i % 3], i);
-  [[40, 74, 150, "#5a2a30", "#ffd98a"], [330, 58, 120, "#23324a", "#9ae0ff"], [402, 66, 138, "#23324a", "#9ae0ff"], [560, 96, 112, "#4a2a18", "#ffcf7a"], [900, 84, 146, "#6a3a1a", "#ffc05a"], [992, 84, 128, "#6a3a1a", "#ffc05a"], [1290, 62, 160, "#2a1a4a", "#e0a0ff"], [1480, 110, 118, "#5a2436", "#ffb08a"], [1690, 76, 142, "#203a4a", "#a0f0e0"]].forEach(([x, w, h, b, l], i) => tower(x, w, h, b, l, i + 60));
+  for (let i = 0; i < 46; i += 1) tower(i * 40 + n(i, 5) * 14, 22 + n(i, 6) * 20, 26 + n(i, 7) * 48, ["#b8a08c", "#a69ea6", "#c4ae92"][i % 3], ["#ffd08a", "#ffb0a0", "#a0d8ff"][i % 3], i);
+  [[40, 74, 150, "#c8963c", "#ffd98a"], [330, 58, 120, "#7494b0", "#9ae0ff"], [402, 66, 138, "#7494b0", "#9ae0ff"], [560, 96, 112, "#c09a6a", "#ffcf7a"], [900, 84, 146, "#cf9c44", "#ffc05a"], [992, 84, 128, "#cf9c44", "#ffc05a"], [1290, 62, 160, "#9c8cb0", "#e0a0ff"], [1480, 110, 118, "#b4746c", "#ffb08a"], [1690, 76, 142, "#6ea69c", "#a0f0e0"]].forEach(([x, w, h, b, l], i) => tower(x, w, h, b, l, i + 60));
   // Black pyramid and its beam, castle, wheel, needle, a glowing globe.
-  const beam = ctx.createLinearGradient(0, 180, 0, 0); beam.addColorStop(0, "rgba(255,250,220,0.95)"); beam.addColorStop(1, "rgba(255,250,220,0)"); ctx.fillStyle = beam; ctx.beginPath(); ctx.moveTo(207, 178); ctx.lineTo(196, 0); ctx.lineTo(228, 0); ctx.lineTo(217, 178); ctx.fill();
-  ctx.fillStyle = "#120c1c"; ctx.beginPath(); ctx.moveTo(212, 172); ctx.lineTo(300, 284); ctx.lineTo(124, 284); ctx.fill(); ctx.strokeStyle = "#ffd98a"; ctx.lineWidth = 1.5; ctx.stroke(); for (let r = 0; r < 8; r += 1) { ctx.globalAlpha = 0.35; ctx.beginPath(); ctx.moveTo(212 - r * 11, 172 + r * 14); ctx.lineTo(212 + r * 11, 172 + r * 14); ctx.stroke(); } ctx.globalAlpha = 1;
-  ["#d84a4a", "#f0ead8", "#3a6ad0", "#f0ead8", "#d8a03a"].forEach((c, i) => { const x = 672 + i * 24; ctx.fillStyle = "#e8dcd0"; ctx.fillRect(x, 206 - (i % 2) * 14, 17, 80); ctx.fillStyle = c; ctx.beginPath(); ctx.moveTo(x - 3, 206 - (i % 2) * 14); ctx.lineTo(x + 8.5, 176 - (i % 2) * 14); ctx.lineTo(x + 20, 206 - (i % 2) * 14); ctx.fill(); });
-  ctx.strokeStyle = "#ff7ad0"; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(1160, 196, 68, 0, 7); ctx.stroke(); ctx.lineWidth = 1; for (let i = 0; i < 16; i += 1) { const a = (i / 16) * 6.283; ctx.beginPath(); ctx.moveTo(1160, 196); ctx.lineTo(1160 + Math.cos(a) * 68, 196 + Math.sin(a) * 68); ctx.stroke(); ctx.fillStyle = "#ffe0f4"; ctx.beginPath(); ctx.arc(1160 + Math.cos(a) * 68, 196 + Math.sin(a) * 68, 4, 0, 7); ctx.fill(); }
-  ctx.fillStyle = "#e8d0c0"; ctx.beginPath(); ctx.moveTo(1420, 284); ctx.lineTo(1430, 92); ctx.lineTo(1436, 92); ctx.lineTo(1446, 284); ctx.fill(); ctx.fillStyle = "#ff8a5a"; ctx.beginPath(); ctx.ellipse(1433, 88, 20, 9, 0, 0, 7); ctx.fill(); ctx.fillRect(1431, 48, 4, 40);
-  const g = ctx.createRadialGradient(1632, 226, 6, 1645, 238, 52); g.addColorStop(0, "#fff0b0"); g.addColorStop(0.5, "#ff9a4a"); g.addColorStop(1, "#7a2a8a"); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(1645, 240, 48, Math.PI, 0); ctx.fill();
+  if (lit) { const beam = ctx.createLinearGradient(0, 180, 0, 0); beam.addColorStop(0, "rgba(255,250,220,0.95)"); beam.addColorStop(1, "rgba(255,250,220,0)"); ctx.fillStyle = beam; ctx.beginPath(); ctx.moveTo(207, 178); ctx.lineTo(196, 0); ctx.lineTo(228, 0); ctx.lineTo(217, 178); ctx.fill(); }
+  body("#24222e", () => { ctx.moveTo(212, 172); ctx.lineTo(300, 284); ctx.lineTo(124, 284); ctx.closePath(); }); if (!lit) body("#4a4a5c", () => { ctx.moveTo(212, 172); ctx.lineTo(186, 284); ctx.lineTo(124, 284); });
+  ctx.beginPath(); ctx.moveTo(212, 172); ctx.lineTo(300, 284); ctx.lineTo(124, 284); ctx.closePath(); ctx.strokeStyle = lit ? "#ffd98a" : "#5c5a6c"; ctx.lineWidth = 1.5; ctx.stroke(); for (let r = 0; r < 8; r += 1) { ctx.globalAlpha = 0.35; ctx.beginPath(); ctx.moveTo(212 - r * 11, 172 + r * 14); ctx.lineTo(212 + r * 11, 172 + r * 14); ctx.stroke(); } ctx.globalAlpha = 1;
+  ["#d84a4a", "#f0ead8", "#3a6ad0", "#f0ead8", "#d8a03a"].forEach((c, i) => { const x = 672 + i * 24; ctx.globalAlpha = lit ? 0.75 : 1; ctx.fillStyle = "#e8dcd0"; ctx.fillRect(x, 206 - (i % 2) * 14, 17, 80); ctx.fillStyle = c; ctx.beginPath(); ctx.moveTo(x - 3, 206 - (i % 2) * 14); ctx.lineTo(x + 8.5, 176 - (i % 2) * 14); ctx.lineTo(x + 20, 206 - (i % 2) * 14); ctx.fill(); ctx.globalAlpha = 1; });
+  ctx.strokeStyle = lit ? "#ff7ad0" : "#eceaf0"; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(1160, 196, 68, 0, 7); ctx.stroke(); ctx.lineWidth = 1; for (let i = 0; i < 16; i += 1) { const a = (i / 16) * 6.283; ctx.beginPath(); ctx.moveTo(1160, 196); ctx.lineTo(1160 + Math.cos(a) * 68, 196 + Math.sin(a) * 68); ctx.stroke(); ctx.fillStyle = lit ? "#ffe0f4" : "#dfe6ee"; ctx.beginPath(); ctx.arc(1160 + Math.cos(a) * 68, 196 + Math.sin(a) * 68, 4, 0, 7); ctx.fill(); }
+  ctx.fillStyle = lit ? "rgba(232,208,192,0.5)" : "#dcd0c4"; ctx.beginPath(); ctx.moveTo(1420, 284); ctx.lineTo(1430, 92); ctx.lineTo(1436, 92); ctx.lineTo(1446, 284); ctx.fill(); ctx.fillStyle = lit ? "#ff8a5a" : "#b85a44"; ctx.beginPath(); ctx.ellipse(1433, 88, 20, 9, 0, 0, 7); ctx.fill(); ctx.fillRect(1431, 48, 4, 40);
+  const g = ctx.createRadialGradient(1632, 226, 6, 1645, 238, 52); (lit ? ["#fff0b0", "#ff9a4a", "#7a2a8a"] : ["#ffe6a8", "#f0a050", "#8a4a8a"]).forEach((c, i) => g.addColorStop(i / 2, c)); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(1645, 240, 48, Math.PI, 0); ctx.fill();
   // The boulevard itself.
-  ctx.fillStyle = "#0e0816"; ctx.fillRect(0, 280, SKY_W, 60);
-  for (let i = 0; i < 620; i += 1) { const y = 284 + n(i, 11) * 44; ctx.fillStyle = ["#ffd98a", "#ff6a5a", "#fff4dc", "#ff9ad0", "#8ad8ff"][i % 5]; ctx.globalAlpha = 0.35 + n(i, 12) * 0.6; ctx.fillRect(n(i, 13) * SKY_W, y, 2 + (y - 284) * 0.09, 1.8); } ctx.globalAlpha = 1;
+  body("#7c7672", () => ctx.rect(0, 280, SKY_W, 60));
+  for (let i = 0; i < 620; i += 1) { const y = 284 + n(i, 11) * 44; ctx.fillStyle = (lit ? ["#ffd98a", "#ff6a5a", "#fff4dc", "#ff9ad0", "#8ad8ff"] : ["#5a7a4a", "#e8e4dc", "#a83a34", "#4a6a44", "#2a2a30"])[i % 5]; ctx.globalAlpha = 0.35 + n(i, 12) * 0.6; ctx.fillRect(n(i, 13) * SKY_W, y, 2 + (y - 284) * 0.09, 1.8); } ctx.globalAlpha = 1;
 }
 
 /** One bay (`i` of `n`) of the skyline glazing, with a pointed gothic head. */
 define("skylineBay", (p, { i = 0, n = 4, w = 3.5, h = 3.3 }) => {
   p.grounding = 0.1;
-  p.picture(w, h - 0.35, { key: `strip-${i}-${n}`, at: [0, 0.35 + (h - 0.35) / 2, 0.02], res: 512, boost: 1.0, draw: (ctx, cw, ch) => { ctx.save(); const k = ch / SKY_H; ctx.scale(k, k); ctx.translate(-(i / n) * (SKY_W - cw / k / 1), 0); paintStrip(ctx); ctx.restore(); } });
+  const pane = [0, 0.35 + (h - 0.35) / 2, 0.02];
+  p.sky(w, h - 0.35, { at: [0, pane[1], 0.015], horizon: 0.35 + (h - 0.35) * 0.3, far: 6, eye: ((n - 1) / 2 - i) * w });
+  p.view(w, h - 0.35, { key: `strip-${i}-${n}`, at: pane, res: 512, draw: (lit) => (ctx, cw, ch) => { ctx.save(); const k = ch / SKY_H; ctx.scale(k, k); ctx.translate(-(i / n) * (SKY_W - cw / k / 1), 0); paintStrip(ctx, lit); ctx.restore(); } });
   p.block(w, 0.36, 0.34, { at: [0, 0, 0.12], color: 0x2c1712, mat: "gloss", bevel: 0.03 }); p.box(w, 0.05, 0.42, { at: [0, 0.38, 0.14], color: PAL.goldDeep, mat: "metal", bevel: 0.015 });
   p.mirror((s) => p.block(0.13, h, 0.22, { at: [s * (w / 2), 0, 0.08], color: 0x2c1712, grad: 0x4a2818, mat: "gloss", bevel: 0.03 }));
   const bays = 2; const bw = w / bays;
@@ -1412,7 +1417,7 @@ define("skylineBay", (p, { i = 0, n = 4, w = 3.5, h = 3.3 }) => {
     p.box(bw, 0.035, 0.05, { at: [x, 1.35, 0.06], color: 0x3a1e14, mat: "gloss", bevel: 0.01 });
   }
   p.box(w + 0.1, 0.16, 0.3, { at: [0, h, 0.1], color: PAL.goldDeep, mat: "metal", bevel: 0.04 });
-  p.halo({ at: [0, 0.8, 0.5], color: 0xff8a5a, size: 3, alpha: 0.1 });
+  p.halo({ at: [0, 0.8, 0.5], color: 0xff8a5a, size: 3, alpha: 0.1, night: true });
 });
 
 /** Seated Buddha, 2.9 high, gilded teak against a carved aureole. */
@@ -2141,7 +2146,7 @@ define("csConveyor", (p, { a = 3.4, r = 0.42, n = 18 }) => {
 /** Fluorescent batten and the light under it. `bad` is the one everybody has reported. */
 define("csBatten", (p, { len = 2, y = 3.75, bad = false }) => {
   p.grounding = 0; p.shadow = false; const c = 0xe4f4ff; p.box(len, 0.08, 0.26, { at: [0, y + 0.06, 0], color: 0xc8ccd2, mat: "satin", bevel: 0.02 }); p.mirror((s) => p.post(0.008, 1.6, { at: [s * len * 0.4, y + 0.1, 0], color: PAL.steel, mat: "metal", seg: 4 }));
-  p.move({}, (m) => { for (const z of [-0.07, 0.07]) m.cyl(0.026, 0.026, len - 0.1, { at: [0, y - 0.01, z], rot: [0, 0, Math.PI / 2], color: c, mat: "glow", boost: 1.9, seg: 8 }); m.halo({ at: [0, y - 0.1, 0], color: c, size: len * 1.1, alpha: 0.26 }); m.beam({ at: [0, y, 0], r0: 0.3, r1: 1.5, h: y, color: 0xcfe6f4, alpha: 0.05 }); }, (o, t) => { o.visible = !bad || (Math.sin(t * 31) + Math.sin(t * 13.7) > -0.5 && t % 5.3 > 0.7); });
+  p.move({}, (m) => { for (const z of [-0.07, 0.07]) m.cyl(0.026, 0.026, len - 0.1, { at: [0, y - 0.01, z], rot: [0, 0, Math.PI / 2], color: c, mat: "glow", boost: 1.9, seg: 8 }); m.halo({ at: [0, y - 0.1, 0], color: c, size: len * 1.1, alpha: 0.26 }); m.beam({ at: [0, y, 0], r0: 0.3, r1: 1.5, h: y, color: 0xcfe6f4, alpha: 0.05 }); }, (o, t) => { o.visible = !bad || (Math.sin(t * 31) + Math.sin(t * 13.7) > -0.5 && t % 5.3 > 0.7); }, 1);
 });
 
 /** Pipework along a wall, `len` on X, with valves, gauges and a joint that leaks steam. */

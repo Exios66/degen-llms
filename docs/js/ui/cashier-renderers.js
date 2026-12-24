@@ -191,7 +191,7 @@ export function buildCashierRenderers(ctx) {
             pane(() => [balances(), slip()], { className: "cage-side" }),
           ]),
           choices([
-            { label: `Buy chips ($${BUNDLE} bundle)`, note: "The quick way in", run: () => buy(BUNDLE, { useOutsideFunds: true }) },
+            { label: `Buy chips ($${BUNDLE} bundle)`, note: "The quick way in", run: () => buy(BUNDLE, cage().source === "outside" ? { outsideOnly: true } : { useOutsideFunds: true }) },
             { label: "Chip ledger", note: "Every bet, win and bill", run: () => pushView("cashier-ledger") },
             { label: "Offshore account", note: "Transfers, bills and privileges", run: () => pushView("bank-account") },
           ], BACK),

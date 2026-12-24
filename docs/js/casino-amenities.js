@@ -529,7 +529,7 @@ export function purchaseShopItem(session, itemId) {
   if (set.owned === set.total && !set.paid) {
     amenities.sets.push(store.id);
     setBonus = set.bonus;
-    session.wallet.credit(setBonus, "shopping", `Full set at ${store.name}`, "comp");
+    session.wallet.credit(setBonus, "shopping", `Full set at ${store.name}`);
   }
   return {
     ok: true,
@@ -550,7 +550,7 @@ export function sellShopItem(session, itemId) {
   putAway(session, itemId);
   amenities.purchasedItems = amenities.purchasedItems.filter((id) => id !== itemId);
   const value = resaleValue(itemId);
-  session.wallet.credit(value, "shopping", `${SHOP_ITEMS_BY_ID[itemId].name}, returned`, "refund");
+  session.wallet.credit(value, "shopping", `${SHOP_ITEMS_BY_ID[itemId].name}, returned`);
   return { ok: true, value, message: `Sold the ${SHOP_ITEMS_BY_ID[itemId].name} back for $${value.toLocaleString("en-US")}.` };
 }
 

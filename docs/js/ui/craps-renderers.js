@@ -1,5 +1,5 @@
 /** The craps table: a layout you bet on with chips, dice thrown to the drawn roll, and a guide for beginners. */
-import { track } from "../achievements.js";
+import { track, trackWin } from "../achievements.js";
 import { teardownHostedView } from "../activity-teardown.js";
 import { fmtChips } from "../core.js";
 import { BETS, CrapsTable, placeBet, stickCall, takeDownAll, takeDownBet } from "../craps.js";
@@ -82,6 +82,7 @@ export function buildCrapsRenderers(ctx) {
     table.oddsRule = isSalonVenue(runtime) ? "10x" : "3-4-5x";
     sitting.undo ??= [];
     let takingOff = false;
+    let lastRoll = null;
     ctx.recordActivityVisitOnce("craps");
 
     /** Working bets are saved with the slot, so a closed tab never swallows them. */
@@ -116,6 +117,7 @@ export function buildCrapsRenderers(ctx) {
     const dealer = dealerSpot(ctx, "craps");
     const guideText = el("p");
     const guideBets = el("div", { className: "cr-guide__bets" });
+    const guide = el("section", { className: "cr-guide", "aria-label": "What you can bet now" }, [guideText, guideBets]);
     const info = el("p", { className: "cr-info" });
     const past = el("div", { className: "cr-past", role: "img" });
     const puck = el("p", { className: "cr-state" });
@@ -226,6 +228,7 @@ export function buildCrapsRenderers(ctx) {
       sitting.lastBets = { ...table.bets };
       const outcome = table.settle(table.roll());
       if (outcome.credited) wallet.credit(outcome.credited, "craps", `Craps pays on ${outcome.roll.total}`);
+      lastRoll = outcome;
       Object.assign(sitting, { rolling: true, undo: [], rolls: sitting.rolls + 1, sessionNet: sitting.sessionNet + outcome.net });
       keepTable();
       leaveWord(session, "craps", `Your last craps roll was ${/^(8|11)$/.test(outcome.roll.total) ? "an" : "a"} ${outcome.roll.total}. ${netWords(outcome.net, "Your chips did not change.")}`);
@@ -247,11 +250,14 @@ export function buildCrapsRenderers(ctx) {
       await reveal(outcome);
     }
 
+    const countWin = () => { if (lastRoll) trackWin(lastRoll.net, lastRoll.events.map((e) => e.profit)); };
+
     async function reveal(outcome) {
       say(`${stickCall(outcome)}. ${verdict(outcome)}`.trim(), outcome.net > 0 ? "win" : outcome.net < 0 ? "loss" : "", breakdown(outcome));
       dealer.say(outcome.net > 0 ? "win" : outcome.net < 0 ? "lose" : "idle");
       if (outcome.events.some((e) => e.result === "win" && BETS[e.id].kind === "hardway")) track("hardway");
       if (outcome.hand.points) track("best", { key: "points_made_best", value: outcome.hand.points });
+      countWin();
       const size = winSize(outcome.net, outcome.events.reduce((total, e) => total + e.stake, 0));
       if (size) celebrate(size);
       else if (outcome.net < 0) sfx("lose");
@@ -293,6 +299,7 @@ export function buildCrapsRenderers(ctx) {
     });
 
     function paintGuide() {
+      guide.hidden = !getSetting("hints");
       const purse = { minBet: min, balance: wallet.balance };
       const { text, bets } = advise(table, purse);
       const offer = bets.filter((id) => !table.bets[id] && !table.problem(id, table.suggest(id, tray.value, purse), purse));
@@ -366,7 +373,7 @@ export function buildCrapsRenderers(ctx) {
         el("div", { className: "cr-stage" }, [dice.node, puck, past]),
         el("div", { className: "cr-news" }, [
           result, detail, broke,
-          getSetting("hints") ? el("section", { className: "cr-guide", "aria-label": "What you can bet now" }, [guideText, guideBets]) : null,
+          guide,
         ]),
       ]),
       el("div", { className: "game__felt cr-felt", "data-felt": tableFelt(runtime) }, [
@@ -382,7 +389,14 @@ export function buildCrapsRenderers(ctx) {
     if (waiting && table.onTable) say("Welcome back. Your bets are still up.");
     else if (!table.rolls.length) say(wallet.balance < min && !table.onTable ? "New shooter." : "New shooter. Place your bets.");
     root.update = paint;
+    root.follow = (key) => {
+      if (key === "felt") { felting.felt = tableFelt(runtime); dice.remake(); }
+      // The table knows the roll before the dice land, so the advice waits for them.
+      if (key === "hints") { if (sitting.rolling) guide.hidden = !getSetting("hints"); else paintGuide(); }
+    };
     root.dispose = () => {
+      // Someone who leaves while the dice are out has been paid already.
+      countWin();
       releaseKeys();
       dice.dispose();
       sitting.rolling = false;

@@ -1,22 +1,28 @@
-/** Your balcony: the Strip at night, things to pick out down there, and a slow smoke. */
+/** Your balcony: the Strip at the resort's hour, things to pick out down there, and a slow smoke. */
 import {
-  BALCONY_HIT_MAX, BALCONY_SIGHTS, closeBalconySitting, createBalconySitting, ensureBalconySmoke, lookAtSight, startBalconyVisit, takeBalconyHit,
+  BALCONY_HIT_MAX, BALCONY_SIGHTS, closeBalconySitting, createBalconySitting, ensureBalconySmoke, lookAtSight, sightNow, startBalconyVisit, takeBalconyHit,
 } from "./balcony-smoke.js";
 import { ensureHotel, getRoomType } from "./hotel.js";
 import { makeRoomDecision } from "./room-amenities.js";
 import { reducedMotion } from "./settings.js";
 import { sfx } from "./sound.js";
-import { balconyRail, stripAtNight } from "./ui/balcony-art.js";
+import { balconyRail, stripView } from "./ui/balcony-art.js";
 import { toast } from "./ui/dialogs.js";
+import { fadeTo, followHour } from "./ui/resort-hour.js";
 import { choices } from "./ui/resort-kit.js";
 import { el } from "./ui/shell.js";
 import { headMeter, progressMeter } from "./ui/venue-kit.js";
 import { VenueOverlay, stageAndSide } from "./ui/venue-overlay.js";
+import { getWorldPhase } from "./world-cycle.js";
 
 const FINDS = {
   high_roller_haze: { title: "In no hurry at all", text: "Three slow puffs, and nowhere to be." },
   whole_strip: { title: "The whole Strip", text: "You have picked out every light worth picking out." },
 };
+
+/** What is out there at each of the resort's hours, in the order of WORLD_PHASES. */
+const HOUR_LINES = ["The Strip at dawn", "The Strip at midday", "The Strip at neon dusk", "The Strip at night"];
+const stripNow = (hour) => el("div", { className: "balcony-scene__view", "aria-hidden": "true", innerHTML: stripView(hour) });
 
 export class BalconySmokeOverlay extends VenueOverlay {
   constructor(root, hooks = {}) {
@@ -35,6 +41,7 @@ export class BalconySmokeOverlay extends VenueOverlay {
     this.sitting = createBalconySitting(this.session);
     this.sight = null;
     this.words = "The door slides open and the whole Strip is there.";
+    this._view = this._drawView();
     this._enter();
     this.render();
     this.hooks.onPersist?.();
@@ -49,6 +56,7 @@ export class BalconySmokeOverlay extends VenueOverlay {
   close() {
     if (!this.active) return;
     this.sitting = null;
+    this._view = null;
     this._leave();
     this.hooks.onPersist?.();
   }
@@ -77,6 +85,21 @@ export class BalconySmokeOverlay extends VenueOverlay {
     if (result.egg) toast({ ...FINDS[result.egg], icon: "star", ms: 6000, sound: "unlock" });
   }
 
+  /** The city at this hour. When the hour turns it turns too, and the line over it with it. */
+  _drawView() {
+    const watch = (view) => followHour(view, this.session, (hour) => {
+      if (!this.active || this._view !== view) return;
+      // Drawn again first, for the words that go with the hour, then the new city fades in over the old one.
+      this.render();
+      this._view = watch(fadeTo(view, stripNow(hour)));
+    });
+    return watch(stripNow(getWorldPhase(this.session).id));
+  }
+
+  _hourLine() {
+    return this._hour ??= el("p", { className: "balcony-hour" });
+  }
+
   /** A breath of smoke across the view. */
   _breathe() {
     const cloud = el("div", { className: "balcony-breath", "aria-hidden": "true" }, [el("i"), el("i"), el("i"), el("i")]);
@@ -91,14 +114,15 @@ export class BalconySmokeOverlay extends VenueOverlay {
     const { sights } = ensureBalconySmoke(this.session);
     const next = BALCONY_SIGHTS.find((sight) => !sights.includes(sight.id))
       ?? BALCONY_SIGHTS[(BALCONY_SIGHTS.indexOf(this.sight) + 1) % BALCONY_SIGHTS.length];
-    this._view ??= el("div", { className: "balcony-scene__view", "aria-hidden": "true", innerHTML: stripAtNight() });
+    this._hourLine().textContent = HOUR_LINES[getWorldPhase(this.session).id];
+    const named = (sight) => sightNow(this.session, sight).name;
     this._stage = el("div", { className: "balcony-scene" }, [
       el("div", { className: "balcony-scene__far" }, [
         this._view,
         ...BALCONY_SIGHTS.map((sight) => el("button", {
           type: "button", className: `balcony-sight${sights.includes(sight.id) ? " is-seen" : ""}${this.sight === sight ? " is-here" : ""}`,
-          style: `left:${sight.at[0] * 100}%;top:${sight.at[1] * 100}%`, "aria-label": `Look at ${sight.name.toLowerCase()}`, onclick: () => this._look(sight.id),
-        }, [el("i"), this.sight === sight ? el("span", { textContent: sight.name }) : null])),
+          style: `left:${sight.at[0] * 100}%;top:${sight.at[1] * 100}%`, "aria-label": `Look at ${named(sight).toLowerCase()}`, onclick: () => this._look(sight.id),
+        }, [el("i"), this.sight === sight ? el("span", { textContent: named(sight) }) : null])),
       ]),
       el("div", { className: "balcony-scene__rail", "aria-hidden": "true", innerHTML: balconyRail(1 - hits / BALCONY_HIT_MAX) }),
     ]);
@@ -106,10 +130,11 @@ export class BalconySmokeOverlay extends VenueOverlay {
       key: "balcony", title: "Your balcony", line: `${getRoomType(hotel).label}, room ${hotel.roomNumber}, floor ${hotel.floor}`, still: "strip", tone: "balcony",
       back: { label: "Step inside", run: () => this.requestClose() },
       body: [stageAndSide(this._stage, [
-        el("div", { className: "balcony-words", role: "status" }, [this.sight ? el("h2", { textContent: this.sight.name }) : null, el("p", { textContent: this.words })]),
+        this._hourLine(),
+        el("div", { className: "balcony-words", role: "status" }, [this.sight ? el("h2", { textContent: named(this.sight) }) : null, el("p", { textContent: this.words })]),
         choices([
           { label: hits >= BALCONY_HIT_MAX ? "It has burned down" : hits ? "Take another puff" : "Light up and take a puff", note: `${BALCONY_HIT_MAX - hits} of ${BALCONY_HIT_MAX} left`, disabled: hits >= BALCONY_HIT_MAX, run: () => this._puff() },
-          { label: sights.length < BALCONY_SIGHTS.length ? "Look for something new" : "Look around again", note: "Or press a light in the picture", run: () => this._look(next.id) },
+          { label: sights.length < BALCONY_SIGHTS.length ? "Look for something new" : "Look around again", note: "Or press a ring in the picture", run: () => this._look(next.id) },
         ], { label: "Step inside", run: () => this.requestClose() }),
         progressMeter(sights.length / BALCONY_SIGHTS.length, `${sights.length} of ${BALCONY_SIGHTS.length} sights picked out`),
         headMeter(this.session),

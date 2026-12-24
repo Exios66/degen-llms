@@ -70,6 +70,17 @@ export class TitleScreen {
     this._skipHandler = null;
   }
 
+  /** Esc does what this screen's Back button does, until the next screen says otherwise. */
+  _escapeTo(back) {
+    this._clearIntroListeners();
+    this._skipHandler = (e) => {
+      if (e.key !== "Escape" || e.defaultPrevented) return;
+      e.preventDefault();
+      back();
+    };
+    document.addEventListener("keydown", this._skipHandler);
+  }
+
   _panel(title, children, className = "") {
     this.root.replaceChildren(el("div", { className: `title-panel ${className}`.trim() }, [el("h1", { textContent: title }), ...children]));
   }
@@ -121,6 +132,7 @@ export class TitleScreen {
   }
 
   _renderMain() {
+    this._clearIntroListeners();
     const active = getActiveProfileSummary(listSlots);
     const slots = listSlots();
     const firstVisit = !slots.some((slot) => slot.occupied);
@@ -157,38 +169,49 @@ export class TitleScreen {
     ]);
   }
 
-  _promptCreate(slotId) {
-    const name = el("input", { type: "text", id: "title-name", className: "title-input", value: "Guest", maxLength: 24 });
-    const chips = el("input", { type: "number", id: "title-chips", className: "title-input", min: "100", max: "100000", value: "1000" });
+  /** @param {{ playerName: string, chips: number }} [typed] what was on the form, when the guest comes back to it */
+  _promptCreate(slotId, typed = { playerName: "Guest", chips: 1000 }) {
+    const back = () => this._renderMain();
+    const name = el("input", { type: "text", id: "title-name", className: "title-input", value: typed.playerName, maxLength: 24 });
+    const chips = el("input", { type: "number", id: "title-chips", className: "title-input", min: "100", max: "100000", value: String(typed.chips) });
     this._panel("New visit", [
       el("form", { className: "title-form", onsubmit: (e) => {
         e.preventDefault();
-        const session = createSlot(slotId, { playerName: name.value.trim() || "Guest", chips: Math.min(100000, Math.max(100, parseInt(chips.value, 10) || 1000)) });
-        initSessionRpg(session);
-        this._promptArchetype(session);
+        const visit = { playerName: name.value.trim() || "Guest", chips: Math.min(100000, Math.max(100, parseInt(chips.value, 10) || 1000)) };
+        const draft = createGuestSession(visit);
+        initSessionRpg(draft);
+        // The slot is taken when the look is confirmed, so backing out leaves it empty.
+        this._promptArchetype(draft, {
+          onBack: () => this._promptCreate(slotId, visit),
+          settle: () => Object.assign(createSlot(slotId, visit), { rpg: draft.rpg }),
+        });
       } }, [
         el("label", { htmlFor: "title-name", textContent: "Player name" }), name,
         el("label", { htmlFor: "title-chips", textContent: "Starting chips" }), chips,
         el("div", { className: "action-bar" }, [
           el("button", { type: "submit", className: "btn primary", textContent: "Choose a look" }),
-          button("Back", () => this._renderMain()),
+          button("Back", back),
         ]),
       ]),
     ], "title-panel--narrow");
+    this._escapeTo(back);
     name.select();
   }
 
-  _promptArchetype(session) {
+  /** @param {{ onBack?: () => void, settle?: (session: object) => object }} [steps] `settle` turns the session with a look into the one to play */
+  _promptArchetype(session, { onBack = () => this._renderMain(), settle = (s) => s } = {}) {
     renderCharacterCreator(this.root, {
       session,
       title: "Choose your guest",
-      onComplete: (s) => {
+      onComplete: (picked) => {
+        const s = settle(picked);
         initSessionRpg(s);
         new SaveAdapter(s).persist();
         this._start(s);
       },
-      onBack: () => this._renderMain(),
+      onBack,
     });
+    this._escapeTo(onBack);
   }
 
   /** `?archetype=` launch shortcut: the same explicit choice the creator records. */
@@ -232,6 +255,7 @@ export class TitleScreen {
         button("Back", () => this._renderMain()),
       ]),
     ], "title-panel--narrow");
+    this._escapeTo(() => this._renderMain());
   }
 
   _start(session) {

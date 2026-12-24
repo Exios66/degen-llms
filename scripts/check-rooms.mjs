@@ -19,6 +19,7 @@ const { closes } = await from("rpg/js/world3d/crowd.js");
 const { dressingFor, footprint, interactables, standOff, usableAt } = await from("rpg/js/world3d/dressing.js");
 const { ROOMS } = await from("rpg/js/world3d/rooms/index.js");
 const { ROOM_VOICES } = await from("rpg/js/data/room-voices.js");
+const { WORLD_PHASES } = await from("js/world-cycle.js");
 const { BASES } = await from("rpg/js/world3d/themes.js");
 const { hasProp } = await from("js/gfx/kit.js");
 const { FLOORS, WALLS } = await from("js/gfx/surfaces.js");
@@ -49,6 +50,10 @@ for (const id of ids) {
   const voices = ROOM_VOICES[id];
   if (!voices?.flavour) bad("has no line for its title card");
   if (!(voices?.lines.length >= 8)) bad("has fewer than eight overheard lines");
+  for (const { id: hour, label } of WORLD_PHASES) {
+    if (voices?.lines.filter((line) => line.when?.includes(hour) ?? true).length < 7) bad(`has fewer than seven overheard lines at ${label}`);
+  }
+  if ((room.theme.hours === false) !== Boolean(room.theme.hourLabel)) bad("keeps its own hour without a name for it, or names one it does not keep");
   const def = getMapDefinition(id);
   const { collision, ground } = buildMapLayersForId(id);
   const open = (x, y) => collision[y]?.[x] === 0;
@@ -158,15 +163,58 @@ if (!only.length) {
   for (const [key, by] of owners) if (new Set(by.values()).size > 1) problems.push(`picture key "${key}" is drawn by ${[...by.values()].join(" and ")}`);
   // The still-photography scripts add props of their own to these rooms.
   for (const file of readdirSync(join(root, "../scripts")).filter((name) => /-sets\.js$/.test(name))) {
-    const code = readFileSync(join(root, "../scripts", file), "utf8"); const own = new Set([...code.matchAll(/defineProp\("(\w+)"/g)].map((m) => m[1]));
+    const read = (name) => readFileSync(join(root, "../scripts", name), "utf8"); const defined = (text) => [...text.matchAll(/defineProp\("(\w+)"/g)].map((m) => m[1]);
+    const code = read(file); const own = new Set(defined(code));
+    // One set of scenes may borrow the props of another it imports.
+    const borrowed = new Set([...code.matchAll(/from "\/__([\w-]+-sets\.js)"/g)].flatMap(([, name]) => defined(read(name))));
     for (const name of own) if (hasProp(name)) problems.push(`scripts/${file}: "${name}" is already a prop of the resort`);
-    for (const [, name] of code.matchAll(/\bp: "(\w+)"/g)) if (!own.has(name) && !hasProp(name)) problems.push(`scripts/${file}: unknown prop "${name}"`);
+    for (const [, name] of code.matchAll(/\bp: "(\w+)"/g)) if (!own.has(name) && !borrowed.has(name) && !hasProp(name)) problems.push(`scripts/${file}: unknown prop "${name}"`);
   }
   // Walkers on the footbridge turn back only inside the stair towers, which begin at half its length.
   const { Object3D } = await from("vendor/three.bundle.js");
   for (const part of getProp("stripBridge", { l: 9.6 }).moving) { const o = new Object3D(); let near = Infinity; let last = null; for (let t = 0; t < 60; t += 1 / 30) { part.tick(o, t, 0, 1 / 30); if (last != null && Math.abs(o.position.z - last) > 1) near = Math.min(near, Math.abs(last)); last = o.position.z; } if (near < 9.6 / 2 + 0.4) problems.push(`a footbridge walker vanishes ${near.toFixed(1)} from the middle`); }
   // Whoever sits on a float is fixed to the floor, so the float stays under them.
   for (const [id, room] of Object.entries(ROOMS)) for (const item of (room.props ?? []).filter((i) => i.p === "poolFloat")) for (const g of (room.crowd ?? []).filter((q) => q.at && q.pose === "sit" && Math.hypot(q.at[0] - item.at[0], q.at[1] - item.at[1]) < 0.6)) if (!((item.v?.drift ?? 1) <= 0.06)) problems.push(`${id}: the ${item.v?.kind} at ${item.at} drifts away from the guest at ${g.at}`);
+
+  // A shaft of light that swings says where it stands for a guest who asked for reduced motion. Headlights only go where the car goes.
+  { const turns = new Set(); for (const [id, room] of Object.entries(ROOMS)) for (const item of (room.props ?? []).filter((i) => hasProp(i.p))) for (const part of getProp(item.p, item.v).moving) {
+    if (!part.tick || part.still != null || !part.prop.buckets.some((b) => b.material.name === "kit-beam")) continue;
+    const holder = new Object3D(); const o = new Object3D(); holder.add(o); part.tick(o, 0, 0, 0.1); const from0 = o.quaternion.clone();
+    for (let t = 0.5; t < 20; t += 0.5) { part.tick(o, t, 0, 0.5); if (o.quaternion.angleTo(from0) > 0.02) turns.add(`${id}: the lights of ${item.p} go on swinging under reduced motion`); }
+  } problems.push(...turns); }
+
+  // The wave pool. The shaders and everything that rides the sea must read the same waves.
+  const { Scene } = await from("vendor/three.bundle.js"); const { LEVEL, SEA, Sea, SurfPool } = await from("js/gfx/surf.js");
+  const wrong = (text) => problems.push(`wave pool: ${text}`); const beach = () => new Sea({ x: 15, shore: 14, surf: true });
+  const cells = []; for (let y = 5; y < 15; y += 1) for (let x = 8; x < 22; x += 1) cells.push([x, y]);
+  for (const mesh of new SurfPool(beach(), cells, {}, "low").meshes) if (!mesh.material.vertexShader.includes(SEA)) wrong("a part of it is drawn with waves of its own");
+  const spots = [[10, 6], [15, 8], [15, 11.5], [19, 10], [13, 13]]; const edges = [[8.05, 9], [21.95, 11], [12, 4.65], [18, 4.65]]; const rate = 30;
+  const sea = beach(); const record = spots.map(() => []); const over = new Set();
+  for (let i = 0; i < 150 * rate; i += 1) {
+    sea.update(i / rate); spots.forEach(([x, z], k) => record[k].push(sea.height(x, z)));
+    for (const [x, z] of edges) if (sea.height(x, z) > 0) over.add(`${x},${z}`);
+  }
+  if (over.size) wrong(`it comes over the deck at ${[...over].join(" and ")}`);
+  // Watched closely enough even a breaking face rises bit by bit; a wave that comes or goes at once does not.
+  const close = beach(); const last = [];
+  for (let i = 0; i < 70 * 240; i += 1) { close.update(i / 240); spots.forEach(([x, z], k) => { const y = close.height(x, z); if (Math.abs(y - (last[k] ?? y)) > 0.05) wrong(`the water at ${x},${z} jumps ${Math.abs(y - last[k]).toFixed(2)} after ${(i / 240).toFixed(2)} s`); last[k] = y; }); }
+  record.forEach((h, k) => {
+    const mean = h.reduce((a, b) => a + b, 0) / h.length; const size = h.reduce((a, b) => a + (b - mean) ** 2, 0) / h.length;
+    for (let gap = 4 * rate; gap <= 60 * rate; gap += 3) { let same = 0; for (let i = 0; i + gap < h.length; i += 3) same += (h[i] - mean) * (h[i + gap] - mean); same /= size * ((h.length - gap) / 3); if (same > 0.9) { wrong(`the water at ${spots[k]} repeats every ${gap / rate} s`); break; } }
+  });
+  const calm = beach(); let stir = 0; for (let i = 0; i < 40 * rate; i += 1) { calm.update(i / rate, true); for (const [x, z] of spots) stir = Math.max(stir, Math.abs(calm.height(x, z) - LEVEL)); }
+  if (stir > 0.06) wrong(`it still rises ${stir.toFixed(2)} for a guest who asked for less movement`);
+  // What rides it never jumps, whatever it is doing, and is never far from the water it is on.
+  for (const { p: name, at, v, r = 0 } of ROOMS.mandalay_beach.props.filter((item) => ["surf", "poolSlide", "poolFloat", "poolFin"].includes(item.p))) {
+    const scene = new Scene(); const pool = scene.userData.sea = beach();
+    const holders = getProp(name, v).moving.map((part) => { const holder = new Object3D(); holder.position.set(at[0], 0, at[1]); holder.rotation.y = (r * Math.PI) / 180; const o = new Object3D(); holder.add(o); scene.add(holder); return { part, o, last: null }; });
+    scene.updateMatrixWorld(true);
+    let worst = 0; for (let i = 0; i < 100 * rate; i += 1) {
+      pool.update(i / rate);
+      for (const [k, h] of holders.entries()) { h.part.tick?.(h.o, i / rate, k, 1 / rate); if (i > rate && h.o.visible) worst = Math.max(worst, Math.hypot(h.o.position.x - h.last[0], h.o.position.y - h.last[1], h.o.position.z - h.last[2])); h.last = h.o.position.toArray(); }
+    }
+    if (!(worst < 9 / rate)) wrong(`${name} ${v?.kind ?? ""} jumps ${worst.toFixed(2)} between two frames`);
+  }
 }
 
 if (problems.length) {

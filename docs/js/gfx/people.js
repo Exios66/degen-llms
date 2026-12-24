@@ -30,6 +30,7 @@ export const CARRIES = ["suitcase", "bag", "shopping", "drink", "tray", "phone",
 export const POSES = [
   "idle", "deal", "play", "sit", "cheer", "dance", "drink", "wave", "serve", "guard",
   "phone", "photo", "lean", "clap", "talk", "point", "look_up", "sleep", "tray", "sweep", "kneel", "recline", "swim",
+  "paddle", "surf", "astride", "tumble",
 ];
 
 const DEFAULT = {
@@ -123,7 +124,7 @@ const plateau = (x) => clamp(Math.sin(x) * 2.4, -1, 1);
 const FACE_ANGLE = { down: 0, up: Math.PI, left: -Math.PI / 2, right: Math.PI / 2 };
 const EMPTY = new BufferGeometry();
 /** Two hands' worth of poses that a carried thing must not interrupt. */
-const HANDS_FULL = new Set(["deal", "play", "cheer", "clap", "photo", "phone", "sweep", "serve", "tray", "drink", "recline", "swim"]);
+const HANDS_FULL = new Set(["deal", "play", "cheer", "clap", "photo", "phone", "sweep", "serve", "tray", "drink", "recline", "swim", "paddle", "surf", "astride", "tumble"]);
 const SEATED = new Set(["sit", "sleep"]);
 const LONG = new Set(["gown", "bride", "robe"]);
 
@@ -225,6 +226,8 @@ export class Person {
     this._stand(clock);
     if (this.pose !== "idle") this._act(this.pose, clock);
     this._hold(P, clock, 0);
+    if (this.afloat) this._afloat(clock, this.afloat);
+    if (this.whoop) this._whoop(clock);
     if (w > 0.01) {
       W.fill(0);
       this._walk(speed, dt);
@@ -497,9 +500,96 @@ export class Person {
       case "kneel":
         P[LIFT] = -0.225; P[SHIFT] = 0; put(TORSO, 0.04 + b * 0.012, 0, 0); put(NECK, -0.22, 0, 0.05); put(LEG_L, -1.36, 0, 0.05); put(SHIN_L, 1.42); put(FOOT_L, -0.06); put(LEG_R, 0.16, 0, -0.05); put(SHIN_R, 1.4); put(FOOT_R, 0.5); P[MOUTH] = 0.3;
         reach(sx, -1, 0.04, 0.42, 0.29, 0.6, -1, 0); reach(sx, 1, 0.05, 0.38, 0.27, 0.6, -1, 0); break;
-      case "swim": { const k = t * 1.7; P[LIFT] = wave(t * 1.1) * 0.03; put(LEG_L, wave(k * 1.4) * 0.35 - 0.2, 0, 0.12); put(LEG_R, -wave(k * 1.4) * 0.35 - 0.2, 0, -0.12); put(SHIN_L, 0.5); put(SHIN_R, 0.5); for (const d of [1, -1]) reach(sx, d, 0.2 + 0.1 * wave(k), 0.3 + 0.02 * Math.cos(k), 0.2 + 0.07 * Math.cos(k), 1, -0.3, 0); P[NECK] = -0.1; break; }
+      case "swim": case "surf": case "paddle": case "astride": case "tumble": this._sea(pose, t, sx); break;
       default: break;
     }
+  }
+
+  /** Legs of somebody out of their depth: each draws its own circle, never quite in step. */
+  _tread(t, much = 1) {
+    for (const [d, leg, shin, foot, at] of [[1, LEG_L, SHIN_L, FOOT_L, t * 2.35], [-1, LEG_R, SHIN_R, FOOT_R, t * 2.35 + 2.7 + wave(t * 0.4) * 0.4]]) {
+      put(leg, -0.5 + wave(at) * 0.34 * much, 0, d * (0.2 + Math.cos(at) * 0.13 * much)); put(shin, 0.85 + wave(at - 1.1) * 0.5 * much, 0, 0); put(foot, 0.3 + wave(at - 1.9) * 0.3 * much, 0, 0);
+    }
+  }
+
+  /** In and on the water. `cue` says how the board is behaving: `crouch`, `lean` and `side`, 1 with the nose at the left hand, -1 at the right. */
+  _sea(pose, t, sx) {
+    const { crouch = 0.35, lean = 0, side = 1, pull = 1, rate = 1 } = this.cue ?? {};
+    if (pose === "swim") {
+      this._tread(t);
+      put(TORSO, 0.16 + wave(t * 1.1) * 0.05, wave(t * 0.7) * 0.12, wave(t * 0.9) * 0.05); put(NECK, -0.2, 0, 0);
+      // Hands scull in and out, a little behind each other.
+      for (const d of [1, -1]) { const k = t * 1.95 + (d > 0 ? 0 : 0.7); reach(sx, d, 0.23 + 0.11 * wave(k), 0.31 + 0.035 * Math.cos(k * 1.0 + 0.6), 0.2 + 0.09 * Math.cos(k), 1, -0.3, 0); }
+    } else if (pose === "astride") {
+      put(LEG_L, -1.2, 0.5, 0.2); put(LEG_R, -1.2, -0.5, -0.2); P[LIFT] = 0;
+      put(SHIN_L, 1.0 + wave(t * 1.3) * 0.22); put(SHIN_R, 1.0 + wave(t * 1.3 + 2.4) * 0.22); put(FOOT_L, 0.35 + wave(t * 1.3 - 0.8) * 0.2); put(FOOT_R, 0.35 + wave(t * 1.3 + 1.6) * 0.2);
+      put(TORSO, 0.12 + wave(t * 0.9) * 0.03, wave(t * 0.33) * 0.25, 0); put(NECK, -0.08, wave(t * 0.33 - 0.5) * 0.4, 0);
+      reach(sx, 1, 0.12, 0.09, 0.2, 1, -0.4, -0.2); reach(sx, -1, 0.13, 0.08, 0.18, 1, -0.4, -0.2);
+    } else if (pose === "paddle") {
+      // Lying down: along the board is up, and the water is in front. Each arm pulls under and comes back wide over it.
+      const k = t * 4.1 * rate; const roll = wave(k) * 0.1 * pull;
+      put(TORSO, -0.34, roll * 0.6, roll); put(NECK, -0.62, 0, -roll * 0.5);
+      for (const [d, arm, fore, at] of [[1, ARM_L, FORE_L, k], [-1, ARM_R, FORE_R, k + Math.PI]]) {
+        const back = Math.max(0, wave(at));
+        put(arm, lerp(-0.7, -1.55 + Math.cos(at) * -1.15, pull), 0, d * lerp(0.35, 0.16 + back * 0.85, pull)); put(fore, lerp(-1.5, -0.2 - back * 0.75, pull), 0, 0);
+      }
+      put(LEG_L, 0.1 + wave(t * 2.2) * 0.05, 0, 0.07); put(LEG_R, 0.1 - wave(t * 2.2) * 0.05, 0, -0.07); put(SHIN_L, 0.12 + Math.max(0, wave(t * 1.1)) * 0.3); put(SHIN_R, 0.12 + Math.max(0, -wave(t * 1.1)) * 0.3); put(FOOT_L, 0.9); put(FOOT_R, 0.9);
+    } else if (pose === "surf") {
+      const splay = 0.4 + crouch * 0.12; const hip = -0.12 - crouch * 0.95; const knee = 0.2 + crouch * 1.55;
+      // Weight goes to the foot the turn is on.
+      const front = clamp(lean * side, -1, 1) * 0.12;
+      put(LEG_L, hip - front, 0.12, splay); put(LEG_R, hip + front, -0.12, -splay); put(SHIN_L, knee + front); put(SHIN_R, knee - front); put(FOOT_L, -hip - knee + 0.04, 0, -splay); put(FOOT_R, -hip - knee + 0.04, 0, splay);
+      P[LIFT] = ((HIP - KNEE) * Math.cos(hip) + (KNEE - ANKLE) * Math.cos(hip + knee)) * Math.cos(splay) - (HIP - ANKLE);
+      put(TORSO, 0.2 + crouch * 0.45 - lean * 0.12, side * (0.5 - lean * 0.35), side * 0.06); put(NECK, -0.15 - crouch * 0.25, side * 0.75, 0);
+      // The leading hand points the way, the trailing one balances against the turn.
+      reach(sx, side, sx + 0.24, 0.3 - lean * 0.12 + wave(t * 3.1) * 0.02, 0.16 + lean * 0.05, 1, -0.5, -0.4);
+      reach(sx, -side, sx + 0.27, 0.42 + lean * 0.2 + wave(t * 2.7 + 1) * 0.025, -0.02 + lean * 0.1, 1, -0.5, -0.5);
+      P[MOUTH] = 0.35;
+    } else {
+      // Over the falls: everything going its own way.
+      put(TORSO, 0.25 + wave(t * 7) * 0.2, wave(t * 5) * 0.4, wave(t * 6 + 1) * 0.2); put(NECK, 0.2, wave(t * 5.3) * 0.3, 0); P[MOUTH] = 0.9;
+      reach(sx, 1, 0.34 + wave(t * 8) * 0.08, 0.55 + wave(t * 9) * 0.18, 0.06, 1, -0.3, 0); reach(sx, -1, 0.32 + wave(t * 7 + 2) * 0.1, 0.5 + wave(t * 8 + 1) * 0.2, 0.1, 1, -0.3, 0);
+      put(LEG_L, -0.7 + wave(t * 7) * 0.4, 0, 0.25); put(LEG_R, -0.3 + wave(t * 6 + 2) * 0.4, 0, -0.3); put(SHIN_L, 1.0); put(SHIN_R, 0.7);
+    }
+  }
+
+  /**
+   * What the sea adds to whatever a bather was doing: legs that keep them up, hands that go back to sculling once the
+   * fun has passed, and an answer to the wave that is about to arrive. All of `sea` runs from 0 to 1.
+   */
+  _afloat(t, { tread = 1, thrill = 1, chin = 0, jump = 0, duck = 0, step = 0 }) {
+    const { sx } = this.frame;
+    if (step > 0) {
+      // Paddling at the edge: up on the toes of one foot, then the other, elbows out of the cold.
+      const k = t * 6.4;
+      for (const [d, leg, shin, foot] of [[1, LEG_L, SHIN_L, FOOT_L], [-1, LEG_R, SHIN_R, FOOT_R]]) { const up = Math.max(0, d * wave(k)) * step; P[leg] -= up * 0.55; P[shin] += up * 0.95; P[foot] += up * 0.1 + step * 0.05; }
+      P[TORSO] += 0.1 * step; P[TORSO + 2] += wave(k) * 0.05 * step; P[NECK] += 0.22 * step; P[MOUTH] = Math.max(P[MOUTH], 0.6 * step);
+      return;
+    }
+    if (tread) {
+      const lift = P[LIFT]; const free = this.pose === "cheer" || this.pose === "wave" || this.pose === "point" || this.pose === "look_up";
+      this._tread(t, tread);
+      P[LIFT] = lift * 0.4 * thrill; P[SHIFT] = 0; P[TORSO] += 0.08 + wave(t * 1.1) * 0.04; P[TORSO + 2] += wave(t * 0.83) * 0.05;
+      if (free) {
+        for (const d of [1, -1]) { const k = t * 1.8 + (d > 0 ? 0 : 0.8); reach(sx, d, 0.24 + 0.1 * wave(k), 0.31 + 0.03 * Math.cos(k), 0.18 + 0.09 * Math.cos(k), 1, -0.3, 0, W); }
+        for (let i = ARM_L; i < LEG_L; i += 1) P[i] = lerp(W[i], P[i], thrill);
+        P[MOUTH] *= thrill;
+      }
+    }
+    P[NECK] -= 0.3 * chin; P[TORSO] -= 0.1 * chin;
+    if (jump > 0.01) {
+      reach(sx, 1, 0.24, 0.72, 0.06, 1, 0, 0.2, W); reach(sx, -1, 0.26, 0.7, 0.04, 1, 0, 0.2, W);
+      for (let i = ARM_L; i < LEG_L; i += 1) P[i] = lerp(P[i], W[i], jump);
+      P[MOUTH] = lerp(P[MOUTH], 0.95, jump); P[LEG_L] = lerp(P[LEG_L], 0.12, jump); P[LEG_R] = lerp(P[LEG_R], 0.05, jump); P[SHIN_L] *= 1 - jump * 0.7; P[SHIN_R] *= 1 - jump * 0.7;
+    }
+    if (duck > 0.01) { P[TORSO] += 0.55 * duck; P[NECK] += 0.35 * duck; P[LIDS] = Math.max(P[LIDS], duck); }
+  }
+
+  /** Arms up all the way down the slide, thrown about by the bends. */
+  _whoop(t) {
+    const { sx } = this.frame; const k = wave(t * 5.3) * 0.6 + wave(t * 8.7 + 1) * 0.4;
+    reach(sx, 1, 0.25 + k * 0.05, 0.68 + wave(t * 7.1) * 0.05, 0.02, 1, -0.2, 0); reach(sx, -1, 0.27 - k * 0.04, 0.66 + wave(t * 6.3 + 2) * 0.05, 0.04, 1, -0.2, 0);
+    P[TORSO] -= 0.22; P[TORSO + 2] += k * 0.07; P[NECK] += 0.05; P[MOUTH] = 0.9; P[SHIN_L] = P[SHIN_R] = 0.5;
   }
 
   _dance(t, sx, style) {

@@ -6,7 +6,7 @@
  * Tickets are paid for and settled the moment the event starts, so walking out
  * halfway costs nothing and refunds nothing.
  */
-import { track } from "../achievements.js";
+import { track, trackWin } from "../achievements.js";
 import { teardownHostedView } from "../activity-teardown.js";
 import { fmtChips } from "../core.js";
 import { createHorseSpriteCanvas } from "../horse-sprites.js";
@@ -261,6 +261,7 @@ function buildBook(ctx, spec) {
     const { net, settled } = unreported;
     unreported = null;
     ctx.recordActivityResult(spec.activityId, net, 1);
+    trackWin(net, settled.map((r) => r.payout - r.ticket.amount));
     const winners = settled.filter((r) => r.won);
     if (winners.length) track("race_win", { game: spec.activityId });
     if (winners.some((r) => isLongshot(r.ticket))) track("longshot", { game: spec.activityId });
@@ -397,6 +398,7 @@ function buildBook(ctx, spec) {
   if (book.phase === "result") view.showResult(book.card);
 
   root.update = paint;
+  root.follow = (key) => { if (key === "odds" && !running && book.phase === "bet") { hint(); paint(); } };
   root.dispose = () => {
     closed = true;
     releaseKeys();

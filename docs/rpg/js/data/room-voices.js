@@ -2,8 +2,14 @@
  * What a room says about itself. `flavour` is the line on the title card of a
  * first visit. `lines` is what guests are overheard saying: a string, or two
  * strings traded between two people. `spots` gives a voice to a place with
- * nobody in it: { at: [x, height, z] }.
+ * nobody in it: { at: [x, height, z] }. A line that names an hour, or only suits
+ * some, says which: { say: line, when: [phases] }.
  */
+const [DAWN, MIDDAY, DUSK, LATE] = [0, 1, 2, 3];
+const DAYLIGHT = [DAWN, MIDDAY];
+const AFTER_NOON = [MIDDAY, DUSK];
+const AFTER_DARK = [DUSK, LATE];
+
 export const ROOM_VOICES = {
   // ─── Arrival and hotel ───────────────────────────────────────────────────
   registration_lobby: {
@@ -28,7 +34,7 @@ export const ROOM_VOICES = {
       "I pressed the button. Then he pressed the button. Now it will come.",
       "My ears popped, and I am still in the lobby.",
       "Floor 24. Or 42. The card is in my other jacket.",
-      "Dinner is at eight. It is a jacket and a second mortgage.",
+      { say: "Dinner is at eight. It is a jacket and a second mortgage.", when: AFTER_NOON },
       "There were eleven of us in there. Somebody had shrimp.",
       ["Going up?", "Eventually, yes. As a person."],
       ["Do you have the room key?", "I have a room key."],
@@ -44,7 +50,7 @@ export const ROOM_VOICES = {
       "Someone left half a club sandwich out. I am a guest too.",
       "Do Not Disturb. I tried telling that to my phone.",
       "The carpet is this busy so you cannot see what it knows.",
-      "Shh. People are sleeping. It is only two in the afternoon.",
+      { say: "Shh. People are sleeping. It is only two in the afternoon.", when: [MIDDAY] },
       ["Left or right?", "We went left last time. That was the laundry."],
       ["Is that our wake-up call?", "That is a fire door. Same idea."],
     ],
@@ -116,7 +122,7 @@ export const ROOM_VOICES = {
       "I have folded nine hundred towels. They come back as swans.",
       "Never take that freight elevator. We lost a cake in there.",
       "The shark called in hungry. Tell the reef.",
-      ["How is the floor tonight?", "Carpeted."],
+      { say: ["How is the floor tonight?", "Carpeted."], when: AFTER_DARK },
       ["Who keeps feeding the vending machine?", "We all do. It keeps winning."],
     ],
   },
@@ -125,9 +131,9 @@ export const ROOM_VOICES = {
   main_resort: {
     flavour: "Forty thousand square feet of carpet, chosen so you never look down at the time.",
     lines: [
-      "It is due. I can feel it. It has been due since lunch.",
+      { say: "It is due. I can feel it. It has been due since lunch.", when: [MIDDAY, DUSK, LATE] },
       "I am up forty dollars, if you do not count the four hundred.",
-      "One more, then dinner. I said that at breakfast.",
+      { say: "One more, then dinner. I said that at breakfast.", when: AFTER_NOON },
       "Do not touch my machine. She is warming up.",
       "Is it day? Do not tell me. I have a system.",
       "That man has not blinked since the last shoe.",
@@ -204,7 +210,7 @@ export const ROOM_VOICES = {
       "I put in a dollar and it played what it wanted.",
       "This stool has seen three weddings and the same groom.",
       "The special is whatever you were going to order.",
-      "Last call was an hour ago. This is the call after that.",
+      { say: "Last call was an hour ago. This is the call after that.", when: [LATE] },
       "The coffee is older than the bartender. The bartender is Betty.",
       "I told her my whole life. She said, \"Fries or slaw?\"",
       ["Do you come here often?", "I tried leaving once. In the spring."],
@@ -218,9 +224,9 @@ export const ROOM_VOICES = {
       "The martini comes with a view. The view comes with a bill.",
       "I can see our hotel. Oh. We are in our hotel.",
       "If you stand by the glass, your ears get richer.",
-      "He proposed at sunset. She asked what the line was.",
+      { say: "He proposed at sunset. She asked what the line was.", when: AFTER_DARK },
       "Do not look straight down. That is where the parking is.",
-      "The pianist is on his third Moon River. The moon has left.",
+      { say: "The pianist is on his third Moon River. The moon has left.", when: [DUSK, LATE, DAWN] },
       ["What is that light over there?", "Somebody else's resort fee."],
       ["Shall we take the stairs down?", "I will see you in March."],
     ],
@@ -274,7 +280,7 @@ export const ROOM_VOICES = {
     lines: [
       "I am on the walkway. This counts as a walk.",
       "The tram left. The tram always just left.",
-      "You can feel the floor hum. That is the lunch rush.",
+      { say: "You can feel the floor hum. That is the lunch rush.", when: [MIDDAY] },
       "Do not look down. Do not look at the prices. Look ahead.",
       "Four hotels connected, and every one of them has our luggage.",
       "My step counter thinks I live here now.",
@@ -352,7 +358,7 @@ export const ROOM_VOICES = {
       "The flamingo is taken. The flamingo is always taken.",
       "One frozen drink, two umbrellas. One each, in case it rains.",
       ["Is the water warm?", "Parts of it. Do not ask."],
-      ["Did you put sunscreen on?", "I put it on the list."],
+      { say: ["Did you put sunscreen on?", "I put it on the list."], when: DAYLIGHT },
       ["Here comes a big one!", "It is Dave. Move the drinks."],
     ],
   },
@@ -361,7 +367,7 @@ export const ROOM_VOICES = {
     lines: [
       "We have a cabana. We are cabana people now.",
       "The fruit plate has more staff than I do.",
-      "I got in the hot tub at noon. What year is it?",
+      { say: "I got in the hot tub at noon. What year is it?", when: [MIDDAY, DUSK, LATE] },
       "The curtains close. That is what the extra is for.",
       "It has a fan, a fridge and a television. I live in worse.",
       "My fingers are raisins, and I have never been happier.",
@@ -377,7 +383,7 @@ export const ROOM_VOICES = {
       "That is not a splash zone. That is a bachelor party.",
       "I paid for a daybed and I am standing. It is a lifestyle.",
       "She is wearing heels in the pool. Respect.",
-      "Bottle service came with sparklers. In daylight. I still clapped.",
+      { say: "Bottle service came with sparklers. In daylight. I still clapped.", when: DAYLIGHT },
       "I do not know this song, but my shoulders do.",
       "There is a dress code, and it is damp.",
       ["Can you hear me?", "Yes, I would love one."],
@@ -406,21 +412,23 @@ export const ROOM_VOICES = {
       "The map says it is next door. The map has a car.",
       "That limo is longer than my lease.",
       "I handed him five dollars, and now I own a ticket to something.",
-      "It is a dry heat. So is an oven.",
+      { say: "It is a dry heat. So is an oven.", when: AFTER_NOON },
       "We took the photo with the sign. Now we may leave the state.",
       "The hotel gets bigger, but it never gets closer.",
       "He sells water for a dollar. He is the only honest man here.",
       ["Shall we walk it?", "People have. Their names are on a plaque."],
-      ["What time is it?", "Neon."],
+      { say: ["What time is it?", "Neon."], when: AFTER_DARK },
     ],
   },
   strip_luxor: {
     flavour: "A black pyramid, a beam you can read by, and a sphinx that has heard them all.",
     lines: [
-      "The beam is so bright my hat has a shadow.",
+      { say: "The beam is so bright my hat has a shadow.", when: AFTER_DARK },
+      { say: "Black glass, in a desert. Somebody chose that.", when: DAYLIGHT },
+      { say: "The beam is off until dark. Even the light keeps casino hours.", when: [MIDDAY] },
       "It is a pyramid with a buffet. History did not think big enough.",
-      "The bats love it. Honestly, it is mostly a bat attraction.",
-      "I made a wish on the light. It was a helicopter.",
+      { say: "The bats love it. Honestly, it is mostly a bat attraction.", when: AFTER_DARK },
+      { say: "I made a wish on the light. It was a helicopter.", when: AFTER_DARK },
       "He asked the sphinx for a table for two.",
       "Three thousand years of mystery, and valet is on the left.",
       "The obelisk is pointing at the parking. Very practical people.",

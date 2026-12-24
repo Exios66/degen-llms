@@ -4,6 +4,7 @@
  * in percent of the still so it holds at any size.
  */
 import { VEGAS_TIMEZONE } from "../vegas-time.js";
+import { hourPicture } from "./resort-hour.js";
 import { el } from "./shell.js";
 import { venueArt } from "./venue-art.js";
 
@@ -17,12 +18,14 @@ const sign = (text, box, className = "") => el("span", { className: `scene__sign
  * A still with things in it you can press.
  * @param {string} id the still, under assets/venues/sets
  * @param {{ label: string, className?: string, over?: Node[], spots?: { label: string, x: number, y: number, num?: number, run: () => void }[] }} look
- *   `over` moves and fades with the still; spots sit above it
+ *   `over` moves and fades with the still; spots sit above it. `picture` stands in for the still when it changes by itself
  */
-function scene(id, { label, className = "", over = [], spots = [] }) {
+const stillImage = (src) => el("img", { src, alt: "", decoding: "async" });
+
+function scene(id, { label, className = "", over = [], spots = [], picture = stillImage(still(id)) }) {
   return el("div", { className: `scene is-still ${className}`.trim(), role: "group", "aria-label": label }, [
     el("div", { className: "scene__stage" }, [
-      el("div", { className: "scene__art" }, [el("img", { src: still(id), alt: "", decoding: "async" }), ...over.filter(Boolean)]),
+      el("div", { className: "scene__art" }, [picture, ...over.filter(Boolean)]),
       ...spots.map((spot) => el("button", { type: "button", className: "scene__spot", style: `left:${spot.x}%;top:${spot.y}%`, onclick: spot.run }, [
         spot.num ? el("b", { "aria-hidden": "true", textContent: String(spot.num) }) : null, el("span", { textContent: spot.label }),
       ])),
@@ -86,23 +89,23 @@ const ROOMS = {
 const roomOf = (type) => (ROOMS[type] ? type : "standard");
 const roomStill = (type, phase) => still(`room-${roomOf(type)}-${phase}`);
 
-/** The same room as a small picture, for the cards that sell it. */
-export const roomPhoto = (type, phase) => el("img", { src: roomStill(type, phase), alt: "", loading: "lazy", decoding: "async" });
+/** The same room as a small picture, for the cards that sell it. Like the room itself it turns with the resort's hour. */
+export const roomPhoto = (type, session) => hourPicture(session, (hour) => roomStill(type, hour), stillImage);
 
 /** The view from the penthouse at one of the four hours, for the story album. */
 export const viewPhoto = (index) => el("img", { src: roomStill("penthouse", index % 4), alt: "", loading: "lazy", decoding: "async" });
 
 /**
  * The guest's room.
- * @param {{ type: string, phase: number, channel: string | null, tray: boolean, wake: boolean, shelf: Node | null }} look
+ * @param {{ type: string, session: import("../core.js").PlayerSession, channel: string | null, tray: boolean, wake: boolean, shelf: Node | null }} look
  * @param {{ label: string, spots: Record<string, () => void> }} use what pressing each thing does
  */
-export function roomScene({ type, phase, channel, tray, wake, shelf }, { label, spots }) {
+export function roomScene({ type, session, channel, tray, wake, shelf }, { label, spots }) {
   const room = ROOMS[roomOf(type)];
   const [sx, sy, sw, sh] = room.screen;
   if (shelf) shelf.style.cssText = `left:${room.shelf[0]}%;top:${room.shelf[1]}%;width:${room.shelf[2]}%`;
-  return scene(`room-${roomOf(type)}-${phase}`, {
-    label, className: "scene--room",
+  return scene(`room-${roomOf(type)}`, {
+    picture: roomPhoto(type, session), label, className: "scene--room",
     over: [
       channel ? el("span", { className: "room-tv__glow", style: place([sx + sw / 2, sy + sh / 2]) }) : null,
       channel ? el("span", { className: "room-tv", style: place(room.screen) }, [tvPicture(channel)]) : null,

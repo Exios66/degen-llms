@@ -8,7 +8,7 @@
  * are made of voices and casinos of machines.
  */
 import { seeded } from "./gfx/hash.js";
-import { loopData } from "./ambience-loops.js";
+import { loopData, noiseData } from "./ambience-loops.js";
 
 /**
  * Steady layers. `noise` is [filter, Hz, Q, gain, swells a second, depth of the
@@ -220,9 +220,46 @@ function kept(ctx, name, make) {
   return mine.get(name);
 }
 
+/** Loops written ahead of time and not yet in a buffer, by name. */
+const written = new Map();
+/** Layers waiting for theirs: [loop, start]. */
+let waiting = [];
+/** The other thread while it writes, false when it has finished, null before. */
+let writer = null;
+
+/** Write every loop away from the page. On a phone they take longer than a picture can wait. */
+export function writeAhead() {
+  if (writer !== null || !globalThis.Worker) return;
+  const finish = () => {
+    writer?.terminate?.();
+    writer = false;
+    // Anything it could not write is written here instead.
+    for (const [, start] of waiting.splice(0)) start();
+  };
+  try { writer = new Worker(new URL("./ambience-worker.js", import.meta.url), { type: "module" }); } catch { writer = false; return; }
+  writer.onerror = finish;
+  writer.onmessage = ({ data: loop }) => {
+    if (!loop) { finish(); return; }
+    written.set(loop.name, loop);
+    const ready = waiting.filter(([name]) => name === loop.name);
+    waiting = waiting.filter(([name]) => name !== loop.name);
+    for (const [, start] of ready) start();
+  };
+}
+
+/** `start` a layer as soon as its loop is written: at once, unless the other thread is still at it. */
+function whenWritten(ctx, name, start) {
+  if (!written.has(name) && !buffers.get(ctx)?.has(name)) {
+    writeAhead();
+    if (writer) { waiting.push([name, start]); return; }
+  }
+  start();
+}
+
 function loopBuffer(ctx, name) {
   return kept(ctx, name, () => {
-    const { data, rate } = loopData(name);
+    const { data, rate } = written.get(name) ?? (name === "noise" ? noiseData() : loopData(name));
+    written.delete(name);
     const buffer = ctx.createBuffer(1, data.length, rate);
     buffer.getChannelData(0).set(data);
     return buffer;
@@ -243,16 +280,16 @@ function echoBuffer(ctx, seconds) {
 
 /**
  * Start the sound of a place, fading in.
- * @param {{ ctx: AudioContext, to: AudioNode, noise: AudioBuffer, tone: Function, hiss: Function, rng: () => number, quiet: () => boolean }} kit
+ * @param {{ ctx: AudioContext, to: AudioNode, tone: Function, hiss: Function, rng: () => number, quiet: () => boolean }} kit
  * @param {string} name a key of AIRS
- * @returns {{ name: string, night: boolean, leave: () => void }}
+ * @returns {{ name: string, night: boolean, layers: number, leave: () => void }} `layers` is how many steady sounds are running
  */
 export function openPlace(kit, name, night = false) {
-  const { ctx, noise, tone, rng } = kit;
+  const { ctx, tone, rng } = kit;
   const { space, beds, bass, shots, late, gap, level = 1 } = AIRS[name];
   const between = (a, b) => a + rng() * (b - a);
   const now = ctx.currentTime;
-  const place = { name, night, leave };
+  const place = { name, night, layers: 0, leave };
   const timers = new Set();
   const sources = [];
   let open = true;
@@ -284,13 +321,25 @@ export function openPlace(kit, name, night = false) {
     play(lfo);
   };
 
+  /** A layer that was written late comes up by itself, because the room is already open. */
+  const arriving = (amp) => {
+    place.layers += 1;
+    const at = ctx.currentTime;
+    if (at - now < 0.2) return amp;
+    const rise = ctx.createGain();
+    rise.gain.setValueAtTime(0, at);
+    rise.gain.setTargetAtTime(1, at, 0.45);
+    amp.connect(rise);
+    return rise;
+  };
+
   function steady([type, freq, q, gain, rate, depth, pan, drift], loud) {
     const src = ctx.createBufferSource();
     const filter = ctx.createBiquadFilter();
     const amp = ctx.createGain();
-    src.buffer = noise;
+    src.buffer = loopBuffer(ctx, "noise");
     src.loop = true;
-    // Each layer reads the shared noise at its own speed, so two of them never sound like one.
+    // Each layer reads the shared noise from its own spot at its own speed, so two of them never sound like one.
     src.playbackRate.value = between(0.9, 1.1);
     filter.type = type;
     filter.frequency.value = freq;
@@ -298,8 +347,9 @@ export function openPlace(kit, name, night = false) {
     amp.gain.value = gain * loud;
     swing(rate, gain * depth * loud, amp.gain);
     if (drift) swing(rate * 1.7, drift, filter.frequency);
-    src.connect(filter).connect(amp).connect(placed(ctx, pan, gate));
-    play(src, 0, rng() * 1.5);
+    src.connect(filter).connect(amp);
+    arriving(amp).connect(placed(ctx, pan, gate));
+    play(src, 0, rng() * src.buffer.duration);
   }
 
   function loop([key, gain, dark, speed, pan, light], loud) {
@@ -321,16 +371,18 @@ export function openPlace(kit, name, night = false) {
       low.frequency.value = light;
       end = end.connect(low);
     }
-    end.connect(amp).connect(placed(ctx, pan, gate));
-    amp.connect(send).connect(room);
+    end.connect(amp);
+    const out = arriving(amp);
+    out.connect(placed(ctx, pan, gate));
+    out.connect(send).connect(room);
     play(src, 0, rng() * src.buffer.duration);
   }
 
   let turn = 0;
   for (const [bed, loud] of Object.entries(beds)) {
-    for (const spec of BEDS[bed].noise ?? []) steady(spec, loud);
-    // The first visit has to make each loop, so they start one after another.
-    for (const spec of BEDS[bed].loops ?? []) after(turn++ * 25, () => loop(spec, loud));
+    for (const spec of BEDS[bed].noise ?? []) whenWritten(ctx, "noise", () => { if (open) steady(spec, loud); });
+    // Without another thread the first visit has to write each loop, so they start one after another.
+    for (const spec of BEDS[bed].loops ?? []) after(turn++ * 25, () => whenWritten(ctx, spec[0], () => { if (open) loop(spec, loud); }));
   }
 
   if (bass) {

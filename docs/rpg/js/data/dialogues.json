@@ -1497,7 +1497,7 @@
   },
   "doorman_dante_bye": {
     "speaker": "Doorman Dante",
-    "text": "We're open all night. While you're out here, walk the Boulevard once, from the pyramid to the castle. It's a good night for it.",
+    "text": "We're open all night. While you're out here, walk the Boulevard once, from the pyramid to the castle. It's a good hour for it.",
     "startQuest": "south_strip_stroll"
   },
   "cab_line_carl_greet": {

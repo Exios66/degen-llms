@@ -45,6 +45,7 @@ export function applySettings() {
   if (current.motion === "reduced") dataset.motion = "reduced";
   else delete dataset.motion;
   dataset.text = current.text;
+  dataset.odds = current.odds ? "on" : "off";
 }
 
 export function reducedMotion() {

@@ -8,6 +8,7 @@ import { PHONE_SCREENS } from "./phone-screens.js";
 import { CHAT_SCREENS } from "./phone-chat.js";
 import { reducedMotion } from "./settings.js";
 import { modalOpen } from "./ui/dialogs.js";
+import { stepIn } from "./ui/page-cover.js";
 import { iconSvg } from "./ui/icons.js";
 import { el } from "./ui/shell.js";
 
@@ -111,7 +112,10 @@ export class RewardsPhone {
     }
     this._renderScreen();
     this._updateBadge();
-    if (!wasOpen) this._phoneEl.focus({ preventScroll: true });
+    if (!wasOpen) {
+      this._phoneEl.focus({ preventScroll: true });
+      stepIn();
+    }
   }
 
   close() {
@@ -204,10 +208,19 @@ export class RewardsPhone {
     const dismiss = () => { clearTimeout(timer); toast.remove(); };
     const timer = setTimeout(dismiss, this._open ? OPEN_TOAST_MS : TOAST_MS);
     toast.onclick = () => { dismiss(); if (!this._open) this.open(note.sms ? "connect" : "inbox"); };
+    if (this._open) this._clearTheHeader();
     this._toasts.append(toast);
     while (this._toasts.children.length > (this._open ? 1 : TOASTS_AT_ONCE)) this._toasts.firstChild.remove();
     phoneAudio.smsReceive();
     this._updateBadge();
+  }
+
+  /** Messages hang below the title bar, so Back and Close stay in reach. How far down that is depends on the layout. */
+  _clearTheHeader() {
+    const bar = this._title?.parentElement?.getBoundingClientRect?.();
+    if (!bar) return;
+    const from = getComputedStyle(this._toasts).position === "fixed" ? 0 : this.root.getBoundingClientRect().top;
+    this._toasts.style.setProperty("--below-bar", `${Math.round(bar.bottom - from + 6)}px`);
   }
 
   /* The body of the phone */

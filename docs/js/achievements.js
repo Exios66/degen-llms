@@ -33,7 +33,7 @@ export const ACHIEVEMENTS = [
   { id: "scratcher", name: "Silver Fingernail", text: "Win on a scratch ticket.", test: total("scratch_win", 1) },
   { id: "closing_bell", name: "Closing Bell", text: "Close a trade in profit.", test: total("trade_win", 1) },
   { id: "arcade", name: "Insert Coin", text: "Play a cabinet in Arcade Alley.", test: total("arcade", 1) },
-  { id: "big_win", name: "Table's Watching", text: "Win $10,000 or more on one bet.", test: (s) => s.best >= 10_000, goal: ["best", 10_000] },
+  { id: "big_win", name: "Table's Watching", text: "Win $10,000 or more on one bet.", test: (s) => s.biggest >= 10_000, goal: ["biggest", 10_000] },
   { id: "bankroll", name: "Six Figures", text: "Hold $100,000 in chips.", test: (s) => s.peak >= 100_000, goal: ["peak", 100_000] },
   { id: "bust", name: "The House Remembers", text: "Lose your last chip.", test: total("bust", 1), hidden: true },
   { id: "tier_gold", name: "Going for Gold", text: "Reach Gold in the players' club.", test: (s) => ["gold", "platinum", "noir", "chairman"].includes(s.tier) },
@@ -49,7 +49,7 @@ export const ACHIEVEMENTS = [
   { id: "read_odds", name: "Reads the Fine Print", text: "Look up the odds of three different games.", test: (s) => (s.sets.odds?.length ?? 0) >= 3, goal: ["set:odds", 3] },
 ];
 
-const blank = () => ({ earned: {}, totals: {}, sets: {}, games: [], best: 0, peak: 0, tier: "sapphire" });
+const blank = () => ({ earned: {}, totals: {}, sets: {}, games: [], biggest: 0, peak: 0, tier: "sapphire" });
 
 function load() {
   try {
@@ -88,9 +88,10 @@ const HANDLERS = {
   result: ({ activity, net, bets = 1 }) => {
     add("bets", bets);
     if (net > 0) add("wins");
-    state.best = Math.max(state.best, net);
     if (!state.games.includes(activity)) state.games.push(activity);
   },
+  /** One settled bet that came out ahead. */
+  won: ({ amount }) => { state.biggest = Math.max(state.biggest, amount); },
   balance: ({ chips }) => {
     state.peak = Math.max(state.peak, chips);
     if (chips <= 0) raise("bust", 1);
@@ -114,13 +115,24 @@ export function track(event, data = {}) {
   save();
 }
 
+/**
+ * Report what one hand, spin, roll or ticket won, once the player has seen it.
+ * @param {number} net what the whole play came out ahead
+ * @param {number[]} [profits] each bet in it, when it held several: a win counts
+ *   as one bet's, and only as far as the other bets did not eat it up
+ */
+export function trackWin(net, profits = [net]) {
+  const amount = Math.min(net, Math.max(0, ...profits));
+  if (amount > 0) track("won", { amount });
+}
+
 /** Every achievement with whether it is earned and how far along it is. */
 export function achievementList() {
   return ACHIEVEMENTS.map((item) => {
     const [key, max] = item.goal ?? [];
     let value = 0;
     if (key === "games") value = state.games.length;
-    else if (key === "best" || key === "peak") value = state[key];
+    else if (key === "biggest" || key === "peak") value = state[key];
     else if (key?.startsWith("set:")) value = state.sets[key.slice(4)]?.length ?? 0;
     else if (key) value = state.totals[key] ?? 0;
     return { ...item, earnedAt: state.earned[item.id] ?? null, value: Math.min(value, max ?? 0), max: max ?? null };

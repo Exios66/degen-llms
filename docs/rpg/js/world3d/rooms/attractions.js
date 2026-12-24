@@ -4,7 +4,7 @@ const guests = (tag, list) => list.map((g, i) => ({ seed: `${(i + 3) * 7919}${ta
 
 const mandalay_place = {
   theme: {
-    base: "marble", floors: { CARPET: "blackMarble" }, trim: 0xd0a050, cove: 0xffb48a, wash: 0.42, rim: 0xffc8a0, upper: "spa",
+    base: "marble", view: 0.5, floors: { CARPET: "blackMarble" }, trim: 0xd0a050, cove: 0xffb48a, wash: 0.42, rim: 0xffc8a0, upper: "spa",
     key: { color: 0xffe0cc, intensity: 1.35 }, ambient: { sky: 0xc8b8f0, ground: 0x7a4a50, intensity: 0.72 }, pools: { strength: 0.62, every: 5 },
     haze: { amount: 0.2, near: 17, far: 36, color: 0x3a2038 }, grade: { sat: 1.18, contrast: 1.1, shadow: 0x100618, light: 0xfff2e4, bloom: 0.46 }, air: ["dust", { kind: "glitter", n: 70, alpha: 0.6 }],
     water: { shallow: 0x1f9aa8, deep: 0x0a3a58, glint: 0x3f93a4, glow: 0.62, coping: 0xc89a5c }, cam: { pitch: 47, dist: 16.5, fov: 35, look: 1 },
@@ -58,7 +58,7 @@ const mandalay_place = {
     { p: "planterTrough", v: { w: 2.4, d: 0.7 }, at: [22.6, 27.3], solid: [2.4, 0.7] },
   ],
   signs: [
-    { text: "The Shoppes at Mandalay Place", at: [15.5, 3.05, 2.24], h: 0.42, max: 3.9 },
+    { text: "The Shoppes at Mandalay Place", at: [15.5, 3.05, 2.24], h: 0.62, max: 3.9, back: 0x3a1626 },
   ],
   crowd: guests("place", [
     { path: [[10.6, 25.4], [10.6, 8.6], [11.6, 8.4], [11.6, 25.4]], look: { carry: "bag" } }, { path: [[21.4, 10.4], [20.4, 8.2], [9.4, 8.2], [9.4, 14.4]], theme: "formal", look: { carry: "bag" } }, { path: [[19.4, 25.4], [19.4, 15.9], [11.6, 15.9], [11.6, 25.4]], look: { carry: "camera" } },
@@ -91,9 +91,9 @@ const view = (kind, x, z, extra = {}) => ({ p: "skyline", v: { kind }, at: [x, z
 
 const sky_bridge = {
   theme: {
-    base: "night", hours: false, wallHeight: -0.45, cap: 0x120a20, doorFrames: false, door: 0x9ad8ff, trim: 0x93a6cc, reflections: 0.8, lamps: 0.75,
+    base: "night", hours: false, hourLabel: "Late night", wallHeight: -0.45, cap: 0x120a20, doorFrames: false, door: 0x9ad8ff, trim: 0x93a6cc, reflections: 0.8, lamps: 0.75,
     patches: [{ floor: "blackMarble", x: 11, y: 2, w: 8, h: 26 }],
-    key: { color: 0xb8c8ff, intensity: 1.25, dir: [-0.5, 1, 0.5] }, ambient: { sky: 0x9aa8ff, ground: 0x7a4470, intensity: 0.95 }, rim: 0x9ad0ff,
+    key: { color: 0xb8c8ff, intensity: 1.25, dir: [0.5, 1, 0.5] }, ambient: { sky: 0x9aa8ff, ground: 0x7a4470, intensity: 0.95 }, rim: 0x9ad0ff,
     haze: { amount: 0.3, near: 20, far: 44, color: 0x241646 }, grade: { sat: 1.18, contrast: 1.1, shadow: 0x080824, light: 0xf0f0ff, bloom: 0.5 },
     cam: { pitch: 46, dist: 17, fov: 38, look: 1.2 },
   },
@@ -122,7 +122,7 @@ const sky_bridge = {
     { p: "viewfinder", at: [11.6, 11.8], r: 90, solid: [0.7, 0.7], use: { prompt: "View Luxor", say: ["Fifty cents. You can see the beam, and one man asleep near it.", "Built in thirty months. The original took longer and has fewer buffets."] } },
     { p: "viewfinder", at: [18.4, 15.8], r: -90, solid: [0.7, 0.7], use: { prompt: "View the Strip", say: ["The wheel turns once every thirty minutes, like your luck.", "You find your hotel window. You left the light on."] } },
     { p: "viewfinder", at: [18.4, 5.8], r: -90, solid: [0.7, 0.7], use: { prompt: "Watch the drones", say: ["A heart. Then SAY YES. Then three dollar signs, which is the sponsor.", "One drone is off by itself over the car park. You relate to it."] } },
-    { p: "wayfinder", v: { ways: [["Luxor Atrium", "left"], ["Convention", "up"], ["Shoppes", "down"]] }, at: [12.5, 12.7], solid: [0.7, 0.7], use: { prompt: "Read the signs", say: "Luxor left, convention ahead, Shoppes behind. No clocks in any direction." } },
+    { p: "wayfinder", v: { ways: [["Luxor Atrium", "left"], ["Convention", "up"], ["Shoppes", "down"]] }, at: [12.5, 12.7], solid: [0.7, 0.7], use: { prompt: "Read the signs", say: ["Luxor left, convention ahead, Shoppes behind. No clocks in any direction.", "The glass is tinted for your comfort. It has been a quarter past midnight here since opening day."] } },
     { p: "wayfinder", v: { ways: [["Convention", "up"], ["Shoppes", "down"]] }, at: [17.6, 26.3], solid: [0.7, 0.7], use: { prompt: "Read the signs", say: ["Convention Center: straight on. Comfortable shoes: sold behind you.", "Someone has added \"FREE PENS\" and an arrow, in pen."] } },
     { p: "kiosk", v: { title: "TRAM", c: 0xff9a5a, line: "Next: 4 min" }, at: [12.3, 26.4], solid: [0.8, 0.7], use: { prompt: "Check the tram", say: ["Next tram: 4 minutes. It has been 4 minutes for an hour.", "It passes every fifteen seconds. It has never been seen to stop."] } },
     { p: "planter", v: { kind: "palm" }, at: [11.7, 3.1], solid: [0.8, 0.8] }, { p: "planter", v: { kind: "palm" }, at: [18.3, 3.1], solid: [0.8, 0.8] },

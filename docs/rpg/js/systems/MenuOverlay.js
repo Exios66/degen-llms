@@ -9,12 +9,13 @@ import { touchOnly } from "../../../js/settings.js";
 import { iconSvg } from "../../../js/ui/icons.js";
 import { el } from "../../../js/ui/shell.js";
 import { openSystemMenu } from "../../../js/ui/system-menu.js";
-import { getWorldCycleSummary } from "../../../js/world-cycle.js";
+import { getWorldCycleState } from "../../../js/world-cycle.js";
 import { archetypeLabel, archetypePerk, normalizeAppearance, resolvePalette } from "./CharacterAppearance.js";
 import { renderCharacterCreator } from "./CharacterCreator.js";
 import { DEX_COLLECTIONS, dexEntries, dexProgress } from "./Dex.js";
 import { EGG_REGISTRY, foundEggs } from "./EasterEggs.js";
 import { bagContents, equipItem } from "./Inventory.js";
+import { getNpcsForMap, mapIds } from "./MapData.js";
 import { renderWorldMap } from "./WorldMap.js";
 
 const DEX_LABELS = { reef: "Shark Reef species", slots: "Slot machines played", staff: "Dealers and staff met" };
@@ -44,6 +45,7 @@ export class MenuOverlay {
    *   onClose?: () => void,
    *   onExit?: () => void,
    *   onTravel?: (mapId: string) => void,
+   *   npcName?: (npc: object) => string,
    *   onTextSpeed?: (speed: string) => void,
    *   onAppearanceChange?: () => void,
    * }} deps
@@ -76,6 +78,11 @@ export class MenuOverlay {
     else if (key === "ArrowUp" || key === "w") { handled(); this._moveCursor(buttons, -1); }
     else if (["Enter", " ", "e"].includes(key)) { handled(); buttons[Math.min(this._cursor, buttons.length - 1)]?.click(); }
     else if (/^[1-9]$/.test(key)) { handled(); buttons[Number(key) - 1]?.click(); }
+    else {
+      // The first page prints a letter beside some rows; it does what it says.
+      const row = buttons.find((b) => b.querySelector("kbd")?.textContent.toLowerCase() === key);
+      if (row) { handled(); row.click(); }
+    }
   }
 
   _moveCursor(buttons, step) {
@@ -106,6 +113,8 @@ export class MenuOverlay {
     window.addEventListener("keydown", this._onKeyDown, true);
     this.deps.audio?.sfx?.("click");
     this._render();
+    // Only opening the menu slides it in. Redrawing it after a choice must not blink.
+    this.root.firstElementChild?.classList.add("is-arriving");
   }
 
   close() {
@@ -143,8 +152,25 @@ export class MenuOverlay {
     host.open({ view, title });
   }
 
+  /** The hour goes on turning while the menu is open. */
+  refreshClock() {
+    const when = this._active ? this.root.querySelector(".menu-summary__when") : null;
+    if (when) when.textContent = this._when();
+  }
+
+  _when() {
+    const cycle = getWorldCycleState(this.session);
+    const tier = TIERS.find((t) => t.id === this.session.rewards?.tier) ?? TIERS[0];
+    return `${tier.label} member. Day ${cycle.displayDay}, ${cycle.phase.label}`;
+  }
+
   _render() {
-    if (this._page === "wardrobe") { this._renderWardrobe(); return; }
+    if (this._page === "wardrobe") { this._drawn = this._page; this._renderWardrobe(); return; }
+    // Redrawing the page you are on leaves you where you were on it.
+    const same = this._drawn === this._page ? this.root.querySelector(".menu-panel-body") : null;
+    const scrolled = same?.scrollTop ?? 0;
+    const onRow = Boolean(same?.querySelector(".menu-panel-list")?.contains(document.activeElement));
+    this._drawn = this._page;
     const pages = {
       root: () => this._rootPage(), trainer: () => this._guestCard(), quests: () => this._quests(), map: () => this._map(),
       dex: () => this._collections(), bag: () => this._bag(), eggs: () => this._secrets(),
@@ -168,6 +194,8 @@ export class MenuOverlay {
     const buttons = [...body.querySelectorAll(".menu-panel-list button")];
     this._cursor = Math.min(this._cursor, Math.max(0, buttons.length - 1));
     buttons[this._cursor]?.classList.add("selected");
+    body.scrollTop = scrolled;
+    if (onRow) buttons[this._cursor]?.focus({ preventScroll: true });
   }
 
   _list(items, className = "") {
@@ -176,9 +204,16 @@ export class MenuOverlay {
         item.icon ? el("span", { className: "menu-icon", innerHTML: iconSvg(item.icon) }) : null,
         el("span", { className: "menu-label" }, [item.label, item.note ? el("small", { textContent: item.note }) : null]),
         item.detail ? el("span", { className: "menu-detail", textContent: item.detail }) : null,
+        item.key ? el("kbd", { className: "menu-detail", textContent: item.key }) : null,
         item.extra ?? null,
       ]),
     ])));
+  }
+
+  _phone() {
+    this.close();
+    // Closing hands the focus back to the room a moment later. The phone notes where it was, so it opens after that.
+    Promise.resolve().then(() => this.deps.rewardsPhone?.toggle?.());
   }
 
   _go(page) {
@@ -193,15 +228,15 @@ export class MenuOverlay {
     const collected = DEX_COLLECTIONS.reduce((sum, id) => sum + dexProgress(this.session, id).found, 0);
     const key = (letter) => (touchOnly() ? undefined : letter);
     const list = this._list([
-      { icon: "map", label: "Resort map", detail: key("M"), onSelect: () => this._go("map") },
-      { icon: "camera", label: "Photo mode", detail: key("C"), onSelect: () => { this.close(); this.deps.onPhoto?.(); } },
+      { icon: "map", label: "Resort map", key: key("M"), onSelect: () => this._go("map") },
+      { icon: "camera", label: "Photo mode", key: key("C"), onSelect: () => { this.close(); this.deps.onPhoto?.(); } },
       { icon: "star", label: "Quests", detail: `${quests.filter((q) => !q.complete).length} open`, onSelect: () => this._go("quests") },
-      { icon: "cards", label: "Guest card", detail: key("T"), onSelect: () => this._go("trainer") },
+      { icon: "cards", label: "Guest card", key: key("T"), onSelect: () => this._go("trainer") },
       { icon: "trophy", label: "Collections", detail: `${collected} found`, onSelect: () => this._go("dex") },
       { icon: "chip", label: "Bag", detail: String(bagContents(this.session).length), onSelect: () => this._go("bag") },
       { icon: "lock", label: "Secrets", detail: `${foundEggs(this.session).length} of ${Object.keys(EGG_REGISTRY).length}`, onSelect: () => this._go("eggs") },
       { icon: "help", label: "Resort completion", detail: `${completion.percent}%`, onSelect: () => this._go("completion") },
-      { icon: "phone", label: "Players' club phone", detail: key("P"), onSelect: () => { this.close(); this.deps.rewardsPhone?.toggle?.(); } },
+      { icon: "phone", label: "Players' club phone", key: key("P"), onSelect: () => this._phone() },
       { icon: "bank", label: "Offshore account", onSelect: () => this._host("bank-account", "Offshore account") },
       { icon: "chart", label: "Player stats", onSelect: () => this._host("stats", "Player stats") },
       { icon: "dice", label: "Odds room", onSelect: () => this._host("odds-room", "Odds room") },
@@ -222,16 +257,14 @@ export class MenuOverlay {
   }
 
   _summary() {
-    const cycle = getWorldCycleSummary(this.session);
     const completion = getResortCompletion(this.session);
     const goal = this.deps.questManager?.objective?.();
     const trophies = achievementList();
-    const tier = TIERS.find((t) => t.id === this.session.rewards?.tier) ?? TIERS[0];
     return el("aside", { className: "menu-summary" }, [
       this._portrait(),
       el("div", {}, [
         el("h3", { textContent: this.session.playerName }),
-        el("p", { className: "dim", textContent: `${tier.label} member. ${cycle?.dayLabel ?? ""} ${cycle?.phaseLabel ?? ""}`.trim() }),
+        el("p", { className: "dim menu-summary__when", textContent: this._when() }),
       ]),
       goal ? el("div", { className: "menu-summary__goal" }, [
         el("strong", { textContent: goal.label }), el("p", { textContent: goal.text }), meter(goal.stage, goal.target),
@@ -311,7 +344,18 @@ export class MenuOverlay {
       visits: this.rpg.mapVisits ?? {},
       goal: this.deps.questManager?.objective?.() ?? null,
       onTravel: (mapId) => { this.close(); this.deps.onTravel?.(mapId); },
+      npcName: (npc) => this._nameOf(npc),
     });
+  }
+
+  /** The name on the person's tag in the room. */
+  _nameOf(npc) {
+    return this.deps.npcName?.(npc) ?? npc.name;
+  }
+
+  _giver(quest) {
+    const npc = mapIds().flatMap((id) => getNpcsForMap(id)).find((n) => n.id === quest.giverId);
+    return npc ? this._nameOf(npc) : quest.giver;
   }
 
   _quests() {
@@ -335,7 +379,7 @@ export class MenuOverlay {
       })), "menu-panel-list--quests") : el("p", { textContent: "Nothing open. Look for a gold mark over someone's head." }),
       available.length ? el("h3", { textContent: "People to meet" }) : null,
       available.length ? el("ul", { className: "menu-quest-list" }, available.map((q) => el("li", { className: "quest-locked" }, [
-        el("strong", { textContent: q.giver ? `Talk to ${q.giver}` : q.label }), el("span", { className: "dim", textContent: q.hint }),
+        el("strong", { textContent: q.giver ? `Talk to ${this._giver(q)}` : q.label }), el("span", { className: "dim", textContent: q.hint }),
       ]))) : null,
       done.length ? el("h3", { textContent: "Finished" }) : null,
       done.length ? el("ul", { className: "menu-quest-list" }, done.map((q) => el("li", { className: "quest-complete" }, [

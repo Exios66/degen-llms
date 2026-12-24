@@ -23,7 +23,8 @@ import { tierIndex } from "../../../js/rewards-perks.js";
 import { recordDex } from "../systems/Dex.js";
 import { COUNTER_REACH, TALK_REACH, counterBetween, findPath, nearestReachable } from "../systems/Pathfinder.js";
 import { EGG_REGISTRY, discoverEgg, eggForFlag } from "../systems/EasterEggs.js";
-import { dressingFor, interactables, standOff, usableAt } from "../world3d/dressing.js";
+import { renumbered, withRoomNumber } from "../systems/RoomNumber.js";
+import { dressingFor, hourLabel, interactables, standOff, usableAt } from "../world3d/dressing.js";
 import { castForNpc } from "../../../js/gfx/cast.js";
 import { lookSetting, setLook } from "../../../js/gfx/look.js";
 import { WorldLabels } from "../world3d/WorldLabels.js";
@@ -145,8 +146,12 @@ export class OverworldScene {
         this.groundGrid[1][x] = TILE.CARPET;
       }
     }
-    const dressing = dressingFor(mapId);
-    this.usables = interactables(mapId);
+    const dressed = dressingFor(mapId);
+    // The plate on your door, and the ones beside it, carry the number of this stay.
+    const dressing = dressed ? {
+      ...dressed, props: renumbered(dressed.props ?? [], this.session), signs: renumbered(dressed.signs ?? [], this.session),
+    } : dressed;
+    this.usables = renumbered(interactables(mapId), this.session);
     this.canvas.setAttribute("aria-label", `${def.label ?? mapId}. Arrow keys or W A S D to walk, Shift to run, E to talk or use, M for the map, Escape for the menu.`);
 
     const cycle = syncWorldCycle(this.session);
@@ -208,15 +213,19 @@ export class OverworldScene {
     const def = getMapDefinition(id);
     const visited = Object.keys(this.saveAdapter.rpg.mapVisits ?? {}).filter((map) => mapIds().includes(map));
     if (first) this.labels.hush(FIRST_CARD_MS);
-    this.onMapBanner?.({ id, name: def.label ?? id, wing: def.wing, hour: this.dayPhase?.label, first, found: visited.length, total: mapIds().length });
+    this.onMapBanner?.({ id, name: def.label ?? id, wing: def.wing, hour: hourLabel(id, this.dayPhase), first, found: visited.length, total: mapIds().length });
   }
 
   /** Chip Chandler's welcome, once, for guests who have not finished it. */
   _greet() {
     if (this.saveAdapter.hasFlag("tutorial_complete")) return;
     if (!this.currentNpcs.some((n) => n.id === "chip_chandler")) return;
-    this._later(600, () => {
-      if (!this.currentNpcs.some((n) => n.id === "chip_chandler") || !this.canMove || this.photo.active) return;
+    clearTimeout(this._greetTimer);
+    this._greetTimer = this._later(600, () => {
+      // The guest may have walked straight out again.
+      if (!this.currentNpcs.some((n) => n.id === "chip_chandler")) return;
+      // Behind an open menu or phone he waits his turn.
+      if (this._blocked()) { this._greet(); return; }
       this.canMove = false;
       this.dialogue.start("chip_chandler_intro").then(() => {
         this.canMove = true;
@@ -263,7 +272,7 @@ export class OverworldScene {
     this.actors.set(npc.id, {
       id: npc.id, npc, look: object ? null : look, object, pose, home: npc.direction ?? "down",
       x: npc.x + 0.5, z: npc.y + 0.5, facing: npc.direction ?? "down", speed: 0,
-      name: this._resolveNpcDisplayName(npc),
+      name: this.npcName(npc),
     });
   }
 
@@ -963,9 +972,10 @@ export class OverworldScene {
     return getSessionDealer(this.session, zone);
   }
 
-  _resolveNpcDisplayName(npc) {
+  /** Whoever answers to this person's name today: tonight's dealer for a pit, a renamed member of staff, or themselves. */
+  npcName(npc) {
     if (npc.zone) return this._dealerForZone(npc.zone).name;
-    return resolveNpc(this.session, npc.id, { fallbackName: npc.name }).name;
+    return withRoomNumber(resolveNpc(this.session, npc.id, { fallbackName: npc.name }).name, this.session);
   }
 
   _resolveDealerDialogueId(dealerId, baseKind) {

@@ -117,6 +117,7 @@ button.bj-circle:disabled { cursor: default; }
 .bj-count strong { color: var(--brass-100); }
 .icon-btn[aria-pressed="true"] { background: var(--brass-fill); color: #2a1507; }
 .bj-book { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0.3rem 0.9rem; min-height: 1.9rem; font-size: 0.93rem; line-height: 1.35; text-align: center; }
+.bj-book[hidden] { display: none; }
 .bj-book > strong { font-weight: 650; }
 .bj-book.is-right > strong { color: var(--win); }
 .bj-book.is-wrong > strong { color: #ffb9a8; }

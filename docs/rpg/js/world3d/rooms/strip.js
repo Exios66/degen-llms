@@ -250,7 +250,7 @@ const strip_excalibur = {
 
 const luxor_atrium = {
   theme: {
-    base: "casino", wall: "stucco", wallHeight: 2.6, cap: 0xc89a5c, cove: null, sconce: null, trim: 0xc8933e, door: 0xffc866, windows: 0,
+    base: "casino", view: 0.85, wall: "stucco", wallHeight: 2.6, cap: 0xc89a5c, cove: null, sconce: null, trim: 0xc8933e, door: 0xffc866, windows: 0,
     floors: { VIP: "sand", LOBBY: "deckStone", SAND: "deckStone", PATH: "onyxRunner" },
     patches: [{ floor: "border", x: 3, y: 3, w: 9, h: 7 }, { floor: "border", x: 18, y: 3, w: 9, h: 3 }, { floor: "deckStone", x: 12, y: 3, w: 6, h: 2 }],
     water: { shallow: 0x2fc0c8, deep: 0x0a4a7a, basin: 0x1f7f9a, coping: 0xd8b26a, glow: 0.6 },

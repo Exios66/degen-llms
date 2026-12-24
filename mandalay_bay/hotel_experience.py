@@ -26,6 +26,7 @@ from mandalay_bay.hotel import (
     hallway_choice,
     is_net_positive,
     late_checkout,
+    booking_range,
     nights_text,
     quote_stay,
     reservation_hint,
@@ -226,13 +227,14 @@ def _run_booking(session: PlayerSession, ui: TerminalUI) -> None:
         return
     kind = kinds[pick - 1]
     labels = []
-    for nights in range(1, 8):
+    fewest, most = booking_range(session)
+    for nights in range(fewest, most + 1):
         quote = quote_stay(session, kind, nights)
         labels.append(f"{nights_text(nights)}: ${quote.total:,}" if quote.ok else f"{nights_text(nights)}: {quote.reason}")
-    nights = ui.menu_choice(labels, title="How long?")
-    if nights == 0:
+    pick = ui.menu_choice(labels, title="How long?")
+    if pick == 0:
         return
-    res = book_stay(session, kind, nights)
+    res = book_stay(session, kind, fewest + pick - 1)
     ui.success(res.message) if res.ok else ui.error(res.message)
     ui.pause()
 

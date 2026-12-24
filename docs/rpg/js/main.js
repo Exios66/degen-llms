@@ -31,6 +31,9 @@ import {
 import { loadWorld } from "./systems/MapLoader.js";
 import { webglAvailable } from "../../js/gfx/webgl.js";
 import { TouchControls, prefersTouchControls } from "./systems/TouchControls.js";
+import { oneTapOnce } from "./systems/OneTap.js";
+import { atThisHour } from "./systems/HourWords.js";
+import { withRoomNumber } from "./systems/RoomNumber.js";
 import { watchOverlayFocus } from "./systems/OverlayFocus.js";
 import { RewardsPhone } from "../../js/RewardsPhone.js";
 import { syncRewardsFlags } from "../../js/rewards.js";
@@ -66,6 +69,7 @@ const POOL_FLAG_ZONES = {
 };
 
 const dialogue = new DialogueManager(dialogueRoot, {
+  words: (text) => (session ? withRoomNumber(atThisHour(text, overworld?.dayPhase?.id), session) : text),
   onItem: (itemId) => {
     if (!session || !giveItem(session, itemId)) return;
     audioManager.sfx("secret");
@@ -122,6 +126,7 @@ function drawHud() {
     onPhoto: () => overworld?.openPhoto(),
   });
   if (overworld) overworld.guideRoom = next;
+  menu?.refreshClock();
 }
 
 function openWalkMenu(page) {
@@ -322,6 +327,7 @@ async function startOverworld(activeSession) {
     },
     onTravel: (mapId) => overworld?.travelTo(mapId),
     onPhoto: () => overworld?.openPhoto(),
+    npcName: (npc) => overworld?.npcName(npc) ?? npc.name,
     onTextSpeed: (speed) => dialogue.setTextSpeed?.(speed),
     onAppearanceChange: () => {
       overworld?.refreshPlayerAppearance?.();
@@ -409,10 +415,11 @@ function mountTouchControls() {
   document.body.classList.add("has-touch-pad");
   return new TouchControls(root, {
     onInteract: () => overworld?.touchInteract?.(),
-    onMenu: () => menu?.open(),
+    onMenu: () => openWalkMenu(),
   });
 }
 
+oneTapOnce();
 applySettings();
 audioManager.arm();
 audioManager.playTitle();
@@ -486,9 +493,18 @@ document.addEventListener("visibilitychange", () => {
   if (document.visibilityState === "hidden") persistAll();
 });
 
-// An arcade cabinet, the drive and the stage fill the page: the room behind them need not be drawn.
-document.addEventListener("cabinet-cover", ({ detail: covered }) => {
-  if (covered) overworld?.view.stop(); else overworld?.view.start();
+// The pool, a bar, a table for two, the balcony and every cabinet fill the page, so the room behind them is not drawn.
+// Its clock goes on: night still falls, and what the front desk has to say waits until it can be read.
+let restClock = 0;
+document.addEventListener("page-cover", ({ detail: covered }) => {
+  if (!overworld) return;
+  clearInterval(restClock);
+  dialogue.hold(covered);
+  if (!covered) { overworld.view.start(); return; }
+  touchPad?.setActive(false);
+  overworld.view.flash(0);
+  overworld.view.stop();
+  restClock = setInterval(() => overworld?._tickWorldCycle(), 4000);
 });
 
 document.addEventListener("keydown", (e) => {
@@ -496,11 +512,12 @@ document.addEventListener("keydown", (e) => {
   if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", " "].includes(e.key)) {
     if (titleRoot.hidden !== false) e.preventDefault();
   }
-  if (e.key === "p" || e.key === "P") {
-    if (titleRoot.hidden === false) return;
-    if (dialogue.isActive?.()) return;
-    if (encounters?.isAnyActive?.()) return;
-    rewardsPhone?.toggle();
+  if ((e.key === "p" || e.key === "P") && !e.ctrlKey && !e.metaKey && !e.altKey) {
+    if (/^(INPUT|TEXTAREA|SELECT)$/.test(e.target?.tagName ?? "")) return;
+    // P always puts the phone away. It comes out only when nothing else has the player: a passing notice does not.
+    if (rewardsPhone?.isOpen()) rewardsPhone.close();
+    else if (overworld && !overworld._blocked()) rewardsPhone?.open();
+    else return;
     e.preventDefault();
   }
 });

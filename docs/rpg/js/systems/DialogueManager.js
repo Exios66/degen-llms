@@ -8,7 +8,7 @@ import { paintPortrait } from "../../../js/gfx/portrait.js";
 export class DialogueManager {
   /**
    * @param {HTMLElement} root
-   * @param {{ onClose?: () => void, onFlag?: (flag: string) => void, onEncounter?: (id: string) => void }} hooks
+   * @param {{ onClose?: () => void, onFlag?: (flag: string) => void, onEncounter?: (id: string) => void, words?: (text: string) => string }} hooks `words` has the last say on any text shown
    */
   constructor(root, hooks = {}) {
     this.root = root;
@@ -54,6 +54,10 @@ export class DialogueManager {
     return this._active && !this._systemOnly;
   }
 
+  _words(text) {
+    return this.hooks.words?.(text) ?? text;
+  }
+
   _buildBox({ speaker, isSystem = false }) {
     const box = document.createElement("div");
     box.className = `dialogue-box dialogue-box--tappable${isSystem ? " dialogue-box--system" : ""}`;
@@ -79,7 +83,7 @@ export class DialogueManager {
 
     const speakerEl = document.createElement("div");
     speakerEl.className = "dialogue-speaker";
-    speakerEl.textContent = isSystem && speaker === "Resort" ? "" : speaker ?? "";
+    speakerEl.textContent = isSystem && speaker === "Resort" ? "" : this._words(speaker ?? "");
     speakerEl.hidden = !speakerEl.textContent;
     content.appendChild(speakerEl);
 
@@ -109,7 +113,7 @@ export class DialogueManager {
       this._toasts = this._toasts.filter((t) => !t.opts.passing);
       if (this._toast?.passing) this._hideToast();
     }
-    if (this._active) {
+    if (this._active || this._held) {
       this._toasts.push({ text, opts });
       return;
     }
@@ -122,7 +126,7 @@ export class DialogueManager {
     this.root.innerHTML = "";
 
     const { box, textEl } = this._buildBox({ speaker: opts.speaker ?? "Resort", isSystem: true });
-    textEl.textContent = text;
+    textEl.textContent = this._words(text);
     this.root.appendChild(box);
 
     // Only the toast itself swallows the tap: the rest of the screen stays live
@@ -151,9 +155,15 @@ export class DialogueManager {
     this._toast = null;
   }
 
+  /** Keep notices back while a full screen hides them, and show them when it has gone. */
+  hold(held) {
+    this._held = held;
+    if (!held) this._nextToast();
+  }
+
   /** Show whatever waited behind the last toast or conversation. */
   _nextToast() {
-    const next = this._active ? null : this._toasts.shift();
+    const next = this._active || this._held ? null : this._toasts.shift();
     if (next) this.showSystemMessage(next.text, next.opts);
   }
 
@@ -172,6 +182,7 @@ export class DialogueManager {
     this._appliedEffects = new WeakSet();
     this._pendingReputation = null;
     this._hadChoices = false;
+    this._arriving = true;
     this.root.hidden = false;
     return new Promise((resolve) => {
       this._resolve = resolve;
@@ -224,9 +235,12 @@ export class DialogueManager {
     const { box, textEl, advanceHint, content } = this._buildBox({
       speaker: node.speaker ?? "",
     });
+    // The box slides in once, with the first line; the next lines only change its words.
+    box.classList.toggle("is-arriving", this._arriving);
+    this._arriving = false;
     this.root.appendChild(box);
 
-    const fullText = node.text ?? "";
+    const fullText = this._words(node.text ?? "");
     let idx = 0;
     let typing = true;
     let typeTimer = null;

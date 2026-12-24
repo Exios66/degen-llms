@@ -148,6 +148,102 @@ overlay.close();
 check(overlay.active === false, "overlay closes");
 check(!bodyClass.has("pool-overlay-active"), "body clears pool-overlay-active");
 
+/* The wave pool's picture has to be an honest guide to the jump, and nothing in it may move like a machine. */
+const { HOURS, RING, SWELL_SHAPE, WavePool, project, surface } = await import(js("ui/wave-motion.js"));
+const { FRAMES, frameFor } = await import(js("ui/wave-pool-2d.js"));
+const { SWELL_BEATS } = await import(js("ui/pool-games.js"));
+const { SWELLS } = await import(js("pool-complex.js"));
+const STEP = 1 / 120;
+check(SWELL_BEATS.ripple === 640 && SWELL_BEATS.roller === 560 && SWELL_BEATS.giant === 490, "the beats of the three swells have not changed");
+
+/** Water at the ring over one swell, with the chop taken off by a second pool that has no swell. */
+function rideHeights(id, due, calm = false) {
+  const pool = new WavePool({ calm, seed: 5 });
+  const still = new WavePool({ calm, seed: 5 });
+  pool.send(id, due);
+  const heights = [];
+  for (let t = 0; t < due + 1.5; t += STEP) { pool.step(STEP); still.step(STEP); heights.push(surface(pool, RING.x, RING.z) - surface(still, RING.x, RING.z)); }
+  return heights;
+}
+for (const { id } of SWELLS) {
+  let worst = 0; let dips = true;
+  for (let beats = 2; beats <= 6; beats += 1) {
+    const due = (beats * SWELL_BEATS[id]) / 1000;
+    const heights = rideHeights(id, due);
+    worst = Math.max(worst, Math.abs((heights.indexOf(Math.max(...heights)) + 1) * STEP - due));
+    dips &&= Math.min(...heights.slice(0, Math.round(due / STEP))) < -0.01;
+  }
+  check(worst < 0.02, `${id}: the crest stands in the ring on the last beat (off by ${(worst * 1000).toFixed(0)} ms)`);
+  check(dips, `${id}: the water draws back before the crest`);
+}
+check(SWELL_SHAPE.ripple.height < SWELL_SHAPE.roller.height && SWELL_SHAPE.roller.height < SWELL_SHAPE.giant.height, "the three swells are three sizes");
+
+/** One jump: how high the guest goes, and whether every flight is a true arc. */
+function jumpOf(grade, off, calm = false) {
+  const pool = new WavePool({ calm, seed: 3 });
+  const due = 1.96; let leapt = false; let top = -9; let under = false; let spray = 0; let bent = 0; let flew = false; const seen = new Set(); let before = [];
+  pool.send("giant", due);
+  for (let t = 0; t < due + 3.5; t += STEP) {
+    if (!leapt && t >= due + off) { leapt = true; pool.leap(grade, -off); }
+    pool.step(STEP);
+    const { guest } = pool;
+    seen.add(frameFor(guest));
+    if (leapt) top = Math.max(top, guest.y);
+    flew ||= guest.mode === "air";
+    under ||= guest.mode === "under";
+    if (guest.mode === "air") { before.push(guest.y); if (before.length > 2) { const [a, b, c] = before.slice(-3); bent = Math.max(bent, Math.abs((c - 2 * b + a) / STEP ** 2 + 9.8)); } } else before = [];
+    for (let i = 7; i < pool.drops.length; i += 9) if (pool.drops[i] > 0) { spray += 1; break; }
+  }
+  return { pool, top, under, flew, spray, bent, seen, end: pool.guest.mode };
+}
+const played = { perfect: jumpOf("perfect", 0), good: jumpOf("good", 0.2), early: jumpOf("miss", -0.5), late: jumpOf("miss", 0.27) };
+check(played.perfect.top > played.good.top + 0.3 && played.good.top > played.late.top, "a perfect jump goes higher than a good one, and a good one higher than a miss");
+check(!played.perfect.under && !played.good.under && played.early.under && played.late.under, "only a miss puts the guest under");
+check(played.perfect.bent < 6 && played.good.bent < 6, `a jump falls under one gravity all the way (${played.perfect.bent.toFixed(2)}, ${played.good.bent.toFixed(2)})`);
+check(Object.values(played).every((p) => p.end === "float"), "every ride ends afloat");
+check(Object.values(played).every((p) => [...p.seen].every((i) => Number.isInteger(i) && FRAMES[i])), "every pose has a cut-out");
+const calmRide = jumpOf("perfect", 0, true);
+check(calmRide.spray === 0 && calmRide.end === "float" && !calmRide.flew && !calmRide.under && played.perfect.flew, "less motion: no spray, no flight");
+const calmHigh = Math.max(...rideHeights("giant", 1.96, true)); const fullHigh = Math.max(...rideHeights("giant", 1.96));
+check(calmHigh < fullHigh * 0.4, `less motion: a low, slow swell (${calmHigh.toFixed(2)} of ${fullHigh.toFixed(2)} m)`);
+
+{
+  // Two minutes of nothing happening: the water at the ring must never come round to where it was.
+  const pool = new WavePool({ seed: 2 }); const heard = [];
+  for (let i = 0; i < 120 * 10; i += 1) { pool.step(0.1); heard.push(surface(pool, 0.4, 9)); }
+  const mean = heard.reduce((a, b) => a + b, 0) / heard.length; const wave = heard.map((v) => v - mean); const power = wave.reduce((a, b) => a + b * b, 0) / wave.length;
+  let again = 0;
+  for (let lag = 40; lag < 600; lag += 1) { let sum = 0; for (let i = 0; i + lag < wave.length; i += 1) sum += wave[i] * wave[i + lag]; again = Math.max(again, sum / (wave.length - lag) / power); }
+  check(again < 0.97, `the idle water does not loop (closest repeat ${(again * 100).toFixed(0)}%)`);
+}
+{
+  const [u, v] = project(RING.x, 0, RING.z);
+  check(Math.abs(u - 0.5) < 0.05 && v > 0.5 && v < 1, "the ring floats in the middle of the picture");
+}
+check(HOURS.length === 4 && HOURS.every((_, i) => fs.existsSync(path.join(root, `docs/assets/venues/sets/pool-wave-${i}.webp`))) && fs.existsSync(path.join(root, "docs/assets/venues/sets/wave-guest.webp")), "the pool has a still for every hour, and the guest's cut-outs");
+
+/* The ring toss: thrown, not slid, and it ends where the result says. */
+const { FLIGHT, HOOP, PEGS, Toss, WATER } = await import(js("ui/ring-motion.js"));
+const { pegSpot } = await import(js("ui/ring-toss-2d.js"));
+for (const [i, peg] of PEGS.entries()) {
+  const spot = pegSpot(i); const drawn = [[280, 515], [600, 235], [908, 272]][i];
+  check(Math.hypot(spot.x - drawn[0], spot.y - drawn[1]) < 14, `peg ${i + 1}: the hoop flies to the peg in the still`);
+  let ringers = true; let misses = true; let arcs = true;
+  for (let seed = 1; seed <= 12; seed += 1) for (const how of [{ won: true, wide: false }, { won: false, wide: false }, { won: false, wide: true }]) for (const side of [-1, 1]) {
+    const toss = new Toss(seed);
+    toss.step(0.6);
+    toss.throwAt(i, { ...how, side, wind: 0.2 });
+    let top = -9; let wet = false;
+    for (let t = 0; t < FLIGHT + 2.4; t += STEP) { toss.step(STEP); if (t < FLIGHT) top = Math.max(top, toss.hoop.y); wet ||= toss.hoop.mode === "sinking"; }
+    arcs &&= top > peg.tip[1] + 0.15;
+    if (how.won) ringers &&= !wet && Math.hypot(toss.hoop.x - peg.tip[0], toss.hoop.z - peg.tip[2]) < HOOP.r && Math.abs(toss.hoop.y - peg.rest) < 0.05 && toss.hoop.lean < 0.1;
+    else misses &&= wet && toss.hoop.y < WATER && toss.hoop.seen < 0.05;
+  }
+  check(ringers, `peg ${i + 1}: a ringer comes to rest round the peg`);
+  check(misses, `peg ${i + 1}: a miss ends in the water`);
+  check(arcs, `peg ${i + 1}: every throw goes over the top`);
+}
+
 if (failed) {
   console.error(`\n${failed} smoke check(s) failed`);
   process.exit(1);

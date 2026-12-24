@@ -61,7 +61,7 @@ export function buildVenueRenderers(ctx) {
     const gate = canEnterHighLimitSalon(ctx.session, runtime.stakeTier);
     if (!gate.ok) {
       return closedDoor("High Limit Salon", "salon", `The salon opens at ${fmtChips(highLimitSalonChipMin(ctx.session))} in chips.`,
-        `An offshore High Limit marker counts too. Private tables, four cabinets of its own and a quiet sports desk are waiting.`);
+        `An offshore High Limit marker counts too. Private tables, three cabinets of its own and a quiet sports desk are waiting.`);
     }
     const tier = enterSalonContext(runtime);
     recordActivityVisitOnce("high_limit_salon");

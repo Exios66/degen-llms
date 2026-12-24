@@ -280,7 +280,7 @@ export class QuestManager {
   /**
    * Quests in the registry the player has not accepted yet, with the NPC who
    * hands them out: the quest log doubles as a to-do list of people to meet.
-   * @returns {{ id: string, label: string, hint: string, giver: string }[]}
+   * @returns {{ id: string, label: string, hint: string, giver: string, giverId: string }[]}
    */
   available() {
     return Object.entries(this.defs)
@@ -290,6 +290,7 @@ export class QuestManager {
         label: def.label ?? id,
         hint: def.hint ?? "",
         giver: def.giverName ?? def.giver ?? "",
+        giverId: def.giver ?? "",
       }));
   }
 }

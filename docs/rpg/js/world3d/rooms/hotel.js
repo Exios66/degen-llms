@@ -149,7 +149,7 @@ const beast = (x, z, kind, r) => prop("hotelTowelBeast", [x, z], { v: { kind }, 
 
 const guest_corridor = {
   theme: {
-    base: "hotel", wall: "hotelVelvet", upper: "wood", floors: { PATH: "hotelHush", LOBBY: "hotelHush", CARPET: "hotelHush" }, doorFrames: false, cove: 0xffa860, wash: 0.2, rim: 0xffb070,
+    base: "hotel", view: 0.35, wall: "hotelVelvet", upper: "wood", floors: { PATH: "hotelHush", LOBBY: "hotelHush", CARPET: "hotelHush" }, doorFrames: false, cove: 0xffa860, wash: 0.2, rim: 0xffb070,
     key: { color: 0xc8b8ff, intensity: 0.7, dir: [-0.5, 1, 0.45], shadow: 0.8 }, ambient: { sky: 0x9a94d8, ground: 0x3a2034, intensity: 0.62 },
     pools: { strength: 0.7, every: 4 }, grade: { sat: 1.12, contrast: 1.1, shadow: 0x0a0418, bloom: 0.5 }, haze: { amount: 0.2, near: 15, far: 32, color: 0x1a0e26 },
   },
@@ -170,7 +170,7 @@ const guest_corridor = {
     art(8.4, 4, "koi"), art(21.5, 4, "wave", 0, { w: 0.9 }), palm(5.6, 6.9, 0.8), palm(24.4, 6.9, 0.8), tray(5.4, 4.6, 12), tray(24.4, 4.7, -20, true),
     // A lion balloon that belongs to a small person in the lobby.
     prop("hotelLostBalloon", [12.4, 8.9], { use: { prompt: "Reach for the balloon", speaker: "A lion, in helium", say: ["The string hangs exactly one hand too high.", "Somebody small let go of it in the lobby. It took the stairs."], area: [12, 8.5, 13, 9.4] } }),
-    // West arm: a window seat with the whole Strip in it, and moonlight on the carpet.
+    // West arm: a window seat with the whole Strip in it, and its light on the carpet.
     doorway(3, 90), prop("hotelNightWindow", [6, 11], { v: { w: 4.6 }, solid: [5.4, 0.9], use: look("The window seat", "Twenty-four floors of quiet with the volume turned down.", "Someone has breathed on the glass and drawn a seven.") }),
     prop("hotelFloorLight", [6.4, 14.1], { v: { w: 6, d: 4.6, n: 4, c: 0xa8b4ff, a: 0.44, skew: 0.16 } }), chair(4.2, 17.4, 90, 0xc8984a), coffee(5.8, 17.5), chair(7.4, 17.4, -90, 0xc8984a), palm(3.6, 13, 0.8),
     // East arm: the ice machine and its friends.
@@ -199,7 +199,7 @@ const guest_corridor = {
 
 const guest_room = {
   theme: {
-    base: "hotel", floors: { PATH: "hotelWalnut", CARPET: "hotelWalnut", LOBBY: "hotelWalnut", VIP: "blackMarble" }, patches: [{ floor: "blackMarble", x: 16, y: 18, w: 7, h: 9 }], cove: 0xb08aff, wash: 0.22, rim: 0xff9ad0,
+    base: "hotel", view: 0.75, floors: { PATH: "hotelWalnut", CARPET: "hotelWalnut", LOBBY: "hotelWalnut", VIP: "blackMarble" }, patches: [{ floor: "blackMarble", x: 16, y: 18, w: 7, h: 9 }], cove: 0xb08aff, wash: 0.22, rim: 0xff9ad0,
     key: { color: 0xb8a8ff, intensity: 1.15, dir: [0.35, 1, -0.75], shadow: 0.85 }, ambient: { sky: 0x8a86d0, ground: 0x4a2c38, intensity: 0.55 },
     pools: { strength: 0.5, every: 6 }, grade: { sat: 1.16, contrast: 1.12, shadow: 0x0a0620, bloom: 0.55 }, haze: { amount: 0.12, near: 18, far: 34, color: 0x2a1648 },
   },
@@ -245,14 +245,14 @@ const BARMAN = { outfit: "tux", color: 0x3a4058 };
 
 const delano_wing = {
   theme: {
-    base: "marble", wall: "hotelWhite", upper: "stucco", floors: { PATH: "hotelMilk", TRIM: "hotelMilk", VIP: "hotelMilk", CARPET: "hotelMilk", LOBBY: "hotelMilk" }, cove: 0xc8d0ff, wash: 0.16, sconce: null, door: 0xe8ecff, trim: 0xb0b4c4, rim: 0xe0e6ff,
+    base: "marble", view: 0.9, wall: "hotelWhite", upper: "stucco", floors: { PATH: "hotelMilk", TRIM: "hotelMilk", VIP: "hotelMilk", CARPET: "hotelMilk", LOBBY: "hotelMilk" }, cove: 0xc8d0ff, wash: 0.16, sconce: null, door: 0xe8ecff, trim: 0xb0b4c4, rim: 0xe0e6ff,
     key: { color: 0xe2e8ff, intensity: 1.9, dir: [-0.95, 0.85, 0.25], shadow: 0.95 }, ambient: { sky: 0xb4c0f0, ground: 0x6a76a4, intensity: 0.76 },
     pools: { strength: 0 }, air: [{ kind: "petals", n: 34, color: 0xf0f2ff }], grade: { sat: 1.05, contrast: 1.12, shadow: 0x0a0e24, light: 0xeaf0ff, bloom: 0.42 }, haze: { amount: 0.18, near: 17, far: 34, color: 0xaab0d0 },
   },
   tiles: [{ tile: "WALL", x: 14, y: 1, w: 3, h: 1 }],
   props: [
-    // Evening through arches you cannot see, lying across the floor from the west.
-    ...[7, 14.5, 22].map((z) => prop("hotelFloorLight", [6.4, z], { r: 90, v: { w: 5.4, d: 8.6, n: 2, c: 0xe6ebff, a: 0.5, skew: 0.12, arch: true, bars: 2 } })), prop("hotelFloorLight", [22, 18.6], { r: 90, v: { w: 5, d: 7, n: 2, c: 0xe6ebff, a: 0.3, skew: 0.12, arch: true, bars: 2 } }),
+    // Light through arches you cannot see, lying across the floor from the west.
+    ...[7, 14.5, 22].map((z) => prop("hotelFloorLight", [6.4, z], { r: 90, v: { w: 5.4, d: 8.6, n: 2, a: 0.5, skew: 0.12, arch: true, bars: 2 } })), prop("hotelFloorLight", [22, 18.6], { r: 90, v: { w: 5, d: 7, n: 2, a: 0.3, skew: 0.12, arch: true, bars: 2 } }),
     ...[5.1, 24.6].map((x) => prop("hotelArcade", [x + 0.2, 2], { y: 3.55, v: { w: 6.4, bay: 2.13 } })), prop("hotelArcade", [15, 2], { y: 3.55, v: { w: 12, bay: 2 } }),
     // Curtains hung in the middle of the room, because walls felt obvious.
     ...[11.9, 18.4].flatMap((z) => [sheer(9.7, z, 90, 2.9), sheer(20.4, z, 90, 2.9)]), ...[3.2, 10.6, 12.9, 18.1, 20.4, 27].map((x) => sheer(x, 2.3, 0, 2.2)), ...[4.6, 9.4, 21.6, 26.2].map((z) => sheer(2.3, z, 90, 2.4)), ...[9.2, 12, 18.6, 24.4].map((z) => sheer(27.7, z, 90, 2.2)),
@@ -300,7 +300,7 @@ const TREATMENT = { prompt: "Book a treatment", encounter: "spa_treatments" };
 
 const spa = {
   theme: {
-    base: "spa", upper: "wood", floors: { PATH: "hotelTeak", SPA: "hotelSlate" }, patches: [{ floor: "hotelTeak", x: 14, y: 10, w: 2, h: 9 }, { floor: "hotelTeak", x: 20, y: 21, w: 7, h: 7 }, { floor: "hotelTeak", x: 3, y: 7, w: 5, h: 11 }],
+    base: "spa", view: 0.5, upper: "wood", floors: { PATH: "hotelTeak", SPA: "hotelSlate" }, patches: [{ floor: "hotelTeak", x: 14, y: 10, w: 2, h: 9 }, { floor: "hotelTeak", x: 20, y: 21, w: 7, h: 7 }, { floor: "hotelTeak", x: 3, y: 7, w: 5, h: 11 }],
     cove: 0xffb868, wash: 0.22, rim: 0xffc890, key: { color: 0xffca88, intensity: 0.95, dir: [-0.6, 0.9, 0.35], shadow: 0.9 }, ambient: { sky: 0x86b4b0, ground: 0x3c2c1c, intensity: 0.5 },
     pools: { strength: 0.35, every: 6 }, air: [{ kind: "steam", n: 30, alpha: 0.05 }, { kind: "fireflies", n: 22, color: 0xffd88a }], grade: { sat: 1.14, contrast: 1.14, shadow: 0x04120e, bloom: 0.55 }, haze: { amount: 0.2, near: 14, far: 32, color: 0x24443c },
     water: { shallow: 0x1f8a88, deep: 0x04303a, glow: 0.5, basin: 0x1f5a5c, coping: 0x6a7468, glint: 0x5a5a40 },
@@ -322,8 +322,8 @@ const spa = {
     ...[11.5, 18.5].map((x) => prop("hotelPoolLiner", [x, 14.5])),
     prop("hotelLotusLights", [11.5, 14.8], { y: -0.09, v: { w: 4, d: 6.4, n: 9 } }), prop("hotelLotusLights", [18.5, 14.8], { y: -0.09, v: { w: 4, d: 6.4, n: 7, c: 0xb8d8ff } }), prop("hotelVapour", [11.5, 14.6], { v: { w: 4, d: 7, n: 12, a: 0.055 } }),
     ...[[22.4, 14.6], [7.9, 7.3], [10.2, 21.8], [20.4, 21.6], [12.3, 5.2]].map(([x, z]) => prop("hotelLanterns", [x, z], { solid: [0.8, 0.8] })),
-    // Late sun through a slatted screen on the west side.
-    ...[8, 16].map((z) => prop("hotelFloorLight", [6.2, z], { r: 90, v: { w: 7.4, d: 6, n: 13, c: 0xffb860, a: 0.42, skew: 0.1, bars: 1 } })), prop("hotelFloorLight", [17, 22.4], { r: 90, v: { w: 6, d: 9, n: 11, c: 0xffb860, a: 0.3, skew: 0.1, bars: 1 } }),
+    // The sky through a slatted screen on the west side.
+    ...[8, 16].map((z) => prop("hotelFloorLight", [6.2, z], { r: 90, v: { w: 7.4, d: 6, n: 13, a: 0.42, skew: 0.1, bars: 1 } })), prop("hotelFloorLight", [17, 22.4], { r: 90, v: { w: 6, d: 9, n: 11, a: 0.3, skew: 0.1, bars: 1 } }),
     // West: treatment tables between bamboo screens.
     massage(5.6, 8.9, TREATMENT), bamboo(4.4, 10.6), massage(5.6, 12.4, TREATMENT), bamboo(4.4, 14.1), massage(5.6, 15.9, TREATMENT), prop("hotelRobeRack", [3.05, 18.9], { r: 90, solid: [2.4, 0.6] }),
     // East: loungers facing the cold pool.

@@ -11,6 +11,8 @@
 .balcony-sight:hover i, .balcony-sight:focus-visible i, .balcony-sight.is-here i { width: 26px; height: 26px; border-color: var(--brass-300); background: rgba(255, 217, 138, 0.3); }
 .balcony-sight span { position: absolute; bottom: 44px; left: 50%; translate: -50% 0; padding: 0.3rem 0.8rem; border-radius: 999px; background: rgba(12, 8, 24, 0.85); color: var(--brass-100); font: 400 1.05rem/1.3 var(--font-display); white-space: nowrap; }
 .balcony-sight:first-of-type span { left: 0; translate: 0; }
+.balcony-hour { margin: 0; color: var(--brass-300); }
+.balcony-scene__view.is-turning { animation: hour-in 2.4s ease-in-out both; }
 .balcony-words { min-height: 7rem; }
 .balcony-words h2 { margin: 0 0 0.25rem; color: var(--brass-100); font: 400 1.4rem/1.2 var(--font-display); }
 .balcony-words p { margin: 0; font-size: 1.1rem; line-height: 1.5; }

@@ -50,7 +50,7 @@ def _count_items(session: PlayerSession) -> list[dict]:
         ("room_events", "Room stories", len(ra.unlocked_events), len(ROOM_EVENTS)),
         ("tv_channels", "TV channels", len(ra.channels_watched), len(TV_CHANNELS)),
         ("room_service", "Room service dishes", len(ra.dishes), len(ROOM_SERVICE_MENU)),
-        ("balcony", "Balcony at night", ensure_balcony_smoke(session).visits, 1),
+        ("balcony", "Your balcony", ensure_balcony_smoke(session).visits, 1),
         ("pool_events", "Pool stories", len(ensure_pool_complex(session).unlocked_events), len(POOL_EVENTS)),
         ("spa", "Spa treatments", len(amenities.spa["tried"]), len(SPA_TREATMENTS)),
         ("bars", "Bars", bars, len(CASINO_BARS)),

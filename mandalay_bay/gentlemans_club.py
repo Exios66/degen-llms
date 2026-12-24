@@ -8,6 +8,7 @@ from typing import Any
 from collections.abc import Callable
 
 from blackjack.rng import SECURE_RANDOM
+from mandalay_bay.chips import TransactionKind
 from mandalay_bay.rewards import tier_for_wagered
 from mandalay_bay.rewards_perks import tier_index
 
@@ -314,7 +315,7 @@ def start_tip_cascade(session) -> dict[str, Any]:
     if club.cascade:
         return {"ok": True, "mood": next(mood for mood in CASCADE_MOODS if mood["id"] == club.cascade)}
     ante = _ante("tip_cascade")
-    if not session.wallet.debit(ante, "gentlemans_club", "Tip Cascade"):
+    if not session.wallet.debit(ante, "gentlemans_club", "Tip Cascade", kind=TransactionKind.WAGER):
         return {"ok": False, "message": _short(session, ante)}
     mood = _draw(CASCADE_MOODS)
     club.cascade = mood["id"]
@@ -334,7 +335,7 @@ def finish_tip_cascade(session, stop_at: float) -> dict[str, Any]:
     perfect = abs(stop_at - CASCADE_BAND["centre"]) <= CASCADE_BAND["perfect"]
     payout = mood["perfect"] if perfect else mood["good"] if hit else 0
     if payout:
-        session.wallet.credit(payout, "gentlemans_club", "Tip Cascade")
+        session.wallet.credit(payout, "gentlemans_club", "Tip Cascade", kind=TransactionKind.WIN)
     session.record_result("gentlemans_club", payout - _ante("tip_cascade"))
     egg = _discover_egg(session, "egg_perfect_cascade") if perfect else None
     if perfect:
@@ -366,7 +367,7 @@ def start_bottle_memory(session) -> dict[str, Any]:
     club = ensure_club(session)
     if not club.bottles:
         ante = _ante("bottle_memory")
-        if not session.wallet.debit(ante, "gentlemans_club", "Bottle Memory"):
+        if not session.wallet.debit(ante, "gentlemans_club", "Bottle Memory", kind=TransactionKind.WAGER):
             return {"ok": False, "message": _short(session, ante)}
         club.bottles = {"round": 0, "order": [SECURE_RANDOM.choice(BOTTLE_LABELS) for _ in range(BOTTLE_ROUNDS[-1])]}
         club.minigames_played += 1
@@ -394,7 +395,7 @@ def answer_bottle_memory(session, guess: list[str]) -> dict[str, Any]:
     payout = _draw(BOTTLE_CORKS)["pays"] if correct else BOTTLE_PART_PAY[number]
     club.bottles = None
     if payout:
-        session.wallet.credit(payout, "gentlemans_club", "Bottle Memory")
+        session.wallet.credit(payout, "gentlemans_club", "Bottle Memory", kind=TransactionKind.WIN)
     session.record_result("gentlemans_club", payout - _ante("bottle_memory"))
     if correct:
         message = f"There is ${payout} under the last cork."
@@ -408,14 +409,14 @@ def play_felt_flip(session, call: str) -> dict[str, Any]:
     if call not in ("high", "low"):
         return {"ok": False, "message": "Call high or low."}
     ante = _ante("felt_flip")
-    if not session.wallet.debit(ante, "gentlemans_club", "Felt Flip"):
+    if not session.wallet.debit(ante, "gentlemans_club", "Felt Flip", kind=TransactionKind.WAGER):
         return {"ok": False, "message": _short(session, ante)}
     ensure_club(session).minigames_played += 1
     card = SECURE_RANDOM.randint(1, 13)
     win = card >= 8 if call == "high" else card <= 6
     payout = ante * 2 if win else 0
     if win:
-        session.wallet.credit(payout, "gentlemans_club", "Felt Flip")
+        session.wallet.credit(payout, "gentlemans_club", "Felt Flip", kind=TransactionKind.WIN)
     egg = _discover_egg(session, "egg_felt_ace") if win and card == 1 else None
     session.record_visit("gentlemans_club")
     session.record_result("gentlemans_club", payout - ante)

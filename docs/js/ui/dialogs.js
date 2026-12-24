@@ -1,6 +1,7 @@
 /** Modal dialogs and toasts, used by the casino and the resort walk alike. */
 import { el } from "./shell.js";
 import { iconSvg } from "./icons.js";
+import { stepIn } from "./page-cover.js";
 import { sfx } from "../sound.js";
 
 /** True while a modal is open, so page-level keys stand down. */
@@ -30,6 +31,7 @@ export function openModal({ title, body, actions = [], wide = false, className =
   node.addEventListener("close", () => { node.remove(); onClose?.(); });
   document.body.appendChild(node);
   node.showModal();
+  stepIn();
   return { node, close: () => node.close() };
 }
 

@@ -9,6 +9,7 @@ import {
   casinoDisplayName, getActivityBranding, getCurrentDestination, isAwayFromHome, isLimoUnlocked,
 } from "../strip-destinations.js";
 import { achievementList } from "../achievements.js";
+import { waitingAt } from "../waiting-at.js";
 import { webglAvailable } from "../gfx/webgl.js";
 import { sfx } from "../sound.js";
 import { confirmDialog } from "./dialogs.js";
@@ -260,11 +261,15 @@ export function buildHomeRenderers(ctx) {
       name: floor, art: FLOOR_ART[floor], text: FLOOR_LINES[floor], run: () => visitFloor(floor),
       tag: away ? dest.shortName : null,
     }));
-    const resort = [
+    // Your room, the beach and the shops are at Mandalay Bay, so from another resort the way there is the car.
+    const resort = away ? [
+      { name: "Back to Mandalay Bay", art: "lobby", text: "Your room, the beach and the shops are there. The ride home is free.", run: () => pushView("strip-limo") },
+      { name: "Ride the Strip", art: "strip", text: "Take the limo to another resort.", run: () => pushView("strip-limo") },
+    ] : [
       { name: "The Hotel", art: "lobby", text: "Check in, ride up, find your room.", run: () => { ensureHotel(session); pushView("hotel-lobby"); } },
       { name: "Mandalay Beach", art: "pool", text: "Wave pool, cabanas and the reef.", run: () => { if (!ctx.openPoolComplexVisual("hub")) pushView("pool-complex"); } },
       { name: "Shops and Dining", art: "shops", text: "Mandalay Place, bars and restaurants.", run: () => pushView("casino-floor") },
-      ...(away || isLimoUnlocked(session) ? [{ name: "Ride the Strip", art: "strip", text: "Take the limo to another resort.", run: () => pushView("strip-limo") }] : []),
+      ...(isLimoUnlocked(session) ? [{ name: "Ride the Strip", art: "strip", text: "Take the limo to another resort.", run: () => pushView("strip-limo") }] : []),
     ];
     const desk = [
       ["Cashier", "Buy in, cash out, see your ledger", () => pushView("cashier")],
@@ -332,7 +337,7 @@ export function buildHomeRenderers(ctx) {
   }
 
   function sitDown(act) {
-    if (ctx.session.wallet.balance < act.minBet) {
+    if (ctx.session.wallet.balance < act.minBet && !waitingAt(ctx.session, act.id)) {
       showStatus(`You need at least ${fmtChips(act.minBet)} in chips for ${act.name}. The cashier can help.`, "error");
       return;
     }

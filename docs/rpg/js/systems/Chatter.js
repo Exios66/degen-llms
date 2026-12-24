@@ -24,6 +24,9 @@ const MARGIN = { top: 74, side: 10 };
 const WORKING = new Set(["serve", "deal", "guard", "sweep", "tray"]);
 const UNIFORM = new Set(["dealer", "valet", "concierge"]);
 
+/** A line may carry the hours it suits: { say, when }. */
+const said = (line) => line.say ?? line;
+
 const readingTime = (text) => 2.2 + text.length * 0.05;
 
 export class Chatter {
@@ -58,7 +61,7 @@ export class Chatter {
   _draw(pair) {
     const key = `${this.mapId}:${pair}`;
     if (!this.bags.get(key)?.length) {
-      const bag = this.voices.lines.filter((line) => Array.isArray(line) === pair);
+      const bag = this.voices.lines.filter((line) => Array.isArray(said(line)) === pair && (this.hour == null || !line.when || line.when.includes(this.hour)));
       for (let i = bag.length - 1; i > 0; i -= 1) {
         const k = Math.floor(this.rand() * (i + 1));
         [bag[i], bag[k]] = [bag[k], bag[i]];
@@ -69,7 +72,8 @@ export class Chatter {
       this.order.set(key, [...bag]);
       this.bags.set(key, bag);
     }
-    return this.bags.get(key).pop();
+    const line = this.bags.get(key).pop();
+    return line && said(line);
   }
 
   /** Guests in earshot whose head is on screen, away from anyone with a name plate. */
@@ -93,6 +97,8 @@ export class Chatter {
 
   update(scene, dt) {
     if (!this.voices) return;
+    // A new hour has other things to say. What was heard last still waits longest.
+    if (scene.dayPhase?.id !== this.hour) { this.hour = scene.dayPhase?.id; this.bags.clear(); }
     // Notices and conversations own the lower part of the screen.
     if (scene._blocked() || scene.dialogue?.isActive?.()) {
       if (this.bubbles.length || this.reply) this.clear();

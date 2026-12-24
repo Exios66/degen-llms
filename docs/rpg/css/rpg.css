@@ -16,7 +16,7 @@ body > #game-shell { position: fixed; inset: 0; overflow: hidden; background: #0
 .hud-name { max-width: 14ch; overflow: hidden; color: var(--sand); text-overflow: ellipsis; white-space: nowrap; }
 .hud-time { padding: 0 16px; line-height: 44px; color: var(--sand); font-size: 0.93rem; font-weight: 600; font-variant-numeric: tabular-nums; }
 .hud-time span { white-space: pre; }
-.walk-hud__keys { display: flex; margin-left: auto; pointer-events: auto; }
+.walk-hud__keys { display: flex; flex: none; margin-left: auto; pointer-events: auto; }
 .hud-alert { width: fit-content; margin: 8px 0 0; padding: 6px 16px; border-radius: 999px; background: #7d2430; color: #fff; font-weight: 600; }
 .hud-alert:empty { display: none; }
 .walk-goal { display: grid; gap: 1px; width: fit-content; max-width: min(350px, 78vw); margin-top: 10px; padding: 9px 18px 10px 15px; border: 0; border-left: 3px solid var(--brass); border-radius: 4px 16px 16px 4px; background: linear-gradient(90deg, rgba(20, 11, 28, 0.86), rgba(20, 11, 28, 0.55)); color: var(--cream); text-align: left; cursor: pointer; pointer-events: auto; }
@@ -122,7 +122,8 @@ body.is-photo #phaser-root canvas:active { cursor: grabbing; }
 .photo-caption small { color: var(--sand); font: 600 calc(var(--h) * 0.19)/1.25 var(--font-ui); }
 @media (max-width: 560px) {
   .photo-caption { flex-direction: column; align-items: flex-start; justify-content: center; gap: 0; }
-  .photo-caption strong { max-width: 100%; font-size: calc(var(--h) * 0.36); }
+  /* The longest place name still fits on one line of the narrowest phone. */
+  .photo-caption strong { max-width: 100%; font-size: min(calc(var(--h) * 0.36), 5vw); }
   .photo-caption p { display: block; color: var(--sand); font: 600 calc(var(--h) * 0.19)/1.25 var(--font-ui); }
   .photo-caption small { font: inherit; }
   .photo-caption small::before { content: " · "; }
@@ -134,8 +135,14 @@ body.is-photo #phaser-root canvas:active { cursor: grabbing; }
 /* Notices drop in under the status bar, clear of its buttons. */
 body .toasts { top: calc(72px + var(--safe-top)); }
 body .awards { top: calc(72px + var(--safe-top)); right: 0; left: 0; margin: 0 auto; }
-/* While a panel is open an achievement sits in its title bar, between the name and the chips. */
-body:has(.encounter-overlay--active) .awards { top: calc(20px + var(--safe-top)); }
+/* While a panel is open notices sit in its title bar, on one line each, between the name and the chips. */
+body:has(.encounter-overlay--active, .dining-overlay--open, .bar-overlay--open, .pool-overlay--open, .balcony-smoke-overlay--open) :is(.toasts, .awards) { top: calc(20px + var(--safe-top)); right: 0; left: 0; width: 372px; margin: 0 auto; }
+body:has(.encounter-overlay--active, .dining-overlay--open, .bar-overlay--open, .pool-overlay--open, .balcony-smoke-overlay--open) .toast { align-content: center; gap: 0 0.7rem; height: 48px; padding: 0 1.1rem 0 6px; border-radius: 999px; line-height: 1.25; }
+body:has(.encounter-overlay--active, .dining-overlay--open, .bar-overlay--open, .pool-overlay--open, .balcony-smoke-overlay--open) .toast__icon { width: 36px; height: 36px; }
+body:has(.encounter-overlay--active, .dining-overlay--open, .bar-overlay--open, .pool-overlay--open, .balcony-smoke-overlay--open) :is(.toast__title, .toast__text) { overflow: hidden; font-size: 0.9rem; text-overflow: ellipsis; white-space: nowrap; }
+body:has(.encounter-overlay--active, .dining-overlay--open, .bar-overlay--open, .pool-overlay--open, .balcony-smoke-overlay--open):has(.award) .toasts { translate: 0 54px; }
+/* A venue's name is on the left and can be long, so there they keep to the right. */
+body:has(.dining-overlay--open, .bar-overlay--open, .pool-overlay--open, .balcony-smoke-overlay--open) :is(.toasts, .awards) { right: calc(162px + var(--safe-right)); left: auto; margin: 0; }
 /* The menu already lists quests and achievements; a notice on top only hides them. */
 body:has(#menu-overlay:not([hidden])) :is(.toasts, .awards) { visibility: hidden; }
 
@@ -143,7 +150,9 @@ body:has(#menu-overlay:not([hidden])) :is(.toasts, .awards) { visibility: hidden
 #dialogue-overlay { position: absolute; z-index: 20; inset: 0; display: flex; align-items: flex-end; justify-content: center; padding: 16px 16px calc(22px + var(--safe-bottom)); background: linear-gradient(0deg, rgba(9, 5, 14, 0.72), transparent 46%); }
 #dialogue-overlay[hidden] { display: none; }
 #dialogue-overlay.dialogue-overlay--toast { background: none; pointer-events: none; }
-.dialogue-box { width: min(100%, 860px); border: 1px solid var(--line-strong); border-radius: var(--r-l); background: linear-gradient(170deg, rgba(56, 34, 72, 0.96), rgba(24, 13, 33, 0.97)); box-shadow: var(--shadow-2); pointer-events: auto; touch-action: manipulation; animation: talk-in 0.24s ease-out; }
+.dialogue-box { width: min(100%, 860px); border: 1px solid var(--line-strong); border-radius: var(--r-l); background: linear-gradient(170deg, rgba(56, 34, 72, 0.96), rgba(24, 13, 33, 0.97)); box-shadow: var(--shadow-2); pointer-events: auto; touch-action: manipulation; }
+/* The box arrives once, then stays put while the lines change. */
+.dialogue-box.is-arriving, .dialogue-box--system { animation: talk-in 0.24s ease-out; }
 @keyframes talk-in { from { opacity: 0; transform: translateY(18px); } }
 .dialogue-box__inner { display: flex; align-items: flex-end; gap: 22px; padding-right: 26px; }
 .dialogue-portrait-wrap { flex: none; align-self: flex-end; width: 186px; margin-top: -64px; }
@@ -156,7 +165,7 @@ body:has(#menu-overlay:not([hidden])) :is(.toasts, .awards) { visibility: hidden
 .dialogue-advance::after { content: "›"; margin-left: 6px; color: var(--brass); font-size: 1.2em; }
 .dialogue-choices { display: grid; gap: 7px; margin: 12px 0 4px; padding: 0; list-style: none; }
 .dialogue-choices button { width: 100%; min-height: 44px; padding: 8px 18px; border: 1px solid var(--line); border-radius: 12px; background: rgba(255, 233, 196, 0.06); color: var(--cream); font: 600 1rem/1.35 var(--font-ui); text-align: left; cursor: pointer; }
-.dialogue-choices button.is-selected, .dialogue-choices button:hover { border-color: var(--brass); background: rgba(255, 217, 138, 0.18); }
+.dialogue-choices button.is-selected { border-color: var(--brass); background: rgba(255, 217, 138, 0.18); }
 .dialogue-overlay--toast .dialogue-box { width: fit-content; max-width: min(100%, 560px); border-radius: 16px; }
 .dialogue-overlay--toast .dialogue-box__inner { align-items: center; gap: 12px; padding: 0 20px 0 14px; }
 .dialogue-overlay--toast .dialogue-portrait-wrap { width: 58px; margin-top: 4px; }
@@ -178,10 +187,12 @@ body:has(#menu-overlay:not([hidden])) :is(.toasts, .awards) { visibility: hidden
 
 /* ── Menu ── */
 .menu-panel { display: flex; flex-direction: column; width: min(100%, 940px); overflow: hidden; }
+.menu-panel:not(.is-arriving) { animation: none; }
 .menu-panel--map { width: min(100%, 1240px); }
 .menu-panel--exit, .menu-panel--options { width: min(100%, 560px); }
 .menu-panel-header { display: flex; flex: none; align-items: center; gap: 10px; padding: 14px 16px 10px 24px; }
-.menu-panel-header h2 { margin: 0 auto 0 0; font-size: 1.7rem; }
+.menu-panel-header h2 { min-width: 0; margin: 0 auto 0 0; overflow: hidden; font-size: 1.7rem; text-overflow: ellipsis; white-space: nowrap; }
+.menu-panel-header .icon-btn { flex: none; }
 .menu-chips { color: var(--brass-300); font-weight: 750; font-variant-numeric: tabular-nums; }
 .menu-panel-body { flex: 1; min-height: 0; overflow: auto; padding: 4px 24px 24px; }
 .menu-panel-body h3 { margin: 1.4rem 0 0.4rem; }
@@ -196,6 +207,7 @@ body:has(#menu-overlay:not([hidden])) :is(.toasts, .awards) { visibility: hidden
 .menu-label { flex: 1; min-width: 0; }
 .menu-label small { display: block; color: var(--sand); font-size: 0.88rem; font-weight: 400; }
 .menu-detail { color: var(--sand); font-size: 0.9rem; font-weight: 500; }
+kbd.menu-detail { color: var(--brass-300); font-weight: 650; }
 .menu-panel-list--quests { gap: 12px; }
 .menu-panel-list--quests button { align-items: flex-start; padding: 14px 18px; background: rgba(255, 233, 196, 0.05); }
 .menu-panel-list--quests .meter { flex-basis: 100%; margin: 6px 0 2px 35px; }
@@ -329,15 +341,25 @@ body.has-touch-pad #dialogue-overlay.dialogue-overlay--toast { padding-bottom: 2
   #map-banner.room-card--first::before { inset: -2.6rem -1.4rem; }
   body .toasts { top: calc(196px + var(--safe-top)); }
   body .awards { top: calc(196px + var(--safe-top)); right: 12px; left: 12px; max-width: 372px; }
-  body:has(.encounter-overlay--active) .awards { top: calc(10px + var(--safe-top)); right: 96px; }
+  body:has(.encounter-overlay--active, .dining-overlay--open, .bar-overlay--open, .pool-overlay--open, .balcony-smoke-overlay--open) :is(.toasts, .awards) { top: calc(10px + var(--safe-top)); right: 96px; left: 12px; width: auto; max-width: 372px; }
+  /* A stage keeps only a round button in that corner. */
+  body:has(:is(#rhythm-overlay, #vegas-strip-drive-overlay).encounter-overlay--active) :is(.toasts, .awards) { right: 60px; }
+  /* A venue's title bar is full on a phone, and its foot is free. */
+  body:has(.dining-overlay--open, .bar-overlay--open, .pool-overlay--open, .balcony-smoke-overlay--open) :is(.toasts, .awards) { top: auto; right: 12px; bottom: calc(10px + var(--safe-bottom)); margin: 0 auto; }
+  body:has(.dining-overlay--open, .bar-overlay--open, .pool-overlay--open, .balcony-smoke-overlay--open):has(.award) .toasts { translate: 0 -54px; }
   .hud-name, .hud-time__phase { display: none; }
   .hud-time { padding: 0 13px; font-size: 0.86rem; }
   .walk-hud { gap: 7px; }
   .walk-hud__who { padding-right: 14px; }
+  .menu-panel-header { padding: 10px 10px 8px 16px; }
+  .menu-panel-header h2 { font-size: 1.45rem; }
   .dialogue-text { font-size: 1.02rem; }
-  .menu-root { grid-template-columns: 1fr; }
+  .menu-root { grid-template-columns: 1fr; gap: 6px; }
   .menu-root .menu-panel-list { grid-template-columns: 1fr; grid-template-rows: none; grid-auto-flow: row; }
-  .menu-summary { display: none; }
+  /* A phone's status bar has no room for the day, so the menu says it. */
+  .menu-summary { order: -1; padding: 0 12px; background: none; }
+  .menu-summary > :not(:has(.menu-summary__when)) { display: none; }
+  .menu-summary h3 { display: none; }
   .menu-panel-body { padding: 4px 14px 18px; }
   .menu-trainer-head { grid-template-columns: 1fr; gap: 8px; }
   .menu-trainer-head .menu-trainer-portrait { max-width: 150px; }
@@ -348,6 +370,19 @@ body.has-touch-pad #dialogue-overlay.dialogue-overlay--toast { padding-bottom: 2
   .terminal-host-mount { padding: 10px 12px 0; }
   .encounter-overlay { padding: calc(6px + var(--safe-top)) 6px calc(6px + var(--safe-bottom)); }
 }
+/* The narrowest phones: the bar keeps its buttons, and the words make room for them. */
+@media (max-width: 480px) {
+  .hud-time__day { display: none; }
+  .walk-hud { gap: 6px; }
+  .walk-hud__who { gap: 6px; padding: 0 12px 0 8px; }
+  .hud-time { padding: 0 11px; }
+  .hud-chips[data-short] { font-size: 0; }
+  .hud-chips[data-short]::after { content: attr(data-short); font-size: 1.1rem; }
+}
+@media (max-width: 380px) {
+  html[data-text="large"] .walk-hud__chip { display: none; }
+  html[data-text="large"] .walk-hud__who { padding-left: 12px; }
+}
 @media (orientation: landscape) and (max-height: 480px) {
   .dialogue-choices { grid-template-columns: 1fr 1fr; }
   #dialogue-overlay { padding-block: 10px; }
@@ -355,9 +390,14 @@ body.has-touch-pad #dialogue-overlay.dialogue-overlay--toast { padding-bottom: 2
   .room-card--first .room-card__name { padding-bottom: 6px; font-size: 1.7rem; }
   #map-banner .room-card__flavour { font-size: 0.95rem; }
   #map-banner .room-card__count { display: none; }
-  body:not(:has(.encounter-overlay--active)) .awards { right: 84px; left: 332px; max-width: 372px; width: auto; }
+  body:not(:has(.encounter-overlay--active, .dining-overlay--open, .bar-overlay--open, .pool-overlay--open, .balcony-smoke-overlay--open)) .awards { right: 84px; left: 332px; max-width: 372px; width: auto; }
+  /* A conversation fills the lower half, so notices take the gap in the status bar. */
+  body:has(#dialogue-overlay:not([hidden], .dialogue-overlay--toast)) :is(.toasts, .awards) { top: calc(8px + var(--safe-top)); right: 150px; left: 266px; width: auto; }
   /* Notices fit between the pad and the talk button, clear of the quest line. */
   body.has-touch-pad #dialogue-overlay.dialogue-overlay--toast { padding: 0 170px calc(12px + var(--safe-bottom)) 150px; }
+  body:has(#dialogue-overlay:not([hidden], .dialogue-overlay--toast)) .toast { gap: 0 0.7rem; padding: 5px 1.1rem 6px 6px; border-radius: 28px; line-height: 1.25; }
+  body:has(#dialogue-overlay:not([hidden], .dialogue-overlay--toast)) .toast__icon { width: 36px; height: 36px; }
+  body:has(#dialogue-overlay:not([hidden], .dialogue-overlay--toast)) :is(.toast__title, .toast__text) { overflow: hidden; font-size: 0.9rem; text-overflow: ellipsis; white-space: nowrap; }
   .touch-pad__dpad { grid-template: repeat(3, 42px) / repeat(3, 42px); }
   .touch-btn--talk { width: 62px; height: 62px; }
   .touch-btn--run { width: 48px; height: 48px; }

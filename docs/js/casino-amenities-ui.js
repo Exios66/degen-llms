@@ -110,7 +110,7 @@ export function buildAmenitiesRenderers(ctx) {
       el("span", { className: "storefront__window", innerHTML: store.items.slice(0, 3).map((item) => productArt(itemDetails(item.id))).join("") }),
       number <= 9 ? el("span", { className: "num", textContent: `${number}` }) : null,
       el("span", { className: "storefront__text", textContent: store.tagline }),
-      set.owned ? el("span", { className: "storefront__owned", textContent: set.paid ? "Full set" : `${set.owned} of ${set.total} yours` }) : null,
+      set.owned ? el("span", { className: "storefront__owned", textContent: set.owned === set.total ? "Full set" : `${set.owned} of ${set.total} yours` }) : null,
     ])]);
   }
 
@@ -177,7 +177,7 @@ export function buildAmenitiesRenderers(ctx) {
   function setMeter(store) {
     const set = storeSet(session(), store.id);
     return el("div", { className: "set-meter" }, [
-      el("span", { textContent: set.paid ? `You own the full range. ${fmtChips(set.bonus)} was paid back.` : `${set.owned} of ${set.total} yours. The full range pays ${fmtChips(set.bonus)} back.` }),
+      el("span", { textContent: set.owned === set.total ? `You own the full range.${set.paid ? ` ${fmtChips(set.bonus)} was paid back.` : ""}` : `${set.owned} of ${set.total} yours. ${set.paid ? "The shop has already paid you for the full range once." : `The full range pays ${fmtChips(set.bonus)} back.`}` }),
       el("span", { className: "meter", style: `--v:${(set.owned / set.total) * 100}%` }, [el("i")]),
     ]);
   }

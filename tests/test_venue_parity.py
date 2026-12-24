@@ -34,7 +34,7 @@ TWINS: list[tuple[str, str, list[Any]]] = [
         "CLUB_ENCOUNTERS", "CLUB_SECRETS", "CLUB_ACTS", "CASCADE_MOODS", "CASCADE_BAND", "BOTTLE_LABELS",
         "BOTTLE_ROUNDS", "BOTTLE_PART_PAY", "BOTTLE_CORKS", "CLUB_MINIGAMES",
     ]),
-    ("balcony-smoke", "balcony_smoke", ["BALCONY_JOINT_ID", "BALCONY_HIT_MAX", "BALCONY_VIBE_LINES", "BALCONY_SIGHTS"]),
+    ("balcony-smoke", "balcony_smoke", ["BALCONY_JOINT_ID", "BALCONY_HIT_MAX", "BALCONY_VIBE_LINES", "BALCONY_DAY_LINES", "BALCONY_SIGHTS"]),
     ("intoxication-effects", "intoxication", ["INTOXICATION_MAX"]),
     ("rewards-perks", "rewards_perks", ["RESORT_OFFERS"]),
 ]

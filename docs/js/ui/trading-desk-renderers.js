@@ -1,7 +1,7 @@
 /** The Trading Floor: one live market, an order ticket, and what you are holding. */
 import { openOddsCard } from "./odds-card.js";
 import { ACTIVITIES, fmtChips, signedChips } from "../core.js";
-import { track } from "../achievements.js";
+import { track, trackWin } from "../achievements.js";
 import { formatPerf, formatSpot } from "../marketSymbols.js";
 import { mountMarketTicker } from "../marketTicker.js";
 import { refundTradingPositions } from "../pendingRefunds.js";
@@ -182,7 +182,7 @@ export function buildTradingDeskRenderers(ctx) {
 
     function oddsHere() {
       const button = oddsButton(ID);
-      if (button) button.onclick = () => openOddsCard(ID, { market, symbol: desk.symbol });
+      button.onclick = () => openOddsCard(ID, { market, symbol: desk.symbol });
       return button;
     }
 
@@ -355,6 +355,7 @@ export function buildTradingDeskRenderers(ctx) {
       for (const { position, payout, pnl, reason } of results) {
         if (payout > 0) ctx.session.wallet.credit(payout, ID, `${contractLabel(position.contract)} ${reason.toLowerCase()}`);
         if (pnl > 0) track("trade_win", 1);
+        trackWin(pnl);
         if (view.held === position) view.held = null;
       }
       save();

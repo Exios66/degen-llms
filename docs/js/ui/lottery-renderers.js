@@ -1,6 +1,6 @@
 /** The lottery counter: a rack of tickets, scratch cards you rub, and two draw machines. */
 import { openOddsCard } from "./odds-card.js";
-import { track } from "../achievements.js";
+import { track, trackWin } from "../achievements.js";
 import { ACTIVITIES, fmtChips, signedChips } from "../core.js";
 import {
   JACKPOT, MAX_LINES, MEGA_BALLS, MEGA_BALL_MAX, MEGA_POWERBALL_MAX, TICKET_ORDER, TICKET_TYPES, currentJackpot, megaPrize,
@@ -67,7 +67,7 @@ export function buildLotteryRenderers(ctx) {
 
     function oddsHere() {
       const button = oddsButton(ID);
-      if (button) button.onclick = () => openOddsCard(ID, { jackpot: currentJackpot(ctx.session) });
+      button.onclick = () => openOddsCard(ID, { jackpot: currentJackpot(ctx.session) });
       return button;
     }
 
@@ -123,6 +123,7 @@ export function buildLotteryRenderers(ctx) {
       persist();
       render();
       const net = win - price;
+      trackWin(net);
       if (win && net <= 0) { say(`You win ${fmtChips(win)}${net ? ` back from ${fmtChips(price)}` : ", your money back"}`); sfx("push"); return; }
       say(win ? `You win ${fmtChips(win)}` : "No prize this time", win ? "is-win" : "is-loss");
       const size = winSize(net, price);
@@ -240,6 +241,7 @@ export function buildLotteryRenderers(ctx) {
     function unseen(result) {
       clearWord(ctx.session, "lottery");
       if (result.win && ticketKind(result.ticketId) === "scratch") track("scratch_win", 1);
+      trackWin(result.win - result.price);
       persist();
       toast({ title: result.name, text: result.win ? `Your unfinished ticket wins ${fmtChips(result.win)}.` : "Your unfinished ticket had no prize.", icon: "star" });
     }

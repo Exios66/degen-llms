@@ -6,24 +6,10 @@
  * marks?, rollsUntil? }; clips are timed by the clock, so slow frames never
  * delay a result.
  */
-import { graphicsQuality } from "./wheel-dice-kit.js";
+import { wantsSolid } from "./wheel-dice-kit.js";
 import { reducedMotion } from "../settings.js";
 import { roll, sfx } from "../sound.js";
 import { el } from "./shell.js";
-
-/** True when 3D will run on real graphics hardware, or the player insists on it. */
-function wantsSolid() {
-  const chosen = graphicsQuality();
-  if (!chosen && navigator.webdriver) return false;
-  try {
-    const gl = document.createElement("canvas").getContext("webgl2");
-    if (!gl) return false;
-    const info = gl.getExtension("WEBGL_debug_renderer_info");
-    const name = String(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER));
-    gl.getExtension("WEBGL_lose_context")?.loseContext();
-    return Boolean(chosen) || !/swiftshader|llvmpipe|software|basic render/i.test(name);
-  } catch { return false; }
-}
 
 /**
  * @param {{ className: string, label: string, flat: (host: HTMLElement) => object,
@@ -32,6 +18,7 @@ function wantsSolid() {
  */
 export function createClipView({ className, label, flat, solid, rest }) {
   const node = el("div", { className: `clip-view ${className}`, role: "img", "aria-label": label });
+  let maker = flat;
   let painter = flat(node);
   let clip = null;
   let frame = 0;
@@ -49,7 +36,9 @@ export function createClipView({ className, label, flat, solid, rest }) {
   const swap = (make) => {
     painter?.dispose();
     node.replaceChildren();
+    maker = make;
     painter = make(node);
+    if (make !== flat) node.querySelector("canvas")?.addEventListener("webglcontextlost", () => { if (!closed && maker === make) { swap(flat); paint(rest(0)); wake(); } });
   };
 
   const finish = () => {
@@ -93,7 +82,6 @@ export function createClipView({ className, label, flat, solid, rest }) {
     solid().then((make) => {
       if (closed) return;
       swap(make);
-      node.querySelector("canvas")?.addEventListener("webglcontextlost", () => { if (!closed) { swap(flat); paint(rest(0)); wake(); } });
       if (!clip) paint(rest(0));
       wake();
     }).catch((error) => {
@@ -122,6 +110,8 @@ export function createClipView({ className, label, flat, solid, rest }) {
     skip() { if (clip && performance.now() - clip.start > 350) finish(); },
     /** Redraw the resting state after the game changed underneath it. */
     refresh() { still = performance.now(); if (!clip) paint(rest(0)); wake(); },
+    /** Build the picture again, for a table whose felt has changed colour. */
+    remake() { swap(maker); if (!clip) paint(rest(0)); wake(); },
     dispose() {
       closed = true;
       cancelAnimationFrame(frame);

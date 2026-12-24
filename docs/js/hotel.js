@@ -1,4 +1,4 @@
-import { secureRandomInt, fmtChips, TransactionKind } from "./core.js";
+import { secureRandomInt, fmtChips } from "./core.js";
 import { defaultRewardsState } from "./rewards.js";
 import { getSessionTierIndex } from "./resort-bridge.js";
 import { consumeFoodComaFlag } from "./dining.js";
@@ -35,7 +35,7 @@ function resolveRewards(session, rewardsTracker) {
 
 function redeemRoomComp(session, rewardsTracker, compId) {
   if (rewardsTracker?.redeemComp) {
-    rewardsTracker.redeemComp(compId);
+    rewardsTracker.redeemComp(compId, { quiet: true });
     return;
   }
   const rewards = resolveRewards(session, rewardsTracker);
@@ -414,6 +414,12 @@ function openStay(hotel) {
   hotel.folioReviewed = false;
 }
 
+/** Nights a new booking can run for. Unused nights from the last stay are all used, so it never starts below them. */
+export function bookingRange(session) {
+  const held = ensureHotel(session).nightsRemaining;
+  return { min: Math.max(1, held), max: Math.max(7, held) };
+}
+
 /**
  * What a new booking would cost. Unused nights from the last stay come first.
  * @returns {{ ok: boolean, reason: string, held: number, fee: number, extra: number, total: number, nightly: number, comp: boolean, roomNight: boolean }}
@@ -439,9 +445,11 @@ export function quoteStay(session, roomType, nights, rewardsTracker) {
 export function bookStay(session, roomType, nights, rewardsTracker) {
   const target = ROOM_TYPES[roomType];
   if (!target) return { ok: false, message: "Unknown room type." };
-  if (!Number.isSafeInteger(nights) || nights < 1 || nights > 7) return { ok: false, message: "Book between one and seven nights." };
+  const { min, max } = bookingRange(session);
+  if (!Number.isSafeInteger(nights) || nights < 1 || nights > max) return { ok: false, message: "Book between one and seven nights." };
   const hotel = ensureHotel(session);
   if (hasBooking(hotel)) return { ok: false, message: "You already have a room. Check out first." };
+  if (nights < min) return { ok: false, message: `You have ${nightsText(min)} held from last time. Book at least that many.` };
   const wc = ensureWorldCycle(session);
   if (wc.overdueBalance > 0) return { ok: false, message: `Settle the ${fmtChips(wc.overdueBalance)} you owe from last time first.` };
   const quote = quoteStay(session, roomType, nights, rewardsTracker);
@@ -451,7 +459,7 @@ export function bookStay(session, roomType, nights, rewardsTracker) {
   if (quote.roomNight) redeemRoomComp(session, rewardsTracker, "room_night");
   openStay(hotel);
   if (quote.total > 0) recordCharge(hotel, `Booking, ${nightsText(nights)}`, quote.total, "room");
-  hotel.nightsRemaining = Math.max(nights, hotel.nightsRemaining);
+  hotel.nightsRemaining = nights;
   hotel.reservationCode = `MB-${secureRandomInt(1000, 9999)}`;
   hotel.roomType = roomType;
   hotel.wing = target.wing;
@@ -585,7 +593,7 @@ export function ringWakeUpCall(session, daysAway = 1) {
   }
   hotel.stay ??= defaultStay();
   hotel.stay.wake += 1;
-  session.wallet.credit(WAKE_BONUS, "hotel", "Early riser breakfast credit", TransactionKind.COMP);
+  session.wallet.credit(WAKE_BONUS, "hotel", "Early riser breakfast credit");
   return { alarm, answered: true, chips: WAKE_BONUS, text: `You answered the wake-up call and got ${fmtChips(WAKE_BONUS)} toward breakfast.` };
 }
 
@@ -606,6 +614,9 @@ export function rateStay(session) {
   return { stars: Math.max(1, checks.filter((check) => check.ok).length), checks };
 }
 
+/** Percent of the bill that comes back at checkout: the stars, the express line and anything you wear. */
+export const stayRebate = (session, stars, { express = false } = {}) => STAR_REBATE[stars] + (express ? 2 : 0) + perkTotal(session, "rebate");
+
 /**
  * End the stay: turn the key off, stop the nightly bill, rate it and pay the
  * loyalty bonus. The receipt stays in `hotel.lastStay`.
@@ -616,7 +627,7 @@ export function closeStay(session, { day = null, express = false } = {}) {
   const { stars, checks } = rateStay(session);
   const rows = (ra.folioCharges ?? []).map((row) => ({ ...row }));
   const spent = rows.reduce((sum, row) => sum + row.amount, 0);
-  const rate = STAR_REBATE[stars] + (express ? 2 : 0) + perkTotal(session, "rebate");
+  const rate = stayRebate(session, stars, { express });
   const bonus = Math.floor((spent * rate) / 100);
   hotel.lastStay = {
     code: hotel.reservationCode, roomType: hotel.roomType, roomNumber: hotel.roomNumber,
@@ -627,7 +638,7 @@ export function closeStay(session, { day = null, express = false } = {}) {
   ra.wakeUpScheduled = false;
   hotel.lateCheckoutPending = false;
   clearKey(hotel);
-  if (bonus > 0) session.wallet.credit(bonus, "hotel", `Stay bonus, ${stars} stars`, TransactionKind.COMP);
+  if (bonus > 0) session.wallet.credit(bonus, "hotel", `Stay bonus, ${stars} stars`);
   return hotel.lastStay;
 }
 

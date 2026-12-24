@@ -7,7 +7,7 @@ import { modalOpen } from "./dialogs.js";
 import { createPlayingCardEl } from "./playing-cards.js";
 import { el } from "./shell.js";
 import { chipEl, chipPile, chipsFor } from "./table-kit.js";
-import { saveQuietly } from "./wheel-dice-kit.js";
+import { elsewhere, saveQuietly } from "./wheel-dice-kit.js";
 
 /** Runs a table's animations at the player's speed, and lets the player skip to the end of them. */
 export function createPacer() {
@@ -124,7 +124,7 @@ export function showChips(ctx) {
 }
 
 /**
- * Single-key shortcuts for a card table. They run before the page's own keys and
+ * Single-key shortcuts for a card table or a slot machine. They run before the page's own keys and
  * stand down for dialogs, the phone and text fields. An action returning false
  * leaves the key to everyone else, and one marked `repeats` runs while the key is held.
  */
@@ -137,7 +137,7 @@ export function gameKeys(ctx, root, actions) {
     const { target } = e;
     const pressing = e.key === " " || e.key === "Enter";
     if (target instanceof Element) {
-      if (!root.contains(target) && !target.contains(root)) return null;
+      if (elsewhere(root, target, walking)) return null;
       if (target.closest("input:not([type=range]), textarea, select, [contenteditable]")) return null;
       if (pressing && walking && target.closest("button, a") && !target.closest(".wd-go")) return null;
     }

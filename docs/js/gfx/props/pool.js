@@ -1,6 +1,9 @@
 /** Pool wing: the beach and wave pool, cabanas, beach club, night rave and Shark Reef. */
-import { FONT_DISPLAY, FONT_SCRIPT, FONT_UI, PAL, css, defineProp, fbm, hash2 } from "../kit.js";
-import { BufferAttribute, CatmullRomCurve3, CylinderGeometry, LatheGeometry, PlaneGeometry, RepeatWrapping, Shape, SphereGeometry, Vector2, Vector3 } from "../../../vendor/three.bundle.js";
+import { FONT_DISPLAY, FONT_SCRIPT, FONT_UI, PAL, css, defineProp, fbm, finishMaterial, hash2 } from "../kit.js";
+import { Sea, looseWater, seaOf } from "../surf.js";
+import { waterMaterial } from "../surfaces.js";
+import { RIDER_COUNT, Rider, SURFER_COUNT, Surfer, slideRun } from "../sea-life.js";
+import { BufferAttribute, CatmullRomCurve3, CircleGeometry, CylinderGeometry, LatheGeometry, Mesh, PlaneGeometry, Quaternion, RepeatWrapping, Shape, SphereGeometry, Vector2, Vector3 } from "../../../vendor/three.bundle.js";
 
 const HALF = Math.PI / 2;
 const TAU = Math.PI * 2;
@@ -195,10 +198,33 @@ function track(pts, n = 120) {
   const curve = new CatmullRomCurve3(pts.map((v) => new Vector3(...v)));
   return Array.from({ length: n + 1 }, (_, i) => { const c = curve.getPoint(i / n); const t = curve.getTangent(i / n); return [c.x, c.y, c.z, Math.atan2(t.x, t.z), -Math.asin(t.y)]; });
 }
-function ride(o, path, k) {
-  const f = k * (path.length - 1); const i = Math.min(path.length - 2, Math.floor(f)); const u = f - i; const a = path[i]; const b = path[i + 1];
-  o.position.set(mix(a[0], b[0], u), mix(a[1], b[1], u), mix(a[2], b[2], u)); o.rotation.set(a[4], a[3], 0, "YXZ");
+
+/** The water a part lies on. A prop shown outside a room gets a quiet pool of its own. */
+const still = new Sea();
+function water(o, t) {
+  const sea = seaOf(o);
+  if (sea) return sea;
+  if (still.t !== t) still.update(t);
+  return still;
 }
+const heading = new Quaternion(); const swing = new Quaternion(); const UP = new Vector3(0, 1, 0);
+/** Let `o` float where it stands, `sink` below its own waterline. `options` are a buoy's. */
+function bob(o, t, sink, options) {
+  const u = o.userData;
+  if (!u.buoy) { const m = o.parent.matrixWorld.elements; u.buoy = water(o, t).buoy(m[12], m[14], options); u.ry = Math.atan2(m[8], m[10]); }
+  else water(o, t);
+  const b = u.buoy; const c = Math.cos(u.ry); const s = Math.sin(u.ry);
+  o.position.set(b.x * c - b.z * s, b.y - sink, b.x * s + b.z * c);
+  // The buoy leans by the compass; the part may have been set down at an angle.
+  heading.setFromAxisAngle(UP, u.ry); o.rotation.set(b.pitch, b.turn, b.roll, "YXZ"); swing.copy(o.quaternion).multiply(heading);
+  o.quaternion.copy(heading.invert()).multiply(swing);
+}
+
+/** A jellyfish's beat, -1 to 1: it closes quickly and opens slowly, and no two beats take quite as long. */
+const throb = (t, k) => { const b = t * 1.15 + 0.5 * Math.sin(t * 0.33 + k) + k; const c = b / TAU - Math.floor(b / TAU); return c < 0.3 ? Math.sin((c / 0.3 - 0.5) * Math.PI) : Math.cos(((c - 0.3) / 0.7) * Math.PI); };
+
+/** Something added to a part the first time it moves: `make` returns an object to go inside it. */
+const once = (make) => (o) => { if (!o.userData.made) { o.userData.made = true; o.add(make(o)); } };
 
 /** Soft white puff: steam, spray, stage smoke. Faces up and south. */
 function puff(p, s, { a = 0.11, c = 0xfffaf4, rot = [-0.6, 0, 0], at } = {}) {
@@ -318,9 +344,11 @@ defineProp("grottoFalls", (p, { w = 9 }) => {
     p.mirror((s) => rock(p, 0.3, [x + s * (fw / 2 + 0.12), y + 0.08, z - 0.12], cliff));
     p.box(fw * 0.9, 0.05, 0.66, { at: [x, y + 0.18, z - 0.24], color: 0x8fe6ee, mat: "gloss", bevel: 0.02, seg: 1 });
     p.move({ at: [x, y - h / 2 + 0.16, z + 0.14] }, (m) => waterfallPicture(m, fw, h, { rot: [-0.05, 0, 0] }), (o, t) => scroll(o, 0, t * 0.55));
-    p.move({ at: [x, 0.02, z + 0.4] }, (m) => {
-      for (let i = 0; i < 12; i += 1) m.sphere(0.1 + m.rand() * 0.1, { at: [(i / 11 - 0.5) * fw * 1.15, 0, (m.rand() - 0.5) * 0.35], scale: [1.2, 0.7, 1], color: 0xf4ffff, mat: "matte", seg: 8 });
-    }, (o, t) => { o.scale.y = 0.8 + Math.sin(t * 7 + x) * 0.25; o.position.x = Math.sin(t * 5 + x) * 0.03; });
+    // Where it lands the sea itself boils (see surf.js); over that hangs a mist that thickens and thins.
+    p.move({ at: [x, 0.02, z + 0.5] }, (m) => { for (let i = 0; i < 4; i += 1) puff(m, fw * (0.75 + m.rand() * 0.4), { a: 0.13, at: [(i / 3 - 0.5) * fw * 0.8, 0.16 + m.rand() * 0.14, i * 0.05], rot: [-0.35, 0, m.rand() * TAU] }); }, (o, t) => {
+      const u = o.userData; if (!u.poured) { u.poured = true; const at = o.parent.matrixWorld.elements; seaOf(o)?.pour(at[12], at[14] - 0.1, fw * 0.8); }
+      o.scale.set(1.05 + 0.06 * Math.sin(t * 1.7 + x), 0.95 + 0.14 * Math.sin(t * 2.3 + x * 2) + 0.08 * Math.sin(t * 3.7 + x), 1); o.position.x = 0.05 * Math.sin(t * 1.1 + x) + 0.03 * Math.sin(t * 2.9);
+    });
     p.halo({ at: [x, 0.35, z + 0.6], color: 0xcffaff, size: fw * 1.7, alpha: 0.3 });
   }
   for (const [x, y, z] of [[-w * 0.4, 1.3, 0], [-1.2, 2.55, -0.5], [1.25, 2.5, -0.5], [w * 0.4, 1.2, 0], [-1.3, 0.95, 0.35], [1.25, 0.9, 0.35], [-3, 0.5, 0.7], [3.3, 0.5, 0.7]]) {
@@ -331,95 +359,14 @@ defineProp("grottoFalls", (p, { w = 9 }) => {
 });
 
 /**
- * Rolling crest for `surf`: a sheet lifted into a breaking profile along Z, its
- * lip thrown forward. With a `foam` seed it becomes the white water instead, a
- * finer sheet whose noise carries it above the wave only in ragged patches.
+ * The wave machine and the surfers who live off it, from the middle of the shore its waves run up. The room draws the
+ * sea itself (see surf.js), because its water, sand and swimmers all have to agree with it.
  */
-function crest(w, d, h, foam = 0) {
-  const geo = new PlaneGeometry(w, d, foam ? 112 : 56, foam ? 18 : 14);
-  geo.rotateX(-HALF);
-  const pos = geo.attributes.position;
-  for (let i = 0; i < pos.count; i += 1) {
-    const x = pos.getX(i); const t = pos.getZ(i) / d + 0.5;
-    const up = t < 0.66 ? smooth(t / 0.66) : 1 - smooth((t - 0.66) / 0.34);
-    const edge = 1 - Math.abs((2 * x) / w) ** 10;
-    const tall = edge * (0.74 + 0.26 * Math.sin(x * 0.62 + 0.8));
-    const patch = foam ? (fbm(x * 1.5 + foam * 9, t * 7, { octaves: 3, seed: foam }) - 0.3 - Math.abs(t - 0.78) * 2.1) * 0.34 : 0;
-    pos.setY(i, up * h * tall + Math.max(-0.07, patch));
-    pos.setZ(i, pos.getZ(i) + Math.sin(x * 0.55) * 0.22 + up ** 3 * tall * h * 0.62);
-  }
-  geo.computeVertexNormals();
-  return geo;
-}
-
-function foamLace(p, w, d, opts) {
-  p.picture(w, d, {
-    key: `foam-${w}`, res: 768, transparent: true, ...opts,
-    draw: (ctx, cw, ch) => {
-      const edge = (x) => ch * (0.72 + 0.1 * Math.sin(x * 0.021) + 0.07 * Math.sin(x * 0.053 + 1) + 0.03 * Math.sin(x * 0.13));
-      const g = ctx.createLinearGradient(0, 0, 0, ch * 0.9);
-      g.addColorStop(0, "rgba(130,226,226,0.55)"); g.addColorStop(1, "rgba(215,250,245,0.55)");
-      ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(0, 0);
-      for (let x = 0; x <= cw; x += 6) ctx.lineTo(x, edge(x));
-      ctx.lineTo(cw, 0); ctx.fill();
-      ctx.lineWidth = ch * 0.07; ctx.strokeStyle = "rgba(255,255,255,0.95)"; ctx.beginPath();
-      for (let x = 0; x <= cw; x += 6) ctx.lineTo(x, edge(x) - ch * 0.03);
-      ctx.stroke();
-      ctx.lineWidth = 2;
-      for (let i = 0; i < 260; i += 1) {
-        const x = hash2(i, 1, 4) * cw; const y = hash2(i, 2, 4) ** 0.6 * edge(x) * 0.95; const r = 2 + hash2(i, 3, 4) * 9;
-        ctx.strokeStyle = `rgba(255,255,255,${0.35 + hash2(i, 4, 4) * 0.5})`; ctx.beginPath(); ctx.ellipse(x, y, r * 1.5, r * 0.7, 0, 0, 7); ctx.stroke();
-      }
-      ctx.globalCompositeOperation = "destination-in";
-      const e = ctx.createLinearGradient(0, 0, cw, 0);
-      e.addColorStop(0, "rgba(0,0,0,0)"); e.addColorStop(0.04, "#000"); e.addColorStop(0.96, "#000"); e.addColorStop(1, "rgba(0,0,0,0)");
-      ctx.fillStyle = e; ctx.fillRect(0, 0, cw, ch);
-    },
-  });
-}
-
-/** Wave machine output: crests rolling south to a shoreline at z 0, then wash up the sand. */
-defineProp("surf", (p, { w = 14, d = 7.5 }) => {
-  p.shadow = false;
-  p.picture(w + 1.2, 2.3, {
-    key: "wetsand", at: [0, 0.012, 1.05], rot: [-HALF, 0, 0], res: 256, transparent: true, lit: true, finish: { roughness: 0.12, envMapIntensity: 1.5 },
-    draw: (ctx, cw, ch) => {
-      const g = ctx.createLinearGradient(0, 0, 0, ch);
-      g.addColorStop(0, "rgba(120,86,50,0.85)"); g.addColorStop(0.55, "rgba(140,102,62,0.6)"); g.addColorStop(1, "rgba(150,112,70,0)");
-      ctx.fillStyle = g; ctx.fillRect(0, 0, cw, ch);
-      ctx.globalCompositeOperation = "destination-in";
-      const e = ctx.createLinearGradient(0, 0, cw, 0);
-      e.addColorStop(0, "rgba(0,0,0,0)"); e.addColorStop(0.08, "#000"); e.addColorStop(0.92, "#000"); e.addColorStop(1, "rgba(0,0,0,0)");
-      ctx.fillStyle = e; ctx.fillRect(0, 0, cw, ch);
-    },
-  });
-  const swell = (t, i) => (t * 0.105 + i / 3) % 1; const rise = (k) => 0.02 + smooth(Math.min(1, k * 2.2)) * (1 - smooth(Math.max(0, (k - 0.82) / 0.18)));
-  for (let i = 0; i < 3; i += 1) {
-    p.move({ at: [0, -0.13, 0] }, (m) => {
-      m.add(crest(w - 0.1, 2.1, 0.86), { color: 0x0b7294, grad: 0x7deee0, mat: "gloss" });
-      m.add(crest(w - 0.1, 2.1, 0.86, i + 1), { at: [0, 0.012, 0], color: 0xf2fdfb, mat: "matte" });
-    }, (o, t) => {
-      const k = swell(t, i);
-      o.position.z = mix(-d, -0.8, k ** 0.9); o.scale.y = rise(k);
-    });
-  }
-  // Two regulars and one who will be back in a minute.
-  [[0, -3.2, 1, 0x3a2418, 0xf25c8a, 0xc98d62, [0x2fb6b4, 0xfff4dc]], [1, 2.4, -1, 0xd8b06a, 0x3a62c8, 0xf2cfae, [0xff7a3c, 0xffe08a]], [2, -0.6, 1, 0x1c1518, 0xf6c83a, 0x7a4a30, [0xf4ede0, 0xd2342c]]].forEach(([i, x, dir, hair, c, skin, paint]) => p.move({}, (m) => {
-    m.group({ rot: [HALF, 0, 0], at: [0, 0, -0.95] }, () => surfboard(m, ...paint, 1.9));
-    m.group({ at: [0, 0.52, 0], rot: [0, HALF * dir, 0] }, () => figure(m, { skin, c, hair, lean: 0.35, hands: [[-0.62, 0.42, 0.1], [0.6, 0.62, -0.1]], feet: [[-0.38, -0.46, 0.08], [0.36, -0.46, -0.04]] }));
-    for (let q = 0; q < 9; q += 1) m.sphere(0.07 + m.rand() * 0.08, { at: [(m.rand() - 0.5) * 0.5, 0.03, -0.7 - q * 0.13], color: 0xf6ffff, mat: "matte", seg: 7 });
-  }, (o, t) => {
-    const k = swell(t, i); const q = rise(k); const out = smooth(Math.min(1, Math.max(0, (k - 0.7) / 0.14)));
-    o.position.set(x + dir * (k - 0.4) * 7, -0.12 + q * 0.5 - out * 1.6 - (1 - Math.min(1, k * 4)) * 1.2, mix(-d, -0.8, k ** 0.9) + 0.42);
-    o.rotation.set(-0.12, dir * (1.05 + Math.sin(t * 1.4 + i) * 0.3), dir * (-0.22 + Math.sin(t * 2.1 + i) * 0.1) - out * 1.2, "YXZ");
-  }));
-  for (let i = 0; i < 2; i += 1) {
-    p.move({ at: [0, 0.024 + i * 0.008, 0] }, (m) => foamLace(m, w, 1.9, { rot: [-HALF, 0, 0] }), (o, t) => {
-      const k = (t * 0.115 * 1.5 + i / 2 + 0.2) % 1;
-      const reach = Math.sin(k * Math.PI) ** 0.8;
-      o.position.set(i * 0.4, 0, mix(-0.95, 0.42, reach)); o.scale.z = 0.5 + reach * 0.5;
-    });
-  }
+defineProp("surf", (p) => {
+  const paint = [[0xff7a3c, 0xffe08a, 1.9], [0x2fb6b4, 0xfff4dc, 1.75], [0xf4ede0, 0xd2342c, 2.05]];
+  for (let i = 0; i < SURFER_COUNT; i += 1) p.move({}, (m) => m.group({ at: [0, 0, -paint[i][2] / 2], rot: [HALF, 0, 0] }, () => {
+    surfboard(m, ...paint[i]); m.mirror((s) => m.box(0.012, 0.14, 0.1, { at: [s * 0.07, 0.2, 0.07], color: 0x241a20, mat: "gloss", bevel: 0 }));
+  }), (o, t, _, dt = 0.016) => { const sea = seaOf(o); if (sea?.surf) (o.userData.surfer ??= new Surfer(o, i, sea)).update(sea, dt); });
 });
 
 /** A run of worn stones for pool edges, `n` tiles along X. */
@@ -449,7 +396,7 @@ defineProp("lifeguardTower", (p) => {
   for (let i = 0; i < 4; i += 1) p.torus(0.2, 0.064, { at: [0.5, 1.68, 0.8], rot: [0, 0, i * HALF], arc: 0.5, color: 0xd2342c, mat: "satin", seg: 6 });
   p.box(0.17, 0.72, 0.09, { at: [-0.62, 1.82, 0.62], rot: [-0.2, 0, 0.12], color: 0xd2342c, mat: "gloss", bevel: 0.04, seg: 1 });
   p.post(0.025, 1.0, { at: [0.72, 2.6, -0.6], color: PAL.chrome, mat: "metal" });
-  p.move({ at: [0.73, 3.42, -0.6] }, (m) => { m.box(0.6, 0.36, 0.015, { at: [0.3, 0, 0], color: 0x3fc060, mat: "fabric", bevel: 0 }); }, (o, t) => { o.rotation.y = 0.2 + Math.sin(t * 2.2) * 0.35; });
+  p.move({ at: [0.73, 3.42, -0.6] }, (m) => { m.box(0.6, 0.36, 0.015, { at: [0.3, 0, 0], color: 0x3fc060, mat: "fabric", bevel: 0 }); }, (o, t) => { o.rotation.y = 0.2 + (0.7 + 0.3 * Math.sin(t * 0.37)) * (Math.sin(t * 2.2) * 0.24 + Math.sin(t * 3.7 + 1) * 0.11); });
 });
 
 /** Eight-panel parasol. `c2` alternates; `r` is the canopy radius. */
@@ -575,10 +522,9 @@ defineProp("poolFloat", (p, { kind = "ring", drift = 0.5, c = 0xff8ab0 }) => {
       m.sphere(0.24, { at: [0, 0.5, 0.42], color: c, mat: "gloss", seg: 14 }); m.box(0.2, 0.06, 0.16, { at: [0, 0.46, 0.68], color: 0xff7a1a, mat: "gloss", seg: 1 }); m.cone(0.14, 0.25, { at: [0, 0.3, -0.52], rot: [-0.6, 0, 0], color: c, mat: "gloss", seg: 10 });
       m.mirror((s) => m.sphere(0.028, { at: [s * 0.1, 0.57, 0.62], color: 0x120c12, seg: 6 }));
     }
-  }, (o, t, i) => {
-    const k = t * 0.18 + i * 1.7 + kind.length;
-    o.position.set(Math.sin(k) * drift, Math.sin(t * 1.4 + i * 2) * 0.05 - 0.06, Math.cos(k * 0.8) * drift * 0.6);
-    o.rotation.set(Math.sin(t * 1.1 + i) * 0.06, Math.sin(k * 0.7) * 1.4 * drift, Math.cos(t * 1.3 + i) * 0.06);
+  }, (o, t) => {
+    const long = kind === "lounge" || kind === "banana" || kind === "pizza";
+    bob(o, t, 0.06, { stiff: 95, damp: 9.5, grip: long ? 0.8 : 1.15, tilt: long ? 0.75 : 1, drift: drift * 0.9, spin: drift * 1.5 + 0.12, deck: true });
   });
 });
 
@@ -632,12 +578,13 @@ defineProp("poolSlide", (p) => {
   trough(p, SLIDE, { r: 0.52, wall: 0.06, span: 1.55, color: 0xffc62e, mat: "gloss" });
   trough(p, SLIDE.map(([x, y, z]) => [x, y + 0.02, z]), { r: 0.49, wall: 0.01, span: 0.85, color: 0x46d6ea, mat: "gloss" });
   for (const [k, c] of [[0.12, 0xff5a7a], [0.3, 0x2fb6b4], [0.5, 0xff5a7a], [0.7, 0x2fb6b4], [0.88, 0xff5a7a]]) { const [x, y, z] = track(SLIDE, 100)[Math.round(k * 100)]; const [x2, , z2] = track(SLIDE, 100)[Math.round(k * 100) + 1]; p.torus(0.6, 0.05, { at: [x, y, z], rot: [0, Math.atan2(x2 - x, z2 - z), 0], arc: Math.PI, scale: [1, -1, 1], color: c, mat: "gloss", seg: 16, tubeSeg: 6 }); p.post(0.07, Math.max(0.1, y - 0.5), { at: [x, -0.4, z], color: 0xf4ede0, mat: "satin", seg: 8 }); }
-  const path = track(SLIDE);
-  [[0x2fb6b4, 0xc98d62, 0x3a2418], [0xf25c8a, 0xf2cfae, 0xd8b06a], [0x5d8a52, 0x7a4a30, 0x1c1518]].forEach(([c, skin, hair], i) => p.move({}, (m) => {
-    m.group({ at: [0, -0.16, 0] }, () => figure(m, { c, skin, hair, lean: -0.5, hands: [[-0.42, 1.0, 0.1], [0.42, 1.0, 0.1]], feet: [[-0.13, 0.02, 0.62], [0.13, 0.02, 0.62]] }));
-    m.torus(0.34, 0.12, { at: [0, -0.24, 0.05], rot: [HALF, 0, 0], color: [0xff7a3c, 0xf6c83a, 0x7a4ce0][i], mat: "gloss", seg: 18 });
-  }, (o, t) => { const k = (t * 0.13 + i / 3) % 1; ride(o, path, Math.min(1, k * 1.12) ** 1.35); o.visible = k < 0.9; }));
-  p.move({ at: [11.5, -0.05, 2.5] }, (m) => { for (let i = 0; i < 16; i += 1) { const a = i * 2.4; m.sphere(0.1 + m.rand() * 0.1, { at: [Math.cos(a) * 0.5, m.rand() * 0.7, Math.sin(a) * 0.4], color: 0xf4ffff, mat: "matte", seg: 7 }); } }, (o, t) => { const k = (t * 0.39) % 1; const q = Math.max(0, Math.sin(Math.min(1, k * 2.4) * Math.PI)); o.scale.set(0.6 + q * 0.7, 0.05 + q * 1.2, 0.6 + q * 0.7); });
+  // Riders go round for ever: down, splash, paddle to the side, out, along the deck and up the tower again.
+  const path = track(SLIDE); const run = slideRun(path);
+  const tour = [[12, 0, -1.3], [12, 0, -2.2], [1.5, 0, -2.2], [1.45, 0, 0.45], [0.75, 0.14, 0.45], [-0.7, 1.27, 0.45], [-0.62, 1.38, 0.35], [0.7, 2.57, 0.45], [0.62, 2.68, 0.35], [-0.7, 3.84, 0.45], [-0.45, 3.96, 0.7], [-0.1, 3.96, 0.9]];
+  for (let i = 0; i < RIDER_COUNT; i += 1) p.move({}, (m) => m.torus(0.3, 0.11, { rot: [HALF, 0, 0], color: [0xff7a3c, 0xf6c83a, 0x7a4ce0][i], mat: "gloss", seg: 18 }), (o, t, _, dt = 0.016) => {
+    const u = o.userData; if (!u.rider) { const m = o.parent.matrixWorld.elements; u.base = { x: m[12], z: m[14] }; u.rider = new Rider(o, i, path, run, tour); }
+    u.rider.update(water(o, t), u.base, t, dt);
+  });
 });
 
 /** A small plane towing an advert across the sky along +X, so the words arrive in order. */
@@ -666,7 +613,9 @@ defineProp("poolGary", (p, { kit = "chip" }) => {
     if (kit === "glow") { m.torus(0.11, 0.022, { at: [0, 0.5, 0.14], rot: [HALF - 0.4, 0, 0], color: 0x3affd0, mat: "glow", boost: 1.8, seg: 16 }); m.torus(0.13, 0.016, { at: [0, 0.75, 0.19], rot: [HALF, 0, 0], color: 0xff4fb8, mat: "glow", boost: 1.8, seg: 16 }); m.halo({ at: [0, 0.6, 0.2], color: 0x9affe0, size: 1.4, alpha: 0.35 }); }
     if (kit === "snorkel") { m.box(0.24, 0.1, 0.05, { at: [0, 0.66, 0.3], color: 0x3ad0e8, mat: "gloss", bevel: 0.03 }); m.tube([[0.12, 0.56, 0.36], [0.18, 0.62, 0.22], [0.18, 0.96, 0.14]], 0.022, { color: 0xff7a3c, mat: "gloss" }); }
     if (kit === "towel") { m.torus(0.15, 0.05, { at: [0, 0.46, 0.1], rot: [HALF - 0.3, 0, 0], color: 0xfff4e4, mat: "fabric", seg: 16 }); m.lathe([[0.13, 0], [0.15, 0.08], [0.1, 0.2], [0.001, 0.22]], { at: [0, 0.7, 0.18], color: 0xfff4e4, mat: "fabric", seg: 14 }); }
-  }, (o, t, i) => { const q = Math.sin(t * 0.9 + i) > 0.7 ? 1 : 0; o.rotation.y = Math.sin(t * 0.5 + i * 2) * 0.5; o.rotation.x = q * Math.sin(t * 9) * 0.12; o.position.y = q * Math.abs(Math.sin(t * 9)) * 0.03; });
+  }, (o, t, i) => { // He nods when he feels like it, and looks from one thing to the next instead of sweeping past them all.
+    const mood = Math.sin(t * 0.9 + i) + 0.6 * Math.sin(t * 0.37 + i * 2.3); const q = Math.min(1, Math.max(0, mood - 0.75) * 4); const look = Math.sin(t * 0.5 + i * 2) + 0.5 * Math.sin(t * 0.23 + i);
+    o.rotation.y = Math.tanh(look * 4) * 0.42 + look * 0.08; o.rotation.x = q * Math.sin(t * 8) * 0.12; o.position.y = q * (0.5 - 0.5 * Math.cos(t * 16)) * 0.03; });
 });
 
 /** Kite on a long line, dancing over the sand; the line starts at the origin at hand height. */
@@ -679,7 +628,9 @@ defineProp("poolKite", (p, { c = 0xf25c8a, c2 = 0xf6c83a }) => {
       m.tube([[0, -1.05, 0], [0.3, -1.6, 0.1], [-0.25, -2.2, 0], [0.25, -2.8, 0.1], [0, -3.4, 0]], 0.02, { color: 0xfff8ea, steps: 20, seg: 4 });
       for (let i = 0; i < 6; i += 1) m.box(0.3, 0.12, 0.02, { at: [Math.sin(i * 1.9) * 0.24, -1.4 - i * 0.36, 0.05], rot: [0, 0, i], color: [0x2fb6b4, 0xff7a3c, 0xfff4dc][i % 3], mat: "fabric", bevel: 0 });
     });
-  }, (o, t) => { o.rotation.set(0.62 + Math.sin(t * 0.7) * 0.07, Math.sin(t * 0.43) * 0.3, 0, "YXZ"); });
+  }, (o, t) => { // It hangs on the gusts, and shivers when they are strong.
+    const at = o.parent.matrixWorld.elements; const k = at[12] * 0.7 + at[14]; const gust = 0.5 * Math.sin(t * 0.7 + k) + 0.3 * Math.sin(t * 1.13 + k * 1.7) + 0.2 * Math.sin(t * 0.29 + k);
+    o.rotation.set(0.62 + gust * 0.1 + Math.max(0, gust) * 0.014 * Math.sin(t * 11), (Math.sin(t * 0.43 + k) + 0.45 * Math.sin(t * 0.97 + k * 2.1)) * 0.24, gust * 0.05, "YXZ"); });
 });
 
 /** Striped changing huts in a row, `n` of them 1.5 apart, doors toward +Z. */
@@ -766,8 +717,17 @@ defineProp("poolBuggy", (p) => {
 /** A dorsal fin on patrol just off the shore. It is strapped to somebody's nephew. */
 defineProp("poolFin", (p) => p.move({}, (m) => {
   m.extrude([[-0.34, 0], [0.4, 0], [0.24, 0.24], [0.22, 0.46], [-0.02, 0.34]], 0.05, { rot: [0, -HALF, 0], color: 0x4a6074, grad: 0x7a92a6, mat: "gloss", bevel: 0.02 });
-  for (let i = 0; i < 7; i += 1) m.mirror((s) => m.sphere(0.06, { at: [s * (0.05 + i * 0.05), 0.02, 0.3 - i * 0.16], scale: [1, 0.5, 1.3], color: 0xf4ffff, mat: "matte", seg: 6 }));
-}, (o, t) => { const a = t * 0.32; o.position.set(Math.cos(a) * 3.4, Math.sin(t * 1.3) * 0.06, Math.sin(a) * 0.8); o.rotation.y = Math.atan2(-Math.sin(a) * 3.4, Math.cos(a) * 0.8); }));
+}, (o, t, _, dt = 0.016) => {
+  // Kevin has no engine: he kicks, glides, changes his mind, and now and then goes under for effect.
+  const u = o.userData; const sea = water(o, t); if (!u.at) { const m = o.parent.matrixWorld.elements; u.at = [m[12], m[14]]; u.ry = 0; u.y = 0; }
+  const a = t * 0.27 + 0.4 * Math.sin(t * 0.31) + 0.05 * Math.sin(t * 1.9); const x = Math.cos(a) * 2.3 + 0.35 * Math.sin(t * 0.17); const z = Math.sin(a) * 0.5;
+  const w = sea.at(u.at[0] + x, u.at[1] + z, u.sea ??= {}); const dive = Math.max(0, Math.sin(t * 0.19 + 1) * 6 - 5);
+  const dx = x - o.position.x; const dz = z + w.carry * 0.4 - o.position.z; const speed = Math.hypot(dx, dz) / Math.max(dt, 0.004);
+  if (speed > 0.05) u.ry += Math.atan2(Math.sin(Math.atan2(dx, dz) - u.ry), Math.cos(Math.atan2(dx, dz) - u.ry)) * (1 - Math.exp(-dt * 4));
+  const at = w.y - o.parent.matrixWorld.elements[13] - 0.04 - 0.6 * dive; u.y += (at - u.y) * (1 - Math.exp(-dt * 9));
+  sea.wakes[0].set(u.at[0] + x - sea.x, u.at[1] + z + w.carry * 0.4 - sea.shore, u.ry, Math.min(0.9, speed) * (1 - Math.min(1, dive * 3)));
+  o.position.set(x, u.y, z + w.carry * 0.4); o.rotation.set(-0.16 * w.sz + 0.05 * Math.sin(t * 2.7), u.ry + 0.13 * Math.sin(t * 5.1) * Math.min(1, speed), 0.1 * Math.sin(t * 5.1 - 0.8), "YXZ");
+}));
 
 /** The arc of colour in the spray of the falls. */
 defineProp("poolRainbow", (p, { r = 3.4 }) => p.picture(r * 2, r, { key: "pool-rainbow", at: [0, r / 2, 0], res: 512, transparent: true, day: true, draw: (ctx, w, h) => { const tones = ["255,70,90", "255,150,60", "255,230,90", "90,230,140", "80,180,255", "150,110,255"]; tones.forEach((c, i) => { const q = h * (0.97 - i * 0.032); const g = ctx.createLinearGradient(0, h, 0, 0); g.addColorStop(0, `rgba(${c},0)`); g.addColorStop(0.4, `rgba(${c},0.24)`); g.addColorStop(1, `rgba(${c},0.36)`); ctx.strokeStyle = g; ctx.lineWidth = h * 0.036; ctx.beginPath(); ctx.arc(w / 2, h, q - h * 0.02, Math.PI, TAU); ctx.stroke(); }); } }));
@@ -906,11 +866,12 @@ defineProp("hotTub", (p, { c = 0x2fb6b4 }) => {
   p.mirror((s) => p.tube([[s * 0.55, 0.16, O + 0.1], [s * 0.55, 0.95, O - 0.12], [s * 0.55, 0.95, R + 0.05], [s * 0.55, 0.0, R - 0.2]], 0.026, { color: PAL.chrome, mat: "metal", steps: 18, seg: 8 }));
   for (let i = 0; i < 3; i += 1) p.cyl(0.09, 0.09, 0.42, { at: [-2.05 + i * 0.19, 0.47, 2.05], rot: [HALF, 0, 0], color: i % 2 ? 0xf6ead2 : c, mat: "fabric", seg: 10 });
   for (const [x, z] of [[2.1, 2.05], [2.28, 1.86], [-2.15, -2.05], [2.15, -2.1]]) { p.cyl(0.05, 0.05, 0.14 + (x > 2.2 ? 0.08 : 0), { at: [x, 0.45, z], color: 0xfff0d0, mat: "satin", seg: 10 }); p.cone(0.022, 0.07, { at: [x, 0.58, z], color: 0xffc060, mat: "glow", boost: 2, seg: 6 }); p.halo({ at: [x, 0.62, z], color: 0xff9a50, size: 0.7, alpha: 0.4, flicker: 0.15 }); }
-  for (let i = 0; i < 26; i += 1) { const a = p.rand() * TAU; const r = Math.sqrt(p.rand()) * 1.2; p.sphere(0.03 + p.rand() * 0.045, { at: [Math.cos(a) * r, -0.05, Math.sin(a) * r], scale: [1, 0.5, 1], color: 0xffffff, mat: "gloss", seg: 6 }); }
+  p.move({ at: [0, -0.08, 0] }, () => {}, once(() => looseWater("fizz", [{ at: [0, 0, 0], give: [1.45, 0, 0] }], 150)));
   p.cyl(0.24, 0.22, 0.03, { at: [1.2, 0.0, -0.35], color: TEAK, mat: "gloss", seg: 16 }); tropicalDrink(p, [1.12, 0.01, -0.3]); tropicalDrink(p, [1.3, 0.01, -0.42], 0xf25c8a); p.sphere(0.1, { at: [-1.1, 0.02, 0.5], color: 0xffd23a, mat: "gloss", seg: 10 }); p.sphere(0.065, { at: [-1.1, 0.13, 0.57], color: 0xffd23a, mat: "gloss", seg: 8 }); p.cone(0.03, 0.06, { at: [-1.1, 0.12, 0.65], rot: [HALF, 0, 0], color: 0xff7a1a, seg: 6 });
   for (let i = 0; i < 4; i += 1) p.move({ at: [(i - 1.5) * 0.85, 0.2, 0.3 - (i % 2) * 1.0] }, (m) => puff(m, 2.1, { a: 0.1, rot: [-0.45, 0, 0] }), (o, t, n) => {
-    const k = (t * 0.14 + i / 4 + n * 0.21) % 1;
-    o.position.set(Math.sin(t * 0.5 + i) * 0.2, k * 2.1, 0); o.scale.setScalar(Math.sin(k * Math.PI) * (0.7 + k * 0.7) + 0.001);
+    // Each breath of steam at its own pace, quick off the water and slowing as it cools.
+    const k = (t * (0.12 + i * 0.017) + i / 4 + n * 0.21) % 1; const up = 1 - (1 - k) ** 1.7;
+    o.position.set(Math.sin(t * 0.5 + i) * 0.12 + Math.sin(k * 5 + i * 2.2 + n) * 0.22 * k, up * 2.1, 0); o.scale.setScalar(Math.min(1, k * 4) * (1 - k * k) * (0.6 + up * 0.9) + 0.001);
   });
   p.light({ at: [0, 3, 0], color: 0x7af4ff, intensity: 4, distance: 6, halo: 0 });
 });
@@ -994,8 +955,8 @@ defineProp("cabBanyan", (p) => {
 defineProp("cabCanal", (p, { l = 6, k = 0 }) => {
   for (const s of [-1, 1]) { p.box(0.24, 0.16, l + 0.3, { at: [s * 1.06, 0.04, 0], color: 0xcfb48c, mat: "satin", bevel: 0.03, seg: 1 }); p.box(2.36, 0.16, 0.24, { at: [0, 0.04, s * (l / 2 + 0.06)], color: 0xcfb48c, mat: "satin", bevel: 0.03, seg: 1 }); for (let i = 0; i < l * 2; i += 1) p.box(0.02, 0.09, 0.34, { at: [s * 0.94, -0.02, -l / 2 + 0.25 + i * 0.5], color: [0x2fb6b4, 0x15808c, PAL.gold, 0xf6ead2][i % 4], mat: "gloss", bevel: 0 }); }
   for (let i = 0; i < l * 1.6; i += 1) { const x = (p.rand() - 0.5) * 1.5; const z = (p.rand() - 0.5) * (l - 0.6); p.cyl(0.13, 0.13, 0.012, { at: [x, -0.07, z], color: i % 3 ? PAL.leaf : PAL.leafLight, mat: "satin", seg: 10 }); }
-  for (let i = 0; i < l; i += 1) p.move({ at: [((i * 7 + k) % 5) * 0.27 - 0.54, -0.05, (i + 0.5 - l / 2) * 0.92] }, (m) => { const c = [0xff9ac0, 0xffb45a, 0xfff0dc][(i + k) % 3]; paperLantern(m, [0, 0, 0], c, { kind: "lotus", s: 1.05 }); m.halo({ at: [0, 0.14, 0], color: c, size: 1.35, alpha: 0.34 }); }, (o, t) => { o.position.set(Math.sin(t * 0.3 + i * 1.9) * 0.14, Math.sin(t * 1.2 + i) * 0.015, Math.cos(t * 0.23 + i) * 0.16); o.rotation.y = t * 0.12 + i; });
-  for (let i = 0; i < 3; i += 1) swim(p, { at: [0, -0.14, 0], rx: 0.5, rz: l / 2 - 0.7, speed: i % 2 ? -0.32 : 0.26, phase: i * 2.1 + k, bob: 0.01, sway: 0.2 }, (m) => { fish(m, [0, 0, 0], 0.42, [0xff7a2a, 0xfff4e4, 0xffb03a][i], [0xfff4e4, 0xff5a2a, 0xfff4e4][i]); });
+  for (let i = 0; i < l; i += 1) p.move({ at: [((i * 7 + k) % 5) * 0.27 - 0.54, -0.05, (i + 0.5 - l / 2) * 0.92] }, (m) => { const c = [0xff9ac0, 0xffb45a, 0xfff0dc][(i + k) % 3]; paperLantern(m, [0, 0, 0], c, { kind: "lotus", s: 1.05 }); m.halo({ at: [0, 0.14, 0], color: c, size: 1.35, alpha: 0.34 }); }, (o, t) => bob(o, t, 0, { stiff: 60, damp: 9, grip: 0, tilt: 1.1, drift: 0.2, spin: 0.9 }));
+  for (let i = 0; i < 3; i += 1) swim(p, { at: [0, -0.14, 0], rx: 0.5, rz: l / 2 - 0.7, speed: i % 2 ? -0.32 : 0.26, phase: i * 2.1 + k, bob: 0.02, l: 0.5 }, (m) => { fish(m, [0, 0, 0], 0.42, [0xff7a2a, 0xfff4e4, 0xffb03a][i], [0xfff4e4, 0xff5a2a, 0xfff4e4][i]); });
 });
 
 /** Inlaid path of tile, `w` by `d`: a wave border round scattered lotus. Flush with the deck. */
@@ -1114,7 +1075,7 @@ defineProp("beachFloor", (p, { w = 8, d = 3, tones = [0xff4fa8, 0x35d6e8, 0x9a5a
       m.box(0.45, 0.012, 0.45, { at: [x * 0.5 - w / 2 + 0.25, 0, z * 0.5 - d / 2 + 0.25], color: c, mat: "glow", boost: 0.5, bevel: 0 });
       m.box(0.3, 0.014, 0.3, { at: [x * 0.5 - w / 2 + 0.25, 0, z * 0.5 - d / 2 + 0.25], color: c, mat: "glow", boost: 0.85, bevel: 0 });
     });
-  }, (o, t) => { o.position.y = Math.sin(t * 3.1 + k * 2.1) > -0.35 ? 0 : -0.03; }));
+  }, (o, t) => { o.position.y = Math.sin(t * 3.1 + k * 2.1) > -0.35 ? 0 : -0.03; }, 0));
   p.halo({ at: [-w * 0.25, 0.3, 0], color: tones[0], size: 3.2, alpha: 0.12 }); p.halo({ at: [w * 0.25, 0.3, 0], color: tones[1], size: 3.2, alpha: 0.12 });
 });
 
@@ -1174,15 +1135,21 @@ defineProp("clubFlamingo", (p) => {
     for (let f = 0; f < 5; f += 1) m.sphere(0.5, { at: [(f - 2) * 0.26, 1.05 + (2 - Math.abs(f - 2)) * 0.2, -1.6], rot: [-0.7, (f - 2) * 0.2, 0], scale: [0.5, 0.26, 1.3], color: f % 2 ? 0xff9ac0 : 0xff4f8c, mat: "gloss", seg: 12 });
     m.mirror((s) => m.box(0.46, 0.27, 0.06, { at: [s * 0.27, 4.2, 2.26], rot: [0.05, s * 0.34, 0], color: 0x0e0b14, mat: "lacquer", bevel: 0.09, seg: 3 })); m.box(0.2, 0.05, 0.05, { at: [0, 4.26, 2.36], color: PAL.goldLight, mat: "metal", bevel: 0.01 });
     for (let i = 0; i < 9; i += 1) { const a = i * 0.698; m.sphere(0.16, { at: [Math.sin(a) * 0.38, 2.75 + Math.cos(a) * 0.06, 1.5 + Math.cos(a) * 0.4], color: [0xffd35a, 0xffffff, 0x4ad8d0][i % 3], mat: "satin", seg: 8 }); }
-  }, (o, t) => { o.position.y = -0.14 + Math.sin(t * 0.9) * 0.06; o.rotation.set(Math.sin(t * 0.7) * 0.025, Math.sin(t * 0.18) * 0.32, Math.sin(t * 0.55) * 0.03); });
+  }, (o, t) => bob(o, t, 0.14, { stiff: 9, damp: 3, grip: 0.4, tilt: 0.5, drift: 0.12, spin: 0.24 }));
 });
 
 /** Arching jets along a pool side: `n` streams leaping `reach` tiles toward +Z. */
 defineProp("clubJets", (p, { n = 5, gap = 1.6, reach = 2.6, h = 1.7 }) => {
-  p.shadow = false; const beads = 9;
-  for (let i = 0; i < n; i += 1) { p.cyl(0.07, 0.1, 0.12, { at: [(i - (n - 1) / 2) * gap, 0.06, 0], color: PAL.goldLight, mat: "metal", seg: 10 }); p.tube(Array.from({ length: 9 }, (_, k) => { const u = k / 8; return [(i - (n - 1) / 2) * gap, 0.1 + 4 * h * u * (1 - u) - u * 0.15, u * reach]; }), 0.028, { color: 0xe8fcff, mat: "gloss", steps: 16, seg: 5 }); }
-  for (let g = 0; g < 2; g += 1) p.move({}, (m) => { for (let i = 0; i < n; i += 1) for (let b = g; b < beads; b += 2) { const u = b / beads; m.sphere(0.045 + ((b * 3 + i) % 3) * 0.018, { at: [(i - (n - 1) / 2) * gap + (m.rand() - 0.5) * 0.12, 0.1 + 4 * h * u * (1 - u), u * reach], color: 0xffffff, mat: "gloss", seg: 6 }); } }, (o, t) => { const k = (t * 0.9 + g * 0.5) % 1; o.position.set(0, Math.sin(k * TAU) * 0.05, k * 0.24); });
-  p.move({ at: [0, 0.02, reach] }, (m) => { for (let i = 0; i < n; i += 1) for (let b = 0; b < 5; b += 1) m.sphere(0.07, { at: [(i - (n - 1) / 2) * gap + (m.rand() - 0.5) * 0.4, 0, (m.rand() - 0.5) * 0.3], scale: [1, 0.6, 1], color: 0xf4ffff, mat: "matte", seg: 6 }); }, (o, t) => { o.scale.y = 0.7 + Math.abs(Math.sin(t * 8)) * 0.8; });
+  p.shadow = false; const x = (i) => (i - (n - 1) / 2) * gap;
+  for (let i = 0; i < n; i += 1) p.cyl(0.07, 0.1, 0.12, { at: [x(i), 0.06, 0], color: PAL.goldLight, mat: "metal", seg: 10 });
+  // Up at whatever speed reaches `h`, and forward at whatever lands it at `reach`.
+  const rise = Math.sqrt(2 * 8.4 * h); const air = (rise + Math.sqrt(rise * rise + 2 * 8.4 * 0.2)) / 8.4;
+  p.move({}, () => {}, (o) => {
+    if (o.userData.made) return; o.userData.made = true;
+    o.add(looseWater("jet", Array.from({ length: n }, (_, i) => ({ at: [x(i), 0.12, 0], give: [rise, reach / air, air] })), 80));
+    const m = o.parent.matrixWorld.elements; const turned = Math.abs(m[8]) > 0.7; const wide = (n - 1) * gap;
+    seaOf(o)?.pour(m[12] + m[8] * reach, m[14] + m[10] * reach, turned ? 0.1 : wide, turned ? wide : 0.1);
+  });
 });
 
 const PARTY = [0xff5f98, 0xffd35a, 0x4ad8d0, 0xffffff, 0x9a6aff];
@@ -1205,7 +1172,7 @@ defineProp("clubPineapple", (p, { y = 3.7 }) => {
     for (let r = 0; r < 3; r += 1) m.radial(7, 0.12 - r * 0.03, () => m.cone(0.07, 0.62 - r * 0.06, { at: [0, 0.85 + r * 0.13, 0.08], rot: [0.75 - r * 0.28, 0, 0], scale: [1, 1, 0.35], color: 0x1f9a5a, grad: 0x8ae06a, mat: "gloss", seg: 6 }), { start: r * 0.45 });
     PARTY.forEach((c, i) => m.beam({ at: [0, -0.3, 0], rot: [Math.cos(i * 1.257) * 0.85, 0, Math.sin(i * 1.257) * 0.85], r0: 0.1, r1: 0.5, h: 6, color: c, alpha: 0.2, night: true }));
     m.halo({ size: 3, color: 0xffd98a, alpha: 0.35 });
-  }, (o, t) => { o.rotation.y = t * 0.5; });
+  }, (o, t) => { o.rotation.y = t * 0.5; }, 0);
 });
 
 /** Ice sculpture of the house swan on a seafood table: shrimp, lobster, lemons and a slow drip. */
@@ -1271,7 +1238,7 @@ defineProp("raveStage", (p, { w = 17 }) => {
   for (let i = 0; i < 24; i += 1) p.box(0.36, 0.24, 0.03, { at: [(i - 11.5) * 0.76, 0.24, 0.66], color: [0xff4fb8, 0x35e0ff, 0x9a5aff][i % 3], mat: "glow", boost: 0.7, bevel: 0 });
   // Arches, near to far, in the colours of the sky an hour before sunrise.
   [[3.05, 0xff5ac0], [3.95, 0xb45aff], [4.85, 0x4a8aff], [5.75, 0x35e8e0]].forEach(([r, c], i) => { p.torus(r, 0.15, { at: [0, cy, 0.16 - i * 0.14], arc: Math.PI, color: 0x17131f, mat: "satin", seg: 60, tubeSeg: 8 }); p.torus(r, 0.07, { at: [0, cy, 0.3 - i * 0.14], arc: Math.PI, color: c, mat: "glow", boost: 1.25, seg: 60, tubeSeg: 6 }); for (let k = 0; k <= 18; k += 1) { const a = k * Math.PI / 18; p.sphere(0.07, { at: [Math.cos(a) * (r + 0.24), cy + Math.sin(a) * (r + 0.24), 0.2 - i * 0.14], color: 0xfff0d8, mat: "glow", boost: 1.6, seg: 6 }); } });
-  p.move({ at: [0, cy, 0.42] }, (m) => m.torus(1, 0.016, { arc: Math.PI, color: 0xffd8f4, mat: "glow", boost: 0.95, seg: 60, tubeSeg: 6 }), (o, t) => { const k = (t * 0.9) % 1; o.scale.set(2.4 + k * 3.6, 2.4 + k * 3.6, 1); o.visible = k < 0.92; });
+  p.move({ at: [0, cy, 0.42] }, (m) => m.torus(1, 0.016, { arc: Math.PI, color: 0xffd8f4, mat: "glow", boost: 0.95, seg: 60, tubeSeg: 6 }), (o, t) => { const k = (t * 0.9) % 1; o.scale.set(2.4 + k * 3.6, 2.4 + k * 3.6, 1); o.visible = k < 0.92; }, 0.5);
   // The moon turns once a song.
   p.move({ at: [0, 3.05, 0.1] }, (m) => {
     const geo = new SphereGeometry(2.2, 56, 40); const pos = geo.attributes.position; const pits = Array.from({ length: 26 }, (_, i) => { const y = 1 - 2 * (i + 0.5) / 26; const a = i * 2.4; const q = Math.sqrt(1 - y * y); return [Math.cos(a) * q, y, Math.sin(a) * q, 0.14 + hash2(i, 4) * 0.26]; });
@@ -1281,13 +1248,13 @@ defineProp("raveStage", (p, { w = 17 }) => {
   p.halo({ at: [0, 3.1, -2.4], color: 0xff8ad8, size: 11, alpha: 0.36 }); p.light({ at: [2.6, 5.4, 3.4], color: 0xffd8ec, intensity: 9, distance: 7, halo: 0 });
   // Screens on the wings, sea on both, moonrise across them.
   p.mirror((s) => { p.group({ at: [s * 8.4, 0, 0.5], rot: [0, s * -0.32, 0] }, () => { p.box(3.5, 4.1, 0.2, { at: [0, 2.7, -0.12], color: 0x0c0a12, mat: "satin", bevel: 0.04, seg: 1 }); p.picture(3.2, 3.8, { key: `rave-wing-${s}`, at: [0, 2.7, 0], res: 512, boost: 1.05, draw: (ctx, cw, ch) => { ctx.save(); ctx.translate(s > 0 ? -cw * 1.35 : 0, 0); moonlight(ctx, cw * 2.35, ch); ctx.restore(); } }); truss(p, [-1.95, 0, 0], [-1.95, 5.4, 0], 0.16); truss(p, [1.95, 0, 0], [1.95, 5.4, 0], 0.16); truss(p, [-1.95, 5.3, 0], [1.95, 5.3, 0], 0.16); }); });
-  for (let k = 0; k < 3; k += 1) p.move({ at: [0, 0.5, 0.55] }, (m) => m.mirror((s) => { for (let i = k; i < 18; i += 3) { const bar = 0.5 + 0.9 * hash2(i, 5); m.box(0.12, bar, 0.03, { at: [s * (6.9 + i * 0.17), bar / 2 + 0.35, 0.3 - Math.abs(i - 9) * 0.012], color: 0xff3fa8, grad: 0x35e0ff, mat: "glow", boost: 1.1, bevel: 0 }); } }), (o, t) => { o.scale.y = 0.45 + 0.55 * Math.abs(Math.sin(t * (4.2 + k * 0.7) + k * 1.9)); });
+  for (let k = 0; k < 3; k += 1) p.move({ at: [0, 0.5, 0.55] }, (m) => m.mirror((s) => { for (let i = k; i < 18; i += 3) { const bar = 0.5 + 0.9 * hash2(i, 5); m.box(0.12, bar, 0.03, { at: [s * (6.9 + i * 0.17), bar / 2 + 0.35, 0.3 - Math.abs(i - 9) * 0.012], color: 0xff3fa8, grad: 0x35e0ff, mat: "glow", boost: 1.1, bevel: 0 }); } }), (o, t) => { o.scale.y = 0.45 + 0.55 * Math.abs(Math.sin(t * (4.2 + k * 0.7) + k * 1.9)); }, 1);
   // Moving heads: four hung off the wings, six standing on the lip.
   const tones = [0xff4fb8, 0x4ae0ff, 0xa06aff, 0xffc04a, 0x4affb0];
   for (let i = 0; i < 10; i += 1) {
     const hung = i < 4; const x = hung ? [-9.4, -7.2, 7.2, 9.4][i] : (i - 6.5) * 2.1; const c = tones[i % 5]; const at = hung ? [x, 5.0, 0.6] : [x, 0.8, 0.45];
     p.cyl(0.13, 0.16, 0.3, { at: [at[0], at[1] + (hung ? 0.14 : -0.14), at[2]], color: 0x1c1824, mat: "satin", seg: 12 }); p.sphere(0.12, { at, color: c, mat: "glow", boost: 2.4, seg: 10 }); p.halo({ at: [at[0], at[1], at[2] + 0.15], color: c, size: 1.9, alpha: 0.5 });
-    p.move({ at, rot: [hung ? -0.75 : -2.75, 0, 0] }, (m) => m.beam({ r0: 0.09, r1: hung ? 1 : 0.75, h: hung ? 8.5 : 10, color: c, alpha: hung ? 0.34 : 0.3 }), (o, t) => { o.rotation.z = Math.sin(t * 0.9 + i * 1.3) * 0.44; o.rotation.x = (hung ? -0.75 : -2.7) + Math.sin(t * 0.6 + i) * 0.2; });
+    p.move({ at, rot: [hung ? -0.75 : -2.75, 0, 0] }, (m) => m.beam({ r0: 0.09, r1: hung ? 1 : 0.75, h: hung ? 8.5 : 10, color: c, alpha: hung ? 0.34 : 0.3 }), (o, t) => { o.rotation.z = Math.sin(t * 0.9 + i * 1.3) * 0.44; o.rotation.x = (hung ? -0.75 : -2.7) + Math.sin(t * 0.6 + i) * 0.2; }, 0);
   }
   p.light({ at: [-w * 0.34, 3.4, 3.6], color: 0xff4fb8, intensity: 16, distance: 10, halo: 0 }); p.light({ at: [w * 0.34, 3.4, 3.6], color: 0x4ad0ff, intensity: 16, distance: 10, halo: 0 });
 });
@@ -1295,15 +1262,15 @@ defineProp("raveStage", (p, { w = 17 }) => {
 /** Flame jet and cold smoke on the stage lip: fire on the drop, a white column in between. */
 defineProp("raveJet", (p, { delay = 0 }) => {
   p.block(0.42, 0.34, 0.42, { color: 0x1c1824, mat: "satin", bevel: 0.04, seg: 1 }); p.cyl(0.09, 0.12, 0.16, { at: [0, 0.4, 0], color: PAL.steel, mat: "metal", seg: 10 });
-  p.move({ at: [0, 0.44, 0] }, (m) => { m.lathe([[0.05, 0], [0.2, 0.5], [0.26, 1.1], [0.15, 1.9], [0.001, 2.6]], { color: 0xff6a1a, grad: 0xffb03a, mat: "glow", boost: 1.3, seg: 10 }); m.lathe([[0.03, 0], [0.12, 0.4], [0.15, 0.9], [0.001, 1.8]], { at: [0, 0, 0.1], color: 0xfff0a0, mat: "glow", boost: 1.7, seg: 8 }); m.halo({ at: [0, 1.2, 0.2], color: 0xff8a2a, size: 4.2, alpha: 0.6 }); }, (o, t) => { const k = (t + delay) % 6; const q = k < 1 ? Math.sin(k * Math.PI) ** 0.5 : 0; o.visible = q > 0.02; o.scale.set(0.8 + Math.sin(t * 31) * 0.15, q * (0.9 + Math.sin(t * 23) * 0.12) + 0.001, 0.8 + Math.sin(t * 27) * 0.15); });
-  for (let i = 0; i < 3; i += 1) p.move({}, (m) => puff(m, 1.6, { a: 0.2, c: 0xd8e8ff, rot: [-0.4, 0, 0] }), (o, t) => { const k = (((t + delay + 3) % 6) - i * 0.12) / 1.7; o.visible = k > 0 && k < 1; if (o.visible) { o.position.set(Math.sin(i * 2) * k * 0.4, 0.6 + k * 3.2, 0.1); o.scale.setScalar((0.35 + k * 1.5) * (1 - k ** 3)); } });
+  p.move({ at: [0, 0.44, 0] }, (m) => { m.lathe([[0.05, 0], [0.2, 0.5], [0.26, 1.1], [0.15, 1.9], [0.001, 2.6]], { color: 0xff6a1a, grad: 0xffb03a, mat: "glow", boost: 1.3, seg: 10 }); m.lathe([[0.03, 0], [0.12, 0.4], [0.15, 0.9], [0.001, 1.8]], { at: [0, 0, 0.1], color: 0xfff0a0, mat: "glow", boost: 1.7, seg: 8 }); m.halo({ at: [0, 1.2, 0.2], color: 0xff8a2a, size: 4.2, alpha: 0.6 }); }, (o, t) => { const k = (t + delay) % 6; const q = k < 1 ? Math.sin(k * Math.PI) ** 0.5 : 0; o.visible = q > 0.02; o.scale.set(0.8 + Math.sin(t * 31) * 0.15, q * (0.9 + Math.sin(t * 23) * 0.12) + 0.001, 0.8 + Math.sin(t * 27) * 0.15); }, 7.5 - delay);
+  for (let i = 0; i < 3; i += 1) p.move({}, (m) => puff(m, 1.6, { a: 0.2, c: 0xd8e8ff, rot: [-0.4, 0, 0] }), (o, t) => { const k = (((t + delay + 3) % 6) - i * 0.12) / 1.7; o.visible = k > 0 && k < 1; if (o.visible) { o.position.set(Math.sin(i * 2) * k * 0.4, 0.6 + k * 3.2, 0.1); o.scale.setScalar((0.35 + k * 1.5) * (1 - k ** 3)); } }, 7.5 - delay);
 });
 
 /** Lasers from one box: `n` hair-thin blades that open, close and roll over the heads of the crowd. */
 defineProp("laserFan", (p, { c = 0x4aff9a, n = 6, len = 26 }) => {
   p.shadow = false; p.grounding = 0;
   p.box(0.4, 0.3, 0.4, { color: 0x15121a, mat: "satin", seg: 1 }); p.box(0.28, 0.06, 0.03, { at: [0, 0, 0.21], color: c, mat: "glow", boost: 2.2, bevel: 0 }); p.halo({ at: [0, 0, 0.3], color: c, size: 1.6, alpha: 0.6 });
-  for (const s of [-1, 1]) p.move({ at: [0, 0, 0.15] }, (m) => { for (let i = 0; i < n; i += 1) m.beam({ rot: [-HALF, 0, s * (i + 0.5) * 0.075], r0: 0.012, r1: 0.05, h: len, color: c, alpha: 0.6 }); }, (o, t) => { o.rotation.y = s * (0.05 + 0.34 * Math.sin(t * 0.8) ** 2); o.rotation.x = -0.02 + Math.sin(t * 0.5) * 0.1; });
+  for (const s of [-1, 1]) p.move({ at: [0, 0, 0.15] }, (m) => { for (let i = 0; i < n; i += 1) m.beam({ rot: [-HALF, 0, s * (i + 0.5) * 0.075], r0: 0.012, r1: 0.05, h: len, color: c, alpha: 0.6 }); }, (o, t) => { o.rotation.y = s * (0.05 + 0.34 * Math.sin(t * 0.8) ** 2); o.rotation.x = -0.02 + Math.sin(t * 0.5) * 0.1; }, 1);
 });
 
 /** A lit sea creature on a pole, held up by somebody who will not see the show: `kind` jelly, squid or fish. */
@@ -1363,7 +1330,7 @@ defineProp("lightPools", (p, { w = 16, d = 10, tones = [0xff4fb8, 0x35e0ff, 0x9a
       g.addColorStop(0, css(c, 0.42)); g.addColorStop(0.6, css(c, 0.26)); g.addColorStop(1, css(c, 0)); ctx.fillStyle = g; ctx.fillRect(0, 0, cw, ch);
       ctx.strokeStyle = "rgba(255,255,255,0.28)"; ctx.lineWidth = 3; for (let k = 0; k < 6; k += 1) { ctx.beginPath(); ctx.arc(cw / 2, ch / 2, ch * 0.3, k * 1.05, k * 1.05 + 0.6); ctx.stroke(); }
     },
-  }), (o, t) => { o.position.x = Math.sin(t * 0.5 + i * 2.3) * (w / 2 - 1.6); o.position.z = Math.cos(t * 0.37 + i * 1.7) * (d / 2 - 1.4); o.rotation.y = t * 0.6 + i; }));
+  }), (o, t) => { o.position.x = Math.sin(t * 0.5 + i * 2.3) * (w / 2 - 1.6); o.position.z = Math.cos(t * 0.37 + i * 1.7) * (d / 2 - 1.4); o.rotation.y = t * 0.6 + i; }, 0));
 });
 
 /** Festival totem for finding your friends: a lit shape on a wrapped pole. */
@@ -1444,20 +1411,54 @@ function fish(p, at, s, c, stripe = null) {
   });
 }
 
-/** Swims a loop of radii `rx`, `rz` around `at`; the heading follows the path. */
-function swim(p, { at = [0, 1, 0], rx, rz, speed, phase = 0, bob = 0.15, sway = 0.12, bank = 0 }, build) {
-  const dir = Math.sign(speed);
+/** How each kind of body moves itself: `l` is its length, and a wave runs back along it. */
+const BENDS = {
+  tail: (l) => { const k = (7.5 / Math.sqrt(l)).toFixed(3); return `float back = clamp(0.34 - position.z / ${l.toFixed(2)}, 0.0, 1.0); transformed.x += ${(l * 0.17).toFixed(3)} * back * back * sin(position.z * ${(5.2 / l).toFixed(3)} + beat * ${k}) - ${(l * 0.006).toFixed(4)} * sin(beat * ${k} + 1.2);`; },
+  fluke: (l) => `float back = clamp(0.3 - position.z / ${l.toFixed(2)}, 0.0, 1.0); transformed.y += ${(l * 0.13).toFixed(3)} * back * back * sin(position.z * ${(3.6 / l).toFixed(3)} + beat * 1.7);`,
+  wing: (l) => `float out_ = abs(position.x) / ${l.toFixed(2)}; transformed.y += ${(l * 0.34).toFixed(3)} * out_ * out_ * sin(beat * 2.6 - out_ * 2.0 + position.z * ${(1.6 / l).toFixed(3)}) + ${(l * 0.02).toFixed(3)} * sin(beat * 2.6 + 2.4);`,
+  flipper: (l) => `float out_ = max(0.0, abs(position.x) / ${l.toFixed(2)} - 0.3); transformed.y += ${(l * 0.8).toFixed(3)} * out_ * sin(beat * 2.2 + position.z * 2.0); transformed.z += ${(l * 0.35).toFixed(3)} * out_ * cos(beat * 2.2 + position.z * 2.0);`,
+  shoal: (l) => `transformed.x += ${(l * 0.018).toFixed(4)} * sin(position.z * ${(15 / l).toFixed(2)} + beat * 9.0 + position.y * 17.0); transformed.y += ${(l * 0.02).toFixed(4)} * sin(beat * 1.3 + position.x * 6.0 + position.z * 3.0);`,
+};
+const LIMBER = new Map();
+/** The kit's own finish for a body that bends. The programs are few and shared, as the finishes are. */
+function limber(bend, l) {
+  const key = `${bend}:${l.toFixed(2)}`;
+  if (!LIMBER.has(key)) {
+    const from = finishMaterial("solid"); const mat = from.clone();
+    mat.onBeforeCompile = (shader, r) => {
+      from.onBeforeCompile(shader, r);
+      // Where it is tells one animal's beat from the next.
+      shader.vertexShader = shader.vertexShader.replace("#include <begin_vertex>", `#include <begin_vertex>\n{ float beat = uTime + (modelMatrix[3].x + modelMatrix[3].z) * 0.35; ${BENDS[bend](l)} }`);
+    };
+    mat.customProgramCacheKey = () => `${from.customProgramCacheKey()}:${key}`;
+    LIMBER.set(key, mat);
+  }
+  return LIMBER.get(key);
+}
+
+/**
+ * Swims a loop of radii `rx`, `rz` around `at`, quicker here and slower there, never the same loop twice, nose where it
+ * is going. `bend` and `l`, a kind of BENDS and the length of the body, let it do the swimming itself.
+ */
+function swim(p, { at = [0, 1, 0], rx, rz, speed, phase = 0, bob = 0.15, bank = 0, bend = "tail", l = 1 }, build) {
+  const where = (t, k, out) => {
+    const a = k + speed * (t + 0.85 * Math.sin(t * 0.37 + k * 2) + 0.45 * Math.sin(t * 0.61 + k)); const near = 0.92 + 0.08 * Math.sin(t * 0.13 + k * 3);
+    out[0] = Math.cos(a) * rx * near; out[1] = bob * (0.65 * Math.sin(t * 0.43 + k) + 0.35 * Math.sin(t * 0.71 + k * 2.7)); out[2] = Math.sin(a) * rz * near; return out;
+  };
+  const now = [0, 0, 0]; const soon = [0, 0, 0]; const later = [0, 0, 0];
   p.move({ at }, build, (o, t, i) => {
-    const a = t * speed + phase + i * 2.1;
-    o.position.set(Math.cos(a) * rx, Math.sin(a * 2.3) * bob, Math.sin(a) * rz);
-    o.rotation.set(0, Math.atan2(-Math.sin(a) * rx * dir, Math.cos(a) * rz * dir) + Math.sin(t * 3.2 + phase) * sway, Math.sin(t * 1.3 + phase) * bank);
+    if (!o.userData.limber) { o.userData.limber = true; const solid = finishMaterial("solid"); o.traverse((m) => { if (m.isMesh && m.material === solid) m.material = limber(bend, l); }); }
+    const k = phase + i * 2.1; where(t, k, now); where(t + 0.08, k, soon); where(t + 0.7, k, later);
+    const yaw = Math.atan2(soon[0] - now[0], soon[2] - now[2]); const next = Math.atan2(later[0] - soon[0], later[2] - soon[2]);
+    const turn = Math.atan2(Math.sin(next - yaw), Math.cos(next - yaw));
+    o.position.set(now[0], now[1], now[2]); o.rotation.set(-Math.atan2(soon[1] - now[1], Math.hypot(soon[0] - now[0], soon[2] - now[2])) * 0.8, yaw, Math.max(-0.5, Math.min(0.5, -turn * (0.12 + bank * 1.6))), "YXZ");
   });
 }
 
 /** Moving sea life for a tank. `cast` lists what swims and how far it roams. */
 defineProp("reefSwimmers", (p, { cast = [] }) => {
   p.shadow = false;
-  cast.forEach(({ kind, s = 1, c, n = 22, ...path }, k) => swim(p, { phase: k * 1.9, ...path, bank: kind === "ray" ? 0.22 : 0.05, sway: kind === "shoal" ? 0.04 : 0.12 }, (m) => {
+  cast.forEach(({ kind, s = 1, c, n = 22, ...path }, k) => swim(p, { phase: k * 1.9, ...path, bank: kind === "ray" ? 0.22 : 0.05, ...{ shark: { l: s * 2.4 }, hammer: { l: s * 2.5 }, ray: { bend: "wing", l: s }, manta: { bend: "wing", l: s * 2.6 }, whale: { bend: "fluke", l: s * 6 }, turtle: { bend: "flipper", l: 1 }, shoal: { bend: "shoal", l: s } }[kind] }, (m) => {
     if (kind === "shark") shark(m, s * 2.4, { c: c ?? 0x5a7a90 });
     if (kind === "hammer") shark(m, s * 2.5, { c: c ?? 0x6a7f86, hammer: true });
     if (kind === "ray") ray(m, s, c);
@@ -1599,7 +1600,7 @@ function whale(p, len) {
 
 /** Rising bubbles in a loose column `h` tall. */
 function bubbles(p, x, y, z, h, n = 9) {
-  for (let g = 0; g < 2; g += 1) p.move({ at: [x, y, z] }, (m) => { for (let i = 0; i < n; i += 1) { const v = i / n; const r = 0.025 + m.rand() * 0.055; const at = [(m.rand() - 0.5) * 0.26, v * h / 2, (m.rand() - 0.5) * 0.2]; m.sphere(r, { at, color: 0xa8ecf8, mat: "gloss", seg: 8 }); m.sphere(r * 0.35, { at: [at[0] - r * 0.4, at[1] + r * 0.5, at[2] + r * 0.7], color: 0xffffff, mat: "glow", boost: 1, seg: 5 }); } }, (o, t, i) => { const k = (t * 0.2 + g * 0.5 + i * 0.13) % 1; o.position.set(Math.sin(t * 1.4 + g) * 0.05, k * h * 0.5, 0); const q = Math.min(1, k * 5, (1 - k) * 5); o.scale.set(q, 1, q); });
+  p.move({ at: [x, y, z] }, () => {}, once(() => looseWater("rise", [{ at: [0, 0, 0], give: [h, 0, 0] }], n * 3, 0xc4f4fc)));
 }
 
 /** Diver on shift outside the glass: squeegee, bucket on a line, a steady trail of bubbles. */
@@ -1613,7 +1614,7 @@ defineProp("deepDiver", (p) => {
       for (const [x, y, z] of [[-0.16, -0.68, -0.36], [0.14, -0.6, -0.52]]) m.box(0.17, 0.025, 0.42, { at: [x, y, z], rot: [0.9, 0, 0], color: 0xff7a3c, mat: "satin", bevel: 0.01 });
       m.post(0.016, 0.36, { at: [0.3, 0.55, 0.44], color: PAL.gold, seg: 5 }); m.box(0.34, 0.06, 0.05, { at: [0.3, 0.92, 0.46], color: 0xf25c8a, mat: "satin", bevel: 0.01 });
     });
-  }, (o, t) => { o.position.set(Math.sin(t * 0.9) * 0.5, Math.sin(t * 0.7) * 0.1, 0); o.rotation.z = Math.sin(t * 0.9 + 0.6) * 0.18; });
+  }, (o, t) => { o.position.set(0.36 * Math.sin(t * 0.47) + 0.16 * Math.sin(t * 0.83 + 1), 0.07 * Math.sin(t * 0.61) + 0.04 * Math.sin(t * 1.27 + 2), 0); o.rotation.z = -0.13 * Math.cos(t * 0.47) - 0.08 * Math.cos(t * 0.83 + 1); });
   bubbles(p, 0, 0.8, 0.2, 2.6, 7);
 });
 
@@ -1643,7 +1644,7 @@ defineProp("deepCasino", (p) => {
     p.box(3.1, 0.86, 0.2, { at: [0, 0.68, 0], color: 0x3a2030, mat: "satin", bevel: 0.06 }); p.box(3.24, 0.07, 0.24, { at: [0, 1.12, 0], color: rust, mat: "matte", bevel: 0 }); for (let i = 0; i < 13; i += 1) p.sphere(0.05, { at: [(i - 6) * 0.24, 0.3, 0.12], color: i % 4 === 1 ? 0x5a4a40 : 0xffd98a, mat: i % 4 === 1 ? "matte" : "glow", boost: 1.5, seg: 7 });
     p.picture(3, 0.74, { key: "deep-luck", at: [0, 0.74, 0.115], res: 512, transparent: true, boost: 1.5, draw: (ctx, w, h) => { letter(ctx, w, h, ["LUCK"], { color: "#ff8ad0", size: 0.95, glow: "#ff3fa8" }); } }); p.halo({ at: [0, 0.75, 0.3], color: 0xff5ab8, size: 4, alpha: 0.34 });
   });
-  p.move({ at: [3.2, 0.8, -0.72], rot: [-0.16, -0.1, 0.09] }, (m) => m.picture(0.62, 0.74, { key: "deep-y", res: 128, transparent: true, boost: 1.7, draw: (ctx, w, h) => letter(ctx, w, h, ["Y"], { color: "#8af4ff", size: 0.95, glow: "#35e0ff" }) }), (o, t) => { o.visible = Math.sin(t * 13) + Math.sin(t * 5.1) > 0.4; });
+  p.move({ at: [3.2, 0.8, -0.72], rot: [-0.16, -0.1, 0.09] }, (m) => m.picture(0.62, 0.74, { key: "deep-y", res: 128, transparent: true, boost: 1.7, draw: (ctx, w, h) => letter(ctx, w, h, ["Y"], { color: "#8af4ff", size: 0.95, glow: "#35e0ff" }) }), (o, t) => { o.visible = Math.sin(t * 13) + Math.sin(t * 5.1) > 0.4; }, 0.1);
   // Convertible, nose down in the sand, a grouper at the wheel.
   p.group({ at: [7.1, 0.02, 0.1], rot: [0.02, -0.18, -0.14] }, () => {
     const paint = { color: 0x8a1424, grad: 0xd8323a, mat: "gloss" };
@@ -1661,7 +1662,7 @@ defineProp("deepCasino", (p) => {
 /** Shafts of daylight through deep water, `w` along X, swinging slowly with the swell above. */
 defineProp("deepRays", (p, { w = 24, n = 9, h = 8 }) => {
   p.grounding = 0; p.shadow = false;
-  for (let g = 0; g < 3; g += 1) p.move({ at: [0, h, 0] }, (m) => { for (let i = g; i < n; i += 3) m.beam({ at: [(i / (n - 1) - 0.5) * w, 0, (hash2(i, 3) - 0.5) * 3], rot: [-0.12, 0, -0.22], r0: 0.25 + hash2(i, 1) * 0.3, r1: 1 + hash2(i, 2) * 0.9, h: h + 0.5, color: 0xc8fbff, alpha: 0.075 + hash2(i, 4) * 0.05 }); }, (o, t) => { o.rotation.z = Math.sin(t * 0.25 + g * 2) * 0.05; o.position.x = Math.sin(t * 0.17 + g) * 0.6; });
+  for (let g = 0; g < 3; g += 1) p.move({ at: [0, h, 0] }, (m) => { for (let i = g; i < n; i += 3) m.beam({ at: [(i / (n - 1) - 0.5) * w, 0, (hash2(i, 3) - 0.5) * 3], rot: [-0.12, 0, -0.22], r0: 0.25 + hash2(i, 1) * 0.3, r1: 1 + hash2(i, 2) * 0.9, h: h + 0.5, color: 0xc8fbff, alpha: 0.075 + hash2(i, 4) * 0.05 }); }, (o, t) => { o.rotation.z = Math.sin(t * 0.25 + g * 2) * 0.05; o.position.x = Math.sin(t * 0.17 + g) * 0.6; }, 0);
 });
 
 // ─── Shark Reef: exhibits ──────────────────────────────────────────────────
@@ -1796,8 +1797,8 @@ defineProp("jellyTank", (p, { c = 0xff8ae0, c2 = 0x8ac8ff, back = 0x1a3a9a, h = 
   p.lathe([[0.74, 0], [0.86, 0.02], [0.9, 0.1], [0.84, 0.18], [0.74, 0.18], [0.74, 0]], { at: [0, h - 0.4, 0], color: PAL.gold, mat: "brushed", seg: 30 });
   for (let i = 0; i < 14; i += 1) p.sphere(0.012 + p.rand() * 0.014, { at: [(p.rand() - 0.5) * 0.9, 0.75 + p.rand() * (h - 1.3), (p.rand() - 0.5) * 0.9], color: 0xe8ffff, mat: "glow", boost: 0.8, seg: 5 });
   [[c, 1.7, 0], [c2, 1.25, 2.4]].forEach(([tone, s, ph], k) => p.move({ at: [k ? 0.24 : -0.2, 0.6 + (h - 1) * 0.55, 0.12] }, (m) => jelly(m, tone, s), (o, t, i) => {
-    const b = t * 1.5 + ph + i; o.position.set(Math.sin(t * 0.31 + ph + i) * 0.14, Math.sin(t * 0.42 + ph + i * 1.3) * (h - 1) * 0.24 + Math.sin(b) * 0.03, Math.cos(t * 0.27 + ph) * 0.14);
-    const q = 1 + Math.sin(b) * 0.11; o.scale.set(q, 2 - q, q); o.rotation.z = Math.sin(t * 0.5 + ph) * 0.18;
+    const beat = throb(t, ph + i * 1.9); o.position.set(Math.sin(t * 0.31 + ph + i) * 0.14, Math.sin(t * 0.42 + ph + i * 1.3) * (h - 1) * 0.24 + beat * 0.05, Math.cos(t * 0.27 + ph) * 0.14);
+    const q = 1 - beat * 0.11; o.scale.set(q, 2 - q, q); o.rotation.z = Math.sin(t * 0.5 + ph) * 0.18;
   }));
   p.halo({ at: [0, h * 0.55, 0.8], color: c2, size: 3, alpha: 0.2 }); p.light({ at: [0, 2.9, 1.5], color: c2, intensity: 6, distance: 5.5, halo: 0 });
 });
@@ -1839,14 +1840,14 @@ defineProp("reefWreck", (p) => {
 
 /** Water disc for the open pools: painted ripples that turn slowly. */
 function poolDisc(p, r, y, tones, sx = 1) {
-  p.group({ at: [0, y, 0], scale: [sx, 1, 1] }, () => p.move({}, (m) => m.picture(r * 2, r * 2, {
-    key: `disc-${tones.join("-")}`, rot: [-HALF, 0, 0], res: 384, transparent: true, lit: true, finish: { roughness: 0.12, envMapIntensity: 1.2 },
-    draw: (ctx, w) => {
-      const c = w / 2; const g = ctx.createRadialGradient(c, c, 0, c, c, c); g.addColorStop(0, tones[0]); g.addColorStop(1, tones[1]); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(c, c, c, 0, 7); ctx.fill(); ctx.save(); ctx.clip();
-      for (let i = 0; i < 64; i += 1) { ctx.strokeStyle = `rgba(220,255,245,${0.12 + hash2(i, 3, 2) * 0.25})`; ctx.lineWidth = 1.5 + hash2(i, 4, 2) * 2; ctx.beginPath(); ctx.arc(hash2(i, 1, 2) * w, hash2(i, 2, 2) * w, 12 + hash2(i, 5, 2) * 26, hash2(i, 6, 2) * 6, hash2(i, 6, 2) * 6 + 2.4); ctx.stroke(); }
-      ctx.restore();
-    },
-  }), (o, t) => { o.rotation.y = Math.sin(t * 0.12) * 0.5; }));
+  // Real water, lying still in its bowl: the ripples cross it and the bowl does not turn.
+  p.group({ at: [0, y, 0], scale: [sx, 1, 1] }, () => p.move({}, () => {}, once(() => {
+    const g = new CircleGeometry(r, 48); const { count } = g.attributes.position; const shore = new Float32Array(count).fill(0.72); shore[0] = 0.12;
+    g.setAttribute("shore", new BufferAttribute(shore, 1));
+    const disc = new Mesh(g, waterMaterial({ shallow: tones[0], deep: tones[1], glint: 0xdff8f0, opacity: 0.8, glow: 0.25, foam: 0, swell: 0 }));
+    disc.rotation.x = -HALF; disc.renderOrder = 2; disc.userData.owned = true;
+    return disc;
+  })));
 }
 
 /** Knee-high rock pool with starfish, urchins and two small rays. */
@@ -1856,7 +1857,7 @@ defineProp("touchPool", (p, { r = 1.9 }) => {
   for (let i = 0; i < 7; i += 1) { const a = i * 0.93; const q = r * (0.35 + (i % 3) * 0.17); const c = [0xff7a3c, 0xe0409a, 0xffc04a][i % 3];
     p.group({ at: [Math.cos(a) * q, 0.535, Math.sin(a) * q], rot: [0, a, 0] }, () => { if (i % 3 === 2) { p.sphere(0.1, { color: 0x3a1a4a, seg: 10 }); for (let k = 0; k < 22; k += 1) { const b = k * 2.4; const e = 0.2 + (k / 22) * 1.1; p.cone(0.012, 0.16, { at: [Math.cos(b) * Math.sin(e) * 0.13, Math.cos(e) * 0.13, Math.sin(b) * Math.sin(e) * 0.13], rot: [Math.sin(b) * e, 0, -Math.cos(b) * e], color: 0x7a3a9a, seg: 4 }); } } else { p.radial(5, 0.1, () => p.capsule(0.045, 0.15, { rot: [HALF, 0, 0], scale: [1, 1, 0.6], color: c, mat: "matte", seg: 8 })); p.sphere(0.07, { scale: [1, 0.6, 1], color: c, mat: "matte", seg: 10 }); } }); }
   coral(p, 0.15, -0.25, 0.75, 0, 0xff6a7a, 0.45); coral(p, -0.4, 0.1, 0.55, 1, 0xffd05a, 0.42); coral(p, 0.55, 0.35, 0.5, 2, 0xc05ae0, 0.42);
-  swim(p, { at: [0, 0.56, 0], rx: r * 0.62, rz: r * 0.62, speed: 0.35, bob: 0.01, sway: 0.1, bank: 0.08 }, (m) => ray(m, 0.46, 0x9a7a5a));
+  swim(p, { at: [0, 0.56, 0], rx: r * 0.62, rz: r * 0.62, speed: 0.35, bob: 0.012, bank: 0.02, bend: "wing", l: 0.46 }, (m) => ray(m, 0.46, 0x9a7a5a));
   p.light({ at: [0, 3, 0.5], color: 0x8af0ff, intensity: 6, distance: 5, halo: 0 });
 });
 
@@ -1922,11 +1923,11 @@ defineProp("reefWindow", (p, { w = 8.4, h = 4.9, kind = "lagoon" }) => {
   p.group({ at: [0, 1.15, 0] }, () => seabed(p, w, d, 0.35, 0x1a5a78, 0x8a9a78)); p.light({ at: [-w * 0.25, 2.6, 2.4], color: trench ? 0xb48aff : 0x7ae8ff, intensity: 11, distance: 8, halo: 0 }); p.halo({ at: [0, h * 0.55, d / 2 + 0.4], color: trench ? 0x9a7aff : 0x6ae0ff, size: 9, alpha: 0.16 });
   const n = 7; for (let i = 0; i < n; i += 1) { const x = ((i + 0.5) / n - 0.5) * (w - 0.8); coral(p, x, -0.1 + (i % 2) * 0.4, 0.95 + (i % 3) * 0.25, (i * 3 + (trench ? 4 : 0)) % 5, CORAL[(i * 2 + (trench ? 1 : 0)) % CORAL.length], 0.86); }
   if (trench) {
-    for (let i = 0; i < 8; i += 1) p.move({ at: [((i + 0.5) / 8 - 0.5) * (w - 1), 2.4 + (i % 3) * 0.55, (i % 2) * 0.35 - 0.1] }, (m) => jelly(m, [0xff8ae0, 0x8affe8, 0xffc08a, 0xb49aff][i % 4], 1.7 + (i % 3) * 0.7), (o, t) => { const b = t * 1.4 + i * 1.7; const q = 1 + Math.sin(b) * 0.12; o.scale.set(q, 2 - q, q); o.position.y = Math.sin(t * 0.33 + i) * 0.4; o.rotation.z = Math.sin(t * 0.4 + i) * 0.16; });
+    for (let i = 0; i < 8; i += 1) p.move({ at: [((i + 0.5) / 8 - 0.5) * (w - 1), 2.4 + (i % 3) * 0.55, (i % 2) * 0.35 - 0.1] }, (m) => jelly(m, [0xff8ae0, 0x8affe8, 0xffc08a, 0xb49aff][i % 4], 1.7 + (i % 3) * 0.7), (o, t) => { const beat = throb(t, i * 1.7); const q = 1 - beat * 0.12; o.scale.set(q, 2 - q, q); o.position.y = Math.sin(t * 0.33 + i) * 0.4 + beat * 0.05; o.rotation.z = Math.sin(t * 0.4 + i) * 0.16; });
   } else {
     for (const x of [-0.46, -0.38, 0.4, 0.47]) kelp(p, x * w, -0.3, 2.4 + p.rand());
-    swim(p, { at: [0, 3.1, 0.1], rx: w / 2 - 1.5, rz: 0.22, speed: 0.3, phase: 1 }, (m) => shark(m, 2.1, { c: 0x5a7a90 })); swim(p, { at: [0, 2.2, 0.2], rx: w / 2 - 1.3, rz: 0.2, speed: -0.34, phase: 3 }, (m) => ray(m, 0.75, 0x6a5a9a));
-    for (const [y, c, s, ph] of [[2.7, 0xffb03a, 0.4, 0], [1.9, 0xff6a5a, -0.36, 2], [3.6, 0x5ab0ff, 0.44, 4]]) swim(p, { at: [0, y, 0.25], rx: w / 2 - 1.2, rz: 0.15, speed: s, phase: ph, sway: 0.04 }, (m) => { for (let i = 0; i < 14; i += 1) { const a = i * 2.4; const q = Math.sqrt(i / 14); fish(m, [Math.cos(a) * q * 0.2, Math.sin(a) * q * 0.36, (m.rand() - 0.5) * 1.5], 0.17 + m.rand() * 0.07, c, i % 2 ? 0xfff4dc : null); } });
+    swim(p, { at: [0, 3.1, 0.1], rx: w / 2 - 1.5, rz: 0.22, speed: 0.3, phase: 1, l: 2.1 }, (m) => shark(m, 2.1, { c: 0x5a7a90 })); swim(p, { at: [0, 2.2, 0.2], rx: w / 2 - 1.3, rz: 0.2, speed: -0.34, phase: 3, bend: "wing", l: 0.75 }, (m) => ray(m, 0.75, 0x6a5a9a));
+    for (const [y, c, s, ph] of [[2.7, 0xffb03a, 0.4, 0], [1.9, 0xff6a5a, -0.36, 2], [3.6, 0x5ab0ff, 0.44, 4]]) swim(p, { at: [0, y, 0.25], rx: w / 2 - 1.2, rz: 0.15, speed: s, phase: ph, bend: "shoal" }, (m) => { for (let i = 0; i < 14; i += 1) { const a = i * 2.4; const q = Math.sqrt(i / 14); fish(m, [Math.cos(a) * q * 0.2, Math.sin(a) * q * 0.36, (m.rand() - 0.5) * 1.5], 0.17 + m.rand() * 0.07, c, i % 2 ? 0xfff4dc : null); } });
   }
   bubbles(p, -w * 0.4, 1, 0.3, h - 1.6, 8); bubbles(p, w * 0.33, 1, 0.3, h - 1.6, 8);
   for (const [x, l] of [[-w * 0.38, 2.6], [-w * 0.34, 1.6], [w * 0.4, 2.1]]) p.box(0.03, l, 0.01, { at: [x, h * 0.56, d / 2 + 0.16], rot: [0, 0, -0.4], color: 0xe8ffff, mat: "glow", boost: 0.7, bevel: 0 });
@@ -1943,9 +1944,11 @@ defineProp("reefFeeding", (p) => {
     p.cyl(0.2, 0.16, 0.34, { at: [0.1, 1.84, 0.3], color: 0x8a98a0, mat: "metal", seg: 14 }); for (let i = 0; i < 4; i += 1) fish(p, [0.02 + (i % 2) * 0.14, 2.06 + (i % 3) * 0.03, 0.24 + i * 0.05], 0.24, 0x9ab4c4, 0xe8f0f4);
   });
   p.move({ at: [-1.2, 2.66, 0] }, (m) => { m.tube([[0, 0, 0], [-1.0, 0.32, 0], [-1.9, 0.3, 0]], 0.028, { color: BAMBOO, steps: 6, seg: 6 }); m.box(0.01, 0.5, 0.01, { at: [-1.9, 0.05, 0], color: 0xe8f0f0, bevel: 0 }); m.group({ at: [-1.9, -0.32, 0], rot: [HALF, 0, 0] }, () => fish(m, [0, 0, 0], 0.4, 0xb4c8d4, 0xf0f4f8)); }, (o, t) => { o.rotation.z = Math.sin(t * 1.3) * 0.06; });
-  p.move({ at: [-3.1, 0.2, 0] }, (m) => shark(m, 2.7, { c: 0x5a7488 }), (o, t) => { const k = (t % 9) / 1.5; o.visible = k < 1; if (k >= 1) return; o.position.set(0, -0.6 + Math.sin(k * Math.PI) * 2.0, -1.6 + k * 3.2); o.rotation.set(-1.15 + k * 2.3, 0, 0); });
+  // Every nine seconds or so. It would not be a surprise on the dot.
+  const leap = (t) => (t % 9) - hash2(Math.floor(t / 9), 3, 9) * 4.5;
+  p.move({ at: [-3.1, 0.2, 0] }, (m) => shark(m, 2.7, { c: 0x5a7488 }), (o, t) => { const k = leap(t) / 1.5; o.visible = k > 0 && k < 1; if (!o.visible) return; o.position.set(0, -0.6 + Math.sin(k * Math.PI) * 2.0, -1.6 + k * 3.2); o.rotation.set(-1.15 + k * 2.3, 0, 0); });
   // Two splashes, one where he leaves and a bigger one where he lands: six jets of drops thrown out and pulled down, over a ring of foam.
-  const splash = (t) => { const q = t % 9; const second = q > 0.98; return [(q - (second ? 0.98 : 0.14)) / (second ? 1.15 : 0.84), second ? 1.15 : -0.5, second ? 1.25 : 0.9]; };
+  const splash = (t) => { const q = leap(t); const second = q > 0.98; return [(q - (second ? 0.98 : 0.14)) / (second ? 1.15 : 0.84), second ? 1.15 : -0.5, second ? 1.25 : 0.9]; };
   for (let j = 0; j < 6; j += 1) { const a = j * 1.047 + 0.3; p.move({ at: [-3.1, 1.32, 0] }, (m) => { for (let i = 0; i < 9; i += 1) { const u = i / 8; m.sphere(0.085 - u * 0.05, { at: [(m.rand() - 0.5) * 0.26 + Math.cos(a) * u * 0.16, u * 0.42 + m.rand() * 0.08, (m.rand() - 0.5) * 0.26 + Math.sin(a) * u * 0.16], scale: [0.8, 1.5, 0.8], color: i % 3 ? 0xe4f8ff : 0xffffff, mat: "gloss", seg: 6 }); } }, (o, t) => {
     const [k, z, big] = splash(t); o.visible = k > 0 && k < 1; if (!o.visible) return; const out = (0.18 + k * (0.85 + (j % 2) * 0.3)) * big; o.position.set(Math.cos(a) * out, (k * (3.5 + (j % 3) * 0.5) - k * k * (4 + (j % 3) * 0.5)) * big, z + Math.sin(a) * out); o.scale.setScalar(big * (1 - k * 0.72)); }); }
   p.move({ at: [-3.1, 1.36, 0] }, (m) => { for (let i = 0; i < 38; i += 1) { const a = m.rand() * TAU; const q = 1 - m.rand() ** 2 * 0.45; m.sphere(0.03 + m.rand() * 0.07, { at: [Math.cos(a) * q, 0, Math.sin(a) * q], rot: [0, -a, 0], scale: [0.8, 0.3, 2], color: 0xf4fdff, mat: "matte", seg: 6 }); } }, (o, t) => { const [k, z, big] = splash(t); o.visible = k > 0 && k < 1; if (!o.visible) return; const r = (0.35 + Math.sqrt(k) * 0.95) * big; o.position.z = z; o.scale.set(r, 1 - k * 0.9, r); });
@@ -1955,7 +1958,7 @@ defineProp("reefFeeding", (p) => {
 defineProp("reefObelisk", (p, { c = 0x4affd8, h = 3.6 }) => {
   p.block(1.2, 0.3, 1.2, { ...STONE, bevel: 0.05, seg: 1 }); p.block(1.0, 0.16, 1.0, { at: [0, 0.3, 0], color: PAL.gold, mat: "brushed", bevel: 0.03, seg: 1 });
   p.cyl(0.42, 0.62, h - 0.9, { at: [0, 0.46 + (h - 0.9) / 2, 0], rot: [0, Math.PI / 4, 0], ...STONE, seg: 4 }); p.cone(0.6, 0.6, { at: [0, h - 0.14, 0], rot: [0, Math.PI / 4, 0], color: PAL.gold, mat: "metal", seg: 4 });
-  for (let g = 0; g < 3; g += 1) p.move({}, (m) => { for (let f = 0; f < 4; f += 1) m.group({ rot: [0, f * HALF, 0] }, () => { const y = 0.95 + g * 0.72; const z = 0.425 - g * 0.036; const o = { color: c, mat: "glow", boost: 1.5, bevel: 0 }; m.group({ at: [0, y, z], rot: [-0.05, 0, 0] }, () => { if (g === 0) { m.torus(0.13, 0.02, { ...o, seg: 16, tubeSeg: 4 }); m.box(0.03, 0.4, 0.02, o); } if (g === 1) { m.box(0.03, 0.4, 0.02, o); m.box(0.28, 0.03, 0.02, { at: [0, 0.1, 0], rot: [0, 0, 0.6], ...o }); m.box(0.28, 0.03, 0.02, { at: [0, -0.08, 0], rot: [0, 0, -0.6], ...o }); } if (g === 2) { for (const s of [-1, 1]) m.box(0.03, 0.34, 0.02, { at: [s * 0.08, 0, 0], rot: [0, 0, s * 0.35], ...o }); m.box(0.2, 0.03, 0.02, { at: [0, 0.18, 0], ...o }); } }); }); m.halo({ at: [0, 0.95 + g * 0.72, 0.6], color: c, size: 1.5, alpha: 0.4 }); }, (o, t, i) => { o.visible = (t * 0.7 + i * 0.4) % 4 > g * 0.6; });
+  for (let g = 0; g < 3; g += 1) p.move({}, (m) => { for (let f = 0; f < 4; f += 1) m.group({ rot: [0, f * HALF, 0] }, () => { const y = 0.95 + g * 0.72; const z = 0.425 - g * 0.036; const o = { color: c, mat: "glow", boost: 1.5, bevel: 0 }; m.group({ at: [0, y, z], rot: [-0.05, 0, 0] }, () => { if (g === 0) { m.torus(0.13, 0.02, { ...o, seg: 16, tubeSeg: 4 }); m.box(0.03, 0.4, 0.02, o); } if (g === 1) { m.box(0.03, 0.4, 0.02, o); m.box(0.28, 0.03, 0.02, { at: [0, 0.1, 0], rot: [0, 0, 0.6], ...o }); m.box(0.28, 0.03, 0.02, { at: [0, -0.08, 0], rot: [0, 0, -0.6], ...o }); } if (g === 2) { for (const s of [-1, 1]) m.box(0.03, 0.34, 0.02, { at: [s * 0.08, 0, 0], rot: [0, 0, s * 0.35], ...o }); m.box(0.2, 0.03, 0.02, { at: [0, 0.18, 0], ...o }); } }); }); m.halo({ at: [0, 0.95 + g * 0.72, 0.6], color: c, size: 1.5, alpha: 0.4 }); }, (o, t, i) => { o.visible = (t * 0.7 + i * 0.4) % 4 > g * 0.6; }, 3);
 });
 
 /** Mosaic processional way, `w` by `d`: sharks chasing each other round a gold key border. */

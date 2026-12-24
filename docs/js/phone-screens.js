@@ -4,7 +4,7 @@ import { ensureDining } from "./dining.js";
 import { ensureHotel, extendStay, findReservation, getRoomType, upgradeRoom } from "./hotel.js";
 import { appIcon, emblem, roomKey } from "./phone-art.js";
 import { phoneAudio, RINGTONE_CATALOG } from "./phone-audio.js";
-import { formatMessageTime, getPhoneSettings, listUnlockedContacts, phoneUnreadCount, updatePhoneSettings, getThread } from "./phone-contacts.js";
+import { formatMessageTime, getPhoneSettings, listUnlockedContacts, updatePhoneSettings, getThread } from "./phone-contacts.js";
 import { listOffers, useOffer } from "./phone-offers.js";
 import { getTierExperience } from "./rewards-perks.js";
 import { COMP_CATALOG, TIERS, tierForWagered } from "./rewards.js";
@@ -53,7 +53,7 @@ function home(phone) {
     el("div", { className: "rewards-home-actions" }, [app("comps", "Comps", comps), app("offers", "Offers", offers), app("perks", "Perks", 0)]),
     latest ? el("button", { type: "button", className: "phone-row", onclick: () => phone.openConnect(latest.contact.id) }, [
       phone.face(latest.contact), el("span", {}, [el("strong", { textContent: latest.contact.resolveName(session) }), el("small", { textContent: spoken(latest.message.body) })]),
-      el("b", { className: "rewards-contact-unread", textContent: String(phoneUnreadCount(session)) }),
+      el("b", { className: "rewards-contact-unread", textContent: String(getThread(session, latest.contact.id).messages.filter((m) => m.dir === "in" && !m.read).length) }),
     ]) : null,
     courses ? line(`${courses} ${courses === 1 ? "course" : "courses"} on the house, ready for your next dinner.`, "phone-note") : null,
     el("button", { type: "button", className: "phone-row", onclick: () => phone._go("reservation") }, [
@@ -166,7 +166,7 @@ function reservation(phone) {
   }
   const { rewards } = standing(phone);
   const freeNight = rewards.unlockedComps.includes("room_night") && !rewards.redeemedComps.includes("room_night");
-  const next = hotel.reachedRoom ? "You are checked in. Go in from the hotel lobby."
+  const next = hotel.roomEvicted ? null : hotel.reachedRoom ? "You are checked in. Go in from the hotel lobby."
     : ready ? "Your key works. Take the elevator from the hotel lobby."
       : need.needsPhone && !hotel.foundReservation ? "We need to find your booking first."
         : need.needsDesk && !hotel.reservationConfirmedDesk ? "See Carmen at the front desk to confirm your booking." : null;
@@ -174,7 +174,7 @@ function reservation(phone) {
     el("div", { className: `phone-key${ready ? " is-live" : ""}`, innerHTML: roomKey(hotel.roomNumber, ready) }),
     el("dl", { className: "phone-facts" }, [["Room", getRoomType(hotel).label], ["Tower", `${hotel.wing.slice(0, 1).toUpperCase()}${hotel.wing.slice(1)}, floor ${hotel.floor}`], ["Nights left", String(hotel.nightsRemaining)], ["Booking", hotel.reservationCode]].map(([name, value]) => el("div", {}, [el("dt", { textContent: name }), el("dd", { textContent: value })]))),
     line(next ?? reservationStatusMessage(session)),
-    !ready && need.needsPhone && !hotel.foundReservation ? action("Find my booking", () => {
+    !ready && need.needsPhone && !hotel.foundReservation && !hotel.roomEvicted ? action("Find my booking", () => {
       const result = findReservation(session);
       if (result.ok) grantRoomKeyIfReservationReady(session);
       tracker.pushNotification(result.ok ? "We found your booking" : "Not just yet", result.message);

@@ -5,7 +5,7 @@
 import { openOddsCard } from "./odds-card.js";
 import { fmtChips } from "../core.js";
 import { getSessionDealer, pickQuip } from "../dealers.js";
-import { pace, reducedMotion, getSetting } from "../settings.js";
+import { pace, reducedMotion, getSetting, onSettingChange } from "../settings.js";
 import { isSalonVenue } from "../salon-exclusives.js";
 import { sfx } from "../sound.js";
 import { seeded } from "../gfx/hash.js";
@@ -180,11 +180,10 @@ export function dealerSpot(ctx, gameId) {
   return node;
 }
 
-/** Opens the odds card for a game. Hidden when the player has odds switched off. */
+/** Opens the odds card for a game. The stylesheet hides it for as long as the player has odds switched off. */
 export function oddsButton(gameId, params = {}) {
-  if (!getSetting("odds")) return null;
   return el("button", {
-    type: "button", className: "odds-note",
+    type: "button", className: "odds-note odds-note--card",
     onclick: () => openOddsCard(gameId, params),
   }, ["Odds and house edge"]);
 }
@@ -209,7 +208,8 @@ export function iconButton(icon, label, onclick, attrs = {}) {
 /**
  * Keep one live screen across renders. The host leaves a returned root in place
  * when it is the same node, so animations and focus survive; `build` runs once
- * per sitting and `root.update()` refreshes it afterwards.
+ * per sitting and `root.update()` refreshes it afterwards. Options changed in the
+ * meantime apply at once: the felt here, the rest in the screen's `root.follow(key)`.
  */
 export function liveScreen(runtime, key, build) {
   runtime.live ??= {};
@@ -219,7 +219,11 @@ export function liveScreen(runtime, key, build) {
     return kept;
   }
   const root = build();
-  root.dispose = ((inner) => () => { root.closed = true; delete runtime.live[key]; inner?.(); })(root.dispose);
+  const stop = onSettingChange((changed) => {
+    if (changed === "felt") for (const cloth of root.querySelectorAll("[data-felt]")) cloth.dataset.felt = tableFelt(runtime);
+    root.follow?.(changed);
+  });
+  root.dispose = ((inner) => () => { root.closed = true; stop(); delete runtime.live[key]; inner?.(); })(root.dispose);
   runtime.live[key] = root;
   root.update?.();
   return root;

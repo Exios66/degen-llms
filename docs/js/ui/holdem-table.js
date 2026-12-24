@@ -1,6 +1,6 @@
 /** The hold'em table in play: the deal, everyone's turns one at a time, betting and the showdown. */
 import { fmtChips } from "../core.js";
-import { track } from "../achievements.js";
+import { track, trackWin } from "../achievements.js";
 import { seeded } from "../gfx/hash.js";
 import { takeToTable } from "../holdem/bankroll.js";
 import { BOT_STYLES } from "../holdem/bots.js";
@@ -35,7 +35,6 @@ export function buildHoldemTable(ctx, { leave, abandon }) {
   const sitting = runtime.holdem;
   const { table } = sitting;
   const pacer = createPacer();
-  const hintsOn = getSetting("hints");
   const human = 0;
   let playing = false;
   let closed = false;
@@ -355,6 +354,7 @@ export function buildHoldemTable(ctx, { leave, abandon }) {
     const mine = result.pots.filter((p) => p.winners.some((w) => w.isHuman));
     if (result.uncontested) track("uncontested");
     if (mine.some((p) => p.hand?.score.handClass >= 8)) track("straight_flush");
+    trackWin(result.net[human]);
     celebrate(winSize(result.net[human], table.human.totalInHand) ?? "small");
   }
 
@@ -574,7 +574,7 @@ export function buildHoldemTable(ctx, { leave, abandon }) {
   /** What the cards are worth against the hands the others would bet this way, and what a call costs. */
   function paintHint() {
     hint.replaceChildren();
-    if (!hintsOn) return;
+    if (!getSetting("hints")) return;
     const rivals = table.players.filter((p) => !p.isHuman && !p.folded).map((p) => p.read);
     const equity = estimateEquity(table.human.hole.map(cardCode), table.community.map(cardCode), rivals, TRIALS);
     const call = toCall();
@@ -734,8 +734,11 @@ export function buildHoldemTable(ctx, { leave, abandon }) {
     if (playing) return;
     if (table.events.length) run(); else paint();
   };
+  root.follow = (key) => { if (key === "hints" && myTurn()) paintHint(); };
   root.dispose = () => {
     closed = true;
+    // A hand played out as the player got up is settled, but was never shown.
+    trackWin(table.lastResult?.net[human] ?? 0);
     pacer.skip();
     stopClock();
     watcher.disconnect();

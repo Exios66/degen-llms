@@ -397,4 +397,7 @@ def settle_hotel_overdue(session: PlayerSession) -> CycleResult:
     wc.room_evicted = False
     if hasattr(session, "hotel") and session.hotel is not None:
         session.hotel.room_evicted = False
-    return CycleResult(True, f"{fmt_chips(amount)} settled. Room access restored.")
+        if not has_booking(session.hotel):
+            return CycleResult(True, f"{fmt_chips(amount)} paid. You owe nothing.")
+    back = "Your key works again." if grant_room_key_if_reservation_ready(session) else "Check in to get your key back."
+    return CycleResult(True, f"{fmt_chips(amount)} paid. {back}")

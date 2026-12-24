@@ -4,7 +4,7 @@
 .menu-btn.bar-card { display: flex; flex-direction: column; align-items: stretch; gap: 0.25rem; width: 100%; height: 100%; padding: 0 0 1rem; overflow: hidden; border: 1px solid color-mix(in srgb, var(--glow) 34%, transparent); border-radius: var(--r-l); background: rgba(16, 9, 24, 0.86); text-align: left; }
 .menu-btn.bar-card:not(:disabled):hover, .menu-btn.bar-card:focus-visible { transform: translateY(-3px); border-color: var(--glow); }
 .bar-card > * { margin-inline: 1rem; }
-.bar-card .bar-card__art { display: block; aspect-ratio: 1.75; margin: 0 0 0.5rem; overflow: hidden; }
+.bar-card .bar-card__art { position: relative; display: block; aspect-ratio: 1.75; margin: 0 0 0.5rem; overflow: hidden; }
 .bar-card__art .set-photo { object-position: 50% 40%; transition: transform 0.6s var(--ease); }
 .bar-card.is-locked .bar-card__art { filter: brightness(0.42) saturate(0.6); }
 .menu-btn.bar-card.is-locked { opacity: 1; cursor: default; }

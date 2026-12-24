@@ -7,7 +7,7 @@ from dataclasses import dataclass, field
 from mandalay_bay.hotel import ensure_hotel
 from mandalay_bay.intoxication import record_consumption
 from mandalay_bay.session import PlayerSession
-from mandalay_bay.world_cycle import can_access_hotel_room
+from mandalay_bay.world_cycle import can_access_hotel_room, get_world_cycle_state
 
 BALCONY_JOINT_ID = "balcony_suite_joint"
 # How many puffs before it burns down.
@@ -23,14 +23,24 @@ BALCONY_VIBE_LINES = [
     "The lights run together into one long gold smear. Perfect.",
 ]
 
-# What there is to pick out from the rail.
+# The same, line for line, while the sun is up and the lights are off.
+BALCONY_DAY_LINES = [
+    "The pyramid has switched its beam off for the day. It looks smaller without it.",
+    *BALCONY_VIBE_LINES[1:6],
+    "In this light you can see the car parks. Look higher up. Perfect.",
+]
+
+# What there is to pick out from the rail. "day" is what is different about it by day.
 BALCONY_SIGHTS = [
-    {"id": "pyramid", "name": "The pyramid", "text": "Forty thousand moths live in that beam, and every one of them thinks it is the headliner."},
+    {"id": "pyramid", "name": "The pyramid", "text": "Forty thousand moths live in that beam, and every one of them thinks it is the headliner.",
+     "day": {"text": "The beam is off by day. Forty thousand moths are asleep in there, and every one of them thinks it was the headliner."}},
     {"id": "wheel", "name": "The big wheel", "text": "One turn takes half an hour. Somebody up there is being proposed to. Somebody always is."},
     {"id": "tower", "name": "The little Paris", "text": "Half the size of the real one, and twice as many places to buy a hot dog."},
     {"id": "fountains", "name": "The fountains", "text": "A thousand jets, all in time. The hotel next door has a hose, and tries."},
-    {"id": "sphere", "name": "The great round thing", "text": "Tonight it is an enormous eye. It blinks. You wave, to be polite."},
-    {"id": "plane", "name": "The last flight out", "text": "Two hundred people going home with a story, and one of them with a stuffed shark."},
+    {"id": "sphere", "name": "The great round thing", "text": "Tonight it is an enormous eye. It blinks. You wave, to be polite.",
+     "day": {"text": "It is an enormous eye, even by day. It blinks. You wave, to be polite."}},
+    {"id": "plane", "name": "The last flight out", "text": "Two hundred people going home with a story, and one of them with a stuffed shark.",
+     "day": {"name": "A flight home"}},
 ]
 
 
@@ -101,8 +111,18 @@ def take_balcony_hit(session: PlayerSession, sitting: BalconySitting) -> ActionR
     ledger = ensure_balcony_smoke(session)
     ledger.lifetime_hits += 1
     egg = _find(ledger, "high_roller_haze") if sitting.hits >= 3 else None
-    vibe = BALCONY_VIBE_LINES[(sitting.hits + sitting.room_number) % len(BALCONY_VIBE_LINES)]
+    vibe = (BALCONY_DAY_LINES if is_daytime(session) else BALCONY_VIBE_LINES)[(sitting.hits + sitting.room_number) % len(BALCONY_VIBE_LINES)]
     return ActionResult(True, vibe, hits=sitting.hits, done=sitting.hits >= BALCONY_HIT_MAX, egg=egg)
+
+
+def is_daytime(session: PlayerSession) -> bool:
+    """True at dawn and midday, when the beam is off and it is not tonight yet."""
+    return get_world_cycle_state(session)["phase"]["id"] < 2
+
+
+def sight_now(session: PlayerSession, sight: dict) -> dict:
+    """A sight as it is now."""
+    return {**sight, **sight.get("day", {})} if is_daytime(session) else sight
 
 
 def look_at_sight(session: PlayerSession, sight_id: str) -> ActionResult:
@@ -114,7 +134,7 @@ def look_at_sight(session: PlayerSession, sight_id: str) -> ActionResult:
     if sight_id not in ledger.sights:
         ledger.sights.append(sight_id)
     egg = _find(ledger, "whole_strip") if len(ledger.sights) == len(BALCONY_SIGHTS) else None
-    return ActionResult(True, sight["text"], egg=egg)
+    return ActionResult(True, sight_now(session, sight)["text"], egg=egg)
 
 
 def close_balcony_sitting(session: PlayerSession, sitting: BalconySitting) -> ActionResult:

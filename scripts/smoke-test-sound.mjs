@@ -16,7 +16,7 @@ let passed = 0;
 const check = (ok, name) => { if (ok) passed += 1; else { failed += 1; console.error(`FAIL ${name}`); } };
 
 const { AIRS, BEDS, SHOT_NAMES } = await load("js/ambience.js");
-const { LOOP_NAMES, loopData } = await load("js/ambience-loops.js");
+const { LOOP_NAMES, loopData, noiseData } = await load("js/ambience-loops.js");
 
 /* ── Waves stay by the water ── */
 
@@ -63,6 +63,13 @@ for (const name of LOOP_NAMES) {
   check(data.length / rate > 5, `${name} is long enough not to be noticed coming round`);
 }
 
+{
+  const { data, rate } = noiseData();
+  check(data.length / rate >= 11, "the noise under the surf and the engines does not come round every other second");
+  const power = Math.sqrt(data.reduce((sum, x) => sum + x * x, 0) / data.length);
+  check(Math.abs(power - 1 / Math.sqrt(3)) < 0.01, "the noise is as loud as the beds expect");
+}
+
 /* ── Rooms and screens ── */
 
 const { ROOMS } = await load("rpg/js/systems/AudioManager.js");
@@ -97,6 +104,9 @@ globalThis.AudioContext = class {
   async resume() { this.state = "running"; this.onstatechange?.(); }
   async suspend() { this.state = "suspended"; this.onstatechange?.(); }
 };
+let refused = 0;
+const accept = globalThis.AudioContext.prototype.resume;
+globalThis.AudioContext.prototype.resume = function resume() { refused -= 1; return refused >= 0 ? new Promise(() => {}) : accept.call(this); };
 for (const kind of ["Gain", "DynamicsCompressor", "Convolver", "Oscillator", "BufferSource", "BiquadFilter", "StereoPanner"]) globalThis.AudioContext.prototype[`create${kind}`] = () => node({ kind });
 const listeners = {};
 globalThis.window = { addEventListener: (type, run) => { listeners[type] = run; }, removeEventListener() {} };
@@ -108,7 +118,12 @@ const steadyLeft = () => sources.filter((s) => s.loop && !s.stopped).length;
 sound.setScene("strip", { air: "street" });
 sound.armSound();
 check(now() === "null/null", "nothing plays before the first tap");
+// A browser takes a finger for a gesture when it lifts, not when it lands.
+refused = 1;
 listeners.pointerdown();
+await new Promise((resolve) => { setTimeout(resolve, 0); });
+check(now() === "null/null" && listeners.pointerup && listeners.click && listeners.keydown, "a refused gesture is followed by another try");
+listeners.pointerup();
 await new Promise((resolve) => { setTimeout(resolve, 200); });
 check(now() === "strip/street", `the place starts with the first tap (${now()})`);
 
@@ -153,6 +168,56 @@ await globalThis.desk.resume();
 check(now() === "strip/street", "the right place is heard when the page wakes");
 sound.setScene(null);
 check(now() === "null/null" && steadyLeft() === 0, "silence leaves nothing running");
+
+/* ── Loops written on another thread ── */
+
+const tick = (ms = 200) => new Promise((resolve) => { setTimeout(resolve, ms); });
+sound.setScene("casino", { air: "floor" });
+await tick();
+let hand = null;
+let sent = 0;
+globalThis.Worker = class { constructor(url) { check(String(url).endsWith("/js/ambience-worker.js"), "the loops are written by their own worker"); hand = (data) => this.onmessage({ data }); sent += 1; } terminate() { this.done = true; } };
+sound.setScene("lounge", { air: "members" });
+await tick();
+check(now() === "lounge/members" && sound.nowPlaying().layers === 2, `a room opens before its loops are written (${sound.nowPlaying().layers} layers)`);
+hand({ name: "fire", data: new Float32Array(800), rate: 8000 });
+check(sound.nowPlaying().layers === 3, "and each layer starts when its loop arrives");
+sound.setScene("casino", { air: "arcade" });
+await tick();
+sound.setScene(null);
+hand({ name: "cabinets", data: new Float32Array(800), rate: 8000 });
+check(steadyLeft() === 0, "a loop that arrives after the player has left starts nothing");
+sound.setScene("casino", { air: "arcade" });
+await tick();
+check(sound.nowPlaying().layers === 5, `a loop written once is kept (${sound.nowPlaying().layers} layers)`);
+sound.setScene("casino", { air: "sports" });
+await tick();
+const partly = sound.nowPlaying().layers;
+hand(null);
+check(partly < 5 && sound.nowPlaying().layers === 5 && sent === 1, `what the other thread did not write is written here (${partly} then ${sound.nowPlaying().layers} layers)`);
+sound.setScene(null);
+delete globalThis.Worker;
+
+/* ── The engine of the Strip Drive ── */
+
+const { StripDrive } = await load("rpg/js/systems/vegas-strip-drive.js");
+const fx = new Proxy({}, { get: () => () => {} });
+const drive = () => new StripDrive({ fx, sound: () => {}, width: 880, height: 550 });
+const engines = () => sources.filter((s) => s.kind === "Oscillator" && s.engine && !s.stopped).length;
+globalThis.AudioContext.prototype.createOscillator = () => node({ kind: "Oscillator", engine: true });
+const HELD = { up: true, right: true, axis: 0 };
+let game = drive();
+game.begin();
+check(engines() === 2, `the engine starts with the meter (${engines()} notes)`);
+for (let i = 0; i < 120 * 90 && !game.over; i += 1) game.step(1 / 120, HELD);
+check(game.over && engines() === 0, `the engine is off when the drive is over (${engines()} notes left)`);
+game = drive();
+game.suspend(true);
+game.suspend(false);
+game.begin();
+check(engines() === 2, `pausing in the count-in leaves no second engine running (${engines()} notes)`);
+game.dispose();
+check(engines() === 0, "and it is off when the cabinet closes");
 
 console.log(failed ? `${failed} of ${passed + failed} sound checks failed` : `Sound: ${passed} checks passed`);
 process.exit(failed ? 1 : 0);

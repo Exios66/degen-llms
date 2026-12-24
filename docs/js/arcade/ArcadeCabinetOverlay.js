@@ -180,7 +180,7 @@ export class ArcadeCabinetOverlay {
   }
 
   _quit(runner) {
-    if (this.settled) { this._attract(); this.shell.spec.onHush?.(false); return; }
+    if (this.settled) { this._attract(); return; }
     const result = { ...runner.game.result(), cleared: false };
     this._results(result, this._settle(this.def, result));
   }

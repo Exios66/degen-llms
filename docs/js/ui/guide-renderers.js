@@ -22,7 +22,7 @@ export const GUIDE_CHAPTERS = [
     id: "start", title: "Getting around", art: "lobby",
     lead: "Everything here works by touch, by mouse and from the keyboard. Nothing costs real money.",
     body: [
-      { p: ["Choose what you want and it opens. Your chips, your bank and the time stay at the top of the screen wherever you go."] },
+      { p: ["Choose what you want and it opens. Your chips stay at the top of the screen wherever you go. A wide screen has room for your bank and the time beside them. On a phone, open the Offshore account from the lobby, and look for the time at the top of the resort walk."] },
       { h: "Save slots", p: ["Five saves live in this browser. The casino saves as you play, and again when you leave. A guest visit plays everything and keeps nothing. The walk around the resort uses the same save: one wallet, one room key, one rewards card."] },
       { h: "Your phone", p: [`${touchOnly() ? "The phone in the corner is your MGM Rewards phone." : "Press P, or use the button in the corner, for the MGM Rewards phone."} Texts, offers, your card and a ride down the Strip are all in there.`] },
     ],
@@ -217,7 +217,8 @@ export function buildGuideRenderers(ctx) {
   function renderCasinoGuide() {
     const pages = GUIDE_CHAPTERS.map(chapterPage);
     const tabs = GUIDE_CHAPTERS.map((chapter, i) => el("li", {}, [el("button", { type: "button", className: "menu-btn", onclick: () => { sfx("flip"); show(i, true); } }, [
-      el("span", { className: "num", textContent: `${i + 1}` }), ` ${chapter.title}`,
+      // Keys take one digit, so only the first nine have one.
+      i < 9 ? el("span", { className: "num", textContent: `${i + 1}` }) : null, ` ${chapter.title}`,
     ])]));
     const turn = (label, step) => el("button", { type: "button", className: "btn", textContent: label, onclick: () => { sfx("flip"); show(current + step, true); } });
     const [previous, next] = [turn("Previous", -1), turn("Next", 1)];

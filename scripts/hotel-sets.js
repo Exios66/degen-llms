@@ -102,6 +102,8 @@ const POOLS = [
 ];
 const VISTAS = {
   strip: (day) => ({ floor: [], theme: SKY, camera: { eye: [22, 22, 38], at: [12, 6.6, -40], fov: 40 }, props: city(day) }),
+  // From the lounge on the sixty-fourth floor: more sky, and the towers stand up into it.
+  tower: (day) => ({ floor: [], theme: SKY, camera: { eye: [22, 21, 42], at: [12, 22, -40], fov: 62 }, props: city(day) }),
   pools: (day) => ({
     floor: [{ tile: "PATH", x: 0, y: 0, w: 30, h: 29 }, { tile: "SAND", x: 5, y: 15, w: 14, h: 2 }, ...POOLS],
     theme: { ...SKY, floors: { PATH: "deckStone" }, water: { shallow: 0x3fe0d4, deep: 0x0a6a9a, glow: 0.7, coping: 0xf0e2c4 } },

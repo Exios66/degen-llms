@@ -18,6 +18,13 @@
 
 .pool-picture { position: relative; aspect-ratio: 1.5; width: var(--stage-w); overflow: hidden; border-radius: var(--r-l); background: #0c3f66; box-shadow: var(--shadow-2); touch-action: manipulation; user-select: none; }
 .pool-picture > svg { display: block; width: 100%; height: 100%; }
+.pool-picture > .set-photo + svg, .pool-picture > .living-still + svg { position: absolute; inset: 0; }
+.living-still { position: absolute; inset: 0; width: 100%; height: 100%; }
+/* The picture has its own water, steam and fire now. */
+.is-living .set-air--water, .is-living .set-air--steam, .is-living .set-air--fire::before, .is-living .set-air--neon::before { display: none; }
+.wave-canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.wave-canvas[hidden] { display: none; }
+.beat-lights, .stage-call { z-index: 1; }
 .venue--game .venue-stage { --stage-w: min(100%, calc((var(--overlay-max-h) - var(--stage-extra, 2rem)) * 1.5)); }
 .venue--game .venue__body:has(> .pills) { --stage-extra: 6.4rem; }
 .venue--game .venue-stage:has(> .rave-pads) { --stage-extra: 13.4rem; }
@@ -27,7 +34,9 @@
 .pool-result .outcome { min-height: 3.4rem; margin: 0; }
 .pool-note { margin: 0; font-size: 0.95rem; }
 
-.beat-lights { position: absolute; left: 50%; bottom: 1rem; display: flex; gap: 0.7rem; translate: -50% 0; }
+.beat-lights { position: absolute; left: 50%; top: 4.6rem; display: flex; gap: 0.7rem; translate: -50% 0; }
+/* Counted out: they make way for the guest, who may be flying through there. */
+.beat-lights.is-over { opacity: 0; transition: opacity 0.25s ease-in 0.1s; }
 .beat-lights i { width: 22px; height: 22px; border-radius: 50%; background: rgba(8, 4, 13, 0.55); box-shadow: 0 0 0 3px rgba(255, 240, 205, 0.55); }
 .beat-lights i.is-jump { width: 32px; height: 32px; margin-block: -5px; box-shadow: 0 0 0 4px var(--brass-300); }
 .beat-lights i.is-lit { background: var(--brass-300); box-shadow: 0 0 0 3px #fff6d8, 0 0 22px var(--brass-300); }
@@ -40,10 +49,9 @@
 
 .ring-target { opacity: 0; transition: opacity 0.25s; }
 .ring-target.is-picked { opacity: 1; }
-.ring-arrow { animation: ring-arrow 0.7s ease-in-out infinite alternate; }
-@keyframes ring-arrow { from { transform: translateY(-12px); } }
-.ring-hung, .is-hung .ring-whole { display: none; }
-.is-hung .ring-hung { display: block; }
+.ring-arrow { animation: ring-arrow 1.9s infinite; }
+/* Drops, knocks twice and hangs a moment before the next. */
+@keyframes ring-arrow { 0%, 100% { transform: translateY(-13px); animation-timing-function: cubic-bezier(0.5, 0, 0.9, 0.6); } 26% { transform: none; animation-timing-function: cubic-bezier(0.1, 0.5, 0.4, 1); } 42% { transform: translateY(-5px); animation-timing-function: cubic-bezier(0.6, 0, 0.9, 0.5); } 56% { transform: none; animation-timing-function: cubic-bezier(0.2, 0.6, 0.3, 1); } }
 .aim-box { display: grid; gap: 0.35rem; }
 .aim__wind { display: flex; align-items: center; gap: 0.6rem; margin: 0; color: var(--sand); font-size: 0.95rem; }
 .aim__vane { width: 32px; color: var(--teal-300, #8ee9df); transition: transform 0.5s var(--ease), opacity 0.3s; }
@@ -53,8 +61,6 @@
 .aim__needle { position: absolute; top: 0; bottom: 0; width: 6px; margin-left: -3px; border-radius: 3px; background: #fff; box-shadow: 0 0 0 2px var(--night), 0 0 14px #fff; }
 
 .reef-finder { pointer-events: none; }
-.reef-bubble { animation: reef-rise 8s linear infinite; }
-@keyframes reef-rise { to { transform: translate(20px, -860px); } }
 .pool-picture::after { content: ""; position: absolute; inset: 0; background: #fff; opacity: 0; pointer-events: none; }
 .pool-picture.is-flash::after { animation: pool-flash 0.38s ease-out; }
 @keyframes pool-flash { from { opacity: 0.85; } }
@@ -73,11 +79,12 @@
 .rave-pad:disabled { cursor: default; opacity: 0.8; }
 .rave-pad.is-lit { background: var(--tone); color: #1b0f26; transform: scale(1.04); box-shadow: 0 0 44px var(--tone); opacity: 1; }
 .rave-pad.is-lit svg { fill: #1b0f26; }
-.rave-beam { opacity: 0.3; mix-blend-mode: screen; transition: opacity 0.18s; animation: rave-swing 3.4s ease-in-out infinite alternate; }
-@keyframes rave-swing { from { transform: rotate(var(--turn)); } to { transform: rotate(calc(var(--turn) * -1)); } }
-.rave-floor { opacity: 0; mix-blend-mode: screen; transition: opacity 0.25s; }
-.is-beat .rave-beam { opacity: 0.85; }
-.is-beat .rave-floor { opacity: 0.4; fill: var(--beam); stroke: var(--beam); }
+.rave-beam { opacity: 0.3; mix-blend-mode: screen; transition: opacity 0.5s ease-out; animation: rave-swing 8s ease-in-out infinite; }
+/* A lamp swings out, hangs, comes part of the way back and goes again. */
+@keyframes rave-swing { 0%, 100% { transform: rotate(var(--turn)); } 22% { transform: rotate(calc(var(--turn) * -0.4)); } 34% { transform: rotate(calc(var(--turn) * -0.1)); } 58% { transform: rotate(calc(var(--turn) * -1)); } 71% { transform: rotate(calc(var(--turn) * -0.8)); } 86% { transform: rotate(calc(var(--turn) * 0.5)); } }
+.rave-floor { opacity: 0; mix-blend-mode: screen; transition: opacity 0.45s ease-out; }
+.is-beat .rave-beam { opacity: 0.85; transition-duration: 0.04s; }
+.is-beat .rave-floor { opacity: 0.4; transition-duration: 0.04s; fill: var(--beam); stroke: var(--beam); }
 .rave-pips { display: flex; gap: 0.4rem; padding: 0; list-style: none; }
 .rave-pips li { flex: 1; padding: 0.35rem 0.4rem; border-radius: 999px; background: rgba(8, 4, 13, 0.5); color: var(--muted); font-size: 0.9rem; text-align: center; }
 .rave-pips .is-now { background: rgba(247, 102, 154, 0.35); color: #fff; }
@@ -104,7 +111,7 @@
   .rave-pads { gap: 0.4rem; }
   .rave-pad { min-height: 86px; padding: 0.3rem; font-size: 0.85rem; }
   .rave-pad kbd { display: none; }
-  .beat-lights { bottom: 0.7rem; gap: 0.5rem; }
+  .beat-lights { top: 3.5rem; gap: 0.5rem; }
   .beat-lights i { width: 13px; height: 13px; }
   .beat-lights i.is-jump { width: 19px; height: 19px; margin-block: -3px; }
 }
@@ -114,12 +121,12 @@
   .rave-pad svg { height: 26px; }
   .rave-pad kbd { display: none; }
   .stage-call { top: 0.5rem; font-size: 1.05rem; }
-  .beat-lights { bottom: 0.5rem; }
+  .beat-lights { top: 3.3rem; }
   .beat-lights i { width: 13px; height: 13px; }
   .beat-lights i.is-jump { width: 19px; height: 19px; margin-block: -3px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .btn.is-hot { animation: none; box-shadow: 0 0 0 5px rgba(255, 217, 138, 0.5); }
   .pool-picture.is-flash::after { animation: none; }
-  .rave-beam, .reef-bubble, .ring-arrow { animation: none; }
+  .rave-beam, .ring-arrow { animation: none; }
 }

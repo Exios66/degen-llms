@@ -1,5 +1,5 @@
 /** Nightlife wing: Betty's Bar, Skyfall Lounge, the Velvet Ledger and House of Blues. */
-import { FONT_DISPLAY, FONT_SCRIPT, FONT_UI, PAL, css, defineProp, hash2 } from "../kit.js";
+import { FONT_DISPLAY, FONT_SCRIPT, FONT_UI, PAL, SHARED, css, defineProp, hash2 } from "../kit.js";
 
 const HALF = Math.PI / 2;
 const FLAT = [HALF, 0, 0];
@@ -350,7 +350,7 @@ defineProp("tikiMarquee", (p, { w = 11 }) => {
     p.tube([...boomerang(9.4, 2.5)].map(([x, y]) => [x, y + 4.14, 0.34]), 0.03, { color: 0xffb03a, mat: "glow", boost: 1.7, closed: true, tension: 0.02, steps: 60 });
     // Chase bulbs
     const rim = boomerang(8.95, 2.33); const bulbs = []; rim.forEach((q, i) => { const n = rim[(i + 1) % rim.length]; const len = Math.hypot(n[0] - q[0], n[1] - q[1]); const c = Math.max(1, Math.round(len / 0.26)); for (let k = 0; k < c; k += 1) bulbs.push([q[0] + ((n[0] - q[0]) * k) / c, q[1] + ((n[1] - q[1]) * k) / c + 4.21]); });
-    for (let k = 0; k < 3; k += 1) p.move({ at: [0, 0, 0.36] }, (m) => bulbs.forEach(([x, y], i) => { if (i % 3 === k) { m.sphere(0.048, { at: [x, y, 0], color: 0xffe8a8, mat: "glow", boost: 1.8, seg: 7 }); if (i % 6 === k) m.halo({ at: [x, y, 0.05], color: 0xffc46a, size: 0.5, alpha: 0.4 }); } }), (o, t) => { o.scale.z = (t * 3 + k) % 3 < 1.2 ? 1.5 : 0.4; o.position.z = (t * 3 + k) % 3 < 1.2 ? 0.37 : 0.31; });
+    for (let k = 0; k < 3; k += 1) p.move({ at: [0, 0, 0.36] }, (m) => bulbs.forEach(([x, y], i) => { if (i % 3 === k) { m.sphere(0.048, { at: [x, y, 0], color: 0xffe8a8, mat: "glow", boost: 1.8, seg: 7 }); if (i % 6 === k) m.halo({ at: [x, y, 0.05], color: 0xffc46a, size: 0.5, alpha: 0.4 }); } }), (o, t) => { o.scale.z = (t * 3 + k) % 3 < 1.2 ? 1.5 : 0.4; o.position.z = (t * 3 + k) % 3 < 1.2 ? 0.37 : 0.31; }, 0);
     // Sputniks
     [[-5.3, 5.5, 0.62, 0xff5a8a], [5.3, 5.5, 0.62, 0x4ae4e0], [-3.4, 6.05, 0.34, 0xffc24a], [3.4, 6.05, 0.34, 0xffc24a]].forEach(([x, y, s, c], k) => p.move({ at: [x, y, 0.42] }, (m) => { for (let i = 0; i < 12; i += 1) { const a = (i / 12) * Math.PI * 2; const l = s * (i % 2 ? 0.72 : 1); m.box(0.022, l, 0.022, { at: [-Math.sin(a) * l / 2, Math.cos(a) * l / 2, 0], rot: [0, 0, a], color: PAL.gold, mat: "metal", bevel: 0 }); m.sphere(0.055, { at: [-Math.sin(a) * l, Math.cos(a) * l, 0], color: i % 2 ? 0xfff0d0 : c, mat: "glow", boost: 1.7, seg: 9 }); } m.sphere(0.12, { color: c, mat: "glow", boost: 1.2, seg: 14 }); m.halo({ at: [0, 0, 0.1], color: c, size: s * 3.4, alpha: 0.3 }); }, (o, t) => { o.rotation.z = t * (k % 2 ? 0.16 : -0.16); }));
   });
@@ -703,26 +703,26 @@ function hotel(p, x, z, w, h, d, { body = 0x1a1630, win = 0xffcf8a, crown = win,
   p.box(w + 0.03, 0.05, d + 0.03, { at: [x, h, z], color: crown, mat: "glow", boost: 1.2, bevel: 0 }); p.box(w - 0.05, 0.07, d - 0.05, { at: [x, h, z], color: 0x0e0c1c, bevel: 0 });
 }
 
-/** Everything west of the airport, as a model: the icons the skyline is known by, each around its own origin. */
+/** Everything west of the airport, as a model: the icons the skyline is known by, each around its own origin. By day their lamps are dark. */
 const ICONS = {
   pyramid(p) {
     p.cone(0.98, 1.25, { at: [0, 0.625, 0], rot: [0, Math.PI / 4, 0], color: 0x14121e, mat: "lacquer", seg: 4 });
-    for (const [x, z] of [[-0.69, 0.69], [0.69, 0.69], [0.69, -0.69], [-0.69, -0.69]]) p.tube([[x, 0.02, z], [x / 2, 0.635, z / 2], [0, 1.25, 0]], 0.012, { color: 0xffd98a, mat: "glow", boost: 1.7, seg: 4 });
-    p.halo({ at: [0, 1.3, 0], color: 0xe8f0ff, size: 1.3, alpha: 0.5 });
+    for (const [x, z] of [[-0.69, 0.69], [0.69, 0.69], [0.69, -0.69], [-0.69, -0.69]]) p.tube([[x, 0.02, z], [x / 2, 0.635, z / 2], [0, 1.25, 0]], 0.012, { color: 0xffd98a, mat: "window", boost: 1.7, seg: 4 });
+    p.halo({ at: [0, 1.3, 0], color: 0xe8f0ff, size: 1.3, alpha: 0.5, night: true });
   },
   castle(p) { for (const [x, z, h2, c] of [[-0.42, 0, 0.8, 0xd83a4a], [-0.14, -0.15, 1.05, 0x3a6ad8], [0.16, 0, 0.9, 0xe8b83a], [0.42, -0.1, 0.72, 0x3a6ad8]]) { p.post(0.12, h2, { at: [x, 0, z], color: 0xf0dcc4, mat: "glow", boost: 0.55, seg: 10 }); p.cone(0.16, 0.34, { at: [x, h2 + 0.17, z], color: c, mat: "glow", boost: 1, seg: 10 }); } },
   lattice(p) {
-    for (const [x, z] of [[-1, 1], [1, 1], [1, -1], [-1, -1]]) p.tube([[x * 0.4, 0, z * 0.4], [x * 0.2, 0.5, z * 0.2], [x * 0.09, 1.2, z * 0.09], [0, 2.1, 0]], 0.028, { color: 0xffc46a, mat: "glow", boost: 1.3, seg: 5 });
-    for (const [y, s] of [[0.42, 0.52], [0.95, 0.3], [1.9, 0.12]]) p.box(s, 0.06, s, { at: [0, y, 0], color: 0xffe0a0, mat: "glow", boost: 1.4, bevel: 0 });
-    p.halo({ at: [0, 1.1, 0.1], color: 0xffb45a, size: 2, alpha: 0.3 });
+    for (const [x, z] of [[-1, 1], [1, 1], [1, -1], [-1, -1]]) p.tube([[x * 0.4, 0, z * 0.4], [x * 0.2, 0.5, z * 0.2], [x * 0.09, 1.2, z * 0.09], [0, 2.1, 0]], 0.028, { color: 0xffc46a, mat: "window", boost: 1.3, seg: 5 });
+    for (const [y, s] of [[0.42, 0.52], [0.95, 0.3], [1.9, 0.12]]) p.box(s, 0.06, s, { at: [0, y, 0], color: 0xffe0a0, mat: "window", boost: 1.4, bevel: 0 });
+    p.halo({ at: [0, 1.1, 0.1], color: 0xffb45a, size: 2, alpha: 0.3, night: true });
   },
   /** The observation wheel turns. Its hub is the origin. */
   wheel(p) {
     p.move({}, (m) => { m.torus(0.88, 0.03, { color: 0xff5ab8, mat: "glow", boost: 1.7, seg: 44, tubeSeg: 5 }); for (let i = 0; i < 14; i += 1) { const a = (i / 14) * Math.PI * 2; m.sphere(0.055, { at: [Math.cos(a) * 0.95, Math.sin(a) * 0.95, 0], color: 0xfff0ff, mat: "glow", boost: 1.5, seg: 7 }); m.box(0.012, 0.86, 0.012, { at: [-Math.sin(a) * 0.43, Math.cos(a) * 0.43, 0], rot: [0, 0, a], color: 0x9a6ae8, mat: "glow", boost: 1, bevel: 0 }); } }, (o, t) => { o.rotation.z = t * 0.12; });
     p.mirror((s) => p.tube([[0, 0, 0.06], [s * 0.3, -0.5, 0.12], [s * 0.52, -1, 0.16]], 0.03, { color: 0xb8a8e8, mat: "metal", seg: 6 }));
-    p.halo({ color: 0xff5ab8, size: 3, alpha: 0.24, at: [0, 0, 0.1] });
+    p.halo({ color: 0xff5ab8, size: 3, alpha: 0.24, night: true, at: [0, 0, 0.1] });
   },
-  orb(p) { p.sphere(0.72, { at: [0, 0.5, 0], color: 0x7a2ad0, grad: 0xff9a4a, mat: "glow", boost: 1.05, seg: 28 }); p.halo({ at: [0, 0.8, 0.7], color: 0xff7a9a, size: 2.6, alpha: 0.3 }); },
+  orb(p) { p.sphere(0.72, { at: [0, 0.5, 0], color: 0x7a2ad0, grad: 0xff9a4a, mat: "glow", boost: 1.05, seg: 28 }); p.halo({ at: [0, 0.8, 0.7], color: 0xff7a9a, size: 2.6, alpha: 0.3, night: true }); },
   fountains(p) { for (let i = 0; i < 9; i += 1) p.tube([[i * 0.16, 0.02, 0], [0.05 + i * 0.16, 0.3 + (i % 3) * 0.12, 0.02], [0.13 + i * 0.16, 0.02, 0.05]], 0.012, { color: 0xc8f0ff, mat: "glow", boost: 1.5, seg: 4 }); },
 };
 
@@ -730,72 +730,79 @@ const ICONS = {
 const boulevard = (z) => 1.2 + z * 0.52;
 const AVENUES = [-2.05, -4.35];
 
-/** The city by night from straight above, 22 × 6.9, near edge at the bottom of the canvas. */
-function cityMap(ctx, w, h) {
+/** The city from straight above, 22 × 6.9, near edge at the bottom of the canvas: streets by day, or (`lit`) only their lamps. */
+const cityMap = (lit) => (ctx, w, h) => {
   const X = (x) => ((x + 11) / 22) * w; const Z = (z) => ((z + 6.9) / 6.9) * h; const u = w / 22;
-  ctx.fillStyle = "#070a1c"; ctx.fillRect(0, 0, w, h);
-  const glow = (color, lw, path) => { ctx.strokeStyle = color; ctx.lineWidth = lw * u; ctx.beginPath(); path(); ctx.stroke(); };
-  for (let i = 0; i < 34; i += 1) glow("rgba(255,170,90,0.13)", 0.09, () => { ctx.moveTo(X(-14 + i * 0.86 + 3.4), 0); ctx.lineTo(X(-14 + i * 0.86), h); });
-  for (let i = 0; i < 9; i += 1) glow("rgba(255,170,90,0.14)", 0.08, () => { ctx.moveTo(0, Z(-i * 0.82 - 0.4)); ctx.lineTo(w, Z(-i * 0.82 - 0.4)); });
+  const line = (color, lw, path) => { ctx.strokeStyle = color; ctx.lineWidth = lw * u; ctx.beginPath(); path(); ctx.stroke(); };
+  const main = () => { ctx.moveTo(X(boulevard(0)), Z(0)); ctx.lineTo(X(boulevard(-6.9)), Z(-6.9)); };
+  const across = (z) => () => { ctx.moveTo(0, Z(z)); ctx.lineTo(w, Z(z)); };
+  const streets = (color, wide) => {
+    for (let i = 0; i < 34; i += 1) line(color, wide, () => { ctx.moveTo(X(-14 + i * 0.86 + 3.4), 0); ctx.lineTo(X(-14 + i * 0.86), h); });
+    for (let i = 0; i < 9; i += 1) line(color, wide, across(-i * 0.82 - 0.4));
+  };
+  const lake = () => { ctx.beginPath(); ctx.ellipse(X(2.7), Z(-3.3), u * 1.1, u * 0.5, 0, 0, 7); ctx.fill(); };
+  if (!lit) {
+    ctx.fillStyle = "#a8967e"; ctx.fillRect(0, 0, w, h);
+    for (let i = 0; i < 1400; i += 1) { ctx.fillStyle = ["#6f8a58", "#c4b49a", "#8c7c6c", "#d6c8b0", "#5e7a52"][i % 5]; ctx.globalAlpha = 0.3 + hash2(i, 8) * 0.4; ctx.fillRect(hash2(i, 9) * w, hash2(i, 10) * h, (0.06 + hash2(i, 5) * 0.16) * u, (0.05 + hash2(i, 3) * 0.12) * u); }
+    ctx.globalAlpha = 1; streets("#6e6a6c", 0.13);
+    line("#8a9a70", 1.1, main); for (const z of AVENUES) line("#5e5a60", 0.34, across(z)); line("#56525a", 0.76, main); line("rgba(255,240,210,0.7)", 0.025, main);
+    ctx.fillStyle = "#4a9ab4"; lake(); return;
+  }
+  streets("rgba(255,170,90,0.14)", 0.09);
   for (let i = 0; i < 3600; i += 1) { ctx.fillStyle = ["#ffd98a", "#ffb45a", "#8ac8ff", "#ff8ac8", "#fff0d0", "#ffc46a"][i % 6]; ctx.globalAlpha = 0.15 + hash2(i, 8) * 0.65; const s = 1 + hash2(i, 3) * 1.6; ctx.fillRect(Math.round((hash2(i, 9) * w) / 13) * 13 + hash2(i, 5) * 3, hash2(i, 10) * h, s, s); }
   ctx.globalAlpha = 1;
-  const main = () => { ctx.moveTo(X(boulevard(0)), Z(0)); ctx.lineTo(X(boulevard(-6.9)), Z(-6.9)); };
-  glow("rgba(255,130,190,0.16)", 1.9, main); glow("rgba(255,176,96,0.3)", 1.2, main); glow("#1b1626", 0.74, main); glow("rgba(255,214,150,0.8)", 0.025, () => { for (const s of [-0.41, 0.41]) { ctx.moveTo(X(boulevard(0) + s), Z(0)); ctx.lineTo(X(boulevard(-6.9) + s), Z(-6.9)); } });
-  for (const z of AVENUES) { glow("rgba(255,176,96,0.22)", 0.6, () => { ctx.moveTo(0, Z(z)); ctx.lineTo(w, Z(z)); }); glow("#1b1626", 0.32, () => { ctx.moveTo(0, Z(z)); ctx.lineTo(w, Z(z)); }); }
-  const lake = ctx.createRadialGradient(X(2.7), Z(-3.3), 0, X(2.7), Z(-3.3), u * 1.3); lake.addColorStop(0, "#2f8ab0"); lake.addColorStop(1, "#0c2a4a"); ctx.fillStyle = lake; ctx.beginPath(); ctx.ellipse(X(2.7), Z(-3.3), u * 1.1, u * 0.5, 0, 0, 7); ctx.fill();
-}
+  const dark = (wide, path) => { ctx.globalCompositeOperation = "destination-out"; line("#000", wide, path); ctx.globalCompositeOperation = "source-over"; };
+  for (const z of AVENUES) { line("rgba(255,176,96,0.22)", 0.6, across(z)); dark(0.32, across(z)); }
+  line("rgba(255,130,190,0.16)", 1.9, main); line("rgba(255,176,96,0.3)", 1.2, main); dark(0.74, main);
+  line("rgba(255,214,150,0.8)", 0.025, () => { for (const s of [-0.41, 0.41]) { ctx.moveTo(X(boulevard(0) + s), Z(0)); ctx.lineTo(X(boulevard(-6.9) + s), Z(-6.9)); } });
+  const pool = ctx.createRadialGradient(X(2.7), Z(-3.3), 0, X(2.7), Z(-3.3), u * 1.3); pool.addColorStop(0, "#2f8ab0"); pool.addColorStop(1, "#0c2a4a"); ctx.fillStyle = pool; lake();
+};
 
-function moon(ctx, x, y, r) {
-  ctx.fillStyle = "#fff6dc"; ctx.shadowColor = "#ffe8b0"; ctx.shadowBlur = 60; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); ctx.shadowBlur = 0; ctx.fillStyle = "rgba(190,180,170,0.5)";
-  for (const [dx, dy, q] of [[-0.35, -0.2, 0.25], [0.3, 0.2, 0.18], [0, 0.45, 0.14]]) { ctx.beginPath(); ctx.arc(x + dx * r, y + dy * r, q * r, 0, 7); ctx.fill(); }
-}
-
-/** Last amber on the mountains, a bright moon and more stars than the city usually allows. */
-function highSky(ctx, w, h) {
-  const g = ctx.createLinearGradient(0, 0, 0, h);
-  [[0, "#02040f"], [0.36, "#0a1440"], [0.58, "#28307a"], [0.7, "#6a3f86"], [0.78, "#d0687e"], [0.84, "#ffa860"], [1, "#ffcf8a"]].forEach(([k, c]) => g.addColorStop(k, c)); ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
-  for (let i = 0; i < 420; i += 1) { const y = hash2(i, 4) * h * 0.66; ctx.fillStyle = `rgba(255,250,238,${(0.3 + hash2(i, 1) * 0.7) * (1 - (y / h) * 1.2)})`; const s = 0.8 + hash2(i, 2) ** 4 * 3.4; ctx.beginPath(); ctx.arc(hash2(i, 3) * w, y, s, 0, 7); ctx.fill(); }
-  // Everything is measured in model units, so the narrow side panels match the wide one.
-  const u = h / 7.2; if (w > h) moon(ctx, w * 0.72, h * 0.42, h * 0.06);
-  for (const [base, amp, col, seed] of [[0.84, 0.16, "#54396e", 5], [0.89, 0.12, "#2e2350", 9], [0.94, 0.08, "#151334", 13]]) { ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(0, h); for (let x = 0; x <= w; x += 5) ctx.lineTo(x, h * (base - amp * (0.5 + 0.5 * Math.sin((x / u) * 0.84 + seed) * Math.cos((x / u) * 0.29 * seed)) - 0.018 * hash2(Math.floor((x / u) * 5.8), seed))); ctx.lineTo(w, h); ctx.fill(); }
+/** Three desert ranges on clear canvas, the far ones letting some sky through. Measured in model units, so narrow panels match the wide one. */
+function ranges(ctx, w, h) {
+  const u = h / 7.2;
+  for (const [base, amp, col, seed] of [[0.84, 0.16, "rgba(164,142,166,0.62)", 5], [0.89, 0.12, "rgba(150,120,122,0.82)", 9], [0.94, 0.08, "rgb(132,104,92)", 13]]) { ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(0, h); for (let x = 0; x <= w; x += 5) ctx.lineTo(x, h * (base - amp * (0.5 + 0.5 * Math.sin((x / u) * 0.84 + seed) * Math.cos((x / u) * 0.29 * seed)) - 0.018 * hash2(Math.floor((x / u) * 5.8), seed))); ctx.lineTo(w, h); ctx.fill(); }
 }
 
 /**
- * The whole valley at night on a table below the floor: the Strip running away
- * between its towers, traffic, searchlights, fireworks. The near edge is z = 0;
+ * The whole valley on a table below the floor: the Strip running away between its
+ * towers, traffic, and after dark searchlights and fireworks. The near edge is z = 0;
  * it needs a hole in the floor 7 deep and 22 wide behind the glass.
  */
 defineProp("stripPanorama", (p) => {
   p.grounding = 0; p.shadow = false; const G = -0.46;
-  p.picture(22, 7.2, { key: "panorama-sky", at: [0, G + 3.6, -6.84], res: 2048, boost: 1.05, draw: highSky }); p.mirror((s) => p.picture(6.9, 7.2, { key: "panorama-side", at: [s * 10.96, G + 3.6, -3.45], rot: [0, -s * HALF, 0], res: 1024, boost: 1.05, draw: highSky }));
-  p.picture(22, 6.9, { key: "panorama-map", at: [0, G + 0.01, -3.45], rot: FLOOR, res: 2048, boost: 1.15, draw: cityMap });
+  // Back and sides are one sky, seen from the middle of the room.
+  const sky = { horizon: G + 1.1, far: 5 }; const land = { hours: "outside", transparent: true, draw: ranges };
+  p.sky(22, 7.2, { ...sky, at: [0, G + 3.6, -6.84] }); p.picture(22, 7.2, { ...land, key: "panorama-ranges", at: [0, G + 3.6, -6.83], res: 1536 });
+  p.mirror((s) => { p.sky(6.9, 7.2, { ...sky, at: [s * 10.96, G + 3.6, -3.45], rot: [0, -s * HALF, 0] }); p.picture(6.9, 7.2, { ...land, key: "panorama-side", at: [s * 10.95, G + 3.6, -3.45], rot: [0, -s * HALF, 0], res: 768 }); });
+  p.view(22, 6.9, { key: "panorama-map", at: [0, G + 0.01, -3.45], rot: FLOOR, res: 2048, boost: 1.15, draw: cityMap });
   p.group({ at: [0, G, 0] }, () => {
     const taken = [[-4.8, -3.2, 1.5], [-3.7, -5.4, 0.85], [-6.6, -5.6, 0.7], [6.4, -4.9, 1.45], [9.2, -3.1, 1.05], [2.7, -3.3, 1.2], [5.6, -2.9, 1.1], [2.5, -5.5, 1], [-8.8, -4.6, 1.2]];
-    const bodies = [0x2c3558, 0x3a3150, 0x4a3a4c, 0x1f3c50, 0x5a4630, 0x243048];
+    const bodies = [0xa89a90, 0xb8a084, 0x9c8a86, 0x7f98a8, 0xc4a880, 0x9a94a4];
     for (let r = 0; r < 8; r += 1) for (let k = 0; k < 32; k += 1) {
       const z = -0.8 - r * 0.79 + (p.rand() - 0.5) * 0.2; const x = -10.5 + k * 0.68 + (p.rand() - 0.5) * 0.2; const a = p.rand(); const b = p.rand();
       if (Math.abs(x - boulevard(z)) < 0.72 || AVENUES.some((q) => Math.abs(z - q) < 0.34) || taken.some(([tx, tz, q]) => Math.hypot(x - tx, z - tz) < q)) continue;
       // The nearest roofs stay well under the glass; the Strip itself stands tallest.
       const h = (0.18 + a * a * 0.95) * Math.min(1, 0.34 + r * 0.15) * (1 + 1.1 * Math.exp(-(((x - boulevard(z)) / 2.4) ** 2))); const w = 0.3 + b * 0.24; const d = 0.28 + a * 0.18;
       p.block(w, h, d, { at: [x, 0, z], color: bodies[(k * 5 + r * 3) % 6], mat: "facade", style: ["punched", "ribbon", "glass", "punched"][(k + r) % 4], bay: 0.075, storey: 0.08, lit: 0.42 + b * 0.35, bevel: 0 });
-      p.box(w * 0.5, 0.04, 0.14, { at: [x, h + 0.015, z], color: 0x141626, bevel: 0 });
-      if (h > 0.7) { p.box(w + 0.02, 0.02, d + 0.02, { at: [x, h, z], color: [0xffc46a, 0x7ad8ff, 0xff7ab8][(k + r) % 3], mat: "glow", boost: 1.1, bevel: 0 }); p.sphere(0.02, { at: [x, h + 0.11, z], color: 0xff3a3a, mat: "glow", boost: 2.4, seg: 5 }); }
+      p.box(w * 0.5, 0.04, 0.14, { at: [x, h + 0.015, z], color: 0x7c746e, mat: "facade", style: "plain", bevel: 0 });
+      if (h > 0.7) { p.box(w + 0.02, 0.02, d + 0.02, { at: [x, h, z], color: [0xffc46a, 0x7ad8ff, 0xff7ab8][(k + r) % 3], mat: "window", boost: 1.1, bevel: 0 }); p.sphere(0.02, { at: [x, h + 0.11, z], color: 0xff3a3a, mat: "window", boost: 2.4, seg: 5 }); }
     }
-    const tower = (x, z, w, h, d, color, style, crown, ry = 0) => p.group({ at: [x, 0, z], rot: [0, ry, 0] }, () => { p.block(w, h, d, { color, mat: "facade", style, bay: 0.09, storey: 0.08, lit: 0.7, bevel: 0 }); p.box(w + 0.03, 0.045, d + 0.03, { at: [0, h, 0], color: crown, mat: "glow", boost: 1.5, bevel: 0 }); p.halo({ at: [0, h, 0.2], color: crown, size: 1, alpha: 0.3 }); });
+    const tower = (x, z, w, h, d, color, style, crown, ry = 0) => p.group({ at: [x, 0, z], rot: [0, ry, 0] }, () => { p.block(w, h, d, { color, mat: "facade", style, bay: 0.09, storey: 0.08, lit: 0.7, bevel: 0 }); p.box(w + 0.03, 0.045, d + 0.03, { at: [0, h, 0], color: crown, mat: "window", boost: 1.5, bevel: 0 }); p.halo({ at: [0, h, 0.2], color: crown, size: 1, alpha: 0.3, night: true }); });
     // The gold twins, the green giant, the lakeside hotel and the red one.
     tower(-9.3, -4.8, 1.1, 1.75, 0.3, 0xb88a34, "glass", 0xffe29a, 0.35); tower(-8.4, -4.7, 0.9, 1.5, 0.3, 0xb88a34, "glass", 0xffe29a, -0.5);
-    tower(5.6, -2.9, 1.5, 0.95, 0.36, 0x1f8a5a, "glass", 0x8affc8); tower(2.5, -5.5, 1.4, 1.8, 0.34, 0xa89a7a, "ribbon", 0xc8e8ff); tower(-1.75, -3.1, 0.5, 1.8, 0.4, 0x2a4a6a, "ribbon", 0x8ae0ff); tower(-0.6, -6.2, 0.6, 2.4, 0.5, 0x5a4a7a, "punched", 0xc8a8ff); tower(9.6, -5.4, 1.1, 1.7, 0.34, 0x9a2a40, "glass", 0xffa0b8);
-    p.group({ at: [-4.8, 0, -3.2], scale: 1.2 }, () => ICONS.pyramid(p)); p.beam({ at: [-4.8, 1.5, -3.2], rot: [Math.PI, 0, 0], r0: 0.05, r1: 0.36, h: 8, color: 0xdfe8ff, alpha: 0.62 });
+    tower(5.6, -2.9, 1.5, 0.95, 0.36, 0x4aa07c, "glass", 0x8affc8); tower(2.5, -5.5, 1.4, 1.8, 0.34, 0xa89a7a, "ribbon", 0xc8e8ff); tower(-1.75, -3.1, 0.5, 1.8, 0.4, 0x7898b4, "ribbon", 0x8ae0ff); tower(-0.6, -6.2, 0.6, 2.4, 0.5, 0xa494b0, "punched", 0xc8a8ff); tower(9.6, -5.4, 1.1, 1.7, 0.34, 0xb04a52, "glass", 0xffa0b8);
+    p.group({ at: [-4.8, 0, -3.2], scale: 1.2 }, () => ICONS.pyramid(p)); p.beam({ at: [-4.8, 1.5, -3.2], rot: [Math.PI, 0, 0], r0: 0.05, r1: 0.36, h: 8, color: 0xdfe8ff, alpha: 0.62, night: true });
     p.group({ at: [-3.7, 0, -5.4], scale: 1.1 }, () => ICONS.castle(p)); p.group({ at: [-6.6, 0, -5.6] }, () => ICONS.lattice(p));
     p.group({ at: [6.4, 1.22, -4.9], scale: 1.2 }, () => ICONS.wheel(p)); p.group({ at: [9.2, -0.08, -3.1], scale: 1.1 }, () => ICONS.orb(p));
-    for (const [x, z] of [[2.05, -3.2], [2.2, -3.42]]) p.group({ at: [x, 0, z] }, () => ICONS.fountains(p)); p.halo({ at: [2.7, 0.2, -3.2], color: 0x8ad8ff, size: 2, alpha: 0.4 });
+    for (const [x, z] of [[2.05, -3.2], [2.2, -3.42]]) p.group({ at: [x, 0, z] }, () => ICONS.fountains(p)); p.halo({ at: [2.7, 0.2, -3.2], color: 0x8ad8ff, size: 2, alpha: 0.4, night: true });
     // Traffic: white lamps toward us, red ones away, and the cross-town crawl.
-    for (const [off, c, dir] of [[-0.27, 0xfff0d0, 1], [-0.12, 0xffe0b0, 1], [0.12, 0xff3a3a, -1], [0.27, 0xff5a3a, -1]]) p.move({ at: [boulevard(0) + off, 0.04, 0], rot: [0, Math.atan(0.52), 0] }, (m) => { for (let i = 0; i < 20; i += 1) if (hash2(i, off * 10) > 0.16) m.mirror((s) => m.box(0.03, 0.026, 0.04, { at: [s * 0.024, 0, -i * 0.38 - 0.1], color: c, mat: "glow", boost: 2.6, bevel: 0 })); }, (o, t) => { o.position.z = dir * ((t * (0.3 + Math.abs(off) * 0.3)) % 0.38); });
-    AVENUES.forEach((z, k) => { for (const dir of [1, -1]) p.move({ at: [0, 0.04, z + dir * 0.07] }, (m) => { for (let i = 0; i < 47; i += 1) if (hash2(i, k, dir + 2) > 0.35) m.box(0.04, 0.03, 0.03, { at: [-10.6 + i * 0.45, 0, 0], color: dir > 0 ? 0xffe8c0 : 0xff4a3a, mat: "glow", boost: 2.4, bevel: 0 }); }, (o, t) => { o.position.x = dir * ((t * (0.2 + k * 0.05)) % 0.45); }); });
+    for (const [off, c, dir] of [[-0.27, 0xfff0d0, 1], [-0.12, 0xffe0b0, 1], [0.12, 0xff3a3a, -1], [0.27, 0xff5a3a, -1]]) p.move({ at: [boulevard(0) + off, 0.04, 0], rot: [0, Math.atan(0.52), 0] }, (m) => { for (let i = 0; i < 20; i += 1) if (hash2(i, off * 10) > 0.16) m.mirror((s) => m.box(0.03, 0.026, 0.04, { at: [s * 0.024, 0, -i * 0.38 - 0.1], color: c, mat: "window", boost: 2.6, bevel: 0 })); }, (o, t) => { o.position.z = dir * ((t * (0.3 + Math.abs(off) * 0.3)) % 0.38); });
+    AVENUES.forEach((z, k) => { for (const dir of [1, -1]) p.move({ at: [0, 0.04, z + dir * 0.07] }, (m) => { for (let i = 0; i < 47; i += 1) if (hash2(i, k, dir + 2) > 0.35) m.box(0.04, 0.03, 0.03, { at: [-10.6 + i * 0.45, 0, 0], color: dir > 0 ? 0xffe8c0 : 0xff4a3a, mat: "window", boost: 2.4, bevel: 0 }); }, (o, t) => { o.position.x = dir * ((t * (0.2 + k * 0.05)) % 0.45); }); });
     // Two premieres are fighting over the same sky.
-    for (const [x, z, c, k] of [[1.3, -6.2, 0x9ac8ff, 0], [7.9, -6, 0xffc8a0, 2], [-8.2, -5.8, 0xffe0a0, 4]]) p.move({ at: [x, 1, z] }, (m) => m.beam({ rot: [Math.PI, 0, 0], r0: 0.04, r1: 0.45, h: 6, color: c, alpha: 0.32 }), (o, t) => { o.rotation.z = Math.sin(t * 0.31 + k) * 0.42; });
-    [[-2.2, 3.9, 0xffc46a, 0], [4.6, 4.5, 0xff6ab8, 0.37], [-7.4, 4.2, 0x7ae0ff, 0.71]].forEach(([x, y, c, off]) => p.move({ at: [x, y, -6.2] }, (m) => { for (let i = 0; i < 38; i += 1) { const e = Math.acos(1 - (2 * (i + 0.5)) / 38); const q = i * 2.4; m.box(0.026, 0.12, 0.02, { at: [Math.sin(e) * Math.cos(q), Math.cos(e), Math.sin(e) * Math.sin(q) * 0.5], rot: [0, 0, Math.atan2(-Math.sin(e) * Math.cos(q), Math.cos(e))], color: i % 3 ? c : 0xfff6e0, mat: "glow", boost: 2, bevel: 0 }); } m.halo({ at: [0, 0, 0], color: c, size: 3, alpha: 0.4 }); }, (o, t) => { const k = (t * 0.16 + off) % 1; o.visible = k < 0.2; const g = Math.min(1, k * 5); o.scale.setScalar(Math.max(0.001, 1 - (1 - g) ** 3)); o.position.y = -g * g * 0.3; }));
-    p.move({ at: [0, 3.4, -5.4] }, (m) => { m.capsule(0.05, 0.22, { rot: [0, 0, HALF], color: 0xd8e0ea, seg: 8 }); m.box(0.07, 0.01, 0.34, { color: 0xd8e0ea, bevel: 0 }); m.halo({ at: [0.2, 0, 0], color: 0xfff4d8, size: 0.7, alpha: 0.8 }); m.halo({ at: [0, 0, 0.18], color: 0xff3a3a, size: 0.5, alpha: 0.8, flicker: 0.8 }); }, (o, t) => { const k = (t % 32) / 24; o.visible = k < 1; o.position.set(-10.5 + k * 21, 1.2 - k * 1.8, 0); });
+    for (const [x, z, c, k] of [[1.3, -6.2, 0x9ac8ff, 0], [7.9, -6, 0xffc8a0, 2], [-8.2, -5.8, 0xffe0a0, 4]]) p.move({ at: [x, 1, z] }, (m) => m.beam({ rot: [Math.PI, 0, 0], r0: 0.04, r1: 0.45, h: 6, color: c, alpha: 0.32, night: true }), (o, t) => { o.rotation.z = Math.sin(t * 0.31 + k) * 0.42; }, 0);
+    [[-2.2, 3.9, 0xffc46a, 0], [4.6, 4.5, 0xff6ab8, 0.37], [-7.4, 4.2, 0x7ae0ff, 0.71]].forEach(([x, y, c, off]) => p.move({ at: [x, y, -6.2] }, (m) => { for (let i = 0; i < 38; i += 1) { const e = Math.acos(1 - (2 * (i + 0.5)) / 38); const q = i * 2.4; m.box(0.026, 0.12, 0.02, { at: [Math.sin(e) * Math.cos(q), Math.cos(e), Math.sin(e) * Math.sin(q) * 0.5], rot: [0, 0, Math.atan2(-Math.sin(e) * Math.cos(q), Math.cos(e))], color: i % 3 ? c : 0xfff6e0, mat: "glow", boost: 2, bevel: 0 }); } m.halo({ at: [0, 0, 0], color: c, size: 3, alpha: 0.4, night: true }); }, (o, t) => { const k = (t * 0.16 + off) % 1; o.visible = k < 0.2 && SHARED.uWindows.value > 0.6; const g = Math.min(1, k * 5); o.scale.setScalar(Math.max(0.001, 1 - (1 - g) ** 3)); o.position.y = -g * g * 0.3; }, 1));
+    p.move({ at: [0, 3.4, -5.4] }, (m) => { m.capsule(0.05, 0.22, { rot: [0, 0, HALF], color: 0xd8e0ea, seg: 8 }); m.box(0.07, 0.01, 0.34, { color: 0xd8e0ea, bevel: 0 }); m.halo({ at: [0.2, 0, 0], color: 0xfff4d8, size: 0.7, alpha: 0.8, night: true }); m.halo({ at: [0, 0, 0.18], color: 0xff3a3a, size: 0.5, alpha: 0.8, flicker: 0.8, night: true }); }, (o, t) => { const k = (t % 32) / 24; o.visible = k < 1; o.position.set(-10.5 + k * 21, 1.2 - k * 1.8, 0); });
   });
 });
 
@@ -809,7 +816,7 @@ defineProp("fireSillWindow", (p, { w = 22, h = 6.2, bays = 5 }) => {
   p.box(w - 0.6, 0.03, 0.2, { at: [0, 0.4, 0.2], color: 0xff6a1a, grad: 0xffb04a, mat: "glow", boost: 0.9, bevel: 0 }); p.mirror((s) => p.box(w - 0.5, 0.05, 0.02, { at: [0, 0.42, 0.2 + s * 0.12], color: PAL.gold, mat: "metal", bevel: 0 }));
   for (let k = 0; k < 3; k += 1) p.move({ at: [0, 0.41, 0.2] }, (m) => { for (let i = k; i < w * 5.4; i += 3) { const x = -w / 2 + 0.4 + (i / (w * 5.4)) * (w - 0.8); const fh = 0.1 + m.rand() * 0.13; m.cone(0.045, fh, { at: [x, fh / 2, (m.rand() - 0.5) * 0.07], color: 0xffd05a, grad: 0xff5a1a, mat: "glow", boost: 1.7, seg: 6 }); } }, (o, t) => { o.scale.y = 0.95 + Math.sin(t * (5 + k * 1.7) + k * 2) * 0.24 + Math.sin(t * 11 + k) * 0.08; });
   for (let i = 0; i < 11; i += 1) p.halo({ at: [-w / 2 + 1 + i * 2, 0.55, 0.3], color: 0xff8a3a, size: 1.9, alpha: 0.26, flicker: 0.12 });
-  for (const x of [-7.4, 0, 7.4]) p.light({ at: [x, 1.2, 1.4], color: x ? 0xff9a4a : 0x8ab4ff, intensity: 8, distance: 7, halo: 0 });
+  for (const x of [-7.4, 0, 7.4]) p.light({ at: [x, 1.2, 1.4], color: x ? 0xff9a4a : 0x8ab4ff, intensity: 8, distance: 7, halo: 0, from: x ? null : "window" });
 }, { solid: [22, 1] });
 
 /** Star chart let into the floor, `w` across, drawn by somebody who lost. */
@@ -1027,7 +1034,7 @@ defineProp("ledgerBandstand", (p, { w = 14, d = 3.6 }) => {
     p.block(0.92, 0.62, 0.05, { at: [x, y, z], color: 0x17604a, mat: "lacquer", bevel: 0.02 }); p.box(0.98, 0.05, 0.1, { at: [x, y + 0.63, z - 0.01], color: PAL.gold, mat: "metal", bevel: 0.012 }); p.picture(0.7, 0.44, { key: "vl-desk", at: [x, y + 0.32, z + 0.03], res: 192, transparent: true, boost: 1, draw: (ctx, cw, ch) => { label(ctx, "VL", cw / 2, ch * 0.42, ch * 0.66, { color: "#ffd98a" }); ctx.fillStyle = "#ffd98a"; ctx.fillRect(cw * 0.12, ch * 0.84, cw * 0.76, ch * 0.05); } });
     p.box(0.5, 0.02, 0.3, { at: [x, y + 0.68, z - 0.14], rot: [0.5, 0, 0], color: 0xfff4dc, bevel: 0 }); p.sphere(0.045, { at: [x, y + 0.8, z - 0.06], color: 0xffdca0, mat: "glow", boost: 1.7, seg: 8 }); p.halo({ at: [x, y + 0.78, z - 0.2], color: 0xffc27a, size: 0.8, alpha: 0.4 });
   }
-  for (const [x, a, c] of [[-5, 0.42, 0xffe2b0], [5, -0.42, 0xffe2b0], [1.6, -0.12, 0xfff0d8]]) p.move({ at: [x, 6.3, zf + 0.6], rot: [0.32, 0, a] }, (m) => m.beam({ r0: 0.08, r1: 0.95, h: 6.1, color: c, alpha: 0.2 }), (o, t) => { o.rotation.z = a + Math.sin(t * 0.4 + x) * 0.05; });
+  for (const [x, a, c] of [[-5, 0.42, 0xffe2b0], [5, -0.42, 0xffe2b0], [1.6, -0.12, 0xfff0d8]]) p.move({ at: [x, 6.3, zf + 0.6], rot: [0.32, 0, a] }, (m) => m.beam({ r0: 0.08, r1: 0.95, h: 6.1, color: c, alpha: 0.2 }), (o, t) => { o.rotation.z = a + Math.sin(t * 0.4 + x) * 0.05; }, 0);
   p.light({ at: [-2.6, 2.6, 1.1], color: 0xffc27a, intensity: 10, distance: 7, halo: 0 }); p.light({ at: [3.2, 2.6, 1.1], color: 0xffc27a, intensity: 10, distance: 7, halo: 0 });
 }, { solid: [14, 3.6] });
 
@@ -1408,9 +1415,9 @@ defineProp("bluesRig", (p, { w = 13.4, h = 4.7 }) => {
   const lattice = (len) => { for (const [y, z] of [[0.14, 0.14], [0.14, -0.14], [-0.14, 0.14], [-0.14, -0.14]]) p.box(len, 0.035, 0.035, { at: [0, y, z], color: PAL.steel, mat: "brushed", bevel: 0 }); const n = Math.round(len / 0.4); for (let i = 0; i < n; i += 1) p.mirror((s) => p.box(0.022, 0.4, 0.022, { at: [-len / 2 + (i + 0.5) * (len / n), 0, s * 0.14], rot: [0, 0, i % 2 ? 0.78 : -0.78], color: PAL.steel, mat: "brushed", bevel: 0 })); };
   p.group({ at: [0, h, 0] }, () => lattice(w)); p.mirror((s) => p.group({ at: [s * w / 2, h / 2, 0], rot: [0, 0, HALF] }, () => lattice(h)));
   const tones = [0xff3a6a, 0x4a7aff, 0xffa83a, 0xa84aff, 0x3ae0ff, 0xffa83a, 0xff3a6a, 0x4a7aff];
-  tones.forEach((c, i) => { const x = (i - 3.5) * 1.62; p.block(0.2, 0.12, 0.2, { at: [x, h - 0.28, 0], color: 0x14121a, bevel: 0.02 }); p.move({ at: [x, h - 0.34, 0] }, (m) => { m.cyl(0.11, 0.14, 0.3, { at: [0, -0.16, 0], color: 0x1c1a24, mat: "satin", seg: 14 }); m.cyl(0.12, 0.12, 0.02, { at: [0, -0.32, 0], color: c, mat: "glow", boost: 2.4, seg: 14 }); m.halo({ at: [0, -0.4, 0], color: c, size: 1.4, alpha: 0.5 }); m.beam({ at: [0, -0.32, 0], r0: 0.1, r1: 0.85, h: 6.6, color: c, alpha: 0.34 }); }, (o, t) => { const k = Math.floor(t / 8) % 3; const sweep = k === 0 ? Math.sin(t * 0.9 + i * 0.8) * 0.5 : k === 1 ? -(i - 3.5) * 0.17 + Math.sin(t * 1.8) * 0.12 : Math.sin(t * 1.3 + (i % 2) * Math.PI) * 0.42; o.rotation.z += (sweep - o.rotation.z) * 0.06; o.rotation.x += (-0.5 + Math.sin(t * 0.7 + i * 1.9) * 0.34 - o.rotation.x) * 0.06; }); });
+  tones.forEach((c, i) => { const x = (i - 3.5) * 1.62; p.block(0.2, 0.12, 0.2, { at: [x, h - 0.28, 0], color: 0x14121a, bevel: 0.02 }); p.move({ at: [x, h - 0.34, 0] }, (m) => { m.cyl(0.11, 0.14, 0.3, { at: [0, -0.16, 0], color: 0x1c1a24, mat: "satin", seg: 14 }); m.cyl(0.12, 0.12, 0.02, { at: [0, -0.32, 0], color: c, mat: "glow", boost: 2.4, seg: 14 }); m.halo({ at: [0, -0.4, 0], color: c, size: 1.4, alpha: 0.5 }); m.beam({ at: [0, -0.32, 0], r0: 0.1, r1: 0.85, h: 6.6, color: c, alpha: 0.34 }); }, (o, t) => { const k = Math.floor(t / 8) % 3; const sweep = k === 0 ? Math.sin(t * 0.9 + i * 0.8) * 0.5 : k === 1 ? -(i - 3.5) * 0.17 + Math.sin(t * 1.8) * 0.12 : Math.sin(t * 1.3 + (i % 2) * Math.PI) * 0.42; o.rotation.z += (sweep - o.rotation.z) * 0.06; o.rotation.x += (-0.5 + Math.sin(t * 0.7 + i * 1.9) * 0.34 - o.rotation.x) * 0.06; }, 0); });
   for (const x of [-4.05, 0, 4.05]) { p.box(0.62, 0.34, 0.1, { at: [x, h + 0.36, 0.16], rot: [0.25, 0, 0], color: 0x14121a, bevel: 0.02 }); for (const k of [-0.15, 0.15]) { p.cyl(0.11, 0.11, 0.02, { at: [x + k, h + 0.35, 0.225], rot: [HALF + 0.25, 0, 0], color: 0xffdca0, mat: "glow", boost: 1.7, seg: 14 }); } p.halo({ at: [x, h + 0.35, 0.4], color: 0xffc27a, size: 1.6, alpha: 0.35 }); }
-  for (let k = 0; k < 6; k += 1) p.move({ at: [0, 0.9, 1.4] }, (m) => m.halo({ at: [0, 0, 0], color: [0xa86aff, 0xff7a9a, 0x6a9aff][k % 3], size: 4.4, alpha: 0.13 }), (o, t) => { o.position.set(((t * 0.24 + k * 2.3) % 13.8) - 6.9, 0.8 + Math.sin(t * 0.5 + k) * 0.25, 0.6 + (k % 3) * 0.9); });
+  for (let k = 0; k < 6; k += 1) p.move({ at: [0, 0.9, 1.4] }, (m) => m.halo({ at: [0, 0, 0], color: [0xa86aff, 0xff7a9a, 0x6a9aff][k % 3], size: 4.4, alpha: 0.13 }), (o, t) => { o.position.set(((t * 0.24 + k * 2.3) % 13.8) - 6.9, 0.8 + Math.sin(t * 0.5 + k) * 0.25, 0.6 + (k % 3) * 0.9); }, 0);
   p.light({ at: [-4, 3.4, 2.4], color: 0x7a6aff, intensity: 13, distance: 8, halo: 0 }); p.light({ at: [0, 3.6, 2.8], color: 0xffc890, intensity: 14, distance: 8, halo: 0 }); p.light({ at: [4, 3.4, 2.4], color: 0xff5a8a, intensity: 13, distance: 8, halo: 0 });
 });
 
@@ -1573,7 +1580,7 @@ defineProp("backstageTV", (p) => {
   for (const y of [0.14, 0.5]) p.box(0.98, 0.04, 0.6, { at: [0, y, 0], color: 0x3a3642, mat: "brushed", bevel: 0.01 }); p.mirror((s) => p.mirror((t) => { p.post(0.018, 1, { at: [s * 0.45, 0.05, t * 0.26], color: PAL.chrome, mat: "metal", seg: 7 }); p.sphere(0.045, { at: [s * 0.45, 0.045, t * 0.26], color: 0x14121a, seg: 7 }); }));
   p.box(0.98, 0.04, 0.6, { at: [0, 1.02, 0], color: 0x3a3642, mat: "brushed", bevel: 0.01 }); p.block(0.96, 0.74, 0.56, { at: [0, 1.04, -0.02], color: 0x6a3a20, mat: "gloss", bevel: 0.05 }); p.box(0.7, 0.56, 0.03, { at: [-0.09, 1.42, 0.27], color: 0x14121a, mat: "gloss", bevel: 0.03 }); for (let i = 0; i < 3; i += 1) p.cyl(0.035, 0.035, 0.04, { at: [0.37, 1.58 - i * 0.12, 0.28], rot: FLAT, color: PAL.gold, mat: "metal", seg: 12 }); p.mirror((s) => p.cyl(0.008, 0.008, 0.6, { at: [s * 0.16, 2.03, -0.1], rot: [0, 0, s * -0.5], color: PAL.chrome, mat: "metal", seg: 5 }));
   p.picture(0.62, 0.48, { key: "tv-show", at: [-0.09, 1.42, 0.292], res: 256, boost: 1.5, draw: (ctx, w, h) => { muralArt("band")(ctx, w, h); ctx.fillStyle = "rgba(20,30,60,0.35)"; ctx.fillRect(0, 0, w, h); for (let y = 0; y < h; y += 4) { ctx.fillStyle = "rgba(0,0,0,0.25)"; ctx.fillRect(0, y, w, 2); } label(ctx, "LIVE-ISH", w * 0.2, h * 0.12, h * 0.11, { font: FONT_UI, weight: "800", color: "#ff4a4a" }); } });
-  p.move({ at: [-0.09, 1.42, 0.3] }, (m) => m.box(0.62, 0.05, 0.004, { color: 0xbfd8ff, mat: "glow", boost: 0.7, bevel: 0 }), (o, t) => { o.position.y = 1.64 - ((t * 0.4) % 1) * 0.44; o.visible = Math.sin(t * 3.1) > -0.4; });
+  p.move({ at: [-0.09, 1.42, 0.3] }, (m) => m.box(0.62, 0.05, 0.004, { color: 0xbfd8ff, mat: "glow", boost: 0.7, bevel: 0 }), (o, t) => { o.position.y = 1.64 - ((t * 0.4) % 1) * 0.44; o.visible = Math.sin(t * 3.1) > -0.4; }, 0);
   p.halo({ at: [-0.1, 1.42, 0.6], color: 0x8ab4ff, size: 2.2, alpha: 0.32, flicker: 0.25 }); for (let i = 0; i < 5; i += 1) p.box(0.2, 0.035, 0.13, { at: [-0.2 + (i % 2) * 0.05, 0.54 + i * 0.037, 0.05], rot: [0, i * 0.2, 0], color: [0x14121a, 0x7a1c2a, 0x1f4a6a][i % 3], bevel: 0.005 });
 }, { solid: [1, 0.7] });
 

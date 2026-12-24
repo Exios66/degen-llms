@@ -25,6 +25,20 @@ export function graphicsQuality() {
   return asked === "auto" ? null : asked;
 }
 
+/** True when 3D will run on real graphics hardware, or the player insists on it. */
+export function wantsSolid() {
+  const chosen = graphicsQuality();
+  if (!chosen && navigator.webdriver) return false;
+  try {
+    const gl = document.createElement("canvas").getContext("webgl2");
+    if (!gl) return false;
+    const info = gl.getExtension("WEBGL_debug_renderer_info");
+    const name = String(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER));
+    gl.getExtension("WEBGL_lose_context")?.loseContext();
+    return Boolean(chosen) || !/swiftshader|llvmpipe|software|basic render/i.test(name);
+  } catch { return false; }
+}
+
 /** The least this table takes, from the stake tier or the salon it was entered through. */
 export function tableMinimum(ctx, activityId, tier) {
   const floor = resolveActivityMin(ctx.runtime, ACTIVITIES[activityId].minBet);
@@ -93,7 +107,7 @@ export function toolButton(name, label, key, onclick, attrs = {}) {
   ]);
 }
 
-/** The main button of the table, answering to the space bar. */
+/** The main button of the table, answering to the space bar. The keyboard starts on it. */
 export function primaryButton(label, onclick) {
   const text = el("span", { textContent: label });
   let pressed = -Infinity;
@@ -103,7 +117,7 @@ export function primaryButton(label, onclick) {
     pressed = e.timeStamp;
     onclick(e);
   };
-  const node = el("button", { type: "button", className: "btn primary big wd-go", onclick: press }, [text, el("kbd", { textContent: "Space" })]);
+  const node = el("button", { type: "button", className: "btn primary big wd-go", "data-first-focus": "", onclick: press }, [text, el("kbd", { textContent: "Space" })]);
   node.setLabel = (next) => { if (text.textContent !== next) text.textContent = next; };
   return node;
 }
@@ -129,20 +143,30 @@ export function createReadout(unit) {
 }
 
 /**
+ * True when the player is busy outside the table. A button of the top bar that
+ * was last used with the mouse keeps the focus too, but nobody is busy there.
+ */
+export const elsewhere = (root, target, walking) => !root.contains(target) && !target.contains(root) && (walking || !target.closest("button"));
+
+/**
  * Single-key shortcuts for one table. Keys stand down for dialogs, the phone and
- * text fields; the space bar still presses whichever ordinary button has focus.
+ * text fields. A button last used with the mouse keeps the focus, but the space
+ * bar then means the table's main button; someone walking the buttons with Tab
+ * presses the one they are on.
  * They listen first, since the walk around the table keeps the space bar for itself.
  */
 export function tableKeys(ctx, root, actions) {
+  let walking = false;
   const ours = (e) => {
     if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || !root.isConnected || modalOpen() || ctx.rewardsPhone?.isOpen?.()) return null;
     const { target } = e;
-    if (target instanceof Element && !root.contains(target) && !target.contains(root)) return null;
+    if (target instanceof Element && elsewhere(root, target, walking)) return null;
     if (target instanceof Element && target.closest("input, textarea, select")) return null;
-    if (e.key === " " && target instanceof Element && target.closest("button, a, [role=button]") && !target.closest("[data-spot], .wd-go")) return null;
+    if (e.key === " " && walking && target instanceof Element && target.closest("button, a, [role=button]") && !target.closest("[data-spot], .wd-go")) return null;
     return actions[e.key.toLowerCase()] ?? null;
   };
   const down = (e) => {
+    if (e.key === "Tab") walking = true;
     const action = ours(e);
     if (!action) return;
     e.preventDefault();
@@ -150,11 +174,14 @@ export function tableKeys(ctx, root, actions) {
   };
   // Without this Firefox would also click the focused spot when space comes up.
   const up = (e) => { if (e.key === " " && ours(e)) e.preventDefault(); };
+  const point = () => { walking = false; };
   document.addEventListener("keydown", down, true);
   document.addEventListener("keyup", up, true);
+  document.addEventListener("pointerdown", point, true);
   return () => {
     document.removeEventListener("keydown", down, true);
     document.removeEventListener("keyup", up, true);
+    document.removeEventListener("pointerdown", point, true);
   };
 }
 

@@ -5,6 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 
 from blackjack.rng import SECURE_RANDOM
+from mandalay_bay.chips import TransactionKind
 from mandalay_bay.hotel import fmt_chips, is_net_positive
 from mandalay_bay.intoxication import POOL_CONSUMABLE_IDS, record_consumption
 from mandalay_bay.rewards import tier_for_wagered
@@ -50,7 +51,7 @@ SHARK_SPECIES = {
     "green_sea_turtle": {"label": "Green sea turtle"},
     "sawfish": {"label": "Largetooth sawfish"},
     "golden_ray": {"label": "Golden cownose ray"},
-    "jellyfish": {"label": "Pacific sea nettle"},
+    "jellyfish": {"label": "Pacific sea nettle", "in_text": "Pacific sea nettle"},
 }
 
 POOL_EVENTS = {
@@ -212,7 +213,7 @@ def start_wave(session: PlayerSession) -> PoolResult:
     pc = ensure_pool_complex(session)
     if pc.wave_target is not None:
         return PoolResult(True, "Your wave is waiting.")
-    if not session.wallet.debit(POOL_PRICES["wave"], "pool", "Wave pool ride"):
+    if not session.wallet.debit(POOL_PRICES["wave"], "pool", "Wave pool ride", kind=TransactionKind.WAGER):
         return _short(session, "A ride", POOL_PRICES["wave"])
     unlocked = _visit_zone(session, "wave_pool")
     pc.wave_swell = _draw(SWELLS)["id"]
@@ -230,7 +231,7 @@ def finish_wave(session: PlayerSession, grade: str) -> PoolResult:
     if not payout:
         return PoolResult(True, "The wave goes over your head. Dry off and try the next one.")
     pc.wave_wins += 1
-    session.wallet.credit(payout, "pool", "Wave pool judges")
+    session.wallet.credit(payout, "pool", "Wave pool judges", kind=TransactionKind.WIN)
     praise = "Perfect timing" if grade == "perfect" else "Good timing"
     message = f"{praise} on a {swell['label'].lower()}. The judges pay {fmt_chips(payout)}."
     return _finish(message, _try_unlock_events(session), won=True, payout=payout)
@@ -256,13 +257,13 @@ def play_ring_toss(session: PlayerSession, bet: int, ring_index: int, aim: str =
         return PoolResult(False, f"Rings are {fmt_chips(POOL_PRICES['ring_min'])} to {fmt_chips(POOL_PRICES['ring_max'])} a throw.")
     target = RING_TARGETS[ring_index]
     pc = ensure_pool_complex(session)
-    if not session.wallet.debit(bet, "pool", "Ring toss"):
+    if not session.wallet.debit(bet, "pool", "Ring toss", kind=TransactionKind.WAGER):
         return _short(session, "That throw", bet)
     visited = _visit_zone(session, "wave_pool")
     if SECURE_RANDOM.random() >= ring_chance(ring_index, aim):
         return _finish(f"The ring kisses the {target['label'].lower()} and sinks. You lose {fmt_chips(bet)}.", visited)
     payout = bet * target["pays"]
-    session.wallet.credit(payout, "pool", "Ring toss winner")
+    session.wallet.credit(payout, "pool", "Ring toss winner", kind=TransactionKind.WIN)
     pc.ring_toss_wins += 1
     message = f"Ringer on the {target['label'].lower()}. You win {fmt_chips(payout - bet)}."
     return _finish(message, visited + _try_unlock_events(session), won=True, payout=payout)
@@ -275,7 +276,8 @@ def photograph_shark(session: PlayerSession, species_id: str) -> PoolResult:
     if not species:
         return PoolResult(False, "Only water in that one.")
     if species_id in pc.shark_photos:
-        return _finish(f"Another {species['label'].lower()}. It is already in the album.", visited)
+        name = species.get("in_text", species["label"].lower())
+        return _finish(f"Another {name}. It is already in the album.", visited)
     pc.shark_photos.append(species_id)
     message = f"{species['label']}. That is {len(pc.shark_photos)} of 5 for the album."
     return _finish(message, visited + _try_unlock_events(session))
@@ -410,7 +412,7 @@ def start_rave_dance(session: PlayerSession) -> PoolResult:
     pc = ensure_pool_complex(session)
     if pc.rave_moves:
         return PoolResult(True, "The DJ is waiting for you.")
-    if not session.wallet.debit(POOL_PRICES["rave"], "pool", "Beach rave dance"):
+    if not session.wallet.debit(POOL_PRICES["rave"], "pool", "Beach rave dance", kind=TransactionKind.WAGER):
         return _short(session, "A dance", POOL_PRICES["rave"])
     pc.rave_moves = [SECURE_RANDOM.randint(0, len(RAVE_MOVES) - 1) for _ in range(RAVE_ROUNDS[-1])]
     pc.rave_round = pc.rave_step = 0
@@ -428,7 +430,7 @@ def _end_rave(session: PlayerSession, payout: int, message: str) -> PoolResult:
     pc.rave_moves = []
     pc.rave_round = pc.rave_step = 0
     if payout:
-        session.wallet.credit(payout, "pool", "Beach rave crowd")
+        session.wallet.credit(payout, "pool", "Beach rave crowd", kind=TransactionKind.WIN)
     return _finish(message, _try_unlock_events(session), won=payout > 0, payout=payout, over=True)
 
 

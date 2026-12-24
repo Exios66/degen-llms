@@ -9,6 +9,7 @@ import { iconSvg } from "../../../js/ui/icons.js";
 import { el } from "../../../js/ui/shell.js";
 import { WORLD_PHASES } from "../../../js/world-cycle.js";
 import { FINISHES, PHOTO_LIMITS as LIMITS, PLAYER_POSES } from "../data/photo.js";
+import { hourLabel } from "../world3d/dressing.js";
 import { getMapDefinition } from "./MapData.js";
 
 /** Short enough for four in a row; the full name is read out. */
@@ -181,8 +182,11 @@ export class PhotoMode {
     this.strip.querySelector("small").textContent = words.where;
   }
 
+  /** The hour in the picture, by name. */
+  get _hour() { return hourLabel(this.room.id, WORLD_PHASES[this.shot.phase]); }
+
   _words() {
-    return { name: this.room.name, where: [this.room.wing, WORLD_PHASES[this.shot.phase]?.label].filter(Boolean).join(" · ") };
+    return { name: this.room.name, where: [this.room.wing, this._hour].filter(Boolean).join(" · ") };
   }
 
   setFinish(id) { this.scene.view.setPhotoFinish(id); this._sync(); }
@@ -332,7 +336,7 @@ export class PhotoMode {
     this.blink.classList.remove("is-on");
     void this.blink.offsetWidth;
     this.blink.classList.add("is-on");
-    const name = `mandalay-bay-${this.room.id.replaceAll("_", "-")}-${WORLD_PHASES[this.shot.phase]?.label.toLowerCase().replace(" ", "-") ?? "now"}.png`;
+    const name = `mandalay-bay-${this.room.id.replaceAll("_", "-")}-${this._hour?.toLowerCase().replace(" ", "-") ?? "now"}.png`;
     try {
       const picture = this.scene.view.photograph();
       if (this.caption) {
@@ -375,7 +379,7 @@ function drawCaption(canvas, { name, where }, h, stacked) {
   ctx.textBaseline = "middle";
   if (stacked) {
     ctx.fillStyle = "#fff0cd";
-    ctx.font = `400 ${h * 0.36}px Marcellus, serif`;
+    ctx.font = `400 ${Math.min(h * 0.36, w * 0.05)}px Marcellus, serif`;
     ctx.fillText(name, pad, top + h * 0.38, w - pad * 2);
     ctx.fillStyle = "#d6c4ab";
     ctx.font = `600 ${h * 0.19}px "Figtree Variable", sans-serif`;

@@ -6,9 +6,9 @@ import { getMapDefinition, getNpcsForMap, mapIds } from "./MapData.js";
 import { PLAN, WING_COLORS, connections, roomName, routeBetween } from "./RoomGraph.js";
 
 /**
- * @param {{ here: string, visits: Record<string, number>, goal?: { map?: string, text: string } | null, onTravel: (mapId: string) => void }} spec
+ * @param {{ here: string, visits: Record<string, number>, goal?: { map?: string, text: string } | null, onTravel: (mapId: string) => void, npcName?: (npc: object) => string }} spec
  */
-export function renderWorldMap({ here, visits, goal = null, onTravel }) {
+export function renderWorldMap({ here, visits, goal = null, onTravel, npcName = (npc) => npc.name }) {
   const known = new Set(Object.keys(visits).filter((id) => visits[id]));
   known.add(here);
   const next = new Set(connections().filter(([a, b]) => known.has(a) || known.has(b)).flat());
@@ -31,7 +31,7 @@ export function renderWorldMap({ here, visits, goal = null, onTravel }) {
     for (const button of board.querySelectorAll("button")) button.setAttribute("aria-pressed", String(button.dataset.room === id));
     const def = getMapDefinition(id);
     const been = known.has(id);
-    const people = been ? getNpcsForMap(id).filter((n) => !castForNpc(n)?.object).map((n) => n.name) : [];
+    const people = been ? getNpcsForMap(id).filter((n) => !castForNpc(n)?.object).map(npcName) : [];
     detail.replaceChildren(
       el("div", {}, [
         el("h3", { textContent: been || next.has(id) ? roomName(id) : "Not found yet" }),

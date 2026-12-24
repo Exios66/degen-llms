@@ -43,7 +43,7 @@ const mandalay_beach = {
   props: [
     ...horizon(),
     { p: "poolBanner", at: [15, -14], y: 7.3 }, { p: "birdFlock", v: { n: 7, r: 7, h: 6.4 }, at: [15, 4] }, { p: "birdFlock", v: { n: 4, r: 4, h: 5, seed: 2, speed: 0.28 }, at: [21, 14] },
-    { p: "surf", v: { w: 14, d: 6.4 }, at: [15, 14] }, { p: "poolFin", at: [16.4, 12.9], y: -0.12 },
+    { p: "surf", v: { w: 14, d: 6.4 }, at: [15, 14] }, { p: "poolFin", at: [15, 12.1], y: -0.12 },
     { p: "poolSlide", at: [3.1, 7.3], solid: [2, 2], use: { prompt: "Read the slide rules", say: ["No running. No diving. No asking the attendant if it is \"load-bearing\".", "Minimum height: this sign. Maximum dignity: also this sign.", "The scream at the first bend is recorded. The one at the second is not."] } },
     { p: "grottoFalls", v: { w: 8.6 }, at: [21, 3.6], solid: [8, 2.4], use: { prompt: "Look behind the falls", area: [17, 2.4, 25, 6], say: ["Behind the falls: a pump, a mop, and a man on his break. The magic is mostly the pump."] } }, { p: "poolRainbow", at: [21.6, 4.9], y: 0.3 },
     { p: "beachArch", v: { text: "Mandalay Beach" }, at: [15.5, 2.5] },
@@ -74,8 +74,8 @@ const mandalay_beach = {
     { p: "poolTowel", v: { art: "melon", k: 0 }, at: [17.7, 18.6], r: 170 }, { p: "poolTowel", v: { art: "ace", k: 1 }, at: [7.3, 18.9], r: 80 }, { p: "poolTowel", v: { art: "wave", k: 2 }, at: [25.4, 25.6], r: 200 }, { p: "poolTowel", v: { art: "sun", k: 1 }, at: [22.9, 12.6], r: -70 }, { p: "poolTowel", v: { art: "sun", k: 0 }, at: [12.6, 23.6], r: 10 }, { p: "poolTowel", v: { art: "wave", k: 2 }, at: [12.6, 25.6], r: 172 },
     { p: "poolKite", at: [23.2, 14.6] }, { p: "poolKite", v: { c: 0x2fb6b4, c2: 0xff7a3c }, at: [7.4, 15.4] },
     // On the water.
-    { p: "poolFloat", v: { kind: "flamingo" }, at: [18.4, 7.4] }, { p: "poolFloat", v: { kind: "ring", c: 0x2fb6b4 }, at: [15.6, 6.9] },
-    { p: "poolFloat", v: { kind: "lounge", c: 0xff7a3c, drift: 0.05 }, at: [20.2, 9.4], r: 20 }, { p: "poolFloat", v: { kind: "duck", c: 0xffd23a }, at: [9.6, 12.4] },
+    { p: "poolFloat", v: { kind: "flamingo" }, at: [20.4, 7.2] }, { p: "poolFloat", v: { kind: "ring", c: 0x2fb6b4 }, at: [18.8, 5.5] },
+    { p: "poolFloat", v: { kind: "lounge", c: 0xff7a3c, drift: 0.05 }, at: [21, 9.4], r: 20 }, { p: "poolFloat", v: { kind: "duck", c: 0xffd23a }, at: [9.6, 12.4] },
     // Planting.
     bedPalm(3.3, 10.6, 3.6, 80), bed(3, 10.7, 1.6, 1.8, 1), bed(2.9, 19.2, 1.5, 3.6, 2), bedPalm(2.8, 18.4, 3.8, 200),
     bed(27, 5.4, 1.6, 2.4, 3), bedPalm(27.1, 5.4, 4, 120), bed(27.2, 17.8, 1.3, 1.6, 1), bedPalm(27.2, 17.8, 3.6, 10),
@@ -85,10 +85,10 @@ const mandalay_beach = {
   ],
   crowd: [
     { at: [11.4, 17.7], r: 180, pose: "recline", theme: "pool", y: 0.12, look: { outfit: "swim" } }, { at: [23.7, 9.4], r: -90, pose: "recline", theme: "pool", y: 0.12, look: { outfit: "swim" } }, { at: [6.9, 11.8], r: 90, pose: "sit", theme: "pool", y: 0.02 }, { at: [8.9, 17.5], r: 180, pose: "phone", theme: "pool" },
-    swimmer(11.6, 11.8, 160, "cheer"), swimmer(17.4, 11.4, -30, "wave"), swimmer(20.6, 6.6, 200, "look_up", -0.85), swimmer(13.4, 12.4, 200, "swim", -0.62), swimmer(19.4, 12.6, 150, "point", -0.6), swimmer(12.6, 7.2, 60, "swim", -0.7),
-    { at: [20.2, 9.3], r: 20, pose: "sit", theme: "pool", y: -0.25 },
+    swimmer(11.6, 11.8, 160, "cheer"), swimmer(10.7, 10.5, 60, "wave"), swimmer(22.6, 5.7, 200, "look_up", -0.8), swimmer(13.2, 10.9, 200, "swim", -0.72), swimmer(20.6, 11.6, 190, "point", -0.74), swimmer(12.6, 7.2, 60, "swim", -0.7),
+    { at: [21, 9.3], r: 20, pose: "sit", theme: "pool", y: -0.25 },
     // The fin has been noticed.
-    { at: [15.6, 14.7], r: 190, pose: "point", theme: "pool" }, { at: [16.6, 14.9], r: 170, pose: "photo", theme: "pool" }, { at: [14.5, 15.1], r: 160, pose: "cheer", theme: "pool" },
+    { at: [15.6, 14.3], r: 190, pose: "point", theme: "pool" }, { at: [16.6, 14.55], r: 170, pose: "photo", theme: "pool" }, { at: [13.7, 14.2], r: 160, pose: "cheer", theme: "pool" },
     { at: [7, 23.6], r: 0, pose: "cheer", theme: "pool" }, { at: [9.8, 26.2], r: 180, pose: "wave", theme: "pool" }, { at: [6.4, 26.4], r: 170, pose: "cheer", theme: "pool" }, { at: [9.6, 2.7], r: 0, theme: "pool", pose: "serve" },
     { at: [23.2, 14.8], r: 180, pose: "look_up", theme: "pool" }, { at: [7.4, 15.6], r: 180, pose: "look_up", theme: "pool" }, { at: [18.1, 24.8], r: 45, pose: "kneel", theme: "pool", look: { outfit: "swim" } }, { at: [20.6, 24.3], r: -20, pose: "point", theme: "pool" }, { at: [24.8, 24.6], r: -100, pose: "photo", theme: "strip" }, { at: [12.7, 23.8], r: 10, pose: "sit", theme: "pool", y: -0.3 },
     { path: [[4.9, 5], [4.9, 20.8], [24.8, 20.8], [24.8, 15]], theme: "pool" }, { path: [[8.3, 15.8], [21.4, 15.8]], theme: "pool" }, { path: [[15.5, 26], [15.5, 21], [6, 21]], theme: "pool", look: { carry: "towel" } }, { path: [[24.6, 20.4], [5, 20.4], [5, 5.2]], theme: "pool", look: { carry: "balloon" } },
@@ -104,7 +104,7 @@ const tub = (x, z) => ({ p: "hotTub", at: [x, z], use: { prompt: "Get in", encou
 const cabana_row = {
   // The row keeps its own hour: it is always just after sunset here, whatever the clock says.
   theme: {
-    base: "pool", hours: false, windows: 1, trim: 0x8a6440, ground: 0x24362a, floors: { PATH: "deckWood", AQUA: "deckStone", SAND: "spaStone" }, cam: POOL_CAM,
+    base: "pool", hours: false, hourLabel: "Sunset", windows: 1, trim: 0x8a6440, ground: 0x24362a, floors: { PATH: "deckWood", AQUA: "deckStone", SAND: "spaStone" }, cam: POOL_CAM,
     water: { shallow: 0x5af0e0, deep: 0x1a8ab0, glow: 1, basin: 0x3fb8c0, coping: null, glint: 0xb08890 },
     sky: { top: 0x182463, mid: 0xa8588c, low: 0xff9a78, stars: 0.75, cloud: 0xff9aa0, clouds: 0.5, sun: 0xff8a5a }, fog: { color: 0xd88090, near: 46, far: 190 },
     key: { color: 0xff9e88, intensity: 1.15, dir: [-0.75, 0.55, 0.45] }, ambient: { sky: 0x8088ee, ground: 0x7a4658, intensity: 0.95 }, lamps: 1.25,
@@ -217,7 +217,7 @@ const CROWD = [[8.6, 11.6, "cheer"], [10, 11.3, "dance"], [11.6, 11.7, "cheer"],
 
 const rave_stage = {
   theme: {
-    base: "night", hours: false, wall: "nightclub", wallHeight: 1.1, trim: 0x3a2050, floors: { PATH: "stageBoards" }, cam: POOL_CAM,
+    base: "night", hours: false, hourLabel: "Late night", wall: "nightclub", wallHeight: 1.1, trim: 0x3a2050, floors: { PATH: "stageBoards" }, cam: POOL_CAM,
     sky: { top: 0x080622, mid: 0x3a1a6a, low: 0xc0408a, stars: 1, cloud: 0x7a3a9a, clouds: 0.4 }, fog: { color: 0x7a2a78, near: 40, far: 180 },
     ambient: { sky: 0x6a62e8, ground: 0x4a1a5c, intensity: 0.72 }, key: { color: 0x8a9cff, intensity: 0.7 }, ground: 0x120a1e,
     air: [{ kind: "embers", n: 60 }, { kind: "glitter", n: 40 }, { kind: "mist", n: 34, alpha: 0.07, color: 0xc8a0ff }],
@@ -338,7 +338,7 @@ const shark_reef = {
     { p: "reefRuins", at: [6.6, 26.6], solid: [2.4, 1.2] }, { p: "reefRuins", v: { n: 2 }, at: [25.6, 26.6], solid: [2.4, 1.2] }, column(10.6, 20.6, true), column(20.2, 20.6, true), column(9.6, 26.6, true), column(22, 26.6, true),
     bed(27.6, 24.6, 1.4, 2.6, 1), bed(3, 21.2, 1.3, 2.6, 2), 
   ],
-  signs: [{ text: "Shark Reef", at: [15.5, 0.72, 17.12], h: 0.5, style: "caps", color: 0xe2ac4a }],
+  signs: [{ text: "Shark Reef", at: [15.5, 0.72, 17.12], h: 0.5, style: "caps", color: 0xffd98a, back: 0x0c3a4a }],
   crowd: [
     { at: [12.8, 18], r: 170, pose: "photo" }, { at: [18.4, 18], r: 190, pose: "point", theme: "strip" }, { at: [10, 18], r: 175, pose: "cheer" }, { at: [20.9, 18], r: 185, pose: "clap", theme: "strip" }, { at: [24.9, 10], r: -90, pose: "look_up" }, { at: [8.3, 14], r: 90, pose: "photo", theme: "strip" }, { at: [22.4, 25.2], r: 170, pose: "cheer", theme: "strip" }, { at: [10, 22.4], r: -90, pose: "talk" }, { at: [7, 24.9], r: 180, theme: "strip" },
     { at: [6, 5.1], r: 180, pose: "look_up" }, { at: [7.1, 5.2], r: 190, pose: "point", theme: "strip" }, { at: [24.6, 5.1], r: 180, pose: "photo" }, { at: [25.6, 5.2], r: 170, pose: "look_up", theme: "strip" }, { at: [8.6, 9.4], r: 90, pose: "point" },

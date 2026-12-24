@@ -1,4 +1,4 @@
-import { secureRandom, secureRandomInt, fmtChips } from "./core.js";
+import { secureRandom, secureRandomInt, fmtChips, TransactionKind } from "./core.js";
 import { isNetPositive } from "./hotel.js";
 import { recordConsumption, POOL_CONSUMABLE_IDS } from "./intoxication-effects.js";
 import { getSessionTierIndex } from "./resort-bridge.js";
@@ -84,7 +84,7 @@ export const SHARK_SPECIES = {
   green_sea_turtle: { id: "green_sea_turtle", label: "Green sea turtle" },
   sawfish: { id: "sawfish", label: "Largetooth sawfish" },
   golden_ray: { id: "golden_ray", label: "Golden cownose ray" },
-  jellyfish: { id: "jellyfish", label: "Pacific sea nettle" },
+  jellyfish: { id: "jellyfish", label: "Pacific sea nettle", inText: "Pacific sea nettle" },
 };
 
 export const POOL_EVENTS = {
@@ -244,7 +244,7 @@ export function enterZone(session, zoneId) {
 export function startWave(session) {
   const pc = ensurePoolComplex(session);
   if (pc.waveRide) return { ok: true, message: "Your wave is waiting.", ride: pc.waveRide };
-  if (!session.wallet.debit(POOL_PRICES.wave, "pool", "Wave pool ride")) {
+  if (!session.wallet.debit(POOL_PRICES.wave, "pool", "Wave pool ride", TransactionKind.WAGER)) {
     return { ok: false, message: `A ride is ${fmtChips(POOL_PRICES.wave)}. You have ${fmtChips(session.wallet.balance)}.` };
   }
   const unlocked = visitZone(session, "wave_pool");
@@ -261,7 +261,7 @@ export function finishWave(session, grade) {
   const payout = grade === "perfect" ? swell.perfect : grade === "good" ? swell.good : 0;
   if (!payout) return { ok: true, won: false, payout: 0, message: "The wave goes over your head. Dry off and try the next one." };
   pc.waveWins += 1;
-  session.wallet.credit(payout, "pool", "Wave pool judges");
+  session.wallet.credit(payout, "pool", "Wave pool judges", TransactionKind.WIN);
   const praise = grade === "perfect" ? "Perfect timing" : "Good timing";
   return finishResult(session, `${praise} on a ${swell.label.toLowerCase()}. The judges pay ${fmtChips(payout)}.`, tryUnlockEvents(session), { won: true, payout });
 }
@@ -286,7 +286,7 @@ export function playRingToss(session, bet, ringIndex, aim = "true") {
     return { ok: false, message: `Rings are ${fmtChips(POOL_PRICES.ringMin)} to ${fmtChips(POOL_PRICES.ringMax)} a throw.` };
   }
   const pc = ensurePoolComplex(session);
-  if (!session.wallet.debit(bet, "pool", "Ring toss")) {
+  if (!session.wallet.debit(bet, "pool", "Ring toss", TransactionKind.WAGER)) {
     return { ok: false, message: `That throw is ${fmtChips(bet)}. You have ${fmtChips(session.wallet.balance)}.` };
   }
   const visited = visitZone(session, "wave_pool");
@@ -294,7 +294,7 @@ export function playRingToss(session, bet, ringIndex, aim = "true") {
     return finishResult(session, `The ring kisses the ${target.label.toLowerCase()} and sinks. You lose ${fmtChips(bet)}.`, visited, { won: false, payout: 0 });
   }
   const payout = bet * target.pays;
-  session.wallet.credit(payout, "pool", "Ring toss winner");
+  session.wallet.credit(payout, "pool", "Ring toss winner", TransactionKind.WIN);
   pc.ringTossWins += 1;
   return finishResult(session, `Ringer on the ${target.label.toLowerCase()}. You win ${fmtChips(payout - bet)}.`, [...visited, ...tryUnlockEvents(session)], { won: true, payout });
 }
@@ -314,7 +314,8 @@ export function photographShark(session, speciesId, score = 50) {
   const best = Math.max(last, Math.round(score));
   pc.bestPhotos[speciesId] = best;
   if (pc.sharkPhotos.includes(speciesId)) {
-    const line = best > last ? `A better ${species.label.toLowerCase()}: ${best} out of 100.` : `Another ${species.label.toLowerCase()}. Your best is still ${best}.`;
+    const name = species.inText ?? species.label.toLowerCase();
+    const line = best > last ? `A better ${name}: ${best} out of 100.` : `Another ${name}. Your best is still ${best}.`;
     return finishResult(session, line, visited, { fresh: false, best });
   }
   pc.sharkPhotos.push(speciesId);
@@ -420,7 +421,7 @@ export function beachClubAction(session, actionId) {
 export function startRaveDance(session) {
   const pc = ensurePoolComplex(session);
   if (pc.raveMoves.length) return { ok: true, message: "The DJ is waiting for you." };
-  if (!session.wallet.debit(POOL_PRICES.rave, "pool", "Beach rave dance")) {
+  if (!session.wallet.debit(POOL_PRICES.rave, "pool", "Beach rave dance", TransactionKind.WAGER)) {
     return { ok: false, message: `A dance is ${fmtChips(POOL_PRICES.rave)}. You have ${fmtChips(session.wallet.balance)}.` };
   }
   pc.raveMoves = Array.from({ length: RAVE_ROUNDS.at(-1) }, () => secureRandomInt(0, RAVE_MOVES.length - 1));
@@ -440,7 +441,7 @@ function endRave(session, payout, message) {
   pc.raveMoves = [];
   pc.raveRound = 0;
   pc.raveStep = 0;
-  if (payout) session.wallet.credit(payout, "pool", "Beach rave crowd");
+  if (payout) session.wallet.credit(payout, "pool", "Beach rave crowd", TransactionKind.WIN);
   return finishResult(session, message, tryUnlockEvents(session), { won: payout > 0, payout, over: true });
 }
 

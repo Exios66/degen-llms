@@ -21,4 +21,4 @@ const AIR = { neon: 7, fire: 9, steam: 4, water: 7, stage: 7 };
 const setAir = (mood) => el("div", { className: `set-air set-air--${mood}`, "aria-hidden": "true" }, Array.from({ length: AIR[mood] }, () => el("i")));
 
 /** A still with its air, for the inside of a stage. */
-export const setLayers = (id, mood) => [setPhoto(id), setAir(mood)];
+export const setLayers = (id, mood, picture = setPhoto(id)) => [picture, setAir(mood)];

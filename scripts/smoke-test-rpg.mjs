@@ -20,7 +20,7 @@ const {
   installWorld, resolveNpcPosition,
 } = await import(join(rpgRoot, "js/systems/MapData.js"));
 const { HOSTED_ENCOUNTERS } = await import(join(rpgRoot, "js/systems/HostedEncounters.js"));
-const { interactables } = await import(join(rpgRoot, "js/world3d/dressing.js"));
+const { hourLabel, interactables } = await import(join(rpgRoot, "js/world3d/dressing.js"));
 const { TILE } = await import(join(rpgRoot, "js/systems/MapTiles.js"));
 const { RPG_ITEMS } = await import(join(rpgRoot, "js/systems/Inventory.js"));
 const { DEX_REGISTRY, recordDex } = await import(join(rpgRoot, "js/systems/Dex.js"));
@@ -38,6 +38,7 @@ const { HAIRSTYLES, OUTFITS } = await import(join(jsRoot, "gfx/people.js"));
 const { lookFromPalette, randomGuest } = await import(join(jsRoot, "gfx/looks.js"));
 const { crowdActors, walkCrowd } = await import(join(rpgRoot, "js/world3d/crowd.js"));
 const { Chatter } = await import(join(rpgRoot, "js/systems/Chatter.js"));
+const { atThisHour } = await import(join(rpgRoot, "js/systems/HourWords.js"));
 const { ARCHETYPES } = await import(join(rpgRoot, "js/systems/CharacterAppearance.js"));
 const {
   ARCHETYPE_PERKS, HIGH_ROLLER_SALON_CHIP_MIN, applyBuyInBonus, applyFirstSpinBonus, chosenArchetype,
@@ -651,6 +652,22 @@ for (const [id, def] of Object.entries(quests)) {
     "START menu wardrobe must lock the guest type once one is chosen");
 }
 
+// ── Your room has one number ──────────────────────────────────────────────
+{
+  const { renumbered, withRoomNumber } = await import(join(rpgRoot, "js/systems/RoomNumber.js"));
+  for (const roomNumber of [23010, 23016, 31038, 62023]) {
+    const session = { hotel: { roomNumber } };
+    const doors = ["100", "102", "104", "112", "116", "118", "120", "124", "130", "132", "134"].map((n) => withRoomNumber(`24-${n}`, session));
+    check(doors[5] === String(roomNumber), `room 24-118 reads as ${doors[5]}, but the hotel gave out ${roomNumber}`);
+    check(new Set(doors).size === doors.length, `two doors share a number: ${doors}`);
+    check(doors.every((n) => Math.floor(n / 1000) === Math.floor(roomNumber / 1000) && n % 1000 >= 1 && n % 1000 <= 40), `a door is off your floor: ${doors}`);
+  }
+  check(withRoomNumber("24th Floor. Twenty-fourth floor is mine.", { hotel: { roomNumber: 31020 } }) === "31st Floor. Thirty-first floor is mine.", "your floor is misnamed");
+  const plain = [{ p: "sofa", at: [1, 2] }, { p: "door", v: { n: "24-118" } }];
+  const signed = renumbered(plain, { hotel: { roomNumber: 23016 } });
+  check(signed[0] === plain[0] && signed[1].v.n === "23016" && plain[1].v.n === "24-118", "door plates are not renumbered cleanly");
+}
+
 // ── HUD clock vs. world phase ─────────────────────────────────────────────
 {
   WORLD_PHASES.forEach((phase, idx) => {
@@ -1072,6 +1089,19 @@ for (const mapId of MAP_IDS) {
   const chatter = Object.assign(Object.create(Chatter.prototype), { mapId: "test", bags: new Map(), order: new Map(), rand: Math.random, voices: { lines: [..."abcdefgh"] } });
   const heard = Array.from({ length: 80 }, () => chatter._draw(false));
   check(heard.every((line, i) => !heard.slice(Math.max(0, i - 3), i).includes(line)), "small talk repeats itself within a few lines");
+
+  // A line that names an hour waits for it, and the others are heard at any.
+  const day = Object.assign(Object.create(Chatter.prototype), { mapId: "test", root: null, bubbles: [], wait: 99, bags: new Map(), order: new Map(), rand: Math.random,
+    voices: { lines: ["any", { say: "noon", when: [1] }, { say: "night", when: [2, 3] }, ["a", "b"], { say: ["c", "d"], when: [3] }] } });
+  const at = (id) => { day.update({ dayPhase: { id }, _blocked: () => false, view: {} }, 0.01); return [false, true].map((pair) => [...new Set(Array.from({ length: 12 }, () => [day._draw(pair)].flat().join("/")))].sort().join()); };
+  check(at(0).join() === "any,a/b", "an overheard line names an hour it is not");
+  check(at(1).join() === "any,noon,a/b", "the lines for midday are not heard at midday");
+  check(at(3).join() === "any,night,a/b,c/d", "the lines for the night are not heard at night");
+
+  check(["Good morning, and in.", "Good afternoon, and in.", "Good evening, and in.", "Good evening, and in."].every((line, id) => atThisHour("Good evening, and in.", id) === line), "a greeting does not follow the clock");
+  check(atThisHour("Evening, honey.", 0) === "Morning, honey." && atThisHour("An evening out", 0) === "An evening out", "only a greeting changes with the hour");
+  const noon = WORLD_PHASES[1];
+  check(hourLabel("sky_bridge", noon) === "Late night" && hourLabel("cabana_row", noon) === "Sunset" && hourLabel("strip_sidewalk", noon) === "Midday", "a room with its own hour is labelled with the clock's");
 }
 
 // ── Casino door chain (feet tile reachability) ────────────────────────────

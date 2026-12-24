@@ -64,7 +64,7 @@ function actor(p, { who, pose = "idle", act = null, ...transform }) {
 
 /** A screen that changes: `draws` shown in turn, `every` seconds each. */
 function slides(p, w, h, { key, draws, every = 5, res = 512, boost = 1.15, ...transform }) {
-  draws.forEach((draw, k) => p.move(transform, (m) => m.picture(w, h, { key: `${key}-${k}`, res, boost, draw }), (o, t) => { o.visible = Math.floor(t / every) % draws.length === k; }));
+  draws.forEach((draw, k) => p.move(transform, (m) => m.picture(w, h, { key: `${key}-${k}`, res, boost, draw }), (o, t) => { o.visible = Math.floor(t / every) % draws.length === k; }, 0));
 }
 
 const softDisc = (c, a) => (ctx, w) => {
@@ -276,8 +276,9 @@ const SHOPFRONTS = {
     p.block(0.44, 0.92, 0.44, { at: [0, 0.1, 0], color: 0xf4ecdc, mat: "gloss", bevel: 0.015 });
     p.move({ at: [0, 1.03, 0] }, (m) => m.group({ scale: 2.1 }, () => GOODS.bags(m, 0xb0522c)), (o, t) => { o.rotation.y = Math.sin(t * 0.4) * 0.9; });
     p.beam({ at: [0, 2.72, 0], r0: 0.12, r1: 0.5, h: 2, color: 0xfff0d8, alpha: 0.22 });
-    p.picture(1.0, 0.3, { key: `front-${name}`, at: [-w / 2 + 0.62, 1.95, 0.435], res: 256, boost: 1.1, transparent: true, draw: (ctx, cw, h) => { letter(ctx, cw, h, name, 0.32, 0.4, "#6a3a1c", FONT_DISPLAY); letter(ctx, cw, h, "by appointment, by apology", 0.74, 0.2, "#8a5a34", FONT_UI, { weight: 600 }); } });
-    p.picture(1.0, 0.3, { key: "bag-price", at: [w / 2 - 0.62, 1.95, 0.435], res: 256, boost: 1.1, transparent: true, draw: (ctx, cw, h) => { letter(ctx, cw, h, "the bag", 0.32, 0.36, "#6a3a1c", FONT_DISPLAY); letter(ctx, cw, h, "one. do not ask.", 0.74, 0.2, "#8a5a34", FONT_UI, { weight: 600 }); } });
+    // Cut into the stone and filled with bronze: pale stone needs dark letters, and a size that reads across the arcade.
+    p.picture(w - 0.5, 0.52, { key: `front-${name}`, at: [0, 3.12, 0.435], res: 640, boost: 0.9, transparent: true, draw: (ctx, cw, h) => letter(ctx, cw, h, name, 0.54, 0.86, "#3a1a08", FONT_DISPLAY) });
+    [["by appointment,", "by apology"], ["the bag: one.", "do not ask."]].forEach((lines, i) => p.picture(1.16, 0.44, { key: `bag-note-${i}`, at: [(i ? 1 : -1) * (w / 2 - 0.62), 1.95, 0.435], res: 320, boost: 0.9, transparent: true, draw: (ctx, cw, h) => lines.forEach((line, k) => letter(ctx, cw, h, line, 0.28 + k * 0.46, 0.38, "#3a1a08", FONT_UI, { weight: 700, max: 0.98 })) }));
     p.mirror((s) => { p.lathe([[0.001, 0], [0.2, 0], [0.24, 0.4], [0.001, 0.4]], { at: [s * 1.5, 0.1, 0.5], color: 0x6a5a44, mat: "satin", seg: 18 }); for (let i = 0; i < 5; i += 1) p.blobby(0.2 - i * 0.02, { at: [s * 1.5 + (i % 2 ? 0.06 : -0.06), 0.62 + i * 0.17, 0.5], color: 0x5a6a44, grad: 0x8a9a6a, mat: "leaf" }); });
   },
   /** The whole front leans. So does everyone's judgement in there. */
@@ -402,7 +403,7 @@ defineProp("escalator", (p, { dir = 1, label = "LEVEL 2" }) => {
   }, (o, t) => { const k = dir > 0 ? (t * 0.9) % 1 : 1 - ((t * 0.9) % 1); o.position.set(0, k * dy, -k * pitch); });
   // Landing and its archway.
   p.block(1.7, 0.2, 0.95, { at: [0, RISE - 0.16, Z1 - 0.44], color: PAL.stone, mat: "gloss", bevel: 0.03 });
-  p.picture(1.3, 1.3, { key: `escalator-${label}`, at: [0, RISE + 0.72, Z1 - 0.86], res: 192, boost: 1.2, draw: face(0xffe2a0, 0xb8683a, [label, 0.3, 0.17, "#5a1e14"], [dir > 0 ? "▲" : "▼", 0.62, 0.3, "#5a1e14", FONT_UI]) });
+  p.picture(1.3, 1.3, { key: `escalator-${label}`, at: [0, RISE + 0.72, Z1 - 0.86], res: 384, boost: 1.2, draw: face(0x2a1c30, 0x4a1a2c, [label, 0.32, 0.24, "#fff0cd", FONT_UI, { weight: 800 }], [dir > 0 ? "▲" : "▼", 0.68, 0.34, "#ffc860", FONT_UI]) });
   p.mirror((s) => p.block(0.16, 1.5, 0.2, { at: [s * 0.74, RISE, Z1 - 0.84], color: PAL.gold, mat: "metal", bevel: 0.03 }));
   p.box(1.8, 0.2, 0.26, { at: [0, RISE + 1.5, Z1 - 0.82], color: PAL.gold, mat: "metal", bevel: 0.04 });
   p.light({ at: [0, 3.9, -1.2], color: 0xffd9a0, intensity: 7, distance: 5, halo: 1.8, haloAlpha: 0.2 });
@@ -550,36 +551,35 @@ defineProp("impulseFlight", (p, { n = 156 }) => {
       m.mirror((s) => m.group({ rot: [0, 0, s * (up ? 0.95 : 0.12)] }, () => { const shape = wing.map(([x, y]) => [x * s, y]); m.extrude(shape, 0.006, { rot: FLAT, color: b.c, mat: "glow", boost: 0.82 }); m.extrude(shape.map(([x, y]) => [x * 0.5 + s * 0.09, y * 0.5]), 0.006, { at: [0, 0.008, 0], rot: FLAT, color: b.c, grad: 0xfff4d8, mat: "glow", boost: 0.95 }); }));
       m.box(0.03, 0.03, 0.36, { color: 0x3a2030, mat: "gloss", bevel: 0 });
     }); });
-  }, (o, t) => { o.visible = (Math.floor(t * 7 + g * 0.7) % 2 === 0) === (up === 1); o.position.y = Math.sin(t * 0.9 + g * 2) * 0.07; });
+  }, (o, t) => { o.visible = (Math.floor(t * 7 + g * 0.7) % 2 === 0) === (up === 1); o.position.y = Math.sin(t * 0.9 + g * 2) * 0.07; }, 0);
   p.tube(FLIGHT.map(([x, y, z]) => [x, y + 0.55, z]), 0.008, { color: PAL.goldLight, mat: "metal", steps: 60, seg: 4 });
 });
 
 /** Iron-and-glass lunette over a doorway, `r` wide each way, wall at -Z. */
 defineProp("arcadeLunette", (p, { r = 2.5 }) => {
   p.grounding = 0;
-  p.picture(r * 2, r, { key: "arcade-lunette", at: [0, r / 2, 0.02], res: 768, transparent: true, boost: 0.9, draw: (ctx, w, h) => {
-    ctx.save(); ctx.beginPath(); ctx.arc(w / 2, h, h * 0.99, Math.PI, 0); ctx.clip(); wash(ctx, w, h, 0x12205a, 0xd8587a);
-    for (let i = 0; i < 80; i += 1) { ctx.fillStyle = `rgba(255,250,230,${0.2 + (i % 5) * 0.14})`; ctx.fillRect((i * 0.618 * w) % w, (i * 0.377 * h) % (h * 0.6), 2, 2); }
-    ctx.fillStyle = "#1a0e2c"; [[0.08, 0.3, 0.07], [0.2, 0.5, 0.05], [0.3, 0.36, 0.09], [0.62, 0.42, 0.08], [0.74, 0.58, 0.05], [0.84, 0.3, 0.09]].forEach(([x, k, s]) => { ctx.fillRect(w * x, h * (1 - k), w * s, h * k); });
-    ctx.fillStyle = "#ffd28a"; for (let i = 0; i < 90; i += 1) { const x = (i * 0.0731) % 0.95; if (i % 3) ctx.fillRect(w * x, h * (0.72 + ((i * 0.137) % 0.26)), 3, 3); } ctx.restore();
+  p.sky(0, 0, { round: r * 0.99, at: [0, 0, 0.01], horizon: 0, far: r * 2.2 });
+  p.view(r * 2, r, { key: "arcade-lunette", at: [0, r / 2, 0.02], res: 768, boost: 0.9, draw: (lit) => (ctx, w, h) => {
+    ctx.save(); ctx.beginPath(); ctx.arc(w / 2, h, h * 0.99, Math.PI, 0); ctx.clip();
+    if (!lit) [[0.08, 0.3, 0.07], [0.2, 0.5, 0.05], [0.3, 0.36, 0.09], [0.62, 0.42, 0.08], [0.74, 0.58, 0.05], [0.84, 0.3, 0.09]].forEach(([x, k, s], i) => { ctx.fillStyle = ["#b8a08c", "#8fa2ae", "#c4ae92"][i % 3]; ctx.fillRect(w * x, h * (1 - k), w * s, h * k); });
+    ctx.fillStyle = lit ? "#ffd28a" : "rgba(52,66,92,0.6)"; for (let i = 0; i < 90; i += 1) { const x = (i * 0.0731) % 0.95; if (i % 3) ctx.fillRect(w * x, h * (0.72 + ((i * 0.137) % 0.26)), 3, 3); } ctx.restore();
   } });
   for (const k of [1, 0.68, 0.34]) p.torus(r * k, k === 1 ? 0.09 : 0.035, { at: [0, 0, 0.05], arc: Math.PI, color: k === 1 ? PAL.gold : 0x1f3a3c, mat: "metal", seg: 40 });
   for (let i = 1; i < 9; i += 1) { const a = i * Math.PI / 9; p.box(r * 0.66, 0.045, 0.05, { at: [Math.cos(a) * r * 0.67, Math.sin(a) * r * 0.67, 0.05], rot: [0, 0, a], color: 0x1f3a3c, mat: "metal", bevel: 0 }); }
   p.box(r * 2 + 0.3, 0.14, 0.16, { at: [0, 0, 0.06], color: PAL.gold, mat: "metal", bevel: 0.03 });
 });
 
-/** Tall arched window on a side wall: night outside, a shaft of it inside. 3.4 wide. */
+/** Tall arched window on a side wall: the hour outside, a shaft of it inside. 3.4 wide. */
 defineProp("arcadeWindow", (p) => {
   p.grounding = 0;
   p.block(3.7, 0.6, 0.3, { at: [0, 0, 0.05], color: 0xe0c8a8, mat: "gloss", bevel: 0.04 }); p.box(3.8, 0.07, 0.4, { at: [0, 0.62, 0.08], color: PAL.gold, mat: "metal", bevel: 0.02 });
-  p.box(3.1, 2.6, 0.03, { at: [0, 1.95, 0], color: 0xc85a80, grad: 0x24408a, mat: "glow", boost: 0.8, bevel: 0 });
-  p.cyl(1.55, 1.55, 0.03, { at: [0, 3.25, -0.002], rot: RING, color: 0x24408a, mat: "glow", boost: 0.8, seg: 36 });
-  for (let i = 0; i < 7; i += 1) p.block(0.34, 0.5 + ((i * 5) % 4) * 0.28, 0.02, { at: [-1.3 + i * 0.43, 0.66, 0.02], color: 0x1a0e2c, bevel: 0 });
-  for (let i = 0; i < 26; i += 1) p.box(0.05, 0.05, 0.01, { at: [-1.42 + ((i * 0.618) % 1) * 2.8, 0.75 + ((i * 0.377) % 1) * 0.6, 0.036], color: 0xffd28a, mat: "glow", boost: 1.2, bevel: 0 });
+  p.sky(3.1, 2.6, { at: [0, 1.95, 0.01], horizon: 1, far: 5 }); p.sky(0, 0, { round: 1.55, at: [0, 3.25, 0.01], horizon: 1, far: 5 });
+  for (let i = 0; i < 7; i += 1) p.block(0.34, 0.5 + ((i * 5) % 4) * 0.28, 0.02, { at: [-1.3 + i * 0.43, 0.66, 0.02], color: [0xb8a08c, 0x8fa2ae, 0xc4ae92][i % 3], mat: "facade", style: "plain", bevel: 0 });
+  for (let i = 0; i < 26; i += 1) p.box(0.05, 0.05, 0.01, { at: [-1.42 + ((i * 0.618) % 1) * 2.8, 0.75 + ((i * 0.377) % 1) * 0.6, 0.036], color: 0xffd28a, mat: "window", boost: 1.2, bevel: 0 });
   for (const x of [-1.55, -0.78, 0, 0.78, 1.55]) p.box(0.06, 2.65, 0.08, { at: [x, 1.95, 0.05], color: 0x1f3a3c, mat: "metal", bevel: 0 }); for (const y of [1.5, 2.4, 3.26]) p.box(3.1, 0.06, 0.08, { at: [0, y, 0.05], color: 0x1f3a3c, mat: "metal", bevel: 0 });
   p.torus(1.6, 0.09, { at: [0, 3.26, 0.05], arc: Math.PI, color: PAL.gold, mat: "metal", seg: 36 }); p.torus(0.8, 0.035, { at: [0, 3.26, 0.05], arc: Math.PI, color: 0x1f3a3c, mat: "metal", seg: 28 });
   p.mirror((s) => { p.block(0.18, 2.7, 0.18, { at: [s * 1.62, 0.62, 0.05], color: PAL.gold, mat: "metal", bevel: 0.03 }); });
-  p.beam({ at: [0, 4.4, 0.1], rot: [-0.95, 0, 0], r0: 0.7, r1: 1.7, h: 5.25, color: 0x8aa8ff, alpha: 0.13 });
+  p.beam({ at: [0, 4.4, 0.1], rot: [-0.95, 0, 0], r0: 0.7, r1: 1.7, h: 5.25, alpha: 0.13, sun: true });
 });
 
 /** Cast-iron bracket that carries the glass roof: springs from a wall at -Z. */
@@ -1114,7 +1114,7 @@ defineProp("cityChopper", (p, { r = 3.2, h = 2.5 }) => {
     m.move({ at: [0, 0.34, 0] }, (q) => { q.box(1.7, 0.012, 0.07, { color: 0xc8d0e8, mat: "satin", bevel: 0 }); q.box(0.07, 0.012, 1.7, { color: 0xc8d0e8, mat: "satin", bevel: 0 }); }, (o, t) => { o.rotation.y = t * 21; });
     m.halo({ at: [0, -0.2, -0.9], color: 0xff3a3a, size: 0.9, alpha: 0.7, flicker: 0.9 });
     m.beam({ at: [0, -0.25, 0.2], rot: [-0.45, 0, 0], r0: 0.05, r1: 0.55, h: h, color: 0xdfe8ff, alpha: 0.3 });
-  }, (o, t) => { const a = t * 0.32; o.position.set(Math.sin(a) * r * 0.55, h + Math.sin(t * 0.6) * 0.15, Math.cos(a) * r); o.rotation.set(0.12, Math.atan2(Math.cos(a) * 0.55, -Math.sin(a)), 0.12); });
+  }, (o, t) => { const a = t * 0.32; o.position.set(Math.sin(a) * r * 0.55, h + Math.sin(t * 0.6) * 0.15, Math.cos(a) * r); o.rotation.set(0.12, Math.atan2(Math.cos(a) * 0.55, -Math.sin(a)), 0.12); }, 0);
 });
 
 const GLYPHS = { S: "0111110000011100000111110", A: "0111010001111111000110001", Y: "1000101010001000010000100", E: "1111110000111101000011111", "?": "0111010001001100000000100", $: "0111110100011100010111110", N: "1000111001101011001110001", O: "0111010001100011000101110" };
@@ -1127,7 +1127,7 @@ defineProp("droneShow", (p) => {
   shows.forEach(([dots, c], k) => p.move({ rot: [-0.35, 0, 0] }, (m) => { m.shadow = false; dots.forEach(([x, y], i) => { m.sphere(0.055, { at: [x, y, ((i * 7) % 5) * 0.03], color: c, mat: "glow", boost: 2, seg: 6 }); if (i % 3 === 0) m.halo({ at: [x, y, 0], color: c, size: 0.8, alpha: 0.35 }); }); }, (o, t) => {
     const at = (t / 4.5) % shows.length; const u = at - k; o.visible = u >= 0 && u < 1; if (!o.visible) return;
     const open = Math.min(1, Math.min(u, 1 - u) * 6); o.scale.set(open * open * (3 - 2 * open) + 0.001, 1, 1); o.position.y = Math.sin(t * 0.8) * 0.08;
-  }));
+  }, 2.2));
 });
 
 /** Window cleaners on their cradle, seen from inside the glass. Works along X; glass on +Z. */
@@ -1385,7 +1385,7 @@ defineProp("roboDog", (p, { r = 2.7, c = 0xffd02a }) => {
 defineProp("robotTroupe", (p) => {
   const w = 4.2; const d = 1.7; const tones = [0xff5ab8, 0x7de8f8, 0xffd45a];
   p.block(w, 0.14, d, { color: 0x15101c, mat: "lacquer", bevel: 0.03 }); p.box(w + 0.04, 0.03, d + 0.04, { at: [0, 0.08, 0], color: 0xa88aff, mat: "glow", boost: 1.6, bevel: 0 });
-  for (const k of [0, 1]) p.move({}, (m) => { for (let i = 0; i < 10; i += 1) for (let j = 0; j < 4; j += 1) if ((i + j) % 2 === k) m.box(0.38, 0.015, 0.38, { at: [(i - 4.5) * 0.41, 0.148, (j - 1.5) * 0.41], color: [0xff5ab8, 0x7a5aff, 0x2fd0c8, 0xffb04a][(i + j * 3) % 4], mat: "glow", boost: 0.95, bevel: 0 }); }, (o, t) => { o.visible = Math.floor(t * 2) % 2 === k; });
+  for (const k of [0, 1]) p.move({}, (m) => { for (let i = 0; i < 10; i += 1) for (let j = 0; j < 4; j += 1) if ((i + j) % 2 === k) m.box(0.38, 0.015, 0.38, { at: [(i - 4.5) * 0.41, 0.148, (j - 1.5) * 0.41], color: [0xff5ab8, 0x7a5aff, 0x2fd0c8, 0xffb04a][(i + j * 3) % 4], mat: "glow", boost: 0.95, bevel: 0 }); }, (o, t) => { o.visible = Math.floor(t * 2) % 2 === k; }, 0);
   tones.forEach((c, i) => p.move({ at: [(i - 1) * 1.32, 0.15, 0] }, (m) => robot(m, [0, 0, 0], 0, c), (o, t) => { const b = t * Math.PI; o.position.y = Math.abs(Math.sin(b)) * 0.13; const u = (t + i * 0.15) / 4; const k = u % 1; o.rotation.y = Math.floor(u) % 2 ? Math.sin(b) * 0.55 * Math.min(1, k * 6, (1 - k) * 6) : (1 - Math.cos(k * Math.PI)) * Math.PI * 2 * (i % 2 ? -1 : 1); o.rotation.z = Math.sin(b) * 0.14; }));
   p.picture(2.4, 0.13, { key: "troupe-tag", at: [0, 0.07, d / 2 + 0.024], res: 384, boost: 1.2, draw: face(0x15101c, 0x15101c, ["THEY WERE BUILT TO DO YOUR TAXES", 0.55, 0.72, "#ffffff", FONT_UI, { weight: 800 }]) });
 }, { solid: [4.2, 1.7] });
@@ -1437,7 +1437,7 @@ defineProp("visionaryCutout", (p) => {
 /** A light on a yoke that sweeps the room. Place at the lamp; the beam falls away from it. */
 function sweeper(p, { at, c, reach = 5, tilt = 0.5, swing = 0.5, pace = 0.6, phase = 0, wide = 0.7, alpha = 0.2 }) {
   p.box(0.22, 0.1, 0.22, { at: [at[0], at[1] + 0.2, at[2]], color: 0x15101c, mat: "metal", bevel: 0.02 });
-  p.move({ at }, (m) => { m.cyl(0.13, 0.1, 0.28, { color: 0x1c1822, mat: "metal", seg: 14 }); m.cyl(0.11, 0.11, 0.02, { at: [0, -0.15, 0], color: c, mat: "glow", boost: 2.4, seg: 14 }); m.beam({ at: [0, -0.16, 0], r0: 0.09, r1: wide, h: reach, color: c, alpha }); }, (o, t) => { o.rotation.set(-tilt + Math.sin(t * pace * 0.8 + phase * 1.7) * swing * 0.5, 0, Math.sin(t * pace + phase) * swing); });
+  p.move({ at }, (m) => { m.cyl(0.13, 0.1, 0.28, { color: 0x1c1822, mat: "metal", seg: 14 }); m.cyl(0.11, 0.11, 0.02, { at: [0, -0.15, 0], color: c, mat: "glow", boost: 2.4, seg: 14 }); m.beam({ at: [0, -0.16, 0], r0: 0.09, r1: wide, h: reach, color: c, alpha }); }, (o, t) => { o.rotation.set(-tilt + Math.sin(t * pace * 0.8 + phase * 1.7) * swing * 0.5, 0, Math.sin(t * pace + phase) * swing); }, 0);
 }
 
 const KEYNOTE = [
@@ -1730,7 +1730,7 @@ defineProp("arenaBowl", (p, { w = 9, h = 3.4, side = "red", seed = 1 }) => {
     const g = ctx.createLinearGradient(0, 0, 0, ch * 0.4); g.addColorStop(0, "rgba(6,3,12,0.85)"); g.addColorStop(1, "rgba(6,3,12,0)"); ctx.fillStyle = g; ctx.fillRect(0, 0, cw, ch * 0.4);
   } });
   slides(p, w, 0.26, { key: `ribbon-${side}`, at: [0, h * 0.447, 0.05], res: 1024, every: 2.4, boost: 1.4, draws: (side === "red" ? ["MAKE SOME NOISE    ★    MAKE SOME NOISE    ★    MAKE SOME NOISE", "BEER IS NOW CHEAPER THAN WATER    ★    THIS IS NOT ADVICE"] : ["OVER  8.5  ROUNDS  −110    ★    UNDER  +105    ★    NAP  +900", "LOST: ONE DENTIST, SECTION 119    ★    HE IS HAVING A LOVELY TIME"]).map((text) => (ctx, cw, ch) => { wash(ctx, cw, ch, side === "red" ? 0x8a1020 : 0x1a3aa8, side === "red" ? 0xc82a3a : 0x2a5ae0); letter(ctx, cw, ch, text, 0.54, 0.72, "#fff4d8", FONT_UI, { weight: 900 }); }) });
-  for (const k of [0, 1, 2]) p.move({ at: [0, 0, 0.06] }, (m) => { m.shadow = false; for (let i = 0; i < 7; i += 1) { const x = (hash2(i, k, seed) - 0.5) * (w - 0.4); const y = h * (hash2(i, k, seed + 9) * 0.86 + 0.06); m.sphere(0.03, { at: [x, y, 0], color: 0xffffff, mat: "glow", boost: 2.6, seg: 5 }); m.halo({ at: [x, y, 0.02], color: 0xe8f0ff, size: 0.8, alpha: 0.6 }); } }, (o, t) => { o.visible = hash2(Math.floor(t * 9), k, seed) > 0.62; });
+  for (const k of [0, 1, 2]) p.move({ at: [0, 0, 0.06] }, (m) => { m.shadow = false; for (let i = 0; i < 7; i += 1) { const x = (hash2(i, k, seed) - 0.5) * (w - 0.4); const y = h * (hash2(i, k, seed + 9) * 0.86 + 0.06); m.sphere(0.03, { at: [x, y, 0], color: 0xffffff, mat: "glow", boost: 2.6, seg: 5 }); m.halo({ at: [x, y, 0.02], color: 0xe8f0ff, size: 0.8, alpha: 0.6 }); } }, (o, t) => { o.visible = hash2(Math.floor(t * 9), k, seed) > 0.62; }, 0);
 });
 
 /** Lighting truss behind the ring, 6.6 long, hung at y 4.9: six lamps leaning in to work the canvas (toward +Z). */

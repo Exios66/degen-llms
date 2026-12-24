@@ -5,7 +5,7 @@ import {
 } from "./bar.js";
 import { reducedMotion } from "./settings.js";
 import { sfx } from "./sound.js";
-import { BAR_ROOMS, barCard } from "./ui/bar-art.js";
+import { BAR_ROOMS, barCard, barPhoto } from "./ui/bar-art.js";
 import { canMix, drinkArt, recipeOf, stillOf } from "./ui/drink-art.js";
 import { pourPainter, readyPour } from "./ui/pour-art.js";
 import { choices, outcomeNote, paper } from "./ui/resort-kit.js";
@@ -99,7 +99,7 @@ export class BarOverlay extends VenueOverlay {
     const room = BAR_ROOMS[this.venue.id];
     this._words = el("p", { className: "bar-scene__words", role: "status" }, [el("strong", { textContent: room.name }), el("span", { textContent: this._say })]);
     return el("div", { className: "bar-scene", role: "group", "aria-label": `${this.venue.name}, ${room.name} behind the bar` }, [
-      el("div", { className: "bar-scene__room" }, [...setLayers(`bar-${this.venue.id}`, "neon"), drink]),
+      el("div", { className: "bar-scene__room" }, [...setLayers(null, "neon", barPhoto(this.session, this.venue)), drink]),
       this._words,
     ]);
   }

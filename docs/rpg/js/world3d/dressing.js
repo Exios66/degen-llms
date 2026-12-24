@@ -3,7 +3,8 @@
  * builder and the Node checks. No drawing code here.
  *
  * A room record:
- *   theme    see themes.js (`base` plus overrides, floor `patches`)
+ *   theme    see themes.js (`base` plus overrides, floor `patches`). A room with `hours: false` has its
+ *            own hour, and `hourLabel` is its name on title cards and pictures
  *   props    [{ p: "propName", v: variant, at: [x, z], r: degrees, s: scale, y: height,
  *              solid: [w, d], use: {...} }]
  *   crowd    [{ at: [x, z], r, pose, theme, y, look, keep }] or [{ path: [[x, z], …], loop, theme, speed }]
@@ -21,6 +22,9 @@
 import { ROOMS } from "./rooms/index.js";
 
 export function dressingFor(mapId) { return ROOMS[mapId] ?? null; }
+
+/** What to call the hour in a room: a few keep one of their own, whatever the clock says. */
+export function hourLabel(mapId, phase) { return ROOMS[mapId]?.theme.hourLabel ?? phase?.label; }
 
 /** Axis-aligned footprint of a prop in tiles: [x0, z0, x1, z1], or null. */
 export function footprint(item) {

@@ -13,7 +13,7 @@ import {
   tuneTvChannel, purchaseMinibarItem, makePhoneCall, makeRoomDecision, orderRoomService,
   getUnlockedEvents, ensureRoomAmenities, amenityGate, getEventHint, minibarPrice, servicePrice,
 } from "./room-amenities.js";
-import { dismissAwaySummary } from "./world-cycle.js";
+import { dismissAwaySummary, formatTimeRemaining, getWorldCycleState, getWorldPhase } from "./world-cycle.js";
 import { activeMoods, ensureAmenities, itemDetails } from "./casino-amenities.js";
 import { getResortCompletion, claimCompletionRewards, maybeAutoSignGuestBook } from "./resort-completion.js";
 import * as diningApi from "./dining.js";
@@ -25,6 +25,7 @@ import { buildFrontDesk } from "./ui/hotel-desk.js";
 import { doorScene, roomScene, shutLift, tvPicture, viewPhoto, wayScene, waySpot } from "./ui/hotel-scenes.js";
 import { announceStories, choices, outcomeNote, paneScreen, priceTag } from "./ui/resort-kit.js";
 import { diningCard } from "./ui/dining-art.js";
+import { followHour } from "./ui/resort-hour.js";
 import { dishArt, productArt, snackArt } from "./ui/shop-art.js";
 import { toast } from "./ui/dialogs.js";
 import { venueArt } from "./ui/venue-art.js";
@@ -87,9 +88,14 @@ export function buildHotelRenderers(ctx) {
     const cycle = getWorldCycleSummary(session());
     const fact = (label, value) => el("div", {}, [el("dt", { textContent: label }), el("dd", { textContent: value })]);
     const moods = activeMoods(session()).map((mood) => mood.label).join(", ");
+    /** A fact that the resort's clock changes, read again when the hour turns. */
+    const timely = (read) => {
+      const node = fact(...read(getWorldCycleState(session())));
+      return followHour(node, session(), () => node.replaceChildren(...fact(...read(getWorldCycleState(session()))).childNodes));
+    };
     return el("dl", { className: "facts" }, [
-      fact(`Day ${cycle.displayDay}`, cycle.phaseLabel),
-      fact("Next dawn in", cycle.timeLabel.replace(/ until.*$/i, "")),
+      timely((now) => [`Day ${now.displayDay}`, now.phase.label]),
+      timely((now) => ["Next dawn in", formatTimeRemaining(now.msUntilNextDay).replace(/ until.*$/i, "")]),
       cycle.booked ? fact("Your stay", h.nightsRemaining ? `${nightsText(h.nightsRemaining)} left` : "Ends at dawn") : null,
       cycle.dailyTotal ? fact("Tonight's bill", fmtChips(cycle.dailyTotal)) : null,
       moods ? fact("You feel", moods) : null,
@@ -168,7 +174,7 @@ export function buildHotelRenderers(ctx) {
       pane(awayCard),
       pane(() => el("ul", { className: "card-grid place-grid menu-list" }, [
         { label: "Front desk", text: "Check in, upgrade, settle up and check out with Carmen.", art: "lobby", run: () => pushView("hotel-front-desk") },
-        { label: hotel().reachedRoom ? "Your room" : "Elevators", text: hotel().reachedRoom ? "Room service, television and that balcony." : "Find your way up to the room.", art: "suite", run: () => (hotel().reachedRoom ? enterRoom() : pushView("hotel-hallway")) },
+        { label: hotel().reachedRoom ? "Your room" : "Elevators", text: hotel().reachedRoom ? "Room service, television and that balcony." : "Find your way up to the room.", art: hotel().reachedRoom ? `sets/room-${hotel().roomType}-${getWorldPhase(session()).id}` : "suite", run: () => (hotel().reachedRoom ? enterRoom() : pushView("hotel-hallway")) },
         { label: "Spa", text: "Warm stones, cold water and a clear head.", art: "spa", run: () => pushView("spa-menu") },
         { label: "Pool complex", text: "Eleven acres of water and one lazy river.", art: "pool", run: () => openPoolComplex("hub") },
         { label: "Resort dining", text: "Three dining rooms worth dressing for.", art: "dining", run: () => pushView("hotel-dining") },
@@ -365,8 +371,7 @@ export function buildHotelRenderers(ctx) {
   function drawRoom() {
     const h = hotel();
     const ra = ensureRoomAmenities(h);
-    const cycle = getWorldCycleSummary(session());
-    return roomScene({ type: h.roomType, phase: cycle.phase.id, channel: ra.tvChannel, tray: h.stay.service > 0, wake: ra.wakeUpScheduled, shelf: displayShelf() }, {
+    return roomScene({ type: h.roomType, session: session(), channel: ra.tvChannel, tray: h.stay.service > 0, wake: ra.wakeUpScheduled, shelf: displayShelf() }, {
       label: `Your ${getRoomType(h).label}`,
       spots: {
         balcony: openBalcony,

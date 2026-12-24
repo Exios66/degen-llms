@@ -129,6 +129,19 @@ const LOOPS = {
 export const LOOP_NAMES = Object.keys(LOOPS);
 
 /**
+ * The noise under the surf, the wind, the traffic and the engines. Two seconds of
+ * it going round has a rhythm that the ear finds; thirteen does not.
+ * @returns {{ data: Float32Array, rate: number }}
+ */
+export function noiseData() {
+  const rate = 44100;
+  const rand = seeded(1301);
+  const data = new Float32Array(rate * 13);
+  for (let i = 0; i < data.length; i++) data[i] = rand() * 2 - 1;
+  return { data, rate };
+}
+
+/**
  * Write a loop. All of them come out equally loud, so a bed's gain means the same for each.
  * @param {string} name a key of LOOPS
  * @returns {{ data: Float32Array, rate: number }}

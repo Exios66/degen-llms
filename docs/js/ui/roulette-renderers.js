@@ -1,5 +1,5 @@
 /** The roulette table: a wheel that shows the drawn number, and a felt you bet on with chips. */
-import { track } from "../achievements.js";
+import { track, trackWin } from "../achievements.js";
 import { teardownHostedView } from "../activity-teardown.js";
 import { fmtChips } from "../core.js";
 import { SPOTS, appendSpinHistory, layoutProblem, settleSpin, spinWheel, wheelColor } from "../roulette.js";
@@ -40,6 +40,7 @@ export function buildRouletteRenderers(ctx) {
     let takingOff = false;
     let rotor = 0;
     let watched = false;
+    let lastSpin = null;
     ctx.recordActivityVisitOnce("roulette");
 
     // ── The wheel ─────────────────────────────────────────────────────────
@@ -178,6 +179,7 @@ export function buildRouletteRenderers(ctx) {
         spinning: true, outcome, lastNumber: number, lastBets: bets, bets: {}, undo: [],
         spins: table.spins + 1, sessionNet: table.sessionNet + outcome.net,
       });
+      lastSpin = outcome;
       table.history = appendSpinHistory(table.history, number);
       leaveWord(ctx.session, "roulette", `Your last roulette spin landed on ${headline(outcome)}`);
       saveQuietly(ctx);
@@ -212,10 +214,13 @@ export function buildRouletteRenderers(ctx) {
       landed.replaceChildren(pocket(outcome.number, "is-new"));
       dealer.say(outcome.net > 0 ? "win" : outcome.net < 0 ? "lose" : "push");
       if (outcome.results.some((r) => r.outcome === "win" && r.id.startsWith("straight"))) track("straight_up");
+      countWin();
       const size = winSize(outcome.net, outcome.staked);
       if (size) celebrate(size);
       else sfx(outcome.net < 0 ? "lose" : "push");
     }
+
+    const countWin = () => { if (lastSpin) trackWin(lastSpin.net, lastSpin.results.map((r) => r.win - r.stake)); };
 
     // ── Past results ──────────────────────────────────────────────────────
     const pocket = (n, className = "") => el("span", { className: `rl-pocket rl-pocket--${wheelColor(n)} ${className}`.trim(), textContent: String(n) });
@@ -295,7 +300,10 @@ export function buildRouletteRenderers(ctx) {
     describe(null);
     say("");
     root.update = paint;
+    root.follow = (key) => { if (key === "felt") wheel.remake(); };
     root.dispose = () => {
+      // Someone who leaves while the ball runs has been paid already.
+      countWin();
       releaseKeys();
       wheel.dispose();
       table.spinning = false;

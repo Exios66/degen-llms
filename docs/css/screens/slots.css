@@ -164,7 +164,7 @@
   .slot-spin-btn { width: 100px; }
   .bonus .bonus__start { min-height: 44px; padding-block: 0.3rem; }
   .slotkeys { gap: 5px; } .slotkey { padding-inline: 0; font-size: 0.84rem; letter-spacing: -0.01em; white-space: nowrap; }
-  .slotplay__bar p { font-size: 0.82rem; }
+  .slotplay__bar p { font-size: 0.82rem; line-height: 1.3; white-space: normal; text-wrap: balance; }
 }
 
 /* Short laptop screens: keep the Spin button above the fold. */

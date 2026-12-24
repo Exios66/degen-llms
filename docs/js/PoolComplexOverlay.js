@@ -6,14 +6,16 @@ import {
 } from "./pool-complex.js";
 import { sfx } from "./sound.js";
 import { POOL_SETS } from "./ui/pool-art.js";
+import { enliven } from "./ui/living-still.js";
 import { raveGame, reefGame, ringGame, waveGame } from "./ui/pool-games.js";
-import { choices, outcomeNote, speaker } from "./ui/resort-kit.js";
+import { announceStories, choices, outcomeNote, speaker } from "./ui/resort-kit.js";
 import { el } from "./ui/shell.js";
 import { choicePills } from "./ui/venue-kit.js";
 import { VenueOverlay, stageAndSide } from "./ui/venue-overlay.js";
-import { setLayers, setPhoto } from "./ui/venue-sets.js";
+import { setArt, setLayers, setPhoto } from "./ui/venue-sets.js";
 
 const EXTRA_VIEWS = new Set(["hub", "events"]);
+const GAME_ZONES = new Set(["wave_pool", "shark_reef", "beach_rave"]);
 const CARD_NOTES = {
   wave_pool: `Rides ${fmtChips(POOL_PRICES.wave)}, rings from ${fmtChips(POOL_PRICES.ringMin)}`,
   hot_tubs: "Free",
@@ -53,7 +55,9 @@ export class PoolComplexOverlay extends VenueOverlay {
     const paysAtTheRope = this.zoneId === "beach_club" && !ensurePoolComplex(this.session).flags.beach_club_pass;
     if (POOL_ZONES[this.zoneId] && !paysAtTheRope) {
       const res = enterZone(this.session, this.zoneId);
-      if (res.unlock) this._result = res;
+      // A game has no result line until it is played, so a story found at its door is a message.
+      if (res.unlock && GAME_ZONES.has(this.zoneId)) announceStories(res);
+      else if (res.unlock) this._result = res;
       this.hooks.onPersist?.();
     }
     this._show();
@@ -145,10 +149,10 @@ export class PoolComplexOverlay extends VenueOverlay {
   }
 
   _place(host, options, idle) {
-    this._screen([stageAndSide(
-      el("div", { className: "pool-picture", role: "img", "aria-label": POOL_ZONES[this.zoneId].label }, setLayers(...POOL_SETS[this.zoneId])),
-      [host, outcomeNote(this._result, idle), choices(options)],
-    )]);
+    const [id, mood] = POOL_SETS[this.zoneId];
+    const stage = el("div", { className: "pool-picture", role: "img", "aria-label": POOL_ZONES[this.zoneId].label }, setLayers(id, mood));
+    this._screen([stageAndSide(stage, [host, outcomeNote(this._result, idle), choices(options)])]);
+    enliven(stage, id, setArt(id), this);
   }
 
   _hotTubs() {

@@ -3,6 +3,7 @@
  * bar, people worth talking to, and three games with money on them.
  */
 
+import { TransactionKind } from "./core.js";
 import { recordConsumption } from "./intoxication-effects.js";
 import { adjustRapport } from "./phone-rapport.js";
 import { TIERS, tierForWagered } from "./rewards.js";
@@ -302,7 +303,7 @@ export function startTipCascade(session) {
   const club = ensureClub(session);
   if (club.cascade) return { ok: true, mood: CASCADE_MOODS.find((mood) => mood.id === club.cascade) };
   const ante = anteFor("tip_cascade");
-  if (!session.wallet.debit(ante, "gentlemans_club", "Tip Cascade")) return { ok: false, message: short(session, ante) };
+  if (!session.wallet.debit(ante, "gentlemans_club", "Tip Cascade", TransactionKind.WAGER)) return { ok: false, message: short(session, ante) };
   const mood = draw(CASCADE_MOODS);
   club.cascade = mood.id;
   club.minigamesPlayed += 1;
@@ -319,7 +320,7 @@ export function finishTipCascade(session, stopAt) {
   const hit = stopAt >= CASCADE_BAND.from && stopAt <= CASCADE_BAND.to;
   const perfect = Math.abs(stopAt - CASCADE_BAND.centre) <= CASCADE_BAND.perfect;
   const payout = perfect ? mood.perfect : hit ? mood.good : 0;
-  if (payout) session.wallet.credit(payout, "gentlemans_club", "Tip Cascade");
+  if (payout) session.wallet.credit(payout, "gentlemans_club", "Tip Cascade", TransactionKind.WIN);
   session.recordResult("gentlemans_club", payout - anteFor("tip_cascade"));
   const egg = perfect && discoverEgg(session, "egg_perfect_cascade") ? "egg_perfect_cascade" : null;
   return {
@@ -345,7 +346,7 @@ export function startBottleMemory(session) {
   const club = ensureClub(session);
   if (club.bottles) return { ok: true, ...bottleRound(session) };
   const ante = anteFor("bottle_memory");
-  if (!session.wallet.debit(ante, "gentlemans_club", "Bottle Memory")) return { ok: false, message: short(session, ante) };
+  if (!session.wallet.debit(ante, "gentlemans_club", "Bottle Memory", TransactionKind.WAGER)) return { ok: false, message: short(session, ante) };
   club.bottles = { round: 0, order: Array.from({ length: BOTTLE_ROUNDS.at(-1) }, () => BOTTLE_LABELS[secureRandomInt(0, BOTTLE_LABELS.length - 1)]) };
   club.minigamesPlayed += 1;
   session.recordVisit("gentlemans_club");
@@ -369,7 +370,7 @@ export function answerBottleMemory(session, guess) {
   }
   const payout = correct ? draw(BOTTLE_CORKS).pays : BOTTLE_PART_PAY[round];
   club.bottles = null;
-  if (payout) session.wallet.credit(payout, "gentlemans_club", "Bottle Memory");
+  if (payout) session.wallet.credit(payout, "gentlemans_club", "Bottle Memory", TransactionKind.WIN);
   session.recordResult("gentlemans_club", payout - anteFor("bottle_memory"));
   return {
     ok: true, correct, done: true, payout, egg, sequence,
@@ -383,12 +384,12 @@ const RANKS = ["", "A", "2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", 
 export function playFeltFlip(session, call) {
   if (call !== "high" && call !== "low") return { ok: false, message: "Call high or low." };
   const ante = anteFor("felt_flip");
-  if (!session.wallet.debit(ante, "gentlemans_club", "Felt Flip")) return { ok: false, message: short(session, ante) };
+  if (!session.wallet.debit(ante, "gentlemans_club", "Felt Flip", TransactionKind.WAGER)) return { ok: false, message: short(session, ante) };
   ensureClub(session).minigamesPlayed += 1;
   const card = secureRandomInt(1, 13);
   const win = call === "high" ? card >= 8 : card <= 6;
   const payout = win ? ante * 2 : 0;
-  if (win) session.wallet.credit(payout, "gentlemans_club", "Felt Flip");
+  if (win) session.wallet.credit(payout, "gentlemans_club", "Felt Flip", TransactionKind.WIN);
   const egg = win && card === 1 && discoverEgg(session, "egg_felt_ace") ? "egg_felt_ace" : null;
   session.recordVisit("gentlemans_club");
   session.recordResult("gentlemans_club", payout - ante);

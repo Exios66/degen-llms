@@ -123,6 +123,7 @@ export function hasCasinoProfileProgress(session) {
   if ((session.casinoTimeMs ?? 0) > 0) return true;
   if (session.hotel?.foundReservation || session.hotel?.reachedRoom) return true;
   if ((session.rewards?.lifetimeWagered ?? 0) > 0) return true;
+  if (session.wallet?.transactions.some((row) => row.kind === TransactionKind.SPEND)) return true;
   if ((session.amenities?.purchasedItems?.length ?? 0) > 0) return true;
   return false;
 }
@@ -165,7 +166,15 @@ export const TransactionKind = {
   REFUND: "refund",
   /** Promotional chips (pit-boss free play): not a win, not a buy-in. */
   COMP: "comp",
+  /** Bought from the resort, or money back on it (then the amount is positive): never a bet. */
+  SPEND: "spend",
 };
+
+/**
+ * Ledger places that sell things. Their rows are spending unless the caller says WAGER or WIN,
+ * as the ring toss and the club's card table do. Mirrors SERVICES in mandalay_bay/chips.py.
+ */
+const SERVICES = new Set(["hotel", "dining", "bar", "shopping", "spa", "pool", "gentlemans_club", "limo", "rideshare", "strip", "phone"]);
 
 export function fmtChips(amount) {
   return `$${Number(amount).toLocaleString("en-US")}`;
@@ -183,7 +192,7 @@ export { secureRandom, secureRandomInt };
  *  career still fits in browser storage. */
 export const LEDGER_LIMIT = 400;
 
-const isPlay = (kind) => kind !== TransactionKind.BUY_IN && kind !== TransactionKind.CASH_OUT;
+const isPlay = (kind) => ![TransactionKind.BUY_IN, TransactionKind.CASH_OUT, TransactionKind.SPEND].includes(kind);
 
 export class ChipWallet {
   constructor(balance = 1000) {
@@ -219,14 +228,14 @@ export class ChipWallet {
     return Number.isFinite(amount) && amount > 0 && this.balance >= amount;
   }
 
-  debit(amount, activity, description) {
+  debit(amount, activity, description, kind = SERVICES.has(activity) ? TransactionKind.SPEND : TransactionKind.WAGER) {
     if (!this.canAfford(amount)) return false;
     this.balance -= amount;
-    this._record(TransactionKind.WAGER, -amount, activity, description);
+    this._record(kind, -amount, activity, description);
     return true;
   }
 
-  credit(amount, activity, description, kind = TransactionKind.WIN) {
+  credit(amount, activity, description, kind = SERVICES.has(activity) ? TransactionKind.SPEND : TransactionKind.WIN) {
     if (!Number.isFinite(amount) || !Number.isFinite(this.balance + amount)) throw new Error("Credit must be finite");
     if (amount <= 0) return;
     this.balance += amount;
@@ -259,12 +268,12 @@ export class ChipWallet {
     }
   }
 
-  /** Lifetime result of play, leaving out chips bought and cashed. */
+  /** Lifetime result of play, leaving out chips bought, cashed and spent around the resort. */
   get netSession() {
     return this.transactions.reduce((sum, t) => sum + (isPlay(t.kind) ? t.amount : 0), this.archived.net);
   }
 
-  /** Lifetime chips put at risk. */
+  /** Lifetime chips bet on games. */
   get totalWagered() {
     return this.transactions.reduce((sum, t) => sum + (t.kind === TransactionKind.WAGER ? Math.abs(t.amount) : 0), this.archived.wagered);
   }

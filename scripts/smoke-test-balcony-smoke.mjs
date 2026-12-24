@@ -23,8 +23,11 @@ const {
   BALCONY_SIGHTS,
   attachBalconySmokeToSession,
   lookAtSight,
+  sightNow,
 } = await import(js("balcony-smoke.js"));
 const { CONSUMABLE_POTENCY } = await import(js("intoxication-effects.js"));
+const { MS_PER_GAME_DAY } = await import(js("world-cycle.js"));
+const { stripView } = await import(js("ui/balcony-art.js"));
 const { ROOM_DECISIONS } = await import(js("room-amenities.js"));
 
 let failed = 0;
@@ -76,6 +79,23 @@ attachBalconySmokeToSession(reloaded, JSON.parse(JSON.stringify({ balconySmoke: 
 check(reloaded.balconySmoke.sights.length === BALCONY_SIGHTS.length && reloaded.balconySmoke.eggs.length === 2, "what you saw survives a save");
 attachBalconySmokeToSession(reloaded, { balconySmoke: { visits: 3, eggs: ["high_roller_haze"] } });
 check(reloaded.balconySmoke.sights.length === 0 && reloaded.balconySmoke.visits === 3, "older saves still open");
+
+// The four hours: dawn, midday, neon dusk and late night.
+const atHour = (hour) => { session.worldCycle.clockAnchorMs = Date.now() - (hour * 0.25 + 0.05) * MS_PER_GAME_DAY; };
+const views = [0, 1, 2, 3].map(stripView);
+const paints = (view, id) => new RegExp(`url\\(#${id}\\b`).test(view);
+check(new Set(views).size === 4, "each hour has its own view");
+check(views.every((view, hour) => paints(view, "bl-moon") === (hour === 3)), "the moon is out at night only");
+check(views.every((view, hour) => paints(view, "bl-beam") === (hour >= 2)), "the pyramid's beam is on at dusk and at night only");
+check(views.every((view, hour) => paints(view, "bl-sun") === (hour === 0 || hour === 2)), "a low sun at dawn and at dusk");
+check(views.every((view) => !/undefined|NaN/.test(view)), "nothing is missing from a view");
+const NIGHT_WORDS = /tonight|beam cuts|headliner tonight|moths live|last flight/i;
+for (const hour of [0, 1, 2, 3]) {
+  atHour(hour);
+  const heard = Array.from({ length: BALCONY_HIT_MAX * 2 }, (_, i) => takeBalconyHit(session, { roomNumber: i, hits: i % BALCONY_HIT_MAX, closed: false }).message);
+  const seen = BALCONY_SIGHTS.map((sight) => `${sightNow(session, sight).name} ${lookAtSight(session, sight.id).message}`);
+  check([...heard, ...seen].some((words) => NIGHT_WORDS.test(words)) === (hour >= 2), `the words agree with the sky at hour ${hour}`);
+}
 
 if (failed) {
   console.error(`\n${failed} smoke check(s) failed`);

@@ -1,5 +1,6 @@
 import { ensureAmenities, listPurchasedItems } from "../../../js/casino-amenities.js";
 import { ensureHotel } from "../../../js/hotel.js";
+import { withRoomNumber } from "./RoomNumber.js";
 import { ensureRoomAmenities, MINIBAR_ITEMS } from "../../../js/room-amenities.js";
 
 /**
@@ -77,7 +78,7 @@ export function bagContents(session) {
     .map((id) => ({
       id,
       label: RPG_ITEMS[id].label,
-      note: RPG_ITEMS[id].note,
+      note: withRoomNumber(RPG_ITEMS[id].note, session),
       source: "Resort",
       wearable: Boolean(RPG_ITEMS[id].wearable),
       equipped: equipped === id,

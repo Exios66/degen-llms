@@ -1,11 +1,14 @@
 #!/usr/bin/env node
 /** The cage, the account, player stats and the guide: the arithmetic and the facts on those screens. */
 import assert from "node:assert/strict";
+import { achievementList, onAchievement, track, trackWin } from "../docs/js/achievements.js";
 import {
   BANK_RESORT_PURCHASES, OUTSIDE_EXPENSE_CATEGORIES, OUTSIDE_EXPENSE_GROUPS, buyInForSession, ensureBank, fundBankFromOutside, purchaseBankResortItem, resortPurchaseAvailable,
 } from "../docs/js/bank-account.js";
 import { BUY_CHIPS_MAX, bankWithdrawMaxForSession } from "../docs/js/chip-limits.js";
 import { PlayerSession, TransactionKind } from "../docs/js/core.js";
+import { leastToSit, holdemGames } from "../docs/js/holdem/stakes.js";
+import { TICKET_TYPES, scaledTicketPrice } from "../docs/js/lottery.js";
 import { ODDS_MODULES } from "../docs/js/odds/index.js";
 import { BET_LABELS } from "../docs/js/racing-tote.js";
 import { TIERS } from "../docs/js/rewards.js";
@@ -16,6 +19,8 @@ import { GUIDE_CHAPTERS } from "../docs/js/ui/guide-renderers.js";
 import { expectedResults, ledgerByGame, resortSpending } from "../docs/js/ui/meta-renderers.js";
 import { compact, niceTop, signed, thin } from "../docs/js/ui/money-charts.js";
 import { expenseArt } from "../docs/js/ui/resort-art.js";
+import { entry } from "../docs/js/ui/stakes-ui.js";
+import { waitingAt } from "../docs/js/waiting-at.js";
 import { ARCADE_GAMES } from "../docs/js/arcade/catalog.js";
 
 let passed = 0;
@@ -44,6 +49,54 @@ await test("choosing cash from home leaves the account alone", () => {
   assert.equal(buyInForSession(session, 500, { useOutsideFunds: true }), "from_bank");
   assert.deepEqual([session.wallet.balance, ensureBank(session).balance], [1_000, 4_500]);
   for (const bad of [0, -5, NaN, Infinity]) assert.throws(() => buyInForSession(session, bad));
+});
+
+await test("whatever a guest has left at a game stays in reach without chips", () => {
+  const empty = new PlayerSession({ chips: 0 });
+  for (const id of ["trading_desk", "craps", "sportsbook", "arcade", "slots", "horse_racing", "blackjack", "lottery"]) assert.equal(waitingAt(empty, id), null, id);
+  const left = [
+    ["trading_desk", (s) => { s.tradingDeskData = { positions: [{}] }; }],
+    ["craps", (s) => { s.statFor("craps").table = { point: 6, bets: { pass: 5 } }; }],
+    ["sportsbook", (s) => { s.sportsbookData = { pending: [{}] }; }],
+    ["sportsbook", (s) => { s.sportsbookData = { unpaid: [{}] }; }],
+    ["sportsbook", (s) => { s.sportsbookData = { predictions: { positions: [{}] } }; }],
+    ["arcade", (s) => { s.arcadeData = { tickets: 400 }; }],
+    ["slots", (s) => { s.ensureRpgState().flags.arcade_slot_voucher = true; }],
+    ["horse_racing", (s) => { s.ensureRpgState().flags.stables = { biscuit: { name: "Glue" } }; }],
+  ];
+  for (const [id, leave] of left) {
+    const session = new PlayerSession({ chips: 0 });
+    leave(session);
+    assert.ok(waitingAt(session, id), id);
+  }
+  const bare = new PlayerSession({ chips: 0 });
+  bare.statFor("craps").table = { point: null, bets: {} };
+  assert.equal(waitingAt(bare, "craps"), null, "an empty craps table is nobody's");
+});
+
+await test("a stakes placard shows what the game really asks for", () => {
+  const cheapest = Math.min(...Object.values(TICKET_TYPES).map((t) => t.price));
+  for (const tier of Object.values(STAKE_TIERS)) {
+    assert.equal(entry("lottery", tier, 2).needs, scaledTicketPrice(cheapest, tier.id), tier.id);
+    const { needs } = entry("holdem", tier, 10);
+    const seats = (chips) => holdemGames(tier.id, chips, Math.max(10, tier.minBet)).some((game) => game.min != null);
+    assert.ok(seats(needs) && !seats(needs - 1), `${tier.id}: ${needs} is the fewest chips that sit down`);
+    assert.ok(needs >= leastToSit(2, 10));
+  }
+});
+
+await test("the $10,000 achievement is for one winning bet, not for a sitting", () => {
+  const seen = [];
+  onAchievement((award) => seen.push(award.id));
+  const watching = () => achievementList().find((a) => a.id === "big_win");
+  track("result", { game: "blackjack", net: 60_000, bets: 12 });
+  trackWin(9_999);
+  trackWin(-20_000);
+  trackWin(15_000, [6_000, 5_000, 4_000]);
+  trackWin(2_000, [40_000, -38_000]);
+  assert.ok(!seen.includes("big_win") && !watching().earnedAt, "sittings, small wins and hedged layouts do not count");
+  trackWin(12_000, [12_500, -500]);
+  assert.ok(seen.includes("big_win") && watching().earnedAt);
 });
 
 await test("a drink refill needs the first drink, and brings it back", () => {
@@ -128,6 +181,27 @@ await test("the guide covers every game and agrees with the rules it describes",
   for (const [id, label] of Object.entries(BET_LABELS)) if (id !== "clear") assert.ok(chapter("racing").includes(label), label);
   for (const game of ARCADE_GAMES) assert.ok(chapter("arcade").includes(game.title) && chapter("arcade").includes(`$${game.cost}`), game.title);
   assert.ok(!/—/.test(text), "no em dashes");
+});
+
+await test("rooms, meals, drinks, shops and rides are spending, never a bet", () => {
+  const session = new PlayerSession({ chips: 20_000 });
+  const { wallet } = session;
+  for (const place of ["hotel", "dining", "bar", "shopping", "spa", "pool", "gentlemans_club", "limo", "rideshare", "strip", "phone"]) wallet.debit(100, place, "bought");
+  wallet.credit(40, "shopping", "sold back");
+  assert.equal(wallet.balance, 20_000 - 1100 + 40, "the chips still move");
+  assert.equal(wallet.transactions.filter((row) => row.kind === TransactionKind.SPEND).length, 12, "and the ledger still says so");
+  assert.equal(wallet.totalWagered, 0);
+  assert.equal(wallet.netSession, 0, "a big dinner does not put you behind at the tables");
+  wallet.debit(25, "roulette", "bet");
+  wallet.debit(10, "pool", "ring toss", TransactionKind.WAGER);
+  assert.equal(wallet.totalWagered, 35);
+  assert.equal(wallet.netSession, -35);
+  // Saves from before the kind existed keep the totals they had.
+  const old = JSON.parse(JSON.stringify(session.toJSON()).replaceAll('"spend"', '"wager"'));
+  const back = PlayerSession.fromJSON(old);
+  assert.equal(back.wallet.balance, wallet.balance);
+  assert.equal(back.wallet.transactions.length, wallet.transactions.length);
+  assert.ok(back.wallet.totalWagered > 35);
 });
 
 await test("every bill and privilege has its own picture", () => {

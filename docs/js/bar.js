@@ -4,7 +4,7 @@
  */
 
 import { CASINO_BARS, orderBarDrink } from "./casino-amenities.js";
-import { TransactionKind, fmtChips } from "./core.js";
+import { fmtChips } from "./core.js";
 import { CLUB_BAR, orderClubDrink, canEnterGentlemansClub, GENTLEMANS_CLUB_MIN_REWARDS_TIER_IDX } from "./gentlemans-club.js";
 import { canEnterFoundationRoom, FOUNDATION_MIN_REWARDS_TIER_IDX } from "./venues.js";
 import { recordConsumption, getIntoxicationLevel } from "./intoxication-effects.js";
@@ -187,6 +187,8 @@ export function createBarRound(venueId) {
     drinksThisRound: 0,
     closed: false,
     pendingEncounter: null,
+    /** Ids of who has already come over; nobody does twice in one sitting. */
+    metEncounters: [],
     mix: null,
     lastMessage: "What are you having?",
   };
@@ -199,7 +201,7 @@ function encounterChance(round) {
 
 function rollEncounter(round) {
   if (round.pendingEncounter) return null;
-  const eligible = BAR_ENCOUNTERS.filter((e) => round.drinksThisRound >= e.minDrinks);
+  const eligible = BAR_ENCOUNTERS.filter((e) => round.drinksThisRound >= e.minDrinks && !round.metEncounters.includes(e.id));
   if (!eligible.length) return null;
   const chance = encounterChance(round);
   if (secureRandom() * 100 > chance) return null;
@@ -253,7 +255,10 @@ export function orderBarVenueDrink(session, venueId, drinkId, round, { mix = fal
   bar.orders.push({ venueId, drinkId, ts: Date.now() });
 
   const enc = rollEncounter(round);
-  if (enc) round.pendingEncounter = enc;
+  if (enc) {
+    round.pendingEncounter = enc;
+    round.metEncounters.push(enc.id);
+  }
   return { ok: true, message, drink, egg: result.egg ?? null, encounter: enc ?? null };
 }
 
@@ -267,7 +272,7 @@ export function finishMix(session, round, score) {
   round.score += Math.round(score / 10);
   if (refund) {
     round.tab -= refund;
-    session.wallet.credit(refund, "bar", `Mixed it well: ${drinkId}`, TransactionKind.COMP);
+    session.wallet.credit(refund, "bar", `Mixed it well: ${drinkId}`);
   }
   const verdict = score >= 90 ? "Bar quality." : score >= 70 ? "A very decent drink." : score >= 40 ? "It is wet, and it is cold." : "Bold. Nobody has made it like that before.";
   return { ok: true, score: Math.round(score), refund, message: refund ? `${verdict} The bar takes ${fmtChips(refund)} off.` : verdict };

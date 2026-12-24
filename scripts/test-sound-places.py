@@ -3,8 +3,10 @@
 
 Renders each place faster than real time and measures it, then goes in and out
 of rooms and screens in the real pages. Everything steady must be gone 1.2
-seconds after leaving, only the beach may rise and fall like surf, and closing a
-screen must bring back the sound of whatever is under it.
+seconds after leaving, only the beach may rise and fall like surf, no place may
+repeat itself every other second, and closing a screen must bring back the sound
+of whatever is under it. The first touch is tried under the browser's own rule
+for sound, which the other checks switch off.
 
 Run with: python3 scripts/test-sound-places.py [--listen | --pages]
 """
@@ -56,8 +58,39 @@ MEASURE = """async ([air, seconds]) => {
     all += p;
     if (k * 40 / shape.length < 0.5) slow += p;
   }
-  return { loud, left, slow: slow / all, timers: take.timers };
+
+  // How well two seconds and a bit later matches now: 1 is the same noise over again.
+  const tenth = new Float32Array(Math.floor(take.left.length / 10));
+  for (let i = 0; i < tenth.length; i++) { let sum = 0; for (let k = 0; k < 10; k++) sum += take.left[i * 10 + k]; tenth[i] = sum / 10; }
+  const slowRate = rate / 10;
+  let again = 0;
+  for (let lag = Math.floor(1.75 * slowRate); lag < 2.3 * slowRate; lag++) {
+    let both = 0, here = 0, there = 0;
+    for (let i = 3 * slowRate; i < 8 * slowRate; i++) { const a = tenth[i], b = tenth[i + lag]; both += a * b; here += a * a; there += b * b; }
+    again = Math.max(again, both / Math.sqrt(here * there + 1e-20));
+  }
+  return { loud, left, slow: slow / all, again, timers: take.timers };
 }"""
+
+# A browser for a phone, where only a finger that lifts, a click or a key counts as a gesture.
+STRICT = ["--autoplay-policy=document-user-activation-required"]
+PAD = """() => {
+  window.__pad = { connected: true, id: "test", index: 0, mapping: "standard", axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false, value: 0 })) };
+  navigator.getGamepads = () => [window.__pad];
+}"""
+# The resort's clock can be moved on, and the minute hand is looked at more often.
+CLOCK = """() => {
+  const real = Date.now.bind(Date), every = window.setInterval.bind(window);
+  window.__later = 0;
+  Date.now = () => real() + window.__later;
+  window.setInterval = (run, ms, ...rest) => every(run, ms > 3000 ? 150 : ms, ...rest);
+}"""
+WORKERS = """() => {
+  const Real = window.Worker;
+  window.__workers = [];
+  window.Worker = class extends Real { constructor(url, options) { super(url, options); window.__workers.push(String(url).split("/").at(-1)); } };
+}"""
+LATE = "() => { window.__later = 1.6 * 3600e3; }"
 
 
 def listen(browser, base: str) -> None:
@@ -88,7 +121,8 @@ def listen(browser, base: str) -> None:
         assert got["left"] == 0, f"{air} is still heard 1.2 seconds after leaving it ({got['left']:.6f})"
         assert got["timers"] == 0, f"{air} left {got['timers']} timers running"
         assert -53 < got["loud"] < -38, f"{air} is out of balance with the rest: {got['loud']:.1f} LUFS"
-    print(f"PASS {len(airs)} places fall silent within 1.2 seconds, and none drowns another")
+        assert got["again"] < 0.5, f"{air} says the same thing every other second (match {got['again']:.2f})"
+    print(f"PASS {len(airs)} places fall silent within 1.2 seconds, none drowns another and none goes round in circles")
 
     dry = ["floor", "south", "bar", "dining", "lobby", "street", "sports", "sky", "shops", "bridge", "cards"]
     got = measure(["beach", *dry], 26)
@@ -104,11 +138,49 @@ def listen(browser, base: str) -> None:
         page.close()
 
 
+def first_touch(pw, base: str) -> None:
+    """Sound starts with the first touch a real phone browser accepts. Read over the debugger: Playwright's own calls count as gestures."""
+    browser = pw.chromium.launch(args=STRICT)
+    for address, ready, spot in (
+        ("index.html?view=hub&guest=1&chips=20000", "window.__casinoReady === true", "[200, 110]"),
+        ("rpg/index.html?guest=1&chips=25000&archetype=high_roller&view=2d&quality=low", "Boolean(window.__rpg?.scene?.canMove)",
+         "(() => { const r = document.querySelector('.touch-btn--up').getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; })()"),
+    ):
+        context = browser.new_context(viewport={"width": 390, "height": 844}, has_touch=True, is_mobile=True)
+        page = context.new_page()
+        wire = context.new_cdp_session(page)
+
+        def ask(code: str, wire=wire):
+            return wire.send("Runtime.evaluate", {"expression": code, "awaitPromise": True, "returnByValue": True})["result"].get("value")
+
+        def until(code: str, seconds: float, what: str, page=page, ask=ask) -> None:
+            for _ in range(int(seconds * 5)):
+                if ask(code):
+                    return
+                page.wait_for_timeout(200)
+            raise AssertionError(what)
+
+        page.goto(f"{base}/{address}", wait_until="load")
+        until(ready, 60, f"{address} did not start")
+        heard = "import('/js/sound.js').then((m) => m.nowPlaying().air)"
+        assert ask(heard) is None, "something is heard before the first touch"
+        x, y = ask(spot)
+        wire.send("Input.dispatchTouchEvent", {"type": "touchStart", "touchPoints": [{"x": x, "y": y}]})
+        page.wait_for_timeout(1500)
+        wire.send("Input.dispatchTouchEvent", {"type": "touchEnd", "touchPoints": []})
+        until(f"{heard}.then(Boolean)", 8, f"{address}: silent after the first touch, held for a while and let go")
+        context.close()
+    browser.close()
+    print("PASS the first touch starts the sound, on the page and on the walking pad")
+
+
 def pages(browser, base: str) -> None:
     """The real pages: what is heard before, during and after each screen."""
 
-    def visit(address: str, ready: str):
+    def visit(address: str, ready: str, *scripts: str):
         page = browser.new_page(viewport={"width": 1280, "height": 800})
+        for script in scripts:
+            page.add_init_script(f"({script})()")
         errors: list[str] = []
         page.on("pageerror", lambda e: errors.append(str(e)))
         page.goto(f"{base}/{address}", wait_until="load")
@@ -126,8 +198,10 @@ def pages(browser, base: str) -> None:
         raise AssertionError("the screen did not close")
 
     # Screens opened over a casino page used to leave their sound behind.
-    page, errors = visit("index.html?view=hub&guest=1&chips=20000", "__casinoReady")
+    page, errors = visit("index.html?view=hub&guest=1&chips=20000", "__casinoReady", WORKERS)
     assert page.evaluate(NOW) == "casino/floor", page.evaluate(NOW)
+    page.wait_for_function("""async () => (await import("/js/sound.js")).nowPlaying().layers === 5""", timeout=20_000)
+    assert page.evaluate("window.__workers") == ["ambience-worker.js"], "the loops were written on the page's own thread"
     page.locator("#app button", has_text="Pool").first.click()
     page.locator(".pool-overlay--open").wait_for()
     assert page.evaluate(NOW) == "pool/beach", page.evaluate(NOW)
@@ -150,6 +224,55 @@ def pages(browser, base: str) -> None:
     page.close()
     print("PASS closing the pool or a restaurant brings back the page's own sound")
 
+    # Back closes a place opened from the lobby. It used to leave the casino.
+    page, errors = visit("index.html?guest=1&chips=20000", "__casinoReady")
+    page.locator("#app button", has_text="Mandalay Beach").first.click()
+    page.locator(".pool-overlay--open").wait_for()
+    page.go_back()
+    page.wait_for_function("window.__casinoReady && !document.body.classList.contains('venue-open')", timeout=15_000, polling=100)
+    assert page.evaluate(NOW) == "casino/floor", page.evaluate(NOW)
+    assert not errors, errors
+    page.close()
+
+    # A cabinet gives Back a run to pause, then a card to leave.
+    page, errors = visit("index.html?view=arcade-menu&guest=1&chips=20000", "__casinoReady")
+    page.locator("#app button", has_text="Neon").first.click()
+    page.locator(".cab__play").click()
+    state = "document.querySelector('.cab')?.dataset.state ?? null"
+    for want in ("paused", None):
+        page.go_back()
+        page.wait_for_function(f"(want) => ({state}) === want", arg=want, timeout=15_000, polling=100)
+    assert page.evaluate("document.getElementById('app').classList.contains('view-arcade-menu')"), "Back left the arcade with the cabinet"
+    assert not errors, errors
+    page.close()
+    print("PASS Back closes a place, and pauses a cabinet before it leaves it")
+
+    # Start opens the menu over the pool; what it leads to must not end up behind the pool.
+    page, errors = visit("index.html?view=hub&guest=1&chips=20000", "__casinoReady", PAD, CLOCK)
+    page.evaluate("dispatchEvent(Object.assign(new Event('gamepadconnected'), { gamepad: window.__pad }))")
+    for choice, view in (("Save this visit", "view-save-guest"), ("Leave to the title", "view-leave")):
+        page.evaluate("document.getElementById('app').classList.contains('view-hub') || document.querySelector('.hud__home, [data-home]')?.click()")
+        page.evaluate("async () => { if (!document.querySelector('.pool-overlay--open')) [...document.querySelectorAll('#app button')].find((b) => b.textContent.includes('Mandalay Beach')).click(); }")
+        page.locator(".pool-overlay--open").wait_for()
+        page.evaluate("window.__pad.buttons[9] = { pressed: true, value: 1 }")
+        page.locator("dialog.modal[open]").wait_for()
+        page.evaluate("window.__pad.buttons[9] = { pressed: false, value: 0 }")
+        page.locator("dialog.modal[open] button", has_text=choice).click()
+        page.wait_for_function("(view) => document.getElementById('app').classList.contains(view)", arg=view)
+        assert not page.locator("body.venue-open").count(), f"{choice}: the pool is still in front of it"
+        page.keyboard.press("Escape")
+        page.wait_for_function("document.getElementById('app').classList.contains('view-hub')")
+
+    # The casino's nights are nights: the gulls go home, at the pool and on the page under it.
+    night = """async () => (await import("/js/sound.js")).nowPlaying().night"""
+    page.locator("#app button", has_text="Mandalay Beach").first.click()
+    assert page.evaluate(NOW) == "pool/beach" and not page.evaluate(night), "it is night at noon"
+    page.evaluate(LATE)
+    page.wait_for_function(night, timeout=15_000, polling=100)
+    assert not errors, errors
+    page.close()
+    print("PASS the menu's screens come to the front, and night falls on the casino's pool")
+
     # Room to room on foot, then a game and the pool opened inside rooms.
     page, errors = visit("rpg/index.html?guest=1&chips=25000&archetype=high_roller&view=2d", "__rpgReady")
     page.wait_for_function("window.__rpg?.scene?.canMove", timeout=60_000)
@@ -169,16 +292,60 @@ def pages(browser, base: str) -> None:
     walk_to("main_resort")
     for encounter, heard in (("pool", "pool/beach"), ("bar_skyfall", "lounge/sky"), ("cashier", "casino/cage"), ("vegas_strip_drive", "strip/limo")):
         page.evaluate("(id) => { __rpg.scene._runEncounter(id, null); }", encounter)
-        page.wait_for_function("""async (want) => { const s = (await import("/js/sound.js")).nowPlaying(); return `${s.band}/${s.air}` === want; }""", arg=heard, timeout=8000)
+        page.wait_for_function("""async (want) => { const s = (await import("/js/sound.js")).nowPlaying(); return `${s.band}/${s.air}` === want; }""", arg=heard, timeout=20_000, polling=100)
         for _ in range(6):
             page.keyboard.press("Escape")
             page.wait_for_timeout(200)
             if page.evaluate(NOW) == "casino/floor":
                 break
         assert page.evaluate(NOW) == "casino/floor", f"{encounter} left {page.evaluate(NOW)} in the casino"
+    print("PASS a game or a screen opened in a room gives the room back")
+
+    # A set called off in the count-in gives the club back while its card is still up.
+    walk_to("house_of_blues")
+    page.evaluate("() => { __rpg.scene._runEncounter('house_of_blues', null); }")
+    page.locator(".rhythm-start").click()
+    page.wait_for_function("""async () => (await import("/js/sound.js")).nowPlaying().air === null""")
+    page.keyboard.press("Escape")
+    page.locator(".cab__quit").click()
+    page.wait_for_timeout(100)
+    assert page.evaluate(NOW) == "club/crowd", f"the club is silent after a set that never began: {page.evaluate(NOW)}"
+    page.locator(".cab__leave").click()
+    page.wait_for_function("!__rpg.encounters.isAnyActive()")
     assert not errors, errors
     page.close()
-    print("PASS a game or a screen opened in a room gives the room back")
+    print("PASS a set called off in the count-in gives the club back")
+
+    # Behind a screen that fills the page the room is not drawn, but its clock goes on.
+    page, errors = visit("rpg/index.html?guest=1&chips=25000&archetype=high_roller&view=2d", "__rpgReady", CLOCK)
+    page.wait_for_function("window.__rpg?.scene?.canMove", timeout=60_000)
+    page.evaluate("""() => { const { view } = __rpg.scene; const draw = view.frame.bind(view); window.__drawn = 0; view.frame = (...a) => { window.__drawn += 1; draw(...a); }; }""")
+
+    def drawn(ms: int = 700) -> int:
+        start = page.evaluate("window.__drawn")
+        page.wait_for_timeout(ms)
+        return page.evaluate("window.__drawn") - start
+
+    page.evaluate("() => { __rpg.scene._runEncounter('pool', null); }")
+    page.locator(".pool-overlay--open").wait_for()
+    assert drawn() == 0, "the room is still drawn behind the pool"
+    page.locator(".pool-zone-card", has_text="Cabanas").click()
+    page.evaluate("""async () => { const { VenueOverlay } = await import("/js/ui/venue-overlay.js"); const root = document.getElementById("bar-overlay"); window.__second = new VenueOverlay(root, {}, { name: "bar", openClass: "bar-overlay--open", bodyClass: "bar-open", label: "Bar", sound: ["lounge", { air: "bar" }] }); __second.setSession(__rpg.session); __second._enter(); __second._leave(); }""")
+    assert drawn() == 0, "closing a screen on top of the pool wakes the room under it"
+    page.evaluate(LATE)
+    page.wait_for_function("""async () => __rpg.scene.dayPhase.id === 3 && (await import("/js/sound.js")).nowPlaying().night""", timeout=15_000, polling=100)
+    page.evaluate("() => { __rpg.dialogue.showSystemMessage('The front desk calls.', { durationMs: 60000 }); }")
+    assert page.locator("#dialogue-overlay").is_hidden(), "a notice was shown where nobody could read it"
+    leave(page)
+    page.wait_for_function("window.__drawn > 0 && __rpg.scene.canMove")
+    page.locator("#dialogue-overlay", has_text="The front desk calls.").wait_for()
+    assert drawn(1500) > 0, "the room did not wake up"
+    page.wait_for_function("!__rpg.dialogue.isBlocking?.()")
+    page.evaluate("__rpg.menu.open()")
+    assert drawn(1500) > 0, "the room rests behind a menu it can be seen through"
+    assert not errors, errors
+    page.close()
+    print("PASS the room rests behind a screen that fills the page, and its clock does not")
 
 
 def main() -> int:
@@ -194,6 +361,8 @@ def main() -> int:
         if "--listen" not in sys.argv:
             pages(browser, base)
         browser.close()
+        if "--listen" not in sys.argv:
+            first_touch(pw, base)
     httpd.shutdown()
     return 0
 

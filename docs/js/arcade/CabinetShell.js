@@ -6,15 +6,13 @@
  */
 import { el } from "../ui/shell.js";
 import { iconSvg } from "../ui/icons.js";
+import { coverPage } from "../ui/page-cover.js";
 import { modalOpen } from "../ui/dialogs.js";
 import { reducedMotion, touchOnly } from "../settings.js";
 import { sfx } from "../sound.js";
 import { HEIGHT, WIDTH } from "./engine/runner.js";
 
 const FOCUSABLE = "button:not(:disabled), a[href], input:not(:disabled), [tabindex='0']";
-
-/** A cabinet hides the whole page, so a host drawing a 3D room behind it can rest until it closes. */
-const announceCover = (covered) => document.dispatchEvent(new CustomEvent("cabinet-cover", { detail: covered }));
 
 export class CabinetShell {
   /**
@@ -66,7 +64,7 @@ export class CabinetShell {
     this.root.replaceChildren(node);
     this.hidden = [...this.root.parentElement.children].filter((n) => n !== this.root && !n.inert && !n.matches("script, style, link, .toasts, dialog"));
     for (const n of this.hidden) n.inert = true;
-    announceCover(true);
+    coverPage(true);
     window.addEventListener("keydown", this.onKeyDown, true);
     window.addEventListener("keyup", this.onKeyUp, true);
     document.addEventListener("visibilitychange", this.onHide);
@@ -86,6 +84,9 @@ export class CabinetShell {
     node.addEventListener("contextmenu", (e) => e.preventDefault());
     return node;
   }
+
+  /** True from the count-in to the results, paused or not. */
+  get runs() { return this.state === "play" || this.state === "paused"; }
 
   setState(state) {
     this.state = state;
@@ -107,6 +108,8 @@ export class CabinetShell {
 
   /** Let the cabinet play itself behind a card. `make(canvas, api, options)` builds the runner. */
   attract(make, card, focus) {
+    // A run ended in the count-in comes straight back here, so the room comes back too.
+    this.spec.onHush?.(false);
     this.demo(make);
     this.setState("attract");
     this.card(card, focus);
@@ -224,7 +227,7 @@ export class CabinetShell {
     document.removeEventListener("visibilitychange", this.onHide);
     this.spec.onHush?.(false);
     for (const n of this.hidden) n.inert = false;
-    announceCover(false);
+    coverPage(false);
     this.root.classList.remove("encounter-overlay--active");
     this.root.replaceChildren();
     this.node = null;

@@ -296,6 +296,25 @@ function bar({ theme, back, counter, sign, keeper, lamps, props = [], people = [
 const WAISTCOAT = { outfit: "dealer" };
 const SUNSET = { base: "pool", sky: { top: 0x2a3f9a, mid: 0xff9a7a, low: 0xffb87a, stars: 0.15 }, key: { color: 0xffc890, intensity: 2.3, dir: [-0.6, 0.75, 0.55] } };
 
+/** Skyfall is all window, so it has a picture for each of the resort's hours: dawn, midday, neon dusk and night. */
+const SKYFALL_LIGHT = [
+  { cove: 0xffc0a0, key: { color: 0xffc4a4, intensity: 1.6 }, ambient: { sky: 0xffd2c8, ground: 0x6a4450, intensity: 1.15 } },
+  { cove: 0xffe0b8, key: { color: 0xfff4e2, intensity: 2.1 }, ambient: { sky: 0xe4f0ff, ground: 0x8a7464, intensity: 1.25 } },
+  { cove: 0xffa860, key: { color: 0xffb0a0, intensity: 1.4 }, ambient: { sky: 0xd8a0c8, ground: 0x54304a, intensity: 1 } },
+  { cove: 0xffa860, key: { color: 0xcdd4ff, intensity: 1.2 }, ambient: { sky: 0xaab8ff, ground: 0x4a2c30, intensity: 0.95 } },
+];
+function skyfall(hour) {
+  const { key, ...light } = SKYFALL_LIGHT[hour];
+  return bar({
+    vista: `tower-${hour}`,
+    floor: [{ tile: "CARPET", x: 4, y: 4, w: 22, h: 12 }, { tile: "GLASS", x: 4, y: 1, w: 22, h: 3 }],
+    theme: { base: "casino", wall: "hotel", wallHeight: 4.2, sconce: null, key: { ...key, dir: [-0.35, 0.8, 0.9] }, ...light, sky: { top: 0x070714, mid: 0x070714, low: 0x070714 } },
+    back: null, counter: { c: 0x33305e, c2: 0x24224a, trim: PAL.gold, glow: 0xffb45a }, sign: { text: "Skyfall", color: 0xff9a2a, at: [15, 2.32, 5.3], h: 0.5 }, lamps: { c: 0xffd6a0 },
+    keeper: { cast: "delano_dana", look: { outfit: "tux", color: 0x23203e, accent: 0xffd98a } },
+    props: [{ p: "suiteWindow", v: { w: 9, h: 4.6, n: 4, view: `tower-${hour}`, frame: PAL.goldDeep }, at: [15.6, 4.1] }, { p: "lowBackbar", v: { w: 8 }, at: [15, 4.9] }],
+  });
+}
+
 /** A table by itself in front of a room, with the waiter standing across it. */
 function table({ theme, props, waiter, cloth, band, wood, floor = INDOOR_FLOOR, people = [], signs = [], ...rest }) {
   return {
@@ -332,13 +351,7 @@ export const SETS = {
     keeper: { cast: "barkeep_betty" }, lamps: { shade: 0x8a1c38 },
     props: [{ p: "jukebox", at: [9.8, 4.9], s: 1.25, r: 12 }, { p: "neonSign", v: { shape: "flamingo" }, at: [20.3, 4.2], y: 2 }],
   }),
-  "bar-skyfall_lounge": bar({
-    floor: [{ tile: "CARPET", x: 4, y: 4, w: 22, h: 12 }, { tile: "GLASS", x: 4, y: 1, w: 22, h: 3 }],
-    theme: { base: "casino", wall: "hotel", wallHeight: 4.2, cove: 0xffa860, sconce: null, key: { color: 0xcdd4ff, intensity: 1.2, dir: [-0.35, 0.8, 0.9] }, ambient: { sky: 0xaab8ff, ground: 0x4a2c30, intensity: 0.95 }, sky: { top: 0x070714, mid: 0x070714, low: 0x070714 } },
-    back: null, counter: { c: 0x33305e, c2: 0x24224a, trim: PAL.gold, glow: 0xffb45a }, sign: { text: "Skyfall", color: 0xff9a2a, at: [15, 2.32, 5.3], h: 0.5 }, lamps: { c: 0xffd6a0 },
-    keeper: { cast: "delano_dana", look: { outfit: "tux", color: 0x23203e, accent: 0xffd98a } },
-    props: [{ p: "skylineWindow", at: [16.4, 4.1] }, { p: "lowBackbar", v: { w: 8 }, at: [15, 4.9] }],
-  }),
+  ...Object.fromEntries([0, 1, 2, 3].map((hour) => [`bar-skyfall_lounge-${hour}`, skyfall(hour)])),
   "bar-velvet_ledger": bar({
     theme: { cove: 0xff5aa8, trim: 0xc89048 }, back: { c: 0x3a1030, glow: 0xffb45a, glow2: 0x8a2050, neon: 0xffc24a, neon2: 0xff5aa8 },
     counter: { c: 0x8a1c48, c2: 0xb02a5a, trim: PAL.gold, glow: 0xffb45a }, sign: { text: "The Ledger", color: 0xff5fa0 }, lamps: { shade: 0x5a0f2c },
@@ -378,6 +391,8 @@ export const SETS = {
   }),
 
   "pool-wave": { room: "mandalay_beach", camera: { eye: [15, 2.5, 15.6], at: [15, 1.05, 5], fov: 42 }, clear: 9.4, without: ["surf", "poolSlide"], drop: (item) => item.p === "poolFloat" && item.at[1] > 9 },
+  // The same view with nothing on the water or in the air, once for each hour: "Catch a wave" lays its own moving pool over these.
+  ...Object.fromEntries([0, 1, 2, 3].map((phase) => [`pool-wave-${phase}`, { room: "mandalay_beach", phase, camera: { eye: [15, 2.5, 15.6], at: [15, 1.05, 5], fov: 42 }, clear: 9.4, without: ["surf", "poolSlide", "poolFloat", "poolBanner", "birdFlock", "poolKite"] }])),
   "pool-ring": {
     floor: [{ tile: "PATH", x: 1, y: 12, w: 28, h: 16 }, { tile: "WATER", x: 1, y: 0, w: 28, h: 12 }],
     theme: { base: "night", sky: { top: 0x2b1c6a, mid: 0xc04a7e, low: 0xff9560, stars: 0.5 }, fog: { color: 0xa04a68, near: 40, far: 160 }, key: { color: 0xffb890, intensity: 1.9, dir: [0.5, 0.7, 0.7] }, ambient: { sky: 0xa8a0ff, ground: 0x8a4a58, intensity: 1.2 }, floors: { PATH: "deckWood" }, water: { shallow: 0x4ad8dc, deep: 0x2a4ab0, glow: 0.7, coping: null } },
@@ -435,7 +450,7 @@ function specFor(set) {
   if (!set.room) return { mapId: "set", layers: layersFor(set.floor), def: { id: "set", label: "", wing: "Casino" }, doors: [], phase: set.phase, dressing: { theme: set.theme, props: set.props, signs: set.signs } };
   const own = dressingFor(set.room);
   const dressing = { ...own, theme: { ...own.theme, ...(set.theme ?? {}) }, props: [...own.props.filter((item) => !(set.without ?? []).includes(item.p) && !set.drop?.(item)), ...(set.props ?? [])] };
-  return { mapId: set.room, layers: buildMapLayersForId(set.room), def: getMapDefinition(set.room), doors: [], dressing };
+  return { mapId: set.room, layers: buildMapLayersForId(set.room), def: getMapDefinition(set.room), doors: [], phase: set.phase, dressing };
 }
 
 function peopleFor(set) {

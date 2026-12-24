@@ -2,9 +2,15 @@
 
 from __future__ import annotations
 
+import time
+
+import pytest
+
 from mandalay_bay.balcony_smoke import (
+    BALCONY_DAY_LINES,
     BALCONY_HIT_MAX,
     BALCONY_SIGHTS,
+    BALCONY_VIBE_LINES,
     can_enter_balcony_smoke,
     close_balcony_sitting,
     look_at_sight,
@@ -14,6 +20,7 @@ from mandalay_bay.balcony_smoke import (
 from mandalay_bay.chips import ChipWallet
 from mandalay_bay.hotel import ensure_hotel, find_reservation, use_room_key_to_door, upgrade_room
 from mandalay_bay.session import PlayerSession
+from mandalay_bay.world_cycle import MS_PER_GAME_DAY, ensure_world_cycle
 
 
 def _suite_session() -> PlayerSession:
@@ -61,3 +68,12 @@ def test_seeing_every_sight_is_remembered_once() -> None:
     assert look_at_sight(session, BALCONY_SIGHTS[0]["id"]).egg is None
     assert not look_at_sight(session, "the_moon").ok
     assert session.balcony_smoke.eggs == ["whole_strip"]
+
+
+@pytest.mark.parametrize("hour", range(4))
+def test_the_words_agree_with_the_hour(hour: int) -> None:
+    session = _suite_session()
+    ensure_world_cycle(session).clock_anchor_ms = int(time.time() * 1000 - (hour * 0.25 + 0.05) * MS_PER_GAME_DAY)
+    _, sitting = start_balcony_visit(session)
+    assert take_balcony_hit(session, sitting).message in (BALCONY_DAY_LINES if hour < 2 else BALCONY_VIBE_LINES)
+    assert ("off by day" in look_at_sight(session, "pyramid").message) == (hour < 2)

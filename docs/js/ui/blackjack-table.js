@@ -1,7 +1,7 @@
 /** The blackjack table in play: betting, the cards as they fall, decisions and the pay-out. */
 import { actionValues } from "../odds/blackjack.js";
 import { fmtChips, signedChips } from "../core.js";
-import { track } from "../achievements.js";
+import { track, trackWin } from "../achievements.js";
 import { hiLo } from "../blackjack/cards.js";
 import { Action } from "../blackjack/game.js";
 import { SIDE_BETS } from "../blackjack/side_bets.js";
@@ -54,7 +54,7 @@ export function buildBlackjackTable(ctx, { leave, abandon }) {
   const ui = (game.ui ??= freshSeat(Math.min(min, wallet.balance)));
   const pacer = createPacer();
   const counting = readCountSetting();
-  const hintsOn = getSetting("hints");
+  const hintsOn = () => getSetting("hints");
   let playing = false;
   let closed = false;
   let peeked = false;
@@ -307,7 +307,7 @@ export function buildBlackjackTable(ctx, { leave, abandon }) {
     const spot = { cards: [...hand.cards], up: game.dealer.hand.cards[0], legal: legal(), decks: config.numDecks, hitsSoft17: config.dealerHitsSoft17 };
     const stake = hand.bet;
     game.playerAction(action);
-    if (hintsOn) judge(action, book, spot, stake);
+    if (hintsOn()) judge(action, book, spot, stake);
     playOut();
   }
 
@@ -332,7 +332,7 @@ export function buildBlackjackTable(ctx, { leave, abandon }) {
   }
 
   async function askBook() {
-    if (!hintsOn || !game.pendingAction || playing) return;
+    if (!hintsOn() || !game.pendingAction || playing) return;
     const { player, hand } = game.pendingAction;
     const book = game.bookAction(player, hand);
     const open = legal();
@@ -347,7 +347,7 @@ export function buildBlackjackTable(ctx, { leave, abandon }) {
     if (!game.pendingInsurance || playing) return;
     const stake = game.maxInsurance();
     game.takeInsurance(take);
-    if (hintsOn) {
+    if (hintsOn()) {
       keepScore(!take);
       peeked = false;
       bookNote = take
@@ -530,6 +530,7 @@ export function buildBlackjackTable(ctx, { leave, abandon }) {
     dealer.say(net > 0 ? "win" : net < 0 ? "lose" : "push");
     if (mine.hands.some((h) => h.outcome === "blackjack")) track("natural");
     if (mine.hands.some((h) => h.doubled && h.net > 0)) track("double_win");
+    countWin();
     const size = winSize(net, total(ui.last ?? { ...NO_BETS, main: mine.hands[0].bet }));
     if (size) celebrate(size);
     else sfx(net < 0 ? "lose" : "push");
@@ -540,6 +541,12 @@ export function buildBlackjackTable(ctx, { leave, abandon }) {
       pile.style.opacity = "0";
       return sendChips(pacer, felt, hand.chip, dock, mine.hands[i].bet + mine.hands[i].net, { ms: 380 });
     }));
+  }
+
+  /** The round's best single bet, for the achievements. */
+  function countWin() {
+    const mine = game.results.find((r) => r.isHuman);
+    if (mine) trackWin(game.humanNet, [...mine.hands, ...Object.values(human.roundState.side), mine.insurance].map((bet) => bet?.net ?? 0));
   }
 
   /** Mark a seat's hands and move its chips. */
@@ -608,15 +615,17 @@ export function buildBlackjackTable(ctx, { leave, abandon }) {
     [Action.SPLIT]: keyButton("Split", "P", () => act(Action.SPLIT), "btn big"),
   };
   const skip = keyButton("Skip ahead", "Space", () => pacer.skip(), "btn ghost small bj-skip");
-  const ask = hintsOn ? keyButton("Ask the book", "B", askBook, "btn small bj-ask") : null;
+  const ask = keyButton("Ask the book", "B", askBook, "btn small bj-ask");
   const playDock = el("div", { className: "bj-play-dock" }, [
     el("div", { className: "bj-play-dock__line" }, [prompt, ask, skip]), el("div", { className: "bj-moves" }, Object.values(moves)),
   ]);
   const book = el("div", { className: "bj-book", role: "status" });
-  const dock = el("div", { className: "game__dock bj-dock" }, [hintsOn ? book : null, betDock, playDock]);
+  const dock = el("div", { className: "game__dock bj-dock" }, [book, betDock, playDock]);
 
   function paintBook() {
-    if (!hintsOn) return;
+    book.hidden = !hintsOn();
+    ask.hidden = !hintsOn() || playing || !game.pendingAction;
+    if (!hintsOn()) return;
     if (!bookNote) {
       book.className = "bj-book";
       book.replaceChildren(el("span", { className: "dim", textContent: ui.decisions ? `You have played ${ui.right} of ${ui.decisions} by the book.` : "The book knows the best play for every hand." }));
@@ -758,7 +767,6 @@ export function buildBlackjackTable(ctx, { leave, abandon }) {
       }
       prompt.textContent = playing ? "" : promptText();
       skip.hidden = !playing;
-      if (ask) ask.hidden = playing || !game.pendingAction;
     }
     paintBook();
   }
@@ -836,8 +844,12 @@ export function buildBlackjackTable(ctx, { leave, abandon }) {
       paint();
     }
   };
+  // An old verdict is out of date by the time hints come back on.
+  root.follow = (key) => { if (key === "hints") { bookNote = null; paintBook(); } };
   root.dispose = () => {
     closed = true;
+    // A hand played out as the player got up is settled, but was never shown.
+    if (game.phase === "complete") countWin();
     pacer.skip();
     watcher.disconnect();
     releaseKeys();

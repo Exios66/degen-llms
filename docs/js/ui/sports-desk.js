@@ -1,6 +1,6 @@
 /** The window clerk: every chip that moves in the sports book passes through here. */
 import { ACTIVITIES, fmtChips } from "../core.js";
-import { track } from "../achievements.js";
+import { track, trackWin } from "../achievements.js";
 import { refundSportsbookOpen } from "../pendingRefunds.js";
 import { resolveActivityMin } from "../salon-exclusives.js";
 import { sfx } from "../sound.js";
@@ -27,6 +27,7 @@ export function createDesk(ctx) {
       wallet().credit(payout, ID, `${description}: ${title}`);
       sitting.net += payout - stake;
       sitting.bets += 1;
+      trackWin(payout - stake);
       if (result === "win" && odds >= LONG_SHOT) track("longshot");
     }
   }

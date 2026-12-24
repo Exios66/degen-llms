@@ -366,7 +366,7 @@ const lounge = (x, z, c, { rugC = 0x4a1226, c2 = 0xd9a24c, w = 2.4 } = {}) => [
 
 const foundation_room = {
   theme: {
-    base: "wood", wallHeight: 3.9, cove: 0xff8a4a, sconce: 0xff9a50, door: 0xffa860,
+    base: "wood", view: 0.25, wallHeight: 3.9, cove: 0xff8a4a, sconce: 0xff9a50, door: 0xffa860,
     floors: { VIP: "blackMarble", FELT: "parquet", GLASS: "blackMarble" },
     key: { color: 0xffb080, intensity: 0.95 }, ambient: { sky: 0xd8a0c8, ground: 0x5a2420, intensity: 0.72 }, pools: { strength: 0.75, every: 4 },
     air: ["embers", { kind: "mist", n: 20, color: 0xc8a0b0, alpha: 0.035 }], haze: { amount: 0.34, near: 13, far: 30, color: 0x3a1a20 }, grade: { sat: 1.14, contrast: 1.12, shadow: 0x12060c, light: 0xffeeda },

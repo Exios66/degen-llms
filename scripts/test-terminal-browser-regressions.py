@@ -166,6 +166,96 @@ def main():
         page.wait_for_timeout(1500)
         assert chips() == left, (left, chips())
         print('PASS leaving a race in progress keeps the settled result')
+
+        # Down to the last chips with a trade open, the way back to the desk stays open.
+        def shown():
+            return page.locator('#app').get_attribute('class')
+        def press(*keys):
+            for key in keys:
+                page.keyboard.press(key)
+                page.wait_for_timeout(400)
+        page.goto(base.replace('chips=250000', 'chips=40') + 'hub', wait_until='load')
+        page.wait_for_function('window.__casinoReady === true')
+        press('5', '1', 'b')
+        assert 'Positions (1)' in text() and chips() < 25, (text(), chips())
+        page.locator('.wd-leave').click()
+        page.wait_for_timeout(400)
+        for _ in range(3):
+            if 'view-hub' not in shown():
+                press('Escape')
+        press('5')
+        assert 'your trades are open' in text(), text()
+        press('1')
+        assert 'Positions (1)' in text(), text()
+        press('Escape', 'Escape')
+        print('PASS an open trade can be reached without the chips for a new one')
+
+        # The table's main button has the keyboard from the start, so Space never stands up.
+        for keys, view in ((('1', '3', '1'), 'roulette'), (('1', '4', '1'), 'craps'), (('7', '1'), 'horse-racing')):
+            go('hub')
+            press(*keys)
+            assert f'view-{view}' in shown(), (view, shown())
+            assert page.evaluate("document.activeElement.classList.contains('wd-go')"), view
+            press('Space')
+            assert f'view-{view}' in shown(), (view, shown())
+        print('PASS the space bar on arrival never leaves the table')
+
+        # After a click on a tool the space bar means the main button again; after Tab, the button in focus.
+        page.emulate_media(reduced_motion='reduce')
+        go('roulette')
+        page.locator('[data-spot="straight:7"]').click()
+        page.locator('button[aria-label^="Double"]').click()
+        before = chips()
+        press('Space')
+        page.locator('.roulette:not(.is-spinning) .wd-readout', has_text='over 1 spin').wait_for(timeout=15000)
+        page.locator('.chip-tray .chip').nth(1).click()
+        page.keyboard.press('Tab')
+        assert page.evaluate("document.activeElement === document.querySelectorAll('.chip-tray .chip')[2]")
+        press('Space')
+        assert page.locator('.chip-tray .chip').nth(2).get_attribute('aria-pressed') == 'true'
+        assert 'over 1 spin' in readout(), readout()
+        go('slots-menu')
+        page.locator('.slot-machine-card').first.click()
+        page.locator('.betstep button').last.click()
+        bet = page.locator('.slot-spin-btn').inner_text()
+        before = chips()
+        press('Space')
+        assert chips() < before and page.locator('.slot-spin-btn').inner_text() == bet, (before, chips(), bet)
+        print('PASS the space bar plays after a mouse click and presses the focused button after Tab')
+
+        # Options take hold on the table in play.
+        def option(name, value):
+            page.evaluate("async ([name, value]) => (await import(new URL('js/settings.js', location.href))).setSetting(name, value)", [name, value])
+        go('blackjack-menu')
+        press('1')
+        cloth, book, odds = page.locator('[data-felt]').first, page.locator('.bj-book'), page.locator('.odds-note--card')
+        assert cloth.get_attribute('data-felt') == 'green' and book.is_visible() and odds.is_visible()
+        option('felt', 'navy'); option('hints', False); option('odds', False)
+        assert cloth.get_attribute('data-felt') == 'navy' and not book.is_visible() and not odds.is_visible()
+        option('hints', True); option('odds', True)
+        assert book.is_visible() and odds.is_visible()
+        go('craps')
+        guide = page.locator('.cr-guide')
+        assert page.locator('[data-felt]').first.get_attribute('data-felt') == 'navy' and guide.is_visible()
+        option('hints', False)
+        assert not guide.is_visible()
+        option('hints', True); option('felt', 'green')
+        assert guide.is_visible()
+        print('PASS felt, hints and odds change while seated')
+
+        # Scrolled options stay hidden above the tabs and at their round ends.
+        page.set_viewport_size({'width': 1100, 'height': 650})
+        go('hub')
+        page.locator('#hud button[aria-label*="ption"]').click()
+        page.locator('.modal__body').evaluate('(body) => { body.scrollTop = 0; }')
+        band = page.locator('.modal .tabs').bounding_box()
+        edge = {'x': band['x'] - 4, 'y': band['y'] - 6, 'width': band['width'] + 8, 'height': 6}
+        page.wait_for_timeout(500)
+        clean = page.screenshot(clip=edge)
+        for down in (40, 65, 90, 115, 140):
+            page.locator('.modal__body').evaluate('(body, down) => { body.scrollTop = down; }', down)
+            assert page.screenshot(clip=edge) == clean, f'content shows above the tabs, scrolled by {down}'
+        print('PASS nothing shows above the tabs of a scrolled dialog')
         assert not errors, errors
         browser.close()
     server.shutdown()

@@ -1,6 +1,6 @@
 import pytest
 
-from mandalay_bay.chips import ChipWallet
+from mandalay_bay.chips import SERVICES, ChipWallet, TransactionKind
 from mandalay_bay.session import PlayerSession
 
 
@@ -24,6 +24,19 @@ def test_buy_in_and_cash_out() -> None:
     assert wallet.balance == 1000
     assert wallet.cash_out(200)
     assert wallet.balance == 800
+
+
+def test_resort_spending_is_never_a_bet() -> None:
+    wallet = ChipWallet(balance=10_000)
+    for place in sorted(SERVICES):
+        assert wallet.debit(100, place, "bought")
+    wallet.credit(40, "shopping", "sold back")
+    assert wallet.balance == 10_000 - 100 * len(SERVICES) + 40
+    assert {row.kind for row in wallet.transactions} == {TransactionKind.SPEND}
+    assert wallet.net_session == 0
+    wallet.debit(10, "pool", "ring toss", kind=TransactionKind.WAGER)
+    wallet.debit(25, "roulette", "bet")
+    assert wallet.net_session == -35
 
 
 def test_session_stats() -> None:

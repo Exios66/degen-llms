@@ -4,7 +4,7 @@ import {
   ensureHotel, getRoomType, ROOM_TYPES, ROOM_RANK, roomTierTerms, upgradeRoom, extendStay, EXTRA_NIGHT_FEE,
   findReservationAtDesk, getFolio, reviewFolio, lateCheckout, lateCheckoutTerms, checkoutStay, expressCheckout,
   settleHotelOverdue, reservationStatusMessage, canAccessHotelRoom, recordFrontDeskVisit, grantRoomKeyIfReservationReady,
-  getWorldCycleSummary, quoteStay, bookStay, nightsText, rateStay, STAR_REBATE,
+  getWorldCycleSummary, quoteStay, bookStay, nightsText, rateStay, stayRebate, bookingRange,
 } from "../hotel.js";
 import { hasBooking } from "../world-cycle.js";
 import { getSessionTierIndex } from "../resort-bridge.js";
@@ -64,7 +64,7 @@ export function buildFrontDesk(ctx, { enterRoom, skipToDoor }) {
     const h = hotel();
     const access = canAccessHotelRoom(session());
     return [
-      { label: "Locate reservation", note: access ? `Done. Room ${h.roomNumber} is yours today.` : `Confirmation ${h.reservationCode}`, disabled: access, run: locate },
+      { label: "Locate reservation", note: access ? `Done. Room ${h.roomNumber} is yours today.` : h.roomEvicted ? "Settle what is overdue first" : `Confirmation ${h.reservationCode}`, disabled: access || h.roomEvicted, run: locate },
       access && h.reachedRoom ? { label: "Enter your room", run: enterRoom } : null,
       access && !h.reachedRoom ? { label: "Take the elevator up", note: "Find the room yourself", run: () => pushView("hotel-hallway") } : null,
       access && !h.reachedRoom ? { label: "Skip hallway", note: "Use your key and go straight to the door", run: skipToDoor } : null,
@@ -119,7 +119,7 @@ export function buildFrontDesk(ctx, { enterRoom, skipToDoor }) {
     const terms = roomTierTerms(session(), type, tracker());
     const price = terms.comp ? "Your comp covers it" : terms.cost ? fmtChips(terms.cost) : "Standard rate";
     return el("button", { type: "button", className: `menu-btn room-card${chosen ? " is-chosen" : ""}`, ...(booked ? {} : { "aria-pressed": String(chosen) }), onclick: run }, [
-      el("span", { className: "room-card__art" }, [roomPhoto(type, getWorldCycleSummary(session()).phase.id)]),
+      el("span", { className: "room-card__art" }, [roomPhoto(type, session())]),
       el("span", { className: "room-card__name", "data-label": spec.label, textContent: booked ? `Upgrade to ${spec.label}` : spec.label }),
       el("span", { className: "room-card__text", textContent: `${spec.features.join(". ")}.` }),
       el("span", { className: "room-card__price", textContent: price }),
@@ -140,6 +140,7 @@ export function buildFrontDesk(ctx, { enterRoom, skipToDoor }) {
     const bill = getFolio(session());
     const total = bill.rows.reduce((sum, row) => sum + row.amount, 0);
     const { stars: earned, checks } = rateStay(session());
+    const rebate = stayRebate(session(), earned);
     return paper({
       title: "Your folio",
       lines: [`${session().playerName?.trim() || "Guest"}, room ${h.roomNumber}, ${getRoomType(h).label}`, `Confirmation ${h.reservationCode}, day ${getWorldCycleSummary(session()).displayDay}`],
@@ -151,7 +152,7 @@ export function buildFrontDesk(ctx, { enterRoom, skipToDoor }) {
         bill.deferred ? { label: "Held back by late checkout", value: fmtChips(bill.deferred), kind: "due" } : null,
         bill.tonight ? { label: "Tonight, posts at dawn", value: fmtChips(bill.tonight), kind: "soon" } : null,
       ].filter(Boolean),
-      extra: starList(earned, checks, STAR_REBATE[earned] ? `Check out now for ${STAR_REBATE[earned]}% of the bill back.` : "Two stars or more and some of the bill comes back."),
+      extra: starList(earned, checks, rebate ? `Check out now for ${rebate}% of the bill back.` : "Two stars or more and some of the bill comes back."),
       foot: bill.parcels ? `${bill.parcels} shop ${bill.parcels === 1 ? "parcel" : "parcels"} sent up to your room.` : null,
     });
   }
@@ -191,6 +192,9 @@ export function buildFrontDesk(ctx, { enterRoom, skipToDoor }) {
   /* ── Booking after checkout ─────────────────────────────────────────── */
 
   function bookingDesk() {
+    const { min, max } = bookingRange(session());
+    booking.nights = Math.min(max, Math.max(min, booking.nights));
+    const fill = (value) => `${max > min ? ((value - min) / (max - min)) * 100 : 100}%`;
     const quote = quoteStay(session(), booking.room, booking.nights, tracker());
     const parts = [
       quote.held ? `${nightsText(quote.held)} held from last time` : null,
@@ -199,9 +203,9 @@ export function buildFrontDesk(ctx, { enterRoom, skipToDoor }) {
       quote.extra ? `${fmtChips(quote.extra)} for extra nights` : null,
     ].filter(Boolean).join(", ");
     const nights = el("input", {
-      id: "booking-nights", type: "range", min: "1", max: "7", step: "1", value: String(booking.nights), style: `--fill:${((booking.nights - 1) / 6) * 100}%`,
+      id: "booking-nights", type: "range", min: String(min), max: String(max), step: "1", value: String(booking.nights), disabled: min === max, style: `--fill:${fill(booking.nights)}`,
       onchange: (e) => { booking.nights = Number(e.target.value); render(); },
-      oninput: (e) => { e.target.style.setProperty("--fill", `${((e.target.value - 1) / 6) * 100}%`); },
+      oninput: (e) => { e.target.style.setProperty("--fill", fill(e.target.value)); },
     });
     return el("section", { className: "booking" }, [
       el("h2", { textContent: "Book a new stay" }),

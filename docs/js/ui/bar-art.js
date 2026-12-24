@@ -4,6 +4,7 @@ import { fmtChips } from "../core.js";
 import { sfx } from "../sound.js";
 import { el } from "./shell.js";
 import { progressMeter } from "./venue-kit.js";
+import { hourPicture } from "./resort-hour.js";
 import { setPhoto } from "./venue-sets.js";
 
 export const BAR_ROOMS = {
@@ -17,6 +18,9 @@ export const BAR_ROOMS = {
   foundation_room: { name: "Sy", hello: "Good evening. The usual, or shall I choose?", glow: "#ffb45c" },
 };
 
+/** The bar as it looks now. Skyfall is all window, so it is a different picture at each hour. */
+export const barPhoto = (session, venue) => (venue.id === "skyfall_lounge" ? hourPicture(session, (hour) => `bar-${venue.id}-${hour}`, setPhoto) : setPhoto(`bar-${venue.id}`));
+
 /** One bar in the list: its room, its prices, or what would open it. The list itself says when every bar is closed to you. */
 export function barCard(session, venue, number, onOpen) {
   const gate = canEnterBarVenue(session, venue.id);
@@ -25,7 +29,7 @@ export function barCard(session, venue, number, onOpen) {
   return el("li", {}, [el("button", {
     type: "button", className: `menu-btn bar-card${gate.ok ? "" : " is-locked"}`, disabled: !gate.ok, style: `--glow:${BAR_ROOMS[venue.id].glow}`, onclick: () => { sfx("step"); onOpen(); },
   }, [
-    el("span", { className: "bar-card__art" }, [setPhoto(`bar-${venue.id}`)]),
+    el("span", { className: "bar-card__art" }, [barPhoto(session, venue)]),
     el("span", { className: "bar-card__name" }, [el("span", { className: "num", textContent: `${number}` }), el("span", { "data-label": venue.name, textContent: venue.name })]),
     el("span", { className: "bar-card__text", textContent: gate.ok || !canEnterBar(session).ok ? venue.vibe : gate.message }),
     gate.progress ? progressMeter(gate.progress.share, gate.progress.text) : el("span", { className: "bar-card__price", textContent: `${fmtChips(Math.min(...prices))} to ${fmtChips(Math.max(...prices))}${been}` }),

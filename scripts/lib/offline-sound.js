@@ -62,6 +62,8 @@
 
   /** Arm the next take: the first audio context the page opens will be the offline one. */
   window.hearing = (seconds) => {
+    // Another thread keeps real time, so here the page writes its loops itself.
+    window.Worker = undefined;
     window.AudioContext = window.webkitAudioContext = function OfflineLive() {
       const ctx = new Offline(2, Math.ceil(RATE * seconds), RATE);
       ctx.go = Offline.prototype.resume.bind(ctx);

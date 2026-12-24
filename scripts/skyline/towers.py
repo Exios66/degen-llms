@@ -40,7 +40,8 @@ def shell(c,z0,z1,g,st,seed,topz=None,mi=0,slant=(0,0)):
 def tower(key,**o):
     st={**dict(wall=0xcfc6b6,glass=0x2f3b42,bay=4,storey=3.4,lit=.34,metal=.4,fin=.30,finh=.30,fins=1,pier=0,fw=.96,fh=.86,relief='glass',top=2.5,plant=.4),**o}; b=BY[key]; ol=b['outline']; p=shapely.Polygon([(b['x']+ol[i],b['y']+ol[i+1]) for i in range(0,len(ol),2)]).buffer(0)
     if p.geom_type!='Polygon': p=max(p.geoms,key=lambda q:q.area)
-    c=turnlist(p); c=soften(c) if st.get('curve') else c; g=float(b['ground']); h=float(st.get('h',b['height'])); seed=(sum(ord(q)*(i*7+13) for i,q in enumerate(key))%997)/997; wall=srgb(st['wall']); fin=srgb(st.get('finc',st['wall'])); dist=math.hypot(b['x']-P['x'],b['y']-P['y']); close=dist<4200; seen=math.hypot(b['x']-P['x'],b['y']-P['y'])
+    # g: it stands on the ground of the scan, or its shop windows float
+    c=turnlist(p); c=soften(c) if st.get('curve') else c; g=min(float(b['ground']),*(gz(*q)+.05 for q in c[::max(1,len(c)//12)])); h=float(st.get('h',b['height'])); seed=(sum(ord(q)*(i*7+13) for i,q in enumerate(key))%997)/997; wall=srgb(st['wall']); fin=srgb(st.get('finc',st['wall'])); dist=math.hypot(b['x']-P['x'],b['y']-P['y']); close=dist<4200; seen=math.hypot(b['x']-P['x'],b['y']-P['y'])
     slant=st.get('lean',(0,0)); drop=st.get('drop'); base=g-6; roof=g+h
     topz=None
     if drop: ax=math.radians(drop[0]); q=c@np.array([math.sin(ax),math.cos(ax)]); lo,hi=q.min(),q.max(); topz=lambda x,y:roof-drop[1]*max(0,((x*math.sin(ax)+y*math.cos(ax)-lo)/(hi-lo)-.35)/.65)**1.4

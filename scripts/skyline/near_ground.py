@@ -92,7 +92,7 @@ def netmat():
 def turfmat():
     m,t,b=mat('n_turf'); P=t.new('ShaderNodeNewGeometry').outputs['Position']; c=t.mul(t.mix(t.noise(P,28.,3),(.035,.075,.014),(.10,.165,.04)),t.noise(P,.5,4)*.5+.7); t.set(b.inputs['Base Color'],c); b.inputs['Roughness'].default_value=.9; bump(t,b,t.noise(P,40.,3),.03); glowfloor(t,b,c,1.0); return m
 def watermat():
-    m,t,b=mat('n_water'); P=t.new('ShaderNodeNewGeometry').outputs['Position']; n1=t.noise(P,.55,3); n2=t.noise(P,2.6,3); wn=t.new('ShaderNodeTexNoise'); wn.inputs['Scale'].default_value=1.7; wn.inputs['Detail'].default_value=3; t.l.new(P,wn.inputs['Vector']); wv=t.new('ShaderNodeVectorMath',operation='MULTIPLY_ADD'); t.l.new(wn.outputs[1],wv.inputs[0]); wv.inputs[1].default_value=(1.1,1.1,0); t.l.new(P,wv.inputs[2]); ca=vor(t,E(t,wv.outputs[0]),2.3,'Distance','DISTANCE_TO_EDGE'); c=t.mix(n1,(.035,.27,.33),(.08,.42,.47)); c=t.mix(t.m('EXPONENT',ca*(-16))*.30,c,(.34,.68,.70)); t.set(b.inputs['Base Color'],c); b.inputs['Roughness'].default_value=.04; b.inputs['IOR'].default_value=1.33; bump(t,b,n1*1.2+n2*.35,.10); t.set(b.inputs['Emission Color'],t.mul(c,grp(t,'STREETS')*.8)); b.inputs['Emission Strength'].default_value=1; return m
+    m,t,b=mat('n_water'); P=t.new('ShaderNodeNewGeometry').outputs['Position']; n1=t.noise(P,.55,3); n2=t.noise(P,2.6,3); wn=t.new('ShaderNodeTexNoise'); wn.inputs['Scale'].default_value=1.7; wn.inputs['Detail'].default_value=3; t.l.new(P,wn.inputs['Vector']); wv=t.new('ShaderNodeVectorMath',operation='MULTIPLY_ADD'); t.l.new(wn.outputs[1],wv.inputs[0]); wv.inputs[1].default_value=(1.1,1.1,0); t.l.new(P,wv.inputs[2]); ca=vor(t,E(t,wv.outputs[0]),2.3,'Distance','DISTANCE_TO_EDGE'); c=t.mix(n1,(.035,.27,.33),(.08,.42,.47)); c=t.mix(t.m('EXPONENT',ca*(-16))*.30,c,(.34,.68,.70)); t.set(b.inputs['Base Color'],c); b.inputs['Roughness'].default_value=.04; b.inputs['IOR'].default_value=1.33; bump(t,b,n1*1.2+n2*.35,.10); t.set(b.inputs['Emission Color'],t.mul(c,grp(t,'STREETS')*(n1*.16+.10))); b.inputs['Emission Strength'].default_value=1; return m
 def linemat():
     m,t,b=mat('n_paint'); P=t.new('ShaderNodeNewGeometry').outputs['Position']; w=t.noise(P,17.,5)+t.noise(P,.8,2)*.25; c=t.mix(t.m('GREATER_THAN',w,.765),t.mul(t.attr('tint','Color'),t.noise(P,1.3,3)*.4+.7),(.09,.088,.085)); t.set(b.inputs['Base Color'],c); b.inputs['Roughness'].default_value=.6; glowfloor(t,b,c,1.25); return m
 GM3=[asphaltmat(),pavemat(),linemat(),NMATS[WALL],NMATS[METAL],watermat(),bedmat(),turfmat(),netmat()]; gg=Geo('g_street')
@@ -107,6 +107,7 @@ for X in np.arange(GBOX[0],GBOX[1],56.):
         if s_.any(): b4=bx4[s_]; q=q if q.is_valid else q.buffer(0); rest=shapely.difference(shapely.difference(b4,q),shapely.make_valid(shapely.clip_by_rect(POOL,X-1,Y-1,X+57,Y+57))); bd=[shapely.make_valid(shapely.clip_by_rect(z_,X-1,Y-1,X+57,Y+57)) for z_ in(BED,TURF)]; parts_.append((shapely.intersection(b4,q),shapely.difference(rest,unary_union(bd)),shapely.intersection(rest,bd[0]),shapely.intersection(rest,bd[1])))
 def tris(gs):
     gs=np.concatenate(gs); gs=shapely.get_parts(shapely.get_parts(gs[~shapely.is_empty(gs)])); gs=gs[shapely.get_type_id(gs)==3]; gs=gs[shapely.area(gs)>.004]; t=shapely.get_parts(shapely.constrained_delaunay_triangles(gs)); t=t[shapely.area(t)>1e-5]; c=shapely.get_coordinates(t).reshape(-1,4,2)[:,:3]; cr=(c[:,1,0]-c[:,0,0])*(c[:,2,1]-c[:,0,1])-(c[:,1,1]-c[:,0,1])*(c[:,2,0]-c[:,0,0]); c[cr<0]=c[cr<0][:,::-1]; return c
+lay_(tiles(mix),1,dz=-.10);      # a second floor under every cut tile: through the hair cracks between kerb and slab one saw the sky below
 lay_(tris([p[0] for p in parts_]),0); lay_(tris([p[1] for p in parts_]),1,dz=KH); lay_(tris([p[2] for p in parts_]),6,dz=KH+.02); lay_(tris([p[3] for p in parts_]),7,dz=KH+.04)
 def strip(l0,o0,o1,d0,d1,mat_,tint,step=2.8,clear=0):
     """A ribbon beside every boundary line: kerb face, kerb top, gutter."""
@@ -141,7 +142,7 @@ for c,nm,l in SEG:
     if c=='primary': [paint(l,o,.13,3.,9.,WHT) for o in(-5.4,-1.8,1.8,5.4)]
     elif c in('secondary','tertiary','trunk'): [paint(l,o,.13,3.,9.,WHT) for o in(-3.6,0,3.6)]
     elif c in('service','unclassified','residential') and l.length>70: paint(l,0,.12,3.,.01,YEL,2.8,5.6)       # a centre line only where there is one lane each way
-n_c=0; ALLR=[l for c,nm,l in SEG if c in('primary','secondary','tertiary','service','unclassified','residential')]
+n_c=0; ALLR=[l for c,nm,l in SEG if c in('primary','secondary','tertiary','service','unclassified','residential')]; ALLT=shapely.STRtree(ALLR)
 for c,nm,l in SEG:            # ladder crossings where a footway runs over the road
     if c!='footway' or l.length<4: continue
     q=[r_ for r_ in ALLR if r_.intersects(l)]
@@ -149,6 +150,8 @@ for c,nm,l in SEG:            # ladder crossings where a footway runs over the r
     u=np.diff(np.array(l.coords)[[0,-1]],axis=0)[0]; s0=q[0].project(l.intersection(q[0]).centroid); e0,e1=q[0].interpolate(max(0,s0-2)),q[0].interpolate(s0+2); v=np.array([e1.x-e0.x,e1.y-e0.y])
     if abs(u@v)>.72*np.hypot(*u)*max(np.hypot(*v),1e-6): continue      # it runs beside the road, not over it
     s=np.arange(.6,l.length,1.22); p=shapely.get_coordinates(shapely.line_interpolate_point(l,s)); q=shapely.get_coordinates(shapely.line_interpolate_point(l,s+.05)); d=(q-p)/.05; L=np.linalg.norm(d,axis=1,keepdims=True); ok=(L[:,0]>.5)&inside(p[:,0],p[:,1],.7)
+    for i_ in np.flatnonzero(ok):                                  # rung by rung: none where the way runs along the nearest road
+        P0=shapely.Point(*p[i_]); r_=ALLR[ALLT.nearest(P0)]; s0=r_.project(P0); e0,e1=r_.interpolate(max(0,s0-1.5)),r_.interpolate(min(r_.length,s0+1.5)); v=np.array([e1.x-e0.x,e1.y-e0.y]); ok[i_]=abs(d[i_]@v)<.72*L[i_,0]*max(np.hypot(*v),1e-6)
     if ok.sum()<6 or ok.mean()<.45: continue
     d/=np.maximum(L,1e-6); n=np.c_[d[:,1],-d[:,0]]*1.6; e=d*.3; lay_(np.stack([p-e-n,p-e+n,p+e+n,p+e-n],1)[ok][:,::-1],2,WHT,.016); n_c+=1
 exec(open('near_street.py').read())

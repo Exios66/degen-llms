@@ -15,8 +15,8 @@ def flooded(src,name,pane=False,share=None):
         f=t.mul(vmul(t,t.mix(.7,tint,(.5,.5,.5)),f),ps)
     else:
         # Empire State: lamps on every step of the crown shine up the next piece of wall
-        ex=((x-EMPIRE['x']).abs()<19)*((y-EMPIRE['y']).abs()<19); st=sum((t.m('EXPONENT',(z-h0)*(-1/w_))*(z>h0)*k_ for h0,w_,k_ in((97.5,7,1.9),(117.5,5,1.6),(124.8,5,2.4),(131,30,3.2))),z*0); f=vadd(t,t.mul(f,1-ex*(z>97)),t.mul((1,.955,.86),ex*st)); f=vmul(t,t.mix(0 if name.startswith('n_metal') else .45,tint,(.75,.75,.75)),f)
-    if 'mgm' in name: f=t.mul(f,(((z+5.5)/9.6).fract()<.74)*.78+.22)          # bands of light, a dark joint after every third floor
+        ex=((x-EMPIRE['x']).abs()<19)*((y-EMPIRE['y']).abs()<19); st=sum((t.m('EXPONENT',(z-h0)*(-1/w_))*(z>h0)*k_ for h0,w_,k_ in((97.5,7,1.9),(117.5,5,1.6),(124.8,5,2.4),(131,30,3.2))),z*0); f=vadd(t,t.mul(f,1-ex*(z>97)),t.mul((1,.88,.60),ex*st)); f=vmul(t,t.mix(0 if name.startswith('n_metal') else .45,tint,(.75,.75,.75)),f)
+    if 'mgm' in name: f=t.mul(f,(((z+5.5)/9.6).fract()<.74)*.62+.38)          # bands of light, a dark joint after every third floor
     t.set(b.inputs['Emission Color'],vadd(t,e,t.mul(f,grp(t,'FLOODS')))); m.cycles.emission_sampling='NONE'; return m
 NEARROOM=1.6
 if bpy.data.materials.get('n_wall'):
@@ -37,20 +37,28 @@ if bpy.data.materials.get('n_wall'):
             if m0 and m0.name in mats:
                 m=m0.copy(); m.name=m0.name+'_'+name; t=T(m.node_tree); b=next(n for n in m.node_tree.nodes if n.type=='BSDF_PRINCIPLED'); e=E(t,b.inputs['Emission Color'].links[0].from_socket); rename(m,'FLOODS','NIGHT'); g=grp(t,'FLOODS'); tint=t.attr('tint','Color'); a=t.attr('tint','Alpha')
                 t.set(b.inputs['Emission Color'],vadd(t,e,t.mul(vmul(t,t.mix(flat,tint,(.72,.70,.66)),col),a*g*k))); m.cycles.emission_sampling='NONE'; o.data.materials[i]=m
+    def filtered(name,col,mats=('n_wall','n_metal')):
+        """a coloured filter before the lamps of one house"""
+        o=bpy.data.objects.get(name)
+        for i,m0 in enumerate(o.data.materials if o else ()):
+            if m0 and m0.name in mats: m=m0.copy(); m.name=m0.name+'_'+name; t=T(m.node_tree); b=next(n for n in m.node_tree.nodes if n.type=='BSDF_PRINCIPLED'); t.set(b.inputs['Emission Color'],vmul(t,E(t,b.inputs['Emission Color'].links[0].from_socket),col)); o.data.materials[i]=m
+    if not LOW: filtered('b_castle',(.62,.47,.22))          # from the towers across the way the castle is a dim yellow like its slabs, not white
+    filtered('b_nyny',(1,.93,.76) if LOW else (1,.86,.58))
     stronger('b_arena',.95,(1,.44,.05),flat=.8); stronger('b_liberty',2.4,(.85,1,.95))
     # ground, decks and pavements take the light of my street map, not of the first rough one
     for m in bpy.data.materials:
         if m.name.startswith('n_') and m.node_tree:
             for n in list(m.node_tree.nodes):
                 if n.type=='TEX_IMAGE' and n.image and n.image.name=='glow':
-                    t=T(m.node_tree); to=[l.to_socket for l in n.outputs[0].links]; geo=t.new('ShaderNodeNewGeometry'); x,y,z=xyz(t,geo.outputs['Position']); q=t.mul(streetlight(t,x,y),(.8 if LOW else 1.6) if m.name in('n_asphalt','n_pave','n_paint') else .9); [t.set(i,q) for i in to]
+                    t=T(m.node_tree); to=[l.to_socket for l in n.outputs[0].links]; geo=t.new('ShaderNodeNewGeometry'); x,y,z=xyz(t,geo.outputs['Position']); q=t.mul(streetlight(t,x,y),(.8 if LOW else 1.15) if m.name in('n_asphalt','n_pave','n_paint') else .9); [t.set(i,q) for i in to]
     for o in sc.objects:          # the lines of gold along Luxor's towers are faint; MGM's letters are gold; Excalibur carries no name on its slabs
         n0=o.name.split('.')[0]
         if n0=='b_luxor_towers': 
             for i,m in enumerate(o.data.materials):
                 if m and m.name=='n_glow': m=m.copy(); rename(m,'SIGNS','NIGHT'); o.data.materials[i]=m
         if n0=='b_excalibur_blocks' and o.type=='FONT': o.hide_render=True
-        if o.type=='FONT' and 'MGM GRAND' in o.data.body and o.data.materials: m=o.data.materials[0]; b=m.node_tree.nodes['Principled BSDF']; b.inputs['Emission Color'].default_value=(1,.52,.03,1); o.scale=[q*(1.7 if 'b_mgm' in o.name else 1.3) for q in o.scale]
+        if o.type=='FONT' and 'MGM GRAND' in o.data.body and o.data.materials: m=o.data.materials[0]; b=m.node_tree.nodes['Principled BSDF']; b.inputs['Emission Color'].default_value=(1,.52,.03,1); k_=1.2 if o.dimensions.x<25 else 1.6 if 'b_mgm' in o.name else 1.3; o.scale=[q*k_ for q in o.scale]          # the narrow wing has no room for more
+        if o.type=='FONT' and o.data.body=='MGM' and o.data.materials: b=o.data.materials[0].node_tree.nodes['Principled BSDF']; b.inputs['Emission Color'].default_value=(1,.50,.03,1)          # the great marquee's gold letters
     # MGM Grand is dark green glass: only its lamps make it an emerald
     for m in {m for o in sc.objects if o.type=='MESH' and o.name.startswith('b_mgm_grand') for m in o.data.materials if m and m.name.startswith('n_pane')}:
         m2=m.copy(); m2.name='n_pane_mgm'; b=next(n for n in m2.node_tree.nodes if n.type=='BSDF_PRINCIPLED'); t=T(m2.node_tree); l=b.inputs['Base Color'].links
@@ -59,9 +67,9 @@ if bpy.data.materials.get('n_wall'):
             if o.type=='MESH' and o.name.startswith('b_mgm_grand'):
                 for i,q in enumerate(o.data.materials):
                     if q==m: o.data.materials[i]=m2
-# the hills are brown rock, not pink sand
+# the hills are brown rock, not pink sand, and the plain is not violet
 for m in bpy.data.materials:
-    if m.name.startswith('mount') and m.node_tree:
+    if m.name.startswith(('mount','roof_sat','roof_far')) and m.node_tree:
         t=T(m.node_tree); b=next(n for n in m.node_tree.nodes if n.type=='BSDF_PRINCIPLED'); l=b.inputs['Base Color'].links
-        if l: t.set(b.inputs['Base Color'],vmul(t,E(t,l[0].from_socket),(.74,.62,.52)))
+        if l: t.set(b.inputs['Base Color'],vmul(t,E(t,l[0].from_socket),(.74,.62,.52) if m.name.startswith('mount') else (.96,.90,.78)))
 print('night %.0fs'%(time.time()-t0))

@@ -67,3 +67,32 @@ Everything else from the photographs stands. What has changed since is being col
 - 04: haze pinkish; mountains too faint, brown and sharp in the photograph; MGM's dark green right, letters cut (MGM GRAN).
 - Night sky at 02, 09, 12 too navy: 05's near-black is right.
 - 03 (21:13 pair is old): redo with the new city, eye lower and nearer the letters.
+
+21:32 (near builder) please add to props.py: near.pkl has now 'dates', a list of (x,y) rounded to .1 where a date palm stands whatever the patch says (the Boulevard's median, the garden of photograph 12):
+   DATES={(round(a,1),round(b,1)) for a,b in C.get('dates',())}   and in plant(): kind='date' if (h<16 and q>.45) or (round(x,1),round(y,1)) in DATES else 'fan'
+- the fan palm's crown seen from below is a ring with a hole (photograph 11): the inner fronds are missing, a few upright ones would close it.
+- near-model/n7 to n13.blend are judging pieces of mine and vanish; use city.blend, I write the hour here when the new one stands.
+
+21:50 (near builder) data.json: mandalay_beach now stands where photograph 11 was taken (-95,-133, ground 4, bearing 218: across the water to the stage and the convention center); it stood in a thicket on the far bank.
+  guest_room and foundation_room moved 2 m out (y 141): the piers of the new tower swallowed the old point (black picture). The game's PLACES table needs the same numbers.
+
+21:38 by the clock (near builder) NEW city.blend stands (whole valley, far Strip, near model with the castle, New York-New York, ballpark of December 2026, pool side, coaster, garden). Render from it. A last one follows after my round through the close places; I write the hour here.
+
+21:46 (light and far) New since 21:16, all in render/ itself, layer format unchanged:
+- night sky nearly black (look.NIGHT_TOP), day sky without violet, day haze 40 % thinner (look.haze(el)), deeper shade at noon, brown hills. High ice clouds in the south and west by day and at dusk (look.cirrus), baked into the day_* layers: nothing to do in the shader. ENGINE: run `python pack.py look <dir>/look` again, the sky table has changed; views to the north do not see the clouds.
+- photo 11: clouds and closed palm crowns are in; photo 12: near.pkl's 'dates' are used.
+- "keep":1 in the arguments: every finished light is kept in <out>.ck/ and not done again after the memory killer (the engine's p.py does the same from outside and still works).
+- buildings of towers.py stand on the ground of the scan; shop windows have goods, a back wall and spots.
+- rebuild.py tried on the engine's 360 degree strip_sidewalk: all twelve hours come out right.
+- a red beacon floats in the air left of the Empire State's crown in photograph 02's view (dot from data.json's height of a nyny_ tower): please leave the nyny_* keys out of BEACONS, the Empire State brings its own red lamp.
+
+21:55 (light and far) MEMORY: the machine kills one of three renders because each waits for 6 GB free, sees the others while they are still small, and starts. `hold.py <pid> <GB>` keeps the memory a render will still grow into, so the others' check sees the truth. shot.py starts it itself with "keep":1; please start it for yours too:  python hold.py $! 5.0 &   Then nobody is killed and two renders run, not three halves.
+
+22:09 (near builder) data.json: luxor_atrium moved from (66,441) to (87,447): the old point looked straight into the side of the tram beam. In front of the beam one sees obelisk, Boulevard and the east. The game's PLACES (docs/js/gfx/vegas/data.js) needs the same three: luxor_atrium 87,447; guest_room and foundation_room y 141.
+
+22:12 (lead) Looked again. The day view from foundation_room and guest_room is photograph-class now: keep. Largest faults left:
+- foundation_room/guest_room day: pyramid too navy (dark bronze-black mirror); the ballpark's arches read as loose loops of wire: heavier box trusses standing on the bowl, four whole, the fifth on towers; Excalibur's slabs a little too white.
+- 02: the round bridge tower at the left is far too bright and shows a dark triangle and facets; walls grey-beige and dim as in the photograph; Liberty glows flat mint: less light, folds and shadow.
+- 05: the castle burns out to white (cream, with its red, blue and gold cones readable); MGM's left wing darker than its right; the Strip's middle denser and more orange.
+- 12: very close. Palms a little more light from below; cypresses less blocky.
+FINISH SOON: the next steps wait for the final city.blend. Write FINAL and the hour here when it stands; what is not on this list can stay as it is.

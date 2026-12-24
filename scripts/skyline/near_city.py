@@ -3,17 +3,28 @@ ZONE.append((sbox(-180,725,60,945),16.))      # the whole castle hill is modelle
 exec(open('near_newyork.py').read())
 # Liberty, 46 m with her base, on the harbour corner where the scan has her
 def liberty(x,y,z,face):
-    g=G('b_liberty'); gr=0xa3c4b4; st=0xcab693; k=(.65,0,0,0); f=1.5
-    for a,b,h0,h1 in((13,13,0,3),(9.4,9.4,3,6),(7.2,6.4,6,17.5),(8.0,8.0,17.5,18.6),(6.2,5.8,18.6,20.4)): turn(g,[(a*.707,z+h0),(b*.707,z+h1),(.1,z+h1)],x,y,0,st,WALL,4,.45,base=z,a0=math.pi/4+face,a1=2*math.pi+math.pi/4+face)
-    c,s=math.cos(face),math.sin(face); X=lambda u,v:(x+u*c-v*s,y+u*s+v*c); zz=z+20.4
-    prof=[(2.7,0),(2.75,2),(2.5,6),(2.25,10),(2.0,13),(2.1,15.2),(1.75,17),(.75,18.0)]; th=np.linspace(0,2*math.pi,41)          # folds of the robe
-    for (r0,h0),(r1,h1) in zip(prof,prof[1:]):
-        rr=lambda r,h:r*(1+.07*np.sin(th*9+h*.25)*(h<15)); a,b=rr(r0,h0),rr(r1,h1); g.add(np.stack([np.stack([x+a[:-1]*np.cos(th[:-1])*.86,y+a[:-1]*np.sin(th[:-1]),np.full(40,zz+h0)],-1),np.stack([x+a[1:]*np.cos(th[1:])*.86,y+a[1:]*np.sin(th[1:]),np.full(40,zz+h0)],-1),np.stack([x+b[1:]*np.cos(th[1:])*.86,y+b[1:]*np.sin(th[1:]),np.full(40,zz+h1)],-1),np.stack([x+b[:-1]*np.cos(th[:-1])*.86,y+b[:-1]*np.sin(th[:-1]),np.full(40,zz+h1)],-1)],1),METAL,(*hexc(gr),f),k)
-    ball(g,x,y,zz+19.6,.95,.85,1.25,gr,METAL,14,9,f,k); u=X(.95,0); ball(g,*u,zz+19.5,.22,.16,.35,gr,METAL,8,6,f,k); turn(g,[(1.1,zz+20.2),(1.2,zz+20.6),(.9,zz+20.7)],x,y,0,gr,METAL,16,f,k,z)
-    a=np.linspace(-1.35,1.35,7); rod(g,[(*X(1.0*math.cos(q)*.4+.2,1.0*math.sin(q)),zz+20.6) for q in a],[(*X(1.5*math.cos(q)*.5+.4,2.5*math.sin(q)),zz+20.7+2.0*math.cos(q)) for q in a],.2,gr,METAL,k)
-    sh=X(.1,1.7); hd=X(.6,3.0); rod(g,[(*sh,zz+16.4),(*X(.4,2.5),zz+20.5)],[(*X(.4,2.5),zz+20.5),(*hd,zz+24.2)],[.95,.62],gr,METAL,k,8); turn(g,[(.18,zz+24),(.55,zz+24.9),(.62,zz+25.2),(.1,zz+25.2)],*hd,0,gr,METAL,10,f,k,z); turn(g,[(.42,zz+25.2),(.5,zz+25.8),(.04,zz+27.2)],*hd,0,0xffb84a,GLOW,10,0,(7,0,0,0),z)
-    tb=X(1.35,-1.5); block(g,affinity.translate(affinity.rotate(sbox(-.25,-.9,.25,.9),math.degrees(face)),*tb),zz+12.2,zz+15.6,gr,METAL,f,k); rod(g,[(*X(.2,-1.7),zz+16.3)],[(*X(1.2,-1.7),zz+13)],[.85],gr,METAL,k,8)
-liberty(87,1087,float(gnd(87,1087)),-.75)
+    """She looks along `face` (radians from east); u forward, v to her left. The torch is in her right hand and dark, the tablet on her left arm."""
+    g=G('b_liberty'); gr=0xb9c9bd; st=0xc2b08f; k=(.75,0,0,0); f=.72
+    for a,b,h0,h1 in((13,13,0,3),(9.4,9.4,3,6),(7.2,6.4,6,17.5),(8.0,8.0,17.5,18.6),(6.2,5.8,18.6,20.4)): turn(g,[(a*.707,z+h0),(b*.707,z+h1),(.1,z+h1)],x,y,0,st,WALL,4,.22,base=z,a0=math.pi/4+face,a1=2*math.pi+math.pi/4+face)
+    c,s=math.cos(face),math.sin(face); X=lambda u,v:(x+u*c-v*s,y+u*s+v*c); zz=z+20.4; W3=lambda u,v,h:np.stack([x+u*c-v*s,y+u*s+v*c,zz+h],-1)
+    def skin(P): q=np.stack([P[:-1,:-1],P[:-1,1:],P[1:,1:],P[1:,:-1]],2).reshape(-1,4,3); g.add(q,WALL,(*hexc(gr),f),k=(.5,.5,0,.012))
+    th=np.linspace(0,2*math.pi,145); hh=np.linspace(0,16.6,84); T,H=np.meshgrid(th,hh)          # the robe: long folds below, the cloak drawn slantwise over the breast
+    hs=[0,1,4,8,10.5,12.5,14.2,15.4,16.1,16.6]; rv=np.interp(H,hs,[2.75,2.6,2.3,2.1,2.12,2.2,2.35,2.25,1.5,.8]); ru=np.interp(H,hs,[2.35,2.2,1.95,1.75,1.72,1.75,1.7,1.45,1.05,.7]); rg=lambda q:1-np.abs(np.sin(q))**.8
+    low_=np.clip((10.6+1.9*np.cos(T-.9)-H)/1.6,0,1); d=low_*(.30*rg(4.5*T+.10*H+.8*np.sin(2*T+H*.12))*(1-.25*H/10)+.12*rg(9.5*T-.22*H))+(1-low_)*(.26*rg(1.15*(H+2.6*np.cos(T-.7))+.4*np.sin(3*T))+.10*rg(2.6*(H+1.9*np.cos(T-.4))))*np.clip((16.8-H)/1.5,0,1); d+=.38*np.exp(-((H-(10.6+1.9*np.cos(T-.9)))/.45)**2)-.15
+    lean=.35*np.sin(H/16.6*math.pi); skin(W3((ru+d)*np.cos(T)+lean*.3,(rv+d)*np.sin(T)+lean*.35,H))
+    nk=[(1.0,16.),(.72,16.8),(.66,17.6)]; turn(g,[(r,zz+h) for r,h in nk],x,y,0,gr,WALL,16,f,(.5,.5,0,0),z); 
+    ball(g,*X(.12,0),zz+18.7,.98,.98,1.32,gr,WALL,20,14,f,(.5,.5,0,0)); ball(g,*X(-.35,0),zz+18.9,1.12,1.12,1.15,gr,WALL,16,10,f*.8,(.5,.5,0,0)); ball(g,*X(1.02,0),zz+18.55,.24,.17,.36,gr,WALL,8,6,f,(.5,.5,0,0)); ball(g,*X(.86,0),zz+17.72,.3,.42,.22,gr,WALL,8,6,f,(.5,.5,0,0))
+    turn(g,[(1.16,zz+19.35),(1.24,zz+19.45),(1.20,zz+20.05),(1.28,zz+20.15),(.95,zz+20.25)],x,y,0,gr,WALL,24,f,(.5,.5,0,0),z)
+    q=np.linspace(-1.1,1.1,11)
+    for a,b in zip(q[:-1],q[1:]): A,B=X(1.27*math.cos(a+.03),1.27*math.sin(a+.03)),X(1.27*math.cos(b-.03),1.27*math.sin(b-.03)); g.add(np.array([[(*A,zz+19.52),(*B,zz+19.52),(*B,zz+19.98),(*A,zz+19.98)]]),GLOW,0xffb547,(1.6,1,0,0))
+    a=np.linspace(-1.5,1.5,7); [turn_(g,p,q_,.17,gr,f) for p,q_ in zip([(*X(1.15*math.cos(q),1.15*math.sin(q)),zz+20.1) for q in a],[(*X(2.7*math.cos(q),2.9*math.sin(q)),zz+21.2+1.7*math.cos(q)) for q in a])]
+    sh=np.array([*X(.1,-1.75),zz+15.2]); el_=np.array([*X(.35,-2.35),zz+19.6]); hd=np.array([*X(.45,-2.2),zz+23.6]); kw=dict(); rod(g,[sh],[el_],1.75,np.array([*hexc(gr),f]),WALL,(.5,.5,0,0),10); rod(g,[el_],[hd],1.15,np.array([*hexc(gr),f]),WALL,(.5,.5,0,0),10); ball(g,*sh,1.15,1.15,1.2,gr,WALL,14,10,f,(.5,.5,0,0)); ball(g,*el_,.72,.72,.75,gr,WALL,12,8,f,(.5,.5,0,0)); ball(g,*hd,.62,.62,.6,gr,WALL,12,8,f,(.5,.5,0,0))
+    for i in range(5): h=.6+i*.75; o=sh+(el_-sh)*h/4.6; turn(g,[(.98-.05*i,o[2]-.18),(1.10-.06*i,o[2]),(.96-.05*i,o[2]+.2)],o[0],o[1],0,gr,WALL,14,f,(.5,.5,0,0),z)
+    turn(g,[(.12,hd[2]-1.7),(.3,hd[2]-.6),(.34,hd[2]+.6),(.95,hd[2]+1.3),(1.0,hd[2]+1.55),(.85,hd[2]+1.6)],hd[0],hd[1],0,gr,WALL,16,f,(.5,.5,0,0),z); [turn_(g,(hd[0]+.92*math.cos(t),hd[1]+.92*math.sin(t),hd[2]+1.5),(hd[0]+.98*math.cos(t),hd[1]+.98*math.sin(t),hd[2]+1.95),.09,gr,f) for t in np.arange(12)*math.pi/6]
+    turn(g,[(.5,hd[2]+1.6),(.8,hd[2]+2.1),(.72,hd[2]+2.7),(.35,hd[2]+3.2),(.06,hd[2]+3.7)],hd[0],hd[1],0,0x5a4630,METAL,12,.05,(.45,.7,0,0),z)
+    l0=np.array([*X(.1,1.85),zz+15.1]); l1=np.array([*X(.7,2.75),zz+11.9]); l2=np.array([*X(2.2,2.3),zz+12.3]); rod(g,[l0,l1],[l1,l2],[1.7,1.2],np.array([*hexc(gr),f]),WALL,(.5,.5,0,0),10); ball(g,*l0,1.1,1.1,1.15,gr,WALL,12,8,f,(.5,.5,0,0)); ball(g,*l1,.85,.85,.85,gr,WALL,12,8,f,(.5,.5,0,0)); block(g,affinity.translate(affinity.rotate(sbox(-.22,-1.05,.22,1.05),math.degrees(face)-24),*X(2.1,2.35)),zz+11.5,zz+15.3,gr,flood=f,base=z)
+def turn_(g,p,q,w,t,f): rod(g,[p],[q],w,np.array([*hexc(t),f]),WALL,(.5,.5,0,0),6)
+liberty(87,1087,float(gnd(87,1087)),-.72)
 # the coaster: the scan's own points, joined where they line up
 from scipy.spatial import cKDTree
 from scipy import ndimage as nd
@@ -32,7 +43,7 @@ def coaster(pts,name='b_coaster',legs=True):
     P=np.array(pts,float); s=np.r_[0,np.cumsum(np.linalg.norm(np.diff(P,axis=0),axis=1)**.6)]; f=CubicSpline(s,P); q=f(np.linspace(0,s[-1],4000)); L=np.r_[0,np.cumsum(np.linalg.norm(np.diff(q,axis=0),axis=1))]; n=int(L[-1]/.9); u=np.linspace(0,L[-1],n+1); q=np.stack([np.interp(u,L,q[:,i]) for i in range(3)],-1); d=np.gradient(q,axis=0); d/=np.linalg.norm(d,axis=1,keepdims=True); h=d[:,:2].copy(); flat=np.hypot(*h.T)<.35
     for i in range(1,len(h)):
         if flat[i]or h[i]@h[i-1]<0: h[i]=h[i-1]/max(np.hypot(*h[i-1]),1e-6)
-    h/=np.linalg.norm(h,axis=1,keepdims=True); r=np.c_[h[:,1],-h[:,0],np.zeros(len(h))]; up=np.cross(r,d); g=G(name); T_=np.array([*hexc(RAILRED),.35]); K=(.4,.1,0,0); a,b=q-r*.62,q+r*.62; c_=q-up*.62
+    h/=np.linalg.norm(h,axis=1,keepdims=True); r=np.c_[h[:,1],-h[:,0],np.zeros(len(h))]; up=np.cross(r,d); g=G(name); T_=np.array([*hexc(RAILRED),.12]); K=(.4,.1,0,0); a,b=q-r*.62,q+r*.62; c_=q-up*.62
     for e in(a,b): rod(g,e[:-1],e[1:],.17,T_,METAL,K,5)
     rod(g,c_[:-1],c_[1:],.42,T_,METAL,K,6); rod(g,a,c_,.11,T_,METAL,K); rod(g,b,c_,.11,T_,METAL,K); rod(g,a[::1],b[::1],.10,T_,METAL,K)
     if legs:

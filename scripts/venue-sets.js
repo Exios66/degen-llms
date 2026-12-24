@@ -392,7 +392,7 @@ export const SETS = {
 
   "pool-wave": { room: "mandalay_beach", camera: { eye: [15, 2.5, 15.6], at: [15, 1.05, 5], fov: 42 }, clear: 9.4, without: ["surf", "poolSlide"], drop: (item) => item.p === "poolFloat" && item.at[1] > 9 },
   // The same view with nothing on the water or in the air, once for each hour: "Catch a wave" lays its own moving pool over these.
-  ...Object.fromEntries([0, 1, 2, 3].map((phase) => [`pool-wave-${phase}`, { room: "mandalay_beach", phase, camera: { eye: [15, 2.5, 15.6], at: [15, 1.05, 5], fov: 42 }, clear: 9.4, without: ["surf", "poolSlide", "poolFloat", "poolBanner", "birdFlock", "poolKite"] }])),
+  ...Object.fromEntries([0, 1, 2, 3].map((phase) => [`pool-wave-${phase}`, { room: "mandalay_beach", phase, camera: { eye: [15, 2.5, 15.6], at: [15, 1.05, 5], fov: 42 }, clear: 9.4, without: ["surf", "poolSlide", "poolFloat", "birdFlock"] }])),
   "pool-ring": {
     floor: [{ tile: "PATH", x: 1, y: 12, w: 28, h: 16 }, { tile: "WATER", x: 1, y: 0, w: 28, h: 12 }],
     theme: { base: "night", sky: { top: 0x2b1c6a, mid: 0xc04a7e, low: 0xff9560, stars: 0.5 }, fog: { color: 0xa04a68, near: 40, far: 160 }, key: { color: 0xffb890, intensity: 1.9, dir: [0.5, 0.7, 0.7] }, ambient: { sky: 0xa8a0ff, ground: 0x8a4a58, intensity: 1.2 }, floors: { PATH: "deckWood" }, water: { shallow: 0x4ad8dc, deep: 0x2a4ab0, glow: 0.7, coping: null } },

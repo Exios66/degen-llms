@@ -8,6 +8,7 @@ Format version 2, fixed since 20:55 on 24 December. Numbers in look.json (shares
 
 ```
 python shot.py '{"place":"foundation_room","hide":["mandalay_tower"],"w":2048,"h":950,"fov":80,"pitch":-4,"spp":32,"layers":1,"out":"out/foundation_room.png"}'
+# `"keep":1` keeps every finished light in out/foundation_room.ck/: a run that was stopped goes on where it was
 python pack.py out/foundation_room.layers.npz web/foundation_room          # a second call with a width (1024) makes the set for phones
 python pack.py look web/look                                               # once for all views, and again after every change in look.py
 python rebuild.py web/foundation_room out.png -4.5 245                     # sun height, sun bearing; then `am` for a morning, hour, minute
@@ -20,7 +21,7 @@ A panorama: add `"pano":1`, `"fov":360` (or any width in degrees), and `"below":
 
 | file | what | encoding |
 |---|---|---|
-| `x.day_dawn, day_morning, day_noon, day_gold, day_dusk, day_night` | town lit by sun and sky at that hour, haze of that hour in it, exposed for that hour. No lamps. Premultiplied by the coverage | log, below |
+| `x.day_dawn, day_morning, day_noon, day_gold, day_dusk, day_night` | town lit by sun and sky at that hour, haze of that hour in it, exposed for that hour. No lamps. Premultiplied by the coverage. Over the town's outline it holds the high ice clouds of that hour (south and west only), which fade out towards the upper edge | log, below |
 | `x.lamp_windows, lamp_streets, lamp_floods, lamp_signs` | light of the town alone: rooms; street lamps, traffic, runways, aircraft; lit hotel fronts; names, screens and neon. The shine round the lamps reaches over the sky | log, below |
 | `x.lamp_thin` | three masks, one colour each: R Luxor's beam, G the lines up the pyramid's corners, B the red lamps on the roofs. Their colours are in `look.json` (`beam`, `edges`, `beacon`) | log, below |
 | `x.matte` | R coverage (0 sky, 1 town, soft at edges), G distance: `metres = 50*(pow(1201.0, G)-1)` | plain |
@@ -51,7 +52,7 @@ The exposure is in the layers already, so nothing else is scaled. Lamps simply a
 | `streets` | -5° 100 %, -2.5° 80 %, 0° 25 %, 2° 0 % |
 | `floods` | -6° 100 %, -3.5° 80 %, -1° 25 %, 1° 0 % |
 | `signs` | -6° 100 %, -3° 95 %, 0° 70 %, 4° 40 %, 10° 16 %, 31° 10 % |
-| `beam` | -10° 100 %, -7.5° 55 %, -5° 12 %, -4° 0 % |
+| `beam` | -10° 100 %, -7.5° 75 %, -4.5° 40 %, -2.5° 0 % |
 | `edges` | -6° 100 %, -3.5° 70 %, -1.5° 0 % |
 | `beacons` | -5° 100 %, 0° 60 %, 3° 0 % |
 

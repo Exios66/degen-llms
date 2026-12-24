@@ -225,7 +225,8 @@ export class Room {
           [uv(x, y + 1), uv(x + 1, y + 1), uv(x + 1, y), uv(x, y)],
           [corner(x, y + 1), corner(x + 1, y + 1), corner(x + 1, y), corner(x, y)],
         );
-        // A thin metal strip wherever two finishes meet.
+        // A thin metal strip wherever two finishes meet, but not where sand simply runs over the edge of a walk.
+        if (this.theme.inlay === false) continue;
         for (const [dx, dy] of [[1, 0], [0, 1]]) {
           const nx = x + dx; const ny = y + dy;
           if (this.isWall(nx, ny) || this.isWater(nx, ny) || this.floorName(nx, ny) === name) continue;
@@ -431,7 +432,8 @@ export class Room {
   _surf(cells, style) {
     const { sea } = this;
     const bed = new Soup();
-    const per = floorPeriod("sand");
+    // The same sand as the beach it runs up to.
+    const name = this.theme.floors?.SAND ?? "sand"; const per = floorPeriod(name);
     // The ground beyond the room lies half a tile down, so the sand stops short of it; the water is dark by then.
     const at = (x, z) => [x, Math.max(BASIN_Y - 0.06, seaMaths.bedAt(z - sea.shore)), z];
     for (const [x, y] of cells) for (let k = 0; k < 4; k += 1) {
@@ -440,7 +442,7 @@ export class Room {
       bed.quad(at(x, z1), at(x + 1, z1), at(x + 1, z0), at(x, z0), [0, 1, 0],
         [[x / per, -z1 / per], [(x + 1) / per, -z1 / per], [(x + 1) / per, -z0 / per], [x / per, -z0 / per]], [shade(z1), shade(z1), shade(z0), shade(z0)]);
     }
-    const sand = bed.mesh(floorMaterial("sand"));
+    const sand = bed.mesh(floorMaterial(name));
     sand.layers.set(NO_MIRROR);
     this.scene.add(sand);
     this.surf = new SurfPool(sea, cells, style, this.tier.surf);

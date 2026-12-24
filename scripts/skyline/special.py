@@ -151,7 +151,7 @@ if 'allegiant' not in HAVE:
     for k in range(4): AF+=[(k*n+i,k*n+(i+1)%n,(k+1)*n+(i+1)%n,(k+1)*n+i) for i in range(n)]
     AF.append(tuple(4*n+i for i in range(n))); poly('allegroof',AV,AF,simple('pillow',0xc9ced3,.35,0,0xeef3ff,.10),True)
 # ---- Bellagio: cupola, lake, fountains
-x,y,z,h=at('bellagio'); lathe('cupola',[(13,120),(13,127),(11,128),(11,137),(12.3,138),(12.3,139.5),(10.6,140),(8.6,146),(4.4,151),(1.8,152.5),(1.6,156),(.2,159)],simple('cup',0x86ac9c,.45,0,0xfff0c8,.75),-167,2398,z,32)
+x,y,z,h=at('bellagio'); lathe('cupola',[(13,120),(13,127),(11,128),(11,137),(12.3,138),(12.3,139.5),(10.6,140),(8.6,146),(4.4,151),(1.8,152.5),(1.6,156),(.2,159)],simple('cup',0x86ac9c,.45,0,0xfff0c8,.75),-167,2398,TOWERS['bellagio']['roof']-122.5 if 'bellagio' in TOWERS else z,32)
 wm=bpy.data.materials.new('water'); wm.use_nodes=True; t=T(wm.node_tree); b=wm.node_tree.nodes['Principled BSDF']; b.inputs['Base Color'].default_value=(.010,.026,.030,1); b.inputs['Roughness'].default_value=.04; b.inputs['IOR'].default_value=1.33; b.inputs['Specular IOR Level'].default_value=.7
 geo=t.new('ShaderNodeNewGeometry'); mp=t.new('ShaderNodeTexNoise'); t.l.new(geo.outputs['Position'],mp.inputs['Vector']); mp.inputs['Scale'].default_value=.55; mp.inputs['Detail'].default_value=4; bp=t.new('ShaderNodeBump'); bp.inputs['Strength'].default_value=.30; bp.inputs['Distance'].default_value=.35; t.l.new(mp.outputs[0],bp.inputs['Height']); t.l.new(bp.outputs[0],b.inputs['Normal'])
 def pond(g,z):
@@ -175,7 +175,7 @@ def promenade(lk,z):
     walk=lk.buffer(8.5).difference(lk.buffer(.2)); m,t,b=mat('lakewalk'); geo=t.new('ShaderNodeNewGeometry'); px_,py_,pz_=xyz(t,geo.outputs['Position']); joint=((((px_/1.2).fract()-.5).abs()*2>.965)+(((py_/1.2).fract()-.5).abs()*2>.965)).clamp(); t.set(b.inputs['Base Color'],t.mul(t.mix(joint,(.46,.40,.33),(.24,.21,.18)),t.noise(geo.outputs['Position'],.5,3)*.35+.8)); b.inputs['Roughness'].default_value=.62; light_ground(m)
     v=[];f=[]
     for tr_ in shapely.constrained_delaunay_triangles(walk.simplify(.4)).geoms: c=list(tr_.exterior.coords)[:3]; c=c if tr_.exterior.is_ccw else c[::-1]; f.append((len(v),len(v)+1,len(v)+2)); v+=[(a,b_,z) for a,b_,*_ in c]
-    poly('lakewalk',v,f,m); st=simple('balustrade',0xd9cbb0,.7,0,0xffd8a0,.16,'STREETS'); BV_=[];BF_=[]
+    poly('lakewalk',v,f,m); st=simple('balustrade',0xd6cebf,.7,0,0xffd8a0,.16,'STREETS'); BV_=[];BF_=[]
     def bar(p,q,w,z0,z1):
         d=np.subtract(q,p); L_=np.hypot(*d); n_=np.array([-d[1],d[0]])/max(L_,1e-6)*w/2; o=len(BV_); r4=[np.add(p,n_),np.subtract(p,n_),np.subtract(q,n_),np.add(q,n_)]; BV_.extend([(*map(float,k),zz_) for zz_ in(z0,z1) for k in r4]); BF_.extend([(o+i,o+(i+1)%4,o+4+(i+1)%4,o+4+i) for i in range(4)]+[(o+4,o+5,o+6,o+7)])
     ring=shapely.LineString(lk.buffer(.55).simplify(.25).exterior.coords); me_=shapely.Point(P['x'],P['y']); c=list(ring.coords)
@@ -194,7 +194,7 @@ if LAKE and A.get('fountains',True):
     # a jet leaves the nozzle as a rod, opens as it climbs, rounds off at the top and falls back as spray
     def water_(t,u,v):
         top=((1-v)/.42).clamp(); w_=v*.55+.16; e=(1-u*u).clamp(); geo=t.new('ShaderNodeNewGeometry'); mp=t.new('ShaderNodeMapping'); t.l.new(geo.outputs['Position'],mp.inputs[0]); mp.inputs['Scale'].default_value=(2.6,2.6,.30); n=t.noise(mp.outputs[0],1,5); n2=t.noise(geo.outputs['Position'],.35,3)
-        core=t.m('EXPONENT',(u/w_).pow(2)*(-2.6)); return (1,.94,.84),core*e*e*top*(2-top)*(n*1.5-.12).clamp()*(n2*.8+.45)*(1.05-v*.62)
+        core=t.m('EXPONENT',(u/w_).pow(2)*(-2.6)); return (1,.94,.84),core*e*e*top*(2-top)*(n*1.5-.12).clamp()*(n2*.8+.45)*(1.05-v*.62)*1.5
     jet=ghost('jet',water_); mist_=ghost('jetmist',lambda t,u,v:((1,.93,.82),(1-u*u).clamp().pow(2)*(1-v).clamp().pow(2)*t.noise(t.new('ShaderNodeNewGeometry').outputs['Position'],.06,3)*.07)); lk,lz=LAKE; lx,ly=lk.centroid.x+14,lk.centroid.y
     jets=lambda px,py,H_,w_=1.5: shapely.contains_xy(lk,px,py) and card('jet',px,py,lz,lz+H_,w_,w_,jet,norm=True)
     for i in range(58): a=math.pi*(i/57); jets(lx-52+92*math.sin(a),ly+122*math.cos(a),11+9*math.sin(i*.33)**2,1.3)

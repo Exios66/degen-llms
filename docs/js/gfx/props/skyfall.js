@@ -4,7 +4,7 @@ import { WALLS, UPPERS } from "../surfaces.js";
 import { bottle } from "./nightlife.js";
 
 const TAU = Math.PI * 2; const FLAT = [Math.PI / 2, 0, 0];
-const LACQUER = { color: 0x0b1424, mat: "lacquer" }; const BRONZE = { color: 0x4a3323, mat: "brushed" }; const BRASS = { color: 0xb98a42, mat: "brushed" };
+const LACQUER = { color: 0x122448, mat: "lacquer" }; const BRONZE = { color: 0x4a3323, mat: "brushed" }; const BRASS = { color: 0xb98a42, mat: "brushed" };
 const AMBER = 0xffa548; const NAVY = 0x15233f; const OCHRE = 0xb98a34;
 
 /** An arc round [x, z] from angle `a0` to `a1`, west to east: 0 is due north. Faces its middle, so a guest south of it. */
@@ -51,8 +51,8 @@ defineProp("skyfallCeiling", (p, { w = 22, d = 20 }) => {
   p.overhead = true; p.shadow = false; p.grounding = 0; p.bounce = 0.12;
   p.box(w, 0.1, d, { at: [0, 6.35, 0], color: 0x15130f, mat: "matte", bevel: 0 });
   // Clouds of plaster, one behind the other, with light along the edge of the nearer.
-  for (const [x, z, r, a0, a1, y] of [[-1, 9, 15.5, -0.62, 0.62, 5.75], [4, 6, 9.4, -0.9, 0.7, 5.35]]) p.sweep(arc(x, z, r, a0, a1), [[-1.8, y + 0.55], [0, y], [0.35, y + 0.04], [0.42, y + 0.6]], { smooth: true, color: 0x3a2f28, mat: "satin" });
-  p.bounce = 0.05; bulkhead(p, arc(0.5, 13.2, 14.6, -0.86, 0.86), 4.05, 0.86, 0.6); p.bounce = 0;
+  for (const [x, z, r, a0, a1, y] of [[0, 9, 15.5, -0.79, 0.79, 5.75], [2.5, 6, 8.5, -1.57, 1.57, 5.35]]) p.sweep(arc(x, z, r, a0, a1), [[-1.8, y + 0.55], [0, y], [0.35, y + 0.04], [0.42, y + 0.6]], { smooth: true, color: 0x3a2f28, mat: "satin" });
+  p.bounce = 0.1; bulkhead(p, arc(0.5, 13.2, 14.6, -0.86, 0.86), 4.05, 0.86, 0.6); p.bounce = 0;
   band(p, arc(3.6, 6.4, 8.6, -0.3, 1.25), 3.42, 0.62, { flare: 0.5 }); band(p, arc(-3, 6.4, 8.8, -1.25, -0.78), 3.42, 0.62, { flare: 0.5 });
   for (let i = 0; i < 46; i += 1) { const x = (((i * 0.618) % 1) - 0.5) * (w - 1.5); const z = (((i * 0.382 + 0.11) % 1) - 0.5) * (d - 1.5); p.cyl(0.075, 0.075, 0.03, { at: [x, 6.29, z], color: 0x0a0806, mat: "satin", seg: 10 }); p.sphere(0.042, { at: [x, 6.275, z], scale: [1, 0.5, 1], color: 0xffe2b4, mat: "glow", boost: 2.6, seg: 7 }); if (i % 3 === 0) p.halo({ at: [x, 6.24, z], color: 0xffcf94, size: 0.7, alpha: 0.4 }); }
 });
@@ -78,9 +78,9 @@ defineProp("skyfallBar", (p, { w = 10, stools = 9 }) => {
   const zf = 1.42; const zb = -1.3; const rand = p.rand;
   // Counter: ribbed bronze under black glass.
   p.block(w, 1.0, 0.62, { at: [0, 0, zf - 0.04], color: 0x14100e, mat: "gloss", bevel: 0.03 }); const n = Math.round(w * 5.4); for (let i = 0; i < n; i += 1) p.box(0.06, 0.8, 0.05, { at: [-w / 2 + ((i + 0.5) * w) / n, 0.52, zf + 0.28], color: i % 6 ? 0x3d2a1e : 0x6a4a2c, mat: "brushed", bevel: 0 });
-  p.box(w + 0.16, 0.055, 0.9, { at: [0, 1.04, zf + 0.04], color: 0x08090e, mat: "lacquer", bevel: 0.02 }); p.box(w + 0.18, 0.018, 0.92, { at: [0, 1.0, zf + 0.04], ...BRASS, bevel: 0 }); p.box(w - 0.1, 0.02, 0.02, { at: [0, 0.965, zf + 0.33], color: AMBER, mat: "glow", boost: 1.7, bevel: 0 }); p.box(w, 0.08, 0.06, { at: [0, 0.05, zf + 0.29], color: 0x0a0807, bevel: 0 });
+  p.box(w + 0.16, 0.055, 0.9, { at: [0, 1.04, zf + 0.04], color: 0x0b0c12, mat: "satin", bevel: 0.02 }); p.box(w + 0.18, 0.018, 0.92, { at: [0, 1.0, zf + 0.04], ...BRASS, bevel: 0 }); p.box(w - 0.1, 0.02, 0.02, { at: [0, 0.965, zf + 0.33], color: AMBER, mat: "glow", boost: 1.7, bevel: 0 }); p.box(w, 0.08, 0.06, { at: [0, 0.05, zf + 0.29], color: 0x0a0807, bevel: 0 });
   p.cyl(0.024, 0.024, w - 0.1, { at: [0, 0.2, zf + 0.42], rot: [0, 0, Math.PI / 2], ...BRASS, seg: 10 });
-  for (const s of [-1, 1]) p.block(0.5, 1.0, 1.5, { at: [s * (w / 2 - 0.25), 0, 0.7], color: 0x14100e, mat: "gloss", bevel: 0.03 }), p.box(0.62, 0.055, 1.6, { at: [s * (w / 2 - 0.23), 1.04, 0.72], color: 0x08090e, mat: "lacquer", bevel: 0.02 });
+  for (const s of [-1, 1]) p.block(0.5, 1.0, 1.5, { at: [s * (w / 2 - 0.25), 0, 0.7], color: 0x14100e, mat: "gloss", bevel: 0.03 }), p.box(0.62, 0.055, 1.6, { at: [s * (w / 2 - 0.23), 1.04, 0.72], color: 0x0b0c12, mat: "satin", bevel: 0.02 });
   // Wall of bottles: cabinet, two steps, a frame of brass leaning out, mesh behind.
   const bw = w - 0.5; p.block(bw, 0.92, 0.5, { at: [0, 0, zb], color: 0x120e0d, mat: "gloss", bevel: 0.02 });
   p.picture(bw - 0.2, 1.24, { key: "skyfall-mesh", at: [0, 1.56, zb - 0.2], res: 1536, boost: 1.05, draw: (ctx, cw, ch) => {
@@ -128,10 +128,12 @@ defineProp("skyfallGlass", (p, { w = 22, h = 6.4, n = 6 }) => {
   p.box(w, 0.36, 0.5, { at: [0, h + 0.18, 0.05], color: 0x0b1220, mat: "lacquer", bevel: 0.1, seg: 3 });
   for (let i = 0; i <= n; i += 1) { const x = (i / n - 0.5) * (w - 0.1); p.box(i % n ? 0.022 : 0.12, h, 0.03, { at: [x, h / 2, 0], color: i % n ? 0x30363c : 0x120f10, mat: "gloss", bevel: 0 }); if (i % n) for (const y of [1.1, 4.4]) { p.box(0.13, 0.13, 0.05, { at: [x, y, 0.03], color: 0x24262c, mat: "brushed", bevel: 0.012, seg: 1 }); p.cyl(0.012, 0.012, 0.3, { at: [x, y - 0.1, 0.12], rot: [1.0, 0, 0], color: 0x3a3c42, mat: "metal", seg: 6 }); } }
   p.picture(w, 2.4, { key: "skyfall-ghosts", at: [0, h - 1.35, 0.03], res: 1536, night: true, add: true, transparent: true, boost: 0.5, draw: (ctx, cw, ch) => {
-    const wood = ([x0, x1], y, t, bend) => { const m = 26; for (let i = 0; i < m; i += 1) { const u = i / m; const x = x0 + (x1 - x0) * u; const dy = bend * (u - 0.5) ** 2 * 4; const g = ctx.createLinearGradient(0, y + dy, 0, y + dy + t); g.addColorStop(0, "#5a2606"); g.addColorStop(0.5, "#c06a20"); g.addColorStop(1, "#6a300a"); ctx.fillStyle = g; ctx.fillRect(x * cw, y + dy, ((x1 - x0) / m) * cw + 1, t); if (i % 5 === 0) { ctx.fillStyle = "rgba(0,0,0,0.7)"; ctx.fillRect(x * cw, y + dy, cw * 0.0014, t); } } ctx.fillStyle = "rgba(0,0,0,0.55)"; for (let k = 1; k < 5; k += 1) ctx.fillRect(x0 * cw, y + (t * k) / 5, (x1 - x0) * cw, 1.4); };
+    // Seen in the far side of a pane, nothing has a hard edge; a filter counts the canvas's own pixels.
+    ctx.filter = `blur(${0.8 * ctx.getTransform().a}px)`;
+    const wood = ([x0, x1], y, full, bend) => { const m = 26; for (let i = 0; i < m; i += 1) { const u = i / m; const t = full * Math.min(1, 0.4 + 5 * Math.min(u, 1 - (i + 1) / m)); const x = x0 + (x1 - x0) * u; const dy = bend * (u - 0.5) ** 2 * 4; const g = ctx.createLinearGradient(0, y + dy, 0, y + dy + t); g.addColorStop(0, "#523000"); g.addColorStop(0.5, "#c88200"); g.addColorStop(1, "#6a3e00"); ctx.fillStyle = g; ctx.fillRect(x * cw, y + dy, ((x1 - x0) / m) * cw + 1, t); if (i % 5 === 0) { ctx.fillStyle = "rgba(0,0,0,0.6)"; ctx.fillRect(x * cw, y + dy, cw * 0.0014, t); } } ctx.fillStyle = "rgba(0,0,0,0.5)"; for (let k = 1; k < 5; k += 1) ctx.fillRect(x0 * cw, y + (full * k) / 5, (x1 - x0) * cw, 1.4); };
     wood([0.02, 0.36], ch * 0.12, ch * 0.2, ch * -0.05); wood([0.74, 0.95], ch * 0.2, ch * 0.15, ch * 0.06);
     for (const [x0, x1] of [[0.05, 0.12], [0.24, 0.3], [0.31, 0.36], [0.41, 0.45], [0.55, 0.6], [0.67, 0.71]]) wood([x0, x1], ch * 0.6, ch * 0.09, 0);
-    for (const x of [0.14, 0.2, 0.47, 0.62, 0.83, 0.9]) { const g = ctx.createLinearGradient(0, ch * 0.72, 0, ch * 0.88); g.addColorStop(0, "#d88a34"); g.addColorStop(1, "#8a4a14"); ctx.fillStyle = g; ctx.fillRect(x * cw, ch * 0.7, cw * 0.016, ch * 0.16); ctx.fillStyle = "rgba(0,0,0,0.5)"; for (let k = 1; k < 8; k += 1) ctx.fillRect((x + 0.002 * k) * cw, ch * 0.7, 1.3, ch * 0.16); }
+    for (const x of [0.14, 0.2, 0.47, 0.62, 0.83, 0.9]) { const g = ctx.createLinearGradient(0, ch * 0.72, 0, ch * 0.88); g.addColorStop(0, "#dc9a10"); g.addColorStop(1, "#885200"); ctx.fillStyle = g; ctx.fillRect(x * cw, ch * 0.7, cw * 0.016, ch * 0.16); ctx.fillStyle = "rgba(0,0,0,0.5)"; for (let k = 1; k < 8; k += 1) ctx.fillRect((x + 0.002 * k) * cw, ch * 0.7, 1.3, ch * 0.16); }
     const rand = seeded("pins"); for (let i = 0; i < 22; i += 1) { const x = rand() * cw; const y = rand() * ch * 0.5; const g = ctx.createRadialGradient(x, y, 0, x, y, 7); g.addColorStop(0, "#ffe6b8"); g.addColorStop(1, "#000"); ctx.globalCompositeOperation = "lighter"; ctx.fillStyle = g; ctx.fillRect(x - 7, y - 7, 14, 14); ctx.globalCompositeOperation = "source-over"; }
   } });
   // By day the sky does the lighting.
@@ -139,7 +141,7 @@ defineProp("skyfallGlass", (p, { w = 22, h = 6.4, n = 6 }) => {
   for (const x of [-7.4, 7.4]) p.light({ at: [x, 1.6, 1.6], color: 0xffb070, intensity: 4, distance: 6, halo: 0, from: "window" });
 }, { solid: [22, 1] });
 /** The house's name over the bottles, in one line of warm light. */
-defineProp("skyfallName", (p) => { p.grounding = 0; p.picture(1.9, 0.56, { key: "skyfall-name", res: 512, add: true, transparent: true, boost: 1.5, draw: (ctx, w, h) => { ctx.font = `${h * 0.72}px ${FONT_SCRIPT}`; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.shadowColor = css(0xff8a2a); ctx.shadowBlur = 16; ctx.fillStyle = "#ffcf8a"; ctx.fillText("Skyfall", w / 2, h * 0.54); } }); p.halo({ at: [0, 0, 0.1], color: 0xffa04a, size: 1.8, alpha: 0.16 }); });
+defineProp("skyfallName", (p) => { p.grounding = 0; p.box(2.1, 0.58, 0.05, { at: [0, 0, -0.05], color: 0x0a0a0e, mat: "gloss", bevel: 0.015 }); p.box(2.1, 0.02, 0.06, { at: [0, -0.29, -0.05], ...BRASS, bevel: 0 }); p.picture(1.9, 0.56, { key: "skyfall-name", res: 512, add: true, transparent: true, boost: 1.5, draw: (ctx, w, h) => { ctx.font = `${h * 0.72}px ${FONT_SCRIPT}`; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.shadowColor = css(0xff8a2a); ctx.shadowBlur = 16; ctx.fillStyle = "#ffcf8a"; ctx.fillText("Skyfall", w / 2, h * 0.54); } }); p.halo({ at: [0, 0, 0.1], color: 0xffa04a, size: 1.8, alpha: 0.1 }); });
 
 /** Upright bronze fins over blue-black, light only at their edges. */
 WALLS.skyfall = {

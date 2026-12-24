@@ -336,7 +336,7 @@ defineProp("stripTraffic", (p, { dir = 1, cars = [["sedan", 0x8c1f33]], speed = 
 // ─── Street ────────────────────────────────────────────────────────────────
 
 /** Everything under foot beyond the plan, as far as the set goes: paving, and the boulevard running on to both sides. The real city lies round it (vegas/view.js). */
-defineProp("stripGround", (p, { pave = 0x9c8a7c, road = true, back = 5, side = 7, kerb = STONE }) => {
+defineProp("stripGround", (p, { pave = 0x6e665e, road = true, back = 5, side = 7, kerb = STONE }) => {
   p.grounding = 0; p.shadow = false;
   const slab = (x, z, w, d) => p.box(w, 0.02, d, { at: [x, -0.06, z], color: pave, mat: "matte", bevel: 0 });
   // Around the plan, not under it, so pools inside it keep their depth.
@@ -384,11 +384,11 @@ defineProp("stripLamp", (p, { h = 3.7, c = 0xffd49a, banner = null }) => {
   p.mirror((s) => {
     p.tube([[0, h - 0.7, 0], [s * 0.2, h - 0.35, 0], [s * 0.42, h - 0.3, 0], [s * 0.46, h - 0.12, 0]], 0.024, { color: PAL.goldDeep, mat: "metal" });
     p.cyl(0.1, 0.06, 0.06, { at: [s * 0.46, h - 0.12, 0], color: PAL.gold, mat: "metal", seg: 12 });
-    p.sphere(0.17, { at: [s * 0.46, h + 0.06, 0], color: c, mat: "glow", boost: 1.5, seg: 10 });
+    p.sphere(0.15, { at: [s * 0.46, h + 0.06, 0], color: c, mat: "glow", boost: 0.95, seg: 10 });
   });
   p.sphere(0.07, { at: [0, h - 0.12, 0], color: PAL.gold, mat: "metal", seg: 10 });
   if (banner) p.picture(0.56, 1.3, { key: `banner-${banner}`, at: [0, h - 1.75, 0.07], res: 96, lit: true, draw: lettering(banner.split("|"), { bg: "#5a1230" }) });
-  p.light({ at: [0, h + 0.05, 0.2], color: c, intensity: 9, distance: 7.5, halo: 2.4, haloAlpha: 0.26 });
+  p.light({ at: [0, h + 0.05, 0.2], color: c, intensity: 9, distance: 7.5, halo: 1.8, haloAlpha: 0.13 });
 });
 
 /** One feathered frond along +Z: a spine and two rows of narrow leaflets, a triangle each. */
@@ -412,7 +412,7 @@ defineProp("stripPalm", (p, { h = 4, lit = true, kind = "date", rope = false }) 
   if (date) for (let k = 0; k < 7; k += 1) for (let i = 0; i < 8; i += 1) { const a = ((i + (k % 2) / 2) / 8) * Math.PI * 2; const rr = 0.2 + Math.sin(((k + 1) / 8) * Math.PI) * 0.11; p.cone(0.075, 0.17, { at: [x + Math.sin(a) * rr, h - 0.8 + k * 0.125, Math.cos(a) * rr], rot: [0.55 * Math.cos(a), 0, -0.55 * Math.sin(a)], color: k % 2 ? 0xa98a62 : 0x8a6a48, mat: "matte", seg: 4 }); }
   if (date) p.sphere(0.27, { at: [x, h - 0.4, 0], scale: [1, 1.5, 1], color: 0x4e3a28, mat: "matte", seg: 8 });
   else for (let i = 0; i < 12; i += 1) p.group({ at: [x, h - 0.1 - (i % 3) * 0.1, 0], rot: [0, i * 0.55, 0] }, () => p.box(0.16, 0.75, 0.03, { at: [0, -0.38, 0.17], rot: [0.16, 0, 0], color: i % 2 ? 0xa48a58 : 0x86704a, mat: "matte", bevel: 0 }));
-  if (lit) p.flood = (_, y, z, nx, ny) => (0.55 * Math.exp(-Math.max(0, y) * 0.1)) * (ny < 0 ? 1 : 0.72);
+  if (lit) p.flood = (_, y, z, nx, ny) => (0.9 * Math.exp(-Math.max(0, y) * 0.1)) * (ny < 0 ? 1 : 0.7);
   if (date) for (const [n, len, lift, droop] of [[9, 1.9, 0.1, 1.3], [9, 2.1, 0.62, 1.6], [8, 1.9, 1.05, 1.75], [5, 1.4, 1.4, 1.5]]) for (let i = 0; i < n; i += 1) p.group({ at: [x, h - 0.06, 0], rot: [0, (i / n) * Math.PI * 2 + p.rand() * 0.4 + lift, 0] }, () => frond(p, { len: len * (0.92 + p.rand() * 0.16), lift: lift + p.rand() * 0.16, droop, color: 0x2c5230, grad: 0x7d9a58 }));
   else for (let i = 0; i < 20; i += 1) { const lift = 1.25 - (i / 19) * 1.7; p.group({ at: [x, h, 0], rot: [0, i * 2.4, 0] }, () => p.group({ rot: [-lift, 0, 0] }, () => {
     p.box(0.025, 0.02, 0.55, { at: [0, 0, 0.27], color: 0x6f8048, mat: "matte", bevel: 0 }); const pos = []; const m = 11;
@@ -690,7 +690,7 @@ defineProp("stripFlag", (p, { h = 5.6, c = 0xb3263e, c2 = 0xffd98a }) => {
 defineProp("stripFairy", (p, { w = 8, y = 3.7, sag = 0.7, c = 0xffd08a, tones = null }) => {
   p.grounding = 0; p.shadow = false; const n = Math.round(w * 1.5); const at = (k) => [(k - 0.5) * w, y - sag * 4 * k * (1 - k), 0];
   p.tube(steps(0, 1, 10).map(at), 0.012, { color: 0x1a161e, seg: 4, steps: 20 });
-  for (let i = 1; i < n; i += 1) { const [x, yy] = at(i / n); const tone = tones ? tones[i % tones.length] : c; p.sphere(0.065, { at: [x, yy - 0.1, 0], color: tone, mat: "glow", boost: 2, seg: 7 }); if (i % 2) p.halo({ at: [x, yy - 0.1, 0], color: tone, size: 0.8, alpha: 0.24 }); }
+  for (let i = 1; i < n; i += 1) { const [x, yy] = at(i / n); const tone = tones ? tones[i % tones.length] : c; p.sphere(0.065, { at: [x, yy - 0.1, 0], color: tone, mat: "glow", boost: 1.05, seg: 7 }); if (i % 2) p.halo({ at: [x, yy - 0.1, 0], color: tone, size: 0.55, alpha: 0.12 }); }
 });
 
 /** Rescued neon on a gravel plinth: "martini", "shoe", "arrow" or "lamp". */
@@ -792,9 +792,9 @@ const DARK = 0.6;
 /** Fireworks over the rooftops after dark: shells open, hang and fade in turn. Place it far behind the room. */
 defineProp("stripFireworks", (p, { n = 4, spread = 22, h = 17 }) => {
   p.grounding = 0; p.shadow = false; const tones = [0xffd06a, 0xff5a9a, 0x6ad8ff, 0xa88aff, 0x7aff9a];
-  for (let i = 0; i < n; i += 1) for (const [stage, size, alpha] of [[0, 1.6, 1], [1, 1, 0.55]]) p.move({ at: [((i + 0.5) / n - 0.5) * spread, h + ((i * 7) % 5) * 0.9, 0] }, (m) => {
+  for (let i = 0; i < n; i += 1) for (const [stage, size, alpha] of [[0, 0.6, 0.5], [1, 0.45, 0.3]]) p.move({ at: [((i + 0.5) / n - 0.5) * spread, h + ((i * 7) % 5) * 0.9, 0] }, (m) => {
     for (let k = 0; k < 46; k += 1) { const y = 1 - (2 * (k + 0.5)) / 46; const r = Math.sqrt(1 - y * y); const a = k * 2.4; const far = 0.82 + m.rand() * 0.3; m.halo({ at: [Math.cos(a) * r * far, y * far, Math.sin(a) * r * far], color: k % 4 ? tones[i % 5] : 0xffffff, size, alpha, flicker: 0.5 }); }
-    if (!stage) m.halo({ at: [0, 0, 0], color: tones[i % 5], size: 14, alpha: 0.22 });
+    if (!stage) m.halo({ at: [0, 0, 0], color: tones[i % 5], size: 12, alpha: 0.1 });
   }, (o, t) => { const k = ((t * 0.31 + i * 0.37) % 1.4) * 2.2; const on = SHARED.uWindows.value > DARK && (stage ? k >= 0.75 && k < 1.5 : k < 0.75); o.visible = on; if (on) { const open = 1 - (1 - Math.min(1, k / 1.5)) ** 3; o.scale.setScalar(0.3 + open * 4.4); o.position.y = -k * k * 0.9; } }, 2);
 });
 
@@ -988,9 +988,7 @@ defineProp("porteCochere", (p) => {
   for (let i = 0; i < 9; i += 1) p.box(0.05, 0.03, 2.6, { at: [-4.8 + i * 1.2, 3.32, 0.75], color: 0xfff0dc, mat: "glow", boost: 1.5, bevel: 0 });
   p.picture(5.6, 0.6, { key: "mandalay-canopy", at: [0, 3.77, 2.27], res: 768, boost: 1.7, transparent: true, draw: (ctx, w, h) => { ctx.fillStyle = "#ffffff"; ctx.strokeStyle = "#ffffff"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.letterSpacing = `${h * 0.1}px`; ctx.font = `${h * 0.92}px ${FONT_DISPLAY}`; ctx.lineWidth = h * 0.02; ctx.fillText("MANDALAY BAY", w / 2, h * 0.54, w * 0.96); ctx.strokeText("MANDALAY BAY", w / 2, h * 0.54, w * 0.96); } });
   p.mirror((s) => { for (const [x, z] of [[2.7, 1.7], [5, 1.7]]) lightPier(p, s * x, z, 0, 3.3); });
-  // Two storeys of the dark glass front over it, set back, between piers that run on up.
-  p.block(9.8, 2.5, 0.5, { at: [0, 3.9, -0.9], color: 0x262a36, mat: "facade", style: "mirror", bay: 0.44, storey: 0.5, lit: 0.08, bevel: 0 });
-  for (let i = 0; i < 6; i += 1) lightPier(p, -4.75 + i * 1.9, -0.56, 3.9, 6.4 + (i % 2 ? 0 : 0.35));
+  // Nothing stands on it: the tower in the picture behind goes up from here.
   p.light({ at: [0, 3, 1.9], color: 0xffd6a0, intensity: 11, distance: 8, halo: 4, haloAlpha: 0.14 });
 });
 
@@ -1913,9 +1911,9 @@ defineProp("sarcophagus", (p) => {
 defineProp("fireBowl", (p, { h = 1, c = 0xffa040, base = 0x1c1726 }) => {
   p.lathe([[0.001, 0], [0.26, 0], [0.24, 0.08], [0.1, 0.2], [0.09, h - 0.2], [0.34, h], [0.36, h + 0.08], [0.3, h + 0.05], [0.001, h]], { color: base, mat: "metal", seg: 18 });
   p.torus(0.355, 0.022, { at: [0, h + 0.08, 0], rot: [HALF, 0, 0], color: PAL.gold, mat: "metal", seg: 20 });
-  p.move({ at: [0, h + 0.05, 0] }, (m) => { for (const [x, z, r, fh, col] of [[0, 0, 0.2, 0.62, c], [0.12, 0.05, 0.12, 0.4, 0xffc85a], [-0.11, 0.07, 0.11, 0.36, 0xffc85a], [0, 0.1, 0.1, 0.32, 0xfff0b0]]) m.cone(r, fh, { at: [x, fh / 2, z], color: col, mat: "glow", boost: 1.6, seg: 7 }); }, (o, t, i) => { o.scale.set(1, 1 + Math.sin(t * 9 + i * 3) * 0.1 + Math.sin(t * 14.3 + i) * 0.07, 1); o.rotation.y = t * 0.8; });
+  p.move({ at: [0, h + 0.05, 0] }, (m) => { for (const [x, z, r, fh, col] of [[0, 0, 0.2, 0.62, c], [0.12, 0.05, 0.12, 0.4, 0xffc85a], [-0.11, 0.07, 0.11, 0.36, 0xffc85a], [0, 0.1, 0.1, 0.32, 0xfff0b0]]) m.cone(r, fh, { at: [x, fh / 2, z], color: col, mat: "glow", boost: 1.1, seg: 7 }); }, (o, t, i) => { o.scale.set(1, 1 + Math.sin(t * 9 + i * 3) * 0.1 + Math.sin(t * 14.3 + i) * 0.07, 1); o.rotation.y = t * 0.8; });
   p.light({ at: [0, h + 1.9, 0.3], color: c, intensity: 5, distance: 5.5, halo: 0 });
-  p.halo({ at: [0, h + 0.4, 0.1], color: c, size: 2.2, alpha: 0.36, flicker: 0.15 });
+  p.halo({ at: [0, h + 0.4, 0.1], color: c, size: 1.6, alpha: 0.2, flicker: 0.15 });
 });
 
 // ─── Excalibur courtyard ───────────────────────────────────────────────────
@@ -2075,7 +2073,7 @@ defineProp("stripCurtain", (p, { w = 8, h = 2.4, seed = 1, torches = 2, tones = 
   for (let i = 0; i < torches; i += 1) {
     const x = ((i + 0.5) / torches - 0.5) * w; p.extrude(pointed(0.52, 1), 0.05, { at: [x + (seed % 2 ? 0.75 : -0.75), h * 0.32, 0.08], ...m }); p.extrude(pointed(0.36, 0.84), 0.05, { at: [x + (seed % 2 ? 0.75 : -0.75), h * 0.36, 0.09], color: 0x64564a, mat: "matte" });
     p.group({ at: [x, h * 0.66, 0.2], rot: [0.35, 0, 0] }, () => { p.cyl(0.055, 0.03, 0.42, { color: 0x4a3420, seg: 8 }); p.torus(0.06, 0.018, { at: [0, 0.14, 0], rot: [HALF, 0, 0], color: 0x2a262c, mat: "metal", seg: 10 }); });
-    p.move({ at: [x, h * 0.66 + 0.2, 0.3] }, (o) => { o.cone(0.09, 0.32, { at: [0, 0.14, 0], color: 0xffa040, mat: "glow", boost: 1.8, seg: 7 }); o.cone(0.05, 0.2, { at: [0.02, 0.09, 0.03], color: 0xfff0b0, mat: "glow", boost: 2, seg: 6 }); }, (o, t) => { o.scale.y = 1 + Math.sin(t * 11 + i * 2) * 0.16; }); p.halo({ at: [x, h * 0.66 + 0.35, 0.44], color: 0xff9a40, size: 2.2, alpha: 0.34, flicker: 0.14 });
+    p.move({ at: [x, h * 0.66 + 0.2, 0.3] }, (o) => { o.cone(0.09, 0.32, { at: [0, 0.14, 0], color: 0xffa040, mat: "glow", boost: 1.2, seg: 7 }); o.cone(0.05, 0.2, { at: [0.02, 0.09, 0.03], color: 0xffe0a0, mat: "glow", boost: 1.2, seg: 6 }); }, (o, t) => { o.scale.y = 1 + Math.sin(t * 11 + i * 2) * 0.16; }); p.halo({ at: [x, h * 0.66 + 0.35, 0.44], color: 0xff9a40, size: 1.5, alpha: 0.2, flicker: 0.14 });
     const bx = x + w / torches / 2; if (i < torches - 1) { p.flood = null; p.extrude([[-0.38, 0], [0.38, 0], [0.38, -1.2], [0, -1.5], [-0.38, -1.2]], 0.04, { at: [bx, h - 0.3, 0.26], color: tones[i % tones.length], mat: "fabric", bevel: 0 }); p.box(0.92, 0.07, 0.07, { at: [bx, h - 0.28, 0.28], color: PAL.goldLight, mat: "metal", bevel: 0.02 }); p.cyl(0.18, 0.18, 0.03, { at: [bx, h - 0.92, 0.3], rot: [HALF, 0, 0], color: PAL.goldLight, mat: "metal", seg: 18 }); p.box(0.1, 0.46, 0.03, { at: [bx, h - 0.92, 0.31], color: PAL.goldLight, mat: "metal", bevel: 0 }); p.flood = uplit; }
   }
 });

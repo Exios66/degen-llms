@@ -26,11 +26,11 @@ def streetlight(t,x,y):
 # floodlight, as the photographs from the top of W show it. colour, strength, how it falls off (1 from the ground up, 0 even), crown colour and strength,
 # then where they differ from the usual: height of the crown in metres (13), light on the panes against the wall (.35), share of the rooms that are lit (1)
 GOLD=0xffab2a; AMBER=0xff8412; CREAM=0xffd98a
-LOW=P['eye']<30; NEARBY=0xffe9b8 if LOW else 0xffcb48      # Excalibur is cream-white from its own gate, yellow from the towers across the way
+LOW=P['eye']<30; NEARBY=0xffe9b8 if LOW else 0xf6cc3a      # Excalibur is cream-white from its own gate, yellow from the towers across the way
 FL=dict(bellagio_podium=(0xffc27a,.62,.6,0xffe8a8,.7,2.5,.5,1),paris_podium=(0xffbe6a,.5,.6,0xffe0a0,.7,3,.4,1),miracle_mile=(0xffa050,.35,.6,0xff6ab0,.7,2.5,.4,1),      # low floors first: the towers paint over them
  mandalay_tower=(0xffc46a,0,.5,0xffe2b0,.10),w_tower=(0xffc46a,0,.6,0xffe6b8,.10),luxor_west_tower=(0xffc877,.012,1,0xffc877,0,13,.2,.05),luxor_east_tower=(0xffc877,.012,1,0xffc877,0,13,.2,.05),
  excalibur_north_tower=(NEARBY,.7 if LOW else .11,.7,0xffe2b8,.05,6,.15,.35),excalibur_south_tower=(NEARBY,.85,.7,0xffe2a0,.35,6,.12,.35),nyny_empire=(0xfff0d8,.42,.35,0xfffaf0,3.0,42,.12,.5),nyny_chrysler=(0xfff1d6,.40,.2,0xfff6de,2.6,26,.15,.5),nyny_1=(0x2f8f86,.12,.4,0x9fe0d6,.1,6,.6,.3),nyny_2=(0xff5a34,.16,.4,0xffe8c8,.5,4,.35,.3),nyny_3=(0xffb48a,.62,.55,0xffc8a0,.4,13,.12,.4),nyny_4=(0xffffff,.5,.5,0xfff1d6,.3,6,.12,.4),nyny_5=(0xffb43c,1.05,.5,0xffc860,.9,8,.12,.4),nyny_6=(0xffa630,1.1,.5,0xffb850,.9,8,.2,.4),nyny_7=(0xff9018,.9,.5,0xffa030,.7,6,.3,.4),nyny_8=(0xffffff,.45,.5,0xfff1d6,.3,6,.12,.4),
- mgm_grand=(0x00ff58,.72,.6,0x10ff60,.03,8,.10,.05),mgm_grand_steps=(0x00ff58,.72,.6,0x10ff60,.03,3,.10,.05),mgm_grand_west=(0x00ff58,1.3,.35,0x10ff60,.4,3,.2,.12),park_mgm=(0xfff0dc,.36,.45,0xffcf60,.55,8,.10,.35),
+ mgm_grand=(0x00ff58,.95,.6,0x10ff60,.03,8,.10,.05),mgm_grand_steps=(0x00ff58,1.05,.6,0x10ff60,.03,3,.10,.05),mgm_grand_west=(0x00ff58,1.3,.35,0x10ff60,.4,3,.2,.12),park_mgm=(0xfff0dc,.36,.45,0xffcf60,.55,8,.10,.35),
  aria_main=(0xfff3de,.05,1,0xffd070,2.2,9,.8,1.5),aria_north=(0xfff3de,.05,1,0xffd070,2.0,8,.8,1.5),vdara_1=(0xffe0b0,.06,.8,0xffffff,.05,13,.4,1.5),vdara_2=(0xffe0b0,.06,.8,0xffffff,.05,13,.4,1.5),vdara_3=(0xffe0b0,.06,.8,0xffffff,.05,13,.4,1.5),waldorf=(0xfff3d8,.03,.7,0xffffff,.05,13,.3,.45),veer_west=(0xffc870,.12,.6,0xffd890,.4),veer_east=(0xffc870,.12,.6,0xffd890,.4),
  cosmo_chelsea=(0x3d4bff,.10,.8,0x4a60ff,.15,13,.6,1.2),cosmo_boulevard=(0x3d4bff,.12,.8,0x50a8ff,1.4,7,.6,1.2),elara=(0x9ac0ff,.012,.6,0x5aa0ff,.0,13,.4,.3),signature_1=(CREAM,.34,.5,GOLD,.5,6,.2,.35),signature_2=(CREAM,.34,.5,GOLD,.5,6,.2,.35),signature_3=(CREAM,.34,.5,GOLD,.5,6,.2,.35),
  planet_hollywood=(GOLD,1.1,.5,0xfff0c0,2.2,5,.12,.8),planet_hollywood_s=(GOLD,1.0,.5,0xffd890,1.0,5,.12,.8),planet_hollywood_n=(GOLD,1.0,.5,0xffd890,1.2,5,.25,.8),paris=(GOLD,1.0,.45,0x7fb0ff,.8,9,.12,.8),versailles=(GOLD,1.0,.45,0x7fb0ff,.6,9,.12,.8),bellagio=(0xffc060,.9,.35,0xffe8a8,.8,9,.2,.8),bellagio_spa=(0xffc060,.7,.4,0xffe8a8,.7,9,.2,.8),caesars_palace=(0xa8c8ff,.85,.35,0x58a0ff,1.2,10,.2,.7),caesars_augustus=(0xa8c8ff,.85,.35,0x58a0ff,1.2,10,.2,.7),caesars_octavius=(0xa8c8ff,.85,.35,0x58a0ff,1.2,10,.2,.7),caesars_forum_tower=(0xa8c8ff,.85,.35,0x58a0ff,1.2,10,.2,.7),
@@ -85,27 +85,34 @@ def dress(me,windowless=True):
     """marks the walls that carry shops: 1 at the foot of a tower, 2 on low casino floors, which have no windows above the shops either"""
     nv,nl,nf=len(me.vertices),len(me.loops),len(me.polygons); V=np.empty(nv*3,np.float32); me.vertices.foreach_get('co',V); V=V.reshape(-1,3); lv=np.empty(nl,np.int32); me.loops.foreach_get('vertex_index',lv); ls=np.empty(nf,np.int32); me.polygons.foreach_get('loop_start',ls); nz=np.empty(nf*3,np.float32); me.polygons.foreach_get('normal',nz); nz=nz.reshape(-1,3)[:,2]
     uv=np.empty(nl*2,np.float32); me.uv_layers['m'].data.foreach_get('uv',uv); v=uv.reshape(-1,2)[:,1]; vmax=np.maximum.reduceat(v,ls); vmin=np.minimum.reduceat(v,ls); cen=(V[lv[ls]]+V[lv[ls+1]])[:,:2]/2
-    town_=(cen[:,0]>2380)&(cen[:,0]<3150)&(cen[:,1]>8480)&(cen[:,1]<9080); strip_=(cen[:,1]>1500)&(cen[:,1]<7000)&(shapely.distance(BLVD,shapely.points(cen))<230); on=(town_|strip_)&(abs(nz)<.3)&(vmin<4)&~((cen[:,0]<-15)&(cen[:,0]>-460)&(cen[:,1]>2130)&(cen[:,1]<2690)); shop=on*np.where((vmax<42)&windowless,2.,1.)
+    town_=(cen[:,0]>2380)&(cen[:,0]<3150)&(cen[:,1]>8480)&(cen[:,1]<9080); strip_=(cen[:,1]>1500)&(cen[:,1]<7000)&(shapely.distance(BLVD,shapely.points(cen))<230); on=(town_|strip_)&(abs(nz)<.3)&(vmin<4)&~((cen[:,0]<-15)&(cen[:,0]>-460)&(cen[:,1]>2130)&(cen[:,1]<2690)); shop=on*np.where((vmax<42)&windowless,2.,1.); shop[(cen[:,0]<-15)&(cen[:,0]>-460)&(cen[:,1]>2130)&(cen[:,1]<2690)&(abs(nz)<.3)&(vmax<42)&windowless]=3.
     me.attributes.new('shop','FLOAT','FACE').data.foreach_set('value',shop.astype(np.float32)); a=me.attributes['q1'].data; q=np.empty(nf*4,np.float32); a.foreach_get('color',q); q=q.reshape(-1,4); low=((town_|strip_)&(abs(nz)<.3)&(vmax<42)&windowless); q[low,2]=0; a.foreach_set('color',q.ravel()); print('shops',int((shop>0).sum()))
 SHOPS=[(0,(1,.16,.10)),(.14,(1,.72,.30)),(.30,(1,1,.95)),(.46,(.16,.50,1)),(.58,(1,.12,.52)),(.70,(1,.42,.08)),(.82,(.18,1,.62)),(.91,(.72,.30,1))]
 def fronts(t,u,v,x,y):
     """shop windows with their light, a lit name over each, a line of light and washed wall above"""
-    s=t.attr('shop','Fac'); a=(s>.5); n=(u/13.5).floor(); sd=(x*.02).floor()+(y*.02).floor()*7; r1=t.rand(n,sd,3); r2=t.rand(n,sd,4); fu=(u/2.25).fract(); fs=(u/13.5).fract()
-    open_=(v<3.7)*(v>.45)*(((fu-.5).abs()*2)<.93)*(((fs-.5).abs()*2)<.90); geo=t.new('ShaderNodeNewGeometry'); goods=t.noise(geo.outputs['Position'],.8,4); warm=t.mix(r2>.72,t.mix(r1,(1,.62,.30),(1,.80,.55)),(.80,.90,1))
-    band=(v>4.25)*(v<5.55)*(((fs-.5).abs()*2)<(r2*.35+.42)); word=(t.rand((u*1.9).floor(),n,8)>.16)*(((v-4.9).abs())<(t.rand((u*1.9).floor(),n,9)*.22+.22)); col=t.ramp(r1,SHOPS); q=t.ramp(r2,SHOPS)
+    s=t.attr('shop','Fac'); a=(s>.5)*(s<2.5); n=(u/13.5).floor(); sd=(x*.02).floor()+(y*.02).floor()*7; r1=t.rand(n,sd,3); r2=t.rand(n,sd,4); fu=(u/2.25).fract(); fs=(u/13.5).fract()
+    open_=(v<3.7)*(v>.45)*(((fu-.5).abs()*2)<.93)*(((fs-.5).abs()*2)<.90); warm=t.mix(r2>.72,t.mix(r1,(1,.62,.30),(1,.80,.55)),(.80,.90,1))
+    band=(v>4.25)*(v<5.55)*(((fs-.5).abs()*2)<(r2*.35+.42)); lc=(u*2.1).floor(); lu=(u*2.1).fract(); lv=(v-4.58)/.64; bit=lambda k,p:t.rand(lc,n,k)>p
+    word=((lu<.24)*bit(11,.15)+((lu-.60).abs()<.12)*bit(12,.30)+(lv>.80)*bit(13,.35)+((lv-.5).abs()<.10)*bit(14,.35)+(lv<.20)*bit(15,.35)).clamp()*(lu<.72)*(lv>0)*(lv<1)*bit(8,.14)      # strokes that read as a name from across the street, and as nobody's name
+    # behind the glass: a warm back wall, goods on shelves, a row of spots under the ceiling
+    gu,gv=(u*2.7).floor(),(v/.74).floor(); ware=(((u*2.7).fract()-.5).abs()<.40)*((v/.74).fract()<(t.rand(gu,gv,n+21)*.62+.18))*(t.rand(gu,gv,n+22)>.22)*(v<2.9); wcol=t.mix(.45,t.rand(gu,gv,n+23,'Color'),(.75,.62,.48)); spots=t.m('EXPONENT',((u/1.15).fract()-.5).pow(2)*(-30)-(v-3.42).pow(2)*20)
+    inside=vadd(t,t.mul(t.mix(ware,(1,1,1),wcol),(1-ware)*(v*.11+.20)+ware*.42),t.mul((1,.95,.86),spots*1.6)); col=t.ramp(r1,SHOPS); q=t.ramp(r2,SHOPS)
     for c in(col,q): c.s.node.color_ramp.interpolation='CONSTANT'
     neon=((v-6.35).abs()<.11)+((v-6.75).abs()<.07); wash=t.m('EXPONENT',((u/6.75).fract()-.5).pow(2)*(-26)-(v-6.8)*.22)*(v>6.8)
-    e=vadd(t,vadd(t,t.mul(warm,open_*((goods-.32).clamp()*3.4+.10)*(r1*.8+.5)),t.mul(col,band*(word*1.9+.16))),vadd(t,t.mul(q,neon*2.4),t.mul(t.mix(.55,q,(1,.80,.52)),wash*.42)))
+    e=vadd(t,vadd(t,t.mul(vmul(t,warm,inside),open_*(r1*.8+.6)*1.25),t.mul(col,band*(word*1.9+.16))),vadd(t,t.mul(q,neon*2.4),t.mul(t.mix(.55,q,(1,.80,.52)),wash*.42)))
     return t.mul(e,a),a*open_,a*band*(1-word)
 def light_wall(m):
     t=T(m.node_tree); b=next(n for n in m.node_tree.nodes if n.type=='BSDF_PRINCIPLED'); bc=E(t,b.inputs['Base Color'].links[0].from_socket) if b.inputs['Base Color'].links else tuple(b.inputs['Base Color'].default_value)[:3]
     for s in('Emission Color','Emission Strength'): [t.l.remove(l) for l in list(b.inputs[s].links)]
     geo=t.new('ShaderNodeNewGeometry'); x,y,z=xyz(t,geo.outputs['Position']); nx,ny,nz=xyz(t,geo.outputs['True Normal']); uv=t.new('ShaderNodeUVMap',uv_map='m'); u,v,_=xyz(t,uv.outputs[0])
     q1=comp(t,'q1'); q2=comp(t,'q2'); glow,pane=rooms(t,u,v,q1[0]*10,q1[1]*10,q1[2],q1[3],q2[0],q2[2])
+    # the villas round Bellagio's lake: two rows of round arches in ochre walls, a cornice over each
+    villa=t.attr('shop','Fac')>2.5; au=((u/4.4).fract()-.5).abs()*4.4; arch=lambda h0,h1,w_:((au<w_)*(v>h0)*(v<h1)+((au.pow(2)+(v-h1).pow(2))<(w_*w_))*(v>h1-.01)).clamp(); ar=(arch(.3,2.9,1.25)+arch(6.6,8.6,.95)).clamp()*villa; co=(((v-5.35).abs()<.22)+((v-11.0).abs()<.28)).clamp()*villa
+    bc=t.mix(villa*.75,bc,(.60,.44,.27)); bc=t.mix(co,bc,(.72,.62,.48)); bc=t.mix(ar,bc,(.035,.032,.030)); arches=t.mul((1,.66,.34),ar*(t.rand((u/4.4).floor(),(v/6).floor(),31)*.55+.22))
     shops,glassy,board=fronts(t,u,v,x,y); bc=t.mix(board,t.mix(glassy,bc,(.02,.022,.025)),(.05,.05,.055)); t.set(b.inputs['Base Color'],bc)
     street=t.mul(streetlight(t,x+nx*7,y+ny*7),t.m('EXPONENT',v*(-.085))*1.5+t.m('EXPONENT',v*(-.02))*.20)
     flood,share,few=floodlight(t,x,y,nx,ny,v,u/(q1[0]*10)*.25); glow=t.mul(glow,few)
-    out=vadd(t,vadd(t,t.mul(glow,grp(t,'WINDOWS')),t.mul(vmul(t,bc,street),grp(t,'STREETS')*1.35)),t.mul(vmul(t,vadd(t,t.mul(bc,.85),(.07,.07,.07)),flood),grp(t,'FLOODS'))); out=vadd(t,out,t.mul(shops,grp(t,'SIGNS')))
+    out=vadd(t,vadd(t,t.mul(vadd(t,glow,arches),grp(t,'WINDOWS')),t.mul(vmul(t,bc,street),grp(t,'STREETS')*1.35)),t.mul(vmul(t,vadd(t,t.mul(bc,.85),(.07,.07,.07)),flood),grp(t,'FLOODS'))); out=vadd(t,out,t.mul(shops,grp(t,'SIGNS')))
     t.set(b.inputs['Emission Color'],out); b.inputs['Emission Strength'].default_value=1
 def light_ground(m):
     """streets, car parks and roofs; a roof (it carries the face attributes, the ground does not) catches only a little"""

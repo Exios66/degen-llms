@@ -115,3 +115,28 @@ while len(XT)<290:
     x,y=PS.uniform(-205,-90),PS.uniform(-240,-196)
     if BK.contains(Point(x,y)) and not fr.buffer(1.5).contains(Point(x,y)) and Point(x,y).distance(Point(-115.5,-206.5))>7.5 and not BUSY.contains(Point(x,y)): XT.append((x,y,float(gnd(x,y))+.1,float(PS.choice([1.4,2.6,3.8,5.2,6.8,8.4],p=[.14,.18,.2,.2,.15,.13]))))
 CN['trees_scan']=np.concatenate([np.asarray(CN['trees_scan'])[:,:4],np.array(XT)]); TREE=np.concatenate([TREE,np.array(XT)]) if 'TREE' in globals() else None
+
+# the garden drive under Mandalay's tower, photograph 12: a cream wall with cabanas behind it, tall fan palms, stout date palms lit from the planting, columns of green
+def garden(E=(-92.,-56.5),brg=81.5):
+    g=G('b_garden'); a=math.radians(brg); f=np.array([math.sin(a),math.cos(a)]); r=np.array([f[1],-f[0]]); at=lambda d,l:np.array(E)+f*d+r*l; O=shapely.geometry.polygon.orient; bx=lambda d0,d1,l0,l1:O(Polygon([tuple(at(d0,l0)),tuple(at(d0,l1)),tuple(at(d1,l1)),tuple(at(d1,l0))])); zg=lambda d,l:float(gnd(*at(d,l))); W=0xe9dcc2; XT=[]
+    def wall(p0,p1,h,fl,t=W):
+        a_,b_=at(*p0),at(*p1); q=O(LineString([tuple(a_),tuple(b_)]).buffer(.18,cap_style=2)); z=min(zg(*p0),zg(*p1)); block(g,q,z-.6,z+h,t,flood=fl,base=z); block(g,O(LineString([tuple(a_),tuple(b_)]).buffer(.26,cap_style=2)),z+h,z+h+.12,0xf1e7d2,flood=fl*.6,base=z)
+    wall((18.8,-1.6),(17.2,2.6),1.75,.16); wall((17.2,2.6),(16.6,6.2),1.85,.34); wall((16.6,6.2),(16.2,10.5),2.3,.75); wall((16.2,10.5),(19.,16.),2.3,.4); wall((24.,-9.),(18.8,-1.6),1.3,.10)
+    for d,l,w in((21.,2.6,4.6),(20.6,7.9,4.2),(20.4,13.2,4.4)):          # cabanas: louvred boxes in near black under pale canvas hips
+        z=max(zg(d,l),0.)+.6; p=O(affinity.rotate(rect(*at(d,l),3.6,w),90-brg)); block(g,p,z-1.2,z+.1,W,flood=.1,base=z)
+        for q0,q1 in edges(p):
+            R=Run(g,q0,q1,z+.1,z); R.front(0,R.L,0,2.0,-.06,WALL,hexc(0x14110e)); j=A_(9); R.bar(0,R.L,j*.22+.03,j*.22+.13,-.05,.02,METAL,0x2a241e,(.6,.2,0,0)); [R.bar(u,u+.1,0,2.1,-.05,.05,METAL,0x2a241e,(.6,.2,0,0)) for u in(0,R.L/2,R.L-.1)]
+        q=p.buffer(.35,join_style=2); c=np.array(q.centroid.coords[0]); [g.add(np.array([[(*a_,z+2.1),(*b_,z+2.1),(*(c+(np.array(b_)-c)*.35),z+2.95),(*(c+(np.array(a_)-c)*.35),z+2.95)]]),WALL,(*hexc(0xe6ddc8),.10)) for a_,b_ in edges(q)]; cap(g,O(affinity.scale(q,.35,.35)),z+2.95,WALL,0xe6ddc8)
+    def lamp(d,l,e=70.,s=.26):          # a small spot in the bed, throwing upward
+        x,y=at(d,l); z=zg(d,l)+.25; t=np.linspace(0,2*math.pi,9); P=np.array([[x+s*math.cos(q),y+s*math.sin(q),z] for q in t]); g.add(np.stack([P[:-1],P[1:],np.broadcast_to([x,y,z],(8,3))],1),GLOW,0xffe2a8,(e*7,3,0,0)); turn(g,[(.03,z-.3),(.05,z-.25),(s+.05,z-.02),(s+.05,z+.03)],x,y,0,0x1a1a1a,METAL,8,base=z)
+    for d,l,h in((16.,1.9,8.4),(10.4,4.9,8.8),(25.,-5.2,8.2),(28.,6.8,8.),(27.,10.5,8.4)): XT.append((d,l,h)); [lamp(d-1.3,l+o) for o in(-.9,.9)] if d<20 else lamp(d-1.5,l,40.)
+    for d,l,h in((19.,-1.5,15.),(18.6,-.3,16.),(26.,-3.7,13.),(24.6,-4.6,12.),(28.,-6.,12.5),(30.,-3.2,14.),(31.,-7.5,13.),(9.,-7.6,13.5),(33.,-1.5,12.5),(22.,-8.6,11.8)): XT.append((d,l,h)); d<20 and l>-4 and lamp(d-1.,l,45.)
+    for d,l,h in((14.8,4.4,2.6),(14.4,5.1,1.9),(14.6,6.2,2.3),(20.,-2.6,2.4),(21.,-3.6,2.8),(20.5,-4.4,2.2),(8.6,-5.4,4.4),(6.5,-5.6,3.2),(5.6,-7.,3.6),(12.,-7.4,4.4),(13.,-9.,5.)): XT.append((d,l,h))
+    for q in np.linspace(0,1,15): XT.append((17.6-1.9*q,-1.4+11*q,float(PS.uniform(.5,.75))))
+    for q in range(20): XT.append((float(PS.uniform(3.8,9.)),float(PS.uniform(-8.5,-2.9)),float(PS.uniform(.6,1.4))))
+    for d,l in((15.4,-.05),(16.4,.45),(15.6,3.2)):          # slim cypresses trained as columns
+        x,y=at(d,l); z=zg(d,l); th=np.linspace(0,2*math.pi,19); hh=np.linspace(0,1,40); T,H=np.meshgrid(th,hh); R_=(.36*np.clip(1.15-H**3,0,1))*(1+.18*np.sin(T*7+H*60)+.14*np.sin(T*11-H*83)); P=np.stack([x+R_*np.cos(T),y+R_*np.sin(T),z+H*4.4],-1); q=np.stack([P[:-1,:-1],P[:-1,1:],P[1:,1:],P[1:,:-1]],2).reshape(-1,4,3); c=np.array(hexc(0x2a3a22))*np.random.default_rng(3).uniform(.6,1.3,(len(q),1)); g.add(q,WALL,np.c_[c,np.full(len(q),.10)])
+    lamp(15.,1.,22.); lamp(15.,7.6,60.); lamp(15.2,9.4,60.); lamp(20.2,-3.4,60.)
+    return np.array([(*at(d,l),zg(d,l)+.05,h) for d,l,h in XT])
+_x=garden(); _t=np.asarray(CN['trees_scan']); _d=(_t[:,:2]-np.array([-92.,-56.5]))@np.array([math.sin(math.radians(81.5)),math.cos(math.radians(81.5))]); _l=(_t[:,:2]-np.array([-92.,-56.5]))@np.array([math.cos(math.radians(81.5)),-math.sin(math.radians(81.5))]); CN['trees_scan']=_t[~((_d>-3)&(_d<17)&(np.abs(_l)<8))]; CN['dates']=[(round(float(a),1),round(float(b),1)) for a,b,z,h in _x[:5]]; CN['trees_scan']=np.concatenate([np.asarray(CN['trees_scan'])[:,:4],_x])
+if 'TREE' in globals() and TREE is not None: TREE=np.concatenate([TREE,_x])

@@ -502,7 +502,7 @@ export const PLACES = {
   cabana_row: { x: -20, y: -240, ground: 2, eye: 2, bearing: 10 }, // The cabanas and villas in the south-east corner of the gardens. Tower ahead to the left, the Tropicana corner beyond its east wing
   lazy_river: { x: -190, y: -205, ground: 4, eye: 2, bearing: 30 }, // Inside the lazy river's loop, west of the wave pool. Tower ahead
   rave_stage: { x: -85, y: -235, ground: 3, eye: 2, bearing: 35 }, // The foot of the beach stage, turned north-east: tower to the left, airport and Frenchman Mountain to the right
-  strip_sidewalk: { x: 174, y: 10, ground: -2, eye: 2, bearing: 290 }, // The Boulevard's east pavement opposite the drive. The road crosses the view, the hotel is ahead, Luxor's pyramid stands at the right edge; the Strip itself is farther right, up the road
+  strip_sidewalk: { x: 174, y: 10, ground: -2, eye: 2, bearing: 302 }, // The Boulevard's east pavement opposite the drive. The road crosses the view, the hotel is ahead and to the left, Luxor's pyramid to the right; the Strip itself stands at the right edge, up the road
   front_drive: { x: 95, y: 42, ground: -1, eye: 2, bearing: 90 }, // Out of the front doors: the Boulevard, the empty lots, the airport and the eastern hills. No Strip at all
   valet_garage: { x: -312, y: 130, ground: 4, eye: 2, bearing: 0 }, // The west valet between the garage and the W. The walk has the Boulevard to the right, so ahead is north: garages, CityCenter over them, the Palms and Rio to the left. The W stands right over the drive and hides the rest
   convention_center: { x: -118, y: -522, ground: 5, eye: 2, bearing: 180 }, // The convention centre's south doors: open sky, South Point and the McCullough Range

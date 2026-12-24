@@ -11,7 +11,6 @@ const CLERK = { outfit: "concierge" };
 
 /** Light in the air and on the floor, without a lamp to show for it. */
 const pool = (x, z, c = 0xffd09a, r = 1.2, a = 0.1, h = 3.6) => prop("downlight", [x, z], { v: { c, r, a, h, can: false } });
-const tallPalm = (x, z, h = 3.3) => [prop("planter", [x, z], { v: { kind: "fern", w: 1.05 }, solid: [0.9, 0.9] }), prop("palm", [x, z], { v: { h, lit: true }, y: 0.4 })];
 const parlour = (x, z, s = 1) => prop("arrivalPalm", [x, z], { s, solid: [0.8, 0.8] });
 const garden = (x, z, r = 0, w = 4, y = 5.5) => prop("hotelHangingGarden", [x, z], { r, y, v: { w } });
 const BRIDE = { outfit: "bride", color: 0xf6f0e8, accent: 0xf0907c, hairstyle: "updo", hair: 0x5a3520, skin: 0xc98d62 };

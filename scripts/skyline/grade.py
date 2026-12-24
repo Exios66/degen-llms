@@ -10,7 +10,7 @@ def shape(al,dist):
     """glue of the layers: how much of each pixel is town, and how far that is"""
     return al,np.where(al>.002,dist/1.0,60000)
 def compose(base,al,dist,lights,el,az,sky=True):
-    U,B=rays(); S=look.sky(U,B-az,el); Tr=look.through(dist*(look.NIGHTHAZE if el<-12 else 1)); air=look.air(B-az,el); a=al[...,None]; lin=base*Tr+air*(1-Tr)*a
+    U,B=rays(); S=look.sky(U,B-az,el); C_=look.cirrus(U,B,el,az); S=S+np.maximum(C_-S*.35*C_/np.maximum(C_.max(),1e-6),0); Tr=look.through(dist*look.haze(el)); air=look.air(B-az,el); a=al[...,None]; lin=base*Tr+air*(1-Tr)*a
     if sky: lin=lin+S*(1-a)
     lin=lin+lights*look.lampgain(P['eye'])*look.through(np.minimum(np.where(al>.002,dist,0),LIGHT_FAR)); return lin
 def develop(lin,out): cv2.imwrite(out,(look.tone(look.bloom(lin))*255+np.random.default_rng(1).random((*lin.shape[:2],1)).astype(np.float32)).astype(np.uint8)[:,:,::-1])

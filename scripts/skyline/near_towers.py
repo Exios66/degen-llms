@@ -1,6 +1,6 @@
 # ---- the two gold towers, Mandalay Bay and W: mirror glass from pier to pier, stone piers that stop short of a slim fin, a light in each,
 # a tall stone order at the foot and a plain pale band for the name. Heights from the ledges the laser caught on the facade.
-GT=dict(glass=0xdaa25e,metal=.97,lit=.03,blind=.6,mull=0,frame=0x2e2417); STONE=0xb3a898; PALE=0xdcd6c9; BRONZE=0x35291a; LEDC=0xf6e6b4; AMB=0xffa42e
+GT=dict(glass=0xcca766,metal=.97,lit=.03,blind=.6,mull=0,frame=0x2e2417); STONE=0xb3a898; PALE=0xdcd6c9; BRONZE=0x35291a; LEDC=0xf6e6b4; AMB=0xffa42e
 def mirrored(r,v0,ns,sh,pitch=1.24,room=4):
     """Glass skin: every storey a tall pane over a low one, thin dark bars, no wall to be seen."""
     n=max(1,round(r.L/pitch)); w=r.L/n; j=A_(ns); q=max(1,round(n/room)); e=np.round(np.linspace(0,n,q+1)).astype(int); 
@@ -30,7 +30,7 @@ def goldtower(name,p,z0,zdeck,zl,zw,zc,zb,ztop,base,piers=True):
     g=G('b_'+name); PP=pierplan(p); sh=2.852
     # foot: stone below the deck, then one tall order of windows lit amber, a gilt grille over each
     walls(g,p,z0,base,lambda r:punched(r,0,2,dict(wall=STONE,trim=PALE,glass=0x30291d,bay=4.95,storey=(zdeck-z0)/2,fw=.5,fh=.6,sill=.2,deep=.4,metal=.3,lit=.5,npane=2,ledge=0)))
-    q=p.buffer(-.5,join_style=2); H=zl-zdeck; walls(g,q,zdeck,base,lambda r:(glaze(r,0,r.L,.5,H-3.4,-.1,dict(glass=0x2b2419,metal=.35,lit=.1,blind=0.,mull=.09,frame=BRONZE),npane=max(1,round(r.L/1.6)),vs=.36),led(r,0,r.L,.9,H-3.9,-.07,0xff9a3c,.22,1.),r.bar(A_(1,max(2,round(r.L/1.6)))*r.L/max(1,round(r.L/1.6))-.06,A_(1,max(2,round(r.L/1.6)))*r.L/max(1,round(r.L/1.6))+.06,.5,H-3.4,-.1,.02,METAL,BRONZE,(.4,.5,0,0)) if r.L>3.3 else None,r.bar(0,r.L,2.6,2.75,-.1,.02,METAL,BRONZE,(.4,.5,0,0)),r.front(0,r.L,-.2,.5,0,WALL,hexc(STONE)),r.front(0,r.L,H-3.4,H,0,WALL,hexc(STONE))))
+    q=p.buffer(-.5,join_style=2); H=zl-zdeck; walls(g,q,zdeck,base,lambda r:(glaze(r,0,r.L,.5,H-3.4,-.1,dict(glass=0x2b2419,metal=.35,lit=.1,blind=0.,mull=.09,frame=BRONZE),npane=max(1,round(r.L/1.6)),vs=.36),led(r,0,r.L,.9,H-3.9,-.07,0xff9a3c,.10,1.),r.bar(A_(1,max(2,round(r.L/1.6)))*r.L/max(1,round(r.L/1.6))-.06,A_(1,max(2,round(r.L/1.6)))*r.L/max(1,round(r.L/1.6))+.06,.5,H-3.4,-.1,.02,METAL,BRONZE,(.4,.5,0,0)) if r.L>3.3 else None,r.bar(0,r.L,2.6,2.75,-.1,.02,METAL,BRONZE,(.4,.5,0,0)),r.front(0,r.L,-.2,.5,0,WALL,hexc(STONE)),r.front(0,r.L,H-3.4,H,0,WALL,hexc(STONE))))
     for a,b in edges(p):
         r=Run(g,a,b,zdeck,base); r.bar(0,r.L,H-.75,H+.05,-.5,.35,WALL,(*hexc(PALE),.05),ends=False); r.bar(0,r.L,H-3.5,H-3.1,-.5,.12,WALL,(*hexc(PALE),.05),ends=False)
     for x,y,n in PP:           # the stone order, a lamp at the foot of each pier

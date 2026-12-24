@@ -678,19 +678,6 @@ defineProp("stripPanorama", (p) => {
   p.box(22, 1.3, 0.3, { at: [0, 7.25, -0.1], color: 0x0c0d16, bevel: 0 }); p.box(22, 0.1, 7, { at: [0, 6.55, -3.7], color: 0x0c0d16, bevel: 0 });
 });
 
-/** The glass itself, 6.2 high, with a line of fire along the sill. Back edge on z = 0. */
-defineProp("fireSillWindow", (p, { w = 22, h = 6.2, bays = 5 }) => {
-  p.block(w, 0.4, 0.62, { at: [0, 0, 0.1], color: 0x10111c, mat: "lacquer", bevel: 0.03 }); p.block(w, 0.5, 0.2, { at: [0, -0.5, 0], color: 0x0a0a14, bevel: 0 }); p.box(w, 0.02, 0.03, { at: [0, 0.05, 0.43], color: 0x5a9cff, mat: "glow", boost: 1.5, bevel: 0 });
-  for (let i = 0; i <= bays; i += 1) { const x = (i / bays - 0.5) * (w - 0.16); p.block(0.09, h, 0.2, { at: [x, 0.36, -0.06], color: 0x2a2c3a, mat: "brushed", bevel: 0.02 }); p.box(0.02, h - 0.3, 0.02, { at: [x, h / 2 + 0.3, 0.05], color: 0x4a8cff, mat: "glow", boost: 0.9, bevel: 0 }); }
-  p.box(w, 0.05, 0.12, { at: [0, 3.5, -0.06], color: 0x2a2c3a, mat: "brushed", bevel: 0.01 }); p.box(w, 0.3, 0.34, { at: [0, h + 0.3, 0], color: 0x14151f, mat: "lacquer", bevel: 0.04 }); p.box(w, 0.03, 0.04, { at: [0, h + 0.14, 0.14], color: 0x6aa8ff, mat: "glow", boost: 1.7, bevel: 0 });
-  p.picture(w, h, { key: "glass-sheen", at: [0, h / 2 + 0.36, 0.02], res: 512, transparent: true, boost: 0.5, draw: (ctx, cw, ch) => { for (const [x, s, a] of [[0.12, 0.05, 0.12], [0.19, 0.015, 0.16], [0.53, 0.07, 0.09], [0.86, 0.03, 0.14]]) { ctx.fillStyle = `rgba(190,215,255,${a})`; ctx.beginPath(); ctx.moveTo(cw * x, 0); ctx.lineTo(cw * (x + s), 0); ctx.lineTo(cw * (x + s) - ch * 0.5, ch); ctx.lineTo(cw * x - ch * 0.5, ch); ctx.fill(); } } });
-  // The fire line: embers, a brass lip and two sheets of flame out of step.
-  p.box(w - 0.6, 0.03, 0.2, { at: [0, 0.4, 0.2], color: 0xff6a1a, grad: 0xffb04a, mat: "glow", boost: 0.9, bevel: 0 }); p.mirror((s) => p.box(w - 0.5, 0.05, 0.02, { at: [0, 0.42, 0.2 + s * 0.12], color: PAL.gold, mat: "metal", bevel: 0 }));
-  for (let k = 0; k < 3; k += 1) p.move({ at: [0, 0.41, 0.2] }, (m) => { for (let i = k; i < w * 5.4; i += 3) { const x = -w / 2 + 0.4 + (i / (w * 5.4)) * (w - 0.8); const fh = 0.1 + m.rand() * 0.13; m.cone(0.045, fh, { at: [x, fh / 2, (m.rand() - 0.5) * 0.07], color: 0xffd05a, grad: 0xff5a1a, mat: "glow", boost: 1.7, seg: 6 }); } }, (o, t) => { o.scale.y = 0.95 + Math.sin(t * (5 + k * 1.7) + k * 2) * 0.24 + Math.sin(t * 11 + k) * 0.08; });
-  for (let i = 0; i < 11; i += 1) p.halo({ at: [-w / 2 + 1 + i * 2, 0.55, 0.3], color: 0xff8a3a, size: 1.9, alpha: 0.26, flicker: 0.12 });
-  for (const x of [-7.4, 0, 7.4]) p.light({ at: [x, 1.2, 1.4], color: x ? 0xff9a4a : 0x8ab4ff, intensity: 8, distance: 7, halo: 0, from: x ? null : "window" });
-}, { solid: [22, 1] });
-
 /** Star chart let into the floor, `w` across, drawn by somebody who lost. */
 defineProp("starFloor", (p, { w = 11 }) => {
   p.grounding = 0; p.shadow = false;
@@ -711,62 +698,6 @@ defineProp("starFloor", (p, { w = 11 }) => {
     });
   } });
 });
-
-/** Rows of blue studs either side of a path, `d` long, `w` apart. */
-defineProp("floorStuds", (p, { d = 12, w = 3 }) => {
-  p.grounding = 0; p.shadow = false;
-  for (let i = 0; i <= d; i += 1) p.mirror((s) => { p.cyl(0.075, 0.085, 0.02, { at: [s * w / 2, 0.012, -d / 2 + i], color: PAL.steel, mat: "metal", seg: 14 }); p.cyl(0.045, 0.045, 0.012, { at: [s * w / 2, 0.022, -d / 2 + i], color: 0x7ab4ff, mat: "glow", boost: 2.2, seg: 10 }); p.halo({ at: [s * w / 2, 0.08, -d / 2 + i], color: 0x4a8cff, size: 0.8, alpha: 0.4 }); });
-});
-
-/** A meteor shower caught on wires, falling into the bar. Hang it over a centrepiece. */
-defineProp("meteorShower", (p, { r = 2.1, n = 30, y = 3.4 }) => {
-  p.grounding = 0; p.shadow = false;
-  for (let k = 0; k < 3; k += 1) p.move({}, (m) => {
-    for (let i = k; i < n; i += 3) {
-      const a = i * 2.4; const q = r * Math.sqrt((i + 0.5) / n); const h = y + (q / r) * 1.5 + m.rand() * 0.5; const at = [Math.cos(a) * q, h, Math.sin(a) * q];
-      m.cyl(0.005, 0.005, 7.4 - h, { at: [at[0], h + 0.5 + (7.4 - h) / 2, at[2]], color: 0x9ab0d0, mat: "metal", seg: 4 }); m.cone(0.036, 0.62, { at: [at[0], h + 0.32, at[2]], color: 0xffe0a8, grad: 0x3a7aff, mat: "glow", boost: 1.5, seg: 8 }); m.sphere(0.055, { at, color: 0xfff4d8, mat: "glow", boost: 2.3, seg: 9 });
-      if (i % 2) m.halo({ at, color: 0xffd49a, size: 0.8, alpha: 0.4 });
-    }
-  }, (o, t) => { o.position.y = Math.sin(t * 0.5 + k * 2.1) * 0.07; });
-});
-
-/** Tall fin of light for a side wall, 5.8 high. */
-defineProp("lightFin", (p, { h = 5.8, c = 0x4a8cff }) => {
-  p.grounding = 0; p.block(0.34, h, 0.2, { at: [0, 0.1, 0.1], color: 0x12141f, mat: "lacquer", bevel: 0.03 });
-  p.mirror((s) => p.box(0.035, h - 0.2, 0.05, { at: [s * 0.19, h / 2 + 0.1, 0.12], color: c, grad: 0x8a4aff, mat: "glow", boost: 1.5, bevel: 0 })); for (const y of [0.9, 2.6, 4.3]) p.halo({ at: [0, y, 0.3], color: c, size: 2.4, alpha: 0.16 });
-});
-
-/** Long gas fire in black stone, `w` long, for sitting beside. */
-defineProp("fireLine", (p, { w = 3.6 }) => {
-  p.block(w, 0.4, 0.62, { color: 0x14141e, mat: "lacquer", bevel: 0.04 }); p.box(w + 0.06, 0.03, 0.68, { at: [0, 0.4, 0], color: 0x2a2c3a, mat: "brushed", bevel: 0.008 }); p.box(w - 0.3, 0.02, 0.2, { at: [0, 0.42, 0], color: 0xff6a1a, grad: 0xffb04a, mat: "glow", boost: 0.9, bevel: 0 }); p.box(w - 0.1, 0.02, 0.02, { at: [0, 0.06, 0.32], color: 0xff9a4a, mat: "glow", boost: 1.4, bevel: 0 });
-  for (let i = 0; i < w * 9; i += 1) p.blobby(0.04, { at: [(p.rand() - 0.5) * (w - 0.4), 0.44, (p.rand() - 0.5) * 0.18], color: 0x2c2a34, detail: 0 });
-  for (let k = 0; k < 2; k += 1) p.move({ at: [0, 0.43, 0] }, (m) => { for (let i = k; i < w * 6; i += 2) { const h = 0.16 + m.rand() * 0.16; m.cone(0.05, h, { at: [-w / 2 + 0.28 + (i / (w * 6)) * (w - 0.5), h / 2, (m.rand() - 0.5) * 0.09], color: 0xffd05a, grad: 0xff5a1a, mat: "glow", boost: 1.8, seg: 7 }); } }, (o, t, i) => { o.scale.y = 0.9 + Math.sin(t * (5 + k * 2) + i + k) * 0.22 + Math.sin(t * 11 + k * 2) * 0.08; });
-  p.light({ at: [0, 1, 0.2], color: 0xff8a3a, intensity: 7, distance: 5, halo: 2.6, haloAlpha: 0.3 });
-}, { solid: [3.6, 0.7] });
-
-/** Circular island bar, 4.6 across, around a lit spire of bottles. Bartender inside. */
-defineProp("islandBar", (p, { stools = 13, c = 0x5e2718, glow = 0xffb45a }) => {
-  p.lathe([[1.62, 0], [2, 0], [2, 0.96], [1.62, 0.96], [1.62, 0]], { color: c, mat: "gloss", seg: 56 });
-  p.radial(28, 2, () => { p.box(0.32, 0.6, 0.04, { at: [0, 0.52, 0.01], color: c, grad: 0x9a5a34, mat: "lacquer", bevel: 0.015 }); p.box(0.03, 0.8, 0.05, { at: [0.225, 0.5, 0.005], color: PAL.gold, mat: "metal", bevel: 0.01 }); });
-  p.lathe([[1.52, 0.96], [2.22, 0.96], [2.26, 0.99], [2.22, 1.04], [1.52, 1.04], [1.5, 1], [1.52, 0.96]], { color: 0x14101a, mat: "lacquer", seg: 56 });
-  p.torus(2.25, 0.018, { at: [0, 1, 0], rot: FLAT, color: PAL.gold, mat: "metal", seg: 72 }); p.torus(2.08, 0.016, { at: [0, 0.92, 0], rot: FLAT, color: glow, mat: "glow", boost: 2.1, seg: 72, tubeSeg: 5 }); p.torus(2.2, 0.026, { at: [0, 0.2, 0], rot: FLAT, color: PAL.gold, mat: "metal", seg: 64 });
-  p.torus(1.98, 0.02, { at: [0, 0.03, 0], rot: FLAT, color: glow, mat: "glow", boost: 1.2, seg: 64, tubeSeg: 5 });
-  // Bottle spire: brass-edged glass discs around a lit column.
-  p.cyl(0.8, 0.84, 0.86, { at: [0, 0.43, 0], color: c, grad: 0x8a4a2a, mat: "gloss", seg: 40 }); p.torus(0.82, 0.02, { at: [0, 0.87, 0], rot: FLAT, color: PAL.gold, mat: "metal", seg: 44, tubeSeg: 6 });
-  p.cyl(0.13, 0.13, 2.1, { at: [0, 1.85, 0], color: 0xff8a2a, grad: 0xffe0a0, mat: "glow", boost: 1.1, seg: 18 }); p.radial(6, 0.17, () => p.box(0.022, 2.1, 0.022, { at: [0, 1.85, 0], color: PAL.goldLight, mat: "metal", bevel: 0 }));
-  [[0.78, 0.86], [0.64, 1.44], [0.48, 2], [0.32, 2.5]].forEach(([r, y], i) => {
-    p.cyl(r, r, 0.045, { at: [0, y, 0], color: 0x241016, mat: "lacquer", seg: 40 }); p.torus(r, 0.02, { at: [0, y, 0], rot: FLAT, color: PAL.gold, mat: "metal", seg: 40, tubeSeg: 6 });
-    if (i) p.torus(r - 0.06, 0.018, { at: [0, y - 0.04, 0], rot: FLAT, color: glow, mat: "glow", boost: 1.7, seg: 36, tubeSeg: 5 });
-    for (const inner of i < 2 ? [r - 0.08, r - 0.24] : [r - 0.08]) p.radial(Math.round(inner * 38), inner, (k) => bottle(p, 0, y + 0.02, 0, 0.2 + ((k * 7) % 5) * 0.024, [0xd8792a, 0xe8b84a, 0x8a3a1a, 0x3f8a58, 0xf0dcae][(k * 3 + i) % 5]), { start: i * 0.3 });
-  });
-  p.lathe([[0.001, 0], [0.14, 0], [0.05, 0.1], [0.1, 0.24], [0.02, 0.44], [0.001, 0.48]], { at: [0, 2.86, 0], color: PAL.goldLight, mat: "metal", seg: 20 });
-  p.radial(11, 1.92, (i) => { if (i % 3) tumbler(p, 0, 1.04, 0, [0xffb65a, 0xff7a9a, 0xe8f0d0][i % 3]); else candle(p, 0, 1.04, 0, 0.08); }, { start: 0.2 });
-  p.radial(stools, 2.72, () => {
-    p.cyl(0.19, 0.21, 0.025, { at: [0, 0.013, 0], color: PAL.gold, mat: "metal", seg: 16 }); p.post(0.028, 0.64, { color: PAL.gold, mat: "metal", seg: 8 }); p.torus(0.14, 0.012, { at: [0, 0.24, 0], rot: FLAT, color: PAL.gold, mat: "metal", seg: 16, tubeSeg: 5 });
-    p.cyl(0.2, 0.18, 0.09, { at: [0, 0.68, 0], color: 0x1f3a5c, mat: "satin", seg: 18 }); p.box(0.34, 0.24, 0.06, { at: [0, 0.86, 0.17], rot: [0.12, 0, 0], color: 0x1f3a5c, mat: "satin", bevel: 0.03 });
-  }, { start: 0.24 });
-  p.light({ at: [0, 3, 0.9], color: glow, intensity: 12, distance: 8, halo: 3.4, haloAlpha: 0.1 });
-}, { solid: [4.6, 4.6] });
 
 /** Brass telescope on a teak tripod, aimed along +Z. */
 defineProp("brassTelescope", (p) => {

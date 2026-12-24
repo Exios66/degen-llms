@@ -303,10 +303,12 @@ defineProp("grottoFalls", (p, { w = 9 }) => {
   for (let i = 0; i < n; i += 1) {
     const u = i / (n - 1) - 0.5; const crown = 1 - Math.abs(u) ** 1.6 * 2.4;
     if (i % 2) continue;
-    crag(p, 2.3, 1.7 + crown * 1.35 + p.rand() * 0.3, 1.9, [u * w * 0.92, -0.1, -0.75 + p.rand() * 0.2]);
-    if (crown > 0.4) crag(p, 1.7, 2.3 + crown * 1.0, 1.2, [u * w * 0.8 + 0.4, -0.1, -1.25]);
+    // Broken faces behind, clear of the sheets of water that fall in front of them.
+    crag(p, 2.3, 1.7 + crown * 1.35 + p.rand() * 0.3, 1.6, [u * w * 0.92, -0.1, -1.2 - p.rand() * 0.15]);
+    if (crown > 0.4) crag(p, 1.7, 2.3 + crown * 1.0, 1.1, [u * w * 0.8 + 0.4, -0.1, -1.5]);
   }
   for (let i = 0; i < 12; i += 1) { const q = 0.6 + p.rand() * 0.6; crag(p, q * 1.3, q * 0.8, q, [(p.rand() - 0.5) * w * 0.98, -0.12, 0.45 + p.rand() * 0.6], { fine: 2 }); }
+  for (const [x, h] of [[-w * 0.44, 1.5], [-w * 0.135, 2.1], [w * 0.13, 2.0], [w * 0.43, 1.4]]) crag(p, 1.15, h, 1.2, [x, -0.1, -0.15]);
   for (const [x, y, z, h, fw] of [[0, 2.62, 0.02, 2.85, 1.5], [-w * 0.26, 1.85, 0.2, 2.05, 0.95], [w * 0.255, 1.75, 0.2, 1.95, 1.05]]) {
     p.mirror((s) => rock(p, 0.3, [x + s * (fw / 2 + 0.12), y + 0.08, z - 0.12], cliff));
     p.box(fw * 0.9, 0.05, 0.66, { at: [x, y + 0.18, z - 0.24], color: 0x8fe6ee, mat: "gloss", bevel: 0.02, seg: 1 });
@@ -953,16 +955,18 @@ defineProp("wallGable", (p, { w = 2.2, h = 0.85 }) => {
   for (const z of [-1, 1]) { p.torus(h * 0.24, 0.035, { at: [0, h * 0.42, z * 0.16], color: 0xc9c0aa, mat: "matte", seg: 18, tubeSeg: 5 }); p.sphere(h * 0.1, { at: [0, h * 0.42, z * 0.15], scale: [1, 1, 0.5], color: 0xc9c0aa, mat: "matte", seg: 10 }); p.mirror((q) => p.box(w * 0.16, h * 0.2, 0.04, { at: [q * w * 0.33, h * 0.18, z * 0.155], color: 0x8f8874, mat: "matte", bevel: 0 })); }
 });
 
-/** Sand that wind and feet have carried over the edge of a path, `l` along X. */
+/** Sand that wind and feet have carried over the edge of a path, `l` along X; it fades into the beach on the north side. */
 defineProp("sandDrift", (p, { l = 6, d = 1, k = 0 }) => {
   p.grounding = 0; p.shadow = false;
   p.picture(l, d, { key: `sand-drift-${l}-${k}`, at: [0, 0.02, 0], rot: [-HALF, 0, 0], res: Math.min(1024, Math.round(l * 110)), lit: true, transparent: true, finish: { roughness: 1 }, draw: (ctx, cw, ch) => {
     const u = cw / l;
     for (let pass = 0; pass < 2; pass += 1) for (let x = 0; x < cw; x += 2) {
       const n = fbm(x / u * 0.9 + 3, k * 7 + 2, { octaves: 4, seed: 7 + k }); const m = fbm(x / u * 0.9 + 3, k * 7 + 12, { octaves: 4, seed: 19 + k }); const end = Math.min(1, Math.min(x, cw - x) / (u * 0.6)); const a = ch * (0.5 - (0.06 + n * 0.55) * end * (pass ? 0.8 : 1)); const b = ch * (0.5 + (0.06 + m * 0.55) * end * (pass ? 0.8 : 1));
-      ctx.fillStyle = pass ? "rgba(214,192,154,0.92)" : "rgba(190,166,126,0.55)"; ctx.fillRect(x, a, 2, Math.max(0, b - a));
+      if (!pass) { ctx.fillStyle = "rgba(168,152,122,0.4)"; ctx.fillRect(x, ch / 2, 2, Math.max(0, b - ch / 2)); continue; }
+      // The same dents and heel marks as the sand it came from.
+      for (let y = a; y < b; y += 3) { const n = fbm((x / u) * 3.4 + 5, (y / u) * 3.4 + k, { octaves: 3, seed: 23 }) - fbm((x / u) * 3.4 + 5.2, (y / u) * 3.4 + k - 0.2, { octaves: 3, seed: 23 }); const s = Math.max(-1, Math.min(1, n * 3.6)); ctx.fillStyle = `rgba(${Math.round(192 + s * 30)},${Math.round(178 + s * 30)},${Math.round(150 + s * 28)},${Math.min(1, (y - a) / (ch * 0.22), (b - y) / 7).toFixed(2)})`; ctx.fillRect(x, y, 2, 3); }
     }
-    for (let i = 0; i < l * 160; i += 1) { ctx.fillStyle = hash2(i, 3) > 0.5 ? "rgba(236,218,184,0.5)" : "rgba(168,142,104,0.45)"; ctx.fillRect(hash2(i, 1) * cw, ch * (0.5 + (hash2(i, 2) - 0.5) * 0.8), 2, 2); }
+    for (let i = 0; i < l * 160; i += 1) { ctx.fillStyle = hash2(i, 3) > 0.5 ? "rgba(222,210,182,0.5)" : "rgba(150,134,106,0.45)"; ctx.fillRect(hash2(i, 1) * cw, ch * (0.5 + (hash2(i, 2) ** 2) * 0.42), 2, 2); }
   } });
 });
 
@@ -1029,7 +1033,7 @@ defineProp("stoneGate", (p, { text = "MANDALAY BAY BEACH", w = 3.4 }) => {
   const stone = { color: 0xb6a786, grad: 0xe6dabd, mat: "matte", bevel: 0.02, seg: 1 };
   p.mirror((s) => {
     const x = s * (w / 2); p.block(0.62, 0.3, 0.62, { ...stone, at: [x, 0, 0] }); p.block(0.48, 2.05, 0.48, { ...stone, at: [x, 0.3, 0] }); p.box(0.3, 1.2, 0.02, { at: [x, 1.35, 0.245], color: 0xa89a7a, mat: "matte", bevel: 0 });
-    p.block(0.62, 0.12, 0.62, { ...stone, at: [x, 2.92, 0] }); p.cone(0.34, 0.34, { at: [x, 3.2, 0], rot: [0, Math.PI / 4, 0], seg: 4, ...stone }); p.sphere(0.09, { at: [x, 3.42, 0], ...stone, seg: 10 });
+    p.block(0.62, 0.12, 0.62, { ...stone, at: [x, 2.92, 0] }); p.cone(0.34, 0.34, { at: [x, 3.2, 0], rot: [0, Math.PI / 4, 0], ...stone, seg: 4 }); p.sphere(0.09, { at: [x, 3.42, 0], ...stone, seg: 10 });
     p.box(0.16, 0.3, 0.14, { at: [x, 1.75, 0.34], color: 0x2a2420, mat: "satin", bevel: 0.01, seg: 1 }); p.box(0.1, 0.2, 0.1, { at: [x, 1.75, 0.38], color: 0xffd9a0, mat: "window", boost: 1.8, bevel: 0 }); p.halo({ at: [x, 1.75, 0.55], color: 0xffb860, size: 1.3, alpha: 0.42, night: true });
   });
   p.box(w + 0.5, 0.58, 0.42, { ...stone, at: [0, 2.62, 0] }); p.box(w + 0.74, 0.1, 0.56, { ...stone, at: [0, 2.95, 0] }); p.box(w + 0.6, 0.07, 0.5, { ...stone, at: [0, 2.32, 0] });

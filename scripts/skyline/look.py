@@ -7,7 +7,7 @@ EXP=[(-18,7.5),(-11,5.5),(-7.5,3.6),(-4.5,2.1),(-2,.72),(0,.31),(2,.165),(5,.115
 def exposure(el): return float(np.exp(np.interp(el,[a for a,_ in EXP],[np.log(b) for _,b in EXP])))
 # the shade: how much of the sky's blue is taken out of the light it sheds, what colour is left, and how far the shadows are lifted (a camera at sunset is set for the ground, not for the sun)
 SHADE=(1.05,1.0,.90); SUNWB=np.array([.93,1.0,1.10],np.float32)
-def shade(el): return float(np.interp(el,[-9,-4.5,5,12,31],[.35,.55,.86,.86,.84])),float(np.interp(el,[-9,-4.5,0,5,12,31],[1.1,1.35,2.1,2.2,1.45,1.05]))
+def shade(el): return float(np.interp(el,[-9,-4.5,5,12,31],[.35,.55,.86,.86,.84])),float(np.interp(el,[-9,-4.5,0,5,12,31],[1.1,1.35,2.1,2.1,1.25,.90]))
 def landlight(el): return float(np.interp(el,[0,5,16],[1.25,1.2,1]))
 # screens that play in full sun (the Sphere, the big boards) keep this much of their picture by day; by night the lamp layer brings them
 def dayscreen(el): return float(np.interp(el,[-4.5,0,5,31],[0,.22,.45,.55]))
@@ -33,7 +33,7 @@ def lamps(el,hour=21.):
 # the three thin lights are kept as masks; this is their colour. The pyramid's corners drift through EDGES, twenty minutes a round
 BEAM=(.012,.090,.27); EDGES=[(.0,.62,.17),(.02,.42,.62),(.05,.14,1.),(.38,.07,1.),(.62,.06,.62),(.05,.14,1.),(.02,.42,.62)]; EDGE=EDGES[0]; BEACON=(1.,.04,.025)
 def lerp(a,b,t): return a+(b-a)*t
-NIGHT_LOW=np.array([.0165,.0145,.0180],np.float32); NIGHT_TOP=np.array([.0026,.0034,.0088],np.float32)
+NIGHT_LOW=np.array([.0165,.0145,.0180],np.float32); NIGHT_TOP=np.array([.0025,.0031,.0060],np.float32)
 def night(up):
     """the sky over a lit town as a camera set for the lights sees it: near black, a little blue, one shade lighter over the roofs"""
     u=np.clip(up,0,90)[...,None]; return NIGHT_TOP*(1-np.exp(-u/14)*.4)+NIGHT_LOW*(np.exp(-u/6)*.55+np.exp(-u/20)*.45)
@@ -46,13 +46,35 @@ def sky(up,off,el,raw=False):
     # dust of the desert reddens the band over a sun that has just gone
     tw=float(np.exp(-((el+3.2)/3.4)**2)); toward=(np.cos(np.radians(off))*.5+.5)[...,None]**1.6; band=np.exp(-np.clip(up,0,90)/6.5)[...,None]; c=c*(1+tw*toward*band*np.array([1.5,.45,-.35],np.float32)); c=c*lerp(1,np.array([1.25,.90,.98],np.float32),tw*np.exp(-np.clip(up,0,90)/22)[...,None])
     g=(c@np.array([.2126,.7152,.0722],np.float32))[...,None]; c=lerp(c,g*np.array([.90,.99,1.16],np.float32),float(np.interp(el,[-9,-5,0,6],[.42,.50,.26,0])))      # the model's blue hour is deeper than any photograph's
+    c=c*lerp(1,np.array([.80,.97,1.03],np.float32),float(np.interp(el,[6,14],[0,1])))      # the high sun's sky without the violet the tone curve gives it
     if raw: return c
     c=c*exposure(el); return c+night(up)*float(np.interp(el,[-9,-2],[1,0]))*(1 if el<-12 else .8)
 # clear desert air: blue is lost first. per metre
 BETA=np.array([1.35e-5,1.75e-5,2.9e-5],np.float32)
+# ---- high ice clouds, as over the pool in the photographs: a veil nine kilometres up in the south and west, combed by the wind; the north stays clear
+_CF=None
+def _field():
+    """tiles of streaky noise: folded over themselves so that they fray"""
+    global _CF
+    if _CF is None:
+        import cv2
+        g=np.random.default_rng(12); n=1024
+        def oct_(a,b): q=np.fft.rfft2(g.normal(size=(n,n))); fy=np.fft.fftfreq(n)[:,None]*n; fx=np.fft.rfftfreq(n)[None]*n; k=np.hypot(fx/a,fy/b); w=1/(1+k**2)**1.15; w[0,0]=0; r=np.fft.irfft2(q*w,s=(n,n)); return ((r-r.mean())/r.std()).astype(np.float32)
+        _CF=(oct_(3,3),oct_(3,3),oct_(5,16),oct_(16,70),oct_(3.,4.))
+    return _CF
+CLOUD=[(-12,(.0,.0,.0)),(-8,(.012,.010,.022)),(-4.5,(.30,.115,.125)),(-1,(.75,.30,.20)),(2,(.80,.47,.30)),(5,(.78,.60,.43)),(12,(.92,.90,.86)),(31,(.92,.96,1.0))]
+def cirrus(up,bearing,el,az):
+    """what the clouds add to the sky behind them"""
+    if el<=-11.9: return np.zeros((*np.shape(up),3),np.float32)
+    import cv2
+    U=np.radians(np.clip(up,1.2,90)); B=np.radians(bearing); d=np.minimum(9/np.tan(U),260.); a=np.radians(248); x=d*np.sin(B); y=d*np.cos(B); p=(x*np.sin(a)+y*np.cos(a)); q=(x*np.cos(a)-y*np.sin(a)); F=_field(); s=lambda f,px,py: cv2.remap(f,(px%1024).astype(np.float32),(py%1024).astype(np.float32),cv2.INTER_LINEAR,borderMode=cv2.BORDER_WRAP)
+    k=6.; w1,w2=s(F[0],p*k*.6,q*k*.6)*34,s(F[1],p*k*.6,q*k*.6)*34; body=s(F[4],p*k*.55+w1*.4+300,q*k*.55+w2*.4+90); comb=s(F[2],p*k+w1,q*k*1.2+w2); fine=s(F[3],p*k*2.2+w1*2,q*k*2.6+w2*2)
+    side=np.clip(np.cos(B-np.radians(222))*.95+.42,0,1); c=np.clip(body*.42+comb*.30+fine*.12+.30-1.15*(1-side),0,2.2); c=1-np.exp(-c*c*.80); c=c*np.clip((np.asarray(up)-1.5)/7,0,1)
+    col=np.array([np.interp(el,[e for e,_ in CLOUD],[v[i] for _,v in CLOUD]) for i in range(3)],np.float32); near=np.clip(np.cos(B-np.radians(az))*.5+.5,0,1)**3; g=lerp(1.,.55+1.0*near,float(np.interp(el,[-6,8,20],[1,.8,0]))); return (c*g*.80)[...,None].astype(np.float32)*col
 def through(dist): return np.exp(-np.asarray(dist)[...,None]*BETA)
 # at night the lit haze hides the hills; and how much brighter a camera shows the lamps than the lamps of the model are
-NIGHTHAZE=3.5
+NIGHTHAZE=3.5; DAYHAZE=.60
+def haze(el): return NIGHTHAZE if el<-12 else DAYHAZE
 def lampgain(eye): return 1.35 if eye>30 else 1.      # from a tower one looks at lit walls, from the street into the lamps
 def air(off,el): 
     """what the haze itself sends to the eye, per bearing: the sky just above the horizon"""

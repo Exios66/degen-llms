@@ -160,6 +160,8 @@ if (!only.length) {
   const canvas = new Proxy({}, { get: (_, k) => (k === "measureText" ? () => ({ width: 20 }) : k === "getImageData" || k === "createImageData" ? () => ({ data: new Uint8ClampedArray(4) }) : () => ({ addColorStop() {} })), set: () => true });
   globalThis.document ??= { createElement: () => ({ getContext: () => canvas, width: 8, height: 8 }), documentElement: { dataset: {} } };
   for (const room of Object.values(ROOMS)) for (const item of room.props ?? []) getProp(item.p, item.v);
+  // What hangs under a ceiling is drawn for eyes below it: without its height nobody would ever see it.
+  for (const [id, room] of Object.entries(ROOMS)) for (const item of room.props ?? []) if (getProp(item.p, item.v)?.overhead && !(room.theme?.ceiling > 0)) problems.push(`${id}: "${item.p}" hangs overhead, but the room does not say how high its ceiling is`);
   for (const [key, by] of owners) if (new Set(by.values()).size > 1) problems.push(`picture key "${key}" is drawn by ${[...by.values()].join(" and ")}`);
   // The still-photography scripts add props of their own to these rooms.
   for (const file of readdirSync(join(root, "../scripts")).filter((name) => /-sets\.js$/.test(name))) {

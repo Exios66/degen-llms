@@ -1,6 +1,6 @@
 /** The arrival hall's stonework: panelled columns, balcony, tray ceiling, crystal lanterns, brass doors, direction screens. */
 import { BufferAttribute, BufferGeometry, MeshBasicMaterial, PlaneGeometry } from "../../../vendor/three.bundle.js";
-import { FONT_UI, PAL, canvasTexture, css, defineProp, litMaterial, makeCanvas } from "../kit.js";
+import { FONT_UI, PAL, canvasTexture, defineProp, litMaterial, makeCanvas } from "../kit.js";
 import { FLOORS, UPPERS, WALLS } from "../surfaces.js";
 
 const TAU = Math.PI * 2;

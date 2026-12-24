@@ -245,7 +245,7 @@ export class View3D {
     const k = (back.left / back.time) ** 3;
     camera.position.lerp(back.eye, k);
     camera.quaternion.slerp(back.turn, k);
-    if (this.room.city) { camera.getWorldDirection(v); this.room.city.face(Math.atan2(-v.x, -v.z)); }
+    if (this.room.city) { camera.getWorldDirection(v); this.room.city.face(Math.atan2(-v.x, -v.z), MathUtils.smoothstep(-v.y, 0.06, 0.38)); }
   }
 
   /** Hand the room's haze, lens and grade to the post-processing. */
@@ -357,7 +357,8 @@ export class View3D {
     }
     camera.position.set(shot.x, shot.y, shot.z).addScaledVector(dir, Math.max(1.6, dist));
     camera.lookAt(shot.x, shot.y, shot.z);
-    this.room.city?.face(shot.yaw);
+    // Down among the guests the horizon is at eye level again.
+    this.room.city?.face(shot.yaw, MathUtils.smoothstep(shot.pitch, 0.06, 0.38));
     SHARED.uFocus.value.set(shot.x, 0, shot.z);
     // The whole room stands: nobody needs to be seen through it now.
     SHARED.uCut.value = 0;

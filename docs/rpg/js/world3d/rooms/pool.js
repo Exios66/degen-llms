@@ -9,7 +9,7 @@ const rows = (x, z, r, n, { gap = 1.1, up = [0], towels = {}, use } = {}) => ({ 
 const seats = (x, z, r, n, { use, towels = [1, 1, 0] } = {}) => ({ p: "redChairs", v: { n, towels }, at: [x, z], r, solid: [(n - 1) * 1.05 + 0.8, 1.4], ...(use ? { use } : {}) });
 const brolly = (x, z, open = false, white = false) => ({ p: "redParasol", v: { open, white }, at: [x, z] });
 /** What the whole resort garden is made of. */
-const GARDEN = { wall: "poolStone", trim: 0xcdbd98, ground: 0x5a5c3a, floors: { PATH: "beachConcrete", AQUA: "beachConcrete", SAND: "beachSand" } };
+const GARDEN = { wall: "poolStone", inlay: false, ground: 0x5a5c3a, floors: { PATH: "beachConcrete", AQUA: "beachConcrete", SAND: "beachSand" } };
 
 /** Low and wide, so the resort stands whole over the garden wall with sky above it. */
 const POOL_CAM = { pitch: 25, dist: 17.4, fov: 47, top: -2.4, south: 6, look: 2.4 };
@@ -69,7 +69,7 @@ const mandalay_beach = {
     // Lagoon sides.
     rows(6.75, 11.7, 90, 2, { up: [0.8], towels: { 0: "spread" } }), rows(23.7, 8.7, -90, 5, { up: [0.8, 0.8, 0, 0.8, 0.8], towels: { 0: "roll", 2: "spread" } }),
     ...[[8.2, 17.6], [10.7, 17.6], [13.4, 17.4], [19, 17.75], [21.8, 17.8], [24.6, 17.6], [22.5, 6.3], [22.6, 11.2], [21, 24.6], [4.3, 24.3], [11, 24.3]].map(([x, z]) => brolly(x, z)),
-    brolly(6.9, 16.6, true), brolly(24.9, 6.2, true), brolly(24.8, 11.4, true, true), brolly(13.4, 22.2, true), brolly(3.4, 13.1, true),
+    brolly(6.9, 16.6, true), brolly(24.9, 6.2, true), brolly(24.8, 11.4, true, true), brolly(24.8, 24.9, true), brolly(3.4, 13.1, true),
     // Changing cabins down the east side, volleyball and the castle contest.
     { p: "beachCabins", at: [26.9, 22.4], r: -90, solid: [6, 1.6], use: { prompt: "Knock on a hut", say: ["\"Occupied.\" It was occupied yesterday as well.", "Someone has been changing in there since the last wave set. Into what, nobody asks."] } },
     { p: "volleyNet", at: [8.2, 25.8], solid: [5.6, 0.4], use: { prompt: "Join the rally", say: ["Point to them. The sand was in your eyes, and also under your feet, and also winning."] } },
@@ -92,7 +92,7 @@ const mandalay_beach = {
     bed(2.9, 19.6, 1.3, 2.4, 2), bed(27, 4.4, 1.6, 1.6, 3), bed(3.2, 26.8, 2.2, 1.4, 4), bed(12.6, 27.2, 2, 1, 2), { p: "loungerStack", at: [25.9, 27], r: 90, solid: [2, 0.8] },
     // Sand on the walks.
     { p: "sandDrift", v: { l: 9, d: 1.3 }, at: [10.5, 20.05] }, { p: "sandDrift", v: { l: 8, d: 1.2, k: 1 }, at: [20.4, 20.05] }, { p: "sandDrift", v: { l: 8, d: 1.2, k: 1 }, at: [9.6, 21.95], r: 180 }, { p: "sandDrift", v: { l: 7, d: 1, k: 2 }, at: [21.8, 21.95], r: 180 },
-    { p: "sandDrift", v: { l: 9, d: 1.3 }, at: [6, 16], r: 90 }, { p: "sandDrift", v: { l: 7, d: 1, k: 2 }, at: [4, 11.5], r: -90 }, { p: "sandDrift", v: { l: 7, d: 1, k: 2 }, at: [24, 16.6], r: -90 }, { p: "sandDrift", v: { l: 5, d: 1, k: 3 }, at: [14, 25], r: 90 }, { p: "sandDrift", v: { l: 5, d: 1, k: 3 }, at: [17, 25], r: -90 },
+    { p: "sandDrift", v: { l: 9, d: 1.3 }, at: [6, 16], r: -90 }, { p: "sandDrift", v: { l: 7, d: 1, k: 2 }, at: [4, 11.5], r: 90 }, { p: "sandDrift", v: { l: 7, d: 1, k: 2 }, at: [24, 16.6], r: 90 }, { p: "sandDrift", v: { l: 5, d: 1, k: 3 }, at: [14, 25], r: 90 }, { p: "sandDrift", v: { l: 5, d: 1, k: 3 }, at: [17, 25], r: -90 },
   ],
   crowd: [
     { at: [11.3, 18.9], r: 180, pose: "recline", theme: "pool", y: 0.12, look: { outfit: "swim" } }, { at: [23.7, 8.7], r: -90, pose: "recline", theme: "pool", y: 0.12, look: { outfit: "swim" } }, { at: [6.8, 12.3], r: 90, pose: "sit", theme: "pool", y: 0.02 }, { at: [10.15, 16.75], r: 180, pose: "phone", theme: "pool" }, { at: [13.3, 16.8], r: 180, pose: "sit", theme: "pool", y: 0.02 },
@@ -228,7 +228,7 @@ const CROWD = [[8.6, 11.6, "cheer"], [10, 11.3, "dance"], [11.6, 11.7, "cheer"],
 
 const rave_stage = {
   theme: {
-    base: "night", hours: false, hourLabel: "Late night", wall: "poolStone", wallHeight: 1.1, trim: 0x3a2050, floors: { PATH: "stageBoards", SAND: "beachSand" }, cam: POOL_CAM, city: true,
+    base: "night", hours: false, hourLabel: "Late night", wall: "poolStone", wallHeight: 1.1, inlay: false, floors: { PATH: "stageBoards", SAND: "beachSand" }, cam: POOL_CAM, city: true,
     sky: { top: 0x080622, mid: 0x3a1a6a, low: 0xc0408a, stars: 1, cloud: 0x7a3a9a, clouds: 0.4 }, fog: { color: 0x7a2a78, near: 40, far: 180 },
     ambient: { sky: 0x6a62e8, ground: 0x4a1a5c, intensity: 0.72 }, key: { color: 0x8a9cff, intensity: 0.7 }, ground: 0x120a1e,
     air: [{ kind: "embers", n: 60 }, { kind: "glitter", n: 40 }, { kind: "mist", n: 34, alpha: 0.07, color: 0xc8a0ff }],

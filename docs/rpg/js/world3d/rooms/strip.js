@@ -180,18 +180,16 @@ const strip_luxor = {
 };
 
 const strip_excalibur = {
-  theme: { ...BOULEVARD, floors: { ...BOULEVARD.floors, LOBBY: "castleFlags", SAND: "castleFlags", STAGE: "castleFlags", PATH: "gravel" }, patches: [...ROAD_PATCHES, { floor: "castleFlags", x: 13, y: 18, w: 4, h: 10 }], key: { color: 0xffccaa, intensity: 1.9 }, sky: { top: 0x1a2260, mid: 0xb0608a, low: 0xffa070 }, water: { shallow: 0x2f9ac0, deep: 0x123a6a, basin: 0x2a5a78, coping: 0xcfc4ae } },
-  tiles: [
-    { tile: "WATER", x: 18, y: 2, w: 9, h: 2 }, { tile: "WATER", x: 25, y: 4, w: 2, h: 3 }, { tile: "WATER", x: 27, y: 6, w: 1, h: 1 }, { tile: "WATER", x: 25, y: 11, w: 3, h: 1 },
-  ],
+  theme: { ...BOULEVARD, floors: { ...BOULEVARD.floors, LOBBY: "castleFlags", SAND: "castleFlags", STAGE: "castleFlags", PATH: "gravel" }, patches: [...ROAD_PATCHES, { floor: "castleFlags", x: 13, y: 18, w: 4, h: 10 }], key: { color: 0xffccaa, intensity: 1.9 }, sky: { top: 0x1a2260, mid: 0xb0608a, low: 0xffa070 } },
   npcs: { jester_jess: { x: 18, y: 20, direction: "left" } },
   props: [
     ...boulevard([["sport", 0xf2d23a], ["sedan", 0x7a7f8a], ["taxi", 0xf2b51d], ["bus", 0x6b3a8c, "JOUST ASKING  ·  TWICE NIGHTLY"], ["coupe", 0xc8281e], ["suv", 0x24443a]], [["taxi", 0xf2b51d], ["suv", 0x2f5ea8], ["cabrio", 0xf2d23a], ["sedan", 0xb3263e], ["poster", null, "knights"], ["sport", 0xf4efe4]], 0xb3221c),
     ...night(9, [[19, 15.4], [9.6, 18.4], [24.4, 11.3]]),
-    { p: "stripFireworks", at: [12, -22] },
-    // The castle stands to the right, as it does from this corner: moat, gate, and white towers over the garden wall.
+    { p: "stripFireworks", v: { h: 9 }, at: [12, -26] },
+    // The castle stands to the right, as it does from this corner: the moat, dry and planted these days, the gate, and white towers over the garden wall.
     { p: "castleGate", at: [28, 9.5], r: -90 }, { p: "castleRange", v: { w: 8, h: 2.9 }, at: [29.6, 0.4], r: -72 },
     { p: "castleRange", v: { w: 10, h: 0.9, kind: "low" }, at: [22.2, 1.4] }, { p: "castleGarden", v: { w: 10, d: 2.4, trees: 5, lamps: 4 }, at: [22.2, -0.2] }, { p: "castleGarden", v: { w: 12, d: 2.6, trees: 3, lamps: 4, plants: 1.4 }, at: [5.4, -0.4] },
+    { p: "castleGarden", v: { w: 9, d: 2, plants: 0.7 }, at: [22.5, 3], solid: [9, 2] }, { p: "castleGarden", v: { w: 2, d: 3, plants: 0.8 }, at: [26, 5.5], solid: [2, 3] }, { p: "castleGarden", v: { w: 1, d: 1 }, at: [27.3, 11.5], solid: [1, 1] },
     { p: "moatDragon", at: [21.6, 3], s: 1.05, use: { prompt: "Greet the dragon", area: [18, 2, 27, 4], say: ["It retired in 2003. It still takes requests.", "The dragon breathes fire at the ticket line. Queue jumping has stopped.", "Animatronics have good days too. This one is having a warm one."] } },
     { p: "streetArch", v: { text: "LUXOR", c: 0xffd48a, post: 0xf4eedf }, at: [15, 1.9] },
     { p: "ticketBooth", at: [19.7, 7.7], solid: [2.1, 2], use: { prompt: "Enter the joust", encounter: "jumper" } },

@@ -394,7 +394,7 @@ PLACES = [
         ("cabana_row", -20, -240, 2, 10, "The cabanas and villas in the south-east corner of the gardens. Tower ahead to the left, the Tropicana corner beyond its east wing"),
         ("lazy_river", -190, -205, 2, 30, "Inside the lazy river's loop, west of the wave pool. Tower ahead"),
         ("rave_stage", -85, -235, 2, 35, "The foot of the beach stage, turned north-east: tower to the left, airport and Frenchman Mountain to the right"),
-        ("strip_sidewalk", 174, 10, 2, 290, "The Boulevard's east pavement opposite the drive. The road crosses the view, the hotel is ahead, Luxor's pyramid stands at the right edge; the Strip itself is farther right, up the road"),
+        ("strip_sidewalk", 174, 10, 2, 302, "The Boulevard's east pavement opposite the drive. The road crosses the view, the hotel is ahead and to the left, Luxor's pyramid to the right; the Strip itself stands at the right edge, up the road"),
         ("front_drive", 95, 42, 2, 90, "Out of the front doors: the Boulevard, the empty lots, the airport and the eastern hills. No Strip at all"),
         ("valet_garage", -312, 130, 2, 0, "The west valet between the garage and the W. The walk has the Boulevard to the right, so ahead is north: garages, CityCenter over them, the Palms and Rio to the left. The W stands right over the drive and hides the rest"),
         ("convention_center", -118, -522, 2, 180, "The convention centre's south doors: open sky, South Point and the McCullough Range"),

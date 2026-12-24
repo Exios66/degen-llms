@@ -13,12 +13,6 @@ def simple(name,col,rough=.7,metal=0,emit=None,es=0,group='FLOODS'):
 LOW=P['eye']<20; CLEAR=float(A.get('clear',60 if LOW else 0))       # nothing within 60 m of someone on the ground: the game's own set stands there
 be_=math.radians(A.get('bearing',P['bearing'])); hf=math.radians(min(A['fov']/2+8,180)); PX=math.radians(A['fov'])/A['w']
 def seen(x,y): return abs((math.atan2(x-P['x'],y-P['y'])-be_+math.pi)%(2*math.pi)-math.pi)<hf
-def gz(x,y):
-    for c in (C,CFAR):
-        X0,X1,Y0,Y1,R=c['box']
-        if X0<x<X1 and Y0<y<Y1:
-            gm=c['gm']; gs=c['gs']; i=min(max((x-X0)/gs-.5,0),gm.shape[1]-1.001); j=min(max((y-Y0)/gs-.5,0),gm.shape[0]-1.001); a,b=int(j),int(i); u,w=j-a,i-b; return float((gm[a,b]*(1-w)+gm[a,b+1]*w)*(1-u)+(gm[a+1,b]*(1-w)+gm[a+1,b+1]*w)*u)
-    return dem(x,y)-1
 def town(t,b,bc,k=1.0,up=0):
     """anything small that stands in a street takes the light of the street"""
     oi=t.new('ShaderNodeNewGeometry'); x,y,z=xyz(t,oi.outputs['Position']); t.set(b.inputs['Emission Color'],t.mul(vmul(t,bc,streetlight(t,x,y)),grp(t,'STREETS')*k)); b.inputs['Emission Strength'].default_value=1
@@ -56,6 +50,7 @@ def crown_fan(seed):
             v.extend([tuple(e),tuple(mid-pp*hw),tuple(tip),tuple(mid+pp*hw)]); f.append((s,s+1,s+2,s+3)); mi.append(k)
     N=38
     for i in range(N): t_=i/N; fan(i*2.39996+r.uniform(-.2,.2),1.35-t_*1.95+r.uniform(-.12,.12),r.uniform(.75,1.15)*(1 if t_>.15 else .7),r.uniform(.62,.82),1,1)
+    for i in range(16): fan(i*2.39996+r.uniform(-.3,.3),1.45-i/16*2.1,r.uniform(.12,.34),r.uniform(.46,.62),1,1)      # the heart: seen from below the crown is closed
     M=r.choice([10,26,40])
     for i in range(M): fan(i*2.39996+r.uniform(-.3,.3),-.95-.5*(i/M)+r.uniform(-.1,.1),r.uniform(.5,.9)+1.0*(i/M)*(M>20),r.uniform(.5,.7),2,.4)
     return mesh('crown_fan',v,f,[trunk,fan_leaf,dry_leaf],mi)
@@ -107,11 +102,12 @@ def strew():
         for nm_,sock in(('rot','Rotation'),('size','Scale')): a=n.new('GeometryNodeInputNamedAttribute'); a.data_type='FLOAT_VECTOR'; a.inputs['Name'].default_value=nm_; l.new(next(k for k in a.outputs if k.enabled and k.name=='Attribute'),q.inputs[sock])
         link(bpy.data.objects.new('at_'+nm,me)).modifiers.new('strew','NODES').node_group=ng
 def patch(x,y,s,k): return ((int(x//s)*73856093)^(int(y//s)*19349663)^k)%1000/1000      # rows and groups are planted alike
+DATES={(round(a,1),round(b,1)) for a,b in C.get('dates',())}          # where a photograph shows a date palm, whatever grows beside it
 def plant(x,y,z,h):
     """the scan gives the place and the height; the kind follows from the height and from what grows beside it"""
     a=rnd.uniform(0,6.28); q=patch(x,y,90,11); lone=rnd.random()
     if h>7.2 or (h>5 and q>.72):
-        kind='date' if (h<16 and q>.45) else 'fan'; top=1.4 if kind=='fan' else 2.6; tall=max(h-top,1.6); w=rnd.uniform(.88,1.12); lean=(rnd.uniform(-.018,.018),rnd.uniform(-.018,.018)); i=rnd.randrange(4)
+        kind='date' if (h<16 and q>.45) or (round(x,1),round(y,1)) in DATES else 'fan'; top=1.4 if kind=='fan' else 2.6; tall=max(h-top,1.6); w=rnd.uniform(.88,1.12); lean=(rnd.uniform(-.018,.018),rnd.uniform(-.018,.018)); i=rnd.randrange(4)
         put(stems[kind][i],x,y,z-.1,(w,w,tall+.1),a,lean); s=rnd.uniform(.9,1.1)*(1 if kind=='fan' else min(1,.55+h/18)); put(rnd.choice(crowns[kind]),x+tall*math.sin(lean[1]),y-tall*math.sin(lean[0]),z+tall,(s,s,s*rnd.uniform(.92,1.05)),a)
     elif h<1.6: s=h*1.1; put(leafs[3][rnd.randrange(3)],x,y,z-h*.42,(s*1.5,s*1.5,s*1.35),a)
     else:

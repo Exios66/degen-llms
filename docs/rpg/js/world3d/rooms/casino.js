@@ -366,9 +366,9 @@ const lounge = (x, z, c, { rugC = 0x4a1226, c2 = 0xd9a24c, w = 2.4 } = {}) => [
 
 const foundation_room = {
   theme: {
-    base: "wood", view: 0.55, glass: { place: "foundation_room", range: [-1.3, 1.3, -0.5, 0.3], nearest: 9, lens: 0.75 }, cam: { pitch: 41, dist: 16.5, fov: 40, look: 1.9, top: -4 }, wallHeight: 3.9, cove: 0xff8a4a, sconce: 0xff9a50, door: 0xffa860,
+    base: "wood", view: 0.45, glass: { place: "foundation_room", range: [-1.3, 1.3, -0.5, 0.3], nearest: 9, lens: 0.75 }, cam: { pitch: 41, dist: 16.5, fov: 40, look: 1.9, top: -4 }, wallHeight: 3.9, cove: 0xff8a4a, sconce: 0xff9a50, door: 0xffa860,
     floors: { VIP: "blackMarble", FELT: "parquet", GLASS: "blackMarble" },
-    key: { color: 0xffc896, intensity: 0.95 }, ambient: { sky: 0xd8b8a8, ground: 0x5a2c1c, intensity: 0.7 }, pools: { strength: 0.75, every: 4 },
+    key: { color: 0xffc896, intensity: 1.2 }, ambient: { sky: 0xd8b8a8, ground: 0x5a2c1c, intensity: 0.86 }, pools: { strength: 0.75, every: 4 },
     air: ["embers", { kind: "mist", n: 20, color: 0xc8a0b0, alpha: 0.035 }], haze: { amount: 0.34, near: 13, far: 30, color: 0x3a1a20 }, grade: { sat: 1.14, contrast: 1.12, shadow: 0x12060c, light: 0xffeeda },
   },
   noSconce: [[3, 27, 3, 4]],

@@ -233,34 +233,6 @@ const POLISHED = { roughness: 0.38, metalness: 0.03, envMapIntensity: 0.95 };
 Object.assign(FLOORS, {
   /** Arrival: warm ivory with brass joints. */
   hotelIvory: { period: 6, res: 768, mirror: 0.34, mat: POLISHED, draw: (ctx, w, h) => slabStone(ctx, w, h, { base: 0xd8cab2, cloud: 0xc4b294, vein: 0x9a7c52, n: 3, joint: 0xb8863c, line: 3.4, seed: 11 }) },
-  /** Arrival: mosaic of lagoon-green fish scales, every one outlined in gold. */
-  hotelScales: {
-    period: 3, res: 768, mirror: 0.34, mat: POLISHED,
-    draw(ctx, w, h) {
-      const n = 6; const r = w / n / 2; const rows = Math.round(h / (r / 2)); const rand = seeded("scales");
-      const pick = Array.from({ length: n * rows }, () => [0x0d4650, 0x146069, 0x0f525c, 0x1d7c80, 0x0a3642, 0x2a918e][Math.floor(rand() * 6)]);
-      for (let row = -2; row < rows + 3; row += 1) for (let c = -1; c <= n; c += 1) {
-        const x = (c + (((row % 2) + 2) % 2 ? 1 : 0.5)) * r * 2; const y = row * r * 0.5;
-        ctx.fillStyle = css(pick[(((row % rows) + rows) % rows) * n + (((c % n) + n) % n)]); ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill();
-        for (const [k, color, lw] of [[0.97, "#d9a349", 3.4], [0.68, "rgba(150,226,214,0.35)", 3], [0.4, "rgba(150,226,214,0.5)", 3]]) { ctx.strokeStyle = color; ctx.lineWidth = (lw * w) / 768; ctx.beginPath(); ctx.arc(x, y, r * k, 0, TAU); ctx.stroke(); }
-      }
-    },
-  },
-  /** Arrival carpet: coral branching over deep water. */
-  hotelCoral: {
-    period: 5, res: 1024, mat: { roughness: 0.96 },
-    draw(ctx, w, h) {
-      const rand = seeded("coral"); const k = w / 1024;
-      ctx.fillStyle = "#0e3440"; ctx.fillRect(0, 0, w, h);
-      for (let i = 0; i < 60; i += 1) { const x = rand() * w; const y = rand() * h; const r = (20 + rand() * 70) * k; tiled(ctx, w, h, () => { ctx.strokeStyle = "rgba(70,150,156,0.28)"; ctx.lineWidth = 3 * k; ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.stroke(); }); }
-      const grow = (x, y, a, len, lw, out) => { if (lw < 3) { out.push([x, y, 0, 0, 0]); return; } const x1 = x + Math.cos(a) * len; const y1 = y + Math.sin(a) * len; out.push([x, y, x1, y1, lw]); for (const d of [-0.42 - rand() * 0.3, 0.42 + rand() * 0.3]) grow(x1, y1, a + d, len * (0.72 + rand() * 0.16), lw * 0.72, out); };
-      [[0.2, 0.3, 0xe07a5c], [0.7, 0.16, 0xd9a35a], [0.46, 0.66, 0xf0a184], [0.94, 0.6, 0xe07a5c], [0.16, 0.86, 0xd9a35a], [0.72, 0.9, 0xc85a54]].forEach(([u, v, color], i) => {
-        const list = []; for (let q = 0; q < 3; q += 1) grow(u * w, v * h, i * 1.3 + q * 2.1, 58 * k, 15, list);
-        tiled(ctx, w, h, () => { ctx.lineCap = "round"; ctx.strokeStyle = css(color); ctx.fillStyle = "#ffe0b0"; for (const [x, y, x1, y1, lw] of list) { ctx.beginPath(); if (lw) { ctx.lineWidth = lw * k; ctx.moveTo(x, y); ctx.lineTo(x1, y1); ctx.stroke(); } else { ctx.arc(x, y, 4 * k, 0, TAU); ctx.fill(); } } });
-      });
-      pile(ctx, w, h, "coral-pile");
-    },
-  },
   /** Tower: black-green marble ruled in brass, with a little fan at every crossing. */
   hotelDeco: {
     period: 4, res: 768, mirror: 0.46, mat: { ...POLISHED, envMapIntensity: 1.15 },
@@ -508,25 +480,6 @@ defineProp("hotelCompass", (p, { d = 7.6 }) => {
   }, { res: 1536 });
 });
 
-/** Hand-blown fish hung from the lobby ceiling in a slow whirlpool, held tight so it hangs between lion and desk. Wide at the top, `y` at the bottom. */
-defineProp("hotelShoal", (p, { n = 84, y = 4, h = 1.2, r0 = 0.5, r1 = 1.7 }) => {
-  p.grounding = 0; p.shadow = false;
-  const tones = [[0xffc85a, "gloss"], [0xe2942e, "gloss"], [0x4ad0c8, "glow"], [0xff8a5c, "glow"], [0xffe6a8, "gloss"], [0x1f98a0, "gloss"]];
-  const ringOf = (from, to, dir) => (m) => {
-    for (let i = from; i < to; i += 1) {
-      const k = i / n; const a = k * TAU * 5 + m.rand() * 0.3; const r = r0 + (r1 - r0) * k + (m.rand() - 0.5) * 0.5; const [color, mat] = tones[Math.floor(m.rand() * 6)];
-      m.group({ at: [Math.sin(a) * r, k * h + (m.rand() - 0.5) * 0.4, Math.cos(a) * r], rot: [0, a + (dir > 0 ? 0 : Math.PI), m.rand() * 0.4 - 0.2], scale: 0.75 + m.rand() * 0.5 }, () => {
-        m.sphere(0.12, { scale: [1.5, 0.72, 0.4], color, mat, boost: 0.8, seg: 8 });
-        m.cone(0.085, 0.15, { at: [-0.22, 0, 0], rot: [0, 0, -Math.PI / 2], scale: [1, 1, 0.3], color, mat, boost: 0.6, seg: 5 });
-        m.cone(0.05, 0.1, { at: [-0.02, 0.09, 0], rot: [0, 0, 0.5], scale: [1, 1, 0.3], color: 0xffe0a0, mat: "gloss", seg: 4 });
-      });
-      if (i % 11 === 0) m.halo({ at: [Math.sin(a) * r, k * h, Math.cos(a) * r], color: mat === "glow" ? color : 0xffd890, size: 0.9, alpha: 0.3 });
-    }
-  };
-  p.move({ at: [0, y, 0] }, ringOf(0, Math.round(n * 0.55), 1), (o, t) => { o.rotation.y = t * 0.12; });
-  p.move({ at: [0, y, 0] }, ringOf(Math.round(n * 0.55), n, 1), (o, t) => { o.rotation.y = t * 0.07; o.position.y = Math.sin(t * 0.5) * 0.06; });
-});
-
 /** Flower arch with an aisle of petals running toward +Z. */
 defineProp("hotelWeddingArch", (p, { w = 2.4, h = 2.6 }) => {
   const bloom = [0xfff4ec, 0xffc0b0, 0xf0907c, 0xfff4ec, 0xffd9a0]; const r = w / 2;
@@ -632,7 +585,7 @@ defineProp("hotelAquarium", (p, { w = 10, top = 2.15 }) => {
   for (let i = 0; i <= 4; i += 1) p.block(0.09, h, 0.09, { at: [-w / 2 + (i / 4) * w, y0, d / 2 - 0.01], ...GILT, bevel: 0.015, seg: 1 });
   p.mirror((s) => {
     p.block(0.1, h, d, { at: [s * (w / 2 + 0.03), y0, 0], color: PAL.goldDeep, mat: "metal", bevel: 0.02 });
-    p.box(w + 0.24, 0.13, 0.12, { at: [0, top + 0.02, s * d / 2], ...GOLD, bevel: 0.03 });
+    p.box(w + 0.24, 0.13, 0.12, { at: [0, top + 0.02, s * d / 2], color: 0xa87c3a, mat: "brushed", bevel: 0.03 });
     p.lathe([[0.001, 0], [0.16, 0], [0.12, 0.08], [0.2, 0.3], [0.1, 0.44], [0.001, 0.5]], { at: [s * (w / 2 - 0.1), top + 0.08, 0], ...GILT, seg: 14 });
   });
   strip(p, w, 0.02, 0.02, [0, top - 0.06, d / 2 + 0.05], 0x8ff4ea);
@@ -722,52 +675,6 @@ defineProp("hotelDesk", (p, { w = 5, style = "marble", kit = "front", title = nu
   }
   p.light({ at: [0, 2.9, 1.2], color: s.glow, intensity: 7, distance: 6.5, halo: 0 });
 }, { solid: [5, 2] });
-
-/** Rock grotto with falls into a stone basin, `w` × 1.9. */
-defineProp("hotelWaterfall", (p, { w = 4.4 }) => {
-  const tones = [0x8a7a68, 0x74665a, 0x9a8a74, 0x665a52]; const falls = [-1.05, 0.05, 1.15];
-  const rock = (x, y, z, r, sy = 0.8) => p.blobby(r, { at: [x, y, z], scale: [1.15, sy, 0.85], color: tones[Math.floor(p.rand() * 4)], grad: 0xa89880, mat: "matte", rough: 0.36 });
-  p.block(w - 0.2, 2.3, 0.4, { at: [0, 0, -0.7], color: 0x4a4038, mat: "matte", bevel: 0.1 });
-  across(9, w - 0.2, (x, i) => { for (let r = 0; r < 3; r += 1) rock(x, 0.45 + r * 0.72 + (i % 2) * 0.2, -0.35 - r * 0.1, 0.36 + p.rand() * 0.1); });
-  for (const x of falls) rock(x, 1.05, -0.12, 0.42, 0.5);
-  cascade(p, 0.05, 1.12, -0.2, 0.95, 1.4, { boost: 0.85 });
-  for (const x of falls) cascade(p, x, 0.2, x === 0.05 ? 0.2 : 0.1, 0.76, 0.96);
-  // Basin with a carved kerb, foam, lily pads and lotus.
-  p.block(w, 0.3, 0.22, { at: [0, 0, 0.84], color: 0xb09a7c, bevel: 0.06 });
-  p.mirror((s) => p.block(0.22, 0.3, 1.5, { at: [s * (w / 2 - 0.11), 0, 0.2], color: 0xb09a7c, bevel: 0.06 }));
-  tile(p, w - 0.3, 0.14, 1.2, { at: [0, 0.18, 0.28], color: 0x1c98a4, mat: "glow", boost: 0.55 });
-  for (let i = 0; i < 26; i += 1) p.sphere(0.05 + p.rand() * 0.05, { at: [falls[i % 3] + (p.rand() - 0.5) * 0.9, 0.26, 0.22 + p.rand() * 0.18], scale: [1.3, 0.5, 1], color: 0xe8fbff, seg: 7 });
-  across(5, w - 0.4, (x, i) => {
-    const z = 0.52 + (i % 2) * 0.12;
-    p.disc(0.13, { at: [x, 0.265, z], color: 0x3f8a4a, seg: 14 });
-    if (i % 2) p.group({ at: [x, 0.31, z] }, () => p.radial(6, 0.035, () => p.sphere(0.04, { rot: [0.5, 0, 0], scale: [0.5, 1.2, 0.3], color: 0xf7a8c8, seg: 6 })));
-  });
-  p.mirror((s) => {
-    leaves(p, 9, 1, { at: [s * (w / 2 - 0.35), 1.7, -0.4], width: 0.17 });
-    leaves(p, 7, 0.7, { at: [s * (w / 2 - 0.3), 0.5, 0.35], width: 0.13 });
-    leaves(p, 6, 0.8, { at: [s * 0.65, 2.3, -0.65], width: 0.15 });
-    orchid(p, s * (w / 2 - 0.5), 0.8, 0.3, { h: 0.55, c: 0xf6a0c8, lip: 0xffe08a, turn: s * -0.4 });
-    orchid(p, s * 0.6, 1.2, 0.1, { h: 0.45, turn: s * 0.4 });
-    p.sphere(0.05, { at: [s * 1.5, 0.3, 0.6], color: 0xffd890, mat: "glow", boost: 1.6, seg: 8 });
-  });
-  p.light({ at: [0, 2.9, 1.1], color: 0x8fe8e4, intensity: 8, distance: 6.5, halo: 4, haloAlpha: 0.14 });
-}, { solid: [4.4, 1.9] });
-
-/** Carved column with a gilded palm capital and planting at its foot. */
-defineProp("hotelColumn", (p, { h = 3.4, c = CREAM }) => {
-  const mid = 0.3 + (h - 0.6) / 2;
-  p.cyl(0.62, 0.66, 0.34, { at: [0, 0.17, 0], color: 0x3a2420, mat: "lacquer", seg: 28 });
-  ring(p, 0.63, 0.34, 0.025);
-  p.cyl(0.26, 0.32, h - 0.6, { at: [0, mid, 0], color: c, mat: "gloss", seg: 24 });
-  p.radial(12, 0.285, () => tile(p, 0.03, h - 1.1, 0.02, { at: [0, mid, 0], rot: [-0.018, 0, 0], ...GILT }));
-  for (const y of [0.62, h * 0.52, h - 0.72]) { ring(p, 0.31, y, 0.04); ring(p, 0.33, y + 0.07); }
-  p.radial(12, 0.3, () => p.sphere(1, { at: [0, h - 0.42, 0.1], rot: [0.55, 0, 0], scale: [0.085, 0.36, 0.03], ...GILT, seg: 8 }));
-  p.radial(9, 0.24, () => p.sphere(1, { at: [0, h - 0.25, 0.04], rot: [0.3, 0, 0], scale: [0.075, 0.32, 0.03], ...PALE_GILT, seg: 8 }), { start: 0.2 });
-  p.cyl(0.42, 0.36, 0.1, { at: [0, h - 0.05, 0], ...GOLD, seg: 24 });
-  leaves(p, 11, 0.6, { at: [0, 0.36, 0], width: 0.12, lift: 0.8 });
-  p.radial(5, 0.45, (i) => orchid(p, 0, 0.34, 0, { h: 0.42, c: i % 2 ? 0xf6eef6 : 0xf29ac0, n: 5 }));
-  p.halo({ at: [0, h - 0.4, 0.3], color: 0xffcf8a, size: 2.2, alpha: 0.2 });
-}, { solid: [1, 1] });
 
 const LUGGAGE = [[0x2f5e6a, 0x9c4a2a, 0xd8b070, 0x3a2a4a], [0xb3463e, 0x2c3a52, 0x7a5a34, 0xd98a9a], [0x4a6a4a, 0xc9984a, 0x6b1d34, 0x8aa0b0]];
 
@@ -1690,7 +1597,7 @@ function resortChannel(ctx, w, h) {
 defineProp("hotelMediaWall", (p, { w = 4 }) => {
   p.block(w, 2.05, 0.1, { at: [0, 0, -0.2], color: 0x2c1812, bevel: 0.02 });
   across(Math.round(w * 6), w - 0.1, (x, i) => tile(p, 0.07, 1.95, 0.05, { at: [x, 1, -0.13], color: i % 3 ? 0x6a3e26 : 0x7a4a2e }));
-  p.box(w + 0.06, 0.06, 0.2, { at: [0, 2.06, -0.17], ...GOLD, bevel: 0.015 });
+  p.box(w + 0.06, 0.06, 0.2, { at: [0, 2.06, -0.17], color: 0x6a4a30, mat: "satin", bevel: 0.015 });
   strip(p, 2.3, 1.22, 0.05, [0, 1.35, -0.09], 0x8ad8ff, 0.8);
   p.box(2.2, 1.14, 0.07, { at: [0, 1.35, -0.05], color: 0x0c0a12, mat: "gloss", bevel: 0.02 });
   p.picture(2.1, 1.04, { key: "suite-tv", at: [0, 1.35, -0.012], res: 512, boost: 1.15, draw: resortChannel });
@@ -1823,7 +1730,7 @@ function mirrorArt(ctx, w, h) {
 /** Double vanity in front of a lit mirror wall, `w` wide. */
 defineProp("hotelVanity", (p, { w = 3 }) => {
   p.block(w + 0.3, 1.95, 0.12, { at: [0, 0, -0.3], color: 0x8a9a9a, grad: 0xb4c0bc, mat: "gloss", bevel: 0.02 });
-  p.box(w + 0.36, 0.06, 0.18, { at: [0, 1.96, -0.3], ...GOLD, bevel: 0.015 });
+  p.box(w + 0.36, 0.06, 0.18, { at: [0, 1.96, -0.3], color: 0x6a4a30, mat: "satin", bevel: 0.015 });
   strip(p, w - 0.2, 0.8, 0.02, [0, 1.42, -0.232], 0xffe2b8, 0.55);
   p.picture(w - 0.3, 0.7, { key: `vanity-mirror-${w}`, at: [0, 1.42, -0.215], res: 512, boost: 0.9, draw: mirrorArt });
   p.block(w, 0.7, 0.52, { at: [0, 0.12, 0.02], color: 0x4a2a1c, mat: "gloss", bevel: 0.03 });

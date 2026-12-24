@@ -2,8 +2,9 @@
 Z={}; spp=A['spp']
 for name,(el,az) in look.HOURS.items():
     if A.get('only') and name not in A['only']: continue
-    switch(); daylight(el,az); b,al,dist=expose(name,spp); Tr=look.through(dist*(look.NIGHTHAZE if el<-12 else 1)); U,B=rays()
+    switch(); daylight(el,az); b,al,dist=expose(name,spp); Tr=look.through(dist*look.haze(el)); U,B=rays()
     Z['day_'+name]=(b*Tr+look.air(B-az,el)*(1-Tr)*al[...,None]).astype(np.float16)          # haze of that hour is in it; the sky is not (premultiplied by al)
+    c_=look.cirrus(U,B,el,az); v_=np.clip((np.arange(A['h'])+.5)/A['h']/.25,0,1)[:,None,None]; Z['day_'+name]+=(c_*(v_*v_*(3-2*v_) if U.max()<80 else 1)*(1-al[...,None])).astype(np.float16)          # high clouds: they add to the sky, so they travel with the daylight; gone towards the upper edge, where the game's own sky goes on
     if 'al' not in Z: Z['al']=al.astype(np.float16); Z['dist']=dist.astype(np.float32)
 dark(); Tr=look.through(np.minimum(np.where(Z['al']>.002,Z['dist'],0),LIGHT_FAR))
 for g in('windows','streets','floods','signs'):

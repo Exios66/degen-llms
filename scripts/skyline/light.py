@@ -21,16 +21,20 @@ cam=bpy.data.cameras.new('cam'); co=link(bpy.data.objects.new('cam',cam)); sc.ca
 be=math.radians(A.get('bearing',P['bearing'])); pi=math.radians(A['pitch']); d=Vector((math.sin(be)*math.cos(pi),math.cos(be)*math.cos(pi),math.sin(pi))); co.rotation_euler=d.to_track_quat('-Z','Y').to_euler(); cam.clip_end=90000; cam.clip_start=.3; cam.sensor_fit='HORIZONTAL'; cam.angle=math.radians(min(A['fov'],170))
 if A.get('pano'): cam.type='PANO'; cam.panorama_type='EQUIRECTANGULAR'; cam.longitude_min=-math.radians(A['fov']/2); cam.longitude_max=math.radians(A['fov']/2); vf=A['fov']*A['h']/A['w']; cam.latitude_min=math.radians(-vf*A.get('below',.35)); cam.latitude_max=math.radians(vf*(1-A.get('below',.35))); co.rotation_euler=Vector((math.sin(be),math.cos(be),0)).to_track_quat('-Z','Y').to_euler()
 FAR_=60000.; vl=sc.view_layers[0]; vl.use_pass_mist=True; W_.mist_settings.start=0; W_.mist_settings.depth=FAR_; W_.mist_settings.falloff='LINEAR'
-sc.render.resolution_x=A['w']; sc.render.resolution_y=A['h']; sc.render.resolution_percentage=100; c=sc.cycles; c.use_adaptive_sampling=True; c.adaptive_threshold=.015; c.use_denoising=True; c.denoising_input_passes='RGB_ALBEDO_NORMAL'; c.max_bounces=5; c.diffuse_bounces=2; c.glossy_bounces=3; c.transparent_max_bounces=48; c.sample_clamp_indirect=4; c.sample_clamp_direct=30; c.caustics_reflective=False; c.caustics_refractive=False; c.pixel_filter_type='BLACKMAN_HARRIS'; c.filter_width=1.35
+sc.render.resolution_x=A['w']; sc.render.resolution_y=A['h']; sc.render.resolution_percentage=100; c=sc.cycles; c.use_adaptive_sampling=True; c.adaptive_threshold=.015; c.use_denoising=True; c.denoising_input_passes='RGB_ALBEDO_NORMAL'; c.denoising_quality='BALANCED'; c.max_bounces=5; c.diffuse_bounces=2; c.glossy_bounces=3; c.transparent_max_bounces=48; c.sample_clamp_indirect=4; c.sample_clamp_direct=30; c.caustics_reflective=False; c.caustics_refractive=False; c.pixel_filter_type='BLACKMAN_HARRIS'; c.filter_width=1.35
 sc.render.threads_mode='FIXED'; sc.render.threads=A.get('threads',2); sc.render.film_transparent=True; sc.render.use_persistent_data=True; c.debug_use_compact_bvh=True          # several cities share this machine: less memory first, speed second
 im=sc.render.image_settings; im.media_type='MULTI_LAYER_IMAGE'; im.file_format='OPEN_EXR_MULTILAYER'; im.color_depth='16'; stem_=os.path.abspath(A['out']).rsplit('.',1)[0]
 def expose(tag,spp,lamps_only=False):
     """one render -> (linear picture, coverage, distance in metres)"""
     import OpenEXR
+    kept=f'{stem_}.ck/{tag}.npz'          # with "keep":1 a finished light is not done again when the machine's memory killer took the rest of the run
+    if A.get('keep') and os.path.exists(kept): z_=np.load(kept); print('kept',tag,flush=True); return z_['q'],z_['a'],z_['d']
     for o in NIGHTONLY: o.hide_render=not lamps_only
     c.samples=spp; c.max_bounces=3 if lamps_only else 5; f=f'{stem_}.{tag}.exr'; sc.render.filepath=f; bpy.ops.render.render(write_still=True); ch={k:v for p in OpenEXR.File(f).parts for k,v in p.channels.items()}
     def lay(n): return next(v.pixels.astype(np.float32) for k,v in ch.items() if '.'+n in k)
-    q=lay('Combined'); m=lay('Mist'); os.remove(f); print('rendered',tag,'%.0fs'%(time.time()-t0),'peak %.1f GB'%(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss/1e6),flush=True); return q[...,:3],np.clip(q[...,3],0,1),(m[...,0] if m.ndim==3 else m)*FAR_
+    q=lay('Combined'); m=lay('Mist'); os.remove(f); print('rendered',tag,'%.0fs'%(time.time()-t0),'peak %.1f GB'%(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss/1e6),flush=True); r_=q[...,:3],np.clip(q[...,3],0,1),(m[...,0] if m.ndim==3 else m)*FAR_
+    if A.get('keep'): os.makedirs(stem_+'.ck',exist_ok=True); np.savez(stem_+'.ck/tmp.npz',q=r_[0],a=r_[1],d=r_[2]); os.replace(stem_+'.ck/tmp.npz',kept)
+    return r_
 import gc,resource,ctypes
 for n_ in 'V F UV W G Q1 Q2 MI TV TF TU TA TM BV BF BM DOT LV LF LK PV PF T0 homes tb hx hy v f cc base green_'.split(): globals().pop(n_,None)          # the lists the meshes were made from: gigabytes that the ray tracer wants
 [c_.pop(k_) for c_ in(C,CFAR) for k_ in list(c_) if k_ not in('box','gm','gs')]; globals().pop('SOL',None)          # only the heights of the ground are asked for from here on

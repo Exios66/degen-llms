@@ -39,7 +39,7 @@ for i,(w_,a_,b_,z_,key,lev,s_) in enumerate(CN['solids']):
         if q.is_empty: continue
     st=LOW.get(key)
     if st and st['kind']=='skip': continue
-    r_=random.Random(i)
+    r_=random.Random(int(c.x//85)*7919+int(c.y//85))      # the blocks of one house wear one colour
     if st: st.setdefault('trim',st['wall'])
     if not st and -290<c.x<112 and 640<c.y<1006: st=dict(kind='keep',wall=0xe6dfd0,trim=0xf2ede2,flood=.2)       # all of Excalibur's ground belongs to the castle: keeps, gatehouse, the passage to Luxor
     if not st and -420<c.x<130 and -262<c.y<225: st=dict(kind='podium' if b_<11 else 'x',wall=CREAM,trim=CREAM2,flood=.08)      # Mandalay Bay's own pavilions wear its cream stucco
@@ -54,3 +54,4 @@ for i,(w_,a_,b_,z_,key,lev,s_) in enumerate(CN['solids']):
             else: dress(r,h,st,p.area,i) if h>3 else plain(r,0,h,st)
         if st['kind']=='keep' and b_>8: merlons(g,p,z_+b_+.8,1.3,1.3,st['wall'],.2,z_)
         finish_roof(g,p,z_+b_,.9 if p.area>60 else .3,st['trim'],z_)
+        if p.area>1400 and st['kind']!='garage' and not lev<0: kit(g,p,z_+b_,int(min(70,p.area/420)),i%97)

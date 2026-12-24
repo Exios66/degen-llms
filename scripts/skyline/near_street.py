@@ -31,7 +31,7 @@ for p in LOTS:
         for g_ in shapely.get_parts(c).tolist():
             if g_.geom_type=='Polygon' and g_.area>500: k_+=1; lot(g_,k_,0. if vil or b[0]>160 else (.34 if b[1]<-200 and b[0]<120 else None))
 # -- cars: those of the scan, put straight into their bays; on the road they face along it; nothing on pavements
-BAYA=np.array([(b[0],b[1],b[2]) for b in BAYS]); T1=cKDTree(BAYA[:,:2]); used={}; CARS=[]; LN=[l for c,nm,l in SEG if c in('primary','secondary','tertiary','service','unclassified','residential')]; LT=shapely.STRtree(LN)
+BAYA=np.array([(b[0],b[1],b[2]) for b in BAYS]); T1=cKDTree(BAYA[:,:2]); used={}; CARS=[]; ROADC={}; LN=[l for c,nm,l in SEG if c in('primary','secondary','tertiary','service','unclassified','residential')]; LT=shapely.STRtree(LN)
 for x,y,z_,a in CAR0.tolist():
     if not(GBOX[0]+6<x<GBOX[1]-6 and GBOX[2]+6<y<GBOX[3]-6): CARS.append((x,y,z_,a)); continue
     d,i=T1.query((x,y))
@@ -41,7 +41,8 @@ for x,y,z_,a in CAR0.tolist():
     if not inside(x,y,1.0): continue
     l=LN[LT.nearest(Point(x,y))]
     if l.distance(Point(x,y))<9: s=l.project(Point(x,y)); p0,p1=l.interpolate(max(0,s-2)),l.interpolate(min(l.length,s+2)); a=math.atan2(p1.y-p0.y,p1.x-p0.x)
-    if min((math.hypot(x-c[0],y-c[1]) for c in CARS[-60:]),default=9)>4.9: CARS.append((x,y,z_,a))
+    k_=(int(x//7),int(y//7)); nb=[c for i_ in(-1,0,1) for j_ in(-1,0,1) for c in ROADC.get((k_[0]+i_,k_[1]+j_),())]       # no two cars in one another
+    if all(math.hypot(x-c[0],y-c[1])>6.4 or (abs((x-c[0])*math.sin(a)-(y-c[1])*math.cos(a))>2.6 and math.hypot(x-c[0],y-c[1])>2.8) for c in nb): CARS.append((x,y,z_,a)); ROADC.setdefault(k_,[]).append((x,y))
 import collections; full=collections.Counter(BAYS[i][3] for i in used); size=collections.Counter(b[3] for b in BAYS); BAYS=[(*b[:4],b[4] if b[4] is not None else max(0,.26-full[b[3]]/size[b[3]])) for b in BAYS]
 for i,b in enumerate(BAYS):          # lots the scan caught empty fill from the end nearer the doors
     if i in used or not b[4]: continue
@@ -64,7 +65,7 @@ for w_,a_,b_,z_,key,lev,s_ in CN['solids']:
     if P: gg.add(np.array(P),2,0xd9d6cc,uv=np.zeros((len(P),4,2)))
 CN['cars']=np.array(CARS); print(len(BAYS),'bays,',DECK,'on roofs,',len(CARS),'cars (scan',len(CAR0),')')
 # -- trees: none in a carriageway; a tree in a car park stands on an island; what the scan sees knee to head high beside the road is shrubs
-MED=[(x+float(r_.normal(0,.5)),y+float(r_.normal(0,1.)),float(gnd(x,y))+KH,float(r_.uniform(7.5,11.5))) for x in(139.4,146.8) for y in np.arange(262,730,8.2) if not inside(x,y,-.0) and r_.random()<.9]; print(len(MED),'date palms in the median'); TR=[]; sq=[]
+MED=[(x+float(r_.normal(0,.5)),y+float(r_.normal(0,1.)),float(gnd(x,y))+KH,float(r_.uniform(7.5,11.5))) for x in(139.4,146.8) for y in np.arange(262,730,8.2) if not inside(x,y,-.0) and r_.random()<.9]; print(len(MED),'date palms in the median'); CN['dates']=CN.get('dates',[])+[(round(float(m[0]),1),round(float(m[1]),1)) for m in MED]; TR=[]; sq=[]
 for x,y,z_,h in np.asarray(CN['trees_scan']).tolist()+MED:
     if GBOX[0]+6<x<GBOX[1]-6 and GBOX[2]+6<y<GBOX[3]-6 and inside(x,y,.3):
         i,j=int((x-GBOX[0])/NR),int((y-GBOX[2])/NR)

@@ -89,7 +89,7 @@ const skyfall_lounge = {
   theme: {
     base: "casino", view: 1, glass: { place: "skyfall_lounge", range: [-1.05, 1.05, -0.42, 0.2], nearest: 10 }, wall: "skyfall", upper: "skyfall", wallHeight: 3.7, cove: null, sconce: null, trim: 0x6a4a2a, door: 0xffb866, water: null, ceiling: 6.2,
     cam: { pitch: 40, dist: 16, fov: 40, south: 1.8, look: 1.9 },
-    key: { color: 0xffd9b0, intensity: 0.62 }, ambient: { sky: 0x5a6a94, ground: 0x2a1a12, intensity: 0.52 },
+    key: { color: 0xffe2c0, intensity: 1.05 }, ambient: { sky: 0x6474a0, ground: 0x34221a, intensity: 0.74 },
     sky: { top: 0x05060f, mid: 0x05060f, low: 0x05060f }, ground: 0x04040a, fog: { color: 0x0c0c14, near: 34, far: 90 }, rim: 0xffb878,
     haze: { amount: 0.05, near: 26, far: 60, color: 0x1a1a2a }, grade: { sat: 1.12, contrast: 1.14, shadow: 0x03050c, light: 0xfff0dc, bloom: 0.5 }, lens: 0.25, pools: { strength: 0.3, every: 6 },
     air: { kind: "dust", color: 0xffcf9a, n: 50 },
@@ -102,7 +102,7 @@ const skyfall_lounge = {
     { p: "skyfallBar", at: [15.5, 15.2], solid: [10, 3.4], use: { prompt: "Order a drink", encounter: "bar_skyfall" } }, { p: "skyfallName", at: [15.5, 13.96], y: 2.86 },
     // One long beam and the lit wood under it: along the walls, and overhead for anyone low enough to look up.
     { p: "skyfallBand", at: [4, 17.6], r: 90 }, { p: "skyfallBand", at: [26, 17.6], r: -90 }, { p: "skyfallCeiling", at: [15, 18] },
-    { p: "hotelFloorLight", v: { w: 21, d: 7, n: 6, a: 0.5, skew: 0.12, bars: 1 }, at: [15, 12] },
+    { p: "hotelFloorLight", v: { w: 21, d: 7, n: 6, a: 0.95, skew: 0.12, bars: 1 }, at: [15, 12] },
     ...[10.2, 20.8].map((x) => ({ p: "skyfallColumn", at: [x, 11.6], solid: [0.9, 0.9] })),
     { p: "brassTelescope", at: [10.6, 9.7], r: 180, solid: [0.7, 0.7], use: { prompt: "Use telescope", speaker: "Telescope", say: ["Focus. Focus. That is a man arguing with a parking meter.", "You can read the odds board from here. You already missed the line.", "Room 2417 left the curtains open. You look at the pyramid instead."] } },
     { p: "brassTelescope", at: [20.4, 9.7], r: 180, solid: [0.7, 0.7], use: { prompt: "Use the other one", speaker: "Telescope", say: ["This one is pointed at Betty's roof. The volcano is on schedule.", "Somebody has scratched into the brass: LOOK UP. You look up. It says LOOK DOWN."] } },

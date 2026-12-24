@@ -370,8 +370,8 @@ export const FLOORS = {
       }
       const at = (x, y) => { const fx = Math.floor(x); const fy = Math.floor(y); const u = x - fx; const v = y - fy; const g = (i, j) => high[((fy + j + N) % N) * N + ((fx + i + N) % N)]; return (g(0, 0) * (1 - u) + g(1, 0) * u) * (1 - v) + (g(0, 1) * (1 - u) + g(1, 1) * u) * v; };
       paintPixels(ctx, w, h, (u, v, x, y) => {
-        const n = at(u * N, v * N); const lit = (n - at(u * N + 1.4, v * N - 1.2)) * 1.5;
-        return mix3(a, b, 0.6 + Math.max(-0.42, Math.min(0.3, lit)) + (n - 0.7) * 0.18 + (hash2(x, y, 6) - 0.5) * 0.1);
+        const n = at(u * N, v * N); const lit = (n - at(u * N + 1.4, v * N - 1.2)) * 2.1;
+        return mix3(a, b, 0.6 + Math.max(-0.55, Math.min(0.32, lit)) + (n - 0.7) * 0.18 + (hash2(x, y, 6) - 0.5) * 0.1);
       });
     },
   },
@@ -379,10 +379,10 @@ export const FLOORS = {
   beachConcrete: {
     period: 6, res: 1024, mirror: 0.12, mat: { roughness: 0.86 },
     draw(ctx, w, h) {
-      const a = rgb(0x8e877c); const b = rgb(0xb9b2a4); const sand = rgb(0xcdbd98);
+      const a = rgb(0x77746e); const b = rgb(0xa9a59b); const sand = rgb(0xcdbd98);
       paintPixels(ctx, w, h, (u, v, x, y) => {
         const n = fbm(u * 4, v * 4, { octaves: 5, period: 4, seed: 87 }); const stain = fbm(u * 3, v * 3, { octaves: 3, period: 3, seed: 88 }); const grit = fbm(u * 6, v * 6, { octaves: 4, period: 6, seed: 89 });
-        const base = mix3(a, b, 0.2 + n * 0.75 - Math.max(0, stain - 0.6) * 0.9 + (hash2(x, y, 7) - 0.5) * 0.09);
+        const base = mix3(a, b, 0.2 + n * 0.75 - Math.max(0, stain - 0.52) * 1.5 + (hash2(x, y, 7) - 0.5) * 0.09);
         return mix3(base, sand, Math.min(0.75, Math.max(0, (grit - 0.52) * 3.4)) * (0.6 + hash2(x, y, 8) * 0.4));
       });
       ctx.strokeStyle = "rgba(62,56,50,0.75)"; ctx.lineWidth = w * 0.0042;

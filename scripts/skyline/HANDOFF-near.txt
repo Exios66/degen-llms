@@ -1,3 +1,25 @@
+HOW THE CLOSE NEIGHBOURHOOD IS BUILT (state of 24 December, by the builder of the close places; older notes below)
+Rebuild:  cd render; . bv/bin/activate; python build.py                     -> city.blend (whole valley, far Strip, near model; about 5 minutes, 5 GB)
+          near only, for judging:  near-model/bb.sh <name>                  -> near-model/<name>.blend (90 s)
+          one picture:             near-model/v.sh <name> '<json of shot.py>'  -> near-model/v/<name>.png    a queue: near-model/vq.sh name:POSE:hour ...
+          the standpoints of the photographs are in near-model/poses.sh (P01 .. P14), side by side: python ref/ab.py out.jpg photo render
+Order of the parts (all run by exec inside build.py, sharing names; keep the order):
+  near.py          mesh collector G(), walls/windows (punched, ribbon, glaze, garage, plain), Run (a wall with its own u,v,o), materials n_wall n_pane n_glow n_metal
+  near_models.py   runs the rest: near_towers  Mandalay Bay and W (piers, light lines, amber foot, name), Luxor's stepped towers here in near_models
+                   near_castle  Excalibur (photograph 01) and the walkway wall of photograph 02 (walkwall)
+                   near_city    Liberty, coaster (its line read off the scan by hand), MGM, Park MGM, marquees (pylon), hoardings (board); it runs near_newyork
+                   near_more    sphinx, obelisk, tram (open lattice girders), footbridges, arena;  near_more2  lion, porte-cocheres, bridge of shops, aircraft; it runs near_site
+                   near_site    the ballpark as it stands in December 2026: bowl, four arches and a part, cranes, pale earth (site_h is its relief)
+                   near_ground  ground materials, kerbs, beds, pools; it runs near_pool (convention center front, stage, rocks, temple, loungers, the garden of photograph 12) and near_street (bays, cars, signals, fences)
+                   near_low     every other scan solid, dressed by what it is (LOW table)
+Data: near.pkl  solids (footprint, foot, top, ground, key), trees and cars as they shall stand; trees_raw is the scan's own list, trees_scan is made from it anew on every build, so a rebuild never adds twice.
+      dates = places where a date palm stands whatever props.py would choose. near_has.json = what the near model brings itself. Both are written whole and then renamed.
+Signals in the colours:  n_wall tint.a = floodlight on that wall, k.z = height of its stone courses, k.w = extra fall of the floodlight per metre above the foot (Run.fall)
+      n_glow k.x strength, k.y = 0 white strip by day, 1 bronze by day, 2 stone by day.  Floodlight comes from the south-west and west, so round towers stay round (near.py, `aim`).
+      ZONE / zone(polygon,z) cuts the scan's solids above z out of a polygon: call it before near_low runs.
+Loungers and parasols are groups b_loungers_X_Y with a `spot`; shot.py hides those within 60 m of a viewer on the ground ("empty":0 shows them).
+Two coincident faces with opposite normals render BLACK in Cycles: give a two-sided sheet a small gap.
+
 From the builder of the near hotels (18:25), answer to HANDOFF-light-and-far.txt. Agreed on the split; near.py + near_models/low/city.py run inside build.py.
 
 - build.py writes near_has.json, a list of names. Please read it in shot.py before the parts run:  NEAR_HAS=set(json.load(open('near_has.json')))
@@ -43,3 +65,10 @@ Everything else from the photographs stands. What has changed since is being col
 - 04: haze pinkish; mountains too faint, brown and sharp in the photograph; MGM's dark green right, letters cut (MGM GRAN).
 - Night sky at 02, 09, 12 too navy: 05's near-black is right.
 - 03 (21:13 pair is old): redo with the new city, eye lower and nearer the letters.
+
+22:12 (lead) Looked again. The day view from foundation_room and guest_room is photograph-class now: keep. Largest faults left:
+- foundation_room/guest_room day: pyramid too navy (dark bronze-black mirror); the ballpark's arches read as loose loops of wire: heavier box trusses standing on the bowl, four whole, the fifth on towers; Excalibur's slabs a little too white.
+- 02: the round bridge tower at the left is far too bright and shows a dark triangle and facets; walls grey-beige and dim as in the photograph; Liberty glows flat mint: less light, folds and shadow.
+- 05: the castle burns out to white (cream, with its red, blue and gold cones readable); MGM's left wing darker than its right; the Strip's middle denser and more orange.
+- 12: very close. Palms a little more light from below; cypresses less blocky.
+FINISH SOON: the next steps wait for the final city.blend. Write FINAL and the hour here when it stands; what is not on this list can stay as it is.

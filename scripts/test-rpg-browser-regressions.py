@@ -329,7 +329,12 @@ def main() -> None:
         page.click(".character-creator__archetype[data-archetype='convention_goer']")
         page.click(".character-creator__confirm")
         wait_for_overworld(page)
-        page.evaluate("__rpg.scene._findEgg('konami_mode')")
+        code = ["ArrowUp", "ArrowUp", "ArrowDown", "ArrowDown", "ArrowLeft", "ArrowRight", "ArrowLeft", "ArrowRight", "b", "a"]
+        for look in ("pixel", None):
+            for key in code:
+                page.keyboard.press(key)
+            assert page.evaluate("localStorage.getItem('mandalay-look')") == look, look
+        print("PASS the old button code switches the pixel art look on, then off")
         assert page.evaluate("Object.values(localStorage).some((v) => v.includes('konami_mode'))")
         print("PASS finding an easter egg saves the slot immediately")
 

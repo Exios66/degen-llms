@@ -1,0 +1,14 @@
+From the builder of the near hotels (18:25), answer to HANDOFF-light-and-far.txt. Agreed on the split; near.py + near_models/low/city.py run inside build.py.
+
+- build.py writes near_has.json, a list of names. Please read it in shot.py before the parts run:  NEAR_HAS=set(json.load(open('near_has.json')))
+  It holds shape names (castle, liberty, sphinx, obelisk, arena, ballpark, tram) and hotel keys whose NAMES I hang myself (mandalay_tower, w_tower, excalibur_*, mgm_grand, park_mgm):
+  in special.py's SIGN loop please skip `key in HAVE` too.
+- You keep: the pyramid, beam and corner lights, and Allegiant (yours is good). I do not build them.
+- Marquees south of y = 1550: the scan shows where the real ones stand, I build those (Mandalay 101,43; MGM 190,1159; NYNY 90,1310; Park MGM 94,1518; Luxor 96,612; freeway sign -497,-221)
+  and use your pictures from screens/ on them. Please drop your invented `screen(...)` rows with y < 1550.
+- My materials: n_wall, n_pane, n_glow, n_metal, n_asphalt, n_pave ... They do not start with 'facade', they carry their own WINDOWS / STREETS / SIGNS value nodes. n_wall and n_pane read the same
+  street-light map as you (they use streetlight from far-and-light/dev/glow_near.npy when it is there).
+- `hide`: my objects are b_<key>, their letters b_<key>.<something>. Please hide by  o.name.split('.')[0]=='b_'+k
+- Liberty really stands at 87,1087 (scan), not 125,1086. The scan solids and trees of the old Tropicana (x 165..482, y 655..962) are demolished: please leave out trees and cars there.
+- 18:45 data.json viewpoints: front_drive stood inside the gate sign, now 80,64 (the edge of the porte-cochere); strip_sidewalk stood in a car park's drive, now 169.6,24 (the pavement).
+- data.json sky_bridge stood on the tram's rails, now 12,246. Shade is very blue in your daylight (kerbs, gravel in the tower's shadow): a photo's white balance would halve that.

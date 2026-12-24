@@ -14,8 +14,10 @@ import {
   PAL, SHARED, canvasTexture, finishMaterial, getProp, hasProp, haloCloud, instanceProp, signMesh,
 } from "../../../js/gfx/kit.js";
 import {
-  TILE_FLOORS, floorMaterial, floorPeriod, wallCap, wallMaterial, waterMaterial,
+  TILE_FLOORS, floorMaterial, floorPeriod, floorShines, upperMaterial, wallCap, wallMaterial, washMaterial, waterMaterial,
 } from "../../../js/gfx/surfaces.js";
+import { airCloud } from "../../../js/gfx/air.js";
+import { NO_MIRROR } from "../../../js/gfx/post.js";
 import { TILE } from "../systems/MapTiles.js";
 import { lightAt, resolveTheme } from "./themes.js";
 import "../../../js/gfx/props/index.js";
@@ -23,6 +25,8 @@ import "../../../js/gfx/props/index.js";
 const N = 30;
 const TILE_NAME = Object.fromEntries(Object.entries(TILE).map(([name, id]) => [id, name]));
 const SOUTH_WALL = 0.36;
+/** How far north of a wall must be solid before it can rise past the cove without hiding a room. */
+const TALL_CLEARANCE = 8;
 const WATER_Y = -0.1;
 const BASIN_Y = -0.42;
 /** How far the corners darken; far less in full sun. */
@@ -99,6 +103,7 @@ export class Room {
     this._lighting();
     const cloud = haloCloud(this.halos);
     if (cloud) { cloud.userData.owned = true; this.scene.add(cloud); }
+    this._air();
     this.scene.traverse((o) => { if (o !== this.scene && !o.isLight && !o.userData.live) { o.updateMatrixWorld(); } });
   }
 
@@ -120,6 +125,18 @@ export class Room {
     }
     for (let d = 2; d < 5; d += 1) if (y - d >= 0 && this.isOpen(x, y - d)) return Math.min(full, SOUTH_WALL);
     return y > N - 4 ? Math.min(full, SOUTH_WALL) : full;
+  }
+
+  /**
+   * Height of a wall cell in the room as built. The north, east and west sides
+   * of an indoor room carry on up past the cove, where they can hide nothing.
+   */
+  wallTop(x, y, full) {
+    const h = this.wallHeightAt(x, y, full);
+    const { tall } = this.theme;
+    if (!tall || h < full || tall <= full) return h;
+    for (let d = 1; d <= TALL_CLEARANCE && y - d >= 0; d += 1) if (this.isOpen(x, y - d)) return h;
+    return tall;
   }
 
   floorName(x, y) {
@@ -166,19 +183,30 @@ export class Room {
         }
       }
     }
-    for (const [name, soup] of batches) this.scene.add(soup.mesh(floorMaterial(name)));
+    for (const [name, soup] of batches) {
+      const floor = soup.mesh(floorMaterial(name));
+      floor.layers.set(NO_MIRROR);
+      this.scene.add(floor);
+      if (floorShines(name)) this.scene.userData.mirror = true;
+    }
     const strip = withSurf(strips.mesh(finishMaterial("solid")), 0.3, this.theme.outdoor ? 0 : 1);
-    if (strip) this.scene.add(strip);
+    if (strip) { strip.layers.set(NO_MIRROR); this.scene.add(strip); }
   }
 
   // ─── Walls ─────────────────────────────────────────────────────────────
 
   _walls(full) {
     const faces = new Soup();
+    const upper = new Soup();
     const caps = new Soup();
     const cove = new Soup();
-    const capColor = new Color(this.theme.cap ?? wallCap(this.theme.wall)).multiplyScalar(this.theme.outdoor ? 1 : 0.4);
-    const coveColor = this.theme.cove == null ? null : new Color(this.theme.cove).multiplyScalar(2.1);
+    const wash = new Soup();
+    const { outdoor } = this.theme;
+    const capColor = new Color(this.theme.cap ?? wallCap(this.theme.wall)).multiplyScalar(outdoor ? 1 : 0.55);
+    const trim = new Color(this.theme.trim).multiplyScalar(0.8);
+    const light = this.theme.cove == null ? null : new Color(this.theme.cove);
+    const coveColor = light?.clone().multiplyScalar(2.1);
+    const washColor = light?.clone().multiplyScalar(this.theme.wash ?? 0.34);
     const face = (a, b, normal, h) => {
       const along = normal[2] ? [a[0], b[0]] : [a[1], b[1]];
       const u = (v) => v / 2;
@@ -192,23 +220,49 @@ export class Room {
         );
       }
     };
+    /** A strip standing `o` off the wall between two heights. */
+    const band = (soup, a, b, normal, y0, y1, o, tint, extra = null) => {
+      const ox = normal[0] * o; const oz = normal[2] * o;
+      soup.quad([a[0] + ox, y0, a[1] + oz], [b[0] + ox, y0, b[1] + oz], [b[0] + ox, y1, b[1] + oz], [a[0] + ox, y1, a[1] + oz], normal, null, 1, tint, extra);
+    };
+    /** Wall above the cove, dim at the foot and dimmer at the crown. */
+    const rise = (a, b, normal, y0, y1) => {
+      const along = normal[2] ? [a[0], b[0]] : [a[1], b[1]];
+      const u = (v) => v / 4; const v = (y) => (y - full) / 3;
+      upper.quad([a[0], y0, a[1]], [b[0], y0, b[1]], [b[0], y1, b[1]], [a[0], y1, a[1]], normal,
+        [[u(along[0]), v(y0)], [u(along[1]), v(y0)], [u(along[1]), v(y1)], [u(along[0]), v(y1)]], [0.95, 0.95, 0.5, 0.5]);
+      for (const [lo, hi, out] of [[y1 - 0.16, y1, 0.16], [y1 - 0.3, y1 - 0.2, 0.07]]) band(caps, a, b, normal, lo, hi, out, trim);
+    };
+    /** Tiles from a wall cell to the nearest open floor. */
+    const depth = (x, y) => {
+      for (let d = 1; d < 4; d += 1) {
+        for (let k = -d; k <= d; k += 1) if (this._openIn(x + k, y - d) || this._openIn(x + k, y + d) || this._openIn(x - d, y + k) || this._openIn(x + d, y + k)) return d;
+      }
+      return 4;
+    };
     for (let y = 0; y < N; y += 1) {
       for (let x = 0; x < N; x += 1) {
         if (!this.isWall(x, y)) continue;
-        const h = this.wallHeightAt(x, y, full);
-        // Only the ring near the room needs a top; the rest is lost in the dark.
-        caps.quad([x, h, y + 1], [x + 1, h, y + 1], [x + 1, h, y], [x, h, y], [0, 1, 0], null, 1, capColor);
+        const h = this.wallTop(x, y, full);
+        // The rim of the room is finished; what lies beyond falls away into the dark.
+        const shade = outdoor ? 1 : [0, 1, 0.42, 0.16, 0.06][depth(x, y)];
+        caps.quad([x, h, y + 1], [x + 1, h, y + 1], [x + 1, h, y], [x, h, y], [0, 1, 0], null, shade, capColor);
         const drop = (nx, ny, a, b, normal) => {
-          const other = this.isWall(nx, ny) ? this.wallHeightAt(nx, ny, full) : 0;
+          const other = this.isWall(nx, ny) ? this.wallTop(nx, ny, full) : 0;
           if (nx < 0 || ny < 0 || nx >= N || ny >= N || other >= h) return;
-          if (other === 0) face(a, b, normal, h);
-          else {
-            caps.quad([a[0], other, a[1]], [b[0], other, b[1]], [b[0], h, b[1]], [a[0], h, a[1]], normal, null, 0.7, capColor);
+          if (other === 0) face(a, b, normal, Math.min(h, full));
+          else if (other < full) caps.quad([a[0], other, a[1]], [b[0], other, b[1]], [b[0], Math.min(h, full), b[1]], [a[0], Math.min(h, full), a[1]], normal, null, 0.7, capColor);
+          if (h > full) rise(a, b, normal, Math.max(full, other), h);
+          if (!outdoor && other === 0 && h <= SOUTH_WALL) {
+            // A brass edge along the wall we look over.
+            const o = 0.07;
+            caps.quad([a[0], h + 0.004, a[1]], [b[0], h + 0.004, b[1]], [b[0] - normal[0] * o, h + 0.004, b[1] - normal[2] * o], [a[0] - normal[0] * o, h + 0.004, a[1] - normal[2] * o], [0, 1, 0], null, 1, trim);
           }
           if (coveColor && h > 1.5 && other === 0) {
-            const o = 0.04; const y0 = h - 0.1; const y1 = h - 0.04;
-            const ox = normal[0] * o; const oz = normal[2] * o;
-            cove.quad([a[0] + ox, y0, a[1] + oz], [b[0] + ox, y0, b[1] + oz], [b[0] + ox, y1, b[1] + oz], [a[0] + ox, y1, a[1] + oz], normal, null, 1, coveColor);
+            const at = Math.min(h, full);
+            band(cove, a, b, normal, at - 0.1, at - 0.04, 0.04, coveColor);
+            band(wash, a, b, normal, Math.max(0, at - 1.9), at - 0.1, 0.02, washColor, [0, 0, 0.8, 0.8]);
+            if (h > full) band(wash, a, b, normal, at, Math.min(h - 0.3, at + 2.6), 0.02, washColor, [1.15, 1.15, 0, 0]);
           }
         };
         drop(x, y + 1, [x, y + 1], [x + 1, y + 1], [0, 0, 1]);
@@ -217,13 +271,16 @@ export class Room {
         drop(x - 1, y, [x, y], [x, y + 1], [-1, 0, 0]);
       }
     }
-    const faceMesh = faces.mesh(wallMaterial(this.theme.wall), { cast: full > 1 });
-    if (faceMesh) this.scene.add(faceMesh);
-    const capMesh = withSurf(caps.mesh(finishMaterial("solid"), { cast: false }), 0.8, 0);
-    if (capMesh) this.scene.add(capMesh);
-    const coveMesh = withSurf(cove.mesh(finishMaterial("solid"), { receive: false }), 1, 0, 1);
-    if (coveMesh) this.scene.add(coveMesh);
+    const add = (mesh) => { if (mesh) this.scene.add(mesh); return mesh; };
+    add(faces.mesh(wallMaterial(this.theme.wall), { cast: full > 1 }));
+    add(upper.mesh(upperMaterial(this.theme.upper ?? this.theme.wall)));
+    add(withSurf(caps.mesh(finishMaterial("solid"), { cast: false }), 0.6, 0));
+    add(withSurf(cove.mesh(finishMaterial("solid"), { receive: false }), 1, 0, 1));
+    const glow = add(wash.mesh(washMaterial(), { receive: false, extraName: "reach" }));
+    if (glow) glow.renderOrder = 1;
   }
+
+  _openIn(x, y) { return x >= 0 && y >= 0 && x < N && y < N && this.isOpen(x, y); }
 
   // ─── Water ─────────────────────────────────────────────────────────────
 
@@ -288,6 +345,7 @@ export class Room {
     const water = surface.mesh(waterMaterial(style), { receive: false, extraName: "shore" });
     water.material.userData.owned = true;
     water.renderOrder = 2;
+    water.layers.set(NO_MIRROR);
     this.scene.add(water);
     this.scene.add(withSurf(basin.mesh(finishMaterial("solid")), 0.5, 0));
     const rimMesh = withSurf(rim.mesh(finishMaterial("solid")), 0.55, tank ? 0.6 : 0);
@@ -319,8 +377,9 @@ export class Room {
       mat.rotation.x = -Math.PI / 2;
       mat.position.set(cx, 0.03, cz);
       mat.userData.owned = true;
+      mat.layers.set(NO_MIRROR);
       this.scene.add(mat);
-      this.halos.push({ at: new Vector3(cx, 0.35, cz), color, size: 1.7, alpha: 0.24, flicker: 0 });
+      this.halos.push({ at: new Vector3(cx, 0.3, cz), color, size: 1.5, alpha: 0.1, flicker: 0 });
       const label = door.label ?? this.doorLabel?.(door.targetMap) ?? "";
       this.doorViews.push({ x: door.x, y: door.y, side, label, door });
       if (seen.has(key) || this.theme.doorFrames === false || door.frame === false) continue;
@@ -415,9 +474,9 @@ export class Room {
     if (this.theme.outdoor) {
       const dome = new Mesh(new SphereGeometry(260, 32, 18), new ShaderMaterial({
         side: BackSide, depthWrite: false, fog: false,
-        uniforms: { uTop: { value: new Color(sky.top) }, uMid: { value: new Color(sky.mid) }, uLow: { value: new Color(sky.low) }, uTime: SHARED.uTime, uStars: { value: sky.stars }, uCloud: { value: new Color(sky.cloud) }, uClouds: { value: sky.clouds }, uSun: { value: new Color(sky.sun) }, uSunDir: { value: this.sunDir } },
+        uniforms: { uTop: { value: new Color(sky.top) }, uMid: { value: new Color(sky.mid) }, uLow: { value: new Color(sky.low) }, uTime: SHARED.uTime, uStars: { value: sky.stars }, uCloud: { value: new Color(sky.cloud) }, uClouds: { value: sky.clouds }, uSun: { value: new Color(sky.sun) }, uSunDir: { value: this.sunDir }, uMoon: { value: sky.moon ?? 0 } },
         vertexShader: "varying vec3 vP; void main() { vP = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
-        fragmentShader: `uniform vec3 uTop, uMid, uLow, uCloud, uSun, uSunDir; uniform float uTime, uStars, uClouds; varying vec3 vP;
+        fragmentShader: `uniform vec3 uTop, uMid, uLow, uCloud, uSun, uSunDir; uniform float uTime, uStars, uClouds, uMoon; varying vec3 vP;
           float h(vec2 p) { return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5); }
           float n(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + vec2(1, 1)), f.x), f.y); }
           float puff(vec2 p) { return n(p) * 0.5 + n(p * 2.1 + 7.3) * 0.25 + n(p * 4.3 + 1.7) * 0.13 + n(p * 8.9) * 0.08 + n(p * 18.0) * 0.04; }
@@ -425,8 +484,19 @@ export class Room {
             float y = vP.y; vec3 c = mix(uLow, uMid, smoothstep(-0.04, 0.1, y)); c = mix(c, uTop, smoothstep(0.06, 0.55, y));
             vec2 g = vec2(atan(vP.x, vP.z) * 60.0, y * 90.0); float s = h(floor(g)); vec2 f = fract(g) - 0.5;
             float star = step(0.985, s) * smoothstep(0.22, 0.0, length(f)) * (0.6 + 0.4 * sin(uTime * 2.0 + s * 90.0));
-            c += star * uStars * smoothstep(0.08, 0.3, y);
-            vec3 d = normalize(vP); float low = 1.0 - smoothstep(0.0, 0.42, y);
+            vec3 d = normalize(vP);
+            // A band of finer stars across the dark, bright where it is dusty.
+            vec3 across = normalize(vec3(0.45, 0.52, 0.72)); float band = exp(-pow(dot(d, across) * 3.2, 2.0));
+            vec2 g2 = g * 2.3 + 31.0; float s2 = h(floor(g2)); vec2 f2 = fract(g2) - 0.5;
+            star += step(0.955 - band * 0.05, s2) * smoothstep(0.3, 0.0, length(f2)) * 0.35;
+            c += (star * vec3(1.0, 0.95, 0.88) + band * puff(d.xz * 7.0 + 3.0) * vec3(0.16, 0.12, 0.3) * 0.55) * uStars * smoothstep(0.08, 0.3, y);
+            if (uMoon > 0.0) {
+              vec3 at = normalize(vec3(0.42, 0.3, -0.86)); float m = dot(d, at); float disc = smoothstep(0.99885, 0.99905, m);
+              float mare = puff((d.xy - at.xy) * 70.0 + 5.0);
+              c += uMoon * (disc * mix(vec3(0.62, 0.66, 0.8), vec3(1.5, 1.45, 1.3), smoothstep(0.35, 0.62, mare)) + vec3(0.3, 0.34, 0.55) * (pow(max(m, 0.0), 260.0) * 0.6 + pow(max(m, 0.0), 40.0) * 0.12));
+            } float low = 1.0 - smoothstep(0.0, 0.42, y);
+            float ray = max(dot(d, normalize(vec3(uSunDir.x * 0.6, 0.12, -abs(uSunDir.z) - 0.6))), 0.0);
+            c += uSun * (smoothstep(0.9985, 0.9992, ray) * 2.4 + pow(ray, 180.0) * 0.9 + pow(ray, 14.0) * 0.22);
             c += uSun * pow(max(dot(normalize(d.xz + 1e-4), normalize(uSunDir.xz)) * 0.5 + 0.5, 0.0), 3.0) * low * 0.5;
             if (uClouds > 0.0 && y > 0.0) {
               vec2 p = d.xz / (y + 0.2) * vec2(1.7, 2.6) + vec2(uTime * 0.008, 0.0);
@@ -450,10 +520,19 @@ export class Room {
     plane.rotation.x = -Math.PI / 2;
     plane.position.set(15, -0.5, 15);
     plane.userData.owned = true;
+    plane.layers.set(NO_MIRROR);
     this.scene.add(plane);
     this.ground = plane;
     const { fog } = this.theme;
     this.scene.fog = new Fog(this.light.fog, fog.near, fog.far);
+  }
+
+  /** Dust, petals or embers in the air: `theme.air` is a kind, a record or a list. */
+  _air() {
+    const share = this.tier.air ?? 1;
+    this.air = [this.theme.air ?? []].flat()
+      .map((a) => airCloud(typeof a === "string" ? { kind: a } : a, share)).filter(Boolean);
+    for (const cloud of this.air) { cloud.layers.set(NO_MIRROR); this.scene.add(cloud); }
   }
 
   _lighting() {
@@ -520,7 +599,7 @@ export class Room {
       [this.scene.fog.color, to.fog], [this.scene.background, to.sky.low], [this.ground.material.color, to.ground],
       ...(dome ? [[dome.uTop.value, to.sky.top], [dome.uMid.value, to.sky.mid], [dome.uLow.value, to.sky.low], [dome.uCloud.value, to.sky.cloud], [dome.uSun.value, to.sky.sun]] : []),
     ].map(([color, hex]) => ({ color, from: color.clone(), to: new Color(hex) }));
-    const start = { sun: this.sun.intensity, hemi: this.hemi.intensity, lamps: this._lamps, glow: this._glow, windows: this._windows, vignette: this.vignette, bloom: this.bloom, shine: this.scene.environmentIntensity, stars: dome?.uStars.value ?? 0, clouds: dome?.uClouds.value ?? 0, dir: this.sunDir.clone() };
+    const start = { sun: this.sun.intensity, hemi: this.hemi.intensity, lamps: this._lamps, glow: this._glow, windows: this._windows, vignette: this.vignette, bloom: this.bloom, shine: this.scene.environmentIntensity, stars: dome?.uStars.value ?? 0, moon: dome?.uMoon.value ?? 0, clouds: dome?.uClouds.value ?? 0, dir: this.sunDir.clone() };
     const dir = new Vector3(...to.key.dir).normalize();
     let k = 0;
     this._turning = (dt) => {
@@ -539,6 +618,7 @@ export class Room {
       if (dome) {
         dome.uStars.value = MathUtils.lerp(start.stars, to.sky.stars, e);
         dome.uClouds.value = MathUtils.lerp(start.clouds, to.sky.clouds, e);
+        dome.uMoon.value = MathUtils.lerp(start.moon, to.sky.moon, e);
       }
       if (k === 1) this._turning = null;
     };
@@ -549,6 +629,12 @@ export class Room {
     SHARED.uGlow.value = this._glow;
     SHARED.uWindows.value = this._windows;
     if (this.dome) SHARED.uSheen.value.copy(this.dome.material.uniforms.uMid.value);
+    const { pools } = this.theme;
+    SHARED.uPools.value.set(pools.strength, pools.every, 0.5, 1.5);
+    // Edges catch the cove indoors and the sky outside.
+    if (this.theme.outdoor) SHARED.uRim.value.copy(this.hemi.color).multiplyScalar(0.3);
+    else SHARED.uRim.value.set(this.theme.rim ?? this.theme.cove ?? 0xffd9a8).multiplyScalar(0.42);
+    for (const cloud of this.air) cloud.userData.follow.copy(focus);
     this.sun.position.copy(focus).addScaledVector(this.sunDir, 30);
     this.sun.target.position.copy(focus);
     this.sun.target.updateMatrixWorld();
@@ -580,6 +666,7 @@ function glowMat(color) {
     ctx.strokeStyle = "rgba(255,255,255,0.75)"; ctx.lineWidth = 3; ctx.beginPath(); ctx.roundRect(18, 18, 92, 92, 12); ctx.stroke();
   });
   const mat = new MeshBasicMaterial({ map, color, transparent: true, depthWrite: false, blending: AdditiveBlending });
+  mat.color.multiplyScalar(0.42);
   glowMats.set(color, mat);
   return mat;
 }

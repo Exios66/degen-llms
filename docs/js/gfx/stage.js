@@ -4,23 +4,33 @@
  */
 import {
   ACESFilmicToneMapping, Color, EffectComposer, HalfFloatType, MathUtils, PCFShadowMap, PMREMGenerator,
-  PerspectiveCamera, RenderPass, SRGBColorSpace, Scene, ShaderPass, UnrealBloomPass, Vector2,
+  PerspectiveCamera, SRGBColorSpace, Scene, ShaderPass, UnrealBloomPass, Vector2,
   WebGLRenderTarget, WebGLRenderer, Mesh, SphereGeometry, ShaderMaterial, BackSide, BoxGeometry,
   MeshBasicMaterial, OutputPass,
 } from "../../vendor/three.bundle.js";
 import { HALO_SCALE, SHARED } from "./kit.js";
+import { FloorMirror, NO_MIRROR, ScenePass } from "./post.js";
 
 export { webglAvailable } from "./webgl.js";
 
 const SETTINGS_KEY = "mandalay-graphics";
+const LOOK_KEY = "mandalay-look";
 export const QUALITY_TIERS = ["low", "medium", "high", "ultra"];
 
+/**
+ * `ao` samples of ambient occlusion, `mirror` size of the floor reflection as a
+ * share of the picture, `lens` blur radius as a share of its height, `air`
+ * share of the drifting dust and petals.
+ */
 const TIERS = {
-  low: { ratio: 0.75, shadows: 0, bloom: false, lights: 3, samples: 0, grade: false, crowd: 0.35 },
-  medium: { ratio: 1, shadows: 1024, bloom: true, lights: 5, samples: 0, grade: true, crowd: 0.7 },
-  high: { ratio: 1.5, shadows: 2048, bloom: true, lights: 8, samples: 4, grade: true, crowd: 1 },
-  ultra: { ratio: 2, shadows: 4096, bloom: true, lights: 10, samples: 4, grade: true, crowd: 1 },
+  low: { ratio: 0.75, shadows: 0, bloom: false, lights: 3, samples: 0, crowd: 0.35, ao: 0, mirror: 0, lens: 0, air: 0.3 },
+  medium: { ratio: 1, shadows: 1024, bloom: true, lights: 5, samples: 0, crowd: 0.7, ao: 7, mirror: 0, lens: 0, air: 0.6 },
+  high: { ratio: 1.5, shadows: 2048, bloom: true, lights: 8, samples: 4, crowd: 1, ao: 10, mirror: 0.5, lens: 0.006, air: 1 },
+  ultra: { ratio: 2, shadows: 4096, bloom: true, lights: 10, samples: 4, crowd: 1, ao: 16, mirror: 0.75, lens: 0.006, air: 1 },
 };
+
+/** Rows of pixels in the pixel look. */
+const PIXEL_ROWS = 270;
 
 /** "auto" or a tier name. `?quality=` wins, for tests and captures. */
 export function graphicsSetting() {
@@ -31,6 +41,13 @@ export function graphicsSetting() {
     if (QUALITY_TIERS.includes(saved)) return saved;
   } catch { /* storage blocked */ }
   return "auto";
+}
+
+/** "modern" or "pixel": big square pixels, a short palette and dark outlines. */
+export function lookSetting() {
+  const fromUrl = new URLSearchParams(window.location.search).get("look");
+  if (fromUrl === "pixel" || fromUrl === "modern") return fromUrl;
+  try { return localStorage.getItem(LOOK_KEY) === "pixel" ? "pixel" : "modern"; } catch { return "modern"; }
 }
 
 export function prefersReducedMotion() {
@@ -48,25 +65,37 @@ function detectTier(renderer) {
   return "high";
 }
 
-/** Colour grade, vignette and a breath of grain, in display space. */
+/**
+ * The finish, in display space: contrast, a tint for the shadows and another for
+ * the lights, vignette and a breath of grain. The pixel look also snaps colours
+ * to a short ramp with an ordered dither.
+ */
 const GRADE = {
   uniforms: {
     tDiffuse: { value: null }, uTime: SHARED.uTime, uVignette: { value: 0.3 },
-    uGrain: { value: 0.018 }, uSat: { value: 1.08 }, uLift: { value: new Color(0x0a0614) },
-    uFade: { value: 0 }, uFlash: { value: new Color(0, 0, 0) },
+    uGrain: { value: 0.016 }, uSat: { value: 1.1 }, uContrast: { value: 1.06 },
+    uShadow: { value: new Color(0x0a0614) }, uLight: { value: new Color(0xffffff) },
+    uFade: { value: 0 }, uFlash: { value: new Color(0, 0, 0) }, uPixel: { value: 0 },
   },
   vertexShader: "varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }",
-  fragmentShader: `uniform sampler2D tDiffuse; uniform float uTime, uVignette, uGrain, uSat, uFade;
-    uniform vec3 uLift, uFlash; varying vec2 vUv;
+  fragmentShader: `uniform sampler2D tDiffuse; uniform float uTime, uVignette, uGrain, uSat, uContrast, uFade, uPixel;
+    uniform vec3 uShadow, uLight, uFlash; varying vec2 vUv;
     float n(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233)) + uTime) * 43758.5453); }
+    float bayer(vec2 p) { vec2 a = floor(mod(p, 2.0)); vec2 b = floor(mod(p * 0.5, 2.0));
+      return (4.0 * mod(a.x * 2.0 + a.y * 3.0, 4.0) + mod(b.x * 2.0 + b.y * 3.0, 4.0) + 0.5) / 16.0; }
     void main() {
       vec3 c = texture2D(tDiffuse, vUv).rgb;
       float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
       c = mix(vec3(l), c, uSat);
-      c = c + uLift * (1.0 - l) * 0.35;
+      c = mix(c, c * c * (3.0 - 2.0 * c), clamp((uContrast - 1.0) * 2.0, 0.0, 1.0));
+      c *= mix(vec3(1.0), uLight, smoothstep(0.25, 0.9, l));
+      c += uShadow * (1.0 - l) * (1.0 - l) * 0.4;
       vec2 q = vUv - 0.5;
       c *= 1.0 - uVignette * smoothstep(0.18, 0.72, dot(q, q) * 1.9);
-      c += (n(gl_FragCoord.xy) - 0.5) * uGrain;
+      if (uPixel > 0.5) {
+        c = mix(vec3(dot(c, vec3(0.2126, 0.7152, 0.0722))), c, 1.14);
+        c = floor(clamp(c, 0.0, 1.0) * 11.0 + 0.5 + (bayer(gl_FragCoord.xy) - 0.5) * 0.42) / 11.0;
+      } else c += (n(gl_FragCoord.xy) - 0.5) * uGrain;
       c = mix(c, vec3(0.03, 0.02, 0.05), uFade) + uFlash;
       gl_FragColor = vec4(c, 1.0);
     }`,
@@ -124,7 +153,7 @@ const MOODS = {
 export class Stage {
   /**
    * @param {HTMLElement} parent
-   * @param {{ mood?: string, fov?: number, preserve?: boolean }} [options]
+   * @param {{ mood?: string, fov?: number, preserve?: boolean, looks?: boolean }} [options]
    */
   constructor(parent, options = {}) {
     this.parent = parent;
@@ -146,6 +175,12 @@ export class Stage {
     this.fade = 0;
     this._fadeTween = null;
     this._flash = 0;
+    /** Haze, lens and occlusion for the scene on show; a view sets these per frame. */
+    this.air = { haze: 0, hazeNear: 14, hazeFar: 34, hazeColor: new Color(0), lens: 0, focus: 16, ao: 0.9 };
+    // Only the resort walk has a pixel look; dice and wheels stay sharp enough to read.
+    this.look = options.looks ? lookSetting() : "modern";
+    // Floors, water and the ground are drawn here but never in the floor's own reflection.
+    this.camera.layers.enable(NO_MIRROR);
     this._frameCallbacks = new Set();
     this._slowFrames = 0;
     this._lastTime = performance.now();
@@ -160,7 +195,9 @@ export class Stage {
       this.auto = next === "auto";
       this.applyTier(this.auto ? detectTier(this.renderer) : next);
     };
+    this._onLook = () => { this.look = lookSetting(); this.applyTier(this.tierName); };
     window.addEventListener("mandalay:graphics", this._onSetting);
+    if (options.looks) window.addEventListener("mandalay:look", this._onLook);
     this._resizer = new ResizeObserver(() => this.resize());
     this._resizer.observe(parent);
     this.resize();
@@ -177,16 +214,24 @@ export class Stage {
 
   _buildComposer() {
     this.composer?.dispose();
-    this.composer = null;
-    if (!this.tier.bloom) return;
-    const target = new WebGLRenderTarget(4, 4, { type: HalfFloatType, samples: this.tier.samples });
-    this.composer = new EffectComposer(this.renderer, target);
-    this.renderPass = new RenderPass(this.scene, this.camera);
-    this.composer.addPass(this.renderPass);
-    this.bloom = new UnrealBloomPass(new Vector2(4, 4), 0.42, 0.55, 0.92);
-    this.composer.addPass(this.bloom);
+    this.scenePass?.dispose();
+    this.mirror?.dispose();
+    this.bloom?.dispose();
+    this.composer = null; this.scenePass = null; this.mirror = null; this.bloom = null; this.grade = null;
+    const pixel = this.look === "pixel";
+    this.canvas.style.imageRendering = pixel ? "pixelated" : "";
+    if (this.tier.mirror) this.mirror = new FloorMirror(pixel ? 1 : this.tier.mirror);
+    if (!this.tier.bloom && !pixel) return;
+    this.composer = new EffectComposer(this.renderer, new WebGLRenderTarget(4, 4, { type: HalfFloatType }));
+    this.scenePass = new ScenePass(this);
+    this.composer.addPass(this.scenePass);
+    if (this.tier.bloom) {
+      this.bloom = new UnrealBloomPass(new Vector2(4, 4), 0.42, 0.55, 0.92);
+      this.composer.addPass(this.bloom);
+    }
     this.composer.addPass(new OutputPass());
     this.grade = new ShaderPass(GRADE);
+    this.grade.uniforms.uPixel.value = pixel ? 1 : 0;
     this.composer.addPass(this.grade);
   }
 
@@ -195,23 +240,21 @@ export class Stage {
     this.scene = scene;
     if (!this.moods.has(mood)) this.moods.set(mood, buildEnvironment(this.renderer, MOODS[mood] ?? MOODS.indoor));
     scene.environment = this.moods.get(mood);
-    if (this.renderPass) {
-      this.renderPass.scene = scene;
-      this.renderPass.camera = this.camera;
-    }
   }
 
   resize() {
     const w = Math.max(1, this.parent.clientWidth);
     const h = Math.max(1, this.parent.clientHeight);
     const ratio = Math.min(window.devicePixelRatio || 1, 2) * (this.tier.ratio >= 1 ? 1 : this.tier.ratio);
-    const capped = Math.min(ratio, this.tier.ratio * 1.35);
+    // The pixel look draws one dot for every whole block of screen pixels.
+    const capped = this.look === "pixel" ? 1 / Math.max(1, Math.round(h / PIXEL_ROWS)) : Math.min(ratio, this.tier.ratio * 1.35);
     this.renderer.setPixelRatio(capped);
     this.renderer.setSize(w, h, false);
     this.canvas.style.width = "100%";
     this.canvas.style.height = "100%";
     this.composer?.setPixelRatio(capped);
     this.composer?.setSize(w, h);
+    this.mirror?.setSize(w * capped, h * capped);
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
     HALO_SCALE.value = (h * capped) / 2;
@@ -257,6 +300,7 @@ export class Stage {
   }
 
   render() {
+    if (this.mirror && this.scene.userData.mirror) this.mirror.render(this.renderer, this.scene, this.camera);
     if (this.composer) this.composer.render();
     else this.renderer.render(this.scene, this.camera);
   }
@@ -298,7 +342,10 @@ export class Stage {
     this.stop();
     this._resizer.disconnect();
     window.removeEventListener("mandalay:graphics", this._onSetting);
+    window.removeEventListener("mandalay:look", this._onLook);
     this.composer?.dispose();
+    this.scenePass?.dispose();
+    this.mirror?.dispose();
     this.renderer.dispose();
     // Browsers keep about sixteen contexts alive and drop the oldest, which is the walk's own.
     this.renderer.forceContextLoss();

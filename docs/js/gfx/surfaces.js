@@ -4,7 +4,7 @@
  * run across the room instead of repeating on every tile.
  */
 import {
-  Color, DoubleSide, MeshStandardMaterial, ShaderMaterial, Vector3,
+  AdditiveBlending, Color, DoubleSide, MeshStandardMaterial, ShaderMaterial, Vector3,
 } from "../../vendor/three.bundle.js";
 import { PAL, SHARED, canvasTexture, css, fbm, hash2, litMaterial, seeded } from "./kit.js";
 
@@ -29,19 +29,65 @@ function paintPixels(ctx, w, h, fn) {
 const rgb = (hex) => [(hex >> 16) & 255, (hex >> 8) & 255, hex & 255];
 const mix3 = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
 
-/** Tileable veined stone. */
-function marble(ctx, w, h, { base, vein, accent = null, scale = 3, sharp = 14, seed = 1, cloud = 0.35 }) {
+/** Tileable fractal noise for a whole canvas at once, 0..1. */
+function field(w, h, { octaves = 4, period = 4, seed = 0 } = {}) {
+  const out = new Float32Array(w * h);
+  let amp = 0.5; let total = 0;
+  for (let o = 0; o < octaves; o += 1) {
+    const n = period * 2 ** o; const s = seed + o * 17;
+    const lattice = Float32Array.from({ length: n * n }, (_, i) => hash2(i % n, (i / n) | 0, s));
+    const axis = (size) => Array.from({ length: size }, (_, i) => {
+      const t = (i / size) * n; const k = Math.floor(t); const f = t - k;
+      return [k % n, (k + 1) % n, f * f * (3 - 2 * f)];
+    });
+    const ax = axis(w); const ay = axis(h);
+    for (let y = 0; y < h; y += 1) {
+      const [y0, y1, fy] = ay[y];
+      for (let x = 0; x < w; x += 1) {
+        const [x0, x1, fx] = ax[x];
+        const a = lattice[y0 * n + x0]; const b = lattice[y0 * n + x1];
+        const c = lattice[y1 * n + x0]; const d = lattice[y1 * n + x1];
+        const top = a + (b - a) * fx;
+        out[y * w + x] += amp * (top + (c + (d - c) * fx - top) * fy);
+      }
+    }
+    total += amp; amp *= 0.5;
+  }
+  for (let i = 0; i < out.length; i += 1) out[i] /= total;
+  return out;
+}
+
+/**
+ * Tileable veined stone. Veins run on a slant, wander, branch and fade out.
+ * `cuts` is the number of slabs across: each is sawn from another part of the
+ * block, so no two match and the joints read as joints.
+ */
+function marble(ctx, w, h, { base, vein, accent = null, scale = 3, sharp = 14, seed = 1, cloud = 0.35, cuts = 0 }) {
   const b = rgb(base); const v = rgb(vein); const a = accent == null ? v : rgb(accent);
-  paintPixels(ctx, w, h, (u, t) => {
-    const n = fbm(u * scale, t * scale, { octaves: 4, period: scale, seed });
-    const m = fbm(u * scale * 2, t * scale * 2, { octaves: 3, period: scale * 2, seed: seed + 50 });
-    const line = Math.max(0, 1 - Math.abs(n - 0.5) * sharp) ** 2;
-    const fine = Math.max(0, 1 - Math.abs(m - 0.52) * sharp * 1.8) ** 2 * 0.5;
-    let c = mix3(b, v, (m - 0.5) * cloud + cloud * 0.4);
-    c = mix3(c, v, line * 0.75);
-    return mix3(c, a, fine * 0.8);
+  const wander = field(w, h, { octaves: 5, period: scale, seed });
+  const fineWander = field(w, h, { octaves: 4, period: scale * 2, seed: seed + 50 });
+  const fade = field(w, h, { octaves: 2, period: scale, seed: seed + 90 });
+  const crisp = 3 + sharp * 0.5;
+  const ridge = (t, k) => { const f = t - Math.floor(t); return Math.max(0, 1 - Math.abs(f - 0.5) * 2 * k); };
+  const slab = cuts ? w / cuts : 0;
+  paintPixels(ctx, w, h, (_u, _t, x, y) => {
+    let sx = x; let sy = y;
+    if (cuts) {
+      const cx = Math.floor(x / slab); const cy = Math.floor(y / slab);
+      const k = hash2(cx, cy, seed + 7);
+      sx = (x + Math.floor(k * 977)) % w; sy = (y + Math.floor(k * 613)) % h;
+      if (k > 0.5) sx = w - 1 - sx;
+    }
+    const i = sy * w + sx; const u = sx / w; const t = sy / h;
+    const n = wander[i]; const m = fineWander[i]; const f = fade[i];
+    const thick = ridge(u * 1 + t * 2 + n * 2.1, crisp) ** 1.6 * smoothClamp((f - 0.34) * 4);
+    const thin = ridge(u * 3 - t * 2 + m * 1.7 + n * 1.2, crisp * 1.9) ** 1.4 * smoothClamp((0.62 - f) * 4);
+    let c = mix3(b, v, Math.max(0, (m - 0.5) * cloud * 1.5 + (n - 0.42) * cloud));
+    c = mix3(c, v, thick * 0.78);
+    return mix3(c, a, thin * 0.6);
   });
 }
+const smoothClamp = (t) => { const k = Math.min(1, Math.max(0, t)); return k * k * (3 - 2 * k); };
 
 function grain(ctx, w, h, amount, seed = 3) {
   const img = ctx.getImageData(0, 0, w, h);
@@ -198,9 +244,9 @@ function planks(ctx, w, h, { tones, rows = 8, gap = 0x140a08, seed = 9 }) {
  */
 export const FLOORS = {
   lobbyMarble: {
-    period: 6, res: 768, mat: { roughness: 0.38, metalness: 0.03, envMapIntensity: 0.9 },
+    period: 6, res: 768, mirror: 0.3, mat: { roughness: 0.38, metalness: 0.03, envMapIntensity: 0.9 },
     draw(ctx, w, h) {
-      marble(ctx, w, h, { base: 0xe6d8c0, vein: 0xbfa27c, accent: 0xa07850, seed: 11, scale: 3 });
+      marble(ctx, w, h, { cuts: 4, base: 0xe9dcc6, vein: 0xb89a74, accent: 0x9a7048, seed: 11, scale: 3 });
       slabs(ctx, w, h, { n: 4, joint: 0x9a7a54, inlay: [0x4e2a22, 0xd6a24c], seed: 4 });
     },
   },
@@ -233,14 +279,14 @@ export const FLOORS = {
     }),
   },
   blackMarble: {
-    period: 6, res: 768, mat: { roughness: 0.38, metalness: 0.05, envMapIntensity: 1.1 },
+    period: 6, res: 768, mirror: 0.42, mat: { roughness: 0.38, metalness: 0.05, envMapIntensity: 1.1 },
     draw(ctx, w, h) {
-      marble(ctx, w, h, { base: 0x14101a, vein: 0x3a2c30, accent: 0xb98438, seed: 21, scale: 4, sharp: 22, cloud: 0.3 });
+      marble(ctx, w, h, { cuts: 3, base: 0x14111b, vein: 0x8a7a72, accent: 0xb98438, seed: 21, scale: 3, sharp: 24, cloud: 0.16 });
       slabs(ctx, w, h, { n: 3, joint: 0xa9762f, jointWidth: 2.5, seed: 6, shade: 6 });
     },
   },
   onyxRunner: {
-    period: 4, res: 768, mat: { roughness: 0.38, metalness: 0.08, envMapIntensity: 1.05 },
+    period: 4, res: 768, mirror: 0.3, mat: { roughness: 0.38, metalness: 0.08, envMapIntensity: 1.05 },
     draw(ctx, w, h) {
       marble(ctx, w, h, { base: 0xc48a44, vein: 0x8a4c1e, accent: 0xf4d08c, seed: 31, scale: 4, sharp: 9, cloud: 0.7 });
       const s = w / 4;
@@ -261,7 +307,7 @@ export const FLOORS = {
     },
   },
   border: {
-    period: 2, res: 256, mat: { roughness: 0.38, envMapIntensity: 0.9 },
+    period: 2, res: 256, mirror: 0.3, mat: { roughness: 0.38, envMapIntensity: 0.9 },
     draw(ctx, w, h) {
       marble(ctx, w, h, { base: 0x3a1c18, vein: 0x1e0d10, accent: 0x8a5a34, seed: 41, scale: 3 });
       ctx.strokeStyle = css(0xc88f42, 0.55); ctx.lineWidth = 2; ctx.strokeRect(0, 0, w / 2, h / 2); ctx.strokeRect(w / 2, h / 2, w / 2, h / 2);
@@ -270,7 +316,7 @@ export const FLOORS = {
   deckStone: {
     period: 5, res: 768, mat: { roughness: 0.7 },
     draw(ctx, w, h) {
-      marble(ctx, w, h, { base: 0xd8c6a6, vein: 0xb59b76, seed: 51, scale: 5, cloud: 0.5 });
+      marble(ctx, w, h, { cuts: 5, base: 0xd8c6a6, vein: 0xb59b76, seed: 51, scale: 5, cloud: 0.5 });
       slabs(ctx, w, h, { n: 5, joint: 0x8d7657, seed: 7, shade: 22 });
       const q = w / 40;
       for (let i = 0; i < 40; i += 1) {
@@ -280,14 +326,14 @@ export const FLOORS = {
     },
   },
   reefStone: {
-    period: 5, res: 768, mat: { roughness: 0.38, envMapIntensity: 1.1 },
+    period: 5, res: 768, mirror: 0.36, mat: { roughness: 0.38, envMapIntensity: 1.1 },
     draw(ctx, w, h) {
-      marble(ctx, w, h, { base: 0x173a4a, vein: 0x0b1f30, accent: 0x3a8f9a, seed: 61, scale: 4, cloud: 0.7 });
+      marble(ctx, w, h, { cuts: 5, base: 0x173a4a, vein: 0x0b1f30, accent: 0x3a8f9a, seed: 61, scale: 4, cloud: 0.7 });
       slabs(ctx, w, h, { n: 5, joint: 0x081622, seed: 3, shade: 18 });
     },
   },
   asphalt: {
-    period: 5, res: 768, mat: { roughness: 0.62, envMapIntensity: 0.8 },
+    period: 5, res: 768, mirror: 0.3, mat: { roughness: 0.62, envMapIntensity: 0.8 },
     draw(ctx, w, h) {
       const a = rgb(0x24222a); const b = rgb(0x3a363c);
       paintPixels(ctx, w, h, (u, v, x, y) => {
@@ -309,11 +355,11 @@ export const FLOORS = {
     },
   },
   stageBoards: {
-    period: 4, res: 768, mat: { roughness: 0.38, envMapIntensity: 1.1 },
+    period: 4, res: 768, mirror: 0.34, mat: { roughness: 0.38, envMapIntensity: 1.1 },
     draw(ctx, w, h) { planks(ctx, w, h, { tones: [0x1c1418, 0x261a1c, 0x201820, 0x2c1e20], rows: 12, seed: 91 }); },
   },
   parquet: {
-    period: 4, res: 768, mat: { roughness: 0.38, envMapIntensity: 0.9 },
+    period: 4, res: 768, mirror: 0.2, mat: { roughness: 0.38, envMapIntensity: 0.9 },
     draw(ctx, w, h) { planks(ctx, w, h, { tones: [0x7a4a28, 0x8a5a32, 0x6a3e20, 0x946438], rows: 10, seed: 95 }); },
   },
   deckWood: {
@@ -321,14 +367,14 @@ export const FLOORS = {
     draw(ctx, w, h) { planks(ctx, w, h, { tones: [0x9a7450, 0xa98058, 0x8a6644, 0xb48c62], rows: 9, seed: 97 }); },
   },
   spaStone: {
-    period: 4, res: 768, mat: { roughness: 0.38, envMapIntensity: 0.9 },
+    period: 4, res: 768, mirror: 0.3, mat: { roughness: 0.38, envMapIntensity: 0.9 },
     draw(ctx, w, h) {
-      marble(ctx, w, h, { base: 0x8e9a8e, vein: 0x5e6c64, accent: 0xb8c4b2, seed: 101, scale: 3, cloud: 0.6 });
+      marble(ctx, w, h, { cuts: 4, base: 0x8e9a8e, vein: 0x5e6c64, accent: 0xb8c4b2, seed: 101, scale: 3, cloud: 0.6 });
       slabs(ctx, w, h, { n: 4, joint: 0x47544e, seed: 5, shade: 16 });
     },
   },
   ice: {
-    period: 5, res: 768, mat: { roughness: 0.38, envMapIntensity: 1.5 },
+    period: 5, res: 768, mirror: 0.5, mat: { roughness: 0.38, envMapIntensity: 1.5 },
     draw(ctx, w, h) { marble(ctx, w, h, { base: 0xa9d8ec, vein: 0xe8fbff, accent: 0x5ea4c8, seed: 111, scale: 4, sharp: 20, cloud: 0.6 }); },
   },
   concrete: {
@@ -349,6 +395,51 @@ export const TILE_FLOORS = {
   WALL: "border",
 };
 
+/**
+ * Floors take the pools of light under the ceiling lamps, and polished ones
+ * reflect the room (see FloorMirror in post.js). Dark joints reflect less than
+ * the stone; `wet` streets only shine in their puddles.
+ */
+function finishFloor(mat, strength = 0, wet = false) {
+  mat.onBeforeCompile = (shader) => {
+    Object.assign(shader.uniforms, { tMirror: SHARED.tMirror, uMirror: SHARED.uMirror, uMirrorMatrix: SHARED.uMirrorMatrix, uWindows: SHARED.uWindows, uPools: SHARED.uPools });
+    shader.vertexShader = shader.vertexShader
+      .replace("#include <common>", "#include <common>\nvarying vec4 vMirror; varying vec3 vFloor; uniform mat4 uMirrorMatrix;")
+      .replace("#include <fog_vertex>", "#include <fog_vertex>\nvFloor = (modelMatrix * vec4(transformed, 1.0)).xyz; vMirror = uMirrorMatrix * vec4(vFloor.x, 0.0, vFloor.z, 1.0);");
+    shader.fragmentShader = shader.fragmentShader
+      .replace("#include <common>", `#include <common>
+        varying vec4 vMirror; varying vec3 vFloor; uniform sampler2D tMirror; uniform float uMirror; uniform float uWindows; uniform vec4 uPools;
+        float wetHash(vec2 p) { return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5); }
+        float wetNoise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+          return mix(mix(wetHash(i), wetHash(i + vec2(1, 0)), f.x), mix(wetHash(i + vec2(0, 1)), wetHash(i + vec2(1, 1)), f.x), f.y); }
+        // Lamps in a staggered grid: bright under each, falling off between.
+        float lampPool(vec2 p) {
+          vec2 g = (p - uPools.zw) / uPools.y; float row = floor(g.y); g.x += mod(row, 2.0) * 0.5;
+          float best = 0.0;
+          for (int i = -1; i <= 1; i++) { vec2 q = vec2((p.x - uPools.z) / uPools.y + mod(row + float(i), 2.0) * 0.5, g.y);
+            vec2 d = vec2(fract(q.x) - 0.5, q.y - row - float(i) - 0.5); best += exp(-dot(d, d) * 9.0); }
+          return best;
+        }`)
+      .replace("#include <emissivemap_fragment>", `
+        if (uPools.x > 0.0) diffuseColor.rgb *= 1.0 - uPools.x * 0.5 + uPools.x * 1.15 * lampPool(vFloor.xz);
+        ${strength ? `if (uMirror > 0.5) {
+          float stone = dot(diffuseColor.rgb, vec3(0.3333));
+          vec2 at = vMirror.xy / vMirror.w + (stone - 0.3) * 0.004;
+          float graze = 1.0 - max(dot(normal, normalize(vViewPosition)), 0.0);
+          // Sun and sky outdoors drown a reflection that lamplight shows.
+          float amount = ${strength.toFixed(2)} * (0.72 + 1.6 * graze * graze) * mix(0.3, 1.0, min(uWindows, 1.0));
+          float soft = 1.4;
+          ${wet ? `float pool = smoothstep(0.46, 0.68, wetNoise(vFloor.xz * 0.42) * 0.7 + wetNoise(vFloor.xz * 1.3) * 0.3);
+          amount *= pool * uWindows * 2.2; soft = 0.8;
+          roughnessFactor = mix(roughnessFactor, 0.2, pool * uWindows);` : "amount *= 0.75 + 0.25 * smoothstep(0.02, 0.2, stone);"}
+          vec3 seen = textureLod(tMirror, at, soft).rgb * 0.6 + textureLod(tMirror, at, soft + 2.0).rgb * 0.4;
+          totalEmissiveRadiance += min(seen, vec3(3.0)) * amount;
+          diffuseColor.rgb *= 1.0 - min(amount * 1.5, 0.7);
+        }` : ""}`);
+  };
+  mat.customProgramCacheKey = () => `floor:${strength}:${wet}`;
+}
+
 const floorMaterials = new Map();
 export function floorMaterial(name) {
   const hit = floorMaterials.get(name);
@@ -356,10 +447,13 @@ export function floorMaterial(name) {
   const def = FLOORS[name] ?? FLOORS.lobbyMarble;
   const map = canvasTexture(`floor:${name}`, def.res, def.res, def.draw, { repeat: true });
   const mat = new MeshStandardMaterial({ map, vertexColors: true, metalness: 0, ...def.mat });
+  finishFloor(mat, def.mirror, name === "asphalt");
   mat.name = `floor-${name}`;
   floorMaterials.set(name, mat);
   return mat;
 }
+/** True when the floor shows a reflection. */
+export const floorShines = (name) => Boolean(FLOORS[name]?.mirror);
 export const floorPeriod = (name) => (FLOORS[name] ?? FLOORS.lobbyMarble).period;
 
 // ─── Walls ─────────────────────────────────────────────────────────────────
@@ -526,6 +620,123 @@ export function wallMaterial(name) {
   return mat;
 }
 export const wallCap = (name) => (WALLS[name] ?? WALLS.casino).cap;
+
+// ─── Above the cove ────────────────────────────────────────────────────────
+
+/** Four tiles of wall above the light cove: tall, dim and lit from below. */
+const pilasters = (ctx, w, h, { stone, line, n = 2 }) => {
+  for (let i = 0; i < n; i += 1) {
+    const x = (i / n) * w; const pw = w * 0.055;
+    for (const px of [x - pw, x + w]) {
+      const g = ctx.createLinearGradient(px, 0, px + pw * 2, 0);
+      g.addColorStop(0, css(stone, 1)); g.addColorStop(0.35, css(line, 0.55)); g.addColorStop(1, css(stone, 1));
+      ctx.fillStyle = css(stone); ctx.fillRect(px, 0, pw * 2, h);
+      ctx.fillStyle = g; ctx.fillRect(px, 0, pw * 2, h);
+      ctx.fillStyle = css(line, 0.9); ctx.fillRect(px - 5, h * 0.05, pw * 2 + 10, 9); ctx.fillRect(px - 5, h * 0.95, pw * 2 + 10, 9);
+      ctx.strokeStyle = "rgba(0,0,0,0.35)"; ctx.lineWidth = 3;
+      for (const k of [0.55, 1, 1.45]) { ctx.beginPath(); ctx.moveTo(px + pw * k, h * 0.09); ctx.lineTo(px + pw * k, h * 0.93); ctx.stroke(); }
+    }
+  }
+};
+/** Arched niches with a glowing lattice behind. */
+const arches = ({ body, stone, line, glow, glowTo }) => (ctx, w, h) => {
+  ctx.fillStyle = css(body); ctx.fillRect(0, 0, w, h);
+  for (let i = 0; i < 2; i += 1) {
+    const cx = (i + 0.5) * (w / 2); const r = w * 0.155; const top = h * 0.3; const foot = h * 0.9;
+    const path = (k) => { ctx.beginPath(); ctx.moveTo(cx - r * k, foot); ctx.lineTo(cx - r * k, top); ctx.arc(cx, top, r * k, Math.PI, 0); ctx.lineTo(cx + r * k, foot); ctx.closePath(); };
+    path(1.12); ctx.fillStyle = css(line); ctx.fill();
+    path(1); ctx.save(); ctx.clip();
+    const g = ctx.createLinearGradient(0, foot, 0, top - r); g.addColorStop(0, css(glow)); g.addColorStop(1, css(glowTo));
+    ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+    ctx.strokeStyle = css(body, 0.92); ctx.lineWidth = 5;
+    for (let k = -8; k < 16; k += 1) {
+      ctx.beginPath(); ctx.moveTo(cx - r + k * 26, 0); ctx.lineTo(cx - r + k * 26 + h * 0.6, h); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(cx + r - k * 26, 0); ctx.lineTo(cx + r - k * 26 - h * 0.6, h); ctx.stroke();
+    }
+    ctx.restore();
+  }
+  pilasters(ctx, w, h, { stone, line });
+};
+/** Raised panels, plain or book-matched. */
+const panels = ({ body, inset, line, stone = null, rows = 2, cols = 4 }) => (ctx, w, h) => {
+  ctx.fillStyle = css(body); ctx.fillRect(0, 0, w, h);
+  const cw = w / cols; const ch = h / rows;
+  for (let r = 0; r < rows; r += 1) {
+    for (let c = 0; c < cols; c += 1) {
+      const x = c * cw + cw * 0.12; const y = r * ch + ch * 0.1; const pw = cw * 0.76; const ph = ch * 0.8;
+      const g = ctx.createLinearGradient(0, y + ph, 0, y); g.addColorStop(0, css(inset)); g.addColorStop(1, css(body));
+      ctx.fillStyle = g; ctx.fillRect(x, y, pw, ph);
+      ctx.strokeStyle = css(line, 0.75); ctx.lineWidth = 5; ctx.strokeRect(x, y, pw, ph);
+      ctx.strokeStyle = "rgba(0,0,0,0.3)"; ctx.lineWidth = 3; ctx.strokeRect(x + 14, y + 14, pw - 28, ph - 28);
+    }
+  }
+  if (stone != null) pilasters(ctx, w, h, { stone, line });
+};
+/** Upright slats with shadow between, over a dark back. */
+const slats = ({ tones, back, n = 28, line = null }) => (ctx, w, h) => {
+  ctx.fillStyle = css(back); ctx.fillRect(0, 0, w, h);
+  const s = w / n;
+  for (let i = 0; i < n; i += 1) {
+    const g = ctx.createLinearGradient(i * s, 0, (i + 0.72) * s, 0); const t = tones[Math.floor(hash2(i, 3, 7) * tones.length)];
+    g.addColorStop(0, css(t)); g.addColorStop(0.3, css(t)); g.addColorStop(1, css(back));
+    ctx.fillStyle = g; ctx.fillRect(i * s, 0, s * 0.72, h);
+  }
+  if (line != null) { ctx.fillStyle = css(line); for (const y of [0.33, 0.66]) ctx.fillRect(0, h * y, w, 7); }
+};
+/** Painted block, ducts and conduit: nobody was meant to look up here. */
+const ducts = (ctx, w, h) => {
+  WALLS.service.draw(ctx, w, h);
+  ctx.fillStyle = "rgba(20,22,28,0.55)"; ctx.fillRect(0, 0, w, h);
+  const pipe = (y, t, c) => { const g = ctx.createLinearGradient(0, y, 0, y + t); g.addColorStop(0, css(c)); g.addColorStop(0.3, "#dfe4ea"); g.addColorStop(1, "#1c1e24"); ctx.fillStyle = "rgba(0,0,0,0.5)"; ctx.fillRect(0, y + t, w, 10); ctx.fillStyle = g; ctx.fillRect(0, y, w, t); };
+  pipe(h * 0.18, h * 0.24, 0x8a9098); pipe(h * 0.56, 22, 0xb33a34); pipe(h * 0.68, 16, 0x3a6aa0); pipe(h * 0.78, 16, 0xd9a13a);
+  ctx.fillStyle = "rgba(20,22,28,0.8)"; for (let i = 0; i < 4; i += 1) ctx.fillRect((i / 4) * w, h * 0.16, 7, h * 0.28);
+};
+
+const UPPERS = {
+  casino: arches({ body: 0x2e1126, stone: 0x4a2030, line: 0xc8934a, glow: 0xffb45a, glowTo: 0x8a2c3c }),
+  marble: panels({ body: 0xc8b28c, inset: 0xe4d3b2, line: 0xb08444, stone: 0xd8c6a2, rows: 1, cols: 2 }),
+  wood: panels({ body: 0x3a2014, inset: 0x5c3622, line: 0xa06f3e, rows: 2, cols: 4 }),
+  hotel: panels({ body: 0x33465e, inset: 0x4c6480, line: 0xc8a468, rows: 1, cols: 4 }),
+  club: (ctx, w, h) => { WALLS.club.draw(ctx, w, h); ctx.fillStyle = "rgba(10,2,20,0.25)"; ctx.fillRect(0, 0, w, h); },
+  nightclub: slats({ tones: [0x2a2040, 0x241a38, 0x342850], back: 0x07050e, n: 32, line: 0x5a3aa0 }),
+  spa: slats({ tones: [0xb08c58, 0xbf9a64, 0x9a7846], back: 0x2a2418, n: 30 }),
+  service: ducts,
+  reef: (ctx, w, h) => WALLS.reef.draw(ctx, w, h),
+  ice: (ctx, w, h) => WALLS.ice.draw(ctx, w, h),
+  stucco: (ctx, w, h) => { const a = rgb(0xcaa06a); const b = rgb(0xe2bd86); paintPixels(ctx, w, h, (u, v) => mix3(a, b, fbm(u * 6, v * 6, { octaves: 4, period: 6, seed: 141 }))); },
+};
+
+const upperMaterials = new Map();
+/** The wall above the cove. `name` as in WALLS. */
+export function upperMaterial(name) {
+  const hit = upperMaterials.get(name);
+  if (hit) return hit;
+  const draw = UPPERS[name] ?? UPPERS.wood;
+  const map = canvasTexture(`upper:${name}`, 1024, 768, draw, { repeat: true });
+  const mat = litMaterial({ map, vertexColors: true, metalness: 0, roughness: 0.7 });
+  mat.name = `upper-${name}`;
+  upperMaterials.set(name, mat);
+  return mat;
+}
+
+/** Light washing over a wall from the cove: `up` 1 at the lamp, 0 where it dies. */
+let washMat = null;
+export function washMaterial() {
+  washMat ??= new ShaderMaterial({
+    uniforms: { uGlow: SHARED.uGlow },
+    vertexShader: "attribute vec3 color; attribute float reach; varying vec3 vC; varying float vR; varying vec3 vW; void main() { vC = color; vR = reach; vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }",
+    fragmentShader: `uniform float uGlow; varying vec3 vC; varying float vR; varying vec3 vW;
+      void main() {
+        // Lamps sit a tile and a half apart, so the wash falls in scallops.
+        float lamp = 0.5 + 0.5 * cos((vW.x + vW.z) * 4.18879);
+        float a = pow(vR, 2.2) + pow(vR, 1.2) * lamp * 0.45;
+        gl_FragColor = vec4(vC * a * uGlow, 1.0);
+      }`,
+    transparent: true, depthWrite: false, blending: AdditiveBlending,
+  });
+  washMat.name = "wall-wash";
+  return washMat;
+}
 
 // ─── Water ─────────────────────────────────────────────────────────────────
 

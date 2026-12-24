@@ -15,7 +15,7 @@ import {
   InstancedMesh, LatheGeometry, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial,
   PlaneGeometry, Points, Quaternion, RepeatWrapping, RoundedBoxGeometry, SRGBColorSpace,
   ShaderMaterial, Shape, SphereGeometry, TorusGeometry, TubeGeometry, CatmullRomCurve3, Euler,
-  Vector2, Vector3, mergeGeometries, IcosahedronGeometry,
+  Vector2, Vector3, Vector4, mergeGeometries, IcosahedronGeometry,
 } from "../../vendor/three.bundle.js";
 import { hash2, hashString, seeded } from "./hash.js";
 
@@ -77,6 +77,14 @@ export const SHARED = {
   uWindows: { value: 1 },
   /** What window glass reflects: the sky low in front of it. */
   uSheen: { value: new Color(0x5a3450) },
+  /** Light that catches the edges of people and furniture, from the room's cove or sky. */
+  uRim: { value: new Color(0x2a1c14) },
+  /** The room seen from under the floor; polished floors read it. See post.js. */
+  tMirror: { value: null },
+  uMirror: { value: 0 },
+  uMirrorMatrix: { value: new Matrix4() },
+  /** Pools of ceiling light on the floor: strength, tiles between lamps, and an offset. */
+  uPools: { value: new Vector4(0, 5, 0, 0) },
 };
 
 /**
@@ -125,7 +133,7 @@ const FACADE_COLOR = `
  * fragments nearer the camera than the player, close to the line of sight, are
  * dithered away. Applied to every lit prop and wall material.
  */
-function withCutaway(material, { wind = false, surf = false, cut = true, facade = false } = {}) {
+function withCutaway(material, { wind = false, surf = false, cut = true, facade = false, rim = 0 } = {}) {
   material.onBeforeCompile = (shader) => {
     shader.uniforms.uTime = SHARED.uTime;
     shader.uniforms.uFocus = SHARED.uFocus;
@@ -134,6 +142,7 @@ function withCutaway(material, { wind = false, surf = false, cut = true, facade 
     shader.uniforms.uGlow = SHARED.uGlow;
     shader.uniforms.uWindows = SHARED.uWindows;
     shader.uniforms.uSheen = SHARED.uSheen;
+    shader.uniforms.uRim = SHARED.uRim;
     shader.vertexShader = shader.vertexShader
       .replace("#include <common>", `#include <common>
         varying vec3 vCutWorld; uniform float uTime; uniform float uWind;
@@ -163,7 +172,7 @@ function withCutaway(material, { wind = false, surf = false, cut = true, facade 
         vFace = normalize((modelMatrix * faceDir).xyz);` : ""}`);
     shader.fragmentShader = shader.fragmentShader
       .replace("#include <common>", `#include <common>
-        varying vec3 vCutWorld; uniform vec3 uFocus; uniform float uCut; uniform float uGlow; uniform float uWindows; uniform vec3 uSheen;
+        varying vec3 vCutWorld; uniform vec3 uFocus; uniform float uCut; uniform float uGlow; uniform float uWindows; uniform vec3 uSheen; uniform vec3 uRim;
         ${surf ? "varying vec3 vSurf;" : ""}
         float cutBayer(vec2 p) {
           vec2 a = floor(mod(p, 4.0));
@@ -206,12 +215,14 @@ function withCutaway(material, { wind = false, surf = false, cut = true, facade 
           } else {
             totalEmissiveRadiance += diffuseColor.rgb * vSurf.z * uGlow;
             diffuseColor.rgb *= 1.0 - vSurf.z * min(uGlow, 1.0);
-          }`);
+          }
+          ${rim ? `float edge = 1.0 - max(dot(normal, normalize(vViewPosition)), 0.0);
+          totalEmissiveRadiance += uRim * edge * edge * edge * ${rim.toFixed(2)} * (0.45 + 0.55 * normal.y) * (1.0 - min(vSurf.z, 1.0));` : ""}`);
     }
   };
   // Three caches programs by onBeforeCompile source, which is the same text for
   // every variant, so the flags have to be part of the key.
-  material.customProgramCacheKey = () => `cutaway:${wind}:${surf}:${cut}:${facade}`;
+  material.customProgramCacheKey = () => `cutaway:${wind}:${surf}:${cut}:${facade}:${rim}`;
   return material;
 }
 
@@ -235,7 +246,7 @@ export function finishMaterial(name) {
   if (mat) return mat;
   if (name === "solid" || name === "figure") {
     // Figures skip the cutaway: guests in front of the player stay whole.
-    mat = withCutaway(new MeshStandardMaterial({ vertexColors: true, envMapIntensity: 1.2, shadowSide: DoubleSide }), { surf: true, cut: name === "solid" });
+    mat = withCutaway(new MeshStandardMaterial({ vertexColors: true, envMapIntensity: 1.2, shadowSide: DoubleSide }), { surf: true, cut: name === "solid", rim: name === "figure" ? 1.7 : 0.7 });
   } else if (name === "facade") {
     mat = withCutaway(new MeshStandardMaterial({ vertexColors: true, envMapIntensity: 0.6 }), { surf: true, facade: true });
   } else if (name === "glass") {
@@ -253,6 +264,44 @@ export function finishMaterial(name) {
   mat.name = `kit-${name}`;
   materialCache.set(name, mat);
   return mat;
+}
+
+/**
+ * Light you can see in the air: spotlights, moving heads, sun through a window.
+ * A soft cone that fades down its length, toward its edges and where you look
+ * along it, with slow dust in it. Vertex `beam` is [fade, width share, night].
+ */
+let beamMat = null;
+function beamMaterial() {
+  if (beamMat) return beamMat;
+  beamMat = new ShaderMaterial({
+    uniforms: { uTime: SHARED.uTime, uGlow: SHARED.uGlow, uWindows: SHARED.uWindows, uFocus: SHARED.uFocus, uCut: SHARED.uCut },
+    vertexShader: `attribute vec3 color; attribute vec3 beam; varying vec3 vC, vB, vN, vV, vP;
+      void main() {
+        vC = color; vB = beam; vec4 p = vec4(position, 1.0); vec3 n = normal;
+        #ifdef USE_INSTANCING
+          p = instanceMatrix * p; n = mat3(instanceMatrix) * n;
+        #endif
+        p = modelMatrix * p; vP = p.xyz; vN = normalize(mat3(modelMatrix) * n); vV = cameraPosition - p.xyz;
+        gl_Position = projectionMatrix * viewMatrix * p;
+      }`,
+    fragmentShader: `uniform float uTime, uGlow, uWindows, uCut; uniform vec3 uFocus; varying vec3 vC, vB, vN, vV, vP;
+      float h(vec3 p) { return fract(sin(dot(p, vec3(41.3, 289.1, 97.7))) * 43758.5); }
+      float noise(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+        return mix(mix(mix(h(i), h(i + vec3(1, 0, 0)), f.x), mix(h(i + vec3(0, 1, 0)), h(i + vec3(1, 1, 0)), f.x), f.y),
+                   mix(mix(h(i + vec3(0, 0, 1)), h(i + vec3(1, 0, 1)), f.x), mix(h(i + vec3(0, 1, 1)), h(i + vec3(1, 1, 1)), f.x), f.y), f.z); }
+      void main() {
+        float face = abs(dot(normalize(vN), normalize(vV)));
+        float dust = 0.62 + 0.38 * noise(vP * 1.6 + vec3(uTime * 0.12, -uTime * 0.09, uTime * 0.07)) + 0.25 * (noise(vP * 5.0 - uTime * 0.15) - 0.5);
+        float a = pow(face, 1.7) * vB.x * vB.x * dust * mix(uGlow, uWindows, vB.z);
+        // Never a veil over the player.
+        if (uCut > 0.5) a *= 1.0 - 0.6 * smoothstep(2.4, 0.6, length(vP.xz - uFocus.xz));
+        gl_FragColor = vec4(vC * a, 1.0);
+      }`,
+    blending: AdditiveBlending, depthWrite: false, transparent: true, side: DoubleSide,
+  });
+  beamMat.name = "kit-beam";
+  return beamMat;
 }
 
 /** A lit material with its own maps (floors, walls) that still honours the cutaway. */
@@ -542,6 +591,31 @@ export class PropBuilder {
     return this.halo({ at: opts.at, color: opts.color, size: opts.halo ?? 1.2, alpha: opts.haloAlpha ?? 0.35, _abs: at });
   }
 
+  /**
+   * A visible shaft of light from `at` down (local -Y) for `h`, `r0` wide at the
+   * lamp and `r1` at the far end. `rot` aims it. `alpha` 0.05–0.25 reads as haze.
+   * `night: true` fades it out in daylight. Works inside `move`.
+   */
+  beam({ r0 = 0.12, r1 = 0.9, h = 3, color = PAL.goldLight, alpha = 0.14, night = false, seg = 20, ...opts } = {}) {
+    const geo = new CylinderGeometry(r0, r1, h, seg, 6, true).toNonIndexed();
+    geo.translate(0, -h / 2, 0);
+    const n = geo.attributes.position.count;
+    const colors = new Float32Array(n * 3); const data = new Float32Array(n * 3);
+    tmpColor.set(color).multiplyScalar(alpha * 2);
+    for (let i = 0; i < n; i += 1) {
+      const t = -geo.attributes.position.getY(i) / h;
+      tmpColor.toArray(colors, i * 3);
+      data.set([Math.min(1, t * 14) * (1 - t) ** 0.8, t, night ? 1 : 0], i * 3);
+    }
+    geo.deleteAttribute("uv");
+    geo.setAttribute("color", new BufferAttribute(colors, 3));
+    geo.setAttribute("beam", new BufferAttribute(data, 3));
+    geo.applyMatrix4(tmpMatrix.multiplyMatrices(this._top, matrixFrom(opts)));
+    if (!this._parts.has("beam")) this._parts.set("beam", []);
+    this._parts.get("beam").push(geo);
+    return this;
+  }
+
   /** Soft additive glow sprite. Cheap; use freely on lamps and neon. */
   halo(opts) {
     const at = opts._abs ?? new Vector3(...(opts.at ?? [0, 1, 0])).applyMatrix4(this._top);
@@ -568,9 +642,9 @@ export class PropBuilder {
       const geometry = list.length === 1 ? list[0] : mergeGeometries(list, false);
       geometry.computeBoundingSphere();
       buckets.push({
-        geometry, material: finishMaterial(mat),
-        cast: this.shadow && mat !== "glass",
-        receive: true,
+        geometry, material: mat === "beam" ? beamMaterial() : finishMaterial(mat),
+        cast: this.shadow && mat !== "glass" && mat !== "beam",
+        receive: mat !== "beam",
       });
     }
     for (const pic of this._pictures) {
@@ -711,7 +785,12 @@ export function instanceProp(prop, places) {
       group.add(holder);
       holder.updateMatrixWorld(true);
       for (const l of inner.lights) lights.push({ ...l, at: l.at.applyMatrix4(holder.matrixWorld) });
-      for (const h of inner.halos) halos.push({ ...h, at: h.at.applyMatrix4(holder.matrixWorld) });
+      if (part.tick && inner.halos.length) {
+        // Glows that travel with the part they belong to.
+        const cloud = haloCloud(inner.halos);
+        cloud.userData.owned = true;
+        pivot.add(cloud);
+      } else for (const h of inner.halos) halos.push({ ...h, at: h.at.applyMatrix4(holder.matrixWorld) });
       tickers.push(...inner.tickers);
       if (part.tick) tickers.push((t, dt) => part.tick(pivot, t, i, dt));
     }

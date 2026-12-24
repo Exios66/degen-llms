@@ -7,6 +7,7 @@ import { iconSvg } from "./icons.js";
 import { el } from "./shell.js";
 import { PARODY_DISCLAIMER, REPO_URL } from "./site-credits.js";
 
+const LOOKS = [["modern", "Modern 3D"], ["pixel", "Pixel art"]];
 const GRAPHICS = [["auto", "Automatic"], ["low", "Low"], ["medium", "Medium"], ["high", "High"], ["ultra", "Ultra"]];
 
 function row(label, control, hint = "") {
@@ -53,6 +54,12 @@ function optionsPanel() {
     try { if (value === "auto") localStorage.removeItem("mandalay-graphics"); else localStorage.setItem("mandalay-graphics", value); } catch { /* storage blocked */ }
     window.dispatchEvent(new CustomEvent("mandalay:graphics", { detail: value }));
   };
+  let look = "modern";
+  try { look = localStorage.getItem("mandalay-look") ?? look; } catch { /* storage blocked */ }
+  const setLook = (value) => {
+    try { if (value === "modern") localStorage.removeItem("mandalay-look"); else localStorage.setItem("mandalay-look", value); } catch { /* storage blocked */ }
+    window.dispatchEvent(new CustomEvent("mandalay:look", { detail: value }));
+  };
   const nodes = [
     el("h3", { textContent: "Sound" }),
     row("Mute everything", toggle(getSetting("muted"), (v) => setSetting("muted", v))),
@@ -62,6 +69,7 @@ function optionsPanel() {
     row("Room ambience", slider("ambience")),
     el("h3", { textContent: "Picture" }),
     row("Graphics quality", select(GRAPHICS, graphics, setGraphics), "Automatic picks a level for your device."),
+    row("Resort walk style", select(LOOKS, look, setLook), "Pixel art gives the walk big pixels and a small palette."),
     motionRow(),
     row("Larger text", toggle(getSetting("text") === "large", (v) => setSetting("text", v ? "large" : "normal"))),
     el("h3", { textContent: "At the tables" }),

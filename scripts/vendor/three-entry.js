@@ -2,7 +2,7 @@
 export {
   ACESFilmicToneMapping, AdditiveBlending, AmbientLight, AnimationMixer, BackSide, Bone, BoxGeometry,
   BufferAttribute, BufferGeometry, CanvasTexture, CapsuleGeometry, CatmullRomCurve3, CircleGeometry, Clock,
-  Color, ConeGeometry, CubeCamera, CylinderGeometry, DataTexture, DirectionalLight, DoubleSide,
+  Color, ConeGeometry, CubeCamera, CylinderGeometry, DataTexture, DepthTexture, DirectionalLight, DoubleSide,
   DynamicDrawUsage, EdgesGeometry, Euler, ExtrudeGeometry, Float32BufferAttribute, Fog, FogExp2,
   FrontSide, Group, HalfFloatType, HemisphereLight, IcosahedronGeometry, InstancedBufferAttribute, InstancedBufferGeometry,
   InstancedMesh, LatheGeometry, Line, LineBasicMaterial, LineSegments, LinearFilter,
@@ -13,9 +13,10 @@ export {
   Raycaster, RepeatWrapping, RingGeometry, SRGBColorSpace, Scene, ShaderMaterial, Shape, ShapeGeometry,
   Skeleton, SkinnedMesh, Sphere, SphereGeometry, SpotLight, Sprite, SpriteMaterial, TetrahedronGeometry, Texture, TorusGeometry,
   TubeGeometry, UniformsLib, UniformsUtils, Vector2, Vector3, Vector4, VSMShadowMap, WebGLRenderTarget,
-  WebGLRenderer, DodecahedronGeometry, QuadraticBezierCurve3, ClampToEdgeWrapping, Uint16BufferAttribute,
+  WebGLRenderer, DodecahedronGeometry, QuadraticBezierCurve3, ClampToEdgeWrapping, Uint16BufferAttribute, UnsignedIntType,
 } from "three";
 export { EffectComposer } from "three/examples/jsm/postprocessing/EffectComposer.js";
+export { FullScreenQuad, Pass } from "three/examples/jsm/postprocessing/Pass.js";
 export { RenderPass } from "three/examples/jsm/postprocessing/RenderPass.js";
 export { UnrealBloomPass } from "three/examples/jsm/postprocessing/UnrealBloomPass.js";
 export { ShaderPass } from "three/examples/jsm/postprocessing/ShaderPass.js";

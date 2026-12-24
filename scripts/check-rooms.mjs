@@ -16,6 +16,7 @@ const { ROOMS } = await from("rpg/js/world3d/rooms/index.js");
 const { BASES } = await from("rpg/js/world3d/themes.js");
 const { hasProp } = await from("js/gfx/kit.js");
 const { FLOORS, WALLS } = await from("js/gfx/surfaces.js");
+const { AIR_KINDS } = await from("js/gfx/air.js");
 const { HOSTED_ENCOUNTERS } = await from("rpg/js/systems/HostedEncounters.js");
 await from("js/gfx/props/index.js");
 
@@ -73,6 +74,7 @@ for (const id of ids) {
   }
   if (room.theme?.base && !BASES[room.theme.base]) bad(`unknown theme base "${room.theme.base}"`);
   if (room.theme?.wall && !WALLS[room.theme.wall]) bad(`unknown wall "${room.theme.wall}"`);
+  for (const air of [room.theme?.air ?? []].flat()) if (!AIR_KINDS.includes(air.kind ?? air)) bad(`unknown air "${air.kind ?? air}"`);
   for (const name of [...Object.values(room.theme?.floors ?? {}), ...(room.theme?.patches ?? []).map((p) => p.floor)]) {
     if (!FLOORS[name]) bad(`unknown floor "${name}"`);
   }

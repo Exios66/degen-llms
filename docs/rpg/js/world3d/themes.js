@@ -8,6 +8,8 @@ const INDOOR = {
   mood: "indoor",
   wall: "casino",
   wallHeight: 3.1,
+  /** Height the outer walls reach above the cove; 0 stops them at `wallHeight`. */
+  tall: 6.6,
   cap: null,
   /** Light strip along the top of the walls; null for none. */
   cove: 0xffb25e,
@@ -20,14 +22,24 @@ const INDOOR = {
   sky: { top: 0x120c18, mid: 0x120c18, low: 0x0b0710 },
   ground: 0x07050b,
   fog: { color: 0x0b0710, near: 26, far: 60 },
-  key: { color: 0xffdcae, intensity: 1.55, dir: [-0.45, 1, 0.55], shadow: 0.75 },
-  ambient: { sky: 0xffe2c4, ground: 0x5a2c30, intensity: 0.95 },
+  key: { color: 0xffe2bc, intensity: 2.0, dir: [-0.45, 1, 0.55], shadow: 0.82 },
+  ambient: { sky: 0xe6d2ee, ground: 0x5a2a40, intensity: 0.86 },
   reflections: 0.75,
   lamps: 1,
   /** Share of window light that is on in the buildings outside. */
   windows: 1,
   /** `look` is the height the camera aims at: higher lets the sky in over a street. */
   cam: { pitch: 50, dist: 15.5, fov: 34, look: 0.7 },
+  /** What drifts in the air (see air.js): a kind, `{ kind, n, color, alpha, night }`, or a list. */
+  air: "dust",
+  /** Pools of ceiling light on the floor: strength 0..1 and tiles between lamps. */
+  pools: { strength: 0.55, every: 5 },
+  /** Smoke or mist that thickens with distance: 0..1, tiles from the camera, and its colour. */
+  haze: { amount: 0.16, near: 15, far: 34, color: null },
+  /** The finish of the picture: saturation, contrast, tints for shadows and lights, bloom strength. */
+  grade: { sat: 1.1, contrast: 1.08, shadow: 0x0c0612, light: 0xfff6ea, bloom: 0.42 },
+  /** Miniature-lens blur toward the near and far edges, 0..1. */
+  lens: 0.8,
 };
 
 const OUTDOOR = {
@@ -36,6 +48,12 @@ const OUTDOOR = {
   mood: "outdoor",
   wall: "hedge",
   wallHeight: 0.7,
+  tall: 0,
+  air: null,
+  pools: { strength: 0, every: 5 },
+  haze: { amount: 0, near: 20, far: 90, color: null },
+  grade: { sat: 1.16, contrast: 1.12, shadow: 0x0a0a20, light: 0xffffff, bloom: 0.42 },
+  lens: 0.45,
   cove: null,
   sconce: null,
   trim: 0xc9b48c,
@@ -52,12 +70,12 @@ export const BASES = {
   casino: INDOOR,
   marble: {
     ...INDOOR, wall: "marble", wallHeight: 3.6, cove: 0xffcf8a,
-    ambient: { sky: 0xfff0d8, ground: 0x7a5038, intensity: 1.05 }, reflections: 0.85,
+    ambient: { sky: 0xeadff0, ground: 0x7a5048, intensity: 0.82 }, reflections: 0.85,
   },
   wood: { ...INDOOR, wall: "wood", key: { ...INDOOR.key, color: 0xffcf96, intensity: 1.35 } },
   hotel: {
     ...INDOOR, wall: "hotel", floors: { CARPET: "hotelCarpet" }, cove: 0xffd9a4,
-    ambient: { sky: 0xf4e6d8, ground: 0x4a3a44, intensity: 1.05 },
+    ambient: { sky: 0xdcdcf4, ground: 0x4a3a4c, intensity: 0.85 },
   },
   club: {
     ...INDOOR, wall: "club", cove: 0xff4fa8, sconce: 0xff6fb4, door: 0xff7ac0, trim: 0xc850a0,
@@ -102,7 +120,7 @@ const WING_BASE = {
 export function resolveTheme(theme = {}, wing = "Casino") {
   const base = BASES[theme.base ?? WING_BASE[wing] ?? "casino"] ?? INDOOR;
   const out = { ...base, ...theme };
-  for (const key of ["floors", "sky", "fog", "key", "ambient", "cam"]) out[key] = { ...base[key], ...(theme[key] ?? {}) };
+  for (const key of ["floors", "sky", "fog", "key", "ambient", "cam", "haze", "grade", "pools"]) out[key] = { ...base[key], ...(theme[key] ?? {}) };
   out.water = theme.water === null ? null : { ...base.water, ...(theme.water ?? {}) };
   out.patches = theme.patches ?? base.patches;
   return out;
@@ -117,7 +135,7 @@ export function resolveTheme(theme = {}, wing = "Casino") {
  */
 const HOURS = {
   0: {
-    mix: 0.88, lamps: 0.5, glow: 0.8, shine: 1.1, bloom: 1.3, windows: 0.3, sky: { top: 0x5c8ade, mid: 0xffc690, low: 0xffe6b0, stars: 0, cloud: 0xffe0bc, clouds: 0.7, sun: 0xffd08a }, ground: 0x6a5a58, fog: 0xf2c4a0,
+    mix: 0.88, lamps: 0.5, glow: 0.8, shine: 1.1, bloom: 1.3, windows: 0.3, sky: { top: 0x5c8ade, mid: 0xffb49a, low: 0xffdc9c, stars: 0, cloud: 0xffd2c4, clouds: 0.7, sun: 0xffc27a }, ground: 0x6a5a64, fog: 0xe2b0ac,
     key: { color: 0xffbe80, intensity: 3.6, dir: [0.82, 0.5, 0.5] }, ambient: { sky: 0xb0c4ff, ground: 0xb08468, intensity: 1.25 },
   },
   1: {
@@ -150,7 +168,7 @@ const mixHex = (a, b, k) => [16, 8, 0].reduce((out, shift) => {
  */
 export function lightAt(theme, phase) {
   const { sky, fog, key, ambient, ground, lamps } = theme;
-  const now = { sky: { stars: 0, clouds: 0, cloud: 0, sun: 0, ...sky }, windows: theme.windows, fog: fog.color, key, ambient, ground, lamps, glow: 1, shine: theme.reflections, bloom: BLOOM };
+  const now = { sky: { stars: 0, clouds: 0, cloud: 0, sun: 0, ...sky, moon: sky.moon ?? ((sky.stars ?? 0) >= 1 ? 1 : 0) }, windows: theme.windows, fog: fog.color, key, ambient, ground, lamps, glow: 1, shine: theme.reflections, bloom: BLOOM };
   const hour = theme.outdoor && theme.hours !== false && (phase !== DUSK || theme.sunset) ? HOURS[phase] : null;
   if (!hour) return now;
   const k = hour.mix;
@@ -158,7 +176,7 @@ export function lightAt(theme, phase) {
   return {
     sky: {
       top: mixHex(sky.top, hour.sky.top, k), mid: mixHex(sky.mid, hour.sky.mid, k), low: mixHex(sky.low, hour.sky.low, k),
-      stars: num(sky.stars ?? 0, hour.sky.stars), clouds: hour.sky.clouds, cloud: hour.sky.cloud, sun: hour.sky.sun,
+      stars: num(sky.stars ?? 0, hour.sky.stars), moon: hour.sky.stars >= 1 ? 1 : 0, clouds: hour.sky.clouds, cloud: hour.sky.cloud, sun: hour.sky.sun,
     },
     windows: hour.windows,
     fog: mixHex(fog.color, hour.fog, k),

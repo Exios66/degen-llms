@@ -20,7 +20,7 @@ export class View3D {
 
   constructor(root, { tileSize }) {
     this.tileSize = tileSize;
-    this.stage = new Stage(root, { fov: 34 });
+    this.stage = new Stage(root, { fov: 34, looks: true });
     this.canvas = this.stage.canvas;
     this.people = new Map();
     this.focus = new Vector3();
@@ -134,8 +134,24 @@ export class View3D {
     SHARED.uFocus.value.set(target.x, 0, target.z);
     SHARED.uCut.value = 1;
     this.room.update(dt, t, v.set(target.x, 0, target.z));
-    if (this.stage.bloom) this.stage.bloom.threshold = this.room.bloom;
-    if (this.stage.grade) this.stage.grade.uniforms.uVignette.value = this.room.vignette;
+    this._finish();
+  }
+
+  /** Hand the room's haze, lens and grade to the post-processing. */
+  _finish() {
+    const { stage, room } = this;
+    const { haze, grade, lens, cove } = room.theme;
+    stage.air.haze = haze.amount; stage.air.hazeNear = haze.near; stage.air.hazeFar = haze.far;
+    if (haze.color != null) stage.air.hazeColor.set(haze.color);
+    else if (room.theme.outdoor) stage.air.hazeColor.copy(room.scene.fog.color);
+    else stage.air.hazeColor.set(cove ?? 0xffd9a8).multiplyScalar(0.16);
+    stage.air.lens = prefersReducedMotion() ? 0 : lens;
+    stage.air.focus = stage.camera.position.distanceTo(this.focus);
+    if (stage.bloom) { stage.bloom.threshold = room.bloom; stage.bloom.strength = grade.bloom; }
+    if (!stage.grade) return;
+    const u = stage.grade.uniforms;
+    u.uVignette.value = room.vignette; u.uSat.value = grade.sat; u.uContrast.value = grade.contrast;
+    u.uShadow.value.set(grade.shadow); u.uLight.value.set(grade.light);
   }
 
   /** Tile coordinates under a point given in canvas CSS pixels. */

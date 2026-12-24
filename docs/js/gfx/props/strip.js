@@ -335,16 +335,13 @@ defineProp("stripTraffic", (p, { dir = 1, cars = [["sedan", 0x8c1f33]], speed = 
 
 // ─── Street ────────────────────────────────────────────────────────────────
 
-/** Everything under foot beyond the plan: paving, and the boulevard running on to both sides. */
-defineProp("stripGround", (p, { pave = 0x9c8a7c, road = true }) => {
+/** Everything under foot beyond the plan, as far as the set goes: paving, and the boulevard running on to both sides. The real city lies round it (vegas/view.js). */
+defineProp("stripGround", (p, { pave = 0x9c8a7c, road = true, back = 5, side = 7 }) => {
   p.grounding = 0; p.shadow = false;
-  // Four slabs around the plan, so pools inside it keep their depth.
-  for (const [x, z, w, d] of [[0, -46, 150, 62], [0, 46, 150, 62], [-45, 0, 60, 30], [45, 0, 60, 30]]) p.box(w, 0.02, d, { at: [x, -0.06, z], color: pave, mat: "matte", bevel: 0 });
-  // The camera can turn to either side: the town thins out there too, and hills stand on the edge of the slabs.
-  p.mirror((s) => p.group({ rot: [0, -s * HALF, 0] }, () => {
-    for (let i = 0; i < 13; i += 1) { const n = (k) => hash2(i * 3 + (s > 0 ? 1 : 0), k, 61); farTower(p, n, (i / 12 - 0.5) * 104 + (n(12) - 0.5) * 4, -47 - n(13) * 16, 2.6 + n(14) ** 1.5 * 5); }
-    mountains(p, 300, 22, -66, 9, s > 0 ? 5 : 11, 0xa07a5e); mountains(p, 330, 26, -84, 17, s > 0 ? 7 : 13, 0x8a6a62);
-  }));
+  const slab = (x, z, w, d) => p.box(w, 0.02, d, { at: [x, -0.06, z], color: pave, mat: "matte", bevel: 0 });
+  // Around the plan, not under it, so pools inside it keep their depth.
+  slab(0, -15 - back / 2, 30 + side * 2, back); slab(0, 24, 30 + side * 2, 18);
+  p.mirror((s) => { slab(s * (15 + side / 2), 0, side, 30); if (road) slab(s * (43 + side / 2), 0, 56 - side, 11); });
   if (!road) return;
   p.mirror((s) => {
     p.box(58, 0.02, 6, { at: [s * 42, 0.02, 0], color: ASPHALT, mat: "satin", bevel: 0 });

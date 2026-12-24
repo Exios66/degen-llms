@@ -197,7 +197,15 @@ def main():
             page.evaluate('window.skip += 30 * 60 * 1000')
             page.locator(f'.balcony-view--{hour}').wait_for(timeout=10000)
             assert page.locator('.balcony-hour').inner_text() == line
-        page.wait_for_function("document.querySelectorAll('.balcony-view').length === 1", timeout=10000)
+        # A button pressed while the hour fades in must not leave the guest looking at nothing.
+        page.locator('.balcony-scene__view.is-turning').wait_for(timeout=5000)
+        page.locator('.choices .menu-btn', has_text='Look').first.click()
+        seen = page.evaluate("[...document.querySelectorAll('.balcony-scene__view')].map((view) => getComputedStyle(view).opacity)")
+        assert seen == ['1'], seen
+        assert 'The beam is off by day' in page.locator('.balcony-words').inner_text()
+        page.evaluate('window.skip += 30 * 60 * 1000')
+        page.locator('.balcony-view--2').wait_for(timeout=10000)
+        assert 'moths live in that beam' in page.locator('.balcony-words').inner_text(), 'the words follow the hour too'
         print('PASS the balcony shows the hour it is, and says so')
 
         guest("""Object.assign(session.rewards ??= {}, { lifetimeWagered: 1200000, tier: 'chairman' });""", 'bar-select')

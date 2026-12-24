@@ -772,7 +772,9 @@ export function waterMaterial({ shallow = 0x3fd0cc, deep = 0x0b4a78, glint = 0xf
       void main() {
         vec2 p = vW.xz;
         vec2 warp = vec2(sin(p.y * 1.1 + uTime * 0.5), cos(p.x * 1.2 + uTime * 0.45)) * 0.18;
-        float c1 = 1.0 - smoothstep(0.0, 0.16, cell(p * 0.95 + warp));
+        // Light through water gathers and spreads: the net is a hair here and a band there, never one width.
+        float gather = 0.5 + 0.25 * sin(p.x * 1.7 + p.y * 0.6 + uTime * 0.31) + 0.25 * sin(p.y * 2.1 - p.x * 0.9 - uTime * 0.23);
+        float c1 = (1.0 - smoothstep(0.0, 0.05 + 0.13 * gather, cell(p * 0.95 + warp))) * (0.45 + 0.55 * gather);
         float c2 = 1.0 - smoothstep(0.0, 0.22, cell(p * 1.9 - warp + 7.0));
         float caustic = c1 * 0.6 + c2 * 0.25;
         // Ripples cross at odd angles; the swell and the rings under them come from the surface itself.
@@ -787,7 +789,8 @@ export function waterMaterial({ shallow = 0x3fd0cc, deep = 0x0b4a78, glint = 0xf
         vec3 col = mix(uDeep, uShallow, shore * 0.8 + 0.12);
         col += uShallow * caustic * (0.28 + uGlow * 0.4);
         col = mix(col, uGlint * vec3(0.95, 0.62, 0.55), fres * 0.45);
-        col += uGlint * spec * 1.6;
+        // Steep ripples throw the sun every way at once, so they sparkle less, not more.
+        col += uGlint * spec * 1.6 / (1.0 + dot(slope, slope) * 9.0);
         float foam = smoothstep(0.86, 0.99, shore + c2 * 0.09 + sin(uTime * 0.9 + p.x + p.y) * 0.03);
         col = mix(col, vec3(0.95, 1.0, 0.98), max(foam * uFoam, whiteAt(p, clamp(c2 * 0.7 + c1 * 0.6 + 0.2, 0.0, 1.0)) * 0.9));
         gl_FragColor = vec4(col, mix(uOpacity, 0.96, fres));

@@ -9,6 +9,7 @@ import { Person } from "../../../js/gfx/people.js";
 import { afloat, atEdge } from "../../../js/gfx/sea-life.js";
 import { NO_MIRROR } from "../../../js/gfx/post.js";
 import { FINISHES, PHOTO_LIMITS } from "../data/photo.js";
+import { PHASE_CLOCK } from "../../../js/gfx/vegas/hours.js";
 import { Room } from "./RoomBuilder.js";
 
 const GROUND = new Plane(new Vector3(0, 1, 0), 0);
@@ -84,10 +85,11 @@ export class View3D {
   load(spec) {
     this._spec = spec;
     const old = this.room;
-    this.room = new Room({ ...spec, tier: this.stage.tier });
+    this.room = new Room({ ...spec, tier: this.stage.tier, quality: this.stage.tierName });
     this.stage.setScene(this.room.scene, this.room.theme.mood);
     // Paint and send every picture now, behind the fade, rather than as each comes into view.
     for (const tex of keepTextures(this.room.scene)) this.stage.renderer.initTexture(tex);
+    this.room.glass?.draw(this.stage.renderer, this.room.clock, 0);
     for (const person of this.people.values()) this.room.scene.add(person.root);
     this.room.scene.add(this.spot);
     old?.dispose();
@@ -98,14 +100,22 @@ export class View3D {
   /** Come in from a little higher and further back. The guest can walk at once. */
   arrive() { this._arrive = prefersReducedMotion() ? 0 : ARRIVE; }
 
-  /** The day moves on while you stand there. */
+  /** The day moves on while you stand there: `clock` is how far it has got, 0 to 1. Cheap enough for every frame. */
+  setClock(clock) {
+    if (!this._spec) return;
+    this._spec.clock = clock;
+    // A photographer chose their own hour; the room catches up afterwards.
+    if (!this.photo) this.room.follow(clock);
+  }
+
+  /** A new part of the day has begun. The light is there already, unless someone held the room at an hour of their own. */
   setPhase(id) {
     if (this._spec) this._spec.phase = id;
-    // A photographer chose their own hour; the room catches up afterwards.
-    if (this.photo) return;
-    // Behind a screen that fills the page nobody sees the light turn, so it is there when they come back.
-    this.room?.setPhase(id, prefersReducedMotion() || !this.stage._running ? 0 : 6);
+    if (!this.photo) this.room?.release(this._spec.clock);
   }
+
+  /** The time of day on the resort's clock, 0 to 1. */
+  get clock() { return this._spec?.clock ?? PHASE_CLOCK[this._spec?.phase ?? 2]; }
 
   /** @param {Iterable<object>} actors plain records: id, look, x, z, y, facing, speed, pose, object */
   sync(actors, dt, t) {
@@ -219,6 +229,7 @@ export class View3D {
     SHARED.uFocus.value.set(target.x, 0, target.z);
     SHARED.uCut.value = 1;
     this.room.update(dt, t, v.set(target.x, 0, target.z));
+    this.room.glass?.draw(this.stage.renderer, this.room.clock, dt);
     this._finish(camera.position.distanceTo(this.focus));
     // Labels and taps are measured against this picture, not the one before it.
     camera.updateMatrixWorld();
@@ -230,10 +241,11 @@ export class View3D {
     if (!back) return;
     const { camera } = this.stage;
     back.left -= dt;
-    if (back.left <= 0) { this._back = null; return; }
+    if (back.left <= 0) { this._back = null; this.room.city?.face(0); return; }
     const k = (back.left / back.time) ** 3;
     camera.position.lerp(back.eye, k);
     camera.quaternion.slerp(back.turn, k);
+    if (this.room.city) { camera.getWorldDirection(v); this.room.city.face(Math.atan2(-v.x, -v.z)); }
   }
 
   /** Hand the room's haze, lens and grade to the post-processing. */
@@ -271,7 +283,7 @@ export class View3D {
     this._walk = { look: stage.look, tier: stage.tier, auto: stage.auto, exposure: stage.renderer.toneMappingExposure };
     this.photo = {
       yaw: Math.atan2(dx, dz), pitch: Math.atan2(dy, Math.hypot(dx, dz)), dist: MathUtils.clamp(dist, ...PHOTO_LIMITS.dist),
-      x: focus.x, y, z: focus.z, lens: this.room.theme.lens, exposure: 0, phase: this._spec.phase ?? 2,
+      x: focus.x, y, z: focus.z, lens: this.room.theme.lens, exposure: 0, phase: Math.floor(this.clock * 4), clock: this.clock,
       finish: stage.look === "pixel" ? "pixel" : "natural",
     };
     // A tall window on the walk stands further back than the camera may: glide in from there.
@@ -302,8 +314,15 @@ export class View3D {
   }
 
   setPhotoPhase(id) {
-    this.photo.phase = id;
+    this.photo.phase = id; this.photo.clock = PHASE_CLOCK[id];
     this.room.setPhase(id, prefersReducedMotion() ? 0 : 0.9);
+  }
+
+  /** Any time of the day, 0 to 1, for a picture. */
+  setPhotoClock(clock) {
+    this.photo.phase = Math.floor(clock * 4); this.photo.clock = clock;
+    this.room.held = true;
+    this.room.setClock(clock);
   }
 
   /** Put the walk's camera, light and picture back exactly as they were. */
@@ -316,7 +335,8 @@ export class View3D {
     stage.renderer.toneMappingExposure = walk.exposure;
     stage._buildComposer();
     stage.resize();
-    if (photo.phase !== (this._spec.phase ?? 2)) this.room.setPhase(this._spec.phase ?? 2, prefersReducedMotion() ? 0 : 0.9);
+    if (prefersReducedMotion()) this.room.city?.face(0);
+    this.room.release(this.clock, prefersReducedMotion() ? 0 : 0.9);
     if (!prefersReducedMotion()) this._back = { eye: stage.camera.position.clone(), turn: stage.camera.quaternion.clone(), left: 0.7, time: 0.7 };
   }
 
@@ -337,10 +357,12 @@ export class View3D {
     }
     camera.position.set(shot.x, shot.y, shot.z).addScaledVector(dir, Math.max(1.6, dist));
     camera.lookAt(shot.x, shot.y, shot.z);
+    this.room.city?.face(shot.yaw);
     SHARED.uFocus.value.set(shot.x, 0, shot.z);
     // The whole room stands: nobody needs to be seen through it now.
     SHARED.uCut.value = 0;
     this.room.update(dt, t, v.set(shot.x, 0, shot.z));
+    this.room.glass?.draw(this.stage.renderer, this.room.clock, dt);
     this._finish(Math.max(1.6, dist));
     stage.air.lens = shot.lens;
     stage.renderer.toneMappingExposure = this._walk.exposure * 2 ** shot.exposure;

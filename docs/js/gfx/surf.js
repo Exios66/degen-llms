@@ -48,7 +48,8 @@ float crestSpeed(float a) { return 2.5 * exp(-0.15 * a); }
 float passAt(float s) { return -log(max(0.02, 1.0 - (s + 9.4) * 0.06)) / 0.15; }
 
 float waveAge(float x, float age, float tilt, float seed) {
-  return age - tilt * x * 0.055 - 0.1 * sin(x * 0.8 + seed) - 0.05 * sin(x * 1.9 + seed * 2.3);
+  // Slower toward the sides, where the pool is shallow, so a crest bows as well as slants.
+  return age - tilt * x * 0.075 - 0.0055 * x * x - 0.12 * sin(x * 0.7 + seed) - 0.05 * sin(x * 1.9 + seed * 2.3);
 }
 float breakAt(float x, float from, float sb, float spread, float seed) {
   return min(-1.3, sb + spread * abs(x - from) + 0.3 * sin(x * 1.1 + seed * 3.1));
@@ -67,7 +68,7 @@ float wavePeak(float s, float a, float b) {
 }
 float waveLift(float x, float s, float a, float b, float h) {
   float d = s - crestAt(a);
-  float trough = 0.2 * (1.0 - 0.6 * waveBore(b)) * bump((d - 1.35) / 0.8) + 0.12 * bump((d + 2.7) / 1.1) - 0.1 * bump((d + 4.4) / 1.0);
+  float trough = 0.2 * (1.0 - 0.9 * waveBore(b)) * bump((d - 1.35) / 0.8) + 0.12 * bump((d + 2.7) / 1.1) - 0.1 * bump((d + 4.4) / 1.0);
   // Held down under the lip of the deck it comes from.
   return waveAmp(x, a, b, h) * (wavePeak(s, a, b) - trough) * mix(0.12, 1.0, smoothstep(-9.5, -7.7, s));
 }
@@ -93,7 +94,7 @@ float ringAt(float r, float age, float power) {
 }
 
 float runUp(float x, float h, float seed) {
-  return (0.3 + 1.75 * h) * smoothstep(0.0, 2.2, 7.0 - abs(x)) * (1.0 + 0.2 * sin(x * 0.9 + seed * 1.3) + 0.12 * sin(x * 2.3 + seed * 2.9) + 0.05 * sin(x * 5.1 + seed));
+  return (0.3 + 1.75 * h) * smoothstep(0.0, 3.6, 7.0 - abs(x)) * (1.0 + 0.2 * sin(x * 0.9 + seed * 1.3) + 0.12 * sin(x * 2.3 + seed * 2.9) + 0.05 * sin(x * 5.1 + seed));
 }
 float restEdge(float x, float t) { return -0.78 + 0.07 * sin(x * 1.3 + 0.4) + 0.045 * sin(x * 3.1 - t * 0.4) + 0.04 * sin(t * 0.7 + x * 0.6); }
 float washSince(float a) { return a - passAt(-0.95); }
@@ -162,7 +163,7 @@ export class Sea {
     this.rings = Array.from({ length: RINGS }, () => ({ x: 0, s: 0, born: -99, power: 0 }));
     this._ring = 0;
     /** Whatever floats: see `buoy`. */
-    this.buoys = []; this.surfers = [];
+    this.buoys = []; this.surfers = []; this.riders = [];
     /** Where water pours into the pool: `x`, `s` and half its size each way. */
     this.falls = Array.from({ length: FALLS }, () => new Vector4()); this._falls = 0;
     /** What is cutting through it: `x`, `s`, heading and how fast, from 0 to 1. */
@@ -187,6 +188,8 @@ export class Sea {
         this.uA.value[i].set(w.age, w.size, w.from, w.sb); this.uB.value[i].set(w.spread, w.tilt, w.seed, 0);
       });
     }
+    // The clock steps back when the guest asks for reduced motion. Rings from later than now would grow without end.
+    for (const r of this.rings) if (r.born > this.t) r.born = -99;
     this.rings.forEach((r, i) => this.uRings.value[i].set(r.x, r.s, this.t - r.born, r.power));
     for (const b of this.buoys) b.step(this, this.t - past);
   }
@@ -421,7 +424,10 @@ const SURFACE_VERT = `${WAVES}
     gl_Position = projectionMatrix * viewMatrix * vec4(vW, 1.0);
   }`;
 
-const SURFACE_FRAG = `precision highp float; const bool LEAN = SURF_LEAN == 1; const int OLD = LEAN ? 3 : ${FOAMY}; ${WAVES} ${LIGHT}
+const SURFACE_FRAG = `precision highp float; const bool LEAN = SURF_LEAN == 1; const int OLD = LEAN ? 3 : ${FOAMY};
+  // Lace left by a wave is drawn out the way the wave went, not along its crest.
+  const vec2 DRAWN = vec2(0.56, 0.2);
+  ${WAVES} ${LIGHT}
   uniform sampler2D uSheet; uniform vec3 uTop, uMid, uLow, uShallow, uDeep, uSpark, uSparkDir; uniform float uPoolGlow;
   uniform vec2 uAt; uniform vec4 uWakes[${WAKES}];
   uniform vec4 uLampAt[4]; uniform vec3 uLampC[4];
@@ -463,7 +469,7 @@ const SURFACE_FRAG = `precision highp float; const bool LEAN = SURF_LEAN == 1; c
     vec2 swirl = vec2(sin(s * 1.3 + x * 0.5 + 1.0), cos(x * 1.1 - s * 0.7)) ;
     for (int i = 0; i < OLD; i++) {
       float h = uA[i].y; if (h == 0.0) continue;
-      float a = ageOf(i, x), q = a - due; if (q < -0.5 || q > 8.0) continue;
+      float a = ageOf(i, x), q = a - due; if (q < -0.8 || q > 8.0) continue;
       float met = due - passAt(breakAt(x, uA[i].z, uA[i].w, uB[i].x, uB[i].z));
       float over = smoothstep(0.02, 0.5, met) * smoothstep(0.12, 0.34, h) * smoothstep(0.0, 0.6, 7.05 - abs(x)); if (over < 0.01) continue;
       // How much it left here, less with every second: in the shallows it sinks into the sand as fast as it comes.
@@ -473,17 +479,19 @@ const SURFACE_FRAG = `precision highp float; const bool LEAN = SURF_LEAN == 1; c
       if (q < 0.75) {
         vec2 roll = vec2(x * 0.55 + uB[i].z, (q * 2.2 + t * 0.55) * 0.5);
         float tumble = textureGrad(uSheet, roll, gx * 0.55, gy * 0.55).a * 0.6 + textureGrad(uSheet, roll * vec2(2.3, 1.7), gx * 1.3, gy * 1.3).a * 0.4;
-        bore = over * smoothstep(-0.34, -0.12, q + (tumble - 0.5) * 0.34) * (1.0 - smoothstep(0.1, 0.75, q));
+        // Down to the water in front, further here and less there, so its foot is never a ruled line.
+        float lobe = texture2D(uSheet, vec2(x * 0.16 + uB[i].z * 0.7, t * 0.05)).a - 0.5;
+        bore = over * smoothstep(-0.44, -0.2, q + (tumble - 0.5) * 0.36 + lobe * 0.42) * (1.0 - smoothstep(0.1, 0.75, q));
         bore *= 0.72 + 0.28 * smoothstep(0.35, 0.6, tumble);
       }
       if (most < 0.04) { foam = max(foam, bore); thick = max(thick, bore); continue; }
       // What it leaves: pushed in with the wave, let go, then turned over slowly by the water.
-      float drift = 0.55 * (1.0 - exp(-old * 1.4)) - 0.05 * old;
-      vec2 u = vec2(x, s / (1.0 + 0.05 * old) - drift) + swirl * 0.05 * old; u = u * 0.46 + vec2(uB[i].z * 1.37, uB[i].z * 0.73);
+      float drift = 0.4 * (1.0 - exp(-old * 1.1)) - 0.05 * old;
+      vec2 u = vec2(x, s / (1.0 + 0.05 * old) - drift) + swirl * 0.05 * old; u = u * DRAWN + vec2(uB[i].z * 1.37, uB[i].z * 0.73);
       // Water pulls the cells of the lace about, so no two are the same shape.
       u += (texture2D(uSheet, u * 0.37).xy - 0.5) * 0.34; if (!LEAN) u += (texture2D(uSheet, u * 1.1).yx - 0.5) * 0.08;
       float grow = 1.0 / (1.0 + 0.05 * old);
-      vec4 big = textureGrad(uSheet, u * grow, gx * 0.46, gy * 0.46); vec4 small = LEAN ? big.brag : textureGrad(uSheet, u.yx * 2.6 + 0.3, gx * 1.2, gy * 1.2);
+      vec4 big = textureGrad(uSheet, u * grow, gx * DRAWN, gy * DRAWN); vec4 small = LEAN ? big.brag : textureGrad(uSheet, u.yx * 2.6 + 0.3, (gx * DRAWN).yx * 2.6, (gy * DRAWN).yx * 2.6);
       float full = most * (0.6 + 0.8 * big.a);
       float web = big.b * 0.62 + small.b * 0.38;
       float net = smoothstep(1.0 - full, 1.3 - full, web + 0.34 * (small.a - 0.5) + 0.3 * (big.a - 0.5));
@@ -504,7 +512,7 @@ const SURFACE_FRAG = `precision highp float; const bool LEAN = SURF_LEAN == 1; c
       foam = max(foam, smoothstep(0.4, 0.85, arm * exp(-behind * 0.85) * uWakes[i].w * (0.55 + 0.75 * r3.b + 0.3 * r2.a))); }
     // The sheet on the sand has lace of its own, stretched as the edge runs out and gathered as it drains.
     if (s > -1.9) {
-      vec4 lace = textureGrad(uSheet, vec2(x, carried) * 0.62 + 0.17, gx * 0.62, gy * 0.62); vec4 fine = textureGrad(uSheet, vec2(carried, x) * 1.7, gx * 1.7, gy * 1.7);
+      vec4 lace = textureGrad(uSheet, vec2(x, carried) * 0.62 + 0.17, gx * 0.62, gy * 0.62); vec4 fine = textureGrad(uSheet, vec2(carried, x) * 1.7, gx.yx * 1.7, gy.yx * 1.7);
       float web = lace.b * 0.6 + fine.b * 0.4; float inside = smoothstep(-1.5, -0.7, s) * smoothstep(0.0, 0.25, edge - s);
       foam = max(foam, inside * smoothstep(0.62, 0.95, web + 0.12 * lace.a) * 0.75);
       foam = max(foam, line * smoothstep(0.1, 0.45, fine.a * 0.6 + web * 0.8 * (0.4 + line)));
@@ -734,8 +742,8 @@ export class SurfPool {
     const u = this.uniforms; const { sun } = room;
     shine(u, room);
     // The glitter lies under whatever is in the sky ahead: the sun, or after dark the moon.
-    const night = SKY.uMoon.value; const at = SKY.uSunAt.value;
-    u.uSparkDir.value.set(at.x * (1 - night) + 0.42 * night, Math.max(0.24, at.y) * (1 - night) + 0.34 * night, at.z * (1 - night) - 0.86 * night).normalize();
+    const night = SKY.uMoon.value; const at = SKY.uSunAt.value; const moon = SKY.uMoonAt.value;
+    u.uSparkDir.value.set(at.x * (1 - night) + moon.x * night, Math.max(0.24, at.y) * (1 - night) + Math.max(0.24, moon.y) * night, at.z * (1 - night) + moon.z * night).normalize();
     u.uSpark.value.copy(sun.color).multiplyScalar(sun.intensity * 0.9);
   }
 
@@ -763,8 +771,8 @@ const STILL = `uniform vec4 uRings[${RINGS}]; ${SEA} ${POURED}
   float whiteAt(vec2 p, float lace) {
     float f = 0.0;
     for (int i = 0; i < ${RINGS}; i++) if (uRings[i].z < 4.0) { float r = distance(p, uRings[i].xy) / (0.28 + 0.34 * uRings[i].z); f = max(f, uRings[i].w * 9.0 * exp(-r * r) * exp(-uRings[i].z * 0.9)); }
-    for (int i = 0; i < ${FALLS}; i++) if (uFalls[i].w > 0.0) f = max(f, 0.95 * exp(-fallAt(i, p) * 2.6));
-    return smoothstep(0.0, 0.45, f - (1.0 - lace) * 0.6);
+    for (int i = 0; i < ${FALLS}; i++) if (uFalls[i].w > 0.0) f = max(f, (0.8 + 0.12 * sin(p.x * 1.7 + p.y * 2.3 + float(i))) * exp(-fallAt(i, p) * 3.0));
+    return smoothstep(0.0, 0.5, f - (1.0 - lace) * 0.9);
   }`;
 
 /**

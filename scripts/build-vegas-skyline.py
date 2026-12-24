@@ -410,7 +410,7 @@ PLACES = [
         ("delano_wing", -245, 158, 60, 10, "The W's east wing, half way up, north side. Mandalay Bay is to the right, as in the walk"),
     ]),
     ("Next door", [
-        ("strip_luxor", 172, 650, 2, 215, "The corner of Reno Avenue and the Boulevard, looking back south-west: pyramid and sphinx, and Mandalay Bay ahead, where the walk's door leads. In truth the pyramid is right of the gold tower"),
+        ("strip_luxor", 168, 545, 2, 225, "Before the Luxor's east tower, looking back south-west: Mandalay Bay left of the middle, where the walk's door leads, then the W, the pyramid and the tower at the right"),
         ("luxor_atrium", 66, 441, 2, 90, "Out of Luxor's doors between the sphinx's paws: obelisk, Boulevard, airport, Frenchman Mountain"),
         ("strip_excalibur", 178, 1020, 2, 222, "The MGM Grand corner, across the Boulevard. Castle ahead, the pyramid's point and the gold tower to the left, where the walk's door to Luxor leads; from any nearer corner the castle hides the pyramid"),
         ("excalibur_courtyard", -140, 688, 2, 10, "The south entrance court on the Reno Avenue side. Turrets ahead, the white hotel towers either side, the Boulevard to the right as in the walk"),

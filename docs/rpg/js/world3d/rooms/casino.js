@@ -366,7 +366,7 @@ const lounge = (x, z, c, { rugC = 0x4a1226, c2 = 0xd9a24c, w = 2.4 } = {}) => [
 
 const foundation_room = {
   theme: {
-    base: "wood", view: 0.25, wallHeight: 3.9, cove: 0xff8a4a, sconce: 0xff9a50, door: 0xffa860,
+    base: "wood", view: 0.25, glass: { place: "foundation_room", range: [-1.3, 1.3, -0.5, 0.3], nearest: 9, lens: 0.75 }, cam: { pitch: 41, dist: 16.5, fov: 40, look: 1.9, top: -4 }, wallHeight: 3.9, cove: 0xff8a4a, sconce: 0xff9a50, door: 0xffa860,
     floors: { VIP: "blackMarble", FELT: "parquet", GLASS: "blackMarble" },
     key: { color: 0xffb080, intensity: 0.95 }, ambient: { sky: 0xd8a0c8, ground: 0x5a2420, intensity: 0.72 }, pools: { strength: 0.75, every: 4 },
     air: ["embers", { kind: "mist", n: 20, color: 0xc8a0b0, alpha: 0.035 }], haze: { amount: 0.34, near: 13, far: 30, color: 0x3a1a20 }, grade: { sat: 1.14, contrast: 1.12, shadow: 0x12060c, light: 0xffeeda },
@@ -379,9 +379,9 @@ const foundation_room = {
   },
   props: [
     // The view, sixty-three floors of it.
-    ...[0, 1, 2, 3].map((i) => ({ p: "skylineBay", v: { i, n: 4, w: 3.6, h: 3.6 }, at: [10.1 + i * 3.6, 3.02] })),
+    ...[0, 1, 2, 3].map((i) => ({ p: "skylineBay", v: { w: 3.6, h: 6.2 }, at: [10.1 + i * 3.6, 3.02] })),
     { p: "gothicHearth", v: { h: 3.6 }, at: [5, 3.35], solid: [3.7, 1.7], use: { prompt: "Warm your hands", say: ["Real fire, real stone, sixty-three floors up. Someone signed a form.", "Members have been known to burn losing tickets here. Quietly."] } },
-    { p: "velvetDrape", v: { w: 1.3, h: 3.6, c: 0x4a1030, tie: -1 }, at: [7.6, 3.1] }, { p: "velvetDrape", v: { w: 0.9, h: 3.6, c: 0x4a1030, tie: 1 }, at: [22.9, 3.1] },
+    { p: "velvetDrape", v: { w: 1.3, h: 6.2, c: 0x4a1030, tie: -1 }, at: [7.6, 3.1] }, { p: "velvetDrape", v: { w: 0.9, h: 6.2, c: 0x4a1030, tie: 1 }, at: [22.9, 3.1] },
     { p: "carvedBuddha", at: [15.5, 5.2], solid: [2.4, 1.6], use: { prompt: "Make a wish", say: ["The candle leans toward you, then thinks better of it.", "He has heard every bet in this building. He is still smiling.", "You ask for nothing. It feels expensive."] } },
     { p: "candelabrum", at: [13.4, 5.4], solid: [0.5, 0.5] }, { p: "candelabrum", at: [17.6, 5.4], solid: [0.5, 0.5] },
     ...[[9.4, 0xff8a3a], [11.8, 0xf25c8a], [19.2, 0xf25c8a], [21.6, 0xff8a3a]].map(([x, c]) => ({ p: "moorLantern", v: { c }, at: [x, 4.4], y: 2.7 })),

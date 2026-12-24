@@ -5,7 +5,7 @@
  * cut-outs from one sheet (scripts/capture-wave-guest.cjs), and spray is drawn on top.
  */
 import { TILE, waterTile } from "./water-tile.js";
-import { CAMERA, CHOP, DROPS, HOURS, MIST, breeze, clamp, project, shoreZ } from "./wave-motion.js";
+import { CAMERA, CHOP, DROPS, HOURS, MIST, SCRAP, bow, breeze, clamp, lipAt, project, shoreZ, tallness } from "./wave-motion.js";
 
 const { abs, cos, exp, hypot, max, min, round, sin, sqrt } = Math;
 const TAU = Math.PI * 2;
@@ -21,6 +21,7 @@ export const FRAMES = [
   ...turned(false, { reach: 0.6, tuck: 0.4 }, [-30]), ...turned(false, { tuck: 1 }, [-60, -90, -120, -150, -180, -210]), ...turned(false, { star: 1 }, [-240, -270, -300, -330]),
   { soaked: true, act: {} }, { soaked: true, act: { look: 1 } }, { soaked: true, act: { coil: 1 } }, { soaked: true, act: { cheer: 1 } }, { soaked: true, act: { wipe: 1 } }, { soaked: true, act: { flail: 1 } },
   ...turned(true, { flail: 0.6, reach: 1 }, [45, 90, 130, 165, 200, 250, 300, 335]),
+  ...[false, true].flatMap((soaked) => [{ soaked, act: { bask: 1 } }, ...[0, 0.25, 0.5, 0.75].map((stroke) => ({ soaked, act: { paddle: 1 }, stroke }))]),
   { float: { kind: "ring", c: 0x2fb6b4 } }, { float: { kind: "flamingo" } },
 ];
 /** Square cells on the sheet: pixels, how many in a row, and the metres each one takes in. */
@@ -29,6 +30,8 @@ export const SHEET = { cell: 216, across: 8, metres: 1.8 };
 const AFLOAT = 0.77;
 const TEAL = FRAMES.length - 2;
 const REST_WET = FRAMES.findIndex((frame) => frame.soaked);
+/** Dry and wet: lying back, then the four places of a paddle stroke. */
+const IDLE = [TEAL - 10, TEAL - 5];
 
 const near = (from, to, key, value) => {
   let best = from;
@@ -48,6 +51,9 @@ export function frameFor(guest) {
   if (gone.pitch && pitch < -15 && pitch > -345) return near(...TURNS, "pitch", pitch);
   if (gone.yaw && yaw > 22 && yaw < 338) return near(...YAWS, "yaw", yaw);
   const wet = guest.soaked;
+  if (act.paddle > 0.45) return IDLE[wet ? 1 : 0] + 1 + (Math.round((guest.idle.stroke / TAU) * 4) & 3);
+  if (act.bask > 0.5) return IDLE[wet ? 1 : 0];
+  if (abs(guest.gaze[0]) > 0.45) return wet ? REST_WET + 1 : 1;
   if (act.flail > 0.45) return wet ? REST_WET + 5 : 6;
   if (act.cheer > 0.4) return wet ? REST_WET + 3 : 5;
   if (act.wipe > 0.4) return wet ? REST_WET + 4 : 0;
@@ -57,6 +63,9 @@ export function frameFor(guest) {
   if (act.look > 0.45) return wet ? REST_WET + 1 : act.coil > 0.25 ? 2 : 1;
   return wet ? REST_WET : 0;
 }
+
+/** The sheet has her paddling with one hand and looking over one shoulder; the other side is the same thing the other way round. */
+export const mirrored = (guest) => (guest.act.paddle > 0.45 ? guest.idle.side < 0 : abs(guest.gaze[0]) > 0.45 && guest.gaze[0] > 0);
 
 /** What each hour's light does to a cut-out taken at noon. */
 const TINTS = ["#ffe2cc", "#ffffff", "#ffbfa4", "#a3a6d8"];
@@ -73,12 +82,13 @@ const sech2 = (q) => { const c = 2 / (exp(q) + exp(-q)); return c * c; };
 const CROWN = profile((q) => sech2(q > 0 ? q * 1.45 : q * 0.8));
 const PULL = profile((q) => exp(-((q - 2) * (q - 2)) * 1.1));
 const TAIL = profile((q) => (q < 0 ? sin(-q * 2.35) * exp(q * 0.42) * (1 - sech2(q * 0.8)) : 0));
+const LIP = profile(lipAt);
 const WIDE = 8;
 const COLS = 512;
 const across = (make) => Float32Array.from({ length: COLS }, (_, i) => make((i / COLS) * WIDE * 2 - WIDE));
 const SHORE = across(shoreZ);
-const BOW = [-1, 1].map((side) => across((x) => -0.022 * x * x + 0.16 * (1 - cos(x * 0.85)) * side - 0.05 * sin(x * 2.3) * sin(x * 0.7)));
-const TALL = [-1, 1].map((side) => across((x) => 1 - 0.15 * (1 - cos(x * 0.72 + 0.35 * side * abs(x) * 0.5)) - 0.05 * sin(x * 1.9) ** 2));
+const BOW = [-1, 1].map((side) => across((x) => bow(x, side)));
+const TALL = [-1, 1].map((side) => across((x) => tallness(x, side)));
 
 const rgb = (hex) => [(hex >> 16) & 255, (hex >> 8) & 255, hex & 255];
 const step01 = (a, b, v) => { const k = (v - a) / (b - a); return k <= 0 ? 0 : k >= 1 ? 1 : k * k * (3 - 2 * k); };
@@ -181,7 +191,7 @@ export function createFlatPool(host, { still, hour, tier: asked = null }) {
   dress(still, hour);
 
   // ─── The water ───
-  const EMPTY = { z: 0, height: 0, width: 1, lean: 0, white: 0, wash: 0, trough: 0, tail: 0, side: 1, passed: 0 };
+  const EMPTY = { z: 0, height: 0, width: 1, lean: 0, white: 0, wash: 0, trough: 0, tail: 0, lip: 0, fall: 0, side: 1, passed: 0 };
   const phases = new Float32Array(CHOP.length);
   function water(pool, marks) {
     const t = pool.chopTime;
@@ -216,7 +226,7 @@ export function createFlatPool(host, { still, hour, tier: asked = null }) {
         const edge = z - SHORE[col];
         if (edge <= 0) break;
         let up = lively * (s1[3] * wave(s1[0] * x + s1[1] * z - phases[0]) + s2[3] * wave(s2[0] * x + s2[1] * z - phases[1]) + s3[3] * wave(s3[0] * x + s3[1] * z - phases[2]) + s4[3] * wave(s4[0] * x + s4[1] * z - phases[3]) + s5[3] * wave(s5[0] * x + s5[1] * z - phases[4]));
-        let thrown = 0; let froth = 0; let wash = 0; let thick = 0; let crest = 0; let face = 0; let lump = 0;
+        let thrown = 0; let froth = 0; let wash = 0; let thick = 0; let crest = 0; let face = 0; let lump = 0; let hollow = 0; let tumble = z;
         if (busy) for (let k = 0; k < 2; k += 1) {
           const now = k ? b : a;
           if (now.height < 0.02) continue;
@@ -234,7 +244,17 @@ export function createFlatPool(host, { still, hour, tier: asked = null }) {
           thick = max(thick, big * (1 - step01(1, 1.9, q)) * step01(0.25, 0.9, q));
           if (now.white > 0.01 || now.wash > 0.01) {
             const run = step01(-1.4, 1.2, now.white * 3 - abs(x + now.side * 1.6) * 0.42);
-            const fall = 0.12 + now.white * run * (0.5 + 1.3 * step01(-0.3, 1.2, now.passed));
+            if (now.lip > 0.01 && q > 0) {
+              // The sheet flung over the face, its white edge and the dark behind it. It is already down where the guest is.
+              const over = step01(-1.4, 1.2, now.white * 3 + 0.8 - abs(x + now.side * 1.6) * 0.42) * (1 - step01(2.6, 1.9, g.z - now.z) * (1 - step01(0.7, 1.7, abs(x - g.x))));
+              const lip = now.lip * over * LIP[at];
+              thrown += lip; up += lip * (0.12 - 0.8 * now.fall);
+              const edgeOn = min(1, now.lip * 2.4) * over;
+              froth = max(froth, edgeOn * step01(0.16, 0.3, q) * (1 - step01(0.36, 0.52, q)));
+              hollow = max(hollow, edgeOn * step01(0.42, 0.62, q) * (1 - step01(0.8, 1.7, q)));
+            }
+            if (q > -1.6) tumble = q * now.width * (1 + 0.8 * now.height) - t * 0.8;
+            const fall = 0.12 + now.white * run * (0.5 + 0.3 * now.fall + 1.3 * step01(-0.3, 1.2, now.passed));
             const roll = now.white * run * step01(-1.1, -0.2, q) * (1 - step01(fall * 0.3, fall * 1.15, q)) * step01(0, 0.25, now.height);
             froth = max(froth, roll);
             if (q < 0) wash = max(wash, now.wash * run * exp(q * now.width * 0.24)); else wash = max(wash, now.white * run * (1 - step01(0.6, 1.9, q)) * 0.4);
@@ -247,7 +267,7 @@ export function createFlatPool(host, { still, hour, tier: asked = null }) {
           if (r > age * 1.35 + 0.9) continue;
           const front = r - age * 1.35; const band = front / (0.22 + age * 0.12);
           up += ring.power * 0.075 * exp(-age * 1.05 - band * band) * cos(front * 8);
-          if (ring.power > 0.1) wash = max(wash, min(1, ring.power * 1.5) * exp(-age * 1.1) * (1 - step01(0.3 + age * 0.5, 0.75 + age * 0.9, r)));
+          if (ring.power > 0.1) wash = max(wash, min(1, ring.power * 1.5) * exp(-age * 0.75) * (1 - step01(0.3 + age * 0.5, 0.75 + age * 0.9, r)));
         }
         up *= step01(0, 0.35, edge);
         const dy = up - ey; const dz = z + thrown - ez;
@@ -270,11 +290,12 @@ export function createFlatPool(host, { still, hour, tier: asked = null }) {
         let r = dr + (sr - dr) * depth; let gg = dg + (sg - dg) * depth; let bb = db + (sb - db) * depth;
         if (thick) { const k = thick * 0.6; r += (dr * 0.55 - r) * k; gg += (dg * 0.78 - gg) * k; bb += (db * 0.86 - bb) * k; }
         if (crest) { const k = crest * 0.8; r += (sr * 0.4 + nr * 0.6 - r) * k; gg += (sg * 0.4 + ng * 0.6 - gg) * k; bb += (sb * 0.4 + nb * 0.6 - bb) * k; }
+        if (hollow) { r *= 1 - 0.56 * hollow; gg *= 1 - 0.34 * hollow; bb *= 1 - 0.24 * hollow; }
         // The net of light on the floor: where the lines of two drifting nets cross.
         const qx = x + nx * 0.75; const qz = z + nz * 0.75;
         const n1 = lace(qx * 0.13 + 40 + 0.03 * wave(qz * 0.8 + t * 0.41), qz * 0.13 + 40 + t * 0.011);
         const n2 = lace(qx * 0.19 + 40.7 + t * 0.012, qz * 0.19 + 40.4 - t * 0.009);
-        const lit = (step01(196, 262, n1) * 0.42 + step01(200, 262, n2) * 0.18) * (1 - 0.7 * thick) * (1 - 0.5 * face);
+        const lit = (step01(196, 262, n1) * 0.42 + step01(200, 262, n2) * 0.18) * (1 - 0.7 * thick) * (1 - 0.85 * face);
         r += nr * lit; gg += ng * lit; bb += nb * lit;
         if (face > 0.02) {
           const d1 = tile[((((face * 0.22 + t * 0.05 + 4) * TILE) | 0) % TILE * TILE + (((x * 0.55 + 20) * TILE) | 0) % TILE) * 4 + 2];
@@ -304,12 +325,15 @@ export function createFlatPool(host, { still, hour, tier: asked = null }) {
           const cv = min(1, cover) * 0.86;
           let white = step01(1.02 - cv, 1.22 - cv, web + 0.12);
           let solid = 0;
-          if (froth > 0.001) { const rolls = (tile[((((z * 0.3 - t * 0.13 + 900) * TILE) | 0) % TILE * TILE + (((x * 0.21 + 20) * TILE) | 0) % TILE) * 4 + 3] * 0.6 + tile[o4 + 3] * 0.55) / 255; solid = step01(0.62 - froth * 0.62, 0.8 - froth * 0.5, rolls * step01(0, 0.3, froth)); white = max(white, solid); }
+          if (froth > 0.001) { const rolls = (tile[((((tumble * 0.3 + 900) * TILE) | 0) % TILE * TILE + (((x * 0.21 + 20) * TILE) | 0) % TILE) * 4 + 3] * 0.6 + tile[o4 + 3] * 0.55) / 255; solid = step01(0.62 - froth * 0.62, 0.8 - froth * 0.5, rolls * step01(0, 0.3, froth)); white = max(white, solid); }
           if (white > 0.01) {
-            const o5 = ((((z * 0.62 - t * 0.19 + 900) * TILE) | 0) % TILE * TILE + (((x * 0.45 + 20) * TILE) | 0) % TILE) * 4;
+            const roll = solid > 0.3 ? tumble : z - t * 0.3;
+            const o5 = ((((roll * 0.62 + 900) * TILE) | 0) % TILE * TILE + (((x * 0.45 + 20) * TILE) | 0) % TILE) * 4;
             const bx = nx + (tile[o5] / 255 - 0.5) * 3.4; const bz = nz + (tile[o5 + 1] / 255 - 0.5) * 3.4;
             const sun = max(0, (bx * lx + len * ly + bz * lz) / sqrt(bx * bx + len * len + bz * bz));
-            const k = min(1, max(0, 0.16 + 0.6 * sun + (tile[o5 + 3] / 255 - 0.45) * 0.9));
+            // Round heads of foam, dark where they meet.
+            const heads = solid > 0.02 ? tile[((((roll * 0.42 + 900 + tile[o5 + 1] * 0.0005) * TILE) | 0) % TILE * TILE + (((x * 0.36 + 20 + tile[o5] * 0.0005) * TILE) | 0) % TILE) * 4 + 2] / 255 : 0;
+            const k = min(1, max(0, 0.16 + 0.6 * sun + (tile[o5 + 3] / 255 - 0.45) * 0.9 + solid * (0.24 - heads * 0.5)));
             const m = white * (0.82 + 0.15 * solid);
             r += (hr + (fr - hr) * k - r) * m; gg += (hg + (fg - hg) * k - gg) * m; bb += (hb + (fb - hb) * k - bb) * m;
           }
@@ -342,7 +366,7 @@ export function createFlatPool(host, { still, hour, tier: asked = null }) {
 
   // ─── Everything else ───
   const scaleAt = (deep) => (zoom * canvas.height) / deep;
-  function cutout(index, x, y, z, { roll = 0, sx = 1, sy = 1, wade = false } = {}) {
+  function cutout(index, x, y, z, { roll = 0, sx = 1, sy = 1, wade = false, alpha = 1 } = {}) {
     if (!cutouts) return;
     const [u, v, deep] = project(x, y, z);
     const size = SHEET.metres * scaleAt(deep);
@@ -352,6 +376,7 @@ export function createFlatPool(host, { still, hour, tier: asked = null }) {
     ctx.translate(u * canvas.width, v * canvas.height);
     ctx.rotate(roll);
     ctx.scale(sx, sy);
+    ctx.globalAlpha = alpha;
     ctx.drawImage(cutouts, (index % SHEET.across) * SHEET.cell, Math.floor(index / SHEET.across) * SHEET.cell, SHEET.cell, SHEET.cell * shown, -size / 2, -size / 2, size, size * shown);
     ctx.restore();
   }
@@ -398,6 +423,7 @@ export function createFlatPool(host, { still, hour, tier: asked = null }) {
       const [u, v, deep] = project(drops[o], drops[o + 1], drops[o + 2]);
       if (deep < 0.6) continue;
       const px = u * canvas.width; const py = v * canvas.height; const r = drops[o + 6] * scaleAt(deep);
+      if (drops[o + 6] > SCRAP && drops[o + 6] < MIST) { ctx.globalAlpha = min(0.4, life * 1.6); ctx.lineWidth = r * 0.9; ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(px + drops[o + 3] * r * 0.5 + 0.1, py - drops[o + 4] * r * 0.5); ctx.stroke(); continue; }
       if (drops[o + 6] > MIST) { const size = r * (1.9 - min(1, life * 4)) * 2.2; ctx.globalAlpha = min(1, life * 2); ctx.drawImage(puff, px - size / 2, py - size / 2, size, size); continue; }
       ctx.globalAlpha = min(0.92, life * 4);
       ctx.lineWidth = max(0.8, r * 1.35);
@@ -417,6 +443,8 @@ export function createFlatPool(host, { still, hour, tier: asked = null }) {
   resize();
 
   let slow = 0;
+  /** The cut-out of her that is up, the one before it and how long ago they changed. */
+  const pose = { index: 0, flip: 1, was: 0, turned: 1, since: 9 };
   /** Where each float meets the water in front of it: middle and radius, nearest first. */
   const marks = [0.7, 0.53, 0.53].map((r) => ({ x: 0, z: 0, r, at: 0 }));
   return {
@@ -424,7 +452,7 @@ export function createFlatPool(host, { still, hour, tier: asked = null }) {
     get ready() { return ready; },
     dress,
     /** @param {import("./wave-motion.js").WavePool} pool */
-    draw(pool) {
+    draw(pool, dt = 0) {
       const began = performance.now();
       const { guest: g, floats: [teal, bird] } = pool;
       [g, bird, teal].forEach((at, i) => { marks[i].x = at.x; marks[i].z = at.z; });
@@ -440,7 +468,15 @@ export function createFlatPool(host, { still, hour, tier: asked = null }) {
       }
       const s = g.squash[0];
       const turn = g.mode === "under" || abs(g.turned.pitch) > 0.3 ? 0 : g.pitch[0];
-      cutout(frameFor(g), g.x, g.y + 0.14, g.z, { roll: -(g.roll[0] + g.turned.roll), sx: 1 - s * 0.45, sy: (1 + s) * (1 - clamp(turn, -0.4, 0.4) * 0.28), wade: g.mode === "float" || g.mode === "press" });
+      const afloat = g.mode === "float" || g.mode === "press";
+      const index = frameFor(g); const flip = afloat && mirrored(g) ? -1 : 1;
+      pose.since += dt;
+      if (index !== pose.index || flip !== pose.flip) { Object.assign(pose, { was: pose.index, turned: pose.flip, index, flip, since: 0 }); }
+      const how = { roll: -(g.roll[0] + g.turned.roll), sx: 1 - s * 0.45, sy: (1 + s) * (1 - clamp(turn, -0.4, 0.4) * 0.28), wade: afloat };
+      // Afloat she melts from one pose into the next; in the air it goes too fast to need it.
+      const k = afloat ? min(1, pose.since / 0.14) : 1;
+      if (k < 1) cutout(pose.was, g.x, g.y + 0.11, g.z, { ...how, sx: how.sx * pose.turned });
+      cutout(index, g.x, g.y + 0.11, g.z, { ...how, sx: how.sx * flip, alpha: k });
       cover(horizon[0], g.x, g.y, g.z);
       spray(pool);
       // Fewer columns before fewer frames.

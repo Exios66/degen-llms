@@ -2,7 +2,7 @@
 import { fmtChips } from "../../../js/core.js";
 import { iconSvg } from "../../../js/ui/icons.js";
 import { el } from "../../../js/ui/shell.js";
-import { getWorldCycleState } from "../../../js/world-cycle.js";
+import { getWorldCycleState, timeText } from "../../../js/world-cycle.js";
 import { roomName, routeBetween } from "./RoomGraph.js";
 
 const huds = new WeakMap();
@@ -54,14 +54,14 @@ export function renderHud(root, saveAdapter, questManager = null, actions = null
   };
   const { name, chips } = saveAdapter.hudLines();
   const { rpg, session } = saveAdapter;
-  const minutes = rpg.worldTime ?? 720;
   const cycle = getWorldCycleState(session);
   set("name", name);
   set("chips", chips);
   if (session.wallet.balance >= 1e6) parts.chips.dataset.short = shortChips(session.wallet.balance);
   else delete parts.chips.dataset.short;
+  // Day, time and part of the day from one reading of the clock, so that they turn together.
   set("day", `Day ${cycle.displayDay} · `);
-  set("time", `${Math.floor(minutes / 60)}:${String(minutes % 60).padStart(2, "0")}`);
+  set("time", timeText(cycle.dayProgress));
   set("phase", ` · ${cycle.phase.label}`);
   set("alert", cycle.roomEvicted ? `Your room is locked. ${fmtChips(cycle.overdueBalance)} is owed at the front desk.` : "");
 

@@ -420,6 +420,9 @@ export const SETS = {
   "club-ledger": { floor: INDOOR_FLOOR, theme: { base: "wood", wallHeight: 3.6, cove: 0xffa050, sconce: 0xffc27a }, camera: { eye: [15, 1.75, 9.6], at: [15, 0.95, 7.6], fov: 40 }, props: [{ p: "ledgerDesk", at: [15, 7.8] }, { p: "nicheBackbar", v: { c: 0x2a120c, glow: 0xb06a2a, glow2: 0x3a140c, neon: 0xc07a2a, neon2: 0x8a4a1a, light: 2 }, at: [15, 4.02] }], people: [] },
 };
 
+// The same places with nobody in them: living-still.js shows this ground where a guest has just moved away.
+for (const id of ["pool-beach_rave", "pool-cabanas"]) SETS[`${id}-bare`] = { ...SETS[id], size: [1200, 800], crowd: false, people: [] };
+
 /**
  * Cut-outs that move in front of the stills. Each is lit alone on a clear ground.
  * `fade` softens the lower edge, as a share of the height, where it sits in water.

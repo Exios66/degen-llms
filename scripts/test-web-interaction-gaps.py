@@ -516,10 +516,22 @@ def main() -> int:
              f"title={page.title()!r}", errors)
         page.goto(f"{base}/index.html?guest=1&view=pool-wave", wait_until="load")
         page.wait_for_function("document.getElementById('pool-overlay').getAttribute('aria-hidden') === 'false'")
-        below = page.title()
+        # Back goes the way Esc does: from the water to the deck, from the deck to the hotel, and never off the site.
+        page.go_back()
+        page.locator(".venue h1", has_text="Mandalay Beach").wait_for(timeout=5000)
         page.go_back()
         page.wait_for_function("document.getElementById('pool-overlay').getAttribute('aria-hidden') === 'true'", timeout=5000)
-        step("back-closes-the-overlay-first", page.title() == below, f"page under it moved from {below!r} to {page.title()!r}", errors)
+        step("back-closes-the-overlay-first", page.title().startswith("The Hotel"), f"Back out of the pool led to {page.title()!r}", errors)
+        # The phone and a dialog over the lobby are steps in as well: Back closes them and keeps the visit.
+        for key, shown in (("p", ".rewards-phone-root.is-open"), ("o", "dialog.modal[open]")):
+            page.goto(f"{base}/index.html?guest=1", wait_until="load")
+            page.wait_for_function("window.__casinoReady === true")
+            page.keyboard.press(key)
+            page.locator(shown).wait_for(timeout=5000)
+            page.go_back()
+            page.wait_for_timeout(300)
+            step(f"back-closes-what-{key}-opened", page.locator(".hub").count() == 1 and page.locator(shown).count() == 0,
+                 f"Back led to {page.url} {page.title()!r}", errors)
         context.close()
 
         # ── Web casino: guide, credits, title ─────────────────────────────────

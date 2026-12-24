@@ -157,9 +157,9 @@ export class Toss {
     const hit = clamp(-hoop.vy / 5, 0.4, 1.1);
     Object.assign(hoop, { mode: "sinking", since: 0, y: WATER, spinning: hoop.spinning * 0.2, lean: Math.abs(((hoop.lean + Math.PI / 2) % Math.PI) - Math.PI / 2) });
     this.ripple(hoop.x, hoop.z, hit);
-    for (let i = 0; i < 52 * hit; i += 1) {
+    for (let i = 0; i < 80 * hit; i += 1) {
       const a = this.chance() * TAU; const out = (0.3 + this.chance() * 0.9) * hit; const r = HOOP.r * (0.8 + this.chance() * 0.3);
-      this.drops.set([hoop.x + cos(a) * r, WATER + 0.02, hoop.z + sin(a) * r, cos(a) * out, (1.1 + this.chance() * 2.3) * hit * (0.6 + 0.4 * sin(a * 5) ** 2), sin(a) * out, 0.007 + this.chance() ** 3 * 0.026, 1.2], this._drop * 8);
+      this.drops.set([hoop.x + cos(a) * r, WATER + 0.02, hoop.z + sin(a) * r, cos(a) * out, (1.3 + this.chance() * 3) * hit * (0.6 + 0.4 * sin(a * 5) ** 2), sin(a) * out, 0.007 + this.chance() ** 3 * 0.026, 1.2], this._drop * 8);
       this._drop = (this._drop + 1) % DROPS;
     }
   }

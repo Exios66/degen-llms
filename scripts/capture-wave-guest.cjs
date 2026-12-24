@@ -49,6 +49,7 @@ const OUT = path.join(__dirname, "..", "docs", "assets", "venues", "sets", "wave
       if (frame.float) { shown = floatRing(frame.float, 1); shown.rotation.y = frame.float.kind === "ring" ? 0.3 : -0.12; shown.position.y = -0.15; } else {
         const { guest } = new WavePool();
         Object.assign(guest.act, frame.act);
+        guest.idle.stroke = (frame.stroke ?? 0) * Math.PI * 2;
         guest.soaked = Boolean(frame.soaked);
         guest.pitch[0] = ((frame.pitch ?? 0) * Math.PI) / 180;
         guest.yaw[0] = ((frame.yaw ?? 0) * Math.PI) / 180;

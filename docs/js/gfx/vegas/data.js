@@ -497,6 +497,7 @@ export function ridgesFor({ y }) {
 export const PLACES = {
   // Mandalay Bay, outdoors
   mandalay_beach: { x: -145, y: -222, ground: 3, eye: 2, bearing: 15 }, // The deck between the wave wall and the stage: water ahead, the sand on its far side, gold tower ahead and to the right, W on the left. Allegiant Stadium is at 281 degrees, level with the roof of the wing beside the pools
+  mandalay_place: { x: -95, y: 262, ground: 0, eye: 9, bearing: 0 }, // The shops on their bridge over Mandalay Bay Road, halfway to Luxor: the pyramid fills the north
   beach_club: { x: -84, y: -186, ground: 2, eye: 2, bearing: 350 }, // Moorea, the beach club between the wave pool and its bungalows. Tower ahead to the right, W to the left, as the room has them
   cabana_row: { x: -20, y: -240, ground: 2, eye: 2, bearing: 10 }, // The cabanas and villas in the south-east corner of the gardens. Tower ahead to the left, the Tropicana corner beyond its east wing
   lazy_river: { x: -190, y: -205, ground: 4, eye: 2, bearing: 30 }, // Inside the lazy river's loop, west of the wave pool. Tower ahead
@@ -515,7 +516,7 @@ export const PLACES = {
   skyfall_lounge: { x: -287, y: 219, ground: 3, eye: 143, bearing: 12 }, // Top of the W, the end of its north wing: Strip ahead, valley and mountains to the left
   delano_wing: { x: -245, y: 158, ground: 3, eye: 60, bearing: 10 }, // The W's east wing, half way up, north side. Mandalay Bay is to the right, as in the walk
   // Next door
-  strip_luxor: { x: 172, y: 650, ground: -1, eye: 2, bearing: 215 }, // The corner of Reno Avenue and the Boulevard, looking back south-west: pyramid and sphinx, and Mandalay Bay ahead, where the walk's door leads. In truth the pyramid is right of the gold tower
+  strip_luxor: { x: 168, y: 545, ground: -1, eye: 2, bearing: 225 }, // Before the Luxor's east tower, looking back south-west: Mandalay Bay left of the middle, where the walk's door leads, then the W, the pyramid and the tower at the right
   luxor_atrium: { x: 66, y: 441, ground: -1, eye: 2, bearing: 90 }, // Out of Luxor's doors between the sphinx's paws: obelisk, Boulevard, airport, Frenchman Mountain
   strip_excalibur: { x: 178, y: 1020, ground: 0, eye: 2, bearing: 222 }, // The MGM Grand corner, across the Boulevard. Castle ahead, the pyramid's point and the gold tower to the left, where the walk's door to Luxor leads; from any nearer corner the castle hides the pyramid
   excalibur_courtyard: { x: -140, y: 688, ground: 2, eye: 2, bearing: 10 }, // The south entrance court on the Reno Avenue side. Turrets ahead, the white hotel towers either side, the Boulevard to the right as in the walk

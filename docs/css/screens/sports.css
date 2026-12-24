@@ -395,6 +395,10 @@
   .tape__corner > strong { font-size: 1.2rem; }
   .fight-prices { grid-template-columns: minmax(0, 1fr); }
 }
+/* The narrowest phones, or Larger text: the long name keeps clear of the odds. */
+@container book (max-width: 21.5rem) {
+  .book .game__top .odds-note { grid-area: 2 / 1 / auto / -1; justify-self: start; }
+}
 
 /* A phone on its side: the score and the controls share one line above the picture. */
 @media (max-height: 500px) {

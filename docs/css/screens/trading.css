@@ -163,6 +163,11 @@
   .blotter__row { grid-template-columns: minmax(0, 1fr) auto; }
   .blotter__row > .dim { grid-column: 1 / -1; }
 }
+/* The narrowest phones, or Larger text: the price goes under the name, and every kind of trade stays in sight. */
+@container (max-width: 21.5rem) {
+  .trading__quote { flex-wrap: wrap; }
+  .trading__ticket .tabs > button { padding-inline: 0.4rem; }
+}
 @container (min-width: 640px) {
   .trading__floor { grid-template: "tape tape" "stage stage" "ticket book" auto "ticket means" 1fr / minmax(0, 1fr) minmax(0, 1fr); }
   .trading-chart__canvas { height: clamp(180px, 100dvh - 560px - var(--hud-h), 340px); }

@@ -6,7 +6,8 @@ import { ensureHotel, getRoomType } from "./hotel.js";
 import { makeRoomDecision } from "./room-amenities.js";
 import { reducedMotion } from "./settings.js";
 import { sfx } from "./sound.js";
-import { balconyRail, stripView } from "./ui/balcony-art.js";
+import { balconyRail, flight } from "./ui/balcony-art.js";
+import { cityStill, liveCity } from "./ui/city-scene.js";
 import { toast } from "./ui/dialogs.js";
 import { fadeTo, followHour } from "./ui/resort-hour.js";
 import { choices } from "./ui/resort-kit.js";
@@ -22,7 +23,7 @@ const FINDS = {
 
 /** What is out there at each of the resort's hours, in the order of WORLD_PHASES. */
 const HOUR_LINES = ["The Strip at dawn", "The Strip at midday", "The Strip at neon dusk", "The Strip at night"];
-const stripNow = (hour) => el("div", { className: "balcony-scene__view", "aria-hidden": "true", innerHTML: stripView(hour) });
+const stripNow = (hour, sight) => el("div", { className: `balcony-scene__view balcony-view balcony-view--${hour}`, "aria-hidden": "true" }, [cityStill(sight, hour)]);
 
 export class BalconySmokeOverlay extends VenueOverlay {
   constructor(root, hooks = {}) {
@@ -41,9 +42,15 @@ export class BalconySmokeOverlay extends VenueOverlay {
     this.sitting = createBalconySitting(this.session);
     this.sight = null;
     this.words = "The door slides open and the whole Strip is there.";
+    // The penthouse stands twenty floors above the others and sees over the pyramid.
+    this._top = this.sitting.roomType === "penthouse";
+    this._sight = this._top ? "balcony-top" : "balcony";
     this._view = this._drawView();
+    this._plane = el("div", { className: "balcony-plane", "aria-hidden": "true", innerHTML: flight() });
+    this._air = el("div", { className: "balcony-scene__live", "aria-hidden": "true" });
     this._enter();
     this.render();
+    this._live = liveCity(this._air, this._sight);
     this.hooks.onPersist?.();
   }
 
@@ -57,6 +64,8 @@ export class BalconySmokeOverlay extends VenueOverlay {
     if (!this.active) return;
     this.sitting = null;
     this._view = null;
+    this._live?.dispose();
+    this._live = null;
     this._leave();
     this.hooks.onPersist?.();
   }
@@ -87,13 +96,16 @@ export class BalconySmokeOverlay extends VenueOverlay {
 
   /** The city at this hour. When the hour turns it turns too, and the line over it with it. */
   _drawView() {
-    const watch = (view) => followHour(view, this.session, (hour) => {
+    const watch = (view) => followHour(view, this.session, async (hour) => {
+      const next = stripNow(hour, this._sight);
+      await next.firstChild.decode?.().catch(() => {});
       if (!this.active || this._view !== view) return;
       // Drawn again first, for the words that go with the hour, then the new city fades in over the old one.
+      if (this.sight) this.words = sightNow(this.session, this.sight).text;
       this.render();
-      this._view = watch(fadeTo(view, stripNow(hour)));
+      this._view = watch(fadeTo(view, next));
     });
-    return watch(stripNow(getWorldPhase(this.session).id));
+    return watch(stripNow(getWorldPhase(this.session).id, this._sight));
   }
 
   _hourLine() {
@@ -114,14 +126,18 @@ export class BalconySmokeOverlay extends VenueOverlay {
     const { sights } = ensureBalconySmoke(this.session);
     const next = BALCONY_SIGHTS.find((sight) => !sights.includes(sight.id))
       ?? BALCONY_SIGHTS[(BALCONY_SIGHTS.indexOf(this.sight) + 1) % BALCONY_SIGHTS.length];
-    this._hourLine().textContent = HOUR_LINES[getWorldPhase(this.session).id];
+    const hour = getWorldPhase(this.session).id;
+    this._hourLine().textContent = HOUR_LINES[hour];
+    this._plane.className = `balcony-plane balcony-plane--${hour}`;
+    // Drawn again while the hour is still fading in: the old city is gone from under it, so the new one is simply there.
+    this._view.classList.remove("is-turning");
     const named = (sight) => sightNow(this.session, sight).name;
     this._stage = el("div", { className: "balcony-scene" }, [
       el("div", { className: "balcony-scene__far" }, [
-        this._view,
-        ...BALCONY_SIGHTS.map((sight) => el("button", {
-          type: "button", className: `balcony-sight${sights.includes(sight.id) ? " is-seen" : ""}${this.sight === sight ? " is-here" : ""}`,
-          style: `left:${sight.at[0] * 100}%;top:${sight.at[1] * 100}%`, "aria-label": `Look at ${named(sight).toLowerCase()}`, onclick: () => this._look(sight.id),
+        this._view, this._air, this._plane,
+        ...BALCONY_SIGHTS.map((sight) => [sight, this._top ? sight.top : sight.at]).map(([sight, [x, y]]) => el("button", {
+          type: "button", className: `balcony-sight${sights.includes(sight.id) ? " is-seen" : ""}${this.sight === sight ? " is-here" : ""}${x > 0.8 ? " is-right" : ""}`,
+          style: `left:${x * 100}%;top:${y * 100}%`, "aria-label": `Look at ${named(sight).toLowerCase()}`, onclick: () => this._look(sight.id),
         }, [el("i"), this.sight === sight ? el("span", { textContent: named(sight) }) : null])),
       ]),
       el("div", { className: "balcony-scene__rail", "aria-hidden": "true", innerHTML: balconyRail(1 - hits / BALCONY_HIT_MAX) }),

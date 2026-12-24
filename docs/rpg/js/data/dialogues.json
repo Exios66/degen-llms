@@ -597,7 +597,7 @@
   },
   "clerk_carmen_room": {
     "speaker": "Clerk Carmen",
-    "text": "Up the elevators, floor twenty-four, room 118. Your key wakes up as soon as we've found your booking.",
+    "text": "Up the elevators, floor twenty-four, room 24-118. Your key wakes up as soon as we've found your booking.",
     "setFlag": "hotel_tower_visit",
     "choices": [
       {

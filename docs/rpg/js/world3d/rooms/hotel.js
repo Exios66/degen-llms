@@ -149,7 +149,7 @@ const beast = (x, z, kind, r) => prop("hotelTowelBeast", [x, z], { v: { kind }, 
 
 const guest_corridor = {
   theme: {
-    base: "hotel", view: 0.35, wall: "hotelVelvet", upper: "wood", floors: { PATH: "hotelHush", LOBBY: "hotelHush", CARPET: "hotelHush" }, doorFrames: false, cove: 0xffa860, wash: 0.2, rim: 0xffb070,
+    base: "hotel", view: 0.35, glass: { place: "guest_corridor", range: [-1.2, 1.2, -0.5, 0.3], nearest: 7, lens: 1.2 }, wall: "hotelVelvet", upper: "wood", floors: { PATH: "hotelHush", LOBBY: "hotelHush", CARPET: "hotelHush" }, doorFrames: false, cove: 0xffa860, wash: 0.2, rim: 0xffb070,
     key: { color: 0xc8b8ff, intensity: 0.7, dir: [-0.5, 1, 0.45], shadow: 0.8 }, ambient: { sky: 0x9a94d8, ground: 0x3a2034, intensity: 0.62 },
     pools: { strength: 0.7, every: 4 }, grade: { sat: 1.12, contrast: 1.1, shadow: 0x0a0418, bloom: 0.5 }, haze: { amount: 0.2, near: 15, far: 32, color: 0x1a0e26 },
   },
@@ -199,7 +199,7 @@ const guest_corridor = {
 
 const guest_room = {
   theme: {
-    base: "hotel", view: 0.75, floors: { PATH: "hotelWalnut", CARPET: "hotelWalnut", LOBBY: "hotelWalnut", VIP: "blackMarble" }, patches: [{ floor: "blackMarble", x: 16, y: 18, w: 7, h: 9 }], cove: 0xb08aff, wash: 0.22, rim: 0xff9ad0,
+    base: "hotel", view: 0.75, glass: { place: "guest_room", range: [-1.3, 1.3, -0.5, 0.36], nearest: 9, lens: 0.75 }, cam: { pitch: 45, dist: 16, fov: 36, look: 1.3 }, floors: { PATH: "hotelWalnut", CARPET: "hotelWalnut", LOBBY: "hotelWalnut", VIP: "blackMarble" }, patches: [{ floor: "blackMarble", x: 16, y: 18, w: 7, h: 9 }], cove: 0xb08aff, wash: 0.22, rim: 0xff9ad0,
     key: { color: 0xb8a8ff, intensity: 1.15, dir: [0.35, 1, -0.75], shadow: 0.85 }, ambient: { sky: 0x8a86d0, ground: 0x4a2c38, intensity: 0.55 },
     pools: { strength: 0.5, every: 6 }, grade: { sat: 1.16, contrast: 1.12, shadow: 0x0a0620, bloom: 0.55 }, haze: { amount: 0.12, near: 18, far: 34, color: 0x2a1648 },
   },
@@ -245,7 +245,7 @@ const BARMAN = { outfit: "tux", color: 0x3a4058 };
 
 const delano_wing = {
   theme: {
-    base: "marble", view: 0.9, wall: "hotelWhite", upper: "stucco", floors: { PATH: "hotelMilk", TRIM: "hotelMilk", VIP: "hotelMilk", CARPET: "hotelMilk", LOBBY: "hotelMilk" }, cove: 0xc8d0ff, wash: 0.16, sconce: null, door: 0xe8ecff, trim: 0xb0b4c4, rim: 0xe0e6ff,
+    base: "marble", view: 0.9, glass: { place: "delano_wing", range: [-1.2, 1.2, -0.45, 0.3], nearest: 8 }, wall: "hotelWhite", upper: "stucco", floors: { PATH: "hotelMilk", TRIM: "hotelMilk", VIP: "hotelMilk", CARPET: "hotelMilk", LOBBY: "hotelMilk" }, cove: 0xc8d0ff, wash: 0.16, sconce: null, door: 0xe8ecff, trim: 0xb0b4c4, rim: 0xe0e6ff,
     key: { color: 0xe2e8ff, intensity: 1.9, dir: [-0.95, 0.85, 0.25], shadow: 0.95 }, ambient: { sky: 0xb4c0f0, ground: 0x6a76a4, intensity: 0.76 },
     pools: { strength: 0 }, air: [{ kind: "petals", n: 34, color: 0xf0f2ff }], grade: { sat: 1.05, contrast: 1.12, shadow: 0x0a0e24, light: 0xeaf0ff, bloom: 0.42 }, haze: { amount: 0.18, near: 17, far: 34, color: 0xaab0d0 },
   },
@@ -253,7 +253,7 @@ const delano_wing = {
   props: [
     // Light through arches you cannot see, lying across the floor from the west.
     ...[7, 14.5, 22].map((z) => prop("hotelFloorLight", [6.4, z], { r: 90, v: { w: 5.4, d: 8.6, n: 2, a: 0.5, skew: 0.12, arch: true, bars: 2 } })), prop("hotelFloorLight", [22, 18.6], { r: 90, v: { w: 5, d: 7, n: 2, a: 0.3, skew: 0.12, arch: true, bars: 2 } }),
-    ...[5.1, 24.6].map((x) => prop("hotelArcade", [x + 0.2, 2], { y: 3.55, v: { w: 6.4, bay: 2.13 } })), prop("hotelArcade", [15, 2], { y: 3.55, v: { w: 12, bay: 2 } }),
+    ...[5.1, 24.6].map((x) => prop("hotelArcade", [x + 0.2, 2], { y: 0.1, v: { w: 6.4, bay: 2.13 } })), prop("hotelArcade", [15, 2], { y: 0.1, v: { w: 12, bay: 2 } }),
     // Curtains hung in the middle of the room, because walls felt obvious.
     ...[11.9, 18.4].flatMap((z) => [sheer(9.7, z, 90, 2.9), sheer(20.4, z, 90, 2.9)]), ...[3.2, 10.6, 12.9, 18.1, 20.4, 27].map((x) => sheer(x, 2.3, 0, 2.2)), ...[4.6, 9.4, 21.6, 26.2].map((z) => sheer(2.3, z, 90, 2.4)), ...[9.2, 12, 18.6, 24.4].map((z) => sheer(27.7, z, 90, 2.2)),
     // The bar.

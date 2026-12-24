@@ -198,6 +198,11 @@ def main():
             assert page.evaluate("document.activeElement.classList.contains('wd-go')"), view
             press('Space')
             assert f'view-{view}' in shown(), (view, shown())
+        go('hub')
+        press('1', '2', '1')
+        assert 'view-holdem-menu' in shown() and page.evaluate("document.activeElement.textContent") == 'Sit down', shown()
+        press('Space')
+        assert 'view-holdem-play' in shown(), shown()
         print('PASS the space bar on arrival never leaves the table')
 
         # After a click on a tool the space bar means the main button again; after Tab, the button in focus.
@@ -218,9 +223,10 @@ def main():
         page.locator('.slot-machine-card').first.click()
         page.locator('.betstep button').last.click()
         bet = page.locator('.slot-spin-btn').inner_text()
-        before = chips()
         press('Space')
-        assert chips() < before and page.locator('.slot-spin-btn').inner_text() == bet, (before, chips(), bet)
+        # One spin is in the book, whatever it paid, and the bet is as it was.
+        page.locator('.slotlast li').first.wait_for(timeout=10000)
+        assert page.locator('.slot-spin-btn').inner_text() == bet, (bet, page.locator('.slot-spin-btn').inner_text())
         print('PASS the space bar plays after a mouse click and presses the focused button after Tab')
 
         # Options take hold on the table in play.
@@ -256,6 +262,22 @@ def main():
             page.locator('.modal__body').evaluate('(body, down) => { body.scrollTop = down; }', down)
             assert page.screenshot(clip=edge) == clean, f'content shows above the tabs, scrolled by {down}'
         print('PASS nothing shows above the tabs of a scrolled dialog')
+        page.keyboard.press('Escape')
+
+        # The narrowest phones, with either text size: the way out and the main button stay on the screen.
+        page.set_viewport_size({'width': 360, 'height': 780})
+        for size in ('normal', 'large'):
+            option('text', size)
+            for view in ('horse-racing', 'jumper', 'roulette', 'craps', 'sportsbook', 'trading-desk'):
+                go(view)
+                wide, apart = page.evaluate("""() => {
+                  const box = (node) => { const r = document.createRange(); r.selectNodeContents(node); return r.getBoundingClientRect(); };
+                  const name = box(document.querySelector('.game__top h1')), odds = document.querySelector('.odds-note--card').getBoundingClientRect();
+                  return [document.documentElement.scrollWidth, name.right <= odds.left || name.bottom <= odds.top];
+                }""")
+                assert wide == 360 and apart, (view, size, wide, apart)
+        option('text', 'normal')
+        print('PASS table screens fit a 360 pixel phone')
         assert not errors, errors
         browser.close()
     server.shutdown()

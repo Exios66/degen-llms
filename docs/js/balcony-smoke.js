@@ -30,16 +30,17 @@ export const BALCONY_DAY_LINES = [
 export const isDaytime = (session) => getWorldPhase(session).id < 2;
 
 /**
- * What there is to pick out from the rail. `at` is where it stands in the picture, as shares of its size;
+ * What there is to pick out from the rail. `at` is where it stands in the picture, as shares of its size, and `top` the same from the penthouse
+ * twenty floors higher up: true bearings and heights, checked against gfx/vegas/data.js by smoke-test-balcony-smoke.mjs.
  * `day` is what is different about it by day.
  */
 export const BALCONY_SIGHTS = [
-  { id: "pyramid", name: "The pyramid", at: [0.2, 0.6], text: "Forty thousand moths live in that beam, and every one of them thinks it is the headliner.", day: { text: "The beam is off by day. Forty thousand moths are asleep in there, and every one of them thinks it was the headliner." } },
-  { id: "wheel", name: "The big wheel", at: [0.79, 0.52], text: "One turn takes half an hour. Somebody up there is being proposed to. Somebody always is." },
-  { id: "tower", name: "The little Paris", at: [0.443, 0.5], text: "Half the size of the real one, and twice as many places to buy a hot dog." },
-  { id: "fountains", name: "The fountains", at: [0.52, 0.73], text: "A thousand jets, all in time. The hotel next door has a hose, and tries." },
-  { id: "sphere", name: "The great round thing", at: [0.65, 0.56], text: "Tonight it is an enormous eye. It blinks. You wave, to be polite.", day: { text: "It is an enormous eye, even by day. It blinks. You wave, to be polite." } },
-  { id: "plane", name: "The last flight out", at: [0.3, 0.19], text: "Two hundred people going home with a story, and one of them with a stuffed shark.", day: { name: "A flight home" } },
+  { id: "pyramid", key: "luxor_pyramid", name: "The pyramid", at: [0.14, 0.4], top: [0.143, 0.665], text: "Forty thousand moths live in that beam, and every one of them thinks it is the headliner.", day: { text: "The beam is off by day. Forty thousand moths are asleep in there, and every one of them thinks it was the headliner." } },
+  { id: "wheel", key: "high_roller", name: "The big wheel", at: [0.731, 0.425], top: [0.731, 0.415], text: "One turn takes half an hour. Somebody up there is being proposed to. Somebody always is." },
+  { id: "tower", key: "eiffel", name: "The little Paris", at: [0.601, 0.425], top: [0.601, 0.42], text: "Half the size of the real one, and twice as many places to buy a hot dog." },
+  { id: "green", key: "mgm_grand_west", name: "The big green hotel", at: [0.805, 0.53], top: [0.805, 0.57], text: "Five thousand rooms. Somebody in one of them is leaning on a rail and looking back at you." },
+  { id: "sphere", key: "sphere", name: "The great round thing", at: [0.893, 0.45], top: [0.893, 0.437], text: "An eye, then the moon, then a smiling face the size of a hotel. You wave, to be polite." },
+  { id: "plane", name: "The last flight out", at: [0.3, 0.19], top: [0.3, 0.19], text: "Two hundred people going home with a story, and one of them with a stuffed shark.", day: { name: "A flight home" } },
 ];
 
 export function defaultBalconySmokeState(overrides = {}) {
@@ -68,6 +69,8 @@ export function ensureBalconySmoke(session) {
 export function attachBalconySmokeToSession(session, data) {
   if (data?.balconySmoke) {
     session.balconySmoke = defaultBalconySmokeState(data.balconySmoke);
+    // The fountains are behind other hotels from up here. Guests who had picked them out keep their count.
+    session.balconySmoke.sights = session.balconySmoke.sights.map((id) => (id === "fountains" ? "green" : id));
   }
 }
 

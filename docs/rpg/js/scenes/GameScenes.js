@@ -15,7 +15,7 @@ import { track } from "../../../js/achievements.js";
 import { crowdActors, walkCrowd } from "../world3d/crowd.js";
 import { audioManager } from "../systems/AudioManager.js";
 import {
-  canAccessHotelRoom, getWorldCycleState, reservationStatusMessage, syncWorldCycle,
+  canAccessHotelRoom, dayClock, getWorldCycleState, reservationStatusMessage, syncWorldCycle,
 } from "../../../js/world-cycle.js";
 import { useRoomKeyToDoor } from "../../../js/hotel.js";
 import { tierForWagered } from "../../../js/rewards.js";
@@ -184,7 +184,7 @@ export class OverworldScene {
     this._refreshNpcGrid();
 
     this.view.load({
-      mapId, layers, def, dressing, doors: doorsForMap(mapId), phase: cycle.phase.id,
+      mapId, layers, def, dressing, doors: doorsForMap(mapId), phase: cycle.phase.id, clock: cycle.dayProgress,
       doorLabel: (id) => getMapDefinition(id).label,
     });
 
@@ -742,6 +742,7 @@ export class OverworldScene {
       pose: photo.playerPose, visible: !photo.playerHidden,
     });
     this._faceNearby();
+    this.view.setClock?.(dayClock(this.session));
     this.view.sync(this.actors.values(), dt, t);
     this.view.frame({ x, z }, dt, t);
     if (photo.active) return;

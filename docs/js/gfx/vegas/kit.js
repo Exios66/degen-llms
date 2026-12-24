@@ -5,10 +5,11 @@
  * -Z is north, so an outline pair [x, y] of data.js stands at (x, height, -y). The caller scales and places:
  *
  *   const p = new CityBuilder("view");
- *   p.place({ at, scale, haze, seed }, () => LANDMARKS_SOUTH[b.key](p, b, detail));   // for each building
+ *   p.place({ at, scale, haze, seed }, () => drawBuilding(p, b, detail));   // for each building
  *   scene.add(p.group3D());   // or hand p.finish() to instanceProp like any other prop
  *
  * To turn the map into a room whose -Z axis looks along the compass bearing B, turn the group by +B about Y.
+ * A whole view of the town, ready for a room, comes from cityView in ./view.js.
  * The whole city is two draw calls: walls (one lit, never fogged material) and lights (one additive material).
  * All that moves or switches does so in the shaders, on SHARED.uTime (held by uCalm) and SHARED.uWindows, the
  * share of the evening's lights that are on (0 at noon, 1 at night). Every room, sign and lamp has its own
@@ -33,9 +34,26 @@ export const CITY = {
   /** Direction to the sun (or the moon) in the room's axes, and the light that comes from it, the sky and the ground. */
   uSunAt: { value: new Vector3(-0.5, 0.7, 0.5).normalize() },
   uSunLight: { value: new Color(0xfff0d8) }, uSkyLight: { value: new Color(0x9ab8e0) }, uGroundLight: { value: new Color(0x8a7458) },
-  /** What far things fade into: the sky low down. */
-  uHaze: { value: SKY.uLow.value },
+  /** What far things fade into, the glow in that air on the sun's side, and how much of it there is (0 clear). ./hours.js sets them by the hour. */
+  uHaze: { value: new Color(0x9cbcd8) }, uGlowAir: { value: new Color(0x000000) }, uAir: { value: 0.85 },
 };
+
+/**
+ * Depth of the town. It reaches from a room's edge to mountains 40 km off, far past any room's camera, so depth is written by hand: true up to 60 units,
+ * then squeezed so that everything lies between 60 and 230 units, in order. Room furniture within 60 units is always in front, the sky dome always
+ * behind. Vertices give `vDeep`; `bias` a little under 1 lifts signs and light lines off their wall.
+ */
+export const DEPTH_VERTEX = `varying vec2 vDeep;
+  // Clips behind the eye only: the camera's far plane is much nearer than the mountains.
+  vec4 deep(vec4 view) { vec4 c = projectionMatrix * view; vDeep = vec2(dot(vec3(projectionMatrix[0][2], projectionMatrix[1][2], projectionMatrix[2][2]), view.xyz), projectionMatrix[3][2]); c.z = c.w - 0.1; return c; }`;
+export const DEPTH_FRAGMENT = `varying vec2 vDeep;
+  float deepAt(float bias) { float w = 1.0 / gl_FragCoord.w, d = w * bias; float r = d < 60.0 ? 1.0 / d : max(0.0166667 - 0.001313 * log2(d / 60.0), 0.0043); return clamp(0.5 + 0.5 * (vDeep.x / w + vDeep.y * r), 0.0, 1.0); }`;
+/** `airOver(c, haze)`: a colour seen through that much air. Expects `vEye`, the way from the surface to the eye. */
+export const AIR_GLSL = `uniform vec3 uHaze, uGlowAir, uSunAt; uniform float uAir;
+  vec3 airOver(vec3 c, float haze) {
+    float side = dot(normalize(-vEye.xz + 1e-4), normalize(uSunAt.xz + 1e-4)) * 0.5 + 0.5;
+    return mix(c, uHaze + uGlowAir * pow(max(side, 0.0), 6.0), haze * uAir);
+  }`;
 
 /**
  * The light on the town at dawn, noon, dusk and night: `from` is [compass bearing, height] of the sun or moon in degrees.
@@ -94,6 +112,7 @@ export function addSkin(name, glsl) {
 
 const WALL_VERTEX = `attribute vec4 paint, lampCol, floodCol, skin; attribute vec3 cell;
   varying vec3 vN, vEye, vPaint, vCell; varying vec4 vLamp, vFlood, vSkin; varying float vHaze;
+  ${DEPTH_VERTEX}
   void main() {
     vec4 p = vec4(position, 1.0); vec3 n = normal;
     #ifdef USE_INSTANCING
@@ -103,11 +122,13 @@ const WALL_VERTEX = `attribute vec4 paint, lampCol, floodCol, skin; attribute ve
     // Colours travel as square roots, so that eight bits are enough in the dark.
     vPaint = paint.rgb * paint.rgb; vHaze = paint.a; vLamp = vec4(lampCol.rgb * lampCol.rgb, lampCol.a); vFlood = vec4(floodCol.rgb * floodCol.rgb, floodCol.a);
     vCell = cell; vSkin = skin;
-    gl_Position = projectionMatrix * viewMatrix * p;
+    gl_Position = deep(viewMatrix * p);
   }`;
 
-const wallFragment = () => `uniform float uTime, uCalm, uWindows; uniform vec3 uTop, uMid, uLow, uSunAt, uSunLight, uSkyLight, uGroundLight, uHaze;
+const wallFragment = () => `uniform float uTime, uCalm, uWindows; uniform vec3 uTop, uMid, uLow, uSunLight, uSkyLight, uGroundLight;
   varying vec3 vN, vEye, vPaint, vCell; varying vec4 vLamp, vFlood, vSkin; varying float vHaze;
+  ${DEPTH_FRAGMENT}
+  ${AIR_GLSL}
   float night, now, seed;
   float h2(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
   float soft2(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h2(i), h2(i + vec2(1, 0)), f.x), mix(h2(i + vec2(0, 1)), h2(i + vec2(1, 1)), f.x), f.y); }
@@ -189,7 +210,8 @@ const wallFragment = () => `uniform float uTime, uCalm, uWindows; uniform vec3 u
     vec3 from = normalize(V + 0.9 * vec3(V.z, -0.45, -V.x));
     light += vPaint * vFlood.rgb * vFlood.a * 1.6 * turnOn(0.3 + 0.3 * seed) * (0.35 + 0.65 * exp(-up * 0.07)) * (0.3 + 0.9 * max(dot(N, from), 0.0));
     light += vPaint * vec3(1.0, 0.62, 0.36) * night * (0.05 + 0.32 * exp(-up * 0.4));
-    vec3 c = mix(surface, uHaze, vHaze) + light * (1.0 - 0.6 * vHaze);
+    vec3 c = airOver(surface, vHaze) + light * (1.0 - 0.6 * vHaze);
+    gl_FragDepth = deepAt(kind > 5.5 && kind < 8.5 ? 0.998 : 1.0);
     gl_FragColor = vec4(c, 1.0);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
@@ -198,6 +220,7 @@ const wallFragment = () => `uniform float uTime, uCalm, uWindows; uniform vec3 u
 /** Lamps, beams and things that move by night: one additive mesh of quads that turn to the eye. */
 const LIGHT_VERTEX = `attribute vec3 to, tint; attribute vec4 mode; attribute vec4 span;
   uniform float uTime, uCalm, uWindows, uScale; varying vec3 vC; varying vec3 vQ;
+  ${DEPTH_VERTEX}
   void main() {
     // mode: kind (0 lamp, 1 beam, 2 mover), at, blink, phase. span: corner x, y, size, and the smallest size in dots (a beam: the size at its far end).
     float now = uTime * (1.0 - uCalm), night = min(uWindows, 1.0);
@@ -219,14 +242,15 @@ const LIGHT_VERTEX = `attribute vec3 to, tint; attribute vec4 mode; attribute ve
       view = viewMatrix * a; float dots = size * uScale * projectionMatrix[1][1] / max(0.1, -view.z);
       size *= max(1.0, span.w / max(dots, 1e-4)); view.xy += span.xy * size;
     }
-    vC = tint * on; gl_Position = projectionMatrix * view; gl_Position.z -= 0.0006 * gl_Position.w;
+    vC = tint * on; gl_Position = deep(view);
   }`;
 const LIGHT_FRAGMENT = `varying vec3 vC, vQ;
+  ${DEPTH_FRAGMENT}
   void main() {
     float g;
     if (vQ.z > 0.5) { float k = 1.0 - vQ.x * vQ.x; g = k * k * pow(1.0 - vQ.y, 1.6) * smoothstep(0.0, 0.01, vQ.y); }
     else { float d = length(vQ.xy); g = pow(max(0.0, 1.0 - d), 2.4) + 0.9 * smoothstep(0.34, 0.12, d); }
-    gl_FragColor = vec4(vC * g, 1.0);
+    gl_FragColor = vec4(vC * g, 1.0); gl_FragDepth = deepAt(0.99);
   }`;
 
 let wallMat = null;
@@ -349,9 +373,13 @@ export class CityBuilder {
     this.seed = 0.5;
     /** 2 near, 1 middle, 0 far: thin bars, letters and roof plant get simpler by themselves. A landmark's own code sets it from its `detail`. */
     this.detail = 2;
+    /** Letters lower than this many metres cannot be read from where the view stands and are drawn as a bar of light. */
+    this.readable = 0;
+    /** 1 while drawing the outside of something closed, whose far side nobody sees: ./view.js leaves that out. */
+    this._closed = 0;
     this._stack = [new Matrix4()];
     this._normals = [new Matrix3()];
-    this.solid = { position: [], normal: [], paint: [], lampCol: [], floodCol: [], cell: [], skin: [], index: [] };
+    this.solid = { position: [], normal: [], paint: [], lampCol: [], floodCol: [], cell: [], skin: [], closed: [], index: [] };
     this.lamps = { position: [], to: [], tint: [], mode: [], span: [], index: [] };
   }
 
@@ -396,7 +424,7 @@ export class CityBuilder {
     const s = this.solid;
     tmpV.set(x, y, z).applyMatrix4(this._top); tmpN.set(nx, ny, nz).applyMatrix3(this._normals[this._normals.length - 1]).normalize();
     s.position.push(tmpV.x, tmpV.y, tmpV.z); s.normal.push(Math.round(tmpN.x * 127), Math.round(tmpN.y * 127), Math.round(tmpN.z * 127), 0);
-    s.paint.push(...coat.paint); s.lampCol.push(...coat.lamp); s.floodCol.push(...coat.flood); s.cell.push(u, v, this.seed); s.skin.push(...coat.skin);
+    s.paint.push(...coat.paint); s.lampCol.push(...coat.lamp); s.floodCol.push(...coat.flood); s.cell.push(u, v, this.seed); s.skin.push(...coat.skin); s.closed.push(this._closed);
     return s.position.length / 3 - 1;
   }
 
@@ -432,7 +460,7 @@ export class CityBuilder {
     const faces = outline.map(([x, y], i) => { const [qx, qy] = outline[(i + 1) % n]; const l = Math.hypot(qx - x, qy - y); return { l, n: [(qy - y) / (l || 1), -(qx - x) / (l || 1)] }; });
     const bend = o.smooth ?? 0.86;
     const join = (i, j) => { const a = faces[i].n; const b = faces[j].n; return a[0] * b[0] + a[1] * b[1] > bend ? [a[0] + b[0], a[1] + b[1]] : null; };
-    const coat = this._coat(o); let along = 0;
+    const coat = this._coat(o); let along = 0; const open = this._closed; this._closed = o.skip ? 0 : 1;
     // Storeys end level with the roof, so the top row of windows is never cut.
     const rows = Math.max(1, Math.round((y1 - y0) / storey)); const v0 = Math.round(y0 / storey);
     for (let i = 0; i < n; i += 1) {
@@ -452,6 +480,7 @@ export class CityBuilder {
       }
       along += bays;
     }
+    this._closed = open;
     if (o.roof !== false) this.slab(top, y1, { color: o.roof ?? 0x8c857c, flood: null });
     return this;
   }
@@ -520,6 +549,7 @@ export class CityBuilder {
   /** Any three geometry with normals. Cells run round and up in bays and storeys, as on other walls. */
   add(geometry, { at = [0, 0, 0], rot = null, scale = 1, uvCells = null, ...o } = {}) {
     const coat = this._coat(o); const { position, normal, uv } = geometry.attributes; const bay = o.bay ?? 4; const storey = o.storey ?? 3.4;
+    const open = this._closed; this._closed = 1;
     this.group({ at, rot, scale }, () => {
       const first = this.solid.position.length / 3;
       for (let i = 0; i < position.count; i += 1) {
@@ -530,7 +560,7 @@ export class CityBuilder {
       const { index } = geometry; const count = index ? index.count : position.count;
       for (let i = 0; i < count; i += 1) this.solid.index.push(first + (index ? index.getX(i) : i));
     });
-    geometry.dispose();
+    this._closed = open; geometry.dispose();
     return this;
   }
 
@@ -554,11 +584,12 @@ export class CityBuilder {
   /** Flat faces from an outline to one point above it. */
   pyramid(outline, y0, apex, o = {}) {
     const n = outline.length; const coat = this._coat(o); const cx = outline.reduce((s, q) => s + q[0], 0) / n; const cy = outline.reduce((s, q) => s + q[1], 0) / n;
-    const bay = o.bay ?? 4; const storey = o.storey ?? 3.4;
+    const bay = o.bay ?? 4; const storey = o.storey ?? 3.4; const open = this._closed; this._closed = 1;
     for (let i = 0; i < n; i += 1) {
       const a = outline[i]; const b = outline[(i + 1) % n]; const l = Math.hypot(b[0] - a[0], b[1] - a[1]) / bay;
       this.tri([a[0], y0, -a[1]], [b[0], y0, -b[1]], [cx, apex, -cy], o, [[i * 97, y0 / storey], [i * 97 + l, y0 / storey], [i * 97 + l / 2, apex / storey]], coat);
     }
+    this._closed = open;
     return this;
   }
 
@@ -615,7 +646,7 @@ export class CityBuilder {
 
   /** Channel letters `h` metres high, centred on `at` and read from the compass direction `face`; `bend` is the radius of a round wall they follow. */
   word(text, { at = [0, 0, 0], face = 180, h = 5, weight = 0.16, depth = 0.4, bend = 0, ...o } = {}) {
-    const width = wordWidth(text) * h; const far = !this.detail;
+    const width = wordWidth(text) * h; const far = !this.detail || h < this.readable;
     const coat = this._coat({ skin: "sign", color: 0xf2e6c8, lamp: 0xffe6b0, ...o, amount: (o.amount ?? 1.8) * (far ? 0.5 : 1) });
     this.group({ at, turn: face }, () => {
       if (far) { this.quad([[-width / 2, -h * 0.35, depth], [width / 2, -h * 0.35, depth], [width / 2, h * 0.35, depth], [-width / 2, h * 0.35, depth]], o, [[0, 0], [width, 0], [width, h], [0, h]], coat); return; }
@@ -708,10 +739,10 @@ export class CityBuilder {
     return { name: this.name, buckets, lights: [], halos: [], moving: [], blob: null };
   }
 
-  /** The city as a three group of at most two meshes. The geometry is the caller's to dispose of (`userData.owned`); the materials are shared. */
+  /** The city as a three group of at most two meshes. No camera culls it: its depth is its own (see DEPTH_VERTEX). The geometry is the caller's to dispose of (`userData.owned`); the materials are shared. */
   group3D() {
     const group = new Group(); group.name = this.name;
-    for (const { geometry, material } of this.finish().buckets) { const m = new Mesh(geometry, material); m.name = material.name; m.userData.geometryOwned = true; if (material === lightMat) m.renderOrder = 4; group.add(m); }
+    for (const { geometry, material } of this.finish().buckets) { const m = new Mesh(geometry, material); m.name = material.name; m.frustumCulled = false; m.userData.geometryOwned = true; if (material === lightMat) m.renderOrder = 4; group.add(m); }
     return group;
   }
 }

@@ -93,7 +93,7 @@ export function buildHoldemRenderers(ctx) {
       pick("Time to act", [{ value: 0, text: "No limit" }, { value: 30, text: "30 sec" }, { value: 15, text: "15 sec" }], () => setup.seconds, (n) => { setup.seconds = n; }),
       el("div", { className: "action-bar" }, [
         backRow("card-menu__back"),
-        el("button", { type: "button", className: "btn primary big", textContent: "Sit down", onclick: () => sitDown(game, picker.value, setup) }),
+        el("button", { type: "button", className: "btn primary big", "data-first-focus": "", textContent: "Sit down", onclick: () => sitDown(game, picker.value, setup) }),
       ]),
     ]);
   }

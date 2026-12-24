@@ -239,6 +239,15 @@
   .book-result__grid { grid-template-columns: minmax(0, 1fr); }
   .book-result .game__result { font-size: 1.35rem; }
 }
+/* The narrowest phones, or Larger text: three pills do not fit side by side, and the chips and buttons sit closer. */
+@container table (max-width: 21.5rem) {
+  .tote-window .odds-note { grid-column: 1 / -1; grid-row: 3; justify-self: start; }
+  .tote-window > .wd-dock { grid-template-columns: 1fr auto minmax(0, auto); gap: 0.1rem 0.35rem; padding-inline: 0.6rem; }
+  .tote-window .wd-tools { gap: 0.2rem; }
+  .tote-window .wd-tool { width: 40px; }
+  .tote-window .btn.wd-go { padding-inline: 0.6rem; font-size: 1rem; }
+  .book-note, .exotic-bar { bottom: 8.1rem; }
+}
 
 /* A phone on its side: picture and chips on the left, the runners beside them. */
 @media (max-height: 500px) and (min-width: 620px) {

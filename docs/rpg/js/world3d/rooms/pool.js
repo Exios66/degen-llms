@@ -10,12 +10,11 @@ const TOWELS = [0x2fb6b4, 0xff9a76, 0xf25c8a, 0xf6c83a];
 const loungers = (x, z, r, towels, { gap = 1.7, c, use } = {}) => ({ p: "loungerRow", v: { towels: towels.map((t) => TOWELS[t]), gap, c }, at: [x, z], r, solid: [(towels.length - 1) * gap + 0.8, 1.8], ...(use ? { use } : {}) });
 
 /** Low and wide, so the resort stands whole over the garden wall with sky above it. */
-const POOL_CAM = { pitch: 25, dist: 17.4, fov: 47, top: -2.4, south: 6, look: 2 };
+const POOL_CAM = { pitch: 25, dist: 17.4, fov: 47, top: -2.4, south: 6, look: 2.4 };
 
-/** Shrubs along the wall tops, the grove beyond, the gold towers over it and the hazy Strip and its hills behind. `x` slides the towers along the skyline. */
-const horizon = ({ night = false, x = 15, z = -30, wheel = true } = {}) => [
-  { p: "stripSkyline", v: { wide: true, wheel }, at: [15, -44], y: -0.6 }, { p: "poolTower", at: [x, z], s: 0.45, y: -0.5 },
-  { p: "poolGrove", v: { w: 64 }, at: [15, -9], y: -0.5 }, { p: "poolGrove", v: { w: 34, k: 5, rows: 2 }, at: [-7, 12], r: 90, y: -0.5 }, { p: "poolGrove", v: { w: 34, k: 5, rows: 2 }, at: [37, 12], r: -90, y: -0.5 },
+/** Shrubs along the wall tops and the grove beyond, low enough for the real towers to stand clear of it (theme.city). */
+const horizon = ({ night = false } = {}) => [
+  { p: "poolGrove", v: { w: 64, rows: 2 }, at: [15, -7], y: -1.5 }, { p: "poolGrove", v: { w: 34, k: 5, rows: 2 }, at: [-7, 12], r: 90, y: -1.5 }, { p: "poolGrove", v: { w: 34, k: 5, rows: 2 }, at: [37, 12], r: -90, y: -1.5 },
   ...[6.8, 23.2].map((sx, k) => ({ p: "shrubRow", v: { n: 12.5, k }, at: [sx, 0.7], y: 1.05 })),
   ...[[0.9, 90], [29.1, -90]].map(([sx, r]) => ({ p: "shrubRow", v: { n: 28 }, at: [sx, 14.5], r, y: 1.05 })),
   ...[7.4, 23.4].map((sx, k) => ({ p: "shrubRow", v: { n: 12, k: 3 + k, low: true }, at: [sx, 28.6], y: 0.36 })),
@@ -27,7 +26,7 @@ const swimmer = (x, z, r, pose, y = -0.78, look) => ({ at: [x, z], r, pose, them
 
 const mandalay_beach = {
   theme: {
-    base: "pool", trim: 0x8a6440, ground: 0x3a5a2c, floors: { PATH: "deckWood", AQUA: "deckWood" }, cam: POOL_CAM,
+    base: "pool", trim: 0x8a6440, ground: 0x3a5a2c, floors: { PATH: "deckWood", AQUA: "deckWood" }, cam: POOL_CAM, city: true,
     water: { shallow: 0x3fe8d8, deep: 0x0a6a9a, glow: 0.6, basin: 0x3fb8c0, coping: null, glint: 0xa08868 },
     grade: { sat: 1.2, contrast: 1.12, shadow: 0x081428, light: 0xfff8ec },
   },
@@ -42,7 +41,7 @@ const mandalay_beach = {
   npcs: { lifeguard_lou: { x: 18, y: 17 }, shark_reef_guide: { x: 6, y: 13 } },
   props: [
     ...horizon(),
-    { p: "poolBanner", at: [15, -14], y: 7.3 }, { p: "birdFlock", v: { n: 7, r: 7, h: 6.4 }, at: [15, 4] }, { p: "birdFlock", v: { n: 4, r: 4, h: 5, seed: 2, speed: 0.28 }, at: [21, 14] },
+    { p: "poolBanner", at: [15, -14], y: 10 }, { p: "birdFlock", v: { n: 7, r: 7, h: 6.4 }, at: [15, 4] }, { p: "birdFlock", v: { n: 4, r: 4, h: 5, seed: 2, speed: 0.28 }, at: [21, 14] },
     { p: "surf", v: { w: 14, d: 6.4 }, at: [15, 14] }, { p: "poolFin", at: [15, 12.1], y: -0.12 },
     { p: "poolSlide", at: [3.1, 7.3], solid: [2, 2], use: { prompt: "Read the slide rules", say: ["No running. No diving. No asking the attendant if it is \"load-bearing\".", "Minimum height: this sign. Maximum dignity: also this sign.", "The scream at the first bend is recorded. The one at the second is not."] } },
     { p: "grottoFalls", v: { w: 8.6 }, at: [21, 3.6], solid: [8, 2.4], use: { prompt: "Look behind the falls", area: [17, 2.4, 25, 6], say: ["Behind the falls: a pump, a mop, and a man on his break. The magic is mostly the pump."] } }, { p: "poolRainbow", at: [21.6, 4.9], y: 0.3 },
@@ -62,7 +61,7 @@ const mandalay_beach = {
     // Changing huts down the east side, a row of towels, volleyball and the castle contest.
     { p: "poolHuts", at: [26.9, 22.4], r: -90, solid: [6, 1.6], use: { prompt: "Knock on a hut", say: ["\"Occupied.\" It was occupied yesterday as well.", "Someone has been changing in there since the last wave set. Into what, nobody asks."] } },
     { p: "volleyNet", at: [8.2, 24.7], solid: [5.6, 0.4], use: { prompt: "Join the rally", say: ["Point to them. The sand was in your eyes, and also under your feet, and also winning."] } },
-    { p: "beachBall", v: { r: 0.26 }, at: [9.6, 23.4] }, { p: "beachBall", v: { r: 0.3 }, at: [17.6, 15.6] },
+    { p: "beachBall", v: { r: 0.26 }, at: [9.6, 23.4] }, { p: "beachBall", v: { r: 0.3 }, at: [17.9, 16.4] },
     { p: "poolCastle", at: [19.4, 25.9], solid: [2.4, 1.8], use: { prompt: "Judge the castle", say: ["Second place. First went to the one shaped like the resort, on the grounds that the resort was judging.", "There is a moat. There is a gift shop. The child has thought about foot traffic."] } },
     { p: "poolBuried", at: [23.5, 25.8], r: 24, solid: [1, 2.2], use: { prompt: "Are you all right?", say: ["\"They said five minutes. What day is it?\"", "\"If a gull asks, you have not seen me. He has my wallet.\""] } },
     { p: "iceCart", at: [21.6, 22.9], solid: [1.7, 0.9], use: { prompt: "Buy a cone", encounter: "bar_beach_club" } },
@@ -91,7 +90,7 @@ const mandalay_beach = {
     { at: [15.6, 14.3], r: 190, pose: "point", theme: "pool" }, { at: [16.6, 14.55], r: 170, pose: "photo", theme: "pool" }, { at: [13.7, 14.2], r: 160, pose: "cheer", theme: "pool" },
     { at: [7, 23.6], r: 0, pose: "cheer", theme: "pool" }, { at: [9.8, 26.2], r: 180, pose: "wave", theme: "pool" }, { at: [6.4, 26.4], r: 170, pose: "cheer", theme: "pool" }, { at: [9.6, 2.7], r: 0, theme: "pool", pose: "serve" },
     { at: [23.2, 14.8], r: 180, pose: "look_up", theme: "pool" }, { at: [7.4, 15.6], r: 180, pose: "look_up", theme: "pool" }, { at: [18.1, 24.8], r: 45, pose: "kneel", theme: "pool", look: { outfit: "swim" } }, { at: [20.6, 24.3], r: -20, pose: "point", theme: "pool" }, { at: [24.8, 24.6], r: -100, pose: "photo", theme: "strip" }, { at: [12.7, 23.8], r: 10, pose: "sit", theme: "pool", y: -0.3 },
-    { path: [[4.9, 5], [4.9, 20.8], [24.8, 20.8], [24.8, 15]], theme: "pool" }, { path: [[8.3, 15.8], [21.4, 15.8]], theme: "pool" }, { path: [[15.5, 26], [15.5, 21], [6, 21]], theme: "pool", look: { carry: "towel" } }, { path: [[24.6, 20.4], [5, 20.4], [5, 5.2]], theme: "pool", look: { carry: "balloon" } },
+    { path: [[4.9, 5], [4.9, 20.8], [24.8, 20.8], [24.8, 15]], theme: "pool" }, { path: [[8.3, 15.4], [21.3, 15.4]], theme: "pool" }, { path: [[15.5, 26], [15.5, 21], [6, 21]], theme: "pool", look: { carry: "towel" } }, { path: [[24.6, 20.4], [5, 20.4], [5, 5.2]], theme: "pool", look: { carry: "balloon" } },
     { at: [23.9, 23.4], r: -60, theme: "pool", pose: "drink" },
   ],
 };
@@ -104,7 +103,7 @@ const tub = (x, z) => ({ p: "hotTub", at: [x, z], use: { prompt: "Get in", encou
 const cabana_row = {
   // The row keeps its own hour: it is always just after sunset here, whatever the clock says.
   theme: {
-    base: "pool", hours: false, hourLabel: "Sunset", windows: 1, trim: 0x8a6440, ground: 0x24362a, floors: { PATH: "deckWood", AQUA: "deckStone", SAND: "spaStone" }, cam: POOL_CAM,
+    base: "pool", hours: false, hourLabel: "Sunset", windows: 1, trim: 0x8a6440, ground: 0x24362a, floors: { PATH: "deckWood", AQUA: "deckStone", SAND: "spaStone" }, cam: POOL_CAM, city: true,
     water: { shallow: 0x5af0e0, deep: 0x1a8ab0, glow: 1, basin: 0x3fb8c0, coping: null, glint: 0xb08890 },
     sky: { top: 0x182463, mid: 0xa8588c, low: 0xff9a78, stars: 0.75, cloud: 0xff9aa0, clouds: 0.5, sun: 0xff8a5a }, fog: { color: 0xd88090, near: 46, far: 190 },
     key: { color: 0xff9e88, intensity: 1.15, dir: [-0.75, 0.55, 0.45] }, ambient: { sky: 0x8088ee, ground: 0x7a4658, intensity: 0.95 }, lamps: 1.25,
@@ -121,7 +120,7 @@ const cabana_row = {
   ],
   npcs: { hot_tub_hal: { x: 12, y: 9, direction: "left" }, cabana_curtis: { x: 15, y: 17 } },
   props: [
-    ...horizon({ night: true, x: -1 }),
+    ...horizon({ night: true }),
     cabana(4.2, 3.6, 0x15808c), cabana(8.4, 3.6, 0xe0705a, 0, { ...BOOK, area: [2.4, 2.3, 10.2, 4.9] }),
     cabana(21.6, 3.6, 0xe0705a, 0, { ...BOOK, area: [19.8, 2.3, 27.6, 4.9] }), cabana(25.8, 3.6, 0x15808c),
     { p: "tikiBar", v: { w: 4, sign: "Shade Tax" }, at: [15, 3.7], solid: [4.4, 2.4], use: { prompt: "Order a drink", encounter: "bar_beach_club" } },
@@ -160,7 +159,7 @@ const shell = (x, z, r, c) => ({ p: "clubShell", ...(c ? { v: { c } } : {}), at:
 
 const beach_club = {
   theme: {
-    base: "pool", wall: "stucco", wallHeight: 1.1, trim: 0xffb0c8, floors: { PATH: "deckStone", STAGE: "deckWood", AQUA: "deckStone" }, cam: POOL_CAM,
+    base: "pool", wall: "stucco", wallHeight: 1.1, trim: 0xffb0c8, floors: { PATH: "deckStone", STAGE: "deckWood", AQUA: "deckStone" }, cam: POOL_CAM, city: true,
     sky: { top: 0x3a6ae0, mid: 0xff9ac0, low: 0xffc88a, stars: 0.1, cloud: 0xffe0ec, clouds: 0.7 }, fog: { color: 0xffb8a0, near: 50, far: 190 }, ground: 0x3a5a2c,
     water: { shallow: 0x6afae8, deep: 0x1a8ae0, glow: 0.9, basin: 0x5ad0f0, coping: 0xfff0f4, glint: 0xb08898 },
     air: ["confetti", { kind: "bubbles", n: 60 }], grade: { sat: 1.24, contrast: 1.1, shadow: 0x200a24, light: 0xfff6f4 },
@@ -171,8 +170,8 @@ const beach_club = {
   ],
   npcs: { beach_dj: { x: 15, y: 17, direction: "down" } },
   props: [
-    ...horizon({ x: 30 }),
-    { p: "poolBanner", v: { text: "HAPPY HOUR 2 TO 5  ALSO 5 TO 2", c: 0xff5f98, every: 52 }, at: [15, -14], y: 7.3 }, { p: "clubDeck", at: [15.5, 15] },
+    ...horizon(),
+    { p: "poolBanner", v: { text: "HAPPY HOUR 2 TO 5  ALSO 5 TO 2", c: 0xff5f98, every: 52 }, at: [15, -14], y: 10 }, { p: "clubDeck", at: [15.5, 15] },
     { p: "beachArch", v: { text: "Moorea Beach Club", w: 3.8, c: 0xff8ad0 }, at: [15.5, 2.5] },
     { p: "beachArch", v: { text: "Moonlight Rave", w: 3.4, c: 0x8a6aff }, at: [26.6, 15.5], r: -90 }, { p: "cabRunner", v: { w: 5.4, d: 1.6 }, at: [24.4, 15.5] },
     { p: "clubFlamingo", at: [13.9, 11.6], r: 14, use: { prompt: "Salute the flamingo", area: [10, 7.4, 21, 16.4], say: ["Her name is Moorea. The club is named after her, and she knows.", "Four and a half metres of vinyl. She has been a headliner here longer than anyone who can sing.", "She lists slightly to port after two in the afternoon. So does everybody."] } },
@@ -217,7 +216,7 @@ const CROWD = [[8.6, 11.6, "cheer"], [10, 11.3, "dance"], [11.6, 11.7, "cheer"],
 
 const rave_stage = {
   theme: {
-    base: "night", hours: false, hourLabel: "Late night", wall: "nightclub", wallHeight: 1.1, trim: 0x3a2050, floors: { PATH: "stageBoards" }, cam: POOL_CAM,
+    base: "night", hours: false, hourLabel: "Late night", wall: "nightclub", wallHeight: 1.1, trim: 0x3a2050, floors: { PATH: "stageBoards" }, cam: POOL_CAM, city: true,
     sky: { top: 0x080622, mid: 0x3a1a6a, low: 0xc0408a, stars: 1, cloud: 0x7a3a9a, clouds: 0.4 }, fog: { color: 0x7a2a78, near: 40, far: 180 },
     ambient: { sky: 0x6a62e8, ground: 0x4a1a5c, intensity: 0.72 }, key: { color: 0x8a9cff, intensity: 0.7 }, ground: 0x120a1e,
     air: [{ kind: "embers", n: 60 }, { kind: "glitter", n: 40 }, { kind: "mist", n: 34, alpha: 0.07, color: 0xc8a0ff }],
@@ -226,7 +225,7 @@ const rave_stage = {
   tiles: [{ tile: "SAND", x: 3, y: 10, w: 24, h: 18 }, { tile: "STAGE", x: 3, y: 3, w: 24, h: 7 }],
   npcs: { rave_dj: { x: 15, y: 6 } },
   props: [
-    ...horizon({ night: true, x: -8, wheel: false }), { p: "raveWheel", at: [27.5, -15], r: -14, s: 0.8, y: -0.5 },
+    ...horizon({ night: true }),
     { p: "raveStage", at: [15.5, 3.9], solid: [18.4, 1.2] }, ...[[9.4, 0], [12, 0.25], [19, 0.25], [21.6, 0]].map(([x, delay]) => ({ p: "raveJet", v: { delay }, at: [x, 5.2], solid: [0.5, 0.5] })),
     { p: "beachFloor", v: { w: 9, d: 4 }, at: [15.5, 7] },
     { p: "beachDecks", v: { w: 3.4, text: "MOONLIGHT", c: 0x9a4aff, c2: 0x35e0ff }, at: [15.5, 7.5], solid: [3.4, 0.8], use: { npc: "rave_dj", prompt: "Hail the DJ" } },

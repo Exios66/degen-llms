@@ -60,7 +60,7 @@ const hudRoot = document.getElementById("hud");
 const rewardsRoot = document.getElementById("rewards-phone");
 const dialogueRoot = document.getElementById("dialogue-overlay");
 const titleRoot = document.getElementById("title-overlay");
-const roomCard = new RoomCard(document.getElementById("map-banner"));
+const roomCard = new RoomCard(document.getElementById("map-banner"), (text) => (session ? withRoomNumber(text, session) : text));
 
 const POOL_FLAG_ZONES = {
   pool_wave_pool: "wave_pool",
@@ -512,7 +512,7 @@ document.addEventListener("keydown", (e) => {
   if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", " "].includes(e.key)) {
     if (titleRoot.hidden !== false) e.preventDefault();
   }
-  if ((e.key === "p" || e.key === "P") && !e.ctrlKey && !e.metaKey && !e.altKey) {
+  if ((e.key === "p" || e.key === "P") && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey) {
     if (/^(INPUT|TEXTAREA|SELECT)$/.test(e.target?.tagName ?? "")) return;
     // P always puts the phone away. It comes out only when nothing else has the player: a passing notice does not.
     if (rewardsPhone?.isOpen()) rewardsPhone.close();

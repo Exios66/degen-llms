@@ -5,7 +5,7 @@
  * `detail` is 2 near, 1 middle, 0 far; a far model is a few dozen triangles that keep the outline, the colours and the
  * lights that tell the building from its neighbours. Plans come from the outlines in data.js. Where a building is known by its curve,
  * the curve is drawn again here from the same points, only smoother.
- * Roof signs are rows of lit strokes without words, but for the names the game itself uses.
+ * Roof signs spell the names the real buildings carry, in plain letters, wherever they are large enough to read.
  */
 import { PROFILES } from "./data.js";
 import { addSkin, growOutline, hash2, outlineOf, rectOutline, roundOutline, wordWidth } from "./kit.js";
@@ -121,14 +121,14 @@ function wallTo(o, face, spread = 50) {
 /** Where on a wall: `along` metres to the right as seen from outside, `out` metres off it. */
 const onWall = ({ x, y, face }, along = 0, out = 0.7) => ({ x: x - Math.cos(face * DEG) * along + Math.sin(face * DEG) * out, y: y + Math.sin(face * DEG) * along + Math.cos(face * DEG) * out, face });
 
-/** Names that stand on roofs in full: the ones the game itself speaks of. Every sign below carries its name; add one here and its letters replace the strokes that stand in for them. */
-export const ROOF_NAMES = new Set(["BELLAGIO", "CIRCA"]);
-
-/** A roof sign `h` high around height `up`: a stroke and a dash of light for each letter of `text`, or the letters themselves if it is one of ROOF_NAMES. Far off it is one bar of light. */
+/**
+ * A roof sign `h` high around height `up`: the letters of `text` where they can be read (see `readable` in kit.js), a stroke and a dash of light for
+ * each letter farther off, and one bar of light at the far detail.
+ */
 function sign(p, d, wall, up, h, text, { along = 0, out = 0.8, fit = 0.92, ...o } = {}) {
   const at = onWall(wall, along, out); const opts = { skin: "sign", color: 0xf0e8d8, lamp: 0xfff2d8, amount: 1.7, at_: 0.05, ...o };
   const wide = wordWidth(text); const size = Math.min(h, (wall.l * fit) / wide); const w = wide * size;
-  if (d && ROOF_NAMES.has(text)) return p.word(text, { at: [at.x, up, -at.y], face: wall.face, h: size, ...opts });
+  if (d && size >= p.readable) return p.word(text, { at: [at.x, up, -at.y], face: wall.face, h: size, ...opts });
   const plate = (x0, x1, y0, y1, q) => p.quad([[x0, y0, 0], [x1, y0, 0], [x1, y1, 0], [x0, y1, 0]], q);
   return p.group({ at: [at.x, up, -at.y], turn: wall.face }, () => {
     if (!d) { plate(-w / 2, w / 2, -size * 0.3, size * 0.3, { ...opts, amount: opts.amount * 0.7 }); return; }

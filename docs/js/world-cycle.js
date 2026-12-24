@@ -91,9 +91,16 @@ export function attachWorldCycleToSession(session, data = {}) {
   }
 }
 
+/** The clock of the guest who is playing, for scenes that only ask how light it is outside. */
+let anchor = null;
+
+/** How far the resort day has come, 0 to 1. The middle of neon dusk while nobody is playing. */
+export const resortClock = () => (anchor === null ? 0.62 : (Math.max(0, Date.now() - anchor) / MS_PER_GAME_DAY) % 1);
+
 /** @param {import("./core.js").PlayerSession} session */
 export function getWorldCycleState(session) {
   const wc = ensureWorldCycle(session);
+  anchor = wc.clockAnchorMs;
   const elapsed = Math.max(0, Date.now() - wc.clockAnchorMs);
   const dayFloat = elapsed / MS_PER_GAME_DAY;
   const dayIndex = Math.floor(dayFloat);
@@ -115,6 +122,11 @@ export function getWorldCycleState(session) {
   };
 }
 
+/** How far the resort day has got, 0 to 1, for pictures that follow the clock from frame to frame. */
+export function dayClock(session) {
+  return (Math.max(0, Date.now() - (session.worldCycle?.clockAnchorMs ?? Infinity)) / MS_PER_GAME_DAY) % 1;
+}
+
 /** The resort day dawns at 05:00. */
 export const WORLD_DAY_START_MINUTES = 300;
 
@@ -123,11 +135,16 @@ export function worldTimeForDayProgress(dayProgress = 0) {
   return Math.floor((dayProgress * 1440 + WORLD_DAY_START_MINUTES) % 1440);
 }
 
+/** "19:53", for a day progress in [0, 1). */
+export function timeText(dayProgress) {
+  const minutes = worldTimeForDayProgress(dayProgress);
+  return `${Math.floor(minutes / 60)}:${String(minutes % 60).padStart(2, "0")}`;
+}
+
 /** "Day 1 · 19:53", the time at the resort. */
 export function resortClockText(session) {
   const { displayDay, dayProgress } = getWorldCycleState(session);
-  const minutes = worldTimeForDayProgress(dayProgress);
-  return `Day ${displayDay} · ${Math.floor(minutes / 60)}:${String(minutes % 60).padStart(2, "0")}`;
+  return `Day ${displayDay} · ${timeText(dayProgress)}`;
 }
 
 export function formatTimeRemaining(ms) {

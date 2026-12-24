@@ -1,5 +1,6 @@
 /** Nightlife wing: Betty's Bar, Skyfall Lounge, the Velvet Ledger and House of Blues. */
-import { FONT_DISPLAY, FONT_SCRIPT, FONT_UI, PAL, SHARED, css, defineProp, hash2 } from "../kit.js";
+import { FONT_DISPLAY, FONT_SCRIPT, FONT_UI, PAL, css, defineProp, hash2 } from "../kit.js";
+import { cityPane } from "../vegas/pane.js";
 
 const HALF = Math.PI / 2;
 const FLAT = [HALF, 0, 0];
@@ -667,143 +668,14 @@ defineProp("popcornCart", (p) => {
 
 // ─── Skyfall Lounge ────────────────────────────────────────────────────────
 
-/** Desert dusk, mountains and the far city, seen from the 64th floor. */
-function nightSky(ctx, w, h) {
-  const g = ctx.createLinearGradient(0, 0, 0, h);
-  [[0, "#050820"], [0.4, "#141a4c"], [0.62, "#4a2a66"], [0.76, "#a04a6a"], [0.84, "#e88a5a"], [1, "#2a1428"]].forEach(([k, c]) => g.addColorStop(k, c));
-  ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
-  for (let i = 0; i < 260; i += 1) { ctx.fillStyle = `rgba(255,250,235,${0.25 + hash2(i, 1) * 0.7})`; const s = 0.7 + hash2(i, 2) * 1.5; ctx.fillRect(hash2(i, 3) * w, hash2(i, 4) ** 1.6 * h * 0.62, s, s); }
-  ctx.fillStyle = "#fff4d8"; ctx.shadowColor = "#ffe8b0"; ctx.shadowBlur = 24; ctx.beginPath(); ctx.arc(w * 0.82, h * 0.24, h * 0.055, 0, 7); ctx.fill(); ctx.shadowBlur = 0;
-  for (const [base, amp, col, seed] of [[0.78, 0.1, "#3a2450", 5], [0.86, 0.07, "#1c1230", 9]]) {
-    ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(0, h);
-    for (let x = 0; x <= w; x += 6) ctx.lineTo(x, h * (base - amp * (0.5 + 0.5 * Math.sin(x * 0.011 + seed) * Math.cos(x * 0.0043 * seed)) - 0.012 * hash2(Math.floor(x / 14), seed)));
-    ctx.lineTo(w, h); ctx.fill();
-  }
-  for (let i = 0; i < 900; i += 1) { const y = h * (0.87 + hash2(i, 5) * 0.13); ctx.fillStyle = ["#ffd98a", "#ff9a6a", "#9ad8ff", "#ff7ac0"][i % 4]; ctx.globalAlpha = 0.35 + hash2(i, 6) * 0.6; ctx.fillRect(hash2(i, 7) * w, y, 1.6, 1.4); }
-  ctx.globalAlpha = 1;
-}
-
-function cityGround(ctx, w, h) {
-  ctx.fillStyle = "#0a0818"; ctx.fillRect(0, 0, w, h);
-  for (let i = 0; i < 1500; i += 1) { ctx.fillStyle = ["#ffd98a", "#ffb45a", "#8ac8ff", "#ff8ac8", "#fff0d0"][i % 5]; ctx.globalAlpha = 0.15 + hash2(i, 8) * 0.55; ctx.fillRect(Math.round(hash2(i, 9) * w / 9) * 9, hash2(i, 10) * h, 1.6, 1.6); }
-  ctx.globalAlpha = 1;
-  ctx.fillStyle = "#1c1428"; ctx.fillRect(0, h * 0.64, w, h * 0.2);
-  ctx.fillStyle = "rgba(255,190,110,0.75)"; for (const y of [0.63, 0.84]) ctx.fillRect(0, h * y, w, 2);
-  ctx.fillStyle = "rgba(255,240,210,0.6)"; for (let x = 0; x < w; x += 22) ctx.fillRect(x, h * 0.738, 11, 2);
-}
-
-/** A model hotel: dark slab, lit window rows on the faces the lounge can see. */
-function hotel(p, x, z, w, h, d, { body = 0x1a1630, win = 0xffcf8a, crown = win, rows = Math.round(h / 0.11), cols = 0 }) {
-  p.block(w, h, d, { at: [x, 0, z], color: body, mat: "gloss", bevel: 0 });
-  for (let r = 1; r < rows; r += 1) {
-    const y = (r / rows) * h;
-    if (cols) for (let k = 0; k < cols; k += 1) { if (hash2(r, k, Math.round(x * 9)) > 0.34) p.box((w / cols) * 0.62, 0.045, 0.006, { at: [x - w / 2 + (k + 0.5) * (w / cols), y, z + d / 2 + 0.004], color: win, mat: "glow", boost: 0.8 + hash2(k, r) * 0.7, bevel: 0 }); }
-    else p.box(w * 0.92, 0.035, 0.006, { at: [x, y, z + d / 2 + 0.004], color: win, mat: "glow", boost: 1, bevel: 0 });
-  }
-  p.box(w + 0.03, 0.05, d + 0.03, { at: [x, h, z], color: crown, mat: "glow", boost: 1.2, bevel: 0 }); p.box(w - 0.05, 0.07, d - 0.05, { at: [x, h, z], color: 0x0e0c1c, bevel: 0 });
-}
-
-/** Everything west of the airport, as a model: the icons the skyline is known by, each around its own origin. By day their lamps are dark. */
-const ICONS = {
-  pyramid(p) {
-    p.cone(0.98, 1.25, { at: [0, 0.625, 0], rot: [0, Math.PI / 4, 0], color: 0x14121e, mat: "lacquer", seg: 4 });
-    for (const [x, z] of [[-0.69, 0.69], [0.69, 0.69], [0.69, -0.69], [-0.69, -0.69]]) p.tube([[x, 0.02, z], [x / 2, 0.635, z / 2], [0, 1.25, 0]], 0.012, { color: 0xffd98a, mat: "window", boost: 1.7, seg: 4 });
-    p.halo({ at: [0, 1.3, 0], color: 0xe8f0ff, size: 1.3, alpha: 0.5, night: true });
-  },
-  castle(p) { for (const [x, z, h2, c] of [[-0.42, 0, 0.8, 0xd83a4a], [-0.14, -0.15, 1.05, 0x3a6ad8], [0.16, 0, 0.9, 0xe8b83a], [0.42, -0.1, 0.72, 0x3a6ad8]]) { p.post(0.12, h2, { at: [x, 0, z], color: 0xf0dcc4, mat: "glow", boost: 0.55, seg: 10 }); p.cone(0.16, 0.34, { at: [x, h2 + 0.17, z], color: c, mat: "glow", boost: 1, seg: 10 }); } },
-  lattice(p) {
-    for (const [x, z] of [[-1, 1], [1, 1], [1, -1], [-1, -1]]) p.tube([[x * 0.4, 0, z * 0.4], [x * 0.2, 0.5, z * 0.2], [x * 0.09, 1.2, z * 0.09], [0, 2.1, 0]], 0.028, { color: 0xffc46a, mat: "window", boost: 1.3, seg: 5 });
-    for (const [y, s] of [[0.42, 0.52], [0.95, 0.3], [1.9, 0.12]]) p.box(s, 0.06, s, { at: [0, y, 0], color: 0xffe0a0, mat: "window", boost: 1.4, bevel: 0 });
-    p.halo({ at: [0, 1.1, 0.1], color: 0xffb45a, size: 2, alpha: 0.3, night: true });
-  },
-  /** The observation wheel turns. Its hub is the origin. */
-  wheel(p) {
-    p.move({}, (m) => { m.torus(0.88, 0.03, { color: 0xff5ab8, mat: "glow", boost: 1.7, seg: 44, tubeSeg: 5 }); for (let i = 0; i < 14; i += 1) { const a = (i / 14) * Math.PI * 2; m.sphere(0.055, { at: [Math.cos(a) * 0.95, Math.sin(a) * 0.95, 0], color: 0xfff0ff, mat: "glow", boost: 1.5, seg: 7 }); m.box(0.012, 0.86, 0.012, { at: [-Math.sin(a) * 0.43, Math.cos(a) * 0.43, 0], rot: [0, 0, a], color: 0x9a6ae8, mat: "glow", boost: 1, bevel: 0 }); } }, (o, t) => { o.rotation.z = t * 0.12; });
-    p.mirror((s) => p.tube([[0, 0, 0.06], [s * 0.3, -0.5, 0.12], [s * 0.52, -1, 0.16]], 0.03, { color: 0xb8a8e8, mat: "metal", seg: 6 }));
-    p.halo({ color: 0xff5ab8, size: 3, alpha: 0.24, night: true, at: [0, 0, 0.1] });
-  },
-  orb(p) { p.sphere(0.72, { at: [0, 0.5, 0], color: 0x7a2ad0, grad: 0xff9a4a, mat: "glow", boost: 1.05, seg: 28 }); p.halo({ at: [0, 0.8, 0.7], color: 0xff7a9a, size: 2.6, alpha: 0.3, night: true }); },
-  fountains(p) { for (let i = 0; i < 9; i += 1) p.tube([[i * 0.16, 0.02, 0], [0.05 + i * 0.16, 0.3 + (i % 3) * 0.12, 0.02], [0.13 + i * 0.16, 0.02, 0.05]], 0.012, { color: 0xc8f0ff, mat: "glow", boost: 1.5, seg: 4 }); },
-};
-
-/** The boulevard's line across the model: X at a given depth. */
-const boulevard = (z) => 1.2 + z * 0.52;
-const AVENUES = [-2.05, -4.35];
-
-/** The city from straight above, 22 × 6.9, near edge at the bottom of the canvas: streets by day, or (`lit`) only their lamps. */
-const cityMap = (lit) => (ctx, w, h) => {
-  const X = (x) => ((x + 11) / 22) * w; const Z = (z) => ((z + 6.9) / 6.9) * h; const u = w / 22;
-  const line = (color, lw, path) => { ctx.strokeStyle = color; ctx.lineWidth = lw * u; ctx.beginPath(); path(); ctx.stroke(); };
-  const main = () => { ctx.moveTo(X(boulevard(0)), Z(0)); ctx.lineTo(X(boulevard(-6.9)), Z(-6.9)); };
-  const across = (z) => () => { ctx.moveTo(0, Z(z)); ctx.lineTo(w, Z(z)); };
-  const streets = (color, wide) => {
-    for (let i = 0; i < 34; i += 1) line(color, wide, () => { ctx.moveTo(X(-14 + i * 0.86 + 3.4), 0); ctx.lineTo(X(-14 + i * 0.86), h); });
-    for (let i = 0; i < 9; i += 1) line(color, wide, across(-i * 0.82 - 0.4));
-  };
-  const lake = () => { ctx.beginPath(); ctx.ellipse(X(2.7), Z(-3.3), u * 1.1, u * 0.5, 0, 0, 7); ctx.fill(); };
-  if (!lit) {
-    ctx.fillStyle = "#a8967e"; ctx.fillRect(0, 0, w, h);
-    for (let i = 0; i < 1400; i += 1) { ctx.fillStyle = ["#6f8a58", "#c4b49a", "#8c7c6c", "#d6c8b0", "#5e7a52"][i % 5]; ctx.globalAlpha = 0.3 + hash2(i, 8) * 0.4; ctx.fillRect(hash2(i, 9) * w, hash2(i, 10) * h, (0.06 + hash2(i, 5) * 0.16) * u, (0.05 + hash2(i, 3) * 0.12) * u); }
-    ctx.globalAlpha = 1; streets("#6e6a6c", 0.13);
-    line("#8a9a70", 1.1, main); for (const z of AVENUES) line("#5e5a60", 0.34, across(z)); line("#56525a", 0.76, main); line("rgba(255,240,210,0.7)", 0.025, main);
-    ctx.fillStyle = "#4a9ab4"; lake(); return;
-  }
-  streets("rgba(255,170,90,0.14)", 0.09);
-  for (let i = 0; i < 3600; i += 1) { ctx.fillStyle = ["#ffd98a", "#ffb45a", "#8ac8ff", "#ff8ac8", "#fff0d0", "#ffc46a"][i % 6]; ctx.globalAlpha = 0.15 + hash2(i, 8) * 0.65; const s = 1 + hash2(i, 3) * 1.6; ctx.fillRect(Math.round((hash2(i, 9) * w) / 13) * 13 + hash2(i, 5) * 3, hash2(i, 10) * h, s, s); }
-  ctx.globalAlpha = 1;
-  const dark = (wide, path) => { ctx.globalCompositeOperation = "destination-out"; line("#000", wide, path); ctx.globalCompositeOperation = "source-over"; };
-  for (const z of AVENUES) { line("rgba(255,176,96,0.22)", 0.6, across(z)); dark(0.32, across(z)); }
-  line("rgba(255,130,190,0.16)", 1.9, main); line("rgba(255,176,96,0.3)", 1.2, main); dark(0.74, main);
-  line("rgba(255,214,150,0.8)", 0.025, () => { for (const s of [-0.41, 0.41]) { ctx.moveTo(X(boulevard(0) + s), Z(0)); ctx.lineTo(X(boulevard(-6.9) + s), Z(-6.9)); } });
-  const pool = ctx.createRadialGradient(X(2.7), Z(-3.3), 0, X(2.7), Z(-3.3), u * 1.3); pool.addColorStop(0, "#2f8ab0"); pool.addColorStop(1, "#0c2a4a"); ctx.fillStyle = pool; lake();
-};
-
-/** Three desert ranges on clear canvas, the far ones letting some sky through. Measured in model units, so narrow panels match the wide one. */
-function ranges(ctx, w, h) {
-  const u = h / 7.2;
-  for (const [base, amp, col, seed] of [[0.84, 0.16, "rgba(164,142,166,0.62)", 5], [0.89, 0.12, "rgba(150,120,122,0.82)", 9], [0.94, 0.08, "rgb(132,104,92)", 13]]) { ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(0, h); for (let x = 0; x <= w; x += 5) ctx.lineTo(x, h * (base - amp * (0.5 + 0.5 * Math.sin((x / u) * 0.84 + seed) * Math.cos((x / u) * 0.29 * seed)) - 0.018 * hash2(Math.floor((x / u) * 5.8), seed))); ctx.lineTo(w, h); ctx.fill(); }
-}
-
 /**
- * The whole valley on a table below the floor: the Strip running away between its
- * towers, traffic, and after dark searchlights and fireworks. The near edge is z = 0;
- * it needs a hole in the floor 7 deep and 22 wide behind the glass.
+ * The whole valley behind the lounge's glass, 22 wide and 6.5 high: the real one, seen from the top of the W (vegas/window.js). The glass stands on
+ * z = 0 and hides the pit behind it; a dark roof closes that off for a camera high enough to look over the window.
  */
 defineProp("stripPanorama", (p) => {
-  p.grounding = 0; p.shadow = false; const G = -0.46;
-  // Back and sides are one sky, seen from the middle of the room.
-  const sky = { horizon: G + 1.1, far: 5 }; const land = { hours: "outside", transparent: true, draw: ranges };
-  p.sky(22, 7.2, { ...sky, at: [0, G + 3.6, -6.84] }); p.picture(22, 7.2, { ...land, key: "panorama-ranges", at: [0, G + 3.6, -6.83], res: 1536 });
-  p.mirror((s) => { p.sky(6.9, 7.2, { ...sky, at: [s * 10.96, G + 3.6, -3.45], rot: [0, -s * HALF, 0] }); p.picture(6.9, 7.2, { ...land, key: "panorama-side", at: [s * 10.95, G + 3.6, -3.45], rot: [0, -s * HALF, 0], res: 768 }); });
-  p.view(22, 6.9, { key: "panorama-map", at: [0, G + 0.01, -3.45], rot: FLOOR, res: 2048, boost: 1.15, draw: cityMap });
-  p.group({ at: [0, G, 0] }, () => {
-    const taken = [[-4.8, -3.2, 1.5], [-3.7, -5.4, 0.85], [-6.6, -5.6, 0.7], [6.4, -4.9, 1.45], [9.2, -3.1, 1.05], [2.7, -3.3, 1.2], [5.6, -2.9, 1.1], [2.5, -5.5, 1], [-8.8, -4.6, 1.2]];
-    const bodies = [0xa89a90, 0xb8a084, 0x9c8a86, 0x7f98a8, 0xc4a880, 0x9a94a4];
-    for (let r = 0; r < 8; r += 1) for (let k = 0; k < 32; k += 1) {
-      const z = -0.8 - r * 0.79 + (p.rand() - 0.5) * 0.2; const x = -10.5 + k * 0.68 + (p.rand() - 0.5) * 0.2; const a = p.rand(); const b = p.rand();
-      if (Math.abs(x - boulevard(z)) < 0.72 || AVENUES.some((q) => Math.abs(z - q) < 0.34) || taken.some(([tx, tz, q]) => Math.hypot(x - tx, z - tz) < q)) continue;
-      // The nearest roofs stay well under the glass; the Strip itself stands tallest.
-      const h = (0.18 + a * a * 0.95) * Math.min(1, 0.34 + r * 0.15) * (1 + 1.1 * Math.exp(-(((x - boulevard(z)) / 2.4) ** 2))); const w = 0.3 + b * 0.24; const d = 0.28 + a * 0.18;
-      p.block(w, h, d, { at: [x, 0, z], color: bodies[(k * 5 + r * 3) % 6], mat: "facade", style: ["punched", "ribbon", "glass", "punched"][(k + r) % 4], bay: 0.075, storey: 0.08, lit: 0.42 + b * 0.35, bevel: 0 });
-      p.box(w * 0.5, 0.04, 0.14, { at: [x, h + 0.015, z], color: 0x7c746e, mat: "facade", style: "plain", bevel: 0 });
-      if (h > 0.7) { p.box(w + 0.02, 0.02, d + 0.02, { at: [x, h, z], color: [0xffc46a, 0x7ad8ff, 0xff7ab8][(k + r) % 3], mat: "window", boost: 1.1, bevel: 0 }); p.sphere(0.02, { at: [x, h + 0.11, z], color: 0xff3a3a, mat: "window", boost: 2.4, seg: 5 }); }
-    }
-    const tower = (x, z, w, h, d, color, style, crown, ry = 0) => p.group({ at: [x, 0, z], rot: [0, ry, 0] }, () => { p.block(w, h, d, { color, mat: "facade", style, bay: 0.09, storey: 0.08, lit: 0.7, bevel: 0 }); p.box(w + 0.03, 0.045, d + 0.03, { at: [0, h, 0], color: crown, mat: "window", boost: 1.5, bevel: 0 }); p.halo({ at: [0, h, 0.2], color: crown, size: 1, alpha: 0.3, night: true }); });
-    // The gold twins, the green giant, the lakeside hotel and the red one.
-    tower(-9.3, -4.8, 1.1, 1.75, 0.3, 0xb88a34, "glass", 0xffe29a, 0.35); tower(-8.4, -4.7, 0.9, 1.5, 0.3, 0xb88a34, "glass", 0xffe29a, -0.5);
-    tower(5.6, -2.9, 1.5, 0.95, 0.36, 0x4aa07c, "glass", 0x8affc8); tower(2.5, -5.5, 1.4, 1.8, 0.34, 0xa89a7a, "ribbon", 0xc8e8ff); tower(-1.75, -3.1, 0.5, 1.8, 0.4, 0x7898b4, "ribbon", 0x8ae0ff); tower(-0.6, -6.2, 0.6, 2.4, 0.5, 0xa494b0, "punched", 0xc8a8ff); tower(9.6, -5.4, 1.1, 1.7, 0.34, 0xb04a52, "glass", 0xffa0b8);
-    p.group({ at: [-4.8, 0, -3.2], scale: 1.2 }, () => ICONS.pyramid(p)); p.beam({ at: [-4.8, 1.5, -3.2], rot: [Math.PI, 0, 0], r0: 0.05, r1: 0.36, h: 8, color: 0xdfe8ff, alpha: 0.62, night: true });
-    p.group({ at: [-3.7, 0, -5.4], scale: 1.1 }, () => ICONS.castle(p)); p.group({ at: [-6.6, 0, -5.6] }, () => ICONS.lattice(p));
-    p.group({ at: [6.4, 1.22, -4.9], scale: 1.2 }, () => ICONS.wheel(p)); p.group({ at: [9.2, -0.08, -3.1], scale: 1.1 }, () => ICONS.orb(p));
-    for (const [x, z] of [[2.05, -3.2], [2.2, -3.42]]) p.group({ at: [x, 0, z] }, () => ICONS.fountains(p)); p.halo({ at: [2.7, 0.2, -3.2], color: 0x8ad8ff, size: 2, alpha: 0.4, night: true });
-    // Traffic: white lamps toward us, red ones away, and the cross-town crawl.
-    for (const [off, c, dir] of [[-0.27, 0xfff0d0, 1], [-0.12, 0xffe0b0, 1], [0.12, 0xff3a3a, -1], [0.27, 0xff5a3a, -1]]) p.move({ at: [boulevard(0) + off, 0.04, 0], rot: [0, Math.atan(0.52), 0] }, (m) => { for (let i = 0; i < 20; i += 1) if (hash2(i, off * 10) > 0.16) m.mirror((s) => m.box(0.03, 0.026, 0.04, { at: [s * 0.024, 0, -i * 0.38 - 0.1], color: c, mat: "window", boost: 2.6, bevel: 0 })); }, (o, t) => { o.position.z = dir * ((t * (0.3 + Math.abs(off) * 0.3)) % 0.38); });
-    AVENUES.forEach((z, k) => { for (const dir of [1, -1]) p.move({ at: [0, 0.04, z + dir * 0.07] }, (m) => { for (let i = 0; i < 47; i += 1) if (hash2(i, k, dir + 2) > 0.35) m.box(0.04, 0.03, 0.03, { at: [-10.6 + i * 0.45, 0, 0], color: dir > 0 ? 0xffe8c0 : 0xff4a3a, mat: "window", boost: 2.4, bevel: 0 }); }, (o, t) => { o.position.x = dir * ((t * (0.2 + k * 0.05)) % 0.45); }); });
-    // Two premieres are fighting over the same sky.
-    for (const [x, z, c, k] of [[1.3, -6.2, 0x9ac8ff, 0], [7.9, -6, 0xffc8a0, 2], [-8.2, -5.8, 0xffe0a0, 4]]) p.move({ at: [x, 1, z] }, (m) => m.beam({ rot: [Math.PI, 0, 0], r0: 0.04, r1: 0.45, h: 6, color: c, alpha: 0.32, night: true }), (o, t) => { o.rotation.z = Math.sin(t * 0.31 + k) * 0.42; }, 0);
-    [[-2.2, 3.9, 0xffc46a, 0], [4.6, 4.5, 0xff6ab8, 0.37], [-7.4, 4.2, 0x7ae0ff, 0.71]].forEach(([x, y, c, off]) => p.move({ at: [x, y, -6.2] }, (m) => { for (let i = 0; i < 38; i += 1) { const e = Math.acos(1 - (2 * (i + 0.5)) / 38); const q = i * 2.4; m.box(0.026, 0.12, 0.02, { at: [Math.sin(e) * Math.cos(q), Math.cos(e), Math.sin(e) * Math.sin(q) * 0.5], rot: [0, 0, Math.atan2(-Math.sin(e) * Math.cos(q), Math.cos(e))], color: i % 3 ? c : 0xfff6e0, mat: "glow", boost: 2, bevel: 0 }); } m.halo({ at: [0, 0, 0], color: c, size: 3, alpha: 0.4, night: true }); }, (o, t) => { const k = (t * 0.16 + off) % 1; o.visible = k < 0.2 && SHARED.uWindows.value > 0.6; const g = Math.min(1, k * 5); o.scale.setScalar(Math.max(0.001, 1 - (1 - g) ** 3)); o.position.y = -g * g * 0.3; }, 1));
-    p.move({ at: [0, 3.4, -5.4] }, (m) => { m.capsule(0.05, 0.22, { rot: [0, 0, HALF], color: 0xd8e0ea, seg: 8 }); m.box(0.07, 0.01, 0.34, { color: 0xd8e0ea, bevel: 0 }); m.halo({ at: [0.2, 0, 0], color: 0xfff4d8, size: 0.7, alpha: 0.8, night: true }); m.halo({ at: [0, 0, 0.18], color: 0xff3a3a, size: 0.5, alpha: 0.8, flicker: 0.8, night: true }); }, (o, t) => { const k = (t % 32) / 24; o.visible = k < 1; o.position.set(-10.5 + k * 21, 1.2 - k * 1.8, 0); });
-  });
+  p.grounding = 0; p.shadow = false;
+  cityPane(p, 22, 6.9, { at: [0, 3.15, -0.2], horizon: 4.35 });
+  p.box(22, 1.3, 0.3, { at: [0, 7.25, -0.1], color: 0x0c0d16, bevel: 0 }); p.box(22, 0.1, 7, { at: [0, 6.55, -3.7], color: 0x0c0d16, bevel: 0 });
 });
 
 /** The glass itself, 6.2 high, with a line of fire along the sill. Back edge on z = 0. */
@@ -871,34 +743,6 @@ defineProp("fireLine", (p, { w = 3.6 }) => {
   for (let k = 0; k < 2; k += 1) p.move({ at: [0, 0.43, 0] }, (m) => { for (let i = k; i < w * 6; i += 2) { const h = 0.16 + m.rand() * 0.16; m.cone(0.05, h, { at: [-w / 2 + 0.28 + (i / (w * 6)) * (w - 0.5), h / 2, (m.rand() - 0.5) * 0.09], color: 0xffd05a, grad: 0xff5a1a, mat: "glow", boost: 1.8, seg: 7 }); } }, (o, t, i) => { o.scale.y = 0.9 + Math.sin(t * (5 + k * 2) + i + k) * 0.22 + Math.sin(t * 11 + k * 2) * 0.08; });
   p.light({ at: [0, 1, 0.2], color: 0xff8a3a, intensity: 7, distance: 5, halo: 2.6, haloAlpha: 0.3 });
 }, { solid: [3.6, 0.7] });
-
-/** Boxed skyline behind a glass wall: a model Strip on z -3 to 0, windows on z = 0. */
-defineProp("skylineWindow", (p, { w = 22, h = 3.5 }) => {
-  p.grounding = 0; p.shadow = false;
-  p.picture(w, 4.4, { key: "skyfall-sky", at: [0, 2.2, -2.88], res: 1280, boost: 1.05, draw: nightSky });
-  p.picture(w, 3, { key: "skyfall-ground", at: [0, 0.03, -1.5], rot: FLOOR, res: 1280, boost: 0.9, draw: cityGround });
-  p.mirror((s) => p.box(0.06, 4.3, 3, { at: [s * (w / 2 - 0.03), 2.15, -1.5], color: 0x0a0818, bevel: 0 }));
-  // Back row of anonymous towers, then the ones everyone knows.
-  for (let i = 0; i < 26; i += 1) { const r = p.rand(); hotel(p, -w / 2 + 0.6 + i * ((w - 1.2) / 25), -2.5 + p.rand() * 0.2, 0.34 + p.rand() * 0.3, 0.7 + r * 1.3, 0.24, { win: [0xffcf8a, 0x9ad0ff, 0xffa87a, 0xf0e6d0][i % 4], cols: 4, rows: 7 + Math.round(r * 7) }); }
-  hotel(p, -4.9, -1.75, 1, 1.75, 0.3, { body: 0x5a3a14, win: 0xffc85a, crown: 0xffe29a });
-  hotel(p, 0.3, -1.85, 0.7, 2.15, 0.34, { body: 0x18243c, win: 0x8ae0ff, cols: 6 }); hotel(p, 1.15, -1.75, 0.6, 1.85, 0.34, { body: 0x18243c, win: 0xc8a8ff, cols: 5 });
-  hotel(p, 4.2, -1.8, 1.7, 1.2, 0.34, { body: 0x0c3a2c, win: 0x4af0a0, crown: 0x8affc8 }); hotel(p, 9.4, -1.7, 0.9, 1.6, 0.34, { body: 0x5a1a30, win: 0xff8aa8, crown: 0xffb8c8 });
-  p.group({ at: [-8.6, 0, -1.6] }, () => {
-    ICONS.pyramid(p);
-    p.picture(0.5, 3, { key: "pyramid-beam", at: [0, 2.7, 0], res: 64, boost: 1.4, transparent: true, draw: (ctx, cw, ch) => { const g = ctx.createLinearGradient(0, ch, 0, 0); g.addColorStop(0, "rgba(230,240,255,0.95)"); g.addColorStop(1, "rgba(200,220,255,0)"); ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(cw * 0.44, ch); ctx.lineTo(cw * 0.1, 0); ctx.lineTo(cw * 0.9, 0); ctx.lineTo(cw * 0.56, ch); ctx.fill(); } });
-  });
-  for (const [name, at] of [["castle", [-6.6, 0, -1.7]], ["lattice", [-2.6, 0, -1.6]], ["wheel", [2.75, 1.02, -1.55]], ["orb", [6.7, 0, -1.6]], ["fountains", [-1.75, 0, -1.15]]]) p.group({ at }, () => ICONS[name](p));
-  // Traffic on the boulevard.
-  for (const [z, c, dir] of [[-0.92, 0xfff0d0, 1], [-0.64, 0xff3a3a, -1]]) p.move({ at: [0, 0.06, z] }, (m) => { for (let x = -w / 2 + 0.8; x < w / 2 - 0.4; x += 0.4) m.mirror((s) => m.sphere(0.02, { at: [x + Math.sin(x * 7) * 0.1, 0, s * 0.022], color: c, mat: "glow", boost: 2, seg: 5 })); }, (o, t) => { o.position.x = dir * ((t * 0.32) % 0.4); });
-  // Window wall: sill, brass mullions, lit header.
-  p.shadow = true;
-  p.block(w, 0.34, 0.44, { at: [0, 0, 0.12], color: 0x1a1420, mat: "lacquer", bevel: 0.04 }); p.box(w, 0.03, 0.03, { at: [0, 0.3, 0.35], color: 0xffb45a, mat: "glow", boost: 1.6, bevel: 0 });
-  const n = 8;
-  for (let i = 0; i <= n; i += 1) p.block(i % n ? 0.07 : 0.2, h, 0.16, { at: [(i / n - 0.5) * (w - 0.1), 0.2, 0.02], color: PAL.goldDeep, grad: PAL.gold, mat: "metal", bevel: 0.02 });
-  p.box(w, 0.22, 0.26, { at: [0, h + 0.2, 0.02], color: PAL.goldDeep, mat: "metal", bevel: 0.04 }); p.box(w, 0.03, 0.05, { at: [0, h + 0.07, 0.12], color: 0xffc27a, mat: "glow", boost: 1.7, bevel: 0 });
-  p.box(w, h - 0.2, 0.01, { at: [0, h / 2 + 0.2, -0.02], color: 0x2a4a7a, mat: "glass", bevel: 0 });
-  for (const x of [-8, 0, 8]) p.light({ at: [x, 3, 2.6], color: x ? 0xffa8c8 : 0xffc890, intensity: 9, distance: 8, halo: 0 });
-}, { solid: [22, 1] });
 
 /** Circular island bar, 4.6 across, around a lit spire of bottles. Bartender inside. */
 defineProp("islandBar", (p, { stools = 13, c = 0x5e2718, glow = 0xffb45a }) => {
@@ -1415,7 +1259,7 @@ defineProp("bluesRig", (p, { w = 13.4, h = 4.7 }) => {
   const lattice = (len) => { for (const [y, z] of [[0.14, 0.14], [0.14, -0.14], [-0.14, 0.14], [-0.14, -0.14]]) p.box(len, 0.035, 0.035, { at: [0, y, z], color: PAL.steel, mat: "brushed", bevel: 0 }); const n = Math.round(len / 0.4); for (let i = 0; i < n; i += 1) p.mirror((s) => p.box(0.022, 0.4, 0.022, { at: [-len / 2 + (i + 0.5) * (len / n), 0, s * 0.14], rot: [0, 0, i % 2 ? 0.78 : -0.78], color: PAL.steel, mat: "brushed", bevel: 0 })); };
   p.group({ at: [0, h, 0] }, () => lattice(w)); p.mirror((s) => p.group({ at: [s * w / 2, h / 2, 0], rot: [0, 0, HALF] }, () => lattice(h)));
   const tones = [0xff3a6a, 0x4a7aff, 0xffa83a, 0xa84aff, 0x3ae0ff, 0xffa83a, 0xff3a6a, 0x4a7aff];
-  tones.forEach((c, i) => { const x = (i - 3.5) * 1.62; p.block(0.2, 0.12, 0.2, { at: [x, h - 0.28, 0], color: 0x14121a, bevel: 0.02 }); p.move({ at: [x, h - 0.34, 0] }, (m) => { m.cyl(0.11, 0.14, 0.3, { at: [0, -0.16, 0], color: 0x1c1a24, mat: "satin", seg: 14 }); m.cyl(0.12, 0.12, 0.02, { at: [0, -0.32, 0], color: c, mat: "glow", boost: 2.4, seg: 14 }); m.halo({ at: [0, -0.4, 0], color: c, size: 1.4, alpha: 0.5 }); m.beam({ at: [0, -0.32, 0], r0: 0.1, r1: 0.85, h: 6.6, color: c, alpha: 0.34 }); }, (o, t) => { const k = Math.floor(t / 8) % 3; const sweep = k === 0 ? Math.sin(t * 0.9 + i * 0.8) * 0.5 : k === 1 ? -(i - 3.5) * 0.17 + Math.sin(t * 1.8) * 0.12 : Math.sin(t * 1.3 + (i % 2) * Math.PI) * 0.42; o.rotation.z += (sweep - o.rotation.z) * 0.06; o.rotation.x += (-0.5 + Math.sin(t * 0.7 + i * 1.9) * 0.34 - o.rotation.x) * 0.06; }, 0); });
+  tones.forEach((c, i) => { const x = (i - 3.5) * 1.62; p.block(0.2, 0.12, 0.2, { at: [x, h - 0.28, 0], color: 0x14121a, bevel: 0.02 }); p.move({ at: [x, h - 0.34, 0] }, (m) => { m.cyl(0.11, 0.14, 0.3, { at: [0, -0.16, 0], color: 0x1c1a24, mat: "satin", seg: 14 }); m.cyl(0.12, 0.12, 0.02, { at: [0, -0.32, 0], color: c, mat: "glow", boost: 2.4, seg: 14 }); m.halo({ at: [0, -0.4, 0], color: c, size: 1.4, alpha: 0.5 }); m.beam({ at: [0, -0.32, 0], r0: 0.1, r1: 0.85, h: 6.6, color: c, alpha: 0.34 }); }, (o, t) => { const k = Math.floor(t / 8) % 3; const sweep = k === 0 ? Math.sin(t * 0.9 + i * 0.8) * 0.5 : k === 1 ? -(i - 3.5) * 0.17 + Math.sin(t * 1.8) * 0.12 : Math.sin(t * 1.3 + (i % 2) * Math.PI) * 0.42; const ease = o.userData.aimed ? 0.06 : 1; o.userData.aimed = true; o.rotation.z += (sweep - o.rotation.z) * ease; o.rotation.x += (-0.5 + Math.sin(t * 0.7 + i * 1.9) * 0.34 - o.rotation.x) * ease; }, 0); });
   for (const x of [-4.05, 0, 4.05]) { p.box(0.62, 0.34, 0.1, { at: [x, h + 0.36, 0.16], rot: [0.25, 0, 0], color: 0x14121a, bevel: 0.02 }); for (const k of [-0.15, 0.15]) { p.cyl(0.11, 0.11, 0.02, { at: [x + k, h + 0.35, 0.225], rot: [HALF + 0.25, 0, 0], color: 0xffdca0, mat: "glow", boost: 1.7, seg: 14 }); } p.halo({ at: [x, h + 0.35, 0.4], color: 0xffc27a, size: 1.6, alpha: 0.35 }); }
   for (let k = 0; k < 6; k += 1) p.move({ at: [0, 0.9, 1.4] }, (m) => m.halo({ at: [0, 0, 0], color: [0xa86aff, 0xff7a9a, 0x6a9aff][k % 3], size: 4.4, alpha: 0.13 }), (o, t) => { o.position.set(((t * 0.24 + k * 2.3) % 13.8) - 6.9, 0.8 + Math.sin(t * 0.5 + k) * 0.25, 0.6 + (k % 3) * 0.9); }, 0);
   p.light({ at: [-4, 3.4, 2.4], color: 0x7a6aff, intensity: 13, distance: 8, halo: 0 }); p.light({ at: [0, 3.6, 2.8], color: 0xffc890, intensity: 14, distance: 8, halo: 0 }); p.light({ at: [4, 3.4, 2.4], color: 0xff5a8a, intensity: 13, distance: 8, halo: 0 });

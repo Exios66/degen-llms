@@ -99,10 +99,12 @@ export const SKY = {
   uTop: { value: new Color(0x1a2a66) }, uMid: { value: new Color(0xc7688a) }, uLow: { value: new Color(0xffa56a) },
   uStars: { value: 0 }, uMoon: { value: 0 }, uClouds: { value: 0 }, uCloud: { value: new Color(0) },
   /** The disc's colour, where it stands, and the way its glow lies along the horizon. */
-  uSun: { value: new Color(0) }, uSunAt: { value: new Vector3(0, 0.12, -1) }, uSunDir: { value: new Vector3(0, 1, 0) },
+  uSun: { value: new Color(0) }, uSunAt: { value: new Vector3(0, 0.12, -1).normalize() }, uSunDir: { value: new Vector3(0, 1, 0) },
+  /** Where the moon stands; vegas/hours.js puts it where it really is. */
+  uMoonAt: { value: new Vector3(0.42, 0.3, -0.86).normalize() },
 };
 /** `skyAt(d)`: the colour of the sky in direction `d`. */
-export const SKY_GLSL = `uniform vec3 uTop, uMid, uLow, uCloud, uSun, uSunAt, uSunDir; uniform float uTime, uCalm, uStars, uClouds, uMoon;
+export const SKY_GLSL = `uniform vec3 uTop, uMid, uLow, uCloud, uSun, uSunAt, uSunDir, uMoonAt; uniform float uTime, uCalm, uStars, uClouds, uMoon;
   float h(vec2 p) { return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5); }
   float n(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + vec2(1, 1)), f.x), f.y); }
   float puff(vec2 p) { return n(p) * 0.5 + n(p * 2.1 + 7.3) * 0.25 + n(p * 4.3 + 1.7) * 0.13 + n(p * 8.9) * 0.08 + n(p * 18.0) * 0.04; }
@@ -115,14 +117,24 @@ export const SKY_GLSL = `uniform vec3 uTop, uMid, uLow, uCloud, uSun, uSunAt, uS
     vec2 g2 = g * 2.3 + 31.0; float s2 = h(floor(g2)); vec2 f2 = fract(g2) - 0.5;
     star += step(0.955 - band * 0.05, s2) * smoothstep(0.3, 0.0, length(f2)) * 0.35;
     c += (star * vec3(1.0, 0.95, 0.88) + band * puff(d.xz * 7.0 + 3.0) * vec3(0.16, 0.12, 0.3) * 0.55) * uStars * smoothstep(0.08, 0.3, y);
+    // What rises comes up over the rim of the world, hills or none.
+    float rim = smoothstep(-0.006, 0.002, y);
     if (uMoon > 0.0) {
-      vec3 at = normalize(vec3(0.42, 0.3, -0.86)); float m = dot(d, at); float disc = smoothstep(0.99885, 0.99905, m);
+      vec3 at = uMoonAt; float m = dot(d, at); float disc = smoothstep(0.99885, 0.99905, m) * rim;
       float mare = puff((d.xy - at.xy) * 70.0 + 5.0);
       c += uMoon * (disc * mix(vec3(0.62, 0.66, 0.8), vec3(1.5, 1.45, 1.3), smoothstep(0.35, 0.62, mare)) + vec3(0.3, 0.34, 0.55) * (pow(max(m, 0.0), 260.0) * 0.6 + pow(max(m, 0.0), 40.0) * 0.12));
     }
-    float low = 1.0 - smoothstep(0.0, 0.42, y); float ray = max(dot(d, normalize(uSunAt)), 0.0);
-    c += uSun * (smoothstep(0.9985, 0.9992, ray) * 2.4 + pow(ray, 180.0) * 0.9 + pow(ray, 14.0) * 0.22);
-    c += uSun * pow(max(dot(normalize(d.xz + 1e-4), normalize(uSunDir.xz)) * 0.5 + 0.5, 0.0), 3.0) * low * 0.5;
+    float low = 1.0 - smoothstep(0.0, 0.42, y); float ray = max(dot(d, uSunAt), 0.0);
+    // Opposite a low sun the shadow of the earth climbs blue from the horizon as the sun sinks, under a band of rose.
+    float side = dot(normalize(d.xz + 1e-4), normalize(uSunDir.xz + 1e-5)); float dim = smoothstep(-0.17, -0.05, uSunAt.y) * (1.0 - smoothstep(0.0, 0.1, uSunAt.y)) * smoothstep(0.1, -0.8, side);
+    float edge = 0.03 + clamp(-uSunAt.y, 0.0, 0.15);
+    c = mix(c, c * mix(vec3(0.74, 0.86, 1.04), vec3(0.42, 0.52, 0.8), 1.0 - smoothstep(edge - 0.04, edge + 0.05, y)), dim * (1.0 - smoothstep(0.3, 0.6, y)));
+    c += vec3(0.14, 0.04, 0.07) * dim * smoothstep(edge - 0.02, edge + 0.07, y) * (1.0 - smoothstep(edge + 0.08, edge + 0.24, y));
+    // Low down the sun itself is orange, and the horizon under it glows on long after it has gone.
+    float facing = side * 0.5 + 0.5; float deep = 1.0 - smoothstep(0.02, 0.2, uSunAt.y);
+    c = mix(c, uSun * vec3(1.15, 1.0, 0.85) + c * 0.3, pow(facing, 9.0) * exp(-max(y, 0.0) * 9.0) * deep * 0.82 * min(1.0, uSun.r * 1.4));
+    c += uSun * (pow(ray, 180.0) * 0.9 + pow(ray, 14.0) * 0.22 + pow(facing, 3.0) * low * 0.42);
+    c = mix(c, uSun / max(uSun.r, 0.001) * vec3(3.6, 3.7, 3.0) + c * (1.0 - 0.8 * deep), smoothstep(0.9987, 0.9991, ray) * rim * min(1.0, uSun.r * 4.0));
     if (uClouds > 0.0 && y > 0.0) {
       vec2 p = d.xz / (y + 0.2) * vec2(1.7, 2.6) + vec2(now * 0.008, 0.0);
       float k = puff(p); float above = puff(p + d.xz * 0.22);
@@ -510,6 +522,7 @@ export class PropBuilder {
     this._parts = new Map();
     this._pictures = [];
     this._skies = [];
+    this._own = [];
     this._stack = [new Matrix4()];
     this.lights = [];
     this.halos = [];
@@ -713,6 +726,13 @@ export class PropBuilder {
     return this;
   }
 
+  /** Geometry with a material of its own that nobody disposes of, such as window glass on the city (vegas/pane.js). */
+  own(geometry, material, opts = {}) {
+    geometry.applyMatrix4(tmpMatrix.multiplyMatrices(this._top, matrixFrom(opts)));
+    this._own.push({ geometry, material, cast: false, receive: false });
+    return this;
+  }
+
   /**
    * A view of things out there, painted twice: `draw(false)` in plain daylight, which the hour tints, and
    * `draw(true)` as nothing but its lamps, which come on over it after dark. Clear canvas is sky.
@@ -791,6 +811,7 @@ export class PropBuilder {
       });
     }
     if (this._skies.length) buckets.push({ geometry: this._skies.length === 1 ? this._skies[0] : mergeGeometries(this._skies, false), material: skyMaterial(), cast: false, receive: false });
+    buckets.push(...this._own);
     for (const pic of this._pictures) {
       const geometry = new PlaneGeometry(pic.w, pic.h);
       geometry.applyMatrix4(pic.matrix);

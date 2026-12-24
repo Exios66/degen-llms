@@ -7,7 +7,9 @@ import {
   listLimoDestinations, rideFare, seeSignatureShow, showSeenToday, travelByLimo, unlockLimoService,
 } from "./strip-destinations.js";
 import { toast } from "./ui/dialogs.js";
-import { placeArt, rideArt, showArt } from "./ui/strip-art.js";
+import { cityPhoto, stopView } from "./ui/city-scene.js";
+import { rideArt, showArt } from "./ui/strip-art.js";
+import { getWorldPhase } from "./world-cycle.js";
 
 const RIDE_MS = 2600;
 
@@ -15,6 +17,9 @@ const RIDE_MS = 2600;
 export function buildStripLimoRenderers(ctx) {
   const { el, banner, chipLine, statusBanner, showStatus, persist, render, pushView, navigateTo, goBack } = ctx;
   let rideTimer = null;
+  let trip = "";
+  /** The view of the stop you are at. Kept while the page is redrawn around it, so that the town is not built again for every button. */
+  let kerb = null;
 
   function menuBtn(number, label, note, onclick, className = "") {
     return el("li", {}, [el("button", { type: "button", className: `menu-btn ${className}`.trim(), onclick }, [
@@ -41,16 +46,18 @@ export function buildStripLimoRenderers(ctx) {
 
   function ride(dest) {
     const mode = rideMode();
-    const trip = travelByLimo(ctx.session, dest.id, { mode });
+    const from = getCurrentDestination(ctx.session).id;
+    const booked = travelByLimo(ctx.session, dest.id, { mode });
     persist();
-    if (!trip.ok) {
+    if (!booked.ok) {
       sfx("error");
-      showStatus(trip.message, "error");
+      showStatus(booked.message, "error");
       render();
       return;
     }
     sfx("door");
     if (reducedMotion()) { arrive(); return; }
+    trip = rideArt(mode, from, dest.id, getWorldPhase(ctx.session).id);
     rideTimer = setTimeout(arrive, RIDE_MS);
     render();
   }
@@ -58,7 +65,7 @@ export function buildStripLimoRenderers(ctx) {
   function renderRide() {
     const dest = getCurrentDestination(ctx.session);
     return el("div", { className: "resort strip-ride" }, [
-      el("div", { className: "strip-hero", role: "img", "aria-label": `On the way to ${dest.shortName}`, innerHTML: rideArt(ensureStripTravel(ctx.session).lastRideMode) }),
+      el("div", { className: "strip-hero", role: "img", "aria-label": `On the way to ${dest.shortName}`, innerHTML: trip }),
       el("p", { className: "strip-ride__line", role: "status", textContent: `On the way to ${dest.shortName}.` }),
       el("div", { className: "action-bar" }, [el("button", { type: "button", className: "btn", textContent: "Skip the ride", onclick: arrive })]),
     ]);
@@ -100,12 +107,18 @@ export function buildStripLimoRenderers(ctx) {
     return el("div", { className: "tabs strip-mode", role: "tablist", "aria-label": "Kind of car" }, [option("limo", "Black car"), option("rideshare", "Rideshare")]);
   }
 
+  function kerbView(id) {
+    if (kerb?.id === id && kerb.view.node.isConnected) return kerb.view;
+    kerb = { id, view: stopView(id, ctx.session) };
+    return kerb.view;
+  }
+
   function destinationCard(dest, i) {
     const fare = rideFare(ctx.session, dest);
     const short = ctx.session.wallet.balance < fare;
     const extras = [dest.signature?.name, dest.exclusiveSlotIds.length ? `${dest.exclusiveSlotIds.length} slots found nowhere else` : null].filter(Boolean).join(". ");
     return el("li", {}, [el("button", { type: "button", className: `menu-btn strip-dest-card strip-dest-card--${dest.id}`, disabled: short, onclick: () => ride(dest) }, [
-      el("span", { className: "strip-dest-art", innerHTML: placeArt(dest.id) }),
+      el("span", { className: "strip-dest-art" }, [el("span", { className: `strip-art strip-art--${dest.id}` }, [cityPhoto(`stop-${dest.id}`, ctx.session)])]),
       el("span", { className: "num", textContent: `${i + 1}` }),
       el("span", { className: "strip-dest-name", textContent: dest.limoLabel }),
       el("span", { className: "strip-dest-tag", textContent: dest.tagline }),
@@ -133,13 +146,16 @@ export function buildStripLimoRenderers(ctx) {
     const away = isAwayFromHome(session);
     const unlocked = isLimoUnlocked(session);
     const destinations = listLimoDestinations(session);
+    const view = kerbView(here.id);
+    const label = () => (view.away ? "Look back at the doors" : "Turn around");
     return el("div", { className: "resort strip-limo-panel" }, [
       statusBanner(),
       el("header", { className: "strip-hero" }, [
-        el("div", { className: "strip-hero__art", innerHTML: placeArt(here.id) }),
+        el("div", { className: "strip-hero__art" }, [view.node]),
         el("div", { className: "strip-hero__words" }, [
           el("p", { textContent: "You are at" }), banner(here.shortName), el("p", { textContent: here.tagline }),
           away ? el("button", { type: "button", className: "btn primary big", textContent: "Walk into the casino", onclick: () => navigateTo("hub") }) : null,
+          el("button", { type: "button", className: "btn strip-turn", textContent: label(), onclick: (event) => { sfx("click"); view.turn(); event.currentTarget.textContent = label(); } }),
         ]),
       ]),
       chipLine(),

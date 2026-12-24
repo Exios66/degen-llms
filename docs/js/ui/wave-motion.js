@@ -28,7 +28,7 @@ export const shoreZ = (x) => 6.05 - 0.9 * smooth(2, 2.45, x);
  * The small water, always there: [across, towards, speed, height] for each train
  * of ripples. No two speeds share a beat, so it never comes round again.
  */
-export const CHOP = [[0.93, 1.71, 1.37, 0.017], [-1.83, 1.13, 1.71, 0.012], [2.47, 2.89, 2.13, 0.0075], [-3.31, 3.67, 2.89, 0.0045], [0.41, -0.83, 0.61, 0.014]];
+export const CHOP = [[0.93, 1.71, 1.37, 0.02], [-1.83, 1.13, 1.71, 0.012], [2.47, 2.89, 2.13, 0.0075], [-3.31, 3.67, 2.89, 0.0045], [0.41, -0.83, 0.61, 0.025]];
 /** How lively the small water is just now: gusts lift and drop it by turns. */
 export const breeze = ({ chop, t }) => chop * (1 + 0.32 * sin(t * 0.23) + 0.22 * sin(t * 0.147 + 2));
 
@@ -36,18 +36,25 @@ export const breeze = ({ chop, t }) => chop * (1 + 0.32 * sin(t * 0.23) + 0.22 *
  * What tells the three swells apart. `width` is the half length of the hump, `speed`
  * how fast it runs through the ring, `lean` how far the top is thrown forward, `breaks`
  * how early it goes white (metres before the ring; less than nothing is after it), `white`
- * how much of it does, `trough` how much water it pulls back first, `tail` the chop behind.
+ * how much of it does, `trough` how much water it pulls back first, `tail` the chop behind,
+ * `lip` how far the sheet at the top is flung out over the face before it comes down.
  */
 export const SWELL_SHAPE = {
-  ripple: { height: 0.42, width: 0.5, speed: 1.9, lean: 0.1, breaks: -0.5, white: 0.25, trough: 0.3, tail: 0.42, jump: 0.85 },
-  roller: { height: 0.95, width: 0.66, speed: 2.5, lean: 0.22, breaks: 0.9, white: 0.75, trough: 0.26, tail: 0.2, jump: 1.05 },
-  giant: { height: 1.65, width: 0.95, speed: 3.1, lean: 0.26, breaks: 1.7, white: 1, trough: 0.2, tail: 0.14, jump: 1.0 },
+  ripple: { height: 0.42, width: 0.5, speed: 1.9, lean: 0.1, breaks: -0.5, white: 0.25, trough: 0.3, tail: 0.42, lip: 0, jump: 0.85 },
+  roller: { height: 0.95, width: 0.66, speed: 2.5, lean: 0.22, breaks: 0.9, white: 0.75, trough: 0.26, tail: 0.2, lip: 0.34, jump: 1.05 },
+  giant: { height: 1.65, width: 0.95, speed: 3.1, lean: 0.26, breaks: 1.7, white: 1, trough: 0.2, tail: 0.14, lip: 0.72, jump: 1.0 },
 };
 const RUN = RING.z - 5.9;
 
 /** Metres from the crest to the ring `left` seconds before it arrives. Slow off the wall, quick through the ring, and no corner anywhere. */
 export const crestAway = (shape, left) => (left > 0 ? RUN * (1 - exp((-shape.speed * left) / RUN)) : shape.speed * left);
 export const crestZ = (shape, left) => RING.z - crestAway(shape, left);
+
+/** The line of the crest across the pool, and how tall it stands along it. Highest at the shoulder that breaks first, never a tidy hill in the middle. */
+export const bow = (x, side) => side * (0.1 * sin(x * 0.55) + 0.16 * (1 - cos(x * 0.85))) - 0.022 * x * x - 0.05 * sin(x * 2.3) * sin(x * 0.7);
+export const tallness = (x, side) => 0.9 + 0.1 * cos(x * 0.62 + side) - 0.055 * sin(x * 1.33 + side * 0.4) * side + 0.03 * sin(x * 2.9 + side * 2);
+/** Which part of the hump goes over with the lip: just ahead of the crest, so the crest itself is never moved. */
+export const lipAt = (q) => smooth(0, 0.32, q) * (1 - smooth(0.34, 0.95, q));
 
 const sech2 = (q) => { const c = 2 / (exp(q) + exp(-q)); return c * c; };
 
@@ -61,7 +68,7 @@ class Swell {
     this.calm = calm;
     this.side = born % 2 > 1 ? 1 : -1;
     this.spent = 0;
-    this.now = { z: 0, height: 0, width: 1, lean: 0, white: 0, wash: 0, trough: 0, tail: 0, side: this.side, passed: 0 };
+    this.now = { z: 0, height: 0, width: 1, lean: 0, white: 0, wash: 0, trough: 0, tail: 0, lip: 0, fall: 0, side: this.side, passed: 0 };
   }
 
   /** Where it is and what shape it is in. */
@@ -81,7 +88,10 @@ class Swell {
     const curl = smooth(shape.breaks + 1.1, shape.breaks - 0.9, away) * (1 - smooth(0.4, 1.9, past));
     now.lean = this.calm ? 0 : shape.lean * curl * now.height;
     now.white = this.calm ? 0 : white * left;
-    now.wash = this.calm ? 0 : shape.white * smooth(shape.breaks + 0.2, shape.breaks - 0.9, away) * exp(-max(0, past - 1.4) / (1.2 + shape.white * 3.2));
+    now.wash = this.calm ? 0 : shape.white * smooth(shape.breaks + 0.2, shape.breaks - 0.9, away) * exp(-max(0, past - 1.4) / (1.6 + shape.white * 4.4)) * (1 - smooth(7.5, 11, past));
+    // The lip is flung out, hangs, then drops on the face and is lost in the white water before it gets to the ring.
+    now.lip = this.calm ? 0 : shape.lip * left * smooth(shape.breaks + 1.3, shape.breaks + 0.2, away) * (1 - smooth(1.05, 0.4, away));
+    now.fall = smooth(shape.breaks + 0.25, 0.75, away);
     now.trough = shape.trough * smooth(0.1, 0.7, near);
     now.tail = shape.tail * smooth(0, 1.6, past + near * 0.8);
     now.passed = past;
@@ -96,9 +106,9 @@ class Swell {
 /** Height of one swell `z` metres down the pool, before its top is thrown forward. */
 export function hump(now, x, z) {
   const side = now.side;
-  const crest = now.z - 0.022 * x * x + 0.16 * (1 - cos(x * 0.85)) * side - 0.05 * sin(x * 2.3) * sin(x * 0.7);
+  const crest = now.z + bow(x, side);
   const q = (z - crest) / now.width;
-  const tall = 1 - 0.15 * (1 - cos(x * 0.72 + 0.35 * side * abs(x) * 0.5)) - 0.05 * sin(x * 1.9) ** 2;
+  const tall = tallness(x, side);
   const s = sech2(q > 0 ? q * 1.45 : q * 0.8);
   const back = q < 0 ? now.tail * sin(-q * 2.35) * exp(q * 0.42) * (1 - s) : 0;
   const height = now.height * tall * smooth(0, 0.9, z - shoreZ(x));
@@ -132,6 +142,8 @@ export function surface(pool, x, z) {
 export const DROPS = 760;
 /** Anything bigger than this hangs in the air as mist. */
 export const MIST = 0.1;
+/** And from here up it is a torn scrap of sheet, not a drop. */
+export const SCRAP = 0.055;
 export const RINGS = 6;
 
 /** A spring pulled to `to`: `k` stiffness, `c` damping. Writes back into [value, speed]. */
@@ -141,8 +153,8 @@ function spring(state, to, k, c, dt) {
 }
 
 /** What the guest's body is doing, each 0 to 1; the painters blend their poses by these. */
-const ACTS = ["look", "coil", "reach", "tuck", "star", "flail", "wipe", "cheer"];
-const QUICK = { reach: 16, tuck: 15, star: 15, flail: 13, coil: 10, look: 5, wipe: 7, cheer: 8 };
+const ACTS = ["look", "coil", "reach", "tuck", "star", "flail", "wipe", "cheer", "bask", "paddle"];
+const QUICK = { reach: 16, tuck: 15, star: 15, flail: 13, coil: 10, look: 5, wipe: 7, cheer: 8, bask: 2.6, paddle: 5 };
 
 export class WavePool {
   /** @param {{ calm?: boolean, seed?: number }} [options] `calm` for a guest who asked for less motion */
@@ -163,11 +175,13 @@ export class WavePool {
       x: RING.x, y: 0, z: RING.z, vy: 0, water: 0, rising: 0, mode: "float", since: 0, grade: null, wet: 0, shine: 0,
       drift: [0, 0], ahead: [0, 0], bob: [0, 0], pitch: [0, 0], roll: [0, 0], yaw: [0, 0], squash: [0, 0],
       spin: { pitch: 0, roll: 0, yaw: 0 }, turned: { pitch: 0, roll: 0, yaw: 0 }, sunk: 0,
+      heading: 0, gaze: [0, 0], idle: { name: null, until: 1.6 + this.chance() * 1.5, side: 1, stroke: 0 },
       act: Object.fromEntries(ACTS.map((name) => [name, 0])),
     };
     this._want = Object.fromEntries(ACTS.map((name) => [name, 0]));
+    this._acts = Object.fromEntries(ACTS.map((name) => [name, [0, 0]]));
     /** The other things afloat; the painter gives them their shapes. */
-    this.floats = [{ x: 0.62, z: 6.95, yaw: 0.3 }, { x: 3.45, z: 7.35, yaw: -0.5 }].map((at) => ({ ...at, home: { ...at }, y: 0, pitch: [0, 0], roll: [0, 0], bob: [0, 0], ahead: [0, 0] }));
+    this.floats = [{ x: -3.05, z: 7.3, yaw: 0.3 }, { x: 3.45, z: 7.35, yaw: -0.5 }].map((at) => ({ ...at, home: { ...at }, y: 0, pitch: [0, 0], roll: [0, 0], bob: [0, 0], ahead: [0, 0] }));
   }
 
   /** Cosmetic chance, its own stream so a recording comes out the same twice. */
@@ -277,12 +291,14 @@ export class WavePool {
       guest.vy = rising + guest.bob[1];
       const lively = this.calm ? 0.5 : 1;
       spring(guest.pitch, clamp(Math.atan(slope) * -0.85, -0.3, 0.42) * lively, 60, 6.5, dt);
-      spring(guest.roll, Math.atan(across) * 0.9 * lively + sin(t * 0.71) * 0.018 * lively, 42, 4.6, dt);
+      spring(guest.roll, Math.atan(across) * 0.9 * lively + sin(t * 0.71) * 0.018 * lively - guest.act.paddle * guest.idle.side * 0.1, 42, 4.6, dt);
       // Water goes back towards a swell before it comes on with it.
       spring(guest.ahead, clamp(guest.vy, -1.4, 1.4) * -0.05 + clamp(here, -0.4, 1.2) * 0.16, 16, 5, dt);
       spring(guest.squash, clamp(guest.vy * -0.045, -0.09, 0.08), 170, 13, dt);
       const facing = left > 0.62 ? 0.2 + 0.1 * sin(t * 0.9) : 0;
-      spring(guest.yaw, coming && left > 0 ? facing : 0.1 * sin(t * 0.31) + 0.07 * sin(t * 0.197 + 1), 14, 6, dt);
+      const free = !(coming && left > 0) && guest.since > 2.4;
+      this._idle(dt, free, want);
+      spring(guest.yaw, free ? guest.heading + 0.1 * sin(t * 0.31) + 0.07 * sin(t * 0.197 + 1) : facing, 14, 6, dt);
       if (coming && left > 0 && guest.grade !== "miss") {
         want.look = smooth(0.5, 0.72, left);
         want.coil = (1 - smooth(0.1, 0.55, left)) * 0.75;
@@ -298,9 +314,46 @@ export class WavePool {
     guest.shine = max(0, guest.shine - dt * 1.1);
     guest.x = RING.x + guest.drift[0];
     guest.z = RING.z + guest.ahead[0];
-    if (guest.mode !== "under") spring(guest.drift, 0.05 * sin(t * 0.37) + 0.035 * sin(t * 0.23 + 1), 9, 5, dt);
+    if (guest.mode !== "under") spring(guest.drift, coming && left > 0 ? 0 : 0.09 * sin(t * 0.37) + 0.06 * sin(t * 0.23 + 1) - guest.heading * 0.14, 9, 5, dt);
     guest.water = here;
-    for (const name of ACTS) guest.act[name] += (want[name] - guest.act[name]) * (1 - exp(-dt * QUICK[name]));
+    // Sprung, so a limb gathers speed before it gets anywhere.
+    for (const name of ACTS) {
+      const state = this._acts[name]; const w = QUICK[name] * 2;
+      spring(state, want[name], w * w, w * 2, dt);
+      guest.act[name] = clamp(state[0]);
+    }
+  }
+
+  /**
+   * Nothing on the way: she paddles with one hand, which turns the ring and leaves rings of its own,
+   * lies back, or looks about, with a rest of no fixed length between.
+   */
+  _idle(dt, free, want) {
+    const { guest, t } = this;
+    const { idle } = guest;
+    if (!free) { idle.name = null; idle.until = t + 0.6; guest.heading *= 1 - min(1, dt * 1.5); } else if (t > idle.until) {
+      const draw = this.chance();
+      if (idle.name) { idle.name = null; idle.until = t + 0.6 + this.chance() * 2.2; } else {
+        idle.name = draw < (this.calm ? 0 : 0.5) ? "paddle" : draw < 0.76 ? "bask" : "gaze";
+        idle.until = t + (idle.name === "bask" ? 4 + this.chance() * 4 : idle.name === "gaze" ? 1.4 + this.chance() * 1.6 : 2.2 + this.chance() * 2);
+        // The hand that brings her round to face front again, most of the time.
+        idle.side = abs(guest.heading) > 0.14 ? Math.sign(-guest.heading) : this.chance() < 0.5 ? 1 : -1;
+        idle.stroke = 0;
+      }
+    }
+    if (idle.name === "paddle") {
+      // Quick through the water, slow coming back over it. She starts with the hand going in.
+      const before = idle.stroke;
+      const pull = max(0, sin(before));
+      idle.stroke += dt * (3.4 + 3.2 * pull);
+      guest.heading = clamp(guest.heading + idle.side * pull * dt * 0.42, -0.5, 0.5);
+      if (Math.floor(idle.stroke / TAU) > Math.floor(before / TAU)) {
+        this.rippleAt(guest.x + idle.side * 0.7, guest.z + 0.2, 0.3);
+        for (let i = 0; i < 5; i += 1) this.drop(guest.x + idle.side * 0.72, guest.y + 0.06, guest.z + 0.2, idle.side * this.chance() * 0.6, 0.6 + this.chance() * 0.9, (this.chance() - 0.3) * 0.7, 0.006 + this.chance() * 0.012, 0.8);
+      }
+      want.paddle = 1;
+    } else if (idle.name === "bask") want.bask = 1;
+    spring(guest.gaze, idle.name === "gaze" ? idle.side : 0, 26, 9, dt);
   }
 
   _airborne() {
@@ -329,7 +382,7 @@ export class WavePool {
     guest.since = 0;
     guest.y = here;
     guest.bob[0] = 0;
-    guest.bob[1] = guest.vy * 0.34;
+    guest.bob[1] = guest.vy * 0.46;
     guest.rising = 0;
     // Whole turns are done; whatever is left over rocks itself level.
     guest.pitch[0] += guest.turned.pitch - Math.round(guest.turned.pitch / TAU) * TAU;
@@ -338,8 +391,8 @@ export class WavePool {
     guest.squash[0] = -0.2; guest.squash[1] = -2.4;
     guest.wet = 1;
     guest.soaked = true;
-    this.splash(guest.x, guest.z, hit * (guest.grade === "miss" ? 0.8 : 1), { flat: guest.grade === "miss" });
-    if (guest.grade === "miss") { guest.pitch[1] += 3; guest.act.wipe = 0; }
+    this.splash(guest.x, guest.z, hit * (guest.grade === "miss" ? 0.85 : 1.2), { flat: guest.grade === "miss" });
+    if (guest.grade === "miss") { guest.pitch[1] += 3; }
   }
 
   /** The wave goes over their head: tipped, rolled and stood on end, up again coughing. */
@@ -368,7 +421,9 @@ export class WavePool {
     spring(guest.ahead, 0.5 * down, 30, 8, dt);
     spring(guest.drift, 0.28 * way * down, 20, 6, dt);
     want.flail = down; want.reach = down;
-    guest.wet = 1; guest.soaked = true;
+    guest.wet = 1;
+    // Her hair changes while her head is under, where nobody can see it.
+    if (s > 0.3) guest.soaked = true;
     if (s > 0.12 && s < 1 && this.chance() < dt * 26) this.rippleAt(guest.x + (this.chance() - 0.5) * 0.7, guest.z + (this.chance() - 0.5) * 0.5, 0.12 + this.chance() * 0.14);
     if (s > 1.08 && !guest.plunged) { guest.plunged = true; this.splash(guest.x, guest.z, 0.5, { up: 0.9 }); }
     if (s > 1.26) this._surfaced();
@@ -429,6 +484,14 @@ export class WavePool {
       const r = 0.42 + this.chance() * 0.14;
       this.drop(x + cos(a) * r, y + 0.03, z + sin(a) * r, cos(a) * out, lift, sin(a) * out, 0.006 + this.chance() ** 4 * 0.036, 1.6);
     }
+    // The first of it is still in one piece: tongues of water standing round the hole for a moment.
+    const tongues = Math.round(6 + 24 * power);
+    for (let i = 0; i < tongues; i += 1) {
+      const a = (i / tongues) * TAU + (this.chance() - 0.5) * 0.4;
+      const tall = 0.45 + this.chance() ** 1.5 * 0.75;
+      const out = (flat ? 2.1 : 1.1) * power * tall;
+      this.drop(x + cos(a) * 0.5, y - 0.02, z + sin(a) * 0.5, cos(a) * out, (flat ? 1.5 : 3) * sqrt(power) * up * tall, sin(a) * out, SCRAP + this.chance() * 0.034, 0.3 + this.chance() * 0.35);
+    }
     for (let i = 0; i < 12 * power; i += 1) { const a = this.chance() * TAU; this.drop(x + cos(a) * 0.4, y + 0.12, z + sin(a) * 0.4, cos(a) * 0.9 * power, (0.5 + this.chance() * 1.3) * power, sin(a) * 0.6, 0.12 + this.chance() * 0.1 * power, 0.5); }
     if (!flat) for (let i = 0; i < 64 * power; i += 1) this.drop(x + (this.chance() - 0.5) * 0.3, y + 0.05, z + (this.chance() - 0.5) * 0.3, (this.chance() - 0.5) * 0.9, (1.5 + this.chance() ** 0.7 * 4.4) * sqrt(power) * up, (this.chance() - 0.5) * 0.9, 0.006 + this.chance() ** 4 * 0.034, 1.7);
   }
@@ -452,7 +515,7 @@ export class WavePool {
         const x = (this.chance() - 0.5) * 9.5;
         // The break starts at one shoulder and runs along the crest.
         if (this.chance() > smooth(-1.4, 1.2, now.white * 3 - abs(x + now.side * 1.6) * 0.42)) continue;
-        const crest = now.z - 0.022 * x * x + 0.16 * (1 - cos(x * 0.85)) * now.side;
+        const crest = now.z + bow(x, now.side);
         const { up, throw: ahead } = hump(now, x, crest);
         const v = shape.speed * (0.65 + this.chance() * 0.65);
         this.drop(x, up * 0.98, crest + ahead, (this.chance() - 0.5) * 0.9, (0.5 + this.chance() * 2.3) * sqrt(now.height), v, 0.007 + this.chance() ** 5 * 0.04, 1.3);

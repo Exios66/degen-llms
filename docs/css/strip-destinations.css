@@ -17,6 +17,9 @@ html.dest-circa .panel { box-shadow: 0 0 0 1px color-mix(in srgb, var(--brass) 2
 
 .strip-hero { position: relative; display: flex; align-items: end; overflow: hidden; margin-bottom: 1.3rem; border: 1px solid var(--line-strong); border-radius: var(--r-l); background: var(--night); }
 .strip-art { display: block; width: 100%; height: clamp(220px, 42vh, 350px); font-family: var(--font-display); }
+.strip-kerb, .strip-dest-art .strip-art { position: relative; overflow: hidden; }
+.city-still { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: cover; }
+.city-still.is-turning { animation: hour-in 2.4s ease-out both; }
 .strip-hero__art { width: 64%; margin-left: 36%; mask-image: linear-gradient(90deg, transparent, #000 38%); }
 .strip-hero__words { position: absolute; inset: auto auto 0 0; width: min(420px, 48%); padding: 1.5rem 0 1.6rem clamp(1rem, 3vw, 2rem); }
 .strip-hero__words p { margin: 0; color: var(--cream); }
@@ -62,7 +65,7 @@ html.dest-circa .panel { box-shadow: 0 0 0 1px color-mix(in srgb, var(--brass) 2
 .art-winner { transform: translate(180px, 225px) scale(1.2); }
 
 @media (prefers-reduced-motion: no-preference) {
-  .art-pass { animation: art-pass 5s linear infinite; }
+  .art-pass { animation: art-pass 2.6s cubic-bezier(0.4, 0.1, 0.4, 1) both; }
   .art-wheel { animation: art-wheel 0.5s linear infinite; }
   .art-jet { transform-origin: 50% 90%; transform-box: fill-box; animation: art-jet 3.2s ease-in-out var(--d) infinite; }
   .art-beam { animation: art-beam 4s ease-in-out infinite; }
@@ -74,7 +77,7 @@ html.dest-circa .panel { box-shadow: 0 0 0 1px color-mix(in srgb, var(--brass) 2
   .art-winner { animation: art-win 0.9s cubic-bezier(0.2, 0.9, 0.3, 1) both; }
   .art-pop { transform-origin: 50% 50%; transform-box: fill-box; animation: art-pop 0.5s 0.5s cubic-bezier(0.2, 1.6, 0.4, 1) both; }
 }
-@keyframes art-pass { to { transform: translateX(-300px); } }
+@keyframes art-pass { to { transform: translateX(var(--far)); } }
 @keyframes art-wheel { to { transform: rotate(360deg); } }
 @keyframes art-jet { 0%, 100% { transform: scaleY(0.45); } 50% { transform: scaleY(1.12); } }
 @keyframes art-beam { 50% { opacity: 0.6; } }
@@ -86,7 +89,7 @@ html.dest-circa .panel { box-shadow: 0 0 0 1px color-mix(in srgb, var(--brass) 2
 
 @media (max-width: 720px) {
   .strip-hero { display: block; }
-  .strip-hero__art { width: auto; margin: 0; mask-image: linear-gradient(#000 70%, transparent); }
+.strip-hero__art { width: auto; margin: 0; mask-image: linear-gradient(#000 70%, transparent); }
   .strip-hero__art .strip-art { height: auto; aspect-ratio: 2; }
   .strip-hero__words { position: static; width: auto; margin-top: -1.4rem; padding: 0 1rem 1rem; }
   .strip-hero__words .btn { width: 100%; }

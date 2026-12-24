@@ -178,6 +178,10 @@ if (!only.length) {
 
   // A shaft of light that swings says where it stands for a guest who asked for reduced motion. Headlights only go where the car goes.
   { const turns = new Set(); for (const [id, room] of Object.entries(ROOMS)) for (const item of (room.props ?? []).filter((i) => hasProp(i.p))) for (const part of getProp(item.p, item.v).moving) {
+    if (part.still != null) {
+      const o = new Object3D(); new Object3D().add(o); const poses = [0, 1].map(() => { part.tick(o, part.still, 0, 0.1); return JSON.stringify([o.position, o.quaternion.toArray(), o.scale, o.visible]); });
+      if (poses[0] !== poses[1]) turns.add(`${id}: part of ${item.p} is still settling when it should hold still`);
+    }
     if (!part.tick || part.still != null || !part.prop.buckets.some((b) => b.material.name === "kit-beam")) continue;
     const holder = new Object3D(); const o = new Object3D(); holder.add(o); part.tick(o, 0, 0, 0.1); const from0 = o.quaternion.clone();
     for (let t = 0.5; t < 20; t += 0.5) { part.tick(o, t, 0, 0.5); if (o.quaternion.angleTo(from0) > 0.02) turns.add(`${id}: the lights of ${item.p} go on swinging under reduced motion`); }
@@ -204,6 +208,9 @@ if (!only.length) {
   });
   const calm = beach(); let stir = 0; for (let i = 0; i < 40 * rate; i += 1) { calm.update(i / rate, true); for (const [x, z] of spots) stir = Math.max(stir, Math.abs(calm.height(x, z) - LEVEL)); }
   if (stir > 0.06) wrong(`it still rises ${stir.toFixed(2)} for a guest who asked for less movement`);
+  // Asking for less movement sets the sea's clock back, to before whatever has just fallen in.
+  const eased = beach(); eased.update(60); eased.splash(15, 9, 0.2); eased.update(60.1, true);
+  if (eased.uRings.value.some((ring) => ring.z < 0) || Math.abs(eased.height(15, 9) - LEVEL) > 0.1) wrong("a splash runs away when a guest asks for less movement");
   // What rides it never jumps, whatever it is doing, and is never far from the water it is on.
   for (const { p: name, at, v, r = 0 } of ROOMS.mandalay_beach.props.filter((item) => ["surf", "poolSlide", "poolFloat", "poolFin"].includes(item.p))) {
     const scene = new Scene(); const pool = scene.userData.sea = beach();

@@ -2,6 +2,7 @@
 import { PlaneGeometry } from "../../../vendor/three.bundle.js";
 import { FONT_DISPLAY, FONT_SCRIPT, FONT_UI, PAL, css, defineProp, seeded, valueNoise } from "../kit.js";
 import { FLOORS, WALLS } from "../surfaces.js";
+import { cityPane } from "../vegas/pane.js";
 
 const TAU = Math.PI * 2;
 /** Turns a ring flat, or a cylinder to point at the camera. */
@@ -1443,8 +1444,7 @@ defineProp("hotelLostBalloon", (p) => {
 /** A window on the Strip at the hour it is, `w` × `h`, with a cushioned seat under it unless `seat` is false. */
 defineProp("hotelNightWindow", (p, { w = 5, h = 2.1, y = 0.8, seat = true }) => {
   p.grounding = 0; const wood = { color: 0x2c1810, mat: "gloss" }; const n = Math.max(2, Math.round(w / 1.3));
-  p.sky(w, h, { at: [0, y + h / 2, 0.01], horizon: y + h * 0.3, far: h * 1.9 });
-  p.view(w, h, { key: `strip-window-${w}-${h}`, at: [0, y + h / 2, 0.02], res: 1024, boost: 1.35, draw: skyline });
+  cityPane(p, w, h, { at: [0, y + h / 2, 0.02], horizon: y + h * 0.66 });
   for (let i = 0; i <= n; i += 1) p.block(0.07, h, 0.12, { at: [-w / 2 + (i / n) * w, y, 0.06], ...wood, bevel: 0.015, seg: 1 });
   for (const [yy, t] of [[y, 0.1], [y + h, 0.12], [y + h * 0.7, 0.05]]) p.box(w + 0.14, t, 0.18, { at: [0, yy, 0.07], ...wood, bevel: 0.02 });
   p.box(w + 0.3, 0.035, 0.22, { at: [0, y + h + 0.08, 0.08], ...GOLD, bevel: 0.01 });
@@ -1551,109 +1551,11 @@ defineProp("hotelRug", (p, { w = 4, d = 3, style = "medallion", c = 0x143e46, c2
 
 // ─── The suite ─────────────────────────────────────────────────────────────
 
-/**
- * The Strip from the tower, on clear canvas for `p.view`: by daylight, or (`lit`) only its lamps. Far things
- * let some of the sky through, which is all the haze they need.
- */
-const skyline = (lit) => (ctx, w, h) => {
-  const rand = seeded("strip-night"); const ground = h * 0.86;
-  const glow = (color, blur) => { ctx.shadowColor = color; ctx.shadowBlur = blur; };
-  // Whatever stands in front hides the lamps behind it.
-  const body = (fill, path) => { ctx.globalCompositeOperation = lit ? "destination-out" : "source-over"; ctx.fillStyle = lit ? "#000" : fill; ctx.beginPath(); path(); ctx.fill(); ctx.globalCompositeOperation = "source-over"; };
-  if (!lit) {
-    for (const [base, amp, c, k] of [[0.56, 0.09, "rgba(150,136,160,0.55)", 1.3], [0.66, 0.07, "rgba(150,122,120,0.8)", 0.4]]) {
-      ctx.fillStyle = c; ctx.beginPath(); ctx.moveTo(0, ground);
-      for (let i = 0; i <= 90; i += 1) ctx.lineTo((i / 90) * w, h * (base + Math.sin(i * 0.4 + k) * amp * 0.36 + Math.sin(i * 0.166 + k * 3) * amp * 0.6 + Math.sin(i * 1.7) * 0.006));
-      ctx.lineTo(w, ground); ctx.fill();
-    }
-    const haze = ctx.createLinearGradient(0, h * 0.6, 0, ground); haze.addColorStop(0, "rgba(176,158,140,0)"); haze.addColorStop(1, "rgba(176,158,140,0.9)"); ctx.fillStyle = haze; ctx.fillRect(0, h * 0.6, w, ground - h * 0.6);
-  }
-
-  const warm = ["#ffd890", "#ffb45e", "#fff0c8", "#ff8a6a"]; const cool = ["#8fe4ff", "#b8c8ff", "#fff0c8"]; const gilt = ["#ffcf6a", "#ffb03a", "#ffe6a8"];
-  const building = (x, bw, bh, stone, glass, tones, dense, cap) => {
-    const s = h * 0.021; const y = ground - bh;
-    body(stone, () => ctx.rect(x, y, bw, bh));
-    if (!lit) { const side = ctx.createLinearGradient(x, 0, x + bw, 0); side.addColorStop(0, "rgba(255,248,232,0.22)"); side.addColorStop(0.5, "rgba(255,248,232,0)"); side.addColorStop(1, "rgba(24,24,60,0.34)"); ctx.fillStyle = side; ctx.fillRect(x, y, bw, bh); }
-    for (let yy = y + s; yy < ground - s; yy += s * 1.45) for (let xx = x + s * 0.7; xx < x + bw - s * 0.6; xx += s * 1.25) {
-      const tone = rand() < dense ? tones[Math.floor(rand() * tones.length)] : null;
-      if (lit && !tone) continue;
-      ctx.fillStyle = lit ? tone : glass; ctx.fillRect(xx, yy, s * 0.62, s * 0.7);
-    }
-    if (cap && lit) { glow(cap, 12); ctx.fillStyle = cap; ctx.fillRect(x, y - 4, bw, 4); glow(cap, 0); } else if (cap) { ctx.fillStyle = "#e8dcc8"; ctx.fillRect(x, y - 4, bw, 5); }
-  };
-  for (let i = 0; i < 34; i += 1) building(rand() * w, w * (0.018 + rand() * 0.03), h * (0.14 + rand() * 0.24), ["#b8a08c", "#a8a0a4", "#c4ae92"][i % 3], "rgba(52,66,92,0.62)", i % 3 ? warm : cool, 0.34);
-  for (const [x, bw, bh, stone, glass, tones, cap] of [
-    [0.055, 0.05, 0.5, "#c8963c", "#8a5e1e", gilt, "#ffd24a"], [0.108, 0.05, 0.56, "#d2a046", "#93661f", gilt, "#ffd24a"], [0.4, 0.045, 0.46, "#6f94b4", "#36587c", cool, "#6ad8ff"],
-    [0.565, 0.05, 0.52, "#b87c78", "#5e3444", warm, "#ff5a9a"], [0.86, 0.055, 0.44, "#6ea69c", "#2f5f60", cool, "#5af0c8"], [0.93, 0.04, 0.54, "#a492b4", "#4c4270", warm, "#c08aff"],
-  ]) building(x * w, bw * w, bh * h, stone, glass, tones, 0.7, cap);
-
-  // Black pyramid and its beam.
-  const px = w * 0.25; const tip = ground - h * 0.36; const half = w * 0.075; const side = (x0, x1) => () => { ctx.moveTo(px + x0 * half, ground); ctx.lineTo(px, tip); ctx.lineTo(px + x1 * half, ground); };
-  if (lit) { const beam = ctx.createLinearGradient(0, 0, 0, tip); beam.addColorStop(0, "rgba(220,240,255,0)"); beam.addColorStop(1, "rgba(240,250,255,0.85)"); ctx.fillStyle = beam; ctx.beginPath(); ctx.moveTo(px - 3, tip); ctx.lineTo(px - 13, 0); ctx.lineTo(px + 13, 0); ctx.lineTo(px + 3, tip); ctx.fill(); }
-  body("#24222e", side(-1, 1));
-  if (!lit) body("#4a4a5c", side(-1, -0.3));
-  else { ctx.strokeStyle = "#ffe8b0"; ctx.lineWidth = 2; ctx.setLineDash([3, 5]); ctx.beginPath(); side(-1, 1)(); ctx.stroke(); ctx.setLineDash([]); }
-
-  // Observation wheel.
-  const wx = w * 0.72; const wy = ground - h * 0.3; const wr = h * 0.27; ctx.lineWidth = 3;
-  for (let i = 0; i < 20; i += 1) {
-    const x = wx + Math.cos((i / 20) * TAU) * wr; const y = wy + Math.sin((i / 20) * TAU) * wr;
-    ctx.strokeStyle = lit ? "rgba(255,150,220,0.35)" : "rgba(236,238,244,0.5)"; ctx.beginPath(); ctx.moveTo(wx, wy); ctx.lineTo(x, y); ctx.stroke();
-    blob(ctx, x, y, 4, 4, !lit ? "#dfe6ee" : i % 2 ? "#ff8ad0" : "#8af0ff");
-  }
-  if (!lit) { ctx.strokeStyle = "#dfe2ea"; ctx.lineWidth = 6; for (const s of [-0.5, 0.5]) { ctx.beginPath(); ctx.moveTo(wx, wy); ctx.lineTo(wx + s * wr, ground); ctx.stroke(); } ctx.lineWidth = 4; }
-  ctx.strokeStyle = lit ? "#ff6ac0" : "#f0eef4"; if (lit) glow("#ff6ac0", 14); ctx.beginPath(); ctx.arc(wx, wy, wr, 0, 7); ctx.stroke(); glow("#ff6ac0", 0);
-
-  // Needle tower, lattice tower and a glowing globe.
-  ctx.strokeStyle = lit ? "rgba(232,220,248,0.45)" : "#dcd4cc"; ctx.lineWidth = 6; ctx.beginPath(); ctx.moveTo(w * 0.5, ground); ctx.lineTo(w * 0.5, h * 0.16); ctx.stroke();
-  blob(ctx, w * 0.5, h * 0.24, w * 0.014, h * 0.035, lit ? "#ff5a6a" : "#b8483e"); ctx.fillStyle = lit ? "#fff" : "#e8e2da"; ctx.fillRect(w * 0.499, h * 0.06, 2.5, h * 0.14);
-  ctx.strokeStyle = lit ? "#ffc25a" : "#8a6a4a"; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(w * 0.33, ground);
-  ctx.quadraticCurveTo(w * 0.348, h * 0.55, w * 0.35, h * 0.3); ctx.quadraticCurveTo(w * 0.352, h * 0.55, w * 0.37, ground);
-  for (const [y, d] of [[0.68, 0.012], [0.54, 0.006]]) { ctx.moveTo(w * (0.35 - d), h * y); ctx.lineTo(w * (0.35 + d), h * y); }
-  ctx.stroke();
-  const gx = w * 0.64; const gr = h * 0.12; const ball = ctx.createRadialGradient(gx - gr * 0.3, ground - gr * 1.3, 2, gx, ground - gr, gr);
-  (lit ? ["#9af4ff", "#4a5ae8", "#8a2ac0"] : ["#b8ecf0", "#4a8ad0", "#5a4aa8"]).forEach((c, i) => ball.addColorStop([0, 0.6, 1][i], c)); blob(ctx, gx, ground - gr * 0.92, gr, gr, ball);
-
-  // The boulevard: red one way, white the other. By day the cars have paint.
-  body("#7c7672", () => ctx.rect(0, ground, w, h - ground));
-  for (let i = 0; i < 240; i += 1) {
-    const away = i % 2; ctx.fillStyle = !lit ? ["#e8e4dc", "#a83a34", "#3a5a80", "#2a2a30", "#c89a3a"][i % 5] : away ? "rgba(255,80,60,0.9)" : "rgba(255,244,214,0.95)";
-    ctx.fillRect(rand() * w, ground + h * ((away ? 0.085 : 0.035) + rand() * 0.03), 4 + rand() * 12, lit ? 2.2 : 4);
-  }
-  for (let i = 0; i < 46; i += 1) { const x = (i / 46) * w + rand() * 10; body(i % 3 ? "#4e7440" : "#3c6238", () => ctx.ellipse(x, ground + 1, h * 0.022, h * 0.022, 0, 0, 7)); if (lit) { ctx.fillStyle = "#ffd890"; ctx.fillRect((i / 46) * w, ground - 3, 2.5, 5); } }
-};
-
-/** The nearer blocks: roofs, rooms, signs and palms on clear canvas, by daylight or (`lit`) only their lamps. */
-const rooftops = (lit) => (ctx, w, h) => {
-  const rand = seeded("rooftops");
-  for (let x = -20; x < w;) {
-    const bw = w * (0.035 + rand() * 0.05); const bh = h * (0.25 + rand() * 0.55); const y = h - bh; const s = h * 0.035;
-    const stone = ["#a08a78", "#b89c80", "#8c8a90"][Math.floor(rand() * 3)];
-    ctx.globalCompositeOperation = lit ? "destination-out" : "source-over"; ctx.fillStyle = stone; ctx.fillRect(x, y, bw, bh); ctx.fillRect(x + bw * 0.3, y - h * 0.05, bw * 0.2, h * 0.05); ctx.globalCompositeOperation = "source-over";
-    if (!lit) { const side = ctx.createLinearGradient(x, 0, x + bw, 0); side.addColorStop(0, "rgba(255,246,228,0.2)"); side.addColorStop(1, "rgba(24,24,60,0.36)"); ctx.fillStyle = side; ctx.fillRect(x, y, bw, bh); ctx.fillStyle = "rgba(255,248,236,0.55)"; ctx.fillRect(x, y, bw, h * 0.012); }
-    for (let yy = y + s; yy < h; yy += s * 1.7) for (let xx = x + s; xx < x + bw - s; xx += s * 1.5) {
-      const tone = rand() < 0.42 ? ["#ffcf80", "#ff9a5a", "#8fd8ff", "#ffe8c0"][Math.floor(rand() * 4)] : null;
-      if (lit && !tone) continue;
-      ctx.fillStyle = lit ? tone : "#3a4660"; ctx.fillRect(xx, yy, s * 0.7, s * 0.8);
-    }
-    if (rand() > 0.5) { const c = ["#ff4f9a", "#5af0ff", "#ffd24a", "#a07aff"][Math.floor(rand() * 4)]; if (lit) { ctx.shadowColor = c; ctx.shadowBlur = 18; } ctx.strokeStyle = lit ? c : "#e6ddd0"; ctx.lineWidth = 4; ctx.strokeRect(x + bw * 0.15, y + s * 0.6, bw * 0.7, s * 1.6); ctx.shadowBlur = 0; }
-    x += bw + w * rand() * 0.03;
-  }
-};
-
-/**
- * The suite's glass wall, `w` × `h`: the hour's sky, the Strip painted far off, nearer roofs in
- * front of it, traffic, searchlights and a late flight moving between the two.
- */
+/** The suite's glass wall, `w` × `h`, on the Strip as it stands (vegas/window.js). */
 defineProp("hotelSkyWindow", (p, { w = 16, h = 6.3 }) => {
   p.grounding = 0; p.shadow = false;
   const dark = { color: 0x1a1420, mat: "metal" }; const n = Math.round(w / 2);
-  p.sky(w, h, { at: [0, h / 2, -0.82], horizon: h * 0.3, far: 11 });
-  p.view(w, h, { key: "strip-far", at: [0, h / 2, -0.8], res: 1536, boost: 1.25, draw: skyline });
-  p.view(w, h * 0.34, { key: "strip-near", at: [0, h * 0.17, -0.42], res: 1280, boost: 1.15, draw: rooftops });
-  for (const [x, c, speed, lean] of [[-4.6, 0xcfe0ff, 0.21, 0.5], [3.4, 0xffb0e0, 0.16, 0.6], [6.2, 0xcfe0ff, 0.13, 0.4]]) p.move({ at: [x, 0.6, -0.62] }, (m) => m.beam({ rot: [Math.PI, 0, 0], r0: 0.05, r1: 0.5, h: h - 0.8, color: c, alpha: 0.42, night: true }), (o, t) => { o.rotation.z = Math.sin(t * speed + x) * lean; }, 0);
-  for (const [y, c, dir] of [[0.5, 0xff5a40, 1], [0.32, 0xfff0d0, -1]]) p.move({ at: [0, y, -0.36] }, (m) => { for (let i = -1; i < Math.ceil(w / 0.8) + 1; i += 1) for (const o of [0, 0.09]) m.sphere(0.026, { at: [-w / 2 + i * 0.8 + ((i * 7) % 3) * 0.14 + o, 0, 0], color: c, mat: "window", boost: 2, seg: 5 }); }, (o, t) => { o.position.x = dir * ((t * 0.7) % 0.8); });
-  p.move({ at: [0, h * 0.82, -0.6] }, (m) => { m.capsule(0.022, 0.13, { rot: ACROSS, color: 0xe4e8ee, seg: 6 }); m.halo({ color: 0xffffff, size: 0.7, alpha: 0.9, night: true }); m.halo({ at: [0.3, 0.02, 0], color: 0xff4040, size: 0.5, alpha: 0.9, flicker: 1, night: true }); }, (o, t) => { const k = (t * 0.035) % 1; o.position.set(w * (k - 0.5) * 0.94, -k * h * 0.18, 0); });
+  cityPane(p, w, h, { at: [0, h / 2, -0.6], horizon: h * 0.5 });
   tile(p, w, 0.1, 0.9, { at: [0, 0.05, -0.4], color: 0x14101a });
   tile(p, w, 0.82, 0.02, { at: [0, 0.52, -0.2], color: 0xa8dcf0, mat: "glass" });
   p.cyl(0.03, 0.03, w, { at: [0, 0.95, -0.2], rot: ACROSS, ...GOLD, seg: 8 });
@@ -2058,7 +1960,7 @@ defineProp("hotelChessman", (p, { k = "P", dark = false }) => {
 defineProp("hotelArcade", (p, { w = 8, bay = 2 }) => {
   p.grounding = 0; p.shadow = false; const n = Math.round(w / bay); const plaster = { color: 0xb4b8c8, mat: "matte" };
   across(n, w, (x) => p.group({ at: [x, 0, 0.04] }, () => {
-    p.sky(bay * 0.62, 1.5, { at: [0, 0.95, 0.01], horizon: 0.2, far: 5, eye: -x }); p.sky(0, 0, { round: bay * 0.31, at: [0, 1.7, 0.01], horizon: 0.2, far: 5, eye: -x });
+    cityPane(p, bay * 0.62, 1.5, { at: [0, 0.95, 0.01], horizon: 1.5 }); cityPane(p, 0, 0, { round: bay * 0.31, at: [0, 1.7, 0.01], horizon: 1.5 });
     p.torus(bay * 0.33, 0.06, { at: [0, 1.7, 0.05], arc: Math.PI, ...plaster, seg: 24 }); p.mirror((s) => { p.block(0.12, 1.5, 0.14, { at: [s * bay * 0.33, 0.2, 0.05], ...plaster, bevel: 0.03, seg: 1 }); p.block(bay * 0.12, 2.8, 0.2, { at: [s * bay * 0.44, 0, 0.04], ...plaster, bevel: 0.03, seg: 1 }); });
     p.box(bay * 0.8, 0.09, 0.26, { at: [0, 0.18, 0.1], ...plaster, bevel: 0.03 });
   }));

@@ -87,7 +87,7 @@ const skyfall_lounge = {
   // Behind the glass there is no floor: the valley lies on a table just below it.
   tiles: [{ tile: "WATER", x: 4, y: 1, w: 22, h: 7 }],
   theme: {
-    base: "casino", view: 0.35, wall: "hotel", wallHeight: 3.4, cove: 0x4a7dff, sconce: null, trim: 0x8a90a8, door: 0x8ab4ff, wash: 0.26, water: null,
+    base: "casino", view: 0.35, glass: { place: "skyfall_lounge", range: [-1.05, 1.05, -0.42, 0.2], nearest: 10 }, wall: "hotel", wallHeight: 3.4, cove: 0x4a7dff, sconce: null, trim: 0x8a90a8, door: 0x8ab4ff, wash: 0.26, water: null,
     cam: { pitch: 40, dist: 16, fov: 40, south: 1.8, look: 1.9 },
     key: { color: 0xa8b8ff, intensity: 0.8 }, ambient: { sky: 0x7a90ff, ground: 0x2a1c3a, intensity: 0.72 },
     sky: { top: 0x05060f, mid: 0x05060f, low: 0x05060f }, ground: 0x04050d, fog: { color: 0x151a3c, near: 34, far: 90 }, rim: 0x7aa0ff,

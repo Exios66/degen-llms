@@ -64,15 +64,23 @@ export function afloat(person, a, sea, dt, done) {
   body.rotation.set(b.pitch * c - b.roll * s, 0, b.roll * c + b.pitch * s);
 }
 
-/** A guest on dry sand at the water's edge minds their feet when the wash comes in. */
+/** A guest on dry sand at the water's edge minds their feet when the wash comes in: up on their toes, a pace or two back, and down again once it has gone. */
 export function atEdge(person, a, sea, dt) {
   const { edge: up, speed } = sea.wash(a.x, edge);
   const wet = ease(-0.12, 0.25, up - a.z) * (a.speed ? 0 : 1) * (sea.calm ? 0 : 1);
   if (!person.afloat && !wet) return;
-  const cue = person.afloat ??= { tread: 0, step: 0 };
+  const cue = person.afloat ??= { tread: 0, step: 0, going: 0, back: 0 };
   // Quick to jump, slow to settle.
   cue.step += (wet * clamp(0.45 + abs(speed) * 0.5) - cue.step) * (1 - exp(-dt * (wet > cue.step ? 9 : 1.8)));
   if (cue.step < 0.004) cue.step = 0;
+  // Guests who are only standing there give way; the player stays where they were put.
+  if (cue.back === undefined || a.id === "player") return;
+  const was = cue.back; const want = wet * (0.2 + 0.05 * (person.seed % 4));
+  cue.back += (want - was) * (1 - exp(-dt * (want > was ? 3.2 : 0.8))); if (cue.back < 0.002 && !want) cue.back = 0;
+  cue.going = clamp((cue.back - was) / max(dt, 0.004) * 2.2, -1, 1);
+  // Some paddle on the spot as long as it lasts; the step back shows either way.
+  if (cue.back > 0.002) cue.step = max(cue.step, min(0.5, abs(cue.going) * 1.5));
+  person.root.position.z += cue.back;
 }
 
 /**
@@ -198,6 +206,7 @@ export class Surfer {
       room += (dx < 0 || (dx === 0 && this.i < other.i) ? -1 : 1) * ease(2, 0.7, d) * 1.7;
     }
     this.up = onFace;
+    if (!onFace) for (const { swims } of sea.riders) if (swims.on) { const dx = here[0] + this.aside - swims.x; room += (dx < 0 ? -1 : 1) * ease(1.5, 0.7, hypot(dx, here[1] - swims.s)) * 1.5; }
     this.aside += (clamp(room, -1.7, 1.7) - this.aside) * (1 - exp(-dt * (onFace ? 1.2 : 1.9)));
     const x = here[0] + this.aside + 0.12 * sin(t * 0.31 + this.i * 2) * (this.out >= 1 ? 1 : 0); const s = here[1] + water.carry * 0.35 * (riding && k < 1 && k > -1.1 ? 0 : loose || (k < 0 ? 0 : 1) * ease(0, 0.8, left));
 
@@ -316,6 +325,8 @@ export class Rider {
   constructor(o, i, path, run, tour) {
     Object.assign(this, { o, i, path, run, tour });
     this.who = cast(o, RIDERS[i]); this.lap = NaN; this.join = new Join(6); this.at = new Vector3(); this.yaw = 0; this.lean = 0; this.tilt = new Quaternion(); this.fresh = true;
+    /** Where they are in the pool, for whoever has to make room. */
+    this.swims = { on: false, known: false, x: 0, s: 0 };
     this.legs = [0]; for (let k = 1; k < tour.length; k += 1) this.legs.push(this.legs[k - 1] + hypot(tour[k][0] - tour[k - 1][0], (tour[k][1] - tour[k - 1][1]) * 1.6, tour[k][2] - tour[k - 1][2]));
     const last = path.at(-1); this.exit = last;
     const [ex, , ez] = last; const [tx, , tz] = tour[0]; this.swim = hypot(tx - ex - sin(last[3]) * 1.4, tz - ez - cos(last[3]) * 1.4) / 0.75;
@@ -327,7 +338,7 @@ export class Rider {
   update(sea, base, t, dt) {
     const { o, who, path, run, tour, exit } = this; const { at } = this;
     // Three of them, never evenly spaced.
-    let k = t + this.whole * (this.i / 3 + 0.06 * this.i * this.i); const lap = Math.floor(k / this.whole); k -= lap * this.whole;
+    let k = t + this.whole * (this.i / 3 + 0.04 * this.i * this.i); const { swims } = this; const lap = Math.floor(k / this.whole); k -= lap * this.whole;
     let stage = 0; while (stage < 5 && k > this.cues[stage]) { k -= this.cues[stage]; stage += 1; }
     const u = k / this.cues[stage]; const dir = exit[3]; let yaw = this.yaw; let pitch = 0; let roll = 0; let speed = 0; let pose = "sit"; let turn = 9;
     const wx = (x) => base.x + x; const wz = (z) => base.z + z;
@@ -353,6 +364,7 @@ export class Rider {
       if (stage === 4) { at.y = mix(-0.35, a[1], ease(0.1, 0.75, u)); at.z += 0.35 * (1 - ease(0.2, 0.9, u)); pose = u < 0.7 ? "lean" : "idle"; yaw = PI; } else { pose = "idle"; speed = 1.35; }
     }
     this.join.pass(at, stage, dt);
+    if (sea) { if (!swims.known) { swims.known = true; sea.riders.push(this); } swims.on = stage === 2 || stage === 3; swims.x = wx(at.x) - sea.x; swims.s = wz(at.z) - sea.shore; }
     // Sitting puts the hips at the height of the seat; walking puts the feet on the floor.
     const seated = stage < 4; const drop = seated ? -0.3 : 0;
     const s = this.fresh ? 1 : 1 - exp(-dt * turn); this.yaw += turnTo(this.yaw, yaw) * s;

@@ -721,7 +721,10 @@ defineProp("poolFin", (p) => p.move({}, (m) => {
   // Kevin has no engine: he kicks, glides, changes his mind, and now and then goes under for effect.
   const u = o.userData; const sea = water(o, t); if (!u.at) { const m = o.parent.matrixWorld.elements; u.at = [m[12], m[14]]; u.ry = 0; u.y = 0; }
   const a = t * 0.27 + 0.4 * Math.sin(t * 0.31) + 0.05 * Math.sin(t * 1.9); const x = Math.cos(a) * 2.3 + 0.35 * Math.sin(t * 0.17); const z = Math.sin(a) * 0.5;
-  const w = sea.at(u.at[0] + x, u.at[1] + z, u.sea ??= {}); const dive = Math.max(0, Math.sin(t * 0.19 + 1) * 6 - 5);
+  const w = sea.at(u.at[0] + x, u.at[1] + z, u.sea ??= {}); let want = Math.max(0, Math.sin(t * 0.19 + 1) * 6 - 5);
+  // He goes under a surfer, not through one.
+  for (const { o: board } of sea.surfers) want = Math.max(want, Math.min(1, 2.4 - 1.3 * Math.hypot(board.position.x + sea.x - u.at[0] - x, board.position.z + sea.shore - u.at[1] - z)));
+  u.dive = (u.dive ?? 0) + (want - (u.dive ?? 0)) * (1 - Math.exp(-dt * 5)); const { dive } = u;
   const dx = x - o.position.x; const dz = z + w.carry * 0.4 - o.position.z; const speed = Math.hypot(dx, dz) / Math.max(dt, 0.004);
   if (speed > 0.05) u.ry += Math.atan2(Math.sin(Math.atan2(dx, dz) - u.ry), Math.cos(Math.atan2(dx, dz) - u.ry)) * (1 - Math.exp(-dt * 4));
   const at = w.y - o.parent.matrixWorld.elements[13] - 0.04 - 0.6 * dive; u.y += (at - u.y) * (1 - Math.exp(-dt * 9));
@@ -776,7 +779,7 @@ defineProp("poolTower", (p, { h = 17, pyramid = true }) => {
  * toward the back. Seen from thirty tiles off, so the crowns are coarse, stop
  * where the next one hides them, and the palms get by on seven fronds.
  */
-defineProp("poolGrove", (p, { w = 40, k = 0, rows = 3 }) => {
+defineProp("poolGrove", (p, { w = 40, k = 0, rows = 3, gap = null }) => {
   p.shadow = false; for (let i = 0; i < k; i += 1) p.rand();
   p.box(w, 0.1, 19, { at: [0, -0.03, -3], color: 0x2c5a28, mat: "matte", bevel: 0 });
   for (let i = 0; i < w * 0.7; i += 1) { const q = 0.35 + p.rand() * 0.45; crown(p, q, { at: [(p.rand() - 0.5) * w, q * 0.4, 1 + p.rand() * 4.6], scale: [1.25, 0.8, 1], fine: [8, 4], cap: 2, color: 0x1c4a2a, grad: [0x4a9a48, 0x7ab854, 0x3a8448][i % 3], mat: "matte" }); }
@@ -786,6 +789,8 @@ defineProp("poolGrove", (p, { w = 40, k = 0, rows = 3 }) => {
   }
   for (let i = 0; i < w / 5; i += 1) {
     const x = (i + 0.2 + p.rand() * 0.6) * 5 - w / 2; const z = -1 - p.rand() * 7; const h = 4.6 + p.rand() * 2.6;
+    // No palm before the best of the view.
+    if (gap && x > gap[0] && x < gap[1]) continue;
     p.tube([[x, 0, z], [x + 0.2, h * 0.5, z], [x + 0.7, h, z]], 0.13, { color: 0x7a5a3c, grad: 0x9a7a54, mat: "matte", steps: 4, seg: 5 });
     for (let f = 0; f < 7; f += 1) { const a = f * 0.898 + p.rand() * 0.3; p.group({ at: [x + 0.7, h, z], rot: [0, a, 0] }, () => { p.sphere(1, { at: [0, 0.16, 0.8], rot: [-0.18, 0, 0], scale: [0.25, 0.04, 0.95], color: 0x2f7d44, grad: 0x6ab854, mat: "leaf", seg: 5 }); p.sphere(1, { at: [0, -0.26, 1.85], rot: [0.75, 0, 0], scale: [0.2, 0.04, 0.72], color: 0x2f7d44, grad: 0x5aa04a, mat: "leaf", seg: 5 }); }); }
   }
@@ -1414,10 +1419,14 @@ function fish(p, at, s, c, stripe = null) {
 /** How each kind of body moves itself: `l` is its length, and a wave runs back along it. */
 const BENDS = {
   tail: (l) => { const k = (7.5 / Math.sqrt(l)).toFixed(3); return `float back = clamp(0.34 - position.z / ${l.toFixed(2)}, 0.0, 1.0); transformed.x += ${(l * 0.17).toFixed(3)} * back * back * sin(position.z * ${(5.2 / l).toFixed(3)} + beat * ${k}) - ${(l * 0.006).toFixed(4)} * sin(beat * ${k} + 1.2);`; },
-  fluke: (l) => `float back = clamp(0.3 - position.z / ${l.toFixed(2)}, 0.0, 1.0); transformed.y += ${(l * 0.13).toFixed(3)} * back * back * sin(position.z * ${(3.6 / l).toFixed(3)} + beat * 1.7);`,
+  // A whale shark is a shark: its tail goes from side to side, only slower.
+  cruise: (l) => `float back = clamp(0.3 - position.z / ${l.toFixed(2)}, 0.0, 1.0); transformed.x += ${(l * 0.12).toFixed(3)} * back * back * sin(position.z * ${(3.6 / l).toFixed(3)} + beat * 1.7);`,
   wing: (l) => `float out_ = abs(position.x) / ${l.toFixed(2)}; transformed.y += ${(l * 0.34).toFixed(3)} * out_ * out_ * sin(beat * 2.6 - out_ * 2.0 + position.z * ${(1.6 / l).toFixed(3)}) + ${(l * 0.02).toFixed(3)} * sin(beat * 2.6 + 2.4);`,
   flipper: (l) => `float out_ = max(0.0, abs(position.x) / ${l.toFixed(2)} - 0.3); transformed.y += ${(l * 0.8).toFixed(3)} * out_ * sin(beat * 2.2 + position.z * 2.0); transformed.z += ${(l * 0.35).toFixed(3)} * out_ * cos(beat * 2.2 + position.z * 2.0);`,
   shoal: (l) => `transformed.x += ${(l * 0.018).toFixed(4)} * sin(position.z * ${(15 / l).toFixed(2)} + beat * 9.0 + position.y * 17.0); transformed.y += ${(l * 0.02).toFixed(4)} * sin(beat * 1.3 + position.x * 6.0 + position.z * 3.0);`,
+  // A diver holding still: the legs scissor past each other from the hip, fins last, and the free arm sculls.
+  diver: () => `float down = clamp(-position.y / 0.75, 0.0, 1.0), leg = position.x < 0.0 ? 0.0 : 3.1; transformed.z += 0.3 * down * sin(beat * 2.9 + leg - down * 1.3); transformed.y += 0.05 * down * down * cos(beat * 2.9 + leg - down * 1.3);
+    float arm = smoothstep(0.17, 0.42, -position.x) * step(0.05, position.y); transformed.y += 0.09 * arm * sin(beat * 1.7); transformed.z += 0.08 * arm * cos(beat * 1.7);`,
 };
 const LIMBER = new Map();
 /** The kit's own finish for a body that bends. The programs are few and shared, as the finishes are. */
@@ -1435,6 +1444,11 @@ function limber(bend, l) {
   }
   return LIMBER.get(key);
 }
+/** Give everything solid in `o` a bend, on its first frame. */
+function loosen(o, bend, l) {
+  if (o.userData.limber) return;
+  o.userData.limber = true; const solid = finishMaterial("solid"); o.traverse((m) => { if (m.isMesh && m.material === solid) m.material = limber(bend, l); });
+}
 
 /**
  * Swims a loop of radii `rx`, `rz` around `at`, quicker here and slower there, never the same loop twice, nose where it
@@ -1447,7 +1461,7 @@ function swim(p, { at = [0, 1, 0], rx, rz, speed, phase = 0, bob = 0.15, bank = 
   };
   const now = [0, 0, 0]; const soon = [0, 0, 0]; const later = [0, 0, 0];
   p.move({ at }, build, (o, t, i) => {
-    if (!o.userData.limber) { o.userData.limber = true; const solid = finishMaterial("solid"); o.traverse((m) => { if (m.isMesh && m.material === solid) m.material = limber(bend, l); }); }
+    loosen(o, bend, l);
     const k = phase + i * 2.1; where(t, k, now); where(t + 0.08, k, soon); where(t + 0.7, k, later);
     const yaw = Math.atan2(soon[0] - now[0], soon[2] - now[2]); const next = Math.atan2(later[0] - soon[0], later[2] - soon[2]);
     const turn = Math.atan2(Math.sin(next - yaw), Math.cos(next - yaw));
@@ -1458,7 +1472,7 @@ function swim(p, { at = [0, 1, 0], rx, rz, speed, phase = 0, bob = 0.15, bank = 
 /** Moving sea life for a tank. `cast` lists what swims and how far it roams. */
 defineProp("reefSwimmers", (p, { cast = [] }) => {
   p.shadow = false;
-  cast.forEach(({ kind, s = 1, c, n = 22, ...path }, k) => swim(p, { phase: k * 1.9, ...path, bank: kind === "ray" ? 0.22 : 0.05, ...{ shark: { l: s * 2.4 }, hammer: { l: s * 2.5 }, ray: { bend: "wing", l: s }, manta: { bend: "wing", l: s * 2.6 }, whale: { bend: "fluke", l: s * 6 }, turtle: { bend: "flipper", l: 1 }, shoal: { bend: "shoal", l: s } }[kind] }, (m) => {
+  cast.forEach(({ kind, s = 1, c, n = 22, ...path }, k) => swim(p, { phase: k * 1.9, ...path, bank: kind === "ray" ? 0.22 : 0.05, ...{ shark: { l: s * 2.4 }, hammer: { l: s * 2.5 }, ray: { bend: "wing", l: s }, manta: { bend: "wing", l: s * 2.6 }, whale: { bend: "cruise", l: s * 6 }, turtle: { bend: "flipper", l: 1 }, shoal: { bend: "shoal", l: s } }[kind] }, (m) => {
     if (kind === "shark") shark(m, s * 2.4, { c: c ?? 0x5a7a90 });
     if (kind === "hammer") shark(m, s * 2.5, { c: c ?? 0x6a7f86, hammer: true });
     if (kind === "ray") ray(m, s, c);
@@ -1614,7 +1628,7 @@ defineProp("deepDiver", (p) => {
       for (const [x, y, z] of [[-0.16, -0.68, -0.36], [0.14, -0.6, -0.52]]) m.box(0.17, 0.025, 0.42, { at: [x, y, z], rot: [0.9, 0, 0], color: 0xff7a3c, mat: "satin", bevel: 0.01 });
       m.post(0.016, 0.36, { at: [0.3, 0.55, 0.44], color: PAL.gold, seg: 5 }); m.box(0.34, 0.06, 0.05, { at: [0.3, 0.92, 0.46], color: 0xf25c8a, mat: "satin", bevel: 0.01 });
     });
-  }, (o, t) => { o.position.set(0.36 * Math.sin(t * 0.47) + 0.16 * Math.sin(t * 0.83 + 1), 0.07 * Math.sin(t * 0.61) + 0.04 * Math.sin(t * 1.27 + 2), 0); o.rotation.z = -0.13 * Math.cos(t * 0.47) - 0.08 * Math.cos(t * 0.83 + 1); });
+  }, (o, t) => { loosen(o, "diver", 1); o.position.set(0.36 * Math.sin(t * 0.47) + 0.16 * Math.sin(t * 0.83 + 1), 0.07 * Math.sin(t * 0.61) + 0.04 * Math.sin(t * 1.27 + 2), 0); o.rotation.z = -0.13 * Math.cos(t * 0.47) - 0.08 * Math.cos(t * 0.83 + 1); });
   bubbles(p, 0, 0.8, 0.2, 2.6, 7);
 });
 

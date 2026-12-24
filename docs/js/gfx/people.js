@@ -475,8 +475,10 @@ export class Person {
       }
       case "photo": {
         const camera = this._fitted === "camera"; const y = camera ? 0.7 : 0.62; const z = camera ? 0.24 : 0.3;
-        put(TORSO, -0.05 + b * 0.008, 0, 0); put(NECK, 0.02, 0, camera ? 0 : 0.1);
-        reach(sx, -1, 0.065, y, z, 1, -0.6, 0); reach(sx, 1, camera ? 0.06 : 0.045, y - 0.03, z, 1, -0.7, 0); put(LEG_L, -0.24, 0.1, 0.05); put(SHIN_L, 0.28); put(FOOT_L, -0.04); put(LEG_R, 0.12, 0, -0.05); put(SHIN_R, 0.05); put(FOOT_R, -0.17); break;
+        // They follow whatever it is, and now and then lower the phone to see what they got.
+        const pan = wave(t * 0.41) * 0.7 + wave(t * 0.93 + seed) * 0.3; const check = camera ? 0 : pulse(t * 0.23, 14);
+        put(TORSO, -0.05 + b * 0.012 + check * 0.05, pan * 0.17 * (1 - check), pan * -0.035); put(NECK, 0.02 + check * 0.3, pan * 0.05, camera ? 0 : 0.1 * (1 - check)); P[SHIFT] = pan * 0.014;
+        reach(sx, -1, 0.065, y - check * 0.21, z - check * 0.05, 1, -0.6, 0); reach(sx, 1, camera ? 0.06 : 0.045, y - 0.03 - check * 0.21, z - check * 0.05, 1, -0.7, 0); put(LEG_L, -0.24, 0.1, 0.05); put(SHIN_L, 0.28); put(FOOT_L, -0.04); put(LEG_R, 0.12, 0, -0.05); put(SHIN_R, 0.05); put(FOOT_R, -0.17); break;
       }
       case "lean":
         put(TORSO, 0.38 + b * 0.012, 0, 0); put(NECK, -0.26, 0, 0.05); put(LEG_L, 0.12, 0, 0.02); put(SHIN_L, 0); put(FOOT_L, -0.12); put(LEG_R, 0.1, 0, 0.1); put(SHIN_R, 0.42); put(FOOT_R, 0.34); P[SHIFT] = 0; P[LIFT] = -0.006;
@@ -492,7 +494,7 @@ export class Person {
         P[MOUTH] = my * clamp(0.35 + wave(t * 11) * 0.35 + wave(t * 17.3) * 0.3, 0, 1); break;
       }
       case "point": {
-        const k = 0.5 + 0.5 * plateau(t * 0.6); put(TORSO, 0, -0.2 * k, 0); put(NECK, -0.08 * k, -0.25 * k, 0); P[MOUTH] = 0.3 * k;
+        const k = 0.5 + 0.5 * plateau(t * 0.6); const pan = wave(t * 0.77) * 0.6 + wave(t * 1.31 + 1) * 0.4; put(TORSO, b * 0.012, (-0.2 + pan * 0.1) * k, pan * 0.02); put(NECK, -0.08 * k, (-0.25 + pan * 0.08) * k, 0); P[MOUTH] = 0.3 * k;
         reach(sx, -1, sx + 0.12 * k, lerp(0.05, 0.49, k), lerp(0.05, 0.34, k), 0.6, -1, -0.2); reach(sx, 1, sx + 0.005, 0.1, 0.045, 1, -0.1, -0.35); break;
       }
       case "look_up": put(TORSO, -0.1 + b * 0.01, wave(t * 0.4) * 0.12, 0); put(NECK, -0.44 + wave(t * 0.27) * 0.08, wave(t * 0.33) * 0.3, 0); P[MOUTH] = 0.35; if (seed % 3 === 0) reach(sx, -1, 0.07, 0.8, 0.17, 1, 0, 0.1); else if (seed % 3 === 1) { reach(sx, 1, 0.03, 0.02, -0.15, 1, 0, -1); reach(sx, -1, 0.02, 0.04, -0.15, 1, 0, -1); } break;
@@ -557,12 +559,12 @@ export class Person {
    * What the sea adds to whatever a bather was doing: legs that keep them up, hands that go back to sculling once the
    * fun has passed, and an answer to the wave that is about to arrive. All of `sea` runs from 0 to 1.
    */
-  _afloat(t, { tread = 1, thrill = 1, chin = 0, jump = 0, duck = 0, step = 0 }) {
+  _afloat(t, { tread = 1, thrill = 1, chin = 0, jump = 0, duck = 0, step = 0, going = 0 }) {
     const { sx } = this.frame;
     if (step > 0) {
       // Paddling at the edge: up on the toes of one foot, then the other, elbows out of the cold.
       const k = t * 6.4;
-      for (const [d, leg, shin, foot] of [[1, LEG_L, SHIN_L, FOOT_L], [-1, LEG_R, SHIN_R, FOOT_R]]) { const up = Math.max(0, d * wave(k)) * step; P[leg] -= up * 0.55; P[shin] += up * 0.95; P[foot] += up * 0.1 + step * 0.05; }
+      for (const [d, leg, shin, foot] of [[1, LEG_L, SHIN_L, FOOT_L], [-1, LEG_R, SHIN_R, FOOT_R]]) { const up = Math.max(0, d * wave(k)) * step; P[leg] -= up * 0.55 + going * d * Math.cos(k) * 0.3; P[shin] += up * 0.95; P[foot] += up * 0.1 + step * 0.05; }
       P[TORSO] += 0.1 * step; P[TORSO + 2] += wave(k) * 0.05 * step; P[NECK] += 0.22 * step; P[MOUTH] = Math.max(P[MOUTH], 0.6 * step);
       return;
     }

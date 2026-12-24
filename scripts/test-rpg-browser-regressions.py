@@ -130,6 +130,10 @@ def check_photo_mode(browser, base):
     page.evaluate("__rpg.scene.photo._nudge('yaw', 99)")
     assert page.evaluate("__rpg.scene.photo.shot.yaw") == 1.2
 
+    # Any time between the four hours has its own light, and the caption names the part of the day it falls in.
+    page.get_by_label("Time", exact=True).fill("86")
+    turned = page.evaluate("[__rpg.scene.photo.shot.phase, Math.round(__rpg.scene.view.room.clock * 144), document.querySelector('output[for=photo-clock]').textContent, document.querySelector('.photo-caption small').textContent]")
+    assert turned[:3] == [2, 86, "19:20"] and "Neon dusk" in turned[3], turned
     page.get_by_role("button", name="Late night").click()
     page.get_by_role("button", name="Noir").click()
     page.get_by_label("Exposure").press("ArrowRight")
@@ -286,20 +290,36 @@ def check_windows(browser, base):
 
     go_to(page, "strip_sidewalk", 15, 14)
     sky = page.evaluate("""async () => {
-      const { SHARED, SKY, SKY_GLSL } = await import('../js/gfx/kit.js'); const { room } = __rpg.scene.view; const spot = room.sun.position.clone();
-      const turn = (from, to) => { room.setPhase(from, 0); room.update(0.1, 1, spot); room.setPhase(to, 6); return Array.from({ length: 62 }, () => { room.update(0.1, 1, spot); const c = SKY.uSun.value; return [SKY.uSunAt.value.x, SKY.uSunAt.value.y, c.r + c.g + c.b]; }); };
-      const dawn = turn(3, 0); const skipped = turn(0, 2); const dusk = turn(2, 3);
-      const moon = Number(SKY_GLSL.match(/uMoon > 0\\.0[^]*?normalize\\(vec3\\((-?[\\d.]+)/)[1]);
-      return { dawn, skipped, dusk, moon, key: room.sunDir.x, plain: SHARED.uOutside.value.w };
+      const { SHARED, SKY } = await import('../js/gfx/kit.js'); const { room } = __rpg.scene.view; const spot = room.sun.position.clone();
+      const turn = (from, to) => { room.setPhase(from, 0); room.update(0.1, 1, spot); room.setPhase(to, 6); return Array.from({ length: 62 }, () => { room.update(0.1, 1, spot); const c = SKY.uSun.value; return [...SKY.uSunAt.value.toArray(), c.r + c.g + c.b, ...room.sunDir.toArray(), room.sun.intensity, SKY.uMoonAt.value.y]; }); };
+      const dawn = turn(3, 0); const day = turn(0, 2); const dusk = turn(2, 3);
+      return { dawn, day, dusk, plain: SHARED.uOutside.value.w };
     }""")
-    dawn, dusk = sky["dawn"], sky["dusk"]
-    assert len({round(x, 3) for x, _, _ in dawn}) == 1 and dawn[0][1] < 0 < dawn[-1][1], dawn[::10]
-    assert len({round(x, 3) for x, _, _ in dusk}) == 1 and dusk[-1][1] < 0 and dusk[-1][2] < 0.01, dusk[::10]
-    # From one sun to another, the first has gone out before the second appears.
-    jumps = [min(a[2], b[2]) for a, b in zip(sky["skipped"], sky["skipped"][1:], strict=False) if abs(a[0] - b[0]) > 0.001]
-    assert len(jumps) == 1 and jumps[0] < 0.2, jumps
-    assert sky["moon"] * sky["key"] > 0 and sky["plain"] == 0, (sky["moon"], sky["key"], sky["plain"])
-    print("PASS the sun rises and sets in its own place, and the moon stands where its light comes from")
+    dawn, day, dusk = sky["dawn"], sky["day"], sky["dusk"]
+    assert dawn[0][1] < 0 < dawn[-1][1] and dusk[-1][1] < 0 and dusk[-1][3] < 0.01 and dusk[-1][8] > 0.3, (dawn[::10], dusk[::10])
+    # The sun crosses the sky in one sweep: it is never seen in one place and then in another.
+    seen = [sum((p - q) ** 2 for p, q in zip(a[:3], b[:3], strict=True)) ** 0.5 for a, b in zip(day, day[1:], strict=False)]
+    assert 0 < max(seen) < 0.12 and max(row[1] for row in day) > 0.3, (max(seen), day[::10])
+    # So do the shadows; where the lamp goes from the sun to the moon, it is out.
+    for path in (dawn, day, dusk):
+        for a, b in zip(path, path[1:], strict=False):
+            if sum((p - q) ** 2 for p, q in zip(a[4:7], b[4:7], strict=True)) ** 0.5 > 0.25:
+                assert min(a[7], b[7]) < 0.35, (a, b)
+    # Its light comes from its own side of the street.
+    assert all(row[0] * row[4] > 0 for row in (dawn[-1], day[30], day[-1])) and sky["plain"] == 0, sky["plain"]
+    print("PASS the sun rises, crosses and sets where it does over Las Vegas, and its light comes from there")
+
+    # The clock on screen and the light in the room are one: both move while the guest stands there, and a held hour is given back.
+    follows = page.evaluate("""async () => {
+      const { SKY } = await import('../js/gfx/kit.js'); const { scene, session } = __rpg; const { view } = scene; const at = (clock) => { session.worldCycle.clockAnchorMs = Date.now() - clock * 7200000; session.worldCycle.processedDay = 0; scene._tickWorldCycle(); };
+      const frames = (n) => new Promise((done) => { const step = () => (n-- > 0 ? requestAnimationFrame(step) : done()); step(); });
+      view.room.release(); at(0.54); await frames(3); const before = [view.room.clock, SKY.uSunAt.value.y, document.querySelector('.hud-time').textContent];
+      at(0.6); await frames(3); const after = [view.room.clock, SKY.uSunAt.value.y, document.querySelector('.hud-time').textContent];
+      return { before, after };
+    }""")
+    assert abs(follows["before"][0] - 0.54) < 0.004 and abs(follows["after"][0] - 0.6) < 0.004 and follows["before"][1] > 0 > follows["after"][1], follows
+    assert "17:5" in follows["before"][2] and "19:2" in follows["after"][2], follows
+    print("PASS the sun, the clock on screen and the resort's clock agree")
     assert not errors, errors
     page.close()
 

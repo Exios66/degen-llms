@@ -4,7 +4,12 @@ const guests = (tag, list) => list.map((g, i) => ({ seed: `${(i + 3) * 7919}${ta
 
 const mandalay_place = {
   theme: {
-    base: "marble", view: 0.5, floors: { CARPET: "blackMarble" }, trim: 0xd0a050, cove: 0xffb48a, wash: 0.42, rim: 0xffc8a0, upper: "spa",
+    base: "marble", view: 0.5, floors: { CARPET: "blackMarble" },
+    // The shops bridge the road between two hotels: the pyramid ahead, the freeway to the west, the Boulevard to the east.
+    glass: [
+      { place: "mandalay_place", range: [-0.7, 0.7, -0.1, 0.8], share: 0.5 },
+      { side: "west", place: "mandalay_place", bearing: 270, range: [-0.5, 2.4, -0.3, 0.9], share: 0.6 }, { side: "east", place: "mandalay_place", bearing: 90, range: [-2.4, 0.5, -0.3, 0.9], share: 0.6 },
+    ], trim: 0xd0a050, cove: 0xffb48a, wash: 0.42, rim: 0xffc8a0, upper: "spa",
     key: { color: 0xffe0cc, intensity: 1.35 }, ambient: { sky: 0xc8b8f0, ground: 0x7a4a50, intensity: 0.72 }, pools: { strength: 0.62, every: 5 },
     haze: { amount: 0.2, near: 17, far: 36, color: 0x3a2038 }, grade: { sat: 1.18, contrast: 1.1, shadow: 0x100618, light: 0xfff2e4, bloom: 0.46 }, air: ["dust", { kind: "glitter", n: 70, alpha: 0.6 }],
     water: { shallow: 0x1f9aa8, deep: 0x0a3a58, glint: 0x3f93a4, glow: 0.62, coping: 0xc89a5c }, cam: { pitch: 47, dist: 16.5, fov: 35, look: 1 },
@@ -31,7 +36,7 @@ const mandalay_place = {
     ...[[13.35, 17.7], [17.65, 17.7], [13.35, 20.9], [17.65, 20.9], [13.35, 24.5], [17.65, 24.5], [13.35, 10.4], [17.65, 10.4]].map((at, i) => ({ p: "mooringPole", v: { c: [0xb3263e, 0x1f6a70][(i >> 1) % 2] }, at })),
     { p: "impulseFlight", at: [22.9, 23.2] },
     { p: "giantBag", at: [22.9, 23.2], solid: [2, 1.6], use: { prompt: "Read the plaque", say: ["\"Release of the Impulse.\" Glass, wire, and one handbag nobody returned.", "The artist says each butterfly is a thing you did not need. There are 156.", "Eleven people have fallen off this. Twelve, counting the photographer."] } },
-    { p: "arcadeWindow", at: [2.04, 13], r: 90 }, { p: "arcadeWindow", at: [27.96, 13], r: -90 },
+    { p: "arcadeWindow", at: [2.04, 13], r: 90 }, { p: "arcadeWindow", v: { side: "east" }, at: [27.96, 13], r: -90 },
     ...[6.4, 11.3, 18.6].flatMap((z) => [{ p: "arcadeRib", at: [2, z], r: 90 }, { p: "arcadeRib", at: [28, z], r: -90 }]),
     // West: lottery, medallion, terrace.
     { p: "floorMedallion", v: { r: 1.6 }, at: [7.6, 13.1], y: 0.012 },
@@ -87,7 +92,6 @@ const RIDERS = [
 const LEDS = [0xff5ab8, 0xc06aff, 0x7a8aff, 0x4ad0ff];
 const ledAt = (z) => LEDS[Math.min(3, Math.floor((z / 28) * 4))];
 const bays = (x, r, from, to) => Array.from({ length: (to - from) / 2 }, (_, i) => ({ p: "bridgeBay", v: { w: 2, led: ledAt(from + 1 + i * 2) }, at: [x, from + 1 + i * 2], r }));
-const view = (kind, x, z, extra = {}) => ({ p: "skyline", v: { kind }, at: [x, z], y: -0.05, ...extra });
 
 const sky_bridge = {
   theme: {
@@ -95,21 +99,16 @@ const sky_bridge = {
     patches: [{ floor: "blackMarble", x: 11, y: 2, w: 8, h: 26 }],
     key: { color: 0xb8c8ff, intensity: 1.25, dir: [0.5, 1, 0.5] }, ambient: { sky: 0x9aa8ff, ground: 0x7a4470, intensity: 0.95 }, rim: 0x9ad0ff,
     haze: { amount: 0.3, near: 20, far: 44, color: 0x241646 }, grade: { sat: 1.18, contrast: 1.1, shadow: 0x080824, light: 0xf0f0ff, bloom: 0.5 },
-    cam: { pitch: 46, dist: 17, fov: 38, look: 1.2 },
+    cam: { pitch: 28, dist: 17, fov: 44, look: 3 }, city: true,
   },
   props: [
     // The deck is glass: the city plan runs on beneath your feet, traffic and all.
     { p: "glassDeck", at: [0, 0] }, ...[12, 14, 16, 18].flatMap((x) => Array.from({ length: 13 }, (_, i) => ({ p: "deckPane", at: [x, 3 + i * 2] }))),
-    ...[[-6, -6, 17, 38], [19, -6, 17, 38], [11, -8, 8, 10], [11, 28, 8, 4]].map(([x, z, w, d]) => ({ p: "cityGround", v: { x, z, w, d }, at: [0, 0], y: -0.05 })),
-    { p: "cityTraffic", v: { lanes: 3 }, at: [15, 20.6], r: 90, y: 0.004 }, { p: "cityTraffic", v: { lanes: 1 }, at: [15, 6.4], r: 90, y: 0.004 }, { p: "cityTraffic", at: [7.4, 11], y: -0.04 }, { p: "cityTraffic", at: [22.8, 11], y: -0.04 },
-    { p: "cityTram", at: [21, 11], y: -0.05 }, { p: "cityChopper", at: [24.8, 19.4] }, { p: "droneShow", at: [23.4, 9.6], y: 2.3 },
+    { p: "cityChopper", at: [24.8, 19.4] }, { p: "droneShow", at: [23.4, 9.6], y: 2.3 },
     ...bays(11, 90, 2, 14), ...bays(11, 90, 15, 27), ...bays(19, -90, 2, 28), { p: "bridgeBay", v: { w: 1, led: LEDS[3] }, at: [11, 27.5], r: 90 },
     ...[3.2, 8.3, 12.4, 21.2, 26.6].map((z) => ({ p: "skyArch", v: { led: ledAt(z) }, at: [15, z] })),
     { p: "bridgePortal", at: [15, 2] },
     { p: "doorway", at: [15.5, 2.02] }, { p: "doorway", at: [11, 14.5], r: 90 }, { p: "bridgeSpur", v: { len: 4 }, at: [10.8, 14.5], r: 90 },
-    view("pyramid", 3.5, 14.5), view("castle", 4.4, 3.2, { r: 15 }), view("roseTower", 4.6, 8.8), view("needle", 1.9, 9.2, { s: 0.8 }), view("goldTower", 4.2, 24.6, { s: 0.95 }), view("block", 9.3, 10.4, { s: 0.8 }), view("block", 9.2, 24.6, { s: 0.8 }), view("block", 9.2, 3, { s: 0.75 }),
-    view("wheel", 26, 14, { r: -20 }), view("emeraldTower", 25.8, 24.6, { r: -15 }), view("roseTower", 26.4, 3.4), view("needle", 28.6, 9.6), view("block", 25.4, 17.2, { r: -10 }), view("block", 28.6, 17.2, { r: 8 }), view("block", 29, 25), view("emeraldTower", 4.6, -1.6, { r: 20 }), view("goldTower", 26, -1.6, { s: 0.8 }), view("block", 12.6, -1.4), view("roseTower", 18.4, -1.6), view("block", 15.6, -2.2),
-    ...[[9.4, 17.6], [9.3, 8.4], [24.8, 11.4], [20, 24.6], [20, 4]].map(([x, z]) => view("palms", x, z)),
     { p: "movingWalkway", v: { len: 7.5, riders: RIDERS.slice(0, 4) }, at: [15, 8.6], solid: [2.2, 8], use: { prompt: "Ride walkway", say: ["It moves at the exact speed of someone reconsidering.", "Please hold the handrail. Everyone before you did.", "The man in the blue shirt has been riding since check-in. His room is ready."] } },
     { p: "movingWalkway", v: { len: 7.5, riders: RIDERS.slice(4) }, at: [15, 21.4], solid: [2.2, 8], use: { prompt: "Ride walkway", say: ["Walking on it is legal. Passing people on it is personal.", "End of the walkway in one hundred feet. Then more hallway."] } },
     { p: "buskerPitch", at: [15.5, 14.7], y: 0.042 }, { p: "buskerAmp", at: [14.4, 14.4], solid: [0.8, 1] }, { p: "heldGuitar", at: [15.5, 14.5] },

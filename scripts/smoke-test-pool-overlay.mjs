@@ -149,8 +149,8 @@ check(overlay.active === false, "overlay closes");
 check(!bodyClass.has("pool-overlay-active"), "body clears pool-overlay-active");
 
 /* The wave pool's picture has to be an honest guide to the jump, and nothing in it may move like a machine. */
-const { HOURS, RING, SWELL_SHAPE, WavePool, project, surface } = await import(js("ui/wave-motion.js"));
-const { FRAMES, frameFor } = await import(js("ui/wave-pool-2d.js"));
+const { HOURS, RING, SWELL_SHAPE, WavePool, bow, project, surface } = await import(js("ui/wave-motion.js"));
+const { FRAMES, frameFor, mirrored } = await import(js("ui/wave-pool-2d.js"));
 const { SWELL_BEATS } = await import(js("ui/pool-games.js"));
 const { SWELLS } = await import(js("pool-complex.js"));
 const STEP = 1 / 120;
@@ -219,6 +219,48 @@ check(calmHigh < fullHigh * 0.4, `less motion: a low, slow swell (${calmHigh.toF
 {
   const [u, v] = project(RING.x, 0, RING.z);
   check(Math.abs(u - 0.5) < 0.05 && v > 0.5 && v < 1, "the ring floats in the middle of the picture");
+}
+{
+  // Left alone she does one thing and then another, for no fixed time, and drops it all when a swell comes.
+  const pool = new WavePool({ seed: 4 }); const calm = new WavePool({ seed: 4, calm: true });
+  const starts = []; const names = new Set(); const poses = new Set(); let last = null; let jump = 0; let was = null; let calmPaddles = false; let flipped = false;
+  for (let t = 0; t < 90; t += STEP) {
+    pool.step(STEP); calm.step(STEP);
+    const { guest } = pool; const now = [guest.heading, guest.gaze[0], guest.act.paddle, guest.act.bask];
+    if (guest.idle.name !== last) { last = guest.idle.name; if (last) { starts.push(t); names.add(last); } }
+    if (was) jump = Math.max(jump, ...now.map((v, i) => Math.abs(v - was[i])));
+    was = now; calmPaddles ||= calm.guest.act.paddle > 0.01; poses.add(frameFor(guest)); flipped ||= mirrored(guest);
+  }
+  const gaps = starts.slice(1).map((t, i) => t - starts[i]);
+  check(["paddle", "bask", "gaze"].every((name) => names.has(name)) && Math.max(...gaps) - Math.min(...gaps) > 1.5, `a waiting guest paddles, basks and looks about, and not by the clock (${gaps.map((g) => g.toFixed(1)).join(", ")} s)`);
+  check(jump < 0.06, `she eases from one to the next (largest step ${jump.toFixed(3)})`);
+  check(!calmPaddles, "less motion: she does not paddle");
+  check(poses.size >= 6 && flipped, "the flat picture has cut-outs for all of it, to both sides");
+  let busy = 0;
+  for (let seed = 1; seed <= 12; seed += 1) {
+    const ride = new WavePool({ seed });
+    for (let t = 0; t < 4 + seed * 0.7; t += STEP) ride.step(STEP);
+    ride.send("giant", 2.45);
+    for (let t = 0; t < 2.45; t += STEP) { ride.step(STEP); if (t > 1.2) busy = Math.max(busy, ride.guest.act.paddle, ride.guest.act.bask); }
+  }
+  check(busy < 0.2, `nobody is still paddling or basking when the wave arrives (${busy.toFixed(2)})`);
+}
+{
+  // The flung lip is only for show: it must be gone before the crest is in the ring, or the jump would be timed to the wrong thing.
+  const lips = {}; let atRing = 0;
+  for (const [id, calm] of [["ripple", false], ["roller", false], ["giant", false], ["giant", true]]) {
+    const pool = new WavePool({ seed: 6, calm }); pool.send(id, 2); let most = 0;
+    for (let t = 0; t < 4; t += STEP) { pool.step(STEP); const now = pool.swells[0]?.now; if (!now) break; most = Math.max(most, now.lip); if (t > 1.93) atRing = Math.max(atRing, now.lip); }
+    lips[id + (calm ? " calm" : "")] = most;
+  }
+  check(lips.ripple === 0 && lips.roller > 0.1 && lips.giant > lips.roller && lips["giant calm"] === 0, "a giant throws the biggest lip, a roller a smaller one, a ripple none, and none with less motion");
+  check(atRing < 0.01 && bow(RING.x, 1) === 0 && bow(RING.x, -1) === 0, "neither the lip nor the bend of the crest moves the moment to jump");
+}
+{
+  // Whoever dances in a still needs the empty place behind them, or the floor would dance too.
+  const scenes = [...read("docs/js/ui/living-still.js").matchAll(/"(pool-[a-z_]+)": \{ (.*) \},?\n/g)];
+  const dances = scenes.filter(([, , scene]) => (scene.match(/folk: (\[\[.*?\]\])/)?.[1] ? JSON.parse(scene.match(/folk: (\[\[.*?\]\])/)[1]) : []).some((who) => who[4] > 0.5));
+  check(dances.length > 0 && dances.every(([, , scene]) => /bare: 1/.test(scene)) && scenes.filter(([, , scene]) => /bare: 1/.test(scene)).every(([, id]) => fs.existsSync(path.join(root, `docs/assets/venues/sets/${id}-bare.webp`))), "dancers in the pool's stills have the empty floor behind them");
 }
 check(HOURS.length === 4 && HOURS.every((_, i) => fs.existsSync(path.join(root, `docs/assets/venues/sets/pool-wave-${i}.webp`))) && fs.existsSync(path.join(root, "docs/assets/venues/sets/wave-guest.webp")), "the pool has a still for every hour, and the guest's cut-outs");
 

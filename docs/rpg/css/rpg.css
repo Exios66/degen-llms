@@ -201,7 +201,8 @@ body:has(#menu-overlay:not([hidden])) :is(.toasts, .awards) { visibility: hidden
 .menu-panel-list { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; }
 .menu-root .menu-panel-list { grid-template-columns: 1fr 1fr; grid-auto-flow: column; grid-template-rows: repeat(9, auto); column-gap: 10px; }
 .menu-panel-list button { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 13px; width: 100%; min-height: 48px; padding: 8px 16px 8px 12px; border: 0; border-radius: 12px; background: none; color: var(--cream); font: 600 1.02rem/1.3 var(--font-ui); text-align: left; cursor: pointer; }
-.menu-panel-list button:hover { background: rgba(255, 233, 196, 0.08); }
+/* A finger leaves no hover behind, or the row it opened the menu over would stay lit. */
+@media (hover: hover) { .menu-panel-list button:hover { background: rgba(255, 233, 196, 0.08); } }
 .menu-panel-list button.selected { background: rgba(255, 217, 138, 0.18); box-shadow: inset 0 0 0 1px var(--brass); }
 .menu-icon { flex: none; width: 22px; height: 22px; color: var(--brass); }
 .menu-label { flex: 1; min-width: 0; }
@@ -370,14 +371,16 @@ body.has-touch-pad #dialogue-overlay.dialogue-overlay--toast { padding-bottom: 2
   .terminal-host-mount { padding: 10px 12px 0; }
   .encounter-overlay { padding: calc(6px + var(--safe-top)) 6px calc(6px + var(--safe-bottom)); }
 }
+@media (max-width: 640px) {
+  .hud-chips[data-short] { font-size: 0; }
+  .hud-chips[data-short]::after { content: attr(data-short); font-size: 1.1rem; }
+}
 /* The narrowest phones: the bar keeps its buttons, and the words make room for them. */
 @media (max-width: 480px) {
   .hud-time__day { display: none; }
   .walk-hud { gap: 6px; }
   .walk-hud__who { gap: 6px; padding: 0 12px 0 8px; }
   .hud-time { padding: 0 11px; }
-  .hud-chips[data-short] { font-size: 0; }
-  .hud-chips[data-short]::after { content: attr(data-short); font-size: 1.1rem; }
 }
 @media (max-width: 380px) {
   html[data-text="large"] .walk-hud__chip { display: none; }

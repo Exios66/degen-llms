@@ -27,7 +27,9 @@ const { RewardsTracker } = await import(js("rewards.js"));
 const { MACHINES } = await import(js("slots.js"));
 const { SLOT_CATEGORIES } = await import(js("slots-ui.js"));
 const { cabinetOf } = await import(js("ui/slot-cabinets.js"));
-const { placeArt, showArt } = await import(js("ui/strip-art.js"));
+const { rideArt, showArt } = await import(js("ui/strip-art.js"));
+const { SIGHTS } = await import(js("ui/city-scene.js"));
+const { roadside } = await import(js("gfx/vegas/elevation.js"));
 const { CALL_TREES } = await import(js("phone-call-trees.js"));
 const {
   startRideshareCall,
@@ -49,14 +51,26 @@ const {
 } = await import(js("strip-destinations.js"));
 
 const css = readFileSync(join(root, "docs", "css", "strip-destinations.css"), "utf8");
+const stills = (id) => [0, 1, 2, 3].map((hour) => readFileSync(join(root, `docs/assets/venues/sets/stop-${id}-${hour}.webp`)));
 for (const [id, name] of Object.entries({ luxor: "Luxor", excalibur: "Excalibur", bellagio: "Bellagio", circa: "Circa" })) {
   check(new RegExp(`html\\.dest-${id} \\.banner h1 \\{[^}]*var\\(--`).test(css), `${name} letters its titles in its own tokens`);
   check(css.includes(`.strip-dest-card--${id} { --tint:`), `${name} has a card in its own colour`);
-  check(placeArt(id).includes(`strip-art--${id}`) && placeArt(id).length > 3000, `${name} is drawn`);
+  check(stills(id).every((file) => file.length > 12_000 && file.length < 80_000) && SIGHTS[`stop-${id}`] && SIGHTS[`out-${id}`], `${name} has its picture at each hour, and a view with your back to it`);
   const machines = STRIP_DESTINATIONS[id].exclusiveSlotIds.map((machine) => cabinetOf({ id: machine }));
   check(machines.every(Boolean) && new Set(machines.map((cabinet) => JSON.stringify(cabinet))).size === 5, `${name}'s five slots each have their own cabinet`);
 }
-check(new Set(Object.keys(STRIP_DESTINATIONS).map((id) => placeArt(id).replace(/-\d+/g, ""))).size === 5, "no two properties share a picture");
+check(new Set(Object.keys(STRIP_DESTINATIONS).flatMap((id) => stills(id).map((file) => file.toString("base64")))).size === 20, "no two properties, and no two hours, share a picture");
+
+// The car passes what stands there: northbound the west side in its real order, southbound the east side.
+const passed = (from, to, side) => roadside(from, to, side).sort((a, b) => a.along - b.along).map(({ b }) => b.key);
+const inOrder = (seen, wanted) => wanted.every((key, i) => seen.includes(key) && (!i || seen.indexOf(wanted[i - 1]) < seen.indexOf(key)));
+check(inOrder(passed(0, 5000, -1), ["mandalay_tower", "luxor_pyramid", "excalibur_north_tower", "nyny_empire", "park_mgm", "aria_main", "bellagio", "caesars_palace", "treasure_island", "resorts_world"]), "the west side of the Strip goes by in order");
+check(inOrder(passed(0, 5000, 1), ["mgm_grand", "planet_hollywood", "eiffel", "horseshoe", "high_roller", "venetian", "palazzo", "wynn", "encore"]), "and so does the east side");
+check(!passed(0, 5000, 1).includes("bellagio") && !passed(0, 5000, -1).includes("wynn"), "each hotel is on its own side");
+for (const ride of [["mandalay_bay", "circa", 3], ["bellagio", "mandalay_bay", 1], ["luxor", "excalibur", 0]]) {
+  const art = rideArt("limo", ...ride);
+  check(!/NaN|undefined/.test(art) && art.length < 120_000 && art.includes("--far:-"), `the ride from ${ride[0]} to ${ride[1]} is drawn`);
+}
 for (const pick of STRIP_DESTINATIONS.excalibur.signature.picks) check(showArt("joust", pick).includes(`${pick} wins`), `the joust shows ${pick} winning`);
 for (const pick of STRIP_DESTINATIONS.circa.signature.picks) check(showArt("board", pick).includes(`>${pick}<`), `the wall shows a ${pick.toLowerCase()}`);
 for (const [, body] of css.matchAll(/html\.dest-[a-z]+(?:\s+[^{]+)?\{([^}]*)\}/g)) check(!/(^|[\s;])--[a-z]/.test(body), "a property's palette lives in one place, the tokens in strip-destinations.js");

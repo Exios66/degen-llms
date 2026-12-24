@@ -85,6 +85,14 @@
   .wd-readout { grid-column: 1; grid-row: 3; align-content: center; text-align: left; font-size: 0.88rem; }
   .roulette .game__top h1, .craps .game__top h1 { font-size: 1.4rem; }
 }
+/* The narrowest phones, or Larger text: the way out stays on the screen. */
+@container table (max-width: 21.5rem) {
+  .roulette .game__top h1, .craps .game__top h1 { font-size: 1.2rem; }
+  .roulette .game__top .odds-note, .craps .game__top .odds-note { padding-inline: 0.5rem; font-size: 0.76rem; }
+  .roulette .wd-leave.menu-btn, .craps .wd-leave.menu-btn { padding-inline: 0.3rem 0; font-size: 0.88rem; }
+  .wd-dock { padding-inline: 0.4rem; }
+  .wd-dock .chip-tray { padding-inline: 0; }
+}
 
 /* ── Roulette ───────────────────────────────────────────────────────────── */
 

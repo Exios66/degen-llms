@@ -1,5 +1,6 @@
 /** The attractions wing: the shopping arcade, the sky bridge, the expo hall and the arena. */
 import { FONT_DISPLAY, FONT_SCRIPT, FONT_UI, PAL, css, defineProp, hash2, makeCanvas } from "../kit.js";
+import { cityPane } from "../vegas/pane.js";
 import { Path, Shape } from "../../../vendor/three.bundle.js";
 import { Person } from "../people.js";
 
@@ -558,24 +559,17 @@ defineProp("impulseFlight", (p, { n = 156 }) => {
 /** Iron-and-glass lunette over a doorway, `r` wide each way, wall at -Z. */
 defineProp("arcadeLunette", (p, { r = 2.5 }) => {
   p.grounding = 0;
-  p.sky(0, 0, { round: r * 0.99, at: [0, 0, 0.01], horizon: 0, far: r * 2.2 });
-  p.view(r * 2, r, { key: "arcade-lunette", at: [0, r / 2, 0.02], res: 768, boost: 0.9, draw: (lit) => (ctx, w, h) => {
-    ctx.save(); ctx.beginPath(); ctx.arc(w / 2, h, h * 0.99, Math.PI, 0); ctx.clip();
-    if (!lit) [[0.08, 0.3, 0.07], [0.2, 0.5, 0.05], [0.3, 0.36, 0.09], [0.62, 0.42, 0.08], [0.74, 0.58, 0.05], [0.84, 0.3, 0.09]].forEach(([x, k, s], i) => { ctx.fillStyle = ["#b8a08c", "#8fa2ae", "#c4ae92"][i % 3]; ctx.fillRect(w * x, h * (1 - k), w * s, h * k); });
-    ctx.fillStyle = lit ? "#ffd28a" : "rgba(52,66,92,0.6)"; for (let i = 0; i < 90; i += 1) { const x = (i * 0.0731) % 0.95; if (i % 3) ctx.fillRect(w * x, h * (0.72 + ((i * 0.137) % 0.26)), 3, 3); } ctx.restore();
-  } });
+  cityPane(p, 0, 0, { round: r * 0.99, at: [0, 0, 0.01], horizon: -0.6 });
   for (const k of [1, 0.68, 0.34]) p.torus(r * k, k === 1 ? 0.09 : 0.035, { at: [0, 0, 0.05], arc: Math.PI, color: k === 1 ? PAL.gold : 0x1f3a3c, mat: "metal", seg: 40 });
   for (let i = 1; i < 9; i += 1) { const a = i * Math.PI / 9; p.box(r * 0.66, 0.045, 0.05, { at: [Math.cos(a) * r * 0.67, Math.sin(a) * r * 0.67, 0.05], rot: [0, 0, a], color: 0x1f3a3c, mat: "metal", bevel: 0 }); }
   p.box(r * 2 + 0.3, 0.14, 0.16, { at: [0, 0, 0.06], color: PAL.gold, mat: "metal", bevel: 0.03 });
 });
 
 /** Tall arched window on a side wall: the hour outside, a shaft of it inside. 3.4 wide. */
-defineProp("arcadeWindow", (p) => {
+defineProp("arcadeWindow", (p, { side = "west" }) => {
   p.grounding = 0;
   p.block(3.7, 0.6, 0.3, { at: [0, 0, 0.05], color: 0xe0c8a8, mat: "gloss", bevel: 0.04 }); p.box(3.8, 0.07, 0.4, { at: [0, 0.62, 0.08], color: PAL.gold, mat: "metal", bevel: 0.02 });
-  p.sky(3.1, 2.6, { at: [0, 1.95, 0.01], horizon: 1, far: 5 }); p.sky(0, 0, { round: 1.55, at: [0, 3.25, 0.01], horizon: 1, far: 5 });
-  for (let i = 0; i < 7; i += 1) p.block(0.34, 0.5 + ((i * 5) % 4) * 0.28, 0.02, { at: [-1.3 + i * 0.43, 0.66, 0.02], color: [0xb8a08c, 0x8fa2ae, 0xc4ae92][i % 3], mat: "facade", style: "plain", bevel: 0 });
-  for (let i = 0; i < 26; i += 1) p.box(0.05, 0.05, 0.01, { at: [-1.42 + ((i * 0.618) % 1) * 2.8, 0.75 + ((i * 0.377) % 1) * 0.6, 0.036], color: 0xffd28a, mat: "window", boost: 1.2, bevel: 0 });
+  cityPane(p, 3.1, 2.6, { at: [0, 1.95, 0.01], horizon: 1.4, side }); cityPane(p, 0, 0, { round: 1.55, at: [0, 3.25, 0.01], horizon: 1.4, side });
   for (const x of [-1.55, -0.78, 0, 0.78, 1.55]) p.box(0.06, 2.65, 0.08, { at: [x, 1.95, 0.05], color: 0x1f3a3c, mat: "metal", bevel: 0 }); for (const y of [1.5, 2.4, 3.26]) p.box(3.1, 0.06, 0.08, { at: [0, y, 0.05], color: 0x1f3a3c, mat: "metal", bevel: 0 });
   p.torus(1.6, 0.09, { at: [0, 3.26, 0.05], arc: Math.PI, color: PAL.gold, mat: "metal", seg: 36 }); p.torus(0.8, 0.035, { at: [0, 3.26, 0.05], arc: Math.PI, color: 0x1f3a3c, mat: "metal", seg: 28 });
   p.mirror((s) => { p.block(0.18, 2.7, 0.18, { at: [s * 1.62, 0.62, 0.05], color: PAL.gold, mat: "metal", bevel: 0.03 }); });

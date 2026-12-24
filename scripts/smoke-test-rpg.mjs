@@ -663,9 +663,12 @@ for (const [id, def] of Object.entries(quests)) {
     check(doors.every((n) => Math.floor(n / 1000) === Math.floor(roomNumber / 1000) && n % 1000 >= 1 && n % 1000 <= 40), `a door is off your floor: ${doors}`);
   }
   check(withRoomNumber("24th Floor. Twenty-fourth floor is mine.", { hotel: { roomNumber: 31020 } }) === "31st Floor. Thirty-first floor is mine.", "your floor is misnamed");
+  check(withRoomNumber("Your room is on twenty-four. Twenty-four floors up.", { hotel: { roomNumber: 62023 } }) === "Your room is on sixty-two. Sixty-two floors up.", "your floor is misnamed in words");
   const plain = [{ p: "sofa", at: [1, 2] }, { p: "door", v: { n: "24-118" } }];
   const signed = renumbered(plain, { hotel: { roomNumber: 23016 } });
   check(signed[0] === plain[0] && signed[1].v.n === "23016" && plain[1].v.n === "24-118", "door plates are not renumbered cleanly");
+  const board = renumbered([{ rows: [["Guest rooms", "24"], ["Your suite", "24-118"]] }], { hotel: { roomNumber: 31020 } })[0].rows.map((row) => row[1]);
+  check(board.join() === "31,31020", `the lift directory sends you to ${board}`);
 }
 
 // ── HUD clock vs. world phase ─────────────────────────────────────────────

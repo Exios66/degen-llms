@@ -1,7 +1,7 @@
 /** The boulevard and its neighbours: the Strip, Luxor, Excalibur and the valet garage. */
 
 /** Lower, wider camera for the street: the resorts stand whole, with sky over them. */
-const STREET_CAM = { pitch: 24, dist: 16.6, fov: 48, top: -2.6, south: 6, look: 2.8 };
+const STREET_CAM = { pitch: 24, dist: 16.6, fov: 48, top: -2.6, south: 6, look: 3.2 };
 const BOULEVARD = {
   base: "strip",
   wallHeight: 0.02,
@@ -10,6 +10,7 @@ const BOULEVARD = {
   key: { intensity: 1.75 },
   ambient: { intensity: 1 },
   cam: STREET_CAM,
+  city: true,
 };
 /** The crossing and the lanes are all road; only the median keeps its paving. */
 const ROAD_PATCHES = [
@@ -21,7 +22,6 @@ function boulevard(west, east) {
   const lane = [11, 1.9];
   return [
     { p: "stripGround", at: [15, 15] },
-    { p: "stripMidtown", at: [15, -15] },
     { p: "roadPaint", at: [15, 15], y: 0.01 },
     { p: "stripTraffic", v: { dir: -1, cars: west }, at: [15, 13] },
     { p: "stripTraffic", v: { dir: 1, cars: east, speed: 4.8 }, at: [15, 17] },
@@ -35,30 +35,25 @@ const edges = (runs, xs = [1.6, 28.4]) => xs.flatMap((x) => runs.map(([z, w]) =>
 
 const SOUTH_HEDGE = [7.4, 23.4].map((x) => ({ p: "stripHedge", v: { w: 11 }, at: [x, 28.5] }));
 const guest = (seed, rest) => ({ seed, theme: "strip", ...rest });
-/** Neon in the wet road, steam from the drains, light raking the sky and a jet on approach. */
+/** Neon in the wet road, steam from the drains and a jet on approach. */
 const night = (seed, steam) => [
   ...[[13, 2], [17, 2], [10.6, 1.6]].map(([z, d], i) => ({ p: "stripWet", v: { w: 28, d, seed: seed + i }, at: [15, z] })),
   ...steam.map(([x, z]) => ({ p: "stripSteam", at: [x, z] })),
-  { p: "stripSearch", at: [-8, -20] }, { p: "stripSearch", v: { phase: 2.4, c: 0xffd8a8 }, at: [36, -22] }, { p: "stripSearch", v: { phase: 4.1, c: 0xd8b8ff, lean: 0.5 }, at: [22, -26] },
   { p: "jetliner", v: { span: 130, every: 34, tail: 0xffc24a, offset: seed * 9 }, at: [15, -46], y: 25 }, { p: "birdFlock", v: { n: 4, r: 11, h: 9, speed: 0.35 }, at: [15, -4] },
 ];
 
 const strip_sidewalk = {
-  theme: { ...BOULEVARD, patches: [...ROAD_PATCHES, { floor: "spaStone", x: 2, y: 8, w: 26, h: 3 }] },
+  theme: { ...BOULEVARD, patches: [...ROAD_PATCHES, { floor: "spaStone", x: 2, y: 8, w: 26, h: 3 }], city: { omit: ["mandalay_porte_cochere"] } },
   tiles: [{ tile: "WATER", x: 6, y: 4, w: 5, h: 3 }, { tile: "WATER", x: 19, y: 4, w: 5, h: 3 }],
   props: [
     ...boulevard([["taxi", 0xf2b51d], ["sport", 0x2f5ea8], ["bus", 0x1f4f9a, "THE BUFFET CLOSES WHEN YOU DO"], ["suv", 0x20222c], ["cabrio", 0xf25c8a], ["sedan", 0xd8d4d0]], [["sport", 0xc8281e], ["taxi", 0xf2b51d], ["poster", null, "slots"], ["sedan", 0x2f8a7a], ["limo", 0x15131c], ["coupe", 0xf4efe4]]),
     ...night(1, [[11.2, 15.4], [24.6, 18.4], [6.4, 11.3]]),
     // Resort front.
-    { p: "stripSkyline", at: [15, -20] },
     { p: "stripPylon", at: [0.4, 7.4], r: 24, use: { prompt: "Watch the big screen", area: [2, 7, 4, 9], say: ["Shark Reef. Feathers. Buffet. Shark Reef. You have now seen all of culture.", "The advert for quitting while you are ahead runs at 4 a.m., for one second."] } },
-    { p: "stripBoard", at: [30.6, 6.6], r: -30, s: 1.05 },
-    { p: "stripBridge", v: { l: 9.6 }, at: [30.6, 15] },
+    { p: "stripBoard", at: [31.4, 9.6], r: -34, s: 0.9 },
     ...[[11, 1.2], [19, 1.2], [3.2, 9.4], [26.8, 7.6]].map(([x, z], i) => ({ p: "stripFlag", v: i % 2 ? { c: 0x123a4a } : {}, at: [x, z] })),
     { p: "stripRelic", v: { kind: "arrow" }, at: [3.2, 19.4], r: 14, solid: [1.7, 0.9], use: { prompt: "Admire the arrow", say: ["Neon from a motel with forty rooms and one working ice machine.", "It still points at the valet. The valet still denies everything."] } },
     { p: "stripRelic", v: { kind: "shoe" }, at: [25.9, 14.7], solid: [1.7, 0.8], use: { prompt: "Admire the shoe", say: ["Eight feet of pink neon heel. Somewhere there is a very tall woman with one bare foot.", "A plaque: “Left at the coat check, 1974. Please claim.”"] } },
-    { p: "mandalayTowers", at: [15, -7.5] },
-    { p: "monorail", at: [15, -1.6] },
     { p: "porteCochere", at: [15, 2] },
     { p: "stripCarpet", v: { w: 2.4, l: 8 }, at: [15, 7] },
     { p: "stripFountain", at: [8.5, 5.5] }, { p: "stripFountain", at: [21.5, 5.5] },
@@ -66,7 +61,7 @@ const strip_sidewalk = {
     { p: "stoneElephant", at: [17.8, 5.6], r: -12, solid: [1.2, 1.9] },
     { p: "stripBed", v: { w: 7, d: 1 }, at: [8.5, 2.6], solid: [7, 1] }, { p: "stripBed", v: { w: 7, d: 1 }, at: [21.5, 2.6], solid: [7, 1] },
     { p: "planter", v: { kind: "flowers", w: 1 }, at: [12.5, 3.5], solid: [0.8, 0.8] }, { p: "planter", v: { kind: "flowers", w: 1 }, at: [17.5, 3.5], solid: [0.8, 0.8] },
-    ...palms([[5, 2.5], [8.5, 2.4], [21.5, 2.4], [25, 2.5], [4.6, 7], [25.4, 7], [2.8, 11], [27.2, 11]], 4.2),
+    ...palms([[5, 2.5], [8.5, 2.4], [19.6, 2.4], [4.6, 7], [2.8, 11], [27.2, 11]], 4.2),
     // Drive: the stretch one side, a cab the other.
     { p: "car", v: { kind: "limo", c: 0xf4efe4 }, at: [8.2, 9.5], r: 90, solid: [1.8, 7.2], use: { prompt: "Take the limo", encounter: "vegas_strip_drive" } },
     { p: "car", v: { kind: "taxi", c: 0xf2b51d }, at: [23.8, 9.5], r: -90, solid: [1.8, 4.1], use: { prompt: "Hail a cab", say: ["The driver points at the line across the road. The line points at its watch.", "“Where to?” Everywhere good is walking distance. Nothing here is walking distance."] } },
@@ -100,8 +95,7 @@ const strip_sidewalk = {
     // Beyond the plan.
     ...edges([[9.8, 3.4], [23, 9.6]], [28.5]), ...edges([[9.8, 3.4], [19.5, 2.8], [26, 3.6]], [1.5]),
     ...edges([[5, 5.6]], [3.5, 26.5]), ...SOUTH_HEDGE,
-    ...[1, 29].map((x) => ({ p: "stripBed", v: { w: 5.6, d: 3 }, at: [x, 5], r: 90 })), ...palms([[0.8, 3.4], [1.4, 6.6], [29.2, 3.4], [28.6, 6.6]], 4.6),
-    { p: "stripHotel", v: { kind: "dune" }, at: [-6.5, 7], r: 40 }, { p: "stripHotel", v: { kind: "oasis" }, at: [37, 7], r: -40 },
+    ...[1, 29].map((x) => ({ p: "stripBed", v: { w: 5.6, d: 3 }, at: [x, 5], r: 90 })), ...palms([[0.8, 3.4], [1.4, 6.6]], 4.6), ...palms([[29.2, 3.4], [28.6, 6.6]], 3),
     ...palms([[-1.5, 11], [-5, 11], [31.5, 11], [35, 11], [-1.5, 19.4], [31.5, 19.4], [35, 19.4], [-5, 19.4]], 4),
   ],
   crowd: [
@@ -123,22 +117,20 @@ const strip_sidewalk = {
 };
 
 const strip_luxor = {
-  theme: { ...BOULEVARD, floors: { ...BOULEVARD.floors, SAND: "sand", PATH: "onyxRunner", VIP: "onyxRunner" }, patches: ROAD_PATCHES, key: { color: 0xffc08a, intensity: 1.5 }, ambient: { sky: 0x8094f0, intensity: 1 }, sky: { top: 0x101a4c, mid: 0x8a4a80, low: 0xe07a5a } },
-  tiles: [{ tile: "WATER", x: 20, y: 4, w: 5, h: 3 }, { tile: "WATER", x: 5, y: 21, w: 5, h: 4 }],
+  theme: { ...BOULEVARD, floors: { ...BOULEVARD.floors, SAND: "sand", PATH: "onyxRunner", VIP: "onyxRunner" }, patches: ROAD_PATCHES, key: { color: 0xffc08a, intensity: 1.5 }, ambient: { sky: 0x8094f0, intensity: 1 }, sky: { top: 0x101a4c, mid: 0x8a4a80, low: 0xe07a5a }, city: { omit: ["luxor_sphinx", "luxor_obelisk"] } },
+  tiles: [{ tile: "WATER", x: 6, y: 4, w: 5, h: 3 }, { tile: "WATER", x: 5, y: 21, w: 5, h: 4 }],
   npcs: { strip_vendor_viv: { x: 21, y: 19, direction: "down" }, photographer_pam: { x: 22, y: 10, direction: "up" } },
   props: [
     ...boulevard([["cabrio", 0x2fb6b4], ["taxi", 0xf2b51d], ["sport", 0xe07a28], ["poster", null, "camel"], ["sedan", 0x2f7d44], ["limo", 0xf4efe4]], [["suv", 0xd8d4d0], ["bus", 0xb3263e, "TOMB IT MAY CONCERN"], ["sport", 0x6b3a8c], ["taxi", 0xf2b51d], ["sedan", 0x6b1d34], ["coupe", 0x4ab0d8]]),
     ...night(5, [[11, 15.4], [24.2, 18.4], [19.2, 11.2]]),
-    { p: "stripSkyline", at: [15, -24] },
-    { p: "luxorPyramid", v: { h: 7.6 }, at: [3.4, -9.6], r: 24 },
-    { p: "mandalayTowers", at: [31, -15], s: 0.62, r: -14 },
-    { p: "luxorSphinx", at: [8, 4.9], solid: [3.4, 5.8], use: { prompt: "Ask the sphinx", say: ["What walks on four legs at check-in, two at noon and three by last call?", "The sphinx has heard every answer. It is still waiting for a funny one."] } },
+    // Obelisk to the left and sphinx to the right, before the pyramid's door, as they lie from here.
+    { p: "luxorSphinx", at: [22.2, 4.6], r: -8, solid: [3.4, 5.8], use: { prompt: "Ask the sphinx", say: ["What walks on four legs at check-in, two at noon and three by last call?", "The sphinx has heard every answer. It is still waiting for a funny one."] } },
     { p: "pylonGate", at: [2, 9.5], r: 90 },
     { p: "stripLawn", v: { w: 17, d: 5 }, at: [23.4, -2.6] },
-    { p: "obelisk", at: [22.5, 5.5], s: 1.05, use: { prompt: "Read the glyphs", area: [20, 4, 25, 7], say: ["Eye, water, bird, bird, ankh. Roughly: no refunds."] } },
+    { p: "obelisk", at: [8.5, 5.5], s: 1.05, use: { prompt: "Read the glyphs", area: [6, 4, 11, 7], say: ["Eye, water, bird, bird, ankh. Roughly: no refunds."] } },
     { p: "streetArch", at: [15, 1.9] },
     ...[3.6, 6.4, 9.2].flatMap((z) => [{ p: "ramSphinx", at: [11.9, z], r: 90, solid: [0.8, 1.5] }, { p: "ramSphinx", at: [18.1, z], r: -90, solid: [0.8, 1.5] }]),
-    { p: "stripBed", v: { w: 7, d: 1, kind: "desert" }, at: [22.6, 2.6], solid: [7, 1] },
+    { p: "stripBed", v: { w: 6.6, d: 1, kind: "desert" }, at: [8, 2.6], solid: [6.6, 1] },
     ...[[4.2, 7.3], [4.2, 11.4]].map(([x, z]) => ({ p: "stripAnubis", at: [x, z], r: 62, s: 0.94, solid: [1, 1] })),
     { p: "stripCamel", at: [24.8, 8.7], r: -58, solid: [2, 1.6], use: { prompt: "Greet the camel", say: ["It wears a valet ticket. Number one. It has been waiting eleven minutes.", "The camel chews, considers your offer, and declines.", "“Do not lend it money,” says the handler."] } },
     ...[[4.6, 2.9, 4, 1.4], [26.6, 3.6, 2.2, 3], [12.4, 10.9, 1.8, 0.8], [18, 10.9, 1.6, 0.7], [25.9, 24, 2.4, 1.6], [4, 19, 2, 1]].map(([x, z, w, d]) => ({ p: "stripDrift", v: { w, d, h: 0.26 }, at: [x, z] })),
@@ -151,7 +143,7 @@ const strip_luxor = {
     { p: "pharaohCutout", at: [21.6, 8.3], solid: [1.5, 0.7], use: { prompt: "Strike a pose", say: ["You put your face through the hole. Immortality takes about a second.", "Pam counts to three in ancient Egyptian. It sounds like English."] } },
     { p: "tripodCamera", at: [21.2, 10.7], r: 180, solid: [0.7, 0.7] },
     { p: "stripBench", at: [8, 9.9], r: 180, solid: [1.7, 0.6] }, { p: "telescope", at: [24.6, 10.4], r: 180, solid: [0.7, 0.7], use: { prompt: "Look up the beam", say: ["Moths, bats, and the brightest light on the boulevard. Nature adapts.", "It takes quarters. It also takes your whole evening."] } },
-    ...palms([[3.7, 6.4], [19.4, 2.6], [26.2, 2.7], [26.2, 7], [5.2, 10.9], [26.2, 10.8]], 4),
+    ...palms([[3.7, 6.4], [5, 2.6], [10.9, 2.6], [5.2, 10.9], [26.2, 10.8]], 4), ...palms([[26.2, 7]], 2.8),
     ...lamps(11.5, [8.4, 12.4, 17.6, 22]), ...lamps(18.5, [3.4, 12.4, 17.6, 26.4]),
     { p: "stripBed", v: { w: 5, d: 0.9, kind: "desert" }, at: [9.9, 14.6], solid: [5, 0.8] }, { p: "stripBed", v: { w: 5, d: 0.9, kind: "desert" }, at: [20.3, 14.6], solid: [5, 0.8] },
     { p: "obelisk", v: { h: 2.9 }, at: [5.6, 14.6], solid: [0.9, 0.8] }, { p: "obelisk", v: { h: 2.9 }, at: [24.4, 14.6], solid: [0.9, 0.8] },
@@ -169,14 +161,13 @@ const strip_luxor = {
     { p: "stripGate", at: [15.5, 27.5], v: { c: 0xd2aa68 } },
     { p: "stripSignpost", v: { lines: ["EXCALIBUR ↓"], c: "#5a1226" }, at: [18.2, 25.8], solid: [0.7, 0.7] }, { p: "stripSignpost", v: { lines: ["← LUXOR"], c: "#3a2a10" }, at: [3.4, 11.4], solid: [0.7, 0.7] },
     ...edges([[23, 9.6]]), ...edges([[7, 9.4]], [27.5]), ...SOUTH_HEDGE,
-    { p: "stripHotel", v: { kind: "oasis" }, at: [37, 4], r: -40 },
-    ...palms([[-1.5, 11], [-5, 11], [31.5, 11], [35, 11], [-1.5, 19.4], [31.5, 19.4], [30, 6], [20.5, 0], [24.5, -0.6], [29, 1.6]], 4.2),
+    ...palms([[-1.5, 11], [-5, 11], [31.5, 11], [35, 11], [-1.5, 19.4], [31.5, 19.4]], 4.2), ...palms([[30, 6], [19.6, -0.4], [29, 1.6]], 2.8),
   ],
   crowd: [
     guest("Khalid", { at: [23.4, 10], r: 20, pose: "wave", look: { outfit: "robe", color: 0xf2ead8, hat: "sunhat" } }), guest("Marigold", { at: [22.4, 11.1], r: 140, pose: "photo", look: { outfit: "cocktail" } }),
     guest("Cleo", { at: [17, 21.2], r: -20, pose: "wave", look: { outfit: "showgirl", hat: "plume", color: 0xd8a23a } }), guest("Nefer", { at: [18.2, 20.9], r: 10, pose: "wave", look: { outfit: "showgirl", hat: "plume", color: 0x1f4f9a } }), guest("Clifford", { at: [17.7, 22.9], r: 180, pose: "photo", look: { outfit: "polo", hat: "cap", carry: "camera" } }),
     guest("Ingrid", { at: [6.6, 10.6], r: 200, pose: "look_up" }), guest("Matteo", { at: [7.4, 11], r: 190, pose: "point" }), guest("Poppy", { at: [9.8, 20.6], r: 10, pose: "talk", look: { carry: "balloon" } }), guest("Rufus", { path: [[16.6, 19], [16.6, 25.6]], look: { carry: "suitcase", outfit: "hoodie" } }), guest("Agnes", { path: [[17, 8.6], [17, 3.4]], look: { carry: "bag" } }),
-    guest("Desmond", { at: [10.7, 22.6], r: -90, pose: "lean" }), guest("Luz", { at: [4.2, 22.4], r: 90, pose: "phone" }), guest("Tobias", { path: [[25.8, 20.4], [18.4, 20]] }), guest("Greta", { at: [20.3, 5.4], r: 90, pose: "look_up" }),
+    guest("Desmond", { at: [10.7, 22.6], r: -90, pose: "lean" }), guest("Luz", { at: [4.2, 22.4], r: 90, pose: "phone" }), guest("Tobias", { path: [[25.8, 20.4], [18.4, 20]] }), guest("Greta", { at: [5.4, 4.6], r: 80, pose: "look_up" }),
     guest("Seraphina", { at: [21.7, 7.8], r: 0, pose: "cheer" }), guest("Yevgeny", { at: [22.4, 21.2], r: 180 }), guest("Winifred", { at: [20.6, 21.3], r: 170, pose: "cheer" }),
     guest("Tallulah", { at: [22.6, 23.7], r: 90, pose: "sit" }), guest("Bartholomew", { at: [24.2, 23.7], r: -90, pose: "drink" }), guest("Nnamdi", { at: [8.1, 9.8], r: 180, pose: "sit" }),
     guest("Ottoline", { path: [[19.4, 7.8], [19.4, 10.6]] }), guest("Dmitri", { path: [[13.6, 20], [13.6, 26]] }), guest("Evangeline", { path: [[10.8, 19.9], [4, 19.9]] }),
@@ -193,11 +184,7 @@ const strip_excalibur = {
   props: [
     ...boulevard([["sport", 0xf2d23a], ["sedan", 0x7a7f8a], ["taxi", 0xf2b51d], ["bus", 0x6b3a8c, "JOUST ASKING  ·  TWICE NIGHTLY"], ["coupe", 0xc8281e], ["suv", 0x24443a]], [["taxi", 0xf2b51d], ["suv", 0x2f5ea8], ["cabrio", 0xf2d23a], ["sedan", 0xb3263e], ["poster", null, "knights"], ["sport", 0xf4efe4]]),
     ...night(9, [[19, 15.4], [9.6, 18.4], [24.4, 11.3]]),
-    { p: "stripSkyline", at: [15, -26] },
     { p: "stripFireworks", at: [12, -22] },
-    { p: "excaliburCastle", at: [6.5, -0.6], r: 6 },
-    { p: "luxorPyramid", v: { b: 6, h: 6.6 }, at: [29, -13], r: 30 },
-    { p: "monorail", v: { y: 2.4 }, at: [15, -7.4] },
     { p: "stripLawn", v: { w: 15, d: 4 }, at: [26.4, -2.2] },
     { p: "castleGate", at: [2, 9.5], r: 90 },
     { p: "moatDragon", at: [8.4, 3], s: 1.05, use: { prompt: "Greet the dragon", area: [3, 2, 12, 4], say: ["It retired in 2003. It still takes requests.", "The dragon breathes fire at the ticket line. Queue jumping has stopped.", "Animatronics have good days too. This one is having a warm one."] } },
@@ -235,7 +222,6 @@ const strip_excalibur = {
     { p: "stripSignpost", v: { lines: ["STRIP VIEW ↓"], c: "#2a1640" }, at: [18.4, 25], solid: [0.7, 0.7] },
     ...palms([[3, 26.4], [27.2, 20.4]], 3.6),
     ...edges([[23, 9.6]]), ...edges([[7, 9.4]], [27.5]), { p: "stripHedge", v: { w: 26 }, at: [15, 28.4] },
-    { p: "stripHotel", v: { kind: "royal" }, at: [37, 3], r: -40 },
     ...palms([[-4, 11], [31.5, 11], [35, 11], [-1.5, 19.4], [31.5, 19.4], [29.5, 5], [22, 0], [27, 0.4]], 4.2),
   ],
   crowd: [
@@ -317,13 +303,13 @@ const excalibur_courtyard = {
     floors: { STAGE: "deckStone", LOBBY: "deckStone", CARPET: "deckStone", SAND: "deckStone", PATH: "border" },
     patches: [{ floor: "sand", x: 6, y: 8, w: 18, h: 5 }, { floor: "spaStone", x: 3, y: 16, w: 11, h: 11 }, { floor: "spaStone", x: 16, y: 16, w: 11, h: 11 }],
     key: { color: 0xffc49a, intensity: 1.85 }, ambient: { sky: 0xa8a8f0, ground: 0x7a4a40, intensity: 1 }, water: { shallow: 0x2f9ac0, deep: 0x123a6a, basin: 0x2a5a78, coping: 0xcfc4ae },
-    sky: { top: 0x141c54, mid: 0x9a4a80, low: 0xff9a62 }, cam: { pitch: 28, dist: 16.6, fov: 45, top: -2.4, south: 4, look: 2.4 },
+    sky: { top: 0x141c54, mid: 0x9a4a80, low: 0xff9a62 }, cam: { pitch: 28, dist: 16.6, fov: 45, top: -2.4, south: 4, look: 2.4 }, city: true,
   },
   tiles: [{ tile: "WATER", x: 3, y: 3, w: 7, h: 3 }, { tile: "WATER", x: 20, y: 3, w: 7, h: 3 }],
   npcs: { herald_henry: { x: 15, y: 13, direction: "down" } },
   props: [
-    { p: "stripGround", v: { road: false }, at: [15, 15] }, { p: "stripMidtown", at: [15, -14] }, { p: "stripSkyline", at: [15, -22] },
-    { p: "stripFireworks", v: { spread: 30 }, at: [15, -22] }, { p: "birdFlock", v: { n: 4, r: 8, h: 8, speed: 0.4 }, at: [15, 1] }, { p: "stripSearch", v: { c: 0xffd8a8 }, at: [-6, -16] }, { p: "stripSearch", v: { phase: 2.2, c: 0xd8b8ff }, at: [36, -16] },
+    { p: "stripGround", v: { road: false }, at: [15, 15] },
+    { p: "stripFireworks", v: { spread: 30 }, at: [15, -22] }, { p: "birdFlock", v: { n: 4, r: 8, h: 8, speed: 0.4 }, at: [15, 1] },
     // Castle: the keep, the curtain wall and its towers.
     { p: "castleKeep", at: [15, 2.9] },
     ...[[5.4, 2.9], [24.6, 2.9]].map((at) => ({ p: "battlement", v: { w: 5 }, at, y: 2.4 })), ...[[5.4, 3.04, 1], [24.6, 3.04, 2]].map(([x, z, seed]) => ({ p: "stripCurtain", v: { w: 4.8, seed }, at: [x, z] })),
@@ -370,17 +356,15 @@ const bay = (kind, c, x, z, r, more = {}, v = {}) => ({ p: "car", v: { kind, c, 
 const valet_garage = {
   theme: {
     base: "service", wallHeight: 3, floors: { ROAD: "blackMarble", SAND: "blackMarble", PATH: "blackMarble", LOBBY: "lobbyMarble" }, patches: [{ floor: "onyxRunner", x: 12, y: 22, w: 6, h: 6 }], trim: 0xff3aa0, sconce: null, door: 0xffc24a,
-    ambient: { sky: 0x9aa4ff, ground: 0x4a2a5a, intensity: 0.8 }, key: { color: 0xc8d4ff, intensity: 0.95 }, air: [{ kind: "mist", n: 14, color: 0x8a9aff, alpha: 0.05 }], cam: { pitch: 39, dist: 14.5, fov: 44, top: -2, look: 0.7 },
+    ambient: { sky: 0x9aa4ff, ground: 0x4a2a5a, intensity: 0.8 }, key: { color: 0xc8d4ff, intensity: 0.95 }, air: [{ kind: "mist", n: 14, color: 0x8a9aff, alpha: 0.05 }], cam: { pitch: 28, dist: 15.5, fov: 45, top: -2, look: 2.8 }, outdoor: true, tall: 0, city: true,
   },
   props: [
-    // North row: the collection, under a honeycomb of tubes, either side of the valet desk.
+    // North row: the collection, either side of the valet desk, before a parapet with the open valley over it.
     { p: "parkingBays", v: { n: 3, from: 1, row: "A", c: "58,20,96" }, at: [6.2, 4.6] }, { p: "parkingBays", v: { n: 3, from: 4, row: "A", c: "14,64,110" }, at: [23.8, 4.6] },
     bay("sport", 0xf2c21c, 3.6, 4.6, 0, { use: { prompt: "Admire the wedge", say: ["Bright yellow, forty inches tall, and parked across two feelings.", "The odometer says 212 miles. All of them valet."] } }, { glow: 0xffb43a }), bay("sport", 0x2f6ae0, 6.2, 4.6, 0, {}, { glow: 0x3ad8ff, lamps: true, beams: true }), bay("cabrio", 0xf25c8a, 8.8, 4.6, 0, {}, { empty: true }),
     bay("suv", 0x1a1c26, 21.2, 4.5, 0), bay("sport", 0xd21a2e, 23.8, 4.6, 0, { use: { prompt: "Listen to the red one", say: ["It is ticking as it cools. It was “just moved”. From Arizona.", "The passenger seat holds one hoof-shaped dent."] } }, { glow: 0xff3aa0, lamps: true, beams: true }), bay("sport", 0x2fa87a, 26.4, 4.6, 0, {}, { glow: 0x5affb0 }),
     { p: "stripExhaust", at: [24.2, 2.6] }, { p: "stripExhaust", at: [7.6, 7.3] },
-    // High enough that the painted signs on the wall read underneath.
-    { p: "stripHexes", v: { n: 4 }, at: [6.4, 6], y: 5.2 }, { p: "stripHexes", v: { n: 4 }, at: [23.6, 6], y: 5.2 },
-    { p: "stripNeon", at: [15.5, 2.25], y: 3.9 }, { p: "stripLevel", at: [6.2, 2.2], y: 1.2, s: 0.95 }, { p: "stripLevel", v: { text: "ROW A", c: "#3ad8ff", c2: "#ff3aa0" }, at: [23.8, 2.2], y: 1.2, s: 0.95 },
+    { p: "stripNeon", at: [15.5, 1.7], y: 3.7 }, { p: "stripLevel", at: [6.2, 2.2], y: 1.2, s: 0.95 }, { p: "stripLevel", v: { text: "ROW A", c: "#3ad8ff", c2: "#ff3aa0" }, at: [23.8, 2.2], y: 1.2, s: 0.95 },
     ...[[6.2, 2.2, 0, 7.6, 0xff3aa0], [23.8, 2.2, 0, 7.6, 0x3ad8ff], [2.2, 14, 90, 22, 0x8a6aff], [27.8, 8, -90, 10, 0x3ad8ff], [27.8, 22.5, -90, 9, 0xff3aa0]].map(([x, z, r, w, c]) => ({ p: "stripLed", v: { w, c }, at: [x, z], r })),
     { p: "valetDesk", at: [15.6, 5.4], solid: [4.4, 2.6], use: { npc: "valet_vic", prompt: "Ask the valet" } },
     { p: "stripDriveCabinet", at: [12.5, 6.9], solid: [1.1, 1.6], use: { prompt: "Play Strip Drive", encounter: "vegas_strip_drive" } },
@@ -399,7 +383,7 @@ const valet_garage = {
     { p: "golfCart", at: [4.6, 24.6], r: 60, solid: [1.4, 2], use: { prompt: "Try the golf cart", say: ["Click. Click. It dreams of the eighteenth hole.", "Top speed: eventually."] } },
     // Structure and light.
     ...[["A", 10.4, 4.2], ["B", 19.6, 4.2], ["C", 10.4, 14.4], ["D", 19.6, 14.4], ["E", 8.8, 18.9], ["F", 21.2, 18.9]].map(([text, x, z]) => ({ p: "garagePillar", v: { text }, at: [x, z], solid: [0.8, 0.8] })),
-    ...[[2.6, 18, 0xffb43a], [27.4, 10, 0x9fe0ff], [27.4, 21.4, 0xff9ad8]].map(([x, z, c]) => ({ p: "tubeLight", v: { w: 3, c }, at: [x, z], r: 90, y: 3.2 })),
+    ...[[2.6, 18, 0xffb43a], [27.4, 10, 0x9fe0ff], [27.4, 21.4, 0xff9ad8]].map(([x, z, c]) => ({ p: "tubeLight", v: { w: 3, c }, at: [x, z], r: 90, y: 2.1 })),
     { p: "garagePipes", v: { w: 22 }, at: [2.5, 15], r: 90, y: 2.2 },
     { p: "laneArrow", v: { text: "EXIT" }, at: [17.9, 17.4], r: 90 }, { p: "laneArrow", v: { text: "ROW F" }, at: [11.4, 16.2], r: -90 }, { p: "laneArrow", v: { text: "SLOW" }, at: [21.1, 22.2] },
     { p: "stripSkids", v: { kind: "ess", w: 9, d: 4 }, at: [20, 10.8], r: 8 }, { p: "stripSkids", v: { kind: "donut", w: 4.6, d: 4.6 }, at: [12.4, 18.1], s: 0.84 },

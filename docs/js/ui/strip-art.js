@@ -1,4 +1,6 @@
-/** The five casinos you can ride to, their shows, and the road between them. */
+/** The road between the five casinos you can ride to, and their shows. The casinos themselves are pictures of the real town: ui/city-scene.js. */
+import { setArt } from "./venue-sets.js";
+import { PAINT, roadside } from "../gfx/vegas/elevation.js";
 import { circle, fade, glow, group, line, oval, path, rect, svg, times, words } from "./draw.js";
 
 const W = 600;
@@ -8,62 +10,40 @@ const ROAD = 262;
 const stars = (n, color = "#fff") => times(n, (i) => circle((i * 97 + 31) % W, (i * 53 + 11) % 140, i % 5 ? 0.9 : 1.7, color, 'opacity=".75"'));
 const road = (glint) => rect(0, ROAD, W, H - ROAD, "#120d18") + rect(0, ROAD, W, 2, glint, 0, 'opacity=".5"') + times(13, (i) => rect(i * 50 + 6, 280, 24, 3, "#ffe3a3", 1, 'opacity=".45"'));
 const palm = (x, y, size = 1) => group(line("M0 0q-5-34 2-62", "#4a2c1c", 5) + times(6, (i) => line(`M2-62q${[-26, -20, -6, 10, 22, 28][i]} ${[-6, -22, -28, -28, -20, -4][i]} ${[-40, -34, -12, 18, 34, 42][i]} ${[14, -8, -26, -24, -6, 16][i]}`, "#1f5b45", 5)), `transform="translate(${x} ${y}) scale(${size})"`);
-const lights = (x, y, columns, rows, color, dx = 12, dy = 14) => times(columns * rows, (i) => ((i * 7 + 3) % 5 < 1 ? "" : rect(x + (i % columns) * dx, y + Math.floor(i / columns) * dy, 6, 7, color, 1, `opacity="${(i * 13) % 4 ? 0.9 : 0.4}"`)));
-const sky = (defs, name) => ({ defs, back: rect(0, 0, W, H, `url(#${name})`) });
 
-const PLACES = {
-  mandalay_bay() {
-    const { defs, back } = sky(fade("sky", "#1d0f3a", "#7a2c5e", "#ff9a5a") + fade("gold", "#ffe08f", "#c9822a", "#7a4418") + glow("sun", "#ffd98a", 0.9), "sky");
-    const wing = (points) => path(points, "url(#gold)");
-    return [defs, back + stars(24) + circle(470, 208, 120, "url(#sun)") + circle(470, 208, 26, "#ffe9b8")
-      + wing("M150 262V74l70-22v210Z") + wing("M450 262V74l-70-22v210Z") + rect(220, 40, 160, 222, "url(#gold)") + times(17, (i) => rect(152, 80 + i * 10.6, 296, 2.4, "#5a2c12", 0, 'opacity=".38"')) + times(8, (i) => rect(240 + i * 17, 40, 2, 222, "#5a2c12", 0, 'opacity=".3"'))
-      + rect(228, 78, 144, 28, "#2a1636", 5) + words(300, 98, "Mandalay Bay", 19, "#ffe9b8") + rect(190, 226, 220, 36, "#2a1636", 6) + times(10, (i) => rect(202 + i * 20, 234, 11, 18, "#ffd98a", 2)) + times(6, (i) => palm(60 + i * 96 + (i > 2 ? 20 : 0), 264, 0.7 + (i % 2) * 0.2)) + road("#ffb36b")];
-  },
-  luxor() {
-    const { defs, back } = sky(fade("sky", "#050308", "#1c1208", "#5a3a12") + fade("beam", "#ffffff", "#e8f6ff00") + fade("glass", "#4a3a20", "#0d0906") + fade("sand", "#e6b75a", "#7a4d16"), "sky");
-    return [defs, back + stars(46) + group(path("M292 78 258 0h84l-34 78Z", "#eaf7ff", 'opacity=".34"') + path("M297 78 286 0h28l-11 78Z", "#fff", 'opacity=".85"'), 'class="art-beam"')
-      + path("M300 74 118 262h364Z", "url(#glass)") + path("M300 74 482 262H352Z", "#000", 'opacity=".34"') + times(11, (i) => line(`M${300 - (i + 1) * 15.2} ${74 + (i + 1) * 15.7}H${300 + (i + 1) * 15.2}`, "#e6b422", 1, 'opacity=".45"')) + line("M300 74 118 262M300 74 482 262M300 74 352 262", "#ffd76a", 2) + circle(300, 74, 6, "#fff")
-      + path("M498 262V96l12-20 12 20v166Z", "url(#sand)") + times(6, (i) => rect(505, 112 + i * 22, 10, 10, "#7a4d16", 1))
-      + path("M36 262v-34q0-16 22-16h56q8-44 38-44 32 0 38 50v44Z", "url(#sand)") + path("M122 212q-2-46 30-46t32 46l-6 24h-50Z", "#d9a441") + times(5, (i) => line(`M${124 + i * 3} ${186 + i * 9}h${58 - i * 6}`, "#2f5fa8", 3)) + oval(152, 194, 15, 19, "#e8bf72") + circle(146, 191, 2, "#2a1508") + circle(158, 191, 2, "#2a1508") + line("M147 202q5 3 10 0", "#7a4418", 2) + rect(30, 246, 70, 16, "#c98f3a", 6) + road("#e6b422")];
-  },
-  excalibur() {
-    const { defs, back } = sky(fade("sky", "#170d2e", "#5a1f4a", "#ff8a5b") + fade("wall", "#fff4e4", "#c9a7a0"), "sky");
-    const tower = (x, w, top, color) => rect(x, top, w, ROAD - top, "url(#wall)") + path(`M${x - 6} ${top}h${w + 12}L${x + w / 2} ${top - w * 1.5}Z`, color) + line(`M${x + w / 2} ${top - w * 1.5}v-16`, "#fff0cd", 2) + path(`M${x + w / 2} ${top - w * 1.5 - 16}l18 5-18 6Z`, "#ffcf5c") + rect(x + w / 2 - 4, top + 18, 8, 16, "#ffcf5c", 4) + rect(x + w / 2 - 4, top + 54, 8, 16, "#6b3a4a", 4);
-    const crenels = (x, y, n) => times(n, (i) => rect(x + i * 16, y - 10, 10, 11, "#e9d6cc"));
-    return [defs, back + stars(26) + tower(160, 34, 134, "#b3263e") + tower(406, 34, 134, "#1f6f9a") + rect(186, 168, 228, 94, "url(#wall)") + crenels(190, 168, 14) + tower(214, 40, 100, "#1f6f9a") + tower(346, 40, 100, "#b3263e") + tower(274, 52, 98, "#d9a441") + rect(92, 206, 72, 56, "url(#wall)") + crenels(94, 206, 5) + rect(436, 206, 72, 56, "url(#wall)") + crenels(438, 206, 5) + tower(76, 26, 178, "#d9a441") + tower(498, 26, 178, "#d9a441")
-      + path("M276 262v-34a24 24 0 0 1 48 0v34Z", "#3a1420") + times(3, (i) => line(`M${288 + i * 12} 208v54`, "#c98f32", 2)) + line("M278 232h44", "#c98f32", 2)
-      + times(4, (i) => path(`M${200 + i * 60 + (i > 1 ? 14 : 0)} 184h12v36l-6-7-6 7Z`, i % 2 ? "#1f6f9a" : "#b3263e")) + road("#ff8a5b")];
-  },
-  bellagio() {
-    const { defs, back } = sky(fade("sky", "#06101c", "#123a56", "#3d7a93") + fade("stone", "#f3dfc0", "#a9886a") + fade("water", "#1d5a78", "#07202f") + fade("jet", "#ffffff", "#bfeaf6", "#bfeaf600"), "sky");
-    const jet = (x, h, w = 9) => path(`M${x - 1} ${270 - h}q${w} ${h * 0.35} ${w} ${h}h-${w * 2}q0-${h * 0.65} ${w}-${h}Z`, "url(#jet)", 'opacity=".92"');
-    return [defs, back + stars(30) + path("M120 214V92q180-26 360 0v122Z", "url(#stone)") + rect(262, 54, 76, 160, "url(#stone)") + path("M262 54q38-46 76 0Z", "#6f9aa3") + line("M300 30V12", "#ffe9b8", 3) + rect(252, 52, 96, 5, "#fff0d6") + lights(134, 106, 10, 7, "#ffd98a") + lights(350, 106, 10, 7, "#ffd98a") + lights(272, 74, 5, 9, "#ffd98a")
-      + rect(0, 212, W, 92, "url(#water)") + times(18, (i) => rect((i * 71) % W, 222 + ((i * 17) % 66), 34, 2, "#ffd98a", 1, 'opacity=".3"')) + rect(0, 208, W, 6, "#d9c19a")
-      + times(5, (n) => group(times(4, (i) => { const x = 62 + (n + i * 5) * 25; return jet(x, 66 + Math.abs(Math.sin(x * 0.021)) * 92); }), `class="art-jet" style="--d:${n * 0.22}s"`)) + oval(300, 268, 262, 7, "#dff6ff", 'opacity=".3"')];
-  },
-  circa() {
-    const { defs, back } = sky(fade("sky", "#05050f", "#141446") + fade("screen", "#1c6bff", "#8a2be2", "#ff3fb4") + fade("block", "#23255e", "#0b0b24") + glow("neon", "#00e5ff", 0.55), "sky");
-    return [defs, back + circle(300, 150, 260, "url(#neon)")
-      + path("M0 30Q300-46 600 30v58Q300 10 0 88Z", "url(#screen)") + times(14, (i) => line(`M${i * 46} ${34 - Math.sin((i / 13) * Math.PI) * 38}v58`, "#05050f", 2)) + group(times(20, (i) => circle(18 + i * 30, 60 - Math.sin((i / 19) * Math.PI) * 38, 5, i % 2 ? "#fff" : "#ffe45c")), 'class="art-blink"')
-      + rect(28, 122, 108, 140, "url(#block)") + rect(464, 122, 108, 140, "url(#block)") + rect(170, 98, 260, 164, "url(#block)") + rect(190, 118, 220, 86, "#02030c", 6) + rect(194, 122, 212, 78, "#0d5c33", 4) + times(9, (i) => rect(212 + i * 22, 122, 1.6, 78, "#fff", 0, 'opacity=".55"')) + group(circle(276, 168, 5, "#ff6be0") + circle(292, 152, 5, "#ff6be0") + circle(318, 166, 5, "#00e5ff") + circle(332, 146, 5, "#00e5ff") + oval(304, 160, 5, 3.4, "#c9743a"), 'class="art-blink"')
-      + words(300, 236, "Circa", 34, "#00e5ff") + line("M170 98h260M170 262V98M430 262V98", "#00e5ff", 3) + line("M28 262V122h108v140M464 262V122h108v140", "#ff6be0", 3) + words(82, 160, "Lucky", 21, "#ffe45c") + words(518, 160, "Loans", 21, "#ffe45c") + lights(42, 180, 7, 4, "#ff9ee8") + lights(478, 180, 7, 4, "#8ef4ff") + road("#00e5ff")];
-  },
-};
 
-/** The property from across the street. */
-export const placeArt = (id) => svg(W, H, ...(PLACES[id] ?? PLACES.mandalay_bay)(), `strip-art strip-art--${id}`);
+/** Metres north on gfx/vegas/data.js's map where the car stops at each property. */
+const STOPS = { mandalay_bay: 60, luxor: 441, excalibur: 860, bellagio: 2360, circa: 8950 };
+/** The sky and the light at each of the resort's hours: top, middle, low, the glint on the road, how dark the buildings are and how many windows are lit. */
+const HOURS = [["#8a86b8", "#f0b9a0", "#ffe2b8", "#ffd9a8", 0.28, 0.35], ["#3f86d8", "#8fc2ea", "#dfeefa", "#ffffff", 0, 0], ["#2a1a58", "#a23c74", "#ff9a5a", "#ffd98a", 0.5, 0.85], ["#04040f", "#0d0d28", "#2a2348", "#ffd98a", 0.72, 1]];
+const mixed = (color, other, share) => [16, 8, 0].reduce((sum, bit) => sum + (Math.round(((color >> bit) & 255) * (1 - share) + ((other >> bit) & 255) * share) << bit), 0);
 
-/** The car on Las Vegas Boulevard, on its way to somewhere. */
-export function rideArt(mode) {
-  const block = (x) => rect(x, 128, 70, 134, "#241a44") + lights(x + 10, 142, 4, 7, "#ffd98a") + rect(x + 84, 164, 52, 98, "#3a1c4e") + lights(x + 92, 178, 3, 5, "#8ee9df") + path(`M${x + 146} 262l38-74 38 74Z`, "#1a1230") + rect(x + 230, 100, 38, 162, "#2d1a48") + lights(x + 236, 114, 2, 9, "#ff9ec4", 16);
+/**
+ * The car on Las Vegas Boulevard, and what really stands along it between one stop and the next. Northbound the west side goes by, southbound the east
+ * side, and what is further back goes by more slowly.
+ */
+export function rideArt(mode, from = "mandalay_bay", to = "bellagio", hour = 2) {
+  const [y0, y1] = [STOPS[from] ?? 0, STOPS[to] ?? 0]; const north = y1 >= y0; const side = north ? -1 : 1; const ahead = north ? 1 : -1;
+  const [top, mid, low, glint, dark, lit] = HOURS[hour]; const size = Math.max(0.5, Math.min(0.95, 2300 / Math.abs(y1 - y0)));
+  const night = Number.parseInt((hour === 3 ? low : top).slice(1), 16); const bands = [[], [], [], []];
+  for (const { b, along, back, shapes } of roadside(Math.min(y0, y1) - 420, Math.max(y0, y1) + 420, side)) {
+    const band = Math.min(3, Math.floor(back / 190)); const k = size * [1, 0.82, 0.68, 0.56][band]; const at = 300 + ahead * (along - y0) * k;
+    const d = shapes.map((points) => `M${points.map(([u, h]) => `${(at + u * k).toFixed(1)} ${(ROAD - Math.max(0, h) * k).toFixed(1)}`).join("L")}Z`).join("");
+    const signs = b.skin === "led" ? "#8a5cff" : null;
+    bands[band].push(path(d, signs ?? `#${mixed(mixed(PAINT[b.skin] ?? 0x9a8f8a, night, dark), Number.parseInt(low.slice(1), 16), band * 0.09).toString(16).padStart(6, "0")}`, 'stroke="#0005" stroke-width=".6"'));
+    if (b.floors > 4 && !["pyramid", "turret"].includes(b.shape)) bands[band].push(path(d, lit ? "url(#lit)" : "url(#panes)", `opacity="${lit || 0.5}"`));
+    if (b.shape === "pyramid" && lit > 0.5) bands[band].push(path(`M${at - 2} ${ROAD - b.height * k}L${at - 9}-20h18L${at + 2} ${ROAD - b.height * k}Z`, "#eaf4ff", 'opacity=".6"'));
+  }
+  const past = [3, 2, 1, 0].map((band) => { const k = size * [1, 0.82, 0.68, 0.56][band]; return group(bands[band].join(""), `class="art-pass" style="--far:${(-Math.abs(y1 - y0) * k).toFixed(0)}px"`); }).join("");
+  const kerb = Math.abs(y1 - y0) * size + 600; const palms = group(times(Math.ceil(kerb / 90), (i) => palm(i * 90 + 20, ROAD + 1, 0.62)), `class="art-pass" style="--far:${(-Math.abs(y1 - y0) * size * 1.12).toFixed(0)}px"`);
   const wheel = (x) => group(circle(x, 0, 15, "#0b0a10") + circle(x, 0, 8, "#cfd3dc") + line(`M${x - 7} 0h14M${x} -7v14`, "#6b6f7c", 2), `class="art-wheel" style="transform-origin:${x}px 0"`);
   const car = mode === "rideshare"
     ? path("M-70 0v-20q2-12 26-15l22-19h44q14 0 26 19l20 5q8 4 8 14v16Z", "#e9edf4") + path("M-16-36l16-13h14v13ZM20-36v-13h10q8 2 14 13Z", "#26344f") + rect(-62, -20, 9, 6, "#ff5a4f", 2) + rect(66, -20, 10, 6, "#fff3c4", 2) + wheel(-40) + wheel(46)
     : path("M-140 0v-20q2-12 30-15l24-17h166q16 0 30 18l22 5q10 4 10 13v16Z", "#17131f") + path("M-84-36l12-10h146q10 0 18 10Z", "#4a5a7a") + times(4, (i) => rect(-48 + i * 34, -47, 4, 12, "#17131f")) + line("M-134-18H136", "#c98f32", 2) + rect(-134, -20, 9, 6, "#ff5a4f", 2) + rect(132, -20, 10, 6, "#fff3c4", 2) + wheel(-98) + wheel(98);
-  return svg(W, H, fade("sky", "#0b0618", "#2a1246", "#a1345f"), rect(0, 0, W, H, "url(#sky)") + stars(36)
-    + group(block(0) + block(300) + block(600) + block(900), 'class="art-pass"') + road("#ffd98a") + group(path("M150 -22 330 -40v52Z", "#fff3c4", 'opacity=".16"') + car, 'transform="translate(250 276)"'), "strip-art strip-art--ride");
+  const windows = (id, w, h, fill, gaps) => `<pattern id="${id}" width="20" height="18" patternUnits="userSpaceOnUse">${times(12, (i) => (gaps && (i * 7) % 5 < 2 ? "" : rect((i % 4) * 5 + 1, Math.floor(i / 4) * 6 + 1.5, w, h, i % 5 || !gaps ? fill : "#bfe4ff")))}</pattern>`;
+  return svg(W, H, fade("sky", top, mid, low) + windows("lit", 2.4, 2.8, "#ffd98a", true) + windows("panes", 3, 3, "#2a3a50", false), rect(0, 0, W, ROAD, "url(#sky)") + (hour === 3 ? stars(46) : hour === 2 ? stars(16) : "")
+    + past + road(glint) + palms + group(path("M150 -22 330 -40v52Z", "#fff3c4", `opacity="${lit * 0.18}"`) + car, 'transform="translate(250 276)"'), "strip-art strip-art--ride");
 }
-
 const KNIGHTS = { Red: "#c8203a", Blue: "#2f6fd6", Green: "#2f9a55", Gold: "#e2ac4a" };
 
 function knight(color, x, flip, className = "") {
@@ -98,5 +78,8 @@ export function showArt(show, outcome = null) {
       + circle(300, 222, 150, "url(#lamp)") + path("M300 212 40 300h520Z", "#120c08") + times(7, (i) => line(`M${300 - (i + 1) * 36} ${212 + (i + 1) * 12.2}H${300 + (i + 1) * 36}`, "#e6b422", 1.2, 'opacity=".5"')) + line("M40 300 300 212 560 300", "#ffd76a", 2.5) + rect(291, 206, 18, 9, "#fffaf0", 3)
       + looker(96, "#0a0610") + looker(134, "#160d1c") + looker(498, "#0a0610"), `strip-art${outcome ? " is-showing" : ""}`);
   }
-  return svg(W, H, ...PLACES.bellagio(), `strip-art${outcome ? " is-showing" : ""}`);
+  // The fountains, over a picture of the real lake and the hotel behind it.
+  const jet = (x, h, w = 9) => path(`M${x - 1} ${252 - h}q${w} ${h * 0.35} ${w} ${h}h-${w * 2}q0-${h * 0.65} ${w}-${h}Z`, "url(#jet)", 'opacity=".9"');
+  return svg(W, H, fade("jet", "#ffffff", "#d6f0f8", "#bfeaf600"), `<image href="${setArt("stop-bellagio-3")}" width="${W}" height="${H}" preserveAspectRatio="xMidYMid slice"/>`
+    + times(5, (n) => group(times(4, (i) => { const x = 62 + (n + i * 5) * 25; return jet(x, 66 + Math.abs(Math.sin(x * 0.021)) * 92); }), `class="art-jet" style="--d:${n * 0.22}s"`)) + oval(300, 252, 262, 5, "#dff6ff", 'opacity=".3"'), `strip-art${outcome ? " is-showing" : ""}`);
 }

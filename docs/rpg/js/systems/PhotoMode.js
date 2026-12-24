@@ -7,7 +7,7 @@ import { touchOnly } from "../../../js/settings.js";
 import { sfx } from "../../../js/sound.js";
 import { iconSvg } from "../../../js/ui/icons.js";
 import { el } from "../../../js/ui/shell.js";
-import { WORLD_PHASES } from "../../../js/world-cycle.js";
+import { WORLD_PHASES, timeText } from "../../../js/world-cycle.js";
 import { FINISHES, PHOTO_LIMITS as LIMITS, PLAYER_POSES } from "../data/photo.js";
 import { hourLabel } from "../world3d/dressing.js";
 import { getMapDefinition } from "./MapData.js";
@@ -29,6 +29,8 @@ const SLIDERS = [
   { key: "lens", label: "Lens blur", min: 0, max: 100, from: (v) => (v / LIMITS.lens[1]) * 100, to: (v) => (v / 100) * LIMITS.lens[1], say: (v) => `${Math.round(v)}%` },
   { key: "exposure", label: "Exposure", min: -20, max: 20, from: (v) => v * 10, to: (v) => v / 10, say: (v) => `${v > 0 ? "+" : ""}${(v / 10).toFixed(1)}` },
 ];
+/** The time of day has a slider of its own under the four hours, in steps of ten minutes. */
+const TIME = { key: "clock", label: "Time", min: 0, max: 143, from: (v) => v * 144, to: (v) => v / 144, say: (v) => timeText(v / 144) };
 const FIELDS = ["yaw", "pitch", "dist", "x", "y", "z", "lens", "exposure"];
 
 /** Keys that work while held: [field, direction]. */
@@ -102,16 +104,20 @@ export class PhotoMode {
     };
     const [finish, finishes] = choices("Finish", Object.entries(FINISHES).map(([id, { label }]) => [id, label, { "data-finish": id }]), (id) => this.setFinish(id));
     this.finishes = finishes;
-    const [hour, hours] = scene.view.hasHours ? choices("Hour", WORLD_PHASES.map((p) => [p.id, HOUR_NAMES[p.id], { "aria-label": p.label }]), (id) => this.setPhase(id)) : [null, []];
-    this.hours = hours;
-
-    this.sliders = SLIDERS.map((spec) => {
+    const slider = (spec, turn) => {
       const id = `photo-${spec.key}`;
       const input = el("input", { type: "range", id, min: String(spec.min), max: String(spec.max), step: "1" });
       const output = el("output", { for: id });
-      input.oninput = () => { shot[spec.key] = clamp(spec.to(Number(input.value)), LIMITS[spec.key]); this._sync(); };
+      input.oninput = () => { turn(spec.to(Number(input.value))); this._sync(); };
       return { spec, input, output, row: el("div", { className: "photo__row" }, [el("label", { for: id, textContent: spec.label }), input, output]) };
-    });
+    };
+    const [hour, hours] = scene.view.hasHours ? choices("Hour", WORLD_PHASES.map((p) => [p.id, HOUR_NAMES[p.id], { "aria-label": p.label }]), (id) => this.setPhase(id)) : [null, []];
+    this.hours = hours;
+
+    const camera = SLIDERS.map((spec) => slider(spec, (value) => { shot[spec.key] = clamp(value, LIMITS[spec.key]); }));
+    const time = hour ? [slider(TIME, (value) => scene.view.setPhotoClock(value))] : [];
+    hour?.append(...time.map((s) => s.row));
+    this.sliders = [...camera, ...time];
     const step = (label, icon, side, ahead) => el("button", {
       type: "button", className: `icon-btn photo__step photo__step--${icon}`, "aria-label": label, innerHTML: iconSvg("back"), onclick: () => { this._move(side, ahead); sfx("hover"); },
     });
@@ -128,7 +134,7 @@ export class PhotoMode {
       ]),
       el("div", { className: "photo__body" }, [
         finish, hour,
-        el("fieldset", { className: "photo__group" }, [el("legend", { textContent: "Camera" }), ...this.sliders.map((s) => s.row),
+        el("fieldset", { className: "photo__group" }, [el("legend", { textContent: "Camera" }), ...camera.map((s) => s.row),
           el("div", { className: "photo__row photo__row--move" }, [el("span", { id: "photo-move", textContent: "Move" }), el("div", { role: "group", "aria-labelledby": "photo-move", className: "photo__steps" }, [
             step("Move left", "left", -1, 0), step("Move right", "right", 1, 0), step("Move further", "far", 0, 1), step("Move nearer", "near", 0, -1),
             el("button", { type: "button", className: "btn small photo__centre", textContent: "You", title: "Centre on you (F)", "aria-label": "Centre the picture on you", onclick: () => { this.centre(); sfx("click"); } }),
@@ -212,7 +218,7 @@ export class PhotoMode {
 
   reset() {
     const { first, shot } = this;
-    if (first.phase !== shot.phase) this.scene.view.setPhotoPhase(first.phase);
+    if (first.clock !== shot.clock) this.scene.view.setPhotoClock(first.clock);
     if (first.finish !== shot.finish) this.scene.view.setPhotoFinish(first.finish);
     for (const key of FIELDS) shot[key] = first[key];
     this._sync();

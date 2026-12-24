@@ -1,5 +1,6 @@
 /**
  * The south half of the skyline: the airport and the 215 up to Waldorf Astoria, Aria, Vdara, Veer and the Cosmopolitan.
+ * Planet Hollywood and what stands behind it (Elara, Grand Chateau) are in landmarks-north.js.
  *
  *   LANDMARKS_SOUTH[building.key](p, building, detail)   one building, in metres about its own x, y and ground (see ./kit.js)
  *   ordinary(p, building, detail)                        any other building, from its footprint, height and skin
@@ -462,13 +463,6 @@ for (const side of ["west", "east"]) SOUTH[`veer_${side}`] = (p, b, d) => {
 // ─── The rest, as far as the airport ───────────────────────────────────────
 
 Object.assign(SOUTH, {
-  elara: (p, b, d) => { cleanSlab(p, b, d, { color: 0x4f86a8, skin: "glass", bay: 4.5, storey: 3.5, lit: 0.36, at_: 0.6, param: 0.7, lamp: 0xffe0b0 }, { name: "HILTON GRAND VACATIONS", toward: [180, 0], line: 0x5aa0ff, size: 6.5, along: 0.25 }); },
-  planet_hollywood(p, b, d) { hotel(p, b, d, 0xc9b9a0, { name: "PLANET HOLLYWOOD", toward: [300, 240], lamp: 0xff3b6b, letters: 0xe9e9f2, size: 8 }); },
-  planet_hollywood_s: (p, b, d) => hotel(p, b, d, 0xc9b9a0), planet_hollywood_n: (p, b, d) => hotel(p, b, d, 0xc9b9a0),
-  miracle_mile(p, b, d) { ordinary(p, b, d); const { x0 } = box(outlineOf(b)); p.group({ at: [x0 + 8, 4, 40], turn: 270 }, () => p.block(70, 20, 1, { color: 0x20222c, skin: "screen", param: 1, amount: 1.3 })); },
-  grand_chateau(p, b, d) {
-    const o = outlineOf(b); const h = b.height; p.stack(o, 0, [[h - 14, { color: 0xd6c3a3, skin: "punched", bay: 3.6, storey: h / 39, lit: 0.34 }], [h - 6, { color: 0xe2d2b4, skin: "fins", bay: 5, lit: 0.6, flood: [0xffdca0, 0.6] }]], { roof: false }); p.extrude(growOutline(o, 1), h - 6, h, { top: growOutline(o, -4), color: 0x6c8f86, roof: 0x6c8f86 }); p.beacon([0, h + 2, 0]);
-  },
   panorama_1: (p, b, d) => flats(p, b, d), panorama_2: (p, b, d) => flats(p, b, d), martin: (p, b, d) => flats(p, b, d),
   orleans: (p, b, d) => hotel(p, b, d, 0xe0cfae, { name: "THE ORLEANS", toward: [90, 180], lamp: 0x6fff9f, letters: 0x3f7f5f, size: 8, cap: 0x4f7f74 }),
   south_point: (p, b, d) => hotel(p, b, d, 0xdcb98a, { name: "SOUTH POINT", toward: [0, 180], lamp: 0xffb04a, letters: 0xb04a2a, size: 9, cap: 0xb4603c }),

@@ -1,5 +1,6 @@
 /** The gaming floor: slot machines, table games, the cage and the kiosks. */
 import { FONT_DISPLAY, FONT_SCRIPT, FONT_UI, PAL, canvasTexture, css, defineProp } from "../kit.js";
+import { cityPane } from "../vegas/pane.js";
 
 /**
  * Small parts get fewer segments, which keeps a full floor of machines light.
@@ -1372,40 +1373,10 @@ define("grandPiano", (p) => {
 
 // ─── Foundation Room ───────────────────────────────────────────────────────
 
-const SKY_W = 1800; const SKY_H = 330;
-/** The Strip from the 63rd floor, one long picture shared by all the windows, on clear canvas: by daylight, or (`lit`) only its lamps. */
-function paintStrip(ctx, lit) {
-  const n = (i, k) => ((Math.sin(i * 127.1 + k * 311.7) * 43758.5) % 1 + 1) % 1;
-  // Whatever stands in front hides the lamps behind it.
-  const body = (fill, path) => { ctx.globalCompositeOperation = lit ? "destination-out" : "source-over"; ctx.fillStyle = lit ? "#000" : fill; ctx.beginPath(); path(); ctx.fill(); ctx.globalCompositeOperation = "source-over"; };
-  if (!lit) for (const [y, tall, fill] of [[186, 20, "rgba(160,142,166,0.55)"], [206, 14, "rgba(150,122,120,0.85)"]]) { ctx.fillStyle = fill; ctx.beginPath(); ctx.moveTo(0, SKY_H); for (let x = 0; x <= SKY_W; x += 30) ctx.lineTo(x, y + Math.sin(x * 0.011 + y) * tall + n(x, 4) * 12); ctx.lineTo(SKY_W, SKY_H); ctx.fill(); }
-  const tower = (x, w, h, stone, lamps, k) => {
-    body(stone, () => ctx.rect(x, 282 - h, w, h));
-    if (!lit) { const g = ctx.createLinearGradient(x, 0, x + w, 0); g.addColorStop(0, "rgba(255,246,228,0.24)"); g.addColorStop(1, "rgba(24,22,56,0.42)"); ctx.fillStyle = g; ctx.fillRect(x, 282 - h, w, h); }
-    ctx.fillStyle = lit ? lamps : "#3a4660"; for (let r = 0; r < h / 6 - 1; r += 1) for (let c = 0; c < w / 5 - 1; c += 1) if (!lit || n(r + k * 7, c + k) > 0.42) { ctx.globalAlpha = lit ? 0.45 + n(c, r + k) * 0.55 : 0.6; ctx.fillRect(x + 3 + c * 5, 285 - h + r * 6, 2.6, 2.6); } ctx.globalAlpha = 1;
-    ctx.fillStyle = lit ? lamps : "#ece2d0"; ctx.fillRect(x, 281 - h, w, 2);
-  };
-  for (let i = 0; i < 46; i += 1) tower(i * 40 + n(i, 5) * 14, 22 + n(i, 6) * 20, 26 + n(i, 7) * 48, ["#b8a08c", "#a69ea6", "#c4ae92"][i % 3], ["#ffd08a", "#ffb0a0", "#a0d8ff"][i % 3], i);
-  [[40, 74, 150, "#c8963c", "#ffd98a"], [330, 58, 120, "#7494b0", "#9ae0ff"], [402, 66, 138, "#7494b0", "#9ae0ff"], [560, 96, 112, "#c09a6a", "#ffcf7a"], [900, 84, 146, "#cf9c44", "#ffc05a"], [992, 84, 128, "#cf9c44", "#ffc05a"], [1290, 62, 160, "#9c8cb0", "#e0a0ff"], [1480, 110, 118, "#b4746c", "#ffb08a"], [1690, 76, 142, "#6ea69c", "#a0f0e0"]].forEach(([x, w, h, b, l], i) => tower(x, w, h, b, l, i + 60));
-  // Black pyramid and its beam, castle, wheel, needle, a glowing globe.
-  if (lit) { const beam = ctx.createLinearGradient(0, 180, 0, 0); beam.addColorStop(0, "rgba(255,250,220,0.95)"); beam.addColorStop(1, "rgba(255,250,220,0)"); ctx.fillStyle = beam; ctx.beginPath(); ctx.moveTo(207, 178); ctx.lineTo(196, 0); ctx.lineTo(228, 0); ctx.lineTo(217, 178); ctx.fill(); }
-  body("#24222e", () => { ctx.moveTo(212, 172); ctx.lineTo(300, 284); ctx.lineTo(124, 284); ctx.closePath(); }); if (!lit) body("#4a4a5c", () => { ctx.moveTo(212, 172); ctx.lineTo(186, 284); ctx.lineTo(124, 284); });
-  ctx.beginPath(); ctx.moveTo(212, 172); ctx.lineTo(300, 284); ctx.lineTo(124, 284); ctx.closePath(); ctx.strokeStyle = lit ? "#ffd98a" : "#5c5a6c"; ctx.lineWidth = 1.5; ctx.stroke(); for (let r = 0; r < 8; r += 1) { ctx.globalAlpha = 0.35; ctx.beginPath(); ctx.moveTo(212 - r * 11, 172 + r * 14); ctx.lineTo(212 + r * 11, 172 + r * 14); ctx.stroke(); } ctx.globalAlpha = 1;
-  ["#d84a4a", "#f0ead8", "#3a6ad0", "#f0ead8", "#d8a03a"].forEach((c, i) => { const x = 672 + i * 24; ctx.globalAlpha = lit ? 0.75 : 1; ctx.fillStyle = "#e8dcd0"; ctx.fillRect(x, 206 - (i % 2) * 14, 17, 80); ctx.fillStyle = c; ctx.beginPath(); ctx.moveTo(x - 3, 206 - (i % 2) * 14); ctx.lineTo(x + 8.5, 176 - (i % 2) * 14); ctx.lineTo(x + 20, 206 - (i % 2) * 14); ctx.fill(); ctx.globalAlpha = 1; });
-  ctx.strokeStyle = lit ? "#ff7ad0" : "#eceaf0"; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(1160, 196, 68, 0, 7); ctx.stroke(); ctx.lineWidth = 1; for (let i = 0; i < 16; i += 1) { const a = (i / 16) * 6.283; ctx.beginPath(); ctx.moveTo(1160, 196); ctx.lineTo(1160 + Math.cos(a) * 68, 196 + Math.sin(a) * 68); ctx.stroke(); ctx.fillStyle = lit ? "#ffe0f4" : "#dfe6ee"; ctx.beginPath(); ctx.arc(1160 + Math.cos(a) * 68, 196 + Math.sin(a) * 68, 4, 0, 7); ctx.fill(); }
-  ctx.fillStyle = lit ? "rgba(232,208,192,0.5)" : "#dcd0c4"; ctx.beginPath(); ctx.moveTo(1420, 284); ctx.lineTo(1430, 92); ctx.lineTo(1436, 92); ctx.lineTo(1446, 284); ctx.fill(); ctx.fillStyle = lit ? "#ff8a5a" : "#b85a44"; ctx.beginPath(); ctx.ellipse(1433, 88, 20, 9, 0, 0, 7); ctx.fill(); ctx.fillRect(1431, 48, 4, 40);
-  const g = ctx.createRadialGradient(1632, 226, 6, 1645, 238, 52); (lit ? ["#fff0b0", "#ff9a4a", "#7a2a8a"] : ["#ffe6a8", "#f0a050", "#8a4a8a"]).forEach((c, i) => g.addColorStop(i / 2, c)); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(1645, 240, 48, Math.PI, 0); ctx.fill();
-  // The boulevard itself.
-  body("#7c7672", () => ctx.rect(0, 280, SKY_W, 60));
-  for (let i = 0; i < 620; i += 1) { const y = 284 + n(i, 11) * 44; ctx.fillStyle = (lit ? ["#ffd98a", "#ff6a5a", "#fff4dc", "#ff9ad0", "#8ad8ff"] : ["#5a7a4a", "#e8e4dc", "#a83a34", "#4a6a44", "#2a2a30"])[i % 5]; ctx.globalAlpha = 0.35 + n(i, 12) * 0.6; ctx.fillRect(n(i, 13) * SKY_W, y, 2 + (y - 284) * 0.09, 1.8); } ctx.globalAlpha = 1;
-}
-
-/** One bay (`i` of `n`) of the skyline glazing, with a pointed gothic head. */
-define("skylineBay", (p, { i = 0, n = 4, w = 3.5, h = 3.3 }) => {
+/** One bay of the glazing toward the Strip, with a pointed gothic head. Every bay looks out on the same town (vegas/window.js). */
+define("skylineBay", (p, { w = 3.5, h = 3.3 }) => {
   p.grounding = 0.1;
-  const pane = [0, 0.35 + (h - 0.35) / 2, 0.02];
-  p.sky(w, h - 0.35, { at: [0, pane[1], 0.015], horizon: 0.35 + (h - 0.35) * 0.3, far: 6, eye: ((n - 1) / 2 - i) * w });
-  p.view(w, h - 0.35, { key: `strip-${i}-${n}`, at: pane, res: 512, draw: (lit) => (ctx, cw, ch) => { ctx.save(); const k = ch / SKY_H; ctx.scale(k, k); ctx.translate(-(i / n) * (SKY_W - cw / k / 1), 0); paintStrip(ctx, lit); ctx.restore(); } });
+  cityPane(p, w, h - 0.35, { at: [0, 0.35 + (h - 0.35) / 2, 0.02], horizon: h * 0.62 });
   p.block(w, 0.36, 0.34, { at: [0, 0, 0.12], color: 0x2c1712, mat: "gloss", bevel: 0.03 }); p.box(w, 0.05, 0.42, { at: [0, 0.38, 0.14], color: PAL.goldDeep, mat: "metal", bevel: 0.015 });
   p.mirror((s) => p.block(0.13, h, 0.22, { at: [s * (w / 2), 0, 0.08], color: 0x2c1712, grad: 0x4a2818, mat: "gloss", bevel: 0.03 }));
   const bays = 2; const bw = w / bays;

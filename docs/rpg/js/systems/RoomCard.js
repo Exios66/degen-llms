@@ -8,8 +8,8 @@ const LEAVE_MS = 450;
 export const FIRST_CARD_MS = SHOWN_MS.first + LEAVE_MS;
 
 export class RoomCard {
-  /** @param {HTMLElement | null} root */
-  constructor(root) { this.root = root; }
+  /** @param {HTMLElement | null} root @param {(text: string) => string} [words] has the last say on what a room says of itself */
+  constructor(root, words = (text) => text) { this.root = root; this.words = words; }
 
   /** @param {{ id: string, name: string, wing?: string, hour?: string, first?: boolean, found?: number, total?: number }} room */
   show({ id, name, wing, hour, first = false, found = 0, total = 0 }) {
@@ -26,7 +26,7 @@ export class RoomCard {
       first && where ? el("p", { className: "room-card__where", textContent: where }) : null,
       el("p", { className: "room-card__name", textContent: name }),
       !first && where ? el("p", { className: "room-card__where", textContent: where }) : null,
-      flavour ? el("p", { className: "room-card__flavour", textContent: flavour }) : null,
+      flavour ? el("p", { className: "room-card__flavour", textContent: this.words(flavour) }) : null,
       first && total ? el("p", { className: "room-card__count", textContent: `${found} of ${total} places found` }) : null,
     ].filter(Boolean));
     root.hidden = true;

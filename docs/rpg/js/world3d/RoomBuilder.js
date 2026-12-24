@@ -20,7 +20,12 @@ import { airCloud } from "../../../js/gfx/air.js";
 import { Sea, Splashes, SurfPool, seaMaths } from "../../../js/gfx/surf.js";
 import { NO_MIRROR } from "../../../js/gfx/post.js";
 import { TILE } from "../systems/MapTiles.js";
-import { lightAt, resolveTheme } from "./themes.js";
+import { outlook } from "./Outlook.js";
+import { PLACES } from "../../../js/gfx/vegas/data.js";
+import { PHASE_CLOCK, applyHour } from "../../../js/gfx/vegas/hours.js";
+import { compass } from "../../../js/gfx/vegas/kit.js";
+import { cityGlass } from "../../../js/gfx/vegas/window.js";
+import { RoomLight, resolveTheme } from "./themes.js";
 import "../../../js/gfx/props/index.js";
 
 const N = 30;
@@ -35,15 +40,23 @@ const VIGNETTE = 0.3;
 
 /** The sky's colours in kit.js and what a theme calls them. */
 const SKY_COLORS = [["uTop", "top"], ["uMid", "mid"], ["uLow", "low"], ["uCloud", "cloud"], ["uSun", "sun"]];
-/** The disc hangs in the north, where the camera looks, on the side its light comes from. */
-const sunAt = (out, dir, up) => out.set(dir.x * 0.6, up, -Math.abs(dir.z) - 0.6);
-const DARK = [0x000000, 0];
-const PLAIN = [0xffffff, 1];
-const swatch = new Color();
-/** Put a theme's [colour, amount] in a shader's vector: the amount brightens the colour if `w` is given, or goes there itself. */
+/** The resort day moves on in steps of a quarter of a second: shorter than anyone can see, longer than a frame. */
+const TICK = 0.25 / 7200;
+/** How much further the shorter way round leads from one time of day to another, -0.5 to 0.5. */
+const ahead = (from, to) => ((to - from + 1.5) % 1) - 0.5;
+/**
+ * How high the lamp hangs for a sun or moon at `height` degrees. A December sun would throw shadows across the whole room,
+ * so it stands higher here, at noon as at sunset; its side of the sky is the true one.
+ */
+const lampHeight = (height) => 24 + 46 * (1 - Math.exp(-Math.max(0, height) / 28));
+const UP = new Vector3(0, 1, 0);
+/** The box round the guest that the sun's shadow map covers, in tiles. */
+const SHADOW = [30, 26];
+const seat = new Vector3(); const right = new Vector3(); const above = new Vector3();
+
+/** Put a colour and an amount in a shader's vector: the amount brightens the colour if `w` is given, or goes there itself. */
 function paint4(out, [color, amount], w = null) {
-  swatch.set(color);
-  return w === null ? out.set(swatch.r, swatch.g, swatch.b, amount) : out.set(swatch.r * amount, swatch.g * amount, swatch.b * amount, w);
+  return w === null ? out.set(color.r, color.g, color.b, amount) : out.set(color.r * amount, color.g * amount, color.b * amount, w);
 }
 
 /** Growable triangle soup with colour, for floors, walls and trims. */
@@ -108,12 +121,14 @@ function retire(material) {
 export class Room {
   /**
    * @param {{ mapId: string, layers: object, def: object, doors: object[], dressing: object, tier: object,
-   *           doorLabel?: (mapId: string) => string, phase?: number }} options
+   *           doorLabel?: (mapId: string) => string, clock?: number, phase?: number }} options
+   *   `clock` is the time of the resort day, 0 to 1; `phase` stands for the middle of one of its four hours instead
    */
   constructor(options) {
     Object.assign(this, options);
     this.theme = resolveTheme(this.dressing?.theme, this.def?.wing);
-    this.light = lightAt(this.theme, this.phase);
+    this.clock = this.clock ?? PHASE_CLOCK[this.phase] ?? PHASE_CLOCK[2];
+    this.light = new RoomLight(this.theme).at(this.clock);
     this.sunDir = new Vector3(...this.light.key.dir).normalize();
     this.scene = new Scene();
     this.lights = [];
@@ -283,6 +298,8 @@ export class Room {
       for (let x = 0; x < N; x += 1) {
         if (!this.isWall(x, y)) continue;
         const h = this.wallTop(x, y, full);
+        // Walls below the floor are the rim of a deck in the air: the open town lies beyond it.
+        if (h < 0 && depth(x, y) > 1) continue;
         // The rim of the room is finished; what lies beyond falls away into the dark.
         const away = depth(x, y);
         const shade = outdoor ? 1 : [0, 1, 0.5, 0.3, 0.12][away];
@@ -539,16 +556,9 @@ export class Room {
 
   _backdrop() {
     const { sky, ground, backdrop } = this.light;
-    this.scene.background = new Color(backdrop);
+    this.scene.background = backdrop.clone();
     // One sky at a time: the dome out of doors and the windows of a room with a view both draw it.
-    for (const [name, key] of SKY_COLORS) SKY[name].value.set(sky[key]);
-    SKY.uStars.value = sky.stars; SKY.uMoon.value = sky.moon; SKY.uClouds.value = sky.clouds;
-    SKY.uSunDir.value.set(...sky.from).normalize();
-    sunAt(SKY.uSunAt.value, SKY.uSunDir.value, sky.up);
     this.skied = Boolean(this.theme.outdoor || this.theme.view);
-    const { view } = this.theme;
-    paint4(SHARED.uOutside.value, view ? this.light.outside : DARK, view ? 1 : 0);
-    paint4(SHARED.uShaft.value, view ? this.light.shaft : PLAIN);
     if (this.theme.outdoor) {
       const dome = new Mesh(new SphereGeometry(260, 32, 18), new ShaderMaterial({
         side: BackSide, depthWrite: false, fog: false, uniforms: SKY,
@@ -567,7 +577,7 @@ export class Room {
       dome.frustumCulled = false;
       this.scene.add(dome);
     }
-    const plane = new Mesh(new CircleGeometry(this.theme.outdoor ? 250 : 60, 40), new MeshBasicMaterial({ color: ground }));
+    const plane = new Mesh(new CircleGeometry(this.theme.outdoor ? 250 : 60, 40), new MeshBasicMaterial({ color: ground.clone() }));
     plane.rotation.x = -Math.PI / 2;
     plane.position.set(15, -0.5, 15);
     plane.userData.owned = true;
@@ -576,6 +586,9 @@ export class Room {
     this.ground = plane;
     const { fog } = this.theme;
     this.scene.fog = new Fog(this.light.fog, fog.near, fog.far);
+    this.city = outlook(this, this.quality);
+    /** The town behind the windows of an indoor room. */
+    this.glass = this.theme.glass ? cityGlass(this.theme.glass, this.quality) : null;
   }
 
   /** Dust, petals or embers in the air: `theme.air` is a kind, a record or a list. */
@@ -587,27 +600,22 @@ export class Room {
   }
 
   _lighting() {
-    const { key, ambient } = this.light;
-    this.sun = new DirectionalLight(key.color, key.intensity);
+    const { key } = this.light;
+    this.sun = new DirectionalLight();
     if (this.tier.shadows) {
       this.sun.castShadow = true;
       this.sun.shadow.mapSize.set(this.tier.shadows, this.tier.shadows);
       const cam = this.sun.shadow.camera;
-      cam.left = -15; cam.right = 15; cam.top = 13; cam.bottom = -13; cam.near = 1; cam.far = 60;
+      cam.right = SHADOW[0] / 2; cam.left = -cam.right; cam.top = SHADOW[1] / 2; cam.bottom = -cam.top; cam.near = 1; cam.far = 60;
       this.sun.shadow.bias = -0.0005; this.sun.shadow.normalBias = 0.035;
       this.sun.shadow.radius = 3;
       this.sun.shadow.intensity = key.shadow ?? 0.8;
     }
     this.sun.userData.live = true;
     this.scene.add(this.sun, this.sun.target);
-    this.hemi = new HemisphereLight(ambient.sky, ambient.ground, ambient.intensity);
+    this.hemi = new HemisphereLight();
     this.scene.add(this.hemi);
-    this._lamps = this.light.lamps;
-    this._glow = this.light.glow;
-    this._windows = this.light.windows;
-    this.vignette = VIGNETTE * (0.35 + 0.65 * this.light.shade);
-    this.bloom = this.light.bloom;
-    this.scene.environmentIntensity = this.light.shine;
+    this._paint();
     for (let i = 0; i < Math.min(this.tier.lights, Math.max(1, this.lights.length)); i += 1) {
       const lamp = new PointLight(0xffffff, 0, 6, 1.6);
       lamp.userData.live = true;
@@ -646,51 +654,77 @@ export class Room {
     }
   }
 
-  /** Move the sun on to another part of the day, over `seconds`. */
-  setPhase(phase, seconds) {
-    const to = lightAt(this.theme, phase);
-    const sky = this.skied ? SKY : null;
-    const { view } = this.theme;
-    const colors = [
-      [this.sun.color, to.key.color], [this.hemi.color, to.ambient.sky], [this.hemi.groundColor, to.ambient.ground],
-      [this.scene.fog.color, to.fog], [this.scene.background, to.backdrop], [this.ground.material.color, to.ground],
-      ...(sky ? SKY_COLORS.map(([name, key]) => [sky[name].value, to.sky[key]]) : []),
-    ].map(([color, hex]) => ({ color, from: color.clone(), to: new Color(hex) }));
-    const start = { sun: this.sun.intensity, hemi: this.hemi.intensity, lamps: this._lamps, glow: this._glow, windows: this._windows, vignette: this.vignette, bloom: this.bloom, shine: this.scene.environmentIntensity, stars: SKY.uStars.value, moon: SKY.uMoon.value, clouds: SKY.uClouds.value, up: SKY.uSunAt.value.y, dir: this.sunDir.clone() };
-    const dir = new Vector3(...to.key.dir).normalize();
-    // Each sun has its own side of the sky and never slides to another. One that has set comes up
-    // in its new place at once, one that is setting stays put, and one that is replaced blinks out between.
-    const sun = SKY.uSun.value; const up = sun.r + sun.g + sun.b > 0.02;
-    const seat = new Vector3(...to.sky.from).normalize();
-    const moved = Math.abs(seat.x - SKY.uSunDir.value.x) > 0.01;
-    const swap = up && moved && to.sky.sun !== 0;
-    let place = !up || (!moved && to.sky.sun !== 0) ? 0 : swap ? 0.5 : 2;
-    const vectors = view ? [[SHARED.uOutside.value, to.outside, 1], [SHARED.uShaft.value, to.shaft, null]].map(([value, paint, w]) => ({ value, from: value.clone(), to: paint4(value.clone(), paint, w) })) : [];
-    let k = 0;
-    this._turning = (dt) => {
-      k = seconds ? Math.min(1, k + dt / seconds) : 1;
-      const e = k * k * (3 - 2 * k);
-      for (const c of colors) c.color.lerpColors(c.from, c.to, e);
-      this.sun.intensity = MathUtils.lerp(start.sun, to.key.intensity, e);
-      this.hemi.intensity = MathUtils.lerp(start.hemi, to.ambient.intensity, e);
-      this._lamps = MathUtils.lerp(start.lamps, to.lamps, e);
-      this._glow = MathUtils.lerp(start.glow, to.glow, e);
-      this._windows = MathUtils.lerp(start.windows, to.windows, e);
-      this.vignette = MathUtils.lerp(start.vignette, VIGNETTE * (0.35 + 0.65 * to.shade), e);
-      this.sunDir.lerpVectors(start.dir, dir, e).normalize();
-      this.bloom = MathUtils.lerp(start.bloom, to.bloom, e);
-      this.scene.environmentIntensity = MathUtils.lerp(start.shine, to.shine, e);
-      for (const v of vectors) v.value.lerpVectors(v.from, v.to, e);
-      if (sky) {
-        sky.uStars.value = MathUtils.lerp(start.stars, to.sky.stars, e);
-        sky.uClouds.value = MathUtils.lerp(start.clouds, to.sky.clouds, e);
-        sky.uMoon.value = MathUtils.lerp(start.moon, to.sky.moon, e);
-        if (e >= place) { place = 2; sky.uSunDir.value.copy(seat); }
-        if (swap) sky.uSun.value.multiplyScalar(Math.abs(1 - 2 * e));
-        sunAt(sky.uSunAt.value, sky.uSunDir.value, swap ? to.sky.up : MathUtils.lerp(start.up, to.sky.up, e));
-      }
+  // ─── The hour ──────────────────────────────────────────────────────────
+
+  /** The compass bearing this room looks along, from its place on the map. */
+  get bearing() { return this.city?.bearing ?? this.theme.bearing ?? PLACES[this.theme.city?.place ?? this.mapId]?.bearing ?? 0; }
+
+  /** Lights everything for the time of day in `this.light`. Runs a few times a second, so it makes nothing new. */
+  _paint() {
+    const { light, sun, hemi, scene, theme } = this; const { hour, key, ambient, timed } = light;
+    sun.color.copy(key.color); sun.intensity = key.intensity;
+    hemi.color.copy(ambient.sky); hemi.groundColor.copy(ambient.ground); hemi.intensity = ambient.intensity;
+    scene.fog.color.copy(light.fog); scene.background.copy(light.backdrop); this.ground.material.color.copy(light.ground);
+    scene.environmentIntensity = light.shine;
+    this._lamps = light.lamps; this._glow = light.glow; this._windows = light.windows;
+    this.vignette = VIGNETTE * (0.35 + 0.65 * light.shade); this.bloom = light.bloom;
+    if (timed && theme.outdoor) {
+      const by = light.moonlit ? hour.moonAt : hour.sunAt;
+      compass(by.azimuth, lampHeight(by.height), this.bearing, this.sunDir);
+    }
+    const { view } = theme;
+    if (view) { paint4(SHARED.uOutside.value, light.outside, 1); paint4(SHARED.uShaft.value, light.shaft); }
+    else { SHARED.uOutside.value.set(0, 0, 0, 0); SHARED.uShaft.value.set(1, 1, 1, 1); }
+    if (!this.skied) return;
+    this._sky ??= { lamps: false, lens: this.city?.frame.lens ?? 1 };
+    applyHour(hour, this.bearing, this._sky);
+    for (const [name, part] of SKY_COLORS) SKY[name].value.copy(light.sky[part]);
+    SKY.uStars.value = light.sky.stars; SKY.uClouds.value = light.sky.clouds;
+  }
+
+  /** Follow the resort's clock (0 to 1), unless someone has chosen the hour; the view calls this every frame. */
+  follow(clock) {
+    if (this.held || this._turning || Math.abs(ahead(this.clock, clock)) < TICK) return;
+    this._show(clock);
+  }
+
+  /** Show another time of day, at once or by running the clock there the shorter way round in `seconds`. */
+  setClock(clock, seconds = 0) {
+    const from = this.clock; const by = ahead(from, clock); let k = 0;
+    this._turning = seconds ? (dt) => {
+      k = Math.min(1, k + dt / seconds);
       if (k === 1) this._turning = null;
-    };
+      this._show(k === 1 ? clock : (from + by * k * k * (3 - 2 * k) + 1) % 1);
+    } : null;
+    if (!seconds) this._show(clock);
+  }
+
+  _show(clock) {
+    this.clock = clock;
+    if (!this.light.timed) return;
+    this.light.at(clock); this._paint();
+  }
+
+  /** Stay at the heart of one of the four named hours, until `release`. */
+  setPhase(phase, seconds) { this.held = true; this.setClock(PHASE_CLOCK[phase] ?? this.clock, seconds); }
+
+  /** Give the hour back to the resort's clock. */
+  release(clock = this.clock, seconds = 0) { this.held = false; if (clock !== this.clock) this.setClock(clock, seconds); }
+
+  /**
+   * Hang the lamp over the guest. It moves by whole dots of its shadow map, so that the edges of shadows hold still
+   * while the guest walks, and the sun itself moves less than a dot at a time.
+   */
+  _aim(focus) {
+    const { sun, sunDir } = this; seat.copy(focus);
+    if (sun.castShadow) {
+      right.crossVectors(UP, sunDir).normalize(); above.crossVectors(sunDir, right);
+      const w = SHADOW[0] / sun.shadow.mapSize.x; const h = SHADOW[1] / sun.shadow.mapSize.y; const x = seat.dot(right); const y = seat.dot(above);
+      seat.addScaledVector(right, Math.round(x / w) * w - x).addScaledVector(above, Math.round(y / h) * h - y);
+    }
+    sun.position.copy(seat).addScaledVector(sunDir, 30);
+    sun.target.position.copy(seat);
+    sun.target.updateMatrixWorld();
   }
 
   update(dt, t, focus) {
@@ -706,9 +740,7 @@ export class Room {
     for (const cloud of this.air) cloud.userData.follow.copy(focus);
     this.sea?.update(t, Boolean(SHARED.uCalm.value));
     this.surf?.light(this);
-    this.sun.position.copy(focus).addScaledVector(this.sunDir, 30);
-    this.sun.target.position.copy(focus);
-    this.sun.target.updateMatrixWorld();
+    this._aim(focus);
     for (const tick of this.tickers) tick(t, dt);
     this._assignLights(focus, dt);
   }
@@ -721,6 +753,7 @@ export class Room {
   }
 
   dispose() {
+    this.city?.dispose(); this.glass?.dispose();
     this.scene.traverse((o) => {
       if (o.isInstancedMesh) o.dispose();
       // Boatmen, riders and boxers: people who belong to the furniture.

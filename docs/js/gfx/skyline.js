@@ -24,7 +24,7 @@
  *             quality  "low" shows the small set and fewer lamps
  *   returns   group (mesh "skyline" and points "skyline-lights"), ready (the small set is there), whole (the pictures due now are there at full size)
  *
- * ── Files ──  docs/assets/skyline, made by scripts/skyline (LAYERS.md: format; DECISIONS.md: sizes; install.py puts a finished view here)
+ * ── Files ──  docs/assets/skyline, made by scripts/skyline (README.md: how to run it; LAYERS.md: format; install.py puts a finished view here)
  *   NAME.small.webp   all layers on one sheet: comes first, and is all a phone ever loads
  *   NAME.LAYER.webp   full size, each fetched when its hour comes
  *   NAME.json         camera and coding, and where roofs, roads and fountains stand
@@ -92,7 +92,9 @@ const SKY_FRAG = `${LOOKUP}
   vec3 lin(sampler2D t, vec2 k) { return (exp2(textureGrad(t, uv, gx, gy).rgb * k.y) - 1.0) / k.x; }
   /** The open sky at a height and an angle from the sun, both radians: [sun height][height][angle] stacked in one texture. */
   vec3 air(float up, float off) {
-    float x = (off * 10.1859 + 0.5) / 33.0, y = sqrt(clamp(up, 0.0, 1.5708) / 1.5708) * 47.0 + 0.5;
+    // Rounded off right under and over the sun, or both sides would meet there in an upright edge.
+    float o = off * 10.1859; if (o < 1.0) o *= o * (2.0 - o);
+    float x = (o + 0.5) / 33.0, y = sqrt(clamp(up, 0.0, 1.5708) / 1.5708) * 47.0 + 0.5;
     float rows = float(textureSize(tSky, 0).y);
     return mix(texture2D(tSky, vec2(x, (uSlice.x * 48.0 + y) / rows)).rgb, texture2D(tSky, vec2(x, (uSlice.y * 48.0 + y) / rows)).rgb, uSlice.z);
   }

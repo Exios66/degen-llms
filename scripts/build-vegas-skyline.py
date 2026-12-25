@@ -415,7 +415,7 @@ PLACES = [
         ("strip_luxor", 168, 545, 2, 225, "Before the Luxor's east tower, looking back south-west: Mandalay Bay left of the middle, where the walk's door leads, then the W, the pyramid and the tower at the right", -1),
         ("luxor_atrium", 102, 305, 2, 17, "Out of Luxor's doors by the Boulevard: the obelisk, Excalibur, the great signs, MGM Grand and the ballpark up the road", 0),
         ("strip_excalibur", 178, 1020, 2, 222, "The MGM Grand corner, across the Boulevard. Castle ahead, the pyramid's point and the gold tower to the left, where the walk's door to Luxor leads; from any nearer corner the castle hides the pyramid"),
-        ("excalibur_courtyard", -148, 670, 2, 10, "The south entrance court on the Reno Avenue side. Turrets ahead, the white hotel towers either side, the Boulevard to the right as in the walk"),
+        ("excalibur_courtyard", -232, 664, 2, 38, "West of the hotel, by the drive on the Reno Avenue side: the castle's cones between the two white towers, Luxor's dark steps to the south"),
     ]),
     ("Where the limousine stops: the resort from its kerb, and the view back out", [
         ("dest_mandalay_bay", 172, -38, 2, 302, "Across the Boulevard, as in strip_sidewalk: the gold tower with its name, and the great sign"),
@@ -427,7 +427,7 @@ PLACES = [
         ("dest_bellagio", 112, 2330, 2, 284, "The lake rail: Bellagio across the water, Caesars Palace to the right"),
         ("dest_bellagio_out", -20, 2293, 2, 85, "From the door over the lake: Eiffel Tower, Paris, Planet Hollywood"),
         ("dest_circa", 2492, 8815, 2, 36, "Main Street at Fremont: Circa's black slab over the corner, the Plaza to the left"),
-        ("dest_circa_out", 2522, 8880, 2, 197, "Down Main Street: City Hall, the Strat over it, the Strip small beside it"),
+        ("dest_circa_out", 2492, 8815, 2, 180, "Down Main Street with your back to Circa: the Golden Nugget to the left, City Hall, the beam of the pyramid far to the south"),
     ]),
 ]
 

@@ -22,9 +22,9 @@ A=comb(x+wx+sx,y+wy+sy,74,62,9,heads,26,0.15); Bn=comb(x+wx+sx*1.5,y+wy+sy*1.5,4
 big=at(E1,x+wx,y+wy,120)*.8+at(E2,x+wx,y+wy,52)*.5+at(E3,x+sx*3,y+sy*3,21)*.30
 # where they stand: thick over the south and west, as over the wave pool, thin overhead, next to none in the north
 side=np.clip(np.cos(B-np.radians(218))*.75+.55,0,1); low=np.interp(up,[0,2.5,6,14,40,90],[0,.0,.55,.9,1,.8]).astype(np.float32)
-lum=np.clip(big*.95+C*.22-0.5+1.25*(side-.72),0,3)          # where the ice is, soft
+lum=np.clip(big*.95+C*.22-.62+1.25*(side-.72),0,3)          # where the ice is, soft
 thread=np.clip(.75+.17*A+.13*Bn+.22*C,.0,2.2)                       # and how it is combed
-c=1-np.exp(-((lum*1.15)**1.25)*thread*1.05); fog=1-np.exp(-np.clip(big*.5+.0+1.0*(side-.72),0,2)*0.117); c=c+(1-c)*fog*(.7+.3*np.clip(thread,0,1.4)); c=c*.85*low*np.clip(side*1.6,0,1)
+c=1-np.exp(-((lum*1.15)**1.25)*thread*1.05); fog=1-np.exp(-np.clip(big*.5+.0+1.0*(side-.72),0,2)*0.117); c=c+(1-c)*fog*(.7+.3*np.clip(thread,0,1.4)); c=c*.8*low*np.clip(side*1.6,0,1)
 # ---- three trails: a fresh one, thin and hard; an old one torn into beads; one that has spread into a band
 dirv=np.stack([X*2/(1+R*R),Y*2/(1+R*R),(1-R*R)/(1+R*R)],-1)
 def ray(az,el): a,e=np.radians(az),np.radians(el); return np.array([np.sin(a)*np.cos(e),np.cos(a)*np.cos(e),np.sin(e)])

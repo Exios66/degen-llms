@@ -32,7 +32,7 @@ const mandalay_beach = {
   theme: {
     base: "pool", ...GARDEN, cam: POOL_CAM, city: true,
     water: { shallow: 0x3fe8d8, deep: 0x0a6a9a, glow: 0.6, basin: 0x3fb8c0, coping: null, glint: 0xa08868 },
-    grade: { sat: 1.16, contrast: 1.12, shadow: 0x081428, light: 0xfff8ec },
+    grade: { sat: 1.2, contrast: 1.2, shadow: 0x081428, light: 0xfffdfa },
   },
   // One lagoon with a south-facing shore instead of four basins, and broad concrete walks around the sand.
   tiles: [
@@ -68,7 +68,7 @@ const mandalay_beach = {
     rows(8.7, 23, 180, 8, { up: [0, 0, 0, 0.8, 0, 0, 0, 0] }), rows(22.3, 23.3, 180, 5),
     // Lagoon sides.
     rows(6.75, 11.7, 90, 2, { up: [0.8], towels: { 0: "spread" } }), rows(23.7, 8.7, -90, 5, { up: [0.8, 0.8, 0, 0.8, 0.8], towels: { 0: "roll", 2: "spread" } }),
-    ...[[8.2, 17.6], [10.7, 17.6], [13.4, 17.4], [19, 17.75], [21.8, 17.8], [24.6, 17.6], [22.5, 6.3], [22.6, 11.2], [21, 24.6], [4.3, 24.3], [11, 24.3]].map(([x, z]) => brolly(x, z)),
+    ...[[8.2, 17.6], [10.7, 17.6], [13.4, 17.4], [19, 17.75], [21.8, 17.8], [24.6, 17.6], [22.5, 6.3], [22.6, 11.2], [22.9, 27.4], [4.3, 24.3], [11, 24.3]].map(([x, z]) => brolly(x, z)),
     brolly(6.9, 16.6, true), brolly(24.9, 6.2, true), brolly(24.8, 11.4, true, true), brolly(26, 24.7, true), brolly(3.4, 13.1, true),
     // Changing cabins down the east side, volleyball and the castle contest.
     { p: "beachCabins", at: [26.9, 22.4], r: -90, solid: [6, 1.6], use: { prompt: "Knock on a hut", say: ["\"Occupied.\" It was occupied yesterday as well.", "Someone has been changing in there since the last wave set. Into what, nobody asks."] } },
@@ -101,7 +101,7 @@ const mandalay_beach = {
     // The fin has been noticed.
     { at: [15.6, 14.3], r: 190, pose: "point", theme: "pool" }, { at: [16.6, 14.55], r: 170, pose: "photo", theme: "pool" }, { at: [13.7, 14.2], r: 160, pose: "cheer", theme: "pool" },
     { at: [7, 24.8], r: 0, pose: "cheer", theme: "pool" }, { at: [9.8, 26.9], r: 180, pose: "wave", theme: "pool" }, { at: [6.4, 27], r: 170, pose: "cheer", theme: "pool" }, { at: [27.1, 8.4], r: -90, theme: "pool", pose: "serve" },
-    { at: [18.9, 25.7], r: 60, pose: "kneel", theme: "pool", look: { outfit: "swim" } }, { at: [20.4, 24.9], r: -10, pose: "point", theme: "pool" }, { at: [24.9, 25], r: -100, pose: "photo", theme: "strip" }, { at: [12.7, 25.8], r: 10, pose: "sit", theme: "pool", y: -0.3 },
+    { at: [22, 26.4], r: -90, pose: "kneel", theme: "pool", look: { outfit: "swim" } }, { at: [20.4, 24.9], r: -10, pose: "point", theme: "pool" }, { at: [24.9, 25], r: -100, pose: "photo", theme: "strip" }, { at: [12.7, 25.8], r: 10, pose: "sit", theme: "pool", y: -0.3 },
     { path: [[4.9, 5], [4.9, 20.8], [24.8, 20.8], [24.8, 15]], theme: "pool" }, { path: [[8.3, 15.4], [21.3, 15.4]], theme: "pool" }, { path: [[15.5, 26], [15.5, 21], [6, 21]], theme: "pool", look: { carry: "towel" } }, { path: [[24.6, 20.4], [5, 20.4], [5, 5.2]], theme: "pool", look: { carry: "balloon" } },
     { at: [22.5, 13.6], r: 60, theme: "pool", pose: "drink" },
   ],

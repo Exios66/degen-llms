@@ -719,9 +719,9 @@ function fanLeaf(stalk, r, droop, n = 9) {
 function fanCrown(p, y, { s = 1, leaves = 26, skirt = 14 } = {}) {
   for (let i = 0; i < leaves; i += 1) {
     const u = i / (leaves - 1); const lift = 1.25 - u * 1.75; const green = [0x3a5e2a, 0x4a7032, 0x2f5228, 0x648a3e][i % 4];
-    p.group({ at: [0, y - u * 0.2, 0], rot: [0, i * 2.399 + p.rand() * 0.3, 0], scale: s }, () => p.add(fanLeaf(0.62 + p.rand() * 0.16, 0.66, 0.25 + u * 0.4), { rot: [-lift, 0, (p.rand() - 0.5) * 0.5], color: u > 0.88 ? 0xa09048 : green, mat: "leaf" }));
+    p.group({ at: [0, y - u * 0.2, 0], rot: [0, i * 2.399 + p.rand() * 0.3, 0], scale: s }, () => p.add(fanLeaf(0.62 + p.rand() * 0.16, 0.66, 0.25 + u * 0.4), { rot: [-lift, 0, (p.rand() - 0.5) * 0.5], color: u > 0.88 ? 0x6e7a3a : green, mat: "leaf" }));
   }
-  for (let i = 0; i < skirt; i += 1) p.group({ at: [0, y - 0.22 - (i % 3) * 0.14, 0], rot: [0, i * 2.399, 0], scale: s }, () => p.add(fanLeaf(0.3 + p.rand() * 0.12, 0.5, 0.2, 7), { rot: [1.02 + p.rand() * 0.38, 0, 0], color: [0x8a6a40, 0xa07e4c, 0x745434][i % 3], mat: "leaf" }));
+  for (let i = 0; i < skirt; i += 1) p.group({ at: [0, y - 0.22 - (i % 3) * 0.14, 0], rot: [0, i * 2.399, 0], scale: s }, () => p.add(fanLeaf(0.3 + p.rand() * 0.12, 0.5, 0.2, 7), { rot: [1.02 + p.rand() * 0.38, 0, 0], color: [0x786046, 0x8a7052, 0x644e3a][i % 3], mat: "leaf" }));
 }
 
 /**

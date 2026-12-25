@@ -519,7 +519,7 @@ export const PLACES = {
   strip_luxor: { x: 168, y: 545, ground: -1, eye: 2, bearing: 225 }, // Before the Luxor's east tower, looking back south-west: Mandalay Bay left of the middle, where the walk's door leads, then the W, the pyramid and the tower at the right
   luxor_atrium: { x: 102, y: 305, ground: 0, eye: 2, bearing: 17 }, // Out of Luxor's doors by the Boulevard: the obelisk, Excalibur, the great signs, MGM Grand and the ballpark up the road
   strip_excalibur: { x: 178, y: 1020, ground: 0, eye: 2, bearing: 222 }, // The MGM Grand corner, across the Boulevard. Castle ahead, the pyramid's point and the gold tower to the left, where the walk's door to Luxor leads; from any nearer corner the castle hides the pyramid
-  excalibur_courtyard: { x: -148, y: 670, ground: 2, eye: 2, bearing: 10 }, // The south entrance court on the Reno Avenue side. Turrets ahead, the white hotel towers either side, the Boulevard to the right as in the walk
+  excalibur_courtyard: { x: -232, y: 664, ground: 2, eye: 2, bearing: 38 }, // West of the hotel, by the drive on the Reno Avenue side: the castle's cones between the two white towers, Luxor's dark steps to the south
   // Where the limousine stops: the resort from its kerb, and the view back out
   dest_mandalay_bay: { x: 172, y: -38, ground: -2, eye: 2, bearing: 302 }, // Across the Boulevard, as in strip_sidewalk: the gold tower with its name, and the great sign
   dest_mandalay_bay_out: { x: 172, y: -38, ground: -2, eye: 2, bearing: 354 }, // The Boulevard northward: the pyramid to the left, the lights of the Strip at the end of the road
@@ -530,7 +530,7 @@ export const PLACES = {
   dest_bellagio: { x: 112, y: 2330, ground: -5, eye: 2, bearing: 284 }, // The lake rail: Bellagio across the water, Caesars Palace to the right
   dest_bellagio_out: { x: -20, y: 2293, ground: -4, eye: 2, bearing: 85 }, // From the door over the lake: Eiffel Tower, Paris, Planet Hollywood
   dest_circa: { x: 2492, y: 8815, ground: -36, eye: 2, bearing: 36 }, // Main Street at Fremont: Circa's black slab over the corner, the Plaza to the left
-  dest_circa_out: { x: 2522, y: 8880, ground: -36, eye: 2, bearing: 197 }, // Down Main Street: City Hall, the Strat over it, the Strip small beside it
+  dest_circa_out: { x: 2492, y: 8815, ground: -36, eye: 2, bearing: 180 }, // Down Main Street with your back to Circa: the Golden Nugget to the left, City Hall, the beam of the pyramid far to the south
 };
 
 /** A viewpoint anywhere along the Boulevard, by northing; looks north unless told to look `back`. */

@@ -28,7 +28,7 @@ export const SIGHTS = {
   "out-luxor": { place: "dest_luxor_out", fov: 36, up: 9, size: [880, 440] },
   "out-excalibur": { place: "dest_excalibur_out", fov: 44, up: 14, size: [880, 440] },
   "out-bellagio": { place: "dest_bellagio_out", fov: 44, up: 15, size: [880, 440] },
-  "out-circa": { place: "dest_circa_out", fov: 34, up: 8, size: [880, 440] },
+  "out-circa": { place: "dest_circa_out", fov: 40, up: 11, size: [880, 440] },
 };
 
 /** The options cityPicture and the live view share. */

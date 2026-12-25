@@ -45,7 +45,9 @@ const TONE = `#include <map_fragment>
     vec2 dx = dFdx(vTexel), dy = dFdy(vTexel), wide = max(abs(dx) + abs(dy), 1e-4), seam = floor(vTexel + 0.5), at = seam + clamp((vTexel - seam) / wide, -0.5, 0.5); float most = 24.0 / max(24.0, max(length(dx), length(dy)));
     vec4 tone = textureGrad(tCubes, at / uCubes, dx * most / uCubes, dy * most / uCubes);
     cubeWide = max(fwidth(vCube.xy), 1e-5); cubeFar = max(cubeWide.x, cubeWide.y); cubeDice = dice(vec3(floor(vCube.xy), floor(vCube.z + 0.5)) + 0.5); cubeJoint = joints(vCube.xy, cubeWide, uEdge.x);
-    tone.rgb *= 1.0 + (cubeDice.x - 0.5) * 2.0 * vOwn.x * (1.0 - smoothstep(0.3, 0.9, cubeFar)); cubeTone = tone.rgb; diffuseColor.rgb *= tone.rgb * (1.0 - uEdge.y * cubeJoint);
+    // Cubes of two or three dots of the screen would beat with it like a net before the eye: there the joints are only a mean shade.
+    cubeJoint = mix(cubeJoint, 1.0 - (1.0 - uEdge.x) * (1.0 - uEdge.x), smoothstep(0.2, 0.45, cubeFar));
+    tone.rgb *= 1.0 + (cubeDice.x - 0.5) * 2.0 * vOwn.x * (1.0 - smoothstep(0.25, 0.7, cubeFar)); cubeTone = tone.rgb; diffuseColor.rgb *= tone.rgb * (1.0 - uEdge.y * cubeJoint);
     #ifdef CUBE_HOLLOW
       roomHollow = tone.a;
     #endif

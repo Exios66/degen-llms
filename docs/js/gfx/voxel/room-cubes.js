@@ -17,7 +17,7 @@ const POLISH = 0.85;
 const SHINE = 2.1;
 const middle = new Vector3(); const box = new Box3();
 /** Every part has two levels where the simpler room is at hand: triangles that the fine ones may add in all, how many dots of the screen a cube of 5 cm must be large, and how long a level stays. */
-const MOST = { high: 60000, ultra: 260000 }; const COARSE = { high: 2.8, ultra: 1.8 }; const STAY = 0.88;
+const MOST = { high: 30000, ultra: 260000 }; const COARSE = { high: 2.8, ultra: 1.8 }; const STAY = 0.88;
 
 /** The picture of the room that a place mirrors: the one whose box it lies in, else the nearest. */
 export function probeFor(probes, at) {

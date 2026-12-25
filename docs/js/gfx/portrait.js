@@ -71,7 +71,7 @@ let line = Promise.resolve(); let rest = 0;
  * The picture that is on the canvas stays until the new one is done.
  * @param {HTMLCanvasElement} canvas
  * @param {object} look see people.js
- * @param {{ frame?: "bust"|"face"|"full", turn?: number, pose?: string, time?: number }} [options]
+ * @param {{ frame?: "bust"|"face"|"full", turn?: number, pose?: string, time?: number, faces?: HTMLCanvasElement[] }} [options] `faces` receives the same picture once for each of FACES
  * @returns {Promise<void>}
  */
 export function paintPortrait(canvas, look, options = {}) {
@@ -83,8 +83,30 @@ export function paintPortrait(canvas, look, options = {}) {
   return line;
 }
 
+/** Mouth shut, ajar and open, and eyes shut: all that a picture needs to speak. */
+const FACES = [{ open: 0, round: 0 }, { open: 1 }, { open: 2 }, { open: 0, round: 0, lids: 2 }];
+const SHUT = /[mbpfv.,!?;:\s]/i; const WIDE = /[aoáäöå]/i;
+
+/**
+ * A portrait that speaks: its lips follow the letters as they appear, and now and then it blinks. Whoever wants no motion gets the still picture.
+ * @param {HTMLCanvasElement} canvas @param {object} look @param {{ still?: boolean }} [options]
+ * @returns {{ say(letter: string): void, hush(): void, stop(): void }}
+ */
+export function speakingPortrait(canvas, look, { still = false } = {}) {
+  const faces = []; paintPortrait(canvas, look, still ? {} : { faces }); let shown = 0; let mouth = 0; let last = 0; let timer = 0; let wait = 0;
+  const show = (n) => { if (n === shown || !faces[n]) return; shown = n; const ctx = canvas.getContext("2d"); ctx.clearRect(0, 0, canvas.width, canvas.height); ctx.drawImage(faces[n], 0, 0); };
+  const blink = (shut) => { show(shut ? 3 : mouth); timer = setTimeout(blink, shut ? 130 : 2200 + ((wait += 1733) % 2900), !shut); };
+  if (!still) timer = setTimeout(blink, 2600, true);
+  return {
+    // Lips take their time: a letter that comes sooner than they can follow is passed over.
+    say(letter) { const now = performance.now(); if (now - last < 85) return; last = now; mouth = SHUT.test(letter) ? 0 : WIDE.test(letter) ? 2 : 1; if (shown !== 3) show(mouth); },
+    hush() { mouth = 0; if (shown !== 3) show(0); },
+    stop() { clearTimeout(timer); },
+  };
+}
+
 const eye = new Vector3();
-async function paintStudio(canvas, person, { frame = "bust", turn = -0.28, pose = "idle", time = 1 }, current) {
+async function paintStudio(canvas, person, { frame = "bust", turn = -0.28, pose = "idle", time = 1, faces = null }, current) {
   await person.ready; if (!current()) return;
   clearTimeout(rest);
   const { renderer, scene, camera } = getStudio();
@@ -105,10 +127,11 @@ async function paintStudio(canvas, person, { frame = "bust", turn = -0.28, pose 
   const fine = canvas.width * canvas.height < 1.1e6 ? 2 : 1; renderer.setSize(canvas.width * fine, canvas.height * fine, false);
   const cut = SHARED.uCut.value; const traced = ROOM.uTraced.value;
   SHARED.uCut.value = 0; ROOM.uTraced.value = 0;
-  try { renderer.render(scene, camera); } finally { SHARED.uCut.value = cut; ROOM.uTraced.value = traced; person.root.removeFromParent(); }
-  const ctx = canvas.getContext("2d");
-  ctx.clearRect(0, 0, canvas.width, canvas.height);
-  ctx.imageSmoothingQuality = "high"; ctx.drawImage(renderer.domElement, 0, 0, canvas.width, canvas.height);
+  const take = (onto) => { renderer.render(scene, camera); const ctx = onto.getContext("2d"); ctx.clearRect(0, 0, onto.width, onto.height); ctx.imageSmoothingQuality = "high"; ctx.drawImage(renderer.domElement, 0, 0, onto.width, onto.height); };
+  try {
+    take(canvas); const { state } = person.skin ?? {};
+    if (faces && state) for (const face of FACES) { person.expression = { ...state, ...face }; take(faces[faces.push(Object.assign(document.createElement("canvas"), { width: canvas.width, height: canvas.height })) - 1]); }
+  } finally { SHARED.uCut.value = cut; ROOM.uTraced.value = traced; person.root.removeFromParent(); }
   // The studio's copy of the pictures is large: nobody needs it while no portraits are taken.
   rest = setTimeout(() => { const old = studio; studio = null; if (!old) return; old.scene.environment?.dispose(); old.renderer.dispose(); old.renderer.forceContextLoss(); }, 25000);
 }

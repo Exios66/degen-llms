@@ -240,8 +240,8 @@ export class Person {
     folk.fetch(body.id, { large: true }).catch(() => {});
   }
 
-  /** Paint the face as it is now; only for whoever is seen, and only what changed. */
-  _look() { if (this._level > 1) return; const open = this.mouth.position.y / -0.03; const own = this.move?.face; const face = own ? { ...own, mouth: Math.max(own.mouth, open) } : { ...EASE, mouth: open }; this.skin.face(faceState(face, { round: this.move?.round ?? 0, still: this._eyesOpen })); }
+  /** Paint the face as it is now, or as `expression` (see faceState) has it; only for whoever is seen, and only what changed. */
+  _look() { if (this._level > 1) return; if (this.expression) { this.skin.face(this.expression); return; } const open = this.mouth.position.y / -0.03; const own = this.move?.face; const face = own ? { ...own, mouth: Math.max(own.mouth, open) } : { ...EASE, mouth: open }; this.skin.face(faceState(face, { round: this.move?.round ?? 0, still: this._eyesOpen })); }
 
   /** For a photograph: eyes open, the rest as it is. */
   still() { if (this._body) { this._eyesOpen = true; this.move?.open?.(); if (this.move?.at) this.frame.from.set(this.move.at); this.frame.due = true; } }

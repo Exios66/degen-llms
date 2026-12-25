@@ -24,7 +24,7 @@ function traits({ look, who, seed = 1 }) {
 }
 
 /** Lips: the skin, redder and a little darker. */
-const lipOf = (skin, femme) => { const l = bright(skin); const c = [skin[0] * 0.86, skin[1] * 0.52, skin[2] * 0.52]; return mix(c, lit(femme ? 0xb0454a : 0xa85a50), femme ? 0.55 : 0.18).map((v) => v * (l < 0.08 ? 0.9 : 1)); };
+const lipOf = (skin, femme) => { const l = bright(skin); const c = [skin[0] * 0.86, skin[1] * 0.52, skin[2] * 0.52]; return mix(c, lit(femme ? 0xa04a4a : 0xa85a50), femme ? 0.36 : 0.18).map((v) => v * (l < 0.08 ? 0.9 : 1)); };
 
 /** Fine cubes of an eye. m: across, 2 3 4 from the nose outward; side 1 left -1 right */
 function eyeTone(x, y, state, { skin, hair, person }, t) {
@@ -51,9 +51,9 @@ function eyeTone(x, y, state, { skin, hair, person }, t) {
 function mouthTone(x, y, state, { skin, hair, person }, t) {
   const m = x >= 0 ? x : -1 - x; const lip = lipOf(skin, t.femme); const low = mix(lip, skin, t.full ? 0.12 : 0.4); const { open } = state; const wide = state.round ? 1 : state.smile > 0 ? 3 : 2; const ground = beardAt(m, y, t) ? mix(hair, skin, 0.12) : skin;
   // The corners go up with a smile, down when somebody is sad.
-  if (m === wide + (state.round ? 0 : 0) && !state.round) { if (y === -8 + (state.smile > 0 ? 1 : state.smile < 0 ? -1 : 0)) return mix(lip, skin, state.smile > 1 ? 0.1 : 0.35); if (y === -8 && state.smile > 1 && open === 0) return lip; if (m === 3) return ground; }
+  if (m === wide + (state.round ? 0 : 0) && !state.round) { if (y === -8 + (state.smile > 0 ? 1 : state.smile < 0 ? -1 : 0)) return mix(lip, skin, state.smile > 1 ? 0.3 : 0.6); if (y === -8 && state.smile > 1 && open === 0) return lip; if (m === 3) return ground; }
   if (m > wide || (m === 3 && wide === 3)) return ground;
-  if (open === 0) { if (state.smile > 1 && y === -8) return m < 3 ? TEETH : lip; if (y === -8) return mix(lip, DARK, 0.25); if (y === -7 && t.full && m < 2) return mix(lip, skin, 0.35); if (y === -7 && state.smile > 1) return lip; if (y === -9 && m < 2 + (state.smile > 1 ? 1 : 0)) return low; return ground; }
+  if (open === 0) { if (state.smile > 1 && y === -8) return m < 3 ? TEETH : lip; if (y === -8) return mix(lip, DARK, 0.25); if (y === -7 && t.full && m < 2) return mix(lip, skin, 0.5); if (y === -7 && state.smile > 1) return lip; if (y === -9 && m < 2 + (state.smile > 1 ? 1 : 0)) return low; return ground; }
   const depth = open === 3 ? 2 : open === 2 ? 1.5 : 1; if (y === -7) return m < 2 || state.round ? lip : mix(lip, skin, 0.3);
   if (y === -8) return open === 1 ? DARK : m < 2 && !state.round ? TEETH : DARK; if (y === -9) return depth > 1 ? (m < 2 ? DARK : low) : m < 2 ? low : ground; if (y === -10) return depth > 1 && m < 2 ? (open === 3 ? DARK : low) : ground; if (y === -11) return open === 3 && m < 2 ? low : ground; return ground;
 }

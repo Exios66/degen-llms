@@ -35,6 +35,7 @@ Python runs with Blender as a module (`pip install bpy numpy pillow`). The reade
 | `lamp: "lamp_x"` | glows by the share of that layer |
 | `live: "screen:NAME"` | a surface the game paints: `room.screens[NAME]` is its texture |
 | `fine: 1` | left out on low graphics |
+| `crisp: 1` | a thing of cubes that keeps its middle level far away, where the leanest would crumble (balloons) |
 
 - `EXT_mesh_gpu_instancing`, if wanted with `_LMST` (scale and offset in the lightmap for each instance). `_AO` on vertices darkens hollows of things without a lightmap.
 - Material names are keys of `materials.json` (fields: head of `docs/js/gfx/traced/materials.js`); `city_glass` shows the city, a `water_*` without an entry there is left out and the game's own water put in.

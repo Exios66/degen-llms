@@ -40,7 +40,7 @@ export function thingMaterial(atlas, { quality = "high", cut = false, box = null
 /** How many dots of the screen a cube of a level may be large before the next finer one is taken. */
 const COARSE = { low: 7, medium: 4.5, high: 2.8, ultra: 1.8 };
 /** Triangles that near levels, and far ones instead of the leanest, may add in all: what is seen largest comes first. */
-const MOST = { low: [0, 1e4], medium: [6e4, 5e4], high: [8e4, 6e4], ultra: [5e5, 4e5] };
+const MOST = { low: [0, 1e4], medium: [6e4, 5e4], high: [5e4, 3e4], ultra: [5e5, 4e5] };
 /** Once chosen, a level stays until the thing has moved a good deal nearer or farther. */
 const STAY = 0.88;
 const m = new Matrix4(); const q = new Quaternion(); const e = new Euler(); const at = new Vector3(); const size = new Vector3(); const dye = new Color(); const room = new Box3();
@@ -81,7 +81,7 @@ export class Things {
       for (const [x, y, z, turn = 0, scale = 1] of item.at) {
         // What is tall gives way when it comes between the eye and the guest, as in the model of the room.
         const cut = item.cut != null ? Boolean(item.cut) : top * scale + y > 1 && low_ * scale + y < 2.4; const probe = this._probe(x, z); const use = { cut, probe, lamp: item.lamp ?? "", mirror: item.mirror ?? 1, hide: item.hide ?? "" }; const key = Object.values(use).join("|");
-        const put = { matrix: new Matrix4().compose(new Vector3(x, y, z), new Quaternion().setFromEuler(e.set(0, (turn * Math.PI) / 180, 0)), new Vector3(scale, scale, scale)), scale, is: item.is, tint: item.tint, shape };
+        const put = { matrix: new Matrix4().compose(new Vector3(x, y, z), new Quaternion().setFromEuler(e.set(0, (turn * Math.PI) / 180, 0)), new Vector3(scale, scale, scale)), scale, is: item.is, tint: item.tint, shape, crisp: Boolean(item.crisp) };
         if (shape.near) into(`cubes|${key}`, () => ({ use })).push(put); for (const { material, geometry } of shape.keen) into(`${material}|${key}`, () => ({ use, material })).push({ ...put, geometry });
       }
     }
@@ -104,7 +104,7 @@ export class Things {
       const { near, levels, cells } = put.shape; const id = mesh.addInstance(ids.get(name ? put.geometry : levels.at(-1))); mesh.setMatrixAt(id, put.matrix); const item = { mesh, id, at: new Vector3().setFromMatrixPosition(put.matrix), seen: true }; this.placed.push(item);
       if (use.cut) { item.dye = new Vector4(...(put.tint ?? [1, 1, 1]), 1); item.box = new Box3(); for (const g of [near, ...put.shape.keen.map((k) => k.geometry)]) if (g) item.box.union(room.copy(g.boundingBox).applyMatrix4(put.matrix)); item.box.getSize(size); item.box.expandByVector(size.set(-0.1 * size.x, 0, -0.1 * size.z)); mesh.setColorAt(id, item.dye); }
       else if (put.dyed) mesh.setColorAt(id, put.tint ? dye.setRGB(...put.tint) : dye.setRGB(1, 1, 1));
-      if (!name && levels.length > 1) { const middle = new Sphere().copy(near.boundingSphere).applyMatrix4(put.matrix); if (middle.radius < 0.3) mesh.small.push(id); this.items.push({ mesh, id, is: put.is, levels: levels.map((g) => ids.get(g)), level: levels.length - 1, fine: put.shape.fine, cells: cells.map((cell) => cell * put.scale), count: levels.map((g) => g.index.count / 3), middle: middle.center, reach: middle.radius }); }
+      if (!name && levels.length > 1) { const middle = new Sphere().copy(near.boundingSphere).applyMatrix4(put.matrix); if (middle.radius < 0.45) mesh.small.push(id); this.items.push({ mesh, id, is: put.is, levels: levels.map((g) => ids.get(g)), level: levels.length - 1, fine: put.shape.fine, crisp: put.crisp && levels.length > 2, cells: cells.map((cell) => cell * put.scale), count: levels.map((g) => g.index.count / 3), middle: middle.center, reach: middle.radius }); }
     }
     mesh.userData = { probe: use.probe, mirror: use.mirror, hide: use.hide }; this.meshes.push(mesh); this.group.add(mesh);
   }
@@ -137,7 +137,7 @@ export class Things {
     for (const item of this.items) { const away = at.copy(item.middle).sub(eye); const behind = away.x * ahead.x + away.z * ahead.z < -item.reach; item.seen = behind ? 0 : dots / Math.max(0.3, away.length() - item.reach * 0.6); }
     this.items.sort((a, b) => b.seen * b.cells.at(-1) - a.seen * a.cells.at(-1)); let [near, far] = most; const chosen = new Set();
     for (const item of this.items) {
-      if (chosen.has(item)) continue; const { levels, cells, count, fine } = item; const last = levels.length - 1; let level = last;
+      if (chosen.has(item)) continue; const { levels, cells, count, fine, crisp } = item; const last = levels.length - 1; let level = crisp ? last - 1 : last;
       // Twins at about the same distance, left and right of a hall, always look the same: they are paid for together.
       const twins = item.seen ? this.items.filter((other) => other.is === item.is && !chosen.has(other) && other.seen > item.seen * 0.75) : [item];
       // From fine to lean: the first that is large enough to matter and still to be had.

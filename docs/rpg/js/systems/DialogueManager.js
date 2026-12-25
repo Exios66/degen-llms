@@ -3,7 +3,8 @@
  */
 import { castForSpeaker } from "../../../js/gfx/cast.js";
 import { randomGuest } from "../../../js/gfx/looks.js";
-import { paintPortrait } from "../../../js/gfx/portrait.js";
+import { speakingPortrait } from "../../../js/gfx/portrait.js";
+import { reducedMotion } from "../../../js/settings.js";
 
 export class DialogueManager {
   /**
@@ -67,16 +68,10 @@ export class DialogueManager {
 
     const portraitWrap = document.createElement("div");
     portraitWrap.className = "dialogue-portrait-wrap";
-    const portrait = document.createElement("canvas");
-    portrait.className = "dialogue-portrait";
-    portrait.width = 220;
-    portrait.height = 260;
-    portrait.setAttribute("aria-hidden", "true");
-    portraitWrap.appendChild(portrait);
     // Toasts from "the resort" are notices, not people: no face.
     const cast = castForSpeaker(speaker);
     if (isSystem && !cast) portraitWrap.hidden = true;
-    else paintPortrait(portrait, cast ?? randomGuest(speaker ?? "guest"));
+    else portraitWrap.appendChild(this._portrait(speaker ?? "guest", cast).canvas);
 
     const content = document.createElement("div");
     content.className = "dialogue-box__content";
@@ -99,6 +94,19 @@ export class DialogueManager {
     inner.append(portraitWrap, content);
     box.appendChild(inner);
     return { box, textEl, advanceHint, content };
+  }
+
+  /** The speaker's picture. Whoever says the next line too keeps theirs. */
+  _portrait(speaker, cast) {
+    if (this._face?.speaker === speaker) return this._face;
+    this._face?.live.stop();
+    const canvas = document.createElement("canvas");
+    canvas.className = "dialogue-portrait";
+    canvas.width = 220;
+    canvas.height = 260;
+    canvas.setAttribute("aria-hidden", "true");
+    this._face = { speaker, canvas, live: speakingPortrait(canvas, cast ?? randomGuest(speaker), { still: reducedMotion() }) };
+    return this._face;
   }
 
   /**
@@ -150,6 +158,8 @@ export class DialogueManager {
     this.root.hidden = true;
     this.root.classList.remove("dialogue-overlay--toast");
     this.root.innerHTML = "";
+    this._face?.live.stop();
+    this._face = null;
     this._active = false;
     this._systemOnly = false;
     this._toast = null;
@@ -249,6 +259,7 @@ export class DialogueManager {
       if (!typing || !this._active) return;
       if (idx <= fullText.length) {
         textEl.textContent = fullText.slice(0, idx);
+        this._face?.live.say(fullText[idx - 1] ?? " ");
         idx += 1;
         if (idx <= fullText.length) {
           typeTimer = setTimeout(typeTick, this._typeDelayMs);
@@ -333,6 +344,7 @@ export class DialogueManager {
   }
 
   _afterText(node, box, advanceHint, content) {
+    this._face?.live.hush();
     if (node.choices?.length) {
       advanceHint.hidden = true;
       const ul = document.createElement("ul");

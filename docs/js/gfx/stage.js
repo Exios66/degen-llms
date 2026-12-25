@@ -244,12 +244,13 @@ export class Stage {
 
   /** Point the stage at a scene; the room builder calls this on every load. */
   setScene(scene, mood = "indoor") {
-    this.scene = scene; this.traced = Boolean(scene.userData.traced);
+    const before = this.traced; this.scene = scene; this.traced = Boolean(scene.userData.traced);
     // Traced light has its own curve, the city's, and comes exposed; what it mirrors is the room itself.
     this.renderer.toneMapping = this.traced ? CustomToneMapping : ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = this.traced ? 1 : EXPOSURE;
     this._shadowAge = 0;
     SHARED.uMirror.value = 0;
+    if (this.tier.ratio < 1 && Boolean(before) !== this.traced && this.width) this.resize();
     this._finish();
     if (this.traced) return;
     if (!this.moods.has(mood)) this.moods.set(mood, buildEnvironment(this.renderer, MOODS[mood] ?? MOODS.indoor));
@@ -270,8 +271,10 @@ export class Stage {
     const w = Math.max(1, this.parent.clientWidth);
     const h = Math.max(1, this.parent.clientHeight);
     const ratio = Math.min(window.devicePixelRatio || 1, 2) * (this.tier.ratio >= 1 ? 1 : this.tier.ratio);
+    // Baked light is cheap to draw, so a small screen on low gets the sharpness it has room for: about 740,000 dots, never fewer than before.
+    const roomy = this.traced && this.tier.ratio < 1 && !this._plain ? Math.min(window.devicePixelRatio || 1, 1.6, Math.sqrt(740000 / (w * h))) : 0;
     // The pixel look draws one dot for every whole block of screen pixels.
-    const capped = this.look === "pixel" ? 1 / Math.max(1, Math.round(h / PIXEL_ROWS)) : Math.min(ratio, this.tier.ratio * 1.35);
+    const capped = this.look === "pixel" ? 1 / Math.max(1, Math.round(h / PIXEL_ROWS)) : Math.max(roomy, Math.min(ratio, this.tier.ratio * 1.35));
     this.renderer.setPixelRatio(capped);
     this.renderer.setSize(w, h, false);
     this.canvas.style.width = "100%";
@@ -344,7 +347,7 @@ export class Stage {
     if (this._slowFrames > 90 && this.tierName !== "low") {
       this._slowFrames = 0;
       this.applyTier(QUALITY_TIERS[QUALITY_TIERS.indexOf(this.tierName) - 1]);
-    }
+    } else if (this._slowFrames > 90 && this.traced && !this._plain) { this._slowFrames = 0; this._plain = true; this.resize(); }
   }
 
   /** Keep the curtain down whatever else asks, while a room is on its way; `null` lets it go up. */

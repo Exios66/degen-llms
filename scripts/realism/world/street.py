@@ -19,7 +19,7 @@ def kerb(path, seed=1, dip=()):
     g = np.random.default_rng(seed); out = []; s = 0
     for a, b in zip(path, path[1:]):
         for p, q in pieces(a, b):
-            L = np.linalg.norm(q - p); m = s + L / 2; low = any(x0 - .1 < m < x1 + .1 for x0, x1 in dip); k = 1 + .05 * (g.random() - .5) * 2; prof = [(x, max(-DROP + .012, y * (1 if not low else 0) - (DROP - .03 if low and x > -.1 else 0))) if x < .025 else (x, y) for x, y in KERB]; out.append(sweep(prof, [p, q], False, c=(k, k, k), smooth=50)); s += L + .006
+            L = np.linalg.norm(q - p); m = s + L / 2; low = any(x0 - .1 < m < x1 + .1 for x0, x1 in dip); k = 1 + .11 * (g.random() - .5) * 2; prof = [(x, max(-DROP + .012, y * (1 if not low else 0) - (DROP - .03 if low and x > -.1 else 0))) if x < .025 else (x, y) for x, y in KERB]; out.append(sweep(prof, [p, q], False, c=(k, k, k), smooth=50)); s += L + .006
     return join(out)
 
 

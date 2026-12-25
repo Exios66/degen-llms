@@ -149,14 +149,24 @@ def barrel(g):
     for (x,y,R_,h) in ((0,0,.24,.42),(.33,-.16,.13,.21),(.22,.24,.10,.15)): ribbed(g,lambda v,R_=R_:R_*max(.02,(1-(2*v-1)**2*(.92 if v<.5 else 1))**.5)*(1 if v>.12 else .8+v*1.6),h,22 if R_>.2 else 15,.16,'#2c4626','#5d7638',12 if R_>.2 else 8,.034 if R_>.2 else .024,'#fff0c0',at=(x,y,-.01))
 @model('cactus_saguaro','stripBed desert',out=True,seed=5,note='saguaro, 3.4 m, two arms')
 def saguaro(g):
-    R_=lambda r,h:lambda v:r*(.82+.18*math.sin(v*2.6))*min(1,max(.02,(1-v)*h/r*1.4)**.5)
-    ribbed(g,R_(.17,3.4),3.4,16,.17,'#47603a','#7d8f58',30,.022,'#d8d0b8',every=1)
-    for az,z,L,r in((15,1.35,1.25,.105),(195,1.75,.8,.095)):
+    C0,C1='#2f3f2a','#63744c'; A,B=np.array(lin(C0)[:3]),np.array(lin(C1)[:3]); cork=np.array(lin('#6e5d47')[:3])
+    R_=lambda r,h:lambda v:r*(.80+.20*math.sin(v*2.6)+.012*math.sin(v*31))*min(1,max(.02,(1-v)*h/r*1.4)**.5)
+    ribbed(g,R_(.18,3.4),3.4,18,.24,C0,C1,34,.034,'#cfc3a4',every=1)
+    for az,z,L,r in((15,1.32,1.32,.112),(195,1.78,.86,.100),(108,1.55,.62,.092)):
         with g.at(0,0,z,r=(0,0,az)):
-            path=spline([(.10,0,0),(.30,0,-.02),(.42,0,.12),(.44,0,.4),(.44,0,L)],24); n=12; q=48 if g.hi else 24; RR=[]
-            T=np.gradient(path,axis=0); T/=np.linalg.norm(T,axis=1,keepdims=True)
-            for i,p in enumerate(path): t=i/23; rr=r*min(1,max(.03,(1-t)*L/r*1.1)**.5)*(.75+.25*min(1,t*5)); s=np.array([0,1,0]); u=np.cross(s,T[i]); RR.append([p+rr*(1-.17*(.5-.5*math.cos(a*n))**.8)*(u*math.cos(a)+s*math.sin(a)) for a in np.arange(q)*tau/q])
-            A,B=np.array(lin('#47603a')[:3]),np.array(lin('#7d8f58')[:3]); g.loft(RR,m='skin',c=lambda x,y,z:tuple(A*.35+B*.65),a=80)
+            path=spline([(.10,0,.02),(.26,0,-.015),(.38,0,.05),(.43,0,.20),(.445,0,.42),(.45,0,L)],26); n=13; q=52 if g.hi else 26; RR=[]; N=len(path); own=[]
+            T=np.gradient(path,axis=0); T/=np.linalg.norm(T,axis=1,keepdims=True); k=np.linspace(0,1,N)
+            for i,p in enumerate(path):
+                t=k[i]; rr=r*min(1,max(.03,(1-t)*L/r*1.1)**.5)*(.66+.34*min(1,t*4)); s=np.array([0,1,0]); u=np.cross(s,T[i]); u/=np.linalg.norm(u)
+                RR.append([p+rr*(1-.24*(.5-.5*math.cos(a*n))**.8)*(u*math.cos(a)+s*math.sin(a)) for a in np.arange(q)*tau/q]); own.append((p,u,s,rr))
+            def col(x,y,z):
+                w=np.array((x,y,z)); i=int(np.argmin([np.sum((o[0]-w)**2) for o in own])); p,u,s,rr=own[i]; d=min(1,np.linalg.norm(w-p)/(rr+1e-6)); e=min(1,max(0,(d-.76)/.24)); return tuple((A*(1-e)+B*e)*(1 if k[i]>.12 else .86))
+            g.loft(RR,m='skin',c=col,a=80)
+            for i in range(2,N-1,1 if g.hi else 3):
+                p,u,s,rr=own[i]
+                for j in range(0,n,1 if g.hi else 2):
+                    a=(j+.0)*tau/n; e=u*math.cos(a)+s*math.sin(a); f=np.cross(T[i],e); c0=p+e*rr*1.01; h=.030*(1 if g.hi else 1.5)
+                    u0,v0,u1,v1=LEAF['spines']; g.grid(lambda x,y,c0=c0,f=f,t=T[i],e=e,h=h:tuple(c0+f*h*(2*x-1)+t*h*(2*y-1)+e*.010*(1-abs(2*y-1))),1,1,uv=lambda x,y:(u0+(u1-u0)*x,v0+(v1-v0)*y),m='leaf',c='#cfc3a4',a=80)
 @model('yucca','stripBed desert, lotusReeds',out=True,seed=6,note='tuft of narrow blades, 1.1 m')
 def yucca(g):
     for i in range(9 if g.hi else 5): 
@@ -184,7 +194,7 @@ def shrub(g):
     g.leafc=(0,0,.3)
     g.ball(.36,(0,0,.34),14,.95,m='plain',c='#1c2a14'); n=230 if g.hi else 70
     for i in range(n):
-        z=1-1.75*(i+.5)/n; a=i*2.39996; rr=math.sqrt(max(0,1-z*z)); s=.23*g.rnd(.8,1.2)*(1 if g.hi else 1.4); q=g.rnd(.6,1.)*(.62+.38*(z+.75)/1.75)
+        z=1-1.75*(i+.5)/n; a=i*2.39996; rr=math.sqrt(max(0,1-(z if z>0 else z*.72)**2)); s=.23*g.rnd(.8,1.2)*(1 if g.hi else 1.4); q=g.rnd(.6,1.)*(.62+.38*(z+.75)/1.75)
         with g.at(.42*rr*math.cos(a),.42*rr*math.sin(a),.34+.40*z,r=(0,0,math.degrees(a)+90)), g.at(r=(-math.degrees(math.asin(z))+g.rnd(-28,28),0,g.rnd(-25,25))): card(g,'shrub',s,s,r=(0,g.rnd(0,360),0),c=(q,q,q*.9),nu=2,nv=2,base=False,bend=lambda x,z,s=s:(x*x+z*z)/s*.7)
 def flowers(g,w,d,n,cols,kind,h=.26,size=.15):
     g.leafc=(0,0,-.6)
@@ -200,13 +210,18 @@ model('flowerbed_marigold','stripBed flowers',out=True,seed=4,note='yellow and o
 model('flowerbed_red','stripBed flowers',out=True,seed=5,note='red and white, 1 x 0.8 m')(bed('petunia',['#b3141c','#c92a22','#f2ece6']))
 @model('bougainvillea','stripBed, gardenWall, blooms',out=True,seed=6,note='bush in flower, 1.5 m')
 def boug(g):
-    g.leafc=(0,0,.5)
-    n=230 if g.hi else 90
+    g.leafc=(0,0,.5); n=520 if g.hi else 150; M=np.array(lin('#b81a6c')[:3]); lob=lambda a,z:1+.16*math.sin(2*a+1.2)+.11*math.sin(3*a+4*z)+.09*math.sin(5*a-3*z)
+    def leafy(p,az,tilt,fl,s,q): 
+        with g.at(*p,r=(0,0,az)), g.at(r=(tilt+g.rnd(-34,34),0,g.rnd(-30,30))): card(g,'bougain' if fl else 'shrub',s,s,r=(0,g.rnd(0,360),0),c=tuple(M*q+np.array([.10,.02,.06])*max(0,q-.85)) if fl else (q*.8,q*.8,q*.7),nu=2,nv=2,base=False,bend=lambda x,z,s=s:(x*x+z*z)/s*.45)
     for i in range(n):
-        z=1-1.6*(i+.5)/n; a=i*2.39996; rr=math.sqrt(max(0,1-z*z))*g.rnd(.75,1.12); fl=g.rnd()<.62; s=(.26 if fl else .3)*(1 if g.hi else 1.4)*g.rnd(.8,1.2); q=g.rnd(.7,1.)
-        with g.at(.68*rr*math.cos(a),.62*rr*math.sin(a),.72+.66*z,r=(0,0,math.degrees(a)+90)), g.at(r=(-math.degrees(math.asin(z))+g.rnd(-30,30),0,g.rnd(-25,25))): card(g,'bougain' if fl else 'shrub',s,s,r=(0,g.rnd(0,360),0),c=tuple(np.array(lin('#d0207a')[:3])*q) if fl else (q*.8,q*.8,q*.7),nu=2,nv=2,base=False,bend=lambda x,z,s=s:(x*x+z*z)/s*.7)
-    for i in range(5): g.tube([(0,0,0),(g.rnd(-.15,.15),g.rnd(-.15,.15),.4),(g.rnd(-.4,.4),g.rnd(-.4,.4),1.)],lambda t:.022*(1-.6*t),m='bark',c='#7a6048',n=6,seg=6)
-    g.ball(.45,(0,0,.72),10,1.1,m='plain',c='#1c2a14')
+        z=1-1.62*(i+.5)/n; a=i*2.39996; rr=math.sqrt(max(0,1-(z if z>0 else .8*z)**2)); fl=g.rnd()<.52+.25*z+.22*math.sin(3*a+5*z); rr*=lob(a,z)*(g.rnd(.98,1.13) if fl else g.rnd(.72,1.0)); s=(.125 if fl else .23)*(1 if g.hi else 1.75)*g.rnd(.75,1.25)
+        leafy((.70*rr*math.cos(a),.62*rr*math.sin(a),.62+.62*z*(1+.12*math.sin(2*a))),math.degrees(a)+90,-math.degrees(math.asin(z)),fl,s,g.rnd(.55,1.05))
+    for i in range(12 if g.hi else 6):   # long shoots that arch out of the bush
+        a=i*2.1+g.rnd(-.3,.3); L=g.rnd(.72,.95); P=spline([(.2*math.cos(a),.2*math.sin(a),.8),(.55*L*math.cos(a),.5*L*math.sin(a),1.14*g.rnd(.92,1.06)),(.95*L*math.cos(a),.86*L*math.sin(a),1.0*g.rnd(.8,1.08)),(1.12*L*math.cos(a),1.0*L*math.sin(a),.66)],12)
+        g.tube(P,lambda t:.008*(1-.6*t),m='bark',c='#6b5a40',seg=5)
+        for j,p in enumerate(P[3:]): leafy(tuple(p),g.rnd(0,360),g.rnd(-60,20),j%3!=0,(.125 if j%3 else .19)*g.rnd(.8,1.2)*(1 if g.hi else 1.5),g.rnd(.7,1.05))
+    for i in range(5): g.tube([(g.rnd(-.03,.03),g.rnd(-.03,.03),0),(g.rnd(-.15,.15),g.rnd(-.15,.15),.4),(g.rnd(-.4,.4),g.rnd(-.4,.4),1.)],lambda t:.022*(1-.6*t),m='bark',c='#7a6048',n=6,seg=6)
+    g.ball(.42,(0,0,.58),10,1.05,m='plain',c='#141f0e')
 @model('planter_trough','planterTrough, stripBed',out=True,seed=7,note='pale stone trough 2 x 0.6 x 0.5 with petunias')
 def trough(g):
     st='#d8cbb4'

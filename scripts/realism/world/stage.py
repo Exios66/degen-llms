@@ -13,7 +13,7 @@ sc = None
 def start(threads=3, spp=64):
     global sc
     bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene; sc.render.engine = 'CYCLES'; c = sc.cycles; c.device = 'CPU'; c.samples = spp; c.use_adaptive_sampling = False; c.use_denoising = False
-    c.max_bounces = int(os.environ.get('BOUNCES', 7)); c.diffuse_bounces = c.max_bounces - 1; c.glossy_bounces = 3; c.transmission_bounces = 6; c.transparent_max_bounces = 12; c.caustics_reflective = c.caustics_refractive = False; c.sample_clamp_indirect = 6; c.blur_glossy = .5
+    c.max_bounces = int(os.environ.get('BOUNCES', 5)); c.diffuse_bounces = c.max_bounces - 1; c.glossy_bounces = 3; c.transmission_bounces = 6; c.transparent_max_bounces = 12; c.caustics_reflective = c.caustics_refractive = False; c.sample_clamp_indirect = 6; c.blur_glossy = .5
     sc.render.threads_mode = 'FIXED'; sc.render.threads = threads; sc.render.use_persistent_data = False; sc.view_settings.view_transform = 'Raw'; sc.view_settings.look = 'None'; W = bpy.data.worlds.new('w'); sc.world = W; W.use_nodes = True; W.node_tree.nodes['Background'].inputs[1].default_value = 0
 
 

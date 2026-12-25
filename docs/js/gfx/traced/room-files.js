@@ -1,7 +1,7 @@
 /**
  * The files of a traced room, docs/assets/world/<map id>/ (made in Blender, see scripts/realism/README.md for how and for the format):
  *   room.json            layers of light and when they burn, atlases, volume, probes, camera, materials of its own
- *   room.glb             everything that stands still, meshopt; materials by name (materials.js)
+ *   room.glb             everything that stands still, meshopt; materials by name (materials.js). room.small.glb: the same with fewer triangles, for low graphics
  *   lm<n>.<layer>.webp   light of one layer on atlas n, .small.webp at half size for low graphics
  *   volume.bin           light in the air for people and small things, half floats: [layer][y][z][x][red, green, blue, sun][level, x, y, z]
  * The model and the volume are packed with gzip.
@@ -47,15 +47,16 @@ export const loadLibrary = () => once("materials", async () => (await get("mater
 /** The last few rooms stay in memory as files, so that a door leads back at once. */
 const KEEP = 4;
 const recent = [];
-export function loadRoom(id) {
-  const at = recent.findIndex((r) => r.id === id);
+export function loadRoom(id, small = false) {
+  const at = recent.findIndex((r) => r.id === id && r.small === small);
   if (at >= 0) { const [hit] = recent.splice(at, 1); recent.push(hit); return hit.files; }
   const files = (async () => {
     const [spec, library] = await Promise.all([get(`${id}/room.json`).then((r) => r.json()), loadLibrary()]);
-    const [model, volume] = await Promise.all([loadModel(`${id}/room.glb`), spec.volume ? get(`${id}/volume.bin`).then(unpacked) : null]);
+    const whole = () => loadModel(`${id}/room.glb`);
+    const [model, volume] = await Promise.all([small ? loadModel(`${id}/room.small.glb`).catch(whole) : whole(), spec.volume ? get(`${id}/volume.bin`).then(unpacked) : null]);
     return { id, spec, library: { ...library, ...spec.materials }, model, volume: volume && new Uint16Array(volume) };
   })();
-  recent.push({ id, files }); if (recent.length > KEEP) recent.shift();
+  recent.push({ id, small, files }); if (recent.length > KEEP) recent.shift();
   files.catch(() => { const i = recent.findIndex((r) => r.files === files); if (i >= 0) recent.splice(i, 1); });
   return files;
 }

@@ -10,6 +10,7 @@ const LABEL_AT = { n: 2.75, s: 0.5, w: 2.95, e: 2.95 };
 const PILL = 34;
 /** Pixels kept between a label and the edge of the picture. */
 const MARGIN = 8;
+const CALM = globalThis.matchMedia?.("(prefers-reduced-motion: reduce)") ?? { matches: false };
 
 export class WorldLabels {
   constructor(root) {
@@ -30,7 +31,7 @@ export class WorldLabels {
     this.reticle = document.createElement("div");
     this.reticle.className = "world-reticle";
     this.root.append(this.prompt, this.reticle);
-    this._tap = null;
+    this._tap = null; this._taken = [];
   }
 
   /** Keep the names down for `ms` while a new room introduces itself. */
@@ -66,10 +67,15 @@ export class WorldLabels {
   }
 
   _place(el, at, alpha = 1) {
-    el._half ??= el.offsetWidth / 2;
+    if (el._half == null) { el._half = el.offsetWidth / 2; el._tall = el.offsetHeight; if (el.dataset.marker) { el._half = Math.max(el._half, 9); el._tall += 24; } }
     const edge = el._half + MARGIN;
     const x = edge * 2 < this.width ? Math.min(this.width - edge, Math.max(edge, at.x)) : at.x;
-    el.style.transform = `translate3d(${x.toFixed(1)}px, ${at.y.toFixed(1)}px, 0) translate(-50%, -100%)`;
+    // Two that would lie on each other: the later one moves up, gently, so that it does not hop while people walk.
+    let y = at.y;
+    for (const o of this._taken) if (Math.abs(o.x - x) < o.half + el._half + 4 && y > o.y - o.tall - 3 && y - el._tall < o.y + 3) y = o.y - o.tall - 4;
+    const lift = at.y - y; el._lift = el._lift == null || CALM.matches ? lift : el._lift + (lift - el._lift) * 0.18; y = at.y - el._lift;
+    this._taken.push({ x, y, half: el._half, tall: el._tall });
+    el.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) translate(-50%, -100%)`;
     el.style.opacity = alpha.toFixed(2);
   }
 
@@ -81,17 +87,23 @@ export class WorldLabels {
     const used = new Set();
     const quiet = !scene.nearbyShown;
     this.width = view.width ?? view.stage.width;
+    this._taken = [];
+    this._updatePrompt(scene, quiet);
+    // One name at a time: that of whoever stands nearest. The others keep only the mark of an errand.
+    let near = null; let least = NAME_RANGE;
+    for (const { id } of scene.currentNpcs) { const a = scene.actors.get(id); if (!a) continue; const d = Math.hypot(a.x - px, a.z - pz) - (id === this._near ? 0.4 : 0); if (d < least) { least = d; near = id; } }
+    this._near = near;
 
-    for (const npc of scene.currentNpcs) {
+    for (const npc of [...scene.currentNpcs].sort((a, b) => (b.id === near) - (a.id === near))) {
       const a = scene.actors.get(npc.id);
       if (!a) continue;
       const dist = Math.hypot(a.x - px, a.z - pz);
       const alerting = a.alert > scene._time;
       // The prompt hangs where the marker would.
       const marker = npc === scene.nearbyNpc && !quiet ? null : scene.questManager?.markerFor?.(npc.id) ?? null;
-      const alpha = Math.min(1, (NAME_RANGE - dist) / 1.2);
+      const alpha = npc.id === near ? Math.min(1, (NAME_RANGE - dist) / 1.2) : 0;
       if (alpha <= 0 && !alerting && !marker) continue;
-      const at = view.project(a.x, a.object ? 1.55 : 1.98 * (a.look?.height ?? 1), a.z);
+      const at = view.project(a.x, a.object ? 1.55 : 1.98 * view.tall * (a.look?.height ?? 1), a.z);
       if (!at) continue;
       const el = this._label(`npc:${npc.id}`, "world-label--name");
       const text = alerting ? "!" : (alpha > 0 ? a.name : "");
@@ -130,7 +142,6 @@ export class WorldLabels {
       el.remove();
       this.pool.delete(id);
     }
-    this._updatePrompt(scene, quiet);
     if (this._tap) {
       const at = view.project(this._tap.x, 0.02, this._tap.z);
       if (at) this.reticle.style.transform = `translate3d(${at.x}px, ${at.y}px, 0) translate(-50%, -50%)`;
@@ -144,7 +155,7 @@ export class WorldLabels {
     if (quiet || (!npc && !use)) { this.prompt.hidden = true; return; }
     const a = npc ? scene.actors.get(npc.id) : null;
     const at = npc
-      ? scene.view.project(a.x, a.object ? 2 : 2.45 * (a.look?.height ?? 1), a.z)
+      ? scene.view.project(a.x, a.object ? 2 : 2.45 * scene.view.tall * (a.look?.height ?? 1), a.z)
       : scene.view.project(use.x, use.height + 0.45, use.z);
     if (!at) { this.prompt.hidden = true; return; }
     const verb = npc ? (a.object ? "Look" : "Talk") : (use.prompt ?? "Use");
@@ -160,7 +171,7 @@ export class WorldLabels {
     const say = whom ? `${verb}: ${whom}` : verb;
     if (this.prompt.getAttribute("aria-label") !== say) this.prompt.setAttribute("aria-label", say);
     this.prompt.hidden = false;
-    this.prompt._half ??= this.prompt.offsetWidth / 2;
+    if (this.prompt._half == null) { this.prompt._half = this.prompt.offsetWidth / 2; this.prompt._tall = this.prompt.offsetHeight; }
     this._overHeads(scene, at);
     this._place(this.prompt, at);
   }
@@ -173,8 +184,8 @@ export class WorldLabels {
       for (const a of scene.actors.values()) {
         if (a.object || !a.look || (a.speed && a.id !== "player") || Math.abs(a.x - scene.player.x / scene.tileSize) > 4) continue;
         const y = (a.y ?? 0) - (a.pose === "sit" ? 0.15 : 0);
-        const crown = scene.view.project(a.x, y + 1.5 * (a.look.height ?? 1), a.z);
-        const chin = scene.view.project(a.x, y + 1.08 * (a.look.height ?? 1), a.z);
+        const crown = scene.view.project(a.x, y + 1.5 * scene.view.tall * (a.look.height ?? 1), a.z);
+        const chin = scene.view.project(a.x, y + 1.08 * scene.view.tall * (a.look.height ?? 1), a.z);
         if (!crown || !chin || Math.abs(crown.x - at.x) > reach || at.y < crown.y + 1 || at.y - PILL > chin.y) continue;
         at.y = crown.y;
         clear = false;

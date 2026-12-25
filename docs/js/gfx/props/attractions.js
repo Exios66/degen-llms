@@ -2,7 +2,7 @@
 import { FONT_DISPLAY, FONT_SCRIPT, FONT_UI, PAL, SHARED, css, defineProp, hash2 } from "../kit.js";
 import { cityPane } from "../vegas/pane.js";
 import { Path, Shape } from "../../../vendor/three.bundle.js";
-import { Person } from "../people.js";
+import { OLD_ROOMS, Person } from "../people.js";
 
 const FLAT = [-Math.PI / 2, 0, 0];
 const RING = [Math.PI / 2, 0, 0];
@@ -55,7 +55,7 @@ function actor(p, { who, pose = "idle", act = null, ...transform }) {
   p.move(transform, (m) => { m.shadow = false; }, (o, t, i, dt = 0.016) => {
     const seat = o.userData;
     if (!seat.person) {
-      seat.person = new Person(typeof who === "string" ? LOOKS[who] : who);
+      seat.person = new Person(typeof who === "string" ? LOOKS[who] : who, { size: OLD_ROOMS });
       seat.person.pose = pose; seat.person.face(0, true); o.add(seat.person.root);
     }
     seat.person.update(Math.min(dt, 0.1), t, seat.speed ?? 0);

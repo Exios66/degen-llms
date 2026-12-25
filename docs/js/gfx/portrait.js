@@ -1,23 +1,25 @@
 /**
- * Head-and-shoulders and full-length portraits of the character rig, drawn into
- * ordinary 2D canvases by one small shared renderer.
+ * Head-and-shoulders and full-length portraits of the resort's people, drawn into ordinary 2D canvases by one small shared renderer: a photographer's
+ * studio with a large soft light, a white card for the shadows and a lamp from behind.
  */
 import {
-  ACESFilmicToneMapping, BoxGeometry, Color, DirectionalLight, HemisphereLight, Mesh, MeshBasicMaterial, PerspectiveCamera, PMREMGenerator,
-  SRGBColorSpace, Scene, WebGLRenderer,
+  BoxGeometry, Color, CustomToneMapping, DirectionalLight, HemisphereLight, Mesh, MeshBasicMaterial, PCFShadowMap, PerspectiveCamera, PMREMGenerator, SRGBColorSpace, Scene, Vector3, WebGLRenderer,
 } from "../../vendor/three.bundle.js";
+import { sheets } from "./figure-stuff.js";
 import { SHARED } from "./kit.js";
-import { webglAvailable } from "./webgl.js";
 import { Person } from "./people.js";
+import { ROOM } from "./traced/light.js";
+import "./traced/tone.js";
+import { webglAvailable } from "./webgl.js";
 
 let studio = null;
 
-/** Softboxes for eyes, satin and jewellery to reflect: [x, y, z, w, h, d, colour, strength]. */
-const SOFTBOXES = [[-5, 5, 6, 3, 4, 0.3, 0xffe2bc, 7], [5, 3, 4, 0.6, 5, 0.3, 0xffb0c8, 4], [0, 8, 0, 6, 0.3, 4, 0xffe8cc, 5], [6, 2, -5, 0.4, 5, 4, 0xff8ab0, 3], [-7, 1, -4, 0.4, 5, 4, 0x8ab8e8, 2]];
+/** What eyes, satin and jewellery mirror: [x, y, z, w, h, d, colour, strength]. */
+const SOFTBOXES = [[-5, 5, 6, 3, 4, 0.3, 0xfff0e0, 9], [5, 3, 4, 0.6, 5, 0.3, 0xffffff, 4], [0, 8, 0, 6, 0.3, 4, 0xfff6ea, 6], [6, 2, -5, 0.4, 5, 4, 0xe8f0ff, 4], [-7, 1, -4, 0.4, 5, 4, 0xe8f0ff, 3]];
 
 function reflections(renderer) {
   const room = new Scene();
-  room.background = new Color(0x2c2028);
+  room.background = new Color(0x35343a);
   const box = new BoxGeometry(1, 1, 1);
   for (const [x, y, z, w, h, d, color, strength] of SOFTBOXES) {
     const lamp = new Mesh(box, new MeshBasicMaterial({ color }));
@@ -38,59 +40,77 @@ function getStudio() {
   if (studio && !studio.renderer.getContext().isContextLost()) return studio;
   const renderer = new WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
   renderer.outputColorSpace = SRGBColorSpace;
-  renderer.toneMapping = ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.15;
+  renderer.toneMapping = CustomToneMapping;
+  renderer.toneMappingExposure = 1.1;
+  renderer.shadowMap.enabled = true; renderer.shadowMap.type = PCFShadowMap;
   const scene = new Scene();
-  const key = new DirectionalLight(0xffe0b8, 2.6);
-  key.position.set(-2.4, 3.2, 3.4);
-  const rim = new DirectionalLight(0xff7ab0, 2.2);
-  rim.position.set(3, 2.2, -2.6);
-  scene.add(key, rim, new HemisphereLight(0xd8d8ff, 0x8a5444, 1.35));
+  const key = new DirectionalLight(0xfff0de, 2.7);
+  key.position.set(-1.9, 3.4, 3.2); key.target.position.set(0, 1.2, 0);
+  key.castShadow = true; key.shadow.mapSize.set(1536, 1536); key.shadow.radius = 5; key.shadow.bias = -0.0004; key.shadow.normalBias = 0.008;
+  Object.assign(key.shadow.camera, { left: -1.1, right: 1.1, top: 1.2, bottom: -1.3, near: 0.5, far: 8 });
+  const back = new DirectionalLight(0xe6eeff, 1.3);
+  back.position.set(2.6, 2.6, -2.8);
+  scene.add(key, key.target, back, new HemisphereLight(0xeef0f6, 0x8a7a70, 1.05));
   scene.environment = reflections(renderer);
-  scene.environmentIntensity = 0.6;
+  scene.environmentIntensity = 0.7;
   studio = { renderer, scene, camera: new PerspectiveCamera(24, 1, 0.1, 30) };
   return studio;
 }
 
+/** Height of the middle against the eyes, distance and lens, in metres and degrees. */
 const FRAMES = {
-  bust: { y: 1.2, dist: 2.5 },
-  face: { y: 1.31, dist: 1.62 },
-  full: { y: 0.87, dist: 4.1 },
+  bust: { low: 0.1, dist: 2.7, fov: 12 },
+  face: { low: 0.015, dist: 2.2, fov: 8.6 },
+  full: { low: 0.74, dist: 5, fov: 24 },
 };
 
+/** Each canvas's last wish; one photograph after another, since there is one studio. */
+const wishes = new WeakMap();
+let line = Promise.resolve(); let rest = 0;
+
 /**
+ * The picture that is on the canvas stays until the new one is done.
  * @param {HTMLCanvasElement} canvas
  * @param {object} look see people.js
  * @param {{ frame?: "bust"|"face"|"full", turn?: number, pose?: string, time?: number }} [options]
+ * @returns {Promise<void>}
  */
 export function paintPortrait(canvas, look, options = {}) {
   // Each check opens a context of its own and browsers keep only a few, so ask once.
-  if (!studio && !webglAvailable()) { paintFlat(canvas, look); return; }
-  paintStudio(canvas, look, options);
+  if (!studio && !webglAvailable()) { paintFlat(canvas, look); return Promise.resolve(); }
+  const wish = {}; wishes.set(canvas, wish); const current = () => wishes.get(canvas) === wish;
+  const person = new Person(look);
+  line = line.then(() => (current() ? paintStudio(canvas, person, options, current) : undefined)).catch((error) => { console.warn("A portrait failed.", error); if (current()) paintFlat(canvas, look); }).finally(() => person.dispose());
+  return line;
 }
 
-function paintStudio(canvas, look, { frame = "bust", turn = -0.28, pose = "idle", time = 1 } = {}) {
+const eye = new Vector3();
+async function paintStudio(canvas, person, { frame = "bust", turn = -0.28, pose = "idle", time = 1 }, current) {
+  await person.ready; if (!current()) return;
+  clearTimeout(rest);
   const { renderer, scene, camera } = getStudio();
-  const person = new Person(look);
-  person.pose = pose;
-  person.face(turn, true);
-  person.update(0.016, time, 0);
-  scene.add(person.root);
-  const { y, dist } = FRAMES[frame];
-  const h = look.height ?? 1;
+  await sheets.settle(renderer, person.layers);
+  person.best = true; const { low, dist, fov } = FRAMES[frame]; const middle = Math.max(0.5, person.eyes - low * (person.look.height ?? 1));
   camera.aspect = canvas.width / canvas.height;
-  camera.position.set(0, y * h + 0.1, dist * Math.max(1, 0.78 / camera.aspect));
-  camera.lookAt(0, y * h, 0);
+  // The figures of before have heads twice as large.
+  camera.fov = person.toy && frame !== "full" ? fov * 2.1 : fov;
+  camera.position.set(0, middle + 0.06, dist * Math.max(1, 0.78 / camera.aspect));
+  camera.lookAt(0, middle, 0);
   camera.updateProjectionMatrix();
+  person.pose = pose; person.face(turn, true); person.watch(...eye.copy(camera.position).setY(person.eyes).toArray());
+  for (let i = 0; i < 24; i += 1) person.update(0.05, time + i * 0.05, 0);
+  // Nobody is photographed blinking.
+  person.still?.();
+  scene.add(person.root);
   renderer.setSize(canvas.width, canvas.height, false);
-  const cut = SHARED.uCut.value;
-  SHARED.uCut.value = 0;
-  renderer.render(scene, camera);
-  SHARED.uCut.value = cut;
-  person.dispose();
+  const cut = SHARED.uCut.value; const traced = ROOM.uTraced.value;
+  SHARED.uCut.value = 0; ROOM.uTraced.value = 0;
+  try { renderer.render(scene, camera); } finally { SHARED.uCut.value = cut; ROOM.uTraced.value = traced; person.root.removeFromParent(); }
   const ctx = canvas.getContext("2d");
   ctx.clearRect(0, 0, canvas.width, canvas.height);
   ctx.drawImage(renderer.domElement, 0, 0);
+  // The studio's copy of all pictures is large: nobody needs it while no portraits are taken.
+  rest = setTimeout(() => { const old = studio; studio = null; if (!old) return; old.scene.environment?.dispose(); old.renderer.dispose(); old.renderer.forceContextLoss(); }, 25000);
 }
 
 const hex = (n) => `#${(n >>> 0).toString(16).padStart(6, "0").slice(-6)}`;

@@ -17,7 +17,7 @@ MATS={
  'p_porcelain':_m(None,1,.12,0,1,clear=.6), 'p_plain':_m(None,1,.7,0,1), 'p_skin':_m(None,1,.45,0,1),
  'p_glass':_m(None,1,.03,0,1,glass=True), 'p_dglass':_m(None,1,.04,0,1,clear=1.),
  'p_glow':_m(None,1,.5,0,1,glow=6.), 'p_soft':_m(None,1,.6,0,1,glow=1.6), 'p_flame':_m('=flame',0,1,0,1,glow=5.,flame=True),
- 'p_art':_m('=art',0,.45,0,1), 'p_print':_m('=art',0,.9,0,1), 'p_screen':_m('=art',0,.12,0,1,glow=1.5,screen=True), 'p_layout':_m('=game',0,.95,0,1,sheen=.12), 'p_card':_m('=game',0,.4,0,1), 'p_slot':_m('=game',0,.1,0,1,glow=1.35,screen=True), 'p_leaf':_m('=leaf',0,.5,0,1,leaf=True),
+ 'p_art':_m('=art',0,.45,0,1), 'p_print':_m('=art',0,.9,0,1), 'p_screen':_m('=art',0,.12,0,1,glow=1.5,screen=True), 'p_layout':_m('=game',0,.95,0,1,sheen=.12), 'p_card':_m('=game',0,.4,0,1), 'p_slot':_m('=game',0,.06,0,1,glow=1.35,screen=True), 'p_leaf':_m('=leaf',0,.5,0,1,leaf=True),
 }
 NAMES=list(MATS)
 class hard:
@@ -193,6 +193,12 @@ class G:
         n=s.seg(seg//2,.6,4); return s.lathe([(rad*math.sin(pi*i/n),-rad*z*math.cos(pi*i/n)) for i in range(n+1)],at,seg=seg,a=80,**k)
     def ring(s,R,rad,at=(0,0,0),seg=32,tube=10,ax='z',arc=360,**k):
         n=s.seg(tube,.6,4); return s.lathe([(R+rad*math.cos(t),rad*math.sin(t)) for t in np.linspace(-pi,pi,n+1)],at,seg=seg,ax=ax,arc=arc,a=80,**k)
+    def end(s,L,out,puff=.02,m='velvet',c='#ffffff',rings=5,**k):
+        """closes the end of an upholstered wall: L goes up one side and down the other, the end swells by puff along out"""
+        L=np.asarray(L,float); out=np.asarray(out,float); out/=np.linalg.norm(out); N=len(L); M=(L+L[::-1])/2; q=s.seg(rings,.6,2)
+        v=np.concatenate([M+(L-M)*math.cos(t)+out*puff*math.sin(t) for t in np.linspace(0,pi/2,q+1)]); F=[[r*N+i,r*N+i+1,(r+1)*N+i+1,(r+1)*N+i] for r in range(q) for i in range(N-1)]
+        a=sum(np.cross(v[f[1]]-v[f[0]],v[f[2]]-v[f[0]])+np.cross(v[f[2]]-v[f[0]],v[f[3]]-v[f[0]]) for f in F[-(N-1):])+sum(np.cross(v[f[2]]-v[f[0]],v[f[3]]-v[f[1]]) for f in F)
+        s.add(Part([tuple(x) for x in v],[f[::-1] for f in F] if np.dot(a,out)<0 else F),m,c,**k)
     def tube(s,pts,rad,m='metal',c='#ffffff',n=None,seg=10,closed=False,cap=True,prof=None,up=None,**k):
         """a rod along a curve through pts; rad: number, list along the way, or function of 0..1; prof: own outline (x,y) instead of the circle; up: keeps its y upright"""
         P=np.asarray(pts,float); n=n or max(2,len(P)*5)

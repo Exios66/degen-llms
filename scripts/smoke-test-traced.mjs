@@ -72,6 +72,11 @@ check("materials have their pictures", () => {
   for (const [name, m] of Object.entries(library)) for (const k of ["map", "normal", "orm"]) if (m[k]) for (const at of ["tex", "tex/low"]) assert.ok(existsSync(join(world, at, m[k])), `${name}: ${at}/${m[k]}${at === "tex" ? "" : " (run scripts/realism/small.py)"}`);
 });
 
+check("what the rooms share is small enough", () => {
+  const sum = (dir) => readdirSync(join(world, dir)).filter((f) => f.endsWith(".webp")).reduce((n, f) => n + statSync(join(world, dir, f)).size, 0); const [high, low] = [sum("tex") + statSync(join(world, "traffic.glb")).size, sum("tex/low")];
+  assert.ok(high <= 8e6, `${(high / 1e6).toFixed(1)} MB of materials and cars`); assert.ok(low <= 1.5e6, `${(low / 1e6).toFixed(1)} MB of materials on low`);
+});
+
 /** The JSON inside a glb. */
 const unpacked = (path) => { const b = readFileSync(join(world, path)); return b[0] === 0x1f && b[1] === 0x8b ? gunzipSync(b) : b; };
 function model(path) { const b = unpacked(path); assert.equal(b.toString("latin1", 0, 4), "glTF", path); return JSON.parse(b.toString("utf8", 20, 20 + b.readUInt32LE(12))); }
@@ -81,8 +86,7 @@ for (const id of rooms) check(`${id}: files, format, size`, () => {
   assert.ok(ROOMS[id], "a room of the map"); const spec = json(`${id}/room.json`); const glb = model(`${id}/room.glb`); const names = Object.keys(spec.layers); assert.ok(names.length, "it has light"); assert.ok(!glb.images?.length, "no pictures in the model");
   for (const name of names) assert.match(name, /^(always|day_(dawn|morning|noon|gold|dusk|night)|lamp_\w+)$/);
   for (const m of glb.materials ?? []) assert.ok(library[m.name] || spec.materials?.[m.name] || /^water_/.test(m.name) || m.pbrMetallicRoughness, `material ${m.name}`);
-  let [high, low] = [bytes(`${id}/room.glb`), bytes(`${id}/room.glb`)]; const hour = hourAt(0.62); const due = sharesAt(spec, look, hour);
-  const pictures = new Set((glb.materials ?? []).flatMap(({ name }) => { const m = { ...library[name], ...spec.materials?.[name] }; return [m.map, m.normal, m.orm].filter(Boolean); })); for (const file of pictures) { high += bytes(`tex/${file}`); low += bytes(`tex/low/${file}`); }
+  let [high, low] = [bytes(`${id}/room.glb`), bytes(`${id}/room.small.glb`)]; const hour = hourAt(0.62); const due = sharesAt(spec, look, hour);
   spec.atlases.forEach((atlas, n) => { for (const [name, { k, S }] of Object.entries(atlas.layers)) { assert.ok(k > 0 && S > 0, name); assert.ok(names.includes(name), `${name} is a layer`); for (const tag of ["", ".small"]) { const size = bytes(`${id}/lm${n}.${name}${tag}.webp`); if (due[name] > 0) { if (tag) low += size; else high += size; } } } });
   for (const node of glb.nodes ?? []) if (node.extras?.lm != null) assert.ok(spec.atlases[node.extras.lm], `${node.name}: atlas ${node.extras.lm}`);
   if (spec.volume) { const { count: [x, y, z], layers, ys } = spec.volume; assert.equal(unpacked(`${id}/volume.bin`).length, x * y * z * 16 * 2 * layers.length, "volume"); assert.ok(y <= 4 && (!ys || ys.length === y)); assert.ok(layers.every((l) => names.includes(l))); high += bytes(`${id}/volume.bin`); low += bytes(`${id}/volume.bin`); }

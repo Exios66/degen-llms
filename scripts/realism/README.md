@@ -7,10 +7,11 @@ up the layers that burn at the hour on show, with the same clock and shares as t
 | --- | --- |
 | `world/` | rooms: geometry, materials, lamps, bake (`python build.py ROOM lay`, `look`, `bake`, `pack`) |
 | `people/` | figures for `docs/assets/people` |
+| `people/things.py` | hats, glasses, what people carry, the wheelchair: `python things.py docs/assets/people/things.bin` |
 | `pack.py` | lightmaps, light volume, `room.json` |
 | `small.py` | the materials' pictures in small, for low graphics; run it whenever `docs/assets/world/tex` has changed |
 | `traffic.mjs` | `docs/assets/world/traffic.glb` from the cars of the library: every kind in three pieces, gloss at the corners |
-| `optimise.mjs` | `raw.glb` to `room.glb`: welded, quantised, meshopt; prints size, draws, triangles |
+| `optimise.mjs` | `raw.glb` to `room.glb`: welded, quantised, meshopt; prints size, draws, triangles. Beside it `room.small.glb` for low graphics: without what is `fine`, softer edges, about half the triangles |
 
 Python runs with Blender as a module (`pip install bpy numpy pillow`). The reader is `docs/js/gfx/traced/` and `docs/rpg/js/world3d/TracedRoom.js`; `node scripts/smoke-test-traced.mjs` checks every room that `docs/assets/world/rooms.json` lists. A room that is not in the list, or whose files cannot be had, is built the old way.
 
@@ -35,7 +36,7 @@ Python runs with Blender as a module (`pip install bpy numpy pillow`). The reade
 | `fine: 1` | left out on low graphics |
 
 - `EXT_mesh_gpu_instancing`, if wanted with `_LMST` (scale and offset in the lightmap for each instance). `_AO` on vertices darkens hollows of things without a lightmap.
-- Material names are keys of `materials.json` (fields: head of `docs/js/gfx/traced/materials.js`); `city_glass` shows the city, `water_*` is left out and the game's own water put in.
+- Material names are keys of `materials.json` (fields: head of `docs/js/gfx/traced/materials.js`); `city_glass` shows the city, a `water_*` without an entry there is left out and the game's own water put in.
 
 **`lm<n>.<layer>.webp`**, and `.small.webp` at half size for low graphics: what a white surface shows, direct and bounced, linear, exposed so that 1 is white under the tone curve. Coded `log2(1+L*k)/log2(1+S*k)`, k and S in `room.json`. Layers: `always`, `day_dawn … day_night`, `lamp_windows|streets|floods|signs`, any other `lamp_<name>`.
 
@@ -52,6 +53,6 @@ Python runs with Blender as a module (`pip install bpy numpy pillow`). The reade
 | `city` | `{ place, bearing }`, or `false` |
 | `ground` | `{ y, half, middle, reach }`: run the city's ground in round the plan |
 | `live` | up to three `{ color, kind: "beat" or "blink", every, low, as }` for the groups in `lm<n>.live.webp` |
-| `signed`, `keep` | doors with a sign of their own; things of the old dressing that move and stay |
+| `signed`, `keep` | doors with a sign of their own; things of the old dressing that move and stay; `stripTraffic` drives with the cars of `traffic.glb` |
 
-Budgets: 4 MB for the first picture on high and 1.5 MB on low, 250 draws and 700 000 triangles on medium with the crowd.
+Budgets: a room's own files 4 MB for the first picture on high and 1.5 MB on low, what rooms share 8 MB and 1.5 MB, 250 draws and 700 000 triangles on medium with the crowd.

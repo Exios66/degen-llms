@@ -5,7 +5,8 @@
 import { AdditiveBlending, MathUtils, Mesh, MeshBasicMaterial, Plane, PlaneGeometry, Raycaster, Vector2, Vector3 } from "../../../vendor/three.bundle.js";
 import { Stage, prefersReducedMotion } from "../../../js/gfx/stage.js";
 import { HALO_SCALE, SHARED, canvasTexture, keepTextures, loadKitFonts, setTextureScale } from "../../../js/gfx/kit.js";
-import { Person } from "../../../js/gfx/people.js";
+import { OLD_ROOMS, Person, peopleQuality } from "../../../js/gfx/people.js";
+import { looking } from "./looking.js";
 import { afloat, atEdge } from "../../../js/gfx/sea-life.js";
 import { NO_MIRROR } from "../../../js/gfx/post.js";
 import { FINISHES, PHOTO_LIMITS } from "../data/photo.js";
@@ -74,6 +75,9 @@ export class View3D {
     this._still = 0;
     /** The photographer's camera while photo mode is open; see beginPhoto. */
     this.photo = null;
+    /** Id of whoever the player is talking with, or null: the two look at each other. */
+    this.talking = null;
+    peopleQuality(this.stage.tierName);
     /** Called when the graphics level changes, so the crowd can match it. */
     this.onTier = null;
     this._scaleArt();
@@ -124,7 +128,9 @@ export class View3D {
 
   /** Hold the curtain until a traced room can be seen, and build the old one if it never can. */
   _await(room, spec) {
-    const { stage } = this; const late = (ms, why) => new Promise((_, no) => { setTimeout(() => no(new Error(why)), ms); });
+    const { stage } = this; let timer;
+    // Only time spent waiting for files counts. A slow computer that is busy setting the room up gets there, and would need as long again for the old one.
+    const late = (ms, why) => new Promise((_, no) => { let left = ms; let before = performance.now(); timer = setInterval(() => { const now = performance.now(); left -= Math.min(now - before, 500); before = now; if (left <= 0) no(new Error(why)); }, 250); });
     stage.hold(true); this.canvas.parentElement?.classList.add("is-arriving");
     this.shown = (async () => {
       try {
@@ -142,6 +148,7 @@ export class View3D {
         (this._refused ??= new Set()).add(spec.mapId);
         this._show(new Room({ ...this._spec, tier: stage.tier, quality: stage.tierName }));
       } finally {
+        clearInterval(timer);
         if (this.room === room || !this.room.traced) { stage.hold(null); this.canvas.parentElement?.classList.remove("is-arriving"); }
       }
     })();
@@ -174,16 +181,21 @@ export class View3D {
   /** The time of day on the resort's clock, 0 to 1. */
   get clock() { return this._spec?.clock ?? PHASE_CLOCK[this._spec?.phase ?? 2]; }
 
+  /** How much taller people are here than in the rooms furnished for the figures of before: labels hang by it. */
+  get tall() { return this.room?.traced ? 1 / OLD_ROOMS : 1; }
+
   /** @param {Iterable<object>} actors plain records: id, look, x, z, y, facing, speed, pose, object */
   sync(actors, dt, t) {
-    const seen = new Set();
-    for (const a of actors) {
+    const seen = new Set(); const size = this.room.traced ? 1 : OLD_ROOMS;
+    const cast = (this._cast ??= []); cast.length = 0; for (const a of actors) cast.push(a);
+    looking(cast, dt, this.talking);
+    for (const a of cast) {
       if (a.object || !a.look) continue;
       seen.add(a.id);
       let person = this.people.get(a.id);
-      if (!person || person.source !== a.look) {
+      if (!person || person.source !== a.look || person.size !== size) {
         person?.dispose();
-        person = new Person(a.look, { fine: a.id === "player" || this.stage.tier.crowd === 1 });
+        person = new Person(a.look, { fine: a.id === "player" || this.stage.tier.crowd === 1, size });
         person.source = a.look;
         person.face(a.facing ?? "down", true);
         this.people.set(a.id, person);
@@ -191,7 +203,8 @@ export class View3D {
       }
       person.root.position.set(a.x, a.y ?? 0, a.z);
       person.root.visible = a.visible !== false;
-      person.pose = a.pose ?? "idle";
+      person.pose = a.pose ?? "idle"; if (a.seat) person.seat = a.seat;
+      const at = a.gaze && this.people.get(a.gaze.id); if (at) person.watch(a.gaze.x, (a.gaze.y ?? 0) + at.eyes, a.gaze.z); else person.watch();
       person.face(a.facing ?? "down");
       const { sea } = this.room; const wet = sea && a.y < -0.15 && this.room.isWater(Math.floor(a.x), Math.floor(a.z));
       if (wet) afloat(person, a, sea, dt, false);

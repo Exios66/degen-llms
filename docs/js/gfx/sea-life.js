@@ -4,7 +4,7 @@
  */
 import { Euler, Quaternion, Vector3 } from "../../vendor/three.bundle.js";
 import { hash2 } from "./hash.js";
-import { Person } from "./people.js";
+import { OLD_ROOMS, Person } from "./people.js";
 import { LEVEL, seaMaths as M, waveOf } from "./surf.js";
 
 const { PI, abs, atan2, cos, exp, hypot, max, min, sin } = Math;
@@ -100,7 +100,7 @@ class Join {
 
 /** Put a figure that belongs to a prop in the room beside its first part. */
 function cast(o, look) {
-  const who = new Person(look, { fine: false });
+  const who = new Person(look, { fine: false, size: OLD_ROOMS });
   o.parent.add(who.root); who.face(0, true);
   return who;
 }

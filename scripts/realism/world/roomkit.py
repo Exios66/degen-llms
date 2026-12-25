@@ -18,7 +18,7 @@ FLAGS = ('hide', 'cut', 'mirror', 'fine', 'when', 'live', 'lamp')
 class Room:
     def __init__(self, name, cell=13.0, scale=1.0):
         self.name = name; self.cell = cell; self.q = scale; self.parts = {}; self.protos = {}; self.puts = []; self.lamps = []; self.probes = []; self.camera = None; self.layers = {}; self.volume = None; self.signed = []; self.keep = []; self.world = None; self.hidden = []; self.extra = {}
-        self.missing = set(); self.few = 24000; self.sizes = {}      # atlas: (w, h)
+        self.missing = set(); self.views = {}; self.few = 24000; self.white = (1, 1, 1); self.sizes = {}      # atlas: (w, h)
 
     def add(self, mat, geo, tint=None, dens=24, atlas=0, **flags):
         """dens: texels a metre in the lightmap; 0 for what has none (glass, lamps). flags become extras of the mesh: hide, cut, mirror, fine, when, live, lamp"""
@@ -29,16 +29,19 @@ class Room:
     def proto(self, name, mats, dens=32, atlas=0, **flags):
         self.protos[name] = dict(mats={m: (join(g) if isinstance(g, (list, tuple)) else g) for m, g in mats.items()}, dens=dens, atlas=atlas if dens else -1, flags=flags)
 
-    def thing(self, name, model=None, lo=False, only=None, tint=None, **flags):
-        """a model of the library of things (LIB/NAME.glb), lit by the light in the air; afterwards put(name, …) as often as wanted. tint: colour for the materials named in `only` """
+    def thing(self, name, model=None, lo=False, only=None, tint=None, swap=None, **flags):
+        """a model of the library of things (LIB/NAME.glb), lit by the light in the air; afterwards put(name, …) as often as wanted. tint: colour for the materials named in `only`; swap: {its material: another}"""
         if name in self.protos: return
         ms = model_of(model or name, lo)
         if ms is None: self.missing.add(model or name); self.protos[name] = dict(mats={}, dens=0, atlas=-1, flags=flags); return
+        ms = {(swap or {}).get(m, m): d for m, d in ms.items()}
         for m, d in ms.items(): tint is not None and (only is None or m in only) and d.update(c=d['c'] * tint)
         self.protos[name] = dict(mats=ms, dens=0, atlas=-1, flags=flags, thing=True)
 
     def put(self, name, x, z, r=0, s=1, y=0, dens=None): self.puts.append((name, float(x), float(y), float(z), float(r), float(s), dens or self.protos[name]['dens']))
-    def lamp(self, kind, layer='always', **k): self.lamps.append(dict(kind=kind, layer=layer, **k))
+    def lamp(self, kind, layer='always', **k):
+        """R.white = (r, g, b): the camera's white and exposure for the room's own lamps"""
+        k['color'] = tuple(np.multiply(k.get('color', (1, 1, 1)), self.white)); self.lamps.append(dict(kind=kind, layer=layer, **k))
 
 
 def model_of(name, lo=False):

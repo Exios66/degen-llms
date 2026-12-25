@@ -1,7 +1,7 @@
 """Who the bodies are: one grown man and one grown woman, and the directions in which they can be changed."""
 import numpy as np
 
-from body import Rig, fit, macro
+from body import INDEX, NAMES, Rig, fit, macro
 
 RACE = (0.12, 0.12, 0.76)
 SEX = {
@@ -9,10 +9,13 @@ SEX = {
     "f": dict(sex="female", age=0.545, weight=0.47, muscle=0.52, height=0.5, proportions=0.9, cup=0.5, firm=0.62),
 }
 TALL = {"m": 1.79, "f": 1.70}
+NARROW = {"m": 0.027, "f": 0.014}      # metres a side
+ARMS = {"arm", "armTwist", "fore", "foreTwist", "hand"} | {f + k for f in ("thumb", "index", "middle", "ring", "little") for k in "123"}
 AXES = {
-    "heavy": dict(weight=1.0), "thin": dict(weight=0.08), "strong": dict(muscle=0.95), "old": dict(age=0.9),
+    "heavy": dict(weight=1.0), "thin": dict(weight=0.08), "old": dict(age=0.88),
     "african": dict(race=(1, 0, 0)), "asian": dict(race=(0, 1, 0)),
 }
+HEAD_ONLY = ("african", "asian", "old")
 BELLY = {"stomach/stomach-pregnant-incr": 0.75, "stomach/stomach-tone-decr": 0.6}
 
 # Faces: small mixtures of MakeHuman's face sliders, each a person of their own.
@@ -76,13 +79,19 @@ class Shape:
         self.raw = raw
         self.origin = {a: np.array([0, v[skin, 1].min() if a not in ("fx.blink",) else feet, 0]) for a, v in raw.items()}
         neck = smooth(5.6, 6.3, base[:, 1])[:, None]
+        # MakeHuman's shoulders are a hand too wide for people in evening clothes: arms and shoulders move in
+        inward = rig.W[:, [i for i, b in enumerate(NAMES) if b[:-1] in ARMS]].sum(1) + 0.35 * rig.W[:, [INDEX["shoulderL"], INDEX["shoulderR"]]].sum(1)
+        shift = np.zeros_like(base)
+        shift[:, 0] = -np.sign(base[:, 0]) * inward * NARROW[key] / self.scale
+        raw = {a: v + shift for a, v in raw.items()}
+        self.raw, base = raw, raw[None]
         self.v = self._m(base, None)
         self.axes, self.face = {}, {}
         for a, v in raw.items():
             if a is None:
                 continue
             d = self._m(v, a) - self.v
-            if a in ("african", "asian") or a.startswith("face"):
+            if a in HEAD_ONLY or a.startswith("face"):
                 # Only the head: the neck keeps its place, the rest its measure. The head sits where the neck ends.
                 i = rig.at[5]
                 d = (d - d[i].mean(0)) * neck
@@ -103,7 +112,7 @@ class Shape:
         refs = proxy[1]["refs"].reshape(-1, 3).astype(int)
         ws = proxy[1]["weights"].reshape(-1, 3)
         for a in self.axes:
-            if a in ("african", "asian") or a.startswith("face"):
+            if a in HEAD_ONLY or a.startswith("face"):
                 ax[a] = (self.axes[a][refs] * ws[:, :, None]).sum(1)
             else:
                 ax[a] = self._m(fit(proxy, self.raw[a]), a) - v

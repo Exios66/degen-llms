@@ -86,9 +86,9 @@
  },
  "crystal": {
   "emit": [
-   5.5,
-   4.6,
-   3.3
+   14,
+   12.9,
+   11
   ],
   "map": "crystal_c.webp",
   "rough": 0.2,
@@ -143,6 +143,12 @@
   "rough": 0.35
  },
  "glow_lobby": {
+  "clearcoat": 1.0,
+  "color": [
+   0.06,
+   0.056,
+   0.05
+  ],
   "detail": "none",
   "emit": [
    1.5,
@@ -150,7 +156,7 @@
    1.5
   ],
   "map": "glow_lobby_c.webp",
-  "rough": 0.6,
+  "rough": 0.08,
   "size": 11.4
  },
  "glow_poster": {
@@ -169,9 +175,9 @@
  },
  "glow_sign": {
   "color": [
-   0.6,
-   0.52,
-   0.38
+   0.3,
+   0.2,
+   0.1
   ],
   "emit": [
    2.6,
@@ -325,9 +331,9 @@
  },
  "milk": {
   "emit": [
-   2.1,
-   1.9,
-   1.55
+   5,
+   4.8,
+   4.4
   ],
   "map": "milk_c.webp",
   "rough": 0.3,
@@ -791,7 +797,7 @@
   ],
   "map": "p_game_c.webp",
   "metal": 0,
-  "rough": 0.1,
+  "rough": 0.06,
   "size": 1
  },
  "p_soft": {
@@ -962,9 +968,9 @@
  "tank_back": {
   "detail": "none",
   "emit": [
-   1.5,
-   1.5,
-   1.5
+   1.2,
+   1.2,
+   1.2
   ],
   "map": "tank_back_c.webp",
   "rough": 0.5,

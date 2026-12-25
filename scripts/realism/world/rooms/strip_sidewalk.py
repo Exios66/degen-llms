@@ -7,11 +7,11 @@ LAMPS = [(x, 11.5) for x in (4.5, 8.5, 12.4, 17.6, 21.5, 25.5)] + [(x, 18.5) for
 
 def build(R):
     R.world = dict(place='strip_sidewalk', bearing=302, gain=1.0); R.look = 'day_noon'; R.volume = (0, 0, 30, 32, 2.0, [.4, 1.4, 3.2, 6.0]); R.sizes = {0: (2048, 2048)}; R.cell = 70; R.few = 34000
-    R.layers = {'day_' + h: dict(spp=14) for h in ('dawn', 'morning', 'noon', 'gold', 'dusk', 'night')} | {'lamp_' + l: dict(spp=20) for l in ('windows', 'streets', 'floods', 'signs')}
+    R.layers = {'day_' + h: dict(spp=14) if h in ('dawn', 'morning', 'noon') else dict(spp=24, less=2) for h in ('noon', 'night', 'morning', 'gold', 'dusk', 'dawn')} | {'lamp_' + l: dict(spp=32, less=2) for l in ('windows', 'streets', 'floods', 'signs')}
     R.probes = [((15, 2.4, 9.6), (-40, 0, -14), (70, 40, 60)), ((15, 2.4, 22), (-40, 0, -14), (70, 40, 60))]; R.camera = {'open': True}; R.signed = ['registration_lobby', 'valet_garage', 'strip_luxor']; R.keep = ['stripTraffic', 'jetliner', 'birdFlock']
-    R.views = dict(game=((15, 4.0, 33), (15, 1.7, 21), 46), front=((15, 1.7, 19.5), (15, 3.0, 2), 52), west=((20, 2.2, 22), (4, 1.4, 17), 52), east=((12, 2.6, 25), (27, 1.3, 16), 52), road=((2, 1.7, 19.6), (24, .8, 13.5), 46), top=((15, 22, 34), (15, 0, 14), 50), pool=((14.6, 1.7, 11.4), (8, .8, 3), 50), rose=((15, 5, 27.5), (15, 0, 21.5), 50)); T = lambda *h: [lin(x) for x in h]
+    R.views = dict(house=((9.5, 1.8, 6.4), (6.2, 2.2, -1.6), 52), game=((15, 4.0, 33), (15, 1.7, 21), 46), front=((15, 1.7, 19.5), (15, 3.0, 2), 52), west=((20, 2.2, 22), (4, 1.4, 17), 52), east=((12, 2.6, 25), (27, 1.3, 16), 52), road=((2, 1.7, 19.6), (24, .8, 13.5), 46), top=((15, 22, 34), (15, 0, 14), 50), pool=((14.6, 1.7, 11.4), (8, .8, 3), 50), rose=((15, 5, 27.5), (15, 0, 21.5), 50)); T = lambda *h: [lin(x) for x in h]
     free = ('glass', 'glow_lobby', 'glow_sign', 'glow_soft', 'glow_poster', 'glow_warm', 'water_pool', 'iron', 'glow_lamp', 'p_screen')
-    def add(d, dens=20, **k): [R.add(m, g, dens=0 if m in free else dens, **({**k, 'lamp': 'lamp_signs'} if m == 'glow_sign' else {**k, 'lamp': 'lamp_streets'} if m in ('glow_soft', 'glow_poster', 'glow_warm', 'p_screen') else k)) for m, g in d.items()]
+    def add(d, dens=20, **k): [R.add(m, g, dens=0 if m in free else dens, **({**k, 'lamp': 'lamp_signs'} if m == 'glow_sign' else {**k, 'lamp': 'lamp_streets'} if m in ('glow_soft', 'glow_poster', 'glow_warm') else k)) for m, g in d.items()]
     L = sh.LineString; B_ = sh.box
 
     # ── road: two lanes each way, worn by wheels ──
@@ -49,7 +49,7 @@ def build(R):
     for s, x in ((1, 12.2), (-1, 17.8)): R.add('sandstone', at(sweep([(-.4, .50), (.0, .50), (.05, .49), (.06, .46), (.03, .42), (0, .40), (0, .12), (.05, .10), (.05, 0)], rect(-.62, -.98, .62, .98), True, c=PALE), x, 0, 5.6, 12 * s), dens=24, cut=0)
     for x in (12.5, 17.5): add({m: at(g, x, 0, 3.5) for m, g in urn().items()}, 24)
     # the house: glazed front under the canopy, and the walls of the gardens
-    can, lamps = canopy(11.4, 6.0, 5.1, name='Mandalay Bay', cols=((-.435, .33), (.435, .33))); add({m: at(g, 15, 0, 1.4) for m, g in can.items()}, 20, cut=0); add({m: at(g, 15, 0, -1.6) for m, g in front(11.4, 5.1).items()}, 16, cut=0); house(R, add)
+    can, lamps = canopy(11.4, 6.0, 5.1, name='MANDALAY BAY', letter=.54, cols=((-.435, .33), (.435, .33))); add({m: at(g, 15, 0, 1.4) for m, g in can.items()}, 20, cut=0); add({m: at(g, 15, 0, -1.6) for m, g in front(11.4, 5.1).items()}, 16, cut=0); house(R, add)
     for x, y, z in lamps: R.add('glow_warm', at(disc(.09, 14).flip(), 15 + x, y - .004, 1.4 + z), dens=0, lamp='lamp_streets'); R.lamp('spot', 'lamp_streets', at=(15 + x, y - .02, 1.4 + z), power=5.5, angle=110, blend=.8, radius=.09, color=HOT)
     for a, b in (((1.2, 1.3), (9.2, 1.3)), ((20.8, 1.3), (28.8, 1.3))): add(garden_wall(a, b, 1.7, posts=4), 18, cut=0)
     monument(R, add, .5, 7.6)
@@ -75,7 +75,26 @@ def build(R):
     for x in (12.2, 17.8): R.lamp('spot', 'lamp_floods', at=(x, .12, 7.3), to=(0, .55, -.8), power=3, angle=60, blend=.9, radius=.06, color=HOT)
     for x in (3.5, 6.5, 23.5, 26.5): R.lamp('spot', 'lamp_floods', at=(x, .1, 2.1), to=(0, 1, -.5), power=1.4, angle=110, blend=1, radius=.05, color=(1, .74, .42))
 
-    plants(R)
+    wear(R); plants(R)
+
+
+def wear(R):
+    """what years of traffic leave on a road: patches with tarred seams, filled cracks, oil where cars wait, tyre marks before the crossing"""
+    g = np.random.default_rng(8); lay = lambda q, y, t: R.add('asphalt', ground(sh.MultiPolygon([p for p in getattr(q, 'geoms', [q]) if p.geom_type == 'Polygon']), D + y, (t, t, t)), dens=9)
+    lanes = [(12.5, 13.94), (16.06, 17.5)]; road = sh.unary_union([sh.box(-14, a, 11.85, b) for a, b in lanes] + [sh.box(18.15, a, 44, b) for a, b in lanes]); used = []
+    for x, z, w, d, t in ((-6.5, 12.55, 3.4, .95, .72), (3.4, 16.5, 2.6, .98, .66), (6.9, 12.62, 1.5, .8, 1.28), (20.4, 16.12, 3.8, .8, .74), (25.4, 12.9, 2.1, 1.0, 1.22), (33, 16.4, 4.2, 1.0, .70), (9.7, 16.10, .9, .9, .62)): q = sh.box(x, z, x + w, z + d); used.append(q.buffer(.06)); lay(q.buffer(.035).difference(q), .0026, .30); lay(q, .0018, t)
+    crack = []
+    for i in range(26):
+        along = g.random() < .55; x, z = g.uniform(-13, 43), lanes[i % 2][0] + g.random() * 1.4; p = [(x, z)]
+        for _ in range(int(g.integers(4, 12))): p.append((p[-1][0] + (g.uniform(.25, .6) if along else g.normal() * .13), p[-1][1] + (g.normal() * .09 if along else g.uniform(.12, .3) * (1 if i % 4 < 2 else -1))))
+        crack.append(sh.LineString(p).buffer(.016 + .01 * g.random(), cap_style='round', quad_segs=2))
+    lay(sh.unary_union(crack).intersection(road).difference(sh.unary_union(used)), .0030, .26)
+    def blot(x, z, r, k): a = np.linspace(0, 2 * math.pi, 15)[:-1]; e = r * (1 + .28 * np.sin(a * 2 + k) + .16 * np.sin(a * 5 + 2 * k) + .08 * np.cos(a * 3)); return sh.Polygon([(x + 1.5 * q * math.cos(t), z + q * math.sin(t)) for q, t in zip(e, a)])
+    spots = [(10.3 - 1.2 * i + g.normal() * .3, 17.0 + g.normal() * .16, g.uniform(.05, .19)) for i in range(8)] + [(19.8 + 1.3 * i + g.normal() * .3, 13.0 + g.normal() * .16, g.uniform(.05, .19)) for i in range(8)]
+    for i, t in enumerate((.86, .72, .58)): lay(sh.unary_union([blot(x, z, r * (1 - .28 * i), j) for j, (x, z, r) in enumerate(spots)]).intersection(road), .0034 + .0006 * i, t)
+    for x0, x1, z in ((7.2, 11.6, 16.72), (18.4, 22.0, 12.95), (4.0, 6.2, 12.9)):
+        for dz in (-.36, .36):
+            for i, t in enumerate((.90, .80, .70)): w = .10 - .022 * i; lay(sh.Polygon([(x0 + .3 * i, z + dz - w * .5), (x1, z + dz - w), (x1, z + dz + w), (x0 + .3 * i, z + dz + w * .5)]).difference(sh.unary_union(used)), .0056 + .0006 * i, t)
 
 
 def plants(R):
@@ -92,7 +111,7 @@ def plants(R):
     put('flowerbed_petunia', *row(7.5, 12.3, 14.61, .95, .235, .62), *row(18.2, 24.8, 2.62, .98, .42, .8)); put('flowerbed_marigold', *row(19.1, 24.1, 14.61, .95, .235, .62), *row(17.5, 23.3, 27.0, .97, .32, .74)); put('flowerbed_red', *row(5.2, 11.8, 2.62, .98, .42, .8), *row(9.1, 12.9, 27.0, .97, .32, .74)); put('flowerbed_petunia', *[(x, 14.61, 90 * i, .55, .235) for i, x in enumerate((2.8, 3.5, 5.3, 6.0))])
     put('agave', *[(float(x), float(z), float(r), float(s)) for x, z, r, s in zip(g.uniform(-9, -1, 5), g.uniform(4, 7.6, 5), g.uniform(0, 360, 5), g.uniform(.6, 1, 5))], *[(float(x), float(z), float(r), float(s)) for x, z, r, s in zip(g.uniform(31.5, 42, 7), g.uniform(2.5, 7.6, 7), g.uniform(0, 360, 7), g.uniform(.6, 1, 7))], (0.2, 9.2, 0, .8), (12.5, 3.5, 30, .62, .72), (17.5, 3.5, 100, .62, .72), lo=True)
     put('grass_tuft', *[(float(x), float(z), float(r), float(s)) for x, z, r, s in zip(np.r_[g.uniform(-9, .8, 26), g.uniform(29.4, 44, 40)], g.uniform(2, 8, 66), g.uniform(0, 360, 66), g.uniform(.7, 1.3, 66))]); put('shrub_round', *[(float(x), float(z), float(r), float(s)) for x, z, r, s in zip(np.r_[g.uniform(-14, -5, 8), g.uniform(33, 48, 12)], g.uniform(-3, 7.6, 20), g.uniform(0, 360, 20), g.uniform(.7, 1.4, 20))], lo=True); put('bougainvillea', (.4, 6.9, 0, .9), (29.7, 3.0, 90, 1), (9.7, .9, 0, .8), (20.3, .9, 90, .8), (-3, 23.6, 0, 1), (-3.4, 21.4, 50, 1.1))
-    put('stone_elephant', (12.2, 5.6, 12, .86, .5), (17.8, 5.6, -12, .86, .5)); put('flagpole', (11, 1.2, 0), (19, 1.2, 0)); put('bench', (11.6, 20.6, 90), (18.4, 20.6, -90)); put('bin', (10.7, 19.0), (18.9, 18.95), (3.2, 23.9)); put('hydrant', (1.7, 18.95, 0)); put('news_rack', (22.6, 18.75, 0)); put('bollard', *[(x, 11.62) for x in (12.95, 17.05)], *[(x, 18.38) for x in (12.95, 17.05)], *[(x, 27.9) for x in (14.4, 16.6)])
+    put('stone_elephant', (12.2, 5.6, 12, .86, .5), (17.8, 5.6, -12, .86, .5), swap={'p_rock': 'sandstone'}); put('flagpole', (9.2, 7.3, 0), (20.8, 7.3, 0)); put('bench', (11.6, 20.6, 90), (18.4, 20.6, -90)); put('bin', (10.7, 19.0), (18.9, 18.95), (3.2, 23.9)); put('hydrant', (1.7, 18.95, 0)); put('news_rack', (22.6, 18.75, 0)); put('bollard', *[(x, 11.62) for x in (12.95, 17.05)], *[(x, 18.38) for x in (12.95, 17.05)], *[(x, 27.9) for x in (14.4, 16.6)])
     put('hotdog_cart', (24.6, 21.8)); put('cafe_table', (23.6, 23.6), (25.6, 24.6, 30)); put('cafe_stool', (22.9, 23.6), (24.3, 23.6), (24.9, 24.6), (26.3, 24.6)); put('busker_case', (20.4, 25.3, 10)); put('traffic_signal', (17.35, 15, -90, .82), (12.65, 15, 90, .82)); put('rope_140', (8.8, 22.9), (10.2, 22.9)); put('stanchion', (8.1, 22.9), (9.5, 22.9), (10.9, 22.9))
     put('car_limo', (8.2, 9.2, 90)); put('car_taxi', (6, 26.6, 90)); put('car_taxi_', (23.8, 9.2, -90), model='car_taxi', lo=True)
 
@@ -124,6 +143,10 @@ def house(R, add):
     for s in (-1, 1):
         x0, x1 = (9.3 - 5.2, 9.3) if s < 0 else (20.7, 25.9); z = -1.6; d = {}; path = [(x1, -5), (x1, z), (x0, z), (x0, -5)][::1]; h = 4.6; put(d, 'stucco', sweep([(-.6, h + .38), (.30, h + .34), (.32, h + .32), (.32, h + .24), *quarter(.30, h + .22, .16, h + .10, 4, True), (.14, h + .08), (.08, h + .06), (.06, h), (0, h - .02), (0, .52), (.06, .50), (.06, .10), (.08, .08), (.08, 0)], path, False, c=STONE)); f = wall(x0, 0, z + .001, 0)
         for i in range(2): u = .55 + i * 2.35; put(d, 'stucco', architrave(f, u, .9, u + 1.75, 3.7, STONE, .8, foot=False)); put(d, 'pane_dark', quad(*[f[0] + f[1] * a + V3(0, b, .012) for a, b in ((u, .9), (u + 1.75, .9), (u + 1.75, 3.7), (u, 3.7))])); [put(d, 'bronze', box(x0 + u + 1.75 * k / 6 - .012, .9, z, x0 + u + 1.75 * k / 6 + .012, 3.7, z + .04)) for k in range(1, 6)]; [put(d, 'bronze', box(x0 + u, .9 + 2.8 * k / 5 - .012, z, x0 + u + 1.75, .9 + 2.8 * k / 5 + .012, z + .036)) for k in range(1, 5)]
+        for i in range(2):      # curtains drawn back behind the panes
+            u = x0 + .55 + i * 2.35
+            for a, b in ((u, u + .52), (u + 1.23, u + 1.75)): n = 25; way = [(a + (b - a) * k / (n - 1), z + .022 + .008 * math.sin(k * math.pi / 2)) for k in range(n)]; put(d, 'plaster', sweep([(0, 3.7), (0, .9)], way[::-1], False, c=lin(0xcfc3ac), smooth=80))
+            put(d, 'glass', quad((u, .9, z + .038), (u + 1.75, .9, z + .038), (u + 1.75, 3.7, z + .038), (u, 3.7, z + .038)))
         add(flat(d), 14, cut=0); R.lamp('spot', 'lamp_floods', at=((x0 + x1) / 2, .1, z + .9), to=(0, 1, -.35), power=4, angle=120, blend=1, radius=.06, color=(1, .78, .48))
     R.lamp('area', 'lamp_windows', at=(15, 3.4, -2.1), to=(0, -.5, 1), power=7, size=(10, 2.0), color=HOT)
 

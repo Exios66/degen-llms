@@ -935,7 +935,7 @@ export class OverworldScene {
     const dealer = npc.zone ? this._dealerForZone(npc.zone) : null;
     const dialogueId = [npc.challengeDialogueId, dealer && `${dealer.id}_challenge`, dealer && `${dealer.id}_greet`, npc.dialogueId]
       .find((id) => id && this.dialogues[id]) ?? npc.dialogueId;
-    const result = await this.dialogue.start(dialogueId);
+    const result = await this._talk(npc, dialogueId);
     this._applyReputation(result);
     const encounterId = this._offered(result, npc);
     if (encounterId) await this._runEncounter(encounterId, npc, dealer);
@@ -1101,6 +1101,12 @@ export class OverworldScene {
 
   // ─── Interaction ───────────────────────────────────────────────────────
 
+  /** A conversation; meanwhile the two look at each other. */
+  async _talk(npc, dialogueId) {
+    const { view } = this; if (view) view.talking = npc.id;
+    try { return await this.dialogue.start(dialogueId); } finally { if (view) view.talking = null; }
+  }
+
   async _tryInteract() {
     if (this.nearbyUse && !this.nearbyNpc) { await this._useItem(this.nearbyUse); return; }
     const npc = this.nearbyNpc;
@@ -1114,7 +1120,7 @@ export class OverworldScene {
     this.canMove = false;
     this.player.body.setVelocity(0, 0);
     this.audio?.sfx?.("click");
-    const result = await this.dialogue.start(dialogueId);
+    const result = await this._talk(npc, dialogueId);
     this._applyReputation(result);
     const encounterId = this._offered(result, npc);
     if (encounterId) {

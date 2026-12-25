@@ -6,8 +6,8 @@
   pack             writes docs/assets/world/ROOM/ from what is baked
 Environment: WORK (folder for unfinished things), THREADS, SPP.
 """
-import glob, importlib, json, os, sys
-HERE = os.path.dirname(os.path.abspath(__file__)); WORK = os.environ.get('WORK', '/tmp/world'); sys.path[:0] = [HERE, HERE + '/rooms'] + [p for p in (os.environ.get('LIBS', ''),) if p]
+import tempfile, glob, importlib, json, os, sys
+HERE = os.path.dirname(os.path.abspath(__file__)); WORK = os.environ.get('WORK', os.path.join(tempfile.gettempdir(), 'world')); sys.path[:0] = [HERE, HERE + '/rooms'] + [p for p in (os.environ.get('LIBS', ''), os.environ.get('ROOMS', '')) if p]
 import numpy as np, bpy
 import shapes, stage, roomkit
 from roomkit import Room, layout, log, WORLD

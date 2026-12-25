@@ -235,6 +235,9 @@ export function worldMaterial(material, { mirror = 0, cut = false, relief = fals
         #endif
         #ifdef ROOM_MIXED
           totalEmissiveRadiance = vColor.rgb * vMixed.z * 8.0;
+          #ifdef USE_MAP
+            totalEmissiveRadiance *= sampledDiffuseColor.rgb;
+          #endif
         #endif
         ${glow ? "totalEmissiveRadiance *= uGlowShare;" : ""}`)
       .replace("#include <metalnessmap_fragment>", `#include <metalnessmap_fragment>

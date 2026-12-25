@@ -38,6 +38,12 @@ export class Frame {
 
   face(blink, open, smile, brow, scale) { const m = this.boneMatrices; m[FACE] = blink; m[FACE + 1] = open; m[FACE + 2] = smile; m[FACE + 3] = brow; m[FACE + 4] = scale; }
 
+  /** Eyes open. */
+  open() { this.boneMatrices[FACE] = 0; }
+
+  /** Open the mouth at least so far. */
+  say(open) { this.boneMatrices[FACE + 1] = Math.max(this.boneMatrices[FACE + 1], open); }
+
   /** Where every bone is and how it lies, in the space of the body. */
   solve() {
     const { n, q, at, way, joints: j, parents, root } = this;

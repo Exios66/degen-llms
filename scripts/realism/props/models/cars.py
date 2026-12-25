@@ -139,25 +139,26 @@ def mirrorhouse(g,at,side,c,k=1.):
         with g.at(side*.17,0,.075): g.grid(lambda u,v:((.105*(abs(math.cos(u*tau))**.7*np.sign(math.cos(u*tau)))*math.sin(v*pi)**.6),-.055*math.cos(v*pi)-.02*math.sin(v*pi)**2+ (.0),.066*(abs(math.sin(u*tau))**.75*np.sign(math.sin(u*tau)))*math.sin(v*pi)**.6),20,9,wu=True,m='car',c=c,a=80); g.box(.145,.006,.082,(0,.052,0),m='chrome',c='#9fb0b8',b=.004)
 
 # ------------------------------------------------------------------ the saloon and what is made of it
-def saloon(L=0.,paint='#8b9196',taxi=False,rim='#b9bdc2',rimstyle='ten',tint=(.50,.56,.56,.10),chrome=True,doors=4,maps=None,trimc='#6a4a34'):
+def saloon(L=0.,paint='#8b9196',taxi=False,rim='#b9bdc2',rimstyle='ten',tint=(.50,.56,.56,.10),chrome=True,doors=4,maps=None,trimc='#6a4a34',nose=None):
     """4.9 m, or longer by L in the middle"""
     a=L*.5
     MAP[:]=maps or [lambda y:y,lambda z:z]; mine=list(MAP)
     S=[(-2.44,.30,.60,.66,.48,.60,.60,.46,.655,.28,.675,.68,.10),(-2.40,.21,.74,.83,.48,.80,.655,.62,.735,.36,.765,.77,.20),(-2.20,.185,.80,.905,.50,.875,.735,.70,.815,.40,.85,.86,.12),(-1.52,.18,.83,.945,.52,.905,.845,.73,.915,.42,.955,.965,.03),
        (-1.00,.18,.84,.95,.55,.912,.905,.745,.985,.44,1.015,1.025,0),(-.80,.18,.84,.95,.55,.914,.925,.76,1.00,.62,1.035,1.06,0),(-.10,.18,.84,.95,.56,.916,.945,.765,1.03,.575,1.385,1.445,0),(.10,.18,.84,.95,.56,.917,.95,.768,1.035,.59,1.405,1.475,0)]
+    if nose: S[:4]=[(-2.43,.36,.70,.79,.56,.755,.74,.61,.815,.34,.85,.855,.05),(-2.395,.25,.80,.885,.56,.865,.835,.69,.885,.41,.915,.92,.10),(-2.20,.20,.82,.93,.55,.905,.875,.735,.930,.42,.955,.965,.06),(-1.52,.18,.83,.945,.54,.908,.890,.74,.950,.43,.985,.995,.02)]
     if L: S+=[(.12,)+S[-1][1:]]
     S+=[(.70,.18,.84,.95,.57,.917,.965,.768,1.05,.595,1.41,1.48,0),(1.15,.18,.84,.95,.58,.915,.985,.76,1.065,.58,1.375,1.44,0),(1.88,.19,.83,.945,.60,.905,1.01,.74,1.09,.63,1.115,1.14,0),(2.02,.2,.825,.94,.60,.90,1.012,.73,1.085,.5,1.115,1.12,-.02),(2.36,.25,.80,.905,.62,.865,.995,.70,1.06,.42,1.095,1.10,-.10),(2.47,.30,.74,.83,.62,.80,.95,.62,1.0,.36,1.03,1.035,-.16),(2.50,.42,.60,.66,.62,.60,.86,.46,.88,.28,.90,.90,-.10)]
     S=[(y-a if y<.11 else y+a,*r) for y,*r in S]
     B=Body(S,((4,.35),(5,.12)))
-    F,Rr=-1.50-a,1.42+a; R=.345
+    F,Rr=-1.50-a,1.42+a; R=.345; LF=lampU if nose else lampF
     Zb=lambda y:.998+.030*((y+a+.8)/(2*a+2.4) if L else (y+.8)/2.4)
     A0,A1=-.66-a,-.03-a; C0,C1=1.12+a,1.70+a; z1=1.374
     side=([(A0,Zb(A0)),(lerp(A0,C1,.5),Zb(lerp(A0,C1,.5))),(C1-.05,Zb(C1))],[(A1+.02,1.318),(A1+.30,1.362),(.35 if not L else lerp(A1,C0,.5),z1),(C0-.10,1.362),(C0+.10,1.325)],[(A0,Zb(A0)),(lerp(A0,A1,.5),1.170),(A1+.02,1.318)],[(C1-.05,Zb(C1)),(C1-.16,1.16),(C0+.10,1.325)])
     def f(g):
         MAP[:]=mine; Z=MAP[1]; Y=MAP[0]
         def cuts(g):
-            g.box(1.18,.46,.20,(0,-2.44-a,.555),m='plain',c='#08090a',b=.05,seg=3)
-            for sd in(-1,1): hole(g,B,proj('side',sd),side,.34); hole(g,B,proj('front'),lampF(sd),.07,6); hole(g,B,proj('back'),lampR(sd),.035,6)
+            g.box(*((.86,.46,.23,(0,-2.44-a,.690)) if nose else (1.18,.46,.20,(0,-2.44-a,.555))),m='plain',c='#08090a',b=.03 if nose else .05,seg=3)
+            for sd in(-1,1): hole(g,B,proj('side',sd),side,.34); hole(g,B,proj('front'),LF(sd),.07,6); hole(g,B,proj('back'),lampR(sd),.035,6)
             hole(g,B,proj('front'),SCREEN,.75,ahead=.40); hole(g,B,proj('back'),RSCREEN,.55,ahead=.40)
             g.loft([[(x*w,y,Z(z)) for x,y in((-1,Y(-.70-a)+dy),(1,Y(-.70-a)+dy),(1,Y(1.30+a)-dy),(-1,Y(1.30+a)-dy))] for w,z,dy in((.74,.42,0),(.76,1.0,0),(.55,1.385,.52))],m='plain',c='#0b0b0c')
         sk=bodywork(g,B,paint,((F,R,R+.045),(Rr,R,R+.045)),(cuts,))
@@ -184,17 +185,18 @@ def saloon(L=0.,paint='#8b9196',taxi=False,rim='#b9bdc2',rimstyle='ten',tint=(.5
             seam(g,B,pr,[(F-.40,.42),(F-.44,.62),(F-.36,.70)],.0045); seam(g,B,pr,[(Rr+.40,.40),(Rr+.47,.62),(Rr+.42,.80)],.0045)
             # fuel flap, markers, mirrors
             p,n=B.hit(*pr(A0+.10,Zb(A0)-.01)); mirrorhouse(g,p+n*.0,sd,paint)
-        front(g,B,a,paint,chrome); rear(g,B,a,paint,chrome); roofline(g,B,a)
+        front(g,B,a,paint,chrome,nose); rear(g,B,a,paint,chrome); roofline(g,B,a)
         if taxi: taxis(g,B,a)
     return f
 SCREEN=([(-.70,1.045),(-.35,1.062),(0,1.066),(.35,1.062),(.70,1.045)],[(-.555,1.392),(-.28,1.424),(0,1.430),(.28,1.424),(.555,1.392)],[(-.70,1.045),(-.635,1.21),(-.555,1.392)],[(.70,1.045),(.635,1.21),(.555,1.392)])
 RSCREEN=([(.70,1.128),(.35,1.142),(0,1.146),(-.35,1.142),(-.70,1.128)],[(.56,1.372),(.28,1.405),(0,1.412),(-.28,1.405),(-.56,1.372)],[(.70,1.128),(.64,1.24),(.56,1.372)],[(-.70,1.128),(-.64,1.24),(-.56,1.372)])
 def lampF(s): return ([(s*.60,.655),(s*.72,.665),(s*.845,.70)],[(s*.56,.722),(s*.70,.770),(s*.835,.785)],[(s*.60,.655),(s*.575,.69),(s*.56,.722)],[(s*.845,.70),(s*.848,.745),(s*.835,.785)])
+def lampU(s): return ([(s*.50,.605),(s*.66,.608),(s*.815,.625)],[(s*.50,.775),(s*.66,.782),(s*.805,.785)],[(s*.50,.605),(s*.498,.69),(s*.50,.775)],[(s*.815,.625),(s*.822,.705),(s*.805,.785)])
 def lampR(s): return ([(s*.86,.80),(s*.70,.795),(s*.44,.80)],[(s*.845,.925),(s*.70,.935),(s*.42,.905)],[(s*.86,.80),(s*.865,.86),(s*.845,.925)],[(s*.44,.80),(s*.42,.85),(s*.42,.905)])
 def projector(g,p,r):
     """a lamp's bowl with its lens, looking forward"""
     with g.at(*p,r=(90,0,0)): g.lathe([(r*.35,-.035),(r*.8,-.015),(r,.004),(r*1.06,.004),(r*1.06,-.03)],m='chrome',c=CHR,seg=20,a=60); g.lathe([(r*.62,-.012),(r*.55,.0),(r*.3,.010),(0,.013)],m='glow',c='#dfe7ee',seg=16,a=80)
-def front(g,B,a,paint,chrome):
+def front(g,B,a,paint,chrome,nose=None):
     pr=proj('front'); y0=-a
     # windscreen, wipers, bonnet lines
     panes(g,B,pr,SCREEN,16,8,(.72,.78,.77,.05)); trim(g,B,pr,outline(SCREEN,12 if g.hi else 6),.006,'plastic',RUB,off=.001)
@@ -203,18 +205,25 @@ def front(g,B,a,paint,chrome):
     top=proj('top')
     for s in(-1,1): seam(g,B,top,[(s*.735,-.92-a),(s*.74,-1.3-a),(s*.72,-1.8-a),(s*.60,-2.18-a),(s*.42,-2.30-a)],.005)
     seam(g,B,top,[(-.42,-2.30-a),(0,-2.345-a),(.42,-2.30-a)],.005); seam(g,B,top,[(-.735,-.90-a),(-.3,-.86-a),(.3,-.86-a),(.735,-.90-a)],.03,c='#0c0d0e',m='plastic')
-    # grille in its mouth: bars, frame
-    yy=-2.375-a; g.box(1.16,.03,.22,(0,yy+.06,.555),m='plastic',c='#08090a',b=.0)
-    for i in range(5 if g.hi else 3):
-        z=.475+i*(.04 if g.hi else .08); g.tube([(-.56,yy+.075,z),(-.3,yy+.0,z),(0,yy-.02,z),(.3,yy+.0,z),(.56,yy+.075,z)],.0065,'chrome',CHR if chrome else '#2a2c2e',n=12,seg=5)
-    fr=[(x,.555+z) for x,z in((-.52,.098),(0,.102),(.52,.098),(.585,.06),(.592,0),(.585,-.06),(.52,-.098),(0,-.102),(-.52,-.098),(-.585,-.06),(-.592,0),(-.585,.06))]
-    trim(g,B,pr,[(x*1.01,.555+(z-.555)*1.02) for x,z in fr],.010,'chrome' if chrome else 'gloss',CHR if chrome else RUB,off=.002,n=48)
+    if nose:   # an upright mouth: slats for the cab, standing chrome bars for the limousine
+        yy=-2.40-a; g.box(.84,.03,.25,(0,yy+.10,.690),m='plastic',c='#08090a',b=0)
+        if nose=='cab': [g.box(.82,.030,.016,(0,yy+.030,.602+.035*i),r=(-20,0,0),m='gloss',c='#1c1e20',b=.004) for i in range(6 if g.hi else 4)]
+        else: [g.box(.011,.045,.215,(-.40+.80*i/(20 if g.hi else 10),yy+.030-.02*(1-abs(i/(20 if g.hi else 10)*2-1)**2),.690),m='chrome',c=CHR,b=.003,seg=1) for i in range(21 if g.hi else 11)]
+        fr=[(x,.690+z) for x,z in((-.38,.118),(0,.120),(.38,.118),(.428,.09),(.432,0),(.428,-.09),(.38,-.118),(0,-.120),(-.38,-.118),(-.428,-.09),(-.432,0),(-.428,.09))]; trim(g,B,pr,fr,.013 if nose!='cab' else .010,'chrome' if nose!='cab' else 'gloss',CHR if nose!='cab' else RUB,off=.004,n=48)
+        q=lay(B,pr,[(-.80,.472),(-.6,.468),(0,.465),(.6,.468),(.80,.472)],.004); g.tube(q,1,'plastic' if nose=='cab' else 'chrome',RUB if nose=='cab' else CHR,n=26,prof=[(-.036,-.004),(.036,-.004),(.036,.016),(.026,.026),(-.026,.026),(-.036,.016)],up=(0,0,1),a=40)
+    else:
+        yy=-2.375-a; g.box(1.16,.03,.22,(0,yy+.06,.555),m='plastic',c='#08090a',b=.0)
+        for i in range(5 if g.hi else 3):
+            z=.475+i*(.04 if g.hi else .08); g.tube([(-.56,yy+.075,z),(-.3,yy+.0,z),(0,yy-.02,z),(.3,yy+.0,z),(.56,yy+.075,z)],.0065,'chrome',CHR if chrome else '#2a2c2e',n=12,seg=5)
+        fr=[(x,.555+z) for x,z in((-.52,.098),(0,.102),(.52,.098),(.585,.06),(.592,0),(.585,-.06),(.52,-.098),(0,-.102),(-.52,-.098),(-.585,-.06),(-.592,0),(-.585,.06))]
+        trim(g,B,pr,[(x*1.01,.555+(z-.555)*1.02) for x,z in fr],.010,'chrome' if chrome else 'gloss',CHR if chrome else RUB,off=.002,n=48)
     # lower intake with fog lamps
     e=([(-.62,.255),(0,.245),(.62,.255)],[(-.70,.37),(0,.375),(.70,.37)],[(-.62,.255),(-.68,.31),(-.70,.37)],[(.62,.255),(.68,.31),(.70,.37)]); patch(g,B,pr,e,18,4,.009,'plastic','#0c0d0e')
     g.box(.32,.012,.16,(0,-2.452-a,.34),m='plastic',c=RUB,b=.004); plate(g,(0,-2.4585-a,.34))
     for s in(-1,1):
-        e=lampF(s); panes(g,B,pr,e,10,5,(.8,.86,.9,.05),flip=s<0); trim(g,B,pr,outline(e,8),.004,'gloss',RUB,off=.002)
-        for x,z,r in((.655,.702,.026),(.745,.728,.030)): projector(g,lay(B,pr,[(s*x,z)],-.012)[0],r)
+        e=(lampU if nose else lampF)(s); panes(g,B,pr,e,10,5,(.8,.86,.9,.05),flip=s<0); trim(g,B,pr,outline(e,8),.004,'gloss',RUB,off=.002)
+        for x,z,r in(((.585,.700,.040),(.710,.702,.040)) if nose else ((.655,.702,.026),(.745,.728,.030))): projector(g,lay(B,pr,[(s*x,z)],-.012)[0],r)
+        if nose: g.tube(lay(B,pr,[(s*.51,.625),(s*.66,.627),(s*.808,.640)],-.008),.0055,'glow','#fff0d8',n=10,seg=5); continue
         q=lay(B,pr,[(s*.575,.708),(s*.64,.742),(s*.72,.762),(s*.80,.775),(s*.838,.765)],-.008); g.tube(q,.0055,'glow','#eef4ff',n=14,seg=5)
 def rear(g,B,a,paint,chrome):
     pr=proj('back')
@@ -245,10 +254,10 @@ def taxis(g,B,a):
         def fn(u,v): y=(-.60+1.36*u) if s>0 else (.76-1.36*u); return lay(B,pr,[(y,.40+.34*v)],.0026)[0]
         g.grid(fn,16,5,uv=lambda u,v:(q[0]+(q[2]-q[0])*u,q[1]+(q[3]-q[1])*v),m='art',a=60)
 model('car_saloon','car sedan, stripTraffic sedan, rowFCoupe',tint='p_car',out=True,note='4.95 m saloon')(saloon())
-model('car_taxi','car taxi',tint='p_car',out=True,note='the saloon as a cab: roof light, door sign')(saloon(paint='#e8a812',taxi=True,rim='#8a8e92',rimstyle='steel',chrome=False))
+model('car_taxi','car taxi',tint='p_car',out=True,note='the saloon as a cab: roof light, door sign')(saloon(paint='#e8a812',taxi=True,rim='#8a8e92',rimstyle='steel',chrome=False,nose='cab'))
 ctr_=lambda y:y+(.17*math.sin(pi*(y+1.05)/2.6)**2 if -1.05<y<1.55 else 0)
 model('car_sport','car sport cabrio, stripTraffic sport, rowFCoupe',tint='p_car',out=True,note='plain two-door coupe, 4.95 x 1.34 m')(saloon(paint='#8a1518',rim='#3a3c40',rimstyle='five',chrome=False,doors=2,maps=[ctr_,lambda z:z if z<.80 else .80+(z-.80)*.80],trimc='#232325'))
-model('car_limo','car limo',tint='p_car',out=True,note='stretched by 3.6 m')(saloon(3.6,'#efeee9',rimstyle='multi',rim='#d0d3d6'))
+model('car_limo','car limo',tint='p_car',out=True,note='stretched by 3.6 m')(saloon(3.6,'#efeee9',rimstyle='multi',rim='#d0d3d6',nose='bars'))
 
 # ------------------------------------------------------------------ SUV
 @model('car_suv','car suv, stripTraffic suv',tint='p_car',out=True,note='large SUV, 5.0 m')

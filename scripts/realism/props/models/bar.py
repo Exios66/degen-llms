@@ -91,7 +91,7 @@ def booth(g):
     def back(u,v): a=-A+2*A*u; q=abs(math.sin(pi*k*u))**.6; r=1.00+.12*v-.05*q*math.sin(pi*min(1,v*.98+.02))**.4; return (r*math.sin(a),r*math.cos(a),.44+.79*v)
     g.grid(back,k*(6 if g.hi else 6),6,m=m,c=c,a=80,flip=True); g.loft(sec([(1.115,1.22),(1.13,1.255),(1.20,1.26),(1.24,1.23),(1.24,.10),(1.20,.10)]),m=m,c=c,a=60,flip=True); 
     for s in(-1,1):
-        a=s*A; g.tube([(r*math.sin(a),r*math.cos(a),z) for r,z in((.48,.12),(.48,.42),(.62,.47),(.99,.47),(1.08,1.18),(1.16,1.26),(1.235,1.2),(1.235,.12))],.018,m,c,n=26,seg=7); g.add(Part([(r*math.sin(a),r*math.cos(a),z) for r,z in((.46,.1),(.47,.42),(.62,.46),(1.0,.46),(1.10,1.24),(1.24,1.23),(1.24,.1))],[[0,1,2,3,4,5,6] if s<0 else [6,5,4,3,2,1,0]]),m,c)
+        a=s*A; g.tube([(r*math.sin(a),r*math.cos(a),z) for r,z in((.48,.12),(.48,.42),(.62,.47),(.99,.47),(1.08,1.18),(1.16,1.26),(1.226,1.2),(1.226,.12))],.018,m,c,n=26,seg=7); g.add(Part([(r*math.sin(a),r*math.cos(a),z) for r,z in((.46,.1),(.47,.42),(.62,.46),(1.0,.46),(1.10,1.24),(1.24,1.23),(1.24,.1))],[[0,1,2,3,4,5,6] if s<0 else [6,5,4,3,2,1,0]]),m,c)
 @model('host_podium','hostPodium',note='host stand with a lit book, 1.15 m')
 def hp(g):
     g.box(.56,.42,.06,base=True,m='dark',c=WAL,b=.008); side(g,.50,[(-.16,.06),(-.16,1.02),(.18,1.14),(.18,.06)],'dark',WAL,b=.006); g.box(.42,.012,.72,(0,-.165,.16),base=True,m='dark',c='#5d3c26',b=.005); g.box(.52,.40,.02,(0,.01,1.09),r=(19.4,0,0),m='leather',c='#2a1812',b=.006); g.box(.52,.36,.014,(0,-.0,.062),base=True,m='metal',c=GOLD,b=.003)

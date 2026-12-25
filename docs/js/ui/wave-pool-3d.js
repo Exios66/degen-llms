@@ -10,7 +10,7 @@ import {
   SRGBColorSpace, Scene, ShaderMaterial, Texture, Vector3, Vector4, WebGLRenderer,
 } from "../../vendor/three.bundle.js";
 import { SHARED, getProp, instanceProp } from "../gfx/kit.js";
-import { Person } from "../gfx/people.js";
+import { OLD_ROOMS, Person } from "../gfx/people.js";
 import { randomGuest } from "../gfx/looks.js";
 import "../gfx/props/pool.js";
 import { TILE, waterTile } from "./water-tile.js";
@@ -334,7 +334,7 @@ export function createFigure() {
   const group = new Group();
   const tub = floatRing({ kind: "ring", c: 0xffb02e }, 1.24);
   tub.position.y = -0.2;
-  const people = [LOOK, SOAKED].map((look) => { const who = new Person(look); who.pose = "sit"; who.face(-0.12, true); who.root.position.y = -0.64; group.add(who.root); return who; });
+  const people = [LOOK, SOAKED].map((look) => { const who = new Person(look, { size: OLD_ROOMS }); who.pose = "sit"; who.face(-0.12, true); who.root.position.y = -0.64; group.add(who.root); return who; });
   group.add(tub);
   return {
     group,

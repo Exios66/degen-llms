@@ -4,12 +4,12 @@
  * handed; it decides nothing.
  */
 import {
-  BoxGeometry, CapsuleGeometry, Color, CylinderGeometry, DoubleSide, Group, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial,
-  PlaneGeometry, PointLight, Quaternion, Scene, SphereGeometry, SpotLight, TorusGeometry, Vector3,
+  BoxGeometry, CapsuleGeometry, Color, CylinderGeometry, DoubleSide, Group, InstancedMesh, MathUtils, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial,
+  PlaneGeometry, PointLight, Quaternion, Scene, SphereGeometry, SpotLight, Vector3,
 } from "../../vendor/three.bundle.js";
 import { canvasTexture, FONT_DISPLAY } from "../gfx/kit.js";
 import { seeded } from "../gfx/hash.js";
-import { Person } from "../gfx/people.js";
+import { OLD_ROOMS, Person } from "../gfx/people.js";
 import { Stage } from "../gfx/stage.js";
 import { reducedMotion } from "../settings.js";
 import { lookOf } from "./sports-art.js";
@@ -151,34 +151,15 @@ function buildRing(cage) {
 class Fighter {
   constructor(person, side) {
     const { skin, hair, style, kit, trim, top } = lookOf(person);
-    const look = { outfit: "swim", skin: toHex(skin).getHex(), color: toHex(kit).getHex(), hair: toHex(hair).getHex(), hairstyle: style, accent: toHex(trim).getHex() };
+    const look = { outfit: "boxer", femme: Boolean(top), skin: toHex(skin).getHex(), color: toHex(kit).getHex(), hair: toHex(hair).getHex(), hairstyle: style, accent: toHex(trim).getHex(), height: 1.02, build: 1.08 };
     this.side = side;
-    this.person = new Person(look);
+    this.person = new Person(look, { size: OLD_ROOMS });
     this.x = side * CORNER;
     this.goal = side * REACH;
     this.fall = 0;
     this.down = false;
     this.action = null;
     this.hurt = 0;
-    const leather = matte(side < 0 ? 0xc02a3c : 0x2f5ea8, { roughness: 0.35 });
-    for (const arm of [this.person.armL, this.person.armR]) {
-      const glove = new Mesh(new SphereGeometry(0.092, 18, 14), leather);
-      glove.scale.set(0.95, 1.2, 1.05);
-      glove.position.set(0, -0.41, 0.036);
-      glove.castShadow = true;
-      arm.add(glove);
-    }
-    const band = new Mesh(new TorusGeometry(0.158, 0.022, 10, 26), matte(toHex(trim)));
-    band.rotation.x = Math.PI / 2;
-    band.scale.set(1.08, 0.88, 1.4);
-    band.position.y = 0.05;
-    this.person.torso.add(band);
-    if (top) {
-      const vest = new Mesh(new CylinderGeometry(0.176, 0.158, 0.15, 24), matte(toHex(top)));
-      vest.scale.set(1.08, 1, 0.87);
-      vest.position.y = 0.3;
-      this.person.torso.add(vest);
-    }
   }
 
   strike(kind) { this.action = { kind, t: 0 }; }
@@ -196,25 +177,23 @@ class Fighter {
 
     const bob = walking || this.down ? 0 : Math.sin(clock * 5 + this.side) * 0.018;
     let lunge = 0;
-    const { armL, armR, torso, head, body, legL, legR } = person;
+    const { armL, armR, foreL, foreR, torso, head, body, legL, legR, shinL, shinR } = person;
     if (!this.celebrating) {
-      armL.rotation.set(-2.05 + bob * 3, 0.12, -0.3); armR.rotation.set(-2.25 - bob * 3, -0.12, 0.34);
-      armL.scale.y = 0.74; armR.scale.y = 0.62;
-      if (!walking) { legL.rotation.x = -0.24; legR.rotation.x = 0.26; }
-      torso.rotation.set(0.1 + bob * 2, 0.16, 0);
-      head.rotation.set(0.08, 0, 0);
+      // The guard: elbows in, gloves at the cheeks, weight between both feet, one of them ahead.
+      armL.rotation.set(-0.82 + bob * 2, 0.1, -0.16); armR.rotation.set(-0.62 - bob * 2, -0.1, 0.16); foreL.rotation.set(-1.95, 0, -0.18); foreR.rotation.set(-2.25, 0, 0.2);
+      if (!walking) { legL.rotation.x = -0.34; legR.rotation.x = 0.16; shinL.rotation.x = 0.3; shinR.rotation.x = 0.34; }
+      torso.rotation.set(0.12 + bob * 2, -0.3, 0);
+      head.rotation.set(0.1, 0.24, 0);
     }
     if (this.action) {
       this.action.t += dt * brisk;
       const t = this.action.t / 0.34;
       const out = t >= 1 ? 0 : Math.sin(Math.min(1, t) * Math.PI);
-      const { kind } = this.action;
-      const arm = kind === "jab" || kind === "hook" ? armL : armR;
-      const body_ = kind === "body";
-      arm.rotation.set(-2.1 + out * (body_ ? 0.85 : 0.42), kind === "hook" ? out * 0.7 : 0, (arm === armL ? -0.2 : 0.2) * (1 - out));
-      arm.scale.y = 0.68 + out * 0.62;
-      torso.rotation.y += (arm === armL ? -0.45 : 0.5) * out;
-      torso.rotation.x += (body_ ? 0.4 : 0.14) * out;
+      const { kind } = this.action; const low = kind === "body"; const left = kind === "jab" || kind === "hook"; const [arm, fore] = left ? [armL, foreL] : [armR, foreR]; const d = left ? 1 : -1;
+      arm.rotation.set(MathUtils.lerp(arm.rotation.x, low ? -1.05 : kind === "hook" ? -1.4 : -1.58, out), kind === "hook" ? -d * out * 0.5 : 0, kind === "hook" ? d * out * 0.7 : arm.rotation.z * (1 - out));
+      fore.rotation.set(fore.rotation.x * (1 - out * (kind === "hook" ? 0.35 : 0.97)), 0, fore.rotation.z * (1 - out));
+      torso.rotation.y += (left ? -0.35 : 0.75) * out;
+      torso.rotation.x += (low ? 0.4 : 0.14) * out;
       lunge = out * 0.2;
       if (t >= 1) this.action = null;
     }
@@ -227,7 +206,6 @@ class Fighter {
       body.rotation.x = -this.fall * Math.PI * 0.49;
       body.position.y = this.fall * 0.17;
       armL.rotation.set(-0.5 - (1 - this.fall), 0, 0.9 * this.fall); armR.rotation.set(-0.4 - (1 - this.fall), 0, -0.9 * this.fall);
-      armL.scale.y = armR.scale.y = 1;
     } else { body.rotation.x = 0; body.position.y += Math.abs(bob); }
     if (foe.pinned && !this.down) { torso.rotation.x = 0.9; body.position.y = -0.3; legL.rotation.x = -1.5; legR.rotation.x = 1.1; }
     person.root.position.set(this.x - this.side * lunge, 0, 0);

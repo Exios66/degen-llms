@@ -11,13 +11,13 @@ def bed(g):
     W,L=1.95,2.05; g.box(W,L,.22,(0,0,.08),base=True,m='linen',c='#6d6250',b=.02); [g.box(.07,.07,.08,(x*(W/2-.10),y*(L/2-.1),0),base=True,m='dark',c=WAL,b=.005) for x in(-1,1) for y in(-1,1)]; g.cushion(W,L,.26,(0,0,.30),m='linen',c=LIN,corner=.03,puff=.06,pipe='#d8d2c4')
     n=26
     def duvet(u,v):
-        x=(u-.5)*2; y=-L/2-.03+(L*.72)*v; X=x*1.10; d=max(0,abs(X)-.94); z=.585-.035*max(0,abs(X)-.80)**2*8-min(1,d/.16)**1.4*.30*(1 if d>0 else 0); xx=np.sign(X)*min(abs(X),.94+.07*min(1,d/.16)**.6)*(W/2+.0)/.95; f=max(0,.10-v)/.10; z-=.27*f**1.6; w=.010*math.sin(9*x+4*v)*math.sin(7*v+3)+.007*math.sin(23*x+11*v)+.006*math.sin(31*v-9*x); return (xx+w*.6*(d>0),y-.0*f+.03*f,z+w)
+        x=(u-.5)*2; y=-L/2-.055+(.105*(v/.10)**3 if v<.10 else .105+(L*.72-.105)*(v-.10)/.90); X=x*1.10; d=max(0,abs(X)-.94); z=.585-.035*max(0,abs(X)-.80)**2*8; xx=np.sign(X)*min(abs(X),.94+.07*min(1,d/.16)**.6)*(W/2+.0)/.95; f=max(0,.10-v)/.10; ds,df=min(1,d/.16)**1.4*.30,.25*f**1.15; z-=max(ds,df)+.02*min(ds,df)/.3; w=.010*math.sin(9*x+4*v)*math.sin(7*v+3)+.007*math.sin(23*x+11*v)+.006*math.sin(31*v-9*x); return (xx+w*.6*(d>0),y-.0*f+.03*f,z+w)
     g.grid(duvet,40,30,m='linen',c=LIN,a=80,lo=.45); 
-    def fold(u,v): t=v*pi; y=L*.72-L/2-.03; x=(u-.5)*2; return (x*(W/2+.01),y-.16+.17*math.sin(t)*.35+.20*v,.612+.028*math.sin(t)+.005*math.sin(13*x))
-    g.grid(fold,24,8,m='linen',c='#f6f3ec',a=80)
-    def run(u,v): x,y,z=duvet(u,.14+.26*v); return (x*1.006,y,z+.010+.004*math.sin(pi*v))
+    def fold(u,v): x,y,z=duvet(u,.80+.18*v); return (x*1.004,y+.05,z+.008+.026*math.sin(pi*v)**.6)
+    g.grid(fold,34,8,m='linen',c='#f6f3ec',a=80)
+    def run(u,v): x,y,z=duvet(u,.14+.26*v); return (x*1.016,y,z+.013+.004*math.sin(pi*v))
     g.grid(run,34,8,m='velvet',c='#1f4a4d',a=80); 
-    for x,y,z,r,w,h,c,m in((-.50,.80,.60,58,.74,.48,LIN,'linen'),(.50,.80,.60,58,.74,.48,LIN,'linen'),(-.47,.58,.61,50,.70,.46,'#f6f3ec','linen'),(.47,.58,.61,50,.70,.46,'#f6f3ec','linen'),(0,.38,.62,52,.60,.36,'#a4793a','velvet')):
+    for x,y,z,r,w,h,c,m in((-.50,.735,.60,68,.74,.48,LIN,'linen'),(.50,.735,.60,68,.74,.48,LIN,'linen'),(-.47,.55,.61,54,.70,.46,'#f6f3ec','linen'),(.47,.55,.61,54,.70,.46,'#f6f3ec','linen'),(0,.38,.62,52,.60,.36,'#a4793a','velvet')):
         with g.at(x,y,z,r=(r,g.rnd(-3,3),g.rnd(-3,3))): g.cushion(w,h,.19,(0,h*.42,-.06),m=m,c=c,puff=.62,corner=.09,pipe=c)
     g.box(W+.30,.10,1.28,(0,L/2+.05,.10),base=True,m='dark',c=WAL,b=.008); k=9
     for i in range(k): w=(W+.24)/k; g.cushion(w-.006,1.06,.07,(-(W+.24)/2+w*(i+.5),L/2-.0,.80),r=(90,0,0),m='velvet',c='#8a7a62',corner=.05,puff=.35)

@@ -52,9 +52,11 @@ def fish(L, c, c2, tall=.42, stripes=0):
 
 
 def reef(R, x, z, w, d, y0, top, seed=4):
-    """plinth to y0, glass to `top`, a bronze head; the fish hang still as in a photograph"""
+    """plinth to y0, glass to `top`, a head of carved plaster; the fish hang still as in a photograph"""
     g = np.random.default_rng(seed); x0, x1, z0, z1 = x - w / 2, x + w / 2, z - d / 2, z + d / 2; add = lambda m, q, dens=26, **k: R.add(m, q, dens=dens, **k)
-    add('marble_black', at(sweep([(.0, y0), (.04, y0 - .01), (.05, y0 - .03), (.05, y0 - .06), (0, y0 - .09), (0, .16), (.03, .14), (.03, 0)], rect(-w / 2, -d / 2, w / 2, d / 2), True), x, 0, z)); add('mahogany', at(sweep([(-.3, 3.98), (.10, 3.96), (.11, 3.93), (.10, 3.89), (.06, 3.86), (.06, top + .12), (.045, top + .10), (.045, top + .02), (.03, top), (-.06, top)], rect(-w / 2, -d / 2, w / 2, d / 2), True), x, 0, z), cut=1); add('mahogany', floor(x0, z0, x1, z1, 3.975), 4)
+    add('marble_black', at(sweep([(.0, y0), (.04, y0 - .01), (.05, y0 - .03), (.05, y0 - .06), (0, y0 - .09), (0, .16), (.03, .14), (.03, 0)], rect(-w / 2, -d / 2, w / 2, d / 2), True), x, 0, z)); ring = rect(-w / 2, -d / 2, w / 2, d / 2); up = lambda prof: at(sweep(prof, ring, True, c=WHITE), x, 0, z); cv = lambda band, prof: add('carved', at(carve(band, prof, ring, True), x, 0, z), 30, cut=1)
+    add('plaster', up([(-.35, 4.06), (.24, 4.04), (.26, 4.02), (.26, 3.97), *quarter(.24, 3.955, .15, 3.87, 4, True), (.145, 3.855)]), cut=1); cv('eggs', [(.145, 3.855), (.14, 3.82), (.11, 3.79), (.08, 3.78)]); add('plaster', up([(.08, 3.78), (.055, 3.77), (.05, 3.74), (.05, 3.02), (.065, 3.01), (.07, 2.98), (.05, 2.97)]), cut=1); cv('leaves', [(.05, 2.97), (.06, 2.93), (.05, 2.89), (.035, 2.875)]); add('bronze', up([(.035, 2.875), (.04, 2.86), (.04, top + .01), (.03, top), (-.06, top)]).tint((.3, .3, .3)), 12); add('plaster', floor(x0 - .2, z0 - .2, x1 + .2, z1 + .2, 4.05), 4)
+    add('plaster', panel((V3(x, 0, z1 + .051), V3(1, 0, 0), V3(0, 1, 0), V3(0, 0, 1)), -w / 2 + .2, 3.10, w / 2 - .2, 3.68, k=.6), cut=1)
     for sx in (x0, x1): add('bronze', box(sx - .025, y0, z1 - .05, sx + .025, top, z1, .004), 12)
     for i in range(1, 4): add('bronze', box(x0 + w * i / 4 - .012, y0, z1 - .03, x0 + w * i / 4 + .012, top, z1 - .002, .003), 12)
     add('glass', quad((x0, y0, z1 - .004), (x1, y0, z1 - .004), (x1, top, z1 - .004), (x0, top, z1 - .004)), 0); [add('glass', quad(*q), 0) for q in (((x1, y0, z1), (x1, y0, z0), (x1, top, z0), (x1, top, z1)), ((x0, y0, z0), (x0, y0, z1), (x0, top, z1), (x0, top, z0)))]
@@ -71,5 +73,5 @@ def reef(R, x, z, w, d, y0, top, seed=4):
     for (L, c, c2, t, s), n in kinds_:
         f = fish(L, c, c2, t, s); cx, cy = g.uniform(x0 + 1, x1 - 1), g.uniform(y0 + .8, top - .35)
         for k in range(n): sp = 1.1 if n > 4 else 3; school.append(at(f.copy().scale(g.uniform(.85, 1.15)), float(np.clip(cx + g.normal() * sp, x0 + .3, x1 - .3)), float(np.clip(cy + g.normal() * .28, y0 + .55, top - .12)), z0 + g.uniform(.25, .62), g.choice([0, 180]) + g.uniform(-28, 28)))
-    add('paint', join(school), 0)
-    R.lamp('area', at=(x, top - .02, z), power=3.4, size=(w - .4, .4), color=(.55, .92, 1)); R.lamp('area', at=(x, (y0 + top) / 2, z1 + .06), to=(0, -.1, 1), power=3.6, size=(w - .6, 1.4), color=(.25, .72, 1))
+    add('paint', join(school), 9)
+    R.lamp('area', at=(x, top - .02, z), power=3.0, size=(w - .4, .4), color=(.55, .95, 1)); R.lamp('area', at=(x, (y0 + top) / 2, z1 + .06), to=(0, -.1, 1), power=1.6, size=(w - .6, 1.4), color=(.25, .72, 1))

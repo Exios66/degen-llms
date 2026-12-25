@@ -231,7 +231,7 @@ function anchorsOf(plan, joints, heel, worn) {
 function palette(look, plan) {
   const skin = skinTone(look.skin ?? 0xe0ac84); const hair = hairTone(look.hair ?? 0x2a1c18);
   const table = {
-    color: () => rgb(look.color ?? 0x24222e), accent: () => rgb(look.accent ?? 0xe2ac4a), skin: () => skin, hair: () => hair, lash: () => mix(hair, [0.008, 0.006, 0.006], 0.85), half: () => [0.5, 0.5, 0.5],
+    color: () => rgb(look.color ?? 0x24222e), accent: () => rgb(look.accent ?? 0xe2ac4a), skin: () => skin, hair: () => hair, tip: () => mix(hair.map((x) => x * 1.7 + 0.006), [0.5, 0.36, 0.22], 0.05), lash: () => mix(hair, [0.008, 0.006, 0.006], 0.85), half: () => [0.5, 0.5, 0.5],
     white: () => WHITE, black: () => [0.012, 0.012, 0.014], silk: () => [0.014, 0.014, 0.017], gold: () => [0.72, 0.49, 0.2], silver: () => [0.62, 0.63, 0.65], leather: () => [0.05, 0.022, 0.012],
   };
   /** "color", "0xrrggbb", a number, or [name, factor] or [name, name, share]. */

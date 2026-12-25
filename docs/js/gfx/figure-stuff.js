@@ -30,7 +30,7 @@ const WEAVES = 8; const TILE = 128;
 const WEAVE_OF = `
   vec3 weaveOf(int k) {
     if (k == 9) return vec3(1.0, 0.020, 0.55); if (k == 10) return vec3(1.0, 0.012, 0.9); if (k == 11) return vec3(2.0, 0.034, 0.9); if (k == 12) return vec3(3.0, 0.030, 1.0);
-    if (k == 6) return vec3(4.0, 0.030, 0.22); if (k == 7) return vec3(5.0, 0.036, 1.5); if (k == 4) return vec3(6.0, 0.028, 0.5); if (k == 1) return vec3(7.0, 0.017, 0.34);
+    if (k == 6) return vec3(4.0, 0.030, 0.22); if (k == 7) return vec3(5.0, 0.036, 1.5); if (k == 4) return vec3(6.0, 0.028, 0.5); if (k == 1) return vec3(7.0, 0.012, 0.10);
     if (k == 15) return vec3(0.0, 0.050, 1.2); if (k == 0 || k == 8) return vec3(0.0, 0.016, 0.5); return vec3(0.0, 1.0, 0.0);
   }`;
 
@@ -98,24 +98,21 @@ const cards = new WeakMap();
 
 class Sheets {
   constructor() {
-    this.list = []; this.sheets = []; this.base = ""; this.small = false; this.stamp = 0; this.clock = 0;
+    this.list = []; this.sheets = []; this.url = null; this.small = false; this.stamp = 0; this.clock = 0;
     this.where = new DataTexture(new Float32Array(MOST * 4), MOST, 1, RGBAFormat, FloatType); this.where.minFilter = this.where.magFilter = NearestFilter; this.where.generateMipmaps = false;
     for (let i = 0; i < MOST; i += 1) this.where.image.data.set([-1, 0.5, 0, 0], i * 4);
     this.where.needsUpdate = true;
     this.uniforms = { tWhere: { value: this.where }, tPaint: { value: null }, tRelief: { value: null }, tPaintBig: { value: null }, tReliefBig: { value: null }, tWeave: { value: null } };
   }
 
-  /** @param {{ name: string, big?: boolean }[]} list the pictures there are, in the order of their numbers @param {string} base folder */
-  open(list, base, { small = this.small } = {}) {
-    this.list = list; this.base = base; this.small = small; this._shelves();
+  /** @param {{ name: string, big?: boolean }[]} list the pictures there are, in the order of their numbers @param {(name: string, kind: "c" | "n") => string} url */
+  open(list, url, { small = this.small } = {}) {
+    this.list = list; this.url = url; this.small = small; this._shelves();
   }
-
-  /** More pictures at the end of the list, from another folder: the number of the first. */
-  add(list, base) { const first = this.list.length; this.list = this.list.concat(list.map((l) => ({ ...l, base }))); this._shelves(); return first; }
 
   _shelves() {
     if (this.shelf) return;
-    this.uniforms.tWeave.value = weaves(); const half = this.small ? 2 : 1; this.shelf = new Shelf(512 / half, this.small ? 20 : 28, false); this.large = new Shelf(1024 / half, this.small ? 4 : 6, true);
+    this.uniforms.tWeave.value = weaves(); const half = this.small ? 2 : 1; this.shelf = new Shelf(512 / half, 14, false); this.large = new Shelf(1024 / half, 3, true);
     [this.uniforms.tPaint, this.uniforms.tRelief] = this.shelf.uniforms; [this.uniforms.tPaintBig, this.uniforms.tReliefBig] = this.large.uniforms;
   }
 
@@ -134,7 +131,7 @@ class Sheets {
     if (sheet.slot >= 0) { sheet.left = this.clock += 1; return sheet.due ?? undefined; }
     if (!sheet.due) {
       sheet.due = (async () => {
-        sheet.files ??= await Promise.all(["c", "n"].map(async (k) => { const r = await fetch(`${sheet.base ?? this.base}${sheet.name}_${k}.webp`); if (!r.ok) throw new Error(`${sheet.name}_${k}.webp: ${r.status}`); return r.blob(); }));
+        sheet.files ??= await Promise.all(["c", "n"].map(async (k) => { const r = await fetch(this.url(sheet.name, k)); if (!r.ok) throw new Error(`${sheet.name}_${k}.webp: ${r.status}`); return r.blob(); }));
         const shelf = sheet.big ? this.large : this.shelf; await this._unpack(sheet, shelf.size);
         shelf.take(sheet); sheet.turn = this.stamp += 1; const { data } = this.where.image; data[sheet.i * 4] = sheet.slot; data[sheet.i * 4 + 2] = sheet.big ? 1 : 0;
         for (const other of this.sheets) if (other && other.slot < 0) data[other.i * 4] = -1;
@@ -210,7 +207,8 @@ const MAP = `
   { fgKind = int(vStuff.y + 0.5); vec2 q = vPlace.xy, dx = dFdx(q), dy = dFdy(q); vec3 paint = vec3(0.5, 0.0, 0.5); fgRelief = vec3(0.5, 0.5, fgKind == 1 ? 0.0 : 0.5); float slot = vPlace.z; float dots = 512.0;
     if (slot > 900.0) { vec3 a = vec3(q, slot - 1000.0); if (a.z > -0.5) { paint = textureGrad(tPaintBig, a, dx, dy).rgb; fgRelief = textureGrad(tReliefBig, a, dx, dy).rgb; } dots = 1024.0; }
     else if (slot > -0.5) { vec3 a = vec3(q, slot); paint = textureGrad(tPaint, a, dx, dy).rgb; fgRelief = textureGrad(tRelief, a, dx, dy).rgb; }
-    if (slot < -0.5) paint = vec3(0.5);
+    if (slot < -0.5) { paint = vec3(0.5, 0.0, 0.5); if (fgKind == 1) paint = vec3(0.5); if (fgKind == 2 || fgKind == 8) fgRelief.b = 1.0; }
+    if (fgKind == 3 || fgKind >= 13 && fgKind < 15) { if (slot < -0.5) paint = vec3(0.5); }
     if (fgKind == 1) diffuseColor.rgb = mix(paint * 2.0 * vTint, vTint2.rgb, fgRelief.b * vTint2.a); else if (fgKind == 3 || fgKind == 13 || fgKind == 14) diffuseColor.rgb = paint * 2.0 * vTint; else diffuseColor.rgb = paint.r * 2.0 * mix(vTint, vTint2.rgb, paint.g * vTint2.a);
     fgSkin = fgKind == 1 ? 1.0 : 0.0; fgHair = fgKind == 2 ? 1.0 : 0.0; fgEye = fgKind == 3 ? 1.0 : 0.0; fgCloth = (fgKind == 0 || fgKind >= 8 && fgKind <= 12) ? 1.0 : 0.0;
     if (fgKind == 2 || fgKind == 8) {
@@ -219,8 +217,11 @@ const MAP = `
     diffuseColor.rgb *= mix(1.0, vStuff.w, 0.85); }`;
 const NORMAL = `
   { // The frame of the picture on the body, from how both run over the screen; no tangents are stored.
+    float side = faceDirection;
+    // A lock of hair shines like the head it lies on, whichever side of it is seen.
+    if (fgKind == 2) { normal *= faceDirection; side = 1.0; vec3 v = normalize(vViewPosition); float d = dot(normal, v); if (d < 0.12) normal = normalize(normal + v * (0.12 - d)); }
     vec3 px = dFdx(-vViewPosition), py = dFdy(-vViewPosition); vec2 dx = dFdx(vPlace.xy), dy = dFdy(vPlace.xy); vec3 across = cross(py, normal), up = cross(normal, px);
-    vec3 T = across * dx.x + up * dy.x, B = across * dx.y + up * dy.y; float big = max(dot(T, T), dot(B, B)); float inv = big > 0.0 ? inversesqrt(big) * faceDirection : 0.0; fgFibre = -B * inv;
+    vec3 T = across * dx.x + up * dy.x, B = across * dx.y + up * dy.y; float big = max(dot(T, T), dot(B, B)); float inv = big > 0.0 ? inversesqrt(big) * side : 0.0; fgFibre = -B * inv;
     vec2 s = (fgRelief.xy - 0.50196) * 2.0; s.y = -s.y; vec3 w = weaveOf(fgKind);
     if (w.z > 0.0 && vPlace.w > 0.0) {
       vec2 at = vPlace.xy * vPlace.w / w.y; float far = max(length(dFdx(at)), length(dFdy(at))) * ${TILE.toFixed(1)}; vec3 t = texture(tWeave, vec3(at, w.x)).rgb; float k = w.z * (1.0 - smoothstep(1.5, 7.0, far));

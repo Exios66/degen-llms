@@ -45,9 +45,9 @@ def lounge(g):
         else: x=B(u,1-(q-1.8)/1.2)
         return x
     g.grid(sk,n,24,m=m,c=c,a=80,flip=True)
-    for e in(0,1): L=[sk(e,v) for v in np.linspace(0,1,17)]; g.loft([L[:9],L[:7:-1]],m=m,c=c,closed=False,a=60,flip=e==1) if False else g.tube([sk(e,v) for v in np.linspace(.0,.98,16)],.006,m,'#173235',n=26,seg=6)
     for e in(0,1):
-        L=[np.array(sk(e,v)) for v in np.linspace(0,1,25)]; g.add(Part([sum(L)/len(L)]+L,[[0,i+1,i+2] for i in range(24)] if e==1 else [[0,i+2,i+1] for i in range(24)]),m,c)
+        L=[np.array(sk(e,v)) for v in np.linspace(0,1,25)]; g.end(L,np.array(sk(e,0))-np.array(sk(abs(e-.03),0)),.028,m,c); g.tube(L,.0045,m,'#173235',n=30,seg=6)
+    g.grid(lambda u,v:tuple(np.array(sk(u,0))*(1-v)+np.array(sk(u,1))*v),n,1,m=m,c=c,flip=False,lo=1) if g.hi else None
     g.lathe([(0,.14),(.33,.14),(.355,.16),(.36,.28),(.34,.30),(0,.30)],m=m,c=c,seg=36,a=50); g.cushion(.58,.60,.17,(0,-.05,.27),m=m,c=c,corner=.32,puff=.3,pipe='#173235',sag=.01)
     with g.at(0,.20,.42,r=(74,0,0)): g.cushion(.44,.32,.13,(0,.15,-.05),m='boucle',c=CREAM,puff=.7,corner=.12)
     g.lathe([(.30,.10),(.345,.10),(.345,.135),(.30,.135)],m='metal',c=BR,seg=40,a=30); g.lathe([(0,.0),(.27,0),(.28,.01),(.27,.02),(.05,.03),(.04,.04),(.04,.10),(0,.10)],m='metal',c=BR,seg=36,a=30)

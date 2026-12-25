@@ -17,17 +17,17 @@ def slot(screen,top,glow,body=BLK):
         side(g,W,P,'gloss',body,b=.012,a=30); g.box(W+.02,.66,.05,(0,.03,0),base=True,m='plastic',c=RUB,b=.01)
         for s in(-1,1): # shining edges, chrome
             E=[(s*(W/2+.004),-.334,.12),(s*(W/2+.004),-.334,.65),(s*(W/2+.004),-.404,.715),(s*(W/2+.004),-.40,.765),(s*(W/2+.004),-.165,.875),(s*(W/2+.004),-.125,.91),(s*(W/2+.004),-.045,1.60),(s*(W/2+.004),-.092,1.63),(s*(W/2+.004),-.063,2.00)]
-            g.tube(E,1,'soft',glow,n=40,prof=[(-.006,-.010),(.006,-.010),(.006,.010),(-.006,.010)],up=(s,0,.001)); g.tube([(x-s*.018,y-.006,z) for x,y,z in E[5:7]],.006,'chrome',CHR,seg=6)
+            g.tube(E,1,'soft',glow,n=40,prof=[(-.006,-.0065),(.006,-.0065),(.006,.0065),(-.006,.0065)],up=(s,0,.001)); [g.tube([(x+s*o,y-(.003 if o<0 else -.016),z) for x,y,z in E],.0115 if o<0 else .010,'chrome',CHR,n=40,seg=7) for o in((-.016,.003) if g.hi else (-.016,))]
             g.lathe([(.040,0),(.043,.004),(.036,.006),(0,.003)],(s*.27,-.337,.58),r=(90,0,0),m='metal',c='#3a3c3f',seg=20)
         # belly: a lit panel with the machine's name
-        g.box(.58,.012,.30,(0,-.332,.34),m='chrome',c=CHR,b=.004); q=ART(top); g.quad(.555,.275,(q[0],q[1]+(q[3]-q[1])*.14,q[2],q[3]),(0,-.3395,.34),m='slot'); g.box(.30,.03,.09,(0,-.332,.135),m='plastic',c=RUB,b=.01)
+        g.box(.60,.020,.32,(0,-.332,.34),m='chrome',c=CHR,b=.008,seg=3); q=ART(top); g.quad(.555,.275,(q[0],q[1]+(q[3]-q[1])*.14,q[2],q[3]),(0,-.3435,.34),m='slot'); g.box(.30,.03,.09,(0,-.332,.135),m='plastic',c=RUB,b=.01)
         # the big screen sits a little inside its frame
         t=6.5; mz,my=1.25,-.095
         with g.at(0,my,mz,r=(-t,0,0)): 
-            for s in(-1,1): g.box(.035,.05,.70,(s*.300,-.005,0),m='chrome',c=CHR,b=.012,seg=3)
-            for s in(-1,1): g.box(.63,.05,.030,(0,-.005,s*.352),m='chrome',c=CHR,b=.012,seg=3)
-        curved(g,.57,.68,(0,my-.012,mz),t,screen,.018); 
-        with g.at(0,-.088,1.815,r=(-4.5,0,0)): curved(g,.60,.355,(0,-.010,0),0,top,.012); [g.box(.65,.03,.014,(0,-.006,s*.185),m='chrome',c=CHR,b=.005) for s in(-1,1)]
+            for s in(-1,1): g.box(.036,.075,.71,(s*.303,-.020,0),m='chrome',c=CHR,b=.013,seg=3)
+            for s in(-1,1): g.tube([(.30*x,-.006-.036*x*x,s*.352) for x in(-1,-.5,0,.5,1)],1,'chrome',CHR,n=18,prof=[(-.012,-.02),(.012,-.02),(.012,.010),(.006,.016),(-.006,.016),(-.012,.010)],up=(0,0,1),a=50)
+        curved(g,.57,.68,(0,my-.012,mz),t,screen,.036); 
+        with g.at(0,-.088,1.815,r=(-4.5,0,0)): curved(g,.60,.355,(0,-.010,0),0,top,.012); [g.box(.66,.04,.022,(0,-.006,s*.188),m='chrome',c=CHR,b=.009,seg=3) for s in(-1,1)]
         # the deck
         tl=24.6
         for i,(x,w,c) in enumerate(((-.235,.075,'#c9ced6'),(-.145,.075,'#c9ced6'),(-.055,.075,'#c9ced6'),(.035,.075,'#c9ced6'),(.125,.075,'#e8b13a'))): button(g,x,-.325,.803,w,.050,c,tl)

@@ -12,8 +12,11 @@ Needs Python with `bpy` (Blender as a module), `numpy`, `pillow`, `scipy`, `shap
 | Environment | |
 | --- | --- |
 | `WORK` | folder for unfinished work: pictures, layers, layout. Changed geometry throws the layers away, changed lamps do not (`REDO=1`) |
-| `FONTS` | folder with the lettering: `marc.ttf`, `fig.ttf`, `figb.ttf`, `figx.ttf`, `yell.ttf` (Marcellus, Figtree in three weights, Yellowtail; all SIL OFL) |
-| `LIB`, `MATERIALS` | the library of things: `NAME.glb` with its low version `NAME_lo`, and its materials; a missing thing is reported and left out |
+| `FONTS` | folder with the lettering, made by `python fonts.py FOLDER` from the game's own fonts |
+| `PLANS` | the folder OUT of `export-plan.mjs`, for `rooms/hall.py` |
+| `ROOMS` | another folder with room files, to try something out |
+| `LIB` | the library of things (`../props`): `NAME.glb` with its low version `NAME_lo`; a missing thing is reported and left out |
+| `MATERIALS` | another table of materials to look into, if a thing's materials are not in `docs/assets/world/materials.json` yet |
 | `THREADS`, `SPP`, `BOUNCES` | for the path tracer; a layer's own `spp` goes before `SPP` |
 | `LAYER`, `W`, `H`, `FLIP` | for `look`: which light, picture size; `FLIP=1` paints the backs of faces red, which must not be seen anywhere |
 
@@ -27,6 +30,14 @@ Needs Python with `bpy` (Blender as a module), `numpy`, `pillow`, `scipy`, `shap
 | `lighting.py`, `sun.json` | sun, sky and the lamps of the town at the clock's hours, the same as in the rings of the skyline |
 | `bakery.py` | the layers and the files |
 | `rooms/` | one file for each room, with `build(R)` |
+
+## A new room
+
+1. `rooms/hall.py` makes a start out of the plan: `shell(R, plan('spa'), H=4.4, …)` builds walls with skirting, panels and cornice round the ground there is, doorways with doors where the walk has its doors, a floor with a border, a coffered ceiling with a lamp in each coffer, light grid, probe, camera and views; `things(R, P)` puts the library's things where the walk has theirs and prints what the library has nothing for. That is a clean plain hall, not a finished room: give it its own walls, fittings and light, and build what was printed.
+2. Look at it from every side with `look`, then `lay`, then `bake`, then `pack`.
+3. When the folder is complete, add the id to `docs/assets/world/rooms.json`, then run `node scripts/smoke-test-traced.mjs`. After new pictures in `docs/assets/world/tex` run `python ../small.py`.
+
+`R.white = (r, g, b)` multiplies the light of all the room's own lamps: exposure and white balance in one place. `R.few` is the number of triangles below which copies of a thing are melted into the room instead of being drawn as copies. `R.keep` names things of the walk that the walk goes on drawing. `R.thing(name, model, lo, tint=…, swap={material: other})` changes a thing of the library for this room.
 
 ## Shapes
 

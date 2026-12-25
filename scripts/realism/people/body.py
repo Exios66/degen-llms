@@ -124,6 +124,8 @@ def _bones():
             ("toe" + s, "foot" + s, f"toe2-1.{s}.head", ()),
             ("eye" + s, "head", f"eye.{s}.head", (f"eye.{s}",)),
         ]
+    # Ponytails, plaits and long hair swing on this one.
+    out.append(("hairTail", "head", "head.head", ()))
     return out
 
 

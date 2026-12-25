@@ -10,6 +10,8 @@ import {
 } from "../../vendor/three.bundle.js";
 import { seeded } from "./hash.js";
 import { SHARED } from "./kit.js";
+import { sheets } from "./figure-stuff.js";
+import { ROOM } from "./traced/light.js";
 import { Person } from "./people.js";
 
 /** Shirts photographed in this green are dyed to any colour in the shader. */
@@ -25,12 +27,20 @@ const FANS = [
   { outfit: "hoodie", hairstyle: "side", hat: "cap", hatColor: DYE, skin: 0xf2cfae, hair: 0xd8b06a },
 ];
 const CELL = [96, 128];
-/** What part of a figure a card shows, in the figure's own metres: from the lap up. */
-const FRAME = { left: -0.56, right: 0.56, bottom: 0.44, top: 1.93 };
+/** What part of a figure a card shows, in metres: from the lap up, with room for raised arms. */
+const FRAME = { left: -0.68, right: 0.68, bottom: 0.5, top: 2.31 };
+/** Height of a figure on whose measure the seats go: a card is this much of it. */
+const TALL = 1.8;
 
-/** Take the photographs: everyone once with their hands down and once with them up. */
+/** An empty sheet, and the photographs on it as soon as everyone is there: each once with their hands down and once with them up. */
 function photograph(renderer) {
   const target = new WebGLRenderTarget(CELL[0] * FANS.length, CELL[1] * 2, { type: HalfFloatType, samples: 4, generateMipmaps: true, minFilter: LinearMipmapLinearFilter, magFilter: LinearFilter });
+  const fans = FANS.map((fan) => new Person({ color: DYE, accent: 0xffd98a, ...fan })); target.gone = false;
+  Promise.all(fans.map((fan) => fan.ready)).then(() => sheets.settle(renderer, new Set(fans.flatMap((fan) => fan.layers)))).then(() => { if (!target.gone) develop(renderer, target, fans); }).finally(() => fans.forEach((fan) => fan.dispose()));
+  return target;
+}
+
+function develop(renderer, target, fans) {
   const scene = new Scene();
   const key = new DirectionalLight(0xfff2dc, 2.2);
   key.position.set(-1.6, 3.4, 3);
@@ -38,23 +48,22 @@ function photograph(renderer) {
   rim.position.set(2.4, 2.4, -2);
   scene.add(key, rim, new HemisphereLight(0xdfe4ff, 0x5a4858, 1.35));
   const camera = new OrthographicCamera(FRAME.left, FRAME.right, FRAME.top, FRAME.bottom, 0.1, 10);
-  camera.position.set(0, 1.9, 5);
+  camera.position.set(0, 0.5, 5);
   camera.rotation.x = -0.1;
-  camera.position.y = 0.5;
   const before = { target: renderer.getRenderTarget(), auto: renderer.autoClear, color: renderer.getClearColor(new Color()), alpha: renderer.getClearAlpha() };
-  const shadows = renderer.shadowMap.enabled;
+  const shadows = renderer.shadowMap.enabled; const traced = ROOM.uTraced.value; ROOM.uTraced.value = 0;
   renderer.shadowMap.enabled = false;
   renderer.setRenderTarget(target);
   renderer.setClearColor(0x000000, 0);
   renderer.clear();
   renderer.autoClear = false;
-  FANS.forEach((fan, i) => {
-    const person = new Person({ color: DYE, accent: 0xffd98a, ...fan });
+  fans.forEach((person, i) => {
     person.face((i % 3 - 1) * 0.22, true);
     scene.add(person.root);
     for (const row of [0, 1]) {
       person.pose = row ? "cheer" : "idle";
-      person.update(0.016, 1.3 + i * 0.4, 0);
+      // A moment, so that their arms are where they go.
+      for (let k = 0; k < 24; k += 1) person.update(0.05, i * 0.4 + k * 0.05, 0);
       if (row) { person.body.position.y = 0; }
       target.viewport.set(i * CELL[0], row * CELL[1], CELL[0], CELL[1]);
       target.scissor.set(i * CELL[0], row * CELL[1], CELL[0], CELL[1]);
@@ -69,8 +78,7 @@ function photograph(renderer) {
   renderer.setRenderTarget(before.target);
   renderer.setClearColor(before.color, before.alpha);
   renderer.autoClear = before.auto;
-  renderer.shadowMap.enabled = shadows;
-  return target;
+  renderer.shadowMap.enabled = shadows; ROOM.uTraced.value = traced;
 }
 
 /**
@@ -110,7 +118,7 @@ export class Crowd {
     geometry.instanceCount = n;
     this.uniforms = {
       uTime: SHARED.uTime, uSheet: { value: this.sheet.texture }, uCheer: { value: new Vector3() }, uWave: { value: -1 }, uFlash: { value: 0 }, uLight: { value: new Color(1, 1, 1) },
-      uShape: { value: new Vector3((FRAME.right - FRAME.left) / 1.5, (FRAME.top - FRAME.bottom) / 1.5, 1 / FANS.length) },
+      uShape: { value: new Vector3((FRAME.right - FRAME.left) / TALL, (FRAME.top - FRAME.bottom) / TALL, 1 / FANS.length) },
     };
     this.mesh = new Mesh(geometry, new ShaderMaterial({
       uniforms: this.uniforms,
@@ -164,7 +172,7 @@ export class Crowd {
   /** Send a wave around the ground. */
   startWave() { if (this.wave < 0) this.wave = 0; }
 
-  dispose() { this.sheet.dispose(); this.mesh.geometry.dispose(); this.mesh.material.dispose(); }
+  dispose() { this.sheet.gone = true; this.sheet.dispose(); this.mesh.geometry.dispose(); this.mesh.material.dispose(); }
 }
 
 /* ── The bowl ───────────────────────────────────────────────────────────── */

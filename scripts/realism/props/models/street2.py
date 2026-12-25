@@ -125,7 +125,7 @@ def bcase(g):
         P=[(-.62,.0),(-.60,.13),(-.42,.19),(-.24,.155),(-.12,.14),(.05,.165),(.16,.10),(.24,.055),(.58,.055),(.62,.07),(.66,0)]; P=P+[(x,-y) for x,y in P[-2:0:-1]]; return [(x,y*(1+o)) for x,y in spline(np.array([(x,y,0) for x,y in P]),40,True)[:,:2]]
     o=shape(0); g.extrude(o,.012,m='leather',c='#1d1a18'); 
     for z0,lid in((0,False),(0,True)):
-        with g.at(0,.0 if not lid else .185,.0 if not lid else .105,r=(0,0,0) if not lid else (72,0,0)), g.at(0,0 if not lid else .19,0):
+        with g.at(0,.0 if not lid else .178,.0 if not lid else .082,r=(0,0,0) if not lid else (74,0,0)), g.at(0,0 if not lid else .186,0):
             q=o if not lid else [(x,-y) for x,y in o][::-1]; ring=lambda z,k:[(x*k,y*k,z) for x,y in q]; h=.105 if not lid else .06
             g.loft([ring(.0,1),ring(h,1),ring(h,.965),ring(.012,.96)],m='leather',c='#1d1a18',cap=(True,False),flip=not lid); g.loft([ring(.013,.958),ring(h-.004,.963)][::-1],m='velvet',c='#5a1420',cap=(False,False),flip=not lid); g.extrude([(x*.96,y*.96) for x,y in q],.004,at=(0,0,.012),m='velvet',c='#5a1420')
     for i in range(26 if g.hi else 10): a=g.rnd(0,6.28); r=.13*g.rnd()**.5; g.cyl(.0125,.002,(-.36+r*math.cos(a)*1.3,r*math.sin(a),.018+.001*i%.004),m='metal',c=('#c9a14c','#c7cacd','#a8663c')[i%3],b=0,seg=10,r=(g.rnd(-20,20),g.rnd(-20,20),0))

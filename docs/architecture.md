@@ -118,6 +118,8 @@ The main pictures of venues are photographs of the 3D rooms, taken by `scripts/c
 
 The Las Vegas around the resort is the real one, ray-traced ahead of time. `docs/assets/skyline/` holds each view as separate layers: the town in six kinds of daylight, and four kinds of lamps. `docs/js/gfx/skyline.js` blends them by the resort's clock behind the outdoor rooms, `skyline-frames.js` shows them in windows and on pages, and `docs/js/gfx/vegas/hours.js` knows where the sun stands. `scripts/skyline/` builds the model and the pictures from open map data, which is credited at the end of [About](about.md). `scripts/capture-city-stills.cjs` takes the stills that pages show first.
 
+Rooms are moving to ray-traced light as well. A room listed in `docs/assets/world/rooms.json` comes as a model, light painted over its surfaces, light for the people in it, and points that hold its reflections. `docs/js/gfx/traced/` reads and lights it, `docs/rpg/js/world3d/TracedRoom.js` puts it into the walk, and the lamps and daylight follow the same clock as the city. A room that is not listed, or whose files do not arrive, is built in code as before. `scripts/realism/README.md` explains the files.
+
 ### The resort walk
 
 The walk keeps the game and the drawing apart. `OverworldScene` knows where everyone is and what happens when you press E. A view draws it: `View3D` with three.js, or `FlatView` as a simple map when WebGL is missing. Both answer to the same calls.

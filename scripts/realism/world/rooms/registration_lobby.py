@@ -10,8 +10,8 @@ AISLE = [(x, z) for x in (3.4, 24.0) for z in (4.7, 8.2, 11.7, 15.2, 18.7, 22.2)
 
 
 def build(R):
-    R.volume = (2.6, 3.6, 27.4, 27.6, 2.07, [.4, 1.3, 2.7, 5.0]); R.layers = {'always': dict(spp=48), **{'day_' + h: dict(spp=24, less=2) for h in ('dawn', 'morning', 'noon', 'gold', 'dusk')}}; R.world = dict(place='strip_sidewalk', bearing=302, gain=1.6, portals=[]); R.sizes = {0: (2048, 2048)}
-    R.look = 'always'; R.cell = 60; R.probes = [((15.5, 2.2, 14.5), (X0, 0, Z0), (X1, H, Z1)), ((5.2, 2.2, 15.5), (X0, 0, Z0), (X1, H, Z1)), ((25.4, 2.2, 15.5), (X0, 0, Z0), (X1, H, Z1))]; R.camera = dict(roof=6.9, min=[X0 + .5, Z0 + 1], max=[X1 - .5, 36]); R.signed = ['main_resort', 'strip_sidewalk', 'valet_garage', 'hotel_tower', 'guest_corridor', 'guest_room']; R.keep = []
+    R.volume = (2.6, 3.6, 27.4, 27.6, 2.07, [.4, 1.3, 2.7, 5.0]); R.layers = {'always': dict(spp=24), **{'day_' + h: dict(spp=16, less=2) for h in ('dawn', 'morning', 'noon', 'gold', 'dusk')}}; R.world = dict(place='strip_sidewalk', bearing=302, gain=1.6, portals=[]); R.sizes = {0: (2048, 2048)}
+    R.look = 'always'; R.white = (1.55, 1.66, 1.89); R.cell = 60; R.probes = [((15.5, 2.2, 14.5), (X0, 0, Z0), (X1, H, Z1)), ((5.2, 2.2, 15.5), (X0, 0, Z0), (X1, H, Z1)), ((25.4, 2.2, 15.5), (X0, 0, Z0), (X1, H, Z1))]; R.camera = dict(roof=6.9, min=[X0 + .5, Z0 + 1], max=[X1 - .5, 36]); R.signed = ['main_resort', 'strip_sidewalk', 'valet_garage', 'hotel_tower', 'guest_corridor', 'guest_room']; R.keep = []
     R.views = dict(game=((15.5, 4.6, 24.6), (15.5, 1.5, 15.4), 46), desk=((15.5, 2.6, 15.0), (15.5, 2.6, 5), 50), west=((13.5, 3.2, 20), (3, 2.8, 13), 52), east=((17.5, 3.2, 20), (28, 2.8, 13), 52), up=((15.5, 1.7, 20), (14.5, 7.5, 9), 60), south=((15.5, 2.0, 10), (15.5, 3.4, 28), 60), pier=((11.6, 3.0, 13.6), (8.6, 4.6, 10.5), 45), floor=((15.5, 6.2, 22), (15.5, 0, 15.5), 50)); add = lambda d, dens=24, hardware=False, **k: [R.add(m, g, dens=0 if m in ('glass', 'city_glass', 'crystal', 'milk', 'iron') + (('brass', 'bronze') if hardware else ()) else dens, **k) for m, g in d.items()]
     WN, WW, WE, WS = wall(X0, 0, Z0, 0), wall(X0, 0, Z1, 90), wall(X1, 0, Z0, -90), wall(X1, 0, Z1, 180); W, D = X1 - X0, Z1 - Z0; whole = inside(X0, Z0, X1, Z1)
     un = lambda x: x - X0; uw = lambda z: Z1 - z; ue = lambda z: z - Z0; us = lambda x: X1 - x
@@ -98,7 +98,7 @@ def build(R):
 
     # ── reception ──
     add({m: at(g, 15.5, 0, 7.2) for m, g in coved(10, 1.5, 1.12, panels=7).items()}, 34); add({m: at(g, 5.6, 0, 8.4) for m, g in coved(2.8, 1.4, 1.1, panels=2, r=.35).items()}, 34); add({m: at(g, 24.6, 0, 8.4) for m, g in coved(3.4, 1.4, 1.1, panels=2, r=.35).items()}, 34)
-    reef(R, 15.5, 5.55, 10.2, .8, .85, 2.75); add(title('Registration', 15.5, 3.19, 5.99, size=.40, depth=.05, mat='brass'), 60); R.lamp('area', at=(15.5, 3.72, 6.5), to=(0, -.62, -.6), power=1.6, size=(6, .05), color=WARM); add(title('Bell desk', 5.6, .62, 9.115, size=.12), 60); add(title('Concierge', 24.6, .62, 9.115, size=.12), 60)
+    reef(R, 15.5, 5.55, 10.2, .8, .85, 2.75); add(title('Registration', 15.5, 3.235, 5.55 + .4 + .052, size=.36, depth=.035, mat='brass'), 60); R.lamp('area', at=(15.5, 3.72, 6.5), to=(0, -.62, -.6), power=1.6, size=(6, .05), color=WARM); add(title('Bell desk', 5.6, .62, 9.115, size=.12), 60); add(title('Concierge', 24.6, .62, 9.115, size=.12), 60)
     # ── pond of the koi ──
     pond(R, 25.6, 24.6, 1.2)
     # ── plinth in the middle of the compass ──

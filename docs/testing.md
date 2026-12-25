@@ -86,6 +86,8 @@ Only `smoke-test-site-bundle.py` needs the network, to fetch esbuild.
 | `test-table-game-regressions.mjs`, `test-arcade-slot-regressions.mjs`, `test-market-settlement-regressions.mjs`, `smoke-test-arcade.mjs`, `smoke-test-racing.mjs` | Games |
 | `smoke-test-hotel-salon.mjs`, `smoke-test-carmen-desk.mjs`, `test-resort-stay-regressions.mjs`, `smoke-test-lounge-shops.mjs`, `smoke-test-pool-overlay.mjs`, `smoke-test-balcony-smoke.mjs`, `smoke-test-rewards-phone.mjs`, `smoke-test-strip-limo.mjs` | The resort |
 | `smoke-test-skyline.mjs`, `smoke-test-vegas-view.mjs`, `smoke-test-vegas-data.mjs` | The city around the resort: its pictures, what each place looks at, and the hours of the day in every outdoor room |
+| `smoke-test-traced.mjs` | The ray-traced rooms: one tone curve with the city, lamps and daylight by the clock, every file there and small enough |
+| `smoke-test-people.mjs` | The people: every look can be made, is dressed and small enough; hats, glasses and things in hand; every pose |
 | `smoke-test-sound.mjs` | Every room and screen has a sound of its own, and waves stay by the water |
 | `smoke-test-horse-sprites.mjs`, `smoke-test-viewport-fit.mjs`, `test-runtime-perf-regressions.mjs`, `test-secure-random-regressions.mjs` | Horse drawing, screen sizes, speed, chance |
 

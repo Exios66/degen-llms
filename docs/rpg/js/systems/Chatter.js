@@ -89,7 +89,7 @@ export class Chatter {
   }
 
   _head(scene, a) {
-    const height = a.spot ? 0 : (a.pose === "sit" ? 1.32 : 1.74) * (a.look?.height ?? 1);
+    const height = a.spot ? 0 : (a.pose === "sit" ? 1.32 : 1.74) * (scene.view.tall ?? 1) * (a.look?.height ?? 1);
     const at = scene.view.project(a.x, (a.y ?? 0) + height, a.z);
     const { width, height: tall } = this.box;
     return at && at.x > 70 && at.x < width - 70 && at.y > MARGIN.top + 60 && at.y < tall - 40 ? at : null;

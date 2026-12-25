@@ -47,7 +47,7 @@ def bake(name, only):
     R, T = build.prepare(name); draws, pieces = arranged(R); D = f'{WORK(R)}/bake'; os.makedirs(D, exist_ok=True); B = {}
     for atlas, ps in pieces.items(): B[atlas] = stage.body(f'atlas{atlas}', ps, T)[0]
     for i, w in enumerate(draws):
-        if w['atlas'] >= 0: continue
+        if w['atlas'] >= 0 or T.get(w['mat'], {}).get('air'): continue      # beams in smoke are drawn, not baked
         d = w['d']; ps = [(w['mat'], roomkit.turned(d, *p[:5])) for p in w['inst']] if w.get('inst') else [(w['mat'], d)]; o, _ = stage.body(w['key'], ps, T); stage.group(o, w['flags'].get('lamp')); e = T.get(w['mat'], {}); o.visible_shadow = e.get('emit') is None
     build.lights(R); pts, count, step = grid(R); ball, normals = stage.balls(pts); np.save(D + '/normals.npy', normals); stage.seen(0); spp = int(E_('SPP', '32')); bounces = stage.sc.cycles.max_bounces; done = lambda f: os.path.exists(f) and not E_('REDO'); full = lambda a: R.sizes.get(a, (2048, 2048)); half = lambda a, k: tuple(v // k.get('less', 1) for v in full(a))
     if not done(D + '/inside.npy'):

@@ -155,6 +155,21 @@ def scan(name, src, n=1024, mean=None, sat=1.0, keep=1.0, strength=1.0, rk=(0, 1
     k = L('nor_gl'); k = np.tile([.5, .5, 1.], (n, n, 1)) if k is None else k; v = k * 2 - 1; v[..., :2] *= strength; v /= np.linalg.norm(v, axis=-1, keepdims=True); r = L('rough'); r = np.full((n, n), .8) if r is None else r[..., 0]; a = L('ao'); save(name, c, v * .5 + .5, np.clip(rk[0] + r * rk[1], .04, 1), None if a is None else a[..., 0], **e)
 
 
+# ── beach ──
+def sand():
+    """a dry beach many feet have crossed, and the smooth wet sand where the sea runs up; computed, 3 m and 2 m a tile"""
+    n = 1024; S = 3.0; px = n / S; g = G(77); y, x = np.mgrid[0:n, 0:n].astype(np.float32); h = .012 * noise(n, 170, 1, 1.5) + .005 * noise(n, 40, 2, 1.4)
+    for i in range(300):      # a foot sinks in, pushes a rim up in front and behind, and wipes out what was there; most prints have slumped
+        a = g.normal(0, .5) + (math.pi if g.random() < .5 else 0) + (g.random() < .3) * 1.4; cx, cy = g.random(2) * n; L, W = g.uniform(.20, .30) * px / 2, g.uniform(.13, .19) * px / 2; dx = (x - cx + n / 2) % n - n / 2; dy = (y - cy + n / 2) % n - n / 2; ca, sa = math.cos(a), math.sin(a); u = (dx * sa + dy * ca) / L; v = (dx * ca - dy * sa) / (W * (1 + .22 * np.clip(u, -1, 1))); wob = 1 + .10 * np.sin(3 * np.arctan2(v, u) + cx) + .06 * np.sin(5 * np.arctan2(v, u) + cy); r = (np.abs(u) ** 2.4 + np.abs(v) ** 2.4) ** (1 / 2.4) * wob; d = g.uniform(.008, .030) * (1 if i > 190 else .6); soft = g.uniform(1.6, 3.6)
+        inside = 1 / (1 + np.exp((r - 1) * soft * 1.6)); rim = np.exp(-((r - 1.35) / .34) ** 2) * d * (.30 + .22 * u.clip(-1, 1)); pan = -d * (1 + .35 * np.cos(u * 3.4)) + .003 * np.sin(cx); h = h * (1 - .8 * inside) + pan * inside + rim
+    for i in range(42):      # heels dragged, toes dug in
+        cx, cy = g.random(2) * n; dx = (x - cx + n / 2) % n - n / 2; dy = (y - cy + n / 2) % n - n / 2; r = np.hypot(dx, dy * g.uniform(.6, 1)) / (px * g.uniform(.05, .13)); h += g.uniform(-.018, .012) * np.exp(-r ** 2)
+    h = cv2.GaussianBlur(np.tile(h.astype(np.float32), (3, 3)), (0, 0), 2.2)[n:2 * n, n:2 * n]; crumb = np.clip(noise(n, 9, 5, 1.1) - .9, 0, 2); h = h + .0016 * crumb + .0011 * noise(n, 5, 6, .9); fine = noise(n, 2.2, 7, .7); ao = hollow(h, px * .9, 22, 10); low = noise(n, 260, 8, 1.6)
+    up = (h - cv2.GaussianBlur(h, (0, 0), 30)) / .012; c = hexl(0xd9c6a4) * (1 + .035 * fine + .030 * low + .045 * np.clip(up, -1.6, 1.4))[..., None] * (1 - (1 - ao[..., None]) * np.array([.55, .66, .76])); speck = (noise(n, 2.6, 9, .8) > 2.75)[..., None]; pale = (noise(n, 3.4, 10, .9) > 2.9)[..., None]; c = np.where(speck, c * .62, np.where(pale, c * 1.18, c))
+    save('sand', c, cv2.resize(bumps(h * px + .07 * fine, 1.0).astype(np.float32), (768, 768), interpolation=cv2.INTER_AREA), np.full((512, 512), .94), cv2.resize(ao.astype(np.float32), (512, 512), interpolation=cv2.INTER_AREA), q=70, size=S, detail='stone')
+    n = 512; h = noise(n, 60, 21, 1.5, (.5, 1.6)) * .8 + noise(n, 7, 22, 1.1) * .10; low = noise(n, 130, 23, 1.6); save('sand_wet', hexl(0xb09670) * (1 + .03 * low + .02 * noise(n, 2.5, 24, .8))[..., None], bumps(h, .55), np.clip(.40 + .05 * low + .03 * h, .2, 1), size=2.0, detail='stone')
+
+
 def main():
     n = 1024
     marble('marble_cream', 0xe6d8bf, 0xd9c7a8, 0xf1e7d4, 0xb08f62, 'crema', 100, mirror=.55)
@@ -188,6 +203,10 @@ def main():
         scan('asphalt', 'asphalt_04', mean=0x4b4a49, sat=.5, keep=1.25, strength=1.0, size=2.6, detail='stone'); scan('paving', 'brushed_concrete', mean=0xb9ae9c, sat=.5, keep=.62, strength=.55, size=2.2, detail='stone'); scan('kerb', 'concrete_floor_02', 512, mean=0xa9a59c, sat=.3, keep=.42, strength=.6, size=1.6, detail='stone')
         scan('sandstone', 'white_plaster_02', 768, mean=0xd1c1a5, sat=.55, keep=.65, strength=.8, size=2.0, detail='stone'); scan('stucco', 'painted_plaster_wall', 512, mean=0xffffff, sat=.4, keep=.5, strength=1.0, size=1.6, detail='stone'); scan('gravel', 'gravel_floor', 512, mean=0xb09468, sat=.8, keep=1.0, strength=1.0, size=1.0, detail='stone'); scan('soil', 'coast_sand_01', 512, mean=0x5a4636, sat=.7, keep=1.0, size=1.2, detail='stone')
         scan('granite', 'granite_tile', 512, mean=0x4a4a4c, sat=.4, keep=.7, strength=.4, size=1.4, detail='stone'); scan('carpet_cut', 'dirty_carpet', 512, mean=0xffffff, sat=0, keep=.35, strength=.6, size=.7, detail='cloth')
+    sand(); write()
+
+
+def write():
     f = OUT + '/materials.json'; d = json.load(open(f)) if os.path.exists(f) else {}; d.update(TABLE); json.dump(d, open(f, 'w'), indent=1, sort_keys=True)
     for k in TABLE: print(k, [os.path.getsize(f'{OUT}/tex/{v}') // 1024 for v in (TABLE[k].get(t) for t in ('map', 'normal', 'orm')) if v], end='; ')
 

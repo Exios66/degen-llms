@@ -154,7 +154,7 @@
     {
       "id": "chip_chandler",
       "name": "Chip Chandler",
-      "x": 15,
+      "x": 17,
       "y": 22,
       "dialogueId": "chip_chandler_intro",
       "direction": "down"

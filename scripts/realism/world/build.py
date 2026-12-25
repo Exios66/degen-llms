@@ -27,7 +27,7 @@ def lights(R):
 
 
 def prepare(name):
-    stage.start(int(E_('THREADS', '3'))); R = Room(name); importlib.import_module(name).build(R); T = table(); log('built', name); R.missing and log('not in the library yet:', *sorted(R.missing)); return R, T
+    stage.start(int(E_('THREADS', '3'))); R = Room(name); importlib.import_module(name).build(R); T = {**table(), **R.extra.get('materials', {})}; log('built', name); R.missing and log('not in the library yet:', *sorted(R.missing)); return R, T
 
 
 def show(layer, R):
@@ -46,6 +46,7 @@ def look(R, T, views):
         for m, g in R.protos[n]['mats'].items(): d = R.protos[n].setdefault('flat', {}); m in d or d.update({m: roomkit.arrays(g)}); d[m] is not None and pieces.setdefault((m, R.protos[n]['flags'].get('lamp')), []).append(roomkit.turned(d[m], x, y, z, r, s))
     tris = sum(len(d['t']) for ds in pieces.values() for d in ds); log(f'{tris} triangles')
     for (m, group), ds in pieces.items():
+        if T.get(m, {}).get('air'): continue
         o, _ = stage.body(m, [(m, d) for d in ds], T); stage.group(o, group)
     if E_('FLIP'):
         for m in stage.MATS.values():

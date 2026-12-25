@@ -130,32 +130,17 @@ def collar_band(p, rect, top, slope=.9, bottom=.06, off=.0028, wide=.062):
     p.add(P, F, uv[F], W, 0, N, label=110)
 
 
-def bow_tie(p, sh, centre, rect, width=.118, high=.054, colour=(.045, .045, .05), like=None, tilt=.03, bend=6.0, cloth="satin", lean=False):
+def bow_tie(p, sh, centre, rect, width=.118, high=.054, colour=(.045, .045, .05), like=None, tilt=.03, bend=6.0, cloth="satin", flat=1.0):
     """a tied bow: two wings, the tails behind them, the knot. rect = free place on the sheet (x0, y0, x1, y1 in dots of 2048)"""
     c = np.asarray(centre, float)
-    ca_, sa_ = 1.0, 0.0
-    if lean:                                             # an open collar: the bow lies back on the slope of the shirt and does not hang in front of it
-        q = p.P[np.unique(p.F[p.M == 0])]
-        q = q[(np.abs(q[:, 2] - c[2]) < .034) & (q[:, 1] < -.02) & (np.abs(q[:, 0]) < width * .55)]
-        mid = q[np.abs(q[:, 0]) < .026]
-        cells = [mid[np.abs(mid[:, 2] - z) < .010] for z in np.linspace(c[2] - .026, c[2] + .026, 6)]
-        pts = np.array([k[k[:, 1].argmin()] for k in cells if len(k)])
-        slope = np.clip(np.polyfit(pts[:, 2], pts[:, 1], 1)[0], 0, 1.0)
-        a = np.arctan(slope); ca_, sa_ = np.cos(a), np.sin(a)
-        ly = q[:, 1] * ca_ - (q[:, 2] - c[2]) * sa_       # how far back a point lies, seen square to the slope
-        lz = (q[:, 2] - c[2]) * ca_
-        near = np.abs(lz) < high * .5
-        q, ly = q[near], ly[near]
-        front = ly[np.abs(q[:, 0]) < .02].min() - .0085
-        far = np.abs(q[:, 0]) > .02
-        bend = min(bend, ((ly[far] - .0085 - front) / q[far, 0] ** 2).min())
-        c[1] = front / ca_
-    elif c[1] == 0:                                        # as near to the collar as it goes: in front of everything that is there
+    if c[1] == 0:                                        # as near to the collar as it goes: in front of everything that is there
         q = p.P[np.unique(p.F[p.M == 0])]
         q = q[(np.abs(q[:, 2] - c[2]) < high * .55) & (q[:, 1] < 0) & (np.abs(q[:, 0]) < width * .55)]
-        c[1] = q[np.abs(q[:, 0]) < .02][:, 1].min() - .011
+        c[1] = q[np.abs(q[:, 0]) < .02][:, 1].min() - .011 * flat
         far = q[np.abs(q[:, 0]) > .02]
-        bend = min(bend, ((far[:, 1] - .0095 - c[1]) / far[:, 0] ** 2).min())
+        bend = min(bend, ((far[:, 1] - .0095 * flat - c[1]) / far[:, 0] ** 2).min())
+    if flat < 1:                                         # a thin bow may press on the points of the collar
+        bend = max(bend, -1.5)
     P, F, UV = [], [], []
     x0, y0, x1, y1 = rect
     size = sh.shape[0]
@@ -176,9 +161,9 @@ def bow_tie(p, sh, centre, rect, width=.118, high=.054, colour=(.045, .045, .05)
                 w = (y0 + y1) / 2 - v[2] * sz
             UV.append((u / 2048, 1 - w / 2048))
             x, y, z = v
-            y = y + bend * x * x + back                     # lies round the neck
+            y = y * flat + bend * x * x + back                     # lies round the neck
             z = z + tilt * x
-            P.append((c[0] + x, c[1] + y * ca_ + z * sa_, c[2] + z * ca_ - y * sa_))
+            P.append((c[0] + x, c[1] + y, c[2] + z))
         F.extend([tuple(i + n for i in t) for t in T])
 
     def wing(s, w, h0, h1, th, dy, nu=8, nv=12, droop=0.0):
@@ -525,9 +510,14 @@ def dealer_woman(head=None, waistcoat=(.085, .085, .095), also=("#141416", "#4a1
         t = ss(.0, .05, y)
         return v * (1 - t) + b * t
     f = p.split(f, neck)
-    f = p.split(f, lambda P: np.hypot(np.abs(P[:, 0]) - .213, (P[:, 2] - 1.362) / 1.02) - .098)
-    arm = [i for i, b in enumerate(p.bones) if any(k in b for k in ("UpperArm", "Forearm", "UpArm"))]
-    f = p.split(f, .30 - p.W[:, arm].sum(1))             # and never onto the sleeve: there it stood out in points
+    arm = [i for i, b in enumerate(p.bones) if "UpperArm" in b or "Forearm" in b]
+
+    def armhole(P):
+        ax, y, z = np.abs(P[:, 0]), P[:, 1], P[:, 2]
+        over = np.hypot(ax - .213, (z - 1.362) / 1.02) - .098                   # seen from the front
+        side = (np.hypot((y - .045) / .078, (z - 1.368) / .090) - 1) * .08      # seen from the side: its lower corners are round
+        return np.maximum(over, np.minimum(np.minimum(side, .168 - ax), (.22 - p.W[:, arm].sum(1)) * .2))
+    f = p.split(f, armhole)
     p.L[f] = 200
     p.inset(f)
     rim = p.raise_(f, .0065, tuck=.002, leave=lambda q: q[2] < 1.0545)
@@ -593,7 +583,9 @@ def dealer_woman(head=None, waistcoat=(.085, .085, .095), also=("#141416", "#4a1
     sh.recolour(sh.on(6, 7), (.06, .06, .065), .8, .8)
     if not house:
         garters(p, sh, sh.on(0), at=.62)
-        bow_tie(p, sh, (0, 0, 1.428), (30, 1090, 330, 1195), width=.098, high=.043, colour=tie, bend=5, lean=True)
+        sh_faces = p.on(0, 5)
+        bow_tie(p, sh, (0, 0, 1.428), (30, 1090, 330, 1195), width=.098, high=.043, colour=tie, bend=5, flat=.55,
+                like=p.weights_near(np.array([[0, -.033, 1.424]]), sh_faces)[0])   # it hangs on the shirt, not on the neck: that one leans forward
     sh.mask[vest, 0] = 1
     p.info.update(tags=["staff:housekeeper"] if house else ["staff:dealer", "staff:server"], one={"name": "waistcoat", "also": list(also), "depth": .9}, two=None,
                   costume="housekeeper" if house else "dealer")

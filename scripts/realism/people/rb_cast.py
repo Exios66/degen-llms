@@ -212,6 +212,13 @@ def dress(ident, source, costumes, spec):
     uv, tris, slot = model["uv"], model["triangles"], model["material"]
     kinds = [kind_of(m) for m in model["materials"]]
     drop = [i for i, m in enumerate(model["materials"]) if any(w in m for w in ("pistol", "equipment", *spec.get("drop", [])))]
+    for what, boxes in spec.get("cut", {}).items():  # badges are pieces of their own: taken off by their place on the sheet
+        mine = np.isin(slot, [i for i, k in enumerate(kinds) if k == what])
+        for x0, y0, x1, y1 in boxes:
+            place = np.stack([uv[tris][..., 0], 1 - uv[tris][..., 1]], -1) * 2048
+            mine_here = mine & ((place > [x0, y0]) & (place < [x1, y1])).all((1, 2))
+            tris, slot, mine = tris[~mine_here], slot[~mine_here], mine[~mine_here]
+        model["triangles"], model["material"] = tris, slot
     joints = model["joints"]
     eyes = (joints[NAMES.index("eyeL")] + joints[NAMES.index("eyeR")]) / 2
     fact = {"skin": None, "hair": None, "tint": [], "dye": None, "iris": None}

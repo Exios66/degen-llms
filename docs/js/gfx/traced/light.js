@@ -47,7 +47,7 @@ const VERT_HEAD = `#include <common>
     attribute float _ao; varying float vHollow;
   #endif
   #ifdef ROOM_MIXED
-    attribute vec4 _pbr; attribute vec3 tint; varying vec4 vMixed;
+    attribute vec4 _pbr; attribute vec3 tint; varying vec4 vMixed; attribute float away; varying float vAway;
   #endif`;
 const VERT_BODY = `#include <fog_vertex>
   { vec4 roomAt = vec4(transformed, 1.0);
@@ -68,7 +68,7 @@ const VERT_BODY = `#include <fog_vertex>
     vHollow = _ao;
   #endif
   #ifdef ROOM_MIXED
-    vMixed = _pbr; vColor.rgb *= mix(vec3(1.0), tint, step(0.75, _pbr.w));
+    vMixed = _pbr; vAway = away; vColor.rgb *= mix(vec3(1.0), tint, step(0.75, _pbr.w));
   #endif`;
 
 const HEAD = `#include <common>
@@ -132,7 +132,7 @@ const DETAIL_HEAD = `
     varying float vHollow;
   #endif
   #ifdef ROOM_MIXED
-    varying vec4 vMixed;
+    varying vec4 vMixed; varying float vAway;
   #endif
   #ifdef ROOM_LIVE
     uniform sampler2D tLive; uniform vec2 uLiveCode; uniform vec3 uLive[3];
@@ -212,8 +212,7 @@ const CUTAWAY = `#include <clipping_planes_fragment>
     vec3 past = rel * (reach / max(along, 0.05)) - ray; vec3 up = vec3(0.0, 1.0, 0.0) - dir * dir.y; past -= up * clamp(dot(past, up) / dot(up, up), -0.9, 0.9);
     float hole = (1.0 - smoothstep(0.55, 1.15, length(past))) * smoothstep(0.45, 1.2, reach - along); hole = max(hole, 1.0 - smoothstep(0.9, 1.7, along));
     #ifdef ROOM_MIXED
-      // A bus as long as the picture is wide: the lanes between the eye and the guest are left out altogether.
-      hole = max(hole, smoothstep(1.2, 2.6, vRoomAt.z - uFocus.z) * step(uFocus.z, cameraPosition.z)); if (hole > 0.97) discard;
+      hole = max(hole, vAway); if (hole > 0.97) discard;
     #endif
     vec2 g = floor(mod(gl_FragCoord.xy, 4.0)); if (hole * 0.94 > fract((g.x * 2.0 + g.y * 3.0 + mod(g.x * g.y, 2.0) * 5.0) / 16.0 + 0.03125)) discard;
   }

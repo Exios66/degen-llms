@@ -8,6 +8,23 @@
   "rough": 1,
   "size": 2.6
  },
+ "beam": {
+  "air": true,
+  "alpha": "blend",
+  "color": [
+   0,
+   0,
+   0
+  ],
+  "double": true,
+  "emit": [
+   1,
+   1,
+   1
+  ],
+  "metal": 0,
+  "rough": 1
+ },
  "brass": {
   "color": [
    0.6,
@@ -109,6 +126,18 @@
   ],
   "metal": 0,
   "rough": 0.16
+ },
+ "floor_wood": {
+  "bump": 0.6,
+  "detail": "none",
+  "map": "p_wood_c.webp",
+  "metal": 0,
+  "mirror": 0.3,
+  "normal": "p_wood_n.webp",
+  "orm": "p_wood_o.webp",
+  "rough": 0.62,
+  "size": 0.9,
+  "specular": 1.0
  },
  "glass": {
   "color": [
@@ -271,6 +300,22 @@
   "rough": 1,
   "size": 1.6
  },
+ "lampwood": {
+  "color": [
+   0.34,
+   0.2,
+   0.1
+  ],
+  "emit": [
+   2.3,
+   1.18,
+   0.36
+  ],
+  "map": "p_wood_c.webp",
+  "metal": 0,
+  "rough": 0.45,
+  "size": 0.9
+ },
  "mahogany": {
   "clearcoat": 0.6,
   "detail": "none",
@@ -349,6 +394,20 @@
   "map": "milk_c.webp",
   "rough": 0.3,
   "size": 1.1
+ },
+ "neon": {
+  "color": [
+   0.2,
+   0.2,
+   0.2
+  ],
+  "emit": [
+   3.2,
+   3.2,
+   3.2
+  ],
+  "metal": 0,
+  "rough": 0.3
  },
  "p_art": {
   "color": [
@@ -809,7 +868,8 @@
   "map": "p_game_c.webp",
   "metal": 0,
   "rough": 0.06,
-  "size": 1
+  "size": 1,
+  "reels": "reels_c.webp"
  },
  "p_soft": {
   "color": [
@@ -940,6 +1000,24 @@
   "orm": "plaster_o.webp",
   "rough": 1,
   "size": 0.9
+ },
+ "sand": {
+  "detail": "stone",
+  "map": "sand_c.webp",
+  "metal": 0,
+  "normal": "sand_n.webp",
+  "orm": "sand_o.webp",
+  "rough": 1,
+  "size": 3.0
+ },
+ "sand_wet": {
+  "detail": "stone",
+  "map": "sand_wet_c.webp",
+  "metal": 0,
+  "normal": "sand_wet_n.webp",
+  "orm": "sand_wet_o.webp",
+  "rough": 1,
+  "size": 2.0
  },
  "sandstone": {
   "detail": "stone",

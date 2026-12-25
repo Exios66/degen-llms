@@ -15,6 +15,7 @@ import { ROOM } from "../../../js/gfx/traced/light.js";
 import { Materials } from "../../../js/gfx/traced/materials.js";
 import { loadRoom } from "../../../js/gfx/traced/room-files.js";
 import { TracedLight } from "../../../js/gfx/traced/room-light.js";
+import { playScreens, screenSize } from "../../../js/gfx/traced/screens.js";
 import { PLACES } from "../../../js/gfx/vegas/data.js";
 import { PICTURES } from "../../../js/gfx/vegas/pictures.js";
 import { Room } from "./RoomBuilder.js";
@@ -66,7 +67,7 @@ export class TracedRoom extends Room {
     this.lighting.onProbe = (probe) => this._mirrored(probe); this._city(spec);
     const arrived = this.lighting.arrive(this.light.at(this.clock).hour, this.bearing); this._model(files.model.scene, spec);
     await Promise.all([arrived, this.materials.ready, this.city?.ready, this.ring?.ready]); if (this.over) return this;
-    await this.lighting.maps.need(this.lighting.shares); this._live(); await this._drive(spec); if (this.over) return this; this._keep(spec); if (spec.water !== false) this._pools(); this._paint(); return this;
+    await this.lighting.maps.need(this.lighting.shares); this._live(); if (this.screens) this.tickers.push(playScreens(this.screens, this.quality)); await this._drive(spec); if (this.over) return this; this._keep(spec); if (spec.water !== false) this._pools(); this._paint(); return this;
   }
 
   /**
@@ -126,10 +127,10 @@ export class TracedRoom extends Room {
     return (shader, renderer) => { onBeforeCompile(shader, renderer); shader.uniforms.tLive = { value: map }; shader.uniforms.uLiveCode = { value: code }; };
   }
 
-  /** A surface the game paints itself: `room.screens[name]` is its texture. Until someone does, it is dark. */
+  /** A surface the game paints itself: `room.screens[name]` is its texture. Until someone does, it is dark; js/gfx/traced/screens.js knows some by name. */
   _screen(live) {
     const [, name] = /^screen:(.+)$/.exec(live) ?? []; if (!name) return null; this.screens ??= {};
-    const map = (this.screens[name] ??= canvasTexture(`screen-${this.mapId}-${name}`, 512, 256, (ctx, a, b) => { ctx.fillStyle = "#05070a"; ctx.fillRect(0, 0, a, b); })); return { map, power: 1.1 };
+    const map = (this.screens[name] ??= canvasTexture(`screen-${this.mapId}-${name}`, ...screenSize(name), (ctx, a, b) => { ctx.fillStyle = "#05070a"; ctx.fillRect(0, 0, a, b); })); return { map, power: 1.1 };
   }
 
   /** Cars and buses in the lanes of the old dressing; should their file be missing, the old ones drive on. */

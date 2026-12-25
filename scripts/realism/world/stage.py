@@ -23,7 +23,7 @@ MATS = {}; SEEN = None      # SEEN: 1 = as a camera sees them, 0 = plain matte f
 
 def picture(name, data, folder=None):
     k = ('data ' if data else '') + name
-    if k not in bpy.data.images: i = bpy.data.images.load((folder or f'{WORLD}/tex/') + name); i.name = k; i.colorspace_settings.name = 'Non-Color' if data else 'sRGB'
+    if k not in bpy.data.images: i = bpy.data.images.load(f'{WORLD}/{name}' if '/' in name else (folder or f'{WORLD}/tex/') + name); i.name = k; i.colorspace_settings.name = 'Non-Color' if data else 'sRGB'
     return bpy.data.images[k]
 
 

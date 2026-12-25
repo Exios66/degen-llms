@@ -5,6 +5,8 @@
  *   detail             "stone" | "plaster" | "cloth" | "leather" | "metal": fine structure for a close look, drawn here
  *   mirror 0..1        a polished floor: how much of the true reflection is to be seen in it
  *   emit [r, g, b]     light it sends out, in the units of the lightmaps, times its picture and the colours of its corners
+ *   reels              the picture is a slot machine's screens, whose reels turn with the symbols of this other picture (reels.js)
+ * A picture whose name has a "/" in it belongs to a single room and lies beside tex: "pictures/casino_carpet_c.webp", in small "pictures/casino_carpet_c.small.webp".
  *   glass, alpha       a pane; "mask" for leaves, "blend" for veils; `double`: seen from behind as well (leaves always are)
  */
 import {
@@ -13,6 +15,7 @@ import {
 } from "../../../vendor/three.bundle.js";
 import { loadPicture } from "./room-files.js";
 import { worldMaterial } from "./light.js";
+import { turning } from "./reels.js";
 
 // ─── Fine structure ──────────────────────────────────────────────────────
 
@@ -61,10 +64,10 @@ function shrink(bitmap, most) {
   return createImageBitmap(bitmap, { resizeWidth: Math.round((bitmap.width * most) / large), resizeHeight: Math.round((bitmap.height * most) / large), resizeQuality: "high", colorSpaceConversion: "none", premultiplyAlpha: "none" }).then((small) => { bitmap.close(); return small; });
 }
 function picture(file, { colour, most, small }) {
-  const key = `${file}@${most}`; let entry = shelf.get(key);
+  const key = `${file}@${most}`; let entry = shelf.get(key); const own = file.includes("/"); const large = own ? file : `tex/${file}`;
   if (!entry) {
     const map = new Texture(); map.name = file; map.flipY = false; map.wrapS = map.wrapT = RepeatWrapping; map.anisotropy = 8; map.colorSpace = colour ? SRGBColorSpace : NoColorSpace;
-    entry = { map, users: 0, ready: (small ? loadPicture(`tex/low/${file}`).catch(() => loadPicture(`tex/${file}`)) : loadPicture(`tex/${file}`)).then((b) => shrink(b, most)).then((bitmap) => { map.image = bitmap; map.needsUpdate = true; }) };
+    entry = { map, users: 0, ready: (small ? loadPicture(own ? file.replace(/(\.\w+)$/, ".small$1") : `tex/low/${file}`).catch(() => loadPicture(large)) : loadPicture(large)).then((b) => shrink(b, most)).then((bitmap) => { map.image = bitmap; map.needsUpdate = true; }) };
     entry.ready.catch((error) => { console.warn(error); shelf.delete(key); }); shelf.set(key, entry);
   }
   shelf.delete(key); shelf.set(key, entry); entry.users += 1; return entry;
@@ -120,7 +123,7 @@ export class Materials {
       // Glass takes little away and adds what it mirrors.
       if (!color) material.color.setRGB(0, 0, 0); material.roughness = from.rough || 0.03; material.metalness = 0; material.transparent = true; material.depthWrite = false; material.blending = CustomBlending; material.blendSrc = OneFactor; material.blendDst = OneMinusSrcAlphaFactor; material.blendSrcAlpha = OneFactor; patches.glass = from.tint ?? 0.07;
     }
-    return worldMaterial(material, patches);
+    worldMaterial(material, patches); return from.reels ? turning(material, this._picture(from.reels, true, 0)) : material;
   }
 
   /** Once every picture asked for so far is there. */

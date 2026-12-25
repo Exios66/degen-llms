@@ -34,12 +34,13 @@ export class Traffic {
     for (const kind of new Set(all.map((c) => c.kind))) {
       const holder = model.getObjectByName(kind); if (!holder) continue; const cars = all.filter((c) => c.kind === kind); const paint = holder.userData.paint ?? [0.5, 0.5, 0.5];
       const tint = new Float32Array(cars.length * 3); cars.forEach((c, i) => { const k = new Color(); if (c.colour != null) k.setHex(c.colour).multiplyScalar(0.9); else k.setRGB(...paint); k.toArray(tint, i * 3); });
+      const away = new InstancedBufferAttribute(new Float32Array(cars.length), 1); away.setUsage(DynamicDrawUsage);
       const pieces = holder.children.filter((o) => o.isMesh).map((o) => {
-        const part = o.material.name.replace("traffic_", ""); const geometry = o.geometry.clone(); geometry.setAttribute("tint", new InstancedBufferAttribute(tint, 3)); this.made.push(geometry);
+        const part = o.material.name.replace("traffic_", ""); const geometry = o.geometry.clone(); geometry.setAttribute("tint", new InstancedBufferAttribute(tint, 3)); geometry.setAttribute("away", away); this.made.push(geometry);
         const mesh = new InstancedMesh(geometry, (made[part] ??= make(part)), cars.length); mesh.frustumCulled = false; mesh.castShadow = part === "body"; mesh.receiveShadow = part === "body"; mesh.instanceMatrix.setUsage(DynamicDrawUsage); if (part === "glass") mesh.renderOrder = 3;
         o.updateMatrix(); this.group.add(mesh); return { mesh, own: o.matrix.clone() };
       });
-      this.sets.push({ cars, pieces });
+      this.sets.push({ cars, pieces, away });
     }
     // The dark under a car, which no sky reaches.
     const plane = new PlaneGeometry(1, 1).rotateX(-HALF); const dark = new MeshBasicMaterial({ map: canvasTexture("traffic-shade", 64, 64, (ctx) => { const g = ctx.getImageData(0, 0, 64, 64); for (let y = 0; y < 64; y += 1) for (let x = 0; x < 64; x += 1) { const e = (t) => Math.min(1, Math.max(0, (1 - Math.abs(t / 31.5 - 1)) * 3.2)); const k = e(x) * e(y); g.data.set([0, 0, 0, 215 * k * k * (3 - 2 * k)], (y * 64 + x) * 4); } ctx.putImageData(g, 0, 0); }), transparent: true, depthWrite: false, toneMapped: false });
@@ -54,12 +55,15 @@ export class Traffic {
       if (Math.abs(you.z - z) < 1.8) { const d = (you.x - x) * dir - me.s; if (d > 1) room = Math.min(room, d - me.half - 1.3); }
       const want = room > 3 ? speed : Math.max(0, room) * (speed / 3); me.v += (want - me.v) * Math.min(1, dt * 4); me.s += me.v * Math.min(dt, 0.1); if (me.s > reach) me.s -= reach * 2;
     }
+    // A bus can fill the whole picture: the lanes between the eye and the guest fade out while they walk; a photograph still has them.
+    for (const lane of this.lanes) lane.away = Math.min(1, Math.max(0, (lane.away ?? 0) + (SHARED.uCut.value > 0.5 && lane.z - you.z > 2 ? dt : -dt) * 4));
     this._place();
   }
 
   _place() {
+    for (const { cars, away } of this.sets) { cars.forEach(({ lane }, i) => { away.array[i] = lane.away ?? 0; }); away.needsUpdate = true; }
     for (const { cars, pieces } of this.sets) for (const { mesh, own } of pieces) { cars.forEach(({ s, lane: { x, z, dir } }, i) => { at.makeRotationY(dir * HALF).setPosition(x + dir * s, this.height, z).multiply(own); mesh.setMatrixAt(i, at); }); mesh.instanceMatrix.needsUpdate = true; }
-    this.all.forEach(({ s, half, lane: { x, z, dir } }, i) => { const gone = SHARED.uCut.value > 0.5 && z - SHARED.uFocus.value.z > 2 ? 0 : 1; at.makeScale(half * 2.12 * gone, 1, 2.3 * gone).setPosition(v.set(x + dir * s, this.height + 0.006, z)); this.shade.setMatrixAt(i, at); }); this.shade.instanceMatrix.needsUpdate = true;
+    this.all.forEach(({ s, half, lane: { x, z, dir, away = 0 } }, i) => { const gone = 1 - away; at.makeScale(half * 2.12 * gone, 1, 2.3 * gone).setPosition(v.set(x + dir * s, this.height + 0.006, z)); this.shade.setMatrixAt(i, at); }); this.shade.instanceMatrix.needsUpdate = true;
   }
 
   reflect(texture) { for (const m of this.made) if (m.isMaterial && !m.isMeshBasicMaterial) m.envMap = texture; }

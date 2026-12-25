@@ -1,4 +1,4 @@
-"""Tells cloth, skin and hair apart on the sheets of a character. Works by place on the body and by colour; people.json next to this file says where skin shows and what may be dyed."""
+"""Tells cloth, skin and hair apart on the sheets of a character. Works by place on the body and by colour; rb_people.json next to this file says where skin shows and what may be dyed."""
 import cv2
 import numpy as np
 from scipy import ndimage as nd

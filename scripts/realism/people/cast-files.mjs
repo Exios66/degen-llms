@@ -1,5 +1,5 @@
 /**
- * The people of the resort as files: docs/assets/people/cast.json says who there is, cast/<id>.bin is the mesh of one of them (cast/<id>.s.bin with fewer points for weak
+ * The characters as rb_cast.py leaves them, for ../voxel/people-read.mjs, which makes cubes of them; the game does not read these. cast.json says who there is, cast/<id>.bin is the mesh of one of them (cast/<id>.s.bin with fewer points for weak
  * machines), cast/<id>_c|n|m.webp are the pictures (`.s.webp` half the size). Made by scripts/realism/people/rb_cast.py.
  *
  *   c  colour (sRGB); alpha is only there for hair cards and lashes
@@ -9,7 +9,7 @@
  * What can be dyed lies in the picture as an even grey and is always painted, in the person's own colour too:  colour = mix(c, c * dye / base, smoothstep(.25, .75, mask)), all linear,
  * one cloth after the other.
  */
-import { MeshoptDecoder } from "../../vendor/three.bundle.js";
+import { MeshoptDecoder } from "../../../docs/vendor/three.bundle.js";
 
 export const PART = { body: 0, head: 1, card: 2, eye: 3 };
 

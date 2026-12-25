@@ -28,11 +28,20 @@ class Numbers extends Atlas {
 
 /** How far the small steps along a piece turn their face outwards: wholly where limbs taper, in part on the trunk and on skirts. */
 const ROUND = [[/^(arm|fore|thigh|shin)[LR]$/, 0.94], [/^(hips|mid|top|skirt\d)$/, 0.55]];
+/** A cheek is a stair of cubes, whose steps look forwards and sideways by turns: under a lamp that is a cheek full of stripes. Half of each face's light is that of the round head it belongs to. */
+function rounded(geometry, much = 0.55) {
+  const p = geometry.attributes.position.array; const n = geometry.attributes.normal.array; const { min, max } = geometry.boundingBox; const mid = [(min.x + max.x) / 2, min.y * 0.45 + max.y * 0.55, (min.z + max.z) / 2]; const half = [(max.x - min.x) / 2, (max.y - min.y) / 2, (max.z - min.z) / 2];
+  for (let i = 0; i < p.length / 3; i += 1) {
+    const out = mid.map((m, c) => (p[i * 3 + c] - m) / half[c] ** 1.5); const long = Math.hypot(...out) || 1; const own = [0, 1, 2].map((c) => n[i * 4 + c] / 127); const into = Math.min(0, own.reduce((sum, v, c) => sum + (v * out[c]) / long, 0)); // under the chin and brow only what does not look into the head
+    const now = own.map((v, c) => v * (1 - much - into * much) + (out[c] / long) * much); const size = Math.hypot(...now) || 1; for (let c = 0; c < 3; c += 1) n[i * 4 + c] = Math.round((now[c] / size) * 127);
+  }
+}
 /**
  * A sleeve that tapers ends in steps one cube deep. They look along the arm, so the light finds them dark while all round them is bright: a sleeve full of dots.
  * They are given the light of the cloth round them. @param {{ name: string, cell: number, geometry: BufferGeometry }} part
  */
 function soften({ name, cell, geometry }) {
+  if (name === "head" && geometry) { rounded(geometry); return; }
   const much = ROUND.find(([kind]) => kind.test(name))?.[1]; if (!much || !geometry) return; const p = geometry.attributes.position.array; const n = geometry.attributes.normal.array; const { min, max } = geometry.boundingBox; const mx = (min.x + max.x) / 2; const mz = (min.z + max.z) / 2;
   for (let i = 0; i < p.length / 3; i += 4) {
     if (!n[i * 4 + 1]) continue; let [x0, x1, z0, z1] = [Infinity, -Infinity, Infinity, -Infinity]; for (let k = i; k < i + 4; k += 1) { x0 = Math.min(x0, p[k * 3]); x1 = Math.max(x1, p[k * 3]); z0 = Math.min(z0, p[k * 3 + 2]); z1 = Math.max(z1, p[k * 3 + 2]); }

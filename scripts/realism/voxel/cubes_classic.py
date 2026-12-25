@@ -150,9 +150,10 @@ def doorleaves(H, T, w, u, wide, h, leaves=4, transom=.45, d=-6):
 
 
 def liftdoors(H, T, w, u, wide, h, d=-6):
-    """a pair of brass doors with a net of lozenges and a sun over the gap"""
-    a, b, v = q_(u - wide / 2), q_(u + wide / 2), q_(h); c = (a + b) // 2; w.cells(a, 0, d - 2, b, v, d, T.brass1); w.cells(c, 0, d - 1, c + 1, v, d, T.bronze1); U = np.arange(a, b); V = np.arange(v); X, Y = np.meshgrid(U, V, indexing='ij'); x = np.where(X < c, c - 1 - X, X - c - 1); W2 = c - a - 1; B = np.zeros((b - a, v, 1), np.uint16); g, z = T.gold1.ids()[0], T.bronze1.ids()[0]
-    net = (np.mod(x + Y, 12) == 0) | (np.mod(x - Y, 12) == 0); e = np.minimum(np.minimum(x - 0, W2 - 1 - x), np.minimum(np.minimum(np.abs(Y - 3), np.abs(v - 4 - Y)), np.abs(Y - v * .42) + 0)); frame = (e == 2); B[(net & (e > 3)), 0] = g; B[frame & (x >= 2) & (Y >= 3) & (Y <= v - 4), 0] = z; dot = (np.mod(x + Y, 12) == 6) & (np.mod(x - Y, 12) == 6) & (e > 3); B[dot, 0] = z; B[(X == c)] = 0; w.stamp(B, a, 0, d)
+    """a pair of dark bronze doors in frames of gold, a rising sun of gold across both"""
+    a, b, v = q_(u - wide / 2), q_(u + wide / 2), q_(h); c = (a + b) // 2; w.cells(a, 0, d - 2, b, v, d, T.bronze1); w.cells(c, 0, d - 1, c + 1, v, d, T.black1); U = np.arange(a, b); V = np.arange(v); X, Y = np.meshgrid(U, V, indexing='ij'); x = np.where(X < c, c - 1 - X, X - c - 1); W2 = c - a - 1; B = np.zeros((b - a, v, 1), np.uint16); g, z = T.gold1.ids()[0], T.brass1.ids()[0]
+    e = np.minimum(np.minimum(x, W2 - 1 - x), np.minimum(Y, v - 1 - Y)); low = q_(.85); up = Y - low; r = np.hypot(x + .5, up + .5); an = np.degrees(np.arctan2(up + .5, x + .5)); R = W2 - 7
+    ray = (up > 0) & (r > 9) & (np.abs(np.mod(an + 7.5, 15) - 7.5) * np.pi / 180 * r < np.minimum(1.6, r * .06)) & (e > 5); B[ray, 0] = z; B[(up > 0) & (r <= 7), 0] = g; B[(up > 0) & (np.abs(r - R) < 1) & (e > 5), 0] = g; B[(up <= 0) & (up > -2) & (e > 3), 0] = g; B[(up <= -2) & (np.mod(up, 6) == 0) & (e > 5), 0] = z; B[(e == 3) | (e == 2), 0] = g; B[(X == c)] = 0; w.stamp(B, a, 0, d)
 
 
 def vestibule(H, T, x, z, facing, wide, deep, h, floor, carpet=None, walls_=True):

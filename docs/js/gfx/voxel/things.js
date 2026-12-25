@@ -4,7 +4,7 @@
  *   "things": [{ is: "sofa_2", at: [[x, y, z, turn in degrees, scale], …], tint: [r, g, b], cut: 0/1, mirror: 0, lamp: "lamp_x", hide: "y>6.4", fine: 1 }, …]
  * All cubes of a room are drawn in one go (BatchedMesh), near or far level by how large a cube is seen; so is what stays sharp, one draw for each material: glass, screens, reels, letters.
  */
-import { BatchedMesh, BufferAttribute, BufferGeometry, Color, Euler, Group, Matrix4, MeshPhysicalMaterial, MeshStandardMaterial, Quaternion, Sphere, Vector3 } from "../../../vendor/three.bundle.js";
+import { BatchedMesh, Box3, BufferAttribute, BufferGeometry, Color, Euler, Group, Matrix4, MeshPhysicalMaterial, MeshStandardMaterial, Quaternion, Sphere, Vector3, Vector4 } from "../../../vendor/three.bundle.js";
 import { SHARED } from "../kit.js";
 import { NO_MIRROR } from "../post.js";
 import { ROOM, worldMaterial } from "../traced/light.js";
@@ -40,19 +40,22 @@ export function thingMaterial(atlas, { quality = "high", cut = false, box = null
 /** How many dots of the screen a cube of a level may be large before the next finer one is taken. */
 const COARSE = { low: 7, medium: 4.5, high: 2.8, ultra: 1.8 };
 /** Triangles that near levels, and far ones instead of the leanest, may add in all: what is seen largest comes first. */
-const MOST = { low: [0, 1e4], medium: [6e4, 5e4], high: [1.2e5, 8e4], ultra: [5e5, 4e5] };
+const MOST = { low: [0, 1e4], medium: [6e4, 5e4], high: [8e4, 6e4], ultra: [5e5, 4e5] };
 /** Once chosen, a level stays until the thing has moved a good deal nearer or farther. */
 const STAY = 0.88;
-const m = new Matrix4(); const q = new Quaternion(); const e = new Euler(); const at = new Vector3(); const size = new Vector3(); const dye = new Color();
+const m = new Matrix4(); const q = new Quaternion(); const e = new Euler(); const at = new Vector3(); const size = new Vector3(); const dye = new Color(); const room = new Box3();
 
 /** Many things in one draw. Only the guest's own camera sees the finer levels: floors and probes mirror the leanest. */
 class Heap extends BatchedMesh {
   finer = new Map();
+  /** What is too small for anybody to look for it in the floor. */
+  small = [];
   /** @param {number} id @param {number[]} levels geometries, fine to lean @param {number} level */
   bring(id, levels, level) { if (level < levels.length - 1) this.finer.set(id, [levels[level], levels.at(-1)]); else this.finer.delete(id); this.setGeometryIdAt(id, levels[level]); }
   onBeforeRender(renderer, scene, camera, ...rest) {
-    const own = (camera.layers.mask & (1 << NO_MIRROR)) !== 0; if (own || !this.finer.size) return super.onBeforeRender(renderer, scene, camera, ...rest);
-    for (const [id, [, lean]] of this.finer) this.setGeometryIdAt(id, lean); super.onBeforeRender(renderer, scene, camera, ...rest); for (const [id, [now]] of this.finer) this.setGeometryIdAt(id, now);
+    const own = (camera.layers.mask & (1 << NO_MIRROR)) !== 0; if (own) return super.onBeforeRender(renderer, scene, camera, ...rest);
+    const hid = this.small.filter((id) => this.getVisibleAt(id)); for (const id of hid) this.setVisibleAt(id, false); for (const [id, [, lean]] of this.finer) this.setGeometryIdAt(id, lean);
+    super.onBeforeRender(renderer, scene, camera, ...rest); for (const [id, [now]] of this.finer) this.setGeometryIdAt(id, now); for (const id of hid) this.setVisibleAt(id, true);
   }
 }
 
@@ -94,21 +97,42 @@ export class Things {
     let corners = 0; let indices = 0; for (const g of shapes) { corners += g.attributes.position.count; indices += g.index.count; }
     let material; if (name) material = this.materials.get(name, null, { cut: use.cut, color: true, probe, probeAt: use.probe, glow: use.lamp ? this.share(use.lamp) : null, lamp: use.lamp, whole: true });
     else { material = thingMaterial(this.atlas, { quality: this.quality, cut: use.cut, box: probe?.uniforms, glow: use.lamp ? this.share(use.lamp) : null }); material.envMap = probe?.texture ?? null; this.own.push(material); }
-    material.defines.ROOM_WHOLE = 1;
+    material.defines.ROOM_WHOLE = 1; if (use.cut) material.defines.ROOM_YIELDS = 1;
     const mesh = new Heap(puts.length, corners, indices, material); const ids = new Map(); for (const g of shapes) ids.set(g, mesh.addGeometry(g)); mesh.name = `things-${name ?? "cubes"}`; mesh.sortObjects = Boolean(material.transparent); mesh.receiveShadow = !material.transparent; mesh.castShadow = false; mesh.matrixAutoUpdate = false; if (material.transparent) mesh.renderOrder = 3;
     if (!name && puts.some((put) => put.tint)) for (let i = 0; i < puts.length; i += 1) puts[i].dyed = true;
     for (const put of puts) {
-      const { near, levels, cells } = put.shape; const id = mesh.addInstance(ids.get(name ? put.geometry : levels.at(-1))); mesh.setMatrixAt(id, put.matrix); this.placed.push({ mesh, id, at: new Vector3().setFromMatrixPosition(put.matrix), seen: true }); if (put.dyed) mesh.setColorAt(id, put.tint ? dye.setRGB(...put.tint) : dye.setRGB(1, 1, 1));
-      if (!name && levels.length > 1) { const middle = new Sphere().copy(near.boundingSphere).applyMatrix4(put.matrix); this.items.push({ mesh, id, is: put.is, levels: levels.map((g) => ids.get(g)), level: levels.length - 1, fine: put.shape.fine, cells: cells.map((cell) => cell * put.scale), count: levels.map((g) => g.index.count / 3), middle: middle.center, reach: middle.radius }); }
+      const { near, levels, cells } = put.shape; const id = mesh.addInstance(ids.get(name ? put.geometry : levels.at(-1))); mesh.setMatrixAt(id, put.matrix); const item = { mesh, id, at: new Vector3().setFromMatrixPosition(put.matrix), seen: true }; this.placed.push(item);
+      if (use.cut) { item.dye = new Vector4(...(put.tint ?? [1, 1, 1]), 1); item.box = new Box3(); for (const g of [near, ...put.shape.keen.map((k) => k.geometry)]) if (g) item.box.union(room.copy(g.boundingBox).applyMatrix4(put.matrix)); item.box.getSize(size); item.box.expandByVector(size.set(-0.1 * size.x, 0, -0.1 * size.z)); mesh.setColorAt(id, item.dye); }
+      else if (put.dyed) mesh.setColorAt(id, put.tint ? dye.setRGB(...put.tint) : dye.setRGB(1, 1, 1));
+      if (!name && levels.length > 1) { const middle = new Sphere().copy(near.boundingSphere).applyMatrix4(put.matrix); if (middle.radius < 0.3) mesh.small.push(id); this.items.push({ mesh, id, is: put.is, levels: levels.map((g) => ids.get(g)), level: levels.length - 1, fine: put.shape.fine, cells: cells.map((cell) => cell * put.scale), count: levels.map((g) => g.index.count / 3), middle: middle.center, reach: middle.radius }); }
     }
     mesh.userData = { probe: use.probe, mirror: use.mirror, hide: use.hide }; this.meshes.push(mesh); this.group.add(mesh);
   }
 
+  /** Whether a box stands on the way from one point to another, but for the last piece of it. */
+  _blocks({ min, max }, from, x, y, z) {
+    const long = Math.hypot(x - from.x, y - from.y, z - from.z); let near = 0; let far = 1 - 0.45 / Math.max(long, 0.5);
+    for (const [a, b, lo, hi] of [[from.x, x, min.x, max.x], [from.y, y, min.y, max.y], [from.z, z, min.z, max.z]]) { const d = b - a || 1e-6; const p = (lo - a) / d; const r = (hi - a) / d; near = Math.max(near, Math.min(p, r)); far = Math.min(far, Math.max(p, r)); }
+    return near < far;
+  }
+
+  /** What stands between the eye and the guest, or right before the lens, goes cube by cube, the whole thing, and comes back when the way is clear. */
+  _yield(eye) {
+    const open = SHARED.uCut.value > 0.5; const guest = at.copy(SHARED.uFocus.value); const quick = SHARED.uCalm.value ? 1 : 0.09;
+    for (const item of this.placed) {
+      if (!item.dye) continue; const { box } = item; let away = false;
+      if (open) away = box.distanceToPoint(eye) < (item.dye.w < 1 ? 1.4 : 1.1) || [0.5, 1, 1.6].some((y) => this._blocks(box, eye, guest.x, guest.y + y, guest.z));
+      const next = away ? Math.max(0, item.dye.w - quick) : Math.min(1, item.dye.w + quick); if (next === item.dye.w) continue;
+      item.dye.w = next; item.mesh.setColorAt(item.id, item.dye); const gone = next === 0; if (gone !== Boolean(item.gone)) { item.gone = gone; item.mesh.setVisibleAt(item.id, item.seen && !gone); }
+    }
+  }
+
   /** Which level of each thing. @param {Vector3} eye @param {number} dots how many dots of the screen a metre is large at one metre's distance */
   look(eye, dots) {
+    this._yield(eye);
     // With a wall that is open towards the eye goes what stands or hangs on it: a thing is there or not, never sliced.
     const { x: left_, y: right, z: front, w: deep } = ROOM.uWalls.value;
-    for (const item of this.placed) { const { at } = item; const seen = !deep || !((eye.x < left_ && at.x < left_ + deep) || (eye.x > right && at.x > right - deep) || (eye.z > front && at.z > front - deep)); if (seen !== item.seen) { item.seen = seen; item.mesh.setVisibleAt(item.id, seen); } }
+    for (const item of this.placed) { const { at } = item; const seen = !deep || !((eye.x < left_ && at.x < left_ + deep) || (eye.x > right && at.x > right - deep) || (eye.z > front && at.z > front - deep)); if (seen !== item.seen) { item.seen = seen; item.mesh.setVisibleAt(item.id, seen && !item.gone); } }
     if (!this.items.length) return; const least = COARSE[this.quality] ?? COARSE.high; const most = MOST[this.quality] ?? MOST.high; const ahead = size.copy(SHARED.uFocus.value).sub(eye).setY(0).normalize();
     for (const item of this.items) { const away = at.copy(item.middle).sub(eye); const behind = away.x * ahead.x + away.z * ahead.z < -item.reach; item.seen = behind ? 0 : dots / Math.max(0.3, away.length() - item.reach * 0.6); }
     this.items.sort((a, b) => b.seen * b.cells.at(-1) - a.seen * a.cells.at(-1)); let [near, far] = most; const chosen = new Set();

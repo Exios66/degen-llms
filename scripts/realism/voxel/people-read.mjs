@@ -1,12 +1,12 @@
 /**
- * The dressed characters as plain numbers for people.py: opens the files rb_cast.py wrote (docs/assets/people/cast, or the folder given) and lays every stream
+ * The dressed characters as plain numbers for people.py: opens the files rb_cast.py wrote and lays every stream
  * of the finest version down as it is.
  *
  *   node people-read.mjs <folder with cast.json and cast/> <work folder> [id ...]      work/<id>.raw + work/<id>.json, work/hands.json
  */
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { readPerson } from "../../../docs/js/gfx/cast-files.js";
+import { readPerson } from "../people/cast-files.mjs";
 import { loadMotion, MOTION } from "../../../docs/js/gfx/motion.js";
 import { figureOf } from "./people-figure.mjs";
 

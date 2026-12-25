@@ -7,7 +7,7 @@ planted dividers, the cage, wall cameras. Things face +z with their middle at 0,
     slots(R, [(20, 2.5, 0), (21, 2.5, 0)], first=1)              machines with their stools
 """
 from hall import *
-from registration_lobby import field, vestibule
+from classic import field, vestibule
 
 GLOW, WARM, COVE = (1, .90, .72), (1, .94, .85), (1, .80, .56)
 HARD = ('glass', 'brass', 'bronze', 'glow_warm', 'glow_sign', 'milk', 'crystal', 'capiz', 'neon')      # what needs no place in the lightmap: metal lives on what it mirrors, lamps on themselves

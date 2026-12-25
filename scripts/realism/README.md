@@ -8,7 +8,7 @@ up the layers that burn at the hour on show, with the same clock and shares as t
 | `world/` | rooms: geometry, materials, lamps, bake (`python build.py ROOM lay`, `look`, `bake`, `pack`) |
 | `people/` | figures for `docs/assets/people` |
 | `people/rb_cast.py` | one Rocketbox character or costume into mesh, atlas and masks: `ROCKETBOX=<library> python rb_cast.py [--costumes <folder>] <Name> ...` (needs `bpy`, `opencv`, `scipy`; `meshoptimizer` for `rb_pack.mjs`); who gets which colours, tags and repairs: `rb_people.json`; `--list` writes `docs/assets/people/cast.json` anew |
-| `people/things.py` | hats, glasses, what people carry, the wheelchair: `python things.py docs/assets/people/things.bin` |
+| `people/things.py` | shapes of hats, glasses and souvenirs, made into cubes by `voxel/people_worn.py` |
 | `pack.py` | lightmaps, light volume, `room.json` |
 | `small.py` | the materials' pictures in small, for low graphics; run it whenever `docs/assets/world/tex` has changed |
 | `traffic.mjs` | `docs/assets/world/traffic.glb` from the cars of the library: every kind in three pieces, gloss at the corners |
@@ -50,7 +50,8 @@ Python runs with Blender as a module (`pip install bpy numpy pillow`). The reade
 | `layers` | `{ name: { sun: { dir, color }, share: [[height of the sun, share], …], as: "signs", blink } }` |
 | `atlases`, `volume` | written by `pack.py` |
 | `probes` | `[{ at, box }]`: where the engine takes the pictures the room mirrors, and the walls they are thrown on |
-| `camera` | `pitch, dist, fov, look, rise, ahead, turn, margin, roof, min [x,z], max [x,z]`; indoors at least `roof`, `min`, `max`. `walls: [west x, east x, south z]` if they are not the box of the first probe: what hangs within 45 cm of a wall is left out while the camera is behind it |
+| `camera` | `pitch, dist, fov, look, rise, ahead, turn, margin, roof, min [x,z], max [x,z]`; indoors at least `roof`, `min`, `max`. `walls: [west x, east x, south z]` if they are not the box of the first probe: what hangs within 45 cm of a wall is left out while the camera is behind it. `end`: where the floor ends in the south; on an upright screen the eye then comes nearer instead of looking over that edge |
+| `deep` | `[power, level]`: deepens the light for room, things and people alike: a place is darkened the more it lies below `level` times the brightness of the middle of the room. The lobby has `[.5, 2]`; without it the light is as it was traced |
 | `city` | `{ place, bearing }`, or `false` |
 | `ground` | `{ y, half, middle, reach }`: run the city's ground in round the plan |
 | `live` | up to three `{ color, kind: "beat" or "blink", every, low, as }` for the groups in `lm<n>.live.webp` |

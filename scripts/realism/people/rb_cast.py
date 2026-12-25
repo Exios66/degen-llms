@@ -4,7 +4,7 @@
     node rb_pack.mjs <work folder> <repo>/docs/assets/people/cast        (rb_cast.py calls it, NODE_PATH or MESHOPT_FROM must know meshoptimizer >= 1.0)
     python rb_cast.py --list                                             only writes cast.json anew
 
-rb_people.json says of each: tags, where skin shows, what may be dyed and in which colours, what has to be painted out. Files and streams: see docs/js/gfx/cast-files.js."""
+rb_people.json says of each: tags, where skin shows, what may be dyed and in which colours, what has to be painted out. Files and streams: see cast-files.mjs."""
 import argparse
 import json
 import os

@@ -1,9 +1,8 @@
-"""Hats, glasses and what people carry, modelled in metres with the kit of the props (../props/kit.py), packed into one file for docs/js/gfx/figure-things.js.
-python things.py OUT.bin [-p PICTURE.png NAME...]
+"""Hats, glasses and what people carry, modelled in metres with the kit of the props (../props/kit.py). ../voxel/people_worn.py makes cubes of them.
 Blender axes: Z up, the front looks to -Y (that is +Z in the game). Hats: 0,0,0 is the crown of a head whose skull is .154 wide and .200 deep, its middle .012 behind the
 crown; eyes .111 below it. Things in hand: 0,0,0 is where the hand holds them. The alpha of a colour says who dyes it: 1 nobody, .5 the look's hatColor (carried things: its
 own colour), .25 its accent; the rest of the colour is then a shade of it. Parts of glass keep alpha as how solid they are."""
-import os, sys, json, math, struct, gzip
+import os, sys, math
 H = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [os.path.join(H, '..', 'props')]
 import numpy as np, bpy
 import kit
@@ -320,34 +319,3 @@ def badge(g): g.lathe([(0, .0030), (.017, .0030), (.0195, .0010), (.020, -.001),
 def lanyard(g): g.box(.070, .0022, .098, (0, -.004, -.29), m='shine', c='#f1efe8', b=.0008); g.box(.066, .0026, .024, (0, -.0042, -.256), m='shine', c=dye(1, .5), b=.0004); g.box(.024, .0028, .030, (-.017, -.0043, -.292), m='shine', c='#8a7a6c', b=.0004); [g.box(.024, .0028, .0035, (.016, -.0043, -.284 - i * .009), m='shine', c='#33353a', b=.0004) for i in range(3)]; g.box(.010, .005, .022, (0, -.003, -.232), m='bright', c='#c6c9cc', b=.0015)
 @thing('wristband', at='wrist')
 def wristband(g): g.lathe([(1.02, -.0085), (1.06, -.0080), (1.06, .0080), (1.02, .0085)], seg=36, m='shine', c=dye(1, .5), a=40)
-
-def pack(f, lo):
-    g = G(lo=lo); f(g); V, F, M, A_, C, U = kit.gather(g); N = kit.corner_normals(g, V, F, M, A_); L = np.array([len(x) for x in F]); lv = np.concatenate([np.array(x) for x in F]); st = np.r_[0, np.cumsum(L)[:-1]]; T = []; tm = []
-    for s, n, m in zip(st, L, M):
-        for j in range(1, n - 1): T.append((s, s + j, s + j + 1)); tm.append(m)
-    T = np.array(T); tm = np.array(tm); P = V[lv]; ar = np.linalg.norm(np.cross(P[T[:, 1]] - P[T[:, 0]], P[T[:, 2]] - P[T[:, 0]]), axis=1); ok = ar > 1e-11; T, tm = T[ok], tm[ok]
-    o = kit.build(g, 'x'); ao = kit.bake_ao(o, ground=False, dist=.12)[lv]; bpy.data.objects.remove(o); sw = lambda a: np.stack([a[:, 0], a[:, 2], -a[:, 1]], -1); k = np.array([KIND[n] if n in KIND else 0 for n in kit.NAMES])[tm]; rough = np.array([kit.MATS[n]['rough'] for n in kit.NAMES])[tm]; out = []
-    for glass in (False, True):
-        q = (k < 0) == glass; t = T[q].ravel()
-        if not len(t): out.append(None); continue
-        kk = np.repeat(np.where(k[q] < 0, 14, k[q]), 3); rr = np.repeat(rough[q], 3); rgb = np.clip(C[t, :3], 0, 1) ** (1 / 2.2)
-        p = np.concatenate([np.round(sw(P[t]) * 1e5), np.round(sw(N[t]) * 127), np.round(U[t] * 2048), np.round(rgb * 255), np.round(C[t, 3:] * 255), kk[:, None], np.round(rr[:, None] * 255), np.round((.35 + .65 * np.clip(ao[t, None] * 1.1, 0, 1)) * 255)], 1).astype(np.int64); u, first, inv = np.unique(p, axis=0, return_index=True, return_inverse=True); o = np.argsort(first); back = np.empty_like(o); back[o] = np.arange(len(o)); out.append((u[o], back[inv.ravel()]))   # points in the order they are used: small steps, small file
-    return out
-def write(path):
-    cols = [[] for _ in range(5)]; idx = []; meta = {}; nv = ni = 0; tot = 0
-    for name, (f, m) in THINGS.items():
-        e = dict(m)
-        for lv, lo in (('hi', False), ('lo', True)):
-            for part, d in zip(('solid', 'glass'), pack(f, lo)):
-                if d is None: continue
-                u, i = d; e.setdefault(part, {})[lv] = [nv, len(u), ni, len(i)]; p = u[:, :3] / 1e5; cols[0].append(np.round(p * 20000).astype(np.int16)); cols[1].append(np.c_[u[:, 3:6], np.zeros(len(u))].astype(np.int8)); cols[2].append(np.round(u[:, 6:8]).clip(-32768, 32767).astype(np.int16)); cols[3].append(u[:, 8:12].astype(np.uint8)); cols[4].append(np.c_[np.full(len(u), 255), u[:, 12:15]].astype(np.uint8)); idx.append(i.astype(np.uint16)); nv += len(u); ni += len(i)
-                if not lo: e[part + 'Tris'] = len(i) // 3
-        meta[name] = e; print(name, {k: v for k, v in e.items() if k.endswith('Tris')}, 'lo', sum(e[p]['lo'][3] // 3 for p in ('solid', 'glass') if p in e), flush=True)
-    # every number is the step from the last one of its kind (indices: from the newest point so far), low bytes before high ones, all of it gzipped
-    A_ = dict(position=np.vstack(cols[0]), normal=np.vstack(cols[1])[:, :3], uv=np.vstack(cols[2]), tint=np.vstack(cols[3]), stuff=np.vstack(cols[4])[:, 1:]); arrays = []; body = b''
-    for n, a in A_.items():
-        d = np.diff(a.astype(np.int64), axis=0, prepend=0).T.ravel(); wide = a.dtype.itemsize == 2; arrays.append([n, a.shape[1], len(a), 2 if wide else 1]); body += (d & 255).astype(np.uint8).tobytes() + ((d >> 8 & 255).astype(np.uint8).tobytes() if wide else b'')
-    d = np.concatenate([np.maximum.accumulate(np.r_[-1, i.astype(np.int64)[:-1]]) + 1 - i.astype(np.int64) for i in idx]); arrays.append(['index', 1, len(d), 2]); body += (d & 255).astype(np.uint8).tobytes() + (d >> 8).astype(np.uint8).tobytes()
-    h = json.dumps(dict(scale=1 / 20000, uvScale=1 / 2048, things=meta, arrays=arrays), separators=(',', ':')).encode(); open(path, 'wb').write(gzip.compress(b'THG1' + struct.pack('<I', len(h)) + h + body, 9, mtime=0)); print(path, os.path.getsize(path) // 1024, 'KB')
-if __name__ == '__main__':
-    bpy.ops.wm.read_factory_settings(use_empty=True); write(sys.argv[1])

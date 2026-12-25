@@ -1,7 +1,7 @@
 """The cast as people of cubes: docs/assets/people/vox/<name>.vox (cubes of 1.25 cm, head and hands 1 cm) and <name>_s.vox (2.5 and 5 cm, for the distance and for
 weak machines). Read by docs/js/gfx/figure-vox.js. How the parts go together: README.md here.
 
-    node people-read.mjs ../../../docs/assets/people <work> < /dev/null        the characters, out of the files they were in
+    node people-read.mjs <folder of rb_cast.py> <work> < /dev/null        the characters, out of the files they were in
     python people.py <work> [names]                                            all of them: 20 minutes on two cores"""
 import json
 import sys

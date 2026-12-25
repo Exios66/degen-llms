@@ -21,7 +21,7 @@ import { Things, sharpParts } from "../docs/js/gfx/voxel/things.js";
 import { Atlas, lightSheet, parseVox, readVox } from "../docs/js/gfx/voxel/vox-file.js";
 import { WORLD } from "../docs/js/gfx/world-files.js";
 import { hourAt, newHour } from "../docs/js/gfx/vegas/hours.js";
-import { DataUtils, Matrix4, MeshPhysicalMaterial, ShaderChunk, Vector3 } from "../docs/vendor/three.bundle.js";
+import { Box3, DataUtils, Matrix4, MeshPhysicalMaterial, ShaderChunk, Vector3, Vector4 } from "../docs/vendor/three.bundle.js";
 import { ROOMS } from "../docs/rpg/js/world3d/rooms/index.js";
 
 const docs = join(dirname(fileURLToPath(import.meta.url)), "../docs"); const world = join(docs, "assets/world"); let passed = 0;
@@ -121,6 +121,15 @@ check("things show the levels their quality can bear", () => {
   things.quality = "high"; things.items = [-3, 3, -3.1, 3.1].map((x, i) => ({ ...made()[0], id: i, is: "urn", count: [90000, 10000, 3000], middle: new Vector3(x, 1, -6) })); SHARED.uFocus.value.set(0, 0, -5); things.look(eye, 1100); assert.equal(new Set(things.items.map((item) => item.level)).size, 1, "twins look the same");
   things.quality = "high"; things.items = made(); SHARED.uFocus.value.set(0, 0, 5); things.look(eye, 1100); assert.ok(things.items.slice(2).every((item) => item.level === 2), "nothing is spent on what is behind the eye"); SHARED.uFocus.value.set(0, 0, 0);
 });
+check("what stands before the lens or the guest gives way as a whole, and comes back", () => {
+  const shown = new Map(); const mesh = { setColorAt() {}, setVisibleAt: (id, on) => shown.set(id, on) }; const put = (id, min, max) => ({ mesh, id, seen: true, dye: new Vector4(1, 1, 1, 1), box: new Box3(new Vector3(...min), new Vector3(...max)) });
+  const statue = put(0, [14.8, 1, 14.8], [16.2, 3, 16.2]); const beside = put(1, [18, 0, 14], [19, 2, 15]); const beyond = put(2, [15, 0, 8], [16, 3, 9]); const near = put(3, [14.4, 1.6, 17.5], [15, 2.8, 18.1]);
+  const things = Object.assign(Object.create(Things.prototype), { placed: [statue, beside, beyond, near] }); const eye = new Vector3(15.5, 2.9, 18.6); const before = [SHARED.uCut.value, SHARED.uFocus.value.clone()]; SHARED.uCut.value = 1; SHARED.uFocus.value.set(15.5, 0, 11.2);
+  for (let i = 0; i < 20; i += 1) things._yield(eye); assert.deepEqual(things.placed.map((o) => o.dye.w), [0, 1, 1, 0]); assert.equal(shown.get(0), false, "it costs nothing while it is gone");
+  SHARED.uFocus.value.set(15.5, 0, 24); for (let i = 0; i < 20; i += 1) things._yield(eye.clone().setZ(31.5)); assert.ok(things.placed.every((o) => o.dye.w === 1 && !o.gone)); assert.equal(shown.get(0), true);
+  [SHARED.uCut.value] = before; SHARED.uFocus.value.copy(before[1]);
+});
+
 check("a file of cubes becomes faces, colours and places in the light", () => {
   // Two cubes of 10 cm side by side seen from above, one gold, one red; and the red one's side, of one colour.
   const header = { tones: [[250, 200, 90, 0], [200, 20, 30, 1]], stuffs: [{ rough: 0.25, metal: 1, glow: 0, coat: 0, vary: 0.1, tilt: 1, grain: 1 }, { rough: 0.5, metal: 0, glow: 4, coat: 0, vary: 0, tilt: 0, grain: 2, dye: 1 }], parts: [{ name: "a", n: [1, 0, 1, 0, 0, 0], cell: 0.1, at: [1, 0, 2], light: 1, hollow: 0, cut: 1 }], sheet: [64, 32], columns: [] };
@@ -156,6 +165,7 @@ for (const id of rooms) check(`${id}: files, format, size`, () => {
   for (const { is } of spec.things ?? []) for (const tag of ["", "_lo"]) assert.ok(existsSync(join(world, `things/${is}${tag}.vox`)), `thing ${is}${tag}`);
   for (const node of glb.nodes ?? []) if (node.extras?.lm != null) assert.ok(spec.atlases[node.extras.lm], `${node.name}: atlas ${node.extras.lm}`);
   if (spec.volume) { const { count: [x, y, z], layers, ys } = spec.volume; assert.equal(unpacked(`${id}/volume.bin`).length, x * y * z * 16 * 2 * layers.length, "volume"); assert.ok(y <= 4 && (!ys || ys.length === y)); assert.ok(layers.every((l) => names.includes(l))); high += bytes(`${id}/volume.bin`); low += bytes(`${id}/volume.bin`); }
+  if (spec.deep) { const [power, level] = spec.deep; assert.ok(spec.deep.length === 2 && power >= 0 && power <= 1 && level > 0, "deep: [power, level]"); }
   for (const { at, box } of spec.probes) assert.ok(at.every((v, i) => v > box[0][i] && v < box[1][i]), "a probe stands inside its walls");
   assert.ok(high <= 4e6, `${(high / 1e6).toFixed(1)} MB at dusk on high`); assert.ok(low <= 1.5e6, `${(low / 1e6).toFixed(1)} MB at dusk on low`);
 });

@@ -127,7 +127,7 @@ export class TracedLight {
 
   /** Write what all shaders share. Called every frame, since another room may have been on show. */
   bind(at) {
-    const { volume } = this; ROOM.uTraced.value = 1; ROOM.tVolume.value = volume?.map ?? NO_VOLUME;
+    const { volume } = this; ROOM.uTraced.value = 1; ROOM.uDeep.value.set(...(this.spec.deep ?? [0, 1])); ROOM.tVolume.value = volume?.map ?? NO_VOLUME;
     if (volume) { ROOM.uVolMin.value.set(...volume.min); ROOM.uVolCell.value.set(1 / volume.step[0], 1, 1 / volume.step[2]); ROOM.uVolSize.value.set(...volume.size); ROOM.uVolHeights.value.set(...volume.heights); }
     let near = this.probes[0]; let least = Infinity; for (const p of this.probes) { const d = p.at.distanceToSquared(at); if (d < least) { least = d; near = p; } }
     this.near = near; for (const k of ["uBoxMin", "uBoxMax", "uEye", "uMean"]) { const { value } = near.uniforms[k]; if (value.isVector3) ROOM[k].value.copy(value); else ROOM[k].value = value; }

@@ -268,3 +268,18 @@ def window(w, h, sill, arch=False):
     for i in range(1, nx): x = x0 + w * i / nx; put(d, 'bronze', box(x - .022, y0 + f, z - .03, x + .022, y1 - f, z + .03, .004))
     for j in range(1, ny): y = y0 + h * j / ny; put(d, 'bronze', box(x0 + f, y - .018, z - .025, x1 - f, y + .018, z + .025, .004))
     put(d, 'city_glass', quad((x0, y0, z), (x1, y0, z), (x1, y1, z), (x0, y1, z))); return flat(d)
+
+
+def field(basis, u0, v0, u1, v1, c):
+    """the painted ground inside a panel"""
+    o, U, V, N = basis; p = lambda u, v: o + U * u + V * v + N * .0015; return quad(p(u0, v0), p(u1, v0), p(u1, v1), p(u0, v1), 1, 1, c)
+
+
+def vestibule(R, x, z, r, w, d, h, casino=False):
+    """the space behind an opening: runs d metres back from the wall's line"""
+    b = {}; put(b, 'plaster', sheet(wall(-w / 2, 0, -d, 0), w, h, (), CREAM), sheet(wall(-w / 2, 0, 0, 90), d, h, (), CREAM), sheet(wall(w / 2, 0, -d, -90), d, h, (), CREAM), soffit(h, (-w / 2, -d, w / 2, 0), (), CREAM))
+    if casino: put(b, 'carpet_cut', floor(-w / 2, -d, w / 2, 0, 0, lin(0x7a1c20))); put(b, 'marble_black', floor(-w / 2, -.02, w / 2, .3, .001))
+    else: put(b, 'marble_cream', floor(-w / 2, -d, w / 2, .3, 0))
+    put(b, 'plaster', sweep(SKIRT, [(w / 2, 0), (w / 2, -d), (-w / 2, -d), (-w / 2, 0)], False, c=WHITE), panel(wall(-w / 2, 0, -d, 0), .4, .6, w - .4, h - .5)); a = math.radians(r)
+    for m, g in flat(b).items(): R.add(m, at(g, x, 0, z, r), dens=10)
+    p = (x + math.sin(a) * -d * .5, h - .04, z + math.cos(a) * -d * .5); R.lamp('area', at=p, power=3.2 if not casino else 4.5, size=(w * .5, .4), color=(1, .74, .46) if casino else (1, .84, .66))

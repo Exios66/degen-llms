@@ -26,6 +26,8 @@ In the game: `docs/js/gfx/voxel/` (`vox-file.js` reads, `cubes.js` is the look o
 5. Ornament that is only seen from afar costs as much as that before one's eyes, and shimmers: `H.blunt(box)` cuts it again in whole cubes of 5 cm. A room of 30 by 30 m should stay under 250 000 rectangles (`build.py NAME look` prints them).
 6. What stays sharp goes through `R.add` as before: panes (`glass`, `city_glass`), letters (`title`), water.
 
+A change of colour within one stuff leaves the light's sheet as it is; another stuff (gold instead of brass) cuts the rectangles anew and needs a new bake.
+
 The commands are those of `../world` (README there): `python ../world/build.py NAME look VIEW`, `bake`, `pack`. `pack` writes `room.vox` and `room.small.vox` beside the usual files. The small one is the same room cut again in cubes of 5 cm, about a third of the rectangles (`room.coarse`; `R.coarse = dict(least=…, flat=…)` for bars, leaves and carpets), its light looked up from the full bake: low graphics draw it, and on high the polished floor mirrors it. A cube face has a quarter of a dot of light or more (`light`: cells a dot, 2 unless said otherwise); nothing lies between the pieces on the sheet, the game reads each from the middle of its first dot to the middle of its last.
 
 Checks: `node scripts/smoke-test-traced.mjs`.
@@ -43,7 +45,7 @@ Every person of `docs/assets/people/cast.json` becomes solid pieces, one a bone:
 
 | file | what for |
 |---|---|
-| `people-read.mjs`, `people-figure.mjs` | the dressed bodies of the older cast files (`../people`, `docs/assets/people/cast`) as plain points, triangles and pictures |
+| `people-read.mjs`, `people-figure.mjs` | the dressed characters that `../people/rb_cast.py` writes (`CAST`: `cast.json` and `cast/`, 43 MB, not in the repository) as plain points, triangles and pictures |
 | `people_body.py` | a body on a field of 5 mm: closed cloth, straight folds, left like right, which matter every place is made of |
 | `people_pieces.py` | cuts it into pieces: trunk, balls for shoulders and knees, sleeves and legs drawn out evenly, seven hands, rings for skirts and the tails of jackets |
 | `people_paint.py` | few clean tones, collars, ties, buttons; the places of eyes, brows, lips and beards, which the game draws |
@@ -51,7 +53,8 @@ Every person of `docs/assets/people/cast.json` becomes solid pieces, one a bone:
 | `people_worn.py` | hats, glasses, souvenirs, boxing gloves: `docs/assets/people/worn.vox` |
 | `people-solid.mjs` | the pieces as solids for checks without a browser: hands in the body, open joints, soles |
 
-    node people-read.mjs ../../../docs/assets/people RAW        once; needs the older cast files
+    ROCKETBOX=… python ../people/rb_cast.py --out CAST …       once: the characters, see ../README.md
+    node people-read.mjs CAST RAW                               once
     python people.py RAW [ID…]                                  about 20 s a person on one core
     node ../../smoke-test-people.mjs; node ../../smoke-test-people-motion.mjs
 

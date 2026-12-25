@@ -342,8 +342,10 @@ export class View3D {
     // Outside the south wall only the opening it leaves is to be seen, so the eye keeps so far from the corners that nothing beyond them shows.
     if (x1 - x0 > side * 2 && cam.open !== true) ex = MathUtils.clamp(ex, x0 + side, x1 - side);
     camera.position.set(ex + Math.sin(t * 61) * s + Math.sin(t * 0.43) * 0.05 * sway, cam.look + Math.sin(pitch) * dist + Math.sin(t * 73) * s + Math.sin(t * 0.31 + 1) * 0.03 * sway, ez);
-    // The guest stands in the lower half, so that the room is seen over their head and not the bare floor before their feet; on an upright screen all the more.
+    // On an upright screen the floor must reach under the lens as well: the eye comes nearer where the floor would end above the lower edge.
     const rise = (cam.rise ?? 0.7) + MathUtils.clamp(1 - camera.aspect, 0, 0.6) * 1.9;
+    if (cam.end) { const { position: eye } = camera; const to = this.focus.z - cam.ahead * 1.4; for (let k = 0; k < 3; k += 1) { const low = Math.atan2(eye.y - cam.look - rise, eye.z - to) + MathUtils.degToRad(camera.fov / 2); eye.z = Math.min(eye.z, Math.max(this.focus.z + 3, cam.end + eye.y / Math.tan(Math.max(low, 0.05)))); } }
+    // The guest stands in the lower half, so that the room is seen over their head and not the bare floor before their feet; on an upright screen all the more.
     camera.lookAt(this.focus.x + Math.sin(this._turned) * cam.ahead, cam.look + rise, this.focus.z - cam.ahead * 1.4);
     if (!calm) this._handBack(dt);
     this.spot.visible = true; this.spot.position.set(target.x, 0.015, target.z);
@@ -374,7 +376,7 @@ export class View3D {
     if (haze.color != null) stage.air.hazeColor.set(haze.color);
     else if (room.theme.outdoor && room.scene.fog) stage.air.hazeColor.copy(room.scene.fog.color);
     else stage.air.hazeColor.set(cove ?? 0xffd9a8).multiplyScalar(0.16);
-    stage.air.lens = prefersReducedMotion() ? 0 : lens; stage.air.ao = room.traced ? 0.4 : 0.9;
+    stage.air.lens = prefersReducedMotion() ? 0 : lens; stage.air.ao = room.cubes ? 0.7 : room.traced ? 0.4 : 0.9;
     // The set is thirty metres deep; what lies behind it is the city.
     stage.air.sharp = room.city ? focus + (room.traced ? 34 : 19) : 180;
     stage.air.focus = focus;

@@ -21,6 +21,8 @@ export const NO_VOLUME = still();
 
 export const ROOM = {
   uTraced: { value: 0 },
+  /** Depth of the light: how much farther apart bright and dark places stand than they were traced (0 as traced), and how many times brighter than the middle of the room a place must be to stay as it is; `deep` in room.json. */
+  uDeep: { value: new Vector2(0, 1) },
   /** Light volume: one block of points for red, green, blue (level and slope) and one for the share of the sun that is seen. */
   tVolume: { value: NO_VOLUME }, uVolMin: { value: new Vector3() }, uVolCell: { value: new Vector3(1, 1, 1) }, uVolSize: { value: new Vector3(1, 1, 1) }, uVolHeights: { value: new Vector4(0, 1, 2, 3) },
   /** The sun of the two daylights that are due, as they were traced: where it stands and what it sends to a white wall that faces it, times the share of that daylight. */
@@ -74,7 +76,7 @@ const VERT_BODY = `#include <fog_vertex>
 const HEAD = `#include <common>
   varying vec3 vRoomAt;
   uniform mediump sampler3D tVolume; uniform vec3 uVolMin, uVolCell, uVolSize, uSunA, uSunB, uSunALight, uSunBLight, uBoxMin, uBoxMax, uEye; uniform vec4 uVolHeights;
-  uniform float uTraced, uMean, uShade, uCut; uniform vec3 uFocus; uniform vec4 uWalls;
+  uniform float uTraced, uMean, uShade, uCut; uniform vec2 uDeep; uniform vec3 uFocus; uniform vec4 uWalls;
   /** How open a place is that has no lightmap: 1 but in the hollows of things made of cubes (js/gfx/voxel). */
   float roomHollow = 1.0;
   struct RoomLight { vec4 r, g, b, v; };
@@ -95,7 +97,9 @@ const HEAD = `#include <common>
     vec3 a = (uBoxMin - vRoomAt) / d, b = (uBoxMax - vRoomAt) / d, far = max(a, b); float k = max(min(min(far.x, far.y), far.z), 0.0);
     return vRoomAt + d * k - uEye;
   }
-  float roomLum(vec3 c) { return dot(c, vec3(0.2126, 0.7152, 0.0722)); }`;
+  float roomLum(vec3 c) { return dot(c, vec3(0.2126, 0.7152, 0.0722)); }
+  /** Pools of light under the lamps, dark in the corners; see ROOM.uDeep. */
+  vec3 roomDeep(vec3 c) { return c * clamp(pow(max(roomLum(c) / max(uMean * uDeep.y, 1e-4), 1e-3), uDeep.x), 0.35, 1.08); }`;
 
 const swap = (text, from, to) => { if (!text.includes(from)) console.error("traced/light.js: three.js has changed its shaders:", from); return text.replace(from, to); };
 /** Reflections thrown on the walls. `envMapRotation` turns three.js' left-handed cube round, so it goes on last. */
@@ -171,7 +175,7 @@ const WORLD_MAPS = `
     #else
       fallen *= 1.0 - uShade * 0.6 * (1.0 - figureShade) * (1.0 - sunlit);
     #endif
-    irradiance = fallen * PI;
+    fallen = roomDeep(fallen); irradiance = fallen * PI;
   #endif
   #if defined( USE_ENVMAP ) && defined( RE_IndirectSpecular )
     // A dark corner does not mirror the bright hall: reflections fall off with the light that reaches the place, less so the more polished it is.
@@ -213,6 +217,14 @@ const CUTAWAY = `#include <clipping_planes_fragment>
   #else
   if (uCut > 0.5 && vRoomAt.y > 0.35) {
   #endif
+  #ifdef ROOM_YIELDS
+    // A thing gives way as a whole (voxel/things.js says when), never with a hole in it.
+    #ifdef ROOM_GLASS
+      float hole = 0.0;
+    #else
+      float hole = 1.0 - vColor.a;
+    #endif
+  #else
     vec3 ray = uFocus + vec3(0.0, 0.95, 0.0) - cameraPosition; float reach = length(ray); vec3 dir = ray / reach, rel = vRoomAt - cameraPosition; float along = dot(rel, dir);
     // Measured as seen past it, along the guest's whole figure.
     vec3 past = rel * (reach / max(along, 0.05)) - ray; vec3 up = vec3(0.0, 1.0, 0.0) - dir * dir.y; past -= up * clamp(dot(past, up) / dot(up, up), -0.9, 0.9);
@@ -220,7 +232,13 @@ const CUTAWAY = `#include <clipping_planes_fragment>
     #ifdef ROOM_MIXED
       hole = max(hole, vAway); if (hole > 0.97) discard;
     #endif
-    vec2 g = floor(mod(gl_FragCoord.xy, 4.0)); if (hole * 0.94 > fract((g.x * 2.0 + g.y * 3.0 + mod(g.x * g.y, 2.0) * 5.0) / 16.0 + 0.03125)) discard;
+  #endif
+    #ifdef CUBES
+      // What is built of cubes goes cube by cube.
+      if (hole > dice(vec3(floor(vCube.xy), floor(vCube.z + 0.5)) + 0.5).x * 0.94 + 0.03) discard;
+    #else
+      vec2 g = floor(mod(gl_FragCoord.xy, 4.0)); if (hole * 0.94 > fract((g.x * 2.0 + g.y * 3.0 + mod(g.x * g.y, 2.0) * 5.0) / 16.0 + 0.03125)) discard;
+    #endif
   }
   #endif`;
 
@@ -319,7 +337,7 @@ const FIGURE_MAPS = `
     }
     // The figure's own shadow under a lamp overhead, and the dark between its feet and the floor.
     fallen *= (1.0 - uShade * 0.7 * (1.0 - figureShade) * (1.0 - sunlit)) * roomHollow;
-    irradiance = fallen * PI;
+    fallen = roomDeep(fallen); irradiance = fallen * PI;
     #if defined( USE_ENVMAP ) && defined( RE_IndirectSpecular )
       float reached = clamp(roomLum(fallen) / max(uMean, 1e-4), 0.0, 1.1); reached = mix(1.0, reached, 0.3 + 0.6 * material.roughness);
       radiance += getIBLRadiance(geometryViewDir, geometryNormal, material.roughness) * reached;

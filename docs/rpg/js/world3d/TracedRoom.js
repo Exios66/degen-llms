@@ -5,7 +5,7 @@
  * The room is there at once and empty; `ready` resolves when it can be shown and rejects if its files cannot be had, and then the view builds the old one.
  */
 import {
-  Box3, DirectionalLight, DynamicDrawUsage, Group, HemisphereLight, InstancedMesh, Matrix4, MeshBasicMaterial, PlaneGeometry, Scene, Vector3,
+  Box3, Color, DirectionalLight, DynamicDrawUsage, Group, HemisphereLight, InstancedMesh, Matrix4, MeshBasicMaterial, PlaneGeometry, Scene, Vector3,
 } from "../../../vendor/three.bundle.js";
 import { SHARED, SKY, canvasTexture } from "../../../js/gfx/kit.js";
 import { NO_MIRROR } from "../../../js/gfx/post.js";
@@ -18,6 +18,7 @@ import { TracedLight } from "../../../js/gfx/traced/room-light.js";
 import { PLACES } from "../../../js/gfx/vegas/data.js";
 import { PICTURES } from "../../../js/gfx/vegas/pictures.js";
 import { Room } from "./RoomBuilder.js";
+import { Traffic } from "./Traffic.js";
 
 /** How the walk looks at a traced room unless its file says otherwise: from a little over a tall man's head, as one walks behind a friend. */
 const CAMERA = { pitch: 10.5, dist: 7.6, fov: 46, look: 1.5, ahead: 1.1, rise: 0.7, margin: 0.7 };
@@ -41,8 +42,8 @@ export class TracedRoom extends Room {
   _build() {
     this.traced = true; this.scene = new Scene(); this.scene.userData.ceiling = Infinity; this.scene.userData.traced = true;
     this.still = new Group(); this.still.name = "still"; this.figures = new Group(); this.figures.name = "figures"; this.scene.add(this.still, this.figures); this.scene.userData.still = [this.still];
-    this.pool = []; this.air = []; this.passing = []; this.hidden = []; this.tickers = []; this.vignette = 0.16; this.bloom = 1.25; this._lamps = this._glow = this._windows = 1; this.skied = Boolean(this.theme.outdoor || this.theme.view);
-    this.theme = { ...this.theme, cam: { ...CAMERA }, lens: 0, haze: { ...this.theme.haze, amount: 0 }, grade: { sat: 1, contrast: 1, bloom: 0.16, shadow: 0, light: 0xffffff } };
+    this.pool = []; this.air = []; this.passing = []; this.hidden = []; this.tickers = []; this.vignette = 0.16; this.bloom = 3.2; this._lamps = this._glow = this._windows = 1; this.skied = Boolean(this.theme.outdoor || this.theme.view);
+    this.theme = { ...this.theme, cam: { ...CAMERA }, lens: 0, haze: { ...this.theme.haze, amount: 0 }, grade: { sat: 1, contrast: 1, bloom: 0.2, shadow: 0, light: 0xffffff } };
     this.light.timed = true; this._doors();
     this.sun = new DirectionalLight(0xffffff, 0); this.hemi = new HemisphereLight(0xffffff, 0xffffff, 0); this.scene.add(this.sun, this.sun.target, this.hemi);
     if (this.tier.shadows) {
@@ -65,7 +66,7 @@ export class TracedRoom extends Room {
     this.lighting.onProbe = (probe) => this._mirrored(probe); this._city(spec);
     const arrived = this.lighting.arrive(this.light.at(this.clock).hour, this.bearing); this._model(files.model.scene, spec);
     await Promise.all([arrived, this.materials.ready, this.city?.ready, this.ring?.ready]); if (this.over) return this;
-    await this.lighting.maps.need(this.lighting.shares); this._live(); this._keep(spec); if (spec.water !== false) this._pools(); this._paint(); return this;
+    await this.lighting.maps.need(this.lighting.shares); this._live(); await this._drive(spec); if (this.over) return this; this._keep(spec); if (spec.water !== false) this._pools(); this._paint(); return this;
   }
 
   /**
@@ -94,7 +95,7 @@ export class TracedRoom extends Room {
     model.traverse((o) => {
       if (!o.isMesh) return;
       const tags = {}; for (let up = o; up && up !== model.parent; up = up.parent) for (const [k, value] of Object.entries(up.userData)) tags[k] ??= value;
-      if ((low && Number(tags.fine)) || /^water_/.test(o.material.name)) { drop.push(o); return; }
+      if ((low && Number(tags.fine)) || (/^water_/.test(o.material.name) && !this.materials.library[o.material.name])) { drop.push(o); return; }
       const { geometry } = o; const attrs = geometry.attributes; geometry.boundingBox ?? geometry.computeBoundingBox(); if (o.isInstancedMesh) { o.computeBoundingBox(); box.copy(o.boundingBox); } else box.copy(geometry.boundingBox); box.applyMatrix4(o.matrixWorld); const middle = box.getCenter(new Vector3());
       let probeAt = 0; let least = Infinity; probes.forEach((p, i) => { const inside = middle.x >= p.uniforms.uBoxMin.value.x && middle.x <= p.uniforms.uBoxMax.value.x && middle.z >= p.uniforms.uBoxMin.value.z && middle.z <= p.uniforms.uBoxMax.value.z; const d = p.at.distanceToSquared(middle) + (inside ? 0 : 1e6); if (d < least) { least = d; probeAt = i; } });
       const { name } = o.material; const own = this.materials.library[name] ?? {}; const lit = attrs.uv1 && tags.lm != null ? this.lighting.maps.texture(Number(tags.lm)) : null;
@@ -131,8 +132,16 @@ export class TracedRoom extends Room {
     const map = (this.screens[name] ??= canvasTexture(`screen-${this.mapId}-${name}`, 512, 256, (ctx, a, b) => { ctx.fillStyle = "#05070a"; ctx.fillRect(0, 0, a, b); })); return { map, power: 1.1 };
   }
 
+  /** Cars and buses in the lanes of the old dressing; should their file be missing, the old ones drive on. */
+  async _drive({ keep = [] }) {
+    const lanes = (this.dressing?.props ?? []).filter((item) => item.p === "stripTraffic"); if (!lanes.length || !keep.includes("stripTraffic")) return;
+    const traffic = new Traffic(lanes, { materials: this.materials, probe: this.lighting.probes[0], lamps: this.lighting.share("lamp_streets") });
+    try { await traffic.ready; if (this.over) { traffic.dispose(); return; } this.traffic = traffic; this.scene.add(traffic.group); this.tickers.push((t, dt) => traffic.tick(dt)); } catch (error) { console.warn(error); traffic.dispose(); }
+  }
+
   /** Things of the old dressing that move, until there is a better one. */
   _keep({ keep = [] }) {
+    if (this.traffic) keep = keep.filter((name) => name !== "stripTraffic");
     if (!keep.length) return; const { dressing } = this; const props = (dressing?.props ?? []).filter((item) => keep.includes(item.p)); const before = this.scene.children.length;
     this.dressing = { ...dressing, props }; const { sconce } = this.theme; this.theme.sconce = null; const { passing } = this; this._props(); this.passing.push(...passing); this.theme.sconce = sconce; this.dressing = dressing; this.kept = this.scene.children.slice(before); this.lights.length = 0;
   }
@@ -145,7 +154,7 @@ export class TracedRoom extends Room {
   }
 
   /** The room has a new picture of itself: everything near it shows that. */
-  _mirrored(probe) { const at = this.lighting.probes.indexOf(probe); for (const o of this.meshes) if (o.userData.probe === at && o.material.envMap !== probe.texture) { o.material.envMap = probe.texture; o.material.needsUpdate = true; } }
+  _mirrored(probe) { const at = this.lighting.probes.indexOf(probe); for (const o of this.meshes) if (o.userData.probe === at && o.material.envMap !== probe.texture) { o.material.envMap = probe.texture; o.material.needsUpdate = true; } if (!at) this.traffic?.reflect(probe.texture); }
 
   /** Everything the card needs before the first picture; the view calls this behind its fade. */
   prepare(renderer) {
@@ -158,6 +167,8 @@ export class TracedRoom extends Room {
   _paint() {
     if (!this.lighting) return; const { hour } = this.light; this.lighting.show(hour, this.bearing); this.city?.show(hour); this.ring?.show(hour); this.around?.show(hour);
     const { sun, mean } = this.lighting; this.sun.color.copy(sun.color); this.sun.intensity = Math.PI;
+    // Where two pieces of a floor or wall do not quite meet, the light of the room shows and not the dark behind it.
+    if (!this.theme.outdoor) (this.scene.background ??= new Color()).copy(mean).multiplyScalar(0.55);
     // Only what is left of the old dressing is lit by these two.
     this.hemi.color.copy(mean); this.hemi.groundColor.copy(mean).multiplyScalar(0.7); this.hemi.intensity = Math.PI * 1.1;
     for (const [group, when] of this.passing) group.visible = when.includes(Math.floor(this.clock * 4));
@@ -192,12 +203,12 @@ export class TracedRoom extends Room {
   draw(renderer, eye) { if (!this.lighting) return; for (const [o, far] of this.hidden) o.visible = !far(eye); this.lighting.tick(renderer, this.now ?? 0, this.scene, this._unseen()); }
 
   /** What a reflection leaves out, and what it has instead. */
-  _unseen() { return { hide: [this.figures, this.feet, ...this.scene.children.filter((o) => o.userData.guest), ...(this.ring ? [this.city.group] : [])], show: this.ring ? [this.ring.group] : [] }; }
+  _unseen() { return { hide: [this.figures, this.feet, ...(this.traffic ? [this.traffic.group] : []), ...this.scene.children.filter((o) => o.userData.guest), ...(this.ring ? [this.city.group] : [])], show: this.ring ? [this.ring.group] : [] }; }
 
   standing() { return (this.meshes ?? []).filter((o) => o.visible && !o.material.transparent); }
 
   dispose() {
-    this.over = true; for (const view of [this.city, this.ring, this.around]) view?.dispose(); this.lighting?.dispose(); this.materials?.dispose(); this.feet.geometry.dispose(); this.feet.material.dispose(); this.feet.dispose(); this.sun.shadow?.map?.dispose(); ROOM.uTraced.value = 0;
+    this.over = true; for (const view of [this.city, this.ring, this.around]) view?.dispose(); this.traffic?.dispose(); this.lighting?.dispose(); this.materials?.dispose(); this.feet.geometry.dispose(); this.feet.material.dispose(); this.feet.dispose(); this.sun.shadow?.map?.dispose(); ROOM.uTraced.value = 0;
     for (const o of [...(this.kept ?? []), ...this.scene.children]) if (o.userData.owned) { o.geometry?.dispose(); if (o.material?.userData?.owned) o.material.dispose(); }
     this.still.clear(); SHARED.uGlow.value = 1; SHARED.uWindows.value = 1;
   }

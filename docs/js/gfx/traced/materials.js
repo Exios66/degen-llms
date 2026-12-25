@@ -1,6 +1,6 @@
 /**
  * The materials of traced rooms, by the name they carry in the model: docs/assets/world/materials.json, the room's own `materials` on top.
- *   map, normal, orm   pictures in docs/assets/world/tex (orm: hollows, roughness, metal); `size` metres that one of them covers
+ *   map, normal, orm   pictures in docs/assets/world/tex, in small for low graphics in tex/low (scripts/realism/small.py) (orm: hollows, roughness, metal); `size` metres that one of them covers
  *   color, rough, metal, specular, clearcoat, sheen    factors, on top of the pictures
  *   detail             "stone" | "plaster" | "cloth" | "leather" | "metal": fine structure for a close look, drawn here
  *   mirror 0..1        a polished floor: how much of the true reflection is to be seen in it
@@ -60,11 +60,11 @@ function shrink(bitmap, most) {
   const large = Math.max(bitmap.width, bitmap.height); if (large <= most) return bitmap;
   return createImageBitmap(bitmap, { resizeWidth: Math.round((bitmap.width * most) / large), resizeHeight: Math.round((bitmap.height * most) / large), resizeQuality: "high", colorSpaceConversion: "none", premultiplyAlpha: "none" }).then((small) => { bitmap.close(); return small; });
 }
-function picture(file, { colour, most }) {
+function picture(file, { colour, most, small }) {
   const key = `${file}@${most}`; let entry = shelf.get(key);
   if (!entry) {
     const map = new Texture(); map.name = file; map.flipY = false; map.wrapS = map.wrapT = RepeatWrapping; map.anisotropy = 8; map.colorSpace = colour ? SRGBColorSpace : NoColorSpace;
-    entry = { map, users: 0, ready: loadPicture(`tex/${file}`).then((b) => shrink(b, most)).then((bitmap) => { map.image = bitmap; map.needsUpdate = true; }) };
+    entry = { map, users: 0, ready: (small ? loadPicture(`tex/low/${file}`).catch(() => loadPicture(`tex/${file}`)) : loadPicture(`tex/${file}`)).then((b) => shrink(b, most)).then((bitmap) => { map.image = bitmap; map.needsUpdate = true; }) };
     entry.ready.catch((error) => { console.warn(error); shelf.delete(key); }); shelf.set(key, entry);
   }
   shelf.delete(key); shelf.set(key, entry); entry.users += 1; return entry;
@@ -75,7 +75,7 @@ function tidy() {
 }
 
 /** What differs between the graphics levels: longest side of a picture, fine structure, second gloss layer, true mirror. */
-const FINE = { low: { most: 512, detail: false, coat: false }, medium: { most: 1024, detail: true, coat: true }, high: { most: 2048, detail: true, coat: true }, ultra: { most: 2048, detail: true, coat: true } };
+const FINE = { low: { most: 512, small: true, detail: false, coat: false }, medium: { most: 1024, detail: true, coat: true }, high: { most: 2048, detail: true, coat: true }, ultra: { most: 2048, detail: true, coat: true } };
 
 // ─── The library ─────────────────────────────────────────────────────────
 
@@ -94,7 +94,7 @@ export class Materials {
   }
 
   _picture(file, colour, size, scale = 1) {
-    const entry = picture(file, { colour, most: Math.max(256, this.fine.most * scale) }); this.held.push(entry); this.waiting.push(entry.ready.catch(() => {}));
+    const entry = picture(file, { colour, most: Math.max(256, this.fine.most * scale), small: this.fine.small }); this.held.push(entry); this.waiting.push(entry.ready.catch(() => {}));
     if (size) entry.map.repeat.setScalar(1 / size); return entry.map;
   }
 

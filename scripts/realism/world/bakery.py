@@ -18,12 +18,13 @@ def stamp(R):
     h.update(repr((R.puts, R.sizes, R.q, R.cell)).encode()); return h.hexdigest()
 
 
-def arranged(R):
+def arranged(R, packing=False):
     """the layout, from the last time if nothing has moved"""
     f = f'{WORK(R)}/layout.pkl'; s = stamp(R)
     if os.path.exists(f):
         d = pickle.load(open(f, 'rb'))
-        if d['stamp'] == s or E_('STALE'): log('layout kept'); return d['draws'], d['pieces']
+        if d['stamp'] != s and packing: log('THE ROOM HAS CHANGED SINCE THIS BAKE; packed as it was')
+        if d['stamp'] == s or packing: log('layout kept'); return d['draws'], d['pieces']
     shutil.rmtree(f'{WORK(R)}/bake', ignore_errors=True); draws, pieces = layout(R); pickle.dump(dict(stamp=s, draws=draws, pieces=pieces), open(f, 'wb')); return draws, pieces
 
 
@@ -70,7 +71,7 @@ def blocked(dg, p, d, T):
 
 def pack(name, rest):
     sys.path.insert(0, TOOLS); import pack as P
-    R, T = build.prepare(name); draws, pieces = arranged(R); D = f'{WORK(R)}/bake'; F = f'{WORLD}/{name}'; os.makedirs(F, exist_ok=True); [os.remove(f'{F}/{f}') for f in os.listdir(F)]
+    R, T = build.prepare(name); draws, pieces = arranged(R, True); D = f'{WORK(R)}/bake'; F = f'{WORLD}/{name}'; os.makedirs(F, exist_ok=True); [os.remove(f'{F}/{f}') for f in os.listdir(F)]
     layers = [l for l in R.layers if all(os.path.exists(f'{D}/{a}.{l}.npy') for a in pieces) and os.path.exists(f'{D}/air.{l}.npz')]; missing = [l for l in R.layers if l not in layers]; missing and log('NOT BAKED YET:', *missing)
     raw = f'{WORK(R)}/raw.glb'; roomkit.write_glb(raw, draws, T); subprocess.run(['node', TOOLS + '/optimise.mjs', raw, F + '/room.glb'], check=True)
     J = dict(version=1, layers={}, atlases=[], probes=[dict(at=list(a), box=[list(lo), list(hi)]) for a, lo, hi in R.probes], signed=R.signed, keep=R.keep, **({'camera': R.camera} if R.camera else {}), **R.extra); air = {}; see = {}

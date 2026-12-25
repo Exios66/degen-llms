@@ -18,7 +18,7 @@ FLAGS = ('hide', 'cut', 'mirror', 'fine', 'when', 'live', 'lamp')
 class Room:
     def __init__(self, name, cell=13.0, scale=1.0):
         self.name = name; self.cell = cell; self.q = scale; self.parts = {}; self.protos = {}; self.puts = []; self.lamps = []; self.probes = []; self.camera = None; self.layers = {}; self.volume = None; self.signed = []; self.keep = []; self.world = None; self.hidden = []; self.extra = {}
-        self.missing = set(); self.sizes = {}      # atlas: (w, h)
+        self.missing = set(); self.few = 24000; self.sizes = {}      # atlas: (w, h)
 
     def add(self, mat, geo, tint=None, dens=24, atlas=0, **flags):
         """dens: texels a metre in the lightmap; 0 for what has none (glass, lamps). flags become extras of the mesh: hide, cut, mirror, fine, when, live, lamp"""
@@ -35,7 +35,7 @@ class Room:
         ms = model_of(model or name, lo)
         if ms is None: self.missing.add(model or name); self.protos[name] = dict(mats={}, dens=0, atlas=-1, flags=flags); return
         for m, d in ms.items(): tint is not None and (only is None or m in only) and d.update(c=d['c'] * tint)
-        self.protos[name] = dict(mats=ms, dens=0, atlas=-1, flags=flags)
+        self.protos[name] = dict(mats=ms, dens=0, atlas=-1, flags=flags, thing=True)
 
     def put(self, name, x, z, r=0, s=1, y=0, dens=None): self.puts.append((name, float(x), float(y), float(z), float(r), float(s), dens or self.protos[name]['dens']))
     def lamp(self, kind, layer='always', **k): self.lamps.append(dict(kind=kind, layer=layer, **k))
@@ -53,12 +53,17 @@ def model_of(name, lo=False):
         A = p['attributes']; d = dict(v=acc(A['POSITION']), n=acc(A['NORMAL']), uv=acc(A['TEXCOORD_0']) * (1, -1), c=acc(A['COLOR_0'])[:, :3] if 'COLOR_0' in A else np.ones((J['accessors'][A['POSITION']]['count'], 3)), t=acc(p['indices']).astype(np.int64).reshape(-1, 3))
         if 'COLOR_0' in A and J['accessors'][A['COLOR_0']]['type'] == 'VEC4': d['a'] = acc(A['COLOR_0'])[:, 3:]
         if '_AO' in A: d['ao'] = acc(A['_AO'])[:, :1]
-        out[J['materials'][p['material']]['name']] = d
+        out[J['materials'][p['material']]['name']] = tidy(d)
     return out
 
 
 # ── arrays the graphics card and Blender both take ──
 def arrays(g): return g if isinstance(g, dict) else flatten(g)
+
+
+def tidy(d):
+    """without flat triangles and without corners that nothing uses: Blender falls over them"""
+    t = d['t']; t = t[(t[:, 0] != t[:, 1]) & (t[:, 1] != t[:, 2]) & (t[:, 0] != t[:, 2])]; u, i = np.unique(t, return_inverse=True); return {**{k: v[u] for k, v in d.items() if k != 't'}, 't': i.reshape(-1, 3)}
 
 
 def flatten(geo):
@@ -90,7 +95,7 @@ def flatten(geo):
         if b - a == 1: nor[ix] = u[ix]; continue
         U = u[ix]; ok = (U @ U.T) >= np.cos(np.minimum(fs[ix], fs[ix][:, None])) - 1e-6; s = ok.astype(float) @ fn[ix]; nor[ix] = s / (np.linalg.norm(s, axis=1)[:, None] + 1e-12)
     full = np.concatenate([np.round(V[cid] / 2e-5), np.round(nor * 400), np.round(fuv * 2e4), np.round(fc * 1000), np.round(fl * 1e3), fg[:, None]], 1).astype(np.int64); _, first, inv = np.unique(full, axis=0, return_index=True, return_inverse=True); inv = inv.ravel(); T = inv[tri]; T = T[(T[:, 0] != T[:, 1]) & (T[:, 1] != T[:, 2]) & (T[:, 0] != T[:, 2])]
-    return dict(v=V[cid][first], n=nor[first], uv=fuv[first], c=fc[first], l=fl[first], g=np.array([-1 if q < 0 else code(back[q]) for q in fg[first]], np.int64), t=T)
+    return tidy(dict(v=V[cid][first], n=nor[first], uv=fuv[first], c=fc[first], l=fl[first], g=np.array([-1 if q < 0 else code(back[q]) for q in fg[first]], np.int64), t=T))
 
 
 NAMED = {}
@@ -212,7 +217,7 @@ def layout(R):
         for (k, _, _), c in zip(loose, ch): c['lm'] = c['lm'] * q + spot[0]; done.append((k, c))
         group = {}
         for k, d in done:
-            d['lm'] = d['lm'] / (W, H); pieces.setdefault(atlas, []).append((k[0], d)); c = d['v'][d['t']].mean(1); cell = np.floor(c[:, [0, 2]] / R.cell).astype(int)
+            d['lm'] = d['lm'] / (W, H); pieces.setdefault(atlas, []).append((k[0], d)); c = d['v'][d['t']].mean(1); cell = np.floor((c[:, [0, 2]] - 15) / R.cell + .5).astype(int)
             for u in np.unique(cell, axis=0): group.setdefault((k, tuple(int(v) for v in u)), []).append(split(d, (cell == u).all(1))[0])
         for (k, u), ms in group.items(): draws.append(dict(key=f'{k[0]}_{u[0]}_{u[1]}', mat=k[0], atlas=atlas, flags=dict(k[2]), d=merge(ms)))
         for n, p in P.items():
@@ -224,12 +229,18 @@ def layout(R):
     for k in [k for k in R.parts if k[1] < 0]:
         d = flatten(join([g for g, _ in R.parts[k]]))
         if d is None: continue
-        c = d['v'][d['t']].mean(1); cell = np.floor(c[:, [0, 2]] / R.cell).astype(int)
+        c = d['v'][d['t']].mean(1); cell = np.floor((c[:, [0, 2]] - 15) / R.cell + .5).astype(int)
         for u in np.unique(cell, axis=0): draws.append(dict(key=f'{k[0]}_free_{u[0]}_{u[1]}', mat=k[0], atlas=-1, flags=dict(k[2]), d=split(d, (cell == u).all(1))[0]))
+    few = {}
     for n, p in R.protos.items():
         inst = [(*c[1:6], None) for c in R.puts if c[0] == n]
-        if p['atlas'] < 0 and inst:
+        whole = sum(len(arrays(g)['t']) for g in p['mats'].values()) * len(inst) if p.get('thing') else 0
+        if p['atlas'] < 0 and inst and p.get('thing') and (len(inst) == 1 or whole < 6000 or len(inst) < 4 and whole < R.few):      # few pieces: into one mesh for each material and height
+            for m, g in p['mats'].items():
+                for i in inst: d = turned(g, *i[:5]); y0, y1 = d['v'][:, 1].min(), d['v'][:, 1].max(); d.setdefault('ao', np.ones((len(d['v']), 1))); d['a'] = d.get('a', np.ones((len(d['v']), 1))); few.setdefault((m, 'low' if y1 <= 1.02 else 'high' if y0 > 2.4 else 'tall', tuple(sorted(p['flags'].items()))), []).append(d)
+        elif p['atlas'] < 0 and inst:
             for m, g in p['mats'].items(): d = arrays(g); d is not None and draws.append(dict(key=f'{n}_{m}', mat=m, atlas=-1, flags=p['flags'], d=d, inst=inst))
+    for (m, h, fl), ds in few.items(): draws.append(dict(key=f'things_{h}_{m}', mat=m, atlas=-1, flags=dict(fl), d=merge(ds)))
     return draws, pieces
 
 

@@ -30,7 +30,7 @@ const LOWEST = 0.55;
 const PHOTO_TIER = { bloom: true, lens: 0.006 };
 
 /** Milliseconds a room may take to arrive before the old one is built in its place, and people before it is shown without them. */
-const PATIENCE = { room: 20000, people: 6000 };
+const PATIENCE = { room: 45000, people: 6000 };
 /** Metres across a traced room that even a narrow screen shows. */
 const TRACED_ACROSS = 6.2;
 /** Milliseconds in a room before the rooms behind its doors are fetched. */

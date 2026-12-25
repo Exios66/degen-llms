@@ -5,7 +5,7 @@
  * Run: node scripts/smoke-test-traced.mjs
  */
 import assert from "node:assert/strict";
-import { existsSync, readFileSync, statSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { gunzipSync } from "node:zlib";
@@ -13,6 +13,7 @@ import { burning, daylights } from "../docs/js/gfx/skyline-sums.js";
 import { ROOM, figureMaterial, worldMaterial } from "../docs/js/gfx/traced/light.js";
 import { TracedLight, sharesAt } from "../docs/js/gfx/traced/room-light.js";
 import { TONE, TONE_GLSL } from "../docs/js/gfx/traced/tone.js";
+import { WORLD } from "../docs/js/gfx/world-files.js";
 import { hourAt, newHour } from "../docs/js/gfx/vegas/hours.js";
 import { DataUtils, MeshPhysicalMaterial, ShaderChunk, Vector3 } from "../docs/vendor/three.bundle.js";
 import { ROOMS } from "../docs/rpg/js/world3d/rooms/index.js";
@@ -21,6 +22,11 @@ const docs = join(dirname(fileURLToPath(import.meta.url)), "../docs"); const wor
 const check = (name, fn) => { fn(); passed += 1; console.log(`  ok  ${name}`); };
 const json = (path) => JSON.parse(readFileSync(join(world, path), "utf8")); const look = JSON.parse(readFileSync(join(docs, "assets/skyline/look.json"), "utf8"));
 const { rooms } = json("rooms.json"); const library = json("materials.json");
+
+check("files are found from the published bundle too", () => {
+  assert.equal(WORLD.href, new URL("../docs/assets/world/", import.meta.url).href);
+  const all = readdirSync(docs, { recursive: true }).filter((f) => /^(rpg\/)?js\/.*\.js$/.test(f)); for (const file of all) if (/new URL\([^)]*import\.meta\.url/.test(readFileSync(join(docs, file), "utf8"))) assert.doesNotMatch(readFileSync(join(docs, file), "utf8"), /new URL\(["'`](\.\.\/){3}/, `${file}: three folders up is outside the published site`);
+});
 
 check("one tone curve for rooms, people and city", () => {
   assert.deepEqual([TONE.power, TONE.saturation], [look.power, look.saturation]);
@@ -63,7 +69,7 @@ check("a figure's own shader is kept, and its light added", () => {
 });
 
 check("materials have their pictures", () => {
-  for (const [name, m] of Object.entries(library)) for (const k of ["map", "normal", "orm"]) if (m[k]) assert.ok(existsSync(join(world, "tex", m[k])), `${name}: ${m[k]}`);
+  for (const [name, m] of Object.entries(library)) for (const k of ["map", "normal", "orm"]) if (m[k]) for (const at of ["tex", "tex/low"]) assert.ok(existsSync(join(world, at, m[k])), `${name}: ${at}/${m[k]}${at === "tex" ? "" : " (run scripts/realism/small.py)"}`);
 });
 
 /** The JSON inside a glb. */
@@ -76,6 +82,7 @@ for (const id of rooms) check(`${id}: files, format, size`, () => {
   for (const name of names) assert.match(name, /^(always|day_(dawn|morning|noon|gold|dusk|night)|lamp_\w+)$/);
   for (const m of glb.materials ?? []) assert.ok(library[m.name] || spec.materials?.[m.name] || /^water_/.test(m.name) || m.pbrMetallicRoughness, `material ${m.name}`);
   let [high, low] = [bytes(`${id}/room.glb`), bytes(`${id}/room.glb`)]; const hour = hourAt(0.62); const due = sharesAt(spec, look, hour);
+  const pictures = new Set((glb.materials ?? []).flatMap(({ name }) => { const m = { ...library[name], ...spec.materials?.[name] }; return [m.map, m.normal, m.orm].filter(Boolean); })); for (const file of pictures) { high += bytes(`tex/${file}`); low += bytes(`tex/low/${file}`); }
   spec.atlases.forEach((atlas, n) => { for (const [name, { k, S }] of Object.entries(atlas.layers)) { assert.ok(k > 0 && S > 0, name); assert.ok(names.includes(name), `${name} is a layer`); for (const tag of ["", ".small"]) { const size = bytes(`${id}/lm${n}.${name}${tag}.webp`); if (due[name] > 0) { if (tag) low += size; else high += size; } } } });
   for (const node of glb.nodes ?? []) if (node.extras?.lm != null) assert.ok(spec.atlases[node.extras.lm], `${node.name}: atlas ${node.extras.lm}`);
   if (spec.volume) { const { count: [x, y, z], layers, ys } = spec.volume; assert.equal(unpacked(`${id}/volume.bin`).length, x * y * z * 16 * 2 * layers.length, "volume"); assert.ok(y <= 4 && (!ys || ys.length === y)); assert.ok(layers.every((l) => names.includes(l))); high += bytes(`${id}/volume.bin`); low += bytes(`${id}/volume.bin`); }

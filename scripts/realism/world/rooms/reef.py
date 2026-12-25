@@ -8,14 +8,14 @@ def branch(g, h, seed, c, n=6):
     """staghorn: arms that fork upwards"""
     out = []
     def arm(p, d, r, L, k):
-        q = p + d * L; m = (p + q) / 2 + g.normal(size=3) * L * .06; out.append(tube([p, m, q], [r, r * .86, r * .72], 6, c=tuple(np.multiply(c, .8 + .5 * (1 - k / 4))))); 
+        q = p + d * L; m = (p + q) / 2 + g.normal(size=3) * L * .06; out.append(tube([p, m, q], [r, r * .86, r * .72], 4, c=tuple(np.multiply(c, .8 + .5 * (1 - k / 4))))); 
         if k:
             for _ in range(2 + (g.random() < .35)): e = d + g.normal(size=3) * .55; e[1] = abs(e[1]) * .7 + .35; arm(q, e / np.linalg.norm(e), r * .72, L * (.66 + .2 * g.random()), k - 1)
     for _ in range(n): d = g.normal(size=3) * .6; d[1] = .9; arm(np.zeros(3), d / np.linalg.norm(d), h * .055, h * .34, 2)
     return join(out)
 
 
-def knob(g, r, c, rough=.16, squash=.75, n=14):
+def knob(g, r, c, rough=.16, squash=.75, n=8):
     """brain coral, sponge or stone: a ball gone out of shape"""
     v = []; f = []; m = n; a = g.normal(size=(6, 3)) * 2.2; ph = g.random(6) * 6
     for j in range(m + 1):
@@ -28,9 +28,9 @@ def knob(g, r, c, rough=.16, squash=.75, n=14):
 def fan(g, h, c):
     """a sea fan, flat, of fine ribs"""
     out = []
-    for i in range(13):
-        a = math.radians(-62 + 124 * i / 12); L = h * (.72 + .28 * math.cos(a * 1.2)) * (.9 + .15 * g.random()); p = [(math.sin(a * (.35 + .65 * t)) * L * t, math.cos(a * (.35 + .65 * t)) * L * t, .02 * math.sin(6 * t + i)) for t in np.linspace(0, 1, 6)]; out.append(tube(p, [h * .016, h * .013, h * .011, h * .009, h * .007, h * .004], 4, c=c))
-    for k in range(5): R = h * (.30 + .13 * k); out.append(tube([(math.sin(a) * R * .92, math.cos(a) * R * .92, .02 * math.sin(a * 5)) for a in np.linspace(-.95, .95, 12)], h * .005, 4, c=c))
+    for i in range(11):
+        a = math.radians(-62 + 124 * i / 10); L = h * (.72 + .28 * math.cos(a * 1.2)) * (.9 + .15 * g.random()); p = [(math.sin(a * (.35 + .65 * t)) * L * t, math.cos(a * (.35 + .65 * t)) * L * t, .02 * math.sin(6 * t + i)) for t in np.linspace(0, 1, 6)]; out.append(tube(p, [h * .016, h * .013, h * .011, h * .009, h * .007, h * .004], 4, c=c))
+    for k in range(5): R = h * (.30 + .13 * k); out.append(tube([(math.sin(a) * R * .92, math.cos(a) * R * .92, .02 * math.sin(a * 5)) for a in np.linspace(-.95, .95, 9)], h * .005, 3, c=c))
     return join(out)
 
 

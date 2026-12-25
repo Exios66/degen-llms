@@ -65,13 +65,13 @@ def cornice(path, y, closed=True, k=1.0, c=WHITE, basis=PLAN, eggs=True):
 
 
 # ── piers ──
-def pier(w=1.0, h=8.0, cap=5.55, d=None, shaft_y=.62, sprays=True, block_=True, leafy=True):
+def pier(w=1.0, h=8.0, cap=5.55, d=None, shaft_y=.62, sprays=True, block_=True, leafy=True, plain=False):
     """a square pier with a panelled shaft and a carved capital; with d a pilaster that deep, its back on z = 0, facing +z. cap: height at which the capital begins (it is .95 w high)"""
     k = w; o = {}; hw = w / 2; free = d is None
     P = (lambda e: rect(-hw - e, -hw - e, hw + e, hw + e)) if free else (lambda e: [(hw + e, 0), (hw + e, d + e), (-hw - e, d + e), (-hw - e, 0)]); S = lambda prof, c=IVORY, sm=32: sweep(prof, P(0), free, PLAN, sm, c)
     put(o, 'plaster', S([(-.10 * k, shaft_y + .004), (.02 * k, shaft_y), (.03 * k, shaft_y - .01), *quarter(.03 * k, shaft_y - .02, .075 * k, shaft_y - .075, 4, True), (.09 * k, shaft_y - .08), (.09 * k, shaft_y - .10), (.115 * k, shaft_y - .115), (.125 * k, shaft_y - .145), (.115 * k, shaft_y - .175), (.10 * k, shaft_y - .185), (.10 * k, .30), (.13 * k, .28), (.13 * k, .20)], WHITE)); put(o, 'marble_brown', S([(.13 * k, .20), (.145 * k, .195), (.15 * k, .185), (.15 * k, 0)], (1, 1, 1)))
     # shaft: its corners step back three times
-    n = [(.36, .5), (.36, .478), (.405, .478), (.405, .44), (.44, .44), (.44, .405), (.478, .405), (.478, .36), (.5, .36)]; q = [(a * k, b * k) for a, b in n]      # one corner, from the +z side round to +x
+    n = [(.36, .5), (.36, .478), (.405, .478), (.405, .44), (.44, .44), (.44, .405), (.478, .405), (.478, .36), (.5, .36)] if not plain else [(.42, .5), (.42, .42), (.5, .42)]; q = [(a * k, b * k) for a, b in n]      # one corner, from the +z side round to +x
     if free: ring = [(c_ * x + s_ * z, -s_ * x + c_ * z) for c_, s_ in ((1, 0), (0, 1), (-1, 0), (0, -1)) for x, z in q]
     else: dz = d - .5 * k; ring = [(x, z + dz) for x, z in q[::-1]] + [(-x, z + dz) for x, z in q]; ring = [(.5 * k, 0)] + ring + [(-.5 * k, 0)]
     ax, az = np.array(ring).T; area = np.sum(ax * np.roll(az, -1) - np.roll(ax, -1) * az); ring = ring if (area > 0) == free else ring[::-1]

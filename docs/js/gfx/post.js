@@ -211,10 +211,10 @@ export class FloorMirror {
     HALO_SCALE.value = this.target.height / 2;
     renderer.shadowMap.autoUpdate = false; renderer.toneMapping = NoToneMapping;
     const shown = still?.map((o) => o.visible); still?.forEach((o) => { o.visible = false; });
-    const alpha = renderer.getClearAlpha(); renderer.setClearAlpha(0);
+    const alpha = renderer.getClearAlpha(); renderer.setClearAlpha(0); const { background } = scene; if (still) scene.background = null;
     renderer.setRenderTarget(this.target);
     renderer.clear();
-    renderer.render(scene, eye);
+    renderer.render(scene, eye); scene.background = background;
     renderer.setRenderTarget(before); renderer.setClearAlpha(alpha);
     still?.forEach((o, i) => { o.visible = shown[i]; });
     renderer.shadowMap.autoUpdate = autoUpdate; renderer.toneMapping = tone;

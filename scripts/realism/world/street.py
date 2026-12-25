@@ -88,21 +88,22 @@ def canopy(w, d, h, thick=.95, cols=((-.42, .30), (.42, .30)), name=None, c=STON
 
 def archway(w, h, text=None, depth=.6, c=STONE, tint=None, size=.30):
     """a gate: two piers and a beam with lettering, looking +z, middle at 0"""
-    d = {}; put(d, 'stucco', at(sweep([(-.4, h + 1.02), (.12, h + .98), (.13, h + .95), (.13, h + .86), (.08, h + .80), (.03, h + .76), (0, h + .74), (0, h + .10), (.03, h + .08), (.03, h + .0), (-depth / 2, h)], rect(-w / 2 - .62, -depth / 2, w / 2 + .62, depth / 2), True, c=c)))
+    d = {}; put(d, 'stucco', at(sweep([(-depth / 2, h + 1.03), (-.0, h + 1.02), (.12, h + .98), (.13, h + .95), (.13, h + .86), (.08, h + .80), (.03, h + .76), (0, h + .74), (0, h + .10), (.03, h + .08), (.03, h + .0), (-depth / 2, h)], rect(-w / 2 - .62, -depth / 2, w / 2 + .62, depth / 2), True, c=c)))
     for s in (-1, 1): put(d, 'stucco', at(sweep([(.0, h), (.06, h - .01), (.06, h - .08), (.03, h - .12), (0, h - .15), (0, .5), (.05, .47), (.05, .10), (.07, .08), (.07, 0)], rect(-.31, -depth / 2 + .03, .31, depth / 2 - .03), True, c=c), s * (w / 2 + .31), 0, 0)); put(d, 'stucco', at(panel(wall(0, 0, depth / 2 - .029, 0), -.2, .66, .2, h - .3, c, k=.7), s * (w / 2 + .31), 0, 0))
     d = flat(d)
     if text: d['glow_sign'] = at(letters(text, size, .05, 'marc', spacing=1.1), 0, h + .28, depth / 2 + .03)
     return d
 
 
-def shelter(w=3.4, d=1.35, h=2.45):
-    """bus shelter: steel posts, glass back and side, thin roof with a light under it, a bench, a lit panel; open towards -z (the road) if turned so: front is +z"""
+def shelter(w=3.4, d=1.35, h=2.45, poster=(.6311, .2239, .7244, .3483)):
+    """bus shelter: steel posts, glass back and side, thin roof with a light under it, a bench, a lit panel; open towards -z (the road) if turned so: front is +z; poster: a place in the picture of p_screen (u0, v0, u1, v1)"""
     o = {}; x0, x1, z0, z1 = -w / 2, w / 2, -d / 2, d / 2
     for x in (x0 + .05, x1 - .05, 0): put(o, 'steel', box(x - .04, 0, z0, x + .04, h, z0 + .08, .008)); 
     for x in (x0 + .05, x1 - .05): put(o, 'steel', box(x - .04, 0, z1 - .08, x + .04, h, z1, .008))
     put(o, 'enamel', box(x0 - .12, h, z0 - .12, x1 + .12, h + .10, z1 + .28, .02, c=lin(0x24303a))); put(o, 'glow_soft', soffit(h - .002, (x0 + .3, -.12, x1 - .3, .06), (), (1, 1, 1))); put(o, 'steel', box(x0, .22, z0 + .02, x1, .27, z0 + .06, .004), box(x0, h - .12, z0 + .02, x1, h - .07, z0 + .06, .004))
     for a, b in ((x0 + .09, -.04), (.04, x1 - .09)): put(o, 'glass', quad((a, .27, z0 + .04), (b, .27, z0 + .04), (b, h - .12, z0 + .04), (a, h - .12, z0 + .04)))
-    put(o, 'steel', box(x1 - .13, .15, z0 + .1, x1 - .01, 2.1, z1 - .1, .01)); put(o, 'glow_poster', quad((x1 - .135, .28, z0 + .2), (x1 - .135, .28, z1 - .2), (x1 - .135, 1.97, z1 - .2), (x1 - .135, 1.97, z0 + .2)), quad((x1 - .005, .28, z1 - .2), (x1 - .005, .28, z0 + .2), (x1 - .005, 1.97, z0 + .2), (x1 - .005, 1.97, z1 - .2)))
+    put(o, 'steel', box(x1 - .13, .15, z0 + .1, x1 - .01, 2.1, z1 - .1, .01)); u0, v0, u1, v1 = poster; h_ = (z1 - z0 - .4) * (v1 - v0) / (u1 - u0); y0 = (2.25 - h_) / 2; put(o, 'plaster', quad((x1 - .134, .28, z0 + .2), (x1 - .134, .28, z1 - .2), (x1 - .134, 1.97, z1 - .2), (x1 - .134, 1.97, z0 + .2), c_=(.05, .05, .06)), quad((x1 - .006, .28, z1 - .2), (x1 - .006, .28, z0 + .2), (x1 - .006, 1.97, z0 + .2), (x1 - .006, 1.97, z1 - .2), c_=(.05, .05, .06)))
+    for x, a, b in ((x1 - .137, z0 + .2, z1 - .2), (x1 - .003, z1 - .2, z0 + .2)): put(o, 'p_screen', quad((x, y0, a), (x, y0, b), (x, y0 + h_, b), (x, y0 + h_, a), uv=((u0, v0), (u1, v0), (u1, v1), (u0, v1))))
     for i in range(5): put(o, 'steel', box(x0 + .5, .44, z0 + .16 + i * .085, x1 - .6, .47, z0 + .225 + i * .085, .006))
     for x in (x0 + .8, x1 - .9): put(o, 'steel', box(x - .03, 0, z0 + .2, x + .03, .44, z0 + .5, .006))
     return flat(o)
@@ -118,7 +119,7 @@ def signpost(lines, h=2.6, c=lin(0x123a4a), r_=0):
 def ramp(x0, x1, za, zb, y=DROP): return quad((x0, -y, za), (x1, -y, za), (x1, 0, zb), (x0, 0, zb)) if za > zb else quad((x1, -y, za), (x0, -y, za), (x0, 0, zb), (x1, 0, zb))
 
 
-def domes(x0, z0, x1, z1, c=lin(0xd8a82c)):
+def domes(x0, z0, x1, z1, c=lin(0xb89a58)):
     """warning plate with blunt studs before a crossing"""
     o = [box(x0, -.02, z0, x1, .006, z1, .004, 'b', c)]; s = .1
     for x in np.arange(x0 + s / 2, x1, s):

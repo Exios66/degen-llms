@@ -17,6 +17,7 @@ These ship with the site. Nothing is loaded from a CDN when you play.
 | Item | Used for | Where | License |
 |------|----------|-------|---------|
 | [three.js](https://threejs.org/) r188 (npm 0.188.0), © 2010-2026 three.js authors | The 3D rooms, people, races, wheel and dice | [`docs/vendor/three.bundle.js`](docs/vendor/three.bundle.js), a trimmed bundle built by [`scripts/vendor/build-three.sh`](scripts/vendor/build-three.sh) | [MIT](https://github.com/mrdoob/three.js/blob/dev/LICENSE) |
+| [meshoptimizer](https://github.com/zeux/meshoptimizer) 0.22 decoder, © 2016-2024 Arseny Kapoulkine | Unpacks the models of the resort's rooms | In the three.js bundle | [MIT](https://github.com/zeux/meshoptimizer/blob/master/LICENSE.md) |
 | [Marcellus](https://fonts.google.com/specimen/Marcellus), © 2012 Brian J. Bonislawsky DBA Astigmatic | Names and headings | [`marcellus-latin-400-normal.woff2`](docs/assets/fonts/marcellus-latin-400-normal.woff2) | [SIL Open Font License 1.1](docs/assets/fonts/LICENSE-marcellus.txt) |
 | [Figtree](https://fonts.google.com/specimen/Figtree), © 2022 The Figtree Project Authors | Text, buttons and numbers | [`figtree-latin-wght-normal.woff2`](docs/assets/fonts/figtree-latin-wght-normal.woff2) | [SIL Open Font License 1.1](docs/assets/fonts/LICENSE-variable-figtree.txt) |
 | [Yellowtail](https://fonts.google.com/specimen/Yellowtail), Astigmatic | Neon signs | [`yellowtail-latin-400-normal.woff2`](docs/assets/fonts/yellowtail-latin-400-normal.woff2) | [Apache License 2.0](docs/assets/fonts/LICENSE-yellowtail.txt) |

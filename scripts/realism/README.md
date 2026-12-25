@@ -8,6 +8,8 @@ up the layers that burn at the hour on show, with the same clock and shares as t
 | `world/` | rooms: geometry, materials, lamps, bake (`python build.py ROOM lay`, `look`, `bake`, `pack`) |
 | `people/` | figures for `docs/assets/people` |
 | `pack.py` | lightmaps, light volume, `room.json` |
+| `small.py` | the materials' pictures in small, for low graphics; run it whenever `docs/assets/world/tex` has changed |
+| `traffic.mjs` | `docs/assets/world/traffic.glb` from the cars of the library: every kind in three pieces, gloss at the corners |
 | `optimise.mjs` | `raw.glb` to `room.glb`: welded, quantised, meshopt; prints size, draws, triangles |
 
 Python runs with Blender as a module (`pip install bpy numpy pillow`). The reader is `docs/js/gfx/traced/` and `docs/rpg/js/world3d/TracedRoom.js`; `node scripts/smoke-test-traced.mjs` checks every room that `docs/assets/world/rooms.json` lists. A room that is not in the list, or whose files cannot be had, is built the old way.

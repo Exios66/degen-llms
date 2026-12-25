@@ -8,8 +8,8 @@
  * rooms.json beside the folders lists the rooms that are converted; every other room is built the old way.
  */
 import { BufferAttribute, GLTFLoader, MeshoptDecoder } from "../../../vendor/three.bundle.js";
+import { WORLD } from "../world-files.js";
 
-const WORLD = new URL("../../../assets/world/", import.meta.url);
 const urlOf = (path) => new URL(path, WORLD);
 const get = async (path) => { const r = await fetch(urlOf(path)); if (!r.ok) throw new Error(`world: ${path} ${r.status}`); return r; };
 

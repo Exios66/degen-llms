@@ -45,6 +45,9 @@ const VERT_HEAD = `#include <common>
   #endif
   #ifdef ROOM_HOLLOW
     attribute float _ao; varying float vHollow;
+  #endif
+  #ifdef ROOM_MIXED
+    attribute vec4 _pbr; attribute vec3 tint; varying vec4 vMixed;
   #endif`;
 const VERT_BODY = `#include <fog_vertex>
   { vec4 roomAt = vec4(transformed, 1.0);
@@ -63,6 +66,9 @@ const VERT_BODY = `#include <fog_vertex>
   #endif
   #ifdef ROOM_HOLLOW
     vHollow = _ao;
+  #endif
+  #ifdef ROOM_MIXED
+    vMixed = _pbr; vColor.rgb *= mix(vec3(1.0), tint, step(0.75, _pbr.w));
   #endif`;
 
 const HEAD = `#include <common>
@@ -125,6 +131,9 @@ const DETAIL_HEAD = `
   #ifdef ROOM_HOLLOW
     varying float vHollow;
   #endif
+  #ifdef ROOM_MIXED
+    varying vec4 vMixed;
+  #endif
   #ifdef ROOM_LIVE
     uniform sampler2D tLive; uniform vec2 uLiveCode; uniform vec3 uLive[3];
   #endif`;
@@ -170,6 +179,8 @@ const WORLD_MAPS = `
         vec4 at = uMirrorMatrix * vec4(vRoomAt, 1.0); vec2 bump = (finalNormal - bareNormal).xz * 0.12; vec4 seen = textureLod(tMirror, at.xy / at.w + bump, material.roughness * 9.0);
         iblRadiance = mix(iblRadiance, seen.rgb, clamp(uMirrorOwn, 0.0, 1.0) * clamp(seen.a, 0.0, 1.0) * step(0.9, bareNormal.y) * step(abs(vRoomAt.y), 0.05));
       }
+      // Polished stone shows lamps, columns and people, not a haze over everything: what differs from the light all round is brought out, on average it stays as bright.
+      if (bareNormal.y > 0.9 && abs(vRoomAt.y) < 0.05) iblRadiance *= mix(1.0, max(2.1 - 1.35 * uMean / max(roomLum(iblRadiance), 1e-4), 0.0), smoothstep(0.4, 0.15, material.roughness));
     #endif
     radiance += iblRadiance;
     #ifdef USE_CLEARCOAT
@@ -200,10 +211,11 @@ const patch = (shader, uniforms) => {
  * @param {{ mirror?: number, cut?: boolean, relief?: boolean, spread?: boolean, hollow?: boolean, glass?: number, shines?: boolean, detail?: { map: object, scale: number, bump: number, rough: number }, live?: { map: object, code: Vector2 }, box?: object, emitShare?: object }} options
  *   `spread`: instances with a place of their own in the lightmap (_LMST); `hollow`: darkness between their own parts (_AO); `glow`: the share of a group of lamps;
  *   `shines`: its light has the colours of the model's corners
+ *   `mixed`: gloss, metal, own light and lacquer stand at the corners (_PBR) and the lacquer's colour comes with each instance (`tint`), so that a whole car is one draw
  *   `box`: uniforms uBoxMin, uBoxMax, uEye and uMean of the reflection this mesh shows, if it is not the one that lies nearest to the guest
  */
-export function worldMaterial(material, { mirror = 0, cut = false, relief = false, detail = null, live = null, box = null, glow = null, spread = false, hollow = false, glass = 0, shines = false } = {}) {
-  material.defines = { ...material.defines, ...(mirror ? { ROOM_MIRROR: 1 } : {}), ...(cut ? { ROOM_CUT: 1 } : {}), ...(relief ? { ROOM_RELIEF: 1 } : {}), ...(detail ? { ROOM_DETAIL: 1 } : {}), ...(live ? { ROOM_LIVE: 1 } : {}), ...(spread ? { ROOM_SPREAD: 1 } : {}), ...(hollow ? { ROOM_HOLLOW: 1 } : {}), ...(glass ? { ROOM_GLASS: 1 } : {}), ...(shines ? { ROOM_SHINES: 1 } : {}) };
+export function worldMaterial(material, { mirror = 0, cut = false, relief = false, detail = null, live = null, box = null, glow = null, spread = false, hollow = false, glass = 0, shines = false, mixed = false } = {}) {
+  material.defines = { ...material.defines, ...(mirror ? { ROOM_MIRROR: 1 } : {}), ...(cut ? { ROOM_CUT: 1 } : {}), ...(relief ? { ROOM_RELIEF: 1 } : {}), ...(detail ? { ROOM_DETAIL: 1 } : {}), ...(live ? { ROOM_LIVE: 1 } : {}), ...(spread ? { ROOM_SPREAD: 1 } : {}), ...(hollow ? { ROOM_HOLLOW: 1 } : {}), ...(glass ? { ROOM_GLASS: 1 } : {}), ...(shines ? { ROOM_SHINES: 1 } : {}), ...(mixed ? { ROOM_MIXED: 1 } : {}) };
   const own = {
     ...(mirror ? { tMirror: SHARED.tMirror, uMirrorMatrix: SHARED.uMirrorMatrix, uMirror: SHARED.uMirror, uMirrorOwn: { value: mirror } } : {}),
     ...(detail ? { tDetail: { value: detail.map }, uDetail: { value: new Vector3(detail.scale, detail.bump, detail.rough) } } : {}),
@@ -221,7 +233,18 @@ export function worldMaterial(material, { mirror = 0, cut = false, relief = fals
         #if defined(ROOM_SHINES) && (defined(USE_COLOR) || defined(USE_COLOR_ALPHA))
           totalEmissiveRadiance *= vColor.rgb;
         #endif
+        #ifdef ROOM_MIXED
+          totalEmissiveRadiance = vColor.rgb * vMixed.z * 8.0;
+        #endif
         ${glow ? "totalEmissiveRadiance *= uGlowShare;" : ""}`)
+      .replace("#include <metalnessmap_fragment>", `#include <metalnessmap_fragment>
+        #ifdef ROOM_MIXED
+          roughnessFactor = vMixed.x; metalnessFactor = vMixed.y;
+        #endif`)
+      .replace("#include <lights_physical_fragment>", `#include <lights_physical_fragment>
+        #if defined(ROOM_MIXED) && defined(USE_CLEARCOAT)
+          material.clearcoat *= step(0.25, vMixed.w);
+        #endif`)
       .replace("#include <color_fragment>", `#include <color_fragment>
         #if defined(ROOM_GLASS) && defined(USE_COLOR_ALPHA)
           diffuseColor.rgb *= vColor.a;

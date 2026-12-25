@@ -29,8 +29,8 @@ class Room:
     def proto(self, name, mats, dens=32, atlas=0, **flags):
         self.protos[name] = dict(mats={m: (join(g) if isinstance(g, (list, tuple)) else g) for m, g in mats.items()}, dens=dens, atlas=atlas if dens else -1, flags=flags)
 
-    def thing(self, name, model=None, lo=False, only=None, tint=None, swap=None, **flags):
-        """a model of the library of things (LIB/NAME.glb), lit by the light in the air; afterwards put(name, …) as often as wanted. tint: colour for the materials named in `only`; swap: {its material: another}"""
+    def thing(self, name, model=None, lo=False, only=None, tint=None, swap=None, spare=(), **flags):
+        """a model of the library of things (LIB/NAME.glb), lit by the light in the air; afterwards put(name, …) as often as wanted. tint: colour for the materials named in `only`; swap: {its material: another}; spare: materials whose parts phones do without (car seats, twigs under leaves)"""
         if name in self.protos: return
         ms = model_of(model or name, lo)
         if ms is None: self.missing.add(model or name); self.protos[name] = dict(mats={}, dens=0, atlas=-1, flags=flags); return
@@ -41,7 +41,7 @@ class Room:
             c = ms[m]['c']; warm = (c[:, 2] < .32 * c[:, 0]) & (c[:, 1] > .4 * c[:, 0]) & (c[:, 0] > .15); shade = (c[:, :1] / .5) ** .5
             if warm.all() and 'brass' not in ms: d = ms.pop(m); d['c'] = np.repeat(np.minimum(shade, 1), 3, 1); ms['brass'] = d
             else: ms[m]['c'] = np.where(warm[:, None], np.multiply((.72, .53, .25), shade).clip(0, .9), c)
-        self.protos[name] = dict(mats=ms, dens=0, atlas=-1, flags=flags, thing=True)
+        self.protos[name] = dict(mats=ms, dens=0, atlas=-1, flags=flags, thing=True, spare=tuple(spare))
 
     def petals(self, name, colours, seed=1):
         """gives the white blossoms of a thing colours of their own, one for each blossom; leaves stay as they are"""
@@ -204,6 +204,9 @@ def lay_flat(items, q):
     return [merge(o) for o in out], (w, h)
 
 
+def own(p, m): return {**p['flags'], 'fine': 1} if m in p.get('spare', ()) else p['flags']
+
+
 def layout(R):
     """-> list of meshes ready to draw: {key, mat, atlas, flags, d, inst}, and everything with a lightmap as single pieces for the bake"""
     draws = []; pieces = {}
@@ -253,9 +256,9 @@ def layout(R):
         whole = sum(len(arrays(g)['t']) for g in p['mats'].values()) * len(inst) if p.get('thing') else 0
         if p['atlas'] < 0 and inst and p.get('thing') and (len(inst) == 1 or whole < 6000 or len(inst) < 4 and whole < R.few):      # few pieces: into one mesh for each material and height
             for m, g in p['mats'].items():
-                for i in inst: d = turned(g, *i[:5]); y0, y1 = d['v'][:, 1].min(), d['v'][:, 1].max(); d.setdefault('ao', np.ones((len(d['v']), 1))); d['a'] = d.get('a', np.ones((len(d['v']), 1))); few.setdefault((m, 'low' if y1 <= 1.02 else 'high' if y0 > 2.4 else 'tall', tuple(sorted(p['flags'].items()))), []).append(d)
+                for i in inst: d = turned(g, *i[:5]); y0, y1 = d['v'][:, 1].min(), d['v'][:, 1].max(); d.setdefault('ao', np.ones((len(d['v']), 1))); d['a'] = d.get('a', np.ones((len(d['v']), 1))); few.setdefault((m, 'low' if y1 <= 1.02 else 'high' if y0 > 2.4 else 'tall', tuple(sorted(own(p, m).items()))), []).append(d)
         elif p['atlas'] < 0 and inst:
-            for m, g in p['mats'].items(): d = arrays(g); d is not None and draws.append(dict(key=f'{n}_{m}', mat=m, atlas=-1, flags=p['flags'], d=d, inst=inst))
+            for m, g in p['mats'].items(): d = arrays(g); d is not None and draws.append(dict(key=f'{n}_{m}', mat=m, atlas=-1, flags=own(p, m), d=d, inst=inst))
     for (m, h, fl), ds in few.items(): draws.append(dict(key=f'things_{h}_{m}', mat=m, atlas=-1, flags=dict(fl), d=merge(ds)))
     return draws, pieces
 

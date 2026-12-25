@@ -169,9 +169,9 @@ def main():
     h, c, ao = carving(); save('carved', c, bumps(h, 15.0), np.clip(.62 - .06 * h, 0, 1), ao, size=1, bands=BANDS)
     # metals
     sm = noise(512, 34, 11, 1.4); fine = noise(512, 3, 12, 1.0); hair = noise(512, 260, 13, .9, (1, 90))
-    save('brass', grey(np.clip(.95 + .022 * sm, 0, 1)) * hexl(0xd8b070), bumps(noise(512, 120, 15, 1.3), 1.6), np.clip(.17 + .035 * sm + .008 * fine, .08, 1), metal=1, size=.8, detail='metal')
+    save('brass', grey(np.clip(.95 + .022 * sm, 0, 1)) * hexl(0xd8b070), bumps(noise(512, 120, 15, 1.3), 1.6), np.clip(.17 + .035 * sm + .008 * fine, .08, 1), metal=1, size=.8, detail='metal', color=[.60, .57, .53])
     save('bronze', grey(np.clip(.86 + .04 * sm + .01 * fine, 0, 1)) * hexl(0x6e4e30), bumps(sm + fine * .3, .08), np.clip(.32 + .03 * sm, .1, 1), metal=1, size=.8, detail='metal')
-    save('goldleaf', np.clip(1 + .05 * sm + .03 * fine, 0, 1.2)[..., None] * hexl(0xdcbf86) * .92, bumps(noise(512, 60, 14, 1.2) + fine * .4, .16), np.clip(.34 + .06 * sm + .03 * fine, .1, 1), metal=1, size=1.1, detail='metal')
+    save('goldleaf', np.clip(1 + .05 * sm + .03 * fine, 0, 1.2)[..., None] * hexl(0xdcbf86) * .92, bumps(noise(512, 60, 14, 1.2) + fine * .4, .16), np.clip(.34 + .06 * sm + .03 * fine, .1, 1), metal=1, size=1.1, detail='metal', color=[.72, .69, .64])
     save('steel', grey(np.clip(.62 + .006 * sm + .02 * hair, 0, 1)) * np.array([1, .99, .97]), None, np.clip(.30 + .012 * sm + .04 * hair, .08, 1), metal=1, size=.8, detail='metal')
     save('iron', grey(np.clip(1 + .08 * fine + .05 * sm, 0, 2)) * hexl(0x1b1a1a), bumps(fine, .5), np.clip(.48 + .05 * sm, .1, 1), size=.5, detail='metal')
     TABLE['glass'] = dict(color=[.93, .97, .96], rough=.03, metal=0, glass=True); TABLE['city_glass'] = dict(color=[.9, .95, .95], rough=.02, metal=0, glass=True)

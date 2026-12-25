@@ -257,7 +257,7 @@ const dropMaterial = (uniforms) => new ShaderMaterial({
       gl_FragColor = vec4(mix(mix(uShallow, uNet, 0.6), uFoam, clamp(hi + 0.62, 0.0, 1.0)), (1.0 - smoothstep(0.6, 1.0, r)) * vA * 0.92); }`,
 });
 
-const LOOK = { ...randomGuest("rider7", "pool"), outfit: "swim", color: 0xff6f5a, skin: 0xe0ac84, hair: 0x4a2a1a, hairstyle: "curly", femme: true, beard: null, hat: null, glasses: "shades" };
+const LOOK = { ...randomGuest("rider7", "pool"), outfit: "swim", color: 0xff6f5a, skin: 0xe0ac84, hair: 0x4a2a1a, hairstyle: "curly", femme: true, beard: null, hat: null, glasses: "shades", carry: null, worn: null };
 /** The same guest after going in: curls flat, two shades darker. */
 const SOAKED = { ...LOOK, hair: 0x2e1a10, hairstyle: "wavy" };
 
@@ -320,6 +320,7 @@ function bendGuest(person, guest, t, calm) {
   if (act.cheer > 0.05) { const pump = sin(t * 9.3) * 0.16 * act.cheer * pull; person.armL.rotation.z += pump; person.armR.rotation.z -= pump; }
   const open = Math.min(1, act.cheer + act.star + act.reach * 0.7 + flail * 0.9);
   person.mouth.position.y += -0.03 * open;
+  person.settle();
 }
 
 export function floatRing(variant, scale) {

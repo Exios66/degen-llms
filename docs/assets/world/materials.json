@@ -9,6 +9,11 @@
   "size": 2.6
  },
  "brass": {
+  "color": [
+   0.6,
+   0.57,
+   0.53
+  ],
   "detail": "metal",
   "map": "brass_c.webp",
   "metal": 1,
@@ -217,6 +222,11 @@
   "rough": 0.35
  },
  "goldleaf": {
+  "color": [
+   0.72,
+   0.69,
+   0.64
+  ],
   "detail": "metal",
   "map": "goldleaf_c.webp",
   "metal": 1,

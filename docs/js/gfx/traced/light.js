@@ -176,6 +176,7 @@ const WORLD_MAPS = `
     vec3 iblRadiance = getIBLRadiance(geometryViewDir, geometryNormal, material.roughness) * reached;
     #ifdef USE_ALPHATEST
       iblRadiance *= 0.08;     // leaves stand among leaves: they mirror each other, not the hall
+      material.specularF90 = 0.06;     // and a card seen along its edge, or a little past it, is no mirror either: that made leaves grey
     #endif
     // Metal lives on the dark next to the bright; the picture of the hall round it is too soft for that, so what differs from the mean is brought out.
     { float metal = metalnessFactor * smoothstep(0.6, 0.3, material.roughness); if (metal > 0.01) { float lit = roomLum(iblRadiance) / max(uMean, 1e-4); iblRadiance *= mix(1.0, clamp(pow(max(lit, 1e-3), 0.9) * 0.92, 0.12, 2.2), metal);
@@ -199,13 +200,21 @@ const WORLD_MAPS = `
 
 /** The way ahead stays in sight: what stands between the camera and the guest is thinned out round them. */
 const CUTAWAY = `#include <clipping_planes_fragment>
-  if (uWalls.w > 0.0 && vRoomAt.y > 0.04 && ((cameraPosition.x < uWalls.x && vRoomAt.x < uWalls.x + uWalls.w) || (cameraPosition.x > uWalls.y && vRoomAt.x > uWalls.y - uWalls.w) || (cameraPosition.z > uWalls.z && vRoomAt.z > uWalls.z - uWalls.w))) discard;
+  if (uWalls.w > 0.0 && vRoomAt.y > 0.015 && ((cameraPosition.x < uWalls.x && vRoomAt.x < uWalls.x + uWalls.w) || (cameraPosition.x > uWalls.y && vRoomAt.x > uWalls.y - uWalls.w) || (cameraPosition.z > uWalls.z && vRoomAt.z > uWalls.z - uWalls.w))) discard;
   #ifdef ROOM_CUT
+  #ifdef ROOM_MIXED
+  if (uCut > 0.5) {
+  #else
   if (uCut > 0.5 && vRoomAt.y > 0.35) {
+  #endif
     vec3 ray = uFocus + vec3(0.0, 0.95, 0.0) - cameraPosition; float reach = length(ray); vec3 dir = ray / reach, rel = vRoomAt - cameraPosition; float along = dot(rel, dir);
     // Measured as seen past it, along the guest's whole figure.
     vec3 past = rel * (reach / max(along, 0.05)) - ray; vec3 up = vec3(0.0, 1.0, 0.0) - dir * dir.y; past -= up * clamp(dot(past, up) / dot(up, up), -0.9, 0.9);
     float hole = (1.0 - smoothstep(0.55, 1.15, length(past))) * smoothstep(0.45, 1.2, reach - along); hole = max(hole, 1.0 - smoothstep(0.9, 1.7, along));
+    #ifdef ROOM_MIXED
+      // A bus as long as the picture is wide: the lanes between the eye and the guest are left out altogether.
+      hole = max(hole, smoothstep(1.2, 2.6, vRoomAt.z - uFocus.z) * step(uFocus.z, cameraPosition.z)); if (hole > 0.97) discard;
+    #endif
     vec2 g = floor(mod(gl_FragCoord.xy, 4.0)); if (hole * 0.94 > fract((g.x * 2.0 + g.y * 3.0 + mod(g.x * g.y, 2.0) * 5.0) / 16.0 + 0.03125)) discard;
   }
   #endif`;

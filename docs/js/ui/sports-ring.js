@@ -4,13 +4,13 @@
  * handed; it decides nothing.
  */
 import {
-  BoxGeometry, CapsuleGeometry, Color, CylinderGeometry, DoubleSide, Group, InstancedMesh, MathUtils, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial,
-  PlaneGeometry, PointLight, Quaternion, Scene, SphereGeometry, SpotLight, Vector3,
+  BoxGeometry, Color, CylinderGeometry, DoubleSide, Group, MathUtils, Mesh, MeshBasicMaterial, MeshStandardMaterial, PlaneGeometry, PointLight, Scene, SpotLight,
 } from "../../vendor/three.bundle.js";
 import { canvasTexture, FONT_DISPLAY } from "../gfx/kit.js";
 import { seeded } from "../gfx/hash.js";
 import { OLD_ROOMS, Person } from "../gfx/people.js";
 import { Stage } from "../gfx/stage.js";
+import { Crowd } from "../gfx/stands.js";
 import { reducedMotion } from "../settings.js";
 import { lookOf } from "./sports-art.js";
 
@@ -102,29 +102,17 @@ function buildFence(ring) {
   }
 }
 
-function buildCrowd() {
-  const rng = seeded(7);
-  const seats = [];
+/** The house: rows of the resort's guests round the ring, in the dark behind the lamps. */
+function buildCrowd(renderer, colors) {
+  const rng = seeded(7); const seats = [];
   for (let row = 0; row < 7; row += 1) {
-    const radius = 4.9 + row * 0.85;
-    const count = Math.floor(radius * 7);
+    const radius = 4.9 + row * 0.85; const count = Math.floor(radius * 9);
     for (let i = 0; i < count; i += 1) {
-      const a = (i / count) * Math.PI * 2 + rng() * 0.05;
-      seats.push([Math.sin(a) * radius * 1.12, -1 + row * 0.42, Math.cos(a) * radius]);
+      const u = i / count; const a = u * Math.PI * 2 + rng() * 0.05 + row * 0.07; const side = Math.sin(a) < -0.35 ? 0 : Math.sin(a) > 0.35 ? 1 : -1;
+      seats.push({ x: Math.sin(a) * radius * 1.12, y: -0.98 + row * 0.42, z: Math.cos(a) * radius, light: (0.5 - row * 0.056) * (0.85 + rng() * 0.3), side: rng() < 0.3 ? side : -1, u });
     }
   }
-  const bodies = new InstancedMesh(new CapsuleGeometry(0.2, 0.34, 3, 8), matte(0xffffff), seats.length);
-  const heads = new InstancedMesh(new SphereGeometry(0.13, 10, 8), matte(0xffffff), seats.length);
-  const matrix = new Matrix4();
-  const cloth = [0x5a3f7a, 0x8a3248, 0x2f5f86, 0x9a6a34, 0x3a3550, 0x6a5a78];
-  const skin = [0xe0ac84, 0xb97c50, 0x8a5a3a, 0x5f3a26];
-  seats.forEach(([x, y, z], i) => {
-    bodies.setMatrixAt(i, matrix.makeTranslation(x, y + 0.3, z));
-    bodies.setColorAt(i, new Color(cloth[Math.floor(rng() * cloth.length)]));
-    heads.setMatrixAt(i, matrix.makeTranslation(x, y + 0.76, z));
-    heads.setColorAt(i, new Color(skin[Math.floor(rng() * skin.length)]));
-  });
-  return { group: new Group().add(bodies, heads), bodies, heads, seats, matrix };
+  return new Crowd(renderer, seats, { size: 1.72, colors, seed: 7 });
 }
 
 function buildRing(cage) {
@@ -149,9 +137,9 @@ function buildRing(cage) {
 
 /** One fighter: the rig in trunks, with gloves, and the moves they know. */
 class Fighter {
-  constructor(person, side) {
+  constructor(person, side, which) {
     const { skin, hair, style, kit, trim, top } = lookOf(person);
-    const look = { outfit: "boxer", femme: Boolean(top), skin: toHex(skin).getHex(), color: toHex(kit).getHex(), hair: toHex(hair).getHex(), hairstyle: style, accent: toHex(trim).getHex(), height: 1.02, build: 1.08 };
+    const look = { outfit: "boxer", femme: Boolean(top), skin: toHex(skin).getHex(), color: toHex(kit).getHex(), hair: toHex(hair).getHex(), hairstyle: style, accent: toHex(trim).getHex(), height: 1.02, build: 1.08, who: top ? null : ["Boxer_02", "Boxer_01"][which], gloves: toHex(side < 0 ? 0xb3263e : 0x1f4f9a).getHex(), glasses: false };
     this.side = side;
     this.person = new Person(look, { size: OLD_ROOMS });
     this.x = side * CORNER;
@@ -204,11 +192,13 @@ class Fighter {
     }
     if (this.fall > 0.01) {
       body.rotation.x = -this.fall * Math.PI * 0.49;
-      body.position.y = this.fall * 0.17;
-      armL.rotation.set(-0.5 - (1 - this.fall), 0, 0.9 * this.fall); armR.rotation.set(-0.4 - (1 - this.fall), 0, -0.9 * this.fall);
+      body.position.y = this.fall * 0.15;
+      // Flat on the back, limbs let go: arms out to the sides, legs along the mat, one knee a little up.
+      const f = this.fall; const to = (o, x, y, z) => { o.rotation.x += (x - o.rotation.x) * f; o.rotation.y += (y - o.rotation.y) * f; o.rotation.z += (z - o.rotation.z) * f; };
+      to(armL, 0.08, 0, 1.05); to(armR, 0.08, 0, -0.75); to(foreL, -0.3, 0, 0.1); to(foreR, -0.5, 0, -0.1); to(legL, -0.04, 0.1, 0.12); to(legR, -0.42, -0.12, -0.14); to(shinL, 0.06, 0, 0); to(shinR, 0.8, 0, 0); to(torso, 0, 0, 0); to(head, -0.05, 0.35, 0);
     } else { body.rotation.x = 0; body.position.y += Math.abs(bob); }
     if (foe.pinned && !this.down) { torso.rotation.x = 0.9; body.position.y = -0.3; legL.rotation.x = -1.5; legR.rotation.x = 1.1; }
-    person.root.position.set(this.x - this.side * lunge, 0, 0);
+    person.root.position.set(this.x - this.side * lunge, 0, 0); person.settle();
   }
 }
 
@@ -225,9 +215,12 @@ export function createRing(host, { home, away, cage }) {
   const scene = new Scene();
   scene.background = new Color(0x0c0714);
   const ring = buildRing(cage);
-  const crowd = buildCrowd();
+  const looks = [home, away].map(lookOf);
+  const crowd = buildCrowd(stage.renderer, looks.map(({ kit, trim }) => [kit, trim]));
   const pair = new Group();
-  const fighters = [new Fighter(home, -1), new Fighter(away, 1)];
+  // Two different people, whatever their names say: the fairer one and the darker one.
+  const fair = looks.map(({ skin }) => { const { r, g, b } = toHex(skin); return r + g + b; }); const first = fair[0] >= fair[1] ? 0 : 1;
+  const fighters = [new Fighter(home, -1, first === 0 ? 0 : 1), new Fighter(away, 1, first === 0 ? 1 : 0)];
   pair.add(...fighters.map((f) => f.person.root));
   const key = new SpotLight(0xfff0d8, 260, 22, 0.72, 0.55);
   key.position.set(1.2, 8.4, 3.2);
@@ -238,12 +231,11 @@ export function createRing(host, { home, away, cage }) {
   rose.position.set(-5, 3.4, -3.4);
   const teal = new PointLight(0x4fd6d8, 26, 16);
   teal.position.set(5, 3.4, -3.4);
-  scene.add(ring, crowd.group, pair, key, key.target, rose, teal);
+  scene.add(ring, crowd.mesh, pair, key, key.target, rose, teal);
   stage.setScene(scene, "indoor");
 
   const rng = seeded(19);
   const still = reducedMotion();
-  let turns = 0;
   let clock = 0;
   let last = performance.now();
   let cheer = 0;
@@ -251,9 +243,6 @@ export function createRing(host, { home, away, cage }) {
   let zoom = 0;
   let brisk = 1;
   let frameId = 0;
-  const flash = new Quaternion();
-  const up = new Vector3(1, 1, 1);
-  const eye = new Vector3();
 
   const draw = (now) => {
     frameId = requestAnimationFrame(draw);
@@ -263,16 +252,7 @@ export function createRing(host, { home, away, cage }) {
     pair.rotation.y = still ? 0.25 : Math.sin(clock * 0.21) * 0.75;
     fighters.forEach((f, i) => f.update(dt, clock, fighters[1 - i], brisk));
     cheer = Math.max(0, cheer - dt * 0.6);
-    if (cheer > 0 && !still) {
-      for (let i = turns; i < crowd.seats.length; i += 4) {
-        const [x, y, z] = crowd.seats[i];
-        const hop = Math.abs(Math.sin(clock * 9 + i)) * 0.16 * cheer;
-        crowd.bodies.setMatrixAt(i, crowd.matrix.compose(eye.set(x, y + 0.3 + hop, z), flash, up));
-        crowd.heads.setMatrixAt(i, crowd.matrix.compose(eye.set(x, y + 0.76 + hop, z), flash, up));
-      }
-      turns = (turns + 1) % 4;
-      crowd.bodies.instanceMatrix.needsUpdate = crowd.heads.instanceMatrix.needsUpdate = true;
-    }
+    crowd.update(still ? 0 : dt, still ? 0 : Math.min(1, cheer), null);
     zoom += (close - zoom) * Math.min(1, dt * 1.6);
     const shape = stage.width / stage.height;
     const far = (5.6 - zoom * 1.5) * Math.max(1, 1.5 / shape);
@@ -316,7 +296,7 @@ export function createRing(host, { home, away, cage }) {
       }
     },
     dispose() {
-      cancelAnimationFrame(frameId);
+      cancelAnimationFrame(frameId); fighters.forEach((f) => f.person.dispose()); crowd.dispose();
       scene.traverse((node) => { node.geometry?.dispose(); node.material?.dispose?.(); });
       stage.destroy();
     },

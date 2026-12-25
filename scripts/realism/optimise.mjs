@@ -3,7 +3,7 @@
 // Needs, in this folder or one above:  npm install @gltf-transform/core@4 @gltf-transform/extensions@4 @gltf-transform/functions@4 meshoptimizer@0.22
 import { NodeIO } from "@gltf-transform/core";
 import { ALL_EXTENSIONS } from "@gltf-transform/extensions";
-import { cloneDocument, dedup, meshopt, prune, weld } from "@gltf-transform/functions";
+import { cloneDocument, dedup, getBounds, meshopt, prune, weld } from "@gltf-transform/functions";
 import { MeshoptDecoder, MeshoptEncoder, MeshoptSimplifier } from "meshoptimizer";
 import { readFileSync, statSync, writeFileSync } from "node:fs";
 import { gzipSync } from "node:zlib";
@@ -55,10 +55,13 @@ for (const node of small.getRoot().listNodes()) { const mesh = node.getMesh(); i
 for (const mesh of small.getRoot().listMeshes()) { const { done, ...rest } = mesh.getExtras(); mesh.setExtras(rest); }
 await small.transform(prune({ keepAttributes: true, keepExtras: true, keepLeaves: true }));
 
-for (const [d, path, position] of [[doc, to, 15], [small, to.replace(/\.glb$/, ".small.glb"), 14]]) {
+// Places are kept to a grid over the whole room: 2 mm at the most, or painted lines sink into the road of a long street.
+const { min, max } = getBounds(doc.getRoot().listScenes()[0]); const fineness = Math.ceil(Math.log2(Math.max(...max.map((v, i) => v - min[i])) / 0.002));
+for (const [d, path, least] of [[doc, to, 15], [small, to.replace(/\.glb$/, ".small.glb"), 14]]) {
+  const position = Math.min(16, Math.max(least, fineness));
   // The last bits of the places in pictures cost much and show nothing: a few millimetres of material, an eighth of a dot of light.
   for (const a of new Set(d.getRoot().listMeshes().flatMap((m) => m.listPrimitives()).flatMap((p) => ["TEXCOORD_0", "TEXCOORD_1"].map((n) => p.getAttribute(n))).filter(Boolean))) { const step = (d === small ? 16 : 4) / 65535; a.setArray(a.getArray().map((v) => Math.min(1, Math.round(v / step) * step))); }
-  await d.transform(meshopt({ encoder: MeshoptEncoder, level: "high", quantizePosition: position, quantizeNormal: position === 15 ? 10 : 8, quantizeTexcoord: 16, quantizeColor: 8, quantizeGeneric: 8, quantizationVolume: "scene" }));
+  await d.transform(meshopt({ encoder: MeshoptEncoder, level: "high", quantizePosition: position, quantizeNormal: d === doc ? 10 : 8, quantizeTexcoord: 16, quantizeColor: 8, quantizeGeneric: 8, quantizationVolume: "scene" }));
   await io.write(path, d);
   if (process.argv[4] !== "plain") writeFileSync(path, gzipSync(readFileSync(path), { level: 9 }));      // the browser unpacks it by itself (room-files.js); servers do not pack models
   let tris = 0; let calls = 0; const used = new Set();

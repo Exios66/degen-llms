@@ -81,6 +81,7 @@ def write_volume(folder, lo, step, count, layers, normals, visible=None, inside=
                     for sh in (1, -1):
                         g = np.roll(good, sh, ax).copy(); idx = [slice(None)] * 3; idx[ax] = 0 if sh == 1 else -1; g[tuple(idx)] = False; s += np.roll(block, sh, ax) * g[..., None]; w += g
                 new = ~good & (w > 0); block[new] = s[new] / w[new][:, None]; good |= new
-        names.append(name); parts.append(block.astype(np.float16))
+        most = np.abs(block[..., :12]).max(-1, keepdims=True); grain = 2.0 ** np.floor(np.log2(np.maximum(most, 1e-6))) / 64; block[..., :12] = np.round(block[..., :12] / grain) * grain      # a hundredth of the point's own light: the file packs to about half
+        block[..., 12] = np.round(block[..., 12] * 64) / 64; names.append(name); parts.append(block.astype(np.float16))
     open(os.path.join(folder, "volume.bin"), "wb").write(gzip.compress(np.stack(parts).tobytes(), 9, mtime=0)); d["volume"] = {"min": list(map(float, lo)), "step": list(map(float, step)), "count": [nx, ny, nz], "layers": names, **({"ys": list(map(float, ys))} if ys else {})}
     save(folder, d); return os.path.getsize(os.path.join(folder, "volume.bin"))

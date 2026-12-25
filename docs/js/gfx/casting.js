@@ -37,39 +37,38 @@ function apart(a, b) { const [p, q] = [a, b].map((c) => lightOf(c).map(Math.cbrt
 
 // ─── The choice ────────────────────────────────────────────────────────────
 
-/** Whose files are not good enough to be met by chance; asked for by name they still come. */
-const ASIDE = new Set(["Female_Party_01"]);
-
 /** The part of the score that only depends on the look and the person: lower is better, Infinity: never. */
 function misfit(look, who, femme) {
   const tags = who.tags ?? []; const child = who.sex === "c" || tags.includes("child"); if (child !== Boolean(look.child)) return Infinity;
   if (!child && who.sex !== (femme ? "f" : "m")) return Infinity;
   const wants = WEAR[look.outfit] ?? WEAR.suit; const rank = wants.findIndex((tag) => tags.includes(tag)); let miss = child ? 0 : rank < 0 ? 5 : rank * 1.1;
+  // The uniform makes the job: any skin and any hair may be in it.
+  if (!child && rank !== 0 && (wants[0].startsWith("staff:") || look.outfit === "boxer" || look.outfit === "bride")) miss += 3.5;
   if (!child && rank !== 0 && tags.some((tag) => own(tag) && !wants.includes(tag))) miss += 6;
   if (who.skin && look.skin !== undefined) miss += apart(look.skin, who.skin) * 3.2;
   if (who.hair && !look.dyed && look.hair !== undefined && !look.hat) miss += Math.min(...[who.hair.default, ...(who.hair.also ?? [])].map((c) => apart(look.hair, c)));
   if (who.style && look.hairstyle) { const at = (STYLES[look.hairstyle] ?? [look.hairstyle]).indexOf(who.style); miss += at < 0 ? 1 : at * 0.35; }
   if (who.old !== undefined) miss += Boolean(look.old) === Boolean(who.old) ? 0 : look.old ? 1.6 : 1.1;
   if (who.beard !== undefined && !femme) miss += Boolean(look.beard) === Boolean(who.beard) ? 0 : 0.5;
-  if (look.hat && (who.hat || who.style === "scarf")) miss += 4;
+  if (look.hat && (who.hat || who.style === "scarf" || who.style === "cap")) miss += 4;
   return miss;
 }
 
 const mix = (n) => { let h = n | 0; h = Math.imul(h ^ (h >>> 16), 0x45d9f3b); h = Math.imul(h ^ (h >>> 16), 0x45d9f3b); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
 const hashed = (text) => { let h = 7; for (let i = 0; i < text.length; i += 1) h = Math.imul(h ^ text.charCodeAt(i), 16777619); return h; };
 
-/** @param {object} look @param {{ people: Record<string, object> }} book @param {{ seed?: number, worn?: Map<string, number>, without?: Set<string>, only?: { has(id: string): boolean } }} [options] `without`: files that could not be had; `only`: those to choose from */
-export function castLook(look, book, { seed = 1, worn = null, without = null, only = null } = {}) {
+/** @param {object} look @param {{ people: Record<string, object> }} book @param {{ seed?: number, worn?: Map<string, number>, without?: Set<string>, only?: { has(id: string): boolean } }} [options] `without`: files that could not be had; `only`: those to choose from; `tones`: colours worn here already, and by how many */
+export function castLook(look, book, { seed = 1, worn = null, without = null, only = null, tones = null } = {}) {
   const femme = isFemme(look); let id = null; let least = Infinity;
   if (look.who && book.people[look.who] && !without?.has(look.who) && (!only || only.has(look.who))) id = look.who;
   else for (const [name, who] of Object.entries(book.people)) {
-    if (ASIDE.has(name) || without?.has(name) || (only && !only.has(name))) continue;
+    if (without?.has(name) || (only && !only.has(name))) continue;
     // Chance decides between those who fit about equally well, and whoever stands here already steps back for somebody new.
     const score = misfit(look, who, femme) + mix(seed ^ hashed(name)) * 1.5 + Math.min(4, worn?.get(name) ?? 0) * 1.3;
     if (score < least) { least = score; id = name; }
   }
-  if (!id && look.child) return castLook({ ...look, child: false }, book, { seed, worn, without, only });
-  return { id, dyes: id ? dyesOf(look, book.people[id], seed) : [] };
+  if (!id && look.child) return castLook({ ...look, child: false }, book, { seed, worn, without, only, tones });
+  return { id, dyes: id ? dyesOf(look, book.people[id], seed, tones) : [] };
 }
 
 const OF_ACCENT = /tie|scarf|trim|sash|bow|lapel|cuff|stripe/; const BELOW = /trousers|skirt|shorts|jeans|bottom/;
@@ -80,13 +79,15 @@ export const calm = (c) => { const level = bright(c); const most = Math.max(...c
  * Colours for what of a person takes a dye: the first garment, the second, the hair. The people's own colours are the choice of whoever made them (`default`, `also`);
  * a look says otherwise only where it means to (`dyed`: the cast and the player, or `dyes: { jacket: 0x... }`).
  */
-export function dyesOf(look, who, seed = 1) {
+export function dyesOf(look, who, seed = 1, tones = null) {
   const out = [null, null, null]; const { tint = [], tags = [] } = who; const pair = tags.includes("suit") || tags.includes("tux"); let top = null;
-  const own = ({ default: was, also = [] }, salt) => { const all = [was, ...also]; return all[Math.floor(mix(seed ^ salt) * all.length)]; };
+  // Chance chooses, but a colour that many here wear already is less likely.
+  const seen = (c) => { let n = 0; for (const [tone, many] of tones ?? []) if (apart(tone, c) < 0.14) n += many; return n; };
+  const own = ({ default: was, also = [] }, salt) => [was, ...also].map((c, i) => [mix(seed ^ (salt + i * 7919)) - Math.min(4, seen(c)) * 0.6, c]).sort((a, b) => b[0] - a[0])[0][1];
   tint.forEach((t, i) => {
     let wish = look.dyes?.[t.name] ?? null; let asked = true; if (wish === null && look.dyed) wish = OF_ACCENT.test(t.name) ? look.accent : BELOW.test(t.name) && !(pair && top !== null) ? null : look.color;
     // A suit is of one cloth, or it is two halves that go together.
-    if (wish === null || wish === undefined) { wish = pair && i > 0 && top !== null ? top : own(t, 0x51f3 + i * 977); asked = typeof wish === "number"; } if (i === 0) top = wish;
+    if (wish === null || wish === undefined) { wish = pair && i > 0 && top !== null ? top : own(t, 0x51f3 + i * 977); asked = typeof wish === "number"; } if (i === 0) out.tone = top = wish;
     out[t.channel ?? i] = [...(asked ? calm(lightOf(wish)) : lightOf(wish)).map((c) => c / Math.max(0.01, bright(t.base ?? [0.28, 0.28, 0.28]))), 1];
   });
   if (who.hair) {

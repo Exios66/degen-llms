@@ -166,9 +166,9 @@ const SKY_FRAG = `${LOOKUP}
       if (uShare.y > 0.0) {
         // Air over the valley makes its lamps tremble, the more of it the more.
         float far = smoothstep(900.0, 5000.0, metres) * cover * (1.0 - uCalm);
-        c += lin(lampT, kT) * lit(uShare.y, smoothstep(0.12, 0.88, no(cell * 0.05 + 3.0))) * under * (1.0 + far * 0.55 * (no(cell * 0.7 + vec2(uTime * 2.3, -uTime * 1.7)) * 2.0 - 1.0));
+        c += lin(lampT, kT) * mix(uShare.y, lit(uShare.y, smoothstep(0.12, 0.88, no(cell * 0.05 + 3.0))), smoothstep(250.0, 700.0, metres)) * under * (1.0 + far * 0.55 * (no(cell * 0.7 + vec2(uTime * 2.3, -uTime * 1.7)) * 2.0 - 1.0));
       }
-      if (uShare.z > 0.0) c += lin(lampF, kF) * lit(uShare.z, smoothstep(0.12, 0.88, no(vec2(cell.x * 0.012, 1.0)))) * under;
+      if (uShare.z > 0.0) c += lin(lampF, kF) * mix(uShare.z, lit(uShare.z, smoothstep(0.12, 0.88, no(vec2(cell.x * 0.012, 1.0)))), smoothstep(250.0, 700.0, metres)) * under;
       if (uShare.w > 0.0) {
         vec3 g = lin(lampG, kG) * uShare.w;
         #ifdef BALL

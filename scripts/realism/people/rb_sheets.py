@@ -24,6 +24,10 @@ def lab(c):
     return cv2.cvtColor(np.asarray(c, np.float32).clip(0, 1), cv2.COLOR_RGB2LAB)
 
 
+def rgb(c):
+    return cv2.cvtColor(np.asarray(c, np.float32), cv2.COLOR_LAB2RGB).clip(0, 1)
+
+
 def light(c):
     c = np.asarray(c)
     return c @ np.array([.2126, .7152, .0722], c.dtype)
@@ -104,7 +108,7 @@ def pack(pieces, wide=WIDE, high=HIGH):
             h, w = m.shape
             small = cv2.dilate(m.astype(np.uint8), np.ones((3, 3))) if f < 1 else m.astype(np.uint8)
             small = cv2.resize(small, (max(1, int(np.ceil(w * f))), max(1, int(np.ceil(h * f)))), interpolation=cv2.INTER_AREA if f < 1 else cv2.INTER_NEAREST) > 0
-            pad = np.pad(small, 2)
+            pad = np.pad(small, 4)
             hh, ww = (pad.shape[0] + CELL - 1) // CELL, (pad.shape[1] + CELL - 1) // CELL
             full = np.zeros((hh * CELL, ww * CELL), bool)
             full[:pad.shape[0], :pad.shape[1]] = pad
@@ -117,7 +121,7 @@ def pack(pieces, wide=WIDE, high=HIGH):
                 return None
             y, x = spots[0]
             grid[y:y + hh, x:x + ww] = np.maximum(grid[y:y + hh, x:x + ww], cells)
-            placed.append((p, x * CELL + 2, y * CELL + 2, f))
+            placed.append((p, x * CELL + 4, y * CELL + 4, f))
         return placed
     order = sorted(pieces, key=lambda p: -(p["mask"].shape[0] * p["scale"]) * 4 - p["mask"].shape[1] * p["scale"])
     low, top, best = .05, 1., None

@@ -78,9 +78,12 @@ def lum3(a):
     return a[..., :3] @ np.float32([.3, .59, .11])
 
 
-def skirt(p, G, rects, cols=54, rows=15, colour=(.3, .02, .05), spec=.55, cloth="satin", label=300, hem=.012, floor=.0):
+def skirt(p, G, rects, cols=54, rows=15, colour=(.3, .02, .05), spec=.55, cloth="satin", label=300, calmer=.55, on=None):
     """the simulated cloth G as a mesh of cols x rows with its folds as relief; rects = places on the sheet for the front and the back half"""
     NV, NU = G.shape[:2]
+    # the folds a little fuller and shallower than they fell: deep narrow ones look like slits on a coarse mesh
+    wide = ndi.gaussian_filter1d(G, 9, axis=1, mode="wrap")
+    G = ndi.gaussian_filter1d(wide + calmer * (G - wide), 1.8, axis=1, mode="wrap")
     # the columns begin at the left side (angle -90) so that the halves are front and back
     G = np.roll(G, NU // 4, axis=1)
     size = p.pic["body_color"].shape[0]
@@ -109,6 +112,7 @@ def skirt(p, G, rects, cols=54, rows=15, colour=(.3, .02, .05), spec=.55, cloth=
     half = cols // 2
     for j in range(cols):
         x0, y0, x1, y1 = rects[0 if j < half else 1]
+        x0, y0, x1, y1 = x0 + 2.5, y0 + 2.5, x1 - 2.5, y1 - 2.5      # inside the paint: on its edge the neighbour shows as a line
         jj = j if j < half else j - half
         for i in range(rows - 1):
             q = [(i, j), (i + 1, j), (i + 1, j + 1), (i, j + 1)]
@@ -120,6 +124,10 @@ def skirt(p, G, rects, cols=54, rows=15, colour=(.3, .02, .05), spec=.55, cloth=
     if ((np.cross(b - a, c - a) * NN[:, 0]).sum(1)).mean() < 0:
         F, UV, NN = F[:, ::-1], UV[:, ::-1], NN[:, ::-1]
     W = hang(p, V)
+    if on:                                               # the upper edge goes with the bodice it is sewn to, else a slit opens under the sash
+        top = V[:cols + 1, 2].mean()
+        k = ss(top - .11, top - .02, V[:, 2])[:, None]
+        W = W * (1 - k) + p.weights_near(V, p.on(*on)) * k
     new = p.add(V, F, UV, W, 0, NN, label=label)
     # the hem turned in, so that no paper edge shows
     last = idx[-1]
@@ -158,7 +166,7 @@ def skirt(p, G, rects, cols=54, rows=15, colour=(.3, .02, .05), spec=.55, cloth=
         rad = np.hypot(H[..., 0], H[..., 1] - .02)
         deep = ndi.gaussian_filter(rad, (6, 9)) - rad
         ao = ndi.map_coordinates(ndi.gaussian_filter(deep, 1), [r_, c_], order=1, mode="nearest")
-        shade = np.clip(1 - 16 * np.maximum(ao, 0) + 5 * np.maximum(-ao, 0), .42, 1.12)
+        shade = np.clip(1 - 15 * np.maximum(ao, 0) + 4 * np.maximum(-ao, 0), .55, 1.10)
         shade *= 1 + .05 * noise(gx.shape, 50, 9) + .03 * noise(gx.shape, 1, 10)
         p.pic["body_color"][sub] = np.clip(np.float32(colour) * shade[..., None], 0, 1)
         sp = np.full(gx.shape, spec, np.float32) * np.clip(shade, .3, 1)

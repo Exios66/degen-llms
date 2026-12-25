@@ -1,6 +1,9 @@
 /** Ambient guests: scenery with legs. They never block, talk or save. */
 import { randomGuest } from "../../../js/gfx/looks.js";
 
+/** What somebody wears instead when they sit. */
+const SEATED = { gown: "suit", cocktail: "suit", bridesmaid: "suit", sundress: "tee" };
+
 /** Degrees clockwise from facing the camera, as room records give them. */
 export const angleOf = (degrees = 0) => (degrees * Math.PI) / 180;
 
@@ -51,6 +54,8 @@ function dress(stranger, { look = {}, y = 0, path }, pose) {
   const fits = path || !(pose in CARRIES_IN) ? Boolean(path) : !CARRIES_IN[pose] || CARRIES_IN[pose].includes(free);
   // Chairs, stools and water are no place for a wheelchair.
   const wheels = wheelchair && !look.outfit && y === 0 && (path || pose === "idle" || pose === "cheer" || pose === "clap");
+  // Dresses are made for standing: whoever sits wears trousers.
+  if (pose === "sit" || wheels) rest.outfit = SEATED[rest.outfit] ?? rest.outfit;
   return { ...rest, ...(wheels ? { wheelchair: true } : free && fits ? { carry: free } : {}), ...look };
 }
 

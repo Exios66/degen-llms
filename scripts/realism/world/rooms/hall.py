@@ -66,7 +66,7 @@ def shell(R, P, H=4.4, wall=IVORY, fields=None, trim=WHITE, floor=('marble_cream
     for i, (b, L) in enumerate(W):
         sash = [(u - w / 2, y, u + w / 2, y + h) for u, w, h, y in panes.get(i, ())]; holes = [(u - w / 2, 0, u + w / 2, door[1]) for u, w, _ in D.get(i, ())]; R.add('plaster', sheet(b, L, H, holes + sash, wall), dens=dens); at_ = lambda u, out=0: b[0] + b[1] * u + b[3] * out; free = []; a = 0
         for q in sorted(holes):
-            R.add('plaster', reveal(b, q, .26), dens=dens); R.add('plaster', architrave(b, *q), dens=dens); m = at_((q[0] + q[2]) / 2, -.16); f = math.degrees(math.atan2(b[3][0], b[3][2])); c({m_: at(g, m[0], 0, m[2], f) for m_, g in doors(q[2] - q[0], q[3], leaves=leaves if q[2] - q[0] > 1.6 else 2).items()})
+            R.add('plaster', reveal(b, q, .26), dens=dens); R.add('plaster', architrave(b, *q), dens=dens); m = at_((q[0] + q[2]) / 2, -.16); f = math.degrees(math.atan2(b[3][0], b[3][2])); c({m_: at(g, m[0], .042 if b[3][2] < -.5 else 0, m[2], f) for m_, g in doors(q[2] - q[0], q[3], leaves=leaves if q[2] - q[0] > 1.6 else 2).items()})
             free.append((a, q[0] - .2)); a = q[2] + .2
         for q in sash:
             R.add('plaster', reveal(b, q, .16, floor_=True), dens=dens); R.add('plaster', architrave(b, *q, foot=False), dens=dens); m = at_((q[0] + q[2]) / 2); f = math.degrees(math.atan2(b[3][0], b[3][2])); c({m_: at(g, m[0], 0, m[2], f) for m_, g in window(q[2] - q[0], q[3] - q[1], q[1]).items()}); c({'plaster': sweep(SKIRT, [at_(q[2])[[0, 2]], at_(q[0])[[0, 2]]], False, c=trim)} if q[1] > .4 else {})

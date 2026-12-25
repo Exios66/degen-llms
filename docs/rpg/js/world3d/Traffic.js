@@ -28,7 +28,7 @@ export class Traffic {
     const make = (part) => {
       const rich = part !== "art" && materials.fine.coat; const m = rich ? new MeshPhysicalMaterial({ clearcoat: 1, clearcoatRoughness: 0.03 }) : new MeshStandardMaterial(); m.name = `traffic_${part}`; m.vertexColors = true; m.envMap = probe.texture; this.made.push(m);
       if (part === "glass") { m.transparent = true; m.depthWrite = false; } if (part === "art") m.map = materials.library.p_art?.map ? materials._picture(materials.library.p_art.map, true, 0) : null;
-      return worldMaterial(m, { mixed: true, box: use.box, glow: this.glow, glass: part === "glass" ? 0.35 : 0 });
+      return worldMaterial(m, { mixed: true, cut: true, box: use.box, glow: this.glow, glass: part === "glass" ? 0.35 : 0 });
     };
     const made = {}; this.sets = [];
     for (const kind of new Set(all.map((c) => c.kind))) {
@@ -59,7 +59,7 @@ export class Traffic {
 
   _place() {
     for (const { cars, pieces } of this.sets) for (const { mesh, own } of pieces) { cars.forEach(({ s, lane: { x, z, dir } }, i) => { at.makeRotationY(dir * HALF).setPosition(x + dir * s, this.height, z).multiply(own); mesh.setMatrixAt(i, at); }); mesh.instanceMatrix.needsUpdate = true; }
-    this.all.forEach(({ s, half, lane: { x, z, dir } }, i) => { at.makeScale(half * 2.12, 1, 2.3).setPosition(v.set(x + dir * s, this.height + 0.006, z)); this.shade.setMatrixAt(i, at); }); this.shade.instanceMatrix.needsUpdate = true;
+    this.all.forEach(({ s, half, lane: { x, z, dir } }, i) => { const gone = SHARED.uCut.value > 0.5 && z - SHARED.uFocus.value.z > 2 ? 0 : 1; at.makeScale(half * 2.12 * gone, 1, 2.3 * gone).setPosition(v.set(x + dir * s, this.height + 0.006, z)); this.shade.setMatrixAt(i, at); }); this.shade.instanceMatrix.needsUpdate = true;
   }
 
   reflect(texture) { for (const m of this.made) if (m.isMaterial && !m.isMeshBasicMaterial) m.envMap = texture; }

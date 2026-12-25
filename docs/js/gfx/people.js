@@ -32,13 +32,14 @@ const DEFAULT = { skin: 0xe0ac84, hair: 0x2a1c18, hairstyle: "short", outfit: "s
 // ─── What all of them share ────────────────────────────────────────────────
 
 /** Pixels of height on the screen above which somebody is drawn with all triangles, with a third of them, and above which the large files are worth their bytes. */
-const NEAR = 300; const FAR = 130; const CLOSE = 400;
+const NEAR = 235; const FAR = 120; const CLOSE = 225;
 const quality = { plain: false, bias: 1 };
 /** How well people are drawn on this machine: a graphics tier's name. Before the first of them stands, or it holds from the next page on. */
 export function peopleQuality(tier) { quality.plain = tier === "low"; folk.small = tier === "low"; folk.most = tier === "low" ? 12 : 20; quality.bias = { low: 0.45, medium: 0.8, high: 1, ultra: 1.5 }[tier] ?? 1; }
 
 /** Checks in Node have neither files nor anybody to tell. */
-const tell = typeof document === "undefined" ? () => {} : (...words) => console.warn(...words);
+const inPage = typeof document !== "undefined";
+const tell = !inPage ? () => {} : (...words) => console.warn(...words);
 
 let mover = null; let shop = null;
 /** The files that everybody needs, once. */
@@ -78,6 +79,9 @@ function shade() { const { ranges } = this.userData.who._edition; const [at, n] 
 
 /** Who stands in the scenes right now, so that twins are rare. */
 const worn = new Map();
+/** Colour of the first garment -> how many wear it. */
+const tones = new Map();
+const count = (map, key, by) => { const n = (map.get(key) ?? 0) + by; if (n > 0) map.set(key, n); else map.delete(key); };
 
 export class Person {
   /** `fine: false` is for a crowd on weak hardware: the same person with fewer triangles. `best`: everything at its finest from the start, for a portrait. */
@@ -90,7 +94,7 @@ export class Person {
     this.gaze = null; this.foot = [0.17, 0.17]; this.lids = { rotation: { x: 0 } }; this.mouth = { position: new Vector3() };
     this._joints = joints(); this._bent = false; this._handles = null; this._body = null; this.held = null; this.worn = NONE;
     for (const name of JOINT_NAMES) Object.defineProperty(this, name, { get() { this._bend(); return this._joints[name]; } });
-    this.frame = new Frame(); this.frame.before = () => { this._handles?.write(); const open = this.mouth.position.y / -0.03; if (open > 0.02) this.frame.say(Math.min(1, open)); };
+    this.frame = new Frame(); this.frame.before = () => { this._handles?.write(); if (this.look.gloves !== undefined && this._body) this._fists(); const open = this.mouth.position.y / -0.03; if (open > 0.02) this.frame.say(Math.min(1, open)); };
     this.skeleton = this.frame; this.setLook(look);
   }
 
@@ -99,22 +103,30 @@ export class Person {
     const turn = this._turn = (this._turn ?? 0) + 1; this._leave(); this.ready = this._dress(turn);
   }
 
-  _leave() { if (!this.id) return; const n = (worn.get(this.id) ?? 1) - 1; if (n > 0) worn.set(this.id, n); else worn.delete(this.id); this.id = null; }
-  _play(id) { this._leave(); this.id = id; worn.set(id, (worn.get(id) ?? 0) + 1); }
+  _leave() { if (!this.id) return; count(worn, this.id, -1); if (this._tone != null) count(tones, this._tone, -1); this.id = this._tone = null; }
+  _play(id, tone) { this._leave(); this.id = id; this._tone = tone; count(worn, id, 1); if (tone != null) count(tones, tone, 1); }
 
   /** Find who fits, fetch them, put them on. Whoever cannot be had is played by the next best. */
   async _dress(turn) {
     const gone = () => this._turn !== turn || this.gone;
-    try { await open(); } catch { return; }
-    let standIn = 0;
+    try { await open(); } catch { this._again(turn); return; }
+    let standIn = 0; const helpOut = () => { if (gone() || this._body) return; const other = castLook({ ...this.look, who: null }, folk.book, { seed: this.seed, only: folk.here }); const body = other.id && folk.body(other.id); if (body) this._wear(body, other.dyes); };
     for (let tries = 0; tries < 4 && !gone(); tries += 1) {
-      const { id, dyes } = castLook(this.look, folk.book, { seed: this.seed, worn: worn.size >= folk.most ? null : worn, without: folk.missing, only: worn.size >= folk.most ? worn : null }); if (!id) return;
-      this._play(id); clearTimeout(standIn);
+      const { id, dyes } = castLook(this.look, folk.book, { seed: this.seed, worn: worn.size >= folk.most ? null : worn, without: folk.missing, only: worn.size >= folk.most ? worn : null, tones }); if (!id) break;
+      this._play(id, dyes.tone); clearTimeout(standIn);
       // Nobody waits long before an empty place: somebody of the same kind who is here already stands there meanwhile.
-      standIn = setTimeout(() => { if (gone() || this._body) return; const other = castLook({ ...this.look, who: null }, folk.book, { seed: this.seed, only: folk.here }); const body = other.id && folk.body(other.id); if (body) this._wear(body, other.dyes); }, PATIENCE);
+      standIn = setTimeout(helpOut, PATIENCE);
       try { const [body] = await Promise.all([folk.fetch(id, { large: this.best && !folk.small }), mover?.loadFor(this.pose).catch(() => {})]); clearTimeout(standIn); if (!gone()) this._wear(body, dyes); return; } catch (error) { tell(`${id} is played by somebody else.`, error); }
     }
-    clearTimeout(standIn);
+    clearTimeout(standIn); if (gone()) return;
+    // Whoever comes first fills the place.
+    const look = () => { helpOut(); if (inPage && !gone() && !this._body) setTimeout(look, 600); }; look(); this._again(turn);
+  }
+
+  /** Files that did not come are asked for again after a while: the line may have been down. */
+  _again(turn) {
+    if (!inPage) return; this._waits = Math.min(60000, (this._waits ?? 3000) * 2);
+    setTimeout(() => { if (this._turn !== turn || this.gone) return; folk.missing.clear(); this._leave(); this._dress(turn); }, this._waits * (0.8 + 0.4 * ((this.seed % 97) / 97)));
   }
 
   _wear(body, dyes) {
@@ -228,6 +240,15 @@ export class Person {
   _carry() {
     const { carry } = this; if (this._has === carry) return; this._has = carry; if (this.held) { this.held.object.removeFromParent(); this.held = null; }
     this.held = handOver(carry, this.look, quality.plain, this.seed); if (this.held) this.body.add(this.held.object);
+  }
+
+  /** Whoever bends the joints after `update` calls this at last, so that hats, glasses, gloves and what is in the hand come along. */
+  settle() { if (!this._body) return; this.frame.due = true; this.frame.update(); this._hold(); }
+
+  /** Closed hands, inside the gloves. */
+  _fists() {
+    const { q } = this.frame; this._knuckles ??= this.names.flatMap((name, i) => { const f = /^(index|middle|ring|little)([123])([LR])$/.exec(name); return f ? [[i * 4, (f[3] === "L" ? -1 : 1) * (f[2] === "1" ? 1.35 : 1.5)]] : []; });
+    for (const [at, bend] of this._knuckles) { q[at] = q[at + 1] = 0; q[at + 2] = Math.sin(bend / 2); q[at + 3] = Math.cos(bend / 2); }
   }
 
   /** Bring it to where the hand is. */

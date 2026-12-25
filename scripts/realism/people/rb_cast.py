@@ -29,7 +29,7 @@ OUT = HERE.parents[2] / "docs/assets/people"
 TABLE = HERE / "rb_people.json"
 GREY = .28  # how bright at most dyed cloth lies in the picture
 SCALE = {"body": 1., "thing": .8, "head": 1.12, "eye": 1.75, "mouth": .5, "card": .78, "lash": 1.}
-BUDGET = {"c": 170_000, "n": 80_000, "m": 26_000, "cs": 36_000, "ns": 15_000, "ms": 6_500}
+BUDGET = {"c": 148_000, "n": 66_000, "m": 26_000, "cs": 34_000, "ns": 15_000, "ms": 6_500}
 
 
 def kind_of(material):
@@ -68,7 +68,7 @@ def dye_ready(colour, mask, rule):
     own = np.clip(bright / max(shine, 1e-5), .05, 6) ** rule.get("depth", .9 if shine > .06 else .6)
     own = own / own[solid].mean()
     own = np.where(own > 1.6, 1.6 + (own - 1.6) * .5, own).clip(.12, 2.8)
-    grey = float(np.clip(np.sqrt(light(mean)) * .75, .1, GREY))
+    grey = float(np.clip(light(mean) * 1.3, .02, .5))  # about as light as the cloth itself: where a small copy mixes dyed and undyed dots nothing shines through
     m = mask[..., None]
     return colour * (1 - m) + own[..., None] * mean * m, {"base": [round(grey, 4)] * 3, "default": hexed(mean)}
 
@@ -136,12 +136,32 @@ def clear_eye(colour, spec):
     white *= 1 + (own.clip(.8, 1.2) - 1) * .3
     edge = 1 / (1 + np.exp(-(far - r) / 1.3))[..., None]
     out = iris * (1 - edge) + white * edge
-    out *= (1 - .42 / (1 + np.exp((ys + r * .72) / 5)))[..., None]  # shade of the upper lid
+    out *= (1 - .28 / (1 + np.exp((ys + r * .72) / 5)))[..., None]  # shade of the upper lid
     out += .85 * np.exp(-(((xs + r * .36) ** 2 + (ys + r * .42) ** 2) / (2 * (r * .1) ** 2)))[..., None]
     keep = (1 / (1 + np.exp((far - 104) / 3)))[..., None]
     colour = colour.copy()
     colour[y0 - size:y0 + size, x0 - size:x0 + size] = out * keep + part * (1 - keep)
     return colour, np.median(iris[(far > r * .5) & (far < r * .85)], 0)
+
+
+def calm_lids(colour, place, joints, tone):
+    """Rims of the lids and the skin round the eyes without the red of a tired person."""
+    near = np.min([np.linalg.norm((place - joints[NAMES.index(n)]) * [1, 1.25, .6], axis=-1) for n in ("eyeL", "eyeR")], 0)
+    w = np.clip((.030 - near) / .010, 0, 1).astype(np.float32)
+    w[512:] *= (np.arange(512, 1024) < 640)[:, None]  # the eyeball and the mouth have their own place on the sheet
+    w = cv2.resize(cv2.GaussianBlur(w, (0, 0), 2), (2048, 2048))
+    pixels = sheets.lab(screen(colour).astype(np.float32))
+    red = np.maximum(pixels[..., 1] - (tone[1] + 1.5), 0)
+    pixels[..., 1] -= red * .8 * w
+    return linear(sheets.rgb(pixels)) * (w > .002)[..., None] + colour * (w <= .002)[..., None]
+
+
+def same_hair(colour, solid, where, crown_tone):
+    """The loose hair in the tone of the hair painted on the head."""
+    pixels = sheets.lab(screen(colour).astype(np.float32))
+    shift = crown_tone - np.median(pixels[solid], 0)
+    pixels += np.float32(shift * [.6, .9, .9])
+    return np.where(where[..., None], linear(sheets.rgb(pixels)), colour)
 
 
 def paint_out(colour, normal, rough, spots):
@@ -173,11 +193,16 @@ def paint_out(colour, normal, rough, spots):
                 smooth[:] = np.median(piece[-pad:, :, :3], 0)[None]
             elif "flat" in how:
                 smooth[:] = np.median(piece[hit].reshape(-1, 3), 0)
+            plain = next((h for h in how if h.startswith("#")), None)
+            if plain and data is colour:
+                smooth[:] = linear(np.array([int(plain[i:i + 2], 16) / 255 for i in (1, 3, 5)]))
+            elif plain:
+                smooth[:] = [.5, .5, 1]
             grain = np.random.default_rng(3).normal(0, 1, piece.shape[:2])
             around = np.concatenate([piece[:pad].reshape(-1, 3), piece[-pad:].reshape(-1, 3)])
-            grain = cv2.GaussianBlur(grain.astype(np.float32), (0, 0), 1.2) * 2.4 * np.std(around - np.median(around, 0), 0).mean() * .5
+            grain = cv2.GaussianBlur(grain.astype(np.float32), (0, 0), 1.2) * 2.4 * min(float(np.median(np.abs(around - np.median(around, 0)))), .02) * .5
             blend = cv2.GaussianBlur(hit.astype(np.float32), (0, 0), 3)[..., None]
-            data[box][..., :3] = piece * (1 - blend) + (smooth + grain[..., None]) * blend
+            data[box][..., :3] = piece * (1 - blend) + (smooth + (grain[..., None] if data is colour else 0)) * blend
 
 
 def dress(ident, source, costumes, spec):
@@ -230,6 +255,9 @@ def dress(ident, source, costumes, spec):
             skin[EYE[1] - 118:EYE[1] + 118, EYE[0] - 118:EYE[0] + 118] = 0
             colour = even_skin(colour, skin, tone, spec)
             fact["skin"] = hexed(np.median(colour[skin > .9], 0))
+            colour = calm_lids(colour, place, joints, tone)
+            back = hit & (((place[..., 1] > eyes[1] + .085) & (place[..., 2] < eyes[2] - .06)) | ((place[..., 2] < eyes[2] - .12) & (place[..., 1] > eyes[1])))
+            crown_tone = np.median(sheets.lab(half)[back], 0) if back.sum() > 300 else None
             if hairy.sum() > 8000:
                 colour, fact["hair"] = dye_ready(colour, hairy, {"depth": spec.get("hairdepth", .65), "as": (spec.get("hair") or {}).get("as")})
                 mask[..., 0] = hairy
@@ -250,6 +278,9 @@ def dress(ident, source, costumes, spec):
                 found = {"one": painted[..., 0] > .5, "two": painted[..., 1] > .5} if painted.shape[-1] > 1 else {"one": painted[..., 0] > .5}
                 found = {k: cv2.resize(v.astype(np.uint8), (1024, 1024), interpolation=cv2.INTER_AREA) > 0 for k, v in found.items()}
                 found["skin"] = cloth.split(half, field >= 0, field, {**spec, "one": None, "two": None}, faces_tone)["skin"]
+                for which in ("one", "two"):  # what the costume left without a dye and the table wants dyed
+                    if spec.get(which) and found.get(which, np.zeros(1)).sum() < 400:
+                        found[which] = cloth.split(half, field >= 0, field, {**spec, "one": None, "two": None, which: spec[which]}, faces_tone, group, of_island).get(which, np.zeros((1024, 1024), bool))
             else:
                 found = cloth.split(half, field >= 0, field, spec, faces_tone, group, of_island)
             skin = up(found["skin"])
@@ -290,6 +321,8 @@ def dress(ident, source, costumes, spec):
             solid = where & (alpha > .5)
             if solid.sum() > 5000 and spec.get("hair", 1) is None:
                 colour = sheets.fill(colour, alpha > .55)
+                if spec.get("onehair", True) and crown_tone is not None and not spec.get("hat"):
+                    colour = same_hair(colour, solid, where, crown_tone)
             elif solid.sum() > 5000:
                 small = sheets.fill(cv2.resize(np.where((alpha > .55)[..., None], colour, 0).astype(np.float32), (1024, 1024), interpolation=cv2.INTER_NEAREST), cv2.resize((alpha > .55).astype(np.uint8), (1024, 1024), interpolation=cv2.INTER_NEAREST) > 0)
                 colour = np.where((alpha > .55)[..., None], colour, cv2.resize(small, (2048, 2048), interpolation=cv2.INTER_LINEAR))
@@ -348,7 +381,12 @@ def atlas(layers, pieces):
         ys, xs = np.mgrid[-2:hh - 2, -2:ww - 2].astype(np.float32)
         mx, my = ((xs + .5) / f + x0 - .5).astype(np.float32), ((ys + .5) / f + y0 - .5).astype(np.float32)
         got = np.dstack([cv2.remap(stack[..., c], mx, my, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE) for c in range(stack.shape[-1])])
+        # At the rim of a piece the masks fade: what is true a little further in holds up to the edge and beyond.
         m = cv2.remap(cv2.dilate(np.pad(p["mask"], 3).astype(np.uint8), np.ones((3, 3))).astype(np.float32), (mx - x0 + 3).astype(np.float32), (my - y0 + 3).astype(np.float32), cv2.INTER_LINEAR, borderValue=0) > .02
+        sure = cv2.erode(np.pad(m, 1).astype(np.uint8), np.ones((5, 5)))[1:-1, 1:-1] > 0
+        if sure.sum() > 30:
+            nearest = nd.distance_transform_edt(~sure, return_distances=False, return_indices=True)
+            got[..., 7:10] = got[nearest[0], nearest[1], 7:10]
         Y, X = p["y"] - 2, p["x"] - 2
         ay, ax = max(0, -Y), max(0, -X)
         by, bx = min(hh, HIGH - Y), min(ww, WIDE - X)

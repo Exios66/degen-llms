@@ -78,22 +78,23 @@ def blocked(dg, p, d, T):
 
 def pack(name, rest):
     sys.path.insert(0, TOOLS); import pack as P
-    R, T = build.prepare(name); draws, pieces = arranged(R, True); D = f'{WORK(R)}/bake'; F = f'{WORLD}/{name}'; os.makedirs(F, exist_ok=True); [os.remove(f'{F}/{f}') for f in os.listdir(F)]
+    R, T = build.prepare(name); draws, pieces = arranged(R, True); D = f'{WORK(R)}/bake'; TO = f'{WORLD}/{name}'; F = f'{WORK(R)}/packed'; [(os.makedirs(q, exist_ok=True)) for q in (F, TO)]; [os.remove(f'{F}/{f}') for f in os.listdir(F)]      # made aside, so that the walk never meets half a room
     layers = [l for l in R.layers if all(os.path.exists(f'{D}/{a}.{l}.npy') for a in pieces) and os.path.exists(f'{D}/air.{l}.npz')]; missing = [l for l in R.layers if l not in layers]; missing and log('NOT BAKED YET:', *missing)
     raw = f'{WORK(R)}/raw.glb'; roomkit.write_glb(raw, draws, T); subprocess.run(['node', TOOLS + '/optimise.mjs', raw, F + '/room.glb'], check=True)
     J = dict(version=1, layers={}, atlases=[], probes=[dict(at=list(a), box=[list(lo), list(hi)]) for a, lo, hi in R.probes], signed=R.signed, keep=R.keep, **({'camera': R.camera} if R.camera else {}), **R.extra); air = {}; see = {}
     for l in layers:
-        z = np.load(f'{D}/air.{l}.npz'); air[l] = z['air']; J['layers'][l] = {k: v for k, v in R.layers[l].items() if k not in ('spp', 'less')}
-        if len(z['sun']): see[l] = z['see']; J['layers'][l]['sun'] = dict(dir=[round(float(v), 4) for v in z['sun'][0]], color=[round(float(v), 4) for v in z['sun'][1]])
+        z = np.load(f'{D}/air.{l}.npz'); air[l] = z['air']; J['layers'][l] = {k: v for k, v in R.layers[l].items() if k not in ('spp', 'less', 'gain')}; up = R.layers[l].get('gain', 1); air[l] = air[l] * up
+        if len(z['sun']): see[l] = z['see']; J['layers'][l]['sun'] = dict(dir=[round(float(v), 4) for v in z['sun'][0]], color=[round(float(v), 4) for v in z['sun'][1] * up])
     P.save(F, J); size = 0
     for a in sorted(pieces):
         z = np.load(f'{D}/{a}.mask.npz'); good = z['mask'] & ~z['inside']; L = {}; maps = {}
         for l in layers:
             x = np.nan_to_num(np.load(f'{D}/{a}.{l}.npy').astype(np.float32)); h, w = x.shape[:2]; n = good.shape[0] // h
             if n not in maps: ok = good if n == 1 else good.reshape(h, n, w, n).mean((1, 3)) > .6; pos, nor, have = filter.places(pieces[a], w, h); ok = ok & have; maps[n] = (ok, filter.neighbours(pos, nor, ok), filter.wide(ok)); log(f'atlas {a} {w}x{h}: {100 * maps[n][2].sum() / ok.sum():.0f} % in broad pieces')
-            ok, near, big = maps[n]; c = filter.clean(x, ok, near, big, stage.denoise); L[l] = stage.fill(c, ok)[::-1]
+            ok, near, big = maps[n]; c = filter.clean(x, ok, near, big, stage.denoise); L[l] = stage.fill(c, ok)[::-1] * R.layers[l].get('gain', 1)
         size += P.write_lightmaps(F, a, L, None, quality=90 if R.world and len(R.layers) > 6 else 86)
     J = P.read(F); [J['atlases'][a].update(w=R.sizes.get(a, (2048, 2048))[0], h=R.sizes.get(a, (2048, 2048))[1]) for a in pieces]; P.save(F, J)      # layers may be smaller than the sheet they light
     pts, count, step = grid(R); x0, z0 = R.volume[0], R.volume[1]; ys = R.volume[5]; P.write_volume(F, (x0, ys[0], z0), (step[0], ys[1] - ys[0], step[1]), count, air, np.load(D + '/normals.npy'), see, inside=np.load(D + '/inside.npy'), ys=ys)
+    [os.remove(f'{TO}/{f}') for f in os.listdir(TO) if not os.path.exists(f'{F}/{f}')]; [shutil.move(f'{F}/{f}', f'{TO}/{f}') for f in os.listdir(F)]; F = TO
     for f in sorted(os.listdir(F)): log(f'{os.path.getsize(F + "/" + f) // 1024:6} KB  {f}')
     n = sum(len(d['d']['t']) * len(d.get('inst') or [1]) for d in draws); log(f'{len(draws)} draws, {n} triangles')

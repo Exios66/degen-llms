@@ -99,6 +99,11 @@ def split(colour, where, area, spec, faces, group=None, most=None):
     if group is not None:  # the end of a sleeve lies at the hand too, but on a piece of its own
         hands = np.isin(group, [k for k, a in most.items() if AREAS[a] == "hand" or (AREAS[a] in ("fore", "arm") and "fore" in spec.get("skin", []))])
         skin &= ~zone["hand"] | hands
+        if spec.get("whole"):  # a brown jacket is no bare chest: skin and cloth are never one piece on this one
+            for k in most:
+                here = (group == k) & zone["chest"]
+                if here.any() and skin[here].mean() < .6:
+                    skin &= ~here
     skin = tidy(skin, 150) & where
     out = {"skin": skin}
     for slot, usual in (("one", UPPER), ("two", LOWER)):
@@ -118,7 +123,7 @@ def split(colour, where, area, spec, faces, group=None, most=None):
                     cloth = cloth | here if share > .5 else cloth & ~here
         cloth &= ~skin
         if group is not None and not spec.get("gloves"):
-            cloth &= ~hands
+            cloth &= ~(hands & zone["hand"])
         if cloth.sum() < 500:
             continue
         if rule.get("all"):

@@ -94,7 +94,32 @@ export function wornThings(figure, look, plain) {
     const { at } = a.sternum; put("lanyard", m.compose(p.fromArray(at), q.identity(), s.set(1, 1, 1)), top, tint, tint);
     const object = new Mesh(ribbon(figure, tint), thingStuff({ plain })); object.matrixAutoUpdate = false; object.raycast = () => {}; const b = top * 3; const rest = new Matrix4().makeTranslation(-joints[b], -joints[b + 1], -joints[b + 2]); list.push({ object, follow(frame) { boneMatrix(frame, top, object.matrix).multiply(rest); object.matrixWorldNeedsUpdate = true; } });
   }
+  if (look.gloves !== undefined && look.gloves !== null) for (const side of ["L", "R"]) {
+    const hand = bones.indexOf(`hand${side}`); const object = new Mesh(glove(figure, side, look.gloves, accent), thingStuff({ plain })); object.matrixAutoUpdate = false; object.castShadow = object.receiveShadow = true; object.raycast = () => {};
+    list.push({ object, follow(frame) { boneMatrix(frame, hand, object.matrix); object.matrixWorldNeedsUpdate = true; } });
+  }
   return list;
+}
+
+/** A boxing glove round a closed fist, in the space of the hand's bone: the padded mitt, the thumb beside it, the cuff with its band. */
+function glove({ joints, bones }, side, colour, band) {
+  const spot = (name) => new Vector3().fromArray(joints, bones.indexOf(name + side) * 3); const wrist = spot("hand"); const way = spot("middle1").sub(wrist).normalize();
+  // The fingers close downwards from how the body was modelled; the thumb lies to the side.
+  const palm = new Vector3(0, -1, 0); palm.addScaledVector(way, -palm.dot(way)).normalize(); const thumb = new Vector3().crossVectors(way, palm); if (thumb.dot(spot("thumb2").sub(wrist)) < 0) thumb.negate();
+  const position = []; const uv = []; const tint = []; const stuff = []; const list = []; const at = new Vector3();
+  const main = linear(colour).map((c) => Math.round(coded(c) * 255)); const other = linear(band).map((c) => Math.round(coded(c) * 255));
+  /** A grid of points bent round: `spots(u, v)` gives along the arm, to the thumb, to the palm; the dye goes by u. */
+  const skin = (rows, around, spots, dye) => {
+    const base = position.length / 3;
+    for (let i = 0; i <= rows; i += 1) for (let j = 0; j <= around; j += 1) { const u = i / rows; const v = (j / around) * Math.PI * 2; const [a, b, c] = spots(u, v); at.set(0, 0, 0).addScaledVector(way, a).addScaledVector(thumb, b).addScaledVector(palm, c); position.push(at.x, at.y, at.z); uv.push(j / around * 0.42, u * 0.26); tint.push(...dye(u), 255); stuff.push(0, 6, 96, 255); }
+    for (let i = 0; i < rows; i += 1) for (let j = 0; j < around; j += 1) { const k = base + i * (around + 1) + j; list.push(k, k + around + 1, k + 1, k + 1, k + around + 1, k + around + 2); }
+  };
+  const egg = (u, power) => Math.max(0, Math.sin(u * Math.PI)) ** power;
+  skin(14, 22, (u, v) => { const w = egg(u, 0.62); const c = Math.cos(v); const d = Math.sin(v); return [0.085 - Math.cos(u * Math.PI) * 0.092, c * w * 0.064 * (1 + 0.1 * u), 0.014 + d * w * (d > 0 ? 0.05 : 0.058) + Math.sin(u * Math.PI) * 0.006]; }, () => main);
+  skin(9, 12, (u, v) => { const w = egg(u, 0.6); return [0.052 - Math.cos(u * Math.PI) * 0.05, 0.058 + Math.sin(u * Math.PI) * 0.008 + Math.cos(v) * w * 0.024, 0.026 + Math.sin(v) * w * 0.026]; }, () => main);
+  skin(7, 18, (u, v) => { const r = 0.043 + 0.007 * (1 - u) + (u > 0.3 && u < 0.72 ? 0.0025 : 0); return [-0.088 + u * 0.115, Math.cos(v) * r, Math.sin(v) * r * 0.92 + 0.004 * u]; }, (u) => (u > 0.28 && u < 0.72 ? other : main));
+  const g = new BufferGeometry(); g.setIndex(list); g.setAttribute("position", new BufferAttribute(new Float32Array(position), 3)); g.setAttribute("uv", new BufferAttribute(new Float32Array(uv), 2)); g.setAttribute("tint", new BufferAttribute(new Uint8Array(tint), 4, true)); g.setAttribute("stuff", new BufferAttribute(new Uint8Array(stuff), 4, true));
+  g.computeVertexNormals(); return g;
 }
 
 /** The band of a lanyard, laid over the breast from both sides of the neck to where the card hangs. */

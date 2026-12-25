@@ -108,8 +108,12 @@ def collar_band(p, rect, top, slope=.9, bottom=.06, off=.0028, wide=.062):
     """the closed stand of a shirt collar in front of the throat: the neck's own surface, a shade larger, in shirt cloth"""
     i = np.where(p.M == 1)[0]
     P0 = p.P
-    ok = (P0[:, 1] < .0) & (np.abs(P0[:, 0]) < wide + .02)
-    near = i[ok[p.F[i]].all(1)]
+    for front in (.0, .015, .03):                        # some throats lie further back
+        ok = (P0[:, 1] < front) & (np.abs(P0[:, 0]) < wide + .02)
+        near = i[ok[p.F[i]].all(1)]
+        z = P0[p.F[near]][:, :, 2]
+        if ((z > top - bottom).any(1) & (z < top).any(1)).sum() > 12:
+            break
     keep = dict(P=p.P, F=p.F, UV=p.UV, M=p.M, N=p.N, W=p.W, L=p.L)
     f = p.split(near, lambda P: np.minimum(top + slope * np.abs(P[:, 0]) - P[:, 2], wide - np.abs(P[:, 0])))
     f = f[(p.P[p.F[f]][:, :, 2] > top - bottom).all(1)]
@@ -126,10 +130,27 @@ def collar_band(p, rect, top, slope=.9, bottom=.06, off=.0028, wide=.062):
     p.add(P, F, uv[F], W, 0, N, label=110)
 
 
-def bow_tie(p, sh, centre, rect, width=.118, high=.054, colour=(.045, .045, .05), like=None, tilt=.03, bend=6.0, cloth="satin"):
+def bow_tie(p, sh, centre, rect, width=.118, high=.054, colour=(.045, .045, .05), like=None, tilt=.03, bend=6.0, cloth="satin", lean=False):
     """a tied bow: two wings, the tails behind them, the knot. rect = free place on the sheet (x0, y0, x1, y1 in dots of 2048)"""
     c = np.asarray(centre, float)
-    if c[1] == 0:                                        # as near to the collar as it goes: in front of everything that is there
+    ca_, sa_ = 1.0, 0.0
+    if lean:                                             # an open collar: the bow lies back on the slope of the shirt and does not hang in front of it
+        q = p.P[np.unique(p.F[p.M == 0])]
+        q = q[(np.abs(q[:, 2] - c[2]) < .034) & (q[:, 1] < -.02) & (np.abs(q[:, 0]) < width * .55)]
+        mid = q[np.abs(q[:, 0]) < .026]
+        cells = [mid[np.abs(mid[:, 2] - z) < .010] for z in np.linspace(c[2] - .026, c[2] + .026, 6)]
+        pts = np.array([k[k[:, 1].argmin()] for k in cells if len(k)])
+        slope = np.clip(np.polyfit(pts[:, 2], pts[:, 1], 1)[0], 0, 1.0)
+        a = np.arctan(slope); ca_, sa_ = np.cos(a), np.sin(a)
+        ly = q[:, 1] * ca_ - (q[:, 2] - c[2]) * sa_       # how far back a point lies, seen square to the slope
+        lz = (q[:, 2] - c[2]) * ca_
+        near = np.abs(lz) < high * .5
+        q, ly = q[near], ly[near]
+        front = ly[np.abs(q[:, 0]) < .02].min() - .0085
+        far = np.abs(q[:, 0]) > .02
+        bend = min(bend, ((ly[far] - .0085 - front) / q[far, 0] ** 2).min())
+        c[1] = front / ca_
+    elif c[1] == 0:                                        # as near to the collar as it goes: in front of everything that is there
         q = p.P[np.unique(p.F[p.M == 0])]
         q = q[(np.abs(q[:, 2] - c[2]) < high * .55) & (q[:, 1] < 0) & (np.abs(q[:, 0]) < width * .55)]
         c[1] = q[np.abs(q[:, 0]) < .02][:, 1].min() - .011
@@ -157,7 +178,7 @@ def bow_tie(p, sh, centre, rect, width=.118, high=.054, colour=(.045, .045, .05)
             x, y, z = v
             y = y + bend * x * x + back                     # lies round the neck
             z = z + tilt * x
-            P.append((c[0] + x, c[1] + y, c[2] + z))
+            P.append((c[0] + x, c[1] + y * ca_ + z * sa_, c[2] + z * ca_ - y * sa_))
         F.extend([tuple(i + n for i in t) for t in T])
 
     def wing(s, w, h0, h1, th, dy, nu=8, nv=12, droop=0.0):
@@ -358,7 +379,7 @@ def garters(p, sh, m, at=.60, colour=(.07, .07, .075), wide=.0095, metal=(.72, .
         sh.nm[:] = relief(sh.nm, k * (2.2 + wave) - side * 1.5, k, .15)
 
 
-def dealer_man(head=None, waistcoat=(.085, .085, .095), also=("#141416", "#4a1220", "#173a3c", "#1d2748", "#3b2a4d"), tie=(.06, .06, .068), garter=True):
+def dealer_man(head=None, waistcoat=(.085, .085, .095), also=("#141416", "#4a1220", "#173a3c", "#1d2748", "#3b2a4d"), tie=(.06, .06, .068), garter=True, house=False):
     p = person("Business_Male_04", head)
     p.drop(p.on(15))
     collar_band(p, (1020, 1830, 1190, 1880), 1.509, bottom=.05)
@@ -382,11 +403,12 @@ def dealer_man(head=None, waistcoat=(.085, .085, .095), also=("#141416", "#4a122
     belt = legs & (sh.z > 1.0)
     shoes = sh.on(7, 8)
     sh.recolour(shoes, (.06, .06, .065), .8, .85)
-    if garter:
+    if garter and not house:
         garters(p, sh, sh.on(4, 5))
-    bow_tie(p, sh, (0, 0, 1.491), (560, 1885, 860, 1990), width=.108, high=.047, colour=tie, bend=5)
+    if not house:
+        bow_tie(p, sh, (0, 0, 1.491), (560, 1885, 860, 1990), width=.108, high=.047, colour=tie, bend=5)
     sh.mask[vest, 0] = 1
-    p.info.update(tags=["staff:dealer", "staff:server"], one={"name": "waistcoat", "also": list(also), "depth": .9}, two=None, costume="dealer")
+    p.info.update(tags=["staff:housekeeper"] if house else ["staff:dealer", "staff:server"], one={"name": "waistcoat", "also": list(also), "depth": .9}, two=None, costume="housekeeper" if house else "dealer")
     return p
 
 
@@ -504,6 +526,8 @@ def dealer_woman(head=None, waistcoat=(.085, .085, .095), also=("#141416", "#4a1
         return v * (1 - t) + b * t
     f = p.split(f, neck)
     f = p.split(f, lambda P: np.hypot(np.abs(P[:, 0]) - .213, (P[:, 2] - 1.362) / 1.02) - .098)
+    arm = [i for i, b in enumerate(p.bones) if any(k in b for k in ("UpperArm", "Forearm", "UpArm"))]
+    f = p.split(f, .30 - p.W[:, arm].sum(1))             # and never onto the sleeve: there it stood out in points
     p.L[f] = 200
     p.inset(f)
     rim = p.raise_(f, .0065, tuck=.002, leave=lambda q: q[2] < 1.0545)
@@ -538,7 +562,7 @@ def dealer_woman(head=None, waistcoat=(.085, .085, .095), also=("#141416", "#4a1
     whiten(sh, shirt, depth=.45)
     base = np.float32(waistcoat)
     front = sh.y < .02
-    tone = base * (1 + .08 * noise(sh.shape, 40, 2) + .07 * noise(sh.shape, 1, 4))[..., None]
+    tone = base * (1 + (.02 if house else .08) * noise(sh.shape, 40, 2) + .07 * noise(sh.shape, 1, 4))[..., None]
     sh.col[vest] = np.clip(tone, 0, 1)[vest]
     sh.sp[vest] = np.where(front | house, .14, .5)[vest][:, None]
     sh.smooth_normal(vest.astype(np.float32), .0)
@@ -558,7 +582,8 @@ def dealer_woman(head=None, waistcoat=(.085, .085, .095), also=("#141416", "#4a1
     h += waist * noise(sh.shape, 34, 8) * 1.6 + noise(sh.shape, 90, 9) * 2.5
     h = spread(np.where(vest, h, 0), vest)
     sh.nm[:] = relief(sh.nm, h.astype(np.float32), vest.astype(np.float32), 1)
-    sh.col[:] *= (1 - .35 * np.clip(-h / 2, 0, 1) * vest)[..., None]
+    fine = h - ndi.gaussian_filter(h, 7)                 # broad folds are for the light alone: painted they look like stains
+    sh.col[:] *= (1 - .35 * np.clip(-(fine if house else h) / 2, 0, 1) * vest)[..., None]
     for zb in (1.215, 1.163, 1.111, 1.059, 1.010):
         button(sh, vest & front, -.002, zb, .0055)
     legs = sh.on(3, 4)
@@ -568,7 +593,7 @@ def dealer_woman(head=None, waistcoat=(.085, .085, .095), also=("#141416", "#4a1
     sh.recolour(sh.on(6, 7), (.06, .06, .065), .8, .8)
     if not house:
         garters(p, sh, sh.on(0), at=.62)
-        bow_tie(p, sh, (0, 0, 1.428), (30, 1090, 330, 1195), width=.098, high=.043, colour=tie, bend=5)
+        bow_tie(p, sh, (0, 0, 1.428), (30, 1090, 330, 1195), width=.098, high=.043, colour=tie, bend=5, lean=True)
     sh.mask[vest, 0] = 1
     p.info.update(tags=["staff:housekeeper"] if house else ["staff:dealer", "staff:server"], one={"name": "waistcoat", "also": list(also), "depth": .9}, two=None,
                   costume="housekeeper" if house else "dealer")
@@ -577,7 +602,7 @@ def dealer_woman(head=None, waistcoat=(.085, .085, .095), also=("#141416", "#4a1
 
 @costume(("Dealer_Female_01", None), ("Dealer_Female_02", "Business_Female_01"), ("Dealer_Female_03", "Female_Adult_05"),
          ("Dealer_Female_04", "Female_Adult_01"), ("Dealer_Female_05", "Female_Adult_13"), ("Dealer_Female_06", "Female_Adult_08"), ("Dealer_Female_07", "Female_Adult_09"),
-         ("Dealer_Female_08", "Business_Female_03"), ("Dealer_Female_09", "Female_Adult_02"), ("Dealer_Female_10", "Business_Female_02"), ("Dealer_Female_11", "Female_Party_02"))
+         ("Dealer_Female_08", "Business_Female_03"), ("Dealer_Female_09", "Female_Adult_02"), ("Dealer_Female_11", "Female_Party_02"))
 def _dealer_f(head=None):
     return dealer_woman(head)
 
@@ -629,24 +654,88 @@ def swap_face(base, head):
         mine = np.where(p.M == 1)[0]
         tree = cKDTree(p.P[p.F[mine]].mean(1))
         m = old.P[old.F[his]].mean(1)
-        miss = his[(m[:, 2] < zn + .03) & (tree.query(m)[0] > .002) & (count[his] > .6)]
-        w = np.where(skin, ss(zn + .062, zn + .012, pos[..., 2] + .045 * ss(.02, .05, pos[..., 1])), 0)
-        far, (oy, ox) = ndi.distance_transform_edt(~skin, return_indices=True)      # a little over the border of the pieces
-        wide = np.where(skin, w, np.where((far < 9) & (face < 0), w[oy, ox], 0))[..., None]
+        c0 = p.P[p.F[mine]].reshape(-1, 3)
+        c0 = c0[(c0[:, 2] < zn + .08) & (np.hypot(c0[:, 0], c0[:, 1] - .02) < .12)]
+        turn = lambda v: np.arctan2(v[:, 0], -(v[:, 1] - .02))
+        ends = np.array([c0[np.abs(np.angle(np.exp(1j * (turn(c0) - a)))) < .16, 2].min(initial=zn + .03) if abs(a) > 2.2 else 9 for a in turn(m)])
+        # at the nape only below where the new neck ends: two necks in one another tear
+        miss = his[(m[:, 2] < np.minimum(zn + .03, ends + .004)) & (tree.query(m)[0] > .002) & (count[his] > .5)]
+        new = np.zeros(len(old.F), bool); new[miss] = True
+        on = face >= 0
+        w = np.where(on, ss(zn + .078, zn + .030, pos[..., 2] + .020 * ss(.02, .05, pos[..., 1])), 0)
+        w = np.where(on & new[np.maximum(face, 0)], 1, w).astype(np.float32)
+        fq, pq, _ = p.maps(1, size)
+        wide = np.hypot(pq[..., 0], pq[..., 1] - .02) > .092
+        hair = (fq >= 0) & ((pq[..., 2] > zn + .085) | (wide & (pq[..., 2] > zn + .035) & (pq[..., 1] > -.02))
+                            | (np.hypot(pq[..., 0], pq[..., 1] - .02) > .116) & (pq[..., 1] > .02))
+        hair = ndi.binary_dilation(hair, iterations=3)
+        far, (oy, ox) = ndi.distance_transform_edt(~on, return_indices=True)       # a little over the border of the pieces
+        w = np.where(on, w, np.where(far < 9, w[oy, ox], 0))
+        w = np.where(hair, 0, w)[..., None]                                        # places on the sheet that his hair needs
+        clean = ndi.binary_erosion(skin, iterations=2).astype(np.float32)
         for n in ("color", "normal", "specular"):
             a = old.pic["head_" + n][..., :3]
             a = ndi.zoom(a, (size / a.shape[0],) * 2 + (1,), order=1) if a.shape[0] != size else a
             if n == "color":
-                a = np.clip(a * np.float32(throat(q) / throat(old)), 0, 1)
-            a = np.where(skin[..., None], a, a[oy, ox])
+                a = np.clip(a * np.float32(k), 0, 1)
+                nape = clean * (pos[..., 1] > .02) * (pos[..., 2] < zn + .10)      # the shade of the old one's long hair
+                if nape.sum() > 500:
+                    slow = np.dstack([ndi.gaussian_filter(a[..., c] * nape, 22) for c in range(3)]) / np.maximum(ndi.gaussian_filter(nape, 22), 1e-3)[..., None]
+                    goal = throat(p)
+                    a = np.where(nape[..., None] > 0, np.clip(a * np.clip(goal / np.maximum(slow, .05), .8, 1.9) ** .85, 0, 1), a)
+            # hair, chains and collars of the old one are filled with the skin around them
+            fill, sure = a * clean[..., None], clean
+            soft_ = np.zeros_like(a); got = np.zeros_like(clean)
+            for sg in (6, 20, 60):
+                q1, q2 = ndi.gaussian_filter(fill, (sg, sg, 0)), ndi.gaussian_filter(sure, sg)
+                m2 = (got < .5) & (q2 > .02)
+                soft_[m2] = (q1 / np.maximum(q2, 1e-6)[..., None])[m2]; got[m2] = 1
+            a = a * clean[..., None] + soft_ * (1 - clean[..., None])
+            # the nape under her long hair is full of painted strands: even skin with a trace of grain instead
+            bare = ss(.015, .045, pos[..., 1]) * ss(zn + .13, zn + .10, pos[..., 2]) * on
+            bare = bare[..., None]
+            if n == "color":
+                sure = clean * (lum(a) > np.median(lum(a)[(bare[..., 0] > .5) & (clean > .5)]) * .93) * (bare[..., 0] > .02)
+                even = ndi.gaussian_filter(a * sure[..., None], (18, 18, 0)) / np.maximum(ndi.gaussian_filter(sure, 18), 1e-3)[..., None]
+                even = np.where(ndi.gaussian_filter(sure, 18)[..., None] > .02, even, throat(p)) * (1 + .018 * noise(sure.shape, 2, 5) + .02 * noise(sure.shape, 9, 6))[..., None]
+            else:
+                even = np.broadcast_to(np.float32([.5, .5, 1]), a.shape) if n == "normal" else ndi.gaussian_filter(a, (18, 18, 0))
+            a = a * (1 - bare) + even * bare
+            got = np.maximum(got, bare[..., 0] > .5)
             t = p.pic["head_" + n]
             if t.shape[0] != size:
                 t = p.pic["head_" + n] = ndi.zoom(t, (size / t.shape[0],) * 2 + (1,), order=1)
-            t[..., :3] = t[..., :3] * (1 - wide) + a * wide
+            t[..., :3] = t[..., :3] * (1 - w * got[..., None]) + a * w * got[..., None]
+        # a triangle of the throat that lies where the other one keeps an earring takes its place from the other half of the sheet
+        if len(miss):
+            taken = np.bincount(face[on & hair], minlength=len(old.F))
+            for t in miss[taken[miss] > 0]:
+                flip = old.UV[t] * np.float32([-1, 1]) + np.float32([1, 0])
+                x, y = (flip.mean(0) * size).astype(int)
+                y = size - 1 - y
+                if 0 <= x < size and 0 <= y < size and on[y, x] and not hair[y, x]:
+                    old.UV[t] = flip
         if len(miss):
             u, inv = np.unique(old.F[miss], return_inverse=True)
             p.add(old.P[u], inv.reshape(-1, 3), old.UV[miss], old.W[u], 1, old.N[miss], label=510)
-        p.lengthen_neck(down=.02, out=1.0)
+        # her whole old throat a little deeper: where the two meshes do not meet to the hair, skin lies behind and not the dark
+        back = np.abs(turn(m)) > 2.0
+        tight = (np.abs(turn(m)) > 1.5) & (np.hypot(m[:, 0], m[:, 1] - .02) < .09) & (m[:, 2] < zn + .08)
+        under = his[((m[:, 2] < zn + np.where(back, .06, .02)) & (count[his] > np.where(back, .15, .5)) | tight & (count[his] > .05)) & (np.hypot(m[:, 0], m[:, 1] - .02) < .16)]
+        if len(under):
+            u, inv = np.unique(old.F[under], return_inverse=True)
+            n = np.zeros((len(u), 3)); np.add.at(n, inv.ravel(), old.N[under].reshape(-1, 3))
+            deep = (old.P[u] - unit(n) * .0022, inv.reshape(-1, 3), old.UV[under], old.W[u], 1, old.N[under])
+        # the borders of the two differ by a millimetre or two: his is laid onto the body's
+        rim = lambda i: np.unique([p.F[t][c] for t, a, b in p.open_edges(i).values() for c in (a, b)])
+        i = np.where(p.M == 1)[0]
+        mine, body = rim(i), rim(np.where(p.M == 0)[0])
+        mine = mine[p.P[mine][:, 2] < zn + .05]
+        d, j = cKDTree(p.P[body]).query(p.P[mine])
+        near = d < .010
+        p.P[mine[near]] = p.P[body[j[near]]]; p.W[mine[near]] = p.W[body[j[near]]]
+        if len(under):
+            p.add(*deep, label=511)
         p.skin_tone = k
     else:
         p.skin_tone = None
@@ -672,12 +761,28 @@ def cut_at(p, faces, z):
 def cloth(sh, m, colour, spec, kind="satin", keep=.8, dots=5):
     """evening cloth over what was painted: folds stay as relief and shade, pattern goes"""
     calm(sh, m, dots)
-    sh.recolour(m, colour, .8, spec)
+    sh.recolour(m, colour, .3 if kind == "velvet" else .8, spec)
     if kind == "velvet":
         rim = np.clip(1 - np.abs(sh.nor[..., 1]), 0, 1)
-        sh.col[m] *= (1 + .25 * rim + .10 * noise(sh.shape, 24, 6))[m][:, None]
+        sh.col[m] *= (1 + .25 * rim + .04 * noise(sh.shape, 24, 6))[m][:, None]
         sh.sp[m] *= np.clip(1 + .5 * noise(sh.shape, 30, 7), .3, 1.7)[m][:, None]
     sh.smooth_normal(m.astype(np.float32), keep)
+
+
+def fine_gathers(sh, all_, body, low):
+    """the elastic of the summer top looks like crumpled leather in one plain cloth: its puckers go, what stays is the slow
+    swell of the bodice, and soft narrow folds that fall from the seam under the bust and fade out"""
+    w = all_.astype(np.float32)
+    gx, gy = slopes(sh.nm)
+    f = lambda a, s: ndi.gaussian_filter(a * w, s) / np.maximum(ndi.gaussian_filter(w, s), 1e-3)
+    sh.nm[all_] = from_slopes(f(gx, 14) * .55, f(gy, 14) * .55).astype(np.float32)[all_]
+    a = np.arctan2(sh.x, -(sh.y - .02))
+    wander = .35 * np.sin(3 * a + 1.3) + .25 * np.sin(7 * a + .4)
+    amp = body * ss(1.262, 1.235, sh.z) * (.45 + .55 * ss(low, 1.20, sh.z)) * (.7 + .3 * np.sin(11 * a + 2))
+    fold = np.sin(46 * a + 4 * wander) * .7 + np.sin(71 * a + 6 * wander) * .3
+    h = spread(np.where(all_, amp * fold * 1.0, 0).astype(np.float32), all_)
+    sh.nm[:] = relief(sh.nm, ndi.gaussian_filter(h, 1.5), w, 1.0)
+    sh.col[all_] *= (1 + .02 * amp * fold)[all_][:, None]
 
 
 def ring_of(p, labels, z):
@@ -714,10 +819,15 @@ def gown_long_sleeve(head=None, colour=(.30, .035, .07), kind="velvet", also=("#
     p.drop(f[p.P[p.F[f]][:, :, 2].min(1) > .20])
     sh = Sheet(p)
     m = sh.on(0)
-    cloth(sh, m, colour, .10, kind, .4, 12)
-    gowns.skirt(p, G, [(690, 1515, 1364, 2030), (690, 30, 1364, 560)], colour=colour, spec=.10, cloth=kind)
-    gowns.sash(p, {"r": r, "z": zw + .006, "on": (0,)}, (20, 600, 640, 640), high=.034, colour=np.float32(colour) * .9, spec=.72)
+    cloth(sh, m, colour, .10, kind, .18, 12)
+    gowns.skirt(p, G, [(690, 1515, 1364, 2030), (690, 30, 1364, 560)], colour=colour, spec=.10, cloth=kind, on=(0,))
+    gowns.sash(p, {"r": r, "z": zw + .006, "on": (0,)}, (20, 600, 640, 640), high=.034, colour=np.float32(colour) * .9, spec=.42)
     sh = Sheet(p)
+    if head:                                             # her pendant lay on the chest
+        m = sh.on(13) & (np.abs(sh.x) < .02) & (np.abs(sh.z - 1.348) < .03)
+        w = ndi.gaussian_filter(m.astype(np.float32), 4)[..., None]
+        rest = (sh.on(13) & ~m).astype(np.float32)
+        sh.col[:] = sh.col * (1 - w) + ndi.gaussian_filter(sh.col * rest[..., None], (16, 16, 0)) / np.maximum(ndi.gaussian_filter(rest, 16), 1e-3)[..., None] * w
     tone_skin(p, sh, sh.on(1, 2, 13))
     sh.recolour(sh.on(5, 6, 9, 10, 16, 17, 25, 26, 33, 34), (.07, .06, .065), .7, .7)
     sh.mask[sh.on(0, 300, 310), 0] = 1
@@ -763,7 +873,7 @@ def bare_legs(p, rects, zmax):
     return at, throat(q)
 
 
-def gown_straps(head=None, colour=(.02, .16, .13), kind="satin", length=1.075, flare=.28, spec=.55, seed=7, pleats=8, tag="gown", print_=None,
+def gown_straps(head=None, colour=(.02, .16, .13), kind="satin", length=1.075, flare=.28, spec=.40, seed=7, pleats=8, tag="gown", print_=None,
                 also=("#0c3b30", "#7a1426", "#14224a", "#8c6f3a", "#1a191d", "#6b2b57")):
     """gathered bodice on straps, skirt to the floor (or the knee)"""
     legs = bare_legs(None, [(700, 1725, 900, 2040), (905, 1725, 1105, 2040), (1110, 1725, 1230, 2040), (1235, 1725, 1355, 2040)], .24 if length > .9 else .62)
@@ -787,16 +897,23 @@ def gown_straps(head=None, colour=(.02, .16, .13), kind="satin", length=1.075, f
     p.drop(p.on(5, 6, 8, 9, 15, 16, 23, 24, 29, 30, 31, 32, 40, 41))
     sh = Sheet(p)
     dress = sh.on(4, 7, 10, 11, 34)
-    cloth(sh, dress, colour, spec, kind, .8, 5)
+    cloth(sh, dress, colour, spec * .72, kind, .8, 16)
+    fine_gathers(sh, dress, sh.on(4, 7), zw)
     skin = sh.on(0, 1, 2, 3, 12, 14, 510)
     his = throat(p)
+    if p.skin_tone is not None:                          # the shade of her own long hair on the back
+        for i in (12, 14):
+            m = sh.on(i); w = m.astype(np.float32)
+            slow = np.dstack([ndi.gaussian_filter(sh.col[..., c] * w, 26) for c in range(3)]) / np.maximum(ndi.gaussian_filter(w, 26), 1e-3)[..., None]
+            goal = np.percentile(sh.col[m], 62, axis=0)
+            sh.col[m] = np.clip(sh.col * np.clip(goal / np.maximum(slow, .05), .8, 1.9) ** .8, 0, 1)[m]
     tone_skin(p, sh, skin)
-    gowns.skirt(p, G, [(20, 1215, 610, 2030), (1440, 1215, 2030, 2030)], colour=colour, spec=spec, cloth=kind, rows=15 if length > .9 else 10)
+    gowns.skirt(p, G, [(20, 1215, 610, 2030), (1440, 1215, 2030, 2030)], colour=colour, spec=spec, cloth=kind, rows=15 if length > .9 else 10, on=(4, 7))
     if print_:
         gowns.pattern_on(p, G, [(20, 1215, 610, 2030), (1440, 1215, 2030, 2030)], prints.tile(print_), 15 if length > .9 else 10)
         l = lum(sh.col); l = np.clip(l / np.percentile(l[dress], 75), .4, 1.1)
         sh.col[dress] = np.clip(prints.cloth(print_, sh.shape[1], sh.shape[0], 1.0) * l[..., None], 0, 1)[dress]
-    gowns.sash(p, {"r": r, "z": zw + .006, "on": (4, 7)}, (690, 1430, 1300, 1475), high=.036, colour=np.float32(colour) * .92, spec=min(spec + .12, .85))
+    gowns.sash(p, {"r": r, "z": zw + .006, "on": (4, 7)}, (690, 1430, 1300, 1475), high=.036, colour=np.float32(colour) * .92, spec=spec + .04)
     q = legs[0][0][0]
     for k in ("body_color",):
         t = np.float32(his / legs[1])
@@ -814,12 +931,12 @@ def gown_straps(head=None, colour=(.02, .16, .13), kind="satin", length=1.075, f
     return p
 
 
-@costume(("Bride_01", "Female_Adult_01", (.86, .84, .79), "satin", 1.075, .33, .5, 21, 9, "bride", None, ("#e9e4da",)),
+@costume(("Bride_01", "Female_Adult_01", (.86, .84, .79), "satin", 1.075, .33, .36, 21, 9, "bride", None, ("#e9e4da",)),
          ("Sundress_01", "Female_Adult_01", (.80, .78, .72), "cotton", .56, .36, .12, 9, 9, "sundress", "hibiscus"),
          ("Sundress_02", "Business_Female_01", (.75, .70, .55), "cotton", .56, .36, .12, 9, 9, "sundress", "lemon"),
          ("Sundress_03", "Female_Party_02", (.15, .25, .45), "cotton", 1.02, .28, .12, 31, 8, "sundress", "leaves"),
-         ("Gown_03",), ("Gown_04", "Female_Adult_11", (.42, .05, .08)), ("Cocktail_01", "Female_Adult_17", (.05, .07, .20), "satin", .56, .38, .5, 9, 9, "cocktail"),
-         ("Cocktail_02", "Female_Adult_09", (.33, .03, .06), "satin", .56, .38, .5, 9, 9, "cocktail"), ("Cocktail_03", None, (.03, .03, .035), "satin", .56, .38, .5, 9, 9, "cocktail"))
+         ("Gown_03",), ("Gown_04", "Female_Adult_11", (.42, .05, .08)), ("Cocktail_01", "Female_Adult_17", (.05, .07, .20), "satin", .56, .38, .38, 9, 9, "cocktail"),
+         ("Cocktail_02", "Female_Adult_09", (.33, .03, .06), "satin", .56, .38, .38, 9, 9, "cocktail"))
 def _gown_s(*a):
     return gown_straps(*a)
 
@@ -951,6 +1068,12 @@ def athlete(head=None, top=(.70, .06, .06), short=(.66, .06, .06), words=None, s
     l = lum(sh.col)
     blue = shirt & (sh.isl == 2)
     b = ndi.gaussian_filter(np.where(blue, l, 0), 20) / np.maximum(ndi.gaussian_filter(blue.astype(np.float32), 20), 1e-3)
+    gx, gy = slopes(sh.nm)                               # a panel is sewn in on breast and back: it looks like a second collar, only soft folds stay
+    w = blue.astype(np.float32)
+    f = lambda a, s: ndi.gaussian_filter(a * w, s) / np.maximum(ndi.gaussian_filter(w, s), 1e-3)
+    low = ss(1.30, 1.12, sh.z)
+    sh.nm[blue] = from_slopes(f(gx, 5) * (.12 + .75 * low), f(gy, 5) * (.12 + .75 * low)).astype(np.float32)[blue]
+    b = np.where(blue, b * low + l * (1 - low), b)
     sh.col[shirt] = np.clip(np.float32(top) * np.clip(.35 + .65 * l / np.maximum(b, .02), .6, 1.15)[..., None], 0, 1)[shirt]
     sh.sp[shirt] = spec[0]
     sh.recolour(trunks, short, .9, spec[1])
@@ -970,7 +1093,7 @@ def _guard(head):
     return athlete(head, words="LIFEGUARD")
 
 
-@costume(("Boxer_01", "Male_Adult_12", (.05, .05, .055), (.62, .47, .16), (.9, .88, .82)), ("Boxer_02", "Male_Adult_08", (.75, .74, .72), (.55, .04, .05), (.92, .9, .86)))
+@costume(("Boxer_01", "Male_Adult_12", (.05, .05, .055), (.62, .47, .16), (.9, .88, .82)), ("Boxer_02", None, (.75, .74, .72), (.55, .04, .05), (.92, .9, .86)))
 def _boxer(head, top, short, stripe):
     return athlete(head, top, short, None, (.10, .7), ("boxer",), stripe)
 
@@ -985,6 +1108,45 @@ def _other_head(base, head, tags):
 @costume(("Housekeeper_01", "Female_Adult_05"), ("Housekeeper_02", "Female_Adult_11"))
 def _housekeeper(head):
     return dealer_woman(head, (.30, .37, .40), ("#31525a", "#5a3440", "#3a4458", "#6a6a5a"), house=True)
+
+
+@costume(("Housekeeper_Male_01", "Business_Male_02"),)
+def _houseman(head):
+    return dealer_man(head, (.30, .37, .40), ("#31525a", "#5a3440", "#3a4458", "#6a6a5a"), house=True)
+
+
+@costume(("Chef_Male_01", "Business_Male_06"),)
+def chef(head, apron=(.075, .078, .088)):
+    """a long white tunic with a stand collar becomes the double-breasted jacket above the waist and the long apron below"""
+    p = person("Male_Adult_15", head)
+    sh = Sheet(p)
+    coat = sh.on(2, 5, 6, 9, 10, 11, 12, 15, 16)
+    calm(sh, coat, 2)
+    whiten(sh, coat, depth=.5)
+    x, y, z = sh.x, sh.y, sh.z
+    body = sh.on(2, 11, 12)
+    below = body * ss(1.052, 1.050, z)
+    l = lum(sh.col); l = np.clip(l / np.percentile(l[coat], 70), .5, 1.1)
+    c = np.float32(apron) * (l * (1 + .06 * noise(sh.shape, 1, 21)))[..., None]
+    sh.col[:] = sh.col * (1 - below[..., None]) + c * below[..., None]
+    band = body * ss(1.007, 1.009, z) * ss(1.054, 1.052, z)
+    seam = lambda d, w=.0009: np.exp(-(d / w) ** 2)
+    h = 2.6 * band - .8 * band * (seam(z - 1.013) + seam(z - 1.047))
+    front = body * (y < -.02) * (z > 1.056)
+    edge = x + .082 + .10 * ss(1.40, 1.50, z) * (z - 1.40)               # the overlap runs up to his right collar
+    h = h + front * (2.0 * ss(-.0012, .0012, edge) - .6 * seam(edge - .006, .0007))
+    h = spread(np.where(body, h, 0), body)
+    sh.nm[:] = relief(sh.nm, h.astype(np.float32), body.astype(np.float32), .9)
+    sh.col[:] *= (1 - .30 * front * seam(edge + .0015, .0016))[..., None]
+    for zb in (1.405, 1.325, 1.245, 1.165, 1.095):
+        for xb in (-.060, .052):
+            button(sh, front > .5, xb, zb, .0072)
+    legs = sh.on(7, 8)
+    calm(sh, legs, 4); wool(sh, legs, (.20, .205, .215))
+    shoes = sh.on(3, 4, 13, 14)
+    calm(sh, shoes, 12); sh.recolour(shoes, (.06, .06, .065), .3, .45)
+    p.info.update(tags=["staff:chef"], one=None, two=None, costume="chef")
+    return p
 
 
 if __name__ == "__main__":

@@ -38,14 +38,30 @@ Needs Python with `bpy` (Blender as a module), `numpy`, `pillow`, `scipy`, `shap
 2. Look at it from every side with `look`, then `lay`, then `bake`, then `pack`.
 3. When the folder is complete, add the id to `docs/assets/world/rooms.json`, then run `node scripts/smoke-test-traced.mjs`. After new pictures in `docs/assets/world/tex` run `python ../small.py`.
 
-`R.white = (r, g, b)` multiplies the light of all the room's own lamps: exposure and white balance in one place. `R.few` is the number of triangles below which copies of a thing are melted into the room instead of being drawn as copies. `R.keep` names things of the walk that the walk goes on drawing. `R.thing(name, model, lo, tint=…, swap={material: other})` changes a thing of the library for this room.
+`R.white = (r, g, b)` multiplies the light of all the room's own lamps: exposure and white balance in one place. `R.layers['day_gold']['gain'] = 2.4` lifts one layer when it is packed, without a new bake (a front that lies in its own shadow in the evening). `R.extra['grade'] = {'contrast': 1.2}` gives a room whose walls are all pale its darks back. `R.few` is the number of triangles below which copies of a thing are melted into the room instead of being drawn as copies. `R.keep` names things of the walk that the walk goes on drawing. `R.thing(name, model, lo, tint=…, swap={material: other})` changes a thing of the library for this room.
 
 ## Shapes
 
-x east, y up, z south, as in the walk. A profile's `a` stands out of the wall and `b` goes up; it runs from top to bottom. `rect(…)` goes round a thing with open air outside, `inside(…)` round a room. `dens` is the number of lightmap texels for a metre: 0 leaves the thing to the light in the air, which is right for letters, handles, rails, leaves and lamps. The room kit scales all densities until everything fits.
+x east, y up, z south, as in the walk. The walk leaves out the wall between the eye and the room down to .04 above the floor, so whatever stands in a front opening begins at .042. A profile's `a` stands out of the wall and `b` goes up; it runs from top to bottom. `rect(…)` goes round a thing with open air outside, `inside(…)` round a room. `dens` is the number of lightmap texels for a metre: 0 leaves the thing to the light in the air, which is right for letters, handles, rails, leaves and lamps. The room kit scales all densities until everything fits.
 
 ## Light
 
 Lamps are placed where the fittings are and carry the name of their layer; `power` is what a white wall one metre away shows. Halls without windows have one layer, `always`. With windows the five hours of the day are added (`R.world`: place, bearing), outdoors also the town's four groups of lamps. A surface that glows (`glow_*`, `crystal`, `milk`) does not light the room by itself: put a lamp next to it, that is far less noisy.
 
 Faces that lie inside something are found by a bake of their own, in which all backs shine, and are filled from their neighbours before filtering, so nothing dark creeps out from under walls.
+
+## How long it takes
+
+On four shared cores without a graphics card, both proof rooms with a sheet of 2048 x 2048:
+
+| | Lobby (6 layers) | Front of the hotel on the Strip (10 layers) |
+| --- | --- | --- |
+| preparing the scene | 3 to 7 min | 4 to 5 min |
+| the room's own lamps | 13 to 21 min | |
+| a daylight | 1 to 2.5 min | 1.5 to 3 min |
+| a group of the town's lamps, half size | | 1.5 to 2 min |
+| the light in the air, per layer | 1 to 4 min | 1 to 3 min |
+| all layers | about 35 min | about 50 min |
+| filtering and packing | 1.5 min | 1.2 min |
+
+Memory stays under 4 GB. Colours, small things and a layer's `gain` need a new `pack` only.

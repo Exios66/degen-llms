@@ -42,6 +42,8 @@ const GOLF_CART_TIER_IDX = 3;
 /** Half extents of the player's feet, in logical pixels. */
 const FEET = { w: 8.5, h: 6.5 };
 const USE_REACH = 0.95;
+/** How near one walks up to somebody, in pixels of the plan: 0.9 of a tile, which is 0.9 m. */
+const ARMS_LENGTH = 29;
 /** Pixels by which a tap may miss something small and still mean it. */
 const NEAR_MISS = 22;
 const CENTER = TILE_SIZE / 2;
@@ -680,9 +682,9 @@ export class OverworldScene {
     return false;
   }
 
-  /** Guests are solid to a player steering by hand, never to a planned route. */
+  /** Guests are solid to a player steering by hand, never to a planned route. Returns who is in the way: nobody walks into somebody's arms. */
   _hitsGuest(x, y) {
-    if (this.moveTarget) return false;
+    if (this.moveTarget) return null;
     for (const npc of this.currentNpcs) {
       const a = this.actors.get(npc.id);
       if (!a || a.route || a.object) continue;
@@ -690,9 +692,9 @@ export class OverworldScene {
       const dy = y - a.z * TILE_SIZE;
       const now = Math.hypot(this.player.x - a.x * TILE_SIZE, this.player.y - a.z * TILE_SIZE);
       const then = Math.hypot(dx, dy);
-      if (then < 17 && then < now) return true;
+      if (then < ARMS_LENGTH && then < now) return a;
     }
-    return false;
+    return null;
   }
 
   /** Slide along whichever axis is free, in steps too short to tunnel. */
@@ -704,6 +706,15 @@ export class OverworldScene {
       const sy = dy / steps;
       if (sx && free(this.player.x + sx, this.player.y)) this.player.x += sx;
       if (sy && free(this.player.x, this.player.y + sy)) this.player.y += sy;
+      // Someone stands in the way: slip round them on the side you are on already.
+      const who = this._hitsGuest(this.player.x + sx, this.player.y + sy);
+      if (who) {
+        const ax = this.player.x - who.x * TILE_SIZE; const ay = this.player.y - who.z * TILE_SIZE;
+        const side = Math.sign(sx * ay - sy * ax) || 1; const far = Math.hypot(ax, ay) || 1; const step = Math.hypot(sx, sy) * 0.7;
+        const ox = (-ay / far) * side * -step; const oy = (ax / far) * side * -step;
+        const px = this.player.x + (ox * sx + oy * sy < 0 ? -ox : ox); const py = this.player.y + (ox * sx + oy * sy < 0 ? -oy : oy);
+        if (!this._hitsWall(px, py)) { this.player.x = px; this.player.y = py; }
+      }
     }
     this.player.x = Math.min(MAP_WIDTH * TILE_SIZE - FEET.w, Math.max(FEET.w, this.player.x));
     this.player.y = Math.min(MAP_HEIGHT * TILE_SIZE - FEET.h, Math.max(FEET.h, this.player.y));

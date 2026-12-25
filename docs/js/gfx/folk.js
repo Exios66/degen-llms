@@ -24,6 +24,48 @@ export const readFrom = (source) => { read = source; };
 /** The mesh of somebody; `ranges`: start and length in the index list of the near, middle and far version, hair last. */
 export async function readBody(raw) { const mesh = await readPerson(raw); mesh.ranges = mesh.levels.map(([at, solid, , cards]) => [at, solid + cards]); return mesh; }
 
+/**
+ * Whoever is seen from near loses the corners at the outline: an edge of the nearest version is halved where the body bows out between its ends by more than
+ * `most` metres (on the clothes three times that, or every fold would count), and the new point goes out to where the bow would be. Points that share a place move alike, so no seam opens.
+ */
+export function rounder(raw, most = 0.0009) {
+  const { position: v, normal: m, uv, bones, weights, part, index } = raw; const n = part.length; const wide = m.length / n; const [start, solid, cardsAt, cards] = raw.levels[0];
+  let top = 0; for (let i = 1; i < v.length; i += 3) top = Math.max(top, v[i]);
+  const place = new Map(); const at = new Int32Array(n); const sum = []; const sharp = []; const unit = new Float32Array(n * 3);
+  for (let i = 0; i < n; i += 1) {
+    const l = Math.hypot(m[i * wide], m[i * wide + 1], m[i * wide + 2]) || 1; for (let k = 0; k < 3; k += 1) unit[i * 3 + k] = m[i * wide + k] / l; if (part[i] > 1) { at[i] = -1; continue; }
+    const key = `${Math.round(v[i * 3] * 2e4)},${Math.round(v[i * 3 + 1] * 2e4)},${Math.round(v[i * 3 + 2] * 2e4)}`; let id = place.get(key); if (id === undefined) { id = place.size; place.set(key, id); sum.push([0, 0, 0]); sharp.push(false); } at[i] = id;
+    const all = sum[id]; const so = Math.hypot(...all); if (so > 0 && (all[0] * unit[i * 3] + all[1] * unit[i * 3 + 1] + all[2] * unit[i * 3 + 2]) / so < 0.45) sharp[id] = true; for (let k = 0; k < 3; k += 1) all[k] += unit[i * 3 + k];
+  }
+  for (const all of sum) { const l = Math.hypot(...all) || 1; for (let k = 0; k < 3; k += 1) all[k] /= l; }
+  const bows = new Map(); const bow = (a, b) => {
+    const p = at[a]; const q = at[b]; if (p < 0 || q < 0 || sharp[p] || sharp[q]) return null; const key = p < q ? p * 65536 + q : q * 65536 + p; let out = bows.get(key); if (out !== undefined) return out;
+    const e = [0, 1, 2].map((k) => (v[b * 3 + k] - v[a * 3 + k]) / 2); const P = sum[p]; const Q = sum[q]; const u = e[0] * P[0] + e[1] * P[1] + e[2] * P[2]; const w = e[0] * Q[0] + e[1] * Q[1] + e[2] * Q[2];
+    out = [0, 1, 2].map((k) => (w * Q[k] - u * P[k]) * 0.375); const far = Math.hypot(...out); if (far < ((v[a * 3 + 1] + v[b * 3 + 1]) / 2 > top - 0.3 ? most : most * 3) || far > 0.012) out = null; bows.set(key, out); return out;
+  };
+  const made = new Map(); const more = { position: [], normal: [], uv: [], bones: [], weights: [], part: [] }; let count = n;
+  const half = (a, b) => {
+    const push = bow(a, b); if (!push) return -1; const key = a < b ? a * 65536 + b : b * 65536 + a; const there = made.get(key); if (there !== undefined) return there;
+    for (let k = 0; k < 3; k += 1) more.position.push((v[a * 3 + k] + v[b * 3 + k]) / 2 + push[k]);
+    const way = [0, 1, 2].map((k) => unit[a * 3 + k] + unit[b * 3 + k]); const l = Math.hypot(...way) || 1; for (let k = 0; k < wide; k += 1) more.normal.push(k < 3 ? Math.round((way[k] / l) * 127) : 0);
+    for (let k = 0; k < 2; k += 1) more.uv.push(Math.round((uv[a * 2 + k] + uv[b * 2 + k]) / 2));
+    const pull = new Map(); for (const i of [a, b]) for (let k = 0; k < 4; k += 1) if (weights[i * 4 + k]) pull.set(bones[i * 4 + k], (pull.get(bones[i * 4 + k]) ?? 0) + weights[i * 4 + k]);
+    // Heaviest first and, among equals, the lower bone: so that both sides of a seam come to the same.
+    const four = [...pull].sort((x, y) => y[1] - x[1] || x[0] - y[0]).slice(0, 4); const all = four.reduce((t, [, w]) => t + w, 0); const round = four.map(([, w]) => Math.round((w / all) * 255)); round[0] += 255 - round.reduce((t, w) => t + w, 0);
+    for (let k = 0; k < 4; k += 1) { more.bones.push(four[k]?.[0] ?? 0); more.weights.push(round[k] ?? 0); } more.part.push(part[a]); made.set(key, count); count += 1; return count - 1;
+  };
+  const tris = [];
+  for (let t = start; t < start + solid; t += 3) {
+    const c = [index[t], index[t + 1], index[t + 2]]; const h = [half(c[0], c[1]), half(c[1], c[2]), half(c[2], c[0])]; const many = h.filter((x) => x >= 0).length;
+    if (!many) tris.push(...c); else if (many === 3) tris.push(c[0], h[0], h[2], h[0], c[1], h[1], h[2], h[1], c[2], h[0], h[1], h[2]);
+    else { let k = 0; if (many === 1) { while (h[k] < 0) k += 1; const [a, b, d] = [c[k], c[(k + 1) % 3], c[(k + 2) % 3]]; tris.push(a, h[k], d, h[k], b, d); } else { while (h[k] >= 0) k += 1; const [a, b, d] = [c[k], c[(k + 1) % 3], c[(k + 2) % 3]]; const p = h[(k + 1) % 3]; const q = h[(k + 2) % 3]; tris.push(a, b, p, a, p, q, q, p, d); } }
+  }
+  // A wide skirt has corners enough of its own.
+  if (tris.length + cards > 42000 && most < 0.003) return rounder(raw, most * 1.6);
+  const grown = (was, add) => { const out = new was.constructor(was.length + add.length); out.set(was); out.set(add, was.length); return out; }; const out = { ...raw }; for (const [name, add] of Object.entries(more)) out[name] = grown(raw[name], add);
+  const own = [...tris, ...index.subarray(cardsAt, cardsAt + cards)]; out.index = grown(count > 65535 ? Uint32Array.from(index) : index, own); out.ranges = raw.ranges.slice(); out.ranges[0] = [index.length, own.length]; return out;
+}
+
 // ─── Where things sit on them ──────────────────────────────────────────────
 
 /** Measured on the mesh in its rest stance. */
@@ -64,19 +106,33 @@ function thin({ position: v, part, joints: j }, names) {
   return out;
 }
 
+/** A few triangles of every body lie with their back to the outside: lit from behind they look like a scratch on the skin. They are turned over. */
+export function upright(raw) {
+  const { position: p, normal: m, part, index } = raw; const wide = m.length / part.length; const u = [0, 0, 0]; const v = [0, 0, 0]; const n = [0, 0, 0];
+  for (let t = 0; t < index.length; t += 3) {
+    const a = index[t]; const b = index[t + 1]; const c = index[t + 2]; if (part[a] === 2) continue;
+    for (let k = 0; k < 3; k += 1) { u[k] = p[b * 3 + k] - p[a * 3 + k]; v[k] = p[c * 3 + k] - p[a * 3 + k]; n[k] = m[a * wide + k] + m[b * wide + k] + m[c * wide + k]; }
+    if ((u[1] * v[2] - u[2] * v[1]) * n[0] + (u[2] * v[0] - u[0] * v[2]) * n[1] + (u[0] * v[1] - u[1] * v[0]) * n[2] < 0) { index[t + 1] = c; index[t + 2] = b; }
+  }
+  return raw;
+}
+
 /**
- * What the paint cannot tell apart. Of the cards, 1 is an eyelash and 0 a lock of hair. Of the head, how much a point is hair: fair hair, which is painted
- * in its own colour (`natural`), lies in the picture like skin.
+ * What the paint cannot tell apart. Of the cards, 255 is an eyelash, less a lock of hair and how bright it may be (0: no matter). Of the head, how much a point is hair: fair hair, which is painted
+ * in its own colour (`natural`), lies in the picture like skin; that is written from 128 to 255, and up to 100 how near the lids are.
  */
-function tufts({ position: v, part, index, joints: j }, names, natural) {
+function tufts({ position: v, part, index, joints: j }, names, hair, natural) {
+  // Seen small, a picture mixes the edge of a lock with whatever is painted beside it: how bright this hair can be at most, in 240ths, keeps that dark.
+  const most = hair?.base ? clamp(Math.round((0.2126 * hair.base[0] + 0.7152 * hair.base[1] + 0.0722 * hair.base[2]) * 1.6 * 240), 4, 110) : 0;
   const at = names.indexOf("eyeL") * 3; const [eyeX, eyeY, eyeZ] = [Math.abs(j[at]), j[at + 1], j[at + 2]]; const out = new Uint8Array(part.length); const { abs } = Math;
   const next = new Int32Array(part.length).map((_, i) => i); const end = (i) => { while (next[i] !== i) i = next[i] = next[next[i]]; return i; };
   for (let t = 0; t < index.length; t += 3) if (part[index[t]] === 2) { const a = end(index[t]); next[end(index[t + 1])] = a; next[end(index[t + 2])] = a; }
   const lock = new Set(); const byEye = (i) => abs(abs(v[i * 3]) - eyeX) < 0.03 && abs(v[i * 3 + 1] - eyeY) < 0.024 && v[i * 3 + 2] > eyeZ - 0.015;
   for (let i = 0; i < part.length; i += 1) if (part[i] === 2 && !byEye(i)) lock.add(end(i));
   for (let i = 0; i < part.length; i += 1) {
-    if (part[i] === 2) out[i] = lock.has(end(i)) ? 0 : 255;
-    else if (part[i] === 1 && natural) { const y = v[i * 3 + 1] - eyeY; const z = v[i * 3 + 2] - eyeZ; out[i] = 255 * Math.max(clamp((y - 0.06) / 0.015, 0, 1), clamp((-0.085 - z) / 0.015, 0, 1) * clamp((y + 0.045) / 0.02, 0, 1)); }
+    if (part[i] === 2) out[i] = lock.has(end(i)) ? most : 255;
+    else if (part[i] === 1 && v[i * 3 + 2] > eyeZ - 0.02 && abs(v[i * 3 + 1] - eyeY) < 0.03) out[i] = 100 * clamp((0.027 - Math.hypot(abs(v[i * 3]) - eyeX, v[i * 3 + 1] - eyeY)) / 0.01, 0, 1);
+    else if (part[i] === 1 && natural) { const y = v[i * 3 + 1] - eyeY; const z = v[i * 3 + 2] - eyeZ; const k = Math.max(clamp((y - 0.06) / 0.015, 0, 1), clamp((-0.085 - z) / 0.015, 0, 1) * clamp((y + 0.045) / 0.02, 0, 1)); out[i] = k > 0 ? 128 + 127 * k : 0; }
   }
   return out;
 }
@@ -112,12 +168,14 @@ export function openness({ position: v, normal: m, part, index, joints: j }, nam
 // ─── Bodies ────────────────────────────────────────────────────────────────
 
 /** What motion.js and figure-things.js need to know of somebody. */
-export const figureOf = (raw, who, book) => ({ ...measured(raw, book.bones), joints: raw.joints, bones: book.bones, parents: book.parent, sex: who.sex, foot: [0.24, 0.17], girth: who.girth ?? 0, hatted: Boolean(who.hat) });
+export const figureOf = (raw, who, book) => ({ ...measured(raw, book.bones), joints: raw.joints, bones: book.bones, parents: book.parent, sex: who.sex, foot: [0.24, 0.17], girth: who.girth ?? 0, hatted: Boolean(who.hat) || COVERED.has(who.style) });
+/** Who has something on the head already. */
+const COVERED = new Set(["scarf", "cap"]);
 
 /** Somebody at one size of files: "small" is fetched first and always, "large" for whoever is seen from near. */
 class Edition {
-  constructor(raw, pictures, names, natural) {
-    const g = this.geometry = new BufferGeometry(); const { position, normal, uv, part, index } = raw; const skin = thin(raw, names); const open = openness(raw, names); const tuft = tufts(raw, names, natural); const mark = new Uint8Array(part.length * 4); part.forEach((p, i) => { mark[i * 4] = p; mark[i * 4 + 1] = skin[i]; mark[i * 4 + 2] = open[i] * 255; mark[i * 4 + 3] = tuft[i]; });
+  constructor(raw, pictures, names, hair, natural) {
+    const g = this.geometry = new BufferGeometry(); const { position, normal, uv, part, index } = raw; const skin = thin(raw, names); const open = openness(raw, names); const tuft = tufts(raw, names, hair, natural); const mark = new Uint8Array(part.length * 4); part.forEach((p, i) => { mark[i * 4] = p; mark[i * 4 + 1] = skin[i]; mark[i * 4 + 2] = open[i] * 255; mark[i * 4 + 3] = tuft[i]; });
     g.setIndex(new BufferAttribute(index, 1)); g.setAttribute("position", new BufferAttribute(position, 3)); g.setAttribute("normal", new BufferAttribute(normal, 4, true)); g.setAttribute("uv", new BufferAttribute(uv, 2, true)); g.setAttribute("part", new BufferAttribute(mark, 4));
     g.setAttribute("skinIndex", new BufferAttribute(raw.bones, 4)); g.setAttribute("skinWeight", new BufferAttribute(raw.weights, 4, true)); g.boundingSphere = new Sphere(new Vector3(0, 0.95, 0), 1.6);
     this.ranges = raw.ranges; this.pictures = pictures; this.grain = grainOf(raw).multiplyScalar(1 / 0.016); this.made = [null, null];
@@ -137,7 +195,7 @@ class Body {
   get now() { return this.large ?? this.small; }
 
   add(which, raw, pictures, book) {
-    if (this[which]) return; this[which] = new Edition(raw, pictures, book.bones, !this.who.hair && !BARE_HEADS.has(this.who.style));
+    if (this[which]) return; this[which] = new Edition(raw, pictures, book.bones, this.who.hair, !this.who.hair && !BARE_HEADS.has(this.who.style));
     this.figure ??= figureOf(raw, this.who, book);
   }
 
@@ -170,7 +228,7 @@ class Folk {
     const who = this.book.people[id]; const s = which === "small" ? ".s" : "";
     try {
       const [raw, color, relief, mask] = await Promise.all([read(`${who.file}${s}.bin`).then(readBody), picture(`${who.file}_c${s}.webp`, true), picture(`${who.file}_n${s}.webp`, false), picture(`${who.file}_m${s}.webp`, false)]);
-      const body = this.here.get(id) ?? new Body(id, who); body.add(which, raw, { color, relief, mask }, this.book); this.here.set(id, body); this._tidy(body); return body;
+      const body = this.here.get(id) ?? new Body(id, who); body.add(which, upright(which === "large" ? rounder(raw) : raw), { color, relief, mask }, this.book); this.here.set(id, body); this._tidy(body); return body;
     } catch (error) { if (!this.here.has(id)) this.missing.add(id); throw error; }
   }
 

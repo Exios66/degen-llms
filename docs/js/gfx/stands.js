@@ -143,6 +143,8 @@ export class Crowd {
           c.rgb /= c.a;
           float dyed = smoothstep(0.02, 0.12, c.g - max(c.r, c.b) * 1.35);
           c.rgb = mix(c.rgb, vTint * (c.g * 1.15 + 0.03), dyed);
+          // What the green cloth throws on its neighbours goes with it.
+          c.g = mix(min(c.g, max(c.r, c.b) * 1.08), c.g, dyed);
           c.rgb *= vLight * uLight;
           float high = fract(vUv.y * 2.0);
           c.rgb += vec3(2.6, 2.8, 3.2) * step(0.5, vPop) * step(high, 0.62) * step(0.42, high);

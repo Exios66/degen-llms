@@ -33,7 +33,7 @@ def surface(name, table):
     e = table.get(name)
     if e is None: e = dict(color=[.02, .05, .05], rough=.05) if name.startswith('water_') else {}; e or log('no material called', name)
     m = bpy.data.materials.new(name); m.use_nodes = True; t = m.node_tree; n = t.nodes; l = t.links; n.clear(); out = n.new('ShaderNodeOutputMaterial'); vc = n.new('ShaderNodeVertexColor'); vc.layer_name = 'Col'; uv = n.new('ShaderNodeUVMap'); uv.uv_map = 'UV0'; mp = n.new('ShaderNodeVectorMath'); mp.operation = 'SCALE'; l.new(uv.outputs[0], mp.inputs[0]); mp.inputs['Scale'].default_value = 1 / (e.get('size') or 1)
-    def tex(key, data): i = n.new('ShaderNodeTexImage'); i.image = picture(e[key], data, e.get('folder')); l.new(mp.outputs[0], i.inputs[0]); return i
+    def tex(key, data): i = n.new('ShaderNodeTexImage'); i.image = picture(e[key], data, e.get('folder')); i.interpolation = 'Closest' if e.get('sharp') else 'Linear'; l.new(mp.outputs[0], i.inputs[0]); return i
     mix = n.new('ShaderNodeMix'); mix.data_type = 'RGBA'; mix.blend_type = 'MULTIPLY'; mix.inputs[0].default_value = 1; l.new(vc.outputs[0], mix.inputs[6]); mix.inputs[7].default_value = (1, 1, 1, 1); col = mix.outputs[2]; alpha = None
     if e.get('map'): i = tex('map', False); i_map = i.outputs[0]; l.new(i.outputs[0], mix.inputs[7]); alpha = i.outputs[1] if e.get('alpha') else None
     if e.get('color') and e['color'] != [1, 1, 1]: x = n.new('ShaderNodeMix'); x.data_type = 'RGBA'; x.blend_type = 'MULTIPLY'; x.inputs[0].default_value = 1; l.new(col, x.inputs[6]); x.inputs[7].default_value = (*e['color'], 1); col = x.outputs[2]

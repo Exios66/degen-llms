@@ -341,7 +341,7 @@ export class Mover {
     this.root = [0, this.body.hipsY, 0];
     this.face = { blink: 0, mouth: 0, smile: 0, brow: 0, eyeX: 0, eyeY: 0 };
     this.grip = null; this.hold = { R: null, L: null }; this.event = "";
-    this.seat = null; this.rail = null;
+    this.seat = null; this.rail = null; this.sits = null;
     this.S = new Float64Array(n * 4); // the clip as it is
     this.L = new Float64Array(n * 4); // what the figure does
     for (let i = 0; i < n; i += 1) this.S[i * 4 + 3] = this.L[i * 4 + 3] = 1;
@@ -651,8 +651,8 @@ export class Mover {
     const lies = clip.legs === "lie";
     if (clip.seat !== undefined && (lies || clip.legs === "seat")) {
       const want = this.seat ?? clip.at ?? SEAT;
-      // From the seat to the joint of the hip a grown-up measures about ten centimetres.
-      seat = want + 0.098 * k * (1 + this.girth * 0.6) - (body.thighY + (clip.seat - ref.thighY) * k);
+      // From the seat to the joint of the hip a grown-up measures about ten centimetres, if nobody has measured this one (`sits`).
+      seat = want + (this.sits ?? 0.098 * k * (1 + this.girth * 0.6)) - (body.thighY + (clip.seat - ref.thighY) * k);
       // On the way down (or up) the seat counts only as far as one is there.
       if (clip.group === "sitdown") seat *= ease(this.time / clip.dur * 1.3); else if (clip.group === "standup") seat *= ease(1.2 - this.time / clip.dur * 1.6);
     }
@@ -784,17 +784,37 @@ export class Mover {
       if (changed && this.age > 0) { hand.gap[0] = hand.was[0] - cx; hand.gap[1] = hand.was[1] - cy; hand.gap[2] = hand.was[2] - cz; hand.gapV.fill(0); } else settle(hand.gap, hand.gapV, 11, dt);
       cx += hand.gap[0]; cy += hand.gap[1]; cz += hand.gap[2]; hand.was[0] = cx; hand.was[1] = cy; hand.was[2] = cz;
       // Not through the body: round it, by its own width, and without a jerk.
-      const g = this.clip.hands && !held ? null : (this.clip.legs === "free" && this.clip.group !== "swim") || this.clip.legs === "lie" ? null : clear(this, x0 + cx, y0 + cy, z0 + cz, m, this.width, this.fading); const soft = this.age === 0 ? 1 : 1 - exp(-dt * 22);
+      const g = (this.clip.legs === "free" && this.clip.group !== "swim") || this.clip.legs === "lie" ? null : clear(this, x0 + cx, y0 + cy, z0 + cz, m, this.width, this.fading, this.clip.hands && !held ? 0.016 : 0.03); const soft = this.age === 0 ? 1 : 1 - exp(-dt * 22);
       hand.out[0] += ((g ? g[0] - x0 - cx : 0) - hand.out[0]) * soft; hand.out[1] += ((g ? g[1] - z0 - cz : 0) - hand.out[1]) * soft;
       cx += hand.out[0]; cz += hand.out[1];
+      // On the thighs, not in them: a palm is three centimetres thick.
+      if (this.width?.thigh && this.clip.legs === "seat") for (let l = 0; l < 2; l += 1) {
+        const { a, b } = body.limb[l].leg; this._out(G, h, s); const X = x0 + cx + E3[0] * 0.7; const Y = y0 + cy + E3[1] * 0.7; const Z = z0 + cz + E3[2] * 0.7; const ax = P[a * 3]; const ay = P[a * 3 + 1]; const az = P[a * 3 + 2]; const bx = P[b * 3] - ax; const by = P[b * 3 + 1] - ay; const bz = P[b * 3 + 2] - az; const f = clamp(((X - ax) * bx + (Y - ay) * by + (Z - az) * bz) / (bx * bx + by * by + bz * bz), 0, 1.05);
+        const dx = X - ax - bx * f; const dy = Y - ay - by * f; const dz = Z - az - bz * f; const need = this.width.thigh + 0.022; const side = hypot(dx, dz); if (side < need && dy > -0.06) { const up = sqrt(need * need - side * side) - dy; if (up > 0) cy += min(up, 0.12); }
+      }
       {
         const keep = H4; for (let c = 0; c < 4; c += 1) keep[c] = G[h * 4 + c];
         bend(arm, G, P, x0 + cx, y0 + cy, z0 + cz, hand, this.age === 0 ? 9 : dt * 13, at.top * 4);
+        if (this.width && this.clip.legs !== "free" && this.clip.legs !== "lie") this._aside(arm, hand, m, dt);
         for (let c = 0; c < 4; c += 1) G[h * 4 + c] = keep[c];
         const p = this.parent[arm.a] * 4;
         rel(L, arm.a * 4, G, p, G, arm.a * 4); rel(L, arm.b * 4, G, arm.a * 4, G, arm.b * 4); rel(L, h * 4, G, arm.b * 4, G, h * 4);
       }
     }
+  }
+
+  /** Who is broader than the one in the recording has the elbow farther out, so that the lower arm does not run through the side: the arm swings about the line from shoulder to wrist. */
+  _aside(arm, hand, m, dt) {
+    const { G, P } = this; const { a, b, l1, l2, d1, d2 } = arm; spin(A1, 0, G, a * 4, d1[0], d1[1], d1[2]); spin(A2, 0, G, b * 4, d2[0], d2[1], d2[2]); const ux = A1[0] * l1; const uy = A1[1] * l1; const uz = A1[2] * l1; const vx = A2[0] * l2; const vy = A2[1] * l2; const vz = A2[2] * l2;
+    const x = P[a * 3]; const y = P[a * 3 + 1]; const z = P[a * 3 + 2]; const n = 1 / (hypot(ux + vx, uy + vy, uz + vz) || 1); const ox = (ux + vx) * n; const oy = (uy + vy) * n; const oz = (uz + vz) * n; let best = 0; let least = Infinity;
+    // Which way round the elbow goes outward.
+    spin(E3, 0, G, 0, m, 0, 0); const way = E3[0] * (oy * uz - oz * uy) + E3[1] * (oz * ux - ox * uz) + E3[2] * (ox * uy - oy * ux) < 0 ? -1 : 1;
+    for (let i = 0; i < 8; i += 1) {
+      const turn = i * 0.15 * way; fromVector(Q4, 0, ox * turn, oy * turn, oz * turn); spin(A1, 0, Q4, 0, ux, uy, uz); spin(A2, 0, Q4, 0, vx, vy, vz); let deep = 0; for (let k = 0; k < 4; k += 1) { const f = k * 0.27; deep = max(deep, sunk(this, x + A1[0] + A2[0] * f, y + A1[1] + A2[1] * f, z + A1[2] + A2[2] * f, 0.036)); }
+      if (deep < least - 0.004) { least = deep; best = turn; } if (deep <= 0.002) break;
+    }
+    hand.aside = hand.aside === undefined || this.age === 0 ? best : hand.aside + (best - hand.aside) * (1 - exp(-dt * 11)); if (abs(hand.aside) < 0.004) return; fromVector(Q4, 0, ox * hand.aside, oy * hand.aside, oz * hand.aside); mul(G, a * 4, Q4, 0, G, a * 4); mul(G, b * 4, Q4, 0, G, b * 4);
+    spin(A1, 0, G, a * 4, d1[0], d1[1], d1[2]); P[b * 3] = x + A1[0] * l1; P[b * 3 + 1] = y + A1[1] * l1; P[b * 3 + 2] = z + A1[2] * l1;
   }
 
   /** Where the recording has the wrist, seen from a part of the body, on this one. Into GOAL. */
@@ -999,13 +1019,13 @@ function along(keys, x) {
 const O6 = new Float64Array(6);
 
 /** Push a wrist out of the trunk. `width`: { hips: [halfwidth, halfdepth], waist, chest } in metres. */
-function clear({ P, G, body, girth }, x, y, z, m, width, aside) {
+function clear({ P, G, body, girth }, x, y, z, m, width, aside, room = 0.03) {
   const { index: at } = MOTION; const { J } = body;
   unspin(E3, 0, G, 0, x - P[0], y - P[1], z - P[2]);
   const up = E3[1] / body.trunk; if (up < -0.42 || up > 0.85) return null;
   const hips = width?.hips ?? [body.hipX + 0.075, 0.12 + girth * 0.05]; const waist = width?.waist ?? [body.shoulderX * 0.78 + girth * 0.05, 0.11 + girth * 0.12]; const chest = width?.chest ?? [body.shoulderX * 0.95, 0.13];
   const low = clamp((up + 0.05) / 0.4, 0, 1); const high = (up - 0.4) / 0.4;
-  const w = (up < 0.4 ? lerp(hips[0], waist[0], low) : lerp(waist[0], chest[0], high)) + 0.03; const d = (up < 0.4 ? lerp(hips[1], waist[1], low) : lerp(waist[1], chest[1], high)) + 0.03; const zc = J[at.spine * 3 + 2] + 0.03 - J[2]; const u = E3[0] / w; const v = (E3[2] - zc) / d; const far = sqrt(u * u + v * v);
+  const w = (up < 0.4 ? lerp(hips[0], waist[0], low) : lerp(waist[0], chest[0], high)) + room; const d = (up < 0.4 ? lerp(hips[1], waist[1], low) : lerp(waist[1], chest[1], high)) + room; const zc = J[at.spine * 3 + 2] + 0.03 - J[2]; const u = E3[0] / w; const v = (E3[2] - zc) / d; const far = sqrt(u * u + v * v);
   if (far >= 1) return null;
   const ends = clamp((up + 0.42) / 0.12, 0, 1) * clamp((0.85 - up) / 0.12, 0, 1); let a; let b;
   // On the way from behind to the front: round the side. Else out the shortest way: behind the back straight back, otherwise rather to the front.
@@ -1014,6 +1034,13 @@ function clear({ P, G, body, girth }, x, y, z, m, width, aside) {
   OUT2[0] = P[0] + E3[0]; OUT2[1] = P[2] + E3[2]; return OUT2;
 }
 
+/** How deep a place lies in the trunk with `room` round it, metres; 0 outside. */
+function sunk({ P, G, body, width }, x, y, z, room) {
+  const { J } = body; unspin(E3, 0, G, 0, x - P[0], y - P[1], z - P[2]); const up = E3[1] / body.trunk; if (up < -0.3 || up > 0.8) return 0; const { hips, waist, chest } = width; const low = clamp((up + 0.05) / 0.4, 0, 1); const high = (up - 0.4) / 0.4;
+  const w = (up < 0.4 ? lerp(hips[0], waist[0], low) : lerp(waist[0], chest[0], high)) + room; const d = (up < 0.4 ? lerp(hips[1], waist[1], low) : lerp(waist[1], chest[1], high)) + room; const zc = J[MOTION.index.spine * 3 + 2] + 0.03 - J[2]; const far = hypot(E3[0] / w, (E3[2] - zc) / d); return far >= 1 ? 0 : (1 - far) * min(w, d);
+}
+
+const A1 = new Float64Array(3); const A2 = new Float64Array(3);
 const GOAL = new Float64Array(3); const OUT2 = new Float64Array(2); const SPOT = new Float64Array(3);
 const angle = (a) => atan2(sin(a), cos(a));
 function headingOf(q, i) { spin(E3, 0, q, i, 0, 0, 1); return atan2(E3[0], E3[2]); }

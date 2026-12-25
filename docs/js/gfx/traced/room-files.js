@@ -2,6 +2,7 @@
  * The files of a traced room, docs/assets/world/<map id>/ (made in Blender, see scripts/realism/README.md for how and for the format):
  *   room.json            layers of light and when they burn, atlases, volume, probes, camera, materials of its own
  *   room.glb             everything that stands still, meshopt; materials by name (materials.js). room.small.glb: the same with fewer triangles, for low graphics
+ *   room.vox             walls, floor and ceiling of rooms made of cubes (`cubes` in room.json), room.small.vox the same with coarser light (voxel/vox-file.js)
  *   lm<n>.<layer>.webp   light of one layer on atlas n, .small.webp at half size for low graphics
  *   volume.bin           light in the air for people and small things, half floats: [layer][y][z][x][red, green, blue, sun][level, x, y, z]
  * The model and the volume are packed with gzip.
@@ -53,8 +54,9 @@ export function loadRoom(id, small = false) {
   const files = (async () => {
     const [spec, library] = await Promise.all([get(`${id}/room.json`).then((r) => r.json()), loadLibrary()]);
     const whole = () => loadModel(`${id}/room.glb`);
-    const [model, volume] = await Promise.all([small ? loadModel(`${id}/room.small.glb`).catch(whole) : whole(), spec.volume ? get(`${id}/volume.bin`).then(unpacked) : null]);
-    return { id, spec, library: { ...library, ...spec.materials }, model, volume: volume && new Uint16Array(volume) };
+    const boxes = async () => { try { return await get(`${id}/room${small ? ".small" : ""}.vox`).then(unpacked); } catch (error) { if (small) return get(`${id}/room.vox`).then(unpacked); throw error; } };
+    const [model, volume, cubes] = await Promise.all([small ? loadModel(`${id}/room.small.glb`).catch(whole) : whole(), spec.volume ? get(`${id}/volume.bin`).then(unpacked) : null, spec.cubes ? boxes() : null]);
+    return { id, spec, library: { ...library, ...spec.materials }, model, volume: volume && new Uint16Array(volume), cubes };
   })();
   recent.push({ id, small, files }); if (recent.length > KEEP) recent.shift();
   files.catch(() => { const i = recent.findIndex((r) => r.files === files); if (i >= 0) recent.splice(i, 1); });

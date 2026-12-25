@@ -17,7 +17,7 @@ FLAGS = ('hide', 'cut', 'mirror', 'fine', 'when', 'live', 'lamp')
 
 class Room:
     def __init__(self, name, cell=13.0, scale=1.0):
-        self.name = name; self.cell = cell; self.q = scale; self.parts = {}; self.protos = {}; self.puts = []; self.lamps = []; self.probes = []; self.camera = None; self.layers = {}; self.volume = None; self.signed = []; self.keep = []; self.world = None; self.hidden = []; self.extra = {}
+        self.name = name; self.cell = cell; self.q = scale; self.parts = {}; self.protos = {}; self.puts = []; self.lamps = []; self.probes = []; self.camera = None; self.layers = {}; self.volume = None; self.signed = []; self.keep = []; self.world = None; self.hidden = []; self.extra = {}; self.hall = None      # hall: a grid of cubes (../voxel/masonry.py), if the room is built of them
         self.missing = set(); self.views = {}; self.few = 24000; self.white = (1, 1, 1); self.sizes = {}      # atlas: (w, h)
 
     def add(self, mat, geo, tint=None, dens=24, atlas=0, **flags):
@@ -41,7 +41,7 @@ class Room:
             c = ms[m]['c']; warm = (c[:, 2] < .32 * c[:, 0]) & (c[:, 1] > .4 * c[:, 0]) & (c[:, 0] > .15); shade = (c[:, :1] / .5) ** .5
             if warm.all() and 'brass' not in ms: d = ms.pop(m); d['c'] = np.repeat(np.minimum(shade, 1), 3, 1); ms['brass'] = d
             else: ms[m]['c'] = np.where(warm[:, None], np.multiply((.72, .53, .25), shade).clip(0, .9), c)
-        self.protos[name] = dict(mats=ms, dens=0, atlas=-1, flags=flags, thing=True, spare=tuple(spare))
+        self.protos[name] = dict(mats=ms, dens=0, atlas=-1, flags=flags, thing=True, spare=tuple(spare), model=model or name, tint=None if tint is None else [round(float(c), 3) for c in tint])
 
     def petals(self, name, colours, seed=1):
         """gives the white blossoms of a thing colours of their own, one for each blossom; leaves stay as they are"""
@@ -210,6 +210,7 @@ def own(p, m): return {**p['flags'], 'fine': 1} if m in p.get('spare', ()) else 
 def layout(R):
     """-> list of meshes ready to draw: {key, mat, atlas, flags, d, inst}, and everything with a lightmap as single pieces for the bake"""
     draws = []; pieces = {}
+    if R.hall: import room; pieces[0] = room.pieces(R); draws += room.free(R)
     for atlas in sorted({k[1] for k in R.parts if k[1] >= 0} | {p['atlas'] for p in R.protos.values() if p['atlas'] >= 0}):
         W, H = R.sizes.get(atlas, (2048, 2048)); S = Sheets(); parts = []; loose = []
         for k in [k for k in R.parts if k[1] == atlas]:
@@ -253,6 +254,7 @@ def layout(R):
     few = {}
     for n, p in R.protos.items():
         inst = [(*c[1:6], None) for c in R.puts if c[0] == n]
+        if inst and in_cubes(R, p): draws.extend(dict(key=f'{n}_{m}', mat=m, atlas=-1, flags=own(p, m), d=arrays(g), inst=inst, cubes=True) for m, g in p['mats'].items() if arrays(g) is not None); continue      # for the bake only
         whole = sum(len(arrays(g)['t']) for g in p['mats'].values()) * len(inst) if p.get('thing') else 0
         if p['atlas'] < 0 and inst and p.get('thing') and (len(inst) == 1 or whole < 6000 or len(inst) < 4 and whole < R.few):      # few pieces: into one mesh for each material and height
             for m, g in p['mats'].items():
@@ -261,6 +263,21 @@ def layout(R):
             for m, g in p['mats'].items(): d = arrays(g); d is not None and draws.append(dict(key=f'{n}_{m}', mat=m, atlas=-1, flags=own(p, m), d=d, inst=inst))
     for (m, h, fl), ds in few.items(): draws.append(dict(key=f'things_{h}_{m}', mat=m, atlas=-1, flags=dict(fl), d=merge(ds)))
     return draws, pieces
+
+
+# ── things of cubes (../voxel/things) ──
+def in_cubes(R, p):
+    """whether a thing is drawn by the game from its own file of cubes; R.cubes = True asks for that"""
+    return bool(getattr(R, 'cubes', False) and p.get('thing') and os.path.exists(f"{WORLD}/things/{p['model']}.vox"))
+
+
+def placed(R):
+    """`things` of room.json: what stands where"""
+    out = []; num = lambda v: int(v) if float(v).is_integer() else round(float(v), 3)
+    for n, p in R.protos.items():
+        at_ = [[num(v) for v in (c[1], c[2], c[3], c[4], c[5])] for c in R.puts if c[0] == n]; f = p['flags']
+        if at_ and in_cubes(R, p): out.append({'is': p['model'], 'at': at_, **({'tint': p['tint']} if p['tint'] else {}), **{k: f[k] for k in ('cut', 'mirror', 'lamp', 'hide', 'fine') if k in f}})
+    return out
 
 
 # ── the glb ──

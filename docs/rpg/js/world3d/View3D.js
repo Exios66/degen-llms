@@ -349,7 +349,7 @@ export class View3D {
     this.spot.visible = true; this.spot.position.set(target.x, 0.015, target.z);
     SHARED.uFocus.value.set(target.x, 0, target.z); SHARED.uCut.value = 1;
     this.room.update(dt, t, v.set(target.x, 0, target.z));
-    camera.updateMatrixWorld(); this.room.draw(this.stage.renderer, camera.position);
+    camera.updateMatrixWorld(); this.room.draw(this.stage.renderer, camera.position, this._dots(camera));
     this._finish(camera.position.distanceTo(this.focus));
   }
 
@@ -496,7 +496,7 @@ export class View3D {
     this.room.update(dt, t, v.set(shot.x, 0, shot.z));
     this.room.glass?.draw(this.stage.renderer, this.room.clock, dt);
     this.room.aside?.(Math.abs(shot.yaw) + Math.atan(Math.tan(MathUtils.degToRad(camera.fov / 2)) * camera.aspect) > 0.93);
-    this.room.draw?.(stage.renderer, camera.position);
+    this.room.draw?.(stage.renderer, camera.position, this._dots(camera));
     this._finish(dist);
     stage.air.lens = shot.lens;
     stage.renderer.toneMappingExposure = this._walk.exposure * 2 ** shot.exposure;
@@ -545,6 +545,9 @@ export class View3D {
     mirror?.setSize(width * ratio, height * ratio);
     HALO_SCALE.value = (height * ratio) / 2;
   }
+
+  /** How many dots of the screen a metre is large, seen from one metre away. */
+  _dots(camera) { return HALO_SCALE.value / Math.tan((camera.fov * Math.PI) / 360); }
 
   // ─── Between the picture and the room ──────────────────────────────────
 

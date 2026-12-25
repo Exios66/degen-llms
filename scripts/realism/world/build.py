@@ -7,7 +7,7 @@
 Environment: WORK (folder for unfinished things), THREADS, SPP.
 """
 import tempfile, glob, importlib, json, os, sys
-HERE = os.path.dirname(os.path.abspath(__file__)); WORK = os.environ.get('WORK', os.path.join(tempfile.gettempdir(), 'world')); sys.path[:0] = [HERE, HERE + '/rooms'] + [p for p in (os.environ.get('LIBS', ''), os.environ.get('ROOMS', '')) if p]
+HERE = os.path.dirname(os.path.abspath(__file__)); WORK = os.environ.get('WORK', os.path.join(tempfile.gettempdir(), 'world')); sys.path[:0] = [HERE + '/../voxel/rooms', HERE, HERE + '/rooms', HERE + '/../voxel'] + [p for p in (os.environ.get('LIBS', ''), os.environ.get('ROOMS', '')) if p]
 import numpy as np, bpy
 import shapes, stage, roomkit
 from roomkit import Room, layout, log, WORLD
@@ -38,16 +38,17 @@ def show(layer, R):
 
 
 def look(R, T, views):
-    pieces = {}
+    pieces = {}; os.makedirs(f'{WORK}/{R.name}', exist_ok=True)
     from shapes import join
     for (m, atlas, fl), gs in R.parts.items():
         d = roomkit.flatten(join([g for g, _ in gs])); d is not None and pieces.setdefault((m, dict(fl).get('lamp')), []).append(d)
     for n, x, y, z, r, s, _ in R.puts:
         for m, g in R.protos[n]['mats'].items(): d = R.protos[n].setdefault('flat', {}); m in d or d.update({m: roomkit.arrays(g)}); d[m] is not None and pieces.setdefault((m, R.protos[n]['flags'].get('lamp')), []).append(roomkit.turned(d[m], x, y, z, r, s))
     tris = sum(len(d['t']) for ds in pieces.values() for d in ds); log(f'{tris} triangles')
+    if R.hall: import room; [pieces.setdefault((m, 'cubes'), []).append(d) for m, d in room.shown(R, f'{WORK}/{R.name}', T)]
     for (m, group), ds in pieces.items():
         if T.get(m, {}).get('air'): continue
-        o, _ = stage.body(m, [(m, d) for d in ds], T); stage.group(o, group)
+        o, _ = stage.body(m, [(m, d) for d in ds], T); stage.group(o, None if group == 'cubes' else group)
     if E_('FLIP'):
         for m in stage.MATS.values():
             if m.name in ('glass', 'city_glass'): continue

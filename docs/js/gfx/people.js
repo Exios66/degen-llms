@@ -1,5 +1,5 @@
 /**
- * Guests, dealers and staff: professionally made people (docs/assets/people, see cast.json there), one skinned mesh and one draw each. A look is plain data;
+ * Guests, dealers and staff: people of solid cubes (docs/assets/people/vox, who there is stands in cast.json beside it), one mesh and one draw each. A look is plain data;
  * casting.js finds who comes nearest to it, so that the character creator, the walk and the portraits all show the same person.
  *
  *   const who = new Person(look, { fine, size });   who.root is there at once and empty, 1 unit = 1 metre, feet on 0, facing +z;   await who.ready
@@ -11,13 +11,17 @@
  * beard, and optionally hat (see HATS) + hatColor, glasses ("clear" | "shades"), wheelchair, worn (lanyard, wristband or badge, tinted wornColor) and
  * carry (see CARRIES). `color` dyes the first garment that takes a dye, `accent` the second; `plain` leaves everything as it is.
  *
- * folk.js fetches people, motion.js moves them, figure-things.js has the hats and what is carried, figure-stuff.js is the material.
+ * folk.js fetches people, motion.js moves them, figure-rig.js hangs their cubes on the bones, figure-vox.js and figure-face.js paint them, figure-things.js has
+ * the hats and what is carried, figure-stuff.js is the material.
  */
 import { BufferGeometry, DetachedBindMode, Group, MathUtils, Matrix4, SkinnedMesh, Sphere, Vector3 } from "../../vendor/three.bundle.js";
 import { castLook } from "./casting.js";
+import { faceState } from "./figure-face.js";
 import { Frame } from "./figure-frame.js";
 import { Handles, JOINT_NAMES, joints } from "./figure-handles.js";
-import { handOver, loadThings, pressed, wornThings } from "./figure-things.js";
+import { Rig } from "./figure-rig.js";
+import { handOver, loadThings, wornThings } from "./figure-things.js";
+import { Skin } from "./figure-vox.js";
 import { folk } from "./folk.js";
 import { hashString } from "./hash.js";
 
@@ -31,8 +35,8 @@ const DEFAULT = { skin: 0xe0ac84, hair: 0x2a1c18, hairstyle: "short", outfit: "s
 
 // ─── What all of them share ────────────────────────────────────────────────
 
-/** Pixels of height on the screen above which somebody is drawn with all triangles, with a third of them, and above which the large files are worth their bytes. */
-const NEAR = 235; const FAR = 120; const CLOSE = 225;
+/** Pixels of height on the screen above which somebody is made of cubes of 1.25 cm, of 2.5 cm, and above which the fine file is worth its bytes. */
+const NEAR = 215; const FAR = 95; const CLOSE = 190;
 const quality = { plain: false, bias: 1 };
 /** How well people are drawn on this machine: a graphics tier's name. Before the first of them stands, or it holds from the next page on. */
 export function peopleQuality(tier) { quality.plain = tier === "low"; folk.small = tier === "low"; folk.most = tier === "low" ? 12 : 20; quality.bias = { low: 0.45, medium: 0.8, high: 1, ultra: 1.5 }[tier] ?? 1; }
@@ -58,11 +62,17 @@ export const peopleReady = () => folk.book !== null;
 
 // ─── Person ────────────────────────────────────────────────────────────────
 
-const EMPTY = new BufferGeometry();
+const EMPTY = new BufferGeometry(); const EASE = { blink: 0, mouth: 0, smile: 0.3, brow: 0, eyeX: 0, eyeY: 0 };
+/** Hats that go over the hair, not into it. */
+const covers = (hat) => !["headset", "flower", "visor", "plume"].includes(hat);
+/** Half width and depth of the trunk where arms hang: motion.js keeps the hands out of it. */
+const widths = (m) => { const o = {}; for (const part of ["hips", "waist", "chest"]) if (m?.[part]) o[part] = [m[part][0], (m[part][2] - m[part][1]) / 2]; if (m?.thigh) o.thigh = m.thigh; return o.hips && o.waist && o.chest ? o : null; };
 const FACE_ANGLE = { down: 0, up: Math.PI, left: -Math.PI / 2, right: Math.PI / 2 };
 const v = new Vector3(); const still = new Matrix4();
 const { clamp } = MathUtils; const NONE = [];
 const IN_WATER = new Set(["swim", "paddle", "astride", "tumble"]);
+/** Poses in which nobody stands or sits with the feet on the floor. */
+const LYING = new Set([...IN_WATER, "sleep", "recline", "kneel", "roll"]);
 /** What a pose cannot do without. */
 const NEEDS = { drink: "drink", serve: "tray", tray: "tray", phone: "phone", photo: "phone", sweep: "broom" };
 /** Milliseconds somebody may be missing before one who is here already steps in for them. */
@@ -70,12 +80,13 @@ const PATIENCE = 700;
 
 /** How tall somebody appears in pixels decides how finely they are drawn. */
 function pick(renderer, scene, camera) {
-  const { who } = this.userData; const { ranges } = who._edition; v.setFromMatrixPosition(this.matrixWorld).sub(camera.getWorldPosition(who._eye)); const target = renderer.getRenderTarget(); const tall = target ? target.height : renderer.domElement.height;
+  const { who } = this.userData; const { ranges } = who._body.shape; v.setFromMatrixPosition(this.matrixWorld).sub(camera.getWorldPosition(who._eye)); const target = renderer.getRenderTarget(); const tall = target ? target.height : renderer.domElement.height;
   const high = camera.isPerspectiveCamera ? (tall * 1.75) / (2 * Math.tan(MathUtils.degToRad(camera.fov / 2)) * Math.max(0.3, v.length())) : tall; const px = high * quality.bias * (who.fine ? 1 : 0.6);
   const level = who.best || px > NEAR ? 0 : px > FAR ? 1 : 2; const [at, n] = ranges[level]; this.geometry.setDrawRange(at, n); who._shown = who._t; who._level = level; if (px > CLOSE) who._close = true;
+  who.mesh.material === who.skin.material && who._look();
 }
 /** A shadow is never seen from close by. */
-function shade() { const { ranges } = this.userData.who._edition; const [at, n] = ranges[1]; this.geometry.setDrawRange(at, n); }
+function shade() { const { ranges } = this.userData.who._body.shape; const [at, n] = ranges[1]; this.geometry.setDrawRange(at, n); }
 
 /** Who stands in the scenes right now, so that twins are rare. */
 const worn = new Map();
@@ -94,7 +105,7 @@ export class Person {
     this.gaze = null; this.foot = [0.17, 0.17]; this.lids = { rotation: { x: 0 } }; this.mouth = { position: new Vector3() };
     this._joints = joints(); this._bent = false; this._handles = null; this._body = null; this.held = null; this.worn = NONE;
     for (const name of JOINT_NAMES) Object.defineProperty(this, name, { get() { this._bend(); return this._joints[name]; } });
-    this.frame = new Frame(); this.frame.before = () => { this._handles?.write(); if (this.look.gloves !== undefined && this._body) this._fists(); const open = this.mouth.position.y / -0.03; if (open > 0.02) this.frame.say(Math.min(1, open)); };
+    this.frame = new Frame(); this.frame.before = () => { this._handles?.write(); this._ready(); };
     this.skeleton = this.frame; this.setLook(look);
   }
 
@@ -130,22 +141,22 @@ export class Person {
   }
 
   _wear(body, dyes) {
-    this._shed(); this._body = body; body.worn += 1; const { figure } = body;
+    this._shed(); this._body = body; body.worn += 1; const { figure, shape } = body; this.skin = new Skin(shape, { look: this.look, dyes, who: body.who, seed: this.seed }, { plain: quality.plain });
     if (!this.mesh) {
-      this.mesh = new SkinnedMesh(EMPTY, body.now.material(quality.plain)); this.mesh.bindMode = DetachedBindMode; this.mesh.bind(this.frame, still); this.mesh.userData.who = this; this.mesh.castShadow = true; this.mesh.receiveShadow = true; this.mesh.matrixAutoUpdate = false;
+      this.mesh = new SkinnedMesh(EMPTY, this.skin.material); this.mesh.bindMode = DetachedBindMode; this.mesh.bind(this.frame, still); this.mesh.userData.who = this; this.mesh.castShadow = true; this.mesh.receiveShadow = true; this.mesh.matrixAutoUpdate = false;
       this.mesh.onBeforeRender = pick; this.mesh.onBeforeShadow = shade; this.mesh.raycast = () => {}; this.body.add(this.mesh);
     }
-    this._edit(); this._close = false; this._asked = false;
+    this.mesh.material = this.skin.material; this.mesh.geometry = shape.geometry; this._close = false; this._asked = false;
     // As tall as the look says, within what a body can be stretched without looking stretched.
     this.stretch = clamp((1.78 * (this.look.height ?? 1)) / figure.tall, 0.95, 1.06); if (this.look.child) this.stretch = 1; this.body.scale.setScalar(this.stretch);
     this.tall = figure.tall * this.stretch; this.sight = figure.anchors.eyes[1] * this.stretch; this.mesh.boundingSphere = new Sphere(new Vector3(0, figure.tall * 0.52, 0), figure.tall * 0.82);
-    this.foot = figure.foot; this.names = figure.bones; this.frame.fit(figure.joints, figure.parents); this.frame.jaw = figure.bones.indexOf("jaw"); this.frame.dye(...dyes, pressed(figure, this.look));
-    this.move = mover ? new mover.Mover({ joints: figure.joints, sex: figure.sex === "c" ? "m" : figure.sex, seed: this.seed, old: Boolean(this.look.old), girth: figure.girth }) : null;
+    this.foot = figure.foot; this.names = figure.bones; this.frame.fit(figure.joints, figure.parents); const { measures } = shape; const rig = this.frame.rig = new Rig(shape.slots, figure, measures, mover?.MOTION.hands); rig.hat = Boolean(this.look.hat) && !figure.hatted && covers(this.look.hat);
+    this.move = mover ? new mover.Mover({ joints: figure.joints, sex: figure.sex === "c" ? "m" : figure.sex, seed: this.seed, old: Boolean(this.look.old), girth: figure.girth, width: widths(measures) }) : null; if (this.move && measures.sit) this.move.sits = measures.sit;
     this.worn = wornThings(figure, this.look, quality.plain); for (const g of this.worn) this.body.add(g.object); this._has = undefined; this.held?.object.removeFromParent(); this.held = null;
     this._handles = null; if (this._bent) this._bend(); this.update(0.0001, this._t ?? 0, this.speed);
   }
 
-  _shed() { const { _body: body } = this; if (!body) return; body.worn -= 1; body.left = performance.now(); this._body = null; this._edition = null; for (const g of this.worn) g.object.removeFromParent(); this.worn = NONE; }
+  _shed() { const { _body: body } = this; if (!body) return; body.worn -= 1; body.left = performance.now(); this._body = null; this.skin?.dispose(); this.skin = null; this.frame.rig = null; for (const g of this.worn) g.object.removeFromParent(); this.worn = NONE; }
 
   dispose() { this.gone = true; this._leave(); this.root.removeFromParent(); this._shed(); this.frame.dispose(); }
 
@@ -193,7 +204,7 @@ export class Person {
     this.body.position.set(0, 0, 0); this.body.rotation.set(0, 0, 0);
     let turn = this.targetAngle - this.angle; turn = Math.atan2(Math.sin(turn), Math.cos(turn)); const step = turn * Math.min(1, dt * (moving ? 13 : 6)); this.angle += step; this.root.rotation.y = this.angle;
     if (!this._body) return;
-    if (this._close) this._nearer(); else if (this._edition !== this._body.now) this._edit();
+    if (this._close) this._nearer(); if (this.skin.version !== this._body.shape.version) this._edit();
     // Small in the distance every other step will do, out of sight one in six: the time adds up and nothing is lost.
     this._owed += dt; this._pause -= 1; if (this._pause > 0 && !this._bent && !this.held) return;
     dt = Math.min(this._owed, 0.2); this._owed = 0; this._pause = t - this._shown > 0.7 ? 6 : this._level === 2 ? 2 : 1;
@@ -215,17 +226,20 @@ export class Person {
     frame.due = true; this._carry(); this._hold();
   }
 
-  /** Put on the best there is of this body. */
-  _edit() { const { now } = this._body; if (this._edition === now) return; this._edition = now; this.mesh.geometry = now.geometry; this.mesh.material = now.material(quality.plain); }
+  /** The body has got finer cubes. */
+  _edit() { const { shape } = this._body; this.mesh.geometry = shape.geometry; this.skin.fit(); this.frame.rig = this.frame.rig.for(shape.slots); }
 
-  /** The large files, as soon as they are here; nobody else needs to wait. */
+  /** The fine file, as soon as it is here; nobody else needs to wait. */
   _nearer() {
-    const body = this._body; if (body.large) { this._edit(); return; } if (this._asked || folk.small || folk.crowded) return; this._asked = true;
-    folk.fetch(body.id, { large: true }).then(() => { if (this._body === body) this._edit(); }).catch(() => {});
+    const body = this._body; if (body.large || this._asked || folk.small || folk.crowded) return; this._asked = true;
+    folk.fetch(body.id, { large: true }).catch(() => {});
   }
 
+  /** Paint the face as it is now; only for whoever is seen, and only what changed. */
+  _look() { if (this._level > 1) return; const open = this.mouth.position.y / -0.03; const own = this.move?.face; const face = own ? { ...own, mouth: Math.max(own.mouth, open) } : { ...EASE, mouth: open }; this.skin.face(faceState(face, { round: this.move?.round ?? 0, still: this._eyesOpen })); }
+
   /** For a photograph: eyes open, the rest as it is. */
-  still() { if (this._body) { this.move?.open?.(); if (this.move?.at) this.frame.from.set(this.move.at); this.frame.due = true; } }
+  still() { if (this._body) { this._eyesOpen = true; this.move?.open?.(); if (this.move?.at) this.frame.from.set(this.move.at); this.frame.due = true; } }
 
   /** Without recordings: arms down and at ease. */
   _stand(t) {
@@ -245,10 +259,10 @@ export class Person {
   /** Whoever bends the joints after `update` calls this at last, so that hats, glasses, gloves and what is in the hand come along. */
   settle() { if (!this._body) return; this.frame.due = true; this.frame.update(); this._hold(); }
 
-  /** Closed hands, inside the gloves. */
-  _fists() {
-    const { q } = this.frame; this._knuckles ??= this.names.flatMap((name, i) => { const f = /^(index|middle|ring|little)([123])([LR])$/.exec(name); return f ? [[i * 4, (f[3] === "L" ? -1 : 1) * (f[2] === "1" ? 1.35 : 1.5)]] : []; });
-    for (const [at, bend] of this._knuckles) { q[at] = q[at + 1] = 0; q[at + 2] = Math.sin(bend / 2); q[at + 3] = Math.cos(bend / 2); }
+  /** What the cubes must know beyond the bones: which hands, and where the floor is. */
+  _ready() {
+    const { rig } = this.frame; if (!rig) return; const { move } = this; rig.now = this._t; const fists = this.look.gloves !== undefined && this.look.gloves !== null; const lies = LYING.has(this.pose) || this.afloat || this._handles || this.body.position.y || this.body.rotation.x || this.body.rotation.z; rig.floor = lies ? null : this.rail === null ? 0 : this.rail / (this.stretch || 1);
+    for (let s = 0; s < 2; s += 1) rig.hands[s] = fists ? mover.MOTION.hands.fist : (move?.hands[s].want ?? null);
   }
 
   /** Bring it to where the hand is. */

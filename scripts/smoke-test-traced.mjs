@@ -13,6 +13,7 @@ import { burning, daylights } from "../docs/js/gfx/skyline-sums.js";
 import { ROOM, figureMaterial, worldMaterial } from "../docs/js/gfx/traced/light.js";
 import { TracedLight, sharesAt } from "../docs/js/gfx/traced/room-light.js";
 import { TONE, TONE_GLSL } from "../docs/js/gfx/traced/tone.js";
+import { Atlas, lightSheet, parseVox, readVox } from "../docs/js/gfx/voxel/vox-file.js";
 import { WORLD } from "../docs/js/gfx/world-files.js";
 import { hourAt, newHour } from "../docs/js/gfx/vegas/hours.js";
 import { DataUtils, MeshPhysicalMaterial, ShaderChunk, Vector3 } from "../docs/vendor/three.bundle.js";
@@ -77,6 +78,18 @@ check("what the rooms share is small enough", () => {
   assert.ok(high <= 8e6, `${(high / 1e6).toFixed(1)} MB of materials and cars`); assert.ok(low <= 1.5e6, `${(low / 1e6).toFixed(1)} MB of materials on low`);
 });
 
+check("a file of cubes becomes faces, colours and places in the light", () => {
+  // Two cubes of 10 cm side by side seen from above, one gold, one red; and the red one's side, of one colour.
+  const header = { tones: [[250, 200, 90, 0], [200, 20, 30, 1]], stuffs: [{ rough: 0.25, metal: 1, glow: 0, coat: 0, vary: 0.1, tilt: 1, grain: 1 }, { rough: 0.5, metal: 0, glow: 4, coat: 0, vary: 0, tilt: 0, grain: 2, dye: 1 }], parts: [{ name: "a", n: [1, 0, 1, 0, 0, 0], cell: 0.1, at: [1, 0, 2], light: 1, hollow: 0, cut: 1 }], sheet: [64, 32], columns: [] };
+  const columns = [[1, 0], [0, 0], [0, 0], [0, 1], [0, 0], [2, 0], [0, 1], []]; header.columns = columns.map((c) => c.length); let head = JSON.stringify(header); head += " ".repeat((4 - (head.length % 4)) % 4);
+  const file = new Uint8Array(8 + head.length + columns.flat().length); file.set([..."VOX1"].map((c) => c.charCodeAt(0))); new DataView(file.buffer).setUint32(4, head.length, true); file.set([...head].map((c) => c.charCodeAt(0)), 8); file.set(columns.flat(), 8 + head.length);
+  const atlas = new Atlas(64, 16); const { parts: [{ geometry, cut }], rects } = readVox(file, { atlas }); const at = (name, i) => Array.from({ length: geometry.attributes[name].itemSize }, (_, k) => geometry.attributes[name].array[i * geometry.attributes[name].itemSize + k]); assert.equal(rects, 2); assert.equal(cut, 1);
+  const { min, max } = geometry.boundingBox; assert.deepEqual([min, max].flatMap((p) => p.toArray().map((x) => +x.toFixed(3))), [1, 0, 2, 1.2, 0.1, 2.1]);
+  for (let r = 0; r < 2; r += 1) { const [a, b, c] = [0, 1, 2].map((k) => new Vector3(...at("position", r * 4 + k))); const n = b.sub(a).cross(c.sub(a)).normalize(); assert.ok(n.distanceTo(new Vector3(...at("normal", r * 4).slice(0, 3)).divideScalar(127)) < 1e-3, "faces look outwards"); }
+  assert.equal(at("_look", 0)[2], 64, "the red one glows"); assert.equal(at("_look", 4)[1], 255, "gold is metal"); const dot = (i) => { const [x, y] = at("_texel", i); const o = (Math.floor(y / 2) * atlas.width + Math.floor(x / 2)) * 4; return [...atlas.data.slice(o, o + 3)]; }; assert.deepEqual(dot(0), [200, 20, 30]); assert.deepEqual(dot(4), [250, 200, 90]);
+  assert.deepEqual([...lightSheet([2, 3, 1], [1, 2, 2], 4).x], [0, 0, 3], "high ones first, in their order"); assert.equal(lightSheet([2, 3, 1], [1, 2, 2], 4).height, 3);
+});
+
 /** The JSON inside a glb. */
 const unpacked = (path) => { const b = readFileSync(join(world, path)); return b[0] === 0x1f && b[1] === 0x8b ? gunzipSync(b) : b; };
 function model(path) { const b = unpacked(path); assert.equal(b.toString("latin1", 0, 4), "glTF", path); return JSON.parse(b.toString("utf8", 20, 20 + b.readUInt32LE(12))); }
@@ -88,6 +101,16 @@ for (const id of rooms) check(`${id}: files, format, size`, () => {
   for (const m of glb.materials ?? []) assert.ok(library[m.name] || spec.materials?.[m.name] || /^water_/.test(m.name) || m.pbrMetallicRoughness, `material ${m.name}`);
   let [high, low] = [bytes(`${id}/room.glb`), bytes(`${id}/room.small.glb`)]; const hour = hourAt(0.62); const due = sharesAt(spec, look, hour);
   spec.atlases.forEach((atlas, n) => { for (const [name, { k, S }] of Object.entries(atlas.layers)) { assert.ok(k > 0 && S > 0, name); assert.ok(names.includes(name), `${name} is a layer`); for (const tag of ["", ".small"]) { const size = bytes(`${id}/lm${n}.${name}${tag}.webp`); if (due[name] > 0) { if (tag) low += size; else high += size; } } } });
+  if (spec.cubes) {
+    // Made of cubes: the light's sheet is worked out by the game as it was by the baker, or every wall would show the light of another.
+    for (const [file, tag] of [["room.vox", ""], ["room.small.vox", ".small"]]) {
+      const { header, plane, w, h, tone, mosaic, dark } = parseVox(unpacked(`${id}/${file}`)); const count = header.parts.reduce((n, p) => n + p.n.reduce((a, b) => a + b, 0), 0); assert.equal(count, plane.length, file); const [{ w: wide, h: high_, small }] = spec.atlases; assert.deepEqual(header.sheet, tag ? small : [wide, high_], `${file}: sheet`);
+      let i = 0; let faces = 0; let hollow = 0; const ws = new Uint16Array(count); const hs = new Uint16Array(count); for (const part of header.parts) for (let k = part.n.reduce((a, b) => a + b, 0); k > 0; k -= 1, i += 1) { if (!tone[i]) faces += w[i] * h[i]; else assert.ok(tone[i] <= header.tones.length); if (part.hollow) hollow += w[i] * h[i]; if (part.light) { ws[i] = Math.ceil(w[i] / part.light); hs[i] = Math.ceil(h[i] / part.light); } }
+      assert.equal(mosaic.length, faces, `${file}: colours`); assert.equal(dark.length, hollow, `${file}: hollows`); assert.ok(mosaic.every((t) => t < header.tones.length)); assert.ok(lightSheet(ws, hs, header.sheet[0]).height <= header.sheet[1], `${file}: the light fits`); assert.ok(count <= 300000, `${file}: ${count} rectangles`);
+      if (tag) low += bytes(`${id}/${file}`); else high += bytes(`${id}/${file}`);
+    }
+  }
+  for (const { is } of spec.things ?? []) for (const tag of ["", "_lo"]) assert.ok(existsSync(join(world, `things/${is}${tag}.vox`)), `thing ${is}${tag}`);
   for (const node of glb.nodes ?? []) if (node.extras?.lm != null) assert.ok(spec.atlases[node.extras.lm], `${node.name}: atlas ${node.extras.lm}`);
   if (spec.volume) { const { count: [x, y, z], layers, ys } = spec.volume; assert.equal(unpacked(`${id}/volume.bin`).length, x * y * z * 16 * 2 * layers.length, "volume"); assert.ok(y <= 4 && (!ys || ys.length === y)); assert.ok(layers.every((l) => names.includes(l))); high += bytes(`${id}/volume.bin`); low += bytes(`${id}/volume.bin`); }
   for (const { at, box } of spec.probes) assert.ok(at.every((v, i) => v > box[0][i] && v < box[1][i]), "a probe stands inside its walls");

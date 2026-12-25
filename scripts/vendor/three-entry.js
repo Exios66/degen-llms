@@ -1,6 +1,6 @@
 // Source for docs/vendor/three.bundle.js — see scripts/vendor/build-three.sh.
 export {
-  ACESFilmicToneMapping, AdditiveBlending, AmbientLight, AnimationMixer, BackSide, Bone, BoxGeometry,
+  ACESFilmicToneMapping, AdditiveBlending, AmbientLight, AnimationMixer, BackSide, BatchedMesh, Bone, BoxGeometry,
   BufferAttribute, BufferGeometry, CanvasTexture, CapsuleGeometry, CatmullRomCurve3, CircleGeometry, Clock,
   Color, ConeGeometry, CubeCamera, CylinderGeometry, DataTexture, DepthTexture, DirectionalLight, DoubleSide,
   DynamicDrawUsage, EdgesGeometry, Euler, ExtrudeGeometry, Float32BufferAttribute, Fog, FogExp2,

@@ -18,6 +18,9 @@ import { TracedLight } from "../../../js/gfx/traced/room-light.js";
 import { playScreens, screenSize } from "../../../js/gfx/traced/screens.js";
 import { PLACES } from "../../../js/gfx/vegas/data.js";
 import { PICTURES } from "../../../js/gfx/vegas/pictures.js";
+import { Reef } from "../../../js/gfx/voxel/reef.js";
+import { RoomCubes } from "../../../js/gfx/voxel/room-cubes.js";
+import { Things } from "../../../js/gfx/voxel/things.js";
 import { Room } from "./RoomBuilder.js";
 import { Traffic } from "./Traffic.js";
 
@@ -65,7 +68,7 @@ export class TracedRoom extends Room {
     const { spec } = files; this.spec = spec; Object.assign(this.theme.cam, spec.camera); Object.assign(this.theme.grade, spec.grade); const { signed = [] } = spec; for (const d of this.doorViews) d.signed ||= signed.includes(d.door.targetMap);
     this.lighting = new TracedLight(files, look, { quality: this.quality }); this.materials = new Materials(files.library, this.quality);
     this.lighting.onProbe = (probe) => this._mirrored(probe); this._city(spec);
-    const arrived = this.lighting.arrive(this.light.at(this.clock).hour, this.bearing); this._model(files.model.scene, spec);
+    const arrived = this.lighting.arrive(this.light.at(this.clock).hour, this.bearing); this._model(files.model.scene, spec); if (files.cubes) this._cubes(files.cubes); if (spec.reef) this._swim(spec.reef); if (spec.things) await this._furnish(spec.things); if (this.over) return this;
     await Promise.all([arrived, this.materials.ready, this.city?.ready, this.ring?.ready]); if (this.over) return this;
     await this.lighting.maps.need(this.lighting.shares); this._live(); if (this.screens) this.tickers.push(playScreens(this.screens, this.quality)); await this._drive(spec); if (this.over) return this; this._keep(spec); if (spec.water !== false) this._pools(); this._paint(); return this;
   }
@@ -114,6 +117,21 @@ export class TracedRoom extends Room {
     });
     for (const o of drop) o.visible = false;
     this.still.add(model); if (this.mirrors) this.scene.userData.mirror = true;
+  }
+
+  /** Walls, floor, ceiling and what is built in, where they are made of cubes. */
+  _cubes(file) {
+    this.cubes = new RoomCubes(file, { quality: this.quality, lighting: this.lighting }); this.cubes.meshes.forEach((o) => { this.still.add(o); this.meshes.push(o); const { unseen, hide, when } = o.userData; if (unseen) o.layers.set(NO_MIRROR); if (hide) this.hidden.push([o, hiding(hide)]); if (when != null) this.passing.push([o, String(when).split(",").map(Number)]); });
+    if (this.cubes.mirrors) { this.mirrors = 1; this.scene.userData.mirror = true; }
+  }
+
+  /** Fish and moving light in a basin. */
+  _swim(spec) { this.reef = new Reef(spec, { quality: this.quality, probe: this.lighting.probes[0] }); this.scene.add(this.reef.group); this.tickers.push((t) => this.reef.tick(t, Boolean(SHARED.uCalm.value))); }
+
+  /** Furniture, plants and machines made of cubes, each from its own file. */
+  async _furnish(list) {
+    this.things = new Things(list, { quality: this.quality, probes: this.lighting.probes, materials: this.materials, share: (lamp) => this.lighting.share(lamp) }); await this.things.ready; if (this.over) return;
+    for (const o of this.things.meshes) { if (!Number(o.userData.mirror)) o.layers.set(NO_MIRROR); if (o.userData.hide) this.hidden.push([o, hiding(o.userData.hide)]); this.meshes.push(o); } this.still.add(this.things.group);
   }
 
   /** Blinking lamps come in a picture of their own, once it is there. */
@@ -203,7 +221,7 @@ export class TracedRoom extends Room {
   }
 
   /** The work the card does between two pictures. */
-  draw(renderer, eye) { if (!this.lighting) return; for (const [o, far] of this.hidden) o.visible = !far(eye); this.lighting.tick(renderer, this.now ?? 0, this.scene, this._unseen()); }
+  draw(renderer, eye, dots) { if (!this.lighting) return; this.things?.look(eye, dots); for (const [o, far] of this.hidden) o.visible = !far(eye); this.lighting.tick(renderer, this.now ?? 0, this.scene, this._unseen()); }
 
   /** What a reflection leaves out, and what it has instead. */
   _unseen() { return { hide: [this.figures, this.feet, ...(this.traffic ? [this.traffic.group] : []), ...this.scene.children.filter((o) => o.userData.guest), ...(this.ring ? [this.city.group] : [])], show: this.ring ? [this.ring.group] : [] }; }
@@ -211,7 +229,7 @@ export class TracedRoom extends Room {
   standing() { return (this.meshes ?? []).filter((o) => o.visible && !o.material.transparent); }
 
   dispose() {
-    this.over = true; for (const view of [this.city, this.ring, this.around]) view?.dispose(); this.traffic?.dispose(); this.lighting?.dispose(); this.materials?.dispose(); this.feet.geometry.dispose(); this.feet.material.dispose(); this.feet.dispose(); this.sun.shadow?.map?.dispose(); ROOM.uTraced.value = 0;
+    this.over = true; for (const view of [this.city, this.ring, this.around]) view?.dispose(); this.traffic?.dispose(); this.lighting?.dispose(); this.things?.dispose(); this.cubes?.dispose(); this.reef?.dispose(); this.materials?.dispose(); this.feet.geometry.dispose(); this.feet.material.dispose(); this.feet.dispose(); this.sun.shadow?.map?.dispose(); ROOM.uTraced.value = 0;
     for (const o of [...(this.kept ?? []), ...this.scene.children]) if (o.userData.owned) { o.geometry?.dispose(); if (o.material?.userData?.owned) o.material.dispose(); }
     this.still.clear(); SHARED.uGlow.value = 1; SHARED.uWindows.value = 1;
   }

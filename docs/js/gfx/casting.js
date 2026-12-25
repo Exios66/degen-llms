@@ -2,7 +2,7 @@
  * Who plays whom: a look (see people.js) is matched with one of the people there are (docs/assets/people/cast.json), and the clothes are dyed in its colours.
  * Sums only, so that Node checks can use it.
  *
- *   castLook(look, book, { seed, worn })     { id, dyes: [[r, g, b, share] | null, ...] }     worn: Map of id -> how many stand here already
+ *   castLook(look, book, { seed, worn })     { id, dyes: [[r, g, b] as light | null, ...] }     worn: Map of id -> how many stand here already
  */
 
 // ─── What a look asks for ──────────────────────────────────────────────────
@@ -88,12 +88,12 @@ export function dyesOf(look, who, seed = 1, tones = null) {
     let wish = look.dyes?.[t.name] ?? null; let asked = true; if (wish === null && look.dyed) wish = OF_ACCENT.test(t.name) ? look.accent : BELOW.test(t.name) && !(pair && top !== null) ? null : look.color;
     // A suit is of one cloth, or it is two halves that go together.
     if (wish === null || wish === undefined) { wish = pair && i > 0 && top !== null ? top : own(t, 0x51f3 + i * 977); asked = typeof wish === "number"; } if (i === 0) out.tone = top = wish;
-    out[t.channel ?? i] = [...(asked ? calm(lightOf(wish)) : lightOf(wish)).map((c) => c / Math.max(0.01, bright(t.base ?? [0.28, 0.28, 0.28]))), 1];
+    out[t.channel ?? i] = asked ? calm(lightOf(wish)) : lightOf(wish);
   });
   if (who.hair) {
-    const { default: was, also = [], base = [0.28, 0.28, 0.28] } = who.hair; let wish = look.dyed ? look.hair : null;
+    const { default: was, also = [] } = who.hair; let wish = look.dyed ? look.hair : null;
     if (wish === null || wish === undefined) { wish = [was, ...also].reduce((best, c) => (look.hair !== undefined && apart(look.hair, c) + mix(seed ^ hashed(c)) * 0.12 < apart(look.hair, best) ? c : best), was); }
-    out[2] = [...lightOf(wish).map((c) => c / Math.max(0.01, bright(base))), 1];
+    out[2] = lightOf(wish);
   }
   return out;
 }

@@ -39,8 +39,8 @@ export class Lightmaps {
   /** @param {string} id of the room @param {object[]} atlases of room.json @param {{ small?: boolean, fine?: boolean }} [options] */
   constructor(id, atlases, { small = false, fine = false } = {}) {
     this.id = id; this.tag = small ? ".small" : ""; this.fine = fine; this.dead = false; this.arrived = 0;
-    this.atlases = atlases.map(({ w, h = w, layers, live }, n) => {
-      const share = small ? 2 : 1; const target = new WebGLRenderTarget(w / share, h / share, { depthBuffer: false, ...(fine ? { type: HalfFloatType } : { type: UnsignedInt101111Type, format: RGBFormat }) });
+    this.atlases = atlases.map(({ w, h = w, small: own = [w / 2, h / 2], layers, live }, n) => {
+      const target = new WebGLRenderTarget(...(small ? own : [w, h]), { depthBuffer: false, ...(fine ? { type: HalfFloatType } : { type: UnsignedInt101111Type, format: RGBFormat }) });
       target.texture.name = `light-${id}-${n}`; target.texture.colorSpace = LinearSRGBColorSpace; target.texture.minFilter = target.texture.magFilter = LinearFilter; target.texture.generateMipmaps = false; target.texture.channel = 1; target.texture.flipY = false;
       return { n, target, layers, live, maps: new Map(), asked: new Map(), shown: null };
     });

@@ -2,15 +2,12 @@
  * What people are made of, and what the things they wear and carry are made of. Both go through figureMaterial (traced/light.js), so a traced room lights
  * them, and an old room's lamps do too.
  *
- *   folkStuff({ color, relief, mask }, { plain })     somebody's skin, hair and clothes, one material and one draw a person
- *   thingStuff({ plain })                             hats, luggage, glasses' frames: colour and kind of stuff are in the corners of the mesh
- *
- * Pictures of a person: `color` with the holes between strands in its alpha; `relief`: the normal in red and green (y up), roughness in blue; `mask`: where the
- * dyes go (red: the first garment, on the head and on cards the hair; green: the second garment), skin in blue. The byte `part` of a point says what it belongs to: 0 body, 1 head, 2 a card of hair or lashes,
- * 3 an eyeball; the other three are how thin the skin is, how open to the light the point lies, and what kind of card or how much hair it is (folk.js). The dyes themselves are one person's own and come with the bones (Frame.dye).
+ *   cubeStuff({ map, size }, { plain })      somebody's skin, hair and clothes: cubes, one material and one draw a person, the colours in a small picture of their own
+ *   thingStuff({ plain })                    hats, luggage, glasses' frames: colour and kind of stuff are in the corners of the mesh
  */
-import { BackSide, CustomBlending, DataArrayTexture, DoubleSide, LinearFilter, LinearMipmapLinearFilter, MeshPhysicalMaterial, MeshStandardMaterial, OneFactor, OneMinusSrcAlphaFactor, RGBAFormat, RepeatWrapping, ShaderChunk, Vector2, ZeroFactor } from "../../vendor/three.bundle.js";
+import { DataArrayTexture, DoubleSide, LinearFilter, LinearMipmapLinearFilter, MeshPhysicalMaterial, MeshStandardMaterial, RGBAFormat, RepeatWrapping } from "../../vendor/three.bundle.js";
 import { figureMaterial } from "./traced/light.js";
+import { cubed } from "./voxel/cubes.js";
 
 export const KIND = { cloth: 0, skin: 1, hair: 2, eye: 3, leather: 4, metal: 5, satin: 6, sequins: 7, lace: 8, wool: 9, denim: 10, knit: 11, terry: 12, plain: 13, gloss: 14, straw: 15 };
 
@@ -61,92 +58,21 @@ const weave = () => (woven ??= weaves());
 
 // ─── People ────────────────────────────────────────────────────────────────
 
-/** What is measured at the middle of a dot lies beside the body at its outline, and shone there as a string of white pearls: measured where the body is instead. */
-const inside = (shader) => { for (const half of ["vertexShader", "fragmentShader"]) for (const chunk of ["uv_pars", "normal_pars"]) { const name = `${chunk}_${half === "vertexShader" ? "vertex" : "fragment"}`; shader[half] = shader[half].replace(`#include <${name}>`, ShaderChunk[name].replace(/^(\s*)varying /gm, "$1centroid varying ")); } };
-const FOLK_VERT = `#include <common>
-  attribute vec4 part; flat varying vec4 vDyeA, vDyeB, vDyeC; centroid varying vec4 vPart; varying vec2 vFree;`;
-const FOLK_BEGIN = `#include <begin_vertex>
-  { mat4 d = getBoneMatrix(80.0); vDyeA = d[0]; vDyeB = d[1]; vDyeC = d[2]; vPart = vec4(part.x, part.yzw / 255.0); vFree = vMapUv;
-    // Hair gives way under a hat.
-    if (d[3].x > 0.0 && part.x > 0.5 && part.x < 2.5) { vec2 out_ = vec2(transformed.x, transformed.z - d[3].w); float far = length(out_ / d[3].yz); if (far > 1.0) transformed.xz = mix(transformed.xz, vec2(0.0, d[3].w) + out_ / far, smoothstep(d[3].x - 0.03, d[3].x + 0.004, transformed.y)); if (transformed.y > d[3].x) transformed.y = d[3].x + (transformed.y - d[3].x) * 0.8; } }`;
-const FOLK_FRAG = `#include <common>
-  precision highp sampler2DArray;
-  uniform sampler2D tMask; uniform vec2 uGrain; uniform sampler2DArray tWeave; flat varying vec4 vDyeA, vDyeB, vDyeC; centroid varying vec4 vPart; varying vec2 vFree;
-  float fgSkin = 0.0, fgCloth = 0.0, fgHair = 0.0, fgEye = 0.0, fgThin = 0.0, fgCard = 0.0; vec3 fgFibre = vec3(0.0, 1.0, 0.0); vec3 fgRelief;`;
-const FOLK_MAP = `
-  { // Where on the picture is asked inside the body, how small it is seen from a point that moves evenly: at an edge the first one jumps, and would fetch the average of the whole picture as a pale dot.
-    vec2 dx = dFdx(vFree), dy = dFdy(vFree);
-    vec4 paint = textureGrad(map, vMapUv, dx, dy); fgRelief = textureGrad(normalMap, vMapUv, dx, dy).rgb; vec3 mask = textureGrad(tMask, vMapUv, dx, dy).rgb; int part = int(vPart.x + 0.5); fgThin = clamp(vPart.y, 0.0, 1.0);
-    float scalp = max(0.0, vPart.w * 2.0 - 1.0), lids = part == 1 && vPart.w < 0.5 ? smoothstep(0.05, 0.3, vPart.w) : 0.0;
-    fgEye = part == 3 ? 1.0 : 0.0; fgCard = part == 2 ? 1.0 : 0.0; fgHair = part == 2 ? 1.0 : part == 1 ? max(smoothstep(0.25, 0.75, mask.r), scalp) : 0.0; fgSkin = part < 2 ? smoothstep(0.35, 0.75, mask.b) * (part == 1 ? 1.0 - scalp : 1.0) : 0.0; fgCloth = part == 0 ? 1.0 - fgSkin : 0.0;
-    // What can be dyed is painted grey: the dye brings the colour, the paint the folds, seams and strands.
-    vec4 dye = part == 0 ? vDyeA : vDyeC; vec2 share = vec2(mask.r, part == 0 ? mask.g : 0.0); float both = share.x + share.y, dyed = smoothstep(0.25, 0.75, both); share *= dyed / max(both, 1e-3);
-    // Where jacket and trousers meet in one dot, nothing of the grey may be left between them.
-    float bright = dot(paint.rgb, vec3(0.2126, 0.7152, 0.0722));
-    // A lock is no brighter than its hair can be, whatever lies beside it in the picture; and it is hair to its very edge.
-    if (part == 2 && vPart.w > 0.01 && vPart.w < 0.5) { float most = vPart.w * 255.0 / 240.0; if (bright > most) { paint.rgb *= most / bright; bright = most; } share = vec2(1.0, 0.0); dyed = 1.0; }
-    paint.rgb = paint.rgb * (1.0 - dyed) + mix(paint.rgb, dye.rgb * bright, dye.a) * share.x + mix(paint.rgb, vDyeB.rgb * bright, vDyeB.a) * share.y;
-    // The people were painted from photographs in warm light: their skin a little paler, so that a warm room does not turn it orange.
-    float lum = dot(paint.rgb, vec3(0.2126, 0.7152, 0.0722)); paint.rgb = mix(paint.rgb, mix(paint.rgb, lum * vec3(1.12, 0.985, 0.91), 0.26) * mix(1.0, 1.12, smoothstep(0.04, 0.22, lum)), fgSkin);
-    // The rims of the lids were painted as red as after a night without sleep.
-    paint.r = min(paint.r, mix(paint.r, paint.g * 1.75, lids * 0.8));
-    // Where little light gets to, it has been thrown to and fro by skin or cloth and is warmer for it.
-    paint.rgb *= part < 2 ? pow(vec3(clamp(vPart.z, 0.05, 1.0)), mix(vec3(0.9), vec3(0.62, 0.86, 0.95), fgSkin)) : vec3(1.0);
-    // Eyes lie in the shade of the brow and are wet: what they send back is more than their colour says.
-    if (part == 3) paint.rgb *= mix(0.6, 1.25, smoothstep(0.1, 0.42, lum));
-    diffuseColor.rgb = paint.rgb; diffuseColor.a = 1.0;
-    if (part == 2) {
-      // The smaller copies of a picture thin hair out; it is thickened again by as much.
-      vec2 dots = vec2(textureSize(map, 0)); dx *= dots; dy *= dots; float shrunk = max(0.0, 0.5 * log2(max(dot(dx, dx), dot(dy, dy)))); diffuseColor.a = clamp((paint.a - 0.5) * (1.0 + shrunk * 0.4) + 0.5 + shrunk * 0.08, 0.0, 1.0);
-      // Lashes grow thin from a few metres on, or they would lie over the eyes like a dark smear; the line of the lid stays.
-      if (vPart.w > 0.5) diffuseColor.a = paint.a * mix(1.0, 0.72, smoothstep(0.6, 1.8, shrunk));
-    } }`;
-const FOLK_NORMAL = `
-  { float side = faceDirection;
-    // A lock of hair shines like the head it lies on, whichever side of it is seen.
-    if (fgCard > 0.0) { normal *= faceDirection; side = 1.0; vec3 v = normalize(vViewPosition); float d = dot(normal, v); if (d < 0.12) normal = normalize(normal + v * (0.12 - d)); }
-    // The frame of the picture on the body, from how both run over the screen; no tangents are stored.
-    vec3 px = dFdx(-vViewPosition), py = dFdy(-vViewPosition); vec2 dx = dFdx(vFree), dy = dFdy(vFree); vec3 across = cross(py, normal), up = cross(normal, px);
-    vec3 T = across * dx.x + up * dy.x, B = across * dx.y + up * dy.y; float big = max(dot(T, T), dot(B, B)); float inv = big > 0.0 ? inversesqrt(big) * side : 0.0; fgFibre = B * inv;
-    vec2 s = (fgRelief.xy - 0.50196) * 2.0 * (fgEye > 0.0 ? 0.0 : fgHair > 0.0 ? 0.5 : 1.0);
-    if (fgCloth > 0.5) {
-      // Threads, closer than the picture reaches.
-      vec2 at = vMapUv * uGrain; vec2 ax = dx * uGrain, ay = dy * uGrain; float far = max(length(ax), length(ay)) * ${TILE.toFixed(1)}; vec3 t = textureGrad(tWeave, vec3(at, 0.0), ax, ay).rgb; float k = 0.4 * (1.0 - smoothstep(1.5, 7.0, far)); s += (t.xy - 0.5) * k; diffuseColor.rgb *= 1.0 + (t.z - 0.5) * k * 0.4;
-    }
-    normal = normalize(normal + (T * s.x + B * s.y) * inv); }`;
-const FOLK_STUFF = `
+/** Skin and hair are told by how rough they are (STUFFS in scripts/realism/voxel/people.py). */
+const CUBE_HEAD = `#include <common>
+  float fgSkin = 0.0, fgCloth = 0.0, fgHair = 0.0, fgEye = 0.0; vec3 fgFibre = vec3(0.0, 1.0, 0.0);`;
+const CUBE_STUFF = `
+  fgSkin = step(abs(vLook.x - 0.62), 0.003); fgHair = step(abs(vLook.x - 0.5), 0.003); fgCloth = 1.0 - max(fgSkin, fgHair); fgFibre = (viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz;
   // The light a traced room keeps for its people comes from all round; faces want a side it comes from. The coves are above and in front.
-  if (uTraced > 0.5) { vec3 key = normalize((viewMatrix * vec4(-0.45, 0.6, 0.66, 0.0)).xyz); float up = dot(normal, normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz)); diffuseColor.rgb *= mix(0.64, 1.08, smoothstep(-0.95, 0.5, up)) * mix(0.8, 1.1, smoothstep(-0.6, 0.8, dot(normal, key))); }
+  if (uTraced > 0.5) { vec3 key = normalize((viewMatrix * vec4(-0.45, 0.6, 0.66, 0.0)).xyz); float up = dot(normal, normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz)); diffuseColor.rgb *= mix(0.62, 1.08, smoothstep(-0.95, 0.5, up)) * mix(0.8, 1.1, smoothstep(-0.6, 0.8, dot(normal, key))); }
   #include <lights_physical_fragment>
-  #ifdef USE_CLEARCOAT
-    // The wet coat mirrors only what lies between brow and cheek, never the whole bright hall; the lamp in it is painted.
-    material.clearcoat = fgEye * 0.22; material.clearcoatRoughness = 0.08;
-  #endif
-  #ifdef USE_SHEEN
-    material.sheenColor = fgCloth * mix(vec3(0.05), diffuseColor.rgb, 0.5) * 0.45; material.sheenRoughness = 0.6;
-  #endif
-  if (fgEye > 0.0) { material.specularColor *= 0.2; material.specularF90 *= 0.2; } if (fgSkin > 0.0) material.specularColor *= 0.75; if (fgHair > 0.0) { material.specularColor *= 0.3; material.specularF90 *= 0.25; }`;
+  if (fgSkin > 0.0) material.specularColor *= 0.75; if (fgHair > 0.0) { material.specularColor *= 0.45; material.specularF90 *= 0.4; }`;
 
-/** @param {{ color: object, relief: object, mask: object }} pictures @param {{ plain?: boolean, grain?: Vector2 }} [options] `plain`: without lacquer and sheen, for weak hardware; `grain`: how often the weave goes into the whole picture */
-export function folkStuff({ color, relief, mask }, { plain = false, grain = new Vector2(80, 80) } = {}) {
-  const material = plain ? new MeshStandardMaterial() : new MeshPhysicalMaterial({ clearcoat: 1, clearcoatRoughness: 0.04, sheen: 1, sheenRoughness: 0.6, sheenColor: 0x808080 });
-  // The far side throws the shadow: the near one would throw it on itself, as a pattern of dots over jacket and neck.
-  Object.assign(material, { name: "folk", map: color, normalMap: relief, side: DoubleSide, shadowSide: BackSide, alphaTest: 0.5, alphaToCoverage: true, roughness: 1, metalness: 0, envMapIntensity: 1 });
-  // The edge of a lock says by its alpha how much of a dot it covers. Written into the picture as well, it lets the page behind shine through as white dots: the picture keeps its own.
-  Object.assign(material, { blending: CustomBlending, blendSrc: OneFactor, blendDst: ZeroFactor, blendSrcAlpha: OneFactor, blendDstAlpha: OneMinusSrcAlphaFactor });
-  const own = { tMask: { value: mask }, tWeave: { value: weave() }, uGrain: { value: grain } };
-  material.onBeforeCompile = (shader) => {
-    Object.assign(shader.uniforms, own); inside(shader);
-    shader.vertexShader = shader.vertexShader.replace("#include <common>", FOLK_VERT).replace("#include <begin_vertex>", FOLK_BEGIN);
-    shader.fragmentShader = shader.fragmentShader
-      .replace("#include <common>", FOLK_FRAG)
-      .replace("#include <map_fragment>", FOLK_MAP)
-      .replace("#include <roughnessmap_fragment>", "float roughnessFactor = fgEye > 0.0 ? 0.16 : fgHair > 0.0 ? max(fgRelief.b, 0.6) : clamp(fgRelief.b, 0.2, 1.0);")
-      .replace("#include <normal_fragment_maps>", FOLK_NORMAL)
-      .replace("#include <lights_physical_fragment>", FOLK_STUFF);
-  };
-  material.customProgramCacheKey = () => `folk:${plain}`;
-  return figureMaterial(material, { kind: "mixed" });
+/** Skin, hair and clothes of somebody made of cubes; `map` and `size` are the picture of their colours (figure-vox.js). @param {{ map: { value: object }, size: { value: Vector2 } }} colours @param {{ plain?: boolean }} [options] */
+export function cubeStuff({ map, size }, { plain = false } = {}) {
+  const material = new MeshStandardMaterial(); Object.assign(material, { name: "folk", roughness: 1, metalness: 1, envMapIntensity: 1 });
+  material.onBeforeCompile = (shader) => { shader.fragmentShader = shader.fragmentShader.replace("#include <common>", CUBE_HEAD).replace("#include <lights_physical_fragment>", CUBE_STUFF); };
+  material.customProgramCacheKey = () => `folk:${plain}`; return cubed(figureMaterial(material, { kind: "mixed" }), { atlas: { map, size }, fine: !plain, hollow: true });
 }
 
 // ─── Things ────────────────────────────────────────────────────────────────

@@ -1,5 +1,5 @@
 """Bakes a laid out room layer by layer and writes the files of the game. Used by build.py; what is done stays in WORK/ROOM/bake, so that a stop loses nothing."""
-import hashlib, json, os, pickle, shutil, subprocess, sys, time
+import hashlib, importlib, json, os, pickle, shutil, subprocess, sys, time
 import numpy as np, bpy
 from mathutils import Vector
 import stage, roomkit, lighting, filter
@@ -15,6 +15,7 @@ def stamp(R):
         h.update(repr(k).encode())
         for g, d in gs: h.update(np.round(g.v, 4).tobytes()); h.update(str((len(g.f), d, np.round(np.array(g.c), 3).sum())).encode())
     for n, p in R.protos.items(): h.update(repr((n, p['dens'], p['atlas'], sorted(p['flags'].items()))).encode()); [h.update(np.round(g['v'] if isinstance(g, dict) else g.v, 4).tobytes() + str(np.round(np.asarray(g['c'] if isinstance(g, dict) else g.c).sum(), 1)).encode()) for g in p['mats'].values()]
+    if R.hall: import room; h.update(room.stamp(R).encode())
     h.update(repr((R.puts, R.sizes, R.q, R.cell)).encode()); return h.hexdigest()
 
 
@@ -26,6 +27,7 @@ def lit(pieces):
 def arranged(R, packing=False):
     """the layout, from the last time if nothing has moved"""
     f = f'{WORK(R)}/layout.pkl'; s = stamp(R)
+    if R.hall: import room; room.settle(R)
     if os.path.exists(f):
         d = pickle.load(open(f, 'rb'))
         if d['stamp'] == s: log('layout kept'); return d['draws'], d['pieces']
@@ -44,7 +46,7 @@ def grid(R):
 
 
 def bake(name, only):
-    R, T = build.prepare(name); draws, pieces = arranged(R); D = f'{WORK(R)}/bake'; os.makedirs(D, exist_ok=True); B = {}
+    R, T = build.prepare(name); draws, pieces = arranged(R); R.hall and setattr(R.hall, 'grid', None); D = f'{WORK(R)}/bake'; os.makedirs(D, exist_ok=True); B = {}
     for atlas, ps in pieces.items(): B[atlas] = stage.body(f'atlas{atlas}', ps, T)[0]
     for i, w in enumerate(draws):
         if w['atlas'] >= 0 or T.get(w['mat'], {}).get('air'): continue      # beams in smoke are drawn, not baked
@@ -57,7 +59,7 @@ def bake(name, only):
     for layer in only or R.layers:
         k = R.layers.get(layer, {}); part = [a for a in B if not done(f'{D}/{a}.{layer}.npy')]
         if not part and done(f'{D}/air.{layer}.npz'): log('kept', layer); continue
-        sun = build.show(layer, R); s = k.get('spp', spp)
+        sun = build.show(layer, R); s = int(E_('SPP') or k.get('spp', spp))
         for a in part: t = time.time(); o = B[a]; x = stage.bake(o, stage.bake_target(o, *half(a, k)), spp=s)[..., :3]; np.save(f'{D}/{a}.{layer}.npy', x.astype(np.float16)); log(f'{layer} atlas {a}: {time.time() - t:.0f} s, mean {x[x.max(-1) > 0].mean() if x.max() > 0 else 0:.3f}')
         if layer.startswith('day_') and sun: air = stage.bake_balls(ball, {'INDIRECT'}, 48); stage.OUT['sun'].hide_render = True; air = air + stage.bake_balls(ball, {'DIRECT'}, 32); ball.hide_viewport = True; dg = bpy.context.evaluated_depsgraph_get(); see = [float(not blocked(dg, p, sun[0], T)) for p in pts]; ball.hide_viewport = False
         else: air = stage.bake_balls(ball, {'DIRECT', 'INDIRECT'}, 64); see = [1.0] * len(pts)
@@ -78,10 +80,10 @@ def blocked(dg, p, d, T):
 
 def pack(name, rest):
     sys.path.insert(0, TOOLS); import pack as P
-    R, T = build.prepare(name); draws, pieces = arranged(R, True); D = f'{WORK(R)}/bake'; TO = f'{WORLD}/{name}'; F = f'{WORK(R)}/packed'; [(os.makedirs(q, exist_ok=True)) for q in (F, TO)]; [os.remove(f'{F}/{f}') for f in os.listdir(F)]      # made aside, so that the walk never meets half a room
+    R, T = build.prepare(name); room = R.hall and importlib.import_module('room'); draws, pieces = arranged(R, True); D = f'{WORK(R)}/bake'; TO = f'{WORLD}/{name}'; F = f'{WORK(R)}/packed'; [(os.makedirs(q, exist_ok=True)) for q in (F, TO)]; [os.remove(f'{F}/{f}') for f in os.listdir(F)]      # made aside, so that the walk never meets half a room
     layers = [l for l in R.layers if all(os.path.exists(f'{D}/{a}.{l}.npy') for a in pieces) and os.path.exists(f'{D}/air.{l}.npz')]; missing = [l for l in R.layers if l not in layers]; missing and log('NOT BAKED YET:', *missing)
-    raw = f'{WORK(R)}/raw.glb'; roomkit.write_glb(raw, draws, T); subprocess.run(['node', TOOLS + '/optimise.mjs', raw, F + '/room.glb'], check=True)
-    J = dict(version=1, layers={}, atlases=[], probes=[dict(at=list(a), box=[list(lo), list(hi)]) for a, lo, hi in R.probes], signed=R.signed, keep=R.keep, **({'camera': R.camera} if R.camera else {}), **R.extra); air = {}; see = {}
+    raw = f'{WORK(R)}/raw.glb'; draws = [d for d in draws if not d.get('cubes')]; roomkit.write_glb(raw, draws, T); subprocess.run(['node', TOOLS + '/optimise.mjs', raw, F + '/room.glb'], check=True)
+    J = dict(version=1, layers={}, atlases=[], probes=[dict(at=list(a), box=[list(lo), list(hi)]) for a, lo, hi in R.probes], signed=R.signed, keep=R.keep, **({'camera': R.camera} if R.camera else {}), **({'things': roomkit.placed(R)} if roomkit.placed(R) else {}), **R.extra); air = {}; see = {}
     for l in layers:
         z = np.load(f'{D}/air.{l}.npz'); air[l] = z['air']; J['layers'][l] = {k: v for k, v in R.layers[l].items() if k not in ('spp', 'less', 'gain')}; up = R.layers[l].get('gain', 1); air[l] = air[l] * up
         if len(z['sun']): see[l] = z['see']; J['layers'][l]['sun'] = dict(dir=[round(float(v), 4) for v in z['sun'][0]], color=[round(float(v), 4) for v in z['sun'][1] * up])
@@ -90,10 +92,11 @@ def pack(name, rest):
         z = np.load(f'{D}/{a}.mask.npz'); good = z['mask'] & ~z['inside']; L = {}; maps = {}
         for l in layers:
             x = np.nan_to_num(np.load(f'{D}/{a}.{l}.npy').astype(np.float32)); h, w = x.shape[:2]; n = good.shape[0] // h
-            if n not in maps: ok = good if n == 1 else good.reshape(h, n, w, n).mean((1, 3)) > .6; pos, nor, have = filter.places(pieces[a], w, h); ok = ok & have; maps[n] = (ok, filter.neighbours(pos, nor, ok), filter.wide(ok)); log(f'atlas {a} {w}x{h}: {100 * maps[n][2].sum() / ok.sum():.0f} % in broad pieces')
+            if n not in maps: ok = good if n == 1 else good.reshape(h, n, w, n).mean((1, 3)) > .6; pos, nor, have = filter.places(pieces[a], w, h); ok = ok & have; maps[n] = (ok, filter.neighbours(pos, nor, ok), room.broad(R, w, h) & ok if R.hall and a == 0 else filter.wide(ok)); log(f'atlas {a} {w}x{h}: {100 * maps[n][2].sum() / ok.sum():.0f} % in broad pieces')
             ok, near, big = maps[n]; c = filter.clean(x, ok, near, big, stage.denoise); L[l] = stage.fill(c, ok)[::-1] * R.layers[l].get('gain', 1)
         size += P.write_lightmaps(F, a, L, None, quality=90 if R.world and len(R.layers) > 6 else 86)
-    J = P.read(F); [J['atlases'][a].update(w=R.sizes.get(a, (2048, 2048))[0], h=R.sizes.get(a, (2048, 2048))[1]) for a in pieces]; P.save(F, J)      # layers may be smaller than the sheet they light
+        if R.hall and a == 0: small = room.save(R, F, L, P)
+    J = P.read(F); [J['atlases'][a].update(w=R.sizes.get(a, (2048, 2048))[0], h=R.sizes.get(a, (2048, 2048))[1]) for a in pieces]; R.hall and (J['atlases'][0].update(small=small), J.update(cubes=1)); P.save(F, J)      # layers may be smaller than the sheet they light
     pts, count, step = grid(R); x0, z0 = R.volume[0], R.volume[1]; ys = R.volume[5]; P.write_volume(F, (x0, ys[0], z0), (step[0], ys[1] - ys[0], step[1]), count, air, np.load(D + '/normals.npy'), see, inside=np.load(D + '/inside.npy'), ys=ys)
     [os.remove(f'{TO}/{f}') for f in os.listdir(TO) if not os.path.exists(f'{F}/{f}')]; [shutil.move(f'{F}/{f}', f'{TO}/{f}') for f in os.listdir(F)]; F = TO
     for f in sorted(os.listdir(F)): log(f'{os.path.getsize(F + "/" + f) // 1024:6} KB  {f}')

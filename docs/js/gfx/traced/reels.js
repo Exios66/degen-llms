@@ -65,7 +65,9 @@ export function turning(material, reels) {
     onBeforeCompile.call(material, shader, renderer); Object.assign(shader.uniforms, { tReels: { value: reels }, uReelTime: SHARED.uTime, uReelCalm: SHARED.uCalm });
     shader.vertexShader = shader.vertexShader.replace("void main() {", `varying float vMachine;
       void main() {
-        #ifdef USE_INSTANCING
+        #if defined(USE_BATCHING)
+          vMachine = fract(dot(getBatchingMatrix(getIndirectIndex(gl_DrawID))[3].xz, vec2(0.3719, 0.6173)));
+        #elif defined(USE_INSTANCING)
           vMachine = fract(dot(instanceMatrix[3].xz, vec2(0.3719, 0.6173)));
         #else
           vMachine = fract(dot(floor(position.xz), vec2(0.3719, 0.6173)) * 0.0);

@@ -54,13 +54,10 @@ const EAR = 0.0775; const DEEP = 0.1005; const BACK = 0.012; const EYES = 0.119;
 
 /** How much larger than that skull a hat may be: hair gives way under it. */
 const MOST_HAT = 1.1;
-/** What a hat does to the hair: from which height it is pressed, into which half width and depth, and round which line. null: nothing. */
-export function pressed(figure, look) { if (!look.hat || figure.hatted || BARE.has(look.hat)) return null; const { anchors: a, skull: [wide, deep] } = figure; return [a.crown[1] - 0.064, Math.min(MOST_HAT * EAR, wide) * 1.03, Math.min(MOST_HAT * DEEP, deep) * 1.03, a.crown[2]]; }
 /** Metres some hats go further down over the head. */
 const SINKS = { pillbox: 0.03, cap: -0.008, fedora: 0.0116 };
 /** Crowns that are lower on a real head than they were made. */
 const LOW = { fedora: 0.8 };
-const BARE = new Set(["headset", "flower", "visor", "plume"]);
 
 /**
  * Where a hat or a pair of glasses sits.

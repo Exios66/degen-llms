@@ -75,6 +75,8 @@ const HEAD = `#include <common>
   varying vec3 vRoomAt;
   uniform mediump sampler3D tVolume; uniform vec3 uVolMin, uVolCell, uVolSize, uSunA, uSunB, uSunALight, uSunBLight, uBoxMin, uBoxMax, uEye; uniform vec4 uVolHeights;
   uniform float uTraced, uMean, uShade, uCut; uniform vec3 uFocus; uniform vec4 uWalls;
+  /** How open a place is that has no lightmap: 1 but in the hollows of things made of cubes (js/gfx/voxel). */
+  float roomHollow = 1.0;
   struct RoomLight { vec4 r, g, b, v; };
   /** The light that passes through a place in the room. */
   RoomLight roomLight(vec3 p) {
@@ -161,6 +163,7 @@ const WORLD_MAPS = `
       #ifdef ROOM_HOLLOW
         fallen *= vHollow;
       #endif
+      fallen *= roomHollow;
     #endif
     #ifdef USE_LIGHTMAP
       // Where the sun lies, a figure takes the sun away; elsewhere it stands in the way of the lamps over it.
@@ -183,6 +186,7 @@ const WORLD_MAPS = `
       #ifdef ROOM_HOLLOW
         iblRadiance *= mix(1.0, vHollow * vHollow, metal);
       #endif
+      iblRadiance *= mix(1.0, roomHollow * roomHollow, metal);
     } }
     #ifdef ROOM_MIRROR
       if (uMirror > 0.5) {
@@ -312,7 +316,7 @@ const FIGURE_MAPS = `
       reflectedLight.indirectSpecular += figHair * comb * (0.05 * pow(max(1.0 - th * th, 0.0), 60.0) + 0.55 * material.diffuseColor * pow(max(1.0 - th2 * th2, 0.0), 14.0));
     }
     // The figure's own shadow under a lamp overhead, and the dark between its feet and the floor.
-    fallen *= 1.0 - uShade * 0.7 * (1.0 - figureShade) * (1.0 - sunlit);
+    fallen *= (1.0 - uShade * 0.7 * (1.0 - figureShade) * (1.0 - sunlit)) * roomHollow;
     irradiance = fallen * PI;
     #if defined( USE_ENVMAP ) && defined( RE_IndirectSpecular )
       float reached = clamp(roomLum(fallen) / max(uMean, 1e-4), 0.0, 1.1); reached = mix(1.0, reached, 0.3 + 0.6 * material.roughness);

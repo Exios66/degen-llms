@@ -12,20 +12,20 @@ import { fileURLToPath } from "node:url";
 import { castLook, isFemme } from "../docs/js/gfx/casting.js";
 import { CAST } from "../docs/js/gfx/cast.js";
 import { Frame } from "../docs/js/gfx/figure-frame.js";
-import { loadThings, wornThings } from "../docs/js/gfx/figure-things.js";
+import { handOver, wornThings } from "../docs/js/gfx/figure-things.js";
 import { folk, readFrom } from "../docs/js/gfx/folk.js";
 import { CARRIES, HAIRSTYLES, HATS, OUTFITS, POSES, randomGuest } from "../docs/js/gfx/looks.js";
 import { loadMotion, loadPart, MOTION, Mover } from "../docs/js/gfx/motion.js";
 import { Person } from "../docs/js/gfx/people.js";
-import { loadHeld } from "../docs/js/gfx/voxel/held.js";
+import { heldThing, isHeld, loadHeld } from "../docs/js/gfx/voxel/held.js";
 import { unzip } from "../docs/js/gfx/voxel/vox-file.js";
 import { contacts, solids } from "./realism/voxel/people-solid.mjs";
-import { Box3, Vector3 } from "../docs/vendor/three.bundle.js";
+import { Box3, MeshStandardMaterial, Vector3 } from "../docs/vendor/three.bundle.js";
 
 const people = join(dirname(fileURLToPath(import.meta.url)), "../docs/assets/people"); let passed = 0;
 const check = async (name, fn) => { await fn(); passed += 1; console.log(`  ok  ${name}`); };
 const read = (path) => { const b = readFileSync(join(people, path)); return b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength); };
-const book = JSON.parse(readFileSync(join(people, "cast.json"), "utf8")); const things = await loadThings(async () => read("things.bin")); await loadMotion(read("motion.bin"));
+const book = JSON.parse(readFileSync(join(people, "cast.json"), "utf8")); await loadMotion(read("motion.bin"));
 await loadHeld(async (name) => read(name)); for (const part of new Set(Object.values(MOTION.parts).flat())) await loadPart(part, read(`motion-${part}.bin`));
 const id = (o) => o.id ?? o; const ids = Object.keys(book.people); const files = new Map(); const near = new Map(); readFrom(async (path) => read(path)); await folk.open();
 for (const name of ids) { files.set(name, { large: await unzip(read(`vox/${name}.vox`)), small: await unzip(read(`vox/${name}_s.vox`)) }); near.set(name, await folk._load(name, true)); }
@@ -42,6 +42,9 @@ await check("everybody is whole, dressed and within the budget", () => {
     const [full, mid, low] = shape.ranges.map(([, n]) => n / 3); assert.ok(full <= 48000 && mid <= 14000 && low <= 4500, `${name}: ${full}, ${mid}, ${low} triangles`); assert.ok(shape.ranges.every(([from, n]) => from + n <= g.index.count && n > 900), `${name}: three versions`);
     for (const level of [0, 1, 2]) for (const part of ["head", "top", "hips", "armL", "armR", "foreL", "foreR", "restL", "restR", "thighL", "thighR", "shinL", "shinR", "footL", "footR"]) assert.ok(shape.parts.get(level).some((p) => p.name === part), `${name}: ${part} in version ${level}`);
     const zones = new Set(shape.paint.map((p) => p.zone).filter(Boolean)); for (const zone of ["eyes", "mouth"]) assert.ok([...zones].some((z) => z.startsWith(zone)), `${name}: ${zone} are drawn`);
+    // With both files read, each version must still find its eyes and its mouth among the paints: a cube without a paint is black.
+    const { atlas, paint, faceDots } = shape; for (let i = 0; i < atlas.low * atlas.width; i += 1) assert.ok(!atlas.data[i * 4 + 3] || atlas.data[i * 4] * 256 + atlas.data[i * 4 + 1] <= paint.length, `${name}: every cube has a paint`);
+    const drawn = new Set(); for (let i = 1; i < faceDots.length; i += 2) drawn.add(paint[faceDots[i] - 1].zone); for (const zone of ["eyes1", "eyes2", "eyes4", "mouth1", "mouth2"]) assert.ok(drawn.has(zone), `${name}: ${zone} is painted`);
     const child = book.people[name].sex === "c"; assert.ok(child ? f.tall > 0.8 : f.tall > 1.4 && f.tall < 2.2, `${name}: a grown-up's height`);
   }
   for (const name of ids) assert.ok((book.people[name].tags ?? []).length, `${name}: it is known what they wear`);
@@ -112,16 +115,18 @@ await check("hats sit on the head, glasses on the nose", () => {
 const HIM = ids.find((n) => book.people[n].sex === "m"); const HER = ids.find((n) => book.people[n].sex === "f");
 await check("everything that can be carried is there, and hands reach it", () => {
   for (const name of [HIM, HER]) { const f = figure(name); for (const carry of CARRIES.map(id)) {
-    assert.ok(things.things[carry], carry); const m = new Mover({ joints: f.joints, sex: f.sex, seed: 7 }); for (let k = 0; k < 40; k += 1) m.update(0.05, k * 0.05, { pose: carry === "broom" ? "sweep" : "idle", speed: 0, heading: 0, turn: 0, carry });
+    const held = handOver(carry, {}, false, 3); assert.ok(held?.object.children.length, carry); const m = new Mover({ joints: f.joints, sex: f.sex, seed: 7 }); for (let k = 0; k < 40; k += 1) m.update(0.05, k * 0.05, { pose: carry === "broom" ? "sweep" : "idle", speed: 0, heading: 0, turn: 0, carry });
     assert.ok(m.grip && Array.from(m.grip.at).every(Number.isFinite), `${carry} has its place`);
   } }
-  for (const name of ["chair", "wheel", "badge", "lanyard", "wristband"]) assert.ok(things.things[name], name);
+  for (const name of ["chair", "wheel", "badge", "lanyard", "wristband"]) assert.ok(isHeld(name), name);
+  // The clear parts: spectacles, the veil, a drink.
+  for (const name of ["clear_trim", "veil", "drink", "tray"]) assert.ok(heldThing(name, 0xffffff, { glass: new MeshStandardMaterial() }).meshes.length > 1, `${name} is clear in part`);
 });
 
 await check("boxing gloves close round the hands and go where they go", () => {
   const frame = new Frame(); const at = new Vector3(); const hand = new Vector3();
   for (const name of ids.filter((n) => book.people[n].tags.includes("boxer"))) {
-    const f = figure(name); frame.fit(f.joints, f.parents); const list = wornThings(f, { gloves: 0xb3263e }, false); assert.equal(list.length, 2, `${name} has two`);
+    const f = figure(name); frame.fit(f.joints, f.parents); const list = wornThings(f, { gloves: 0xb3263e }, false).filter((worn) => !worn.part.endsWith("_trim")); assert.equal(list.length, 2, `${name} has two`);
     for (const lift of [0, 1.1]) for (const [k, side] of ["L", "R"].entries()) {
       const arm = book.bones.indexOf(`arm${side}`) * 4; frame.q[arm] = Math.sin(lift / 2); frame.q[arm + 3] = Math.cos(lift / 2); frame.solve(); const { object, follow } = list[k]; follow(frame); hand.fromArray(frame.at, book.bones.indexOf(`middle1${side}`) * 3);
       const p = object.geometry.attributes.position; let far = 0; const mid = new Vector3(); for (let i = 0; i < p.count; i += 1) { at.fromBufferAttribute(p, i).applyMatrix4(object.matrix); far = Math.max(far, at.distanceTo(hand)); mid.add(at); } mid.divideScalar(p.count);
@@ -167,7 +172,7 @@ await check("the files are small, and none is missing", () => {
   for (const name of ids) for (const [s, most] of [["", 60], ["_s", 20]]) { const file = `vox/${name}${s}.vox`; known.add(file); const kb = size(file) / 1024; assert.ok(kb < most, `${name}${s}: ${kb.toFixed(0)} KB`); }
   for (const file of readdirSync(join(people, "vox"))) assert.ok(known.has(`vox/${file}`), `vox/${file} belongs to nobody`);
   assert.match(readFileSync(join(people, "LICENSE-rocketbox.txt"), "utf8"), /MIT License[\s\S]*Permission is hereby granted/, "the licence of the people lies beside them");
-  let bytes = 0; for (const file of [...known, "cast.json", "motion.bin", "things.bin", "held.vox", "worn.vox"]) bytes += size(file); assert.ok(bytes < 12e6, `${(bytes / 1e6).toFixed(1)} MB`); console.log(`      ${ids.length} people, ${(bytes / 1e6).toFixed(2)} MB`);
+  let bytes = 0; for (const file of [...known, "cast.json", "motion.bin", "held.vox", "worn.vox"]) bytes += size(file); assert.ok(bytes < 12e6, `${(bytes / 1e6).toFixed(1)} MB`); console.log(`      ${ids.length} people, ${(bytes / 1e6).toFixed(2)} MB`);
 });
 
 console.log(`people: ${passed} checks`);

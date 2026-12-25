@@ -165,6 +165,7 @@ for (const id of rooms) if (json(`${id}/room.json`).cubes) check(`${id}: near an
   const fine = new RoomCubes(unpacked(`${id}/room.vox`), { quality: "high", lighting }); const plain = new RoomCubes(unpacked(`${id}/room.small.vox`), { quality: "high", lighting, light: maps }); fine.pair(plain);
   const eye = (mesh, layers) => layers.some((n) => mesh.layers.isEnabled(n)); const drawn = (mesh) => Math.min(mesh.geometry.index.count - mesh.geometry.drawRange.start, mesh.geometry.drawRange.count) / 3;
   assert.ok(plain.meshes.every((o) => o.layers.isEnabled(ONLY_MIRROR)) && fine.meshes.every((o) => !o.layers.isEnabled(ONLY_MIRROR)), "the mirror sees one room"); assert.ok(fine.pairs.length > fine.meshes.length * 0.6, "most parts have both levels");
+  for (const { near } of fine.pairs) if (near.userData.tile) assert.equal(near.geometry.index.version, 1, `${near.name}: its faces in their new order go to the graphics card again`);
   for (const { far } of fine.pairs) { const { tile } = far.userData; if (!tile) continue; const { min, max } = far.geometry.boundingBox; assert.ok(min.x > tile[0] - 0.06 && max.x < tile[2] + 0.06 && min.z > tile[1] - 0.06 && max.z < tile[3] + 0.06, `${far.name} stays on its piece of the plan`); }
   const most = fine.meshes.reduce((n, o) => n + o.geometry.index.count / 3, 0);
   for (const at of [[15, 2.9, 32], [15, 2.9, 15], [4, 2.9, 24], [15, 2.9, 32]]) {

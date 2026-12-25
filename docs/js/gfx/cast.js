@@ -32,7 +32,7 @@ export const CAST = {
   keys_desk_arcade: { object: true },
   row_f_coupe: { object: true },
   // Lobby and casino
-  chip_chandler: p("tux", 0xf0e6d2, "medium", "chestnut", "curly", { who: "Tuxedo_Male_03", accent: 0xb3263e, beard: "moustache", height: 1.05, pose: "wave" }),
+  chip_chandler: p("tux", 0x5e1724, "medium", "chestnut", "curly", { who: "Tuxedo_Male_03", accent: 0xb3263e, beard: "moustache", height: 1.05, pose: "wave" }),
   lobby_statue: { object: true },
   tourist_tina: p("tourist", 0xf25c8a, "fair", "blonde", "bun", { who: "Female_Adult_01", femme: true, glasses: "shades", hat: "sunhat", carry: "camera" }),
   bell_desk_bruno: p("valet", WINE, "tan", "black", "buzz", { who: "Bellman_01", hat: "pillbox", hatColor: WINE, build: 1.12, beard: "moustache" }),

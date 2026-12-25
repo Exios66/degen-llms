@@ -60,7 +60,7 @@ class Paint:
             self.known[key] = len(self.list)
         return self.known[key]
 
-    def settle(self, grid):
+    def settle(self, grid, least=9):
         """single odd cubes of cloth take the tone round them"""
         plain = np.zeros(65536, np.uint16)
         for i, t in enumerate(self.list, 1):
@@ -79,7 +79,7 @@ class Paint:
             lumps, many = nd.label(grid == t, near)
             if many < 2:
                 continue
-            for i in np.nonzero(np.bincount(lumps.ravel())[1:] < 9)[0] + 1:
+            for i in np.nonzero(np.bincount(lumps.ravel())[1:] < least)[0] + 1:
                 at = np.argwhere(lumps == i)
                 a, z = np.maximum(at.min(0) - 1, 0), at.max(0) + 2
                 box = tuple(slice(u, v) for u, v in zip(a, z))

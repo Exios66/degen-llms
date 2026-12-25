@@ -40,7 +40,7 @@ export function thingMaterial(atlas, { quality = "high", cut = false, box = null
 /** How many dots of the screen a cube of a level may be large before the next finer one is taken. */
 const COARSE = { low: 7, medium: 4.5, high: 2.8, ultra: 1.8 };
 /** Triangles that near levels, and far ones instead of the leanest, may add in all: what is seen largest comes first. */
-const MOST = { low: [0, 3e4], medium: [6e4, 5e4], high: [1.2e5, 8e4], ultra: [5e5, 4e5] };
+const MOST = { low: [0, 1e4], medium: [6e4, 5e4], high: [1.2e5, 8e4], ultra: [5e5, 4e5] };
 /** Once chosen, a level stays until the thing has moved a good deal nearer or farther. */
 const STAY = 0.88;
 const m = new Matrix4(); const q = new Quaternion(); const e = new Euler(); const at = new Vector3(); const size = new Vector3(); const dye = new Color();

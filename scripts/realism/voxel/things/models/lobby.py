@@ -101,12 +101,13 @@ def frond(v, P, side, n, long, greens, droop=.35, rib='leaf #6f7a34', taper=.5, 
 
 def palm(v, y0, n, high, reach, greens, r=.05, leaf=.42, lift=.8, leaflets=0, droop=.35, stems=True, turn=.4):
     """a parlour palm's crown out of a pot at height y0"""
-    leaflets = leaflets or max(6, int(reach * 11 * min(1, .028 / v.h)))
+    leaflets = leaflets or max(6, int(reach * 11 * min(1, .028 / v.h))); far = v.h >= .05      # in large cubes: green ribs and flat, longer leaflets, or a frond looks like a garland
     for i in range(n):
         a = turn + i * 2.39996 + v.rng.uniform(-.2, .2); k = (i + .5) / n; up = high * (1.0 - .42 * k) * v.rng.uniform(.93, 1.05); out = reach * (.55 + .5 * k) * v.rng.uniform(.92, 1.08); c, s = math.cos(a), math.sin(a); b = r * (.4 + .6 * k)
         P = [(c * b, y0, s * b), (c * (b + out * .10), y0 + up * .45, s * (b + out * .10)), (c * out * .38, y0 + up * .86, s * out * .38), (c * out * .72, y0 + up * .98, s * out * .72), (c * out, y0 + up * (.80 - .15 * k), s * out)]
         if v.h >= .05 and i % (2 if v.h > .06 else 4) == 1: continue      # from afar fewer will do
-        frond(v, P, None, leaflets, leaf * (.85 + .3 * v.rng.random()), greens, droop, first=.34, wide=2 if v.h < .03 else 1)
+        frond(v, P, None, leaflets, leaf * (.85 + .3 * v.rng.random()) * (1.15 if far else 1), greens, droop * (.3 if far else 1), first=.3 if far else .34, wide=2 if v.h < .03 else 1, **({'rib': greens[2]} if far else {}))
+        if far: v.line(spline(np.array(P, float), 40)[:16], 'leaf #6f7a34')
 
 
 GREENS = ['leaf #2f5e33', 'leaf #3a6c38', 'leaf #264f2c', 'leaf #467a3f', 'leaf #2b5a35']

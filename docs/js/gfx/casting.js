@@ -34,6 +34,8 @@ export const lightOf = (hex) => { const n = typeof hex === "string" ? parseInt(h
 const bright = ([r, g, b]) => 0.2126 * r + 0.7152 * g + 0.0722 * b;
 /** How far apart two colours look, 0 to about 1.5. */
 function apart(a, b) { const [p, q] = [a, b].map((c) => lightOf(c).map(Math.cbrt)); return Math.hypot((p[0] - q[0]) * 0.8, p[1] - q[1], (p[2] - q[2]) * 0.6) * 1.4; }
+/** Whether cloth of this colour could be taken for the skin of its wearer: much like it, or a brown not far from it. */
+const bare = (cloth, skin) => { const d = apart(cloth, skin); const [r, g, b] = lightOf(cloth); return d < 0.2 || (d < 0.45 && r > g && g > b && r - b > r * 0.3); };
 
 // ─── The choice ────────────────────────────────────────────────────────────
 
@@ -83,7 +85,8 @@ export function dyesOf(look, who, seed = 1, tones = null) {
   const out = [null, null, null]; const { tint = [], tags = [] } = who; const pair = tags.includes("suit") || tags.includes("tux"); let top = null;
   // Chance chooses, but a colour that many here wear already is less likely.
   const seen = (c) => { let n = 0; for (const [tone, many] of tones ?? []) if (apart(tone, c) < 0.14) n += many; return n; };
-  const own = ({ default: was, also = [] }, salt) => [was, ...also].map((c, i) => [mix(seed ^ (salt + i * 7919)) - Math.min(4, seen(c)) * 0.6, c]).sort((a, b) => b[0] - a[0])[0][1];
+  // Cloth as brown as its wearer would look like none: another of the colours is taken.
+  const own = ({ default: was, also = [] }, salt) => [was, ...also].map((c, i) => [mix(seed ^ (salt + i * 7919)) - Math.min(4, seen(c)) * 0.6 - (who.skin && bare(c, who.skin) ? 4 : 0), c]).sort((a, b) => b[0] - a[0])[0][1];
   tint.forEach((t, i) => {
     let wish = look.dyes?.[t.name] ?? null; let asked = true; if (wish === null && look.dyed) wish = OF_ACCENT.test(t.name) ? look.accent : BELOW.test(t.name) && !(pair && top !== null) ? null : look.color;
     // A suit is of one cloth, or it is two halves that go together.

@@ -26,16 +26,32 @@ class Numbers extends Atlas {
   }
 }
 
+/** How far the small steps along a piece turn their face outwards: wholly where limbs taper, in part on the trunk and on skirts. */
+const ROUND = [[/^(arm|fore|thigh|shin)[LR]$/, 0.94], [/^(hips|mid|top|skirt\d)$/, 0.55]];
+/**
+ * A sleeve that tapers ends in steps one cube deep. They look along the arm, so the light finds them dark while all round them is bright: a sleeve full of dots.
+ * They are given the light of the cloth round them. @param {{ name: string, cell: number, geometry: BufferGeometry }} part
+ */
+function soften({ name, cell, geometry }) {
+  const much = ROUND.find(([kind]) => kind.test(name))?.[1]; if (!much || !geometry) return; const p = geometry.attributes.position.array; const n = geometry.attributes.normal.array; const { min, max } = geometry.boundingBox; const mx = (min.x + max.x) / 2; const mz = (min.z + max.z) / 2;
+  for (let i = 0; i < p.length / 3; i += 4) {
+    if (!n[i * 4 + 1]) continue; let [x0, x1, z0, z1] = [Infinity, -Infinity, Infinity, -Infinity]; for (let k = i; k < i + 4; k += 1) { x0 = Math.min(x0, p[k * 3]); x1 = Math.max(x1, p[k * 3]); z0 = Math.min(z0, p[k * 3 + 2]); z1 = Math.max(z1, p[k * 3 + 2]); }
+    if (Math.min(x1 - x0, z1 - z0) > cell * 1.5) continue; const x = (x0 + x1) / 2 - mx; const z = (z0 + z1) / 2 - mz; const far = Math.hypot(x, z) || 1; const up = Math.sign(n[i * 4 + 1]) * (1 - much); const long = Math.hypot(much, up);
+    for (let k = i; k < i + 4; k += 1) { n[k * 4] = Math.round((x / far) * much / long * 127); n[k * 4 + 1] = Math.round(up / long * 127); n[k * 4 + 2] = Math.round((z / far) * much / long * 127); }
+  }
+}
+
 /** The cubes of a body, from one or two files. */
 export class Shape {
   constructor() { this.atlas = new Numbers(WIDE, 32); this.parts = new Map(); this.slots = []; this.paint = null; this.figure = null; this.measures = null; this.geometry = null; this.version = 0; }
 
   /** @param {ArrayBuffer | Uint8Array} bytes a file without its gzip */
   add(bytes) {
+    // Both files count the same paints, the small one a few more at the end.
     // The tones of the files are numbers in the list of paints: the atlas keeps numbers, the colours come later, for each person.
-    const { header, parts } = readVox(bytes, { atlas: this.atlas }); this.paint = header.paint; this.figure ??= header.figure ?? null; this.measures ??= header.measures ?? null;
+    const { header, parts } = readVox(bytes, { atlas: this.atlas }); if (header.paint.length > (this.paint?.length ?? 0)) this.paint = header.paint; this.figure ??= header.figure ?? null; this.measures ??= header.measures ?? null;
     for (const part of parts) {
-      if (!this.parts.has(part.level)) this.parts.set(part.level, []); this.parts.get(part.level).push(part);
+      soften(part); if (!this.parts.has(part.level)) this.parts.set(part.level, []); this.parts.get(part.level).push(part);
       if (!this.slots.some((s) => s.name === part.name)) { const { name, bone, frame, origin, pivot, high, under, walls, legs } = part; let back; if (/^foot[LR]$/.test(name)) { back = 0; const { array, count } = part.geometry.attributes.position; for (let i = 0; i < count; i += 1) back = Math.min(back, array[i * 3 + 2]); } this.slots.push({ name, bone, frame, origin, pivot, high, under, walls, legs, back }); }
     }
     this._join(); this.version += 1; this.atlas.map.value.dispose(); return this;

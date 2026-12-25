@@ -1,6 +1,6 @@
 """Hats, glasses, souvenirs and boxing gloves as cubes: python people_worn.py  -> docs/assets/people/worn.vox (read by docs/js/gfx/voxel/held.js)
 The shapes and places are those of ../people/things.py. A part NAME takes the first dye of a look, NAME_trim the second; NAME_lo and NAME_trim_lo are the same from afar.
-Gloves lie in the space of a hand: x to the thumb, y to where the fingers close, z along the arm; 0, 0, 0 is the wrist."""
+What is clear (glasses, the veil) stays smooth and stands in the header as in held.vox. Gloves lie in the space of a hand: x to the thumb, y to where the fingers close, z along the arm; 0, 0, 0 is the wrist."""
 import math, os, sys
 import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [HERE, HERE + '/things', HERE + '/../people', HERE + '/../props']
@@ -38,6 +38,13 @@ def modelled(name):
     return out
 
 
+def clear(name):
+    """the parts of a thing that light goes through, by material as in things/pack.py; None if there are none"""
+    if name not in made.THINGS: return None
+    g = kit.G(lo=False); made.THINGS[name][0](g); g.parts = [p for p in g.parts if kit.NAMES[p.m] == 'p_clear']; found = pack.keen(g) if g.parts else None
+    return {'p_glass': found['p_clear']} if found else None
+
+
 def glove(side):
     k = 1 if side == 'R' else -1; mitt, band = V(.0125), V(.0125); c = 'leather #ffffff dye'
     mitt.ball(0, .016, .088, .064, .056, .092, c, p=2.3); mitt.ball(.058, .028, .052, .027, .028, .05, c)
@@ -49,10 +56,11 @@ def glove(side):
 
 
 if __name__ == '__main__':
-    P = voxfile.Palette(); parts = []
+    P = voxfile.Palette(); parts = []; sharp = {}
     for name, two in [(n, modelled(n)) for n, (f, m) in made.THINGS.items() if m.get('at') not in ('hand', 'floor', 'hub')] + [(f'glove{s}', glove(s)) for s in 'LR']:
         for v, tail in zip(two, ('', '_trim')):
             if not v.a.any(): continue
             v.tidy(4 if v.h < .01 else 8, False); v.trim(); far = v.half(); far.trim(); parts += [pack.level(v, name + tail, None, P)[1], pack.level(far, f'{name}{tail}_lo', None, P)[1]]
+        if glass := clear(name): sharp[name if two[0].a.any() else name + '_trim'] = glass
         print(name, [v.count() for v in two], flush=True)
-    print(voxfile.write(HERE + '/../../../docs/assets/people/worn.vox', P, parts, keen={}) // 1024, 'KB')
+    print(voxfile.write(HERE + '/../../../docs/assets/people/worn.vox', P, parts, keen=sharp) // 1024, 'KB')

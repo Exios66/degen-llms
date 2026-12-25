@@ -17,7 +17,7 @@ const POLISH = 0.85;
 const SHINE = 1.9;
 const middle = new Vector3(); const box = new Box3();
 /** Every part has two levels where the simpler room is at hand: triangles that the fine ones may add in all, how many dots of the screen a cube of 5 cm must be large, and how long a level stays. */
-const MOST = { high: 100000, ultra: 260000 }; const COARSE = { high: 2.8, ultra: 1.8 }; const STAY = 0.88;
+const MOST = { high: 80000, ultra: 260000 }; const COARSE = { high: 2.8, ultra: 1.8 }; const STAY = 0.88;
 
 /** The picture of the room that a place mirrors: the one whose box it lies in, else the nearest. */
 export function probeFor(probes, at) {
@@ -31,7 +31,7 @@ function sorted(geometry, [x0, z0, x1, z1]) {
     let out = false; for (let c = 0; c < 4; c += 1) { const o = (array[i] + c) * 3; if (at[o] < x0 - 1e-3 || at[o] > x1 + 1e-3 || at[o + 2] < z0 - 1e-3 || at[o + 2] > z1 + 1e-3) out = true; }
     (out ? beyond : within).push(...array.subarray(i, i + 6));
   }
-  array.set(within); array.set(beyond, within.length); return within.length;
+  array.set(within); array.set(beyond, within.length); geometry.index.needsUpdate = true; return within.length; // the probes may have drawn it already
 }
 
 export class RoomCubes {

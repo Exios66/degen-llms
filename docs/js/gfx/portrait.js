@@ -45,7 +45,7 @@ function getStudio() {
   const scene = new Scene();
   const key = new DirectionalLight(0xfff0de, 2.7);
   key.position.set(-1.9, 3.4, 3.2); key.target.position.set(0, 1.2, 0);
-  key.castShadow = true; key.shadow.mapSize.set(1536, 1536); key.shadow.radius = 5; key.shadow.bias = -0.0004; key.shadow.normalBias = 0.008;
+  key.castShadow = true; key.shadow.mapSize.set(1536, 1536); key.shadow.radius = 5; key.shadow.bias = -0.0004; key.shadow.normalBias = 0.015;
   Object.assign(key.shadow.camera, { left: -1.1, right: 1.1, top: 1.2, bottom: -1.3, near: 0.5, far: 8 });
   const back = new DirectionalLight(0xe6eeff, 1.3);
   back.position.set(2.6, 2.6, -2.8);

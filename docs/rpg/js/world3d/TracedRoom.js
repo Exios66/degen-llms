@@ -194,7 +194,7 @@ export class TracedRoom extends Room {
     if (!this.lighting) return; const { hour } = this.light; this.lighting.show(hour, this.bearing); this.city?.show(hour); this.ring?.show(hour); this.around?.show(hour);
     const { sun, mean } = this.lighting; this.sun.color.copy(sun.color); this.sun.intensity = Math.PI;
     // Where two pieces of a floor or wall do not quite meet, the light of the room shows and not the dark behind it.
-    if (!this.theme.outdoor) (this.scene.background ??= new Color()).copy(mean).multiplyScalar(0.55);
+    if (!this.theme.outdoor) (this.scene.background ??= new Color()).copy(mean).multiplyScalar(this.cubes ? 0.06 : 0.55); // a model of cubes stands on dark ground
     // Only what is left of the old dressing is lit by these two.
     this.hemi.color.copy(mean); this.hemi.groundColor.copy(mean).multiplyScalar(0.7); this.hemi.intensity = Math.PI * 1.1;
     for (const [group, when] of this.passing) group.visible = when.includes(Math.floor(this.clock * 4));

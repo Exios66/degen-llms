@@ -30,6 +30,14 @@ The commands are those of `../world` (README there): `python ../world/build.py N
 
 Checks: `node scripts/smoke-test-traced.mjs`.
 
+## Near and far
+
+`room.small.vox` serves three times: as the whole room on low, as what a polished floor mirrors on high and ultra, and there also for every part that stands far off
+(`docs/js/gfx/voxel/room-cubes.js`, `pair` and `look`). A part keeps its fine cubes while a cube of 5 cm is larger on the screen than `COARSE` dots and the triangles this
+costs in all stay under `MOST`; `dear=5` on a group lets it count as five times nearer. The pieces of the plan carry their edges (`tile`): faces of the simple room are cut
+there (`cut_up`), faces of the fine room that reach into the next piece stay drawn, so that no hole opens between two levels. Patterns one cell wide on a flat ground, such as
+the net on the lift doors, are lost in the simple room.
+
 ## People
 Every person of `docs/assets/people/cast.json` becomes solid pieces, one a bone: no skin bends, so nothing stretches, and the pieces reach into each other at the joints, so nothing opens.
 

@@ -21,7 +21,7 @@ PEOPLE = Path(__file__).resolve().parents[3] / "docs/assets/people"
 LEVELS = ((.0125, .01), (.025, .02), (.05, .04))  # metres a cube: body, head and hands
 STUFFS = {
     "skin": dict(rough=.62, vary=.02), "hair": dict(rough=.5, vary=.07), "cloth": dict(rough=.86, vary=.045),
-    "leather": dict(rough=.34, vary=.03, coat=.3), "button": dict(rough=.3, vary=0), "metal": dict(rough=.28, metal=1, vary=.02, tilt=.3)}
+    "leather": dict(rough=.58, vary=.03, coat=.06), "button": dict(rough=.3, vary=0), "metal": dict(rough=.28, metal=1, vary=.02, tilt=.3)}
 
 
 def parts(body, paint, level, hands):

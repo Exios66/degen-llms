@@ -11,9 +11,9 @@ import { unzip } from "./voxel/vox-file.js";
 
 const HOME = new URL("../../assets/people/", import.meta.url);
 /** Bodies kept in memory though nobody wears them, and fine ones likewise. */
-const KEPT = 40; const KEPT_LARGE = 12;
+const KEPT = 40; const KEPT_LARGE = 24;
 /** People of fine cubes in one room at a time, portraits aside. */
-const AT_ONCE = 8;
+const AT_ONCE = 24;
 
 async function fetched(path) { const answer = await fetch(new URL(path, HOME)); if (!answer.ok) throw new Error(`${path}: ${answer.status}`); return answer; }
 let read = async (path) => (await fetched(path)).arrayBuffer();

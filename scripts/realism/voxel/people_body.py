@@ -223,7 +223,8 @@ class Body:
             up = [bool((lb == i).any()) and np.median(y[lb == i]) > self.j("thighL")[1] for i in range(len(mid))]
             lab = lab_of(mid)
             open_jacket = "casual" in who.get("tags", []) and any(t["name"] == "jacket" for t in who.get("tint", []))
-            if open_jacket and any(u and np.linalg.norm(c - tan) < 24 for u, c in zip(up, lab)):
+            open_jacket &= any(u and np.linalg.norm(c - tan) < 24 for u, c in zip(up, lab))
+            if open_jacket:
                 for i, c in enumerate(lab):
                     if up[i] and np.hypot(*c[1:]) > 9 and np.abs(np.arctan2(c[2], c[1]) - np.arctan2(tan[2], tan[1])) < .5:
                         mid[i] = [233, 226, 210] if c[0] > tan[0] - 24 else [206, 196, 176]
@@ -234,8 +235,36 @@ class Body:
                         mid[i] = [236, 226, 204] if c[0] > 45 else [198, 176, 140]
             kind[rest] = OTHER + lb
             self.colours = mid
+            if open_jacket:
+                self._closed_shirt(kind, mid)
+            if "tux" in who.get("tags", []) and 0 in channels:
+                self._dinner_jacket(kind)
         self.matter = kind
         self.lum = lum
+
+    def _closed_shirt(self, kind, tones_):
+        """what shows between the halves of an open jacket: one even strip with straight edges, a darker collar along it"""
+        light, dark = [int(np.abs(tones_ - c).sum(1).argmin()) + OTHER for c in ([233, 226, 210], [206, 196, 176])]
+        side, y = np.abs(self.at[:, 0]), self.at[:, 1]
+        ours = np.isin(kind, (DYE0, light, dark))
+        top, low = self.j("neck")[1] - .01, self.j("thighL")[1] - .02
+        front = ours & (self.at[:, 2] > .02) & (side < .14) & (y > low - .12) & (y < top)
+        rows = np.arange(low, top - .02, .02)
+        half = [.14 * np.mean(kind[front & (np.abs(y - h) < .02)] != DYE0) for h in rows]
+        wide = np.clip(np.polyval(np.polyfit(rows, half, 2), np.clip(y, rows[0], rows[-1])), .026, .085)
+        kind[front] = np.where(side < wide, light, DYE0)[front]
+        kind[front & (side < wide) & (side > wide - .016) & (y > top - .2)] = dark
+        # Elsewhere on the trunk the jacket is of one cloth.
+        kind[ours & ~front & (kind != DYE0) & (y > low) & (y < top - .03) & (side < .3)] = DYE0
+
+    def _dinner_jacket(self, kind):
+        """a dinner jacket that takes a dye while the trousers stay black: sleeves and trunk of the dark cloth, down to a hem below the hip"""
+        parts = [i for i, n in enumerate(self.pieces) if n.startswith(("arm", "fore", "hand"))]
+        sleeve = self.weight[:, parts].sum(1) > .5
+        flank = (np.abs(self.at[:, 1] - self.j("chest")[1]) < .06) & (np.abs(self.at[:, 0]) > .09) & ~sleeve
+        cloth = int(np.bincount(kind[flank]).argmax())
+        near = np.r_[[False] * OTHER, np.abs(self.colours - self.colours[cloth - OTHER]).sum(1) < 60][kind]
+        kind[near & (self.kind != HEAD) & (sleeve | (self.at[:, 1] > self.j("thighL")[1] - .075))] = DYE0
 
     def votes(self, ban=(), only=None):
         """places of the surface and what each is made of, without the kinds that are banned"""

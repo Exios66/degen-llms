@@ -20,11 +20,12 @@ import { faceState } from "./figure-face.js";
 import { Frame } from "./figure-frame.js";
 import { Handles, JOINT_NAMES, joints } from "./figure-handles.js";
 import { Rig } from "./figure-rig.js";
-import { handOver, loadThings, wornThings } from "./figure-things.js";
+import { handOver, wornThings } from "./figure-things.js";
 import { Skin } from "./figure-vox.js";
 import { folk } from "./folk.js";
 import { hashString } from "./hash.js";
 import { ONLY_MIRROR } from "./post.js";
+import { loadHeld } from "./voxel/held.js";
 
 export { CARRIES, HAIRSTYLES, HATS, OUTFITS, POSES } from "./looks.js";
 export { lookFromPalette, randomGuest } from "./looks.js";
@@ -40,7 +41,7 @@ const DEFAULT = { skin: 0xe0ac84, hair: 0x2a1c18, hairstyle: "short", outfit: "s
 const NEAR = 215; const FAR = 115; const CLOSE = 190;
 const quality = { plain: false, bias: 1 };
 /** How well people are drawn on this machine: a graphics tier's name. Before the first of them stands, or it holds from the next page on. */
-export function peopleQuality(tier) { quality.plain = tier === "low"; folk.small = tier === "low"; folk.most = tier === "low" ? 12 : 20; quality.bias = { low: 0.45, medium: 0.8, high: 1, ultra: 1.5 }[tier] ?? 1; }
+export function peopleQuality(tier) { quality.plain = tier === "low"; folk.small = tier === "low"; folk.most = tier === "low" ? 12 : 20; quality.bias = { low: 0.8, medium: 0.9, high: 1, ultra: 1.5 }[tier] ?? 1; }
 
 /** Checks in Node have neither files nor anybody to tell. */
 const inPage = typeof document !== "undefined";
@@ -51,7 +52,7 @@ let mover = null; let shop = null;
 function open() {
   shop ??= (async () => {
     const motion = import("./motion.js").then(async (m) => { await m.loadMotion(); return m; }).catch((error) => { tell("People stand still.", error); return null; });
-    const [m] = await Promise.all([motion, folk.open(), loadThings().catch((error) => tell("Hands are empty.", error))]); mover = m;
+    const [m] = await Promise.all([motion, folk.open(), loadHeld().catch((error) => tell("Hands are empty.", error))]); mover = m;
     // More ways to stand and to talk, once everybody is there.
     if (m && !quality.plain && typeof document !== "undefined") setTimeout(() => m.loadPart("chat").catch(() => {}), 4000); return true;
   })();
@@ -89,8 +90,8 @@ function pick(renderer, scene, camera) {
   const level = who.best || px > NEAR ? 0 : px > FAR ? 1 : 2; const [at, n] = ranges[level]; this.geometry.setDrawRange(at, n); who._shown = who._t; who._level = level; if (px > CLOSE) who._close = true;
   who.mesh.material === who.skin.material && who._look();
 }
-/** A shadow is never seen from close by. */
-function shade() { const { who } = this.userData; const [at, n] = who._body.shape.ranges[who._level ? 2 : 1]; this.geometry.setDrawRange(at, n); }
+/** The shadow is thrown by the same cubes that are seen: larger ones would stand out of the small ones and dot them with shade. */
+function shade() { const { who } = this.userData; const [at, n] = who._body.shape.ranges[who._level ?? 1]; this.geometry.setDrawRange(at, n); }
 
 /** Who stands in the scenes right now, so that twins are rare. */
 const worn = new Map();

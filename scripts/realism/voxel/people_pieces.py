@@ -140,7 +140,7 @@ class Cutter:
         grid[there.ravel()] = 65535
         tone = (colour or (lambda q, n: self.tint(q, n, size)))(p, need)
         grid[need] = tone[need]
-        grid = self.paint.settle(grid.reshape(shape))
+        grid = self.paint.settle(grid.reshape(shape), 24 if slot.startswith("skirt") else 9)
         used = np.nonzero(there)
         a, z = [int(u.min()) for u in used], [int(u.max()) + 1 for u in used]
         grid = grid[a[0]:z[0], a[1]:z[1], a[2]:z[2]]
@@ -345,6 +345,8 @@ class Cutter:
         cap = float(np.clip(self.girth(a - [.02, 0, 0], d, np.array([0, 1., 0]), .1, False) + .002, slim * .86, slim * .95))
 
         sleeves = self.limb("arm", a, f, s, .06, .1), self.limb("fore", f, h, s, .2)
+        # A child's arm is so thin that the ball of the elbow must come nearer to its skin.
+        deep = .5 if self.b.who["sex"] == "c" else 1.
 
         def upper(p):
             q = p - a
@@ -354,7 +356,7 @@ class Cutter:
             k = np.clip(on / .15, 0, 1)
             k = k * k * (3 - 2 * k)
             own = (wide < max(cap, s * .75) * (1 - k) + most * k) & (on >= 0) & (off < 0)
-            return own, ((q ** 2).sum(1) < cap * cap) & (on < 0) | self.inner(p, s) & self.ball(p, f, e) & (off >= 0)
+            return own, ((q ** 2).sum(1) < cap * cap) & (on < 0) | self.inner(p, s, deep) & self.ball(p, f, e) & (off >= 0)
 
         cuff = self.b.cuff()
 
@@ -365,7 +367,7 @@ class Cutter:
             q = p - h
             along_ = q @ unit(h - f)
             core = (np.linalg.norm(q - along_[:, None] * unit(h - f), axis=1) < .021) & (along_ > -.06) & (along_ < .016)
-            return solid & (on >= 0) & (off < cuff), core | (self.inner(p, s) & self.ball(p, f, e) & (on < 0))
+            return solid & (on >= 0) & (off < cuff), core | (self.inner(p, s, deep) & self.ball(p, f, e) & (on < 0))
 
         paint = lambda q, n: self.tint(q, n, s, ban=(HAIR,))
 
@@ -489,6 +491,10 @@ class Cutter:
 
         def thigh(p):
             own = leg(p) & (self.beyond("thigh", p) >= 0) & (p[:, 1] > k[1])
+            if hem is not None and s > .04:
+                # Under a short skirt large cubes would leave nothing between hip and knee.
+                far = np.clip((p - t) @ (k - t) / ((k - t) @ (k - t)), 0, 1)
+                own |= (((p - t - far[:, None] * (k - t)) ** 2).sum(1) < .04 ** 2) & (self.beyond("thigh", p) >= 0) & (p[:, 1] > k[1]) & side(p)
             up = self.ball(p, t, .096) & (self.beyond("thigh", p) < 0) & self.hidden(p, s)
             return own, (up | (self.ball(p, k, r) & (p[:, 1] <= k[1]))) & self.leg_inner(p, s, leg)
 

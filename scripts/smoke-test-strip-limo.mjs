@@ -27,9 +27,9 @@ const { RewardsTracker } = await import(js("rewards.js"));
 const { MACHINES } = await import(js("slots.js"));
 const { SLOT_CATEGORIES } = await import(js("slots-ui.js"));
 const { cabinetOf } = await import(js("ui/slot-cabinets.js"));
-const { rideArt, showArt } = await import(js("ui/strip-art.js"));
+const { ALONG, rideArt, showArt } = await import(js("ui/strip-art.js"));
 const { SIGHTS } = await import(js("ui/city-scene.js"));
-const { roadside } = await import(js("gfx/vegas/elevation.js"));
+const { PLACES } = await import(js("gfx/vegas/data.js"));
 const { CALL_TREES } = await import(js("phone-call-trees.js"));
 const {
   startRideshareCall,
@@ -61,12 +61,13 @@ for (const [id, name] of Object.entries({ luxor: "Luxor", excalibur: "Excalibur"
 }
 check(new Set(Object.keys(STRIP_DESTINATIONS).flatMap((id) => stills(id).map((file) => file.toString("base64")))).size === 20, "no two properties, and no two hours, share a picture");
 
-// The car passes what stands there: northbound the west side in its real order, southbound the east side.
-const passed = (from, to, side) => roadside(from, to, side).sort((a, b) => a.along - b.along).map(({ b }) => b.key);
-const inOrder = (seen, wanted) => wanted.every((key, i) => seen.includes(key) && (!i || seen.indexOf(wanted[i - 1]) < seen.indexOf(key)));
-check(inOrder(passed(0, 5000, -1), ["mandalay_tower", "luxor_pyramid", "excalibur_north_tower", "nyny_empire", "park_mgm", "aria_main", "bellagio", "caesars_palace", "treasure_island", "resorts_world"]), "the west side of the Strip goes by in order");
-check(inOrder(passed(0, 5000, 1), ["mgm_grand", "planet_hollywood", "eiffel", "horseshoe", "high_roller", "venetian", "palazzo", "wynn", "encore"]), "and so does the east side");
-check(!passed(0, 5000, 1).includes("bellagio") && !passed(0, 5000, -1).includes("wynn"), "each hotel is on its own side");
+// The car passes what stands there, in its real order: north up the Boulevard, and back down it.
+const passed = (art) => [...art.matchAll(/stop-(\w+)-\d\.webp" x="(\d+)"/g)].sort((a, b) => a[2] - b[2]).map(([, id]) => id);
+const north = ALONG.map((id) => PLACES[`dest_${id}`].y);
+check(ALONG.length === Object.keys(STRIP_DESTINATIONS).length && north.every((y, i) => !i || y > north[i - 1]), "the stops are named from south to north");
+check(passed(rideArt("limo", "mandalay_bay", "circa", 1)).join() === "mandalay_bay,luxor,excalibur,bellagio,circa", "the Strip goes by in order on the way north");
+check(passed(rideArt("limo", "bellagio", "luxor", 2)).join() === "bellagio,excalibur,luxor", "and the other way round on the way south, no further than the car goes");
+check([0, 1, 2, 3].every((hour) => rideArt("limo", "luxor", "excalibur", hour).includes(`stop-luxor-${hour}.webp`)), "it looks as it does at that hour");
 for (const ride of [["mandalay_bay", "circa", 3], ["bellagio", "mandalay_bay", 1], ["luxor", "excalibur", 0]]) {
   const art = rideArt("limo", ...ride);
   check(!/NaN|undefined/.test(art) && art.length < 120_000 && art.includes("--far:-"), `the ride from ${ride[0]} to ${ride[1]} is drawn`);

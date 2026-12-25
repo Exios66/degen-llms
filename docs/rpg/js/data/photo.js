@@ -1,7 +1,7 @@
 /** What photo mode offers. Shared by the camera (View3D) and its controls (PhotoMode). */
 
-/** Radians either way, radians of tilt, tiles of distance and height, tiles the subject may move in, and tiles kept from a tall wall. */
-export const PHOTO_LIMITS = { yaw: [-1.2, 1.2], pitch: [0.14, 1.36], dist: [3.4, 26], y: [0.2, 4.6], area: [2, 28], lens: [0, 1.25], exposure: [-2, 2], wall: 1.2 };
+/** Radians either way, radians of tilt (`up`: how far below the subject the camera may go where there is a sky to look up to), how much wider than the walk's lens, tiles of distance and height, tiles the subject may move in, and tiles kept from a tall wall. */
+export const PHOTO_LIMITS = { yaw: [-1.2, 1.2], pitch: [0.14, 1.36], up: -0.5, wide: [1, 2.2], dist: [3.4, 26], y: [0.2, 4.6], area: [2, 28], lens: [0, 1.25], exposure: [-2, 2], wall: 1.2 };
 
 /**
  * Darkroom finishes, laid over the room's own grade: numbers multiply it,

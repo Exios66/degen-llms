@@ -12,7 +12,7 @@ import {
 import { dealersForGame, getSessionDealer, resolveDealerFromManifest } from "../../../js/dealers.js";
 import { resolveNpc } from "../../../js/staff-manifest.js";
 import { track } from "../../../js/achievements.js";
-import { crowdActors, walkCrowd } from "../world3d/crowd.js";
+import { crowdActors, turnCrowd, walkCrowd } from "../world3d/crowd.js";
 import { audioManager } from "../systems/AudioManager.js";
 import {
   canAccessHotelRoom, dayClock, getWorldCycleState, reservationStatusMessage, syncWorldCycle,
@@ -21,10 +21,11 @@ import { useRoomKeyToDoor } from "../../../js/hotel.js";
 import { tierForWagered } from "../../../js/rewards.js";
 import { tierIndex } from "../../../js/rewards-perks.js";
 import { recordDex } from "../systems/Dex.js";
+import { linesAt } from "../systems/HourWords.js";
 import { COUNTER_REACH, TALK_REACH, counterBetween, findPath, nearestReachable } from "../systems/Pathfinder.js";
 import { EGG_REGISTRY, discoverEgg, eggForFlag } from "../systems/EasterEggs.js";
 import { renumbered, withRoomNumber } from "../systems/RoomNumber.js";
-import { dressingFor, hourLabel, interactables, standOff, usableAt } from "../world3d/dressing.js";
+import { dressingFor, interactables, standOff, usableAt } from "../world3d/dressing.js";
 import { castForNpc } from "../../../js/gfx/cast.js";
 import { lookSetting, setLook } from "../../../js/gfx/look.js";
 import { WorldLabels } from "../world3d/WorldLabels.js";
@@ -213,7 +214,7 @@ export class OverworldScene {
     const def = getMapDefinition(id);
     const visited = Object.keys(this.saveAdapter.rpg.mapVisits ?? {}).filter((map) => mapIds().includes(map));
     if (first) this.labels.hush(FIRST_CARD_MS);
-    this.onMapBanner?.({ id, name: def.label ?? id, wing: def.wing, hour: hourLabel(id, this.dayPhase), first, found: visited.length, total: mapIds().length });
+    this.onMapBanner?.({ id, name: def.label ?? id, wing: def.wing, hour: this.dayPhase?.label, first, found: visited.length, total: mapIds().length });
   }
 
   /** Chip Chandler's welcome, once, for guests who have not finished it. */
@@ -276,14 +277,23 @@ export class OverworldScene {
     });
   }
 
-  /** As many guests as the graphics level has room for; called again when it changes. */
+  /** Everyone who is here at this hour, as many as the graphics level has room for. */
+  _crowdNow() { return crowdActors(this.currentMapId, dressingFor(this.currentMapId)?.crowd, this.view.crowd, this.dayPhase?.id); }
+
+  /** Called again when the graphics level changes. */
   _addCrowd() {
     for (const [id, actor] of this.actors) if (actor.guest) this.actors.delete(id);
-    for (const actor of crowdActors(this.currentMapId, dressingFor(this.currentMapId)?.crowd, this.view.crowd)) this.actors.set(actor.id, actor);
+    for (const actor of this._crowdNow()) this.actors.set(actor.id, actor);
+  }
+
+  /** The next part of the day has its own guests; the others go home. */
+  _turnCrowd() {
+    const doors = doorsForMap(this.currentMapId); if (!doors.length) return;
+    turnCrowd(this.actors, this._crowdNow(), doors.map(({ x, y }) => ({ x, y })), (from, to) => findPath(this.collisionGrid, from, to));
   }
 
   _tickGuests(dt) {
-    walkCrowd(this.actors.values(), dt, { x: this.player.x / TILE_SIZE, z: this.player.y / TILE_SIZE });
+    for (const id of walkCrowd(this.actors.values(), dt, { x: this.player.x / TILE_SIZE, z: this.player.y / TILE_SIZE })) this.actors.delete(id);
   }
 
   /** Walking NPCs (schedules, challengers) follow a list of tile centres. */
@@ -371,6 +381,7 @@ export class OverworldScene {
       this._lastPhaseId = cycle.phase.id;
       this.dayPhase = cycle.phase;
       this._repositionNpcsForPhase();
+      this._turnCrowd();
       this.view.setPhase?.(cycle.phase.id);
       this.audio?.playRoom?.(this.currentMapId, getMapDefinition(this.currentMapId).bgm, cycle.phase.id);
       this._introduceRoom();
@@ -1123,7 +1134,7 @@ export class OverworldScene {
     }
     if (item.flag) this._findEgg(item.flag);
     if (item.say) {
-      const lines = Array.isArray(item.say) ? item.say : [item.say];
+      const lines = linesAt(item.say, this.dayPhase?.id);
       const n = (this._sayIndex ??= {})[item.id] ?? 0;
       this._sayIndex[item.id] = n + 1;
       this.dialogue.showSystemMessage(lines[n % lines.length], { speaker: item.speaker ?? "Resort", durationMs: 3400, passing: true });

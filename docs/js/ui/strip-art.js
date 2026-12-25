@@ -1,6 +1,5 @@
 /** The road between the five casinos you can ride to, and their shows. The casinos themselves are pictures of the real town: ui/city-scene.js. */
 import { setArt } from "./venue-sets.js";
-import { PAINT, roadside } from "../gfx/vegas/elevation.js";
 import { circle, fade, glow, group, line, oval, path, rect, svg, times, words } from "./draw.js";
 
 const W = 600;
@@ -12,37 +11,27 @@ const road = (glint) => rect(0, ROAD, W, H - ROAD, "#120d18") + rect(0, ROAD, W,
 const palm = (x, y, size = 1) => group(line("M0 0q-5-34 2-62", "#4a2c1c", 5) + times(6, (i) => line(`M2-62q${[-26, -20, -6, 10, 22, 28][i]} ${[-6, -22, -28, -28, -20, -4][i]} ${[-40, -34, -12, 18, 34, 42][i]} ${[14, -8, -26, -24, -6, 16][i]}`, "#1f5b45", 5)), `transform="translate(${x} ${y}) scale(${size})"`);
 
 
-/** Metres north on gfx/vegas/data.js's map where the car stops at each property. */
-const STOPS = { mandalay_bay: 60, luxor: 441, excalibur: 860, bellagio: 2360, circa: 8950 };
-/** The sky and the light at each of the resort's hours: top, middle, low, the glint on the road, how dark the buildings are and how many windows are lit. */
-const HOURS = [["#8a86b8", "#f0b9a0", "#ffe2b8", "#ffd9a8", 0.28, 0.35], ["#3f86d8", "#8fc2ea", "#dfeefa", "#ffffff", 0, 0], ["#2a1a58", "#a23c74", "#ff9a5a", "#ffd98a", 0.5, 0.85], ["#04040f", "#0d0d28", "#2a2348", "#ffd98a", 0.72, 1]];
-const mixed = (color, other, share) => [16, 8, 0].reduce((sum, bit) => sum + (Math.round(((color >> bit) & 255) * (1 - share) + ((other >> bit) & 255) * share) << bit), 0);
+/** The properties where the car stops, from the south end of the Boulevard to downtown. */
+export const ALONG = ["mandalay_bay", "luxor", "excalibur", "bellagio", "circa"];
+/** The light at each of the resort's hours: the glint on the road, how dark what stands by the kerb is, and how much of the car's lamps shows. */
+const HOURS = [["#ffd9a8", 0.35, 0.35], ["#ffffff", 0, 0], ["#ffd98a", 0.55, 0.85], ["#ffd98a", 0.7, 1]];
+/** How far one picture of the town lies behind the last; the rest of each runs into its neighbour. */
+const APART = 510;
 
-/**
- * The car on Las Vegas Boulevard, and what really stands along it between one stop and the next. Northbound the west side goes by, southbound the east
- * side, and what is further back goes by more slowly.
- */
+/** The car on Las Vegas Boulevard: every stop between the one it leaves and the one it goes to passes by behind it, as it looks at this hour. */
 export function rideArt(mode, from = "mandalay_bay", to = "bellagio", hour = 2) {
-  const [y0, y1] = [STOPS[from] ?? 0, STOPS[to] ?? 0]; const north = y1 >= y0; const side = north ? -1 : 1; const ahead = north ? 1 : -1;
-  const [top, mid, low, glint, dark, lit] = HOURS[hour]; const size = Math.max(0.5, Math.min(0.95, 2300 / Math.abs(y1 - y0)));
-  const night = Number.parseInt((hour === 3 ? low : top).slice(1), 16); const bands = [[], [], [], []];
-  for (const { b, along, back, shapes } of roadside(Math.min(y0, y1) - 420, Math.max(y0, y1) + 420, side)) {
-    const band = Math.min(3, Math.floor(back / 190)); const k = size * [1, 0.82, 0.68, 0.56][band]; const at = 300 + ahead * (along - y0) * k;
-    const d = shapes.map((points) => `M${points.map(([u, h]) => `${(at + u * k).toFixed(1)} ${(ROAD - Math.max(0, h) * k).toFixed(1)}`).join("L")}Z`).join("");
-    const signs = b.skin === "led" ? "#8a5cff" : null;
-    bands[band].push(path(d, signs ?? `#${mixed(mixed(PAINT[b.skin] ?? 0x9a8f8a, night, dark), Number.parseInt(low.slice(1), 16), band * 0.09).toString(16).padStart(6, "0")}`, 'stroke="#0005" stroke-width=".6"'));
-    if (b.floors > 4 && !["pyramid", "turret"].includes(b.shape)) bands[band].push(path(d, lit ? "url(#lit)" : "url(#panes)", `opacity="${lit || 0.5}"`));
-    if (b.shape === "pyramid" && lit > 0.5) bands[band].push(path(`M${at - 2} ${ROAD - b.height * k}L${at - 9}-20h18L${at + 2} ${ROAD - b.height * k}Z`, "#eaf4ff", 'opacity=".6"'));
-  }
-  const past = [3, 2, 1, 0].map((band) => { const k = size * [1, 0.82, 0.68, 0.56][band]; return group(bands[band].join(""), `class="art-pass" style="--far:${(-Math.abs(y1 - y0) * k).toFixed(0)}px"`); }).join("");
-  const kerb = Math.abs(y1 - y0) * size + 600; const palms = group(times(Math.ceil(kerb / 90), (i) => palm(i * 90 + 20, ROAD + 1, 0.62)), `class="art-pass" style="--far:${(-Math.abs(y1 - y0) * size * 1.12).toFixed(0)}px"`);
+  const [a, b] = [Math.max(0, ALONG.indexOf(from)), Math.max(0, ALONG.indexOf(to))]; const step = b >= a ? 1 : -1;
+  const stops = Array.from({ length: Math.abs(b - a) + 1 }, (_, i) => ALONG[a + i * step]); const far = APART * (stops.length - 1);
+  const [glint, dark, lit] = HOURS[hour];
+  const mask = (id) => `<linearGradient id="${id}-g"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".15" stop-color="#fff"/></linearGradient><mask id="${id}" maskContentUnits="objectBoundingBox">${rect(0, 0, 1, 1, `url(#${id}-g)`)}</mask>`;
+  // Each lies over the one before it and comes in at its left edge, so that there is no gap between two of them.
+  const town = group(stops.map((id, i) => `<image href="${setArt(`stop-${id}-${hour}`)}" x="${i * APART}" width="${W}" height="${H}" preserveAspectRatio="xMidYMid slice"${i ? ' mask="url(#in)"' : ""}/>`).join(""), `class="art-pass" style="--far:${-far}px"`);
+  const palms = group(group(times(Math.ceil((far * 1.25 + W) / 150), (i) => palm(i * 150 + 40, ROAD + 1, 0.62)), `class="art-pass" style="--far:${(-far * 1.25).toFixed(0)}px"`), `style="filter:brightness(${1 - dark})"`);
   const wheel = (x) => group(circle(x, 0, 15, "#0b0a10") + circle(x, 0, 8, "#cfd3dc") + line(`M${x - 7} 0h14M${x} -7v14`, "#6b6f7c", 2), `class="art-wheel" style="transform-origin:${x}px 0"`);
   const car = mode === "rideshare"
     ? path("M-70 0v-20q2-12 26-15l22-19h44q14 0 26 19l20 5q8 4 8 14v16Z", "#e9edf4") + path("M-16-36l16-13h14v13ZM20-36v-13h10q8 2 14 13Z", "#26344f") + rect(-62, -20, 9, 6, "#ff5a4f", 2) + rect(66, -20, 10, 6, "#fff3c4", 2) + wheel(-40) + wheel(46)
     : path("M-140 0v-20q2-12 30-15l24-17h166q16 0 30 18l22 5q10 4 10 13v16Z", "#17131f") + path("M-84-36l12-10h146q10 0 18 10Z", "#4a5a7a") + times(4, (i) => rect(-48 + i * 34, -47, 4, 12, "#17131f")) + line("M-134-18H136", "#c98f32", 2) + rect(-134, -20, 9, 6, "#ff5a4f", 2) + rect(132, -20, 10, 6, "#fff3c4", 2) + wheel(-98) + wheel(98);
-  const windows = (id, w, h, fill, gaps) => `<pattern id="${id}" width="20" height="18" patternUnits="userSpaceOnUse">${times(12, (i) => (gaps && (i * 7) % 5 < 2 ? "" : rect((i % 4) * 5 + 1, Math.floor(i / 4) * 6 + 1.5, w, h, i % 5 || !gaps ? fill : "#bfe4ff")))}</pattern>`;
-  return svg(W, H, fade("sky", top, mid, low) + windows("lit", 2.4, 2.8, "#ffd98a", true) + windows("panes", 3, 3, "#2a3a50", false), rect(0, 0, W, ROAD, "url(#sky)") + (hour === 3 ? stars(46) : hour === 2 ? stars(16) : "")
-    + past + road(glint) + palms + group(path("M150 -22 330 -40v52Z", "#fff3c4", `opacity="${lit * 0.18}"`) + car, 'transform="translate(250 276)"'), "strip-art strip-art--ride");
+  return svg(W, H, mask("in"), town + road(glint) + palms + group(path("M150 -22 330 -40v52Z", "#fff3c4", `opacity="${lit * 0.18}"`) + car, 'transform="translate(250 276)"'), "strip-art strip-art--ride");
 }
 const KNIGHTS = { Red: "#c8203a", Blue: "#2f6fd6", Green: "#2f9a55", Gold: "#e2ac4a" };
 

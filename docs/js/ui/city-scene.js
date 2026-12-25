@@ -18,17 +18,17 @@ export const SIGHTS = {
   // The penthouse is on 62, but the tower has 43 storeys: like most of the Strip it skips the forties and fifties.
   "balcony-top": { place: "foundation_room", eye: 143, fov: 34, up: -3.5, bearing: 1, size: [1200, 840], quality: 0.74 },
   // From the kerb where the car stops.
-  "stop-mandalay_bay": { place: { x: 262, y: -40, ground: -2, eye: 2, bearing: 291 }, fov: 46, up: 15, size: [880, 440] },
+  "stop-mandalay_bay": { place: "dest_mandalay_bay", fov: 46, up: 15, size: [880, 440] },
   "stop-luxor": { place: "dest_luxor", fov: 44, up: 13, size: [880, 440] },
-  "stop-excalibur": { place: { x: 150, y: 930, ground: 0, eye: 2, bearing: 247 }, fov: 40, up: 11, size: [880, 440] },
-  "stop-bellagio": { place: { x: 112, y: 2330, ground: -5, eye: 2, bearing: 284 }, fov: 44, up: 12, size: [880, 440] },
-  "stop-circa": { place: { x: 2655, y: 8792, ground: -36, eye: 2, bearing: 338 }, fov: 58, up: 22, size: [880, 440] },
+  "stop-excalibur": { place: "dest_excalibur", fov: 40, up: 11, size: [880, 440] },
+  "stop-bellagio": { place: "dest_bellagio", fov: 44, up: 12, size: [880, 440] },
+  "stop-circa": { place: "dest_circa", fov: 58, up: 22, size: [880, 440] },
   // And with your back to the doors. No stills: these are drawn when somebody turns round.
-  "out-mandalay_bay": { place: "dest_mandalay_bay_out", bearing: 72, fov: 38, up: 9, size: [880, 440] },
-  "out-luxor": { place: "dest_luxor_out", bearing: 17, fov: 36, up: 9, size: [880, 440] },
-  "out-excalibur": { place: { x: 178, y: 1020, ground: 0, eye: 2, bearing: 12 }, fov: 44, up: 13, size: [880, 440] },
+  "out-mandalay_bay": { place: "dest_mandalay_bay_out", fov: 38, up: 9, size: [880, 440] },
+  "out-luxor": { place: "dest_luxor_out", fov: 36, up: 9, size: [880, 440] },
+  "out-excalibur": { place: "dest_excalibur_out", fov: 44, up: 13, size: [880, 440] },
   "out-bellagio": { place: "dest_bellagio_out", fov: 44, up: 15, size: [880, 440] },
-  "out-circa": { place: "dest_circa_out", bearing: 197, fov: 34, up: 8, size: [880, 440] },
+  "out-circa": { place: "dest_circa_out", fov: 34, up: 8, size: [880, 440] },
 };
 
 /** The options cityPicture and the live view share. */

@@ -44,8 +44,10 @@ for w,a,b_,z,k,l,s_ in pickle.load(open('near.pkl','rb'))['solids']:
 for r in pq.read_table('../sky/water.parquet').to_pylist():
     if 'Bellagio' in ((r.get('names') or {}).get('primary') or ''):
         g=np.array(shapely.from_wkb(r['geometry']).exterior.coords)[:,:2]; q=shapely.Polygon(np.c_[(g[:,0]-O[0])*KX,(g[:,1]-O[1])*KY]).buffer(5).exterior; LAKE=[(*q.interpolate(s).coords[0],4.5,.34,1,.80,.48) for s in np.arange(0,q.length,13)]
+# garden lamps and torches round the wave pool: only their warm light on sand, rock and hedges
+POOL_=shapely.Polygon([(-164,-137),(-140,-143),(-122,-153),(-107,-167),(-94,-190),(-102,-203),(-140,-190),(-158,-205),(-172,-215),(-190,-199),(-172,-178),(-164,-150)]); LAKE+=[(*q_.interpolate(s_).coords[0],h_,k_,1,.80,.54) for q_,h_,k_,st_ in((POOL_.buffer(7).exterior,4.5,.30,11),(POOL_.buffer(26).exterior,5,.45,14),(POOL_.buffer(48).exterior,5,.45,18)) for s_ in np.arange(0,q_.length,st_)]
 # work lamps round the ballpark's pit
-L+=[(x,y,14,3.2,1,.90,.66) for x,y in((205,700),(470,690),(480,820),(455,930),(300,940),(190,860))]
+L+=[(x,y,14,3.2,1,.90,.66) for x,y in((205,700),(470,690),(480,820),(455,930),(300,940),(190,860))]+[(408+95*np.cos(a),862+95*np.sin(a),16,3.6,.86,.94,1) for a in np.arange(.3,6.2,.75)]+[(300,760,12,3,.9,.95,1),(400,740,12,3,.9,.95,1)]
 # the rest of the valley, beyond the street map: mile roads, half miles, and homes between, up to where the hills begin
 E_=9500; sx=np.arange(-14500,16500,805.); 
 def far_ok(x,y): return (np.hypot(x,y)>0)&((x<-5400)|(x>7600)|(y<-6200)|(y>14500))

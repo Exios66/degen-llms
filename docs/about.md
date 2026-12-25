@@ -48,6 +48,14 @@ The rules exist twice: in Python for the CLI, and in plain JavaScript modules fo
 
 The 3D rooms are built in code and drawn with three.js, which ships with the project. The browser versions need no build step during development (the live site is bundled when it is published) and load nothing from other sites. Browsers without WebGL get a flat map view of the same rooms. [Architecture](architecture.md) explains the rest.
 
+## Map data
+
+The Las Vegas around the resort is a model of the real city, built from open data:
+
+- Building outlines, heights and roads: (c) OpenStreetMap contributors, Microsoft and the Overture Maps Foundation, available under the Open Database License (ODbL) 1.0 - [openstreetmap.org/copyright](https://www.openstreetmap.org/copyright).
+- Terrain and laser scan: U.S. Geological Survey 3DEP and SRTM, via AWS Open Data.
+- Ground colour: contains modified Copernicus Sentinel data 2026.
+
 ## See also
 
 - [Getting Started](getting-started.md): play it in a minute

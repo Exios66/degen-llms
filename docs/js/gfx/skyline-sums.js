@@ -23,6 +23,9 @@ export const loadLook = () => keep("look", async () => {
   return { ...look, light: new Uint16Array(sky) };
 });
 
+/** The high clouds of the whole sky, seen from below: straight up in the middle, the horizon at the rim, north at the top. Red: cirrus, green: vapour trails, both as roots. */
+export const loadClouds = async (small = false) => createImageBitmap(await (await get("look.clouds.webp")).blob(), { ...plain, ...(small ? { resizeWidth: 1024, resizeHeight: 1024 } : {}) });
+
 /** The camera and the layers of one view, and where its lamps, roads and roofs stand. */
 export const loadView = (name) => keep(name, () => get(`${name}.json`).then((r) => r.json()));
 
@@ -71,6 +74,14 @@ export function burning(look, group, height, solar) {
   return along(look.lamps[group], height) * (late ? along(late, hour < 12 ? hour + 24 : hour) : 1);
 }
 
+/** What the high clouds send down at a height of the sun, as [r, g, b] or into something with a `set`. */
+export function skyLight(veil, height, out = [0, 0, 0]) {
+  let i = 1; while (i < veil.length - 1 && veil[i][0] < height) i += 1;
+  const [a, from] = veil[i - 1]; const [b, to] = veil[i]; const f = Math.min(1, Math.max(0, (height - a) / (b - a))); const [x, y, z] = from.map((v, k) => v + (to[k] - v) * f);
+  if (out.set) out.set(x, y, z); else { out[0] = x; out[1] = y; out[2] = z; }
+  return out;
+}
+
 /** The pyramid's corner lines go once round their colours in twenty minutes. */
 export function edgeColor(look, minutes, out = [0, 0, 0]) {
   const c = look.edges; const p = ((minutes / 20) * c.length) % c.length; const i = Math.floor(p); const [a, b] = [c[i], c[(i + 1) % c.length]];
@@ -116,6 +127,7 @@ export async function drawFlat(canvas, name, hour, { fov = 34, up = 0, bearing =
   const matte = bytes(await loadLayer(name, "matte")); const { w, h } = view; const { width: W, height: H } = canvas; const ctx = canvas.getContext("2d"); const image = ctx.createImageData(W, H);
   const { width: sw, height: sh, suns } = look.sky; let slice = 1; while (slice < suns.length - 1 && suns[slice] < height) slice += 1; const f = Math.min(1, Math.max(0, (height - suns[slice - 1]) / (suns[slice] - suns[slice - 1])));
   const sky = new Float32Array(sw * sh * 3); for (let i = 0; i < sw * sh; i += 1) for (let c = 0; c < 3; c += 1) sky[i * 3 + c] = float(look.light[((slice - 1) * sw * sh + i) * 4 + c]) * (1 - f) + float(look.light[(slice * sw * sh + i) * 4 + c]) * f;
+  const own = view.clouds === false; const sheet = own ? await loadClouds(true) : null; const veil = own ? bytes(sheet) : null; const cw = sheet?.width ?? 0; const light = skyLight(look.veil, height); const low = Math.min(1, Math.max(0, (14 - height) / 9)); const lowSun = low * low * (3 - 2 * low);
   const thin = [["beam", look.beam], ["edges", edgeColor(look, 0)], ["beacons", look.beacon]].map(([g, c]) => c.map((v) => v * burning(look, g, height, hour.solar)));
   const tan = Math.tan((fov / 2) * RAD); const [cu, su] = [Math.cos(up * RAD), Math.sin(up * RAD)]; const heading = ((bearing ?? view.bearing) - view.bearing) * RAD; const at = [0, 0]; const c = [0, 0, 0]; let rested = performance.now();
   for (let y = 0; y < H; y += 1) {
@@ -128,6 +140,11 @@ export async function drawFlat(canvas, name, hour, { fov = 34, up = 0, bearing =
       const open = inside ? 1 - read(matte, 0) / 255 : 1;
       const v = Math.sqrt(Math.max(0, Math.atan(tall) / RAD) / 90) * (sh - 1); const v0 = Math.min(sh - 2, Math.floor(v)); const turn = Math.abs(off + (view.bearing - azimuth) * RAD); const u = (Math.abs(turn - Math.round(turn / (2 * Math.PI)) * 2 * Math.PI) / Math.PI) * (sw - 1); const u0 = Math.min(sw - 2, Math.floor(u)); const s = (v0 * sw + u0) * 3;
       for (let k = 0; k < 3; k += 1) c[k] = open * ((sky[s + k] * (1 - u + u0) + sky[s + 3 + k] * (u - u0)) * (1 - v + v0) + (sky[s + sw * 3 + k] * (1 - u + u0) + sky[s + sw * 3 + 3 + k] * (u - u0)) * (v - v0));
+      if (own && open > 0 && tall > 0) {
+        const n = off + view.bearing * RAD; const r = 0.5 * Math.tan(Math.PI / 4 - Math.atan(tall) / 2); const o = (Math.min(cw - 1, Math.floor((0.5 - r * Math.cos(n)) * cw)) * cw + Math.min(cw - 1, Math.floor((0.5 + r * Math.sin(n)) * cw))) * 4;
+        const k = Math.max((veil[o] / 255) ** 2 * 0.95, (veil[o + 1] / 255) ** 2 * 0.9); const near = Math.cos(turn) * 0.5 + 0.5; const gold = lowSun * near ** 10 * Math.exp(-Math.atan(tall) * 2.6); const shade = 1 + (0.55 + 0.8 * near * near - 1) * lowSun;
+        for (let m = 0; m < 3; m += 1) c[m] = c[m] * (1 - k * 0.45) + open * k * light[m] * shade * (1 + ([1.9, 1.35, 0.75][m] - 1) * gold);
+      }
       if (inside) for (const { data, table, thin: fine } of layers) for (let k = 0; k < 3; k += 1) { const l = table[Math.round(read(data, k))]; if (fine) for (let m = 0; m < 3; m += 1) c[m] += l * thin[k][m]; else c[k] += l; }
       tone(c, look.power, look.saturation); const o = (y * W + x) * 4; const grain = Math.sin(x * 12.9898 + y * 78.233) * 43758.5453 % 0.5 + 0.5;
       image.data[o] = c[0] * 255 + grain - 0.5; image.data[o + 1] = c[1] * 255 + grain - 0.5; image.data[o + 2] = c[2] * 255 + grain - 0.5; image.data[o + 3] = 255;

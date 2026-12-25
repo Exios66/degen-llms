@@ -49,6 +49,12 @@ def sky(up,off,el,raw=False):
     c=c*lerp(1,np.array([.80,.97,1.03],np.float32),float(np.interp(el,[6,14],[0,1])))      # the high sun's sky without the violet the tone curve gives it
     if raw: return c
     c=c*exposure(el)*float(np.interp(el,[-18,-12],[.35,1])); return c+night(up)*float(np.interp(el,[-9,-2],[1,0]))*(1 if el<-12 else .8)
+def vivid(sky,up,off,el):
+    """the open sky as the camera of photographs 10 and 11 gives it: the red goes out of the blue with height, and a sun near the horizon lays yellow along it"""
+    d=float(np.interp(el,[-9,-4.5,0,6],[0,.7,.95,1])); k=(d*(1-np.exp(-np.clip(up-1,0,90)/11)))[...,None]; s=sky*(1+k*(np.array([.07,.86,1.32],np.float32)-1))
+    w=float(np.interp(el,[-6,-2,3,9],[0,1,1,0])); t=(np.cos(np.radians(off))*.5+.5)**7*np.exp(-np.clip(up,0,90)/9)*w; return s*(1+t[...,None]*(np.array([1.9,1.42,.42],np.float32)-1))
+# light of the high clouds by the height of the sun, for the sheet of clouds.py. Near a low sun they turn warm: skyline.js and rebuild.py do the same sum
+VEIL=[(-14,(.006,.006,.008)),(-8,(.012,.010,.022)),(-4.5,(.20,.115,.125)),(-1,(.55,.40,.36)),(2,(.62,.66,.70)),(5,(.80,.84,.88)),(12,(1.45,1.47,1.48)),(31,(2.1,2.14,2.16))]
 # clear desert air: blue is lost first. per metre
 BETA=np.array([1.35e-5,1.75e-5,2.9e-5],np.float32)
 # ---- high ice clouds, as over the pool in the photographs: a veil nine kilometres up in the south and west, combed by the wind; the north stays clear

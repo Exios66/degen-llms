@@ -125,11 +125,8 @@ export const SKY_GLSL = `uniform vec3 uTop, uMid, uLow, uCloud, uSun, uSunAt, uS
       c += uMoon * (disc * mix(vec3(0.62, 0.66, 0.8), vec3(1.5, 1.45, 1.3), smoothstep(0.35, 0.62, mare)) + vec3(0.3, 0.34, 0.55) * (pow(max(m, 0.0), 260.0) * 0.6 + pow(max(m, 0.0), 40.0) * 0.12));
     }
     float low = 1.0 - smoothstep(0.0, 0.42, y); float ray = max(dot(d, uSunAt), 0.0);
-    // Opposite a low sun the shadow of the earth climbs blue from the horizon as the sun sinks, under a band of rose.
-    float side = dot(normalize(d.xz + 1e-4), normalize(uSunDir.xz + 1e-5)); float dim = smoothstep(-0.17, -0.05, uSunAt.y) * (1.0 - smoothstep(0.0, 0.1, uSunAt.y)) * smoothstep(0.1, -0.8, side);
-    float edge = 0.03 + clamp(-uSunAt.y, 0.0, 0.15);
-    c = mix(c, c * mix(vec3(0.74, 0.86, 1.04), vec3(0.42, 0.52, 0.8), 1.0 - smoothstep(edge - 0.04, edge + 0.05, y)), dim * (1.0 - smoothstep(0.3, 0.6, y)));
-    c += vec3(0.14, 0.04, 0.07) * dim * smoothstep(edge - 0.02, edge + 0.07, y) * (1.0 - smoothstep(edge + 0.08, edge + 0.24, y));
+    // The rose and blue opposite a low sun are in uMid and uLow already, which are taken from the sky of the city's pictures (vegas/hours.js).
+    float side = dot(normalize(d.xz + 1e-4), normalize(uSunDir.xz + 1e-5));
     // Low down the sun itself is orange, and the horizon under it glows on long after it has gone.
     float facing = side * 0.5 + 0.5; float deep = 1.0 - smoothstep(0.02, 0.2, uSunAt.y);
     c = mix(c, uSun * vec3(1.15, 1.0, 0.85) + c * 0.3, pow(facing, 9.0) * exp(-max(y, 0.0) * 9.0) * deep * 0.82 * min(1.0, uSun.r * 1.4));

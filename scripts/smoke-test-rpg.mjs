@@ -20,7 +20,7 @@ const {
   installWorld, resolveNpcPosition,
 } = await import(join(rpgRoot, "js/systems/MapData.js"));
 const { HOSTED_ENCOUNTERS } = await import(join(rpgRoot, "js/systems/HostedEncounters.js"));
-const { hourLabel, interactables } = await import(join(rpgRoot, "js/world3d/dressing.js"));
+const { interactables } = await import(join(rpgRoot, "js/world3d/dressing.js"));
 const { TILE } = await import(join(rpgRoot, "js/systems/MapTiles.js"));
 const { RPG_ITEMS } = await import(join(rpgRoot, "js/systems/Inventory.js"));
 const { DEX_REGISTRY, recordDex } = await import(join(rpgRoot, "js/systems/Dex.js"));
@@ -36,9 +36,9 @@ const jsRoot = join(here, "..", "docs", "js");
 const { CAST, castDealer, castForNpc, castForSpeaker } = await import(join(jsRoot, "gfx/cast.js"));
 const { HAIRSTYLES, OUTFITS } = await import(join(jsRoot, "gfx/people.js"));
 const { lookFromPalette, randomGuest } = await import(join(jsRoot, "gfx/looks.js"));
-const { crowdActors, walkCrowd } = await import(join(rpgRoot, "js/world3d/crowd.js"));
+const { crowdActors, turnCrowd, walkCrowd } = await import(join(rpgRoot, "js/world3d/crowd.js"));
 const { Chatter } = await import(join(rpgRoot, "js/systems/Chatter.js"));
-const { atThisHour } = await import(join(rpgRoot, "js/systems/HourWords.js"));
+const { atThisHour, linesAt } = await import(join(rpgRoot, "js/systems/HourWords.js"));
 const { ARCHETYPES } = await import(join(rpgRoot, "js/systems/CharacterAppearance.js"));
 const {
   ARCHETYPE_PERKS, HIGH_ROLLER_SALON_CHIP_MIN, applyBuyInBonus, applyFirstSpinBonus, chosenArchetype,
@@ -1103,8 +1103,21 @@ for (const mapId of MAP_IDS) {
 
   check(["Good morning, and in.", "Good afternoon, and in.", "Good evening, and in.", "Good evening, and in."].every((line, id) => atThisHour("Good evening, and in.", id) === line), "a greeting does not follow the clock");
   check(atThisHour("Evening, honey.", 0) === "Morning, honey." && atThisHour("An evening out", 0) === "An evening out", "only a greeting changes with the hour");
-  const noon = WORLD_PHASES[1];
-  check(hourLabel("sky_bridge", noon) === "Late night" && hourLabel("rave_stage", noon) === "Late night" && hourLabel("strip_sidewalk", noon) === "Midday" && hourLabel("cabana_row", noon) === "Midday", "a room with its own hour is labelled with the clock's");
+  check(linesAt(["any", { say: "noon", when: [1] }], 1).join() === "any,noon" && linesAt(["any", { say: "noon", when: [1] }], 3).join() === "any" && linesAt("one").join() === "one", "a thing says a line of another hour");
+
+  // A new part of the day brings its own guests: they come in and go out by the doors, on foot, and those who stay are left in peace.
+  const crowd = [{ at: [3.5, 3.5], look: {} }, { at: [6.5, 3.5], look: {}, when: [2, 3] }, { at: [6.5, 6.5], look: {}, when: [0, 1], y: 0.4, r: 90 }];
+  const ids = (phase) => crowdActors("test", crowd, 1, phase).map((a) => a.id).join();
+  check(ids(1) === "guest:0,guest:2" && ids(3) === "guest:0,guest:1" && ids(null) === "guest:0,guest:1,guest:2", "a guest is there at the wrong hour");
+  const room = new Map(crowdActors("test", crowd, 1, 1).map((a) => [a.id, a])); room.set("player", { id: "player", x: 1, z: 1 }); const doors = [{ x: 0, y: 5 }, { x: 9, y: 9 }]; const stays = { ...room.get("guest:0") };
+  const straight = (a, b) => { const out = []; for (let { x, y } = a; x !== b.x || y !== b.y;) { x += Math.sign(b.x - x); if (x === b.x) y += Math.sign(b.y - y); out.push({ x, y }); } return out; };
+  const pass = (seconds) => { let far = 0; for (let t = 0; t < seconds; t += 0.05) { const before = new Map([...room.values()].map((a) => [a.id, a.visible === false ? null : [a.x, a.z]])); for (const id of walkCrowd([...room.values()], 0.05)) { const a = room.get(id); check(doors.some((d) => Math.hypot(d.x + 0.5 - a.x, d.y + 0.5 - a.z) < 0.1), "a guest vanishes in the middle of the room"); room.delete(id); } for (const a of room.values()) if (before.get(a.id)) far = Math.max(far, Math.hypot(a.x - before.get(a.id)[0], a.z - before.get(a.id)[1])); } return far; };
+  turnCrowd(room, crowdActors("test", crowd, 1, 2), doors, straight);
+  check(room.get("guest:1").visible === false && doors.some((d) => d.x + 0.5 === room.get("guest:1").x && d.y + 0.5 === room.get("guest:1").z), "a guest of the new hour appears out of nothing");
+  check(pass(90) < 0.12, "a guest jumps on the way to the door"); check([...room.keys()].join() === "guest:0,player,guest:1", "the guests of the last hour are still there");
+  check(room.get("guest:1").x === 6.5 && room.get("guest:1").z === 3.5 && !room.get("guest:1").errand && room.get("guest:0").x === stays.x && room.get("guest:0").z === stays.z, "the guests of the new hour do not find their places");
+  turnCrowd(room, crowdActors("test", crowd, 1, 0), doors, straight); pass(3); turnCrowd(room, crowdActors("test", crowd, 1, 1), doors, straight); pass(90);
+  const sitter = room.get("guest:2"); check([...room.keys()].sort().join() === "guest:0,guest:2,player" && sitter.y === 0.4 && Math.abs(sitter.facing - Math.PI / 2) < 1e-6, "a guest called back at the door does not take the old seat");
 }
 
 // ── Casino door chain (feet tile reachability) ────────────────────────────

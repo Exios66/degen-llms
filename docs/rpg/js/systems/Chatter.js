@@ -82,7 +82,7 @@ export class Chatter {
     const x = px / scene.tileSize;
     const z = py / scene.tileSize;
     const staff = scene.currentNpcs.map((npc) => scene.actors.get(npc.id)).filter(Boolean);
-    const near = [...scene.actors.values()].filter((a) => a.guest && !WORKING.has(a.pose) && !UNIFORM.has(a.look?.outfit)
+    const near = [...scene.actors.values()].filter((a) => a.guest && a.visible !== false && !WORKING.has(a.pose) && !UNIFORM.has(a.look?.outfit)
       && Math.hypot(a.x - x, a.z - z) < EARSHOT && !staff.some((s) => Math.hypot(s.x - a.x, s.z - a.z) < 1.3) && this._head(scene, a));
     if (near.length || !this.voices.spots) return near;
     return this.voices.spots.map(({ at }) => ({ spot: true, x: at[0], y: at[1], z: at[2] })).filter((a) => this._head(scene, a));

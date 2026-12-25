@@ -1,7 +1,7 @@
 """python install.py web/NAME [KEY] [x,y,ground,eye] : puts a view that pack.py has written into docs/assets/skyline, where the game finds it.
 KEY is the place in the game it belongs to (its own name unless told), the numbers the standpoint when shot.py was given another one ("at") than data.json has.
 Makes the small sheet for phones, writes the eye into the view's json and lists all views in docs/js/gfx/vegas/pictures.js.
-python install.py web/look : the sky and the weights, once for all.   python install.py drop KEY : takes a view out again."""
+python install.py web/look : the sky, its high clouds (clouds.py) and the weights, once for all.   python install.py drop KEY : takes a view out again."""
 import sys,json,os,glob,shutil
 from PIL import Image
 ROOT=os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)),'../..')); ROOT=os.environ.get('GAME',ROOT); OUT=ROOT+'/docs/assets/skyline'; os.makedirs(OUT,exist_ok=True)
@@ -11,7 +11,7 @@ def index():
     for f in sorted(glob.glob(OUT+'/*.small.webp')): k=os.path.basename(f)[:-11]; j=json.load(open(f'{OUT}/{k}.json')); rows.append(f"  {k}: [{', '.join('%g'%round(v,1) for v in j['eye']+[j['bearing'],j['fov']])}],")
     open(ROOT+'/docs/js/gfx/vegas/pictures.js','w').write("/** Written by scripts/skyline/install.py: every view of the city in docs/assets/skyline and the eye it was taken from, in metres on the map of data.js (east, north, up), then the compass bearing and the degrees it covers. */\nexport const PICTURES = {\n"+'\n'.join(rows)+"\n};\n"); print(len(rows),'views')
 if src=='drop': [os.remove(f) for f in glob.glob(f'{OUT}/{sys.argv[2]}.*')]; index(); sys.exit()
-if os.path.basename(src)=='look': shutil.copy(src+'.json',OUT); shutil.copy(src+'.sky.bin',OUT); sys.exit()
+if os.path.basename(src)=='look': shutil.copy(src+'.json',OUT); shutil.copy(src+'.sky.bin',OUT); os.path.exists(src+'.clouds.webp') and shutil.copy(src+'.clouds.webp',OUT); sys.exit()
 key=sys.argv[2] if len(sys.argv)>2 else os.path.basename(src); J=json.load(open(src+'.json')); P=json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'data.json')))['P']
 if len(sys.argv)>3: x,y,g,e=map(float,sys.argv[3].split(','))
 else: p=P[J['place']]; x,y,g,e=p['x'],p['y'],p['ground'],p['eye']

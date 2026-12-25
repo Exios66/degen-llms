@@ -387,45 +387,47 @@ def centreline(pieces, axis, step=300, tol=22):
 
 # ─── Places ──────────────────────────────────────────────────
 # (key, x, y, eye above the ground, bearing of the room's -Z, why). A key that is a room of the resort walk is that room.
+# key, x, y, eye height, bearing, note, and the ground where the scan of the resort knows better than the terrain map
 PLACES = [
     ("Mandalay Bay, outdoors", [
-        ("mandalay_beach", -95, -133, 2, 232, "On the sand by the water, as every guest sees it: across the wave pool to the wave wall, the convention centre behind it and the McCullough Range. In December the sun sets to the right of the middle. The gold tower stands behind you"),
+        ("mandalay_beach", -95, -133, 2, 232, "On the sand by the water, as every guest sees it: across the wave pool to the wave wall, the convention centre behind it and the McCullough Range. In December the sun sets to the right of the middle. The gold tower stands behind you", 4),
+        ("mandalay_place", -95, 262, 9, 0, "The shops on their bridge over Mandalay Bay Road, halfway to Luxor: the pyramid fills the north"),
         ("beach_club", -84, -186, 2, 350, "Moorea, the beach club between the wave pool and its bungalows. Tower ahead to the right, W to the left, as the room has them"),
         ("cabana_row", -20, -240, 2, 10, "The cabanas and villas in the south-east corner of the gardens. Tower ahead to the left, the Tropicana corner beyond its east wing"),
         ("lazy_river", -190, -205, 2, 30, "Inside the lazy river's loop, west of the wave pool. Tower ahead"),
         ("rave_stage", -85, -235, 2, 35, "The foot of the beach stage, turned north-east: tower to the left, airport and Frenchman Mountain to the right"),
         ("strip_sidewalk", 174, 10, 2, 302, "The Boulevard's east pavement opposite the drive. The road crosses the view, the hotel is ahead and to the left, Luxor's pyramid to the right; the Strip itself stands at the right edge, up the road"),
-        ("front_drive", 95, 42, 2, 90, "Out of the front doors: the Boulevard, the empty lots, the airport and the eastern hills. No Strip at all"),
+        ("front_drive", 80, 64, 2, 90, "Out of the front doors: the Boulevard, the empty lots, the airport and the eastern hills. No Strip at all"),
         ("valet_garage", -312, 130, 2, 0, "The west valet between the garage and the W. The walk has the Boulevard to the right, so ahead is north: garages, CityCenter over them, the Palms and Rio to the left. The W stands right over the drive and hides the rest"),
         ("convention_center", -118, -522, 2, 180, "The convention centre's south doors: open sky, South Point and the McCullough Range"),
         ("ultra_arena", -482, -100, 2, 280, "The arena's west side: Allegiant Stadium across the freeway, Red Rock behind it"),
-        ("sky_bridge", 25, 237, 9, 0, "Where the tram crosses Mandalay Bay Road. Pyramid to the left, Excalibur and New York-New York ahead, MGM Grand and the ballpark to the right"),
+        ("sky_bridge", 12, 246, 9, 0, "Where the tram crosses Mandalay Bay Road. Pyramid to the left, Excalibur and New York-New York ahead, MGM Grand and the ballpark to the right"),
     ]),
     ("Mandalay Bay, windows", [
-        ("guest_room", -28, 139, 82, 8, "24th floor, the end of the north wing: straight up the Strip"),
+        ("guest_room", -28, 141, 82, 8, "24th floor, the end of the north wing: straight up the Strip"),
         ("guest_room_pool", -80, -14, 82, 190, "The same floor on the garden side: wave pool below, convention centre, McCullough Range"),
         ("guest_corridor", -90, 20, 82, 350, "The window seat, inner side of the west wing: the W to the left, the pyramid and the Strip ahead, the north wing shuts off the right"),
-        ("foundation_room", -28, 139, 140, 8, "Top floor, north end"),
-        ("skyfall_lounge", -287, 219, 143, 12, "Top of the W, the end of its north wing: Strip ahead, valley and mountains to the left"),
+        ("foundation_room", -28, 141, 140, 8, "Top floor, north end"),
+        ("skyfall_lounge", -236, 158, 131, 17.8, "The lounge near the top of the W, the end of its east wing: the pyramid's point below, the Strip straight ahead, valley and mountains to the left", 3),
         ("delano_wing", -245, 158, 60, 10, "The W's east wing, half way up, north side. Mandalay Bay is to the right, as in the walk"),
     ]),
     ("Next door", [
-        ("strip_luxor", 168, 545, 2, 225, "Before the Luxor's east tower, looking back south-west: Mandalay Bay left of the middle, where the walk's door leads, then the W, the pyramid and the tower at the right"),
-        ("luxor_atrium", 66, 441, 2, 90, "Out of Luxor's doors between the sphinx's paws: obelisk, Boulevard, airport, Frenchman Mountain"),
+        ("strip_luxor", 168, 545, 2, 225, "Before the Luxor's east tower, looking back south-west: Mandalay Bay left of the middle, where the walk's door leads, then the W, the pyramid and the tower at the right", -1),
+        ("luxor_atrium", 102, 305, 2, 17, "Out of Luxor's doors by the Boulevard: the obelisk, Excalibur, the great signs, MGM Grand and the ballpark up the road", 0),
         ("strip_excalibur", 178, 1020, 2, 222, "The MGM Grand corner, across the Boulevard. Castle ahead, the pyramid's point and the gold tower to the left, where the walk's door to Luxor leads; from any nearer corner the castle hides the pyramid"),
         ("excalibur_courtyard", -140, 688, 2, 10, "The south entrance court on the Reno Avenue side. Turrets ahead, the white hotel towers either side, the Boulevard to the right as in the walk"),
     ]),
     ("Where the limousine stops: the resort from its kerb, and the view back out", [
-        ("dest_mandalay_bay", 95, 42, 2, 265, "Under the gold tower"),
-        ("dest_mandalay_bay_out", 95, 42, 2, 90, "Airport and eastern hills"),
+        ("dest_mandalay_bay", 262, -40, 2, 291, "Across the Boulevard, far enough back for the whole gold tower and its name"),
+        ("dest_mandalay_bay_out", 80, 64, 2, 72, "Airport and eastern hills"),
         ("dest_luxor", 122, 505, 2, 252, "The drive off the Boulevard: sphinx, pyramid behind it, obelisk to the left"),
-        ("dest_luxor_out", 122, 505, 2, 20, "Up the Boulevard: Excalibur, the ballpark, MGM Grand"),
-        ("dest_excalibur", -140, 688, 2, 10, "The entrance court under the turrets"),
-        ("dest_excalibur_out", -140, 688, 2, 165, "Luxor's stepped towers and the pyramid's tip"),
-        ("dest_bellagio", 112, 2330, 2, 280, "The lake rail: Bellagio across the water, Caesars Palace to the right"),
-        ("dest_bellagio_out", -52, 2290, 2, 85, "From the door over the lake: Eiffel Tower, Paris, Planet Hollywood"),
-        ("dest_circa", 2522, 8900, 2, 60, "Main Street, the black slab overhead"),
-        ("dest_circa_out", 2522, 8880, 2, 205, "Down Main Street: City Hall, the Strat over it, the Strip small beside it"),
+        ("dest_luxor_out", 122, 505, 2, 17, "Up the Boulevard: Excalibur, the ballpark, MGM Grand"),
+        ("dest_excalibur", 150, 930, 2, 247, "The Boulevard's pavement at the corner: gatehouse and castle between the white hotel towers"),
+        ("dest_excalibur_out", 178, 1020, 2, 12, "New York-New York and MGM Grand face to face over the crossing"),
+        ("dest_bellagio", 112, 2330, 2, 284, "The lake rail: Bellagio across the water, Caesars Palace to the right"),
+        ("dest_bellagio_out", -20, 2293, 2, 85, "From the door over the lake: Eiffel Tower, Paris, Planet Hollywood"),
+        ("dest_circa", 2655, 8792, 2, 338, "Main Street, the black slab overhead"),
+        ("dest_circa_out", 2522, 8880, 2, 197, "Down Main Street: City Hall, the Strat over it, the Strip small beside it"),
     ]),
 ]
 
@@ -562,8 +564,9 @@ def write(path, out, fill, grid, lines, stands, home, land):
     parts.append(PLACE_DOC + "export const PLACES = {\n")
     for title, rows in PLACES:
         parts.append(f"  // {title}\n")
-        for key, x, y, eye, bearing, note in rows:
-            parts.append(f"  {key}: {{ x: {x}, y: {y}, ground: {round(float(land.at(x, y, land.street)) - home)}, eye: {eye}, bearing: {bearing} }}, // {note}\n")
+        for key, x, y, eye, bearing, note, *ground in rows:
+            z = ground[0] if ground else round(float(land.at(x, y, land.street)) - home)
+            parts.append(f"  {key}: {{ x: {x}, y: {y}, ground: {z}, eye: {eye}, bearing: {bearing} }}, // {note}\n")
     parts.append("};\n" + PLACE_FN)
     text = "".join(parts).replace("@CODE@", js(CODE))
     os.makedirs(os.path.dirname(path), exist_ok=True); open(path, "w").write(text); print(path, len(text.encode()), "bytes", len(out), "buildings")

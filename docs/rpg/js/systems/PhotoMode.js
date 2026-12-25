@@ -9,7 +9,6 @@ import { iconSvg } from "../../../js/ui/icons.js";
 import { el } from "../../../js/ui/shell.js";
 import { WORLD_PHASES, timeText } from "../../../js/world-cycle.js";
 import { FINISHES, PHOTO_LIMITS as LIMITS, PLAYER_POSES } from "../data/photo.js";
-import { hourLabel } from "../world3d/dressing.js";
 import { getMapDefinition } from "./MapData.js";
 
 /** Short enough for four in a row; the full name is read out. */
@@ -26,12 +25,13 @@ const SLIDERS = [
   { key: "pitch", label: "Tilt", min: 8, max: 78, from: (v) => v * DEGREES, to: (v) => v / DEGREES, say: (v) => `${Math.round(v)}°` },
   { key: "dist", label: "Zoom", min: 0, max: 100, from: zoomOf, to: distOf, say: (v) => `${Math.round(v)}%` },
   { key: "y", label: "Height", min: 0, max: 100, from: (v) => ((v - LIMITS.y[0]) / (LIMITS.y[1] - LIMITS.y[0])) * 100, to: (v) => LIMITS.y[0] + (v / 100) * (LIMITS.y[1] - LIMITS.y[0]), say: (v) => `${Math.round(v)}%` },
+  { key: "wide", label: "Wide angle", min: 0, max: 100, from: (v) => ((v - 1) / (LIMITS.wide[1] - 1)) * 100, to: (v) => 1 + (v / 100) * (LIMITS.wide[1] - 1), say: (v) => `${Math.round(v)}%` },
   { key: "lens", label: "Lens blur", min: 0, max: 100, from: (v) => (v / LIMITS.lens[1]) * 100, to: (v) => (v / 100) * LIMITS.lens[1], say: (v) => `${Math.round(v)}%` },
   { key: "exposure", label: "Exposure", min: -20, max: 20, from: (v) => v * 10, to: (v) => v / 10, say: (v) => `${v > 0 ? "+" : ""}${(v / 10).toFixed(1)}` },
 ];
 /** The time of day has a slider of its own under the four hours, in steps of ten minutes. */
 const TIME = { key: "clock", label: "Time", min: 0, max: 143, from: (v) => v * 144, to: (v) => v / 144, say: (v) => timeText(v / 144) };
-const FIELDS = ["yaw", "pitch", "dist", "x", "y", "z", "lens", "exposure"];
+const FIELDS = ["yaw", "pitch", "dist", "x", "y", "z", "wide", "lens", "exposure"];
 
 /** Keys that work while held: [field, direction]. */
 const HELD = {
@@ -67,6 +67,7 @@ export class PhotoMode {
     this.pose = "";
     this.facing = null;
     this.shot = this.scene.view.beginPhoto();
+    this.limits = { ...LIMITS, pitch: this.scene.view.photoTilt };
     this.first = { ...this.shot };
     this._build();
     document.body.classList.add("is-photo");
@@ -114,7 +115,7 @@ export class PhotoMode {
     const [hour, hours] = scene.view.hasHours ? choices("Hour", WORLD_PHASES.map((p) => [p.id, HOUR_NAMES[p.id], { "aria-label": p.label }]), (id) => this.setPhase(id)) : [null, []];
     this.hours = hours;
 
-    const camera = SLIDERS.map((spec) => slider(spec, (value) => { shot[spec.key] = clamp(value, LIMITS[spec.key]); }));
+    const camera = SLIDERS.map((spec) => slider(spec.key === "pitch" ? { ...spec, min: Math.round(this.limits.pitch[0] * DEGREES) } : spec, (value) => { shot[spec.key] = clamp(value, this.limits[spec.key]); }));
     const time = hour ? [slider(TIME, (value) => scene.view.setPhotoClock(value))] : [];
     hour?.append(...time.map((s) => s.row));
     this.sliders = [...camera, ...time];
@@ -189,7 +190,7 @@ export class PhotoMode {
   }
 
   /** The hour in the picture, by name. */
-  get _hour() { return hourLabel(this.room.id, WORLD_PHASES[this.shot.phase]); }
+  get _hour() { return WORLD_PHASES[this.shot.phase].label; }
 
   _words() {
     return { name: this.room.name, where: [this.room.wing, this._hour].filter(Boolean).join(" · ") };
@@ -248,7 +249,7 @@ export class PhotoMode {
     if (field === "side") this._move(amount * 5, 0);
     else if (field === "ahead") this._move(0, amount * 5);
     else if (field === "dist") shot.dist = clamp(shot.dist * Math.exp(amount * 1.2), LIMITS.dist);
-    else shot[field] = clamp(shot[field] + amount * { yaw: 1.1, pitch: 0.75, y: 2 }[field], LIMITS[field]);
+    else shot[field] = clamp(shot[field] + amount * { yaw: 1.1, pitch: 0.75, y: 2 }[field], this.limits[field]);
   }
 
   /** Held keys and the pad's right stick, once a frame. */
@@ -316,7 +317,7 @@ export class PhotoMode {
       } else if (last.slide) this._move(-dx * tiles, dy * tiles * 1.4);
       else {
         shot.yaw = clamp(shot.yaw - dx * 0.005, LIMITS.yaw);
-        shot.pitch = clamp(shot.pitch + dy * 0.004, LIMITS.pitch);
+        shot.pitch = clamp(shot.pitch + dy * 0.004, this.limits.pitch);
       }
       last.x = e.clientX; last.y = e.clientY;
       this._sync();

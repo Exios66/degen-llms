@@ -496,41 +496,41 @@ export function ridgesFor({ y }) {
  */
 export const PLACES = {
   // Mandalay Bay, outdoors
-  mandalay_beach: { x: -95, y: -133, ground: 4, eye: 2, bearing: 232 }, // On the sand by the water, as every guest sees it: across the wave pool to the wave wall, the convention centre behind it and the McCullough Range. In December the sun sets to the right of the middle. The gold tower stands behind you
+  mandalay_beach: { x: -95, y: -133, ground: 4, eye: 2, bearing: 220 }, // On the sand by the water, as every guest sees it: across the wave pool to the wave wall, the convention centre behind it and the McCullough Range. In December the sun sets to the right of the middle. The gold tower stands behind you
   mandalay_place: { x: -95, y: 262, ground: 0, eye: 9, bearing: 0 }, // The shops on their bridge over Mandalay Bay Road, halfway to Luxor: the pyramid fills the north
   beach_club: { x: -84, y: -186, ground: 2, eye: 2, bearing: 350 }, // Moorea, the beach club between the wave pool and its bungalows. Tower ahead to the right, W to the left, as the room has them
   cabana_row: { x: -20, y: -240, ground: 2, eye: 2, bearing: 10 }, // The cabanas and villas in the south-east corner of the gardens. Tower ahead to the left, the Tropicana corner beyond its east wing
   lazy_river: { x: -190, y: -205, ground: 4, eye: 2, bearing: 30 }, // Inside the lazy river's loop, west of the wave pool. Tower ahead
   rave_stage: { x: -85, y: -235, ground: 3, eye: 2, bearing: 35 }, // The foot of the beach stage, turned north-east: tower to the left, airport and Frenchman Mountain to the right
   strip_sidewalk: { x: 174, y: 10, ground: -2, eye: 2, bearing: 302 }, // The Boulevard's east pavement opposite the drive. The road crosses the view, the hotel is ahead and to the left, Luxor's pyramid to the right; the Strip itself stands at the right edge, up the road
-  front_drive: { x: 95, y: 42, ground: -1, eye: 2, bearing: 90 }, // Out of the front doors: the Boulevard, the empty lots, the airport and the eastern hills. No Strip at all
+  front_drive: { x: 80, y: 64, ground: -1, eye: 2, bearing: 90 }, // Out of the front doors: the Boulevard, the empty lots, the airport and the eastern hills. No Strip at all
   valet_garage: { x: -312, y: 130, ground: 4, eye: 2, bearing: 0 }, // The west valet between the garage and the W. The walk has the Boulevard to the right, so ahead is north: garages, CityCenter over them, the Palms and Rio to the left. The W stands right over the drive and hides the rest
   convention_center: { x: -118, y: -522, ground: 5, eye: 2, bearing: 180 }, // The convention centre's south doors: open sky, South Point and the McCullough Range
   ultra_arena: { x: -482, y: -100, ground: 7, eye: 2, bearing: 280 }, // The arena's west side: Allegiant Stadium across the freeway, Red Rock behind it
-  sky_bridge: { x: 25, y: 237, ground: -1, eye: 9, bearing: 0 }, // Where the tram crosses Mandalay Bay Road. Pyramid to the left, Excalibur and New York-New York ahead, MGM Grand and the ballpark to the right
+  sky_bridge: { x: 12, y: 246, ground: -1, eye: 9, bearing: 0 }, // Where the tram crosses Mandalay Bay Road. Pyramid to the left, Excalibur and New York-New York ahead, MGM Grand and the ballpark to the right
   // Mandalay Bay, windows
-  guest_room: { x: -28, y: 139, ground: 0, eye: 82, bearing: 8 }, // 24th floor, the end of the north wing: straight up the Strip
+  guest_room: { x: -28, y: 141, ground: 0, eye: 82, bearing: 8 }, // 24th floor, the end of the north wing: straight up the Strip
   guest_room_pool: { x: -80, y: -14, ground: 1, eye: 82, bearing: 190 }, // The same floor on the garden side: wave pool below, convention centre, McCullough Range
   guest_corridor: { x: -90, y: 20, ground: 1, eye: 82, bearing: 350 }, // The window seat, inner side of the west wing: the W to the left, the pyramid and the Strip ahead, the north wing shuts off the right
-  foundation_room: { x: -28, y: 139, ground: 0, eye: 140, bearing: 8 }, // Top floor, north end
-  skyfall_lounge: { x: -287, y: 219, ground: 3, eye: 143, bearing: 12 }, // Top of the W, the end of its north wing: Strip ahead, valley and mountains to the left
+  foundation_room: { x: -28, y: 141, ground: 0, eye: 140, bearing: 8 }, // Top floor, north end
+  skyfall_lounge: { x: -236, y: 158, ground: 3, eye: 131, bearing: 17.8 }, // The lounge near the top of the W, the end of its east wing: the pyramid's point below, the Strip straight ahead, valley and mountains to the left
   delano_wing: { x: -245, y: 158, ground: 3, eye: 60, bearing: 10 }, // The W's east wing, half way up, north side. Mandalay Bay is to the right, as in the walk
   // Next door
   strip_luxor: { x: 168, y: 545, ground: -1, eye: 2, bearing: 225 }, // Before the Luxor's east tower, looking back south-west: Mandalay Bay left of the middle, where the walk's door leads, then the W, the pyramid and the tower at the right
-  luxor_atrium: { x: 66, y: 441, ground: -1, eye: 2, bearing: 90 }, // Out of Luxor's doors between the sphinx's paws: obelisk, Boulevard, airport, Frenchman Mountain
+  luxor_atrium: { x: 102, y: 305, ground: 0, eye: 2, bearing: 17 }, // Out of Luxor's doors by the Boulevard: the obelisk, Excalibur, the great signs, MGM Grand and the ballpark up the road
   strip_excalibur: { x: 178, y: 1020, ground: 0, eye: 2, bearing: 222 }, // The MGM Grand corner, across the Boulevard. Castle ahead, the pyramid's point and the gold tower to the left, where the walk's door to Luxor leads; from any nearer corner the castle hides the pyramid
   excalibur_courtyard: { x: -140, y: 688, ground: 2, eye: 2, bearing: 10 }, // The south entrance court on the Reno Avenue side. Turrets ahead, the white hotel towers either side, the Boulevard to the right as in the walk
   // Where the limousine stops: the resort from its kerb, and the view back out
-  dest_mandalay_bay: { x: 95, y: 42, ground: -1, eye: 2, bearing: 265 }, // Under the gold tower
-  dest_mandalay_bay_out: { x: 95, y: 42, ground: -1, eye: 2, bearing: 90 }, // Airport and eastern hills
+  dest_mandalay_bay: { x: 262, y: -40, ground: -3, eye: 2, bearing: 291 }, // Across the Boulevard, far enough back for the whole gold tower and its name
+  dest_mandalay_bay_out: { x: 80, y: 64, ground: -1, eye: 2, bearing: 72 }, // Airport and eastern hills
   dest_luxor: { x: 122, y: 505, ground: -1, eye: 2, bearing: 252 }, // The drive off the Boulevard: sphinx, pyramid behind it, obelisk to the left
-  dest_luxor_out: { x: 122, y: 505, ground: -1, eye: 2, bearing: 20 }, // Up the Boulevard: Excalibur, the ballpark, MGM Grand
-  dest_excalibur: { x: -140, y: 688, ground: 2, eye: 2, bearing: 10 }, // The entrance court under the turrets
-  dest_excalibur_out: { x: -140, y: 688, ground: 2, eye: 2, bearing: 165 }, // Luxor's stepped towers and the pyramid's tip
-  dest_bellagio: { x: 112, y: 2330, ground: -5, eye: 2, bearing: 280 }, // The lake rail: Bellagio across the water, Caesars Palace to the right
-  dest_bellagio_out: { x: -52, y: 2290, ground: -4, eye: 2, bearing: 85 }, // From the door over the lake: Eiffel Tower, Paris, Planet Hollywood
-  dest_circa: { x: 2522, y: 8900, ground: -36, eye: 2, bearing: 60 }, // Main Street, the black slab overhead
-  dest_circa_out: { x: 2522, y: 8880, ground: -36, eye: 2, bearing: 205 }, // Down Main Street: City Hall, the Strat over it, the Strip small beside it
+  dest_luxor_out: { x: 122, y: 505, ground: -1, eye: 2, bearing: 17 }, // Up the Boulevard: Excalibur, the ballpark, MGM Grand
+  dest_excalibur: { x: 150, y: 930, ground: 0, eye: 2, bearing: 247 }, // The Boulevard's pavement at the corner: gatehouse and castle between the white hotel towers
+  dest_excalibur_out: { x: 178, y: 1020, ground: 0, eye: 2, bearing: 12 }, // New York-New York and MGM Grand face to face over the crossing
+  dest_bellagio: { x: 112, y: 2330, ground: -5, eye: 2, bearing: 284 }, // The lake rail: Bellagio across the water, Caesars Palace to the right
+  dest_bellagio_out: { x: -20, y: 2293, ground: -4, eye: 2, bearing: 85 }, // From the door over the lake: Eiffel Tower, Paris, Planet Hollywood
+  dest_circa: { x: 2655, y: 8792, ground: -37, eye: 2, bearing: 338 }, // Main Street, the black slab overhead
+  dest_circa_out: { x: 2522, y: 8880, ground: -36, eye: 2, bearing: 197 }, // Down Main Street: City Hall, the Strat over it, the Strip small beside it
 };
 
 /** A viewpoint anywhere along the Boulevard, by northing; looks north unless told to look `back`. */

@@ -125,7 +125,7 @@ const strip_sidewalk = {
 
 const strip_luxor = {
   signed: ["strip_sidewalk"],
-  theme: { ...BOULEVARD, floors: { ...BOULEVARD.floors, SAND: "sand", PATH: "onyxRunner", VIP: "onyxRunner" }, patches: ROAD_PATCHES, key: { color: 0xffc08a, intensity: 1.5 }, ambient: { sky: 0x8094f0, intensity: 1 }, sky: { top: 0x101a4c, mid: 0x8a4a80, low: 0xe07a5a }, city: { omit: ["luxor_sphinx", "luxor_obelisk"] } },
+  theme: { ...BOULEVARD, floors: { ...BOULEVARD.floors, SAND: "sand", PATH: "onyxRunner", VIP: "onyxRunner" }, patches: ROAD_PATCHES, key: { color: 0xffc08a, intensity: 1.5 }, ambient: { sky: 0x98b2c8, intensity: 1 } },
   tiles: [{ tile: "WATER", x: 6, y: 4, w: 5, h: 3 }, { tile: "WATER", x: 5, y: 21, w: 5, h: 4 }],
   npcs: { strip_vendor_viv: { x: 21, y: 19, direction: "down" }, photographer_pam: { x: 22, y: 10, direction: "up" } },
   props: [
@@ -185,17 +185,17 @@ const strip_luxor = {
 
 const strip_excalibur = {
   signed: ["strip_luxor"],
-  theme: { ...BOULEVARD, floors: { ...BOULEVARD.floors, LOBBY: "castleFlags", SAND: "castleFlags", STAGE: "castleFlags", PATH: "gravel" }, patches: [...ROAD_PATCHES, { floor: "castleFlags", x: 13, y: 18, w: 4, h: 10 }], key: { color: 0xffccaa, intensity: 1.9 }, sky: { top: 0x1a2260, mid: 0xb0608a, low: 0xffa070 } },
+  theme: { ...BOULEVARD, floors: { ...BOULEVARD.floors, LOBBY: "castleFlags", SAND: "castleFlags", STAGE: "castleFlags", PATH: "gravel" }, patches: [...ROAD_PATCHES, { floor: "castleFlags", x: 13, y: 18, w: 4, h: 10 }], key: { color: 0xffccaa, intensity: 1.9 } },
   npcs: { jester_jess: { x: 18, y: 20, direction: "left" } },
   props: [
     ...boulevard([["sport", 0xf2d23a], ["sedan", 0x7a7f8a], ["taxi", 0xf2b51d], ["bus", 0x6b3a8c, "JOUST ASKING  ·  TWICE NIGHTLY"], ["coupe", 0xc8281e], ["suv", 0x24443a]], [["taxi", 0xf2b51d], ["suv", 0x2f5ea8], ["cabrio", 0xf2d23a], ["sedan", 0xb3263e], ["poster", null, "knights"], ["sport", 0xf4efe4]], 0xb3221c),
     ...night(9, [[19, 15.4], [9.6, 18.4], [24.4, 11.3]]),
     { p: "stripFireworks", v: { h: 9 }, at: [12, -26] },
-    // The castle stands to the right, as it does from this corner: the moat, dry and planted these days, the gate, and white towers over the garden wall.
+    // The castle stands to the right, as it does from this corner: the moat, dry and planted these days, the gate, and white towers over the garden wall. The two hotel blocks behind it stand in the picture of the city.
     { p: "castleGate", at: [28, 9.5], r: -90 }, { p: "castleRange", v: { w: 8, h: 2.9 }, at: [29.6, 0.4], r: -72 },
     { p: "castleRange", v: { w: 10, h: 0.9, kind: "low" }, at: [22.2, 1.4] }, { p: "castleGarden", v: { w: 10, d: 2.4, trees: 5, lamps: 4 }, at: [22.2, -0.2] }, { p: "castleGarden", v: { w: 12, d: 2.6, trees: 3, lamps: 4, plants: 1.4 }, at: [5.4, -0.4] },
     { p: "castleGarden", v: { w: 9, d: 2, plants: 0.7 }, at: [22.5, 3], solid: [9, 2] }, { p: "castleGarden", v: { w: 2, d: 3, plants: 0.8 }, at: [26, 5.5], solid: [2, 3] }, { p: "castleGarden", v: { w: 1, d: 1 }, at: [27.3, 11.5], solid: [1, 1] },
-    { p: "moatDragon", at: [21.6, 3], s: 1.05, use: { prompt: "Greet the dragon", area: [18, 2, 27, 4], say: ["It retired in 2003. It still takes requests.", "The dragon breathes fire at the ticket line. Queue jumping has stopped.", "Animatronics have good days too. This one is having a warm one."] } },
+    { p: "stripSignpost", v: { lines: ["DRAGON", "RETIRED 2003"], c: "#7a1a14" }, at: [25.2, 3.6], use: { prompt: "Read the sign", area: [18, 2, 27, 4], say: ["“The dragon has retired. He thanks you for your applause and your eyebrows.”", "The moat was drained the same year. The gravel has never missed a show."] } },
     { p: "streetArch", v: { text: "LUXOR", c: 0xffd48a, post: 0xf4eedf }, at: [15, 1.9] },
     { p: "ticketBooth", at: [19.7, 7.7], solid: [2.1, 2], use: { prompt: "Enter the joust", encounter: "jumper" } },
     { p: "rope", v: { n: 3, c: 0x2f5ea8 }, at: [21.7, 9.9], r: -90, solid: [2.4, 0.4] },
@@ -234,7 +234,7 @@ const strip_excalibur = {
   ],
   crowd: [
     guest("Wat", { at: [9.1, 25.1], pose: "play", look: { outfit: "robe", color: 0x2f7d44, hat: "fedora", hatColor: 0x6b1d34 } }), guest("Isolde", { at: [8.2, 25.6], r: 20, pose: "dance", look: { outfit: "gown", color: 0x6b3a8c } }), guest("Hob", { at: [10.4, 24.6], r: -60, pose: "clap" }),
-    guest("Sir Percy", { at: [13.1, 9.6], r: -90, pose: "guard", look: { outfit: "knight", color: 0x2f5ea8, hat: "helm", hatColor: 0x2f5ea8, accent: 0xf0e2c0 } }), guest("Tamsin", { at: [20.4, 21.4], r: 200, pose: "photo", look: { carry: "camera" } }), guest("Edmund", { at: [23.8, 5], r: -160, pose: "point", look: { hat: "cap" } }), guest("Freya", { at: [22.8, 5.4], r: 180, pose: "cheer" }), guest("Alaric", { at: [21.7, 5.2], r: 170, pose: "photo" }),
+    guest("Sir Percy", { at: [13.1, 9.6], r: -90, pose: "guard", look: { outfit: "knight", color: 0x2f5ea8, hat: "helm", hatColor: 0x2f5ea8, accent: 0xf0e2c0 } }), guest("Tamsin", { at: [20.4, 21.4], r: 200, pose: "photo", look: { carry: "camera" } }), guest("Edmund", { at: [23.8, 5], r: -160, pose: "point", look: { hat: "cap" } }), guest("Freya", { at: [22.8, 5.4], r: 180, pose: "look_up" }), guest("Alaric", { at: [21.7, 5.2], r: 170, pose: "photo" }),
     guest("Nettie", { path: [[16.8, 18.8], [16.8, 24]], look: { carry: "balloon" } }), guest("Osric", { path: [[11, 7.8], [5, 7.8]], look: { carry: "bag" } }), guest("Mabel", { at: [16.4, 25.7], r: 0, pose: "look_up" }), guest("Rowan", { at: [23, 21], r: 60, pose: "talk", look: { carry: "drink" } }), guest("Bertram", { at: [23.8, 23.2], r: -130, pose: "talk" }),
     guest("Reginald", { at: [19.7, 9.8], r: 180, pose: "phone" }), guest("Desdemona", { at: [20.6, 10.3], r: 190 }), guest("Jamal", { at: [6.4, 21.8], r: 180, pose: "cheer" }), guest("Gwendolyn", { at: [7, 19.4], pose: "serve" }),
     guest("Xiomara", { at: [6, 23.5], r: 90, pose: "sit" }), guest("Celeste", { at: [21, 22.9], pose: "cheer" }), guest("Anita", { at: [21.4, 24.8], r: 180 }), guest("Priscilla", { at: [24, 21.7], r: 90, pose: "sit" }),
@@ -310,8 +310,8 @@ const excalibur_courtyard = {
     base: "strip", wall: "stucco", wallHeight: 2.4, cap: 0xd8cdb6, sconce: null, door: 0xffb860,
     floors: { STAGE: "gravel", LOBBY: "gravel", CARPET: "gravel", SAND: "gravel", PATH: "castleFlags" },
     patches: [{ floor: "sand", x: 6, y: 8, w: 18, h: 5 }, { floor: "castleFlags", x: 10, y: 3, w: 10, h: 5 }, { floor: "castleFlags", x: 8, y: 13, w: 14, h: 10 }],
-    key: { color: 0xffc49a, intensity: 1.85 }, ambient: { sky: 0xa8a8f0, ground: 0x7a4a40, intensity: 1 }, water: { shallow: 0x2f9ac0, deep: 0x123a6a, basin: 0x2a5a78, coping: 0xcfc4ae },
-    sky: { top: 0x141c54, mid: 0x9a4a80, low: 0xff9a62 }, cam: { pitch: 28, dist: 16.6, fov: 45, top: -2.4, south: 4, look: 2.4 }, city: true,
+    key: { color: 0xffc49a, intensity: 1.85 }, ambient: { sky: 0x9ab2c8, ground: 0x7a5242, intensity: 1 }, water: { shallow: 0x2f9ac0, deep: 0x123a6a, basin: 0x2a5a78, coping: 0xcfc4ae },
+    cam: { pitch: 28, dist: 16.6, fov: 45, top: -2.4, south: 4, look: 2.4 }, city: true,
   },
   tiles: [{ tile: "WATER", x: 3, y: 3, w: 7, h: 3 }, { tile: "WATER", x: 20, y: 3, w: 7, h: 3 }],
   npcs: { herald_henry: { x: 15, y: 13, direction: "down" } },
@@ -365,7 +365,7 @@ const bay = (kind, c, x, z, r, more = {}, v = {}) => ({ p: "car", v: { kind, c, 
 const valet_garage = {
   theme: {
     base: "service", wallHeight: 3, floors: { ROAD: "drivePavers", SAND: "drivePavers", PATH: "drivePavers", LOBBY: "lobbyMarble" }, patches: [{ floor: "onyxRunner", x: 12, y: 22, w: 6, h: 6 }], trim: 0xff3aa0, sconce: null, door: 0xffc24a,
-    ambient: { sky: 0x9aa4ff, ground: 0x4a2a5a, intensity: 0.8 }, key: { color: 0xc8d4ff, intensity: 0.95 }, air: [{ kind: "mist", n: 14, color: 0x8a9aff, alpha: 0.05 }], cam: { pitch: 28, dist: 15.5, fov: 45, top: -2, look: 2.8 }, outdoor: true, tall: 0, city: true,
+    ambient: { sky: 0xa4b4d4, ground: 0x4a3838, intensity: 0.8 }, key: { color: 0xc8d4ff, intensity: 0.95 }, air: [{ kind: "mist", n: 14, color: 0x8a9aff, alpha: 0.05 }], cam: { pitch: 28, dist: 15.5, fov: 45, top: -2, look: 2.8 }, outdoor: true, tall: 0, city: true,
   },
   props: [
     // North row: the collection, either side of the valet desk, before a parapet with the open valley over it.

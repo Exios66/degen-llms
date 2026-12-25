@@ -163,7 +163,7 @@ The rooms talk too. Guests near you let slip a line now and then, and most of th
 
 ## The resort day
 
-Two real hours make one resort day. The clock is at the top of the screen, and outdoors the light follows it: pale dawn, full sun, neon dusk, then stars.
+Two real hours make one resort day. The clock is at the top of the screen, and outdoors the light follows it: pale dawn, full sun, neon dusk, then stars. The beach stage is swept in the morning and packed by dark.
 
 | Part of the day | Clock |
 |-----------------|-------|

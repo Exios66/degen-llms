@@ -89,20 +89,21 @@ const RIDERS = [
   { outfit: "aloha", color: 0x2f8f6a, skin: 0xf2cfae, hair: 0x9c3a22, hairstyle: "ponytail", hat: "sunhat", carry: "camera" }, { outfit: "robe", color: 0xf4ead8, skin: 0xc98d62, hair: 0x5a3520, hairstyle: "side", carry: "towel" },
 ];
 /** Glazed bays down one side of the bridge, skipping the door tile. Their light line drifts from pink to blue. */
+/** Parts of the resort day, as `when` takes them. */
+const [DAYLIGHT, AFTER_DARK] = [[0, 1], [2, 3]];
 const LEDS = [0xff5ab8, 0xc06aff, 0x7a8aff, 0x4ad0ff];
 const ledAt = (z) => LEDS[Math.min(3, Math.floor((z / 28) * 4))];
 const bays = (x, r, from, to) => Array.from({ length: (to - from) / 2 }, (_, i) => ({ p: "bridgeBay", v: { w: 2, led: ledAt(from + 1 + i * 2) }, at: [x, from + 1 + i * 2], r }));
 
 const sky_bridge = {
   theme: {
-    base: "night", hours: false, hourLabel: "Late night", wallHeight: -0.45, cap: 0x120a20, doorFrames: false, door: 0x9ad8ff, trim: 0x93a6cc, reflections: 0.8, lamps: 0.75,
+    base: "strip", wallHeight: -0.45, cap: 0x3a3a44, doorFrames: false, door: 0x9ad8ff, trim: 0x9aa4b8, reflections: 0.8, lamps: 0.8,
     patches: [{ floor: "blackMarble", x: 11, y: 2, w: 8, h: 26 }],
-    key: { color: 0xb8c8ff, intensity: 1.25, dir: [0.5, 1, 0.5] }, ambient: { sky: 0x9aa8ff, ground: 0x7a4470, intensity: 0.95 }, rim: 0x9ad0ff,
-    haze: { amount: 0.3, near: 20, far: 44, color: 0x241646 }, grade: { sat: 1.18, contrast: 1.1, shadow: 0x080824, light: 0xf0f0ff, bloom: 0.5 },
-    cam: { pitch: 28, dist: 17, fov: 44, look: 3 }, city: true,
+    key: { intensity: 1.75 }, ambient: { intensity: 1 }, grade: { sat: 1.16, contrast: 1.1, bloom: 0.46 },
+    cam: { pitch: 28, dist: 17, fov: 44, look: 3 }, city: { ground: false },
   },
   props: [
-    // The deck is glass: the city plan runs on beneath your feet, traffic and all.
+    // The deck is glass: the tram and the road run on beneath your feet.
     { p: "glassDeck", at: [0, 0] }, ...[12, 14, 16, 18].flatMap((x) => Array.from({ length: 13 }, (_, i) => ({ p: "deckPane", at: [x, 3 + i * 2] }))),
     { p: "cityChopper", at: [24.8, 19.4] }, { p: "droneShow", at: [23.4, 9.6], y: 2.3 },
     ...bays(11, 90, 2, 14), ...bays(11, 90, 15, 27), ...bays(19, -90, 2, 28), { p: "bridgeBay", v: { w: 1, led: LEDS[3] }, at: [11, 27.5], r: 90 },
@@ -112,16 +113,16 @@ const sky_bridge = {
     { p: "movingWalkway", v: { len: 7.5, riders: RIDERS.slice(0, 4) }, at: [15, 8.6], solid: [2.2, 8], use: { prompt: "Ride walkway", say: ["It moves at the exact speed of someone reconsidering.", "Please hold the handrail. Everyone before you did.", "The man in the blue shirt has been riding since check-in. His room is ready."] } },
     { p: "movingWalkway", v: { len: 7.5, riders: RIDERS.slice(4) }, at: [15, 21.4], solid: [2.2, 8], use: { prompt: "Ride walkway", say: ["Walking on it is legal. Passing people on it is personal.", "End of the walkway in one hundred feet. Then more hallway."] } },
     { p: "buskerPitch", at: [15.5, 14.7], y: 0.042 }, { p: "buskerAmp", at: [14.4, 14.4], solid: [0.8, 1] }, { p: "heldGuitar", at: [15.5, 14.5] },
-    { p: "proposal", at: [12.95, 16.35], solid: [1.5, 0.8], use: { prompt: "Witness this", say: ["He has been on one knee since the first drone. She is reading the terms.", "The ring is from Sunk Cost Jewelers. The box has a payment plan.", "\"Say yes,\" says the sky, for $4,200 plus drone tax."], speaker: "Bystander" } },
+    { p: "proposal", at: [12.95, 16.35], solid: [1.5, 0.8], use: { prompt: "Witness this", say: [{ say: "He has been on one knee since the first drone. She is reading the terms.", when: AFTER_DARK }, { say: "The drones are booked for dark. He is early. She is reading the terms.", when: DAYLIGHT }, "The ring is from Sunk Cost Jewelers. The box has a payment plan.", { say: "\"Say yes,\" says the sky, for $4,200 plus drone tax.", when: AFTER_DARK }], speaker: "Bystander" } },
     { p: "washerCradle", at: [9.95, 18.2], r: 90, y: 0.35 },
     { p: "planterTrough", v: { w: 2.4, d: 0.6 }, at: [11.6, 18.5], r: 90, solid: [2.4, 0.7], use: { prompt: "Watch the cleaners", say: ["One cleans. The other films the proposal through the clean bit.", "They finish the bridge every nine days. It takes eight for the pigeons."] } },
     ...[[11.6, 6], [11.6, 23.5]].map((at) => ({ p: "planterTrough", v: { w: 2.4, d: 0.6 }, at, r: 90, solid: [2.4, 0.7] })),
     ...[[18.4, 8.5], [18.4, 13.5], [18.4, 21]].map((at) => ({ p: "planterTrough", v: { w: 2.4, d: 0.6 }, at, r: 90, solid: [2.4, 0.7] })),
     ...[[11.7, 9.5, 90], [11.7, 21, 90], [18.3, 11, -90], [18.3, 18, -90], [18.3, 24, -90]].map(([x, z, r]) => ({ p: "teakBench", v: { w: 1.8 }, at: [x, z], r, solid: [1.8, 0.6], ...(z === 11 ? { use: { prompt: "Sit down", say: "You sit. The Strip keeps going without you. Rude." } } : {}) })),
-    { p: "viewfinder", at: [11.6, 11.8], r: 90, solid: [0.7, 0.7], use: { prompt: "View Luxor", say: ["Fifty cents. You can see the beam, and one man asleep near it.", "Built in thirty months. The original took longer and has fewer buffets."] } },
+    { p: "viewfinder", at: [11.6, 11.8], r: 90, solid: [0.7, 0.7], use: { prompt: "View Luxor", say: [{ say: "Fifty cents. You can see the beam, and one man asleep near it.", when: AFTER_DARK }, { say: "Fifty cents. You can see the pyramid, and yourself in it, waving.", when: DAYLIGHT }, "Built in thirty months. The original took longer and has fewer buffets."] } },
     { p: "viewfinder", at: [18.4, 15.8], r: -90, solid: [0.7, 0.7], use: { prompt: "View the Strip", say: ["The wheel turns once every thirty minutes, like your luck.", "You find your hotel window. You left the light on."] } },
-    { p: "viewfinder", at: [18.4, 5.8], r: -90, solid: [0.7, 0.7], use: { prompt: "Watch the drones", say: ["A heart. Then SAY YES. Then three dollar signs, which is the sponsor.", "One drone is off by itself over the car park. You relate to it."] } },
-    { p: "wayfinder", v: { ways: [["Luxor Atrium", "left"], ["Convention", "up"], ["Shoppes", "down"]] }, at: [12.5, 12.7], solid: [0.7, 0.7], use: { prompt: "Read the signs", say: ["Luxor left, convention ahead, Shoppes behind. No clocks in any direction.", "The glass is tinted for your comfort. It has been a quarter past midnight here since opening day."] } },
+    { p: "viewfinder", at: [18.4, 5.8], r: -90, solid: [0.7, 0.7], use: { prompt: "Look for drones", say: [{ say: "A heart. Then SAY YES. Then three dollar signs, which is the sponsor.", when: AFTER_DARK }, { say: "One drone is off by itself over the car park. You relate to it.", when: AFTER_DARK }, { say: "Nothing up there but sky. The drones charge until dark, like everyone here.", when: DAYLIGHT }] } },
+    { p: "wayfinder", v: { ways: [["Luxor Atrium", "left"], ["Convention", "up"], ["Shoppes", "down"]] }, at: [12.5, 12.7], solid: [0.7, 0.7], use: { prompt: "Read the signs", say: ["Luxor left, convention ahead, Shoppes behind. No clocks in any direction.", "The glass is tinted for your comfort. The view is free, which makes people nervous."] } },
     { p: "wayfinder", v: { ways: [["Convention", "up"], ["Shoppes", "down"]] }, at: [17.6, 26.3], solid: [0.7, 0.7], use: { prompt: "Read the signs", say: ["Convention Center: straight on. Comfortable shoes: sold behind you.", "Someone has added \"FREE PENS\" and an arrow, in pen."] } },
     { p: "kiosk", v: { title: "TRAM", c: 0xff9a5a, line: "Next: 4 min" }, at: [12.3, 26.4], solid: [0.8, 0.7], use: { prompt: "Check the tram", say: ["Next tram: 4 minutes. It has been 4 minutes for an hour.", "It passes every fifteen seconds. It has never been seen to stop."] } },
     { p: "planter", v: { kind: "palm" }, at: [11.7, 3.1], solid: [0.8, 0.8] }, { p: "planter", v: { kind: "palm" }, at: [18.3, 3.1], solid: [0.8, 0.8] },

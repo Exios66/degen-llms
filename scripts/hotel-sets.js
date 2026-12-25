@@ -10,115 +10,10 @@ const HALF = Math.PI / 2;
 
 /* ── The city outside the window ─────────────────────────────────────── */
 
-const noise = (a, b = 0, c = 0) => { const s = Math.sin(a * 127.1 + b * 311.7 + c * 74.7) * 43758.5453; return s - Math.floor(s); };
+/** What each window looks at: a sight of docs/js/ui/city-scene.js or a place of gfx/vegas/data.js, and how far to either side it shows, in tangents. A room sees what its balcony sees. */
+export const VISTAS = { standard: { sight: "balcony", wide: 0.36 }, suite: { sight: "balcony", wide: 0.42 }, penthouse: { sight: "balcony-top", wide: 0.42 }, tower: { place: "skyfall_lounge", wide: 0.62 } };
 
-/** Curtain-wall towers for the middle distance, each a box with a painted front and flank. */
-defineProp("vistaTowers", (p, { list = [], day = false }) => {
-  p.grounding = 0;
-  const facade = (kind) => (ctx, w, h) => {
-    const [glass, lit, rib] = [["#5b7f9c", "#ffe2a8", "#c8d4dc"], ["#8a6a4c", "#ffd488", "#e8c890"], ["#4a4468", "#ffc8e0", "#8a84b0"], ["#6a7a80", "#fff0c8", "#dcd6c8"]][kind];
-    ctx.fillStyle = glass; ctx.fillRect(0, 0, w, h);
-    const g = ctx.createLinearGradient(0, 0, 0, h); g.addColorStop(0, "rgba(255,235,220,0.35)"); g.addColorStop(0.5, "rgba(255,255,255,0)"); g.addColorStop(1, "rgba(16,8,30,0.45)");
-    ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
-    const cols = 12; const rows = Math.round((h / w) * 16);
-    for (let r = 0; r < rows; r += 1) for (let c = 0; c < cols; c += 1) {
-      const n = noise(c, r, kind);
-      ctx.fillStyle = n > (day ? 0.95 : 0.62) ? lit : day && n > 0.7 ? "rgba(220,238,250,0.5)" : `rgba(14,12,34,${0.25 + n * 0.45})`;
-      ctx.fillRect((c + 0.16) * w / cols, (r + 0.2) * h / rows, w / cols * 0.68, h / rows * 0.56);
-    }
-    ctx.fillStyle = rib; for (let c = 0; c <= cols; c += 3) ctx.fillRect(c * w / cols - 1, 0, 2, h);
-  };
-  for (const [x, z, w, h, kind = 0, crown = PAL.goldLight] of list) p.group({ at: [x, 0, z] }, () => {
-    p.block(w, h, w * 0.7, { at: [0, 0, -w * 0.35], color: [0x7a94a8, 0xa8845c, 0x5c5480, 0x8c949a][kind], mat: "satin", bevel: 0 });
-    p.picture(w, h, { key: `vista-${kind}-${Math.round(h / w)}-${day}`, at: [0, h / 2, 0.02], res: 256, boost: 0.8, draw: facade(kind) });
-    p.mirror((s) => p.picture(w * 0.7, h, { key: `vista-${kind}-${Math.round(h / w)}-${day}`, at: [s * (w / 2 + 0.02), h / 2, -w * 0.35], rot: [0, s * HALF, 0], res: 256, boost: 0.55, draw: facade(kind) }));
-    p.box(w + 0.2, 0.2, w * 0.7 + 0.2, { at: [0, h, -w * 0.35], color: crown, mat: "glow", boost: 1, bevel: 0 });
-    p.block(w * 0.5, 0.6, w * 0.3, { at: [0, h, -w * 0.35], color: 0x4a4458, mat: "matte", bevel: 0 });
-  });
-}, {});
-
-/** City blocks, the boulevard and its traffic, seen from high up. */
-defineProp("vistaGround", (p, { w = 240, d = 200, road = 0 }) => {
-  p.grounding = 0; p.shadow = false;
-  p.picture(w, d, { key: `vista-ground-${road}`, at: [0, 0.02, 0], rot: [-HALF, 0, 0], res: 2048, lit: true, draw: (ctx, cw, ch) => {
-    ctx.fillStyle = "#8a7864"; ctx.fillRect(0, 0, cw, ch);
-    const s = cw / w;
-    for (let x = 0; x < w; x += 7) for (let y = 0; y < d; y += 6) {
-      const n = noise(x, y); ctx.fillStyle = ["#a08c74", "#7c6c5e", "#94867a", "#5c6a4c", "#b09c80"][Math.floor(n * 5)];
-      ctx.fillRect((x + 0.6) * s, (y + 0.6) * s, 5.8 * s, 4.8 * s);
-      for (let k = 0; k < 5; k += 1) { ctx.fillStyle = noise(x + k, y) > 0.5 ? "rgba(50,40,52,0.5)" : "rgba(240,226,200,0.55)"; ctx.fillRect((x + 0.9 + noise(k, x, y) * 4) * s, (y + 0.9 + noise(k, y, x) * 3) * s, 1.3 * s, 0.9 * s); }
-      ctx.fillStyle = "#3f5c3a"; for (let k = 0; k < 6; k += 1) ctx.fillRect((x + noise(k, x) * 7) * s, (y + 0.2) * s, 0.35 * s, 0.35 * s);
-    }
-    ctx.fillStyle = "#37343c"; ctx.fillRect((w / 2 + road - 4.4) * s, 0, 8.8 * s, ch);
-    ctx.fillStyle = "#5c7048"; ctx.fillRect((w / 2 + road - 0.5) * s, 0, s, ch);
-    ctx.fillStyle = "#e8dcc0"; for (let y = 0; y < ch; y += 2.4 * s) for (const k of [-3, -1.8, 1.8, 3]) ctx.fillRect((w / 2 + road + k) * s, y, 0.14 * s, 1.2 * s);
-  } });
-  for (let i = 0; i < 90; i += 1) { const z = d / 2 - (i / 90) * d; for (const side of [-1, 1]) { const lane = side * (1.2 + (i % 3) * 1.1); p.sphere(0.17, { at: [road + lane, 0.35, z + noise(i, side) * 2], scale: [1, 0.7, 1.5], color: side < 0 ? 0xfff2d0 : 0xff4a3a, mat: "glow", boost: 1.7, seg: 5 }); } }
-  for (let i = 0; i < 60; i += 1) p.mirror((s) => { const z = d / 2 - (i / 60) * d; p.sphere(0.16, { at: [road + s * 5, 1, z], color: 0xffd090, mat: "glow", boost: 1.8, seg: 5 }); if (i % 2) p.halo({ at: [road + s * 5, 1, z], color: 0xffb45a, size: 2.4, alpha: 0.35 }); });
-}, {});
-
-/** The observation wheel, the needle and a gilt lattice tower. */
-defineProp("vistaWheel", (p, { r = 7 }) => {
-  p.torus(r, 0.16, { at: [0, r + 1.4, 0], color: 0xff6ac0, mat: "glow", boost: 1.3, seg: 60, tubeSeg: 6 });
-  p.torus(r - 0.5, 0.06, { at: [0, r + 1.4, 0], color: 0xe8e0f0, seg: 60, tubeSeg: 5 });
-  for (let i = 0; i < 24; i += 1) { const a = (i / 24) * Math.PI * 2; p.tube([[0, r + 1.4, 0], [Math.cos(a) * r, r + 1.4 + Math.sin(a) * r, 0]], 0.03, { color: 0xd8d0e8, steps: 1, seg: 4 }); p.sphere(0.36, { at: [Math.cos(a) * (r + 0.5), r + 1.4 + Math.sin(a) * (r + 0.5), 0], color: i % 2 ? 0xffe0f0 : 0xb8f0ff, mat: "glow", boost: 1, seg: 8 }); }
-  p.mirror((s) => { for (const z of [-1, 1]) p.tube([[0, r + 1.4, z * 0.5], [s * 3.4, 0, z * 1.6]], 0.2, { color: 0xe8e2ee, steps: 1, seg: 7 }); });
-  p.halo({ at: [0, r + 1.4, 0.5], color: 0xff5ab8, size: r * 3, alpha: 0.16 });
-}, {});
-defineProp("vistaNeedle", (p, { h = 24 }) => {
-  for (let i = 0; i < 3; i += 1) { const a = (i / 3) * Math.PI * 2; p.tube([[Math.cos(a) * 2, 0, Math.sin(a) * 2], [Math.cos(a) * 0.6, h * 0.4, Math.sin(a) * 0.6], [Math.cos(a) * 0.4, h * 0.8, Math.sin(a) * 0.4]], 0.4, { color: 0xe4dcd4, mat: "satin", seg: 8 }); }
-  p.lathe([[0.6, 0], [2.4, 0.9], [2.5, 1.5], [1.6, 2.1], [1, 2.6], [0.3, 3.2], [0.12, 6]], { at: [0, h * 0.8, 0], color: 0xd8ccc4, mat: "satin", seg: 28 });
-  p.torus(2.5, 0.14, { at: [0, h * 0.8 + 1.2, 0], rot: [HALF, 0, 0], color: 0xff5a4a, mat: "glow", boost: 1.6, seg: 32, tubeSeg: 5 });
-}, {});
-defineProp("vistaLattice", (p, { h = 12 }) => {
-  const gilt = { color: 0xe0a44a, mat: "gloss", seg: 5 };
-  p.mirror((s) => { for (const z of [-1, 1]) p.tube([[s * 2.4, 0, z * 2.4], [s * 1.1, h * 0.3, z * 1.1], [s * 0.4, h * 0.66, z * 0.4], [0, h, 0]], 0.18, gilt); });
-  for (let i = 1; i < 9; i += 1) { const y = h * i / 11; const r = 2.4 * (1 - i / 11) ** 1.7 + 0.1; p.box(r * 2, 0.1, r * 2, { at: [0, y, 0], color: i % 4 ? 0xc88a34 : 0xffe0a0, mat: i % 4 ? "gloss" : "glow", boost: 1.2, bevel: 0 }); }
-  p.halo({ at: [0, h * 0.5, 1], color: 0xffb45a, size: h, alpha: 0.2 });
-}, {});
-
-/** Desert hills along the horizon. */
-defineProp("vistaHills", (p, { w = 320 }) => {
-  p.grounding = 0; p.shadow = false;
-  for (const [z, c, amp] of [[0, 0x8a7080, 15], [14, 0x7a5f62, 9]]) {
-    const pts = [[-w / 2, 0]]; for (let i = 0; i <= 60; i += 1) pts.push([(i / 60 - 0.5) * w, amp * (0.45 + 0.4 * Math.sin(i * 0.31 + z) * Math.cos(i * 0.13) + 0.22 * noise(i, z))]); pts.push([w / 2, 0]);
-    p.extrude(pts, 1, { at: [0, 0, z], color: c, mat: "matte", bevel: 0 });
-  }
-}, {});
-
-const T = {
-  near: [[29, 4, 9, 17, 1], [38, -10, 9, 22, 0], [30, -30, 8, 18, 3], [41, -44, 10, 27, 2, 0xff8ac8], [27, -56, 7, 16, 1], [2, -64, 9, 20, 0], [-14, -56, 8, 24, 3], [-32, -34, 10, 19, 2, 0x8ae0ff]],
-  far: Array.from({ length: 34 }, (_, i) => [-75 + i * 5.4 + noise(i) * 3, -88 - noise(i, 2) * 26, 4 + noise(i, 3) * 3.4, 8 + noise(i, 4) * 17, Math.floor(noise(i, 5) * 4), [PAL.goldLight, 0xff8ac8, 0x8ae0ff, 0xffb060][i % 4]]),
-};
-const city = (day, groundZ = -40) => [
-  { p: "vistaGround", at: [15, groundZ] }, { p: "vistaHills", at: [15, -150] },
-  { p: "vistaTowers", v: { list: T.near, day }, at: [0, 0] }, { p: "vistaTowers", v: { list: T.far, day }, at: [0, 0] },
-  { p: "luxorPyramid", v: { h: 8.6 }, at: [-2, -6], r: 20 }, { p: "excaliburCastle", at: [-6, -31], r: 40, s: 1 },
-  { p: "vistaLattice", at: [25, -44], y: 0 }, { p: "vistaWheel", at: [10, -74], r: 24 }, { p: "vistaNeedle", v: { h: 30 }, at: [20, -104] },
-];
-const SKY = { base: "strip", sky: { top: 0x25307a, mid: 0xb06a90, low: 0xffa070, stars: 0.4 }, wallHeight: 0.02, wall: "hedge", fog: { near: 60, far: 230 } };
-const POOLS = [
-  { tile: "WATER", x: 6, y: 7, w: 12, h: 8 }, { tile: "WATER", x: 20, y: 4, w: 6, h: 6 }, { tile: "WATER", x: 4, y: 18, w: 7, h: 5 }, { tile: "WATER", x: 14, y: 18, w: 11, h: 6 },
-];
-const VISTAS = {
-  strip: (day) => ({ floor: [], theme: SKY, camera: { eye: [22, 22, 38], at: [12, 6.6, -40], fov: 40 }, props: city(day) }),
-  // From the lounge on the sixty-fourth floor: more sky, and the towers stand up into it.
-  tower: (day) => ({ floor: [], theme: SKY, camera: { eye: [22, 21, 42], at: [12, 22, -40], fov: 62 }, props: city(day) }),
-  pools: (day) => ({
-    floor: [{ tile: "PATH", x: 0, y: 0, w: 30, h: 29 }, { tile: "SAND", x: 5, y: 15, w: 14, h: 2 }, ...POOLS],
-    theme: { ...SKY, floors: { PATH: "deckStone" }, water: { shallow: 0x3fe0d4, deep: 0x0a6a9a, glow: 0.7, coping: 0xf0e2c4 } },
-    camera: { eye: [16, 21, 42], at: [15, 4.6, -30], fov: 44 },
-    props: [
-      ...city(day, -82).map((item) => ({ ...item, at: [item.at[0] + 6, item.at[1] - 22] })),
-      ...Array.from({ length: 34 }, (_, i) => ({ p: "palm", v: { h: 3.4 + noise(i) * 1.6 }, at: [1 + noise(i, 7) * 28, [1.5, 3, 16.6, 25.5, 27.5, 5][i % 6] + noise(i, 8)], r: i * 47 })),
-      ...Array.from({ length: 12 }, (_, i) => ({ p: "stripParasol", v: { c: [0x2fb6b4, 0xf2664a, 0xffc83a][i % 3] }, at: [6 + i * 1.7, 16.1] })),
-    ],
-  }),
-};
-
-/* ── Furniture the walk does not need ────────────────────────────────── */
-
-/** What the last vista looked like; the window glass shows it. */
+/** The real city at the hour of the set; the window glass shows it. */
 export const outside = { canvas: null };
 
 /** Glazed doors onto a balcony, `w` × `h` from the floor, with a glass balustrade beyond. */
@@ -191,8 +86,8 @@ const FROM = [-0.3, 0.9, 0.75];
 const HOURS = [
   { key: { color: 0xffbc98, intensity: 1.2, dir: FROM }, ambient: { sky: 0xf0c8c4, ground: 0x6a4450, intensity: 0.95 }, lamps: 0.7, sun: { c: "255,176,130", a: 0.5, slant: -1.6 }, cove: 0.8 },
   { key: { color: 0xfff4e2, intensity: 1.7, dir: FROM }, ambient: { sky: 0xe4efff, ground: 0x8a7464, intensity: 1.45 }, lamps: 0.3, sun: { c: "255,244,214", a: 0.72, slant: 1.1 }, cove: 0.5 },
-  { key: { color: 0xffa890, intensity: 0.95, dir: FROM }, ambient: { sky: 0xc89ac8, ground: 0x54304a, intensity: 0.7 }, lamps: 1, sun: { c: "255,130,110", a: 0.34, slant: 1.9 }, cove: 1 },
-  { key: { color: 0x98a4ff, intensity: 0.42, dir: FROM }, ambient: { sky: 0x6c70cc, ground: 0x342040, intensity: 0.46 }, lamps: 1, sun: null, cove: 0.9 },
+  { key: { color: 0xffa890, intensity: 0.95, dir: FROM }, ambient: { sky: 0xb4a8b4, ground: 0x54382e, intensity: 0.7 }, lamps: 1, sun: null, cove: 1 },
+  { key: { color: 0xa8b8e0, intensity: 0.42, dir: FROM }, ambient: { sky: 0x7682a8, ground: 0x36281f, intensity: 0.46 }, lamps: 1, sun: null, cove: 0.9 },
 ];
 const FLOOR = { x: 10, y: 4, w: 11, h: 12 };
 const NORTH = FLOOR.y;
@@ -230,7 +125,7 @@ const EYE = { eye: [15.4, 1.72, 13.9], at: [15.4, 1.72, 4], fov: 47, shift: 0.07
 function room({ view, wall, floor, camera = EYE, window: win, cloth, bed, ceiling = {}, tv, shelves, props }) {
   const [tvX, tvW] = tv; const tvZ = NORTH + 0.42;
   return HOURS.map(({ sun, cove, key, ambient, lamps }, phase) => ({
-    vista: `${view}-${phase}`, size: [1200, 760], bloom: 0.2, people: [],
+    vista: [view, phase], size: [1200, 760], bloom: 0.2, people: [],
     floor: [{ tile: "CARPET", ...FLOOR }], camera,
     theme: { base: "hotel", wall, wallHeight: 3.7, cove: null, sconce: null, floors: { CARPET: floor }, key, ambient, lamps, fog: { near: 60, far: 120 } },
     props: [
@@ -252,21 +147,21 @@ function room({ view, wall, floor, camera = EYE, window: win, cloth, bed, ceilin
 
 const ROOMS = {
   standard: room({
-    view: "pools", wall: "hotel", floor: "hotelCarpet", cloth: 0x1f6b6c, window: { x: 14.9, w: 3.7, h: 2.7, n: 3 }, tv: [18.7, 2.4], shelves: [11.3, 1.4],
+    view: "standard", wall: "hotel", floor: "hotelCarpet", cloth: 0x1f6b6c, window: { x: 14.9, w: 3.7, h: 2.7, n: 3 }, tv: [18.7, 2.4], shelves: [11.3, 1.4],
     props: [
       { p: "hotelRug", v: { w: 4.4, d: 3.2, c: 0xb8a684, c2: 0x2f7f84 }, at: [16.6, 9] }, { p: "hotelCoffeeTable", at: [16.6, 8.5] },
       { p: "hotelLoungeChair", v: { accent: 0xc8843a }, at: [18.35, 9.2], r: -62 }, { p: "planter", v: { kind: "palm" }, at: [17.1, 5.1], s: 0.6 },
     ],
   }),
   suite: room({
-    view: "strip", wall: "marble", floor: "lobbyMarble", cloth: 0x8a2f4c, bed: { c: 0x8a2f4c, sheen: 0xc05a78, throwC: 0xd9a441 }, window: { x: 14.75, w: 4.3, h: 2.85, n: 4 }, tv: [18.85, 2.3], shelves: [10.95, 1.2],
+    view: "suite", wall: "marble", floor: "lobbyMarble", cloth: 0x8a2f4c, bed: { c: 0x8a2f4c, sheen: 0xc05a78, throwC: 0xd9a441 }, window: { x: 14.75, w: 4.3, h: 2.85, n: 4 }, tv: [18.85, 2.3], shelves: [10.95, 1.2],
     props: [
       { p: "hotelRug", v: { w: 5, d: 3.6, c: 0x5a1c34, c2: 0xb06a5a }, at: [16.7, 9.2] }, { p: "hotelCoffeeTable", v: { top: 0x1c1420 }, at: [16.6, 8.5] },
       { p: "sofa", v: { w: 2.2, c: 0xa8405f }, at: [18.75, 9], r: -72 }, { p: "hotelOrchids", at: [17.12, 5], s: 0.7 }, { p: "hotelGiantLamp", v: { h: 1.9, c: 0xffd8a8 }, at: [19.95, 7.2], s: 0.8 },
     ],
   }),
   penthouse: room({
-    view: "strip", wall: "wood", floor: "blackMarble", cloth: 0xa87a34, bed: { c: 0x3a2a4a, sheen: 0x6a5480, throwC: 0xd9a441 }, ceiling: { c: 0x8a6a70, glow: 0xffcf8a }, window: { x: 14.75, w: 4.7, h: 3, n: 5, frame: 0x8a6428 }, tv: [18.75, 2.3], shelves: [10.75, 1.1],
+    view: "penthouse", wall: "wood", floor: "blackMarble", cloth: 0xa87a34, bed: { c: 0x3a2a4a, sheen: 0x6a5480, throwC: 0xd9a441 }, ceiling: { c: 0x8a6a70, glow: 0xffcf8a }, window: { x: 14.75, w: 4.7, h: 3, n: 5, frame: 0x8a6428 }, tv: [18.75, 2.3], shelves: [10.75, 1.1],
     props: [
       { p: "hotelRug", v: { w: 5, d: 3.6, c: 0x2a1c40, c2: 0x8a6a34 }, at: [16.7, 9.2] }, { p: "hotelCoffeeTable", v: { top: 0x1c1420 }, at: [16.6, 8.5] }, { p: "hotelTelescope", at: [16.6, 5.7], s: 1.1 },
       { p: "hotelThrone", v: { h: 1.6, c: 0xe8dcc4, cushion: 0xd9a441 }, at: [18.75, 9.6], r: -64, s: 0.9 },
@@ -411,7 +306,6 @@ const WAYS = {
 
 export const HOTEL_SETS = {
   ...WAYS,
-  ...Object.fromEntries(Object.entries(VISTAS).flatMap(([name, set]) => [0, 1, 2, 3].map((phase) => [`vista-${name}-${phase}`, { ...set(phase < 2), phase, print: "none" }]))),
   ...Object.fromEntries(Object.entries(ROOMS).flatMap(([type, hours]) => hours.map((set, phase) => [`room-${type}-${phase}`, set]))),
 };
 

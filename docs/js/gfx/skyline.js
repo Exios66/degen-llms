@@ -5,6 +5,8 @@
  *   const city = new Skyline("strip_sidewalk", { quality: "medium" });      // a key of PLACES (vegas/data.js) or a spot { x, y, ground, eye, bearing }
  *   scene.add(city.group);                                                  // it is the sky as well: no dome behind it
  *   city.show(hour);                                                        // hour from hourAt(clock): whenever the clock has moved
+ *   city.meet([15, 15], [15, 15], 0.15);                                    // the ground of a set turns into the city's round its plan
+ *   city.appear(0.9, () => {}); city.tick(t, dt);                           // come in over a painted sky
  *   city.face(yaw, share);                                                  // for a camera that turns: the lowered horizon stays level ahead of it
  *   city.dispose();                                                         // with the room; pictures leave the memory
  *   In the walk Outlook.js does all this for every room whose theme says `city: true` (or `city: { place, lens, dip }`).
@@ -30,17 +32,18 @@
  *
  * ── How it is drawn ──
  *   One sphere round the camera. For each pixel the direction is turned level, widened by the lens, and looked up in the pictures by compass bearing and
- *   height. Behind the town's edge stands the sky it was rendered under, with sun, moon, stars and cirrus. Screen colours come out of the pictures'
+ *   height. Behind the town's edge stands the sky it was rendered under, with sun, moon and stars, and over all of it one sheet of cirrus and vapour trails
+ *   (look.clouds.webp, clouds.py), lit by the hour. Screen colours come out of the pictures'
  *   own tone curve; where the walk's curve still follows, they are taken back through it first, so both ways show the same.
  *   Windows and street lamps come on one by one, in the order of a noise. Cars, aircraft, the High Roller's cabins and Bellagio's jets are points of light that move
  *   on the graphics card alone, along their true lines, and go behind what stands nearer. SHARED.uCalm holds everything still.
  */
 import {
-  AdditiveBlending, BackSide, BufferGeometry, DataTexture, Float32BufferAttribute, Group, HalfFloatType, LinearFilter, LinearMipmapLinearFilter, Matrix3, Mesh, Points,
-  RepeatWrapping, ShaderMaterial, Sphere, SphereGeometry, Texture, Vector2, Vector3, Vector4,
+  AdditiveBlending, BackSide, BufferGeometry, DataTexture, Float32BufferAttribute, FrontSide, Group, HalfFloatType, LinearFilter, LinearMipmapLinearFilter, Matrix3, Mesh,
+  PlaneGeometry, Points, RepeatWrapping, ShaderMaterial, Sphere, SphereGeometry, Texture, Vector2, Vector3, Vector4,
 } from "../../vendor/three.bundle.js";
 import { HALO_SCALE, SHARED } from "./kit.js";
-import { LAMPS, burning, daylights, edgeColor, loadLayer, loadLook, loadSmall, loadView, pictureFor } from "./skyline-sums.js";
+import { LAMPS, burning, daylights, edgeColor, loadClouds, loadLayer, loadLook, loadSmall, loadView, pictureFor, skyLight } from "./skyline-sums.js";
 import { PLACES } from "./vegas/data.js";
 
 const RAD = Math.PI / 180;
@@ -68,14 +71,19 @@ const LOOKUP = `uniform mat3 uDip; uniform float uLens; uniform vec4 uCut; unifo
   }`;
 
 /** Farther than anything, and drawn after everything solid, so that nothing hidden behind the set costs a sum. */
-const SKY_VERT = `varying vec3 vRay; void main() { vRay = position; vec4 p = projectionMatrix * vec4(mat3(viewMatrix) * position, 1.0); gl_Position = vec4(p.xy, p.w * 0.9999999, p.w); }`;
+const SKY_VERT = `varying vec3 vRay; varying vec4 vOn;
+  #ifdef RIM
+  uniform vec4 uPlan; void main() { vec4 at = modelMatrix * vec4(position, 1.0); vRay = at.xyz - cameraPosition; vOn = vec4(at.xz - uPlan.xy, uPlan.zw); gl_Position = projectionMatrix * viewMatrix * at; }
+  #else
+  void main() { vRay = position; vOn = vec4(0.0); vec4 p = projectionMatrix * vec4(mat3(viewMatrix) * position, 1.0); gl_Position = vec4(p.xy, p.w * 0.9999999, p.w); }
+  #endif`;
 
 const SKY_FRAG = `${LOOKUP}
-  uniform sampler2D dayA, dayB, lampW, lampT, lampF, lampG, thin, matte, tSky, tNoise;
+  uniform sampler2D dayA, dayB, lampW, lampT, lampF, lampG, thin, matte, tSky, tNoise, tClouds;
   uniform vec2 kA, kB, kW, kT, kF, kG, kL, uTone, uSize, uGrade;
-  uniform float uMix, uTime, uCalm, uExposure, uIn, uClouds, uStars, uMoon, uVeil, uGain, uSoft, uShow, uDayScreen; uniform vec4 uShare;
-  uniform vec3 uBeam, uEdge, uBeacon, uSlice, uSunAt, uMoonAt; uniform vec4 uBall; uniform mat3 uUnIn, uUnOut;
-  varying vec3 vRay;
+  uniform float uMix, uTime, uCalm, uExposure, uIn, uNorth, uOwn, uStars, uMoon, uVeil, uGain, uSoft, uShow, uDayScreen, uFade; uniform vec4 uShare;
+  uniform vec3 uVeilLight, uBeam, uEdge, uBeacon, uSlice, uSunAt, uMoonAt; uniform vec4 uBall; uniform mat3 uUnIn, uUnOut;
+  varying vec3 vRay; varying vec4 vOn;
   vec2 uv, gx, gy;
   float h2(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
   /** Value noise with one bump a unit, and five octaves of it in one, both read from one sheet: sums like these for every dot of the sky would cost more than the city. */
@@ -85,7 +93,8 @@ const SKY_FRAG = `${LOOKUP}
   /** The open sky at a height and an angle from the sun, both radians: [sun height][height][angle] stacked in one texture. */
   vec3 air(float up, float off) {
     float x = (off * 10.1859 + 0.5) / 33.0, y = sqrt(clamp(up, 0.0, 1.5708) / 1.5708) * 47.0 + 0.5;
-    return mix(texture2D(tSky, vec2(x, (uSlice.x * 48.0 + y) / 1104.0)).rgb, texture2D(tSky, vec2(x, (uSlice.y * 48.0 + y) / 1104.0)).rgb, uSlice.z);
+    float rows = float(textureSize(tSky, 0).y);
+    return mix(texture2D(tSky, vec2(x, (uSlice.x * 48.0 + y) / rows)).rgb, texture2D(tSky, vec2(x, (uSlice.y * 48.0 + y) / rows)).rgb, uSlice.z);
   }
   /** Lamps of one kind go on in an order of their own; the same share of them burns as the share of the light. */
   float lit(float share, float order) { return share > 0.995 ? 1.0 : smoothstep(order - 0.12, order + 0.12, share * 1.24 - 0.12); }
@@ -104,18 +113,13 @@ const SKY_FRAG = `${LOOKUP}
     }
     float ray = max(dot(d, uSunAt), 0.0); vec3 near = air(0.05, 0.12);
     if (uSunAt.y > -0.06) c += near * (smoothstep(0.99965, 0.9998, ray) * 14.0 + pow(ray, 1800.0) * 1.6 + pow(ray, 160.0) * 0.3) * smoothstep(-0.03, 0.0, d.y);
-    if (uClouds > 0.0 && up > 0.0) {
-      // Cirrus: long combed veils, bright as the sky beside the sun, thicker in some places than in others.
-      vec2 p = d.xz / (d.y + 0.16); p = vec2(p.x * 0.82 + p.y * 0.57, p.y * 0.82 - p.x * 0.57) * vec2(0.5, 1.15) + vec2(now * 0.0016, 0.0);
-      p += (vec2(fbm(p * 0.9 + 3.0), fbm(p * 0.9 + 11.0)) - 0.5) * vec2(1.5, 0.9);
-      float veil = fbm(p * vec2(1.4, 3.4)), comb = fbm(p * vec2(3.0, 15.0) + 5.0), where_ = smoothstep(0.42, 0.74, fbm(p * 0.55 + 9.0));
-      float k = smoothstep(0.34, 0.85, veil * 0.72 + comb * 0.42) * where_ * smoothstep(0.02, 0.22, up);
-      // Two trails of vapour, the younger one sharp.
-      vec3 n1 = normalize(vec3(0.62, -0.34, 0.71)), n2 = normalize(vec3(-0.30, 0.52, 0.80)); float w1 = abs(dot(d, n1) - 0.02), w2 = abs(dot(d, n2) + 0.05);
-      k = max(k, smoothstep(0.12, 0.3, up) * smoothstep(0.95, 0.6, up) * (0.5 * smoothstep(0.0026, 0.0003, w1) * smoothstep(0.4, 0.7, no(d.xy * 6.0)) + 0.28 * smoothstep(0.012, 0.0, w2 + (no(d.xz * 60.0) - 0.5) * 0.006) * smoothstep(0.45, 0.7, no(d.zy * 5.0 + 3.0))));
-      // Lit from under the horizon they burn longest where the sun went.
-      vec3 lamp = max(near * mix(1.0, 0.62, smoothstep(0.2, 2.2, off)), air(up, off) * 1.15);
-      c = mix(c, lamp, k * uClouds * 0.6);
+    if (up > 0.0 && uOwn > 0.0) {
+      // Straight up is the middle of the sheet and the horizon its rim; it is drawn by the compass and creeps round with the hours.
+      float n = b + uNorth + 0.05 * sin(now * 0.004), r = 0.5 * tan(0.7853982 - 0.5 * up); vec2 veil = texture2D(tClouds, vec2(0.5 + r * sin(n), 0.5 - r * cos(n))).rg; veil *= veil;
+      float k = max(veil.r * 0.95, veil.g * 0.9) * uOwn, near01 = cos(off) * 0.5 + 0.5, low = smoothstep(14.0, 5.0, degrees(uSunAt.y));
+      // A low sun turns the ice beside it gold and leaves the rest in the shade of the sky.
+      vec3 light = uVeilLight * mix(vec3(1.0), vec3(1.9, 1.35, 0.75), low * pow(near01, 10.0) * exp(-up * 2.6)) * mix(1.0, 0.55 + 0.8 * near01 * near01, low);
+      c = c * (1.0 - k * 0.45) + light * k;
     }
     return c;
   }
@@ -129,6 +133,11 @@ const SKY_FRAG = `${LOOKUP}
   }
 
   void main() {
+    float here = uFade;
+    #ifdef RIM
+      // Behind the set and on both sides, further out than its plan, its ground turns into the city's: none of it at the edge, all of it six steps on.
+      here *= uShow * smoothstep(0.0, 6.0, length(max(vec2(abs(vOn.x), -vOn.y) - vOn.zw, 0.0))); if (here < 0.004) discard;
+    #endif
     vec3 d = uDip * normalize(vRay);
     float a = clamp(atan(d.x, -d.z), -3.1415, 3.1415), t = tan(a * 0.5), grow = (1.0 + t * t) / (uLens + t * t / uLens);
     float b = 2.0 * atan(t / uLens), tall = d.y / max(length(d.xz), 1e-4) * grow, up = atan(tall);
@@ -141,7 +150,8 @@ const SKY_FRAG = `${LOOKUP}
     float in_ = uCut.y > 6.28 && uFlat.x == 0.0 ? 1.0 : smoothstep(0.0, 0.02, uv.x) * smoothstep(1.0, 0.98, uv.x);
     float under = step(0.0, uv.y) * in_ * uShow;
     vec2 m = textureGrad(matte, uv, gx, gy).rg; float cover = m.r * under, metres = 50.0 * (pow(1201.0, m.g) - 1.0);
-    vec3 c = cover < 0.995 ? heaven(d, b, max(up, 0.0)) * (1.0 - cover) : vec3(0.0);
+    // The light that lifts the town behind toys in full sun would wash out the blue over it.
+    vec3 c = cover < 0.995 ? heaven(d, b, max(up, 0.0)) * (1.0 - cover) / mix(1.0, uGain, smoothstep(0.0, 0.25, up)) : vec3(0.0);
     float now = uTime * (1.0 - uCalm); vec2 cell = uv * uSize;
     if (in_ > 0.0) {
       vec3 day = lin(dayA, kA); if (uMix > 0.0) day = mix(day, lin(dayB, kB), uMix);
@@ -180,7 +190,7 @@ const SKY_FRAG = `${LOOKUP}
     }
     #ifdef TONE_MAPPING
       c = screen(c * uGain * toneMappingExposure / uExposure);
-      gl_FragColor = vec4(c + (h2(gl_FragCoord.xy) - 0.5) / 200.0, 1.0);
+      gl_FragColor = vec4(c + (h2(gl_FragCoord.xy) - 0.5) / 200.0, here);
     #else
       c = screen(c * uGain);
       // Contrast and saturation of the room's own finish come later: taken off here, or a photograph's shadows would drown in them.
@@ -188,7 +198,7 @@ const SKY_FRAG = `${LOOKUP}
       // Back through the curve that is still to come (three.js' ACES), short of where it can no longer tell bright from brighter.
       c = min(mix(c / 12.92, pow((c + 0.055) / 1.055, vec3(2.4)), step(0.04045, c)), 0.86);
       c = clamp(uUnOut * c, 0.0, 0.93); vec3 p = 1.0 - 0.983729 * c, q = 0.0245786 - 0.432951 * c, r = -(0.000090537 + 0.238081 * c);
-      gl_FragColor = vec4(uUnIn * ((-q + sqrt(q * q - 4.0 * p * r)) / (2.0 * p)) * 0.6 / uExposure, 1.0);
+      gl_FragColor = vec4(uUnIn * ((-q + sqrt(q * q - 4.0 * p * r)) / (2.0 * p)) * 0.6 / uExposure, here);
     #endif
   }`;
 
@@ -265,6 +275,10 @@ function skyTexture(look) {
   heaven.minFilter = heaven.magFilter = LinearFilter; heaven.needsUpdate = true; return heaven;
 }
 
+/** The high clouds, one sheet for all views as well. */
+let veil = null;
+const cloudTexture = (small) => (veil ??= loadClouds(small).then((bitmap) => { const map = new Texture(bitmap); map.flipY = false; map.minFilter = LinearMipmapLinearFilter; map.anisotropy = 4; map.needsUpdate = true; return map; }, (error) => { veil = null; throw error; }));
+
 /** Pictures on the card, shared by every view that shows them (three sides of one hall look out of the same one), and gone with the last. */
 const shelf = new Map();
 function take(key, load) {
@@ -284,18 +298,23 @@ const spare = new Map();
 const borrow = (kind, make) => { const pile = spare.get(kind) ?? spare.set(kind, []).get(kind); return pile.pop() ?? make(); };
 const giveBack = (kind, material) => spare.get(kind).push(material);
 
-const PICTURE_SLOTS = ["dayA", "dayB", "lampW", "lampT", "lampF", "lampG", "thin", "matte", "tSky"];
+const PICTURE_SLOTS = ["dayA", "dayB", "lampW", "lampT", "lampF", "lampG", "thin", "matte", "tSky", "tClouds"];
+/** The numbers of three.js' CustomBlending and OneFactor, which the bundle leaves out: blend by alpha, though not sorted with what is see-through, and keep the canvas whole. */
+const [CUSTOM, ONE] = [5, 201];
 const dome = (plain) => new ShaderMaterial({
-  name: "skyline", side: BackSide, depthWrite: false, fog: false, vertexShader: SKY_VERT, fragmentShader: SKY_FRAG, defines: plain ? {} : { BALL: 1 },
+  // Drawn among the solid things, so that what they hide costs nothing, and yet it can come in over the painted sky.
+  name: "skyline", side: BackSide, depthWrite: false, fog: false, blending: CUSTOM, blendSrcAlpha: ONE, vertexShader: SKY_VERT, fragmentShader: SKY_FRAG, defines: plain ? {} : { BALL: 1 },
   uniforms: {
     ...Object.fromEntries(PICTURE_SLOTS.map((k) => [k, { value: null }])),
     ...Object.fromEntries(["kA", "kB", "kW", "kT", "kF", "kG", "kL", "uTone", "uSize", "uGrade"].map((k) => [k, { value: new Vector2(1, 1) }])),
-    ...Object.fromEntries(["uBeam", "uEdge", "uBeacon", "uSlice", "uSunAt", "uMoonAt"].map((k) => [k, { value: new Vector3() }])),
-    ...Object.fromEntries(["uMix", "uIn", "uClouds", "uStars", "uMoon", "uShow", "uDayScreen"].map((k) => [k, { value: 0 }])),
-    tNoise: { value: noiseSheet() }, uVeil: { value: 0 }, uGain: { value: 1 }, uSoft: { value: 1 }, uExposure: { value: EXPOSURE }, uShare: { value: new Vector4() }, uBall: { value: new Vector4() }, uUnIn: { value: ACES_IN }, uUnOut: { value: ACES_OUT },
+    ...Object.fromEntries(["uBeam", "uEdge", "uBeacon", "uSlice", "uSunAt", "uMoonAt", "uVeilLight"].map((k) => [k, { value: new Vector3() }])),
+    ...Object.fromEntries(["uMix", "uIn", "uNorth", "uOwn", "uStars", "uMoon", "uShow", "uDayScreen"].map((k) => [k, { value: 0 }])),
+    tNoise: { value: noiseSheet() }, uVeil: { value: 0 }, uGain: { value: 1 }, uSoft: { value: 1 }, uExposure: { value: EXPOSURE }, uFade: { value: 1 }, uPlan: { value: new Vector4() }, uShare: { value: new Vector4() }, uBall: { value: new Vector4() }, uUnIn: { value: ACES_IN }, uUnOut: { value: ACES_OUT },
     uTime: SHARED.uTime, uCalm: SHARED.uCalm, uDip: { value: new Matrix3() }, uLens: { value: 1 }, uCut: { value: new Vector4(0, 6.3, 1, 0) }, uFlat: { value: new Vector4() },
   },
 });
+/** The same picture laid over the ground at the rim of a set. */
+const rim = (material) => { const out = material.clone(); out.uniforms = material.uniforms; out.name = "skyline-rim"; out.defines = { ...material.defines, RIM: 1 }; out.side = FrontSide; out.transparent = true; return out; };
 const sparks = () => new ShaderMaterial({
   name: "skyline-lights", transparent: true, depthWrite: false, fog: false, blending: AdditiveBlending, vertexShader: LIGHT_VERT, fragmentShader: LIGHT_FRAG,
   uniforms: { matte: { value: null }, uTime: SHARED.uTime, uCalm: SHARED.uCalm, uScale: HALO_SCALE, uDark: { value: 0 }, uShow: { value: 0 }, uLit: { value: new Vector4() }, uDip: { value: null }, uLens: { value: 1 }, uCut: { value: null }, uFlat: { value: null } },
@@ -314,26 +333,43 @@ export class Skyline {
     this.frame = { lens, dip }; this.group = new Group(); this.group.name = `skyline:${id}`;
     this.plain = this.quality === "low"; this.material = borrow(`dome${this.plain}`, () => dome(this.plain)); this.sparks = borrow("sparks", sparks); const u = this.uniforms = this.material.uniforms;
     for (const k of PICTURE_SLOTS) u[k].value = nothing();
-    u.uShow.value = 0; u.uLens.value = lens; u.uSoft.value = options.soft ?? 0.85; u.uGrade.value.set(options.grade?.sat ?? 1, Math.min(1, Math.max(0, ((options.grade?.contrast ?? 1) - 1) * 2)));
+    u.uShow.value = u.uOwn.value = 0; u.uLens.value = lens; u.uSoft.value = options.soft ?? 0.85; u.uGrade.value.set(options.grade?.sat ?? 1, Math.min(1, Math.max(0, ((options.grade?.contrast ?? 1) - 1) * 2)));
     /** Behind a set of toys in full sun the town stands a little brighter, and a breath of air farther off, than in a photograph by itself. */
     this.stage = options.stage ? 1 : 0; u.uVeil.value = 0.3 * this.stage;
     this.mesh = new Mesh(new SphereGeometry(250, 32, 16), this.material); this.mesh.name = "skyline"; this.mesh.frustumCulled = false; this.mesh.renderOrder = 900; this.mesh.userData.owned = false;
-    this.group.add(this.mesh); this.faced = null; this.face(0);
+    this.group.add(this.mesh); u.uFade.value = 1; this._coming = 0; this.faced = null; this.face(0);
     /** The small set, the layers at full size so far, how many deliveries there were, and which files this view holds. */
     this.small = {}; this.full = new Map(); this.arrived = 0; this.held = new Set(); this.day = {}; this._want = -1; this.over = false;
+    this._risen = 0; /** The open sky is there, still without the town: soon after the room. */ this.sky = new Promise((done) => { this._skied = done; });
     this.ready = this._open(); this.whole = this.ready.then(() => this._fetching);
     this.ready.catch((error) => { if (!this.over) console.warn("The skyline stays an open sky.", error); }); this.whole.catch(() => {});
   }
 
   /**
    * Lower the horizon in the direction the camera looks, `yaw` radians to the left of ahead, so that it lies level in every picture. `share` 0 leaves it at
-   * the height of the eye, where it belongs for a camera that looks level.
+   * the height of the eye, where it belongs for a camera that looks level; the town then also stands at its true size, as in a photograph.
    */
   face(yaw, share = 1) {
     if (yaw === this.faced && share === this._share) return;
-    this.faced = yaw; this._share = share; const [x, z] = [Math.cos(yaw), -Math.sin(yaw)]; const a = this.frame.dip * share * RAD; const c = Math.cos(a); const s = Math.sin(a); const n = 1 - c;
+    this.faced = yaw; this._share = share; const { lens } = this.frame; this.uniforms.uLens.value = lens + (Math.max(lens, 1) - lens) * (1 - share); if (this.points) this.sparks.uniforms.uLens.value = this.uniforms.uLens.value; const [x, z] = [Math.cos(yaw), -Math.sin(yaw)]; const a = this.frame.dip * share * RAD; const c = Math.cos(a); const s = Math.sin(a); const n = 1 - c;
     this.uniforms.uDip.value.set(c + x * x * n, -z * s, x * z * n, z * s, c, -x * s, x * z * n, x * s, c + z * z * n);
   }
+
+  /**
+   * Run the city's ground in under a set: a plan `half` tiles wide and deep each way round `middle` ([x, z] of the room) keeps its own, and at the height `y`
+   * the picture takes over from it bit by bit, `reach` tiles out at the most: no less than the set's own ground, whose far end would stand on the horizon like a bar. So the two meet in the same colour at every hour, whatever the set is paved with.
+   */
+  meet(middle, half, y, reach = 250) {
+    const material = this.material.userData.rim ??= rim(this.material); this.uniforms.uPlan.value.set(...middle, ...half);
+    const sheet = new PlaneGeometry(reach * 2, reach * 2); sheet.rotateX(-Math.PI / 2); this.rim = new Mesh(sheet, material); this.rim.name = "skyline-rim"; this.rim.position.set(middle[0], y, middle[1]);
+    this.rim.renderOrder = -9.5; this.rim.userData.owned = false; this.group.add(this.rim); return this.rim;
+  }
+
+  /** Come in over what stands there now, within `seconds`; `done` once nothing of that is to be seen any more. */
+  appear(seconds, done) { this.uniforms.uFade.value = 0; this._coming = 1 / seconds; this._come = done; }
+
+  /** Be there with the next frame, without the fading in: for stills. */
+  hasten() { if (this._coming) this._coming = 1e6; if (this._risen) this._risen = -1e6; }
 
   async _open() {
     if (typeof createImageBitmap === "undefined" || !this.picture) return;
@@ -341,11 +377,12 @@ export class Skyline {
     this.look = look; this.view = view; const u = this.uniforms; u.tSky.value = skyTexture(look); u.uTone.value.set(look.power, look.saturation); u.uSize.value.set(view.w, view.h);
     u.uCut.value.set((view.bearing - this.bearing) * RAD, view.fov * RAD, ((view.fov * view.h) / view.w) * RAD, view.below ?? 0); const t = 2 * Math.tan((view.fov / 2) * RAD); const p = (view.pitch ?? 0) * RAD;
     if (view.pano) u.uFlat.value.set(0, 1, 1, 0); else u.uFlat.value.set(t, (t * view.h) / view.w, Math.cos(p), Math.sin(p));
-    this._ball(); this._lights();
+    u.uNorth.value = this.bearing * RAD; this._ball(); this._lights();
     if (this.hour) this.show(this.hour);
+    this._skied(); if (view.clouds === false) cloudTexture(this.plain).then((map) => { if (!this.over) { u.tClouds.value = map; u.uOwn.value = 1; } }, () => {});
     const key = `${this.picture}.small`; this.held.add(key); this.small = await take(key, () => loadSmall(this.picture, view));
     if (this.over) return;
-    u.uShow.value = this.sparks.uniforms.uShow.value = 1; this.arrived += 1; this._want = -1; this._bind();
+    this._risen = performance.now(); u.uShow.value = this.sparks.uniforms.uShow.value = SHARED.uCalm.value || !this.stage ? 1 : 0.01; this.arrived += 1; this._want = -1; this._bind();
     if (this.hour) this.show(this.hour);
   }
 
@@ -383,10 +420,11 @@ export class Skyline {
   show(hour) {
     this.hour = hour; const u = this.uniforms; const { height, azimuth } = hour.sunAt; const { look, bearing } = this;
     const stand = (out, at) => { const a = (at.azimuth - bearing) * RAD; const h = at.height * RAD; out.set(Math.sin(a) * Math.cos(h), Math.sin(h), -Math.cos(a) * Math.cos(h)); };
-    stand(u.uSunAt.value, hour.sunAt); stand(u.uMoonAt.value, hour.moonAt); u.uMoon.value = hour.moon; u.uStars.value = hour.stars; u.uClouds.value = hour.clouds;
+    stand(u.uSunAt.value, hour.sunAt); stand(u.uMoonAt.value, hour.moonAt); u.uMoon.value = hour.moon; u.uStars.value = hour.stars;
     if (!look) return;
     const { suns } = look.sky; let i = 1; while (i < suns.length - 1 && suns[i] < height) i += 1; u.uSlice.value.set(i - 1, i, Math.min(1, Math.max(0, (height - suns[i - 1]) / (suns[i] - suns[i - 1]))));
     const { from, to } = this.day; daylights(look, height, hour.solar, this.day); u.uMix.value = this.day.mix;
+    skyLight(look.veil, height, u.uVeilLight.value);
     const share = (g) => burning(look, g, height, hour.solar); const [w, t, f, g] = LAMPS.map(share); u.uShare.value.set(w, t, f, g); u.uDayScreen.value = Math.max(0, 0.55 * (1 - t)); u.uGain.value = 1 + this.stage * (0.15 + 0.4 * Math.min(1, Math.max(0, (height + 5) / 9)));
     u.uBeam.value.fromArray(look.beam).multiplyScalar(share("beam")); u.uEdge.value.fromArray(edgeColor(look, hour.clock * 120, this._edge ??= [0, 0, 0])).multiplyScalar(share("edges"));
     this._red = share("beacons"); u.uBeacon.value.fromArray(look.beacon).multiplyScalar(this._red); this.sparks.uniforms.uLit.value.set(t, g, f, 0); this.sparks.uniforms.uDark.value = Math.max(0.12, t);
@@ -395,8 +433,11 @@ export class Skyline {
   }
 
   /** Once a frame: the red lamps on the roofs flash forty times a minute, together, as they do. */
-  tick(t) {
+  tick(t, dt = 0) {
+    if (this._coming) { const { uFade } = this.uniforms; uFade.value = Math.min(1, uFade.value + Math.min(dt, 0.1) * this._coming); if (uFade.value === 1) { this._coming = 0; this._come?.(); } }
     if (!this.look) return;
+    // The town comes out of the haze when its pictures are there.
+    const { uShow } = this.uniforms; if (this._risen && uShow.value < 1) { const k = Math.min(1, (performance.now() - this._risen) / 700); uShow.value = this.sparks.uniforms.uShow.value = k * k * (3 - 2 * k); }
     const beat = SHARED.uCalm.value ? 0.7 : 0.35 + 0.65 * Math.max(0, Math.sin(t * 4.19)) ** 2; const { value } = this.uniforms.uBeacon; const [r, g, b] = this.look.beacon; value.set(r, g, b).multiplyScalar(this._red * beat);
   }
 
@@ -450,7 +491,7 @@ export class Skyline {
 
   dispose() {
     if (this.over) return;
-    this.over = true; this.group.removeFromParent(); this.mesh.geometry.dispose(); this.points?.geometry.dispose();
+    this.over = true; this.group.removeFromParent(); this.mesh.geometry.dispose(); this.rim?.geometry.dispose(); this.points?.geometry.dispose();
     for (const key of [...this.held]) this._release(key);
     this.full.clear(); this.small = {}; for (const k of PICTURE_SLOTS) this.uniforms[k].value = nothing(); this.sparks.uniforms.matte.value = nothing(); giveBack(`dome${this.plain}`, this.material); giveBack("sparks", this.sparks);
   }

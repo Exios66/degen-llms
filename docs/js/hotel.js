@@ -52,10 +52,10 @@ export const ROOM_TYPES = {
     label: "Deluxe King",
     wing: "south",
     floor: 23,
-    description: "One king bed, a balcony door and a view across the pools.",
+    description: "One king bed, a balcony door and a view up the Boulevard.",
     compId: "room_night",
     upgradeFee: 0,
-    features: ["King bed", "Balcony over the pools", "Minibar and television"],
+    features: ["King bed", "Balcony over the Strip", "Minibar and television"],
   },
   suite: {
     id: "suite",

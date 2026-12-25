@@ -18,6 +18,7 @@ const { nearestReachable } = await from("rpg/js/systems/Pathfinder.js");
 const { closes } = await from("rpg/js/world3d/crowd.js");
 const { dressingFor, footprint, interactables, standOff, usableAt } = await from("rpg/js/world3d/dressing.js");
 const { ROOMS } = await from("rpg/js/world3d/rooms/index.js");
+const { linesAt } = await from("rpg/js/systems/HourWords.js");
 const { ROOM_VOICES } = await from("rpg/js/data/room-voices.js");
 const { WORLD_PHASES } = await from("js/world-cycle.js");
 const { BASES } = await from("rpg/js/world3d/themes.js");
@@ -53,7 +54,14 @@ for (const id of ids) {
   for (const { id: hour, label } of WORLD_PHASES) {
     if (voices?.lines.filter((line) => line.when?.includes(hour) ?? true).length < 7) bad(`has fewer than seven overheard lines at ${label}`);
   }
-  if ((room.theme.hours === false) !== Boolean(room.theme.hourLabel)) bad("keeps its own hour without a name for it, or names one it does not keep");
+  if ("hours" in room.theme || "hourLabel" in room.theme) bad("keeps an hour of its own, while every room follows the resort's clock");
+  // Who and what is there for part of the day only: at hours that exist, and nothing solid, for the walls of a room stay where they are.
+  const now = (list, phase) => (list ?? []).filter((item) => item.when?.includes(phase) ?? true);
+  for (const item of [...(room.props ?? []), ...(room.crowd ?? []), ...(room.props ?? []).flatMap((i) => [i.use?.say ?? []].flat().filter((l) => l.say))]) {
+    if (item.when && !(item.when.length && item.when.length < 4 && item.when.every((h) => WORLD_PHASES[h]))) bad(`"${item.p ?? item.say ?? item.pose}" is there at the hours ${item.when}`);
+    if (item.when && item.solid) bad(`${item.p} comes and goes, but blocks the way at every hour`);
+  }
+  if (room.crowd?.length) for (const { id: hour, label } of WORLD_PHASES) if (!now(room.crowd, hour).length) bad(`is deserted at ${label}`);
   const def = getMapDefinition(id);
   const { collision, ground } = buildMapLayersForId(id);
   const open = (x, y) => collision[y]?.[x] === 0;
@@ -114,6 +122,9 @@ for (const id of ids) {
     if (use.dialogue && !dialogues[use.dialogue]) bad(`unknown dialogue "${use.dialogue}"`);
     if (!use.encounter && !use.dialogue && !use.say && !use.npc) bad(`"${use.prompt ?? use.id}" does nothing`);
   }
+  for (const { id: hour, label } of WORLD_PHASES) for (const use of usables) if (use.say && !linesAt(use.say, hour).length) bad(`"${use.prompt ?? use.id}" says nothing at ${label}`);
+  // Those who come and go with the hour leave by a door on foot.
+  for (const g of (room.crowd ?? []).filter((q) => q.when)) { const [x, z] = g.path?.[0] ?? g.at; if (!doorsForMap(id).length || !near(Math.floor(x), Math.floor(z), 1)) bad(`the guest at ${x},${z} cannot walk to a door when the hour is over`); }
   // Whoever walks about goes round the furniture, the walls and the people standing there.
   const crowd = room.crowd ?? [];
   const inside = (x, z) => ground[Math.floor(z)]?.[Math.floor(x)] === TILE.WALL ? "a wall" : (room.props ?? []).find((item) => {

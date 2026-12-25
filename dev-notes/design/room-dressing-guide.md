@@ -40,6 +40,13 @@ Stylised, rounded, premium: a hand-made miniature of a real resort at blue hour.
 - `use.prompt` is two or three words, verb first ("Play roulette", "Order a drink", "Sit down"). `encounter` ids are in `docs/rpg/js/systems/HostedEncounters.js`. `say` lines are short, dry and specific; a list rotates.
 - Crowd guests are scenery: keep their paths on open floor and off door tiles, and seat them on real seats (`pose: "sit"` sinks them about 0.35; check the height with `y`).
 
+## Hours
+
+- Every room out of doors, and every one with a window (`theme.view`), follows the resort's clock. No room keeps an hour of its own; the sky is the city's, so a theme has none.
+- A prop or a guest that belongs to part of the day says when: `when: [2, 3]` (0 dawn, 1 midday, 2 neon dusk, 3 late night). Such a prop may not be `solid`. Guests come and go by the doors. A `say` line takes it too: `{ say: "…", when: [0, 1] }`; leave at least one line for every hour.
+- Texts without `when` must be true at noon and at midnight.
+- Pave and light the set in the greys and sands of the real street. From the edge of the plan on, the ground turns into the city's picture.
+
 ## Budget
 
 Under 550,000 triangles and 280 draw calls in view at Medium, shadows aside. Keep one prop under 15,000 triangles. Prefer `seg` 8–16 on small round parts.

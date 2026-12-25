@@ -8,7 +8,7 @@ The Mandalay Bay is an unofficial fan-made parody; it is not affiliated with or 
 
 ## Art and sound
 
-The art and sound are project work. The rooms, props and people are modelled in code ([`docs/js/gfx/`](docs/js/gfx/)). Playing cards, chips, icons and drinks are drawn in code. Music and effects are synthesised with Web Audio ([`docs/js/sound.js`](docs/js/sound.js)). The pictures in [`docs/assets/venues/`](docs/assets/venues/) are stills of the project's own 3D rooms and props, made by [`scripts/capture-venue-art.cjs`](scripts/capture-venue-art.cjs).
+The art and sound are project work. The rooms, props and people are modelled in code ([`docs/js/gfx/`](docs/js/gfx/)). Playing cards, chips, icons and drinks are drawn in code. Music and effects are synthesised with Web Audio ([`docs/js/sound.js`](docs/js/sound.js)). The Las Vegas around the resort ([`docs/assets/skyline/`](docs/assets/skyline/)) is ray-traced from a model built for this project by the scripts in [`scripts/skyline/`](scripts/skyline/), from the map data named below. The pictures in [`docs/assets/venues/`](docs/assets/venues/) are stills of the project's own 3D rooms and props, made by [`scripts/capture-venue-art.cjs`](scripts/capture-venue-art.cjs).
 
 ## Software and fonts in this repository
 
@@ -22,6 +22,16 @@ These ship with the site. Nothing is loaded from a CDN when you play.
 | [Yellowtail](https://fonts.google.com/specimen/Yellowtail), Astigmatic | Neon signs | [`yellowtail-latin-400-normal.woff2`](docs/assets/fonts/yellowtail-latin-400-normal.woff2) | [Apache License 2.0](docs/assets/fonts/LICENSE-yellowtail.txt) |
 
 The Python CLI uses only the standard library.
+
+## Las Vegas
+
+The model of the city, the pictures made of it and the map in [`docs/js/gfx/vegas/data.js`](docs/js/gfx/vegas/data.js) are built from open data:
+
+- Building outlines, heights and roads: (c) OpenStreetMap contributors, Microsoft and the Overture Maps Foundation, available under the Open Database License (ODbL) 1.0 - [openstreetmap.org/copyright](https://www.openstreetmap.org/copyright).
+- Terrain and laser scan: U.S. Geological Survey 3DEP and SRTM, via AWS Open Data.
+- Ground colour: contains modified Copernicus Sentinel data 2026.
+
+The database derived from the map (`data.js`) is offered under the same [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/).
 
 ## Data references
 

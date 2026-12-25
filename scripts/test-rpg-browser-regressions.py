@@ -162,15 +162,17 @@ def check_photo_mode(browser, base):
     page.wait_for_function("!__rpg.scene._blocked()", timeout=5000)
     print("PASS leaving photo mode puts everything back, and the menu opens it too")
 
-    # The bridge is always at its own hour, so its pictures are not named after the clock's.
-    go_to(page, "sky_bridge", 15, 14)
-    assert page.evaluate("document.querySelector('#map-banner').textContent.includes('Late night')")
+    # The bridge and the beach stage once kept late night whatever the clock said. Card, light and picture now name the resort's hour.
+    for room, x, y in (("sky_bridge", 15, 14), ("rave_stage", 15, 24)):
+        go_to(page, room, x, y)
+        card = page.evaluate("[document.querySelector('#map-banner').textContent, __rpg.scene.dayPhase.label, __rpg.scene.view.hasHours]")
+        assert card[1] in card[0] and card[2], card
     page.evaluate("() => { const { scene } = __rpg; scene.openPhoto(); scene.photo.shot.phase = 1; scene.photo._sync(); }")
-    assert page.inner_text(".photo-caption small").lower().endswith("late night"), page.inner_text(".photo-caption small")
+    assert page.inner_text(".photo-caption small").lower().endswith("midday"), page.inner_text(".photo-caption small")
     with page.expect_download(timeout=60000) as saved:
         page.evaluate("__rpg.scene.photo.take()")
-    assert saved.value.suggested_filename == "mandalay-bay-sky-bridge-late-night.png", saved.value.suggested_filename
-    print("PASS a room that keeps its own hour is labelled with it")
+    assert saved.value.suggested_filename == "mandalay-bay-rave-stage-midday.png", saved.value.suggested_filename
+    print("PASS no room keeps an hour of its own")
     assert not errors, errors
     page.close()
 
@@ -259,7 +261,7 @@ def check_windows(browser, base):
       const { ROOMS } = await import('./js/world3d/rooms/index.js');
       const found = {};
       for (const [id, room] of Object.entries(ROOMS)) {
-        const seen = room.props.filter(({ p, v }) => { const made = getProp(p, v); return made.buckets.some((b) => b.material.name === 'kit-sky') || made.lights.some((l) => l.from); });
+        const seen = room.props.filter(({ p, v }) => { const made = getProp(p, v); return made.buckets.some((b) => b.material.name === 'kit-sky' || b.material.name.startsWith('vegas-pane')) || made.lights.some((l) => l.from); });
         if (seen.length || room.theme.view) found[id] = [seen.length > 0, Boolean(room.theme.view || room.theme.outdoor)];
       }
       return found;
@@ -293,12 +295,19 @@ def check_windows(browser, base):
       const { SHARED, SKY } = await import('../js/gfx/kit.js'); const { room } = __rpg.scene.view; const spot = room.sun.position.clone();
       const turn = (from, to) => { room.setPhase(from, 0); room.update(0.1, 1, spot); room.setPhase(to, 6); return Array.from({ length: 62 }, () => { room.update(0.1, 1, spot); const c = SKY.uSun.value; return [...SKY.uSunAt.value.toArray(), c.r + c.g + c.b, ...room.sunDir.toArray(), room.sun.intensity, SKY.uMoonAt.value.y]; }); };
       const dawn = turn(3, 0); const day = turn(0, 2); const dusk = turn(2, 3);
-      return { dawn, day, dusk, plain: SHARED.uOutside.value.w };
+      return { dawn, day, dusk, plain: SHARED.uOutside.value.w, lens: room.city.frame.lens };
     }""")
     dawn, day, dusk = sky["dawn"], sky["day"], sky["dusk"]
     assert dawn[0][1] < 0 < dawn[-1][1] and dusk[-1][1] < 0 and dusk[-1][3] < 0.01 and dusk[-1][8] > 0.3, (dawn[::10], dusk[::10])
     # The sun crosses the sky in one sweep: it is never seen in one place and then in another.
-    seen = [sum((p - q) ** 2 for p, q in zip(a[:3], b[:3], strict=True)) ** 0.5 for a, b in zip(day, day[1:], strict=False)]
+    # The street shows it through the wide lens of its town, which is taken off again to see how far it really goes.
+    def truly(row):
+        x, y, z = row[0], row[1], row[2] * sky["lens"]
+        size = (x * x + y * y + z * z) ** 0.5
+        return x / size, y / size, z / size
+
+    path = [truly(row) for row in day]
+    seen = [sum((p - q) ** 2 for p, q in zip(a, b, strict=True)) ** 0.5 for a, b in zip(path, path[1:], strict=False)]
     assert 0 < max(seen) < 0.12 and max(row[1] for row in day) > 0.3, (max(seen), day[::10])
     # So do the shadows; where the lamp goes from the sun to the moon, it is out.
     for path in (dawn, day, dusk):

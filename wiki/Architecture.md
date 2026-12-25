@@ -116,6 +116,8 @@ Each module in `docs/js/odds/` works out its figures from the same paytables and
 
 The main pictures of venues are photographs of the 3D rooms, taken by `scripts/capture-venue-art.cjs`. The close-up scenes, such as the bars, restaurants and hotel rooms, are taken by `scripts/capture-venue-sets.cjs`. When a room changes, take its picture again.
 
+The Las Vegas around the resort is the real one, ray-traced ahead of time. `docs/assets/skyline/` holds each view as separate layers: the town in six kinds of daylight, and four kinds of lamps. `docs/js/gfx/skyline.js` blends them by the resort's clock behind the outdoor rooms, `skyline-frames.js` shows them in windows and on pages, and `docs/js/gfx/vegas/hours.js` knows where the sun stands. `scripts/skyline/` builds the model and the pictures from open map data, which is credited at the end of [About](About-The-Mandalay-Bay). `scripts/capture-city-stills.cjs` takes the stills that pages show first.
+
 ### The resort walk
 
 The walk keeps the game and the drawing apart. `OverworldScene` knows where everyone is and what happens when you press E. A view draws it: `View3D` with three.js, or `FlatView` as a simple map when WebGL is missing. Both answer to the same calls.

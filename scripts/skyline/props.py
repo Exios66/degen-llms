@@ -168,7 +168,7 @@ def dot(x,y,z,r,col,power,group='STREETS',least=.40):
 EYE=(P['ground']+P['eye']) if P['eye']>20 else gz(P['x'],P['y'])+max(P['eye'],1.8)
 li=np.load(KIT+'/lamps.npz'); L=li['L']; CR=li['CAR']; pole=simple('pole',0x6d7276,.5,.6); PV=[];PF=[];PM=[]
 d_=np.hypot(L[:,0]-P['x'],L[:,1]-P['y'])
-for i in np.where((d_>14)&(d_<26000))[0]:
+for i in np.where((d_>A.get('posts',14))&(d_<26000))[0]:
     x,y,h,s,r_,g_,b_=map(float,L[i])
     if not seen(x,y): continue
     d=d_[i]
@@ -187,5 +187,6 @@ for i,(x,y,a,s) in enumerate(CR.tolist()):
     for e in((-.62,.62) if d<1100 else (0,)):
         if face>.05: dot(x+half*c_-s_*e,y+half*s_+c_*e,z+.72,.11,(1,.94,.82),(26+190*face**6)*(1 if d<1100 else 1.7))
         elif face<-.05: dot(x-half*c_-s_*e,y-half*s_+c_*e,z+.85,.10,(1,.035,.02),13*(1 if d<1100 else 1.7))
+if A.get('grove'): exec(compile(open(KIT+'/grove.py').read(),'grove.py','exec'))
 print('props %.0fs'%(time.time()-t0),len(bpy.data.objects))
 strew()

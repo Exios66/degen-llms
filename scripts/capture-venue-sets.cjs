@@ -35,8 +35,7 @@ const SIZE = DRAFT ? { width: 720, height: 480 } : { width: 1200, height: 800 };
     const sizes = Object.entries({ ...SETS, ...HOTEL_SETS }).map(([id, set]) => [id, set.size ?? null]);
     return { sets: Object.fromEntries(sizes), sprites: Object.keys({ ...SPRITES, ...HOTEL_SPRITES }) };
   });
-  // Views of the city hang in the hotel windows; they are not pictures of their own.
-  const wanted = args.length ? args : [...Object.keys(sets).filter((id) => !id.startsWith("vista-")), ...sprites];
+  const wanted = args.length ? args : [...Object.keys(sets), ...sprites];
   fs.mkdirSync(OUT, { recursive: true });
   for (const id of wanted) {
     if (sprites.includes(id)) {

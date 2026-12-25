@@ -901,7 +901,7 @@ NODES: dict[str, dict] = {
     # ── Rave stage ────────────────────────────────────────────────────────
     "rave_dj_greet": {
         "speaker": "Moonlight DJ",
-        "text": "Moonlight set. The sand's still warm, the waves are on a timer, and nobody out here knows what day it is. Perfect.",
+        "text": "Moonlight stage. The sand's warm, the waves are on a timer, and nobody out here knows what day it is. Perfect.",
         "choices": [
             {"label": "Get on the sand.", "encounter": "pool_rave"},
             {"label": "What's the timer?", "next": "rave_dj_timer"},

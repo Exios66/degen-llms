@@ -18,7 +18,9 @@ import { TILE } from "/rpg/js/systems/MapTiles.js";
 import { crowdActors } from "/rpg/js/world3d/crowd.js";
 import { dressingFor } from "/rpg/js/world3d/dressing.js";
 import { View3D } from "/rpg/js/world3d/View3D.js";
-import { HOTEL_SETS, HOTEL_SPRITES, outside } from "/__hotel-sets.js";
+import { PHASE_CLOCK, cityPicture } from "/js/gfx/skyline-frames.js";
+import { framing } from "/js/ui/city-scene.js";
+import { HOTEL_SETS, HOTEL_SPRITES, VISTAS, outside } from "/__hotel-sets.js";
 
 const HALF = Math.PI / 2;
 const TAU = Math.PI * 2;
@@ -294,19 +296,19 @@ function bar({ theme, back, counter, sign, keeper, lamps, props = [], people = [
 }
 
 const WAISTCOAT = { outfit: "dealer" };
-const SUNSET = { base: "pool", sky: { top: 0x2a3f9a, mid: 0xff9a7a, low: 0xffb87a, stars: 0.15 }, key: { color: 0xffc890, intensity: 2.3, dir: [-0.6, 0.75, 0.55] } };
+const SUNSET = { base: "pool", key: { color: 0xffc890, intensity: 2.3, dir: [-0.6, 0.75, 0.55] } };
 
 /** Skyfall is all window, so it has a picture for each of the resort's hours: dawn, midday, neon dusk and night. */
 const SKYFALL_LIGHT = [
   { cove: 0xffc0a0, key: { color: 0xffc4a4, intensity: 1.6 }, ambient: { sky: 0xffd2c8, ground: 0x6a4450, intensity: 1.15 } },
   { cove: 0xffe0b8, key: { color: 0xfff4e2, intensity: 2.1 }, ambient: { sky: 0xe4f0ff, ground: 0x8a7464, intensity: 1.25 } },
-  { cove: 0xffa860, key: { color: 0xffb0a0, intensity: 1.4 }, ambient: { sky: 0xd8a0c8, ground: 0x54304a, intensity: 1 } },
-  { cove: 0xffa860, key: { color: 0xcdd4ff, intensity: 1.2 }, ambient: { sky: 0xaab8ff, ground: 0x4a2c30, intensity: 0.95 } },
+  { cove: 0xffa860, key: { color: 0xffb0a0, intensity: 1.4 }, ambient: { sky: 0xb8acb8, ground: 0x54382e, intensity: 1 } },
+  { cove: 0xffa860, key: { color: 0xd4dcf4, intensity: 1.2 }, ambient: { sky: 0xa6b2d0, ground: 0x4a3026, intensity: 0.95 } },
 ];
 function skyfall(hour) {
   const { key, ...light } = SKYFALL_LIGHT[hour];
   return bar({
-    vista: `tower-${hour}`,
+    vista: ["tower", hour],
     floor: [{ tile: "CARPET", x: 4, y: 4, w: 22, h: 12 }, { tile: "GLASS", x: 4, y: 1, w: 22, h: 3 }],
     theme: { base: "casino", wall: "hotel", wallHeight: 4.2, sconce: null, key: { ...key, dir: [-0.35, 0.8, 0.9] }, ...light, sky: { top: 0x070714, mid: 0x070714, low: 0x070714 } },
     back: null, counter: { c: 0x33305e, c2: 0x24224a, trim: PAL.gold, glow: 0xffb45a }, sign: { text: "Skyfall", color: 0xff9a2a, at: [15, 2.32, 5.3], h: 0.5 }, lamps: { c: 0xffd6a0 },
@@ -395,7 +397,7 @@ export const SETS = {
   ...Object.fromEntries([0, 1, 2, 3].map((phase) => [`pool-wave-${phase}`, { room: "mandalay_beach", phase, camera: { eye: [15, 2.5, 15.6], at: [15, 1.05, 5], fov: 42 }, clear: 9.4, without: ["surf", "poolSlide", "poolFloat", "birdFlock"] }])),
   "pool-ring": {
     floor: [{ tile: "PATH", x: 1, y: 12, w: 28, h: 16 }, { tile: "WATER", x: 1, y: 0, w: 28, h: 12 }],
-    theme: { base: "night", sky: { top: 0x2b1c6a, mid: 0xc04a7e, low: 0xff9560, stars: 0.5 }, fog: { color: 0xa04a68, near: 40, far: 160 }, key: { color: 0xffb890, intensity: 1.9, dir: [0.5, 0.7, 0.7] }, ambient: { sky: 0xa8a0ff, ground: 0x8a4a58, intensity: 1.2 }, floors: { PATH: "deckWood" }, water: { shallow: 0x4ad8dc, deep: 0x2a4ab0, glow: 0.7, coping: null } },
+    theme: { base: "strip", key: { color: 0xffb890, intensity: 1.9, dir: [0.5, 0.7, 0.7] }, ambient: { sky: 0x9aaad0, ground: 0x7a5446, intensity: 1.2 }, floors: { PATH: "deckWood" }, water: { shallow: 0x4ad8dc, deep: 0x2a4ab0, glow: 0.7, coping: null } },
     camera: { eye: [15, 1.75, 13.6], at: [15, 0.95, 6], fov: 38 },
     props: [{ p: "ringPeg", v: { kind: "tube" }, at: [13.6, 8.6] }, { p: "ringPeg", v: { kind: "tower" }, at: [15, 6.2] }, { p: "ringPeg", v: { kind: "cabana" }, at: [16.5, 7.9] }, { p: "poolTower", v: { pyramid: false }, at: [17, -30], y: -0.5, s: 0.8 }, { p: "gardenShore", at: [15, -1.6] },
       { p: "palm", v: { h: 4.4, lit: true }, at: [8.6, 5.4] }, { p: "palm", v: { h: 4.6, lit: true }, at: [21.6, 5], r: 120 }, { p: "poolFloat", v: { kind: "duck", c: 0xffd23a }, at: [11, 5.4] }, { p: "tikiTorch", at: [11.4, 12.3] }, { p: "tikiTorch", at: [18.8, 12.3] }],
@@ -471,10 +473,17 @@ function peopleFor(set) {
 /** The most a sized picture may weigh, in base64 characters: 60 KB. */
 const LIGHT = 80_000;
 
+/** The ray-traced town behind the window of a set, square on to the glass and as wide as its VISTAS entry says. */
+function cityOutside({ vista: [name, phase], props }) {
+  const { sight, place, wide } = VISTAS[name]; const { w, h } = props.find((item) => item.p === "suiteWindow").v; const tall = (wide * h) / w; const low = tall * 1.15;
+  const [spot, options] = sight ? framing(sight) : [place, {}];
+  return cityPicture(spot, { ...options, width: 1400, height: Math.round((1400 * h) / w), pane: [-wide, wide, -low, 2 * tall - low], quality: "ultra", clock: PHASE_CLOCK[phase] });
+}
+
 /** Photograph one set. @returns {Promise<{ image: string, marks: object }>} */
 export async function photograph(parent, id, { type = "image/webp", quality = 0.84 } = {}) {
   const set = SETS[id] ?? HOTEL_SETS[id];
-  if (set.vista) outside.canvas = (await develop(parent, HOTEL_SETS[`vista-${set.vista}`])).print;
+  if (set.vista) outside.canvas = await cityOutside(set);
   const { print, marks } = await develop(parent, set);
   // Fine patterns cost bytes, so a busy picture is saved a little softer to stay light on a phone.
   let image = print.toDataURL(type, quality);

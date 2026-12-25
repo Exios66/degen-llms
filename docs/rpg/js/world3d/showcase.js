@@ -2,6 +2,7 @@
  * A resort room as live scenery, with its staff and guests but no player: the
  * casino's title screen, and the stills taken by scripts/capture-venue-art.cjs.
  */
+import { MathUtils } from "../../../vendor/three.bundle.js";
 import { SHARED } from "../../../js/gfx/kit.js";
 import { randomGuest } from "../../../js/gfx/looks.js";
 import { castForNpc } from "../../../js/gfx/cast.js";
@@ -50,10 +51,15 @@ export async function mountRoom(parent, mapId, shot) {
     if (camera.fov !== fov) { camera.fov = fov; camera.updateProjectionMatrix(); }
     camera.position.set(...eye);
     camera.lookAt(...at);
+    // As in the walk: the horizon lies level where the camera looks, and at eye level for one that does not look down.
+    const [x, y, z] = eye.map((v, i) => v - at[i]); const steep = MathUtils.smoothstep(y / Math.hypot(x, y, z), 0.06, 0.38);
+    view.room.city?.face(Math.atan2(x, z), steep);
     // Rooms set their glow, haze and focus for the walk's camera, some twenty tiles off. Closer in, lamps fill more of the picture.
     const far = Math.hypot(eye[0] - at[0], eye[1] - at[1], eye[2] - at[2]); const near = Math.min(1, far / WALK_DISTANCE);
     view.stage.air.focus = far; view.stage.air.haze *= near;
     if (view.stage.bloom) view.stage.bloom.strength *= 0.4 + 0.6 * near;
   });
+  /** Settled once the town round the room, or behind its windows, is there at full size, or never will be: stills wait for it. */
+  view.outside = () => Promise.allSettled([view.room.city, ...(view.room.glass?.panes ?? []).map(({ out }) => out.city)].filter(Boolean).map((city) => city.whole.then(() => city.hasten())));
   return view;
 }

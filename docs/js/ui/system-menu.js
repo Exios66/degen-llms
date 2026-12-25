@@ -6,7 +6,7 @@ import { sfx } from "../sound.js";
 import { openModal } from "./dialogs.js";
 import { iconSvg } from "./icons.js";
 import { el } from "./shell.js";
-import { PARODY_DISCLAIMER, REPO_URL } from "./site-credits.js";
+import { CITY_CREDITS, PARODY_DISCLAIMER, REPO_URL } from "./site-credits.js";
 
 const GRAPHICS = [["auto", "Automatic"], ["low", "Low"], ["medium", "Medium"], ["high", "High"], ["ultra", "Ultra"]];
 
@@ -118,6 +118,9 @@ const creditsPanel = () => [
   el("p", { textContent: "A love letter to nights spent at Mandalay Bay and up and down the Strip: the tables, the wave pool, the shark tunnel, the walk back to the elevator at sunrise." }),
   el("p", { textContent: "Every room, person, card, chip and sound is made in code for this project. The games run on tested engines, and the odds you see are worked out from those same engines." }),
   el("p", {}, ["The code is on ", el("a", { href: REPO_URL, target: "_blank", rel: "noopener", textContent: "GitHub" }), ". 3D by three.js. Type is Marcellus, Figtree and Yellowtail."]),
+  el("h3", { textContent: "Las Vegas" }),
+  el("p", { textContent: "The city around the resort is a model of the real one, built from open maps and measurements and ray-traced for this project." }),
+  ...CITY_CREDITS.map((line) => el("p", { className: "dim" }, line.map(([text, href]) => (href ? el("a", { href, target: "_blank", rel: "noopener", textContent: text }) : text)))),
   el("p", { className: "dim", textContent: PARODY_DISCLAIMER }),
   el("p", { className: "dim", textContent: "Play money only. If gambling stops being fun, call or text 1-800-GAMBLER (US), free and confidential." }),
 ];

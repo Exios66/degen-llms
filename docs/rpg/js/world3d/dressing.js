@@ -3,13 +3,14 @@
  * builder and the Node checks. No drawing code here.
  *
  * A room record:
- *   theme    see themes.js (`base` plus overrides, floor `patches`). A room with `hours: false` has its
- *            own hour, and `hourLabel` is its name on title cards and pictures
+ *   theme    see themes.js (`base` plus overrides, floor `patches`). Out of doors and behind
+ *            windows the resort's clock lights every room (RoomLight)
  *   props    [{ p: "propName", v: variant, at: [x, z], r: degrees, s: scale, y: height,
- *              solid: [w, d], use: {...} }]
+ *              solid: [w, d], use: {...}, when: [phases] }]   `when` for what is only there at some hours, without lamps of its own
  *   crowd    [{ at: [x, z], r, pose, theme, y, look, keep }] or [{ path: [[x, z], …], loop, theme, speed }]
  *            A path is walked to its end and back; `loop: true` closes it. `keep: true` stays
- *            when a slow computer thins the crowd.
+ *            when a slow computer thins the crowd. `when: [phases]` names the parts of the day
+ *            (0 dawn, 1 midday, 2 dusk, 3 late night) somebody is there for; they come and go by the doors.
  *   signs    [{ text, at: [x, y, z], h, style, color, r, tilt, back }]
  *   signed   [mapId, …] rooms whose door already has its name built over it, so no label floats there
  *   labelAt  { mapId: height } where a door's name hangs, if the usual height would cover something built there
@@ -19,13 +20,11 @@
  * [4.5, 7.5]. `r: 0` faces the camera (south), 90 faces east, 180 north, -90 west.
  *
  * `use` makes a prop interactive: { prompt, encounter | dialogue | say | npc | sit, speaker, data }.
+ * A line of `say` that only suits some hours is { say: line, when: [phases] }.
  */
 import { ROOMS } from "./rooms/index.js";
 
 export function dressingFor(mapId) { return ROOMS[mapId] ?? null; }
-
-/** What to call the hour in a room: a few keep one of their own, whatever the clock says. */
-export function hourLabel(mapId, phase) { return ROOMS[mapId]?.theme.hourLabel ?? phase?.label; }
 
 /** Axis-aligned footprint of a prop in tiles: [x0, z0, x1, z1], or null. */
 export function footprint(item) {

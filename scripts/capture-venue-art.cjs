@@ -39,7 +39,9 @@ const SHOTS = require("./venue-shots.json");
       const view = await mountRoom(document.getElementById("room"), map, () => ({ eye, at, fov }));
       // A few beats of play so fountains, lamps and people are mid-motion.
       let now = performance.now();
-      for (let i = 0; i < 4; i += 1) view.stage.frame((now += 100));
+      const beats = (n) => { for (let i = 0; i < n; i += 1) view.stage.frame((now += 100)); };
+      // The town comes in over the painted sky once its pictures are there.
+      beats(2); await view.outside(); beats(2);
       const url = view.canvas.toDataURL("image/webp", 0.84);
       view.destroy();
       return url;

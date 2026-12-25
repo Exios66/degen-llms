@@ -22,6 +22,8 @@ const ARRIVE = 1.1;
 const LEAD = { seconds: 0.27, max: 2.1 };
 /** Long side of a saved picture, in pixels. */
 const PRINT = 2560;
+/** Tiles above the floor under which no photograph is taken. */
+const LOWEST = 0.55;
 /** Extra camera work that is worth a pause: the lens and glow of the best tiers, whatever tier the walk runs on. */
 const PHOTO_TIER = { bloom: true, lens: 0.006 };
 
@@ -283,7 +285,7 @@ export class View3D {
     this._walk = { look: stage.look, tier: stage.tier, auto: stage.auto, exposure: stage.renderer.toneMappingExposure };
     this.photo = {
       yaw: Math.atan2(dx, dz), pitch: Math.atan2(dy, Math.hypot(dx, dz)), dist: MathUtils.clamp(dist, ...PHOTO_LIMITS.dist),
-      x: focus.x, y, z: focus.z, lens: this.room.theme.lens, exposure: 0, phase: Math.floor(this.clock * 4), clock: this.clock,
+      x: focus.x, y, z: focus.z, lens: this.room.theme.lens, exposure: 0, wide: 1, phase: Math.floor(this.clock * 4), clock: this.clock,
       finish: stage.look === "pixel" ? "pixel" : "natural",
     };
     // A tall window on the walk stands further back than the camera may: glide in from there.
@@ -296,8 +298,11 @@ export class View3D {
     return this.photo;
   }
 
+  /** How far the camera may tilt here: up at the sky only where there is one. */
+  get photoTilt() { return [this.room?.theme.city ? PHOTO_LIMITS.up : PHOTO_LIMITS.pitch[0], PHOTO_LIMITS.pitch[1]]; }
+
   /** Whether this room has hours to choose from. */
-  get hasHours() { const { outdoor, view, hours } = this.room?.theme ?? {}; return Boolean(outdoor || view) && hours !== false; }
+  get hasHours() { const { outdoor, view } = this.room?.theme ?? {}; return Boolean(outdoor || view); }
 
   /** Rebuild the picture chain for a change between big pixels and the full picture. */
   _develop() {
@@ -335,6 +340,7 @@ export class View3D {
     stage.renderer.toneMappingExposure = walk.exposure;
     stage._buildComposer();
     stage.resize();
+    this._fit();
     if (prefersReducedMotion()) this.room.city?.face(0);
     this.room.release(this.clock, prefersReducedMotion() ? 0 : 0.9);
     if (!prefersReducedMotion()) this._back = { eye: stage.camera.position.clone(), turn: stage.camera.quaternion.clone(), left: 0.7, time: 0.7 };
@@ -345,7 +351,7 @@ export class View3D {
     const { camera } = stage;
     const { theme } = this.room;
     const quick = prefersReducedMotion() ? 60 : 9;
-    for (const key of ["yaw", "pitch", "dist", "x", "y", "z", "lens", "exposure"]) shot[key] = MathUtils.damp(shot[key], photo[key], quick, dt);
+    for (const key of ["yaw", "pitch", "dist", "x", "y", "z", "lens", "exposure", "wide"]) shot[key] = MathUtils.damp(shot[key], photo[key], quick, dt);
     const out = Math.cos(shot.pitch);
     const dir = v.set(Math.sin(shot.yaw) * out, Math.sin(shot.pitch), Math.cos(shot.yaw) * out);
     // Stay on this side of tall walls: outside them there is nothing but their backs.
@@ -355,8 +361,14 @@ export class View3D {
       if (dir.x > 0.01) dist = Math.min(dist, (30 - wall - shot.x) / dir.x);
       if (dir.x < -0.01) dist = Math.min(dist, (wall - shot.x) / dir.x);
     }
-    camera.position.set(shot.x, shot.y, shot.z).addScaledVector(dir, Math.max(1.6, dist));
-    camera.lookAt(shot.x, shot.y, shot.z);
+    dist = Math.max(1.6, dist);
+    // Looking up at the town the camera comes down to a child's height, never under the floor.
+    const lift = Math.max(0, LOWEST - (shot.y + dir.y * dist));
+    camera.position.set(shot.x, shot.y + lift, shot.z).addScaledVector(dir, dist);
+    camera.lookAt(shot.x, shot.y + lift, shot.z);
+    // Held upright, the lens takes in as much from top to bottom as it does from side to side when held level, like a telephone's.
+    const fov = 2 * MathUtils.radToDeg(Math.atan(Math.tan(MathUtils.degToRad(theme.cam.fov / 2)) * MathUtils.clamp(1 / camera.aspect, 1, 1.5) * shot.wide));
+    if (Math.abs(fov - camera.fov) > 0.01) { camera.fov = fov; camera.updateProjectionMatrix(); }
     // Down among the guests the horizon is at eye level again.
     this.room.city?.face(shot.yaw, MathUtils.smoothstep(shot.pitch, 0.06, 0.38));
     SHARED.uFocus.value.set(shot.x, 0, shot.z);
@@ -364,7 +376,7 @@ export class View3D {
     SHARED.uCut.value = 0;
     this.room.update(dt, t, v.set(shot.x, 0, shot.z));
     this.room.glass?.draw(this.stage.renderer, this.room.clock, dt);
-    this._finish(Math.max(1.6, dist));
+    this._finish(dist);
     stage.air.lens = shot.lens;
     stage.renderer.toneMappingExposure = this._walk.exposure * 2 ** shot.exposure;
     this._applyFinish(FINISHES[photo.finish]);

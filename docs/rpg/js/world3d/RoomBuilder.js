@@ -22,8 +22,7 @@ import { NO_MIRROR } from "../../../js/gfx/post.js";
 import { TILE } from "../systems/MapTiles.js";
 import { outlook } from "./Outlook.js";
 import { PLACES } from "../../../js/gfx/vegas/data.js";
-import { PHASE_CLOCK, applyHour } from "../../../js/gfx/vegas/hours.js";
-import { compass } from "../../../js/gfx/vegas/kit.js";
+import { PHASE_CLOCK, applyHour, compass } from "../../../js/gfx/vegas/hours.js";
 import { cityGlass } from "../../../js/gfx/vegas/window.js";
 import { RoomLight, resolveTheme } from "./themes.js";
 import "../../../js/gfx/props/index.js";
@@ -38,12 +37,10 @@ const BASIN_Y = -0.42;
 /** How far the corners darken; far less in full sun. */
 const VIGNETTE = 0.3;
 
-/** The sky's colours in kit.js and what a theme calls them. */
-const SKY_COLORS = [["uTop", "top"], ["uMid", "mid"], ["uLow", "low"], ["uCloud", "cloud"], ["uSun", "sun"]];
 /** The resort day moves on in steps of a quarter of a second: shorter than anyone can see, longer than a frame. */
 const TICK = 0.25 / 7200;
-/** How much further the shorter way round leads from one time of day to another, -0.5 to 0.5. */
-const ahead = (from, to) => ((to - from + 1.5) % 1) - 0.5;
+/** How much further the shorter way round leads from one time of day to another, -0.5 to 0.5. From dawn to dusk is just half a day, and goes over noon, not back through the night. */
+export const ahead = (from, to) => 0.5 - ((from - to + 1.5) % 1);
 /**
  * How high the lamp hangs for a sun or moon at `height` degrees. A December sun would throw shadows across the whole room,
  * so it stands higher here, at noon as at sunset; its side of the sky is the true one.
@@ -530,7 +527,7 @@ export class Room {
     const batches = new Map();
     const add = (item) => {
       if (!hasProp(item.p)) { console.warn(`room ${this.mapId}: unknown prop "${item.p}"`); return; }
-      const key = `${item.p}|${JSON.stringify(item.v ?? null)}`;
+      const key = `${item.p}|${JSON.stringify(item.v ?? null)}|${item.when ?? ""}`;
       if (!batches.has(key)) batches.set(key, { item, places: [] });
       batches.get(key).places.push({
         x: item.at[0], y: item.y ?? 0, z: item.at[1], ry: MathUtils.degToRad(item.r ?? 0), scale: item.s ?? undefined, tint: item.tint,
@@ -538,7 +535,9 @@ export class Room {
     };
     for (const item of this.dressing?.props ?? []) add(item);
     for (const item of this._sconces()) add(item);
-    for (const { item, places } of batches.values()) this._place(getProp(item.p, item.v), places);
+    /** What only stands here at some hours, with the parts of the day it does. */
+    this.passing = [];
+    for (const { item, places } of batches.values()) { const { group } = this._place(getProp(item.p, item.v), places); if (item.when) this.passing.push([group, item.when]); }
   }
 
   /** Wall lights every few tiles along the north wall, clear of doors. */
@@ -680,6 +679,7 @@ export class Room {
       const by = light.moonlit ? hour.moonAt : hour.sunAt;
       compass(by.azimuth, lampHeight(by.height), this.bearing, this.sunDir);
     }
+    for (const [group, when] of this.passing) group.visible = when.includes(Math.floor(this.clock * 4));
     const { view } = theme;
     if (view) { paint4(SHARED.uOutside.value, light.outside, 1); paint4(SHARED.uShaft.value, light.shaft); }
     else { SHARED.uOutside.value.set(0, 0, 0, 0); SHARED.uShaft.value.set(1, 1, 1, 1); }
@@ -687,8 +687,6 @@ export class Room {
     if (!this.skied) return;
     this._sky ??= { lamps: false, lens: this.city?.frame.lens ?? 1 };
     applyHour(hour, this.bearing, this._sky);
-    for (const [name, part] of SKY_COLORS) SKY[name].value.copy(light.sky[part]);
-    SKY.uStars.value = light.sky.stars; SKY.uClouds.value = light.sky.clouds;
   }
 
   /** Follow the resort's clock (0 to 1), unless someone has chosen the hour; the view calls this every frame. */
@@ -749,7 +747,7 @@ export class Room {
     for (const cloud of this.air) cloud.userData.follow.copy(focus);
     this.sea?.update(t, Boolean(SHARED.uCalm.value));
     this.surf?.light(this);
-    this.city?.tick(t);
+    this.city?.tick(t, dt);
     this._aim(focus);
     for (const tick of this.tickers) tick(t, dt);
     this._assignLights(focus, dt);

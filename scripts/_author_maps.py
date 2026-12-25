@@ -628,7 +628,7 @@ MAPS_SPEC: list[dict] = [
         ],
         "doors": [
             door(15, 2, "mandalay_beach", 15, 26, "Back to the beach."),
-            door(27, 15, "rave_stage", 15, 26, "The rave stage, after dark."),
+            door(27, 15, "rave_stage", 15, 26, "The Moonlight Stage. Follow the bass."),
         ],
     },
     {

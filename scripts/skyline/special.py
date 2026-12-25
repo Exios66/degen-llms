@@ -34,7 +34,7 @@ def polyring(k,buf=0):
 if 'luxor_pyramid' not in OUT and 'luxor' not in HAVE:
     x,y,z,h=at('luxor_pyramid'); s=92; m,t,b=mat('blackglass'); geo=t.new('ShaderNodeNewGeometry'); px,py,pz=xyz(t,geo.outputs['Position']); nx,ny,nz=xyz(t,geo.outputs['True Normal']); fx=nx.abs()>.5; u=fx*(py-y)+(1-fx)*(px-x); H=pz-z
     cu,cv=u/2.05,H/1.75; line=((((cu.fract()-.5).abs()*2)>.955)+(((cv.fract()-.5).abs()*2)>.94)).clamp(); cell=t.rand(cu.floor(),cv.floor(),fx*7+(nx+ny)*3); room=t.rand((cu*.5).floor(),(cv*.5).floor(),fx*7+(nx+ny)*3+1); dust=t.noise(geo.outputs['Position'],.05,4)
-    t.set(b.inputs['Base Color'],t.mix(line,t.mul((.122,.080,.044),cell*.3+.85),(.045,.036,.028))); t.set(b.inputs['Roughness'],line*.22+.045+dust*.07); b.inputs['Metallic'].default_value=1; b.inputs['Specular Tint'].default_value=(.44,.31,.20,1)      # a bronze mirror, brown enough to turn the blue of the sky into black: what it shows is darker and browner than the thing itself
+    t.set(b.inputs['Base Color'],t.mix(line,t.mul((.108,.080,.054),cell*.3+.85),(.045,.036,.028))); t.set(b.inputs['Roughness'],line*.22+.045+dust*.07); b.inputs['Metallic'].default_value=1; b.inputs['Specular Tint'].default_value=(.40,.31,.23,1)      # a bronze mirror, brown enough to turn the blue of the sky into black: what it shows is darker and browner than the thing itself
     t.set(b.inputs['Normal'],vadd(t,t.mul(vadd(t,t.rand(cu.floor(),cv.floor(),fx+3,'Color'),(-.5,-.5,-.5)),.010),E(t,geo.outputs['Normal'])))
     # a room is two panes wide and one floor high: seen through black glass, dim, on the grid
     fv=(cv*.5).fract(); fu=(cu*.5).fract(); on=(room<.006)*(((fv-.27).abs())<.21)*(((fu-.5).abs())<.455)*(((cu.fract()-.5).abs()*2)<.93)*(H<97); r4=t.rand((cu*.5).floor(),(cv*.5).floor(),4); lvl=t.m('EXPONENT',r4*2.4-2.5)*(t.m('EXPONENT',(fu-r4).pow(2)*(-5))*.8+.25); glow=t.mul(t.mix(t.rand((cu*.5).floor(),(cv*.5).floor(),6),(1,.46,.17),(1,.68,.38)),on*lvl*.8*grp(t,'WINDOWS')); base=t.mul(vmul(t,(.05,.045,.04),streetlight(t,px+nx*9,py+ny*9)),t.m('EXPONENT',H*(-.06))*grp(t,'STREETS')*2)
@@ -151,7 +151,7 @@ if 'allegiant' not in HAVE:
     for k in range(4): AF+=[(k*n+i,k*n+(i+1)%n,(k+1)*n+(i+1)%n,(k+1)*n+i) for i in range(n)]
     AF.append(tuple(4*n+i for i in range(n))); poly('allegroof',AV,AF,simple('pillow',0xc9ced3,.35,0,0xeef3ff,.10),True)
 # ---- Bellagio: cupola, lake, fountains
-x,y,z,h=at('bellagio'); lathe('cupola',[(13,120),(13,127),(11,128),(11,137),(12.3,138),(12.3,139.5),(10.6,140),(8.6,146),(4.4,151),(1.8,152.5),(1.6,156),(.2,159)],simple('cup',0x86ac9c,.45,0,0xfff0c8,.75),-167,2398,TOWERS['bellagio']['roof']-122.5 if 'bellagio' in TOWERS else z,32)
+x,y,z,h=at('bellagio'); lathe('cupola',[(13,120),(13,127),(11,128),(11,137),(12.3,138),(12.3,139.5),(10.6,140),(8.6,146),(4.4,151),(1.8,152.5),(1.6,156),(.2,159)],simple('cup',0x86ac9c,.45,0,0xfff0c8,.36),-167,2398,TOWERS['bellagio']['roof']-122.5 if 'bellagio' in TOWERS else z,32)
 wm=bpy.data.materials.new('water'); wm.use_nodes=True; t=T(wm.node_tree); b=wm.node_tree.nodes['Principled BSDF']; b.inputs['Base Color'].default_value=(.010,.026,.030,1); b.inputs['Roughness'].default_value=.04; b.inputs['IOR'].default_value=1.33; b.inputs['Specular IOR Level'].default_value=.7
 geo=t.new('ShaderNodeNewGeometry'); mp=t.new('ShaderNodeTexNoise'); t.l.new(geo.outputs['Position'],mp.inputs['Vector']); mp.inputs['Scale'].default_value=.55; mp.inputs['Detail'].default_value=4; bp=t.new('ShaderNodeBump'); bp.inputs['Strength'].default_value=.30; bp.inputs['Distance'].default_value=.35; t.l.new(mp.outputs[0],bp.inputs['Height']); t.l.new(bp.outputs[0],b.inputs['Normal'])
 def pond(g,z):
@@ -173,9 +173,10 @@ if LAKE and bpy.data.objects.get('g_near'):      # the scan has no return from w
 def promenade(lk,z):
     """the walk round Bellagio's lake: pale stone, a balustrade, globes on posts every thirteen metres"""
     walk=lk.buffer(8.5).difference(lk.buffer(.2)); m,t,b=mat('lakewalk'); geo=t.new('ShaderNodeNewGeometry'); px_,py_,pz_=xyz(t,geo.outputs['Position']); joint=((((px_/1.2).fract()-.5).abs()*2>.965)+(((py_/1.2).fract()-.5).abs()*2>.965)).clamp(); t.set(b.inputs['Base Color'],t.mul(t.mix(joint,(.46,.40,.33),(.24,.21,.18)),t.noise(geo.outputs['Position'],.5,3)*.35+.8)); b.inputs['Roughness'].default_value=.62; light_ground(m)
+    bw_=t.new('ShaderNodeRGBToBW'); t.set(bw_.inputs[0],E(t,b.inputs['Emission Color'].links[0].from_socket)); t.set(b.inputs['Emission Color'],t.mul((1,.80,.56),E(t,bw_.outputs[0])*.17))          # the globes light it, not the neon across the road
     v=[];f=[]
     for tr_ in shapely.constrained_delaunay_triangles(walk.simplify(.4)).geoms: c=list(tr_.exterior.coords)[:3]; c=c if tr_.exterior.is_ccw else c[::-1]; f.append((len(v),len(v)+1,len(v)+2)); v+=[(a,b_,z) for a,b_,*_ in c]
-    poly('lakewalk',v,f,m); st=simple('balustrade',0xd6cebf,.7,0,0xffd8a0,.16,'STREETS'); BV_=[];BF_=[]
+    poly('lakewalk',v,f,m); st=simple('balustrade',0xd6cebf,.7,0,0xffd8a0,.07,'STREETS'); BV_=[];BF_=[]
     def bar(p,q,w,z0,z1):
         d=np.subtract(q,p); L_=np.hypot(*d); n_=np.array([-d[1],d[0]])/max(L_,1e-6)*w/2; o=len(BV_); r4=[np.add(p,n_),np.subtract(p,n_),np.subtract(q,n_),np.add(q,n_)]; BV_.extend([(*map(float,k),zz_) for zz_ in(z0,z1) for k in r4]); BF_.extend([(o+i,o+(i+1)%4,o+4+(i+1)%4,o+4+i) for i in range(4)]+[(o+4,o+5,o+6,o+7)])
     ring=shapely.LineString(lk.buffer(.55).simplify(.25).exterior.coords); me_=shapely.Point(P['x'],P['y']); c=list(ring.coords)
@@ -332,9 +333,9 @@ def glowmesh(name,V_,F_,K_,group,vertex=False):
 glowmesh('lines',LV,LF,LK,'SIGNS')
 # ---- red lamps on the high roofs
 for k,q in list(TOWERS.items()):
-    if q['roof']-q['ground']>74: c=q['ring']; i=int(np.argmax(c@np.array([1,.3]))); j=int(np.argmin(c@np.array([1,.3]))); s_=np.array(q['slant'])*(q['roof']-q['ground']); [dot(*(c[a]*.96+c.mean(0)*.04+s_).tolist(),q['roof']+2.2,.45,(1,.04,.025),24,'SIGNS',.55) for a in(i,j)]
+    if q['roof']-q['ground']>74 and not (NEAR_HAS and k.startswith('nyny')): c=q['ring']; i=int(np.argmax(c@np.array([1,.3]))); j=int(np.argmin(c@np.array([1,.3]))); s_=np.array(q['slant'])*(q['roof']-q['ground']); [dot(*(c[a]*.96+c.mean(0)*.04+s_).tolist(),q['roof']+2.2,.45,(1,.04,.025),24,'SIGNS',.55) for a in(i,j)]
 for k in('mandalay_tower','w_tower','mgm_grand','park_mgm','nyny_empire','nyny_chrysler','luxor_east_tower','luxor_west_tower','excalibur_south_tower','excalibur_north_tower'):
-    if k in BY and k not in OUT: r_,tp=ring_of(k); c=r_[int(np.argmin(r_@np.array([1,.2])))]; dot(float(c[0]),float(c[1]),tp+2.4,.45,(1,.04,.025),24,'SIGNS',.55)
+    if k in BY and k not in OUT and not (NEAR_HAS and k.startswith('nyny')): r_,tp=ring_of(k); c=r_[int(np.argmin(r_@np.array([1,.2])))]; dot(float(c[0]),float(c[1]),tp+2.4,.45,(1,.04,.025),24,'SIGNS',.55)
 x,y,z,h=at('strat'); dot(x,y,z+h+.5,.7,(1,.04,.025),60,'SIGNS',.6)
 for a in(0,2,4): dot(x+26*math.cos(a),y+26*math.sin(a),z+264,.5,(1,.04,.025),24,'SIGNS',.5)
 x,y,z,h=at('eiffel'); dot(x,y,z+h+.6,.5,(1,.04,.025),30,'SIGNS',.55); x,y,z,h=at('high_roller'); dot(x,y,z+h+1,.5,(1,.04,.025),24,'SIGNS',.55)

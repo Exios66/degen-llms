@@ -53,7 +53,9 @@ const STYLE = `
       const { mountRoom } = await import("/rpg/js/world3d/showcase.js");
       const view = await mountRoom(document.getElementById("room"), card.room, () => ({ eye: card.eye, at: card.look, fov: card.fov }));
       let now = performance.now();
-      for (let i = 0; i < 4; i += 1) view.stage.frame((now += 100));
+      const beats = (n) => { for (let i = 0; i < n; i += 1) view.stage.frame((now += 100)); };
+      // The town comes in over the painted sky once its pictures are there.
+      beats(2); await view.outside(); beats(2);
       // The canvas is read before the browser clears it.
       const still = new Image();
       still.src = view.canvas.toDataURL("image/png");

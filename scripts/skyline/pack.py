@@ -6,8 +6,8 @@ from PIL import Image
 import look,cv2
 src,out=sys.argv[1:3]; os.makedirs(os.path.dirname(os.path.abspath(out)),exist_ok=True)
 if src=='look':
-    suns=[-18,-15,-13,-12,-11,-10,-9,-8,-7,-6,-5,-4,-3,-2,-1,0,1,2,3.5,5,7.5,11,16,22,31]; up=(np.arange(48)/47)**2*90; off=np.arange(33)/32*180; U,B=np.meshgrid(up,off,indexing='ij'); a=np.stack([look.sky(U,B,e) for e in suns]); a=np.concatenate([a,np.ones((*a.shape[:3],1))],-1); a.astype('<f2').tofile(out+'.sky.bin')
-    json.dump(dict(version=2,sky=dict(file=os.path.basename(out)+'.sky.bin',width=33,height=48,depth=len(suns),suns=suns),hours=look.HOURS,am=look.AM,pm=look.PM,lamps=look.LAMPS,late=look.LATE,beam=look.BEAM,beacon=look.BEACON,edges=look.EDGES,saturation=look.SAT,power=look.POWER),open(out+'.json','w'),separators=(',',':')); print(a.shape,os.path.getsize(out+'.sky.bin')//1024,'KB'); sys.exit()
+    suns=[-18,-15,-13,-12,-11,-10,-9,-8,-7,-6,-5,-4,-3,-2,-1,0,1,2,3.5,5,7.5,11,16,22,31]; up=(np.arange(48)/47)**2*90; off=np.arange(33)/32*180; U,B=np.meshgrid(up,off,indexing='ij'); a=np.stack([look.vivid(look.sky(U,B,e),U,B,e) for e in suns]); a=np.concatenate([a,np.ones((*a.shape[:3],1))],-1); a.astype('<f2').tofile(out+'.sky.bin')
+    json.dump(dict(version=2,sky=dict(file=os.path.basename(out)+'.sky.bin',width=33,height=48,depth=len(suns),suns=suns),hours=look.HOURS,am=look.AM,pm=look.PM,lamps=look.LAMPS,veil=look.VEIL,late=look.LATE,beam=look.BEAM,beacon=look.BEACON,edges=look.EDGES,saturation=look.SAT,power=look.POWER),open(out+'.json','w'),separators=(',',':')); print(a.shape,os.path.getsize(out+'.sky.bin')//1024,'KB'); sys.exit()
 q=int(sys.argv[3]) if len(sys.argv)>3 else 88; W=int(sys.argv[4]) if len(sys.argv)>4 else 0; z=np.load(src); marks=json.load(open(src.replace('.layers.npz','.marks.json'))); J=dict(marks,layers={},version=2)
 def fit(a): return a if not W or W>=a.shape[1] else cv2.resize(a,(W,round(a.shape[0]*W/a.shape[1])),interpolation=cv2.INTER_AREA)
 def enc(L,k,S): return np.clip(np.log2(1+np.maximum(L,0)*k)/np.log2(1+S*k),0,1)

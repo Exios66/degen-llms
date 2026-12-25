@@ -1494,7 +1494,7 @@ defineProp("raveStage", (p, { w = 17 }) => {
     for (let i = 0; i < pos.count; i += 1) { const x = pos.getX(i) / 2.2; const y = pos.getY(i) / 2.2; const z = pos.getZ(i) / 2.2; let k = 1 + (fbm(x * 3 + 5, y * 3 + z * 2, { octaves: 3, seed: 4 }) - 0.5) * 0.04; for (const [a, b, c, r] of pits) { const d = Math.hypot(x - a, y - b, z - c) / r; if (d < 1.3) k += d < 0.85 ? -0.085 * (1 - (d / 0.85) ** 4) : 0.03 * (1 - Math.abs(d - 1.05) / 0.25); } pos.setXYZ(i, x * 2.2 * k, y * 2.2 * k, z * 2.2 * k); }
     geo.computeVertexNormals(); m.add(geo, { color: 0xd8a8cc, grad: 0xf4dcd4, mat: "matte" });
   }, (o, t) => { o.rotation.set(0.2, t * 0.09, 0.15); });
-  p.halo({ at: [0, 3.1, -2.4], color: 0xff8ad8, size: 11, alpha: 0.36 }); p.light({ at: [2.6, 5.4, 3.4], color: 0xffd8ec, intensity: 9, distance: 7, halo: 0 });
+  p.halo({ at: [0, 3.1, -2.4], color: 0xff8ad8, size: 11, alpha: 0.36, night: true }); p.light({ at: [2.6, 5.4, 3.4], color: 0xffd8ec, intensity: 9, distance: 7, halo: 0 });
   // Screens on the wings, sea on both, moonrise across them.
   p.mirror((s) => { p.group({ at: [s * 8.4, 0, 0.5], rot: [0, s * -0.32, 0] }, () => { p.box(3.5, 4.1, 0.2, { at: [0, 2.7, -0.12], color: 0x0c0a12, mat: "satin", bevel: 0.04, seg: 1 }); p.picture(3.2, 3.8, { key: `rave-wing-${s}`, at: [0, 2.7, 0], res: 512, boost: 1.05, draw: (ctx, cw, ch) => { ctx.save(); ctx.translate(s > 0 ? -cw * 1.35 : 0, 0); moonlight(ctx, cw * 2.35, ch); ctx.restore(); } }); truss(p, [-1.95, 0, 0], [-1.95, 5.4, 0], 0.16); truss(p, [1.95, 0, 0], [1.95, 5.4, 0], 0.16); truss(p, [-1.95, 5.3, 0], [1.95, 5.3, 0], 0.16); }); });
   for (let k = 0; k < 3; k += 1) p.move({ at: [0, 0.5, 0.55] }, (m) => m.mirror((s) => { for (let i = k; i < 18; i += 3) { const bar = 0.5 + 0.9 * hash2(i, 5); m.box(0.12, bar, 0.03, { at: [s * (6.9 + i * 0.17), bar / 2 + 0.35, 0.3 - Math.abs(i - 9) * 0.012], color: 0xff3fa8, grad: 0x35e0ff, mat: "glow", boost: 1.1, bevel: 0 }); } }), (o, t) => { o.scale.y = 0.45 + 0.55 * Math.abs(Math.sin(t * (4.2 + k * 0.7) + k * 1.9)); }, 1);
@@ -1502,8 +1502,8 @@ defineProp("raveStage", (p, { w = 17 }) => {
   const tones = [0xff4fb8, 0x4ae0ff, 0xa06aff, 0xffc04a, 0x4affb0];
   for (let i = 0; i < 10; i += 1) {
     const hung = i < 4; const x = hung ? [-9.4, -7.2, 7.2, 9.4][i] : (i - 6.5) * 2.1; const c = tones[i % 5]; const at = hung ? [x, 5.0, 0.6] : [x, 0.8, 0.45];
-    p.cyl(0.13, 0.16, 0.3, { at: [at[0], at[1] + (hung ? 0.14 : -0.14), at[2]], color: 0x1c1824, mat: "satin", seg: 12 }); p.sphere(0.12, { at, color: c, mat: "glow", boost: 2.4, seg: 10 }); p.halo({ at: [at[0], at[1], at[2] + 0.15], color: c, size: 1.9, alpha: 0.5 });
-    p.move({ at, rot: [hung ? -0.75 : -2.75, 0, 0] }, (m) => m.beam({ r0: 0.09, r1: hung ? 1 : 0.75, h: hung ? 8.5 : 10, color: c, alpha: hung ? 0.34 : 0.3 }), (o, t) => { o.rotation.z = Math.sin(t * 0.9 + i * 1.3) * 0.44; o.rotation.x = (hung ? -0.75 : -2.7) + Math.sin(t * 0.6 + i) * 0.2; }, 0);
+    p.cyl(0.13, 0.16, 0.3, { at: [at[0], at[1] + (hung ? 0.14 : -0.14), at[2]], color: 0x1c1824, mat: "satin", seg: 12 }); p.sphere(0.12, { at, color: c, mat: "glow", boost: 2.4, seg: 10 }); p.halo({ at: [at[0], at[1], at[2] + 0.15], color: c, size: 1.9, alpha: 0.5, night: true });
+    p.move({ at, rot: [hung ? -0.75 : -2.75, 0, 0] }, (m) => m.beam({ r0: 0.09, r1: hung ? 1 : 0.75, h: hung ? 8.5 : 10, color: c, alpha: hung ? 0.34 : 0.3, night: true }), (o, t) => { o.rotation.z = Math.sin(t * 0.9 + i * 1.3) * 0.44; o.rotation.x = (hung ? -0.75 : -2.7) + Math.sin(t * 0.6 + i) * 0.2; }, 0);
   }
   p.light({ at: [-w * 0.34, 3.4, 3.6], color: 0xff4fb8, intensity: 16, distance: 10, halo: 0 }); p.light({ at: [w * 0.34, 3.4, 3.6], color: 0x4ad0ff, intensity: 16, distance: 10, halo: 0 });
 });
@@ -1518,8 +1518,8 @@ defineProp("raveJet", (p, { delay = 0 }) => {
 /** Lasers from one box: `n` hair-thin blades that open, close and roll over the heads of the crowd. */
 defineProp("laserFan", (p, { c = 0x4aff9a, n = 6, len = 26 }) => {
   p.shadow = false; p.grounding = 0;
-  p.box(0.4, 0.3, 0.4, { color: 0x15121a, mat: "satin", seg: 1 }); p.box(0.28, 0.06, 0.03, { at: [0, 0, 0.21], color: c, mat: "glow", boost: 2.2, bevel: 0 }); p.halo({ at: [0, 0, 0.3], color: c, size: 1.6, alpha: 0.6 });
-  for (const s of [-1, 1]) p.move({ at: [0, 0, 0.15] }, (m) => { for (let i = 0; i < n; i += 1) m.beam({ rot: [-HALF, 0, s * (i + 0.5) * 0.075], r0: 0.012, r1: 0.05, h: len, color: c, alpha: 0.6 }); }, (o, t) => { o.rotation.y = s * (0.05 + 0.34 * Math.sin(t * 0.8) ** 2); o.rotation.x = -0.02 + Math.sin(t * 0.5) * 0.1; }, 1);
+  p.box(0.4, 0.3, 0.4, { color: 0x15121a, mat: "satin", seg: 1 }); p.box(0.28, 0.06, 0.03, { at: [0, 0, 0.21], color: c, mat: "glow", boost: 2.2, bevel: 0 }); p.halo({ at: [0, 0, 0.3], color: c, size: 1.6, alpha: 0.6, night: true });
+  for (const s of [-1, 1]) p.move({ at: [0, 0, 0.15] }, (m) => { for (let i = 0; i < n; i += 1) m.beam({ rot: [-HALF, 0, s * (i + 0.5) * 0.075], r0: 0.012, r1: 0.05, h: len, color: c, alpha: 0.6, night: true }); }, (o, t) => { o.rotation.y = s * (0.05 + 0.34 * Math.sin(t * 0.8) ** 2); o.rotation.x = -0.02 + Math.sin(t * 0.5) * 0.1; }, 1);
 });
 
 /** A lit sea creature on a pole, held up by somebody who will not see the show: `kind` jelly, squid or fish. */
@@ -1535,7 +1535,7 @@ defineProp("ravePuppet", (p, { kind = "jelly", c = 0xff5ac0, c2 = 0x5ae8ff, h = 
       for (let i = 0; i < 8; i += 1) { const a = i * 0.785; m.tube([[Math.cos(a) * 0.05, tall ? 1.38 : 0.7, Math.sin(a) * 0.05], [Math.cos(a) * (tall ? 0.36 : 0.52), tall ? 0.8 : 0.5, Math.sin(a) * (tall ? 0.36 : 0.52)], [Math.cos(a) * (tall ? 0.43 : 0.71), 0.08, Math.sin(a) * (tall ? 0.43 : 0.71)]], 0.018, { color: 0xffffff, mat: "glow", boost: 1.5, steps: 8, seg: 4 }); }
       if (tall) m.mirror((s) => { m.sphere(0.15, { at: [s * 0.2, 0.32, 0.34], color: 0xffffff, mat: "glow", boost: 1.3, seg: 12 }); m.sphere(0.07, { at: [s * 0.2, 0.32, 0.47], color: 0x140c22, seg: 8 }); m.extrude([[0, 1.1], [s * 0.6, 0.85], [0, 0.7]], 0.05, { color: c2, mat: "glow", boost: 1 }); });
     }
-    m.halo({ at: [0, 0.3, 0.3], color: c, size: 3.4, alpha: 0.35 });
+    m.halo({ at: [0, 0.3, 0.3], color: c, size: 3.4, alpha: 0.35, night: true });
   }, (o, t, i) => { o.rotation.z = Math.sin(t * 1.6 + i) * 0.13; o.position.y = Math.abs(Math.sin(t * 3.2 + i)) * 0.12; });
   if (kind !== "fish") p.move({ at: [0, h, 0] }, (m) => { for (let i = 0; i < 10; i += 1) { const a = i * 0.628; const l = 1 + (i % 3) * 0.3; const q = kind === "squid" ? 0.32 : 0.56; m.tube([[Math.cos(a) * q, 0, Math.sin(a) * q], [Math.cos(a) * q * 1.3, -l * 0.35, Math.sin(a) * q * 1.3], [Math.cos(a) * q * 0.9, -l * 0.7, Math.sin(a) * q * 0.9], [Math.cos(a) * q * 1.25, -l, Math.sin(a) * q * 1.25]], 0.028, { color: i % 2 ? c : c2, mat: "glow", boost: 1.1, steps: 12, seg: 5 }); } }, (o, t, i) => { o.position.y = Math.abs(Math.sin(t * 3.2 + i)) * 0.12; o.rotation.set(Math.sin(t * 1.9 + i) * 0.14, Math.sin(t * 0.8 + i) * 0.5, Math.cos(t * 1.6 + i) * 0.14); });
 });
@@ -1543,37 +1543,26 @@ defineProp("ravePuppet", (p, { kind = "jelly", c = 0xff5ac0, c2 = 0x5ae8ff, h = 
 /** Big glowing ball kept in the air by the crowd: hops along `span` tiles of X. */
 defineProp("raveOrb", (p, { c = 0xff5ac0, r = 0.55, span = 6, phase = 0 }) => {
   p.grounding = 0; p.shadow = false;
-  p.move({}, (m) => { m.sphere(r, { color: c, mat: "glow", boost: 0.85, seg: 22 }); for (let i = 0; i < 3; i += 1) m.torus(r * 1.005, 0.02, { rot: [0, i * 1.047, 0], color: 0xffffff, mat: "glow", boost: 1.3, seg: 26, tubeSeg: 4 }); m.halo({ color: c, size: r * 6, alpha: 0.42 }); }, (o, t) => { const k = t * 0.42 + phase; const hop = k % 1; o.position.set(Math.sin(k * 0.9 + phase) * span * 0.5, 2.3 + 4 * hop * (1 - hop) * 1.7, Math.cos(k * 0.6) * 1.4); o.rotation.set(t * 0.9, t * 0.4, 0); });
+  p.move({}, (m) => { m.sphere(r, { color: c, mat: "glow", boost: 0.85, seg: 22 }); for (let i = 0; i < 3; i += 1) m.torus(r * 1.005, 0.02, { rot: [0, i * 1.047, 0], color: 0xffffff, mat: "glow", boost: 1.3, seg: 26, tubeSeg: 4 }); m.halo({ color: c, size: r * 6, alpha: 0.42, night: true }); }, (o, t) => { const k = t * 0.42 + phase; const hop = k % 1; o.position.set(Math.sin(k * 0.9 + phase) * span * 0.5, 2.3 + 4 * hop * (1 - hop) * 1.7, Math.cos(k * 0.6) * 1.4); o.rotation.set(t * 0.9, t * 0.4, 0); });
 });
 
 /** LED cube to dance on. */
 defineProp("ravePodium", (p, { c = 0x35e0ff, k = 0 }) => {
   p.block(1.3, 0.62, 1.3, { color: 0x14111c, mat: "gloss", bevel: 0.05, seg: 1 }); p.box(1.22, 0.02, 1.22, { at: [0, 0.625, 0], color: 0x2a2440, mat: "gloss", bevel: 0 });
   for (let f = 0; f < 4; f += 1) p.group({ rot: [0, f * HALF, 0] }, () => { p.mirror((s) => p.box(0.04, 0.6, 0.04, { at: [s * 0.65, 0.31, 0.65], color: c, mat: "glow", boost: 1.8, bevel: 0 })); p.box(1.3, 0.04, 0.04, { at: [0, 0.61, 0.65], color: c, mat: "glow", boost: 1.8, bevel: 0 }); for (let i = 0; i < 15; i += 1) p.box(0.18, 0.12, 0.01, { at: [((i % 5) - 2) * 0.23, 0.14 + Math.floor(i / 5) * 0.16, 0.655], color: [0xff4fb8, c, 0x9a5aff, 0x241a3a][Math.floor(hash2(i + k, f, 9) * 4)], mat: "glow", boost: 0.8, bevel: 0 }); });
-  p.halo({ at: [0, 0.5, 0.8], color: c, size: 2.2, alpha: 0.3 });
+  p.halo({ at: [0, 0.5, 0.8], color: c, size: 2.2, alpha: 0.3, night: true });
 });
 
 /** Light wands for a stretch of crowd: pairs held up at `spots` [x, z], swinging on the beat. */
 defineProp("raveWands", (p, { spots = [] }) => {
   p.grounding = 0; p.shadow = false; const tones = [0x5affc0, 0xff5ac8, 0x5ad0ff, 0xffe05a];
-  for (let g = 0; g < 3; g += 1) p.move({ at: [0, 1.72, 0] }, (m) => spots.forEach(([x, z], i) => { if (i % 3 !== g) return; const c = tones[i % 4]; m.mirror((s) => { m.capsule(0.032, 0.34, { at: [x + s * 0.34, 0.2, z], rot: [0, 0, s * -0.35], color: c, mat: "glow", boost: 1.5, seg: 6 }); }); m.halo({ at: [x, 0.3, z + 0.1], color: c, size: 1.5, alpha: 0.3 }); }), (o, t) => { o.position.x = Math.sin(t * 3.2 + g * 2.1) * 0.12; o.position.y = Math.abs(Math.cos(t * 3.2 + g)) * 0.1; });
-});
-
-/** The pier's big wheel, lit rim to hub, turning beyond the wall. */
-defineProp("raveWheel", (p, { r = 6.4 }) => {
-  p.grounding = 0; p.shadow = false;
-  for (const z of [-0.9, 0.9]) p.mirror((s) => p.tube([[0, r + 1.4, z * 0.6], [s * r * 0.5, 0, z * 1.5]], 0.16, { color: 0xd8d0ea, mat: "satin", steps: 2, seg: 8 }));
-  p.move({ at: [0, r + 1.4, 0] }, (m) => {
-    for (const z of [-0.5, 0.5]) { m.torus(r, 0.07, { at: [0, 0, z], color: 0xff5ac0, mat: "glow", boost: 1.2, seg: 60, tubeSeg: 5 }); m.torus(r * 0.62, 0.05, { at: [0, 0, z], color: 0x35e0ff, mat: "glow", boost: 1.2, seg: 44, tubeSeg: 5 }); }
-    for (let i = 0; i < 16; i += 1) { const a = i * TAU / 16; m.box(0.05, r * 2, 0.05, { at: [0, 0, i % 2 ? 0.5 : -0.5], rot: [0, 0, a / 2], color: 0xc8c0e0, mat: "satin", bevel: 0 }); for (let k = 2; k < 8; k += 1) m.sphere(0.09, { at: [Math.cos(a) * r * k / 8, Math.sin(a) * r * k / 8, 0.56], color: k % 2 ? 0xffe0a0 : 0xffffff, mat: "glow", boost: 1.5, seg: 5 }); m.sphere(0.42, { at: [Math.cos(a) * r, Math.sin(a) * r, 0], color: [0xff5ac0, 0x35e0ff, 0xffd05a, 0x9a5aff][i % 4], mat: "glow", boost: 0.8, seg: 10 }); }
-    m.sphere(0.5, { scale: [1, 1, 1.6], color: 0xffd05a, mat: "glow", boost: 1.3, seg: 12 }); m.halo({ at: [0, 0, 0.8], color: 0xff8ad0, size: 11, alpha: 0.2 });
-  }, (o, t) => { o.rotation.z = t * 0.12; });
+  for (let g = 0; g < 3; g += 1) p.move({ at: [0, 1.72, 0] }, (m) => spots.forEach(([x, z], i) => { if (i % 3 !== g) return; const c = tones[i % 4]; m.mirror((s) => { m.capsule(0.032, 0.34, { at: [x + s * 0.34, 0.2, z], rot: [0, 0, s * -0.35], color: c, mat: "glow", boost: 1.5, seg: 6 }); }); m.halo({ at: [x, 0.3, z + 0.1], color: c, size: 1.5, alpha: 0.3, night: true }); }), (o, t) => { o.position.x = Math.sin(t * 3.2 + g * 2.1) * 0.12; o.position.y = Math.abs(Math.cos(t * 3.2 + g)) * 0.1; });
 });
 
 /** Coloured stage light drifting over the ground. */
 defineProp("lightPools", (p, { w = 16, d = 10, tones = [0xff4fb8, 0x35e0ff, 0x9a5aff, 0xffc04a, 0x4affb0] }) => {
   tones.forEach((c, i) => p.move({ at: [0, 0.03 + i * 0.004, 0] }, (m) => m.picture(4.6, 3.8, {
-    key: `lightpool-${c}`, rot: [-HALF, 0, 0], res: 128, transparent: true,
+    key: `lightpool-${c}`, rot: [-HALF, 0, 0], res: 128, transparent: true, night: true,
     draw: (ctx, cw, ch) => {
       const g = ctx.createRadialGradient(cw / 2, ch / 2, 0, cw / 2, ch / 2, ch / 2);
       g.addColorStop(0, css(c, 0.42)); g.addColorStop(0.6, css(c, 0.26)); g.addColorStop(1, css(c, 0)); ctx.fillStyle = g; ctx.fillRect(0, 0, cw, ch);
@@ -1596,7 +1585,7 @@ defineProp("raveTotem", (p, { kind = "moon" }) => {
   p.extrude(outline, 0.07, { at: [0, 2.3, 0], color: c, mat: "glow", boost: 1.15 });
   p.tube(outline.map(([x, y]) => [x * 1.14, 2.3 + y * 1.14, 0]), 0.016, { closed: true, tension: 0.1, color: 0xffffff, mat: "glow", boost: 1.6, steps: 60, seg: 5 });
   p.mirror((s) => p.tube([[s * 0.1, 1.95, 0], [s * 0.24, 1.6, 0.05], [s * 0.18, 1.3, 0.1]], 0.02, { color: s > 0 ? 0xff5ac0 : 0x4ae0ff, mat: "fabric" }));
-  p.halo({ at: [0, 2.3, 0.2], color: c, size: 2.2, alpha: 0.35 });
+  p.halo({ at: [0, 2.3, 0.2], color: c, size: 2.2, alpha: 0.35, night: true });
 });
 
 /** Glow sticks planted in the sand around a bucket of spares. */
@@ -1604,8 +1593,8 @@ defineProp("glowSticks", (p, { n = 9 }) => {
   p.cyl(0.24, 0.18, 0.34, { at: [0, 0.17, 0], color: 0x7a8290, mat: "brushed", seg: 18 }); p.torus(0.24, 0.018, { at: [0, 0.34, 0], rot: [HALF, 0, 0], color: PAL.chrome, mat: "metal", seg: 18 });
   const tones = [0xff3fb0, 0x3affd0, 0xffe04a, 0x5a9aff];
   for (let i = 0; i < 9; i += 1) p.capsule(0.022, 0.34, { at: [Math.cos(i * 0.7) * 0.11, 0.44, Math.sin(i * 0.7) * 0.11], rot: [Math.sin(i * 0.7) * 0.4, 0, -Math.cos(i * 0.7) * 0.4], color: tones[i % 4], mat: "glow", boost: 1.7, seg: 6 });
-  for (let i = 0; i < n; i += 1) { const a = i * 2.4; const r = 0.5 + p.rand() * 0.5; p.capsule(0.02, 0.26, { at: [Math.cos(a) * r, 0.14, Math.sin(a) * r], rot: [(p.rand() - 0.5) * 0.7, 0, (p.rand() - 0.5) * 0.7], color: tones[i % 4], mat: "glow", boost: 1.7, seg: 6 }); if (i % 2) p.halo({ at: [Math.cos(a) * r, 0.18, Math.sin(a) * r], color: tones[i % 4], size: 0.7, alpha: 0.35 }); }
-  p.halo({ at: [0, 0.5, 0.1], color: 0x9affe0, size: 1.5, alpha: 0.3 });
+  for (let i = 0; i < n; i += 1) { const a = i * 2.4; const r = 0.5 + p.rand() * 0.5; p.capsule(0.02, 0.26, { at: [Math.cos(a) * r, 0.14, Math.sin(a) * r], rot: [(p.rand() - 0.5) * 0.7, 0, (p.rand() - 0.5) * 0.7], color: tones[i % 4], mat: "glow", boost: 1.7, seg: 6 }); if (i % 2) p.halo({ at: [Math.cos(a) * r, 0.18, Math.sin(a) * r], color: tones[i % 4], size: 0.7, alpha: 0.35, night: true }); }
+  p.halo({ at: [0, 0.5, 0.1], color: 0x9affe0, size: 1.5, alpha: 0.3, night: true });
 });
 
 /** Curved neon bar for the night beach, customers on +Z. Counter and back shelf fill 2 tiles about the origin. */

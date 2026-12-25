@@ -1,19 +1,21 @@
 #!/usr/bin/env node
 /**
  * The ray-traced Las Vegas (docs/js/gfx/skyline.js) without a browser: every view's files are there and fit together, the blending never jumps, things stand
- * at their true bearings, and no page shows the old city of boxes.
+ * at their true bearings, and nothing of the old city of boxes is left.
  * Run: node scripts/smoke-test-skyline.mjs
  */
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { LAMPS, burning, daylights, edgeColor, pictureFor, placeOf } from "../docs/js/gfx/skyline-sums.js";
+import { LAMPS, burning, daylights, edgeColor, pictureFor, placeOf, skyLight } from "../docs/js/gfx/skyline-sums.js";
 import { FRAMES, Skyline } from "../docs/js/gfx/skyline.js";
 import { PLACES } from "../docs/js/gfx/vegas/data.js";
 import { hourAt, newHour } from "../docs/js/gfx/vegas/hours.js";
 import { PICTURES } from "../docs/js/gfx/vegas/pictures.js";
+import { CITY_CREDITS } from "../docs/js/ui/site-credits.js";
 import { ROOMS } from "../docs/rpg/js/world3d/rooms/index.js";
+import { RoomLight, resolveTheme } from "../docs/rpg/js/world3d/themes.js";
 
 const docs = join(dirname(fileURLToPath(import.meta.url)), "../docs"); const art = join(docs, "assets/skyline");
 let passed = 0; const check = (name, fn) => { fn(); passed += 1; console.log(`  ok  ${name}`); };
@@ -29,6 +31,15 @@ function size(file) {
 }
 
 check("the sky of every sun height is there", () => assert.equal(statSync(join(art, look.sky.file)).size, look.sky.width * look.sky.height * look.sky.depth * 8));
+check("the high clouds are one square sheet, and their light follows the sun without a jump", () => {
+  const [w, h] = size("look.clouds.webp"); assert(w === h && w <= 2048 && Math.log2(w) % 1 === 0, `${w} x ${h}`); assert(statSync(join(art, "look.clouds.webp")).size < 400 * 1024);
+  const heights = look.veil.map(([height]) => height); assert.deepEqual(heights, [...heights].sort((a, b) => a - b)); assert.deepEqual(skyLight(look.veil, -90), look.veil[0][1]); assert.deepEqual(skyLight(look.veil, 90), look.veil.at(-1)[1]);
+  for (let height = -20; height < 40; height += 0.1) skyLight(look.veil, height).forEach((v, i) => assert(v >= 0 && Math.abs(v - skyLight(look.veil, height + 0.1)[i]) < 0.04, `at ${height}`));
+});
+check("the light at the pools changes without a jump when the sun goes behind the convention center", () => {
+  const light = new RoomLight(resolveTheme({}, "Pool")); const seen = (c) => { light.at(c); return [light.key.intensity, light.ambient.intensity, ...light.ambient.sky.toArray(), ...light.ambient.ground.toArray(), ...light.fog.toArray()]; };
+  let old = seen(0.3); for (let c = 0.3; c < 1; c += 0.0005) { const now = seen(c); now.forEach((v, i) => assert(Number.isFinite(v) && Math.abs(v - old[i]) < 0.12, `${i} jumps at ${c.toFixed(4)}: ${old[i]} to ${v}`)); old = now; }
+});
 check("every view has all its layers, in one size, and a small sheet that fits them", () => {
   assert(Object.keys(PICTURES).length, "no views at all");
   for (const name of Object.keys(PICTURES)) {
@@ -67,9 +78,17 @@ check("a lowered horizon is lowered straight ahead, whichever way the camera fac
   for (const yaw of [0, 0.7, -1.2]) { city.face(yaw); const m = city.uniforms.uDip.value.elements; const d = -city.frame.dip * RAD; const ray = [-Math.sin(yaw) * Math.cos(d), Math.sin(d), -Math.cos(yaw) * Math.cos(d)]; const out = [0, 1, 2].map((r) => m[r] * ray[0] + m[r + 3] * ray[1] + m[r + 6] * ray[2]); assert(Math.abs(out[1]) < 1e-9 && Math.abs(out[0] + Math.sin(yaw)) < 1e-9, `${yaw}: ${out}`); }
   city.dispose();
 });
-check("no page draws the city of boxes any more", () => {
-  const walk = (dir) => readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(join(dir, e.name)) : e.name.endsWith(".js") ? [join(dir, e.name)] : []));
-  for (const f of [...walk(join(docs, "js")), ...walk(join(docs, "rpg/js"))].filter((name) => !name.endsWith("vegas/view.js"))) assert(!/import[^;]*["'][^"']*vegas\/view\.js["']|import\(["'][^"']*vegas\/view\.js["']\)|from "\.\/view\.js"/.test(readFileSync(f, "utf8")), f);
+check("the city of boxes is gone, and nothing asks for it", () => {
+  const gone = ["vegas/view", "vegas/kit", "vegas/ground", "vegas/elevation", "vegas/landmarks-north", "vegas/landmarks-south"]; const props = /"(?:stripSkyline|stripMidtown|stripHotel|cityGround|cityTraffic|vistaTowers|vistaGround|luxorPyramid|excaliburCastle)"/;
+  const walk = (dir) => readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(join(dir, e.name)) : /\.c?m?js$/.test(e.name) ? [join(dir, e.name)] : []));
+  for (const f of [...walk(join(docs, "js")), ...walk(join(docs, "rpg/js")), ...walk(join(docs, "../scripts"))].filter((name) => !name.endsWith("smoke-test-skyline.mjs"))) {
+    const text = readFileSync(f, "utf8"); assert(!gone.some((name) => f.endsWith(`${name}.js`)), `${f} is back`); assert(!props.test(text), `${f}: ${text.match(props)}`);
+    for (const [, from] of text.matchAll(/(?:from|import\()\s*["']([^"']+)["']/g)) assert(!gone.some((name) => join(f, "..", from).endsWith(`${name}.js`)), `${f} asks for ${from}`);
+  }
+});
+check("whoever plays can read whose map the city is built on", () => {
+  const text = CITY_CREDITS.flat().map(([words]) => words).join(""); for (const name of ["OpenStreetMap contributors", "Overture Maps Foundation", "Open Database License (ODbL) 1.0", "openstreetmap.org/copyright", "U.S. Geological Survey 3DEP", "modified Copernicus Sentinel data 2026"]) assert(text.includes(name), name);
+  assert.match(readFileSync(join(docs, "js/ui/system-menu.js"), "utf8"), /creditsPanel = [^;]*CITY_CREDITS/); assert.match(readFileSync(join(docs, "../CREDITS.md"), "utf8"), /OpenStreetMap contributors[^]*Sentinel/);
 });
 console.log(`skyline: ${passed} checks passed, ${Object.keys(PICTURES).length} views`);
 process.exit(0);

@@ -1,5 +1,5 @@
 /** The boulevard: resort facades, vehicles, street furniture, Luxor, Excalibur and the valet garage. */
-import { FONT_DISPLAY, FONT_SCRIPT, FONT_UI, PAL, SHARED, css, defineProp as register, fbm, hash2 } from "../kit.js";
+import { FONT_DISPLAY, FONT_SCRIPT, FONT_UI, PAL, SHARED, css, defineProp as register, hash2 } from "../kit.js";
 import { BufferAttribute, BufferGeometry, PlaneGeometry } from "../../../vendor/three.bundle.js";
 
 const HALF = Math.PI / 2;
@@ -335,7 +335,7 @@ defineProp("stripTraffic", (p, { dir = 1, cars = [["sedan", 0x8c1f33]], speed = 
 
 // ─── Street ────────────────────────────────────────────────────────────────
 
-/** Everything under foot beyond the plan, as far as the set goes: paving, and the boulevard running on to both sides. The real city lies round it (vegas/view.js). */
+/** Everything under foot beyond the plan, as far as the set goes: paving, and the boulevard running on to both sides. The real city lies round it (skyline.js). */
 defineProp("stripGround", (p, { pave = 0x6e6454, road = true, back = 5, side = 7, kerb = STONE }) => {
   p.grounding = 0; p.shadow = false;
   // Street lamps reach it after dark, as they do the ground in the picture it runs into.
@@ -584,13 +584,6 @@ defineProp("stripWet", (p, { w = 26, d = 6, seed = 1, tones = ["255,196,120", "2
   } });
 });
 
-/** Searchlight on a trailer; its beam wanders over the skyline after dark. `lean` aims it. */
-defineProp("stripSearch", (p, { c = 0xbfd4ff, h = 44, lean = 0.35, phase = 0, a = 0.16 }) => {
-  p.block(1.6, 0.5, 1, { at: [0, 0.2, 0], color: 0x3a3a44, mat: "satin" });
-  p.move({ at: [0, 0.9, 0] }, (m) => { m.cyl(0.5, 0.42, 0.6, { at: [0, 0.2, 0], color: 0x2a2830, mat: "metal" }); m.disc(0.44, { at: [0, 0.51, 0], color: c, mat: "glow", boost: 2.6 }); m.halo({ at: [0, 0.7, 0], color: c, size: 5, alpha: 0.6 }); m.beam({ at: [0, 0.5, 0], rot: [Math.PI, 0, 0], r0: 0.42, r1: 2.6, h, color: c, alpha: a, night: true, seg: 16 }); },
-    (o, t) => { o.rotation.z = Math.sin(t * 0.23 + phase) * lean; o.rotation.x = -0.28 + Math.sin(t * 0.17 + phase * 2) * 0.16; }, 0);
-});
-
 /** Manhole breathing steam: warm air under a cold street. */
 defineProp("stripSteam", (p, { c = 0xffe2c0, h = 2.6 }) => {
   p.grounding = 0; p.shadow = false;
@@ -802,129 +795,7 @@ defineProp("stripFireworks", (p, { n = 4, spread = 22, h = 17 }) => {
   }, (o, t) => { const k = ((t * 0.31 + i * 0.37) % 1.4) * 2.2; const on = SHARED.uWindows.value > DARK && (stage ? k >= 0.75 && k < 1.5 : k < 0.75); o.visible = on; if (on) { const open = 1 - (1 - Math.min(1, k / 1.5)) ** 3; o.scale.setScalar(0.3 + open * 4.4); o.position.y = -k * k * 0.9; } }, 2);
 });
 
-// ─── Skyline ───────────────────────────────────────────────────────────────
-
-const PARODY = {
-  oasis: { name: "THE OASIS", w: 9, h: 9, c: 0x8fc4c0, glass: 0x5fb0ac, sign: 0x7de8e0 },
-  dune: { name: "LUCKY DUNE", w: 7, h: 11, c: 0xd99a70, glass: 0xc0683e, sign: 0xffc24a },
-  neon: { name: "NEON PALMS", w: 6, h: 8, c: 0xb48ac8, glass: 0x8a52a8, sign: 0xff6ad0 },
-  royal: { name: "ROYALE", w: 8, h: 7, c: 0xe4dcd0, glass: 0x8c9cc0, sign: 0xffe0a0 },
-};
-/** Neighbouring hotel tower, front on +Z. Parody names only. */
-defineProp("stripHotel", (p, { kind = "oasis" }) => {
-  const k = PARODY[kind]; const frame = { color: k.c, mat: "facade", style: "plain", bevel: 0 };
-  p.block(k.w, k.h, 4, { at: [0, 0, -2.02], color: k.glass, mat: "facade", style: "glass", bay: 0.33, storey: 0.38, bevel: 0 });
-  p.mirror((s) => { for (const z of [-0.02, -4.02]) p.block(0.5, k.h + 0.1, 0.24, { at: [s * (k.w / 2 - 0.2), 0, z], ...frame }); });
-  for (let i = 1; i < 4; i += 1) p.block(0.16, k.h, 0.16, { at: [(i / 4 - 0.5) * k.w, 0, 0.02], ...frame });
-  for (const y of [k.h * 0.36, k.h * 0.7]) p.box(k.w + 0.1, 0.16, 4.16, { at: [0, y, -2.02], ...frame });
-  p.block(k.w + 1.2, 1.3, 1.4, { at: [0, 0, 0.6], color: k.c, mat: "facade", style: "ribbon", storey: 0.62, bevel: 0 });
-  p.box(k.w + 1.3, 0.1, 1.5, { at: [0, 1.32, 0.6], color: k.sign, mat: "glow", boost: 1.4, bevel: 0 });
-  p.box(k.w + 0.3, 0.26, 4.3, { at: [0, k.h, -2], color: PAL.gold, mat: "metal", bevel: 0.05 });
-  p.picture(k.w * 0.8, k.w * 0.17, { key: `hotelname-${kind}`, at: [0, k.h + 0.8, 0], res: 512, boost: 1.6, transparent: true, draw: lettering([k.name], { bg: null, fg: css(k.sign) }) });
-  p.halo({ at: [0, k.h + 0.7, 0.4], color: k.sign, size: 5, alpha: 0.24 });
-});
-
-/** Stucco, sandstone, brick and tinted glass: [wall, window style]. */
-const TOWERS = [
-  [0xe2cfae, "punched"], [0x7fa9bc, "glass"], [0xc98f6c, "punched"], [0xeae2d4, "ribbon"], [0xb98a4a, "glass"], [0xd8b08a, "ribbon"],
-  [0x6f9a94, "glass"], [0xb87a68, "punched"], [0xcfc6bc, "ribbon"], [0x8f86a8, "glass"], [0xdcc4a4, "punched"],
-];
-const CROWNS = [0xff6ad0, 0xffc24a, 0x5ae0e8, 0xff5a4a];
-
-/** One tower of the far Strip on its podium. `n(k)` gives it its own numbers. */
-function farTower(p, n, x, z, h) {
-  const [c, style] = TOWERS[Math.floor(n(1) * TOWERS.length)];
-  const w = 2.4 + n(2) * 3.4; const d = 2.2 + n(3) * 1.4;
-  const wall = { color: c, mat: "facade", style, bay: 0.34 + n(4) * 0.14, storey: 0.34 + n(5) * 0.1, lit: 0.3 + n(6) * 0.25, bevel: 0 };
-  const plain = { ...wall, style: "plain" };
-  const neon = { color: CROWNS[Math.floor(n(7) * 4)], mat: "glow", boost: 1.2, bevel: 0 };
-  const kind = n(8);
-  p.group({ at: [x, 0, z], rot: [0, (n(9) - 0.5) * 0.7, 0] }, () => {
-    p.block(w + 1.6, 0.9 + n(10) * 0.6, d + 1.2, { ...wall, style: "ribbon", storey: 0.5 });
-    if (kind < 0.3) {
-      p.block(w, h, d, wall); p.block(w + 0.14, 0.22, d + 0.14, { at: [0, h, 0], ...plain }); p.block(w * 0.4, 0.7, d * 0.5, { at: [w * 0.12, h + 0.2, 0], ...plain });
-    } else if (kind < 0.5) {
-      p.block(w, h * 0.62, d, wall); p.block(w * 0.72, h * 0.86, d * 0.84, wall); p.block(w * 0.44, h, d * 0.64, wall);
-      p.post(0.05, h * 0.16, { at: [0, h, 0], ...plain, seg: 5 });
-    } else if (kind < 0.68) {
-      p.mirror((s) => p.group({ at: [s * w * 0.42, 0, 0], rot: [0, -s * 0.42, 0] }, () => p.block(w * 0.86, h, d * 0.7, wall)));
-      p.block(w * 0.3, h + 0.6, d, { ...plain });
-    } else if (kind < 0.84) {
-      p.cyl(w * 0.42, w * 0.42, h, { at: [0, h / 2, 0], ...wall, style: "ribbon", seg: 14 }); p.cyl(w * 0.47, w * 0.47, 0.26, { at: [0, h, 0], ...plain, seg: 14 });
-      p.cyl(w * 0.16, w * 0.3, 0.6, { at: [0, h + 0.4, 0], ...plain, seg: 10 });
-    } else {
-      p.block(w * 0.8, h * 0.86, w * 0.8, wall); p.cyl(0.02, w * 0.62, h * 0.2, { at: [0, h * 0.96, 0], rot: [0, Math.PI / 4, 0], ...plain, color: 0x6f8f8a, seg: 4 });
-    }
-    if (n(11) > 0.55 && kind < 0.3) p.box(w + 0.1, 0.1, d + 0.1, { at: [0, h - 0.24, 0], ...neon });
-  });
-}
-
-/** The big wheel and the needle: two shapes nobody mistakes for an office block. */
-function landmarks(p, wheel = true) {
-  const steel = { color: 0xe8e2da, mat: "facade", style: "plain" };
-  if (wheel) p.group({ at: [-15, 6.4, -9] }, () => {
-    p.torus(5.4, 0.13, { ...steel, seg: 44, tubeSeg: 5 }); p.torus(4.9, 0.05, { ...steel, seg: 36, tubeSeg: 4 });
-    for (let i = 0; i < 20; i += 1) {
-      const a = (i / 20) * Math.PI * 2; const x = Math.cos(a); const y = Math.sin(a);
-      p.tube([[0, 0, 0], [x * 5.3, y * 5.3, 0]], 0.025, { ...steel, steps: 1, seg: 3 });
-      p.sphere(0.27, { at: [x * 5.75, y * 5.75, 0], color: 0xbfe6ff, mat: "window", seg: 8 });
-    }
-    p.mirror((s) => p.tube([[0, 0, 0.3], [s * 3, -6.4, 0.9]], 0.16, { ...steel, steps: 1, seg: 6 }));
-  });
-  p.group({ at: [29, 0, -20], scale: 0.6 }, () => {
-    p.lathe([[1.5, 0], [0.62, 4], [0.42, 12], [0.55, 17], [0.001, 17]], { ...steel, seg: 12 });
-    p.cyl(2.1, 0.7, 1.5, { at: [0, 17.6, 0], ...steel, seg: 18 }); p.cyl(1.9, 2.1, 0.7, { at: [0, 18.6, 0], color: 0xffe0a8, mat: "window", seg: 18 }); p.cyl(0.5, 1.9, 0.8, { at: [0, 19.3, 0], ...steel, seg: 18 });
-    p.post(0.12, 5, { at: [0, 19.6, 0], ...steel, rTop: 0.02, seg: 6 }); p.sphere(0.2, { at: [0, 24.6, 0], color: 0xff5a4a, mat: "glow", boost: 2, seg: 6 });
-  });
-}
-
-/** Bare desert ranges behind the city, faceted so the sun picks out their gullies. */
-function mountains(p, w, d, z, height, seed, color) {
-  const geo = new PlaneGeometry(w, d, 110, 12); const pos = geo.attributes.position;
-  for (let i = 0; i < pos.count; i += 1) {
-    const x = pos.getX(i); const v = pos.getY(i) / d + 0.5;
-    const ridge = 0.35 + 0.65 * fbm(x * 0.028 + 9, seed, { octaves: 3, seed });
-    const y = Math.sin(Math.min(1, v * 1.35) * HALF) * ridge + (fbm(x * 0.16, v * 5, { octaves: 3, seed: seed + 5 }) - 0.5) * 0.34 * Math.min(1, v * 4);
-    pos.setXYZ(i, x + (hash2(i, seed) - 0.5) * 1.6, Math.max(0, y) * height - 0.4, z - v * d);
-  }
-  p.add(geo, { color, grad: 0xa8857c, mat: "facade", style: "plain" });
-}
-
-/** The rest of the Strip, far to the north, with the desert ranges behind it. `wheel: false` where another big wheel stands in front; `wide` runs the town on past both ends for the low garden walls of the pools. */
-defineProp("stripSkyline", (p, { wheel = true, wide = false }) => {
-  p.grounding = 0; p.shadow = false;
-  for (const [row, count, z, span, low, high] of [[0, 18, 0, 104, 4, 7.5], [1, 20, -15, 132, 5.5, 11.5], [2, 23, -38, 190, 8, 16]]) {
-    for (let i = 0; i < count; i += 1) {
-      const n = (k) => hash2(i * 3 + row, k, 31 + row);
-      farTower(p, n, ((i + 0.5) / count - 0.5) * span + (n(12) - 0.5) * 2.4, z - n(13) * 6, low + n(14) ** 1.5 * (high - low));
-    }
-  }
-  if (wide) for (let i = 0; i < 16; i += 1) { const n = (k) => hash2(i * 3, k, 47); farTower(p, n, (i % 2 ? 1 : -1) * (53 + (i >> 1) * 6 + n(12) * 2), -n(13) * 5, 3.6 + n(14) * 3); }
-  landmarks(p, wheel);
-  mountains(p, 330, 34, -66, 16, 3, 0xa07a5e);
-  mountains(p, 380, 30, -96, 26, 8, 0x8a6a62);
-});
-
-/** Low-rise blocks with neon rooflines and street trees that fill the ground before the skyline. */
-defineProp("stripMidtown", (p, { w = 64, n = 20 }) => {
-  p.grounding = 0; p.shadow = false;
-  for (let i = 0; i < n; i += 1) {
-    const x = ((i + 0.5) / n - 0.5) * w + (p.rand() - 0.5) * 1.4; const z = (p.rand() - 0.5) * 7; const h = 0.9 + p.rand() * 1.9; const bw = 2 + p.rand() * 1.8;
-    const neon = CROWNS[i % 4]; const c = [0xd8b48c, 0xb98068, 0xe4d6bc, 0x9fb0a4, 0xc89a86][i % 5];
-    p.block(bw, h, 2.2, { at: [x, 0, z], color: c, mat: "facade", style: "punched", bay: 0.5, storey: 0.55, lit: 0.6, bevel: 0 });
-    p.box(bw + 0.08, 0.07, 2.28, { at: [x, h - 0.12, z], color: neon, mat: "glow", boost: 1.3, bevel: 0 });
-    p.box(bw + 0.2, 0.16, 2.4, { at: [x, h, z], color: 0xcabfae, mat: "matte", bevel: 0 }); p.block(0.7, 0.3, 0.7, { at: [x + bw * 0.2, h, z - 0.4], color: 0xa8a29a, mat: "matte", bevel: 0 });
-    if (i % 3 === 0) { p.block(0.1, 0.9, 0.1, { at: [x, h, z + 0.6], color: 0x2a2430, bevel: 0 }); p.box(1.1, 0.5, 0.1, { at: [x, h + 1.1, z + 0.6], color: neon, mat: "glow", boost: 1.15, bevel: 0 }); }
-  }
-  // The back street: asphalt, a verge of trees and whatever is parked there.
-  p.box(w * 1.8, 0.02, 2.4, { at: [0, -0.03, 6.2], color: ASPHALT, mat: "satin", bevel: 0 }); p.box(w * 1.8, 0.02, 0.07, { at: [0, -0.015, 6.2], color: 0xffd27a, mat: "matte", bevel: 0 });
-  p.box(w * 1.8, 0.06, 1.1, { at: [0, -0.02, 8.1], color: 0x5f8a48, mat: "matte", bevel: 0 });
-  for (let i = 0; i < 30; i += 1) {
-    const x = (i / 29 - 0.5) * w * 1.5 + (p.rand() - 0.5) * 0.9; const s = 0.8 + p.rand() * 0.45;
-    p.post(0.07, 0.8 * s, { at: [x, 0, 8.1], color: 0x785839, mat: "matte", seg: 5 }); p.blobby(0.52 * s, { at: [x, 1.05 * s, 8.1], scale: [1, 0.9, 1], color: PAL.leafDark, grad: PAL.leafLight, mat: "leaf" });
-    if (i % 2) { const c = [0xd8d4d0, 0xb3263e, 0x2f5ea8, 0x3a3a44, 0xe2ac4a][i % 5]; p.block(1.7, 0.4, 0.78, { at: [x, 0.12, 5.4], color: c, mat: "gloss", bevel: 0.1 }); p.block(0.95, 0.32, 0.68, { at: [x - 0.08, 0.5, 5.4], color: 0x1a2230, mat: "gloss", bevel: 0.1 }); }
-  }
-});
+// ─── Lawn ────────────────────────────────────────────────
 
 /** Resort lawn beyond the plan: mown turf in a stone kerb, with a path, shrubs and flowers. */
 defineProp("stripLawn", (p, { w = 14, d = 5 }) => {
@@ -934,27 +805,6 @@ defineProp("stripLawn", (p, { w = 14, d = 5 }) => {
   p.box(w, 0.02, 0.9, { at: [0, 0.06, d * 0.12], color: 0xd8c4a0, mat: "matte", bevel: 0 });
   for (let i = 0; i < Math.round(w * 0.9); i += 1) p.blobby(0.24 + p.rand() * 0.24, { at: [(p.rand() - 0.5) * (w - 1), 0.16, (p.rand() < 0.5 ? -1 : 1) * d * (0.3 + p.rand() * 0.14)], color: PAL.leafDark, grad: PAL.leaf, mat: "leaf", rough: 0.3 });
   blossoms(p, Math.round(w * 5), w - 1, 0.5, 0.1);
-});
-
-/** Elevated tram: piers, beam and a train that glides across. Runs along X. */
-defineProp("monorail", (p, { span = 74, y = 2.7, speed = 3.2 }) => {
-  for (let x = -span / 2 + 4; x < span / 2; x += 6.5) {
-    p.block(0.5, y - 0.1, 0.5, { at: [x, 0, 0], color: 0xb7a68c, mat: "satin", bevel: 0.1 });
-    p.block(1.3, 0.24, 0.8, { at: [x, y - 0.34, 0], color: 0xc8b89c, mat: "satin", bevel: 0.08 });
-  }
-  p.box(span, 0.3, 0.56, { at: [0, y, 0], color: 0xb7a68c, mat: "satin", bevel: 0.05 });
-  p.box(span, 0.04, 0.03, { at: [0, y + 0.06, 0.3], color: 0x5ae0e8, mat: "glow", boost: 1.6, bevel: 0 });
-  p.move({ at: [0, y + 0.18, 0] }, (m) => {
-    for (let i = 0; i < 3; i += 1) m.group({ at: [(i - 1) * 3.1, 0, 0] }, () => {
-      const nose = i !== 1; const s = i ? 1 : -1;
-      m.box(2.9, 0.95, 0.95, { at: [0, 0.5, 0], color: 0xf2ead8, mat: "gloss", bevel: 0.22, seg: 4 });
-      if (nose) m.sphere(0.46, { at: [s * 1.35, 0.44, 0], scale: [1, 0.95, 1], color: 0xf2ead8, mat: "gloss", seg: 16 });
-      m.box(2.5, 0.34, 0.97, { at: [0, 0.62, 0], color: 0xffe2a4, mat: "glow", boost: 1.15, bevel: 0.03 });
-      for (let k = 0; k < 6; k += 1) m.box(0.06, 0.36, 0.99, { at: [-1.25 + k * 0.5, 0.62, 0], color: 0x5a2a4a, bevel: 0 });
-      m.box(2.86, 0.1, 0.98, { at: [0, 0.24, 0], color: PAL.gold, mat: "metal", bevel: 0.02 });
-      if (nose) m.sphere(0.07, { at: [s * 1.76, 0.36, 0.2], color: 0xfff4d8, mat: "glow", boost: 2, seg: 8 });
-    });
-  }, (o, t) => { const u = (t * speed + 46) % (span + 40); o.position.x = u - (span + 40) / 2; });
 });
 
 // ─── Mandalay Bay ──────────────────────────────────────────────────────────
@@ -1151,22 +1001,6 @@ function glyphs(ctx, x, y, w, h, n, ink, seed = 5) {
     ctx.restore();
   }
 }
-
-/** Black glass pyramid with lit ridges and a beam from the apex; half base `b`. */
-defineProp("luxorPyramid", (p, { b = 8, h = 8.6 }) => {
-  p.grounding = 0;
-  p.cyl(0.001, b * Math.SQRT2, h, { at: [0, h / 2, 0], rot: [0, Math.PI / 4, 0], color: 0x2c2a3a, mat: "facade", style: "mirror", bay: 0.3, storey: 0.25, lit: 0.17, seg: 4 });
-  for (let i = 0; i < 4; i += 1) { const a = Math.PI / 4 + i * HALF; p.tube([[Math.sin(a) * b * Math.SQRT2, 0.05, Math.cos(a) * b * Math.SQRT2], [0, h, 0]], 0.028, { color: 0x35f08a, mat: "glow", boost: 1.5, steps: 1, seg: 5 }); }
-  p.sphere(0.16, { at: [0, h, 0], color: 0xffffff, mat: "glow", boost: 2.6, seg: 10 });
-  p.picture(1.5, 26, { key: "luxor-beam", at: [0, h + 12.9, 0], res: 64, night: true, boost: 1.1, transparent: true, double: true, draw: (ctx, w, ph) => {
-    for (let y = 0; y < ph; y += 1) { const a = (y / ph) ** 1.4; const half = w * (0.5 - 0.42 * (y / ph)); const g = ctx.createLinearGradient(w / 2 - half, 0, w / 2 + half, 0); g.addColorStop(0, "rgba(40,80,255,0)"); g.addColorStop(0.5, `rgba(70,120,255,${a * 0.85})`); g.addColorStop(1, "rgba(40,80,255,0)"); ctx.fillStyle = g; ctx.fillRect(0, y, w, 1); }
-  } });
-  p.halo({ at: [0, h, 0.4], color: 0xcfdcff, size: 7, alpha: 0.5 });
-  // Light runs up the ridges; moths circle in the beam.
-  for (let i = 0; i < 4; i += 1) { const a = Math.PI / 4 + i * HALF; p.move({}, (m) => { for (let k = 0; k < 4; k += 1) m.halo({ at: [-Math.sin(a) * k * 0.3, k * -0.28 * (h / b), -Math.cos(a) * k * 0.3], color: 0xdfe8ff, size: 1.5 - k * 0.28, alpha: 0.9 - k * 0.2 }); }, (o, t) => { const k = (t * 0.22) % 1; const r = b * Math.SQRT2 * (1 - k); o.position.set(Math.sin(a) * r, k * h, Math.cos(a) * r); }, 2); }
-  p.move({ at: [0, h + 2.4, 0] }, (m) => { for (let i = 0; i < 16; i += 1) m.halo({ at: [(m.rand() - 0.5) * 1.3, (m.rand() - 0.5) * 4.6, (m.rand() - 0.5) * 1.3], color: 0xffffff, size: 0.3, alpha: 0.7, flicker: 0.6 }); }, (o, t) => { o.rotation.y = t * 0.7; o.position.y = h + 2.4 + Math.sin(t * 0.6) * 0.3; });
-  p.block(b * 2 + 1, 0.4, b * 2 + 1, { at: [0, -0.1, 0], color: 0x9a7a4c, mat: "satin", bevel: 0.08 });
-});
 
 const striped = (p, n, fn) => { for (let i = 0; i < n; i += 1) fn(i, i % 2 ? LAPIS : PAL.goldLight); };
 /** Lamps in the sand round a monument. */
@@ -1460,20 +1294,6 @@ function blindArcade(p, w, h, z, c = CASTLE) {
   for (let i = 0; i <= n; i += 1) p.box(0.065, h, 0.09, { at: [-w / 2 + i * u, h / 2, z], ...m });
   for (let i = 0; i < n; i += 1) p.mirror((s) => p.extrude([[0, h - 0.05], [s * u / 2, h - 0.05], [s * u / 2, h - 0.34], [s * u * 0.3, h - 0.2]], 0.07, { at: [-w / 2 + (i + 0.5) * u, 0, z], color: c, mat: "satin" }));
 }
-defineProp("castleRail", (p, { w = 4, h = 0.72 }) => { p.flood = uplit; blindArcade(p, w, h, 0, CASTLE); merlons(p, w, h + 0.36, 0.2, CASTLE, 0.3); });
-
-/** The white castle with its thicket of coloured turrets. About 24 wide, 10 high. */
-defineProp("excaliburCastle", (p) => {
-  p.grounding = 0.2; p.flood = uplit;
-  rampart(p, 24, 2.7, 1.6, [0, 0, 0]); rampart(p, 15, 4.3, 3, [0, 0, -2.6]); rampart(p, 7, 5.6, 3, [0, 0, -4]);
-  [[-11.8, 0.1, 0.95, 3.9, null], [-7.8, 0.4, 0.8, 3.3, ROOF_BLUE], [-3.2, 0.5, 1.2, 4.2, null], [3.2, 0.5, 0.95, 4, ROOF_RED], [7.8, 0.4, 0.8, 3.3, ROOF_RED], [11.8, 0.1, 0.95, 3.9, null], [-6.6, -1.9, 0.85, 5.3, ROOF_RED], [6.6, -1.9, 0.85, 5.3, ROOF_BLUE], [-2.3, -2.2, 0.62, 6, ROOF_GOLD], [2.3, -2.2, 0.62, 6, ROOF_GOLD], [0, -3.6, 1.1, 6.6, ROOF_RED], [-4.4, -4.4, 0.7, 6.2, ROOF_BLUE], [4.4, -4.4, 0.7, 6.2, ROOF_RED]]
-    .forEach(([x, z, r, h, roof]) => turret(p, { at: [x, 0, z], r, h, roof, c: x === -3.2 ? ASHLAR : CASTLE }));
-  gateArch(p, { w: 3.6, h: 2.3, z: 0.81 });
-  p.picture(4.8, 0.6, { key: "excalibur-name", at: [0, 3.2, -1.05], res: 640, boost: 1.6, transparent: true, draw: lettering(["EXCALIBUR"], { bg: null, fg: "#fff6e4" }) });
-  for (const x of [-9, -4, 4, 9]) p.halo({ at: [x, 0.6, 1.8], color: 0xffe2b8, size: 3.6, alpha: 0.24 });
-  p.light({ at: [0, 3.2, 4.4], color: 0xffe0b8, intensity: 8, distance: 8, halo: 0 });
-});
-
 /** Gatehouse to walk into: the great buttressed tower on one side, a blue spire on the other, and a drawbridge over `len` tiles of moat. */
 defineProp("castleGate", (p, { text = "EXCALIBUR", len = 3 }) => {
   p.flood = uplit;
@@ -2139,16 +1959,6 @@ defineProp("stripBunting", (p, { w = 10, y = 3.8, sag = 0.7, tones = [0xb3263e, 
 });
 
 // ─── Valet garage ──────────────────────────────────────────────────────────
-
-/** Honeycomb of LED tubes hung from the ceiling, `n` cells wide; polished floors double it. Hang with `y`. */
-defineProp("stripHexes", (p, { n = 5, rows = 2, r = 0.95, tones = [0xeaf6ff, 0x6ad8ff, 0xb58aff] }) => {
-  p.grounding = 0; p.shadow = false;
-  for (let j = 0; j < rows; j += 1) for (let i = 0; i < n; i += 1) {
-    const cx = (i - (n - 1) / 2) * r * Math.sqrt(3) + (j % 2 ? (r * Math.sqrt(3)) / 2 : 0); const cz = (j - (rows - 1) / 2) * r * 1.5; const c = tones[hash2(i, j, 3) < 0.6 ? 0 : 1 + ((i + j) % 2)];
-    for (let k = 0; k < 6; k += 1) { const a = (k / 6) * Math.PI * 2; p.group({ at: [cx, 0, cz], rot: [0, a, 0] }, () => p.box(r * 0.95, 0.05, 0.06, { at: [0, 0, r * 0.84], color: c, mat: "glow", boost: 1.35, bevel: 0 })); } p.halo({ at: [cx, -0.1, cz], color: c, size: 1.8, alpha: 0.05 });
-  }
-  p.light({ at: [0, -1.4, 0.2], color: 0xdceeff, intensity: 9, distance: 9, halo: 0 });
-});
 
 /** Strip light along a wall foot or bay edge, `w` long, with a pulse that runs down it. */
 defineProp("stripLed", (p, { w = 6, c = 0xff3aa0, lift = 0.06, chase = true }) => {

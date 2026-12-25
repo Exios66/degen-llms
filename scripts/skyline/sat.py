@@ -1,5 +1,6 @@
-import rasterio,numpy as np,cv2,math,json,requests
-from rasterio.warp import reproject,Resampling,transform
+"""The valley from above, the median of eight clear days of Sentinel-2 -> sat_near, sat_wide"""
+import rasterio,numpy as np,cv2,math,requests
+from rasterio.warp import reproject,Resampling
 from rasterio.transform import from_bounds
 from concurrent.futures import ThreadPoolExecutor as TP
 B='https://sentinel-cogs.s3.us-west-2.amazonaws.com/sentinel-s2-l2a-cogs/11/S/PA/'

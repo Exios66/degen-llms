@@ -5,7 +5,7 @@ def rss():
     try: r=int(open(f'/proc/{pid}/statm').read().split()[1])*4096
     except (OSError,IndexError): sys.exit()
     return r or sys.exit()
-open(f'/proc/self/oom_score_adj','w').write('1000')          # if anything has to go, this goes first
+open('/proc/self/oom_score_adj','w').write('1000')          # if anything has to go, this goes first
 while True:
     n=max(0,int((need-rss())/M))
     while len(held)>n: held.pop().close()

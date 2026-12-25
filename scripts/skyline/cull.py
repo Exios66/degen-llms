@@ -1,3 +1,4 @@
+# ruff: noqa: F821 (a part of shot.py: runs there with exec and shares its names)
 # ---- leave out what this view can neither see nor mirror: a whole city is ten million triangles and more memory than there is
 def thin(o,back):
     """drops the faces outside the view (farther than CLOSE), and on the plain far town those that look away from it"""
@@ -6,7 +7,9 @@ def thin(o,back):
     M=np.array(o.matrix_world); C=(np.add.reduceat(V[LV],S,axis=0)/L[:,None])@M[:3,:3].T+M[:3,3]; dx,dy=C[:,0]-P['x'],C[:,1]-P['y']; d=np.hypot(dx,dy); ang=np.abs((np.arctan2(dx,dy)-be_+np.pi)%(2*np.pi)-np.pi)
     keep=(d<CLOSE)|(ang<hf+.06+np.minimum(400/np.maximum(d,1),.5))
     if back: N=g(me.polygons,'normal',3,np.float32,nf)@M[:3,:3].T; away=(N*(np.array([P['x'],P['y'],EYE])-C)).sum(1)<0; keep&=~(away&(d>back)&(C[:,2]>-800)); keep&=C[:,2]>-500
-    if keep.mean()>.9: return 0
+    cut=A.get('without',[]) if o.name.startswith('b_') else []          # low buildings beside the viewer that would only be a wall in the picture: [[west, east, south, north], ...]
+    for w_,e_,s_,n_ in cut: keep&=~((C[:,0]>w_)&(C[:,0]<e_)&(C[:,1]>s_)&(C[:,1]<n_))
+    if keep.mean()>.9 and not cut: return 0
     F=np.where(keep)[0]
     if not len(F): bpy.data.objects.remove(o); return nf
     l2=L[F]; s2=np.r_[0,np.cumsum(l2)[:-1]].astype(np.int32); li=np.repeat(S[F]-s2,l2)+np.arange(l2.sum()); lv=LV[li]; used,inv=np.unique(lv,return_inverse=True)

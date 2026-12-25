@@ -1,3 +1,4 @@
+# ruff: noqa: B007, B020, F821 (a part of build.py: runs there with exec and shares its names; short number formats and loops stay as they are)
 # ---- low buildings straight from the scan, dressed by what they are
 LOW={}
 def low(keys,**k):

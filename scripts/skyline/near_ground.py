@@ -1,8 +1,9 @@
+# ruff: noqa: B007, B020, F821 (a part of build.py: runs there with exec and shares its names; short number formats and loops stay as they are)
 # ---- streets and pavements: kerbs, lanes and crossings where the scan's own picture of the ground shows asphalt
-import cv2,time as _t
+import cv2
 GBOX=(-520.,560.,-720.,1740.); TS=5.6; I_=cv2.imread('near_i.png',0).astype(np.float32); ny_,nx_=I_.shape; BM=np.unpackbits(CN['bmask'])[:nx_*ny_].reshape(ny_,nx_); ig,jg=[int(round((v-o)/NR)) for v,o in((GBOX[0],NX0),(GBOX[2],NY0))]; wg,hg=int(round((GBOX[1]-GBOX[0])/NR)),int(round((GBOX[3]-GBOX[2])/NR)); sl=np.s_[jg:jg+hg,ig:ig+wg]; Ic=I_[sl]; hc=HD_[sl]; bm=BM[sl]
 SEG=[]
-for r_ in pq_.read_table('../sky/seg.parquet',columns=['geometry','class','subtype','names','bbox']).to_pylist():
+for r_ in pq_.read_table('map/seg.parquet',columns=['geometry','class','subtype','names','bbox']).to_pylist():
     if r_['subtype']!='road': continue
     q=r_['bbox']; k1,k2=111320*math.cos(math.radians(36.1)),110950.
     if (q['xmax']+115.1745)*k1<GBOX[0]-50 or (q['xmin']+115.1745)*k1>GBOX[1]+50 or (q['ymax']-36.0915)*k2<GBOX[2]-50 or (q['ymin']-36.0915)*k2>GBOX[3]+50: continue
@@ -10,7 +11,7 @@ for r_ in pq_.read_table('../sky/seg.parquet',columns=['geometry','class','subty
 def feats(f,want):
     """Outlines and points of the open map near the hotels, in metres: (class, tags, shape)."""
     out=[]
-    for r_ in pq_.read_table(f'../sky/{f}.parquet').to_pylist():
+    for r_ in pq_.read_table(f'map/{f}.parquet').to_pylist():
         if r_['class'] not in want: continue
         q=affinity.affine_transform(shapely.from_wkb(r_['geometry']),[111320*math.cos(math.radians(36.1)),0,0,110950.,115.1745*111320*math.cos(math.radians(36.1)),-36.0915*110950.])
         if q.intersects(sbox(GBOX[0],GBOX[2],GBOX[1],GBOX[3])): out+=[(r_['class'],dict(r_.get('source_tags') or []),g_) for g_ in getattr(q,'geoms',[q])]
@@ -54,7 +55,7 @@ def sweep(ring,cut=5.):
     """Every corner becomes a curve that starts up to `cut` metres before it."""
     c=np.array(ring.coords)[:-1,:2]; p,n=np.roll(c,1,0),np.roll(c,-1,0); a,b=p-c,n-c; la,lb=np.linalg.norm(a,axis=1,keepdims=True),np.linalg.norm(b,axis=1,keepdims=True); s0=c+a*np.minimum(.5,cut/np.maximum(la,1e-6)); s1=c+b*np.minimum(.5,cut/np.maximum(lb,1e-6)); t=np.linspace(0,1,6)[None,:,None]; q=(1-t)**2*s0[:,None]+2*t*(1-t)*c[:,None]+t*t*s1[:,None]; return q.reshape(-1,2)
 polys=[q for p in vectors(asph,500,420,2.4,.4) for q in shapely.get_parts(regular(p)).tolist() if q.area>40]; NOROAD=unary_union([GARDEN,TURF]); ASPH=unary_union(polys).difference(NOROAD.buffer(.25))
-ASPH=unary_union([p for p in shapely.get_parts(ASPH).tolist() if p.area>25 and not p.buffer(-1.2).is_empty]); print('asphalt %.0f m2'%ASPH.area,flush=True)
+ASPH=unary_union([p for p in shapely.get_parts(ASPH).tolist() if p.area>25 and not p.buffer(-1.2).is_empty]); print(f'asphalt {ASPH.area:.0f} m2',flush=True)
 def raster(p,s_=1):
     m=np.zeros((hg,wg),np.uint8)
     for q in shapely.get_parts(p).tolist(): cv2.fillPoly(m,[PX(q.exterior.coords),*[PX(i.coords) for i in q.interiors]],1,cv2.LINE_8,4)
@@ -77,7 +78,7 @@ def kinds(t,P):
 def glowfloor(t,b,c,k=.5): g_,_=glowof(t); t.set(b.inputs['Emission Color'],t.mul(mulc(t,c,g_),grp(t,'STREETS')*k)); b.inputs['Emission Strength'].default_value=1
 def vor(t,P,s,out='Distance',f='F1'): n=t.new('ShaderNodeTexVoronoi',feature=f); t.set(n.inputs['Vector'],P) if isinstance(P,E) else t.l.new(P,n.inputs['Vector']); n.inputs['Scale'].default_value=s; return E(t,n.outputs[out])
 def asphaltmat():
-    m,t,b=mat('n_asphalt'); P=t.new('ShaderNodeNewGeometry').outputs['Position']; own=kinds(t,P)[0]; agg=vor(t,P,42.); g1=t.noise(P,9.,4); wear=t.noise(P,.11,4); patch=t.noise(P,.9,3); wn=t.new('ShaderNodeTexNoise'); wn.inputs['Scale'].default_value=.9; wn.inputs['Detail'].default_value=5; t.l.new(P,wn.inputs['Vector']); wv=t.new('ShaderNodeVectorMath',operation='MULTIPLY_ADD'); t.l.new(wn.outputs[1],wv.inputs[0]); wv.inputs[1].default_value=(2.6,2.6,0); t.l.new(P,wv.inputs[2]); cr=vor(t,E(t,wv.outputs[0]),.17,'Distance','DISTANCE_TO_EDGE'); crack=t.m('LESS_THAN',cr,.0028)*t.m('GREATER_THAN',t.noise(P,.13,2),.5); stain=t.m('SMOOTH_MIN',t.noise(P,.55,2),.5)
+    m,t,b=mat('n_asphalt'); P=t.new('ShaderNodeNewGeometry').outputs['Position']; own=kinds(t,P)[0]; agg=vor(t,P,42.); g1=t.noise(P,9.,4); wear=t.noise(P,.11,4); patch=t.noise(P,.9,3); wn=t.new('ShaderNodeTexNoise'); wn.inputs['Scale'].default_value=.9; wn.inputs['Detail'].default_value=5; t.l.new(P,wn.inputs['Vector']); wv=t.new('ShaderNodeVectorMath',operation='MULTIPLY_ADD'); t.l.new(wn.outputs[1],wv.inputs[0]); wv.inputs[1].default_value=(2.6,2.6,0); t.l.new(P,wv.inputs[2]); cr=vor(t,E(t,wv.outputs[0]),.17,'Distance','DISTANCE_TO_EDGE'); crack=t.m('LESS_THAN',cr,.0028)*t.m('GREATER_THAN',t.noise(P,.13,2),.5); t.m('SMOOTH_MIN',t.noise(P,.55,2),.5)
     c=t.mix(wear,(.058,.058,.059),(.128,.124,.118)); c=t.mul(c,(agg*.55+.72)*(patch*.4+.8)*(g1*.3+.85)*(own*1.5+.42)); c=t.mix(crack*.6,c,(.024,.024,.025)); t.set(b.inputs['Base Color'],c); t.set(b.inputs['Roughness'],.96-wear*.10); b.inputs['Specular IOR Level'].default_value=.28; bump(t,b,agg*.7+g1*.5-crack*1.2,.006); glowfloor(t,b,c,1.25); return m
 def pavemat():
     m,t,b=mat('n_pave'); P=t.new('ShaderNodeNewGeometry').outputs['Position']; _,so,br,x,y,sa=kinds(t,P); fx=((x/1.5).fract()-.5).abs(); fy=((y/1.5).fract()-.5).abs(); jt=t.m('GREATER_THAN',t.m('MAXIMUM',fx,fy),.494); slab=t.rand((x/1.5).floor(),(y/1.5).floor(),2); g1=t.noise(P,14.,4); sp=t.noise(P,.5,5); gum=t.m('LESS_THAN',vor(t,P,1.7),.035)
@@ -129,7 +130,7 @@ def level_strip(rs,o0,o1,z0,z1,tint):
 for q in WATER:          # still water is level: it stands at the height of its rim
     rs=ringsof(q); c=np.concatenate([np.array(r) for r in rs]); lv=float(np.percentile(gnd(c[:,0],c[:,1]),80))+KH; T_=tris([np.array([q])]); gg.add(np.dstack([T_,np.full(T_.shape[:2],lv-.06)]),5,0x808080,uv=np.zeros((len(T_),3,2)))
     big=q.area>2500; level_strip(rs if not big else rs[1:],0,.5,lv+.06,lv+.06,0xd9cdb4); level_strip(rs if not big else rs[1:],0,0,lv-.5,lv+.06,0xc9d6d2); level_strip(rs if not big else rs[1:],.5,.5,lv+.06,lv-1.2,0xbfb39a)
-print('pools %.0f m2'%sum(q.area for q in WATER))
+print(f'pools {sum(q.area for q in WATER):.0f} m2')
 exec(open('near_pool.py').read())
 # lane lines beside the mapped centre lines, only where there is asphalt to paint
 PAINTED=[]

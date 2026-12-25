@@ -130,6 +130,13 @@ def check_photo_mode(browser, base):
     page.evaluate("__rpg.scene.photo._nudge('yaw', 99)")
     assert page.evaluate("__rpg.scene.photo.shot.yaw") == 1.2
 
+    # Under an open sky the camera looks up at the town from just above the sand, and gives its lens back when it leaves.
+    lens = page.evaluate("__rpg.scene.view.stage.camera.fov")
+    page.evaluate("() => { const { photo } = __rpg.scene; photo._nudge('pitch', -99); photo.shot.wide = 2; }")
+    page.wait_for_function("(fov) => __rpg.scene.view.stage.camera.fov > fov + 10", arg=lens, timeout=20000)
+    assert page.evaluate("[__rpg.scene.photo.shot.pitch, __rpg.scene.view.stage.camera.position.y >= 0.5]") == [-0.5, True]
+    page.evaluate("() => { __rpg.scene.photo.shot.wide = 1; __rpg.scene.photo.shot.pitch = 0.4; }")
+
     # Any time between the four hours has its own light, and the caption names the part of the day it falls in.
     page.get_by_label("Time", exact=True).fill("86")
     turned = page.evaluate("[__rpg.scene.photo.shot.phase, Math.round(__rpg.scene.view.room.clock * 144), document.querySelector('output[for=photo-clock]').textContent, document.querySelector('.photo-caption small').textContent]")

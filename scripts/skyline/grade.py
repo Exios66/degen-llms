@@ -1,3 +1,4 @@
+# ruff: noqa: F821 (a part of shot.py: runs there with exec and shares its names)
 # ---- from linear layers to a picture, with the sums of look.py: the same the game does in its shader
 import cv2,look
 def rays():

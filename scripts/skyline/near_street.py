@@ -1,3 +1,4 @@
+# ruff: noqa: B007, B023, F821, UP031 (a part of build.py: runs there with exec and shares its names; helpers made in a loop are called in the same turn; short number formats and loops stay as they are)
 # ---- what stands and is painted on the streets: bays and parked cars, stop lines, signals, bollards, fences, shelters. Places from the open map and the scan
 fpts=lambda f,want:[(c,k,g_) for c,k,g_ in feats(f,want)]
 # -- bays: the scan's picture tells which way the rows run and where each double row lies
@@ -49,7 +50,7 @@ for i,b in enumerate(BAYS):          # lots the scan caught empty fill from the 
     if r_.random()<b[4]*(1.5 if math.sin(b[0]*.021)+math.sin(b[1]*.05+b[0]*.013)>0 else .45): CARS.append((*b[:2],float(gnd(*b[:2])),b[2]+(math.pi if r_.random()<.3 else 0))); used[i]=1
 # -- roofs of the garages: bays, parked cars, light masts
 DECK=0
-for w_,a_,b_,z_,key,lev,s_ in CN['solids']:
+for w_,a_,b_,z_,key,_lev,s_ in CN['solids']:
     if key not in('mandalay_garage','luxor_garage','excalibur_garage','nyny_garage') : continue
     p=shapely.from_wkb(w_)
     if p.area<3000: continue
@@ -78,7 +79,7 @@ SHR=np.c_[x,y,gnd(x,y)+KH,np.clip(hc[jj,ii],.5,1.55)][far_]; CN['trees']=np.conc
 for x,y in sq: b=ring_box(x,y,1.7,1.7,45); block(gg,b,float(gnd(x,y))-.1,float(gnd(x,y))+.15,0xb8b0a0,3); 
 # -- stop lines where a footway crosses a carriageway, solid lines beside the kerb
 ST=[l for c,nm,l in SEG if c in('primary','secondary')]
-for c,nm,l in SEG:
+for c,_nm,l in SEG:
     if c!='footway' or not 8<l.length<70: continue
     for r in ST:
         if not l.intersects(r): continue

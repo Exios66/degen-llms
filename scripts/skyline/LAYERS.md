@@ -1,8 +1,6 @@
-> The owner's photographs (REFERENCE.md) are from late 2025 and early 2026; the Strip shown is that of December 2026, see CHANGED.md.
-
 # The city in layers: one view, any time of day
 
-Format version 2, fixed since 20:55 on 24 December. Numbers in look.json (shares, colours, tone) may still move: read them, do not copy them.
+Format version 2. Read the numbers in look.json (shares, colours, tone), do not copy them. How to make a view: [README.md](README.md).
 
 `shot.py` with `"layers":1` renders one viewpoint once per light and leaves linear pictures without sky. `pack.py` turns them into 8-bit WebP. The game adds them up by the clock. `rebuild.py` does the same sums in numpy and is the proof that nothing but the packed files is needed.
 
@@ -26,7 +24,7 @@ A panorama: add `"pano":1`, `"fov":360` (or any width in degrees), and `"below":
 | `x.lamp_thin` | three masks, one colour each: R Luxor's beam, G the lines up the pyramid's corners, B the red lamps on the roofs. Their colours are in `look.json` (`beam`, `edges`, `beacon`) | log, below |
 | `x.matte` | R coverage (0 sky, 1 town, soft at edges), G distance: `metres = 50*(pow(1201.0, G)-1)` | plain |
 | `x.json` | camera, `k` and `S` of every layer, and where things stand in the picture (0..1 from left and top, metres): `beacons`, `roads` as lines of points `[u,v,metres]` (first entry: is it the Boulevard) for moving traffic, `fountains`, `eiffel` | |
-| `look.sky.bin` | the sky itself, half floats RGBA, `[sun height][height above horizon][angle from the sun]`: rows at `90*(i/47)^2` degrees, columns 0 to 180 degrees, sun heights in `look.json` | float |
+| `look.sky.bin` | the sky itself, half floats RGBA, `[sun height][height above horizon][angle from the sun]`: rows at `90*(i/47)^2` degrees, columns 0 to 180 degrees (between the first two, right by the sun, blend with `u*u*(2-u)`, or an upright edge shows), sun heights in `look.json` | float |
 | `look.json` | knots and weights below, colours of the thin lights, `power` and `saturation` of the tone | |
 
 A layer holds linear light. 8 bits are enough because they are spent on ratios, not on differences:
@@ -115,9 +113,3 @@ The sky changes slowly over the picture: write `look.sky` for the view into a 64
 * `roads`: a white point towards the viewer, a red one away, along each line at 15 m/s; size by the metres.
 * windows: multiply `lamp_windows` by a slow noise of `floor(uv * 400)` around 1 and a few rooms go on and off.
 * haze, rain, dust: `metres` from the matte gives any extra fog, `lin = mix(fog, lin, exp(-metres * density))`, before the tone.
-
-## STATUS, 24 December 2026, 22:50: the game shows these layers
-
-Finished: `docs/js/gfx/skyline.js` (interface at its head) draws a view round an outdoor room, `skyline-frames.js` behind windows and on pages, `skyline-sums.js` holds the sums without three.js and a version for browsers without WebGL. `Outlook.js`, `RoomBuilder.js`, `View3D.js`, `vegas/window.js`, `vegas/live.js` and `ui/city-scene.js` use them; the box city and its files are gone. `scripts/skyline/install.py` puts a packed view into `docs/assets/skyline` and lists it in `docs/js/gfx/vegas/pictures.js`. Three proof views are in: strip_sidewalk, mandalay_beach (new standpoint on the sand, looking at 232 degrees over the water) and foundation_room; stills of the balcony and of the kerb at Mandalay Bay are taken from them.
-Left: final renders under the same names, sizes and what to leave out in DECISIONS.md; a view of its own for every other place (they borrow the nearest one until then, which is wrong for the kerbs of Luxor, Excalibur, Bellagio and Circa and poor in the gardens); then `scripts/capture-city-stills.cjs` for all stills: those of stop-luxor, stop-excalibur, stop-bellagio and stop-circa still show the box city.
-Check: `node scripts/smoke-test-skyline.mjs` (files, sizes, blending, bearings), `smoke-test-vegas-data.mjs`, `smoke-test-vegas-view.mjs`, `check-rooms.mjs`; then look at a room at five hours in the walk and in photo mode.

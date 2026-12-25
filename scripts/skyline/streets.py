@@ -1,3 +1,4 @@
+# ruff: noqa: B007, B020, F821 (a part of shot.py: runs there with exec and shares its names; short number formats and loops stay as they are)
 # ---- the pavement at one's feet: north of the near model the ground is an air photograph, a smear at eye level. Where somebody stands on it, streets, lanes, kerbs and slabs
 #      are painted from the open map, 8 cm to the pixel, and laid over the photograph (it drapes itself: only the colour changes)
 def feet(half=120,res=.08):
@@ -5,7 +6,7 @@ def feet(half=120,res=.08):
     cx,cy=P['x'],P['y']; X0,Y0=cx-half,cy-half; n=int(half*2/res); g=np.random.default_rng(6); S_=lambda c:np.round((np.asarray(c)-[X0,Y0])/res*16).astype(np.int32)
     slab=np.empty((n,n,3),np.float32); slab[:]=(.265,.245,.215); k=int(1.5/res); tone=g.normal(1,.05,(n//k+2,n//k+2)); slab*=np.kron(tone,np.ones((k,k)))[:n,:n,None]; j=np.arange(n)%k<1; slab[j]*=.62; slab[:,j]*=.62
     roads=[]; W_={'motorway':24,'trunk':22,'primary':15,'secondary':14,'tertiary':12,'residential':9,'unclassified':9,'service':6.5,'living_street':7}
-    for r in pq.read_table('../sky/seg.parquet',columns=['geometry','class','subtype','names']).to_pylist():
+    for r in pq.read_table('map/seg.parquet',columns=['geometry','class','subtype','names']).to_pylist():
         if r['subtype']!='road' or r['class'] not in W_: continue
         c=np.array(shapely.from_wkb(r['geometry']).coords)[:,:2]; c=np.c_[(c[:,0]-O[0])*KX,(c[:,1]-O[1])*KY]
         if len(c)<2 or c[:,0].max()<X0-30 or c[:,0].min()>cx+half+30 or c[:,1].max()<Y0-30 or c[:,1].min()>cy+half+30: continue

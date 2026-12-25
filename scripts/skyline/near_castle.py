@@ -1,3 +1,4 @@
+# ruff: noqa: B023, F821, UP031 (a part of build.py: runs there with exec and shares its names; helpers made in a loop are called in the same turn; short number formats and loops stay as they are)
 # ---- Excalibur: two white L blocks of 28 storeys whose ends are castle gables, and between them the castle itself, floodlit from its own roofs
 EXW=0xe8e1d2; EXT=0xe2d8c0; EX=dict(wall=EXW,trim=0xf5f1e8,glass=0x262b30,bay=3.62,storey=2.6,fw=.40,fh=.60,sill=.2,deep=.55,metal=.15,lit=.20,blind=.5,npane=1,arch=1,flood=.30,ledge=1,mull=0,frame=0xd8d2c4)
 RD=0xc01e1c; BL=0x1f63b8; GD=0xc9a545; WH=0xf3efe6; BULB=0xfff2dc
@@ -27,7 +28,7 @@ def corbelhead(g,x,y,zt,rs,rr,h,B,f,n=16,open_=False):
     s=np.linspace(0,1,7); prof=[(rs+(rr-rs)*q**2.1,zt-h+(h-1.1)*q) for q in s]; lathe(g,x,y,prof,0xd9d2c2,WALL,32,(f*1.3,f*.55),base=B); lathe(g,x,y,[(rr,zt-1.1),(rr+.28,zt-1.1),(rr+.28,zt-.1),(rr-.3,zt)],WH,WALL,36,(f*1.2,f*1.2),base=B); turn(g,[(rr-.3,zt),(.1,zt+.02)],x,y,0,0xb5afa2,WALL,24,.3,base=B)
     for a in 2*math.pi*np.arange(n)/n:
         c,s_=math.cos(a),math.sin(a); t=np.array([-s_,c]); o=.42; w=.24
-        for (r0,z0),(r1,z1) in zip(prof,prof[1:]):
+        for (r0,z0),(r1,z1) in zip(prof,prof[1:], strict=False):
             q=lambda r,z,u,e:(x+(r+e)*c+t[0]*u,y+(r+e)*s_+t[1]*u,z); g.add(np.array([[q(r0,z0,-w,o),q(r0,z0,w,o),q(r1,z1,w,o),q(r1,z1,-w,o)],[q(r0,z0,w,o),q(r0,z0,w,0),q(r1,z1,w,0),q(r1,z1,w,o)],[q(r0,z0,-w,0),q(r0,z0,-w,o),q(r1,z1,-w,o),q(r1,z1,-w,0)]]),WALL,(*hexc(WH),f*1.1))
 def battle(g,x,y,z,r,B,f,h=3.,n=None,drop=2.6,arches=10,rs=None):
     """A crenellated head on round-arched corbels. z is the walk behind the merlons."""
@@ -40,16 +41,16 @@ def slits(g,x,y,r,z0,z1,n,m,seed,B,f,h=1.9,w=.9,lit=.45,a0=.2):
             a=2*math.pi*(i+(j%2)*.5)/n+a0; z=z0+(z1-z0)*(j+.5)/m; c=np.array([x+(r+.02)*math.cos(a),y+(r+.02)*math.sin(a)]); t=np.array([-math.sin(a),math.cos(a)]); R_=Run(g,c-t*w/2,c+t*w/2,z,B); R_.front(-.22,w+.22,-.22,h+.3,.05,WALL,(*hexc(EXT),f)); R_.front(0,w,0,h,.08,PANE,hexc(0x23262b),(random.Random(seed*31+i*7+j).random(),.5,lit,.1),(w/10,h/10,.4,.2),np.array([[(0,0),(w,0),(w,h),(0,h)]]))
 def ogive(r,u,w,v0,h,o,mat,tint,k=(.5,.5,0,0),k2=(.4,.3,.5,.0),n=6):
     """A pointed arch field on a wall, w wide and h high."""
-    q=np.linspace(0,1,n+1); hs=h-w*.9; L=[(-w/2,v0)]+[(-w/2*math.cos(a*math.pi/3)*1.+(1-1)*0-(w/2)*(math.cos(0)-1)*0,0) for a in ()]
-    arc=[(-w/2+w*(1-math.cos(a*math.pi/3)),v0+hs+w*math.sin(a*math.pi/3)*1.04) for a in q]; P=[(-w/2,v0)]+arc; c=[(0,v0)]
-    for (a0,b0),(a1,b1) in zip(P,P[1:]):
+    q=np.linspace(0,1,n+1); hs=h-w*.9; [(-w/2,v0)]+[(-w/2*math.cos(a*math.pi/3)*1.+(1-1)*0-(w/2)*(math.cos(0)-1)*0,0) for a in ()]
+    arc=[(-w/2+w*(1-math.cos(a*math.pi/3)),v0+hs+w*math.sin(a*math.pi/3)*1.04) for a in q]; P=[(-w/2,v0)]+arc; 
+    for (a0,b0),(a1,b1) in zip(P,P[1:], strict=False):
         for s in(1,-1):
             c_=[r.pt(u+s*a0,b0,o),r.pt(u,b0,o),r.pt(u,b1,o),r.pt(u+s*a1,b1,o)]; r.put(c_ if s>0 else c_[::-1],mat,tint,k,k2,np.array([[(a0+w/2,b0-v0),(w/2,b0-v0),(w/2,b1-v0),(a1+w/2,b1-v0)]]))
 def quoins(r,u,v0,v1,o,side):
     j=A_(int((v1-v0)/1.25)); w=np.where(j%2==0,1.15,.7); a=u if side>0 else u-w; r.bar(np.broadcast_to(a,j.shape) if side>0 else a,(u+w) if side>0 else np.full(j.shape,u),v0+j*1.25,v0+j*1.25+.62,o,o+.10,WALL,(*hexc(0xd9c9a4),.3))
 def mansard(g,p,z0,z1,inset,B):
     """Blue sheet-metal cap with standing seams, a rail and lamps at the corners."""
-    q=p.buffer(-inset,join_style=2); a_=list(rings(p))[0]; b_=[]; x0,y0=p.centroid.coords[0]; k=(math.sqrt(q.area/p.area)); f=lambda c:(x0+(c[0]-x0)*k,y0+(c[1]-y0)*k)
+    q=p.buffer(-inset,join_style=2); a_=list(rings(p))[0]; x0,y0=p.centroid.coords[0]; k=(math.sqrt(q.area/p.area)); f=lambda c:(x0+(c[0]-x0)*k,y0+(c[1]-y0)*k)
     block(g,p.buffer(.25,join_style=2),z0-.5,z0,BL,METAL,.7,(.62,0,0,0),base=z0-2)
     for a,b in a_:
         A0,B0=np.array([*a,z0]),np.array([*b,z0]); A1,B1=np.array([*f(a),z1]),np.array([*f(b),z1]); g.add(np.array([[A0,B0,B1,A1]]),METAL,(*hexc(BL),.75),(.62,.0,0,0)); n=max(2,int(math.dist(a,b)/.9)); t=np.linspace(0,1,n+1)[:,None]; rod(g,A0+(B0-A0)*t,A1+(B1-A1)*t,.13,np.array([*hexc(0x1f5aa0),.7]),METAL,(.45,.12,0,0)); rod(g,[A1+[0,0,.9],A1],[B1+[0,0,.9],A1+[0,0,.95]],.10,0x2b2f36)
@@ -59,7 +60,7 @@ def redcone(g,x,y,z0,B,r=1.55,h=8.6,ztop=None,square=0,ang=0.,foot=22.):
     """The slim turret on a corner of the blocks: a stack of drums, battlements, a red hat."""
     zt=ztop or 74.; n=4 if square else 16; q=math.sqrt(2) if square else 1.; a0=math.pi/4+ang if square else 0.
     zs=np.linspace(foot,zt,9); 
-    for i,(a,b) in enumerate(zip(zs,zs[1:])): e=(.0 if not square else (4-i//2)*.12); lathe(g,x,y,[((r+e)*q,a),((r+e)*q,b-.35),((r+e+.16)*q,b-.35),((r+e+.16)*q,b)],EXW,WALL,n,(.32,.32),base=B,a0=a0)
+    for i,(a,b) in enumerate(zip(zs,zs[1:], strict=False)): e=(.0 if not square else (4-i//2)*.12); lathe(g,x,y,[((r+e)*q,a),((r+e)*q,b-.35),((r+e+.16)*q,b-.35),((r+e+.16)*q,b)],EXW,WALL,n,(.32,.32),base=B,a0=a0)
     lathe(g,x,y,[((r+.1)*q,zt),((r+.5)*q,zt+.9),((r+.5)*q,zt+2.6),((r+.1)*q,zt+2.6)],EXW,WALL,n,(.4,.4),base=B,a0=a0); lathe(g,x,y,[((r+.55)*q,zt+2.6),((r*.62)*q,zt+2.6+h*.33),((r*.3)*q,zt+2.6+h*.66),(.05,zt+2.6+h)],RD,METAL,n,(.8,.5),(.45,.1,0,0),zt,a0=a0); finial(g,x,y,zt+2.4+h,.5)
 def gable(key,cx,cy,az,w,cap_,flip=1):
     """The windowless end of a block: a buttress bay under corbel arches and a blue mansard, a round turret at one corner, a square one at the other."""
@@ -88,7 +89,7 @@ for key in('excalibur_north_tower','excalibur_south_tower'):
 for a in(('s',2.5,833.5,0,21,(4,834),1),('s',4.,743.,180,20,(9,749),1),('s',-4.5,737.,90,20,(-9,731),-1),('s',-98.5,737.,270,22,(-94.5,742.5),1),('n',-75.,910.,90,22,(-74.5,910.5),1),('n',-166.5,911.,270,20,(-160,915.5),-1),('n',-172.,905.5,0,20,(-177,897.5),1),('n',-171.,801.,180,21,(-165,812),1)): gable(*a)
 for key,f in(('excalibur_south_tower',180),('excalibur_south_tower',90),('excalibur_north_tower',0),('excalibur_north_tower',270)):
     e=longest(clean(outline(key),.6),f,30); sign('EXCALIBUR',*e,61.5,4.6,0xc33a2e,0xff5a3c,2.4,'deja',40,.75,gap=1.1).name='b_excalibur_blocks.s%s%d'%(key[10],f) if e else None
-# -- the castle. Places and tops from the scan, colours and shapes from the owner's photograph out of the north-east; the far group is the near one turned round
+# -- the castle. Places and tops from the scan, colours and shapes from the photograph out of the north-east; the far group is the near one turned round
 CB=-5.7; CF_=1.25
 def octo(x,y,r,z0,z1,g,f=1.1,ang=0.,n=8,merl=1): p=Polygon([(x+r*math.cos(a),y+r*math.sin(a)) for a in ang+2*math.pi*(np.arange(n)+.5)/n]); block(g,p,z0,z1,WH,flood=f,base=z0-3); cornice(p,z1-1.,.6,.3,g,0xf5f1e8,f,z0); merl and merlons(g,p.buffer(.3,join_style=2),z1,1.4,1.2,WH,f,z0); return p
 def castle(x,y,kind,top,col,seed):
@@ -99,7 +100,7 @@ def castle(x,y,kind,top,col,seed):
         octo(x,y,6.2,8,38,g,f*.9); slits(g,x,y,6.0,14,36,8,3,seed,B,f); lathe(g,x,y,[(4.6,38),(4.6,42)],WH,WALL,28,(f*1.6,f*1.3),base=34); battle(g,x,y,43.5,5.7,36,f,2.4); lathe(g,x,y,[(3.4,43.6),(3.4,49.4)],WH,WALL,24,(f*1.7,f),base=42); slits(g,x,y,3.45,44.6,48.2,8,1,seed,B,f,2.2,1.1); corbelhead(g,x,y,51.6,3.3,3.9,1.8,44,f,12); coneroof(g,x,y,51.6,3.35,top,col,8,ribs=8)
         q,_=ringpts(x,y,3.8,4,.4); [finial(g,*c,51.6,1.1) for c in q]
     if kind=='A':          # low red hat over an open belvedere on a double trumpet
-        lathe(g,x,y,[(4.6,6),(4.4,40)],WH,WALL,28,(f,f*.8),base=B); slits(g,x,y,4.5,14,38,6,3,seed,B,f); corbelhead(g,x,y,47.,4.2,6.0,6.5,38,f); lathe(g,x,y,[(3.5,47),(3.5,51.6)],0xd9cba8,WALL,20,(f*1.8,f),base=45); r_=3.52
+        lathe(g,x,y,[(4.6,6),(4.4,40)],WH,WALL,28,(f,f*.8),base=B); slits(g,x,y,4.5,14,38,6,3,seed,B,f); corbelhead(g,x,y,47.,4.2,6.0,6.5,38,f); lathe(g,x,y,[(3.5,47),(3.5,51.6)],0xd9cba8,WALL,20,(f*1.8,f),base=45); 
         for a in 2*math.pi*np.arange(8)/8: c=np.array([x+3.55*math.cos(a),y+3.55*math.sin(a)]); t=np.array([-math.sin(a),math.cos(a)]); R_=Run(g,c-t*.8,c+t*.8,47.4,B); ogive(R_,.8,1.6,0,3.8,.05,PANE,hexc(0x2a2a2c),(.3,.5,1.,.1),(.16,.38,.4,.0))
         corbelhead(g,x,y,54.4,3.7,6.1,3.4,46,f,14); coneroof(g,x,y,54.4,5.7,top+1.8,col,20,bell=1.6,ribs=10)
     if kind=='D':          # the broad blue bells on their fluted trumpets
@@ -113,7 +114,7 @@ def castle(x,y,kind,top,col,seed):
     if kind=='F':          # the great round corner towers: raking buttresses, a deep battlemented head, red hat with a white dormer
         c0=0xd3c6ba; f2=.24; lathe(g,x,y,[(4.0,-6),(3.75,12.4)],c0,WALL,36,(f2,f2*.8),base=B); battle(g,x,y,15.2,5.05,B,f2,3.3,10,5.2,8,3.7); lathe(g,x,y,[(6.9,-7),(6.9,-5.0),(6.3,-5.0)],c0,WALL,36,(f2,f2),base=B)
         for a in 2*math.pi*np.arange(8)/8:         # buttresses
-            c,s=math.cos(a),math.sin(a); t=np.array([-s,c]); q=lambda r,u,z:(x+r*c+t[0]*u,y+r*s+t[1]*u,z); w=.62; P=[(3.6,-5.4),(6.1,-5.4),(5.6,-3.),(4.3,2.8),(3.7,3.4)]; g.add(np.array([[q(a_[0],-w*.8,a_[1]),q(a_[0],w*.8,a_[1]),q(b_[0],w*.8,b_[1]),q(b_[0],-w*.8,b_[1])] for a_,b_ in zip(P[1:],P[2:])]),WALL,(*hexc(c0),f2)); [g.add(np.array([[q(3.6,o*w*.8,-5.4),q(6.1,o*w*.8,-5.4),q(5.6,o*w*.8,-3.),q(4.3,o*w*.8,2.8)],[q(3.6,o*w*.8,-5.4),q(4.3,o*w*.8,2.8),q(3.7,o*w*.8,3.4),q(3.6,o*w*.8,3.4)]])[:,::(-o)],WALL,(*hexc(c0),f2)) for o in(-1,1)]
+            c,s=math.cos(a),math.sin(a); t=np.array([-s,c]); q=lambda r,u,z:(x+r*c+t[0]*u,y+r*s+t[1]*u,z); w=.62; P=[(3.6,-5.4),(6.1,-5.4),(5.6,-3.),(4.3,2.8),(3.7,3.4)]; g.add(np.array([[q(a_[0],-w*.8,a_[1]),q(a_[0],w*.8,a_[1]),q(b_[0],w*.8,b_[1]),q(b_[0],-w*.8,b_[1])] for a_,b_ in zip(P[1:],P[2:], strict=False)]),WALL,(*hexc(c0),f2)); [g.add(np.array([[q(3.6,o*w*.8,-5.4),q(6.1,o*w*.8,-5.4),q(5.6,o*w*.8,-3.),q(4.3,o*w*.8,2.8)],[q(3.6,o*w*.8,-5.4),q(4.3,o*w*.8,2.8),q(3.7,o*w*.8,3.4),q(3.6,o*w*.8,3.4)]])[:,::(-o)],WALL,(*hexc(c0),f2)) for o in(-1,1)]
         lathe(g,x,y,[(3.1,15.3),(3.1,17.4)],WH,WALL,8,(1.2,1.2),base=14); coneroof(g,x,y,17.4,3.3,top+1.2,col,8,bell=1.2,ribs=0,fl=(1.1,.7))
         a=math.radians(40); c=np.array([x+2.5*math.cos(a),y+2.5*math.sin(a)]); t=np.array([-math.sin(a),math.cos(a)]); R_=Run(g,c-t*.75,c+t*.75,17.2,14); R_.front(0,1.5,0,2.6,.2,WALL,(*hexc(WH),1.2)); ogive(R_,.75,.8,.5,1.6,.24,PANE,hexc(0x1c1c20),(.2,.5,1.,.1),(.08,.16,.4,.0)); g.add(np.array([[R_.pt(-.15,2.5,.25),R_.pt(1.65,2.5,.25),R_.pt(.75,3.9,.25)]]),WALL,(*hexc(WH),1.2))
     if kind=='T':          # square keep tower with tall pointed windows under a round battlemented drum
@@ -161,10 +162,10 @@ def cornerkeep(x=90.6,y=958.5):
 cornerkeep()
 def excsign(x=92.5,y=845.):
     """Excalibur's marquee: stone piers and an arched foot, three pictures, the name between two white turrets."""
-    g=G('b_signs'); z=float(gnd(x,y)); zone(sbox(x-13,y-4,x+13,y+4),-30); H=43.; block(g,sbox(x-11.5,y-2.2,x-3.6,y+2.2),z-1,z+8,0xcfc4ae,flood=.3,base=z); block(g,sbox(x+3.6,y-2.2,x+11.5,y+2.2),z-1,z+8,0xcfc4ae,flood=.3,base=z); block(g,sbox(x-11.5,y-2.2,x+11.5,y+2.2),z+8,z+33.5,0x33302c,METAL,.1,base=z)
+    g=G('b_signs'); z=float(gnd(x,y)); zone(sbox(x-13,y-4,x+13,y+4),-30); block(g,sbox(x-11.5,y-2.2,x-3.6,y+2.2),z-1,z+8,0xcfc4ae,flood=.3,base=z); block(g,sbox(x+3.6,y-2.2,x+11.5,y+2.2),z-1,z+8,0xcfc4ae,flood=.3,base=z); block(g,sbox(x-11.5,y-2.2,x+11.5,y+2.2),z+8,z+33.5,0x33302c,METAL,.1,base=z)
     for s in(-1,1):
         r=Run(g,(x-s*11.5,y-s*2.2),(x+s*11.5,y-s*2.2),z,z); r.front(np.array([0.]),np.array([r.L]),8.,33.5,.02,METAL,0x2b2926)
-        for i,(v0,h,im) in enumerate(((9.2,6.4,'show2'),(16.2,4.6,'wide1'),(21.4,11.6,'show4'))): screen(r.pt(1.4,0,.1),r.pt(r.L-1.4,0,.1),z+v0,h,im)
+        for _i,(v0,h,im) in enumerate(((9.2,6.4,'show2'),(16.2,4.6,'wide1'),(21.4,11.6,'show4'))): screen(r.pt(1.4,0,.1),r.pt(r.L-1.4,0,.1),z+v0,h,im)
         r.bar(-.8,r.L+.8,33.4,38.6,-.4,1.,METAL,(*hexc(0x4a1614),.8),(.5,.1,0,0)); sign('EXCALIBUR',r.pt(0,0,0),r.pt(r.L,0,0),z+34.3,3.4,0xe8d9ae,0xffc65a,4.,'deja',21,1.25,.35,gap=1.05); led(r,-.8,r.L+.8,33.1,33.4,1.02,0xff3524,6.,1.); led(r,-.8,r.L+.8,38.6,38.9,1.02,0xff3524,6.,1.)
     for s in(-1,1): X=x+s*10.2; lathe(g,X,y,[(1.5,z+33),(1.5,z+40),(2.,z+40.6),(2.,z+42)],WH,WALL,12,(.9,.6),base=z+32); coneroof(g,X,y,z+42,1.9,z+49.5,0xf0ece2,12,ribs=0,fl=(1.,.6))
 excsign()
@@ -186,12 +187,12 @@ def walkwall(x=66.4,y=945.7,brg=345.2):
     g=G('b_walkwall'); a=math.radians(brg); f=np.array([math.sin(a),math.cos(a)]); r=np.array([f[1],-f[0]]); at=lambda u,d:np.array([x,y])+f*d+r*u; O=shapely.geometry.polygon.orient; bx=lambda u0,u1,d0,d1:O(Polygon([tuple(at(u0,d0)),tuple(at(u1,d0)),tuple(at(u1,d1)),tuple(at(u0,d1))])); zone(O(Polygon([tuple(at(*q)) for q in((-10,3),(9,3),(15,14),(15,24.5),(-11,24.5))])),-30)
     ST=0xcfc8bc; WARM=0xeed8b8; fl=.075; z0=-6.; B0=-6.; D0,D1=17.,17.7; TOP=9.15
     def wall(u0,u1,uo0,uo1,apex,sh,sill,d0,d1,f0,f1,t):          # a wall with a flat-pointed hole, both faces and the reveal
-        um=(uo0+uo1)/2; P=lambda u,z,d:np.array([*at(u,d),z]); F=[]; prof=[(uo0,sh),(um,apex),(uo1,sh)]
+        um=(uo0+uo1)/2; P=lambda u,z,d:np.array([*at(u,d),z]); prof=[(uo0,sh),(um,apex),(uo1,sh)]
         for d,s,k in((d0,1,f0),(d1,-1,f1)):
-            q=[[(u0,z0),(uo0,z0),(uo0,TOP),(u0,TOP)],[(uo1,z0),(u1,z0),(u1,TOP),(uo1,TOP)],[(uo0,z0),(uo1,z0),(uo1,sill),(uo0,sill)]]+[[a_,b_,(b_[0],TOP),(a_[0],TOP)] for a_,b_ in zip(prof,prof[1:])]
+            q=[[(u0,z0),(uo0,z0),(uo0,TOP),(u0,TOP)],[(uo1,z0),(u1,z0),(u1,TOP),(uo1,TOP)],[(uo0,z0),(uo1,z0),(uo1,sill),(uo0,sill)]]+[[a_,b_,(b_[0],TOP),(a_[0],TOP)] for a_,b_ in zip(prof,prof[1:], strict=False)]
             g.add(np.array([[P(*c,d) for c in(v if s>0 else v[::-1])] for v in q]),WALL,(*hexc(t),k),(.5,.5,.62,0))
-        ring=[(uo0,sill),(uo0,sh),(um,apex),(uo1,sh),(uo1,sill),(uo0,sill)]; g.add(np.array([[P(*a_,d0),P(*b_,d0),P(*b_,d1),P(*a_,d1)] for a_,b_ in zip(ring,ring[1:])]),WALL,(*hexc(t),f1))
-        for a_,b_ in zip(ring[:4],ring[1:4]):                      # the moulding round it
+        ring=[(uo0,sill),(uo0,sh),(um,apex),(uo1,sh),(uo1,sill),(uo0,sill)]; g.add(np.array([[P(*a_,d0),P(*b_,d0),P(*b_,d1),P(*a_,d1)] for a_,b_ in zip(ring,ring[1:], strict=False)]),WALL,(*hexc(t),f1))
+        for a_,b_ in zip(ring[:4],ring[1:4], strict=False):                      # the moulding round it
             v=np.array(b_)-np.array(a_); v=v/np.hypot(*v); n=np.array([-v[1],v[0]])*.34; c=[a_,b_,tuple(np.array(b_)+n),tuple(np.array(a_)+n)]; g.add(np.array([[P(*q,d0-.16) for q in c[::-1]],[P(*a_,d0-.16),P(*b_,d0-.16),P(*b_,d0),P(*a_,d0)],[P(*c[3],d0),P(*c[2],d0),P(*c[2],d0-.16),P(*c[3],d0-.16)]]),WALL,(*hexc(0xd8d1c4),f0*1.1))
         for s,uo in((-1,uo0),(1,uo1)):                               # long and short stones beside it, stepped courses over it
             for i in range(5): w=.95 if i%2 else .55; block(g,bx(*sorted((uo+s*.36,uo+s*(.36+w))),d0-.13,d0),sill+i*.42,sill+i*.42+.34,t,flood=f0,base=B0)
@@ -210,6 +211,6 @@ def walkwall(x=66.4,y=945.7,brg=345.2):
         [ogive(Q,(i+.5)*w,w*.98,7.65,1.35,-.3,WALL,(*hexc(0x8f8572),fl*.4)) for i in range(n)]
     # behind: the walk itself, its cream walls lit warm, a bench, planting
     block(g,bx(-8,16,D1+.8,22.4),-6.,3.9,0xb9ad98,flood=.25,base=B0); block(g,bx(-8,16,22.4,22.9),-6.,5.6,WARM,flood=.5,base=B0); n=16; [block(g,bx(-8+i*1.5+.3,-8+i*1.5+1.15,22.35,22.95),5.6,5.95,WARM,flood=.4,base=B0) for i in range(n)]; block(g,bx(-1.,2.2,21.4,22.4),3.9,9.1,WARM,flood=.5,base=B0); block(g,bx(7.,9.6,21.4,22.4),3.9,9.1,WARM,flood=.5,base=B0)
-    b=at(-2.4,20.); rod(g,[(*at(-3.1+i*.0,20.+i*.12),4.35) for i in range(5)],[(*at(-1.5,20.+i*.12),4.35) for i in range(5)],.05,0x1c1c1c,METAL); rod(g,[(*at(-3.1,20.6),4.4+i*.11) for i in range(5)],[(*at(-1.5,20.6),4.4+i*.11) for i in range(5)],.05,0x1c1c1c,METAL)
+    at(-2.4,20.); rod(g,[(*at(-3.1+i*.0,20.+i*.12),4.35) for i in range(5)],[(*at(-1.5,20.+i*.12),4.35) for i in range(5)],.05,0x1c1c1c,METAL); rod(g,[(*at(-3.1,20.6),4.4+i*.11) for i in range(5)],[(*at(-1.5,20.6),4.4+i*.11) for i in range(5)],.05,0x1c1c1c,METAL)
     for L_ in(g.q,g.t): L_[:]=[(*e[:5],np.asarray(e[5])+np.array([0,30.],np.float32)) for e in L_]      # it stands in the garden's dark: a wall counted 30 m up gets hardly any light of the street
 walkwall()

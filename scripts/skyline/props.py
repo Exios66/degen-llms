@@ -1,3 +1,4 @@
+# ruff: noqa: B007, F821, UP031 (a part of shot.py: runs there with exec and shares its names; short number formats and loops stay as they are)
 # ---- instanced things, all placed from the scan: palms, trees, hedges, cars, lamps
 def link(o): sc.collection.objects.link(o); return o
 def mesh(name,v,f,mats,mi=None,smooth=False):
@@ -75,7 +76,7 @@ def tree(seed,kind):
     def grow(p,d,L,R,lev):
         e=p+d*L; rod(v,f,mi,p,e,R,R*.62,5,0)
         if lev==0: ends.append(e); return
-        for i in range(3 if lev>1 else 4):
+        for _i in range(3 if lev>1 else 4):
             a=r.uniform(0,6.28); s=r.uniform(.45,.95)*(1.25 if kind==0 else 1); q=d.orthogonal().normalized(); w=d.cross(q); grow(e,(d*math.cos(s)+(q*math.cos(a)+w*math.sin(a))*math.sin(s)+Vector((0,0,.18))).normalized(),L*r.uniform(.62,.85),R*.58,lev-1)
         ends.append(e)
     leaf=[]
@@ -105,7 +106,7 @@ def patch(x,y,s,k): return ((int(x//s)*73856093)^(int(y//s)*19349663)^k)%1000/10
 DATES={(round(a,1),round(b,1)) for a,b in C.get('dates',())}          # where a photograph shows a date palm, whatever grows beside it
 def plant(x,y,z,h):
     """the scan gives the place and the height; the kind follows from the height and from what grows beside it"""
-    a=rnd.uniform(0,6.28); q=patch(x,y,90,11); lone=rnd.random()
+    a=rnd.uniform(0,6.28); q=patch(x,y,90,11); rnd.random()
     if h>7.2 or (h>5 and q>.72):
         kind='date' if (h<16 and q>.45) or (round(x,1),round(y,1)) in DATES else 'fan'; top=1.4 if kind=='fan' else 2.6; tall=max(h-top,1.6); w=rnd.uniform(.88,1.12); lean=(rnd.uniform(-.018,.018),rnd.uniform(-.018,.018)); i=rnd.randrange(4)
         put(stems[kind][i],x,y,z-.1,(w,w,tall+.1),a,lean); s=rnd.uniform(.9,1.1)*(1 if kind=='fan' else min(1,.55+h/18)); put(rnd.choice(crowns[kind]),x+tall*math.sin(lean[1]),y-tall*math.sin(lean[0]),z+tall,(s,s,s*rnd.uniform(.92,1.05)),a)

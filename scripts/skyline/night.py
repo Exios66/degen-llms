@@ -1,4 +1,5 @@
-# ---- the hotels of the near builder by night: his walls and panes get the floodlight of FL (relight.py), and every group of light its switch
+# ruff: noqa: F821 (a part of shot.py: runs there with exec and shares its names)
+# ---- the near model's hotels by night: their walls and panes get the floodlight of FL (relight.py), and every group of light its switch
 NEARLIT=('b_mgm_grand','b_excalibur_blocks','b_park_mgm','b_luxor_towers')      # these stand in the tables of relight.py
 EMPIRE=BY['nyny_empire']
 def rename(m,a,b):
@@ -45,12 +46,12 @@ if bpy.data.materials.get('n_wall'):
     filtered('b_castle',(.56,.49,.36) if LOW else (.62,.47,.22))          # grey-beige from its gate; from the towers across the way a dim yellow like its slabs, not white
     filtered('b_nyny',(1.4,1.34,1.18) if LOW else (1,.86,.58))
     stronger('b_arena',.95,(1,.44,.05),flat=.8); stronger('b_liberty',2.4,(.85,1,.95))
-    # work lamps in the bowl of the ballpark: cold white from below, up the ribs of its arches
+    # work lamps in the bowl of the ballpark: a few, cold white from below, up the ribs of its arches
     o=bpy.data.objects.get('b_ballpark')
     for i,m0 in enumerate(o.data.materials if o else ()):
         if m0 and m0.name in('n_wall','n_metal'):
             m=m0.copy(); m.name=m0.name+'_work'; t=T(m.node_tree); b=next(n for n in m.node_tree.nodes if n.type=='BSDF_PRINCIPLED'); e=E(t,b.inputs['Emission Color'].links[0].from_socket); geo=t.new('ShaderNodeNewGeometry'); x,y,z=xyz(t,geo.outputs['Position']); r=((x-408).pow(2)+(y-862).pow(2)).pow(.5); spots_=t.noise(geo.outputs['Position'],.028,2); k=t.m('EXPONENT',t.m('MAXIMUM',z+4,0)*(-1/26))*((spots_-.36).clamp()*3+.12)*(r<150)
-            t.set(b.inputs['Emission Color'],vadd(t,e,t.mul(vmul(t,t.mix(.35,t.attr('tint','Color'),(.6,.6,.6)),(.86,.94,1)),k*(1-xyz(t,geo.outputs['True Normal'])[2].abs()*.75)*grp(t,'STREETS')*(.18 if LOW else .16)))); m.cycles.emission_sampling='NONE'; o.data.materials[i]=m
+            t.set(b.inputs['Emission Color'],vadd(t,e,t.mul(vmul(t,t.mix(.35,t.attr('tint','Color'),(.6,.6,.6)),(.86,.94,1)),k*(1-xyz(t,geo.outputs['True Normal'])[2].abs()*.75)*grp(t,'STREETS')*(.09 if LOW else .08)))); m.cycles.emission_sampling='NONE'; o.data.materials[i]=m
     # ground, decks and pavements take the light of my street map, not of the first rough one
     for m in bpy.data.materials:
         if m.name.startswith('n_') and m.node_tree:

@@ -1,3 +1,4 @@
+# ruff: noqa: F821 (a part of shot.py: runs there with exec and shares its names)
 # ---- sky, sun, camera and the renders. The sun stands where it really does on 24 December at 36.1 N; sky and sunlight come from one model (skybake.py)
 import look
 W_=bpy.data.worlds.new('w'); sc.world=W_; W_.use_nodes=True; t=T(W_.node_tree); bg=W_.node_tree.nodes['Background']; exec(open(KIT+'/skyset.py').read())
@@ -7,7 +8,7 @@ glow=vadd(t,(*map(float,look.NIGHT_TOP*.8),),t.mul(tuple(map(float,look.NIGHT_LO
 lum=t.new('ShaderNodeVectorMath',operation='DOT_PRODUCT'); t.set(lum.inputs[0],sky_); lum.inputs[1].default_value=(.2126,.7152,.0722); soft=t.mul(t.mix(E(t,shadek.outputs[0]),sky_,t.mul(look.SHADE,E(t,lum.outputs['Value']))),E(t,fillk.outputs[0])); seen_=(E(t,lp.outputs['Is Camera Ray'])+E(t,lp.outputs['Is Glossy Ray'])+E(t,lp.outputs['Is Transmission Ray'])).clamp()
 t.set(bg.inputs[0],vadd(t,t.mul(t.mix(seen_,soft,sky_),E(t,dayk.outputs[0])),t.mul(glow,E(t,nitk.outputs[0])))); bg.inputs[1].default_value=1
 W_.cycles.sampling_method='MANUAL'; W_.cycles.sample_map_resolution=512
-SUN_=bpy.data.lights.new('sun','SUN'); SUN_.angle=.0095; SO=link(bpy.data.objects.new('sun',SUN_)); SUNT=np.load(KIT+'/sun.npy')
+SUN_=bpy.data.lights.new('sun','SUN'); SUN_.angle=.0095; SO=link(bpy.data.objects.new('sun',SUN_)); SUNT=np.array(((0,11.1867,1.76333,0.0128716),(1,27.1351,6.99602,0.0179997),(2,42.072,14.7102,0.753888),(3.5,61.2881,28.2923,5.11926),(5,76.8885,41.8525,11.9925),(7.5,96.4074,61.3757,25.493),(11,114.584,81.5349,43.2316),(16,130.26,100.177,62.6671),(22,141.256,113.858,78.6433),(31,150.452,125.717,93.6218)))          # height of the sun; its light on a surface that faces it, from the sky model of skybake.py
 def aim(o,az,el): d=Vector((math.sin(math.radians(az))*math.cos(math.radians(el)),math.cos(math.radians(az))*math.cos(math.radians(el)),math.sin(math.radians(el)))); o.rotation_euler=d.to_track_quat('Z','Y').to_euler()
 def daylight(el,az):
     """sun and sky for a sun at height el, bearing az, exposed as look.exposure says; after dark the brown glow of the town and a little moon"""
@@ -32,11 +33,11 @@ def expose(tag,spp,lamps_only=False):
     for o in NIGHTONLY: o.hide_render=not lamps_only
     c.samples=spp; c.max_bounces=3 if lamps_only else 5; f=f'{stem_}.{tag}.exr'; sc.render.filepath=f; bpy.ops.render.render(write_still=True); ch={k:v for p in OpenEXR.File(f).parts for k,v in p.channels.items()}
     def lay(n): return next(v.pixels.astype(np.float32) for k,v in ch.items() if '.'+n in k)
-    q=lay('Combined'); m=lay('Mist'); os.remove(f); print('rendered',tag,'%.0fs'%(time.time()-t0),'peak %.1f GB'%(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss/1e6),flush=True); r_=q[...,:3],np.clip(q[...,3],0,1),(m[...,0] if m.ndim==3 else m)*FAR_
+    q=lay('Combined'); m=lay('Mist'); os.remove(f); print('rendered',tag,'%.0fs'%(time.time()-t0),'peak %.1f GB'%(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss/1e6),end=' '); ch.clear(); ctypes.CDLL('libc.so.6').malloc_trim(0); print(f'keeps {rss():.1f} GB',flush=True); r_=q[...,:3],np.clip(q[...,3],0,1),(m[...,0] if m.ndim==3 else m)*FAR_
     if A.get('keep'): os.makedirs(stem_+'.ck',exist_ok=True); np.savez(stem_+'.ck/tmp.npz',q=r_[0],a=r_[1],d=r_[2]); os.replace(stem_+'.ck/tmp.npz',kept)
     return r_
 import gc,resource,ctypes
 for n_ in 'V F UV W G Q1 Q2 MI TV TF TU TA TM BV BF BM DOT LV LF LK PV PF T0 homes tb hx hy v f cc base green_'.split(): globals().pop(n_,None)          # the lists the meshes were made from: gigabytes that the ray tracer wants
 [c_.pop(k_) for c_ in(C,CFAR) for k_ in list(c_) if k_ not in('box','gm','gs')]; globals().pop('SOL',None)          # only the heights of the ground are asked for from here on
 gc.collect(); ctypes.CDLL('libc.so.6').malloc_trim(0); rss=lambda:int(open('/proc/self/statm').read().split()[1])*4096/1e9
-print('ready %.0fs'%(time.time()-t0),len(sc.objects),'objects %.1f GB'%rss(),flush=True)
+print('ready %.0fs'%(time.time()-t0),len(sc.objects),f'objects {rss():.1f} GB',flush=True)

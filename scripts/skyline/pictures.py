@@ -5,7 +5,7 @@ os.makedirs('screens',exist_ok=True); F='/usr/share/fonts/'; rng=np.random.defau
 def noise(h,w,s,seed=0): r=np.random.default_rng(seed); a=sum(cv2.resize(r.random((max(2,h//k),max(2,w//k))).astype(np.float32),(w,h),interpolation=cv2.INTER_CUBIC)*k/s for k in (s,s//2,s//4) if k>1); return (a-a.min())/(a.max()-a.min())
 # the eye
 n=1024; y,x=np.mgrid[0:n,0:n]/(n/2)-1; r=np.hypot(x,y); a=np.arctan2(y,x); white=np.array([.93,.90,.90])*np.ones((n,n,1)); vein=np.zeros((n,n),np.float32)
-for i in range(70):
+for _i in range(70):
     q=rng.uniform(0,6.28); rr=1.0; p=[]
     while rr>.40+rng.random()*.16: p.append((n/2*(1+rr*math.cos(q)),n/2*(1+rr*math.sin(q)))); rr-=.02; q+=rng.normal(0,.035)
     if len(p)>2: cv2.polylines(vein,[np.array(p,np.int32)],False,float(rng.uniform(.3,.9)),int(rng.integers(1,4)),cv2.LINE_AA)
@@ -22,7 +22,7 @@ def bill(name,w,h,c0,c1,big,small,ink=(255,255,255),kind=0,font='opentype/inter/
     if kind==1:   # rays
         an=np.arctan2(y-h*.42,x-w/2); im*=(.62+.38*(np.sin(an*13)>0))[...,None]
     if kind==2:   # soft lights
-        for i in range(26): X,Y,R=rng.random()*w,rng.random()*h,rng.uniform(.03,.12)*max(w,h); d=np.hypot(x-X,y-Y); im+=(np.clip((R-d)/3,0,1)*rng.uniform(.1,.35))[...,None]*(c1*.5+127)
+        for _i in range(26): X,Y,R=rng.random()*w,rng.random()*h,rng.uniform(.03,.12)*max(w,h); d=np.hypot(x-X,y-Y); im+=(np.clip((R-d)/3,0,1)*rng.uniform(.1,.35))[...,None]*(c1*.5+127)
     if kind==3:   # silk
         s=np.sin(u*7+f*9)+np.sin(v*9-f*7+1); im*=(.72+.28*s)[...,None]
     im=Image.fromarray(np.clip(im,0,255).astype(np.uint8)); d=ImageDraw.Draw(im)
@@ -40,3 +40,12 @@ def bill(name,w,h,c0,c1,big,small,ink=(255,255,255),kind=0,font='opentype/inter/
 bill('show1',384,640,(250,40,90),(60,10,120),'THE\nBIG\nSHOW','TONIGHT 8 PM',kind=1); bill('show2',384,640,(20,60,230),(10,200,230),'NEON\nNIGHTS','LIVE',kind=2); bill('show3',384,640,(200,20,30),(255,150,30),'HOLIDAY\nREVUE','NOW PLAYING',(255,236,190),3,'truetype/crosextra/Caladea-Bold.ttf')
 bill('show4',384,640,(20,10,40),(180,40,220),'MAGIC\nHOUR','TWICE NIGHTLY',kind=2); bill('show5',384,640,(10,90,70),(240,210,90),'JACKPOT','SLOTS  TABLES  SPORTS',(255,250,220),1); bill('wide1',768,320,(230,30,140),(70,40,230),'DANCE ALL NIGHT','',kind=2); bill('wide2',768,320,(255,120,20),(210,20,60),'FEAST','OPEN LATE',(255,244,214),3); bill('wide3',768,320,(20,120,255),(120,40,220),'ICE & FIRE','ON THE LAKE',kind=3)
 bill('silk_red',512,768,(200,16,16),(255,120,40),'','',kind=3); bill('silk_blue',512,768,(20,40,200),(80,190,255),'','',kind=3); bill('silk_pink',512,768,(230,40,150),(120,40,230),'','',kind=3); bill('lights',512,512,(30,20,90),(230,60,170),'','',kind=2)
+# bright pictures for the big boards: neutral shapes of our own, mostly white, as most boards on the Boulevard are
+r=np.random.default_rng(5)
+def pic(name,w,h,base,cols):
+    y,x=np.mgrid[0:h,0:w].astype(np.float32); a=np.ones((h,w,3),np.float32)*np.array(base,np.float32)
+    for c in cols:
+        cx,cy,rx,ry=r.uniform(0,w),r.uniform(0,h),r.uniform(.12,.35)*w,r.uniform(.12,.35)*h; k=np.exp(-(((x-cx)/rx)**2+((y-cy)/ry)**2)**2)[...,None]; a=a*(1-k)+np.array(c,np.float32)*k
+    for i in range(3): yy=int(h*(.70+.08*i)); cv2.rectangle(a,(int(w*.15),yy),(int(w*r.uniform(.5,.85)),yy+int(h*.03)),(.12,.12,.2),-1)
+    cv2.imwrite(f'screens/{name}.png',(np.clip(a,0,1)*255).astype(np.uint8)[:,:,::-1])
+pic('white1',768,320,(.96,.98,1),[(.55,.85,1),(1,.75,.9),(.98,.98,1)]); pic('white2',384,640,(.98,.97,1),[(1,.2,.3),(.2,.6,1)]); pic('white3',384,640,(.75,.93,1),[(.05,.45,1),(1,1,1),(.0,.8,.95)]); pic('white4',512,512,(1,.94,.96),[(1,.25,.6),(1,.8,.2),(.5,.2,1)])

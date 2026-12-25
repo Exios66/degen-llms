@@ -1,3 +1,4 @@
+# ruff: noqa: F401, F821, F841, UP031 (a part of build.py: runs there with exec and shares its names; short number formats and loops stay as they are)
 """The close neighbourhood, modelled: real reveals, ledges, mullions, rooms behind the glass.
 Run by build.py (shares its names). Measures come from the 0.25 m laser scan of the facades:
 storey heights, pilaster pitch, crown bands, coaster track. Metres, x east, y north, z above 655 m."""
@@ -34,7 +35,7 @@ class Run:
     def pt(s,u,v,o): u,v,o=np.broadcast_arrays(*[np.asarray(q,float) for q in(u,v,o)]); return np.stack([s.a[0]+s.t[0]*u+s.n[0]*o,s.a[1]+s.t[1]*u+s.n[1]*o,s.z+v],-1)
     def put(s,c,mat,tint,k,k2,uv):
         if s.fall and mat==WALL and np.ndim(k)==1: k=(*k[:3],s.fall)          # a wall lit from its foot
-        P=np.stack([np.atleast_2d(q).reshape(-1,3) if q.ndim==1 else q.reshape(-1,3) for q in np.broadcast_arrays(*c)],1); n=len(P)
+        P=np.stack([np.atleast_2d(q).reshape(-1,3) if q.ndim==1 else q.reshape(-1,3) for q in np.broadcast_arrays(*c)],1); len(P)
         fx=lambda a:a if a is None or np.ndim(a)<2 else np.asarray(a).reshape(-1,np.shape(a)[-1])
         if uv is None: rel=P[...,:2]-s.a; uv=np.stack([rel@s.t+rel@s.n,P[...,2]-s.b],-1)
         s.g.add(P,mat,fx(tint) if not isinstance(tint,int) else tint,fx(k),fx(k2),uv)
@@ -130,7 +131,7 @@ def block(g,p,z0,z1,tint,mat=WALL,flood=0,k=(.5,.5,0,0),roof=None,base=None):
 def turn(g,prof,x,y,z,tint,mat=WALL,n=24,flood=0,k=(.5,.5,0,0),base=None,squash=1,a0=0,a1=2*math.pi):
     """A lathed shape from (radius, height) pairs."""
     th=np.linspace(a0,a1,n+1); c,s=np.cos(th),np.sin(th)*squash
-    for (r0,h0),(r1,h1) in zip(prof,prof[1:]):
+    for (r0,h0),(r1,h1) in zip(prof,prof[1:], strict=False):
         P=np.stack([np.stack([x+r0*c[:-1],y+r0*s[:-1],np.full(n,z+h0)],-1),np.stack([x+r0*c[1:],y+r0*s[1:],np.full(n,z+h0)],-1),np.stack([x+r1*c[1:],y+r1*s[1:],np.full(n,z+h1)],-1),np.stack([x+r1*c[:-1],y+r1*s[:-1],np.full(n,z+h1)],-1)],1); uv=np.stack([np.stack([th[:-1]*max(r0,.5),np.full(n,h0+z-(z if base is None else base))],-1)]*4,1); uv[:,1,0]=uv[:,2,0]=th[1:]*max(r0,.5); uv[:,2:,1]+=h1-h0; g.add(P,mat,(*hexc(tint),flood),k,uv=uv)
 def rod(g,A,B,w,tint,mat=METAL,k=(.45,.5,0,0),n=4):
     """Bars between arrays of points: trusses, rails, masts, track."""
@@ -165,7 +166,7 @@ def lights(t,b,base,hh,flood,extra=None,rate=.014):
     gl_,_=glowof(t); st_=t.mul(mulc(t,base,gl_),t.m('EXPONENT',hh*(-.045))*grp(t,'STREETS')*.55); gn=t.new('ShaderNodeNewGeometry'); nx,ny,nz=vec(t,gn.outputs['Normal']); q=nx*.64+ny*.77; aim=(q*q*.5+.58)*(1-t.m('MAXIMUM',nz,0)*.6)*(1+t.m('MAXIMUM',nz*(-1.),0)*.35); fl=t.mul(base,flood*grp(t,'SIGNS')*(t.m('EXPONENT',hh*(-1.)*rate)*.88+.12)*aim); e=addc(t,st_,fl); e=e if extra is None else addc(t,e,extra); t.set(b.inputs['Emission Color'],e); b.inputs['Emission Strength'].default_value=1
 def wallmat():
     m,t,b=mat('n_wall'); geo=t.new('ShaderNodeNewGeometry'); P=geo.outputs['Position']; x,y,z=vec(t,P); uv=t.new('ShaderNodeUVMap',uv_map='m'); u,v,_=vec(t,uv.outputs[0]); tint=t.attr('tint','Color')
-    patch=t.noise(P,.07,4); streak=t.noise(join(t,x*1.6,y*1.6,z*.07),1.,3); fine=t.noise(P,2.2,3); foot=t.m('EXPONENT',t.m('MAXIMUM',v,0)*(-.7)); _,_,cs,_=attr3(t,'k'); bed=(z/(cs+1e-3)); jl=t.m('GREATER_THAN',cs,.05)*t.m('MAXIMUM',t.m('LESS_THAN',bed.fract(),.05),t.m('LESS_THAN',((x+y)/(cs*1.9+1e-3)+(bed.floor()*.5)).fract(),.028)); tone_=t.m('GREATER_THAN',cs,.05)*(t.rand(bed.floor(),((x+y)/(cs*1.9+1e-3)+(bed.floor()*.5)).floor(),3)-.5)*.13+1; c=t.mul(tint,(patch*.28+.80)*((streak*.34+.80))*(fine*.10+.95)*(1-foot*.22)*(1-jl*.30)*tone_);      # k.z: height of the stone courses, 0 for plaster
+    patch=t.noise(P,.07,4); streak=t.noise(join(t,x*1.6,y*1.6,z*.07),1.,3); fine=t.noise(P,2.2,3); foot=t.m('EXPONENT',t.m('MAXIMUM',v,0)*(-.7)); _,_,cs,_=attr3(t,'k'); bed=(z/(cs+1e-3)); jl=t.m('GREATER_THAN',cs,.05)*t.m('MAXIMUM',t.m('LESS_THAN',bed.fract(),.05),t.m('LESS_THAN',((x+y)/(cs*1.9+1e-3)+(bed.floor()*.5)).fract(),.028)); tone_=t.m('GREATER_THAN',cs,.05)*(t.rand(bed.floor(),((x+y)/(cs*1.9+1e-3)+(bed.floor()*.5)).floor(),3)-.5)*.13+1; c=t.mul(tint,(patch*.28+.80)*(streak*.34+.80)*(fine*.10+.95)*(1-foot*.22)*(1-jl*.30)*tone_);      # k.z: height of the stone courses, 0 for plaster
     t.set(b.inputs['Base Color'],c); b.inputs['Roughness'].default_value=.82; bump(t,b,t.noise(P,7,3),.012); lights(t,b,c,v,t.attr('tint','Alpha'),None,t.attr('k','Alpha')+.014); return m
 def panemat():
     """A window: mirror or clear glass over a room whose walls, bed wall, ceiling and curtains are worked out per eye ray."""

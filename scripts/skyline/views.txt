@@ -1,0 +1,22 @@
+# NAME|x,y,ground,eye|what else shot.py is told. The names are keys of PLACES in docs/js/gfx/vegas/data.js; queue.sh works through them from top to bottom
+skyfall_lounge|-236,158,3,131|"place":"skyfall_lounge","hide":["w_tower"],"fov":108,"pitch":-4,"w":3328,"h":1056,"spp":7,"nightspp":4,"lampspp":10,"thinspp":8
+foundation_room|-28,141,0,140|"place":"foundation_room","hide":["mandalay_tower"],"fov":108,"pitch":-4,"w":3328,"h":1056,"spp":7,"nightspp":4,"lampspp":10,"thinspp":8
+guest_room|-28,141,0,82|"place":"guest_room","hide":["mandalay_tower"],"fov":108,"pitch":-4,"w":3328,"h":1056,"spp":7,"nightspp":4,"lampspp":10,"thinspp":8
+strip_sidewalk|172,-38,-2,2|"place":"strip_sidewalk","bearing":302,"without":[[165,300,-110,60]],"pano":1,"fov":360,"below":0.13,"w":4096,"h":704,"spp":6,"nightspp":4,"lampspp":8,"thinspp":8
+sky_bridge|12,246,-1,9|"place":"sky_bridge","bearing":0,"clear":30,"pano":1,"fov":360,"below":0.4,"w":4096,"h":842,"spp":6,"nightspp":4,"lampspp":8,"thinspp":8
+strip_luxor|168,545,-1,2|"place":"strip_luxor","bearing":225,"hide":["sphinx","obelisk"],"pano":1,"fov":360,"below":0.16,"w":4096,"h":568,"spp":6,"nightspp":4,"lampspp":8,"thinspp":8
+strip_excalibur|178,1020,0,2|"place":"strip_excalibur","bearing":222,"hide":["castle","walkwall"],"pano":1,"fov":360,"below":0.16,"w":4096,"h":568,"spp":6,"nightspp":4,"lampspp":8,"thinspp":8
+excalibur_courtyard|-232,664,2,2|"place":"excalibur_courtyard","bearing":38,"pano":1,"fov":360,"below":0.13,"w":4096,"h":704,"spp":6,"nightspp":4,"lampspp":8,"thinspp":8
+valet_garage|-318,222,4,2|"place":"valet_garage","bearing":20,"pano":1,"fov":360,"below":0.13,"w":4096,"h":704,"spp":6,"nightspp":4,"lampspp":8,"thinspp":8
+delano_wing|-245,158,3,60|"place":"delano_wing","hide":["w_tower"],"fov":108,"pitch":-4,"spp":7,"nightspp":4,"lampspp":10,"thinspp":8,"w":2816,"h":894
+guest_corridor|-90,20,1,82|"place":"guest_corridor","fov":108,"pitch":-4,"spp":7,"nightspp":4,"lampspp":10,"thinspp":8,"w":2816,"h":894
+mandalay_place|-100,262,0,21|"place":"mandalay_place","bearing":0,"pano":1,"fov":360,"below":0.28,"w":3584,"h":597,"spp":6,"nightspp":4,"lampspp":8,"thinspp":8
+dest_bellagio|112,2330,-5,2|"place":"dest_bellagio","bearing":284,"fov":81,"pitch":12,"w":1760,"h":880,"spp":8,"nightspp":4,"lampspp":10,"thinspp":8
+dest_luxor|122,505,-1,2|"place":"dest_luxor","bearing":252,"fov":81,"pitch":13,"w":1760,"h":880,"spp":8,"nightspp":4,"lampspp":10,"thinspp":8
+dest_excalibur|152,905,0,2|"place":"dest_excalibur","bearing":258,"fov":75,"pitch":11,"w":1760,"h":880,"spp":8,"nightspp":4,"lampspp":10,"thinspp":8
+dest_bellagio_out|-20,2293,-4,2|"place":"dest_bellagio_out","bearing":85,"fov":81,"pitch":15,"w":1760,"h":880,"spp":8,"nightspp":4,"lampspp":10,"thinspp":8
+dest_luxor_out|122,505,-1,2|"place":"dest_luxor_out","bearing":17,"fov":69,"pitch":9,"w":1760,"h":880,"spp":8,"nightspp":4,"lampspp":10,"thinspp":8
+dest_circa|2492,8815,-36,2|"place":"dest_circa","bearing":36,"fov":99,"pitch":22,"w":1760,"h":880,"spp":8,"nightspp":4,"lampspp":10,"thinspp":8
+dest_circa_out|2492,8815,-36,2|"place":"dest_circa_out","bearing":180,"fov":79,"pitch":11,"w":1760,"h":880,"spp":8,"nightspp":4,"lampspp":10,"thinspp":8
+mandalay_beach|-95,-133,4,2|"place":"mandalay_beach","bearing":232,"hide":["poolside","loungers"],"clear":25,"grove":1,"posts":45,"pano":1,"fov":360,"below":0.16,"w":5120,"h":711,"spp":6,"nightspp":4,"lampspp":8,"thinspp":8
+lazy_river|-190,-205,4,2|"place":"lazy_river","bearing":30,"hide":["poolside","loungers"],"clear":25,"grove":1,"posts":45,"pano":1,"fov":360,"below":0.16,"w":4096,"h":568,"spp":6,"nightspp":4,"lampspp":8,"thinspp":8

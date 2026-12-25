@@ -1,8 +1,9 @@
+# ruff: noqa: B023, F821 (a part of build.py: runs there with exec and shares its names; helpers made in a loop are called in the same turn)
 # ---- the sphinx, the obelisk, tram, bridges, arena, ballpark, aircraft
 def loft(g,S,tint,mat=WALL,flood=0,k=(.5,.5,0,0),base=0,cap_=True,stripes=None):
     """Skin over a list of sections, each an array of points in the same order (outward by the left-hand rule along the list)."""
     S=[np.asarray(s,float) for s in S]
-    for i,(a,b) in enumerate(zip(S,S[1:])):
+    for i,(a,b) in enumerate(zip(S,S[1:], strict=False)):
         P=np.stack([a[:-1],a[1:],b[1:],b[:-1]],1); uv=np.stack([P[...,0]+P[...,1],P[...,2]-base],-1); g.add(P,mat,(*hexc(tint if stripes is None else stripes[i%len(stripes)]),flood),k,uv=uv)
     if cap_:
         for s in(S[0],S[-1]): c=s.mean(0); g.add(np.stack([s[:-1],s[1:],np.broadcast_to(c,s[1:].shape)],1),mat,(*hexc(tint),flood),k)
@@ -18,7 +19,7 @@ def sphinx(yc=441.):
     # chest, headcloth, face
     hx=26.6; el=lambda z,wy,xf,xb,e=2.3:np.stack([hx+np.where(np.cos(ph)>0,xf,xb)*np.sign(np.cos(ph))*np.abs(np.cos(ph))**(2/e),yc+wy*np.sign(np.sin(ph))*np.abs(np.sin(ph))**(2/e),np.full(41,z)],-1); ph=np.linspace(0,2*math.pi,41); GL=T_; BU=0xbcab88
     zs=np.linspace(18.2,34.4,28); wy=np.interp(zs,[18.2,22,25,28,31,33.4,34.4],[6.4,8.6,9.7,8.3,6.6,5.0,2.6]); xb=np.interp(zs,[18.2,22,25,28,31,33.4,34.4],[5,8,9.6,8.4,6.9,5.4,2.8]); xf=np.interp(zs,[18.2,22,25,28,31,33.4,34.4],[2.4,1.6,1.5,2.0,3.4,4.0,2.2])
-    loft(g,[el(z,a,b,c) for z,a,b,c in zip(zs,wy,xf,xb)],T_,WALL,F,(.5,.5,1.25,0))
+    loft(g,[el(z,a,b,c) for z,a,b,c in zip(zs,wy,xf,xb, strict=False)],T_,WALL,F,(.5,.5,1.25,0))
     X=hx+3.0; ball(g,X-.9,yc,28.3,3.9,3.55,4.7,T_,WALL,28,18,F); ball(g,X+.3,yc,25.4,2.6,2.4,2.0,T_,WALL,20,10,F)                    # skull, jaw
     turn(g,[(3.0,17.5),(2.7,20),(2.5,24)],X-1.6,yc,0,T_,WALL,20,F,base=z0)
     loft(g,[np.array([(X+2.75+a,yc+s*w,z) for a,s,w in((0,-1,.35+(30-z)*.07),(.45+(30-z)*.13,-1,.3+(30-z)*.05),(.62+(30-z)*.16,0,0),(.45+(30-z)*.13,1,.3+(30-z)*.05),(0,1,.35+(30-z)*.07))]) for z in(30.1,29.2,28.2,27.55,27.2)],T_,flood=F,base=z0,k=(.5,.5,1.25,0))   # nose
@@ -52,14 +53,14 @@ def obelisk(x=107.8,y=441.3):
             zz=H-13-i*4.3; q=(zz-h0)/(H-4.2-h0); c=np.array([x,y])+n*(W(q)+.12); sign(ch,c-t*1.1,c+t*1.1,z+zz,2.9,0x4a4234,0xffd35c,2.4,'serif',2.1,.1,.16)
 obelisk()
 # -- the tram: twin guideways on portal columns, traced from the map, levels from the scan
-TP=np.load('near-model/hi/p_tram.npy')[:,:3]; TK=cKDTree(TP[:,:2])
+TP=np.load('tiles/tram.npy')[:,:3]; TK=cKDTree(TP[:,:2])
 def railpath(pts):
     L=LineString(pts); n=int(L.length/6); q=np.array([L.interpolate(i*L.length/n).coords[0] for i in range(n+1)]); z=[]
     for p in q: h=TP[TK.query_ball_point(p,1.5),2]; z.append(np.percentile(h,88) if len(h)>8 else np.nan)
     z=np.array(z); i=np.arange(len(z)); ok=~np.isnan(z); z=np.interp(i,i[ok],z[ok]); gz=gnd(q[:,0],q[:,1]); z=np.clip(z,gz+4.5,gz+9.); z=nd.median_filter(z,9,mode='nearest'); z=nd.gaussian_filter1d(z,2.2,mode='nearest'); return q,z
 import pyarrow.parquet as pq_
 RAIL=[]
-for r_ in pq_.read_table('../sky/seg.parquet',columns=['geometry','names','subtype']).to_pylist():
+for r_ in pq_.read_table('map/seg.parquet',columns=['geometry','names','subtype']).to_pylist():
     if r_['subtype']=='rail' and 'Mandalay Bay Tram' in ((r_['names'] or {}).get('primary') or ''): c=np.array(shapely.from_wkb(r_['geometry']).coords)[:,:2]; RAIL.append(np.c_[(c[:,0]+115.1745)*111320*math.cos(math.radians(36.1)),(c[:,1]-36.0915)*110950])
 g=G('b_tram')
 def follow(q,z,off,lo,hi,w,tint,mat=WALL,k=(.5,.5,0,0),flood=0):
@@ -89,7 +90,7 @@ def footbridge(x0,y0,x1,y1,w=5.2,z=None,towers=(1,1)):
     for s in(-1,1):
         p0,p1=a+n*s*(w/2),b+n*s*(w/2); p0,p1=(p0,p1) if s>0 else (p1,p0); r=Run(g,p0,p1,z,z); k=int(r.L/1.9); i=A_(k); r.front(i*r.L/k+.06,(i+1)*r.L/k-.06,.15,2.2,-.08,METAL,0x8fa8ac,(.08,.35,0,0)); r.bar(i*r.L/k-.05,i*r.L/k+.05,0,2.35,-.12,.0,METAL,0xe3dfd4,(.4,.4,0,0)); r.bar(0,r.L,2.3,2.42,-.14,.02,METAL,0xe3dfd4,(.4,.4,0,0)); led(r,0,r.L,-.6,-.48,.02,0xfff0d0,1.6)
     for s in np.linspace(.12,.88,max(2,int(L/26))): c=a+u*L*s; zg=float(gnd(*c)); turn(g,[(.75,zg-.5),(.75,z-2),(1.6,z-1.15)],*c,0,0xc9c0ae,WALL,14,base=zg)
-    for e,f in zip((a,b),towers):
+    for e,f in zip((a,b),towers, strict=False):
         if not f: continue
         c=e+(e-(a+b)/2)/L*2*3.2; zg=float(gnd(*c)); q=affinity.rotate(rect(*c,7,7),math.degrees(math.atan2(u[1],u[0]))); block(g,q,zg-.5,zg+1,0xb9a98c,base=zg); [glaze(Run(g,p,o,zg+1,zg),A_(3)*7/3+.08,(A_(3)+1)*7/3-.08,0,z+2.2-zg-1,-.1,dict(glass=0x4a5f66,metal=.35,lit=1.,blind=0),npane=2,vs=.5) for p,o in edges(q)]; block(g,q.buffer(.5,join_style=2),z+2.2,z+3,0xe0d8c8,base=zg,flood=.2)
 footbridge(42,1004,42,1070); footbridge(100,1118,172,1118); footbridge(252,1000,252,1068); footbridge(102,960,186,958); footbridge(107,1419,172,1417)

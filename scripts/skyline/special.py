@@ -1,3 +1,4 @@
+# ruff: noqa: B007, B008, F821, UP031 (a part of shot.py: runs there with exec and shares its names; short number formats and loops stay as they are)
 # ---- the shapes no outline can give, the signs, the screens and every light that belongs to a landmark
 def poly(name,v,f,m,smooth=False,mi=None): return link(bpy.data.objects.new(name,mesh(name,v,f,m if isinstance(m,list) else [m],mi,smooth)))
 def lathe(name,prof,m,x,y,z,n=48,smooth=True,turn=0):
@@ -26,7 +27,7 @@ BEACONS=[]; dot0=dot
 def dot(x,y,z,r,col,power,group='STREETS',least=.40):
     if col[0]==1 and col[1]<=.05 and power>=24: BEACONS.append((x,y,z)); group='BEACONS'      # the game lets these blink
     dot0(x,y,z,r,col,power,group,least)
-OUT=A.get('hide',[]); HAVE=NEAR_HAS          # shapes the builder of the near hotels has made himself
+OUT=A.get('hide',[]); HAVE=NEAR_HAS          # shapes the near model (near*.py) brings itself
 iron=simple('iron',0x7a6248,.55,.3); steel=simple('steel',0x8a3b2c,.5,.4); stone=simple('stone',0xd0b88f,.85); copper=simple('copper',0x7fb09a,.6,0,0xc9ffe6,.35); whitep=simple('whitep',0xe9ebee,.4)
 def polyring(k,buf=0):
     b=BY[k]; o=b['outline']; return shapely.Polygon([(b['x']+o[i],b['y']+o[i+1]) for i in range(0,len(o),2)]).buffer(buf)
@@ -117,7 +118,7 @@ for i in range(3):
     for k in range(13): f=k/12; r=25*(1-f)**1.9+4.6; p=(x+r*math.cos(a),y+r*math.sin(a),z+f*112); pr and beam(pr,p,7.6-3.2*f,4); pr=p
 # ---- the guitar as it stands in December 2026: glass body up, neck a third built, cranes beside it, no strings of light yet
 x,y,z,h=at('guitar'); prof=[(0,40),(.03,44),(.10,47.5),(.18,48),(.27,46),(.36,40),(.44,34.5),(.50,33),(.56,34),(.64,38),(.72,41),(.80,41),(.87,37),(.93,29),(.97,19),(1,8)]; n=len(prof); GV=[];GF=[];GU=[];GA=[[],[],[],[]]; H=165
-def gface(p,u,q1,q2,w_,g__): k=len(GV); GV.extend(p); GF.append(tuple(range(k,k+len(p)))); GU.extend(u); [l.append(v) for l,v in zip(GA,((*w_,1),(*g__,1),q1,q2))]
+def gface(p,u,q1,q2,w_,g__): k=len(GV); GV.extend(p); GF.append(tuple(range(k,k+len(p)))); GU.extend(u); [l.append(v) for l,v in zip(GA,((*w_,1),(*g__,1),q1,q2), strict=False)]
 q1g=(.4,.33,.96,.88); deep,pale,fr=srgb(0x2f659c),srgb(0x86b8de),srgb(0x9fb4c4)
 for k in range(n-1):
     (f0,w0),(f1,w1)=prof[k],prof[k+1]; z0,z1=z+f0*H,z+f1*H
@@ -126,7 +127,7 @@ for k in range(n-1):
         for j in range(3): (a0,a1),(b0,b1)=cols[j],cols[j+1]; q=[(x+a0,yy,z0),(x+b0,yy,z0),(x+b1,yy,z1),(x+a1,yy,z1)]; uq=[(a0,f0*H),(b0,f0*H),(b1,f1*H),(a1,f1*H)]; q,uq=(q,uq) if sgn<0 else (q[::-1],uq[::-1]); gface(q,uq,q1g,(.08,.86,.31,0),fr,pale if j==1 else deep)
     for s_ in(-1,1): q=[(x+s_*w0,y-12,z0),(x+s_*w0,y+12,z0),(x+s_*w1,y+12,z1),(x+s_*w1,y-12,z1)]; uq=[(0,f0*H),(24,f0*H),(24,f1*H),(0,f1*H)]; q,uq=(q,uq) if s_>0 else (q[::-1],uq[::-1]); gface(q,uq,q1g,(.08,.86,.31,0),fr,deep)
 me=bpy.data.meshes.new('guitar'); me.from_pydata(GV,[],GF); me.uv_layers.new(name='m').data.foreach_set('uv',np.array(GU,np.float32).ravel())
-for n_,a_ in zip(('wall','glass','q1','q2'),GA): me.attributes.new(n_,'FLOAT_COLOR','FACE').data.foreach_set('color',np.array(a_,np.float32).ravel())
+for n_,a_ in zip(('wall','glass','q1','q2'),GA, strict=False): me.attributes.new(n_,'FLOAT_COLOR','FACE').data.foreach_set('color',np.array(a_,np.float32).ravel())
 me.materials.append(FARGLASS); link(bpy.data.objects.new('guitar',me))
 for k in range(int(H/3.35)):         # floor edges
     zz=k*3.35/H; wd=np.interp(zz,[p[0] for p in prof],[p[1] for p in prof]); [beam((x-wd,yy,z+zz*H),(x+wd,yy,z+zz*H),.28,1) for yy in(y-12.1,y+12.1)]
@@ -159,7 +160,7 @@ def pond(g,z):
     for tr_ in shapely.constrained_delaunay_triangles(p).geoms: c=list(tr_.exterior.coords)[:3]; c=c if tr_.exterior.is_ccw else c[::-1]; f.append((len(v),len(v)+1,len(v)+2)); v+=[(a,b_,z) for a,b_,*_ in c]
     poly('pond',v,f,wm)
 LAKE=None
-for r in pq.read_table('../sky/water.parquet').to_pylist():
+for r in pq.read_table('map/water.parquet').to_pylist():
     g=shapely.from_wkb(r['geometry']); 
     if g.geom_type not in('Polygon','MultiPolygon'): continue
     g=affinity.affine_transform(g,[KX,0,0,KY,-O[0]*KX,-O[1]*KY]); c=g.centroid
@@ -180,7 +181,7 @@ def promenade(lk,z):
     def bar(p,q,w,z0,z1):
         d=np.subtract(q,p); L_=np.hypot(*d); n_=np.array([-d[1],d[0]])/max(L_,1e-6)*w/2; o=len(BV_); r4=[np.add(p,n_),np.subtract(p,n_),np.subtract(q,n_),np.add(q,n_)]; BV_.extend([(*map(float,k),zz_) for zz_ in(z0,z1) for k in r4]); BF_.extend([(o+i,o+(i+1)%4,o+4+(i+1)%4,o+4+i) for i in range(4)]+[(o+4,o+5,o+6,o+7)])
     ring=shapely.LineString(lk.buffer(.55).simplify(.25).exterior.coords); me_=shapely.Point(P['x'],P['y']); c=list(ring.coords)
-    for a,b_ in zip(c,c[1:]): bar(a,b_,.34,z,z+.20); bar(a,b_,.30,z+.86,z+1.02)
+    for a,b_ in zip(c,c[1:], strict=False): bar(a,b_,.34,z,z+.20); bar(a,b_,.30,z+.86,z+1.02)
     for s in np.arange(0,ring.length,.38):
         p=ring.interpolate(s); d=p.distance(me_)
         if d<90 or (d<220 and int(s/.38)%3==0): q=ring.interpolate(s+.14); bar((p.x,p.y),(q.x,q.y),.14,z+.2,z+.86)
@@ -212,7 +213,7 @@ def pediment(key,az,wd,ht,off=1.6):
     cx,cy,ux,uy,nx_,ny_=r; z0=q['roof']-1; a=Vector((ux,uy,0)); n_=Vector((nx_,ny_,0)); c=Vector((cx,cy,z0)); v=[c-a*wd/2+n_*off,c+a*wd/2+n_*off,c+n_*off+Vector((0,0,ht)),c-a*wd/2-n_*9,c+a*wd/2-n_*9,c-n_*9+Vector((0,0,ht))]; poly('ped',[tuple(p) for p in v],[(0,1,2),(1,4,5,2),(3,0,2,5),(4,3,5),(0,3,4,1)],ped_)
 def wallrun(ring,az,ln,tol=30):
     """where a sign of length `ln` fits on the side of a building that faces compass `az`: middle, direction it reads in, and outward normal"""
-    n=np.array([math.sin(math.radians(az)),math.cos(math.radians(az))]); u=np.array([-n[1],n[0]]); p=shapely.Polygon(ring); us=ring@u; s=np.arange(us.min()+.5,us.max()-.5,1.0); w=np.full(len(s),-1e9); R=ring@n
+    n=np.array([math.sin(math.radians(az)),math.cos(math.radians(az))]); u=np.array([-n[1],n[0]]); shapely.Polygon(ring); us=ring@u; s=np.arange(us.min()+.5,us.max()-.5,1.0); w=np.full(len(s),-1e9); ring@n
     for i in range(len(ring)):
         a,b_=ring[i],ring[(i+1)%len(ring)]; ua,ub=a@u,b_@u
         if abs(ub-ua)<.05: continue
@@ -248,10 +249,10 @@ SIGN=[('MANDALAY BAY','mandalay_tower',(0,118,242,60,180),5.0,ROMAN,1.1,0xfff4d8
  ('CIRCA','circa',(118,298),11,BLACK,1.25,0xd9352b,0xff4a3a,2.6,14),('PLAZA','plaza_north',(118,180),8,BLACK,1.15,0xd9a93f,0xffcf5a,2.2,10),('GOLDEN NUGGET','golden_nugget_rush',(90,0,180),6,ROMAN,1.05,0xcaa24a,0xffcf5a,2.2,9),('the D','the_d',(270,180,0),11,HAND,1,0xd9352b,0xff4040,2.4,15),("BINION'S",'binions',(118,180,28),6.5,BLACK,1.05,0xd9352b,0xff5a3a,2.2,8),('FREMONT','fremont',(270,180,0),6,BLACK,1.1,0xd9a93f,0xffa04a,2.2,8),('FOUR QUEENS','four_queens_1',(0,90,270),4.6,ROMAN,1.05,0xd9a93f,0xffc070,2.2,7),('THE ORLEANS','orleans',(90,0,180),6,ROMAN,1.05,0x3f7f5f,0x6fff9f,2,9),('GOLD COAST','gold_coast',(90,180),5,BLACK,1.05,0xd9a93f,0xffc050,2,7)]
 def ring_of(key):
     if key in TOWERS: q=TOWERS[key]; return q['ring']+np.array(q['slant'])*(q['roof']-q['ground']),q['roof']
-    ov=globals().get('ROOFS',{}).get(key)          # the near builder may say where a hotel's top wall runs: {key: (ring, height)}
+    ov=globals().get('ROOFS',{}).get(key)          # the near model may say where a hotel's top wall runs: {key: (ring, height)}
     if ov: return np.array(ov[0]),ov[1]
     b=BY[key]; p=polyring(key); near_=[]
-    for w_,a,b_,z_,k_,l_,s_ in C['solids']:
+    for w_,_a,b_,z_,k_,l_,s_ in C['solids']:
         if b_>b['height']*.80: q=shapely.from_wkb(w_); q.area>250 and q.intersection(p).area>.4*q.area and near_.append((z_+b_,q))
     if not near_: return turnlist(p if p.geom_type=='Polygon' else p.geoms[0]),b['ground']+b['height']
     big=max(near_,key=lambda e:e[1].area); u=shapely.unary_union([q for t_,q in near_ if t_>big[0]-6 and q.distance(big[1])<3]+[big[1]]).buffer(1).buffer(-1); u=max(u.geoms,key=lambda g:g.area) if u.geom_type!='Polygon' else u; return turnlist(u.simplify(.8)),big[0]
@@ -300,7 +301,7 @@ x,y=2020,4960; screen('show5',x,y,20,60,180,24,1.8,both=True,post=1)       # Wes
 # ---- lines of light on walls: Rio's bands, Circa's floors, Fontainebleau's rim, Veer's leaning edges, the drifting blue stars of the Cosmopolitan
 LV=[];LF=[];LK=[]
 def strip_line(a,b_,r,col,p):
-    n=len(LV); d=math.hypot((a[0]+b_[0])/2-P['x'],(a[1]+b_[1])/2-P['y']); R=max(r,d*PX*.28); p*=min(1,(r/R)**.9); rod(LV,LF,[],a,b_,R,R,4,0); LK.extend([(*[c*p for c in col],1)]*(len(LF)-len(LK)))
+    len(LV); d=math.hypot((a[0]+b_[0])/2-P['x'],(a[1]+b_[1])/2-P['y']); R=max(r,d*PX*.28); p*=min(1,(r/R)**.9); rod(LV,LF,[],a,b_,R,R,4,0); LK.extend([(*[c*p for c in col],1)]*(len(LF)-len(LK)))
 def rimline(key,below,col,p,step=0,n=1,r=.22):
     q=TOWERS.get(key)
     if not q: return
@@ -315,8 +316,8 @@ def outline_(key,col,p,r=.22,rim=True,below=.4,every=1):
     for i in range(0,len(c),every): strip_line((*c[i],b['ground']+3),(*c[i],top-below),r,col,p)
     if rim: [strip_line((*c[i],top-below),(*c[(i+1)%len(c)],top-below),r,col,p) for i in range(len(c))]
 outline_('polo_towers',rgb(0x7a30ff),9,.35); outline_('horseshoe',rgb(0xff3a20),3,.25); outline_('planet_hollywood',rgb(0xffb040),3.5,.3,True,.4,3); outline_('linq',rgb(0xff30a0),3,.3); outline_('harrahs_1',rgb(0xb040ff),4,.3); outline_('flamingo_1',rgb(0xff30a0),5,.35); [outline_('signature_%d'%i,rgb(0xffb040),3.2,.3,False,6) for i in(1,2,3)]; outline_('grand_chateau',rgb(0xffc850),0,.2,False)
-c=ring_of('grand_chateau')[0]; [strip_line((*a,ring_of('grand_chateau')[1]+.4),(*b_,ring_of('grand_chateau')[1]+.4),.35,rgb(0xffc040),4) for a,b_ in zip(c,np.roll(c,-1,0))]
-c=BY['tmobile_arena']['outline']; b_=BY['tmobile_arena']; c=[(b_['x']+c[i],b_['y']+c[i+1]) for i in range(0,len(c),2)]; c=list(shapely.Polygon(c).convex_hull.buffer(-6).exterior.coords); [strip_line((*a[:2],b_['ground']+38.6),(*q[:2],b_['ground']+38.6),.3,rgb(0xff30b0),4) for a,q in zip(c,c[1:])]
+c=ring_of('grand_chateau')[0]; [strip_line((*a,ring_of('grand_chateau')[1]+.4),(*b_,ring_of('grand_chateau')[1]+.4),.35,rgb(0xffc040),4) for a,b_ in zip(c,np.roll(c,-1,0), strict=False)]
+c=BY['tmobile_arena']['outline']; b_=BY['tmobile_arena']; c=[(b_['x']+c[i],b_['y']+c[i+1]) for i in range(0,len(c),2)]; c=list(shapely.Polygon(c).convex_hull.buffer(-6).exterior.coords); [strip_line((*a[:2],b_['ground']+38.6),(*q[:2],b_['ground']+38.6),.3,rgb(0xff30b0),4) for a,q in zip(c,c[1:], strict=False)]
 for k in('veer_west','veer_east'):
     q=TOWERS.get(k)
     if q: [strip_line((*c,q['ground']),(*(c+np.array(q['slant'])*(q['roof']-q['ground'])),q['roof']),.2,rgb(0xfff4d0),2.4) for c in grown(q['ring'],1.0)]

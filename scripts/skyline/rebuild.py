@@ -14,7 +14,7 @@ def rays():
     t=math.tan(math.radians(J['fov']/2))*2; X,Y=np.meshgrid(x*t,y*t*h/w); p=math.radians(J['pitch']); f=math.cos(p)-Y*math.sin(p); u=math.sin(p)+Y*math.cos(p); return np.degrees(np.arctan2(u,np.hypot(f,X))),np.degrees(np.arctan2(X,f))+B
 U,B=rays()
 def sky(el,az):
-    k=float(np.interp(el,s['suns'],np.arange(s['depth']))); i=min(int(k),s['depth']-2); a=SKY[i]*(1-(k-i))+SKY[i+1]*(k-i); v=np.sqrt(np.clip(U,0,90)/90)*(s['height']-1); o=np.abs((B-az+180)%360-180)/180*(s['width']-1); return cv2.remap(a,o.astype(np.float32),v.astype(np.float32),cv2.INTER_LINEAR,borderMode=cv2.BORDER_REPLICATE)
+    k=float(np.interp(el,s['suns'],np.arange(s['depth']))); i=min(int(k),s['depth']-2); a=SKY[i]*(1-(k-i))+SKY[i+1]*(k-i); v=np.sqrt(np.clip(U,0,90)/90)*(s['height']-1); o=np.abs((B-az+180)%360-180)/180*(s['width']-1); o=np.where(o<1,o*o*(2-o),o); return cv2.remap(a,o.astype(np.float32),v.astype(np.float32),cv2.INTER_LINEAR,borderMode=cv2.BORDER_REPLICATE)
 def weights(el,morning):
     k=K['am' if morning else 'pm']; i=next((i for i in range(len(k)-1) if el<k[i+1][1]),len(k)-2); f=min(max((el-k[i][1])/(k[i+1][1]-k[i][1]),0),1); f=f*f*(3-2*f); return {k[i][0]:1-f,k[i+1][0]:f}
 IN=np.array([[.842479062253094,.0423282422610123,.0423756549057051],[.0784335999999992,.878468636469772,.0784336],[.0792237451477643,.0791661274605434,.879142973793104]],np.float32); OUT=np.array([[1.19687900512017,-.0528968517574562,-.0529716355144438],[-.0980208811401368,1.15190312990417,-.0980434501171241],[-.0990297440797205,-.0989611768448433,1.15107367264116]],np.float32)

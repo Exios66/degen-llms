@@ -38,12 +38,16 @@ export async function loadSmall(name, { small: { w, h, order } }) {
   return Object.fromEntries(await Promise.all(order.map(async (layer, i) => [layer, await createImageBitmap(sheet, 0, i * h, w, h, plain)])));
 }
 
+/** Rooms of the pool gardens that borrow the ring from the lazy river, until one of their own is taken: the beach's is nearer, but there a wall beside the sand hides the towers. */
+const GARDENS = { beach_club: "lazy_river", cabana_row: "lazy_river", rave_stage: "lazy_river" };
+
 /**
  * The picture to show at a spot on the map: its own, or else the one taken nearest to it that looks its way. Twice as high up counts like a walk of
  * two hundred metres: the town from a roof does not pass for the town from the kerb.
  */
 export function pictureFor(spot, name = "") {
   if (PICTURES[name]) return name;
+  if (PICTURES[GARDENS[name]]) return GARDENS[name];
   const above = (z) => Math.log2(Math.max(3, z + 4)); let best = null; let least = Infinity;
   for (const [key, [x, y, z, bearing, wide]] of Object.entries(PICTURES)) {
     const turned = Math.abs(((spot.bearing - bearing + 540) % 360) - 180); const aside = wide < 359 && turned > Math.max(4, wide / 2 - 25) ? 1e6 + turned : 0;

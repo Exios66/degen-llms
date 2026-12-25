@@ -1,4 +1,5 @@
-import numpy as np,cv2,pickle,json
+"""The colour of the ground: satellite, sharpened with the brightness the laser scan saw -> near_g.png, far_g.png"""
+import numpy as np,cv2,pickle
 sat=np.load('sat_near.npy').astype(np.float32); SB=(-7000,-7000,10)
 for a in('near','far'):
     X0,X1,Y0,Y1,R=pickle.load(open(a+'.pkl','rb'))['box']; I=cv2.imread(a+'_i.png',0).astype(np.float32)/255; ny,nx=I.shape

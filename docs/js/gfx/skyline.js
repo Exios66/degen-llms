@@ -151,7 +151,8 @@ const SKY_FRAG = `${LOOKUP}
     float past = max(uv.y - 1.0, 0.0); gx.x += past * 0.15; uv.y = min(uv.y, 1.0 - past * 0.02);
     float in_ = uCut.y > 6.28 && uFlat.x == 0.0 ? 1.0 : smoothstep(0.0, 0.02, uv.x) * smoothstep(1.0, 0.98, uv.x);
     float under = step(0.0, uv.y) * in_ * uShow;
-    vec2 m = textureGrad(matte, uv, gx, gy).rg; float cover = m.r * under, metres = 50.0 * (pow(1201.0, m.g) - 1.0);
+    // The small sheet's compression leaves walls a hair short of solid, and a sunset burns through that.
+    vec2 m = textureGrad(matte, uv, gx, gy).rg; float cover = min(m.r * 1.06, 1.0) * under, metres = 50.0 * (pow(1201.0, m.g) - 1.0);
     // The light that lifts the town behind toys in full sun would wash out the blue over it.
     vec3 c = cover < 0.995 ? heaven(d, b, max(up, 0.0)) * (1.0 - cover) / mix(1.0, uGain, smoothstep(0.0, 0.25, up)) : vec3(0.0);
     float now = uTime * (1.0 - uCalm); vec2 cell = uv * uSize;

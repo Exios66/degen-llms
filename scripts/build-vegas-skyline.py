@@ -503,14 +503,14 @@ def main():
     fill = np.zeros((NY, NX)); mass = np.zeros((NY, NX)); tree = shapely.STRtree([shapely.Polygon([(r[8][k] + r[2], r[8][k + 1] + r[3]) for k in range(0, len(r[8]), 2)]).buffer(0) for r in out])
     w = pq.read_table(at("w.parquet"), columns=["geometry", "height", "num_floors"])
     G = local(shapely.from_wkb(w["geometry"].to_numpy(zero_copy_only=False))); area = shapely.area(G); C = shapely.centroid(G); cx, cy = shapely.get_x(C), shapely.get_y(C)
-    H = np.array([a or (b or 0) * FLOOR for a, b in zip(w["height"].to_pylist(), w["num_floors"].to_pylist())], float); H[H == 0] = np.where(area[H == 0] < 500, 4.5, 8)
+    H = np.array([a or (b or 0) * FLOOR for a, b in zip(w["height"].to_pylist(), w["num_floors"].to_pylist(), strict=True)], float); H[H == 0] = np.where(area[H == 0] < 500, 4.5, 8)
     inside = np.zeros(len(G), bool); inside[np.unique(tree.query(C, predicate="within")[0])] = True
     ix, iy = ((cx - X0) // cell).astype(int), ((cy - Y0) // cell).astype(int); ok = ~inside & (ix >= 0) & (ix < NX) & (iy >= 0) & (iy < NY)
     np.add.at(fill, (iy[ok], ix[ok]), area[ok]); np.add.at(mass, (iy[ok], ix[ok]), (area * np.minimum(H, 40) ** 2)[ok])
     tall = np.sqrt(mass / np.maximum(fill, 1)); cover = fill / cell ** 2      # root mean square: the taller blocks count for more
     cls = np.clip(np.ceil(cover / .05), 0, 8).astype(int); cls[cover < .004] = 0
     hc = np.digitize(tall, [4.2, 5.2, 6.5, 8, 10, 13, 17, 23])
-    rows = ["".join(CODE[int(a * 9 + b)] if a else " " for a, b in zip(cls[j], hc[j])) for j in range(NY - 1, -1, -1)]
+    rows = ["".join(CODE[int(a * 9 + b)] if a else " " for a, b in zip(cls[j], hc[j], strict=True)) for j in range(NY - 1, -1, -1)]
 
     # Streets, rails, runways.
     seg = load(at("seg.parquet")); lines = []

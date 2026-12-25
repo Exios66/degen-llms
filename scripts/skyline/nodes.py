@@ -1,5 +1,4 @@
 """Write shader maths as Python: E(...) + - * / and functions become Math nodes."""
-import bpy
 class T:
     def __init__(s,tree): s.t=tree; s.l=tree.links; s.n=tree.nodes; s.x=0
     def new(s,kind,**k):
@@ -27,7 +26,7 @@ class T:
     def ramp(s,f,stops):
         n=s.new('ShaderNodeValToRGB'); s.set(n.inputs[0],f); e=n.color_ramp.elements
         while len(e)<len(stops): e.new(.5)
-        for q,(p,c) in zip(e,stops): q.position=p; q.color=c4(c)
+        for q,(p,c) in zip(e,stops, strict=False): q.position=p; q.color=c4(c)
         return E(s,n.outputs[0])
 def c4(c): return c if isinstance(c,E) else (*c[:3],1)
 class E:

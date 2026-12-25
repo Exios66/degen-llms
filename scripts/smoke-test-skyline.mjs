@@ -72,6 +72,7 @@ check("every room and window that asks for the city gets a picture that looks it
     for (const { place, bearing } of asks) { const spot = typeof place === "string" ? PLACES[place] : place; if (!spot) continue; const name = pictureFor({ ...spot, bearing: bearing ?? spot.bearing }, typeof place === "string" ? place : ""); assert(name, id); const [, , , b, wide] = PICTURES[name]; assert(Math.abs((((bearing ?? spot.bearing) - b + 540) % 360) - 180) <= Math.max(4, wide / 2), `${id} looks past ${name}`); }
   }
 });
+check("the gardens by the pools look at the towers, not at the wall beside the beach", () => { for (const name of ["beach_club", "cabana_row", "rave_stage"]) assert([name, "lazy_river"].includes(pictureFor(PLACES[name], name)), name); });
 check("frames name real places, with sane numbers", () => { for (const [k, { lens, dip }] of Object.entries(FRAMES)) { assert(PLACES[k], k); assert(lens > 0.2 && lens <= 1.2 && dip >= 0 && dip < 40, k); } });
 check("a lowered horizon is lowered straight ahead, whichever way the camera faces", () => {
   const city = new Skyline("strip_sidewalk", { quality: "low" }); city.ready.catch(() => {});

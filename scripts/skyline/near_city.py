@@ -1,10 +1,11 @@
+# ruff: noqa: B007, F821, UP031 (a part of build.py: runs there with exec and shares its names; short number formats and loops stay as they are)
 # ---- streets, bridges, tram, the hotels up the road
 ZONE.append((sbox(-180,725,60,945),16.))      # the whole castle hill is modelled above the casino roof
 exec(open('near_newyork.py').read())
 # Liberty, 46 m with her base, on the harbour corner where the scan has her
 def liberty(x,y,z,face):
     """She looks along `face` (radians from east); u forward, v to her left. The torch is in her right hand and dark, the tablet on her left arm."""
-    g=G('b_liberty'); gr=0xb9c9bd; st=0xc2b08f; k=(.75,0,0,0); f=.2
+    g=G('b_liberty'); gr=0xb9c9bd; st=0xc2b08f; f=.2
     for a,b,h0,h1 in((13,13,0,3),(9.4,9.4,3,6),(7.2,6.4,6,17.5),(8.0,8.0,17.5,18.6),(6.2,5.8,18.6,20.4)): turn(g,[(a*.707,z+h0),(b*.707,z+h1),(.1,z+h1)],x,y,0,st,WALL,4,.22,base=z,a0=math.pi/4+face,a1=2*math.pi+math.pi/4+face)
     c,s=math.cos(face),math.sin(face); X=lambda u,v:(x+u*c-v*s,y+u*s+v*c); zz=z+20.4; W3=lambda u,v,h:np.stack([x+u*c-v*s,y+u*s+v*c,zz+h],-1)
     def skin(P): q=np.stack([P[:-1,:-1],P[:-1,1:],P[1:,1:],P[1:,:-1]],2).reshape(-1,4,3); g.add(q,WALL,(*hexc(gr),f),k=(.5,.5,0,.012))
@@ -16,9 +17,9 @@ def liberty(x,y,z,face):
     ball(g,*X(.12,0),zz+18.7,.98,.98,1.32,gr,WALL,20,14,f,(.5,.5,0,0)); ball(g,*X(-.35,0),zz+18.9,1.12,1.12,1.15,gr,WALL,16,10,f*.8,(.5,.5,0,0)); ball(g,*X(1.02,0),zz+18.55,.24,.17,.36,gr,WALL,8,6,f,(.5,.5,0,0)); ball(g,*X(.86,0),zz+17.72,.3,.42,.22,gr,WALL,8,6,f,(.5,.5,0,0))
     turn(g,[(1.16,zz+19.35),(1.24,zz+19.45),(1.20,zz+20.05),(1.28,zz+20.15),(.95,zz+20.25)],x,y,0,gr,WALL,24,f,(.5,.5,0,0),z)
     q=np.linspace(-1.1,1.1,11)
-    for a,b in zip(q[:-1],q[1:]): A,B=X(1.27*math.cos(a+.03),1.27*math.sin(a+.03)),X(1.27*math.cos(b-.03),1.27*math.sin(b-.03)); g.add(np.array([[(*A,zz+19.52),(*B,zz+19.52),(*B,zz+19.98),(*A,zz+19.98)]]),GLOW,0xffb547,(1.6,1,0,0))
-    a=np.linspace(-1.5,1.5,7); [turn_(g,p,q_,.17,gr,f) for p,q_ in zip([(*X(1.15*math.cos(q),1.15*math.sin(q)),zz+20.1) for q in a],[(*X(2.7*math.cos(q),2.9*math.sin(q)),zz+21.2+1.7*math.cos(q)) for q in a])]
-    sh=np.array([*X(.1,-1.75),zz+15.2]); el_=np.array([*X(.35,-2.35),zz+19.6]); hd=np.array([*X(.45,-2.2),zz+23.6]); kw=dict(); rod(g,[sh],[el_],1.75,np.array([*hexc(gr),f]),WALL,(.5,.5,0,0),10); rod(g,[el_],[hd],1.15,np.array([*hexc(gr),f]),WALL,(.5,.5,0,0),10); ball(g,*sh,1.15,1.15,1.2,gr,WALL,14,10,f,(.5,.5,0,0)); ball(g,*el_,.72,.72,.75,gr,WALL,12,8,f,(.5,.5,0,0)); ball(g,*hd,.62,.62,.6,gr,WALL,12,8,f,(.5,.5,0,0))
+    for a,b in zip(q[:-1],q[1:], strict=False): A,B=X(1.27*math.cos(a+.03),1.27*math.sin(a+.03)),X(1.27*math.cos(b-.03),1.27*math.sin(b-.03)); g.add(np.array([[(*A,zz+19.52),(*B,zz+19.52),(*B,zz+19.98),(*A,zz+19.98)]]),GLOW,0xffb547,(1.6,1,0,0))
+    a=np.linspace(-1.5,1.5,7); [turn_(g,p,q_,.17,gr,f) for p,q_ in zip([(*X(1.15*math.cos(q),1.15*math.sin(q)),zz+20.1) for q in a],[(*X(2.7*math.cos(q),2.9*math.sin(q)),zz+21.2+1.7*math.cos(q)) for q in a], strict=False)]
+    sh=np.array([*X(.1,-1.75),zz+15.2]); el_=np.array([*X(.35,-2.35),zz+19.6]); hd=np.array([*X(.45,-2.2),zz+23.6]); rod(g,[sh],[el_],1.75,np.array([*hexc(gr),f]),WALL,(.5,.5,0,0),10); rod(g,[el_],[hd],1.15,np.array([*hexc(gr),f]),WALL,(.5,.5,0,0),10); ball(g,*sh,1.15,1.15,1.2,gr,WALL,14,10,f,(.5,.5,0,0)); ball(g,*el_,.72,.72,.75,gr,WALL,12,8,f,(.5,.5,0,0)); ball(g,*hd,.62,.62,.6,gr,WALL,12,8,f,(.5,.5,0,0))
     for i in range(5): h=.6+i*.75; o=sh+(el_-sh)*h/4.6; turn(g,[(.98-.05*i,o[2]-.18),(1.10-.06*i,o[2]),(.96-.05*i,o[2]+.2)],o[0],o[1],0,gr,WALL,14,f,(.5,.5,0,0),z)
     turn(g,[(.12,hd[2]-1.7),(.3,hd[2]-.6),(.34,hd[2]+.6),(.95,hd[2]+1.3),(1.0,hd[2]+1.55),(.85,hd[2]+1.6)],hd[0],hd[1],0,gr,WALL,16,f,(.5,.5,0,0),z); [turn_(g,(hd[0]+.92*math.cos(t),hd[1]+.92*math.sin(t),hd[2]+1.5),(hd[0]+.98*math.cos(t),hd[1]+.98*math.sin(t),hd[2]+1.95),.09,gr,f) for t in np.arange(12)*math.pi/6]
     turn(g,[(.5,hd[2]+1.6),(.8,hd[2]+2.1),(.72,hd[2]+2.7),(.35,hd[2]+3.2),(.06,hd[2]+3.7)],hd[0],hd[1],0,0x5a4630,METAL,12,.05,(.45,.7,0,0),z)
@@ -61,7 +62,7 @@ def mgm(p,z1,crown=True):
     walls(g,q,zt+.6,MB_,lambda r:plain(r,0,z1-zt-1.2,dict(wall=0x215c4a,flood=.7,trim=0x2b6a56,joint=2.2 if crown else 0))); cornice(p,z1-.7,.8,.55,g,0x4a9680,.7,MB_); finish_roof(g,p,zt+.6,z1-zt-.6,0x2a7d62,MB_,.3); kit(g,p,zt+.6,14,9); return q
 cross=outline('mgm_grand'); mq=mgm(cross,81.); zone(cross,6); W_=[(228,322,30.6),(322,334,34.),(334,343.5,41.2),(343.5,351.5,46.4),(351.5,359.5,51.7),(359.5,367.5,57.),(367.5,375.5,62.2),(375.5,383.5,66.6),(383.5,391.5,71.8),(391.5,405,75.4)]; zone(sbox(228,1198,410,1223),4)
 for a,b,h in W_: mgm(sbox(a,1201.4,b+.4,1219.6 if a<344 else 1221.6),h,False)
-for (a,b),n in(((453,1200),180),):
+for (a,b),_n in(((453,1200),180),):
     pass
 for f,nr,w in((180,(430,1200),25),(180,(530,1201),62),(0,(530,1223),62),(270,(453,1145),70),(270,(453,1280),70),(90,(475,1145),70),(90,(475,1280),70),(180,(464,1092),0)):
     e=longest(cross,f,12,nr)

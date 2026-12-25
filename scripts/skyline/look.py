@@ -63,7 +63,6 @@ def _field():
     """tiles of streaky noise: folded over themselves so that they fray"""
     global _CF
     if _CF is None:
-        import cv2
         g=np.random.default_rng(12); n=1024
         def oct_(a,b): q=np.fft.rfft2(g.normal(size=(n,n))); fy=np.fft.fftfreq(n)[:,None]*n; fx=np.fft.rfftfreq(n)[None]*n; k=np.hypot(fx/a,fy/b); w=1/(1+k**2)**1.15; w[0,0]=0; r=np.fft.irfft2(q*w,s=(n,n)); return ((r-r.mean())/r.std()).astype(np.float32)
         _CF=(oct_(3,3),oct_(3,3),oct_(5,16),oct_(16,70),oct_(3.,4.))

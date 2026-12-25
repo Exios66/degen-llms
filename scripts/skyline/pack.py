@@ -1,3 +1,4 @@
+# ruff: noqa: UP031 (short number formats and loops stay as they are)
 """python pack.py x.layers.npz out/x [quality 88] [width]: the linear layers as 8-bit WebP, with x.json that says how to read them. A width makes a small set for phones.
 python pack.py look out/look : the sky of every hour (look.sky.bin), the weights and the shares of the lamps (look.json), once for all views"""
 import sys,json,os,numpy as np

@@ -1,3 +1,4 @@
+# ruff: noqa: F821 (a part of build.py: runs there with exec and shares its names)
 # ---- the hotels themselves. Heights are absolute (z above 655 m) as the scan gives them
 HAS={'castle','liberty','mandalay_tower','w_tower','excalibur_south_tower','excalibur_north_tower','mgm_grand','park_mgm'}; OBJ={}; NEAR_I=set(); ZONE=[]          # ZONE: (footprint, lowest z): scan solids inside are replaced by a model
 def G(name): return OBJ.setdefault(name,Geo(name))
@@ -31,12 +32,12 @@ SCRM={}
 def screen(a,b,z,h,img):
     """An LED face with its picture, legible by day, brilliant by night."""
     if img not in SCRM:
-        m,t,b_=mat('n_screen_'+img); i_=t.new('ShaderNodeTexImage',extension='EXTEND'); i_.image=bpy.data.images.load(os.path.abspath(f'far-and-light/dev/screens/{img}.png')); i_.image.pack(); uv=t.new('ShaderNodeUVMap',uv_map='m'); t.l.new(uv.outputs[0],i_.inputs[0]); t.set(b_.inputs['Base Color'],t.mul(E(t,i_.outputs[0]),.55)); b_.inputs['Roughness'].default_value=.5; t.l.new(i_.outputs[0],b_.inputs['Emission Color']); t.set(b_.inputs['Emission Strength'],grp(t,'SIGNS')*1.7+.25); SCRM[img]=m
+        m,t,b_=mat('n_screen_'+img); i_=t.new('ShaderNodeTexImage',extension='EXTEND'); i_.image=bpy.data.images.load(os.path.abspath(f'screens/{img}.png')); i_.image.pack(); uv=t.new('ShaderNodeUVMap',uv_map='m'); t.l.new(uv.outputs[0],i_.inputs[0]); t.set(b_.inputs['Base Color'],t.mul(E(t,i_.outputs[0]),.55)); b_.inputs['Roughness'].default_value=.5; t.l.new(i_.outputs[0],b_.inputs['Emission Color']); t.set(b_.inputs['Emission Strength'],grp(t,'SIGNS')*1.7+.25); SCRM[img]=m
     r=Run(None,a,b,z); P=np.stack([r.pt(0,0,.2),r.pt(r.L,0,.2),r.pt(r.L,h,.2),r.pt(0,h,.2)])[None]; g=Geo('b_screen'); g.add(P,0,0xffffff,uv=np.array([[(0,0),(1,0),(1,1),(0,1)]])); g.write([SCRM[img]])
 # -- Luxor: two stepped towers, cross plan, ten-metre steps of 8.5 m, dark bronze glass in sand frames
 LUX=dict(wall=0x2b2119,glass=0x1c1714,bay=3.5,storey=2.85,band=.42,npane=2,metal=.86,lit=.32,fin=.12,fincol=0x3a2c20,mull=.05,flood=.05,deep=.2); SAND=0x3b2d21; LTOP=0xa7a297
 def frame_wall(r,h,st):
-    n=max(1,round(h/st['storey'])); r2=r; e=.9 if r.L>8 else 0
+    n=max(1,round(h/st['storey'])); 
     ribbon(r,0,n,{**st,'storey':h/n}); r.bar(np.array([0,r.L-1.15]),np.array([1.15,r.L]),0,h,-.2,.28,WALL,(*hexc(SAND),.0),under=False) if r.L>5 else None; r.bar(0,r.L,h-.5,h+.9,-.2,.12,WALL,(*hexc(LTOP),.05),ends=True)
 for cx in(-187.6,-49.4):
     g=G('b_luxor_towers'); z0=-3; core=sbox(cx-10.6,538.4,cx+10.6,633.); mid=sbox(cx-10.6,557,cx+10.6,615); zone(sbox(cx-62,537,cx+62,634),8)
@@ -56,7 +57,7 @@ for cx in(-187.6,-49.4):
 exec(open('near_castle.py').read())
 exec(open('near_city.py').read())
 exec(open('near_more.py').read())
-exec(open('near_more2.py').read())
+exec(open('near_front.py').read())
 exec(open('near_ground.py').read())
 exec(open('near_low.py').read())
 for g in OBJ.values(): g.write(NMATS)

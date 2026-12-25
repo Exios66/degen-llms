@@ -1,4 +1,5 @@
-# -- New York-New York: every tower with its own stone, glass and floodlight, as in the owner's photograph from the bridge; heights from the scan
+# ruff: noqa: F821 (a part of build.py: runs there with exec and shares its names)
+# -- New York-New York: every tower with its own stone, glass and floodlight, as in the photograph from the bridge; heights from the scan
 def nytower(key,wall,st,top=None,z0=-6.,trim=None,crown=1.4,poly=None,fall=0.,flood0=None):
     p=clean(poly or outline(key),.3); t=top or scan_top(p,55); g=G('b_nyny'); s={**dict(wall=wall,trim=trim or wall,glass=0x23292e,bay=2.5,storey=2.63,fw=.52,fh=.60,sill=.24,deep=.26,metal=.3,lit=0.048,npane=1,ledge=0,flood=.30),**st}; n=max(1,round((t-z0)/s['storey'])); s['storey']=(t-z0)/n
     def f(r): r.fall=fall; (ribbon if s.get('curtain') else punched)(r,0,n,s)
@@ -71,7 +72,7 @@ turn(g,[(5.6,9),(5.6,15.4)],x,y,0,0xcfc9bb,WALL,28,.8,(.5,.5,0,.05),9); a=np.ara
 turn(g,[(7.,15.2),(7.5,15.5),(7.5,16.4),(6.6,16.5),(6.6,17.4),(6.1,17.5),(6.1,18.2),(5.7,18.3)],x,y,0,0xf4f1ea,WALL,36,.7,base=12); th=np.linspace(0,math.pi/2,10); turn(g,[(5.6*math.cos(t)+.02,18.3+5.*math.sin(t)) for t in th],x,y,0,0xc3c8cc,METAL,32,.25,(.32,.75,0,0),16); rod(g,[(x+5.62*math.cos(t),y+5.62*math.sin(t),18.3) for t in a],[(x+4.*math.cos(t),y+4.*math.sin(t),21.9) for t in a],.14,0x8e969c); turn(g,[(.8,23.2),(.8,24.1),(.45,24.2),(.35,25.2),(.45,26.),(.28,26.6),(.2,26.8),(.24,27.1),(.02,27.4)],x,y,0,0x3b4038,METAL,10,0,(.5,.6,0,0),22)
 BRK=0xa6634a; STN=0xe8dcc2; COP=0x4d8f7c
 def ellis(a,b,d=15.):
-    p=bandpoly(a,b,d); zone(p.buffer(1),-20); walls(g,p,-1.5,-1.5,lambda r:punched(r,0,1,dict(wall=BRK,trim=STN,glass=0x2d3a40,bay=8.6,storey=12.8,fw=.62,fh=.66,sill=.12,deep=.7,metal=.35,lit=.5,flood=.26,npane=4,vs=.6,arch=1,ledge=1,hood=1,pier=.25))); j=[]
+    p=bandpoly(a,b,d); zone(p.buffer(1),-20); walls(g,p,-1.5,-1.5,lambda r:punched(r,0,1,dict(wall=BRK,trim=STN,glass=0x2d3a40,bay=8.6,storey=12.8,fw=.62,fh=.66,sill=.12,deep=.7,metal=.35,lit=.5,flood=.26,npane=4,vs=.6,arch=1,ledge=1,hood=1,pier=.25))); 
     for q0,q1 in edges(p): r=Run(g,q0,q1,-1.5,-1.5); [r.bar(0,r.L,v,v+.45,0,.32,WALL,(*hexc(STN),.4),ends=False) for v in(1.2,3.4,5.6,10.9)]; n=max(1,round(r.L/8.6)); [g.add(np.array([[r.pt(r.L*(i+.12)/n,12.4,.35),r.pt(r.L*(i+.88)/n,12.4,.35),r.pt(r.L*(i+.5)/n,16.2,.35)]]),WALL,(*hexc(STN),.45)) for i in range(n)]
     cornice(p,11.,.9,.6,g,STN,.45,-1); prev=p.buffer(.9,join_style=2); z=11.6
     for i in range(1,7): nx=p.buffer(.9-7.2*i/6,join_style=2); prev,z=(nx,z) if nx.is_empty else (block(g,prev,z,z+.75,COP,METAL,.25,(.55,.2,0,0),base=z) or nx,z+.75)

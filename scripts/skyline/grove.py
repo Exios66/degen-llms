@@ -1,8 +1,9 @@
+# ruff: noqa: F821 (a part of shot.py: runs there with exec and shares its names)
 # ---- "grove":1 : a room that brings its own wave pool must not see a second one behind its hedge. Planting covers the water: shrubs, date and fan palms, as on the
 # terraces round it, low enough for the convention center to stand clear
 import pyarrow.parquet as pq2
 kx_=111320*math.cos(math.radians(36.1)); POND=[]
-for r_ in pq2.read_table('../sky/water.parquet').to_pylist():
+for r_ in pq2.read_table('map/water.parquet').to_pylist():
     if r_['class'] not in('swimming_pool','water'): continue
     q_=affinity.affine_transform(shapely.from_wkb(r_['geometry']),[kx_,0,0,110950.,115.1745*kx_,-36.0915*110950.])
     POND+=[g_.buffer(0) for g_ in getattr(q_,'geoms',[q_]) if g_.geom_type=='Polygon' and 40<g_.area<9000 and g_.distance(shapely.Point(-140,-170))<5]
@@ -21,4 +22,4 @@ for _ in range(700):
     if d<34 or not bank.contains(shapely.Point(x,y)) or any(math.hypot(x-a_,y-b2)<10 for a_,b2 in keep_): continue
     keep_.append((x,y)); kind='date' if rg.random()<.34 else 'fan'; h=rg.uniform(4.5,8) if kind=='date' else rg.uniform(6,12.5); w=rg.uniform(.88,1.1); a=rg.uniform(0,6.28); ln=(rg.uniform(-.03,.03),rg.uniform(-.03,.03)); i=rg.randrange(4); tall=h-(1.4 if kind=='fan' else 2.4)
     put(stems[kind][i],x,y,lv-.1,(w,w,tall+.1),a,ln); s=rg.uniform(.85,1.05)*(1 if kind=='fan' else min(1,.5+h/16)); put(rg.choice(crowns[kind]),x+tall*math.sin(ln[1]),y-tall*math.sin(ln[0]),lv+tall,(s,s,s),a)
-print('grove',n_,'shrubs',len(keep_),'palms, water at %.1f, %.0f m2'%(lv,POND.area))
+print('grove',n_,'shrubs',len(keep_),f'palms, water at {lv:.1f}, {POND.area:.0f} m2')

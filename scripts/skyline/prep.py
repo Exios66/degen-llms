@@ -1,6 +1,7 @@
-"""Laser scan + outlines -> clean solids, trees, cars, ground. Output city.pkl"""
+# ruff: noqa: B023 (helpers made in a loop are called in the same turn)
+"""Laser scan + outlines -> clean solids, trees, cars, ground. python prep.py x0 x1 y0 y1 cell "tiles/n_*.npz" near -> near.pkl, near_hd.npy, near_i.png"""
 import numpy as np,cv2,glob,json,math,pickle,sys,shapely,pyarrow.parquet as pq,time
-from shapely.geometry import Polygon,MultiPolygon,Point
+from shapely.geometry import Polygon
 from shapely import affinity
 from scipy import ndimage as nd
 X0,X1,Y0,Y1,R=[float(v) for v in sys.argv[1:6]]; pat=sys.argv[6]; out=sys.argv[7]; t0=time.time()
@@ -11,7 +12,7 @@ for f in glob.glob(pat):
     a=np.where((ix>=0)&(ix<t.shape[1]))[0]; b=np.where((iy>=0)&(iy<t.shape[0]))[0]
     if len(a)==0 or len(b)==0: continue
     k=np.ix_(iy[b],ix[a]); o=np.ix_(b,a); top[o]=t[k]; gnd[o]=g[k]; inten[o]=d['inten'][k]; cls[o]=d['cls'][k]
-hole=np.isnan(top); print('holes %.2f'%hole.mean())
+hole=np.isnan(top); print(f'holes {hole.mean():.2f}')
 def near(a,m): i=nd.distance_transform_edt(m,return_distances=False,return_indices=True); return a[tuple(i)]
 topf=near(np.nan_to_num(top),hole); inten=near(inten,hole); clsf=near(cls,hole)
 # bare earth: ground returns, holes filled smoothly
@@ -24,7 +25,7 @@ O=(-115.1745,36.0915); KX=111320*math.cos(math.radians(36.1)); KY=110950
 D=json.load(open('data.json'))['B']; dk=[(b,Polygon([(b['x']+b['outline'][i],b['y']+b['outline'][i+1]) for i in range(0,len(b['outline']),2)]).buffer(0)) for b in D]
 tr=shapely.STRtree([p for _,p in dk])
 rows=[]
-for r in pq.read_table('../sky/b.parquet',columns=['geometry','height','num_floors','class']).to_pylist():
+for r in pq.read_table('map/b.parquet',columns=['geometry','height','num_floors','class']).to_pylist():
     g=shapely.from_wkb(r['geometry']); c=g.bounds; cx=((c[0]+c[2])/2-O[0])*KX; cy=((c[1]+c[3])/2-O[1])*KY
     if not(X0-50<cx<X1+50 and Y0-50<cy<Y1+50): continue
     g=affinity.affine_transform(g,[KX,0,0,KY,-O[0]*KX,-O[1]*KY]).buffer(0)
@@ -76,7 +77,7 @@ for q,hmap in rows:
             if reg.sum()>.93*m.sum(): polys=[q.simplify(.35)]
             else:
                 big=cv2.resize(reg*255,None,fx=3,fy=3,interpolation=cv2.INTER_LINEAR); big=cv2.GaussianBlur(big,(5,5),0); cs,hi=cv2.findContours((big>127).astype(np.uint8),cv2.RETR_CCOMP,cv2.CHAIN_APPROX_NONE); polys=[]
-                for c,hh4 in zip(cs,(hi[0] if hi is not None else [])):
+                for c,hh4 in zip(cs,(hi[0] if hi is not None else []), strict=False):
                     if hh4[3]>=0 or len(c)<8: continue
                     ho=[]; j=hh4[2]
                     while j>=0:

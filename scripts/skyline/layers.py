@@ -1,3 +1,4 @@
+# ruff: noqa: F821 (a part of shot.py: runs there with exec and shares its names)
 # ---- one view, every light on its own (LAYERS.md). All of it in one process: the scene is loaded and its rays are sorted only once
 Z={}; spp=A['spp']
 for name,(el,az) in look.HOURS.items():
@@ -23,9 +24,9 @@ def spot(x,y,z):
     a=float(Z['dist'][int(v*h),int(u*w)]) if Z['al'][int(v*h),int(u*w)]>.5 else 1e9; return [round(u,4),round(v,4),round(d.length)],a>d.length*.985-6
 def mark(l): return [p[0] for p in(spot(*q) for q in l) if p and p[1]]
 roads=[]
-for q,cl,bl in json.load(open(KIT+'/tracks.json')):
+for q,_cl,bl in json.load(open(KIT+'/tracks.json')):
     run=[]
-    for (x0,y0),(x1,y1) in zip(q[:-1],q[1:]):
+    for (x0,y0),(x1,y1) in zip(q[:-1],q[1:], strict=False):
         n=max(1,int(math.hypot(x1-x0,y1-y0)/25))
         for i in range(n):
             x,y=x0+(x1-x0)*i/n,y0+(y1-y0)*i/n; p=spot(x,y,gz(x,y)+1) if math.hypot(x-P['x'],y-P['y'])<6000 else None

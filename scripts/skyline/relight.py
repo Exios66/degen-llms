@@ -1,3 +1,4 @@
+# ruff: noqa: F821 (a part of shot.py: runs there with exec and shares its names)
 # ---- night on the scanned town: rooms behind the panes, floodlight, light from the street. Every group of light has its own switch: Value nodes labelled
 #      WINDOWS, STREETS, FLOODS (hotel fronts, dark after two), SIGNS (names, screens, neon: all night), BEAM, EDGES (the pyramid's corners, whose colour drifts) and BEACONS.
 #      `switch` turns them, so that one scene gives a picture of each group alone. MASK 1 paints the last three pure red, green and blue: three masks in one picture

@@ -1,8 +1,9 @@
+# ruff: noqa: B007, F821 (a part of build.py: runs there with exec and shares its names; short number formats and loops stay as they are)
 # ---- the ballpark on the old Tropicana lot as it stands now (December 2026): a grey concrete and rust-brown steel bowl, four bare arches of box truss over it,
 # the fifth half up on its temporary towers; pale beaten earth, spoil heaps and lay-down yards round it, red cranes, cold white work lamps
 HAS|={'ballpark'}; PITB=(180.,668.8,471.2,948.8); BPC=(408.,862.,-4.)       # near_ground.py leaves its own sheet out here
 def site_h(x,y,edge=True):
-    x,y=np.asarray(x,float),np.asarray(y,float); a=np.radians(28); n=lambda s,p:np.sin(x*s+p)*np.cos(y*s*1.13-p*1.7)+.5*np.sin(x*s*2.3-y*s*1.1+p); d=.22*n(.09,1.)+.09*n(.31,2.)+.05*n(.9,4.)
+    x,y=np.asarray(x,float),np.asarray(y,float); np.radians(28); n=lambda s,p:np.sin(x*s+p)*np.cos(y*s*1.13-p*1.7)+.5*np.sin(x*s*2.3-y*s*1.1+p); d=.22*n(.09,1.)+.09*n(.31,2.)+.05*n(.9,4.)
     for cx,cy,h,k in((222,742,5.2,1.),(236,735,4.2,1.),(212,754,3.6,1.),(251,744,2.8,1.),(216,700,3.2,1.),(226,925,4.4,1.),(247,934,5.2,1.),(210,918,3.4,1.),(208,820,2.4,1.),(300,690,2.6,1.),(330,706,3.6,1.),(344,698,2.4,1.)): e=np.hypot((x-cx)*(1+.12*math.sin(cx)),(y-cy)*(1+.12*math.cos(cy))); d+=np.maximum(0,h-e*.62*k)*(1+.12*np.sin(np.arctan2(y-cy,x-cx)*5))
     e=np.minimum(np.minimum(x-PITB[0],PITB[2]-x),np.minimum(y-PITB[1],PITB[3]-y)); d=d*np.clip(e/14,0,1); r=np.hypot(x-BPC[0],y-BPC[1]); k=np.clip((106-r)/9,0,1); return d*(1-k)+(BPC[2]-.3-gnd(x,y))*k
 def dig():
@@ -29,7 +30,7 @@ def dig():
     for i in range(11): x,y=206+i*13.4,676.+(i%2)*3; z=zz(x,y); block(g,ring_box(x,y,12.2,2.6,0),z,z+2.7*(1+(i%3==0)),int((0xe9e6df,0x2f5fa8,0xd9d2c0,0xb9b3a6)[i%4]),METAL,k=(.5,.2,0,0),base=z)
     # the hoarding: a beige wall to the Boulevard and Reno, chain link on the other sides
     for L,h in(([(176,955),(176,662),(476,662)],2.6),):
-        for a,b in zip(L,L[1:]):
+        for a,b in zip(L,L[1:], strict=False):
             n=int(math.dist(a,b)/6); t=np.linspace(0,1,n+1)[:,None]; P=np.array(a)+(np.array(b)-a)*t; z=gnd(P[:,0],P[:,1]); A=np.c_[P,z]; Q=np.stack([A[:-1],A[1:],A[1:]+[0,0,h],A[:-1]+[0,0,h]],1); [g.add(Q[:,::d_],WALL,(*hexc(0xcdbf9d),0)) for d_ in(1,-1)]; rod(g,A,A+[0,0,h+.12],.22,0xb5a886,WALL,(.5,.5,0,0))
     for x,y in((205,700),(240,860),(290,810),(290,925),(262,780),(450,700),(300,690),(380,735),(200,900)):       # a few work lamps
         z=zz(x,y); rod(g,[(x,y,z)],[(x,y,z+9)],.14,0xc9b23a,METAL,ST); [g.add(np.array([[(x-.5,y+s*.12,z+8.6),(x+.5,y+s*.12,z+8.6),(x+.5,y+s*.12,z+9.2),(x-.5,y+s*.12,z+9.2)]])[:,::int(s)*-1],GLOW,0xf2f6ff,(22,1,0,0)) for s in(-1,1)]
@@ -61,7 +62,7 @@ def ballpark(cx=BPC[0],cy=BPC[1],z=BPC[2]):
     W=0xcfcbc1; WK=(.45,.35,0,0)
     def arch(u,span,H,lean,lo=0.,hi=1.,towers=()):
         k=int(44*(hi-lo)); a=math.pi*(1-np.linspace(lo,hi,k+1)); c=np.cos(a)*span; s=np.sin(a)**.80; dn=np.gradient(c),np.gradient(s*H); l=np.hypot(*dn); nx,nz=-dn[1]/l,dn[0]/l; dp=3.3; ch=[]
-        for e,o in((-1,1),(1,1),(1,-1),(-1,-1)): cc,zz=c+nx*o*dp,s*H+nz*o*dp; P=np.array([at(u+lean*w+e*dp,q) for w,q in zip(s,cc)]); ch.append(np.c_[P,z+3+zz])
+        for e,o in((-1,1),(1,1),(1,-1),(-1,-1)): cc,zz=c+nx*o*dp,s*H+nz*o*dp; P=np.array([at(u+lean*w+e*dp,q) for w,q in zip(s,cc, strict=False)]); ch.append(np.c_[P,z+3+zz])
         for i in range(4):
             j=(i+1)%4; p,q=ch[i],ch[j]; rod(g,p[:-1],p[1:],1.35,W,METAL,WK,6); rod(g,p,q,.62,W,METAL,WK); w=np.arange(k)%2==0; rod(g,p[:-1][w],q[1:][w],.55,W,METAL,WK); rod(g,q[:-1][~w],p[1:][~w],.55,W,METAL,WK)
         for t in((lo<=0)*[0]+(hi>=1)*[-1]): x,y=(ch[0][t,:2]+ch[2][t,:2])/2; block(g,ring_box(x,y,14,12,28),z-2,z+6.5,0xb1aca1,base=z)

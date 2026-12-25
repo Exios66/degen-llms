@@ -1,12 +1,13 @@
+# ruff: noqa: B007, F821, UP031 (a part of build.py: runs there with exec and shares its names; short number formats and loops stay as they are)
 import shapely.ops
-# ---- the pool side of Mandalay Bay, after the owner's photographs 10 and 11: the convention center's classical front over the wave wall, the stage under its
+# ---- the pool side of Mandalay Bay, after the photographs 10 and 11: the convention center's classical front over the wave wall, the stage under its
 # blue canopy, artificial rocks with great clay pots, a little stone temple, lamp masts, red parasols, white loungers. Heights from the scan
 g=G('b_convention'); CV=0xdcd3c6; CV2=0xe8e1d5; GRN=0x2f5a58; PB=3.
 def urn(g,x,y,z,s=1.,c=CV2): turn(g,[(.55*s,z),(.55*s,z+.5*s),(.25*s,z+.7*s),(.75*s,z+1.4*s),(.85*s,z+1.9*s),(.5*s,z+2.2*s),(.16*s,z+2.6*s),(.03,z+3.*s)],x,y,0,c,WALL,12,.1,base=z)
 CVF=[(-247.5,-232.),(-247.5,-246.5),(-230.,-262.5),(-216.5,-280.5),(-195.5,-281.5),(-194.,-307.)]     # its broken front toward the pools
 def front(pts,z0,zt,g,bay=8.2,name=None):
     """Three storeys of green glass between flat piers on plinths, capitals, a stepped parapet that swells at the corners."""
-    for i,(a,b) in enumerate(zip(pts[1:],pts)):
+    for i,(a,b) in enumerate(zip(pts[1:],pts, strict=False)):
         r=Run(g,a,b,z0,z0); H=zt-z0
         if r.L<3: r.front(0,r.L,0,H,.05,WALL,hexc(CV)); continue
         n=max(1,round(r.L/bay)); w=r.L/n; ns=max(1,round((H-2.4)/8.9)); s=(H-2.4)/ns; st=dict(wall=CV,trim=CV2,glass=GRN,bay=w,storey=s,fw=.62,fh=.56,sill=.2,deep=.5,metal=.82,lit=.25,npane=4,vs=.66,ledge=1,flood=.05,mull=.07,frame=0x5d6a64); r2=Run(g,r.pt(0,0,.35),r.pt(r.L,0,.35),z0,z0); punched(r2,0,ns,st); r2.front(0,r.L,ns*s,H,0,WALL,(*hexc(CV),.05)); u=A_(n+1)*w
@@ -33,7 +34,7 @@ def coursed(g,p,z0,z1,tint=WS,h=.85,flood=.12,cap_=None):
 def lane(L,w): return shapely.geometry.polygon.orient(clean(LineString(L).buffer(w,cap_style=2,join_style=2),.05))
 def wavewall(L,h=1.9,w=.45,slots=True,rail=True):
     p=lane(L,w); coursed(g,p,wl-1.,wl+h); coursed(g,lane(L,w+.12),wl+h-.02,wl+h+.16,0xe6dfc6)
-    for a,b in zip(L,L[1:]):
+    for a,b in zip(L,L[1:], strict=False):
         for s in(-1,1):
             r=Run(g,a,b,wl,wl) if s>0 else Run(g,b,a,wl,wl); u=A_(max(1,int(r.L/1.6)))*1.6+.5; slots and r.front(u,u+.75,.10,.42,w+.03,WALL,hexc(0x2a2f2c))
         if rail: a_,b_=np.array(a),np.array(b); n=max(1,int(math.dist(a,b)/1.8)); t=np.linspace(0,1,n+1)[:,None]; P=a_+(b_-a_)*t; P=np.c_[P,np.full(n+1,wl+h+.16)]; rod(g,P,P+[0,0,1.05],.05,0xd8d8d4,METAL,(.3,.8,0,0)); [rod(g,P[:1]+[0,0,q],P[-1:]+[0,0,q],.045,0xd8d8d4,METAL,(.3,.8,0,0)) for q in(.35,.7,1.05)]
@@ -50,7 +51,7 @@ def rock(x,y,z,s,h,tint=None):
     n,m=26,12; th=np.linspace(0,2*math.pi,n+1); ph=np.linspace(-.25,math.pi/2,m+1); T_,F=np.meshgrid(th,ph); f=ROCK.uniform(0,6.28,8); R=1+.13*np.sin(2*T_+f[0])*np.cos(2*F+f[1])+.10*np.sin(3*T_+f[2]+2*F)+.07*np.sin(5*T_+f[3]-4*F+f[4])+.05*np.sin(8*T_+f[5])*np.cos(7*F+f[6]); R*=1-.07*(np.sin(9*F+1.4*np.sin(2*T_+f[7]))>.55); R[:,-1]=R[:,0]; R[-1]=R[-1,0]; e=.7; c=lambda q:np.sign(np.cos(q))*np.abs(np.cos(q))**e; q_=lambda q:np.sign(np.sin(q))*np.abs(np.sin(q))**e; a0=f[0]; X_,Y_=s*R*c(F)*c(T_),s*R*c(F)*q_(T_)*.85; P=np.stack([x+X_*math.cos(a0)-Y_*math.sin(a0),y+X_*math.sin(a0)+Y_*math.cos(a0),z+h*R*q_(F)],-1); a=np.stack([P[:-1,:-1],P[:-1,1:],P[1:,1:],P[1:,:-1]],2).reshape(-1,4,3); tr=np.concatenate([a[:,[0,1,2]],a[:,[0,2,3]]]); base=np.array(hexc(tint or int(ROCK.choice([0xc6b39a,0xb7aa98,0xd2c5b0,0xa79d8f])))); k=ROCK.uniform(.93,1.05,(len(tr),1))*(.86+.14*np.clip((tr[...,2].mean(1)-z)/h,0,1))[:,None]; g.add(tr,WALL,np.c_[base[None]*k,np.full(len(tr),.10)])
 def rockbank(L,w,n,s=(1.6,3.4),h=(1.6,4.2)):
     l=LineString(L)
-    for i in range(n): q=l.interpolate(ROCK.uniform(0,l.length)); x,y=q.x+ROCK.normal(0,w),q.y+ROCK.normal(0,w); s_=ROCK.uniform(*s); S_.buffer(-1).distance(Point(x,y))>s_*.7 and rock(x,y,float(gnd(x,y))-.4,s_,ROCK.uniform(*h))
+    for _i in range(n): q=l.interpolate(ROCK.uniform(0,l.length)); x,y=q.x+ROCK.normal(0,w),q.y+ROCK.normal(0,w); s_=ROCK.uniform(*s); S_.buffer(-1).distance(Point(x,y))>s_*.7 and rock(x,y,float(gnd(x,y))-.4,s_,ROCK.uniform(*h))
 rockbank([(-137,-196),(-128,-191),(-119,-189)],1.8,34,(1.8,3.4),(2.4,5.6)); rockbank([(-112,-200),(-100,-207),(-92,-203)],1.6,18); rockbank([(-143,-195.5),(-147,-196.5)],1.,8,(1.4,2.4),(3.,6.)); rockbank([(-190,-203),(-178,-216)],1.4,16,(1.4,3.),(1.6,4.)); rockbank([(-170,-148),(-177,-172),(-196,-196)],1.3,34,(1.,2.2),(1.,2.6))
 def pot(x,y,z,s=1.6,c=0xa8573a): turn(g,[(.62*s,z),(.92*s,z+1.15*s),(.95*s,z+1.2*s),(1.06*s,z+1.22*s),(1.06*s,z+1.55*s),(.92*s,z+1.55*s),(.9*s,z+1.3*s),(.02,z+1.3*s)],x,y,0,c,WALL,24,.08,base=z); [turn(g,[(r_*s,z+h*s),(r_*s,z+(h+.05)*s)],x,y,0,0x8f4630,WALL,24,base=z) for r_,h in((.80,.6),(.88,.95))]; ball(g,x,y,z+1.5*s,.85*s,.85*s,.5*s,0x3f6b2a,WALL,14,8)
 for x,y,s,h in((-129.5,-195.,2.3,6.2),(-144.5,-201.,1.9,6.4),(-121.5,-193.,1.3,5.),(-107,-206,1.7,3.4)): z=float(gnd(x,y)); [rock(x+ROCK.uniform(-1,1),y+ROCK.uniform(-1,1),z-.4,s*1.7,h*1.05) for _ in range(2)]; pot(x,y,z+h-.4,s)
@@ -64,12 +65,12 @@ temple(-115.5,-206.5,18.)
 # the stage on its spit: a truss roof under deep blue canvas, black gauze, lamps
 def stage(x=-117.5,y=-184.5,az=40.):
     at=frame(x,y,az); z=wl+3.0; NAVY=0x16308c; O=shapely.geometry.polygon.orient; bx=lambda u0,u1,v0,v1:O(Polygon([at(u0,v0),at(u0,v1),at(u1,v1),at(u1,v0)])); zone(bx(-9,7,-7,7),-20); coursed(g,bx(-8.5,5.5,-6.0,6.0),wl-1,z); block(g,bx(-8.2,5.2,-5.8,5.8),z,z+.12,0x2b2a2a,base=z)
-    P=lambda u,v,h:(*at(u,v),z+h); H=3.5; R=5.2; f=[P(5.8,-5.8,H),P(5.8,5.8,H)]; quad=lambda *q:[g.add(np.array([q])[:,::d],WALL,(*hexc(NAVY),.18)) for d in(1,-1)]
+    P=lambda u,v,h:(*at(u,v),z+h); H=3.5; R=5.2; [P(5.8,-5.8,H),P(5.8,5.8,H)]; quad=lambda *q:[g.add(np.array([q])[:,::d],WALL,(*hexc(NAVY),.18)) for d in(1,-1)]
     quad(P(6.4,-6.3,H-1.1),P(6.4,6.3,H-1.1),P(6.,6.3,H),P(6.,-6.3,H)); quad(P(6.,-6.3,H),P(6.,6.3,H),P(.5,3.6,R),P(.5,-3.6,R)); quad(P(-8.,6.3,H),P(-8.,-6.3,H),P(-3.,-3.6,R),P(-3.,3.6,R)); quad(P(.5,-3.6,R),P(.5,3.6,R),P(-3.,3.6,R),P(-3.,-3.6,R))
     for s in(-1,1): g.add(np.array([[P(6.,s*6.3,H),P(.5,s*3.6,R),P(-3.,s*3.6,R),P(-8.,s*6.3,H)]]),WALL,(*hexc(NAVY),.18)); g.add(np.array([[P(6.,s*6.3,H),P(.5,s*3.6,R),P(-3.,s*3.6,R),P(-8.,s*6.3,H)]])[:,::-1],WALL,(*hexc(NAVY),.18)); quad(P(6.4,s*6.3,H-1.1),P(-8.,s*6.3,H-1.1),P(-8.,s*6.3,H),P(6.,s*6.3,H)); g.add(np.array([[P(5.,s*5.9,0),P(-8.,s*5.9,0),P(-8.,s*5.9,H),P(5.,s*5.9,H)]])[:,::int(s)],WALL,hexc(0x0f0f12))
     g.add(np.array([[P(-7.8,-5.9,0),P(-7.8,5.9,0),P(-7.8,5.9,H),P(-7.8,-5.9,H)]]),WALL,hexc(0x101014)); g.add(np.array([[P(-7.8,-5.9,0),P(-7.8,5.9,0),P(-7.8,5.9,H),P(-7.8,-5.9,H)]])[:,::-1],WALL,hexc(0x101014))
     for u,v in((5.6,-5.9),(5.6,5.9),(-7.6,-5.9),(-7.6,5.9)): truss(P(u,v,0),P(u,v,H),.32)
-    truss(P(5.6,-5.9,H-.5),P(5.6,5.9,H-.5),.32); u=np.linspace(-5,5,9); [ball(g,*at(5.2,q),z+H-1.1,.2,.2,.28,0x1a1a1c,METAL,8,6) for q in u]; [ball(g,*at(5.3,q),z+H-1.35,.12,.12,.08,c,GLOW,6,4,k=(10.,1,0,0)) for q,c in zip(u,(0xff4fd0,0x4f8cff,0xffb060)*3)]
+    truss(P(5.6,-5.9,H-.5),P(5.6,5.9,H-.5),.32); u=np.linspace(-5,5,9); [ball(g,*at(5.2,q),z+H-1.1,.2,.2,.28,0x1a1a1c,METAL,8,6) for q in u]; [ball(g,*at(5.3,q),z+H-1.35,.12,.12,.08,c,GLOW,6,4,k=(10.,1,0,0)) for q,c in zip(u,(0xff4fd0,0x4f8cff,0xffb060)*3, strict=False)]
     a,b=at(6.6,-6.3),at(6.6,6.3); r=Run(g,a,b,z,z); a,b=(a,b) if r.n@(np.array(at(1,0))-at(0,0))>0 else (b,a); sign('MANDALAY BAY',a,b,z+H-.78,.62,0xf2f4ff,0xdfe8ff,2.4,'serif',7,.12,.05)
 def truss(A,B,w):
     A,B=np.array(A,float),np.array(B,float); L=np.linalg.norm(B-A); d=(B-A)/L; s=np.cross(d,[0,0,1] if abs(d[2])<.9 else [1,0,0]); s/=np.linalg.norm(s); u=np.cross(s,d); n=max(2,int(L/.7)); t=np.linspace(0,L,n+1)[:,None]; c=[A+d*t+s*w*i+u*w*j for i,j in((-1,-1),(1,-1),(1,1),(-1,1))]
@@ -104,7 +105,7 @@ for off,step,red in((4.6,1.25,True),(8.2,1.05,False),(10.6,1.05,False),(13.0,1.0
         w_=shapely.ops.nearest_points(S_,Point(x,y))[0]; f=math.atan2(w_.y-y,w_.x-x)
         lounger(x,y,f+PS.normal(0,.03),red,.95 if red else (.75 if PS.random()<.35 else .0))
 l=S_.buffer(6.3).exterior
-for i,s in enumerate(np.arange(0,l.length,3.6)): p=l.interpolate(s); x,y=p.x+PS.normal(0,.3),p.y+PS.normal(0,.3); onsand(x,y) and parasol(x,y,PS.random()<.22)
+for _i,s in enumerate(np.arange(0,l.length,3.6)): p=l.interpolate(s); x,y=p.x+PS.normal(0,.3),p.y+PS.normal(0,.3); onsand(x,y) and parasol(x,y,PS.random()<.22)
 l=S_.buffer(15.6).exterior
 for s in np.arange(0,l.length,6.4): p=l.interpolate(s); x,y=p.x+PS.normal(0,.5),p.y+PS.normal(0,.5); onsand(x,y) and parasol(x,y,PS.random()<.45,white=PS.random()<.12)
 for x,y in((-139,-190.5),(-134.5,-188.4),(-121.5,-181.)): parasol(x,y,True,wl+2.0,x>-136)
@@ -118,7 +119,7 @@ CN['trees_scan']=np.concatenate([np.asarray(CN['trees_scan'])[:,:4],np.array(XT)
 
 # the garden drive under Mandalay's tower, photograph 12: a cream wall with cabanas behind it, tall fan palms, stout date palms lit from the planting, columns of green
 def garden(E=(-92.,-56.5),brg=81.5):
-    g=G('b_garden'); a=math.radians(brg); f=np.array([math.sin(a),math.cos(a)]); r=np.array([f[1],-f[0]]); at=lambda d,l:np.array(E)+f*d+r*l; O=shapely.geometry.polygon.orient; bx=lambda d0,d1,l0,l1:O(Polygon([tuple(at(d0,l0)),tuple(at(d0,l1)),tuple(at(d1,l1)),tuple(at(d1,l0))])); zg=lambda d,l:float(gnd(*at(d,l))); W=0xe9dcc2; XT=[]
+    g=G('b_garden'); a=math.radians(brg); f=np.array([math.sin(a),math.cos(a)]); r=np.array([f[1],-f[0]]); at=lambda d,l:np.array(E)+f*d+r*l; O=shapely.geometry.polygon.orient; lambda d0,d1,l0,l1:O(Polygon([tuple(at(d0,l0)),tuple(at(d0,l1)),tuple(at(d1,l1)),tuple(at(d1,l0))])); zg=lambda d,l:float(gnd(*at(d,l))); W=0xe9dcc2; XT=[]
     def wall(p0,p1,h,fl,t=W):
         a_,b_=at(*p0),at(*p1); q=O(LineString([tuple(a_),tuple(b_)]).buffer(.18,cap_style=2)); z=min(zg(*p0),zg(*p1)); block(g,q,z-.6,z+h,t,flood=fl,base=z); block(g,O(LineString([tuple(a_),tuple(b_)]).buffer(.26,cap_style=2)),z+h,z+h+.12,0xf1e7d2,flood=fl*.6,base=z)
     wall((18.8,-1.6),(17.2,2.6),1.75,.16); wall((17.2,2.6),(16.6,6.2),1.85,.34); wall((16.6,6.2),(16.2,10.5),2.3,.75); wall((16.2,10.5),(19.,16.),2.3,.4); wall((24.,-9.),(18.8,-1.6),1.3,.10)
@@ -140,11 +141,3 @@ def garden(E=(-92.,-56.5),brg=81.5):
     return np.array([(*at(d,l),zg(d,l)+.05,h) for d,l,h in XT])
 _x=garden(); _t=np.asarray(CN['trees_scan']); _d=(_t[:,:2]-np.array([-92.,-56.5]))@np.array([math.sin(math.radians(81.5)),math.cos(math.radians(81.5))]); _l=(_t[:,:2]-np.array([-92.,-56.5]))@np.array([math.cos(math.radians(81.5)),-math.sin(math.radians(81.5))]); CN['trees_scan']=_t[~((_d>-3)&(_d<17)&(np.abs(_l)<8))]; CN['dates']=[(round(float(a),1),round(float(b),1)) for a,b,z,h in _x[:5]]; CN['trees_scan']=np.concatenate([np.asarray(CN['trees_scan'])[:,:4],_x])
 if 'TREE' in globals() and TREE is not None: TREE=np.concatenate([TREE,_x])
-def palmlamps(eye=(-95.,-133.),most=24):
-    """Small spots in the beds round the wave pool, thrown up into the crowns of the tall palms: at night they are the bank's own light."""
-    g=G('b_garden'); t=np.asarray(CN['trees_scan'])[:,:4]; t=t[(t[:,0]>-240)&(t[:,0]<-55)&(t[:,1]>-292)&(t[:,1]<-148)&(t[:,3]>9)]; t=t[np.argsort(np.hypot(t[:,0]-eye[0],t[:,1]-eye[1]))]; got=[]
-    for x,y,z,h in t:
-        if len(got)>=most or any(math.hypot(x-a,y-b)<11 for a,b in got): continue
-        got.append((x,y)); d=np.array([eye[0]-x,eye[1]-y]); d/=np.hypot(*d); x_,y_=x+d[0]*1.5,y+d[1]*1.5; z_=float(gnd(x_,y_))+.45; q=np.linspace(0,2*math.pi,9); P=np.array([[x_+.24*math.cos(a),y_+.24*math.sin(a),z_] for a in q]); g.add(np.stack([P[:-1],P[1:],np.broadcast_to([x_,y_,z_],(8,3))],1),GLOW,0xffe2b0,(520.,3,0,0)); turn(g,[(.04,z_-.45),(.05,z_-.3),(.29,z_-.03),(.29,z_+.02)],x_,y_,0,0x1a1a1a,METAL,8,base=z_)
-    print('palm lamps',len(got))
-palmlamps()

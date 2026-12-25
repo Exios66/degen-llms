@@ -1,3 +1,4 @@
+"""Colour, window pattern and metal of every hotel front -> skins.json"""
 import json
 s={}
 def a(keys,**k):

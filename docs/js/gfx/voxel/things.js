@@ -116,9 +116,12 @@ export class Things {
     return near < far;
   }
 
+  /** Whether what stands at a place has given way: its name goes with it. */
+  gone(x, z) { return this.placed.some((item) => item.gone && Math.hypot(item.at.x - x, item.at.z - z) < 1); }
+
   /** What stands between the eye and the guest, or right before the lens, goes cube by cube, the whole thing, and comes back when the way is clear. */
-  _yield(eye) {
-    const open = SHARED.uCut.value > 0.5; const guest = at.copy(SHARED.uFocus.value); const quick = SHARED.uCalm.value ? 1 : 0.09;
+  _yield(eye, now = performance.now()) {
+    const open = SHARED.uCut.value > 0.5; const guest = at.copy(SHARED.uFocus.value); const quick = SHARED.uCalm.value ? 1 : Math.min(1, Math.max(0.02, (now - (this._then ?? now)) / 250)); this._then = now;
     for (const item of this.placed) {
       if (!item.dye) continue; const { box } = item; let away = false;
       if (open) away = box.distanceToPoint(eye) < (item.dye.w < 1 ? 1.4 : 1.1) || [0.5, 1, 1.6].some((y) => this._blocks(box, eye, guest.x, guest.y + y, guest.z));

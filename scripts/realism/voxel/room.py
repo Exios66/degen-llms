@@ -45,7 +45,7 @@ def divided(H, seen, W, light=2, clean=False):
 
 def coarse(H, least=None, flat=(), slab=16):
     """the same room in cubes twice as large, for low graphics: a large cube stands where half of it was full (least: {group: how many of its 8 cells are enough}, for bars and leaves) and takes the tone that shows most, what glows before what does not. flat: groups one cell high, which are painted on what they lie on"""
-    P = copy.deepcopy(H.P); [k.update(grain=1) for k in P.stuffs]; n = len(P.ids); group = np.array([i[1] for i in P.ids]); need = np.full(65536, 4, np.uint8); first = np.ones(65536); first[1:n] = [2. if P.stuffs[P.tones[t][3]]['glow'] else 1. for t, _ in P.ids[1:]]; paint = np.zeros(65536, bool); paint[1:n] = np.isin(group[1:], [P.groups.index(k) for k in flat])
+    P = copy.deepcopy(H.P); [k.update(grain=1) for k in P.stuffs]; n = len(P.ids); group = np.array([i[1] for i in P.ids]); need = np.full(65536, 4, np.uint8); first = np.ones(65536); first[1:n] = [5. if P.stuffs[P.tones[t][3]]['glow'] else 1. for t, _ in P.ids[1:]]; paint = np.zeros(65536, bool); paint[1:n] = np.isin(group[1:], [P.groups.index(k) for k in flat])
     for k, v in (least or {}).items(): need[1:n][group[1:] == P.groups.index(k)] = v
     g = H.grid; assert not any(k % 2 for k in g.shape); out = np.zeros([k // 2 for k in g.shape], np.uint16)
     for x in range(0, g.shape[0], slab):

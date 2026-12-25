@@ -863,7 +863,8 @@ def main() -> None:
           const keys = (id) => new Set([0, 1, 2, 3].map((hour) => JSON.stringify(lightAt(resolveTheme(ROOMS[id].theme), hour).key))).size;
           return [keys('strip_sidewalk'), keys('mandalay_beach'), keys('main_resort'), keys('rave_stage')];
         }""")
-        assert light == [4, 4, 1, 1], light
+        # The rave stage stands outdoors and follows the clock like every place under the sky.
+        assert light == [4, 4, 1, 4], light
         print("PASS outdoor rooms are lit by the hour, rooms without a window are not")
 
         page.evaluate("void __rpg.terminalHost.open({ view: 'cashier', title: 'CASHIER' })")

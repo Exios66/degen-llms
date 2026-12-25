@@ -122,11 +122,11 @@ check("things show the levels their quality can bear", () => {
   things.quality = "high"; things.items = made(); SHARED.uFocus.value.set(0, 0, 5); things.look(eye, 1100); assert.ok(things.items.slice(2).every((item) => item.level === 2), "nothing is spent on what is behind the eye"); SHARED.uFocus.value.set(0, 0, 0);
 });
 check("what stands before the lens or the guest gives way as a whole, and comes back", () => {
-  const shown = new Map(); const mesh = { setColorAt() {}, setVisibleAt: (id, on) => shown.set(id, on) }; const put = (id, min, max) => ({ mesh, id, seen: true, dye: new Vector4(1, 1, 1, 1), box: new Box3(new Vector3(...min), new Vector3(...max)) });
+  const shown = new Map(); const mesh = { setColorAt() {}, setVisibleAt: (id, on) => shown.set(id, on) }; const put = (id, min, max) => ({ mesh, id, at: new Vector3((min[0] + max[0]) / 2, 0, (min[2] + max[2]) / 2), seen: true, dye: new Vector4(1, 1, 1, 1), box: new Box3(new Vector3(...min), new Vector3(...max)) });
   const statue = put(0, [14.8, 1, 14.8], [16.2, 3, 16.2]); const beside = put(1, [18, 0, 14], [19, 2, 15]); const beyond = put(2, [15, 0, 8], [16, 3, 9]); const near = put(3, [14.4, 1.6, 17.5], [15, 2.8, 18.1]);
   const things = Object.assign(Object.create(Things.prototype), { placed: [statue, beside, beyond, near] }); const eye = new Vector3(15.5, 2.9, 18.6); const before = [SHARED.uCut.value, SHARED.uFocus.value.clone()]; SHARED.uCut.value = 1; SHARED.uFocus.value.set(15.5, 0, 11.2);
-  for (let i = 0; i < 20; i += 1) things._yield(eye); assert.deepEqual(things.placed.map((o) => o.dye.w), [0, 1, 1, 0]); assert.equal(shown.get(0), false, "it costs nothing while it is gone");
-  SHARED.uFocus.value.set(15.5, 0, 24); for (let i = 0; i < 20; i += 1) things._yield(eye.clone().setZ(31.5)); assert.ok(things.placed.every((o) => o.dye.w === 1 && !o.gone)); assert.equal(shown.get(0), true);
+  for (let i = 0; i < 20; i += 1) things._yield(eye, i * 33); assert.deepEqual(things.placed.map((o) => o.dye.w), [0, 1, 1, 0]); assert.equal(shown.get(0), false, "it costs nothing while it is gone"); assert.ok(things.gone(15.5, 15.5) && !things.gone(18.5, 14.5), "its name can go with it");
+  SHARED.uFocus.value.set(15.5, 0, 24); for (let i = 0; i < 20; i += 1) things._yield(eye.clone().setZ(31.5), 660 + i * 33); assert.ok(things.placed.every((o) => o.dye.w === 1 && !o.gone)); assert.equal(shown.get(0), true);
   [SHARED.uCut.value] = before; SHARED.uFocus.value.copy(before[1]);
 });
 

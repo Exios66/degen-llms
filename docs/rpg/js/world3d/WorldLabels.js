@@ -96,7 +96,7 @@ export class WorldLabels {
 
     for (const npc of [...scene.currentNpcs].sort((a, b) => (b.id === near) - (a.id === near))) {
       const a = scene.actors.get(npc.id);
-      if (!a) continue;
+      if (!a || (a.object && view.room?.things?.gone?.(a.x, a.z))) continue;
       const dist = Math.hypot(a.x - px, a.z - pz);
       const alerting = a.alert > scene._time;
       // The prompt hangs where the marker would.

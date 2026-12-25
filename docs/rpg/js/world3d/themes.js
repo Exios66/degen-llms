@@ -167,7 +167,7 @@ const [, DUSK] = DAY.find(([at]) => at === PHASE_CLOCK[2]);
 /** Brightness above which light spills; sunlit stone must stay under it. */
 const BLOOM = 0.92;
 /** What is left when the sun has gone behind something: the light of a wide, bright sky, and what the sand sends back of it. */
-const SHADE = { key: new Color(0xfff0dc), sky: new Color(0xb6c8c8), ground: new Color(0x8c8c78) };
+const SHADE = { key: new Color(0xfff0dc), sky: new Color(0xaccaca), ground: new Color(0x7e8a78) };
 /** Clock at which the sun's afterglow has left the walls and the moon takes over, and at which it gives them back; the lamp is out for a moment. */
 const MOON = { from: 0.7, to: 0.99, fade: 0.035 };
 
@@ -230,8 +230,8 @@ export class RoomLight {
     const { theme, hour, now, _own: own } = this; const { key, ambient } = theme;
     // Out at the moments the lamp changes sides, so that nobody sees the shadows jump.
     const near = Math.min(1, Math.abs(t - MOON.from) / MOON.fade, Math.abs(t - MOON.to) / MOON.fade, (t + 1 - MOON.to) / MOON.fade); const fade = near * near * (3 - 2 * near);
-    // The set's ground goes over into the horizon, whatever colour that has.
-    this.backdrop.copy(this.sky.low); this.fog.copy(this.sky.low);
+    // The set's ground goes over into the sky, whatever colour that has. It ends a hand over the horizon, which is lowered for the walk's camera (skyline.js).
+    this.backdrop.copy(this.sky.low); this.fog.lerpColors(this.sky.low, this.sky.mid, 0.5);
     this.ground.lerpColors(own.ground, now.ground, k);
     this.key.color.lerpColors(own.key, now.key[0], k); this.key.intensity = mix(key.intensity, now.key[1], k) * fade;
     this.ambient.sky.lerpColors(own.up, now.ambient[0], k); this.ambient.ground.lerpColors(own.down, now.ambient[1], k); this.ambient.intensity = mix(ambient.intensity, now.ambient[2], k);
@@ -239,9 +239,11 @@ export class RoomLight {
     const { height } = hour.sunAt; const s = theme.behind && t > 0.375 && t < MOON.from ? MathUtils.smoothstep(theme.behind + 1.5 - height, 0, 4) * (1 - MathUtils.smoothstep(-height, 2, 12)) : 0;
     if (s) {
       this.key.intensity *= 1 - 0.78 * s; this.key.color.lerp(SHADE.key, 0.8 * s);
-      this.ambient.sky.lerp(SHADE.sky, 0.95 * s); this.ambient.ground.lerp(SHADE.ground, 0.95 * s); this.ambient.intensity *= 1 + 0.1 * s;
+      this.ambient.sky.lerp(SHADE.sky, 0.95 * s); this.ambient.ground.lerp(SHADE.ground, 0.95 * s); this.ambient.intensity *= 1 - 0.1 * s;
     }
     this.lamps = theme.lamps * mix(1, now.lamps, k / now.mix); this.glow = hour.neon; this.shine = theme.reflections * mix(1, now.shine, k / now.mix); this.bloom = hour.bloom; this.shade = hour.lamps;
+    // Nor does anybody light the lanterns while the sky is that bright.
+    this.lamps *= 1 - s * MathUtils.smoothstep(height, -5, 0); this.shine *= 1 - 0.55 * s;
   }
 
   /** Behind a window: `view` 0..1 is how much of the hour gets in, from a bar with its back to the glass to a white hall full of arches. */

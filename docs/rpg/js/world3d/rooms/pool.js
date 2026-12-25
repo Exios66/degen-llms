@@ -69,13 +69,13 @@ const mandalay_beach = {
     // Lagoon sides.
     rows(6.75, 11.7, 90, 2, { up: [0.8], towels: { 0: "spread" } }), rows(23.7, 8.7, -90, 5, { up: [0.8, 0.8, 0, 0.8, 0.8], towels: { 0: "roll", 2: "spread" } }),
     ...[[8.2, 17.6], [10.7, 17.6], [13.4, 17.4], [19, 17.75], [21.8, 17.8], [24.6, 17.6], [22.5, 6.3], [22.6, 11.2], [21, 24.6], [4.3, 24.3], [11, 24.3]].map(([x, z]) => brolly(x, z)),
-    brolly(6.9, 16.6, true), brolly(24.9, 6.2, true), brolly(24.8, 11.4, true, true), brolly(24.8, 24.9, true), brolly(3.4, 13.1, true),
+    brolly(6.9, 16.6, true), brolly(24.9, 6.2, true), brolly(24.8, 11.4, true, true), brolly(26, 24.7, true), brolly(3.4, 13.1, true),
     // Changing cabins down the east side, volleyball and the castle contest.
     { p: "beachCabins", at: [26.9, 22.4], r: -90, solid: [6, 1.6], use: { prompt: "Knock on a hut", say: ["\"Occupied.\" It was occupied yesterday as well.", "Someone has been changing in there since the last wave set. Into what, nobody asks."] } },
     { p: "volleyNet", at: [8.2, 25.8], solid: [5.6, 0.4], use: { prompt: "Join the rally", say: ["Point to them. The sand was in your eyes, and also under your feet, and also winning."] } },
     { p: "beachBall", v: { r: 0.26 }, at: [9.6, 25] }, { p: "beachBall", v: { r: 0.3 }, at: [17.2, 16.3] },
-    { p: "poolCastle", at: [19.4, 26.2], solid: [2.4, 1.8], use: { prompt: "Judge the castle", say: ["Second place. First went to the one shaped like the resort, on the grounds that the resort was judging.", "There is a moat. There is a gift shop. The child has thought about foot traffic."] } },
-    { p: "poolBuried", at: [23.5, 26], r: 24, solid: [1, 2.2], use: { prompt: "Are you all right?", say: ["\"They said five minutes. What day is it?\"", "\"If a gull asks, you have not seen me. He has my wallet.\""] } },
+    { p: "poolCastle", at: [20.4, 26.5], solid: [2.4, 1.8], use: { prompt: "Judge the castle", say: ["Second place. First went to the one shaped like the resort, on the grounds that the resort was judging.", "There is a moat. There is a gift shop. The child has thought about foot traffic."] } },
+    { p: "poolBuried", at: [24.9, 26.3], r: 24, solid: [1, 2.2], use: { prompt: "Are you all right?", say: ["\"They said five minutes. What day is it?\"", "\"If a gull asks, you have not seen me. He has my wallet.\""] } },
     { p: "iceCart", at: [23.6, 13], solid: [1.7, 0.9], use: { prompt: "Buy a cone", encounter: "bar_beach_club" } },
     { p: "poolSignpost", at: [18.95, 23.1], r: -10, solid: [1.2, 0.5], use: { prompt: "What's on", encounter: "pool_events" } },
     { p: "poolNotice", v: { lines: ["No running", "No diving", "No standing on the wall", "Sound the horn once", "The sea decides"] }, at: [7.4, 15.1], r: 14, solid: [1, 0.5], use: { prompt: "Read the rules", say: ["Rule six has been scratched out. It was about a gull."] } },
@@ -83,7 +83,7 @@ const mandalay_beach = {
     { p: "poolNotice", v: { title: "SIGHTINGS", lines: ["9:10  shark", "9:11  a hat", "9:40  shark", "9:41  Kevin, 11"] }, at: [22.2, 14.9], r: -10, solid: [1, 0.5], use: { prompt: "Read sightings", say: ["The fin off the shore has been reported nine times. It is strapped to an eleven-year-old called Kevin.", "Somebody has added \"9:52, gull, took my chips\". Not that kind of chips."] } },
     gary("chip", 14.7, 19.2, ["This is Gary. He is holding a hundred-dollar chip and he will not be discussing it.", "The pit has his picture up. It is the only good photo anyone has of him."], { r: 20 }),
     // Towels and what people left on them.
-    { p: "poolTowel", v: { art: "plain", k: 0 }, at: [6.9, 18.6], r: 80 }, { p: "poolTowel", v: { art: "ace", k: 1 }, at: [25.3, 25.8], r: 200 }, { p: "poolTowel", v: { art: "plain", k: 2 }, at: [12.6, 25.6], r: 172 },
+    { p: "poolTowel", v: { art: "plain", k: 0 }, at: [6.9, 18.6], r: 80 }, { p: "poolTowel", v: { art: "ace", k: 1 }, at: [23.6, 27], r: 200 }, { p: "poolTowel", v: { art: "plain", k: 2 }, at: [12.6, 25.6], r: 172 },
     // On the water.
     { p: "poolFloat", v: { kind: "flamingo" }, at: [20.4, 7.2] }, { p: "poolFloat", v: { kind: "ring", c: 0x2fb6b4 }, at: [18.8, 5.5] },
     { p: "poolFloat", v: { kind: "lounge", c: 0xff7a3c, drift: 0.05 }, at: [21, 9.4], r: 20 }, { p: "poolFloat", v: { kind: "duck", c: 0xffd23a }, at: [9.6, 12.4] },
@@ -101,7 +101,7 @@ const mandalay_beach = {
     // The fin has been noticed.
     { at: [15.6, 14.3], r: 190, pose: "point", theme: "pool" }, { at: [16.6, 14.55], r: 170, pose: "photo", theme: "pool" }, { at: [13.7, 14.2], r: 160, pose: "cheer", theme: "pool" },
     { at: [7, 24.8], r: 0, pose: "cheer", theme: "pool" }, { at: [9.8, 26.9], r: 180, pose: "wave", theme: "pool" }, { at: [6.4, 27], r: 170, pose: "cheer", theme: "pool" }, { at: [27.1, 8.4], r: -90, theme: "pool", pose: "serve" },
-    { at: [18.1, 25.1], r: 45, pose: "kneel", theme: "pool", look: { outfit: "swim" } }, { at: [20.6, 24.9], r: -20, pose: "point", theme: "pool" }, { at: [24.9, 25], r: -100, pose: "photo", theme: "strip" }, { at: [12.7, 25.8], r: 10, pose: "sit", theme: "pool", y: -0.3 },
+    { at: [18.9, 25.7], r: 60, pose: "kneel", theme: "pool", look: { outfit: "swim" } }, { at: [20.4, 24.9], r: -10, pose: "point", theme: "pool" }, { at: [24.9, 25], r: -100, pose: "photo", theme: "strip" }, { at: [12.7, 25.8], r: 10, pose: "sit", theme: "pool", y: -0.3 },
     { path: [[4.9, 5], [4.9, 20.8], [24.8, 20.8], [24.8, 15]], theme: "pool" }, { path: [[8.3, 15.4], [21.3, 15.4]], theme: "pool" }, { path: [[15.5, 26], [15.5, 21], [6, 21]], theme: "pool", look: { carry: "towel" } }, { path: [[24.6, 20.4], [5, 20.4], [5, 5.2]], theme: "pool", look: { carry: "balloon" } },
     { at: [22.5, 13.6], r: 60, theme: "pool", pose: "drink" },
   ],

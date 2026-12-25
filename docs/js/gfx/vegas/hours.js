@@ -32,7 +32,7 @@ export const PHASE_CLOCK = [0.12, 0.375, 0.62, 0.87];
  */
 const KEYS = [
   [0, { top: 0x171e41, mid: 0x28355e, low: 0x374869, cloud: 0x3c4a6c, clouds: 0.18, stars: 0.7, sun: 0x2f3330, lamps: 0.88, neon: 1.02, bloom: 0.92 }],
-  [0.045, { top: 0x1f2e62, mid: 0x33497f, low: 0x47587e, cloud: 0x7c7684, clouds: 0.2, stars: 0.12, sun: 0xc48a74, lamps: 0.5, neon: 0.92, bloom: 1.05 }],
+  [0.045, { top: 0x1f2e62, mid: 0x33497f, low: 0x47587e, cloud: 0x787b84, clouds: 0.2, stars: 0.12, sun: 0xc48a74, lamps: 0.5, neon: 0.92, bloom: 1.05 }],
   [0.075, { top: 0x264779, mid: 0x4d698f, low: 0x8a6c70, cloud: 0xc4a698, clouds: 0.2, stars: 0, sun: 0xf0a878, lamps: 0.34, neon: 0.85, bloom: 1.2 }],
   [0.12, { top: 0x295394, mid: 0x467fb8, low: 0x959990, cloud: 0xd8cdb8, clouds: 0.2, stars: 0, sun: 0xd8c08c, lamps: 0.2, neon: 0.75, bloom: 1.4 }],
   [0.19, { top: 0x2a5cb1, mid: 0x3d8be9, low: 0x8bb1c5, cloud: 0xe4e6e2, clouds: 0.2, stars: 0, sun: 0x9c9a88, lamps: 0.03, neon: 0.5, bloom: 2.4 }],
@@ -41,7 +41,7 @@ const KEYS = [
   [0.51, { top: 0x2a58a3, mid: 0x4386d1, low: 0x94a6a9, cloud: 0xe2dccc, clouds: 0.2, stars: 0, sun: 0xb0a888, lamps: 0.03, neon: 0.5, bloom: 2.2 }],
   [0.56, { top: 0x274c81, mid: 0x48739c, low: 0x928376, cloud: 0xd6bda2, clouds: 0.2, stars: 0, sun: 0xe8b478, lamps: 0.14, neon: 0.72, bloom: 1.4 }],
   [0.588, { top: 0x264274, mid: 0x4c618b, low: 0x76626e, cloud: 0xb89484, clouds: 0.2, stars: 0.05, sun: 0xeca678, lamps: 0.42, neon: 0.9, bloom: 1.05 }],
-  [0.62, { top: 0x1d2b5d, mid: 0x31467c, low: 0x46587d, cloud: 0x756f80, clouds: 0.2, stars: 0.3, sun: 0xb88068, lamps: 0.84, neon: 1, bloom: 0.92 }],
+  [0.62, { top: 0x1d2b5d, mid: 0x31467c, low: 0x46587d, cloud: 0x656d7e, clouds: 0.2, stars: 0.3, sun: 0xb88068, lamps: 0.84, neon: 1, bloom: 0.92 }],
   [0.67, { top: 0x161d3e, mid: 0x27335b, low: 0x364565, cloud: 0x3a4664, clouds: 0.18, stars: 0.7, sun: 0x272e2e, lamps: 0.97, neon: 1.03, bloom: 0.92 }],
   [0.73, { top: 0x0f121e, mid: 0x1a1c29, low: 0x252632, cloud: 0x252a38, clouds: 0.16, stars: 0.95, sun: 0x101c22, lamps: 1, neon: 1.05, bloom: 0.92 }],
   [0.79, { top: 0x0f121d, mid: 0x1a1b27, low: 0x252530, cloud: 0x22252f, clouds: 0.16, stars: 1, sun: 0, lamps: 1, neon: 1.05, bloom: 0.92 }],

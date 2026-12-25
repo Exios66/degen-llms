@@ -731,13 +731,13 @@ function fanCrown(p, y, { s = 1, leaves = 26, skirt = 14 } = {}) {
 defineProp("fanPalm", (p, { h = 7.5, lean = 0.3, lit = false, k = 0, lamp = lit }) => {
   for (let i = 0; i < k; i += 1) p.rand();
   const r = 0.1 + h * 0.0055; const rows = Math.round(h * 4.5); const profile = [];
-  for (let i = 0; i <= rows; i += 1) { const t = i / rows; const q = r * (1 - 0.36 * t) + 0.12 * Math.exp(-t * h * 3.2) + (t > 0.93 ? 0.035 : 0); profile.push(new Vector2(q * (i % 2 ? 1.1 : 0.93), t * h)); }
+  for (let i = 0; i <= rows; i += 1) { const t = i / rows; const q = r * (1 - 0.36 * t) + 0.12 * Math.exp(-t * h * 3.2) + (t > 0.93 ? 0.035 : 0); profile.push(new Vector2(q * (i % 2 ? 1.07 : 0.95), t * h)); }
   const geo = new LatheGeometry(profile, 9); const pos = geo.attributes.position; const bend = (y) => lean * (y / h) ** 1.7 + Math.sin((y / h) * 4.4 + k) * 0.035 * h * 0.2;
   for (let i = 0; i < pos.count; i += 1) pos.setX(i, pos.getX(i) + bend(pos.getY(i)));
   geo.computeVertexNormals();
   // Garden lamps at the foot: strongest on the first tiles of the trunk and again on the fronds that lean over it.
   if (lit) p.flood = (x, y, z, nx, ny) => (y > h - 1.1 ? 0.3 + 0.3 * Math.max(0, -ny) : 0.75 * Math.exp(-y * 0.32) + 0.16);
-  p.add(geo, { color: 0x5c3a26, grad: 0x86603f, mat: "matte" });
+  p.add(geo, { color: 0x65462f, grad: 0x927050, mat: "matte" });
   p.group({ at: [bend(h), 0, 0] }, () => fanCrown(p, h, { s: 0.92 + h * 0.028 }));
   p.flood = null;
   if (!lit) return;

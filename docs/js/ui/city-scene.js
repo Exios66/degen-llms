@@ -18,7 +18,7 @@ export const SIGHTS = {
   // The penthouse is on 62, but the tower has 43 storeys: like most of the Strip it skips the forties and fifties.
   "balcony-top": { place: "foundation_room", eye: 143, fov: 34, up: -3.5, bearing: 1, size: [1200, 840], quality: 0.74 },
   // From the kerb where the car stops.
-  "stop-mandalay_bay": { place: "dest_mandalay_bay", fov: 46, up: 15, size: [880, 440] },
+  "stop-mandalay_bay": { place: "dest_mandalay_bay", fov: 50, up: 17, size: [880, 440] },
   "stop-luxor": { place: "dest_luxor", fov: 44, up: 13, size: [880, 440] },
   "stop-excalibur": { place: "dest_excalibur", fov: 40, up: 11, size: [880, 440] },
   "stop-bellagio": { place: "dest_bellagio", fov: 44, up: 12, size: [880, 440] },
@@ -26,7 +26,7 @@ export const SIGHTS = {
   // And with your back to the doors. No stills: these are drawn when somebody turns round.
   "out-mandalay_bay": { place: "dest_mandalay_bay_out", fov: 38, up: 9, size: [880, 440] },
   "out-luxor": { place: "dest_luxor_out", fov: 36, up: 9, size: [880, 440] },
-  "out-excalibur": { place: "dest_excalibur_out", fov: 44, up: 13, size: [880, 440] },
+  "out-excalibur": { place: "dest_excalibur_out", fov: 44, up: 14, size: [880, 440] },
   "out-bellagio": { place: "dest_bellagio_out", fov: 44, up: 15, size: [880, 440] },
   "out-circa": { place: "dest_circa_out", fov: 34, up: 8, size: [880, 440] },
 };

@@ -38,7 +38,8 @@ const SHOTS = require("./venue-shots.json");
       const { mountRoom } = await import("/rpg/js/world3d/showcase.js");
       const view = await mountRoom(document.getElementById("room"), map, () => ({ eye, at, fov }));
       // A few beats of play so fountains, lamps and people are mid-motion.
-      let now = performance.now();
+      // Always the same moment, or a truck drives through the picture.
+      let now = 1000;
       const beats = (n) => { for (let i = 0; i < n; i += 1) view.stage.frame((now += 100)); };
       // The town comes in over the painted sky once its pictures are there.
       beats(2); await view.outside(); beats(2);

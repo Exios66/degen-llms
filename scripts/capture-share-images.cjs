@@ -52,7 +52,8 @@ const STYLE = `
         <div class="words"><p class="script">Welcome to</p><h1>The Mandalay Bay</h1><p class="line">${card.line}</p></div>`;
       const { mountRoom } = await import("/rpg/js/world3d/showcase.js");
       const view = await mountRoom(document.getElementById("room"), card.room, () => ({ eye: card.eye, at: card.look, fov: card.fov }));
-      let now = performance.now();
+      // Always the same moment, or a truck drives through the picture.
+      let now = 1000;
       const beats = (n) => { for (let i = 0; i < n; i += 1) view.stage.frame((now += 100)); };
       // The town comes in over the painted sky once its pictures are there.
       beats(2); await view.outside(); beats(2);

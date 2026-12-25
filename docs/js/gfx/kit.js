@@ -109,7 +109,7 @@ export const SKY_GLSL = `uniform vec3 uTop, uMid, uLow, uCloud, uSun, uSunAt, uS
   float n(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + vec2(1, 1)), f.x), f.y); }
   float puff(vec2 p) { return n(p) * 0.5 + n(p * 2.1 + 7.3) * 0.25 + n(p * 4.3 + 1.7) * 0.13 + n(p * 8.9) * 0.08 + n(p * 18.0) * 0.04; }
   vec3 skyAt(vec3 d) {
-    float now = uTime * (1.0 - uCalm); float y = d.y; vec3 c = mix(uLow, uMid, smoothstep(-0.04, 0.1, y)); c = mix(c, uTop, smoothstep(0.06, 0.55, y));
+    float now = uTime * (1.0 - uCalm); float y = d.y; vec3 c = mix(uLow, uMid, smoothstep(0.0, 0.17, y)); c = mix(c, uTop, smoothstep(0.22, 0.92, y));
     vec2 g = vec2(atan(d.x, d.z) * 60.0, y * 90.0); float s = h(floor(g)); vec2 f = fract(g) - 0.5;
     float star = step(0.985, s) * smoothstep(0.22, 0.0, length(f)) * (0.6 + 0.4 * sin(now * 2.0 + s * 90.0));
     // A band of finer stars across the dark, bright where it is dusty.
@@ -124,13 +124,13 @@ export const SKY_GLSL = `uniform vec3 uTop, uMid, uLow, uCloud, uSun, uSunAt, uS
       float mare = puff((d.xy - at.xy) * 70.0 + 5.0);
       c += uMoon * (disc * mix(vec3(0.62, 0.66, 0.8), vec3(1.5, 1.45, 1.3), smoothstep(0.35, 0.62, mare)) + vec3(0.3, 0.34, 0.55) * (pow(max(m, 0.0), 260.0) * 0.6 + pow(max(m, 0.0), 40.0) * 0.12));
     }
-    float low = 1.0 - smoothstep(0.0, 0.42, y); float ray = max(dot(d, uSunAt), 0.0);
+    float ray = max(dot(d, uSunAt), 0.0), over = max(y, 0.0);
     // The rose and blue opposite a low sun are in uMid and uLow already, which are taken from the sky of the city's pictures (vegas/hours.js).
     float side = dot(normalize(d.xz + 1e-4), normalize(uSunDir.xz + 1e-5));
-    // Low down the sun itself is orange, and the horizon under it glows on long after it has gone.
+    // Low down the sun itself is orange, and the horizon under it glows on long after it has gone. How far up and round is fitted to the same sky.
     float facing = side * 0.5 + 0.5; float deep = 1.0 - smoothstep(0.02, 0.2, uSunAt.y);
-    c = mix(c, uSun * vec3(1.15, 1.0, 0.85) + c * 0.3, pow(facing, 9.0) * exp(-max(y, 0.0) * 9.0) * deep * 0.82 * min(1.0, uSun.r * 1.4));
-    c += uSun * (pow(ray, 180.0) * 0.9 + pow(ray, 14.0) * 0.22 + pow(facing, 3.0) * low * 0.42);
+    c = mix(c, uSun * vec3(0.83, 1.0, 0.0) + c * 0.3, pow(facing, 2.75) * exp(-over * 18.5) * deep * min(1.0, uSun.r * 1.4));
+    c += uSun * (pow(ray, 180.0) * 0.9 + pow(facing, 10.4) * exp(-over * 11.3) * 1.48);
     c = mix(c, uSun / max(uSun.r, 0.001) * vec3(3.6, 3.7, 3.0) + c * (1.0 - 0.8 * deep), smoothstep(0.9987, 0.9991, ray) * rim * min(1.0, uSun.r * 4.0));
     if (uClouds > 0.0 && y > 0.0) {
       vec2 p = d.xz / (y + 0.2) * vec2(1.7, 2.6) + vec2(now * 0.008, 0.0);

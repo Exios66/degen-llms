@@ -1,0 +1,410 @@
+{
+ "asphalt": {
+  "detail": "stone",
+  "map": "asphalt_c.webp",
+  "metal": 0,
+  "normal": "asphalt_n.webp",
+  "orm": "asphalt_o.webp",
+  "rough": 1,
+  "size": 2.6
+ },
+ "brass": {
+  "detail": "metal",
+  "map": "brass_c.webp",
+  "metal": 1,
+  "orm": "brass_o.webp",
+  "rough": 1,
+  "size": 0.8
+ },
+ "bronze": {
+  "detail": "metal",
+  "map": "bronze_c.webp",
+  "metal": 1,
+  "normal": "bronze_n.webp",
+  "orm": "bronze_o.webp",
+  "rough": 1,
+  "size": 0.8
+ },
+ "carpet_cut": {
+  "detail": "cloth",
+  "map": "carpet_cut_c.webp",
+  "metal": 0,
+  "normal": "carpet_cut_n.webp",
+  "orm": "carpet_cut_o.webp",
+  "rough": 1,
+  "size": 0.7
+ },
+ "carved": {
+  "bands": {
+   "beads": [
+    0.13867,
+    0.11914,
+    0.82,
+    0.016
+   ],
+   "eggs": [
+    0.24414,
+    0.1582,
+    1.28,
+    0.11
+   ],
+   "lace": [
+    0.66211,
+    0.38867,
+    1.5,
+    0.4102
+   ],
+   "leaves": [
+    0.36914,
+    0.26367,
+    1.6,
+    0.1688
+   ],
+   "scroll": [
+    0.99023,
+    0.68164,
+    1.72,
+    0.5308
+   ]
+  },
+  "map": "carved_c.webp",
+  "metal": 0,
+  "normal": "carved_n.webp",
+  "orm": "carved_o.webp",
+  "rough": 1,
+  "size": 1
+ },
+ "city_glass": {
+  "color": [
+   0.9,
+   0.95,
+   0.95
+  ],
+  "glass": true,
+  "metal": 0,
+  "rough": 0.02
+ },
+ "crystal": {
+  "emit": [
+   5.5,
+   4.6,
+   3.3
+  ],
+  "map": "crystal_c.webp",
+  "rough": 0.2,
+  "size": 0.28
+ },
+ "enamel": {
+  "clearcoat": 1.0,
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "metal": 0,
+  "rough": 0.16
+ },
+ "glass": {
+  "color": [
+   0.93,
+   0.97,
+   0.96
+  ],
+  "glass": true,
+  "metal": 0,
+  "rough": 0.03
+ },
+ "glow": {
+  "color": [
+   0.02,
+   0.02,
+   0.02
+  ],
+  "emit": [
+   1,
+   1,
+   1
+  ],
+  "metal": 0,
+  "rough": 0.5
+ },
+ "glow_lamp": {
+  "color": [
+   0.02,
+   0.02,
+   0.02
+  ],
+  "emit": [
+   9,
+   6.8,
+   4.0
+  ],
+  "metal": 0,
+  "rough": 0.5
+ },
+ "glow_lobby": {
+  "detail": "none",
+  "emit": [
+   1.5,
+   1.5,
+   1.5
+  ],
+  "map": "glow_lobby_c.webp",
+  "rough": 0.6,
+  "size": 11.4
+ },
+ "glow_poster": {
+  "color": [
+   0.02,
+   0.02,
+   0.02
+  ],
+  "emit": [
+   1.1,
+   1.0,
+   0.9
+  ],
+  "metal": 0,
+  "rough": 0.5
+ },
+ "glow_sign": {
+  "color": [
+   0.02,
+   0.02,
+   0.02
+  ],
+  "emit": [
+   2.6,
+   2.1,
+   1.4
+  ],
+  "metal": 0,
+  "rough": 0.5
+ },
+ "glow_soft": {
+  "color": [
+   0.02,
+   0.02,
+   0.02
+  ],
+  "emit": [
+   4,
+   3.8,
+   3.4
+  ],
+  "metal": 0,
+  "rough": 0.5
+ },
+ "glow_warm": {
+  "color": [
+   0.02,
+   0.02,
+   0.02
+  ],
+  "emit": [
+   7,
+   5.2,
+   3.2
+  ],
+  "metal": 0,
+  "rough": 0.5
+ },
+ "goldleaf": {
+  "detail": "metal",
+  "map": "goldleaf_c.webp",
+  "metal": 1,
+  "normal": "goldleaf_n.webp",
+  "orm": "goldleaf_o.webp",
+  "rough": 1,
+  "size": 1.1
+ },
+ "granite": {
+  "detail": "stone",
+  "map": "granite_c.webp",
+  "metal": 0,
+  "normal": "granite_n.webp",
+  "orm": "granite_o.webp",
+  "rough": 1,
+  "size": 1.4
+ },
+ "gravel": {
+  "detail": "stone",
+  "map": "gravel_c.webp",
+  "metal": 0,
+  "normal": "gravel_n.webp",
+  "orm": "gravel_o.webp",
+  "rough": 1,
+  "size": 1.0
+ },
+ "iron": {
+  "detail": "metal",
+  "map": "iron_c.webp",
+  "metal": 0,
+  "normal": "iron_n.webp",
+  "orm": "iron_o.webp",
+  "rough": 1,
+  "size": 0.5
+ },
+ "kerb": {
+  "detail": "stone",
+  "map": "kerb_c.webp",
+  "metal": 0,
+  "normal": "kerb_n.webp",
+  "orm": "kerb_o.webp",
+  "rough": 1,
+  "size": 1.6
+ },
+ "mahogany": {
+  "clearcoat": 0.6,
+  "detail": "none",
+  "map": "mahogany_c.webp",
+  "metal": 0,
+  "normal": "mahogany_n.webp",
+  "orm": "mahogany_o.webp",
+  "rough": 1,
+  "size": 1.2
+ },
+ "marble_black": {
+  "detail": "stone",
+  "map": "marble_black_c.webp",
+  "metal": 0,
+  "mirror": 0.5,
+  "orm": "marble_black_o.webp",
+  "rough": 1,
+  "size": 2.0,
+  "specular": 1.0
+ },
+ "marble_brown": {
+  "detail": "stone",
+  "map": "marble_brown_c.webp",
+  "metal": 0,
+  "mirror": 0.5,
+  "orm": "marble_brown_o.webp",
+  "rough": 1,
+  "size": 1.6,
+  "specular": 1.0
+ },
+ "marble_cream": {
+  "detail": "stone",
+  "map": "marble_cream_c.webp",
+  "metal": 0,
+  "mirror": 0.55,
+  "orm": "marble_cream_o.webp",
+  "rough": 1,
+  "size": 2.4,
+  "specular": 1.0
+ },
+ "marble_gold": {
+  "detail": "stone",
+  "map": "marble_gold_c.webp",
+  "metal": 0,
+  "mirror": 0.5,
+  "orm": "marble_gold_o.webp",
+  "rough": 1,
+  "size": 1.6,
+  "specular": 1.0
+ },
+ "marble_green": {
+  "detail": "stone",
+  "map": "marble_green_c.webp",
+  "metal": 0,
+  "mirror": 0.5,
+  "orm": "marble_green_o.webp",
+  "rough": 1,
+  "size": 1.6,
+  "specular": 1.0
+ },
+ "marble_white": {
+  "detail": "stone",
+  "map": "marble_white_c.webp",
+  "metal": 0,
+  "orm": "marble_white_o.webp",
+  "rough": 1,
+  "size": 2.4,
+  "specular": 1.0
+ },
+ "milk": {
+  "emit": [
+   2.1,
+   1.9,
+   1.55
+  ],
+  "map": "milk_c.webp",
+  "rough": 0.3,
+  "size": 1.1
+ },
+ "paint": {
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "metal": 0,
+  "rough": 0.38,
+  "specular": 1.0
+ },
+ "paving": {
+  "detail": "stone",
+  "map": "paving_c.webp",
+  "metal": 0,
+  "normal": "paving_n.webp",
+  "orm": "paving_o.webp",
+  "rough": 1,
+  "size": 2.2
+ },
+ "plaster": {
+  "detail": "stone",
+  "map": "plaster_c.webp",
+  "metal": 0,
+  "normal": "plaster_n.webp",
+  "orm": "plaster_o.webp",
+  "rough": 1,
+  "size": 0.9
+ },
+ "sandstone": {
+  "detail": "stone",
+  "map": "sandstone_c.webp",
+  "metal": 0,
+  "normal": "sandstone_n.webp",
+  "orm": "sandstone_o.webp",
+  "rough": 1,
+  "size": 2.0
+ },
+ "soil": {
+  "detail": "stone",
+  "map": "soil_c.webp",
+  "metal": 0,
+  "normal": "soil_n.webp",
+  "orm": "soil_o.webp",
+  "rough": 1,
+  "size": 1.2
+ },
+ "steel": {
+  "detail": "metal",
+  "map": "steel_c.webp",
+  "metal": 1,
+  "orm": "steel_o.webp",
+  "rough": 1,
+  "size": 0.8
+ },
+ "stucco": {
+  "detail": "stone",
+  "map": "stucco_c.webp",
+  "metal": 0,
+  "normal": "stucco_n.webp",
+  "orm": "stucco_o.webp",
+  "rough": 1,
+  "size": 1.6
+ },
+ "water_back": {
+  "detail": "none",
+  "emit": [
+   1.5,
+   1.5,
+   1.5
+  ],
+  "map": "water_back_c.webp",
+  "rough": 0.5,
+  "size": 1
+ }
+}

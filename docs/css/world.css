@@ -5,33 +5,43 @@
 .world-label { position: absolute; left: 0; top: 0; white-space: nowrap; will-change: transform; }
 .world-label--name { transition: opacity .3s; }
 .world-labels.is-hushed .world-label--name { opacity: 0 !important; }
+/* Words lie on the picture like captions on a photograph: small, white, on a breath of dark glass that keeps 4.5 to 1 over white marble. */
 .world-label--name {
-  padding: 3px 10px 4px; border-radius: 999px; font-size: 12.5px; font-weight: 600; letter-spacing: .01em; color: #fff6e4;
-  background: rgba(16, 9, 22, .72); box-shadow: 0 0 0 1px rgba(255, 217, 138, .3), 0 6px 18px rgba(0, 0, 0, .35);
+  padding: 2px 7px 3px; border-radius: 5px; font-size: 12px; font-weight: 500; letter-spacing: .015em; color: #fff;
+  background: rgba(14, 13, 16, .62); text-shadow: 0 1px 2px rgba(0, 0, 0, .5);
 }
-.world-label--name.is-pit { color: #c9ffe6; box-shadow: 0 0 0 1px rgba(80, 220, 160, .5), 0 6px 18px rgba(0, 0, 0, .35); }
-.world-label--name.is-alert { font-size: 26px; font-weight: 800; padding: 0 12px 3px; color: #1b0d16; background: #ffd98a; animation: world-pop .3s cubic-bezier(.2, 1.6, .4, 1); }
+.world-label--name.is-pit { box-shadow: inset 0 -1px 0 rgba(120, 226, 178, .8); }
+.world-label--name.is-alert { font-size: 17px; font-weight: 700; padding: 1px 9px 2px; animation: world-pop .3s cubic-bezier(.2, 1.4, .4, 1); }
 .world-label--name.is-bare { padding: 0; background: none; box-shadow: none; }
 .world-label--name[data-marker]::before {
-  content: attr(data-marker); position: absolute; left: 50%; bottom: calc(100% + 5px); translate: -50% 0; width: 24px; height: 24px; border-radius: 50%;
-  display: grid; place-items: center; background: #ffd98a; color: #2a1206; font-weight: 800; font-size: 15px; box-shadow: 0 0 18px rgba(255, 200, 100, .7); animation: world-bob 1.6s ease-in-out infinite;
+  content: attr(data-marker); position: absolute; left: 50%; bottom: calc(100% + 4px); translate: -50% 0; width: 18px; height: 18px; border-radius: 50%;
+  display: grid; place-items: center; background: #f4e3bd; color: #241609; font-weight: 700; font-size: 12px; text-shadow: none; box-shadow: 0 1px 5px rgba(0, 0, 0, .45); animation: world-bob 2.4s ease-in-out infinite;
 }
-.world-label--door { padding: 3px 13px 4px; border-radius: 999px; font-family: var(--font-display, "Marcellus", serif); font-size: 16px; letter-spacing: .05em; color: #ffe6b4; background: rgba(16, 9, 22, .62); text-shadow: 0 0 14px rgba(255, 170, 80, .5); }
+.world-label--door { padding: 2px 9px 3px; border-radius: 5px; font-family: var(--font-display, "Marcellus", serif); font-size: 14px; letter-spacing: .04em; color: #fff8ea; background: rgba(14, 13, 16, .58); text-shadow: 0 1px 2px rgba(0, 0, 0, .5); }
 .world-prompt {
-  position: absolute; left: 0; top: 0; pointer-events: auto; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; min-height: 36px; padding: 5px 15px 5px 6px;
-  border: 0; border-radius: 999px; font: 600 14px/1.2 var(--font-ui, "Figtree Variable", system-ui, sans-serif); color: #23100a;
-  background: linear-gradient(#ffe9b8, #f0b95c); box-shadow: 0 8px 26px rgba(0, 0, 0, .45), 0 0 22px rgba(255, 190, 90, .35);
+  position: absolute; left: 0; top: 0; pointer-events: auto; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; min-height: 34px; padding: 4px 13px 4px 5px;
+  border: 0; border-radius: 8px; font: 600 13.5px/1.2 var(--font-ui, "Figtree Variable", system-ui, sans-serif); color: #fff;
+  background: rgba(14, 13, 16, .8); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .22), 0 4px 16px rgba(0, 0, 0, .35);
 }
+.world-prompt:hover { background: rgba(38, 34, 40, .88); }
+.world-prompt:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 .world-prompt[hidden] { display: none; }
-.world-prompt kbd { display: grid; place-items: center; min-width: 26px; height: 26px; border-radius: 50%; background: #2a1206; color: #ffe2a6; font: 700 13px/1 var(--font-ui, system-ui); }
+.world-prompt kbd { display: grid; place-items: center; min-width: 24px; height: 24px; border-radius: 5px; background: #f4e3bd; color: #241609; font: 700 12.5px/1 var(--font-ui, system-ui); }
+@media (pointer: coarse) { .world-prompt { min-height: 44px; } }
 @media (hover: none) and (pointer: coarse) { :root:not([data-input="gamepad"]) .world-prompt { padding-left: 15px; } :root:not([data-input="gamepad"]) .world-prompt kbd { display: none; } }
-.world-reticle { position: absolute; left: 0; top: 0; width: 46px; height: 28px; opacity: 0; }
-.world-reticle::after { content: ""; position: absolute; inset: 0; border-radius: 50%; border: 3px solid #ffd98a; }
-.world-reticle--no::after { border-color: #ff6f6f; }
+.world-reticle { position: absolute; left: 0; top: 0; width: 34px; height: 16px; opacity: 0; }
+.world-reticle::after { content: ""; position: absolute; inset: 0; border-radius: 50%; border: 1.5px solid #fff; box-shadow: 0 0 3px rgba(0, 0, 0, .6); }
+.world-reticle--no::after { border-color: #ff8f8f; }
 .world-reticle.is-on { opacity: 1; }
 .world-reticle.is-on::after { animation: world-tap .42s ease-out forwards; }
 @keyframes world-tap { from { transform: scale(1.3); opacity: 1; } to { transform: scale(.45); opacity: 0; } }
 @keyframes world-pop { from { scale: .2; } to { scale: 1; } }
-@keyframes world-bob { 50% { translate: -50% -5px; } }
+@keyframes world-bob { 50% { translate: -50% -3px; } }
 @media (prefers-reduced-motion: reduce) { .world-label, .world-label--name[data-marker]::before { animation: none !important; } }
-.world-label--door.is-route { padding: 4px 14px 5px; color: #2a1206; background: #ffd98a; text-shadow: none; box-shadow: 0 0 24px rgba(255, 200, 100, .65); }
+.world-label--door.is-route { padding-left: 21px; background: rgba(14, 13, 16, .78); }
+.world-label--door.is-route::before { content: ""; position: absolute; left: 9px; top: 50%; width: 6px; height: 6px; margin-top: -3px; border-radius: 50%; background: #f6c865; box-shadow: 0 0 0 2.5px rgba(246, 200, 101, .3); }
+/* A room whose picture is still on its way: a thin line that breathes, once it has taken longer than a blink. */
+#phaser-root.is-arriving::after { content: ""; position: absolute; left: 50%; top: 50%; width: 84px; height: 1px; margin-left: -42px; background: rgba(255, 244, 220, .7); opacity: 0; animation: world-wait 1.8s .7s ease-in-out infinite; }
+@keyframes world-wait { 0%, 100% { opacity: 0; transform: scaleX(.25); } 50% { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { #phaser-root.is-arriving::after { animation: none; opacity: .6; } }
+@media (forced-colors: active) { .world-label, .world-prompt { forced-color-adjust: none; } }

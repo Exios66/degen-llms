@@ -529,7 +529,7 @@ export const PLACES = {
   dest_excalibur_out: { x: 178, y: 1020, ground: 0, eye: 2, bearing: 335 }, // New York-New York and MGM Grand face to face over the crossing
   dest_bellagio: { x: 112, y: 2330, ground: -5, eye: 2, bearing: 284 }, // The lake rail: Bellagio across the water, Caesars Palace to the right
   dest_bellagio_out: { x: -20, y: 2293, ground: -4, eye: 2, bearing: 85 }, // From the door over the lake: Eiffel Tower, Paris, Planet Hollywood
-  dest_circa: { x: 2492, y: 8815, ground: -36, eye: 2, bearing: 36 }, // Main Street at Fremont: Circa's black slab over the corner, the Plaza to the left
+  dest_circa: { x: 2478, y: 8742, ground: -35, eye: 2, bearing: 19 }, // Main Street by the Plaza: Circa's black slab with its red lines between the golden Plaza and the downtown towers
   dest_circa_out: { x: 2492, y: 8815, ground: -36, eye: 2, bearing: 180 }, // Down Main Street with your back to Circa: the Golden Nugget to the left, City Hall, the beam of the pyramid far to the south
 };
 

@@ -3,7 +3,7 @@
  * and the casino title scene.
  */
 import {
-  ACESFilmicToneMapping, Color, EffectComposer, HalfFloatType, MathUtils, PCFShadowMap, PMREMGenerator,
+  ACESFilmicToneMapping, Color, CustomToneMapping, EffectComposer, HalfFloatType, MathUtils, PCFShadowMap, PMREMGenerator,
   PerspectiveCamera, SRGBColorSpace, Scene, ShaderPass, UnrealBloomPass, Vector2,
   WebGLRenderTarget, WebGLRenderer, Mesh, SphereGeometry, ShaderMaterial, BackSide, BoxGeometry,
   MeshBasicMaterial, OutputPass,
@@ -11,21 +11,26 @@ import {
 import { HALO_SCALE, OVERHEAD, SHARED } from "./kit.js";
 import { graphicsSetting, lookSetting, QUALITY_TIERS } from "./look.js";
 import { FloorMirror, NO_MIRROR, ScenePass } from "./post.js";
+import "./traced/tone.js";
 
 export { webglAvailable } from "./webgl.js";
 
 /**
  * `ao` samples of ambient occlusion, `mirror` size of the floor reflection as a
- * share of the picture, `lens` blur radius as a share of its height, `air`
+ * share of the picture, `figures` the same for traced rooms, where only the figures are
+ * drawn twice and the rest of the floor's reflection is taken from a picture, `lens` blur radius as a share of its height, `air`
  * share of the drifting dust and petals, `every` how many frames a shadow lasts,
  * `surf` how finely the wave pool is cut.
  */
 const TIERS = {
   low: { ratio: 0.75, shadows: 0, bloom: false, lights: 3, samples: 0, crowd: 0.35, ao: 0, mirror: 0, lens: 0, air: 0.3, surf: "low" },
-  medium: { ratio: 1, shadows: 1024, every: 2, bloom: true, lights: 5, samples: 0, crowd: 0.7, ao: 7, mirror: 0, lens: 0, air: 0.6, surf: "medium" },
+  medium: { ratio: 1, shadows: 1024, every: 2, bloom: true, lights: 5, samples: 0, crowd: 0.7, ao: 7, mirror: 0, figures: 0.5, lens: 0, air: 0.6, surf: "medium" },
   high: { ratio: 1.5, shadows: 2048, bloom: true, lights: 8, samples: 4, crowd: 1, ao: 10, mirror: 0.5, lens: 0.006, air: 1, surf: "high" },
   ultra: { ratio: 2, shadows: 4096, bloom: true, lights: 10, samples: 4, crowd: 1, ao: 16, mirror: 0.75, lens: 0.006, air: 1, surf: "ultra" },
 };
+
+/** Exposure of the rooms that are lit here; traced ones come exposed. */
+const EXPOSURE = 1.05;
 
 /** Rows of pixels in the pixel look. */
 const PIXEL_ROWS = 270;
@@ -57,15 +62,31 @@ const GRADE = {
     uGrain: { value: 0.016 }, uSat: { value: 1.1 }, uContrast: { value: 1.06 },
     uShadow: { value: new Color(0x0a0614) }, uLight: { value: new Color(0xffffff) },
     uFade: { value: 0 }, uFlash: { value: new Color(0, 0, 0) }, uPixel: { value: 0 },
+    uTexel: { value: new Vector2(1, 1) }, uEdges: { value: 0 }, uSharp: { value: 0 },
   },
   vertexShader: "varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }",
-  fragmentShader: `uniform sampler2D tDiffuse; uniform float uTime, uVignette, uGrain, uSat, uContrast, uFade, uPixel;
-    uniform vec3 uShadow, uLight, uFlash; varying vec2 vUv;
+  fragmentShader: `uniform sampler2D tDiffuse; uniform float uTime, uVignette, uGrain, uSat, uContrast, uFade, uPixel, uEdges, uSharp;
+    uniform vec3 uShadow, uLight, uFlash; uniform vec2 uTexel; varying vec2 vUv;
+    float bright(vec3 c) { return dot(c, vec3(0.299, 0.587, 0.114)); }
+    vec3 look(float x, float y) { return textureLod(tDiffuse, vUv + vec2(x, y) * uTexel, 0.0).rgb; }
+    /** Steps along an edge are blended the way the edge runs (after FXAA); everything else gets a touch of definition back. */
+    vec3 clean() {
+      vec3 c = look(0.0, 0.0), n = look(0.0, 1.0), s = look(0.0, -1.0), e = look(1.0, 0.0), w = look(-1.0, 0.0);
+      float lc = bright(c), ln = bright(n), ls = bright(s), le = bright(e), lw = bright(w), lo = min(lc, min(min(ln, ls), min(le, lw))), hi = max(lc, max(max(ln, ls), max(le, lw)));
+      if (uEdges > 0.5 && hi - lo > max(0.04, hi * 0.14)) {
+        float a = bright(look(-0.5, -0.5)), b = bright(look(0.5, -0.5)), p = bright(look(-0.5, 0.5)), q = bright(look(0.5, 0.5));
+        vec2 dir = vec2(-((a + b) - (p + q)), (a + p) - (b + q)); float small = 1.0 / (min(abs(dir.x), abs(dir.y)) + max((a + b + p + q) * 0.03125, 0.0078)); dir = clamp(dir * small, -8.0, 8.0);
+        vec3 near = 0.5 * (look(dir.x * -0.1667, dir.y * -0.1667) + look(dir.x * 0.1667, dir.y * 0.1667)), far = near * 0.5 + 0.25 * (look(-0.5 * dir.x, -0.5 * dir.y) + look(0.5 * dir.x, 0.5 * dir.y));
+        float lf = bright(far); lo = min(lo, min(min(a, b), min(p, q))); hi = max(hi, max(max(a, b), max(p, q))); return lf < lo || lf > hi ? near : far;
+      }
+      vec3 low = min(c, min(min(n, s), min(e, w))), high = max(c, max(max(n, s), max(e, w)));
+      return clamp(c + (c - 0.25 * (n + s + e + w)) * uSharp, low - (high - low) * 0.15, high + (high - low) * 0.15);
+    }
     float n(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233)) + uTime) * 43758.5453); }
     float bayer(vec2 p) { vec2 a = floor(mod(p, 2.0)); vec2 b = floor(mod(p * 0.5, 2.0));
       return (4.0 * mod(a.x * 2.0 + a.y * 3.0, 4.0) + mod(b.x * 2.0 + b.y * 3.0, 4.0) + 0.5) / 16.0; }
     void main() {
-      vec3 c = texture2D(tDiffuse, vUv).rgb;
+      vec3 c = uEdges + uSharp > 0.0 ? clean() : texture2D(tDiffuse, vUv).rgb;
       float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
       c = mix(vec3(l), c, uSat);
       c = mix(c, c * c * (3.0 - 2.0 * c), clamp((uContrast - 1.0) * 2.0, 0.0, 1.0));
@@ -138,12 +159,14 @@ export class Stage {
    */
   constructor(parent, options = {}) {
     this.parent = parent;
+    const requested = graphicsSetting();
     this.renderer = new WebGLRenderer({
-      antialias: false, powerPreference: "high-performance", preserveDrawingBuffer: options.preserve ?? false,
+      // Without the passes that smooth edges, on phones and low graphics, the browser does it.
+      antialias: requested === "low" || (requested === "auto" && Boolean(window.matchMedia?.("(pointer: coarse)").matches)), powerPreference: "high-performance", preserveDrawingBuffer: options.preserve ?? false,
     });
     this.renderer.outputColorSpace = SRGBColorSpace;
     this.renderer.toneMapping = ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1.05;
+    this.renderer.toneMappingExposure = EXPOSURE;
     this.renderer.shadowMap.type = PCFShadowMap;
     this.canvas = this.renderer.domElement;
     this.canvas.setAttribute("tabindex", "0");
@@ -156,10 +179,10 @@ export class Stage {
     this.fade = 0;
     this._fadeTween = null;
     this._flash = 0;
-    /** Haze, lens and occlusion for the scene on show; a view sets these per frame. */
-    this.air = { haze: 0, hazeNear: 14, hazeFar: 34, hazeColor: new Color(0), lens: 0, focus: 16, ao: 0.9 };
+    /** Haze, lens and occlusion for the scene on show; a view sets these per frame. `sharp`: metres from the camera beyond which nothing is ever blurred. */
+    this.air = { haze: 0, hazeNear: 14, hazeFar: 34, hazeColor: new Color(0), lens: 0, focus: 16, ao: 0.9, sharp: 180 };
     // Only the resort walk has a pixel look; dice and wheels stay sharp enough to read.
-    this.look = options.looks ? lookSetting() : "modern";
+    this.look = options.looks ? lookSetting() : "modern"; this.walk = Boolean(options.looks);
     // Floors, water and the ground are drawn here but never in the floor's own reflection.
     this.camera.layers.enable(NO_MIRROR);
     this._frameCallbacks = new Set();
@@ -168,7 +191,6 @@ export class Stage {
     this._lastTime = performance.now();
     this._elapsed = 0;
 
-    const requested = graphicsSetting();
     this.auto = requested === "auto";
     this.applyTier(this.auto ? detectTier(this.renderer, options.looks) : requested);
 
@@ -203,7 +225,7 @@ export class Stage {
     this.composer = null; this.scenePass = null; this.mirror = null; this.bloom = null; this.grade = null;
     const pixel = this.look === "pixel";
     this.canvas.style.imageRendering = pixel ? "pixelated" : "";
-    if (this.tier.mirror) this.mirror = new FloorMirror(pixel ? 1 : this.tier.mirror);
+    if (this.tier.mirror || this.tier.figures) this.mirror = new FloorMirror(pixel ? 1 : this.tier.mirror || this.tier.figures);
     if (!this.tier.bloom && !pixel) return;
     this.composer = new EffectComposer(this.renderer, new WebGLRenderTarget(4, 4, { type: HalfFloatType }));
     this.scenePass = new ScenePass(this);
@@ -222,10 +244,26 @@ export class Stage {
 
   /** Point the stage at a scene; the room builder calls this on every load. */
   setScene(scene, mood = "indoor") {
-    this.scene = scene;
+    this.scene = scene; this.traced = Boolean(scene.userData.traced);
+    // Traced light has its own curve, the city's, and comes exposed; what it mirrors is the room itself.
+    this.renderer.toneMapping = this.traced ? CustomToneMapping : ACESFilmicToneMapping;
+    this.renderer.toneMappingExposure = this.traced ? 1 : EXPOSURE;
+    this._shadowAge = 0;
+    SHARED.uMirror.value = 0;
+    this._finish();
+    if (this.traced) return;
     if (!this.moods.has(mood)) this.moods.set(mood, buildEnvironment(this.renderer, MOODS[mood] ?? MOODS.indoor));
     scene.environment = this.moods.get(mood);
-    this._shadowAge = 0;
+  }
+
+  /** Edges and definition of the last pass, for the room on show. */
+  _finish() {
+    // In traced light 1 is a white wall; only lamps, the sun on metal and signs are bright enough to spill over.
+    if (this.bloom) Object.assign(this.bloom, this.traced ? { strength: 0.2, radius: 0.5, threshold: 1.7 } : { strength: 0.42, radius: 0.55, threshold: 0.92 });
+    if (!this.grade) return;
+    const u = this.grade.uniforms; const fine = this.walk && this.look !== "pixel";
+    u.uEdges.value = fine ? 1 : 0; u.uSharp.value = fine ? (this.traced ? 0.22 : 0.14) : 0;
+    const d = this.renderer.getPixelRatio(); u.uTexel.value.set(1 / Math.max(1, this.width * d), 1 / Math.max(1, this.height * d));
   }
 
   resize() {
@@ -246,6 +284,7 @@ export class Stage {
     HALO_SCALE.value = (h * capped) / 2;
     this.width = w;
     this.height = h;
+    this._finish();
     this.onResize?.(w, h);
     // Resizing clears the canvas, and a stage at rest has no next frame to refill it.
     if (!this._running && this._elapsed) this.render();
@@ -293,7 +332,7 @@ export class Stage {
     }
     // Under a ceiling the camera sees it; the walk's, high over the room, looks down through it.
     if (this.camera.position.y < (this.scene.userData.ceiling ?? 0)) this.camera.layers.enable(OVERHEAD); else this.camera.layers.disable(OVERHEAD);
-    if (this.mirror && this.scene.userData.mirror) this.mirror.render(this.renderer, this.scene, this.camera);
+    if (this.mirror && this.scene.userData.mirror && !this.held && (this.tier.mirror || this.traced)) this.mirror.render(this.renderer, this.scene, this.camera, this.tier.mirror ? null : this.scene.userData.still);
     if (this.composer) this.composer.render();
     else this.renderer.render(this.scene, this.camera);
   }
@@ -308,7 +347,11 @@ export class Stage {
     }
   }
 
+  /** Keep the curtain down whatever else asks, while a room is on its way; `null` lets it go up. */
+  hold(on) { this.held = on; if (!on && this.fade === 1) this.fadeTo(0, 0.45); }
+
   _tickFade(dt) {
+    if (this.held) { this.fade = 1; this._fadeTween = null; }
     if (this._fadeTween) {
       const f = this._fadeTween;
       f.t = Math.min(1, f.t + dt / f.duration);

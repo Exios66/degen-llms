@@ -34,7 +34,7 @@ After new views, `node scripts/capture-city-stills.cjs` takes the stills of the 
 | model | `build.py` writes `city.blend`. `walls.py`: plain buildings. `near.py` and its parts `near_*.py`: everything from Mandalay Bay to New York-New York, measured in the scan, window by window |
 | light and place | `shot.py` loads the city and renders one view. Its parts: `relight.py` (lamps by group), `night.py`, `towers.py` (the farther Strip), `special.py` (Sphere, wheel, Eiffel Tower, signs, screens), `props.py` (trees, cars, poles), `streets.py` (the pavement at one's feet), `grove.py`, `valley.py`, `cull.py` (leaves out what a view cannot see), `light.py` (sun, sky, camera), `grade.py`, `layers.py` |
 | look | `look.py`: sky, haze, exposure, which lamps burn when, tone. The shader does the same sums. `skybake.py` and `skyset.py` compute the sky, `clouds.py` the high clouds, `regrade.py` develops a saved picture again |
-| pack | `pack.py` and `rebuild.py` (its proof), format in [LAYERS.md](LAYERS.md); `install.py` puts a view into the game; `queue.sh` does it all for `views.txt` |
+| pack | `pack.py` and `rebuild.py` (its proof), format in [LAYERS.md](LAYERS.md); `glint.py` takes a baked glint of the moon off dark glass; `install.py` puts a view into the game; `queue.sh` does it all for `views.txt` |
 | helpers | `nodes.py` (short hand for shader graphs), `hold.py` (keeps memory free for a render that still grows) |
 
 ## The views
@@ -47,6 +47,7 @@ The parts of `shot.py`'s order, as in `views.txt`: `NAME|x,y,ground,eye|what els
 * `hide` leaves out the building one stands in, and whatever the room builds itself: Luxor's sphinx and obelisk, Excalibur's castle, the wave pool with its stage and masts (`poolside`, `loungers`; `"grove":1` plants over the water). `without` drops low buildings in a box on the map that would only be a wall in front of the camera; `clear` keeps plants and cars at a distance.
 * `spp` is the number of light samples by day (`nightspp` for the moonlit layer), `lampspp` for the lamps, `thinspp` for the beam and the pyramid's edges. 6 to 8 and 10 are enough with the denoiser; the picture hardly changes above that.
 * A view weighs 0.8 to 1.5 MB. `smoke-test-skyline.mjs` allows 9 MB a view and 0.9 MB for its small sheet, which phones load first.
+* `delano_wing` sees the moon in the pyramid: `python glint.py web/delano_wing 1776 520 100`, then install it again.
 
 A place without a picture of its own shows the nearest one that looks its way.
 

@@ -136,6 +136,11 @@ export class Room {
     this.overhead = [];
     this.tickers = [];
     this.pool = [];
+    this._build();
+  }
+
+  /** Put the room together. TracedRoom.js has its own way. */
+  _build() {
     this._floors();
     if (!this.theme.outdoor) this._walls(this.theme.wallHeight);
     else this._walls(this.theme.wallHeight ?? 0.5);
@@ -783,12 +788,12 @@ function glowMat(color) {
   if (glowMats.has(color)) return glowMats.get(color);
   const map = canvasTexture("door-mat", 128, 128, (ctx) => {
     const g = ctx.createRadialGradient(64, 64, 6, 64, 64, 62);
-    g.addColorStop(0, "rgba(255,255,255,0.85)"); g.addColorStop(0.55, "rgba(255,255,255,0.35)"); g.addColorStop(1, "rgba(255,255,255,0)");
+    g.addColorStop(0, "rgba(255,255,255,0.5)"); g.addColorStop(0.55, "rgba(255,255,255,0.2)"); g.addColorStop(1, "rgba(255,255,255,0)");
     ctx.fillStyle = g; ctx.fillRect(0, 0, 128, 128);
-    ctx.strokeStyle = "rgba(255,255,255,0.75)"; ctx.lineWidth = 3; ctx.beginPath(); ctx.roundRect(18, 18, 92, 92, 12); ctx.stroke();
+    ctx.strokeStyle = "rgba(255,255,255,0.5)"; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.roundRect(18, 18, 92, 92, 12); ctx.stroke();
   });
   const mat = new MeshBasicMaterial({ map, color, transparent: true, depthWrite: false, blending: AdditiveBlending });
-  mat.color.multiplyScalar(0.42);
+  mat.color.multiplyScalar(0.3);
   glowMats.set(color, mat);
   return mat;
 }

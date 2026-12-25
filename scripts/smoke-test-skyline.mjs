@@ -79,6 +79,14 @@ check("a lowered horizon is lowered straight ahead, whichever way the camera fac
   for (const yaw of [0, 0.7, -1.2]) { city.face(yaw); const m = city.uniforms.uDip.value.elements; const d = -city.frame.dip * RAD; const ray = [-Math.sin(yaw) * Math.cos(d), Math.sin(d), -Math.cos(yaw) * Math.cos(d)]; const out = [0, 1, 2].map((r) => m[r] * ray[0] + m[r + 3] * ray[1] + m[r + 6] * ray[2]); assert(Math.abs(out[1]) < 1e-9 && Math.abs(out[0] + Math.sin(yaw)) < 1e-9, `${yaw}: ${out}`); }
   city.dispose();
 });
+check("the Bellagio's live jets rise from the nozzles of the picture", () => {
+  // The picture holds the lamplit show; jets beside it would be a second one.
+  const model = readFileSync(join(docs, "../scripts/skyline/special.py"), "utf8"); const [, tall] = model.match(/for k,H_ in\((\(-62.*?\))\): jets/); const five = [...tall.matchAll(/\((-?\d+),(\d+)\)/g)].map(([, k, high]) => [+k, +high]);
+  const city = new Skyline("dest_bellagio", { quality: "low" }); city.ready.catch(() => {}); city.view = view("dest_bellagio"); city._lights();
+  const { info, position } = city.points.geometry.attributes; const jets = []; for (let i = 0; i < info.count; i += 1) if (info.getX(i) === 3) jets.push({ wide: info.getZ(i), high: info.getW(i), at: [position.getX(i), position.getZ(i)] });
+  assert.equal(jets.length, 48 + 26 + 5); assert.deepEqual(jets.slice(-5).map((j) => j.high), five.map(([, high]) => high)); assert(jets.every((j) => j.wide > 1 && j.high > 10));
+  const [first, last] = [jets.at(-5).at, jets.at(-1).at]; assert(Math.abs(Math.hypot(first[0] - last[0], first[1] - last[1]) - 124) < 0.5); city.dispose();
+});
 check("the city of boxes is gone, and nothing asks for it", () => {
   const gone = ["vegas/view", "vegas/kit", "vegas/ground", "vegas/elevation", "vegas/landmarks-north", "vegas/landmarks-south"]; const props = /"(?:stripSkyline|stripMidtown|stripHotel|cityGround|cityTraffic|vistaTowers|vistaGround|luxorPyramid|excaliburCastle)"/;
   const walk = (dir) => readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(join(dir, e.name)) : /\.c?m?js$/.test(e.name) ? [join(dir, e.name)] : []));

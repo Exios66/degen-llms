@@ -7,7 +7,7 @@ const DOOR_RANGE = 6.5;
 /** Height of a door's name by the side the door is on: over its frame, or on the low south wall. */
 const LABEL_AT = { n: 2.75, s: 0.5, w: 2.95, e: 2.95 };
 /** Height of the prompt in pixels. */
-const PILL = 36;
+const PILL = 34;
 /** Pixels kept between a label and the edge of the picture. */
 const MARGIN = 8;
 
@@ -156,6 +156,9 @@ export class WorldLabels {
       this.prompt.lastChild.textContent = verb;
       this.prompt._half = null;
     }
+    const whom = npc ? a.name : use.name;
+    const say = whom ? `${verb}: ${whom}` : verb;
+    if (this.prompt.getAttribute("aria-label") !== say) this.prompt.setAttribute("aria-label", say);
     this.prompt.hidden = false;
     this.prompt._half ??= this.prompt.offsetWidth / 2;
     this._overHeads(scene, at);

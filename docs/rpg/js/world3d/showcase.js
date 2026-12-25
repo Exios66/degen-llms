@@ -60,6 +60,6 @@ export async function mountRoom(parent, mapId, shot) {
     if (view.stage.bloom) view.stage.bloom.strength *= 0.4 + 0.6 * near;
   });
   /** Settled once the town round the room, or behind its windows, is there at full size, or never will be: stills wait for it. */
-  view.outside = () => Promise.allSettled([view.room.city, ...(view.room.glass?.panes ?? []).map(({ out }) => out.city)].filter(Boolean).map((city) => city.whole.then(() => city.hasten())));
+  view.outside = () => view.shown.then(() => Promise.allSettled([view.room.city, ...(view.room.glass?.panes ?? []).map(({ out }) => out.city)].filter(Boolean).map((city) => city.whole.then(() => city.hasten()))));
   return view;
 }

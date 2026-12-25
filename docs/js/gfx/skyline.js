@@ -22,6 +22,7 @@
  *             grade    { sat, contrast } of a room's own finish (its theme), which the city then goes through unharmed
  *             stage    true round an outdoor set: a little brighter, and a breath of haze
  *             quality  "low" shows the small set and fewer lamps
+ *             linear   light instead of screen colours, for a traced room whose last pass has the pictures' own tone curve (traced/tone.js)
  *   returns   group (mesh "skyline" and points "skyline-lights"), ready (the small set is there), whole (the pictures due now are there at full size)
  *
  * ── Files ──  docs/assets/skyline, made by scripts/skyline (README.md: how to run it; LAYERS.md: format; install.py puts a finished view here)
@@ -39,7 +40,7 @@
  *   on the graphics card alone, along their true lines, and go behind what stands nearer. SHARED.uCalm holds everything still.
  */
 import {
-  AdditiveBlending, BackSide, BufferGeometry, DataTexture, Float32BufferAttribute, FrontSide, Group, HalfFloatType, LinearFilter, LinearMipmapLinearFilter, Matrix3, Mesh,
+  BackSide, BufferGeometry, DataTexture, Float32BufferAttribute, FrontSide, Group, HalfFloatType, LinearFilter, LinearMipmapLinearFilter, Matrix3, Mesh,
   PlaneGeometry, Points, RepeatWrapping, ShaderMaterial, Sphere, SphereGeometry, Texture, Vector2, Vector3, Vector4,
 } from "../../vendor/three.bundle.js";
 import { HALO_SCALE, SHARED } from "./kit.js";
@@ -160,7 +161,8 @@ const SKY_FRAG = `${LOOKUP}
       vec3 day = lin(dayA, kA); if (uMix > 0.0) day = mix(day, lin(dayB, kB), uMix);
       c += day * under;
       float order = smoothstep(0.12, 0.88, no(cell * 0.31 + 17.0));
-      if (uShare.x > 0.0) c += lin(lampW, kW) * lit(uShare.x, order) * under * (0.94 + 0.12 * no(cell * 0.5 + floor(now * 0.11)));
+      // Far windows go on one by one; near ones are larger than the dice and rise as a whole.
+      if (uShare.x > 0.0) c += lin(lampW, kW) * mix(uShare.x, lit(uShare.x, order), smoothstep(150.0, 450.0, metres)) * under * (0.94 + 0.12 * no(cell * 0.5 + floor(now * 0.11)));
       if (uShare.y > 0.0) {
         // Air over the valley makes its lamps tremble, the more of it the more.
         float far = smoothstep(900.0, 5000.0, metres) * cover * (1.0 - uCalm);
@@ -191,7 +193,12 @@ const SKY_FRAG = `${LOOKUP}
       // A breath of the hour's air holds the town back behind the toys before it, but never the blaze round a low sun: what stands against that is dark.
       float aside = abs(b - atan(uSunAt.x, -uSunAt.z)); c = mix(c, air(0.04, max(min(aside, 6.2831853 - aside), 0.9)) * 0.9, cover * uVeil * (1.0 - exp(-metres / 2600.0)));
     }
-    #ifdef TONE_MAPPING
+    #ifdef LINEAR
+      // In a traced room everything shares one curve, which comes last.
+      gl_FragColor = vec4(c * uGain, here);
+      #include <tonemapping_fragment>
+      #include <colorspace_fragment>
+    #elif defined(TONE_MAPPING)
       c = screen(c * uGain * toneMappingExposure / uExposure);
       gl_FragColor = vec4(c + (h2(gl_FragCoord.xy) - 0.5) / 200.0, here);
     #else
@@ -210,10 +217,15 @@ const [CAR, PLANE, CABIN, JET] = [0, 1, 2, 3];
 const LIGHT_VERT = `${LOOKUP}
   attribute vec3 goal; attribute vec4 info; attribute vec3 tint;
   uniform sampler2D matte; uniform float uTime, uCalm, uScale, uDark, uShow; uniform vec4 uLit;
-  varying vec3 vTint; varying float vKind, vEdge;
+  varying vec3 vTint; varying float vKind; varying vec4 vJet, vFoot; varying vec2 vWay;
   float hs(float n) { return fract(sin(n * 12.9898) * 43758.5453); }
+  /** Where a thing b beside the middle and at the slope tall falls on the screen. */
+  vec4 shown(float b, float tall) {
+    float t = uLens * tan(clamp(b, -3.14, 3.14) * 0.5), grow = (1.0 + t * t) / (uLens + t * t / uLens), a = 2.0 * atan(t);
+    return projectionMatrix * vec4(mat3(viewMatrix) * (transpose(uDip) * normalize(vec3(sin(a), tall / grow, -cos(a)))) * 240.0, 1.0);
+  }
   void main() {
-    float now = uCalm > 0.5 ? 40.0 : uTime, kind = info.x, size = 1.0, least = 1.2, most = 9.0; vec3 p = position; vTint = tint; vKind = kind; vEdge = 0.0;
+    float now = uCalm > 0.5 ? 40.0 : uTime, kind = info.x, size = 1.0, least = 1.2, most = 9.0; vec3 p = position; vTint = tint; vKind = kind; vJet = vec4(0.0); vFoot = vec4(0.0); vWay = vec2(1.0, 0.0);
     if (kind < 0.5) {
       // Cars drive along a chain of short stretches: whichever is due on this one, its colour and whether there is one at all come from its number.
       float s = now * info.w + hs(info.y) * 9.0, id = info.z - floor(s); p = mix(position, goal, fract(s)); float who = hs(id * 0.731 + info.y * 3.17);
@@ -224,20 +236,33 @@ const LIGHT_VERT = `${LOOKUP}
     else {
       // The show: rows rise one after the other, then all together, then the lake lies still for a while.
       float act = mod(now, 90.0), wave = pow(max(0.0, sin(act * 0.7 + info.y * 6.2831)), 2.0), high = act < 40.0 ? wave : act < 66.0 ? 0.45 + 0.55 * sin(act * 1.3 + info.y) : 0.0;
-      size = info.w * max(high, 0.0) * smoothstep(0.0, 4.0, act); p.y += size * 0.5; most = 2000.0; vTint *= mix(0.55, 1.0, uDark); if (size < 1.0) vTint = vec3(0.0);
+      // By night the picture holds the whole show as it stands at its height: over it these only swell. Some cards draw no point above 511 pixels, so a near jet ends sooner instead.
+      size = info.w * max(high, 0.0) * smoothstep(0.0, 4.0, act); float far = length(p.xz); size = min(size, 420.0 * far / (projectionMatrix[1][1] * uScale));
+      vJet = vec4(size, info.z, info.y, far); vFoot = vec4(atan(p.x, -p.z), p.y / far, size / far, 0.0); p.y += size * 0.5; vTint *= mix(0.9, 0.3, uLit.z); if (size < 1.0) vTint = vec3(0.0);
     }
-    float away = length(p.xz), b = atan(p.x, -p.z), tall = p.y / away, t = uLens * tan(clamp(b, -3.14, 3.14) * 0.5), grow = (1.0 + t * t) / (uLens + t * t / uLens), a = 2.0 * atan(t);
+    float away = length(p.xz), b = atan(p.x, -p.z), tall = p.y / away, t = uLens * tan(clamp(b, -3.14, 3.14) * 0.5), grow = (1.0 + t * t) / (uLens + t * t / uLens);
     vec2 uv = at(b, tall); vec2 m = textureLod(matte, uv, 0.0).rg; float wall = 50.0 * (pow(1201.0, m.g) - 1.0);
-    if (uv.x < 0.0 || uv.x > 1.0 || (uv.y >= 0.0 && m.r > 0.5 && wall < away * 0.97 - 6.0)) vTint = vec3(0.0);
-    vec4 q = projectionMatrix * vec4(mat3(viewMatrix) * (transpose(uDip) * normalize(vec3(sin(a), tall / grow, -cos(a)))) * 240.0, 1.0);
-    float px = size / away / grow * projectionMatrix[1][1] * uScale; vTint *= uShow * min(1.0, 0.35 + px / least); if (vTint.r + vTint.g + vTint.b < 0.004) q = vec4(2.0, 2.0, 2.0, 1.0);
+    if (uv.x < 0.0 || uv.x > 1.0 || (kind < 2.5 && uv.y >= 0.0 && m.r > 0.5 && wall < away * 0.97 - 6.0)) vTint = vec3(0.0);
+    vec4 q = shown(b, tall); float px = size / away / grow * projectionMatrix[1][1] * uScale;
+    if (kind > 2.5) {
+      // A jet leans the way everything upright does under a tilted camera.
+      vec4 low = shown(b, vFoot.y), high = shown(b, vFoot.y + vFoot.z); if (low.w > 0.0 && high.w > 0.0) { vec2 f = low.xy / low.w, h = high.xy / high.w; px = min((h.y - f.y) * uScale, 510.0); q = vec4((f + h) * 0.5, 0.0, 1.0); vFoot.w = (h.x - f.x) / max(h.y - f.y, 1e-4) * projectionMatrix[1][1] / projectionMatrix[0][0]; vWay = vec2(high.w * length(vec2(grow, vFoot.y + vFoot.z)) / (low.w * length(vec2(grow, vFoot.y))), 1.0 - uLit.z); } else vTint = vec3(0.0);
+    }
+    vTint *= uShow * min(1.0, 0.35 + px / least); if (vTint.r + vTint.g + vTint.b < 0.004) q = vec4(2.0, 2.0, 2.0, 1.0);
     gl_PointSize = kind > 2.5 ? px : clamp(px * 2.2, least * 2.0, most); gl_Position = q;
   }`;
-const LIGHT_FRAG = `varying vec3 vTint; varying float vKind;
+const LIGHT_FRAG = `${LOOKUP}
+  uniform sampler2D matte, tNoise; uniform float uTime, uCalm; varying vec3 vTint; varying float vKind; varying vec4 vJet, vFoot; varying vec2 vWay;
   void main() {
-    vec2 q = gl_PointCoord - 0.5; float k;
-    if (vKind > 2.5) { float up = 0.5 - q.y; k = smoothstep(0.055 + 0.05 * up, 0.0, abs(q.x)) * (1.0 - up * 0.75) * 0.5; } else { float r = length(q) * 2.0; k = smoothstep(1.0, 0.0, r); k *= k * 1.4; }
-    gl_FragColor = vec4(vTint * k, 1.0);
+    vec2 q = gl_PointCoord - 0.5; float k, solid = 0.0;
+    if (vKind > 2.5) {
+      // A rod at the nozzle that opens as it climbs, rounds off at the top and tears into spray; what stands before it hides it dot by dot. In the sun it is white and hides the view, by night it only shines.
+      float up = 0.5 - q.y, x = q.x - vFoot.w * (up - 0.5), u = x * vJet.x / vJet.y; up /= (1.0 - up) * vWay.x + up; float w = u / (0.16 + 0.55 * up), e = max(1.0 - u * u, 0.0), top = min((1.0 - up) / 0.42, 1.0); if (e <= 0.0) discard;
+      vec2 m = textureLod(matte, at(vFoot.x + x * vFoot.z, vFoot.y + up * vFoot.z), 0.0).rg; if (m.r > 0.5 && 50.0 * (pow(1201.0, m.g) - 1.0) < vJet.w * 0.97 - 6.0) discard;
+      float n = texture2D(tNoise, vec2(u * 0.05 + vJet.z * 3.7, up * vJet.x * 0.011 + (uCalm > 0.5 ? 0.0 : uTime * 0.16))).r;
+      k = exp(-2.6 * w * w) * e * e * top * (2.0 - top) * smoothstep(0.0, 0.02, up) * clamp(n * 2.4 - 0.5, 0.0, 1.3) * (1.05 - 0.62 * up); solid = min(k, 1.0) * vWay.y;
+    } else { float r = length(q) * 2.0; k = smoothstep(1.0, 0.0, r); k *= k * 1.4; }
+    gl_FragColor = vec4(vTint * k, solid);
   }`;
 
 const ACES_IN = new Matrix3().set(0.59719, 0.35458, 0.04823, 0.076, 0.90834, 0.01566, 0.0284, 0.13383, 0.83777).invert();
@@ -302,11 +327,11 @@ const borrow = (kind, make) => { const pile = spare.get(kind) ?? spare.set(kind,
 const giveBack = (kind, material) => spare.get(kind).push(material);
 
 const PICTURE_SLOTS = ["dayA", "dayB", "lampW", "lampT", "lampF", "lampG", "thin", "matte", "tSky", "tClouds"];
-/** The numbers of three.js' CustomBlending and OneFactor, which the bundle leaves out: blend by alpha, though not sorted with what is see-through, and keep the canvas whole. */
-const [CUSTOM, ONE] = [5, 201];
-const dome = (plain) => new ShaderMaterial({
+/** The numbers of three.js' CustomBlending, OneFactor and OneMinusSrcAlphaFactor, which the bundle leaves out: blend by alpha, though not sorted with what is see-through, and keep the canvas whole. */
+const [CUSTOM, ONE, LESS] = [5, 201, 205];
+const dome = (plain, linear) => new ShaderMaterial({
   // Drawn among the solid things, so that what they hide costs nothing, and yet it can come in over the painted sky.
-  name: "skyline", side: BackSide, depthWrite: false, fog: false, blending: CUSTOM, blendSrcAlpha: ONE, vertexShader: SKY_VERT, fragmentShader: SKY_FRAG, defines: plain ? {} : { BALL: 1 },
+  name: "skyline", side: BackSide, depthWrite: false, fog: false, blending: CUSTOM, blendSrcAlpha: ONE, vertexShader: SKY_VERT, fragmentShader: SKY_FRAG, defines: { ...(plain ? {} : { BALL: 1 }), ...(linear ? { LINEAR: 1 } : {}) },
   uniforms: {
     ...Object.fromEntries(PICTURE_SLOTS.map((k) => [k, { value: null }])),
     ...Object.fromEntries(["kA", "kB", "kW", "kT", "kF", "kG", "kL", "uTone", "uSize", "uGrade"].map((k) => [k, { value: new Vector2(1, 1) }])),
@@ -319,8 +344,8 @@ const dome = (plain) => new ShaderMaterial({
 /** The same picture laid over the ground at the rim of a set. */
 const rim = (material) => { const out = material.clone(); out.uniforms = material.uniforms; out.name = "skyline-rim"; out.defines = { ...material.defines, RIM: 1 }; out.side = FrontSide; out.transparent = true; return out; };
 const sparks = () => new ShaderMaterial({
-  name: "skyline-lights", transparent: true, depthWrite: false, fog: false, blending: AdditiveBlending, vertexShader: LIGHT_VERT, fragmentShader: LIGHT_FRAG,
-  uniforms: { matte: { value: null }, uTime: SHARED.uTime, uCalm: SHARED.uCalm, uScale: HALO_SCALE, uDark: { value: 0 }, uShow: { value: 0 }, uLit: { value: new Vector4() }, uDip: { value: null }, uLens: { value: 1 }, uCut: { value: null }, uFlat: { value: null } },
+  name: "skyline-lights", transparent: true, depthWrite: false, fog: false, blending: CUSTOM, blendSrc: ONE, blendDst: LESS, vertexShader: LIGHT_VERT, fragmentShader: LIGHT_FRAG,
+  uniforms: { matte: { value: null }, tNoise: { value: noiseSheet() }, uTime: SHARED.uTime, uCalm: SHARED.uCalm, uScale: HALO_SCALE, uDark: { value: 0 }, uShow: { value: 0 }, uLit: { value: new Vector4() }, uDip: { value: null }, uLens: { value: 1 }, uCut: { value: null }, uFlat: { value: null } },
 });
 
 /** Which uniform each layer fills. */
@@ -334,7 +359,7 @@ export class Skyline {
     this.place = spot; this.bearing = options.bearing ?? spot.bearing; this.quality = options.quality ?? "medium"; this.picture = pictureFor({ ...spot, eye: options.eye ?? spot.eye, bearing: this.bearing }, id);
     const { lens, dip } = { lens: 1, dip: 0, ...FRAMES[id], ...(options.lens == null ? {} : { lens: options.lens }), ...(options.dip == null ? {} : { dip: options.dip }) };
     this.frame = { lens, dip }; this.group = new Group(); this.group.name = `skyline:${id}`;
-    this.plain = this.quality === "low"; this.material = borrow(`dome${this.plain}`, () => dome(this.plain)); this.sparks = borrow("sparks", sparks); const u = this.uniforms = this.material.uniforms;
+    this.plain = this.quality === "low"; this.kind = `dome${this.plain}${options.linear ? " linear" : ""}`; this.material = borrow(this.kind, () => dome(this.plain, options.linear)); this.sparks = borrow("sparks", sparks); const u = this.uniforms = this.material.uniforms;
     for (const k of PICTURE_SLOTS) u[k].value = nothing();
     u.uShow.value = u.uOwn.value = 0; u.uLens.value = lens; u.uSoft.value = options.soft ?? 0.85; u.uGrade.value.set(options.grade?.sat ?? 1, Math.min(1, Math.max(0, ((options.grade?.contrast ?? 1) - 1) * 2)));
     /** Behind a set of toys in full sun the town stands a little brighter, and a breath of air farther off, than in a photograph by itself. */
@@ -480,12 +505,12 @@ export class Skyline {
     jet([1250, -600, -8], [-900, 7600, 1300], 150, 0.6, false);
     const hub = this._here(WHEEL[0], WHEEL[1], WHEEL[2]); const rim = this._here(WHEEL[0], WHEEL[1] + WHEEL[3], WHEEL[2]); const arm = [rim[0] - hub[0], 0, rim[2] - hub[2]];
     if (Math.hypot(...hub) < 6000) for (let i = 0; i < 28; i += 1) add(hub, arm, [CABIN, (i / 14) * Math.PI, 0, WHEEL[3]], i % 2 ? [0.5, 0.16, 0.9] : [0.9, 0.14, 0.5]);
-    // Bellagio's lake: an arc of low jets, a ring, and five tall ones.
-    const lake = this._here(...LAKE); const jets = (dx, dy, high, turn) => { const p = this._here(LAKE[0] + dx, LAKE[1] + dy, LAKE[2]); add(p, p, [JET, turn, 0, high], [0.95, 0.9, 0.82]); };
-    if (Math.hypot(...lake) < 700) {
-      for (let i = 0; i < 40; i += 1) { const a = (Math.PI * i) / 39; jets(-52 + 92 * Math.sin(a), 122 * Math.cos(a), 16, i / 40); }
-      for (let i = 0; i < 20; i += 1) { const a = (Math.PI * i) / 10; jets(30 * Math.cos(a), 34 * Math.sin(a), 28, i / 20); }
-      for (const [k, high] of [[-62, 46], [-22, 40], [0, 84], [22, 40], [62, 46]]) jets(0, k, high, 0.5);
+    // Bellagio's lake: an arc of low jets, a ring, and five tall ones, each on the nozzle it has in the picture; the arc's ends lie ashore.
+    const jets = (dx, dy, high, turn, wide) => { const p = this._here(LAKE[0] + dx, LAKE[1] + dy, LAKE[2]); add(p, p, [JET, turn, wide, high], [0.95, 0.9, 0.82]); };
+    if (Math.hypot(...this._here(...LAKE)) < 700) {
+      for (let i = 7; i < 55; i += 1) { const a = (Math.PI * i) / 57; jets(-52 + 92 * Math.sin(a), 122 * Math.cos(a), 11 + 9 * Math.sin(i * 0.33) ** 2, i / 57, 1.3); }
+      for (let i = 0; i < 26; i += 1) { const a = (Math.PI * i) / 13; jets(30 * Math.cos(a), 34 * Math.sin(a), 24 + 4 * Math.sin(a * 4), i / 26, 1.9); }
+      for (const [k, high] of [[-62, 46], [-22, 40], [0, 84], [22, 40], [62, 46]]) jets(0, k, high, 0.5, k ? 3 : 4.2);
     }
     const geometry = new BufferGeometry(); geometry.setAttribute("position", new Float32BufferAttribute(from, 3)); geometry.setAttribute("goal", new Float32BufferAttribute(goal, 3)); geometry.setAttribute("info", new Float32BufferAttribute(info, 4)); geometry.setAttribute("tint", new Float32BufferAttribute(tint, 3));
     geometry.boundingSphere = new Sphere(new Vector3(), 1e6); const u = this.sparks.uniforms; for (const k of ["uDip", "uLens", "uCut", "uFlat"]) u[k].value = this.uniforms[k].value;
@@ -496,6 +521,6 @@ export class Skyline {
     if (this.over) return;
     this.over = true; this.group.removeFromParent(); this.mesh.geometry.dispose(); this.rim?.geometry.dispose(); this.points?.geometry.dispose();
     for (const key of [...this.held]) this._release(key);
-    this.full.clear(); this.small = {}; for (const k of PICTURE_SLOTS) this.uniforms[k].value = nothing(); this.sparks.uniforms.matte.value = nothing(); giveBack(`dome${this.plain}`, this.material); giveBack("sparks", this.sparks);
+    this.full.clear(); this.small = {}; for (const k of PICTURE_SLOTS) this.uniforms[k].value = nothing(); this.sparks.uniforms.matte.value = nothing(); giveBack(this.kind, this.material); giveBack("sparks", this.sparks);
   }
 }

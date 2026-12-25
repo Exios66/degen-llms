@@ -127,7 +127,7 @@ export class OverworldScene {
     this._later(1400, () => this._announceDay());
     this._greet();
     this.canvas.focus({ preventScroll: true });
-    window.__rpgReady = true;
+    Promise.resolve(this.view.shown).then(() => { window.__rpgReady = true; });
   }
 
   // ─── Room lifecycle ────────────────────────────────────────────────────
@@ -1088,9 +1088,14 @@ export class OverworldScene {
     clearTimeout(this._transitionTimer);
     this._transitionTimer = this._later(210, () => {
       this._enterMap();
-      this.view.fade(0, 0.35);
-      this.canMove = true;
-      this._greet();
+      const go = () => {
+        if (this.currentMapId !== targetMapId) return;
+        this.view.fade(0, 0.35);
+        this.canMove = true;
+        this._greet();
+      };
+      // A room may still be on its way behind the curtain; nobody walks about in the dark.
+      if (this.view.arriving) this.view.shown.then(go); else go();
     });
   }
 

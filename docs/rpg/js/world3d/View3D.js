@@ -10,7 +10,9 @@ import { afloat, atEdge } from "../../../js/gfx/sea-life.js";
 import { NO_MIRROR } from "../../../js/gfx/post.js";
 import { FINISHES, PHOTO_LIMITS } from "../data/photo.js";
 import { PHASE_CLOCK } from "../../../js/gfx/vegas/hours.js";
+import { isTraced, loadRooms, loadRoom } from "../../../js/gfx/traced/room-files.js";
 import { Room } from "./RoomBuilder.js";
+import { TracedRoom } from "./TracedRoom.js";
 
 const GROUND = new Plane(new Vector3(0, 1, 0), 0);
 const MIN_TILES_ACROSS = 8.5;
@@ -27,6 +29,13 @@ const LOWEST = 0.55;
 /** Extra camera work that is worth a pause: the lens and glow of the best tiers, whatever tier the walk runs on. */
 const PHOTO_TIER = { bloom: true, lens: 0.006 };
 
+/** Milliseconds a room may take to arrive before the old one is built in its place, and people before it is shown without them. */
+const PATIENCE = { room: 20000, people: 6000 };
+/** Metres across a traced room that even a narrow screen shows. */
+const TRACED_ACROSS = 6.2;
+/** Milliseconds in a room before the rooms behind its doors are fetched. */
+const NEIGHBOURS = 4000;
+
 /** A finger points at furniture, not at what hangs over it. */
 const TOUCH_TOP = 2.2;
 
@@ -34,18 +43,18 @@ const TOUCH_TOP = 2.2;
 function spotlight() {
   const map = canvasTexture("player-spot", 128, 128, (ctx, w) => {
     const g = ctx.createRadialGradient(w / 2, w / 2, 0, w / 2, w / 2, w / 2);
-    for (const [at, a] of [[0, 0.3], [0.5, 0.2], [0.68, 0.24], [0.76, 0.85], [0.82, 0.3], [1, 0]]) g.addColorStop(at, `rgba(255,226,166,${a})`);
+    for (const [at, a] of [[0, 0.16], [0.6, 0.1], [0.86, 0.12], [0.9, 0.5], [0.935, 0.12], [1, 0]]) g.addColorStop(at, `rgba(255,240,214,${a})`);
     ctx.fillStyle = g; ctx.fillRect(0, 0, w, w);
   });
-  const spot = new Mesh(new PlaneGeometry(1.05, 1.05), new MeshBasicMaterial({ map, transparent: true, opacity: 0.6, depthWrite: false, blending: AdditiveBlending }));
+  const spot = new Mesh(new PlaneGeometry(0.92, 0.92), new MeshBasicMaterial({ map, transparent: true, opacity: 0.42, depthWrite: false, blending: AdditiveBlending }));
   spot.rotation.x = -Math.PI / 2;
-  spot.layers.set(NO_MIRROR);
+  spot.layers.set(NO_MIRROR); spot.userData.guest = true;
   return spot;
 }
 
 export class View3D {
   static async create(root, options) {
-    await loadKitFonts();
+    await Promise.all([loadKitFonts(), loadRooms()]);
     return new View3D(root, options);
   }
 
@@ -83,20 +92,66 @@ export class View3D {
 
   _scaleArt() { setTextureScale(this.stage.tierName === "low" ? 0.5 : 1); }
 
-  /** Build a room and swap it in. */
+  /** Build a room and swap it in. A traced one arrives a little later, behind the curtain. */
   load(spec) {
     this._spec = spec;
+    clearTimeout(this._ahead);
+    const traced = isTraced(spec.mapId) && !this._refused?.has(spec.mapId);
+    this._show(new (traced ? TracedRoom : Room)({ ...spec, tier: this.stage.tier, quality: this.stage.tierName }));
+    if (traced) this._await(this.room, spec);
+    else { this.stage.hold(null); this.shown = Promise.resolve(); }
+  }
+
+  _show(room) {
     const old = this.room;
-    this.room = new Room({ ...spec, tier: this.stage.tier, quality: this.stage.tierName });
-    this.stage.setScene(this.room.scene, this.room.theme.mood);
+    this.room = room;
+    this.stage.setScene(room.scene, room.theme.mood);
     // Paint and send every picture now, behind the fade, rather than as each comes into view.
-    for (const tex of keepTextures(this.room.scene)) this.stage.renderer.initTexture(tex);
-    this.room.glass?.draw(this.stage.renderer, this.room.clock, 0);
-    for (const person of this.people.values()) this.room.scene.add(person.root);
-    this.room.scene.add(this.spot);
+    for (const tex of keepTextures(room.scene)) this.stage.renderer.initTexture(tex);
+    room.glass?.draw(this.stage.renderer, room.clock, 0);
+    for (const person of this.people.values()) this._among(person);
+    room.scene.add(this.spot); this.spot.material.opacity = room.traced ? 0.26 : 0.42;
     old?.dispose();
     this._snap = true;
     this._fit();
+  }
+
+  /** Whether the room is still behind the curtain; `shown` resolves when it can be seen. */
+  get arriving() { return Boolean(this.stage.held); }
+
+  /** Where people stand in the scene: a traced room keeps them apart from what never moves. */
+  _among(person) { (this.room.figures ?? this.room.scene).add(person.root); }
+
+  /** Hold the curtain until a traced room can be seen, and build the old one if it never can. */
+  _await(room, spec) {
+    const { stage } = this; const late = (ms, why) => new Promise((_, no) => { setTimeout(() => no(new Error(why)), ms); });
+    stage.hold(true); this.canvas.parentElement?.classList.add("is-arriving");
+    this.shown = (async () => {
+      try {
+        await Promise.race([room.ready, late(PATIENCE.room, `the room ${spec.mapId} took too long`)]);
+        if (this.room !== room) return;
+        this._fit();
+        // Those who are in sight stand there from the first picture on.
+        await Promise.race([Promise.allSettled([...this.people.values()].map((p) => p.ready)), new Promise((done) => { setTimeout(done, PATIENCE.people); })]);
+        if (this.room !== room) return;
+        room.prepare(stage.renderer); this._snap = true;
+        this._ahead = setTimeout(() => this._neighbours(room), NEIGHBOURS);
+      } catch (error) {
+        if (this.room !== room) return;
+        console.warn(`${spec.mapId} is shown the old way.`, error);
+        (this._refused ??= new Set()).add(spec.mapId);
+        this._show(new Room({ ...this._spec, tier: stage.tier, quality: stage.tierName }));
+      } finally {
+        if (this.room === room || !this.room.traced) { stage.hold(null); this.canvas.parentElement?.classList.remove("is-arriving"); }
+      }
+    })();
+  }
+
+  /** Fetch the rooms behind the doors while the guest looks round, unless they pay for every byte. */
+  _neighbours(room) {
+    if (this.room !== room || this.stage.tierName === "low" || navigator.connection?.saveData) return;
+    const next = [...new Set(room.doors.map((d) => d.targetMap))].filter(isTraced).slice(0, 3);
+    next.reduce((before, id) => before.then(() => this.room === room && loadRoom(id)).catch(() => {}), Promise.resolve());
   }
 
   /** Come in from a little higher and further back. The guest can walk at once. */
@@ -132,7 +187,7 @@ export class View3D {
         person.source = a.look;
         person.face(a.facing ?? "down", true);
         this.people.set(a.id, person);
-        this.room.scene.add(person.root);
+        this._among(person);
       }
       person.root.position.set(a.x, a.y ?? 0, a.z);
       person.root.visible = a.visible !== false;
@@ -149,12 +204,14 @@ export class View3D {
       person.dispose();
       this.people.delete(id);
     }
+    this.room.stand?.(this.people.values());
   }
 
   /** Camera distance that keeps enough of the room in view on any screen shape. */
   _fit() {
     const cam = this.room?.theme.cam ?? { pitch: 50, dist: 15.5, fov: 34 };
     const { camera } = this.stage;
+    if (this.room?.traced) { this._fitTraced(cam, camera); return; }
     camera.fov = cam.fov;
     camera.updateProjectionMatrix();
     const tan = Math.tan(MathUtils.degToRad(cam.fov / 2));
@@ -162,6 +219,15 @@ export class View3D {
     this._base = across < MIN_TILES_ACROSS ? (cam.dist * MIN_TILES_ACROSS) / across : cam.dist;
     this._pitch = MathUtils.degToRad(cam.pitch);
     this._tan = tan;
+  }
+
+  /** Upright screens take in more from top to bottom rather than stand far away, which would lift the eye through the ceiling. */
+  _fitTraced(cam, camera) {
+    const need = Math.atan(TRACED_ACROSS / (2 * cam.dist * camera.aspect)) * 2;
+    camera.fov = Math.min(62, Math.max(cam.fov, MathUtils.radToDeg(need))); camera.updateProjectionMatrix();
+    this._tan = Math.tan(MathUtils.degToRad(camera.fov / 2));
+    this._base = Math.max(cam.dist, TRACED_ACROSS / (2 * this._tan * camera.aspect));
+    this._pitch = MathUtils.degToRad(cam.pitch);
   }
 
   /** CSS pixels per tile at the player, over the 32px logical tile. */
@@ -196,6 +262,7 @@ export class View3D {
   frame(target, dt, t) {
     if (this.photo) { this._photoFrame(dt, t); return; }
     const { camera } = this.stage;
+    if (this.room.traced) { this._tracedFrame(target, dt, t); return; }
     const goal = this._base * this.userZoom;
     this._dist = this._snap ? goal : MathUtils.damp(this._dist, goal, 7, dt);
     this._carry(target, dt);
@@ -237,6 +304,37 @@ export class View3D {
     camera.updateMatrixWorld();
   }
 
+  /**
+   * The walk through a traced room: a little over the guest's head and behind them, so that the room rises round both. The eye stays under the ceiling
+   * and between the side walls; the wall behind it has no back, and what else comes between thins out (js/gfx/traced/light.js).
+   */
+  _tracedFrame(target, dt, t) {
+    const { camera } = this.stage; const { cam } = this.room.theme; const calm = prefersReducedMotion();
+    const goal = this._base * this.userZoom; this._dist = this._snap ? goal : MathUtils.damp(this._dist, goal, 7, dt);
+    this._carry(target, dt);
+    const [x0, z0] = cam.min ?? [1, 1]; const [x1, z1] = cam.max ?? [29, 29]; const { margin } = cam;
+    const gx = MathUtils.clamp(target.x + this._lead.x * 0.6, x0, x1); const gz = MathUtils.clamp(target.z + this._lead.z * 0.6, z0, z1);
+    if (this._snap) this.focus.set(gx, 0, gz); else { this.focus.x = MathUtils.damp(this.focus.x, gx, 6, dt); this.focus.z = MathUtils.damp(this.focus.z, gz, 6, dt); }
+    // Beside a wall the eye turns towards the middle of the room, and in the middle it looks straight ahead.
+    const middle = (x0 + x1) / 2; const half = Math.max(1, (x1 - x0) / 2); const off = MathUtils.clamp((this.focus.x - middle) / half, -1, 1); const turn = off * Math.abs(off) * MathUtils.degToRad(cam.turn ?? 9);
+    this._turned = this._snap ? turn : MathUtils.damp(this._turned ?? 0, turn, 2.2, dt); this._snap = false;
+    this._arrive = Math.max(0, this._arrive - dt); const far = (this._arrive / ARRIVE) ** 3; this._shake = Math.max(0, this._shake - dt * 3.2); const s = this._shake ** 2 * 0.16;
+    const dist = this._dist * (1 + far * 0.12); let pitch = this._pitch + far * 0.05 + Math.max(0, this.userZoom - 1) * 0.12;
+    const roof = (cam.roof ?? Infinity) - 0.45; if (cam.look + Math.sin(pitch) * dist > roof) pitch = Math.asin(MathUtils.clamp((roof - cam.look) / dist, 0.05, 1));
+    const out = Math.cos(pitch) * dist; const sway = this._still;
+    let ex = this.focus.x - Math.sin(this._turned) * out; const ez = this.focus.z + Math.cos(this._turned) * out; const past = Math.max(0, ez - z1); const side = margin + past * this._tan * camera.aspect;
+    // Outside the south wall only the opening it leaves is to be seen, so the eye keeps so far from the corners that nothing beyond them shows.
+    if (x1 - x0 > side * 2 && cam.open !== true) ex = MathUtils.clamp(ex, x0 + side, x1 - side);
+    camera.position.set(ex + Math.sin(t * 61) * s + Math.sin(t * 0.43) * 0.05 * sway, cam.look + Math.sin(pitch) * dist + Math.sin(t * 73) * s + Math.sin(t * 0.31 + 1) * 0.03 * sway, ez);
+    camera.lookAt(this.focus.x + Math.sin(this._turned) * cam.ahead, cam.look + (cam.rise ?? 0.12), this.focus.z - cam.ahead * 1.4);
+    if (!calm) this._handBack(dt);
+    this.spot.visible = true; this.spot.position.set(target.x, 0.015, target.z);
+    SHARED.uFocus.value.set(target.x, 0, target.z); SHARED.uCut.value = 1;
+    this.room.update(dt, t, v.set(target.x, 0, target.z));
+    camera.updateMatrixWorld(); this.room.draw(this.stage.renderer, camera.position);
+    this._finish(camera.position.distanceTo(this.focus));
+  }
+
   /** Glide from the last photograph back to the walk. */
   _handBack(dt) {
     const back = this._back;
@@ -256,9 +354,11 @@ export class View3D {
     const { haze, grade, lens, cove } = room.theme;
     stage.air.haze = haze.amount; stage.air.hazeNear = haze.near; stage.air.hazeFar = haze.far;
     if (haze.color != null) stage.air.hazeColor.set(haze.color);
-    else if (room.theme.outdoor) stage.air.hazeColor.copy(room.scene.fog.color);
+    else if (room.theme.outdoor && room.scene.fog) stage.air.hazeColor.copy(room.scene.fog.color);
     else stage.air.hazeColor.set(cove ?? 0xffd9a8).multiplyScalar(0.16);
-    stage.air.lens = prefersReducedMotion() ? 0 : lens;
+    stage.air.lens = prefersReducedMotion() ? 0 : lens; stage.air.ao = room.traced ? 0.4 : 0.9;
+    // The set is thirty metres deep; what lies behind it is the city.
+    stage.air.sharp = room.city ? focus + (room.traced ? 34 : 19) : 180;
     stage.air.focus = focus;
     if (stage.bloom) { stage.bloom.threshold = room.bloom; stage.bloom.strength = grade.bloom; }
     if (!stage.grade) return;
@@ -285,7 +385,7 @@ export class View3D {
     this._walk = { look: stage.look, tier: stage.tier, auto: stage.auto, exposure: stage.renderer.toneMappingExposure };
     this.photo = {
       yaw: Math.atan2(dx, dz), pitch: Math.atan2(dy, Math.hypot(dx, dz)), dist: MathUtils.clamp(dist, ...PHOTO_LIMITS.dist),
-      x: focus.x, y, z: focus.z, lens: this.room.theme.lens, exposure: 0, wide: 1, phase: Math.floor(this.clock * 4), clock: this.clock,
+      x: focus.x, y, z: focus.z, lens: this.room.traced ? 0.35 : this.room.theme.lens, exposure: 0, wide: 1, phase: Math.floor(this.clock * 4), clock: this.clock,
       finish: stage.look === "pixel" ? "pixel" : "natural",
     };
     // A tall window on the walk stands further back than the camera may: glide in from there.
@@ -299,7 +399,7 @@ export class View3D {
   }
 
   /** How far the camera may tilt here: up at the sky only where there is one. */
-  get photoTilt() { return [this.room?.theme.city ? PHOTO_LIMITS.up : PHOTO_LIMITS.pitch[0], PHOTO_LIMITS.pitch[1]]; }
+  get photoTilt() { return [this.room?.theme.city || this.room?.traced ? PHOTO_LIMITS.up : PHOTO_LIMITS.pitch[0], PHOTO_LIMITS.pitch[1]]; }
 
   /** Whether this room has hours to choose from. */
   get hasHours() { const { outdoor, view } = this.room?.theme ?? {}; return Boolean(outdoor || view); }
@@ -341,6 +441,7 @@ export class View3D {
     stage._buildComposer();
     stage.resize();
     this._fit();
+    this.room.aside?.(false);
     if (prefersReducedMotion()) this.room.city?.face(0);
     this.room.release(this.clock, prefersReducedMotion() ? 0 : 0.9);
     if (!prefersReducedMotion()) this._back = { eye: stage.camera.position.clone(), turn: stage.camera.quaternion.clone(), left: 0.7, time: 0.7 };
@@ -376,6 +477,8 @@ export class View3D {
     SHARED.uCut.value = 0;
     this.room.update(dt, t, v.set(shot.x, 0, shot.z));
     this.room.glass?.draw(this.stage.renderer, this.room.clock, dt);
+    this.room.aside?.(Math.abs(shot.yaw) + Math.atan(Math.tan(MathUtils.degToRad(camera.fov / 2)) * camera.aspect) > 0.93);
+    this.room.draw?.(stage.renderer, camera.position);
     this._finish(dist);
     stage.air.lens = shot.lens;
     stage.renderer.toneMappingExposure = this._walk.exposure * 2 ** shot.exposure;

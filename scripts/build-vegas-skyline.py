@@ -426,7 +426,7 @@ PLACES = [
         ("dest_excalibur_out", 178, 1020, 2, 335, "New York-New York and MGM Grand face to face over the crossing"),
         ("dest_bellagio", 112, 2330, 2, 284, "The lake rail: Bellagio across the water, Caesars Palace to the right"),
         ("dest_bellagio_out", -20, 2293, 2, 85, "From the door over the lake: Eiffel Tower, Paris, Planet Hollywood"),
-        ("dest_circa", 2492, 8815, 2, 36, "Main Street at Fremont: Circa's black slab over the corner, the Plaza to the left"),
+        ("dest_circa", 2478, 8742, 2, 19, "Main Street by the Plaza: Circa's black slab with its red lines between the golden Plaza and the downtown towers"),
         ("dest_circa_out", 2492, 8815, 2, 180, "Down Main Street with your back to Circa: the Golden Nugget to the left, City Hall, the beam of the pyramid far to the south"),
     ]),
 ]

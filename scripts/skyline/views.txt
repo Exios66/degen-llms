@@ -16,7 +16,7 @@ dest_luxor|122,505,-1,2|"place":"dest_luxor","bearing":252,"fov":81,"pitch":13,"
 dest_excalibur|152,905,0,2|"place":"dest_excalibur","bearing":258,"fov":75,"pitch":11,"w":1760,"h":880,"spp":8,"nightspp":4,"lampspp":10,"thinspp":8
 dest_bellagio_out|-20,2293,-4,2|"place":"dest_bellagio_out","bearing":85,"fov":81,"pitch":15,"w":1760,"h":880,"spp":8,"nightspp":4,"lampspp":10,"thinspp":8
 dest_luxor_out|122,505,-1,2|"place":"dest_luxor_out","bearing":17,"fov":69,"pitch":9,"w":1760,"h":880,"spp":8,"nightspp":4,"lampspp":10,"thinspp":8
-dest_circa|2492,8815,-36,2|"place":"dest_circa","bearing":36,"fov":99,"pitch":22,"w":1760,"h":880,"spp":8,"nightspp":4,"lampspp":10,"thinspp":8
+dest_circa|2478,8742,-35,2|"place":"dest_circa","bearing":19,"fov":84,"pitch":19,"w":1760,"h":880,"spp":8,"nightspp":4,"lampspp":10,"thinspp":8
 dest_circa_out|2492,8815,-36,2|"place":"dest_circa_out","bearing":180,"fov":79,"pitch":11,"w":1760,"h":880,"spp":8,"nightspp":4,"lampspp":10,"thinspp":8
 mandalay_beach|-95,-133,4,2|"place":"mandalay_beach","bearing":232,"hide":["poolside","loungers"],"clear":25,"grove":1,"posts":45,"pano":1,"fov":360,"below":0.16,"w":5120,"h":711,"spp":6,"nightspp":4,"lampspp":8,"thinspp":8
 lazy_river|-190,-205,4,2|"place":"lazy_river","bearing":30,"hide":["poolside","loungers"],"clear":25,"grove":1,"posts":45,"pano":1,"fov":360,"below":0.16,"w":4096,"h":568,"spp":6,"nightspp":4,"lampspp":8,"thinspp":8

@@ -1,0 +1,311 @@
+/**
+ * How light falls in a traced room: on what stands still from its lightmap, on people and on small loose things from the light volume,
+ * and on both the shadows of the people, reflections of the room itself and, out of doors, the sharp light of the sun.
+ *
+ *   worldMaterial(material, { mirror, cut, glass, relief })     for a MeshStandard or MeshPhysicalMaterial of the room (materials.js makes them)
+ *   figureMaterial(material, { kind })                          for people: "skin" | "hair" | "eye" | "cloth" | "leather" | "metal"
+ *   ROOM                                                        the uniforms all of them share; TracedLight (room-light.js) writes them
+ *
+ * All light is linear and exposed as in the city's pictures: 1 is a white wall in full light. three.js counts irradiance, which is pi times that.
+ * In a room of the old kind (`ROOM.uTraced` 0) a figure's material is an ordinary one, lit by the lamps of the scene.
+ */
+import { Color, Data3DTexture, HalfFloatType, LinearFilter, RGBAFormat, ShaderChunk, Vector2, Vector3, Vector4 } from "../../../vendor/three.bundle.js";
+import { SHARED } from "../kit.js";
+import "./tone.js";
+
+/** An empty volume, so that the sampler always has something to read. */
+function still() {
+  const map = new Data3DTexture(new Uint16Array(16), 1, 1, 4); map.format = RGBAFormat; map.type = HalfFloatType; map.minFilter = map.magFilter = LinearFilter; map.needsUpdate = true; return map;
+}
+export const NO_VOLUME = still();
+
+export const ROOM = {
+  uTraced: { value: 0 },
+  /** Light volume: one block of points for red, green, blue (level and slope) and one for the share of the sun that is seen. */
+  tVolume: { value: NO_VOLUME }, uVolMin: { value: new Vector3() }, uVolCell: { value: new Vector3(1, 1, 1) }, uVolSize: { value: new Vector3(1, 1, 1) }, uVolHeights: { value: new Vector4(0, 1, 2, 3) },
+  /** The sun of the two daylights that are due, as they were traced: where it stands and what it sends to a white wall that faces it, times the share of that daylight. */
+  uSunA: { value: new Vector3(0, 1, 0) }, uSunB: { value: new Vector3(0, 1, 0) }, uSunALight: { value: new Color(0) }, uSunBLight: { value: new Color(0) },
+  /** The walls the reflections are thrown on, the point they were taken from, and how bright it is there. */
+  uBoxMin: { value: new Vector3() }, uBoxMax: { value: new Vector3() }, uEye: { value: new Vector3() }, uMean: { value: 0.3 },
+  /** How dark a figure's shadow is where no sun makes it. */
+  uShade: { value: 0.4 },
+  /** Three groups of lights that blink or run. */
+  uLive: { value: [new Color(0), new Color(0), new Color(0)] },
+};
+
+const VERT_HEAD = `#include <common>
+  varying vec3 vRoomAt;
+  #ifdef ROOM_DETAIL
+    varying vec2 vMetres;
+  #endif
+  #ifdef ROOM_SPREAD
+    attribute vec4 _LMST;
+  #endif
+  #ifdef ROOM_HOLLOW
+    attribute float _ao; varying float vHollow;
+  #endif`;
+const VERT_BODY = `#include <fog_vertex>
+  { vec4 roomAt = vec4(transformed, 1.0);
+    #ifdef USE_BATCHING
+      roomAt = batchingMatrix * roomAt;
+    #endif
+    #ifdef USE_INSTANCING
+      roomAt = instanceMatrix * roomAt;
+    #endif
+    vRoomAt = (modelMatrix * roomAt).xyz; }
+  #ifdef ROOM_DETAIL
+    vMetres = uv;
+  #endif
+  #if defined(ROOM_SPREAD) && defined(USE_LIGHTMAP)
+    vLightMapUv = vLightMapUv * _LMST.xy + _LMST.zw;
+  #endif
+  #ifdef ROOM_HOLLOW
+    vHollow = _ao;
+  #endif`;
+
+const HEAD = `#include <common>
+  varying vec3 vRoomAt;
+  uniform mediump sampler3D tVolume; uniform vec3 uVolMin, uVolCell, uVolSize, uSunA, uSunB, uSunALight, uSunBLight, uBoxMin, uBoxMax, uEye; uniform vec4 uVolHeights;
+  uniform float uTraced, uMean, uShade, uCut; uniform vec3 uFocus;
+  struct RoomLight { vec4 r, g, b, v; };
+  /** The light that passes through a place in the room. */
+  RoomLight roomLight(vec3 p) {
+    vec4 h = uVolHeights; float y = p.y <= h.x ? 0.0 : p.y <= h.y ? (p.y - h.x) / (h.y - h.x) : p.y <= h.z ? 1.0 + (p.y - h.y) / (h.z - h.y) : 2.0 + (p.y - h.z) / (h.w - h.z);
+    y = clamp(y, 0.0, uVolSize.y - 1.0) + 0.5; vec2 q = ((p.xz - uVolMin.xz) * uVolCell.xz + 0.5) / uVolSize.xz; float d = uVolSize.y * 4.0;
+    return RoomLight(texture(tVolume, vec3(q, y / d)), texture(tVolume, vec3(q, (y + uVolSize.y) / d)), texture(tVolume, vec3(q, (y + uVolSize.y * 2.0) / d)), texture(tVolume, vec3(q, (y + uVolSize.y * 3.0) / d)));
+  }
+  /** What a white surface that faces n shows of it. Level and slope are enough: where one lamp rules, the curve is that of one lamp, and nothing goes below black. */
+  float facing(vec4 c, vec3 n) {
+    float l = length(c.yzw), r = clamp(l / (2.0 * max(c.x, 1e-5)), 0.0, 1.0), q = 0.5 + 0.5 * dot(n, c.yzw / max(l, 1e-5)), p = 1.0 + 2.0 * r, a = (1.0 - r) / (1.0 + r);
+    return max(c.x, 0.0) * (a + (1.0 - a) * (p + 1.0) * pow(max(q, 0.0), p));
+  }
+  vec3 roomFacing(RoomLight l, vec3 n) { return vec3(facing(l.r, n), facing(l.g, n), facing(l.b, n)); }
+  /** A reflection hits a wall of the room, not something endlessly far away. */
+  vec3 roomReflect(vec3 d) {
+    vec3 a = (uBoxMin - vRoomAt) / d, b = (uBoxMax - vRoomAt) / d, far = max(a, b); float k = max(min(min(far.x, far.y), far.z), 0.0);
+    return vRoomAt + d * k - uEye;
+  }
+  float roomLum(vec3 c) { return dot(c, vec3(0.2126, 0.7152, 0.0722)); }`;
+
+const swap = (text, from, to) => { if (!text.includes(from)) console.error("traced/light.js: three.js has changed its shaders:", from); return text.replace(from, to); };
+/** Reflections thrown on the walls. `envMapRotation` turns three.js' left-handed cube round, so it goes on last. */
+const INTO_WORLD = "reflectVec = transformDirectionByInverseViewMatrix( reflectVec, viewMatrix );";
+const ENV = swap(ShaderChunk.envmap_physical_pars_fragment, INTO_WORLD, `${INTO_WORLD} if (uTraced > 0.5) reflectVec = normalize(roomReflect(reflectVec + 1e-5));`);
+
+/** The scene's one lamp of a traced room is the sun: its shadow is kept aside, since it darkens more than its own light. `then` is what becomes of the lamp's light. */
+const CALL = "RE_Direct( directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight );";
+const sunning = (then) => {
+  const all = ShaderChunk.lights_fragment_begin; const at = all.indexOf("#if ( NUM_DIR_LIGHTS > 0 )"); const seen = "directLight.color *= ( directLight.visible && receiveShadow ) ?";
+  let block = swap(all.slice(at), seen, "if (receiveShadow) figureShade ="); block = block.replace(/(if \(receiveShadow\) figureShade = getShadow\([^;]*?) : 1\.0;/, "$1; directLight.color *= figureShade;"); return all.slice(0, at) + swap(block, CALL, then);
+};
+/** On lightmapped things the sun's light is in the map already; only its glint is added, where it is not in the shade of something. */
+const GLINT = sunning(`directLight.color *= sunlit; { vec3 had = reflectedLight.directDiffuse; ${CALL} reflectedLight.directDiffuse = had; }`);
+const SUNNED = sunning(`directLight.color *= sunlit; ${CALL}`);
+const FIGURED = sunning(`directLight.color *= mix(1.0, sunlit, uTraced); ${CALL}`);
+
+/** Fine structure closer than a texture reaches: a tile of small bumps, its slope in r and g, its height in b. */
+const DETAIL_HEAD = `
+  #ifdef ROOM_DETAIL
+    varying vec2 vMetres; uniform sampler2D tDetail; uniform vec3 uDetail; float detailHeight = 0.5;
+  #endif
+  #ifdef ROOM_MIRROR
+    uniform sampler2D tMirror; uniform mat4 uMirrorMatrix; uniform float uMirror, uMirrorOwn;
+  #endif
+  #ifdef ROOM_GLASS
+    uniform float uPane;
+  #endif
+  #ifdef ROOM_HOLLOW
+    varying float vHollow;
+  #endif
+  #ifdef ROOM_LIVE
+    uniform sampler2D tLive; uniform vec2 uLiveCode; uniform vec3 uLive[3];
+  #endif`;
+const DETAIL_NORMAL = `#include <normal_fragment_maps>
+  vec3 smoothNormal = normal;
+  #ifdef ROOM_DETAIL
+    { // Slopes of the tile, laid along the surface by the way its metres run on the screen; none on what is polished, and gone where the tile would be finer than the dots.
+      vec2 at = vMetres * uDetail.x; vec3 t = texture2D(tDetail, at).rgb, t2 = texture2D(tDetail, at * 0.173 + 0.37).rgb; vec2 s = ((t.xy - 0.5) + (t2.xy - 0.5) * 0.25) * 2.0 * uDetail.y * smoothstep(0.08, 0.5, roughnessFactor); detailHeight = t.z;
+      vec3 px = dFdx(-vViewPosition), py = dFdy(-vViewPosition); vec2 dx = dFdx(vMetres), dy = dFdy(vMetres);
+      vec3 across = cross(py, normal), up = cross(normal, px); vec3 T = across * dx.x + up * dy.x, B = across * dx.y + up * dy.y; float big = max(dot(T, T), dot(B, B)); float inv = big > 0.0 ? inversesqrt(big) : 0.0;
+      normal = normalize(normal - (T * s.x + B * s.y) * inv); roughnessFactor = clamp(roughnessFactor + (detailHeight - 0.5) * uDetail.z, 0.03, 1.0);
+    }
+  #endif`;
+
+const WORLD_MAPS = `
+  vec3 bareNormal = transformNormalByInverseViewMatrix(smoothNormal, viewMatrix), finalNormal = transformNormalByInverseViewMatrix(normal, viewMatrix); vec3 fallen;
+  #if defined( RE_IndirectDiffuse )
+    #ifdef USE_LIGHTMAP
+      fallen = baked;
+      #ifdef ROOM_RELIEF
+        { RoomLight l = roomLight(vRoomAt + bareNormal * 0.4); fallen *= clamp(roomLum(roomFacing(l, finalNormal)) / max(roomLum(roomFacing(l, bareNormal)), 1e-4), 0.45, 1.7); }
+      #endif
+    #else
+      fallen = roomFacing(near_, finalNormal);
+      #ifdef ROOM_HOLLOW
+        fallen *= vHollow;
+      #endif
+    #endif
+    #ifdef USE_LIGHTMAP
+      // Where the sun lies, a figure takes the sun away; elsewhere it stands in the way of the lamps over it.
+      vec3 taken = sunFallen * sunlit; fallen = max(fallen - taken * (1.0 - figureShade), fallen * 0.1); fallen *= 1.0 - uShade * (1.0 - figureShade) * (1.0 - sunlit) * max(bareNormal.y, 0.0);
+    #else
+      fallen *= 1.0 - uShade * 0.6 * (1.0 - figureShade) * (1.0 - sunlit);
+    #endif
+    irradiance = fallen * PI;
+  #endif
+  #if defined( USE_ENVMAP ) && defined( RE_IndirectSpecular )
+    // A dark corner does not mirror the bright hall: reflections fall off with the light that reaches the place, less so the more polished it is.
+    float reached = clamp(roomLum(fallen) / max(uMean, 1e-4), 0.0, 1.15); reached = mix(1.0, reached, 0.35 + 0.5 * material.roughness);
+    vec3 iblRadiance = getIBLRadiance(geometryViewDir, geometryNormal, material.roughness) * reached;
+    #ifdef ROOM_MIRROR
+      if (uMirror > 0.5) {
+        vec4 at = uMirrorMatrix * vec4(vRoomAt, 1.0); vec2 bump = (finalNormal - bareNormal).xz * 0.12; vec4 seen = textureLod(tMirror, at.xy / at.w + bump, material.roughness * 9.0);
+        iblRadiance = mix(iblRadiance, seen.rgb, clamp(uMirrorOwn, 0.0, 1.0) * clamp(seen.a, 0.0, 1.0) * step(0.9, bareNormal.y) * step(abs(vRoomAt.y), 0.05));
+      }
+    #endif
+    radiance += iblRadiance;
+    #ifdef USE_CLEARCOAT
+      clearcoatRadiance += getIBLRadiance(geometryViewDir, geometryClearcoatNormal, material.clearcoatRoughness) * reached;
+    #endif
+  #endif`;
+
+/** The way ahead stays in sight: what stands between the camera and the guest is thinned out round them. */
+const CUTAWAY = `#include <clipping_planes_fragment>
+  #ifdef ROOM_CUT
+  if (uCut > 0.5 && vRoomAt.y > 0.35) {
+    vec3 ray = uFocus + vec3(0.0, 0.95, 0.0) - cameraPosition; float reach = length(ray); vec3 dir = ray / reach, rel = vRoomAt - cameraPosition; float along = dot(rel, dir);
+    // Measured as seen past it, along the guest's whole figure.
+    vec3 past = rel * (reach / max(along, 0.05)) - ray; vec3 up = vec3(0.0, 1.0, 0.0) - dir * dir.y; past -= up * clamp(dot(past, up) / dot(up, up), -0.9, 0.9);
+    float hole = (1.0 - smoothstep(0.55, 1.15, length(past))) * smoothstep(0.45, 1.2, reach - along); hole = max(hole, 1.0 - smoothstep(0.9, 1.7, along));
+    vec2 g = floor(mod(gl_FragCoord.xy, 4.0)); if (hole * 0.94 > fract((g.x * 2.0 + g.y * 3.0 + mod(g.x * g.y, 2.0) * 5.0) / 16.0 + 0.03125)) discard;
+  }
+  #endif`;
+
+const patch = (shader, uniforms) => {
+  Object.assign(shader.uniforms, ROOM, { uFocus: SHARED.uFocus, uCut: SHARED.uCut }, uniforms);
+  shader.vertexShader = shader.vertexShader.replace("#include <common>", VERT_HEAD).replace("#include <fog_vertex>", VERT_BODY);
+};
+
+/**
+ * @param {import("../../../vendor/three.bundle.js").MeshStandardMaterial} material
+ * @param {{ mirror?: number, cut?: boolean, relief?: boolean, spread?: boolean, hollow?: boolean, glass?: number, shines?: boolean, detail?: { map: object, scale: number, bump: number, rough: number }, live?: { map: object, code: Vector2 }, box?: object, emitShare?: object }} options
+ *   `spread`: instances with a place of their own in the lightmap (_LMST); `hollow`: darkness between their own parts (_AO); `glow`: the share of a group of lamps;
+ *   `shines`: its light has the colours of the model's corners
+ *   `box`: uniforms uBoxMin, uBoxMax, uEye and uMean of the reflection this mesh shows, if it is not the one that lies nearest to the guest
+ */
+export function worldMaterial(material, { mirror = 0, cut = false, relief = false, detail = null, live = null, box = null, glow = null, spread = false, hollow = false, glass = 0, shines = false } = {}) {
+  material.defines = { ...material.defines, ...(mirror ? { ROOM_MIRROR: 1 } : {}), ...(cut ? { ROOM_CUT: 1 } : {}), ...(relief ? { ROOM_RELIEF: 1 } : {}), ...(detail ? { ROOM_DETAIL: 1 } : {}), ...(live ? { ROOM_LIVE: 1 } : {}), ...(spread ? { ROOM_SPREAD: 1 } : {}), ...(hollow ? { ROOM_HOLLOW: 1 } : {}), ...(glass ? { ROOM_GLASS: 1 } : {}), ...(shines ? { ROOM_SHINES: 1 } : {}) };
+  const own = {
+    ...(mirror ? { tMirror: SHARED.tMirror, uMirrorMatrix: SHARED.uMirrorMatrix, uMirror: SHARED.uMirror, uMirrorOwn: { value: mirror } } : {}),
+    ...(detail ? { tDetail: { value: detail.map }, uDetail: { value: new Vector3(detail.scale, detail.bump, detail.rough) } } : {}),
+    ...(live ? { tLive: { value: live.map }, uLiveCode: { value: live.code ?? new Vector2(1, 1) } } : {}),
+    ...(glow ? { uGlowShare: glow } : {}), ...(glass ? { uPane: { value: glass } } : {}), ...box,
+  };
+  material.onBeforeCompile = (shader) => {
+    patch(shader, own);
+    shader.fragmentShader = shader.fragmentShader
+      .replace("#include <common>", `${HEAD}\n${DETAIL_HEAD}\n${glow ? "uniform float uGlowShare;" : ""}`)
+      .replace("#include <envmap_physical_pars_fragment>", ENV)
+      .replace("#include <clipping_planes_fragment>", CUTAWAY)
+      .replace("#include <normal_fragment_maps>", DETAIL_NORMAL)
+      .replace("#include <emissivemap_fragment>", `#include <emissivemap_fragment>
+        #if defined(ROOM_SHINES) && (defined(USE_COLOR) || defined(USE_COLOR_ALPHA))
+          totalEmissiveRadiance *= vColor.rgb;
+        #endif
+        ${glow ? "totalEmissiveRadiance *= uGlowShare;" : ""}`)
+      .replace("#include <color_fragment>", `#include <color_fragment>
+        #if defined(ROOM_GLASS) && defined(USE_COLOR_ALPHA)
+          diffuseColor.rgb *= vColor.a;
+        #endif`)
+      .replace("#include <lights_fragment_begin>", `
+        float figureShade = 1.0, sunlit = 0.0; vec3 facingWorld = transformNormalByInverseViewMatrix(smoothNormal, viewMatrix);
+        vec3 sunFallen = uSunALight * max(dot(facingWorld, uSunA), 0.0) + uSunBLight * max(dot(facingWorld, uSunB), 0.0);
+        #ifdef USE_LIGHTMAP
+          vec3 baked = texture2D(lightMap, vLightMapUv).rgb;
+          #ifdef ROOM_LIVE
+            { vec3 l = (exp2(texture2D(tLive, vLightMapUv).rgb * uLiveCode.y) - 1.0) / uLiveCode.x; baked += uLive[0] * l.r + uLive[1] * l.g + uLive[2] * l.b; }
+          #endif
+          float sunIs = roomLum(sunFallen); if (sunIs > 0.004) sunlit = smoothstep(0.35, 0.85, roomLum(baked) / sunIs);
+        #else
+          RoomLight near_ = roomLight(vRoomAt + facingWorld * 0.15); sunlit = smoothstep(0.35, 0.75, near_.v.x);
+        #endif
+        #ifdef USE_LIGHTMAP
+          ${GLINT}
+        #else
+          ${SUNNED}
+        #endif`)
+      .replace("#include <lights_fragment_maps>", WORLD_MAPS)
+      .replace("#include <opaque_fragment>", `#include <opaque_fragment>
+        #ifdef ROOM_GLASS
+          { float slant = 1.0 - abs(dot(normalize(vViewPosition), normal)); float pane = uPane;
+            #ifdef USE_COLOR_ALPHA
+              pane = vColor.a;
+            #endif
+            gl_FragColor.a = clamp(pane + 0.5 * pow(slant, 5.0), 0.0, 1.0); }
+        #endif`);
+  };
+  material.customProgramCacheKey = () => `traced:${Boolean(glow)}`;
+  return material;
+}
+
+const FIGURE_MAPS = `
+  if (uTraced > 0.5) {
+    vec3 n = transformNormalByInverseViewMatrix(geometryNormal, viewMatrix); vec3 fallen = roomFacing(near_, n);
+    // Red light wanders farthest under the skin, so it goes round a cheek where blue has long gone.
+    if (figSkin > 0.0) fallen = mix(fallen, vec3(facing(vec4(near_.r.x, near_.r.yzw * 0.72), n), facing(vec4(near_.g.x, near_.g.yzw * 0.92), n), fallen.b), figSkin);
+    if (figHair > 0.0) {
+      vec3 upward = viewMatrix[1].xyz, strand = normalize(FIGURE_FIBRE), lamp = near_.g.yzw; float sharp = length(lamp);
+      vec3 half_ = normalize(normalize((viewMatrix * vec4(lamp + 1e-5, 0.0)).xyz) + geometryViewDir); float th = dot(strand + geometryNormal * 0.12, half_), th2 = dot(strand - geometryNormal * 0.18, half_);
+      vec3 comb = vec3(near_.r.x, near_.g.x, near_.b.x) * (sharp / max(near_.g.x, 1e-4)) * 0.5;
+      reflectedLight.indirectSpecular += figHair * comb * (0.05 * pow(max(1.0 - th * th, 0.0), 60.0) + 0.55 * material.diffuseColor * pow(max(1.0 - th2 * th2, 0.0), 14.0));
+    }
+    // The figure's own shadow under a lamp overhead, and the dark between its feet and the floor.
+    fallen *= 1.0 - uShade * 0.7 * (1.0 - figureShade) * (1.0 - sunlit);
+    irradiance = fallen * PI;
+    #if defined( USE_ENVMAP ) && defined( RE_IndirectSpecular )
+      float reached = clamp(roomLum(fallen) / max(uMean, 1e-4), 0.0, 1.1); reached = mix(1.0, reached, 0.3 + 0.6 * material.roughness);
+      radiance += getIBLRadiance(geometryViewDir, geometryNormal, material.roughness) * reached;
+      #ifdef USE_CLEARCOAT
+        clearcoatRadiance += getIBLRadiance(geometryViewDir, geometryClearcoatNormal, material.clearcoatRoughness) * reached;
+      #endif
+    #endif
+  } else {
+    ${ShaderChunk.lights_fragment_maps}
+  }`;
+
+/** What each kind of stuff is, as the shader wants it: how much of it is skin and hair. "mixed": the maker's own shader says so for each dot (fgSkin, fgCloth, fgHair, fgEye and the hair's direction fgFibre). */
+const KINDS = {
+  skin: "float figSkin = 1.0, figHair = 0.0;", hair: "float figSkin = 0.0, figHair = 1.0;", mixed: "float figSkin = fgSkin, figHair = fgHair;",
+};
+const STRAND = "cross(geometryNormal, cross(upward, geometryNormal)) + 1e-4";
+
+/** @param {object} material a MeshStandard or MeshPhysicalMaterial with its maps set; its own onBeforeCompile runs first @param {{ kind?: string }} [options] */
+export function figureMaterial(material, { kind = "cloth" } = {}) {
+  if (material.userData.figure) return material;
+  material.userData.figure = kind;
+  if (material.isMeshPhysicalMaterial) {
+    // What a lens or a stiff cloth adds, unless the maker has said so already.
+    if (kind === "cloth" && !material.sheen) { material.sheen = 0.35; material.sheenRoughness = 0.6; material.sheenColor.set(0x8a8580); }
+    if (kind === "eye" && !material.clearcoat) { material.clearcoat = 1; material.clearcoatRoughness = 0.03; }
+  }
+  const { onBeforeCompile: first } = material; const key = Object.hasOwn(material, "customProgramCacheKey") ? material.customProgramCacheKey() : "";
+  material.onBeforeCompile = (shader, renderer) => {
+    first?.call(material, shader, renderer);
+    patch(shader, {});
+    shader.fragmentShader = shader.fragmentShader
+      .replace("#include <common>", HEAD)
+      .replace("#include <envmap_physical_pars_fragment>", ENV)
+      .replace("#include <lights_fragment_begin>", `
+        ${KINDS[kind] ?? "float figSkin = 0.0, figHair = 0.0;"}
+        float figureShade = 1.0, sunlit = 0.0; RoomLight near_ = RoomLight(vec4(0.0), vec4(0.0), vec4(0.0), vec4(0.0));
+        if (uTraced > 0.5) { near_ = roomLight(vRoomAt + transformNormalByInverseViewMatrix(normal, viewMatrix) * 0.12); sunlit = smoothstep(0.3, 0.7, near_.v.x) * step(1e-4, uSunALight.g + uSunBLight.g); }
+        ${FIGURED}
+        #if ( NUM_DIR_LIGHTS > 0 )
+          if (uTraced > 0.5 && figSkin > 0.0) { float into = dot(geometryNormal, directionalLights[0].direction); vec3 wrap = vec3(0.30, 0.10, 0.05); vec3 soft = clamp((vec3(into) + wrap) / (1.0 + wrap), 0.0, 1.0) - max(into, 0.0);
+            reflectedLight.directDiffuse += figSkin * max(soft, 0.0) * directionalLights[0].color * sunlit * mix(0.35, 1.0, figureShade) * BRDF_Lambert(material.diffuseColor); }
+        #endif`)
+      .replace("#include <lights_fragment_maps>", FIGURE_MAPS.replace("FIGURE_FIBRE", kind === "mixed" ? "fgFibre + 1e-4" : STRAND));
+  };
+  material.customProgramCacheKey = () => `figure:${kind}:${key}`;
+  return material;
+}

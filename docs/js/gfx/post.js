@@ -50,7 +50,7 @@ const BLUR_FRAG = `uniform sampler2D tAO; uniform vec2 uTexel; varying vec2 vUv;
   }`;
 
 const COMBINE_FRAG = `${DEPTH}
-  uniform sampler2D tColor, tAO; uniform vec2 uTexel, uView; uniform float uAO, uLens, uFocusZ, uHaze, uHazeNear, uHazeFar, uPixel;
+  uniform sampler2D tColor, tAO; uniform vec2 uTexel, uView; uniform float uAO, uLens, uFocusZ, uSharp, uHaze, uHazeNear, uHazeFar, uPixel;
   uniform vec3 uAOTint, uHazeColor; uniform mat4 uCameraWorld; varying vec2 vUv;
   vec3 tap(vec2 uv) { return min(texture2D(tColor, uv).rgb, vec3(12.0)); }
   void main() {
@@ -58,8 +58,8 @@ const COMBINE_FRAG = `${DEPTH}
     vec3 c = tap(vUv);
     #ifdef LENS
       // A miniature lens: sharp round the player, softer toward the far and near edges.
-      // The real city behind the set (skyline.js) keeps every window: only what is built is a miniature.
-      float coc = z > 180.0 ? 0.0 : smoothstep(0.16, 0.95, abs(z - uFocusZ) / uFocusZ) * uLens;
+      // The real city behind the set (skyline.js), and its ground, keep every window: only what is built is a miniature.
+      float coc = smoothstep(0.16, 0.95, abs(z - uFocusZ) / uFocusZ) * uLens * (1.0 - smoothstep(uSharp - 6.0, uSharp, z));
       if (coc > 0.06) {
         float w = 1.0; float turn = 6.2831 * fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453);
         for (int i = 0; i < 14; i++) {
@@ -123,7 +123,7 @@ export class ScenePass extends Pass {
     }
     this.mix = shader(COMBINE_FRAG, {
       ...depth, tColor: { value: this.target.texture }, tAO: { value: this.aoB?.texture ?? null },
-      uAO: { value: 0.9 }, uAOTint: { value: new Color(0x120816) }, uLens: { value: 0 }, uFocusZ: { value: 16 },
+      uAO: { value: 0.9 }, uAOTint: { value: new Color(0x120816) }, uLens: { value: 0 }, uFocusZ: { value: 16 }, uSharp: { value: 180 },
       uHaze: { value: 0 }, uHazeNear: { value: 14 }, uHazeFar: { value: 34 }, uHazeColor: { value: new Color(0) },
       uCameraWorld: { value: new Matrix4() }, uPixel: { value: pixel ? 1 : 0 },
     }, { ...(ao ? { USE_AO: 1 } : {}), ...(lens && !pixel ? { LENS: 1 } : {}) });
@@ -157,7 +157,7 @@ export class ScenePass extends Pass {
     u.uCameraWorld.value.copy(camera.matrixWorld);
     // Blur is a share of the picture, so it looks the same at any resolution.
     u.uLens.value = air.lens * this.lensSize * this.height;
-    u.uFocusZ.value = air.focus;
+    u.uFocusZ.value = air.focus; u.uSharp.value = air.sharp;
     u.uAO.value = air.ao;
     u.uHaze.value = air.haze; u.uHazeNear.value = air.hazeNear; u.uHazeFar.value = air.hazeFar;
     u.uHazeColor.value.copy(air.hazeColor);
@@ -190,7 +190,8 @@ export class FloorMirror {
 
   setSize(w, h) { this.target.setSize(Math.max(1, Math.round(w * this.share)), Math.max(1, Math.round(h * this.share))); }
 
-  render(renderer, scene, camera) {
+  /** @param {object[] | null} [still] what to leave out, where a floor mirrors only those who move; there the picture is see-through */
+  render(renderer, scene, camera, still = null) {
     const eye = this.camera;
     camera.updateMatrixWorld();
     const look = new Vector3(0, 0, -1).applyQuaternion(camera.quaternion);
@@ -209,10 +210,13 @@ export class FloorMirror {
     SHARED.uCut.value = 0; SHARED.uMirror.value = 0; SHARED.tMirror.value = null;
     HALO_SCALE.value = this.target.height / 2;
     renderer.shadowMap.autoUpdate = false; renderer.toneMapping = NoToneMapping;
+    const shown = still?.map((o) => o.visible); still?.forEach((o) => { o.visible = false; });
+    const alpha = renderer.getClearAlpha(); renderer.setClearAlpha(0);
     renderer.setRenderTarget(this.target);
     renderer.clear();
     renderer.render(scene, eye);
-    renderer.setRenderTarget(before);
+    renderer.setRenderTarget(before); renderer.setClearAlpha(alpha);
+    still?.forEach((o, i) => { o.visible = shown[i]; });
     renderer.shadowMap.autoUpdate = autoUpdate; renderer.toneMapping = tone;
     HALO_SCALE.value = halo; SHARED.uCut.value = cut;
     SHARED.tMirror.value = this.target.texture; SHARED.uMirror.value = 1;

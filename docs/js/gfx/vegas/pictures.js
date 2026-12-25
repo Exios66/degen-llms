@@ -1,10 +1,14 @@
 /** Written by scripts/skyline/install.py: every view of the city in docs/assets/skyline and the eye it was taken from, in metres on the map of data.js (east, north, up), then the compass bearing and the degrees it covers. */
 export const PICTURES = {
+  delano_wing: [-245, 158, 63, 10, 108],
   dest_bellagio: [112, 2330, -3, 284, 81],
   dest_bellagio_out: [-20, 2293, -2, 85, 81],
+  dest_circa: [2478, 8742, -33, 19, 84],
+  dest_circa_out: [2492, 8815, -34, 180, 79],
   dest_excalibur: [152, 905, 2, 258, 75],
   dest_luxor: [122, 505, 1, 252, 81],
   dest_luxor_out: [122, 505, 1, 17, 69],
+  excalibur_courtyard: [-232, 664, 4, 38, 360],
   foundation_room: [-28, 141, 140, 8, 108],
   guest_room: [-28, 141, 82, 8, 108],
   lazy_river: [-190, -205, 6, 30, 360],
@@ -14,4 +18,5 @@ export const PICTURES = {
   strip_excalibur: [178, 1020, 2, 222, 360],
   strip_luxor: [168, 545, 1, 225, 360],
   strip_sidewalk: [172, -38, 0, 302, 360],
+  valet_garage: [-318, 222, 6, 20, 360],
 };

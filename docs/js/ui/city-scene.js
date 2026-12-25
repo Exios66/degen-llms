@@ -22,7 +22,7 @@ export const SIGHTS = {
   "stop-luxor": { place: "dest_luxor", fov: 44, up: 13, size: [880, 440] },
   "stop-excalibur": { place: "dest_excalibur", fov: 40, up: 11, size: [880, 440] },
   "stop-bellagio": { place: "dest_bellagio", fov: 44, up: 12, size: [880, 440] },
-  "stop-circa": { place: "dest_circa", fov: 58, up: 22, size: [880, 440] },
+  "stop-circa": { place: "dest_circa", fov: 42, up: 19, size: [880, 440] },
   // And with your back to the doors. No stills: these are drawn when somebody turns round.
   "out-mandalay_bay": { place: "dest_mandalay_bay_out", fov: 38, up: 9, size: [880, 440] },
   "out-luxor": { place: "dest_luxor_out", fov: 36, up: 9, size: [880, 440] },

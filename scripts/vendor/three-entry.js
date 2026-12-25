@@ -14,6 +14,10 @@ export {
   Skeleton, SkinnedMesh, Sphere, SphereGeometry, SpotLight, Sprite, SpriteMaterial, TetrahedronGeometry, Texture, TorusGeometry,
   TubeGeometry, UniformsLib, UniformsUtils, Vector2, Vector3, Vector4, VSMShadowMap, WebGLRenderTarget,
   WebGLRenderer, DodecahedronGeometry, QuadraticBezierCurve3, ClampToEdgeWrapping, Uint16BufferAttribute, UnsignedIntType,
+  // The traced rooms and the figures: light volumes, blended lightmaps, reflections taken in the finished room, bodies from files.
+  AnimationClip, Box3, CustomBlending, CustomToneMapping, Data3DTexture, DataArrayTexture, DetachedBindMode, DataUtils, FloatType, LessEqualDepth, LinearMipmapNearestFilter,
+  LoopOnce, LoopRepeat, NoBlending, NoColorSpace, OneFactor, OneMinusSrcAlphaFactor, QuaternionKeyframeTrack, RGBFormat, ShaderChunk, SrcAlphaFactor, TextureLoader, UnsignedByteType, UnsignedInt101111Type,
+  VectorKeyframeTrack, WebGLCubeRenderTarget, ZeroFactor, CubeReflectionMapping,
 } from "three";
 export { EffectComposer } from "three/examples/jsm/postprocessing/EffectComposer.js";
 export { FullScreenQuad, Pass } from "three/examples/jsm/postprocessing/Pass.js";
@@ -24,3 +28,6 @@ export { OutputPass } from "three/examples/jsm/postprocessing/OutputPass.js";
 export { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 export { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 export { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
+export { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
+export { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
+export { clone as cloneSkinned } from "three/examples/jsm/utils/SkeletonUtils.js";

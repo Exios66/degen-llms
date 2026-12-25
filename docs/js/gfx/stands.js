@@ -10,7 +10,6 @@ import {
 } from "../../vendor/three.bundle.js";
 import { seeded } from "./hash.js";
 import { SHARED } from "./kit.js";
-import { sheets } from "./figure-stuff.js";
 import { ROOM } from "./traced/light.js";
 import { Person } from "./people.js";
 
@@ -35,8 +34,8 @@ const TALL = 1.8;
 /** An empty sheet, and the photographs on it as soon as everyone is there: each once with their hands down and once with them up. */
 function photograph(renderer) {
   const target = new WebGLRenderTarget(CELL[0] * FANS.length, CELL[1] * 2, { type: HalfFloatType, samples: 4, generateMipmaps: true, minFilter: LinearMipmapLinearFilter, magFilter: LinearFilter });
-  const fans = FANS.map((fan) => new Person({ color: DYE, accent: 0xffd98a, ...fan })); target.gone = false;
-  Promise.all(fans.map((fan) => fan.ready)).then(() => sheets.settle(renderer, new Set(fans.flatMap((fan) => fan.layers)))).then(() => { if (!target.gone) develop(renderer, target, fans); }).finally(() => fans.forEach((fan) => fan.dispose()));
+  const fans = FANS.map((fan) => new Person({ color: DYE, accent: 0xffd98a, dyed: true, ...fan })); target.gone = false;
+  Promise.all(fans.map((fan) => fan.ready)).then(() => { if (!target.gone) develop(renderer, target, fans); }).finally(() => fans.forEach((fan) => fan.dispose()));
   return target;
 }
 

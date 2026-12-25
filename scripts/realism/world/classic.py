@@ -42,6 +42,7 @@ def reveal(basis, q, depth, c=WHITE, floor_=False):
     """the sides of an opening u0 v0 u1 v1, going back `depth` from the wall"""
     o, U, V, N = basis; u0, v0, u1, v1 = q; P = lambda u, v, n: o + U * u + V * v + N * n
     g = [quad(P(u0, v0, 0), P(u0, v0, -depth), P(u0, v1, -depth), P(u0, v1, 0), 1, 2, c), quad(P(u1, v0, 0), P(u1, v0, -depth), P(u1, v1, -depth), P(u1, v1, 0), 1, 2, c).flip(), quad(P(u0, v1, -depth), P(u1, v1, -depth), P(u1, v1, 0), P(u0, v1, 0), 2, 1, c)]
+    if floor_: g.append(quad(P(u0, v0, 0), P(u1, v0, 0), P(u1, v0, -depth), P(u0, v0, -depth), 2, 1, c))
     return join(g)
 
 

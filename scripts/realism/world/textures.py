@@ -169,7 +169,7 @@ def main():
     h, c, ao = carving(); save('carved', c, bumps(h, 15.0), np.clip(.62 - .06 * h, 0, 1), ao, size=1, bands=BANDS)
     # metals
     sm = noise(512, 34, 11, 1.4); fine = noise(512, 3, 12, 1.0); hair = noise(512, 260, 13, .9, (1, 90))
-    save('brass', grey(np.clip(.97 + .006 * sm, 0, 1)) * hexl(0xe0c48c), None, np.clip(.17 + .015 * sm + .006 * fine, .08, 1), metal=1, size=.8, detail='metal')
+    save('brass', grey(np.clip(.95 + .022 * sm, 0, 1)) * hexl(0xd8b070), bumps(noise(512, 120, 15, 1.3), 1.6), np.clip(.17 + .035 * sm + .008 * fine, .08, 1), metal=1, size=.8, detail='metal')
     save('bronze', grey(np.clip(.86 + .04 * sm + .01 * fine, 0, 1)) * hexl(0x6e4e30), bumps(sm + fine * .3, .08), np.clip(.32 + .03 * sm, .1, 1), metal=1, size=.8, detail='metal')
     save('goldleaf', np.clip(1 + .05 * sm + .03 * fine, 0, 1.2)[..., None] * hexl(0xdcbf86) * .92, bumps(noise(512, 60, 14, 1.2) + fine * .4, .16), np.clip(.34 + .06 * sm + .03 * fine, .1, 1), metal=1, size=1.1, detail='metal')
     save('steel', grey(np.clip(.62 + .006 * sm + .02 * hair, 0, 1)) * np.array([1, .99, .97]), None, np.clip(.30 + .012 * sm + .04 * hair, .08, 1), metal=1, size=.8, detail='metal')
@@ -186,7 +186,7 @@ def main():
     if SRC:
         scan('mahogany', 'dark_wood' if os.path.isdir(SRC + '/dark_wood') else 'wood_table_001', 1024, mean=0x4c2715, sat=.55, keep=.8, strength=.5, rk=(-.12, .7), size=1.2, detail='none', clearcoat=.6)
         scan('asphalt', 'asphalt_04', mean=0x4b4a49, sat=.5, keep=1.25, strength=1.0, size=2.6, detail='stone'); scan('paving', 'brushed_concrete', mean=0xb9ae9c, sat=.5, keep=.62, strength=.55, size=2.2, detail='stone'); scan('kerb', 'concrete_floor_02', 512, mean=0xa9a59c, sat=.3, keep=.42, strength=.6, size=1.6, detail='stone')
-        scan('sandstone', 'white_plaster_02', 768, mean=0xcdb793, sat=.6, keep=.65, strength=.8, size=2.0, detail='stone'); scan('stucco', 'painted_plaster_wall', 512, mean=0xffffff, sat=.4, keep=.5, strength=1.0, size=1.6, detail='stone'); scan('gravel', 'gravel_floor', 512, mean=0xb09468, sat=.8, keep=1.0, strength=1.0, size=1.0, detail='stone'); scan('soil', 'coast_sand_01', 512, mean=0x5a4636, sat=.7, keep=1.0, size=1.2, detail='stone')
+        scan('sandstone', 'white_plaster_02', 768, mean=0xd1c1a5, sat=.55, keep=.65, strength=.8, size=2.0, detail='stone'); scan('stucco', 'painted_plaster_wall', 512, mean=0xffffff, sat=.4, keep=.5, strength=1.0, size=1.6, detail='stone'); scan('gravel', 'gravel_floor', 512, mean=0xb09468, sat=.8, keep=1.0, strength=1.0, size=1.0, detail='stone'); scan('soil', 'coast_sand_01', 512, mean=0x5a4636, sat=.7, keep=1.0, size=1.2, detail='stone')
         scan('granite', 'granite_tile', 512, mean=0x4a4a4c, sat=.4, keep=.7, strength=.4, size=1.4, detail='stone'); scan('carpet_cut', 'dirty_carpet', 512, mean=0xffffff, sat=0, keep=.35, strength=.6, size=.7, detail='cloth')
     f = OUT + '/materials.json'; d = json.load(open(f)) if os.path.exists(f) else {}; d.update(TABLE); json.dump(d, open(f, 'w'), indent=1, sort_keys=True)
     for k in TABLE: print(k, [os.path.getsize(f'{OUT}/tex/{v}') // 1024 for v in (TABLE[k].get(t) for t in ('map', 'normal', 'orm')) if v], end='; ')

@@ -11,7 +11,6 @@ import { PAL, SHARED, defineProp, getProp, instanceProp, loadKitFonts } from "/j
 import { CAST, castForNpc } from "/js/gfx/cast.js";
 import { randomGuest } from "/js/gfx/looks.js";
 import { bottle } from "/js/gfx/props/nightlife.js";
-import { sheets } from "/js/gfx/figure-stuff.js";
 import { OLD_ROOMS, Person } from "/js/gfx/people.js";
 import { buildMapLayersForId, getMapDefinition, getNpcsForMap, installWorld } from "/rpg/js/systems/MapData.js";
 import { loadWorld } from "/rpg/js/systems/MapLoader.js";
@@ -546,7 +545,7 @@ export async function cutOut(id, { type = "image/webp", quality = 0.9 } = {}) {
     scene.add(group);
   }
   if (person) {
-    const who = new Person(person.look, { size: OLD_ROOMS }); await who.ready; await sheets.settle(renderer, who.layers);
+    const who = new Person(person.look, { size: OLD_ROOMS }); await who.ready;
     who.pose = person.pose; who.face(person.facing ?? -0.16, true); for (let i = 0; i < 30; i += 1) who.update(0.05, 0.62 + i * 0.05, 0);
     who.root.position.y = person.y; scene.add(who.root);
   }

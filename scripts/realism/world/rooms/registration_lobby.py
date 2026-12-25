@@ -10,7 +10,7 @@ AISLE = [(x, z) for x in (3.4, 24.0) for z in (4.7, 8.2, 11.7, 15.2, 18.7, 22.2)
 
 
 def build(R):
-    R.volume = (2.6, 3.6, 27.4, 27.6, 2.07, [.4, 1.3, 2.7, 5.0]); R.layers = {'always': dict(spp=24), **{'day_' + h: dict(spp=16, less=2) for h in ('dawn', 'morning', 'noon', 'gold', 'dusk')}}; R.world = dict(place='strip_sidewalk', bearing=302, gain=1.6, portals=[]); R.sizes = {0: (2048, 2048)}
+    R.volume = (2.6, 3.6, 27.4, 27.6, 2.07, [.4, 1.3, 2.7, 5.0]); R.layers = {'always': dict(spp=18), **{'day_' + h: dict(spp=14, less=2) for h in ('dawn', 'morning', 'noon', 'gold', 'dusk')}}; R.world = dict(place='strip_sidewalk', bearing=302, gain=1.6, portals=[]); R.sizes = {0: (2048, 2048)}
     R.look = 'always'; R.white = (1.75, 1.86, 2.1); R.cell = 60; R.probes = [((15.5, 2.2, 14.5), (X0, 0, Z0), (X1, H, Z1)), ((5.2, 2.2, 15.5), (X0, 0, Z0), (X1, H, Z1)), ((25.4, 2.2, 15.5), (X0, 0, Z0), (X1, H, Z1))]; R.camera = dict(roof=6.9, min=[X0 + .5, Z0 + 1], max=[X1 - .5, 36]); R.signed = ['main_resort', 'strip_sidewalk', 'valet_garage', 'hotel_tower', 'guest_corridor', 'guest_room']; R.keep = []
     R.views = dict(game=((15.5, 4.6, 24.6), (15.5, 1.5, 15.4), 46), desk=((15.5, 2.6, 15.0), (15.5, 2.6, 5), 50), west=((13.5, 3.2, 20), (3, 2.8, 13), 52), east=((17.5, 3.2, 20), (28, 2.8, 13), 52), up=((15.5, 1.7, 20), (14.5, 7.5, 9), 60), south=((15.5, 2.0, 10), (15.5, 3.4, 28), 60), pier=((11.6, 3.0, 13.6), (8.6, 4.6, 10.5), 45), floor=((15.5, 6.2, 22), (15.5, 0, 15.5), 50)); add = lambda d, dens=24, hardware=False, **k: [R.add(m, g, dens=0 if m in ('glass', 'city_glass', 'crystal', 'milk', 'iron') + (('brass', 'bronze') if hardware else ()) else dens, **k) for m, g in d.items()]
     WN, WW, WE, WS = wall(X0, 0, Z0, 0), wall(X0, 0, Z1, 90), wall(X1, 0, Z0, -90), wall(X1, 0, Z1, 180); W, D = X1 - X0, Z1 - Z0; whole = inside(X0, Z0, X1, Z1)
@@ -65,7 +65,7 @@ def build(R):
     for i, t in enumerate(TRAYS):
         d, (a, b, c, e, y) = tray(*t, H); add(d, 22); cz = (b + e) / 2; spots = [(15.5 + s * 2.35, cz) for s in (-1, 1)]; holes = [(x - r, cz - r, x + r, cz + r) for x, _ in spots]; R.add('plaster', soffit(y, (a, b, c, e), [], CREAM), dens=16)
         for q, (x, z) in zip(holes, spots):
-            add(rose(*q, y), 34); R.puts.append(('lantern', float(x), y - .95, float(z), 0.0, 1.0, 0)); R.lamp('area', at=(x, y - .98, z), power=30, size=(1.5, 1.5), color=WARM)
+            add(rose(*q, y), 34); R.puts.append(('lantern', float(x), y - .95, float(z), 0.0, 1.0, 0)); R.lamp('area', at=(x, y - .98, z), power=18, size=(1.5, 1.5), color=WARM)
             for s in (-1, 1): R.lamp('area', at=(x + s * .92, y - .6, z), to=(s, .5, 0), power=2.4, size=(1.6, .5), color=COVE); R.lamp('area', at=(x, y - .6, z + s * .92), to=(0, .5, s), power=2.4, size=(1.6, .5), color=COVE)
         x0, z0, x1, z1 = t
         for p, to, L in (((15.5, z0 + .30), (0, .75, .35), x1 - x0 - 1), ((15.5, z1 - .30), (0, .75, -.35), x1 - x0 - 1), ((x0 + .30, cz), (.35, .75, 0), z1 - z0 - 1), ((x1 - .30, cz), (-.35, .75, 0), z1 - z0 - 1)): R.lamp('area', at=(p[0], H + .37, p[1]), to=to, power=.8 * L, size=(L, .06), color=COVE)
@@ -113,8 +113,8 @@ def furnish(R):
     def put(name, *spots, cut=None, **k):
         R.thing(name, **k, **({} if cut is None else {'cut': cut}))
         for q in spots: x, z, r, s, y = (*q, *(0, 1, 0)[len(q) - 2:]); R.put(name, x, z, r, s, y)
-    put('gilt_lion', (15.5, 15.5, 0, 1, 1.02)); put('sofa_2', (11, 11.0), (20, 11.0)); put('lounge_chair', *[(x + s * 1.6, 12.4, -s * 90) for x in (11, 20) for s in (-1, 1)]); put('lounge_chair_', (24.6, 12.2, -30), (4, 26.8, 130), (27.2, 26.8, -140), model='lounge_chair', lo=True)
-    put('coffee_table_round', (11, 12.35), (20, 12.35)); put('borne', (11, 18, 0, .84), (20, 18, 40, .84)); put('flower_urn', (13.2, 27.2), (17.8, 27.2)); put('orchid_bowl', (11, 12.35, 0, 1, .42), (20, 12.35, 50, 1, .42))
+    put('gilt_lion', (15.5, 15.5, 0, 1, 1.02), swap={'p_metal': 'goldleaf'}); put('sofa_2', (11, 11.0), (20, 11.0)); put('lounge_chair', *[(x + s * 1.6, 12.4, -s * 90) for x in (11, 20) for s in (-1, 1)]); put('lounge_chair_', (24.6, 12.2, -30), (4, 26.8, 130), (27.2, 26.8, -140), model='lounge_chair', lo=True)
+    put('coffee_table_round', (11, 12.35), (20, 12.35)); put('borne', (11, 18, 0, .84), (20, 18, 40, .84)); put('flower_urn', (13.2, 27.2), (17.8, 27.2)); R.petals('flower_urn', [lin(0xe88a8f), lin(0xb5304a), lin(0xf6d9c8), lin(0xf2b3a0), lin(0xfbeee0)]); put('orchid_bowl', (11, 12.35, 0, 1, .42), (20, 12.35, 50, 1, .42))
     [put(n, *[(x, z, 70 * i + 9 * len(n), .84) for i, (x, z) in enumerate(q)], model='kentia_brass', lo=n == 'kentia_') for n, q in (('kentia_', ((2.75, 6.3), (2.8, 14.0), (27.25, 6.3), (2.7, 27.3))), ('kentia', ((27.3, 21.3), (12, 23.6), (19, 23.6))))]; put('potted_lily', (7, 27.3, 0, .8), (24, 27.2, 60, .8), (9.75, 5.6, 0, .75), (21.25, 5.6, 90, .75))
     put('kentia_gallery', *[(x, z, 40 * i, .7, G) for i, (x, z) in enumerate(((5.8, 1.2), (12, 1.2), (19, 1.2), (25.2, 1.2), (.4, 10), (.4, 19.6), (29.6, 10), (29.6, 19.6)))], model='kentia_brass', lo=True)
     ropes = [((3.2 + 1.4 * i, 4.75), 0) for i in range(2)] + [((24.1 + 1.4 * i, 4.75), 0) for i in range(2)] + [((x, 12.3 - 1.4 * i), 90) for x in (13.5, 17.5) for i in range(2)]

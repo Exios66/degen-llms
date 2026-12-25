@@ -12,6 +12,7 @@
   "detail": "metal",
   "map": "brass_c.webp",
   "metal": 1,
+  "normal": "brass_n.webp",
   "orm": "brass_o.webp",
   "rough": 1,
   "size": 0.8

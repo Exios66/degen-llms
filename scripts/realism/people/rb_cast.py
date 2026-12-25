@@ -16,6 +16,7 @@ import cv2
 import numpy as np
 from PIL import Image
 from scipy import ndimage as nd
+from scipy.spatial import cKDTree
 
 import rb_cloth as cloth
 import rb_load as load
@@ -27,15 +28,15 @@ HERE = Path(__file__).resolve().parent
 OUT = HERE.parents[2] / "docs/assets/people"
 TABLE = HERE / "rb_people.json"
 GREY = .28  # how bright at most dyed cloth lies in the picture
-SCALE = {"body": 1., "head": 1.12, "eye": 1.75, "mouth": .5, "card": .78, "lash": 1.}
+SCALE = {"body": 1., "thing": .8, "head": 1.12, "eye": 1.75, "mouth": .5, "card": .78, "lash": 1.}
 BUDGET = {"c": 170_000, "n": 80_000, "m": 26_000, "cs": 36_000, "ns": 15_000, "ms": 6_500}
 
 
 def kind_of(material):
-    for word, kind in (("opacity", "card"), ("head", "head"), ("hat", "body"), ("body", "body")):
+    for word, kind in (("opacity", "card"), ("glasses", "card"), ("head", "head"), ("body", "body")):
         if word in material:
             return kind
-    return "body"
+    return "thing"  # hats and scarves with a sheet of their own
 
 
 def sheet(folder, material, what):
@@ -58,14 +59,16 @@ def dye_ready(colour, mask, rule):
     """Cloth in one even hue as light as before, and what the game needs to dye it: (new linear colour, { base, default })."""
     solid = mask > .6
     mean = colour[solid].mean(0)
-    shine = float(light(mean))
+    if rule.get("as"):
+        mean = linear(np.array([int(rule["as"][i:i + 2], 16) / 255 for i in (1, 3, 5)]))
+    shine = float(light(colour[solid].mean(0)))
     bright = light(colour)
     if shine < .03:  # eight bits of black are mostly noise
         bright = cv2.bilateralFilter(bright.astype(np.float32), 5, shine * .5, 2.2)
     own = np.clip(bright / max(shine, 1e-5), .05, 6) ** rule.get("depth", .9 if shine > .06 else .6)
     own = own / own[solid].mean()
     own = np.where(own > 1.6, 1.6 + (own - 1.6) * .5, own).clip(.12, 2.8)
-    grey = float(np.clip(np.sqrt(shine) * .75, .1, GREY))
+    grey = float(np.clip(np.sqrt(light(mean)) * .75, .1, GREY))
     m = mask[..., None]
     return colour * (1 - m) + own[..., None] * mean * m, {"base": [round(grey, 4)] * 3, "default": hexed(mean)}
 
@@ -102,7 +105,8 @@ def even_skin(colour, mask, tone, spec):
     soft = cv2.resize(few[..., :3] / np.maximum(few[..., 3:], 1e-3), (2048, 2048), interpolation=cv2.INTER_LINEAR)
     pull = np.float32(spec.get("even", [.12, .4, .35]))
     pixels = pixels + (tone - soft) * pull * w[..., None]
-    pixels += np.float32(spec.get("tone", [0, 0, 0])) * w[..., None]
+    pixels += np.float32(spec.get("tone", [2, 0, 0])) * w[..., None]
+    pixels[..., 1:] *= 1 - .14 * w[..., None]  # photographs of skin taken with a flash are too red for a room
     return linear(cv2.cvtColor(pixels.astype(np.float32), cv2.COLOR_LAB2RGB))
 
 
@@ -142,11 +146,11 @@ def clear_eye(colour, spec):
 
 def paint_out(colour, normal, rough, spots):
     """Marks of firms: the surrounding cloth drawn over them. spots: [x0, y0, x1, y1] in 2048ths of the sheet."""
-    for x0, y0, x1, y1 in spots:
+    for x0, y0, x1, y1, *how in spots:
         pad = 12
         box = np.s_[max(0, y0 - pad):y1 + pad, max(0, x0 - pad):x1 + pad]
         hole = np.zeros(colour[box].shape[:2], np.uint8)
-        hole[pad:-pad, pad:-pad] = 1
+        hole[min(pad, y0):-pad, min(pad, x0):-pad] = 1
         for data in (colour, normal):
             if data is None:
                 continue
@@ -165,6 +169,10 @@ def paint_out(colour, normal, rough, spots):
                 along = top[None] * (1 - v) + down[None] * v
                 dx, dy = np.minimum(u, 1 - u), np.minimum(v, 1 - v)
                 smooth[..., c] = (across * dy + along * dx) / np.maximum(dx + dy, 1e-6)
+            if "down" in how:  # stripes go on
+                smooth[:] = np.median(piece[-pad:, :, :3], 0)[None]
+            elif "flat" in how:
+                smooth[:] = np.median(piece[hit].reshape(-1, 3), 0)
             grain = np.random.default_rng(3).normal(0, 1, piece.shape[:2])
             around = np.concatenate([piece[:pad].reshape(-1, 3), piece[-pad:].reshape(-1, 3)])
             grain = cv2.GaussianBlur(grain.astype(np.float32), (0, 0), 1.2) * 2.4 * np.std(around - np.median(around, 0), 0).mean() * .5
@@ -183,7 +191,7 @@ def dress(ident, source, costumes, spec):
     eyes = (joints[NAMES.index("eyeL")] + joints[NAMES.index("eyeR")]) / 2
     fact = {"skin": None, "hair": None, "tint": [], "dye": None, "iris": None}
     layers, pieces, faces_tone = {}, [], None
-    order = sorted((i for i in range(len(kinds)) if i not in drop), key=lambda i: {"head": 0, "body": 1, "card": 2}[kinds[i]])
+    order = sorted((i for i in range(len(kinds)) if i not in drop), key=lambda i: {"head": 0, "body": 1, "thing": 2, "card": 3}[kinds[i]])
     for i in order:
         kind, name = kinds[i], model["materials"][i]
         own = tris[slot == i]
@@ -192,17 +200,17 @@ def dress(ident, source, costumes, spec):
         bump = sheet(folder, name, "normal")
         shine = sheet(folder, name, "specular")
         shine = np.zeros((2048, 2048), np.float32) if shine is None else shine[..., :3].mean(-1)
-        paint_out(colour, bump, shine, spec.get("erase", {}).get(kind, []))
+        paint_out(colour, bump, shine, spec.get("erase", {}).get({"thing": "hat"}.get(kind, kind), []) + [[*b, "flat"] for b in spec.get("erase", {}).get("flat", []) if kind == "body"])
         half = cv2.resize(screen(colour).astype(np.float32), (1024, 1024), interpolation=cv2.INTER_AREA)
         alpha = np.ones((2048, 2048), np.float32)
         mask = np.zeros((2048, 2048, 3), np.float32)
         label = sheets.islands(uv, own)
-        part = {"body": 0, "head": 1, "card": 2}[kind]
+        part = {"body": 0, "thing": 0, "head": 1, "card": 2}[kind]
         parts = np.full(len(own), part)
         sizes = {k: SCALE[kind] for k in np.unique(label)}
         if kind == "head":
             place, hit = sheets.spread(uv, own, model["position"], 1024)
-            hair, tone = cloth.crown(half, hit, place, None, joints, spec)
+            hair, tone = cloth.crown(half, hit, place, None, joints, {**spec, "bald": spec.get("hair", 1) is None})
             faces_tone = tone
             colour, fact["iris"] = clear_eye(colour, spec)
             inside = np.zeros((2048, 2048), np.float32)
@@ -223,7 +231,7 @@ def dress(ident, source, costumes, spec):
             colour = even_skin(colour, skin, tone, spec)
             fact["skin"] = hexed(np.median(colour[skin > .9], 0))
             if hairy.sum() > 8000:
-                colour, fact["hair"] = dye_ready(colour, hairy, {"depth": spec.get("hairdepth", .65)})
+                colour, fact["hair"] = dye_ready(colour, hairy, {"depth": spec.get("hairdepth", .65), "as": (spec.get("hair") or {}).get("as")})
                 mask[..., 0] = hairy
             mask[..., 2] = np.maximum(skin, beard * .5 * (1 - inside))
             rough = .60 - .38 * shine
@@ -231,6 +239,8 @@ def dress(ident, source, costumes, spec):
             ys, xs = np.mgrid[:2048, :2048]
             rough = np.where(np.hypot(xs - EYE[0], ys - EYE[1]) < 112, .08, rough)
             rough = np.where(inside > 0, .35, rough)
+        elif kind == "thing":
+            rough = .85 - .5 * shine
         elif kind == "body":
             area = cloth.areas(model, own)
             field, group, of_island = cloth.fields(uv, own, area, label)
@@ -267,6 +277,10 @@ def dress(ident, source, costumes, spec):
                 at = model["position"][own[label == k].ravel()].mean(0)
                 if abs(at[1] - eyes[1]) < .022 and at[2] > eyes[2] - .012 and abs(at[0]) < .06:
                     sizes[k] = SCALE["lash"]
+                    lash = np.zeros((2048, 2048), np.uint8)
+                    for t in own[label == k]:
+                        cv2.fillConvexPoly(lash, np.round(np.stack([uv[t, 0], 1 - uv[t, 1]], 1) * 2048).astype(np.int32), 1)
+                    alpha[lash > 0] = np.clip(alpha[lash > 0] * 1.1 - .28, 0, .8)
                 else:
                     hairs |= label == k
             where = np.zeros((2048, 2048), np.uint8)
@@ -274,11 +288,13 @@ def dress(ident, source, costumes, spec):
                 cv2.fillConvexPoly(where, np.round(np.stack([uv[t, 0], 1 - uv[t, 1]], 1) * 2048).astype(np.int32), 1)
             where = cv2.dilate(where, np.ones((9, 9))) > 0
             solid = where & (alpha > .5)
-            if solid.sum() > 5000:
+            if solid.sum() > 5000 and spec.get("hair", 1) is None:
+                colour = sheets.fill(colour, alpha > .55)
+            elif solid.sum() > 5000:
                 small = sheets.fill(cv2.resize(np.where((alpha > .55)[..., None], colour, 0).astype(np.float32), (1024, 1024), interpolation=cv2.INTER_NEAREST), cv2.resize((alpha > .55).astype(np.uint8), (1024, 1024), interpolation=cv2.INTER_NEAREST) > 0)
                 colour = np.where((alpha > .55)[..., None], colour, cv2.resize(small, (2048, 2048), interpolation=cv2.INTER_LINEAR))
                 m = where.astype(np.float32)
-                colour, dye = dye_ready(colour, m, {"depth": spec.get("hairdepth", .65)})
+                colour, dye = dye_ready(colour, m, {"depth": spec.get("hairdepth", .65), "as": (spec.get("hair") or {}).get("as")})
                 if not fact["hair"]:
                     fact["hair"] = dye
                 mask[..., 0] = m
@@ -290,7 +306,7 @@ def dress(ident, source, costumes, spec):
             nx, ny = bump[..., 0] * 2 - 1, bump[..., 1] * 2 - 1
             deep = {"head": .85, "body": 1.}.get(kind, 0)
             nx, ny = nx * deep, ny * deep
-        layers[i] = [colour.astype(np.float32), alpha, nx, ny, rough.astype(np.float32), mask, np.full((2048, 2048), float(kind != "body"), np.float32)]
+        layers[i] = [colour.astype(np.float32), alpha, nx, ny, rough.astype(np.float32), mask, np.full((2048, 2048), {"head": 1., "card": 2.}.get(kind, 0.), np.float32)]
         used = {}
         for k in sizes:
             big = np.zeros((2048, 2048), np.uint8)
@@ -342,10 +358,11 @@ def atlas(layers, pieces):
         hit[spot] |= m[cut]
         p["at"] = (p["x"], p["y"])
     alpha = data[..., 3].copy()
-    alpha[~hit] = 1
+    cards = data[..., 10] > 1.5
     data = sheets.fill(data, hit)
-    # Between cards there is nothing; elsewhere everything is solid.
-    data[..., 3] = np.where(hit, alpha, data[..., 3])
+    # Beside a card there is nothing, else its edge would show the neighbour; everything else is solid.
+    beside = nd.distance_transform_edt(~cards) < np.minimum(nd.distance_transform_edt(~(hit & ~cards)), 14)
+    data[..., 3] = np.where(hit, alpha, ~beside)
     return data
 
 
@@ -379,6 +396,24 @@ def pictures(data, folder, ident, fact):
     return size
 
 
+def lie_on(position, normal, part, head):
+    """Hair cards close to the scalp take its light, else each of them would show as a plate of its own."""
+    v = np.flatnonzero(part == 2)
+    out = position - head
+    under = np.flatnonzero((part == 1) & ((normal * out).sum(1) > .3 * np.linalg.norm(out, axis=1)))
+    if not len(v) or len(under) < 50:
+        return normal
+    way, at = cKDTree(position[under]).query(position[v], k=6)
+    share = 1 / (way + .004)
+    skin = (normal[under[at]] * share[..., None]).sum(1)
+    skin /= np.maximum(np.linalg.norm(skin, axis=1, keepdims=True), 1e-9)
+    near = np.clip((.06 - way[:, :1]) / .035, 0, 1) * .95
+    mixed = skin * near + normal[v] * (1 - near)
+    normal = normal.copy()
+    normal[v] = mixed / np.maximum(np.linalg.norm(mixed, axis=1, keepdims=True), 1e-9)
+    return normal
+
+
 def cut(model, pieces, drop, ident, work):
     """The mesh for rb_pack.mjs."""
     tris, slot = model["triangles"], model["material"]
@@ -407,6 +442,7 @@ def cut(model, pieces, drop, ident, work):
     sign = np.sign((normal[v] * out).sum(1, keepdims=True))
     mixed = normal[v] * np.where(sign == 0, 1, sign) * .4 + out * .6
     normal[v] = mixed / np.maximum(np.linalg.norm(mixed, axis=1, keepdims=True), 1e-9)
+    normal = lie_on(position, normal, np.where(np.isin(np.arange(len(part)), tris), part, 9), head)
     a, b, c = (position[tris[:, i]] for i in range(3))
     turn = cards & ((np.cross(b - a, c - a) * (normal[tris].sum(1))).sum(1) < 0)
     tris[turn] = tris[turn][:, ::-1]
@@ -442,10 +478,34 @@ def facts(ident, model, fact, spec):
     thigh, shin = J[at("thighL")], J[at("shinL")]
     middle = (thigh + shin) / 2
     ring = (np.abs(p[:, 1] - middle[1]) < .06) & (np.abs(p[:, 0] - middle[0]) < .1)
-    also = spec.get("hair", {}).get("also", [])
-    return {"height": round(float(top), 3), "sex": spec.get("sex", "f" if "Female" in ident else "m"), "tags": spec.get("tags", []), "skin": fact["skin"], "eyes": [round(float(v), 4) for v in (J[at("eyeL")] + J[at("eyeR")]) / 2],
+    also = (spec.get("hair") or {}).get("also", [])
+    return {"height": round(float(top), 3), "sex": "c" if "Child" in ident else spec.get("sex", "f" if "Female" in ident else "m"), "tags": spec.get("tags", []), "skin": fact["skin"], "eyes": [round(float(v), 4) for v in (J[at("eyeL")] + J[at("eyeR")]) / 2],
             "iris": hexed(fact["iris"]), "seat": round(float(middle[2] - p[ring, 2].min()), 3) if ring.any() else .09, "style": spec.get("style", "short"), "old": spec.get("old", False), "beard": spec.get("beard", False),
             "hair": {**fact["hair"], "also": also} if fact["hair"] else None, "tint": [{k: v for k, v in t.items()} for t in fact["tint"]], **({"child": True} if "Child" in ident else {}), **({"hat": True} if spec.get("hat") else {})}
+
+
+def costumed(table, own):
+    """What holds for a costume: skin as on the body it was cut on, hair, age and beard as of the head, the rest is its own."""
+    body = table["people"].get(own.get("from"), {})
+    head = table["people"].get(own.get("head") or own.get("from"), {})
+    spec = {k: head[k] for k in ("style", "old", "beard", "hair", "hairdepth", "iris", "even", "tone", "face", "hat") if k in head}
+    spec["skin"] = body.get("skin", ["hand", "neck"])
+    marks = {k: v for k, v in head.get("erase", {}).items() if k in ("head", "hat")}  # the clothes were painted anew
+    if marks:
+        spec["erase"] = marks
+    if own.get("hat") is False:
+        spec.pop("hat", None)
+    return colours(table, {"one": None, "two": None, **spec, **{k: v for k, v in own.items() if k != "hair"}})
+
+
+def colours(table, spec):
+    """Names of palettes made to lists of colours."""
+    spec = dict(spec)
+    for key in ("one", "two", "hair"):
+        rule = spec.get(key)
+        if rule and isinstance(rule.get("also"), str):
+            spec[key] = {**rule, "also": table["palettes"][rule["also"]]}
+    return spec
 
 
 def main():
@@ -463,10 +523,10 @@ def main():
     folder = Path(ask.out) / "cast"
     folder.mkdir(parents=True, exist_ok=True)
     for ident in ask.ids:
-        spec = table["people"].get(ident, {})
+        spec = colours(table, table["people"].get(ident, {}))
         if ask.costumes and (Path(ask.costumes) / ident / f"{ident}.json").exists():
             own = json.loads((Path(ask.costumes) / ident / f"{ident}.json").read_text())
-            spec = {**table["people"].get(own.get("from"), {}), **own, **spec}
+            spec = {**costumed(table, own), **spec}
         model, layers, pieces, fact, drop = dress(ident, ask.source, ask.costumes, spec)
         data = atlas(layers, pieces)
         size = pictures(data, folder, ident, fact)
@@ -491,6 +551,8 @@ def listing(work, folder, path, table):
         for key in ("tags", "style", "old", "beard"):
             if key in spec:
                 entry[key] = spec[key]
+        if "Child" in ident:
+            entry["sex"] = "c"
         entry["bytes"] = [sum(os.path.getsize(folder / f"{ident}{t}") for t in ts) for ts in ((".bin", "_c.webp", "_n.webp", "_m.webp"), (".s.bin", "_c.s.webp", "_n.s.webp", "_m.s.webp"))]
         people[ident] = {"file": f"cast/{ident}", **{k: v for k, v in entry.items() if k != "file"}}
     head = {"bones": NAMES, "parent": PARENT, "atlas": [WIDE, HIGH]}

@@ -4,7 +4,8 @@
     RB_RAW=<folder of rb_read.py> CMU_KEEP=<folder with the recordings> python rb_clips.py [names]
 
 Writes docs/assets/people/motion.bin (idles, walks, one of each talk, listen, sit) and motion-<part>.bin for the rest.
-With names it builds only those and writes no file of the game. The body that works is REF: everything that is not SHARED is built
+With names it builds only those and writes no file of the game (TRY=<folder> puts them elsewhere, KEEP=<file> keeps them to be put
+together later: rb_clips.py --join <files>; four runs side by side take a minute and a half). The body that works is REF: everything that is not SHARED is built
 twice, once for men and once for women.
 """
 import os
@@ -62,7 +63,7 @@ def take(group, men, women, spot="feet", **info):
             clip(f"{group}_{sex}{k + 1}", group=group, sex=sex, **info)(lambda p=piece: middle(*p, group) if len(p) == 3 else settled(lib(*p), p[0]) if group in STANDS else lib(*p, spot=spot))
 
 
-take("idle", ["idle_neutral_04", "idle_neutral_09", "idle_neutral_03", "idle_neutral_02"], ["idle_neutral_04", "idle_neutral_08", "idle_neutral_05", "idle_neutral_03"], loop=True, change=.6)
+take("idle", ["idle_neutral_04", "idle_neutral_09", "idle_neutral_03", "idle_neutral_02", "idle_waiting_01", "idle_neutral_08", "idle_waiting_02"], ["idle_neutral_04", "idle_neutral_08", "idle_neutral_05", "idle_neutral_03", "idle_waiting_01", "idle_neutral_06", "idle_neutral_07"], loop=True, change=.6)
 take("fidget", ["idle_look_around_03", "idle_scratch_head_02", "idle_touch_face_01", "idle_dust_01", "idle_shake_arms_01", "idle_look_around_01"],
      ["idle_look_around_02", "idle_touch_hair_01", "idle_touch_face_01", "idle_dust_01", "idle_scratch_head_01", "idle_finger_nail_01"])
 take("talk", ["gestic_talk_neutral_02", "gestic_talk_relaxed_01", "gestic_talk_neutral_01", "gestic_talk_relaxed_02", "gestic_talk_excited_01"],
@@ -70,7 +71,7 @@ take("talk", ["gestic_talk_neutral_02", "gestic_talk_relaxed_01", "gestic_talk_n
 take("listen", ["gestic_listen_neutral_02", "gestic_listen_relaxed_01", "gestic_listen_neutral_03", "gestic_listen_neutral_01"],
      ["gestic_listen_neutral_01", "gestic_listen_neutral_02", "gestic_listen_relaxed_01", "gestic_listen_right_01"], loop=True, change=.7)
 take("laugh", ["gestic_laugh_low", "gestic_laugh_loud"], ["gestic_laugh_low", "gestic_laugh_loud"], loop=True, change=.5)
-take("wave", ["wave_01", "wave_02"], ["wave_01", "wave_02"], loop=True, change=.5)
+take("wave", ["wave_01"], ["wave_01", "wave_02"], loop=True, change=.5)
 take("phone", [("cell_phone_textmessage", 1.4, 33), ("cell_phone_talk_01", 1, 30.8)], [("cell_phone_textmessage", 1, 18.8), ("cell_phone_talk_01", 2, 38.6)], loop=True)
 take("clap", [("claphands_02", .8, 13), ("claphands_01", .6, 4.6)], [("claphands_02", .7, 19.5), ("claphands_01", 1, 14.6)], loop=True, change=.5)
 take("cheer", [("cheer_02", .4, 14), "cheer_05", ("cheer_01", 8.6, 22.6)], [("cheer_02", .4, 16.8), ("cheer_01", .5, 9.5), "cheer_05"], loop=True, change=.7)
@@ -483,7 +484,7 @@ def _():
     c = base("idle_4", 9, .3)
     back(c, [(0, (-.12, -.06, 0)), (4.5, (-.13, .08, 0))])
     nod(c, [(0, (-.36, -.2, 0)), (4.5, (-.42, .2, 0))])
-    return hand(c, "R", [(0, (-.105, .075, .135), (.93, .02, .3), (-.1, .93, .35), (-.9, -.25, .3))], on="head")
+    return hand(c, "R", [(0, (-.142, .122, .118), (.93, .1, .28), (-.16, .93, .3), (-.9, -.25, .3))], on="head")
 
 
 @clip("look_up_3", loop=True, change=.4, pins=dict(L="hips", R="hips"))
@@ -940,5 +941,5 @@ if __name__ == "__main__":
         clips = make(args)
         if os.environ.get("KEEP"):
             pickle.dump({n: (c.q, c.root, c.info) for n, c in clips.items()}, open(os.environ["KEEP"], "wb"))
-        else:
+        elif not args or os.environ.get("TRY"):  # a few movements alone never replace the files of the game
             write(os.environ.get("TRY", OUT), clips, part_of)

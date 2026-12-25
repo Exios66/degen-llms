@@ -5,7 +5,6 @@
 import {
   BoxGeometry, Color, CustomToneMapping, DirectionalLight, HemisphereLight, Mesh, MeshBasicMaterial, PCFShadowMap, PerspectiveCamera, PMREMGenerator, SRGBColorSpace, Scene, Vector3, WebGLRenderer,
 } from "../../vendor/three.bundle.js";
-import { sheets } from "./figure-stuff.js";
 import { SHARED } from "./kit.js";
 import { Person } from "./people.js";
 import { ROOM } from "./traced/light.js";
@@ -79,7 +78,7 @@ export function paintPortrait(canvas, look, options = {}) {
   // Each check opens a context of its own and browsers keep only a few, so ask once.
   if (!studio && !webglAvailable()) { paintFlat(canvas, look); return Promise.resolve(); }
   const wish = {}; wishes.set(canvas, wish); const current = () => wishes.get(canvas) === wish;
-  const person = new Person(look);
+  const person = new Person(look, { best: true });
   line = line.then(() => (current() ? paintStudio(canvas, person, options, current) : undefined)).catch((error) => { console.warn("A portrait failed.", error); if (current()) paintFlat(canvas, look); }).finally(() => person.dispose());
   return line;
 }
@@ -89,11 +88,9 @@ async function paintStudio(canvas, person, { frame = "bust", turn = -0.28, pose 
   await person.ready; if (!current()) return;
   clearTimeout(rest);
   const { renderer, scene, camera } = getStudio();
-  await sheets.settle(renderer, person.layers);
-  person.best = true; const { low, dist, fov } = FRAMES[frame]; const middle = Math.max(0.5, person.eyes - low * (person.look.height ?? 1));
+  const { low, dist, fov } = FRAMES[frame]; const middle = Math.max(0.5, person.eyes - low * (person.look.height ?? 1));
   camera.aspect = canvas.width / canvas.height;
-  // The figures of before have heads twice as large.
-  camera.fov = person.toy && frame !== "full" ? fov * 2.1 : fov;
+  camera.fov = fov;
   camera.position.set(0, middle + 0.06, dist * Math.max(1, 0.78 / camera.aspect));
   camera.lookAt(0, middle, 0);
   camera.updateProjectionMatrix();
@@ -101,15 +98,18 @@ async function paintStudio(canvas, person, { frame = "bust", turn = -0.28, pose 
   for (let i = 0; i < 24; i += 1) person.update(0.05, time + i * 0.05, 0);
   // Nobody is photographed blinking.
   person.still?.();
+  // Whoever leans on one leg still stands in the middle of the picture.
+  const head = frame === "full" ? null : person.between("eyeL", "eyeR", eye); if (head) { const drop = head.y - person.eyes; camera.position.x += head.x * 0.85; camera.position.y += drop; camera.lookAt(head.x * 0.85, middle + drop, 0); }
   scene.add(person.root);
-  renderer.setSize(canvas.width, canvas.height, false);
+  // Taken twice as large where it is small, so that hair ends softly.
+  const fine = canvas.width * canvas.height < 1.1e6 ? 2 : 1; renderer.setSize(canvas.width * fine, canvas.height * fine, false);
   const cut = SHARED.uCut.value; const traced = ROOM.uTraced.value;
   SHARED.uCut.value = 0; ROOM.uTraced.value = 0;
   try { renderer.render(scene, camera); } finally { SHARED.uCut.value = cut; ROOM.uTraced.value = traced; person.root.removeFromParent(); }
   const ctx = canvas.getContext("2d");
   ctx.clearRect(0, 0, canvas.width, canvas.height);
-  ctx.drawImage(renderer.domElement, 0, 0);
-  // The studio's copy of all pictures is large: nobody needs it while no portraits are taken.
+  ctx.imageSmoothingQuality = "high"; ctx.drawImage(renderer.domElement, 0, 0, canvas.width, canvas.height);
+  // The studio's copy of the pictures is large: nobody needs it while no portraits are taken.
   rest = setTimeout(() => { const old = studio; studio = null; if (!old) return; old.scene.environment?.dispose(); old.renderer.dispose(); old.renderer.forceContextLoss(); }, 25000);
 }
 

@@ -19,6 +19,7 @@ export const PICTURES = {
   skyfall_lounge: [-236, 158, 134, 17.8, 108],
   strip_excalibur: [178, 1020, 2, 222, 360],
   strip_luxor: [168, 545, 1, 225, 360],
+  strip_luxor_front: [168, 545, 1, 225, 108],
   strip_sidewalk: [172, -38, 0, 302, 360],
   strip_sidewalk_front: [172, -38, 0, 302, 108],
   valet_garage: [-318, 222, 6, 20, 360],

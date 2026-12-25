@@ -24,8 +24,8 @@ import { Traffic } from "./Traffic.js";
 const CAMERA = { pitch: 10.5, dist: 7.6, fov: 46, look: 1.5, ahead: 1.1, rise: 0.7, margin: 0.7 };
 /** The box round the guest that the shadow of the figures covers. */
 const SHADOW = 26;
-/** Figures that can stand on the ground at once. */
-const CROWD = 96;
+/** Dark places under feet at once: three for everybody who stands on the ground. */
+const CROWD = 240;
 const v = new Vector3(); const w = new Vector3(); const seat = new Vector3(); const right = new Vector3(); const above = new Vector3(); const UP = new Vector3(0, 1, 0); const place = new Matrix4(); const box = new Box3();
 
 /** The dark between a figure's feet and the floor, which no lamp's shadow map is fine enough for. */
@@ -187,9 +187,11 @@ export class TracedRoom extends Room {
     sun.position.copy(seat).addScaledVector(shade, 32); sun.target.position.copy(seat); sun.target.updateMatrixWorld();
   }
 
-  /** The dark under the feet of all who stand on the ground. @param {Iterable<{ root: object, foot?: number[] }>} people */
+  /** The dark under the feet of all who stand on the ground: a wide faint one, and one close under each sole. @param {Iterable<{ root: object, foot?: number[], soles?: number[][] }>} people */
   stand(people) {
-    let n = 0; for (const { root, foot = [0.17, 0.17] } of people) { if (!root.visible || n >= CROWD || root.position.y < -0.05) continue; const lift = Math.max(0, 1 - root.position.y * 1.6); if (lift <= 0) continue; place.makeRotationY(root.rotation.y); place.scale(v.set(foot[0] * 4.2 * lift, 1, foot[1] * 4.6 * lift)); place.setPosition(root.position.x, root.position.y + 0.012, root.position.z); this.feet.setMatrixAt(n, place); n += 1; }
+    let n = 0; for (const person of people) { const { root, foot = [0.17, 0.17], soles } = person; if (!root.visible || n >= CROWD || root.position.y < -0.05) continue; const lift = Math.max(0, 1 - root.position.y * 1.6); if (lift <= 0) continue; place.makeRotationY(root.rotation.y); place.scale(v.set(foot[0] * 4.2 * lift, 1, foot[1] * 4.6 * lift)); place.setPosition(root.position.x, root.position.y + 0.012, root.position.z); this.feet.setMatrixAt(n, place); n += 1;
+      for (const [x, up, z, way] of soles ?? []) { const near = 1 - up * 7; if (near <= 0 || n >= CROWD) continue; place.makeRotationY(way); place.scale(v.set(0.25 * near, 1, 0.5 * near)); place.setPosition(x, root.position.y + 0.013, z); this.feet.setMatrixAt(n, place); n += 1; }
+    }
     this.feet.count = n; this.feet.instanceMatrix.needsUpdate = true;
   }
 

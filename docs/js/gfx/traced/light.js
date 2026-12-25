@@ -174,6 +174,15 @@ const WORLD_MAPS = `
     // A dark corner does not mirror the bright hall: reflections fall off with the light that reaches the place, less so the more polished it is.
     float reached = clamp(roomLum(fallen) / max(uMean, 1e-4), 0.0, 1.15); reached = mix(1.0, reached, 0.35 + 0.5 * material.roughness);
     vec3 iblRadiance = getIBLRadiance(geometryViewDir, geometryNormal, material.roughness) * reached;
+    #ifdef USE_ALPHATEST
+      iblRadiance *= 0.08;     // leaves stand among leaves: they mirror each other, not the hall
+    #endif
+    // Metal lives on the dark next to the bright; the picture of the hall round it is too soft for that, so what differs from the mean is brought out.
+    { float metal = metalnessFactor * smoothstep(0.6, 0.3, material.roughness); if (metal > 0.01) { float lit = roomLum(iblRadiance) / max(uMean, 1e-4); iblRadiance *= mix(1.0, clamp(pow(max(lit, 1e-3), 0.9) * 0.92, 0.12, 2.2), metal);
+      #ifdef ROOM_HOLLOW
+        iblRadiance *= mix(1.0, vHollow * vHollow, metal);
+      #endif
+    } }
     #ifdef ROOM_MIRROR
       if (uMirror > 0.5) {
         vec4 at = uMirrorMatrix * vec4(vRoomAt, 1.0); vec2 bump = (finalNormal - bareNormal).xz * 0.12; vec4 seen = textureLod(tMirror, at.xy / at.w + bump, material.roughness * 9.0);

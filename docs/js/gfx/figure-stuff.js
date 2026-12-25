@@ -1,27 +1,18 @@
 /**
- * What people and the things they carry are made of: one material for all of them, so that a person is one draw. Skin, cloth, hair, eyes, leather and metal
- * differ by the corners of the mesh (`tint`, `stuff`, see figures.js) and by pictures that lie in texture arrays, one slot a picture, on the card only
- * while somebody wears them.
+ * What people are made of, and what the things they wear and carry are made of. Both go through figureMaterial (traced/light.js), so a traced room lights
+ * them, and an old room's lamps do too.
  *
- *   figureStuff({ skinned })      the material; it goes through figureMaterial (traced/light.js), so a traced room lights it, and an old room's lamps do too
- *   sheets.need(layers)           a promise: these pictures are there   sheets.keep(layers) / sheets.drop(layers)   while somebody wears them
- *   sheets.sync(renderer)         before a draw: whatever has arrived goes to this renderer's card
+ *   folkStuff({ color, relief, mask }, { plain })     somebody's skin, hair and clothes, one material and one draw a person
+ *   thingStuff({ plain })                             hats, luggage, glasses' frames: colour and kind of stuff are in the corners of the mesh
  *
- * Two pictures a layer, both plain RGB: `c` colour, `n` relief (normal in red and green, y up; 0,0 is the top left dot). All sums are linear:
- *   skin           c * 2 * mix to tint2 where n.b says so (brows, shadow of a beard)      eyes, plain things   c * 2 * tint
- *   hair, lace     c.r * 2 * mix(tint, tint2, c.g * tint2.a), solid where n.b is over a half
- *   the rest       c.r * 2 * mix(tint, tint2, c.g * tint2.a), roughness stuff.z * n.b * 2
+ * Pictures of a person: `color` with the holes between strands in its alpha; `relief`: the normal in red and green (y up), roughness in blue; `mask`: where the
+ * dyes go (red: the first garment, on the head and on cards the hair; green: the second garment), skin in blue. The byte `part` of a point says what it belongs to: 0 body, 1 head, 2 a card of hair or lashes,
+ * 3 an eyeball. The dyes themselves are one person's own and come with the bones (Frame.dye).
  */
-import {
-  DataArrayTexture, DataTexture, DoubleSide, FloatType, LinearFilter, LinearMipmapLinearFilter, MeshPhysicalMaterial, MeshStandardMaterial, NearestFilter, NoColorSpace, RGBAFormat,
-  RepeatWrapping, SRGBColorSpace, Texture, Vector3,
-} from "../../vendor/three.bundle.js";
+import { DataArrayTexture, DoubleSide, LinearFilter, LinearMipmapLinearFilter, MeshPhysicalMaterial, MeshStandardMaterial, RGBAFormat, RepeatWrapping, Vector2 } from "../../vendor/three.bundle.js";
 import { figureMaterial } from "./traced/light.js";
 
 export const KIND = { cloth: 0, skin: 1, hair: 2, eye: 3, leather: 4, metal: 5, satin: 6, sequins: 7, lace: 8, wool: 9, denim: 10, knit: 11, terry: 12, plain: 13, gloss: 14, straw: 15 };
-/** Numbers of pictures the list may hold. */
-const MOST = 256;
-const at = new Vector3();
 
 // ─── The weave, closer than a picture reaches ──────────────────────────────
 
@@ -65,197 +56,130 @@ function weaves() {
   return map;
 }
 
-// ─── Pictures ──────────────────────────────────────────────────────────────
+let woven = null;
+const weave = () => (woven ??= weaves());
 
-/** An array whose slots are filled one at a time, straight from unpacked pictures. */
-function rack(size, slots, color) {
-  const map = new DataArrayTexture(null, size, size, slots); map.format = RGBAFormat; map.colorSpace = color ? SRGBColorSpace : NoColorSpace; map.wrapS = map.wrapT = RepeatWrapping;
-  map.magFilter = LinearFilter; map.minFilter = LinearMipmapLinearFilter; map.generateMipmaps = true; map.anisotropy = 4; map.source.dataReady = false; map.needsUpdate = true;
-  return map;
-}
+// ─── People ────────────────────────────────────────────────────────────────
 
-/** One size of pictures: its two arrays and who lies in which slot. */
-class Shelf {
-  constructor(size, slots, big) { this.big = big; this.size = size; this.slots = []; this.uniforms = big ? [{ value: null }, { value: null }] : [{ value: null }, { value: null }]; this._make(slots); }
-
-  _make(slots) {
-    this.count = slots; const [color, relief] = this.uniforms; color.value?.dispose(); relief.value?.dispose();
-    color.value = rack(this.size, slots, true); relief.value = rack(this.size, slots, false); this.edition = (this.edition ?? 0) + 1;
-  }
-
-  /** A slot for a picture: a free one, else that of the picture nobody has worn for longest, else more slots. */
-  take(sheet) {
-    let slot = -1; let oldest = Infinity;
-    for (let i = 0; i < this.count; i += 1) { const who = this.slots[i]; if (!who) { slot = i; break; } if (!who.worn && !who.due && who.left < oldest) { oldest = who.left; slot = i; } }
-    if (slot < 0) { slot = this.count; this._make(this.count + Math.max(4, this.count >> 1)); }
-    const old = this.slots[slot]; if (old) old.slot = -1;
-    this.slots[slot] = sheet; sheet.slot = slot;
-  }
-}
-
-/** Kept by every renderer apart: which pictures are already on its card. */
-const cards = new WeakMap();
-
-class Sheets {
-  constructor() {
-    this.list = []; this.sheets = []; this.url = null; this.small = false; this.stamp = 0; this.clock = 0;
-    this.where = new DataTexture(new Float32Array(MOST * 4), MOST, 1, RGBAFormat, FloatType); this.where.minFilter = this.where.magFilter = NearestFilter; this.where.generateMipmaps = false;
-    for (let i = 0; i < MOST; i += 1) this.where.image.data.set([-1, 0.5, 0, 0], i * 4);
-    this.where.needsUpdate = true;
-    this.uniforms = { tWhere: { value: this.where }, tPaint: { value: null }, tRelief: { value: null }, tPaintBig: { value: null }, tReliefBig: { value: null }, tWeave: { value: null } };
-  }
-
-  /** @param {{ name: string, big?: boolean }[]} list the pictures there are, in the order of their numbers @param {(name: string, kind: "c" | "n") => string} url */
-  open(list, url, { small = this.small } = {}) {
-    this.list = list; this.url = url; this.small = small; this._shelves();
-  }
-
-  _shelves() {
-    if (this.shelf) return;
-    this.uniforms.tWeave.value = weaves(); const half = this.small ? 2 : 1; this.shelf = new Shelf(512 / half, 14, false); this.large = new Shelf(1024 / half, 3, true);
-    [this.uniforms.tPaint, this.uniforms.tRelief] = this.shelf.uniforms; [this.uniforms.tPaintBig, this.uniforms.tReliefBig] = this.large.uniforms;
-  }
-
-  _sheet(i) { return (this.sheets[i] ??= { i, slot: -1, worn: 0, left: 0, due: null, files: null, pictures: null, turn: 0, ...this.list[i] }); }
-
-  /** How long a unit of a picture is on the body, for the weave. */
-  measure(i, metres) { const { data } = this.where.image; if (Math.abs(data[i * 4 + 1] - metres) > 0.02) { data[i * 4 + 1] = metres; this.where.needsUpdate = true; } }
-
-  keep(layers) { for (const i of layers) this._sheet(i).worn += 1; }
-
-  drop(layers) { for (const i of layers) { const s = this._sheet(i); s.worn = Math.max(0, s.worn - 1); s.left = this.clock += 1; } }
-
-  need(layers) { return Promise.all([...layers].map((i) => this._fetch(this._sheet(i)))); }
-
-  async _fetch(sheet) {
-    if (sheet.slot >= 0) { sheet.left = this.clock += 1; return sheet.due ?? undefined; }
-    if (!sheet.due) {
-      sheet.due = (async () => {
-        sheet.files ??= await Promise.all(["c", "n"].map(async (k) => { const r = await fetch(this.url(sheet.name, k)); if (!r.ok) throw new Error(`${sheet.name}_${k}.webp: ${r.status}`); return r.blob(); }));
-        const shelf = sheet.big ? this.large : this.shelf; await this._unpack(sheet, shelf.size);
-        shelf.take(sheet); sheet.turn = this.stamp += 1; const { data } = this.where.image; data[sheet.i * 4] = sheet.slot; data[sheet.i * 4 + 2] = sheet.big ? 1 : 0;
-        for (const other of this.sheets) if (other && other.slot < 0) data[other.i * 4] = -1;
-        this.where.needsUpdate = true;
-      })().finally(() => { sheet.due = null; });
-      // A picture that cannot be had is tried again by the next who wants it.
-      sheet.due.catch(() => { sheet.files = null; });
-    }
-    return sheet.due;
-  }
-
-  async _unpack(sheet, size) {
-    const how = { premultiplyAlpha: "none", colorSpaceConversion: "none" };
-    sheet.pictures = await Promise.all(sheet.files.map(async (blob) => { const full = await createImageBitmap(blob, how); if (full.width === size) return full; const fit = await createImageBitmap(full, { ...how, resizeWidth: size, resizeHeight: size, resizeQuality: "high" }); full.close(); return fit; }));
-    clearTimeout(sheet.wait); sheet.wait = setTimeout(() => { sheet.pictures?.forEach((p) => p.close()); sheet.pictures = null; }, 20000);
-  }
-
-  /** Whether everything in use is on this renderer's card; what has been let go of meanwhile is unpacked again. */
-  async settle(renderer, layers) { const card = this._card(renderer); await Promise.all([...layers].map(async (i) => { const s = this._sheet(i); if (s.slot >= 0 && card.has.get(s) !== this._mark(s) && !s.pictures) await this._unpack(s, (s.big ? this.large : this.shelf).size); })); this.sync(renderer); }
-
-  _mark(sheet) { return sheet.turn * 64 + (sheet.big ? this.large : this.shelf).edition; }
-
-  _card(renderer) {
-    let card = cards.get(renderer); const { gl } = card ?? {};
-    // After a lost context everything is sent again.
-    const there = renderer.properties?.get(this.where)?.__webglTexture; if (!card || (gl && there && gl !== there)) cards.set(renderer, card = { has: new Map(), stamp: -1 }); if (there) card.gl = there;
-    return card;
-  }
-
-  sync(renderer) {
-    const card = this._card(renderer); const { shelf, large } = this; if (!shelf) return;
-    if (card.stamp === this.stamp && card.a === shelf.edition && card.b === large.edition && !card.owed) return;
-    let owed = false;
-    for (const own of [shelf, large]) {
-      const fresh = own.slots.filter((s) => s && card.has.get(s) !== this._mark(s)); const ready = fresh.filter((s) => s.pictures); if (fresh.length > ready.length) { owed = true; for (const s of fresh) if (!s.pictures && !s.again) { s.again = true; this._unpack(s, own.size).finally(() => { s.again = false; }); } }
-      own.uniforms.forEach(({ value: map }, k) => ready.forEach((s, i) => {
-        // The smaller copies are made once, after the last picture.
-        map.generateMipmaps = i === ready.length - 1; const from = new Texture(s.pictures[k]); renderer.copyTextureToTexture(from, map, null, at.set(0, 0, s.slot)); map.generateMipmaps = true;
-      }));
-      for (const s of ready) card.has.set(s, this._mark(s));
-    }
-    card.stamp = this.stamp; card.a = shelf.edition; card.b = large.edition; card.owed = owed;
-  }
-
-  /** What the arrays take on the card. */
-  get bytes() { const of = (s) => (s ? s.size * s.size * 4 * 1.334 * s.count * 2 : 0); return of(this.shelf) + of(this.large); }
-}
-
-export const sheets = new Sheets();
-
-// ─── The material ──────────────────────────────────────────────────────────
-
-const VERT_HEAD = `#include <common>
-  attribute vec4 tint, tint2, stuff;
-  #ifdef FIGURE_FACE
-    attribute vec4 fxBlink, fxOpen, fxSmile, fxBrow;
-  #endif
-  uniform highp sampler2D tWhere;
-  varying vec3 vTint; varying vec4 vTint2, vStuff, vPlace;`;
-/** The four numbers of the face lie in the last bone but one, where no bone is. */
-const FACE = `#include <begin_vertex>
-  #ifdef FIGURE_FACE
-    { mat4 f = getBoneMatrix(62.0); vec4 w = f[0]; if (w.x + abs(w.y) + abs(w.z) + abs(w.w) > 0.001) transformed += (fxBlink.xyz * w.x + fxOpen.xyz * w.y + fxSmile.xyz * w.z + fxBrow.xyz * w.w) * f[1].x; }
-  #endif
-  { vec4 where = texelFetch(tWhere, ivec2(int(stuff.x * 255.0 + 0.5), 0), 0); vPlace = vec4(uv, where.x + where.z * 1000.0, where.y); vTint = pow(tint.rgb, vec3(2.2)); vTint2 = vec4(pow(tint2.rgb, vec3(2.2)), tint2.a); vStuff = vec4(stuff.x, stuff.y * 255.0, stuff.z, stuff.w); }`;
-
-const FRAG_HEAD = `#include <common>
+const FOLK_VERT = `#include <common>
+  attribute vec4 part; flat varying vec4 vDyeA, vDyeB, vDyeC; varying vec4 vPart;`;
+const FOLK_BEGIN = `#include <begin_vertex>
+  { mat4 d = getBoneMatrix(80.0); vDyeA = d[0]; vDyeB = d[1]; vDyeC = d[2]; vPart = vec4(part.x, part.yzw / 255.0);
+    // Hair gives way under a hat.
+    if (d[3].x > 0.0 && part.x > 0.5 && part.x < 2.5) { vec2 out_ = vec2(transformed.x, transformed.z - d[3].w); float far = length(out_ / d[3].yz); if (far > 1.0) transformed.xz = mix(transformed.xz, vec2(0.0, d[3].w) + out_ / far, smoothstep(d[3].x - 0.03, d[3].x + 0.004, transformed.y)); if (transformed.y > d[3].x) transformed.y = d[3].x + (transformed.y - d[3].x) * 0.8; } }`;
+const FOLK_FRAG = `#include <common>
   precision highp sampler2DArray;
-  uniform sampler2DArray tPaint, tRelief, tPaintBig, tReliefBig, tWeave; varying vec3 vTint; varying vec4 vTint2, vStuff, vPlace;
-  float fgSkin = 0.0, fgCloth = 0.0, fgHair = 0.0, fgEye = 0.0; vec3 fgFibre = vec3(0.0, 1.0, 0.0); int fgKind; vec3 fgRelief; float fgFine = 0.0;
-  ${WEAVE_OF}`;
-const MAP = `
-  { fgKind = int(vStuff.y + 0.5); vec2 q = vPlace.xy, dx = dFdx(q), dy = dFdy(q); vec3 paint = vec3(0.5, 0.0, 0.5); fgRelief = vec3(0.5, 0.5, fgKind == 1 ? 0.0 : 0.5); float slot = vPlace.z; float dots = 512.0;
-    if (slot > 900.0) { vec3 a = vec3(q, slot - 1000.0); if (a.z > -0.5) { paint = textureGrad(tPaintBig, a, dx, dy).rgb; fgRelief = textureGrad(tReliefBig, a, dx, dy).rgb; } dots = 1024.0; }
-    else if (slot > -0.5) { vec3 a = vec3(q, slot); paint = textureGrad(tPaint, a, dx, dy).rgb; fgRelief = textureGrad(tRelief, a, dx, dy).rgb; }
-    if (slot < -0.5) { paint = vec3(0.5, 0.0, 0.5); if (fgKind == 1) paint = vec3(0.5); if (fgKind == 2 || fgKind == 8) fgRelief.b = 1.0; }
-    if (fgKind == 3 || fgKind >= 13 && fgKind < 15) { if (slot < -0.5) paint = vec3(0.5); }
-    if (fgKind == 1) diffuseColor.rgb = mix(paint * 2.0 * vTint, vTint2.rgb, fgRelief.b * vTint2.a); else if (fgKind == 3 || fgKind == 13 || fgKind == 14) diffuseColor.rgb = paint * 2.0 * vTint; else diffuseColor.rgb = paint.r * 2.0 * mix(vTint, vTint2.rgb, paint.g * vTint2.a);
-    fgSkin = fgKind == 1 ? 1.0 : 0.0; fgHair = fgKind == 2 ? 1.0 : 0.0; fgEye = fgKind == 3 ? 1.0 : 0.0; fgCloth = (fgKind == 0 || fgKind >= 8 && fgKind <= 12) ? 1.0 : 0.0;
-    if (fgKind == 2 || fgKind == 8) {
+  uniform sampler2D tMask; uniform vec2 uGrain; uniform sampler2DArray tWeave; flat varying vec4 vDyeA, vDyeB, vDyeC; varying vec4 vPart;
+  float fgSkin = 0.0, fgCloth = 0.0, fgHair = 0.0, fgEye = 0.0, fgThin = 0.0, fgCard = 0.0; vec3 fgFibre = vec3(0.0, 1.0, 0.0); vec3 fgRelief;`;
+const FOLK_MAP = `
+  { vec4 paint = texture2D(map, vMapUv); fgRelief = texture2D(normalMap, vNormalMapUv).rgb; vec3 mask = texture2D(tMask, vMapUv).rgb; int part = int(vPart.x + 0.5); fgThin = vPart.y;
+    fgEye = part == 3 ? 1.0 : 0.0; fgCard = part == 2 ? 1.0 : 0.0; fgHair = part == 2 ? 1.0 : part == 1 ? max(smoothstep(0.25, 0.75, mask.r), vPart.w) : 0.0; fgSkin = part < 2 ? smoothstep(0.35, 0.75, mask.b) * (part == 1 ? 1.0 - vPart.w : 1.0) : 0.0; fgCloth = part == 0 ? 1.0 - fgSkin : 0.0;
+    // What can be dyed is painted grey: the dye brings the colour, the paint the folds, seams and strands.
+    vec4 dye = part == 0 ? vDyeA : vDyeC; vec2 share = vec2(mask.r, part == 0 ? mask.g : 0.0); float both = share.x + share.y, dyed = smoothstep(0.25, 0.75, both); share *= dyed / max(both, 1e-3);
+    // Where jacket and trousers meet in one dot, nothing of the grey may be left between them.
+    float bright = dot(paint.rgb, vec3(0.2126, 0.7152, 0.0722)); paint.rgb = paint.rgb * (1.0 - dyed) + mix(paint.rgb, dye.rgb * bright, dye.a) * share.x + mix(paint.rgb, vDyeB.rgb * bright, vDyeB.a) * share.y;
+    // The people were painted from photographs in warm light: their skin a little paler, so that a warm room does not turn it orange.
+    float lum = dot(paint.rgb, vec3(0.2126, 0.7152, 0.0722)); paint.rgb = mix(paint.rgb, mix(paint.rgb, lum * vec3(1.12, 0.985, 0.91), 0.26) * mix(1.0, 1.12, smoothstep(0.04, 0.22, lum)), fgSkin);
+    // Where little light gets to, it has been thrown to and fro by skin or cloth and is warmer for it.
+    paint.rgb *= part < 2 ? pow(vec3(vPart.z), mix(vec3(0.9), vec3(0.62, 0.86, 0.95), fgSkin)) : vec3(1.0);
+    // Eyes lie in the shade of the brow and are wet: what they send back is more than their colour says.
+    if (part == 3) paint.rgb *= mix(0.6, 1.25, smoothstep(0.1, 0.42, lum));
+    diffuseColor.rgb = paint.rgb; diffuseColor.a = 1.0;
+    if (part == 2) {
       // The smaller copies of a picture thin hair out; it is thickened again by as much.
-      float shrunk = max(0.0, 0.5 * log2(max(dot(dx, dx), dot(dy, dy)) * dots * dots)); diffuseColor.a = clamp((fgRelief.b - 0.5) * (1.0 + shrunk * 0.35) + 0.5 + shrunk * 0.05, 0.0, 1.0); }
-    diffuseColor.rgb *= mix(1.0, vStuff.w, 0.85); }`;
-const NORMAL = `
-  { // The frame of the picture on the body, from how both run over the screen; no tangents are stored.
-    float side = faceDirection;
+      vec2 dots = vec2(textureSize(map, 0)), dx = dFdx(vMapUv) * dots, dy = dFdy(vMapUv) * dots; float shrunk = max(0.0, 0.5 * log2(max(dot(dx, dx), dot(dy, dy)))); diffuseColor.a = clamp((paint.a - 0.5) * (1.0 + shrunk * 0.4) + 0.5 + shrunk * 0.08, 0.0, 1.0);
+      // Lashes grow thin from a few metres on, or they would lie over the eyes like a dark smear; the line of the lid stays.
+      if (vPart.w > 0.5) diffuseColor.a = paint.a * mix(1.0, 0.72, smoothstep(0.6, 1.8, shrunk));
+    } }`;
+const FOLK_NORMAL = `
+  { float side = faceDirection;
     // A lock of hair shines like the head it lies on, whichever side of it is seen.
-    if (fgKind == 2) { normal *= faceDirection; side = 1.0; vec3 v = normalize(vViewPosition); float d = dot(normal, v); if (d < 0.12) normal = normalize(normal + v * (0.12 - d)); }
-    vec3 px = dFdx(-vViewPosition), py = dFdy(-vViewPosition); vec2 dx = dFdx(vPlace.xy), dy = dFdy(vPlace.xy); vec3 across = cross(py, normal), up = cross(normal, px);
-    vec3 T = across * dx.x + up * dy.x, B = across * dx.y + up * dy.y; float big = max(dot(T, T), dot(B, B)); float inv = big > 0.0 ? inversesqrt(big) * side : 0.0; fgFibre = -B * inv;
-    vec2 s = (fgRelief.xy - 0.50196) * 2.0; s.y = -s.y; vec3 w = weaveOf(fgKind);
-    if (w.z > 0.0 && vPlace.w > 0.0) {
-      vec2 at = vPlace.xy * vPlace.w / w.y; float far = max(length(dFdx(at)), length(dFdy(at))) * ${TILE.toFixed(1)}; vec3 t = texture(tWeave, vec3(at, w.x)).rgb; float k = w.z * (1.0 - smoothstep(1.5, 7.0, far));
-      s += (t.xy - 0.5) * k; fgFine = (t.z - 0.5) * k; roughnessFactor = clamp(roughnessFactor + fgFine * 0.25, 0.04, 1.0);
-      if (fgCloth > 0.0) diffuseColor.rgb *= 1.0 + fgFine * 0.35;
+    if (fgCard > 0.0) { normal *= faceDirection; side = 1.0; vec3 v = normalize(vViewPosition); float d = dot(normal, v); if (d < 0.12) normal = normalize(normal + v * (0.12 - d)); }
+    // The frame of the picture on the body, from how both run over the screen; no tangents are stored.
+    vec3 px = dFdx(-vViewPosition), py = dFdy(-vViewPosition); vec2 dx = dFdx(vMapUv), dy = dFdy(vMapUv); vec3 across = cross(py, normal), up = cross(normal, px);
+    vec3 T = across * dx.x + up * dy.x, B = across * dx.y + up * dy.y; float big = max(dot(T, T), dot(B, B)); float inv = big > 0.0 ? inversesqrt(big) * side : 0.0; fgFibre = B * inv;
+    vec2 s = (fgRelief.xy - 0.50196) * 2.0 * (fgEye > 0.0 ? 0.0 : fgHair > 0.0 ? 0.5 : 1.0);
+    if (fgCloth > 0.5) {
+      // Threads, closer than the picture reaches.
+      vec2 at = vMapUv * uGrain; float far = max(length(dFdx(at)), length(dFdy(at))) * ${TILE.toFixed(1)}; vec3 t = texture(tWeave, vec3(at, 0.0)).rgb; float k = 0.4 * (1.0 - smoothstep(1.5, 7.0, far)); s += (t.xy - 0.5) * k; diffuseColor.rgb *= 1.0 + (t.z - 0.5) * k * 0.4;
     }
     normal = normalize(normal + (T * s.x + B * s.y) * inv); }`;
+const FOLK_STUFF = `#include <lights_physical_fragment>
+  #ifdef USE_CLEARCOAT
+    // The wet coat mirrors only what lies between brow and cheek, never the whole bright hall; the lamp in it is painted.
+    material.clearcoat = fgEye * 0.22; material.clearcoatRoughness = 0.08;
+  #endif
+  #ifdef USE_SHEEN
+    material.sheenColor = fgCloth * mix(vec3(0.05), diffuseColor.rgb, 0.5) * 0.45; material.sheenRoughness = 0.6;
+  #endif
+  if (fgEye > 0.0) { material.specularColor *= 0.2; material.specularF90 *= 0.2; } if (fgSkin > 0.0) material.specularColor *= 0.75; if (fgHair > 0.0) { material.specularColor *= 0.3; material.specularF90 *= 0.25; }`;
+
+/** @param {{ color: object, relief: object, mask: object }} pictures @param {{ plain?: boolean, grain?: Vector2 }} [options] `plain`: without lacquer and sheen, for weak hardware; `grain`: how often the weave goes into the whole picture */
+export function folkStuff({ color, relief, mask }, { plain = false, grain = new Vector2(80, 80) } = {}) {
+  const material = plain ? new MeshStandardMaterial() : new MeshPhysicalMaterial({ clearcoat: 1, clearcoatRoughness: 0.04, sheen: 1, sheenRoughness: 0.6, sheenColor: 0x808080 });
+  Object.assign(material, { name: "folk", map: color, normalMap: relief, side: DoubleSide, shadowSide: DoubleSide, alphaTest: 0.5, alphaToCoverage: true, roughness: 1, metalness: 0, envMapIntensity: 1 });
+  const own = { tMask: { value: mask }, tWeave: { value: weave() }, uGrain: { value: grain } };
+  material.onBeforeCompile = (shader) => {
+    Object.assign(shader.uniforms, own);
+    shader.vertexShader = shader.vertexShader.replace("#include <common>", FOLK_VERT).replace("#include <begin_vertex>", FOLK_BEGIN);
+    shader.fragmentShader = shader.fragmentShader
+      .replace("#include <common>", FOLK_FRAG)
+      .replace("#include <map_fragment>", FOLK_MAP)
+      .replace("#include <roughnessmap_fragment>", "float roughnessFactor = fgEye > 0.0 ? 0.16 : fgHair > 0.0 ? max(fgRelief.b, 0.6) : clamp(fgRelief.b, 0.2, 1.0);")
+      .replace("#include <normal_fragment_maps>", FOLK_NORMAL)
+      .replace("#include <lights_physical_fragment>", FOLK_STUFF);
+  };
+  material.customProgramCacheKey = () => `folk:${plain}`;
+  return figureMaterial(material, { kind: "mixed" });
+}
+
+// ─── Things ────────────────────────────────────────────────────────────────
+
+const VERT_HEAD = `#include <common>
+  attribute vec4 tint, stuff;
+  varying vec3 vTint; varying vec4 vStuff; varying vec2 vAt;`;
+const VERT = `#include <begin_vertex>
+  vAt = uv; vTint = pow(tint.rgb, vec3(2.2)); vStuff = vec4(stuff.x, stuff.y * 255.0, stuff.z, stuff.w);`;
+const FRAG_HEAD = `#include <common>
+  precision highp sampler2DArray;
+  uniform sampler2DArray tWeave; varying vec3 vTint; varying vec4 vStuff; varying vec2 vAt;
+  float fgSkin = 0.0, fgCloth = 0.0, fgHair = 0.0, fgEye = 0.0; vec3 fgFibre = vec3(0.0, 1.0, 0.0); int fgKind; float fgFine = 0.0;
+  ${WEAVE_OF}`;
+const MAP = `
+  { fgKind = int(vStuff.y + 0.5); diffuseColor = vec4(vTint * mix(1.0, vStuff.w, 0.85), 1.0); fgCloth = (fgKind == 0 || fgKind >= 8 && fgKind <= 12) ? 1.0 : 0.0; }`;
+const NORMAL = `
+  { vec3 px = dFdx(-vViewPosition), py = dFdy(-vViewPosition); vec2 dx = dFdx(vAt), dy = dFdy(vAt); vec3 across = cross(py, normal), up = cross(normal, px);
+    vec3 T = across * dx.x + up * dy.x, B = across * dx.y + up * dy.y; float big = max(dot(T, T), dot(B, B)); float inv = big > 0.0 ? inversesqrt(big) * faceDirection : 0.0; vec3 w = weaveOf(fgKind);
+    if (w.z > 0.0) {
+      vec2 at = vAt / w.y; float far = max(length(dFdx(at)), length(dFdy(at))) * ${TILE.toFixed(1)}; vec3 t = texture(tWeave, vec3(at, w.x)).rgb; float k = w.z * (1.0 - smoothstep(1.5, 7.0, far));
+      fgFine = (t.z - 0.5) * k; roughnessFactor = clamp(roughnessFactor + fgFine * 0.25, 0.04, 1.0); if (fgCloth > 0.0) diffuseColor.rgb *= 1.0 + fgFine * 0.35; normal = normalize(normal + (T * (t.x - 0.5) + B * (t.y - 0.5)) * k * inv);
+    } }`;
 /** What each kind of stuff does with light that is not its colour. */
 const STUFF = `#include <lights_physical_fragment>
   #ifdef USE_CLEARCOAT
-    material.clearcoat = fgKind == 3 ? 1.0 : fgKind == 14 ? 0.9 : fgKind == 4 ? 0.35 : fgKind == 7 ? 0.5 : 0.0; material.clearcoatRoughness = fgKind == 3 ? 0.03 : fgKind == 4 ? 0.28 : 0.12;
+    material.clearcoat = fgKind == 14 ? 0.9 : fgKind == 4 ? 0.35 : fgKind == 7 ? 0.5 : 0.0; material.clearcoatRoughness = fgKind == 4 ? 0.28 : 0.12;
   #endif
   #ifdef USE_SHEEN
     material.sheenColor = fgCloth > 0.0 || fgKind == 6 ? mix(vec3(0.06), diffuseColor.rgb, 0.5) * (fgKind == 12 || fgKind == 11 ? 0.9 : fgKind == 6 ? 0.35 : 0.5) : vec3(0.0); material.sheenRoughness = fgKind == 6 ? 0.35 : 0.55;
-  #endif
-  if (fgSkin > 0.0) { material.specularColor *= 0.72; }`;
+  #endif`;
 
-/** @param {{ skinned?: boolean, plain?: boolean }} [options] `plain`: without lacquer and sheen, for weak hardware */
-export function figureStuff({ skinned = true, plain = false } = {}) {
-  sheets._shelves();
+const things = new Map();
+/** @param {{ plain?: boolean }} [options] */
+export function thingStuff({ plain = false } = {}) {
+  if (things.has(plain)) return things.get(plain);
   const material = plain ? new MeshStandardMaterial() : new MeshPhysicalMaterial({ clearcoat: 1, clearcoatRoughness: 0.05, sheen: 1, sheenRoughness: 0.5, sheenColor: 0x808080 });
-  material.name = skinned ? "figures" : "figure-things"; material.side = DoubleSide; material.shadowSide = DoubleSide; material.alphaTest = 0.5; material.alphaToCoverage = true; material.roughness = 1; material.metalness = 1; material.envMapIntensity = 1;
-  if (skinned) material.defines = { ...material.defines, FIGURE_FACE: 1 };
+  Object.assign(material, { name: "figure-things", side: DoubleSide, shadowSide: DoubleSide, roughness: 1, metalness: 1, envMapIntensity: 1 });
   material.onBeforeCompile = (shader) => {
-    Object.assign(shader.uniforms, sheets.uniforms);
-    shader.vertexShader = shader.vertexShader.replace("#include <common>", VERT_HEAD).replace("#include <begin_vertex>", FACE);
+    shader.uniforms.tWeave = { value: weave() };
+    shader.vertexShader = shader.vertexShader.replace("#include <common>", VERT_HEAD).replace("#include <begin_vertex>", VERT);
     shader.fragmentShader = shader.fragmentShader
       .replace("#include <common>", FRAG_HEAD)
       .replace("#include <map_fragment>", MAP)
-      .replace("#include <roughnessmap_fragment>", "float roughnessFactor = clamp(vStuff.z * (fgKind == 1 || fgKind == 2 || fgKind == 3 || fgKind == 8 || fgKind == 13 ? 1.0 : fgRelief.b * 2.0), 0.03, 1.0);")
+      .replace("#include <roughnessmap_fragment>", "float roughnessFactor = clamp(vStuff.z, 0.03, 1.0);")
       .replace("#include <metalnessmap_fragment>", "float metalnessFactor = fgKind == 5 ? 1.0 : fgKind == 7 ? 0.75 : 0.0;")
       .replace("#include <normal_fragment_maps>", NORMAL)
       .replace("#include <lights_physical_fragment>", STUFF);
   };
-  material.customProgramCacheKey = () => `people:${skinned}:${plain}`;
-  return figureMaterial(material, { kind: "mixed" });
+  material.customProgramCacheKey = () => `things:${plain}`;
+  figureMaterial(material, { kind: "mixed" }); things.set(plain, material); return material;
 }

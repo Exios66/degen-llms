@@ -14,7 +14,7 @@ PARENT = rb_rig.PARENT
 TURN = np.array([[1, 0, 0], [0, 0, 1], [0, -1, 0]], float)  # library (z up) to game
 
 # How the resting face is relaxed: names of the library's blend shapes and how much of each.
-FACE = {"AK_44_MouthSmileLeft": .28, "AK_45_MouthSmileRight": .28, "AK_03_BrowInnerUp": .12, "AK_09_EyeBlinkLeft": .13, "AK_10_EyeBlinkRight": .13, "AK_19_EyeSquintLeft": .14, "AK_20_EyeSquintRight": .14,
+FACE = {"AK_44_MouthSmileLeft": .28, "AK_45_MouthSmileRight": .28, "AK_03_BrowInnerUp": .12, "AK_09_EyeBlinkLeft": .06, "AK_10_EyeBlinkRight": .06, "AK_19_EyeSquintLeft": .14, "AK_20_EyeSquintRight": .14,
         "AK_07_CheekSquintLeft": .12, "AK_08_CheekSquintRight": .12}
 
 
@@ -119,7 +119,7 @@ def picture(path):
 def painted(folder, material, what):
     """The file of a material's picture; some characters write their names a little differently."""
     word = material.split("_")[-1]
-    for pattern in (f"{material}_{what}*", f"*{word}_{what}*"):
+    for pattern in (f"{material}_{what}*", f"{material}_opacity_{what}*", f"*{word}_{what}*"):
         found = sorted(p for p in Path(folder).glob(pattern) if p.suffix in (".tga", ".png"))
         if found:
             return found[0]

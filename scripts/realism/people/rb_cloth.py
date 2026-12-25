@@ -14,7 +14,7 @@ for name in NAMES:
     AREA[name] = ("hand" if stem == "hand" or stem[:-1] in ("thumb", "index", "middle", "ring", "little") else "fore" if stem == "fore" else "arm" if stem in ("arm",) else "thigh" if stem == "thigh" else
                   "shin" if stem == "shin" else "foot" if stem in ("foot", "toe") else "neck" if stem == "neck" else "chest" if stem in ("spine", "chest", "top", "shoulder") else "hips" if stem == "hips" else "head")
 AREAS = ["hand", "fore", "arm", "chest", "neck", "hips", "thigh", "shin", "foot", "head"]
-UPPER = ("arm", "fore", "chest", "neck", "hand")
+UPPER = ("arm", "fore", "chest", "neck", "hand", "head")
 LOWER = ("thigh", "shin", "hips")
 
 
@@ -97,7 +97,8 @@ def split(colour, where, area, spec, faces, group=None, most=None):
     if not spec.get("gloves"):
         skin |= zone["hand"] & (far < 2.4)
     if group is not None:  # the end of a sleeve lies at the hand too, but on a piece of its own
-        skin &= ~zone["hand"] | np.isin(group, [k for k, a in most.items() if AREAS[a] == "hand"])
+        hands = np.isin(group, [k for k, a in most.items() if AREAS[a] == "hand" or (AREAS[a] in ("fore", "arm") and "fore" in spec.get("skin", []))])
+        skin &= ~zone["hand"] | hands
     skin = tidy(skin, 150) & where
     out = {"skin": skin}
     for slot, usual in (("one", UPPER), ("two", LOWER)):
@@ -112,14 +113,16 @@ def split(colour, where, area, spec, faces, group=None, most=None):
             # A piece of cloth belongs to one garment, also where it hangs over the hips.
             for k, a in most.items():
                 here = group == k
-                if AREAS[a] in ("arm", "fore", "chest", "neck", "hips", "thigh", "shin") and not rule.get("parted"):
+                if AREAS[a] in ("arm", "fore", "chest", "neck", "head", "hips", "thigh", "shin") and not rule.get("parted"):
                     share = (cloth & here).sum() / max(1, here.sum())
                     cloth = cloth | here if share > .5 else cloth & ~here
         cloth &= ~skin
+        if group is not None and not spec.get("gloves"):
+            cloth &= ~hands
         if cloth.sum() < 500:
             continue
         if rule.get("all"):
-            out[slot] = tidy(cloth) & where & ~skin
+            out[slot] = cloth & where & ~skin
             continue
         kinds = main_colours(pixels[cloth])
         own = kinds[rule.get("nth", 0)]
@@ -132,7 +135,7 @@ def split(colour, where, area, spec, faces, group=None, most=None):
         mask = tidy(mask)
         if group is not None:  # a tie that only happens to have some dots of the colour stays as it is, a coat with a pattern is one coat
             for k in most:
-                here = group == k
+                here = (group == k) & ~skin
                 share = mask[here].mean() if here.any() else 0
                 if share < .5:
                     mask &= ~here
@@ -153,7 +156,7 @@ def crown(colour, where, place, normal, joints, spec):
     face = where & (z > -.045) & (y < .02) & (y > -.075) & (np.abs(x) < .055) & (y < spec.get("brow", 9))
     skin = np.median(pixels[face], 0)
     top = where & (((y > .085) & (z < -.06)) | ((z < -.12) & (y > .0)))
-    if spec.get("bald") or top.sum() < 100:
+    if spec.get("bald") or spec.get("hair", 1) is None or top.sum() < 100:
         return np.zeros(where.shape, np.float32), skin
     hair = np.median(pixels[top], 0)
     if np.linalg.norm((hair - skin) * [.7, 1, 1]) < 13:  # shaved

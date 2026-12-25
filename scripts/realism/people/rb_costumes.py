@@ -7,7 +7,10 @@ Every costume becomes one more character in <out>/<Id>/ : <Id>.blend, Textures/,
 import sys
 from rb_tailor import *
 
+from scipy.spatial import cKDTree
+
 import rb_gowns as gowns
+import rb_prints as prints
 
 COSTUMES = {}
 
@@ -70,7 +73,12 @@ def person(base, head=None):
     p = Person(base)
     if q:
         p.graft_head(q)
-        p.lengthen_neck()
+        z = p.head["Bip01 Neck"][2] - (.012 if p.info["sex"] == "m" else .10)
+        i = np.where(p.M == 1)[0]                        # skin that an open collar had shown
+        up = p.split(i, lambda P: P[:, 2] - z)
+        k = p.M == 1; k[up] = False
+        p.drop(np.where(k)[0])
+        p.lengthen_neck(out=1.05)
     return p
 
 
@@ -307,12 +315,12 @@ def tuxedo(base, colour=(.085, .087, .098), satin=(.066, .067, .076), tie=(.062,
     sh.recolour(shoes, (.06, .06, .065), .8, .85)
     like = p.bone_weights(1, Neck=1.0)[0]
     bow_tie(p, sh, d.get("bow", (0, -.0815, 1.485)), d["free"], colour=tie, like=like)
-    p.info.update(tags=["evening", "staff:maitre"], tint=[], costume="tuxedo")
+    p.info.update(tags=["tux", "evening", "staff:maitre", "guest"], tint=[], costume="tuxedo")
     return p
 
 
 @costume(("Tuxedo_Male_01", "Business_Male_03"), ("Tuxedo_Male_02", "Business_Male_05"), ("Tuxedo_Male_03", "Business_Male_03", "Business_Male_01"),
-         ("Tuxedo_Male_04", "Business_Male_03", "Male_Adult_03"))
+         ("Tuxedo_Male_04", "Business_Male_03", "Male_Adult_05"))
 def _tux(base, head=None):
     return tuxedo(base, head=head)
 
@@ -382,7 +390,8 @@ def dealer_man(head=None, waistcoat=(.085, .085, .095), also=("#141416", "#4a122
     return p
 
 
-@costume(("Dealer_Male_01",), ("Dealer_Male_02", "Business_Male_02"), ("Dealer_Male_03", "Business_Male_06"), ("Dealer_Male_04", "Business_Male_05"))
+@costume(("Dealer_Male_01",), ("Dealer_Male_02", "Business_Male_02"), ("Dealer_Male_03", "Male_Adult_12"), ("Dealer_Male_04", "Male_Adult_07"),
+         ("Dealer_Male_05", "Male_Adult_03"), ("Dealer_Male_06", "Male_Adult_13"))
 def _dealer(head=None):
     return dealer_man(head)
 
@@ -474,7 +483,8 @@ def soften(p, faces, steps=6, keep_edge=True):
     p.P[u] = Q[idx[u]]
 
 
-def dealer_woman(head=None, waistcoat=(.085, .085, .095), also=("#141416", "#4a1220", "#173a3c", "#1d2748", "#3b2a4d"), tie=(.06, .06, .068)):
+def dealer_woman(head=None, waistcoat=(.085, .085, .095), also=("#141416", "#4a1220", "#173a3c", "#1d2748", "#3b2a4d"), tie=(.06, .06, .068), house=False):
+    """house: the same without bow and garters, for the housekeeping"""
     p = person("Pilot_Female_01", head)
     if not head:
         p.lengthen_neck()
@@ -530,7 +540,7 @@ def dealer_woman(head=None, waistcoat=(.085, .085, .095), also=("#141416", "#4a1
     front = sh.y < .02
     tone = base * (1 + .08 * noise(sh.shape, 40, 2) + .07 * noise(sh.shape, 1, 4))[..., None]
     sh.col[vest] = np.clip(tone, 0, 1)[vest]
-    sh.sp[vest] = np.where(front, .16, .5)[vest][:, None]
+    sh.sp[vest] = np.where(front | house, .14, .5)[vest][:, None]
     sh.smooth_normal(vest.astype(np.float32), .0)
     # darts, seams, welts, the front edge, buttons
     ax = np.abs(sh.x); zz = sh.z
@@ -556,14 +566,18 @@ def dealer_woman(head=None, waistcoat=(.085, .085, .095), also=("#141416", "#4a1
     wool(sh, legs, (.085, .087, .095))
     sh.smooth_normal(legs.astype(np.float32), .7)
     sh.recolour(sh.on(6, 7), (.06, .06, .065), .8, .8)
-    garters(p, sh, sh.on(0), at=.62)
-    bow_tie(p, sh, (0, 0, 1.428), (770, 1640, 1010, 1730) if False else (30, 1090, 330, 1195), width=.098, high=.043, colour=tie, bend=5)
+    if not house:
+        garters(p, sh, sh.on(0), at=.62)
+        bow_tie(p, sh, (0, 0, 1.428), (30, 1090, 330, 1195), width=.098, high=.043, colour=tie, bend=5)
     sh.mask[vest, 0] = 1
-    p.info.update(tags=["staff:dealer", "staff:server"], one={"name": "waistcoat", "also": list(also), "depth": .9}, two=None, costume="dealer")
+    p.info.update(tags=["staff:housekeeper"] if house else ["staff:dealer", "staff:server"], one={"name": "waistcoat", "also": list(also), "depth": .9}, two=None,
+                  costume="housekeeper" if house else "dealer")
     return p
 
 
-@costume(("Dealer_Female_01", None), ("Dealer_Female_02", "Business_Female_01"), ("Dealer_Female_03", "Female_Adult_05"))
+@costume(("Dealer_Female_01", None), ("Dealer_Female_02", "Business_Female_01"), ("Dealer_Female_03", "Female_Adult_05"),
+         ("Dealer_Female_04", "Female_Adult_01"), ("Dealer_Female_05", "Female_Adult_13"), ("Dealer_Female_06", "Female_Adult_08"), ("Dealer_Female_07", "Female_Adult_09"),
+         ("Dealer_Female_08", "Business_Female_03"), ("Dealer_Female_09", "Female_Adult_02"), ("Dealer_Female_10", "Business_Female_02"), ("Dealer_Female_11", "Female_Party_02"))
 def _dealer_f(head=None):
     return dealer_woman(head)
 
@@ -596,12 +610,42 @@ def throat(q):
 
 
 def swap_face(base, head):
-    """like person(), for clothes that show skin: hands stay, all skin of the body takes the tone of the new neck"""
+    """like person(), for clothes that show skin: hands stay, all skin of the body takes the tone of the new neck.
+    Some heads end higher at the sides of the neck: what they lack comes from the old one. All heads lie the same way on their
+    sheets, so the paint of the two throats fades into one another and no line is left"""
     q = Person(head) if head and head != base else None
+    old = Person(base) if q else None                    # the one to be kept is read last: reading empties the scene
     p = Person(base)
     if q:
         k = (throat(q) / throat(p)) ** 1.0
         p.graft_head(q, hands=False)
+        zn = p.head["Bip01 Neck"][2]
+        size = p.pic["head_color"].shape[0]
+        face, pos, _ = old.maps(1, size)
+        c = ndi.zoom(old.pic["head_color"][..., :3], (size / old.pic["head_color"].shape[0],) * 2 + (1,), order=1)
+        skin = (face >= 0) & (c[..., 0] - c[..., 2] > .10) & (lum(c) > .22)
+        his = np.where(old.M == 1)[0]
+        count = np.bincount(face[skin], minlength=len(old.F)) / np.maximum(np.bincount(face[face >= 0], minlength=len(old.F)), 1)
+        mine = np.where(p.M == 1)[0]
+        tree = cKDTree(p.P[p.F[mine]].mean(1))
+        m = old.P[old.F[his]].mean(1)
+        miss = his[(m[:, 2] < zn + .03) & (tree.query(m)[0] > .002) & (count[his] > .6)]
+        w = np.where(skin, ss(zn + .062, zn + .012, pos[..., 2] + .045 * ss(.02, .05, pos[..., 1])), 0)
+        far, (oy, ox) = ndi.distance_transform_edt(~skin, return_indices=True)      # a little over the border of the pieces
+        wide = np.where(skin, w, np.where((far < 9) & (face < 0), w[oy, ox], 0))[..., None]
+        for n in ("color", "normal", "specular"):
+            a = old.pic["head_" + n][..., :3]
+            a = ndi.zoom(a, (size / a.shape[0],) * 2 + (1,), order=1) if a.shape[0] != size else a
+            if n == "color":
+                a = np.clip(a * np.float32(throat(q) / throat(old)), 0, 1)
+            a = np.where(skin[..., None], a, a[oy, ox])
+            t = p.pic["head_" + n]
+            if t.shape[0] != size:
+                t = p.pic["head_" + n] = ndi.zoom(t, (size / t.shape[0],) * 2 + (1,), order=1)
+            t[..., :3] = t[..., :3] * (1 - wide) + a * wide
+        if len(miss):
+            u, inv = np.unique(old.F[miss], return_inverse=True)
+            p.add(old.P[u], inv.reshape(-1, 3), old.UV[miss], old.W[u], 1, old.N[miss], label=510)
         p.lengthen_neck(down=.02, out=1.0)
         p.skin_tone = k
     else:
@@ -616,10 +660,12 @@ def tone_skin(p, sh, m):
 
 def cut_at(p, faces, z):
     """takes away what hangs below a height, straight"""
+    faces = np.asarray(faces)
+    lab = np.unique(p.L[faces])
+    faces = faces[(np.abs(p.P[p.F[faces]][:, :, 0]) < .23).all(1)]      # not the arms
     up = p.split(faces, lambda P: P[:, 2] - z)
-    k = np.zeros(len(p.F), bool); k[np.isin(p.L, np.unique(p.L[up]))] = True
-    k[up] = False
-    k &= (p.P[p.F][:, :, 2] <= z + 1e-5).all(1)
+    q = p.P[p.F]
+    k = np.isin(p.L, lab) & (q[:, :, 2] <= z + 1e-5).all(1) & (np.abs(q[:, :, 0]) < .23).all(1)
     p.drop(np.where(k)[0])
 
 
@@ -636,7 +682,7 @@ def cloth(sh, m, colour, spec, kind="satin", keep=.8, dots=5):
 
 def ring_of(p, labels, z):
     f = p.on(*labels)
-    g = girth(p, f)
+    g = girth(p, f[(np.abs(p.P[p.F[f]][:, :, 0]) < .23).all(1)])
     A = np.linspace(-np.pi, np.pi, 73)
     T = {}
 
@@ -661,13 +707,15 @@ def gown_long_sleeve(head=None, colour=(.30, .035, .07), kind="velvet", also=("#
     cut_at(p, p.on(0), zw)
     r = ring_of(p, (0,), zw + .01)
     legs = p.on(3, 4, 5, 6, 9, 10)
-    G = gowns.simulate(p, legs, lambda a: (r(a, zw + .012) - .002, zw), 1.075, .235, 13, seed=4, back=1.25)
+    G = gowns.simulate(p, legs, lambda a: (r(a, zw + .012) - .002, zw), 1.075, .25, 9, seed=4, back=1.25, waves=.042, stiff=1.2)
     G[..., 2] = np.maximum(G[..., 2], .022)
-    p.drop(p.on(3, 4))
+    p.drop(p.on(3, 4, 9, 10))
+    f = p.on(5, 6)                                       # of the boots only what the hem may show
+    p.drop(f[p.P[p.F[f]][:, :, 2].min(1) > .20])
     sh = Sheet(p)
     m = sh.on(0)
-    cloth(sh, m, colour, .22, kind, .55, 6)
-    gowns.skirt(p, G, [(690, 1515, 1364, 2030), (690, 30, 1364, 560)], colour=colour, spec=.22, cloth=kind)
+    cloth(sh, m, colour, .10, kind, .4, 12)
+    gowns.skirt(p, G, [(690, 1515, 1364, 2030), (690, 30, 1364, 560)], colour=colour, spec=.10, cloth=kind)
     gowns.sash(p, {"r": r, "z": zw + .006, "on": (0,)}, (20, 600, 640, 640), high=.034, colour=np.float32(colour) * .9, spec=.72)
     sh = Sheet(p)
     tone_skin(p, sh, sh.on(1, 2, 13))
@@ -677,9 +725,266 @@ def gown_long_sleeve(head=None, colour=(.30, .035, .07), kind="velvet", also=("#
     return p
 
 
-@costume(("Gown_01",), ("Gown_02", "Female_Adult_15", (.05, .10, .22)))
+@costume(("Gown_01",), ("Gown_02", "Business_Female_01", (.05, .10, .22)))
 def _gown(head=None, colour=(.30, .035, .07)):
     return gown_long_sleeve(head, colour)
+
+
+def bare_legs(p, rects, zmax):
+    """legs and open shoes of Female_Party_02 for characters that came in trousers; rects: foot left, foot right, leg left, leg right on this sheet"""
+    q = Person("Female_Party_02")
+    x = q.P[q.F][:, :, 0].mean(1)
+    z = q.P[q.F][:, :, 2]
+    body = q.M == 0
+    feet = body & (z.max(1) < .175) & ~np.isin(q.L, (7, 8))
+    legs = np.isin(q.L, (7, 8)) & (z.min(1) < zmax)
+    # under the skirt the leg is a little thinner, so that no step pushes it through the cloth
+    u = np.unique(q.F[legs])
+    v = q.P[u]
+    for sd in (-1, 1):
+        m = v[:, 0] * sd > 0
+        t = ss(zmax - .115, zmax - .02, v[m, 2]) * .42
+        mid = np.array([np.median(v[m & (v[:, 2] > zmax - .12), 0]), np.median(v[m & (v[:, 2] > zmax - .12), 1])])
+        v[m, :2] += (mid - v[m, :2]) * t[:, None]
+    q.P[u] = v
+    # foot and leg meet at the ankle: same tone on both sides of the line
+    fq, pos, _ = q.maps(0)
+    here = lambda a, b, l: (fq >= 0) & np.isin(q.L[np.maximum(fq, 0)], l) & (pos[..., 2] > a) & (pos[..., 2] < b)
+    c = q.pic["body_color"]
+    leg = np.median(c[here(.14, .30, (7, 8))], 0)
+    foot = here(-1, .3, (5, 6)) & (c[..., 0] - c[..., 2] > .10) & (lum(c) > .25)
+    if foot.any():
+        c[foot] = np.clip(c[foot] * (leg / np.median(c[foot & (pos[..., 2] > .09)], 0)), 0, 1)
+    for m in (feet, legs):
+        q.inset(np.where(m)[0], 5)
+    at = []
+    for m, r in ((feet & (x > 0), rects[0]), (feet & (x < 0), rects[1]), (legs & (x > 0), rects[2]), (legs & (x < 0), rects[3])):
+        at.append((q, np.where(m)[0], r))
+    return at, throat(q)
+
+
+def gown_straps(head=None, colour=(.02, .16, .13), kind="satin", length=1.075, flare=.28, spec=.55, seed=7, pleats=8, tag="gown", print_=None,
+                also=("#0c3b30", "#7a1426", "#14224a", "#8c6f3a", "#1a191d", "#6b2b57")):
+    """gathered bodice on straps, skirt to the floor (or the knee)"""
+    legs = bare_legs(None, [(700, 1725, 900, 2040), (905, 1725, 1105, 2040), (1110, 1725, 1230, 2040), (1235, 1725, 1355, 2040)], .24 if length > .9 else .62)
+    p = swap_face("Female_Adult_03", head)
+    erase(p, (520, 735, 665, 910))                       # drawing on the arm, ribbons on the wrist
+    erase(p, (92, 640, 165, 985))
+    wrist = [k for k in np.unique(p.L[p.L >= 0]) if np.abs(p.P[p.F[p.on(k)]][:, :, 0]).min() > .44 and len(p.on(k)) < 60]
+    p.drop(p.on(*wrist))
+    bows = [k for k in np.unique(p.L[p.L >= 0]) if len(p.on(k)) < 70 and k not in (12, 14, 34) and p.P[p.F[p.on(k)]][:, :, 2].max() < 1.06 and p.P[p.F[p.on(k)]][:, :, 2].min() > .5]
+    p.drop(p.on(*bows))
+    zw = 1.075
+    old = p.on(5, 6)
+    cut_at(p, p.on(4, 7), zw)
+    # the loose top comes nearer to the waist
+    f = p.on(4, 7); u = np.unique(p.F[f]); q = p.P[u]
+    k = ss(1.24, 1.09, q[:, 2]) * .10
+    p.P[u, 0] *= 1 - k; p.P[u, 1] = .02 + (q[:, 1] - .02) * (1 - k * .8)
+    r = ring_of(p, (4, 7), zw + .012)
+    G = gowns.simulate(p, p.on(5, 6, 8, 9), lambda a: (r(a, zw + .012) - .002, zw), length, flare, pleats, seed=seed, back=1.45 if length > .9 else 1.2, waves=.045, stiff=1.0)
+    G[..., 2] = np.maximum(G[..., 2], .022)
+    p.drop(p.on(5, 6, 8, 9, 15, 16, 23, 24, 29, 30, 31, 32, 40, 41))
+    sh = Sheet(p)
+    dress = sh.on(4, 7, 10, 11, 34)
+    cloth(sh, dress, colour, spec, kind, .8, 5)
+    skin = sh.on(0, 1, 2, 3, 12, 14, 510)
+    his = throat(p)
+    tone_skin(p, sh, skin)
+    gowns.skirt(p, G, [(20, 1215, 610, 2030), (1440, 1215, 2030, 2030)], colour=colour, spec=spec, cloth=kind, rows=15 if length > .9 else 10)
+    if print_:
+        gowns.pattern_on(p, G, [(20, 1215, 610, 2030), (1440, 1215, 2030, 2030)], prints.tile(print_), 15 if length > .9 else 10)
+        l = lum(sh.col); l = np.clip(l / np.percentile(l[dress], 75), .4, 1.1)
+        sh.col[dress] = np.clip(prints.cloth(print_, sh.shape[1], sh.shape[0], 1.0) * l[..., None], 0, 1)[dress]
+    gowns.sash(p, {"r": r, "z": zw + .006, "on": (4, 7)}, (690, 1430, 1300, 1475), high=.036, colour=np.float32(colour) * .92, spec=min(spec + .12, .85))
+    q = legs[0][0][0]
+    for k in ("body_color",):
+        t = np.float32(his / legs[1])
+        fq, _, _ = q.maps(0)
+        m = (fq >= 0) & np.isin(q.L[np.maximum(fq, 0)], (5, 6, 7, 8))
+        c = q.pic[k]
+        c[m & (lum(c) > .25)] = np.clip(c[m & (lum(c) > .25)] * t, 0, 1)
+    for a, faces, rect in legs[0]:
+        p.place(a, faces, rect)
+    sh = Sheet(p)
+    if not print_:
+        sh.mask[sh.on(4, 7, 10, 11, 34, 300, 310), 0] = 1
+    p.info.update(tags={"sundress": ["resort", "pool", "casual", "guest"], "bride": ["bride"]}.get(tag, [tag, "evening", "guest"]),
+                  one=None if print_ else {"name": "gown" if length > .9 else "dress", "also": list(also), "depth": .9}, two=None, costume=tag)
+    return p
+
+
+@costume(("Bride_01", "Female_Adult_01", (.86, .84, .79), "satin", 1.075, .33, .5, 21, 9, "bride", None, ("#e9e4da",)),
+         ("Sundress_01", "Female_Adult_01", (.80, .78, .72), "cotton", .56, .36, .12, 9, 9, "sundress", "hibiscus"),
+         ("Sundress_02", "Business_Female_01", (.75, .70, .55), "cotton", .56, .36, .12, 9, 9, "sundress", "lemon"),
+         ("Sundress_03", "Female_Party_02", (.15, .25, .45), "cotton", 1.02, .28, .12, 31, 8, "sundress", "leaves"),
+         ("Gown_03",), ("Gown_04", "Female_Adult_11", (.42, .05, .08)), ("Cocktail_01", "Female_Adult_17", (.05, .07, .20), "satin", .56, .38, .5, 9, 9, "cocktail"),
+         ("Cocktail_02", "Female_Adult_09", (.33, .03, .06), "satin", .56, .38, .5, 9, 9, "cocktail"), ("Cocktail_03", None, (.03, .03, .035), "satin", .56, .38, .5, 9, 9, "cocktail"))
+def _gown_s(*a):
+    return gown_straps(*a)
+
+
+# ------------------------------------------------------------------ (4) bellman, valet, doorman
+def trouser_stripe(p, sh, legs, colour, spec, half=.0113, top=.97):
+    for i in legs:
+        m = sh.on(i)
+        z = sh.z[m]; s = np.sign(np.median(sh.x[m]))
+        zb = np.linspace(z.min(), z.max(), 24)
+        P = p.P[np.unique(p.F[p.L == i])]
+        yc = np.array([P[np.abs(P[:, 2] - q) < .05][np.argmax((P[np.abs(P[:, 2] - q) < .05][:, 0]) * s), 1] for q in zb])
+        yc = ndi.gaussian_filter1d(yc, 2)
+        dy = np.abs(sh.y - np.interp(sh.z, zb, yc))
+        k = m * ss(half * 1.05, half * .95, dy) * (sh.nor[..., 0] * s > .3) * (sh.z < top)
+        sh.put(k, colour, spec)
+        sh.nm[:] = relief(sh.nm, .9 * k, k, .6)
+
+
+GOLD = (.74, .56, .27)
+
+
+def bellman(head=None, coat=(.36, .045, .075), trousers=(.085, .085, .095), also=("#5a0f1e", "#12384a", "#1d2a52", "#14402f", "#2a2a2e"), tie=(.07, .065, .07)):
+    p = person("Pilot_Male_01", head)
+    p.drop(p.on(11, 20, 21, 31))                         # wings and name plate
+    sh = Sheet(p)
+    f = sh.shape[0] / 2048
+    for k in ("body_color", "body_normal", "body_specular"):
+        a = p.pic[k]
+        for x0, x1 in ((205, 490), (1555, 1840)):        # stripes of the sleeves: cloth from above over them
+            y0, y1, h = 1535, 1612, 82
+            a[int(y0 * f):int(y1 * f), int(x0 * f):int(x1 * f)] = a[int((y0 - h) * f):int((y1 - h) * f), int(x0 * f):int(x1 * f)]
+        a[int(925 * f):int(960 * f), int(1310 * f):int(1345 * f)] = a[int(965 * f):int(1000 * f), int(1310 * f):int(1345 * f)]
+    c = sh.col
+    jacket = sh.on(2, 5, 6, 9, 10, 22, 23, 24, 25, 28, 29, 32)
+    gold = jacket & (c[..., 0] - c[..., 2] > .16) & (c[..., 0] > .35)
+    gold = ndi.binary_dilation(ndi.binary_opening(gold, iterations=1), iterations=3) & jacket
+    old = c.copy()
+    calm(sh, jacket & ~gold, 4)
+    wool(sh, jacket.astype(np.float32), coat, spec=.14)
+    b = np.clip(lum(old) / .5, .25, 1.5)
+    sh.col[gold] = np.clip(np.float32(GOLD) * b[..., None], 0, 1)[gold]; sh.sp[gold] = .85
+    legs = sh.on(3, 4)
+    wool(sh, legs, trousers)
+    trouser_stripe(p, sh, (3, 4), np.float32(coat) * .9, .5)
+    # piping on lapels, braid on the cuffs
+    lap = sh.on(9, 10)
+    e = sh.edge(lap)
+    k = lap * ss(1.5, 2.5, e) * ss(8.5, 7.5, e)
+    sh.put(k, GOLD, .7); sh.nm[:] = relief(sh.nm, k * 1.4 * (1 + .25 * np.sin((sh.z - sh.x) * 2 * np.pi / .0022)), k, .3)
+    sl = sh.on(5, 6)
+    yy = np.arange(sh.shape[0])[:, None] / f
+    for y, w in ((1562, 7.5), (1582, 3.0)):
+        k = sl * ss(w + .8, w - .8, np.abs(yy - y))
+        k = k.astype(np.float32)
+        sh.put(k, GOLD, .7); sh.nm[:] = relief(sh.nm, k * (1.6 + .4 * np.sin(np.arange(sh.shape[1]) * .9)), k, .2)
+    if not head:                                         # his own cap: the badge goes, the braid stays
+        i = np.where(p.M == 1)[0]
+        part = p.parts(i)[i]
+        q = p.P[p.F[i]].mean(1)
+        for k in np.unique(part):
+            a = q[part == k]
+            if len(a) < 160 and a[:, 2].min() > 1.74 and np.abs(a[:, 0]).max() < .05 and a[:, 1].max() < -.05:
+                print("badge", k, len(a)); p.drop(i[part == k]); break
+        size = p.pic["head_color"].shape[0]
+        face, pos, nor = p.maps(1, size)
+        hc = p.pic["head_color"]
+        cap = (face >= 0) & (pos[..., 2] > 1.758) & (pos[..., 1] < -.06)
+        g = ndi.binary_dilation(cap & (hc[..., 0] - hc[..., 2] > .08) & (hc[..., 0] > .22), iterations=9) & (face >= 0)
+        hc[g] = np.median(hc[cap & ~g & (lum(hc) < .2)], 0) * (1 + .12 * noise(g.shape, 1, 3)[g][:, None])
+        p.pic["head_normal"][g] = (.5, .5, 1)
+        p.pic["head_specular"][g] = np.median(p.pic["head_specular"][cap & ~g], 0)
+        p.info["hat"] = True
+    whiten(sh, sh.on(12, 13, 14, 15, 26, 27, 30), depth=.45)
+    t = sh.on(16, 19)
+    calm(sh, t, 8); sh.recolour(t, tie, .8, .5)
+    sh.recolour(sh.on(7, 8), (.06, .06, .065), .8, .85)
+    bright = ndi.gaussian_filter((c[..., 0] - c[..., 2] > .28).astype(np.float32) * (c[..., 1] > .33), .6)
+    sh.mask[..., 0] = np.where(jacket, 1 - np.clip(bright * 1.3, 0, 1), 0)
+    p.info.update(tags=["staff:valet", "staff:bellman"], one={"name": "coat", "also": list(also), "depth": .9}, two=None, costume="bellman")
+    return p
+
+
+@costume(("Bellman_01",), ("Bellman_02", "Male_Adult_12"), ("Bellman_03", "Male_Adult_02"))
+def _bell(head=None):
+    return bellman(head)
+
+
+# ------------------------------------------------------------------ (5) resort wear, sport, leather
+def shirt_print(base, shirt, print_, head=None, scale=1.0, shorts=None, legs=(), trim=(), tags=("resort", "pool", "casual", "guest"), two=None):
+    """a printed shirt: the pattern takes light and folds from the shirt that was there"""
+    p = swap_face(base, head)
+    sh = Sheet(p)
+    m = sh.on(*shirt)
+    calm(sh, m, 9)
+    l = lum(sh.col)
+    t = np.ones_like(l)
+    for i in shirt:                                      # each piece against itself: the old stripes run across, so they are averaged down the sheet
+        k = sh.on(i); w = k.astype(np.float32)
+        a = ndi.gaussian_filter(np.where(k, l, 0), (34, 9)) / np.maximum(ndi.gaussian_filter(w, (34, 9)), 1e-3)
+        t[k] = np.clip(a / np.percentile(a[k], 60), .72, 1.10)[k]
+    sh.col[m] = np.clip(prints.cloth(print_, sh.shape[1], sh.shape[0], scale) * t[..., None], 0, 1)[m]
+    sh.sp[m] = .10
+    if shorts is not None:
+        k = sh.on(*legs)
+        calm(sh, k, 3); sh.recolour(k, shorts, .9, .08)
+        sh.mask[k, 0] = 1
+    if p.skin_tone is not None:
+        skin = np.isin(sh.isl, [i for i in np.unique(p.L[p.L >= 0]) if i in SKIN[base]])
+        tone_skin(p, sh, skin)
+    p.info.update(tags=list(tags), one={"name": "shorts", "also": ["#c9b78f", "#2c3a52", "#8a8f86", "#e6dfcf"], "depth": .9} if shorts is not None else None, two=None, costume="resort")
+    return p
+
+
+SKIN = {"Male_Adult_01": (0, 1, 7, 8, 14, 16), "Male_Adult_11": (0, 1), "Sports_Male_04": (0, 1, 5, 6, 9, 10), "Male_Adult_16": (0, 1)}
+
+
+@costume(("Aloha_Male_01", None, "aloha_red"), ("Aloha_Male_02", "Business_Male_07", "aloha_blue"), ("Aloha_Male_03", "Business_Male_05", "palms"))
+def _aloha(head, print_):
+    return shirt_print("Male_Adult_01", (2, 9, 10, 11, 15, 17), print_, head, 1.0, (.72, .64, .48), (5, 6))
+
+
+def athlete(head=None, top=(.70, .06, .06), short=(.66, .06, .06), words=None, spec=(.10, .10), tags=("staff:lifeguard", "pool"), stripe=None):
+    """tank top and shorts"""
+    p = swap_face("Sports_Male_04", head)
+    sh = Sheet(p)
+    shirt, trunks = sh.on(2, 15, 16), sh.on(7, 8, 13, 14)
+    calm(sh, shirt, 6)
+    l = lum(sh.col)
+    blue = shirt & (sh.isl == 2)
+    b = ndi.gaussian_filter(np.where(blue, l, 0), 20) / np.maximum(ndi.gaussian_filter(blue.astype(np.float32), 20), 1e-3)
+    sh.col[shirt] = np.clip(np.float32(top) * np.clip(.35 + .65 * l / np.maximum(b, .02), .6, 1.15)[..., None], 0, 1)[shirt]
+    sh.sp[shirt] = spec[0]
+    sh.recolour(trunks, short, .9, spec[1])
+    if stripe:                                           # a band along the hem: the side seam of the trunks is no straight line
+        z = sh.z[trunks]; lo = np.percentile(z, 1)
+        sh.put(trunks * ss(lo + .050, lo + .048, sh.z), stripe, spec[1])
+    if words:
+        prints.letters(sh, blue & (sh.y > .02), words, (0, 1.36), .30, back=True)
+        prints.letters(sh, blue & (sh.y < 0), words, (0, 1.335), .235)
+    tone_skin(p, sh, sh.on(*SKIN["Sports_Male_04"]))
+    p.info.update(tags=list(tags), one=None, two=None, costume="sport")
+    return p
+
+
+@costume(("Lifeguard_Male_01", None), ("Lifeguard_Male_02", "Male_Adult_12"))
+def _guard(head):
+    return athlete(head, words="LIFEGUARD")
+
+
+@costume(("Boxer_01", "Male_Adult_12", (.05, .05, .055), (.62, .47, .16), (.9, .88, .82)), ("Boxer_02", "Male_Adult_08", (.75, .74, .72), (.55, .04, .05), (.92, .9, .86)))
+def _boxer(head, top, short, stripe):
+    return athlete(head, top, short, None, (.10, .7), ("boxer",), stripe)
+
+
+@costume(("Security_Male_03", "Security_Male_01", "Male_Adult_12", ["staff:security"]),)
+def _other_head(base, head, tags):
+    p = person(base, head)
+    p.info.update(tags=tags, one=None, two=None)
+    return p
+
+
+@costume(("Housekeeper_01", "Female_Adult_05"), ("Housekeeper_02", "Female_Adult_11"))
+def _housekeeper(head):
+    return dealer_woman(head, (.30, .37, .40), ("#31525a", "#5a3440", "#3a4458", "#6a6a5a"), house=True)
 
 
 if __name__ == "__main__":

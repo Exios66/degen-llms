@@ -18,7 +18,7 @@ const WEAR = {
   chef: ["staff:chef", "staff:server", "casual"], housekeeper: ["staff:housekeeper", "staff:chef", "casual"], lifeguard: ["staff:lifeguard", "sporty", "pool", "casual"],
   gown: ["gown", "evening", "cocktail"], bride: ["bride", "gown", "evening"], bridesmaid: ["bridesmaid", "gown", "cocktail", "evening"], cocktail: ["cocktail", "evening", "gown"], sundress: ["sundress", "resort", "casual"], showgirl: ["showgirl", "gown", "cocktail", "evening"],
   polo: ["polo", "casual"], tee: ["tee", "casual"], hoodie: ["hoodie", "casual"], jersey: ["jersey", "sporty", "casual"], aloha: ["aloha", "resort", "pool", "casual"], tourist: ["tourist", "resort", "casual"], cowboy: ["cowboy", "casual"], biker: ["biker", "casual"],
-  jumpsuit: ["jumpsuit", "evening", "casual"], robe: ["robe", "pool", "resort", "casual"], swim: ["pool", "resort", "sporty", "casual"], boxer: ["boxer", "sporty", "casual"], knight: ["knight", "staff:security", "casual"],
+  jumpsuit: ["jumpsuit", "staff:valet", "evening"], robe: ["robe", "resort", "aloha", "casual"], swim: ["pool", "resort", "sporty", "casual"], boxer: ["boxer", "sporty", "casual"], knight: ["knight", "staff:valet", "suit"],
 };
 /** Clothes nobody wears who was not asked to: a guest is no croupier. */
 const own = (tag) => tag.startsWith("staff:") || ["showgirl", "bride", "knight", "jumpsuit", "robe", "child", "boxer", "cowboy"].includes(tag);
@@ -37,6 +37,9 @@ function apart(a, b) { const [p, q] = [a, b].map((c) => lightOf(c).map(Math.cbrt
 
 // ─── The choice ────────────────────────────────────────────────────────────
 
+/** Whose files are not good enough to be met by chance; asked for by name they still come. */
+const ASIDE = new Set(["Female_Party_01"]);
+
 /** The part of the score that only depends on the look and the person: lower is better, Infinity: never. */
 function misfit(look, who, femme) {
   const tags = who.tags ?? []; const child = who.sex === "c" || tags.includes("child"); if (child !== Boolean(look.child)) return Infinity;
@@ -48,7 +51,7 @@ function misfit(look, who, femme) {
   if (who.style && look.hairstyle) { const at = (STYLES[look.hairstyle] ?? [look.hairstyle]).indexOf(who.style); miss += at < 0 ? 1 : at * 0.35; }
   if (who.old !== undefined) miss += Boolean(look.old) === Boolean(who.old) ? 0 : look.old ? 1.6 : 1.1;
   if (who.beard !== undefined && !femme) miss += Boolean(look.beard) === Boolean(who.beard) ? 0 : 0.5;
-  if (look.hat && who.style === "scarf") miss += 4;
+  if (look.hat && (who.hat || who.style === "scarf")) miss += 4;
   return miss;
 }
 
@@ -60,7 +63,7 @@ export function castLook(look, book, { seed = 1, worn = null, without = null, on
   const femme = isFemme(look); let id = null; let least = Infinity;
   if (look.who && book.people[look.who] && !without?.has(look.who) && (!only || only.has(look.who))) id = look.who;
   else for (const [name, who] of Object.entries(book.people)) {
-    if (without?.has(name) || (only && !only.has(name))) continue;
+    if (ASIDE.has(name) || without?.has(name) || (only && !only.has(name))) continue;
     // Chance decides between those who fit about equally well, and whoever stands here already steps back for somebody new.
     const score = misfit(look, who, femme) + mix(seed ^ hashed(name)) * 1.5 + Math.min(4, worn?.get(name) ?? 0) * 1.3;
     if (score < least) { least = score; id = name; }

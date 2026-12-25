@@ -36,9 +36,20 @@ class Room:
         if ms is None: self.missing.add(model or name); self.protos[name] = dict(mats={}, dens=0, atlas=-1, flags=flags); return
         ms = {(swap or {}).get(m, m): d for m, d in ms.items()}
         for m, d in ms.items(): tint is not None and (only is None or m in only) and d.update(c=np.clip(d['c'] * tint, 0, 1))
-        for m, d in ms.items():      # the library's brass is near to orange: brought to the brass of the house, light and dark kept
-            if m in ('p_metal', 'p_chrome'): c = d['c']; warm = (c[:, 2] < .32 * c[:, 0]) & (c[:, 1] > .4 * c[:, 0]) & (c[:, 0] > .15); d['c'] = np.where(warm[:, None], np.multiply((.72, .53, .25), (c[:, :1] / .5) ** .5).clip(0, .9), c)
+        for m in set((swap or {}).values()) & {'goldleaf', 'brass', 'bronze'}: c = ms[m]['c'] if m in ms else None; c is not None and ms[m].update(c=np.repeat((c[:, :1] / np.percentile(c[:, 0], 90)).clip(0, 1), 3, 1))      # these have their colour in the picture
+        for m in [m for m in ms if m in ('p_metal', 'p_chrome')]:      # the library's brass is near to orange: it becomes the brass of the house, light and dark kept
+            c = ms[m]['c']; warm = (c[:, 2] < .32 * c[:, 0]) & (c[:, 1] > .4 * c[:, 0]) & (c[:, 0] > .15); shade = (c[:, :1] / .5) ** .5
+            if warm.all() and 'brass' not in ms: d = ms.pop(m); d['c'] = np.repeat(np.minimum(shade, 1), 3, 1); ms['brass'] = d
+            else: ms[m]['c'] = np.where(warm[:, None], np.multiply((.72, .53, .25), shade).clip(0, .9), c)
         self.protos[name] = dict(mats=ms, dens=0, atlas=-1, flags=flags, thing=True)
+
+    def petals(self, name, colours, seed=1):
+        """gives the white blossoms of a thing colours of their own, one for each blossom; leaves stay as they are"""
+        d = self.protos[name]['mats'].get('p_leaf')
+        if d is None or d.get('petals'): return
+        from scipy.sparse import coo_matrix; from scipy.sparse.csgraph import connected_components
+        n = len(d['v']); t = d['t']; _, part = connected_components(coo_matrix((np.ones(2 * len(t)), (np.r_[t[:, 0], t[:, 0]], np.r_[t[:, 1], t[:, 2]])), shape=(n, n)), directed=False); mid = np.array([np.bincount(part, d['uv'][:, k]) / np.bincount(part) for k in (0, 1)]).T[part]; white = (mid[:, 1] % 1 > .12) & (mid[:, 1] % 1 < .25) & (mid[:, 0] < .5)
+        pick = np.random.default_rng(seed).integers(len(colours), size=part.max() + 1)[part]; c = d['c'].copy(); c[white] = c[white].mean(1, keepdims=True) ** .5 * np.array(colours)[pick][white]; d['c'] = c; d['petals'] = True
 
     def put(self, name, x, z, r=0, s=1, y=0, dens=None): self.puts.append((name, float(x), float(y), float(z), float(r), float(s), dens or self.protos[name]['dens']))
     def lamp(self, kind, layer='always', **k):

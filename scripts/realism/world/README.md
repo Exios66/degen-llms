@@ -34,7 +34,7 @@ Needs Python with `bpy` (Blender as a module), `numpy`, `pillow`, `scipy`, `shap
 
 ## A new room
 
-1. `rooms/hall.py` makes a start out of the plan: `shell(R, plan('spa'), H=4.4, …)` builds walls with skirting, panels and cornice round the ground there is, doorways with doors where the walk has its doors, a floor with a border, a coffered ceiling with a lamp in each coffer, light grid, probe, camera and views; `things(R, P)` puts the library's things where the walk has theirs and prints what the library has nothing for. That is a clean plain hall, not a finished room: give it its own walls, fittings and light, and build what was printed.
+1. `rooms/hall.py` makes a start out of the plan: `shell(R, plan('spa'), H=4.4, …)` builds walls with skirting, panels and cornice round the ground there is, doorways with doors where the walk has its doors, a floor with a border, a coffered ceiling with a lamp in each coffer, wall lamps, windows with the town behind them (`PANES`, or `glazed=[(x, z, width, height, sill)]`), light grid, probe, camera and views; `things(R, P)` puts the library's things where the walk has theirs and prints what the library has nothing for. `MAKE` (rugs, lifts, doors of guest rooms: built here), `TAKE` (old name to name in the library) and `SHINE` (which things are lamps) are tables to be added to. That is a clean plain hall, not a finished room: give it its own walls, fittings and light, and build what was printed.
 2. Look at it from every side with `look`, then `lay`, then `bake`, then `pack`.
 3. When the folder is complete, add the id to `docs/assets/world/rooms.json`, then run `node scripts/smoke-test-traced.mjs`. After new pictures in `docs/assets/world/tex` run `python ../small.py`.
 

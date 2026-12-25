@@ -1,13 +1,20 @@
 """Skirts that hang: cloth simulated on the character by Blender, kept as a grid of few corners with the fine folds in the relief."""
+import hashlib
+
 from rb_tailor import *
 
 
-def simulate(p, collider, ring, length, flare, pleats, seed=1, NU=176, step=.02, frames=70, stiff=.6, waves=.03, back=1.0):
+def simulate(p, collider, ring, length, flare, pleats, seed=1, NU=160, step=.022, frames=60, stiff=.6, waves=.03, back=1.0):
     """ring(angle) -> (radius, height) of the waist. Returns the hanging cloth as an array (rows, columns, 3)."""
-    r = np.random.default_rng(seed)
     a = np.arange(NU) / NU * 2 * np.pi
     NV = int(length / step) + 1
     top = np.array([ring(t) for t in a])
+    keep = os.environ.get("RB_CACHE")                    # folder for finished cloths, when only the paint is being worked on
+    if keep:
+        key = hashlib.md5(repr((top.round(4).tolist(), p.P[np.unique(p.F[collider])].round(4).sum(0).tolist(), length, flare, pleats, seed, NU, step, frames, stiff, waves, back)).encode()).hexdigest()[:16]
+        if os.path.exists(f"{keep}/{key}.npy"):
+            return np.load(f"{keep}/{key}.npy")
+    r = np.random.default_rng(seed)
     warp = a + .16 * np.sin(a * 2 + r.uniform(0, 6)) + .12 * np.sin(a * 3 + r.uniform(0, 6))
     wave = np.cos(warp * pleats + r.uniform(0, 6)) + .35 * np.cos(warp * (pleats * 2 - 3) + r.uniform(0, 6))
     G = np.zeros((NV, NU, 3))
@@ -41,10 +48,37 @@ def simulate(p, collider, ring, length, flare, pleats, seed=1, NU=176, step=.02,
     ev = ob.evaluated_get(dg).to_mesh()
     out = np.empty(NU * NV * 3, np.float32); ev.vertices.foreach_get("co", out)
     bpy.data.objects.remove(ob); bpy.data.objects.remove(body)
-    return out.reshape(NV, NU, 3).astype(float)
+    out = out.reshape(NV, NU, 3).astype(float)
+    if keep:
+        np.save(f"{keep}/{key}.npy", out)
+    return out
 
 
-def skirt(p, G, rects, cols=48, rows=15, colour=(.3, .02, .05), spec=.55, cloth="satin", label=300, hem=.012, floor=.0):
+def pattern_on(p, G, rects, tile, rows, metres=.50):
+    """a printed cloth instead of a plain one. The skirt is cut as part of a ring, so the print lies on it without being stretched"""
+    f = p.pic["body_color"].shape[0] / 2048
+    NV = len(G)
+    ring = np.linalg.norm(G - np.roll(G, 1, 1), axis=2).sum(1)            # length round at each height
+    down = np.r_[0, np.cumsum(np.linalg.norm(np.diff(G, axis=0), axis=2).mean(1))]
+    turn = max((ring[-1] - ring[0]) / down[-1], .05)
+    T = tile.shape[0]
+    for h, (x0, y0, x1, y1) in enumerate(rects):
+        x0, y0, x1, y1 = (int(v * f) for v in (x0, y0, x1, y1))
+        gy, gx = np.meshgrid((np.arange(y1 - y0) + .5) / (y1 - y0), (np.arange(x1 - x0) + .5) / (x1 - x0), indexing="ij")
+        R = ring[0] / turn + np.interp(gy * (NV - 1), np.arange(NV), down)
+        a = (gx - .5) * turn / 2
+        u, v = R * np.sin(a) / metres * T + h * 211, R * np.cos(a) / metres * T
+        new = np.dstack([ndi.map_coordinates(tile[..., i], [v, u], order=1, mode="grid-wrap") for i in range(3)])
+        c = p.pic["body_color"][y0:y1, x0:x1]
+        l = lum3(c)
+        c[:] = np.clip(new * np.clip(l / np.percentile(l, 80), .35, 1.1)[..., None], 0, 1)
+
+
+def lum3(a):
+    return a[..., :3] @ np.float32([.3, .59, .11])
+
+
+def skirt(p, G, rects, cols=54, rows=15, colour=(.3, .02, .05), spec=.55, cloth="satin", label=300, hem=.012, floor=.0):
     """the simulated cloth G as a mesh of cols x rows with its folds as relief; rects = places on the sheet for the front and the back half"""
     NV, NU = G.shape[:2]
     # the columns begin at the left side (angle -90) so that the halves are front and back
@@ -57,6 +91,10 @@ def skirt(p, G, rects, cols=48, rows=15, colour=(.3, .02, .05), spec=.55, cloth=
     gr, gc = np.meshgrid(ri, ci + 8, indexing="ij")
     P = np.dstack([ndi.map_coordinates(soft[..., k], [gr, gc], order=1, mode="nearest") for k in range(3)])
     P[:, -1] = P[:, 0]
+    # the hem is level all round: only a breath of the folds stays in its height
+    zh = np.median(P[-1, :, 2])
+    for i in range(1, rows):
+        P[i, :, 2] += (zh + .15 * (P[-1, :, 2] - zh) - P[-1, :, 2]) * (i / (rows - 1)) ** 3
     P[0] = np.dstack([ndi.map_coordinates(H[..., k], [gr[:1], gc[:1]], order=1) for k in range(3)])[0]
     def nrm(A, wrap=False):
         du = np.gradient(A, axis=1); dv = np.gradient(A, axis=0)
@@ -103,17 +141,17 @@ def skirt(p, G, rects, cols=48, rows=15, colour=(.3, .02, .05), spec=.55, cloth=
         x0, y0, x1, y1 = (int(v * f) for v in (x0, y0, x1, y1))
         gy, gx = np.meshgrid((np.arange(y0, y1) + .5 - y0) / (y1 - y0), (np.arange(x0, x1) + .5 - x0) / (x1 - x0), indexing="ij")
         r_, c_ = gy * (NV - 1), (gx / 2 + h / 2) * NU + 8
-        fine = unit(np.dstack([ndi.map_coordinates(ndi.gaussian_filter(Nh[..., k], .7), [r_, c_], order=3, mode="nearest") for k in range(3)]))
+        fine = unit(np.dstack([ndi.map_coordinates(ndi.gaussian_filter(Nh[..., k], 1.3), [r_, c_], order=3, mode="nearest") for k in range(3)]))
         lr, lc = np.interp(r_, ri, np.arange(rows)), (gx / 2 + h / 2) * cols
         big = unit(np.dstack([ndi.map_coordinates(N[..., k], [lr, lc], order=1, mode="nearest") for k in range(3)]))
         Pu = np.dstack([ndi.map_coordinates(np.gradient(P[..., k], axis=1), [lr, lc], order=1, mode="nearest") for k in range(3)])
         T = unit(Pu - big * (Pu * big).sum(-1, keepdims=True))
         B = np.cross(big, T)
         B *= np.sign(B[..., 2].mean())                  # up on the sheet is up on her
-        n = np.dstack([(fine * T).sum(-1), (fine * B).sum(-1), np.maximum((fine * big).sum(-1), .2)])
+        n = np.dstack([(fine * T).sum(-1), (fine * B).sum(-1), np.maximum((fine * big).sum(-1), .55)])
         sub = np.s_[y0:y1, x0:x1]
         nm = unit(n) * .5 + .5
-        k = noise(gx.shape, 2, 3) * .25
+        k = noise(gx.shape, 2, 3) * (.25 if cloth == "velvet" else .04)
         nm = relief(nm.astype(np.float32), k)
         p.pic["body_normal"][sub] = nm
         # light in the folds: how far a dot lies behind its surroundings
@@ -123,7 +161,7 @@ def skirt(p, G, rects, cols=48, rows=15, colour=(.3, .02, .05), spec=.55, cloth=
         shade = np.clip(1 - 16 * np.maximum(ao, 0) + 5 * np.maximum(-ao, 0), .42, 1.12)
         shade *= 1 + .05 * noise(gx.shape, 50, 9) + .03 * noise(gx.shape, 1, 10)
         p.pic["body_color"][sub] = np.clip(np.float32(colour) * shade[..., None], 0, 1)
-        sp = np.full(gx.shape, spec, np.float32)
+        sp = np.full(gx.shape, spec, np.float32) * np.clip(shade, .3, 1)
         if cloth == "velvet":
             sp *= np.clip(.6 + .6 * noise(gx.shape, 24, 12), .2, 1.4)
         p.pic["body_specular"][sub] = sp[..., None]
@@ -135,8 +173,8 @@ def hang(p, V):
     hip, knee = p.head["Bip01 L Thigh"][2], p.head["Bip01 L Calf"][2]
     x, z = V[:, 0], V[:, 2]
     L = ss(-.15, .15, x)
-    th = ss(hip + .08, hip - .22, z) * .86
-    ca = ss(knee + .10, knee - .30, z) * .62
+    th = ss(hip + .08, hip - .22, z) * .96
+    ca = ss(knee + .09, knee - .20, z) * .88
     W = np.zeros((len(V), len(p.bones)), np.float32)
     b = p.bones.index
     W[:, b("Bip01 Pelvis")] = (1 - th) * (1 - ca)
@@ -150,7 +188,7 @@ def hang(p, V):
 
 def sash(p, ring, rect, high=.03, out=.006, cols=44, colour=(.3, .02, .05), spec=.7, label=310):
     """a folded band round the waist over the seam; ring(angle, z) = outside of what it lies on"""
-    prof = [(0.0, -.0030), (.10, .7), (.36, 1.0), (.68, 1.0), (.92, .7), (1.0, -.0030)]
+    prof = [(0.0, -.0030), (.04, .35), (.22, .85), (.5, 1.0), (.78, .85), (.96, .35), (1.0, -.0030)]
     a = np.arange(cols + 1) / cols * 2 * np.pi - np.pi   # seam at the back
     z0 = ring["z"]
     V = []
@@ -174,8 +212,9 @@ def sash(p, ring, rect, high=.03, out=.006, cols=44, colour=(.3, .02, .05), spec
     f = p.pic["body_color"].shape[0] / 2048
     x0, y0, x1, y1 = (int(v * f) for v in (x0 - 4, y0 - 4, x1 + 4, y1 + 4))
     gy, gx = np.mgrid[y0:y1, x0:x1].astype(np.float32)
-    q = (gy - y0) / (y1 - y0) + .05 * np.sin(gx / 60) + .03 * np.sin(gx / 23 + 1)
-    h = 2.2 * np.cos(q * 2 * np.pi * 3.2) + .8 * np.cos(q * 2 * np.pi * 7 + np.sin(gx / 80))
+    w = (gx - x0 - 4 * f) / (x1 - x0 - 8 * f) * 2 * np.pi  # goes round without a step
+    q = (gy - y0) / (y1 - y0) + .05 * np.sin(w * 3) + .03 * np.sin(w * 7 + 1)
+    h = 1.3 * np.cos(q * 2 * np.pi * 3.2) + .5 * np.cos(q * 2 * np.pi * 7 + np.sin(w * 2))
     p.pic["body_normal"][y0:y1, x0:x1] = relief(np.full(gx.shape + (3,), (.5, .5, 1), np.float32), h)
     p.pic["body_color"][y0:y1, x0:x1] = np.clip(np.float32(colour) * (1 + .1 * h / 3)[..., None], 0, 1)
     p.pic["body_specular"][y0:y1, x0:x1] = spec

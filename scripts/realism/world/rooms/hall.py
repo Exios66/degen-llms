@@ -44,14 +44,34 @@ def openings(P, W, size):
 def gap(w, x, z): (o, u, _, n), L = w; q = V3(x, 0, z) - o; a = float(q @ u); return abs(float(q @ n)) + max(0, -a, a - L) * 3
 
 
-def shell(R, P, H=4.4, wall=IVORY, fields=None, trim=WHITE, floor=('marble_cream', 1.1, .05), border='marble_brown', ceiling=CREAM, bay=4.6, door=(2.0, 2.7), panels=True, lamps=17.0, warm=(1, .95, .88), sconces=True, wash=1.0, dens=18, leaves=4):
+PANES = {'hotelNightWindow': (3.4, 2.2, .5), 'hotelSkyWindow': (7.0, 2.9, .3), 'arcadeWindow': (4.4, 2.8, .8), 'skyfallGlass': (12.0, 3.2, .1)}      # windows of the plan: width, height, sill where it does not say
+
+
+def windows(P):
+    """the plan's windows as (x, z, width, height, sill)"""
+    out = []
+    for p in P['props']:
+        if p['name'] in PANES: w, h, s = PANES[p['name']]; v = p['v']; y = p['y'] + (v.get('y') or 0); out.append((*p['at'], v.get('w', w), v.get('h', h), y or s))
+    return out
+
+
+def shell(R, P, H=4.4, wall=IVORY, fields=None, trim=WHITE, floor=('marble_cream', 1.1, .05), border='marble_brown', ceiling=CREAM, bay=4.6, door=(2.0, 2.7), panels=True, lamps=17.0, warm=(1, .95, .88), sconces=True, wash=1.0, glazed=None, dens=18, leaves=4):
     """walls, floor and ceiling; returns the ground, the walls and what was left open"""
     G = ground(P); parts = list(getattr(G, 'geoms', [G])); W = [w for g in parts for w in sides(g)]; D = openings(P, W, door[0]); c = lambda d, n=dens, **k: [R.add(m, g, dens=n if m not in ('glass', 'brass') else 0, **k) for m, g in d.items()]
+    panes = {}
+    for x, z, w, h, sill in windows(P) if glazed is None else glazed:      # each in the wall next to it, with the town behind it
+        i = min(range(len(W)), key=lambda i: gap(W[i], x, z)); b, L = W[i]; w = min(w, L - .5); h = min(h, H - .7 - sill)
+        if h > .6 and gap(W[i], x, z) < 2.5: panes.setdefault(i, []).append((float(np.clip((V3(x, 0, z) - b[0]) @ b[1], w / 2 + .2, L - w / 2 - .2)), w, h, sill))
+    if panes and P['place'] and not R.world: R.world = dict(place=P['place']['key'], bearing=P['place']['bearing'], gain=1.6, portals=[]); R.layers = R.layers or {'always': dict(spp=24), **{'day_' + h: dict(spp=16, less=2) for h in ('dawn', 'morning', 'noon', 'gold', 'dusk')}}
     for i, (b, L) in enumerate(W):
-        holes = [(u - w / 2, 0, u + w / 2, door[1]) for u, w, _ in D.get(i, ())]; R.add('plaster', sheet(b, L, H, holes, wall), dens=dens); at_ = lambda u, out=0: b[0] + b[1] * u + b[3] * out; free = []; a = 0
+        sash = [(u - w / 2, y, u + w / 2, y + h) for u, w, h, y in panes.get(i, ())]; holes = [(u - w / 2, 0, u + w / 2, door[1]) for u, w, _ in D.get(i, ())]; R.add('plaster', sheet(b, L, H, holes + sash, wall), dens=dens); at_ = lambda u, out=0: b[0] + b[1] * u + b[3] * out; free = []; a = 0
         for q in sorted(holes):
             R.add('plaster', reveal(b, q, .26), dens=dens); R.add('plaster', architrave(b, *q), dens=dens); m = at_((q[0] + q[2]) / 2, -.16); f = math.degrees(math.atan2(b[3][0], b[3][2])); c({m_: at(g, m[0], 0, m[2], f) for m_, g in doors(q[2] - q[0], q[3], leaves=leaves if q[2] - q[0] > 1.6 else 2).items()})
             free.append((a, q[0] - .2)); a = q[2] + .2
+        for q in sash:
+            R.add('plaster', reveal(b, q, .16, floor_=True), dens=dens); R.add('plaster', architrave(b, *q, foot=False), dens=dens); m = at_((q[0] + q[2]) / 2); f = math.degrees(math.atan2(b[3][0], b[3][2])); c({m_: at(g, m[0], 0, m[2], f) for m_, g in window(q[2] - q[0], q[3] - q[1], q[1]).items()}); c({'plaster': sweep(SKIRT, [at_(q[2])[[0, 2]], at_(q[0])[[0, 2]]], False, c=trim)} if q[1] > .4 else {})
+            if R.world: o = at_((q[0] + q[2]) / 2, -.35); R.world['portals'].append(((o[0], (q[1] + q[3]) / 2, o[2]), tuple(float(t) for t in b[3]), q[2] - q[0], q[3] - q[1]))
+        for q in sorted(sash): free = [r for a_, e_ in free + [(a, L)] for r in ((a_, min(e_, q[0] - .16)), (max(a_, q[2] + .16), e_)) if r[1] - r[0] > .05]; a = L
         if wash and L > 1.2: q = at_(L / 2, .42); R.lamp('area', at=(q[0], H - .16, q[2]), to=tuple(float(t) for t in V3(0, -1, 0) - b[3] * .55), power=wash * .62 * L * (H / 4), size=(L - .4, .05), color=(1, .88, .72))      # a hidden line of light behind the cornice
         for a, e in free + [(a, L)]:
             if e - a < .08: continue
@@ -87,10 +107,16 @@ def rug(w, d, field, band, line, seed=0):
 
 def made_rug(R, p): v = p['v']; c, b = lin(v.get('c', 0x5a1c28)), lin(v.get('c2', 0xc49a5a)); R.add('carpet_cut', at(rug(v.get('w', 3.4), v.get('d', 2.4), c, b, tuple(np.multiply(c, .5))), *at3(p), p['r']), dens=24)
 def made_lift(R, p): [R.add(m, at(g, p['at'][0], p['y'], p['at'][1] + .015, p['r']), dens=0 if m == 'brass' else 20) for m, g in lift(1.5, 2.5).items()]; f = p['r']; R.add('plaster', architrave(wall(p['at'][0] - .78 * math.cos(math.radians(f)), 0, p['at'][1] + .78 * math.sin(math.radians(f)), f), 0, 0, 1.56, 2.52), dens=20)
+def made_door(R, p):
+    """the door of a guest room: mahogany with two panels, moulded frame, handle with its reader, number"""
+    b = wall(-.48, 0, .002, 0); e = [(0, 0), (.004, .012), (.016, .014), (.022, .004), (.034, 0)]; g = {'mahogany': join([quad((-.46, .01, .014), (.46, .01, .014), (.46, 2.12, .014), (-.46, 2.12, .014)), sweep(e, rect(.14, .22, .82, .86), True, (b[0] + V3(0, 0, .012), *b[1:])), sweep(e, rect(.14, 1.0, .82, 1.96), True, (b[0] + V3(0, 0, .012), *b[1:]))]), 'plaster': architrave(b, 0, 0, .96, 2.14), 'brass': join([box(.34, .98, .014, .40, 1.16, .03, .004), box(.27, 1.05, .05, .40, 1.075, .068, .004)])}
+    [R.add(m, at(q, *at3(p), p['r']), dens=0 if m == 'brass' else 24) for m, q in g.items()]; a = math.radians(p['r']); R.add('brass', title(str(p['v'].get('n', '')), p['at'][0] + .02 * math.sin(a), 1.62 + p['y'], p['at'][1] + .02 * math.cos(a), p['r'], size=.075, depth=.006)['brass'], dens=0)
+
+
 def at3(p): return p['at'][0], p['y'], p['at'][1]
 
 
-MAKE = {'hotelRug': made_rug, 'casinoRug': made_rug, 'decoRug': made_rug, 'loungeRug': made_rug, 'hotelLift': made_lift, 'doorway': lambda R, p: None, 'downlight': lambda R, p: None}      # what we build ourselves: old name -> f(R, what stands in the plan)
+MAKE = {'hotelRug': made_rug, 'casinoRug': made_rug, 'decoRug': made_rug, 'loungeRug': made_rug, 'hotelLift': made_lift, 'hotelRoomDoor': made_door, **{k: (lambda R, p: None) for k in PANES}, 'doorway': lambda R, p: None, 'downlight': lambda R, p: None}      # what we build ourselves: old name -> f(R, what stands in the plan)
 TAKE = {'sofa': 'sofa_2', 'tuftedSofa': 'sofa_leather', 'tubChair': 'lounge_chair', 'hotelLoungeChair': 'lounge_chair', 'hotelCoffeeTable': 'coffee_table_round', 'carvedLowTable': 'coffee_table_round', 'hotelOrchids': 'orchid_bowl', 'hotelBalloons': 'balloon_bunch', 'hotelTorchere': 'floor_lamp', 'hotelFloorLight': 'floor_lamp', 'hotelGiantLamp': 'floor_lamp', 'hotelConsole': 'console_table', 'hotelNoticeBoard': 'notice_stand', 'blackjackTable': 'blackjack_table', 'rouletteTable': 'roulette_table', 'crapsTable': 'craps_table', 'baccaratTable': 'baccarat_table', 'pokerTable': 'poker_table', 'highSlot': 'slot_3', 'babyGrand': 'grand_piano', 'grandPiano': 'grand_piano', 'poolTable': 'billiard_table', 'hotelKingBed': 'bed_king', 'hotelHostStand': 'host_podium', 'memberStand': 'host_podium', 'pitPodium': 'host_podium', 'dinerBooth': 'velvet_booth', 'supperTable': 'dining_table', 'hotelLounger': 'lounger', 'stripAnubis': 'ram_sphinx', 'vendingMachine': 'vending_machine', 'massageChair': 'recliner', 'hotelTelescope': 'telescope', 'brassTelescope': 'telescope', 'skyfallSofa': 'sofa_leather', 'skyfallTable': 'cocktail_table', 'bistroSet': 'cafe_table', 'guitarRack': 'guitar_stand', 'paTower': 'speaker_tower', 'candelabrum': 'candle_trio', 'greenRoomSofa': 'sofa_leather', 'tailfinSofa': 'velvet_booth', 'bettyTorch': 'tiki_torch', 'guardianLion': 'gilt_lion', 'hotelBalloons': 'balloon_bunch', 'hotelWeddingArch': 'wedding_arch', 'hotelLuggageHill': 'luggage_pile'}
 
 

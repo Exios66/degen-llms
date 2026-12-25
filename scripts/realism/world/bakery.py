@@ -18,13 +18,20 @@ def stamp(R):
     h.update(repr((R.puts, R.sizes, R.q, R.cell)).encode()); return h.hexdigest()
 
 
+def lit(pieces):
+    """what the light lies on: as long as that stays, the bake stays good, whatever small things and colours change"""
+    h = hashlib.sha1(); [(h.update(m.encode()), h.update(np.round(d['v'], 3).astype(np.float32).tobytes()), h.update(np.round(d['lm'], 5).astype(np.float32).tobytes())) for a in sorted(pieces) for m, d in pieces[a]]; return h.hexdigest()
+
+
 def arranged(R, packing=False):
     """the layout, from the last time if nothing has moved"""
     f = f'{WORK(R)}/layout.pkl'; s = stamp(R)
     if os.path.exists(f):
         d = pickle.load(open(f, 'rb'))
-        if d['stamp'] != s and packing: log('THE ROOM HAS CHANGED SINCE THIS BAKE; packed as it was')
-        if d['stamp'] == s or packing: log('layout kept'); return d['draws'], d['pieces']
+        if d['stamp'] == s: log('layout kept'); return d['draws'], d['pieces']
+        draws, pieces = layout(R)
+        if lit(pieces) == lit(d['pieces']): log('things have changed, not what carries the light: bake kept'); pickle.dump(dict(stamp=s, draws=draws, pieces=pieces), open(f, 'wb')); return draws, pieces
+        if packing: log('THE ROOM HAS CHANGED SINCE THIS BAKE; packed as it was'); return d['draws'], d['pieces']
     shutil.rmtree(f'{WORK(R)}/bake', ignore_errors=True); draws, pieces = layout(R); pickle.dump(dict(stamp=s, draws=draws, pieces=pieces), open(f, 'wb')); return draws, pieces
 
 

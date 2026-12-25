@@ -5,6 +5,7 @@ RB_RAW: the folder of numbers. The library has one set for men and one for women
 import os
 
 import numpy as np
+from scipy.ndimage import gaussian_filter1d
 
 import rb_rig
 from rb_rig import INDEX as I
@@ -47,6 +48,12 @@ def settled(c, name=""):
     """Somebody who stands and talks: feet that do not move at all, hips that stay over them, a head that tilts no further than people
     do. Where the recording shuffled a little the legs give way; a real step is reported, such a piece should not be used."""
     c.on_spot(side=.085, way=.06)._straight("head", (("neck", .55), ("head", 1)), 15.0, (-16.0, 24.0))
+    if REF.kind == "m":  # his arms were recorded held away from the body; where they only hang they may hang closer
+        P = c.world()[1]
+        for s, m in (("L", 1), ("R", -1)):
+            low = P[:, I["hand" + s], 1] - P[:, 0, 1]
+            w = gaussian_filter1d(np.clip((.06 - low) / .1, 0, 1), 5, mode="wrap" if c.info.get("loop") else "nearest")
+            c.add("arm" + s, [0, 0, 1], -m * .06 * w)
     P = c.world()[1]
     moved = max(float(np.percentile(np.linalg.norm(P[:, I["foot" + s]] - np.median(P[:, I["foot" + s]], 0), axis=1), 99)) for s in "LR")
     if moved > .05:

@@ -7,6 +7,7 @@ up the layers that burn at the hour on show, with the same clock and shares as t
 | --- | --- |
 | `world/` | rooms: geometry, materials, lamps, bake (`python build.py ROOM lay`, `look`, `bake`, `pack`) |
 | `people/` | figures for `docs/assets/people` |
+| `people/rb_cast.py` | one Rocketbox character or costume into mesh, atlas and masks: `ROCKETBOX=<library> python rb_cast.py [--costumes <folder>] <Name> ...` (needs `bpy`, `opencv`, `scipy`; `meshoptimizer` for `rb_pack.mjs`); who gets which colours, tags and repairs: `rb_people.json`; `--list` writes `docs/assets/people/cast.json` anew |
 | `people/things.py` | hats, glasses, what people carry, the wheelchair: `python things.py docs/assets/people/things.bin` |
 | `pack.py` | lightmaps, light volume, `room.json` |
 | `small.py` | the materials' pictures in small, for low graphics; run it whenever `docs/assets/world/tex` has changed |

@@ -52,7 +52,7 @@ const RAD = Math.PI / 180;
 export const FRAMES = {
   mandalay_beach: { lens: 0.58, dip: 8 }, beach_club: { lens: 0.45, dip: 8 }, cabana_row: { lens: 0.5, dip: 8 }, lazy_river: { lens: 0.5, dip: 8 }, rave_stage: { lens: 0.5, dip: 8 },
   strip_sidewalk: { lens: 0.38, dip: 7 }, front_drive: { lens: 0.8, dip: 7 }, strip_luxor: { lens: 0.5, dip: 7 }, strip_excalibur: { lens: 0.55, dip: 7 },
-  excalibur_courtyard: { lens: 0.4, dip: 9 }, sky_bridge: { lens: 0.55, dip: 6 }, valet_garage: { lens: 0.5, dip: 7 },
+  excalibur_courtyard: { lens: 0.5, dip: 9 }, sky_bridge: { lens: 0.55, dip: 6 }, valet_garage: { lens: 0.5, dip: 7 },
 };
 
 /** Stretches of road that carry cars, at each quality. */
@@ -187,8 +187,8 @@ const SKY_FRAG = `${LOOKUP}
       // The beam goes on over the top edge of the picture, straight up.
       vec3 l = lin(thin, kL) * in_ * uShow;
       c += uBeam * l.r * (1.0 + 0.10 * sin(now * 0.9 + uv.y * 40.0) * no(vec2(uv.y * 60.0, now * 0.7))) + (uEdge * l.g + uBeacon * l.b) * under;
-      // A breath of the hour's air holds the town back behind the toys before it.
-      c = mix(c, air(0.04, abs(b - atan(uSunAt.x, -uSunAt.z)) > 3.1416 ? 6.2831853 - abs(b - atan(uSunAt.x, -uSunAt.z)) : abs(b - atan(uSunAt.x, -uSunAt.z))) * 0.9, cover * uVeil * (1.0 - exp(-metres / 2600.0)));
+      // A breath of the hour's air holds the town back behind the toys before it, but never the blaze round a low sun: what stands against that is dark.
+      float aside = abs(b - atan(uSunAt.x, -uSunAt.z)); c = mix(c, air(0.04, max(min(aside, 6.2831853 - aside), 0.9)) * 0.9, cover * uVeil * (1.0 - exp(-metres / 2600.0)));
     }
     #ifdef TONE_MAPPING
       c = screen(c * uGain * toneMappingExposure / uExposure);

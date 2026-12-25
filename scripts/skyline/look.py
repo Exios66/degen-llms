@@ -52,7 +52,7 @@ def sky(up,off,el,raw=False):
 def vivid(sky,up,off,el):
     """the open sky as the camera of photographs 10 and 11 gives it: the red goes out of the blue with height, and a sun near the horizon lays yellow along it"""
     d=float(np.interp(el,[-9,-4.5,0,6],[0,.7,.95,1])); k=(d*(1-np.exp(-np.clip(up-1,0,90)/11)))[...,None]; s=sky*(1+k*(np.array([.07,.86,1.32],np.float32)-1))
-    w=float(np.interp(el,[-6,-2,3,9],[0,1,1,0])); t=(np.cos(np.radians(off))*.5+.5)**7*np.exp(-np.clip(up,0,90)/14)*w; return s*(1+t[...,None]*(np.array([5.0,3.0,.45],np.float32)-1))
+    w=float(np.interp(el,[-6,-2,3,9],[0,1,1,0])); t=(np.cos(np.radians(off))*.5+.5)**7*np.exp(-np.clip(up,0,90)/14)*w; return s*(1+t[...,None]*(np.array([7.0,3.3,.25],np.float32)-1))
 # light of the high clouds by the height of the sun, for the sheet of clouds.py. Near a low sun they turn warm: skyline.js and rebuild.py do the same sum
 VEIL=[(-14,(.006,.006,.008)),(-8,(.012,.010,.022)),(-4.5,(.20,.115,.125)),(-1,(.55,.40,.36)),(2,(.52,.66,.88)),(5,(.68,.86,1.12)),(12,(1.05,1.45,2.0)),(31,(1.42,2.0,2.8))]
 # clear desert air: blue is lost first. per metre

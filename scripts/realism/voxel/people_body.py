@@ -142,6 +142,40 @@ class Body:
         deep = lambda y: full[mid, y].sum() / max(1, full[:, y].any(0).sum())
         gone = next((y for y in range(rows(hip[1] - .1), rows(.01), -1) if deep(y) < .6), rows(.015))
         self.hem = LOW[1] + (gone + 1) * G if gone < rows(hip[1] - .17) else None
+        if self.hem is not None:
+            # Closed cloth without slits, that ends in a line.
+            disc = np.hypot(*np.mgrid[-7:8, -7:8]) < 7.5
+            first = rows(self.hem) + 5
+            for y in range(rows(self.hem), rows(hip[1] - .1)):
+                cut = full[:, max(y, first)]
+                full[:, y] |= nd.binary_fill_holes(nd.binary_closing(np.pad(cut, 8), disc)[8:-8, 8:-8] | cut)
+            self._drape(full, rows(self.hem), rows(hip[1] - .1))
+
+    def _drape(self, full, low, high):
+        """folds of a skirt in long straight runs: how far the cloth reaches in every direction, evened out along the way down, the same left and right"""
+        if high - low < 12:
+            return
+        n, mid = 120, SHAPE[0] / 2
+        z = np.nonzero(full[:, low:high].any((0, 1)))[0].mean()
+        phi = np.arange(n) * 2 * np.pi / n
+        r = np.arange(4, 90, .5)
+        x, w = mid + r[None] * np.sin(phi)[:, None] - .5, z + r[None] * np.cos(phi)[:, None]
+        reach = np.zeros((high - low, n))
+        for i, y in enumerate(range(low, high)):
+            on = nd.map_coordinates(full[:, y].astype(np.float32), [x, w], order=1) > .5
+            reach[i] = np.where(on.all(1), len(r), np.argmin(on, 1)) * .5 + 4
+        # Hands hang close by: nothing reaches farther out than its neighbours above and below on the whole.
+        reach = (reach + np.roll(reach[:, ::-1], 1, 1)) / 2
+        even = nd.gaussian_filter1d(np.pad(nd.median_filter(np.pad(reach, ((9, 9), (0, 0)), mode="edge"), (15, 1))[9:-9], ((0, 0), (6, 6)), mode="wrap"), 9, axis=0, mode="nearest")
+        even = nd.gaussian_filter1d(even, .8, axis=1)[:, 6:-6]
+        k = np.clip((high - low - np.arange(high - low)) / 14, 0, 1)[:, None]
+        even = even * k + reach * (1 - k)
+        X, Z = np.meshgrid(np.arange(SHAPE[0]) + .5 - mid, np.arange(SHAPE[2]) - z, indexing="ij")
+        far, a = np.hypot(X, Z), (np.arctan2(X, Z) % (2 * np.pi)) * n / (2 * np.pi)
+        near = far < 95
+        for i, y in enumerate(range(low, high)):
+            edge = np.interp(a, np.arange(n + 1), np.r_[even[i], even[i, 0]])
+            full[:, y] = np.where(near, far < edge, full[:, y])
 
     # ─── What it is made of ───
 
@@ -167,6 +201,10 @@ class Body:
         face = head & (np.abs(self.at[:, 0]) < .058) & (self.at[:, 2] > eye[2] - .02) & (np.abs(self.at[:, 1] - eye[1] + .03) < .075)
         kind[face & (kind != HAIR)] = SKIN
         kind[head & (self.at[:, 1] < self.j("neck")[1] - .02) & (kind == SKIN)] = HAIR
+        if who["style"] == "cap":
+            # A cap that is as brown as skin is still a cap.
+            y, z = self.at[:, 1] - eye[1], self.at[:, 2] - eye[2]
+            kind[head & (kind == SKIN) & ((y > .058) | ((z < -.1) & (y > -.01)))] = OTHER
         self.beard_dark = None
         # Everything else in few clean colours.
         rest = kind == OTHER
@@ -174,6 +212,13 @@ class Body:
         if rest.sum() > 30:
             lb, mid = tones(self.rgb[rest], 14, seed=3)
             lb, mid = merged(lb, mid)
+            # Stockings and legs in the shade of a hem are legs.
+            y = self.at[rest, 1]
+            tan = lab_of(np.array([hexed(who["skin"])]))[0]
+            for i, c in enumerate(lab_of(mid)):
+                here = lb == i
+                if here.any() and .11 < np.median(y[here]) < 1.3 and np.hypot(*c[1:]) > 12 and np.abs(np.arctan2(c[2], c[1]) - np.arctan2(tan[2], tan[1])) < .35 and abs(c[0] - tan[0]) < 24:
+                    lb = np.where(here, SKIN - OTHER, lb)
             kind[rest] = OTHER + lb
             self.colours = mid
         self.matter = kind
@@ -264,6 +309,29 @@ class Body:
         if shin != SKIN and share < .8 and self.hem is None:
             feet = (at[:, 1] < .2) & (at[:, 0] > 0)
             self._shoe = (cKDTree(at[feet]), nd_major(at[feet], matter[feet] != shin))
+
+    def hemline(self):
+        """where a shirt ends over trousers: (upper matter, lower matter, height by the angle round the body) with the ragged edge of the picture evened out, or None"""
+        if not hasattr(self, "_hemline"):
+            self._hemline = None
+            hip, at, m = self.j("thighL")[1], self.at, self.matter
+            trunk = self.weight[:, [self.pieces.index(q) for q in ("hips", "mid", "thighL", "thighR")]].sum(1) > .6
+            most = lambda some: int(np.bincount(m[some]).argmax()) if some.sum() > 100 else -1
+            up, down = most(trunk & (at[:, 1] > hip + .22) & (at[:, 1] < hip + .34)), most(trunk & (at[:, 1] > hip - .3) & (at[:, 1] < hip - .16))
+            zone = trunk & (at[:, 1] > hip - .16) & (at[:, 1] < hip + .22)
+            if self.hem is None and self.jacket is None and up != down and min(up, down) >= 0 and SKIN not in (up, down) and np.isin(m[zone], (up, down)).mean() > .8:
+                n = 24
+                sector = np.floor((np.arctan2(at[:, 0], at[:, 2]) / (2 * np.pi) + .5) * n).astype(int) % n
+                rows = np.arange(hip - .16, hip + .22, G)
+                line = np.zeros(n)
+                for i in range(n):
+                    some = zone & (sector == i)
+                    y, high = at[some, 1], m[some] == up
+                    line[i] = rows[np.argmin([(high & (y < r)).sum() + (~high & (y >= r)).sum() for r in rows])]
+                line = (line + line[::-1]) / 2
+                line = nd.uniform_filter1d(nd.median_filter(line, 7, mode="wrap"), 5, mode="wrap")
+                self._hemline = up, down, line
+        return self._hemline
 
     def wall(self, y):
         """where a skirt is at a height: front, back, half its width"""

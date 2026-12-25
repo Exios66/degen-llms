@@ -1,6 +1,6 @@
 """Chairs, stools, booths, beds: straight legs, flat seat tops, cushions with a dark seam"""
 from vkit import *
-CH = 'chrome #d5d9de'; CD = 'chrome #8b9097'; GOLD = 'gold #dfc28c'; DEEP = 'gold #ae8d5a'; RUB = 'rubber #1b1c1f'; WAL = 'wood #4e2f1c'; WAL2 = 'wood #5e3a20'; STEEL = 'steel #a9adb2'
+CH = 'chrome #aeb5be'; CD = 'chrome #6f767f'; GOLD = 'gold #dfc28c'; DEEP = 'gold #ae8d5a'; RUB = 'rubber #1b1c1f'; WAL = 'wood #4e2f1c'; WAL2 = 'wood #5e3a20'; STEEL = 'steel #a9adb2'
 
 
 def pad(v, x, y0, y1, z0, z1, c, seam=None, r=.02, bulge=0):
@@ -149,3 +149,43 @@ def bed(v):
         for z, y, k, c in ((-.74, .72, -20, W0), (-.60, .68, -32, W0)):
             with v.at(s * .48, y, z, rx=k): v.ball(0, 0, 0, .40, .235, .085, c, p=3.2)
     with v.at(0, .70, -.42, rx=-30): v.ball(0, 0, 0, .27, .15, .075, G, p=3.4)
+
+
+WHITE = 'paint #f1f0ec'
+def lounger(v, up, c, d, red=False):
+    """a sunbed: head to the back; up: how steep its back stands"""
+    H = .3375; q = v.h; a = math.radians(up); L = .76; z0 = -.225
+    for s in (-1, 1):
+        v.box(s * .2875, s * .325, H - .025, H + .0125, z0, .95, WHITE); [v.box(s * .2875, s * .325, 0, H - .025, z - .0188, z + .0188, WHITE) for z in (.775, -.425)]; v.box(s * .2875, s * .325, H - .025, H + .0125, -.45, z0, WHITE)
+        [v.box(s * .325, s * .35, H, H + .175, z - .0125, z + .0125, WHITE) for z in (.10, -.15)]; v.box(s * .3125, s * .3625, H + .175, H + .2, -.175, .15, WHITE)
+    [v.box(-.30, .30, H - .025, H + .0125, z - .0188, z + .0188, WHITE) for z in (.93, z0, .35)]
+    stripe = lambda x, y, z: np.where(np.abs(np.abs(x) - .1875) < .0126, 1, 0); v.box(-.2875, .2875, H, H + .0125, z0, .9375, bands(stripe, c, d))
+    n = int(L * math.cos(a) / q)      # the back: even steps
+    for i in range(n): z = z0 - i * q; y = H + round((i + .5) * q * math.tan(a) / q) * q; y1 = H + round((i + 1.5) * q * math.tan(a) / q) * q; v.box(-.2875, .2875, y, max(y1, y + q) , z - q, z, bands(stripe, c, d)); [v.box(s * .2875, s * .325, y - q, max(y1, y + q), z - q, z, WHITE) for s in (-1, 1)]
+    z = z0 - n * q; y = H + n * q * math.tan(a); v.box(-.325, .325, y - q, y + q * 2, z - q * 2, z, WHITE); up > 20 and [v.box(s * .275, s * .3, 0, H + n * q * .6 * math.tan(a), z0 - n * q * .62 - q, z0 - n * q * .62 + q, WHITE) for s in (-1, 1)]
+    if red:
+        v.box(-.30, .30, H + .0125, H + .0875, z0 + .0125, .9375, c, r=.02); v.box(-.31, .31, H + .0375, H + .05, z0, .95, d, mode='paint'); v.box(-.31, .31, H + .075, H + .0875, .35, .3625, d, mode='paint')
+        for i in range(n): z = z0 - i * q; y = H + round((i + .5) * q * math.tan(a) / q) * q; v.box(-.30, .30, y, y + .1, z - q, z, d if i in (0, n // 2, n - 1) else c); [v.box(s * .2875, s * .30, y + .0375, y + .05, z - q, z, d, mode='paint') for s in (-1, 1)]
+        for i in range(int(n * .66), int(n * .92)): z = z0 - i * q; y = H + round((i + .5) * q * math.tan(a) / q) * q; v.box(-.2125, .2125, y + .1, y + .1625, z - q, z, 'cloth #f0eadd')
+
+
+@thing('lounger', cell=.0125, far='half')
+def lounger_(v): lounger(v, 34, 'cloth #cbbb9b dye', 'cloth #a8976f dye')
+
+
+@thing('lounger_flat', cell=.0125, far='half')
+def lounger_flat(v): lounger(v, 9, 'cloth #cbbb9b dye', 'cloth #a8976f dye')
+
+
+@thing('lounger_red', cell=.0125, far='half')
+def lounger_red(v): lounger(v, 38, 'cloth #a82329 dye', 'cloth #741419 dye', True)
+
+
+@thing('daybed_round', far='half')
+def daybed(v):
+    B = 'cloth #c9b893'; BD = 'cloth #ab9870'; W = 'cloth #f2eee3'; K = grain('bark #5b4530', 'bark #4c3926', 'bark #694f37', ax='x', n=5, w=(4, 2, 2)); R = 'cloth #a5211f'
+    v.lathe([(.875, 0), (.925, .10), (.925, .275)], c=K); v.lathe([(.90, .275), (.925, .30), (.925, .40), (.875, .425)], c=W); v.lathe([(.93, .3375), (.93, .3625)], c=R, mode='paint'); v.lathe([(.85, .425), (.85, .45)], c=W)
+    def hood(x, y, z): r = np.sqrt(x ** 2 + (y - .325) ** 2 + z ** 2); t = np.degrees(np.arctan2(y - .325, -z)); return (r <= .96) & (r > .905) & (y > .30) & (t < 98) & (t > -5)
+    v.sdf(hood, (-.97, .30, -.97), (.97, 1.35, .2), bands(lambda x, y, z: np.where(np.abs((np.degrees(np.arctan2(y - .325, -z)) + 3) % 24 - 12) > 10.4, 1, 0), B, BD)); v.sdf(lambda x, y, z: (np.hypot(x, y - .325) <= .985) & (np.hypot(x, y - .325) > .915), (-1, .30, .125), (1, 1.35, .15), 'steel #c9ccd0')
+    for x, k, c in ((-.42, 22, R), (0, 0, 'cloth #1f6470'), (.42, -22, W)):
+        with v.at(x, .64, -.52 + abs(x) * .28, ry=k, rx=-24): v.ball(0, 0, 0, .215, .195, .085, c, p=3.4)

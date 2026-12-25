@@ -242,6 +242,8 @@ class V:
         for p in s.g.parts:
             if len(p.f) > 4000 or not len(p.f): continue
             T = np.array([(f[0], f[j], f[j + 1]) for f in p.f for j in range(1, len(f) - 1)]); v = p.v @ SWAP.T; q = v[T]; n = np.cross(q[:, 1] - q[:, 0], q[:, 2] - q[:, 0]); a = np.linalg.norm(n, axis=1); one = np.linalg.norm(n.sum(0)); flat = one > .9 * a.sum(); solid_ = id(p) in s.words
+            if kit.NAMES[p.m] == 'p_print' and not flat and a.sum():      # labels stand off their bottles
+                t = p.v[T]; w = np.cross(t[:, 1] - t[:, 0], t[:, 2] - t[:, 0]); o = np.zeros_like(p.v); [np.add.at(o, T[:, j], w) for j in range(3)]; p.v = p.v + o / (np.linalg.norm(o, axis=1, keepdims=True) + 1e-12) * .0011; continue
             if not (flat or solid_) or a.sum() == 0: continue
             k = a.argmax(); d = n.sum(0) / one if flat else n[k] / a[k]; rng = np.random.default_rng(1); i = rng.choice(len(T), 300, p=a / a.sum()); w = rng.dirichlet((1, 1, 1), 300); pts = (q[i] * w[..., None]).sum(1)
             def out(d):
@@ -297,15 +299,29 @@ class V:
         o = V(s.h * 2); o.tones = s.tones; o.names = s.names; o._g = s._g; lo = np.floor(s.lo / 2).astype(int); pad = s.lo - lo * 2; n = (np.array(s.a.shape) + pad + 1) // 2; b = np.zeros(n * 2, np.uint8); b[tuple(slice(pad[i], pad[i] + s.a.shape[i]) for i in range(3))] = s.a; q = b.reshape(n[0], 2, n[1], 2, n[2], 2).transpose(0, 2, 4, 1, 3, 5).reshape(*n, 8); full = settle((q > 0).mean(-1), least)
         cnt = np.zeros((*n, len(s.tones)), np.uint8)
         for e in range(8): np.put_along_axis(cnt, q[..., e:e + 1], np.take_along_axis(cnt, q[..., e:e + 1], -1) + 1, -1)
-        cnt[..., 0] = 0; o.a = (cnt.argmax(-1) * full).astype(np.uint8); o.lo = lo; return o
+        cnt[..., 0] = 0; o.a = (cnt.argmax(-1) * full).astype(np.uint8); o.lo = lo; o.bare(); return o
+    def bare(s):
+        """take away what would now cover a sharp picture: the larger cubes stand a little farther out"""
+        import kit; full = s.a > 0
+        for p in s._g.parts if s._g is not None else ():
+            if kit.NAMES[p.m] not in PICTURES: continue
+            t = p.v[np.concatenate([np.array([(f[0], f[j], f[j + 1]) for j in range(1, len(f) - 1)]) for f in p.f])] @ SWAP.T; w = np.cross(t[:, 1] - t[:, 0], t[:, 2] - t[:, 0]); ar = np.linalg.norm(w, axis=1)
+            for q, k, a in zip(t, w, ar):
+                if a < 1e-9: continue
+                n = int(max(np.linalg.norm(q[1] - q[0]), np.linalg.norm(q[2] - q[0]), np.linalg.norm(q[2] - q[1])) / s.h * 2) + 2; u, v = np.meshgrid(np.arange(n) + .5, np.arange(n) + .5); u = u.ravel() / n; v = v.ravel() / n; in_ = u + v < 1; u = u[in_][:, None]; v = v[in_][:, None]
+                at = lambda d: np.floor((q[0] + (q[1] - q[0]) * u + (q[2] - q[0]) * v + k / a * d) / s.h).astype(int) - s.lo; i, b = at(.0015), at(-.9 * s.h); ok = ((i >= 0) & (i < s.a.shape) & (b >= 0) & (b < s.a.shape)).all(1); i, b = i[ok], b[ok]; i = i[full[tuple(b.T)]]; s.a[tuple(i.T)] = 0      # only where something stays behind it
     def count(s): return int((s.a > 0).sum())
 
 
+PICTURES = ('p_print', 'p_art', 'p_screen', 'p_layout', 'p_card', 'p_slot')
 SWAP = np.array([[1, 0, 0], [0, 0, 1], [0, -1, 0]], float)      # Blender's axes to the game's
 OLD = {'p_chrome': 'chrome', 'p_metal': 'gold', 'p_steel': 'steel', 'p_paint': 'paint', 'p_gloss': 'lacquer', 'p_car': 'lacquer', 'p_plastic': 'plastic', 'p_rubber': 'rubber', 'p_wood': 'wood', 'p_dark': 'wood', 'p_leather': 'leather', 'p_velvet': 'velvet', 'p_linen': 'cloth', 'p_boucle': 'cloth', 'p_carpet': 'cloth', 'p_felt': 'felt', 'p_marble': 'marble', 'p_concrete': 'stone', 'p_stucco': 'stone', 'p_terracotta': 'stone', 'p_gravel': 'soil', 'p_rock': 'stone', 'p_bark': 'bark', 'p_porcelain': 'porcelain', 'p_plain': 'matt', 'p_skin': 'skin', 'p_dglass': 'lacquer', 'p_glow': 'glow', 'p_soft': 'soft', 'p_leaf': 'leaf', 'p_art': 'paper', 'p_print': 'paper'}
 def hexa(c): c = np.clip(np.asarray(c, float), 0, 1); q = np.where(c <= .0031308, c * 12.92, 1.055 * c ** (1 / 2.4) - .055); return '#%02x%02x%02x' % tuple(int(round(x * 255)) for x in q)
 def col(p): import kit; return hexa((p.c if p.c.ndim == 1 else p.c.mean(0))[:3] * kit.MATS[kit.NAMES[p.m]]['mean'])
-def tone_of(p): import kit; st = OLD.get(kit.NAMES[p.m], 'matt'); c = col(p); return f'{st} {champagne(c) if st in ("gold", "steel", "chrome") else c}'
+def shade_of(c, k): return '#' + ''.join(f'{round(int(c[i:i + 2], 16) * k):02x}' for i in (1, 3, 5))
+
+
+def tone_of(p): import kit; st = OLD.get(kit.NAMES[p.m], 'matt'); c = col(p); c = champagne(c) if st in ("gold", "steel", "chrome") else c; return f'{st} {shade_of(c, .82) if st == "chrome" else c}'
 def champagne(c):
     """the brass of ../../props is near to orange in warm light: it becomes that of the house, light and dark kept; steel stays"""
     q = np.array([int(c[i:i + 2], 16) for i in (1, 3, 5)], float); return '#%02x%02x%02x' % tuple(int(x) for x in np.array([223, 194, 140]) * min(1.05, (q.max() / 205) ** .8)) if q[0] > q[2] * 1.45 and q[1] > q[2] else c
@@ -325,6 +341,11 @@ class Path:
         a, b = q[:, 0], q[:, 1]; k = np.zeros(len(a), bool); j = len(s.P) - 1
         for i in range(len(s.P)): (x0, y0), (x1, y1) = s.P[i], s.P[j]; k ^= ((y0 > b) != (y1 > b)) & (a < (x1 - x0) * (b - y0) / (y1 - y0 + 1e-15) + x0); j = i
         return k
+
+
+def string(v, P, r=.0035, c='#ece4d2'):
+    """a thread: thinner than any cube, so it is drawn as one"""
+    v.g.tube([(x, -z, y) for x, y, z in P], r, 'linen', c, n=16, seg=4)
 
 
 def pane(v, P, c=PANE):

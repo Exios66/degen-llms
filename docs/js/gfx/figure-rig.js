@@ -8,7 +8,7 @@
  */
 import { MathUtils } from "../../vendor/three.bundle.js";
 
-const { clamp, smoothstep, lerp } = MathUtils; const { hypot, exp, abs, max, min } = Math;
+const { clamp, smoothstep, lerp } = MathUtils; const { hypot, exp, abs, max, min, sqrt } = Math;
 /** Hands there are cubes for, and the hands of motion.js they stand for. */
 export const HANDS = { rest: "soft", open: "flat", glass: "glass", phone: "phone", grip: "grip", card: "card", point: "point" };
 const NAMES = Object.keys(HANDS);
@@ -29,6 +29,8 @@ export class Rig {
     this.figure = figure; this.measures = measures; this.poses = hands; this.hat = false; this.hands = [null, null]; this.shown = ["rest", "rest"]; this.floor = 0; this.swing = 1; this.t = null; this.now = 0;
     const J = figure.joints; const bone = (name) => figure.bones.indexOf(name); this.bone = Object.fromEntries(["hips", "head", "top", "neck", ...["thigh", "shin", "foot", "toe"].flatMap((b) => [`${b}L`, `${b}R`])].map((n) => [n, bone(n)]));
     this.slots = slots.map((s) => { const b = bone(s.bone); return { ...s, b, side: s.name.endsWith("R") ? 1 : 0, kind: kindOf(s.name), hand: NAMES.find((n) => s.name === `${n}L` || s.name === `${n}R`) ?? null, off: [0, 1, 2].map((k) => s.origin[k] - J[b * 3 + k]) }; });
+    // How far the heel reaches back from the ankle.
+    this.heels = ["footL", "footR"].map((n) => { const s = this.slots.find((x) => x.name === n); if (s?.back === undefined) return 0.06; const f = s.frame; return clamp(-(s.back + s.off[0] * f[2] + s.off[1] * f[5] + s.off[2] * f[8]), 0.03, 0.2); });
     this.rings = this.slots.filter((s) => s.kind === "skirt").map((s) => ({ slot: s, tier: Number(s.name.slice(5)) })).sort((a, b) => a.tier - b.tier); this.R = new Float32Array(9); this.H = new Float32Array(9); this.feet = [new Float32Array(9), new Float32Array(9)]; this.lifts = [0, 0];
     // How the legs hang while the body stands as it was modelled: heights of hip, knee and ankle, and the line half way between both legs.
     const at = (n, k) => (J[this.bone[`${n}L`] * 3 + k] + J[this.bone[`${n}R`] * 3 + k]) / 2; this.rest = { hip: at("thigh", 1), thigh: at("thigh", 1) - at("shin", 1), shin: at("shin", 1) - at("foot", 1), z: ["thigh", "shin", "foot"].map((n) => at(n, 2)), x: ["thigh", "shin", "foot"].map((n) => J[this.bone[`${n}L`] * 3]) };
@@ -69,9 +71,9 @@ export class Rig {
       const side = s ? "R" : "L"; const f = bone[`foot${side}`]; const t = bone[`toe${side}`]; const R = matrix(way, f * 4, this.feet[s]); const T = this.toes[s]; matrix(way, t * 4, T.R); T.x = at[t * 3]; T.y = at[t * 3 + 1]; T.z = at[t * 3 + 2]; this.lifts[s] = 0; if (this.floor === null) continue;
       // Heel and ball under the ankle, along the foot.
       const fx = J[t * 3] - J[f * 3]; const fz = J[t * 3 + 2] - J[f * 3 + 2]; const l = hypot(fx, fz) || 1; const ankle = J[f * 3 + 1]; const low = (k) => at[f * 3 + 1] + R[3] * (fx / l) * k - R[4] * ankle + R[5] * (fz / l) * k;
-      const heel = low(-0.05) - this.floor; const ball = low(l) - this.floor; const lowest = min(heel, ball); if (lowest < -0.09) continue;
+      const heel = low(-this.heels[s]) - this.floor; const ball = low(l) - this.floor; const lowest = min(heel, ball); if (lowest < -0.09) continue;
       const flat = smoothstep(R[4], 0.955, 0.992) * (1 - smoothstep(max(abs(heel), abs(ball)), 0.018, 0.04)); if (flat > 0) level(R, flat);
-      const under = min(low(-0.05), low(l)) - this.floor; this.lifts[s] = under < 0 ? -under : -under * flat;
+      const under = min(low(-this.heels[s]), low(l)) - this.floor; this.lifts[s] = under < 0 ? -under : -under * flat;
       // The toes go on from the ball of the foot, wherever that is now; flat if the ball is near the floor.
       T.x = at[f * 3] + R[0] * (J[t * 3] - J[f * 3]) + R[1] * (J[t * 3 + 1] - ankle) + R[2] * (J[t * 3 + 2] - J[f * 3 + 2]); T.y = at[f * 3 + 1] + this.lifts[s] + R[3] * (J[t * 3] - J[f * 3]) + R[4] * (J[t * 3 + 1] - ankle) + R[5] * (J[t * 3 + 2] - J[f * 3 + 2]); T.z = at[f * 3 + 2] + R[6] * (J[t * 3] - J[f * 3]) + R[7] * (J[t * 3 + 1] - ankle) + R[8] * (J[t * 3 + 2] - J[f * 3 + 2]);
       const near = 1 - smoothstep(low(l) + this.lifts[s] - this.floor, 0.012, 0.035); if (near > 0) level(T.R, near * smoothstep(T.R[4], 0.7, 0.85)); const tip = T.y - T.R[4] * J[t * 3 + 1] + min(0, T.R[3] * (fx / l) * 0.07 + T.R[5] * (fz / l) * 0.07) - this.floor; if (tip < 0) T.y -= tip; else if (near > 0) T.y -= min(tip, 0.012) * near;
@@ -90,7 +92,7 @@ export class Rig {
       const { p, a } = legs[s]; ["thigh", "shin", "foot"].forEach((n, i) => { const k = bone[n + (s ? "R" : "L")] * 3; const x = at[k] - at[h]; const y = at[k + 1] - at[h + 1]; const z = at[k + 2] - at[h + 2]; const o = p[i]; o[0] = H[0] * x + H[3] * y + H[6] * z + J[h]; o[1] = H[1] * x + H[4] * y + H[7] * z + J[h + 1]; o[2] = H[2] * x + H[5] * y + H[8] * z + J[h + 2]; });
       for (let i = 0; i < 2; i += 1) a[i] = angle(Math.atan2(p[i + 1][2] - p[i][2], p[i][1] - p[i + 1][1]) - lean0[i]);
     }
-    const levels = this.levels ??= [...rings.map(({ slot }) => slot), null].map(() => ({ F: [0, 0], B: [0, 0], f: null, b: null, X: 1 })); let start = 0;
+    const floor = J[h + 1] - at[h + 1] + (this.floor ?? -1); const levels = this.levels ??= [...rings.map(({ slot }) => slot), null].map(() => ({ F: [0, 0], B: [0, 0], f: null, b: null, X: 1 })); let start = 0;
     for (let i = 0; i <= rings.length; i += 1) {
       const { slot } = rings[min(i, rings.length - 1)]; const last = i === rings.length; const { walls, legs: inner } = slot; const front = walls[last ? 3 : 0]; const back = walls[last ? 4 : 1]; const side = walls[last ? 5 : 2]; const down = rest.hip - (last ? slot.under - 0.012 : slot.high); if (!i) start = down;
       const middle = down < thigh ? lerp(line[0], line[1], down / thigh) : lerp(line[1], line[2], (down - thigh) / shin); const legX = down < thigh ? lerp(wide[0], wide[1], down / thigh) : lerp(wide[1], wide[2], (down - thigh) / shin);
@@ -104,7 +106,14 @@ export class Rig {
       // Cloth comes after the leg, but never so late that the leg would come out.
       const fresh = !L.f || dt > 0.09; const k = 1 - exp(-dt * (20 - 9 * i / rings.length)); if (fresh) { L.f = [...F]; L.b = [...B]; } else for (let e = 0; e < 2; e += 1) { L.f[e] += (F[e] - L.f[e]) * k; L.b[e] += (B[e] - L.b[e]) * k; }
       let push = 0; let pull = 0; for (const q of spots) { push = max(push, (q.y - L.f[0]) * ny + (q.z - L.f[1]) * nz + q.need); pull = max(pull, (L.b[0] - q.y) * ny + (L.b[1] - q.z) * nz + q.tight); }
-      L.F[0] = L.f[0] + ny * push; L.F[1] = L.f[1] + nz * push; L.B[0] = L.b[0] - ny * pull; L.B[1] = L.b[1] - nz * pull; const X = max(1, (far + min(side - legX, round + 0.012)) / side); L.X = fresh || X > L.X ? X : L.X + (X - L.X) * k;
+      L.F[0] = L.f[0] + ny * push; L.F[1] = L.f[1] + nz * push; L.B[0] = L.b[0] - ny * pull; L.B[1] = L.b[1] - nz * pull;
+      // Under the knees it hangs: a foot that is lifted behind does not lift the hem.
+      if (down > thigh) { const drop = floor + (last ? slot.under : slot.high); const up = levels[i - 1]; const long = (rings[i - 1].slot.high - rings[i - 1].slot.under) * 1.45; for (const e of ["F", "B"]) { const p = L[e]; if (p[0] <= drop) continue; const reach = sqrt(max(0, long * long - (p[1] - up[e][1]) ** 2)); p[0] = min(p[0], max(drop, up[e][0] - reach)); }
+        // From a knee that swings ahead it falls straight down, it does not go back with the shin.
+        const hang = 1 - smoothstep(max(legs[0].a[0], legs[1].a[0]), 0.8, 1.2); L.F[1] = max(L.F[1], lerp(L.F[1], up.F[1] - 0.16 * (up.F[0] - L.F[0]), hang));
+        // The heel of that foot carries it.
+        for (let s = 0; s < 2; s += 1) { const j = bone[s ? "toeR" : "toeL"] * 3; const x = at[j] - at[h]; const y = at[j + 1] - at[h + 1]; const z = at[j + 2] - at[h + 2]; const [, , f] = legs[s].p; const hy = f[1] - (H[1] * x + H[4] * y + H[7] * z + J[h + 1] - f[1]) * 0.55; const hz = f[2] - (H[2] * x + H[5] * y + H[8] * z + J[h + 2] - f[2]) * 0.55 - 0.1 * smoothstep(hy - f[1], 0, 0.06) - 0.02; const k = smoothstep(hy + 0.44 - L.B[0], 0, 0.5); if (hz < L.B[1]) L.B[1] += (hz - L.B[1]) * k; } }
+      const X = max(1, (far + min(side - legX, round + 0.012)) / side); L.X = fresh || X > L.X ? X : L.X + (X - L.X) * k;
     }
     rings.forEach(({ slot }, i) => {
       // The turn, slant and stretch that bring the walls it was made with onto the lines.

@@ -13,7 +13,8 @@ Not cubes: glass, water, flames, screens, cards, letters, the town outside.
 | `cubes_classic.py` | the classical hotel: piers, capitals, cornices, trays, galleries, doors, lifts, desks, lustres |
 | `rooms/NAME.py` | a room; it wins over `../world/rooms/NAME.py` |
 | `room.py` | joins a room of cubes to `../world`: faces, light, files |
-| `things/`, `people_*.py` | furniture and people, see there |
+| `things/` | furniture and what people carry, see there |
+| `people*.py`, `people-*.mjs` | people, see below |
 
 In the game: `docs/js/gfx/voxel/` (`vox-file.js` reads, `cubes.js` is the look of a cube, `room-cubes.js`, `things.js`, `reef.js`).
 
@@ -22,8 +23,31 @@ In the game: `docs/js/gfx/voxel/` (`vox-file.js` reads, `cubes.js` is the look o
 2. `H = R.hall = masonry.Hall(lo, hi)`: a block of rock. `H.seeds`: a point in the open air of the room. `H.carve(…)` every space first, then draw into it. The grid's cell is 2.5 cm; plain walls and floors use cubes of two cells, so their edges lie on whole 5 cm.
 3. Colours: three or four close tones a stuff (`H.look`). Contrast belongs to the pattern (borders, inlays, panels), not to noise. Floors are drawn for the grid: widths in whole cubes, the same in all quarters.
 4. `with H.group(name, …)` for what needs a flag: `cut=1` (gives way before the guest: piers, desks), `cut=0` (never: ceilings), `mirror=1` (polished floor), `mirror=0` (not seen in it), `hide='y>6.9'`, `light=0` (lit by the air, for what glows), `fine=1` (not on phones).
-5. What stays sharp goes through `R.add` as before: panes (`glass`, `city_glass`), letters (`title`), water.
+5. Ornament that is only seen from afar costs as much as that before one's eyes, and shimmers: `H.blunt(box)` cuts it again in whole cubes of 5 cm. A room of 30 by 30 m should stay under 250 000 rectangles (`build.py NAME look` prints them).
+6. What stays sharp goes through `R.add` as before: panes (`glass`, `city_glass`), letters (`title`), water.
 
-The commands are those of `../world` (README there): `python ../world/build.py NAME look VIEW`, `bake`, `pack`. `pack` writes `room.vox` and `room.small.vox` beside the usual files. A cube face has a quarter of a dot of light or more (`light`: cells a dot, 2 unless said otherwise); nothing lies between the pieces on the sheet, the game reads each from the middle of its first dot to the middle of its last.
+The commands are those of `../world` (README there): `python ../world/build.py NAME look VIEW`, `bake`, `pack`. `pack` writes `room.vox` and `room.small.vox` beside the usual files. The small one is the same room cut again in cubes of 5 cm, about a third of the rectangles (`room.coarse`; `R.coarse = dict(least=…, flat=…)` for bars, leaves and carpets), its light looked up from the full bake: low graphics draw it, and on high the polished floor mirrors it. A cube face has a quarter of a dot of light or more (`light`: cells a dot, 2 unless said otherwise); nothing lies between the pieces on the sheet, the game reads each from the middle of its first dot to the middle of its last.
 
 Checks: `node scripts/smoke-test-traced.mjs`.
+
+## People
+Every person of `docs/assets/people/cast.json` becomes solid pieces, one a bone: no skin bends, so nothing stretches, and the pieces reach into each other at the joints, so nothing opens.
+
+| file | what for |
+|---|---|
+| `people-read.mjs`, `people-figure.mjs` | the dressed bodies of the older cast files (`../people`, `docs/assets/people/cast`) as plain points, triangles and pictures |
+| `people_body.py` | a body on a field of 5 mm: closed cloth, straight folds, left like right, which matter every place is made of |
+| `people_pieces.py` | cuts it into pieces: trunk, balls for shoulders and knees, sleeves and legs drawn out evenly, seven hands, rings for skirts and the tails of jackets |
+| `people_paint.py` | few clean tones, collars, ties, buttons; the places of eyes, brows, lips and beards, which the game draws |
+| `people.py` | writes `docs/assets/people/vox/ID.vox` (cubes of 1.25 cm, head and hands 1 cm) and `ID_s.vox` (2.5 and 5 cm) |
+| `people_worn.py` | hats, glasses, souvenirs, boxing gloves: `docs/assets/people/worn.vox` |
+| `people-solid.mjs` | the pieces as solids for checks without a browser: hands in the body, open joints, soles |
+
+    node people-read.mjs ../../../docs/assets/people RAW        once; needs the older cast files
+    python people.py RAW [ID…]                                  about 20 s a person on one core
+    node ../../smoke-test-people.mjs; node ../../smoke-test-people-motion.mjs
+
+The header of a file holds beside the usual: `paint` (what each tone is: rgb, stuff, light, `dye` 0 to 2, `zone` and `cell` of a face), `figure` (joints, anchors, foot, tall), `measures` (seat, thighs, widths), and for each part
+`name`, `level` (0 fine, 1, 2 far), `bone`, `frame` and `origin`; rings of skirts also `high`, `under`, `walls` and `legs`. In the game: `folk.js` fetches, `figure-vox.js` makes one skinned mesh of a body and paints it for a person,
+`figure-face.js` draws the face, `figure-rig.js` moves the pieces (soles flat, skirts over both legs, which hand is shown), `people.js` is what everybody else uses.
+The bodies are Rocketbox characters (MIT, `docs/assets/people/LICENSE-rocketbox.txt`) in costumes of our own.

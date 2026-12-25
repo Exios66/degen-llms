@@ -5,25 +5,56 @@
     save(…)              room.vox and room.small.vox, and their light in small
 Parts: one for each group of masonry (`H.group`) and each piece of the plan `R.chunk` metres wide, so that what is out of sight is not drawn.
 """
-import hashlib, os, sys, time
+import copy, hashlib, time
+from types import SimpleNamespace
 import numpy as np
+from scipy.spatial import cKDTree
 import native, voxfile
+from masonry import halved
 from voxfile import linear, corners, NORMAL
 
-SMALL = 5      # cells a dot of light for low graphics
+SMALL = 2      # cubes a dot of light for low graphics
+
+
+def divided(H, seen, W, light=2):
+    """the faces of a grid as parts: one for each group, and those of the house itself by pieces of the plan W metres wide"""
+    P = H.P; kind, mix, grp = P.tables(); r = native.rects(H.grid, seen, kind, mix, grp, 1020); parts = []
+    a = r[:, 0] >> 1; AX = np.array([[0, 2, 1], [1, 0, 2], [2, 0, 1]])[a]; i = np.arange(len(r)); mid = np.zeros((len(r), 3)); mid[i, AX[:, 0]] = r[:, 1] + .5; mid[i, AX[:, 1]] = r[:, 2] + r[:, 4] / 2; mid[i, AX[:, 2]] = r[:, 3] + r[:, 5] / 2; mid = mid * H.cell + H.at; tile = np.floor((mid[:, [0, 2]] - 15) / W + .5).astype(int)
+    for g, name in enumerate(P.groups):
+        f = {'light': light, **H.fields.get(name, {})}; whole = f.pop('whole', name not in ('', 'gallery', 'ceiling', 'floor')); mine = r[:, 7] == g
+        for u in (np.unique(tile[mine], axis=0) if not whole else [None]) if mine.any() else []:
+            m = mine if whole else mine & (tile == u).all(1); parts.append(voxfile.part((name or 'walls') + ('' if whole else f'_{u[0]}_{u[1]}'), H.grid, P, H.cell, H.at, hollow=not f['light'], rects=r[m], **f))
+    return parts
+
+
+def coarse(H, least=None, flat=(), slab=16):
+    """the same room in cubes twice as large, for low graphics: a large cube stands where half of it was full (least: {group: how many of its 8 cells are enough}, for bars and leaves) and takes the tone that shows most. flat: groups one cell high, which are painted on what they lie on"""
+    P = copy.deepcopy(H.P); [k.update(grain=1) for k in P.stuffs]; n = len(P.ids); group = np.array([i[1] for i in P.ids]); need = np.full(65536, 4, np.uint8); paint = np.zeros(65536, bool); paint[1:n] = np.isin(group[1:], [P.groups.index(k) for k in flat])
+    for k, v in (least or {}).items(): need[1:n][group[1:] == P.groups.index(k)] = v
+    g = H.grid; assert not any(k % 2 for k in g.shape); out = np.zeros([k // 2 for k in g.shape], np.uint16)
+    for x in range(0, g.shape[0], slab):
+        x1 = min(x + slab, g.shape[0]); b = np.pad(g[max(x - 1, 0):x1 + 1], ((int(x == 0), int(x1 == g.shape[0])), (1, 1), (1, 1)), mode='edge'); m = paint[b]
+        if m.any(): below = b[:, :-1]; below[m[:, 1:]] = b[:, 1:][m[:, 1:]]; b[m] = 0
+        out[x // 2:x1 // 2] = halved(b, need)
+    return SimpleNamespace(P=P, grid=out, cell=H.cell * 2, at=H.at, fields={k: {**f, **({'light': SMALL} if f.get('light', 1) else {})} for k, f in H.fields.items()}, seeds=[tuple(H.c(v, i) // 2 for i, v in enumerate(s)) for s in H.seeds])
+
+
+def places(parts, spot, n):
+    """where the dots of a sheet lie in the room -> positions, side, column, row"""
+    P = []; S = []; X = []; Y = []; o = 0
+    for p in parts:
+        v, cu, cv = corners(p); r = p['rects']; k = len(r); d, at = n[o:o + k], spot[o:o + k]; o += k; q = np.arange(k); first = v[q, np.argmin(cu + cv, 1)]; U = v[q, np.argmax(cu * 2 - cv, 1)] - first; V = v[q, np.argmax(cv * 2 - cu, 1)] - first
+        area = d[:, 0].astype(np.int64) * d[:, 1]; k = np.repeat(q, area); i = np.arange(area.sum()) - np.repeat(np.r_[0, np.cumsum(area)[:-1]], area); a, b = i % d[k, 0], i // d[k, 0]
+        P.append((first[k] + U[k] * ((a + .5) / d[k, 0])[:, None] + V[k] * ((b + .5) / d[k, 1])[:, None]).astype(np.float32)); S.append(r[k, 0].astype(np.int8)); X.append(at[k, 0] + a); Y.append(at[k, 1] + b)
+    return np.concatenate(P), np.concatenate(S), np.concatenate(X), np.concatenate(Y)
 
 
 def settle(R):
     H = R.hall
     if getattr(H, 'parts', None): return H.parts
-    t = time.time(); P = H.P; seeds = [tuple(H.c(v, i) for i, v in enumerate(s)) for s in H.seeds]; seen = native.air(H.grid, seeds); kind, mix, grp = P.tables(); r = native.rects(H.grid, seen, kind, mix, grp, 1020); H.parts = []; W = getattr(R, 'chunk', 9.)
-    a = r[:, 0] >> 1; AX = np.array([[0, 2, 1], [1, 0, 2], [2, 0, 1]])[a]; i = np.arange(len(r)); mid = np.zeros((len(r), 3)); mid[i, AX[:, 0]] = r[:, 1] + .5; mid[i, AX[:, 1]] = r[:, 2] + r[:, 4] / 2; mid[i, AX[:, 2]] = r[:, 3] + r[:, 5] / 2; mid = mid * H.cell + H.at; tile = np.floor((mid[:, [0, 2]] - 15) / W + .5).astype(int)
-    for g, name in enumerate(P.groups):
-        f = {'light': 2, **H.fields.get(name, {})}; whole = f.pop('whole', name not in ('', 'gallery', 'ceiling', 'floor')); mine = r[:, 7] == g
-        for u in (np.unique(tile[mine], axis=0) if not whole else [None]) if mine.any() else []:
-            m = mine if whole else mine & (tile == u).all(1); light = f['light']; H.parts.append(voxfile.part((name or 'walls') + ('' if whole else f'_{u[0]}_{u[1]}'), H.grid, P, H.cell, H.at, hollow=not light, rects=r[m], **f))
+    t = time.time(); H.parts = divided(H, native.air(H.grid, [tuple(H.c(v, i) for i, v in enumerate(s)) for s in H.seeds]), getattr(R, 'chunk', 9.))
     H.width = R.sizes.get(0, (2048,))[0]; H.spot, h = voxfile.sheet(voxfile.dots(H.parts), H.width); H.high = int(-(-h // 64) * 64); R.sizes[0] = (H.width, H.high)
-    print(f"cubes: {len(r)} rectangles, {len(P.tones)} tones, light {H.width}x{H.high}, {time.time() - t:.0f} s", flush=True); return H.parts
+    print(f"cubes: {sum(len(p['rects']) for p in H.parts)} rectangles, {len(H.P.tones)} tones, light {H.width}x{H.high}, {time.time() - t:.0f} s", flush=True); return H.parts
 
 
 def corners4(parts, sheet=None, spot=None):
@@ -78,15 +109,19 @@ def broad(R, w, h, least=12):
     H = R.hall; n = voxfile.dots(settle(R)); out = np.zeros((H.high, H.width), bool); [out.__setitem__((slice(y, y + b), slice(x, x + a)), True) for (x, y), (a, b) in zip(H.spot, n) if min(a, b) >= least]; k = H.width // w; return out[::k, ::k][::-1]
 
 
+def smaller(R):
+    """the parts of the coarse room -> palette, parts"""
+    H = R.hall; K = coarse(H, **getattr(R, 'coarse', {})); assert all(K.grid[s] == 0 for s in K.seeds), 'a seed lies in a cube'; return K.P, divided(K, native.air(K.grid, K.seeds), getattr(R, 'chunk', 9.) * 1.5, SMALL)
+
+
 def save(R, folder, L, pack):
-    """the files of the game, and the light L {layer: rows from the top} once more for low graphics, with coarser dots on a sheet of its own -> size of that sheet"""
-    parts = settle(R); H = R.hall; voxfile.write(folder + '/room.vox', H.P, parts, light=H.width, high=H.high); low = [{**p, 'light': p['light'] and SMALL} for p in parts if not p.get('fine')]; lit = [p for p in low if p['light']]; n = voxfile.dots(lit); W = H.width // 2; spot, h = voxfile.sheet(n, W); h = -(-h // 64) * 64; voxfile.write(folder + '/room.small.vox', H.P, low, light=W, high=h)
-    keep = np.concatenate([np.full(len(p['rects']), not p.get('fine')) for p in parts if p['light']]); full = voxfile.dots(parts)[keep]; from_ = H.spot[keep]; area = n[:, 0] * n[:, 1]; k = np.repeat(np.arange(len(n)), area); q = np.arange(area.sum()) - np.repeat(np.r_[0, np.cumsum(area)[:-1]], area); u, v = q % n[k, 0], q // n[k, 0]; X, Y = spot[k, 0] + u, spot[k, 1] + v
-    J = pack.read(folder)['atlases'][0]['layers']
+    """the files of the game, and the room in larger cubes for low graphics with the light L {layer: rows from the top} looked up for them, on a sheet of its own -> size of that sheet"""
+    parts = settle(R); H = R.hall; voxfile.write(folder + '/room.vox', H.P, parts, light=H.width, high=H.high); lit = [p for p in parts if p['light']]; at, side, x, y = places(lit, H.spot, voxfile.dots(lit))
+    P, low = smaller(R); lit = [p for p in low if p['light']]; n = voxfile.dots(lit); W = H.width // 2; spot, h = voxfile.sheet(n, W); h = int(-(-h // 64) * 64); voxfile.write(folder + '/room.small.vox', P, low, light=W, high=h); print(f"cubes for low graphics: {sum(len(p['rects']) for p in low)} rectangles, light {W}x{h}", flush=True)
+    to, face, X, Y = places(lit, spot, n); near = np.zeros((len(to), 6), np.int64); weigh = np.zeros((len(to), 6))
+    for k in range(6): a, b = np.nonzero(side == k)[0], np.nonzero(face == k)[0]; d, i = cKDTree(at[a]).query(to[b], 6, workers=2); near[b] = a[i]; weigh[b] = np.exp(-(d / .06) ** 2) + 1e-6 / (d + 1e-3)
+    weigh /= weigh.sum(1, keepdims=True); J = pack.read(folder)['atlases'][0]['layers']
     for name, a in L.items():
         if name not in J: continue
-        s = np.zeros((len(k), 3), np.float64); div = H.width // a.shape[1]
-        for i in range(3):
-            for j in range(3): x = from_[k, 0] + np.minimum(((u + (i + .5) / 3) / n[k, 0] * full[k, 0]).astype(int), full[k, 0] - 1); y = from_[k, 1] + np.minimum(((v + (j + .5) / 3) / n[k, 1] * full[k, 1]).astype(int), full[k, 1] - 1); s += a[y // div, x // div]
-        out = np.zeros((h, W, 3), np.float32); out[Y, X] = s / 9; pack.webp(pack.code(out, J[name]['S'], J[name]['k']), f'{folder}/lm0.{name}.small.webp', 80)
-    return [int(W), int(h)]
+        div = H.width // a.shape[1]; out = np.zeros((h, W, 3), np.float32); out[Y, X] = (a[y[near] // div, x[near] // div] * weigh[..., None]).sum(1); pack.webp(pack.code(out, J[name]['S'], J[name]['k']), f'{folder}/lm0.{name}.small.webp', 80)
+    return [int(W), h]

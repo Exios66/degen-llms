@@ -91,7 +91,7 @@ export class Materials {
    * @param {{ lightMap?: object, atlas?: number, cut?: boolean, color?: boolean, spread?: boolean, hollow?: boolean, probe?: object, probeAt?: number, live?: object, glow?: object, lamp?: string, screen?: object, floor?: boolean }} [use]
    */
   get(name, own, use = {}) {
-    const key = [name, use.atlas ?? "", use.cut ? 1 : 0, use.color ? 1 : 0, use.spread ? 1 : 0, use.hollow ? 1 : 0, use.probeAt ?? 0, use.lamp ?? "", use.floor ? 1 : 0, use.screen?.map.uuid ?? ""].join("|");
+    const key = [name, use.atlas ?? "", use.cut ? 1 : 0, use.color ? 1 : 0, use.spread ? 1 : 0, use.hollow ? 1 : 0, use.probeAt ?? 0, use.lamp ?? "", use.floor ? 1 : 0, use.whole ? 1 : 0, use.screen?.map.uuid ?? ""].join("|");
     if (!this.made.has(key)) this.made.set(key, this._make(name, this.library[name], own, use));
     return this.made.get(key);
   }

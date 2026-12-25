@@ -24,6 +24,7 @@ import { handOver, loadThings, wornThings } from "./figure-things.js";
 import { Skin } from "./figure-vox.js";
 import { folk } from "./folk.js";
 import { hashString } from "./hash.js";
+import { ONLY_MIRROR } from "./post.js";
 
 export { CARRIES, HAIRSTYLES, HATS, OUTFITS, POSES } from "./looks.js";
 export { lookFromPalette, randomGuest } from "./looks.js";
@@ -64,7 +65,7 @@ export const peopleReady = () => folk.book !== null;
 
 const EMPTY = new BufferGeometry(); const EASE = { blink: 0, mouth: 0, smile: 0.3, brow: 0, eyeX: 0, eyeY: 0 };
 /** Hats that go over the hair, not into it. */
-const covers = (hat) => !["headset", "flower", "visor", "plume"].includes(hat);
+const covers = (hat) => !["headset", "flower", "visor", "plume", "veil", "tiara"].includes(hat);
 /** Half width and depth of the trunk where arms hang: motion.js keeps the hands out of it. */
 const widths = (m) => { const o = {}; for (const part of ["hips", "waist", "chest"]) if (m?.[part]) o[part] = [m[part][0], (m[part][2] - m[part][1]) / 2]; if (m?.thigh) o.thigh = m.thigh; return o.hips && o.waist && o.chest ? o : null; };
 const FACE_ANGLE = { down: 0, up: Math.PI, left: -Math.PI / 2, right: Math.PI / 2 };
@@ -80,7 +81,10 @@ const PATIENCE = 700;
 
 /** How tall somebody appears in pixels decides how finely they are drawn. */
 function pick(renderer, scene, camera) {
-  const { who } = this.userData; const { ranges } = who._body.shape; v.setFromMatrixPosition(this.matrixWorld).sub(camera.getWorldPosition(who._eye)); const target = renderer.getRenderTarget(); const tall = target ? target.height : renderer.domElement.height;
+  const { who } = this.userData; const { ranges } = who._body.shape;
+  // The polished floor shows them dimly: the largest cubes will do.
+  if (camera.layers.mask & (1 << ONLY_MIRROR)) { this.geometry.setDrawRange(...ranges[2]); who._shown = who._t; return; }
+  v.setFromMatrixPosition(this.matrixWorld).sub(camera.getWorldPosition(who._eye)); const target = renderer.getRenderTarget(); const tall = target ? target.height : renderer.domElement.height;
   const high = camera.isPerspectiveCamera ? (tall * 1.75) / (2 * Math.tan(MathUtils.degToRad(camera.fov / 2)) * Math.max(0.3, v.length())) : tall; const px = high * quality.bias * (who.fine ? 1 : 0.6);
   const level = who.best || px > NEAR ? 0 : px > FAR ? 1 : 2; const [at, n] = ranges[level]; this.geometry.setDrawRange(at, n); who._shown = who._t; who._level = level; if (px > CLOSE) who._close = true;
   who.mesh.material === who.skin.material && who._look();
@@ -121,7 +125,7 @@ export class Person {
   async _dress(turn) {
     const gone = () => this._turn !== turn || this.gone;
     try { await open(); } catch { this._again(turn); return; }
-    let standIn = 0; const helpOut = () => { if (gone() || this._body) return; const other = castLook({ ...this.look, who: null }, folk.book, { seed: this.seed, only: folk.here }); const body = other.id && folk.body(other.id); if (body) this._wear(body, other.dyes); };
+    let standIn = 0; const helpOut = () => { if (gone() || this._body) return; const other = castLook({ ...this.look, who: null }, folk.book, { seed: this.seed, only: folk.here }); const body = other.id && folk.body(other.id); if (body?.figure) this._wear(body, other.dyes); };
     for (let tries = 0; tries < 4 && !gone(); tries += 1) {
       const { id, dyes } = castLook(this.look, folk.book, { seed: this.seed, worn: worn.size >= folk.most ? null : worn, without: folk.missing, only: worn.size >= folk.most ? worn : null, tones }); if (!id) break;
       this._play(id, dyes.tone); clearTimeout(standIn);
@@ -203,7 +207,7 @@ export class Person {
     // Whoever lays the whole body down or lifts it does so after this, each time.
     this.body.position.set(0, 0, 0); this.body.rotation.set(0, 0, 0);
     let turn = this.targetAngle - this.angle; turn = Math.atan2(Math.sin(turn), Math.cos(turn)); const step = turn * Math.min(1, dt * (moving ? 13 : 6)); this.angle += step; this.root.rotation.y = this.angle;
-    if (!this._body) return;
+    if (!this._body || !this.skin) return;
     if (this._close) this._nearer(); if (this.skin.version !== this._body.shape.version) this._edit();
     // Small in the distance every other step will do, out of sight one in six: the time adds up and nothing is lost.
     this._owed += dt; this._pause -= 1; if (this._pause > 0 && !this._bent && !this.held) return;

@@ -48,14 +48,15 @@ export const loadLibrary = () => once("materials", async () => (await get("mater
 /** The last few rooms stay in memory as files, so that a door leads back at once. */
 const KEEP = 4;
 const recent = [];
+/** The room in cubes; the larger ones of low graphics are also what a floor mirrors. */
+export const loadCubes = (id, small = false) => get(`${id}/room${small ? ".small" : ""}.vox`).then(unpacked);
 export function loadRoom(id, small = false) {
   const at = recent.findIndex((r) => r.id === id && r.small === small);
   if (at >= 0) { const [hit] = recent.splice(at, 1); recent.push(hit); return hit.files; }
   const files = (async () => {
     const [spec, library] = await Promise.all([get(`${id}/room.json`).then((r) => r.json()), loadLibrary()]);
     const whole = () => loadModel(`${id}/room.glb`);
-    const boxes = async () => { try { return await get(`${id}/room${small ? ".small" : ""}.vox`).then(unpacked); } catch (error) { if (small) return get(`${id}/room.vox`).then(unpacked); throw error; } };
-    const [model, volume, cubes] = await Promise.all([small ? loadModel(`${id}/room.small.glb`).catch(whole) : whole(), spec.volume ? get(`${id}/volume.bin`).then(unpacked) : null, spec.cubes ? boxes() : null]);
+    const [model, volume, cubes] = await Promise.all([small ? loadModel(`${id}/room.small.glb`).catch(whole) : whole(), spec.volume ? get(`${id}/volume.bin`).then(unpacked) : null, spec.cubes ? (small ? loadCubes(id, true).catch(() => loadCubes(id)) : loadCubes(id)) : null]);
     return { id, spec, library: { ...library, ...spec.materials }, model, volume: volume && new Uint16Array(volume), cubes };
   })();
   recent.push({ id, small, files }); if (recent.length > KEEP) recent.shift();

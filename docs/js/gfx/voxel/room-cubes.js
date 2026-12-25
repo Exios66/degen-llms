@@ -10,7 +10,9 @@ import { cubed } from "./cubes.js";
 import { Atlas, readVox } from "./vox-file.js";
 
 /** How much of the true reflection is to be seen in a floor of polished stone. */
-const POLISH = 0.55;
+const POLISH = 0.85;
+/** Stone under wax mirrors more than stone. */
+const SHINE = 1.9;
 const middle = new Vector3();
 
 /** The picture of the room that a place mirrors: the one whose box it lies in, else the nearest. */
@@ -19,16 +21,17 @@ export function probeFor(probes, at) {
 }
 
 export class RoomCubes {
+  /** With `light`, the lightmaps of the small sheets, it is the simpler room that a floor mirrors: no floor, no joints, nothing gives way. */
   /** @param {ArrayBuffer} file @param {{ quality: string, lighting: import("../traced/room-light.js").TracedLight }} room */
-  constructor(file, { quality, lighting }) {
-    const low = quality === "low"; const rich = quality === "high" || quality === "ultra"; this.atlas = new Atlas(low ? 1024 : 2048, 256); this.meshes = []; this.materials = new Map(); this.mirrors = false;
-    const { parts, rects } = readVox(file, { atlas: this.atlas, take: (part) => !(low && part.fine) }); this.rects = rects;
+  constructor(file, { quality, lighting, light = null }) {
+    const low = quality === "low" || Boolean(light); const rich = !light && (quality === "high" || quality === "ultra"); this.atlas = new Atlas(low ? 1024 : 2048, 256); this.meshes = []; this.materials = new Map(); this.mirrors = false;
+    const { parts, rects } = readVox(file, { atlas: this.atlas, take: (part) => !(low && part.fine) && !(light && (part.mirror === 0 || (part.mirror && part.name.startsWith("floor")))) }); this.rects = rects;
     for (const part of parts) {
-      if (!part.geometry) continue; const { boundingBox: box } = part.geometry; const probeAt = probeFor(lighting.probes, box.getCenter(middle)); const floor = Boolean(part.mirror) && box.min.y < 0.05 && box.max.y < 0.1; const cut = part.cut != null ? Boolean(part.cut) : box.max.y > 1 && box.min.y < 2.4;
+      if (!part.geometry) continue; const { boundingBox: box } = part.geometry; const probeAt = probeFor(lighting.probes, box.getCenter(middle)); const floor = Boolean(part.mirror) && box.min.y < 0.05 && box.max.y < 0.1; const cut = light ? false : part.cut != null ? Boolean(part.cut) : box.max.y > 1 && box.min.y < 2.4;
       const key = [cut, floor, Boolean(part.light), part.lamp ?? "", probeAt].join("|");
       if (!this.materials.has(key)) {
-        const probe = lighting.probes[probeAt]; const Kind = rich && !part.light ? MeshPhysicalMaterial : MeshStandardMaterial; const base = new Kind({ name: "cubes" }); if (base.isMeshPhysicalMaterial) { base.clearcoat = 1; base.clearcoatRoughness = 0.08; }
-        if (part.light) base.lightMap = lighting.maps.texture(0); base.envMap = probe?.texture ?? null;
+        const probe = lighting.probes[probeAt]; const Kind = rich && (!part.light || floor) ? MeshPhysicalMaterial : MeshStandardMaterial; const base = new Kind({ name: "cubes" }); if (floor) base.ior = SHINE; else if (base.isMeshPhysicalMaterial) { base.clearcoat = 1; base.clearcoatRoughness = 0.08; }
+        if (part.light) base.lightMap = (light ?? lighting.maps).texture(0); base.envMap = probe?.texture ?? null;
         this.materials.set(key, cubed(worldMaterial(base, { cut, box: probe?.uniforms, mirror: floor ? POLISH : 0, glow: part.lamp ? lighting.share(part.lamp) : null }), { atlas: this.atlas, fine: !low, hollow: !part.light }));
       }
       const mesh = new Mesh(part.geometry, this.materials.get(key)); mesh.name = `cubes-${part.name}`; mesh.receiveShadow = true; mesh.castShadow = false; mesh.matrixAutoUpdate = false; mesh.userData = { lm: part.light ? 0 : null, probe: probeAt, floor, unseen: floor || part.mirror === 0, hide: part.hide ?? "", when: part.when ?? null }; this.mirrors ||= floor; this.meshes.push(mesh);

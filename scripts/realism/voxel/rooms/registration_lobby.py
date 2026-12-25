@@ -1,8 +1,8 @@
 """Registration at Mandalay Bay in cubes: a hall two storeys high, ivory plaster, square piers with carved capitals, three trays with gold leaf and lustres, a gallery with black iron all round, a floor of marble laid as mosaic about a compass, a reef behind the desk. The plan is the walk's (../world/export-plan.mjs)."""
 import math
 import numpy as np
-from shapes import quad, disc, at
-from classic import lin, title as lettering          # the world's: letters stay sharp
+from shapes import quad, disc, at, letters          # letters stay sharp
+from classic import lin
 import masonry, ornament as orn
 from cubes_classic import *
 
@@ -13,7 +13,7 @@ N_ = [(4.6, 2.8, 2.95), (8.5, 1.7, 2.75), (15.5, 3.4, 3.0), (21.5, 1.7, 2.75), (
 
 
 def build(R):
-    R.volume = (2.6, 3.6, 27.4, 27.6, 2.07, [.4, 1.3, 2.7, 5.0]); R.layers = {'always': dict(spp=18), **{'day_' + h: dict(spp=14, less=1) for h in ('dawn', 'morning', 'noon', 'gold', 'dusk')}}; R.world = dict(place='strip_sidewalk', bearing=302, gain=1.6, portals=[]); R.cubes = True
+    R.volume = (2.6, 3.6, 27.4, 27.6, 2.07, [.4, 1.3, 2.7, 5.0]); R.layers = {'always': dict(spp=24), **{'day_' + h: dict(spp=12) for h in ('dawn', 'morning', 'noon', 'gold', 'dusk')}}; R.world = dict(place='strip_sidewalk', bearing=302, gain=1.6, portals=[]); R.cubes = True; R.coarse = dict(least=dict(gallery=2, reef=3), flat=('rugs',))
     R.look = 'always'; R.extra['grade'] = {'contrast': 1.2}; R.white = (1.75, 1.86, 2.1); R.cell = 60; R.probes = [((15.5, 2.2, 14.5), (X0, 0, Z0), (X1, H_, Z1)), ((5.2, 2.2, 15.5), (X0, 0, Z0), (X1, H_, Z1)), ((25.4, 2.2, 15.5), (X0, 0, Z0), (X1, H_, Z1))]; R.camera = dict(roof=6.9, min=[X0 + .5, Z0 + 1], max=[X1 - .5, 36]); R.signed = ['main_resort', 'strip_sidewalk', 'valet_garage', 'hotel_tower', 'guest_corridor', 'guest_room']; R.keep = []
     R.views = dict(game=((15.5, 4.6, 24.6), (15.5, 1.5, 15.4), 46), desk=((15.5, 2.6, 15.0), (15.5, 2.6, 5), 50), west=((13.5, 3.2, 20), (3, 2.8, 13), 52), east=((17.5, 3.2, 20), (28, 2.8, 13), 52), up=((15.5, 1.7, 20), (14.5, 7.5, 9), 60), south=((15.5, 2.0, 10), (15.5, 3.4, 28), 60), pier=((11.6, 3.0, 13.6), (8.6, 4.6, 10.5), 45), floor=((15.5, 6.2, 22), (15.5, 0, 15.5), 50), rail=((9, 4.6, 9), (4, 4.6, 5), 40), door=((5, 1.8, 8), (4.6, 1.8, 3), 50), lift=((23, 2, 15.4), (30, 1.7, 15.4), 50))
     H = R.hall = masonry.Hall((-.8, -.2, -2.6), (32, 8.8, 28.5)); H.seeds = [(15.5, 2, 12)]; T = looks(H)
@@ -33,7 +33,7 @@ def panes(R, w, qs, d, mat='glass'):
     o = (w.o + w.h.lo) * masonry.CELL; p = lambda u, v: o + w.U * u + w.N * d + np.array([0, v, 0]); [R.add(mat, quad(p(a, b), p(c, b), p(c, e), p(a, e)), dens=0) for a, b, c, e in qs]
 
 
-def words(R, t, x, y, z, r=0, size=.2, depth=.018, mat='bronze'): [R.add(m, g, dens=0) for m, g in lettering(t, x, y, z, r, size=size, depth=depth, mat=mat).items()]
+def words(R, t, x, y, z, r=0, size=.2, depth=.018, mat='bronze'): R.add(mat, at(at(letters(t, size, depth, 'marc', res=1 if size < .2 else 2), 0, 0, .004), x, y, z, r), dens=0)
 
 
 # ── walls, openings, gallery ──
@@ -52,7 +52,7 @@ def shell(R, H, T):
     n, w_, e_, s_ = (W[k][0] for k in 'nwes'); light = lambda x, z, w, d, h, r, casino=False: R.lamp('area', at=(x + math.sin(math.radians(r)) * -d * .5, h - .05, z + math.cos(math.radians(r)) * -d * .5), power=4.5 if casino else 3.2, size=(w * .5, .4), color=(1, .74, .46) if casino else (1, .84, .66))
     for x in (4.6, 25.5): vestibule(H, T, x, Z0 - .3, 0, 3.4, 2.2, 3.1, T.cream_stone); light(x, Z0 - .3, 3.4, 2.2, 3.1, 0); panes(R, n, *doorleaves(H, T, n, un(x), 2.8, 2.95))
     vestibule(H, T, 15.5, Z0 - .3, 0, 4.4, 4.8, 3.2, T.black, (T.carpet_red1, T.black1, T.gold1, T.pale1, T.goldstone1, T.carpet_red1, T.brown1)); light(15.5, Z0 - .3, 4.4, 4.8, 3.2, 0, True)
-    for x in (8.5, 21.5): liftdoors(H, T, n, un(x), 1.7, 2.75); surround(H, T, n, un(x), 1.7, 2.75) if False else None
+    for x in (8.5, 21.5): liftdoors(H, T, n, un(x), 1.7, 2.75)
     vestibule(H, T, X0 - .3, 15.4, 90, 3.6, .5, 3.1, T.cream_stone); light(X0 - .3, 15.4, 3.6, .4, 3.1, 90); panes(R, w_, *doorleaves(H, T, w_, uw(15.4), 3.0, 2.95))
     x = X1 + .3; vestibule(H, T, x, 15.4, -90, 5.6, 3.2, 3.3, T.cream_stone); back = H.wall(x + 3.2, 0, 15.4, -90)
     for i, u in enumerate((-1.6, 0, 1.6)): back.box(u - .7, 0, 0, u + .7, 2.55, .1, None); H.now = ''; back.box(u - .675, 0, -.15, u + .675, 2.5, .1, None); liftdoors(H, T, back, u, 1.35, 2.5, -3); surround(H, T, back, u, 1.35, 2.5)
@@ -64,7 +64,7 @@ def shell(R, H, T):
     words(R, 'Self parking', X0 + .012, 3.42, 15.4, 90, .14); words(R, 'Guest rooms', X1 - .012, 3.50, 15.4, -90, .10); words(R, 'Las Vegas Boulevard', 15.5, 3.95, Z1 - .012, 180, .14)
     for x in PIL_N: pilaster(H, T, x, Z0, 0, y1=3.65)
     for z in PIL_W: pilaster(H, T, X0, z, 90, y1=3.65); pilaster(H, T, X1, z, -90, y1=3.65)
-    for x in (3.45, 7.5, 11.55, 19.45, 23.5, 27.55): pilaster(H, T, x, Z1, 180, y1=H_ - .55, scale=.95)
+    for x in (3.45, 7.5, 11.55, 19.45, 23.5, 27.55): pilaster(H, T, x, Z1, 180, y1=H_ - .55, scale=.95); H.blunt(x - .9, 6.05, Z1 - .9, x + .9, H_ - .55, Z1 - .05)
     for a, b in ((12.4, 13.35), (17.65, 18.6)): s_.panel(q_(us(b)), 49, q_(us(a)), 236, [(1, 1, T.white1), (1, 2, T.white1), (1, 1, T.gold1), (2, 1, T.white1), (None, 0, T.honey1)])
     s_.panel(q_(us(17.1)), 182, q_(us(13.9)), 244, [(1, 1, T.white1), (1, 2, T.white1), (1, 1, T.gold1), (2, 1, T.white1), (None, 0, T.honey1)])
     # sconces
@@ -76,6 +76,7 @@ def shell(R, H, T):
     cornice(H, T, q, H_, .7, 'nwe'); cornice(H, T, HALL, H_, .92); k = .45; W = T.white1
     for x, z in [(x, Z0 - .175) for x in PIL_N] + [(x, z) for z in PIL_W for x in (X0 - .175, X1 + .175)]:
         x = round((x - k / 2) / .05) * .05 + k / 2; z = round((z - k / 2) / .05) * .05 + k / 2; c = (x - k / 2, z - k / 2, x + k / 2, z + k / 2); t = H_ - .6; b = lambda e, y0, y1, look: H.box(c[0] - e, y0, c[1] - e, c[2] + e, y1, c[3] + e, look); b(.05, G, G + .35, T.white1); b(.075, G + .35, G + .40, T.white1); b(.025, G + .4, G + .425, T.gold1); b(0, G + .4, t, T.column); [w.cells(q_(L) // 2 - 3, 24, -1, q_(L) // 2 + 3, q_(t - G) - 24, 0, None) for w, L in H.faces(c, G).values()]; capital(H, T, c, t - .5, .52, rows=1)
+    for x, z in [(x, Z0 - .175) for x in PIL_N] + [(x, z) for z in PIL_W for x in (X0 - .175, X1 + .175)]: H.blunt(x - .6, 6.05, z - .6, x + .6, H_ - .6, z + .6)      # their capitals are only seen from below and afar
     for i in range(9): x = X0 - .6 + 27.2 * (i + .5) / 9; R.lamp('area', at=(x, H_ - .05, Z0 - 1.4), power=1.1, size=(1.2, .5), color=COVE)
     for i in range(8): z = Z0 + 25 * (i + .5) / 8; [R.lamp('area', at=(x, H_ - .05, z), power=1.1, size=(.5, 1.2), color=COVE) for x in (X0 - 1.4, X1 + 1.4)]
     down = lambda x, y, z, p, a: (lamp(H, T, x, y, z), R.lamp('spot', at=(x, y - .04, z), power=p, angle=a, blend=.75, radius=.05, color=WARM)); y = G - .65
@@ -138,7 +139,7 @@ def ground(R, H, T):
 
 # ── what is built in ──
 def reception(R, H, T):
-    counter(H, T, 15.5, 7.2, 10, 1.5, 1.125, .5, 7); counter(H, T, 5.6, 8.4, 2.8, 1.4, 1.1, .35, 2); counter(H, T, 24.6, 8.4, 3.4, 1.4, 1.1, .35, 2); words(R, 'Bell desk', 5.6, .52, 9.115, size=.12, mat='brass') if False else None; words(R, 'Concierge', 24.6, .62, 9.115, size=.12, mat='brass') if False else None
+    counter(H, T, 15.5, 7.2, 10, 1.5, 1.125, .5, 7); counter(H, T, 5.6, 8.4, 2.8, 1.4, 1.1, .35, 2); counter(H, T, 24.6, 8.4, 3.4, 1.4, 1.1, .35, 2)
     bar(H, T, (27.05, 17.4, 27.75, 20.0), .95)
 
 

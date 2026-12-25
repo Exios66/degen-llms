@@ -204,7 +204,9 @@ const WORLD_MAPS = `
 
 /** The way ahead stays in sight: what stands between the camera and the guest is thinned out round them. */
 const CUTAWAY = `#include <clipping_planes_fragment>
+  #ifndef ROOM_WHOLE
   if (uWalls.w > 0.0 && vRoomAt.y > 0.015 && ((cameraPosition.x < uWalls.x && vRoomAt.x < uWalls.x + uWalls.w) || (cameraPosition.x > uWalls.y && vRoomAt.x > uWalls.y - uWalls.w) || (cameraPosition.z > uWalls.z && vRoomAt.z > uWalls.z - uWalls.w))) discard;
+  #endif
   #ifdef ROOM_CUT
   #ifdef ROOM_MIXED
   if (uCut > 0.5) {

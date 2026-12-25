@@ -11,15 +11,15 @@ q_ = lambda m: int(math.floor(m / CELL + .5 + 1e-7))
 
 def looks(H):
     """the stuffs of the lobby: few clean tones each. The names with a 1 are for ornament of 2.5 cm"""
-    T = SimpleNamespace(); L = H.look; pl = dict(rough=.62, vary=.035); one = lambda name, tones, field=None, **k: (setattr(T, name, L(tones, field, **k)), setattr(T, name + '1', L(tones, field, **{**k, 'grain': 1})))
+    T = SimpleNamespace(); L = H.look; pl = dict(rough=.62, vary=.06); one = lambda name, tones, field=None, **k: (setattr(T, name, L(tones, field, **k)), setattr(T, name + '1', L(tones, field, **{**k, 'grain': 1})))
     one('white', [0xf4f0e6], **pl); one('ivory', [0xeae3d4], **pl); one('honey', [0xe3d6bb], **pl); one('cream', [0xeee6d5], **pl); one('sand', [0xcdb892], **pl); one('rose', [0xe9dcc6], **pl)
-    st = dict(rough=.12, vary=.03, tilt=.10); one('cream_stone', [0xf3ebdd, 0xeee5d4, 0xe9dfcc, 0xdccdb0], veins(34, .022, 3, slab=22), **st); one('pale', [0xe9dcc4, 0xe4d6bb, 0xdfcfb2, 0xcdb78f], veins(30, .022, 11, slab=14), **st)
-    one('brown', [0x5a3825, 0x63402b, 0x6c4730, 0x94694a], veins(24, .035, 5), **st); one('black', [0x1c1b1d, 0x232225, 0x2b2a2d, 0x6a6156], veins(30, .018, 7), **st); one('green', [0x1f4a3c, 0x28594a, 0x336a58, 0x6f9682], veins(20, .03, 9), **st); one('goldstone', [0xc8963f, 0xd6a850, 0xe0b866], speck([1, 2, 1], 13, 4), **st); one('white_stone', [0xf6f2ea, 0xeee9de], veins(26, .04, 15, 1), **st)
-    one('column', [0xf3ede1, 0xeee6d8, 0xe9e0cf, 0xddd0b7], veins(40, .022, 21, 3), rough=.30, vary=.03, tilt=.04)
+    st = dict(rough=.10, vary=.06, tilt=.12); one('cream_stone', [0xf3ebdd, 0xeee5d4, 0xe9dfcc], veins(60, 0, 3, slab=22), **st); one('pale', [0xe9dcc4, 0xe4d6bb, 0xdfcfb2], veins(60, 0, 11, slab=14), **st)
+    one('brown', [0x5a3825, 0x63402b, 0x6c4730, 0x7d5539], veins(40, .02, 5), **st); one('black', [0x1c1b1d, 0x232225, 0x2b2a2d, 0x4c4741], veins(40, .012, 7), **st); one('green', [0x1f4a3c, 0x28594a, 0x336a58, 0x6f9682], veins(20, .03, 9), **st); one('goldstone', [0xc8963f, 0xd6a850, 0xe0b866], speck([1, 2, 1], 13, 4), **st); one('white_stone', [0xf6f2ea, 0xeee9de], veins(26, .04, 15, 1), **st)
+    one('column', [0xf3ede1, 0xeee6d8, 0xe9e0cf], veins(70, 0, 21, 3), rough=.26, vary=.06, tilt=.08)
     one('gold', [0xf0bd62, 0xe6ae50, 0xf7cb78], speck([3, 3, 2], 17), rough=.27, metal=1, vary=.08, tilt=.75); one('brass', [0xe2b25c], rough=.20, metal=1, vary=.05, tilt=.35); one('bronze', [0x7a5634], rough=.34, metal=1, vary=.06, tilt=.4); one('iron', [0x211f20], rough=.42, vary=.08, coat=0)
     one('wood', [0x5a2f1c, 0x6a3a23, 0x74432a], lambda i, j, k: np.clip(1.5 + 1.6 * noise(i * .05, j * .6, k * .6, 31) + .5 * noise(i * .3, j * 1.7, k * 1.7, 32), 0, 2.99) // 1, rough=.30, vary=.05, coat=.6)
     one('carpet_dark', [0x4d463d, 0x554d43], speck([1, 1], 37), rough=.95, vary=.08); one('carpet_red', [0x7a1c20, 0x8a2628], speck([2, 1], 39), rough=.95, vary=.08)
-    one('glow', [0xffd9a0], rough=.5, glow=5.5, vary=0); one('milk', [0xfff0d6], rough=.4, glow=3.4, vary=.03); one('light', [0xffe7c2], rough=.4, glow=9, vary=0); T.crystal = L([0xfff6e4, 0xf6e0b8, 0xffffff, 0xe0bf88], speck([4, 3, 1, 1], 41), grain=1, rough=.12, glow=2.6, vary=.10, tilt=.8, coat=1); T.H = H; return T
+    one('glow', [0xffd9a0], rough=.5, glow=5.5, vary=0); one('milk', [0xfff0d6], rough=.4, glow=3.4, vary=.03); one('light', [0xffe7c2], rough=.4, glow=9, vary=0); T.crystal = L([0xfff6e4, 0xf6e0b8, 0xffffff, 0xe0bf88], lambda i, j, k: np.searchsorted([.45, .78, .9], dice(i, 0 * j, k, 41)), grain=1, rough=.12, glow=2.6, vary=.10, tilt=.8, coat=1); T.H = H; return T
 
 
 # ── mouldings ──
@@ -43,7 +43,7 @@ def cornice(H, T, q, y, k=1.0, sides='nsew', deep=.52):
     """under a ceiling at y, round the inside of a rectangle"""
     D = q_(deep * k); W, G = T.white, T.gold1; rows = [(-4, 0, D, W), (-6, -4, D - 2, W), (-10, -6, D - 8, T.ivory), (-12, -10, D - 10, W), (-14, -12, max(D - 13, 5), T.white1), (-16, -14, max(D - 15, 4), T.white1), (-17, -16, 4, G), (-20, -17, 2, T.white1)]; H.steps(q, y, rows, sides)
     for s, (w, L) in H.walls(q, y).items():
-        if s in sides: n = q_(L); w.band(dentils(T.white1), D - 8, n - D + 8, -10, D - 8); w.band(beads(G, 2), D - 2, n - D + 2, -5, D - 2)
+        if s in sides: n = q_(L); w.band(dentils(T.white1, 4, 4), D - 8, n - D + 8, -10, D - 8); w.band(beads(G, 4), D - 2, n - D + 2, -5, D - 2)
 
 
 def flutes(H, q, y0, y1, look, sides='nsew', deep=.05):

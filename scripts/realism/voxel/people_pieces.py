@@ -48,6 +48,9 @@ class Cutter:
             # The body is the same left and right; folds and what hangs over one shoulder are evened out.
             solid = b.full.astype(np.float32)
             even = (solid + solid[::-1]) / 2
+            if b.hem is not None:
+                low = slice(0, int((b.j("thighL")[1] - .1 - LOW[1]) / G))
+                even[:, low] = np.maximum(solid, solid[::-1])[:, low]
             self.full[s] = smooth(even, .75 * s / G * thin)
         self.deep = b.depth
         self.flat = b.flat
@@ -100,8 +103,20 @@ class Cutter:
             for c in range(k.shape[1]):
                 votes[np.arange(len(ix)), matter[k[:, c]]] += w[:, c] * share
             sums = votes if sums is None else sums + votes
-        out[ix] = self.paint.of(sums.argmax(1), p[ix], self.b, size)
+        out[ix] = self.paint.of(self.even(sums.argmax(1), p[ix]), p[ix], self.b, size)
         return out
+
+    def even(self, matter, p):
+        """a shirt that ends in a line"""
+        line = self.b.hemline()
+        if line is None:
+            return matter
+        up, down, rows = line
+        n = len(rows)
+        a = (np.arctan2(p[:, 0], p[:, 2]) / (2 * np.pi) + .5) * n - .5
+        high = np.interp(a, np.arange(-1, n + 1), np.r_[rows[-1], rows, rows[0]])
+        near = np.isin(matter, (up, down)) & (np.abs(p[:, 1] - high) < .11) & (np.abs(p[:, 0]) < self.b.wall(high.mean())[2] + .02)
+        return np.where(near, np.where(p[:, 1] > high, up, down), matter)
 
     # ─── Building one piece ───
 
@@ -224,6 +239,9 @@ class Cutter:
             tone = self.paint.tailor(self, q, n, self.tint(q, n, s, ban=(HAIR, SKIN) if self.paint.collar else (HAIR,)), s)
             if self.paint.collar:
                 tone[n & ring(q)] = self.paint.collar
+                if "tux" in b.who["tags"]:
+                    x, y = np.abs(q[:, 0]), np.abs(q[:, 1] - neck + .022)
+                    tone[n & (q[:, 2] > b.neck[2]) & (x < .05) & (y < np.maximum(.008, .004 + x * .42))] = self.paint.tone([22, 22, 26], "leather")
             return tone
 
         yield self.block("hips", "hips", ((-x, w1 - .42, -.25), (x, w1 + .2, .25)), hips, s, colour=dress)
@@ -321,22 +339,28 @@ class Cutter:
         d = unit(f - a)
         across = unit([-d[1], d[0], 0])
         slim = max(self.girth(a + d * .11, d, across, .09, False), self.girth(a + d * .11, d, front, .09)) + .004
-        cap = float(np.clip(self.girth(a - [.02, 0, 0], d, np.array([0, 1., 0]), .1, False) + .002, slim * .9, slim * 1.0))
+        cap = float(np.clip(self.girth(a - [.02, 0, 0], d, np.array([0, 1., 0]), .1, False) + .002, slim * .86, slim * .95))
+
+        sleeves = self.limb("arm", a, f, s, .06, .1), self.limb("fore", f, h, s, .2)
 
         def upper(p):
             q = p - a
             on, off = q @ d, self.beyond("fore", p)
             wide = np.linalg.norm(q - on[:, None] * d, axis=1)
-            sleeve = np.interp(on, [0, .1, .16], [cap, slim + .004, slim + .03])
-            own = (self.solid(p, s) | (wide < cap * np.sqrt(np.clip(1 - (on / .085) ** 2, 0, 1)))) & (wide < sleeve) & (on >= 0) & (off < 0)
+            sleeve = np.maximum(np.interp(on, [0, .1, .16], [cap, slim + .004, slim + .03]), s * .75)
+            own = (np.where(on > .1, sleeves[0](p), self.solid(p, s)) | (wide < max(cap, s * .75) * np.sqrt(np.clip(1 - (on / .085) ** 2, 0, 1)))) & (wide < sleeve) & (on >= 0) & (off < 0)
             return own, ((q ** 2).sum(1) < cap * cap) & (on < 0) | self.inner(p, s) & self.ball(p, f, e) & (off >= 0)
 
         cuff = self.b.cuff()
 
         def lower(p):
-            solid = self.solid(p, s) & (p[:, 0] > .2)
+            solid = sleeves[1](p) & (p[:, 0] > .2)
             on, off = self.beyond("fore", p), self.beyond("hand", p)
-            return solid & (on >= 0) & (off < cuff), self.inner(p, s) & self.ball(p, f, e) & (on < 0)
+            # On into the wrist, so that a bent hand still hangs on it.
+            q = p - h
+            along_ = q @ unit(h - f)
+            core = (np.linalg.norm(q - along_[:, None] * unit(h - f), axis=1) < .021) & (along_ > -.06) & (along_ < .016)
+            return solid & (on >= 0) & (off < cuff), core | (self.inner(p, s) & self.ball(p, f, e) & (on < 0))
 
         paint = lambda q, n: self.tint(q, n, s, ban=(HAIR,))
 
@@ -351,6 +375,37 @@ class Cutter:
         yield from self.pair("arm", "arm", ((-.13, -.42, -.13), (.13, .13, .13)), upper, s, F, a, colour=dress)
         F = along(h - f)
         yield from self.pair("fore", "fore", ((-.12, -.36, -.12), (.12, .12, .12)), lower, s, F, f, colour=paint)
+
+    def limb(self, name, a, b, size, side=.0, first=0.):
+        """sleeve, trouser leg, arm or leg between two joints as one drawn out shape: how far it reaches from the line between them, by the way along it and round it,
+        with the creases of the picture evened out. -> f(p) inside or not"""
+        key = name, size
+        if not hasattr(self, "_limbs"):
+            self._limbs = {}
+        if key not in self._limbs:
+            d, long = unit(b - a), np.linalg.norm(b - a)
+            u = unit(np.cross(d, [0, 0, 1.]))
+            w = np.cross(d, u)
+            t = np.arange(first, long + .005, .01)
+            phi = np.arange(48) * np.pi / 24
+            r = np.arange(.01, .14, .0025)
+            ray = np.cos(phi)[:, None] * u + np.sin(phi)[:, None] * w
+            p = a + t[:, None, None, None] * d + r[None, None, :, None] * ray[None, :, None]
+            on = (self.field(self.full[size], p.reshape(-1, 3)) > .5) & (p.reshape(-1, 3)[:, 0] > side)
+            on = on.reshape(len(t), 48, len(r))
+            reach = np.where(on.all(2), len(r), np.argmin(on, 2)) * .0025 + .01
+            reach = nd.median_filter(np.pad(np.pad(reach, ((0, 0), (3, 3)), mode="wrap"), ((3, 3), (0, 0)), mode="edge"), 5)[3:-3, 3:-3]
+            # Never so thin that large cubes would miss it.
+            reach = np.maximum(nd.gaussian_filter(reach, (3.2, 1.8), mode=("nearest", "wrap")), size * .75)
+            self._limbs[key] = a, d, u, w, np.pad(reach, ((0, 0), (1, 1)), mode="wrap"), first
+        a, d, u, w, reach, first = self._limbs[key]
+
+        def inside(p):
+            q = p - a
+            x, z = q @ u, q @ w
+            t, phi = (q @ d - first) / .01, (np.arctan2(z, x) % (2 * np.pi)) * 24 / np.pi + 1
+            return np.hypot(x, z) < nd.map_coordinates(reach, [t, phi], order=1, mode="nearest")
+        return inside
 
     def joint_round(self, name, at, d):
         u = unit(np.cross(d, [0, 0, 1.]) if abs(d[2]) < .9 else [1., 0, 0])
@@ -405,9 +460,12 @@ class Cutter:
         bare = b.leg_round  # what is hidden under a skirt: (y, radius, middle x, z)
         lining = self.paint.lining(b)
 
+        even = self.limb("thigh", t, k, s, .004, .15), self.limb("shin", k, f, s, .004)
+
         def leg(p):
             """the leg itself: the body, or under a skirt what must be there"""
-            on = self.solid(p, s)
+            y = p[:, 1]
+            on = np.where((y < t[1] - .16) & (y > .17), np.where(y > k[1], even[0](p), even[1](p)), self.solid(p, s))
             if hem is not None:
                 free = p[:, 1] < hem - (.02 if hem < .2 else .004)
                 at = [np.interp(p[:, 1], bare[:, 0], bare[:, c]) for c in (1, 2, 3)]

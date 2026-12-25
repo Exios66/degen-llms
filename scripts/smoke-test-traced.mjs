@@ -13,10 +13,11 @@ import { burning, daylights } from "../docs/js/gfx/skyline-sums.js";
 import { ROOM, figureMaterial, worldMaterial } from "../docs/js/gfx/traced/light.js";
 import { TracedLight, sharesAt } from "../docs/js/gfx/traced/room-light.js";
 import { TONE, TONE_GLSL } from "../docs/js/gfx/traced/tone.js";
+import { Reef } from "../docs/js/gfx/voxel/reef.js";
 import { Atlas, lightSheet, parseVox, readVox } from "../docs/js/gfx/voxel/vox-file.js";
 import { WORLD } from "../docs/js/gfx/world-files.js";
 import { hourAt, newHour } from "../docs/js/gfx/vegas/hours.js";
-import { DataUtils, MeshPhysicalMaterial, ShaderChunk, Vector3 } from "../docs/vendor/three.bundle.js";
+import { DataUtils, Matrix4, MeshPhysicalMaterial, ShaderChunk, Vector3 } from "../docs/vendor/three.bundle.js";
 import { ROOMS } from "../docs/rpg/js/world3d/rooms/index.js";
 
 const docs = join(dirname(fileURLToPath(import.meta.url)), "../docs"); const world = join(docs, "assets/world"); let passed = 0;
@@ -78,6 +79,26 @@ check("what the rooms share is small enough", () => {
   assert.ok(high <= 8e6, `${(high / 1e6).toFixed(1)} MB of materials and cars`); assert.ok(low <= 1.5e6, `${(low / 1e6).toFixed(1)} MB of materials on low`);
 });
 
+check("no two fields of colour share a place in the atlas", () => {
+  const atlas = new Atlas(256, 64); const taken = new Map(); let seed = 7; const dice = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  for (let i = 0; i < 1500; i += 1) {
+    const w = 1 + Math.floor(dice() * dice() * 80); const h = 1 + Math.floor(dice() * dice() * 90); const [x, y] = atlas.place(w, h); assert.ok(x >= 0 && x + w <= atlas.width && y + h <= atlas.height, "inside the atlas");
+    for (let b = y; b < y + h; b += 1) for (let a = x; a < x + w; a += 1) { const k = b * atlas.width + a; assert.ok(!taken.has(k), `fields ${taken.get(k)} and ${i} overlap`); taken.set(k, i); }
+  }
+  assert.ok(taken.size > 0.8 * atlas.width * atlas.low, "little of it stays empty");
+});
+check("fish swim where they look, never jump, stay in the tank, and rest in calm mode", () => {
+  const box = [0, 1, 0, 9, 2.6, 1.2]; const reef = new Reef({ box }); const m = new Matrix4(); const last = new Map();
+  for (let t = 0; t < 120; t += 0.05) {
+    reef.tick(t, false);
+    reef.shoals.forEach(({ body, fish, kind }) => fish.forEach((_, i) => {
+      body.getMatrixAt(i, m); const at = new Vector3().setFromMatrixPosition(m); const looks = new Vector3(1, 0, 0).transformDirection(m); const key = `${kind.name} ${i}`; const was = last.get(key); last.set(key, at);
+      assert.ok(at.x > box[0] && at.x < box[3] && at.y > box[1] && at.y < box[4] && at.z > box[2] && at.z < box[5], `${key} is out of the water`); if (!was) return;
+      assert.ok(at.distanceTo(was) < 0.04, `${key} jumps`); if (Math.abs(looks.x) > 0.9) assert.ok((at.x - was.x) * looks.x >= 0, `${key} swims backwards`);
+    }));
+  }
+  const now = () => reef.shoals.map(({ body }) => [...body.instanceMatrix.array].join()).join("|"); reef.tick(3, true); const still = now(); reef.tick(99, true); assert.equal(now(), still, "still in calm mode"); reef.dispose();
+});
 check("a file of cubes becomes faces, colours and places in the light", () => {
   // Two cubes of 10 cm side by side seen from above, one gold, one red; and the red one's side, of one colour.
   const header = { tones: [[250, 200, 90, 0], [200, 20, 30, 1]], stuffs: [{ rough: 0.25, metal: 1, glow: 0, coat: 0, vary: 0.1, tilt: 1, grain: 1 }, { rough: 0.5, metal: 0, glow: 4, coat: 0, vary: 0, tilt: 0, grain: 2, dye: 1 }], parts: [{ name: "a", n: [1, 0, 1, 0, 0, 0], cell: 0.1, at: [1, 0, 2], light: 1, hollow: 0, cut: 1 }], sheet: [64, 32], columns: [] };
@@ -106,7 +127,7 @@ for (const id of rooms) check(`${id}: files, format, size`, () => {
     for (const [file, tag] of [["room.vox", ""], ["room.small.vox", ".small"]]) {
       const { header, plane, w, h, tone, mosaic, dark } = parseVox(unpacked(`${id}/${file}`)); const count = header.parts.reduce((n, p) => n + p.n.reduce((a, b) => a + b, 0), 0); assert.equal(count, plane.length, file); const [{ w: wide, h: high_, small }] = spec.atlases; assert.deepEqual(header.sheet, tag ? small : [wide, high_], `${file}: sheet`);
       let i = 0; let faces = 0; let hollow = 0; const ws = new Uint16Array(count); const hs = new Uint16Array(count); for (const part of header.parts) for (let k = part.n.reduce((a, b) => a + b, 0); k > 0; k -= 1, i += 1) { if (!tone[i]) faces += w[i] * h[i]; else assert.ok(tone[i] <= header.tones.length); if (part.hollow) hollow += w[i] * h[i]; if (part.light) { ws[i] = Math.ceil(w[i] / part.light); hs[i] = Math.ceil(h[i] / part.light); } }
-      assert.equal(mosaic.length, faces, `${file}: colours`); assert.equal(dark.length, hollow, `${file}: hollows`); assert.ok(mosaic.every((t) => t < header.tones.length)); assert.ok(lightSheet(ws, hs, header.sheet[0]).height <= header.sheet[1], `${file}: the light fits`); assert.ok(count <= 300000, `${file}: ${count} rectangles`);
+      assert.equal(mosaic.length, faces, `${file}: colours`); assert.equal(dark.length, hollow, `${file}: hollows`); assert.ok(mosaic.every((t) => t < header.tones.length)); assert.ok(lightSheet(ws, hs, header.sheet[0]).height <= header.sheet[1], `${file}: the light fits`); assert.ok(count <= (tag ? 120000 : 300000), `${file}: ${count} rectangles`);
       if (tag) low += bytes(`${id}/${file}`); else high += bytes(`${id}/${file}`);
     }
   }

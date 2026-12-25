@@ -105,6 +105,7 @@ def palm(v, y0, n, high, reach, greens, r=.05, leaf=.42, lift=.8, leaflets=0, dr
     for i in range(n):
         a = turn + i * 2.39996 + v.rng.uniform(-.2, .2); k = (i + .5) / n; up = high * (1.0 - .42 * k) * v.rng.uniform(.93, 1.05); out = reach * (.55 + .5 * k) * v.rng.uniform(.92, 1.08); c, s = math.cos(a), math.sin(a); b = r * (.4 + .6 * k)
         P = [(c * b, y0, s * b), (c * (b + out * .10), y0 + up * .45, s * (b + out * .10)), (c * out * .38, y0 + up * .86, s * out * .38), (c * out * .72, y0 + up * .98, s * out * .72), (c * out, y0 + up * (.80 - .15 * k), s * out)]
+        if v.h >= .05 and i % 4 == 3: continue      # from afar fewer will do
         frond(v, P, None, leaflets, leaf * (.85 + .3 * v.rng.random()), greens, droop, first=.34, wide=2 if v.h < .03 else 1)
 
 
@@ -125,7 +126,11 @@ def kentia(v): brasspot(v, .27, .45); palm(v, .45, 12, 2.45, 1.42, GREENS, leaf=
 def borne(v):
     c = cloth('velvet', '#9c1f33', dye=True); d = 'velvet #741424 dye'; v.cyl(0, 0, 0, .10, .90, c=WAL); v.cyl(0, 0, .10, .125, .925, c=BRASS); v.lathe([(.95, .125), (.975, .15), (.975, .35), (1.0, .375), (1.0, .425), (.97, .45)], c=c); v.sdf(lambda x, y, z: np.hypot(x, z) > .94, (-1.1, .35, -1.1), (1.1, .375, 1.1), BRASS, 'paint'); n = 40
     v.sdf(lambda x, y, z: (np.hypot(x, z) > .93) & (np.round((np.arctan2(x, z) + pi) / tau * n * 4) % 4 == 0), (-1.1, .125, -1.1), (1.1, .175, 1.1), BRASS, 'paint')
-    f = lambda x, y, z: np.hypot(x, z) <= .52 - .10 * ((y - .45) / .5) + .030 * np.abs(np.cos(np.arctan2(x, z) * 8)); v.sdf(f, (-.6, .45, -.6), (.6, .95, .6), c); v.sdf(lambda x, y, z: (np.abs(np.cos(np.arctan2(x, z) * 8)) < .16) & (np.hypot(x, z) > .34), (-.6, .45, -.6), (.6, .925, .6), d, 'paint')
+    R = lambda y: .525 - .025 * np.floor((y - .45) / .125 + 1e-6); a = lambda x, z: (np.arctan2(x, z) + pi) / tau * 16 % 1; v.sdf(lambda x, y, z: np.hypot(x, z) <= R(y), (-.6, .45, -.6), (.6, .95, .6), 'velvet #9c1f33 dye')      # an upright back in sixteen panels with two rows of buttons
+    v.sdf(lambda x, y, z: (np.minimum(a(x, z), 1 - a(x, z)) * np.hypot(x, z) * tau / 16 < .0126) & (np.hypot(x, z) > .3), (-.6, .45, -.6), (.6, .95, .6), d, 'paint')
+    for i in range(16):
+        q = (i + .5) / 16 * tau - pi
+        for y in (.5875, .7875): r = float(R(np.array(y))); v.box(*[r * math.sin(q) + s * .0125 for s in (-1, 1)], y - .0125, y + .0125, *[r * math.cos(q) + s * .0125 for s in (-1, 1)], BRASS)
     v.cyl(0, 0, .95, 1.0, .45, c=WAL); v.cyl(0, 0, .975, 1.0, .46, c=BRASS, mode='under'); v.cyl(0, 0, .975, 1.0, .36, c=SOIL); palm(v, 1.0, 11, 1.95, 1.22, GREENS, leaf=.42, r=.08)
 
 
@@ -272,4 +277,4 @@ def notice(v):
 def balloons(v):
     C = ('#c8283c', '#e8b23a', '#1f7a80', '#f2ede2', '#c8283c', '#e8b23a', '#1f7a80'); v.box(-.05, .05, 0, .05, -.05, .05, BRASS, r=.02)
     for i, (x, y, z) in enumerate(((0, 2.16, 0), (.24, 1.98, .08), (-.23, 1.95, .10), (.05, 1.86, -.25), (.12, 1.72, .24), (-.20, 1.70, -.15), (.26, 1.68, -.13))):
-        v.lathe([(.012, y - .185), (.055, y - .14), (.115, y - .05), (.135, y + .03), (.115, y + .11), (.06, y + .155), (.012, y + .165)], x, z, 'lacquer ' + C[i]); v.box(x - .012, x + .012, y - .20, y - .1875, z - .012, z + .012, 'lacquer ' + darker(C[i], .8)); v.line(spline(np.array([(x, y - .2, z), (x * .75, (y - .2) * .66, z * .75), (x * .2, .5, z * .2), (0, .04, 0)]), 20), 'cloth #cfa552'); v.sdf(lambda X, Y, Z: (X - x + .06) ** 2 + (Y - y - .07) ** 2 + (Z - z - .09) ** 2 < .022 ** 2, (x - .1, y, z), (x, y + .12, z + .15), 'lacquer #ffffff', 'paint')
+        v.lathe([(.012, y - .185), (.055, y - .14), (.115, y - .05), (.135, y + .03), (.115, y + .11), (.06, y + .155), (.012, y + .165)], x, z, 'lacquer ' + C[i]); v.box(x - .012, x + .012, y - .20, y - .1875, z - .012, z + .012, 'lacquer ' + darker(C[i], .8)); string(v, [(x, y - .2, z), (x * .75, (y - .2) * .66, z * .75), (x * .2, .5, z * .2), (0, .04, 0)]); v.sdf(lambda X, Y, Z: (X - x + .06) ** 2 + (Y - y - .07) ** 2 + (Z - z - .09) ** 2 < .022 ** 2, (x - .1, y, z), (x, y + .12, z + .15), 'lacquer #ffffff', 'paint')

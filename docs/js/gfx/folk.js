@@ -24,7 +24,7 @@ export class Body {
   constructor(id, who) { this.id = id; this.who = who; this.worn = 0; this.left = 0; this.small = false; this.large = false; this.shape = new Shape(); this.figure = null; }
 
   /** @param {"small" | "large"} which @param {ArrayBuffer} bytes unpacked @param {object} book cast.json */
-  add(which, bytes, book) { if (this[which]) return; this[which] = true; this.shape.add(bytes); if (this.shape.figure) this.figure ??= { ...this.shape.figure, joints: Float32Array.from(this.shape.figure.joints), bones: book.bones, parents: book.parent }; }
+  add(which, bytes, book) { if (this[which]) return; this.shape.add(bytes); this[which] = true; if (this.shape.figure) this.figure ??= { ...this.shape.figure, joints: Float32Array.from(this.shape.figure.joints), bones: book.bones, parents: book.parent }; }
 
   dispose() { this.shape.dispose(); }
 }
@@ -50,7 +50,7 @@ class Folk {
     try {
       // The small file says how somebody is built: nobody does without it.
       const [small, fine] = await Promise.all([this.here.get(id)?.small ? null : read(`vox/${id}_s.vox`).then(unzip), large ? read(`vox/${id}.vox`).then(unzip) : null]);
-      const body = this.here.get(id) ?? new Body(id, who); if (small) body.add("small", small, this.book); if (fine) body.add("large", fine, this.book); this.here.set(id, body); this._tidy(body); return body;
+      const body = this.here.get(id) ?? new Body(id, who); const first = small ?? (body.small ? null : await read(`vox/${id}_s.vox`).then(unzip)); if (first) body.add("small", first, this.book); if (fine) body.add("large", fine, this.book); if (!body.figure) throw new Error(`vox/${id}: nobody in it`); this.here.set(id, body); this._tidy(body); return body;
     } catch (error) { if (!this.here.has(id)) this.missing.add(id); throw error; }
   }
 

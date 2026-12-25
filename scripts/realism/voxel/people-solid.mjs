@@ -1,7 +1,9 @@
 /**
  * People of cubes as solids, for checks without a browser: which cells of each piece are full, and where they are in a pose.
- *   const solid = solids(bytes, 1)            pieces of a level: { name, bone, cell, frame, origin, low, size, full, count }
- *   placed(piece, rig matrix)                 -> { inside(x, y, z, deep), points }
+ *   const solid = solids(bytes, 1)            pieces of a level: { name, bone, cell, frame, origin, low, size, full, count, open: rows of cubes that do not end }
+ *   put(matrix, x, y, z, out), undo(matrix)   from the space of a piece into that of the body and back; matrices are those of the frame, one a slot
+ *   depth(piece, x, y, z)                     how many cells deep a place lies in it
+ *   contacts(person, pieces)                  what a person does at this moment that no body can, in metres: see there
  */
 import { parseVox } from "../../../docs/js/gfx/voxel/vox-file.js";
 
@@ -14,8 +16,8 @@ export function solids(bytes, level) {
     const [nx, mx] = [from + part.n[0], from + part.n[0] + part.n[1]]; let low = [Infinity, Infinity, Infinity]; let high = [-Infinity, -Infinity, -Infinity]; const see = (x, y, z) => { low = [Math.min(low[0], x), Math.min(low[1], y), Math.min(low[2], z)]; high = [Math.max(high[0], x), Math.max(high[1], y), Math.max(high[2], z)]; };
     for (let r = from; r < mx; r += 1) { see(plane[r], v[r], u[r]); see(plane[r], v[r] + h[r] - 1, u[r] + w[r] - 1); } const size = high.map((a, k) => a - low[k] + 1); const full = new Uint8Array(size[0] * size[1] * size[2]); const spot = (x, y, z) => x - low[0] + size[0] * (y - low[1] + size[1] * (z - low[2])); const ends = new Uint8Array(full.length);
     for (let r = from; r < mx; r += 1) for (let a = 0; a < h[r]; a += 1) for (let b = 0; b < w[r]; b += 1) ends[spot(plane[r], v[r] + a, u[r] + b)] |= r < nx ? 2 : 1;
-    let many = 0; for (let z = 0; z < size[2]; z += 1) for (let y = 0; y < size[1]; y += 1) { let on = false; for (let x = 0; x < size[0]; x += 1) { const k = x + size[0] * (y + size[1] * z); if (ends[k] & 1) on = true; if (on) { full[k] = 1; many += 1; } if (ends[k] & 2) on = false; } }
-    const at = low.map((a, k) => a * part.cell + part.at[k]); const deep = depths(full, size); out.push({ ...part, low: at, size, full, deep, count: many });
+    let many = 0; let open = 0; for (let z = 0; z < size[2]; z += 1) for (let y = 0; y < size[1]; y += 1) { let on = false; for (let x = 0; x < size[0]; x += 1) { const k = x + size[0] * (y + size[1] * z); if (ends[k] & 1) { if (on) open += 1; on = true; } if (on) { full[k] = 1; many += 1; } if (ends[k] & 2) { if (!on) open += 1; on = false; } } if (on) open += 1; }
+    const at = low.map((a, k) => a * part.cell + part.at[k]); const deep = depths(full, size); out.push({ ...part, low: at, size, full, deep, count: many, open });
   }
   return out;
 }
@@ -42,3 +44,25 @@ export function undo(m) {
 
 /** How deep a place of the piece's own space lies in it, in cells; 0 outside. */
 export function depth(piece, x, y, z) { const { low, cell, size: [a, b, c], deep } = piece; const i = Math.floor((x - low[0]) / cell); const j = Math.floor((y - low[1]) / cell); const k = Math.floor((z - low[2]) / cell); return i < 0 || j < 0 || k < 0 || i >= a || j >= b || k >= c ? 0 : deep[i + a * (j + b * k)]; }
+
+const TRUNK = ["hips", "mid", "top", "neck", "head"]; const JOINTS = [["arm", "top", "arm", 0.03], ["fore", "arm", "fore", 0.024], ["hand", "fore", "", 0.016], ["thigh", "hips", "thigh", 0.04], ["shin", "thigh", "shin", 0.03], ["foot", "shin", "foot", 0.018]];
+const BALL = []; for (let x = -1; x <= 1; x += 0.5) for (let y = -1; y <= 1; y += 0.5) for (let z = -1; z <= 1; z += 0.5) if (Math.hypot(x, y, z) < 1.01) BALL.push([x, y, z]);
+
+/**
+ * @param {object} who a Person after update() @param {ReturnType<typeof solids>} pieces of one level @param {ReturnType<typeof solids>} [fine] those of the finest, for the joints
+ * @returns {{ arm: number, where: string, hands: number, gap: number, joint: string, low: number, high: number }} how deep a forearm or a hand lies in the own body or skirt, how deep one hand in the
+ *   other, which share of a small ball round a joint no piece fills, and how high the lower of both soles is over the floor (low: the lowest cube, high: the same if both are in the air)
+ */
+export function contacts(who, pieces, fine = pieces) {
+  const { frame } = who; frame.update(); const { rig } = frame; const mats = frame.boneMatrices; const by = Object.fromEntries(pieces.map((p) => [p.name, p])); const small = Object.fromEntries(fine.map((p) => [p.name, p])); const slot = Object.fromEntries(rig.slots.map((s, i) => [s.name, i])); const a = [0, 0, 0]; const b = [0, 0, 0]; const backs = {};
+  const at = (name) => mats.subarray(slot[name] * 16, slot[name] * 16 + 16); const back = (name) => (by[name] ? (backs[name] ??= undo(at(name)) ?? false) : false); const out = { arm: 0, where: "", hands: 0, gap: 0, joint: "", low: Infinity, high: 0 };
+  const deepest = (name, targets) => { let worst = 0; let where = ""; const skin = shell(by[name]); for (const target of targets) { const inverse = back(target); if (!inverse) continue; for (let i = 0; i < skin.length; i += 3) { put(at(name), skin[i], skin[i + 1], skin[i + 2], a); put(inverse, ...a, b); const d = depth(by[target], ...b) * by[target].cell; if (d > worst) { worst = d; where = `${name} in ${target}`; } } } return [worst, where]; };
+  const rings = pieces.filter((p) => p.name.startsWith("skirt")).map((p) => p.name); const hand = ["L", "R"].map((s, i) => rig.shown[i] + s);
+  ["L", "R"].forEach((s, i) => {
+    for (const [name, targets] of [[`fore${s}`, ["mid", "hips", "head", ...rings]], [hand[i], [...TRUNK, ...rings, "thighL", "thighR"]]]) { const [d, where] = deepest(name, targets); if (d > out.arm) { out.arm = d; out.where = where; } }
+    const [d] = deepest(hand[i], [hand[1 - i], `fore${"RL"[i]}`]); out.hands = Math.max(out.hands, d);
+    for (const [bone, one, two, r] of JOINTS) { const j = who.names.indexOf(bone + s) * 3; const names = [TRUNK.includes(one) ? one : one + s, two ? two + s : hand[i], ...(bone === "thigh" ? rings.slice(0, 1) : [])]; const none = BALL.filter(([x, y, z]) => !names.some((n) => small[n] && back(n) && depth(small[n], ...put(back(n), frame.at[j] + x * r, frame.at[j + 1] + y * r, frame.at[j + 2] + z * r, b)))).length / BALL.length; if (none > out.gap) { out.gap = none; out.joint = bone + s; } }
+    let sole = Infinity; for (const n of [`foot${s}`, `toe${s}`]) if (by[n]) { const skin = shell(by[n]); for (let k = 0; k < skin.length; k += 3) sole = Math.min(sole, put(at(n), skin[k], skin[k + 1], skin[k + 2], a)[1] - by[n].cell / 2); } out.low = Math.min(out.low, sole);
+  });
+  out.high = out.low; return out;
+}

@@ -2,10 +2,11 @@
  * Hats and glasses, badges, and everything people carry: real things in metres from docs/assets/people/things.bin (scripts/realism/people/things.py).
  * Each is a mesh of its own: what is worn hangs on a bone, what is in the hand where motion.js says the hand holds it.
  */
-import { BufferAttribute, BufferGeometry, Group, Matrix4, Mesh, MeshPhysicalMaterial, MeshStandardMaterial, Quaternion, Sphere, Vector3 } from "../../vendor/three.bundle.js";
+import { BoxGeometry, BufferAttribute, BufferGeometry, Group, Matrix4, Mesh, MeshPhysicalMaterial, MeshStandardMaterial, Quaternion, Sphere, Vector3 } from "../../vendor/three.bundle.js";
 import { calm, lightOf } from "./casting.js";
 import { thingStuff } from "./figure-stuff.js";
 import { figureMaterial } from "./traced/light.js";
+import { heldThing, loadHeld } from "./voxel/held.js";
 
 let book = null; let loading = null;
 
@@ -28,7 +29,7 @@ export function loadThings(read = fetched) {
     }
     // Indices count back from the newest point so far, thing by thing.
     for (const thing of Object.values(head.things)) for (const part of [thing.solid, thing.glass]) for (const [, , first, n] of Object.values(part ?? {})) for (let i = first, top = 0; i < first + n; i += 1) { const v = top - own.index[i]; own.index[i] = v; if (v === top) top += 1; }
-    book = { ...head, ...own }; return book;
+    if (read === fetched) await loadHeld().catch((error) => console.warn("held.vox", error)); book = { ...head, ...own }; return book;
   })();
   loading.catch(() => { loading = null; });
   return loading;
@@ -76,57 +77,41 @@ function place(at, figure, name) {
 export function wornThings(figure, look, plain) {
   const list = []; const { anchors: a, joints, bones } = figure; if (!book) return list;
   const put = (name, matrix, bone, main, second) => {
-    for (const kind of ["solid", "glass"]) {
-      const object = mesh(name, kind, main, second, plain); if (!object) continue; object.userData.reach = 5; const j = joints; const b = bone * 3; const rest = matrix.clone().premultiply(m2.makeTranslation(-j[b], -j[b + 1], -j[b + 2]));
-      list.push({ object, follow(frame) { boneMatrix(frame, bone, object.matrix).multiply(rest); object.matrixWorldNeedsUpdate = true; } });
-    }
+    const j = joints; const b = bone * 3; const rest = matrix.clone(); if (!name.startsWith("glove")) rest.premultiply(m2.makeTranslation(-j[b], -j[b + 1], -j[b + 2]));
+    // Cubes for what is solid; the glass of spectacles stays as thin as it is.
+    const cubes = [[name, main], [`${name}_trim`, second]].map(([part, colour]) => heldThing(part, colour, { plain, glass: null })).filter(Boolean); const meshes = cubes.flatMap((c) => c.meshes); if (!meshes.length) { const o = mesh(name, "solid", main, second, plain); if (o) meshes.push(o); } const glass = mesh(name, "glass", main, second, plain); if (glass) meshes.push(glass);
+    meshes.forEach((object, i) => { list.push({ object, follow(frame) { boneMatrix(frame, bone, object.matrix).multiply(rest); object.matrixWorldNeedsUpdate = true; if (!i) for (const c of cubes) c.follow(); } }); });
   };
   const accent = look.accent ?? 0xe2ac4a; const head = bones.indexOf("head"); const top = bones.indexOf("top");
   if (look.hat && !figure.hatted) put(look.hat, place("crown", figure, look.hat), head, look.hatColor ?? DYES[look.hat] ?? look.color ?? 0x24222e, accent);
   if (look.glasses && !figure.glasses) put(look.glasses === "shades" ? "shades" : "clear", place("nose", figure), head, 0xffffff, look.frame ?? 0x241a16);
   const tint = look.wornColor ?? DYES[look.worn] ?? accent;
   if (look.worn === "badge") { const { at, normal } = a.breast; put("badge", m.compose(p.fromArray(at), q.setFromUnitVectors(n.set(0, 0, 1), s.fromArray(normal)), s.set(1, 1, 1)), top, tint, tint); }
-  if (look.worn === "wristband") { const { at, way, r } = a.wrist; put("wristband", m.compose(p.fromArray(at), q.setFromUnitVectors(s.set(0, 1, 0), n.fromArray(way)), s.set(r, 1, r)), bones.indexOf("foreTwistL"), tint, tint); }
+  if (look.worn === "wristband") { const { at, way, r } = a.wrist; put("wristband", m.compose(p.fromArray(at), q.setFromUnitVectors(s.set(0, 1, 0), n.fromArray(way)), s.set(r / 0.034, 1, r / 0.034)), bones.indexOf("foreTwistL"), tint, tint); }
   if (look.worn === "lanyard") {
     const { at } = a.sternum; put("lanyard", m.compose(p.fromArray(at), q.identity(), s.set(1, 1, 1)), top, tint, tint);
     const object = new Mesh(ribbon(figure, tint), thingStuff({ plain })); object.matrixAutoUpdate = false; object.raycast = () => {}; const b = top * 3; const rest = new Matrix4().makeTranslation(-joints[b], -joints[b + 1], -joints[b + 2]); list.push({ object, follow(frame) { boneMatrix(frame, top, object.matrix).multiply(rest); object.matrixWorldNeedsUpdate = true; } });
   }
   if (look.gloves !== undefined && look.gloves !== null) for (const side of ["L", "R"]) {
-    const hand = bones.indexOf(`hand${side}`); const object = new Mesh(glove(figure, side, look.gloves, accent), thingStuff({ plain })); object.matrixAutoUpdate = false; object.castShadow = object.receiveShadow = true; object.raycast = () => {};
-    list.push({ object, follow(frame) { boneMatrix(frame, hand, object.matrix); object.matrixWorldNeedsUpdate = true; } });
+    put(`glove${side}`, gloved(figure, side, new Matrix4()), bones.indexOf(`hand${side}`), look.gloves, accent);
   }
   return list;
 }
 
-/** A boxing glove round a closed fist, in the space of the hand's bone: the padded mitt, the thumb beside it, the cuff with its band. */
-function glove({ joints, bones }, side, colour, band) {
+/** Where a boxing glove (worn.vox) lies in the space of the hand's bone: x to the thumb, y to where the fingers close, z along the arm. */
+function gloved({ joints, bones }, side, out) {
   const spot = (name) => new Vector3().fromArray(joints, bones.indexOf(name + side) * 3); const wrist = spot("hand"); const way = spot("middle1").sub(wrist).normalize();
   // The fingers close downwards from how the body was modelled; the thumb lies to the side.
-  const palm = new Vector3(0, -1, 0); palm.addScaledVector(way, -palm.dot(way)).normalize(); const thumb = new Vector3().crossVectors(way, palm); if (thumb.dot(spot("thumb2").sub(wrist)) < 0) thumb.negate();
-  const position = []; const uv = []; const tint = []; const stuff = []; const list = []; const at = new Vector3();
-  const main = linear(colour).map((c) => Math.round(coded(c) * 255)); const other = linear(band).map((c) => Math.round(coded(c) * 255));
-  /** A grid of points bent round: `spots(u, v)` gives along the arm, to the thumb, to the palm; the dye goes by u. */
-  const skin = (rows, around, spots, dye) => {
-    const base = position.length / 3;
-    for (let i = 0; i <= rows; i += 1) for (let j = 0; j <= around; j += 1) { const u = i / rows; const v = (j / around) * Math.PI * 2; const [a, b, c] = spots(u, v); at.set(0, 0, 0).addScaledVector(way, a).addScaledVector(thumb, b).addScaledVector(palm, c); position.push(at.x, at.y, at.z); uv.push(j / around * 0.42, u * 0.26); tint.push(...dye(u), 255); stuff.push(0, 6, 96, 255); }
-    for (let i = 0; i < rows; i += 1) for (let j = 0; j < around; j += 1) { const k = base + i * (around + 1) + j; list.push(k, k + around + 1, k + 1, k + 1, k + around + 1, k + around + 2); }
-  };
-  const egg = (u, power) => Math.max(0, Math.sin(u * Math.PI)) ** power;
-  skin(14, 22, (u, v) => { const w = egg(u, 0.62); const c = Math.cos(v); const d = Math.sin(v); return [0.085 - Math.cos(u * Math.PI) * 0.092, c * w * 0.064 * (1 + 0.1 * u), 0.014 + d * w * (d > 0 ? 0.05 : 0.058) + Math.sin(u * Math.PI) * 0.006]; }, () => main);
-  skin(9, 12, (u, v) => { const w = egg(u, 0.6); return [0.052 - Math.cos(u * Math.PI) * 0.05, 0.058 + Math.sin(u * Math.PI) * 0.008 + Math.cos(v) * w * 0.024, 0.026 + Math.sin(v) * w * 0.026]; }, () => main);
-  skin(7, 18, (u, v) => { const r = 0.043 + 0.007 * (1 - u) + (u > 0.3 && u < 0.72 ? 0.0025 : 0); return [-0.088 + u * 0.115, Math.cos(v) * r, Math.sin(v) * r * 0.92 + 0.004 * u]; }, (u) => (u > 0.28 && u < 0.72 ? other : main));
-  const g = new BufferGeometry(); g.setIndex(list); g.setAttribute("position", new BufferAttribute(new Float32Array(position), 3)); g.setAttribute("uv", new BufferAttribute(new Float32Array(uv), 2)); g.setAttribute("tint", new BufferAttribute(new Uint8Array(tint), 4, true)); g.setAttribute("stuff", new BufferAttribute(new Uint8Array(stuff), 4, true));
-  g.computeVertexNormals(); return g;
+  const palm = new Vector3(0, -1, 0); palm.addScaledVector(way, -palm.dot(way)).normalize(); const thumb = new Vector3().crossVectors(palm, way); return out.makeBasis(thumb, palm, way);
 }
 
-/** The band of a lanyard, laid over the breast from both sides of the neck to where the card hangs. */
+/** The band of a lanyard: small cubes laid over the breast from both sides of the neck to where the card hangs. */
 function ribbon(figure, tint) {
-  const { band } = figure.anchors; const position = []; const uv = []; const list = []; const normal = []; const colour = []; const kind = []; const dye = linear(tint).map((c) => Math.round(coded(c) * 255));
-  for (const side of band) side.forEach(([x, y, z], i) => {
-    for (const e of [0, 1]) { position.push(x + (e - 0.5) * 0.014, y, z); normal.push(0, 20, 125, 0); uv.push(e * 0.014, i * 0.02); colour.push(...dye, 255); kind.push(0, 6, 120, 255); }
-    if (i) { const k = position.length / 3 - 4; list.push(k, k + 2, k + 1, k + 1, k + 2, k + 3); }
-  });
-  const g = new BufferGeometry(); g.setIndex(list); g.setAttribute("position", new BufferAttribute(new Float32Array(position), 3)); g.setAttribute("normal", new BufferAttribute(new Int8Array(normal), 4, true)); g.setAttribute("uv", new BufferAttribute(new Float32Array(uv), 2)); g.setAttribute("tint", new BufferAttribute(new Uint8Array(colour), 4, true)); g.setAttribute("stuff", new BufferAttribute(new Uint8Array(kind), 4, true)); return g;
+  const size = 0.0125; const cells = new Map(); const dye = linear(tint).map((c) => Math.round(coded(c) * 255));
+  for (const side of figure.anchors.band) side.forEach((to, i) => { if (!i) return; const from = side[i - 1]; const steps = Math.ceil(Math.hypot(...to.map((v, c) => v - from[c])) / size * 2); for (let n = 0; n <= steps; n += 1) { const cell = to.map((v, c) => Math.round((from[c] + ((v - from[c]) * n) / steps) / size)); cells.set(cell.join(), cell); } });
+  const box = new BoxGeometry(size, size, size); const { position: corner, normal: way } = box.attributes; const each = corner.count; const count = cells.size * each; const g = new BufferGeometry(); const position = new Float32Array(count * 3); const normal = new Int8Array(count * 4); const colour = new Uint8Array(count * 4); const kind = new Uint8Array(count * 4); const list = []; let o = 0;
+  for (const cell of cells.values()) { for (const i of box.index.array) list.push(o + i); for (let i = 0; i < each; i += 1, o += 1) { for (let c = 0; c < 3; c += 1) { position[o * 3 + c] = corner.array[i * 3 + c] + cell[c] * size; normal[o * 4 + c] = way.array[i * 3 + c] * 127; } colour.set([...dye, 255], o * 4); kind.set([0, 6, 200, 255], o * 4); } }
+  box.dispose(); g.setIndex(list); g.setAttribute("position", new BufferAttribute(position, 3)); g.setAttribute("normal", new BufferAttribute(normal, 4, true)); g.setAttribute("uv", new BufferAttribute(new Float32Array(count * 2), 2)); g.setAttribute("tint", new BufferAttribute(colour, 4, true)); g.setAttribute("stuff", new BufferAttribute(kind, 4, true)); return g;
 }
 
 // ─── Glass, and things in hand ─────────────────────────────────────────────
@@ -171,12 +156,13 @@ const WHEEL = 0.3045;
 export function handOver(carry, look, plain, seed) {
   if (!carry || !book?.things[carry]) return null;
   const main = look.carryColor ?? (carry === "suitcase" ? LUGGAGE[seed % LUGGAGE.length] : carry === "bag" ? PURSES[(seed >> 3) % PURSES.length] : carry === "towel" ? (seed % 3 ? DYES.towel : look.accent) : carry === "chair" ? look.accent : DYES[carry]) ?? 0x8a8478; const second = look.accent ?? 0xe2ac4a;
-  const object = new Group(); object.matrixAutoUpdate = false; for (const kind of ["solid", "glass"]) { const o = mesh(carry, kind, main, second, plain); if (o) object.add(o); }
+  const object = new Group(); object.matrixAutoUpdate = false; const cubes = heldThing(carry, main, { plain, glass: glassStuff(plain) }); const rolling = [];
+  if (cubes) for (const o of cubes.meshes) object.add(o); else for (const kind of ["solid", "glass"]) { const o = mesh(carry, kind, main, second, plain); if (o) object.add(o); }
   if (carry === "chair") {
-    const wheels = [-1, 1].map((d) => { const o = mesh("wheel", "solid", main, second, plain); o.position.set(d * 0.262, WHEEL, -0.06); if (d < 0) o.scale.x = -1; o.matrixAutoUpdate = true; object.add(o); return o; }); let roll = 0; let last = null;
-    return { object, follow(frame, grip, who, t) { const dt = last === null ? 0 : Math.min(0.1, t - last); last = t; roll += (who.speed * dt) / WHEEL; for (const w of wheels) w.rotation.x = roll; } };
+    const wheels = [-1, 1].map((d) => { const made = heldThing("wheel", main, { plain, glass: null }); const o = made?.meshes[0] ?? mesh("wheel", "solid", main, second, plain); if (made) rolling.push(made); o.position.set(d * 0.262, WHEEL, -0.06); if (d < 0) o.scale.x = -1; o.matrixAutoUpdate = true; object.add(o); return o; }); let roll = 0; let last = null;
+    return { object, follow(frame, grip, who, t) { const dt = last === null ? 0 : Math.min(0.1, t - last); last = t; roll += (who.speed * dt) / WHEEL; for (const w of wheels) w.rotation.x = roll; cubes?.follow(); for (const w of rolling) w.follow(); } };
   }
   return { object, follow(frame, grip) {
-    object.visible = Boolean(grip); if (!grip) return; if (grip.bone < 0) object.matrix.identity(); else boneMatrix(frame, grip.bone, object.matrix); m.compose(p.fromArray(grip.at), q.fromArray(grip.q), s.set(1, 1, 1)); object.matrix.multiply(m); object.matrixWorldNeedsUpdate = true;
+    object.visible = Boolean(grip); cubes?.follow(); if (!grip) return; if (grip.bone < 0) object.matrix.identity(); else boneMatrix(frame, grip.bone, object.matrix); m.compose(p.fromArray(grip.at), q.fromArray(grip.q), s.set(1, 1, 1)); object.matrix.multiply(m); object.matrixWorldNeedsUpdate = true;
   } };
 }

@@ -19,7 +19,7 @@ const AXES = [[0, 2, 1], [1, 0, 2], [2, 0, 1]];
 /** Colours of all faces that differ from cube to cube, one dot a face; how open a face is stands in the alpha. */
 export class Atlas {
   constructor(width = 1024, height = 64) {
-    this.width = width; this.height = height; this.data = new Uint8Array(width * height * 4); this.low = 0; this.shelves = new Map(); this.spots = new Map(); this.size = { value: new Vector2(width, height) };
+    this.width = width; this.height = height; this.data = new Uint8Array(width * height * 4); this.low = 0; this.shelves = []; this.spots = new Map(); this.size = { value: new Vector2(width, height) };
     const map = new DataTexture(this.data, width, height); map.colorSpace = SRGBColorSpace; map.magFilter = LinearFilter; map.minFilter = LinearMipmapLinearFilter; map.generateMipmaps = true; map.anisotropy = 8; map.name = "cubes"; this.map = { value: map };
   }
 
@@ -27,14 +27,16 @@ export class Atlas {
 
   /** Room for w x h dots, among others of about the same height. @returns {[number, number]} its corner */
   place(w, h) {
-    const tall = h <= 1 ? 1 : h < 32 ? Math.ceil(h / 4) * 4 : Math.ceil(h / 16) * 16; let shelf = this.shelves.get(tall);
-    if (w > this.width) throw new Error(`atlas: ${w} dots are wider than ${this.width}`);
-    if (!shelf || shelf.x + w > this.width) { shelf = { x: 0, y: this.low }; this.low += tall; this.shelves.set(tall, shelf); if (this.low > this.height) this._grow(); }
-    const at = [shelf.x, shelf.y]; shelf.x += w; return at;
+    if (w > this.width) throw new Error(`atlas: ${w} dots are wider than ${this.width}`); let shelf = null; const most = h <= 1 ? 1 : h * 1.3 + 3;
+    for (const s of this.shelves) if (s.h >= h && s.h <= most && s.x + w <= s.end && (!shelf || s.h < shelf.h)) { shelf = s; if (s.h === h) break; }
+    // None of about this height: a shelf of its own in what is left of a higher one, or a new one below.
+    if (!shelf) { let rest = null; for (const s of this.shelves) if (s.h > h && s.x + w <= s.end && (!rest || (s.end - s.x) * s.h > (rest.end - rest.x) * rest.h)) rest = s; if (rest) { shelf = { x: rest.x, end: rest.end, y: rest.y, h }; rest.y += h; rest.h -= h; this.shelves.push(shelf); } }
+    if (!shelf) { shelf = { x: 0, end: this.width, y: this.low, h }; this.low += h; this.shelves.push(shelf); if (this.low > this.height) this._grow(); }
+    const at = [shelf.x, shelf.y]; shelf.x += w; if (shelf.x >= shelf.end) this.shelves.splice(this.shelves.indexOf(shelf), 1); return at;
   }
 
   _grow() {
-    while (this.height < this.low) this.height *= 2; const data = new Uint8Array(this.width * this.height * 4); data.set(this.data); this.data = data; const { map } = this;
+    this.height = Math.ceil(Math.max(this.low, Math.min(this.height * 1.5, this.height + 1024)) / 256) * 256; const data = new Uint8Array(this.width * this.height * 4); data.set(this.data); this.data = data; const { map } = this;
     map.value.dispose(); map.value.image = { data, width: this.width, height: this.height }; map.value.needsUpdate = true; this.size.value.set(this.width, this.height);
   }
 
@@ -47,7 +49,7 @@ export class Atlas {
 
   /** A field of dots with a margin of its own edge round it. `paint(i, out, o)` writes dot i, row by row. */
   field(w, h, paint) {
-    const rim = Math.min(16, Math.max(2, Math.min(w, h) >> 2)); const [x, y] = this.place(w + 2 * rim, h + 2 * rim); const { data, width } = this; const from = (x + rim + (y + rim) * width) * 4;
+    const rim = Math.min(8, Math.max(1, Math.min(w, h) >> 2)); const [x, y] = this.place(w + 2 * rim, h + 2 * rim); const { data, width } = this; const from = (x + rim + (y + rim) * width) * 4;
     for (let v = 0; v < h; v += 1) for (let u = 0; u < w; u += 1) paint(v * w + u, data, from + (v * width + u) * 4);
     for (let v = 0; v < h; v += 1) { const row = from + v * width * 4; for (let k = 1; k <= rim; k += 1) for (let c = 0; c < 4; c += 1) { data[row - k * 4 + c] = data[row + c]; data[row + (w - 1 + k) * 4 + c] = data[row + (w - 1) * 4 + c]; } }
     const wide = (w + 2 * rim) * 4; const top = (x + (y + rim) * width) * 4; const end = top + (h - 1) * width * 4;
@@ -93,31 +95,44 @@ export function readVox(buffer, { atlas, take = null }) {
   }
   const looks = stuffs.map((s) => [s.rough, s.metal, s.glow / 16, s.coat].map((x) => Math.max(0, Math.min(255, Math.round(x * 255)))));
   const bits = stuffs.map((s) => (s.grain - 1) * BITS.grain + (s.dye ? BITS.dye : 0) + Math.min(15, Math.round(s.vary * 50)) * BITS.vary + Math.min(15, Math.round(s.tilt * 15)) * BITS.tilt);
-  const parts = []; let i = 0; let m = 0; let d = 0;
+  // The colours find their places first, tall fields before low ones, so that little of the atlas stays empty. A cube of two cells has one dot, not four.
+  const parts = []; let i = 0; let m = 0; let d = 0; const spotAt = new Map(); const fields = [];
+  for (const part of header.parts) {
+    const wanted = !take || take(part);
+    for (let k = part.n.reduce((a, b) => a + b, 0); k > 0; k -= 1, i += 1) {
+      const area = w[i] * h[i]; const { [i]: t } = tone; if (wanted) { const from = m; const dim = d; let one = Boolean(t); if (part.hollow) for (let q = 1; q < area && one; q += 1) one = dark[dim + q] === dark[dim]; if (!one) { const half = !part.hollow && stuffs[tones[(t || mosaic[from] + 1) - 1][3]].grain === 2 && !((u[i] | v[i] | w[i] | h[i]) & 1) ? 2 : 1; fields.push([i, w[i] / half, h[i] / half, half, from, dim, Boolean(part.hollow)]); } }
+      if (!t) m += area; if (part.hollow) d += area;
+    }
+  }
+  fields.sort((a, b) => b[2] - a[2] || b[1] - a[1]);
+  for (const [n, wide, high, half, from, dim, hollow] of fields) {
+    const { [n]: t } = tone; const { [n]: row } = w; const plain = t ? tones[t - 1] : null; const open = hollow ? (q) => dark[dim + q] * 17 : () => 255;
+    spotAt.set(n, [...atlas.field(wide, high, (q, out, o) => { const at = half === 1 ? q : Math.floor(q / wide) * 2 * row + (q % wide) * 2; const c = plain ?? tones[mosaic[from + at]]; out[o] = c[0]; out[o + 1] = c[1]; out[o + 2] = c[2]; out[o + 3] = open(at); }), half]);
+  }
+  i = m = d = 0;
   for (const part of header.parts) {
     const count = part.n.reduce((a, b) => a + b, 0); const wanted = !take || take(part);
     if (!wanted || !count) { for (let k = 0; k < count; k += 1, i += 1) { if (!tone[i]) m += w[i] * h[i]; if (part.hollow) d += w[i] * h[i]; } if (wanted) parts.push({ ...part, geometry: null }); continue; }
     const position = new Float32Array(count * 12); const normal = new Int8Array(count * 16); const cell = new Int16Array(count * 16); const look = new Uint8Array(count * 16); const texel = new Uint16Array(count * 8); const light = part.light && spots ? new Uint16Array(count * 8) : null; const index = count * 4 > 65535 ? new Uint32Array(count * 6) : new Uint16Array(count * 6);
-    const p = [0, 0, 0]; const box = new Box3(new Vector3(Infinity, Infinity, Infinity), new Vector3(-Infinity, -Infinity, -Infinity)); let r = 0;
+    const p = [0, 0, 0]; const lo = [Infinity, Infinity, Infinity]; const hi = [-Infinity, -Infinity, -Infinity]; let r = 0;
     for (let side = 0; side < 6; side += 1) for (let k = part.n[side]; k > 0; k -= 1, i += 1, r += 1) {
       const [across, along, up] = AXES[side >> 1]; const plus = 1 - (side & 1); const area = w[i] * h[i]; const { [i]: t } = tone; const first = tones[(t || mosaic[m] + 1) - 1]; const stuff = first[3];
       // Its colours: one dot if all faces are alike, a field if not.
-      let one = Boolean(t); if (part.hollow) for (let q = 1; q < area && one; q += 1) one = dark[d + q] === dark[d]; const open = (q) => (part.hollow ? dark[d + q] * 17 : 255); const from = m;
-      const [x, y] = one ? atlas.spot(first[0], first[1], first[2], open(0)) : atlas.field(w[i], h[i], (q, out, o) => { const c = t ? first : tones[mosaic[from + q]]; out[o] = c[0]; out[o + 1] = c[1]; out[o + 2] = c[2]; out[o + 3] = open(q); });
+      const field = spotAt.get(i); const one = !field; const [x, y, half] = field ?? [...atlas.spot(first[0], first[1], first[2], part.hollow ? dark[d] * 17 : 255), 1];
       if (!t) m += area; if (part.hollow) d += area;
       const turn = Boolean(plus) !== (side >> 1 === 2);
       for (let c = 0; c < 4; c += 1) {
         const cu = turn ? (c >> 1) : (c === 1 || c === 2 ? 1 : 0); const cv = turn ? (c === 1 || c === 2 ? 1 : 0) : (c >> 1); const o = (r * 4 + c); p[across] = plane[i] + plus; p[along] = u[i] + cu * w[i]; p[up] = v[i] + cv * h[i];
-        for (let a = 0; a < 3; a += 1) { const at = part.at[a] + p[a] * part.cell; position[o * 3 + a] = at; if (at < box.min.getComponent(a)) box.min.setComponent(a, at); if (at > box.max.getComponent(a)) box.max.setComponent(a, at); normal[o * 4 + a] = NORMALS[side][a]; }
-        cell[o * 4] = u[i] + cu * w[i]; cell[o * 4 + 1] = v[i] + cv * h[i]; cell[o * 4 + 2] = plane[i]; cell[o * 4 + 3] = bits[stuff] + side * BITS.side + cu * BITS.u + cv * BITS.v; look.set(looks[stuff], o * 4);
-        texel[o * 2] = one ? x * 2 + 1 : (x + cu * w[i]) * 2; texel[o * 2 + 1] = one ? y * 2 + 1 : (y + cv * h[i]) * 2;
+        for (let a = 0; a < 3; a += 1) { const at = part.at[a] + p[a] * part.cell; position[o * 3 + a] = at; if (at < lo[a]) lo[a] = at; if (at > hi[a]) hi[a] = at; normal[o * 4 + a] = NORMALS[side][a]; }
+        cell[o * 4] = u[i] + cu * w[i]; cell[o * 4 + 1] = v[i] + cv * h[i]; cell[o * 4 + 2] = plane[i]; cell[o * 4 + 3] = bits[stuff] + side * BITS.side + cu * BITS.u + cv * BITS.v; const shine = looks[stuff]; for (let a = 0; a < 4; a += 1) look[o * 4 + a] = shine[a];
+        texel[o * 2] = one ? x * 2 + 1 : x * 2 + (cu * w[i] * 2) / half; texel[o * 2 + 1] = one ? y * 2 + 1 : y * 2 + (cv * h[i] * 2) / half;
         // From the middle of the first dot to the middle of the last: nothing of a neighbour's light comes in, and no margins are wanted.
         if (light) { const [lw, lh] = [spots.ws[i], spots.hs[i]]; light[o * 2] = Math.round(((spots.x[i] + 0.5 + cu * (lw - 1)) / header.sheet[0]) * 65535); light[o * 2 + 1] = Math.round(((spots.y[i] + 0.5 + cv * (lh - 1)) / header.sheet[1]) * 65535); }
       }
-      const o = r * 4; index.set([o, o + 1, o + 2, o, o + 2, o + 3], r * 6);
+      const o = r * 4; const q = r * 6; index[q] = index[q + 3] = o; index[q + 1] = o + 1; index[q + 2] = index[q + 4] = o + 2; index[q + 5] = o + 3;
     }
     const geometry = new BufferGeometry(); geometry.setAttribute("position", new BufferAttribute(position, 3)); geometry.setAttribute("normal", new BufferAttribute(normal, 4, true)); geometry.setAttribute("_cell", new BufferAttribute(cell, 4)); geometry.setAttribute("_look", new BufferAttribute(look, 4, true)); geometry.setAttribute("_texel", new BufferAttribute(texel, 2));
-    if (light) geometry.setAttribute("uv1", new BufferAttribute(light, 2, true)); geometry.setIndex(new BufferAttribute(index, 1)); geometry.boundingBox = box; geometry.boundingSphere = box.getBoundingSphere(new Sphere()); geometry.name = part.name; parts.push({ ...part, geometry });
+    if (light) geometry.setAttribute("uv1", new BufferAttribute(light, 2, true)); geometry.setIndex(new BufferAttribute(index, 1)); const box = new Box3(new Vector3(...lo), new Vector3(...hi)); geometry.boundingBox = box; geometry.boundingSphere = box.getBoundingSphere(new Sphere()); geometry.name = part.name; parts.push({ ...part, geometry });
   }
   return { header, parts, rects: total };
 }

@@ -47,12 +47,12 @@ def noise(x, y, z, seed=0):
 
 
 def veins(size=26, wide=.05, seed=1, clouds=3, slab=None):
-    """polished stone: `clouds` tones in soft clouds, the tone after them for veins. size: cubes from vein to vein; slab: cubes a slab, each with its own piece of the stone and its own shade"""
+    """polished stone: `clouds` tones in soft clouds, the tone after them for veins (wide=0: none). size: cubes from vein to vein; slab: cubes a slab, each with its own piece of the stone and its own shade"""
     def field(i, j, k):
         i, j, k = np.broadcast_arrays(i, j, k); lift = 0
         if slab: a, b, c = i // slab, j // slab, k // slab; n = dice(a, b * 0, c, seed + 5); lift = (n - .5) * .9; i = i + np.rint(n * 997).astype(int); k = k + np.rint(dice(a, b * 0, c, seed + 6) * 991).astype(int)
         s = 1. / size; x, y, z = i * s, j * s, k * s; wx = noise(x * 1.7, y * 1.7, z * 1.7, seed + 1) * .55 + noise(x * 4.1, y * 4.1, z * 4.1, seed + 2) * .16; n = noise(x + wx, y + wx * .7, z - wx, seed); m = noise(x * .8 - 7 + wx, y * .8, z * .8 + 3, seed + 3)
-        t = np.floor(np.clip(.5 + .62 * m + lift * .5, 0, .999) * clouds); return np.where(np.abs(n) < wide * (.35 + .9 * np.clip(m + .5, 0, 1)), clouds, t)
+        t = np.floor(np.clip(.5 + .62 * m + lift * .5, 0, .999) * clouds); return np.where(np.abs(n) < wide * (.35 + .9 * np.clip(m + .5, 0, 1)), clouds, t) if wide else t
     return field
 
 
@@ -85,6 +85,13 @@ def line(block, a, b, id_, thick=1, d=slice(0, 1)):
         x = x0 + int(math.floor((x1 - x0) * s / max(n, 1) + .5)); y = y0 + int(math.floor((y1 - y0) * s / max(n, 1) + .5))
         for p in ([(last[0], y)] if last and last[0] != x and last[1] != y else []) + [(x, y)]: block[p[0]:p[0] + thick, p[1]:p[1] + thick, d] = id_
         last = (x, y)
+
+
+def halved(b, need):
+    """cells, with one more all round, as cubes twice as large. A cube stands where at least need[id] of its 8 cells are full, and takes the tone that shows most"""
+    e = b == 0; bare = e[:-2, 1:-1, 1:-1] | e[2:, 1:-1, 1:-1] | e[1:-1, :-2, 1:-1] | e[1:-1, 2:, 1:-1] | e[1:-1, 1:-1, :-2] | e[1:-1, 1:-1, 2:]; b = b[1:-1, 1:-1, 1:-1]; n = [k // 2 for k in b.shape]; eight = lambda a: a.reshape(n[0], 2, n[1], 2, n[2], 2).transpose(0, 2, 4, 1, 3, 5).reshape(*n, 8)
+    c = eight(b); full = (c != 0).sum(-1); ids = np.where(c == 0, BEYOND, c).min(-1); bare = eight(bare & (b != 0)); some = bare.any(-1); C = c[some]; w = np.where(C == 0, 0, np.where(C == BEYOND, .1, 1 + 9. * bare[some]))
+    ids[some] = C[np.arange(len(C)), np.stack([(w * (C == C[:, k:k + 1])).sum(1) * (C[:, k] != 0) for k in range(8)], 1).argmax(1)] if len(C) else ids[some]; return np.where((full > 0) & (full >= need[ids]), ids, 0).astype(np.uint16)
 
 
 class Hall:
@@ -121,6 +128,16 @@ class Hall:
     def carve(self, a, b, look, thick=.1, floor=None):
         """hollows a room out of the rock and gives it a skin; where it meets one that is there already the two become one"""
         x0, y0, z0 = a; x1, y1, z1 = b; t = thick; g = lambda e: tuple(slice(max(0, self.c(p - e, i)), self.c(q + e, i)) for i, (p, q) in enumerate(zip(a, b))); s = self.grid[g(t)]; s[s == BEYOND] = look.ids()[0]; self.grid[g(0)] = 0; floor and self.box(x0 - t, y0 - t, z0 - t, x1 + t, y0, z1 + t, floor, 'full')
+
+    def blunt(self, x0, y0, z0, x1, y1, z1):
+        """cuts what stands in a box again in whole cubes of 5 cm: for ornament that is only seen from afar"""
+        lo = [max(1, self.c(v, i)) // 2 * 2 for i, v in enumerate((x0, y0, z0))]; hi = [min(self.shape[i] - 1, self.c(v, i) + 1) // 2 * 2 for i, v in enumerate((x1, y1, z1))]; lo = [max(v, 2) for v in lo]; at = tuple(slice(a, b) for a, b in zip(lo, hi))
+        small = halved(self.grid[tuple(slice(a - 1, b + 1) for a, b in zip(lo, hi))], np.full(65536, 4, np.uint8)); P = self.P
+        for k in np.unique(small):
+            if k in (0, BEYOND): continue
+            t, g = P.ids[k]; r, gr, b, st = P.tones[t]; stuff = P.stuffs[st]
+            if stuff['grain'] == 1: small[small == k] = P.tone((r, gr, b), P.stuff(P.mix[st + 1], **{**stuff, 'grain': 2}), P.groups[g])
+        self.grid[at] = small.repeat(2, 0).repeat(2, 1).repeat(2, 2)
 
     def shape_(self, x0, y0, z0, x1, y1, z1, look, inside):
         """what of a box lies inside: inside(x, y, z) of the middles of its cubes, in metres"""

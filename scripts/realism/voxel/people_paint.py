@@ -1,6 +1,7 @@
 """The colours of a character: a short list of chosen tones, and which cube gets which. Faces are drawn by the game (docs/js/gfx/figure-face.js) on cubes that are
 marked here; beards, too."""
 import numpy as np
+from scipy import ndimage as nd
 from scipy.spatial import cKDTree
 
 import native
@@ -69,7 +70,24 @@ class Paint:
         grid[solid] = 0
         old = grid.copy()
         native.tidy(grid, plain, 2)
-        grid = np.where(plain[old] == 0, old, grid)
+        grid = np.where(plain[old] == 0, old, grid).astype(np.uint16)
+        # So do small crumbs of another tone.
+        near = np.ones((3, 3, 3), bool)
+        for t in np.unique(grid):
+            if not t or not plain[t]:
+                continue
+            lumps, many = nd.label(grid == t, near)
+            if many < 2:
+                continue
+            for i in np.nonzero(np.bincount(lumps.ravel())[1:] < 9)[0] + 1:
+                at = np.argwhere(lumps == i)
+                a, z = np.maximum(at.min(0) - 1, 0), at.max(0) + 2
+                box = tuple(slice(u, v) for u, v in zip(a, z))
+                own = lumps[box] == i
+                rim = grid[box][nd.binary_dilation(own, near) & ~own]
+                rim = rim[plain[rim] > 0]
+                if len(rim):
+                    grid[box][own] = np.bincount(rim).argmax()
         grid[solid] = 65535
         return np.ascontiguousarray(grid)
 
@@ -171,7 +189,7 @@ class Paint:
 
     def lining(self, b):
         d = self.dyes.get(DYE0)
-        return d[3] if d else self.others[int(np.bincount(b.matter[b.matter >= OTHER] - OTHER).argmax())]
+        return d[1 if b.hem and b.hem < .3 else 3] if d else self.others[int(np.bincount(b.matter[b.matter >= OTHER] - OTHER).argmax())]
 
     # ─── Head ───
 

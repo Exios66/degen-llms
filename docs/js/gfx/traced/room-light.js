@@ -93,7 +93,7 @@ class Probe {
 
 export class TracedLight {
   constructor({ id, spec, volume }, look, { quality = "medium" } = {}) {
-    this.spec = spec; this.look = look; this.shares = {}; this.glow = {}; this.calm = true;
+    this.id = id; this.spec = spec; this.look = look; this.shares = {}; this.glow = {}; this.calm = true;
     this.maps = new Lightmaps(id, spec.atlases ?? [], { small: quality === "low", fine: quality === "high" || quality === "ultra" });
     this.volume = volume && spec.volume ? new Volume(spec.volume, volume, spec.layers) : null;
     const size = FACE[quality] ?? 256; this.probes = (spec.probes?.length ? spec.probes : [{ at: [15, 2, 15], box: [[0, 0, 0], [30, 8, 30]] }]).map((p) => new Probe(p, size));
@@ -108,10 +108,13 @@ export class TracedLight {
   /** Everything this hour needs. */
   async arrive(hour, bearing) { const due = sharesAt(this.spec, this.look, hour); this.live = await this.maps.loadLive().catch(() => []); await this.maps.need(due); this.show(hour, bearing); }
 
+  /** The light once more on the small sheets, for the simpler room that a floor mirrors. */
+  async plainly() { if (!this.plain) this.plain = new Lightmaps(this.id, this.spec.atlases, { small: true }); await this.plain.need(this.shares); return this.plain; }
+
   show(hour, bearing) {
     const { spec, shares, sun } = this; sharesAt(spec, this.look, hour, shares); this.clock = hour.clock;
     for (const [name, uniform] of Object.entries(this.glow)) if (name in shares) uniform.value = shares[name];
-    this.maps.need(shares); this.volume?.mix(shares); this.volume?.mean(this.mean);
+    this.maps.need(shares); this.plain?.need(shares); this.volume?.mix(shares); this.volume?.mean(this.mean);
     // The two suns that were traced, and the true one between them, which moves on without a jump.
     const suns = Object.entries(spec.layers).filter(([name, l]) => l.sun && shares[name] > 0).sort(([a], [b]) => shares[b] - shares[a]).slice(0, 2); sun.color.setRGB(0, 0, 0);
     for (const [i, dir, light] of [[0, ROOM.uSunA, ROOM.uSunALight], [1, ROOM.uSunB, ROOM.uSunBLight]]) {
@@ -141,13 +144,13 @@ export class TracedLight {
   }
 
   tick(renderer, t, scene, hide) {
-    this._blink(t); this.maps.draw(renderer, this.shares, this.taken >= 0);
+    this._blink(t); if (!this.maps.draw(renderer, this.shares, this.taken >= 0)) this.plain?.draw(renderer, this.shares, this.taken >= 0);
     if (this.taken < 0 || !scene) return;
     if (!this._turn && Math.abs(((this.clock - this.taken + 1.5) % 1) - 0.5) > RENEW) { this._turn = { probe: 0, face: 0 }; this.taken = this.clock; }
     if (!this._turn) return;
     // One side of one picture a frame: nobody notices the work, nor the reflection being half a minute old.
     const turn = this._turn; const probe = this.probes[turn.probe]; this._side(renderer, scene, probe, turn.face, hide); turn.face += 1;
-    if (turn.face === 6) { this._finish(renderer, probe); turn.face = 0; turn.probe += 1; if (turn.probe === this.probes.length) { this._turn = null; this.maps.forget(this.shares); } }
+    if (turn.face === 6) { this._finish(renderer, probe); turn.face = 0; turn.probe += 1; if (turn.probe === this.probes.length) { this._turn = null; this.maps.forget(this.shares); this.plain?.forget(this.shares); } }
   }
 
   /** Take all pictures now. Twice, so that polished things show polished things. @param {{ hide: object[], show: object[] }} hide what is left out, and what stands in for it */
@@ -172,10 +175,10 @@ export class TracedLight {
     if (probe.texture !== probe.out.texture) { probe.texture = probe.out.texture; this.onProbe?.(probe); }
   }
 
-  get bytes() { return this.maps.bytes + this.probes.reduce((n, p) => n + p.size * p.size * 6 * 8 * (p.seen ? 2.67 : 1.33), 0); }
+  get bytes() { return this.maps.bytes + (this.plain?.bytes ?? 0) + this.probes.reduce((n, p) => n + p.size * p.size * 6 * 8 * (p.seen ? 2.67 : 1.33), 0); }
 
   dispose() {
-    this.maps.dispose(); this.volume?.map.dispose(); this._sieve?.dispose(); for (const p of this.probes) { p.seen?.dispose(); p.out?.dispose(); }
+    this.maps.dispose(); this.plain?.dispose(); this.volume?.map.dispose(); this._sieve?.dispose(); for (const p of this.probes) { p.seen?.dispose(); p.out?.dispose(); }
     if (ROOM.tVolume.value === this.volume?.map) { ROOM.tVolume.value = NO_VOLUME; ROOM.uTraced.value = 0; }
   }
 }

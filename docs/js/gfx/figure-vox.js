@@ -36,7 +36,7 @@ export class Shape {
     const { header, parts } = readVox(bytes, { atlas: this.atlas }); this.paint = header.paint; this.figure ??= header.figure ?? null; this.measures ??= header.measures ?? null;
     for (const part of parts) {
       if (!this.parts.has(part.level)) this.parts.set(part.level, []); this.parts.get(part.level).push(part);
-      if (!this.slots.some((s) => s.name === part.name)) { const { name, bone, frame, origin, pivot, high, under, walls, legs } = part; this.slots.push({ name, bone, frame, origin, pivot, high, under, walls, legs }); }
+      if (!this.slots.some((s) => s.name === part.name)) { const { name, bone, frame, origin, pivot, high, under, walls, legs } = part; let back; if (/^foot[LR]$/.test(name)) { back = 0; const { array, count } = part.geometry.attributes.position; for (let i = 0; i < count; i += 1) back = Math.min(back, array[i * 3 + 2]); } this.slots.push({ name, bone, frame, origin, pivot, high, under, walls, legs, back }); }
     }
     this._join(); this.version += 1; this.atlas.map.value.dispose(); return this;
   }
@@ -70,8 +70,8 @@ export class Skin {
   /** Colour of a paint as light: what takes a dye has it, and lighter or darker threads of it. */
   tone(p) {
     const { dyes } = this.person; let c = p.dye !== undefined && dyes[p.dye] ? dyes[p.dye] : p.rgb.map((v) => light(v / 255)); if (p.zone === "beard") c = beardTone(this.person, c, this.tuft); if (p.zone === "cheek") c = [c[0] * 1.03, c[1] * 0.9, c[2] * 0.88];
-    // Black cloth has folds, too: a share of light on top, or nobody would see its lapels.
-    const k = p.light ?? 1; const lift = (k - 1) * 0.012; return c.map((v) => v * k + lift);
+    // Black cloth is a dark grey in any light, with folds: or nobody would see its lapels.
+    const k = p.light ?? 1; const dark = p.stuff === "cloth" ? 0.036 * Math.exp(-(0.3 * c[0] + 0.6 * c[1] + 0.1 * c[2]) / 0.014) : 0; const lift = dark + (k - 1) * (0.012 + dark * 1.1); return c.map((v) => v * k + lift);
   }
 
   get tuft() { return this.person.dyes[2] ?? this.shape.paint.find((p) => p.stuff === "hair")?.rgb.map((v) => light(v / 255)) ?? [0.03, 0.02, 0.015]; }

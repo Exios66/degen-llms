@@ -178,13 +178,15 @@ export class ScenePass extends Pass {
 
 /** Things on this layer are in the picture but never in the floor. */
 export const NO_MIRROR = 1;
+/** And on this one only in the floor: a simpler stand-in for what NO_MIRROR keeps out of it. */
+export const ONLY_MIRROR = 3;
 
 /** What the polished floors reflect: the room, drawn from under y = 0. */
 export class FloorMirror {
   constructor(share) {
     this.share = share;
     this.camera = new PerspectiveCamera();
-    this.camera.layers.enable(OVERHEAD);
+    this.camera.layers.enable(OVERHEAD); this.camera.layers.enable(ONLY_MIRROR);
     this.target = new WebGLRenderTarget(4, 4, { type: HalfFloatType, generateMipmaps: true, minFilter: LinearMipmapLinearFilter, magFilter: LinearFilter });
   }
 

@@ -2,6 +2,7 @@
 /**
  * The people (docs/js/gfx/people.js and docs/assets/people) without a browser: every look finds somebody who is dressed for it, every body is whole and stays
  * within its budget, moves without falling apart, and wears and holds real things.
+ * What is solid is measured with cubes of 2.5 cm (scripts/realism/voxel/people-solid.mjs).
  * Run: node scripts/smoke-test-people.mjs
  */
 import assert from "node:assert/strict";
@@ -12,47 +13,55 @@ import { castLook, isFemme } from "../docs/js/gfx/casting.js";
 import { CAST } from "../docs/js/gfx/cast.js";
 import { Frame } from "../docs/js/gfx/figure-frame.js";
 import { loadThings, wornThings } from "../docs/js/gfx/figure-things.js";
-import { figureOf, readBody, rounder, upright } from "../docs/js/gfx/folk.js";
+import { folk, readFrom } from "../docs/js/gfx/folk.js";
 import { CARRIES, HAIRSTYLES, HATS, OUTFITS, POSES, randomGuest } from "../docs/js/gfx/looks.js";
-import { loadMotion, Mover } from "../docs/js/gfx/motion.js";
+import { loadMotion, loadPart, MOTION, Mover } from "../docs/js/gfx/motion.js";
+import { Person } from "../docs/js/gfx/people.js";
+import { loadHeld } from "../docs/js/gfx/voxel/held.js";
+import { unzip } from "../docs/js/gfx/voxel/vox-file.js";
+import { contacts, solids } from "./realism/voxel/people-solid.mjs";
 import { Box3, Vector3 } from "../docs/vendor/three.bundle.js";
 
 const people = join(dirname(fileURLToPath(import.meta.url)), "../docs/assets/people"); let passed = 0;
 const check = async (name, fn) => { await fn(); passed += 1; console.log(`  ok  ${name}`); };
 const read = (path) => { const b = readFileSync(join(people, path)); return b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength); };
 const book = JSON.parse(readFileSync(join(people, "cast.json"), "utf8")); const things = await loadThings(async () => read("things.bin")); await loadMotion(read("motion.bin"));
-const id = (o) => o.id ?? o; const ids = Object.keys(book.people); const near = new Map(); const far = new Map();
-for (const name of ids) { near.set(name, await readBody(read(`${book.people[name].file}.bin`))); far.set(name, await readBody(read(`${book.people[name].file}.s.bin`))); }
-const figure = (name) => figureOf(near.get(name), book.people[name], book);
+await loadHeld(async (name) => read(name)); for (const part of new Set(Object.values(MOTION.parts).flat())) await loadPart(part, read(`motion-${part}.bin`));
+const id = (o) => o.id ?? o; const ids = Object.keys(book.people); const files = new Map(); const near = new Map(); readFrom(async (path) => read(path)); await folk.open();
+for (const name of ids) { files.set(name, { large: await unzip(read(`vox/${name}.vox`)), small: await unzip(read(`vox/${name}_s.vox`)) }); near.set(name, await folk._load(name, true)); }
+const figure = (name) => near.get(name).figure;
 const cast = (look, seed = 1) => { const got = castLook(look, book, { seed }); assert.ok(got.id && near.has(got.id), `somebody plays ${JSON.stringify(look)}`); return got; };
 
 await check("everybody is whole, dressed and within the budget", () => {
   const { bones } = book; assert.ok(bones.length <= 80 && book.parent.every((p, i) => p < i), "one skeleton, parents first");
-  for (const name of ids) for (const [size, bodies] of [["large", near], ["small", far]]) {
-    const b = bodies.get(name); const at = `${name} (${size})`; const count = b.position.length / 3;
-    assert.ok(b.position.every(Number.isFinite), `${at}: every point is a number`); assert.ok(b.index.every((i) => i < count), `${at}: every corner exists`); assert.ok(b.bones.every((i) => i < bones.length), `${at}: every bone exists`);
-    for (let i = 0; i < count; i += 1) assert.equal(b.weights[i * 4] + b.weights[i * 4 + 1] + b.weights[i * 4 + 2] + b.weights[i * 4 + 3], 255, `${at}: weights of point ${i}`);
-    const [full, mid, low] = b.ranges.map(([, n]) => n / 3); assert.ok(full <= 14000 && mid <= 4500 && low <= 2500, `${at}: ${full}, ${mid}, ${low} triangles`); assert.ok(b.ranges.every(([from, n]) => from + n <= b.index.length && n > 900), `${at}: three versions`);
-    const box = new Box3().setFromArray(b.position); const child = book.people[name].sex === "c"; assert.ok(Math.abs(box.min.y) < 0.03, `${at}: feet on the floor`); assert.ok(child ? box.max.y > 0.8 : box.max.y > 1.4 && box.max.y < 2.2, `${at}: a grown-up's height`);
-    for (const part of [0, 1, 3]) assert.ok(b.part.includes(part), `${at}: body, head and eyes`);
+  for (const name of ids) {
+    const { shape, figure: f } = near.get(name); const g = shape.geometry; const { position, skinIndex, skinWeight } = g.attributes; const count = position.count;
+    assert.ok(position.array.every(Number.isFinite), `${name}: every point is a number`); assert.ok(g.index.array.every((i) => i < count), `${name}: every corner exists`); assert.ok(shape.slots.every((s) => bones.includes(s.bone)), `${name}: every bone exists`);
+    // One bone a point: nothing can bend, nothing can tear.
+    for (let i = 0; i < count; i += 1) { assert.ok(skinIndex.getX(i) < shape.slots.length, `${name}: piece of point ${i}`); assert.ok(skinWeight.array[i * 4] === 255 && skinWeight.array[i * 4 + 1] === 0, `${name}: weights of point ${i}`); }
+    const [full, mid, low] = shape.ranges.map(([, n]) => n / 3); assert.ok(full <= 48000 && mid <= 14000 && low <= 4500, `${name}: ${full}, ${mid}, ${low} triangles`); assert.ok(shape.ranges.every(([from, n]) => from + n <= g.index.count && n > 900), `${name}: three versions`);
+    for (const level of [0, 1, 2]) for (const part of ["head", "top", "hips", "armL", "armR", "foreL", "foreR", "restL", "restR", "thighL", "thighR", "shinL", "shinR", "footL", "footR"]) assert.ok(shape.parts.get(level).some((p) => p.name === part), `${name}: ${part} in version ${level}`);
+    const zones = new Set(shape.paint.map((p) => p.zone).filter(Boolean)); for (const zone of ["eyes", "mouth"]) assert.ok([...zones].some((z) => z.startsWith(zone)), `${name}: ${zone} are drawn`);
+    const child = book.people[name].sex === "c"; assert.ok(child ? f.tall > 0.8 : f.tall > 1.4 && f.tall < 2.2, `${name}: a grown-up's height`);
   }
   for (const name of ids) assert.ok((book.people[name].tags ?? []).length, `${name}: it is known what they wear`);
 });
 
-await check("whoever stands near is rounder, whole and not too heavy", () => {
-  for (const name of ids) {
-    const was = near.get(name); const b = rounder(was); const count = b.part.length; const [from, n] = b.ranges[0]; assert.ok(n / 3 <= 14500 && n >= was.ranges[0][1], `${name}: ${n / 3} triangles`); assert.equal(from + n, b.index.length, `${name}: every corner is drawn`);
-    assert.ok(b.index.every((i) => i < count) && b.position.length === count * 3 && b.uv.length === count * 2, `${name}: every corner exists`); for (let i = 0; i < count; i += 1) assert.equal(b.weights[i * 4] + b.weights[i * 4 + 1] + b.weights[i * 4 + 2] + b.weights[i * 4 + 3], 255, `${name}: weights of point ${i}`);
-    // No crack may open: an edge that had a neighbour still has one.
-    const loose = (body) => { const spot = (i) => [0, 1, 2].map((k) => Math.round(body.position[i * 3 + k] * 1e5)).join(); const edges = new Map(); const [at, all] = body.ranges[0]; for (let t = at; t < at + all; t += 3) if (body.part[body.index[t]] !== 2) for (let k = 0; k < 3; k += 1) { const key = [spot(body.index[t + k]), spot(body.index[t + ((k + 1) % 3)])].sort().join("|"); edges.set(key, (edges.get(key) ?? 0) + 1); } return [...edges.values()].filter((c) => c === 1).length; };
-    const before = loose(was); assert.ok(loose(b) <= before * 2, `${name}: seams stay shut`);
+await check("every piece is shut, in one lump, and the same from both sides of a cube", () => {
+  for (const name of ids) for (const [size, levels] of [["small", [1, 2]], ["large", [0]]]) for (const level of levels) for (const p of solids(files.get(name)[size], level)) {
+    const at = `${name}, ${p.name}, version ${level}`; assert.ok(p.count > 0, `${at}: something is in it`); assert.equal(p.open, 0, `${at}: every row of cubes that begins also ends`);
+    // Loose bits would hover beside the body.
+    // Legs under a long skirt are only there where they may show.
+    if (/^(thigh|shin)/.test(p.name) && near.get(name).shape.slots.some((s) => s.name === "skirt3")) continue;
+    const [a, b, c] = p.size; const seen = new Uint8Array(p.full.length); let most = 0; for (let from = 0; from < seen.length; from += 1) { if (!p.full[from] || seen[from]) continue; const line = [from]; seen[from] = 1; for (let k = 0; k < line.length; k += 1) { const i = line[k]; const x = i % a; const y = Math.floor(i / a) % b; const z = Math.floor(i / a / b); for (let dz = -1; dz <= 1; dz += 1) for (let dy = -1; dy <= 1; dy += 1) for (let dx = -1; dx <= 1; dx += 1) { const u = x + dx; const v = y + dy; const w = z + dz; if (u < 0 || v < 0 || w < 0 || u >= a || v >= b || w >= c) continue; const j = u + a * (v + b * w); if (p.full[j] && !seen[j]) { seen[j] = 1; line.push(j); } } } most = Math.max(most, line.length); }
+    assert.ok(most >= p.count * 0.8, `${at}: ${p.count - most} of ${p.count} cubes are loose`);
   }
 });
 
 await check("nobody has a triangle lying on its face", () => {
   const u = new Vector3(); const v = new Vector3(); const n = new Vector3(); const at = new Vector3();
-  for (const name of ids) { const { position: p, normal: m, part, index } = upright(near.get(name)); const wide = m.length / part.length;
-    for (let t = 0; t < index.length; t += 3) { const [a, b, c] = index.subarray(t, t + 3); if (part[a] === 2) continue; at.fromArray(p, a * 3); u.fromArray(p, b * 3).sub(at); v.fromArray(p, c * 3).sub(at); n.set(0, 0, 0); for (const i of [a, b, c]) n.add(at.fromArray(m, i * wide)); assert.ok(u.cross(v).dot(n) >= -1e-6, `${name}: triangle ${t / 3}`); } }
+  for (const name of ids) { const g = near.get(name).shape.geometry; const p = g.attributes.position; const m = g.attributes.normal; const index = g.index.array;
+    for (let t = 0; t < index.length; t += 3) { const [a, b, c] = index.subarray(t, t + 3); at.fromBufferAttribute(p, a); u.fromBufferAttribute(p, b).sub(at); v.fromBufferAttribute(p, c).sub(at); n.fromBufferAttribute(m, a); assert.ok(u.cross(v).dot(n) > 0, `${name}: triangle ${t / 3}`); } }
 });
 
 /** What must be among the clothes of whoever plays an outfit. */
@@ -71,7 +80,7 @@ await check("every outfit has somebody who wears it, men and women", () => {
   for (const outfit of OUTFITS.map(id)) for (const femme of HERS.has(outfit) ? [true] : [false, true]) {
     const { id: who, dyes } = cast({ outfit, femme }); const { tags, sex } = book.people[who]; assert.equal(sex, femme ? "f" : "m", `${outfit}: ${who}`); const name = `${outfit}${femme ? " (she)" : ""}`; const right = tags.some((t) => (DRESSED[outfit] ?? /./).test(t));
     if (INSTEAD[name]) { assert.ok(!right, `${name}: ${who} has it now, take the line out of INSTEAD`); assert.ok(tags.some((t) => INSTEAD[name].test(t)), `${name}: ${who} is not even dressed like it`); instead.push(`${name}: ${who}`); } else if (!right) poor.push(`${name}: ${who}`);
-    for (const d of dyes) assert.ok(d === null || (d.length === 4 && d.every((v) => Number.isFinite(v) && v >= 0)), `${outfit}: dyes are colours`);
+    for (const d of dyes) assert.ok(d === null || (d.length >= 3 && d.every((v) => Number.isFinite(v) && v >= 0)), `${outfit}: dyes are colours`);
   }
   assert.deepEqual(poor, [], "nobody wears what was asked for"); if (instead.length) console.log(`      not in the library, dressed as near as can be: ${instead.join(", ")}`);
 });
@@ -89,7 +98,7 @@ await check("a full house has few twins", () => {
 await check("hats sit on the head, glasses on the nose", () => {
   const at = new Vector3(); const frame = new Frame();
   for (const name of ids) {
-    const f = figure(name); if (f.hatted || book.people[name].sex === "c") continue; frame.fit(f.joints, f.parents); frame.solve(); const { crown, nose } = f.anchors; const points = near.get(name); let top = -Infinity; for (let i = 0; i < points.part.length; i += 1) if (points.part[i] === 1) top = Math.max(top, points.position[i * 3 + 1]);
+    const f = figure(name); if (f.hatted || book.people[name].sex === "c") continue; frame.fit(f.joints, f.parents); frame.solve(); const { crown, nose } = f.anchors; let top = -Infinity; for (const p of solids(files.get(name).large, 0)) if (p.name === "head" || p.name === "crown") top = Math.max(top, p.origin[1] + p.low[1] + p.size[1] * p.cell);
     assert.ok(Math.abs(crown[1] - top) < 0.05, `${name}: the crown`); assert.ok(nose[2] > f.anchors.eyes[2], `${name}: the nose is in front of the eyes`);
     for (const hat of HATS.map(id)) {
       const list = wornThings(f, { hat }, false); assert.ok(list.length, `${hat} is there`); let low = Infinity;
@@ -133,12 +142,30 @@ await check("every pose moves, in one piece, and the feet stay on the floor", ()
   } }
 });
 
+await check("no hand goes through the own body, no joint opens, both feet stay on the floor", async () => {
+  // Cubes of 2.5 cm: one of them deep is a sleeve that touches. Who lies, kneels, rides or swims has the feet elsewhere.
+  const TOUCH = 0.051; const all = POSES.map(id).filter((p) => !["swim", "recline", "sleep", "kneel", "paddle", "surf", "astride", "tumble"].includes(p)); const some = ["Business_Male_01", "Gown_01", "Female_Adult_11", "Male_Adult_04"]; const bad = new Map(); let worst = { arm: 0 }; let open = { gap: 0 };
+  for (const name of [...some, ...ids.filter((n) => !some.includes(n))]) {
+    const pieces = solids(files.get(name).small, 1); const fine = solids(files.get(name).large, 0); const walk = "walk"; const child = book.people[name].sex === "c";
+    for (const pose of some.includes(name) ? [...all, walk] : ["idle", "talk", walk]) {
+      const who = new Person({ who: name }); await who.ready; who.pose = pose === walk ? "idle" : pose; let t = 0; const at = () => `${name}, ${pose} at ${t.toFixed(1)} s`;
+      for (let k = 0; k < 120; k += 1) {
+        t += 1 / 30; who.update(1 / 30, t, pose === walk ? 1.3 : 0); if (t < 0.7 || k % (some.includes(name) ? 12 : 24)) continue; const c = contacts(who, pieces, fine); if (c.arm > worst.arm) worst = { ...c, at: at() }; if (c.gap > open.gap) open = { ...c, at: at() };
+const wrong = (what, how) => { const key = `${name}, ${pose}: ${what}`; if (how > (bad.get(key)?.[0] ?? 0)) bad.set(key, [how, `${key}, ${how.toFixed(1)} at ${t.toFixed(1)} s`]); };
+        if (c.arm >= TOUCH) wrong(`${c.where} (cm)`, c.arm * 100); if (c.gap >= 0.2) wrong(`${c.joint} is open (%)`, c.gap * 100); if (c.low < -0.012) wrong("in the floor (cm)", -c.low * 100); if (c.low > 0.02 && !child && !["cheer", "dance", "sit", "table", "slot"].includes(pose)) wrong("in the air (cm)", c.low * 100);
+      }
+      who.dispose();
+    }
+  }
+  assert.deepEqual([...bad.values()].map(([, text]) => text), [], "nobody does what no body can"); console.log(`      deepest ${(worst.arm * 100).toFixed(1)} cm (${worst.at}, ${worst.where}), joints open by ${(open.gap * 100).toFixed(0)} % at most (${open.at}, ${open.joint})`);
+});
+
 await check("the files are small, and none is missing", () => {
   const size = (path) => { assert.ok(existsSync(join(people, path)), path); return statSync(join(people, path)).size; }; const known = new Set();
-  for (const name of ids) for (const [s, most] of [["", 370], [".s", 133]]) { const files = [`${s}.bin`, `_c${s}.webp`, `_n${s}.webp`, `_m${s}.webp`].map((tail) => `${book.people[name].file}${tail}`); files.forEach((f) => known.add(f)); const kb = files.reduce((sum, f) => sum + size(f), 0) / 1024; assert.ok(kb < most, `${name}${s}: ${kb.toFixed(0)} KB`); }
-  for (const file of readdirSync(join(people, "cast"))) assert.ok(known.has(`cast/${file}`), `cast/${file} belongs to nobody`);
+  for (const name of ids) for (const [s, most] of [["", 60], ["_s", 20]]) { const file = `vox/${name}${s}.vox`; known.add(file); const kb = size(file) / 1024; assert.ok(kb < most, `${name}${s}: ${kb.toFixed(0)} KB`); }
+  for (const file of readdirSync(join(people, "vox"))) assert.ok(known.has(`vox/${file}`), `vox/${file} belongs to nobody`);
   assert.match(readFileSync(join(people, "LICENSE-rocketbox.txt"), "utf8"), /MIT License[\s\S]*Permission is hereby granted/, "the licence of the people lies beside them");
-  let bytes = 0; for (const file of [...known, "cast.json", "motion.bin", "things.bin"]) bytes += size(file); assert.ok(bytes < 45e6, `${(bytes / 1e6).toFixed(1)} MB`); console.log(`      ${ids.length} people, ${(bytes / 1e6).toFixed(2)} MB`);
+  let bytes = 0; for (const file of [...known, "cast.json", "motion.bin", "things.bin", "held.vox", "worn.vox"]) bytes += size(file); assert.ok(bytes < 12e6, `${(bytes / 1e6).toFixed(1)} MB`); console.log(`      ${ids.length} people, ${(bytes / 1e6).toFixed(2)} MB`);
 });
 
 console.log(`people: ${passed} checks`);

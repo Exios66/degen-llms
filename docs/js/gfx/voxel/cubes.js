@@ -10,13 +10,12 @@ import { MeshStandardMaterial, Vector4 } from "../../../vendor/three.bundle.js";
 import { BITS } from "./vox-file.js";
 
 /** Width of a joint in cubes, how dark it is, width of the rim, how far it leans. One set for all cubes there are. */
-export const EDGE = { value: new Vector4(0.05, 0.42, 0.1, 0.55) };
+export const EDGE = { value: new Vector4(0.07, 0.5, 0.11, 0.6) };
 
 const VERT_HEAD = `#include <common>
   attribute vec4 _cell, _look; attribute vec2 _texel; varying vec2 vTexel; varying vec3 vCube; varying vec4 vLook; varying vec2 vOwn;`;
 const VERT_BODY = `#include <begin_vertex>
-  float cubeDye;
-  { int bits = int(_cell.w + 0.5); float grain = float(bits & 1) + 1.0; int side = (bits / ${BITS.side}) & 7; vTexel = _texel * 0.5; vLook = _look; cubeDye = float((bits / ${BITS.dye}) & 1);
+  { int bits = int(_cell.w + 0.5); float grain = float(bits & 1) + 1.0; int side = (bits / ${BITS.side}) & 7; vTexel = _texel * 0.5; vLook = _look;
     vCube = vec3(_cell.xy / grain, floor(_cell.z / grain) + float(side) * 37.0); vOwn = vec2(float((bits / ${BITS.vary}) & 15) / 50.0, float((bits / ${BITS.tilt}) & 15) / 15.0);
     // Rectangles overlap by a tenth of a dot of the screen, or light would come through where three of them meet.
     vec4 here = vec4(transformed, 1.0);
@@ -30,7 +29,7 @@ const VERT_BODY = `#include <begin_vertex>
     transformed += (along * (float((bits / ${BITS.u}) & 1) * 2.0 - 1.0) + up * (float((bits / ${BITS.v}) & 1) * 2.0 - 1.0)) * over; }`;
 const VERT_COLOR = `#include <color_vertex>
   #if defined(USE_COLOR) || defined(USE_COLOR_ALPHA) || defined(USE_INSTANCING_COLOR) || defined(USE_BATCHING_COLOR)
-    vColor.rgb = mix(vec3(1.0), vColor.rgb, cubeDye);
+    vColor.rgb = mix(vec3(1.0), vColor.rgb, float((int(_cell.w + 0.5) / ${BITS.dye}) & 1));
   #endif`;
 
 const HEAD = `#include <common>

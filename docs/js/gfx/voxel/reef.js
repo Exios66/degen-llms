@@ -20,12 +20,17 @@ const KINDS = [
 /** A drawing in cubes as one geometry with colours, looking along +x; `dx` cubes from the middle. */
 function solid(rows, colours, cube, dx, wide) {
   const place = []; const normal = []; const color = []; const index = []; const c = new Color(); const h = rows.length; const box = new BoxGeometry(1, 1, 1); const from = box.attributes.position; const facing = box.attributes.normal;
+  const thick = (i, j) => { const row = rows[j] ?? ""; const letter = row[i] ?? "."; if (letter === ".") return 0; const edge = (row[i + 1] ?? ".") === "." || (row[i - 1] ?? ".") === "."; return wide && !edge && letter === letter.toUpperCase() ? 2 : 1; };
+  const full = (i, j, k) => thick(i, j) > Math.abs(k);
   rows.forEach((row, j) => [...row].forEach((letter, i) => {
-    if (letter === ".") return; const thick = letter === letter.toUpperCase() && wide ? 3 : 1; const edge = row[i + 1] === "." || row[i - 1] === "." || i === 0 || i === row.length - 1;
-    for (const k of thick === 3 ? [-1, 0, 1] : [0]) {
-      if (k && edge) continue; const start = place.length / 3; const shade = 0.94 + 0.12 * (((i * 7 + j * 13 + k * 5) % 5) / 4); c.setHex(colours[letter]);
-      for (let v = 0; v < from.count; v += 1) { place.push((i + dx + 0.5 + from.getX(v)) * cube, (h / 2 - j - 0.5 + from.getY(v)) * cube, (k + from.getZ(v)) * cube); normal.push(facing.getX(v), facing.getY(v), facing.getZ(v)); color.push(c.r * shade, c.g * shade, c.b * shade); }
-      for (const n of box.index.array) index.push(start + n);
+    for (const k of [-1, 0, 1]) {
+      if (!full(i, j, k)) continue; const shade = 0.94 + 0.12 * (((i * 7 + j * 13 + k * 5 + 5) % 5) / 4); c.setHex(colours[letter]);
+      // Six sides of four corners each; what touches the next cube is not drawn.
+      for (let side = 0; side < 6; side += 1) {
+        const first = side * 4; if (full(i + facing.getX(first), j - facing.getY(first), k + facing.getZ(first))) continue; const start = place.length / 3;
+        for (let v = first; v < first + 4; v += 1) { place.push((i + dx + 0.5 + from.getX(v)) * cube, (h / 2 - j - 0.5 + from.getY(v)) * cube, (k + from.getZ(v)) * cube); normal.push(facing.getX(v), facing.getY(v), facing.getZ(v)); color.push(c.r * shade, c.g * shade, c.b * shade); }
+        index.push(start, start + 2, start + 1, start + 2, start + 3, start + 1);
+      }
     }
   }));
   const out = new BufferGeometry(); out.setAttribute("position", new BufferAttribute(new Float32Array(place), 3)); out.setAttribute("normal", new BufferAttribute(new Float32Array(normal), 3)); out.setAttribute("color", new BufferAttribute(new Float32Array(color), 3)); out.setIndex(index); box.dispose(); return out;
@@ -39,6 +44,8 @@ const WATER = `uniform float uTime; varying vec2 vAt; uniform vec2 uSpan;
     float x = cube.x + up * 0.5; float beam = smoothstep(0.35, 1.0, 0.5 + 0.5 * sin(x * 2.3 + 0.4 * sin(uTime * 0.17))) * smoothstep(0.2, 1.0, 0.5 + 0.5 * sin(x * 5.9 - uTime * 0.21)); 
     gl_FragColor = vec4(vec3(0.20, 0.62, 0.78) * (caustic * (0.35 + 0.65 * up) + beam * up * up * 0.75), 1.0); }`;
 
+/** Half of the part of its loop in which a fish turns round. */
+const TURN = 0.025; const smooth = (x) => { const s = Math.min(1, x); return s * s * (3 - 2 * s); };
 const TAU = Math.PI * 2; const at = new Vector3(); const turn = new Quaternion(); const beat = new Quaternion(); const size = new Vector3(); const whole = new Matrix4(); const tail = new Matrix4(); const UP = new Vector3(0, 1, 0);
 
 export class Reef {
@@ -61,10 +68,9 @@ export class Reef {
     const t = calm ? 12 : seconds; const [x0, y0, z0, x1, y1, z1] = this.box; const wide = x1 - x0; const high = y1 - y0; const deep = z1 - z0; this.water.uniforms.uTime.value = t;
     for (const { body, fin, fish, half } of this.shoals) {
       fish.forEach((f, i) => {
-        // There and back in a long loop; at both ends they turn round where they are.
-        const phase = (f.at + t * f.pace * 0.35) % 1; const go = phase < 0.5 ? phase * 2 : 2 - phase * 2; const near = Math.min(phase % 0.5, 0.5 - (phase % 0.5)); const turning = Math.min(1, near / 0.025); const side = phase < 0.5 ? 1 : -1;
-        const back = phase < 0.025 || phase > 0.975 ? (phase < 0.5 ? -1 : -1) : 1; let yaw = side > 0 ? 0 : Math.PI; if (turning < 1) { const ends = phase < 0.025 || phase > 0.975; const s = ends ? ((phase + 0.025) % 1) / 0.05 : (phase - 0.475) / 0.05; yaw = ends ? Math.PI + s * Math.PI : s * Math.PI; }
-        const x = x0 + 0.35 + (wide - 0.7) * go; const y = y0 + high * f.high + Math.sin(t * f.bob + i) * 0.035; const z = z0 + 0.1 + (deep - 0.2) * f.lane + Math.sin(t * 0.3 * f.bob + i * 2) * 0.03 * back;
+        // There (phase 0 to a half) and back in a long loop; round both ends they turn on the spot, always the same way.
+        const phase = (f.at + t * f.pace * 0.35) % 1; const go = 1 - Math.abs(phase * 2 - 1); const ahead = (phase + TURN) % 1; const yaw = Math.PI * (ahead < 0.5 ? 1 + smooth(ahead / (2 * TURN)) : smooth((ahead - 0.5) / (2 * TURN)));
+        const x = x0 + 0.35 + (wide - 0.7) * go; const y = y0 + high * f.high + Math.sin(t * f.bob + i) * 0.035; const z = z0 + 0.1 + (deep - 0.2) * f.lane + Math.sin(t * 0.3 * f.bob + i * 2) * 0.03;
         turn.setFromAxisAngle(UP, yaw + Math.sin(t * (5 + f.bob * 3) + i) * 0.07); size.setScalar(f.big); whole.compose(at.set(x, y, z), turn, size); body.setMatrixAt(i, whole);
         beat.setFromAxisAngle(UP, Math.sin(t * (6 + f.bob * 4) + i + 0.8) * 0.45); tail.compose(at.set(-half, 0, 0), beat, size.setScalar(1)); tail.premultiply(whole); fin.setMatrixAt(i, tail);
       });

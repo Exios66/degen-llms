@@ -11,7 +11,7 @@ def bell(v):
     """the trumpet's bell as a closed shell: too thin to be found by turning its surface into cubes"""
     R = lambda z: np.interp(z, (.12, .30, .40, .47, .505, .5285), (.007, .012, .028, .036, .048, .0655)); d = lambda x, y: np.hypot(x - .012, y + .012)
     with v.at(0, 1.60, .11, rx=4):
-        v.sdf(lambda x, y, z: d(x, y) < .068, (-.08, -.10, .425), (.10, .08, .55), None, 'cut'); v.sdf(lambda x, y, z: d(x, y) <= R(z), (-.08, -.10, .20), (.10, .08, .5285), 'gold #dfc28c')
+        v.sdf(lambda x, y, z: d(x, y) < .068, (-.08, -.10, .425), (.10, .08, .55), None, 'cut'); v.sdf(lambda x, y, z: d(x, y) <= R(z), (-.08, -.10, .20), (.10, .08, .5285), 'gold #cda45a')
         v.sdf(lambda x, y, z: d(x, y) <= R(z) - .010, (-.08, -.10, .45), (.10, .08, .56), None, 'cut'); v.sdf(lambda x, y, z: d(x, y) <= R(z) - .006, (-.08, -.10, .465), (.10, .08, .52), 'gold #a8854f', 'paint')
 
 

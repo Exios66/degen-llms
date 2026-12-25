@@ -16,26 +16,42 @@ from voxfile import linear, corners, NORMAL
 SMALL = 2      # cubes a dot of light for low graphics
 
 
-def divided(H, seen, W, light=2):
-    """the faces of a grid as parts: one for each group, and those of the house itself by pieces of the plan W metres wide"""
+TILED = '', 'gallery', 'ceiling', 'floor'      # the house itself: groups that are drawn by pieces of the plan
+AXES = np.array([[0, 2, 1], [1, 0, 2], [2, 0, 1]])      # for a side >> 1: across, along u, along v
+
+
+def cut_up(r, H, W, groups):
+    """cuts the rectangles of these groups where one piece of the plan ends and the next begins"""
+    for axis in (0, 2):
+        for k in range(-9, 10):
+            line = int(round((15 + W * (k - .5) - H.at[axis]) / H.cell))
+            for u in (2, 3):      # columns of the place along u and v; their lengths stand two farther on
+                m = (AXES[r[:, 0] >> 1, u - 1] == axis) & (r[:, u] < line) & (r[:, u] + r[:, u + 2] > line) & np.isin(r[:, 7], groups)
+                if m.any(): rest = r[m].copy(); rest[:, u + 2] -= line - rest[:, u]; rest[:, u] = line; r[m, u + 2] = line - r[m, u]; r = np.concatenate([r, rest])
+    return r
+
+
+def divided(H, seen, W, light=2, clean=False):
+    """the faces of a grid as parts: one for each group, and those of the house itself by pieces of the plan W metres wide. clean: no face reaches from one piece into the next"""
     P = H.P; kind, mix, grp = P.tables(); r = native.rects(H.grid, seen, kind, mix, grp, 1020); parts = []
-    a = r[:, 0] >> 1; AX = np.array([[0, 2, 1], [1, 0, 2], [2, 0, 1]])[a]; i = np.arange(len(r)); mid = np.zeros((len(r), 3)); mid[i, AX[:, 0]] = r[:, 1] + .5; mid[i, AX[:, 1]] = r[:, 2] + r[:, 4] / 2; mid[i, AX[:, 2]] = r[:, 3] + r[:, 5] / 2; mid = mid * H.cell + H.at; tile = np.floor((mid[:, [0, 2]] - 15) / W + .5).astype(int)
+    if clean: r = cut_up(r, H, W, [g for g, name in enumerate(P.groups) if name in TILED])
+    a = r[:, 0] >> 1; AX = AXES[a]; i = np.arange(len(r)); mid = np.zeros((len(r), 3)); mid[i, AX[:, 0]] = r[:, 1] + .5; mid[i, AX[:, 1]] = r[:, 2] + r[:, 4] / 2; mid[i, AX[:, 2]] = r[:, 3] + r[:, 5] / 2; mid = mid * H.cell + H.at; tile = np.floor((mid[:, [0, 2]] - 15) / W + .5).astype(int)
     for g, name in enumerate(P.groups):
-        f = {'light': light, **H.fields.get(name, {})}; whole = f.pop('whole', name not in ('', 'gallery', 'ceiling', 'floor')); mine = r[:, 7] == g
+        f = {'light': light, **H.fields.get(name, {})}; whole = f.pop('whole', name not in TILED); mine = r[:, 7] == g
         for u in (np.unique(tile[mine], axis=0) if not whole else [None]) if mine.any() else []:
-            m = mine if whole else mine & (tile == u).all(1); parts.append(voxfile.part((name or 'walls') + ('' if whole else f'_{u[0]}_{u[1]}'), H.grid, P, H.cell, H.at, hollow=not f['light'], rects=r[m], **f))
+            m = mine if whole else mine & (tile == u).all(1); whole or f.update(tile=[round(15 + W * (v - .5 + e), 3) for e in (0, 1) for v in u.tolist()]); parts.append(voxfile.part((name or 'walls') + ('' if whole else f'_{u[0]}_{u[1]}'), H.grid, P, H.cell, H.at, hollow=not f['light'], rects=r[m], **f))
     return parts
 
 
 def coarse(H, least=None, flat=(), slab=16):
-    """the same room in cubes twice as large, for low graphics: a large cube stands where half of it was full (least: {group: how many of its 8 cells are enough}, for bars and leaves) and takes the tone that shows most. flat: groups one cell high, which are painted on what they lie on"""
-    P = copy.deepcopy(H.P); [k.update(grain=1) for k in P.stuffs]; n = len(P.ids); group = np.array([i[1] for i in P.ids]); need = np.full(65536, 4, np.uint8); paint = np.zeros(65536, bool); paint[1:n] = np.isin(group[1:], [P.groups.index(k) for k in flat])
+    """the same room in cubes twice as large, for low graphics: a large cube stands where half of it was full (least: {group: how many of its 8 cells are enough}, for bars and leaves) and takes the tone that shows most, what glows before what does not. flat: groups one cell high, which are painted on what they lie on"""
+    P = copy.deepcopy(H.P); [k.update(grain=1) for k in P.stuffs]; n = len(P.ids); group = np.array([i[1] for i in P.ids]); need = np.full(65536, 4, np.uint8); first = np.ones(65536); first[1:n] = [2. if P.stuffs[P.tones[t][3]]['glow'] else 1. for t, _ in P.ids[1:]]; paint = np.zeros(65536, bool); paint[1:n] = np.isin(group[1:], [P.groups.index(k) for k in flat])
     for k, v in (least or {}).items(): need[1:n][group[1:] == P.groups.index(k)] = v
     g = H.grid; assert not any(k % 2 for k in g.shape); out = np.zeros([k // 2 for k in g.shape], np.uint16)
     for x in range(0, g.shape[0], slab):
         x1 = min(x + slab, g.shape[0]); b = np.pad(g[max(x - 1, 0):x1 + 1], ((int(x == 0), int(x1 == g.shape[0])), (1, 1), (1, 1)), mode='edge'); m = paint[b]
         if m.any(): below = b[:, :-1]; below[m[:, 1:]] = b[:, 1:][m[:, 1:]]; b[m] = 0
-        out[x // 2:x1 // 2] = halved(b, need)
+        out[x // 2:x1 // 2] = halved(b, need, first)
     return SimpleNamespace(P=P, grid=out, cell=H.cell * 2, at=H.at, fields={k: {**f, **({'light': SMALL} if f.get('light', 1) else {})} for k, f in H.fields.items()}, seeds=[tuple(H.c(v, i) // 2 for i, v in enumerate(s)) for s in H.seeds])
 
 
@@ -111,7 +127,7 @@ def broad(R, w, h, least=12):
 
 def smaller(R):
     """the parts of the coarse room -> palette, parts"""
-    H = R.hall; K = coarse(H, **getattr(R, 'coarse', {})); assert all(K.grid[s] == 0 for s in K.seeds), 'a seed lies in a cube'; return K.P, divided(K, native.air(K.grid, K.seeds), getattr(R, 'chunk', 9.) * 1.5, SMALL)
+    H = R.hall; K = coarse(H, **getattr(R, 'coarse', {})); assert all(K.grid[s] == 0 for s in K.seeds), 'a seed lies in a cube'; return K.P, divided(K, native.air(K.grid, K.seeds), getattr(R, 'chunk', 9.), SMALL, clean=True)
 
 
 def save(R, folder, L, pack):

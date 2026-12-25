@@ -131,6 +131,8 @@ class Cutter:
         own, over = got if isinstance(got, tuple) else (got, np.zeros(len(p), bool))
         there = (own | over).reshape(shape)
         there = tidy_shape(there)
+        if slot == "tail":
+            there = one_cloth(there)
         if not there.any():
             return None
         need = (there & ~nd.binary_erosion(there, border_value=0)).ravel()
@@ -268,7 +270,7 @@ class Cutter:
         """well inside: under a skirt or a jacket, inside the cloth too"""
         deep = self.inner(p, s)
         if self.b.hem is not None:
-            deep &= self.field(self.flat, p) > 2.2 * s
+            deep &= self.field(self.flat, p) > min(2.2 * s, .07)
         elif self.b.jacket is not None:
             deep &= (self.field(self.flat, p) > 1.6 * s) | (p[:, 1] > self.joint["thigh"][1])
         return deep
@@ -298,8 +300,9 @@ class Cutter:
             return (skull | locks) & (p[:, 1] >= brim)
 
         def tail(p):
-            skull, locks = both(p)
-            return locks & ~skull & (p[:, 1] <= fall + .02)
+            # A thin lock must not break where the cubes are large.
+            skull, _ = both(p)
+            return (self.field(hair, p) > (.5 if h < .012 else .3)) & ~b.before_face(p) & ~skull & (p[:, 1] <= fall + .02)
 
         paint = lambda q, n: self.paint.head(self, q, n, h, eye)
         lock = lambda q, n: self.paint.locks(self, q, n, h)
@@ -346,9 +349,11 @@ class Cutter:
         def upper(p):
             q = p - a
             on, off = q @ d, self.beyond("fore", p)
-            wide = np.linalg.norm(q - on[:, None] * d, axis=1)
-            sleeve = np.maximum(np.interp(on, [0, .1, .16], [cap, slim + .004, slim + .03]), s * .75)
-            own = (np.where(on > .1, sleeves[0](p), self.solid(p, s)) | (wide < max(cap, s * .75) * np.sqrt(np.clip(1 - (on / .085) ** 2, 0, 1)))) & (wide < sleeve) & (on >= 0) & (off < 0)
+            # From the ball of the shoulder into the sleeve without a step.
+            wide, most = sleeves[0].far(p)
+            k = np.clip(on / .15, 0, 1)
+            k = k * k * (3 - 2 * k)
+            own = (wide < max(cap, s * .75) * (1 - k) + most * k) & (on >= 0) & (off < 0)
             return own, ((q ** 2).sum(1) < cap * cap) & (on < 0) | self.inner(p, s) & self.ball(p, f, e) & (off >= 0)
 
         cuff = self.b.cuff()
@@ -395,16 +400,23 @@ class Cutter:
             on = on.reshape(len(t), 48, len(r))
             reach = np.where(on.all(2), len(r), np.argmin(on, 2)) * .0025 + .01
             reach = nd.median_filter(np.pad(np.pad(reach, ((0, 0), (3, 3)), mode="wrap"), ((3, 3), (0, 0)), mode="edge"), 5)[3:-3, 3:-3]
+            # A cape or a wide sleeve that hangs from the arm is no arm: it stays with the trunk.
+            reach = np.minimum(reach, np.minimum(np.median(reach, 1, keepdims=True) * 1.45 + .008, .085 if name in ("arm", "fore") else 1))
             # Never so thin that large cubes would miss it.
             reach = np.maximum(nd.gaussian_filter(reach, (3.2, 1.8), mode=("nearest", "wrap")), size * .75)
             self._limbs[key] = a, d, u, w, np.pad(reach, ((0, 0), (1, 1)), mode="wrap"), first
         a, d, u, w, reach, first = self._limbs[key]
 
-        def inside(p):
+        def far(p):
             q = p - a
             x, z = q @ u, q @ w
             t, phi = (q @ d - first) / .01, (np.arctan2(z, x) % (2 * np.pi)) * 24 / np.pi + 1
-            return np.hypot(x, z) < nd.map_coordinates(reach, [t, phi], order=1, mode="nearest")
+            return np.hypot(x, z), nd.map_coordinates(reach, [t, phi], order=1, mode="nearest")
+
+        def inside(p):
+            wide, most = far(p)
+            return wide < most
+        inside.far = far
         return inside
 
     def joint_round(self, name, at, d):
@@ -521,7 +533,7 @@ class Cutter:
                 return slipper(p)
             # The grid stands on 0; the mesh may lie a few millimetres above or below.
             q = p + [0, floor, 0]
-            return self.field(self.full[s], q) > .42
+            return self.field(self.full[s], q) > (.42 if s < .04 else .2)
 
         def foot(p):
             on = lower(p) & sole(p)
@@ -579,6 +591,17 @@ class Cutter:
             # What is inside: radius and middle (to the front) of the leg, above and below.
             legs = [round(float(np.interp(y, b.leg_round[:, 0], b.leg_round[:, c])), 4) for y in (high, low) for c in (1, 3)] if b.leg_round is not None else None
             yield self.block(f"skirt{i}", "hips", ((-.4, low - .02, -.42), (.4, high + .12, .42)), ring, s, colour=lambda q, n_: self.paint.tailor(self, q, n_, self.tint(q, n_, s, ban=ban), s), high=round(float(high), 4), under=round(float(low), 4), walls=walls, legs=legs)
+
+
+def one_cloth(there):
+    """a scarf hangs before and behind the shoulders: large cubes must not lose the narrow bridge between both halves"""
+    near = np.ones((3, 3, 3), bool)
+    for i in range(1, 4):
+        size = np.sort(np.bincount(nd.label(there, near)[0].ravel())[1:])
+        if len(size) < 2 or size[-2] < size[-1] * .2:
+            break
+        there = there | nd.binary_closing(np.pad(there, i), near, iterations=i)[i:-i, i:-i, i:-i]
+    return there
 
 
 def tidy_shape(there):

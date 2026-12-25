@@ -1,6 +1,6 @@
 """Chairs, stools, booths, beds: straight legs, flat seat tops, cushions with a dark seam"""
 from vkit import *
-CH = 'chrome #aeb5be'; CD = 'chrome #6f767f'; GOLD = 'gold #dfc28c'; DEEP = 'gold #ae8d5a'; RUB = 'rubber #1b1c1f'; WAL = 'wood #4e2f1c'; WAL2 = 'wood #5e3a20'; STEEL = 'steel #a9adb2'
+CH = 'chrome #aeb5be'; CD = 'chrome #6f767f'; GOLD = 'gold #cda45a'; DEEP = 'gold #94703a'; RUB = 'rubber #1b1c1f'; WAL = 'wood #4e2f1c'; WAL2 = 'wood #5e3a20'; STEEL = 'steel #a9adb2'
 
 
 def pad(v, x, y0, y1, z0, z1, c, seam=None, r=.02, bulge=0):

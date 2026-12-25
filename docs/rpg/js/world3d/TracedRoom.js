@@ -8,7 +8,7 @@ import {
   Box3, Color, DirectionalLight, DynamicDrawUsage, Group, HemisphereLight, InstancedMesh, Matrix4, MeshBasicMaterial, PlaneGeometry, Scene, Vector3,
 } from "../../../vendor/three.bundle.js";
 import { SHARED, SKY, canvasTexture } from "../../../js/gfx/kit.js";
-import { NO_MIRROR, ONLY_MIRROR } from "../../../js/gfx/post.js";
+import { NO_MIRROR } from "../../../js/gfx/post.js";
 import { Skyline } from "../../../js/gfx/skyline.js";
 import { loadLook } from "../../../js/gfx/skyline-sums.js";
 import { ROOM } from "../../../js/gfx/traced/light.js";
@@ -128,8 +128,8 @@ export class TracedRoom extends Room {
   /** From now on a polished floor mirrors the room in larger cubes: a third of the triangles, and nobody can tell in the gloss. Until they are there it mirrors the room itself. */
   async _reflect() {
     const [file, light] = await Promise.all([loadCubes(this.mapId, true), this.lighting.plainly()]); if (this.over) return;
-    this.reflected = new RoomCubes(file, { quality: this.quality, lighting: this.lighting, light }); for (const o of this.reflected.meshes) { this.still.add(o); this.meshes.push(o); o.layers.set(ONLY_MIRROR); if (o.userData.hide) this.hidden.push([o, hiding(o.userData.hide)]); if (o.userData.when != null) this.passing.push([o, String(o.userData.when).split(",").map(Number)]); }
-    for (const o of this.cubes.meshes) o.layers.set(NO_MIRROR); this._paint();
+    this.reflected = new RoomCubes(file, { quality: this.quality, lighting: this.lighting, light }); for (const o of this.reflected.meshes) { this.still.add(o); this.meshes.push(o); if (o.userData.hide) this.hidden.push([o, hiding(o.userData.hide)]); if (o.userData.when != null) this.passing.push([o, String(o.userData.when).split(",").map(Number)]); }
+    this.cubes.pair(this.reflected); this._paint();
   }
 
   /** Fish and moving light in a basin. */
@@ -228,7 +228,7 @@ export class TracedRoom extends Room {
   }
 
   /** The work the card does between two pictures. */
-  draw(renderer, eye, dots) { if (!this.lighting) return; this.things?.look(eye, dots); for (const [o, far] of this.hidden) o.visible = !far(eye); this.lighting.tick(renderer, this.now ?? 0, this.scene, this._unseen()); }
+  draw(renderer, eye, dots) { if (!this.lighting) return; this.things?.look(eye, dots); this.cubes?.look(eye, dots); for (const [o, far] of this.hidden) o.visible = !far(eye); this.lighting.tick(renderer, this.now ?? 0, this.scene, this._unseen()); }
 
   /** What a reflection leaves out, and what it has instead. */
   _unseen() { return { hide: [this.figures, this.feet, ...(this.traffic ? [this.traffic.group] : []), ...this.scene.children.filter((o) => o.userData.guest), ...(this.ring ? [this.city.group] : [])], show: this.ring ? [this.ring.group] : [] }; }

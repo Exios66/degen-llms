@@ -58,6 +58,18 @@ function mouthTone(x, y, state, { skin, hair, person }, t) {
   if (y === -8) return open === 1 ? DARK : m < 2 && !state.round ? TEETH : DARK; if (y === -9) return depth > 1 ? (m < 2 ? DARK : low) : m < 2 ? low : ground; if (y === -10) return depth > 1 && m < 2 ? (open === 3 ? DARK : low) : ground; if (y === -11) return open === 3 && m < 2 ? low : ground; return ground;
 }
 
+/** Cubes of 2 cm are too large to be mixed from the small ones: an eye would become a grey spot. A dark cube, a light one beside it, a brow above, one row of lips. */
+function eyeFar(x, y, state, { skin, hair, person }, t) {
+  const side = x >= 0 ? 1 : -1; const m = x >= 0 ? x : -1 - x; if (m < 1 || m > 2) return skin; const shade = skin.map((v, i) => v * [0.8, 0.72, 0.7][i]);
+  if (y === 1) return mix(hair, skin, (t.thick ? 0.2 : t.femme || t.child ? 0.45 : 0.32) + (bright(hair) > 0.25 ? 0.1 : 0)); if (y === -1) return mix(skin, shade, 0.3); if (y) return skin; if (state.lids === 2) return mix(shade, lit(0x1c1512), 0.4);
+  const iris = lit(parseInt((person.who.iris ?? "#4a2f1c").slice(1), 16)); return (m === 1) === (state.x * side <= 0) ? mix(iris, PUPIL, 0.6) : mix(WHITE, skin, 0.35);
+}
+function mouthFar(x, y, state, { skin, hair, person }, t) {
+  const m = x >= 0 ? x : -1 - x; const lip = lipOf(skin, t.femme); const ground = t.beard && (y <= -5 || y === -3 || m > 1) ? mix(hair, skin, 0.12) : skin; if (m > 1 || (state.round && m)) return ground;
+  if (y === -4) return m ? (state.smile > 0 || t.femme ? mix(lip, skin, 0.45) : ground) : state.open > 1 ? DARK : state.smile > 1 ? mix(TEETH, lip, 0.3) : state.open ? mix(lip, DARK, 0.5) : lip;
+  return y === -5 && !m && state.open > 1 ? lip : ground;
+}
+
 /** Where a beard covers the cubes round the mouth. */
 const beardAt = (m, y, t) => t.beard && (y <= -9 || y === -6 || (y === -7 && m > 2) || (y === -8 && m > 2));
 
@@ -67,6 +79,7 @@ const beardAt = (m, y, t) => t.beard && (y <= -9 || y === -6 || (y === -7 && m >
  */
 export function faceTone(zone, [x, y], state, own) {
   const step = Number(zone.slice(-1)); const t = own.traits ??= traits(own.person); const tone = zone.startsWith("eyes") ? eyeTone : mouthTone; if (step === 1) return tone(x, y, state, own, t);
+  if (step === 2) return (zone.startsWith("eyes") ? eyeFar : mouthFar)(x, y, state, own, t);
   // A larger cube has the colour of what lies on it, the dark of an eye more than the rest.
   const sum = [0, 0, 0]; let all = 0; let least = null; for (let i = 0; i < step; i += 1) for (let k = 0; k < step; k += 1) { const c = tone(x * step + i, y * step + k, state, own, t); const w = 1; for (let e = 0; e < 3; e += 1) sum[e] += c[e] * w; all += w; if (!least || bright(c) < bright(least)) least = c; }
   const mean = sum.map((v) => v / all); return mix(mean, least, bright(least) < bright(own.skin) * 0.35 ? 0.35 : 0);

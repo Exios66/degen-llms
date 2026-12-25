@@ -22,7 +22,7 @@ def build(R):
         with H.group(f'pier{x:.0f}{z:.0f}', cut=1): pier(H, T, x, z, 1.0, H_, 5.3)
         for s in (-1, 1): R.lamp('area', at=(x + s * .74, 4.55, z), to=(-s * .12, 1, 0), power=.8, size=(.9, .05), color=COVE); R.lamp('area', at=(x, 4.55, z + s * .74), to=(0, 1, -s * .12), power=.8, size=(.9, .05), color=COVE)
     with H.group('desk', cut=1): reception(R, H, T)
-    with H.group('reef', cut=0): reef(R, H, T)
+    with H.group('reef', cut=0, dear=5): reef(R, H, T)
     with H.group('plinth', cut=1): plinth(R, H, T)
     with H.group('pond'): pond(R, H, T, 25.6, 24.6, 1.2)
     furnish(R)
@@ -33,7 +33,7 @@ def panes(R, w, qs, d, mat='glass'):
     o = (w.o + w.h.lo) * masonry.CELL; p = lambda u, v: o + w.U * u + w.N * d + np.array([0, v, 0]); [R.add(mat, quad(p(a, b), p(c, b), p(c, e), p(a, e)), dens=0) for a, b, c, e in qs]
 
 
-def words(R, t, x, y, z, r=0, size=.2, depth=.018, mat='bronze'): R.add(mat, at(at(letters(t, size, depth, 'marc', res=1 if size < .2 else 2), 0, 0, .004), x, y, z, r), dens=0)
+def words(R, t, x, y, z, r=0, size=.2, depth=.018, mat='bronze', rim=0.): R.add(mat, at(at(letters(t, size, depth, 'marc', bevel=rim, res=1 if size < .2 else 2), 0, 0, .004), x, y, z, r), dens=0)
 
 
 # ── walls, openings, gallery ──
@@ -95,7 +95,7 @@ def ceiling(R, H, T):
         for s in (-1, 1):
             x = 15.5 + s * 2.35
             with H.group('ceiling', cut=0): [H.ring((x - r, cz - r, x + r, cz + r), y - v * .025, y, w, k) for r, w, v, k in ((1.45, .05, 1, T.white1), (1.40, .075, 2, T.white1), (1.325, .025, 1, T.gold1), (1.2, .05, 1, T.white1))]
-            with H.group('lustre', light=0, hide='y>6.9', cut=0, mirror=1): lustre(H, T, x, y, cz)
+            with H.group(f'lustre{i}{"we"[s > 0]}', light=0, hide='y>6.9', cut=0, mirror=1): lustre(H, T, x, y, cz)
             R.lamp('area', at=(x, y - 1.12, cz), power=18, size=(1.5, 1.5), color=WARM); [(R.lamp('area', at=(x + e * .98, y - .6, cz), to=(e, .5, 0), power=2.4, size=(1.6, .5), color=COVE), R.lamp('area', at=(x, y - .6, cz + e * .98), to=(0, .5, e), power=2.4, size=(1.6, .5), color=COVE)) for e in (-1, 1)]
         x0, z0, x1, z1 = t
         for p, to, L in (((15.5, z0 + a), (0, .75, .35), x1 - x0 - 1), ((15.5, z1 - a), (0, .75, -.35), x1 - x0 - 1), ((x0 + a, cz), (.35, .75, 0), z1 - z0 - 1), ((x1 - a, cz), (-.35, .75, 0), z1 - z0 - 1)): R.lamp('area', at=(p[0], H_ + b, p[1]), to=to, power=.8 * L, size=(L, .05), color=COVE)
@@ -202,7 +202,7 @@ def reef(R, H, T, x=15.5, z=5.55, w=10.2, d=.8, y0=.85, top=2.75, seed=5):
         if kind == 4: anemone(o, h * .6, look, two((0xfff4e4, 0xffd8f0), 7))
         if kind == 5: [put([(u + a + int(round(1.4 * math.sin(j * .35 + a))), y + j, k + a % 3) for j in range(int(h * (1.1 + .25 * math.sin(a * 2))))], two((0x3f8a4a, 0x67b060), 9)) for a in range(-4, 5, 2)]
     p0, p1 = z1 - .025, y0; R.add('glass', quad((x0, y0, p0), (x1, y0, p0), (x1, top, p0), (x0, top, p0)), dens=0); R.extra['reef'] = dict(box=[round(v, 3) for v in (x0 + .05, y0, z0 + .05, x1 - .05, top, z1 - .05)])
-    words(R, 'Registration', x, 3.19, z1 + .055, size=.42, depth=.035); R.lamp('area', at=(x, top - .02, z), power=3.0, size=(w - .4, .4), color=(.55, .95, 1)); R.lamp('area', at=(x, (y0 + top) / 2, z1 + .06), to=(0, -.1, 1), power=1.6, size=(w - .6, 1.4), color=(.25, .72, 1)); R.lamp('area', at=(x, 3.72, 6.5), to=(0, -.62, -.6), power=1.6, size=(6, .05), color=WARM)
+    words(R, 'Registration', x, 3.19, z1 + .055, size=.42, depth=.016, mat='brass', rim=.011); words(R, 'Registration', x, 3.19, z1 + .055, size=.42, depth=.05, mat='pane_dark'); R.lamp('area', at=(x, top - .02, z), power=3.0, size=(w - .4, .4), color=(.55, .95, 1)); R.lamp('area', at=(x, (y0 + top) / 2, z1 + .06), to=(0, -.1, 1), power=1.6, size=(w - .6, 1.4), color=(.25, .72, 1)); R.lamp('area', at=(x, 3.72, 6.5), to=(0, -.62, -.6), power=1.6, size=(6, .05), color=WARM)
 
 
 def furnish(R):

@@ -1,5 +1,5 @@
 """Path traced pictures of the voxel things in seconds, with a small tracer of our own (no Blender render).
-    python look.py out.png [-a turn] [-p pitch] [-c cols] [-w tile width] [-q samples] [-z zoom] [-x x,y,z to look at] [-f far level] [-t true sizes in one row] [-d #hex dye] NAME[@turn]…   (NAME. = a whole module)
+    python look.py out.png [-a turn] [-p pitch] [-c cols] [-w tile width] [-q samples] [-z zoom] [-x x,y,z to look at] [-f far level] [-l leanest level] [-t true sizes in one row] [-d #hex dye] NAME[@turn]…   (NAME. = a whole module)
 """
 import math, os, sys, time
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [HERE]
@@ -192,11 +192,19 @@ def develop(i):
     i = i * .9; a = (i * (2.51 * i + .03)) / (i * (2.43 * i + .59) + .14); return (np.clip(a, 0, 1) ** (1 / 2.2) * 255 + .5).astype(np.uint8)
 
 
+def level(name, v, k):
+    """the far (2) or the leanest (3) one, as pack.py makes them"""
+    r = vkit.REG[name]
+    if r.get('far') == 'draw': f = vkit.V(v.h * (4 if k == 3 and v.h < .02 else k), r['seed']); f.tones, f.names = v.tones, v.names; r['fn'](f); f.tidy(2)
+    else: f = v.half(); f = f.half() if k == 3 else f; f.tidy(2, False); f.bare()
+    return f
+
+
 if __name__ == '__main__':
     set_num_threads(int(os.environ.get('THREADS', 2))); a = sys.argv[1:]; K = dict(turn=28., pitch=14., w=420, spp=20, zoom=1.); cols = 0; far = False; row = False; names = []; out = a.pop(0)
     while a:
         x = a.pop(0)
-        if x == '-f': far = True
+        if x in ('-f', '-l'): far = 2 if x == '-f' else 3
         elif x == '-t': row = True
         elif x == '-x': K['look'] = [float(q) for q in a.pop(0).split(',')]
         elif x == '-d': K['dye'] = a.pop(0)
@@ -207,5 +215,5 @@ if __name__ == '__main__':
     for n in names:
         m, *t = n.split('@'); k = dict(K); t and k.update(turn=float(t[0]))
         if m not in made: made[m] = vkit.make(m)
-        v = made[m].half() if far else made[m]; s = np.array(v.a.shape) * v.h; ar = min(1.6, max(.6, (s[1] * math.cos(math.radians(k['pitch'])) + max(s[0], s[2]) * math.sin(math.radians(k['pitch']))) / max(s[0], s[2], .01))) if cols == 1 or len(names) == 1 else 1; tiles.append(develop(picture(v, h=int(k['w'] * ar), hang=REG[m]['hang'], **k))); print(f'{n:24s} {s[0]:.2f} x {s[1]:.2f} x {s[2]:.2f} m  cube {v.h * 100:.2f} cm  {v.count():7d} cubes  {len(v.tones) - 1} tones  {time.time() - t0:.0f} s', flush=True)
+        v = level(m, made[m], far) if far else made[m]; s = np.array(v.a.shape) * v.h; ar = min(1.6, max(.6, (s[1] * math.cos(math.radians(k['pitch'])) + max(s[0], s[2]) * math.sin(math.radians(k['pitch']))) / max(s[0], s[2], .01))) if cols == 1 or len(names) == 1 else 1; tiles.append(develop(picture(v, h=int(k['w'] * ar), hang=REG[m]['hang'], **k))); print(f'{n:24s} {s[0]:.2f} x {s[1]:.2f} x {s[2]:.2f} m  cube {v.h * 100:.2f} cm  {v.count():7d} cubes  {len(v.tones) - 1} tones  {time.time() - t0:.0f} s', flush=True)
     cols = cols or max(1, math.ceil(math.sqrt(len(tiles) * 1.5))); rows = [np.concatenate(tiles[i:i + cols] + [np.zeros_like(tiles[0])] * (cols - len(tiles[i:i + cols]) if len(tiles) > cols else 0), 1) for i in range(0, len(tiles), cols)]; Image.fromarray(np.concatenate(rows)).save(out)

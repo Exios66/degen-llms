@@ -217,8 +217,21 @@ class Body:
             tan = lab_of(np.array([hexed(who["skin"])]))[0]
             for i, c in enumerate(lab_of(mid)):
                 here = lb == i
-                if here.any() and .11 < np.median(y[here]) < 1.3 and np.hypot(*c[1:]) > 12 and np.abs(np.arctan2(c[2], c[1]) - np.arctan2(tan[2], tan[1])) < .35 and abs(c[0] - tan[0]) < 24:
+                if here.any() and .11 < np.median(y[here]) < self.j("thighL")[1] - .05 and np.hypot(*c[1:]) > 12 and np.abs(np.arctan2(c[2], c[1]) - np.arctan2(tan[2], tan[1])) < .35 and abs(c[0] - tan[0]) < 24:
                     lb = np.where(here, SKIN - OTHER, lb)
+            # A shirt as tan as its wearer would look like none: it and the brown of its own pattern become one clean cream shirt with a darker edge.
+            up = [bool((lb == i).any()) and np.median(y[lb == i]) > self.j("thighL")[1] for i in range(len(mid))]
+            lab = lab_of(mid)
+            open_jacket = "casual" in who.get("tags", []) and any(t["name"] == "jacket" for t in who.get("tint", []))
+            if open_jacket and any(u and np.linalg.norm(c - tan) < 24 for u, c in zip(up, lab)):
+                for i, c in enumerate(lab):
+                    if up[i] and np.hypot(*c[1:]) > 9 and np.abs(np.arctan2(c[2], c[1]) - np.arctan2(tan[2], tan[1])) < .5:
+                        mid[i] = [233, 226, 210] if c[0] > tan[0] - 24 else [206, 196, 176]
+            if who["style"] == "scarf" and who["sex"] == "m":
+                # Red checks on white cloth would melt into pink: the scarf is white like the gown, a little warmer, its folds in sand.
+                for i, c in enumerate(lab_of(mid)):
+                    if c[1] > 4 and np.median(y[lb == i]) > self.j("thighL")[1]:
+                        mid[i] = [236, 226, 204] if c[0] > 45 else [198, 176, 140]
             kind[rest] = OTHER + lb
             self.colours = mid
         self.matter = kind

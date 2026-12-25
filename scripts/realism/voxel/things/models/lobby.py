@@ -1,6 +1,6 @@
 """what stands in the registration lobby"""
 from vkit import *
-BRASS = 'gold #dfc28c'; DEEP = 'gold #ae8d5a'; WAL = grain('wood #5a3820', 'wood #4c2e1a', 'wood #66422a', ax='x', w=(5, 3, 2)); WALY = grain('wood #5a3820', 'wood #4c2e1a', 'wood #66422a', ax='y', w=(5, 3, 2)); CREAM = '#e4dac6'
+BRASS = 'gold #cda45a'; DEEP = 'gold #94703a'; WAL = grain('wood #5a3820', 'wood #4c2e1a', 'wood #66422a', ax='x', w=(5, 3, 2)); WALY = grain('wood #5a3820', 'wood #4c2e1a', 'wood #66422a', ax='y', w=(5, 3, 2)); CREAM = '#e4dac6'
 
 
 def cloth(st, c, dark=.88, share=.22, dye=False, seed=0):
@@ -105,7 +105,7 @@ def palm(v, y0, n, high, reach, greens, r=.05, leaf=.42, lift=.8, leaflets=0, dr
     for i in range(n):
         a = turn + i * 2.39996 + v.rng.uniform(-.2, .2); k = (i + .5) / n; up = high * (1.0 - .42 * k) * v.rng.uniform(.93, 1.05); out = reach * (.55 + .5 * k) * v.rng.uniform(.92, 1.08); c, s = math.cos(a), math.sin(a); b = r * (.4 + .6 * k)
         P = [(c * b, y0, s * b), (c * (b + out * .10), y0 + up * .45, s * (b + out * .10)), (c * out * .38, y0 + up * .86, s * out * .38), (c * out * .72, y0 + up * .98, s * out * .72), (c * out, y0 + up * (.80 - .15 * k), s * out)]
-        if v.h >= .05 and i % 4 == 3: continue      # from afar fewer will do
+        if v.h >= .05 and i % (2 if v.h > .06 else 4) == 1: continue      # from afar fewer will do
         frond(v, P, None, leaflets, leaf * (.85 + .3 * v.rng.random()), greens, droop, first=.34, wide=2 if v.h < .03 else 1)
 
 

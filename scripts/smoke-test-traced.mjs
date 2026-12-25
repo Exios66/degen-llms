@@ -10,10 +10,14 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { gunzipSync } from "node:zlib";
 import { burning, daylights } from "../docs/js/gfx/skyline-sums.js";
+import { SHARED } from "../docs/js/gfx/kit.js";
 import { ROOM, figureMaterial, worldMaterial } from "../docs/js/gfx/traced/light.js";
 import { TracedLight, sharesAt } from "../docs/js/gfx/traced/room-light.js";
 import { TONE, TONE_GLSL } from "../docs/js/gfx/traced/tone.js";
+import { NO_MIRROR, ONLY_MIRROR } from "../docs/js/gfx/post.js";
 import { Reef } from "../docs/js/gfx/voxel/reef.js";
+import { RoomCubes } from "../docs/js/gfx/voxel/room-cubes.js";
+import { Things, sharpParts } from "../docs/js/gfx/voxel/things.js";
 import { Atlas, lightSheet, parseVox, readVox } from "../docs/js/gfx/voxel/vox-file.js";
 import { WORLD } from "../docs/js/gfx/world-files.js";
 import { hourAt, newHour } from "../docs/js/gfx/vegas/hours.js";
@@ -99,6 +103,24 @@ check("fish swim where they look, never jump, stay in the tank, and rest in calm
   }
   const now = () => reef.shoals.map(({ body }) => [...body.instanceMatrix.array].join()).join("|"); reef.tick(3, true); const still = now(); reef.tick(99, true); assert.equal(now(), still, "still in calm mode"); reef.dispose();
 });
+check("things of cubes: each has its files, leaner from afar, small enough, and rooms ask for none that is missing", () => {
+  const list = json("things/list.json"); const bytes = (name) => readFileSync(join(world, "things", `${name}.vox`)); let sum = 0; const atlas = new Atlas(2048, 256);
+  for (const name of Object.keys(list)) {
+    const files = [bytes(name), bytes(`${name}_lo`)]; sum += files[0].length + files[1].length; const [near, far] = files.map((file) => { const raw = gunzipSync(file); return readVox(raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.length), { atlas }); });
+    const levels = [...near.parts, ...far.parts].map((part) => (part.geometry?.index.count ?? 0) / 3); assert.ok(levels[0] || sharpParts(near.header).length, `${name}: nothing to see`); assert.ok(near.parts.length === 1 && far.parts.length >= 1 && far.parts.length <= 2, `${name}: levels`);
+    if (levels[1] > 2600) assert.ok(levels.length === 3 && levels[2] < levels[1], `${name}: ${levels} triangles, no leaner level`); for (const part of sharpParts(near.header)) assert.ok(part.geometry.index.count > 0, `${name}: ${part.material}`);
+  }
+  assert.ok(sum < 12e6, `${(sum / 1e6).toFixed(1)} MB of things`); atlas.dispose();
+  for (const id of rooms) for (const { is, at } of json(`${id}/room.json`).things ?? []) { assert.ok(list[is], `${id}: there is no ${is}`); assert.ok(at.length && at.every((place) => place.length >= 3 && place.every(Number.isFinite)), `${id}: ${is} stands nowhere`); }
+});
+check("things show the levels their quality can bear", () => {
+  const things = Object.assign(Object.create(Things.prototype), { placed: [] }); const eye = new Vector3(0, 2, 0); const made = () => Array.from({ length: 12 }, (_, i) => ({ mesh: { bring() {} }, id: i, is: `thing ${i}`, levels: [0, 1, 2], level: 2, fine: true, cells: [0.0125, 0.025, 0.05], count: [40000, 10000, 3000], middle: new Vector3(0, 1, -2 - i * 3), reach: 1 }));
+  SHARED.uFocus.value.set(0, 0, -5); const extra = {};
+  for (const quality of ["low", "medium", "high", "ultra"]) { things.quality = quality; things.items = made(); if (quality === "low") for (const item of things.items) { item.fine = false; item.levels.shift(); item.cells.shift(); item.count.shift(); item.level = 1; } things.look(eye, 1100); extra[quality] = things.items.reduce((n, item) => n + item.count[item.level] - item.count.at(-1), 0); const by = [...things.items].sort((a, b) => a.id - b.id); assert.ok(by[0].count[by[0].level] >= by[11].count[by[11].level], `${quality}: the nearest is the finest`); }
+  assert.ok(extra.low <= 3e4 && extra.low < extra.medium && extra.medium < extra.high && extra.high <= 2e5 && extra.high < extra.ultra, JSON.stringify(extra));
+  things.quality = "high"; things.items = [-3, 3, -3.1, 3.1].map((x, i) => ({ ...made()[0], id: i, is: "urn", count: [90000, 10000, 3000], middle: new Vector3(x, 1, -6) })); SHARED.uFocus.value.set(0, 0, -5); things.look(eye, 1100); assert.equal(new Set(things.items.map((item) => item.level)).size, 1, "twins look the same");
+  things.quality = "high"; things.items = made(); SHARED.uFocus.value.set(0, 0, 5); things.look(eye, 1100); assert.ok(things.items.slice(2).every((item) => item.level === 2), "nothing is spent on what is behind the eye"); SHARED.uFocus.value.set(0, 0, 0);
+});
 check("a file of cubes becomes faces, colours and places in the light", () => {
   // Two cubes of 10 cm side by side seen from above, one gold, one red; and the red one's side, of one colour.
   const header = { tones: [[250, 200, 90, 0], [200, 20, 30, 1]], stuffs: [{ rough: 0.25, metal: 1, glow: 0, coat: 0, vary: 0.1, tilt: 1, grain: 1 }, { rough: 0.5, metal: 0, glow: 4, coat: 0, vary: 0, tilt: 0, grain: 2, dye: 1 }], parts: [{ name: "a", n: [1, 0, 1, 0, 0, 0], cell: 0.1, at: [1, 0, 2], light: 1, hollow: 0, cut: 1 }], sheet: [64, 32], columns: [] };
@@ -138,4 +160,18 @@ for (const id of rooms) check(`${id}: files, format, size`, () => {
   assert.ok(high <= 4e6, `${(high / 1e6).toFixed(1)} MB at dusk on high`); assert.ok(low <= 1.5e6, `${(low / 1e6).toFixed(1)} MB at dusk on low`);
 });
 
+for (const id of rooms) if (json(`${id}/room.json`).cubes) check(`${id}: near and far take turns, and the floor mirrors the simpler room`, () => {
+  const maps = { texture: () => null }; const probes = [{ at: new Vector3(15, 2, 15), texture: null, uniforms: { uBoxMin: { value: new Vector3() }, uBoxMax: { value: new Vector3(30, 8, 30) } } }]; const lighting = { maps, probes, share: () => null };
+  const fine = new RoomCubes(unpacked(`${id}/room.vox`), { quality: "high", lighting }); const plain = new RoomCubes(unpacked(`${id}/room.small.vox`), { quality: "high", lighting, light: maps }); fine.pair(plain);
+  const eye = (mesh, layers) => layers.some((n) => mesh.layers.isEnabled(n)); const drawn = (mesh) => Math.min(mesh.geometry.index.count - mesh.geometry.drawRange.start, mesh.geometry.drawRange.count) / 3;
+  assert.ok(plain.meshes.every((o) => o.layers.isEnabled(ONLY_MIRROR)) && fine.meshes.every((o) => !o.layers.isEnabled(ONLY_MIRROR)), "the mirror sees one room"); assert.ok(fine.pairs.length > fine.meshes.length * 0.6, "most parts have both levels");
+  for (const { far } of fine.pairs) { const { tile } = far.userData; if (!tile) continue; const { min, max } = far.geometry.boundingBox; assert.ok(min.x > tile[0] - 0.06 && max.x < tile[2] + 0.06 && min.z > tile[1] - 0.06 && max.z < tile[3] + 0.06, `${far.name} stays on its piece of the plan`); }
+  const most = fine.meshes.reduce((n, o) => n + o.geometry.index.count / 3, 0);
+  for (const at of [[15, 2.9, 32], [15, 2.9, 15], [4, 2.9, 24], [15, 2.9, 32]]) {
+    fine.look(new Vector3(...at), 870); let sum = 0; for (const o of [...fine.meshes, ...plain.meshes]) if (eye(o, [0, NO_MIRROR])) sum += drawn(o);
+    for (const { near, far, close, inside, all } of fine.pairs) { assert.equal(eye(far, [0, NO_MIRROR]), !close, far.name); assert.equal(eye(near, [0, NO_MIRROR]), close || inside < all, near.name); assert.equal(drawn(near), (close ? all : all - inside) / 3, `${near.name}: what reaches into the next piece stays`); }
+    assert.ok(sum < most * 0.72, `${Math.round(sum / 1000)} of ${Math.round(most / 1000)} thousand triangles from ${at}`);
+  }
+  fine.dispose(); plain.dispose();
+});
 console.log(`traced: ${passed} checks, ${rooms.length} rooms`);

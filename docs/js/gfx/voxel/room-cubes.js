@@ -2,9 +2,11 @@
  * The room itself, where it is made of cubes: docs/assets/world/<map id>/room.vox (room.small.vox for low graphics), written by scripts/realism/voxel/room.py.
  * Its light lies on a sheet as that of other rooms does (traced/lightmaps.js, atlas 0). What a part may say beside its name, as in room.glb:
  *   cut 0/1        gives way when it stands between the eye and the guest (else: whatever is tall)          mirror 1 on a floor: polished; 0 elsewhere: not to be seen in it
+ *   tile [x0, z0, x1, z1]   the piece of the plan it belongs to          dear 5   keeps its fine cubes as if it stood five times nearer
  *   hide "y>6.4"   not drawn when the camera stands there          lamp   burns with that group of lamps          fine 1   not for low graphics
  */
-import { MeshPhysicalMaterial, MeshStandardMaterial, Mesh, Vector3 } from "../../../vendor/three.bundle.js";
+import { Box3, MeshPhysicalMaterial, MeshStandardMaterial, Mesh, Vector3 } from "../../../vendor/three.bundle.js";
+import { NO_MIRROR, ONLY_MIRROR } from "../post.js";
 import { worldMaterial } from "../traced/light.js";
 import { cubed } from "./cubes.js";
 import { Atlas, readVox } from "./vox-file.js";
@@ -13,29 +15,59 @@ import { Atlas, readVox } from "./vox-file.js";
 const POLISH = 0.85;
 /** Stone under wax mirrors more than stone. */
 const SHINE = 1.9;
-const middle = new Vector3();
+const middle = new Vector3(); const box = new Box3();
+/** Every part has two levels where the simpler room is at hand: triangles that the fine ones may add in all, how many dots of the screen a cube of 5 cm must be large, and how long a level stays. */
+const MOST = { high: 100000, ultra: 260000 }; const COARSE = { high: 2.8, ultra: 1.8 }; const STAY = 0.88;
 
 /** The picture of the room that a place mirrors: the one whose box it lies in, else the nearest. */
 export function probeFor(probes, at) {
   let best = 0; let least = Infinity; probes.forEach((p, i) => { const { x: x0, z: z0 } = p.uniforms.uBoxMin.value; const { x: x1, z: z1 } = p.uniforms.uBoxMax.value; const d = p.at.distanceToSquared(at) + (at.x >= x0 && at.x <= x1 && at.z >= z0 && at.z <= z1 ? 0 : 1e6); if (d < least) { least = d; best = i; } }); return best;
 }
 
+/** Puts the faces that lie within their piece of the plan before those that reach into the next one, which stay when the piece is drawn in larger cubes: else a hole would open beside it. How many corners the first are. */
+function sorted(geometry, [x0, z0, x1, z1]) {
+  const { array } = geometry.index; const { array: at } = geometry.attributes.position; const within = []; const beyond = [];
+  for (let i = 0; i < array.length; i += 6) {
+    let out = false; for (let c = 0; c < 4; c += 1) { const o = (array[i] + c) * 3; if (at[o] < x0 - 1e-3 || at[o] > x1 + 1e-3 || at[o + 2] < z0 - 1e-3 || at[o + 2] > z1 + 1e-3) out = true; }
+    (out ? beyond : within).push(...array.subarray(i, i + 6));
+  }
+  array.set(within); array.set(beyond, within.length); return within.length;
+}
+
 export class RoomCubes {
-  /** With `light`, the lightmaps of the small sheets, it is the simpler room that a floor mirrors: no floor, no joints, nothing gives way. */
+  /** With `light`, the lightmaps of the small sheets, it is the simpler room that a floor mirrors: without the floor, without rims and gloss. */
   /** @param {ArrayBuffer} file @param {{ quality: string, lighting: import("../traced/room-light.js").TracedLight }} room */
   constructor(file, { quality, lighting, light = null }) {
-    const low = quality === "low" || Boolean(light); const rich = !light && (quality === "high" || quality === "ultra"); this.atlas = new Atlas(low ? 1024 : 2048, 256); this.meshes = []; this.materials = new Map(); this.mirrors = false;
+    const low = quality === "low" || Boolean(light); const rich = !light && (quality === "high" || quality === "ultra"); this.atlas = new Atlas(low ? 1024 : 2048, 256); this.meshes = []; this.materials = new Map(); this.mirrors = false; this.quality = quality; this.pairs = null;
     const { parts, rects } = readVox(file, { atlas: this.atlas, take: (part) => !(low && part.fine) && !(light && (part.mirror === 0 || (part.mirror && part.name.startsWith("floor")))) }); this.rects = rects;
     for (const part of parts) {
-      if (!part.geometry) continue; const { boundingBox: box } = part.geometry; const probeAt = probeFor(lighting.probes, box.getCenter(middle)); const floor = Boolean(part.mirror) && box.min.y < 0.05 && box.max.y < 0.1; const cut = light ? false : part.cut != null ? Boolean(part.cut) : box.max.y > 1 && box.min.y < 2.4;
+      if (!part.geometry) continue; const { boundingBox: size } = part.geometry; const probeAt = probeFor(lighting.probes, size.getCenter(middle)); const floor = Boolean(part.mirror) && size.min.y < 0.05 && size.max.y < 0.1; const cut = part.cut != null ? Boolean(part.cut) : size.max.y > 1 && size.min.y < 2.4;
       const key = [cut, floor, Boolean(part.light), part.lamp ?? "", probeAt].join("|");
       if (!this.materials.has(key)) {
         const probe = lighting.probes[probeAt]; const Kind = rich && (!part.light || floor) ? MeshPhysicalMaterial : MeshStandardMaterial; const base = new Kind({ name: "cubes" }); if (floor) base.ior = SHINE; else if (base.isMeshPhysicalMaterial) { base.clearcoat = 1; base.clearcoatRoughness = 0.08; }
         if (part.light) base.lightMap = (light ?? lighting.maps).texture(0); base.envMap = probe?.texture ?? null;
         this.materials.set(key, cubed(worldMaterial(base, { cut, box: probe?.uniforms, mirror: floor ? POLISH : 0, glow: part.lamp ? lighting.share(part.lamp) : null }), { atlas: this.atlas, fine: !low, hollow: !part.light }));
       }
-      const mesh = new Mesh(part.geometry, this.materials.get(key)); mesh.name = `cubes-${part.name}`; mesh.receiveShadow = true; mesh.castShadow = false; mesh.matrixAutoUpdate = false; mesh.userData = { lm: part.light ? 0 : null, probe: probeAt, floor, unseen: floor || part.mirror === 0, hide: part.hide ?? "", when: part.when ?? null }; this.mirrors ||= floor; this.meshes.push(mesh);
+      const mesh = new Mesh(part.geometry, this.materials.get(key)); mesh.name = `cubes-${part.name}`; mesh.receiveShadow = true; mesh.castShadow = false; mesh.matrixAutoUpdate = false; mesh.userData = { tile: part.tile ?? null, dear: part.dear ?? 1, lm: part.light ? 0 : null, probe: probeAt, floor, unseen: floor || part.mirror === 0, hide: part.hide ?? "", when: part.when ?? null }; this.mirrors ||= floor; this.meshes.push(mesh);
     }
+  }
+
+  /** `plain`, the simpler room, takes this one's place in the floor, and also in view wherever something stands far off. */
+  pair(plain) {
+    const other = new Map(plain.meshes.map((o) => [o.name, o])); this.pairs = [];
+    for (const o of plain.meshes) o.layers.set(ONLY_MIRROR); for (const o of this.meshes) o.layers.set(NO_MIRROR);
+    for (const near of this.meshes) {
+      const far = other.get(near.name); const { tile, dear } = near.userData; if (!far || near.userData.floor) continue; const all = near.geometry.index.count; const inside = tile ? sorted(near.geometry, tile) : all;
+      this.pairs.push({ near, far, dear, inside, all, close: true, seen: 0, more: (inside - far.geometry.index.count) / 3 });
+    }
+  }
+
+  /** @param {Vector3} eye @param {number} dots how many dots of the screen a metre is large, seen from one metre away */
+  look(eye, dots) {
+    if (!this.pairs) return; let left = MOST[this.quality] ?? 0; const least = COARSE[this.quality] ?? Infinity;
+    for (const p of this.pairs) p.seen = (0.05 * dots * p.dear) / Math.max(0.3, box.copy(p.near.geometry.boundingBox).distanceToPoint(eye)) / (p.close ? STAY : 1);
+    this.pairs.sort((a, b) => b.seen - a.seen);
+    for (const p of this.pairs) { const close = p.seen > least && p.more <= left; if (close) left -= p.more; if (close !== p.close) { p.close = close; p.far.layers.set(ONLY_MIRROR); p.near.geometry.setDrawRange(close ? 0 : p.inside, Infinity); if (close || p.inside < p.all) p.near.layers.set(NO_MIRROR); else p.near.layers.disableAll(); if (!close) p.far.layers.enable(NO_MIRROR); } }
   }
 
   dispose() { for (const mesh of this.meshes) mesh.geometry.dispose(); for (const material of this.materials.values()) material.dispose(); this.atlas.dispose(); this.meshes.length = 0; }

@@ -1,7 +1,7 @@
 """Curtains and banners: cloth in even folds, two cubes thick, so that no light comes through"""
 from vkit import *
 import vox_lobby as lobby
-GOLD = 'gold #dfc28c'; DEEP = 'gold #ae8d5a'
+GOLD = 'gold #cda45a'; DEEP = 'gold #94703a'
 
 
 def folds(v, y0, y1, edge, n, amp, tones, dark=None, t=None):

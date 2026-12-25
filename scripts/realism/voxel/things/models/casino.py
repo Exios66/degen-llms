@@ -1,6 +1,6 @@
 """The casino floor: machines and tables. Screens, reels, layouts and cards stay sharp; cubes make the rest."""
 from vkit import *
-CH = 'chrome #aeb5be'; CD = 'chrome #6f767f'; GOLD = 'gold #dfc28c'; DEEP = 'gold #ae8d5a'; BK = 'lacquer #131417'; RUB = 'rubber #1b1c1f'
+CH = 'chrome #aeb5be'; CD = 'chrome #6f767f'; GOLD = 'gold #cda45a'; DEEP = 'gold #94703a'; BK = 'lacquer #131417'; RUB = 'rubber #1b1c1f'
 WAL = grain('wood #4e2f1c', 'wood #432716', 'wood #5a3823', ax='x', n=12, w=(5, 3, 2)); WALY = grain('wood #4e2f1c', 'wood #432716', 'wood #5a3823', ax='y', n=12, w=(5, 3, 2)); WAL2 = grain('wood #6b4327', 'wood #5e3a20', 'wood #774d2f', ax='y', n=12, w=(5, 3, 2))
 sharp = lambda p, i: __import__('kit').NAMES[p.m] in SHARP      # of the old model only what is no cube
 

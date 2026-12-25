@@ -1,7 +1,7 @@
 """What people carry: 0, 0, 0 is where the hand holds it (the wheelchair stands on the floor, its wheel turns round 0, 0, 0). The same grips and measures as
 ../../../people/things.py. One file for all: docs/assets/people/held.vox. The dye is multiplied in: its tones are greys."""
 from vkit import *
-CH = 'chrome #aeb5be'; CD = 'chrome #6f767f'; GOLD = 'gold #dfc28c'; BK = 'plastic #17181b'; RUB = 'rubber #17181a'
+CH = 'chrome #aeb5be'; CD = 'chrome #6f767f'; GOLD = 'gold #cda45a'; BK = 'plastic #17181b'; RUB = 'rubber #17181a'
 def held(name, cell=.00625, **k): return thing('held_' + name, cell=cell, held=name, far='half', hang=name != 'chair', **k)
 
 
@@ -75,7 +75,7 @@ def camera(v):
 
 @held('balloon', cell=.0125)
 def balloon(v):
-    for x, z, y, c, d in ((0, 0, 1.2, 'lacquer #f2f2f2 dye', 'lacquer #c0c0c0 dye'), (.17, -.06, 1.08, GOLD, 'gold #ae8d5a'), (-.15, -.09, 1.02, 'lacquer #f2f2f2 dye', 'lacquer #c0c0c0 dye')):
+    for x, z, y, c, d in ((0, 0, 1.2, 'lacquer #f2f2f2 dye', 'lacquer #c0c0c0 dye'), (.17, -.06, 1.08, GOLD, 'gold #94703a'), (-.15, -.09, 1.02, 'lacquer #f2f2f2 dye', 'lacquer #c0c0c0 dye')):
         string(v, [(0, 0, 0), (x * .2, (y - .18) * .35, z * .2), (x * .8, (y - .18) * .8, z * .8), (x, y - .17, z)]); v.lathe([(.012, y - .18), (.012, y - .165)] + [(r, y + q) for r, q in ((.055, -.13), (.11, -.055), (.128, .022), (.116, .09), (.074, .134), (.03, .15))], x, z, c); v.box(x - .0125, x + .0125, y - .1875, y - .175, z - .0125, z + .0125, d); v.box(x + .0375, x + .0625, y + .05, y + .0875, z + .05, z + .13, 'lacquer #fbf4f2', mode='paint')
 
 

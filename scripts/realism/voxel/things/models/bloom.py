@@ -1,6 +1,6 @@
 """Flowers and leaves in cubes, and the large things of the lobby: lion, urn, lily, piano, wedding arch"""
 from vkit import *
-BRASS = 'gold #dfc28c'; unit = lambda q: np.asarray(q, float) / (np.linalg.norm(q) + 1e-9)
+BRASS = 'gold #cda45a'; unit = lambda q: np.asarray(q, float) / (np.linalg.norm(q) + 1e-9)
 
 
 def basis(d):
@@ -8,18 +8,23 @@ def basis(d):
 
 
 def rose(v, p, d, r, tones, mode='add'):
-    """a rose half open: folds of petals wound round the bud. tones: dark fold, petal, light rim"""
-    a, b, d = basis(d); p = np.asarray(p, float)
-    def f(x, y, z):
-        q = np.stack([x, y, z], -1) - p; u, w, h = q @ a, q @ b, q @ d; R = np.hypot(u, w); t = np.arctan2(w, u); return np.where(R / r + .10 * np.sin(5 * t) * (R > .6 * r) > .72, 1, np.where((R / r * 3.4 + t / tau * 1.0) % 1 < .34, 0, np.where(h > .55 * r, 2, 1)))
-    v.sdf(lambda x, y, z: (lambda q: ((q @ a) ** 2 + (q @ b) ** 2) / r ** 2 + ((q @ d) / (r * .82)) ** 2)(np.stack([x, y, z], -1) - p) <= 1, p - r, p + r, bands(f, *tones), mode)
+    """an open rose: a dark heart sunk between three petals, five broad ones round them, light and mid by turns. tones: dark fold, petal, light rim"""
+    a, b, d = basis(d); p = np.asarray(p, float); g = v.h / r
+    def at(x, y, z): q = np.stack([x, y, z], -1) - p; u, w, h = q @ a, q @ b, q @ d; return np.hypot(u, w) / r, np.arctan2(w, u) / tau, h / r
+    def shape(x, y, z): R, t, h = at(x, y, z); k = (t * 5) % 1; edge = 1 - .16 * (np.abs(k - .5) > .40); return ((R / edge) ** 2 + (h / .80) ** 2 <= 1) & ~((R < .20 + g * .3) & (h > .80 - g * 1.4))
+    def paint(x, y, z): R, t, h = at(x, y, z); inner = R < .56; k = np.where(inner, (t * 3 + .2) % 1, (t * 5) % 1); n = np.where(inner, np.floor(t * 3 + .2) + 1, np.floor(t * 5)); heart = R < .20 + g * .3; seam = (np.abs(k - .5) > .5 - g * .22) & (R > .3); return np.where(heart | (seam & (h > -.2)), 0, np.where(inner, 1, np.where(n % 2 == 0, 2, 1)))
+    if v.h > .02: shape = lambda x, y, z: (lambda R, t, h: R ** 2 + (h / .82) ** 2 <= 1)(*at(x, y, z)); paint = lambda x, y, z: (lambda R, t, h: np.where((R < .34) & (h > 0), 0, np.where((t * 5) % 2 < 1, 2, 1)))(*at(x, y, z))      # in large cubes: a heart and light and dark petals
+    v.sdf(shape, p - r, p + r, bands(paint, *tones), mode)
 
 
 def hydrangea(v, p, r, tones, seed=0, mode='add'):
-    """a ball of small flowers: tufts of two cubes with a joint between"""
-    p = np.asarray(p, float); n = max(24, int(7 * (r / v.h / 2) ** 2)); i = np.arange(n) + .5; y = 1 - 2 * i / n; t = i * 2.39996 + seed; D = np.stack([np.sqrt(1 - y * y) * np.cos(t), y, np.sqrt(1 - y * y) * np.sin(t)], 1)
-    def f(x, yy, z): q = np.stack([x, yy, z], -1) - p; q /= np.linalg.norm(q, axis=1)[:, None] + 1e-9; s = q @ D.T; k = s.argmax(1); two = np.partition(s, -2, 1); return np.where(two[:, -1] - two[:, -2] < .6 / n ** .75, 0, 1 + (k * 7 + seed) % (len(tones) - 1))
-    v.sdf(lambda x, y, z: ((x - p[0]) ** 2 + (y - p[1]) ** 2 + (z - p[2]) ** 2) <= r * r, p - r, p + r, bands(f, *tones), mode)
+    """a ball of small flowers that stand out by a cube, with a dark joint sunk between them"""
+    p = np.asarray(p, float); n = max(20, int(4.6 * (r / v.h / 2) ** 2)); i = np.arange(n) + .5; y = 1 - 2 * i / n; t = i * 2.39996 + seed; D = np.stack([np.sqrt(1 - y * y) * np.cos(t), y, np.sqrt(1 - y * y) * np.sin(t)], 1)
+    def near(x, yy, z): q = np.stack([x, yy, z], -1) - p; q /= np.linalg.norm(q, axis=1)[:, None] + 1e-9; s = q @ D.T; two = np.partition(s, -2, 1); return s.argmax(1), two[:, -1] - two[:, -2] < .8 / n ** .75
+    def shape(x, y, z): return np.sqrt((x - p[0]) ** 2 + (y - p[1]) ** 2 + (z - p[2]) ** 2) <= r - near(x.ravel(), y.ravel(), z.ravel())[1].reshape(x.shape) * v.h * 1.05
+    def paint(x, y, z): k, joint = near(x, y, z); return np.where(joint, 0, 1 + (k * 7 + seed) % (len(tones) - 1))
+    if v.h > .02: tones = tones[1:]; shape = lambda x, y, z: np.sqrt((x - p[0]) ** 2 + (y - p[1]) ** 2 + (z - p[2]) ** 2) <= r; paint = lambda x, y, z: (np.floor(x / v.h) * 7 + np.floor(y / v.h) * 5 + np.floor(z / v.h) * 3 + seed).astype(int) % len(tones)
+    v.sdf(shape, p - r, p + r, bands(paint, *tones), mode)
 
 
 def lily(v, p, d, r, tones, stamen='petal #d08a28'):
@@ -28,7 +33,7 @@ def lily(v, p, d, r, tones, stamen='petal #d08a28'):
     for i in range(6):
         t = i * tau / 6 + .26; e = a * math.cos(t) + b * math.sin(t); s = np.cross(d, e); k = .92 if i % 2 else 1.0; w = r * (.30 if i % 2 else .36)
         v.hull(lambda u, q: p + e * (r * k * math.sin(q * 1.75) * .98) + d * (r * .62 * q - r * .50 * max(0, q - .55) ** 1.5 * 2.6) + s * ((u - .5) * 2 * w * math.sin(pi * min(1, q * .93 + .06)) ** .8), 6, 10, bands(lambda x, y, z: np.linalg.norm(np.stack([x, y, z], -1) - p, axis=-1) < r * .40, *tones))
-    for i in range(3): t = i * tau / 3; e = a * math.cos(t) + b * math.sin(t); v.line([p + d * r * .2, p + d * r * .62 + e * r * .16], tones[1]); v.line([p + d * r * .66 + e * r * .17, p + d * r * .72 + e * r * .19], stamen)
+    for i in range(3 if v.h < .02 else 1 if v.h < .03 else 0): t = i * tau / 3; e = a * math.cos(t) + b * math.sin(t); v.line([p + d * r * .2, p + d * r * .62 + e * r * .16], tones[1]); v.line([p + d * r * .66 + e * r * .17, p + d * r * .72 + e * r * .19], stamen)
 
 
 def leaf(v, P, w, c, rib=None, fold=.25, mode='under'):
@@ -48,7 +53,7 @@ def sprig(v, P, n, r, tones, stem='leaf #6a7a4c'):
 
 
 ROSES = [('petal #a85f68', 'petal #d58f95', 'petal #e8b4b4'), ('petal #c99a82', 'petal #ecc8b0', 'petal #f7dfcc'), ('petal #cfc1a6', 'petal #efe6d2', 'petal #faf5e8'), ('petal #7a2036', 'petal #a8344c', 'petal #c4566a')]
-CREAM = ['petal #cfcab4', 'petal #f4f0e2', 'petal #ebe6d2', 'petal #fbf8ee']; BLUSH = ['petal #c79a98', 'petal #eccbc6', 'petal #f3dad4', 'petal #e6bcb8']; LILY = ('petal #fbf9f2', 'petal #dfe6b4')
+CREAM = ['petal #a9ad86', 'petal #f4f0e2', 'petal #ebe6d2', 'petal #fbf8ee']; BLUSH = ['petal #a87478', 'petal #eccbc6', 'petal #f3dad4', 'petal #e6bcb8']; LILY = ('petal #fbf9f2', 'petal #dfe6b4')
 EUCA = ['leaf #7f9a84', 'leaf #91aa92', 'leaf #6e8a76']; DEEPG = ['leaf #2f5b36', 'leaf #3b6b3f', 'leaf #274e30']
 
 
@@ -63,7 +68,7 @@ def bouquet(v, y0, high, wide, n=(19, 52, 14, 16), seed=1, trail=.0):
     for i in range(n[2]): p, d = spot(i, n[2], .5, -.02, 1.0); lily(v, p, unit(d + (0, .15, .0)), wide * .088, LILY)
 
 
-@thing('flower_urn', cell=.0125, seed=4, far='half')
+@thing('flower_urn', cell=.0125, seed=4, far='draw')
 def flower_urn(v):
     st = speck('stone #e6dfd0', 'stone #dcd4c2', 'stone #efe9dc', w=(6, 2, 2), seed=2); lt = 'stone #efe9dc'
     v.box(-.19, .19, 0, .05, -.19, .19, st); v.box(-.165, .165, .05, .0625, -.165, .165, BRASS); v.lathe([(.15, .0625), (.155, .0875), (.14, .11), (.085, .15), (.062, .20), (.06, .235), (.085, .25), (.085, .275), (.062, .2875)], c=st); v.cyl(0, 0, .25, .275, .092, c=BRASS)
@@ -74,7 +79,7 @@ def flower_urn(v):
     bouquet(v, .73, .82, 1.0, seed=3)
 
 
-@thing('potted_lily', cell=.0125, seed=6, far='half')
+@thing('potted_lily', cell=.0125, seed=6, far='draw')
 def potted_lily(v):
     """a peace lily: broad arching leaves, white flowers above them"""
     v.lathe([(.13, 0), (.20, .03), (.265, .11), (.285, .20), (.28, .27), (.265, .30)], c='porcelain #24303c'); v.lathe([(.265, .275), (.285, .29), (.285, .3125)], c=BRASS, hole=.255); v.cyl(0, 0, .275, .2875, .25, c=speck('soil #3c2c20', 'soil #4a382a', 'soil #33251b')); v.cyl(0, 0, .0, .025, .14, c=BRASS)
@@ -97,7 +102,7 @@ def lock(v, x, y, t, r0, r1, w, z0, z1, c, edge=None):
 @thing('gilt_lion', cell=.025, seed=2, far='half')
 def gilt_lion(v):
     """a seated lion: large calm shapes in three golds, the mane in two rings of thick locks"""
-    A = 'gold #e6ca92'; B = 'gold #caa265'; C = 'gold #9d763c'; D = 'gold #67491f'; K = 'lacquer #1c140c'
+    A = 'gold #e3ba6a'; B = 'gold #bb873c'; C = 'gold #9d763c'; D = 'gold #67491f'; K = 'lacquer #1c140c'
     v.box(-.50, .50, 0, .05, -.75, .75, D); v.box(-.475, .475, .05, .075, -.725, .725, C)
     with v.at(0, .075, 0):
         v.ball(0, .36, -.36, .30, .37, .32, c=A); v.tube([(0, .44, -.34), (0, .68, -.12), (0, .86, .04)], [.28, .285, .28], A)      # rump and back
@@ -127,7 +132,7 @@ def gilt_lion(v):
 
 @thing('grand_piano', cell=.0125, seed=1, far='half')
 def grand_piano(v):
-    BL = 'lacquer #101114'; B2 = 'lacquer #1b1c21'; GP = 'gold #d6b87c'; RED = 'felt #7a1f2a'; IV = 'porcelain #f4f0e4'
+    BL = 'lacquer #101114'; B2 = 'lacquer #1b1c21'; GP = 'gold #cf9f50'; RED = 'felt #7a1f2a'; IV = 'porcelain #f4f0e4'
     # outline of the case seen from above: straight on the left (bass), curved on the right; z: -1.40 the tail, .15 the front of the case
     R = [(-.75, .15), (-.75, -1.18), (-.71, -1.32), (-.60, -1.395), (-.44, -1.395), (-.27, -1.33), (-.13, -1.17), (-.02, -.93), (.10, -.72), (.27, -.55), (.45, -.45), (.60, -.36), (.70, -.22), (.75, -.04), (.75, .15)]; q = np.array(R); curve = np.r_[q[:2], spline(q[1:-1], 60), q[-2:]]; inner = np.c_[curve[:, 0].clip(-.71, .71), curve[:, 1]]; mid = np.array([0, -.55]); inner = mid + (curve - mid) * (.945, .957)
     def slab(P, y0, y1, c, holes=()): v.poly([(x, z) for x, z in P], y0, y1, c, 'y', holes=holes)
@@ -171,7 +176,7 @@ def inside(P, a, b):
     return q
 
 
-@thing('wedding_arch', cell=.0125, seed=9, far='half')
+@thing('wedding_arch', cell=.0125, seed=9, far='draw')
 def wedding_arch(v):
     """a round-headed arch of white lattice, roses and green all over it, thickest at the shoulders"""
     W = 'paint #f4f1ea'; path = lambda t: np.array([-1.2, t * 4.2, 0]) if t < .4 else np.array([1.2, (1 - t) * 4.2, 0]) if t > .6 else np.array([-1.2 * math.cos((t - .4) / .2 * pi), 1.68 + 1.02 * math.sin((t - .4) / .2 * pi), 0])

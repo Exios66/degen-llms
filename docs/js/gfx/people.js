@@ -37,7 +37,7 @@ const DEFAULT = { skin: 0xe0ac84, hair: 0x2a1c18, hairstyle: "short", outfit: "s
 // ─── What all of them share ────────────────────────────────────────────────
 
 /** Pixels of height on the screen above which somebody is made of cubes of 1.25 cm, of 2.5 cm, and above which the fine file is worth its bytes. */
-const NEAR = 215; const FAR = 95; const CLOSE = 190;
+const NEAR = 215; const FAR = 115; const CLOSE = 190;
 const quality = { plain: false, bias: 1 };
 /** How well people are drawn on this machine: a graphics tier's name. Before the first of them stands, or it holds from the next page on. */
 export function peopleQuality(tier) { quality.plain = tier === "low"; folk.small = tier === "low"; folk.most = tier === "low" ? 12 : 20; quality.bias = { low: 0.45, medium: 0.8, high: 1, ultra: 1.5 }[tier] ?? 1; }
@@ -90,7 +90,7 @@ function pick(renderer, scene, camera) {
   who.mesh.material === who.skin.material && who._look();
 }
 /** A shadow is never seen from close by. */
-function shade() { const { ranges } = this.userData.who._body.shape; const [at, n] = ranges[1]; this.geometry.setDrawRange(at, n); }
+function shade() { const { who } = this.userData; const [at, n] = who._body.shape.ranges[who._level ? 2 : 1]; this.geometry.setDrawRange(at, n); }
 
 /** Who stands in the scenes right now, so that twins are rare. */
 const worn = new Map();

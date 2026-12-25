@@ -20,7 +20,7 @@ STUFFS = {
     'cloth': dict(rough=.95, vary=.06), 'velvet': dict(rough=.85, sheen=.6, vary=.07), 'leather': dict(rough=.45, vary=.05), 'felt': dict(rough=.95, vary=.04), 'paper': dict(rough=.9, vary=.02),
     'wood': dict(rough=.42, coat=.4, vary=.05), 'bark': dict(rough=.92, vary=.12), 'marble': dict(rough=.13, vary=.03), 'stone': dict(rough=.85, vary=.07), 'soil': dict(rough=.95, vary=.18),
     'leaf': dict(rough=.55, vary=.09), 'petal': dict(rough=.7, vary=.05), 'skin': dict(rough=.45, vary=.02),
-    'gold': dict(rough=.24, metal=1, vary=.05), 'steel': dict(rough=.38, metal=1, vary=.04), 'chrome': dict(rough=.09, metal=1, vary=.02),
+    'gold': dict(rough=.17, metal=1, vary=.05), 'steel': dict(rough=.38, metal=1, vary=.04), 'chrome': dict(rough=.09, metal=1, vary=.02),
     'soft': dict(rough=.7, glow=1.6, vary=.02), 'glow': dict(rough=.6, glow=5, vary=.02),
 }
 STUFF = {n: i for i, n in enumerate(STUFFS)}
@@ -324,7 +324,7 @@ def shade_of(c, k): return '#' + ''.join(f'{round(int(c[i:i + 2], 16) * k):02x}'
 def tone_of(p): import kit; st = OLD.get(kit.NAMES[p.m], 'matt'); c = col(p); c = champagne(c) if st in ("gold", "steel", "chrome") else c; return f'{st} {shade_of(c, .82) if st == "chrome" else c}'
 def champagne(c):
     """the brass of ../../props is near to orange in warm light: it becomes that of the house, light and dark kept; steel stays"""
-    q = np.array([int(c[i:i + 2], 16) for i in (1, 3, 5)], float); return '#%02x%02x%02x' % tuple(int(x) for x in np.array([223, 194, 140]) * min(1.05, (q.max() / 205) ** .8)) if q[0] > q[2] * 1.45 and q[1] > q[2] else c
+    q = np.array([int(c[i:i + 2], 16) for i in (1, 3, 5)], float); return '#%02x%02x%02x' % tuple(int(x) for x in np.array([205, 164, 90]) * min(1.05, (q.max() / 205) ** .8)) if q[0] > q[2] * 1.45 and q[1] > q[2] else c
 def spline(P, n, closed=False): import kit; return kit.spline(P, n, closed)
 
 

@@ -34,6 +34,8 @@ const VERT_COLOR = `#include <color_vertex>
 
 const HEAD = `#include <common>
   varying vec2 vTexel; varying vec3 vCube; varying vec4 vLook; varying vec2 vOwn; uniform sampler2D tCubes; uniform vec2 uCubes; uniform vec4 uEdge;
+  /** A highlight up to "most" stays as it is, a brighter one comes to half as much again at the utmost: a cube shines, it does not burn. */
+  vec3 cubeCalm(vec3 light, float most) { float l = dot(light, vec3(0.2126, 0.7152, 0.0722)); return l > most ? light * (most * (1.5 - 0.5 * exp(2.0 * (most - l) / most)) / l) : light; }
   float cubeFar = 0.0, cubeJoint = 0.0; vec2 cubeWide; vec3 cubeDice, cubeTone;
   vec3 dice(vec3 p) { vec3 q = fract(p * vec3(0.1031, 0.1030, 0.0973)); q += dot(q, q.yxz + 33.33); return fract((q.xxy + q.yxx) * q.zyx); }
   /** How much of a dot of the screen lies in joints, lines of this width at every whole number: exact, so nothing flickers. */
@@ -63,6 +65,13 @@ const LEAN = `#include <clearcoat_normal_fragment_maps>
   }
   #endif`;
 
+const CALM = `#include <lights_fragment_end>
+  { float most = mix(0.7, 1.5, vLook.y); reflectedLight.directSpecular = cubeCalm(reflectedLight.directSpecular, most); reflectedLight.indirectSpecular = cubeCalm(reflectedLight.indirectSpecular, most * 1.3);
+    #ifdef USE_CLEARCOAT
+      clearcoatSpecularDirect = cubeCalm(clearcoatSpecularDirect, 0.9); clearcoatSpecularIndirect = cubeCalm(clearcoatSpecularIndirect, 1.2);
+    #endif
+  }`;
+
 /** @param {MeshStandardMaterial} material @param {{ atlas: import("./vox-file.js").Atlas, fine?: boolean, hollow?: boolean }} options `hollow`: the file brings the dark in hollows (for what has no lightmap) */
 export function cubed(material, { atlas, fine = true, hollow = false }) {
   const first = material.onBeforeCompile; const key = Object.hasOwn(material, "customProgramCacheKey") ? material.customProgramCacheKey() : "";
@@ -74,7 +83,8 @@ export function cubed(material, { atlas, fine = true, hollow = false }) {
       .replace("#include <metalnessmap_fragment>", "#include <metalnessmap_fragment>\n  roughnessFactor = vLook.x; metalnessFactor = vLook.y;")
       .replace("#include <clearcoat_normal_fragment_maps>", LEAN)
       .replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\n  totalEmissiveRadiance += cubeTone * vLook.z * 16.0;")
-      .replace("#include <lights_physical_fragment>", "#include <lights_physical_fragment>\n  #ifdef USE_CLEARCOAT\n    material.clearcoat *= vLook.w;\n  #endif");
+      .replace("#include <lights_physical_fragment>", "#include <lights_physical_fragment>\n  #ifdef USE_CLEARCOAT\n    material.clearcoat *= vLook.w;\n  #endif")
+      .replace("#include <lights_fragment_end>", CALM);
   };
   material.customProgramCacheKey = () => `cubes:${key}`; return material;
 }

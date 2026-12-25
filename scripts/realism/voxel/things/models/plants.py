@@ -144,9 +144,9 @@ for n_, h_, l_, s_ in (('palm_fan_s', 5.5, (.1, .1), 15), ('palm_fan_m', 9.6, (.
 def square_pot(v, w, h, c, rim):
     v.box(-w / 2, w / 2, .025, h, -w / 2, w / 2, c); v.box(-w / 2 + .05, w / 2 - .05, 0, .025, -w / 2 + .05, w / 2 - .05, 'matt #16171a'); v.box(-w / 2, w / 2, h - .05, h, -w / 2, w / 2, rim); v.box(-w / 2 + .05, w / 2 - .05, h - .05, h, -w / 2 + .05, w / 2 - .05, None, mode='cut'); v.box(-w / 2 + .05, w / 2 - .05, h - .075, h - .025, -w / 2 + .05, w / 2 - .05, SOIL)
 @thing('potted_palm', seed=18, tidy=2, far='draw')
-def potted_palm(v): square_pot(v, .45, .45, 'stone #4a4c50', 'gold #dfc28c'); palm(v, .42, 11, 1.72, 1.10, lobby.GREENS, leaf=.40)
+def potted_palm(v): square_pot(v, .45, .45, 'stone #4a4c50', 'gold #cda45a'); palm(v, .42, 11, 1.72, 1.10, lobby.GREENS, leaf=.40)
 @thing('potted_palm_l', seed=19, tidy=2, far='draw')
-def potted_palm_l(v): square_pot(v, .55, .55, 'stone #4a4c50', 'gold #dfc28c'); palm(v, .52, 12, 2.25, 1.42, lobby.GREENS, leaf=.48)
+def potted_palm_l(v): square_pot(v, .55, .55, 'stone #4a4c50', 'gold #cda45a'); palm(v, .52, 12, 2.25, 1.42, lobby.GREENS, leaf=.48)
 
 
 @thing('potted_monstera', cell=.0125, seed=20, far='half')

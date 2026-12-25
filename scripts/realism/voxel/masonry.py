@@ -87,10 +87,10 @@ def line(block, a, b, id_, thick=1, d=slice(0, 1)):
         last = (x, y)
 
 
-def halved(b, need):
-    """cells, with one more all round, as cubes twice as large. A cube stands where at least need[id] of its 8 cells are full, and takes the tone that shows most"""
+def halved(b, need, first=None):
+    """cells, with one more all round, as cubes twice as large. A cube stands where at least need[id] of its 8 cells are full, and takes the tone that shows most (first: how much more one id counts than another)"""
     e = b == 0; bare = e[:-2, 1:-1, 1:-1] | e[2:, 1:-1, 1:-1] | e[1:-1, :-2, 1:-1] | e[1:-1, 2:, 1:-1] | e[1:-1, 1:-1, :-2] | e[1:-1, 1:-1, 2:]; b = b[1:-1, 1:-1, 1:-1]; n = [k // 2 for k in b.shape]; eight = lambda a: a.reshape(n[0], 2, n[1], 2, n[2], 2).transpose(0, 2, 4, 1, 3, 5).reshape(*n, 8)
-    c = eight(b); full = (c != 0).sum(-1); ids = np.where(c == 0, BEYOND, c).min(-1); bare = eight(bare & (b != 0)); some = bare.any(-1); C = c[some]; w = np.where(C == 0, 0, np.where(C == BEYOND, .1, 1 + 9. * bare[some]))
+    c = eight(b); full = (c != 0).sum(-1); ids = np.where(c == 0, BEYOND, c).min(-1); bare = eight(bare & (b != 0)); some = bare.any(-1); C = c[some]; w = np.where(C == 0, 0, np.where(C == BEYOND, .1, 1 + 9. * bare[some])) * (1 if first is None else first[C])
     ids[some] = C[np.arange(len(C)), np.stack([(w * (C == C[:, k:k + 1])).sum(1) * (C[:, k] != 0) for k in range(8)], 1).argmax(1)] if len(C) else ids[some]; return np.where((full > 0) & (full >= need[ids]), ids, 0).astype(np.uint16)
 
 

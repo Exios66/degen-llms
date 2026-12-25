@@ -5,6 +5,7 @@
  * All cubes of a room are drawn in one go (BatchedMesh), near or far level by how large a cube is seen; so is what stays sharp, one draw for each material: glass, screens, reels, letters.
  */
 import { BatchedMesh, BufferAttribute, BufferGeometry, Color, Euler, Group, Matrix4, MeshPhysicalMaterial, MeshStandardMaterial, Quaternion, Sphere, Vector3 } from "../../../vendor/three.bundle.js";
+import { SHARED } from "../kit.js";
 import { NO_MIRROR } from "../post.js";
 import { ROOM, worldMaterial } from "../traced/light.js";
 import { WORLD } from "../world-files.js";
@@ -36,22 +37,22 @@ export function thingMaterial(atlas, { quality = "high", cut = false, box = null
   return cubed(worldMaterial(material, { cut, box, glow }), { atlas, fine, hollow: true });
 }
 
-/** How many dots of the screen a cube of the far level may be large before the near one is taken. */
-const COARSE = { low: Infinity, medium: 4.5, high: 2.8, ultra: 1.8 };
-/** Triangles that near levels may add in all: what is seen largest comes first. */
-const MOST = { low: 0, medium: 1e5, high: 2e5, ultra: 7e5 };
+/** How many dots of the screen a cube of a level may be large before the next finer one is taken. */
+const COARSE = { low: 7, medium: 4.5, high: 2.8, ultra: 1.8 };
+/** Triangles that near levels, and far ones instead of the leanest, may add in all: what is seen largest comes first. */
+const MOST = { low: [0, 3e4], medium: [6e4, 5e4], high: [1.2e5, 8e4], ultra: [5e5, 4e5] };
 /** Once chosen, a level stays until the thing has moved a good deal nearer or farther. */
 const STAY = 0.88;
 const m = new Matrix4(); const q = new Quaternion(); const e = new Euler(); const at = new Vector3(); const size = new Vector3(); const dye = new Color();
 
-/** Many things in one draw. Only the guest's own camera sees near levels: floors and probes mirror the far ones. */
+/** Many things in one draw. Only the guest's own camera sees the finer levels: floors and probes mirror the leanest. */
 class Heap extends BatchedMesh {
-  close = new Map();
-  /** @param {number} id @param {number} near @param {number} far @param {boolean} close */
-  bring(id, near, far, close) { if (close) this.close.set(id, [near, far]); else this.close.delete(id); this.setGeometryIdAt(id, close ? near : far); }
+  finer = new Map();
+  /** @param {number} id @param {number[]} levels geometries, fine to lean @param {number} level */
+  bring(id, levels, level) { if (level < levels.length - 1) this.finer.set(id, [levels[level], levels.at(-1)]); else this.finer.delete(id); this.setGeometryIdAt(id, levels[level]); }
   onBeforeRender(renderer, scene, camera, ...rest) {
-    const own = (camera.layers.mask & (1 << NO_MIRROR)) !== 0; if (own || !this.close.size) return super.onBeforeRender(renderer, scene, camera, ...rest);
-    for (const [id, [, far]] of this.close) this.setGeometryIdAt(id, far); super.onBeforeRender(renderer, scene, camera, ...rest); for (const [id, [near]] of this.close) this.setGeometryIdAt(id, near);
+    const own = (camera.layers.mask & (1 << NO_MIRROR)) !== 0; if (own || !this.finer.size) return super.onBeforeRender(renderer, scene, camera, ...rest);
+    for (const [id, [, lean]] of this.finer) this.setGeometryIdAt(id, lean); super.onBeforeRender(renderer, scene, camera, ...rest); for (const [id, [now]] of this.finer) this.setGeometryIdAt(id, now);
   }
 }
 
@@ -70,14 +71,14 @@ export class Things {
       try { const [near, far] = await Promise.all([low ? null : thingFile(name), thingFile(`${name}_lo`)]); models.set(name, { near, far }); } catch (error) { console.warn(`things: ${name}`, error); }
     }));
     if (this.over) return this;
-    const shapes = new Map(); for (const [name, { near, far }] of [...models].sort(([a], [b]) => (a < b ? -1 : 1))) { const lo = readVox(far, { atlas: this.atlas }); const hi = near ? readVox(near, { atlas: this.atlas }) : lo; shapes.set(name, { far: lo.parts[0].geometry, near: hi.parts[0].geometry, cube: lo.parts[0].cell, keen: sharpParts(lo.header) }); }
+    const shapes = new Map(); for (const [name, { near, far }] of [...models].sort(([a], [b]) => (a < b ? -1 : 1))) { const lo = readVox(far, { atlas: this.atlas }); const hi = near ? readVox(near, { atlas: this.atlas }) : lo; const levels = [...(near ? hi.parts.slice(0, 1) : []), ...lo.parts]; shapes.set(name, { near: hi.parts[0].geometry, levels: levels.map((part) => part.geometry), cells: levels.map((part) => part.cell), fine: Boolean(near), keen: sharpParts(lo.header) }); }
     const heaps = new Map(); const into = (key, make) => { if (!heaps.has(key)) heaps.set(key, { ...make(), puts: [] }); return heaps.get(key).puts; };
     for (const item of this.list) {
       const shape = shapes.get(item.is); if (!shape) continue; const box = shape.near?.boundingBox ?? { min: { y: Infinity }, max: { y: -Infinity } }; const top = Math.max(box.max.y, ...shape.keen.map((k) => k.geometry.boundingBox.max.y)); const low_ = Math.min(box.min.y, ...shape.keen.map((k) => k.geometry.boundingBox.min.y));
       for (const [x, y, z, turn = 0, scale = 1] of item.at) {
         // What is tall gives way when it comes between the eye and the guest, as in the model of the room.
         const cut = item.cut != null ? Boolean(item.cut) : top * scale + y > 1 && low_ * scale + y < 2.4; const probe = this._probe(x, z); const use = { cut, probe, lamp: item.lamp ?? "", mirror: item.mirror ?? 1, hide: item.hide ?? "" }; const key = Object.values(use).join("|");
-        const put = { matrix: new Matrix4().compose(new Vector3(x, y, z), new Quaternion().setFromEuler(e.set(0, (turn * Math.PI) / 180, 0)), new Vector3(scale, scale, scale)), scale, tint: item.tint, shape };
+        const put = { matrix: new Matrix4().compose(new Vector3(x, y, z), new Quaternion().setFromEuler(e.set(0, (turn * Math.PI) / 180, 0)), new Vector3(scale, scale, scale)), scale, is: item.is, tint: item.tint, shape };
         if (shape.near) into(`cubes|${key}`, () => ({ use })).push(put); for (const { material, geometry } of shape.keen) into(`${material}|${key}`, () => ({ use, material })).push({ ...put, geometry });
       }
     }
@@ -89,7 +90,7 @@ export class Things {
   _probe(x, z) { let best = 0; let least = Infinity; this.probes.forEach((p, i) => { const { x: x0, z: z0 } = p.uniforms.uBoxMin.value; const { x: x1, z: z1 } = p.uniforms.uBoxMax.value; const d = (p.at.x - x) ** 2 + (p.at.z - z) ** 2 + (x >= x0 && x <= x1 && z >= z0 && z <= z1 ? 0 : 1e6); if (d < least) { least = d; best = i; } }); return best; }
 
   _heap({ use, material: name, puts }) {
-    const probe = this.probes[use.probe]; const shapes = new Set(); for (const put of puts) { if (name) shapes.add(put.geometry); else { shapes.add(put.shape.near); shapes.add(put.shape.far); } }
+    const probe = this.probes[use.probe]; const shapes = new Set(); for (const put of puts) { if (name) shapes.add(put.geometry); else for (const g of put.shape.levels) shapes.add(g); }
     let corners = 0; let indices = 0; for (const g of shapes) { corners += g.attributes.position.count; indices += g.index.count; }
     let material; if (name) material = this.materials.get(name, null, { cut: use.cut, color: true, probe, probeAt: use.probe, glow: use.lamp ? this.share(use.lamp) : null, lamp: use.lamp, whole: true });
     else { material = thingMaterial(this.atlas, { quality: this.quality, cut: use.cut, box: probe?.uniforms, glow: use.lamp ? this.share(use.lamp) : null }); material.envMap = probe?.texture ?? null; this.own.push(material); }
@@ -97,21 +98,28 @@ export class Things {
     const mesh = new Heap(puts.length, corners, indices, material); const ids = new Map(); for (const g of shapes) ids.set(g, mesh.addGeometry(g)); mesh.name = `things-${name ?? "cubes"}`; mesh.sortObjects = Boolean(material.transparent); mesh.receiveShadow = !material.transparent; mesh.castShadow = false; mesh.matrixAutoUpdate = false; if (material.transparent) mesh.renderOrder = 3;
     if (!name && puts.some((put) => put.tint)) for (let i = 0; i < puts.length; i += 1) puts[i].dyed = true;
     for (const put of puts) {
-      const { near, far, cube } = put.shape; const id = mesh.addInstance(ids.get(name ? put.geometry : far)); mesh.setMatrixAt(id, put.matrix); this.placed.push({ mesh, id, at: new Vector3().setFromMatrixPosition(put.matrix), seen: true }); if (put.dyed) mesh.setColorAt(id, put.tint ? dye.setRGB(...put.tint) : dye.setRGB(1, 1, 1));
-      if (!name && near !== far) { const middle = new Sphere().copy(near.boundingSphere).applyMatrix4(put.matrix); this.items.push({ mesh, id, near: ids.get(near), far: ids.get(far), close: false, cube: cube * put.scale, more: (near.index.count - far.index.count) / 3, middle: middle.center, reach: middle.radius }); }
+      const { near, levels, cells } = put.shape; const id = mesh.addInstance(ids.get(name ? put.geometry : levels.at(-1))); mesh.setMatrixAt(id, put.matrix); this.placed.push({ mesh, id, at: new Vector3().setFromMatrixPosition(put.matrix), seen: true }); if (put.dyed) mesh.setColorAt(id, put.tint ? dye.setRGB(...put.tint) : dye.setRGB(1, 1, 1));
+      if (!name && levels.length > 1) { const middle = new Sphere().copy(near.boundingSphere).applyMatrix4(put.matrix); this.items.push({ mesh, id, is: put.is, levels: levels.map((g) => ids.get(g)), level: levels.length - 1, fine: put.shape.fine, cells: cells.map((cell) => cell * put.scale), count: levels.map((g) => g.index.count / 3), middle: middle.center, reach: middle.radius }); }
     }
     mesh.userData = { probe: use.probe, mirror: use.mirror, hide: use.hide }; this.meshes.push(mesh); this.group.add(mesh);
   }
 
-  /** Near or far level. @param {Vector3} eye @param {number} dots how many dots of the screen a metre is large at one metre's distance */
+  /** Which level of each thing. @param {Vector3} eye @param {number} dots how many dots of the screen a metre is large at one metre's distance */
   look(eye, dots) {
     // With a wall that is open towards the eye goes what stands or hangs on it: a thing is there or not, never sliced.
     const { x: left_, y: right, z: front, w: deep } = ROOM.uWalls.value;
     for (const item of this.placed) { const { at } = item; const seen = !deep || !((eye.x < left_ && at.x < left_ + deep) || (eye.x > right && at.x > right - deep) || (eye.z > front && at.z > front - deep)); if (seen !== item.seen) { item.seen = seen; item.mesh.setVisibleAt(item.id, seen); } }
-    const least = COARSE[this.quality] ?? COARSE.high; if (least === Infinity || !this.items.length) return;
-    for (const item of this.items) item.seen = ((item.cube * dots) / Math.max(0.3, item.middle.distanceTo(eye) - item.reach * 0.6)) / (item.close ? STAY : 1);
-    let left = MOST[this.quality] ?? MOST.high; this.items.sort((a, b) => b.seen - a.seen);
-    for (const item of this.items) { const close = item.seen > least && item.more <= left; if (close) left -= item.more; if (close !== item.close) { item.close = close; item.mesh.bring(item.id, item.near, item.far, close); } }
+    if (!this.items.length) return; const least = COARSE[this.quality] ?? COARSE.high; const most = MOST[this.quality] ?? MOST.high; const ahead = size.copy(SHARED.uFocus.value).sub(eye).setY(0).normalize();
+    for (const item of this.items) { const away = at.copy(item.middle).sub(eye); const behind = away.x * ahead.x + away.z * ahead.z < -item.reach; item.seen = behind ? 0 : dots / Math.max(0.3, away.length() - item.reach * 0.6); }
+    this.items.sort((a, b) => b.seen * b.cells.at(-1) - a.seen * a.cells.at(-1)); let [near, far] = most; const chosen = new Set();
+    for (const item of this.items) {
+      if (chosen.has(item)) continue; const { levels, cells, count, fine } = item; const last = levels.length - 1; let level = last;
+      // Twins at about the same distance, left and right of a hall, always look the same: they are paid for together.
+      const twins = item.seen ? this.items.filter((other) => other.is === item.is && !chosen.has(other) && other.seen > item.seen * 0.75) : [item];
+      // From fine to lean: the first that is large enough to matter and still to be had.
+      for (let k = 0; k < last; k += 1) { const own = fine && k === 0; const more = (count[k] - count[last]) * twins.length; if (cells[k + 1] * item.seen <= least * (k >= item.level ? STAY : 1) || more > (own ? near : far)) continue; if (own) near -= more; else far -= more; level = k; break; }
+      for (const twin of twins) { chosen.add(twin); if (level !== twin.level) { twin.level = level; twin.mesh.bring(twin.id, twin.levels, level); } }
+    }
   }
 
   dispose() { this.over = true; for (const mesh of this.meshes) mesh.dispose(); for (const material of this.own) material.dispose(); this.atlas.dispose(); this.meshes.length = this.items.length = this.placed.length = 0; this.group.clear(); }

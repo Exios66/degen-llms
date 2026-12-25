@@ -65,12 +65,20 @@ def glb(path, name, levels, g):
     J['buffers'][0]['byteLength'] = len(B); j = json.dumps(J, separators=(',', ':')).encode(); j += b' ' * (-len(j) % 4); open(path, 'wb').write(struct.pack('<III', 0x46546C67, 2, 28 + len(j) + len(B)) + struct.pack('<II', len(j), 0x4E4F534A) + j + struct.pack('<II', len(B), 0x4E4942) + B)
 
 
+HEAVY = 2600      # triangles of a far level
+
+
 def pack(name):
     r = REG[name]; v = vkit.make(name); ground = None if r['hang'] else 0
     if r.get('far') == 'draw': f = vkit.V(v.h * 2, r['seed']); f.tones, f.names = v.tones, v.names; r['fn'](f); f.tidy(2); f.trim()
     else: f = v.half(); f.tidy(2, False); f.bare(); f.trim()
-    P, a = level(v, 'cubes', ground); Q, b = level(f, 'cubes', ground); sharp = keen(v._g); n = [voxfile.write(f'{TO}/{name}.vox', P, [a], **({'keen': sharp} if sharp else {})), voxfile.write(f'{TO}/{name}_lo.vox', Q, [b], **({'keen': sharp} if sharp else {}))]
-    LIB and glb(f'{LIB}/{name}.glb', name, [plain(v, a, P), plain(f, b, Q)], v._g); lo = v.lo * v.h; hi = lo + np.array(v.a.shape) * v.h; return dict(cube=v.h, min=[round(float(x), 4) for x in lo], max=[round(float(x), 4) for x in hi], rects=[len(a['rects']), len(b['rects'])], bytes=n, **({'dye': 1} if any(t['dye'] for t in v.tones[1:]) else {}), **({'hang': 1} if r['hang'] else {}))
+    P, a = level(v, 'cubes', ground); Q, b = level(f, 'cubes', ground); sharp = keen(v._g); far = [b]
+    if len(b['rects']) * 2 > HEAVY:      # leaves and flowers: a third level, for phones, mirrors and the far end of a hall
+        if r.get('far') == 'draw': x = vkit.V(v.h * (4 if v.h < .02 else 3), r['seed']); x.tones, x.names = v.tones, v.names; r['fn'](x); x.tidy(2); x.trim()
+        else: x = f.half(); x.tidy(2, False); x.bare(); x.trim()
+        far.append(level(x, 'less', ground, Q)[1])
+    n = [voxfile.write(f'{TO}/{name}.vox', P, [a], **({'keen': sharp} if sharp else {})), voxfile.write(f'{TO}/{name}_lo.vox', Q, far, **({'keen': sharp} if sharp else {}))]
+    LIB and glb(f'{LIB}/{name}.glb', name, [plain(v, a, P), plain(f, b, Q)], v._g); lo = v.lo * v.h; hi = lo + np.array(v.a.shape) * v.h; return dict(cube=v.h, min=[round(float(x), 4) for x in lo], max=[round(float(x), 4) for x in hi], rects=[len(a['rects']), *(len(k['rects']) for k in far)], bytes=n, **({'dye': 1} if any(t['dye'] for t in v.tones[1:]) else {}), **({'hang': 1} if r['hang'] else {}))
 
 
 def pack_held():

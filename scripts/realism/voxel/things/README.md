@@ -19,4 +19,7 @@ Needs Python 3.11 with numpy, numba, Pillow and `bpy`; `WORK` is a folder of its
 - Axes as in the game: x right, y up, front to +z. Metres.
 - A tone is a string: `'cloth #a82329 dye'` = stuff, colour, and `dye` if a room may tint it. The dye multiplies, so what is to take any colour is drawn in light greys.
 - A room places things by name: `R.cubes = True`, then `R.thing(...)` as before; the browser reads them with `docs/js/gfx/voxel/things.js`, carried things with `docs/js/gfx/voxel/held.js`.
+- Three levels: near, far (cubes twice as large) and, for leaves and flowers (`HEAVY` in `pack.py`), a leanest one, the second part of `NAME_lo.vox`. The game chooses by how large a cube is seen and by what the quality can bear (`COARSE`, `MOST` in `things.js`); mirrors get the leanest.
+- A thing is never cut by an open wall of the room: it is there or not (`ROOM_WHOLE`).
+- `node scripts/smoke-test-traced.mjs` checks the files and the choice of levels.
 - All shapes and drawings are own work; the lettering uses the open fonts listed in `../../props/README.md`.

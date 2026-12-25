@@ -16,7 +16,8 @@ Python runs with Blender as a module (`pip install bpy numpy pillow`). The reade
 
 **Space.** 1 unit = 1 m = 1 tile. x east 0..30, y up, z south 0..30, floor at 0; in Blender X = x, Y = -z, Z = y. Walls and ceilings are one-sided and face into the room: the camera sees through them from behind.
 
-**`room.glb`**, no pictures inside.
+**`room.glb`**, no pictures inside, packed with gzip.
+- `TEXCOORD_0` beyond 0..1 is squeezed into that range by `optimise.mjs`; the primitive's extras `uv0: [x, y, span]` say where it lay.
 - `TEXCOORD_0` the material's, in metres. `TEXCOORD_1` the lightmap's. `COLOR_0` multiplies the colour (and the light of what glows).
 - Extras on nodes:
 
@@ -36,7 +37,7 @@ Python runs with Blender as a module (`pip install bpy numpy pillow`). The reade
 
 **`lm<n>.<layer>.webp`**, and `.small.webp` at half size for low graphics: what a white surface shows, direct and bounced, linear, exposed so that 1 is white under the tone curve. Coded `log2(1+L*k)/log2(1+S*k)`, k and S in `room.json`. Layers: `always`, `day_dawn … day_night`, `lamp_windows|streets|floods|signs`, any other `lamp_<name>`.
 
-**`volume.bin`**: half floats, `[layer][y][z][x][red, green, blue, sun][level, x, y, z]`, the light in the air on a grid of about 2 m. Day layers leave the sun's disc out and give the share of it that is seen in `sun`.
+**`volume.bin`**: gzip, half floats, `[layer][y][z][x][red, green, blue, sun][level, x, y, z]`, the light in the air on a grid of about 2 m. Day layers leave the sun's disc out and give the share of it that is seen in `sun`.
 
 **`room.json`**
 
@@ -45,7 +46,7 @@ Python runs with Blender as a module (`pip install bpy numpy pillow`). The reade
 | `layers` | `{ name: { sun: { dir, color }, share: [[height of the sun, share], …], as: "signs", blink } }` |
 | `atlases`, `volume` | written by `pack.py` |
 | `probes` | `[{ at, box }]`: where the engine takes the pictures the room mirrors, and the walls they are thrown on |
-| `camera` | `pitch, dist, fov, look, ahead, turn, margin, roof, min [x,z], max [x,z]` |
+| `camera` | `pitch, dist, fov, look, rise, ahead, turn, margin, roof, min [x,z], max [x,z]`; indoors at least `roof`, `min`, `max`. `walls: [west x, east x, south z]` if they are not the box of the first probe: what hangs within 45 cm of a wall is left out while the camera is behind it |
 | `city` | `{ place, bearing }`, or `false` |
 | `ground` | `{ y, half, middle, reach }`: run the city's ground in round the plan |
 | `live` | up to three `{ color, kind: "beat" or "blink", every, low, as }` for the groups in `lm<n>.live.webp` |

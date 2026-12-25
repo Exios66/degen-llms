@@ -116,9 +116,9 @@
  },
  "glow": {
   "color": [
-   0.02,
-   0.02,
-   0.02
+   0.5,
+   0.5,
+   0.48
   ],
   "emit": [
    1,
@@ -126,13 +126,13 @@
    1
   ],
   "metal": 0,
-  "rough": 0.5
+  "rough": 0.35
  },
  "glow_lamp": {
   "color": [
-   0.02,
-   0.02,
-   0.02
+   0.72,
+   0.7,
+   0.64
   ],
   "emit": [
    9,
@@ -140,7 +140,7 @@
    4.0
   ],
   "metal": 0,
-  "rough": 0.5
+  "rough": 0.35
  },
  "glow_lobby": {
   "detail": "none",
@@ -155,9 +155,9 @@
  },
  "glow_poster": {
   "color": [
-   0.02,
-   0.02,
-   0.02
+   0.35,
+   0.33,
+   0.3
   ],
   "emit": [
    1.1,
@@ -165,13 +165,13 @@
    0.9
   ],
   "metal": 0,
-  "rough": 0.5
+  "rough": 0.35
  },
  "glow_sign": {
   "color": [
-   0.02,
-   0.02,
-   0.02
+   0.6,
+   0.52,
+   0.38
   ],
   "emit": [
    2.6,
@@ -179,13 +179,13 @@
    1.4
   ],
   "metal": 0,
-  "rough": 0.5
+  "rough": 0.35
  },
  "glow_soft": {
   "color": [
-   0.02,
-   0.02,
-   0.02
+   0.5,
+   0.5,
+   0.48
   ],
   "emit": [
    4,
@@ -193,13 +193,13 @@
    3.4
   ],
   "metal": 0,
-  "rough": 0.5
+  "rough": 0.35
  },
  "glow_warm": {
   "color": [
-   0.02,
-   0.02,
-   0.02
+   0.5,
+   0.5,
+   0.48
   ],
   "emit": [
    7,
@@ -207,7 +207,7 @@
    3.2
   ],
   "metal": 0,
-  "rough": 0.5
+  "rough": 0.35
  },
  "goldleaf": {
   "detail": "metal",
@@ -343,6 +343,17 @@
   "rough": 0.38,
   "specular": 1.0
  },
+ "pane_dark": {
+  "clearcoat": 1.0,
+  "color": [
+   0.018,
+   0.022,
+   0.024
+  ],
+  "metal": 0,
+  "rough": 0.05,
+  "specular": 1.0
+ },
  "paving": {
   "detail": "stone",
   "map": "paving_c.webp",
@@ -396,14 +407,14 @@
   "rough": 1,
   "size": 1.6
  },
- "water_back": {
+ "tank_back": {
   "detail": "none",
   "emit": [
    1.5,
    1.5,
    1.5
   ],
-  "map": "water_back_c.webp",
+  "map": "tank_back_c.webp",
   "rough": 0.5,
   "size": 1
  }

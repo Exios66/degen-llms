@@ -14,7 +14,7 @@ def stamp(R):
     for k, gs in R.parts.items():
         h.update(repr(k).encode())
         for g, d in gs: h.update(np.round(g.v, 4).tobytes()); h.update(str((len(g.f), d, np.round(np.array(g.c), 3).sum())).encode())
-    for n, p in R.protos.items(): h.update(repr((n, p['dens'], p['atlas'], sorted(p['flags'].items()))).encode()); [h.update(np.round(g.v, 4).tobytes()) for g in p['mats'].values()]
+    for n, p in R.protos.items(): h.update(repr((n, p['dens'], p['atlas'], sorted(p['flags'].items()))).encode()); [h.update(np.round(g['v'] if isinstance(g, dict) else g.v, 4).tobytes()) for g in p['mats'].values()]
     h.update(repr((R.puts, R.sizes, R.q, R.cell)).encode()); return h.hexdigest()
 
 
@@ -23,7 +23,7 @@ def arranged(R):
     f = f'{WORK(R)}/layout.pkl'; s = stamp(R)
     if os.path.exists(f):
         d = pickle.load(open(f, 'rb'))
-        if d['stamp'] == s: log('layout kept'); return d['draws'], d['pieces']
+        if d['stamp'] == s or E_('STALE'): log('layout kept'); return d['draws'], d['pieces']
     shutil.rmtree(f'{WORK(R)}/bake', ignore_errors=True); draws, pieces = layout(R); pickle.dump(dict(stamp=s, draws=draws, pieces=pieces), open(f, 'wb')); return draws, pieces
 
 

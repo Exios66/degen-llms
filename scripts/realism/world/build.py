@@ -14,7 +14,11 @@ from roomkit import Room, layout, log, WORLD
 E_ = os.environ.get; shapes.letters.folder = E_('FONTS', HERE + '/fonts')
 
 
-def table(): return json.load(open(WORLD + '/materials.json'))
+def table():
+    """materials.json, and what the library of things has that is not in there yet"""
+    T = json.load(open(WORLD + '/materials.json')); f = E_('MATERIALS', E_('LIB', '') + '/materials.json')
+    if os.path.exists(f): T = {**{k: {**v, 'folder': v.get('folder', E_('LIB', '') + '/tex/')} for k, v in json.load(open(f)).items()}, **T}
+    return T
 
 
 def lights(R):
@@ -23,7 +27,7 @@ def lights(R):
 
 
 def prepare(name):
-    stage.start(int(E_('THREADS', '3'))); R = Room(name); importlib.import_module(name).build(R); T = table(); log('built', name); return R, T
+    stage.start(int(E_('THREADS', '3'))); R = Room(name); importlib.import_module(name).build(R); T = table(); log('built', name); R.missing and log('not in the library yet:', *sorted(R.missing)); return R, T
 
 
 def show(layer, R):
@@ -39,7 +43,7 @@ def look(R, T, views):
     for (m, atlas, fl), gs in R.parts.items():
         d = roomkit.flatten(join([g for g, _ in gs])); d is not None and pieces.setdefault((m, dict(fl).get('lamp')), []).append(d)
     for n, x, y, z, r, s, _ in R.puts:
-        for m, g in R.protos[n]['mats'].items(): d = R.protos[n].setdefault('flat', {}); d.setdefault(m, roomkit.flatten(g)); d[m] is not None and pieces.setdefault((m, R.protos[n]['flags'].get('lamp')), []).append(roomkit.turned(d[m], x, y, z, r, s))
+        for m, g in R.protos[n]['mats'].items(): d = R.protos[n].setdefault('flat', {}); m in d or d.update({m: roomkit.arrays(g)}); d[m] is not None and pieces.setdefault((m, R.protos[n]['flags'].get('lamp')), []).append(roomkit.turned(d[m], x, y, z, r, s))
     tris = sum(len(d['t']) for ds in pieces.values() for d in ds); log(f'{tris} triangles')
     for (m, group), ds in pieces.items():
         o, _ = stage.body(m, [(m, d) for d in ds], T); stage.group(o, group)

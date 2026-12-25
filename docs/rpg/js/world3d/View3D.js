@@ -326,7 +326,9 @@ export class View3D {
     // Outside the south wall only the opening it leaves is to be seen, so the eye keeps so far from the corners that nothing beyond them shows.
     if (x1 - x0 > side * 2 && cam.open !== true) ex = MathUtils.clamp(ex, x0 + side, x1 - side);
     camera.position.set(ex + Math.sin(t * 61) * s + Math.sin(t * 0.43) * 0.05 * sway, cam.look + Math.sin(pitch) * dist + Math.sin(t * 73) * s + Math.sin(t * 0.31 + 1) * 0.03 * sway, ez);
-    camera.lookAt(this.focus.x + Math.sin(this._turned) * cam.ahead, cam.look + (cam.rise ?? 0.12), this.focus.z - cam.ahead * 1.4);
+    // The guest stands in the lower half, so that the room is seen over their head and not the bare floor before their feet; on an upright screen all the more.
+    const rise = (cam.rise ?? 0.7) + MathUtils.clamp(1 - camera.aspect, 0, 0.6) * 1.9;
+    camera.lookAt(this.focus.x + Math.sin(this._turned) * cam.ahead, cam.look + rise, this.focus.z - cam.ahead * 1.4);
     if (!calm) this._handBack(dt);
     this.spot.visible = true; this.spot.position.set(target.x, 0.015, target.z);
     SHARED.uFocus.value.set(target.x, 0, target.z); SHARED.uCut.value = 1;

@@ -128,6 +128,7 @@ export class TracedLight {
     if (volume) { ROOM.uVolMin.value.set(...volume.min); ROOM.uVolCell.value.set(1 / volume.step[0], 1, 1 / volume.step[2]); ROOM.uVolSize.value.set(...volume.size); ROOM.uVolHeights.value.set(...volume.heights); }
     let near = this.probes[0]; let least = Infinity; for (const p of this.probes) { const d = p.at.distanceToSquared(at); if (d < least) { least = d; near = p; } }
     this.near = near; for (const k of ["uBoxMin", "uBoxMax", "uEye", "uMean"]) { const { value } = near.uniforms[k]; if (value.isVector3) ROOM[k].value.copy(value); else ROOM[k].value = value; }
+    const { walls = this.spec.camera?.roof && this.spec.probes[0]?.box } = this.spec.camera ?? {}; if (!walls) ROOM.uWalls.value.set(0, 0, 0, 0); else if (walls.length === 2) ROOM.uWalls.value.set(walls[0][0], walls[1][0], walls[1][2], 0.45); else ROOM.uWalls.value.set(...walls, 0.45);
     return near;
   }
 

@@ -7,7 +7,7 @@ from shapes import *
 from roomkit import WORLD
 
 lin = lambda h: tuple((c / 12.92 if c <= .04045 else ((c + .055) / 1.055) ** 2.4) for c in ((h >> k & 255) / 255 for k in (16, 8, 0)))
-IVORY, CREAM, WHITE, SAND = lin(0xece1ca), lin(0xe3d2ae), lin(0xf2ede2), lin(0xd9c6a2)
+IVORY, CREAM, WHITE, SAND = lin(0xe9e4da), lin(0xe8dfcc), lin(0xf3f0e9), lin(0xd9c6a2)
 BANDS = json.load(open(WORLD + '/materials.json'))['carved']['bands']
 inside = lambda *r: rect(*r)[::-1]      # round a room, its middle on the left; rect() itself goes round a pier, the open air on the left
 
@@ -182,9 +182,11 @@ def lift(w=1.35, h=2.45):
     d = {}
     for s in (-1, 1):
         x0, x1 = (.003, w / 2) if s > 0 else (-w / 2, -.003); put(d, 'brass', box(x0, 0, -.03, x1, h, 0, .004)); b = (V3(x0, 0, .001), V3(1, 0, 0), V3(0, 1, 0), V3(0, 0, 1)); W = x1 - x0
-        for q in ((.08, .10, W - .08, .95), (.08, 1.05, W - .08, h - .10)): put(d, 'bronze', sweep([(0, 0), (.004, .006), (.014, .006), (.018, 0)], rect(*q), True, b, 20)); w_, h_ = q[2] - q[0] - .06, q[3] - q[1] - .06; n = max(1, round(h_ / w_ / 1.1)); cx = (q[0] + q[2]) / 2
+        for q in ((.08, .10, W - .08, .95), (.08, 1.05, W - .08, h - .10)):
+            put(d, 'bronze', sweep([(0, 0), (.004, .006), (.014, .006), (.018, 0)], rect(*q), True, b, 20)); w_, h_ = q[2] - q[0] - .06, q[3] - q[1] - .06; n = max(1, round(h_ / w_ / 1.1)); cx = (q[0] + q[2]) / 2
             for i in range(n):      # an engraved net of lozenges
-                yy = q[1] + .03 + h_ * (i + .5) / n; [put(d, 'bronze', sweep([(-.004, 0), (0, .003), (.004, 0)][::-1], [(cx - w_ / 2 * s_, yy), (cx, yy + h_ / n / 2), (cx + w_ / 2 * s_, yy), (cx, yy - h_ / n / 2)], True, b, 20)) for s_ in (1, .62)]
+                yy = q[1] + .03 + h_ * (i + .5) / n
+                for s_ in (1, .62): put(d, 'bronze', sweep([(-.004, 0), (0, .003), (.004, 0)][::-1], [(cx - w_ / 2 * s_, yy), (cx, yy + h_ / n / 2 * s_), (cx + w_ / 2 * s_, yy), (cx, yy - h_ / n / 2 * s_)], True, b, 20))
     return flat(d)
 
 

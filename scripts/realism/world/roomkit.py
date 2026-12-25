@@ -18,7 +18,7 @@ FLAGS = ('hide', 'cut', 'mirror', 'fine', 'when', 'live', 'lamp')
 class Room:
     def __init__(self, name, cell=13.0, scale=1.0):
         self.name = name; self.cell = cell; self.q = scale; self.parts = {}; self.protos = {}; self.puts = []; self.lamps = []; self.probes = []; self.camera = None; self.layers = {}; self.volume = None; self.signed = []; self.keep = []; self.world = None; self.hidden = []; self.extra = {}
-        self.sizes = {}      # atlas: (w, h)
+        self.missing = set(); self.sizes = {}      # atlas: (w, h)
 
     def add(self, mat, geo, tint=None, dens=24, atlas=0, **flags):
         """dens: texels a metre in the lightmap; 0 for what has none (glass, lamps). flags become extras of the mesh: hide, cut, mirror, fine, when, live, lamp"""
@@ -29,11 +29,38 @@ class Room:
     def proto(self, name, mats, dens=32, atlas=0, **flags):
         self.protos[name] = dict(mats={m: (join(g) if isinstance(g, (list, tuple)) else g) for m, g in mats.items()}, dens=dens, atlas=atlas if dens else -1, flags=flags)
 
+    def thing(self, name, model=None, lo=False, only=None, tint=None, **flags):
+        """a model of the library of things (LIB/NAME.glb), lit by the light in the air; afterwards put(name, …) as often as wanted. tint: colour for the materials named in `only` """
+        if name in self.protos: return
+        ms = model_of(model or name, lo)
+        if ms is None: self.missing.add(model or name); self.protos[name] = dict(mats={}, dens=0, atlas=-1, flags=flags); return
+        for m, d in ms.items(): tint is not None and (only is None or m in only) and d.update(c=d['c'] * tint)
+        self.protos[name] = dict(mats=ms, dens=0, atlas=-1, flags=flags)
+
     def put(self, name, x, z, r=0, s=1, y=0, dens=None): self.puts.append((name, float(x), float(y), float(z), float(r), float(s), dens or self.protos[name]['dens']))
     def lamp(self, kind, layer='always', **k): self.lamps.append(dict(kind=kind, layer=layer, **k))
 
 
+def model_of(name, lo=False):
+    """reads LIB/NAME.glb (plain numbers, one node for each level, `_lo` for the low one) -> {material: arrays}"""
+    import struct
+    f = f"{os.environ.get('LIB', '')}/{name}.glb"
+    if not os.path.exists(f): return None
+    b = open(f, 'rb').read(); n = struct.unpack('<I', b[12:16])[0]; J = json.loads(b[20:20 + n]); blob = b[28 + n:]
+    def acc(i): a = J['accessors'][i]; v = J['bufferViews'][a['bufferView']]; w = dict(SCALAR=1, VEC2=2, VEC3=3, VEC4=4)[a['type']]; t = {5126: np.float32, 5125: np.uint32, 5123: np.uint16, 5121: np.uint8}[a['componentType']]; x = np.frombuffer(blob, t, a['count'] * w, v.get('byteOffset', 0) + a.get('byteOffset', 0)).reshape(-1, w); return x.astype(np.float64) / (np.iinfo(t).max if a.get('normalized') else 1)
+    node = next((q for q in J['nodes'] if q['name'] == name + ('_lo' if lo else '')), J['nodes'][0]); out = {}
+    for p in J['meshes'][node['mesh']]['primitives']:
+        A = p['attributes']; d = dict(v=acc(A['POSITION']), n=acc(A['NORMAL']), uv=acc(A['TEXCOORD_0']) * (1, -1), c=acc(A['COLOR_0'])[:, :3] if 'COLOR_0' in A else np.ones((J['accessors'][A['POSITION']]['count'], 3)), t=acc(p['indices']).astype(np.int64).reshape(-1, 3))
+        if 'COLOR_0' in A and J['accessors'][A['COLOR_0']]['type'] == 'VEC4': d['a'] = acc(A['COLOR_0'])[:, 3:]
+        if '_AO' in A: d['ao'] = acc(A['_AO'])[:, :1]
+        out[J['materials'][p['material']]['name']] = d
+    return out
+
+
 # ── arrays the graphics card and Blender both take ──
+def arrays(g): return g if isinstance(g, dict) else flatten(g)
+
+
 def flatten(geo):
     """polygons to triangles with a normal, a texture place and a colour for every corner -> dict of arrays, corners shared where all agree"""
     import mathutils
@@ -202,7 +229,7 @@ def layout(R):
     for n, p in R.protos.items():
         inst = [(*c[1:6], None) for c in R.puts if c[0] == n]
         if p['atlas'] < 0 and inst:
-            for m, g in p['mats'].items(): d = flatten(g); d is not None and draws.append(dict(key=f'{n}_{m}', mat=m, atlas=-1, flags=p['flags'], d=d, inst=inst))
+            for m, g in p['mats'].items(): d = arrays(g); d is not None and draws.append(dict(key=f'{n}_{m}', mat=m, atlas=-1, flags=p['flags'], d=d, inst=inst))
     return draws, pieces
 
 
@@ -216,8 +243,9 @@ def write_glb(path, draws, mats):
     for w in draws:
         d = w['d']; at_ = dict(POSITION=acc(f4(d['v']), 'VEC3', target=34962, mm=True), NORMAL=acc(f4(d['n']), 'VEC3', target=34962), TEXCOORD_0=acc(f4(d['uv'] * (1, -1) + (0, 1) if w['mat'] in w.get('atlasuv', ()) else d['uv'] * (1, -1)), 'VEC2', target=34962))
         if 'lm' in d and w['atlas'] >= 0: at_['TEXCOORD_1'] = acc(f4(np.stack([d['lm'][:, 0], 1 - d['lm'][:, 1]], 1)), 'VEC2', target=34962)
-        if np.abs(d['c'] - 1).max() > .002: at_['COLOR_0'] = acc(f4(np.concatenate([np.clip(d['c'], 0, 1), np.ones((len(d['c']), 1))], 1)), 'VEC4', target=34962)
-        if w['mat'] not in mi: m = mats.get(w['mat'], {}); mi[w['mat']] = len(J['materials']); J['materials'].append(dict(name=w['mat'], pbrMetallicRoughness=dict(baseColorFactor=[*m.get('color', (1, 1, 1)), 1], roughnessFactor=m.get('rough', 1), metallicFactor=m.get('metal', 0))))
+        if np.abs(d['c'] - 1).max() > .002 or 'a' in d: at_['COLOR_0'] = acc(f4(np.concatenate([np.clip(d['c'], 0, 1), d.get('a', np.ones((len(d['c']), 1)))], 1)), 'VEC4', target=34962)
+        if 'ao' in d: at_['_AO'] = acc(f4(d['ao']), 'SCALAR', target=34962)
+        if w['mat'] not in mi: m = mats.get(w['mat'], {}); mi[w['mat']] = len(J['materials']); J['materials'].append(dict(name=w['mat'], extras=dict(of=w['mat']), pbrMetallicRoughness=dict(baseColorFactor=[*m.get('color', (1, 1, 1)), 1], roughnessFactor=m.get('rough', 1), metallicFactor=m.get('metal', 0))))
         big = len(d['v']) > 65535; J['meshes'].append(dict(name=w['key'], primitives=[dict(attributes=at_, indices=acc(np.asarray(d['t'].ravel(), np.uint32 if big else np.uint16), 'SCALAR', 5125 if big else 5123, target=34963), material=mi[w['mat']])])); ex = {k: v for k, v in w['flags'].items()}
         if w['atlas'] >= 0: ex['lm'] = w['atlas']
         node = dict(name=w['key'], mesh=len(J['meshes']) - 1, extras=ex)

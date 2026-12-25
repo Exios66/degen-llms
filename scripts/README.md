@@ -65,6 +65,10 @@ The generators are deterministic: edit the generator, rerun it, and commit the r
 | `capture-venue-sets.cjs` | Takes the close-up scenes and cut-outs in `docs/assets/venues/sets/`: bars, dining rooms, the pool deck, the club and the reef. The scenes are built in `venue-sets.js`. Same needs as above |
 | `capture-table-stills.cjs` | Takes the plates, glasses and bottles in `docs/assets/venues/table/`, on a clear ground. The models are in `table/`. Same needs as above |
 | `capture-share-images.cjs` | Makes the link preview pictures and app icons in `docs/assets/social/`. Same needs as above |
+| `capture-city-stills.cjs` | Takes the stills of the balcony and of the limousine's stops from the city's pictures. Needs Playwright |
+| `build-vegas-skyline.py` | Buildings, roads and standpoints of Las Vegas from open map data: writes `docs/js/gfx/vegas/data.js` |
+| `skyline/` | Models Las Vegas and ray-traces the views in `docs/assets/skyline/`. Run by hand; see its README |
+| `realism/` | Models and lights the walk's rooms, things and people in Blender and writes `docs/assets/world/` and `docs/assets/people/`. Run by hand; see its README |
 | `vendor/build-three.sh` | Rebuilds `docs/vendor/three.bundle.js` from the pinned three.js release and the exports listed in `vendor/three-entry.js` |
 
 ## Local tooling

@@ -29,6 +29,8 @@ export const ROOM = {
   uBoxMin: { value: new Vector3() }, uBoxMax: { value: new Vector3() }, uEye: { value: new Vector3() }, uMean: { value: 0.3 },
   /** How dark a figure's shadow is where no sun makes it. */
   uShade: { value: 0.4 },
+  /** Walls the camera may stand behind (west, east, south) and how much of what hangs on their inner side is then left out; a wall itself has no back. */
+  uWalls: { value: new Vector4(0, 0, 0, 0) },
   /** Three groups of lights that blink or run. */
   uLive: { value: [new Color(0), new Color(0), new Color(0)] },
 };
@@ -66,7 +68,7 @@ const VERT_BODY = `#include <fog_vertex>
 const HEAD = `#include <common>
   varying vec3 vRoomAt;
   uniform mediump sampler3D tVolume; uniform vec3 uVolMin, uVolCell, uVolSize, uSunA, uSunB, uSunALight, uSunBLight, uBoxMin, uBoxMax, uEye; uniform vec4 uVolHeights;
-  uniform float uTraced, uMean, uShade, uCut; uniform vec3 uFocus;
+  uniform float uTraced, uMean, uShade, uCut; uniform vec3 uFocus; uniform vec4 uWalls;
   struct RoomLight { vec4 r, g, b, v; };
   /** The light that passes through a place in the room. */
   RoomLight roomLight(vec3 p) {
@@ -102,6 +104,12 @@ const sunning = (then) => {
 const GLINT = sunning(`directLight.color *= sunlit; { vec3 had = reflectedLight.directDiffuse; ${CALL} reflectedLight.directDiffuse = had; }`);
 const SUNNED = sunning(`directLight.color *= sunlit; ${CALL}`);
 const FIGURED = sunning(`directLight.color *= mix(1.0, sunlit, uTraced); ${CALL}`);
+
+/** Lacquer seen edge-on, or a little past it at a silhouette: three.js takes all light from below it and gives none back, which leaves black dots. */
+const COAT = `
+  #ifdef USE_CLEARCOAT
+    { vec3 toEye = normalize(vViewPosition); float slope = dot(clearcoatNormal, toEye); if (slope < 0.06) clearcoatNormal = normalize(clearcoatNormal + toEye * (0.06 - slope)); }
+  #endif`;
 
 /** Fine structure closer than a texture reaches: a tile of small bumps, its slope in r and g, its height in b. */
 const DETAIL_HEAD = `
@@ -171,6 +179,7 @@ const WORLD_MAPS = `
 
 /** The way ahead stays in sight: what stands between the camera and the guest is thinned out round them. */
 const CUTAWAY = `#include <clipping_planes_fragment>
+  if (uWalls.w > 0.0 && vRoomAt.y > 0.04 && ((cameraPosition.x < uWalls.x && vRoomAt.x < uWalls.x + uWalls.w) || (cameraPosition.x > uWalls.y && vRoomAt.x > uWalls.y - uWalls.w) || (cameraPosition.z > uWalls.z && vRoomAt.z > uWalls.z - uWalls.w))) discard;
   #ifdef ROOM_CUT
   if (uCut > 0.5 && vRoomAt.y > 0.35) {
     vec3 ray = uFocus + vec3(0.0, 0.95, 0.0) - cameraPosition; float reach = length(ray); vec3 dir = ray / reach, rel = vRoomAt - cameraPosition; float along = dot(rel, dir);
@@ -217,7 +226,7 @@ export function worldMaterial(material, { mirror = 0, cut = false, relief = fals
         #if defined(ROOM_GLASS) && defined(USE_COLOR_ALPHA)
           diffuseColor.rgb *= vColor.a;
         #endif`)
-      .replace("#include <lights_fragment_begin>", `
+      .replace("#include <lights_fragment_begin>", `${COAT}
         float figureShade = 1.0, sunlit = 0.0; vec3 facingWorld = transformNormalByInverseViewMatrix(smoothNormal, viewMatrix);
         vec3 sunFallen = uSunALight * max(dot(facingWorld, uSunA), 0.0) + uSunBLight * max(dot(facingWorld, uSunB), 0.0);
         #ifdef USE_LIGHTMAP
@@ -295,7 +304,7 @@ export function figureMaterial(material, { kind = "cloth" } = {}) {
     shader.fragmentShader = shader.fragmentShader
       .replace("#include <common>", HEAD)
       .replace("#include <envmap_physical_pars_fragment>", ENV)
-      .replace("#include <lights_fragment_begin>", `
+      .replace("#include <lights_fragment_begin>", `${COAT}
         ${KINDS[kind] ?? "float figSkin = 0.0, figHair = 0.0;"}
         float figureShade = 1.0, sunlit = 0.0; RoomLight near_ = RoomLight(vec4(0.0), vec4(0.0), vec4(0.0), vec4(0.0));
         if (uTraced > 0.5) { near_ = roomLight(vRoomAt + transformNormalByInverseViewMatrix(normal, viewMatrix) * 0.12); sunlit = smoothstep(0.3, 0.7, near_.v.x) * step(1e-4, uSunALight.g + uSunBLight.g); }

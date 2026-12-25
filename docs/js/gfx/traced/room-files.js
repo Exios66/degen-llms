@@ -4,9 +4,10 @@
  *   room.glb             everything that stands still, meshopt; materials by name (materials.js)
  *   lm<n>.<layer>.webp   light of one layer on atlas n, .small.webp at half size for low graphics
  *   volume.bin           light in the air for people and small things, half floats: [layer][y][z][x][red, green, blue, sun][level, x, y, z]
+ * The model and the volume are packed with gzip.
  * rooms.json beside the folders lists the rooms that are converted; every other room is built the old way.
  */
-import { GLTFLoader, MeshoptDecoder } from "../../../vendor/three.bundle.js";
+import { BufferAttribute, GLTFLoader, MeshoptDecoder } from "../../../vendor/three.bundle.js";
 
 const WORLD = new URL("../../../assets/world/", import.meta.url);
 const urlOf = (path) => new URL(path, WORLD);
@@ -21,14 +22,25 @@ export const loadRooms = () => once("rooms", async () => { known = new Set((awai
 /** Whether a room is to be drawn from its traced files. Until the list is there the answer is no. */
 export const isTraced = (id) => Boolean(known?.has(id));
 
+/** Models and volumes are packed with gzip, which no server does for them. What a server has unpacked already is left as it is. */
+async function unpacked(response) {
+  const data = await response.arrayBuffer(); const [a, b] = new Uint8Array(data, 0, 2); if (a !== 0x1f || b !== 0x8b) return data;
+  return new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer();
+}
+
 let loader = null;
 const plain = { colorSpaceConversion: "none", premultiplyAlpha: "none" };
 export const loadPicture = async (path) => createImageBitmap(await (await get(path)).blob(), plain);
+/** Metres of material come squeezed into 0..1, with their origin and span beside them (scripts/realism/optimise.mjs). */
+function spread(geometry) {
+  const { uv0 } = geometry.userData; const uv = geometry.attributes.uv; if (!uv0 || !uv) return; delete geometry.userData.uv0;
+  const metres = new Float32Array(uv.count * 2); for (let i = 0; i < uv.count; i += 1) { metres[i * 2] = uv.getX(i) * uv0[2] + uv0[0]; metres[i * 2 + 1] = uv.getY(i) * uv0[2] + uv0[1]; } geometry.setAttribute("uv", new BufferAttribute(metres, 2));
+}
 /** A model of the shared library or of a room. The loader's scene, which nobody has changed yet. */
 export async function loadModel(path) {
   loader ??= new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
-  const data = await (await get(path)).arrayBuffer();
-  return loader.parseAsync(data, urlOf(path).href.replace(/[^/]*$/, ""));
+  const model = await loader.parseAsync(await unpacked(await get(path)), urlOf(path).href.replace(/[^/]*$/, ""));
+  model.scene.traverse((o) => { if (o.geometry) spread(o.geometry); }); return model;
 }
 export const loadLibrary = () => once("materials", async () => (await get("materials.json")).json()).catch(() => ({}));
 
@@ -40,7 +52,7 @@ export function loadRoom(id) {
   if (at >= 0) { const [hit] = recent.splice(at, 1); recent.push(hit); return hit.files; }
   const files = (async () => {
     const [spec, library] = await Promise.all([get(`${id}/room.json`).then((r) => r.json()), loadLibrary()]);
-    const [model, volume] = await Promise.all([loadModel(`${id}/room.glb`), spec.volume ? get(`${id}/volume.bin`).then((r) => r.arrayBuffer()) : null]);
+    const [model, volume] = await Promise.all([loadModel(`${id}/room.glb`), spec.volume ? get(`${id}/volume.bin`).then(unpacked) : null]);
     return { id, spec, library: { ...library, ...spec.materials }, model, volume: volume && new Uint16Array(volume) };
   })();
   recent.push({ id, files }); if (recent.length > KEEP) recent.shift();

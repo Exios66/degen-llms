@@ -9,7 +9,7 @@ Arrays are linear float32, rows from the TOP of the picture. Blender keeps pictu
 mask is 1 where the bake wrote something; the light is grown outwards from there, so that no black creeps in at the seams.
 Points of the volume run x fastest, then z (south), then y (up): i = x + nx*(z + nz*y).
 """
-import json, os, numpy as np
+import gzip, json, os, numpy as np
 from PIL import Image
 K = 120.0
 
@@ -82,5 +82,5 @@ def write_volume(folder, lo, step, count, layers, normals, visible=None, inside=
                         g = np.roll(good, sh, ax).copy(); idx = [slice(None)] * 3; idx[ax] = 0 if sh == 1 else -1; g[tuple(idx)] = False; s += np.roll(block, sh, ax) * g[..., None]; w += g
                 new = ~good & (w > 0); block[new] = s[new] / w[new][:, None]; good |= new
         names.append(name); parts.append(block.astype(np.float16))
-    np.stack(parts).tofile(os.path.join(folder, "volume.bin")); d["volume"] = {"min": list(map(float, lo)), "step": list(map(float, step)), "count": [nx, ny, nz], "layers": names, **({"ys": list(map(float, ys))} if ys else {})}
+    open(os.path.join(folder, "volume.bin"), "wb").write(gzip.compress(np.stack(parts).tobytes(), 9, mtime=0)); d["volume"] = {"min": list(map(float, lo)), "step": list(map(float, step)), "count": [nx, ny, nz], "layers": names, **({"ys": list(map(float, ys))} if ys else {})}
     save(folder, d); return os.path.getsize(os.path.join(folder, "volume.bin"))

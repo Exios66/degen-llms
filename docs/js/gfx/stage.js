@@ -259,7 +259,7 @@ export class Stage {
   /** Edges and definition of the last pass, for the room on show. */
   _finish() {
     // In traced light 1 is a white wall; only lamps, the sun on metal and signs are bright enough to spill over.
-    if (this.bloom) Object.assign(this.bloom, this.traced ? { strength: 0.2, radius: 0.5, threshold: 1.7 } : { strength: 0.42, radius: 0.55, threshold: 0.92 });
+    if (this.bloom) Object.assign(this.bloom, this.traced ? { strength: 0.24, radius: 0.5, threshold: 3.4 } : { strength: 0.42, radius: 0.55, threshold: 0.92 });
     if (!this.grade) return;
     const u = this.grade.uniforms; const fine = this.walk && this.look !== "pixel";
     u.uEdges.value = fine ? 1 : 0; u.uSharp.value = fine ? (this.traced ? 0.22 : 0.14) : 0;

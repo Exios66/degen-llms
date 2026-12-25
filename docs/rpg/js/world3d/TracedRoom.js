@@ -20,7 +20,7 @@ import { PICTURES } from "../../../js/gfx/vegas/pictures.js";
 import { Room } from "./RoomBuilder.js";
 
 /** How the walk looks at a traced room unless its file says otherwise: from a little over a tall man's head, as one walks behind a friend. */
-const CAMERA = { pitch: 14, dist: 8.6, fov: 46, look: 1.5, ahead: 1.1, margin: 0.7 };
+const CAMERA = { pitch: 10.5, dist: 7.6, fov: 46, look: 1.5, ahead: 1.1, rise: 0.7, margin: 0.7 };
 /** The box round the guest that the shadow of the figures covers. */
 const SHADOW = 26;
 /** Figures that can stand on the ground at once. */

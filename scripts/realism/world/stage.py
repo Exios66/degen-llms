@@ -21,9 +21,9 @@ def start(threads=3, spp=64):
 MATS = {}; SEEN = None      # SEEN: 1 = as a camera sees them, 0 = plain matte for the bake
 
 
-def picture(name, data):
+def picture(name, data, folder=None):
     k = ('data ' if data else '') + name
-    if k not in bpy.data.images: i = bpy.data.images.load(f'{WORLD}/tex/{name}'); i.name = k; i.colorspace_settings.name = 'Non-Color' if data else 'sRGB'
+    if k not in bpy.data.images: i = bpy.data.images.load((folder or f'{WORLD}/tex/') + name); i.name = k; i.colorspace_settings.name = 'Non-Color' if data else 'sRGB'
     return bpy.data.images[k]
 
 
@@ -31,9 +31,9 @@ def surface(name, table):
     """a material of materials.json with a switch between how it looks and how it takes light"""
     if name in MATS: return MATS[name]
     e = table.get(name)
-    if e is None: log('no material called', name); e = {}
+    if e is None: e = dict(color=[.02, .05, .05], rough=.05) if name.startswith('water_') else {}; e or log('no material called', name)
     m = bpy.data.materials.new(name); m.use_nodes = True; t = m.node_tree; n = t.nodes; l = t.links; n.clear(); out = n.new('ShaderNodeOutputMaterial'); vc = n.new('ShaderNodeVertexColor'); vc.layer_name = 'Col'; uv = n.new('ShaderNodeUVMap'); uv.uv_map = 'UV0'; mp = n.new('ShaderNodeVectorMath'); mp.operation = 'SCALE'; l.new(uv.outputs[0], mp.inputs[0]); mp.inputs['Scale'].default_value = 1 / (e.get('size') or 1)
-    def tex(key, data): i = n.new('ShaderNodeTexImage'); i.image = picture(e[key], data); l.new(mp.outputs[0], i.inputs[0]); return i
+    def tex(key, data): i = n.new('ShaderNodeTexImage'); i.image = picture(e[key], data, e.get('folder')); l.new(mp.outputs[0], i.inputs[0]); return i
     mix = n.new('ShaderNodeMix'); mix.data_type = 'RGBA'; mix.blend_type = 'MULTIPLY'; mix.inputs[0].default_value = 1; l.new(vc.outputs[0], mix.inputs[6]); mix.inputs[7].default_value = (1, 1, 1, 1); col = mix.outputs[2]; alpha = None
     if e.get('map'): i = tex('map', False); i_map = i.outputs[0]; l.new(i.outputs[0], mix.inputs[7]); alpha = i.outputs[1] if e.get('alpha') else None
     if e.get('color') and e['color'] != [1, 1, 1]: x = n.new('ShaderNodeMix'); x.data_type = 'RGBA'; x.blend_type = 'MULTIPLY'; x.inputs[0].default_value = 1; l.new(col, x.inputs[6]); x.inputs[7].default_value = (*e['color'], 1); col = x.outputs[2]
@@ -47,7 +47,7 @@ def surface(name, table):
     fine = p.outputs[0]
     if e.get('glass'): g = n.new('ShaderNodeBsdfTransparent'); x = [min(1, c * .97) for c in e.get('color', [1, 1, 1])]; g.inputs[0].default_value = (*x, 1); gl = n.new('ShaderNodeBsdfGlossy'); gl.inputs['Roughness'].default_value = .03; fr = n.new('ShaderNodeFresnel'); a = n.new('ShaderNodeMixShader'); l.new(fr.outputs[0], a.inputs[0]); l.new(g.outputs[0], a.inputs[1]); l.new(gl.outputs[0], a.inputs[2]); fine = a.outputs[0]; matte = g.outputs[0]
     if e.get('emit') is not None:
-        em = n.new('ShaderNodeEmission'); x = n.new('ShaderNodeMix'); x.data_type = 'RGBA'; x.blend_type = 'MULTIPLY'; x.inputs[0].default_value = 1; l.new(vc.outputs[0], x.inputs[6]); x.inputs[7].default_value = (*[c / max(e['emit']) for c in e['emit']], 1); l.new(x.outputs[2], em.inputs[0]); em.inputs[1].default_value = max(e['emit']); e.get('map') and l.new(i_map, x.inputs[6]); em.name = 'EMIT'; lp = n.new('ShaderNodeLightPath'); ad = n.new('ShaderNodeMath'); ad.operation = 'MAXIMUM'; l.new(lp.outputs['Is Camera Ray'], ad.inputs[0]); l.new(lp.outputs['Is Glossy Ray'], ad.inputs[1]); blk = n.new('ShaderNodeBsdfDiffuse'); blk.inputs[0].default_value = (.5, .5, .5, 1); a = n.new('ShaderNodeMixShader'); l.new(ad.outputs[0], a.inputs[0]); l.new(blk.outputs[0], a.inputs[1]); l.new(em.outputs[0], a.inputs[2]); fine = matte = a.outputs[0]
+        em = n.new('ShaderNodeEmission'); x = n.new('ShaderNodeMix'); x.data_type = 'RGBA'; x.blend_type = 'MULTIPLY'; x.inputs[0].default_value = 1; l.new(vc.outputs[0], x.inputs[6]); x.inputs[7].default_value = (*[c / max(e['emit']) for c in e['emit']], 1); l.new(x.outputs[2], em.inputs[0]); em.inputs[1].default_value = max(e['emit']); e.get('map') and l.new(i_map, x.inputs[6]); em.name = 'EMIT'; lp = n.new('ShaderNodeLightPath'); ad = n.new('ShaderNodeMath'); ad.operation = 'MAXIMUM'; l.new(lp.outputs['Is Camera Ray'], ad.inputs[0]); l.new(lp.outputs['Is Glossy Ray'], ad.inputs[1]); blk = n.new('ShaderNodeBsdfDiffuse'); blk.inputs[0].default_value = (*e.get('color', [.5, .5, .5]), 1) if max(e.get('color', [1])) > .05 else (.4, .4, .4, 1); both = n.new('ShaderNodeAddShader'); l.new(em.outputs[0], both.inputs[0]); l.new(blk.outputs[0], both.inputs[1]); a = n.new('ShaderNodeMixShader'); l.new(ad.outputs[0], a.inputs[0]); l.new(blk.outputs[0], a.inputs[1]); l.new(both.outputs[0], a.inputs[2]); fine = matte = a.outputs[0]
     sw = n.new('ShaderNodeMixShader'); sw.name = 'SEEN'; sw.inputs[0].default_value = 0; l.new(matte, sw.inputs[1]); l.new(fine, sw.inputs[2]); last = sw.outputs[0]
     if alpha: g = n.new('ShaderNodeBsdfTransparent'); a = n.new('ShaderNodeMixShader'); st = n.new('ShaderNodeMath'); st.operation = 'GREATER_THAN'; st.inputs[1].default_value = .5; l.new(alpha, st.inputs[0]); l.new(st.outputs[0], a.inputs[0]); l.new(g.outputs[0], a.inputs[1]); l.new(last, a.inputs[2]); last = a.outputs[0]
     l.new(last, out.inputs[0]); MATS[name] = m; m['entry'] = json.dumps(e); return m

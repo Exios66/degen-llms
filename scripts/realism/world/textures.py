@@ -34,11 +34,11 @@ def bumps(h, k):
 TABLE = {}
 
 
-def save(name, c=None, n=None, rough=None, ao=None, metal=None, q=86, **entry):
+def save(name, c=None, n=None, rough=None, ao=None, metal=None, q=78, **entry):
     os.makedirs(OUT + '/tex', exist_ok=True); w = lambda a, tag, q: Image.fromarray((np.clip(a, 0, 1) * 255 + .5).astype(np.uint8)).save(f'{OUT}/tex/{name}_{tag}.webp', quality=q, method=6)
     if c is not None: w(srgb(c), 'c', q); entry['map'] = f'{name}_c.webp'
-    if n is not None: w(n, 'n', 90); entry['normal'] = f'{name}_n.webp'
-    if rough is not None and np.ndim(rough): one = np.ones_like(rough); w(np.stack([one if ao is None else ao, rough, one * (metal or 0) if np.ndim(metal) == 0 else metal], -1), 'o', 84); entry['orm'] = f'{name}_o.webp'; entry.setdefault('rough', 1); entry.setdefault('metal', 1 if metal is not None else 0)
+    if n is not None: w(n, 'n', 80); entry['normal'] = f'{name}_n.webp'
+    if rough is not None and np.ndim(rough): one = np.ones_like(rough); w(np.stack([one if ao is None else ao, rough, one * (metal or 0) if np.ndim(metal) == 0 else metal], -1), 'o', 74); entry['orm'] = f'{name}_o.webp'; entry.setdefault('rough', 1); entry.setdefault('metal', 1 if metal is not None else 0)
     elif rough is not None: entry['rough'] = rough
     TABLE[name] = entry
 
@@ -128,14 +128,24 @@ def leafband(w, h, n):
 BANDS = {}      # name: (v from, v to, metres of one repeat, metres high)
 
 
+def hollow(h, k, reach=30, ways=16):
+    """how much of the open sky each place of a relief sees: h = 1 stands k pixels high"""
+    a = np.zeros_like(h)
+    for w in range(ways):
+        t = 2 * math.pi * w / ways; top = np.zeros_like(h)
+        for r in np.unique(np.round(np.geomspace(1, reach, 9)).astype(int)): q = np.roll(h, (int(round(math.sin(t) * r)), int(round(math.cos(t) * r))), (0, 1)); top = np.maximum(top, (q - h) * k / r)
+        a += 1 - top / np.sqrt(1 + top ** 2)
+    return a / ways
+
+
 def carving(n=1024):
     S = 2; N = n * S; sheet = np.zeros((N, N), np.float32); y = 0; pad = 10 * S
     for name, h, run, make in (('scroll', 336, 1.72, lambda w, h: scrolls(w, h, 2)), ('lace', 300, 1.5, lambda w, h: np.maximum(scrolls(w, h, 4), 0)), ('leaves', 128, 1.6, lambda w, h: leafband(w, h, 10)), ('eggs', 108, 1.28, lambda w, h: eggs(w, h, 11)), ('beads', 40, .82, lambda w, h: beads(w, h, 20))):
         hh = h * S; a = make(N, hh - 2 * pad); sheet[y + pad: y + hh - pad] = a; BANDS[name] = (round(1 - (y + pad) / N, 5), round(1 - (y + hh - pad) / N, 5), run, round(run * (hh - 2 * pad) / N, 4)); y += hh
     sheet = cv2.GaussianBlur(sheet, (0, 0), 1.6); h = cv2.resize(sheet, (n, n), interpolation=cv2.INTER_AREA)
     # hollows hold shade and old dust, edges are rubbed lighter
-    deep = sum(np.clip(cv2.GaussianBlur(h, (0, 0), s) - h, 0, 1) * w for s, w in ((3, .8), (9, .8), (22, .5))); ao = np.clip(1 - 1.15 * deep - .16 * (h < .06), .25, 1); edge = np.clip(h - cv2.GaussianBlur(h, (0, 0), 5), 0, 1)
-    c = np.array([1, 1, 1.]) * (.90 + .16 * edge - .02 * noise(n, 40, 3, 1.3))[..., None] * (1 - (1 - ao[..., None]) * np.array([.55, .66, .80])); return h, c, ao
+    ao = hollow(h, 46); deep = sum(np.clip(cv2.GaussianBlur(h, (0, 0), s) - h, 0, 1) * w for s, w in ((3, .8), (9, .8), (22, .5))); edge = np.clip(h - cv2.GaussianBlur(h, (0, 0), 5), 0, 1)
+    c = np.array([1, 1, 1.]) * (.90 + .16 * edge - .02 * noise(n, 40, 3, 1.3))[..., None] * (1 - (1 - ao[..., None]) * np.array([.62, .70, .80])); return h, c, ao
 
 
 def scan(name, src, n=1024, mean=None, sat=1.0, keep=1.0, strength=1.0, rk=(0, 1), **e):
@@ -156,26 +166,27 @@ def main():
     # painted plaster of the halls: rolled, with the light unevenness of many coats; colour comes from the vertices
     p = noise(512, 3.2, 1, 1.2) * .7 + noise(512, 1.4, 2, 1.) * .3; cl = noise(512, 150, 3, 1.5)
     save('plaster', grey(np.clip(.965 + .010 * cl + .004 * p, 0, 1)), bumps(p, .35), np.clip(.62 + .03 * cl + .02 * p, 0, 1), size=.9, detail='stone')
-    h, c, ao = carving(); save('carved', c, bumps(h, 9.0), np.clip(.60 - .06 * h, 0, 1), ao, size=1, bands=BANDS)
+    h, c, ao = carving(); save('carved', c, bumps(h, 15.0), np.clip(.62 - .06 * h, 0, 1), ao, size=1, bands=BANDS)
     # metals
     sm = noise(512, 34, 11, 1.4); fine = noise(512, 3, 12, 1.0); hair = noise(512, 260, 13, .9, (1, 90))
-    save('brass', grey(np.clip(.95 + .02 * sm, 0, 1)) * hexl(0xe0b05c), None, np.clip(.20 + .035 * sm + .012 * fine, .08, 1), metal=1, size=.8, detail='metal')
-    save('bronze', grey(np.clip(.80 + .10 * sm + .02 * fine, 0, 1)) * hexl(0x8a6238), bumps(sm + fine * .3, .25), np.clip(.36 + .05 * sm, .1, 1), metal=1, size=.8, detail='metal')
-    save('goldleaf', np.clip(1 + .05 * sm + .03 * fine, 0, 1.2)[..., None] * hexl(0xe6be74) * .95, bumps(noise(512, 60, 14, 1.2) + fine * .4, .7), np.clip(.40 + .06 * sm + .03 * fine, .1, 1), metal=1, size=1.1, detail='metal')
+    save('brass', grey(np.clip(.97 + .006 * sm, 0, 1)) * hexl(0xe0c48c), None, np.clip(.17 + .015 * sm + .006 * fine, .08, 1), metal=1, size=.8, detail='metal')
+    save('bronze', grey(np.clip(.86 + .04 * sm + .01 * fine, 0, 1)) * hexl(0x6e4e30), bumps(sm + fine * .3, .08), np.clip(.32 + .03 * sm, .1, 1), metal=1, size=.8, detail='metal')
+    save('goldleaf', np.clip(1 + .05 * sm + .03 * fine, 0, 1.2)[..., None] * hexl(0xdcbf86) * .92, bumps(noise(512, 60, 14, 1.2) + fine * .4, .7), np.clip(.40 + .06 * sm + .03 * fine, .1, 1), metal=1, size=1.1, detail='metal')
     save('steel', grey(np.clip(.62 + .03 * sm + .03 * hair, 0, 1)) * np.array([1, .99, .97]), None, np.clip(.30 + .04 * sm + .05 * hair, .08, 1), metal=1, size=.8, detail='metal')
     save('iron', grey(np.clip(1 + .08 * fine + .05 * sm, 0, 2)) * hexl(0x1b1a1a), bumps(fine, .5), np.clip(.48 + .05 * sm, .1, 1), size=.5, detail='metal')
     TABLE['glass'] = dict(color=[.93, .97, .96], rough=.03, metal=0, glass=True); TABLE['city_glass'] = dict(color=[.9, .95, .95], rough=.02, metal=0, glass=True)
-    for k, e in {'glow': [1, 1, 1], 'glow_warm': [7, 5.2, 3.2], 'glow_sign': [2.6, 2.1, 1.4], 'glow_soft': [4, 3.8, 3.4], 'glow_lamp': [9, 6.8, 4.0], 'glow_poster': [1.1, 1.0, .9]}.items(): TABLE[k] = dict(color=[.02, .02, .02], rough=.5, metal=0, emit=e)
+    for k, e in {'glow': [1, 1, 1], 'glow_warm': [7, 5.2, 3.2], 'glow_sign': [2.6, 2.1, 1.4], 'glow_soft': [4, 3.8, 3.4], 'glow_lamp': [9, 6.8, 4.0], 'glow_poster': [1.1, 1.0, .9]}.items(): TABLE[k] = dict(color={'glow_lamp': [.72, .70, .64], 'glow_sign': [.60, .52, .38], 'glow_poster': [.35, .33, .30]}.get(k, [.5, .5, .48]), rough=.35, metal=0, emit=e)
     # crystal lit from within: rows of cut studs, each with its own sparkle; milk glass with the lamps behind it
     n = 256; y, x = np.mgrid[0:n, 0:n] / 32; u, w = (x + .5 * (y.astype(int) % 2)) % 1 - .5, y % 1 - .5; id_ = ((x + .5 * (y.astype(int) % 2)).astype(int) % 8) + 8 * y.astype(int); r = np.hypot(u, w); sp = G(5).random((64, 3))[id_ % 64]; stud = np.exp(-((u - .16 * (sp[..., 0] - .5) * 2) ** 2 + (w - .16 * (sp[..., 1] - .5) * 2) ** 2) * 60) * (.35 + 1.1 * sp[..., 2] ** 2) + .22 * np.clip(1 - r * 1.8, 0, 1) + .16 + .25 * (np.abs(r - .43) < .05)
     save('crystal', grey(np.clip(stud, 0, 1)) * np.array([1, .86, .66]), rough=.2, size=.28, emit=[5.5, 4.6, 3.3]); g = noise(256, 90, 6, 1.4); save('milk', grey(np.clip(.82 + .07 * g, 0, 1)) * np.array([1, .95, .86]), rough=.3, size=1.1, emit=[2.1, 1.9, 1.55])
-    y, x = np.mgrid[0:256, 0:256] / 255; ray = np.clip(noise(256, 60, 8, 1.2, (1.6, .12)), 0, 2) * (1 - y) ** 1.6; save('water_back', np.clip(np.array([.05, .34, .62]) * (1 - y[..., None]) ** .8 + np.array([.004, .045, .14]) + ray[..., None] * np.array([.10, .22, .26]) * .5, 0, 1), rough=.5, size=1, emit=[1.5, 1.5, 1.5], detail='none')
+    y, x = np.mgrid[0:256, 0:256] / 255; ray = np.clip(noise(256, 60, 8, 1.2, (1.6, .12)), 0, 2) * (1 - y) ** 1.6; save('tank_back', np.clip(np.array([.05, .34, .62]) * (1 - y[..., None]) ** .8 + np.array([.004, .045, .14]) + ray[..., None] * np.array([.10, .22, .26]) * .5, 0, 1), rough=.5, size=1, emit=[1.5, 1.5, 1.5], detail='none')
     y, x = np.mgrid[0:256, 0:256] / 256; c = np.zeros((256, 256, 3)); bay = (x * 6) % 1; c += np.array([1, .80, .55]) * (.10 + .45 * np.exp(-((y - .22) / .10) ** 2) + .16 * np.exp(-((y - .62) / .2) ** 2))[..., None]; c += np.array([1, .86, .62]) * (np.exp(-((bay - .5) / .05) ** 2 - ((y - .16) / .035) ** 2) * .9)[..., None]; c *= (1 - .55 * (np.abs(bay - .02) < .09))[..., None] * (1 - .5 * (y > .8))[..., None]; save('glow_lobby', np.clip(cv2.GaussianBlur(c.astype(np.float32), (0, 0), 2.2), 0, 1), rough=.6, size=11.4, emit=[1.5, 1.5, 1.5], detail='none')
+    TABLE['pane_dark'] = dict(color=[.018, .022, .024], rough=.05, metal=0, specular=1.0, clearcoat=1.0)
     TABLE['paint'] = dict(color=[1, 1, 1], rough=.38, metal=0, specular=1.0); TABLE['enamel'] = dict(color=[1, 1, 1], rough=.16, metal=0, clearcoat=1.0)
     if SRC:
         scan('mahogany', 'dark_wood' if os.path.isdir(SRC + '/dark_wood') else 'wood_table_001', 1024, mean=0x5a2a16, sat=.7, keep=.8, strength=.5, rk=(-.12, .7), size=1.2, detail='none', clearcoat=.6)
         scan('asphalt', 'asphalt_04', mean=0x4b4a49, sat=.5, keep=1.25, strength=1.0, size=2.6, detail='stone'); scan('paving', 'brushed_concrete', mean=0xb9ae9c, sat=.5, keep=.62, strength=.55, size=2.2, detail='stone'); scan('kerb', 'concrete_floor_02', 512, mean=0xa9a59c, sat=.3, keep=.42, strength=.6, size=1.6, detail='stone')
-        scan('sandstone', 'white_plaster_02', mean=0xcdb793, sat=.6, keep=.65, strength=.8, size=2.0, detail='stone'); scan('stucco', 'painted_plaster_wall', 512, mean=0xffffff, sat=.4, keep=.5, strength=1.0, size=1.6, detail='stone'); scan('gravel', 'gravel_floor', mean=0xb09468, sat=.8, keep=1.0, strength=1.0, size=1.0, detail='stone'); scan('soil', 'coast_sand_01', 512, mean=0x5a4636, sat=.7, keep=1.0, size=1.2, detail='stone')
+        scan('sandstone', 'white_plaster_02', 768, mean=0xcdb793, sat=.6, keep=.65, strength=.8, size=2.0, detail='stone'); scan('stucco', 'painted_plaster_wall', 512, mean=0xffffff, sat=.4, keep=.5, strength=1.0, size=1.6, detail='stone'); scan('gravel', 'gravel_floor', 512, mean=0xb09468, sat=.8, keep=1.0, strength=1.0, size=1.0, detail='stone'); scan('soil', 'coast_sand_01', 512, mean=0x5a4636, sat=.7, keep=1.0, size=1.2, detail='stone')
         scan('granite', 'granite_tile', 512, mean=0x4a4a4c, sat=.4, keep=.7, strength=.4, size=1.4, detail='stone'); scan('carpet_cut', 'dirty_carpet', 512, mean=0xffffff, sat=0, keep=.35, strength=.6, size=.7, detail='cloth')
     f = OUT + '/materials.json'; d = json.load(open(f)) if os.path.exists(f) else {}; d.update(TABLE); json.dump(d, open(f, 'w'), indent=1, sort_keys=True)
     for k in TABLE: print(k, [os.path.getsize(f'{OUT}/tex/{v}') // 1024 for v in (TABLE[k].get(t) for t in ('map', 'normal', 'orm')) if v], end='; ')

@@ -8,6 +8,7 @@ import assert from "node:assert/strict";
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { gunzipSync } from "node:zlib";
 import { burning, daylights } from "../docs/js/gfx/skyline-sums.js";
 import { ROOM, figureMaterial, worldMaterial } from "../docs/js/gfx/traced/light.js";
 import { TracedLight, sharesAt } from "../docs/js/gfx/traced/room-light.js";
@@ -66,7 +67,8 @@ check("materials have their pictures", () => {
 });
 
 /** The JSON inside a glb. */
-function model(path) { const b = readFileSync(join(world, path)); assert.equal(b.toString("latin1", 0, 4), "glTF", path); return JSON.parse(b.toString("utf8", 20, 20 + b.readUInt32LE(12))); }
+const unpacked = (path) => { const b = readFileSync(join(world, path)); return b[0] === 0x1f && b[1] === 0x8b ? gunzipSync(b) : b; };
+function model(path) { const b = unpacked(path); assert.equal(b.toString("latin1", 0, 4), "glTF", path); return JSON.parse(b.toString("utf8", 20, 20 + b.readUInt32LE(12))); }
 const bytes = (path) => statSync(join(world, path)).size;
 
 for (const id of rooms) check(`${id}: files, format, size`, () => {
@@ -76,7 +78,7 @@ for (const id of rooms) check(`${id}: files, format, size`, () => {
   let [high, low] = [bytes(`${id}/room.glb`), bytes(`${id}/room.glb`)]; const hour = hourAt(0.62); const due = sharesAt(spec, look, hour);
   spec.atlases.forEach((atlas, n) => { for (const [name, { k, S }] of Object.entries(atlas.layers)) { assert.ok(k > 0 && S > 0, name); assert.ok(names.includes(name), `${name} is a layer`); for (const tag of ["", ".small"]) { const size = bytes(`${id}/lm${n}.${name}${tag}.webp`); if (due[name] > 0) { if (tag) low += size; else high += size; } } } });
   for (const node of glb.nodes ?? []) if (node.extras?.lm != null) assert.ok(spec.atlases[node.extras.lm], `${node.name}: atlas ${node.extras.lm}`);
-  if (spec.volume) { const { count: [x, y, z], layers, ys } = spec.volume; assert.equal(bytes(`${id}/volume.bin`), x * y * z * 16 * 2 * layers.length, "volume"); assert.ok(y <= 4 && (!ys || ys.length === y)); assert.ok(layers.every((l) => names.includes(l))); high += bytes(`${id}/volume.bin`); low += bytes(`${id}/volume.bin`); }
+  if (spec.volume) { const { count: [x, y, z], layers, ys } = spec.volume; assert.equal(unpacked(`${id}/volume.bin`).length, x * y * z * 16 * 2 * layers.length, "volume"); assert.ok(y <= 4 && (!ys || ys.length === y)); assert.ok(layers.every((l) => names.includes(l))); high += bytes(`${id}/volume.bin`); low += bytes(`${id}/volume.bin`); }
   for (const { at, box } of spec.probes) assert.ok(at.every((v, i) => v > box[0][i] && v < box[1][i]), "a probe stands inside its walls");
   assert.ok(high <= 4e6, `${(high / 1e6).toFixed(1)} MB at dusk on high`); assert.ok(low <= 1.5e6, `${(low / 1e6).toFixed(1)} MB at dusk on low`);
 });

@@ -117,7 +117,7 @@ def flip(keys):
     return [(k[0], *(tuple(np.array(x, float) * m) for x in k[1:5]), *k[5:]) for k in keys]
 
 
-def nod(c, keys, bones=(("top", .12), ("neck", .4), ("head", .48)), loop=True, soft=2):
+def nod(c, keys, bones=(("top", .08), ("neck", .24), ("head", .68)), loop=True, soft=2):
     """Pitch, turn and tilt (radians, forward, left and left are plus) shared by some bones: keys (second, (pitch, turn, tilt))."""
     v = curve([(k[0], k[1]) for k in keys], c.n, loop=loop, soft=soft)
     v = np.broadcast_to(v, (c.n, 3))

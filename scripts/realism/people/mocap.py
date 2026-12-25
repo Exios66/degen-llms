@@ -11,7 +11,7 @@ import subprocess
 
 import numpy as np
 
-CMU = os.environ.get("CMU", "/home/user/una-dinosauria/cmu-mocap")
+CMU = os.environ.get("CMU", "cmu-mocap")  # a clone of una-dinosauria/cmu-mocap
 KEEP = os.environ.get("CMU_KEEP", os.path.join(os.path.dirname(os.path.abspath(__file__)), "__pycache__", "cmu"))
 UNIT = 0.0254 / 0.45  # the recordings are in inches times 0.45
 

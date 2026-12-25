@@ -167,7 +167,7 @@ class Frame {
     });
     this.leg = this.limb[0].leg.l1 + this.limb[0].leg.l2;
     this.arm = this.limb[0].arm.l1 + this.limb[0].arm.l2;
-    this.hipsY = y("hips"); this.thighY = y("thighL"); this.ankleY = y("footL");
+    this.hipsY = y("hips"); this.thighY = y("thighL");
     this.hipX = joints[at.thighL * 3]; this.ankleX = joints[at.footL * 3]; this.shoulderX = joints[at.armL * 3];
     this.trunk = y("neck") - y("hips"); this.eye = y("eyeL") - y("head");
     this.thigh = this.limb[0].leg.l1;
@@ -304,11 +304,11 @@ export class Mover {
     // What is left of the last movement while the new one takes over: turns as vectors, and how fast they move.
     this.gap = new Float64Array(n * 3); this.gapV = new Float64Array(n * 3); this.was = new Float64Array(n * 3 + 3); this.pace = 10;
     this.rootGap = new Float64Array(3); this.rootV = new Float64Array(3); this.fading = false;
-    this.last = new Float64Array(n * 4); this.lastRoot = new Float64Array(3); this.lastDt = 0;
+    this.last = new Float64Array(n * 4); this.lastRoot = new Float64Array(3);
     this.feet = SIDES.map(() => ({ x: 0, y: 0, z: 0, yaw: 0, step: -1, lift: 0, held: [0, 0, 0, 0], rot: new Float64Array(3), rotV: new Float64Array(3), up: new Float64Array(1), upV: new Float64Array(1), tx: 0, ty: 0, tz: 0, off: new Float64Array(3), offV: new Float64Array(3) }));
     this.hands = SIDES.map(() => ({ off: new Float64Array(3), was: new Float64Array(3), gap: new Float64Array(3), gapV: new Float64Array(3), pose: new Float64Array(20), init: false, in: 6, out: [0, 0], side: null }));
     this.headX = new Follow(5); this.headY = new Follow(5); this.eyeX = 0; this.eyeY = 0; this.tail = [new Follow(6), new Follow(6)];
-    this.clip = null; this.over = null; this.overIn = 0; this.time = 0; this.age = 0; this.phase = chance(this.seed, 5); this.wanted = null; this.turned = 0; this.puff = 0; this.nextBlink = 1 + chance(this.seed, 9) * 3; this.blinkAt = -1; this.heading = null;
+    this.clip = null; this.over = null; this.time = 0; this.age = 0; this.phase = chance(this.seed, 5); this.wanted = null; this.turned = 0; this.puff = 0; this.nextBlink = 1 + chance(this.seed, 9) * 3; this.blinkAt = -1; this.heading = null;
     this.kept = MOTION.kept; this.cycle = 0;
     this.scale = this.body.leg / MOTION.refBody.leg;
   }
@@ -402,7 +402,7 @@ export class Mover {
     const a = list[i]; const b = list[i + 1];
     // Walking and running do not mix: over at once, in the middle between the two.
     let w = clamp((v - a.speed) / (b.speed - a.speed), 0, 1);
-    if (a.run !== b.run) { w = w > (this.runs ? 0.38 : 0.5) ? 1 : 0; }
+    if (a.run !== b.run) { w = w > (this.runs ? 0.66 : 0.86) ? 1 : 0; }
     const runs = Boolean((w > 0.5 ? b : a).run); if (runs !== this.runs) { if (this.runs !== undefined && this.clip?.legs === "walk") { this.fading = this.fresh = true; this.pace = 10; this.legsJump = true; } this.runs = runs; }
     this.gait = [a, b, w];
   }
@@ -531,7 +531,7 @@ export class Mover {
     if (lookX !== null && this.calm < 0.9) { hx *= this.calm; hy *= this.calm; }
     const X = this.headX.to(clamp(hx, -1.25, 1.25), dt, lookX === null ? 4.2 : 6.5); const Y = this.headY.to(clamp(hy, -0.7, 0.6), dt, lookX === null ? 4.2 : 6.5);
     const { bow } = this;
-    add(L, at.top * 4, Y * 0.06 + bow * 0.1, X * 0.16, 0); add(L, at.neck * 4, Y * 0.36 + bow * 0.4, X * 0.34, 0); add(L, at.head * 4, Y * 0.52 + bow * 0.5, X * 0.44, 0);
+    add(L, at.top * 4, Y * 0.06 + bow * 0.1, X * 0.16, 0); add(L, at.neck * 4, Y * 0.24 + bow * 0.24, X * 0.34, 0); add(L, at.head * 4, Y * 0.68 + bow * 0.7, X * 0.44, 0);
     const gx = clamp(hx - X, -0.5, 0.5) * 0.9 + ex; const gy = clamp(hy - Y, -0.3, 0.3) * 0.9 + ey;
     // Eyes jump, they do not glide.
     const snap = 1 - exp(-dt * 38); this.eyeX += (clamp(gx, -0.55, 0.55) - this.eyeX) * snap; this.eyeY += (clamp(gy, -0.3, 0.3) - this.eyeY) * snap;
@@ -893,8 +893,8 @@ function clear({ P, G, body, girth }, x, y, z, m, width, aside) {
   const w = mixed(0); const d = mixed(1); const zc = J[at.spine * 3 + 2] + 0.03 - J[2]; const u = E3[0] / w; const v = (E3[2] - zc) / d; const far = sqrt(u * u + v * v);
   if (far >= 1) return null;
   const ends = clamp((up + 0.42) / 0.12, 0, 1) * clamp((0.85 - up) / 0.12, 0, 1); let a; let b;
-  // On the way from behind to the front: round the side. Else out the shortest way, rather to the front than to the back.
-  if (aside) { a = m * max(m * u, sqrt(1 - v * v)); b = v; } else { const V = v + 0.55; const n = hypot(u, V) || 1; const e = u / n; const f = V / n; const k = e * u + f * v; const l = -k + sqrt(max(0, k * k + 1 - far * far)); a = u + e * l; b = v + f * l; }
+  // On the way from behind to the front: round the side. Else out the shortest way: behind the back straight back, otherwise rather to the front.
+  if (aside) { a = m * max(m * u, sqrt(1 - v * v)); b = v; } else if (v < -0.35 && abs(u) < 0.98) { a = u; b = -sqrt(1 - u * u); } else { const V = v + 0.55; const n = hypot(u, V) || 1; const e = u / n; const f = V / n; const k = e * u + f * v; const l = -k + sqrt(max(0, k * k + 1 - far * far)); a = u + e * l; b = v + f * l; }
   spin(E3, 0, G, 0, lerp(u, a, ends) * w, E3[1], lerp(v, b, ends) * d + zc);
   return [P[0] + E3[0], P[2] + E3[2]];
 }

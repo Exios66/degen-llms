@@ -10,7 +10,7 @@ const TEAL = 0x2fb6b4;
 const WINE = 0x6b1d34;
 
 const p = (outfit, color, skin, hair, hairstyle, extra = {}) => ({
-  outfit, color, skin: S[skin], hair: H[hair], hairstyle, ...extra,
+  outfit, color, skin: S[skin], hair: H[hair], hairstyle, dyed: true, ...extra,
 });
 
 export const CAST = {

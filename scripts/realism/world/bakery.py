@@ -2,7 +2,7 @@
 import hashlib, json, os, pickle, shutil, subprocess, sys, time
 import numpy as np, bpy
 from mathutils import Vector
-import stage, roomkit, lighting
+import stage, roomkit, lighting, filter
 from roomkit import layout, log, WORLD, ROOT
 import build
 E_ = os.environ.get
@@ -14,7 +14,7 @@ def stamp(R):
     for k, gs in R.parts.items():
         h.update(repr(k).encode())
         for g, d in gs: h.update(np.round(g.v, 4).tobytes()); h.update(str((len(g.f), d, np.round(np.array(g.c), 3).sum())).encode())
-    for n, p in R.protos.items(): h.update(repr((n, p['dens'], p['atlas'], sorted(p['flags'].items()))).encode()); [h.update(np.round(g['v'] if isinstance(g, dict) else g.v, 4).tobytes()) for g in p['mats'].values()]
+    for n, p in R.protos.items(): h.update(repr((n, p['dens'], p['atlas'], sorted(p['flags'].items()))).encode()); [h.update(np.round(g['v'] if isinstance(g, dict) else g.v, 4).tobytes() + str(np.round(np.asarray(g['c'] if isinstance(g, dict) else g.c).sum(), 1)).encode()) for g in p['mats'].values()]
     h.update(repr((R.puts, R.sizes, R.q, R.cell)).encode()); return h.hexdigest()
 
 
@@ -80,9 +80,12 @@ def pack(name, rest):
         if len(z['sun']): see[l] = z['see']; J['layers'][l]['sun'] = dict(dir=[round(float(v), 4) for v in z['sun'][0]], color=[round(float(v), 4) for v in z['sun'][1]])
     P.save(F, J); size = 0
     for a in sorted(pieces):
-        z = np.load(f'{D}/{a}.mask.npz'); good = z['mask'] & ~z['inside']; L = {}
-        for l in layers: x = np.nan_to_num(np.load(f'{D}/{a}.{l}.npy').astype(np.float32)); n = good.shape[0] // x.shape[0]; ok = good if n == 1 else good.reshape(x.shape[0], n, x.shape[1], n).mean((1, 3)) > .6; L[l] = np.maximum(stage.denoise(x, ok), 0)[::-1]
-        size += P.write_lightmaps(F, a, L, None, quality=R.extra.get('quality', 84))
+        z = np.load(f'{D}/{a}.mask.npz'); good = z['mask'] & ~z['inside']; L = {}; maps = {}
+        for l in layers:
+            x = np.nan_to_num(np.load(f'{D}/{a}.{l}.npy').astype(np.float32)); h, w = x.shape[:2]; n = good.shape[0] // h
+            if n not in maps: ok = good if n == 1 else good.reshape(h, n, w, n).mean((1, 3)) > .6; pos, nor, have = filter.places(pieces[a], w, h); ok = ok & have; maps[n] = (ok, filter.neighbours(pos, nor, ok), filter.wide(ok)); log(f'atlas {a} {w}x{h}: {100 * maps[n][2].sum() / ok.sum():.0f} % in broad pieces')
+            ok, near, big = maps[n]; c = filter.clean(x, ok, near, big, stage.denoise); L[l] = stage.fill(c, ok)[::-1]
+        size += P.write_lightmaps(F, a, L, None, quality=90 if R.world and len(R.layers) > 6 else 86)
     J = P.read(F); [J['atlases'][a].update(w=R.sizes.get(a, (2048, 2048))[0], h=R.sizes.get(a, (2048, 2048))[1]) for a in pieces]; P.save(F, J)      # layers may be smaller than the sheet they light
     pts, count, step = grid(R); x0, z0 = R.volume[0], R.volume[1]; ys = R.volume[5]; P.write_volume(F, (x0, ys[0], z0), (step[0], ys[1] - ys[0], step[1]), count, air, np.load(D + '/normals.npy'), see, inside=np.load(D + '/inside.npy'), ys=ys)
     for f in sorted(os.listdir(F)): log(f'{os.path.getsize(F + "/" + f) // 1024:6} KB  {f}')

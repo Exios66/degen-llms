@@ -1,0 +1,55 @@
+"""Takes the noise out of a baked sheet. A picture filter alone would mix pieces that only happen to lie side by side on the sheet: mouldings a few texels wide come out smeared.
+So every texel knows its place and direction in the room, and narrow pieces are smoothed among what is near them there."""
+import numpy as np
+
+
+def places(pieces, w, h):
+    """[(material, arrays)] with 'lm' → place and normal of each texel of a sheet, rows from the bottom; zeros where nothing lies"""
+    pos, nor = np.zeros((h, w, 3), np.float32), np.zeros((h, w, 3), np.float32); have = np.zeros((h, w), bool)
+    P = np.concatenate([d['lm'][d['t']] for _, d in pieces]).astype(np.float64) * (w, h) - .5; V = np.concatenate([d['v'][d['t']] for _, d in pieces]); N = np.concatenate([d['n'][d['t']] for _, d in pieces])
+    lo = np.floor(P.min(1) - .6).astype(int).clip(0); hi = np.ceil(P.max(1) + .6).astype(int); size = (hi - lo + 1).max(1); u, v = P[:, 1] - P[:, 0], P[:, 2] - P[:, 0]; det = u[:, 0] * v[:, 1] - u[:, 1] * v[:, 0]; good = abs(det) > 1e-9
+    slack = .75 / np.maximum(np.minimum(np.hypot(*u.T), np.hypot(*v.T)), 1e-3)      # corners reach a little over their edge, as the sheet's own margin does
+    for tight in (False, True):
+        for s in sorted({2 ** int(np.ceil(np.log2(x))) for x in np.unique(size[good])}):
+            who = np.nonzero(good & (size <= s) & (size > s // 2))[0]; gy, gx = np.mgrid[0:s, 0:s]; gx, gy = gx.ravel(), gy.ravel()
+            for part in np.array_split(who, max(1, len(who) * s * s // 4_000_000)):
+                X = lo[part, 0][:, None] + gx; Y = lo[part, 1][:, None] + gy; a, b = X - P[part, 0, 0][:, None], Y - P[part, 0, 1][:, None]; D = det[part][:, None]
+                r = (a * v[part, 1][:, None] - b * v[part, 0][:, None]) / D; q = (b * u[part, 0][:, None] - a * u[part, 1][:, None]) / D; e = 1e-6 if tight else np.minimum(slack[part], .9)[:, None]; ok = (r >= -e) & (q >= -e) & (r + q <= 1 + e) & (X < w) & (Y < h); i, j = np.nonzero(ok); k = part[i]; r, q = np.clip(r[i, j], 0, 1)[:, None], np.clip(q[i, j], 0, 1)[:, None]
+                x, y = X[i, j], Y[i, j]; pos[y, x] = V[k, 0] * (1 - r - q) + V[k, 1] * r + V[k, 2] * q; nor[y, x] = N[k, 0] * (1 - r - q) + N[k, 1] * r + N[k, 2] * q; have[y, x] = True
+    return pos, nor / np.maximum(np.linalg.norm(nor, axis=-1, keepdims=True), 1e-6), have
+
+
+def neighbours(pos, nor, use, k=24, bend=.28, workers=2):
+    """for each texel in use: its nearest ones in the room that look the same way, with weights"""
+    from scipy.spatial import cKDTree
+    F = np.concatenate([pos[use], nor[use] * bend], 1).astype(np.float32); tree = cKDTree(F, leafsize=24); D = np.empty((len(F), k), np.float32); I = np.empty((len(F), k), np.int32)
+    for a in range(0, len(F), 200_000): d, i = tree.query(F[a:a + 200_000], k, eps=.25, workers=workers); D[a:a + 200_000] = d; I[a:a + 200_000] = i
+    s = np.maximum(D[:, k * 2 // 3:].mean(1, keepdims=True) * .62, 1e-4); W = np.exp(-.5 * (D / s) ** 2); return I, W / W.sum(1, keepdims=True)
+
+
+def calm(x, use, near):
+    """single bright dots (light that got through a gap or off a mirror) are held back to what their neighbours show"""
+    I, _ = near; c = x[use].astype(np.float32); lum = c.mean(1); mid = np.median(lum[I[:, :14]], 1); k = np.minimum(1, (2.6 * mid + .01) / np.maximum(lum, 1e-6)); out = x.astype(np.float32).copy(); out[use] = c * k[:, None]; return out
+
+
+def smooth(x, use, near):
+    """x (h, w, 3) averaged over the neighbours in the room"""
+    I, W = near; out = x.copy(); out[use] = np.einsum('nk,nkc->nc', W, x[use][I]); return out
+
+
+def tones(pic, soft, use):
+    """light from the picture filter, its colour from the neighbours in the room: colour changes slowly, and what is dark must not take the hue of the piece beside it"""
+    lum = lambda a: a @ np.array([.3, .5, .2], np.float32); a, b = lum(pic), lum(soft); k = a / np.maximum(b, 1e-6); near = np.clip(1 - abs(np.log2(np.maximum(k, 1e-6))) / 1.2, 0, 1)[..., None]; return np.where(use[..., None], pic * (1 - near) + soft * k[..., None] * near, pic)
+
+
+def wide(mask, half=5):
+    """which texels belong to pieces broad enough for the picture filter"""
+    import cv2
+    k = np.ones((2 * half + 1, 2 * half + 1), np.uint8); return (cv2.morphologyEx(mask.astype(np.uint8), cv2.MORPH_OPEN, k) > 0) & mask
+
+
+def clean(x, mask, near, big, denoise):
+    """near: neighbours() of the texels in mask; big: wide(mask); denoise(picture, mask) the picture filter"""
+    import cv2
+    x = calm(x, mask, near); soft = smooth(smooth(x, mask, near), mask, near); a = np.where(big[..., None], x, soft); pic = tones(np.maximum(denoise(a, mask), 0), soft, big); out = np.where(big[..., None], pic, soft); return np.where(mask[..., None], out, 0)
+

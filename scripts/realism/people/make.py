@@ -46,6 +46,9 @@ class Studio:
 
     def add(self, name, meta):
         self.book.setdefault("pieces", {})[name] = {k: meta[k] for k in meta if k in ("layer", "tris", "sex", "heel")}
+        more = sorted({r["layer"] for r in meta["regions"] if r.get("layer") not in (None, "skin", "eyes")})
+        if more:
+            self.book["pieces"][name]["layers"] = more
 
     def layer(self, name, **o):
         self.book.setdefault("layers", {})[name] = o
@@ -58,6 +61,8 @@ class Studio:
             "joints": s.joints.round(4).tolist(),
             "axes": {a: d.round(4).tolist() for a, d in s.joint_axes.items() if np.abs(d).max() > 1e-4},
         } for k, s in self.shape.items()}
+        used = {p["layer"] for p in b.get("pieces", {}).values()} | {x for p in b.get("pieces", {}).values() for x in p.get("layers", ())} | set(SKINS) | {"eyes"}
+        b["layers"] = {k: x for k, x in b.get("layers", {}).items() if k in used and os.path.exists(f"{OUT}/tex/{k}_c.webp")}
         for key in ("pieces", "layers"):
             b[key] = dict(sorted(b.get(key, {}).items()))
         os.makedirs(OUT, exist_ok=True)
@@ -82,7 +87,7 @@ def bodies(st, want):
         s = st.shape[sex]
         if f"{sex}_head" in want:
             eyes, at = P.eyeballs(sk, st.data)
-            head = P.skin_part(sk, sk.sets["head"], (2700, 620, 190), P.AX_HEAD, face=True)
+            head = P.skin_part(sk, sk.sets["head"], (2100, 560, 170), P.AX_HEAD, face=True)
             regions = [{"name": "skin", "kind": 1, "paint": "skin", "rough": 0.52}, {"name": "eyes", "kind": 3, "paint": "half", "rough": 0.05, "layer": "eyes"}, {"name": "lashes", "kind": 2, "paint": "lash", "rough": 0.6, "layer": "eyes"}]
             eyes.reg[:] = 1
             lash = P.lashes(sk, st.data, LASH[sex])
@@ -101,7 +106,7 @@ def bodies(st, want):
                 "back": v[hd][np.argmin(v[hd, 2])].round(4).tolist()}}
             st.add(f"{sex}_head", write(f"{OUT}/piece/{sex}_head.bin", f"{sex}_head", [head, eyes, lash], regions, "skin", extra))
         if f"{sex}_hands" in want:
-            p = P.skin_part(sk, sk.sets["hands"], (1500, 300, 90), P.AX_BODY)
+            p = P.skin_part(sk, sk.sets["hands"], (1000, 260, 80), P.AX_BODY)
             simplify([p], TMP, f"{sex}_hands")
             st.add(f"{sex}_hands", write(f"{OUT}/piece/{sex}_hands.bin", f"{sex}_hands", [p], [{"name": "hands", "kind": 1, "paint": "skin", "rough": 0.55}], "skin", {"sex": sex}))
         if f"{sex}_legs" in want:
@@ -115,7 +120,9 @@ BODY = [f"{s}_{x}" for s in "mf" for x in ("head", "hands", "legs")]
 
 def main(names):
     import wardrobe
-    import casual  # noqa: F401
+    import clothes  # noqa: F401
+    import coats  # noqa: F401
+    import dresses  # noqa: F401
     import shoes  # noqa: F401
     import hair
     st = Studio()
@@ -136,6 +143,12 @@ def main(names):
             hair.build(st, n, OUT, TMP)
             st.save()
     st.save()
+    for f in os.listdir(f"{OUT}/tex"):          # pictures nobody wears any more
+        if f.rsplit("_", 1)[0] not in st.book["layers"]:
+            os.remove(f"{OUT}/tex/{f}")
+    for f in os.listdir(f"{OUT}/piece"):
+        if f[:-4] not in st.book["pieces"]:
+            os.remove(f"{OUT}/piece/{f}")
 
 
 if __name__ == "__main__":

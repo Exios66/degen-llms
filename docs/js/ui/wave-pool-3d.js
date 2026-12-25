@@ -312,7 +312,7 @@ function bendGuest(person, guest, t, calm) {
     fore.rotation.x = lerp(fore.rotation.x, -0.12, k); fore.rotation.z = lerp(fore.rotation.z, side * (-0.55 - 0.45 * sin(stroke)), k);
   }
   const lean = act.paddle * idle.side;
-  person.root.position.set(lean * 0.17, -0.64 + act.paddle * 0.07, 0);
+  person.root.position.set(lean * 0.17, -0.57 + act.paddle * 0.07, 0);
   const shake = act.wipe * sin(t * 21) * 0.16;
   const look = act.look;
   person.torso.rotation.set(mix("torso", 0), look * -0.55 + 0.05 * sin(t * 0.43) * pull + guest.gaze[0] * 0.3 + lean * 0.22 * Math.cos(idle.stroke), 0.03 * sin(t * 0.51 + 1) * pull - lean * 0.36);
@@ -334,7 +334,7 @@ export function createFigure() {
   const group = new Group();
   const tub = floatRing({ kind: "ring", c: 0xffb02e }, 1.24);
   tub.position.y = -0.2;
-  const people = [LOOK, SOAKED].map((look) => { const who = new Person(look, { size: OLD_ROOMS }); who.pose = "sit"; who.face(-0.12, true); who.root.position.y = -0.64; group.add(who.root); return who; });
+  const people = [LOOK, SOAKED].map((look) => { const who = new Person(look, { size: OLD_ROOMS }); who.pose = "sit"; who.face(-0.12, true); who.root.position.y = -0.57; group.add(who.root); return who; });
   group.add(tub);
   return {
     group,

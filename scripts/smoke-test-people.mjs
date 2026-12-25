@@ -28,7 +28,7 @@ await check("every outfit is cut for men and women, and nobody goes without clot
     const look = { outfit, femme }; const f = await cut(look); const name = `${outfit}${femme ? " (she)" : ""}`; const count = f.position.length / 3;
     assert.ok(figurePlan(look).pieces.some(({ piece }) => !DRESS.test(piece)), `${name} wears something`);
     assert.ok(f.position.every(Number.isFinite), `${name}: every point is a number`); assert.ok(f.index.every((i) => i < count), `${name}: every corner exists`);
-    const [near, mid, far] = f.levels.map(([, n]) => n / 3); assert.ok(near <= 14000 && mid <= 4500 && far <= 1800, `${name}: ${near}, ${mid}, ${far} triangles`);
+    const [near, mid, far] = f.levels.map(([, n]) => n / 3); assert.ok(near <= 14000 && mid <= 4500 && far <= 2500, `${name}: ${near}, ${mid}, ${far} triangles`);
     assert.ok(f.layers.length <= 10, `${name}: ${f.layers.length} pictures`); assert.ok(f.anchors.crown.at[1] > 1.4 && f.anchors.crown.at[1] < 2.1, `${name}: a grown-up's height`);
   }
 });

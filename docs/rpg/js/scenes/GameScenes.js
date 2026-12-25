@@ -423,6 +423,9 @@ export class OverworldScene {
     return first;
   }
 
+  /** Rooms of real size are walked through at a real walk, 2.4 metres a second, and a real run, 5; the others are smaller than life and keep their pace. */
+  _pace(run = false) { return this.view?.room?.traced ? (run ? 5 / 8.125 : 2.4 / 5.5) : 1; }
+
   /** Walk speed scales with MGM Rewards tier; Platinum and up get the comped cart. */
   _applyWalkSpeed() {
     const rpg = this.saveAdapter.rpg;
@@ -787,7 +790,7 @@ export class OverworldScene {
     this.nearbyShown = true;
 
     const run = this.moveKeys.run || Boolean(this.touchPad?.vector().run) || Boolean(this.padVector?.run);
-    const speed = run ? this.runSpeed : this.walkSpeed;
+    const speed = (run ? this.runSpeed : this.walkSpeed) * this._pace(run);
     let { x: mx, y: my } = this._readMoveVector();
     const steering = mx !== 0 || my !== 0;
     if (!steering && this.moveTarget) {
@@ -927,7 +930,7 @@ export class OverworldScene {
       const me = this.playerTile();
       grid[me.y][me.x] = 1;
       const beside = nearestReachable(grid, home, me, 1);
-      if (beside) await this._walkNpc(npc, beside, 5.5);
+      if (beside) await this._walkNpc(npc, beside, 5.5 * this._pace(true));
       if (this.destroyed) return;
       this._faceToward(actor.x * TILE_SIZE, actor.z * TILE_SIZE);
     }
@@ -941,7 +944,7 @@ export class OverworldScene {
     if (encounterId) await this._runEncounter(encounterId, npc, dealer);
     this._challengeRunning = false;
     this.canMove = true;
-    if (actor && (npc.x !== home.x || npc.y !== home.y)) this._walkNpc(npc, home, 2.4);
+    if (actor && (npc.x !== home.x || npc.y !== home.y)) this._walkNpc(npc, home, 2.4 * this._pace(true));
     this.questManager?.syncDerived?.();
     this.onHudUpdate?.();
   }

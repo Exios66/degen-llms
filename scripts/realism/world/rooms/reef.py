@@ -34,6 +34,11 @@ def fan(g, h, c):
     return join(out)
 
 
+def muted(g, k):
+    """colours as they are under two metres of water"""
+    g.c = [tuple(np.multiply(np.array(c) * k + (1 - k) * .33 * sum(c), (.72, .92, 1.0))) for c in g.c]; return g
+
+
 def tubes(g, h, c): return join([at(lathe([(.030 * h, 0), (.045 * h, .3 * k * h), (.062 * h, .7 * k * h), (.070 * h, k * h), (.052 * h, k * h), (.040 * h, .8 * k * h)], 8, c), x * h, 0, z * h) for k, x, z in ((1, 0, 0), (.7, .12, .04), (.82, -.11, .05), (.5, .05, .13), (.6, -.05, -.12))])
 
 
@@ -68,10 +73,10 @@ def reef(R, x, z, w, d, y0, top, seed=4):
         u = w * (i + .5 + g.uniform(-.3, .3)) / 30; back = g.random() < .5; zz = z0 + (.2 if back else .46) + g.random() * .12; yy = h(u) - (0.0 if back else .10); c = CORAL[int(g.integers(len(CORAL)))]; big = (.75 if back else .40) * g.uniform(.7, 1.25); k = i % 5
         q = [lambda: branch(g, big, i, c), lambda: knob(g, big * .34, c, .10, .8).move(0, big * .15, 0), lambda: fan(g, big * 1.1, c).turn(g.uniform(-25, 25)), lambda: tubes(g, big * .9, c), lambda: join([knob(g, big * .26, tuple(np.multiply(c, .55)), .35, .7, 10).move(0, big * .08, 0), branch(g, big * .55, i, CORAL[(i + 4) % 10], 4).move(0, big * .2, 0)])][k](); kinds.append(at(q, x0 + u, yy, zz))
     for i in range(16): u = w * g.random(); kinds.append(at(knob(g, g.uniform(.10, .26), lin(0x6a5a58), .4, .6, 8), x0 + u, h(u) - .08, z0 + g.uniform(.15, .6)))
-    q = join(kinds); add('paint', q, 16, fine=0) if False else add('paint', q, 16); school = []
+    dull = lambda q: muted(q, .7); add('paint', dull(join(kinds[::2])), 14); add('paint', dull(join(kinds[1::2])), 14, fine=1); school = []
     kinds_ = [((.12, lin(0xf08a1c), lin(0xf8f4ea), .46, 6), 9), ((.18, lin(0xf4d02c), lin(0xf0b010), .56, 0), 10), ((.20, lin(0x1c58c8), lin(0xf0c020), .50, 0), 9), ((.10, lin(0x30b8d8), lin(0x2050a0), .36, 0), 22), ((.24, lin(0xf2ece0), lin(0x1a1a20), .74, 5), 5), ((.34, lin(0x7a8a4a), lin(0xc8a050), .40, 0), 2)]
     for (L, c, c2, t, s), n in kinds_:
         f = fish(L, c, c2, t, s); cx, cy = g.uniform(x0 + 1, x1 - 1), g.uniform(y0 + .8, top - .35)
         for k in range(n): sp = 1.1 if n > 4 else 3; school.append(at(f.copy().scale(g.uniform(.85, 1.15)), float(np.clip(cx + g.normal() * sp, x0 + .3, x1 - .3)), float(np.clip(cy + g.normal() * .28, y0 + .55, top - .12)), z0 + g.uniform(.25, .62), g.choice([0, 180]) + g.uniform(-28, 28)))
-    add('paint', join(school), 9)
+    add('paint', muted(join(school[::2]), .85), 9); add('paint', muted(join(school[1::2]), .85), 9, fine=1)
     R.lamp('area', at=(x, top - .02, z), power=3.0, size=(w - .4, .4), color=(.55, .95, 1)); R.lamp('area', at=(x, (y0 + top) / 2, z1 + .06), to=(0, -.1, 1), power=1.6, size=(w - .6, 1.4), color=(.25, .72, 1))

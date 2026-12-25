@@ -50,7 +50,7 @@ const rounded = new Set(); for (const mesh of small.getRoot().listMeshes()) for 
   soften(p); const hollow = p.getAttribute("_AO"); if (hollow && !rounded.has(hollow)) { rounded.add(hollow); hollow.setArray(hollow.getArray().map((v) => Math.round(v * 12) / 12)); }
 }
 await small.transform(weld());
-for (const node of small.getRoot().listNodes()) if (Number(node.getExtras().fine)) node.dispose();
+for (const node of small.getRoot().listNodes()) if (Number(node.getExtras().fine)) { const mesh = node.getMesh(); node.dispose(); if (mesh && !mesh.listParents().some((p) => p.propertyType === "Node")) { for (const p of mesh.listPrimitives()) p.dispose(); mesh.dispose(); } }
 for (const node of small.getRoot().listNodes()) { const mesh = node.getMesh(); if (!mesh || mesh.getExtras().done) continue; mesh.setExtras({ ...mesh.getExtras(), done: 1 }); const scale = Math.max(...node.getWorldScale()); for (const p of mesh.listPrimitives()) simplify(p, p.getAttribute("TEXCOORD_1") ? 0.02 : 0.035, scale); }
 for (const mesh of small.getRoot().listMeshes()) { const { done, ...rest } = mesh.getExtras(); mesh.setExtras(rest); }
 await small.transform(prune({ keepAttributes: true, keepExtras: true, keepLeaves: true }));

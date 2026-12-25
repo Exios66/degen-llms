@@ -1,0 +1,6 @@
+{"people": {
+"Business_Male_01": {"tags": ["business", "suit", "guest", "evening"], "style": "side", "one": {"name": "jacket", "also": ["#1c1c1b", "#23293a", "#3b3d42", "#4a3b30", "#6e6a62"]}, "two": {"name": "trousers", "also": ["#1c1c1b", "#23293a", "#3b3d42", "#4a3b30", "#6e6a62"]}, "hair": {"also": ["#2b1d15", "#4a3220", "#1a1512", "#7a5a3a"]}},
+"Business_Female_01": {"tags": ["business", "suit", "guest", "evening"], "style": "bob", "one": {"name": "jacket", "also": ["#26252b", "#3a2f3a", "#23324a", "#6b1d34", "#7a7468"]}, "two": {"name": "trousers", "also": ["#26252b", "#23324a", "#1a1a1e"]}, "hair": {"also": ["#1c1410", "#2b1d15", "#140f0e"]}},
+"Female_Adult_11": {"tags": ["evening", "cocktail", "guest"], "style": "bun", "one": {"name": "dress", "all": true, "areas": ["chest", "arm", "fore", "hips", "thigh"], "also": ["#4a3226", "#5a1626", "#1f3a44", "#1d1a20", "#5b5a35"]}, "two": null, "skin": ["hand", "neck", "thigh", "shin"], "hair": {"also": ["#1c1410", "#3a251a", "#140f0e"]}},
+"Male_Adult_03": {"tags": ["casual", "guest", "evening"], "style": "short", "old": true, "one": {"name": "jacket", "also": ["#807a6e", "#4b5566", "#5d4a3a", "#3d4038"]}, "two": {"name": "trousers", "also": ["#26262a", "#4a4338", "#2b3346"]}, "hair": {"also": ["#8f8a84", "#6c6660", "#b9b5b0"]}}
+}}

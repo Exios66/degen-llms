@@ -44,7 +44,7 @@ def openings(P, W, size):
 def gap(w, x, z): (o, u, _, n), L = w; q = V3(x, 0, z) - o; a = float(q @ u); return abs(float(q @ n)) + max(0, -a, a - L) * 3
 
 
-def shell(R, P, H=4.4, wall=IVORY, fields=None, trim=WHITE, floor=('marble_cream', 1.1, .05), border='marble_brown', ceiling=CREAM, bay=4.6, door=(2.0, 2.7), panels=True, lamps=9.0, warm=(1, .93, .84), dens=18, leaves=4):
+def shell(R, P, H=4.4, wall=IVORY, fields=None, trim=WHITE, floor=('marble_cream', 1.1, .05), border='marble_brown', ceiling=CREAM, bay=4.6, door=(2.0, 2.7), panels=True, lamps=17.0, warm=(1, .95, .88), sconces=True, wash=1.0, dens=18, leaves=4):
     """walls, floor and ceiling; returns the ground, the walls and what was left open"""
     G = ground(P); parts = list(getattr(G, 'geoms', [G])); W = [w for g in parts for w in sides(g)]; D = openings(P, W, door[0]); c = lambda d, n=dens, **k: [R.add(m, g, dens=n if m not in ('glass', 'brass') else 0, **k) for m, g in d.items()]
     for i, (b, L) in enumerate(W):
@@ -52,12 +52,14 @@ def shell(R, P, H=4.4, wall=IVORY, fields=None, trim=WHITE, floor=('marble_cream
         for q in sorted(holes):
             R.add('plaster', reveal(b, q, .26), dens=dens); R.add('plaster', architrave(b, *q), dens=dens); m = at_((q[0] + q[2]) / 2, -.16); f = math.degrees(math.atan2(b[3][0], b[3][2])); c({m_: at(g, m[0], 0, m[2], f) for m_, g in doors(q[2] - q[0], q[3], leaves=leaves if q[2] - q[0] > 1.6 else 2).items()})
             free.append((a, q[0] - .2)); a = q[2] + .2
+        if wash and L > 1.2: q = at_(L / 2, .42); R.lamp('area', at=(q[0], H - .16, q[2]), to=tuple(float(t) for t in V3(0, -1, 0) - b[3] * .55), power=wash * .62 * L * (H / 4), size=(L - .4, .05), color=(1, .88, .72))      # a hidden line of light behind the cornice
         for a, e in free + [(a, L)]:
             if e - a < .08: continue
             R.add('plaster', sweep(SKIRT, [at_(e)[[0, 2]], at_(a)[[0, 2]]], False, c=trim), dens=dens); n = max(1, round((e - a) / 2.4)); w = (e - a) / n
             if panels and w > .7:
                 for k in range(n):
                     x0, x1 = a + w * k + .16, a + w * (k + 1) - .16; R.add('plaster', panel(b, x0, .5, x1, .95, trim, k=.8), dens=dens); R.add('plaster', panel(b, x0, 1.15, x1, H - .75, trim), dens=dens)
+                    if sconces and k and k % 2 == n % 2: p = at_(a + w * k, .004); [R.add(m, at(g, p[0], 2.15, p[2], math.degrees(math.atan2(b[3][0], b[3][2]))), dens=0) for m, g in sconce().items()]; q = at_(a + w * k, .22); R.lamp('point', at=(q[0], 2.32, q[2]), power=.35, radius=.06, color=(1, .84, .64))
                     if fields is not None: R.add('plaster', quad(*[at_(u, .0015) + V3(0, v, 0) for u, v in ((x0 + .07, 1.22), (x1 - .07, 1.22), (x1 - .07, H - .82), (x0 + .07, H - .82))], c_=fields), dens=dens)
     # floor: a border along the walls, slabs inside
     m, tile, vary = floor; inner = G.buffer(-.42, join_style='mitre'); R.add(border, slabs(poly(G.buffer(-.02).difference(inner)), 1.2, 0, 1, vary=.08), dens=14); R.add(m, slabs(poly(inner), tile, 0, 2, vary=vary, origin=(.5, .5)), dens=14); x0, z0, x1, z1 = G.bounds; [R.add(m, mosaic([(p, (0, 0), 0, 1.0)], -.002).tint((.5, .47, .43)), dens=0) for p in poly(G).geoms]
@@ -65,7 +67,8 @@ def shell(R, P, H=4.4, wall=IVORY, fields=None, trim=WHITE, floor=('marble_cream
     nx, nz = max(1, round((x1 - x0) / bay)), max(1, round((z1 - z0) / bay)); bx, bz = (x1 - x0) / nx, (z1 - z0) / nz; cells = [(x0 + bx * i + .62, z0 + bz * k + .62, x0 + bx * (i + 1) - .62, z0 + bz * (k + 1) - .62) for i in range(nx) for k in range(nz)]; cells = [q for q in cells if G.buffer(-.35).contains(sh.box(*q))]
     for p in poly(G.difference(sh.unary_union([sh.box(*q) for q in cells])) if cells else G).geoms: R.add('plaster', mosaic([(p, (0, 0), 0, 1.0)], H).flip().tint(ceiling), dens=dens * .7)
     can = at(disc(.075, 16).flip(), 0, 0, 0); rim = lathe([(.11, .0), (.105, -.01), (.08, -.008), (.076, .03)], 18).flip()
-    for q in cells: c(coffer(*q, H), dens * .8); x, z = (q[0] + q[2]) / 2, (q[1] + q[3]) / 2; R.add('glow_warm', at(can, x, H + .138, z), dens=0); R.add('brass', at(rim, x, H + .11, z), dens=0); R.lamp('spot', at=(x, H + .095, z), power=lamps * (H / 4) ** 1.2, angle=104, blend=.8, radius=.07, color=warm)
+    deep = .24; R.white = (1.25, 1.33, 1.5) if R.white == (1, 1, 1) else R.white
+    for q in cells: c(coffer(*q, H, deep), dens * .8); x, z = (q[0] + q[2]) / 2, (q[1] + q[3]) / 2; R.add('glow_warm', at(can, x, H + deep + .028, z), dens=0); R.add('brass', at(rim, x, H + deep, z), dens=0); R.lamp('spot', at=(x, H + deep - .015, z), power=lamps * (H / 4) ** 1.2, angle=100, blend=.8, radius=.07, color=warm)
     for g in parts:
         for ring in [shapely.geometry.polygon.orient(g, 1.0).exterior, *shapely.geometry.polygon.orient(g, 1.0).interiors]: c(cornice([tuple(q) for q in np.array(ring.simplify(.01).coords)[:-1]], H, True, .7, trim), dens)
     x, z = (x0 + x1) / 2, (z0 + z1) / 2; R.volume = (x0 + .5, z0 + .5, x1 - .5, z1 - .5, 2.0, [.4, 1.4, 2.8, H - .4] if H > 3.6 else [.4, 1.4, H - .4]); R.probes = R.probes or [((x, 1.9, z), (x0, 0, z0), (x1, H, z1))]; R.camera = R.camera or dict(roof=round(H - .3, 2), min=[x0 + .4, z0 + 1], max=[x1 - .4, z1 + 6]); R.layers = R.layers or {'always': dict(spp=24)}
@@ -91,6 +94,9 @@ MAKE = {'hotelRug': made_rug, 'casinoRug': made_rug, 'decoRug': made_rug, 'loung
 TAKE = {'sofa': 'sofa_2', 'tuftedSofa': 'sofa_leather', 'tubChair': 'lounge_chair', 'hotelLoungeChair': 'lounge_chair', 'hotelCoffeeTable': 'coffee_table_round', 'carvedLowTable': 'coffee_table_round', 'hotelOrchids': 'orchid_bowl', 'hotelBalloons': 'balloon_bunch', 'hotelTorchere': 'floor_lamp', 'hotelFloorLight': 'floor_lamp', 'hotelGiantLamp': 'floor_lamp', 'hotelConsole': 'console_table', 'hotelNoticeBoard': 'notice_stand', 'blackjackTable': 'blackjack_table', 'rouletteTable': 'roulette_table', 'crapsTable': 'craps_table', 'baccaratTable': 'baccarat_table', 'pokerTable': 'poker_table', 'highSlot': 'slot_3', 'babyGrand': 'grand_piano', 'grandPiano': 'grand_piano', 'poolTable': 'billiard_table', 'hotelKingBed': 'bed_king', 'hotelHostStand': 'host_podium', 'memberStand': 'host_podium', 'pitPodium': 'host_podium', 'dinerBooth': 'velvet_booth', 'supperTable': 'dining_table', 'hotelLounger': 'lounger', 'stripAnubis': 'ram_sphinx', 'vendingMachine': 'vending_machine', 'massageChair': 'recliner', 'hotelTelescope': 'telescope', 'brassTelescope': 'telescope', 'skyfallSofa': 'sofa_leather', 'skyfallTable': 'cocktail_table', 'bistroSet': 'cafe_table', 'guitarRack': 'guitar_stand', 'paTower': 'speaker_tower', 'candelabrum': 'candle_trio', 'greenRoomSofa': 'sofa_leather', 'tailfinSofa': 'velvet_booth', 'bettyTorch': 'tiki_torch', 'guardianLion': 'gilt_lion', 'hotelBalloons': 'balloon_bunch', 'hotelWeddingArch': 'wedding_arch', 'hotelLuggageHill': 'luggage_pile'}
 
 
+SHINE = {'floor_lamp': [(1.42, 1.1)], 'table_lamp': [(.45, .5)], 'floor_lantern': [(1.35, .5)], 'giant_lamp': [(2.2, 1.6)], 'candle_trio': [(.2, .1)]}      # what gives light: height, power
+
+
 def things(R, P, skip=(), take={}, lo=()):
     """stands the library's things where the walk has theirs (list.json says what replaces what; take: {old name: new name} goes before; MAKE builds what is part of the house); returns what has no counterpart"""
     f = os.path.join(os.environ.get('LIB', ''), 'list.json'); L = json.load(open(f)) if os.path.exists(f) else {}; by = {}; left = {}
@@ -101,5 +107,6 @@ def things(R, P, skip=(), take={}, lo=()):
         if n in MAKE and n not in take: MAKE[n](R, p); continue
         new = take.get(n) or (TAKE.get(n) if TAKE.get(n) in L else None) or by.get(n)
         if not new: left[n] = left.get(n, 0) + 1; continue
+        for y, power in SHINE.get(new, ()): R.lamp('point', at=(p['at'][0], p['y'] + y * p['s'], p['at'][1]), power=power, radius=.09, color=(1, .82, .60))
         low = n in lo or new in lo; R.thing(new + '_' * low, new, low); R.put(new + '_' * low, p['at'][0], p['at'][1], p['r'], p['s'], p['y'])
     left and print('nothing in the library for:', ', '.join(f'{k} {v}' for k, v in sorted(left.items(), key=lambda q: -q[1])), flush=True); return left

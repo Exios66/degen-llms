@@ -11,7 +11,7 @@ AISLE = [(x, z) for x in (3.4, 24.0) for z in (4.7, 8.2, 11.7, 15.2, 18.7, 22.2)
 
 def build(R):
     R.volume = (2.6, 3.6, 27.4, 27.6, 2.07, [.4, 1.3, 2.7, 5.0]); R.layers = {'always': dict(spp=24), **{'day_' + h: dict(spp=16, less=2) for h in ('dawn', 'morning', 'noon', 'gold', 'dusk')}}; R.world = dict(place='strip_sidewalk', bearing=302, gain=1.6, portals=[]); R.sizes = {0: (2048, 2048)}
-    R.look = 'always'; R.white = (1.55, 1.66, 1.89); R.cell = 60; R.probes = [((15.5, 2.2, 14.5), (X0, 0, Z0), (X1, H, Z1)), ((5.2, 2.2, 15.5), (X0, 0, Z0), (X1, H, Z1)), ((25.4, 2.2, 15.5), (X0, 0, Z0), (X1, H, Z1))]; R.camera = dict(roof=6.9, min=[X0 + .5, Z0 + 1], max=[X1 - .5, 36]); R.signed = ['main_resort', 'strip_sidewalk', 'valet_garage', 'hotel_tower', 'guest_corridor', 'guest_room']; R.keep = []
+    R.look = 'always'; R.white = (1.75, 1.86, 2.1); R.cell = 60; R.probes = [((15.5, 2.2, 14.5), (X0, 0, Z0), (X1, H, Z1)), ((5.2, 2.2, 15.5), (X0, 0, Z0), (X1, H, Z1)), ((25.4, 2.2, 15.5), (X0, 0, Z0), (X1, H, Z1))]; R.camera = dict(roof=6.9, min=[X0 + .5, Z0 + 1], max=[X1 - .5, 36]); R.signed = ['main_resort', 'strip_sidewalk', 'valet_garage', 'hotel_tower', 'guest_corridor', 'guest_room']; R.keep = []
     R.views = dict(game=((15.5, 4.6, 24.6), (15.5, 1.5, 15.4), 46), desk=((15.5, 2.6, 15.0), (15.5, 2.6, 5), 50), west=((13.5, 3.2, 20), (3, 2.8, 13), 52), east=((17.5, 3.2, 20), (28, 2.8, 13), 52), up=((15.5, 1.7, 20), (14.5, 7.5, 9), 60), south=((15.5, 2.0, 10), (15.5, 3.4, 28), 60), pier=((11.6, 3.0, 13.6), (8.6, 4.6, 10.5), 45), floor=((15.5, 6.2, 22), (15.5, 0, 15.5), 50)); add = lambda d, dens=24, hardware=False, **k: [R.add(m, g, dens=0 if m in ('glass', 'city_glass', 'crystal', 'milk', 'iron') + (('brass', 'bronze') if hardware else ()) else dens, **k) for m, g in d.items()]
     WN, WW, WE, WS = wall(X0, 0, Z0, 0), wall(X0, 0, Z1, 90), wall(X1, 0, Z0, -90), wall(X1, 0, Z1, 180); W, D = X1 - X0, Z1 - Z0; whole = inside(X0, Z0, X1, Z1)
     un = lambda x: x - X0; uw = lambda z: Z1 - z; ue = lambda z: z - Z0; us = lambda x: X1 - x
@@ -33,7 +33,7 @@ def build(R):
                 if e1 - e0 > .4 and basis is not WS: R.add('plaster', panel(basis, e0, .56, e1, .98, k=.8)); R.add('plaster', panel(basis, e0, 1.22, e1, 3.42)); R.add('plaster', field(basis, e0 + .07, 1.29, e1 - .07, 3.35, HONEY), dens=20); R.add('plaster', panel(basis, e0 + .12, 1.34, e1 - .12, 3.30, k=.45)) if e1 - e0 > .8 else None
     # ── what is seen through the openings ──
     for x, w in ((4.6, 2.8), (25.5, 2.8)): add({m: at(g, x, 0, Z0 - .16) for m, g in doors(w, 2.95).items()}, hardware=True); vestibule(R, x, Z0 - .28, 0, w + .6, 2.2, 3.1)
-    for x, t in ((8.52, 'Guest elevators'), (21.5, 'Suite elevator')): add({m: at(g, x, 0, Z0 - .24) for m, g in lift(1.66, 2.74).items()}); add(title(t, x, 3.17, Z0 + .012, size=.125), hardware=True)
+    for x, t in ((8.52, 'Guest elevators'), (21.5, 'Suite elevator')): add({m: at(g, x, 0, Z0 - .24) for m, g in lift(1.66, 2.74).items()}); add(title(t, x, 3.17, Z0 + .012, size=.16, mat='bronze'), hardware=True)
     vestibule(R, 15.5, Z0 - .28, 0, 4.4, 5.0, 3.2, True); add(title('Casino', 15.5, 3.46, Z0 + .012, size=.15), hardware=True); add(title('Group check-in', 4.6, 3.46, Z0 + .012, size=.135), hardware=True); add(title('Wedding party this way', 25.5, 3.46, Z0 + .012, size=.115), hardware=True)
     add({m: at(g, X0 - .16, 0, 15.4, 90) for m, g in doors(3.0, 2.95).items()}, hardware=True); vestibule(R, X0 - .28, 15.4, 90, 3.6, 2.4, 3.1); add(title('Self parking', X0 + .012, 3.46, 15.4, 90, .14), hardware=True); lifts(R, X1 + .28, 15.4); add(title('Guest rooms', X1 - .012, 3.61, 15.4, -90, .15), hardware=True)
     add({m.replace('glass', 'city_glass'): at(g, 15.5, 0, Z1 + .16, 180) for m, g in doors(3.2, 3.4, transom=.8).items()}, hardware=True); add(title('Las Vegas Boulevard', 15.5, 3.92, Z1 - .012, 180, .14), hardware=True); R.world['portals'] += [((15.5, 1.7, Z1 + .3), (0, 0, -1), 3.2, 3.4)]
@@ -66,18 +66,18 @@ def build(R):
         d, (a, b, c, e, y) = tray(*t, H); add(d, 22); cz = (b + e) / 2; spots = [(15.5 + s * 2.35, cz) for s in (-1, 1)]; holes = [(x - r, cz - r, x + r, cz + r) for x, _ in spots]; R.add('plaster', soffit(y, (a, b, c, e), [], CREAM), dens=16)
         for q, (x, z) in zip(holes, spots):
             add(rose(*q, y), 34); R.puts.append(('lantern', float(x), y - .95, float(z), 0.0, 1.0, 0)); R.lamp('area', at=(x, y - .98, z), power=30, size=(1.5, 1.5), color=WARM)
-            for s in (-1, 1): R.lamp('area', at=(x + s * .92, y - .6, z), to=(s, .5, 0), power=1.6, size=(1.6, .5), color=COVE); R.lamp('area', at=(x, y - .6, z + s * .92), to=(0, .5, s), power=1.6, size=(1.6, .5), color=COVE)
+            for s in (-1, 1): R.lamp('area', at=(x + s * .92, y - .6, z), to=(s, .5, 0), power=2.4, size=(1.6, .5), color=COVE); R.lamp('area', at=(x, y - .6, z + s * .92), to=(0, .5, s), power=2.4, size=(1.6, .5), color=COVE)
         x0, z0, x1, z1 = t
-        for p, to, L in (((15.5, z0 + .30), (0, .75, .35), x1 - x0 - 1), ((15.5, z1 - .30), (0, .75, -.35), x1 - x0 - 1), ((x0 + .30, cz), (.35, .75, 0), z1 - z0 - 1), ((x1 - .30, cz), (-.35, .75, 0), z1 - z0 - 1)): R.lamp('area', at=(p[0], H + .37, p[1]), to=to, power=.40 * L, size=(L, .06) , color=COVE)
+        for p, to, L in (((15.5, z0 + .30), (0, .75, .35), x1 - x0 - 1), ((15.5, z1 - .30), (0, .75, -.35), x1 - x0 - 1), ((x0 + .30, cz), (.35, .75, 0), z1 - z0 - 1), ((x1 - .30, cz), (-.35, .75, 0), z1 - z0 - 1)): R.lamp('area', at=(p[0], H + .37, p[1]), to=to, power=.8 * L, size=(L, .06), color=COVE)
     can = at(disc(.055, 14).flip(), 0, 0, 0); ringg = lathe([(.082, .0), (.08, -.008), (.058, -.006), (.056, .03)], 16).flip()
     def down(x, y, z, p, a, **k): R.add('glow_warm', at(can, x, y + .028, z), dens=0); R.add('brass', at(ringg, x, y, z), dens=0); R.lamp('spot', at=(x, y - .012, z), power=p, angle=a, blend=.75, radius=.05, color=WARM, **k)
-    for x0, z0, x1, z1 in co: down((x0 + x1) / 2, H + .11, (z0 + z1) / 2, 23, 52)
-    for z in np.arange(4.6, 27.5, 2.1): down(X0 + .5, G - .775, z, 2.3, 82); down(X1 - .5, G - .775, z, 2.3, 82)
-    for x in np.arange(3.5, 28, 1.93): down(x, G - .775, Z0 + .5, 2.3, 82)
+    for x0, z0, x1, z1 in co: down((x0 + x1) / 2, H + .11, (z0 + z1) / 2, 34, 46)
+    for z in np.arange(4.6, 27.5, 2.1): down(X0 + .5, G - .775, z, 2.6, 66); down(X1 - .5, G - .775, z, 2.6, 66)
+    for x in np.arange(3.5, 28, 1.93): down(x, G - .775, Z0 + .5, 2.6, 66)
     for x, z in PIERS:
         for s in (-1, 1): R.lamp('area', at=(x + s * .72, 4.55, z), to=(-s * .12, 1, 0), power=.8, size=(.9, .05), color=COVE); R.lamp('area', at=(x, 4.55, z + s * .72), to=(0, 1, -s * .12), power=.8, size=(.9, .05), color=COVE)
-    for i in range(9): x = X0 - .6 + 27.2 * (i + .5) / 9; R.lamp('area', at=(x, H - .05, Z0 - 1.4), power=1.9, size=(1.2, .5), color=COVE)
-    for i in range(8): z = Z0 + 25 * (i + .5) / 8; [R.lamp('area', at=(x, H - .05, z), power=1.9, size=(.5, 1.2), color=COVE) for x in (X0 - 1.4, X1 + 1.4)]
+    for i in range(9): x = X0 - .6 + 27.2 * (i + .5) / 9; R.lamp('area', at=(x, H - .05, Z0 - 1.4), power=1.1, size=(1.2, .5), color=COVE)
+    for i in range(8): z = Z0 + 25 * (i + .5) / 8; [R.lamp('area', at=(x, H - .05, z), power=1.1, size=(.5, 1.2), color=COVE) for x in (X0 - 1.4, X1 + 1.4)]
     R.proto('sconce', sconce(), dens=0)
     for x, r_ in [(a + b, 0) for a, b in ((X0, 0),)][:0]: pass
     for z in (10.2, 19.8, 23.4): R.put('sconce', X0 + .01, z, 90, y=2.35); R.put('sconce', X1 - .01, z, -90, y=2.35); [R.lamp('point', at=(x, 2.52, z), power=.12, radius=.06, color=COVE) for x in (X0 + .2, X1 - .2)]
@@ -98,7 +98,7 @@ def build(R):
 
     # ── reception ──
     add({m: at(g, 15.5, 0, 7.2) for m, g in coved(10, 1.5, 1.12, panels=7).items()}, 34); add({m: at(g, 5.6, 0, 8.4) for m, g in coved(2.8, 1.4, 1.1, panels=2, r=.35).items()}, 34); add({m: at(g, 24.6, 0, 8.4) for m, g in coved(3.4, 1.4, 1.1, panels=2, r=.35).items()}, 34)
-    reef(R, 15.5, 5.55, 10.2, .8, .85, 2.75); add(title('Registration', 15.5, 3.235, 5.55 + .4 + .052, size=.36, depth=.035, mat='brass'), 60); R.lamp('area', at=(15.5, 3.72, 6.5), to=(0, -.62, -.6), power=1.6, size=(6, .05), color=WARM); add(title('Bell desk', 5.6, .62, 9.115, size=.12), 60); add(title('Concierge', 24.6, .62, 9.115, size=.12), 60)
+    reef(R, 15.5, 5.55, 10.2, .8, .85, 2.75); add(title('Registration', 15.5, 3.235, 5.55 + .4 + .052, size=.44, depth=.035, mat='bronze'), 60); R.lamp('area', at=(15.5, 3.72, 6.5), to=(0, -.62, -.6), power=1.6, size=(6, .05), color=WARM); add(title('Bell desk', 5.6, .62, 9.115, size=.12), 60); add(title('Concierge', 24.6, .62, 9.115, size=.12), 60)
     # ── pond of the koi ──
     pond(R, 25.6, 24.6, 1.2)
     # ── plinth in the middle of the compass ──

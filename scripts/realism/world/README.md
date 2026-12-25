@@ -27,6 +27,7 @@ Needs Python with `bpy` (Blender as a module), `numpy`, `pillow`, `scipy`, `shap
 | `street.py` | roads, kerbs, drains, pavings, planters, basins, garden walls, canopy, shelter, signposts |
 | `roomkit.py` | `Room`: `add(material, mesh, dens)`, `thing(name)` from the library, `proto`, `put`, `lamp`; the layout of the lightmap; the model file |
 | `stage.py` | everything that touches Blender: materials, lamps, the town's light, baking, filtering, pictures |
+| `filter.py` | takes the noise out: broad pieces by Open Image Denoise, narrow ones among their neighbours in the room, so that nothing smears across the sheet |
 | `lighting.py`, `sun.json` | sun, sky and the lamps of the town at the clock's hours, the same as in the rings of the skyline |
 | `bakery.py` | the layers and the files |
 | `rooms/` | one file for each room, with `build(R)` |

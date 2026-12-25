@@ -20,14 +20,23 @@ box = lambda x, a, b, e=0.002: np.clip((x - a) / e + 0.5, 0, 1) * np.clip((b - x
 Y = {"m": dict(belt=1.045, waist=1.12, hip=0.92, bust=1.30, crotch=0.835, neck=1.49, sill=0.02), "f": dict(belt=1.02, waist=1.095, hip=0.865, bust=1.20, crotch=0.79, neck=1.40, sill=0.02)}
 
 
+_M = [0, 0.074, 0.53, 0.835, 0.92, 1.045, 1.12, 1.30, 1.49, 1.543]
+_F = [0, 0.071, 0.50, 0.790, 0.865, 1.020, 1.095, 1.20, 1.40, 1.435]
+
+
+def hy(sex, y):
+    """A height named on the man, on this body."""
+    return y if sex == "m" else np.interp(y, _M, _F)
+
+
 # ---- lines ----------------------------------------------------------------------------------------------------------
 
 def round_neck(m, front=0.012, back=0.0, wide=0.0):
     """> 0 below a tilted ring round the throat."""
     N = m.J["neck"]
     zc = N[2] + 0.012
-    pit, nape = N[1] - 0.062 - front, N[1] - 0.012 - back
-    w = (0.078 if m.sex == "m" else 0.070) + wide
+    pit, nape = N[1] - 0.054 - front, N[1] - 0.012 - back
+    w = (0.070 if m.sex == "m" else 0.062) + wide
 
     def f(v):
         low = np.interp(v[:, 2], [zc - 0.07, zc + 0.085], [nape, pit]) - v[:, 1]

@@ -134,7 +134,7 @@ def tiptoe(L, rise):
     return f, float(up[1]), a
 
 
-def make_shoe(st, name, out, tmp, sex, levels=(620, 190, 60), size=256, sole=0.010, heel=0.0, block=0.022, block_len=0.26, welt=0.003, tip=0.05, point=0.0, room=0.004, toe_high=0.036, rim=((0.0, 0.075), (0.18, 0.06), (0.42, 0.075)), opens=0.45, shaft=None, shaft_room=0.008, keep=None, laces=None, relief=None, regions=None, region_of=None, skin=False, slim=None, extra=None, sole_reg=1, tongue=False, thick_front=None, ring_out=None):
+def make_shoe(st, name, out, tmp, sex, levels=(340, 130, 40), size=256, sole=0.010, heel=0.0, block=0.022, block_len=0.26, welt=0.003, tip=0.05, point=0.0, room=0.004, toe_high=0.036, rim=((0.0, 0.075), (0.18, 0.06), (0.42, 0.075)), opens=0.45, shaft=None, shaft_room=0.008, keep=None, laces=None, relief=None, regions=None, region_of=None, skin=False, slim=None, extra=None, sole_reg=1, tongue=False, thick_front=None, ring_out=None):
     L = Last(st, sex)
     M = Mesh()
     k0 = np.linspace(0, math.pi, 27)
@@ -342,7 +342,7 @@ def make_shoe(st, name, out, tmp, sex, levels=(620, 190, 60), size=256, sole=0.0
             hid[i] = T_.ray_cast(Vector(w[i] - wn[i] * 0.01), Vector(wn[i]), 0.035)[0] is not None
         m = m & np.array([not hid[q[0]].all() for q in sk.faces])
         import parts as P
-        q = P.skin_part(sk, m, (900, 260, 80), AX_BODY, region=len(regions))
+        q = P.skin_part(sk, m, (560, 180, 60), AX_BODY, region=len(regions))
         q.base_v = np.where(hid[:, None], w - wn * 0.003, w)
         q.set_points(q.base_v) if hasattr(q, "set_points") else None
         regions = regions + [{"name": "skin", "kind": 1, "paint": "skin", "rough": 0.5, "layer": "skin"}]
@@ -452,4 +452,4 @@ def boot_marks(ss, j, inner, S):
 
 @piece("m_shoe_boot")
 def boot(st, name, out, tmp):
-    make_shoe(st, name, out, tmp, "m", levels=(560, 180, 60), sole=0.012, block=0.022, tip=0.09, point=0.3, toe_high=0.044, room=0.006, shaft=0.24, relief=boot_marks)
+    make_shoe(st, name, out, tmp, "m", levels=(360, 130, 40), sole=0.012, block=0.022, tip=0.09, point=0.3, toe_high=0.044, room=0.006, shaft=0.24, relief=boot_marks)

@@ -35,7 +35,9 @@ class Room:
         ms = model_of(model or name, lo)
         if ms is None: self.missing.add(model or name); self.protos[name] = dict(mats={}, dens=0, atlas=-1, flags=flags); return
         ms = {(swap or {}).get(m, m): d for m, d in ms.items()}
-        for m, d in ms.items(): tint is not None and (only is None or m in only) and d.update(c=d['c'] * tint)
+        for m, d in ms.items(): tint is not None and (only is None or m in only) and d.update(c=np.clip(d['c'] * tint, 0, 1))
+        for m, d in ms.items():      # the library's brass is near to orange: brought to the brass of the house, light and dark kept
+            if m in ('p_metal', 'p_chrome'): c = d['c']; warm = (c[:, 2] < .32 * c[:, 0]) & (c[:, 1] > .4 * c[:, 0]) & (c[:, 0] > .15); d['c'] = np.where(warm[:, None], np.multiply((.72, .53, .25), (c[:, :1] / .5) ** .5).clip(0, .9), c)
         self.protos[name] = dict(mats=ms, dens=0, atlas=-1, flags=flags, thing=True)
 
     def put(self, name, x, z, r=0, s=1, y=0, dens=None): self.puts.append((name, float(x), float(y), float(z), float(r), float(s), dens or self.protos[name]['dens']))

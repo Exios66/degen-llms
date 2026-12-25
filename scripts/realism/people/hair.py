@@ -23,6 +23,28 @@ unit = B.unit
 BANDS = {"sheet": (0.0, 0.40, False, False, 2600, 0.10), "root": (0.40, 0.70, False, True, 2000, 0.10), "lock": (0.70, 0.86, True, True, 760, 0.13), "thin": (0.86, 1.0, True, True, 190, 0.2)}
 
 
+def tight(rng, shade, alpha, x0, x1, S, rag):
+    """Small rings and arcs of hair over one another, dark between them."""
+    shade[:, x0:x1], alpha[:, x0:x1] = 0.10, 0
+    n = int((x1 - x0) * S / 42)
+    a = np.linspace(0, 1, 26)
+    for i in range(n):
+        cx, cy = rng.uniform(x0, x1), rng.uniform(0, S * 0.985)
+        r = rng.uniform(5, 13)
+        t = rng.uniform(0, 6.28) + a * rng.uniform(3.0, 6.6)
+        q = r * (1 - 0.35 * a)
+        x, y = cx + np.cos(t) * q * rng.uniform(0.6, 1), cy + np.sin(t) * q
+        v = 0.5 * (0.35 + 1.0 * i / n) * (0.75 + 0.5 * rng.random())
+        lit = v * (0.75 + 0.45 * np.cos(t + 0.8))
+        for dx, dy, w in ((0, 0, 1), (1, 0, 0.8), (0, 1, 0.8), (1, 1, 0.6)):
+            xi, yi = np.clip(x.astype(int) + dx, x0, x1 - 1), np.clip(y.astype(int) + dy, 0, S - 1)
+            shade[yi, xi] = shade[yi, xi] * (1 - w) + lit * w
+            alpha[yi, xi] = np.maximum(alpha[yi, xi], w)
+    y = np.arange(S)[:, None] / S
+    z = gaussian_filter(rng.standard_normal((S, x1 - x0)), 7)
+    alpha[:, x0:x1] = np.maximum(alpha[:, x0:x1] * (y < 0.97), y + 0.10 * z / z.std() < 0.86)
+
+
 def strands(path, S=1024, curl=0.0, seed=2):
     """Colour: r shade, g root 0 .. tip 1; normal: r, g relief, b opacity. Roots at the top."""
     rng = np.random.default_rng(seed)
@@ -61,6 +83,9 @@ def strands(path, S=1024, curl=0.0, seed=2):
                 shade[yy, xx] = np.where(alpha[yy, xx] < 0.01, v, shade[yy, xx] * (1 - q) + v * q)
                 alpha[yy, xx] = np.maximum(alpha[yy, xx], aa)
                 depth[yy, xx] = np.where(over & (aa > 0.5), z, depth[yy, xx])
+        if curl and not side:
+            tight(rng, shade, alpha, x0, x1, S, rag)
+            continue
         if n > 700:     # felt under the hairs, so that a sheet holds together; it frays towards the tips
             lx = np.abs((np.arange(W) + 0.5) / W - 0.5) * 2
             fray = gaussian_filter(rng.standard_normal((S, W)), (70, 1.6))
@@ -214,6 +239,7 @@ class Head:
         self.V, self.F, self.UV, self.N = [], [], [], []
         self.n = 0
         self.rng = np.random.default_rng(seed)
+        self.curly = False
 
     def sheet(self, paths, rows, thick, band="sheet", closed=False, repeat=3, v0=0.0, v1=1.0, lumps=0.0, round_=0.55, wave=None, soft=2):
         """Paths side by side become one skin of hair. thick(s, k): how far it stands off, s along (0..1), k which path (0..1)."""
@@ -230,7 +256,7 @@ class Head:
         k = np.linspace(0, 1, K, endpoint=not closed)
         T = np.array([[thick(a, b) for a in s] for b in k])
         if lumps:
-            z = gaussian_filter(self.rng.standard_normal((K, rows)), (0.8, 1.6), mode=["wrap" if closed else "nearest", "nearest"])
+            z = gaussian_filter(self.rng.standard_normal((K, rows)), (0.55, 2.4) if not self.curly else (0.8, 0.8), mode=["wrap" if closed else "nearest", "nearest"])
             T = T + z / z.std() * lumps * np.sin(np.pi * np.clip(s * 0.85 + 0.12, 0, 1))[None]
         P = P + Nn * T[:, :, None]
         if wave:
@@ -418,13 +444,26 @@ def comb(over, down=0.6, back=0.35, forward=0.0):
     return flow
 
 
-def locks(h, roots, flow, length, steps, lift, wide, band="lock", gravity=1.0, stiff=0.5, jitter=0.12, wave=None, v1=1.0, cross=1, bow=0.0):
+def locks(h, roots, flow, length, steps, lift, wide, band="lock", gravity=1.0, stiff=0.5, jitter=0.12, wave=None, v1=1.0, cross=1, bow=0.0, over=0.006):
     rng = h.rng
     for p, n in zip(*roots):
         L = (length(p) if callable(length) else length) * rng.uniform(0.86, 1.12)
         f = (lambda a, b, s, q=rng.normal(0, jitter, 3): flow(a, b, s) + q * 0.6)
         l = lift(p) if callable(lift) else lift
         pts, nn = grow(h.sk, p, n, f, L, steps, l * rng.uniform(0.85, 1.25), gravity, stiff)
+        if over is not None:        # not beyond the hairline
+            out = [h.sk.scalp[h.sk.near(q)].mean() < 0.45 for q in pts]
+            if out[0]:
+                continue
+            if any(out):
+                i = out.index(True)
+                ds = L / steps
+                k = i - 1 + min(1.0, (over + ds * 0.5) / ds)
+                if k * ds < 0.014:
+                    continue
+                g = np.linspace(0, k, steps + 1)
+                pts = np.stack([np.interp(g, np.arange(steps + 1), pts[:, c]) for c in range(3)], 1)
+                nn = unit(np.stack([np.interp(g, np.arange(steps + 1), nn[:, c]) for c in range(3)], 1))
         if wave:
             amp, freq = wave
             t = unit(np.gradient(pts, axis=0))
@@ -440,7 +479,7 @@ def locks(h, roots, flow, length, steps, lift, wide, band="lock", gravity=1.0, s
 hump = lambda s, a=0.12, b=0.25: float(np.clip(s / a, 0, 1) ** 0.6 * np.clip((1 - s) / b, 0, 1) ** 0.6)
 
 
-def crop(h, sk, top, sides, fringe=0.0, forward=0.5, lumps=0.0012, n=170, nape=0.0, wide=0.011, jitter=0.16, long=0.058):
+def crop(h, sk, top, sides, fringe=0.0, forward=0.5, lumps=0.0018, n=170, nape=0.0, wide=0.011, jitter=0.16, long=0.058):
     """Short hair from the crown: `top` and `sides` metres thick."""
     d = Do(h, sk)
 
@@ -458,7 +497,7 @@ def crop(h, sk, top, sides, fringe=0.0, forward=0.5, lumps=0.0012, n=170, nape=0
     r = sk.roots(n, 5)
     base = lambda p, m, s: flow(p, m, s, away_unit((p - d.crown[0]) - m * ((p - d.crown[0]) @ m)))
     T = lambda p: sides + (top - sides) * d.tops(p)
-    locks(h, r, base, lambda p: 0.020 + (long - 0.020) * d.tops(p), 3, lambda p: 0.002 + T(p) * 1.12, wide, jitter=jitter, gravity=0.35)
+    locks(h, r, base, lambda p: 0.020 + (long - 0.020) * d.tops(p), 3, lambda p: 0.002 + T(p) * 1.02, wide, jitter=jitter, gravity=0.35)
 
 
 @style("short", "m")
@@ -521,7 +560,7 @@ def side(h, sk):
     locks(h, r, f, lambda p: 0.03 + 0.05 * d.tops(p), 4, lambda p: 0.004 + 0.017 * d.tops(p), 0.012, jitter=0.08, gravity=0.3)
 
 
-def swept_back(h, sk, high, sides, lumps=0.0012, n=40):
+def swept_back(h, sk, high, sides, lumps=0.0018, n=40):
     """From the forehead straight back."""
     d = Do(h, sk)
     rim = d.rim(26, -math.pi * 0.62, math.pi * 0.62)
@@ -540,7 +579,7 @@ def swept_back(h, sk, high, sides, lumps=0.0012, n=40):
     h.sheet(paths, 12, th, "root", repeat=5, lumps=lumps)
     r = sk.roots(n * 3, 5, where=lambda p: p[:, 1] > sk.eye[1] + 0.02)
     f = lambda p, m, s: (lambda q: q - m * (q @ m))(np.array([p[0] * 1.5, -0.3 * (p[2] < sk.mid[2]), -1.0]))
-    locks(h, r, f, 0.075, 4, lambda p: 0.004 + high * 0.85 * d.tops(p) * float(np.clip((p[2] - sk.back) / (sk.front - sk.back), 0.45, 1)), 0.013, jitter=0.06, gravity=0.3)
+    locks(h, r, f, 0.075, 4, lambda p: 0.003 + high * 0.66 * d.tops(p) * float(np.clip((p[2] - sk.back) / (sk.front - sk.back), 0.45, 1)), 0.013, jitter=0.06, gravity=0.3)
 
 
 @style("swept", "mf")
@@ -570,6 +609,13 @@ def balding(h, sk):
     locks(h, r, lambda p, m, s: (lambda q: q - m * (q @ m))(np.array([0, -1.0, -0.4])), 0.035, 3, 0.008, 0.022, jitter=0.2, gravity=0.3)
 
 
+def hang(p, n, s, x, back):
+    """Over the side of the head, then straight down."""
+    k = 1 - min(1.0, s / 0.28)
+    q = np.array([0.95 * k * np.sign(p[0] - x) - 0.10 * (1 - k) * np.sign(p[0]), -0.45 - 1.2 * (1 - k), back * k + 0.0])
+    return q - n * (q @ n) * (0.4 + 0.6 * k)
+
+
 def long_len(sk, end):
     """How far hair must go past the hairline to end at height `end`."""
     return lambda t, side: max(0.03, sk.eye[1] - 0.01 - end + 0.02 * math.sin(t * 9 + side))
@@ -581,8 +627,8 @@ def long(h, sk):
     th = lambda s, k: 0.002 + 0.012 * hump(s, 0.10, 0.9)
     parted(h, sk, 0.012, long_len(sk, end), th, rows=15, over=1.0, back=0.42, K=11, down=0.8, repeat=4, lumps=0.0015, layers=2)
     r = sk.roots(64, 5, where=lambda p: p[:, 1] > sk.eye[1] + 0.03)
-    f = lambda p, n, s: (lambda q: q - n * (q @ n))(np.array([0.9 * np.sign(p[0] - 0.012), -0.6, -0.35]))
-    locks(h, r, f, lambda p: p[1] - end + 0.05, 7, 0.013, 0.018, jitter=0.05, stiff=0.6)
+    f = lambda p, n, s: hang(p, n, s, 0.012, -0.35)
+    locks(h, r, f, lambda p: p[1] - end + 0.05, 7, 0.013, 0.018, jitter=0.05, stiff=0.6, over=None)
 
 
 @style("wavy", "f", levels=(2100, 580, 160))
@@ -591,8 +637,8 @@ def wavy(h, sk):
     th = lambda s, k: 0.002 + 0.020 * hump(s, 0.12, 0.9)
     parted(h, sk, 0.034, long_len(sk, end), th, rows=17, over=1.0, back=0.32, K=11, down=0.75, repeat=4, lumps=0.003, wave=(0.010, 9.0, 0.0))
     r = sk.roots(60, 5, where=lambda p: p[:, 1] > sk.eye[1] + 0.02)
-    f = lambda p, n, s: (lambda q: q - n * (q @ n))(np.array([0.9 * np.sign(p[0] - 0.034), -0.6, -0.3]))
-    locks(h, r, f, lambda p: p[1] - end + 0.05, 9, 0.022, 0.020, jitter=0.08, stiff=0.6, wave=(0.012, 9.0))
+    f = lambda p, n, s: hang(p, n, s, 0.034, -0.3)
+    locks(h, r, f, lambda p: p[1] - end + 0.05, 9, 0.022, 0.020, jitter=0.08, stiff=0.6, over=None, wave=(0.012, 9.0))
 
 
 @style("bob", "f")
@@ -601,8 +647,8 @@ def bob(h, sk):
     th = lambda s, k: 0.002 + 0.018 * hump(s, 0.10, 1.0)
     parted(h, sk, 0.026, long_len(sk, end), th, rows=13, over=1.0, back=0.22, K=12, down=0.8, repeat=4, lumps=0.0008)
     r = sk.roots(80, 5, where=lambda p: p[:, 1] > sk.eye[1] + 0.03)
-    f = lambda p, n, s: (lambda q: q - n * (q @ n))(np.array([0.9 * np.sign(p[0] - 0.026), -0.7, -0.15]))
-    locks(h, r, f, lambda p: p[1] - end + 0.02, 5, 0.019, 0.017, jitter=0.03, stiff=0.6)
+    f = lambda p, n, s: hang(p, n, s, 0.026, -0.15)
+    locks(h, r, f, lambda p: p[1] - end + 0.02, 5, 0.019, 0.017, jitter=0.03, stiff=0.6, over=None)
 
 
 def gathered(h, sk, G, thick=0.008, loose=0.0, n=26):
@@ -742,7 +788,7 @@ def locs(h, sk):
         h.tube(pts, lambda s: 0.0062 * (1 - 0.35 * s ** 3), 4)
 
 
-def cloud(h, sk, top, side_, lumps, sheet_repeat=6, layers=(1.0, 0.72), n=0, nape=0.0, wide=0.035, extra=0.0):
+def cloud(h, sk, top, side_, lumps, sheet_repeat=6, layers=(1.0,), n=0, nape=0.0, wide=0.035, extra=0.0):
     d = Do(h, sk)
     rays = d.rays(34, extra=extra, swirl=0.0)
     def th(s, k):
@@ -764,20 +810,20 @@ def cloud(h, sk, top, side_, lumps, sheet_repeat=6, layers=(1.0, 0.72), n=0, nap
 
 @style("afro", "mf", "hair_curly", (1700, 480, 140))
 def afro(h, sk):
-    cloud(h, sk, 0.062, 0.058, 0.003, n=110)
+    cloud(h, sk, 0.052, 0.050, 0.0035, n=150, wide=0.03)
 
 
 @style("curly", "mf", "hair_curly", (1900, 520, 150))
 def curly(h, sk):
     if sk.sex == "m":
-        cloud(h, sk, 0.032, 0.014, 0.004, n=120, wide=0.028)
+        cloud(h, sk, 0.028, 0.012, 0.0045, n=150, wide=0.024)
     else:
         end = sk.J["neck"][1] - 0.03
         th = lambda s, k: 0.002 + 0.034 * hump(s, 0.12, 0.8)
         parted(h, sk, 0.02, long_len(sk, end), th, rows=13, over=1.0, back=0.25, K=11, down=0.7, repeat=5, lumps=0.006)
         r = sk.roots(60, 5)
-        f = lambda p, n, s: (lambda q: q - n * (q @ n))(np.array([0.9 * np.sign(p[0] - 0.02), -0.6, -0.2]))
-        locks(h, r, f, lambda p: max(0.05, p[1] - end) + 0.02, 6, 0.032, 0.036, jitter=0.25, stiff=0.6, wave=(0.008, 14.0))
+        f = lambda p, n, s: hang(p, n, s, 0.02, -0.2)
+        locks(h, r, f, lambda p: max(0.05, p[1] - end) + 0.02, 6, 0.032, 0.036, jitter=0.25, stiff=0.6, over=None, wave=(0.008, 14.0))
 
 
 TAIL = {}
@@ -792,8 +838,9 @@ def build(st, name, out, tmp):
         st.layer(sheet)
     sk = Skull(st, sex)
     h = Head(sk)
+    h.curly = sheet == "hair_curly"
     f(h, sk)
     p = h.part(levels, TAIL.get(name))
     print("  hair has", len(p.tris), "triangles", flush=True)
     simplify([p], tmp, name)
-    st.add(name, write(f"{out}/piece/{name}.bin", name, [p], [{"name": "hair", "kind": 2, "paint": "hair", "paint2": "tip", "share": 0.4, "rough": 0.5}], sheet, {"sex": sex}))
+    st.add(name, write(f"{out}/piece/{name}.bin", name, [p], [{"name": "hair", "kind": 2, "paint": "hair", "paint2": "tip", "share": 0.4, "rough": 0.85 if h.curly else 0.5}], sheet, {"sex": sex}))

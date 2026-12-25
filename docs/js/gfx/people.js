@@ -160,7 +160,7 @@ export class Person {
       if (!tailor) await open();
       await tailor.fetchFigure(look); if (this._turn !== turn || this.gone) return;
       const key = keyOf(look); if (!bodies.has(key)) await new Promise((done) => { queue.push(done); stitch(); }); if (this._turn !== turn || this.gone) return;
-      const body = bodyOf(look, key); await sheets.need(body.layers); if (this._turn !== turn || this.gone) return;
+      const body = bodyOf(look, key); await sheets.need(body.layers).catch((error) => console.warn("A picture is missing.", error)); if (this._turn !== turn || this.gone) return;
       this._wear(body);
     } catch (error) {
       if (!refused) console.warn("Somebody is drawn the old way.", look.outfit, error);

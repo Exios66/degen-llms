@@ -755,7 +755,7 @@ class Garment:
         i = int(np.argmin(np.linalg.norm(s.v - np.asarray(on), axis=1)))
         self.small.append(dict(v=np.asarray(v, float), f=faces, s=s, i=i, region=region))
 
-    def finish(self, name, out, tmp, regions, levels=(2600, 800, 240), bones=None, skin_levels=(700, 220, 70), size=512, reach=0.08, dark=0.6, relief=None, pattern=None, shade=None, extra=None, both=True, small_levels=(500, 80, 0), folds_weight=0.4, hems=True, parts=()):
+    def finish(self, name, out, tmp, regions, levels=(2600, 800, 240), bones=None, skin_levels=(700, 220, 70), size=512, reach=0.08, dark=0.6, draw=None, extra=None, both=True, small_levels=(500, 80, 0), folds_weight=0.4, hems=True, parts=()):
         """regions: list of dicts, their order is the number given to add()."""
         import wardrobe as Wd
         from export import Part, simplify, write
@@ -766,7 +766,7 @@ class Garment:
         for k, e in enumerate(self.sheets):
             s = e["s"]
             self.skin_of(s)
-            c = Sheet(s.v, s.t, s.refs, s.ws, s.label + 1000 * (k + 1), W=s.f["W"], rim=np.minimum(s.way(s.rim()) if s.rim().any() else np.full(len(s.v), 1.0), 1.0), at=np.full(len(s.v), k), pat=s.f.get("pat", np.zeros(len(s.v))), tone=s.f.get("tone", np.ones(len(s.v))))
+            c = Sheet(s.v, s.t, s.refs, s.ws, s.label + 1000 * (k + 1), W=s.f["W"], rim=np.minimum(s.way(s.rim()) if s.rim().any() else np.full(len(s.v), 1.0), 1.0), at=np.full(len(s.v), k), arm=s.f.get("arm", np.full(len(s.v), -1.0)))
             sm = np.zeros(len(s.v), bool)
             if e["seam"]:
                 lab = {}
@@ -788,6 +788,7 @@ class Garment:
         region = [self.sheets[int(k)]["region"] for k in big.f["at"][big.t[:, 0]]]
         n_big = len(big.v)
         V, F, RF, R_, W_, reg_ = [big.v], list(faces), [big.refs], [big.ws], [big.f["W"]], list(region)
+        tucks = [e["s"].f.get("tuck", np.zeros((len(e["s"].v), 3))) for e in self.sheets]
         n = n_big
         off = 0
         for k, e in enumerate(self.sheets):
@@ -796,7 +797,7 @@ class Garment:
                 P, f, ids = hem(s, e["thick"], e["deep"], None if e["rim"] is None else e["rim"])
                 V.append(P)
                 F += [([i + n for i in q], [near[ids[i] + off] for i in q]) for q in f]
-                RF.append(s.refs[ids]); R_.append(s.ws[ids]); W_.append(s.f["W"][ids])
+                RF.append(s.refs[ids]); R_.append(s.ws[ids]); W_.append(s.f["W"][ids]); tucks.append(tucks[k][ids])
                 reg_ += [e["region"]] * len(f)
                 n += len(P)
             off += len(s.v)
@@ -811,12 +812,15 @@ class Garment:
         if both:
             o = st.shape["f" if self.sex == "m" else "m"]
             axes["other"] = follow(o.v - sh.v)
+        tuck_ = np.concatenate(tucks)
+        if np.abs(tuck_).max() > 1e-6:
+            axes["tuck"] = tuck_
         # darkness between folds, body and the other layers
         sk = st.skin[self.sex]
         nn = normals(v, t_all)
         blockers = [(v, t_all), (sk.v - sk.n * 0.006, sk.tris)] + [(p["v"], np.array([(f[0], f[i], f[i + 1]) for f in p["f"] for i in range(1, len(f) - 1)])) for p in self.small]
         ao = B.smooth_on(B.hollow(v, nn, blockers, reach, 32), t_all, 1)
-        main = Part(v, F, uv, W, axes, None, np.array(reg_), levels, lock_open=True, ao=0.4 + 0.6 * ao, uv_weight=0.35, norm_weight=folds_weight)
+        main = Part(v, F, uv, W, axes, None, np.array(reg_), levels, lock_open=False, ao=0.4 + 0.6 * ao, uv_weight=0.35, norm_weight=folds_weight)
         ps = [main]
         if self.small:
             sv, sf, sW, sr, sx = [], [], [], [], {a: [] for a in axes}
@@ -828,6 +832,9 @@ class Garment:
                 r, w = p["s"].refs[p["i"]], p["s"].ws[p["i"]]
                 sW.append(np.tile(p["s"].f["W"][p["i"]], (k, 1)))
                 for a in axes:
+                    if a == "tuck":
+                        sx[a].append(np.tile(p["s"].f["tuck"][p["i"]] if "tuck" in p["s"].f else np.zeros(3), (k, 1)))
+                        continue
                     field = sh.axes[a] if a != "other" else o.v - sh.v
                     sx[a].append(np.tile((field[r] * w[:, None]).sum(0), (k, 1)))
             ps.append(Part(np.concatenate(sv), sf, uv, np.concatenate(sW), {a: np.concatenate(x) for a, x in sx.items()}, None, np.array(sr), small_levels, uv_weight=0, norm_weight=0.2))
@@ -854,14 +861,23 @@ class Garment:
         rimd, seam = pick(big.f["rim"]), pick(big.f["seam"])
         h = -0.0011 * np.exp(-(seam / 0.0024) ** 2) + 0.0007 * np.exp(-((seam - 0.005) / 0.003) ** 2)
         if hems:
-            h = h - 0.0010 * np.exp(-((rimd - hems_at(self)) / 0.0024) ** 2)
-        if relief is not None:
-            h = h + relief(pick, big, S, dot)
+            h = h - 0.0010 * np.exp(-((rimd - 0.02) / 0.0024) ** 2) * (seam > 0.004)
+        sh_, pat = np.full((S, S), 0.5), None
+        if draw is not None:
+            class P:
+                pass
+            P.x, P.y, P.z = [pick(big.v[:, c]) for c in range(3)]
+            P.arm = pick(arm) if (arm := big.f["arm"]) is not None else None
+            P.label = np.where((hh >= 0) & (hh < len(big.t)), big.label[np.clip(hh, 0, len(big.t) - 1)] % 1000, -1)
+            P.sheet = np.where((hh >= 0) & (hh < len(big.t)), big.label[np.clip(hh, 0, len(big.t) - 1)] // 1000 - 1, -1)
+            P.rim, P.seam, P.S, P.dot, P.pick, P.big = rimd, seam, S, dot, pick, big
+            got = draw(P)
+            h = h + got.get("h", 0)
+            pat = got.get("pat")
+            if "shade" in got:
+                sh_ = sh_ * got["shade"]
         rel = np.clip(B.relief(h, dot), -0.8, 0.8)
-        sh_ = np.full((S, S), 0.5) if shade is None else shade(pick, big, S, dot)
-        sh_ = sh_ * pick(big.f["tone"])
         line = 1 - 0.22 * np.exp(-(seam / 0.0028) ** 2)
-        pat = pattern(pick, big, S, dot) if pattern is not None else None
         # the patch for buttons
         k = int(FLAT[0] * 2 * S)
         path = f"{out}/tex/{name}"
@@ -871,7 +887,3 @@ class Garment:
         st.add(name, meta)
         print(f"  {dot * 2000:.1f} mm a dot, pattern fills {a2 / 2 * 100:.0f} %", flush=True)
         return meta
-
-
-def hems_at(g):
-    return 0.02

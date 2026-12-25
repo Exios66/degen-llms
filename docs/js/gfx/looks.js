@@ -4,6 +4,25 @@
  */
 import { hash2, hashString } from "./hash.js";
 
+// ─── What there is ───────────────────────────────────────────────────────
+
+export const OUTFITS = [
+  "tux", "suit", "dealer", "gown", "cocktail", "polo", "aloha", "swim", "security", "valet",
+  "chef", "hoodie", "showgirl", "concierge", "biker", "robe",
+  "tourist", "tee", "jersey", "bachelor", "bride", "bridesmaid", "sundress", "cowboy", "jumpsuit", "business", "server", "housekeeper", "lifeguard", "knight", "boxer",
+];
+export const HATS = ["cap", "pillbox", "fedora", "chef", "plume", "sunhat", "headset", "cowboy", "bucket", "beanie", "tophat", "visor", "tiara", "veil", "flower", "helm", "nemes", "jester"];
+export const HAIRSTYLES = [
+  "short", "side", "long", "bun", "curly", "ponytail", "buzz", "bald", "swept", "afro",
+  "bob", "wavy", "pixie", "locs", "braid", "updo", "pomp", "balding",
+];
+export const CARRIES = ["suitcase", "bag", "shopping", "drink", "tray", "phone", "camera", "balloon", "towel", "cane", "broom"];
+export const POSES = [
+  "idle", "deal", "play", "sit", "cheer", "dance", "drink", "wave", "serve", "guard",
+  "phone", "photo", "lean", "clap", "talk", "point", "look_up", "sleep", "tray", "sweep", "kneel", "recline", "swim",
+  "paddle", "surf", "astride", "tumble",
+];
+
 // ─── Casting ───────────────────────────────────────────────────────────────
 
 const SKINS = [0xf2cfae, 0xe0ac84, 0xc98d62, 0xa56c46, 0x7a4a30, 0xf0c6a0, 0x8d5a3a, 0x5e3823];
@@ -50,7 +69,7 @@ const WORN = {
 /** The player's saved appearance (palette ids resolved by the caller). */
 export function lookFromPalette(palette, archetype = "weekend_warrior", equipped = null) {
   const base = {
-    skin: palette.skinMid, hair: palette.hair, color: palette.body, accent: 0xb3263e, hairstyle: "side", outfit: "tux",
+    skin: palette.skinMid, hair: palette.hair, color: palette.body, accent: 0xb3263e, hairstyle: "side", outfit: "tux", dyed: true,
     ...WORN[equipped],
   };
   if (archetype === "high_roller") return { ...base, hairstyle: "swept", accent: 0xe2ac4a };

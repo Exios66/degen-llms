@@ -117,9 +117,11 @@ export function figurePlan(look) {
   shape.asian = deep ? 0 : roll() < 0.24 ? 0.5 + roll() * 0.4 : roll() * 0.12;
   const eyes = deep || tone < 0.3 || shape.asian > 0.4 ? 0 : [0, 1, 2, 3, 0, 1][Math.floor(roll() * 6)];
   const skin = `skin_${sex}${deep ? "_deep" : look.old ? "_old" : ""}`;
-  return { sex, femme, deep, shape, eyes, skin, pick, height: look.height ?? 1, ...dress(look, { sex, femme, pick, roll, has: (name) => Boolean(book?.pieces[name]) }) };
+  return { sex, femme, deep, shape, eyes, skin, pick, jeans: JEANS[pick % JEANS.length], khaki: KHAKI[pick % KHAKI.length], height: look.height ?? 1, ...dress(look, { sex, femme, pick, roll, has: (name) => Boolean(book?.pieces[name]) }) };
 }
 
+const JEANS = [0x3d4f6b, 0x2c3850, 0x5a7090, 0x26282e, 0x495c78];
+const KHAKI = [0xa8946c, 0x6e6a4c, 0x8a7a5a, 0x4a5262, 0xb8a888];
 const names = (plan) => plan.pieces.map((p) => p.piece);
 export async function fetchFigure(look) {
   await loadFigures();
@@ -162,9 +164,10 @@ export function buildFigure(look) {
     };
     // A garment cut on the other sex is let out or taken in first.
     if (data.sex && data.sex !== sex) move("other", 1);
+    // Trousers under a loose top are taken in, so that nothing shows through.
+    if (w.tuck) move("tuck", w.tuck);
     for (const [key, k] of Object.entries(shape)) move(key, k);
-    const lift = data.heel ? 0 : heel; const stretch = w.fit?.(p, n, plan);
-    void stretch;
+    const lift = data.heel ? 0 : heel;
     const looks = data.regions.map((r) => colours(r, w.paint ?? {}));
     for (let i = 0; i < n; i += 1) {
       const j = base + i; const r = a.region[i]; const m = data.regions[r]; const c = looks[r]; const mark = a.mark[i];
@@ -233,6 +236,8 @@ function palette(look, plan) {
   const table = {
     color: () => rgb(look.color ?? 0x24222e), accent: () => rgb(look.accent ?? 0xe2ac4a), skin: () => skin, hair: () => hair, tip: () => mix(hair.map((x) => x * 1.7 + 0.006), [0.5, 0.36, 0.22], 0.05), lash: () => mix(hair, [0.008, 0.006, 0.006], 0.85), half: () => [0.5, 0.5, 0.5],
     white: () => WHITE, black: () => [0.012, 0.012, 0.014], silk: () => [0.014, 0.014, 0.017], gold: () => [0.72, 0.49, 0.2], silver: () => [0.62, 0.63, 0.65], leather: () => [0.05, 0.022, 0.012],
+    suit: () => mix(dim(rgb(look.color ?? 0xb02a50), 0.75), skin, 0.35), button: () => [0.02, 0.018, 0.018], belt: () => [0.02, 0.013, 0.01], buckle: () => [0.5, 0.42, 0.28], shoe: () => [0.02, 0.013, 0.01], sole: () => [0.12, 0.1, 0.085], hide: () => [0.016, 0.015, 0.016],
+    trousers: () => [0.02, 0.021, 0.027], jeans: () => rgb(plan.jeans), khaki: () => rgb(plan.khaki), thread: () => [0.32, 0.17, 0.06],
   };
   /** "color", "0xrrggbb", a number, or [name, factor] or [name, name, share]. */
   const paintOf = (p) => {

@@ -32,6 +32,8 @@ const PHOTO_TIER = { bloom: true, lens: 0.006 };
 
 /** Milliseconds a room may take to arrive before the old one is built in its place, and people before it is shown without them. */
 const PATIENCE = { room: 45000, people: 6000 };
+/** In the rooms furnished for the figures of before, seats are this high plus the `y` of whoever sits on them, up to the highest that is a chair and not a stage. */
+const OLD_SEAT = 0.33; const CHAIR = 0.3;
 /** Metres across a traced room that even a narrow screen shows. */
 const TRACED_ACROSS = 6.2;
 /** Milliseconds in a room before the rooms behind its doors are fetched. */
@@ -201,9 +203,10 @@ export class View3D {
         this.people.set(a.id, person);
         this._among(person);
       }
-      person.root.position.set(a.x, a.y ?? 0, a.z);
+      // A little height given to somebody who sits was the height of their seat: feet belong on the floor.
+      const y = a.y ?? 0; const chair = a.pose === "sit" && y > 0 && y <= CHAIR; person.root.position.set(a.x, chair ? 0 : y, a.z);
       person.root.visible = a.visible !== false;
-      person.pose = a.pose ?? "idle"; if (a.seat) person.seat = a.seat;
+      person.pose = a.pose ?? "idle"; person.seat = a.seat ?? (chair && size < 1 ? (OLD_SEAT + y) / size : null);
       const at = a.gaze && this.people.get(a.gaze.id); if (at) person.watch(a.gaze.x, (a.gaze.y ?? 0) + at.eyes, a.gaze.z); else person.watch();
       person.face(a.facing ?? "down");
       const { sea } = this.room; const wet = sea && a.y < -0.15 && this.room.isWater(Math.floor(a.x), Math.floor(a.z));

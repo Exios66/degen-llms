@@ -106,11 +106,12 @@ const SKY_FRAG = `${LOOKUP}
   vec3 heaven(vec3 d, float b, float up) {
     float sunB = atan(uSunAt.x, -uSunAt.z), off = abs(b - sunB); off = min(off, 6.2831853 - off);
     vec3 c = air(up, off); float now = uTime * (1.0 - uCalm), high = max(up, 0.0), dusky = 0.0;
-    // An evening with dust in the air, for the views that ask for one (evening in their json): peach low down and towards the sun, rose over it, violet overhead.
+    // An evening with dust in the air, for the views that ask for one (evening in their json): yellow and orange low down and towards the sun, peach over it, blue overhead. The glow is a little darker than the air it colours: brighter, it would burn out to white.
     if (uEvening > 0.0) {
       float to = cos(off) * 0.5 + 0.5; dusky = uEvening * smoothstep(-9.0, -2.0, degrees(uSunAt.y)) * (1.0 - smoothstep(7.0, 12.0, degrees(uSunAt.y)));
-      vec3 glow = mix(vec3(1.25, 0.62, 0.98), vec3(1.90, 0.70, 0.16), clamp(exp(-high * 3.2) * (0.35 + 0.85 * to), 0.0, 1.0));
-      c = mix(c, dot(c, vec3(0.2126, 0.7152, 0.0722)) * glow * (1.0 + 0.7 * to * to * exp(-high * 3.0)), 0.95 * dusky * exp(-high * 0.55));
+      float side = 0.45 + 0.65 * to, band = min(exp(-pow(high * 2.0, 1.5)) * side, 1.0), fire = min(exp(-pow(high * 2.6, 1.5)) * side, 1.0);
+      vec3 glow = mix(vec3(0.40, 0.95, 2.40), mix(vec3(1.80, 0.97, 0.22), vec3(2.50, 0.86, 0.01), fire), band) * (1.0 - 0.6 * band);
+      c = mix(c, dot(c, vec3(0.2126, 0.7152, 0.0722)) * glow, 0.97 * dusky * exp(-high * 0.25));
     }
     if (uStars > 0.01 && up > 0.0) {
       vec2 g = vec2(b * 70.0 * max(cos(up), 0.2), up * 70.0), f = fract(g) - 0.5; float s = h2(floor(g));
@@ -129,7 +130,7 @@ const SKY_FRAG = `${LOOKUP}
       float k = max(veil.r * 0.95, veil.g * 0.9) * uOwn, near01 = cos(off) * 0.5 + 0.5, low = smoothstep(14.0, 5.0, degrees(uSunAt.y));
       // A low sun turns the ice beside it gold and leaves the rest in the shade of the sky.
       vec3 light = uVeilLight * mix(vec3(1.0), vec3(1.9, 1.35, 0.75), low * pow(near01, 10.0) * exp(-up * 2.6)) * mix(1.0, 0.55 + 0.8 * near01 * near01, low);
-      light = mix(light, dot(uVeilLight, vec3(0.2126, 0.7152, 0.0722)) * mix(vec3(1.25, 0.72, 0.85), vec3(2.0, 0.95, 0.45), exp(-high * 1.8)) * (0.55 + 0.75 * near01), dusky);
+      light = mix(light, dot(uVeilLight, vec3(0.2126, 0.7152, 0.0722)) * mix(vec3(1.20, 1.0, 0.95), vec3(2.40, 1.0, 0.18), exp(-high * 1.8)) * (0.55 + 0.75 * near01), dusky);
       c = c * (1.0 - k * 0.45) + light * k;
     }
     return c;

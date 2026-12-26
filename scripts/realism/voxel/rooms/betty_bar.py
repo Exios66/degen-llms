@@ -4,6 +4,7 @@ import math
 import numpy as np
 import carpets, masonry
 from cubes_betty import *
+from cubes_hotel import lintel
 from main_resort import tiles, rug, leather
 
 H_ = 4.4; X0, X1, Z0, Z1 = 5, 25, 4, 28; HALL = (X0, Z0, X1, Z1); BOOTHS = (9.2, 11.95, 14.7)
@@ -12,7 +13,7 @@ H_ = 4.4; X0, X1, Z0, Z1 = 5, 25, 4, 28; HALL = (X0, Z0, X1, Z1); BOOTHS = (9.2,
 def build(R):
     R.volume = (5.5, 4.6, 24.5, 27.6, 1.9, [.4, 1.3, 2.7, 3.9]); R.layers = {'always': dict(spp=24)}; R.world = None; R.cubes = True; R.even = True; R.extra['materials'] = {k: dict(v) for k, v in MATS.items()}; R.coarse = dict(least=dict(fairy=2, clam=2, shell=2, volcano=2), flat=('rugs',))
     R.look = 'always'; R.extra['grade'] = {'contrast': 1.2, 'sat': 1.12, 'bloom': .17}; R.extra['deep'] = [.5, 2.0]; R.white = (1.62, 1.72, 1.92); R.cell = 60; box_ = ((X0, 0, Z0), (X1, H_, Z1)); R.probes = [((15, 2.0, 11.5), *box_), ((11.6, 2.0, 21), *box_), ((19, 2.0, 21), *box_)]
-    R.camera = dict(roof=H_ - .1, min=[X0 + .5, Z0 + 1], max=[X1 - .5, 36], end=Z1 - .3, front=True, back=.015, walls=[X0, X1, Z1 - .09]); R.signed = []; R.seats = []; R.keep = []
+    R.camera = dict(roof=H_ - .1, min=[X0 + .5, Z0 + 1], max=[X1 - .5, 36], end=Z1 - .3, front=True, back=.015, walls=[X0, X1, Z1 - .09]); R.signed = []; R.seats = []; R.keep = ['bettyTorch:live:0.025', 'scorpionTable:live:0.02']
     R.views = dict(game=((15, 2.9, 24.4), (15, 2.0, 15), 46), bar=((15, 2.9, 15.6), (15, 2.0, 7), 46), west=((8.6, 2.9, 20.4), (8, 2.0, 12), 46), east=((21, 2.9, 20.4), (21.4, 2.0, 12), 46), volcano=((15, 2.9, 32), (15, 2.0, 23), 46), sofa=((8.8, 2.9, 30), (8.8, 2.0, 21), 46), games=((21, 2.9, 29), (21, 2.0, 20), 46), plan=((15, 25, 16.1), (15, 0, 16), 60))
     H = R.hall = masonry.Hall((3.8, -.2, 2.8), (26.2, 5.4, 30)); H.seeds = [(14.5, 2, 17.5)]; T = pub(H); H.fields[''] = {'cut': 0}
     shell(R, H, T); ground(R, H, T); bar(R, H, T); booths(R, H, T); stage(R, H, T); lounge(R, H, T); games(R, H, T)
@@ -20,7 +21,7 @@ def build(R):
 
 def shell(R, H, T):
     H.carve((X0, 0, Z0), (X1, H_, Z1), T.deep); H.box(X0 - .1, 0, Z1, X1 + .1, H_, Z1 + .1, T.deep); H.carve((14, 0, 26), (17, H_, 29.4), T.deep); H.box(14, 0, 27.95, 17, H_, 29.4, None); W = H.walls(HALL); [pubwall(R, T, W[k][0], 0, W[k][1], H_) for k in 'nwe']; pubwall(R, T, W['s'][0], 0, 8, H_); pubwall(R, T, W['s'][0], 11, 20, H_)
-    with H.group('ceiling', cut=0): H.box(X0 - .1, H_, Z0 - .1, X1 + .1, H_ + .1, Z1 + .1, T.deep); H.box(14, H_, Z1, 17, H_ + .1, 29.4, T.deep); tinceiling(R, T, (X0, Z0, X1, Z1), H_, (5, 6), .55)
+    with H.group('ceiling', cut=0): H.box(X0 - .1, H_, Z0 - .1, X1 + .1, H_ + .1, Z1 + .1, T.deep); H.box(14, H_, Z1, 17, H_ + .1, 29.4, T.deep); tinceiling(R, T, (X0, Z0, X1, Z1), H_, (5, 6), .55); lintel(R, X0 - .2, X1 + .2, H_, 27.9)
     # neon over the bamboo, each with its own light
     tone = dict(flamingo=PINK, cherries=(1, .5, .42), palm=(.5, 1, .6), rocket=AQUA, martini=AQUA, pineapple=(1, .8, .4), star=(1, .8, .4), eightball=(1, .92, .8))
     for x, r, L in ((X0, 90, (('flamingo', 8.1), ('cherries', 11.4), ('palm', 14.7), ('rocket', 18.0), ('martini', 23.9))), (X1, -90, (('pineapple', 8.1), ('star', 11.4), ('martini', 14.7), ('eightball', 22.4), ('palm', 25.2)))):
@@ -42,8 +43,8 @@ def ground(R, H, T):
 
 
 def bar(R, H, T):
-    backbar(R, T, 9.75, 20.25, Z0); n = H.wall(15, 0, Z0, 0); n.cells(-80, q_(3.10), 5, 80, q_(4.12), 9, T.deep1); n.frame(-80, q_(3.10), 80, q_(4.12), 2, 11, T.line1); words(R, "Betty's", 15, 3.60, Z0 + .235, 0, .74, .04, 'neon', font='marc', tone=(1., .36, .42)); R.lamp('area', at=(15, 3.55, Z0 + .75), to=(0, -.5, 1), power=7, size=(3.6, .6), color=PINK)
-    for s in (-1, 1): neon(H, T, n, s * 1.62, 3.61, MORE['star'], .62, 9)
+    backbar(R, T, 9.75, 20.25, Z0); n = H.wall(15, 0, Z0, 0); n.cells(-94, q_(3.10), 5, 94, q_(4.12), 9, T.deep1); n.frame(-94, q_(3.10), 94, q_(4.12), 2, 11, T.line1); words(R, "Betty's", 15, 3.53, Z0 + .235, 0, .66, .04, 'neon', font='marc', tone=(1., .36, .42)); R.lamp('area', at=(15, 3.55, Z0 + .75), to=(0, -.5, 1), power=7, size=(3.6, .6), color=PINK)
+    for s in (-1, 1): neon(H, T, n, s * 1.90, 3.61, MORE['star'], .62, 9)
     for u, k in ((-7.4, 'cherries'), (7.6, 'pineapple')): neon(H, T, n, u, 3.64, MORE[k], .98, 6, (1.3, 1.24)); R.lamp('area', at=(15 + u, 3.62, Z0 + .42), to=(0, -.8, 1), power=5, size=(.9, .9), color=(1, .62, .42))
     surfboard(H, T, n, -6.08, 1.98, 1.75, .22); surfboard(H, T, n, 6.95, 1.98, 1.75, .22, T.duck1, T.turq1)
     with H.group('fairy', cut=0, light=0):
@@ -51,7 +52,7 @@ def bar(R, H, T):
     with H.group('counter', cut=1): rollbar(R, T, 9.6, 20.4, 6.10, 6.85); put(R, 'beer_tap', (12.4, 6.42, 180, 1, 1.10), (17.6, 6.42, 180, 1, 1.10), lo=True, cut=1)
     put(R, 'bar_stool', *[(x, 7.40, 180 + (i * 37) % 14 - 7) for i, x in enumerate((10, 11, 13, 14, 16, 17, 19, 20))], lo=True, tint=(.86, .30, .28)); put(R, 'glasses', (10.9, 6.5, 0, .95, 1.10), (14.2, 6.5, 80, .95, 1.10), (19.2, 6.5, 40, .95, 1.10), model='glass_tumblers', lo=True)
     with H.group('counter', cut=1): cx, cz = 15.9, 6.48; drum(H, cx, cz, 0, .035, 1.10, 1.24, T.creme1); drum(H, cx, cz, 0, .19, 1.24, 1.26, T.creme1); drum(H, cx, cz, 0, .15, 1.26, 1.38, T.pinky1); drum(H, cx, cz, 0, .155, 1.31, 1.33, T.creme1); [ball(H, (cx + .11 * math.sin(k), 1.40, cz + .11 * math.cos(k)), (.026, .026, .026), T.coral1) for k in np.arange(8) * TAU_ / 8]
-    with H.group('puffers', cut=0): [puffer(R, T, x, 3.05 + (i % 2) * .2, 6.6, .27, ('puff_gold', 'puff_pink', 'puff_gold', 'puff_aqua')[i], H_ - .1, (-20, 15, -12, 20)[i], 2.2) for i, x in enumerate((10.2, 13.4, 16.6, 19.8))]
+    with H.group('puffers', cut=0): [puffer(R, T, x, 3.05 + (i % 2) * .2, 6.6, .27, ('puff_gold', 'puff_pink', 'puff_gold', 'puff_aqua')[i], H_ - .1, (-20, 15, -12, 20)[i], 2.2) for i, x in enumerate((9.9, 12.0, 18.0, 20.1))]
     with H.group('jukebox', cut=1): jukebox(R, T, 7.6, 4.62)
     with H.group('idols', cut=1): idol(H, T, 6.0, 4.6, 1.75, 0); idol(H, T, 21.25, 4.6, 1.75, 1)
     darts(R, T, H.wall(23.1, 0, Z0, 0), 0, 1.72); R.lamp('area', at=(23.1, 2.5, Z0 + .6), to=(0, -.8, -.7), power=1.6, size=(1.0, .05), color=WARM)

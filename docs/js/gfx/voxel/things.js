@@ -3,6 +3,7 @@
  * <name>_lo.vox (scripts/realism/voxel/things/); a room says in its room.json what stands where:
  *   "things": [{ is: "sofa_2", at: [[x, y, z, turn in degrees, scale], …], tint: [r, g, b], cut: 0/1, mirror: 0, lamp: "lamp_x", hide: "y>6.4", fine: 1 }, …]
  *   dear: 1                          keeps its fine cubes as far as they can be told apart, on low graphics too: the landmark of a room
+ *   near: 4                          gives way as soon as the lens is so many metres near, not only right before it
  *   spin: 48                         turns about itself, once in so many seconds
  *   roll: 14                         a wheel of fortune: turns about its own axis, slows down and settles a wedge farther, once in so many seconds
  *   lap: [x, z, a, b, 58, 0.14]      goes round an ellipse about x, z in so many seconds from where it stands, its face forwards, rising and sinking by so much
@@ -94,7 +95,7 @@ export class Things {
         // What is tall gives way when it comes between the eye and the guest, as in the model of the room.
         const cut = item.cut != null ? Boolean(item.cut) : top * scale + y > 1 && low_ * scale + y < 2.4; const probe = this._probe(x, z); const use = { cut, probe, lamp: item.lamp ?? "", mirror: item.mirror ?? 1, hide: item.hide ?? "" }; const key = Object.values(use).join("|");
         if (!item.lap && !item.spin) this.stands.push({ shape, at: [x, y, z, turn, scale] });
-        const put = { matrix: new Matrix4().compose(new Vector3(x, y, z), new Quaternion().setFromEuler(e.set(0, (turn * Math.PI) / 180, 0)), new Vector3(scale, scale, scale)), scale, is: item.is, tint: item.tint, shape, crisp: Boolean(item.crisp), dear: Boolean(item.dear), ...(item.spin || item.roll || item.lap ? { goes: { at: [x, y, z, (turn * Math.PI) / 180, scale], spin: item.spin, roll: item.roll, lap: item.lap } } : {}) };
+        const put = { matrix: new Matrix4().compose(new Vector3(x, y, z), new Quaternion().setFromEuler(e.set(0, (turn * Math.PI) / 180, 0)), new Vector3(scale, scale, scale)), scale, is: item.is, tint: item.tint, shape, crisp: Boolean(item.crisp), near: item.near, dear: Boolean(item.dear), ...(item.spin || item.roll || item.lap ? { goes: { at: [x, y, z, (turn * Math.PI) / 180, scale], spin: item.spin, roll: item.roll, lap: item.lap } } : {}) };
         if (shape.near) { const seen = { ...use, mirror: 1 }; into(`cubes|${Object.values(seen).join("|")}`, () => ({ use: seen })).push({ ...put, plain: use.mirror === 0 }); } for (const { material, geometry } of shape.keen) into(`${material}|${key}`, () => ({ use, material })).push({ ...put, geometry });
       }
     }
@@ -115,7 +116,7 @@ export class Things {
     if (!name && puts.some((put) => put.tint)) for (let i = 0; i < puts.length; i += 1) puts[i].dyed = true;
     for (const put of puts) {
       const { near, levels, cells } = put.shape; const id = mesh.addInstance(ids.get(name ? put.geometry : levels.at(-1))); mesh.setMatrixAt(id, put.matrix); const item = { mesh, id, at: new Vector3().setFromMatrixPosition(put.matrix), seen: true }; this.placed.push(item);
-      if (use.cut) { item.dye = new Vector4(...(put.tint ?? [1, 1, 1]), 1); item.box = new Box3(); for (const g of [near, ...put.shape.keen.map((k) => k.geometry)]) if (g) item.box.union(room.copy(g.boundingBox).applyMatrix4(put.matrix)); item.box.getSize(size); item.slim = size.y > 2 && size.x < 1.4 && size.z < 1.4; item.box.expandByVector(size.set(-0.1 * size.x, 0, -0.1 * size.z)); mesh.setColorAt(id, item.dye); }
+      if (use.cut) { item.near = put.near; item.dye = new Vector4(...(put.tint ?? [1, 1, 1]), 1); item.box = new Box3(); for (const g of [near, ...put.shape.keen.map((k) => k.geometry)]) if (g) item.box.union(room.copy(g.boundingBox).applyMatrix4(put.matrix)); item.box.getSize(size); item.slim = size.y > 2 && size.x < 1.4 && size.z < 1.4; item.box.expandByVector(size.set(-0.1 * size.x, 0, -0.1 * size.z)); mesh.setColorAt(id, item.dye); }
       else if (put.dyed) mesh.setColorAt(id, put.tint ? dye.setRGB(...put.tint) : dye.setRGB(1, 1, 1));
       if (!name && levels.length > 1) { const middle = new Sphere().copy(near.boundingSphere).applyMatrix4(put.matrix); if (middle.radius < 0.45 || put.plain) mesh.small.push(id); this.items.push({ mesh, id, is: put.is, levels: levels.map((g) => ids.get(g)), level: levels.length - 1, fine: put.shape.fine, crisp: put.crisp && levels.length > 2, dear: put.dear && put.shape.fine, cells: cells.map((cell) => cell * put.scale), count: levels.map((g) => g.index.count / 3), middle: middle.center, reach: middle.radius }); }
       if (put.goes) this.moving.push({ ...put.goes, mesh, id, item, level: !name && levels.length > 1 ? this.items.at(-1) : null });
@@ -155,7 +156,7 @@ export class Things {
   _yield(eye, now = performance.now()) {
     const open = SHARED.uCut.value > 0.5; const guest = at.copy(SHARED.uFocus.value); const quick = pace(now, this._then); this._then = now;
     for (const item of this.placed) {
-      if (!item.dye) continue; const away = open && (inTheWay(item.box, eye, guest, item.dye.w, item.slim ? Math.max(this.clear, this.slim) : this.clear) || Boolean(this.also?.(item, eye, guest)));
+      if (!item.dye) continue; const away = open && (inTheWay(item.box, eye, guest, item.dye.w, item.slim ? Math.max(this.clear, this.slim) : this.clear, item.near) || Boolean(this.also?.(item, eye, guest)));
       const next = away ? Math.max(0, item.dye.w - quick) : Math.min(1, item.dye.w + quick); if (next === item.dye.w) continue;
       item.dye.w = next; item.mesh.setColorAt(item.id, item.dye); const gone = next === 0; if (gone !== Boolean(item.gone)) { item.gone = gone; this.parted = (this.parted ?? 0) + 1; item.mesh.setVisibleAt(item.id, item.seen && !gone); }
     }

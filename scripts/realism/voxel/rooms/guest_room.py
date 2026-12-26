@@ -7,18 +7,18 @@ import ornament as orn
 from cubes_hotel import *
 from cubes_seas import MATS, screen, ball
 
-H_ = 3.6; X0, X1, Z0, Z1 = 7, 23, 7, 28; GLASS = 6.45; TOP = 3.25; LAMP = 'lamp_room'; DAYS = ('dawn', 'morning', 'noon', 'gold', 'dusk', 'night'); OPEN = 'z>27.6&x<17.4'; FIELDS = [(8.2, 8.8, 14.2, 16.4), (16.6, 8.8, 21.9, 16.4), (8.2, 19.4, 14.2, 26.6), (17.2, 20.2, 22.0, 26.6)]
+H_ = 3.6; X0, X1, Z0, Z1 = 7, 23, 7, 28; GLASS = 6.45; TOP = 3.25; LAMP = 'lamp_room'; DAYS = ('dawn', 'morning', 'noon', 'gold', 'dusk', 'night'); OPEN = 'z>18.2&x<17.4'; FIELDS = [(8.2, 8.8, 14.2, 16.4), (16.6, 8.8, 21.9, 16.4), (8.2, 19.4, 14.2, 26.6), (17.2, 20.2, 22.0, 26.6)]
 
 
 def build(R):
     R.volume = (7.5, 7.4, 22.5, 27.6, 1.5, [.35, 1.1, 2.0, H_ - .35]); R.world = dict(place='guest_room', bearing=8, gain=2.6, portals=[((15, 1.85, GLASS + .10), (0, 0, 1), 15.6, 3.2)])
-    R.layers = {'always': dict(spp=20), LAMP: dict(spp=24, share=[[-6, 1], [4, .7], [16, .34]]), **{'day_' + h: dict(spp=14, less=2) for h in DAYS}}; R.cubes = True; R.even = True; R.look = f'always+{LAMP}+day_night'; R.extra['materials'] = {k: dict(v) for k, v in MATS.items()}
-    R.extra['grade'] = {'contrast': 1.14, 'sat': 1.0, 'bloom': .16}; R.extra['deep'] = [.5, 1.8]; R.white = (1.70, 1.84, 2.12); R.cell = 60; R.coarse = dict(least={}, flat=('rugs',)); R.extra['city'] = dict(place='guest_room', bearing=8, lens=1.5, dip=2.5)
+    R.layers = {'always': dict(spp=20), LAMP: dict(spp=24, share=[[-6, 1], [4, .7], [16, .34]]), **{'day_' + h: dict(spp=14, less=2) for h in DAYS}}; R.cubes = True; R.even = True; R.look = f'always+{LAMP}+day_night'; R.extra['materials'] = {**{k: dict(v) for k, v in MATS.items()}, 'silvered': dict(color=[.86, .88, .87], rough=.03, metal=1)}
+    R.extra['grade'] = {'contrast': 1.14, 'sat': 1.0, 'bloom': .16}; R.extra['deep'] = [.5, 1.8]; R.white = (1.76, 1.74, 1.80); R.cell = 60; R.coarse = dict(least={}, flat=('rugs',)); R.extra['city'] = dict(place='guest_room', bearing=8, lens=1.5, dip=2.5)
     R.probes = [((12, 1.7, 14), (X0, 0, GLASS), (X1, H_, Z1)), ((19.4, 1.7, 23.4), (16.1, 0, 18.2), (X1, H_, Z1))]; R.camera = dict(roof=H_ - .02, min=[X0 + .4, Z0 + 1], max=[X1 - .4, 36], end=27.7, front=True, back=.10, walls=[X0, X1, 27.91], dist=6.8); R.signed = ['guest_corridor']; R.keep = []; R.seats = []
     R.views = dict(game=((15, 2.75, 25.5), (15, 2.0, 16.8), 46), bed=((18.6, 2.75, 21.0), (19.4, 1.6, 12.4), 46), living=((11, 2.75, 21.5), (11, 1.8, 13), 46), bath=((19.0, 2.75, 31.6), (19.2, 1.8, 23), 46), dine=((11.4, 2.75, 31.6), (11.4, 1.8, 23), 46), window=((15, 1.7, 13), (15, 1.8, 6), 60), plan=((15, 25, 17), (15, 0, 16.9), 58))
-    H = R.hall = masonry.Hall((5.5, -.2, 5.5), (24.5, 4.8, 30.0)); H.seeds = [(15, 1.5, 17)]; T = suite(H); H.fields[''] = {}
+    H = R.hall = masonry.Hall((5.5, -.2, 5.5), (24.5, 4.8, 30.0)); H.seeds = [(15, 1.5, 17)]; T = suite(H); H.fields[''] = {'cut': 0}
     H.carve((X0, 0, GLASS), (X1, H_, Z1), T.ivory); H.carve((14, 0, Z1), (17, 2.8, 29), T.ivory)
-    glazing(R, H, T); walls(R, H, T); ceiling(R, H, T); ground(R, H, T); media(R, H, T); headboard(R, H, T); wardrobe(R, H, T); bath(R, H, T); furnish(R)
+    glazing(R, H, T); walls(R, H, T); ceiling(R, H, T); ground(R, H, T); media(R, H, T); headboard(R, H, T); wardrobe(R, H, T, H.group('wardrobe', gives=1, cut=1)); bath(R, H, T); furnish(R); bounce(R); lintel(R, X0 - .2, X1 + .2, H_, 27.9)
 
 
 def glazing(R, H, T):
@@ -41,7 +41,9 @@ def walls(R, H, T):
     W = H.wall(X0, 0, Z1, 90); E = H.wall(X1, 0, 7, -90); run(H, T, W, 21, [(28 - 25.7, 28 - 20.3), (28 - 19.3, 28 - 17.1)], TOP); run(H, T, E, 11, [(2.2, 7.6)], TOP)
     # behind the table: walnut staves under a gilt frame
     a, b = q_(28 - 25.65), q_(28 - 20.35); W.panel(a, 0, b, q_(TOP) + 4, [(1, 3, gilt(T)), (5, 2, T.walnut1), (1, 3, gilt(T)), (None, 0, T.walnut1)]); [W.cells(c, 7, 0, c + 2, q_(TOP) - 3, 1, T.leaf_wood1) for c in range(a + 9, b - 8, 4)]
-    S = H.wall(X1, 0, Z1, 180); d = H.wall(17, 0, 29, 180); w = d; d.box(.9, 0, -.05, 2.1, 2.25, 0, None); d.panel(q_(.85), 0, q_(2.15), q_(2.3), [(3, 2, T.white1), (1, 2, gilt(T)), (None, -1, T.walnut1)])
+    # the wall in front, flat, as the mirror over the basins shows it
+    flat(H, T, H.wall(14, 0, Z1, 180), 7, TOP); s = H.wall(X1, 0, Z1, 180); k = q_(6.); [s.cells(0, a, -1, k, b, 0, look) for a, b, look in ((0, 6, T.brown1), (6, 27, T.green1), (27, 28, gilt(T)), (28, 116, T.white_stone), (116, 117, gilt(T)))]; s.cells(q_(1.6), 44, -1, q_(4.4), 108, 0, gilt(T)); s.cells(q_(1.6) + 2, 46, -1, q_(4.4) - 2, 106, 0, T.teal_velvet); s.cells(q_(1.6) + 8, 52, -1, q_(4.4) - 8, 100, 0, T.silk)
+    d = H.wall(17, 0, 29, 180); w = d; d.box(.9, 0, -.05, 2.1, 2.25, 0, None); d.panel(q_(.85), 0, q_(2.15), q_(2.3), [(3, 2, T.white1), (1, 2, gilt(T)), (None, -1, T.walnut1)])
     for w, L in (('w', 21), ('e', 21)): crown(H, T, W if w == 'w' else E, 0, L, H_)
 
 
@@ -54,6 +56,11 @@ def ceiling(R, H, T):
                 with H.group(f'lustre{i}', light=0, cut=0): lustre(H, T, s5(cx), y, s5(cz), .45, .75)
                 R.lamp('area', layer=LAMP, at=(cx, y - 1.05, cz), power=15, size=(.9, .9), color=WARM); [R.lamp('area', layer=LAMP, at=(cx + e * .54, y - .55, cz), to=(e, .4, 0), power=1.6, size=(.8, .4), color=COVE) for e in (-1, 1)]
         for x, z in ((15.4, 9.6), (15.4, 13.2), (15.4, 17.0), (15.4, 20.8), (15.4, 24.6), (9.2, 17.9), (12.6, 17.9), (18.6, 17.2)): spot(R, H, T, x, z, 6.5)
+
+
+def bounce(R):
+    """what floor, linen and marble send up again: the draft of a bake loses most of it, and the ceiling between the fields would be grey"""
+    for x, z, w, d, p in ((11, 17.5, 6, 7, 30), (11, 25, 6, 4, 18), (15.4, 11, 2, 7, 12), (19.5, 25.5, 5, 4, 16), (19.5, 15.6, 5, 2.4, 14)): R.lamp('area', layer=LAMP, at=(x, .95, z), to=(0, 1, 0), power=p, size=(w, d), color=WARM)
 
 
 def spot(R, H, T, x, z, power, y=H_, color=WARM, angle=66):
@@ -106,13 +113,14 @@ def headboard(R, H, T):
     H.box(19.95, .30, 11.2, 20.35, .325, 12.6, T.gold1); H.box(19.95, .325, 11.2, 20.35, .475, 12.6, T.velvet); [H.box(a, 0, c, a + .05, .30, c + .05, T.gold1) for a in (19.975, 20.275) for c in (11.25, 12.5)]
 
 
-def wardrobe(R, H, T):
+def wardrobe(R, H, T, own):
     """walnut along the west wall: two doors with gilt panels, between them robes, a suit and the safe in lamplight"""
-    w = H.wall(X0, 0, 19.2, 90); G = gilt(T); w.box(0, 0, 0, 2.0, 2.6, .60, T.walnut); w.cells(0, 0, 24, 80, 4, 25, T.brown1); w.cells(-1, 104, 0, 81, 106, 26, T.white1); w.cells(-1, 106, 0, 81, 107, 27, G); w.cells(26, 5, 3, 54, 100, 24, None); w.cells(26, 5, 3, 54, 100, 4, T.leaf_wood1); w.cells(26, 90, 13, 54, 91, 14, T.brass1); w.cells(26, 28, 3, 54, 29, 23, T.leaf_wood1)
-    for a, b in ((0, 26), (54, 80)): w.panel(a + 3, 8, b - 3, 40, [(1, 1, G), (1, 0, T.walnut1), (None, 0, T.leaf_wood1)], 24); w.panel(a + 3, 44, b - 3, 100, [(1, 1, G), (1, 0, T.walnut1), (None, 0, T.leaf_wood1)], 24); c = b - 2 if a == 0 else a + 1; w.cells(c, 38, 24, c + 1, 52, 26, T.brass1)
-    navy = H.look([0x27344a], rough=.9, vary=.06, grain=1)
-    for a, look, low in ((28, T.linen1, 42), (34, T.linen1, 42), (40, navy, 46), (45, T.velvet1, 46), (49, navy, 46)): w.cells(a, low, 7, a + 4, 84, 20, look); w.cells(a + 1, 84, 9, a + 3, 87, 18, look); w.cells(a + 1, 87, 13, a + 2, 90, 14, T.brass1); w.cells(a + 1, low + 2, 20, a + 3, 82, 21, look)
-    w.cells(33, 5, 8, 49, 18, 22, T.bronze1); w.cells(35, 7, 22, 47, 16, 23, T.plain_black1); w.cells(44, 11, 23, 45, 13, 24, T.led); R.lamp('area', layer=LAMP, at=(X0 + .45, 2.46, 18.2), to=(-.2, -1, 0), power=3.2, size=(.1, .6), color=WARM); spot(R, H, T, 8.3, 18.2, 6)
+    with own:
+        w = H.wall(X0, 0, 19.2, 90); G = gilt(T); w.box(0, 0, 0, 2.0, 2.6, .60, T.walnut); w.cells(0, 0, 24, 80, 4, 25, T.brown1); w.cells(-1, 104, 0, 81, 106, 26, T.white1); w.cells(-1, 106, 0, 81, 107, 27, G); w.cells(26, 5, 3, 54, 100, 24, None); w.cells(26, 5, 3, 54, 100, 4, T.leaf_wood1); w.cells(26, 90, 13, 54, 91, 14, T.brass1); w.cells(26, 28, 3, 54, 29, 23, T.leaf_wood1)
+        for a, b in ((0, 26), (54, 80)): w.panel(a + 3, 8, b - 3, 40, [(1, 1, G), (1, 0, T.walnut1), (None, 0, T.leaf_wood1)], 24); w.panel(a + 3, 44, b - 3, 100, [(1, 1, G), (1, 0, T.walnut1), (None, 0, T.leaf_wood1)], 24); c = b - 2 if a == 0 else a + 1; w.cells(c, 38, 24, c + 1, 52, 26, T.brass1)
+        navy = H.look([0x27344a], rough=.9, vary=.06, grain=1)
+        for a, look, low in ((28, T.linen1, 42), (34, T.linen1, 42), (40, navy, 46), (45, T.velvet1, 46), (49, navy, 46)): w.cells(a, low, 7, a + 4, 84, 20, look); w.cells(a + 1, 84, 9, a + 3, 87, 18, look); w.cells(a + 1, 87, 13, a + 2, 90, 14, T.brass1); w.cells(a + 1, low + 2, 20, a + 3, 82, 21, look)
+        w.cells(33, 5, 8, 49, 18, 22, T.bronze1); w.cells(35, 7, 22, 47, 16, 23, T.plain_black1); w.cells(44, 11, 23, 45, 13, 24, T.led); R.lamp('area', layer=LAMP, at=(X0 + .45, 2.46, 18.2), to=(-.2, -1, 0), power=3.2, size=(.1, .6), color=WARM); spot(R, H, T, 8.3, 18.2, 6)
 
 
 def bath(R, H, T):
@@ -121,7 +129,7 @@ def bath(R, H, T):
     with H.group('wall_bath', gives=1, cut=1, hide=OPEN):
         H.box(16, 0, 18.0, 22, H_, 18.2, T.ivory); run(H, T, H.wall(22, 0, 18.0, 180), 6, [], TOP); w = H.wall(16, 0, 18.2, 0); n = q_(6.); w.cells(0, 0, 0, n, q_(H_), 1, T.white_stone); w.cells(0, 6, 1, n, 27, 2, T.green1); w.cells(0, 27, 1, n, 28, 3, G); w.cells(0, 28, 1, n, 34, 2, mosaic); w.cells(0, 34, 1, n, 35, 3, G); w.cells(0, 0, 1, n, 5, 2, T.brown1); crown(H, T, w, 0, 6, H_); m0, m1 = q_(1.55), q_(5.45); w.panel(m0 - 3, 47, m1 + 3, 112, [(1, 3, G), (2, 2, T.white1), (1, 2, G), (None, 1, T.plain_black1)]); w.cells(m0 + 2, 113, 1, m1 - 2, 114, 3, T.glow1)
         e = H.wall(22, 0, 18.2, 90); f = H.wall(16, 0, 18.0, -90); [g.panel(0, 0, 8, q_(2.9), [(1, 1, G), (None, 0, T.white1)]) for g in (e, f)]
-    x0, x1, y0, y1, z = 16 + (m0 + 1) * CELL, 16 + (m1 - 1) * CELL, 1.20, 2.775, 18.262; R.add('p_chrome', quad((x0, y0, z), (x1, y0, z), (x1, y1, z), (x0, y1, z), c_=(.86, .88, .88)), dens=0, gives='wall_bath', cut=0, hide=OPEN); R.lamp('area', layer=LAMP, at=(19.5, 2.82, 18.34), to=(0, -.5, 1), power=9, size=(3.6, .06), color=c); R.lamp('area', layer=LAMP, at=(19.5, 2.90, 18.42), to=(0, 1, -.15), power=5, size=(3.6, .06), color=c); R.lamp('area', layer=LAMP, at=(22.8, 2.90, 23), to=(.15, 1, 0), power=5, size=(.06, 8), color=c)
+    x0, x1, y0, y1, z = 16 + (m0 + 1) * CELL, 16 + (m1 - 1) * CELL, 1.20, 2.775, 18.262; R.add('silvered', quad((x0, y0, z), (x1, y0, z), (x1, y1, z), (x0, y1, z), c_=(.86, .88, .88)), dens=0, gives='wall_bath', cut=0, hide=OPEN); R.lamp('area', layer=LAMP, at=(19.5, 2.82, 18.34), to=(0, -.5, 1), power=9, size=(3.6, .06), color=c); R.lamp('area', layer=LAMP, at=(19.5, 2.90, 18.42), to=(0, 1, -.15), power=5, size=(3.6, .06), color=c); R.lamp('area', layer=LAMP, at=(22.8, 2.90, 23), to=(.15, 1, 0), power=5, size=(.06, 8), color=c)
     v = H.wall(17.4, 0, 18.2, 0); cabinet(H, T, v, 0, 4.2, .875, .60, 6, T.white_stone1, 5); v.cells(0, 35, 1, 168, 40, 2, T.white_stone1)
     for a in (42, 126):
         q = v.o * CELL + H.lo * CELL; cx, cz = 17.4 + a * CELL, 18.55; H.shape_(cx - .30, .875, cz - .20, cx + .30, 1.0, cz + .20, T.white1, lambda X, Y, Z, cx=cx, cz=cz: (lambda r: (r < .55 + .45 * np.clip((Y - .875) / .10, 0, 1)) & ((r > .82) | (Y < .90)))(np.hypot((X - cx) / .29, (Z - cz) / .19))); v.cells(a - 1, 35, 3, a + 1, 45, 5, T.gold1); v.cells(a - 1, 44, 5, a + 1, 45, 10, T.gold1); [v.cells(a + s - 1, 35, 3, a + s + 1, 38, 5, T.gold1) for s in (-6, 6)]
@@ -135,16 +143,17 @@ def bath(R, H, T):
     # the shower
     with H.group('shower', gives=1, cut=1):
         w = H.wall(21.4, 0, 20.9, 0); H.box(21.4, 0, 20.8, X1, 2.5, 20.9, S); w.panel(3, 8, 61, 96, [(1, 1, G), (None, 0, mosaic)]); w.cells(36, 40, 0, 38, 90, 2, T.gold1); w.cells(33, 88, 2, 41, 90, 14, T.gold1); w.cells(34, 40, 0, 40, 43, 3, T.gold1); H.box(21.4, 2.5, 20.775, X1, 2.525, 20.925, G)
-        H.box(21.4, 0, 20.9, X1, .05, 22.4, T.white_stone1); H.box(21.4, 0, 22.35, 21.45, 2.1, 22.4, T.gold1); H.box(21.4, 2.075, 20.9, 21.45, 2.1, 22.4, T.gold1)
+        H.box(21.4, 0, 20.9, X1, .05, 22.4, T.white_stone1); H.box(21.4, 2.075, 20.9, 21.45, 2.1, 22.4, T.gold1)
     R.add('glass', quad((21.425, .05, 22.35), (21.425, .05, 20.9), (21.425, 2.075, 20.9), (21.425, 2.075, 22.35)), dens=0, gives='shower', cut=0)
     # the outer wall, the stone band at both sides
     e = H.wall(X1, 0, 18, -90); n = q_(10.); e.cells(0, 0, 0, n, q_(H_) - 13, 1, T.white_stone); e.cells(0, 6, 1, n, 27, 2, T.green1); e.cells(0, 27, 1, n, 28, 3, G); e.cells(0, 28, 1, n, 34, 2, mosaic); e.cells(0, 34, 1, n, 35, 3, G); e.cells(0, 0, 1, n, 6, 2, T.brown1); e.cells(0, 116, 1, n, 117, 2, G); crown(H, T, e, 0, 10, H_)
     e.cells(q_(5.8), 70, 1, q_(7.4), 74, 2, T.walnut1)
+    e.panel(q_(5.8), 80, q_(7.4), 108, [(1, 3, G), (2, 2, T.white1), (None, 1, mosaic)])      # a picture of small stones over the towels
     for u, look in ((6.0, T.linen1), (6.5, T.linen1), (7.0, T.towel)): a = q_(u); e.cells(a, 69, 2, a + 2, 72, 5, T.gold1); e.cells(a - 5, 24, 2, a + 7, 70, 5, look); e.cells(a - 3, 26, 5, a + 5, 68, 7, look); e.cells(a - 4, 44, 5, a + 6, 46, 8, T.linen1)
-    # reeded glass towards the way in
+    # glass without a frame towards the way in
     for k, (a, b) in enumerate(((20.1, 21.4), (22.2, 23.6), (24.4, 26.0))):
-        with H.group(f'pane{k}', gives=1, cut=1): H.box(16.05, 0, a, 16.15, .10, b, T.brown1); H.box(16.075, .10, a, 16.125, .15, b, T.gold1); H.box(16.075, 2.35, a, 16.125, 2.40, b, T.gold1); [H.box(16.075, .10, c, 16.125, 2.4, c + .05, T.gold1) for c in (a, b - .05)]
-        R.add('glass', quad((16.1, .15, b), (16.1, .15, a), (16.1, 2.35, a), (16.1, 2.35, b)), dens=0, gives=f'pane{k}', cut=0)
+        with H.group(f'pane{k}', gives=1, cut=1): H.box(16.05, 0, a, 16.15, .10, b, T.brown1); H.box(16.075, .10, a, 16.125, .15, b, T.gold1)
+        R.add('glass', quad((16.1, .15, b), (16.1, .15, a), (16.1, 2.1, a), (16.1, 2.1, b)), dens=0, gives=f'pane{k}', cut=0)
     for x, z, p in ((18.45, 18.75, 6), (20.55, 18.75, 6), (22.4, 19.4, 6), (22.2, 21.6, 7), (16.9, 27.2, 5), (22.4, 24.6, 6), (16.9, 21.4, 5)): spot(R, H, T, x, z, p, color=c, angle=62)
     with H.group('lustre3', light=0, cut=0): lustre(H, T, 19.6, H_ + .85, 23.4, .45, .75)
     R.lamp('area', layer=LAMP, at=(19.6, H_ - .2, 23.4), power=22, size=(.9, .9), color=c)
@@ -159,4 +168,4 @@ def furnish(R):
     put('sofa_2', (10, 14.2, 180)); put('lounge_chair', (7.95, 12.0, 78), (12.35, 12.35, -78), (12.6, 26.6, -150)); put('desk_chair', (16.6, 13.75, 200)); put('coffee_table_round', (10, 12.3, 0, 1.1)); put('drinks_tray', (9.8, 12.2, 20, .9, .58)); put('card_hand', (10.25, 12.5, 40, 1.1, .585)); put('orchid_bowl', (11.3, 9.66, 0, .8, .525), (20.95, 18.5, 0, .7, .875), (21.9, 27.1, 40), (17.6, 27.1))
     put('minibar_fridge', (12.5, 9.55)); put('telescope', (16.9, 8.4, 180)); put('writing_desk', (15.5, 12.45, 0, 1.1)); reading(15.0, 12.45, 1.25, .5); put('kentia_brass', (13.1, 16.0, 20, .62), (8.4, 27.2, 60, .72)); put('side_table', (7.5, 13.4)); put('candle_trio', (7.5, 13.4, 0, .8, .55), (21.1, 24.4, 0, 1.0)); R.lamp('point', at=(21.1, .4, 24.4), power=.1, radius=.05, color=(1, .6, .3))
     put('painting_1', (7.03, 14.6, 90, 1.0, 1.72)); put('floor_lamp', (7.6, 15.9)); reading(7.6, 15.9); put('dining_table', (10.8, 22.8)); put('dining_chair', *[(10.8 + .95 * math.sin(a), 22.8 + .95 * math.cos(a), math.degrees(a) + 180) for a in (math.radians(q) for q in (0, 90, 180, 270))]); put('flower_urn', (10.8, 22.8, 0, .32, .81)); put('dome_cart', (11.8, 18.4, 0, .95))
-    put('balloon_bunch', (13, 20.9)); put('suitcase_trolley', (7.5, 20.0, 80)); put('suitcase_leather', (7.5, 20.75, 95)); put('giant_lamp', (7.75, 25.95, 0, .72)); reading(7.75, 25.95, 1.45, 1.8); put('bamboo_pot', *[(16.6, z, 90, .66) for z in (20.7, 22.9, 25.2)]); put('side_table', (13.4, 27.2)); put('towel_swan', (21.6, 11.9, -90, 1.2, .70))
+    put('balloon_bunch', (13, 20.9)); put('suitcase_trolley', (7.5, 20.0, 80)); put('suitcase_leather', (7.5, 20.75, 95)); put('giant_lamp', (7.75, 25.95, 0, .72)); reading(7.75, 25.95, 1.45, 1.8); put('side_table', (13.4, 27.2)); put('towel_swan', (21.6, 11.9, -90, 1.2, .70))

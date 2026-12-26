@@ -11,7 +11,7 @@ H_ = 5.9; X0, X1, Z0, Z1 = 2, 28, 2, 28; HALL = (X0, Z0, X1, Z1); COUNTERS = ((1
 
 def build(R):
     R.volume = (2.6, 2.6, 27.4, 27.6, 2.07, [.4, 1.3, 2.7, 5.0]); R.layers = {'always': dict(spp=24)}; R.world = None; R.cubes = True; R.even = True; R.extra['materials'] = {k: dict(v) for k, v in MATS.items()}; R.coarse = dict(least=dict(horse=2, stable=2), flat=('rugs',), twice={'ceiling': (2, None)})
-    R.look = 'always'; R.extra['grade'] = {'contrast': 1.22, 'sat': 1.1, 'bloom': .16}; R.extra['deep'] = [.5, 2.0]; R.white = (1.62, 1.78, 2.05); R.cell = 60; box_ = ((X0, 0, Z0), (X1, H_, Z1)); R.probes = [((15, 2.4, 11), *box_), ((15, 2.4, 21), *box_), ((6, 2.2, 14), *box_), ((24, 2.2, 14), *box_)]
+    R.look = 'always'; R.extra['grade'] = {'contrast': 1.22, 'sat': 1.1, 'bloom': .16}; R.extra['deep'] = [.5, 2.0]; R.white = (2.06, 1.88, 1.76); R.cell = 60; box_ = ((X0, 0, Z0), (X1, H_, Z1)); R.probes = [((15, 2.4, 11), *box_), ((15, 2.4, 21), *box_), ((6, 2.2, 14), *box_), ((24, 2.2, 14), *box_)]
     R.camera = dict(roof=H_ - .1, min=[X0 + .5, Z0 + 1], max=[X1 - .5, 36], end=Z1 - .3, front=True, back=.015, walls=[X0, X1, Z1 - .09]); R.signed = ['main_resort']; R.seats = []; R.keep = []
     R.views = dict(game=((15, 2.9, 24.4), (15, 2.0, 15), 46), wall=((15, 2.9, 18.2), (15, 2.4, 6), 46), west=((7, 2.9, 23.5), (7, 2.2, 14), 46), east=((23, 2.9, 23.5), (23, 2.2, 14), 46), horse=((7, 2.9, 31), (6.8, 2.0, 22), 46), stable=((23, 2.9, 31), (23.2, 2.0, 22), 46), lounge=((15, 2.9, 32), (15, 2.0, 23), 46), door=((23.5, 2.9, 24), (24.5, 2.0, 16), 46), counter=((11, 2.9, 14.4), (11, 2.0, 5), 46), plan=((15, 25, 15.1), (15, 0, 15), 60), up=((15, 1.7, 22), (15, 5.4, 12), 60))
     H = R.hall = masonry.Hall((.8, -.2, .8), (30.2, 7.6, 29)); H.seeds = [(15.5, 2, 18.5)]; T = book(H); H.fields[''] = {'cut': 0}
@@ -38,7 +38,7 @@ def roof(R, H, T):
         x, z, y = 15, 15.3, 4.95; H.box(x - .98, y - .48, z - .98, x + .98, y + .48, z + .98, T.black1); [screen(R, T, m, x + a * .98, y, z + b * .98, r, 1.75, .78, .05, 1.0, (.7, .85, 1), 2) for m, a, b, r in (('score', 0, 1, 0), ('score', 0, -1, 180), ('score', 1, 0, 90), ('score', -1, 0, -90))]; H.ring((x - .98, z - .98, x + .98, z + .98), y - .53, y - .48, .05, T.gold1); [H.box(x + a * .7 - .0125, y + .48, z + b * .7 - .0125, x + a * .7 + .0125, H_ + 1.0, z + b * .7 + .0125, T.steel1, 'empty') for a in (-1, 1) for b in (-1, 1)]
     with H.group('pennants', cut=0, mirror=0): pennants(H, T, X0 + .3, X1 - .3, 17.6, 5.55, .55); pennants(H, T, X0 + .3, X1 - .3, 22.4, 5.55, .55)
     for x in (6, 15, 24): R.lamp('area', at=(x, 4.6, 27.6), to=(0, -.4, -1), power=13, size=(7.5, .5), color=WARM)
-    for x, z, p in ((15, 21.5, 34), (6.8, 23.6, 34), (22.6, 22.6, 34), (6.3, 9.6, 22), (15, 9.6, 22), (23.7, 9.6, 22), (6.3, 12.8, 22), (15, 12.8, 22), (23.7, 12.8, 22), (6.3, 16, 20), (15, 16.2, 22), (24.5, 15.6, 22), (10.4, 18.4, 18), (19.6, 18.4, 18), (15, 25.4, 24)): R.lamp('spot', at=(x, 5.7, z), power=p * 1.5, angle=48, blend=.9, radius=.1, color=WARM)
+    for x, z, p in ((15, 21.5, 34), (6.8, 23.6, 34), (22.6, 22.6, 34), (6.3, 9.6, 22), (15, 9.6, 22), (23.7, 9.6, 22), (6.3, 12.8, 22), (15, 12.8, 22), (23.7, 12.8, 22), (6.3, 16, 20), (15, 16.2, 22), (24.5, 15.6, 22), (10.4, 18.4, 18), (19.6, 18.4, 18), (15, 25.4, 24)): R.lamp('spot', at=(x, 5.7, z), power=p * 1.7, angle=50, blend=.9, radius=.1, color=WARM)
 
 
 def ground(R, H, T):
@@ -47,7 +47,7 @@ def ground(R, H, T):
         e = carpets.edge(stone); F = np.zeros((n, m), int); F[stone & ((e == 2) | (e == 3))] = 1; F[stone & star5(np.mod(i, 40) - 20, np.mod(j, 40) - 20, 7) & (e > 6)] = 1; tiles(H, F, [T.black, T.goldstone], X0, Z0, stone)
         # planks in a herringbone, a line of ebony round the room
         L, B = 24, 6; u, v = (i + j) // 1, (i - j); a = np.mod(u, 2 * L) < L; k = np.where(a, np.floor_divide(i, B), np.floor_divide(j, B)); P = (np.floor(dice(k, u // L, v // L, 5) * 3)).astype(int); P[(np.mod(np.where(a, i, j), B) == 0)] = 3; e = np.minimum(np.minimum(i, n - 1 - i), np.minimum(j, m - 1 - j)); P[e < 14] = 3; P[(e == 10) | (e == 4)] = 4
-        tiles(H, P, [T.walnut, H.look([0x4c3220, 0x573a26], rough=.42, vary=.06, coat=.35), H.look([0x5c4029, 0x66482f], rough=.42, vary=.06, coat=.35), T.ebony, T.goldstone], X0, Z0, wood)
+        tiles(H, P, [H.look([0x5a3820, 0x623e24], rough=.42, vary=.06, coat=.35), H.look([0x70462a, 0x7a4e2e], rough=.42, vary=.06, coat=.35), H.look([0x855632, 0x8f5e38], rough=.42, vary=.06, coat=.35), T.ebony, T.goldstone], X0, Z0, wood)
     for a, b, c, d in ((24.8, 13.8, 29.2, 17.2),): H.box(a, -.05, b, c, 0, d, T.black, 'full')
     with H.group('rugs', mirror=0, cut=0):
         w1 = lambda *c: [H.look([v], rough=.97, vary=.12) for v in c]; rug(H, field(468, 178).repeat(2, 0).repeat(2, 1), 15, 12.65, w1(0x1c5a30, 0x236838, 0xe8e6da, 0x7a1c26, 0x1c3468, 0xd2a044))
@@ -68,7 +68,7 @@ def counters(R, H, T):
     H.box(9.0, 0, Z0 + .05, 21.0, .90, Z0 + .50, T.walnut1); H.box(9.0, .90, Z0 + .05, 21.0, .95, Z0 + .55, T.black1); n = H.wall(9, 0, Z0 + .5, 0); [n.panel(q_(i * .75) + 2, 5, q_((i + 1) * .75) - 2, 33, [(1, 1, T.line1)]) for i in range(16)]
     put(R, 'monitor', *[(x + a, 5.42, 180, .9, 1.10) for x, *_ in COUNTERS for a in (-1.45, 1.45)], lo=True)
     for i, (x, t, tone, look) in enumerate(COUNTERS):
-        with H.group(f'desk_{i}', cut=1): cashdesk(R, T, x - 2.0, x + 2.0, 5.08, 5.80, t, tone, getattr(T, look))
+        with H.group('desks', cut=1): cashdesk(R, T, x - 2.0, x + 2.0, 5.08, 5.80, t, tone, getattr(T, look))
     put(R, 'glasses', (11.3, 5.5, 10, 1, 1.10), model='glass_tumblers', lo=True)
     for x, s in ((5.6, 1), (24.4, 4)):
         with H.group(f'case_{s}', cut=1, gives=1): trophies(R, T, x, 4.6, 2.4, .62, name=f'case_{s}', seed=s)
@@ -78,7 +78,7 @@ def counters(R, H, T):
 def seats(R, H, T):
     for x in (6.3, 15, 23.7):
         for z, y in ((9.4, 0), (12.4, .15)) + (((15.4, .30),) if x < 7 else ()): 
-            with H.group(f'tier_{int(x)}_{int(z)}', cut=1): tier(R, T, x, z, y)
+            with H.group('tiers', cut=1): tier(R, T, x, z, y)
     P = ((12.9, 15.7), (15, 16.3), (17.1, 15.7)); put(R, 'cocktail_table', *P); put(R, 'glasses', *[(x, z, i * 70, .9, .80) for i, (x, z) in enumerate(P)], model='glass_tumblers', lo=True); put(R, 'bar_stool', *[(x + s * (.66 if z < 16 else .84), z + (.32 if z < 16 else -.06), -s * (115 if z < 16 else 92)) for x, z in P for s in (-1, 1)], lo=True, tint=(.16, .28, .55))
     with H.group('cart', cut=1, gives=1): snackcart(R, T, 20.8, 16.1)
     with H.group('slips', cut=1):

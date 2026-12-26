@@ -6,6 +6,7 @@ import carpets, masonry
 import drawings_salon as art
 import ornament as orn
 from cubes_salon import *
+from cubes_hotel import lintel
 from main_resort import tiles, rug, leather
 
 H_ = 4.8; X0, X1, Z0, Z1 = 6, 24, 3, 28; HALL = (X0, Z0, X1, Z1); TOP = 4.35; BAND = 3.62; VAULT = (9.5, 7.4, 21.5, 18.4); COURT = (13.8, 16.9, 17.2, 19.5)
@@ -42,7 +43,10 @@ def shell(R, H, T):
 
 
 def overhead(R, H, T):
+    lintel(R, X0 - .2, X1 + .2, H_, 27.9)
     for x in (9, 15, 21): R.lamp('area', at=(x, 4.0, 27.6), to=(0, -.4, -1), power=13, size=(5.0, .5), color=WARM)      # from the front, or faces would lie in the dark
+    for z, p in ((19.4, 11), (11.6, 9)):
+        for x in (10.5, 20.5): R.lamp('area', at=(x, 4.3, z), to=(0, -.55, -1), power=p, size=(5.0, .4), color=WARM)
     with H.group('ceiling', cut=0):
         H.box(X0 - .1, H_, Z0 - .1, X1 + .1, H_ + .1, Z1 + .1, T.rosewood); H.box(14, H_, Z1, 17, H_ + .1, 29.4, T.rosewood); v = VAULT
         beams(R, T, (X0 + .4, Z0 + .4, X1 - .4, v[1] - .15), H_, (6, 1)); beams(R, T, (X0 + .4, v[3] + .15, X1 - .4, Z1 - .4), H_, (6, 3)); beams(R, T, (X0 + .4, v[1] - .15, v[0] - .15, v[3] + .15), H_, (1, 4)); beams(R, T, (v[2] + .15, v[1] - .15, X1 - .4, v[3] + .15), H_, (1, 4)); D = copy.copy(T.rose.dark); D.gold1 = T.leafed; D.cream = T.leafed; f = dome(R, D, v, H_, .30, 1.0, D)
@@ -114,7 +118,7 @@ def south(R, H, T):
         x, z = 11.2, 21.6; vitrine(R, T, x, z); bag = H.look([0xe8b23a, 0xdfa52e], speck([2, 1], 7), rough=.35, vary=.05, grain=1, coat=.5); red = H.look([0xb01c24], rough=.35, vary=.04, grain=1, coat=.5); H.box(x - .16, .925, z - .12, x + .16, .975, z + .12, T.black1)
         f = lambda X, Y, Z: (np.abs(X - x) < .19 - .02 * np.cos((Y - 1.22) * 8)) & (np.abs(Z - z) < .10 * np.sqrt(np.clip(1 - ((Y - 1.22) / .27) ** 2, 0, 1)) + .013); H.shape_(x - .22, .975, z - .13, x + .22, 1.475, z + .13, bag, f); H.shape_(x - .22, 1.075, z - .13, x + .22, 1.375, z + .13, red, f); H.shape_(x - .22, .975, z - .03, x + .22, 1.0, z + .03, T.gold1, f); H.shape_(x - .22, 1.45, z - .03, x + .22, 1.475, z + .03, T.gold1, f)
         words(R, 'B4', x, 1.155, z + .118, 0, .15, .008, 'enamel', tone=(.96, .82, .40)); words(R, 'on loan, 1999', x, .60, z + .455, 0, .075, .01, 'brass', wide=.62)
-    put(R, 'grand_piano', (9.6, 23.6, 160), dear=1); R.lamp('spot', at=(10.2, 4.7, 23.6), power=17, angle=44, blend=.85, radius=.08, color=WARM); put(R, 'host_podium', (13.4, 21.4, 180, 1.1), cut=0)
+    put(R, 'concert_piano', (9.6, 23.6, 160), dear=1); R.lamp('spot', at=(10.2, 4.7, 23.6), power=17, angle=44, blend=.85, radius=.08, color=WARM); put(R, 'host_podium', (13.4, 21.4, 180, 1.1), cut=0)
     put(R, 'sofa_3', (20.8, 21.75), tint=(.17, .44, .35)); put(R, 'lounge_chair', (18.75, 23.6, 90), (22.85, 23.6, -90), tint=(.62, .13, .20)); put(R, 'coffee_table_round', (20.8, 23.6)); put(R, 'orchid_bowl', (20.8, 23.6, 20, .8, .425)); R.lamp('spot', at=(20.8, 4.7, 23.4), power=26, angle=46, blend=.85, radius=.08, color=WARM)
     for x, z, r in ((6.35, 20.2, 90), (23.65, 20.2, -90), (23.65, 26.2, -90)): W_ = H.wall(X0 if r == 90 else X1, 0, z, r); console(H, T, W_, 0); put(R, 'orchids', (x - .13 * (1 if r == 90 else -1), z, r + 20, .8, .825), model='orchid_bowl')
     rope(R, 14, 24.2, 90, 2, 1.0); rope(R, 17, 24.2, 90, 2, 1.0); put(R, 'kentia', (6.55, 27.0, 90, .72), model='kentia_brass'); put(R, 'ginger', (13.2, 26.3, 40, .85), (17.8, 26.3, 160, .85), model='ginger_pot', lo=True)

@@ -82,7 +82,8 @@ def big_six(v): wheel(v, .75, 18, ['lacquer #8c1424', 'lacquer #14100f', 'lacque
 
 @thing('jelly_lamp', cell=.025, seed=10, far='half', hang=True, tidy=None)
 def jelly_lamp(v):
-    """a lamp like a jellyfish: a bell of shell over strings of glass beads; its top at 0"""
+    """a lamp like a jellyfish: a bell of shell over strings of glass beads; its top at 0, over it the rod it hangs from, which ends in the ceiling"""
+    v.box(-.0125, .0125, 0, 1.40, -.0125, .0125, GOLD)
     e = lambda x, y, z, a, b: (np.hypot(x, z) / a) ** 2 + ((y + .40) / b) ** 2; v.sdf(lambda x, y, z: (e(x, y, z, .35 + .02 * np.cos(np.arctan2(x, z) * 12), .36) < 1) & (e(x, y, z, .30, .31) > 1) & (y > -.40), (-.4, -.40, -.4), (.4, 0, .4), bands(lambda x, y, z: np.where(np.mod(np.arctan2(x, z) / tau * 12, 1) < .5, 0, 1) + 2 * (y < -.35), 'soft #7fe6dc', 'soft #bff6ea', 'soft #ff9a8a', 'soft #ffc0ac')); v.cyl(0, 0, -.06, 0, .06, c=GOLD); v.ball(0, -.24, 0, .12, .10, .12, c='glow #fff0d0')
     for i in range(12):
         a = i * tau / 12; L = .55 + .22 * ((i * 5) % 4) / 3; c, s = math.cos(a), math.sin(a)

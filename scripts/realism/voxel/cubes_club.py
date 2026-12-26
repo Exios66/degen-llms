@@ -271,6 +271,13 @@ def firepit(R, H, T, x, z, r=2.1, k='', pillows=(55, 122, -58, -125)):
     R.lamp('point', 'lamp_streets', at=(x, .95, z), power=26, radius=.22, color=(1, .52, .20)); return x, .26, z
 
 
+PALMS = dict(s=('palm_fan_s', .92), m=('palm_date_m', .92), l=('palm_fan_m', .85))      # the street's palms with single arching fronds, at the heights of the shore's
+def palms(put, inside, outside):
+    """palms of three heights: {'s': [(x, z, turn[, scale]), …], 'm': …, 'l': …}, those in the room and those behind its walls"""
+    for where, sets, more in (('in', inside, {}), ('out', outside, dict(fine=1))):
+        for k, q in sets.items(): put(f'palm_{where}_{k}', *[(*p[:3], (p[3] if len(p) > 3 else 1) * PALMS[k][1]) for p in q], model=PALMS[k][0], **more)
+
+
 def mast(H, T, x, z, h, look=None):
     H.shape_(x - .2, 0, z - .2, x + .2, h, z + .2, look or T.white1, lambda X, Y, Z: np.hypot(X - x, Z - z) < np.where(Y < .10, .16, np.where(Y < .14, .11, .055))); H.shape_(x - .1, h, z - .1, x + .1, h + .15, z + .1, T.brass1, lambda X, Y, Z: (X - x) ** 2 + (Y - h - .07) ** 2 + (Z - z) ** 2 < .075 ** 2)
 

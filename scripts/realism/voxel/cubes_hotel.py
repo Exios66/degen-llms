@@ -16,7 +16,10 @@ def suite(H):
     grain = lambda i, j, k: np.clip(1.5 + 1.5 * masonry.noise(i * .5, j * .05, k * .5, 31) + .5 * masonry.noise(i * 1.7, j * .3, k * 1.7, 32), 0, 2.99) // 1
     one('walnut', [0x4a2b1b, 0x553321, 0x603b27], grain, rough=.42, vary=.04, coat=.35); one('leaf_wood', [0x6b3a22, 0x774329, 0x834c30], grain, rough=.36, vary=.04, coat=.5); one('velvet', [0x5a2442], rough=.9, vary=.10); one('linen', [0xf5efe2], rough=.92, vary=.05)
     T.teal_velvet = L([0x2f5a5e], rough=.9, vary=.10, grain=1); T.towel = L([0x9fc0ba], rough=.95, vary=.06, grain=1); T.porcelain = L([0xfaf8f3], rough=.12, vary=.015, coat=.8, grain=1); H.tie = T.gold1; D = carpets.damask(36, 48); T.silk = L([0xe6d2a4, 0xd9c088], lambda i, j, k: D[np.mod(i + k, 36), np.mod(j, 48)], rough=.5, vary=.03, grain=1)
-    T.dnd = L([0xb8283a], rough=.5, vary=.03, grain=1); T.clean = L([0x2f8a5a], rough=.5, vary=.03, grain=1); T.led = L([0x7cf0a0], rough=.5, glow=3, vary=0, grain=1); return T
+    T.dnd = L([0xb8283a], rough=.5, vary=.03, grain=1); T.clean = L([0x2f8a5a], rough=.5, vary=.03, grain=1); T.led = L([0x7cf0a0], rough=.5, glow=3, vary=0, grain=1)
+    # warmer than downstairs: columns like cream, and crystal with a flame in every fourth drop
+    one('column', [0xf6e8cc, 0xf1e1c2, 0xead7b4], masonry.veins(70, 0, 21, 3), rough=.26, vary=.05, tilt=.08); T.crystal = L([0xffefd0, 0xf4d296, 0xffffff, 0xd6a45e], lambda i, j, k: np.searchsorted([.40, .72, .86], masonry.dice(i, 0 * j, k, 41)), grain=1, rough=.12, glow=2.2, vary=.16, tilt=.8, coat=1); T.spark = L([0xffe6b4], grain=1, rough=.12, glow=7, vary=.1)
+    return T
 
 
 # ── walls ──
@@ -41,6 +44,11 @@ def run(H, T, w, L, cuts, top=3.0, u0=0., bay=74):
 def flat(H, T, w, L, top=3.0, bay=74):
     """the same wall painted flat, for one behind which the eye of the walk stands: it is cut away, and any relief on it would hang in the air as thin lines"""
     n = q_(L); v = q_(top); w.cells(0, 0, -1, n, 7, 0, T.brown1); w.cells(0, 41, -1, n, 42, 0, gilt(T)); k = max(1, round(n / bay)); [w.cells(round(n * i / k) + 9, 53, -1, round(n * (i + 1) / k) - 9, v - 4, 0, T.silk) for i in range(k)]
+
+
+def lintel(R, x0, x1, y, z, high=3.0, **f):
+    """a board of dark wood over the open front of a low hall: when the guest stands near it the eye looks over the edge of the ceiling, and would see nothing there"""
+    f = {'cut': 0, **f}; q = lambda a, b, c, d, e: quad((a, b, e), (c, b, e), (c, d, e), (a, d, e)); R.add('mahogany', q(x0, y + .05, x1, y + high, z), dens=0, **f); R.add('goldleaf', q(x0, y, x1, y + .06, z + .004), dens=0, **f)
 
 
 def crown(H, T, w, u0, u1, y, k=.62):
@@ -69,7 +77,7 @@ def plate(R, x, y, z, r, k, w=.30, **f):
     long = k >= 12; h = w / (4 if long else 2); u0, u1 = (0, 1) if long else ((k % 2) / 2, (k % 2 + 1) / 2); a = (k - 6 if long else k // 2) / 8; b = a + 1 / 8; R.add('screen', at(quad((-w / 2, -h / 2, 0), (w / 2, -h / 2, 0), (w / 2, h / 2, 0), (-w / 2, h / 2, 0), uv=((u0, b - 1), (u1, b - 1), (u1, a - 1), (u0, a - 1))), x, y, z, r), dens=0, live='screen:plates', **f)
 
 
-def roomdoor(R, H, T, w, u, k, tag=None, hero=False, gives=None, lamps=True):
+def roomdoor(R, H, T, w, u, k, tag=None, hero=False, gives=None, lamps=True, **more):
     """the door of a room in its frame, sunk .10 m into the wall: walnut with gilt panels, a lock, a brass plate with its number (k: which on the sheet), lamps on both sides"""
     W, G, D = T.white1, gilt(T), T.leaf_wood1; wide = 1.25 if hero else 1.0; high = 2.3 if hero else 2.2; a, b, v = q_(u - wide / 2), q_(u + wide / 2), q_(high); opening(H, T, w, u - wide / 2, u + wide / 2, high, deep=.15, wide=7); d = -4; w.cells(a, 0, d - 2, b, v, d, D); w.cells(a, 0, d, b, 1, 4, T.brown1)
     halves = [(a, (a + b) // 2), ((a + b) // 2, b)] if hero else [(a, b)]
@@ -79,7 +87,7 @@ def roomdoor(R, H, T, w, u, k, tag=None, hero=False, gives=None, lamps=True):
     if hero: c = (a + b) // 2; w.cells(c, 1, d, c + 1, v, d + 1, T.bronze1); [w.cells(c + s, 36, d + 1, c + s + 1, 56, d + 3, T.gold1) for s in (-4, 4)]; [w.cells(a - 2, 1, 4, a - 1, v + 1, 5, T.glow1) for _ in (0,)]; w.cells(b + 1, 1, 4, b + 2, v + 1, 5, T.glow1)
     else: c = b - 6; w.cells(c - 1, 37, d, c + 3, 47, d + 1, T.bronze1); w.cells(c - 5, 40, d + 1, c + 2, 41, d + 3, T.brass1); w.cells(c, 44, d + 1, c + 1, 45, d + 2, T.led); m = (a + b) // 2; w.cells(m - 1, v - 14, d, m + 1, v - 12, d + 1, T.brass1)
     if tag: look = T.dnd if tag == 'dnd' else T.clean; c = b - 9; w.cells(c - 2, 28, d + 3, c + 3, 39, d + 4, look); w.cells(c, 37, d + 3, c + 1, 40, d + 4, None); w.cells(c - 1, 31, d + 4, c + 2, 32, d + 5, T.linen1); w.cells(c - 1, 33, d + 4, c + 2, 34, d + 5, T.linen1)
-    f = dict(gives=gives, cut=0) if gives else {}; o = (w.o + H.lo) * CELL; e = -.075 if not hero else .13; y = high - .19 if not hero else high + .42; p = o + w.U * u + w.N * e; w.cells(q_(u - .175), q_(y - .10), d if not hero else 0, q_(u + .175), q_(y + .10), d + 1 if not hero else 5, T.gold1); plate(R, p[0], o[1] + y, p[2], w.r, k, .30, **f)
+    f = {**(dict(gives=gives, cut=0) if gives else {}), **more}; o = (w.o + H.lo) * CELL; e = -.075 if not hero else .13; y = high - .19 if not hero else high + .42; p = o + w.U * u + w.N * e; w.cells(q_(u - .175), q_(y - .10), d if not hero else 0, q_(u + .175), q_(y + .10), d + 1 if not hero else 5, T.gold1); plate(R, p[0], o[1] + y, p[2], w.r, k, .30, **f)
     for s in ((-1, 1) if lamps else ()): c = u + s * (wide / 2 + .42); sconce(H, T, w, c, 1.75); q = o + w.U * c + w.N * .26; R.lamp('point', at=(q[0], o[1] + 1.95, q[2]), power=.55 if hero else .42, radius=.06, color=GLOW)
 
 

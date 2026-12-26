@@ -68,7 +68,7 @@ export class TracedRoom extends Room {
 
   async _arrive() {
     const [files, look] = await Promise.all([loadRoom(this.mapId, this.quality === "low"), loadLook()]); if (this.over) return this;
-    const { spec } = files; this.spec = spec; Object.assign(this.theme.cam, spec.camera); Object.assign(this.theme.grade, spec.grade); const { signed = [] } = spec; for (const d of this.doorViews) d.signed ||= signed.includes(d.door.targetMap);
+    const { spec } = files; this.spec = spec; Object.assign(this.theme.cam, spec.camera); Object.assign(this.theme.grade, spec.grade); const { signed = [], labels = {} } = spec; for (const d of this.doorViews) { d.signed ||= signed.includes(d.door.targetMap); d.hang = labels[d.door.targetMap]; }
     this.lighting = new TracedLight(files, look, { quality: this.quality }); this.materials = new Materials(files.library, this.quality);
     this.lighting.onProbe = (probe) => this._mirrored(probe); this._city(spec);
     const arrived = this.lighting.arrive(this.light.at(this.clock).hour, this.bearing); this._model(files.model.scene, spec); if (files.cubes) this._cubes(files.cubes); if (spec.reef) this._swim(spec.reef); if (spec.pond) this._koi(spec.pond); if (spec.things) await this._furnish(spec.things); if (this.over) return this;

@@ -15,7 +15,7 @@ def book(H):
     T = seas(H); L = H.look; one = lambda name, tones, field=None, **k: (setattr(T, name, L(tones, field, **k)), setattr(T, name + '1', L(tones, field, **{**k, 'grain': 1})))
     grain = lambda i, j, k: np.clip(1.5 + 1.5 * noise(i * .3, j * .04, k * .3, 91) + .5 * noise(i * .9, j * .3, k * .9, 92), 0, 2.99) // 1
     one('slat', [0x6b4327, 0x7a4e2f, 0x8a5a38], grain, rough=.42, vary=.05, coat=.35); one('hide', [0x18294a, 0x1b2e52], speck([1, 1], 93), rough=.42, vary=.06, coat=.3); one('cognac', [0x8a4422, 0x944b27], speck([1, 1], 94), rough=.42, vary=.06, coat=.3); one('night', [0x0e1626, 0x111b2e], speck([1, 1], 95), rough=.6, vary=.05)
-    one('ice', [0x7cc4ff], rough=.4, glow=2.4, vary=0, wins=1); one('timber', [0x7a5232, 0x8a6040, 0x9a6e4a], grain, rough=.8, vary=.08); one('straw', [0xd8b45c, 0xc49a44, 0xe6c878], speck([2, 2, 1], 96), rough=.95, vary=.12); one('steel', [0x9aa4b0], rough=.3, metal=1, vary=.05, tilt=.3)
+    one('ice', [0x7cc4ff], rough=.4, glow=2.4, vary=0, wins=1); T.carpet_ = L([0x5a1a20, 0x641e24, 0x521820], speck([3, 3, 2], 99), rough=.97, vary=.10); one('timber', [0x7a5232, 0x8a6040, 0x9a6e4a], grain, rough=.8, vary=.08); one('straw', [0xd8b45c, 0xc49a44, 0xe6c878], speck([2, 2, 1], 96), rough=.95, vary=.12); one('steel', [0x9aa4b0], rough=.3, metal=1, vary=.05, tilt=.3)
     for n, c in dict(red=0xb3202c, navy=0x1d3b7a, amberk=0xe0a030, green=0x1c7a48, plum=0x5a2468, sky=0x2f8fc0, cream=0xf2ead8).items(): one('cloth_' + n, [c], rough=.9, vary=.08)
     return T
 
@@ -34,7 +34,7 @@ def clubwall(R, T, w, u0, u1, h, foot=1.15, top=4.25, bay=1.3, slats=True, lit=.
     H = R.hall; a, b = q_(u0), q_(u1); f, t, v = q_(foot), q_(top), q_(h); G, M = T.line1, T.mahogany1
     if b - a < 3: return
     w.cells(a, 0, 0, b, 5, 3, T.black1); w.cells(a, 5, 0, b, 6, 3, G); w.cells(a, 6, 0, b, f, 1, T.night1); n = max(1, round((b - a) / 14))
-    for i in range(n): p, q = a + round((b - a) * i / n), a + round((b - a) * (i + 1) / n); w.cells(p + 1, 7, 1, q - 1, f - 5, 2, T.hide1); w.cells(p + 2, 8, 2, q - 2, f - 6, 3, T.hide1); [w.cells((p + q) // 2 - 1, y, 3, (p + q) // 2 + 1, y + 1, 4, T.gold1) for y in range(14, f - 9, 10)]
+    for i in range(n): p, q = a + round((b - a) * i / n), a + round((b - a) * (i + 1) / n); w.cells(p + 1, 7, 1, q - 1, f - 5, 2, T.cognac1); w.cells(p + 2, 8, 2, q - 2, f - 6, 3, T.cognac1); [w.cells((p + q) // 2 - 1, y, 3, (p + q) // 2 + 1, y + 1, 4, T.gold1) for y in range(14, f - 9, 10)]
     w.cells(a, f - 4, 0, b, f, 4, M); w.cells(a, f - 1, 0, b, f, 5, G); w.cells(a, f, 0, b, f + 2, 1, T.ice1); w.cells(a, f + 2, -1, b, t, 0, T.night, 'full')
     if slats: [w.cells(u, f + 5, 0, u + 4, t, 3, T.slat1) for u in range(a + (b - a) % 6 // 2, b - 3, 6)]
     w.cells(a, t, 0, b, t + 3, 5, M); w.cells(a, t - 1, 0, b, t, 4, G); w.cells(a, t + 3, 0, b, v, 1, T.hide); w.cells(a, v - 3, 0, b, v, 5, M); w.cells(a, v - 4, 0, b, v - 3, 4, G); n = max(1, round((b - a) / 26)); s = 18; X, Y = orn.mids(s, s); S = np.zeros((s, s, 2), np.uint16); m = star5(X - s / 2, -(Y - s / 2), 8.2); S[m, :1] = T.gold1.ids()[0]; S[star5(X - s / 2, -(Y - s / 2), 5.0), 1] = T.gold1.ids()[1]; mid = (t + 3 + v - 4) // 2 - s // 2
@@ -104,11 +104,11 @@ def pennants(H, T, x0, x1, z, y, sag=.35, step=.34):
 
 
 # ── seats and counters ──
-def tier(R, T, x, z, y, n=4, tint=(.50, .22, .12), ends=True):
+def tier(R, T, x, z, y, n=4, tint=(.74, .33, .16), ends=True):
     """a row of leather armchairs looking north, `y` above the floor, a walnut box with a lamp between each two"""
     H = R.hall; w = n * 1.3 + .1; x0, x1, z0, z1 = x - w / 2, x + w / 2, z - .9, z + .9
     if y:
-        H.box(x0, 0, z0, x1, y - .025, z1, T.walnut1); H.box(x0, y - .025, z0, x1, y, z1, T.hide1)
+        H.box(x0, 0, z0, x1, y - .025, z1, T.walnut1); H.box(x0, y - .025, z0, x1, y, z1, T.carpet_)
         for W, L in H.faces((x0, z0, x1, z1)).values(): N = q_(L); W.cells(0, q_(y) - 2, 0, N, q_(y), 1, T.gold1); W.cells(0, 0, 0, N, 3, 1, T.black1); W.cells(2, q_(y) - 3, 0, N - 2, q_(y) - 2, 1, T.ice1); m = max(1, round(L / .9)); y > .3 and [W.panel(round(N * i / m) + 3, 5, round(N * (i + 1) / m) - 3, q_(y) - 4, [(1, 1, T.line1)]) for i in range(m)]
     put(R, 'recliner', *[(x + (i - (n - 1) / 2) * 1.3, z + .04, 180, 1, y) for i in range(n)], tint=tint, cut=1); C = [x + (i - (n - 2) / 2) * 1.3 for i in range(n - 1)]
     for c in C: H.box(c - .15, y, z - .25, c + .15, y + .56, z + .30, T.walnut1); H.box(c - .175, y + .56, z - .275, c + .175, y + .60, z + .325, T.black1); H.box(c - .175, y + .535, z - .275, c + .175, y + .56, z + .325, T.line1)

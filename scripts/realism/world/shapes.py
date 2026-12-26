@@ -219,11 +219,11 @@ def spray(s=1.0, c=(1, 1, 1)):
 
 
 # ── letters ──
-def letters(text, size, depth=.03, font='marc', bevel=0.0, spacing=1.0, c=(1, 1, 1), res=3, align='CENTER', faces='all'):
-    """raised letters standing on y=0 with their middle at x=0, face to +z; size = height of a capital. Blender cuts them"""
+def letters(text, size, depth=.03, font='marc', bevel=0.0, spacing=1.0, c=(1, 1, 1), res=3, align='CENTER', faces='all', fat=0.0):
+    """raised letters standing on y=0 with their middle at x=0, face to +z; size = height of a capital; fat: strokes thicker by so many metres to each side. Blender cuts them"""
     import bpy, os
     F = letters.fonts.get(font) or letters.fonts.setdefault(font, bpy.data.fonts.load(os.path.join(letters.folder, font + '.ttf')))
-    cu = bpy.data.curves.new('t', 'FONT'); cu.body = text; cu.font = F; cu.size = 1; cu.extrude = depth / 2 / size * .7; cu.bevel_depth = bevel / size * .7; cu.bevel_resolution = 0; cu.resolution_u = res; cu.align_x = align; cu.space_character = spacing
+    cu = bpy.data.curves.new('t', 'FONT'); cu.body = text; cu.font = F; cu.size = 1; cu.extrude = depth / 2 / size * .7; cu.bevel_depth = bevel / size * .7; cu.bevel_resolution = 0; cu.resolution_u = res; cu.align_x = align; cu.space_character = spacing; cu.offset = fat / size * .7
     o = bpy.data.objects.new('t', cu); bpy.context.scene.collection.objects.link(o); m = bpy.data.meshes.new_from_object(o.evaluated_get(bpy.context.evaluated_depsgraph_get())); bpy.data.objects.remove(o); bpy.data.curves.remove(cu)
     v = np.empty(len(m.vertices) * 3); m.vertices.foreach_get('co', v); v = v.reshape(-1, 3); f = [tuple(p.vertices) for p in m.polygons]; nz = [p.normal.z for p in m.polygons]; bpy.data.meshes.remove(m)
     k = size / letters.cap.get(font, .7); f = [p for p, n in zip(f, nz) if faces == 'all' and n > -.9 or faces == 'front' and n > .9 or faces == 'side' and abs(n) <= .9]

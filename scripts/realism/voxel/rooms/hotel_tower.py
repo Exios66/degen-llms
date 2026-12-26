@@ -13,17 +13,17 @@ TRAYS = [(12.9, 5.2, 18.1, 11.6), (12.9, 14.4, 18.1, 26.8), (4.6, 5.2, 11.4, 15.
 
 
 def build(R):
-    R.volume = (3.4, 3.4, 26.6, 27.6, 1.95, [.4, 1.3, 2.6, H_ - .3]); R.world = None; R.layers = {'always': dict(spp=30)}; R.look = 'always'; R.cubes = True; R.even = True; R.extra['materials'] = {k: dict(v) for k, v in MATS.items()}; R.extra['grade'] = {'contrast': 1.16, 'sat': 1.0, 'bloom': .16}; R.extra['deep'] = [.5, 2.0]
-    R.white = (1.64, 1.76, 2.0); R.cell = 60; R.coarse = dict(least={}, flat=('rugs',)); R.probes = [((15.5, 1.8, 18.5), (X0, 0, Z0), (X1, H_, Z1))]; R.camera = dict(roof=H_ - .02, min=[X0 + .4, Z0 + 1], max=[X1 - .4, 36], end=27.7, front=True, back=.10, walls=[X0, X1, 27.91]); R.signed = ['registration_lobby', 'guest_corridor', 'guest_room', 'delano_wing', 'skyfall_lounge', 'gentlemans_club']; R.keep = []; R.seats = [(6.2, 11.4), (25.8, 12.8), (7.78, 21.6), (9.42, 21.6), (21.58, 25.4), (26.22, 23.2)]
+    R.volume = (3.4, 3.4, 26.6, 27.6, 1.95, [.4, 1.3, 2.6, H_ - .3]); R.world = None; R.layers = {'always': dict(spp=30)}; R.look = 'always'; R.cubes = True; R.even = True; R.extra['materials'] = {**{k: dict(v) for k, v in MATS.items()}, 'silvered': dict(color=[.86, .88, .87], rough=.03, metal=1)}; R.extra['grade'] = {'contrast': 1.16, 'sat': 1.0, 'bloom': .16}; R.extra['deep'] = [.5, 2.0]
+    R.white = (1.50, 1.54, 1.68); R.cell = 60; R.coarse = dict(least={}, flat=('rugs',)); R.probes = [((15.5, 1.8, 18.5), (X0, 0, Z0), (X1, H_, Z1))]; R.camera = dict(roof=H_ - .02, min=[X0 + .4, Z0 + 1], max=[X1 - .4, 36], end=27.7, front=True, back=.10, walls=[X0, X1, 27.91]); R.signed = ['registration_lobby', 'guest_corridor', 'guest_room', 'delano_wing', 'skyfall_lounge', 'gentlemans_club']; R.keep = []; R.seats = [(6.2, 11.4), (25.8, 12.8), (7.78, 21.6), (9.42, 21.6), (21.58, 25.4), (26.22, 23.2)]
     R.views = dict(game=((15.5, 2.9, 23.5), (15.5, 2.0, 14.5), 46), lifts=((15.5, 2.9, 12.5), (15.5, 2.0, 3.5), 46), desk=((8.5, 2.9, 17.5), (8.5, 2.0, 8.5), 46), wine=((9.6, 2.5, 27.4), (6.4, 1.6, 19.4), 60), steak=((20.8, 2.5, 27.4), (23.6, 1.6, 19), 60), clock=((15.5, 3.6, 19.8), (15.5, .2, 13), 60), plan=((15.5, 28, 15.6), (15.5, 0, 15.5), 56))
-    H = R.hall = masonry.Hall((.6, -.2, 1.0), (29.4, 5.5, 30.2)); H.seeds = [(15.5, 1.5, 18)]; T = suite(H); H.fields[''] = {}; more(H, T)
-    shell(R, H, T); lifts(R, H, T); ceiling(R, H, T); ground(R, H, T); clockworks(R, H, T); desks(R, H, T); wine(R, H, T); beef(R, H, T); furnish(R, H, T)
+    H = R.hall = masonry.Hall((.6, -.2, 1.0), (29.4, 5.5, 30.2)); H.seeds = [(15.5, 1.5, 18)]; T = suite(H); H.fields[''] = {'cut': 0}; more(H, T)
+    shell(R, H, T); lifts(R, H, T); ceiling(R, H, T); ground(R, H, T); clockworks(R, H, T); desks(R, H, T); wine(R, H, T); beef(R, H, T); furnish(R, H, T); lintel(R, X0 - .2, X1 + .2, H_, 27.9)
 
 
 def more(H, T):
     L = H.look; T.boards = L([0x3e2417, 0x47291a, 0x523121], lambda i, j, k: np.clip(1.5 + 1.6 * masonry.noise((i + k) * .5, j * .04, (i + k) // 47 * 3.1, 77), 0, 2.99) // 1, rough=.36, vary=.04, coat=.5, grain=1)
     T.travertine = L([0xd9cbb0, 0xcfbf9f, 0xe2d6be], masonry.veins(34, .05, 11, 2), rough=.14, vary=.03, coat=.5, grain=1); T.pale_stone = L([0xe9dfcb, 0xdccfb6], masonry.veins(30, .04, 13, 1), rough=.14, vary=.03, coat=.5, grain=1)
-    T.copper = L([0xc47a50], rough=.3, metal=1, vary=.04, grain=1); T.steel = L([0xb8bcc0], rough=.25, metal=1, vary=.03, grain=1); T.glassgreen = L([0x357048], rough=.15, vary=.16, coat=1, grain=1); T.glassred = L([0x8a2c38], rough=.15, vary=.16, coat=1, grain=1); T.cap_red = L([0x9a2430], rough=.4, vary=.05, grain=1)
+    T.copper = L([0xc47a50], rough=.3, metal=1, vary=.04, grain=1); T.steel = L([0xb8bcc0], rough=.25, metal=1, vary=.03, grain=1); T.glassgreen = L([0x28553a], rough=.15, vary=.16, coat=1, grain=1); T.glassred = L([0x642430], rough=.15, vary=.16, coat=1, grain=1); T.cap_red = L([0x9a2430], rough=.4, vary=.05, grain=1)
     T.salt = L([0xffb49a, 0xf08f7c, 0xffd0b8, 0xe07a6a], lambda i, j, k: (np.abs(np.sin(((i + (j // 4) % 2 * 4) // 8) * 12.98 + (j // 4) * 78.2) * 4375.5) % 1 * 4).astype(int), rough=.6, glow=1.1, vary=.05, grain=1); T.meat = L([0x7a2a2c, 0x5c1c20, 0x8f3a38], lambda i, j, k: np.clip(1.5 + 2 * masonry.noise(i * .4, j * .25, k * .4, 9), 0, 2.99) // 1, rough=.5, vary=.06, coat=.3, grain=1); T.fat = L([0xf0dcbc], rough=.55, vary=.05, grain=1); T.wine_velvet = L([0x6b1d34], rough=.9, vary=.08, grain=1)
 
 
@@ -58,7 +58,7 @@ def shell(R, H, T):
     # west: over to the Delano; east: the lift to the sixty-fourth floor; south: down to registration
     H.box(1.75, 0, 14, 2, 3.0, 17, T.black1); w = H.wall(2, 0, 17, 90); vestibule(H, T, 1.75, 15.5, 90, 2.7, .95, 2.9, T.white_stone); w.box(.15, 0, -.35, 2.85, 2.85, .1, None); panes(R, w, *doorleaves(H, T, w, 1.5, 2.7, 2.85, d=-7)); R.lamp('area', at=(1.3, 2.82, 15.5), to=(0, -1, 0), power=6, size=(.6, 2.0), color=(.96, .97, 1.)); lit(R, 'Delano', 3.05, 3.12, 15.5, 90, .2, .03, 'brass')
     w = H.wall(28, 0, 14, -90); H.box(28, 0, 14, 28.3, 3.0, 17, T.black1); w.box(.55, 0, -.2, 2.45, 2.5, .1, None); liftdoors(H, T, w, 1.5, 1.9, 2.5, -4); surround(H, T, w, 1.5, 1.9, 2.5); lit(R, 'Skyfall 64', 26.95, 3.12, 15.5, -90, .2, .03, 'brass'); R.lamp('area', at=(27.5, 2.96, 15.5), power=5, size=(.4, 2.2), color=WARM); R.lamp('area', at=(2.5, 2.96, 15.5), power=5, size=(.4, 2.2), color=WARM)
-    s = H.wall(17, 0, 29, 180); H.box(14, 0, 29, 17, 3.0, 29.3, T.black1); s.box(.6, 0, -.2, 2.4, 2.4, .1, None); liftdoors(H, T, s, 1.5, 1.8, 2.4, -4); line_(H, T, H.wall(X1, 0, Z1, 180), 24, [(9.8, 13.2)])
+    s = H.wall(17, 0, 29, 180); H.box(14, 0, 29, 17, 3.0, 29.3, T.black1); s.box(.6, 0, -.2, 2.4, 2.4, .1, None); liftdoors(H, T, s, 1.5, 1.8, 2.4, -4)      # the wall in front stays flat: the eye stands behind it, and any relief would hang in the air
 
 
 def dial(w, T, u, v, angle, r=17):
@@ -75,7 +75,7 @@ def lifts(R, H, T):
         dial(N, T, u, 2.80, a)
         if open_:
             z0 = 1.45; H.carve((x - .75, 0, z0), (x + .75, 2.55, Z0), T.leaf_wood1, thick=.05); w = H.wall(x - .75, 0, z0, 0); w.panel(3, 4, 57, 36, [(1, 1, G), (1, 0, T.leaf_wood1), (None, 0, T.walnut1)]); w.panel(3, 40, 57, 98, [(2, 1, G), (None, 0, T.plain_black1)]); w.cells(3, 37, 1, 57, 39, 3, T.brass1); [(s.panel(4, 4, 54, 36, [(1, 1, G), (None, 0, T.walnut1)]), s.panel(4, 40, 54, 98, [(1, 1, G), (None, 0, T.boards)]), s.cells(4, 37, 1, 54, 39, 3, T.brass1)) for s in (H.wall(x - .75, 0, Z0 - .1, 90), H.wall(x + .75, 0, z0 + .05, -90))]
-            H.box(x - .75, 0, 2.80, x - .60, 2.55, 2.85, T.bronze1); H.box(x + .60, 0, 2.80, x + .75, 2.55, 2.85, T.bronze1); H.box(x - .45, 2.525, 1.8, x + .45, 2.55, 2.6, T.milk1); R.add('p_chrome', quad((x - .625, 1.075, z0 + .03), (x + .625, 1.075, z0 + .03), (x + .625, 2.4, z0 + .03), (x - .625, 2.4, z0 + .03), c_=(.84, .80, .72)), dens=0); R.lamp('area', at=(x, 2.50, 2.2), power=7, size=(.9, .8), color=WARM)
+            H.box(x - .75, 0, 2.80, x - .60, 2.55, 2.85, T.bronze1); H.box(x + .60, 0, 2.80, x + .75, 2.55, 2.85, T.bronze1); H.box(x - .45, 2.525, 1.8, x + .45, 2.55, 2.6, T.milk1); R.add('silvered', quad((x - .625, 1.075, z0 + .03), (x + .625, 1.075, z0 + .03), (x + .625, 2.4, z0 + .03), (x - .625, 2.4, z0 + .03), c_=(.84, .80, .72)), dens=0); R.lamp('area', at=(x, 2.50, 2.2), power=7, size=(.9, .8), color=WARM)
         else: N.box(u - .85, 0, -.25, u + .85, 2.65, 0, T.bronze1); N.box(u - .75, 0, -.2, u + .75, 2.55, .025, None); liftdoors(H, T, N, u, 1.5, 2.55, -4)
         c = q_(u + 1.08); N.cells(c, 41, 1, c + 4, 51, 3, T.brass1); N.cells(c + 1, 43, 3, c + 3, 45, 4, T.glow1); N.cells(c + 1, 47, 3, c + 3, 49, 4, T.glow1); R.lamp('spot', at=(x, H_ - .02, 4.3), to=(0, -1, -.35), power=16, angle=66, blend=.8, radius=.05, color=WARM); lamp(H, T, x, H_, 4.3)
     lit(R, 'Tower Lifts', 13.75, 3.84, 3.18, 0, .22, .03, 'neon', tone=(1., .74, .40)); N.cells(q_(10.75) - 40, q_(3.68), 0, q_(10.75) + 40, q_(4.14), 6, T.plain_black1); N.frame(q_(10.75) - 40, q_(3.68), q_(10.75) + 40, q_(4.14), 1, 7, T.gold1)
@@ -183,7 +183,7 @@ def wine(R, H, T):
         for f, (w, L) in H.faces((x - .65, z - .65, x + .65, z + .65), .275).items():
             for k in range(4): v = 2 + 32 * k; w.cells(-12, v - 2, 0, 64, v - 1, 11, T.gold1); w.cells(0, v - 1, 0, 52, v, 1, T.light1 if hasattr(T, 'light1') else T.glow1); w.cells(0, v + 27, 0, 52, v + 28, 8, T.milk1); bottles(H, T, w, 1, v, 10, 5, 7, k * 4 + ord(f[0]))
     for f, (w, L) in H.faces(q, .275).items(): o = (w.o + H.lo) * CELL; p = lambda u, v: o + w.U * u - w.N * .012 + np.array([0, v, 0]); R.add('glass', quad(p(.05, 0), p(L - .05, 0), p(L - .05, y1 - .3), p(.05, y1 - .3)), dens=0, gives='wine', cut=0)
-    [R.lamp('area', at=(x + a, y, z + b), to=(-a, -.6, -b), power=4.5, size=(1.3, .08) if a == 0 else (.08, 1.3), color=WARM) for a, b in ((0, .84), (.84, 0), (-.84, 0)) for y in (.95, 1.75, 2.55, 3.35)]
+    [R.lamp('area', at=(x + a, y, z + b), to=(-a, -.6, -b), power=2.4, size=(1.3, .08) if a == 0 else (.08, 1.3), color=WARM) for a, b in ((0, .84), (.84, 0), (-.84, 0)) for y in (.95, 1.75, 2.55, 3.35)]
     with H.group('sign_wine', gives=1, cut=1): w = H.wall(6.95, 0, 17.35, 0); pass
     board(R, H, T, 'Aureole', 8.2, 18.6, 'a'); board(R, H, T, 'Stripsteak', 21.9, 18.6, 's'); board(R, H, T, 'Resort Dining', 12.8, 17.6, 'd')
     lit(R, 'Aureole', x, y1 - .20, z + s + .06, 0, .30, .03, 'neon', tone=(1., .56, .36), gives='wine', cut=0)
@@ -191,10 +191,10 @@ def wine(R, H, T):
 
 
 def board(R, H, T, text, x, z, k):
-    """a host's stand with the name of the house over it"""
+    """a host's stand with the name of the house on its front: nobody is hidden by it"""
     name = f'stand_{k}'
-    with H.group(name, gives=1, cut=1): bar(H, T, (x - .40, z - .20, x + .40, z + .20), 1.075, 1); w = H.wall(x, 0, z - .15, 0); [w.cells(s, 43, 0, s + 1, 58, 1, T.gold1) for s in (-10, 9)]; w.cells(-24, 58, -1, 24, 70, 2, T.plain_black1); w.frame(-25, 57, 25, 71, 1, 3, T.gold1); H.box(x - .20, 1.075, z - .05, x + .15, 1.10, z + .15, T.wine_velvet)
-    lit(R, text, x, 1.55, z - .085, 0, .15, .02, 'neon', tone=(1., .80, .48), wide=1.1, gives=name, cut=0)
+    with H.group(name, gives=1, cut=1): bar(H, T, (x - .40, z - .20, x + .40, z + .20), 1.075, 1); w = H.wall(x, 0, z + .2, 0); w.cells(-24, 27, 0, 24, 39, 4, T.plain_black1); w.frame(-25, 26, 25, 40, 1, 5, T.gold1); H.box(x - .20, 1.075, z - .05, x + .15, 1.10, z + .15, T.wine_velvet)
+    lit(R, text, x, .775, z + .315, 0, .15, .02, 'neon', tone=(1., .80, .48), wide=1.1, gives=name, cut=0)
 
 
 def beef(R, H, T):

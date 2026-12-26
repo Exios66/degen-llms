@@ -108,6 +108,11 @@ function flame(p, at, s = 1) {
   p.halo({ at: [x, y + 0.16 * s, z + 0.1], color: 0xff8a3a, size: 1.5 * s, alpha: 0.4, flicker: 0.22 });
 }
 
+/** Flames that dance: `list` holds [[x, y, z], size] round the place they burn at. */
+function fire(p, at, list, k = 0) {
+  p.move({ at }, (m) => { for (const [spot, s] of list) flame(m, spot, s); }, (o, t) => { o.scale.set(1, 0.9 + Math.sin(t * (7.3 + k) + k * 2) * 0.12 + Math.sin(t * (11.9 - k) + k) * 0.06, 1); o.rotation.y = Math.sin(t * 1.9 + k * 2) * 0.35; });
+}
+
 /** Soft-edged vertical ray for god rays, stage beams and laser haze. */
 function rayPicture(p, w, h, c, a, opts = {}) {
   p.picture(w, h, {
@@ -274,7 +279,7 @@ defineProp("tikiTorch", (p, { h = 1.7, light = true }) => {
   }
   p.lathe([[0.03, 0], [0.09, 0.1], [0.11, 0.24], [0.08, 0.26], [0.001, 0.2]], { at: [0, h - 0.27, 0], color: 0x7a5228, mat: "matte", seg: 12 });
   for (let i = 0; i < 3; i += 1) p.torus(0.075 + i * 0.015, 0.012, { at: [0, h - 0.2 + i * 0.07, 0], rot: [HALF, 0, 0], color: 0xd0a45e, mat: "matte", seg: 12, tubeSeg: 5 });
-  flame(p, [0, h - 0.03, 0], 0.9);
+  fire(p, [0, h - 0.03, 0], [[[0, 0, 0], 0.9]]);
   if (light) p.light({ at: [0, h + 0.5, 0.2], color: 0xff9a4a, intensity: 5, distance: 5.5, halo: 0 });
 });
 
@@ -1149,8 +1154,7 @@ defineProp("fireFountain", (p, { w = 4, d = 2 }) => {
   for (let i = 0; i < Math.round(w * 3); i += 1) p.box(0.15, 0.1, 0.02, { at: [-w / 2 + 0.2 + i * 0.333, 0.24, d / 2 + 0.004], color: [0x2fb6b4, 0x15808c, PAL.gold][i % 3], mat: "gloss", bevel: 0 });
   for (const [x, s] of [[-w * 0.31, 1], [0, 1.45], [w * 0.31, 1]]) {
     p.lathe([[0.001, 0], [0.14, 0], [0.08, 0.1], [0.12, 0.26], [0.36, 0.46], [0.4, 0.5], [0.3, 0.48], [0.001, 0.42]].map(([a, b]) => [a * s, b * s]), { at: [x, 0.46, 0], color: 0x7a4a26, grad: 0xd8a050, mat: "metal", seg: 26 });
-    for (let i = 0; i < 5; i += 1) flame(p, [x + Math.cos(i * 1.26) * 0.14 * s, 0.46 + 0.45 * s, Math.sin(i * 1.26) * 0.14 * s], s * (0.9 + p.rand() * 0.5));
-    flame(p, [x, 0.46 + 0.45 * s, 0], s * 1.7);
+    fire(p, [x, 0.46 + 0.45 * s, 0], [...Array.from({ length: 5 }, (_, i) => [[Math.cos(i * 1.26) * 0.14 * s, 0, Math.sin(i * 1.26) * 0.14 * s], s * (0.9 + p.rand() * 0.5)]), [[0, 0, 0], s * 1.7]], x);
   }
   for (let i = 0; i < 12; i += 1) {
     const x = (p.rand() - 0.5) * (w - 0.8); const z = (i % 2 ? 1 : -1) * (d * 0.26 + p.rand() * 0.18);

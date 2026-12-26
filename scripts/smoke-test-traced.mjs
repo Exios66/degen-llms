@@ -210,6 +210,16 @@ for (const id of rooms) if (json(`${id}/room.json`).cubes) check(`${id}: near an
   }
   fine.dispose(); plain.dispose();
 });
+for (const id of rooms) if (json(`${id}/room.json`).cubes) check(`${id}: a pier that is away stays away when the simpler room arrives, and comes back whole`, () => {
+  const maps = { texture: () => null }; const probes = [{ at: new Vector3(15, 2, 15), texture: null, uniforms: { uBoxMin: { value: new Vector3() }, uBoxMax: { value: new Vector3(30, 8, 30) } } }]; const lighting = { maps, probes, share: () => null }; const was = [SHARED.uCut.value, SHARED.uFocus.value.clone()]; SHARED.uCut.value = 1; let paired = 0;
+  const load = (file, light) => new RoomCubes(unpacked(`${id}/${file}`), { quality: "high", lighting, light }); const fine = load("room.vox"); const all = fine.giving; const piers = all.filter((o) => !o.wall); let now = 0;
+  // The guest arrives right behind each of them; the simpler room comes a moment later.
+  const stand = (one, there) => { fine.giving = [one]; const { min, max } = one.box; const x = (min.x + max.x) / 2; SHARED.uFocus.value.set(x, 0, there ? min.z - 1 : max.z + 30); const eye = new Vector3(x, Math.min(2.9, (min.y + max.y) / 2 + 0.5), max.z + (there ? 0.5 : 40)); for (let i = 0; i < 40; i += 1) fine._yield(eye, now += 33); fine.giving = all; };
+  for (const one of piers) { stand(one, true); assert.equal(one.gone, 1, one.name); } const own = piers.map((one) => one.meshes.length); const plain = load("room.small.vox", maps); fine.pair(plain); paired = piers.reduce((n, one, i) => n + one.meshes.length - own[i], 0);
+  for (const { name, meshes, away } of piers) assert.ok(meshes.every((mesh) => !mesh.visible && mesh.userData.gone) && away.every((share) => share.value === 1), `${name}: something of it still hides the guest`);
+  for (const one of piers) { stand(one, false); assert.ok(one.meshes.every((mesh) => mesh.visible) && one.away.every((share) => share.value === 0), `${one.name}: it stands again`); }
+  if (piers.length) assert.ok(paired > 0, "the simpler room has piers too"); fine.dispose(); plain.dispose(); SHARED.uCut.value = was[0]; SHARED.uFocus.value.copy(was[1]);
+});
 // What is to be used is there to be seen, and nobody walks through what stands on the floor. Rooms are listed here once they are clean.
 for (const id of ["strip_sidewalk", "registration_lobby", "main_resort", "casino_floor_south"]) {
   const solid = await cubesInTheWay(docs, id);

@@ -152,8 +152,8 @@ def lobby_lion(v):
 
 
 @thing('grand_piano', cell=.0125, seed=1, far='half')
-def grand_piano(v):
-    BL = 'lacquer #101114'; B2 = 'lacquer #1b1c21'; GP = 'gold #cf9f50'; RED = 'felt #7a1f2a'; IV = 'porcelain #f4f0e4'
+def grand_piano(v, BL='lacquer #101114', B2='lacquer #1b1c21', a=36):
+    GP = 'gold #cf9f50'; RED = 'felt #7a1f2a'; IV = 'porcelain #f4f0e4'
     # outline of the case seen from above: straight on the left (bass), curved on the right; z: -1.40 the tail, .15 the front of the case
     R = [(-.75, .15), (-.75, -1.18), (-.71, -1.32), (-.60, -1.395), (-.44, -1.395), (-.27, -1.33), (-.13, -1.17), (-.02, -.93), (.10, -.72), (.27, -.55), (.45, -.45), (.60, -.36), (.70, -.22), (.75, -.04), (.75, .15)]; q = np.array(R); curve = np.r_[q[:2], spline(q[1:-1], 60), q[-2:]]; inner = np.c_[curve[:, 0].clip(-.71, .71), curve[:, 1]]; mid = np.array([0, -.55]); inner = mid + (curve - mid) * (.945, .957)
     def slab(P, y0, y1, c, holes=()): v.poly([(x, z) for x, z in P], y0, y1, c, 'y', holes=holes)
@@ -173,9 +173,8 @@ def grand_piano(v):
         x = -.625 + i * .025; v.box(x - .0125, x, .775, .80, .15, .4875, 'lacquer #17171a')
     v.box(-.70, .70, .8375, 1.0, .1375, .15, B2); v.box(-.25, .25, .925, .95, .1375, .15, GP)      # fallboard with a line of gold for the maker's name
     # lid, propped open; hinge on the left
-    a = 36
     with v.at(-.75, 1.0, 0, rz=a): v.sdf(lambda x, y, z: inside(curve + (.75, 0), x, z) & (y >= 0) & (y <= .024) & (z < .10), (0, 0, -1.42), (1.52, .024, .12), BL)
-    b = math.radians(a); v.line([(.69, .98, -.30), (-.75 + 1.18 * math.cos(b), 1.0 + 1.18 * math.sin(b), -.30)], GP)
+    if a: b = math.radians(a); v.line([(.69, .98, -.30), (-.75 + 1.18 * math.cos(b), 1.0 + 1.18 * math.sin(b), -.30)], GP)
     # desk for the notes
     v.box(-.33, .33, 1.0, 1.0125, .02, .10, BL)
     with v.at(0, 1.0, .05, rx=-14): v.box(-.33, .33, .0, .235, 0, .0126, BL); v.box(-.33, .33, 0, .0126, 0, .05, BL); v.box(-.20, -.005, .0126, .20, .0126, .0252, 'paper #f3efe2'); v.box(.005, .20, .0126, .20, .0126, .0252, 'paper #f3efe2')
@@ -189,6 +188,12 @@ def grand_piano(v):
         L = lambda x, y, z: np.where((np.abs(np.mod(x + .075, .15) - .075) < .009) & (np.abs(np.mod(z + .06, .12) - .06) < .009), 1, 0); v.box(-.40, .40, .4375, .5125, -.17, .17, bands(L, 'leather #1e1c20', 'leather #0e0d10'), r=.025); v.box(-.40, .40, .375, .4375, -.17, .17, BL)
         for x in (-1, 1):
             for z in (-1, 1): v.box(x * .355 - .025, x * .355 + .025, 0, .375, z * .125 - .025, z * .125 + .025, BL); v.box(x * .355 - .025, x * .355 + .025, 0, .025, z * .125 - .025, z * .125 + .025, GP)
+
+
+@thing('concert_piano', cell=.0125, seed=1, far='half')
+def concert_piano(v):
+    """the grand piano with its lid shut and in deep black without a coat: smooth from every side"""
+    grand_piano(v, 'paint #060608', 'paint #0b0b0e', 0)
 
 
 def inside(P, a, b):

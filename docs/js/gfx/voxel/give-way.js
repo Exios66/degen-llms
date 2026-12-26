@@ -16,8 +16,8 @@ export function blocks({ min, max }, from, x, y, z, clear = 0) {
   return near < far;
 }
 
-/** Whether a box is in the way of the guest's own camera. @param {number} stays how much of it is still there, 0 to 1 */
-export function inTheWay(box, eye, guest, stays = 1, clear = 0) { return box.distanceToPoint(eye) < (stays < 1 ? BACK : NEAR) || SEEN.some((y) => blocks(box, eye, guest.x, guest.y + y, guest.z, clear)); }
+/** Whether a box is in the way of the guest's own camera. @param {number} stays how much of it is still there, 0 to 1 @param {number} near metres before the lens in which it may not stand */
+export function inTheWay(box, eye, guest, stays = 1, clear = 0, near = NEAR) { return box.distanceToPoint(eye) < near + (stays < 1 ? BACK - NEAR : 0) || SEEN.some((y) => blocks(box, eye, guest.x, guest.y + y, guest.z, clear)); }
 
 /** How far something comes or goes from one picture to the next. */
 export function pace(now, then) { return SHARED.uCalm.value ? 1 : Math.min(1, Math.max(0.02, (now - (then ?? now)) / 250)); }

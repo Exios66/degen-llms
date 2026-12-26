@@ -13,8 +13,8 @@ AWN = 10      # cells: a stripe of the awning, as on the front of the house
 
 def pub(H):
     T = salon(H); L = H.look; one = lambda name, tones, field=None, **k: (setattr(T, name, L(tones, field, **k)), setattr(T, name + '1', L(tones, field, **{**k, 'grain': 1})))
-    one('turq', [0x15868a, 0x178e92], speck([3, 1], 41), rough=.38, vary=.05, coat=.5); one('deep', [0x0b3f4a, 0x0d4650], speck([2, 1], 42), rough=.5, vary=.05); one('board', [0x6a4226, 0x7a4e2e, 0x8a5a36, 0x5a3620], lambda i, j, k: np.floor(dice(k // 6, (i + 37 * (k // 6)) // 56, 0, 57) * 4), rough=.30, vary=.05, coat=.35, tilt=.05); one('creme', [0xe6d6b2, 0xdfcea8], speck([2, 1], 43), rough=.45, vary=.05, coat=.3); one('pinky', [0xe8769c, 0xe26c94], speck([3, 1], 44), rough=.28, vary=.04, coat=.8); one('coral', [0xe8604e], rough=.42, vary=.05, coat=.35)
-    cane = lambda i, j, k: np.where(np.mod(j, 22) < 1, 0, 1 + np.clip(1.5 + 1.5 * noise((i + k) * .4, j * .05, 0 * i, 45), 0, 2.99) // 1); one('cane', [0x8a6630, 0xb98c48, 0xc89c56, 0xd6ae68], cane, rough=.5, vary=.07, coat=.3); one('mat', [0xb08444, 0xb98c48, 0xc4984f], lambda i, j, k: np.floor(dice(i // 8, k // 80 + (i // 8) % 2, 0, 58) * 3), rough=.55, vary=.07, coat=.2)
+    one('turq', [0x15868a, 0x178e92], speck([3, 1], 41), rough=.38, vary=.05, coat=.5); one('deep', [0x0b3f4a, 0x0d4650], speck([2, 1], 42), rough=.5, vary=.05); one('board', [0x4e2f1c, 0x5a3822, 0x684328, 0x432718], lambda i, j, k: np.floor(dice(k // 6, (i + 37 * (k // 6)) // 56, 0, 57) * 4), rough=.30, vary=.05, coat=.35, tilt=.05); one('creme', [0xe6d6b2, 0xdfcea8], speck([2, 1], 43), rough=.45, vary=.05, coat=.3); one('pinky', [0xe8769c, 0xe26c94], speck([3, 1], 44), rough=.28, vary=.04, coat=.8); one('coral', [0xe8604e], rough=.42, vary=.05, coat=.35)
+    cane = lambda i, j, k: np.where(np.mod(j, 22) < 1, 0, 1 + np.clip(1.5 + 1.5 * noise((i + k) * .4, j * .05, 0 * i, 45), 0, 2.99) // 1); one('cane', [0x8a6630, 0xb98c48, 0xc89c56, 0xd6ae68], cane, rough=.5, vary=.07, coat=.3); one('mat', [0x92693a, 0x9a703e, 0xa47a46], lambda i, j, k: np.floor(dice(i // 8, k // 80 + (i // 8) % 2, 0, 58) * 3), rough=.55, vary=.07, coat=.2)
     one('sea', [0x1d9ca4, 0x27acb0, 0x1a8c98, 0x5ed4cc], lambda i, j, k: np.clip(1.5 + 2.2 * noise(i * .12, 0 * j, k * .12, 46), 0, 3.99) // 1, rough=.05, coat=1, vary=.04, tilt=.12, glow=.18); one('foam', [0xd8fff4], rough=.3, glow=.5, vary=.04); one('lava', [0xd82404, 0xf04206, 0xff6a0c, 0xff9a22], lambda i, j, k: np.clip(1.5 + 2.4 * noise(i * .25, j * .25, k * .25, 47), 0, 3.99) // 1, rough=.5, glow=.80, vary=.05)
     one('rock', [0x4a3038, 0x3a2630, 0x5c4044, 0x33222c], lambda i, j, k: np.floor(dice(i // 5, j // 4, k // 5, 48) * 4), rough=.85, vary=.12); one('sand', [0xdcc08c, 0xd0b27c], speck([1, 1], 49), rough=.95, vary=.1); one('pearl', [0xf6d9d0, 0xf2cdc6, 0xfae6dc], speck([2, 1, 1], 50, 2), rough=.25, coat=.8, vary=.04, tilt=.2); one('duck', [0xffc82a], rough=.4, vary=.04, coat=.4); one('popc', [0xfff2c4, 0xf4dc90], speck([1, 1], 51), rough=.8, vary=.1)
     one('chrome_', [0xb8c4c8], rough=.16, metal=1, vary=.04, tilt=.2); one('aqualit', [0x5cdcd0, 0x84ecdc, 0x42c4c0], lambda i, j, k: np.clip(1.5 + 2 * noise(i * .10, j * .10, k * .10, 52), 0, 2.99) // 1, rough=.4, glow=.60, vary=.04); one('felt_', [0x0f7a70], speck([1, 1], 53), rough=.95, vary=.06); one('tikiwood', [0x6a4022, 0x7a4c2a, 0x5a341a], speck([2, 2, 1], 54, 3), rough=.6, vary=.1)
@@ -121,7 +121,7 @@ def clam(R, T, x, z, r=1.55, way=-28):
     f = (math.sin(a), math.cos(a)); R.lamp('area', at=(x + f[0] * 1.2, .40, z + f[1] * 1.2), to=(-f[0], 1.0, -f[1]), power=7, size=(1.8, .1), color=(1, .62, .55)); R.lamp('spot', at=(x + f[0] * 2.2, 4.1, z + f[1] * 2.2), to=(-f[0] * .62, -1, -f[1] * .62), power=60, angle=52, blend=.8, radius=.08, color=(1, .90, .80))
 
 
-def volcano(R, T, x, z, r=1.58, h=1.8):
+def volcano(R, T, x, z, r=1.58, h=1.2):
     """a cone of rock in a pool, rivers of lava, small palms, a hut, a family of ducks"""
     H = R.hall; cone = lambda y: .27 + .70 * np.clip(1 - y / h, 0, 1) ** 1.3
     with H.group('pool', cut=0):
@@ -134,10 +134,10 @@ def volcano(R, T, x, z, r=1.58, h=1.8):
                 for b in np.linspace(-1, 1, 15): q = cone(y) * 1.07 + d_; dots(H, np.stack([x + np.sin(t + b * wide / q) * q, y, z + np.cos(t + b * wide / q) * q], 1), T.lava1, 1)
             q = 1.10; dots(H, [(x + math.sin(W(k) + b) * q, .3375, z + math.cos(W(k) + b) * q) for b in np.linspace(-.12, .12, 20)], T.lava1, 2)
         for a, k in ((1.0, .95), (-.95, .85), (2.7, .9)):      # palms
-            px, pz = x + 1.0 * math.sin(a), z + 1.0 * math.cos(a); P = [(px + .16 * u * u * math.sin(a), .30 + u * .85 * k, pz + .16 * u * u * math.cos(a)) for u in np.linspace(0, 1, 60)]; dots(H, P, T.cane1, 2); e = P[-1]; [blade(H, e, yaw, [(0, 0), (.14, .06), (.28, -.02), (.36, -.14)], .055, T.leaf1, notch=6) for yaw in range(0, 360, 45)]
+            px, pz = x + 1.0 * math.sin(a), z + 1.0 * math.cos(a); P = [(px + .16 * u * u * math.sin(a), .30 + u * .62 * k, pz + .16 * u * u * math.cos(a)) for u in np.linspace(0, 1, 60)]; dots(H, P, T.cane1, 2); e = P[-1]; [blade(H, e, yaw, [(0, 0), (.14, .06), (.28, -.02), (.36, -.14)], .055, T.leaf1, notch=6) for yaw in range(0, 360, 45)]
         a = -.35; hx, hz = x + 1.0 * math.sin(a), z + 1.0 * math.cos(a); H.box(hx - .14, .30, hz - .12, hx + .14, .50, hz + .12, T.cane1); H.box(hx - .04, .30, hz + .10, hx + .04, .44, hz + .125, T.amber1); [H.box(hx - .20 + i * .025, .50 + i * .025, hz - .18 + i * .025, hx + .20 - i * .025, .525 + i * .025, hz + .18 - i * .025, T.cane1) for i in range(7)]
         for i, t in enumerate((.05, .38, .70, 2.6, 4.2)): duck(H, T, x + 1.27 * math.sin(t), .28, z + 1.27 * math.cos(t), 1.45 if i == 0 else 1.0, i == 0)
-    R.lamp('area', at=(x, h + .25, z), to=(0, 1, 0), power=16, size=(.8, .8), color=(1, .42, .16)); [R.lamp('area', at=(x + s * math.sin(t), .55, z + s * math.cos(t)), to=(math.sin(t), .2, math.cos(t)), power=2.6, size=(.7, .4), color=(1, .5, .22)) for s in (1.28,) for t in (.5, 1.75, 3.3, 4.75)]
+    R.lamp('area', at=(x, h + .25, z), to=(0, 1, 0), power=9, size=(.8, .8), color=(1, .42, .16)); [R.lamp('area', at=(x + s * math.sin(t), .55, z + s * math.cos(t)), to=(math.sin(t), .2, math.cos(t)), power=2.6, size=(.7, .4), color=(1, .5, .22)) for s in (1.28,) for t in (.5, 1.75, 3.3, 4.75)]
 
 
 def duck(H, T, x, y, z, k=1.0, hat=False):

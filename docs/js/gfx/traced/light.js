@@ -29,8 +29,9 @@ export const ROOM = {
   uSunA: { value: new Vector3(0, 1, 0) }, uSunB: { value: new Vector3(0, 1, 0) }, uSunALight: { value: new Color(0) }, uSunBLight: { value: new Color(0) },
   /** The walls the reflections are thrown on, the point they were taken from, and how bright it is there. */
   uBoxMin: { value: new Vector3() }, uBoxMax: { value: new Vector3() }, uEye: { value: new Vector3() }, uMean: { value: 0.3 },
-  /** From where to where light on a sheet counts as sun, as a share of what the sun alone would send there; `sunFrom` in room.json. Under a low sun the sky lights the ground half as much as the sun does, and is not to be taken for it. */
-  uSunFrom: { value: new Vector2(0.35, 0.85) },
+  /** From where to where light on a sheet counts as sun, as a share of what the sun alone would send there; `sunFrom` in room.json. Under a low sun the sky lights the ground half as much as the sun does, and is not to be taken for it.
+   *  A third number, if a room gives one, is the light of open shade as the same share: a figure's shadow then takes away whatever lies above it, so that half lit spots neither turn dark nor keep a bright rim. */
+  uSunFrom: { value: new Vector3(0.35, 0.85, 0) },
   /** How dark a figure's shadow is where no sun makes it. */
   uShade: { value: 0.4 },
   /** Walls the camera may stand behind (west, east, south) and how much of what hangs on their inner side is then left out; a wall itself has no back. */
@@ -79,7 +80,7 @@ const VERT_BODY = `#include <fog_vertex>
 
 const HEAD = `#include <common>
   varying vec3 vRoomAt;
-  uniform mediump sampler3D tVolume; uniform vec3 uVolMin, uVolCell, uVolSize, uSunA, uSunB, uSunALight, uSunBLight, uBoxMin, uBoxMax, uEye; uniform vec4 uVolHeights; uniform vec2 uSunFrom;
+  uniform mediump sampler3D tVolume; uniform vec3 uVolMin, uVolCell, uVolSize, uSunA, uSunB, uSunALight, uSunBLight, uBoxMin, uBoxMax, uEye; uniform vec4 uVolHeights; uniform vec3 uSunFrom;
   uniform float uTraced, uMean, uShade, uCut, uMost;
   #ifdef ROOM_GIVES
     uniform float uGone;
@@ -216,8 +217,10 @@ const WORLD_MAPS = `
         float own = clamp(uMirrorOwn, 0.0, 1.0) * clamp(seen.a, 0.0, 1.0) * step(0.9, bareNormal.y) * step(abs(vRoomAt.y), uMirrorReach);
         #ifdef CUBES
           // Light marble under wax: its own colour gives way to the picture, or nothing dark would ever be seen in it; hardly from above, where its pattern is to be read, more the flatter one looks.
-          float wax = own * smoothstep(0.45, 0.2, material.roughness) * (vRoomAt.y < -0.06 ? 0.03 + 0.72 * pow(flatly, 1.5) : 0.08 + 0.72 * flatly * flatly);     // a sunk road is wet and mirrors from farther up
+          float wax = own * smoothstep(0.45, 0.2, material.roughness) * (vRoomAt.y < -0.06 ? 0.03 + 0.72 * pow(flatly, 1.5) : 0.06 + 0.46 * flatly * flatly);     // a sunk road is wet and mirrors from farther up
           irradiance *= 1.0 - wax; totalEmissiveRadiance += seen.rgb * wax; iblRadiance *= 1.0 - own;
+          // three.js lets the sky lamp shine in polish as well (getIndirectLightRadiance): one even grey over the whole floor, in which nothing mirrored could be seen.
+          if (vRoomAt.y > -0.06) radiance *= 1.0 - own;
         #else
           iblRadiance = mix(iblRadiance, seen.rgb, own);
         #endif
@@ -331,7 +334,7 @@ export function worldMaterial(material, { mirror = 0, reach = 0.05, cut = false,
           #ifdef ROOM_LIVE
             { vec3 l = (exp2(texture2D(tLive, vLightMapUv).rgb * uLiveCode.y) - 1.0) / uLiveCode.x; baked += uLive[0] * l.r + uLive[1] * l.g + uLive[2] * l.b; }
           #endif
-          float sunIs = roomLum(sunFallen); if (sunIs > 0.004) sunlit = smoothstep(uSunFrom.x, uSunFrom.y, roomLum(baked) / sunIs);
+          float sunIs = roomLum(sunFallen); if (sunIs > 0.004) { float share = roomLum(baked) / sunIs; sunlit = uSunFrom.z > 0.0 ? clamp(share - uSunFrom.z, 0.0, 1.0) : smoothstep(uSunFrom.x, uSunFrom.y, share); }
         #else
           RoomLight near_ = roomLight(vRoomAt + facingWorld * 0.15); sunlit = smoothstep(0.35, 0.75, near_.v.x);
         #endif

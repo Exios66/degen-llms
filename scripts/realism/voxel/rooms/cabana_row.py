@@ -20,8 +20,8 @@ def words(R, t, x, y, z, r=0, size=.2, depth=.018, mat='bronze', font='marc', **
 def build(R):
     R.world = dict(place='lazy_river', bearing=10, gain=1.0, low=dict(day_gold=(250, 14, .75), day_dawn=(132, 12, .40))); R.look = 'day_morning'; R.webp = 80; R.extra['sunFrom'] = [.75, 1.0]; R.cubes = True; R.volume = (0, 0, 30, 30, 2.0, [.4, 1.4, 3.2, 6.0]); R.cell = 70
     R.layers = {'day_noon': dict(spp=24, less=2), 'day_night': dict(spp=24, less=2, gain=1.5), 'day_morning': dict(spp=14), 'day_gold': dict(spp=24, less=2, gain=(2.7, 2.25, 1.75)), 'day_dusk': dict(spp=24, less=2, gain=1.5), 'day_dawn': dict(spp=14, gain=(2.4, 2.15, 1.9)), **{'lamp_' + k: dict(spp=32, less=2, gain=g) for k, g in (('windows', 2.4), ('streets', 3.6), ('floods', 3.0))}}
-    R.probes = [((15, 2.4, 13), (-40, 0, -14), (70, 40, 60)), ((15, 2.4, 23), (-40, 0, -14), (70, 40, 60))]; R.camera = {'open': True}; R.signed = ['mandalay_beach']; R.keep = ['birdFlock', 'cabCanal:live:0.025', 'poolGary:live:0.025', 'hotTub:live', 'cabMister:live']
-    R.extra['materials'] = {'cream_letters': {'color': [1, .91, .72], 'emit': [.50, .42, .27], 'metal': 0, 'rough': .4}}; R.extra['ground'] = dict(middle=[15, 14], half=[17.4, 17], y=-.03); R.extra['grade'] = {'contrast': 1.12, 'bloom': .1}; R.extra['furnish'] = {'most': [3.5e4, 2.5e4], 'clear': .5}
+    R.probes = [((15, 2.4, 13), (-40, 0, -14), (70, 40, 60)), ((15, 2.4, 23), (-40, 0, -14), (70, 40, 60))]; R.camera = {'open': True}; R.signed = ['mandalay_beach']; R.keep = ['birdFlock', 'cabCanal:live:0.025', 'poolGary:live:0.025', 'hotTub:live', 'cabMister:live', 'fireFountain:live:0.025', 'tikiTorch:live:0.02']
+    R.extra['materials'] = {'cream_letters': {'color': [1, .91, .72], 'emit': [.50, .42, .27], 'metal': 0, 'rough': .4}}; R.extra['ground'] = dict(middle=[15, 14], half=[17.4, 17], y=-.03); R.extra['grade'] = {'contrast': 1.12, 'bloom': .1}; R.extra['furnish'] = {'most': [3.5e4, 1.4e5], 'clear': .5}
     R.views = dict(game=((15.5, 3.2, 24.5), (15, 1.4, 13), 50), wide=((15, 5.2, 30.5), (15, 1.2, 12), 58), cab=((8.8, 1.9, 7.6), (8.2, 1.2, 3.4), 52), bar=((15.6, 2.0, 8.6), (15, 1.5, 3.4), 52), tub=((8.5, 3.2, 14.2), (8.5, .4, 8), 55), banyan=((17.8, 2.4, 16.8), (14.6, 2.6, 9.5), 58), pond=((13.2, 2.0, 18.2), (15.4, .7, 14), 50), west=((9.8, 2.2, 16.4), (1, 1.4, 15.4), 58), east=((19.5, 2.4, 16.8), (27, 1.2, 15.5), 55), massage=((22.8, 1.8, 14.6), (25.8, .6, 12.2), 45), south=((15.5, 2.6, 19), (15.5, .8, 30), 60), top=((15, 34, 15), (15, 0, 14.9), 58), night=((9, 2.6, 17.8), (17, 1.6, 9), 60))
     H = R.hall = masonry.Hall((-2.4, -.6, -3.0), (32.4, 7.6, 31.0)); H.seeds = [(15.5, 5, 18)]; H.fields[''] = dict(common=[-.17, .17]); T = club(H, shore(H)); ways(H, T); paving(H, T)
     ground(H, T); edges(R, H, T); waters(R, H, T); huts_(R, H, T); hung(R, H, T); furnish(R); lamps(R)
@@ -89,26 +89,26 @@ def furnish(R):
     put('towel_flat', (6.95, 26.2, 0, .62, .36), (22.05, 26.2, 0, .62, .36), cut=0); put('parasol_closed', (5.3, 25.4), (23.7, 25.4, 50)); put('parasol_red', (9.7, 25.4), (19.3, 25.4, 20)); put('tiki_torch', (6.3, 5.0), (23.7, 5.0), lamp='lamp_streets'); put('beach_bag', (10.0, 27.0, 40), (18.6, 25.1, 200), cut=0)
     put('hurricane_trio', *[(x + s * 2.32, z - 2.32, 30 * s, 1, .425) for x, z in TUBS for s in (-1, 1)], cut=0); put('towel_stack_tub', *[(x - 2.32, z + 2.32, 45, 1, .425) for x, z in TUBS], model='towel_stack', cut=0); put('drinks_tray', *[(x + 2.32, z + 2.30, 20, 1, .425) for x, z in TUBS], cut=0)
     # palms: slender ones in the beds and behind the walls
-    put('palm_beach_s', (2.65, 12.3, 40), (12.4, 6.5, 90), (3.0, 26.2, 20, .97), (18.6, -1.6, 290), (28.5, 12.2, 60)); put('palm_beach_m', (17.6, 6.5, 270), (27.0, 26.2, 120), (1.4, 24.0, 200)); put('palm_beach_l', (28.6, 18.6, 30))
-    put('palm_out_s', (12.4, -2.0, 80), (1.45, 8.0, 10), model='palm_beach_s', fine=1); put('palm_out_m', (8.8, -2.0, 20), (21.6, -1.8, 140), (-1.6, 6, 40), (31.6, 8, 160), (28.6, 27.2, 80), model='palm_beach_m', fine=1); put('palm_out_l', (2.0, -1.9, 0), (28.0, -1.7, 30), (-1.7, 20.5, 200), (15.2, -2.4, 100), model='palm_beach_l', fine=1)
+    palms(put, {'s': [(2.65, 12.3, 40), (12.4, 6.5, 90), (3.0, 26.2, 20, .97), (18.6, -1.6, 290), (28.5, 12.2, 60)], 'm': [(17.6, 6.5, 270), (27.0, 26.2, 120), (1.4, 24.0, 200)], 'l': [(28.6, 18.6, 30)]}, {'s': [(12.4, -2.0, 80), (1.45, 8.0, 10)], 'm': [(8.8, -2.0, 20), (21.6, -1.8, 140), (-1.6, 6, 40), (31.6, 8, 160), (28.6, 27.2, 80)], 'l': [(2.0, -1.9, 0), (28.0, -1.7, 30), (-1.7, 20.5, 200), (15.2, -2.4, 100)]})
+    
     put('hedge_high', *[(x, -.45 - .2 * (i % 2), 0, 1.6) for i, x in enumerate((9.6, 12.1, 14.6, 17.1, 19.6))], model='hedge', cut=0); put('hedge_side', *[(s, z, 90, 1.5) for s in (.0, 30.0) for z in (2.2, 5.6, 9.0, 12.0, 15.5, 19.4, 22.8, 26.0) if s or z != 15.5], model='hedge', cut=0, fine=1)
-    g = np.random.default_rng(6); bed = {k: [] for k in ('shrub_round', 'bougainvillea', 'agave', 'grass_tuft', 'yucca', 'hedge_low', 'bed_leaf', 'bed_bloom')}; names = ['shrub_round', 'hedge_low', 'bougainvillea', 'shrub_round', 'grass_tuft', 'shrub_round', 'yucca', 'hedge_low', 'shrub_round', 'grass_tuft', 'shrub_round', 'agave']; i = 0
+    g = np.random.default_rng(6); bed = {k: [] for k in ('shrub_round', 'bougainvillea', 'agave', 'grass_tuft', 'yucca', 'hedge_low', 'bed_leaf', 'bed_bloom')}; names = ['hedge_low', 'bougainvillea', 'shrub_round', 'hedge_low', 'grass_tuft', 'hedge_low', 'bougainvillea', 'hedge_low', 'yucca', 'hedge_low', 'bougainvillea', 'hedge_low']; i = 0
     for x, ends in ((1.42, ((1.6, 12.6), (18.6, 27.8))), (28.6, ((1.6, 27.8),))):
         for a, b in ends:
             for z in np.arange(a, b, 1.15): n = names[i % 12]; i += 1; bed[n].append((x + g.normal() * .05, z + g.normal() * .1, 90 if n == 'hedge_low' else g.uniform(0, 360), g.uniform(.75, .95) * (.8 if n == 'bougainvillea' else 1), .25))
     for j, x in enumerate(np.arange(2.6, 27.6, 1.05)): bed['hedge_low' if j % 3 else 'grass_tuft'].append((x, 28.6, 0, .9, .25))
-    for j, x in enumerate(np.arange(2.5, 27.6, 1.0)): bed[('bougainvillea', 'shrub_round', 'bed_leaf')[j % 3]].append((x, 1.42, 40 * j, (.62, .75, 1.0)[j % 3], .25))
+    for j, x in enumerate(np.arange(2.5, 27.6, 1.0)): bed[('bougainvillea', 'hedge_low', 'bed_leaf')[j % 3]].append((x, 1.42, (40 * j, 0, 40 * j)[j % 3], (.62, .9, 1.0)[j % 3], .25))
     for q in BEDS:
-        n = max(2, round((q[2] - q[0]) / .55)); c = (q[1] + q[3]) / 2
-        for j in range(n): x = q[0] + (j + .5) * (q[2] - q[0]) / n; k = (j + int(q[0])) % 4; bed[('bed_bloom', 'grass_tuft', 'bed_bloom', 'agave')[k]].append((x, c + (.12 if j % 2 else -.12), 70 * j, (.95, .8, .95, .62)[k], .25))
+        n = max(2, round((q[2] - q[0]) / .66)); c = (q[1] + q[3]) / 2
+        for j in range(n): x = q[0] + (j + .5) * (q[2] - q[0]) / n; k = (j + int(q[0])) % 4; bed[('bed_bloom', 'grass_tuft', 'bougainvillea', 'agave')[k] if k < 3 or int(q[0]) % 2 else 'bed_bloom'].append((x, c + (.12 if j % 2 else -.12), 70 * j, (.95, .8, .62, .62)[k], .25))
     for j, (x, y, z, r) in enumerate(R.bowls): bed[('yucca', 'agave', 'bougainvillea')[j % 3]].append((x, z, 50 * j, r * 1.7, y - .02))
     for n, q in bed.items(): q and put(n, *q, cut=0, **({'fine': 1} if n in ('grass_tuft', 'yucca') else {}))
 
 
 def lamps(R):
-    for x, y, z, n, t, s, _ in R.hung: c = np.array(PAPER[n]) * .55 + .45 * np.array((1, .74, .46)); R.lamp('point', 'lamp_streets', at=(x, y - .75 * s, z), power=9.0 if z != 9.9 else 7.0, radius=.14, color=tuple(c))
-    for x, z in ((8.5, 12.3), (22.4, 12.0), (8.5, 18.1), (22.4, 18.0)): R.lamp('area', 'lamp_streets', at=(x, 3.5, z), to=(0, -1, 0), power=34, size=(6.4, .4), color=(1, .70, .40))
-    for x, z in ((15, 6.6), (15, 24.5)): R.lamp('spot', 'lamp_streets', at=(x, 4.4, z), to=(0, -1, .1), power=30, angle=88, blend=.9, radius=.12, color=(1, .74, .46))
+    for x, y, z, n, t, s, _ in R.hung: c = np.array(PAPER[n]) * .55 + .45 * np.array((1, .74, .46)); R.lamp('point', 'lamp_streets', at=(x, y - .75 * s, z), power=4.0 if z != 9.9 else 6.0, radius=.14, color=tuple(c))
+    for x, z in ((8.5, 12.3), (22.4, 12.0), (8.5, 18.1), (22.4, 18.0)): [R.lamp('spot', 'lamp_streets', at=(x + u, 3.4, z), to=(0, -1, 0), power=30, angle=54, blend=1, radius=.16, color=(1, .68, .38)) for u in (-2.6, 0, 2.6)]      # a pool under the lanterns, dimmer ground between
+    for x, z in ((15, 6.6), (15, 24.5)): R.lamp('spot', 'lamp_streets', at=(x, 4.4, z), to=(0, -1, .1), power=20, angle=62, blend=.9, radius=.12, color=(1, .74, .46))
     for x, z in ((2.65, 12.3), (12.4, 6.5), (17.6, 6.5), (3.0, 26.2), (27, 26.2), (28.5, 12.2)): R.lamp('spot', 'lamp_floods', at=(x + .35, .40, z + .40), to=(-.03, 1, -.05), power=8, angle=46, blend=.9, radius=.05, color=HOT)
     for x, z in ((6.3, 5.0), (23.7, 5.0)): R.lamp('point', 'lamp_streets', at=(x, 1.95, z), power=5, radius=.08, color=(1, .56, .24))
     for z in (13.9, 17.1): R.lamp('point', 'lamp_streets', at=(1.95, 1.8, z), power=1.6, radius=.08, color=WARM)

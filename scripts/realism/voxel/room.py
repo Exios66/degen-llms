@@ -52,14 +52,16 @@ def divided(H, seeds, W, light=2, clean=False):
     return parts
 
 
-def coarse(H, least=None, flat=(), slab=16, twice=None):
-    """the same room in cubes twice as large, for low graphics: a large cube stands where half of it was full (least: {group: how many of its 8 cells are enough}, for bars and leaves) and takes the tone that shows most, what glows before what does not. flat: groups one cell high, which are painted on what they lie on. twice: {group: (how many of 8, None or the ids of a lining that shows only where nothing lies over it)} for long slanting things that save nothing at twice the size: they are drawn at four times it"""
-    P = copy.deepcopy(H.P); [k.update(grain=1) for k in P.stuffs]; n = len(P.ids); group = np.array([i[1] for i in P.ids]); need, first = votes(P); wins = need == 1; paint = np.zeros(65536, bool); paint[1:n] = np.isin(group[1:], [P.groups.index(k) for k in flat])
+def coarse(H, least=None, flat=(), slab=16, twice=None, drop=()):
+    """the same room in cubes twice as large, for low graphics: a large cube stands where half of it was full (least: {group: how many of its 8 cells are enough}, for bars and leaves) and takes the tone that shows most, what glows before what does not. flat: groups one cell high, which are painted on what they lie on. twice: {group: (how many of 8, None or the ids of a lining that shows only where nothing lies over it)} for long slanting things that save nothing at twice the size: they are drawn at four times it. drop: groups of fine inlay that are left out: at twice the size they would be blotches"""
+    P = copy.deepcopy(H.P); [k.update(grain=1) for k in P.stuffs]; n = len(P.ids); group = np.array([i[1] for i in P.ids]); need, first = votes(P); wins = need == 1; paint = np.zeros(65536, bool); paint[1:n] = np.isin(group[1:], [P.groups.index(k) for k in flat]); out_ = np.zeros(65536, bool); out_[1:n] = np.isin(group[1:], [P.groups.index(k) for k in drop])
     for k, v in (least or {}).items(): need[1:n][group[1:] == P.groups.index(k)] = v
     need[wins] = 1
     g = H.grid; assert not any(k % 2 for k in g.shape); out = np.zeros([k // 2 for k in g.shape], np.uint16)
     for x in range(0, g.shape[0], slab):
-        x1 = min(x + slab, g.shape[0]); b = np.pad(g[max(x - 1, 0):x1 + 1], ((int(x == 0), int(x1 == g.shape[0])), (1, 1), (1, 1)), mode='edge'); m = paint[b]
+        x1 = min(x + slab, g.shape[0]); b = np.pad(g[max(x - 1, 0):x1 + 1], ((int(x == 0), int(x1 == g.shape[0])), (1, 1), (1, 1)), mode='edge')
+        if drop: b[out_[b]] = 0
+        m = paint[b]
         if m.any(): below = b[:, :-1]; below[m[:, 1:]] = b[:, 1:][m[:, 1:]]; b[m] = 0
         out[x // 2:x1 // 2] = halved(b, need, first)
     for k, (v, lining) in (twice or {}).items():

@@ -12,10 +12,11 @@ SEA = (.62, 1, .94); CORAL = (1, .56, .42)
 
 
 def build(R):
-    R.volume = (2.6, 2.6, 27.4, 27.6, 2.07, [.4, 1.3, 2.7, 4.4]); R.layers = {'always': dict(spp=24)}; R.world = None; R.cubes = True; R.even = True; R.extra['materials'] = {k: dict(v) for k, v in MATS.items()}; R.coarse = dict(least=dict(hut=3, arch9=2, arch19=2), flat=('rugs',))
+    R.volume = (2.6, 2.6, 27.4, 27.6, 2.07, [.4, 1.3, 2.7, 4.4]); R.layers = {'always': dict(spp=24)}; R.world = None; R.cubes = True; R.even = True; R.extra['materials'] = {k: dict(v) for k, v in MATS.items()}; R.coarse = dict(least=dict(hut=3, arch9=2, arch19=2), flat=('rugs',), drop=('shells',))
+    R.bold = dict(fat=.009, tone=(1, .88, .66)); R.extra['crowd'] = {'mirror': 11, 'small': .17, 'shade': 14, 'lost': .006}; R.extra['labels'] = {'main_resort': 4.7}      # over the arches and the board of the bar
     R.look = 'always'; R.extra['grade'] = {'contrast': 1.24, 'sat': 1.1, 'bloom': .15}; R.extra['deep'] = [.5, 2.0]; R.white = (1.62, 1.72, 1.95); R.cell = 60; box_ = ((X0, 0, Z0), (X1, H_, Z1)); R.probes = [((15.5, 2.2, 20.4), *box_), ((15.5, 2.4, 11), *box_), ((5.4, 2.2, 11.5), *box_), ((25.4, 2.2, 17.5), *box_)]
     R.camera = dict(roof=H_ - .1, min=[X0 + .5, Z0 + 1], max=[X1 - .5, 36], end=Z1 - .3, front=True, back=.015, walls=[X0, X1, Z1 - .09]); R.signed = ['main_resort', 'mandalay_place', 'house_of_blues', 'ultra_arena', 'mandalay_beach']; R.seats = [(3.3, 6.15), (26.7, 12.1), (26.7, 15.1)]; R.keep = []
-    R.views = dict(game=((15.5, 2.9, 27.8), (15.5, 2.0, 18), 46), enter=((15.5, 2.9, 13.6), (15.5, 2.0, 4), 46), wheel=((15.5, 2.9, 21), (15.5, 2.0, 12), 46), west=((7.6, 2.9, 17), (6, 2.0, 7), 46), east=((23, 2.9, 17.5), (23.5, 2.0, 8), 46), bar=((15.5, 2.9, 33), (15.5, 1.8, 23), 46), lounge=((10, 2.9, 28.6), (14.5, 2.1, 22), 50), plan=((15.5, 25, 15.6), (15.5, 0, 15.5), 62), up=((15.5, 1.7, 20.5), (15.5, 5.6, 12), 60))
+    R.views = dict(game=((15.5, 2.9, 27.8), (15.5, 2.0, 18), 46), enter=((15.5, 2.9, 13.6), (15.5, 2.0, 4), 46), wheel=((15.5, 2.9, 21), (15.5, 2.0, 12), 46), west=((7.6, 2.9, 17), (6, 2.0, 7), 46), east=((23, 2.9, 17.5), (23.5, 2.0, 8), 46), bar=((15.5, 2.9, 33), (15.5, 1.8, 23), 46), lounge=((10, 2.9, 28.6), (14.5, 2.1, 22), 50), doors=((8.0, 2.9, 27.6), (2, 1.7, 22.2), 46), arena=((21.6, 2.9, 15), (28, 1.7, 7), 46), plan=((15.5, 25, 15.6), (15.5, 0, 15.5), 62), up=((15.5, 1.7, 20.5), (15.5, 5.6, 12), 60))
     H = R.hall = masonry.Hall((-.8, -.2, -.6), (30.8, 7.6, 30)); H.seeds = [(15.5, 2, 20.6)]; T = seas(H); H.fields[''] = {'cut': 0}; T.silk_wall = T.silk_sea
     shell(R, H, T); overhead(R, H, T); ground(R, H, T); north(R, H, T); wheel_(R, H, T); west(R, H, T); east(R, H, T); lounges(R, H, T)
 
@@ -31,12 +32,9 @@ def shell(R, H, T):
         for p in posts[k]: q = {'n': (p, Z0, 0), 'w': (X0, p, 90), 'e': (X1, p, -90), 's': (p, Z1, 180)}[k]; pil(H, T, *q, FRIEZE); wave(H, T, wall_, q_(u(p) - .30), q_(u(p) + .30), q_(FRIEZE), q_(TOP - FRIEZE))
     cornice(H, T.dark, HALL, H_, .80); n, w, e = (W[k][0] for k in 'nwe')
     archway(H, T, n, un(13.95), un(17.05), 3.3, .3); b = H.wall(15.5, 0, .9, 0); lining(H, T, b, -1.5, 1.5, 3.3, silk=T.silk, tall=False); shell_(H, T, n, un(15.5), 3.60, .30); screen(R, T, 'mega_jackpot', 15.5, 2.05, .9, 0, 2.4, .52, .05, 1.2); R.lamp('area', at=(15.5, 3.28, 1.5), power=4.5, size=(1.6, .4), color=GLOW)
-    # ways out in the side walls, each with a glimpse behind it
-    for x, z, r, text, tone, glow, name in ((X0, 23.5, 90, 'The Shoppes', T.teal1, (1, .92, .78), 'promo_gold'), (X1, 23.5, -90, 'House of Blues', H.look([0x1a2a5c], rough=.25, coat=.8, grain=1), (.45, .55, 1), None), (X1, 7.5, -90, 'Arena', T.burgundy1, (1, .62, .40), 'bout')):
-        s = 1 if r == 90 else -1; wall_, u = (w, uw) if s > 0 else (e, ue); archway(H, T, wall_, u(z) - 1.5, u(z) + 1.5, 3.0); a, c = sorted((x - s * .3, x - s * 2.2)); H.carve((a, 0, z - 1.8), (c, 3.1, z + 1.8), T.mahogany); H.box(a, -.05, z - 1.8, c, 0, z + 1.8, T.black, 'full'); a, c = sorted((x - s * .35, x)); H.box(a, 0, z - 1.5, c, 3.0, z + 1.5, None); back = H.wall(x - s * 2.2, 0, z, r); lining(H, T, back, -1.8, 1.8, 3.05, tall=False, silk=T.silk_red if text != 'The Shoppes' else T.silk); shell_(H, T, wall_, u(z), 3.28, .30)
-        R.lamp('area', at=(x - s * 1.3, 3.05, z), power=5, size=(.8, 2.4), color=glow); sign(R, T, text, x + s * .45, 3.40, z, r, 3.0, .50, tone, .30, .14, rods=H_)
-        if name: screen(R, T, name, x - s * 2.15, 1.95, z, r, 2.2, .9, .05, 1.0)
-        else: neon(H, T, back, 0, 1.95, [('blue', arc(0, 0, .62, .62, 0, 360, 60)), ('coral', [(.30, .34), (.12, .16), (-.02, .08), (-.16, -.02), (-.30, -.24), (-.12, -.36), (.04, -.22), (.10, -.04), (.02, .08)]), ('gold', [(.12, .16), (.44, .48)])], 1.2, 3, (1.9, 1.7))
+    # ways out in the side walls
+    for x, z, r, text, tone in ((X0, 23.5, 90, 'The Shoppes', T.teal1), (X1, 23.5, -90, 'House of Blues', H.look([0x1a2a5c], rough=.25, coat=.8, grain=1)), (X1, 7.5, -90, 'Arena', T.burgundy1)):
+        s = 1 if r == 90 else -1; wall_, u = (w, uw) if s > 0 else (e, ue); archway(H, T, wall_, u(z) - 1.5, u(z) + 1.5, 3.0); a, c = sorted((x - s * .3, x)); H.box(a, -.05, z - 1.5, c, 0, z + 1.5, T.black); doors(R, H, T, wall_, x, z, u(z)); shell_(H, T, wall_, u(z), 3.28, .30); sign(R, T, text, x + s * .45, 3.40, z, r, 3.0, .56, tone, .36, .14, rods=H_)
     for x in (6.8, 24.4): eye(H, T, x, 3.90, Z0 + .02, 0)
     for x, z, r in [(X0, z, 90) for z in (12.0, 14.9, 16.6, 27.2)] + [(X1, z, -90) for z in (4.2, 19.9, 26.6)]: W_ = H.wall(x, 0, z, r); sconce(H, T, W_, 0, 2.55); a = math.radians(r); R.lamp('point', at=(x + .28 * math.sin(a), 2.72, z + .28 * math.cos(a)), power=.22, radius=.06, color=COVE)
     for name, x, z, r, y in (('flamingo', 12.4, Z0, 0, 2.75), ('palm', 18.25, Z0, 0, 2.75), ('shell', 5.0, Z0, 0, 2.75), ('cocktail', 26.2, Z0, 0, 2.60), ('bolt', X0, 10.0, 90, 2.75), ('dice', X0, 16.55, 90, 2.9), ('palm', X1, 19.6, -90, 2.6)):
@@ -50,9 +48,10 @@ def overhead(R, H, T):
         H.box(X0 - .1, H_, Z0 - .1, X1 + .1, H_ + .1, Z1 + .1, T.walnut); H.box(14, H_, Z1, 17, H_ + .1, 29.4, T.walnut)
         coffers(R, T, (X0 + .5, 18.8, X1 - .5, Z1 - .4), H_, (9, 3), 3.4); coffers(R, T, (X0 + .5, Z0 + .5, X1 - .5, 9.2), H_, (9, 2), 3.4); coffers(R, T, (X0 + .5, 9.2, 10.6, 18.8), H_, (3, 3), 3.4); coffers(R, T, (20.4, 9.2, X1 - .5, 18.8), H_, (3, 3), 3.4); H.box(10.6, H_ - .025, 9.2, 20.4, H_, 18.8, T.cream1); H.ring((10.6, 9.2, 20.4, 18.8), H_ - .05, H_, .10, T.gold1)
         rotunda(R, T, 15.5, 14.0, 4.6, H_, 3, .5, .55)
+    # jellyfish of glass, each on its own rod (part of the thing); they go before the lens comes near
     for i in range(7):
-        a = i * TAU_ / 7; x, z = 15.5 + 3.35 * math.sin(a), 14 + 3.35 * math.cos(a); put(R, 'jelly_lamp', (x, z, 30 * i, 1.0, 4.95 - .28 * (i % 3)), cut=0); H.now = 'wires'; H.fields.setdefault('wires', {}).update(cut=0, light=0, mirror=0); H.box(x - .0125, 4.95 - .28 * (i % 3), z - .0125, x + .0125, 6.0, z + .0125, T.brass1); H.now = ''; R.lamp('area', at=(x, 3.75 - .28 * (i % 3), z), power=2.4, size=(.7, .7), color=(.80, 1, .92))
-    for x, z in ((7.4, 22.6), (23.4, 22.6)): put(R, 'jelly_side', (x, z, 0, 1.15, 4.75), model='jelly_lamp', cut=1); H.box(x - .0125, 4.7, z - .0125, x + .0125, 5.6, z + .0125, T.brass1); R.lamp('area', at=(x, 3.4, z), power=6, size=(.8, .8), color=(1, .86, .72))
+        a = i * TAU_ / 7; x, z, y = 15.5 + 3.35 * math.sin(a), 14 + 3.35 * math.cos(a), 5.45 - .25 * (i % 3); put(R, 'jelly_lamp', (x, z, 30 * i, 1.0, y), cut=1, near=4.0); R.lamp('area', at=(x, y - 1.2, z), power=2.6, size=(.7, .7), color=(.80, 1, .92))
+    for x, z in ((7.4, 22.6), (23.4, 22.6)): put(R, 'jelly_side', (x, z, 0, 1.0, 5.15), model='jelly_lamp', cut=1, near=4.0); R.lamp('area', at=(x, 3.9, z), power=7, size=(.8, .8), color=(1, .86, .72))
 
 
 def ground(R, H, T):
@@ -77,7 +76,7 @@ def ground(R, H, T):
 
 def north(R, H, T):
     # the derby under its board
-    screen(R, T, 'tote', 21.5, 2.62, Z0, 0, 5.0, 1.55, .12, .5, (.6, 1, .75)); sign(R, T, 'Pavilion Derby', 21.5, 3.78, Z0 + .12, 0, 4.2, .42, T.jade1, .26, .14, both=False); screen(R, T, 'dressage', 9, 2.62, Z0, 0, 4.2, 1.55, .12, .5, (.7, .85, 1)); sign(R, T, 'Dressage', 9, 3.78, Z0 + .12, 0, 3.0, .42, T.teal1, .26, .14, both=False)
+    screen(R, T, 'tote', 21.5, 2.62, Z0, 0, 5.0, 1.55, .12, .5, (.6, 1, .75)); sign(R, T, 'Pavilion Derby', 21.5, 3.77, Z0 + .12, 0, 4.2, .54, T.jade1, .36, .14, both=False); screen(R, T, 'dressage', 9, 2.62, Z0, 0, 4.2, 1.55, .12, .5, (.7, .85, 1)); sign(R, T, 'Dressage', 9, 3.77, Z0 + .12, 0, 3.0, .54, T.teal1, .36, .14, both=False)
     with H.group('derby', cut=0): derby(R, H, T, 21.3, 6.3)
     with H.group('ring', cut=0): arena(R, H, T, 9.0, 5.3)
     put(R, 'sofa_2', (7.9, 7.75, 180, .72), (10.5, 7.75, 180, .72), tint=(.25, .62, .64)); put(R, 'kentia', (12.75, 3.4, 330, .84), (18.25, 3.4, 150, .84), (2.8, 26.4, 90, .84), (26.9, 26.3, 200, .84), (2.8, 21.25, 200, .8), (26.9, 21.2, 340, .8), model='kentia_brass')
@@ -108,7 +107,7 @@ def arena(R, H, T, x, z):
 def wheel_(R, H, T):
     with H.group('wheel', cut=1, gives=1): wheelstand(R, T, 15.5, 13.6, 'mega_wheel', 1.95, 1.12, turns=16)
     sign(R, T, 'Jackpot', 15.5, .235, 14.11, 0, 1.3, .14, T.burgundy1, .11, .02, both=False, bulbs=False, lamp_=0, gives='wheel')
-    neonarch(R, T, 15.5, 8.9, 5, 'South Seas'); neonarch(R, T, 15.5, 19.4, 5, 'To the beach')
+    neonarch(R, T, 15.5, 8.9, 5, 'South Seas'); neonarch(R, T, 15.5, 19.4, 5, 'Casino South', y=3.0, back='To the beach')      # each side says what lies ahead
     for a, b, c, d in ((13.62, 4.9, 13.62, 8.4), (17.38, 4.9, 17.38, 8.4), (10.0, 9.5, 21.0, 9.5), (10.0, 18.5, 21.0, 18.5), (9.4, 10.0, 9.4, 18.0), (21.6, 10.0, 21.6, 18.0)):      # lines of light in the floor
         with H.group('lines', cut=0, light=0, mirror=0): k = int(max(c - a, d - b) / .2); [H.box(a + (c - a) * i / k, -.025, b + (d - b) * i / k, a + (c - a) * i / k + .05, .0, b + (d - b) * i / k + .05, T.amber1 if i % 2 else T.bulb1) for i in range(k + 1)]
     put(R, 'blackjack_table', (11, 11.9), (19.8, 15.9)); put(R, 'roulette_table', (20, 12.3, 0, 1.05)); put(R, 'poker_table', (11.2, 16, 0, 1.12)); put(R, 'table_chair', (9.9, 13.0, 150), (11, 13.25, 180), (12.1, 13.1, 200), (19.4, 17.1, 180), (20.8, 17.0, 195), (10.4, 17.1, 170), (11.6, 17.1, 180), (9.65, 16.05, 90), (12.75, 16.05, -90), (19.0, 13.4, 172), (21.0, 13.4, 188), lo=True, tint=(.30, .62, .64))

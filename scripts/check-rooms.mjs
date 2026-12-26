@@ -18,6 +18,7 @@ const { nearestReachable } = await from("rpg/js/systems/Pathfinder.js");
 const { closes } = await from("rpg/js/world3d/crowd.js");
 const { dressingFor, footprint, interactables, standOff, usableAt } = await from("rpg/js/world3d/dressing.js");
 const { ROOMS } = await from("rpg/js/world3d/rooms/index.js");
+const { castForNpc } = await from("js/gfx/cast.js");
 const { cubesInTheWay } = await import(new URL("cubes-in-the-way.mjs", import.meta.url));
 const { linesAt } = await from("rpg/js/systems/HourWords.js");
 const { ROOM_VOICES } = await from("rpg/js/data/room-voices.js");
@@ -40,9 +41,8 @@ const triggers = json("triggers.json");
 const dialogues = json("dialogues.json");
 const BESPOKE = new Set(["blackjack", "holdem", "roulette", "house_of_blues", "rhythm", "vegas_strip_drive", "strip_drive"]);
 
-/** Rooms that are shown in cubes. Those in `mending` are being repaired: what is found there is told, but does not fail; nothing new may be added here. */
+/** Rooms that are shown in cubes. */
 const cubed = JSON.parse(readFileSync(join(root, "assets/world/rooms.json"), "utf8")).rooms;
-const mending = new Set(["registration_lobby"]);
 
 const only = process.argv.slice(2);
 const ids = Object.keys(maps).filter((id) => !only.length || only.includes(id));
@@ -164,12 +164,12 @@ for (const id of ids) {
   // Nobody stands or walks in the cubes of the room and its things: counters, piers, cars, beds of flowers.
   const cubes = cubed.includes(id) ? await cubesInTheWay(root, id) : null;
   if (cubes) {
-    const inCubes = (text) => (mending.has(id) ? console.log(`  (mending) ${id}: ${text}`) : bad(text));
     for (const g of crowd) {
       const seated = /sit|lie|lounge/.test(g.pose ?? "") ? { r: 0.08, from: 0.85, to: 1.2 } : {}; const at = g.at ? [g.at] : g.path.flatMap(([ax, az], k) => { const [bx, bz] = g.path[k + 1] ?? (closes(g) ? g.path[0] : [ax, az]); const n = Math.max(1, Math.ceil(Math.hypot(bx - ax, bz - az) / 0.1)); return Array.from({ length: n + 1 }, (_, j) => [ax + ((bx - ax) * j) / n, az + ((bz - az) * j) / n]); });
-      for (const [x, z] of at) { const thing = cubes.hit(x, z, seated); if (thing) { inCubes(`a guest ${g.path ? "walks" : "stands"} in the cubes of ${thing} at ${x.toFixed(1)},${z.toFixed(1)}`); break; } }
+      for (const [x, z] of at) { const thing = cubes.hit(x, z, seated); if (thing) { bad(`a guest ${g.path ? "walks" : "stands"} in the cubes of ${thing} at ${x.toFixed(1)},${z.toFixed(1)}`); break; } }
     }
-    for (const npc of getNpcsForMap(id)) for (const phase of [0, 1, 2, 3]) { const at = resolveNpcPosition(npc, 720, phase); const thing = cubes.hit(at.x + 0.5, at.y + 0.5); if (thing) { inCubes(`${npc.id} stands in the cubes of ${thing} at ${at.x},${at.y} in phase ${phase}`); break; } }
+    // A statue one can talk to is its own cubes.
+    for (const npc of getNpcsForMap(id).filter((n) => !castForNpc(n)?.object)) for (const phase of [0, 1, 2, 3]) { const at = resolveNpcPosition(npc, 720, phase); const thing = cubes.hit(at.x + 0.5, at.y + 0.5); if (thing) { bad(`${npc.id} stands in the cubes of ${thing} at ${at.x},${at.y} in phase ${phase}`); break; } }
   }
   // Furniture that overlaps other furniture by more than a sliver.
   const solids = (room.props ?? []).filter((i) => i.solid).map((i) => ({ i, r: footprint(i) }));

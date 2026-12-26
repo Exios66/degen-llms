@@ -18,7 +18,7 @@ def build(R):
     R.probes = [((15, 2.4, 9.6), (-40, 0, -14), (70, 40, 60)), ((15, 2.4, 22), (-40, 0, -14), (70, 40, 60))]; R.camera = {'open': True, 'round': True}; R.signed = ['registration_lobby', 'valet_garage', 'strip_luxor']; R.keep = ['stripTraffic', 'jetliner', 'birdFlock']; R.extra['grade'] = {'contrast': 1.24, 'bloom': .16}; R.extra['deep'] = [.5, 2.0]; R.extra['deepSun'] = .15; R.extra['road'] = {'y': -D}
     R.views = dict(door=((13.6, 1.7, 3.4), (15.4, 1.8, -1.6), 62), house=((9.5, 1.8, 6.4), (6.2, 2.2, -1.6), 52), game=((15, 6.4, 37), (15, 2.2, 18), 46), drive=((15, 6.2, 22), (15, 2.4, 4), 46), front=((15, 1.7, 11.5), (15, 2.6, 0), 60), west=((20, 2.2, 22), (4, 1.4, 17), 52), east=((12, 2.6, 25), (27, 1.3, 16), 52), road=((2, 1.7, 19.6), (24, .8, 13.5), 46), top=((15, 26, 33), (15, 0, 14.5), 52), pool=((14.6, 2.6, 11.4), (8, .6, 4), 50), rose=((15, 5, 27.5), (15, 0, 21.5), 50), signs=((16, 2.6, 27), (24, 2.2, 14), 50))
     H = R.hall = masonry.Hall((X0, -.5, Z0), (X1, 6.3, Z1)); H.box(X0, 0, Z0, X1, 6.3, Z1, None); H.seeds = [(15, 3, 9), (15, 3, 24)]; T = looks(H)
-    ground(R, H, T); hotel(R, H, T); garden(R, H, T); signs(R, H, T); pavement(R, H, T); far(R); lights(R); plants(R)
+    ground(R, H, T); hotel(R, H, T); garden(R, H, T); signs(R, H, T); pavement(R, H, T); far(R); lights(R); plants(R); joint(H, T)
 
 
 def pane(R, x0, y0, x1, y1, z, mat='glass', **k): R.add(mat, quad((x0, y0, z), (x1, y0, z), (x1, y1, z), (x0, y1, z)), dens=0, **k)
@@ -79,6 +79,14 @@ def ground(R, H, T):
         for x, z in ((6.2, 21.9), (7.4, 21.9), (8.6, 21.9), (21.2, 21.15), (22.4, 21.15), (23.6, 21.15)): G.fine(x, z, star(), T, ['gold', 'coral'])
         for z in (12, 18):      # letters of steel in the kerb are left to the sharp things
             pass
+
+
+def joint(H, T):
+    """the row between the kerb and its studs, which nobody had paved: grass turned to stone cell by cell, so that every face, and with it the light on it, stays as it is"""
+    with H.group('floor'):
+        stone = H.look([0xcfc1a2, 0xc4b594, 0xd8ccb2], rough=.47, vary=.05).ids(); b = H.grid[H.c(13, 0):H.c(17, 0), :, H.c(18.15, 2):H.c(18.2, 2)]
+        for n in ('lawn', 'lawn2', 'lawn3'):
+            for k, i in enumerate(getattr(T, n).ids()): b[b == i] = stone[k % 3]
 
 
 # ── the hotel ──

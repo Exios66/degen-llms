@@ -13,13 +13,13 @@ SLIDE = [[0.2, 4.0, 0.9], [1.7, 3.8, 0.6], [3.6, 3.4, -0.25], [5.2, 2.95, 0.1], 
 
 
 def build(R):
-    R.world = dict(place='mandalay_beach', bearing=220, gain=1.0, low=dict(day_gold=(250, 14, .75), day_dawn=(132, 12, .40))); R.look = 'day_morning'; R.cubes = True; R.volume = (0, 0, 30, 30, 2.0, [.4, 1.4, 3.2, 6.0]); R.cell = 70
+    R.world = dict(place='mandalay_beach', bearing=220, gain=1.0, low=dict(day_gold=(250, 14, .75), day_dawn=(132, 12, .40))); R.look = 'day_morning'; R.webp = 80; R.cubes = True; R.volume = (0, 0, 30, 30, 2.0, [.4, 1.4, 3.2, 6.0]); R.cell = 70
     R.layers = {'day_noon': dict(spp=24, less=2), 'day_night': dict(spp=24, less=2, gain=1.5), 'day_morning': dict(spp=14), 'day_gold': dict(spp=24, less=2, gain=1.5), 'day_dusk': dict(spp=24, less=2, gain=1.5), 'day_dawn': dict(spp=14), **{'lamp_' + k: dict(spp=32, less=2, gain=g) for k, g in (('windows', 2.2), ('streets', 4.0), ('floods', 3.4), ('signs', 1.8))}}
     R.probes = [((15, 2.4, 12), (-40, 0, -14), (70, 40, 60)), ((15, 2.4, 23), (-40, 0, -14), (70, 40, 60))]; R.camera = {'open': True}; R.signed = ['reef_tunnel', 'cabana_row']; R.keep = ['surf:live', 'birdFlock', 'poolFin:live:0.03', 'poolFloat:live:0.05', 'poolGary:live:0.025', 'poolSlide:live', 'grottoFalls:live']; R.coarse = dict(least=dict(stage=3))
     R.extra['ground'] = dict(middle=[15, 14], half=[17.4, 17], y=-.03); R.extra['grade'] = {'contrast': 1.12, 'bloom': .1}; R.extra['furnish'] = {'most': [3.5e4, 2.5e4], 'clear': .5}
     R.views = dict(game=((15.5, 3.2, 21.6), (15.5, 1.2, 12), 46), wide=((15, 5.2, 30.5), (15, 1.2, 12), 58), stage=((10.5, 2.4, 11), (9, 1.4, 3), 50), grotto=((19.5, 2.6, 11.5), (21, 1.4, 3), 50), slide=((8.5, 2.6, 14.5), (4, 2.6, 7), 52), sand=((11, 2.4, 18.2), (12.5, 0, 14.4), 50), west=((8.4, 1.8, 14.9), (1, 1.4, 15.4), 55), east=((21, 2.6, 19), (28, 1.4, 15), 55), kiosk=((21, 2.4, 13.5), (26.5, 1.3, 8.4), 50), huts=((21, 2.8, 26.5), (27, 1.2, 22.5), 50), south=((15.5, 2.6, 21), (15.5, .8, 30), 60), top=((15, 34, 15), (15, 0, 14.9), 58))
     H = R.hall = masonry.Hall((-2.4, -.6, -3.0), (32.4, 7.6, 31.0)); H.seeds = [(15.5, 5, 12)]; H.fields[''] = dict(common=[-.17, .17]); T = shore(H)
-    ground(H, T); edges(R, H, T); shoreside(R, H, T); north(R, H, T); sides(R, H, T); furnish(R); lamps(R)
+    ground(H, T); edges(R, H, T); shoreside(R, H, T); north(R, H, T); sides(R, H, T); strings(R, H, T); furnish(R); lamps(R)
 
 
 def words(R, t, x, y, z, r=0, size=.2, depth=.018, mat='bronze', font='marc', **k): R.add(mat, at(at(letters(t, size, depth, font, res=2), 0, 0, .004), x, y, z, r), dens=0, **k)
@@ -91,7 +91,8 @@ def north(R, H, T):
     words(R, 'MANDALAY BAY BEACH', 15.5, 2.40, 1.78, size=.20, depth=.02, mat='bronze')
     with H.group('stage', cut=1): can = stage(H, T, 8.8, 3.1)
     words(R, 'MANDALAY BAY', 8.8, 2.255, 4.56, size=.21, depth=.012, mat='enamel')
-    for x, y, z in can: R.lamp('spot', 'lamp_signs', at=(x, y, z), to=(-(x - 8.8) * .12, -.75, -.9), power=5, angle=70, blend=.8, radius=.05, color=(1, .80, .58) if round(x * 10) % 2 else (.62, .70, 1))
+    for x, y, z in can: R.lamp('spot', 'lamp_signs', at=(x, y, z), to=(-(x - 8.8) * .12, -.75, -.9), power=12, angle=74, blend=.8, radius=.05, color=(1, .74, .48) if round(x * 10) % 2 else (.70, .56, 1))
+    R.lamp('area', 'lamp_signs', at=(8.8, 2.35, 4.2), to=(0, -.55, -1), power=16, size=(4.4, .2), color=WARM)
     grotto(R, H, T)
     with H.group('tower', cut=1): tower(H, T, 3.1, 7.3)
     with H.group('slide', cut=1):
@@ -126,6 +127,13 @@ def sides(R, H, T):
     with H.group('huts', cut=1): huts(H, T, 26.9, 22.4, -90)
     for x in (13.4, 17.6):
         with H.group('posts_s', cut=1): b = lambda e, y0, y1, k: H.box(x - .2 - e, y0, 28.8 - e, x + .2 + e, y1, 29.2 + e, k); b(0, 0, .8, T.temple); b(.05, 0, .15, T.temple); b(.05, .8, .85, T.temple_pale); tiers(H, T.temple, x, 29.0, .4, .4, .85, 2, .1, .1, .1, T.temple_pale)
+
+
+def strings(R, H, T):
+    """warm bulbs from palm to palm along both sides, over the stage and behind gate and grotto"""
+    with H.group('festoon', cut=1, light=0):
+        for a, b, sag in (((2.7, 3.5, 10.4), (6.5, 3.6, 15.2), .5), ((6.5, 3.6, 15.2), (2.8, 3.4, 18.4), .45), ((2.8, 3.4, 18.4), (3.4, 3.5, 23), .45), ((27.2, 3.6, 5.2), (25.6, 3.6, 13.4), .6), ((25.6, 3.6, 13.4), (27.2, 3.4, 17.9), .45), ((5.4, 4.8, 2.5), (12.2, 4.8, 2.5), .5), ((12.2, 4.8, 2.5), (18.6, 4.8, -2.0), .4), ((18.6, 4.8, -2.0), (27.2, 4.4, 5.2), .3)):
+            for p in festoon(H, T, a, b, sag): R.lamp('point', 'lamp_streets', at=p, power=4, radius=.12, color=HOT)
 
 
 # ── what stands about ──

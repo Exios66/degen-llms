@@ -154,7 +154,7 @@ export class TracedRoom extends Room {
     const feet = this.things.feet(); if (!feet.length || this.theme.outdoor) return;
     const map = canvasTexture("thing-shade", 64, 64, (ctx, w, h) => { const picture = ctx.createImageData(w, h); const out = (a, n) => Math.max(0, Math.abs(((a + 0.5) / n) * 2 - 1) - 0.66) / 0.34; for (let b = 0; b < h; b += 1) for (let a = 0; a < w; a += 1) picture.data.set([0, 0, 0, 255 * Math.max(0, 1 - Math.hypot(out(a, w), out(b, h))) ** 1.8], (b * w + a) * 4); ctx.putImageData(picture, 0, 0); }, { repeat: true });
     const flat = new PlaneGeometry(1, 1); flat.rotateX(-Math.PI / 2); const mesh = new InstancedMesh(flat, new MeshBasicMaterial({ map, color: 0, transparent: true, opacity: 0.62, depthWrite: false, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }), feet.length);
-    feet.forEach(({ x, z, wide, deep, turn }, i) => { place.makeRotationY(turn); place.scale(v.set(wide / 0.66 + 0.14, 1, deep / 0.66 + 0.14)); place.setPosition(x, this._floor(x, z) + 0.006, z); mesh.setMatrixAt(i, place); });
+    const lay = () => { this._laid = this.things.parted; feet.forEach(({ x, z, wide, deep, turn, at }, i) => { place.makeRotationY(turn); place.scale(v.set(wide / 0.66 + 0.14, 1, deep / 0.66 + 0.14).multiplyScalar(this.things.gone(...at, 0.01) ? 0 : 1)); place.setPosition(x, this._floor(x, z) + 0.006, z); mesh.setMatrixAt(i, place); }); mesh.instanceMatrix.needsUpdate = true; }; lay(); this._shade = lay;
     mesh.frustumCulled = false; mesh.renderOrder = 1; mesh.layers.set(NO_MIRROR); mesh.name = "shade"; mesh.userData.owned = true; mesh.material.userData.owned = true; this.scene.add(mesh);
   }
 
@@ -259,7 +259,7 @@ export class TracedRoom extends Room {
   }
 
   /** The work the card does between two pictures. */
-  draw(renderer, eye, dots) { if (!this.lighting) return; this.things?.look(eye, dots); this.traffic?.look(eye, dots); this.cubes?.look(eye, dots); for (const [o, far] of this.hidden) o.visible = !far(eye) && !o.userData.gone; this.lighting.tick(renderer, this.now ?? 0, this.scene, this._unseen()); }
+  draw(renderer, eye, dots) { if (!this.lighting) return; this.things?.look(eye, dots); if (this._shade && this._laid !== this.things.parted) this._shade(); this.traffic?.look(eye, dots); this.cubes?.look(eye, dots); for (const [o, far] of this.hidden) o.visible = !far(eye) && !o.userData.gone; this.lighting.tick(renderer, this.now ?? 0, this.scene, this._unseen()); }
 
   /** Whether something tall stands between the eye and a place: marks over people fade there. */
   hides(eye, x, y, z) { return Boolean(this.things?.hides(eye, x, y, z) || this.cubes?.hides(eye, x, y, z)); }

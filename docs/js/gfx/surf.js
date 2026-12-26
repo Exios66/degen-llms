@@ -17,8 +17,8 @@
  * is remembered between frames: a wave is known from the clock alone.
  */
 import {
-  BufferAttribute, BufferGeometry, Color, DataTexture, DoubleSide, LinearFilter, LinearMipmapLinearFilter, Mesh, Points,
-  RGBAFormat, RepeatWrapping, ShaderMaterial, Vector3, Vector4,
+  BufferAttribute, BufferGeometry, Color, DataTexture, DoubleSide, LinearFilter, LinearMipmapLinearFilter, Mesh, PlaneGeometry, Points,
+  RGBAFormat, RepeatWrapping, ShaderMaterial, Vector2, Vector3, Vector4,
 } from "../../vendor/three.bundle.js";
 import { HALO_SCALE, SHARED, SKY } from "./kit.js";
 import { hash2, seeded } from "./hash.js";
@@ -823,4 +823,36 @@ export function looseWater(kind, sources, n, tint = 0xf4fdff) {
   }));
   cloud.frustumCulled = false; cloud.renderOrder = 4; cloud.userData.owned = true;
   return cloud;
+}
+
+const SHEET_FRAG = `precision highp float; varying vec2 vAt; uniform float uTime, uCalm, uWindows; uniform vec2 uSize; uniform vec3 uKey, uKeyDir, uSkyLight, uGroundLight;
+  float die(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+  float cloud(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(die(i), die(i + vec2(1.0, 0.0)), f.x), mix(die(i + vec2(0.0, 1.0)), die(i + vec2(1.0, 1.0)), f.x), f.y); }
+  void main() {
+    // What falls gets faster: the pattern is laid along the time a drop has been on its way, so its threads grow longer towards the foot.
+    float down = (1.0 - vAt.y) * uSize.y, x = (vAt.x - 0.5) * uSize.x, since = sqrt(down + 0.06), t = uTime * mix(1.0, 0.35, uCalm);
+    float wide = cloud(vec2(x * 7.0 + 3.0, since * 2.2 - t * 1.5)), fine = cloud(vec2(x * 26.0, since * 5.0 - t * 3.4)), thread = cloud(vec2(x * 60.0 + 9.0, since * 3.0 - t * 2.3));
+    float foot = smoothstep(uSize.y - 0.75, uSize.y - 0.1, down), lip = 1.0 - smoothstep(0.0, 0.22, down);
+    float white = smoothstep(0.42, 0.78, 0.42 * wide + 0.34 * fine + 0.24 * thread + 0.30 * foot + 0.10 * lip);
+    float side = min(vAt.x, 1.0 - vAt.x) * uSize.x, edge = smoothstep(0.0, 0.13, side - 0.16 * cloud(vec2(sign(x) * 4.0, since * 3.0 - t * 2.0)) * since);
+    vec3 n = normalize(vec3((fine - 0.5) * 0.9, 0.35, 1.0)); vec3 light = (mix(uGroundLight, uSkyLight, n.y * 0.5 + 0.5) + uKey * (0.75 * max(dot(n, uKeyDir), 0.0) + 0.25 * max(uKeyDir.y, 0.0))) / 3.1416;
+    vec3 col = mix(vec3(0.10, 0.36, 0.38), vec3(0.86, 0.95, 0.96), white) * light;
+    // After dark the lamps under the water shine up into it.
+    col += mix(vec3(0.0, 0.07, 0.09), vec3(0.10, 0.34, 0.38), white) * uWindows * (0.25 + 0.15 * vAt.y * vAt.y + 0.75 * foot);
+    gl_FragColor = vec4(min(col, vec3(12.0)), edge * mix(0.42, 0.95, white) * smoothstep(0.0, 0.05, vAt.y));
+    #include <tonemapping_fragment>
+    #include <colorspace_fragment>
+  }`;
+
+/** A sheet of falling water `w` wide and `h` high, its middle at 0, that leans out as it falls. It takes the light of the scene it hangs in. */
+export function fallingSheet(w, h) {
+  const g = new PlaneGeometry(w, h, 1, 10); const at = g.attributes.position; for (let i = 0; i < at.count; i += 1) at.setZ(i, 0.1 * Math.sqrt(Math.max(0, 0.5 - at.getY(i) / h)));
+  const uniforms = { ...daylight(), uTime: SHARED.uTime, uCalm: SHARED.uCalm, uSize: { value: new Vector2(w, h) } };
+  const sheet = new Mesh(g, new ShaderMaterial({ transparent: true, depthWrite: false, side: DoubleSide, fog: false, uniforms, vertexShader: "varying vec2 vAt; void main() { vAt = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }", fragmentShader: SHEET_FRAG }));
+  let lamps = null; const toward = new Vector3();
+  sheet.onBeforeRender = (renderer, scene) => {
+    if (lamps?.scene !== scene) lamps = { scene, sun: scene.children.find((o) => o.isDirectionalLight), hemi: scene.children.find((o) => o.isHemisphereLight) };
+    if (lamps.sun && lamps.hemi) shine(uniforms, { sun: lamps.sun, hemi: lamps.hemi, sunDir: toward.copy(lamps.sun.position).sub(lamps.sun.target.position).normalize() });
+  };
+  sheet.renderOrder = 3; sheet.userData.owned = true; return sheet;
 }

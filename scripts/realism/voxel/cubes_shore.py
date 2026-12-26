@@ -315,3 +315,16 @@ def sand_castle(H, T, x, z):
     for s in (-1, 1): [turret(H, T, x + s * w, z + t * d, .175, y, .52) for t in (-1, 1)]
     H.box(x - .25, y, z - .2, x + .25, .8, z + .2, T.castle1); H.box(x - .3, .75, z - .25, x + .3, .8, z + .25, T.castle1); t = turret(H, T, x, z, .13, .8, .26); flag(H, T, x, z, t, .28); [turret(H, T, x + s * .2, z + t * .15, .06, .8, .12) for s in (-1, 1) for t in (-1, 1)]
     f = H.wall(x, .1, z + d + .075, 0); [f.cells(-e, 0, -1, e, h, 0, T.castle_dark1) for e, h in ((3, 6), (2, 7), (1, 8))]; [H.wall(x, .1, z + .2, 0).cells(u - 1, v, -1, u + 1, v + 3, 0, T.castle_dark1) for u in (-5, 0, 5) for v in (18, 23)]
+
+
+# ── lights on strings ──
+def festoon(H, T, a, b, sag=.5, step=.65):
+    """a string of bulbs from a to b (x, y, z), hanging `sag` metres in the middle -> places for its lamps, about one every two metres. The bulbs are a group of their own, H.now + '_l', and burn with the street lamps"""
+    a, b = np.array(a, float), np.array(b, float); L = np.hypot(*(b - a)[[0, 2]]); at = lambda t: a + (b - a) * t - np.array([0, 4 * sag * t * (1 - t), 0]); e = 2 * E; now = H.now; last = None
+    for t in np.linspace(0, 1, int(L / E)):
+        p = at(t); c = tuple(int(math.floor(v / d)) for v, d in zip(p, (e, E, e)))
+        if c != last: H.box(c[0] * e, c[1] * E, c[2] * e, c[0] * e + e, c[1] * E + E, c[2] * e + e, T.drape1, 'empty'); last = c
+    n = max(2, int(round(L / step)))
+    with H.group(now + '_l', lamp='lamp_streets', light=0):
+        for i in range(n): p = at((i + .5) / n); x, y, z = (math.floor(v / e) * e for v in p); H.box(x - e / 2, y - .125, z - e / 2, x + e * 1.5, y - .025, z + e * 1.5, T.milk1, 'empty')
+    k = max(1, int(round(L / 2.2))); return [tuple(float(v) for v in at((i + .5) / k) - np.array([0, .22, 0])) for i in range(k)]

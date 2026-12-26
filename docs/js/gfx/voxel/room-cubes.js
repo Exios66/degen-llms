@@ -18,6 +18,8 @@ import { Atlas, readVox } from "./vox-file.js";
 const POLISH = 0.95;
 /** Stone under wax mirrors more than stone. */
 const SHINE = 2.1;
+/** Dark wood and black stone that mirror only a little (`mirror` below .3): under wax they would lie in a grey haze. */
+const OILED = 1.4;
 const middle = new Vector3(); const box = new Box3(); const size_ = new Vector3();
 /** Every part has two levels where the simpler room is at hand: triangles that the fine ones may add in all, how many dots of the screen a cube of 5 cm must be large, and how long a level stays. */
 const MOST = { high: 45000, ultra: 260000 }; const COARSE = { high: 2.8, ultra: 1.8 }; const STAY = 0.88;
@@ -47,7 +49,7 @@ export class RoomCubes {
       if (!part.geometry) continue; const { boundingBox: size } = part.geometry; const probeAt = probeFor(lighting.probes, size.getCenter(middle)); const floor = Boolean(part.mirror) && size.min.y < 0.05 && size.max.y < 0.1; const reach = floor && size.min.y < -0.06 ? 0.2 : 0.05; const cut = size.max.y > 1.15 && (part.cut != null ? Boolean(part.cut) : size.min.y < 2.4); // over what is low one looks anyway
       const gives = part.gives ? { value: 0 } : null; const key = [gives ? part.name : cut, floor && part.mirror, reach, Boolean(part.light), part.lamp ?? "", probeAt].join("|");
       if (!this.materials.has(key)) {
-        const probe = lighting.probes[probeAt]; const Kind = rich && (!part.light || floor) ? MeshPhysicalMaterial : MeshStandardMaterial; const base = new Kind({ name: "cubes" }); if (floor) base.ior = SHINE; else if (base.isMeshPhysicalMaterial) { base.clearcoat = 1; base.clearcoatRoughness = 0.08; }
+        const probe = lighting.probes[probeAt]; const Kind = rich && (!part.light || floor) ? MeshPhysicalMaterial : MeshStandardMaterial; const base = new Kind({ name: "cubes" }); if (floor && part.mirror < 0.3) Object.assign(base, { ior: OILED, envMapIntensity: 0.4 }); else if (floor) base.ior = SHINE; else if (base.isMeshPhysicalMaterial) { base.clearcoat = 1; base.clearcoatRoughness = 0.08; }
         if (part.light) base.lightMap = (light ?? lighting.maps).texture(0); base.envMap = probe?.texture ?? null;
         this.materials.set(key, cubed(worldMaterial(base, { cut, box: probe?.uniforms, mirror: floor ? POLISH * part.mirror : 0, reach, gives, glow: part.lamp ? lighting.share(part.lamp) : null }), { atlas: this.atlas, fine: !low, hollow: !part.light }));
       }

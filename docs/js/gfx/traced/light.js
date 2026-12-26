@@ -212,7 +212,7 @@ const WORLD_MAPS = `
         float own = clamp(uMirrorOwn, 0.0, 1.0) * clamp(seen.a, 0.0, 1.0) * step(0.9, bareNormal.y) * step(abs(vRoomAt.y), uMirrorReach);
         #ifdef CUBES
           // Light marble under wax: its own colour gives way to the picture, or nothing dark would ever be seen in it; hardly from above, where its pattern is to be read, more the flatter one looks.
-          float wax = own * smoothstep(0.45, 0.2, material.roughness) * (0.03 + 0.72 * pow(flatly, 3.2));
+          float wax = own * smoothstep(0.45, 0.2, material.roughness) * (0.03 + 0.72 * pow(flatly, vRoomAt.y < -0.06 ? 1.5 : 3.2));     // a sunk road is wet and mirrors from farther up
           irradiance *= 1.0 - wax; totalEmissiveRadiance += seen.rgb * wax; iblRadiance *= 1.0 - own;
         #else
           iblRadiance = mix(iblRadiance, seen.rgb, own);

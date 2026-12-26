@@ -37,7 +37,7 @@ The commands are those of `../world` (README there): `python ../world/build.py N
 What a room may ask of the game (words in `room.json`, set through `R.extra`, `R.camera`, `R.layers`):
 `city={'place', 'bearing', 'behind': 1}` a town behind windows that lie at the guest's back, loaded when a photographer turns round; `pond={'at', 'r', 'floor'}` water with koi (`docs/js/gfx/voxel/pond.js`);
 `camera front=True` for a hall whose front wall is open: the eye keeps away from the corners, so that nothing beyond the side walls shows; `share=[[height of the sun, share], …]` on a layer, also on `always`: lamps dimmed by day and late at night;
-`R.even = True` takes the last blotches of colour and light out of large quiet walls (`even` in `../world/filter.py`); a thing with `dear=1` keeps its fine cubes from afar and on low graphics: the landmark of a room.
+`R.under = [(x0, z0, x1, z1)]` lights the floor under a thing that gives way like the floor round it. `R.even = True` takes the last blotches of colour and light out of large quiet walls (`even` in `../world/filter.py`); a thing with `dear=1` keeps its fine cubes from afar and on low graphics: the landmark of a room.
 Staff stand clear of their desks, every thing that can be used is there in cubes, and the tiles that the plan shuts (`solid` in `docs/rpg/js/world3d/rooms/`) fit the cubes that stand on them.
 
 Checks: `node scripts/smoke-test-traced.mjs`, `node scripts/check-rooms.mjs`.

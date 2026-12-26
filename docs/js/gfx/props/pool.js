@@ -1,6 +1,6 @@
 /** Pool wing: the beach and wave pool, cabanas, beach club, night rave and Shark Reef. */
 import { FONT_DISPLAY, FONT_SCRIPT, FONT_UI, PAL, css, defineProp, fbm, finishMaterial, hash2 } from "../kit.js";
-import { Sea, looseWater, seaOf } from "../surf.js";
+import { Sea, fallingSheet, looseWater, seaOf } from "../surf.js";
 import { waterMaterial } from "../surfaces.js";
 import { RIDER_COUNT, Rider, SURFER_COUNT, Surfer, slideRun } from "../sea-life.js";
 import { BufferAttribute, BufferGeometry, CatmullRomCurve3, CircleGeometry, CylinderGeometry, IcosahedronGeometry, LatheGeometry, Mesh, PlaneGeometry, Quaternion, RepeatWrapping, Shape, SphereGeometry, Vector2, Vector3 } from "../../../vendor/three.bundle.js";
@@ -312,7 +312,7 @@ defineProp("grottoFalls", (p, { w = 9 }) => {
   for (const [x, y, z, h, fw] of [[0, 2.62, 0.02, 2.85, 1.5], [-w * 0.26, 1.85, 0.2, 2.05, 0.95], [w * 0.255, 1.75, 0.2, 1.95, 1.05]]) {
     p.mirror((s) => rock(p, 0.3, [x + s * (fw / 2 + 0.12), y + 0.08, z - 0.12], cliff));
     p.box(fw * 0.9, 0.05, 0.66, { at: [x, y + 0.18, z - 0.24], color: 0x8fe6ee, mat: "gloss", bevel: 0.02, seg: 1 });
-    p.move({ at: [x, y - h / 2 + 0.16, z + 0.14] }, (m) => waterfallPicture(m, fw, h, { rot: [-0.05, 0, 0] }), (o, t) => scroll(o, 0, t * 0.55));
+    p.move({ at: [x, y - h / 2 + 0.16, z + 0.08] }, () => {}, once(() => fallingSheet(fw, h)));
     // Where it lands the sea itself boils (see surf.js); over that hangs a mist that thickens and thins.
     p.move({ at: [x, 0.02, z + 0.5] }, (m) => { for (let i = 0; i < 4; i += 1) puff(m, fw * (0.75 + m.rand() * 0.4), { a: 0.13, at: [(i / 3 - 0.5) * fw * 0.8, 0.16 + m.rand() * 0.14, i * 0.05], rot: [-0.35, 0, m.rand() * TAU] }); }, (o, t) => {
       const u = o.userData; if (!u.poured) { u.poured = true; const at = o.parent.matrixWorld.elements; seaOf(o)?.pour(at[12], at[14] - 0.1, fw * 0.8); }

@@ -137,7 +137,7 @@ export class Things {
   /** Where things touch the floor, for the dark under them: the middle, size and turn of what lies in their lowest hand's breadth. */
   feet() {
     const known = new Map(); const foot = (shape) => { if (!known.has(shape)) { const { position } = shape.levels.at(-1).attributes; const b = [Infinity, Infinity, -Infinity, -Infinity]; for (let i = 0; i < position.count; i += 1) if (position.getY(i) < 0.12) { const [x, z] = [position.getX(i), position.getZ(i)]; b[0] = Math.min(b[0], x); b[1] = Math.min(b[1], z); b[2] = Math.max(b[2], x); b[3] = Math.max(b[3], z); } known.set(shape, b); } return known.get(shape); };
-    return this.stands.flatMap(({ shape, at: [x, y, z, turn, scale] }) => { if (Math.abs(y) > 0.05 || !shape.near) return []; const [x0, z0, x1, z1] = foot(shape); if (!(x1 > x0)) return []; const a = (turn * Math.PI) / 180; const [u, w] = [((x0 + x1) / 2) * scale, ((z0 + z1) / 2) * scale]; return [{ x: x + u * Math.cos(a) + w * Math.sin(a), z: z - u * Math.sin(a) + w * Math.cos(a), wide: (x1 - x0) * scale, deep: (z1 - z0) * scale, turn: a }]; });
+    return this.stands.flatMap(({ shape, at: [x, y, z, turn, scale] }) => { if (Math.abs(y) > 0.05 || !shape.near) return []; const [x0, z0, x1, z1] = foot(shape); if (!(x1 > x0)) return []; const a = (turn * Math.PI) / 180; const [u, w] = [((x0 + x1) / 2) * scale, ((z0 + z1) / 2) * scale]; return [{ at: [x, z], x: x + u * Math.cos(a) + w * Math.sin(a), z: z - u * Math.sin(a) + w * Math.cos(a), wide: (x1 - x0) * scale, deep: (z1 - z0) * scale, turn: a }]; });
   }
 
   /** How high what stands at a place reaches, for the mark over it; null where nothing stands. */
@@ -148,8 +148,8 @@ export class Things {
     return this.placed.some((item) => { if (!item.box || item.gone || !item.seen || item.box.max.y < y - 0.6) return false; item.box.getSize(size); room.copy(item.box).expandByVector(size.set(-0.22 * size.x, 0, -0.22 * size.z)); return blocks(room, eye, x, y, z); });
   }
 
-  /** Whether what stands at a place has given way: its name goes with it. */
-  gone(x, z) { return this.placed.some((item) => item.gone && Math.hypot(item.at.x - x, item.at.z - z) < 1); }
+  /** Whether what stands at a place has given way: its name goes with it, and the dark under it. `parted` counts such changes. */
+  gone(x, z, near = 1) { return this.placed.some((item) => item.gone && Math.hypot(item.at.x - x, item.at.z - z) < near); }
 
   /** What stands between the eye and the guest, or right before the lens, goes cube by cube, the whole thing, and comes back when the way is clear. */
   _yield(eye, now = performance.now()) {
@@ -157,7 +157,7 @@ export class Things {
     for (const item of this.placed) {
       if (!item.dye) continue; const away = open && inTheWay(item.box, eye, guest, item.dye.w, this.clear);
       const next = away ? Math.max(0, item.dye.w - quick) : Math.min(1, item.dye.w + quick); if (next === item.dye.w) continue;
-      item.dye.w = next; item.mesh.setColorAt(item.id, item.dye); const gone = next === 0; if (gone !== Boolean(item.gone)) { item.gone = gone; item.mesh.setVisibleAt(item.id, item.seen && !gone); }
+      item.dye.w = next; item.mesh.setColorAt(item.id, item.dye); const gone = next === 0; if (gone !== Boolean(item.gone)) { item.gone = gone; this.parted = (this.parted ?? 0) + 1; item.mesh.setVisibleAt(item.id, item.seen && !gone); }
     }
   }
 

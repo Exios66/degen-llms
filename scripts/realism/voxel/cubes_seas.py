@@ -197,7 +197,7 @@ def slots(R, T, places, first=0, stool=.62, base=True, bare=()):
         if base: W = H.wall(x, 0, z, r); W.box(-.50, 0, -.45, .50, .05, .45, T.ebony1); W.box(-.50, .025, .425, .50, .05, .45, T.gold1)
         R.lamp('area', at=(x + .56 * math.sin(a), 1.35, z + .56 * math.cos(a)), to=(math.sin(a), -.5, math.cos(a)), power=.75, size=(.5, .7), color=TINTS[n - 1])
         sat = any(math.hypot(x + .8 * math.sin(a) - u, z + .8 * math.cos(a) - v) < .2 for u, v in getattr(R, 'seats', ())); out = .8 if sat else stool
-        if sat or i not in bare: put(R, 'casino_stool', (x + out * math.sin(a), z + out * math.cos(a), r + 180 + (0 if sat else i * 47 % 25 - 12)), lo=True)
+        if sat or i not in bare: put(R, 'stool_more' if i % 3 == 1 and not sat else 'casino_stool', (x + out * math.sin(a), z + out * math.cos(a), r + 180 + (0 if sat else i * 47 % 25 - 12)), model='casino_stool', lo=True, **({'fine': 1} if i % 3 == 1 and not sat else {}))      # a third is left out on low
 
 
 def row(x, z, n, r): return [(x + i + .5, z, r) if round(r / 90) % 2 == 0 else (x, z + i + .5, r) for i in range(n)]
@@ -235,7 +235,7 @@ def divider(R, T, x, z, w=3.0, r=0, h=.70, d=.55, seed=0):
     H = R.hall; W = H.wall(x, 0, z, r); n, D, v = q_(w / 2), q_(d / 2), q_(h); W.cells(-n - 1, 0, -D - 1, n + 1, 4, D + 1, T.black1); W.cells(-n, 4, -D, n, v - 2, D, T.mahogany1); W.cells(-n - 1, v - 3, -D - 1, n + 1, v - 2, D + 1, T.line1); W.cells(-n - 2, v - 2, -D - 2, n + 2, v, D + 2, T.black1); W.cells(-n + 3, v - 4, -D + 3, n - 3, v, D - 3, None); W.cells(-n + 3, v - 5, -D + 3, n - 3, v - 4, D - 3, T.soil1); m = max(1, round(w / 1.0))
     for F, L in ((W, 2 * n), (H.wall(x, 0, z, r + 180), 2 * n)): [F.panel(-n + round(L * i / m) + 3, 7, -n + round(L * (i + 1) / m) - 3, v - 6, [(1, 1, T.line1), (2, 0, None), (1, 1, T.line1)], D) for i in range(m)]
     a = math.radians(r); k = max(2, round(w / .62))
-    for i in range(k): u = (i + .5) / k * (w - .3) - (w - .3) / 2; put(R, 'div_leaf' if i % 2 else 'div_bloom', (x + u * math.cos(a), z - u * math.sin(a), 70 * i + 31 * seed, 1, h - .10), model='bed_leaf' if i % 2 else 'bed_bloom', cut=1)
+    for i in range(k): u = (i + .5) / k * (w - .3) - (w - .3) / 2; put(R, ('div_bloom', 'div_leaf', 'div_more', 'div_leaf')[i % 4], (x + u * math.cos(a), z - u * math.sin(a), 70 * i + 31 * seed, 1, h - .10), model='bed_leaf' if i % 2 else 'bed_bloom', cut=1, **({'fine': 1} if i % 4 == 2 else {}))      # half of the blossoms are left out on low
 
 
 def till(R, T, x0, x1, back, front, h=4.6, windows=4, label='Cashier', top=1.1, tall=2.5, name='mega_jackpot', wide=5.0):

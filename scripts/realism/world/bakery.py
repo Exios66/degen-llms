@@ -92,8 +92,8 @@ def pack(name, rest):
         z = np.load(f'{D}/{a}.mask.npz'); good = z['mask'] & ~z['inside']; L = {}; maps = {}
         for l in layers:
             x = np.nan_to_num(np.load(f'{D}/{a}.{l}.npy').astype(np.float32)); h, w = x.shape[:2]; n = good.shape[0] // h
-            if n not in maps: ok = good if n == 1 else good.reshape(h, n, w, n).mean((1, 3)) > .6; pos, nor, have = filter.places(pieces[a], w, h); ok = ok & have; maps[n] = (ok, filter.neighbours(pos, nor, ok), room.broad(R, w, h) & ok if R.hall and a == 0 else filter.wide(ok), pos, nor); log(f'atlas {a} {w}x{h}: {100 * maps[n][2].sum() / ok.sum():.0f} % in broad pieces')
-            ok, near, big, pos, nor = maps[n]; c = filter.clean(x, ok, near, big, stage.denoise); c = filter.even(c, ok, pos, nor) if getattr(R, 'even', False) else c; L[l] = stage.fill(c, ok)[::-1] * R.layers[l].get('gain', 1)
+            if n not in maps: ok = good if n == 1 else good.reshape(h, n, w, n).mean((1, 3)) > .6; pos, nor, have = filter.places(pieces[a], w, h); ok = ok & have; maps[n] = (ok, filter.neighbours(pos, nor, ok), room.broad(R, w, h) & ok if R.hall and a == 0 else filter.wide(ok), pos, nor, have); log(f'atlas {a} {w}x{h}: {100 * maps[n][2].sum() / ok.sum():.0f} % in broad pieces')
+            ok, near, big, pos, nor, have = maps[n]; c = filter.clean(x, ok, near, big, stage.denoise); c = filter.even(c, ok, pos, nor) if getattr(R, 'even', False) else c; c, ok = filter.clear(c, ok, have, pos, nor, R.under) if getattr(R, 'under', None) else (c, ok); L[l] = stage.fill(c, ok)[::-1] * R.layers[l].get('gain', 1)
         size += P.write_lightmaps(F, a, L, None, quality=getattr(R, 'webp', 90 if R.world and len(R.layers) > 6 else 86))
         if R.hall and a == 0: small = room.save(R, F, L, P)
     J = P.read(F); [J['atlases'][a].update(w=R.sizes.get(a, (2048, 2048))[0], h=R.sizes.get(a, (2048, 2048))[1]) for a in pieces]; R.hall and (J['atlases'][0].update(small=small), J.update(cubes=1)); P.save(F, J)      # layers may be smaller than the sheet they light

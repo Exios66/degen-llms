@@ -2,7 +2,7 @@
  * A round basin of water with koi of cubes in it, seen from above: `pond` { at: [x, y, z] of the water's middle, r, floor: height of its bed } in room.json.
  *   const pond = new Pond(spec, { quality, probe }); scene.add(pond.group); pond.tick(seconds, calm);
  */
-import { AdditiveBlending, CircleGeometry, Color, DataTexture, Group, InstancedMesh, LinearFilter, LinearMipmapLinearFilter, Matrix4, Mesh, MeshStandardMaterial, Quaternion, RepeatWrapping, ShaderMaterial, Vector3 } from "../../../vendor/three.bundle.js";
+import { AdditiveBlending, BufferAttribute, BufferGeometry, CircleGeometry, Color, DataTexture, Group, InstancedMesh, LinearFilter, LinearMipmapLinearFilter, Matrix4, Mesh, MeshStandardMaterial, Quaternion, RepeatWrapping, ShaderMaterial, Vector3 } from "../../../vendor/three.bundle.js";
 import { NO_MIRROR } from "../post.js";
 import { worldMaterial } from "../traced/light.js";
 import { solid } from "./reef.js";
@@ -19,6 +19,17 @@ function ripples(n = 128) {
   const map = new DataTexture(data, n, n); map.wrapS = map.wrapT = RepeatWrapping; map.magFilter = LinearFilter; map.minFilter = LinearMipmapLinearFilter; map.generateMipmaps = true; map.repeat.set(1.6, 1.6); map.needsUpdate = true; return map;
 }
 
+/** The wall of the basin under water, of small dull tiles: polished cubes seen from the side would shine through the water. */
+function tiles(r, low, high, size = 0.05) {
+  const round = Math.round((TAU * r) / size); const rows = Math.max(1, Math.round((high - low) / size)); const place = []; const normal = []; const color = []; const index = []; const paint = new Color();
+  for (let i = 0; i < round; i += 1) for (let k = 0; k < rows; k += 1) {
+    const [a, b] = [(i / round) * TAU, ((i + 1) / round) * TAU]; const [y0, y1] = [k, k + 1].map((n) => low + ((high - low) * n) / rows); const n = place.length / 3; const m = (a + b) / 2;
+    paint.setHex(0x1f5a55).multiplyScalar(0.62 + 0.5 * (Math.abs(Math.sin(i * 12.9898 + k * 78.233) * 43758.5453) % 1));
+    for (const [c, y] of [[a, y0], [b, y0], [b, y1], [a, y1]]) { place.push(Math.cos(c) * r, y, Math.sin(c) * r); normal.push(-Math.cos(m), 0, -Math.sin(m)); color.push(paint.r, paint.g, paint.b); } index.push(n, n + 1, n + 2, n, n + 2, n + 3);
+  }
+  const geometry = new BufferGeometry(); for (const [name, list] of Object.entries({ position: place, normal, color })) geometry.setAttribute(name, new BufferAttribute(new Float32Array(list), 3)); geometry.setIndex(index); return geometry;
+}
+
 /** The net of light that waves throw on the bed. */
 const NET = `uniform float uTime; varying vec2 vAt;
   void main() { vec2 p = floor(vAt / 0.025 + 0.5) * 0.025 * 5.0; float v = 0.0; for (int i = 0; i < 3; i++) { float k = float(i); p += 0.5 * sin(p.yx * 1.6 + uTime * vec2(0.5, 0.37) + k * 2.1); v += 1.0 / (0.25 + 5.0 * abs(sin(p.x * 1.4 + k) + cos(p.y * 1.5 - k))); }
@@ -33,9 +44,10 @@ export class Pond {
       return { body, fin, half: (long / 2) * CUBE, way: 0.42 + 0.42 * ((i * 0.618) % 1), pace: (0.17 + 0.05 * (i % 3)) * (i % 2 ? -1 : 1), at: i * 1.7, deep: 0.35 + 0.4 * ((i * 0.38) % 1), big: 0.86 + 0.1 * (i % 3) };
     });
     const net = new ShaderMaterial({ uniforms: { uTime: { value: 0 } }, defines: { RADIUS: r.toFixed(3) }, vertexShader: "varying vec2 vAt; void main() { vAt = position.xz; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }", fragmentShader: NET, blending: AdditiveBlending, transparent: true, depthWrite: false }); const bed = new Mesh(flat(new CircleGeometry(r, 40)), net); bed.position.y = floor + 0.01; bed.layers.set(NO_MIRROR); bed.name = "pond-light"; this.net = net; this.group.add(bed); this.owned.push(net, bed.geometry);
+    const clay = worldMaterial(new MeshStandardMaterial({ vertexColors: true, roughness: 0.85, metalness: 0 }), { box }); clay.envMap = probe?.texture ?? null; const wall = new Mesh(tiles(r - 0.045, floor, y - 0.02), clay); wall.layers.set(NO_MIRROR); wall.name = "pond-wall"; this.group.add(wall); this.owned.push(clay, wall.geometry);
     this.wave = ripples();
     const water = worldMaterial(new MeshStandardMaterial({ color: new Color(0x0d3a40), roughness: 0.05, metalness: 0, transparent: true, opacity: 0.42, normalMap: this.wave, depthWrite: false }), { box }); water.envMap = probe?.texture ?? null; water.normalScale.set(0.32, 0.32); const top = new Mesh(flat(new CircleGeometry(r, 48)), water); top.position.y = y; top.renderOrder = 2; top.layers.set(NO_MIRROR); top.name = "pond-water"; this.water = water; this.group.add(top); this.owned.push(water, top.geometry, this.wave);
-    this.materials = [skin, water]; this.tick(0, false);
+    this.materials = [skin, clay, water]; this.tick(0, false);
   }
 
   /** The room has a new picture of itself. */

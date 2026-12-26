@@ -1,4 +1,5 @@
 """The South Seas of the casino in cubes: beds of leaves and blossoms for its planted walls, and the lantern dragon that swims laps under the ceiling (head, link, tail; `lap` in docs/js/gfx/voxel/things.js)"""
+import sys
 from vkit import *
 from vox_bloom import leaf
 GOLD = 'gold #e3b45a'; DARK = 'gold #a87a34'
@@ -94,3 +95,10 @@ def derby_horse(v):
     B = 'lacquer #5a3420'; v.ball(0, .155, 0, .10, .05, .035, c=B); v.tube([(.07, .17, 0), (.12, .225, 0), (.135, .245, 0)], [.032, .024, .02], B, 12); v.tube([(.13, .245, 0), (.18, .225, 0)], .017, B, 8); v.tube([(-.09, .17, 0), (-.15, .16, 0), (-.18, .13, 0)], .012, 'lacquer #20140e', 8); v.line([(.06, .215, 0), (.11, .265, 0)], 'lacquer #20140e')
     for x, dx, z in ((.07, .08, .02), (.06, .05, -.02), (-.07, -.08, .02), (-.06, -.04, -.02)): v.line([(x, .13, z), (x + dx * .6, .08, z), (x + dx, .03, z)], B, w=1)
     v.box(-.03, .02, .19, .20, -.03, .03, 'cloth #f2ead8'); v.ball(.0, .235, 0, .035, .04, .028, c='cloth #f2f2f2 dye'); v.ball(.045, .285, 0, .024, .026, .022, c='lacquer #f2f2f2 dye'); v.box(-.02, .01, .16, .20, .028, .042, 'cloth #f2ead8'); v.box(-.02, .01, .16, .20, -.042, -.028, 'cloth #f2ead8'); v.cyl(0, 0, 0, .13, .008, c=GOLD)
+
+
+@thing('prize_car', far='half')
+def prize_car(v):
+    """the car one can win: the sports car of vehicles.py in deep red without a coat of clear lacquer, or its bonnet and roof turn white under a hall full of lamps"""
+    R = 'paint #a81420'; M = 'plastic #17181b'; sys.modules['vox_vehicles'].car(v, R, 'paint #560a10', belt=.85, nose=.65, hood=.80, deck=.90, roof=1.30, sill=.175, A=(.90, .05), C=(-1.70, -.80), posts=(), doors=(.80, -.60), rim='steel #a9adb2', n=5, roof_in=.17, top=R)
+    v.box(-.80, .80, 1.05, 1.075, -2.475, -2.225, R); [v.box(s * .55, s * .60, .90, 1.05, -2.40, -2.30, M) for s in (-1, 1)]; [v.box(s * .92, s * 1.0, .45, .60, -.95, -.72, M, mode='paint') for s in (-1, 1)]

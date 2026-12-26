@@ -5,6 +5,7 @@
  *   gives 1        gives way as a whole, the floor under it is there (piers; give-way.js); a part neon_NAME goes with the part NAME; a whole wall between two halls is called wall_NAME
  *   tile [x0, z0, x1, z1]   the piece of the plan it belongs to          dear 5   keeps its fine cubes as if it stood five times nearer
  *   near 2.4       gives way as soon as the lens is so many metres near, not only right before it
+ *   dry 1          drawn simpler from afar as all others, but no floor mirrors it (mirror 0 has no simpler twin and stays fine)
  *   hide "y>6.4"   not drawn when the camera stands there          lamp   burns with that group of lamps          fine 1   not for low graphics
  */
 import { Box3, MeshPhysicalMaterial, MeshStandardMaterial, Mesh, Vector3 } from "../../../vendor/three.bundle.js";
@@ -40,6 +41,9 @@ function sorted(geometry, [x0, z0, x1, z1]) {
   array.set(within); array.set(beyond, within.length); geometry.index.needsUpdate = true; return within.length; // the probes may have drawn it already
 }
 
+/** A piece of the simpler room that is only there for the floor's mirror, or (`dry`) not even for that. */
+const rest = (mesh) => (mesh.userData.dry ? mesh.layers.disableAll() : mesh.layers.set(ONLY_MIRROR));
+
 export class RoomCubes {
   /** With `light`, the lightmaps of the small sheets, it is the simpler room that a floor mirrors: without the floor, without rims and gloss. */
   /** @param {ArrayBuffer} file @param {{ quality: string, lighting: import("../traced/room-light.js").TracedLight }} room */
@@ -56,7 +60,7 @@ export class RoomCubes {
         // What opens for the guest says so, as the walls of painted rooms do.
         if (cut || gives) { const made = this.materials.get(key); const program = made.customProgramCacheKey(); made.customProgramCacheKey = () => `${program}:close:`; }
       }
-      const mesh = new Mesh(part.geometry, this.materials.get(key)); mesh.name = `cubes-${part.name}`; mesh.receiveShadow = true; mesh.castShadow = false; mesh.matrixAutoUpdate = false; mesh.userData = { tile: part.tile ?? null, dear: part.dear ?? 1, lm: part.light ? 0 : null, probe: probeAt, floor, unseen: floor || part.mirror === 0, hide: part.hide ?? "", when: part.when ?? null }; this.mirrors ||= floor; this.meshes.push(mesh);
+      const mesh = new Mesh(part.geometry, this.materials.get(key)); mesh.name = `cubes-${part.name}`; mesh.receiveShadow = true; mesh.castShadow = false; mesh.matrixAutoUpdate = false; mesh.userData = { tile: part.tile ?? null, dear: part.dear ?? 1, lm: part.light ? 0 : null, probe: probeAt, floor, unseen: floor || part.mirror === 0, dry: Boolean(part.dry), hide: part.hide ?? "", when: part.when ?? null }; this.mirrors ||= floor; this.meshes.push(mesh);
       if (gives) { const name = part.name.replace(/^neon_/, ""); const around = size.clone(); around.getSize(size_); around.expandByVector(size_.set(-0.1 * size_.x, 0, -0.1 * size_.z)); const one = this.giving.find((o) => o.name === name); if (one) { one.box.union(around); one.meshes.push(mesh); one.away.push(gives); } else this.giving.push({ name, box: around, meshes: [mesh], away: [gives], gone: 0, near: part.near, wall: /^wall_/.test(name) }); }
     }
   }
@@ -65,7 +69,7 @@ export class RoomCubes {
   pair(plain) {
     for (const one of this.giving) { const same = plain.giving.find((o) => o.meshes[0].name === one.meshes[0].name); if (same) { one.meshes.push(...same.meshes); one.away.push(...same.away); this._show(one); } } // it may have given way before they came
     const other = new Map(plain.meshes.map((o) => [o.name, o])); this.pairs = [];
-    for (const o of plain.meshes) o.layers.set(ONLY_MIRROR); for (const o of this.meshes) o.layers.set(NO_MIRROR);
+    for (const o of plain.meshes) rest(o); for (const o of this.meshes) o.layers.set(NO_MIRROR);
     for (const near of this.meshes) {
       const far = other.get(near.name); const { tile, dear } = near.userData; if (!far || near.userData.floor) continue; const all = near.geometry.index.count; const inside = tile ? sorted(near.geometry, tile) : all;
       this.pairs.push({ near, far, dear, inside, all, close: true, seen: 0, more: (inside - far.geometry.index.count) / 3 });
@@ -93,7 +97,7 @@ export class RoomCubes {
     if (!this.pairs) return; let left = MOST[this.quality] ?? 0; const least = COARSE[this.quality] ?? Infinity;
     for (const p of this.pairs) p.seen = (0.05 * dots * p.dear) / Math.max(0.3, box.copy(p.near.geometry.boundingBox).distanceToPoint(eye)) / (p.close ? STAY : 1);
     this.pairs.sort((a, b) => b.seen - a.seen);
-    for (const p of this.pairs) { const close = p.seen > least && p.more <= left; if (close) left -= p.more; if (close !== p.close) { p.close = close; p.far.layers.set(ONLY_MIRROR); p.near.geometry.setDrawRange(close ? 0 : p.inside, Infinity); if (close || p.inside < p.all) p.near.layers.set(NO_MIRROR); else p.near.layers.disableAll(); if (!close) p.far.layers.enable(NO_MIRROR); } }
+    for (const p of this.pairs) { const close = p.seen > least && p.more <= left; if (close) left -= p.more; if (close !== p.close) { p.close = close; rest(p.far); p.near.geometry.setDrawRange(close ? 0 : p.inside, Infinity); if (close || p.inside < p.all) p.near.layers.set(NO_MIRROR); else p.near.layers.disableAll(); if (!close) p.far.layers.enable(NO_MIRROR); } }
   }
 
   dispose() { for (const mesh of this.meshes) mesh.geometry.dispose(); for (const material of this.materials.values()) material.dispose(); this.atlas.dispose(); this.meshes.length = 0; }

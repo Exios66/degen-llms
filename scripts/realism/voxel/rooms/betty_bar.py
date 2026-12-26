@@ -21,7 +21,7 @@ def build(R):
 
 def shell(R, H, T):
     H.carve((X0, 0, Z0), (X1, H_, Z1), T.deep); H.box(X0 - .1, 0, Z1, X1 + .1, H_, Z1 + .1, T.deep); H.carve((14, 0, 26), (17, H_, 29.4), T.deep); H.box(14, 0, 27.95, 17, H_, 29.4, None); W = H.walls(HALL); [pubwall(R, T, W[k][0], 0, W[k][1], H_) for k in 'nwe']; pubwall(R, T, W['s'][0], 0, 8, H_); pubwall(R, T, W['s'][0], 11, 20, H_)
-    with H.group('ceiling', cut=0): H.box(X0 - .1, H_, Z0 - .1, X1 + .1, H_ + .1, Z1 + .1, T.deep); H.box(14, H_, Z1, 17, H_ + .1, 29.4, T.deep); tinceiling(R, T, (X0, Z0, X1, Z1), H_, (5, 6), .55); lintel(R, X0 - .2, X1 + .2, H_, 27.9)
+    with H.group('ceiling', cut=0): H.box(X0 - .1, H_, Z0 - .1, X1 + .1, H_ + .1, Z1 + .1, T.deep); H.box(14, H_, Z1, 17, H_ + .1, 29.4, T.deep); tinceiling(R, T, (X0, Z0, X1, Z1), H_, (5, 6), .55); lintel(R, X0 - .2, X1 + .2, H_, 27.44)
     # neon over the bamboo, each with its own light
     tone = dict(flamingo=PINK, cherries=(1, .5, .42), palm=(.5, 1, .6), rocket=AQUA, martini=AQUA, pineapple=(1, .8, .4), star=(1, .8, .4), eightball=(1, .92, .8))
     for x, r, L in ((X0, 90, (('flamingo', 8.1), ('cherries', 11.4), ('palm', 14.7), ('rocket', 18.0), ('martini', 23.9))), (X1, -90, (('pineapple', 8.1), ('star', 11.4), ('martini', 14.7), ('eightball', 22.4), ('palm', 25.2)))):

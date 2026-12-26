@@ -13,7 +13,7 @@ H_ = 4.8; X0, X1, Z0, Z1 = 6, 24, 3, 28; HALL = (X0, Z0, X1, Z1); TOP = 4.35; BA
 
 
 def build(R):
-    R.volume = (6.5, 3.6, 23.5, 27.6, 1.9, [.4, 1.3, 2.7, 4.2]); R.layers = {'always': dict(spp=24)}; R.world = None; R.cubes = True; R.even = True; R.extra['materials'] = {k: dict(v) for k, v in MATS.items()}; R.coarse = dict(least=dict(cage=2, lustre=3, rain=3), flat=('rugs',))
+    R.volume = (6.5, 3.6, 23.5, 27.6, 1.9, [.4, 1.3, 2.7, 4.2]); R.layers = {'always': dict(spp=24)}; R.world = None; R.cubes = True; R.even = True; R.extra['materials'] = {k: dict(v) for k, v in MATS.items()}; R.coarse = dict(least=dict(cage=2, lustre=2, rain=3), flat=('rugs',))
     R.look = 'always'; R.extra['grade'] = {'contrast': 1.24, 'sat': 1.08, 'bloom': .15}; R.extra['deep'] = [.5, 2.0]; R.white = (1.62, 1.72, 1.92); R.cell = 60; box_ = ((X0, 0, Z0), (X1, H_, Z1)); R.probes = [((15.5, 2.2, 22), *box_), ((15.5, 2.4, 11), *box_), ((8.4, 2.2, 13.6), *box_), ((21.8, 2.2, 13.6), *box_)]
     R.camera = dict(roof=H_ - .1, min=[X0 + .5, Z0 + 1], max=[X1 - .5, 36], end=Z1 - .3, front=True, back=.015, walls=[X0, X1, Z1 - .09]); R.signed = ['foundation_room']; R.seats = []; R.keep = []
     R.views = dict(game=((15.5, 2.9, 27.4), (15.5, 2.0, 18), 46), south=((15.5, 2.9, 33.4), (15.5, 2.0, 24), 46), tables=((15.5, 2.9, 19.2), (15.5, 2.0, 10), 46), west=((9.4, 2.9, 20.4), (8.6, 2.0, 11), 46), east=((21, 2.9, 20.4), (21.8, 2.0, 11), 46), cage=((9.5, 2.9, 13), (9.4, 2.0, 4), 46), bar=((21, 2.9, 13), (21, 2.0, 4), 46), gate=((15.5, 2.9, 13.2), (15.5, 2.0, 4), 46), piano=((9.8, 2.9, 32), (9.6, 2.0, 23), 46), lounge=((20.8, 2.9, 32), (20.8, 2.0, 23), 46), plan=((15, 25, 15.6), (15, 0, 15.5), 60), up=((15.5, 1.7, 21), (15.5, 5.0, 12), 60))
@@ -43,7 +43,7 @@ def shell(R, H, T):
 
 
 def overhead(R, H, T):
-    lintel(R, X0 - .2, X1 + .2, H_, 27.9)
+    lintel(R, X0 - .2, X1 + .2, H_, 27.44)
     for x in (9, 15, 21): R.lamp('area', at=(x, 4.0, 27.6), to=(0, -.4, -1), power=13, size=(5.0, .5), color=WARM)      # from the front, or faces would lie in the dark
     for z, p in ((19.4, 11), (11.6, 9)):
         for x in (10.5, 20.5): R.lamp('area', at=(x, 4.3, z), to=(0, -.55, -1), power=p, size=(5.0, .4), color=WARM)

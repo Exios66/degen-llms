@@ -13,7 +13,7 @@ SEA = (.62, 1, .94); CORAL = (1, .56, .42)
 
 def build(R):
     R.volume = (2.6, 2.6, 27.4, 27.6, 2.07, [.4, 1.3, 2.7, 4.4]); R.layers = {'always': dict(spp=24)}; R.world = None; R.cubes = True; R.even = True; R.extra['materials'] = {k: dict(v) for k, v in MATS.items()}; R.coarse = dict(least=dict(hut=3, arch9=2, arch19=2), flat=('rugs',), drop=('shells',))
-    R.bold = dict(fat=.009, tone=(1, .88, .66)); R.extra['crowd'] = {'mirror': 9, 'small': .17, 'shade': 10, 'lost': .006}; R.extra['labels'] = {'main_resort': 4.7}      # over the arches and the board of the bar
+    R.bold = dict(fat=.009, tone=(1, .88, .66)); R.extra['crowd'] = {'mirror': 9, 'small': .17, 'shade': 10, 'lost': .006}; R.extra['labels'] = {'main_resort': 5.3}      # over the arches and the board of the bar
     R.look = 'always'; R.extra['grade'] = {'contrast': 1.24, 'sat': 1.1, 'bloom': .15}; R.extra['deep'] = [.5, 2.0]; R.white = (1.62, 1.72, 1.95); R.cell = 60; box_ = ((X0, 0, Z0), (X1, H_, Z1)); R.probes = [((15.5, 2.2, 20.4), *box_), ((15.5, 2.4, 11), *box_), ((5.4, 2.2, 11.5), *box_), ((25.4, 2.2, 17.5), *box_)]
     R.camera = dict(roof=H_ - .1, min=[X0 + .5, Z0 + 1], max=[X1 - .5, 36], end=Z1 - .3, front=True, back=.015, walls=[X0, X1, Z1 - .09]); R.signed = ['main_resort', 'mandalay_place', 'house_of_blues', 'ultra_arena', 'mandalay_beach']; R.seats = [(3.3, 6.15), (26.7, 12.1), (26.7, 15.1)]; R.keep = []
     R.views = dict(game=((15.5, 2.9, 27.8), (15.5, 2.0, 18), 46), enter=((15.5, 2.9, 13.6), (15.5, 2.0, 4), 46), wheel=((15.5, 2.9, 21), (15.5, 2.0, 12), 46), west=((7.6, 2.9, 17), (6, 2.0, 7), 46), east=((23, 2.9, 17.5), (23.5, 2.0, 8), 46), bar=((15.5, 2.9, 33), (15.5, 1.8, 23), 46), lounge=((10, 2.9, 28.6), (14.5, 2.1, 22), 50), doors=((8.0, 2.9, 27.6), (2, 1.7, 22.2), 46), arena=((21.6, 2.9, 15), (28, 1.7, 7), 46), plan=((15.5, 25, 15.6), (15.5, 0, 15.5), 62), up=((15.5, 1.7, 20.5), (15.5, 5.6, 12), 60))
@@ -51,7 +51,8 @@ def overhead(R, H, T):
     # jellyfish of glass, each on its own rod (part of the thing); they go before the lens comes near
     for i in range(7):
         a = i * TAU_ / 7; x, z, y = 15.5 + 3.35 * math.sin(a), 14 + 3.35 * math.cos(a), 5.45 - .25 * (i % 3); put(R, 'jelly_lamp', (x, z, 30 * i, 1.0, y), cut=1, near=4.0); R.lamp('area', at=(x, y - 1.2, z), power=2.6, size=(.7, .7), color=(.80, 1, .92))
-    for x, z in ((7.4, 22.6), (23.4, 22.6)): put(R, 'jelly_side', (x, z, 0, 1.0, 5.15), model='jelly_lamp', cut=1, near=4.0); R.lamp('area', at=(x, 3.9, z), power=7, size=(.8, .8), color=(1, .86, .72))
+    # the glass hangs a step further in than its light, or the edge of the picture would cut it from the entrance
+    for x, z in ((7.4, 22.6), (23.4, 22.6)): put(R, 'jelly_side', (x + (1.2 if x < 15.5 else -1.2), z, 0, 1.0, 5.15), model='jelly_lamp', cut=1, near=4.0); R.lamp('area', at=(x, 3.9, z), power=7, size=(.8, .8), color=(1, .86, .72))
 
 
 def ground(R, H, T):
@@ -118,7 +119,7 @@ def wheel_(R, H, T):
 def west(R, H, T):
     slots(R, T, row(2.5, 2.65, 6, 90), 1); slots(R, T, row(2.5, 17.1, 3, 90), 3)
     with H.group('spine', cut=1, gives=1): island(R, T, 4.8, 6.0, 2, 'Lucky 7s', 3, T.burgundy1)
-    with H.group('tower', cut=1, gives=1): carousel(R, T, 4.5, 13.5, 'tower_reef', 1, T.teal1)
+    with H.group('tower', cut=1, gives=1, dry=1): carousel(R, T, 4.5, 13.5, 'tower_reef', 1, T.teal1)
     with H.group('claw', cut=1, gives=1): claw(R, H, T, 2.75, 10.0)
     picture(H, T, H.wall(2, 0, 13.35, 90), 0, 2.72, reefpicture(), 1, 1); R.lamp('area', at=(2.5, 3.5, 13.35), to=(-.6, -.8, 0), power=.8, size=(.05, 1.4), color=WARM)
 

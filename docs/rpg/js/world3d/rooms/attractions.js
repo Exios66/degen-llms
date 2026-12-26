@@ -129,7 +129,7 @@ const sky_bridge = {
   ],
   signed: ["convention_center"],
   crowd: guests("bridge", [
-    { path: [[12.9, 18.2], [13.2, 26.1], [16.6, 26.1], [17.1, 17.4]], look: { carry: "suitcase" } }, { path: [[17.2, 12.6], [17.2, 4.2], [12.9, 4.2], [12.9, 11.6]], theme: "strip", look: { carry: "bag" } },
+    { path: [[12.9, 18.2], [13.2, 26.1], [16.6, 26.1], [17.1, 17.4], [16.6, 26.1], [13.2, 26.1]], look: { carry: "suitcase" } }, { path: [[17.2, 12.6], [17.2, 4.2], [12.9, 4.2], [12.9, 11.6], [12.9, 4.2], [17.2, 4.2]], theme: "strip", look: { carry: "bag" } },
     { at: [18.2, 11.3], r: -90, pose: "sit", y: 0.02, look: { carry: "phone" } }, { at: [18.2, 24.3], r: -90, pose: "sleep", y: 0.02 }, { at: [11.8, 9.2], r: 90, pose: "sit", y: 0.02 },
     { at: [12.5, 15.1], r: 5, pose: "clap" }, { at: [13.5, 15.0], r: -15, pose: "phone", theme: "strip" }, { at: [14.3, 17.0], r: 245, pose: "photo", theme: "strip" }, { at: [12.2, 17.7], r: 170, pose: "cheer" },
     { at: [16.4, 16.4], r: 200, pose: "dance", theme: "strip" }, { at: [17.2, 15.2], r: 250, pose: "clap" }, { at: [17.8, 5.8], r: 90, pose: "lean" }, { at: [12.3, 11.8], r: -90, theme: "strip", pose: "point" }, { at: [18.1, 18.5], r: -90, pose: "sit", y: 0.02 }, { at: [17.9, 19.8], r: 90, pose: "photo", theme: "strip" },

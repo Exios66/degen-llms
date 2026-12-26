@@ -85,7 +85,7 @@ def lustre_(R, T, x, y, z, r=.9, tiers=4, drop=1.1, power=8., name='lustre'):
     with H.group(name, light=0, cut=0):
         G, C = T.gold1, T.drops; drum(H, x, z, 0, .16, y - .05, y, G); drum(H, x, z, 0, .05, y - drop * .45, y - .05, T.brass1); top = y - drop * .40
         for k in range(tiers):
-            a = r * (1 - k / tiers * .82); h0 = top - k * drop * .11; h1 = h0 - drop * (.20 + .055 * k); drum(H, x, z, a - .05, a + .025, h0 - .025, h0 + .05, G); n = int(TAU_ * a / .05)
+            a = r * (1 - k / tiers * .82); h0 = top - k * drop * .11; h1 = h0 - drop * (.20 + .055 * k); drum(H, x, z, a - .05, a + .025, h0 - .025, h0 + .05, G); n = int(TAU_ * a / .07)
             for i in range(n): t = i * TAU_ / n; q = h1 - .05 * abs(math.sin(i * math.pi / 7)); H.box(x + a * math.sin(t) - .0125, q, z + a * math.cos(t) - .0125, x + a * math.sin(t) + .0125, h0 - .025, z + a * math.cos(t) + .0125, C)
             for i in range(6): t = i * TAU_ / 6 + k * .5; dots(H, [(x + a * s * math.sin(t), h0 + .02 + (1 - s) * .10, z + a * s * math.cos(t)) for s in np.linspace(0, 1, 90)], T.brass1)
         n = 12

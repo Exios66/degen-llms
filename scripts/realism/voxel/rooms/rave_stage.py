@@ -102,7 +102,7 @@ def furnish(R):
     put('rave_speaker', (4.6, 6.2, 12), (26.4, 6.2, -12)); put('club_speaker', (9.2, 8.6, 8), (21.8, 8.6, -8)); put('light_tower', (1.35, 12.4, 150), (28.65, 12.4, 210), (1.35, 25.0, 130), (28.65, 25.0, 230), lamp='lamp_floods', cut=0); put('road_case', (5.0, 4.4, 90), (26.2, 4.4, 80)); put('moving_head', *[(u, 9.6, 0, 1, 6.80) for u in (7.6, 9.8, 12, 14.2, 16.8, 19, 21.2, 23.4)], *[(u, 5.2, 0, 1, 6.60) for u in (10.4, 12.8, 18.2, 20.6)], lamp='lamp_signs', cut=0); put('head_up', *[(15.5 + (i - 2.5) * 2.1, 4.2, 180, 1, .50) for i in range(6)], model='moving_head_up', lamp='lamp_signs', cut=0)
     put('stool_violet', *[(x, z) for x in (5.5, 24.5) for z in (14, 15, 16)], model='club_stool', tint=(.50, .32, .92), cut=0); put('glow_bucket', (9, 19), (21.6, 20.6, 60), (12.6, 24.8, 120), (18.4, 26.4, 200), lamp='lamp_signs', cut=0); put('totem_moon', (10.2, 18.2), lamp='lamp_signs'); put('totem_ray', (11.6, 24.6), lamp='lamp_signs'); put('board_times', (19.2, 24.2, -10)); put('glow_ball', (10.4, 14.3), (13.8, 21.6, 0, .94), lamp='lamp_signs', cut=0)
     put('fire_bowl_pit', *[(a, c, 0, 1.05, .12) for a, _, c in R.fires], model='fire_bowl', cut=0); put('tiki_torch', (13.6, 26.9), (17.4, 26.9), lamp='lamp_streets')
-    palms(put, {'s': [(3.9, 10.9, 60), (3.8, 26.8, 10), (26.4, 26.8, 130), (1.4, 16, 60)], 'm': [(26.2, 11.0, 240), (28.6, 20.4, 180)]}, {'s': [(28.6, 14.2, 10)], 'm': [(6.4, -1.6, 20), (23.6, -1.6, 140), (-1.6, 9, 40), (31.6, 9, 160), (1.4, 22.4, 80)], 'l': [(1.0, -1.6, 0), (30.0, -1.4, 30), (-1.7, 20.5, 200), (31.4, 24, 100), (15.5, -2.2, 90)]})
+    palms(put, {'s': [(3.9, 10.9, 60), (3.8, 26.8, 10), (26.4, 26.8, 130)], 'm': [(26.2, 11.0, 240)]}, {'s': [(28.6, 14.2, 10), (1.4, 16, 60)], 'm': [(6.4, -1.6, 20), (23.6, -1.6, 140), (-1.6, 9, 40), (31.6, 9, 160), (1.4, 22.4, 80), (28.6, 20.4, 180)], 'l': [(1.0, -1.6, 0), (30.0, -1.4, 30), (-1.7, 20.5, 200), (31.4, 24, 100), (15.5, -2.2, 90)]})      # the second set stands behind the walls and is left out on phones
     put('hedge_high', *[(x, -.45 - .2 * (i % 2), 0, 1.6) for i, x in enumerate(np.arange(3, 28, 2.6))], model='hedge', cut=0); put('hedge_side', *[(s, z, 90, 1.5) for s in (.0, 30.0) for z in (2.2, 5.6, 9.0, 12.0, 15.5, 19.4, 22.8, 26.0)], model='hedge', cut=0, fine=1)
     g = np.random.default_rng(6); bed = {k: [] for k in ('shrub_round', 'bougainvillea', 'agave', 'grass_tuft', 'yucca', 'hedge_low', 'bed_bloom')}; names = ['bougainvillea', 'hedge_low', 'shrub_round', 'hedge_low', 'grass_tuft', 'bougainvillea', 'hedge_low', 'yucca', 'hedge_low', 'bougainvillea', 'hedge_low', 'hedge_low']; i = 0
     for x in (1.42, 28.6):
@@ -112,7 +112,8 @@ def furnish(R):
         n = max(2, round((q[2] - q[0]) / .55)); c = (q[1] + q[3]) / 2; w = (q[3] - q[1]) * .22
         for j in range(n): x = q[0] + (j + .5) * (q[2] - q[0]) / n; k = (j + int(q[0])) % 4; bed[('bed_bloom', 'grass_tuft', 'bougainvillea', 'agave')[k] if k < 3 or int(q[0]) % 2 else 'bed_bloom'].append((x, c + (w if j % 2 else -w), 70 * j, (.95, .8, .62, .62)[k], .25))
     for n, q in bed.items():      # every second plant stands only where graphics are fine: a phone draws a quarter
-        for part, name, more in ((q[::2], n, {'fine': 1} if n in ('grass_tuft', 'yucca', 'agave') else {}), (q[1::2], n + '_2', {'fine': 1})): part and put(name, *part, model=n, cut=0, **more)
+        k = 3 if n == 'bougainvillea' else 2; more_ = [v for i, v in enumerate(q) if i % k]
+        for part, name, more in ((q[::k], n, {'fine': 1} if n in ('grass_tuft', 'yucca', 'agave', 'shrub_round') else {}), (more_, n + '_2', {'fine': 1})): part and put(name, *part, model=n, cut=0, **more)
 
 
 def lamps(R):

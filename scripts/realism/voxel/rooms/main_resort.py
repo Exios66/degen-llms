@@ -127,20 +127,20 @@ def rug(H, P, x, z, looks_): ids = np.array([t.ids()[0] for t in looks_], np.uin
 
 # ── what stands ──
 def north(R, H, T):
-    with H.group('cage', cut=1, mirror=0): till(R, T, 2.0, 9.2, 2.0, 4.0, 4.55, 4)
+    with H.group('cage', cut=1, dry=1): till(R, T, 2.0, 9.2, 2.0, 4.0, 4.55, 4)
     put(R, 'monitor', *[(2.9 + 1.8 * i, 3.35, 180, .9, 1.02) for i in range(4)], lo=True, cut=1); put(R, 'safe', (3.2, 2.75), (7.7, 2.75), lo=True, cut=1)
     slots(R, T, row(19.5, 2.5, 7, 0), 0)
-    with H.group('crowns', cut=0, mirror=0): sign(R, T, 'Fortune Row', 23, 2.72, 2.35, 0, 7.0, .52, None, .36, .16, both=False, crest=False, lamp_=.5, at_=(-1.75, 1.75)); H.box(19.5, 0, 2.0, 26.5, 2.45, 2.075, T.mahogany1); H.box(19.4, 2.40, 2.0, 26.6, 2.45, 2.5, T.gold1); [H.box(x - .05, 0, 2.0, x + .05, 2.45, 2.5, T.gold1) for x in (19.45, 26.55)]; screen(R, T, 'fortune_favours', 23.2, 3.62, 2.0, 0, 3.8, .80, .10, .6)
+    with H.group('crowns', cut=0, dry=1): sign(R, T, 'Fortune Row', 23, 2.72, 2.35, 0, 7.0, .52, None, .36, .16, both=False, crest=False, lamp_=.5, at_=(-1.75, 1.75)); H.box(19.5, 0, 2.0, 26.5, 2.45, 2.075, T.mahogany1); H.box(19.4, 2.40, 2.0, 26.6, 2.45, 2.5, T.gold1); [H.box(x - .05, 0, 2.0, x + .05, 2.45, 2.5, T.gold1) for x in (19.45, 26.55)]; screen(R, T, 'fortune_favours', 23.2, 3.62, 2.0, 0, 3.8, .80, .10, .6)
     picture(H, T, H.wall(11.8, 0, 2, 0), 0, 1.95, carpets.sunset(70, 46), 1, 1); R.lamp('area', at=(11.8, 2.95, 2.55), to=(0, -.8, -.6), power=1.2, size=(1.4, .05), color=WARM)
     put(R, 'drape', (11.8, 2.2, 0, 1.04, .10), model='drape_tied', tint=(.62, .10, .14), cut=0)      # one pair, open: the picture is there to be looked at
     put(R, 'gilt_lion', (13.25, 2.7, 0, .72, .30), (17.75, 2.7, 0, .72, .30), cut=1)
     for x in (13.25, 17.75):
-        with H.group('plinths', cut=1, mirror=0): b = lambda e, y0, y1, look: H.box(x - .45 - e, y0, 2.7 - .55 - e, x + .45 + e, y1, 2.7 + .55 + e, look); b(0, 0, .10, T.black1); b(-.025, .10, .125, T.gold1); b(-.05, .125, .25, T.mahogany1); b(-.025, .25, .275, T.gold1); b(0, .275, .30, T.black1)
+        with H.group('plinths', cut=1, dry=1): b = lambda e, y0, y1, look: H.box(x - .45 - e, y0, 2.7 - .55 - e, x + .45 + e, y1, 2.7 + .55 + e, look); b(0, 0, .10, T.black1); b(-.025, .10, .125, T.gold1); b(-.05, .125, .25, T.mahogany1); b(-.025, .25, .275, T.gold1); b(0, .275, .30, T.black1)
     rope(R, 13.6, 4.9, 90, 2, 1.0); rope(R, 17.4, 4.9, 90, 2, 1.0)
 
 
 def west(R, H, T):
-    with H.group('tower', cut=1, gives=1, mirror=0): carousel(R, T, 4.6, 9.4, 'tower_gold')
+    with H.group('tower', cut=1, gives=1, dry=1): carousel(R, T, 4.6, 9.4, 'tower_gold')
     slots(R, T, row(2.5, 16.6 + .45, 4, 90), 2)
     picture(H, T, H.wall(2, 0, 8.6, 90), 0, 2.75, carpets.ace(80, 44), 1, 1); R.lamp('area', at=(2.5, 3.5, 8.6), to=(-.6, -.8, 0), power=.7, size=(.05, 1.4), color=WARM)
     put(R, 'service_cart', (3, 6.4, 38), lo=True); put(R, 'chip_stacks', (3, 6.4, 38, 1, 1.0), lo=True); put(R, 'kentia', (2.75, 13.0, 40, .84), model='kentia_brass')
@@ -151,7 +151,7 @@ def pit(R, H, T):
         with H.group(f'palm{i}', cut=1, gives=1): palmtree(H, T, x, z, H_, .25, own=f'neon_palm{i}')
         uplit(R, x, z, H_ - 1.2, 1.5, .52)
     with H.group('boxes', cut=1): [divider(R, T, x, z, 3.0, 0, d=.45, seed=i) for i, (x, z) in enumerate(((10.6, 7.55), (20.4, 7.55), (10.6, 17.6), (20.4, 17.6)))]
-    with H.group('crowns', cut=0, mirror=0): [sign(R, T, 'Table Games', x, 3.55, 7.45, 0, 2.7, .54, None, .36, .16, rods=H_, crest=True) for x in (12.3, 18.7)]
+    with H.group('crowns', cut=0, dry=1): [sign(R, T, 'Table Games', x, 3.55, 7.45, 0, 2.7, .54, None, .36, .16, rods=H_, crest=True) for x in (12.3, 18.7)]
     put(R, 'host_podium', (15.5, 9.3, 180, 1.15), cut=0); put(R, 'blackjack_table', (15.5, 12.75), (19.5, 11.95, 0, 1)); put(R, 'poker_table', (11.5, 16.05, 0, 1.12)); put(R, 'roulette_table', (19.4, 16.05, 0, 1.1)); put(R, 'craps_table', (11.47, 11.95, 0, .98))
     chairs = [(14.3, 14.0, 160), (15.5, 14.15, 180), (16.7, 14.0, 200), (18.97, 13.1, 170), (20.03, 13.1, 190), (19.2, 17.12, 180), (18.2, 17.1, 175), (10.7, 17.12, 170), (11.55, 17.18, 180), (12.4, 17.12, 190), (9.95, 16.1, 90), (13.05, 16.1, -90)]; put(R, 'table_chair', *chairs, lo=True, tint=(.75, .30, .34))
     with H.group('dice', cut=1, gives=1): dice_fountain(R, T, 15.4, 16.2, 1.0)
@@ -207,7 +207,8 @@ def betty(R, H, T, x0=2.0, x1=3.95, z0=21.0, z1=26.0):
     o = (w.o + H.lo) * CELL
     for s in (-1, 1): a, b = sorted((s * 30, s * 92)); R.add('glass', quad((o[0] - .05, 38 * CELL, o[2] - a * CELL), (o[0] - .05, 38 * CELL, o[2] - b * CELL), (o[0] - .05, 88 * CELL, o[2] - b * CELL), (o[0] - .05, 88 * CELL, o[2] - a * CELL)), dens=0, gives='betty')
     words(R, "Betty's Bar", x1 + .20, 3.32, cy, 90, .52, .04, 'neon', font='marc', tone=(1., .36, .42), gives='betty'); put(R, 'bar_stool', *[(x0 + .95, zz, 90) for zz in (21.9, 22.6, 24.4, 25.1)], lo=True, cut=1, fine=1, near=3.2)
-    for t, v, size in (("Betty's", 2.16, .34), ('cold beer', 1.80, .18), ('warm welcome', 1.52, .18), ('no advice', 1.24, .18)): words(R, t, (x0 + x1) / 2, v, z1 + .03, 0, size, .01, 'enamel', tone=(.93, .84, .60), dz=0, wide=1.5, fat=.004, gives='betty')      # painted on the end of the house
+    R.add('enamel', quad(((x0 + x1) / 2 - .79, 1.11, z1 + .015), ((x0 + x1) / 2 + .79, 1.11, z1 + .015), ((x0 + x1) / 2 + .79, 2.59, z1 + .015), ((x0 + x1) / 2 - .79, 2.59, z1 + .015)), tint=(.02, .11, .11), dens=0, gives='betty')      # a painted board in the panel: it lies in the shade, and pale words on pale wood were lost
+    for t, v, size in (("Betty's", 2.16, .34), ('cold beer', 1.80, .18), ('warm welcome', 1.52, .18), ('no advice', 1.24, .18)): words(R, t, (x0 + x1) / 2, v, z1 + .03, 0, size, .01, 'enamel', tone=(1, .92, .70), dz=0, wide=1.45, fat=.004, gives='betty')      # painted on the end of the house
     with H.group('betty', cut=1, gives=1): H.box(x1 + .125, 3.175, cy - 1.7, x1 + .175, 3.225, cy + 1.7, T.gold1)
     [R.lamp('area', at=(x0 + 1.1, 2.7, zz), power=4.0, size=(.8, 1.4), color=(1, .76, .48)) for zz in (22.1, 24.9)]; R.lamp('area', at=(x1 + .5, 3.5, cy), to=(1, -.35, 0), power=1.5, size=(.4, 3), color=(1, .42, .40)); [R.lamp('area', at=(x1 + .3, 2.52, zz), to=(.1, -1, 0), power=.8, size=(.05, 1.6), color=COVE) for zz in (22, 25)]
 

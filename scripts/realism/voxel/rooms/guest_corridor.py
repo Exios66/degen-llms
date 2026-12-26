@@ -10,8 +10,8 @@ H_ = 3.95; TOP = 3.2; LOW = 3.45; NAVE = (9, 2, 21, 28); WINDOW = {'dawn': (6.0,
 
 
 def build(R):
-    R.volume = (2.5, 2.5, 27.5, 27.5, 2.08, [.4, 1.3, 2.6, 3.7]); R.layers = {'always': dict(spp=24, share=[[-55, .94], [-22, 1], [1, .97], [14, .86], [34, .80]]), **{'day_' + h: dict(spp=10, less=2) for h in WINDOW}}; R.world = None; R.cubes = True; R.even = True; R.extra['materials'] = {**{k: dict(v) for k, v in MATS.items()}, 'ivory_skin': dict(color=[.80, .74, .62], rough=.7, metal=0), 'wool_skin': dict(color=[.16, .035, .085], rough=.95, metal=0)}
-    R.look = 'always+day_noon'; R.extra['grade'] = {'contrast': 1.16, 'sat': 1.0, 'bloom': .15}; R.extra['deep'] = [.5, 2.0]; R.white = (1.60, 1.58, 1.62); R.cell = 60; R.coarse = dict(least={}, flat=('rugs',)); box_ = ((3, 0, 2), (27, H_, 28)); R.probes = [((15.5, 1.9, 9.5), (9, 0, 2), (21, H_, 28)), ((15.5, 1.9, 21.5), (9, 0, 2), (21, H_, 28)), ((6, 1.9, 14.8), (3, 0, 4), (9, H_, 19)), ((24.2, 1.9, 14.8), (21, 0, 4), (27, H_, 19))]
+    R.volume = (2.5, 2.5, 27.5, 27.5, 2.08, [.4, 1.3, 2.6, 3.7]); R.layers = {'always': dict(spp=24, share=[[-55, .94], [-22, 1], [1, .97], [14, .86], [34, .80]]), **{'day_' + h: dict(spp=10, less=2) for h in WINDOW}}; R.world = None; R.cubes = True; R.even = True; R.extra['materials'] = {k: dict(v) for k, v in MATS.items()}
+    R.look = 'always+day_noon'; R.extra['grade'] = {'contrast': 1.16, 'sat': 1.0, 'bloom': .15}; R.extra['deep'] = [.5, 2.0]; R.white = (1.68, 1.68, 1.76); R.cell = 60; R.coarse = dict(least={}, flat=('rugs',)); box_ = ((3, 0, 2), (27, H_, 28)); R.probes = [((15.5, 1.9, 9.5), (9, 0, 2), (21, H_, 28)), ((15.5, 1.9, 21.5), (9, 0, 2), (21, H_, 28)), ((6, 1.9, 14.8), (3, 0, 4), (9, H_, 19)), ((24.2, 1.9, 14.8), (21, 0, 4), (27, H_, 19))]
     R.extra['city'] = dict(place='guest_corridor', bearing=350, lens=1.15, dip=8); side = lambda a, b, w, e: dict(min=[a, 3], max=[b, 36], end=18.8, walls=[w, e, 18.95])
     R.camera = dict(roof=H_ - .02, min=[9.4, 3], max=[20.6, 36], end=27.7, front=True, back=.10, walls=[3, 27, 27.91], parts=[[[0, 0, 9, 19], side(3.4, 20.6, 3, 21)], [[21, 0, 30, 19], side(9.4, 26.6, 9, 27)], [[9, 19, 21, 30], dict(walls=[9, 21, 27.91])]]); R.signed = ['hotel_tower', 'registration_lobby', 'delano_wing', 'guest_room']; R.keep = []; R.seats = [(4.9, 11.42), (7.4, 17.4), (15.5, 14.35)]
     R.views = dict(game=((15.5, 2.9, 23.5), (15.5, 2.0, 14.5), 46), leg=((15.5, 2.9, 32), (15.5, 2.0, 23), 46), suite=((15.5, 2.9, 12.6), (15.5, 2.0, 3.6), 46), west=((7.6, 2.3, 18.8), (5.6, 1.4, 11), 62), east=((22.4, 2.3, 18.8), (24.4, 1.4, 11), 62), nook=((6.4, 2.3, 7.9), (6.9, 1.5, 4), 66), side=((17.6, 1.7, 23.2), (9, 1.6, 22.4), 60), door=((14.2, 1.6, 6.2), (15.7, 1.6, 2), 50), up=((15.5, 1.5, 21), (15.5, 3.9, 12), 70), plan=((15.5, 26, 15.2), (15.5, 0, 15.0), 62), floor=((13.2, 3.0, 19.2), (15.2, 0, 15.2), 60), lift=((8, 1.7, 15.6), (2, 1.7, 15.5), 60))
@@ -34,6 +34,7 @@ def shell(R, H, T):
     for w, L in ((W, None), (E, None)):
         u = (lambda z: 28 - z) if w is W else (lambda z: z - 2); a = sorted((u(28), u(19))); d = [u(z) for z in (20.2, 23.2, 26.2)]; aside = 'x<8.8' if w is W else 'x>21.2'      # seen from an arm the eye stands behind this wall
         with H.group('side_' + ('w' if w is W else 'e'), cut=0, hide=aside):
+            H.box(*((8.7, 0, 19.05, 9, H_, 28) if w is W else (21, 0, 19.05, 21.3, H_, 28)), I)      # the wall itself too, with the depth of its doors
             run(H, T, w, a[1], [(v - .78, v + .78) for v in d], TOP, a[0])
             for v, k, tag in zip(d, (5, 6, 7) if w is W else (8, 9, 10), (None, 'clean', None) if w is W else (None, 'dnd', None)): roomdoor(R, H, T, w, v, k, tag, hide=aside)
         a = sorted((u(2), u(4))); run(H, T, w, a[1], [], TOP, a[0])
@@ -60,9 +61,8 @@ def niche(R, H, T, w):
 
 
 def behind(R):
-    """where a whole wall has given way the sides of its place show; no lamp has ever reached them, so they get a skin of their own"""
-    f = dict(dens=0, cut=0, hide='g>8.6'); up = lambda x, a, b: quad((x, 0, a), (x, 0, b), (x, H_, b), (x, H_, a)); flat_ = lambda a, b: quad((a, .008, 11), (b, .008, 11), (b, .008, 7.95), (a, .008, 7.95))
-    for a, b in ((5, 9), (21, 25)): R.add('ivory_skin', up(b - .012, 7.95, 11), **f); R.add('ivory_skin', up(a + .012, 11, 7.95), **f); R.add('wool_skin', flat_(a, b), **f)
+    """where a whole wall has given way the sides of its place show: light within it, which nobody sees while it stands"""
+    for x in (7, 23): R.lamp('point', at=(x, 2.2, 9.4), power=9, radius=.35, color=WARM); R.lamp('area', at=(x, 3.2, 9.4), to=(0, -1, 0), power=9, size=(2.4, 1.6), color=WARM)
 
 
 def seat(R, H, T):
@@ -141,7 +141,7 @@ def furnish(R):
     put('console_table', (13.1, 2.27), (17.6, 2.27)); put('flower_urn', (13.1, 2.27, 0, .42, .98), (17.6, 2.27, 60, .42, .98)); put('table_lamp', (13.72, 2.27, 0, .9, .98), (16.98, 2.27, 0, .9, .98)); [R.lamp('point', at=(x, 1.5, 2.4), power=.5, radius=.09, color=GLOW) for x in (13.72, 16.98)]
     put('sofa_2', (11.0, 6.3)); put('lounge_chair', (19.6, 7.2, 40), (4.2, 17.4, 90), (7.4, 17.4, -90)); put('lounge_chair_red', (22.6, 17.4, 90), (25.8, 17.4, -90), model='lounge_chair', tint=(.72, .16, .22)); put('coffee_table_round', (11.0, 7.65, 0, .9), (20.3, 8.6, 0, .85), (5.8, 17.5, 0, .85), (24.2, 17.5, 0, .85)); put('orchid_bowl', (11.0, 7.65, 0, 1, .38), (24.2, 17.5, 60, 1, .36), (5.8, 17.5, 30, 1, .36))
     put('giant_lamp', (9.75, 8.9, 0, .72)); R.lamp('point', at=(9.75, 1.45, 8.9), power=2.2, radius=.22, color=GLOW); put('borne', (15.5, 13.5, 0, .86), dear=1)
-    put('kentia_brass', (5.65, 6.7, 20, .72), (24.35, 6.7, 70, .72), (3.65, 12.95, 40, .74), (9.6, 27.3, 10, .74), (20.4, 27.3, 100, .74)); put('ginger_pot', (12.5, 20.6, 0, .8), (18.5, 21.0, 40, .8), (9.55, 24.75, 80, .8), (20.45, 21.7, 10, .8))
+    put('kentia_brass', (5.65, 6.7, 20, .72), (24.35, 6.7, 70, .72), (3.65, 12.95, 40, .74)); put('ginger_pot', (12.5, 20.6, 0, .8), (18.5, 21.0, 40, .8), (9.55, 24.75, 80, .8), (20.45, 21.7, 10, .8))
     put('painting_1', (8.35, 4.03, 0, 1, 1.72), (9.03, 21.72, 90, .8, 1.72)); put('painting_2', (21.7, 4.03, 0, .8, 1.72), (20.97, 21.72, -90, .8, 1.72)); put('painting_3', (26.05, 11.03, 0, 1, 1.72), (9.03, 24.72, 90, .8, 1.72), (20.97, 24.72, -90, .8, 1.72))
     put('mirror_round', (17.6, 2.05, 0, 1.15, 1.95)); put('ice_machine', (22, 11.28)); put('vending_machine', (23.2, 11.30, 0, .98), (24.35, 11.30, 0, .98)); put('linen_cart', (18.95, 12.4)); put('towel_stack', (22.75, 13.4, 20))
     put('towel_elephant', (17.4, 6.4, 184, 1.05), (17.1, 4, 192, 1.05)); put('towel_swan', (17.5, 10, 175, 1.05), (17.4, 5.2, 180, 1.05)); put('towel_rabbit', (17.3, 8.8, 180, 1.1)); put('towel_cobra', (17.3, 7.6, 176, 1.1)); put('towel_crab', (18, 11.2, 160, 1.1))

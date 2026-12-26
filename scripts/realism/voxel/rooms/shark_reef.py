@@ -9,7 +9,7 @@ from cubes_reef import *
 
 X0, X1, Z0, Z1 = 2.0, 28.0, 2.0, 32.6; TOP = 6.0; WARM = (1, .72, .40); GLOW = (1, .82, .56); SEA = (.30, .80, 1.0); DEEP = (.12, .46, 1.0); FIRE = (1, .56, .20)
 DYES = [0xff5a3c, 0xff8a1e, 0xf23c8c, 0x9a5cf0, 0xffcf3a, 0x2fc8b4, 0xff7fa8, 0x4a8cff, 0xe83a52, 0x7ad84a]
-TANK = (9.0, 7.0, 22.0, 17.0); LEVEL = 1.18; TUBES = [(3.2, 7.2, 0), (3.1, 17.6, 1), (26.9, 7.2, 1), (26.9, 11.6, 0), (26.9, 18.6, 2), (3.2, 24.6, 2)]; TONES_ = [[[0xff8ac0, 0xffd6b0], [0xffb0a0, 0xff8ad0]], [[0x7ff0d0, 0xd0a8ff], [0xb89aff, 0x8af0e0]], [[0xffb45a, 0xfff0c0], [0x7ab8ff, 0xffc890]]]
+TANK = (9.0, 7.0, 22.0, 17.0); LEVEL = .95; TUBES = [(3.2, 7.2, 0), (3.1, 17.6, 1), (26.9, 7.2, 1), (26.9, 11.6, 0), (26.9, 18.6, 2), (3.2, 24.6, 2)]; TONES_ = [[[0xff8ac0, 0xffd6b0], [0xffb0a0, 0xff8ad0]], [[0x7ff0d0, 0xd0a8ff], [0xb89aff, 0x8af0e0]], [[0xffb45a, 0xfff0c0], [0x7ab8ff, 0xffc890]]]
 WIN = [(3.05, 12.15), (18.85, 27.75)]; COLS = [(10.6, 20.6, 1.2), (20.2, 20.6, .9), (9.6, 26.6, 1.0), (22.0, 26.6, .7)]
 
 
@@ -120,7 +120,7 @@ def tank(R, H, T):
     H.ring((x0 - .15, z0 - .15, x1 + .15, z1 + .15), 1.35, 1.40, .10, T.bronze1)
     for a, b in (((x0, z1 + .1), (x1, z1 + .1)), ((x1, z0 - .1), (x0, z0 - .1)), ((x0 - .1, z0), (x0 - .1, z1)), ((x1 + .1, z1), (x1 + .1, z0))): R.add('glass', quad((a[0], .4, a[1]), (b[0], .4, b[1]), (b[0], 1.36, b[1]), (a[0], 1.36, a[1])), dens=0, mirror=0)
     with H.group('tank_light', light=0, cut=0): H.ring((x0, z0, x1, z1), .425, .45, .025, T.aqua_glow1)
-    H.box(13.85, .42, z1 + .15, 17.15, .98, z1 + .23, T.water_stone1); w = H.wall(15.5, .42, z1 + .23, 0); w.frame(-66, 0, 66, 22, 1, 1, T.bronze1); words(R, 'Shark Reef', 15.5, .57, z1 + .234, size=.34, depth=.014, mat='glow_letters', side=False, res=3)
+    H.box(13.85, .42, z1 + .15, 17.15, .98, z1 + .25, T.water_stone1); w = H.wall(15.5, .42, z1 + .25, 0); w.frame(-66, 0, 66, 22, 1, 1, T.bronze1); words(R, 'Shark Reef', 15.5, .57, z1 + .254, size=.34, depth=.014, mat='glow_letters', side=False, res=3)
 
 
 def tubes_(R, H, T):
@@ -150,7 +150,7 @@ def pools(R, H, T):
 
 
 def small(R, H, T):
-    put = putter(R); put('reef_galleon', (14.8, 11.3, 0, 1, -.52), crisp=1); put('feeding_jetty', (23.35, 11.5), crisp=1); words(R, 'FEEDING 2 PM', 23.35, 1.14, 11.5 + .716, size=.115, depth=.004, mat='glow_letters', side=False, res=3); words(R, 'KEEP YOUR HANDS', 23.35, 1.0, 11.5 + .716, size=.095, depth=.004, mat='glow_letters', side=False, res=3)
+    put = putter(R); put('reef_galleon', (14.8, 11.3, 0, 1, -.10), crisp=1); put('feeding_jetty', (23.35, 11.5), crisp=1); words(R, 'FEEDING 2 PM', 23.35, 1.14, 11.5 + .716, size=.115, depth=.004, mat='glow_letters', side=False, res=3); words(R, 'KEEP YOUR HANDS', 23.35, 1.0, 11.5 + .716, size=.095, depth=.004, mat='glow_letters', side=False, res=3)
     put('reef_deck', (5.4, 12.5, 90), crisp=1); put('club_speaker', (3.2, 10.4, 90), (3.2, 14.6, 90)); put('golden_croc', (23.5, 22.6, 72, 1.0, .46), crisp=1); put('reef_wanted', (12, 24.9, 14), crisp=1)
     for t, y, s in (('WANTED', 1.62, .15), ('FOR CHIPS', .73, .085), ('AND FRIES', .60, .085)): q = math.radians(14); o = .0465; words(R, t, 12 + math.sin(q) * o, y, 24.9 + math.cos(q) * o, 14, size=s, depth=.004, mat='enamel', c=0x4a2a18, side=False, res=3)
     for name, x, z, a, b in (('panel_croc', 19.8, 24.9, 'GOLDEN CROC', 'Seldom blinks. Never tips.'), ('panel_tiger', 11.4, 17.85, 'SAND TIGER', 'Looks furious. Is not.'), ('panel_hammer', 19.6, 17.85, 'HAMMERHEAD', '360 degree vision. Saw you.'), ('panel_jelly', 21.2, 5.0, 'MOON JELLY', '95% water, 5% attitude')):
@@ -181,23 +181,23 @@ def growth(R):
 def lights(R):
     L = lambda x, y, z, to, p, size=(1, 1), c=WARM: R.lamp('area', 'always', at=(x, y, z), to=to, power=p, size=size, color=c); S = lambda x, y, z, to, p, a=70, c=WARM: R.lamp('spot', 'always', at=(x, y, z), to=to, power=p, angle=a, blend=.9, radius=.08, color=c)
     # the tank is a lamp from below and above
-    for x in (11.2, 15.5, 19.8): L(x, 5.7, 10.4, (0, -1, .1), 62, (3.4, 4), SEA); L(x, 1.0, 16.4, (0, -.35, 1), 34, (3.4, .4), (.25, .85, 1)); L(x, 1.0, 7.6, (0, -.35, -1), 24, (3.4, .4), (.25, .85, 1))
-    for z in (9.5, 14.5): L(9.5, 1.0, z, (-1, -.35, 0), 24, (.4, 3.5), (.25, .85, 1)); L(21.5, 1.0, z, (1, -.35, 0), 24, (.4, 3.5), (.25, .85, 1))
+    for x in (11.2, 15.5, 19.8): L(x, 5.7, 10.4, (0, -1, .1), 105, (3.4, 4), SEA); L(x, 1.0, 16.4, (0, -.35, 1), 70, (3.4, .4), (.25, .85, 1)); L(x, 1.0, 7.6, (0, -.35, -1), 48, (3.4, .4), (.25, .85, 1))
+    for z in (9.5, 14.5): L(9.5, 1.0, z, (-1, -.35, 0), 50, (.4, 3.5), (.25, .85, 1)); L(21.5, 1.0, z, (1, -.35, 0), 50, (.4, 3.5), (.25, .85, 1))
     S(18.4, 5.5, 15.6, (-.6, -1, -.9), 150, 56, (1, .88, .66)); S(11.0, 5.5, 15.4, (.6, -1, -.8), 100, 56, (.70, .92, 1))
     # the deep behind the panes
     for i, (a, b) in enumerate(WIN):
-        for x in (a + 1.6, (a + b) / 2, b - 1.6): c = SEA if i == 0 else (.55, .45, 1.0); L(x, 4.36, 2.2, (0, -1, .05), 36, (2.4, 2.6), c); L(x, 3.8, 3.6, (0, -.5, 1), 30, (2.4, .8), c)
+        for x in (a + 1.6, (a + b) / 2, b - 1.6): c = SEA if i == 0 else (.55, .45, 1.0); L(x, 4.36, 2.2, (0, -1, .05), 36, (2.4, 2.6), c); L(x, 3.8, 3.6, (0, -.5, 1), 64, (2.4, .8), c)
     # the face between fires
     S(13.35, .95, 5.5, (.75, .8, -1), 34, 70, FIRE); S(17.65, .95, 5.5, (-.75, .8, -1), 26, 70, FIRE); S(15.5, 5.6, 8.0, (0, -.75, -1), 36, 50, GLOW); S(15.5, .7, 5.0, (0, 1, -.35), 12, 80, (.3, .9, 1))
     # carved walls: small floods from the foot, a wash over the court
     for z in (5.2, 9.0, 12.6, 16.0, 19.6, 22.8, 26.4, 29.6): S(X0 + .75, .15, z, (-.42, 1, 0), 10, 90, WARM)
     for z in (5.2, 9.4, 12.6, 18.2, 20.6, 23.4, 26.6, 29.8): S(X1 - .75, .15, z, (.42, 1, 0), 10, 90, WARM)
-    for x in (6.0, 10.8, 15.5, 20.2, 25.0): S(x, 5.6, 25.6, (0, -1, -.55), 34, 88, GLOW); S(x, 5.6, 21.6, (0, -1, -.35), 17, 80, (1, .88, .70))
-    for x in (5.6, 25.4): [S(x, 5.6, z, (0, -1, -.25), 20, 84, GLOW) for z in (8.6, 13.6, 18.0)]
+    for x in (6.0, 10.8, 15.5, 20.2, 25.0): S(x, 5.6, 25.6, (0, -1, -.55), 34, 88, (1, .90, .76)); S(x, 5.6, 21.6, (0, -1, -.35), 40, 84, (.55, .90, 1))
+    for x in (5.6, 25.4): [S(x, 5.6, z, (0, -1, -.25), 34, 84, (.62, .92, 1)) for z in (8.6, 13.6, 18.0)]
     for x in (8, 23): S(x, 5.5, 6.2, (0, -1, -.1), 14, 80, (.8, .92, 1))
-    L(15.5, 4.8, 32.2, (0, -.5, -1), 30, (20, 1.0), (.92, .92, 1.0)); [L(x, 1.6, 31.6, (0, -1, -.2), 9, (5, 1.4), (.25, .8, 1)) for x in (6, 15, 24)]
+    L(15.5, 4.8, 32.2, (0, -.5, -1), 60, (20, 1.0), (.86, .94, 1.0)); [L(x, 1.6, 31.6, (0, -1, -.2), 9, (5, 1.4), (.25, .8, 1)) for x in (6, 15, 24)]
     # columns of jellies, the crocodile, the pool, the radio, the gate
-    for x in (11.2, 15.5, 19.8): L(x, 1.3, 12, (0, 1, 0), 20, (3.6, 8), (.25, .80, 1))      # what the water throws at the ceiling
+    for x in (11.2, 15.5, 19.8): L(x, 1.3, 12, (0, 1, 0), 46, (3.6, 8), (.25, .80, 1))      # what the water throws at the ceiling
     for x, z, v in TUBES: c = [(1, .45, .75), (.45, 1, .85), (1, .70, .35)][v]; R.lamp('point', 'always', at=(x, 2.2, z), power=26, radius=.45, color=c) if hasattr(R, 'point') else [L(x, y, z, (d[0], -.1, d[1]), 5, (.5, 1.2), c) for y in (2.2,) for d in ((0, 1), (1 if x < 15 else -1, 0))]
     S(23.4, 5.4, 25.2, (0, -1, -.55), 60, 46, (1, .80, .46)); S(7.4, 5.4, 24.4, (0, -1, -.40), 44, 46, (.75, .95, 1)); S(6.8, 5.2, 13.6, (-.35, -1, -.3), 34, 60, GLOW); S(12.0, 4.6, 27.2, (0, -1, -.75), 34, 40, GLOW)
     L(X1 + 1.2, 2.7, 15.5, (-1, -.5, 0), 24, (.6, 2), SEA); S(26.2, 1.0, 17.6, (.7, 1, -.8), 40, 70, FIRE)
@@ -205,10 +205,10 @@ def lights(R):
 
 def life():
     one = lambda n, at_, r, v, **k: {'is': n, 'at': at_, 'r': r, 'v': v, **k}; sh = lambda n, c, at_, r, v, s: {'is': n, 'n': c, 'at': at_, 'r': r, 'v': v, 'spread': s, 'bob': .08}
-    cast = [one('sea_shark', (15.5, .62, 12.2), (5.3, 3.9), .75, s=.92, bob=.10), one('sea_shark', (15.5, .55, 12.0), (4.9, 3.6), .70, s=.72, bob=.10, **{'from': .5}), one('sea_hammer', (15.5, .70, 12.1), (5.6, 4.2), -.7, s=.70, bob=.08, **{'from': .25}), one('sea_ray', (18.6, .15, 14.6), (2.2, 1.4), .5, s=.8, bob=.15), one('sea_turtle', (12.0, .55, 14.8), (1.8, 1.2), -.35, s=.8, bob=.15), one('sea_sting', (7.4, .30, 22.4), (.80, .72), .30, bob=.02), one('sea_sting', (7.4, .26, 22.4), (.52, .60), -.26, s=.85, bob=.02),
+    cast = [one('sea_shark', (15.5, .42, 12.2), (5.3, 3.9), .75, s=.84, bob=.10), one('sea_shark', (15.5, .38, 12.0), (4.9, 3.6), .70, s=.72, bob=.10, **{'from': .5}), one('sea_hammer', (15.5, .46, 12.1), (5.6, 4.2), -.7, s=.70, bob=.08, **{'from': .25}), one('sea_ray', (18.6, .15, 14.6), (2.2, 1.4), .5, s=.8, bob=.15), one('sea_turtle', (12.0, .42, 14.8), (1.8, 1.2), -.35, s=.8, bob=.15), one('sea_sting', (7.4, .30, 22.4), (.80, .72), .30, bob=.02), one('sea_sting', (7.4, .26, 22.4), (.52, .60), -.26, s=.85, bob=.02),
         one('sea_shark', (7.6, 3.2, 1.9), (3.1, .75), .6, s=.85, bob=.2), one('sea_ray', (7.6, 2.2, 2.6), (3.2, .5), -.55, s=.7, bob=.3), one('sea_turtle', (9.6, 3.6, 2.6), (1.6, .5), .35, s=.7, bob=.25), one('sea_manta', (7.0, 3.9, 1.3), (2.6, .5), -.5, s=.5, bob=.15)]
-    shoals = [sh('fish_tang', 16, (7.6, 1.9, 2.9), (3.5, .35), .45, (.3, .3, .8)), sh('fish_anthia', 34, (6.2, 2.6, 2.7), (2.4, .4), -.45, (.4, .4, .9)), sh('fish_blue', 12, (9.4, 1.6, 3.0), (2.0, .3), .4, (.2, .25, .6)), sh('fish_idol', 6, (7.4, 3.3, 3.0), (3.0, .3), .35, (.25, .3, .7)), sh('fish_jack', 22, (15.5, .75, 9.0), (5.2, 1.0), .7, (.35, .18, 1.0)), sh('fish_parrot', 6, (15.5, .5, 15.6), (5.0, .6), -.4, (.25, .15, .8)), sh('fish_tang', 12, (19.2, .55, 15.6), (1.9, .7), .4, (.2, .15, .5)), sh('fish_clown', 10, (11.4, .45, 15.8), (1.2, .4), -.3, (.2, .12, .4)), sh('fish_clown', 6, (23.2, 1.5, 3.1), (1.6, .3), .25, (.2, .2, .4))]
+    shoals = [sh('fish_tang', 16, (7.6, 1.9, 2.9), (3.5, .35), .45, (.3, .3, .8)), sh('fish_anthia', 34, (6.2, 2.6, 2.7), (2.4, .4), -.45, (.4, .4, .9)), sh('fish_blue', 12, (9.4, 1.6, 3.0), (2.0, .3), .4, (.2, .25, .6)), sh('fish_idol', 6, (7.4, 3.3, 3.0), (3.0, .3), .35, (.25, .3, .7)), sh('fish_jack', 22, (15.5, .55, 9.0), (5.2, 1.0), .7, (.35, .18, 1.0)), sh('fish_parrot', 6, (15.5, .5, 15.6), (5.0, .6), -.4, (.25, .15, .8)), sh('fish_tang', 12, (19.2, .55, 15.6), (1.9, .7), .4, (.2, .15, .5)), sh('fish_clown', 10, (11.4, .45, 15.8), (1.2, .4), -.3, (.2, .12, .4)), sh('fish_clown', 6, (23.2, 1.5, 3.1), (1.6, .3), .25, (.2, .2, .4))]
     jellies = [dict(box=[19.2, 1.7, 1.2, 27.4, 4.1, 3.4], n=12, s=.85, cube=.045, tones=[[0xff8ad8, 0xffd0b0], [0x8affe8, 0xd0b0ff], [0xffc08a, 0xff9ab0], [0xb49aff, 0x9ae8ff]])] + [dict(box=[x - .24, 1.5, z - .24, x + .24, 3.3, z + .24], n=3, s=.62, cube=.04, tones=TONES_[v]) for x, z, v in TUBES]
     return dict(depths=[.016, .125, .200, .16], pane=3.95, net=[.70, .40], floor=0, sky=[.55, 1.0, 1.10], cast=cast, shoals=shoals, jellies=jellies, shafts=[[5.0, 2.4, .5, .12], [8.4, 2.0, .7, .12], [10.8, 2.6, .4, .12], [12.6, 11.0, .5, .1], [17.6, 11.6, .6, .1]], top=dict(y=4.44, box=[3.05, .2, 27.75, 3.7]),
-        basins=[dict(box=[9.0, 7.0, 22.0, 17.0], y=LEVEL, floor=-.5, tint=[.02, .20, .26], alpha=.30), dict(at=[7.4, 22.4], r=1.56, y=.42, tint=[.02, .22, .26], alpha=.26), dict(box=[21.0, 21.0, 25.8, 24.2], y=.25, tint=[.02, .16, .12], alpha=.42), dict(at=[15.5, 4.42], r=.44, y=.66, tint=[.02, .22, .26], alpha=.35), dict(box=[2.0, 28.6, 28.0, 32.6], y=-.08, tint=[.01, .09, .12], alpha=.55)],
+        basins=[dict(box=[9.0, 7.0, 22.0, 17.0], y=LEVEL, floor=-.5, tint=[.02, .20, .26], alpha=.14, calm=.35), dict(at=[7.4, 22.4], r=1.56, y=.42, tint=[.02, .22, .26], alpha=.26), dict(box=[21.0, 21.0, 25.8, 24.2], y=.25, tint=[.02, .16, .12], alpha=.42), dict(at=[15.5, 4.42], r=.44, y=.66, tint=[.02, .22, .26], alpha=.35), dict(box=[2.0, 28.6, 28.0, 32.6], y=-.08, tint=[.01, .09, .12], alpha=.55)],
         bubbles=[[4.0, .9, 2.8, 3.2], [11.4, .9, 2.8, 3.2], [20.0, .9, 2.8, 3.2], [13.4, -.4, 13.4, 1.4], [18.2, -.4, 9.4, 1.4]] + [[x, .7, z, 2.6] for x, z, _ in TUBES])

@@ -45,8 +45,8 @@ def shell(R, H, T):
         for v in (42, 74, 107): w_.cells(c - r, v, -21, c + r, v + 1, -19, T.gold1)
         w_.cells(c - r - 6, 6, 0, c + r + 6, 10, 8, T.milkstone1)
     # doors: east the tower, north the bridge
-    for w, a, name, x, z, r_ in ((E, 13.5, 'Tower', 27.93, 15.5, -90), (N, 13.5, 'Sky Bridge', 15.5, 2.07, 0)):
-        p, q = q_(a - 1.3), q_(a + 1.3); w.cells(p, 0, -46, q, 116, 8, None); w.cells(p, 0, -48, q, 116, -46, W); w.cells(p - 2, -2, -46, q + 2, 0, 0, T.noir1); w.cells(p - 14, 0, 0, p, 130, 5, T.noir1); w.cells(q, 0, 0, q + 14, 130, 5, T.noir1); w.cells(p - 14, 116, 0, q + 14, 146, 5, T.noir1); w.frame(p - 15, -1, q + 15, 147, 1, 6, T.gold1); w.frame(p - 1, -1, q + 1, 117, 1, 6, T.gold1)
+    for w, a, name, x, z, r_ in ((E, 13.5, 'Tower', 27.844, 15.5, -90), (N, 13.5, 'Sky Bridge', 15.5, 2.156, 0)):
+        p, q = q_(a - 1.3), q_(a + 1.3); w.cells(p, 0, -46, q, 116, 8, None); w.cells(p, 0, -48, q, 116, -46, W); w.cells(p - 2, -2, -46, q + 2, 0, 0, T.noir1); w.cells(p - 14, 0, 0, p, 130, 5, T.noir1); w.cells(q, 0, 0, q + 14, 130, 5, T.noir1); w.cells(p - 14, 116, 0, q + 14, 146, 6, T.noir1); w.frame(p - 15, -1, q + 15, 147, 1, 7, T.gold1); w.frame(p - 1, -1, q + 1, 117, 1, 6, T.gold1)
         for s, c0 in ((1, p), (-1, q)):      # leaves that stand open, a long handle on each
             lo, hi = sorted((c0, c0 + s * 3)); w.cells(lo, 0, -40, hi, 114, -2, T.snow1); w.cells(*sorted((c0 + s * 3, c0 + s * 4))[:1], 34, -10, sorted((c0 + s * 3, c0 + s * 4))[1], 80, -8, T.gold1)
         w.cells(p + 6, 108, -44, q - 6, 110, -4, T.milk1); words(R, name, x, 3.17, z, r_, size=.26, depth=.012, mat='glow_letters', side=False, res=3)

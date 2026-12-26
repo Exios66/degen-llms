@@ -115,9 +115,9 @@ def trading_(R, H, T, x, z, w, n, k, G, c):
     # six charts of candles
     r = np.random.default_rng(11); names = ('COPE 41.20', 'HOPE 3.07', 'DGEN 777', 'BAGS 0.41', 'YOLO 12.9', 'RENT 1,850')
     for i in range(6):
-        u0 = -78 + (i % 3) * 53; v0 = 40 + (1 - i // 3) * 30; w.cells(u0, v0, 0, u0 + 50, v0 + 28, 1, T.night1); w.frame(u0, v0, u0 + 50, v0 + 28, 1, 2, T.graphite1); v = 9 + 6 * r.random()
-        for j in range(11): d = r.normal(.35 if i % 2 else -.1, 3.); a, b = sorted((v, v + d)); a = np.clip(round(a), 2, 18); b = max(np.clip(round(b), 3, 19), a + 1); L_ = T.g_mint1 if d > 0 else T.g_red1; u = u0 + 3 + j * 4; w.cells(u, v0 + int(a), 1, u + 2, v0 + int(b), 2, L_); w.cells(u, v0 + max(1, int(a) - 2), 1, u + 1, v0 + min(20, int(b) + 2), 2, L_); v = float(np.clip(v + d, 4, 17))
-        q = (w.o + H.lo) * CELL; fit(R, names[i], q[0] + (u0 + 25) * CELL, (v0 + 24) * CELL, q[2] + .035, 0, .085, 1.0, depth=.008, c=0xd8ffe8, **k)
+        u0 = -78 + (i % 3) * 53; v0 = 40 + (1 - i // 3) * 30; w.cells(u0, v0, 0, u0 + 50, v0 + 28, 2, T.night1); w.frame(u0, v0, u0 + 50, v0 + 28, 1, 3, T.graphite1); v = 9 + 6 * r.random()
+        for j in range(11): d = r.normal(.35 if i % 2 else -.1, 3.); a, b = sorted((v, v + d)); a = np.clip(round(a), 2, 18); b = max(np.clip(round(b), 3, 19), a + 1); L_ = T.g_mint1 if d > 0 else T.g_red1; u = u0 + 3 + j * 4; w.cells(u, v0 + int(a), 2, u + 2, v0 + int(b), 3, L_); w.cells(u, v0 + max(1, int(a) - 2), 2, u + 1, v0 + min(20, int(b) + 2), 3, L_); v = float(np.clip(v + d, 4, 17))
+        q = (w.o + H.lo) * CELL; fit(R, names[i], q[0] + (u0 + 25) * CELL, (v0 + 24) * CELL, q[2] + .054, 0, .085, 1.0, depth=.008, c=0xd8ffe8, **k)
     # a desk with three screens, before it the case of candlesticks that never settle
     H.box(x - 1.85, .80, z - .85, x + .55, .85, z - .20, T.walnut1); [H.box(x + s - .05, .05, z - .80, x + s + .05, .80, z - .25, T.gold1) for s in (-1.75, .45)]
     for i in range(3): a = x - 1.45 + i * .80; H.box(a - .30, .95, z - .75, a + .30, 1.30, z - .70, T.c_black1); H.box(a - .275, .975, z - .70, a + .275, 1.275, z - .675, (T.g_mint1, T.g_peach1, T.g_cyan1)[i]); H.box(a - .05, .85, z - .75, a + .05, .95, z - .70, T.c_black1); H.box(a - .2, .85, z - .50, a + .2, .875, z - .35, T.graphite1)
@@ -129,7 +129,7 @@ def predictions_(R, H, T, x, z, w, n, k, G, c):
     for u in range(-80, 81, 10): w.cells(u, 9, 0, u + 1, 100, 1, T.velvet1)
     w.cells(-78, 38, 0, 78, 99, 2, T.c_black1); w.frame(-79, 37, 79, 100, 1, 3, T.gold1); fit(R, 'WILL IT HAPPEN?', p[0], 2.33, p[2] + .06, 0, .19, 3.6, depth=.012, c=0xd8b8ff, **k)
     for i, (a, b, c_) in enumerate((('Keynote ends on time', '3c', 0xff8a8a), ('Robot apologizes on stage', '61c', 0x7af0b0), ('Free lunch is a wrap', '97c', 0x7af0b0), ('Someone says "synergy"', '99c', 0x7af0b0), ('Your badge says Steve', '88c', 0xffd98a))):
-        y = 2.08 - i * .215; w.cells(-75, q_(y) - 4, 2, 75, q_(y) + 4, 3, (T.night1, T.c_plum1)[i % 2]); fit(R, a, p[0] - .55, y, p[2] + .08, 0, .115, 2.45, depth=.008, c=0xf4ecff, **k); fit(R, b, p[0] + 1.45, y, p[2] + .08, 0, .14, .6, depth=.008, c=c_, **k)
+        y = 2.08 - i * .215; w.cells(-75, q_(y) - 4, 0, 75, q_(y) + 4, 2, (T.night1, T.c_plum1)[i % 2]); fit(R, a, p[0] - .55, y, p[2] + .054, 0, .115, 2.45, depth=.008, c=0xf4ecff, **k); fit(R, b, p[0] + 1.45, y, p[2] + .054, 0, .14, .6, depth=.008, c=c_, **k)
     X, Z = x - .9, z - .15; turned(H, X, .05, Z, [(0, .06, .44, T.gold1), (.06, .16, (.42, .22), T.c_violet1), (.16, .62, (.20, .16), T.c_violet1), (.62, .76, (.16, .36), T.c_violet1), (.76, .84, .38, T.gold1)]); R.add('glass', lathe([(.38 * math.sin(a), .38 - .38 * math.cos(a)) for a in np.linspace(.02, math.pi - .02, 15)], 28).move(X, .89, Z), dens=0, **k)
     for s, L_, t in ((-1, 'c_green1', 'YES'), (1, 'c_red1', 'NO')): a = x + 1.0 + s * .42; turned(H, a, .05, z - .95, [(0, .55, (.34, .30), getattr(T, L_)), (.55, .60, .31, T.gold1), (.60, .72, (.24, .16), T.g_mint1 if s < 0 else T.g_red1)]); fit(R, t, a, .36, z - .95 + .335, 0, .16, .5, depth=.012, c=0xffffff, **k)
 
@@ -185,18 +185,18 @@ def rollup(R, H, T, x, z, title, line, c0, c1, r=0, seed=0):
     """a banner pulled out of its box: .9 wide, 2 m high, circles behind big letters"""
     name = f'rollup{x}{z}'; a, b = H.look([c0], grain=1, rough=.7, vary=.03), H.look([c1], grain=1, rough=.7, vary=.03); hi = H.look([sum(int(((c0 >> s) & 255) * .74 + 66) << s for s in (16, 8, 0))], grain=1, rough=.7, vary=.03); w = H.wall(x, 0, z, r)
     with H.group(name, cut=1, gives=1):
-        w.cells(-19, 0, -6, 19, 4, 6, T.steel1); w.cells(-18, 79, -1, 18, 81, 2, T.steel1); w.cells(-17, 4, 0, 17, 79, 1, a); U, V = np.meshgrid(np.arange(-17, 17) + .5, np.arange(4, 79) + .5, indexing='ij'); masked(w, V < 30 + 5 * np.sin(U * .18 + seed), -17, 4, 0, 1, b)
-        for i, (u, v, q) in enumerate(((-9, 34, 13), (10, 26, 11), (0, 14, 9))): masked(w, np.abs(np.hypot(U - u, V - v) - q) < 1.2, -17, 4, 0, 1, hi)
-        w.cells(-1, 4, -2, 1, 79, -1, T.steel1)
-    A = math.radians(r); p = (x + .029 * math.sin(A), z + .029 * math.cos(A)); k = dict(gives=name, cut=0); y = lines(R, [(t, .185, 0xffffff) for t in title.split('|')], p[0], 1.87, p[1], r, .76, depth=.008, font='marc', gap=.30, **k); lines(R, [(t, .10, 0xffe8b0) for t in line.split('|')], p[0], .86, p[1], r, .74, depth=.008, gap=.35, **k)
+        w.cells(-19, 0, -6, 19, 4, 6, T.steel1); w.cells(-18, 79, -2, 18, 81, 1, T.steel1); w.cells(-17, 4, -1, 17, 79, 0, a); U, V = np.meshgrid(np.arange(-17, 17) + .5, np.arange(4, 79) + .5, indexing='ij'); masked(w, V < 30 + 5 * np.sin(U * .18 + seed), -17, 4, -1, 0, b)
+        for i, (u, v, q) in enumerate(((-9, 34, 13), (10, 26, 11), (0, 14, 9))): masked(w, np.abs(np.hypot(U - u, V - v) - q) < 1.2, -17, 4, -1, 0, hi)
+        w.cells(-1, 4, -3, 1, 79, -2, T.steel1)
+    A = math.radians(r); p = (x + .004 * math.sin(A), z + .004 * math.cos(A)); k = dict(gives=name, cut=0); y = lines(R, [(t, .185, 0xffffff) for t in title.split('|')], p[0], 1.87, p[1], r, .76, depth=.008, font='marc', gap=.30, **k); lines(R, [(t, .10, 0xffe8b0) for t in line.split('|')], p[0], .86, p[1], r, .74, depth=.008, gap=.35, **k)
 
 
 def flag(R, H, T, x, z, y0, y1, w_, c0, c1, rows, name, up):
     """a long cloth hung from the ceiling, lettered to the south"""
     a, b = H.look([c0], grain=1, rough=.85, vary=.04), H.look([c1], grain=1, rough=.85, vary=.04); n = q_(w_ / 2); W = H.wall(x, 0, z, 0); v0, v1 = q_(y0), q_(y1); U, V = np.meshgrid(np.arange(-n, n) + .5, np.arange(v0, v1) + .5, indexing='ij'); f = (V - v0) / (v1 - v0)
     with H.group(name, cut=0, gives=1):
-        masked(W, f >= 0, -n, v0, 0, 1, a); masked(W, f < .30 + .10 * np.sin(U / n * 2.4 + 1), -n, v0, 0, 1, b); [masked(W, np.abs(np.hypot(U, V - v0 - (v1 - v0) * .20) - q) < .8, -n, v0, 0, 1, T.c_yellow1) for q in (5, 9, 13)]; W.cells(-n - 1, v1, -1, n + 1, v1 + 2, 2, T.steel1); W.cells(-n - 1, v0 - 2, -1, n + 1, v0, 2, T.steel1); [W.cells(s, v1 + 2, 0, s + 1, q_(up), 1, T.steel1, 'empty') for s in (-n + 4, n - 5)]
-    lines(R, rows, x, y1 - .14, z + .029, 0, w_ - .16, depth=.008, font='marc', gives=name, cut=0)
+        masked(W, f >= 0, -n, v0, -1, 0, a); masked(W, f < .30 + .10 * np.sin(U / n * 2.4 + 1), -n, v0, -1, 0, b); [masked(W, np.abs(np.hypot(U, V - v0 - (v1 - v0) * .20) - q) < .8, -n, v0, -1, 0, T.c_yellow1) for q in (5, 9, 13)]; W.cells(-n - 1, v1, -2, n + 1, v1 + 2, 1, T.steel1); W.cells(-n - 1, v0 - 2, -2, n + 1, v0, 1, T.steel1); [W.cells(s, v1 + 2, -1, s + 1, q_(up), 0, T.steel1, 'empty') for s in (-n + 4, n - 5)]
+    lines(R, rows, x, y1 - .14, z + .004, 0, w_ - .16, depth=.008, font='marc', gives=name, cut=0)
 
 
 def seat(H, T, x, z, look):
@@ -225,8 +225,8 @@ def badges(R, H, T, x, z):
     with H.group('badges', cut=0):
         turned(H, x, 0, z, [(0, .05, .84, T.c_black1), (.05, .10, .80, T.g_cyan1), (.10, .125, .78, T.night1)])
         for i in range(46): a = i * 2.4; q = math.sqrt(i / 46) * .66; y = .125 + (1 - q / .72) * .38; X, Z = x + math.cos(a) * q, z + math.sin(a) * q; L_ = G_(T, tones[i % 5]); H.shape_(X - .2, .125, Z - .2, X + .2, y + .06, Z + .2, L_, lambda A, B, C: np.abs(np.hypot(A - X, (C - Z) * 1.5) - .13) < .02); H.box(X - .05, .125, Z + .08, X + .05, y + .04, Z + .16, T.c_white1); H.box(X - .05, y + .015, Z + .08, X + .05, y + .04, Z + .16, G_(T, tones[(i + 2) % 5]))
-        H.box(x - .025, .1, z - .125, x + .025, 1.15, z - .075, T.steel1); H.box(x - .475, 1.15, z - .125, x + .475, 1.65, z - .05, T.c_red1); w = H.wall(x, 1.15, z - .05, 0); w.cells(-17, 3, 0, 17, 13, 1, T.c_white1)
-    fit(R, 'HELLO MY NAME IS', x, 1.56, z - .046, 0, .085, .82, depth=.008, c=0xffffff, cut=0); fit(R, 'STEVE', x, 1.35, z - .021, 0, .19, .78, depth=.01, c=0x1a1a24, cut=0)
+        H.box(x - .025, .1, z - .125, x + .025, 1.15, z - .075, T.steel1); H.box(x - .475, 1.15, z - .125, x + .475, 1.65, z - .05, T.c_red1); w = H.wall(x, 1.15, z - .05, 0); w.cells(-17, 3, 0, 17, 13, 2, T.c_white1)
+    fit(R, 'HELLO MY NAME IS', x, 1.56, z - .046, 0, .085, .82, depth=.008, c=0xffffff, cut=0); fit(R, 'STEVE', x, 1.35, z + .004, 0, .19, .78, depth=.01, c=0x1a1a24, cut=0)
 
 
 def coffee(R, H, T, x, z, title='SERIES B(REW)'):

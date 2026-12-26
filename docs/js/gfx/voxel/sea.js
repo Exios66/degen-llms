@@ -4,7 +4,7 @@
  *   depths  [r, g, b, how fast the water takes over a metre], pane: z of the glass behind which it begins       net  [how strong, how fine] the light of the waves plays over floor, stone and people
  *   cast    [{ is: "sea_shark", at: [x, y, z], r: [along x, along z], v: metres a second (less than 0: the other way round), lift, bob, s: size, from: 0..1 }]
  *   shoals  [{ is: "fish_tang", n, spread: [aside, up, along], …as above }]        jellies  [{ box: [x0, y0, z0, x1, y1, z1], n, s, cube, tones: [[bell, arms], …] }]
- *   basins  [{ box: [x0, z0, x1, z1] or at: [x, z], r, y, floor, tint: [r, g, b], alpha }] water that lies open: its skin, and with a floor what one sees of its body through panes
+ *   basins  [{ box: [x0, z0, x1, z1] or at: [x, z], r, y, floor, tint: [r, g, b], alpha, calm: 0…1 less ripple and mirror }] water that lies open: its skin, and with a floor what one sees of its body through panes
  *   top     { y, box: [x0, z0, x1, z1] } the surface seen from below               shafts   [[x, z, wide, lean], …]          bubbles  [[x, y, z, how high], …]
  *   steam   [[x, y, z, wide, high, how thick], …] soft clouds that rise from warm water      falls    [[x0, z0, x1, z1, foot, head], …] a film of water that runs down a wall
  * The models are things (scripts/realism/voxel/things/models/reef.py), each in three levels. How a body bends is worked out at its corners (`BENDS`), so its rectangles are first cut into short pieces.
@@ -158,10 +158,10 @@ export class Sea {
   }
 
   /** Water that lies open: a skin that mirrors the room and moves, and its body, a breath of colour in front of what stands in it. */
-  _basin({ box, at, r, y, floor = null, tint = [0.02, 0.16, 0.2], alpha = 0.34 }, add) {
+  _basin({ box, at, r, y, floor = null, tint = [0.02, 0.16, 0.2], alpha = 0.34, calm = 1 }, add) {
     const [x0, z0, x1, z1] = box ?? [at[0] - r, at[1] - r, at[0] + r, at[1] + r]; const [x, z] = [(x0 + x1) / 2, (z0 + z1) / 2]; this.skins ??= []; this.wave ??= ripples(); const near = this.probes.length ? probeFor(this.probes, p.set(x, y, z)) : 0; const probe = this.probes[near]; const wave = this.wave; const flat = r ? new CircleGeometry(r, 48) : new PlaneGeometry(x1 - x0, z1 - z0); flat.rotateX(-Math.PI / 2);
     const uv = flat.attributes.uv; const place = flat.attributes.position; for (let i = 0; i < uv.count; i += 1) uv.setXY(i, place.getX(i) / 2.4, place.getZ(i) / 2.4);
-    const water = worldMaterial(new MeshStandardMaterial({ color: new Color(...tint), roughness: 0.05, metalness: 0, transparent: true, opacity: alpha, normalMap: wave, depthWrite: false }), { box: probe?.uniforms }); water.envMap = probe?.texture ?? null; water.normalScale.set(0.4, 0.4); const top = add(new Mesh(flat, water), "sea-basin"); top.position.set(x, y, z); top.renderOrder = 3; this.skins.push({ material: water, near }); this.owned.push(water, wave);
+    const water = worldMaterial(new MeshStandardMaterial({ color: new Color(...tint), roughness: 0.05, metalness: 0, transparent: true, opacity: alpha, normalMap: wave, depthWrite: false }), { box: probe?.uniforms }); water.envMap = probe?.texture ?? null; water.normalScale.set(0.4 * calm, 0.4 * calm); water.envMapIntensity = 0.4 + 0.6 * calm; const top = add(new Mesh(flat, water), "sea-basin"); top.position.set(x, y, z); top.renderOrder = 3; this.skins.push({ material: water, near }); this.owned.push(water, wave);
     if (floor !== null) { const body = new MeshBasicMaterial({ color: new Color(...tint).multiplyScalar(1.6), transparent: true, opacity: 0.24, depthWrite: false }); this.owned.push(body); const walls = add(new Mesh(new BoxGeometry(x1 - x0 - 0.02, y - floor, z1 - z0 - 0.02), body), "sea-body"); walls.position.set(x, (y + floor) / 2, z); walls.renderOrder = 2; }
   }
 

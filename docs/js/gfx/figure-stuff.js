@@ -19,6 +19,8 @@ const CUBE_STUFF = `
 
 /** The light on skin, in means of the room. */
 const SKIN_LIGHT = "1.4";
+/** Beside a fire or a floodlight skin stays below this (1 is a white wall in full light), so that eyes, brows and mouth can always be read. */
+const SKIN_MOST = "1.1";
 
 /** Skin, hair and clothes of somebody made of cubes; `map` and `size` are the picture of their colours (figure-vox.js). @param {{ map: { value: object }, size: { value: Vector2 } }} colours @param {{ plain?: boolean }} [options] */
 export function cubeStuff({ map, size, normals }, { plain = false } = {}) {
@@ -39,7 +41,7 @@ export function cubeStuff({ map, size, normals }, { plain = false } = {}) {
     swap("cubeTone = tone.rgb;", "cubeTone = tone.rgb; { vec4 form = textureGrad(tForm, vTexel / uCubes, dx * most / uCubes, dy * most / uCubes); vec3 f = form.xyz * 2.0 - 1.0; formHollow = form.a; formNormal = normalize(f.x * vFormX + f.y * vFormY + f.z * vFormZ); formQuiet = mix(0.5, 0.14, step(abs(vLook.x - 0.62), 0.003)); }");
     swap("roomHollow = tone.a;", "roomHollow = formHollow;");
     // A face keeps its colour wherever somebody stands and however near one is: half of the light on skin is the room's own mean, and it is hardly tinted.
-    swap("outgoingLight = min(outgoingLight, vec3(uMost));", "if (uTraced > 0.5 && fgSkin > 0.5) { vec3 own = max(cubeTone, vec3(0.012)); vec3 fell = outgoingLight / own; float much = max(roomLum(fell), 1e-4); float even = mix(much, uMean * SKIN_LIGHT, 0.45); outgoingLight = own * mix(fell / much, vec3(0.96, 1.0, 1.06), 0.7) * min(even, uMean * SKIN_LIGHT * 1.35); }\n outgoingLight = min(outgoingLight, vec3(uMost));".replaceAll("SKIN_LIGHT", SKIN_LIGHT));
+    swap("outgoingLight = min(outgoingLight, vec3(uMost));", "if (uTraced > 0.5 && fgSkin > 0.5) { vec3 own = max(cubeTone, vec3(0.012)); vec3 fell = outgoingLight / own; float much = max(roomLum(fell), 1e-4); float even = min(mix(much, uMean * SKIN_LIGHT, 0.45), uMean * SKIN_LIGHT * 1.35); outgoingLight = own * mix(fell / much, vec3(0.96, 1.0, 1.06), 0.7) * even / pow(1.0 + pow(even / SKIN_MOST, 4.0), 0.25); }\n outgoingLight = min(outgoingLight, vec3(uMost));".replaceAll("SKIN_LIGHT", SKIN_LIGHT).replaceAll("SKIN_MOST", SKIN_MOST));
     swap("(1.0 - uEdge.y * ", "(1.0 - uEdge.y * formQuiet * "); swap("#include <clearcoat_normal_fragment_maps>", "#include <clearcoat_normal_fragment_maps>\n  normal = formNormal;"); swap("* uEdge.w * near", "* uEdge.w * formQuiet * near");
   };
   return done;

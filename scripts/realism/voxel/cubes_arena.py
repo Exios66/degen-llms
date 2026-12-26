@@ -188,8 +188,8 @@ def beltcase(R, H, T, x, z):
 
 def punch(R, H, T, x, z):
     with H.group('punch', cut=0):
-        H.box(x - .475, 0, z - .5, x + .475, .125, z + .5, T.c_black1); H.box(x - .425, .125, z - .475, x + .425, 2.0, z - .15, T.c_blue1); H.box(x - .45, 2.0, z - .475, x + .45, 2.35, z + .15, T.c_red1); H.box(x - .475, 2.35, z - .50, x + .475, 2.40, z + .175, T.gold1); H.box(x - .33, .60, z - .15, x + .33, 1.35, z - .125, T.c_black1); [H.box(x + s * .40 - .025, .2, z - .15, x + s * .40 + .025, 1.95, z - .125, T.g_red1 if s < 0 else T.g_cyan1) for s in (-1, 1)]; H.box(x - .45, .125, z + .05, x + .45, .15, z + .45, T.c_yellow1)
-    fit(R, 'HIT IT', x, 2.18, z + .165, 0, .24, .8, mat='glow_letters', c=None, cut=0); lines(R, [('HIGH SCORE', .085, 0x9ac0ff), ('999', .26, 0xffe07a), ("somebody's nana", .065, 0xffffff)], x, 1.29, z - .115, 0, .6, depth=.01, cut=0); R.lamp('area', at=(x, 1.95, z + .3), to=(0, -1, -.1), power=2.5, size=(.6, .2), color=(1, .84, .62))
+        H.box(x - .475, 0, z - .5, x + .475, .125, z + .5, T.c_black1); H.box(x - .425, .125, z - .475, x + .425, 2.0, z - .15, T.c_blue1); H.box(x - .45, 2.0, z - .475, x + .45, 2.35, z + .15, T.c_red1); H.box(x - .475, 2.35, z - .50, x + .475, 2.40, z + .175, T.gold1); H.box(x - .33, .60, z - .15, x + .33, 1.35, z - .10, T.c_black1); [H.box(x + s * .40 - .025, .2, z - .15, x + s * .40 + .025, 1.95, z - .125, T.g_red1 if s < 0 else T.g_cyan1) for s in (-1, 1)]; H.box(x - .45, .125, z + .05, x + .45, .15, z + .45, T.c_yellow1)
+    fit(R, 'HIT IT', x, 2.18, z + .165, 0, .24, .8, mat='glow_letters', c=None, cut=0); lines(R, [('HIGH SCORE', .085, 0x9ac0ff), ('999', .26, 0xffe07a), ("somebody's nana", .065, 0xffffff)], x, 1.29, z - .096, 0, .6, depth=.01, cut=0); R.lamp('area', at=(x, 1.95, z + .3), to=(0, -1, -.1), power=2.5, size=(.6, .2), color=(1, .84, .62))
 
 
 def popcorn(R, H, T, x, z):

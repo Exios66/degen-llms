@@ -9,7 +9,8 @@ H_ = 4.0; WAY = (12, 4, 18, 28); BAR = (4, 12, 26, 17); FLOOR = ['concfloor', 'c
 
 
 def build(R):
-    R.volume = (4.5, 4.5, 25.5, 27.5, 2.08, [.4, 1.3, 2.6, 3.7]); R.layers = {'always': dict(spp=30)}; R.look = 'always'; R.world = None; R.cubes = True; R.even = True; R.cell = 60; R.chunk = 18.; R.coarse = dict(least={}, flat=()); R.extra['materials'] = {**INKS, 'attic': dict(color=[.05, .045, .05], emit=[.012, .010, .012], metal=0, rough=.8)}
+    import shapes; shapes.letters.simple = .26
+    R.volume = (4.5, 4.5, 25.5, 27.5, 2.08, [.4, 1.3, 2.6, 3.7]); R.layers = {'always': dict(spp=30)}; R.look = 'always'; R.world = None; R.cubes = True; R.even = True; R.cell = 60; R.chunk = 18.; R.coarse = dict(least=dict(showrail=2, mascots=3), flat=()); R.extra['materials'] = {**INKS, 'attic': dict(color=[.05, .045, .05], emit=[.012, .010, .012], metal=0, rough=.8)}
     R.extra['grade'] = {'contrast': 1.22, 'sat': 1.08, 'bloom': .15}; R.extra['deep'] = [.5, 2.0]; R.extra['crowd'] = {'mirror': 9, 'small': .17, 'shade': 10, 'lost': .006}; R.probes = [((15, 1.9, 9), (12, 0, 4), (18, H_, 28)), ((15, 1.9, 21), (12, 0, 4), (18, H_, 28)), ((8, 1.9, 15), (4, 0, 12), (18, H_, 17)), ((22, 1.9, 15), (12, 0, 12), (26, H_, 17))]
     side = lambda a, b, w, e: dict(min=[a, 5], max=[b, 36], end=16.8, walls=[w, e, 16.95]); R.camera = dict(roof=H_ - .02, min=[12.5, 5], max=[17.5, 36], end=27.7, front=True, back=.10, walls=[4, 26, 27.91], parts=[[[0, 10, 12, 19], side(4.5, 17.5, 4, 18)], [[18, 10, 30, 19], side(12.5, 25.5, 12, 26)], [[12, 17, 18, 30], dict(walls=[12, 18, 27.91])]])
     R.signed = ['main_resort']; R.seats = []; R.keep = ['csConveyor:live:0.04', 'csFloorBot:live:0.02', 'csPipes:live']

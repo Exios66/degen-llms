@@ -12,6 +12,7 @@ FLOOR = ['a_black', 'a_red', 'a_reddim', 'a_blue', 'a_bluedim', 'a_gold', 'a_cre
 
 
 def build(R):
+    import shapes; shapes.letters.simple = .26
     R.volume = (2.6, 2.6, 27.4, 27.6, 2.08, [.4, 1.3, 2.8, 5.0]); R.layers = {'always': dict(spp=24)}; R.look = 'always'; R.world = None; R.cubes = True; R.even = True; R.cell = 60; R.chunk = 18.; R.coarse = dict(least={}, flat=(), twice=dict(deck=(3, None))); R.extra['materials'] = INKS
     R.extra['grade'] = {'contrast': 1.24, 'sat': 1.08, 'bloom': .18}; R.extra['deep'] = [.5, 2.0]; R.extra['crowd'] = {'mirror': 9, 'small': .17, 'shade': 10, 'lost': .006}; box_ = ((X0, 0, Z0), (X1, ROOF, Z1)); R.probes = [((15, 2.2, 23.5), *box_), ((15, 2.2, 7.4), *box_), ((7.6, 2.0, 16.5), *box_), ((22.4, 2.0, 16.5), *box_)]
     R.camera = dict(roof=ROOF - .3, min=[X0 + .5, Z0 + 1], max=[X1 - .5, 36], end=Z1 - .3, front=True, back=.012, walls=[X0, X1, Z1 - .09]); R.signed = ['casino_floor_south', 'convention_center']; R.seats = []

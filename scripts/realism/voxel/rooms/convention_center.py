@@ -13,6 +13,7 @@ FLOOR = ['p_indigo', 'p_deep', 'p_blue', 'p_violet', 'p_teal', 'p_gold', 'f_whit
 
 
 def build(R):
+    import shapes; shapes.letters.simple = .26
     R.world = dict(place='sky_bridge', bearing=0, gain=1.15, low=dict(day_gold=(280, 16, .85), day_dawn=(82, 13, .5)), fill=dict(day_noon=1.1, day_gold=1.2, day_dawn=1.2), portals=[((15, 3.5, Z0 - .2), (0, 0, 1), 26, 5.6), ((X0 - .3, 5.0, 15), (1, 0, 0), 24, 1.5), ((X1 + .3, 5.0, 22), (-1, 0, 0), 10, 1.5)])
     R.volume = (2.8, 2.6, 27.2, 27.4, 2.05, [.4, 1.3, 2.6, 4.4]); R.layers = {k: v for k, v in hours_().items() if k.startswith('day_')} | {'always': dict(spp=24), 'lamp_room': dict(spp=28, share=[[-6, 1], [3, .8], [12, .38], [30, .28]])}; R.look = 'day_noon+always+lamp_room'; R.cubes = True; R.even = True; R.cell = 60; R.chunk = 18.; R.coarse = dict(least={}, flat=())
     R.extra['sunFrom'] = [.75, 1.0]; R.extra['materials'] = {**INKS, 'city_glass': dict(color=[.9, .95, .95], glass=True, metal=0, rough=.02, tint=.02, specular=.10)}; R.extra['grade'] = {'contrast': 1.22, 'sat': 1.08, 'bloom': .15}; R.extra['deep'] = [.5, 2.0]; R.extra['city'] = dict(place='sky_bridge', bearing=0, sharp=True, bright=2, lens=1.1); R.extra['crowd'] = {'mirror': 9, 'small': .17, 'shade': 10, 'lost': .006}
@@ -120,7 +121,7 @@ def small(R, H, T):
     fit(R, 'DO NOT HELP', 2.66, .72, 11.78, 90, .12, .78, depth=.01, c=0x2a1420, cut=0); fit(R, 'it is learning', 2.66, .56, 11.78, 90, .09, .7, depth=.01, c=0x5a2a10, cut=0)
     a, b = 18.6, 19.2
     with H.group('pod', cut=0): turned(H, a, 0, b, [(0, .10, .84, T.c_black1), (.10, .125, .80, T.g_cyan1), (.125, .15, .77, T.night1), (.15, .50, (.44, .34), T.panelwhite1), (.50, .85, (.34, .52), T.panelwhite1), (.85, .90, .54, T.steelwhite1), (.90, .925, .52, T.g_cyan1), (.925, .95, .49, T.panelwhite1)]); H.wall(a, .58, b + .50, 0).cells(-13, 0, -4, 13, 7, 1, T.c_black1)
-    fit(R, 'WHAT IS IT?', a, .665, b + .53, 0, .11, .58, depth=.01, c=0xffffff, cut=0); wheelstand(H, T, 22.4, 19.0); pedestal(H, T, 2.75, 22.9); cutout(R, H, T, 25.4, 24.0); badges(R, H, T, 22.8, 25.4); coffee(R, H, T, 10.6, 22.4)
+    fit(R, 'WHAT IS IT?', a, .665, b + .554, 0, .11, .58, depth=.01, c=0xffffff, cut=0); wheelstand(H, T, 22.4, 19.0); pedestal(H, T, 2.75, 22.9); cutout(R, H, T, 25.4, 24.0); badges(R, H, T, 22.8, 25.4); coffee(R, H, T, 10.6, 22.4)
     for t, l, a, b, c0, c1 in (('SHOE|LEATHER|SUMMIT', 'Hall C|bring your own|mallet', 7.7, 10.7, 0x8a4a24, 0x3a1a14), ('DISRUPT|LUNCH', 'wraps served|until noon', 27.3, 11.4, 0xc83a7a, 0x4a1a5a), ('BLOCKCHAIN|OF CUSTODY', 'a talk for|lawyers', 27.3, 13.2, 0x2a4ab0, 0x14204a), ('WELCOME|ATTENDEES', 'and whoever|you are', 13.2, 26.6, 0x5a1e78, 0x17606a), ('ULTRA|ARENA', '← fights that|end on time', 2.8, 17.6, 0x8a1c34, 0x2a0a18)): rollup(R, H, T, a, b, t, l, c0, c1, seed=a)
     # registration
     a, b = 20.2, 22.6

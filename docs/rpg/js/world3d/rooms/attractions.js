@@ -15,6 +15,7 @@ const mandalay_place = {
     water: { shallow: 0x1f9aa8, deep: 0x0a3a58, glint: 0x3f93a4, glow: 0.62, coping: 0xc89a5c }, cam: { pitch: 47, dist: 16.5, fov: 35, look: 1 },
   },
   tiles: [{ tile: "WATER", x: 13, y: 10, w: 5, h: 5 }, { tile: "WATER", x: 13, y: 17, w: 5, h: 8 }],
+  shut: [[8, 17], [4, 22], [6, 22], [6, 23], [8, 23], [7, 24], [5, 25]],
   noSconce: [[2, 27]],
   npcs: { lottery_lena: { x: 4, y: 16, direction: "down" }, bag_check_bev: { x: 25, y: 16, direction: "down" }, boutique_bianca: { x: 7, y: 11, direction: "right" } },
   props: [

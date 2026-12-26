@@ -15,7 +15,7 @@ def build(R):
     box_ = ((X0, 0, 2), (X1, H_, Z1)); R.probes = [((15, 2.0, 14), *box_), ((7, 1.9, 20), *box_), ((23, 1.9, 20), *box_)]; R.camera = dict(roof=H_ - .1, min=[X0 + .5, Z0 + 1], max=[X1 - .5, 36], end=Z1 - .3, front=True, back=.015, walls=[X0, X1, Z1 - .09]); R.signed = ['hotel_tower']; R.seats = []; R.keep = ['vaultDoor:live:0.025']
     R.views = dict(game=((15.5, 2.9, 27.8), (15.5, 2.0, 18.4), 46), door=((15.5, 2.9, 32.6), (15.5, 2.0, 23), 46), stage=((15.2, 2.9, 19.4), (15.2, 2.0, 10), 46), west=((7, 2.9, 19.4), (6.6, 2.0, 10), 46), east=((22.6, 2.9, 20.4), (23, 2.0, 11), 46), foyer=((7.4, 2.9, 30.4), (7, 2.0, 21), 46), plan=((15, 27, 15.6), (15, 0, 15.5), 60))
     H = R.hall = masonry.Hall((1.4, -.2, 1.4), (28.6, 6.6, 30)); H.seeds = [(15.5, 1.8, 16.0)]; T = supper(H); H.fields[''] = {'cut': 0}
-    shell(R, H, T); overhead(R, H, T); ground(R, H, T); sunstage(R, H, T, 15, 4.05); band(R, H, T); west(R, H, T); east(R, H, T); middle(R, H, T); lamps(R); brighter(R, 1.8, LAMP)
+    shell(R, H, T); overhead(R, H, T); ground(R, H, T); sunstage(R, H, T, 15, 4.05); band(R, H, T); west(R, H, T); east(R, H, T); middle(R, H, T); lamps(R); brighter(R, 1.8, LAMP); R.layers[LAMP]['gain'] = 1.3; R.layers['always']['gain'] = 1.2
 
 
 def shell(R, H, T):
@@ -40,7 +40,7 @@ def overhead(R, H, T):
 
 def ground(R, H, T):
     n, m = q_(26.4), q_(28.); x0, z0 = 1.8, 1.8; i, j = np.meshgrid(np.arange(n), np.arange(m), indexing='ij'); X, Z = x0 + (i + .5) * CELL, z0 + (j + .5) * CELL; mask = (Z < Z1) | ((X > 14) & (X < 17)); F = np.zeros((n, m), int); u, v = np.mod(X - 15, 1.6) - .8, np.mod(Z - 12.4, 1.6) - .8; F[(np.minimum(np.abs(np.abs(u) - .8), np.abs(np.abs(v) - .8)) < .0126)] = 2; F[np.abs(u) + np.abs(v) < .17] = 1; F[np.abs(np.abs(u) + np.abs(v) - .18) < .02] = 2
-    with H.group('floor_dark', cut=0, mirror=.16): pave(H, F, [T.marmo, T.greenlac1, T.line1], x0, z0, mask, -.05, 1, 2)
+    with H.group('floor_dark', cut=0, mirror=.16): pave(H, F, [H.look([0x0c0706, 0x100908, 0x150c0a, 0x3a2a20], veins(44, .012, 9, slab=64), rough=.12, vary=.05), T.greenlac1, T.line1], x0, z0, mask, -.05, 1, 2)
     with H.group('rugs', cut=0, mirror=0):
         wine = wool(H, 0x4c0c1a, 0xb8843a, 0x1e060d, 0x601020); green = wool(H, 0x0f4030, 0xc08a3c, 0x0a1c18, 0x14533e); lay_(H, sunrug_(13.4, 8.6)[:, ::-1], 15, 12.2, wine); lay_(H, sunrug_(5, 8.4), 15, 22.6, green); lay_(H, sunrug_(4.4, 3.8), 24.4, 11, green); a, b = fanround(2.0), fanround(1.8); [lay_(H, a, x, z, wine if k == 'e' else green) for x, z, k in TABLES]; lay_(H, b, 25.3, 24.9, green)
 

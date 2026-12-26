@@ -1,5 +1,6 @@
 """An arcade of shops in cubes: a vault of coffers with a strip of sky, shop fronts one can look into and the goods that lie there, a canal with its bridge, moving stairs, booths. Used by rooms/mandalay_place.py and the fair."""
 import math
+from types import SimpleNamespace
 import numpy as np
 import ornament as orn
 from shapes import quad
@@ -220,25 +221,24 @@ def board_(H, T, x, y, z, a, b, tall=2.0, wide=.26, stripe=True):
 
 # ── the vault ──
 def vault(R, H, T, cx, half, spring, rise, z0, z1, bays, glass=(60, 120), name='vault'):
-    """a barrel vault: ribs with a gold edge, in every bay two rows of sunk panels with rosettes to both sides, along the crown panes under the sky"""
-    W, G, I = T.trimstone1, T.line1, T.verdigris1; L = (z1 - z0) / bays; T.vaultblue = T.vaultblue if hasattr(T, 'vaultblue') else H.look([0x2a7d7c, 0x2f8886], speck([2, 1], 641, 3), rough=.55, vary=.05, grain=1); X0, X1 = cx - half - .35, cx + half + .35; TOP = spring + rise + .35
-    pol = lambda X, Y: (np.hypot((X - cx) / half, (Y - spring) / rise), np.degrees(np.arctan2((Y - spring) / rise, (X - cx) / half)))
-    n = 3; span = glass[0] - 6; step = span / n
-    with H.group(name, cut=0):
-        for b in range(1):      # one bay is drawn, the others are its copies
-            a, e = z0 + b * L, z0 + (b + 1) * L; box_ = (X0, spring, a, X1, TOP, e)
-            def zone(X, Y, Z):
-                r, t = pol(X, Y); t = np.minimum(t, 180 - t); u = np.minimum(Z - a, e - Z); rib = u < .15; k = (t - 6) / step; i = np.clip(np.floor(k), 0, n - 1); s = (k - i); arc = np.minimum(s, 1 - s) * step * math.pi / 180 * half * .82; zz = np.mod(Z - a - .15, (L - .3) / 2); lon = np.minimum(zz, (L - .3) / 2 - zz); m = np.minimum(arc, lon); cof = ~rib & (t > 6) & (t < 6 + span); sky = ~rib & (t > glass[0] + 2.2); mid = np.hypot(((s - .5) * step * math.pi / 180 * half * .82), zz - (L - .3) / 4); an = np.arctan2(zz - (L - .3) / 4, (s - .5))
-                return r, t, u, rib, m, cof, sky, mid, an
-            H.shape_(*box_, T.trimstone, lambda X, Y, Z: (lambda r, *_: (r > .94) & (r < 1.115))(*zone(X, Y, Z)))
-            H.shape_(*box_, T.vaultblue, lambda X, Y, Z: (lambda r, t, u, rib, m, cof, *_: cof & (m > .16) & (r < 1.075) & (r > .9))(*zone(X, Y, Z)))
-            H.shape_(*box_, None, lambda X, Y, Z: (lambda r, t, u, rib, m, cof, sky, mid, an: (r < np.where(rib, .965, np.where(cof & (m > .16), 1.050, np.where(cof & (m > .10), 1.026, 1.0)))) | sky & (r < 1.4))(*zone(X, Y, Z)))
-            H.shape_(*box_, G, lambda X, Y, Z: (lambda r, t, u, rib, m, cof, sky, mid, an: ((cof & (np.abs(m - .115) < .015) & (r > 1.014) & (r < 1.034)) | (cof & (mid < .17 + .05 * np.cos(an * 8)) & (r > 1.034) & (r < 1.060)) | ((np.abs(u - .075) < .014) & (r > .955) & (r < .975))))(*zone(X, Y, Z)))
-            H.shape_(*box_, T.trimstone1, lambda X, Y, Z: (lambda r, t, u, rib, m, cof, sky, mid, an: cof & (mid < .06) & (r > 1.02) & (r < 1.05))(*zone(X, Y, Z)))
-            # bars of the skylight
-            H.shape_(*box_, I, lambda X, Y, Z: (lambda r, t, u, rib, m, cof, sky, mid, an: sky & (r > .985) & (r < 1.02) & ((np.abs(np.mod(t - glass[0] - 2.2, 9.27) - 0) < .55) | (np.abs(np.mod(Z - a, L / 2) - L / 4) < .026) | (t < glass[0] + 3.4) | (np.abs(X - cx) < .05)))(*zone(X, Y, Z)))
-        i0, i1, j0 = H.c(X0, 0), H.c(X1, 0), H.c(spring, 1); j1 = H.c(TOP, 1); k = [H.c(z0 + b * L, 2) for b in range(bays + 1)]; one = H.grid[i0:i1, j0:j1, k[0]:k[1]].copy()
-        for b in range(1, bays): H.grid[i0:i1, j0:j1, k[b]:k[b + 1]] = one[:, :, :k[b + 1] - k[b]]
+    """a barrel vault, all of it in cubes of 5 cm, so that it looks the same from near and from afar: ribs with a gold line, in every bay two rows of sunk panels with a rosette to both sides, a gilt cord along every row, along the crown panes under the sky. Every two bays are a group of their own"""
+    speck5 = lambda a, b, seed: H.look([a, b], speck([2, 1], seed, 3), rough=.5, vary=.04, grain=2); W, G, I = T.trimstone, H.look([0xc8943a, 0xd7a548], speck([2, 1], 643, 3), rough=.34, metal=.6, vary=.05, grain=2), speck5(0x3f7f72, 0x478a7c, 645); L = (z1 - z0) / bays; T.vaultblue = T.vaultblue if hasattr(T, 'vaultblue') else speck5(0x2a7d7c, 0x2f8886, 641); X0, X1 = cx - half - .35, cx + half + .35; TOP = spring + rise + .35
+    pol = lambda X, Y: (np.hypot((X - cx) / half, (Y - spring) / rise), np.degrees(np.arctan2((Y - spring) / rise, (X - cx) / half))); five = lambda V: (np.floor(V / .05 + 1e-6) + .5) * .05
+    n = 3; span = glass[0] - 6; step = span / n; m_ = step * math.pi / 180 * half * .82      # one panel is so many metres wide along the arc
+    k = [H.c(z0 + b * L, 2) // 2 * 2 for b in range(bays + 1)]
+    for b in range(bays):
+        a, e = (H.lo[2] + k[b]) * H.cell, (H.lo[2] + k[b + 1]) * H.cell; box_ = (X0, spring, a, X1, TOP, e)
+        def zone(X, Y, Z):
+            r, t = pol(five(X), five(Y)); Z = five(Z); t = np.minimum(t, 180 - t); u = np.minimum(Z - a, e - Z); rib = u < .15; q = (t - 6) / step; s = q - np.clip(np.floor(q), 0, n - 1); arc = np.minimum(s, 1 - s) * m_; h = (e - a - .3) / 2; zz = np.mod(Z - a - .15, h); m = np.minimum(arc, np.minimum(zz, h - zz)); cof = ~rib & (t > 6) & (t < 6 + span)
+            return SimpleNamespace(r=r, t=t, u=u, rib=rib, m=m, arc=arc, cof=cof, sky=~rib & (t > glass[0] + 2.2), mid=np.hypot((s - .5) * m_, zz - h / 2), Z=Z, X=five(X))
+        def put(look, f): H.shape_(*box_, look, lambda X, Y, Z: f(zone(X, Y, Z)))
+        with H.group(f'{name}_{b // 2}', cut=0):
+            put(W, lambda q: (q.r > .94) & (q.r < 1.115))
+            put(T.vaultblue, lambda q: q.cof & (q.m > .17) & (q.r < 1.075) & (q.r > .9))
+            put(None, lambda q: (q.r < np.where(q.rib, .965, np.where(q.cof & (q.m > .17), 1.044, 1.0))) | q.sky & (q.r < 1.4))
+            put(G, lambda q: (q.cof & (q.mid < .185) & (q.r > 1.022) & (q.r < 1.05)) | (q.rib & (q.u > .05) & (q.u < .10) & (q.r > .955) & (q.r < .976)) | (~q.rib & ~q.sky & (q.arc < .045) & (q.t < 8 + span) & (q.r > .990) & (q.r < 1.012)))
+            put(W, lambda q: q.cof & (q.mid < .075) & (q.r > 1.012) & (q.r < 1.03))
+            put(I, lambda q: q.sky & (q.r > .985) & (q.r < 1.02) & ((np.abs(np.mod(q.t - glass[0] - 2.2, 9.27)) < .55) | (np.abs(np.mod(q.Z - a, L / 2) - L / 4) < .026) | (q.t < glass[0] + 3.4) | (np.abs(q.X - cx) < .05)))
     A = np.linspace(glass[0] + 2, 180 - glass[0] - 2, 9); P = [(cx - (half * 1.03) * math.cos(math.radians(a)), spring + rise * 1.03 * math.sin(math.radians(a))) for a in A]; [R.add('city_glass', quad((p[0], p[1], z0), (p[0], p[1], z1), (q[0], q[1], z1), (q[0], q[1], z0)), dens=0, cut=1) for p, q in zip(P, P[1:])]
 
 
@@ -385,7 +385,7 @@ def movingstairs(R, H, T, x, label, up, name):
     f = lambda z: 3.0 * (7.15 - z) / 4.2; [R.add('glass', quad((x + s * .73, f(7.1) + .2, 7.1), (x + s * .73, f(2.95) + .2, 2.95), (x + s * .73, f(2.95) + .88, 2.95), (x + s * .73, f(7.1) + .88, 7.1)), dens=0, cut=1, gives=name) for s in (-1, 1)]
     # the hall above
     H.box(x - .95, 2.9, 1.9, x + .95, 5.55, 2.0, T.ashlar); H.shape_(x - 1.1, 2.9, 2.0, x + 1.1, 5.7, 2.1, T.trimstone1, lambda X, Y, Z: (np.abs(X - x) < .95) & (Y < 4.75) | (np.hypot(X - x, Y - 4.75) < .95)); H.shape_(x - 1.1, 2.9, 2.0, x + 1.1, 5.7, 2.125, G, lambda X, Y, Z: (lambda d: np.abs(d - .84) < .02)(np.where(Y < 4.75, np.abs(X - x), np.hypot(X - x, Y - 4.75)))); H.shape_(x - .8, 3.0, .7, x + .8, 5.6, 2.2, None, lambda X, Y, Z: (np.abs(X - x) < .75) & (Y < 4.75) | (np.hypot(X - x, Y - 4.75) < .75)); H.shape_(x - .8, 3.0, .6, x + .8, 5.6, .7, T.daylit, lambda X, Y, Z: (np.abs(X - x) < .80) & (Y < 4.75) | (np.hypot(X - x, Y - 4.75) < .80)); H.box(x - .8, 2.95, .6, x + .8, 3.0, 2.0, T.steelgrey)
-    b = H.wall(x, 3.0, .70, 0); [b.cells(u, 0, 0, u + 1, 90, 1, T.walnut1) for u in (-20, 19)]; b.cells(-30, 34, 0, 30, 36, 1, T.walnut1); w = H.wall(x, 4.02, 2.0, 0); w.cells(-30, 0, -3, 30, 17, 3, T.nightpaint1); w.frame(-31, -1, 31, 18, 1, 4, G, -3); words(R, label, x, 4.02 + .07, 2.0 + .079, size=.27, depth=.02, mat='glow_letters', res=3); R.lamp('area', at=(x, 5.0, 1.4), to=(0, -1, .5), power=10, size=(1.1, .5), color=SOFT)
+    b = H.wall(x, 3.0, .70, 0); [b.cells(u, 0, 0, u + 1, 90, 1, T.walnut1) for u in (-20, 19)]; b.cells(-30, 34, 0, 30, 36, 1, T.walnut1); w = H.wall(x, 4.02, 2.0, 0); w.cells(-30, 0, -3, 30, 17, 4, T.nightpaint1); w.frame(-31, -1, 31, 18, 1, 5, G, -3); words(R, label, x, 4.02 + .07, 2.0 + .104, size=.27, depth=.02, mat='glow_letters', res=3); R.lamp('area', at=(x, 5.0, 1.4), to=(0, -1, .5), power=10, size=(1.1, .5), color=SOFT)
     c = (0, 6, 12) if up else (12, 6, 0); [b.cells(-h, 8 + 2 * j, 1, h, 10 + 2 * j, 2, T.litgreen1 if up else T.litamber1) for j, h in enumerate(range(8, 0, -2) if up else range(2, 10, 2))]
 
 

@@ -78,14 +78,14 @@ def north(R, H, T):
     # reception
     H.box(19.55, 0, 6.05, 23.45, 1.0, 6.62, T.teakdark1); f = H.wall(21.5, 0, 6.62, 0); riven(f, T, -78, 78, 0, 34, 51, None, 0, 2); f.cells(-78, 34, 0, 78, 36, 3, T.brass1); H.box(19.45, 1.0, 5.95, 23.55, 1.07, 6.78, T.teak1); H.box(19.55, .72, 5.6, 23.45, .76, 6.05, T.teak1)
     with H.group('desk_light', light=0, cut=0): f.cells(-76, 38, 0, 76, 39, 1, T.n_warm1)
-    f.cells(-34, 12, 2, 34, 28, 4, T.teakdark1); f.frame(-34, 12, 34, 28, 1, 5, T.brass1); words(R, 'The Spa', 21.5, .39, 6.62 + .104, size=.22, depth=.012, mat='glow_letters', side=False, res=3)
+    f.cells(-34, 12, 2, 34, 28, 5, T.teakdark1); f.frame(-34, 12, 34, 28, 1, 6, T.brass1); words(R, 'The Spa', 21.5, .39, 6.754, size=.22, depth=.012, mat='glow_letters', side=False, res=3)
 
 
 def south(R, H, T):
     raking(H, T, (3.7, 22.1, 9.1, 25.1), ((5.0, 23.1, .55, .62, .8), (5.75, 23.5, .30, .30, .9), (7.8, 24.2, .42, .40, .85)))
     H.box(13.85, 0, 24.35, 17.15, .84, 24.85, T.teakdark1); w = H.wall(15.5, 0, 24.85, 0); slats(w, T, -66, 66, 3, 33); H.box(13.75, .84, 24.25, 17.25, .90, 24.95, T.honed1); b = H.wall(15.5, 0, 24.35, 180); slats(b, T, -66, 66, 3, 33); H.box(13.8, .80, 24.3, 17.2, .84, 24.9, T.brass1)
     with H.group('bar_light', light=0, cut=0): H.box(13.9, .76, 24.86, 17.1, .78, 24.89, T.n_warm1)
-    w.cells(-22, 9, 3, 22, 27, 5, T.teakdark1); w.frame(-22, 9, 22, 27, 1, 6, T.brass1); words(R, 'Tea', 15.5, .335, 24.85 + .129, size=.26, depth=.012, mat='glow_letters', side=False, res=3)
+    w.cells(-22, 9, 3, 22, 27, 6, T.teakdark1); w.frame(-22, 9, 22, 27, 1, 7, T.brass1); words(R, 'Tea', 15.5, .335, 25.004, size=.26, depth=.012, mat='glow_letters', side=False, res=3)
     # behind the bridge of the eye: still water with stepping stones and lights
     H.box(X0, -.45, 28.6, X1, 0, Z1, None); H.box(X0, -.5, 28.6, X1, -.40, Z1, T.wetslate); H.box(X0, -.45, 28.3, X1, .12, 28.6, T.riven1); H.box(X0, .12, 28.25, X1, .16, 28.65, T.honed1); g = np.random.default_rng(9)
     for x, z in ((5, 29.6), (6.3, 30.3), (7.6, 29.7), (9.0, 30.4), (20.8, 30.3), (22.2, 29.7), (23.6, 30.4), (25, 29.8)): H.shape_(x - .5, -.4, z - .5, x + .5, .04, z + .5, T.honed1, lambda X, Y, Z: np.hypot(X - x, Z - z) < .44 + .04 * np.sin(5 * np.arctan2(Z - z, X - x) + x))

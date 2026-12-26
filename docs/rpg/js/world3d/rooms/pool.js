@@ -267,7 +267,7 @@ const rave_stage = {
     { at: [11.4, 9.9], r: 150, pose: "sweep", when: DAYLIGHT, look: { outfit: "polo", color: 0x26242c } }, { at: [18.9, 10.1], r: 200, pose: "phone", when: DAYLIGHT, look: { outfit: "polo", color: 0x26242c } },
     { at: [12.4, 15.4], r: 160, pose: "sit", when: DAYLIGHT, theme: "pool", y: -0.3 }, { at: [13.5, 15.7], r: 190, pose: "sit", when: DAYLIGHT, theme: "pool", y: -0.3 }, { at: [18.6, 18.4], r: 170, pose: "kneel", when: DAYLIGHT, theme: "pool", look: { outfit: "swim" } }, { at: [19.8, 13.6], r: 200, pose: "photo", when: DAYLIGHT, theme: "strip" },
     { at: [9.6, 24.6], r: 60, pose: "talk", theme: "club" }, { at: [10.6, 25.3], r: -120, pose: "clap", theme: "pool" }, { at: [13.1, 24.6], r: 150, pose: "photo", theme: "club" }, { at: [21, 21.8], r: 200, pose: "dance", theme: "pool" }, { at: [25.6, 21.4], r: -60, pose: "sleep", theme: "club", y: 0.02 },
-    { at: [8, 9.4], r: 15, pose: "dance", theme: "club", y: 0.63 }, { at: [23, 9.4], r: -15, pose: "dance", theme: "club", y: 0.63 },
+    { at: [7.1, 12.4], r: 165, pose: "dance", theme: "club" }, { at: [23.8, 12.6], r: 195, pose: "dance", theme: "club" },
     { at: [4.6, 22.6], r: 90, pose: "sit", theme: "club", y: 0.02 }, { at: [25.9, 23.2], r: -90, pose: "phone", theme: "club", y: 0.02 }, { path: [[15.4, 25.5], [15.4, 11]], theme: "club" }, { path: [[15.9, 13], [15.9, 23.5], [21, 23.5]], theme: "club", look: { carry: "drink" } },
   ],
 };

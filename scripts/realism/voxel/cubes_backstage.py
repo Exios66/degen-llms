@@ -170,13 +170,13 @@ def conveyor(H, T, x, z, a=3.4, r=.42, Y=2.0):
 def bucket(R, H, T, x, z):
     """a mop in its bucket, a yellow sign beside it"""
     with H.group('mop', cut=0): turned(H, x, .10, z, [(0, .34, (.20, .27), T.c_yellow1), (.34, .36, .28, T.c_orange1, .22), (.22, .24, .24, T.water_in1)]); [H.box(x + a - .04, 0, z + b - .04, x + a + .04, .10, z + b + .04, T.c_black1) for a in (-.17, .17) for b in (-.13, .13)]; H.box(x - .02, .44, z - .15, x + .28, .60, z + .15, T.c_orange1); dots(H, [(x - .1 - .12 * t, .3 + 1.3 * t, z - .05 - .06 * t) for t in np.linspace(0, 1, 70)], T.walnut1, 1); [H.shape_(x + .24, 0, z + .32 + s * .13 - .02, x + .64, .65, z + .32 + s * .13 + .02, T.c_yellow1, lambda A, B, C: np.abs(A - x - .44) < .17 - B * .09) for s in (-1, 1)]; H.box(x + .32, .60, z + .19, x + .56, .65, z + .45, T.c_yellow1)
-    fit(R, 'WET', x + .44, .42, z + .478, 0, .10, .22, depth=.008, c=0x1c1a20, cut=0); fit(R, 'LUCK', x + .44, .28, z + .478, 0, .08, .26, depth=.008, c=0x1c1a20, cut=0)
+    fit(R, 'WET', x + .44, .42, z + .502, 0, .10, .22, depth=.008, c=0x1c1a20, cut=0); fit(R, 'LUCK', x + .44, .28, z + .502, 0, .08, .26, depth=.008, c=0x1c1a20, cut=0)
 
 
 def shrine(R, H, T, x, z):
     """a crate with candles before a slate"""
     with H.group('shrine', cut=0): H.box(x - .4, 0, z - .2, x + .4, .30, z + .2, T.walnut1); H.box(x - .425, .30, z - .225, x + .425, .325, z + .225, T.c_white1); H.box(x - .30, .325, z - .15, x + .30, .85, z - .10, T.mahogany1); H.box(x - .275, .35, z - .10, x + .275, .825, z - .075, T.c_black1); [H.box(x - .35 + i * .13, .325, z + .05 + (i % 2) * .05, x - .30 + i * .13, .40 + (i % 3) * .05, z + .10 + (i % 2) * .05, T.c_white1 if i % 2 else T.c_red1) for i in range(6)]; [H.box(x - .3375 + i * .13, .40 + (i % 3) * .05, z + .0625 + (i % 2) * .05, x - .3125 + i * .13, .45 + (i % 3) * .05, z + .0875 + (i % 2) * .05, T.tubelit1) for i in range(6)]
-    lines(R, [('DAYS WITHOUT B4', .055, 0xfff0d0), ('9,217', .15, 0xffd24a), ('it is in there. we saw it.', .045, 0xfff0d0)], x, .79, z - .066, 0, .50, depth=.006, cut=0); R.lamp('point', at=(x, .62, z + .2), power=1.1, radius=.12, color=(1, .62, .28))
+    lines(R, [('DAYS WITHOUT B4', .055, 0xfff0d0), ('9,217', .15, 0xffd24a), ('it is in there. we saw it.', .045, 0xfff0d0)], x, .79, z - .046, 0, .50, depth=.006, cut=0); R.lamp('point', at=(x, .62, z + .2), power=1.1, radius=.12, color=(1, .62, .28))
 
 
 def breaktable(R, H, T, x, z, chairs):
@@ -190,7 +190,7 @@ def breaktable(R, H, T, x, z, chairs):
 def showrail(H, T, x, z, w_=2.1):
     """a rail on castors along z with eight costumes of the show: sequins, feathers on every second hanger, boas"""
     tones = (('rose', 'blush'), ('black', 'white'), ('yellow', 'orange'), ('aqua', 'teal'), ('red', 'yellow'), ('violet', 'rose'), ('white', 'blush'), ('orange', 'red')); a = z - w_ / 2
-    with H.group('showrail', cut=0):
+    with H.group('showrail', cut=0, dear=.42):
         for q in (a, a + w_ - .05): H.box(x - .025, .10, q, x + .025, 1.80, q + .05, T.steel1); H.box(x - .30, .05, q, x + .30, .10, q + .05, T.steel1); [H.box(x + e - .04, 0, q, x + e + .04, .05, q + .05, T.c_black1) for e in (-.26, .26)]
         H.box(x - .025, 1.775, a, x + .025, 1.825, a + w_, T.steel1)
         for i, (c, d) in enumerate(tones):

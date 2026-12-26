@@ -66,7 +66,7 @@ const mandalay_place = {
     { text: "The Shoppes at Mandalay Place", at: [15.5, 3.05, 2.24], h: 0.62, max: 3.9, back: 0x3a1626 },
   ],
   crowd: guests("place", [
-    { path: [[10.6, 25.4], [10.6, 8.6], [11.6, 8.4], [11.6, 25.4]], look: { carry: "bag" } }, { path: [[21.4, 10.4], [20.4, 8.2], [9.4, 8.2], [9.4, 14.4]], theme: "formal", look: { carry: "bag" } }, { path: [[19.4, 25.4], [19.4, 15.9], [11.6, 15.9], [11.6, 25.4]], look: { carry: "camera" } },
+    { path: [[10.6, 25.4], [10.6, 8.6], [11.6, 8.4], [11.6, 25.4]], look: { carry: "bag" } }, { path: [[21.4, 10.4], [20.4, 8.2], [9.4, 8.2], [9.4, 14.4], [9.4, 8.4], [20.4, 8.4]], theme: "formal", look: { carry: "bag" } }, { path: [[19.4, 25.4], [19.4, 15.9], [11.6, 15.9], [11.6, 25.4]], look: { carry: "camera" } },
     { at: [12.55, 12], r: -90, pose: "sit", y: 0.02, look: { carry: "phone" } }, { at: [18.45, 13], r: 90, pose: "sit", y: 0.02 },
     { at: [14.7, 16.4], r: 0, pose: "photo", theme: "strip" }, { at: [16.1, 16.4], r: 0, pose: "point" },
     { at: [6.18, 22.2], r: -90, pose: "sit" }, { at: [4.62, 22.2], r: 90, pose: "sit" }, { at: [7.6, 24.2], r: 180, pose: "drink" }, { at: [5.78, 25.2], r: -90, pose: "sit", look: { carry: "phone" } },
@@ -184,7 +184,7 @@ const convention_center = {
   ],
   signs: [{ text: "Exhibits A to M", at: [5.4, 2.5, 2.08], h: 0.5 }, { text: "Exhibits N to Z", at: [24.6, 2.5, 2.08], h: 0.5 }],
   crowd: guests("expo", [
-    ...[[9.7, 7.5, "sleep"], [12.7, 8.7, "sit"], [10.7, 9.9, "sleep"], [18.3, 7.5, "sit"], [21.3, 8.7, "sit"], [19.3, 9.9, "sleep"], [10.7, 7.5, "sit"], [20.3, 7.5, "sit"], [11.7, 9.9, "sit"]].map(([x, z, pose]) => ({ at: [x, z], r: 180, pose, y: 0.06, theme: "formal" })),
+    ...[[9.7, 7.5, "sleep"], [12.7, 8.7, "sit"], [10.7, 9.9, "sleep"], [18.3, 7.5, "sit"], [21.3, 8.7, "sit"], [19.3, 9.9, "sleep"], [10.7, 7.5, "sit"], [20.3, 7.5, "sit"], [11.7, 9.9, "sit"]].map(([x, z, pose]) => ({ at: [x, z], r: 180, pose, theme: "formal" })),
     { at: [18.2, 3.9], r: 0, y: 0.5, pose: "clap", theme: "formal" }, { at: [14.2, 6.3], r: 180, pose: "photo", theme: "strip" }, { at: [16.6, 6.4], r: 180, pose: "phone", theme: "formal" },
     { at: [10.6, 15.2], r: 0, y: 0.06, theme: "formal", pose: "talk" }, { at: [22.8, 15.2], r: 0, y: 0.06, pose: "talk", theme: "formal" }, { at: [8.6, 17.4], r: 180, pose: "phone", theme: "formal" }, { at: [22.2, 17.5], r: 180, pose: "point", theme: "strip" },
     // The line, with a gap at the counter for whoever has just walked in.
@@ -193,7 +193,7 @@ const convention_center = {
     { at: [9.6, 21], r: 175, pose: "clap" }, { at: [12.2, 20.9], r: 190, pose: "dance", theme: "strip" }, { at: [22.4, 20.4], r: 180, pose: "cheer" },
     { at: [25.4, 23.55], r: 0, pose: "guard", theme: "formal", look: { height: 1, hat: null } }, { at: [25.2, 25.7], r: 178, pose: "photo", theme: "strip", look: { carry: "camera" } },
     { at: [24.4, 10], r: 175, pose: "talk", theme: "formal" }, { at: [25.6, 10.1], r: 185, pose: "clap" }, { at: [4.2, 10], r: 180, pose: "look_up" }, { at: [5.2, 10.1], r: 190, pose: "talk", theme: "formal" },
-    { path: [[15.5, 26], [13.9, 24], [13.6, 18.2], [7, 18.0], [13.6, 17.8]], look: { carry: "bag" } }, { path: [[20.8, 17.5], [18.3, 17.3], [18.2, 12.4], [24.4, 11.9]], theme: "formal", look: { carry: "phone" } }, { at: [18.9, 25.2], r: 180, pose: "talk" }, { at: [20.2, 25.4], r: 180, pose: "idle", theme: "formal" }, { at: [9.6, 26.3], r: 180, pose: "drink" },
+    { path: [[15.5, 26], [13.9, 24], [13.6, 18.2], [7, 18.0], [13.6, 17.8]], look: { carry: "bag" } }, { path: [[20.8, 17.5], [18.3, 17.3], [18.2, 12.4], [24.4, 11.9], [24.35, 17.6]], theme: "formal", look: { carry: "phone" } }, { at: [18.9, 25.2], r: 180, pose: "talk" }, { at: [20.2, 25.4], r: 180, pose: "idle", theme: "formal" }, { at: [9.6, 26.3], r: 180, pose: "drink" },
   ]),
 };
 
@@ -243,16 +243,16 @@ const ultra_arena = {
   signs: [{ text: "Section 101", at: [6.7, 3.2, 2.05], h: 0.42, color: 0xff9a9a }, { text: "Section 119", at: [23.3, 3.2, 2.05], h: 0.42, color: 0x9ac0ff }],
   crowd: guests("arena", [
     { at: [15, 11], r: 0, y: 0.96, theme: "formal", look: { outfit: "dealer", color: 0x15101c, accent: 0x15101c, hairstyle: "bald" }, pose: "point" },
-    { at: [8.6, 10.6], r: 90, pose: "sit", y: 0.06, theme: "formal" }, { at: [9.25, 12.6], r: 90, pose: "cheer" }, { at: [7.4, 13.6], r: 90, pose: "sit", y: 0.06 },
-    { at: [21.4, 11.6], r: -90, pose: "sit", y: 0.06, theme: "formal" }, { at: [20.75, 13.6], r: -90, pose: "cheer", theme: "formal" }, { at: [22.6, 10.6], r: -90, pose: "sleep", y: 0.06 },
-    { at: [10.1, 18.2], r: 180, pose: "sit", y: 0.06 }, { at: [18.9, 17.5], r: 180, pose: "cheer" }, { at: [20.9, 18.2], r: 180, pose: "sit", y: 0.06 },
-    { at: [7.4, 11.6], r: 90, pose: "sit", y: 0.06, theme: "club" }, { at: [22.6, 12.6], r: -90, pose: "sit", y: 0.06, theme: "club", look: { carry: "phone" } }, { at: [8.1, 17.5], r: 180, pose: "cheer", theme: "strip" }, { at: [21.9, 18.2], r: 180, pose: "sit", y: 0.06, theme: "strip" },
+    { at: [8.6, 10.6], r: 90, pose: "sit", theme: "formal" }, { at: [9.25, 12.6], r: 90, pose: "cheer" }, { at: [7.4, 13.6], r: 90, pose: "sit" },
+    { at: [21.4, 11.6], r: -90, pose: "sit", theme: "formal" }, { at: [20.75, 13.6], r: -90, pose: "cheer", theme: "formal" }, { at: [22.6, 10.6], r: -90, pose: "sleep" },
+    { at: [10.1, 18.2], r: 180, pose: "sit" }, { at: [18.9, 17.5], r: 180, pose: "cheer" }, { at: [20.9, 18.2], r: 180, pose: "sit" },
+    { at: [7.4, 11.6], r: 90, pose: "sit", theme: "club" }, { at: [22.6, 12.6], r: -90, pose: "sit", theme: "club", look: { carry: "phone" } }, { at: [8.1, 17.5], r: 180, pose: "cheer", theme: "strip" }, { at: [21.9, 18.2], r: 180, pose: "sit", theme: "strip" },
     { at: [15.4, 16.1], r: 0, pose: "deal", theme: "formal" },
     { at: [4.2, 26.75], r: 0, pose: "cheer", look: { outfit: "hoodie", color: 0xc8283c } }, { at: [7.0, 26.75], r: 0, pose: "wave", look: { outfit: "polo", color: 0xc8283c } }, { at: [5.6, 27.2], r: 10, pose: "cheer", theme: "strip", look: { color: 0xe8b84a } },
     { at: [8.0, 22.7], r: 175, pose: "photo", theme: "strip" }, { at: [9.2, 22.9], r: 190, pose: "look_up" }, { at: [20.9, 22.7], r: 180, pose: "photo", look: { outfit: "hoodie", color: 0x2a5ae0 } },
     { at: [18.8, 25.8], r: 185, pose: "clap", look: { outfit: "polo", color: 0x2a5ae0 } }, { at: [19.7, 25.2], r: -110, pose: "cheer", theme: "strip" }, { at: [24, 24.7], r: 170, pose: "tray", theme: "strip" }, { at: [25.5, 24.4], r: 180, pose: "idle" }, { at: [26.7, 24.5], r: 180, pose: "phone", theme: "strip" },
-    { at: [3.4, 24.5], r: 180, pose: "point", theme: "strip" }, { at: [19.9, 26.8], r: 180, pose: "sit", y: 0.02 }, { at: [12.4, 21.9], r: 180, pose: "wave", theme: "strip" }, { at: [18.4, 22], r: 185, pose: "phone" },
-    { path: [[13.2, 26.4], [13.2, 23.7], [8.6, 24.3], [8.5, 26.4]] }, { path: [[17.4, 23.6], [22.5, 24.3], [23.6, 25.6], [23.2, 27.1]], theme: "strip", look: { carry: "drink" } },
+    { at: [3.4, 24.5], r: 180, pose: "point", theme: "strip" }, { at: [19.9, 26.8], r: 180, pose: "sit" }, { at: [12.4, 21.9], r: 180, pose: "wave", theme: "strip" }, { at: [18.4, 22], r: 185, pose: "phone" },
+    { path: [[13.2, 26.4], [13.2, 23.7], [8.6, 24.3], [8.5, 26.4]] }, { path: [[17.4, 23.6], [22.5, 24.3], [23.6, 25.6], [23.2, 27.1], [23.6, 25.6], [22.5, 24.3]], theme: "strip", look: { carry: "drink" } },
   ]),
 };
 

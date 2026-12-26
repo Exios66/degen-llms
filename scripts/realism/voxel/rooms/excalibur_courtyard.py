@@ -12,10 +12,12 @@ TORCHES = [(12, 6.6), (18, 6.6), (4.2, 26.2), (25.8, 26.2)]; WALLT = [(3.35, z, 
 
 
 def build(R):
-    outdoors(R, 'excalibur_courtyard', 38, ['strip_excalibur']); R.extra['sunFrom'] = [.75, 1.0]; R.world['fill'] = dict(day_noon=1.45, day_morning=1.45, day_gold=1.45, day_dawn=1.35, day_dusk=1.25); R.world['low'] = dict(day_gold=(285, 16, .85), day_dawn=(80, 13, .5)); R.keep = ['stripFireworks', 'birdFlock', 'stripRider:live']; R.extra['materials'] = INKS; R.extra.pop('road', None); R.volume = (2, 2, 28, 30, 2.0, [.4, 1.4, 3.2, 6.0]); R.probes = [((15, 2.4, 14), (-40, 0, -14), (70, 40, 60))]
+    outdoors(R, 'excalibur_courtyard', 38, ['strip_excalibur']); R.layers['lamp_streets']['gain'] = 1.25; R.extra['sunFrom'] = [.75, 1.0]; R.world['fill'] = dict(day_noon=1.45, day_morning=1.45, day_gold=1.45, day_dawn=1.35, day_dusk=1.25); R.world['low'] = dict(day_gold=(285, 16, .85), day_dawn=(80, 13, .5)); R.keep = ['stripFireworks', 'birdFlock', 'stripRider:live']; R.extra['materials'] = INKS; R.extra.pop('road', None); R.volume = (2, 2, 28, 30, 2.0, [.4, 1.4, 3.2, 6.0]); R.probes = [((15, 2.4, 14), (-40, 0, -14), (70, 40, 60))]
     R.views = dict(game=((15, 5.4, 22), (15, 1.8, 9), 46), south=((15, 6.0, 33), (15, 1.4, 18), 46), throne=((15, 2.2, 13.4), (15, 2.2, 4), 54), dragon=((11.6, 2.0, 9.6), (6.6, 1.5, 4), 54), lake=((19, 2.0, 9.6), (24, 1.4, 3.6), 54), lists=((15, 2.6, 17.5), (15, 1.2, 9.6), 50), west=((12, 2.8, 25), (4.6, 1.2, 17), 52), east=((18, 2.8, 25), (25.4, 1.2, 17), 52), mead=((13.4, 2.4, 27), (11.8, 1.2, 20), 50), stable=((9, 2.0, 13.4), (3.6, 1.1, 10), 54), top=((15, 28, 30), (15, 0, 14.5), 54))
     H = R.hall = masonry.Hall((X0, -.5, Z0), (X1, 7.4, Z1)); H.box(X0, 0, Z0, X1, 7.4, Z1, None); H.seeds = [(15, 3, 9), (15, 3, 24)]; T = castle(H, looks(H)); T.straw = H.look([0xd9b45a, 0xc9a148, 0xe6c674], speck([3, 2, 2], 221), rough=.95, vary=.12)
-    ground(R, H, T); walls(R, H, T); keep(R, H, T); lists(R, H, T); mead(R, H, T); small(R, H, T); strings(R); lights(R); plants(R)
+    ground(R, H, T); walls(R, H, T); keep(R, H, T); 
+    with H.group('lists', cut=0, light=1): lists(R, H, T)
+    mead(R, H, T); small(R, H, T); strings(R); lights(R); plants(R)
     g = lambda m, q, y, c, d=2: [R.add(m, floor(*a, y).tint(c), dens=d, atlas=1, mirror=0) for a in q]; g('lawn', [(-60, Z1, 90, 60), (-60, -30, 90, Z0), (-60, Z0, X0, Z1), (X1, Z0, 90, Z1)], 0, (.34, .62, .28))
 
 
@@ -35,7 +37,8 @@ def walls(R, H, T):
     f, c = gatehouse(R, H, T, 27.45, 15.5, -90, gap=2.8, d=1.0, h=4.1, door=2.85, side=.45); words(R, 'The Strip', 27.45 - .5 - .004, c * CELL - .14, 15.5, -90, .34, .02, 'glow_letters', res=3); drawbridge(H, T, 27.95, 14.1, 31.5, 16.9, .05, 'x')
     for z in (14.3, 16.7): chain(H, T, (28.0, 2.9, z), (30.8, .15, z), .05)
     # south: low walls to both sides of the way out of the picture
-    for a, b in ((2.4, 12.6), (17.4, 27.6)): curtain(H, T, a, b, 27.45, .55, .4, 'x', 'nsew', '', 2.4, 0, win=False, foot=.20, tooth=.45)
+    with H.group('south', cut=0, light=1):
+        for a, b in ((2.4, 12.6), (17.4, 27.6)): curtain(H, T, a, b, 27.45, .55, .4, 'x', 'nsew', '', 2.4, 0, win=False, foot=.20, tooth=.30)
     for x, z, r in WALLT:
         w = H.wall(x - (.40 if r > 0 else -.40), 0, z, r); w.cells(-3, 62, 0, 3, 66, 12, T.forged1); w.cells(-2, 66, 8, 2, 78, 12, T.oak1); w.cells(-3, 78, 7, 3, 82, 13, T.forged1)
 
@@ -111,16 +114,19 @@ def strings(R):
     R.add('awning', join(tri), dens=0, mirror=0, cut=1)
 
 
+CLEAR = (1, .93, .84)      # floods on the towers: white enough that blue stays blue
+
+
 def lights(R):
     F = lambda x, y, z, to, p, a=64, c=MOON, l='lamp_floods': R.lamp('spot', l, at=(x, y, z), to=to, power=p, angle=a, blend=.9, radius=.07, color=c); P = lambda x, y, z, p, c=FIRE, l='lamp_streets', r=.12: R.lamp('point', l, at=(x, y, z), power=p, radius=r, color=c)
-    for x, z in TORCHES: P(x, 2.15, z + .06, 20)
-    for x, z, r in WALLT: P(x + (.12 if r > 0 else -.12), 2.35, z, 11)
-    for x in (4.4, 6.6, 8.8, 21.2, 23.4, 25.6): F(x, .05, 3.6, (0, 1.1, -1), 7, 110)
-    for z in (6.8, 10.4, 14.8, 19, 24.6): F(3.6, .10, z, (-.55, 1, 0), 6, 110)
-    for z in (4.0, 7.6, 10, 19, 22, 25): F(26.4, .10, z, (.55, 1, 0), 6, 110)
-    for x in (11.8, 13.4, 16.6, 18.2): F(x, .5, 3.6, ((15 - x) * .05, 1.6, -1), 22, 80)
-    for x in (8, 11.5, 18.5, 22): F(x, 3.4, .0, (0, 1.1, -1), 28, 100)
-    for x, z in ((9.4, 1.0), (20.6, 1.0), (4, .8), (26, .8), (13, -.6), (17, -.6), (1.0, 12), (29, 9), (29, 21), (1.0, 20)): F(x, 3.0, z + .8, (0, 1.8, -.6), 34, 60)
+    for x, z in TORCHES: P(x, 2.15, z + .06, 9)
+    for x, z, r in WALLT: P(x + (.32 if r > 0 else -.32), 2.35, z, 5)
+    for x in (4.4, 6.6, 8.8, 21.2, 23.4, 25.6): F(x, .05, 3.6, (0, 1.1, -1), 4, 110)
+    for z in (6.8, 10.4, 14.8, 19, 24.6): F(3.6, .10, z, (-.55, 1, 0), 3, 110)
+    for z in (4.0, 7.6, 10, 19, 22, 25): F(26.4, .10, z, (.55, 1, 0), 3, 110)
+    for x in (11.8, 13.4, 16.6, 18.2): F(x, .5, 3.6, ((15 - x) * .05, 1.6, -1), 10, 80, CLEAR)
+    for x in (8, 11.5, 18.5, 22): F(x, 3.4, .0, (0, 1.1, -1), 20, 100, CLEAR)
+    for x, z in ((9.4, 1.0), (20.6, 1.0), (4, .8), (26, .8), (13, -.6), (17, -.6), (1.0, 12), (29, 9), (29, 21), (1.0, 20)): F(x, 3.0, z + .8, (0, 1.8, -.6), 34, 60, CLEAR)
     F(7.0, .5, 6.3, (-.35, .7, -1), 16, 70, (.5, 1, .55)); F(23.2, .5, 6.2, (0, .7, -1), 12, 60, (.6, .8, 1))
     for x, z in ((5, 4.5), (8, 4.5), (22, 4.5), (25, 4.5)): R.lamp('area', 'lamp_floods', at=(x, -.05, z), to=(0, 1, .02), power=4.5, size=(2.6, 1.8), color=(.20, .70, 1))
     for x in (8, 12.7, 17.3, 22): R.lamp('area', 'lamp_streets', at=(x, 4.6, 14.2), to=(0, -1, -.35), power=26, size=(3.6, .6), color=(1, .80, .52))

@@ -2,7 +2,8 @@
 bars with lines of light, cubes to dance on, two fires with sofas, coloured bulbs, palms. The plan is the walk's (docs/rpg/js/world3d/rooms/pool.js). Beams, moon, flames, puppets, balls and wands are the game's."""
 import math
 import numpy as np
-from shapes import at, letters, quad
+from shapes import at, box, letters, quad
+from classic import lin
 import masonry
 from masonry import CELL
 from cubes_shore import *
@@ -21,9 +22,9 @@ def screen(R, name, x, y, z, w, h): R.add('p_screen', quad((x - w / 2, y, z), (x
 def build(R):
     R.world = dict(place='lazy_river', bearing=35, gain=1.0, low=dict(day_gold=(272, 14, .75), day_dawn=(150, 12, .40))); R.look = 'day_morning'; R.webp = 80; R.extra['sunFrom'] = [.75, 1.0]; R.cubes = True; R.volume = (0, 0, 30, 30, 2.0, [.4, 1.4, 3.2, 6.0]); R.cell = 70; R.steps = .12
     R.coarse = dict(twice={k: (4, None) for k in ('crests_w', 'crests_e')})      # phones
-    R.layers = {'day_noon': dict(spp=24, less=2), 'day_night': dict(spp=24, less=2, gain=1.5), 'day_morning': dict(spp=14), 'day_gold': dict(spp=24, less=2, gain=(2.8, 2.25, 1.85)), 'day_dusk': dict(spp=24, less=2, gain=(1.6, 1.45, 1.6)), 'day_dawn': dict(spp=14, gain=(2.4, 2.1, 2.0)), **{'lamp_' + k: dict(spp=32, less=2, gain=g) for k, g in (('streets', 1.7), ('floods', 1.3), ('signs', .85))}}
-    R.probes = [((15.5, 2.4, 9), (-40, 0, -14), (70, 40, 60)), ((15.5, 2.4, 20), (-40, 0, -14), (70, 40, 60))]; R.camera = {'open': True}; R.signed = ['beach_club']; R.keep = ['birdFlock', 'firePitLounge:live:0', 'tikiTorch:live:0', 'raveStage:live:0.05', 'raveJet:live:0.05', 'laserFan:live', 'lightPools:live', 'beachFloor:live', 'raveWands:live:0.025', 'ravePuppet:live:0.025', 'raveOrb:live:0.05', 'poolGary:live:0.025']
-    R.extra['materials'] = {'glow_letters': {'color': [.94, .92, 1], 'emit': [1.7, 1.6, 1.9], 'metal': 0, 'rough': .35}}; R.extra['ground'] = dict(middle=[15, 14], half=[17.4, 17], y=-.03); R.extra['grade'] = {'contrast': 1.20, 'bloom': .08}; R.extra['furnish'] = {'most': [3.5e4, 1.4e5], 'clear': .5}
+    R.layers = {'day_noon': dict(spp=24, less=2), 'day_night': dict(spp=24, less=2, gain=1.5), 'day_morning': dict(spp=14), 'day_gold': dict(spp=24, less=2, gain=(2.8, 2.25, 1.85)), 'day_dusk': dict(spp=24, less=2, gain=(1.6, 1.45, 1.6)), 'day_dawn': dict(spp=14, gain=(2.4, 2.1, 2.0)), **{'lamp_' + k: dict(spp=32, less=2, gain=g) for k, g in (('streets', 1.0), ('floods', .8), ('signs', .85))}}
+    R.probes = [((15.5, 2.4, 9), (-40, 0, -14), (70, 40, 60)), ((15.5, 2.4, 20), (-40, 0, -14), (70, 40, 60))]; R.camera = {'open': True}; R.signed = ['beach_club']; R.keep = ['birdFlock', 'firePitLounge:live:0', 'tikiTorch:live:0', 'raveStage:live:0.0625', 'raveJet:live:0.05', 'laserFan:live', 'lightPools:live', 'beachFloor:live:0', 'raveWands:live:0.025', 'ravePuppet:live:0.04', 'raveOrb:live:0.05', 'poolGary:live:0.025']
+    R.extra['materials'] = {'glow_letters': {'color': [.94, .92, 1], 'emit': [1.7, 1.6, 1.9], 'metal': 0, 'rough': .35}}; R.extra['ground'] = dict(middle=[15, 14], half=[17.4, 17], y=-.03); R.extra['grade'] = {'contrast': 1.20, 'bloom': .08}; R.extra['furnish'] = {'most': [2.5e4, 7e4], 'clear': .5}
     R.views = dict(game=((15.5, 3.2, 24.0), (15.5, 2.8, 8), 56), wide=((15, 5.2, 30.5), (15, 2.4, 10), 60), stage=((15.5, 2.4, 15.5), (15.5, 3.0, 4), 66), wing=((11.5, 2.4, 13), (6, 2.6, 4), 60), bar=((9.4, 2.0, 15), (3.6, 1.2, 15), 55), fire=((11, 2.2, 19), (6, .6, 23), 55), east=((18.6, 2.4, 18), (27, 1.4, 16), 60), south=((15.5, 2.6, 17), (15.5, .8, 30), 62), top=((15, 34, 15), (15, 0, 14.9), 58))
     H = R.hall = masonry.Hall((-1.6, -.6, -1.6), (31.6, 8.6, 30.4)); H.seeds = [(15.5, 3, 18)]; H.fields[''] = dict(common=[-.17, .17]); T = rave(H, club(H, shore(H)))
     ground(H, T); edges(R, H, T); stage_(R, H, T); pit(R, H, T); furnish(R); lamps(R)
@@ -77,7 +78,8 @@ def stage_(R, H, T):
             H.box(u - 1.65, .5, 3.55, u + 1.65, 4.75, 3.85, T.black1); H.box(u - 1.70, 4.70, 3.50, u + 1.70, 4.80, 3.92, K); [truss(H, K, u + t * 1.85, 3.75, .5, 5.4, .125) for t in (-1, 1)]; rig(H, K, (u - 1.75, 5.25, 3.75), (u + 1.75, 5.25, 3.75), .125); H.box(u - .025 - s * 0, 5.0, 3.85, u + .025, 5.05, 5.0, K)
         screen(R, n, u, .675, 3.862, 3.1, 3.95)
     line_array(H, T, 5.6, 9.3, 6.35); line_array(H, T, 25.4, 9.3, 6.35); booth(R, H, T, x, 7.5, 3.4, 'MOONLIGHT', (150, 70, 250), (50, 214, 250)); words(R, 'MOONLIGHT', x, .53, 7.5 + .392, size=.40, depth=.02, mat='glow_letters', cut=0)
-    words(R, 'MOONLIGHT', x, 6.30, 9.98, size=.62, depth=.05, mat='glow_letters', cut=0)      # hangs under the front truss, above every head
+    words(R, 'MOONLIGHT', x, 6.05, 9.98, size=.62, depth=.05, mat='glow_letters', cut=0)      # hangs under the front truss, above every head
+    for u in (x - 1.9, x + 1.9): R.add('enamel', box(u - .012, 6.60, 9.95, u + .012, 6.82, 9.98).tint(lin(0x15121a)), dens=0, cut=0)
     H.box(10.88, 0, 4.88, 20.12, .025, 5.0, K); H.box(10.88, 0, 9.0, 20.12, .025, 9.12, K); [H.box(u - .06, 0, 4.88, u + .06, .025, 9.12, K) for u in (10.94, 20.06)]
     for u, dz in ((9.4, 0), (12, 0), (19, 0), (21.6, 0)): H.box(u - .2, 0, 5.0, u + .2, .35, 5.4, T.black1); H.shape_(u - .15, .35, 5.05, u + .15, .475, 5.35, K, lambda X, Y, Z: np.hypot(X - u, Z - 5.2) < .11)
     podium(H, T, 8, 9.4, 0x35e0ff, 3, 'podium_w'); podium(H, T, 23, 9.4, 0xff5ac8, 7, 'podium_e')
@@ -90,7 +92,7 @@ def pit(R, H, T):
     keep, T.milk1 = T.milk1, H.look([0xff4fb8, 0x35e0ff, 0xffe04a], lambda i, j, k: np.mod((i + 6) // 28, 3) + 0 * j + 0 * k, grain=1, rough=.4, glow=2.6, vary=0)
     for m, (a, b) in enumerate(((3.3, 10.3), (19.9, 26.9))):
         with H.group(f'bulbs_{m}', cut=1, light=0):
-            for i, p in enumerate(festoon(H, T, (a, 3.15, 19.6), (b, 3.15, 19.6), .45)): R.lamp('point', 'lamp_streets', at=p, power=5, radius=.12, color=((1, .52, .78), (.5, .86, 1), (1, .84, .5))[i % 3])
+            for i, p in enumerate(festoon(H, T, (a, 3.15, 19.6), (b, 3.15, 19.6), .45, small=True)): R.lamp('point', 'lamp_streets', at=p, power=5, radius=.12, color=((1, .52, .78), (.5, .86, 1), (1, .84, .5))[i % 3])
     for i, u in enumerate((8.4, 22.6, 21.3)): z = (14.6, 14.4, 19)[i]; h = (3.1, 3.0, 2.9)[i]; H.shape_(u - .45, -.05, z - .45, u + .45, .15, z + .45, T.sand, lambda X, Y, Z: Y < .14 * np.clip(1 - ((X - u) ** 2 + (Z - z) ** 2) / .18, 0, 1)); H.box(u - .025, 0, z - .025, u + .025, h, z + .025, T.bamboo1)
 
     T.milk1 = keep

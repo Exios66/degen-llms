@@ -75,7 +75,8 @@ def middle(R, H, T):
 def south(R, H, T):
     for a, b in ((3.7, 10.3), (19.7, 25.3)): bed(H, T, (a, 26.55, b, 27.45), .40, 'chalk_trim1')
     turned(H, 25, 0, 24.8, [(0, .10, .84, T.rubble1), (.10, .40, .74, T.chalk_trim1), (.25, .30, .765, T.crimson1), (.40, .45, .84, T.chalk_trim1), (.45, .475, .815, T.gild1), (.38, .475, .58, None), (.35, .40, .58, T.soil1)])
-    curtain(H, T, 1.0, 29.0, 28.45, .55, .4, 'x', 'nsew', '', 2.4, 0, win=False, foot=.20, tooth=.45); [block(H, T, (x_, 18.7, x_ + .3, 28.2), [(0, .15, .05, T.rubble), (.15, .55, 0, T.chalk), (.55, .575, .025, T.gild1), (.575, .65, .05, T.chalk_trim1)]) for x_ in (28.5, 1.2)]
+    with H.group('south', cut=0, light=1): curtain(H, T, 1.0, 29.0, 28.45, .55, .4, 'x', 'nsew', '', 2.4, 0, win=False, foot=.20, tooth=.30)
+    [block(H, T, (x_, 18.7, x_ + .3, 28.2), [(0, .15, .05, T.rubble), (.15, .55, 0, T.chalk), (.55, .575, .025, T.gild1), (.575, .65, .05, T.chalk_trim1)]) for x_ in (28.5, 1.2)]
 
 
 def lights(R):

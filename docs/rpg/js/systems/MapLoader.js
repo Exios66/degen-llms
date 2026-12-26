@@ -44,6 +44,7 @@ export function compileMap(def) {
   for (const item of dressing?.props ?? []) {
     for (const [x, y] of solidCells(item)) if (inBounds(x, y)) collision[y][x] = 1;
   }
+  for (const [x, y] of dressing?.shut ?? []) if (inBounds(x, y)) collision[y][x] = 1;
   // Doorways stay open whatever stands near them.
   for (const { x, y } of def.doors ?? []) {
     if (x > 0 && y > 0 && x < MAP_WIDTH - 1 && y < MAP_HEIGHT - 1) collision[y][x] = 0;

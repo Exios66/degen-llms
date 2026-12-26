@@ -205,12 +205,12 @@ def put(R, name, *spots, model=None, cut=None, **k):
     for q in spots: x, z, r, s, y = (*q, *(0, 1, 0)[len(q) - 2:]); R.put(name, x, z, r, s, y)
 
 
-def slots(R, T, places, first=0, stool=.62, base=True, bare=()):
+def slots(R, T, places, first=0, stool=.62, base=True, bare=(), **more):
     """machines at (x, z, turn), each with a stool before it, on a common plinth of cubes. What stands is drawn by the game. Stools are pushed in, so that a guest
     has room to stand; where somebody sits (R.seats) the stool is under them. bare: machines that are played standing"""
     H = R.hall
     for i, (x, z, r) in enumerate(places):
-        n = (i + first) % KINDS + 1; put(R, f'slot_{n}', (x, z, r, 1, .05), lo=True); a = math.radians(r)
+        n = (i + first) % KINDS + 1; put(R, f'slot_{n}' + ('_own' if more else ''), (x, z, r, 1, .05), model=f'slot_{n}', lo=True, **more); a = math.radians(r)
         if base: W = H.wall(x, 0, z, r); W.box(-.50, 0, -.45, .50, .05, .45, T.ebony1); W.box(-.50, .025, .425, .50, .05, .45, T.gold1)
         R.lamp('area', at=(x + .56 * math.sin(a), 1.35, z + .56 * math.cos(a)), to=(math.sin(a), -.5, math.cos(a)), power=.75, size=(.5, .7), color=TINTS[n - 1])
         sat = any(math.hypot(x + .8 * math.sin(a) - u, z + .8 * math.cos(a) - v) < .2 for u, v in getattr(R, 'seats', ())); out = .8 if sat else stool
@@ -227,9 +227,9 @@ def island(R, T, x, z, n, text, first=0, body=None, bare=(), out=.10):
     sign(R, T, text, m, 2.72, z, 0, n + .5, .5, body, .36 if getattr(R, 'bold', None) else .30, .2, crest=True, lamp_=.6)
 
 
-def carousel(R, T, x, z, name, first=0, body=None):
+def carousel(R, T, x, z, name, first=0, body=None, **more):
     """six machines in a ring round a tower with a climbing jackpot on four sides, a gilt lotus of light on top"""
-    H = R.hall; slots(R, T, [(x + math.sin(math.radians(60 * i)) * 1.22, z + math.cos(math.radians(60 * i)) * 1.22, 60 * i) for i in range(6)], first, stool=.50, base=False, bare=(0, 3)); B = body or T.burgundy1; b = lambda e, y0, y1, look: drum(H, x, z, 0, e, y0, y1, look); s5 = lambda v: round(v / .05) * .05
+    H = R.hall; slots(R, T, [(x + math.sin(math.radians(60 * i)) * 1.22, z + math.cos(math.radians(60 * i)) * 1.22, 60 * i) for i in range(6)], first, stool=.50, base=False, bare=(0, 3), **more); B = body or T.burgundy1; b = lambda e, y0, y1, look: drum(H, x, z, 0, e, y0, y1, look); s5 = lambda v: round(v / .05) * .05
     b(1.66, 0, .05, T.ebony1); drum(H, x, z, 1.62, 1.66, .025, .05, T.gold1); b(.70, .05, .15, T.black1); b(.60, .15, 2.15, T.mahogany1)
     for k in range(24): a = k * TAU_ / 24; dots(H, [(x + .60 * math.sin(a), y, z + .60 * math.cos(a)) for y in np.arange(.2, 2.1, .02)], T.gold1)
     b(.70, 2.10, 2.15, T.gold1); b(.80, 2.15, 2.20, T.mahogany1); b(.95, 2.20, 2.25, T.gold1); h = 1.0; H.box(x - h, 2.25, z - h, x + h, 3.05, z + h, B); H.ring((x - h, z - h, x + h, z + h), 2.225, 2.275, -.05, T.gold1); H.ring((x - h, z - h, x + h, z + h), 3.025, 3.075, -.05, T.gold1); H.ring((x - h, z - h, x + h, z + h), 3.075, 3.125, -.025, T.mahogany1, .2)

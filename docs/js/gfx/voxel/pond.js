@@ -13,7 +13,7 @@ const COATS = [{ O: 0xf0701c, W: 0xf58a2c, K: 0x1c1512, p: 0xf9b070, o: 0xf79a4a
 const CUBE = 0.02; const TAU = Math.PI * 2; const UP = new Vector3(0, 1, 0); const at = new Vector3(); const turn = new Quaternion(); const beat = new Quaternion(); const size = new Vector3(); const whole = new Matrix4(); const tail = new Matrix4();
 
 /** Ripples as slopes: waves that cross each other, the same on all four sides. */
-function ripples(n = 128) {
+export function ripples(n = 128) {
   const data = new Uint8Array(n * n * 4); const waves = [[1, 2, 0.3], [-2, 1, 1.7], [3, -1, 4.1], [-1, -3, 2.6], [4, 3, 5.2]];
   for (let y = 0; y < n; y += 1) for (let x = 0; x < n; x += 1) { let [u, v] = [0, 0]; for (const [a, b, o] of waves) { const c = Math.cos(((a * x + b * y) / n) * TAU + o) / Math.hypot(a, b); u += a * c; v += b * c; } data.set([128 + u * 24, 128 + v * 24, 235, 255], (y * n + x) * 4); }
   const map = new DataTexture(data, n, n); map.wrapS = map.wrapT = RepeatWrapping; map.magFilter = LinearFilter; map.minFilter = LinearMipmapLinearFilter; map.generateMipmaps = true; map.repeat.set(1.6, 1.6); map.needsUpdate = true; return map;

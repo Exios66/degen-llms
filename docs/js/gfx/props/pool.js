@@ -223,7 +223,7 @@ const once = (make) => (o) => { if (!o.userData.made) { o.userData.made = true; 
 /** Soft white puff: steam, spray, stage smoke. Faces up and south. */
 function puff(p, s, { a = 0.11, c = 0xfffaf4, rot = [-0.6, 0, 0], at } = {}) {
   p.picture(s, s, {
-    key: `puff-${c}-${a}`, res: 128, transparent: true, rot, at,
+    key: `puff-${c}-${a}`, res: 128, transparent: true, join: true, rot, at,
     draw: (ctx, w, h) => {
       for (let i = 0; i < 16; i += 1) {
         const x = w * (0.3 + hash2(i, 1, 8) * 0.4); const y = h * (0.3 + hash2(i, 2, 8) * 0.4); const r = w * (0.12 + hash2(i, 3, 8) * 0.16);
@@ -315,17 +315,18 @@ defineProp("grottoFalls", (p, { w = 9 }) => {
   }
   for (let i = 0; i < 12; i += 1) { const q = 0.6 + p.rand() * 0.6; crag(p, q * 1.3, q * 0.8, q, [(p.rand() - 0.5) * w * 0.98, -0.12, 0.45 + p.rand() * 0.6], { fine: 2 }); }
   for (const [x, h] of [[-w * 0.44, 1.5], [-w * 0.135, 2.1], [w * 0.13, 2.0], [w * 0.43, 1.4]]) crag(p, 1.15, h, 1.2, [x, -0.1, -0.15]);
-  for (const [x, y, z, h, fw] of [[0, 2.62, 0.02, 2.85, 1.5], [-w * 0.26, 1.85, 0.2, 2.05, 0.95], [w * 0.255, 1.75, 0.2, 1.95, 1.05]]) {
+  const falls = [[0, 2.62, 0.02, 2.85, 1.5], [-w * 0.26, 1.85, 0.2, 2.05, 0.95], [w * 0.255, 1.75, 0.2, 1.95, 1.05]];
+  for (const [x, y, z, h, fw] of falls) {
     p.mirror((s) => rock(p, 0.3, [x + s * (fw / 2 + 0.12), y + 0.08, z - 0.12], cliff));
     p.box(fw * 0.9, 0.05, 0.66, { at: [x, y + 0.18, z - 0.24], color: 0x8fe6ee, mat: "gloss", bevel: 0.02, seg: 1 });
     p.move({ at: [x, y - h / 2 + 0.16, z + 0.08] }, () => {}, once(() => fallingSheet(fw, h)));
-    // Where it lands the sea itself boils (see surf.js); over that hangs a mist that thickens and thins.
-    p.move({ at: [x, 0.02, z + 0.5] }, (m) => { for (let i = 0; i < 4; i += 1) puff(m, fw * (0.75 + m.rand() * 0.4), { a: 0.13, at: [(i / 3 - 0.5) * fw * 0.8, 0.16 + m.rand() * 0.14, i * 0.05], rot: [-0.35, 0, m.rand() * TAU] }); }, (o, t) => {
-      const u = o.userData; if (!u.poured) { u.poured = true; const at = o.parent.matrixWorld.elements; seaOf(o)?.pour(at[12], at[14] - 0.1, fw * 0.8); }
-      o.scale.set(1.05 + 0.06 * Math.sin(t * 1.7 + x), 0.95 + 0.14 * Math.sin(t * 2.3 + x * 2) + 0.08 * Math.sin(t * 3.7 + x), 1); o.position.x = 0.05 * Math.sin(t * 1.1 + x) + 0.03 * Math.sin(t * 2.9);
-    });
     p.halo({ at: [x, 0.35, z + 0.6], color: 0xcffaff, size: fw * 1.7, alpha: 0.3 });
   }
+  // Where they land the sea itself boils (see surf.js); over that hangs a mist that thickens and thins, all of it in one draw.
+  p.swarm(falls.map(([, , , , fw]) => (m) => { for (let i = 0; i < 4; i += 1) puff(m, fw * (0.75 + m.rand() * 0.4), { a: 0.13, at: [(i / 3 - 0.5) * fw * 0.8, 0.16 + m.rand() * 0.14, i * 0.05], rot: [-0.35, 0, m.rand() * TAU] }); }), [0, 0.4, 0.6, w * 0.45], (places, t, o) => {
+    const u = o.userData; if (!u.poured) { u.poured = true; for (const [x, , z, , fw] of falls) { const at = new Vector3(x, 0, z + 0.5).applyMatrix4(o.parent.matrixWorld); seaOf(o)?.pour(at.x, at.z - 0.1, fw * 0.8); } }
+    falls.forEach(([x, , z], i) => places[i].makeScale(1.05 + 0.06 * Math.sin(t * 1.7 + x), 0.95 + 0.14 * Math.sin(t * 2.3 + x * 2) + 0.08 * Math.sin(t * 3.7 + x), 1).setPosition(x + 0.05 * Math.sin(t * 1.1 + x) + 0.03 * Math.sin(t * 2.9), 0.02, z + 0.5));
+  });
   for (const [x, y, z] of [[-w * 0.4, 1.3, 0], [-1.2, 2.55, -0.5], [1.25, 2.5, -0.5], [w * 0.4, 1.2, 0], [-1.3, 0.95, 0.35], [1.25, 0.9, 0.35], [-3, 0.5, 0.7], [3.3, 0.5, 0.7]]) {
     if (x % 1 && y > 1) broadLeaves(p, x, z, { y, n: 7, len: 0.65 }); else bladeTuft(p, x, z, { y, n: 11, len: 0.55 });
     p.sphere(0.06, { at: [x + 0.12, y + 0.32, z + 0.18], color: BLOOMS[Math.round(Math.abs(x)) % 5], seg: 8 });

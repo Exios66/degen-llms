@@ -16,7 +16,7 @@ def layers(): return {k: dict(v) for k, v in DAY.items()} | {'lamp_' + l: dict(s
 
 def outdoors(R, place, bearing, signed, gain=1.0):
     """light, eye and what the game draws itself, as before the hotel"""
-    R.world = dict(place=place, bearing=bearing, gain=gain); R.look = 'day_noon'; R.volume = (0, 0, 30, 32, 2.0, [.4, 1.4, 3.2, 6.0]); R.cell = 1000; R.chunk = 18.; R.cubes = True; R.sizes = {1: (512, 512)}; R.few = 34000; R.layers = layers(); R.layers['lamp_windows']['share'] = [[-40, 1], [0, .9], [6, .65], [31, .55]]; R.layers['day_gold']['gain'] = 1.7; R.layers['day_dusk']['gain'] = 1.5
+    R.world = dict(place=place, bearing=bearing, gain=gain); R.look = 'day_noon'; R.volume = (0, 0, 30, 32, 2.0, [.4, 1.4, 3.2, 6.0]); R.cell = 1000; R.chunk = 18.; R.cubes = True; R.sizes = {1: (512, 512)}; R.few = 34000; R.layers = layers(); R.layers['lamp_windows']['share'] = [[-40, 1], [0, .9], [6, .65], [31, .55]]; R.layers['day_gold']['gain'] = 1.7; R.layers['day_dusk']['gain'] = 1.6; R.layers['day_night']['gain'] = 1.7; R.layers['lamp_streets']['gain'] = 1.55; R.layers['lamp_signs']['gain'] = 1.3
     R.probes = [((15, 2.4, 11.4), (-40, 0, -14), (70, 40, 60))]; R.camera = {'open': True, 'round': True}; R.signed = signed; R.extra['grade'] = {'contrast': 1.22, 'bloom': .16}; R.extra['deep'] = [.5, 2.0]; R.extra['deepSun'] = .15; R.extra['city'] = {'sharp': True, 'bearing': bearing}; R.extra['clear'] = .7; R.extra['crowd'] = {'mirror': 10.5, 'small': .17, 'shade': 13, 'lost': .007}; R.extra['furnish'] = {'most': [4e4, 7e4], 'clear': .5, 'slim': 1.0}; R.pure = True; R.webp = 87
 
 

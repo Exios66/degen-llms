@@ -95,7 +95,8 @@ export class RoomCubes {
   look(eye, dots) {
     this._yield(eye);
     if (!this.pairs) return; let left = MOST[this.quality] ?? 0; const least = COARSE[this.quality] ?? Infinity;
-    for (const p of this.pairs) p.seen = (0.05 * dots * p.dear) / Math.max(0.3, box.copy(p.near.geometry.boundingBox).distanceToPoint(eye)) / (p.close ? STAY : 1);
+    const { x, z } = middle.copy(SHARED.uFocus.value).sub(eye);      // nothing is spent on what lies wholly behind the eye
+    for (const p of this.pairs) { const { min, max } = box.copy(p.near.geometry.boundingBox); const behind = ((x > 0 ? max.x : min.x) - eye.x) * x + ((z > 0 ? max.z : min.z) - eye.z) * z < 0; p.seen = behind ? 0 : (0.05 * dots * p.dear) / Math.max(0.3, box.distanceToPoint(eye)) / (p.close ? STAY : 1); }
     this.pairs.sort((a, b) => b.seen - a.seen);
     for (const p of this.pairs) { const close = p.seen > least && p.more <= left; if (close) left -= p.more; if (close !== p.close) { p.close = close; rest(p.far); p.near.geometry.setDrawRange(close ? 0 : p.inside, Infinity); if (close || p.inside < p.all) p.near.layers.set(NO_MIRROR); else p.near.layers.disableAll(); if (!close) p.far.layers.enable(NO_MIRROR); } }
   }

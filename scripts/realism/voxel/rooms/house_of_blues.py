@@ -58,7 +58,7 @@ def stage_(R, H, T):
         for s, k, c in ((-1, 'hand', INDIGO), (1, 'sun', INDIGO)): p.disc(x + s * w * .36, h * .56, h * .34, INK); p.disc(x + s * w * .36, h * .56, h * .32, c); q = folk(k, int(h * .46), int(h * .46), 0); p.paste(q, x + s * w * .36 - h * .23, h * .56 - h * .23)
         p.poly(heartline(x, h * .57, h * .38), INK); p.poly(heartline(x, h * .57, h * .35), CREAM); p.poly(heartline(x, h * .57, h * .31), BRICK); face(p, x, h * .53, h * .17, GOLD); hang(T, n, p, u(15) - w // 2, y + 2, 2); capframe(H, T, n, u(15) - w // 2 - 5, y - 2, u(15) + w // 2 + 5, y + h + 7, 2, 5, 6)
         # curtains of patches at both sides, tied; a deep hem of bows over all
-        for s in (-1, 1): c = u(15 + s * 5.3); D = q_(3.1); drapes(T, n, c - 52, y, 104, D, 'patch', 10, 44, -s, 9, 3 + s, .42, 6); drapes(T, n, u(15 + s * 6.9) - 22, y, 44, D, T.velvet1, 16, 0, 1, 7, deep=5)
+        for s in (-1, 1): c = u(15 + s * 5.3); D = q_(3.1); drapes(T, n, c - 52, y, 104, D, 'patch', 10, 44, -s, 9, 3 + s, .42, 6); drapes(T, n, u(15 + s * 6.8) - 22, y, 44, D, T.velvet1, 16, 0, 1, 7, deep=5)
         swags(T, n, u(8), u(22), y + q_(3.35), 9, 24, 22, [T.velvet1, T.cloth_[GOLD]]); n.cells(u(8), y + q_(3.35) - 2, 0, u(22), y + q_(3.35) + 4, 28, T.barn1); hang(T, n, flagstrip(u(22) - u(8), 14, 2), u(8), y + q_(3.35) + 4, 27); n.cells(u(8), y + q_(3.35) + 4, 0, u(22), y + q_(3.35) + 18, 27, T.barndark1); n.cells(u(8), y + q_(3.35) + 18, 0, u(22), y + q_(3.35) + 20, 30, T.gold1)
     # galleries hung on the tall wall, people stand on them at y 4.25
     for c, k in ((9.6, 'gal_w'), (20.4, 'gal_e')):
@@ -71,7 +71,7 @@ def stage_(R, H, T):
     [line_array(H, T, x, 9.6, 5.5, 5, 'arrays') for x in (7.0, 23.0)]
 
 
-def sides(R, H, T): balcony(R, H, T, X0, 6.6, 13.6, 1, name='balcony_w', seed=1); balcony(R, H, T, X1, 6.6, 13.6, -1, name='balcony_e', seed=2)
+def sides(R, H, T): balcony(R, H, T, X0, 7.0, 13.6, 1, name='balcony_w', seed=1); balcony(R, H, T, X1, 7.0, 13.6, -1, name='balcony_e', seed=2)
 
 
 def bar(R, H, T):

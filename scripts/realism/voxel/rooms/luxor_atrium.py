@@ -13,13 +13,13 @@ A = [.35 + LEAN * i for i in range(N)]; COLUMNS = [(9.7, 10.55), (20.3, 10.55), 
 
 def build(R):
     R.volume = (3.6, 3.6, 26.4, 26.6, 2.05, [.4, 1.4, 3.0, 5.4]); R.world = None; R.cubes = True; R.even = True; R.cell = 60
-    R.layers = {'always': dict(spp=24), 'lamp_noon': dict(spp=20, less=2, share=[[-2, 0], [6, .55], [16, 1], [34, 1.1]]), 'lamp_gold': dict(spp=20, less=2, share=[[-6, 0], [-1, .9], [4, 1], [10, .5], [16, 0]]), 'lamp_beam': dict(spp=20, less=2, share=[[-8, 1], [-1, .6], [5, .15], [9, 0]])}; R.look = 'always+lamp_noon'
-    R.extra['materials'] = INKS; R.extra['grade'] = {'contrast': 1.24, 'sat': 1.06, 'bloom': .16}; R.extra['deep'] = [.5, 2.0]; R.extra['crowd'] = {'mirror': 9, 'small': .17, 'shade': 10, 'lost': .006}; R.extra['city'] = dict(place='strip_luxor', bearing=0)
+    R.layers = {'always': dict(spp=24, gain=.80), 'lamp_noon': dict(spp=20, gain=.9, less=2, share=[[-2, 0], [6, .55], [16, 1], [34, 1.1]]), 'lamp_gold': dict(spp=20, gain=.9, less=2, share=[[-6, 0], [-1, .9], [4, 1], [10, .5], [16, 0]]), 'lamp_beam': dict(spp=20, less=2, share=[[-8, 1], [-1, .6], [5, .15], [9, 0]])}; R.look = 'always+lamp_noon'
+    R.extra['materials'] = INKS; R.extra['grade'] = {'contrast': 1.28, 'sat': 1.08, 'bloom': .12}; R.extra['deep'] = [.5, 2.0]; R.extra['crowd'] = {'mirror': 9, 'small': .17, 'shade': 10, 'lost': .006}; R.extra['city'] = dict(place='strip_luxor', bearing=0)
     box_ = ((X0, 0, Z0), (X1, 8, Z1)); R.probes = [((15, 2.3, 19), *box_), ((15, 2.3, 9), *box_), ((7, 2.3, 14.5), *box_), ((23, 2.3, 14.5), *box_)]
     R.camera = dict(roof=Y0 - .1, min=[X0 + .5, Z0 + 1], max=[X1 - .5, 36], end=Z1 - .3, front=True, back=.015, walls=[X0, X1, Z1 - .09]); R.signed = ['strip_luxor', 'sky_bridge']; R.seats = []; R.keep = []
     R.views = dict(game=((15, 2.9, 23), (15, 2.6, 13), 46), south=((15, 2.9, 33.4), (15, 2.0, 24), 46), kings=((15, 2.0, 11.6), (15, 2.6, 3), 56), west=((12, 2.9, 24), (5.5, 1.8, 14), 46), barge=((11, 2.7, 25), (8, .9, 18.5), 46), bar=((9.5, 2.6, 14), (7, 1.4, 6), 50), east=((20, 2.9, 24), (24.5, 1.8, 14), 46), tomb=((22, 2.6, 13), (24.2, 1.4, 4.6), 50), stall=((22, 2.7, 31), (22, 1.4, 22), 46), up=((15, 1.7, 22), (15, 7.4, 9), 66), plan=((15, 25, 15.1), (15, 0, 15), 60), door=((20.5, 2.4, 17.5), (27.4, 1.9, 15.5), 50))
     R.coarse = dict(least=dict(storeys=2)); H = R.hall = masonry.Hall((1.6, -.5, .2), (29.6, TOP + .3, 27.6)); H.seeds = [(15, 2, 22.4)]; T = nile(H, looks(H)); H.fields[''] = {'cut': 0}
-    T.stars = H.look([0x10286e, 0x142f7e], speck([2, 1], 101, 6), rough=.7, vary=.05); T.stars1 = H.look([0x10286e], rough=.7, vary=.05); T.star_lit = H.look([0xffdf98], rough=.4, glow=1.6, vary=0); T.wall = H.look([0xe6cd9a, 0xdfc48e, 0xecd6a8], speck([3, 2, 1], 102, 9), rough=.7, vary=.05); T.room_warm = H.look([0xffcf8a, 0xffc277, 0xffdba4], speck([3, 2, 1], 103), rough=.6, glow=2.1, vary=.05); T.skypane = H.look([0xcfe4ff], rough=.4, glow=2.6, vary=0)
+    T.stars = H.look([0x10286e, 0x142f7e], speck([2, 1], 101, 6), rough=.7, vary=.05); T.stars1 = H.look([0x10286e], rough=.7, vary=.05); T.star_lit = H.look([0xffdf98], rough=.4, glow=1.6, vary=0); T.wall = H.look([0xe6cd9a, 0xdfc48e, 0xecd6a8], speck([3, 2, 1], 102, 9), rough=.7, vary=.05); T.gilt_even = H.look([0xe0a23a, 0xd8982f], rough=.35, metal=.6, vary=.05); T.room_warm = H.look([0xffcf8a, 0xffc277, 0xffdba4], speck([3, 2, 1], 103), rough=.6, glow=2.1, vary=.05); T.skypane = H.look([0xcfe4ff], rough=.4, glow=2.6, vary=0)
     shell(R, H, T); storeys(R, H, T); ground(R, H, T); below(R, H, T); gates(R, H, T); bar(R, H, T); small(R, H, T); lights(R); plants(R); beams(R)
 
 
@@ -58,8 +58,9 @@ def storeys(R, H, T):
                     if j < m - 1: d = int(round(n * (j + 1) / m)); w.cells(d - 4, 0, 0, d + 4, 42, 3, T.limestone1); w.cells(d - 4, 33, 3, d + 4, 36, 4, T.ink_blue1); w.cells(d - 5, 38, 0, d + 5, 42, 5, T.limestone1)
             # the front: a border between gilt lines, a rail of papyrus stems
             F = H.walls(q, y)
-            for k in 'nwe':
-                w, L = F[k]; n = q_(L); w.cells(0, 0, -4, n, 20, 0, T.lapis1); w.cells(0, 0, 0, n, 1, 1, G); w.cells(0, 19, 0, n, 20, 1, G); M = lotusborder(n); masked(w, M == 1, 0, 3, -1, 0, T.papyrus1); masked(w, M == 2, 0, 3, -1, 0, T.rust_pave1); masked(w, M == 3, 0, 3, -1, 0, T.turq1 if i % 2 else G); w.cells(0, 27, -3, n, 29, 0, G)
+            with H.group('frieze', cut=0, dear=3.2):
+              for k in 'nwe':
+                w, L = F[k]; n = q_(L); w.cells(0, 0, -4, n, 20, 0, T.lapis1); w.cells(0, 0, 0, n, 1, 1, T.gilt_even); w.cells(0, 19, 0, n, 20, 1, T.gilt_even); M = lotusborder(n); masked(w, M == 1, 0, 3, -1, 0, T.papyrus1); masked(w, M == 2, 0, 3, -1, 0, T.rust_pave1); masked(w, M == 3, 0, 3, -1, 0, T.turq1 if i % 2 else G); w.cells(0, 27, -3, n, 29, 0, G)
                 for u in range(6, n, 12): w.cells(u, 20, -2, u + 2, 27, 0, T.limestone1)
             # gilt ribs climb the two corners
             for x, s in ((q[0], 1), (q[2], -1)): a, b = sorted((x, x + s * .20)); H.box(a - .15, y, q[1] - .15, b + .15, y + STOREY, q[1] + .20, G); a2, b2 = sorted((x - s * .05, x + s * .10)); H.box(a2, y + .05, q[1] + .20, b2, y + STOREY - .05, q[1] + .225, T.star_lit)
@@ -163,12 +164,12 @@ def lights(R):
     for x, z, w in ((12, 12.5, 3), (18, 12.5, 3), (18, 17.5, 3), (6.6, 19, 3.6), (10.6, 19, 3.6)): L(0, x, -.05, z, (0, 1, .02), 5.5, (w, 1.8), (.20, .82, 1))
     L(0, 15, 2.6, 1.3, (0, -.3, 1), 22, (2.8, 1.0), (.72, .86, 1)); L(0, 27.9, 2.5, 15.5, (-1, -.4, 0), 9, (.4, 2.4), GLOW); L(0, 23.8, 2.2, 22.9, (0, -.8, .3), 7, (3.4, .4)); L(0, 24.2, 3.9, 6.4, (0, -1, -.7), 20, (3.0, .5), (.80, .84, 1)); S(20.6, .1, 23.2, (-.6, .5, -1), 3, 90)
     # the light through the tip: noon, gold, and the great beam by night
-    for layer, c, p in (('lamp_noon', (1, .95, .86), 2600), ('lamp_gold', (1, .62, .26), 2300), ('lamp_beam', (.62, .78, 1), 1700)): R.lamp('spot', layer, at=(15, TOP - .3, 15), to=(0, -1, 0), power=p, angle=27, blend=.35, radius=.25, color=c); R.lamp('area', layer, at=(15, TOP - .2, 15), to=(0, -1, 0), power=p * .16, size=(5, 5), color=c)
+    for layer, c, p in (('lamp_noon', (1, .95, .86), 1500), ('lamp_gold', (1, .62, .26), 1500), ('lamp_beam', (.62, .78, 1), 1250)): R.lamp('spot', layer, at=(15, TOP - .3, 15), to=(0, -1, 0), power=p, angle=27, blend=.35, radius=.25, color=c); R.lamp('area', layer, at=(15, TOP - .2, 15), to=(0, -1, 0), power=p * .16, size=(5, 5), color=c)
 
 
 def beams(R):
     W = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../world/rooms'); W in sys.path or sys.path.append(W); import afterdark
-    for layer, c, k in (('lamp_noon', (1, .93, .78), .20), ('lamp_gold', (1, .66, .30), .24), ('lamp_beam', (.70, .84, 1), .30)): afterdark.beam(R, (15, TOP - .1, 15), (15, .02, 15), 1.05, 1.85, c, k, 4, layer, 24)
+    for layer, c, k in (('lamp_noon', (1, .94, .82), .09), ('lamp_gold', (1, .66, .30), .13), ('lamp_beam', (.70, .84, 1), .20)): afterdark.beam(R, (15, TOP - .1, 15), (15, .02, 15), 1.05, 1.85, c, k, 4, layer, 24)
     afterdark.air(R); [p.setdefault('model', '') for n, p in R.protos.items() if n.startswith('air')]
 
 

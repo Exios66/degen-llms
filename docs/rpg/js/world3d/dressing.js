@@ -15,6 +15,7 @@
  *   signed   [mapId, …] rooms whose door already has its name built over it, so no label floats there
  *   labelAt  { mapId: height } where a door's name hangs, if the usual height would cover something built there
  *   tiles    [{ tile: "CARPET", x, y, w, h }]  floor changes made after the map's own
+ *   shut     [[x, y], …] tiles nobody walks on, though no `solid` covers them: something beside them reaches in, a post, a wheel, an edge of stone
  *
  * Coordinates are in tiles: tile (4, 7) spans x 4–5, z 7–8 and its centre is
  * [4.5, 7.5]. `r: 0` faces the camera (south), 90 faces east, 180 north, -90 west.

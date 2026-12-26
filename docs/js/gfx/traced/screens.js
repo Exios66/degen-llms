@@ -158,6 +158,15 @@ function boulevard(ctx, w, h, t) {
   if (n < 4 && u < 0.35) { ctx.fillStyle = `rgba(255,246,220,${0.4 * (1 - u / 0.35)})`; ctx.fillRect(0, 0, w, h); } bulbs(ctx, w, h, t, { inset: 10, gap: 20, r: 4 });
 }
 
+/** The tape of the fight: who meets whom and at what price, by turns with the house's advice. */
+function fight(ctx, w, h, t) {
+  const n = Math.floor(t / 7) % 3; wash(ctx, 0, 0, w, h, ["#0c0612", "#1a0a1c"]); if (n < 2) {
+    for (const [x, back, nick, name, price, c] of [[0, ["#d02a44", "#4a0a1a"], "THE SPREAD", "SULLIVAN", "-140", "#ffd8ce"], [w / 2, ["#2a56d8", "#0c1a52"], "PARLAY", "PETE", "+120", "#d2deff"]]) { wash(ctx, x, 0, w / 2, h * 0.8, back); const at = x + w * 0.25 + (x ? 1 : -1) * w * 0.03; text(ctx, nick, at, h * 0.17, h * 0.10, { font: FONT_SCRIPT, weight: 400, color: c, max: w * 0.36 }); text(ctx, name, at, h * 0.38, h * 0.22, { font: FONT_DISPLAY, weight: 400, color: "#fff", max: w * 0.36 }); text(ctx, n ? (x ? "BLUE CORNER" : "RED CORNER") : price, at, h * 0.63, h * (n ? 0.11 : 0.2), { weight: 800, color: "#ffe07a", max: w * 0.36 }); }
+    ctx.fillStyle = "#120a18"; ctx.beginPath(); ctx.arc(w / 2, h * 0.4, h * 0.17, 0, TAU); ctx.fill(); ctx.strokeStyle = "#ffd98a"; ctx.lineWidth = h * 0.014; ctx.stroke(); text(ctx, "VS", w / 2, h * 0.41, h * 0.17, { font: FONT_DISPLAY, weight: 400, color: "#ffd98a" });
+  } else { wash(ctx, 0, 0, w, h * 0.8, ["#ff8a3a", "#c0245a", "#3a1a6a"]); text(ctx, "MAKE SOME NOISE", w / 2, h * 0.32, h * 0.24, { font: FONT_DISPLAY, weight: 400, color: "#fff6dc", max: w * 0.9 }); text(ctx, "THE JUDGES ARE ASLEEP", w / 2, h * 0.60, h * 0.12, { weight: 800, color: "#ffe07a", max: w * 0.9 }); }
+  ctx.fillStyle = "#0a0610"; ctx.fillRect(0, h * 0.8, w, h * 0.2); const left = 179 - (Math.floor(t) % 180); text(ctx, `ROUND 7 OF 12  ·  ${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}  ·  PLEASE REMAIN SEATED OR DON'T`, w / 2, h * 0.905, h * 0.085, { weight: 700, color: "#ffe8b0", max: w * 0.94 });
+}
+
 /** The tall signs farther up the boulevard: `scenes` take turns every five seconds under one name. */
 function herald(ctx, w, h, t, scenes) {
   const n = Math.floor(t / 5) % scenes.length; const u = t % 5; const { back, draw, name, line, color = "#fff6dc", glow = "#ff9a3a" } = scenes[n]; wash(ctx, 0, 0, w, h, back); draw?.(ctx, w, h, t);
@@ -226,7 +235,7 @@ export const PAINTERS = {
   tower_gold: meter("GRAND", 4418230, { size: [512, 220], rate: 61 }), tower_reef: meter("REEF RICHES", 8824011, { size: [512, 220], rate: 43, back: ["#0a4450", "#031418"], ink: "#b8fff4", glow: "#3ae0d0" }),
   odds: board("TONIGHT · SPREADS", "#ffc24a", [["Sharks", "-3.5", "-110"], ["Dealers", "+3.5", "-110"], ["Aces", "-1.5", "+165"], ["Comps", "+1.5", "-190"], ["Sphinxes", "-7", "-108"], ["Valets", "+7", "-112"], ["Buffets", "-2", "O 54"], ["Bellhops", "+2", "U 54"]]),
   futures: board("FUTURES", "#7ae0f0", [["Rain by Friday", "9-1", "+900"], ["Kona finds shade", "5-12", "-240"], ["Buffet runs out of crab", "3-2", "+150"], ["Dealer busts next", "13-10", "+130"], ["You leave up", "25-1", "+2500"], ["Carl gets a cab", "4-1", "+400"], ["Sal hits the bonus", "13-2", "+650"], ["One more hand", "1-50", "-5000"]]),
-  tote: { size: [768, 256], fps: 4, draw: tote }, race: film(race), gridiron: film(gridiron, [1024, 320]), hoops: film(hoops), bout: film(bout), jumping: film(jumping), dressage: film(dressage, [768, 310]),
+  tote: { size: [768, 256], fps: 4, draw: tote }, race: film(race), gridiron: film(gridiron, [1024, 320]), hoops: film(hoops), bout: film(bout), fight_tape: film(fight, [1024, 432], 6), jumping: film(jumping), dressage: film(dressage, [768, 310]),
   boulevard: film(boulevard, [512, 640], 14), pharaoh: film((ctx, w, h, t) => herald(ctx, w, h, t, PHARAOH), [512, 640], 12), camelot: film((ctx, w, h, t) => herald(ctx, w, h, t, CAMELOT), [512, 640], 12), ribbon: film(ribbon, [2048, 56], 15), score: film(score, [448, 200], 4),
   stop_sea: promo([["Shark Reef", "ONE STOP SOUTH"], ["Wave pool", "NO SURFING ON THE GUESTS"]], ["#06303c", "#0f8f98", "#f0c078"], [304, 512]), stop_gold: promo([["Feathers", "TWO SHOWS NIGHTLY"], ["The Buffet", "BRING A SECOND PAIR OF TROUSERS"]], ["#5a1040", "#d8385a", "#f8b85a"], [304, 512]),
   promo_gold: promo([["Feeling lucky?", "STATISTICALLY, NO"], ["The Buffet", "OPEN UNTIL THE CRAB IS GONE"], ["Free parking", "ASK WHAT IT COSTS"]], ["#5a1020", "#b0502a", "#f0b060"]), promo_sea: promo([["South Seas", "THE BEACH IS THROUGH THE SOUTH FLOOR"], ["Shark Reef", "THEY ARE THE HONEST ONES"], ["Tonight", "THE CEILING, LIVE"]], ["#06303c", "#0f7078", "#f0a878"]),

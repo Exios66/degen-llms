@@ -15,7 +15,7 @@ async function fetched(name) { const answer = await fetch(new URL(`../people/${n
 export function loadHeld(read = fetched) {
   loading ??= (async () => {
     const atlas = new Atlas(256, 64); const shapes = {}; const sharp = {};
-    for (const bytes of await Promise.all(["held.vox", "worn.vox"].map((name) => read(name).then(unzip)))) { const { header, parts } = readVox(bytes, { atlas }); for (const part of parts) shapes[part.name] = part.geometry; for (const [name, keen] of Object.entries(header.keen)) sharp[name] = sharpParts({ keen }); }
+    for (const bytes of await Promise.all(["held.vox", "worn.vox"].map((name) => read(name).then(unzip)))) { const { header, parts } = readVox(bytes, { atlas }); for (const part of parts) shapes[part.name] = part.geometry; for (const [name, keen] of Object.entries(header.keen)) sharp[name] = sharpParts({ keen, more: header.more }); }
     book = { shapes, atlas, sharp, stuff: new Map(), dyed: new Map() }; return book;
   })();
   loading.catch(() => { loading = null; });

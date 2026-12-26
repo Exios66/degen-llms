@@ -79,7 +79,7 @@ def ground(R, H, T):
     F[(r > RI - .05) & (r < RI + .60)] = 1; F[(np.abs(r - RI + .05) < .026) | (np.abs(r - RI - .60) < .026)] = 2; t = a * 60 / TAU_; q = (r > RI) & (r < RI + .55) & (np.abs(t - np.round(t)) * TAU_ * r / 60 + np.abs(r - RI - .275) < .085); F[q] = 2
     for u in (3.3, 6.4, 12.6): F[np.abs(r - u) < .0251] = 2
     F[(np.hypot(X - 15.5, Z - 21.6) < 2.75) & (np.hypot(X - 15.5, Z - 21.6) > 2.7)] = 2
-    with H.group('floor', cut=0, mirror=.42): pave(H, F, [H.look([0x08070a, 0x0b0a0d, 0x0e0c11, 0x2e2831], veins(44, .014, 7, slab=20), rough=.08, vary=.05, tilt=.03), T.nightlac1, T.line1], x0, z0, mask, -.05, 1, 2); C = chart(); lay_(H, C, 15.5, 21.6, [H.look([c], rough=.10, vary=.03, tilt=.04, grain=1) for c in (0x101d3c, 0x1b2f58)] + [T.gold1, H.look([0xf4ead4], rough=.2, vary=.02, grain=1)], -.05, 2)
+    with H.group('floor', cut=0, mirror=.29): pave(H, F, [H.look([0x08070a, 0x0b0a0d, 0x0e0c11, 0x2e2831], veins(44, .014, 7, slab=20), rough=.08, vary=.05, tilt=.03), T.nightlac1, T.line1], x0, z0, mask, -.05, 1, 2); C = chart(); lay_(H, C, 15.5, 21.6, [H.look([c], rough=.10, vary=.03, tilt=.04, grain=1) for c in (0x101d3c, 0x1b2f58)] + [T.gold1, H.look([0xf4ead4], rough=.2, vary=.02, grain=1)], -.05, 2)
     with H.group('rugs', cut=0, mirror=0):
         w1 = wool(H, 0x1c2c50, 0x101a32, 0xa87c3c, 0x263b66); [lay_(H, crescents(q_(5.), q_(4.6)) + 1, x, 22, w1) for x in (10.2, 20.8)]; w2 = wool(H, 0x1c2c50, 0x101a32, 0xa87c3c, 0xd8ccb2); O = orbits(); lay_(H, O, 7.6, 14.6, w2); lay_(H, O[::-1], 23, 14.6, w2)
 

@@ -11,10 +11,10 @@
  */
 import {
   AdditiveBlending, BoxGeometry, BufferAttribute, BufferGeometry, CanvasTexture, CapsuleGeometry,
-  CircleGeometry, Color, ConeGeometry, CylinderGeometry, DoubleSide, ExtrudeGeometry, Group,
+  CircleGeometry, Color, ConeGeometry, CylinderGeometry, DoubleSide, DynamicDrawUsage, ExtrudeGeometry, Group,
   InstancedMesh, LatheGeometry, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial,
   PlaneGeometry, Points, Quaternion, RepeatWrapping, RoundedBoxGeometry, SRGBColorSpace,
-  ShaderMaterial, Shape, SphereGeometry, TorusGeometry, TubeGeometry, CatmullRomCurve3, Euler,
+  ShaderMaterial, Shape, Sphere, SphereGeometry, TorusGeometry, TubeGeometry, CatmullRomCurve3, Euler,
   Vector2, Vector3, Vector4, mergeGeometries, IcosahedronGeometry,
 } from "../../vendor/three.bundle.js";
 import { hash2, hashString, seeded } from "./hash.js";
@@ -755,7 +755,7 @@ export class PropBuilder {
       res: [Math.round(res), Math.round((res * h) / w)],
       matrix: this._top.clone().multiply(matrixFrom(opts)),
       transparent: opts.transparent ?? false,
-      double: opts.double ?? false,
+      double: opts.double ?? false, join: opts.join ?? false,
     });
     return this;
   }
@@ -849,6 +849,24 @@ export class PropBuilder {
     return this;
   }
 
+  /** Corners added so far. */
+  get corners() { let n = this._pictures.length * 4; for (const list of this._parts.values()) for (const g of list) n += g.attributes.position.count; return n; }
+
+  /**
+   * Small parts that each go their own way, in one draw: birds, puffs of mist. `builds` model them one after the other around the origin, all of one
+   * finish or all with the same picture; `pose(matrices, t, obj)` says every frame where each is. `reach`: [x, y, z, radius] of the space they stay in.
+   */
+  swarm(builds, reach, pose) {
+    const ends = []; const places = builds.map(() => new Matrix4()); let rest = null; const point = new Vector3();
+    return this.move({}, (sub) => { sub.shadow = this.shadow; for (const build of builds) { build(sub); ends.push(sub.corners); } }, (o, t) => {
+      const { geometry } = o.children[0].children[0]; const { position, normal } = geometry.attributes;
+      if (!rest) { rest = [position.array.slice(), normal.array.slice()]; position.setUsage(DynamicDrawUsage); normal.setUsage(DynamicDrawUsage); geometry.boundingSphere = new Sphere(new Vector3(...reach), reach[3]); }
+      pose(places, t, o); let i = 0;
+      ends.forEach((end, k) => { for (; i < end; i += 1) { point.fromArray(rest[0], i * 3).applyMatrix4(places[k]).toArray(position.array, i * 3); point.fromArray(rest[1], i * 3).transformDirection(places[k]).toArray(normal.array, i * 3); } });
+      position.needsUpdate = normal.needsUpdate = true;
+    });
+  }
+
   finish() {
     const buckets = [];
     for (const [mat, list] of this._parts) {
@@ -862,11 +880,15 @@ export class PropBuilder {
     }
     if (this._skies.length) buckets.push({ geometry: this._skies.length === 1 ? this._skies[0] : mergeGeometries(this._skies, false), material: skyMaterial(), cast: false, receive: false });
     buckets.push(...this._own);
+    // Pictures that say `join` and are of one material lie in one draw.
+    const joined = new Map();
     for (const pic of this._pictures) {
       const geometry = new PlaneGeometry(pic.w, pic.h);
-      geometry.applyMatrix4(pic.matrix);
-      buckets.push({ geometry, material: pictureMaterial(pic), cast: false, receive: pic.lit });
+      geometry.applyMatrix4(pic.matrix); const material = pictureMaterial(pic);
+      if (pic.join && joined.has(material)) { joined.get(material).push(geometry); continue; }
+      const bucket = { geometry, material, cast: false, receive: pic.lit }; buckets.push(bucket); if (pic.join) joined.set(material, [geometry]);
     }
+    for (const [material, list] of joined) if (list.length > 1) buckets.find((b) => b.material === material).geometry = mergeGeometries(list, false);
     return {
       name: this.name, buckets, lights: this.lights, halos: this.halos, moving: this.moving, blob: this.blob, overhead: this.overhead,
     };

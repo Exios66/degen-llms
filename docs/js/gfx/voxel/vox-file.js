@@ -61,11 +61,11 @@ export class Atlas {
 }
 
 /** @param {Uint8Array} bytes from `at` @returns {[Uint32Array, number]} n numbers of 7 bits a byte */
-function numbers(bytes, at, end) {
+export function numbers(bytes, at = 0, end = bytes.length) {
   let n = 0; for (let i = at; i < end; i += 1) if (bytes[i] < 128) n += 1; const out = new Uint32Array(n); let o = 0;
   for (let i = at; i < end;) { let value = 0; let shift = 0; let b; do { b = bytes[i]; i += 1; value |= (b & 127) << shift; shift += 7; } while (b & 128); out[o] = value >>> 0; o += 1; } return out;
 }
-const way = (n) => (n & 1 ? -((n + 1) >>> 1) : n >>> 1);
+export const way = (n) => (n & 1 ? -((n + 1) >>> 1) : n >>> 1);
 
 /** Where rectangles of dots lie on the light's sheet: the same rule as `sheet` in voxfile.py. */
 export function lightSheet(ws, hs, width) {
@@ -76,11 +76,11 @@ export function lightSheet(ws, hs, width) {
 /** Whether a face that looks up belongs to the ground whose light lies on the sheet in one piece (`common` in voxfile.py). */
 const onGround = ({ common: [low, high], cell, at }, plane) => { const y = (plane + 1) * cell + at[1]; return y > low && y < high; };
 
-/** Header and columns, unpacked (gzip is off already). */
+/** Header and columns, unpacked (gzip is off already). Columns after the hollows belong to sharp parts (`keen`) and go along as they are: header.more. */
 export function parseVox(buffer) {
   const bytes = buffer instanceof Uint8Array ? buffer : new Uint8Array(buffer); const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength); if (String.fromCharCode(...bytes.subarray(0, 4)) !== "VOX1") throw new Error("not a file of cubes");
   const size = view.getUint32(4, true); const header = JSON.parse(new TextDecoder().decode(bytes.subarray(8, 8 + size))); let at = 8 + size;
-  const [plane, v, u, w, h, tone, mosaic, dark] = header.columns.map((n, i) => { const from = at; at += n; return i === 7 ? bytes.subarray(from, at) : numbers(bytes, from, at); });
+  const [plane, v, u, w, h, tone, mosaic, dark, ...more] = header.columns.map((n, i) => { const from = at; at += n; return i >= 7 ? bytes.subarray(from, at) : numbers(bytes, from, at); }); header.more = more;
   // Differences to places.
   let i = 0; for (const { n } of header.parts) for (let side = 0; side < 6; side += 1) { let [a, b, c] = [0, 0, 0]; for (let k = 0; k < n[side]; k += 1, i += 1) { const fresh = !k || plane[i]; a += plane[i]; b = way(v[i]) + (fresh ? 0 : b); c = way(u[i]) + (fresh ? 0 : c); plane[i] = a; v[i] = b; u[i] = c; } }
   for (let k = 0; k < w.length; k += 1) { w[k] += 1; h[k] += 1; } return { header, plane, u, v, w, h, tone, mosaic, dark };

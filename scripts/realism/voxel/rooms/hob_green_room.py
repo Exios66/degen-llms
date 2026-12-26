@@ -41,7 +41,7 @@ def ground(R, H, T):
 
 
 def north(R, H, T):
-    vanity(R, H, T, 9.2, Z0); put(R, 'vanity_stool', (9.9, 9.1, 180), (8.4, 9.1, 180), model='club_stool', tint=(.55, .12, .16)); put(R, 'minibar_fridge', (12.4, 8.4, 0, 1.25)); put(R, 'tv_console', (17.5, 8.42, 0, .80)); put(R, 'upright_piano', (20.6, 8.4, 0)); H.box(20.2, 0, 9.2, 21.0, .44, 9.55, T.barndark1); H.box(20.175, .44, 9.175, 21.025, .50, 9.575, T.velvet1)
+    vanity(R, H, T, 9.1, Z0); put(R, 'vanity_stool', (9.9, 9.1, 180), (8.4, 9.1, 180), model='club_stool', tint=(.55, .12, .16)); put(R, 'minibar_fridge', (12.4, 8.4, 0, 1.25)); put(R, 'tv_console', (17.5, 8.42, 0, .80)); put(R, 'upright_piano', (20.6, 8.4, 0)); H.box(20.2, 0, 9.0, 21.0, .44, 9.325, T.barndark1); H.box(20.175, .44, 8.975, 21.025, .50, 9.35, T.velvet1)
     n = H.wall(X0, 0, Z0, 0); c = q_(8.7); n.cells(c - 40, 58, 0, c + 40, 106, 2, T.barnlight1); n.frame(c - 40, 58, c + 40, 106, 3, 3, T.barn1); p = Pic(66, 38, NONE); [p.box(a, b, a + w, b + h, k) for a, b, w, h, k in ((2, 3, 28, 33, CREAM), (35, 3, 17, 15, GOLD), (54, 20, 11, 15, SKY), (36, 22, 14, 12, PINK), (55, 4, 9, 11, CREAM))]; [p.box(5, 12 + 4 * i, 5 + (20, 16, 21, 13, 18, 15)[i], 12 + 4 * i + 1, (INK, INK, INK, RED, INK, INK)[i]) for i in range(6)]; write_(p, 'RIDER', 17, 7, RED); [p.box(38, 7 + 4 * i, 48 - 2 * i, 8 + 4 * i, INK) for i in range(3)]; [p.disc(x, y, 1, RED) for x, y in ((16, 3), (43, 4), (59, 21), (43, 23))]; hang(T, n, p, c - 33, 63, 2)
     # discs and prizes on their shelf
     c = q_(18.5); n.cells(c - 68, 58, 0, c + 68, 61, 16, T.barn1); n.cells(c - 68, 60, 16, c + 68, 61, 17, T.gold1); [n.cells(c + s * 48 - 2, 48, 0, c + s * 48 + 2, 58, 10, T.barndark1) for s in (-1, 1)]
@@ -87,6 +87,7 @@ def lamps(R, H, T):
     with H.group('ceiling', cut=0):
         H.box(X0 - .1, H_, Z0 - .1, X1 + .1, H_ + .1, Z1 + .1, T.barndark); H.box(28, 2.9, 14, 29.6, 3.0, 17, T.barndark); [H.box(X0, H_ - .25, z - .10, X1, H_, z + .10, T.barn) for z in (10.4, 13, 15.6, 18.2, 20.6, 24.4)]; [H.box(x - .06, H_ - .15, DOCK, x + .06, H_ - .05, Z1, T.capsteel) for x in (10, 18.5, 25)]
     for i, z in enumerate((9.9, 15.0, 20.2)): festoon(R, H, T, X0 + .1, X1 - .1, z, 3.95, 3 + i % 2, .40, f'bulbs{i}', 8); H.fields[f'bulbs{i}']['hide'] = past(17, z, 14, .3)
+    [H.fields[k].update(dear=.45) for k in ('rail', 'llama', 'drum', 'buffet')]      # small things seen from afar: their simple form will do from 8 m on
     for x in (9.5, 16.5, 23.5): R.lamp('area', layer=LAMP, at=(x, 3.9, 21.7), to=(0, -.5, -1), power=14, size=(5.4, .4), color=WARM); R.lamp('area', layer=LAMP, at=(x, 3.9, 26.7), to=(0, -.55, -1), power=12, size=(5.4, .4), color=(1, .84, .66))
     for x, z, p, a in ((15, 13.5, 18, 56), (23.4, 12.0, 16, 44), (20.3, 12, 10, 36), (9, 18.2, 16, 52), (27, 18.6, 9, 34), (21.4, 18.6, 11, 40), (24.5, 9.0, 12, 44), (14.7, 9.0, 11, 40), (18.6, 24.8, 16, 50), (24.6, 25.6, 11, 40), (8.6, 25.2, 11, 44)): R.lamp('spot', at=(x, H_ + .2, z), power=p, angle=a, blend=.9, radius=.09, color=WARM)
     with H.group('pool_lamp', cut=0):

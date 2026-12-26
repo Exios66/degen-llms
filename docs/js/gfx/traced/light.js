@@ -40,6 +40,8 @@ export const ROOM = {
   uLive: { value: [new Color(0), new Color(0), new Color(0)] },
   /** The most a surface sends out: less in the pictures that the room mirrors, where the sun's glint in a rail would light everything (tone.js, BRIGHTEST). */
   uMost: { value: BRIGHTEST },
+  /** Under water (voxel/sea.js, `sea` in room.json; 0 everywhere else): how strongly the net of light from the waves plays over what is lit, how fine it is and its time; the colour the water takes on behind the pane at uPaneAt (z), and how fast. */
+  uNet: { value: new Vector4(0, 0.4, 0, 0) }, uDepths: { value: new Vector4(0, 0, 0, 0) }, uPaneAt: { value: 0 },
 };
 
 const VERT_HEAD = `#include <common>
@@ -85,7 +87,7 @@ const HEAD = `#include <common>
   #ifdef ROOM_GIVES
     uniform float uGone;
   #endif
-  uniform vec2 uDeep; uniform vec3 uFocus; uniform vec4 uWalls;
+  uniform vec2 uDeep; uniform vec3 uFocus; uniform vec4 uWalls, uNet, uDepths; uniform float uPaneAt;
   /** How open a place is that has no lightmap: 1 but in the hollows of things made of cubes (js/gfx/voxel). */
   float roomHollow = 1.0;
   struct RoomLight { vec4 r, g, b, v; };
@@ -108,7 +110,13 @@ const HEAD = `#include <common>
   }
   float roomLum(vec3 c) { return dot(c, vec3(0.2126, 0.7152, 0.0722)); }
   /** Pools of light under the lamps, dark in the corners; see ROOM.uDeep. */
-  vec3 roomDeep(vec3 c) { return c * clamp(pow(max(roomLum(c) / max(uMean * uDeep.y, 1e-4), 1e-3), uDeep.x), 0.35, 1.08); }`;
+  vec3 roomDeep(vec3 c) { return c * clamp(pow(max(roomLum(c) / max(uMean * uDeep.y, 1e-4), 1e-3), uDeep.x), 0.35, 1.08); }
+  /** Light that waves gather into a net, 0.7 to about 2 times what falls; it comes from above and slides a little down the walls. */
+  float roomNet(vec3 p, vec3 n) {
+    vec2 at = mod((p.xz + p.y * vec2(0.31, 0.22)) * uNet.y * 6.2831853, 6.2831853) - 250.0, i = at; float c = 1.0;
+    for (int k = 0; k < 4; k++) { float s = uNet.z * (1.0 - 3.5 / float(k + 1)); i = at + vec2(cos(s - i.x) + sin(s + i.y), sin(s - i.y) + cos(s + i.x)); c += 1.0 / length(vec2(at.x / (sin(i.x + s) / 0.005), at.y / (cos(i.y + s) / 0.005))); }
+    return 1.0 + uNet.x * (0.35 + 0.65 * max(n.y, 0.0)) * (clamp(pow(abs(1.17 - pow(c / 4.0, 1.4)), 8.0), 0.0, 1.5) * 1.5 - 0.3);
+  }`;
 
 const swap = (text, from, to) => { if (!text.includes(from)) console.error("traced/light.js: three.js has changed its shaders:", from); return text.replace(from, to); };
 /** Reflections thrown on the walls. `envMapRotation` turns three.js' left-handed cube round, so it goes on last. */
@@ -186,7 +194,7 @@ const WORLD_MAPS = `
     #else
       fallen *= 1.0 - uShade * 0.6 * (1.0 - figureShade) * (1.0 - sunlit);
     #endif
-    fallen = roomDeep(fallen); irradiance = fallen * PI;
+    fallen = roomDeep(fallen); if (uNet.x > 0.0) fallen *= roomNet(vRoomAt, finalNormal); irradiance = fallen * PI;
   #endif
   #if defined( USE_ENVMAP ) && defined( RE_IndirectSpecular )
     // A dark corner does not mirror the bright hall: reflections fall off with the light that reaches the place, less so the more polished it is.
@@ -276,7 +284,7 @@ const CUTAWAY = `#include <clipping_planes_fragment>
 
 const patch = (shader, uniforms) => {
   Object.assign(shader.uniforms, ROOM, { uFocus: SHARED.uFocus, uCut: SHARED.uCut }, uniforms);
-  shader.fragmentShader = shader.fragmentShader.replace("#include <opaque_fragment>", "outgoingLight = min(outgoingLight, vec3(uMost));\n#include <opaque_fragment>");
+  shader.fragmentShader = shader.fragmentShader.replace("#include <opaque_fragment>", "outgoingLight = min(outgoingLight, vec3(uMost));\nif (uDepths.w > 0.0) outgoingLight = mix(uDepths.rgb, outgoingLight, exp(-uDepths.w * max(0.0, uPaneAt - vRoomAt.z)));\n#include <opaque_fragment>");
   shader.vertexShader = shader.vertexShader.replace("#include <common>", VERT_HEAD).replace("#include <fog_vertex>", VERT_BODY);
 };
 
@@ -372,7 +380,7 @@ const FIGURE_MAPS = `
     }
     // The figure's own shadow under a lamp overhead, and the dark between its feet and the floor.
     fallen *= (1.0 - uShade * 0.7 * (1.0 - figureShade) * (1.0 - sunlit)) * roomHollow;
-    fallen = roomDeep(fallen); irradiance = fallen * PI;
+    fallen = roomDeep(fallen); if (uNet.x > 0.0) fallen *= roomNet(vRoomAt, n); irradiance = fallen * PI;
     #if defined( USE_ENVMAP ) && defined( RE_IndirectSpecular )
       float reached = clamp(roomLum(fallen) / max(uMean, 1e-4), 0.0, 1.1); reached = mix(1.0, reached, 0.3 + 0.6 * material.roughness);
       radiance += getIBLRadiance(geometryViewDir, geometryNormal, material.roughness) * reached;

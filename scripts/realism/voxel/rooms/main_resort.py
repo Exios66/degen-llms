@@ -140,7 +140,7 @@ def north(R, H, T):
 
 
 def west(R, H, T):
-    with H.group('tower', cut=1, gives=1, dry=1): carousel(R, T, 4.6, 9.4, 'tower_gold')
+    with H.group('tower', cut=1, gives=1, dry=1): carousel(R, T, 4.6, 9.4, 'tower_gold', clear=.3)
     slots(R, T, row(2.5, 16.6 + .45, 4, 90), 2)
     picture(H, T, H.wall(2, 0, 8.6, 90), 0, 2.75, carpets.ace(80, 44), 1, 1); R.lamp('area', at=(2.5, 3.5, 8.6), to=(-.6, -.8, 0), power=.7, size=(.05, 1.4), color=WARM)
     put(R, 'service_cart', (3, 6.4, 38), lo=True); put(R, 'chip_stacks', (3, 6.4, 38, 1, 1.0), lo=True); put(R, 'kentia', (2.75, 13.0, 40, .84), model='kentia_brass')

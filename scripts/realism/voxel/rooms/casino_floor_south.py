@@ -119,7 +119,7 @@ def wheel_(R, H, T):
 def west(R, H, T):
     slots(R, T, row(2.5, 2.65, 6, 90), 1); slots(R, T, row(2.5, 17.1, 3, 90), 3)
     with H.group('spine', cut=1, gives=1): island(R, T, 4.8, 6.0, 2, 'Lucky 7s', 3, T.burgundy1)
-    with H.group('tower', cut=1, gives=1, dry=1): carousel(R, T, 4.5, 13.5, 'tower_reef', 1, T.teal1)
+    with H.group('tower', cut=1, gives=1, dry=1): carousel(R, T, 4.5, 13.5, 'tower_reef', 1, T.teal1, clear=.3)
     with H.group('claw', cut=1, gives=1): claw(R, H, T, 2.75, 10.0)
     picture(H, T, H.wall(2, 0, 13.35, 90), 0, 2.72, reefpicture(), 1, 1); R.lamp('area', at=(2.5, 3.5, 13.35), to=(-.6, -.8, 0), power=.8, size=(.05, 1.4), color=WARM)
 

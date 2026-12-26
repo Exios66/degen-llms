@@ -202,7 +202,7 @@ def inside(P, a, b):
     return q
 
 
-@thing('wedding_arch', cell=.0125, seed=9, far='draw')
+@thing('wedding_arch', cell=.017, lo=.025, seed=9, far='draw')
 def wedding_arch(v):
     """a round-headed arch of white lattice, roses and green all over it, thickest at the shoulders"""
     W = 'paint #f4f1ea'; path = lambda t: np.array([-1.2, t * 4.2, 0]) if t < .4 else np.array([1.2, (1 - t) * 4.2, 0]) if t > .6 else np.array([-1.2 * math.cos((t - .4) / .2 * pi), 1.68 + 1.02 * math.sin((t - .4) / .2 * pi), 0])

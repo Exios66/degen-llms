@@ -42,6 +42,8 @@ const mandalay_beach = {
     { tile: "PATH", x: 2, y: 14, w: 2, h: 3 }, { tile: "PATH", x: 6, y: 20, w: 20, h: 2 }, { tile: "PATH", x: 24, y: 14, w: 2, h: 6 },
     { tile: "PATH", x: 26, y: 14, w: 2, h: 3 }, { tile: "PATH", x: 14, y: 22, w: 3, h: 6 },
   ],
+  // The edge of the grotto, the rails of the wave wall, the stones of both shores with the foot of the slide, the back of the towel stand, both ends of the buggy, a ball, the posts of the net, the gate to the reef.
+  shut: [[25, 4], [10, 5], [12, 5], [7, 6], [6, 7], [7, 7], [22, 7], [22, 8], [22, 9], [27, 7], [27, 8], [27, 9], [26, 13], [17, 16], [11, 25], [4, 26], [2, 13]],
   npcs: { lifeguard_lou: { x: 18, y: 17 }, shark_reef_guide: { x: 6, y: 13 } },
   props: [
     ...horizon(),
@@ -57,7 +59,7 @@ const mandalay_beach = {
     { p: "beachLights", v: { h: 5.4 }, at: [5.4, 2.5], solid: [0.6, 0.6] }, { p: "beachLights", v: { h: 5.4 }, at: [12.2, 2.5], solid: [0.6, 0.6] },
     ...[[6.5, 17.9], [23.7, 14.4]].map(([x, z]) => ({ p: "beachLights", v: { kind: "pole", h: 4.6, n: 5 }, at: [x, z], solid: [0.5, 0.5] })),
     { p: "surfRack", v: { n: 5 }, at: [2.8, 4.4], r: 90, solid: [3, 0.9], use: { prompt: "Rent a board", encounter: "pool_wave" } },
-    { p: "guardChair", at: [20.3, 16.9], r: 180, solid: [1.7, 1.7], use: { prompt: "Ask Lou", npc: "lifeguard_lou" } }, { p: "poolBuggy", at: [26.6, 12.1], r: 25, solid: [1.6, 2], use: { prompt: "Admire the buggy", say: ["Top speed: a brisk jog. It has chased one gull this season and lost.", "The rescue log reads: 1 hat, 1 phone, 3 marriages."] } },
+    { p: "guardChair", at: [20.3, 16.9], r: 180, solid: [1.7, 1.7], use: { prompt: "Ask Lou", npc: "lifeguard_lou" } }, { p: "poolBuggy", at: [26.7, 12.1], r: 4, solid: [1.6, 2], use: { prompt: "Admire the buggy", say: ["Top speed: a brisk jog. It has chased one gull this season and lost.", "The rescue log reads: 1 hat, 1 phone, 3 marriages."] } },
     { p: "beachKiosk", at: [26.5, 8.4], r: -90, solid: [3, 1.6], use: { prompt: "Ask for a towel", say: ["One towel per guest per day. The clerk has seen you before. The clerk has seen everyone before.", "\"Is it for you, or for the gull?\""] } },
     // Front row on the surf, and behind the rope the long white rows.
     seats(11.2, 16.8, 180, 5, { use: { prompt: "Lie down", say: ["The towel is warm. So is the drink.", "A wave set every hour. You have seen three and moved for none.", "Red seats are extra. Nobody has come to say how much."] } }),
@@ -353,7 +355,7 @@ const shark_reef = {
     { at: [12.8, 18], r: 170, pose: "photo" }, { at: [18.4, 18], r: 190, pose: "point", theme: "strip" }, { at: [10, 18], r: 175, pose: "cheer" }, { at: [20.9, 18], r: 185, pose: "clap", theme: "strip" }, { at: [24.9, 10], r: -90, pose: "look_up" }, { at: [8.3, 14], r: 90, pose: "photo", theme: "strip" }, { at: [22.4, 25.2], r: 170, pose: "cheer", theme: "strip" }, { at: [10, 22.4], r: -90, pose: "talk" }, { at: [7, 24.9], r: 180, theme: "strip" },
     { at: [6, 5.1], r: 180, pose: "look_up" }, { at: [7.1, 5.2], r: 190, pose: "point", theme: "strip" }, { at: [24.6, 5.1], r: 180, pose: "photo" }, { at: [25.6, 5.2], r: 170, pose: "look_up", theme: "strip" }, { at: [8.6, 9.4], r: 90, pose: "point" },
     { at: [12.2, 26.4], r: 180, pose: "sit", y: 0.04 }, { at: [18.9, 26.4], r: 180, pose: "phone", y: 0.04, theme: "strip" }, { at: [6.8, 12.2], r: -90, pose: "dance", theme: "club" }, { at: [6.9, 13.4], r: -100, pose: "dance", theme: "strip" },
-    { path: [[25.4, 15.5], [25.4, 19.6], [12, 19.7], [8.6, 19.7], [7.6, 18.6], [7.4, 6.3], [24, 6.3], [25.6, 8]] }, { path: [[14.4, 25], [18.9, 22], [18.9, 19.7], [22.6, 19.7], [24.8, 17]], theme: "strip" },
+    { path: [[25.4, 15.5], [25.4, 19.6], [12, 19.7], [8.6, 19.7], [7.6, 18.6], [7.4, 6.3], [24, 6.3], [25.6, 8]] }, { path: [[14.4, 25], [18.9, 22], [18.9, 19.7], [22.6, 19.7], [24.8, 17], [22.7, 20], [18.6, 20], [18.6, 22.2]], theme: "strip" },
   ],
 };
 

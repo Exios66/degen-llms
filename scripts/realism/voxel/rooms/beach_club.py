@@ -2,7 +2,8 @@
 a fire with curved sofas, a swan of ice, a tower of blocks, bulbs on lines between white masts, two gates; the town behind the garden wall. The plan is the walk's (docs/rpg/js/world3d/rooms/pool.js). Water, floats, jets and the flamingo's drifting are the game's."""
 import math
 import numpy as np
-from shapes import at, letters
+from shapes import at, box, letters
+from classic import lin
 import masonry
 from masonry import CELL
 from cubes_shore import *
@@ -20,8 +21,8 @@ def build(R):
     R.world = dict(place='lazy_river', bearing=350, gain=1.0, low=dict(day_gold=(236, 14, .75), day_dawn=(118, 12, .40))); R.look = 'day_morning'; R.webp = 80; R.extra['sunFrom'] = [.75, 1.0]; R.cubes = True; R.volume = (0, 0, 30, 30, 2.0, [.4, 1.4, 3.2, 6.0]); R.cell = 70; R.steps = .12
     R.coarse = dict(twice={k: (4, None) for k in ('rocks_w', 'rocks_e', 'crests', 'crests_w', 'crests_e')})      # phones
     R.layers = {'day_noon': dict(spp=24, less=2), 'day_night': dict(spp=24, less=2, gain=1.5), 'day_morning': dict(spp=14), 'day_gold': dict(spp=24, less=2, gain=(2.8, 2.2, 1.85)), 'day_dusk': dict(spp=24, less=2, gain=(1.6, 1.45, 1.5)), 'day_dawn': dict(spp=14, gain=(2.4, 2.1, 1.95)), **{'lamp_' + k: dict(spp=32, less=2, gain=g) for k, g in (('windows', 3.0), ('streets', 1.6), ('floods', 3.5), ('signs', 3.5))}}
-    R.probes = [((15.5, 2.4, 11), (-40, 0, -14), (70, 40, 60)), ((15.5, 2.4, 21), (-40, 0, -14), (70, 40, 60))]; R.camera = {'open': True}; R.signed = ['mandalay_beach', 'rave_stage']; R.keep = ['birdFlock', 'firePitLounge:live:0', 'tikiTorch:live:0', 'clubFlamingo:live:0.05', 'clubJets:live', 'poolFloat:live:0.05', 'poolGary:live:0.025', 'beachFloor:live', 'clubCannon:live:0.05', 'poolBanner:live:0.1']
-    R.extra['materials'] = {'cream_letters': {'color': [1, .91, .72], 'emit': [.50, .42, .27], 'metal': 0, 'rough': .4}, 'glow_letters': {'color': [1, .90, .74], 'emit': [1.7, 1.45, 1.1], 'metal': 0, 'rough': .35}}; R.extra['ground'] = dict(middle=[15, 14], half=[17.4, 17], y=-.03); R.extra['grade'] = {'contrast': 1.18, 'bloom': .07}; R.extra['furnish'] = {'most': [3.5e4, 1.4e5], 'clear': .5}
+    R.probes = [((15.5, 2.4, 11), (-40, 0, -14), (70, 40, 60)), ((15.5, 2.4, 21), (-40, 0, -14), (70, 40, 60))]; R.camera = {'open': True}; R.signed = ['mandalay_beach', 'rave_stage']; R.keep = ['birdFlock', 'firePitLounge:live:0', 'tikiTorch:live:0', 'clubFlamingo:live:0.05', 'clubJets:live', 'poolFloat:live:0.05', 'poolGary:live:0.025', 'beachFloor:live:0', 'clubCannon:live:0.05', 'poolBanner:live:0.1']
+    R.extra['materials'] = {'cream_letters': {'color': [1, .91, .72], 'emit': [.50, .42, .27], 'metal': 0, 'rough': .4}, 'glow_letters': {'color': [1, .90, .74], 'emit': [1.7, 1.45, 1.1], 'metal': 0, 'rough': .35}}; R.extra['ground'] = dict(middle=[15, 14], half=[17.4, 17], y=-.03); R.extra['grade'] = {'contrast': 1.18, 'bloom': .07}; R.extra['furnish'] = {'most': [2.5e4, 9e4], 'clear': .5}
     R.views = dict(game=((15.5, 3.4, 26.5), (15.5, 1.5, 14), 52), wide=((15, 5.2, 30.5), (15, 1.2, 12), 58), pool=((16.5, 2.6, 18), (14.5, 1.2, 9), 60), bar=((22.6, 2.1, 8.8), (23, 1.5, 3.4), 55), shells=((8.4, 2.0, 7.8), (7, .9, 3.4), 55), floor=((15.6, 3.0, 26.6), (15.5, .8, 19), 55), fire=((10.2, 2.2, 23.2), (5.8, .5, 20), 52), swan=((20.6, 2.0, 22.4), (24.4, .9, 21), 55), west=((9.6, 2.2, 13), (2, .8, 11), 60), east=((21.8, 2.4, 14), (28, 1.4, 14.6), 58), south=((15.5, 2.6, 20), (15.5, .8, 30), 60), top=((15, 34, 15), (15, 0, 14.9), 58))
     H = R.hall = masonry.Hall((-1.6, -.6, -2.4), (31.6, 6.2, 30.4)); H.seeds = [(15.5, 5, 18)]; H.fields[''] = dict(common=[-.17, .17]); T = club(H, shore(H)); ways(H, T); paving(H, T)
     ground(H, T); edges(R, H, T); north(R, H, T); south(R, H, T); furnish(R); lamps(R)
@@ -72,16 +73,18 @@ def north(R, H, T):
 
 def south(R, H, T):
     booth(R, H, T, 15.5, 18.4, 2.8, 'MOOREA', (236, 84, 140), (255, 190, 96)); words(R, 'MOOREA', 15.5, .53, 18.4 + .392, size=.46, depth=.02, mat='glow_letters', cut=0)
+    words(R, 'MOOREA', 16.75, 4.20, 17.95, size=.56, depth=.04, mat='glow_letters', cut=0)      # hangs from the string of bulbs, over the heads of the dancers
+    for u, top in ((15.75, 4.98), (17.75, 5.18)): R.add('enamel', box(u - .008, 4.74, 17.93, u + .008, top, 17.95).tint(lin(0x2a1c18)), dens=0, cut=0)
     H.box(13.35, 0, 19.35, 17.65, .025, 19.5, T.brass1); H.box(13.35, 0, 22.5, 17.65, .025, 22.65, T.brass1); [H.box(x - .075, 0, 19.35, x + .075, .025, 22.65, T.brass1) for x in (13.425, 17.575)]
     R.fire = firepit(R, H, T, 6, 20.4)
-    with H.group('masts', cut=1, gives=1):
-        for x, z in MASTS: mast(H, T, x, z, 5.6)
-        for x, z in ((12.0, 6.0), (19.0, 6.0)): mast(H, T, x, z, 3.6)
+    for i, (x, z, h) in enumerate([(*q, 5.6) for q in MASTS] + [(12.0, 6.0, 3.6), (19.0, 6.0, 3.6)]):
+        with H.group(f'mast_{i}', cut=1, gives=1): mast(H, T, x, z, h, T.bamboo1)      # each by itself, so that only the one before the lens gives way
+    with H.group('masts', cut=1):
         for i in range(int(6.4 / .025)): t = (i + .5) * .025 / 6.4; H.box(18.8875, 5.52 - .35 * 4 * t * (1 - t) * .2, 17.9 + t * 6.4, 18.9125, 5.545 - .35 * 4 * t * (1 - t) * .2, 17.9 + t * 6.4 + .025, T.drape1, 'empty')
     with H.group('festoon', cut=1, light=0):
         L = [((12.1, 5.5, 17.9), (18.9, 5.5, 17.9), .55), ((12.1, 5.5, 24.3), (18.9, 5.5, 24.3), .7), ((12.1, 5.5, 17.9), (12.1, 5.5, 24.3), .6), ((12.1, 5.5, 17.9), (18.9, 5.5, 24.3), .8), ((12.0, 3.5, 6.0), (19.0, 3.5, 6.0), .4)]
         for a, b, s in L:
-            for p in festoon(H, T, a, b, s): R.lamp('point', 'lamp_streets', at=p, power=6, radius=.12, color=HOT)
+            for p in festoon(H, T, a, b, s, small=True): R.lamp('point', 'lamp_streets', at=p, power=6, radius=.12, color=HOT)
 
 
 def furnish(R):

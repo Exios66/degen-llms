@@ -4,6 +4,7 @@
  *   "things": [{ is: "sofa_2", at: [[x, y, z, turn in degrees, scale], …], tint: [r, g, b], cut: 0/1, mirror: 0, lamp: "lamp_x", hide: "y>6.4", fine: 1 }, …]
  *   dear: 1                          keeps its fine cubes as far as they can be told apart, on low graphics too: the landmark of a room
  *   near: 4                          gives way as soon as the lens is so many metres near, not only right before it
+ *   clear: 0.3                       gives way too when it stands so many metres beside the line from the eye to the guest: what is tall and would cover half of them
  *   spin: 48                         turns about itself, once in so many seconds
  *   roll: 14                         a wheel of fortune: turns about its own axis, slows down and settles a wedge farther, once in so many seconds
  *   lap: [x, z, a, b, 58, 0.14]      goes round an ellipse about x, z in so many seconds from where it stands, its face forwards, rising and sinking by so much
@@ -16,7 +17,7 @@ import { ROOM, worldMaterial } from "../traced/light.js";
 import { WORLD } from "../world-files.js";
 import { cubed } from "./cubes.js";
 import { blocks, inTheWay, pace } from "./give-way.js";
-import { Atlas, readVox, unzip } from "./vox-file.js";
+import { Atlas, numbers, readVox, unzip, way } from "./vox-file.js";
 
 /** Files stay in memory, unpacked: the next room wants many of them again. */
 const files = new Map();
@@ -26,12 +27,20 @@ export function thingFile(name) {
   return files.get(name);
 }
 
-const bytesOf = (text) => { const s = atob(text); const out = new Uint8Array(s.length); for (let i = 0; i < s.length; i += 1) out[i] = s.charCodeAt(i); return out; };
 const light = (v) => { const c = v / 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; };
-/** What stays sharp, by material: `keen` in the file's header. */
-export function sharpParts({ keen = {} }) {
+/** The numbers of a sharp part (`keen` in things/pack.py), corner by corner: place, normal, colour, place in the picture, and its triangles. */
+function sharpNumbers({ n, at }, more) {
+  const [back, steps, normals, shades, spots] = more.slice(at, at + 5); const mesh = { place: new Int32Array(n * 3), normal: new Int8Array(n * 3), colour: new Uint8Array(n * 4), index: new Uint16Array(numbers(back)), uv: new Uint16Array(n * 2) };
+  // Column after column, each number as the difference to the corner before.
+  const sums = (from, to, wide) => { for (let k = 0; k < wide; k += 1) for (let j = 0, sum = 0; j < n; j += 1) { sum += from[k * n + j]; to[j * wide + k] = sum; } };
+  sums(Array.from(numbers(steps), way), mesh.place, 3); sums(shades, mesh.colour, 4); sums(Array.from(numbers(spots), way), mesh.uv, spots.length ? 2 : 0); for (let k = 0; k < 3; k += 1) for (let j = 0; j < n; j += 1) mesh.normal[j * 3 + k] = normals[k * n + j];
+  // A corner is named by how many lie between it and the next new one: 0 is the new one itself.
+  let next = 0; mesh.index = mesh.index.map((b) => { const j = next - b; if (!b) next += 1; return j; }); return mesh;
+}
+/** What stays sharp, by material: `keen` in the header of NAME_lo.vox. */
+export function sharpParts({ keen = {}, more = [] }) {
   return Object.entries(keen).map(([material, part]) => {
-    const place = new Int16Array(bytesOf(part.p).buffer); const normal = new Int8Array(bytesOf(part.q).buffer); const colour = bytesOf(part.c); const index = new Uint16Array(bytesOf(part.i).buffer); const uv = part.t ? new Uint16Array(bytesOf(part.t).buffer) : new Uint16Array(part.n * 2);
+    const { place, normal, colour, index, uv } = sharpNumbers(part, more);
     const position = new Float32Array(part.n * 3); const normals = new Int8Array(part.n * 4); const color = new Float32Array(part.n * 4); for (let i = 0; i < part.n; i += 1) { for (let c = 0; c < 3; c += 1) { position[i * 3 + c] = place[i * 3 + c] * part.unit; normals[i * 4 + c] = normal[i * 3 + c]; color[i * 4 + c] = light(colour[i * 4 + c]); } color[i * 4 + 3] = colour[i * 4 + 3] / 255; }
     const geometry = new BufferGeometry(); geometry.setAttribute("position", new BufferAttribute(position, 3)); geometry.setAttribute("normal", new BufferAttribute(normals, 4, true)); geometry.setAttribute("uv", new BufferAttribute(uv, 2, true)); geometry.setAttribute("color", new BufferAttribute(color, 4)); geometry.setIndex(new BufferAttribute(index, 1)); geometry.computeBoundingBox(); geometry.computeBoundingSphere(); return { material, geometry };
   });
@@ -95,7 +104,7 @@ export class Things {
         // What is tall gives way when it comes between the eye and the guest, as in the model of the room.
         const cut = item.cut != null ? Boolean(item.cut) : top * scale + y > 1 && low_ * scale + y < 2.4; const probe = this._probe(x, z); const use = { cut, probe, lamp: item.lamp ?? "", mirror: item.mirror ?? 1, hide: item.hide ?? "" }; const key = Object.values(use).join("|");
         if (!item.lap && !item.spin) this.stands.push({ shape, at: [x, y, z, turn, scale] });
-        const put = { matrix: new Matrix4().compose(new Vector3(x, y, z), new Quaternion().setFromEuler(e.set(0, (turn * Math.PI) / 180, 0)), new Vector3(scale, scale, scale)), scale, is: item.is, tint: item.tint, shape, crisp: Boolean(item.crisp), near: item.near, dear: Boolean(item.dear), ...(item.spin || item.roll || item.lap ? { goes: { at: [x, y, z, (turn * Math.PI) / 180, scale], spin: item.spin, roll: item.roll, lap: item.lap } } : {}) };
+        const put = { matrix: new Matrix4().compose(new Vector3(x, y, z), new Quaternion().setFromEuler(e.set(0, (turn * Math.PI) / 180, 0)), new Vector3(scale, scale, scale)), scale, is: item.is, tint: item.tint, shape, crisp: Boolean(item.crisp), near: item.near, clear: item.clear ?? 0, dear: Boolean(item.dear), ...(item.spin || item.roll || item.lap ? { goes: { at: [x, y, z, (turn * Math.PI) / 180, scale], spin: item.spin, roll: item.roll, lap: item.lap } } : {}) };
         if (shape.near) { const seen = { ...use, mirror: 1 }; into(`cubes|${Object.values(seen).join("|")}`, () => ({ use: seen })).push({ ...put, plain: use.mirror === 0 }); } for (const { material, geometry } of shape.keen) into(`${material}|${key}`, () => ({ use, material })).push({ ...put, geometry });
       }
     }
@@ -116,7 +125,7 @@ export class Things {
     if (!name && puts.some((put) => put.tint)) for (let i = 0; i < puts.length; i += 1) puts[i].dyed = true;
     for (const put of puts) {
       const { near, levels, cells } = put.shape; const id = mesh.addInstance(ids.get(name ? put.geometry : levels.at(-1))); mesh.setMatrixAt(id, put.matrix); const item = { mesh, id, at: new Vector3().setFromMatrixPosition(put.matrix), seen: true }; this.placed.push(item);
-      if (use.cut) { item.near = put.near; item.dye = new Vector4(...(put.tint ?? [1, 1, 1]), 1); item.box = new Box3(); for (const g of [near, ...put.shape.keen.map((k) => k.geometry)]) if (g) item.box.union(room.copy(g.boundingBox).applyMatrix4(put.matrix)); item.box.getSize(size); item.slim = size.y > 2 && size.x < 1.4 && size.z < 1.4; item.box.expandByVector(size.set(-0.1 * size.x, 0, -0.1 * size.z)); mesh.setColorAt(id, item.dye); }
+      if (use.cut) { item.near = put.near; item.clear = put.clear; item.dye = new Vector4(...(put.tint ?? [1, 1, 1]), 1); item.box = new Box3(); for (const g of [near, ...put.shape.keen.map((k) => k.geometry)]) if (g) item.box.union(room.copy(g.boundingBox).applyMatrix4(put.matrix)); item.box.getSize(size); item.slim = size.y > 2 && size.x < 1.4 && size.z < 1.4; item.box.expandByVector(size.set(-0.1 * size.x, 0, -0.1 * size.z)); mesh.setColorAt(id, item.dye); }
       else if (put.dyed) mesh.setColorAt(id, put.tint ? dye.setRGB(...put.tint) : dye.setRGB(1, 1, 1));
       if (!name && levels.length > 1) { const middle = new Sphere().copy(near.boundingSphere).applyMatrix4(put.matrix); if (middle.radius < 0.45 || put.plain) mesh.small.push(id); this.items.push({ mesh, id, is: put.is, levels: levels.map((g) => ids.get(g)), level: levels.length - 1, fine: put.shape.fine, crisp: put.crisp && levels.length > 2, dear: put.dear && put.shape.fine, cells: cells.map((cell) => cell * put.scale), count: levels.map((g) => g.index.count / 3), middle: middle.center, reach: middle.radius }); }
       if (put.goes) this.moving.push({ ...put.goes, mesh, id, item, level: !name && levels.length > 1 ? this.items.at(-1) : null });
@@ -156,7 +165,7 @@ export class Things {
   _yield(eye, now = performance.now()) {
     const open = SHARED.uCut.value > 0.5; const guest = at.copy(SHARED.uFocus.value); const quick = pace(now, this._then); this._then = now;
     for (const item of this.placed) {
-      if (!item.dye) continue; const away = open && (inTheWay(item.box, eye, guest, item.dye.w, item.slim ? Math.max(this.clear, this.slim) : this.clear, item.near) || Boolean(this.also?.(item, eye, guest)));
+      if (!item.dye) continue; const away = open && (inTheWay(item.box, eye, guest, item.dye.w, Math.max(this.clear ?? 0, item.clear ?? 0, item.slim ? this.slim : 0), item.near) || Boolean(this.also?.(item, eye, guest)));
       const next = away ? Math.max(0, item.dye.w - quick) : Math.min(1, item.dye.w + quick); if (next === item.dye.w) continue;
       item.dye.w = next; item.mesh.setColorAt(item.id, item.dye); const gone = next === 0; if (gone !== Boolean(item.gone)) { item.gone = gone; this.parted = (this.parted ?? 0) + 1; item.mesh.setVisibleAt(item.id, item.seen && !gone); }
     }

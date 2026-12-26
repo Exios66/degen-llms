@@ -79,11 +79,11 @@ def bed_at(s): return np.maximum(np.exp(-(np.minimum(s, 0) / 2.4) ** 2) - 1, -.4
 
 
 # ── stone ──
-def rock(H, look, x, y, z, w, h, d, seed=1, beds=.30, g=None):
-    """a hewn block on y, a third of it in the ground, in cubes of 10 cm: a dozen flat faces, beds that stand out by turns"""
+def rock(H, look, x, y, z, w, h, d, seed=1, beds=.30, cut=.1):
+    """a hewn block on y, a third of it in the ground, in cubes of 10 cm (cut): a dozen flat faces, beds that stand out by turns"""
     r = np.random.default_rng(seed); k = r.normal(size=(15, 3)) * (1, .75, 1); k /= np.linalg.norm(k, axis=1)[:, None]; q = r.uniform(.66, .97, 15); th = r.uniform(-.10, .10); lay = r.uniform(.82, 1.0, 64); off = r.uniform(0, 1)
     def inside(X, Y, Z):
-        X, Y, Z = ((np.floor(V / .1 + 1e-4) + .5) * .1 for V in (X, Y, Z)); n = np.floor((Y + (X - x) * th) / beds + off).astype(int); s = lay[np.mod(n, 64)]; a = np.broadcast_to((X - x) / (w / 2) / s, np.broadcast(X, Y, Z).shape); b = np.broadcast_to((Y - y - h * .30) / (h * .70), a.shape); c = np.broadcast_to((Z - z) / (d / 2) / s, a.shape); m = np.ones(a.shape, bool)
+        X, Y, Z = ((np.floor(V / cut + 1e-4) + .5) * cut for V in (X, Y, Z)); n = np.floor((Y + (X - x) * th) / beds + off).astype(int); s = lay[np.mod(n, 64)]; a = np.broadcast_to((X - x) / (w / 2) / s, np.broadcast(X, Y, Z).shape); b = np.broadcast_to((Y - y - h * .30) / (h * .70), a.shape); c = np.broadcast_to((Z - z) / (d / 2) / s, a.shape); m = np.ones(a.shape, bool)
         for (u, v, t), e in zip(k, q): m &= a * u + b * v + c * t <= e
         return m
     H.shape_(x - w * .75, y - .1, z - d * .75, x + w * .75, y + h * 1.1, z + d * .75, look, inside)
@@ -319,13 +319,13 @@ def sand_castle(H, T, x, z):
 
 
 # ── lights on strings ──
-def festoon(H, T, a, b, sag=.5, step=.65):
-    """a string of bulbs from a to b (x, y, z), hanging `sag` metres in the middle -> places for its lamps, about one every two metres. The bulbs are a group of their own, H.now + '_l', and burn with the street lamps"""
+def festoon(H, T, a, b, sag=.5, step=.65, small=False):
+    """a string of bulbs from a to b (x, y, z), hanging `sag` metres in the middle -> places for its lamps, about one every two metres. The bulbs are a group of their own, H.now + '_l', and burn with the street lamps. small: bulbs of 5 cm instead of 10, for strings that come near the lens"""
     a, b = np.array(a, float), np.array(b, float); L = np.hypot(*(b - a)[[0, 2]]); at = lambda t: a + (b - a) * t - np.array([0, 4 * sag * t * (1 - t), 0]); e = 2 * E; now = H.now; last = None
     for t in np.linspace(0, 1, int(L / E)):
         p = at(t); c = tuple(int(math.floor(v / d)) for v, d in zip(p, (e, E, e)))
         if c != last: H.box(c[0] * e, c[1] * E, c[2] * e, c[0] * e + e, c[1] * E + E, c[2] * e + e, T.drape1, 'empty'); last = c
     n = max(2, int(round(L / step)))
     with H.group(now + '_l', lamp='lamp_streets', light=0):
-        for i in range(n): p = at((i + .5) / n); x, y, z = (math.floor(v / e) * e for v in p); H.box(x - e / 2, y - .125, z - e / 2, x + e * 1.5, y - .025, z + e * 1.5, T.milk1, 'empty')
+        for i in range(n): p = at((i + .5) / n); x, y, z = (math.floor(v / e) * e for v in p); H.box(*((x, y - .10, z, x + e, y - .025, z + e) if small else (x - e / 2, y - .125, z - e / 2, x + e * 1.5, y - .025, z + e * 1.5)), T.milk1, 'empty')
     k = max(1, int(round(L / 2.2))); return [tuple(float(v) for v in at((i + .5) / k) - np.array([0, .22, 0])) for i in range(k)]

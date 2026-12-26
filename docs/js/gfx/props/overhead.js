@@ -1,4 +1,5 @@
 /** Overhead things every wing can use: visible lamplight, hanging lamps, birds and aircraft. */
+import { Euler, Matrix4 } from "../../../vendor/three.bundle.js";
 import { PAL, defineProp } from "../kit.js";
 
 /**
@@ -38,22 +39,24 @@ defineProp("pendants", (p, { kind = "globe", n = 3, c = 0xffd08a, metal = PAL.br
 
 /** A few birds wheeling overhead, wings beating. `c` body colour, `r` radius of the circle. */
 defineProp("birdFlock", (p, { n = 6, c = 0xf4f0ea, r = 4, h = 6, speed = 0.35, seed = 0 }) => {
-  p.grounding = 0; p.shadow = false;
-  for (let i = 0; i < n; i += 1) {
-    const phase = (i / n) * 1.6 + seed; const reach = r * (0.75 + ((i * 37) % 10) / 22); const lift = h + ((i * 53) % 10) / 6;
-    // Beats of the wing in bursts, higher for each, and a glide between them.
-    const work = (t) => Math.min(1, Math.max(0, Math.sin(t * 0.8 + i * 2.7) + 0.6 * Math.sin(t * 0.31 + i * 1.3) + 0.35)); const wing = (t) => 0.12 + (Math.sin(t * (8.4 + (i % 4) * 0.35) + i * 1.9) * 0.6 - 0.1) * work(t);
-    p.move({}, (b) => {
-      b.move({}, (w) => { w.extrude([[0, -0.05], [0.34, 0.02], [0.3, 0.05], [0, 0.07]], 0.012, { rot: [Math.PI / 2, 0, 0], color: c, mat: "matte" }); }, (o, t) => { o.rotation.z = wing(t); });
-      b.move({}, (w) => { w.extrude([[0, -0.05], [0, 0.07], [-0.3, 0.05], [-0.34, 0.02]], 0.012, { rot: [Math.PI / 2, 0, 0], color: c, mat: "matte" }); }, (o, t) => { o.rotation.z = -wing(t); });
-      b.sphere(0.06, { scale: [0.8, 0.7, 2.2], color: c, mat: "matte", seg: 8 });
-      b.cone(0.02, 0.06, { at: [0, 0, 0.15], rot: [Math.PI / 2, 0, 0], color: 0xe2a040, mat: "matte", seg: 6 });
-    }, (o, t) => {
+  p.grounding = 0; p.shadow = false; const plume = { color: c, mat: "matte" }; const wing = (outline) => (b) => b.extrude(outline, 0.012, { rot: [Math.PI / 2, 0, 0], ...plume });
+  const bird = [
+    (b) => { b.sphere(0.06, { scale: [0.8, 0.7, 2.2], ...plume, seg: 8 }); b.cone(0.02, 0.06, { at: [0, 0, 0.15], rot: [Math.PI / 2, 0, 0], color: 0xe2a040, mat: "matte", seg: 6 }); },
+    wing([[0, -0.05], [0.34, 0.02], [0.3, 0.05], [0, 0.07]]), wing([[0, -0.05], [0, 0.07], [-0.3, 0.05], [-0.34, 0.02]]),
+  ];
+  const beat = new Matrix4(); const turn = new Euler();
+  // The whole flock is one draw: a body and two wings for each bird.
+  p.swarm(Array.from({ length: n }, () => bird).flat(), [0, h + 0.8, 0, r * 1.4 + 1.5], (places, t) => {
+    for (let i = 0; i < n; i += 1) {
+      const phase = (i / n) * 1.6 + seed; const reach = r * (0.75 + ((i * 37) % 10) / 22); const lift = h + ((i * 53) % 10) / 6;
       const a = t * speed + phase + 0.22 * Math.sin(t * 0.23 + i * 1.7) + 0.1 * Math.sin(t * 0.51 + i); const wide = reach * (1 + 0.14 * Math.sin(t * 0.17 + i * 2.1));
-      o.position.set(Math.sin(a) * wide, lift + Math.sin(t * 0.7 + i) * 0.2 + Math.sin(t * 0.29 + i * 1.9) * 0.3, Math.cos(a) * wide * 0.6);
-      o.rotation.y = Math.atan2(Math.cos(a), -Math.sin(a) * 0.6); o.rotation.z = -0.25 - 0.12 * Math.sin(t * 0.23 + i * 1.7);
-    });
-  }
+      const body = places[i * 3].makeRotationFromEuler(turn.set(0, Math.atan2(Math.cos(a), -Math.sin(a) * 0.6), -0.25 - 0.12 * Math.sin(t * 0.23 + i * 1.7)));
+      body.setPosition(Math.sin(a) * wide, lift + Math.sin(t * 0.7 + i) * 0.2 + Math.sin(t * 0.29 + i * 1.9) * 0.3, Math.cos(a) * wide * 0.6);
+      // Beats of the wing in bursts, higher for each, and a glide between them.
+      const work = Math.min(1, Math.max(0, Math.sin(t * 0.8 + i * 2.7) + 0.6 * Math.sin(t * 0.31 + i * 1.3) + 0.35)); const up = 0.12 + (Math.sin(t * (8.4 + (i % 4) * 0.35) + i * 1.9) * 0.6 - 0.1) * work;
+      places[i * 3 + 1].multiplyMatrices(body, beat.makeRotationZ(up)); places[i * 3 + 2].multiplyMatrices(body, beat.makeRotationZ(-up));
+    }
+  });
 });
 
 /**

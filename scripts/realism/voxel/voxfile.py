@@ -9,7 +9,8 @@ A file is gzip of: "VOX1", length of the header (u32), header (JSON), columns of
     header  { tones: [[r, g, b, stuff], …] sRGB, stuffs: [{ rough, metal, glow, coat, vary, tilt, grain }, …], columns: [bytes, …], sheet: [w, h] of the light,
               parts: [{ name, n: [rectangles facing +x -x +y -y +z -z], cell: metres, at: [x, y, z] of the corner of cell 0 0 0, light: cells a dot of light (0 none), common: see common(), hollow: 0/1, …whatever the maker adds }, …] }
     columns plane (difference to the one before, from 0 for each side of each part), v and u (way, difference to the rectangle before; from 0 on a new plane), width - 1, height - 1,
-            tone + 1 or 0 for a mosaic, tones of the mosaics row by row, hollows (a byte a face: 0 dark … 15 free, for every rectangle of a part that has them)
+            tone + 1 or 0 for a mosaic, tones of the mosaics row by row, hollows (a byte a face: 0 dark … 15 free, for every rectangle of a part that has them),
+            then those of the sharp parts, five each: see keen() in things/pack.py
 u, v are z, y on sides facing x; x, z facing y; x, y facing z.
 """
 import gzip, json, struct
@@ -108,7 +109,7 @@ way = lambda a: np.where(a >= 0, a * 2, -a * 2 - 1)
 
 
 def write(path, P, parts, light=None, high=None, **header):
-    """-> bytes written. light: width of the light's sheet, if there is one; high: its height, if it is more than needed"""
+    """-> bytes written. light: width of the light's sheet, if there is one; high: its height, if it is more than needed. A dict anywhere in the header may bring `columns` (a list of bytes) of its own: they go behind the others, and `at` says from which on"""
     plane, us, vs, heads = [], [], [], []
     for p in parts:
         r = p['rects']; n = [int((r[:, 0] == d).sum()) for d in range(6)]; heads.append({**{k: v for k, v in p.items() if k not in ('rects', 'tones', 'mosaic', 'dark')}, 'n': n})
@@ -116,7 +117,14 @@ def write(path, P, parts, light=None, high=None, **header):
         new = np.r_[True, r[1:, 0] != r[:-1, 0]]; d = np.where(new, r[:, 1], r[:, 1] - np.r_[0, r[:-1, 1]]); fresh = new | (d != 0); plane.append(d); vs.append(np.where(fresh, r[:, 3], r[:, 3] - np.r_[0, r[:-1, 3]])); us.append(np.where(fresh, r[:, 2], r[:, 2] - np.r_[0, r[:-1, 2]]))
     cat = lambda k: np.concatenate([p[k] for p in parts]) if parts else np.zeros(0, int); R = cat('rects'); used = np.unique(np.r_[cat('tones'), cat('mosaic')]); used = used[used >= 0]; new = np.full(len(P.tones) + 1, -1); new[used] = np.arange(len(used)); old = [P.tones[i] for i in used]; stuffs = sorted({t[3] for t in old})
     one = lambda q: np.concatenate(q) if q else np.zeros(0, int); cols = [varints(one(plane)), varints(way(one(vs))), varints(way(one(us))), varints(R[:, 4] - 1), varints(R[:, 5] - 1), varints(np.where(cat('tones') < 0, 0, new[cat('tones')] + 1)), varints(new[cat('mosaic')]), cat('dark').astype(np.uint8).tobytes()]
-    J = dict(tones=[[*t[:3], stuffs.index(t[3])] for t in old], stuffs=[P.stuffs[s] for s in stuffs], parts=heads, columns=[len(c) for c in cols], **header)
+    J = dict(tones=[[*t[:3], stuffs.index(t[3])] for t in old], stuffs=[P.stuffs[s] for s in stuffs], parts=heads, columns=[len(c) for c in cols])
+    more = []
+    def own(o):
+        if not isinstance(o, dict): return o
+        o = {k: own(v) for k, v in o.items()}
+        if 'columns' in o: q = o.pop('columns'); o['at'] = len(more); more.extend(q)
+        return o
+    J.update({k: own(v) for k, v in header.items()}); J['columns'] += [len(c) for c in more]; cols += more
     if light: J['sheet'] = [light, int(high or lay(parts, light)[1])]
     head = json.dumps(J, separators=(',', ':')).encode(); head += b' ' * (-len(head) % 4); data = gzip.compress(b'VOX1' + struct.pack('<I', len(head)) + head + b''.join(cols), 9, mtime=0); open(path, 'wb').write(data); return len(data)
 

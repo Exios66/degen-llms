@@ -443,7 +443,7 @@ const staff_corridor = {
     { p: "freightLift", at: [15, 4.02], solid: [3.2, 0.4], use: { prompt: "Call the lift", say: ["It arrives, considers you, and leaves.", "FREIGHT ONLY. You weigh it up."] } },
     { ...rug(15, 5.4, 4.4, 1.9, 0xf0b428, 0x1c1a20, "hazard") }, { ...rug(15, 9.4, 3, 5.4, 0xf0b428, 0, "worn") }, { ...rug(15.6, 21.6, 2.8, 9.4, 0xe8d890, 0, "worn") }, { ...rug(15, 14.6, 8, 3.4, 0xe8d890, 0, "worn"), r: 90 },
     { p: "csMascots", at: [12.42, 7.7], r: 90, solid: [2.5, 0.7], use: look("Meet the mascots", "The mascot shelf", "A shark, a lucky seven and a hat from an earlier theme.", "The seven was retired after an incident with an eight.", "They are all facing the time clock. Nobody put them that way.") },
-    { p: "showgirlRail", at: [17.4, 7.4], r: -70, solid: [2.1, 0.7], use: { prompt: "Try the plumes", say: ["Somebody's name is sewn in. Somebody's glitter is everywhere.", "The tuxedo is a clip-on. All the way down."] } }, { p: "linenCart", at: [17, 10], r: 90, solid: [1.3, 0.8] },
+    { p: "showgirlRail", at: [17.4, 7.4], r: -70, solid: [2.1, 0.7], use: { prompt: "Try the plumes", say: ["Somebody's name is sewn in. Somebody's glitter is everywhere.", "The tuxedo is a clip-on. All the way down."] } }, { p: "linenCart", at: [17.35, 10], r: 90, solid: [1.3, 0.8] },
     { p: "linenCart", v: { c: 0xb3463a }, at: [12.8, 10.6], r: 90, solid: [1.3, 0.8] },
     { p: "csPipes", v: { len: 7, y: 2.7 }, at: [12, 8], r: 90 }, { p: "csPipes", v: { len: 7, y: 2.7, leak: false }, at: [18, 8], r: -90 },
     // Count room.
@@ -457,15 +457,15 @@ const staff_corridor = {
     { p: "noticeBoard", v: { w: 1.9 }, at: [23.4, 12] },
     { p: "vendingMachine", at: [25.25, 12.45], solid: [1.1, 0.8], use: { prompt: "Try the machine", say: ["It takes your dollar and hums, satisfied.", "B4 turns, holds, and does not let go. Nobody has ever had B4.", "A note: OWES JOE $4.25. The number has been revised upward."] } },
     { p: "csShrine", at: [24.2, 12.5], solid: [0.8, 0.4], use: look("Light a candle", "The B4 shrine", "Days without B4: 9,217. The chalk is running low.", "You leave a quarter. It has company.") },
-    { p: "breakTable", at: [22.6, 14.9], solid: [1.3, 1.3], use: { prompt: "Read the cards", say: ["Someone is winning at solitaire against the house. The house is Joe."] } },
+    { p: "breakTable", at: [22.6, 14.9], solid: [2.6, 2], use: { prompt: "Read the cards", say: ["Someone is winning at solitaire against the house. The house is Joe."] } },
     { p: "mopBucket", at: [17.6, 13.3], solid: [0.8, 0.6] },
     { p: "linenCart", v: { fold: true }, at: [11.7, 13.9], r: 90, solid: [1.3, 0.8] }, { p: "stockPallet", at: [25.3, 15.4], r: -90, solid: [1.3, 1.1] },
     // Loading corridor: every uniform in the building, going round.
     { p: "csConveyor", at: [12.95, 22.2], r: 90, solid: [7.6, 1.1], use: look("Watch it go round", "The uniform conveyor", "Tux, valet, chef, sequins, tux. It is the whole resort without the people.", "Yours is not on it. Yet.", "Joe's jacket has a pocket sewn shut. Something in it crinkles.") },
     { p: "serviceRun", v: { len: 9 }, at: [18, 22.4], r: -90 },
-    { p: "linenCart", v: { c: 0x2f8a6a }, at: [17.1, 23.4], r: -90, solid: [1.3, 0.8], use: { prompt: "Check the linen", say: ["Warm towels. For one second, everything is fine."] } },
-    { p: "slot", v: { kind: "tiki", stool: false }, at: [17.3, 18.6], r: -90, solid: [1, 0.9], use: { prompt: "Try a dead machine", say: ["Tagged OUT OF ORDER. It still wins."] } }, { p: "slot", v: { kind: "sevens", stool: false }, at: [17.3, 19.7], r: -115, solid: [1, 0.9] },
-    { p: "stockPallet", at: [17.2, 21.7], r: -90, solid: [1.3, 1.1], use: { prompt: "Read the labels", say: ["Cards, dice, tiny umbrellas. The whole economy on one pallet."] } }, { p: "linenCart", at: [17.2, 25], r: -90, solid: [1.3, 0.8] },
+    { p: "linenCart", v: { c: 0x2f8a6a }, at: [17.35, 23.4], r: -90, solid: [1.3, 0.8], use: { prompt: "Check the linen", say: ["Warm towels. For one second, everything is fine."] } },
+    { p: "slot", v: { kind: "tiki", stool: false }, at: [17.55, 18.6], r: -90, solid: [1, 0.9], use: { prompt: "Try a dead machine", say: ["Tagged OUT OF ORDER. It still wins."] } }, { p: "slot", v: { kind: "sevens", stool: false }, at: [17.55, 19.7], r: -100, solid: [1, 0.9] },
+    { p: "stockPallet", at: [17.2, 21.7], r: -90, solid: [1.3, 1.1], use: { prompt: "Read the labels", say: ["Cards, dice, tiny umbrellas. The whole economy on one pallet."] } }, { p: "linenCart", at: [17.35, 25], r: -90, solid: [1.3, 0.8] },
     { p: "csFloorBot", v: { run: 7 }, at: [15.4, 22.4], r: 90 },
     // The lofts either side of the loading corridor: lost property on one, retired attractions on the other.
     { ...rug(6.5, 19, 4.8, 3.8, 0x3a3f4c, 0x20242e, "deco"), y: 0.37 }, { ...rug(23.4, 19, 4.8, 3.8, 0x4a2a34, 0x2a161e, "deco"), y: 0.37 },
@@ -485,7 +485,7 @@ const staff_corridor = {
     { text: "Smile, you are on stage", at: [21.6, 2.72, 12.1], h: 0.3, style: "ui", color: 0xbfe6ff },
   ],
   crowd: [
-    { at: [21.7, 15.4], r: 60, pose: "sit", y: 0.12, look: STAFF(0x8fb8b0) }, { at: [23.5, 14.4], r: -110, pose: "sit", y: 0.12, look: STAFF(0x6b1d34, "valet") }, { at: [22.9, 13.75], r: -20, pose: "talk", look: STAFF(0xf4f0ea, "chef") },
+    { at: [21.7, 15.4], r: 60, pose: "sit", look: STAFF(0x8fb8b0) }, { at: [23.5, 14.4], r: -110, pose: "sit", look: STAFF(0x6b1d34, "valet") }, { at: [22.9, 13.75], r: -20, pose: "talk", look: STAFF(0xf4f0ea, "chef") },
     { at: [16.4, 7.2], r: 90, pose: "point", look: STAFF(0xf25c8a, "showgirl") }, { at: [20.2, 13.3], r: 180, look: STAFF(0x2c2434, "concierge") }, { at: [24.1, 13.35], r: 180, pose: "look_up", look: STAFF(0x8fb8b0) },
     { at: [14.3, 9.8], r: 140, pose: "phone", look: { ...STAFF(0x6b1d34, "valet"), carry: "phone" } }, { at: [14.25, 21], r: -90, pose: "point", look: STAFF(0x24406e) }, { at: [14.9, 21.7], r: -110, pose: "talk", look: STAFF(0xf4f0ea, "chef") },
     { path: [[15.8, 26], [15.8, 17], [15, 9.4], [15.8, 17]], look: STAFF(0x8fb8b0) }, { path: [[10.8, 16.4], [17.6, 16.4]], look: STAFF(0x3a4a5e) }, { path: [[14.4, 26], [15.8, 21.6], [15.4, 20], [14.4, 17.2], [14.2, 11.2], [14.4, 17.2], [15.4, 20], [15.8, 21.6]], pose: "tray", look: { outfit: "cocktail", color: 0xb3263e, carry: "tray" } },

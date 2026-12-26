@@ -7,6 +7,7 @@ import drawings_salon as art
 from cubes_raj import *
 from cubes_hotel import lintel
 from cubes_night import brighter
+from cubes_seas import past
 
 H_ = 4.9; X0, X1, Z0, Z1 = 3, 27, 3, 28; HALL = (X0, Z0, X1, Z1); FIELD = (9.6, 8.4, 21.4, 17.6); LAMP = 'lamp_room'; DAYS = ('dawn', 'morning', 'noon', 'gold', 'dusk', 'night'); BAYS = (10.1, 13.7, 17.3, 20.9); LOUNGES = ((6, 8.6, 'w'), (7.4, 17.4, 'a'), (22.6, 17.8, 'p'), (7, 24.2, 'w'), (23.6, 24.2, 't'))
 
@@ -58,7 +59,7 @@ def overhead(R, H, T):
 def ground(R, H, T):
     n, m = q_(24.), q_(26.4); x0, z0 = X0, Z0; i, j = np.meshgrid(np.arange(n), np.arange(m), indexing='ij'); X, Z = x0 + (i + .5) * CELL, z0 + (j + .5) * CELL; mask = (Z < Z1) | ((X > 14) & (X < 17)); wood = (X > 9) & (X < 22) & (Z > 9) & (Z < 19)
     with H.group('floor_dark', cut=0, mirror=.16):
-        e = np.minimum(np.minimum(X - 9, 22 - X), np.minimum(Z - 9, 19 - Z)) / CELL; F = np.zeros((n, m), int); K = khatam(n, m, 40, (0, 0)); F[K] = 1; band_ = (e > -26) & (e <= 0); F[band_] = 0; F[(e > -3) & (e <= 0)] = 2; F[(e > -26) & (e <= -23)] = 2; s = khatam(n, m, 20, (0, 0)); F[band_ & (e < -3) & (e > -23) & s] = 2; pave(H, F, [T.nero, H.look([0x33271e], rough=.12, vary=.05, grain=1), T.line1], x0, z0, mask & ~wood, -.05, 1, 2)
+        e = np.minimum(np.minimum(X - 9, 22 - X), np.minimum(Z - 9, 19 - Z)) / CELL; F = np.zeros((n, m), int); K = khatam(n, m, 40, (0, 0)); F[K] = 1; band_ = (e > -26) & (e <= 0); F[band_] = 0; F[(e > -3) & (e <= 0)] = 2; F[(e > -26) & (e <= -23)] = 2; s = khatam(n, m, 20, (0, 0)); F[band_ & (e < -3) & (e > -23) & s] = 2; pave(H, F, [H.look([0x120a06, 0x170d08, 0x1b100a], veins(46, .014, 5, slab=20), rough=.12, vary=.05), H.look([0x2c170c], rough=.12, vary=.05, grain=1), T.line1], x0, z0, mask & ~wood, -.05, 1, 2)
         x, y = np.abs(np.mod(i, 48) - 24 + .5), np.abs(np.mod(j, 48) - 24 + .5); sq = np.minimum(np.maximum(x, y), (x + y) / math.sqrt(2)); G = np.where(sq < 16, 0, 1); G[(np.abs(sq - 16) < .8)] = 3; G[(np.minimum(x, y) < .55) & (np.maximum(x, y) > 16)] = 3; G[sq < 7] = 2; G[np.abs(sq - 7) < .7] = 3; pave(H, G, [T.leaf_teak, T.teak1, T.teaklight1, T.teakdark1] if hasattr(T, 'leaf_teak') else [H.look([0x6e3c20, 0x784426], lambda i, j, k: (noise(i * .06, 0 * j, k * .7, 9) > 0) * 1, rough=.24, vary=.06, coat=.5, grain=1), H.look([0x55301a, 0x5e361e], lambda i, j, k: (noise(i * .7, 0 * j, k * .06, 10) > 0) * 1, rough=.24, vary=.06, coat=.5, grain=1), H.look([0x9a6236], rough=.24, vary=.08, coat=.5, grain=1), H.look([0x2a160d], rough=.3, vary=.05, grain=1)], x0, z0, wood, -.05, 1, 2)
     with H.group('rugs', cut=0, mirror=0):
         L = T.weave
@@ -74,7 +75,7 @@ def lounges(R, H, T):
     for i, (x, z, k) in enumerate(LOUNGES):
         with H.group(f'table{i}', cut=1): lowtable(H, T, x, s5(z + .55))
         R.lamp('point', at=(x + .42, .75, z + .55), power=.4, radius=.05, color=EMBER)
-    folding(R, T, 7.4, 14.9, 'screen_w', 1); folding(R, T, 22.6, 15.3, 'screen_e', 2); jalistand(R, T, 11.6, 21, 'jali_w', h=1.45); jalistand(R, T, 22.4, 21, 'jali_e', h=1.45); member_desk(R, T, 18.5, 23.6)
+    folding(R, T, 7.4, 14.9, 'screen_w', 1); folding(R, T, 22.6, 15.3, 'screen_e', 2); [H.fields[n].update(hide=past(x, z, 1.5, .3)) for n, x, z in (('screen_w', 7.4, 14.9), ('screen_e', 22.6, 15.3))]; jalistand(R, T, 11.6, 21, 'jali_w', h=1.45); jalistand(R, T, 22.4, 21, 'jali_e', h=1.45); member_desk(R, T, 18.5, 23.6)
     put(R, 'desk_lamp', (18.9, 23.55, 0, .7, 1.12), model='drum_lamp'); R.lamp('point', at=(18.9, 1.5, 23.65), power=.3, radius=.1, color=SPICE); put(R, 'kentia_brass', (9.5, 13.42, 0, .54), (21.5, 13.5, 120, .56), (3.45, 26.5, 40, .54), (20.5, 7.5, 200, .58))
 
 

@@ -1,10 +1,10 @@
 """Writes the voxel things: python pack.py [NAME… | MODULE.]      (nothing named: all)
-  docs/assets/world/things/NAME.vox and NAME_lo.vox      for the game (docs/js/gfx/voxel/things.js); what stays sharp (glass, screens, letters) stands in the header, see `keen`
+  docs/assets/world/things/NAME.vox and NAME_lo.vox      for the game (docs/js/gfx/voxel/things.js); what stays sharp (glass, screens, letters) stands in NAME_lo.vox alone, which is always read, see `keen`
   docs/assets/people/held.vox                            what people carry, all in one: parts NAME and NAME_lo, `keen` by name (docs/js/gfx/voxel/held.js)
   docs/assets/world/things/list.json                     size, cube, counts
   $CUBES/NAME.glb                                        the same as plain meshes, for shadows and bounce when a room is baked (LIB of ../../world)
 """
-import base64, json, math, os, sys, time
+import json, math, os, sys, time
 import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [HERE, HERE + '/..']
 import vkit, voxfile
@@ -15,6 +15,8 @@ TILT = {'gold': .55, 'steel': .35, 'chrome': .15, 'marble': .02, 'leaf': .5, 'pe
 BAKED = {'gold': 'p_metal', 'steel': 'p_metal', 'chrome': 'p_chrome', 'glow': 'p_glow', 'soft': 'p_soft'}      # plain materials that stand for ours when light is baked
 MEAN = {'p_metal': .93, 'p_chrome': .93}
 
+MANY = 8000      # rectangles of a level from which on its dark has eight steps
+
 
 def palette(v, P=None):
     P = P or voxfile.Palette(); ids = np.zeros(256, np.uint16)
@@ -23,18 +25,28 @@ def palette(v, P=None):
 
 
 def level(v, name, ground, P=None):
-    P, ids = palette(v, P); g = np.pad(ids[v.a], 1); size = max(v.a.shape) * v.h; return P, voxfile.part(name, g, P, v.h, (v.lo - 1) * v.h, hollow=True, ground=ground, reach=min(.7, max(.12, size * .35)))
+    P, ids = palette(v, P); g = np.pad(ids[v.a], 1); size = max(v.a.shape) * v.h; p = voxfile.part(name, g, P, v.h, (v.lo - 1) * v.h, hollow=True, ground=ground, reach=min(.7, max(.12, size * .35)))
+    if len(p['rects']) >= MANY: p['dark'] = p['dark'] // 2 * 2 + 1      # leaves and blossoms: no two cubes side by side are alike, eight steps of dark look like sixteen and take a third less room
+    return P, p
+
+
+def leaf(unit, p, q, c, i, t=None):
+    """one mesh of sharp parts as five columns: triangles (corners stand in the order in which they are first used, so each is named by how far it lies behind the next new one),
+    places, normals, colours, places in the picture; each of these x by x, then y by y …, as differences to the corner before (normals as they are)"""
+    i = np.asarray(i).ravel(); _, first = np.unique(i, return_index=True); order = i[np.sort(first)]; new = np.zeros(len(p), np.int64); new[order] = np.arange(len(order)); i = new[i]; assert len(order) < 65536
+    step = lambda a: np.diff(np.asarray(a)[order].astype(np.int64), axis=0, prepend=0).T.ravel(); way = lambda a: voxfile.varints(voxfile.way(step(a)))
+    return dict(unit=unit, n=len(order), columns=[voxfile.varints(np.r_[0, np.maximum.accumulate(i)[:-1] + 1] - i), way(p), (np.asarray(q)[order].T.ravel() & 255).astype(np.uint8).tobytes(), (step(c) & 255).astype(np.uint8).tobytes(), b'' if t is None else way(t)])
 
 
 def keen(g):
-    """the sharp parts by material: places in quarters of a millimetre (or coarser, `unit`), normals, colours (sRGB, opacity) and places in the picture (0..1), as base64"""
+    """the sharp parts by material: places in quarters of a millimetre (or coarser, `unit`), normals, colours (sRGB, opacity) and places in the picture (0..1), see leaf()"""
     import kit
     if g is None or not g.parts: return None
     V, F, M, A, C, U = kit.gather(g); N = kit.corner_normals(g, V, F, M, A); L = np.array([len(f) for f in F]); st = np.r_[0, np.cumsum(L)[:-1]]; lv = np.concatenate([np.array(f) for f in F]); out = {}
     for m in np.unique(M):
         nm = kit.NAMES[m]; T = np.array([(st[f], st[f] + j, st[f] + j + 1) for f in np.flatnonzero(M == m) for j in range(1, L[f] - 1)]); p = V[lv] @ vkit.SWAP.T; n = N @ vkit.SWAP.T; unit = .00025 if np.abs(p).max() < 8 else .001; uv = np.stack([U[:, 0], 1 - U[:, 1]], 1); c = np.concatenate([np.array(voxfile.coded(C[:, :3])), C[:, 3:] * 255], 1)
         if kit.MATS[nm]['tex'] is None: uv = uv * 0
-        k = np.concatenate([np.round(p / unit), np.round(n * 127), np.round(uv.clip(0, 1) * 65535), np.round(c)], 1).astype(np.int64)[T.ravel()]; u, inv = np.unique(k, axis=0, return_inverse=True); b = lambda a, t: base64.b64encode(a.astype(t).tobytes()).decode(); out[nm] = dict(unit=unit, n=len(u), p=b(u[:, :3], '<i2'), q=b(u[:, 3:6], 'i1'), c=b(u[:, 8:12], 'u1'), i=b(inv.ravel(), '<u2'), **({'t': b(u[:, 6:8], '<u2')} if kit.MATS[nm]['tex'] else {}))
+        k = np.concatenate([np.round(p / unit), np.round(n * 127), np.round(uv.clip(0, 1) * 65535), np.round(c)], 1).astype(np.int64)[T.ravel()]; u, inv = np.unique(k, axis=0, return_inverse=True); out[nm] = leaf(unit, u[:, :3], u[:, 3:6], u[:, 8:12], inv.ravel(), u[:, 6:8] if kit.MATS[nm]['tex'] else None)
     return out
 
 
@@ -75,15 +87,16 @@ HEAVY = 2600      # triangles of a far level
 
 def pack(name):
     r = REG[name]; v = vkit.make(name); ground = None if r['hang'] else 0
-    if r.get('far') == 'draw': f = vkit.V(v.h * 2, r['seed']); f.tones, f.names = v.tones, v.names; r['fn'](f); f.tidy(2); f.trim()
+    lo = r.get('lo', v.h * 2)      # cube of the far level, where near ones are not half as large
+    if r.get('far') == 'draw': f = vkit.V(lo, r['seed']); f.tones, f.names = v.tones, v.names; r['fn'](f); f.tidy(2); f.trim()
     else: f = v.half(); f.tidy(2, False); f.bare(); f.trim()
     P, a = level(v, 'cubes', ground); Q, b = level(f, 'cubes', ground); sharp = keen(v._g); far = [b]
     if len(b['rects']) * 2 > HEAVY or r.get('third'):      # leaves and flowers: a third level, for phones, mirrors and the far end of a hall; third=1: small things that hang about in dozens
         if r.get('lean'): x = leanest(v, r)
-        elif r.get('far') == 'draw': x = vkit.V(v.h * (4 if v.h < .02 else 3), r['seed']); x.tones, x.names = v.tones, v.names; r['fn'](x); x.tidy(2); x.trim()
+        elif r.get('far') == 'draw': x = vkit.V(lo * (2 if v.h < .02 else 1.5), r['seed']); x.tones, x.names = v.tones, v.names; r['fn'](x); x.tidy(2); x.trim()
         else: x = f.half(); x.tidy(2, False); x.bare(); x.trim()
         far.append(level(x, 'less', ground, Q)[1])
-    n = [voxfile.write(f'{TO}/{name}.vox', P, [a], **({'keen': sharp} if sharp else {})), voxfile.write(f'{TO}/{name}_lo.vox', Q, far, **({'keen': sharp} if sharp else {}))]
+    n = [voxfile.write(f'{TO}/{name}.vox', P, [a]), voxfile.write(f'{TO}/{name}_lo.vox', Q, far, **({'keen': sharp} if sharp else {}))]
     LIB and glb(f'{LIB}/{name}.glb', name, [plain(v, a, P), plain(f, b, Q)], v._g); lo = v.lo * v.h; hi = lo + np.array(v.a.shape) * v.h; return dict(cube=v.h, min=[round(float(x), 4) for x in lo], max=[round(float(x), 4) for x in hi], rects=[len(a['rects']), *(len(k['rects']) for k in far)], bytes=n, **({'dye': 1} if any(t['dye'] for t in v.tones[1:]) else {}), **({'hang': 1} if r['hang'] else {}))
 
 

@@ -30,7 +30,9 @@ import { ROOMS } from "../docs/rpg/js/world3d/rooms/index.js";
 import { cubesInTheWay } from "./cubes-in-the-way.mjs";
 
 const docs = join(dirname(fileURLToPath(import.meta.url)), "../docs"); const world = join(docs, "assets/world"); let passed = 0;
-const check = (name, fn) => { fn(); passed += 1; console.log(`  ok  ${name}`); };
+// PART=2/3 runs every third check, beginning with the second: three runs side by side make one whole run.
+const [part, parts] = (process.env.PART ?? "1/1").split("/").map(Number); let nth = 0;
+const check = (name, fn) => { if (nth++ % parts !== part - 1) return; fn(); passed += 1; console.log(`  ok  ${name}`); };
 const json = (path) => JSON.parse(readFileSync(join(world, path), "utf8")); const look = JSON.parse(readFileSync(join(docs, "assets/skyline/look.json"), "utf8"));
 const { rooms } = json("rooms.json"); const library = json("materials.json");
 
@@ -132,8 +134,8 @@ check("things of cubes: each has its files, leaner from afar, small enough, and 
   const list = json("things/list.json"); const bytes = (name) => readFileSync(join(world, "things", `${name}.vox`)); let sum = 0; const atlas = new Atlas(2048, 256);
   for (const name of Object.keys(list)) {
     const files = [bytes(name), bytes(`${name}_lo`)]; sum += files[0].length + files[1].length; const [near, far] = files.map((file) => { const raw = gunzipSync(file); return readVox(raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.length), { atlas }); });
-    const levels = [...near.parts, ...far.parts].map((part) => (part.geometry?.index.count ?? 0) / 3); assert.ok(levels[0] || sharpParts(near.header).length, `${name}: nothing to see`); assert.ok(near.parts.length === 1 && far.parts.length >= 1 && far.parts.length <= 2, `${name}: levels`);
-    if (levels[1] > 2600) assert.ok(levels.length === 3 && levels[2] < levels[1], `${name}: ${levels} triangles, no leaner level`); for (const part of sharpParts(near.header)) assert.ok(part.geometry.index.count > 0, `${name}: ${part.material}`);
+    const levels = [...near.parts, ...far.parts].map((part) => (part.geometry?.index.count ?? 0) / 3); const sharp = sharpParts(far.header); assert.ok(levels[0] || sharp.length, `${name}: nothing to see`); assert.ok(!near.header.keen, `${name}: its sharp parts stand twice, pack it again`); assert.ok(near.parts.length === 1 && far.parts.length >= 1 && far.parts.length <= 2, `${name}: levels`);
+    if (levels[1] > 2600) assert.ok(levels.length === 3 && levels[2] < levels[1], `${name}: ${levels} triangles, no leaner level`); for (const part of sharp) assert.ok(part.geometry.index.count > 0, `${name}: ${part.material}`);
   }
   assert.ok(sum < 12e6, `${(sum / 1e6).toFixed(1)} MB of things`); atlas.dispose();
   for (const id of rooms) for (const { is, at } of json(`${id}/room.json`).things ?? []) { assert.ok(list[is], `${id}: there is no ${is}`); assert.ok(at.length && at.every((place) => place.length >= 3 && place.every(Number.isFinite)), `${id}: ${is} stands nowhere`); }
@@ -152,6 +154,9 @@ check("what stands before the lens or the guest gives way as a whole, and comes 
   const things = Object.assign(Object.create(Things.prototype), { placed: [statue, beside, beyond, near] }); const eye = new Vector3(15.5, 2.9, 18.6); const before = [SHARED.uCut.value, SHARED.uFocus.value.clone()]; SHARED.uCut.value = 1; SHARED.uFocus.value.set(15.5, 0, 11.2);
   for (let i = 0; i < 20; i += 1) things._yield(eye, i * 33); assert.deepEqual(things.placed.map((o) => o.dye.w), [0, 1, 1, 0]); assert.equal(shown.get(0), false, "it costs nothing while it is gone"); assert.ok(things.gone(15.5, 15.5) && !things.gone(18.5, 14.5), "its name can go with it");
   SHARED.uFocus.value.set(15.5, 0, 24); for (let i = 0; i < 20; i += 1) things._yield(eye.clone().setZ(31.5), 660 + i * 33); assert.ok(things.placed.every((o) => o.dye.w === 1 && !o.gone)); assert.equal(shown.get(0), true);
+  // A machine 9 cm beside the line to a guest by the west wall, whom it covers by half (casino_floor_south 4,11): it stays by itself, and goes when it asks for room.
+  const machine = (id, clear) => ({ ...put(id, [4.22, 0.05, 14.4], [4.78, 2.27, 15.06]), clear }); const pair = [machine(4, 0), machine(5, 0.3)]; things.placed = pair; SHARED.uFocus.value.set(4.5, 0, 11.5);
+  for (let i = 0; i < 20; i += 1) things._yield(new Vector3(5.36, 2.89, 18.93), 2000 + i * 33); assert.deepEqual(pair.map((o) => o.dye.w), [1, 0]);
   [SHARED.uCut.value] = before; SHARED.uFocus.value.copy(before[1]);
 });
 
@@ -221,7 +226,7 @@ for (const id of rooms) if (json(`${id}/room.json`).cubes) check(`${id}: a pier 
   if (piers.length) assert.ok(paired > 0, "the simpler room has piers too"); fine.dispose(); plain.dispose(); SHARED.uCut.value = was[0]; SHARED.uFocus.value.copy(was[1]);
 });
 // What is to be used is there to be seen, and nobody walks through what stands on the floor. Rooms are listed here once they are clean.
-for (const id of ["strip_sidewalk", "registration_lobby", "main_resort", "casino_floor_south", "high_limit_salon", "betty_bar", "race_sports_book"]) {
+for (const id of ["strip_sidewalk", "registration_lobby", "main_resort", "casino_floor_south", "mandalay_beach", "high_limit_salon", "betty_bar", "race_sports_book"]) {
   const solid = await cubesInTheWay(docs, id);
   check(`${id}: what can be used stands there, and open floor is open`, () => {
     for (const { p, at: [x, z], use, solid: foot } of ROOMS[id].props) if (use && foot) { const [w, d] = foot; let there = false; for (let a = -w / 2; a <= w / 2; a += 0.2) for (let b = -d / 2; b <= d / 2; b += 0.2) there ||= Boolean(solid.hit(x + a, z + b, { r: 0.1, from: 0.1, to: 2 })); assert.ok(there, `${p} at ${x}, ${z}: "${use.prompt}" hangs over nothing`); }

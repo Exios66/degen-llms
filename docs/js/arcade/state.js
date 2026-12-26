@@ -1,27 +1,57 @@
-/** Persisted Arcade Alley progress — tickets, high scores, redeem flags. */
+/** Saved Arcade Alley progress: tickets, scores, song grades and prizes. */
+import { REDEEM_OFFERS, getArcadeGame } from "./catalog.js";
 
-import { REDEEM_OFFERS } from "./catalog.js";
+/** How many of the player's own runs each cabinet remembers. */
+export const BOARD_SIZE = 10;
+const GRADES = "DCBAS";
 
 export class ArcadeState {
   constructor(data = null) {
     this.tickets = 0;
     this.lifetimePlays = 0;
     this.highScores = {};
+    /** Best runs per cabinet: `{ name, score, level, at }`, highest first. */
+    this.scoreboards = {};
+    /** Best grade per song and difficulty, such as `{ "feathers:1": "A" }`. */
+    this.grades = {};
     this.flags = {};
     if (data) {
       this.tickets = Math.max(0, data.tickets ?? 0);
       this.lifetimePlays = Math.max(0, data.lifetimePlays ?? 0);
       this.highScores = { ...(data.highScores ?? {}) };
+      for (const [id, rows] of Object.entries(data.scoreboards ?? {})) {
+        if (Array.isArray(rows)) this.scoreboards[id] = rows.filter((row) => Number.isFinite(row?.score)).slice(0, BOARD_SIZE);
+      }
+      this.grades = { ...(data.grades ?? {}) };
       this.flags = { ...(data.flags ?? {}) };
     }
   }
 
-  recordPlay(gameId, score, ticketsEarned) {
+  /** @returns {boolean} whether this is the player's best run on the cabinet */
+  recordPlay(gameId, score, ticketsEarned, { name = "You", level = 1, at = Date.now() } = {}) {
     this.lifetimePlays += 1;
     this.tickets += Math.max(0, ticketsEarned);
     const prev = this.highScores[gameId] ?? 0;
     if (score > prev) this.highScores[gameId] = score;
+    if (score > 0) {
+      const rows = [...(this.scoreboards[gameId] ?? []), { name: String(name).slice(0, 14), score, level, at }];
+      this.scoreboards[gameId] = rows.sort((a, b) => b.score - a.score || a.at - b.at).slice(0, BOARD_SIZE);
+    }
     return score > prev;
+  }
+
+  recordGrade(song, grade) {
+    if (GRADES.indexOf(grade) > GRADES.indexOf(this.grades[song] ?? "")) this.grades[song] = grade;
+  }
+
+  /** The cabinet's high-score table: the house regulars and the player's own runs. */
+  board(gameId, size = BOARD_SIZE) {
+    const house = getArcadeGame(gameId)?.house ?? [];
+    const mine = (this.scoreboards[gameId] ?? []).map((row) => ({ ...row, mine: true }));
+    if (!mine.length && this.highScores[gameId]) mine.push({ name: "You", score: this.highScores[gameId], level: 1, mine: true });
+    return [...house.map(([name, score, level]) => ({ name, score, level })), ...mine]
+      .sort((a, b) => b.score - a.score)
+      .slice(0, size);
   }
 
   canRedeem(offerId) {
@@ -40,22 +70,22 @@ export class ArcadeState {
    */
   redeem(offerId, session = null) {
     const offer = REDEEM_OFFERS.find((o) => o.id === offerId);
-    if (!offer) return { ok: false, message: "Unknown offer." };
+    if (!offer) return { ok: false, message: "That prize is not on the shelf." };
     if (!this.canRedeem(offerId)) {
       if (offer.kind === "flag" && this.flags[offer.flag]) {
-        return { ok: false, message: "Already redeemed." };
+        return { ok: false, message: "You already have that one." };
       }
-      return { ok: false, message: "Not enough tickets." };
+      return { ok: false, message: "Not enough tickets yet." };
     }
     this.tickets -= offer.costTickets;
     if (offer.kind === "chips") {
-      return { ok: true, message: `Cashed ${offer.costTickets} tickets for ${offer.amount} chips.`, chips: offer.amount };
+      return { ok: true, message: `${offer.costTickets} tickets for ${offer.amount} chips.`, chips: offer.amount };
     }
     this.flags[offer.flag] = true;
     if (session) {
       applyArcadeRedeemFlag(session, offer.flag);
     }
-    return { ok: true, message: `Redeemed: ${offer.label}.`, chips: 0 };
+    return { ok: true, message: `${offer.label} is yours.`, chips: 0 };
   }
 
   toJSON() {
@@ -63,6 +93,8 @@ export class ArcadeState {
       tickets: this.tickets,
       lifetimePlays: this.lifetimePlays,
       highScores: { ...this.highScores },
+      scoreboards: Object.fromEntries(Object.entries(this.scoreboards).map(([id, rows]) => [id, rows.map((row) => ({ ...row }))])),
+      grades: { ...this.grades },
       flags: { ...this.flags },
     };
   }

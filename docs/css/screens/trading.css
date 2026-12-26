@@ -1,0 +1,189 @@
+/* The Trading Floor: dark glass screens in a brass frame. */
+
+.trading { container-type: inline-size; }
+.trading .game__top > .action-bar { flex-direction: row; }
+.trading .trading__clock { margin: 0; color: var(--sand); font-weight: 600; }
+.trading__speed > button { min-width: 54px; padding: 0.4rem 0.7rem; }
+
+.trading__floor {
+  display: grid; gap: 1px; overflow: hidden; border-radius: 20px; background: var(--line);
+  box-shadow: 0 0 0 1px #2a1a10, 0 0 0 7px #3b2414, 0 0 0 8px var(--brass-700), 0 26px 60px 6px rgba(4, 2, 8, 0.6);
+  margin: 8px;
+  grid-template: "tape" "stage" "ticket" "book" "means" / minmax(0, 1fr);
+}
+.trading__floor > * { min-width: 0; background: #0f0915; }
+.trading__watch { display: none; grid-area: watch; }
+.trading__stage { grid-area: stage; padding: 0.8rem 0.9rem 0.7rem; background: radial-gradient(90% 120% at 50% 0%, #23122e, #0f0915 70%); }
+.trading__ticket { display: flex; flex-direction: column; grid-area: ticket; padding: 0.9rem; }
+.trading__book { grid-area: book; padding: 0.9rem; }
+.trading__means { grid-area: means; padding: 0.9rem; }
+.trading__means h3 { margin-bottom: 0.4rem; color: var(--brass-300); }
+
+/* ── Tape ───────────────────────────────────────────────────────────────── */
+
+.market-ticker-host { grid-area: tape; }
+.market-ticker { overflow: hidden; background: linear-gradient(180deg, #1c1026, #0b0610); mask-image: linear-gradient(90deg, transparent, #000 4%, #000 96%, transparent); }
+.market-ticker__tape { display: flex; width: max-content; animation: tape 150s linear infinite; }
+.market-ticker:hover .market-ticker__tape { animation-play-state: paused; }
+.market-ticker__item { display: flex; gap: 0.45rem; padding: 0.5rem 1.1rem; color: var(--sand); font-size: 0.9rem; white-space: nowrap; cursor: pointer; }
+.market-ticker__item strong { color: var(--brass-300); }
+.market-ticker__change, .watchlist__change, .trading__change { color: var(--win); }
+.market-ticker__change.is-down, .watchlist__change.is-down, .trading__change.is-down { color: var(--loss); }
+@keyframes tape { to { transform: translateX(-50%); } }
+
+/* ── Price ──────────────────────────────────────────────────────────────── */
+
+.trading__quote { display: flex; align-items: center; gap: 0.4rem 1rem; }
+.trading__quote h2 { margin: 0; color: var(--brass-100); }
+.trading__quote p { margin: 0; }
+.trading__name { color: var(--muted); font-size: 0.9rem; line-height: 1.25; }
+.trading__figures { margin-left: auto; text-align: right; }
+.trading__price { color: var(--cream); font-size: clamp(1.4rem, 1.1rem + 1.6cqi, 2.1rem); font-weight: 700; line-height: 1.1; transition: color 0.5s; }
+.trading__price.is-up { color: var(--win); }
+.trading__price.is-down { color: var(--loss); }
+.trading__change { font-size: 0.9rem; font-weight: 600; }
+.trading__markets { white-space: nowrap; min-height: 44px; }
+
+.trading-chart { position: relative; margin: 0.5rem 0 0.6rem; }
+.trading-chart__canvas { display: block; width: 100%; height: 190px; touch-action: pan-y; cursor: crosshair; }
+.trading-chart__readout { position: absolute; top: 0; left: 0; display: flex; gap: 0.9rem; margin: 0; padding: 0.1rem 0.6rem; border-radius: 8px; background: rgba(14, 8, 20, 0.85); color: var(--muted); font-size: 0.82rem; pointer-events: none; }
+.trading-chart__readout[hidden] { display: none; }
+.trading-chart__readout strong { color: var(--cream); }
+.trading__views { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.5rem; }
+.trading__views .tabs > button { padding: 0.3rem 0.8rem; font-size: 0.9rem; }
+
+/* ── Ticket ─────────────────────────────────────────────────────────────── */
+
+.trading__hint { min-height: 2.9em; margin: 0.6rem 0; color: var(--sand); font-size: 0.92rem; line-height: 1.45; }
+.trading [hidden] { display: none; }
+.strikes { display: grid; gap: 3px; margin: 0.6rem 0; }
+.strikes__head, .strikes__row { display: grid; grid-template-columns: 1.1fr 1fr 1fr; align-items: center; padding: 0 0.8rem; text-align: left; }
+.strikes__head { color: var(--muted); font-size: 0.82rem; }
+.strikes__head > :last-child, .strikes__chance { text-align: right; }
+.strikes__row { min-height: 44px; border: 1px solid transparent; border-radius: 10px; color: var(--cream); cursor: pointer; background: linear-gradient(90deg, rgba(52, 195, 191, 0.2) var(--v, 0%), rgba(255, 233, 196, 0.045) var(--v, 0%)); }
+@media (pointer: fine) { .strikes__row { min-height: 38px; } }
+.strikes__row:hover { border-color: var(--line-strong); }
+.strikes__row[aria-checked="true"] { border-color: var(--brass); box-shadow: 0 0 0 1px var(--brass) inset; }
+.strikes__row[aria-checked="true"] strong { color: var(--brass-300); }
+.strikes__row:disabled { opacity: 0.45; cursor: not-allowed; }
+.trading__summary { display: grid; gap: 0.15rem; margin: 0.8rem 0; font-size: 0.95rem; }
+.trading__summary > div { display: flex; justify-content: space-between; gap: 1rem; padding: 0.22rem 0; border-bottom: 1px solid rgba(255, 217, 138, 0.09); }
+.trading__summary dt { color: var(--muted); }
+.trading__summary dd { margin: 0; font-weight: 600; text-align: right; }
+
+.payoff { margin: 0; }
+.payoff svg { display: block; width: 100%; height: 112px; overflow: visible; }
+.payoff path { vector-effect: non-scaling-stroke; fill: none; }
+.payoff .payoff__win { fill: rgba(111, 227, 154, 0.2); }
+.payoff .payoff__lose { fill: rgba(255, 138, 125, 0.2); }
+.payoff__zero { stroke: rgba(255, 233, 196, 0.28); }
+.payoff__spot { stroke: var(--brass-300); }
+.payoff__even { stroke: var(--lagoon-300); }
+.payoff__line { stroke-width: 2.4; }
+.payoff__line--win { stroke: var(--win); }
+.payoff__line--lose { stroke: var(--loss); }
+.payoff figcaption { display: flex; justify-content: space-between; gap: 0.6rem; margin-top: 0.35rem; color: var(--muted); font-size: 0.82rem; }
+.payoff__key i { display: inline-block; width: 9px; height: 9px; margin: 0 0.3em 0 0.5em; border-radius: 50%; background: var(--brass-300); }
+.payoff__key .is-even { background: var(--lagoon-300); }
+
+.trading__words { display: grid; gap: 0.5rem; margin: 0; padding: 0; list-style: none; color: var(--sand); font-size: 0.94rem; line-height: 1.45; }
+
+/* ── Book ───────────────────────────────────────────────────────────────── */
+
+.trading__book-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem; margin-bottom: 0.7rem; }
+.trading__sitting { margin: 0; }
+.holdings, .blotter { display: grid; gap: 0.4rem; max-height: 330px; overflow-y: auto; }
+.holdings > p, .blotter > p { margin: 0; }
+.holding { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 0.4rem 0.9rem; padding: 0.35rem 0.5rem 0.35rem 0.8rem; border-radius: 12px; background: rgba(255, 233, 196, 0.05); }
+.holding__name, .holding__now { display: grid; line-height: 1.3; }
+.holding__name { min-height: 44px; align-content: center; padding: 0; border: 0; background: none; text-align: left; cursor: pointer; }
+.holding .dim { font-size: 0.86rem; }
+.holding__now { text-align: right; }
+.holding__worth { font-weight: 650; }
+.blotter__row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 0.2rem 0.9rem; padding: 0.35rem 0.1rem; border-bottom: 1px solid rgba(255, 217, 138, 0.09); font-size: 0.92rem; }
+
+/* ── Watchlist ──────────────────────────────────────────────────────────── */
+
+.watchlist { display: flex; flex-direction: column; height: 100%; }
+.watchlist .tabs { flex: none; margin: 0.6rem 0.5rem; }
+.watchlist .tabs > button { flex: 1 1 auto; padding: 0.3rem 0.2rem; font-size: 0.8rem; }
+.watchlist__list { flex: 1 1 0; min-height: 0; padding: 0 0.4rem 0.4rem; overflow-y: auto; scrollbar-width: thin; }
+.watchlist__row { display: grid; grid-template-columns: minmax(0, 1fr) auto; width: 100%; min-height: 46px; align-content: center; padding: 0.2rem 0.6rem; border: 0; border-radius: 9px; background: none; text-align: left; line-height: 1.3; cursor: pointer; }
+.watchlist__row:hover { background: rgba(255, 217, 138, 0.08); }
+.watchlist__row[aria-pressed="true"] { background: rgba(255, 217, 138, 0.16); }
+.watchlist__name, .watchlist__change { font-size: 0.8rem; }
+.watchlist__name { overflow: hidden; color: var(--muted); text-overflow: ellipsis; white-space: nowrap; }
+.watchlist__price { font-weight: 600; text-align: right; }
+.watchlist__change { text-align: right; }
+.watchlist__row[hidden] { display: none; }
+.trading-markets .watchlist__list { flex: none; overflow: visible; }
+
+/* ── Dock ───────────────────────────────────────────────────────────────── */
+
+.trading__status { grid-area: status; min-height: 0; margin: 0 0 0.2rem; font-size: clamp(1.1rem, 0.95rem + 0.6cqi, 1.4rem); }
+.trading__status:empty { display: none; }
+.trading__dock { display: grid; align-items: center; gap: 0.2rem 1.2rem; grid-template: "status status" "tray order" "buttons buttons" / minmax(0, 1fr) auto; }
+.trading__tray { grid-area: tray; min-width: 0; }
+.trading__tray .chip-tray { justify-content: safe start; padding: 0.8rem 0.4rem 0.7rem; }
+.trading__order { grid-area: order; text-align: right; line-height: 1.3; }
+.trading__order p { display: flex; align-items: center; justify-content: flex-end; gap: 0.4rem; margin: 0; }
+.trading__order strong { color: var(--brass-300); font-size: 1.2rem; }
+.trading__order .dim { font-size: 0.88rem; }
+.trading__dock .action-bar { grid-area: buttons; flex-flow: row nowrap; }
+.trading__buy { min-width: 9.5rem; }
+
+@container (max-width: 639px) {
+  .trading__floor { grid-template: "stage" "ticket" "tape" "book" "means" / minmax(0, 1fr); }
+  .trading__quote { gap: 0.6rem; }
+  .trading__markets { order: -1; padding-inline: 0.8rem; }
+  .trading__quote > div:first-child { order: -2; }
+  .trading-chart__canvas { height: 158px; }
+  .trading__ticket { padding-top: 0.7rem; }
+  .trading__hint { order: 1; min-height: 0; margin: 0 0 0.2rem; }
+  .trading__summary { order: 2; }
+  .trading__payoff { order: 3; }
+  .trading__ticket > .tabs + .tabs, .trading__ticket > .trading__hint + .tabs { margin-top: 0.5rem; }
+  .strikes { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; }
+  .strikes__head { display: none; }
+  .strikes__row { grid-template-columns: 1fr; align-content: center; min-height: 72px; padding: 0.3rem 0.1rem; background: linear-gradient(0deg, rgba(52, 195, 191, 0.2) var(--v, 0%), rgba(255, 233, 196, 0.045) var(--v, 0%)); font-size: 0.84rem; line-height: 1.4; text-align: center; }
+  .strikes__row strong { font-size: 0.8rem; }
+  .strikes__chance { text-align: center; }
+  .trading__run { display: none; }
+  .trading__run + span { display: inline-block; }
+  .trading__run + span::first-letter { text-transform: uppercase; }
+  .trading__views .tabs > button { padding: 0.3rem 0.5rem; font-size: 0.82rem; }
+  .trading .game__top { display: grid; grid-template-columns: 1fr auto auto; gap: 0.5rem; }
+  .trading .game__top h1 { font-size: 1.25rem; }
+  .trading .game__top > .action-bar { display: contents; }
+  .trading .game__top .odds-note { grid-area: 1 / 2; justify-self: end; padding-inline: 0.7rem; font-size: 0.8rem; }
+  .trading .game__top .wd-leave { grid-area: 1 / 3; }
+  .trading .game__top .tabs { grid-column: 2 / -1; }
+  .trading__tray .chip { --size: 46px !important; }
+  .trading__dock .btn.big { flex: 1 1 auto; min-height: 50px; min-width: 0; padding: 0.4rem 0.7rem; font-size: 1.02rem; white-space: nowrap; }
+  .blotter__row { grid-template-columns: minmax(0, 1fr) auto; }
+  .blotter__row > .dim { grid-column: 1 / -1; }
+}
+/* The narrowest phones, or Larger text: the price goes under the name, and every kind of trade stays in sight. */
+@container (max-width: 21.5rem) {
+  .trading__quote { flex-wrap: wrap; }
+  .trading__ticket .tabs > button { padding-inline: 0.4rem; }
+}
+@container (min-width: 640px) {
+  .trading__floor { grid-template: "tape tape" "stage stage" "ticket book" auto "ticket means" 1fr / minmax(0, 1fr) minmax(0, 1fr); }
+  .trading-chart__canvas { height: clamp(180px, 100dvh - 560px - var(--hud-h), 340px); }
+}
+/* One row, when it holds every chip next to the third button that an open trade adds. */
+@container (min-width: 1060px) {
+  .trading__dock { grid-template: "status status status" "tray order buttons" / minmax(0, 1fr) auto auto; }
+}
+@container (min-width: 1060px) and (max-width: 1179.98px) {
+  .trading__dock { column-gap: 0.8rem; }
+  .trading__run { display: none; }
+  .trading__run + span { display: inline-block; }
+  .trading__run + span::first-letter { text-transform: uppercase; }
+}
+@container (min-width: 980px) {
+  .trading__floor { grid-template: "tape tape tape" "watch stage ticket" "watch book ticket" auto "watch means ticket" 1fr / 212px minmax(0, 1fr) 326px; }
+  .trading__watch { display: block; }
+  .trading__markets { display: none; }
+}

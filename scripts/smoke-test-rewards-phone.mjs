@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Smoke tests for MGM Rewards flip phone — desktop sizing CSS + Connect / comps
+ * Smoke tests for MGM Rewards phone — desktop sizing CSS + Connect / comps
  * integrations with wallet, dining, intoxication, hotel, and call scripts.
  */
 import { readFileSync } from "node:fs";
@@ -22,10 +22,13 @@ function check(cond, msg) {
 }
 
 const css = readFileSync(join(root, "docs", "css", "rewards-phone.css"), "utf8");
-check(css.includes("@media (min-width: 768px)"), "desktop media query present");
+check(css.includes("@media (max-width: 559px)"), "the phone fills a small screen");
 check(css.includes("body:not(.has-touch-pad) .rewards-phone-shell"), "desktop shell enlarge scoped off touch pad");
-check(css.includes("width: 224px") || css.includes("width:224px"), "desktop shell width ~224px");
-check(css.includes("min-height: 320px") || css.includes("clamp(180px"), "desktop LCD min-height enlarged");
+check(css.includes("width: 344px") && css.includes("width: 372px"), "the shell is as wide as a phone, wider on a large screen");
+check(/\.rewards-toasts \{[^}]*width: min\(320px, calc\(100vw - 24px\)\)/.test(css), "messages have a width of their own, so they cannot collapse beside the button");
+check(/\.rewards-toast__words span \{[^}]*line-clamp: 4/.test(css), "a long message stops at four lines");
+check(!/monospace|Press Start|VT323/i.test(css), "no pixel or monospace type");
+check(css.includes("height: 660px") && css.includes("height: 720px"), "the shell keeps one height from screen to screen");
 check(css.includes("rewards-home-actions"), "home shortcut styles present");
 check(css.includes("rewards-phone-sounds"), "phone sounds settings styles present");
 check(css.includes("rewards-call-connecting"), "call connecting styles present");
@@ -106,7 +109,7 @@ function makeSession(overrides = {}) {
   check(result.ok, "buffet-comp food order succeeds");
   check(session.wallet.balance === bal, "buffet credit skips wallet debit");
   check(dining.buffetCompCredits === 0, "buffet credit consumed");
-  check(String(result.message).toLowerCase().includes("buffet"), "order message mentions buffet");
+  check(String(result.message).toLowerCase().includes("dining credit covers it"), "the order says the dining credit paid");
 }
 
 // ── Call multi-turn + fallback script resolves ─────────────────────────────
@@ -328,6 +331,47 @@ function makeSession(overrides = {}) {
 // ── Catalog completeness ───────────────────────────────────────────────────
 for (const id of ["welcome_drink", "slot_freeplay", "buffet_comp", "room_night", "suite_upgrade", "penthouse_fantasy"]) {
   check(Boolean(COMP_CATALOG[id]), `COMP_CATALOG has ${id}`);
+}
+
+// ── Daily offers ───────────────────────────────────────────────────────────
+{
+  const { useOffer, listOffers } = await import(js("phone-offers.js"));
+  const { attachDiningToSession, ensureDining } = await import(js("dining.js"));
+  const { cabanaToday } = await import(js("pool-complex.js"));
+  const guest = new PlayerSession({ playerName: "Offer" });
+  const rewards = new RewardsTracker(guest).ensureRewards();
+  const start = guest.wallet.balance;
+  check(listOffers(guest).every((offer) => !offer.open) && !useOffer(guest, "cabana").ok, "Sapphire has no daily offers");
+  rewards.lifetimeWagered = 1_000_000;
+  rewards.tier = "chairman";
+  check(useOffer(guest, "evening").ok && guest.wallet.balance === start, "the full evening is free");
+  check(cabanaToday(guest) && ensureDining(guest).buffetCompCredits === 1, "the full evening books the cabana and a course");
+  check(["evening", "course", "bottle", "cabana"].every((id) => !useOffer(guest, id).ok), "the evening uses up the offers inside it");
+  check(useOffer(guest, "betty_marg").ok && !useOffer(guest, "betty_marg").ok, "a margarita is once a day");
+  attachDiningToSession(guest, JSON.parse(JSON.stringify({ dining: guest.dining })));
+  check(!useOffer(guest, "betty_marg").ok, "used offers survive a save");
+  for (const id of Object.keys(guest.dining.offerDays)) guest.dining.offerDays[id] -= 1;
+  guest.poolComplex.cabanaDay -= 1;
+  check(useOffer(guest, "cabana").ok && guest.wallet.balance === start - 160, "the cabana offer costs $160");
+  guest.wallet.balance = 20;
+  guest.poolComplex.cabanaDay -= 1;
+  check(!useOffer(guest, "cabana").ok && guest.wallet.balance === 20, "a cabana you cannot afford costs nothing");
+}
+
+// ── Sound follows the shared settings, and the copy is plain ───────────────
+{
+  const { setSetting } = await import(js("settings.js"));
+  const audio = new PhoneAudio();
+  audio.bindSettings(() => ({ muted: false }));
+  setSetting("muted", false);
+  check(audio.muted === false, "the phone is audible by default");
+  setSetting("muted", true);
+  check(audio.muted === true, "muting the casino mutes the phone");
+  setSetting("muted", false);
+  for (const file of ["phone-contacts", "phone-dialogue-data", "phone-call-trees", "phone-chat", "phone-screens", "phone-offers", "RewardsPhone", "rewards-perks"]) {
+    const source = readFileSync(js(`${file}.js`).startsWith("file:") ? new URL(js(`${file}.js`)) : js(`${file}.js`), "utf8");
+    check(!/\p{Extended_Pictographic}|\u2014/u.test(source), `${file}.js has no emoji and no long dashes`);
+  }
 }
 
 if (failed) {

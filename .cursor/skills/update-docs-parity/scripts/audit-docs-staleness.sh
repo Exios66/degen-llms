@@ -62,6 +62,27 @@ patterns=(
 tmp_hits="$(mktemp)"
 trap 'rm -f "$tmp_hits"' EXIT
 
+# Retired names, checked only where people read them. The code keeps some of
+# these in file names and ids, so this list never runs over docs/js.
+prose_patterns=(
+  '[Pp]ixel[- ](RPG|rpg|art)'
+  '[Ww]eb terminal'
+  '[Tt]erminal casino'
+  'Phaser'
+  'TextureFactory'
+  'Kenney'
+  'Pok[eé]mon'
+  'Press Start 2P|JetBrains Mono|Cormorant|Manrope'
+  'Pixel-RPG-Simulator|pixel-rpg\.md'
+  'screenshots/[a-z-]+\.png'
+)
+for pat in "${prose_patterns[@]}"; do
+  grep -RIEn --include='*.md' --include='*.qmd' --include='*.html' --include='*.toml' \
+    --include='*.yml' --include='*.webmanifest' \
+    --exclude-dir=update-docs-parity --exclude-dir=audits --exclude-dir=design \
+    -e "$pat" "${scan_paths[@]}" >>"$tmp_hits" 2>/dev/null || true
+done
+
 for pat in "${patterns[@]}"; do
   if command -v rg >/dev/null 2>&1; then
     rg -n --hidden \
@@ -97,6 +118,10 @@ if [[ -s "$tmp_hits" ]]; then
     fi
     # PR graph JSON stores historical PR titles (not current product claims)
     if [[ "$line" =~ docs/assets/pr-graph/ ]]; then
+      continue
+    fi
+    # The renamed walk page keeps its old address as a redirect
+    if [[ "$line" =~ ^docs/resort-walk\.md:[0-9]+:.*pixel-rpg\.html ]]; then
       continue
     fi
     printf '%s\n' "$line" >>"$filtered"
@@ -137,7 +162,7 @@ declare -A WIKI_TO_DOCS=(
   [Resort-Dining.md]=docs/dining.md
   [Pool-Complex.md]=docs/pool-complex.md
   [MGM-Rewards.md]=docs/mgm-rewards.md
-  [Pixel-RPG-Simulator.md]=docs/pixel-rpg.md
+  [Resort-Walk.md]=docs/resort-walk.md
   [Architecture.md]=docs/architecture.md
   [RNG-and-Fairness.md]=docs/rng.md
 )

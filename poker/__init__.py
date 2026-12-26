@@ -1,4 +1,4 @@
-"""Texas Hold'em support — hand evaluation aligned with the UCI / Kaggle poker-hands dataset."""
+"""Texas Hold'em support: hand evaluation aligned with the UCI / Kaggle poker-hands dataset."""
 
 from poker.hand_eval import (
     HAND_CLASS_NAMES,

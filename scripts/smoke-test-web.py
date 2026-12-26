@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Headless walk of the web terminal and the pixel RPG.
+"""Headless walk of the casino and the resort walk.
 
 Serves docs/ on a throwaway port, opens every terminal view via its deep link,
 boots the RPG, and fails if the browser logged an error or a screen failed to
@@ -18,8 +18,8 @@ TERMINAL_VIEWS = [
     "hub", "floor", "cashier", "cashier-buy", "cashier-cashout", "cashier-ledger",
     "bank-account", "bank-deposit", "bank-expense", "bank-rename", "bank-ledger",
     "staff-manifest", "stats", "leave", "slots-menu", "sportsbook",
-    "sportsbook-prediction", "sportsbook-settle", "high-limit-salon", "foundation-room",
-    "blackjack-menu", "blackjack-custom", "holdem-menu", "roulette", "craps", "lottery",
+    "sportsbook-prediction", "sportsbook-settle", "fight-night", "high-limit-salon", "foundation-room",
+    "blackjack-menu", "blackjack-custom", "holdem-menu", "roulette", "craps", "lottery", "trading-desk",
     "horse-racing", "horse-racing-names", "horse-stables", "horse-stables-pasture",
     "horse-stables-stalls", "dressage", "jumper",
     "hotel-lobby", "hotel-front-desk", "hotel-dining", "casino-floor", "pool-complex",
@@ -43,35 +43,34 @@ IGNORED = (
 # Interaction walks: (name, entry view, [selectors to click in order]).
 # Each selector is clicked if present; the walk fails on a browser error.
 TERMINAL_FLOWS = [
-    ("slots", "slots-menu", [".slot-machine-card", ".slot-spin-btn, .btn.primary"]),
+    ("slots", "slots-menu", [".slot-machine-card", ".slot-spin-btn"]),
     ("blackjack", "blackjack-menu", [".menu-list li:nth-child(1) .menu-btn"]),
     ("holdem", "holdem-menu", [".action-bar .btn.primary"]),
-    ("roulette", "roulette", [".action-bar .btn.primary"]),
-    ("craps", "craps", [".action-bar .btn.primary"]),
+    ("roulette", "roulette", ['[data-spot="red"]', ".roulette .wd-go"]),
+    ("craps", "craps", ['[data-spot="pass"]', ".craps .wd-go"]),
     ("lottery", "lottery", [".lottery-ticket-card", ".action-bar .btn.primary"]),
-    ("sportsbook", "sportsbook", [".menu-list li:nth-child(1) .menu-btn"]),
-    ("horse-racing", "horse-racing", [".menu-list li:nth-child(1) .menu-btn"]),
+    ("sportsbook", "sportsbook", [".board .odds"]),
+    ("horse-racing", "horse-racing", ['.runner [data-bet="win"]']),
     ("cashier", "cashier", [".menu-list li:nth-child(1) .menu-btn"]),
     ("hotel", "hotel-front-desk", [".menu-list li:nth-child(1) .menu-btn"]),
     ("pool", "pool-complex", ["#pool-overlay .pool-zone-card"]),
     ("amenities", "casino-floor", [".menu-list li:nth-child(1) .menu-btn"]),
     ("dining", "hotel-dining", [".dining-card .btn.primary, .menu-list li:nth-child(1) .menu-btn"]),
     ("stake-tier", "hub", [
-        '.menu-btn:has-text("Explore Slot Machines")',
-        '.menu-btn:has-text("Mandalay Bay Slots")',
+        '.menu-btn:has-text("Slot Machines")',
         '.menu-btn:has-text("Penny & Low Limit")',
     ]),
 ]
 
 
 TERMINAL_FLOW_EXPECTED = {
-    "slots": "p.dim:has-text('over 1 spin(s)')",
-    "blackjack": ".action-bar .btn.primary:has-text('DEAL')",
-    "holdem": ".action-bar .btn:has-text('FOLD')",
-    "roulette": ".machine-led:has-text('SPIN 1')",
-    "craps": ".machine-status:has-text('1 roll(s)')",
+    "slots": ".slotrail--info p:has-text('1 spin')",
+    "blackjack": ".bj .wd-go:has-text('Deal')",
+    "holdem": ".hd-moves .btn:has-text('Fold')",
+    "roulette": ".roulette:not(.is-spinning) .wd-readout:has-text('over 1 spin')",
+    "craps": ".craps:not(.is-rolling) .wd-readout:has-text('over 1 roll')",
     "sportsbook": "button:has-text('Place ticket')",
-    "horse-racing": "button:has-text('Place ticket')",
+    "horse-racing": ".book-slip .ticket:has-text('returns')",
     "cashier": "text=Purchased",
     "stake-tier": ".slot-machine-card",
     "floor": ".menu-btn .num",
@@ -109,8 +108,7 @@ SEED_SLOT = """async ([slotId, chips]) => {
 }"""
 
 VISIBLE_OVERLAY_TEXT = """() => {
-  const roots = ['terminal-overlay', 'blackjack-overlay', 'roulette-overlay',
-                 'holdem-overlay', 'rhythm-overlay', 'vegas-strip-drive-overlay',
+  const roots = ['terminal-overlay', 'rhythm-overlay', 'vegas-strip-drive-overlay',
                  'dining-overlay', 'bar-overlay', 'pool-overlay'];
   for (const id of roots) {
     const el = document.getElementById(id);
@@ -242,7 +240,7 @@ def rpg_journey(page, base, failures: list[str], errors: list[str]) -> None:
     page.evaluate("() => window.__rpg.menu.open()")
     page.wait_for_timeout(250)
     menu_text = page.inner_text("#menu-overlay")
-    step("start_menu", "Trainer Card" in menu_text, "START menu did not render")
+    step("start_menu", "Guest card" in menu_text, "START menu did not render")
     page.evaluate("() => window.__rpg.menu.close()")
     page.wait_for_timeout(200)
 
@@ -281,7 +279,7 @@ def rpg_journey(page, base, failures: list[str], errors: list[str]) -> None:
         "Review folio",
         "Standard checkout",
         "Resort dining",
-        "Guest Directory",
+        "Guest book",
     )
     missing = [n for n in needed if not any(n.lower() in lab.lower() for lab in desk_actions["labels"])]
     step("hotel_desk_actions", not missing,
@@ -293,13 +291,22 @@ def rpg_journey(page, base, failures: list[str], errors: list[str]) -> None:
          f"front desk not scroll-friendly: {desk_actions}")
 
     room_btn = page.query_selector(
-        "#terminal-overlay .menu-btn:text-matches('Enter your room|Skip hallway')")
+        "#terminal-overlay .menu-btn:has-text('Enter your room'), #terminal-overlay .menu-btn:has-text('Skip hallway')")
     if room_btn:
         room_btn.click()
         page.wait_for_timeout(300)
-    desk_text = page.evaluate(VISIBLE_OVERLAY_TEXT)
-    step("hotel_room_access", bool(room_btn) and "Front Desk" not in desk_text,
-         "front desk never offered the room to a checked-in guest")
+    room_screen = page.evaluate("""() => {
+      const mount = document.querySelector('.terminal-host-mount');
+      return {
+        heading: mount?.querySelector('h1')?.textContent ?? '',
+        text: mount?.innerText ?? '',
+        number: window.__rpg.session.hotel.roomNumber,
+      };
+    }""")
+    step("hotel_room_access",
+         bool(room_btn) and room_screen["heading"] not in ("", "Front Desk")
+         and f"Room {room_screen['number']}" in room_screen["text"],
+         f"front desk did not lead to the guest's own room: {room_screen['heading']!r}")
 
     page.evaluate("""() => {
       const btns = [...document.querySelectorAll('#terminal-overlay .menu-btn')];
@@ -543,8 +550,8 @@ def ui_regressions(page, failures: list[str]) -> None:
       document.body.append(injRoot);
       const injPhone = new RewardsPhone(injRoot, injSession);
       injPhone.open('connect');
-      const injRow = injRoot.querySelector('.rewards-contact-row');
-      check('contact_name_escaped', Boolean(injRow) && !injRow.querySelector('img') && injRow.textContent.includes('<img'));
+      const injRows = [...injRoot.querySelectorAll('.rewards-contact-row')];
+      check('contact_name_escaped', injRows.some((row) => row.textContent.includes('<img')) && !injRoot.querySelector('.rewards-contact-row img'));
       injPhone.destroy();
       injRoot.remove();
       const dialogueRoot = document.createElement('div');
@@ -632,22 +639,31 @@ def ui_regressions(page, failures: list[str]) -> None:
       book.predictions.positions = [{marketId: 'orphan', question: 'Retired market', amount: 25, side: 'yes', priceCents: 50}];
       const balanceBeforeRefund = session.wallet.balance;
       const refundPanel = sports['sportsbook-settle']();
+      check('opening_tickets_settles_nothing', session.wallet.balance === balanceBeforeRefund && book.predictions.positions.length === 1);
+      [...refundPanel.querySelectorAll('button')].find((b) => b.textContent.startsWith('Settle everything')).click();
       check('orphan_prediction_refunded', session.wallet.balance === balanceBeforeRefund + 25 && refundPanel.textContent.includes('Retired market'));
-      const event = {eventId: 'test-event', eventType: 'game', label: 'A at B', home: 'B', away: 'A',
-        homeOdds: -110, awayOdds: -110, spread: 0, total: 200, settled: false};
+      refundPanel.dispose();
+      const event = {eventId: 'test-event', eventType: 'game', sport: 'NBA', sportLabel: 'NBA', label: 'A at B', home: 'B', away: 'A',
+        homeOdds: -110, awayOdds: -110, spread: 1, spreadHomeOdds: -110, spreadAwayOdds: -110, total: 200, totalOverOdds: -110, totalUnderOdds: -110, settled: false};
       book.events = [event];
-      const ticketPanel = sports['sportsbook-wager']();
+      book.activeTab = 'sports';
+      const ticketPanel = sports.sportsbook();
+      ticketPanel.querySelector('.board .odds').click();
+      check('price_goes_on_the_slip', book.selections().length === 1);
       event.settled = true;
       const balanceBeforeRejectedTicket = session.wallet.balance;
       ticketPanel.querySelector('.primary').click();
       check('settled_ticket_not_debited', session.wallet.balance === balanceBeforeRejectedTicket && !book.pending.length);
+      ticketPanel.dispose();
       const market = {marketId: 'test-market', question: 'Will B win?', category: 'sports-pulse',
-        yesPrice: 50, noPrice: 50, resolution: null, linkedEvent: {settled: false}};
+        chance: 50, yesPrice: 51, noPrice: 51, resolution: null, linkedEvent: {settled: false}};
       book.predictions.markets = [market];
       const predictionPanel = sports['sportsbook-prediction']();
+      predictionPanel.querySelector('.odds--yes').click();
       market.linkedEvent.settled = true;
       predictionPanel.querySelector('.primary').click();
       check('settled_linked_market_not_debited', session.wallet.balance === balanceBeforeRejectedTicket && !book.predictions.positions.length);
+      predictionPanel.dispose();
       const [{buildAmenitiesRenderers}, barMod, amenityShell] = await Promise.all([
         import('/js/casino-amenities-ui.js'), import('/js/bar.js'), import('/js/ui/shell.js'),
       ]);
@@ -683,24 +699,25 @@ def ui_regressions(page, failures: list[str]) -> None:
       check('holdem_escrow_recovered', recovered?.wallet.balance === 1040 && recovered.holdemEscrow === 0);
       check('holdem_escrow_idempotent', core.loadSlot(5)?.wallet.balance === 1040);
       core.deleteSlot(5);
-      const {HoldemOverlay} = await import('/rpg/js/systems/overlays/HoldemOverlay.js');
-      const rpgHoldemSession = core.createSlot(5, {playerName: 'RPG Escrow', chips: 1000});
-      const rpgHoldemRoot = document.createElement('div');
-      document.body.append(rpgHoldemRoot);
-      const rpgHoldem = new HoldemOverlay(rpgHoldemRoot, rpgHoldemSession, {});
-      rpgHoldem.open({minBet: 100, maxBet: 1000});
-      rpgHoldemRoot.querySelector('input').value = '200';
-      rpgHoldemRoot.querySelector('.primary').click();
-      const feltStack = rpgHoldem.table?.human?.stack ?? -1;
-      check('rpg_holdem_escrow', feltStack > 0 && rpgHoldemSession.holdemEscrow === feltStack);
-      core.saveSlot(rpgHoldemSession);
-      const recoveredRpgHoldem = core.loadSlot(5);
-      check('rpg_holdem_escrow_recovered',
-        recoveredRpgHoldem?.wallet.balance === 800 + feltStack && recoveredRpgHoldem.holdemEscrow === 0);
-      rpgHoldem.close();
-      check('rpg_holdem_cashout',
-        rpgHoldemSession.wallet.balance === 800 + feltStack && rpgHoldemSession.holdemEscrow === 0);
-      rpgHoldemRoot.remove();
+      const [{buildHoldemRenderers}, seatShell] = await Promise.all([
+        import('/js/ui/holdem-renderers.js'), import('/js/ui/shell.js'),
+      ]);
+      const seatSession = core.createSlot(5, {playerName: 'Escrow', chips: 1000});
+      const seatCtx = {session: seatSession, runtime: seatShell.createRuntime(), hasHud: true,
+        render() {}, persist() { core.saveSlot(seatSession); }, recordActivityResult() {}, recordActivityVisitOnce() {}, clearActivityVisit() {},
+        pushView() {}, popView() {}, popToView() {}, goBack() {}, showStatus() {}};
+      Object.assign(seatCtx, seatShell.createShell(seatCtx));
+      const seatViews = buildHoldemRenderers(seatCtx);
+      const lobby = seatViews['holdem-menu']();
+      lobby.querySelector('.action-bar .btn.primary').click();
+      const felt = seatCtx.runtime.holdem;
+      const feltStack = felt?.table.human.stack ?? -1;
+      check('holdem_seat_escrow', felt?.buyIn > 0 && seatSession.wallet.balance === 1000 - felt.buyIn && seatSession.holdemEscrow === feltStack);
+      const recoveredSeat = core.loadSlot(5);
+      check('holdem_seat_escrow_recovered', recoveredSeat?.wallet.balance === 1000 - felt.buyIn + feltStack && recoveredSeat.holdemEscrow === 0);
+      seatViews.finishHoldem();
+      check('holdem_seat_cashout', seatSession.wallet.balance === 1000 - felt.buyIn + felt.table.human.stack
+        && seatSession.holdemEscrow === 0 && seatCtx.runtime.holdem === null);
       core.deleteSlot(5);
       const lotterySession = new PlayerSession({ chips: 1000 });
       const lotteryRuntime = { lottery: { sessionNet: 0, tickets: 0, drawing: true,
@@ -755,8 +772,7 @@ def main() -> int:
 
     with sync_playwright() as pw:
         # Headless SwiftShader can synchronously stall WebGL context creation.
-        # Exercise Phaser AUTO's supported Canvas fallback here; WebGL visual
-        # verification uses the collaborative browser with its normal GPU.
+        # Exercise the walk's flat 2D view here; the 3D view shares its rules.
         browser = pw.chromium.launch(args=["--disable-webgl"])
         page = browser.new_page()
         errors: list[str] = []
@@ -770,7 +786,7 @@ def main() -> int:
                 page.goto(f"{base}/index.html?guest=1&chips=250000&view={view}", wait_until="load")
                 page.wait_for_function("window.__casinoReady === true", timeout=15000)
                 body = page.inner_text("#app")
-                if "WRONG FLOOR" in body:
+                if "Wrong floor" in body:
                     failures.append(f"{view}: rendered 404 screen")
                 if len(body.strip()) < 20:
                     failures.append(f"{view}: rendered empty screen")
@@ -821,11 +837,11 @@ def main() -> int:
                 text = page.evaluate(VISIBLE_OVERLAY_TEXT)
                 # Gambling encounters open on the shared stake picker. Taking a
                 # tier is what proves the screen behind the gate renders too.
-                if "Stake Tier" in text:
+                if "Choose your stakes" in text:
                     page.click("#terminal-overlay .menu-list li:nth-child(1) .menu-btn")
                     page.wait_for_timeout(400)
                     text = page.evaluate(VISIBLE_OVERLAY_TEXT)
-                    if "Stake Tier" in text:
+                    if "Choose your stakes" in text:
                         failures.append(f"rpg encounter {encounter}: stuck on the stake picker")
                 if len(text.strip()) < 10:
                     completed = page.evaluate("""async () => Promise.race([
@@ -835,7 +851,7 @@ def main() -> int:
                     gated_venues = {"bar_foundation", "bar_velvet", "bar_beach_club"}
                     if not completed or encounter not in gated_venues:
                         failures.append(f"rpg encounter {encounter}: nothing rendered (completed={completed})")
-                if encounter == "predictions" and "Prediction Markets" not in text:
+                if encounter == "predictions" and "Prediction markets" not in text:
                     failures.append("rpg encounter predictions: did not open on the prediction tab")
                 page.evaluate(
                     """() => {

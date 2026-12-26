@@ -1,32 +1,31 @@
 ---
 title: "Play The Mandalay Bay"
-subtitle: "CLI, web terminal, and pixel RPG surfaces"
+subtitle: "The casino, the resort walk and the Python CLI"
 date: last-modified
 ---
 
-There are three ways to play. The web terminal and the pixel RPG run in the browser and share save slots (one chip wallet between them); the Python CLI runs locally with its own save files. No account or install is needed for the browser versions.
+There are three ways in. The casino and the resort walk open in your browser, with no account and nothing to install. The Python CLI runs on your own computer.
 
-_Unofficial fan-made parody; not affiliated with or endorsed by MGM Resorts or any other brand named._
+_Unofficial fan-made parody; not affiliated with or endorsed by MGM Resorts or any other brand named. For adults 18 and over. All chips are play money._
 
 ::: {.play-grid}
 ::: {.play-card}
-### Web terminal
-Browser hub with casino floors, hotel, pool, rewards phone, an in-app Casino Guide, and **Strip Ride** limo / Uber travel to themed away casinos.
+### The casino
+An illustrated lobby with every game and service in the resort. The best place to start.
 
-**[Launch web terminal →](https://exios66.github.io/degen-llms/)**
+**[Play the casino](https://exios66.github.io/degen-llms/)**
 :::
 
 ::: {.play-card}
-### Pixel RPG
-Thirty-three walkable rooms — including a Strip overworld to Luxor and Excalibur —
-that mount the terminal's own screens. (Strip Ride destination floors stay web-only.)
+### The resort walk
+The same resort in 3D. Walk around, meet people, follow a quest, and sit down at a table.
 
-**[Launch pixel RPG →](https://exios66.github.io/degen-llms/rpg/)** · [about](rpg.qmd)
+**[Walk the resort](https://exios66.github.io/degen-llms/rpg/)** · [About the walk](rpg.qmd)
 :::
 
 ::: {.play-card}
-### Python CLI
-The resort as a text adventure — stdlib only at runtime, with its own save files.
+### The Python CLI
+The resort as text menus. It needs Python 3.11 or later and nothing else.
 
 ```bash
 python3 -m mandalay_bay
@@ -34,51 +33,72 @@ python3 -m mandalay_bay
 :::
 :::
 
-## Quick start (CLI)
+![](docs/assets/screenshots/lobby.jpg){fig-alt="The casino lobby, with a picture card for each floor and the chip balance along the top"}
+
+## In the casino
+
+Click or tap anything you like the look of. The keyboard works everywhere too.
+
+| Key | What it does |
+|-----|--------------|
+| `1` to `9` | Choose the option with that number |
+| `0` or `Esc` | Go back |
+| `P` | Your phone |
+| `O` | Options: speed, sound, motion, felt, hints and graphics quality |
+
+Blackjack has its own keys: `H` hit, `S` stand, `D` double, `P` split, `U` surrender, `B` to ask for the right play, and `Space` to deal. The [Player Guide](docs/player-guide.md) lists the keys for every game.
+
+Look for the odds button at each table. It shows what every bet pays and what it costs.
+
+## In the resort walk
+
+| Input | What it does |
+|-------|--------------|
+| Arrow keys or `WASD` | Walk. Hold `Shift` to run |
+| Click or tap | Walk there, or walk up to someone and talk |
+| `E` | Talk to a person or use a thing |
+| `M`, `T`, `P` | Resort map, guest card, phone |
+| `Esc` | The menu |
+
+On a phone, arrow buttons appear at the bottom left and **Run** and **Talk** at the bottom right. A game controller works in both the walk and the casino. If your browser cannot draw 3D, the walk shows a flat map of the same rooms.
+
+![](docs/assets/screenshots/phone-walk.jpg){fig-alt="The resort walk on a phone, with arrow buttons at the bottom left and Run and Talk at the bottom right" width="280"}
+
+## The Python CLI
 
 ```bash
 git clone https://github.com/Exios66/degen-llms.git
 cd degen-llms
-python3 -m mandalay_bay                  # Save library → casino floor
-python3 -m mandalay_bay --list-saves
-python3 -m mandalay_bay --slot 1 --new-save --name "Ace"
-python3 -m mandalay_bay --no-save         # Throwaway visit, nothing written
-python3 -m blackjack                     # Standalone blackjack
-python3 -m blackjack --quick --rounds 10 # Watch basic strategy play 10 hands
+
+python3 -m mandalay_bay                                    # Choose a save and walk in
+python3 -m mandalay_bay --no-save                          # Play without saving
+python3 -m mandalay_bay --slot 1 --new-save --name "Ace"   # Start a save in slot 1
+python3 -m mandalay_bay --list-saves                       # Show your saves
 ```
 
-Optional editable install and tests:
+Blackjack also runs without the resort around it:
 
 ```bash
-pip install -e ".[dev]"
-python3 -m pytest -q
+python3 -m blackjack                 # Take a seat
+python3 -m blackjack --rounds 10     # Watch ten hands played by the book
 ```
 
-## Keyboard and UX tips (web)
+## Saves
 
-| Input | Action |
-|-------|--------|
-| `1`–`9` / click | Menu choices |
-| `0` / `Esc` | Back |
-| **P** | Open MGM Rewards phone (Connect → Uber / Lyft unlocks Strip Ride) |
-| `H` `S` `D` `P` `U` | Blackjack: hit, stand, double, split, surrender |
-| Casino Guide | Rules and controls, from the hub or the save library |
-| Leave Casino | Save and exit |
+| Between | Shared? |
+|---------|---------|
+| The casino and the resort walk | Yes, in the same browser. There are five slots |
+| Two browsers or two devices | No |
+| The browser and the Python CLI | No. The CLI keeps five slots in `~/.mandalay_bay/saves/` |
 
-Full navigation: [Player Guide](docs/player-guide.md) · [Strip Ride](docs/strip-ride.md) · first launch: [Getting Started](docs/getting-started.md).
+A guest visit is not saved until you put it in a slot. See [Save Slots](docs/saves.md).
 
-## What ships in the repo
+## Is it fair?
 
-| Path | Contents |
-|------|----------|
-| `mandalay_bay/` | Hub, hotel, pool, rewards, activities |
-| `blackjack/` | Decoupled blackjack engine |
-| `poker/` | Texas Hold'em hand evaluation |
-| `docs/` | Web terminal + shared JS (deployed to GitHub Pages) |
-| `docs/rpg/` | Phaser overworld |
-| `tests/` | pytest suite (490+ tests) |
-| `scripts/` | Node and Playwright test suites, deploy and authoring tools |
+Every card, spin and roll comes from a secure random source, and nothing changes the result once it is drawn. The house has an edge in most games, as it would in a real casino, and every odds card tells you how big it is. See [RNG and Fairness](docs/rng.md).
 
-## RNG note
+## More
 
-Every outcome and payout roll uses an OS-backed CSPRNG; outcomes are not manipulated for narrative effect. The slot paytables, on the other hand, are tuned to pay out more than they take in — it's a parody. See [RNG and Fairness](docs/rng.md).
+- [Getting Started](docs/getting-started.md): a first visit, step by step
+- [Ways to Play](docs/access-points.md): links straight to a place, and launch options
+- [Casino Offerings](docs/casino-offerings.md): every floor, game and stake

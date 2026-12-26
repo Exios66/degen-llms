@@ -1,53 +1,51 @@
 /**
- * Fullscreen CRT arcade cabinet overlay for the web terminal.
- * Mount on #arcade-overlay (sibling of #app).
+ * Arcade Alley's cabinets, played full screen. Opening one is free: it shows
+ * the machine playing itself with the rules and scores beside it. The coin goes
+ * in when the countdown ends, and each paid run is settled exactly once.
  */
-import { ARCADE_GAMES, getArcadeGame, payoutFromMult, ticketsFromScore } from "./catalog.js";
-import { ensureArcade, persistArcade } from "./state.js";
-import { createStripCross } from "./games/stripCross.js";
-import { createNeonInvaders } from "./games/neonInvaders.js";
+import { track } from "../achievements.js";
+import { fmtChips } from "../core.js";
+import { reducedMotion } from "../settings.js";
+import { hushScene } from "../sound.js";
+import { el } from "../ui/shell.js";
+import { countTo } from "../ui/table-kit.js";
+import { CabinetShell, PAD_ICONS, controlList, howToPanel, scorePanel } from "./CabinetShell.js";
+import { LEVELS, REVUE_SONGS } from "./beat/songs.js";
+import { getArcadeGame, runPrize } from "./catalog.js";
+import { play as playSound } from "./engine/audio.js";
 import { createHighRollerBreakout } from "./games/highRollerBreakout.js";
+import { createNeonInvaders } from "./games/neonInvaders.js";
 import { createShowgirlBeat } from "./games/showgirlBeat.js";
+import { createStripCross } from "./games/stripCross.js";
+import { ensureArcade, persistArcade } from "./state.js";
+import { ticketSvg } from "./ui-art.js";
 
-const FACTORIES = {
+export const FACTORIES = {
   strip_cross: createStripCross,
   neon_invaders: createNeonInvaders,
   high_roller_breakout: createHighRollerBreakout,
   showgirl_beat: createShowgirlBeat,
 };
 
-function el(tag, attrs = {}, kids = []) {
-  const node = document.createElement(tag);
-  for (const [k, v] of Object.entries(attrs)) {
-    if (k === "className") node.className = v;
-    else if (k === "textContent") node.textContent = v;
-    else if (k === "innerHTML") node.innerHTML = v;
-    else if (k.startsWith("on") && typeof v === "function") node[k.toLowerCase()] = v;
-    else if (v != null) node.setAttribute(k, String(v));
-  }
-  for (const kid of kids) {
-    if (kid == null || kid === false) continue;
-    node.appendChild(typeof kid === "string" ? document.createTextNode(kid) : kid);
-  }
-  return node;
-}
+const arrow = (name, hold) => ({ name, label: `Move ${name}`, icon: PAD_ICONS[name], hold });
+const PADS = {
+  strip_cross: [arrow("left"), arrow("down"), arrow("up"), arrow("right")],
+  neon_invaders: [arrow("left", true), arrow("right", true), { name: "fire", label: "Fire", icon: PAD_ICONS.fire, hold: true, big: true }],
+};
+
+/** Ignore a key still being mashed from the run that just ended. */
+const REPLAY_LOCK_MS = 700;
 
 export class ArcadeCabinetOverlay {
   constructor(root, hooks = {}) {
     this.root = root;
     this.hooks = hooks;
     this.session = null;
-    this.game = null;
+    this.shell = null;
     this.gameId = null;
     this.active = false;
-    this.settled = false;
-    this._coinFlashTimer = null;
-    this._onKey = (e) => {
-      if (e.key === "Escape" && this.active) {
-        e.preventDefault();
-        this.close();
-      }
-    };
+    this.settled = true;
+    this.setlist = { songId: REVUE_SONGS[0].id, difficulty: 0 };
   }
 
   setSession(session) {
@@ -55,227 +53,207 @@ export class ArcadeCabinetOverlay {
   }
 
   open(gameId) {
-    if (!this.session) return;
     const def = getArcadeGame(gameId);
-    if (!def) return;
-    const factory = FACTORIES[gameId];
-    if (!factory) return;
-
-    if (this.session.wallet.balance < def.cost) {
-      this.hooks.onStatus?.(`Need ${def.cost} chips to play ${def.title}.`, "error");
-      return;
-    }
-    if (!this.session.wallet.debit(def.cost, "arcade", `${def.title} play`)) {
-      this.hooks.onStatus?.("Could not debit chips.", "error");
-      return;
-    }
-
-    this.closeGameOnly();
-    clearTimeout(this._coinFlashTimer);
-    this._coinFlashTimer = null;
+    if (!this.session || !def || !FACTORIES[gameId]) return;
+    if (this.active) this.close();
+    this.def = def;
     this.gameId = gameId;
-    this.settled = false;
     this.active = true;
+    this.settled = true;
     this.root.classList.add("arcade-overlay--open");
     this.root.setAttribute("aria-hidden", "false");
+    this.root.setAttribute("aria-live", "off");
     document.body.classList.add("arcade-overlay-active");
-    window.addEventListener("keydown", this._onKey);
+    this.board = el("div");
+    this.shell = new CabinetShell(this.root, {
+      title: def.title,
+      accent: def.accent,
+      left: this.board,
+      right: howToPanel(def),
+      pads: PADS[gameId],
+      quit: "Back to the alley",
+      onLeave: () => this.close(),
+      onQuitRun: (runner) => this._quit(runner),
+      onHush: gameId === "showgirl_beat" ? hushScene : undefined,
+    });
+    this.shell.mount();
+    this._drawBoard();
+    this._attract();
+  }
 
+  get _make() {
+    return (canvas, api, options) => FACTORIES[this.gameId](canvas, api, { ...this.setlist, ...options });
+  }
+
+  _drawBoard(at = null) {
+    this.board.replaceChildren(scorePanel(ensureArcade(this.session).board(this.gameId), { at }));
+  }
+
+  /** The top of the table inside a card, for screens too narrow for the side panel. */
+  _smallBoard(at = null) {
+    return el("div", { className: "cab__small-board" }, [scorePanel(ensureArcade(this.session).board(this.gameId).slice(0, 5), { at })]);
+  }
+
+  _attract() {
+    const { def } = this;
     const state = ensureArcade(this.session);
-    this.root.replaceChildren();
-
-    const hudScore = el("div", { className: "arcade-overlay__stat", textContent: "SCORE 0" });
-    const hudLives = el("div", { className: "arcade-overlay__stat", textContent: "LIVES —" });
-    const hudMsg = el("div", { className: "arcade-overlay__msg", textContent: "INSERT COIN" });
-    const hudTickets = el("div", {
-      className: "arcade-overlay__stat",
-      textContent: `TICKETS ${state.tickets}`,
-    });
-    const hudChips = el("div", {
-      className: "arcade-overlay__stat",
-      textContent: `CHIPS ${this.session.wallet.balance.toLocaleString()}`,
-    });
-    const hudHigh = el("div", {
-      className: "arcade-overlay__stat",
-      textContent: `HI ${state.highScores[gameId] ?? 0}`,
-    });
-
-    const canvas = el("canvas", { className: "arcade-overlay__canvas" });
-    const screen = el("div", { className: "arcade-overlay__crt" }, [
-      el("div", { className: "arcade-overlay__scanlines", "aria-hidden": "true" }),
-      el("div", { className: "arcade-overlay__vignette", "aria-hidden": "true" }),
-      canvas,
-      el("div", { className: "arcade-overlay__coin-flash", textContent: "CREDIT OK" }),
-    ]);
-
-    const touch = this._buildTouchControls(def);
-
-    const cabinet = el("div", { className: "arcade-overlay__cabinet" }, [
-      el("div", { className: "arcade-overlay__marquee" }, [
-        el("span", { className: "arcade-overlay__marquee-text", textContent: def.title.toUpperCase() }),
-      ]),
-      el("div", { className: "arcade-overlay__bezel" }, [
-        el("aside", { className: "arcade-overlay__side arcade-overlay__side--left" }, [
-          hudHigh, hudScore, hudLives,
-        ]),
-        screen,
-        el("aside", { className: "arcade-overlay__side arcade-overlay__side--right" }, [
-          hudChips, hudTickets,
-          el("div", { className: "arcade-overlay__classic", textContent: `after ${def.classic}` }),
-        ]),
-      ]),
-      hudMsg,
-      el("p", { className: "arcade-overlay__controls", textContent: def.controls }),
-      touch,
-      el("div", { className: "arcade-overlay__footer" }, [
-        el("button", {
-          className: "arcade-overlay__exit",
-          textContent: "EXIT  ESC",
-          onclick: () => this.close(),
-        }),
-        el("span", { className: "arcade-overlay__led", "aria-hidden": "true" }),
-        el("span", { className: "arcade-overlay__cost", textContent: `${def.cost} CHIPS / PLAY` }),
-      ]),
-    ]);
-
-    this.root.appendChild(el("div", { className: "arcade-overlay__backdrop" }, [cabinet]));
-
-    // Coin flash
-    const coinFlash = this.root.querySelector(".arcade-overlay__coin-flash");
-    requestAnimationFrame(() => {
-      if (!coinFlash) return;
-      coinFlash.classList.add("is-on");
-      this._coinFlashTimer = setTimeout(() => {
-        coinFlash.classList.remove("is-on");
-        this._coinFlashTimer = null;
-      }, 700);
-    });
-
-    const api = {
-      onHud: ({ score, lives, message }) => {
-        hudScore.textContent = `SCORE ${score ?? 0}`;
-        if (lives != null) hudLives.textContent = `LIVES ${lives}`;
-        if (message) hudMsg.textContent = message;
-      },
-      onEnded: (result) => this._settle(def, result, { hudMsg, hudTickets, hudChips, hudHigh }),
-    };
-
-    this.game = factory(canvas, api);
-    this.game.start();
-    this.hooks.onPersist?.();
-    this.hooks.onOpened?.(gameId);
+    this.shell.showStats([["Your best", state.highScores[def.id] ?? 0], ["Tickets", state.tickets, "wide"], ["Chips", fmtChips(this.session.wallet.balance), "wide"]]);
+    this.shell.attract(this._make, el("div", { className: "cab__card" }, [
+      el("p", { className: "cab__sign", textContent: def.title }),
+      el("p", { textContent: def.blurb }),
+      this.gameId === "showgirl_beat" ? this._setlistPicker() : null,
+      controlList(def, "cab__keys"),
+      this._playButton("Play"),
+      el("p", { className: "cab__fine", textContent: `A run pays up to ${def.cost} tickets and ${runPrize(def, { score: def.par }).payout} chips back, both reached at ${def.par.toLocaleString()} points.${this._ceiling()}` }),
+      this._smallBoard(),
+    ]));
   }
 
-  _buildTouchControls(def) {
-    const row = el("div", { className: "arcade-overlay__touch" });
-    if (def.id === "showgirl_beat") {
-      [["kick", "KICK"], ["snare", "SNARE"], ["hat", "HAT"]].forEach(([id, label]) => {
-        row.appendChild(el("button", {
-          className: "arcade-touch-btn",
-          textContent: label,
-          onclick: () => this.game?.input?.(id),
-        }));
-      });
-      return row;
-    }
-    const dpad = el("div", { className: "arcade-overlay__dpad" });
-    const bind = (dir, label, hold) => {
-      const b = el("button", { className: "arcade-touch-btn", textContent: label });
-      if (hold) {
-        b.onpointerdown = (e) => { e.preventDefault(); this.game?.input?.(dir); };
-        b.onpointerup = () => this.game?.input?.(`${dir}-up`);
-        b.onpointerleave = () => this.game?.input?.(`${dir}-up`);
-      } else {
-        b.onclick = () => this.game?.input?.(dir);
-      }
-      return b;
-    };
-    if (def.id === "strip_cross") {
-      dpad.append(
-        bind("up", "▲"),
-        el("div", { className: "arcade-overlay__dpad-mid" }, [
-          bind("left", "◀"), bind("down", "▼"), bind("right", "▶"),
-        ]),
-      );
-    } else {
-      dpad.append(
-        bind("left", "◀", true),
-        bind("right", "▶", true),
-        bind("fire", "FIRE"),
-      );
-    }
-    row.appendChild(dpad);
-    return row;
+  /** Says so when the difficulty picked cannot reach the top prize. */
+  _ceiling() {
+    const { name, points } = LEVELS[this.setlist.difficulty];
+    return this.gameId === "showgirl_beat" && points < this.def.par ? ` ${name} tops out at ${points.toLocaleString()}.` : "";
   }
 
-  _settle(def, result, hud) {
-    if (!this.session || !this.active || this.settled) return;
+  _playButton(label) {
+    const { cost } = this.def;
+    const short = this.session.wallet.balance < cost;
+    return el("button", {
+      type: "button",
+      className: "btn primary big cab__play",
+      "data-quiet": "",
+      textContent: short ? `You need ${cost} chips` : `${label} for ${cost} chips`,
+      disabled: short,
+      onclick: () => this.play(),
+    });
+  }
+
+  _setlistPicker() {
+    const { grades } = ensureArcade(this.session);
+    const group = (label, items, key, text) => el("div", { className: "cab__pick", role: "group", "aria-label": label }, items.map((item, i) => {
+      const value = key === "songId" ? item.id : i;
+      return el("button", {
+        type: "button",
+        className: "cab__choice",
+        "aria-pressed": String(this.setlist[key] === value),
+        "data-choice": `${key}-${value}`,
+        onclick: () => { this.setlist[key] = value; this._attract(); this.shell.cards.querySelector(`[data-choice="${key}-${value}"]`)?.focus(); },
+      }, text(item, i));
+    }));
+    return el("div", { className: "cab__setlist" }, [
+      group("Song", REVUE_SONGS, "songId", (song) => [
+        el("span", {}, [el("b", { textContent: song.title }), el("small", { textContent: song.feel })]),
+        el("i", { className: "cab__grade", "data-grade": grades[`${song.id}:${this.setlist.difficulty}`] ?? "", textContent: grades[`${song.id}:${this.setlist.difficulty}`] ?? "" }),
+      ]),
+      group("Difficulty", LEVELS, "difficulty", (level) => [el("span", {}, [el("b", { textContent: level.name }), el("small", { textContent: level.text })])]),
+    ]);
+  }
+
+  /** Start a run. The coin is taken as the countdown ends, before anything can score. */
+  play() {
+    const { def, session } = this;
+    if (session.wallet.balance < def.cost) {
+      this.hooks.onStatus?.(`You need ${def.cost} chips to play ${def.title}.`, "error");
+      this._attract();
+      return;
+    }
     this.settled = true;
-    const payout = payoutFromMult(def.cost, result.payoutMult);
-    const tickets = ticketsFromScore(result.score, { cleared: !!result.cleared });
-    if (payout > 0) {
-      this.session.wallet.credit(payout, "arcade", `${def.title} payout`);
-    }
+    const best = ensureArcade(session).highScores[def.id] ?? 0;
+    this.shell.say(`${def.title}. Get ready.`);
+    this.shell.play(this._make, {
+      onBegin: () => {
+        if (!session.wallet.debit(def.cost, "arcade", `${def.title} play`)) { this._attract(); return; }
+        this.settled = false;
+        track("arcade");
+        this.hooks.onPersist?.();
+      },
+      onHud: (status) => this.shell.showStats([
+        ["Score", status.score, "main"],
+        [def.id === "showgirl_beat" ? "Set" : "Level", def.id === "showgirl_beat" ? LEVELS[status.level - 1].name : status.level],
+        status.lives == null ? ["Crowd", `${Math.round(status.gauge * 100)}%`] : ["Lives", status.lives],
+        ["Best", Math.max(best, status.score), "wide"],
+        ...(status.note ? [["Now", status.note, "note"]] : []),
+      ]),
+      onOver: (result) => { this.outcome = this._settle(def, result); },
+      onEnded: (result) => this._results(result, this.outcome),
+    });
+  }
+
+  _quit(runner) {
+    if (this.settled) { this._attract(); return; }
+    const result = { ...runner.game.result(), cleared: false };
+    this._results(result, this._settle(this.def, result));
+  }
+
+  /** Pay a finished run. A second call for the same coin does nothing. */
+  _settle(def, result) {
+    if (!this.session || !this.active || this.settled) return null;
+    this.settled = true;
+    const { tickets, payout } = runPrize(def, result);
+    if (payout > 0) this.session.wallet.credit(payout, "arcade", `${def.title} coin back`);
     const state = ensureArcade(this.session);
-    const isHigh = state.recordPlay(def.id, result.score, tickets);
+    const at = Date.now();
+    const best = state.recordPlay(def.id, result.score, tickets, { name: this.session.playerName, level: result.level, at });
+    if (result.detail && result.cleared) state.recordGrade(`${this.setlist.songId}:${this.setlist.difficulty}`, result.detail.grade);
     persistArcade(this.session, state);
-
-    const net = payout - def.cost;
-    this.hooks.onPlayResult?.({ gameId: def.id, net, payout, tickets, score: result.score });
-
-    const stamp = result.cleared || result.won ? "YOU WIN" : "GAME OVER";
-    hud.hudMsg.textContent = `${stamp}  +${payout} chips · +${tickets} tix${isHigh ? " · NEW HI" : ""}`;
-    hud.hudTickets.textContent = `TICKETS ${state.tickets}`;
-    hud.hudChips.textContent = `CHIPS ${this.session.wallet.balance.toLocaleString()}`;
-    hud.hudHigh.textContent = `HI ${state.highScores[def.id] ?? 0}`;
-
-    this.root.querySelector(".arcade-overlay__crt")?.classList.add(
-      result.won || result.cleared ? "is-win" : "is-lose",
-    );
-
+    this.hooks.onPlayResult?.({ gameId: def.id, net: payout - def.cost, payout, tickets, score: result.score });
     this.hooks.onPersist?.();
-    this.hooks.onStatus?.(
-      `${def.title}: ${stamp} — ${payout} chips, ${tickets} tickets.`,
-      result.won || result.cleared ? "success" : undefined,
-    );
-
-    // Replay / exit strip
-    const actions = el("div", { className: "arcade-overlay__end-actions" }, [
-      el("button", {
-        className: "arcade-touch-btn arcade-touch-btn--primary",
-        textContent: "PLAY AGAIN",
-        onclick: () => {
-          this.closeGameOnly();
-          this.open(def.id);
-        },
-      }),
-      el("button", {
-        className: "arcade-touch-btn",
-        textContent: "BACK TO ALLEY",
-        onclick: () => this.close(),
-      }),
-    ]);
-    this.root.querySelector(".arcade-overlay__cabinet")?.appendChild(actions);
+    return { tickets, payout, best, at, rank: state.board(def.id).findIndex((row) => row.at === at) + 1 };
   }
 
-  closeGameOnly() {
-    if (this.game?.stop) this.game.stop();
-    this.game = null;
+  _results(result, outcome) {
+    const { def, shell } = this;
+    const { tickets, payout, best, at, rank } = outcome;
+    const { detail } = result;
+    const score = el("p", { className: "cab__score", textContent: "0" });
+    const strip = el("div", { className: "cab__tickets", "aria-hidden": "true" });
+    const again = this._playButton("Play again");
+    const locked = !again.disabled;
+    again.disabled = true;
+    const headline = best && result.score > 0 ? "Your best yet" : result.cleared ? "Nicely played" : detail ? "The curtain came down" : "Game over";
+    shell.results(el("div", { className: "cab__card cab__card--results" }, [
+      el("h3", { textContent: headline }),
+      detail ? el("p", { className: "cab__grade cab__grade--big", "data-grade": detail.grade, textContent: detail.grade }) : null,
+      score,
+      rank > 0 ? el("p", { className: "cab__rank", textContent: `Number ${rank} on the board` }) : null,
+      detail ? el("dl", { className: "cab__judged" }, [["Perfect", detail.perfect], ["Great", detail.great], ["Good", detail.good], ["Missed", detail.missed], ["Best streak", detail.best]]
+        .map(([k, v]) => el("div", {}, [el("dt", { textContent: k }), el("dd", { textContent: String(v) })]))) : null,
+      strip,
+      el("p", { className: "cab__paid", textContent: `${tickets || "No"} ticket${tickets === 1 ? "" : "s"}${payout ? ` and ${payout} chip${payout === 1 ? "" : "s"} back` : ""}` }),
+      this._smallBoard(at),
+      el("div", { className: "action-bar" }, [
+        again,
+        el("button", { type: "button", className: "btn", textContent: "Back to the alley", onclick: () => this.close() }),
+      ]),
+    ]), ".action-bar .btn:last-child");
+    countTo(score, 0, result.score, { ms: 900, format: (n) => n.toLocaleString() });
+    this._drawBoard(at);
+    this._payTickets(strip, tickets);
+    shell.say(`${headline}. ${result.score.toLocaleString()} points. ${tickets} tickets${payout ? `, ${payout} chips back` : ""}.`);
+    if (locked) setTimeout(() => { again.disabled = false; if (again.isConnected) again.focus({ preventScroll: true }); }, REPLAY_LOCK_MS);
   }
 
+  _payTickets(strip, count) {
+    strip.innerHTML = Array.from({ length: count }, () => ticketSvg()).join("");
+    const nodes = [...strip.children];
+    if (reducedMotion()) return;
+    nodes.forEach((node, i) => {
+      node.animate([{ opacity: 0, transform: "translateY(-14px)" }, { opacity: 1, transform: "none" }], { duration: 160, delay: 300 + i * 85, fill: "backwards" }).finished
+        .then(() => { if (node.isConnected) playSound("ticket"); }).catch(() => {});
+    });
+  }
+
+  /** Leaving settles a run in progress with the score it had. */
   close() {
-    this.closeGameOnly();
-    clearTimeout(this._coinFlashTimer);
-    this._coinFlashTimer = null;
+    if (!this.active) return;
+    if (!this.settled && this.shell.runner) this._settle(this.def, { ...this.shell.runner.game.result(), cleared: false });
     this.active = false;
     this.gameId = null;
-    window.removeEventListener("keydown", this._onKey);
+    this.shell.close();
+    this.shell = null;
     this.root.classList.remove("arcade-overlay--open");
     this.root.setAttribute("aria-hidden", "true");
-    this.root.replaceChildren();
     document.body.classList.remove("arcade-overlay-active");
     this.hooks.onClosed?.();
   }
 }
-
-export { ARCADE_GAMES };

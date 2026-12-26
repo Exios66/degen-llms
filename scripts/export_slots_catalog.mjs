@@ -21,6 +21,8 @@ const out = mod.MACHINES.map((m) => ({
   symbols: m.symbols,
   paytable: m.paytable,
   tagline: m.tagline ?? "",
+  blankStops: m.blankStops,
+  feature: m.feature ?? null,
   cherryRules: Boolean(m.cherryRules),
   progressive: Boolean(m.progressive),
   progressivePoolId: m.progressivePoolId ?? null,

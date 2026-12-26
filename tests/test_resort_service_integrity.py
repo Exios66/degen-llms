@@ -4,7 +4,7 @@ from __future__ import annotations
 import pytest
 
 from mandalay_bay.dining import DINING_VENUES, create_sitting, order_and_consume, resolve_encounter, settle_sitting
-from mandalay_bay.gentlemans_club import CLUB_DRINKS, order_club_drink, play_bottle_memory
+from mandalay_bay.gentlemans_club import CLUB_DRINKS, answer_bottle_memory, order_club_drink, start_bottle_memory
 from mandalay_bay.hotel import ensure_hotel
 from mandalay_bay.intoxication import CONSUMABLE_POTENCY, get_intoxication_level
 from mandalay_bay.pool_complex import enter_beach_club, enter_zone, ensure_pool_complex, play_ring_toss
@@ -95,8 +95,15 @@ def test_pending_dining_encounter_cannot_be_replaced_or_resolved_after_closing()
     assert session.wallet.balance == before
 
 
-def test_empty_bottle_memory_cannot_pay_out_or_charge() -> None:
+def test_bottle_memory_charges_once_and_only_pays_for_a_whole_answer() -> None:
     session = PlayerSession()
-    assert not play_bottle_memory(session, [], [])["ok"]
+    assert not answer_bottle_memory(session, [])["ok"]
     assert session.wallet.balance == 1000
     assert not session.wallet.transactions
+    order = start_bottle_memory(session)["sequence"]
+    assert start_bottle_memory(session)["sequence"] == order, "asking again shows the same bottles"
+    assert session.wallet.balance == 850
+    for bad in ([], order[:2], order + order, ["Water"] * 3):
+        assert not answer_bottle_memory(session, bad)["ok"]
+    assert session.wallet.balance == 850
+    assert answer_bottle_memory(session, order)["done"] is False

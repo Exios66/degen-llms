@@ -7,10 +7,10 @@
 # and still ship; the bundles are an additional fast-boot path that the HTML
 # entry files point at.
 #
-# Runtime `new URL(..., import.meta.url)` data references (sports scenarios,
-# guest directory, card sprites, ...) resolve relative to the bundle location,
-# so docs/data and docs/assets are mirrored under site/ to keep those URLs
-# valid wherever the bundle lives.
+# The 3D engine, odds cards and other lazily loaded parts become hashed chunks in
+# site/js/, shared by both pages. Runtime `new URL(..., import.meta.url)` references
+# (sports scenarios, venue pictures, fonts, ...) resolve relative to the bundle,
+# so docs/data and docs/assets are mirrored under site/ to keep them valid.
 set -euo pipefail
 
 DOCS_DIR="${1:?usage: build-site-bundles.sh <staged docs directory>}"
@@ -23,14 +23,14 @@ if [[ ! -f "$DOCS_DIR/js/app.js" || ! -f "$DOCS_DIR/rpg/js/main.js" ]]; then
   exit 1
 fi
 
+rm -rf "$DOCS_DIR/site/js" "$DOCS_DIR/site/rpg/js"
 npx --yes "esbuild@$ESBUILD_VERSION" \
   "$DOCS_DIR/js/app.js" "$DOCS_DIR/rpg/js/main.js" \
-  --bundle --format=esm --minify --target=es2020 \
-  --alias:phaser="$DOCS_DIR/rpg/js/phaser-shim.js" \
-  --outdir="$DOCS_DIR/site" --entry-names='[dir]/[name]' \
+  --bundle --splitting --format=esm --minify --target=es2020 --external:node:* \
+  --outdir="$DOCS_DIR/site" --entry-names='[dir]/[name]' --chunk-names='js/[name]-[hash]' \
   --legal-comments=none --log-level=error
 
-# Cart/quest/sports asset URLs inside the bundles are relative to the bundle
+# Runtime data URLs inside the bundles are relative to the bundle
 # itself, so mirror the runtime data next to both outputs: `../data` from
 # site/js/ and site/rpg/js/ resolves to site/data and site/rpg/data.
 rm -rf "$DOCS_DIR/site/data" "$DOCS_DIR/site/assets" "$DOCS_DIR/site/rpg/data"

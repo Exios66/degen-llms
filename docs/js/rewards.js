@@ -1,4 +1,4 @@
-import { TransactionKind, secureRandomInt } from "./core.js";
+import { secureRandomInt, TransactionKind } from "./core.js";
 import { getTierExperience } from "./rewards-perks.js";
 import { onTierRankUp } from "./phone-contacts.js";
 import { recordConsumption } from "./intoxication-effects.js";
@@ -6,7 +6,7 @@ import { ensureDining } from "./dining.js";
 
 export const SAVE_VERSION_WITH_REWARDS = 3;
 
-/** Lifetime wager thresholds — keep in sync with mandalay_bay/rewards.py and docs/mgm-rewards.md */
+/** Lifetime wager thresholds: keep in sync with mandalay_bay/rewards.py and docs/mgm-rewards.md */
 export const TIERS = [
   { id: "sapphire", label: "Sapphire", minWagered: 0, comp: null },
   { id: "pearl", label: "Pearl", minWagered: 10_000, comp: "slot_freeplay" },
@@ -20,37 +20,37 @@ export const COMP_CATALOG = {
   welcome_drink: {
     id: "welcome_drink",
     title: "Welcome Cocktail",
-    body: "Complimentary drink at Betty's Bar — enrollment perk.",
+    body: "A drink on the house at Betty's Bar for joining.",
     redeemFlag: "redeemed_welcome_drink",
   },
   slot_freeplay: {
     id: "slot_freeplay",
     title: "$10 Slot Free-Play",
-    body: "Pearl tier voucher — $10 chip credit for the slot aisle.",
+    body: "$10 in chips for the slot aisle, with Pearl tier.",
     redeemFlag: "redeemed_slot_freeplay",
   },
   buffet_comp: {
     id: "buffet_comp",
     title: "Buffet Comp",
-    body: "Gold tier — one dining course on the house at resort restaurants.",
+    body: "One dining course on the house, with Gold tier.",
     redeemFlag: "redeemed_buffet_comp",
   },
   room_night: {
     id: "room_night",
     title: "Standard Room Night",
-    body: "Platinum tier — one night on the house (extends your stay).",
+    body: "One more night on the house, with Platinum tier.",
     redeemFlag: "redeemed_room_night",
   },
   suite_upgrade: {
     id: "suite_upgrade",
     title: "Suite Upgrade",
-    body: "Noir tier — VIP lounge access flag unlocked.",
+    body: "The VIP lounge is open to you, with Noir tier.",
     redeemFlag: "redeemed_suite_upgrade",
   },
   penthouse_fantasy: {
     id: "penthouse_fantasy",
     title: "Penthouse Fantasy Comp",
-    body: "Chairman tier — the penthouse whispered your name.",
+    body: "The penthouse knows your name, with Chairman tier.",
     redeemFlag: "redeemed_penthouse_fantasy",
   },
 };
@@ -81,7 +81,7 @@ export function defaultRewardsState(overrides = {}) {
     base.notifications.push({
       id: "welcome_enroll",
       title: "Welcome to MGM Rewards",
-      body: "Your Sapphire membership is active. Play to earn comps — check Betty's Bar for your welcome cocktail!",
+      body: "Your Sapphire membership is active. Play to earn comps, and collect your welcome cocktail at Betty's Bar.",
       read: false,
       timestamp: nowIso(),
     });
@@ -103,11 +103,10 @@ export function nextTier(currentTierId) {
 }
 
 export function totalWageredFromWallet(wallet) {
-  if (!wallet?.transactions) return 0;
-  return wallet.transactions
-    .filter((t) => t.kind === TransactionKind.WAGER)
-    .reduce((sum, t) => sum + Math.abs(t.amount), 0);
+  return wallet?.totalWagered ?? 0;
 }
+
+let keptNotes = 0;
 
 /**
  * Track MGM Rewards tier progress and notifications for a PlayerSession.
@@ -207,10 +206,11 @@ export class RewardsTracker {
 
   /**
    * Mark a comp redeemed and apply real resort effects (drink, chips, dining credit).
-   * Room upgrades / stay extensions are handled by hotel helpers that call this.
+   * Room upgrades / stay extensions are handled by hotel helpers that call this
+   * with `quiet`, because whoever asked them for the room tells the guest about it.
    * @returns {false | { ok: true, effectNote?: string }}
    */
-  redeemComp(compId) {
+  redeemComp(compId, { quiet = false } = {}) {
     const rewards = this.ensureRewards();
     if (!rewards.unlockedComps.includes(compId)) return false;
     if (rewards.redeemedComps.includes(compId)) return false;
@@ -229,28 +229,34 @@ export class RewardsTracker {
     if (compId === "welcome_drink") {
       const drink = recordConsumption(this.session, "welcome_cocktail", { source: "comp" });
       effectNote = drink.ok
-        ? ` Welcome cocktail poured (intox +${drink.added}).`
-        : " Welcome cocktail noted.";
+        ? "Poured, garnished and on its way."
+        : "Betty is keeping it for you.";
     } else if (compId === "slot_freeplay") {
       const amount = 10;
-      this.session.wallet?.credit?.(amount, "rewards", "Pearl slot free-play");
-      effectNote = ` +${amount} chips credited for the slot aisle.`;
+      this.session.wallet?.credit?.(amount, "rewards", "Pearl slot free-play", TransactionKind.COMP);
+      effectNote = `$${amount} added to your chips. Any machine you like.`;
     } else if (compId === "buffet_comp") {
       const dining = ensureDining(this.session);
       dining.buffetCompCredits = (dining.buffetCompCredits ?? 0) + 1;
-      effectNote = " One dining course credit unlocked — order at a resort restaurant.";
+      effectNote = "Your next dinner course is on the house, at any restaurant here.";
     }
 
+    if (quiet) return { ok: true, effectNote };
     const note = {
       id: `redeem_${compId}_${Date.now()}`,
-      title: "Comp Redeemed",
-      body: `${meta?.title ?? compId} — enjoy, member.${effectNote}`,
+      title: meta?.title ?? "Your comp",
+      body: effectNote || "It is all yours.",
       read: false,
       timestamp: nowIso(),
     };
     rewards.notifications.unshift(note);
     this.onNotify?.(note);
     return { ok: true, effectNote };
+  }
+
+  /** Keep something the guest has just read on screen, without a toast or a badge. */
+  keepNote(title, body) {
+    this.ensureRewards().notifications.unshift({ id: `note_${Date.now()}_${keptNotes += 1}`, title, body, read: true, timestamp: nowIso() });
   }
 
   pushNotification(title, body, id = null) {

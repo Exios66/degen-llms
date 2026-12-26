@@ -1,7 +1,7 @@
 /**
  * Easter egg registry. Eggs are cosmetic by design (see docs/rpg/GDD.md):
  * finding one records a flag, plays a chime, and fills a Secrets slot in the
- * START menu — never chips.
+ * START menu, never chips.
  *
  * The registry is loaded from js/data/easter_eggs.json at boot; the constant
  * below is the fallback so the menu still works offline.

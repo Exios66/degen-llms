@@ -1,4 +1,4 @@
-"""Mandalay Bay lobby guest directory — hardcoded roster + persistent signatures."""
+"""Mandalay Bay lobby guest directory: hardcoded roster + persistent signatures."""
 
 from __future__ import annotations
 
@@ -79,9 +79,9 @@ def _names_match(a: str, b: str) -> bool:
 def load_registry() -> tuple[str, str, list[GuestEntry]]:
     """Load the hardcoded guest roster bundled with the project."""
     if not _REGISTRY_PATH.is_file():
-        return "Mandalay Bay Guest Directory", "", []
+        return "Mandalay Bay guest book", "", []
     data = json.loads(_REGISTRY_PATH.read_text(encoding="utf-8"))
-    title = str(data.get("title", "Mandalay Bay Guest Directory"))
+    title = str(data.get("title", "Mandalay Bay guest book"))
     subtitle = str(data.get("subtitle", ""))
     guests: list[GuestEntry] = []
     for raw in data.get("guests", []):
@@ -185,7 +185,7 @@ def sign_guest_directory(
     path = signatures_path
     stored = load_stored_signatures(path)
     if any(_names_match(g.name, trimmed) for g in stored):
-        return SignResult(False, f'"{trimmed}" has already signed the guest directory.')
+        return SignResult(False, f'"{trimmed}" has already signed the guest book.')
     entry = GuestEntry(
         name=trimmed,
         signed_at=datetime.now(UTC).replace(microsecond=0).isoformat().replace("+00:00", "Z"),
@@ -193,7 +193,7 @@ def sign_guest_directory(
     )
     stored.append(entry)
     write_stored_signatures(stored, path)
-    return SignResult(True, f'"{trimmed}" signed the guest directory.', entry)
+    return SignResult(True, f'"{trimmed}" signed the guest book.', entry)
 
 
 def format_signed_at(iso: str) -> str:

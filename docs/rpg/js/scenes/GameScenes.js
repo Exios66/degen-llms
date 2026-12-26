@@ -1,450 +1,369 @@
-import Phaser from "phaser";
+/**
+ * The walkable resort: movement, doors, guests, encounters and the day clock.
+ *
+ * Game state lives here in logical pixels (32 per tile) and knows nothing about
+ * rendering. A view (View3D, or FlatView without WebGL) draws it.
+ */
+import { normalizeAppearance, resolvePalette } from "../systems/CharacterAppearance.js";
 import {
-  CHAR_METRICS, FOOT_DROP, createGameTextures, ensurePlayerTextures,
-  fringeTextureKey, groundTileKey, playerAnimKey, playerTextureKey, WATER_FRAMES,
-} from "../systems/TextureFactory.js";
-import { normalizeAppearance } from "../systems/CharacterAppearance.js";
-import {
-  TILE_SIZE, MAP_WIDTH, MAP_HEIGHT, buildMapLayersForId, getNpcsForMap,
-  doorAt, getMapDefinition, SPAWN_DEFAULT, TILE, resolveNpcPosition,
-  MAP_ZONE_SIGNS, phaseIdForWorldTime, worldTimeForDayProgress,
+  TILE_SIZE, MAP_WIDTH, MAP_HEIGHT, buildMapLayersForId, getNpcsForMap, doorsForMap,
+  doorAt, getMapDefinition, mapIds, TILE, resolveNpcPosition, worldTimeForDayProgress,
 } from "../systems/MapData.js";
-import { getSessionDealer } from "../../../js/dealers.js";
+import { dealersForGame, getSessionDealer, resolveDealerFromManifest } from "../../../js/dealers.js";
 import { resolveNpc } from "../../../js/staff-manifest.js";
+import { track } from "../../../js/achievements.js";
+import { crowdActors, turnCrowd, walkCrowd } from "../world3d/crowd.js";
 import { audioManager } from "../systems/AudioManager.js";
 import {
-  canAccessHotelRoom, getWorldCycleState, reservationStatusMessage, syncWorldCycle,
+  canAccessHotelRoom, dayClock, getWorldCycleState, reservationStatusMessage, syncWorldCycle,
 } from "../../../js/world-cycle.js";
+import { useRoomKeyToDoor } from "../../../js/hotel.js";
 import { tierForWagered } from "../../../js/rewards.js";
 import { tierIndex } from "../../../js/rewards-perks.js";
 import { recordDex } from "../systems/Dex.js";
-import { findPath, nearestReachable } from "../systems/Pathfinder.js";
+import { linesAt } from "../systems/HourWords.js";
+import { COUNTER_REACH, TALK_REACH, counterBetween, findPath, nearestReachable } from "../systems/Pathfinder.js";
 import { EGG_REGISTRY, discoverEgg, eggForFlag } from "../systems/EasterEggs.js";
-
-/** Fewest tiles the camera will ever show on an axis — a handheld-sized window. */
-const MIN_VIEW_TILES_X = 11;
-const MIN_VIEW_TILES_Y = 13;
+import { renumbered, withRoomNumber } from "../systems/RoomNumber.js";
+import { dressingFor, interactables, standOff, usableAt } from "../world3d/dressing.js";
+import { castForNpc } from "../../../js/gfx/cast.js";
+import { lookSetting, setLook } from "../../../js/gfx/look.js";
+import { WorldLabels } from "../world3d/WorldLabels.js";
+import { Chatter } from "../systems/Chatter.js";
+import { PhotoMode } from "../systems/PhotoMode.js";
+import { FIRST_CARD_MS } from "../systems/RoomCard.js";
+import { lookFromPalette, randomGuest } from "../../../js/gfx/looks.js";
 
 /** Extra walk speed per MGM Rewards tier, plus the comped cart bonus. */
 const SPEED_PER_TIER = 12;
 const GOLF_CART_BONUS = 68;
 const GOLF_CART_TIER_IDX = 3;
 
-/**
- * Sprite position with feet on the tile centre. Tuxedo sprites use origin
- * (0.5, 1), so FOOT_DROP is zero and the position is the shoe line.
- */
-const tileToSprite = (tileX, tileY) => ({
-  x: tileX * TILE_SIZE + TILE_SIZE / 2,
-  y: tileY * TILE_SIZE + TILE_SIZE / 2 - FOOT_DROP,
-});
+/** Half extents of the player's feet, in logical pixels. */
+const FEET = { w: 8.5, h: 6.5 };
+const USE_REACH = 0.95;
+/** How near one walks up to somebody, in pixels of the plan: 0.9 of a tile, which is 0.9 m. */
+const ARMS_LENGTH = 29;
+/** Pixels by which a tap may miss something small and still mean it. */
+const NEAR_MISS = 22;
+const CENTER = TILE_SIZE / 2;
 
-/** Y for a name plate floating just clear of a character's head. */
-const tileHeadY = (tileY) =>
-  tileToSprite(0, tileY).y - CHAR_METRICS.height * CHAR_METRICS.scale - 6;
+const TABLE_GAMES = new Set(["blackjack", "holdem", "roulette", "craps"]);
+const DIRS = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
 
-/** Per-surface footstep sound. */
-const FOOTSTEP_SFX = {
-  [TILE.LOBBY]: "foot_lobby",
-  [TILE.CARPET]: "foot_carpet",
-  [TILE.FELT]: "foot_felt",
-  [TILE.VIP]: "foot_vip",
-  [TILE.AQUA]: "foot_water",
-  [TILE.WATER]: "foot_water",
-  [TILE.SAND]: "foot_lobby",
-  [TILE.ROAD]: "foot_lobby",
-  [TILE.STAGE]: "foot_vip",
-  [TILE.SPA]: "foot_water",
-};
+const tileToPx = (x, y) => ({ x: x * TILE_SIZE + CENTER, y: y * TILE_SIZE + CENTER });
 
-/** Screen wash per world-cycle day phase, indexed by WORLD_PHASES id.
- *  Soft resort light: warm dawn, gentle midday gold, peach dusk, indigo night. */
-const PHASE_WASH = [
-  { bg: "#18120e", tint: 0xffc078, alpha: 0.12 },
-  { bg: "#100c0a", tint: 0xffe8b0, alpha: 0.04 },
-  { bg: "#140e10", tint: 0xe87850, alpha: 0.16 },
-  { bg: "#0a0c14", tint: 0x284868, alpha: 0.22 },
-];
+/** Where the player stands: the feet, in logical pixels. */
+class PlayerBody {
+  constructor(x, y) {
+    this.x = x;
+    this.y = y;
+    const self = this;
+    this.texture = { key: "player" };
+    this.body = {
+      velocity: { x: 0, y: 0 },
+      get center() { return { x: self.x, y: self.y }; },
+      setVelocity(vx, vy) { this.velocity.x = vx; this.velocity.y = vy; },
+    };
+  }
 
-/** Decor props are drawn from the same tile vocabulary as the ground. */
-const DECOR_KEYS = {
-  [TILE.BAR]: "decor_bar",
-  [TILE.PLANT]: "decor_plant",
-  [TILE.SLOT]: "decor_slot",
-  [TILE.SCREEN]: "decor_screen",
-  [TILE.GLASS]: "decor_glass",
-  [TILE.ROPE]: "decor_rope",
-  [TILE.FLOWER]: "decor_flower",
-  [TILE.ROCK]: "decor_rock",
-  [TILE.LANTERN]: "decor_lantern",
-};
+  setPosition(x, y) { this.x = x; this.y = y; return this; }
+}
 
-/** Props that cast a soft ground shadow (reference lived-in density). */
-const SHADOW_DECOR = new Set([
-  TILE.PLANT, TILE.BAR, TILE.SLOT, TILE.SCREEN, TILE.ROPE,
-  TILE.ROCK, TILE.LANTERN, TILE.GLASS, TILE.FLOWER,
-]);
+export class OverworldScene {
+  /**
+   * @param {HTMLElement} root
+   * @param {typeof import("../world3d/View3D.js").View3D} View
+   */
+  static async create(root, View, data) {
+    const view = await View.create(root, { tileSize: TILE_SIZE });
+    return new OverworldScene(root, view, data);
+  }
 
-/** Neon / lamp props that gently pulse for atmospheric life. */
-const GLOW_DECOR = new Set([TILE.SLOT, TILE.SCREEN, TILE.LANTERN]);
-
-/**
- * When `tile` meets `neighbor`, stamp this fringe kind on the shared edge.
- * Ordered pairs keep sand↔water foam on the water side and wet sand on shore.
- */
-const FRINGE_RULES = [
-  { tile: TILE.WATER, neighbor: TILE.SAND, kind: "foam" },
-  { tile: TILE.WATER, neighbor: TILE.AQUA, kind: "foam" },
-  { tile: TILE.WATER, neighbor: TILE.SPA, kind: "foam" },
-  { tile: TILE.SAND, neighbor: TILE.WATER, kind: "wet" },
-  { tile: TILE.SPA, neighbor: TILE.WATER, kind: "wet" },
-  { tile: TILE.AQUA, neighbor: TILE.WATER, kind: "pool" },
-  { tile: TILE.CARPET, neighbor: TILE.PATH, kind: "path" },
-  { tile: TILE.LOBBY, neighbor: TILE.PATH, kind: "path" },
-  { tile: TILE.SAND, neighbor: TILE.PATH, kind: "path" },
-  { tile: TILE.ROAD, neighbor: TILE.PATH, kind: "path" },
-  { tile: TILE.ROAD, neighbor: TILE.LOBBY, kind: "path" },
-  { tile: TILE.PATH, neighbor: TILE.CARPET, kind: "path" },
-  { tile: TILE.PATH, neighbor: TILE.LOBBY, kind: "path" },
-  { tile: TILE.PATH, neighbor: TILE.SAND, kind: "path" },
-  { tile: TILE.PATH, neighbor: TILE.ROAD, kind: "path" },
-  { tile: TILE.CARPET, neighbor: TILE.LOBBY, kind: "path" },
-  { tile: TILE.LOBBY, neighbor: TILE.CARPET, kind: "path" },
-  { tile: TILE.LOBBY, neighbor: TILE.ROAD, kind: "path" },
-];
-
-const FRINGE_DIRS = [
-  { dx: 0, dy: -1, dir: "n" },
-  { dx: 0, dy: 1, dir: "s" },
-  { dx: -1, dy: 0, dir: "w" },
-  { dx: 1, dy: 0, dir: "e" },
-];
-
-/** Sub-line under the room placard: which wing you are in, and when. */
-const placardSub = (mapDef, phaseLabel) =>
-  [mapDef?.wing, phaseLabel].filter(Boolean).join(" · ");
-
-export class OverworldScene extends Phaser.Scene {
-  constructor() {
-    super({ key: "OverworldScene" });
-    /** World pixels per tile — read by anything converting between the two. */
+  constructor(root, view, data) {
+    /** Logical pixels per tile, read by anything converting between the two. */
     this.tileSize = TILE_SIZE;
+    this.root = root;
+    this.view = view;
+    this.canvas = view.canvas;
+    // Arrow keys belong to the walk, not to a screen reader's own cursor.
+    this.canvas.setAttribute("role", "application");
+    Object.assign(this, {
+      session: data.session, saveAdapter: data.saveAdapter, dialogue: data.dialogue, encounters: data.encounters,
+      onHudUpdate: data.onHudUpdate, dialogues: data.dialogues ?? {}, triggers: data.triggers ?? [],
+      questManager: data.questManager ?? null, audio: data.audio ?? audioManager, onOpenMenu: data.onOpenMenu ?? null,
+      isMenuOpen: data.isMenuOpen ?? (() => false), onMapBanner: data.onMapBanner ?? null, onEgg: data.onEgg ?? null,
+      touchPad: data.touchPad ?? null,
+    });
+    const scene = this;
+    this.cameras = {
+      main: {
+        get zoom() { return view.zoom; },
+        setZoom(value) { view.zoomBy(view.zoom / value); return this; },
+        shake() { view.shake(1); return scene; },
+      },
+    };
+    this.labels = new WorldLabels(root);
+    this.chatter = new Chatter(root);
+    this.photo = new PhotoMode(this, root.parentElement ?? root);
+    this.actors = new Map();
+    this.timers = new Set();
+    this.moveKeys = { left: false, right: false, up: false, down: false, run: false };
+    this.facing = "down";
+    this.canMove = true;
+    this.movePath = [];
+    this.moveTarget = null;
+    this._konami = [];
+    this._saveTimer = 0;
+    this._time = 0;
+
+    this.dialogue?.load(this.dialogues);
+    this.dialogue?.setFlags(this.saveAdapter.rpg.flags ?? {});
+    if (this.questManager) this.dialogue?.setQuestManager?.(this.questManager);
+
+    this._bindInput();
+    this._enterMap();
+    this.view.onTier = () => this._addCrowd();
+    this.view.onFrame((dt, t) => this._frame(dt, t));
+    this.view.start();
+    this._later(1400, () => this._announceDay());
+    this._greet();
+    this.canvas.focus({ preventScroll: true });
+    Promise.resolve(this.view.shown).then(() => { window.__rpgReady = true; });
   }
 
-  init(data) {
-    this.session = data.session;
-    this.saveAdapter = data.saveAdapter;
-    this.dialogue = data.dialogue;
-    this.encounters = data.encounters;
-    this.onHudUpdate = data.onHudUpdate;
-    this.dialogues = data.dialogues ?? {};
-    this.triggers = data.triggers ?? [];
-    this.questManager = data.questManager ?? null;
-    this.audio = data.audio ?? audioManager;
-    this.onOpenMenu = data.onOpenMenu ?? null;
-    this.isMenuOpen = data.isMenuOpen ?? (() => false);
-    this.onMapBanner = data.onMapBanner ?? null;
-    this.onEgg = data.onEgg ?? null;
-    this.touchPad = data.touchPad ?? null;
-  }
+  // ─── Room lifecycle ────────────────────────────────────────────────────
 
-  /** The pad's A button: talk to whoever is in front of you, or open the menu. */
-  touchInteract() {
-    if (!this.canMove || this.isMenuOpen?.() || this.encounters.isAnyActive?.()
-        || (this.dialogue?.isBlocking?.() ?? this.dialogue?.isActive?.())) return;
-    this._clearMovePath();
-    this._tryInteract();
-  }
-
-  create() {
-    createGameTextures(this);
-    if (this.dialogues && this.dialogue) {
-      this.dialogue.load(this.dialogues);
-      this.dialogue.setFlags(this.saveAdapter.rpg.flags ?? {});
-      if (this.questManager) this.dialogue.setQuestManager?.(this.questManager);
-    }
-
-    const mapId = this.saveAdapter.rpg.mapId ?? "main_resort";
-    this.currentMapId = mapId;
-    const { ground, collision, decor } = buildMapLayersForId(mapId);
-    this.collisionGrid = collision;
-    this.groundGrid = ground;
-
-    // Local archetype shortcut / staff corridor unlock
+  _enterMap() {
     const rpg = this.saveAdapter.rpg;
-    if (rpg.flags?.hint_north_wall || rpg.archetype === "local") {
-      if (mapId === "main_resort") {
-        for (let x = 14; x <= 16; x++) {
-          this.collisionGrid[1][x] = 0;
-          this.groundGrid[1][x] = TILE.CARPET;
-        }
+    const mapId = getMapDefinition(rpg.mapId ?? "main_resort").id;
+    const def = getMapDefinition(mapId);
+    this.currentMapId = mapId;
+    const layers = buildMapLayersForId(mapId);
+    this.collisionGrid = layers.collision;
+    this.groundGrid = layers.ground;
+    // Locals, and anyone who heard about it, find the gap in the north wall.
+    if (mapId === "main_resort" && (rpg.flags?.hint_north_wall || rpg.archetype === "local")) {
+      for (let x = 14; x <= 16; x += 1) {
+        this.collisionGrid[1][x] = 0;
+        this.groundGrid[1][x] = TILE.CARPET;
       }
     }
+    const dressed = dressingFor(mapId);
+    // The plate on your door, and the ones beside it, carry the number of this stay.
+    const dressing = dressed ? {
+      ...dressed, props: renumbered(dressed.props ?? [], this.session), signs: renumbered(dressed.signs ?? [], this.session),
+    } : dressed;
+    this.usables = renumbered(interactables(mapId), this.session);
+    this.canvas.setAttribute("aria-label", `${def.label ?? mapId}. Arrow keys or W A S D to walk, Shift to run, E to talk or use, M for the map, Escape for the menu.`);
 
-    this.groundLayer = this.add.group();
-    this._waterSprites = [];
-    this._waterFrame = 0;
-    this._glowSprites = [];
-    for (let y = 0; y < MAP_HEIGHT; y++) {
-      for (let x = 0; x < MAP_WIDTH; x++) {
-        const tile = ground[y][x];
-        if (tile === 0) continue;
-        const cx = x * TILE_SIZE + TILE_SIZE / 2;
-        const cy = y * TILE_SIZE + TILE_SIZE / 2;
-        const groundImg = this.add.image(cx, cy, groundTileKey(tile, x, y, 0));
-        groundImg.setDepth(0);
-        this.groundLayer.add(groundImg);
-        if (tile === TILE.WATER) {
-          groundImg.setData("wx", x);
-          groundImg.setData("wy", y);
-          this._waterSprites.push(groundImg);
-        }
-        this._placeFringes(ground, x, y, cx, cy);
-        if (decor[y][x]) {
-          const prop = decor[y][x];
-          const decorKey = DECOR_KEYS[prop] ?? "decor_plant";
-          if (SHADOW_DECOR.has(prop)) {
-            const shadow = this.add.image(cx, cy + TILE_SIZE * 0.22, "shadow_blob");
-            shadow.setDepth(1);
-            shadow.setAlpha(0.75);
-            shadow.setScale(0.95, 0.5);
-            this.groundLayer.add(shadow);
-          }
-          const decorImg = this.add.image(cx, cy, decorKey);
-          decorImg.setDepth(2);
-          this.groundLayer.add(decorImg);
-          if (GLOW_DECOR.has(prop)) this._glowSprites.push(decorImg);
-        }
-      }
-    }
-    this._createZoneSigns(mapId);
-    this._startAtmosphere();
-
-    const spawn = this.saveAdapter.rpg;
-    const mapDef = getMapDefinition(mapId);
-    const px = spawn.x ?? mapDef.spawn.x ?? SPAWN_DEFAULT.x;
-    const py = spawn.y ?? mapDef.spawn.y ?? SPAWN_DEFAULT.y;
-
-    this.playerArchetype = spawn.archetype || spawn.playerSprite || "weekend_warrior";
-    this.playerAppearance = normalizeAppearance(spawn);
-    ensurePlayerTextures(this, this.playerAppearance);
-    const pKey = playerTextureKey({ appearance: this.playerAppearance }, "down");
-    const spawnPos = tileToSprite(px, py);
-    this.player = this.physics.add.sprite(spawnPos.x, spawnPos.y, pKey);
-    this.player.setOrigin(0.5, 1);
-    this.player.setCollideWorldBounds(true);
-    this.player.setDepth(10);
-    const feet = CHAR_METRICS.feet;
-    this.player.body.setSize(feet.w * CHAR_METRICS.scale, feet.h * CHAR_METRICS.scale);
-    this.player.body.setOffset(feet.x * CHAR_METRICS.scale, feet.y * CHAR_METRICS.scale);
-    this.playerShadow = this.add.image(this.player.x, this.player.y + FOOT_DROP + 2, "shadow_blob");
-    this.playerShadow.setDepth(9);
-    this.playerShadow.setAlpha(0.7);
-    this.playerShadow.setScale(0.8, 0.4);
-
-    this.physics.world.setBounds(0, 0, MAP_WIDTH * TILE_SIZE, MAP_HEIGHT * TILE_SIZE);
-
-    // world-cycle.js is the single clock: the overworld tint and NPC schedules
-    // both read its day phase, and rpg.worldTime mirrors it for older saves.
     const cycle = syncWorldCycle(this.session);
     this.dayPhase = cycle.phase;
     this._lastPhaseId = cycle.phase.id;
     this._wasEvicted = Boolean(cycle.roomEvicted);
     const worldTime = this._mirrorWorldTime(cycle);
-    this.npcSprites = new Map();
-    this.npcLabels = new Map();
+
+    let x = rpg.x ?? def.spawn.x;
+    let y = rpg.y ?? def.spawn.y;
+    // Furniture can arrive where an old save was standing.
+    if (this._isBlocked(x, y)) {
+      const open = nearestReachable(this.collisionGrid, def.spawn, { x, y }, 4) ?? def.spawn;
+      x = open.x;
+      y = open.y;
+    }
+    const at = tileToPx(x, y);
+    if (this.player) this.player.setPosition(at.x, at.y);
+    else this.player = new PlayerBody(at.x, at.y);
+    this.player.body.setVelocity(0, 0);
+
+    this.actors.clear();
+    this._dressPlayer();
     this.currentNpcs = getNpcsForMap(mapId).map((npc) => {
       const pos = resolveNpcPosition(npc, worldTime, this.dayPhase?.id);
       return { ...npc, x: pos.x, y: pos.y };
     });
-    for (const npc of this.currentNpcs) {
-      const at = tileToSprite(npc.x, npc.y);
-      const shadow = this.add.image(at.x, at.y + FOOT_DROP + 2, "shadow_blob");
-      shadow.setDepth(9);
-      shadow.setAlpha(0.65);
-      shadow.setScale(0.75, 0.38);
-      this.groundLayer.add(shadow);
-      const spriteKey = npc.zone
-        ? this._dealerForZone(npc.zone).sprite
-        : npc.sprite;
-      const sprite = this.add.sprite(at.x, at.y, spriteKey);
-      sprite.setOrigin(0.5, 1);
-      sprite.setDepth(10);
-      sprite.setData("npc", npc);
-      this.npcSprites.set(npc.id, sprite);
+    for (const npc of this.currentNpcs) this._addNpc(npc);
+    this._addCrowd();
+    this._refreshNpcGrid();
 
-      const displayName = this._resolveNpcDisplayName(npc);
-      const label = this._createNpcLabel(sprite.x, tileHeadY(npc.y), displayName, npc.zone);
-      this.npcLabels.set(npc.id, label);
-    }
-
-    this.interactIcon = this.add.image(0, 0, "interact_icon").setVisible(false).setDepth(100);
-
-    // Make canvas focusable so keyboard events reach Phaser
-    const canvas = this.game.canvas;
-    if (canvas) {
-      canvas.setAttribute("tabindex", "0");
-      canvas.style.outline = "none";
-      canvas.focus({ preventScroll: true });
-    }
-
-    this.moveKeys = { left: false, right: false, up: false, down: false, run: false };
-    const setMove = (e, down) => {
-      const k = e.key;
-      const c = e.code;
-      if (k === "ArrowLeft" || c === "ArrowLeft" || k === "a" || k === "A" || c === "KeyA") this.moveKeys.left = down;
-      if (k === "ArrowRight" || c === "ArrowRight" || k === "d" || k === "D" || c === "KeyD") this.moveKeys.right = down;
-      if (k === "ArrowUp" || c === "ArrowUp" || k === "w" || k === "W" || c === "KeyW") this.moveKeys.up = down;
-      if (k === "ArrowDown" || c === "ArrowDown" || k === "s" || k === "S" || c === "KeyS") this.moveKeys.down = down;
-      if (k === "Shift" || c === "ShiftLeft" || c === "ShiftRight") this.moveKeys.run = down;
-      if (down && ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", " "].includes(k)) {
-        e.preventDefault?.();
-      }
-    };
-    this._onKeyDownMove = (e) => setMove(e, true);
-    this._onKeyUpMove = (e) => setMove(e, false);
-    const clearHeldKeys = () => {
-      for (const key of Object.keys(this.moveKeys)) this.moveKeys[key] = false;
-      this.input.keyboard.resetKeys?.();
-      this.touchPad?._releaseAll();
-    };
-    window.addEventListener("blur", clearHeldKeys);
-    this.input.keyboard.on("keydown", this._onKeyDownMove);
-    this.input.keyboard.on("keyup", this._onKeyUpMove);
-    // Also listen on window in case canvas loses focus briefly
-    window.addEventListener("keydown", this._onKeyDownMove);
-    window.addEventListener("keyup", this._onKeyUpMove);
-    this.events.once("shutdown", () => {
-      window.removeEventListener("keydown", this._onKeyDownMove);
-      window.removeEventListener("keyup", this._onKeyUpMove);
-      window.removeEventListener("keydown", this._onKonamiKey);
-      window.removeEventListener("blur", clearHeldKeys);
+    this.view.load({
+      mapId, layers, def, dressing, doors: doorsForMap(mapId), phase: cycle.phase.id, clock: cycle.dayProgress,
+      doorLabel: (id) => getMapDefinition(id).label,
     });
 
-    this.input.keyboard.addCapture([
-      Phaser.Input.Keyboard.KeyCodes.W,
-      Phaser.Input.Keyboard.KeyCodes.A,
-      Phaser.Input.Keyboard.KeyCodes.S,
-      Phaser.Input.Keyboard.KeyCodes.D,
-      Phaser.Input.Keyboard.KeyCodes.UP,
-      Phaser.Input.Keyboard.KeyCodes.DOWN,
-      Phaser.Input.Keyboard.KeyCodes.LEFT,
-      Phaser.Input.Keyboard.KeyCodes.RIGHT,
-      Phaser.Input.Keyboard.KeyCodes.SHIFT,
-      Phaser.Input.Keyboard.KeyCodes.SPACE,
-    ]);
-    this.cursors = this.input.keyboard.createCursorKeys();
-    this.keys = this.input.keyboard.addKeys({
-      w: Phaser.Input.Keyboard.KeyCodes.W,
-      a: Phaser.Input.Keyboard.KeyCodes.A,
-      s: Phaser.Input.Keyboard.KeyCodes.S,
-      d: Phaser.Input.Keyboard.KeyCodes.D,
-      e: Phaser.Input.Keyboard.KeyCodes.E,
-      enter: Phaser.Input.Keyboard.KeyCodes.ENTER,
-      space: Phaser.Input.Keyboard.KeyCodes.SPACE,
-      shift: Phaser.Input.Keyboard.KeyCodes.SHIFT,
-      t: Phaser.Input.Keyboard.KeyCodes.T,
-      esc: Phaser.Input.Keyboard.KeyCodes.ESC,
-      x: Phaser.Input.Keyboard.KeyCodes.X,
-    });
-
-    this.cameras.main.setBounds(0, 0, MAP_WIDTH * TILE_SIZE, MAP_HEIGHT * TILE_SIZE);
-    this.cameras.main.startFollow(this.player, true, 0.14, 0.14);
-    this.cameras.main.setFollowOffset(0, TILE_SIZE * 0.45);
-    this.cameras.main.setZoom(1);
-    this.cameras.main.setRoundPixels(true);
-
-    this.facing = "down";
-    this.canMove = true;
     this.nearbyNpc = null;
-    // Ignore the tile we spawn on so a warp never immediately re-fires an exit
-    // door if the landing tile and a doorway happen to overlap.
-    {
-      const spawnTile = this.playerTile();
-      this._lastDoorTile = `${spawnTile.x},${spawnTile.y}`;
-    }
+    this.nearbyUse = null;
+    const spawnTile = this.playerTile();
+    this._lastDoorTile = `${spawnTile.x},${spawnTile.y}`;
     this._lastTriggerId = null;
     this._footTimer = 0;
-    this._konami = [];
     this._moving = false;
-    this._prevX = this.player.x;
-    this._prevY = this.player.y;
-    this.moveTarget = null;
-    this.movePath = [];
-    this.pendingTalk = null;
     this._stalledFor = 0;
-    this._touchInteractRadius = TILE_SIZE * 1.75;
-    this._setupTouchInput();
-    this.events.on("postupdate", this._resolveCollision, this);
-    this.events.once("shutdown", () => {
-      this.events.off("postupdate", this._resolveCollision, this);
-    });
-    this._applyPlayerAnim(false);
-
-    this._applyDayNightTint(worldTime);
-    this.audio?.playBgm?.(mapDef.bgm ?? this.audio.bgmForMap(mapId));
-
-    this._recordMapVisit(mapId);
+    this._challengeRunning = false;
+    this._clearMovePath();
     this._applyWalkSpeed();
-    this.onMapBanner?.(mapDef.label ?? mapId, placardSub(mapDef, this.dayPhase?.label));
-
+    const first = this._recordMapVisit(mapId);
+    this.audio?.playRoom?.(mapId, def.bgm, this.dayPhase?.id);
+    this.view.arrive?.();
+    this.chatter.enter(mapId);
+    this._introduceRoom(first);
     this.onHudUpdate?.();
-    this.scale.on("resize", this._fitCamera, this);
-    this.events.once("shutdown", () => this.scale.off("resize", this._fitCamera, this));
-    this._fitCamera();
-
-    this.cameras.main.fadeIn(300, 0, 0, 0);
-
-    const hasGreeter = this.currentNpcs.some((n) => n.id === "chip_chandler");
-    if (hasGreeter && !this.saveAdapter.hasFlag("tutorial_complete")) {
-      this.time.delayedCall(600, () => {
-        this.canMove = false;
-        this.dialogue.start("chip_chandler_intro").then(() => {
-          this.canMove = true;
-        });
-      });
-    }
-
-    // Read the Konami code off the window event instead of Phaser's keyboard
-    // plugin: the plugin drops keydowns whose DOM event was default-prevented,
-    // which is every arrow key because the cursor keys above are captured.
-    this._onKonamiKey = (ev) => this._trackKonami(ev);
-    window.addEventListener("keydown", this._onKonamiKey);
-
-    this._worldClock = this.time.addEvent({
-      delay: 4000,
-      loop: true,
-      callback: () => this._tickWorldCycle(),
-    });
-    this.events.once("shutdown", () => this._worldClock?.remove());
-    this.time.delayedCall(1400, () => this._announceDay(cycle));
-
-    window.__rpgReady = true;
   }
 
-  /**
-   * Keep the legacy footstep clock in step with the real cycle so old saves and
-   * the HUD keep reading a plausible time of day.
-   * @returns {number} minutes past midnight
-   */
+  /** The room's title card: in full the first time you walk in. */
+  _introduceRoom(first = false) {
+    const id = this.currentMapId;
+    const def = getMapDefinition(id);
+    const visited = Object.keys(this.saveAdapter.rpg.mapVisits ?? {}).filter((map) => mapIds().includes(map));
+    if (first) this.labels.hush(FIRST_CARD_MS);
+    this.onMapBanner?.({ id, name: def.label ?? id, wing: def.wing, hour: this.dayPhase?.label, first, found: visited.length, total: mapIds().length });
+  }
+
+  /** Chip Chandler's welcome, once, for guests who have not finished it. */
+  _greet() {
+    if (this.saveAdapter.hasFlag("tutorial_complete")) return;
+    if (!this.currentNpcs.some((n) => n.id === "chip_chandler")) return;
+    clearTimeout(this._greetTimer);
+    this._greetTimer = this._later(600, () => {
+      // The guest may have walked straight out again.
+      if (!this.currentNpcs.some((n) => n.id === "chip_chandler")) return;
+      // Behind an open menu or phone he waits his turn.
+      if (this._blocked()) { this._greet(); return; }
+      this.canMove = false;
+      this.dialogue.start("chip_chandler_intro").then(() => {
+        this.canMove = true;
+        this.questManager?.syncDerived?.();
+        this.onHudUpdate?.();
+      });
+    });
+  }
+
+  _later(ms, fn) {
+    const id = setTimeout(() => { this.timers.delete(id); if (!this.destroyed) fn(); }, ms);
+    this.timers.add(id);
+    return id;
+  }
+
+  destroy() {
+    this.destroyed = true;
+    for (const id of this.timers) clearTimeout(id);
+    this._unbind?.();
+    this.photo.close();
+    this.chatter.destroy();
+    this.labels.destroy();
+    this.view.destroy();
+  }
+
+  // ─── Cast ──────────────────────────────────────────────────────────────
+
+  _dressPlayer() {
+    const rpg = this.saveAdapter.rpg;
+    this.playerArchetype = rpg.archetype || rpg.playerSprite || this.playerArchetype || "weekend_warrior";
+    this.playerAppearance = normalizeAppearance(rpg);
+    const { skin, hair, outfit } = this.playerAppearance;
+    this.player.texture.key = `player_${skin}_${hair}_${outfit}`;
+    const look = lookFromPalette(resolvePalette(this.playerAppearance), this.playerArchetype, rpg.equipped);
+    this.actors.set("player", { id: "player", look, x: 0, z: 0, facing: this.facing, speed: 0 });
+  }
+
+  refreshPlayerAppearance() { this._dressPlayer(); }
+
+  _addNpc(npc) {
+    const dealer = npc.zone ? this._dealerForZone(npc.zone) : null;
+    const cast = castForNpc(npc, dealer) ?? randomGuest(npc.id, "casino");
+    const { pose = "idle", object = false, ...look } = cast;
+    this.actors.set(npc.id, {
+      id: npc.id, npc, look: object ? null : look, object, pose, home: npc.direction ?? "down",
+      x: npc.x + 0.5, z: npc.y + 0.5, facing: npc.direction ?? "down", speed: 0,
+      name: this.npcName(npc),
+    });
+  }
+
+  /** Everyone who is here at this hour, as many as the graphics level has room for. */
+  _crowdNow() { return crowdActors(this.currentMapId, dressingFor(this.currentMapId)?.crowd, this.view.crowd, this.dayPhase?.id); }
+
+  /** Called again when the graphics level changes. */
+  _addCrowd() {
+    for (const [id, actor] of this.actors) if (actor.guest) this.actors.delete(id);
+    for (const actor of this._crowdNow()) this.actors.set(actor.id, actor);
+  }
+
+  /** The next part of the day has its own guests; the others go home. */
+  _turnCrowd() {
+    const doors = doorsForMap(this.currentMapId); if (!doors.length) return;
+    turnCrowd(this.actors, this._crowdNow(), doors.map(({ x, y }) => ({ x, y })), (from, to) => findPath(this.collisionGrid, from, to));
+  }
+
+  _tickGuests(dt) {
+    for (const id of walkCrowd(this.actors.values(), dt, { x: this.player.x / TILE_SIZE, z: this.player.y / TILE_SIZE })) this.actors.delete(id);
+  }
+
+  /** Walking NPCs (schedules, challengers) follow a list of tile centres. */
+  _tickNpcWalks(dt) {
+    for (const a of this.actors.values()) {
+      if (!a.route) continue;
+      const next = a.route[0];
+      if (!next) {
+        a.route = null;
+        a.speed = 0;
+        a.npc.x = Math.floor(a.x);
+        a.npc.y = Math.floor(a.z);
+        this._refreshNpcGrid();
+        a.arrived?.();
+        a.arrived = null;
+        continue;
+      }
+      const dx = next.x + 0.5 - a.x;
+      const dz = next.y + 0.5 - a.z;
+      const dist = Math.hypot(dx, dz);
+      const step = a.routeSpeed * dt;
+      if (dist <= step) { a.x = next.x + 0.5; a.z = next.y + 0.5; a.route.shift(); continue; }
+      a.x += (dx / dist) * step;
+      a.z += (dz / dist) * step;
+      a.facing = Math.atan2(dx, dz);
+      a.speed = a.routeSpeed;
+    }
+  }
+
+  _walkNpc(npc, goal, speed = 3) {
+    const actor = this.actors.get(npc.id);
+    if (!actor) return Promise.resolve();
+    const from = { x: Math.floor(actor.x), y: Math.floor(actor.z) };
+    const route = findPath(this.collisionGrid, from, goal);
+    if (!route.length) {
+      return Promise.resolve();
+    }
+    actor.arrived?.();
+    return new Promise((resolve) => {
+      Object.assign(actor, { route, routeSpeed: speed, arrived: resolve });
+    });
+  }
+
+  /** Copy of the collision grid with every guest's tile taken. */
+  _refreshNpcGrid() {
+    this.npcGrid = this.collisionGrid.map((row) => row.slice());
+    for (const npc of this.currentNpcs) {
+      if (this.npcGrid[npc.y]?.[npc.x] != null) this.npcGrid[npc.y][npc.x] = 1;
+    }
+  }
+
+  // ─── Clock ─────────────────────────────────────────────────────────────
+
+  /** Keep the legacy clock in step so old saves and the HUD read a real time. */
   _mirrorWorldTime(cycle) {
-    // Offset so Dawn starts at 05:00 and the HUD clock matches the phase label.
     const minutes = worldTimeForDayProgress(cycle.dayProgress ?? 0);
     this.saveAdapter.rpg.worldTime = minutes;
     return minutes;
   }
 
   /**
-   * The overworld's heartbeat. One clock drives the tint, NPC schedules, and
-   * the resort's daily pressure — charges, the rotating reservation
-   * requirement, and eviction — so the RPG player feels what the terminal
-   * player feels.
+   * One clock drives the light, NPC schedules and the resort's daily pressure
+   * (charges, the rotating reservation requirement, eviction), so the RPG
+   * player feels what the casino player feels.
    */
   _tickWorldCycle() {
-    if (!this.scene.isActive()) return;
     const cycle = syncWorldCycle(this.session);
     this._mirrorWorldTime(cycle);
-
     if (cycle.advanced) {
       for (const message of cycle.messages) {
         this.dialogue?.showSystemMessage?.(message, { speaker: "Front Desk", durationMs: 4200 });
@@ -453,7 +372,6 @@ export class OverworldScene extends Phaser.Scene {
       this.saveAdapter.persist();
       this._announceDay(cycle);
     }
-
     if (cycle.roomEvicted && !this._wasEvicted) {
       this.dialogue?.showSystemMessage?.(
         "Your key stops working. Settle the folio at the front desk or win it back on the floor.",
@@ -461,14 +379,14 @@ export class OverworldScene extends Phaser.Scene {
       );
     }
     this._wasEvicted = Boolean(cycle.roomEvicted);
-
     if (cycle.phase.id !== this._lastPhaseId) {
       this._lastPhaseId = cycle.phase.id;
       this.dayPhase = cycle.phase;
-      this._applyDayNightTint(cycle.dayProgress * 1440);
       this._repositionNpcsForPhase();
-      const mapDef = getMapDefinition(this.currentMapId);
-      this.onMapBanner?.(mapDef.label ?? this.currentMapId, placardSub(mapDef, cycle.phase.label));
+      this._turnCrowd();
+      this.view.setPhase?.(cycle.phase.id);
+      this.audio?.playRoom?.(this.currentMapId, getMapDefinition(this.currentMapId).bgm, cycle.phase.id);
+      this._introduceRoom();
     }
     this.onHudUpdate?.();
   }
@@ -477,40 +395,40 @@ export class OverworldScene extends Phaser.Scene {
   _announceDay(cycle) {
     const state = cycle ?? getWorldCycleState(this.session);
     this.dialogue?.showSystemMessage?.(
-      `Day ${state.displayDay} · ${state.phase.label} — ${reservationStatusMessage(this.session)}`,
+      `Day ${state.displayDay}. ${reservationStatusMessage(this.session)}`,
       { speaker: "Resort", durationMs: 3600 },
     );
   }
 
-  /** Walk NPCs to their positions for the new day phase. */
+  /** Send NPCs to their places for the new part of the day. */
   _repositionNpcsForPhase() {
     const worldTime = this.saveAdapter.rpg.worldTime ?? 720;
-    for (const npc of this.currentNpcs ?? []) {
+    for (const npc of this.currentNpcs) {
       const pos = resolveNpcPosition(npc, worldTime, this.dayPhase?.id);
-      if (pos.x === npc.x && pos.y === npc.y) continue;
-      npc.x = pos.x;
-      npc.y = pos.y;
-      const sprite = this.npcSprites.get(npc.id);
-      const label = this.npcLabels.get(npc.id);
-      const { x: tx, y: ty } = tileToSprite(pos.x, pos.y);
-      if (sprite) this.tweens.add({ targets: sprite, x: tx, y: ty, duration: 600 });
-      if (label) this.tweens.add({ targets: label, x: tx, y: tileHeadY(pos.y), duration: 600 });
+      if (pos.x !== npc.x || pos.y !== npc.y) this._walkNpc(npc, pos, 2);
     }
   }
 
-  /** First visit to a room counts toward exploration and the trainer card. */
+  // ─── Progress ──────────────────────────────────────────────────────────
+
+  /** First visit to a room counts toward exploration and the trainer card. @returns {boolean} whether this is it */
   _recordMapVisit(mapId) {
     const rpg = this.saveAdapter.rpg;
     if (!rpg.mapVisits || typeof rpg.mapVisits !== "object") rpg.mapVisits = {};
     const first = !rpg.mapVisits[mapId];
     rpg.mapVisits[mapId] = (rpg.mapVisits[mapId] ?? 0) + 1;
-    if (first) this.saveAdapter.persist();
+    if (first) {
+      track("room", { map: mapId });
+      this.questManager?.syncDerived?.();
+      this.saveAdapter.persist();
+    }
+    return first;
   }
 
-  /**
-   * Walk speed scales with MGM Rewards tier; Platinum+ guests get the comped
-   * golf cart, which is the RPG's bicycle.
-   */
+  /** Rooms of real size are walked through at a real walk, 2.4 metres a second, and a real run, 5; the others are smaller than life and keep their pace. */
+  _pace(run = false) { return this.view?.room?.traced ? (run ? 5 / 8.125 : 2.4 / 5.5) : 1; }
+
+  /** Walk speed scales with MGM Rewards tier; Platinum and up get the comped cart. */
   _applyWalkSpeed() {
     const rpg = this.saveAdapter.rpg;
     const idx = tierIndex(tierForWagered(this.session.rewards?.lifetimeWagered ?? 0).id);
@@ -523,233 +441,190 @@ export class OverworldScene extends Phaser.Scene {
     this.runSpeed = TILE_SIZE * 8.125 + idx * SPEED_PER_TIER * 2 + cart;
   }
 
-  /**
-   * Stamp transparent edge fringes where two floor types meet — sand↔water foam,
-   * wet shoreline, gold path into carpet, pool-deck caustic. Keeps the grid from
-   * reading as wallpaper seams.
-   */
-  _placeFringes(ground, x, y, cx, cy) {
-    const tile = ground[y][x];
-    for (const { dx, dy, dir } of FRINGE_DIRS) {
-      const nx = x + dx;
-      const ny = y + dy;
-      if (nx < 0 || ny < 0 || nx >= MAP_WIDTH || ny >= MAP_HEIGHT) continue;
-      const neighbor = ground[ny][nx];
-      for (const rule of FRINGE_RULES) {
-        if (tile !== rule.tile || neighbor !== rule.neighbor) continue;
-        const fringe = this.add.image(cx, cy, fringeTextureKey(rule.kind, dir));
-        fringe.setDepth(0.5);
-        this.groundLayer.add(fringe);
-        break;
-      }
-    }
-  }
+  // ─── Input ─────────────────────────────────────────────────────────────
 
-  /** Water frame cycling + soft neon/lamp pulse — the world stays alive at rest. */
-  _startAtmosphere() {
-    this._waterFrame = 0;
-    for (const sprite of this._glowSprites) {
-      this.tweens.add({
-        targets: sprite,
-        alpha: { from: 1, to: 0.78 },
-        duration: 700 + Math.floor(Math.random() * 500),
-        yoyo: true,
-        repeat: -1,
-        ease: "Sine.easeInOut",
-      });
-    }
-  }
-
-  _tickWaterAnim(time) {
-    if (!this._waterSprites?.length) return;
-    const frame = Math.floor(time / 380) % WATER_FRAMES;
-    if (frame === this._waterFrame) return;
-    this._waterFrame = frame;
-    for (const img of this._waterSprites) {
-      const wx = img.getData("wx");
-      const wy = img.getData("wy");
-      img.setTexture(groundTileKey(TILE.WATER, wx, wy, frame));
-    }
-  }
-
-  _createZoneSigns(mapId) {
-    // Authored rooms carry their own signage; MAP_ZONE_SIGNS only covers the
-    // procedural fallback floor.
-    const signs = getMapDefinition(mapId).signs ?? MAP_ZONE_SIGNS[mapId];
-    if (!signs?.length) return;
-    this.zoneSigns = [];
-    const fontSize = Math.max(7, Math.round(TILE_SIZE * 0.28));
-    for (const sign of signs) {
-      const x = sign.x * TILE_SIZE + TILE_SIZE / 2;
-      const y = sign.y * TILE_SIZE + TILE_SIZE / 2;
-      const padW = sign.text.length * fontSize * 0.72 + 14;
-      const padH = fontSize + 10;
-      // Sign data carries CSS colors for the text style; the shapes need ints.
-      const strokeInt = sign.stroke ? Number.parseInt(sign.stroke.replace("#", ""), 16) : 0xe8c547;
-      const glow = this.add.rectangle(x, y, padW + 4, padH + 4, 0xe8c547, 0.12);
-      glow.setDepth(2);
-      const bg = this.add.rectangle(x, y, padW, padH, 0x0a0812, 0.9);
-      bg.setStrokeStyle(2, strokeInt);
-      bg.setDepth(3);
-      const inner = this.add.rectangle(x, y, padW - 4, padH - 4, 0x14101f, 0.55);
-      inner.setStrokeStyle(1, 0x684810);
-      inner.setDepth(3);
-      const text = this.add.text(x, y, sign.text, {
-        fontFamily: "Press Start 2P",
-        fontSize: `${fontSize}px`,
-        color: sign.color ?? "#ffe890",
-        stroke: sign.stroke ?? "#684810",
-        strokeThickness: 2,
-      }).setOrigin(0.5).setDepth(4);
-      this.zoneSigns.push(glow, bg, inner, text);
-    }
-  }
-
-  _createNpcLabel(x, y, displayName, isPit = false) {
-    const shortName = isPit ? displayName : displayName.split(" ").slice(-1)[0];
-    const fontSize = Math.max(7, Math.round(TILE_SIZE * (isPit ? 0.26 : 0.3)));
-    const text = this.add.text(0, 0, shortName, {
-      fontFamily: "Press Start 2P",
-      fontSize: `${fontSize}px`,
-      color: isPit ? "#b8ffd0" : "#ffe890",
-      stroke: "#0a0812",
-      strokeThickness: 3,
-    }).setOrigin(0.5);
-    const padX = 8;
-    const padY = 4;
-    const w = text.width + padX * 2;
-    const h = text.height + padY * 2;
-    const bg = this.add.rectangle(0, 0, w, h, 0x0a0812, 0.88);
-    bg.setStrokeStyle(2, isPit ? 0x30a858 : 0xe8c547);
-    const container = this.add.container(x, y, [bg, text]);
-    container.setDepth(12);
-    return container;
-  }
-
-  _applyDayNightTint(worldTime) {
-    const phaseId = this.dayPhase?.id ?? phaseIdForWorldTime(worldTime);
-    const wash = PHASE_WASH[phaseId] ?? PHASE_WASH[1];
-    this.cameras.main.setBackgroundColor(wash.bg);
-    if (wash.alpha === 0) {
-      this._phaseOverlay?.destroy();
-      this._phaseOverlay = null;
-      return;
-    }
-    if (!this._phaseOverlay) {
-      this._phaseOverlay = this.add.rectangle(
-        MAP_WIDTH * TILE_SIZE / 2,
-        MAP_HEIGHT * TILE_SIZE / 2,
-        MAP_WIDTH * TILE_SIZE,
-        MAP_HEIGHT * TILE_SIZE,
-        wash.tint,
-        wash.alpha,
-      ).setDepth(50).setScrollFactor(1);
-      return;
-    }
-    this._phaseOverlay.setFillStyle(wash.tint, wash.alpha);
-  }
-
-  /**
-   * Frame a handheld-sized window on the property.
-   *
-   * Zoom is the most we can magnify and still keep the minimum tile counts in
-   * view, so the narrow axis of a portrait phone decides rather than its height
-   * — driving off the height would squeeze the view down to a few tiles wide.
-   * Steps of a half land one 16px art pixel on a whole number of screen pixels;
-   * anything else shimmers as the camera pans.
-   */
-  _fitCamera() {
-    const worldW = MAP_WIDTH * TILE_SIZE;
-    const worldH = MAP_HEIGHT * TILE_SIZE;
-    const vw = this.scale.width;
-    const vh = this.scale.height;
-    const framed = Math.min(
-      vw / (MIN_VIEW_TILES_X * TILE_SIZE),
-      vh / (MIN_VIEW_TILES_Y * TILE_SIZE),
-    );
-    const cover = Math.max(vw / worldW, vh / worldH);
-    this.cameras.main.setZoom(Math.max(1, Math.floor(framed * 2) / 2, cover));
-  }
-
-  _setupTouchInput() {
-    this.input.addPointer(2);
-    this.input.on("pointerdown", (pointer) => {
-      if (!pointer.wasTouch && pointer.button !== 0) return;
-      if (!this.canMove || this.isMenuOpen?.()
-          || (this.dialogue?.isBlocking?.() ?? this.dialogue?.isActive?.())
-          || this.encounters.isAnyActive?.()) return;
-
-      const world = this.cameras.main.getWorldPoint(pointer.x, pointer.y);
-      const tileX = Math.floor(world.x / TILE_SIZE);
-      const tileY = Math.floor(world.y / TILE_SIZE);
-
-      // The prompt bobbing over a guest's head is a button as much as they are.
-      if (this.nearbyNpc && this.interactIcon.visible
-          && tileX === Math.floor(this.interactIcon.x / TILE_SIZE)
-          && tileY === Math.floor(this.interactIcon.y / TILE_SIZE)) {
-        this._tryInteract();
+  _bindInput() {
+    const MOVE = {
+      ArrowLeft: "left", KeyA: "left", ArrowRight: "right", KeyD: "right", ArrowUp: "up", KeyW: "up",
+      ArrowDown: "down", KeyS: "down", ShiftLeft: "run", ShiftRight: "run",
+    };
+    const BY_KEY = { a: "left", d: "right", w: "up", s: "down", shift: "run" };
+    const slot = (e) => MOVE[e.code] ?? MOVE[e.key] ?? BY_KEY[e.key?.toLowerCase?.()];
+    const typing = (e) => /^(INPUT|TEXTAREA|SELECT)$/.test(e.target?.tagName ?? "");
+    let panelKey = false;
+    const claim = () => { panelKey = this._blocked(); };
+    const down = (e) => {
+      this._trackKonami(e);
+      if (typing(e)) return;
+      const move = slot(e);
+      if (move) {
+        this.moveKeys[move] = true;
+        if (!this._blocked() && e.key.startsWith("Arrow")) e.preventDefault();
         return;
       }
-      this.walkTo(tileX, tileY);
-    });
-  }
-
-  /**
-   * World position of the player's feet. Tuxedo sprites use origin (0.5, 1),
-   * so the sprite position is the shoe line; the body centre is the same tile.
-   */
-  playerFoot() {
-    const at = this.player.body?.center;
-    return at ? { x: at.x, y: at.y } : { x: this.player.x, y: this.player.y + FOOT_DROP };
-  }
-
-  /** Tile the player currently stands on, measured at the feet. */
-  playerTile() {
-    const at = this.playerFoot();
-    return {
-      x: Math.floor(at.x / TILE_SIZE),
-      y: Math.floor(at.y / TILE_SIZE),
+      // A key that just closed a panel must not also act on the room.
+      if (e.repeat || panelKey || this._blocked()) return;
+      const key = e.key;
+      if (key === "Escape" || key === "x" || key === "X") this.onOpenMenu?.();
+      else if (key === "t" || key === "T") this.onOpenMenu?.("trainer");
+      else if (key === "m" || key === "M") this.onOpenMenu?.("map");
+      else if ((key === "c" || key === "C") && !e.ctrlKey && !e.metaKey) this.openPhoto();
+      else if (["e", "E", "Enter", " "].includes(key)) {
+        if (e.target?.closest?.("button, a")) return;
+        e.preventDefault();
+        this._tryInteract();
+      }
+    };
+    const up = (e) => { const move = slot(e); if (move) this.moveKeys[move] = false; };
+    const clear = () => {
+      for (const key of Object.keys(this.moveKeys)) this.moveKeys[key] = false;
+      this.touchPad?._releaseAll();
+    };
+    const pointer = (e) => {
+      if (e.pointerType === "mouse" && e.button !== 0) return;
+      if (this._blocked()) return;
+      const box = this.canvas.getBoundingClientRect();
+      this._tap(e.clientX - box.left, e.clientY - box.top);
+    };
+    const wheel = (e) => {
+      if (this._blocked()) return;
+      e.preventDefault();
+      this.view.zoomBy(e.deltaY > 0 ? 1.08 : 1 / 1.08);
+    };
+    window.addEventListener("keydown", claim, true);
+    window.addEventListener("keydown", down);
+    window.addEventListener("keyup", up);
+    window.addEventListener("blur", clear);
+    this.canvas.addEventListener("pointerdown", pointer);
+    this.canvas.addEventListener("wheel", wheel, { passive: false });
+    this.labels.onPrompt = () => this.touchInteract();
+    this._clearKeys = clear;
+    this._unbind = () => {
+      window.removeEventListener("keydown", claim, true);
+      window.removeEventListener("keydown", down);
+      window.removeEventListener("keyup", up);
+      window.removeEventListener("blur", clear);
     };
   }
 
-  /**
-   * Where to put the sprite so its feet land in the middle of a tile.
-   */
-  _footTarget(tileX, tileY) {
-    return tileToSprite(tileX, tileY);
+  /** The pad's A button and the on-screen prompt. */
+  touchInteract() {
+    if (this._blocked()) return;
+    this._clearMovePath();
+    this._tryInteract();
+  }
+
+  /** Hand the camera to the player. Escape gives it back. */
+  openPhoto() {
+    if (this._blocked()) return;
+    if (!this.view.beginPhoto) {
+      this.dialogue.showSystemMessage("Photo mode needs the 3D picture. This browser is showing the floor plan.", { passing: true });
+      return;
+    }
+    this._clearMovePath();
+    this._clearKeys();
+    this.chatter.clear();
+    this.photo.open();
+  }
+
+  /** True while anything else owns the player. */
+  _blocked() {
+    return !this.canMove || this.photo.active || this.isMenuOpen?.() || (this.dialogue?.isBlocking?.() ?? this.dialogue?.isActive?.())
+      || Boolean(this.encounters?.isAnyActive?.());
+  }
+
+  _tap(px, py) {
+    const hit = this.view.pick(px, py);
+    if (!hit) return;
+    // People are tall: a tap on someone's head lands on the floor behind them.
+    let best = null;
+    let bestDist = 34;
+    for (const npc of this.currentNpcs) {
+      const actor = this.actors.get(npc.id);
+      if (!actor) continue;
+      for (const y of [0.3, 0.9, 1.5]) {
+        const at = this.view.project(actor.x, y, actor.z);
+        const d = at ? Math.hypot(at.x - px, at.y - py) : Infinity;
+        if (d < bestDist) { bestDist = d; best = npc; }
+      }
+    }
+    if (best) { this.walkTo(best.x, best.y); return; }
+    // Furniture is tall too, so go by what the finger is on; then by anything small just beside it.
+    const on = this.view.touch?.(px, py) ?? hit;
+    let use = usableAt(this.usables, on.x, on.z, 0.2);
+    if (!use) {
+      bestDist = NEAR_MISS;
+      for (const item of this.usables) {
+        for (const y of [0.15, 0.5, 0.85]) {
+          const at = this.view.project(item.x, item.height * y, item.z);
+          const d = at ? Math.hypot(at.x - px, at.y - py) : Infinity;
+          if (d < bestDist) { bestDist = d; use = item; }
+        }
+      }
+    }
+    if (use) this.walkTo(Math.floor(use.x), Math.floor(use.z), use);
+    else this.walkTo(Math.floor(on.x), Math.floor(on.z), null);
+  }
+
+  _readMoveVector() {
+    const k = this.moveKeys;
+    const x = (k.right ? 1 : 0) - (k.left ? 1 : 0);
+    const y = (k.down ? 1 : 0) - (k.up ? 1 : 0);
+    if (x || y) return { x, y };
+    if (this.padVector && (this.padVector.x || this.padVector.y)) return this.padVector;
+    const pad = this.touchPad?.vector();
+    return pad ? { x: pad.x, y: pad.y } : { x: 0, y: 0 };
+  }
+
+  // ─── Walking ───────────────────────────────────────────────────────────
+
+  playerFoot() { return { x: this.player.x, y: this.player.y }; }
+
+  /** Tile the player currently stands on, measured at the feet. */
+  playerTile() {
+    return { x: Math.floor(this.player.x / TILE_SIZE), y: Math.floor(this.player.y / TILE_SIZE) };
   }
 
   /**
-   * Walk to a tapped tile, routing around anything solid.
-   *
-   * Tapping the guest standing behind a rope, or the door on the far side of a
-   * slot bank, should send the player there and then do the obvious thing —
-   * talk, or step through — rather than making them steer.
-   *
+   * Walk to a tapped tile, routing around anything solid. Tapping a guest, a
+   * table or a slot machine walks up to it and uses it. `on` names the thing
+   * when the caller knows it; null means the floor and nothing else.
    * @returns {boolean} whether a route was found
    */
-  walkTo(tileX, tileY) {
+  walkTo(tileX, tileY, on = undefined) {
     const start = this.playerTile();
-    const npc = this._npcAtTile(tileX, tileY);
-    const goal = npc
-      ? nearestReachable(this.collisionGrid, start, { x: npc.x, y: npc.y }, 2)
-      : nearestReachable(this.collisionGrid, start, { x: tileX, y: tileY });
+    const npc = on ? null : this._npcAtTile(tileX, tileY);
+    const use = npc ? null : on === undefined ? usableAt(this.usables, tileX + 0.5, tileY + 0.5, 0.35) : on;
+    const target = npc ? { x: npc.x, y: npc.y } : { x: tileX, y: tileY };
+    const within = npc ? 2 : use ? standOff(use) : 3;
+    let grid = this.npcGrid;
+    let goal = nearestReachable(grid, start, target, within);
     if (!goal) {
-      this._showTapMarker(tileX, tileY, false);
+      grid = this.collisionGrid;
+      goal = nearestReachable(grid, start, target, within);
+    }
+    if (!goal) {
+      this.labels.tap(tileX + 0.5, tileY + 0.5, false);
       return false;
     }
-
     this.pendingTalk = npc?.id ?? null;
-    this._showTapMarker(goal.x, goal.y, true);
+    this.pendingUse = use ?? null;
+    this.labels.tap(goal.x + 0.5, goal.y + 0.5, true);
     if (goal.x === start.x && goal.y === start.y) {
       this.movePath = [];
-      if (npc) this._arriveAtNpc(npc);
+      const door = npc || use ? null : doorAt(this.currentMapId, start.x, start.y);
+      if (door) this._useDoor(door);
+      else this._finishWalk();
       return true;
     }
-    this.movePath = findPath(this.collisionGrid, start, goal)
-      .map((t) => this._footTarget(t.x, t.y));
+    const clear = grid.map((row) => row.slice());
+    for (const door of doorsForMap(this.currentMapId)) if (door.x !== goal.x || door.y !== goal.y) clear[door.y][door.x] = 1;
+    // Go around other doors: a step on one would leave the room.
+    const around = findPath(clear, start, goal);
+    this.movePath = (around.length ? around : findPath(grid, start, goal)).map((t) => tileToPx(t.x, t.y));
     if (!this.movePath.length) {
       this.pendingTalk = null;
+      this.pendingUse = null;
       return false;
     }
     this.moveTarget = this.movePath[0];
@@ -757,54 +632,33 @@ export class OverworldScene extends Phaser.Scene {
   }
 
   _npcAtTile(tileX, tileY) {
-    return (this.currentNpcs ?? []).find((npc) => npc.x === tileX && npc.y === tileY) ?? null;
-  }
-
-  /** Turn to the NPC that was tapped and open with them. */
-  _arriveAtNpc(npc) {
-    this._faceToward(npc.x * TILE_SIZE + TILE_SIZE / 2, npc.y * TILE_SIZE + TILE_SIZE / 2);
-    this.nearbyNpc = npc;
-    this._tryInteract();
+    return this.currentNpcs.find((npc) => npc.x === tileX && npc.y === tileY) ?? null;
   }
 
   _clearMovePath() {
     this.movePath = [];
     this.moveTarget = null;
     this.pendingTalk = null;
+    this.pendingUse = null;
   }
 
-  /** End of a tapped route: greet whoever was tapped. */
+  /** End of a tapped route: greet whoever, or use whatever, was tapped. */
   _finishWalk() {
-    const npc = this.pendingTalk
-      ? (this.currentNpcs ?? []).find((n) => n.id === this.pendingTalk)
-      : null;
+    const npc = this.pendingTalk ? this.currentNpcs.find((n) => n.id === this.pendingTalk) : null;
+    const use = this.pendingUse;
     this.pendingTalk = null;
-    if (npc) this._arriveAtNpc(npc);
-  }
-
-  /** Brief reticle where the tap landed, so touch input feels answered. */
-  _showTapMarker(tileX, tileY, reachable) {
-    this._tapMarker?.destroy();
-    const color = reachable ? 0xe8c547 : 0xf07178;
-    const marker = this.add.rectangle(
-      tileX * TILE_SIZE + TILE_SIZE / 2,
-      tileY * TILE_SIZE + TILE_SIZE / 2,
-      TILE_SIZE * 0.7,
-      TILE_SIZE * 0.7,
-    );
-    marker.setStrokeStyle(2, color, 0.9);
-    marker.setDepth(8);
-    this._tapMarker = marker;
-    this.tweens.add({
-      targets: marker,
-      scale: reachable ? 0.55 : 1.25,
-      alpha: 0,
-      duration: reachable ? 360 : 260,
-      onComplete: () => {
-        marker.destroy();
-        if (this._tapMarker === marker) this._tapMarker = null;
-      },
-    });
+    this.pendingUse = null;
+    if (npc) {
+      this._faceToward(npc.x * TILE_SIZE + CENTER, npc.y * TILE_SIZE + CENTER);
+      this.nearbyNpc = npc;
+      this.nearbyUse = null;
+      this._tryInteract();
+    } else if (use) {
+      this._faceToward(use.x * TILE_SIZE, use.z * TILE_SIZE);
+      this.nearbyNpc = null;
+      this.nearbyUse = use;
+      this._tryInteract();
+    }
   }
 
   _faceToward(wx, wy) {
@@ -812,225 +666,6 @@ export class OverworldScene extends Phaser.Scene {
     const dy = wy - this.player.y;
     if (Math.abs(dx) > Math.abs(dy)) this.facing = dx < 0 ? "left" : "right";
     else this.facing = dy < 0 ? "up" : "down";
-    this._applyPlayerAnim(false);
-  }
-
-  _isKeyDown(key) {
-    return Boolean(key?.isDown);
-  }
-
-  _readMoveVector() {
-    const left = this.moveKeys?.left || this._isKeyDown(this.cursors?.left) || this._isKeyDown(this.keys?.a);
-    const right = this.moveKeys?.right || this._isKeyDown(this.cursors?.right) || this._isKeyDown(this.keys?.d);
-    const up = this.moveKeys?.up || this._isKeyDown(this.cursors?.up) || this._isKeyDown(this.keys?.w);
-    const down = this.moveKeys?.down || this._isKeyDown(this.cursors?.down) || this._isKeyDown(this.keys?.s);
-    let x = 0;
-    let y = 0;
-    if (left) x -= 1;
-    if (right) x += 1;
-    if (up) y -= 1;
-    if (down) y += 1;
-    if (x === 0 && y === 0) {
-      const pad = this.touchPad?.vector();
-      if (pad) return { x: pad.x, y: pad.y };
-    }
-    return { x, y };
-  }
-
-  _applyPlayerAnim(moving) {
-    const appearance = { appearance: this.playerAppearance };
-    const key = playerAnimKey(appearance, this.facing, moving);
-    if (this.player.anims?.currentAnim?.key === key) return;
-    if (this.anims.exists(key)) {
-      this.player.anims.play(key, true);
-    } else {
-      this.player.setTexture(playerTextureKey(appearance, this.facing));
-    }
-  }
-
-  refreshPlayerAppearance() {
-    const rpg = this.saveAdapter.rpg;
-    this.playerArchetype = rpg.archetype || rpg.playerSprite || this.playerArchetype;
-    this.playerAppearance = normalizeAppearance(rpg);
-    ensurePlayerTextures(this, this.playerAppearance);
-    this.player.anims?.stop();
-    this.player.setTexture(playerTextureKey({ appearance: this.playerAppearance }, this.facing));
-    this._applyPlayerAnim(this._moving);
-  }
-
-  update(_time, delta) {
-    if (!this.player?.body) return;
-
-    this._tickWaterAnim(_time);
-    if (this.playerShadow) {
-      this.playerShadow.setPosition(this.player.x, this.player.y + FOOT_DROP + 2);
-    }
-
-    // Physics runs after update(), so this is how far the last frame got us.
-    this._lastFrameTravel = Math.hypot(
-      this.player.x - (this._prevX ?? this.player.x),
-      this.player.y - (this._prevY ?? this.player.y),
-    );
-    this._prevX = this.player.x;
-    this._prevY = this.player.y;
-
-    const dialogueBlocking = this.dialogue?.isBlocking?.() ?? this.dialogue?.isActive?.();
-    const dialogueVisible = Boolean(this.dialogue?.isActive?.());
-    // Toasts must not freeze the guest, but any visible dialogue still owns the
-    // thumb pad so A/B don't fire under the text box.
-    if (dialogueVisible || this.isMenuOpen?.() || this.encounters.isAnyActive?.()
-        || this.encounters.blackjack?.isActive()) {
-      this.touchPad?.setActive(false);
-    }
-    if (!this.canMove || this.isMenuOpen?.() || dialogueBlocking
-        || this.encounters.isAnyActive?.() || this.encounters.blackjack?.isActive()) {
-      this.player.body.setVelocity(0, 0);
-      // Whatever just interrupted us outranks a tapped route.
-      if (this.moveTarget) this._clearMovePath();
-      if (this._moving) {
-        this._moving = false;
-        this._applyPlayerAnim(false);
-      }
-      return;
-    }
-
-    if (Phaser.Input.Keyboard.JustDown(this.keys.esc) || Phaser.Input.Keyboard.JustDown(this.keys.x)) {
-      this.onOpenMenu?.();
-      return;
-    }
-    if (Phaser.Input.Keyboard.JustDown(this.keys.t)) {
-      this.onOpenMenu?.("trainer");
-      return;
-    }
-
-    if (!dialogueVisible) this.touchPad?.setActive(true);
-
-    const run = this.moveKeys?.run || this._isKeyDown(this.keys.shift)
-      || Boolean(this.touchPad?.vector().run);
-    const speed = run ? (this.runSpeed ?? TILE_SIZE * 8.125) : (this.walkSpeed ?? TILE_SIZE * 5.5);
-    let { x: mx, y: my } = this._readMoveVector();
-
-    if (mx === 0 && my === 0 && this.moveTarget) {
-      const foot = this.playerFoot();
-      const dx = this.moveTarget.x - foot.x;
-      const dy = this.moveTarget.y - foot.y;
-      const dist = Math.sqrt(dx * dx + dy * dy);
-      if (dist < TILE_SIZE * 0.2) {
-        this.movePath?.shift();
-        this.moveTarget = this.movePath?.[0] ?? null;
-        if (!this.moveTarget) this._finishWalk();
-      } else {
-        mx = dx / dist;
-        my = dy / dist;
-        if (Math.abs(mx) > Math.abs(my)) this.facing = mx < 0 ? "left" : "right";
-        else this.facing = my < 0 ? "up" : "down";
-      }
-    } else if (mx !== 0 || my !== 0) {
-      // Taking the keys back cancels the route.
-      this._clearMovePath();
-    }
-
-    const mag = Math.hypot(mx, my);
-    if (mag > 1) {
-      mx /= mag;
-      my /= mag;
-    }
-    const assisted = this._cornerAssist(mx, my);
-    const vx = assisted.x * speed;
-    const vy = assisted.y * speed;
-    this.player.body.setVelocity(vx, vy);
-
-    // A guest can wander into a planned route. Give up rather than shove.
-    if (this.moveTarget) {
-      this._stalledFor = this._lastFrameTravel < 0.4 ? this._stalledFor + delta : 0;
-      if (this._stalledFor > 500) {
-        this._clearMovePath();
-        this._stalledFor = 0;
-      }
-    } else {
-      this._stalledFor = 0;
-    }
-
-    const moving = vx !== 0 || vy !== 0;
-    if (moving) {
-      if (Math.abs(vx) > Math.abs(vy)) this.facing = vx < 0 ? "left" : "right";
-      else this.facing = vy < 0 ? "up" : "down";
-      this._footTimer += delta;
-      if (this._footTimer > 200) {
-        this._footTimer = 0;
-        if (this.saveAdapter.rpg.options?.footsteps !== false) {
-          const { x: tx, y: ty } = this.playerTile();
-          this.audio?.sfx?.(FOOTSTEP_SFX[this.groundGrid?.[ty]?.[tx]] ?? "foot_carpet");
-        }
-      }
-    }
-
-    if (moving !== this._moving || moving) {
-      this._moving = moving;
-      this._applyPlayerAnim(moving);
-    }
-
-    this._updateNearbyNpc();
-    this._checkChallengers();
-    this._checkDoorTriggers();
-    this._checkZoneTriggers();
-
-    if (Phaser.Input.Keyboard.JustDown(this.keys.e) ||
-        Phaser.Input.Keyboard.JustDown(this.keys.enter) ||
-        Phaser.Input.Keyboard.JustDown(this.keys.space)) {
-      this._tryInteract();
-    }
-
-    this._autosavePosition(delta);
-  }
-
-  /** True if the player's physics body overlaps any solid tile. */
-  _bodyHitsWall() {
-    const body = this.player?.body;
-    if (!body) return true;
-    const x0 = Math.floor(body.x / TILE_SIZE);
-    const y0 = Math.floor(body.y / TILE_SIZE);
-    const x1 = Math.floor((body.right - 0.01) / TILE_SIZE);
-    const y1 = Math.floor((body.bottom - 0.01) / TILE_SIZE);
-    for (let ty = y0; ty <= y1; ty++) {
-      for (let tx = x0; tx <= x1; tx++) {
-        if (this._isBlocked(tx, ty)) return true;
-      }
-    }
-    return false;
-  }
-
-  /**
-   * Post-physics slide collision: keep X or Y from the previous frame so the
-   * player can walk past plants/walls instead of freezing when a corner clips.
-   */
-  _resolveCollision() {
-    if (!this.player?.body || !this.canMove) return;
-    if (!this._bodyHitsWall()) return;
-
-    const body = this.player.body;
-    const prevX = this._prevX ?? this.player.x;
-    const prevY = this._prevY ?? this.player.y;
-    const newX = this.player.x;
-    const newY = this.player.y;
-
-    // Slide on X (new X, old Y)
-    this.player.setPosition(newX, prevY);
-    if (!this._bodyHitsWall()) {
-      body.setVelocity(body.velocity.x, 0);
-      return;
-    }
-
-    // Slide on Y (old X, new Y)
-    this.player.setPosition(prevX, newY);
-    if (!this._bodyHitsWall()) {
-      body.setVelocity(0, body.velocity.y);
-      return;
-    }
-
-    // Fully blocked — revert
-    this.player.setPosition(prevX, prevY);
-    body.setVelocity(0, 0);
   }
 
   _isBlocked(tx, ty) {
@@ -1038,82 +673,237 @@ export class OverworldScene extends Phaser.Scene {
     return this.collisionGrid[ty][tx] === 1;
   }
 
-  /**
-   * Slip past the edge of a doorway instead of stopping dead on it.
-   * @returns {{x: number, y: number}}
-   */
-  _cornerAssist(mx, my) {
-    if (!this.player?.body || this.moveTarget) return { x: mx, y: my };
-    if ((mx !== 0) === (my !== 0)) return { x: mx, y: my };
+  _hitsWall(x, y) {
+    for (const ox of [-FEET.w, FEET.w]) {
+      for (const oy of [-FEET.h, FEET.h]) {
+        if (this._isBlocked(Math.floor((x + ox) / TILE_SIZE), Math.floor((y + oy) / TILE_SIZE))) return true;
+      }
+    }
+    return false;
+  }
 
-    const { x: cx, y: cy } = this.player.body.center;
-    const tx = Math.floor(cx / TILE_SIZE);
-    const ty = Math.floor(cy / TILE_SIZE);
+  /** Guests are solid to a player steering by hand, never to a planned route. Returns who is in the way: nobody walks into somebody's arms. */
+  _hitsGuest(x, y) {
+    if (this.moveTarget) return null;
+    for (const npc of this.currentNpcs) {
+      const a = this.actors.get(npc.id);
+      if (!a || a.route || a.object) continue;
+      const dx = x - a.x * TILE_SIZE;
+      const dy = y - a.z * TILE_SIZE;
+      const now = Math.hypot(this.player.x - a.x * TILE_SIZE, this.player.y - a.z * TILE_SIZE);
+      const then = Math.hypot(dx, dy);
+      if (then < ARMS_LENGTH && then < now) return a;
+    }
+    return null;
+  }
+
+  /** Slide along whichever axis is free, in steps too short to tunnel. */
+  _move(dx, dy) {
+    const steps = Math.max(1, Math.ceil(Math.max(Math.abs(dx), Math.abs(dy)) / 8));
+    const free = (x, y) => (!this._hitsWall(x, y) || this._hitsWall(this.player.x, this.player.y)) && !this._hitsGuest(x, y);
+    for (let i = 0; i < steps; i += 1) {
+      const sx = dx / steps;
+      const sy = dy / steps;
+      if (sx && free(this.player.x + sx, this.player.y)) this.player.x += sx;
+      if (sy && free(this.player.x, this.player.y + sy)) this.player.y += sy;
+      // Someone stands in the way: slip round them on the side you are on already.
+      const who = this._hitsGuest(this.player.x + sx, this.player.y + sy);
+      if (who) {
+        const ax = this.player.x - who.x * TILE_SIZE; const ay = this.player.y - who.z * TILE_SIZE;
+        const side = Math.sign(sx * ay - sy * ax) || 1; const far = Math.hypot(ax, ay) || 1; const step = Math.hypot(sx, sy) * 0.7;
+        const ox = (-ay / far) * side * -step; const oy = (ax / far) * side * -step;
+        const px = this.player.x + (ox * sx + oy * sy < 0 ? -ox : ox); const py = this.player.y + (ox * sx + oy * sy < 0 ? -oy : oy);
+        if (!this._hitsWall(px, py)) { this.player.x = px; this.player.y = py; }
+      }
+    }
+    this.player.x = Math.min(MAP_WIDTH * TILE_SIZE - FEET.w, Math.max(FEET.w, this.player.x));
+    this.player.y = Math.min(MAP_HEIGHT * TILE_SIZE - FEET.h, Math.max(FEET.h, this.player.y));
+  }
+
+  /** Slip past the edge of a doorway instead of stopping dead on it. */
+  _cornerAssist(mx, my) {
+    if (this.moveTarget || (mx !== 0) === (my !== 0)) return { x: mx, y: my };
+    const tx = Math.floor(this.player.x / TILE_SIZE);
+    const ty = Math.floor(this.player.y / TILE_SIZE);
     const PUSH = 0.6;
     const DEADZONE = 3;
-
     if (mx !== 0) {
       const ahead = tx + Math.sign(mx);
-      if (!this._isBlocked(ahead, ty)) return { x: mx, y: my };
-      const off = cy - (ty * TILE_SIZE + TILE_SIZE / 2);
-      for (const dir of [-1, 1]) {
-        if (Math.sign(off) !== dir || Math.abs(off) < DEADZONE) continue;
-        if (this._isBlocked(tx, ty + dir) || this._isBlocked(ahead, ty + dir)) continue;
-        return { x: mx, y: dir * PUSH };
+      const off = this.player.y - (ty * TILE_SIZE + CENTER);
+      const side = Math.sign(off);
+      if (!this._isBlocked(ahead, ty)) {
+        // Lined up with a gap but clipping its edge: drift to the middle.
+        return Math.abs(off) > CENTER - FEET.h && this._isBlocked(ahead, ty + side) ? { x: mx, y: -side * PUSH } : { x: mx, y: my };
       }
+      if (Math.abs(off) >= DEADZONE && !this._isBlocked(tx, ty + side) && !this._isBlocked(ahead, ty + side)) return { x: mx, y: side * PUSH };
     } else {
       const ahead = ty + Math.sign(my);
-      if (!this._isBlocked(tx, ahead)) return { x: mx, y: my };
-      const off = cx - (tx * TILE_SIZE + TILE_SIZE / 2);
-      for (const dir of [-1, 1]) {
-        if (Math.sign(off) !== dir || Math.abs(off) < DEADZONE) continue;
-        if (this._isBlocked(tx + dir, ty) || this._isBlocked(tx + dir, ahead)) continue;
-        return { x: dir * PUSH, y: my };
+      const off = this.player.x - (tx * TILE_SIZE + CENTER);
+      const side = Math.sign(off);
+      if (!this._isBlocked(tx, ahead)) {
+        return Math.abs(off) > CENTER - FEET.w && this._isBlocked(tx + side, ahead) ? { x: -side * PUSH, y: my } : { x: mx, y: my };
       }
+      if (Math.abs(off) >= DEADZONE && !this._isBlocked(tx + side, ty) && !this._isBlocked(tx + side, ahead)) return { x: side * PUSH, y: my };
     }
     return { x: mx, y: my };
   }
 
-  _updateNearbyNpc() {
-    let closest = null;
-    let closestDist = 999;
-    const foot = this.playerFoot();
+  // ─── Frame ─────────────────────────────────────────────────────────────
 
-    for (const npc of this.currentNpcs ?? []) {
-      const dx = foot.x - (npc.x * TILE_SIZE + TILE_SIZE / 2);
-      const dy = foot.y - (npc.y * TILE_SIZE + TILE_SIZE / 2);
-      const dist = Math.sqrt(dx * dx + dy * dy);
-      if (dist < this._touchInteractRadius && this._isFacingNpc(npc)) {
-        if (dist < closestDist) {
-          closestDist = dist;
-          closest = npc;
+  _frame(dt, t) {
+    this._time = t;
+    this._clock = (this._clock ?? 0) + dt;
+    if (this._clock > 4 && !this.photo.active) { this._clock = 0; this._tickWorldCycle(); }
+    this.update(t * 1000, dt * 1000);
+    this._tickGuests(dt);
+    this._tickNpcWalks(dt);
+    const player = this.actors.get("player");
+    const x = this.player.x / TILE_SIZE;
+    const z = this.player.y / TILE_SIZE;
+    const { photo } = this;
+    if (photo.active) photo.tick(dt);
+    Object.assign(player, {
+      x, z, facing: (photo.active ? photo.facing : null) ?? this._moveAngle ?? this.facing, speed: this._moving ? this._speed / TILE_SIZE : 0,
+      pose: photo.playerPose, visible: !photo.playerHidden,
+    });
+    this._faceNearby();
+    this.view.setClock?.(dayClock(this.session));
+    this.view.sync(this.actors.values(), dt, t);
+    this.view.frame({ x, z }, dt, t);
+    if (photo.active) return;
+    this.labels.update(this);
+    this.chatter.update(this, dt);
+  }
+
+  /** Whoever you are standing with looks at you. */
+  _faceNearby() {
+    for (const npc of this.currentNpcs) {
+      const a = this.actors.get(npc.id);
+      if (!a || a.object || a.route) continue;
+      const dx = this.player.x / TILE_SIZE - a.x;
+      const dz = this.player.y / TILE_SIZE - a.z;
+      a.facing = Math.hypot(dx, dz) < 2.4 ? Math.atan2(dx, dz) : a.home;
+    }
+  }
+
+  update(_time, delta) {
+    const blocked = this._blocked();
+    this.touchPad?.setActive(!blocked);
+    if (blocked) {
+      this.player.body.setVelocity(0, 0);
+      // Whatever just interrupted us outranks a tapped route.
+      if (this.moveTarget) this._clearMovePath();
+      this._moving = false;
+      this._moveAngle = null;
+      this.nearbyShown = false;
+      return;
+    }
+    this.nearbyShown = true;
+
+    const run = this.moveKeys.run || Boolean(this.touchPad?.vector().run) || Boolean(this.padVector?.run);
+    const speed = (run ? this.runSpeed : this.walkSpeed) * this._pace(run);
+    let { x: mx, y: my } = this._readMoveVector();
+    const steering = mx !== 0 || my !== 0;
+    if (!steering && this.moveTarget) {
+      const dx = this.moveTarget.x - this.player.x;
+      const dy = this.moveTarget.y - this.player.y;
+      const dist = Math.hypot(dx, dy);
+      if (dist < Math.max(4, (speed * delta) / 1000)) {
+        this.player.setPosition(this.moveTarget.x, this.moveTarget.y);
+        this.movePath.shift();
+        this.moveTarget = this.movePath[0] ?? null;
+        if (!this.moveTarget) { this._finishWalk(); if (this._blocked()) return; }
+      } else { mx = dx / dist; my = dy / dist; }
+    } else if (steering) this._clearMovePath();
+
+    const mag = Math.hypot(mx, my);
+    if (mag > 1) { mx /= mag; my /= mag; }
+    const assisted = this._cornerAssist(mx, my);
+    const vx = assisted.x * speed;
+    const vy = assisted.y * speed;
+    this.player.body.setVelocity(vx, vy);
+    const before = this.playerFoot();
+    if (vx || vy) this._move((vx * delta) / 1000, (vy * delta) / 1000);
+    const travelled = Math.hypot(this.player.x - before.x, this.player.y - before.y);
+
+    if (this.moveTarget) {
+      this._stalledFor = travelled < 0.4 ? this._stalledFor + delta : 0;
+      if (this._stalledFor > 500) { this._clearMovePath(); this._stalledFor = 0; }
+    } else this._stalledFor = 0;
+
+    const moving = vx !== 0 || vy !== 0;
+    this._moving = moving;
+    this._speed = Math.hypot(vx, vy);
+    if (moving) {
+      if (Math.abs(mx) > Math.abs(my)) this.facing = mx < 0 ? "left" : "right";
+      else if (my) this.facing = my < 0 ? "up" : "down";
+      this._moveAngle = Math.atan2(mx, my);
+      this._footTimer += delta;
+      if (this._footTimer > (run ? 170 : 250)) {
+        this._footTimer = 0;
+        if (this.saveAdapter.rpg.options?.footsteps !== false) {
+          const { x: tx, y: ty } = this.playerTile();
+          this.audio?.footstep?.(this.view.room?.floorName(tx, ty), this.groundGrid?.[ty]?.[tx], run);
         }
       }
     }
 
+    this._updateNearby();
+    this._checkChallengers();
+    this._checkDoorTriggers();
+    this._checkZoneTriggers();
+    // A door has already saved where we are going.
+    if (this.canMove) this._autosavePosition(delta);
+  }
+
+  // ─── Who and what is in reach ──────────────────────────────────────────
+
+  _updateNearby() {
+    const foot = this.playerFoot();
+    let closest = null;
+    let best = Infinity;
+    for (const npc of this.currentNpcs) {
+      const dx = npc.x * TILE_SIZE + CENTER - foot.x;
+      const dy = npc.y * TILE_SIZE + CENTER - foot.y;
+      const dist = Math.hypot(dx, dy);
+      const reach = TILE_SIZE * (dist > TALK_REACH * TILE_SIZE && this._counterBetween(npc) ? COUNTER_REACH : TALK_REACH);
+      if (dist < reach && dist < best && this._facingPoint(dx, dy, dist)) { best = dist; closest = npc; }
+    }
     this.nearbyNpc = closest;
-    if (closest) {
-      this.interactIcon.setVisible(true);
-      this.interactIcon.setPosition(
-        closest.x * TILE_SIZE + TILE_SIZE / 2,
-        tileHeadY(closest.y) - 8
-      );
-    } else {
-      this.interactIcon.setVisible(false);
+    this.nearbyUse = null;
+    if (closest) return;
+    best = USE_REACH;
+    const x = foot.x / TILE_SIZE;
+    const z = foot.y / TILE_SIZE;
+    for (const item of this.usables) {
+      const nx = Math.min(item.rect[2], Math.max(item.rect[0], x));
+      const nz = Math.min(item.rect[3], Math.max(item.rect[1], z));
+      const dist = Math.hypot(nx - x, nz - z);
+      const dirX = dist < 0.05 ? item.x - x : nx - x;
+      const dirZ = dist < 0.05 ? item.z - z : nz - z;
+      if (dist < best && this._facingPoint(dirX * TILE_SIZE, dirZ * TILE_SIZE, dist * TILE_SIZE)) { best = dist; this.nearbyUse = item; }
     }
   }
 
-  /**
-   * Trainer-battle logic: an NPC with a `sight` cone notices the player
-   * walking through it, marches over, and starts its dialogue/encounter.
-   * Each challenger fires once per save.
-   */
+  _facingPoint(dx, dy, dist) {
+    if (dist < 6) return true;
+    const [fx, fy] = DIRS[this.facing];
+    return (dx * fx + dy * fy) / dist > 0.62;
+  }
+
+  /** A solid tile straight between the player and this NPC. */
+  _counterBetween(npc) {
+    return counterBetween(this.collisionGrid, (x, y) => this.groundGrid[y]?.[x] === TILE.WALL, this.playerTile(), npc);
+  }
+
+  // ─── Challengers ───────────────────────────────────────────────────────
+
+  /** NPCs with a `sight` line walk up and start something, once per save. */
   _checkChallengers() {
     if (this._challengeRunning) return;
     const { x: px, y: py } = this.playerTile();
-    for (const npc of this.currentNpcs ?? []) {
-      if (!npc.sight) continue;
-      if (this.saveAdapter.hasFlag(`challenged_${npc.id}`)) continue;
+    for (const npc of this.currentNpcs) {
+      if (!npc.sight || this.saveAdapter.hasFlag(`challenged_${npc.id}`)) continue;
       if (!this._inSightCone(npc, px, py)) continue;
       this._runChallenge(npc);
       return;
@@ -1122,15 +912,16 @@ export class OverworldScene extends Phaser.Scene {
 
   _inSightCone(npc, px, py) {
     const { dir = npc.direction ?? "down", range = 4 } = npc.sight;
+    const axis = DIRS[dir] ?? DIRS.down;
     const dx = px - npc.x;
     const dy = py - npc.y;
-    const axis = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] }[dir] ?? [0, 1];
     const along = dx * axis[0] + dy * axis[1];
     const across = axis[0] === 0 ? dx : dy;
     if (along < 1 || along > range || across !== 0) return false;
-    // Walls break line of sight.
     for (let step = 1; step < along; step += 1) {
-      if (this._isBlocked(npc.x + axis[0] * step, npc.y + axis[1] * step)) return false;
+      const x = npc.x + axis[0] * step;
+      const y = npc.y + axis[1] * step;
+      if (this.groundGrid[y]?.[x] === TILE.WALL) return false;
     }
     return true;
   }
@@ -1140,95 +931,85 @@ export class OverworldScene extends Phaser.Scene {
     this.saveAdapter.setFlag(`challenged_${npc.id}`);
     this.canMove = false;
     this.player.body.setVelocity(0, 0);
-
-    const sprite = this.npcSprites.get(npc.id);
     this.audio?.sfx?.("secret");
-    const bang = this.add.text(
-      npc.x * TILE_SIZE + TILE_SIZE / 2,
-      npc.y * TILE_SIZE - 14,
-      "!",
-      { fontFamily: "Press Start 2P", fontSize: "10px", color: "#f07178", stroke: "#0a0812", strokeThickness: 3 }
-    ).setOrigin(0.5).setDepth(120);
 
-    if (sprite) {
-      await new Promise((resolve) => {
-        this.tweens.add({
-          targets: sprite,
-          x: this.player.x,
-          y: this.player.y + TILE_SIZE,
-          duration: 420,
-          ease: "Linear",
-          onComplete: resolve,
-        });
-      });
+    const actor = this.actors.get(npc.id);
+    const home = { x: npc.x, y: npc.y };
+    if (actor && !actor.object) {
+      actor.alert = this._time + 1.1;
+      const grid = this.collisionGrid.map((row) => row.slice());
+      const me = this.playerTile();
+      grid[me.y][me.x] = 1;
+      const beside = nearestReachable(grid, home, me, 1);
+      if (beside) await this._walkNpc(npc, beside, 5.5 * this._pace(true));
+      if (this.destroyed) return;
+      this._faceToward(actor.x * TILE_SIZE, actor.z * TILE_SIZE);
     }
-    bang.destroy();
 
     const dealer = npc.zone ? this._dealerForZone(npc.zone) : null;
-    const dialogueId = [npc.challengeDialogueId, dealer && `${dealer.id}_challenge`,
-      dealer && `${dealer.id}_greet`, npc.dialogueId]
+    const dialogueId = [npc.challengeDialogueId, dealer && `${dealer.id}_challenge`, dealer && `${dealer.id}_greet`, npc.dialogueId]
       .find((id) => id && this.dialogues[id]) ?? npc.dialogueId;
-
-    const result = await this.dialogue.start(dialogueId);
+    const result = await this._talk(npc, dialogueId);
     this._applyReputation(result);
-    const encounterId = result.encounter || npc.encounter;
-    if (encounterId) {
-      await this._runEncounter(encounterId, npc, dealer);
-    }
+    const encounterId = this._offered(result, npc);
+    if (encounterId) await this._runEncounter(encounterId, npc, dealer);
     this._challengeRunning = false;
     this.canMove = true;
+    if (actor && (npc.x !== home.x || npc.y !== home.y)) this._walkNpc(npc, home, 2.4 * this._pace(true));
+    this.questManager?.syncDerived?.();
     this.onHudUpdate?.();
+  }
+
+  /**
+   * What the conversation led to. Choosing "no" opens nothing; the NPC's own
+   * encounter only follows a conversation that never asked. A pit dealer always
+   * deals the game of the pit they are standing at.
+   */
+  _offered(result, npc) {
+    const id = result?.encounter ?? (result?.hadChoices ? null : npc.encounter);
+    if (id && npc.zone && TABLE_GAMES.has(id)) return npc.zone;
+    return id ?? null;
   }
 
   /** Add a dialogue result's reputation to the trainer card totals. */
   _applyReputation(result) {
     if (!result?.reputation) return;
     const rep = this.saveAdapter.rpg.reputation ?? { whales: 0, staff: 0, tourists: 0 };
-    for (const [key, value] of Object.entries(result.reputation)) {
-      rep[key] = (rep[key] ?? 0) + value;
-    }
+    for (const [key, value] of Object.entries(result.reputation)) rep[key] = (rep[key] ?? 0) + value;
     this.saveAdapter.rpg.reputation = rep;
   }
 
-  /** Called by main.js when the START menu closes. */
+  /** Called by main.js when the menu closes. */
   resumeFromMenu() {
     this.canMove = true;
     this._applyWalkSpeed();
     this.onHudUpdate?.();
   }
 
-  _isFacingNpc(npc) {
-    const { x: px, y: py } = this.playerFoot();
-    const nx = npc.x * TILE_SIZE + TILE_SIZE / 2;
-    const ny = npc.y * TILE_SIZE + TILE_SIZE / 2;
-    const dx = nx - px;
-    const dy = ny - py;
-    switch (this.facing) {
-      case "up": return dy < -TILE_SIZE * 0.125 && Math.abs(dx) < TILE_SIZE * 0.625;
-      case "down": return dy > TILE_SIZE * 0.125 && Math.abs(dx) < TILE_SIZE * 0.625;
-      case "left": return dx < -TILE_SIZE * 0.125 && Math.abs(dy) < TILE_SIZE * 0.625;
-      case "right": return dx > TILE_SIZE * 0.125 && Math.abs(dy) < TILE_SIZE * 0.625;
-      default: return false;
-    }
-  }
-
+  /** Tonight's dealer for a pit. Nobody works two tables at once. */
   _dealerForZone(zone) {
+    const busy = new Set();
+    for (const pit of TABLE_GAMES) {
+      const due = getSessionDealer(this.session, pit);
+      const dealer = busy.has(due.id) ? dealersForGame(pit).find((d) => !busy.has(d.id)) ?? due : due;
+      if (pit === zone) return resolveDealerFromManifest(this.session, dealer);
+      busy.add(dealer.id);
+    }
     return getSessionDealer(this.session, zone);
   }
 
-  _resolveNpcDisplayName(npc) {
-    if (npc.zone) {
-      return this._dealerForZone(npc.zone).name;
-    }
-    return resolveNpc(this.session, npc.id, { fallbackName: npc.name }).name;
+  /** Whoever answers to this person's name today: tonight's dealer for a pit, a renamed member of staff, or themselves. */
+  npcName(npc) {
+    if (npc.zone) return this._dealerForZone(npc.zone).name;
+    return withRoomNumber(resolveNpc(this.session, npc.id, { fallbackName: npc.name }).name, this.session);
   }
 
   _resolveDealerDialogueId(dealerId, baseKind) {
     const returnId = `${dealerId}_return`;
-    const greetId = `${dealerId}_greet`;
-    if (baseKind === "return" && this.dialogues[returnId]) return returnId;
-    return greetId;
+    return baseKind === "return" && this.dialogues[returnId] ? returnId : `${dealerId}_greet`;
   }
+
+  // ─── Doors and zones ───────────────────────────────────────────────────
 
   async _checkDoorTriggers() {
     if (this._gateBusy) return;
@@ -1237,19 +1018,19 @@ export class OverworldScene extends Phaser.Scene {
     if (this._lastDoorTile === key) return;
     this._lastDoorTile = key;
     const trigger = doorAt(this.currentMapId, tx, ty);
-    if (!trigger) return;
+    if (trigger) await this._useDoor(trigger);
+  }
 
+  /** @returns {Promise<boolean>} whether the door opened */
+  async _useDoor(trigger) {
     if (trigger.requiresFlag && !this.saveAdapter.hasFlag(trigger.requiresFlag)) {
-      this.dialogue.showSystemMessage("A locked STAFF ONLY door.");
-      return;
+      this.dialogue.showSystemMessage("This door is for staff only, and it is locked.");
+      return false;
     }
-    if (trigger.requiresChips != null) {
+    if (trigger.requiresChips != null && this.session.wallet.balance < trigger.requiresChips) {
       // The High Roller salon perk lives in venues.js (venueGate), not here.
-      const need = trigger.requiresChips;
-      if (this.session.wallet.balance < need) {
-        this.dialogue.showSystemMessage(`Need ${need.toLocaleString()} chips to enter.`);
-        return;
-      }
+      this.dialogue.showSystemMessage(`You need ${trigger.requiresChips.toLocaleString("en-US")} chips to go in.`);
+      return false;
     }
     if (trigger.requiresRoomKey && !canAccessHotelRoom(this.session)) {
       const wc = getWorldCycleState(this.session);
@@ -1258,8 +1039,10 @@ export class OverworldScene extends Phaser.Scene {
         : `Key card declined. ${reservationStatusMessage(this.session)}`,
       { speaker: "Room 24-118", durationMs: 3600 });
       this.audio?.sfx?.("denied");
-      return;
+      return false;
     }
+    // Walking in by the door is finding the room, so everything inside it works.
+    if (trigger.requiresRoomKey) useRoomKeyToDoor(this.session);
     if (trigger.venueGate) {
       // The salon gate can open the stake picker, so hold the player at the
       // rope until the check settles.
@@ -1275,34 +1058,37 @@ export class OverworldScene extends Phaser.Scene {
       }
       if (!gate.ok) {
         this.dialogue.showSystemMessage(gate.reason ?? "The velvet rope stays closed.");
-        return;
+        return false;
       }
     }
     this._transitionMap(trigger.targetMap, trigger.targetX, trigger.targetY, trigger.message);
+    return true;
   }
 
   _checkZoneTriggers() {
     const { x: tx, y: ty } = this.playerTile();
     for (const t of this.triggers) {
       if (t.mapId && t.mapId !== this.currentMapId) continue;
-      const w = t.width ?? 1;
-      const h = t.height ?? 1;
-      if (tx >= t.x && tx < t.x + w && ty >= t.y && ty < t.y + h) {
-        if (this._lastTriggerId === t.id) return;
-        this._lastTriggerId = t.id;
-        // _findEgg falls back to a plain flag when the id isn't a registered egg.
-        if (t.setFlag) this._findEgg(t.setFlag);
-        if (t.type === "zone_message" && t.message) {
-          this.dialogue.showSystemMessage(t.message);
-        }
-        if (t.type === "warp" && t.targetMap) {
-          if (t.requiresFlag && !this.saveAdapter.hasFlag(t.requiresFlag)) continue;
-          this._transitionMap(t.targetMap, t.targetX ?? 15, t.targetY ?? 26, t.message);
-        }
-        return;
+      if (tx < t.x || tx >= t.x + (t.width ?? 1) || ty < t.y || ty >= t.y + (t.height ?? 1)) continue;
+      if (this._lastTriggerId === t.id) return;
+      this._lastTriggerId = t.id;
+      // _findEgg falls back to a plain flag when the id isn't a registered egg.
+      if (t.setFlag) this._findEgg(t.setFlag);
+      if (t.type === "zone_message" && t.message) this.dialogue.showSystemMessage(t.message, { passing: true });
+      if (t.type === "warp" && t.targetMap) {
+        if (t.requiresFlag && !this.saveAdapter.hasFlag(t.requiresFlag)) continue;
+        this._transitionMap(t.targetMap, t.targetX ?? 15, t.targetY ?? 26, t.message);
       }
+      return;
     }
     this._lastTriggerId = null;
+  }
+
+  /** Jump to a room from the guest map, through the same checks as its door. */
+  async travelTo(mapId) {
+    const def = getMapDefinition(mapId);
+    const door = mapIds().flatMap((id) => doorsForMap(id)).find((d) => d.targetMap === mapId) ?? {};
+    return this._useDoor({ ...door, targetMap: mapId, targetX: def.spawn.x, targetY: def.spawn.y, message: null });
   }
 
   _transitionMap(targetMapId, targetX, targetY, message) {
@@ -1310,136 +1096,128 @@ export class OverworldScene extends Phaser.Scene {
     this._clearMovePath();
     this.saveAdapter.updatePosition(targetX, targetY, targetMapId);
     this.saveAdapter.persist();
-    if (message) this.dialogue.showSystemMessage(message);
-    this.cameras.main.fadeOut(250, 0, 0, 0);
-    this.time.delayedCall(260, () => {
-      this.scene.restart({
-        session: this.session,
-        saveAdapter: this.saveAdapter,
-        dialogue: this.dialogue,
-        encounters: this.encounters,
-        dialogues: this.dialogues,
-        triggers: this.triggers,
-        questManager: this.questManager,
-        audio: this.audio,
-        onHudUpdate: this.onHudUpdate,
-        onOpenMenu: this.onOpenMenu,
-        isMenuOpen: this.isMenuOpen,
-        onMapBanner: this.onMapBanner,
-        onEgg: this.onEgg,
-        touchPad: this.touchPad,
-      });
+    if (message) this.dialogue.showSystemMessage(message, { passing: true });
+    this.audio?.sfx?.("door");
+    this.view.fade(1, 0.2);
+    clearTimeout(this._transitionTimer);
+    this._transitionTimer = this._later(210, () => {
+      this._enterMap();
+      const go = () => {
+        if (this.currentMapId !== targetMapId) return;
+        this.view.fade(0, 0.35);
+        this.canMove = true;
+        this._greet();
+      };
+      // A room may still be on its way behind the curtain; nobody walks about in the dark.
+      if (this.view.arriving) this.view.shown.then(go); else go();
     });
   }
 
+  // ─── Interaction ───────────────────────────────────────────────────────
+
+  /** A conversation; meanwhile the two look at each other. */
+  async _talk(npc, dialogueId) {
+    const { view } = this; if (view) view.talking = npc.id;
+    try { return await this.dialogue.start(dialogueId); } finally { if (view) view.talking = null; }
+  }
+
   async _tryInteract() {
-    if (!this.nearbyNpc) {
-      // Nothing to talk to — the confirm key doubles as START, Pokémon-style.
-      this.onOpenMenu?.();
-      return;
-    }
+    if (this.nearbyUse && !this.nearbyNpc) { await this._useItem(this.nearbyUse); return; }
     const npc = this.nearbyNpc;
+    if (!npc) return;
     let dialogueId = npc.dialogueId;
-    let activeDealer = null;
-
+    let dealer = null;
     if (npc.zone) {
-      activeDealer = this._dealerForZone(npc.zone);
-      const playedFlag = npc.zone === "blackjack" ? "played_blackjack" : `played_${npc.zone}`;
-      const kind = this.saveAdapter.hasFlag(playedFlag) ? "return" : "greet";
-      dialogueId = this._resolveDealerDialogueId(activeDealer.id, kind);
+      dealer = this._dealerForZone(npc.zone);
+      dialogueId = this._resolveDealerDialogueId(dealer.id, this.saveAdapter.hasFlag(`played_${npc.zone}`) ? "return" : "greet");
     }
-
     this.canMove = false;
     this.player.body.setVelocity(0, 0);
-
-    const result = await this.dialogue.start(dialogueId);
+    this.audio?.sfx?.("click");
+    const result = await this._talk(npc, dialogueId);
     this._applyReputation(result);
-
-    if (result.encounter || npc.encounter) {
-      const encounterId = result.encounter || npc.encounter;
-      const encounterNpc = activeDealer
-        ? { ...npc, name: activeDealer.name, dealerId: activeDealer.id }
-        : npc;
-      await this._runEncounter(encounterId, encounterNpc, activeDealer);
+    const encounterId = this._offered(result, npc);
+    if (encounterId) {
+      await this._runEncounter(encounterId, dealer ? { ...npc, name: dealer.name, dealerId: dealer.id } : npc, dealer);
     }
-
     // Security Sam escort comedy
-    if (npc.id === "security_sam" && this.saveAdapter.hasFlag("hint_north_wall")) {
-      this._findEgg("found_back_room");
-    }
-
+    if (npc.id === "security_sam" && this.saveAdapter.hasFlag("hint_north_wall")) this._findEgg("found_back_room");
     if (npc.id) recordDex(this.session, "staff", npc.id);
-
+    if (dealer) recordDex(this.session, "staff", dealer.id);
+    this.questManager?.syncDerived?.();
     this.canMove = true;
     this.onHudUpdate?.();
   }
 
-  /** Pokémon-style pixel wipe into an encounter, with the BGM ducked. */
-  _encounterWipe() {
-    const cam = this.cameras.main;
-    const cell = 24;
-    const cols = Math.ceil((MAP_WIDTH * TILE_SIZE) / cell);
-    const rows = Math.ceil((MAP_HEIGHT * TILE_SIZE) / cell);
-    const squares = [];
-    for (let row = 0; row < rows; row += 1) {
-      for (let col = 0; col < cols; col += 1) {
-        const rect = this.add.rectangle(
-          col * cell + cell / 2, row * cell + cell / 2, cell, cell, 0x0a0812, 1
-        ).setDepth(150).setAlpha(0);
-        squares.push({ rect, delay: (col + row) * 6 });
-      }
+  /** Use a machine, a table, a bed: anything in the dressing with a `use`. */
+  async _useItem(item) {
+    this.audio?.sfx?.("click");
+    if (item.npc) {
+      const npc = this.currentNpcs.find((n) => n.id === item.npc);
+      if (npc) { this.nearbyNpc = npc; this.nearbyUse = null; await this._tryInteract(); }
+      return;
     }
-    cam.flash(120, 232, 197, 71);
-    for (const { rect, delay } of squares) {
-      this.tweens.add({ targets: rect, alpha: 1, duration: 90, delay });
+    if (item.flag) this._findEgg(item.flag);
+    if (item.say) {
+      const lines = linesAt(item.say, this.dayPhase?.id);
+      const n = (this._sayIndex ??= {})[item.id] ?? 0;
+      this._sayIndex[item.id] = n + 1;
+      this.dialogue.showSystemMessage(lines[n % lines.length], { speaker: item.speaker ?? "Resort", durationMs: 3400, passing: true });
+      if (!item.encounter && !item.dialogue) return;
     }
-    return () => {
-      for (const { rect, delay } of squares) {
-        this.tweens.add({
-          targets: rect,
-          alpha: 0,
-          duration: 110,
-          delay: delay / 2,
-          onComplete: () => rect.destroy(),
-        });
-      }
-    };
+    this.canMove = false;
+    this.player.body.setVelocity(0, 0);
+    let encounter = item.encounter;
+    if (item.dialogue) {
+      const result = await this.dialogue.start(item.dialogue);
+      this._applyReputation(result);
+      encounter = result.encounter ?? (result.hadChoices ? null : encounter);
+    }
+    if (encounter) {
+      const dealer = TABLE_GAMES.has(encounter) && encounter !== "craps" ? this._dealerForZone(encounter) : null;
+      await this._runEncounter(encounter, dealer ? { name: dealer.name, dealerId: dealer.id } : null, dealer, item.data);
+    }
+    this.questManager?.syncDerived?.();
+    this.canMove = true;
+    this.onHudUpdate?.();
   }
 
-  async _runEncounter(encounterId, npc, dealerProfile = null) {
-    const clearWipe = this._encounterWipe();
+  async _runEncounter(encounterId, npc, dealerProfile = null, data = null) {
+    this.view.flash(1);
+    this.view.fade(0.72, 0.18);
     this.canMove = false;
     this.audio?.sfx?.("click");
-    this.audio?.duck?.();
     if (dealerProfile?.id) recordDex(this.session, "staff", dealerProfile.id);
     if (npc?.id) recordDex(this.session, "staff", npc.id);
-
-    // The scene keeps ticking (update() no-ops while an encounter is active)
-    // so the wipe tweens can play out behind the overlay.
+    if (encounterId === "craps") recordDex(this.session, "staff", this._dealerForZone("craps").id);
     await this.encounters.start(encounterId, {
-      dealerName: npc?.name,
-      dealerProfile: dealerProfile ?? null,
+      dealerName: npc?.name, dealerProfile: dealerProfile ?? null, ...(data ? { data } : {}),
     });
-
-    clearWipe();
-    this.audio?.unduck?.();
+    this.view.fade(0, 0.3);
+    // A game may have brought its own music.
+    this.audio?.playRoom?.(this.currentMapId, getMapDefinition(this.currentMapId).bgm, this.dayPhase?.id);
     this.canMove = true;
     this._tickWorldCycle();
     this.questManager?.syncDerived?.();
     this.saveAdapter.persist();
     this.onHudUpdate?.();
+    this.canvas.focus({ preventScroll: true });
   }
+
+  // ─── Secrets and saving ────────────────────────────────────────────────
 
   _trackKonami(ev) {
     const code = ["ArrowUp", "ArrowUp", "ArrowDown", "ArrowDown", "ArrowLeft", "ArrowRight", "ArrowLeft", "ArrowRight", "b", "a"];
     this._konami.push(ev.key);
     if (this._konami.length > code.length) this._konami.shift();
-    if (this._konami.join(",") === code.join(",")) {
-      this._findEgg("konami_mode");
-      this.dialogue.showSystemMessage("Retro palette unlocked. The statue winks.");
-      document.getElementById("game-shell")?.classList.add("konami-mode");
-      this._konami = [];
-    }
+    if (this._konami.join(",") !== code.join(",")) return;
+    this._findEgg("konami_mode");
+    const before = lookSetting();
+    setLook(before === "pixel" ? "modern" : "pixel");
+    const now = lookSetting();
+    if (now === before || !this.view.stage) this.dialogue.showSystemMessage("The statue winks. Nothing else changes, which is how you know it was the statue.");
+    else this.dialogue.showSystemMessage(now === "pixel" ? "Retro palette unlocked. The statue winks, one pixel at a time." : "Modern palette restored. The statue looks relieved.");
+    this._konami = [];
   }
 
   /**
@@ -1461,7 +1239,6 @@ export class OverworldScene extends Phaser.Scene {
     return found;
   }
 
-  _saveTimer = 0;
   _autosavePosition(delta) {
     this._saveTimer = (this._saveTimer ?? 0) + delta;
     if (this._saveTimer < 2000) return;

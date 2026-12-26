@@ -22,7 +22,7 @@ OUT = ROOT / "docs" / "assets" / "pr-graph" / "pr-data.json"
 REPO = "Exios66/degen-llms"
 
 AREA_RULES = [
-    ("rpg", re.compile(r"\brpg\b|phaser|sprite|pixel|overworld|tiles?", re.I)),
+    ("rpg", re.compile(r"\brpg\b|phaser|sprite|pixel|three\.js|webgl|overworld|tiles?", re.I)),
     ("docs", re.compile(r"\bdocs?\b|wiki|readme|changelog|quarto|posit|contributing|skill", re.I)),
     ("hotel", re.compile(r"hotel|suite|hallway|front desk|carmen|room|folio|balcony|valet", re.I)),
     ("pool", re.compile(r"\bpool\b|beach|mandalay beach", re.I)),

@@ -1,4 +1,4 @@
-/** Private offshore / off-strip bank account — cashed-out chips, life/business spend, resort privileges. */
+/** Private offshore / off-strip bank account: cashed-out chips, life/business spend, resort privileges. */
 
 import { BUY_CHIPS_MAX, CASHOUT_TO_BANK_MAX, bankWithdrawMaxForSession } from "./chip-limits.js";
 import { settleIntoxication } from "./intoxication-effects.js";
@@ -67,7 +67,7 @@ export const OUTSIDE_EXPENSE_CATEGORIES = OUTSIDE_EXPENSE_GROUPS.flatMap((g) => 
 export const BANK_RESORT_PURCHASES = [
   {
     id: "floor_float",
-    label: "Floor float — $500 chips",
+    label: "Floor float: $500 chips",
     blurb: "Wire a working float straight to your cage wallet.",
     cost: 500,
     kind: "chips",
@@ -76,7 +76,7 @@ export const BANK_RESORT_PURCHASES = [
   },
   {
     id: "high_roller_float",
-    label: "High-roller float — $2,500 chips",
+    label: "High-roller float: $2,500 chips",
     blurb: "A thicker rail for High Limit nights.",
     cost: 2500,
     kind: "chips",
@@ -86,7 +86,7 @@ export const BANK_RESORT_PURCHASES = [
   {
     id: "betty_welcome",
     label: "Betty's welcome round",
-    blurb: "Unlock a complimentary welcome cocktail voucher on Rewards.",
+    blurb: "A welcome cocktail voucher on your Rewards card.",
     cost: 175,
     kind: "comp",
     compId: "welcome_drink",
@@ -95,7 +95,7 @@ export const BANK_RESORT_PURCHASES = [
   {
     id: "arcade_voucher",
     label: "Arcade free-spin voucher",
-    blurb: "Narrative free-spin flag for Arcade Alley.",
+    blurb: "One slot spin on the house, taken off your next pull.",
     cost: 200,
     kind: "flag",
     flag: "arcade_slot_voucher",
@@ -103,17 +103,18 @@ export const BANK_RESORT_PURCHASES = [
   },
   {
     id: "arcade_drink",
-    label: "Arcade drink refill",
-    blurb: "Welcome-drink refill flag for the cabinet floor.",
+    label: "Welcome drink refill",
+    blurb: "Puts Betty's welcome cocktail back on the card once you have had the first.",
     cost: 125,
-    kind: "flag",
-    flag: "arcade_drink_refill",
+    kind: "comp",
+    compId: "welcome_drink",
+    refill: true,
     repeatable: false,
   },
   {
     id: "late_checkout_credit",
     label: "Concierge late-checkout credit",
-    blurb: "Carmen holds the room two extra hours — no floor net required.",
+    blurb: "Your next late checkout costs nothing.",
     cost: 350,
     kind: "perk",
     perkId: "late_checkout_credit",
@@ -122,7 +123,7 @@ export const BANK_RESORT_PURCHASES = [
   {
     id: "vip_host_retainer",
     label: "VIP host retainer",
-    blurb: "Opens Foundation Room entry as a host-goodwill path.",
+    blurb: "Alexandra finds your name on the Foundation Room list.",
     cost: 2500,
     kind: "perk",
     perkId: "vip_host_retainer",
@@ -131,7 +132,7 @@ export const BANK_RESORT_PURCHASES = [
   {
     id: "high_limit_marker",
     label: "High Limit salon marker",
-    blurb: "Waives the $10k floor-chip velvet-rope check for the salon.",
+    blurb: "Opens the salon rope without $10,000 in chips on you.",
     cost: 5000,
     kind: "perk",
     perkId: "high_limit_marker",
@@ -140,15 +141,15 @@ export const BANK_RESORT_PURCHASES = [
   {
     id: "recovery_spa",
     label: "Eleven Acres recovery spa",
-    blurb: "Clears max intoxication screen effects and resets to sober.",
+    blurb: "Leaves you completely sober, whatever happened earlier.",
     cost: 400,
     kind: "settle_intox",
     repeatable: true,
   },
   {
     id: "lucky_rail",
-    label: "Lucky rail tip",
-    blurb: "Tip the crew — $250 lands on your floor wallet.",
+    label: "Lucky rail money: $250 chips",
+    blurb: "The crew keeps it simple: $250 in chips, no questions.",
     cost: 250,
     kind: "chips",
     amount: 250,
@@ -179,6 +180,8 @@ export class BankAccount {
       description,
       balanceAfter: this.balance,
     });
+    // Nothing is derived from old statement lines, so they simply roll off.
+    if (this.transactions.length > 250) this.transactions.splice(0, this.transactions.length - 200);
   }
 
   canAfford(amount) {
@@ -263,19 +266,25 @@ export function cashOutToBank(session, amount) {
   return true;
 }
 
-export function buyInForSession(session, amount, { useOutsideFunds = false } = {}) {
+/**
+ * Buy chips from the account, or with cash from home when the account cannot
+ * cover it and `useOutsideFunds` allows that. `outsideOnly` leaves the account alone.
+ * @returns {"from_bank"|"outside_funds"|"over_buy_limit"|"tier_withdraw_limit"|"insufficient"|"failed"}
+ */
+export function buyInForSession(session, amount, { useOutsideFunds = false, outsideOnly = false } = {}) {
   if (!Number.isFinite(amount) || amount <= 0) throw new Error("Buy-in must be positive and finite");
   if (amount > BUY_CHIPS_MAX) return "over_buy_limit";
   const bank = ensureBank(session);
-  if (bank.balance >= amount) {
-    if (amount > bankWithdrawMaxForSession(session)) return "tier_withdraw_limit";
-    if (!bank.withdraw(amount, "casino", `Buy-in for ${formatBankAmount(amount)} in floor chips`)) {
-      return "failed";
+  const outside = useOutsideFunds || outsideOnly;
+  if (bank.balance >= amount && !outsideOnly) {
+    if (amount <= bankWithdrawMaxForSession(session)) {
+      if (!bank.withdraw(amount, "casino", `Buy-in for ${formatBankAmount(amount)} in floor chips`)) return "failed";
+      session.wallet.buyIn(amount);
+      return "from_bank";
     }
-    session.wallet.buyIn(amount);
-    return "from_bank";
+    if (!outside) return "tier_withdraw_limit";
   }
-  if (useOutsideFunds || bank.balance === 0) {
+  if (outside || bank.balance === 0) {
     session.wallet.buyIn(amount);
     return "outside_funds";
   }
@@ -347,6 +356,7 @@ export function resortPurchaseAvailable(session, item) {
       if (unlocked && !redeemed) {
         return { ok: false, reason: "Voucher already waiting to redeem." };
       }
+      if (item.refill && !unlocked) return { ok: false, reason: "The first round comes before the refill." };
     }
   }
   return { ok: true };
@@ -383,6 +393,7 @@ export function purchaseBankResortItem(session, itemId) {
     session.rpg.flags = session.rpg.flags ?? {};
     if (item.compId === "welcome_drink") {
       session.rpg.flags.has_welcome_drink_comp = true;
+      delete session.rpg.flags.redeemed_welcome_drink;
     }
   } else if (item.kind === "flag") {
     session.rpg = session.rpg ?? {};

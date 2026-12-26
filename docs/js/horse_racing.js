@@ -1,7 +1,13 @@
-import { secureRandomInt, fisherYatesShuffle } from "./core.js";
+/**
+ * The race card: who runs, how good they are, what the tote pays on them, and the
+ * run itself. Mirrored in mandalay_bay/activities/horse_racing.py.
+ */
+import { secureRandom, secureRandomInt } from "./secure-random.js";
 import { assignHorseSprites, HORSE_SPRITE_COUNT } from "./horse-sprites.js";
+import { betChance, capFavourite, crowdStrengths, drawOrder, harville, payoffPer2, settleSlip, shuffle, trackOdds } from "./racing-tote.js";
+import { getResident, RESIDENTS } from "./stables.js";
 
-/** Built-in roster — overridden by custom CSV list when configured. */
+/** Built-in roster, overridden by custom CSV list when configured. */
 export const DEFAULT_HORSE_NAMES = [
   "Midnight Runner", "Desert Wind", "Golden Mane", "Silver Streak",
   "Lucky Charm", "Thunder Bolt", "Royal Flush", "Neon Star",
@@ -20,15 +26,22 @@ export const DEFAULT_HORSE_NAMES = [
 ];
 
 const TRACKS = ["Mandalay Turf", "Bay Downs", "Sunset Mile", "Neon Park"];
+const GOINGS = ["fast", "good", "wet fast"];
+export const RACE_BETS = ["win", "place", "show", "exacta", "quinella", "trifecta"];
+export const MIN_FIELD = 6;
+export const MAX_FIELD = 8;
+
+/** Riders and how many races in a hundred they win. */
+export const JOCKEYS = [
+  ["R. Castellano", 22], ["M. Delacroix", 20], ["J. Ortega", 18], ["T. Whitfield", 16], ["A. Romero", 15],
+  ["K. Nakashima", 14], ["L. Fontaine", 12], ["D. Mbeki", 11], ["S. Kowalczyk", 9], ["C. Baptiste", 8],
+];
+
+export const STYLES = { front: "Front-runner", stalker: "Stalker", closer: "Closer" };
 
 const CSV_PATH = new URL("../data/horse_names.csv", import.meta.url).href;
 
 let cachedDefaultCsvNames = null;
-
-function payoutWin(amount, odds) {
-  if (odds > 0) return amount + Math.floor((amount * odds) / 100);
-  return amount + Math.floor((amount * 100) / Math.abs(odds));
-}
 
 /**
  * Parse a CSV or plain-text horse name list.
@@ -69,7 +82,7 @@ export async function loadBundledHorseNames() {
       return parsed;
     }
   } catch {
-    /* offline or missing file — fall back to inline list */
+    /* offline or missing file: fall back to inline list */
   }
   return DEFAULT_HORSE_NAMES;
 }
@@ -87,7 +100,7 @@ export function pickHorseNames(pool, count, startOffset = 0) {
     offset += 1;
   }
   return {
-    names: fisherYatesShuffle(names),
+    names: shuffle(names),
     nextOffset: offset % pool.length,
   };
 }
@@ -99,75 +112,94 @@ export function setCustomHorseNames(session, names) {
   return session.horseRacingCustomNames;
 }
 
-export function generateRace(session = null) {
-  const pool = getHorseNamePool(session);
-  const count = secureRandomInt(5, 6);
-  const startOffset = session?.horseRacingNameOffset ?? 0;
-  const spriteOffset = session?.horseRacingSpriteOffset ?? 0;
-  const { names, nextOffset } = pickHorseNames(pool, count, startOffset);
-  const spriteIds = assignHorseSprites(count, spriteOffset);
+/**
+ * Points a runner is worth today: class, the rider, the weight carried, and how
+ * well the way it runs suits the trip. Speed on the front counts for less the
+ * further they go.
+ */
+export function ratingFor({ speed, jockeyWins, weight, style, distance }) {
+  const trip = { front: 7 - distance, stalker: 0, closer: distance - 8 }[style] * 1.2;
+  return speed + (jockeyWins - 14) * 0.3 - (weight - 120) * 0.35 + trip;
+}
 
+export const strengthFor = (runner) => Math.exp((ratingFor(runner) - 88) / 8);
+
+/** Last five finishes, newest first: better horses have better ones, not perfectly. */
+function formLine(rating) {
+  return Array.from({ length: 5 }, () => {
+    const place = Math.round(4.6 - (rating - 88) * 0.24 + (secureRandom() + secureRandom() - 1) * 4.5);
+    return Math.max(1, Math.min(9, place));
+  });
+}
+
+/** One or two of the eight stable residents run in every race on the house roster. */
+function residentRunners(session, count) {
+  if (session?.horseRacingCustomNames?.length) return [];
+  return shuffle([...RESIDENTS]).slice(0, Math.min(count, secureRandomInt(1, 2)));
+}
+
+export function generateRace(session = null) {
+  const count = secureRandomInt(MIN_FIELD, MAX_FIELD);
+  const distance = secureRandomInt(6, 9);
+  const home = residentRunners(session, count);
+  const { names, nextOffset } = pickHorseNames(getHorseNamePool(session), count - home.length, session?.horseRacingNameOffset ?? 0);
+  const spriteOffset = session?.horseRacingSpriteOffset ?? 0;
+  const taken = new Set(home.map((r) => r.coat));
+  const coats = assignHorseSprites(HORSE_SPRITE_COUNT, spriteOffset).filter((id) => !taken.has(id));
   if (session) {
     session.horseRacingNameOffset = nextOffset;
     session.horseRacingSpriteOffset = (spriteOffset + count) % HORSE_SPRITE_COUNT;
   }
 
+  const riders = shuffle([...JOCKEYS]);
+  const visitors = names.map((name, i) => ({ name, spriteId: coats[i], style: ["front", "stalker", "closer"][secureRandomInt(0, 2)] }));
+  const locals = home.map((r) => {
+    const resident = getResident(session, r.id);
+    return { name: resident.name, spriteId: r.coat, style: r.style, residentId: r.id, history: resident.last };
+  });
+  const horses = shuffle([...visitors, ...locals]).map(({ history = [], ...entry }, i) => {
+    const speed = secureRandomInt(78, 98);
+    const runner = {
+      number: i + 1, ...entry, speed, distance,
+      jockey: riders[i][0], jockeyWins: riders[i][1],
+      weight: 116 + Math.round((speed - 78) / 4) + secureRandomInt(0, 4),
+    };
+    runner.form = [...history, ...formLine(ratingFor(runner))].slice(0, 5);
+    return runner;
+  });
+  capFavourite(horses.map(strengthFor)).forEach((strength, i) => { horses[i].strength = strength; });
+  const crowd = crowdStrengths(horses.map((h) => h.strength));
+  const guess = harville(horses.map((h) => h.strength * (0.88 + 0.24 * secureRandom()))).win;
+  horses.forEach((h, i) => {
+    h.crowd = crowd[i];
+    h.morningLine = trackOdds(payoffPer2("win", guess[i]));
+  });
   const track = TRACKS[secureRandomInt(0, TRACKS.length - 1)];
-  const horses = [];
-  for (let i = 0; i < count; i++) {
-    const strength = 0.4 + secureRandomInt(0, 600) / 1000;
-    let odds;
-    if (strength > 0.85) odds = [-150, -120, -110][secureRandomInt(0, 2)];
-    else if (strength > 0.65) odds = [120, 150, 180][secureRandomInt(0, 2)];
-    else odds = [250, 300, 400, 600][secureRandomInt(0, 3)];
-    horses.push({
-      number: i + 1,
-      name: names[i],
-      odds,
-      strength,
-      spriteId: spriteIds[i],
-    });
-  }
-  return { track, horses, results: null, label: `${track} — ${count} runners` };
+  return {
+    track, distance, going: GOINGS[secureRandomInt(0, GOINGS.length - 1)], entries: horses, results: null,
+    pool: 90_000 + secureRandomInt(0, 160) * 1000,
+    label: `${track}, ${distance} furlongs, ${count} runners`,
+  };
 }
 
+/** Exact chances and tote prices for a card. Picks are saddlecloth numbers. */
+export function raceMarket(card) {
+  const truth = harville(card.entries.map((h) => h.strength));
+  const pool = harville(card.entries.map((h) => h.crowd));
+  const index = (picks) => picks.map((n) => n - 1);
+  return {
+    chance: (betType, picks) => betChance(truth, betType, index(picks)),
+    share: (number) => pool.win[number - 1],
+    price: (betType, picks) => payoffPer2(betType, betChance(pool, betType, index(picks)), betChance(truth, betType, index(picks))),
+  };
+}
+
+/** Run the race. Returns saddlecloth numbers in finishing order. */
 export function simulateRace(card) {
-  const remaining = [...card.horses];
-  const order = [];
-  while (remaining.length) {
-    const total = remaining.reduce((s, h) => s + h.strength, 0);
-    const roll = secureRandomInt(0, Math.floor(total * 1000)) / 1000;
-    let acc = 0;
-    for (let i = 0; i < remaining.length; i++) {
-      acc += remaining[i].strength;
-      if (roll <= acc) {
-        order.push(remaining[i].number);
-        remaining.splice(i, 1);
-        break;
-      }
-    }
-  }
-  card.results = order;
-  return order;
+  card.results = drawOrder(card.entries.map((h) => h.strength)).map((i) => card.entries[i].number);
+  return card.results;
 }
 
 export function settleTicket(slip, results) {
-  const pos = results.indexOf(slip.horse) + 1;
-  if (slip.betType === "win" && pos === 1) {
-    const payout = payoutWin(slip.amount, slip.odds);
-    return { won: true, payout, net: payout - slip.amount, reason: `Win — #${slip.horse} finished 1st` };
-  }
-  if (slip.betType === "place" && pos > 0 && pos <= 2) {
-    const payout = slip.amount * 2;
-    return { won: true, payout, net: payout - slip.amount, reason: `Place — #${slip.horse} finished ${pos}` };
-  }
-  if (slip.betType === "show" && pos > 0 && pos <= 3) {
-    const payout = slip.amount * 2;
-    return { won: true, payout, net: payout - slip.amount, reason: `Show — #${slip.horse} finished ${pos}` };
-  }
-  return { won: false, payout: 0, net: -slip.amount, reason: `#${slip.horse} finished ${pos}` };
-}
-
-export function fmtOdds(odds) {
-  return odds > 0 ? `+${odds}` : String(odds);
+  return settleSlip({ ...slip, picks: slip.picks ?? [slip.horse] }, results);
 }

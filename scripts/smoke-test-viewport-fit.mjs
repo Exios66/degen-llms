@@ -37,32 +37,34 @@ check(casino.includes("min-height: var(--app-vh)"), "html/body use --app-vh");
 check(casino.includes("var(--app-fab-clearance)"), "#app clears Rewards FAB");
 check(casino.includes("@media (max-height: 700px)"), "short-height 700px MQ present");
 check(casino.includes("@media (max-height: 500px)"), "short-height 500px MQ present");
-check(casino.includes("max-height: var(--overlay-max-h)"), "arcade cabinet uses overlay max-height");
-check(casino.includes(".machine-screen") && casino.includes("overflow-y: auto"), "machine-screen scrolls");
+const arcade = readFileSync(css("screens", "arcade.css"), "utf8");
+check(/\.cab \{[^}]*height: var\(--app-vh\);[^}]*max-height: 100%/.test(arcade), "arcade cabinet never outgrows the viewport");
+check(/\.cab__stage \{[^}]*container-type: size/.test(arcade), "arcade picture is sized from the room it has");
+check(arcade.includes("@media (max-height: 500px)"), "arcade cabinet has a phone landscape layout");
+const walk = readFileSync(join(root, "docs", "rpg", "css", "rpg.css"), "utf8");
+check(/\.terminal-host-mount \{[^}]*min-height: 0;[^}]*overflow: auto/.test(walk), "a game in the walk scrolls inside its panel");
 
 check(indexHtml.includes("viewport-fit=cover"), "index.html viewport-fit=cover");
 
-check(dining.includes("var(--overlay-max-h"), "dining shell uses --overlay-max-h");
-check(!dining.includes("min-height: min(92vh, 820px)"), "dining FPV no longer forces 92vh min-height");
-check(dining.includes("overflow-y: auto"), "dining panel/backdrop can scroll");
+check(/\.venue \{[^}]*height: var\(--app-vh\);[^}]*overflow: clip/.test(dining), "a venue is exactly as tall as the screen");
+check(/\.venue__body \{[^}]*max-height: var\(--overlay-max-h\);[^}]*overflow-y: auto/.test(dining), "a venue's room scrolls inside the frame");
+check(dining.includes("@media (max-height: 500px)"), "venues have a layout for a phone on its side");
+for (const [name, file] of Object.entries({ PoolComplexOverlay: "pool", BarOverlay: "bar", DiningOverlay: "dining", BalconySmokeOverlay: "balcony" })) {
+  const source = readFileSync(join(root, "docs", "js", `${name}.js`), "utf8");
+  check(/extends VenueOverlay/.test(source), `the ${file} overlay uses the shared venue frame`);
+}
+for (const [name, sheet] of Object.entries({ dining, bar, pool, balcony })) {
+  check(!/min-height: (min\(|[4-9]\d\dpx|9\dv?h)/.test(sheet), `${name} never forces a height taller than a phone`);
+}
 
-check(bar.includes("var(--overlay-max-h"), "bar shell uses --overlay-max-h");
-check(!bar.includes("min-height: 420px"), "bar stage no longer hard-floors at 420px");
-check(!bar.includes("min-height: min(720px, 92vh)"), "bar FPV no longer forces 720/92vh min-height");
-check(bar.includes("overflow-y: auto"), "bar panel/backdrop can scroll");
+check(/\.rewards-phone-shell \{[^}]*max-height: calc\(var\(--app-vh/.test(phone), "the phone never outgrows the screen");
+check(/\.rewards-lcd-body \{[^}]*min-height: 0;[^}]*overflow-y: auto/.test(phone), "the phone's screens scroll inside it");
+check(phone.includes("@media (max-height: 500px)"), "the phone has a layout for a low window");
 
-check(pool.includes("var(--overlay-max-h"), "pool shell uses --overlay-max-h");
-check(pool.includes("overflow-y: auto"), "pool body/backdrop scrolls");
-
-check(balcony.includes("overflow-y: auto"), "balcony HUD scrolls");
-check(balcony.includes("@media (max-height: 500px)"), "balcony short-height MQ present");
-
-check(phone.includes("max-height: calc(var(--app-vh"), "rewards shell capped to viewport");
-check(phone.includes("max-height: min(280px, calc(var(--app-vh"), "rewards LCD capped to viewport");
-check(phone.includes("@media (max-height: 500px)"), "rewards short-height MQ present");
-
-check(strip.includes(".strip-dest-list"), "strip dest list scroll container present");
-check(strip.includes("max-height: min(50vh, 28rem)"), "strip dest list has max-height");
+const destList = strip.match(/\.strip-dest-list \{([^}]*)\}/)?.[1] ?? "";
+check(destList.includes("minmax(min(260px, 100%), 1fr)"), "strip dest list fits its container at any width");
+check(!/overflow|max-height/.test(destList), "strip dest list scrolls with the page, not inside it");
+check(/\.strip-art \{[^}]*height: clamp\(\d+px, \d+vh, \d+px\)/.test(strip), "the arrival picture gives way on short screens");
 
 if (failed) {
   console.error(`\n${failed} check(s) failed`);

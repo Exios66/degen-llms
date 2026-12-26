@@ -39,7 +39,7 @@ export const DEX_REGISTRY = {
   reef: Object.values(SHARK_SPECIES).map((s) => ({
     id: s.id,
     label: s.label,
-    sublabel: `${s.points} pt${s.points === 1 ? "" : "s"}`,
+    sublabel: "Photographed at Shark Reef",
   })),
   slots: MACHINES.map((m) => ({
     id: m.id,

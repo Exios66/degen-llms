@@ -31,6 +31,7 @@ CONSUMABLE_POTENCY: dict[str, dict[str, object]] = {
     "foundation_edible": {"category": "contraband", "potency": 5},
     "pool_beach_club_bar": {"category": "liquor", "potency": 2},
     "pool_cabana_bottle": {"category": "liquor", "potency": 3},
+    "betty_comp_marg": {"category": "liquor", "potency": 2},
     "welcome_cocktail": {"category": "liquor", "potency": 2},
     "balcony_suite_joint": {"category": "contraband", "potency": 3},
     "dining_aureole_cab": {"category": "liquor", "potency": 2},

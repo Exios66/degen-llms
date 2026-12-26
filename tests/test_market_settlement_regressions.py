@@ -6,7 +6,7 @@ from mandalay_bay.activities.sportsbook import BetSlip, SportsbookActivity
 from mandalay_bay.lottery import parse_pick_input, validate_mega_picks
 from mandalay_bay.prediction_markets import PredictionMarketsState, resolve_market
 from mandalay_bay.session import PlayerSession
-from mandalay_bay.trading_desk import entry_cost_chips, settle_position, underlying_spot
+from mandalay_bay.trading_desk import Market, entry_cost_chips, option_chain, quote_contract, settle_position, underlying_spot
 
 
 def test_parlay_drops_pushed_leg_from_odds():
@@ -48,7 +48,8 @@ def test_missing_prediction_market_refunds_instead_of_losing_stake():
 
 def test_sports_prediction_uses_retained_event_and_pushes_spread_ties():
     market = {"question": "H -3 covers tonight?", "yesPrice": 50, "linkedEventId": "old",
-              "linkedEvent": {"settled": True, "homeScore": 20, "awayScore": 17, "spread": -3}}
+              "linkedBet": {"betType": "spread", "pick": "H"},
+              "linkedEvent": {"settled": True, "home": "H", "away": "A", "homeScore": 20, "awayScore": 17, "spread": -3}}
     assert resolve_market(market, []) == "push"
     market["linkedEvent"]["homeScore"] = 21
     assert resolve_market(market, []) == "yes"
@@ -68,6 +69,7 @@ def test_prediction_only_settlement_simulates_linked_game(monkeypatch):
     event = {"eventId": "game", "settled": False, "spread": 0, "home": "H", "away": "A"}
     activity._events = [event]
     activity._predictions.markets = [{"marketId": "m", "linkedEventId": "game", "linkedEvent": event,
+                                      "linkedBet": {"betType": "spread", "pick": "H"},
                                       "question": "H covers tonight?", "yesPrice": 50}]
     activity._predictions.positions = [{"marketId": "m", "question": "H covers tonight?", "side": "yes",
                                         "amount": 100, "priceCents": 50}]
@@ -93,15 +95,16 @@ def test_closed_sportsbook_wager_does_not_debit():
 
 
 def test_option_underlying_quote_is_not_option_premium():
-    option = {"instrument": "call", "symbol": "X", "expiry": "later", "markPrice": 5}
-    catalog = {"contracts": [
-        {"instrument": "future", "symbol": "X", "expiry": "now", "markPrice": 100},
-        {"instrument": "future", "symbol": "X", "expiry": "later", "markPrice": 120}, option]}
-    assert underlying_spot(option, catalog) == 120
+    market = Market()
+    option = option_chain(market, "AAPL", "call", 5)[2]
+    premium = quote_contract(market, option)["mid"]
+    assert underlying_spot(option, market) == market.quote("AAPL")["spot"] > 10 * premium
+    market.step()
+    assert underlying_spot(option, market) == market.quote("AAPL")["spot"]
 
 
 def test_futures_report_actual_loss_after_margin_exhausted():
-    position = {"contract": {"instrument": "future", "symbol": "X", "multiplier": 100},
+    position = {"contract": {"instrument": "future", "symbol": "X", "multiplier": 100, "side": 1},
                 "qty": 1, "entryPrice": 100, "cost": 1000}
     result = settle_position(position, 0)
     assert result["payout"] == 0
@@ -111,7 +114,7 @@ def test_futures_report_actual_loss_after_margin_exhausted():
 @pytest.mark.parametrize("quantity", [0, -1, 1.5, True])
 def test_invalid_trade_quantities_are_rejected(quantity):
     with pytest.raises(ValueError):
-        entry_cost_chips({"instrument": "call", "ask": 5}, quantity)
+        entry_cost_chips({"instrument": "call", "multiplier": 1}, 5, quantity)
 
 
 def test_lottery_rejects_fractional_and_nonfinite_numbers():

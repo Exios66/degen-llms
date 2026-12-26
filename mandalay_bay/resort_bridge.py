@@ -1,4 +1,4 @@
-"""Cross-resort requirement checks — room, pool, shopping, rewards tier."""
+"""Cross-resort requirement checks: room, pool, shopping, rewards tier."""
 
 from __future__ import annotations
 

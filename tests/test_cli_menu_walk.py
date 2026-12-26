@@ -120,7 +120,7 @@ def _in_room(session: PlayerSession):
     return hotel
 
 
-# --- Player Stats -----------------------------------------------------------
+# --- Player stats -----------------------------------------------------------
 
 
 def test_player_stats_lists_every_activity_and_resort_venue(capsys) -> None:
@@ -136,7 +136,7 @@ def test_player_stats_lists_every_activity_and_resort_venue(capsys) -> None:
     out = capsys.readouterr().out
     for activity in ACTIVITIES_BY_ID.values():
         assert f"{activity.info.name}: 1 visit(s)" in out
-    assert "Gentleman's Club — The Velvet Ledger: 1 visit(s)" in out
+    assert "Gentleman's Club (The Velvet Ledger): 1 visit(s)" in out
     assert "Resort dining: 1 visit(s)" in out
     assert "mystery_venue: 1 visit(s)" in out
 
@@ -149,7 +149,7 @@ def test_player_stats_from_the_lobby_after_playing(tmp_path: Path, capsys) -> No
     session = library.create_session(1, starting_chips=1000)
     session.record_visit("arcade")
     session.record_result("arcade", 5, bets=1)
-    ui = ScriptedUI([label("Player Stats"), LEAVE_CASINO, "y"])
+    ui = ScriptedUI([label("Player stats"), LEAVE_CASINO, "y"])
     run_hub(session, ui, library=library, show_intro=False)
     assert "Mandalay Arcade: 1 visit(s), 1 bet(s), net +5 chips" in capsys.readouterr().out
 
@@ -164,11 +164,11 @@ def test_pool_menus_have_no_dead_back_rows_and_last_items_work() -> None:
     ui = ScriptedUI([
         label("Wave Pool"), last, "10", last, "0",         # Ring toss, $10 bet, last target, back
         label("Hot Tubs"), last,                          # Odds challenge (was IndexError on Back)
-        label("Private Cabanas"), last, "0",              # People-watch
+        label("Cabanas"), last, "0",                      # people-watch
         label("Shark Reef"), last,                        # last species (was IndexError on Back)
-        label("Topless Beach Club"), last, "0",           # VIP rope
+        label("Beach Club"), last, last, "0",             # pay the cover, then the quiet deck
         label("Beach Rave"), "0",
-        label("Event log"),
+        label("Stories found"),
         "0",                                              # 0) Back to hotel lobby
     ])
     run_pool_complex(session, ui)
@@ -181,7 +181,7 @@ def test_pool_back_from_every_submenu_returns() -> None:
     from mandalay_bay.pool_experience import run_pool_complex
 
     script: list[Response] = []
-    for zone in ("Wave Pool", "Hot Tubs", "Private Cabanas", "Shark Reef", "Topless Beach Club", "Beach Rave"):
+    for zone in ("Wave Pool", "Hot Tubs", "Cabanas", "Shark Reef", "Beach Club", "Beach Rave"):
         script += [label(zone), "0"]
     script += ["0"]
     ui = ScriptedUI(script)
@@ -259,7 +259,7 @@ def test_completing_room_vignettes_auto_signs_the_guest_book(capsys) -> None:
     ensure_room_amenities(hotel).unlocked_events = list(ROOM_EVENTS)
     run_room(session, ScriptedUI(["0"]))
     assert has_signed("Vignette Hunter")
-    assert "signed the guest directory" in capsys.readouterr().out
+    assert "signed the guest book" in capsys.readouterr().out
     after = get_resort_completion(session)
     assert after["earned"] == before["earned"] + len(ROOM_EVENTS) + 1
 
@@ -304,9 +304,9 @@ def test_velvet_ledger_tip_cascade_uses_player_timing(monkeypatch) -> None:
 
     ticks = iter([100.0, 101.4])  # 1.4 s into a 2 s sweep = 70%: perfect
     monkeypatch.setattr(club, "_clock", lambda: next(ticks))
-    monkeypatch.setattr(club.SECURE_RANDOM, "randint", lambda a, b: a)
+    monkeypatch.setattr(club.SECURE_RANDOM, "random", lambda: 0.0)
     session = _session(gold=True)
-    ui = ScriptedUI([label("Minigames"), 1, "", "", "0", "0"])
+    ui = ScriptedUI([label("Games"), 1, "", "", "0", "0"])
     club.run_gentlemans_club(session, ui)
     assert ui.exhausted
     assert "egg_perfect_cascade" in club.ensure_club(session).eggs
@@ -323,23 +323,32 @@ def test_cascade_position_wraps() -> None:
 def test_velvet_ledger_bottle_memory_and_felt_flip_take_input(monkeypatch) -> None:
     import mandalay_bay.gentlemans_club as club
 
-    monkeypatch.setattr(club.SECURE_RANDOM, "choice", lambda seq: seq[2])  # "Ace" x3
-    monkeypatch.setattr(club.SECURE_RANDOM, "randint", lambda a, b: b)     # card K, max payout
+    monkeypatch.setattr(club.SECURE_RANDOM, "choice", lambda seq: seq[2])  # "Ace" every time
+    monkeypatch.setattr(club.SECURE_RANDOM, "random", lambda: 0.999)       # the best cork
+    monkeypatch.setattr(club.SECURE_RANDOM, "randint", lambda a, b: b)     # card K
     session = _session(gold=True)
     ace = club.BOTTLE_LABELS.index("Ace") + 1
-    ui = ScriptedUI([
-        label("Minigames"),
-        2, "", ace, ace, ace,        # Bottle Memory: memorize, then pick Ace three times
-        3, 1,                        # Felt Flip: call high
-        "0", "0",
-    ])
+    answers: list[Response] = []
+    for size in club.BOTTLE_ROUNDS:
+        answers += ["", *[ace] * size]  # memorize, then name every bottle
+    ui = ScriptedUI([label("Games"), 2, *answers, 3, 1, "0", "0"])  # then Felt Flip: call high
     before = session.wallet.balance
     club.run_gentlemans_club(session, ui)
     assert ui.exhausted
     assert "egg_triple_ace" in club.ensure_club(session).eggs
     # Bottle: -150 + 400; Felt Flip: -250 + 500.
     assert session.wallet.balance == before + 250 + 250
-    assert ("Dante: high or low?", ["High (8 through K)", "Low (A through 7)"]) in ui.menus
+    assert ("Dante: high or low?", ["High (8 through K)", "Low (A through 6)"]) in ui.menus
+
+
+def test_felt_flip_seven_belongs_to_the_house(monkeypatch) -> None:
+    import mandalay_bay.gentlemans_club as club
+
+    monkeypatch.setattr(club.SECURE_RANDOM, "randint", lambda a, b: 7)
+    session = _session(gold=True)
+    before = session.wallet.balance
+    assert [club.play_felt_flip(session, call)["win"] for call in ("high", "low")] == [False, False]
+    assert session.wallet.balance == before - 500
 
 
 def test_club_minigame_back_refunds_nothing_and_charges_nothing() -> None:
@@ -347,7 +356,7 @@ def test_club_minigame_back_refunds_nothing_and_charges_nothing() -> None:
 
     session = _session(gold=True)
     before = session.wallet.balance
-    ui = ScriptedUI([label("Minigames"), 3, "0", "0", "0"])
+    ui = ScriptedUI([label("Games"), 3, "0", "0", "0"])
     club.run_gentlemans_club(session, ui)
     assert session.wallet.balance == before
 
@@ -403,7 +412,7 @@ def test_rewards_phone_back_and_comp_redemption() -> None:
     rewards.unlocked_comps += ["slot_freeplay", "buffet_comp"]
     before = session.wallet.balance
     ui = ScriptedUI([
-        label("My comps"), label("Redeem $10 Slot Free-Play"), label("Redeem Buffet Comp"), "0",
+        label("Your comps"), label("Use $10 Slot Free-Play"), label("Use Buffet Comp"), "0",
         "0",
     ])
     run_rewards_phone(session, ui)
@@ -474,7 +483,7 @@ def test_pit_boss_ignores_wins_and_non_pit_games() -> None:
     assert maybe_pit_boss_topup("chairman", 7, 0.0) == 7
 
 
-# --- Casino Guide -------------------------------------------------------------
+# --- Casino guide -------------------------------------------------------------
 
 
 def test_guide_has_equestrian_and_resort_sections_once(capsys) -> None:
@@ -495,9 +504,8 @@ def test_guide_overview_numbers_match_the_lobby() -> None:
 
     for number, option in enumerate(lobby_labels(), start=1):
         name = option.removeprefix("Explore ") if number <= len(FLOOR_ORDER) else option
-        name = name.split(" — ")[0]
         assert re.search(rf"^\s*{number}\) {re.escape(name)}\s", CASINO_OVERVIEW, re.MULTILINE), name
-    assert f"{len(lobby_labels())}) Leave Casino" in CASINO_OVERVIEW
+    assert f"{len(lobby_labels())}) Leave the casino" in CASINO_OVERVIEW
 
 
 # --- Slots catalog ------------------------------------------------------------
@@ -525,9 +533,10 @@ def test_hub_reports_charges_that_accrued_while_away(tmp_path: Path, capsys) -> 
     run_hub(session, ScriptedUI([LEAVE_CASINO, "y"]), library=library, show_intro=False)
     out = capsys.readouterr().out
     assert "While you were away: 84 resort day(s) rolled over." in out
-    assert "Overdue resort charges" in out
+    assert "Only the last night was billed." in out
+    assert "Overdue resort charges" not in out
     lobby = out.split("Choose your adventure")[0]
-    assert "Chips: $0" in lobby
+    assert "Chips: $841" in lobby
 
 
 # --- Flags, exit codes, output encoding ---------------------------------------
@@ -619,12 +628,12 @@ def test_no_save_session_never_writes_the_guest_book_to_home(tmp_path: Path) -> 
     stdin = f"{len(FLOOR_ORDER) + 7}\n{label_index_guest_dir()}\n1\nnote\n0\n0\n{LEAVE_CASINO}\ny\n"
     proc = _run_cli(["--no-save", "--no-intro", "--no-color"], stdin, encoding="utf-8", home=home)
     assert proc.returncode == 0, proc.stderr.decode()
-    assert "signed the guest directory" in proc.stdout.decode()
+    assert "signed the guest book" in proc.stdout.decode()
     assert not list(home.rglob("guest_directory_signatures.json"))
 
 
 def label_index_guest_dir() -> int:
-    return 2  # hotel lobby: 1) Front Desk, 2) Guest Directory
+    return 2  # hotel lobby: 1) Front Desk, 2) Guest book
 
 
 def test_guest_book_lives_beside_a_custom_save_dir(tmp_path: Path) -> None:

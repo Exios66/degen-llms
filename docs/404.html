@@ -15,7 +15,7 @@
       document.head.appendChild(base);
       // Added from script (not static tags) so the preload scanner cannot
       // fetch them relative to the missing URL before the base exists.
-      [["icon", "favicon.svg", "image/svg+xml"], ["stylesheet", "css/casino.css"]].forEach(function (l) {
+      [["icon", "favicon.svg", "image/svg+xml"], ["stylesheet", "css/fonts.css"], ["stylesheet", "css/casino.css"]].forEach(function (l) {
         var link = document.createElement("link");
         link.rel = l[0];
         link.href = root + l[1];
@@ -24,38 +24,30 @@
       });
     })();
   </script>
-  <meta name="description" content="404 — Page not found at The Mandalay Bay digital casino.">
-  <title>404 — Wrong Floor | The Mandalay Bay</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+  <meta name="description" content="This page is not on any floor of The Mandalay Bay.">
+  <meta name="theme-color" content="#1b1026">
+  <title>Page not found: The Mandalay Bay</title>
 </head>
-<body>
-  <main class="error-screen" role="main">
-    <div class="banner">
-      <h1>The Mandalay Bay</h1>
-    </div>
-
-    <pre class="error-ascii" aria-hidden="true">╔══════════════════════════════════════╗
-║         THE MANDALAY BAY             ║
-║      ░░░  WRONG FLOOR  ░░░           ║
-╚══════════════════════════════════════╝</pre>
-
-    <p class="error-code">404 — TABLE CLOSED</p>
-    <p class="error-slots" aria-hidden="true">🎰 7️⃣ ❓</p>
-    <p class="error-message">
-      This table isn't on the floor.<br>
-      The page you requested has left the building.
-    </p>
-    <p class="dim">Check the URL, or head back to the main casino floor.</p>
-
+<body class="status-page">
+  <script>
+    (function () {
+      var art = document.createElement("img");
+      art.className = "status-page__art";
+      art.alt = "";
+      art.src = document.baseURI + "assets/venues/lobby.webp";
+      document.body.prepend(art);
+    })();
+  </script>
+  <main class="error-screen">
+    <p class="error-screen__name">The Mandalay Bay</p>
+    <h1>You have found a floor we never built</h1>
+    <p class="error-message">The page you asked for is not here. Everything else is open.</p>
     <div class="error-actions">
-      <a class="btn-link primary" href="./">Return to Casino Floor</a>
-      <a class="btn-link" href="./rpg/">Play the Pixel RPG</a>
+      <a class="btn-link primary" href="./">Go to the casino</a>
+      <a class="btn-link" href="./rpg/">Walk the resort</a>
     </div>
-
     <p class="footer-note">
-      <a href="https://github.com/Exios66/degen-llms" rel="noopener">Source on GitHub</a> ·
+      <a href="https://github.com/Exios66/degen-llms" rel="noopener">Source on GitHub</a>
       Unofficial fan-made parody; not affiliated with or endorsed by MGM Resorts or any other brand named.
     </p>
   </main>

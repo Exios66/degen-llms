@@ -24,30 +24,30 @@ STAKE_TIERS: dict[str, StakeTier] = {
     "penny": StakeTier(
         id="penny",
         name="Penny & Low Limit",
-        description="Micro stakes — $1 min. Tables: no max (bankroll). Slots: up to $25.",
+        description="From $1. Slots go up to $25 a spin; tables have no maximum.",
         min_bet=1,
         max_bet=25,
     ),
     "standard": StakeTier(
         id="standard",
         name="Standard",
-        description="Main floor — $5 min. Tables: no max (bankroll). Slots: up to $100.",
+        description="From $5. Slots go up to $100 a spin; tables have no maximum.",
         min_bet=5,
         max_bet=100,
     ),
     "high_limit": StakeTier(
         id="high_limit",
         name="High Limit",
-        description="High-limit room — $25 min. Tables: no max (bankroll). Slots: up to $500.",
+        description="From $25. Slots go up to $500 a spin; tables have no maximum.",
         min_bet=25,
         max_bet=500,
     ),
     "401k_contribution": StakeTier(
         id="401k_contribution",
-        name="401K Contribution",
+        name="401(k) Contribution",
         description=(
-            f"Average employee deferral — ${_401K_MIN:,} min. "
-            f"Tables: no max. Slots: up to ${_401K_MAX:,}."
+            f"A month of the average 401(k) deferral: from ${_401K_MIN:,}. "
+            f"Slots go up to ${_401K_MAX:,}, a year of it."
         ),
         min_bet=_401K_MIN,
         max_bet=_401K_MAX,
@@ -55,7 +55,7 @@ STAKE_TIERS: dict[str, StakeTier] = {
     "no_limit": StakeTier(
         id="no_limit",
         name="High Roller / No Limit",
-        description="Salon stakes — minimum table bet, no maximum (bankroll only).",
+        description="From $2,500, with no maximum but your bankroll.",
         min_bet=_NO_LIMIT_MIN,
         max_bet=None,
     ),
@@ -74,14 +74,14 @@ def get_tier(tier_id: str) -> StakeTier:
     return STAKE_TIERS[tier_id]
 
 
-# Payout multiplier applied on top of machine paytables for each tier.
-# Higher-intensity tiers earn significantly larger returns per winning spin.
+# Lottery prize multiplier for each tier. Slot machines change their reel
+# strips instead (SlotMachine.blank_stops).
 TIER_PAYOUT_BOOST: dict[str, float] = {
-    "penny":              1.0,   # baseline
-    "standard":           2.0,   # 2× base multipliers
-    "high_limit":         4.0,   # 4× base multipliers
-    "401k_contribution":  8.0,   # 8× base multipliers
-    "no_limit":          15.0,   # 15× base multipliers — salon scale
+    "penny":              1.0,
+    "standard":           2.0,
+    "high_limit":         4.0,
+    "401k_contribution":  8.0,
+    "no_limit":          15.0,
 }
 
 
@@ -104,7 +104,7 @@ def effective_max_bet(tier: StakeTier, balance: int) -> int:
 def effective_table_stakes(tier: StakeTier, balance: int, *, activity_min: int = 1) -> tuple[int, int]:
     """Min/max for table games and sports wagers at a stake tier.
 
-    Table games have no table maximum — wager up to bankroll. Slot machines
+    Table games have no table maximum: wager up to bankroll. Slot machines
     still use per-tier / per-machine caps via ``effective_slot_stakes``.
     """
     min_bet = max(activity_min, tier.min_bet)
@@ -127,6 +127,16 @@ def effective_slot_stakes(
     else:
         max_bet = min(machine_max, tier.max_bet, balance)
     return min_bet, max(min_bet, max_bet)
+
+
+def jackpot_qualifying_bet(machine_min: int, machine_max: int, tier: StakeTier) -> int:
+    """The bet that plays for a progressive at a tier, whatever the player holds."""
+    min_bet = max(machine_min, tier.min_bet)
+    if tier.max_bet is None:
+        return max(min_bet, machine_max)
+    if tier_uses_salon_limits(tier):
+        return max(min_bet, tier.max_bet)
+    return max(min_bet, min(machine_max, tier.max_bet))
 
 
 def format_stake_range(min_bet: int, max_bet: int, *, no_cap: bool = False) -> str:
@@ -153,7 +163,7 @@ def pick_stake_tier(session, ui, *, title: str = "Choose stake tier:") -> StakeT
     for tid in TIER_ORDER:
         tier = STAKE_TIERS[tid]
         if balance < tier.min_bet:
-            labels.append(f"{tier.name} — requires {tier.min_bet:,} chips")
+            labels.append(f"{tier.name}: requires {tier.min_bet:,} chips")
         else:
             labels.append(format_tier_label(tier, balance))
     choice = ui.menu_choice(labels, title=title)

@@ -9,10 +9,11 @@ import {
   normalizeAppearance,
   resolvePalette,
 } from "./CharacterAppearance.js";
-import { drawCharacterToCanvas } from "./TextureFactory.js";
+import { lookFromPalette } from "../../../js/gfx/looks.js";
+import { paintPortrait } from "../../../js/gfx/portrait.js";
 
 /**
- * Character creator / wardrobe UI with live sprite preview.
+ * Character creator / wardrobe UI with a live preview.
  *
  * New games pick a guest type (archetype), which sets the perk and marks it
  * as an explicit choice (`rpg.archetypeChosen`). The mid-game wardrobe passes
@@ -26,10 +27,10 @@ export function renderCharacterCreator(root, {
   session,
   onComplete,
   onBack,
-  title = "Customize Your Guest",
+  title = "Customize your guest",
   lockArchetype = false,
   archetypeOptional = false,
-  confirmLabel = "Save & enter resort →",
+  confirmLabel = "Walk in",
 }) {
   root.innerHTML = "";
   const rpg = session.ensureRpgState();
@@ -41,7 +42,9 @@ export function renderCharacterCreator(root, {
   };
 
   const panel = document.createElement("div");
-  panel.className = "title-panel title-panel--enter title-panel--visible character-creator";
+  panel.className = "title-panel character-creator";
+  panel.setAttribute("role", "dialog");
+  panel.setAttribute("aria-label", title);
 
   const h1 = document.createElement("h1");
   h1.textContent = title;
@@ -55,13 +58,13 @@ export function renderCharacterCreator(root, {
   const previewFrame = document.createElement("div");
   previewFrame.className = "character-creator__preview-frame";
   const previewCanvas = document.createElement("canvas");
+  previewCanvas.width = 440;
+  previewCanvas.height = 640;
   previewCanvas.className = "character-creator__preview";
-  previewCanvas.setAttribute("aria-label", "Character preview");
+  previewCanvas.setAttribute("role", "img");
+  previewCanvas.setAttribute("aria-label", "Your guest, full length");
   previewFrame.appendChild(previewCanvas);
-  const previewHint = document.createElement("p");
-  previewHint.className = "dim character-creator__preview-hint";
-  previewHint.textContent = "Live outfit preview";
-  previewCol.append(previewFrame, previewHint);
+  previewCol.append(previewFrame);
 
   const optionsCol = document.createElement("div");
   optionsCol.className = "character-creator__options";
@@ -78,7 +81,7 @@ export function renderCharacterCreator(root, {
     name.textContent = archetypeLabel(state.archetype);
     const perk = document.createElement("span");
     perk.className = "dim";
-    perk.textContent = ` — ${archetypePerk(state.archetype)}. Guest type is set at check-in; the wardrobe changes your look only.`;
+    perk.textContent = `: ${archetypePerk(state.archetype)}. Your guest type was set at check-in; the wardrobe changes your look.`;
     locked.append(name, perk);
     archetypeRow.appendChild(locked);
   } else if (archetypeOptional) {
@@ -92,7 +95,7 @@ export function renderCharacterCreator(root, {
     btn.type = "button";
     btn.className = "archetype-btn character-creator__archetype";
     btn.dataset.archetype = a.id;
-    btn.innerHTML = `<strong>${a.name}</strong><br><span class="dim">${a.perk}</span>`;
+    btn.innerHTML = `<strong>${a.name}</strong><span class="dim">${a.perk}</span>`;
     btn.onclick = () => {
       state.archetype = a.id;
       state.picked = true;
@@ -127,7 +130,7 @@ export function renderCharacterCreator(root, {
   actions.className = "character-creator__actions";
   const confirmBtn = document.createElement("button");
   confirmBtn.type = "button";
-  confirmBtn.className = "character-creator__confirm";
+  confirmBtn.className = "btn primary character-creator__confirm";
   confirmBtn.textContent = confirmLabel;
   confirmBtn.onclick = () => {
     rpg.appearance = { ...state.appearance };
@@ -141,6 +144,7 @@ export function renderCharacterCreator(root, {
   };
   const backBtn = document.createElement("button");
   backBtn.type = "button";
+  backBtn.className = "btn";
   backBtn.textContent = "Back";
   backBtn.onclick = () => onBack?.();
   actions.append(confirmBtn, backBtn);
@@ -149,17 +153,16 @@ export function renderCharacterCreator(root, {
 
   function refresh() {
     const palette = resolvePalette(state.appearance);
-    drawCharacterToCanvas(previewCanvas, palette, "down", 0, 2);
+    paintPortrait(previewCanvas, lookFromPalette(palette, state.archetype), { frame: "full", turn: -0.35 });
     for (const btn of archetypeRow.querySelectorAll(".character-creator__archetype")) {
-      btn.classList.toggle(
-        "character-creator__archetype--active",
-        state.picked && btn.dataset.archetype === state.archetype,
-      );
+      const on = state.picked && btn.dataset.archetype === state.archetype;
+      btn.classList.toggle("character-creator__archetype--active", on);
+      btn.setAttribute("aria-pressed", String(on));
     }
     for (const swatch of panel.querySelectorAll(".character-creator__swatch")) {
-      const group = swatch.dataset.group;
-      const id = swatch.dataset.id;
-      swatch.classList.toggle("character-creator__swatch--active", state.appearance[group] === id);
+      const on = state.appearance[swatch.dataset.group] === swatch.dataset.id;
+      swatch.classList.toggle("character-creator__swatch--active", on);
+      swatch.setAttribute("aria-pressed", String(on));
     }
   }
 
@@ -175,6 +178,8 @@ function makeSwatchSection(label, options, group, onPick) {
   section.appendChild(h2);
   const row = document.createElement("div");
   row.className = "character-creator__swatches";
+  row.setAttribute("role", "group");
+  row.setAttribute("aria-label", label);
   for (const opt of options) {
     const btn = document.createElement("button");
     btn.type = "button";

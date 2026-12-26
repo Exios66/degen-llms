@@ -88,22 +88,22 @@ def test_trading_desk_menu_paths_render_with_the_real_terminal_ui(monkeypatch, c
     from mandalay_bay.chips import ChipWallet
     from mandalay_bay.session import PlayerSession
 
+    def close(self, position, reason="closed"):
+        self.positions.remove(position)
+        return {"position": position, "payout": 125, "pnl": 25, "exitSpot": 10.0, "reason": reason}
+
     monkeypatch.setattr(module, "entry_cost_chips", lambda *args, **kwargs: 100)
-    monkeypatch.setattr(module, "underlying_spot", lambda *args, **kwargs: 10.0)
-    monkeypatch.setattr(
-        module,
-        "settle_position",
-        lambda *args, **kwargs: {"payout": 125, "pnl": 25, "reason": "settled"},
-    )
+    monkeypatch.setattr(module.TradingDesk, "close", close)
     session = PlayerSession(wallet=ChipWallet(1000))
-    # Browse & buy, settle positions, show underlying quotes, leave.
-    ui = StrictTerminalUI([1, 1, 2, 6, 0])
+    # Buy the first contract, close it, let an hour pass, show underlying quotes, leave.
+    ui = StrictTerminalUI([1, 1, 2, 1, 5, 1, 6, 0])
 
     module.TradingDeskActivity().run(session, ui)
 
     out = capsys.readouterr().out
-    assert "— 100 chips ·" in out
-    assert "settled (+25)" in out
+    assert "x CL future, long for 100 chips." in out
+    assert "125 chips back (+25)" in out
+    assert "day 1, 10:30 AM" in out
     assert "Underlying spots" in out
     assert session.wallet.balance == 1025
     assert session.activity_stats["trading_desk"].net_winnings == 25

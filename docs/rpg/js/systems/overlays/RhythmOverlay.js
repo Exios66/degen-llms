@@ -1,249 +1,145 @@
+import { controlList, howToPanel, scorePanel } from "../../../../js/arcade/CabinetShell.js";
+import { BLUES_HALL } from "../../../../js/arcade/beat/scenery.js";
+import { BeatGame } from "../../../../js/arcade/beat/stage.js";
+import { BLUES_SONGS, LEVELS } from "../../../../js/arcade/beat/songs.js";
+import { INK } from "../../../../js/arcade/engine/paint.js";
+import { createRunner } from "../../../../js/arcade/engine/runner.js";
+import { hushScene } from "../../../../js/sound.js";
+import { el } from "../../../../js/ui/shell.js";
+import { countTo } from "../../../../js/ui/table-kit.js";
 import { OverlayBase } from "../OverlayBase.js";
-import { audioManager } from "../AudioManager.js";
-import { secureRandomInt } from "../../../../js/secure-random.js";
-import { getWorldCycleState } from "../../../../js/world-cycle.js";
 
-export const RHYTHM_PADS = ["Kick", "Snare", "Hat"];
-const PAD_SFX = ["kick", "snare", "hat"];
-
-/** A set is four call-and-response rounds: the band plays 3, 4, 5, then 6 beats. */
-export const RHYTHM_FIRST_ROUND_LENGTH = 3;
-export const RHYTHM_ROUNDS_PER_SET = 4;
-/** Chips for clearing a whole set, and how many paid sets a resort day allows. */
+/** Chips for getting through a whole song, and how many paid sets a resort day allows. */
 export const RHYTHM_SET_PAYOUT = 30;
 export const RHYTHM_PAID_SETS_PER_DAY = 3;
 
+export const STAGE_KEYS = { 1: "lane0", 2: "lane1", 3: "lane2", ArrowLeft: "lane0", ArrowDown: "lane1", ArrowRight: "lane2" };
+const STAGE_PADS = { left: "lane0", down: "lane1", right: "lane2", x: "lane0", a: "lane1", b: "lane2", lb: "lane0", rb: "lane2" };
+const LANES = [
+  { color: INK.coral, label: "Kick" },
+  { color: INK.gold, label: "Snare" },
+  { color: INK.lagoon, label: "Hat" },
+];
+const REGULARS = [["Mama Delphine", 9480], ["Otis Reed", 7720], ["The Bouncer", 5100], ["Lou from Sound", 3260]];
+
+const HOW = {
+  keys: [["1 2 3", "Kick, snare and hat"]],
+  touch: [["Tap a drum lane", "Kick, snare or hat"]],
+  tips: ["You are the drummer. What you hit is what the room hears.", "Hit the drum as it lands on its ring.", "If the crowd meter empties, the band stops and nobody tips."],
+};
+
 /**
- * House of Blues rhythm mini-game: call and response.
- *
- * The house band plays a beat pattern (each pad lights up and sounds in turn,
- * and the pattern is spelled out underneath), then the player taps it back.
- * Each cleared round adds one beat to the same pattern, Simon-style; a miss
- * ends the set. Clearing all four rounds pays a small encore tip, a few times
- * per resort day. Beats are drawn with the browser CSPRNG.
+ * House of Blues: sit in on drums for one song. Getting to the last bar with
+ * the crowd still there pays a small tip, a few times a day.
  */
 export class RhythmOverlay extends OverlayBase {
   constructor(root, session, hooks) {
     super(root, session, hooks, "house_of_blues");
-    /** Milliseconds per cue beat (tests shorten it). */
-    this.beatMs = 520;
-    this._timers = [];
-    this._onKey = (ev) => this._handleKey(ev);
-    this._resetSet();
-  }
-
-  _resetSet() {
-    this.sequence = [];
-    this.round = 0;
-    this.step = 0;
-    /** "ready" | "cue" | "input" | "missed" | "cleared" */
-    this.phase = "ready";
-    this.litPad = -1;
-    this.cueIndex = -1;
-    this.status = "The band counts you in. Watch the pads, then play the pattern back.";
-  }
-
-  open(options = {}) {
-    if (this._active) return super.open(options);
-    this._resetSet();
-    window.addEventListener("keydown", this._onKey);
-    return super.open(options);
-  }
-
-  close() {
-    this._clearTimers();
-    window.removeEventListener("keydown", this._onKey);
-    super.close();
-  }
-
-  /**
-   * 1 / 2 / 3 play Kick / Snare / Hat while it is the player's turn. A held
-   * key's auto-repeat and modifier combos (Ctrl+1 switches browser tabs) are
-   * not beats.
-   */
-  _handleKey(ev) {
-    if (!this._active || this.phase !== "input") return;
-    if (ev.repeat || ev.ctrlKey || ev.metaKey || ev.altKey) return;
-    const pad = ["1", "2", "3"].indexOf(ev.key);
-    if (pad < 0) return;
-    ev.preventDefault();
-    this.press(pad);
-  }
-
-  _clearTimers() {
-    for (const t of this._timers) clearTimeout(t);
-    this._timers = [];
-  }
-
-  _later(fn, ms) {
-    this._timers.push(setTimeout(fn, ms));
-  }
-
-  get roundLength() {
-    return RHYTHM_FIRST_ROUND_LENGTH + this.round;
+    this.sound = ["club", { air: "crowd" }];
+    this.setlist = { song: 0, difficulty: 0 };
+    /** Passed to the game; tests play a silent set at speed with it. */
+    this.options = {};
   }
 
   /** Encore tips paid so far on the current resort day. */
   paidSetsToday() {
+    return this._paidToday("hobEncores");
+  }
+
+  get _make() {
+    return (canvas, api, options) => createRunner(canvas, api, (kit) => new BeatGame(kit, {
+      song: BLUES_SONGS[this.setlist.song], level: this.setlist.difficulty, scenery: BLUES_HALL, lanes: LANES, keys: STAGE_KEYS, pads: STAGE_PADS, ...this.options,
+    }), options);
+  }
+
+  _spec() {
+    this.board = el("div");
+    return {
+      title: "House of Blues",
+      accent: "#5a9cff",
+      left: this.board,
+      right: howToPanel(HOW),
+      quit: "Leave stage",
+      pauseText: "The band is vamping until you are ready.",
+      onQuitRun: (runner) => { if (this.running) this._show({ ...runner.game.result(), quit: true }, this._finish({ ...runner.game.result(), cleared: false })); else this._attract(); },
+      onHush: hushScene,
+    };
+  }
+
+  _drawBoard(fresh = null) {
+    const best = this.session.ensureRpgState().hobBest;
+    const rows = [...REGULARS.map(([name, score]) => ({ name, score })), ...(best ? [{ name: this.session.playerName, score: best.score, mine: true, at: "best" }] : [])];
+    this.board.replaceChildren(scorePanel(rows.sort((a, b) => b.score - a.score), { title: "House regulars", at: fresh }));
+  }
+
+  _tipLine() {
+    const left = RHYTHM_PAID_SETS_PER_DAY - this.paidSetsToday();
+    return left > 0 ? `Finish the song and the band tips you ${RHYTHM_SET_PAYOUT} chips. ${left} tip${left === 1 ? "" : "s"} left today.` : "The tip jar is empty until tomorrow. Play one for the room.";
+  }
+
+  _attract() {
+    this._drawBoard();
+    const best = this.session.ensureRpgState().hobBest;
+    this.shell.showStats([["Your best", best?.score ?? 0], ["Tips today", `${this.paidSetsToday()} of ${RHYTHM_PAID_SETS_PER_DAY}`]]);
+    const pick = (label, items, key, text) => el("div", { className: "cab__pick", role: "group", "aria-label": label }, items.map((item, i) => el("button", {
+      type: "button", className: "cab__choice", "aria-pressed": String(this.setlist[key] === i), "data-choice": `${key}-${i}`,
+      onclick: () => { this.setlist[key] = i; this._attract(); this.shell.cards.querySelector(`[data-choice="${key}-${i}"]`)?.focus(); },
+    }, [el("span", {}, text(item).map(([tag, value]) => el(tag, { textContent: value })))])));
+    this.shell.attract(this._make, el("div", { className: "cab__card" }, [
+      el("p", { className: "cab__sign", textContent: "Sit in on drums" }),
+      el("p", { textContent: "The band needs a drummer for one song. Three drums, one room full of people." }),
+      el("div", { className: "cab__setlist" }, [
+        pick("Song", BLUES_SONGS, "song", (song) => [["b", song.title], ["small", song.feel]]),
+        pick("Difficulty", LEVELS, "difficulty", (level) => [["b", level.name], ["small", level.text]]),
+      ]),
+      controlList(HOW, "cab__keys"),
+      el("button", { type: "button", className: "btn primary big cab__play rhythm-start", "data-quiet": "", textContent: "Count it in", onclick: () => this.play() }),
+      el("p", { className: "cab__fine", textContent: this._tipLine() }),
+    ]));
+  }
+
+  play() {
+    this.shell.say("Four bars in. Get ready.");
+    this.shell.play(this._make, {
+      onBegin: () => { this.running = true; },
+      onHud: (s) => this.shell.showStats([["Score", s.score, "main"], ["Crowd", `${Math.round(s.gauge * 100)}%`], ["Set", LEVELS[s.level - 1].name, "wide"], ["Now", s.note, "note"]]),
+      onOver: (result) => { this.outcome = this._finish(result); },
+      onEnded: (result) => this._show(result, this.outcome),
+    });
+  }
+
+  _settle(result) {
     const rpg = this.session.ensureRpgState();
-    const day = getWorldCycleState(this.session).dayIndex;
-    const ledger = rpg.hobEncores;
-    return ledger && ledger.day === day ? ledger.count : 0;
+    const best = result.score > (rpg.hobBest?.score ?? 0);
+    if (best) rpg.hobBest = { score: result.score, grade: result.detail.grade };
+    if (!result.cleared) return { tip: 0, best };
+    rpg.flags.hob_cleared = true;
+    if (this.paidSetsToday() >= RHYTHM_PAID_SETS_PER_DAY) return { tip: 0, best };
+    this._countPaid("hobEncores");
+    this._pay(RHYTHM_SET_PAYOUT, "Encore tip from the band");
+    return { tip: RHYTHM_SET_PAYOUT, best };
   }
 
-  _recordPaidSet() {
-    const rpg = this.session.ensureRpgState();
-    const day = getWorldCycleState(this.session).dayIndex;
-    const count = this.paidSetsToday() + 1;
-    rpg.hobEncores = { day, count };
-  }
-
-  /** Start a set (or the next round of one): extend the pattern, then play it. */
-  startRound() {
-    if (!this._active) return;
-    this._clearTimers();
-    if (this.phase === "ready" || this.phase === "missed" || this.phase === "cleared") {
-      this.round = 0;
-      this.sequence = [];
-    }
-    while (this.sequence.length < this.roundLength) {
-      this.sequence.push(secureRandomInt(0, RHYTHM_PADS.length - 1));
-    }
-    this.step = 0;
-    this._playCue();
-  }
-
-  /** Replay the current pattern without changing it. */
-  _playCue() {
-    this._clearTimers();
-    this.phase = "cue";
-    this.step = 0;
-    this.cueIndex = -1;
-    this.litPad = -1;
-    this.status = `Round ${this.round + 1}/${RHYTHM_ROUNDS_PER_SET} — the band plays ${this.sequence.length} beats. Watch.`;
-    this._render();
-    this.sequence.forEach((pad, i) => {
-      this._later(() => {
-        this.cueIndex = i;
-        this.litPad = pad;
-        audioManager.sfx(PAD_SFX[pad]);
-        this._render();
-      }, this.beatMs * (i + 1));
-      this._later(() => {
-        this.litPad = -1;
-        this._render();
-      }, this.beatMs * (i + 1) + Math.floor(this.beatMs * 0.6));
-    });
-    this._later(() => {
-      this.phase = "input";
-      this.cueIndex = -1;
-      this.litPad = -1;
-      this.status = `Your turn — play the ${this.sequence.length}-beat pattern back.`;
-      this._render();
-    }, this.beatMs * (this.sequence.length + 1));
-  }
-
-  /** The player hits a pad. Only counts on the player's turn. */
-  press(pad) {
-    if (!this._active || this.phase !== "input") return;
-    audioManager.sfx(PAD_SFX[pad]);
-    if (this.sequence[this.step] !== pad) {
-      this.phase = "missed";
-      this.status = `Off beat! Beat ${this.step + 1} was ${RHYTHM_PADS[this.sequence[this.step]]}. The band stops — start a new set.`;
-      this._render();
-      return;
-    }
-    this.step += 1;
-    if (this.step < this.sequence.length) {
-      this.status = `On beat! ${this.step}/${this.sequence.length}`;
-      this._render();
-      return;
-    }
-    this.round += 1;
-    if (this.round < RHYTHM_ROUNDS_PER_SET) {
-      this.status = `Clean! Round ${this.round}/${RHYTHM_ROUNDS_PER_SET} cleared — the pattern grows by one beat.`;
-      this.phase = "between";
-      this._render();
-      this._later(() => this.startRound(), this.beatMs * 2);
-      return;
-    }
-    this.phase = "cleared";
-    this.session.ensureRpgState().flags.hob_cleared = true;
-    if (this.paidSetsToday() < RHYTHM_PAID_SETS_PER_DAY) {
-      this._recordPaidSet();
-      this.session.wallet.credit(RHYTHM_SET_PAYOUT, "house_of_blues", "Rhythm set cleared — encore tip");
-      this.sessionNet += RHYTHM_SET_PAYOUT;
-      audioManager.sfx("win");
-      this.status = `Encore! Set cleared. The band tips you $${RHYTHM_SET_PAYOUT}.`;
-    } else {
-      this.status = "Encore! Set cleared — the tip jar is tapped out until tomorrow.";
-    }
-    this._render();
-  }
-
-  _render() {
-    if (!this._active) return;
-    const panel = this._panel("HOUSE OF BLUES");
-    panel.classList.add("rhythm-panel");
-    this._msg(panel, this.status, this.phase === "missed" ? "error" : this.phase === "cleared" ? "success" : "");
-
-    // The pattern, spelled out while the band plays it; progress dots on your turn.
-    const track = document.createElement("ol");
-    track.className = "rhythm-track";
-    track.setAttribute("aria-label", "Beat pattern");
-    this.sequence.forEach((pad, i) => {
-      const li = document.createElement("li");
-      const shown = this.phase === "cue" ? i <= this.cueIndex : this.phase === "missed" || this.phase === "cleared";
-      const played = this.phase === "input" && i < this.step;
-      li.className = `rhythm-beat${shown ? " rhythm-beat--shown" : ""}${played ? " rhythm-beat--hit" : ""}`;
-      li.textContent = shown ? RHYTHM_PADS[pad] : played ? "✓" : "•";
-      track.appendChild(li);
-    });
-    panel.appendChild(track);
-
-    const pads = document.createElement("div");
-    pads.className = "rhythm-pads";
-    RHYTHM_PADS.forEach((label, i) => {
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.className = `rhythm-pad rhythm-pad--${PAD_SFX[i]}${this.litPad === i ? " rhythm-pad--lit" : ""}`;
-      btn.dataset.pad = String(i);
-      btn.textContent = `${label} (${i + 1})`;
-      btn.disabled = this.phase !== "input";
-      btn.onclick = () => this.press(i);
-      pads.appendChild(btn);
-    });
-    panel.appendChild(pads);
-
-    const tips = RHYTHM_PAID_SETS_PER_DAY - this.paidSetsToday();
-    const note = document.createElement("p");
-    note.className = "dim rhythm-note";
-    note.textContent = `${RHYTHM_ROUNDS_PER_SET} rounds per set (${RHYTHM_FIRST_ROUND_LENGTH}–${RHYTHM_FIRST_ROUND_LENGTH + RHYTHM_ROUNDS_PER_SET - 1} beats). `
-      + `Encore tip $${RHYTHM_SET_PAYOUT} · ${Math.max(0, tips)} left today.`;
-    panel.appendChild(note);
-
-    const actions = document.createElement("div");
-    actions.className = "bj-actions";
-    if (this.phase === "ready" || this.phase === "missed" || this.phase === "cleared") {
-      const start = document.createElement("button");
-      start.type = "button";
-      start.className = "primary rhythm-start";
-      start.textContent = this.phase === "ready" ? "Count it in" : "New set";
-      start.onclick = () => this.startRound();
-      actions.appendChild(start);
-    } else if (this.phase === "input") {
-      const replay = document.createElement("button");
-      replay.type = "button";
-      replay.className = "rhythm-replay";
-      replay.textContent = "Hear it again";
-      replay.onclick = () => this._playCue();
-      actions.appendChild(replay);
-    }
-    const leave = document.createElement("button");
-    leave.type = "button";
-    leave.textContent = "Leave stage";
-    leave.onclick = () => this.close();
-    actions.appendChild(leave);
-    panel.appendChild(actions);
+  _show(result, { tip, best }) {
+    const { detail, cleared } = result;
+    const score = el("p", { className: "cab__score", textContent: "0" });
+    const headline = cleared ? (tip ? "Encore" : "They want another one") : result.quit ? "You left the stage" : "The band stopped";
+    const line = tip ? `The band tips you ${tip} chips.` : cleared ? "No tip left today, but the room is yours." : `No tip this time. ${this.setlist.difficulty > 0 ? `Go again, or try the ${LEVELS[this.setlist.difficulty - 1].name} set.` : "The band will play it again whenever you like."}`;
+    this.shell.results(el("div", { className: "cab__card cab__card--results" }, [
+      el("h3", { textContent: headline }),
+      cleared ? el("p", { className: "cab__grade cab__grade--big", "data-grade": detail.grade, textContent: detail.grade }) : null,
+      score,
+      best && result.score ? el("p", { className: "cab__rank", textContent: "Your best set yet" }) : null,
+      el("dl", { className: "cab__judged" }, [["Perfect", detail.perfect], ["Great", detail.great], ["Good", detail.good], ["Missed", detail.missed], ["Best streak", detail.best]]
+        .map(([k, v]) => el("div", {}, [el("dt", { textContent: k }), el("dd", { textContent: String(v) })]))),
+      el("p", { className: "cab__paid", textContent: line }),
+      el("div", { className: "action-bar" }, [
+        el("button", { type: "button", className: "btn primary big rhythm-start", textContent: "Pick another song", onclick: () => this._attract() }),
+        el("button", { type: "button", className: "btn", textContent: "Leave stage", onclick: () => this.close() }),
+      ]),
+    ]), ".action-bar .btn:last-child");
+    countTo(score, 0, result.score, { ms: 900, format: (n) => n.toLocaleString() });
+    this._drawBoard(best ? "best" : null);
+    this.shell.say(`${headline}. ${result.score.toLocaleString()} points. ${line}`);
   }
 }

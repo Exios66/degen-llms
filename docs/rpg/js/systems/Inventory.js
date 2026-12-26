@@ -1,32 +1,33 @@
 import { ensureAmenities, listPurchasedItems } from "../../../js/casino-amenities.js";
 import { ensureHotel } from "../../../js/hotel.js";
+import { withRoomNumber } from "./RoomNumber.js";
 import { ensureRoomAmenities, MINIBAR_ITEMS } from "../../../js/room-amenities.js";
 
 /**
  * Story items the overworld hands out. Wearables swap the player sprite tint;
  * everything else is flavor the Bag can show off.
- * @type {Record<string, { label: string, note: string, wearable?: boolean }>}
+ * @type {Record<string, { label: string, gift?: string, note: string, wearable?: boolean }>} `gift` is how a reward sentence names it
  */
 export const RPG_ITEMS = {
-  room_key: { label: "Room key card", note: "Magnetic stripe, slightly demagnetized by your phone." },
-  players_card: { label: "MGM Rewards card", note: "Tap it at any machine to feel briefly important." },
-  reef_camera: { label: "Disposable reef camera", note: "27 exposures. Five species. Do the math." },
-  pool_wristband: { label: "Pool wristband", note: "Waterproof. Sticky. Yours until checkout.", wearable: true },
-  hob_setlist: { label: "House of Blues setlist", note: "Torn from the stage floor. Smells like fog machine." },
+  room_key: { label: "Room key card", note: "Room 24-118. Works on the third try." },
+  players_card: { label: "MGM Rewards card", note: "Every bet you make counts toward the next tier." },
+  reef_camera: { label: "Disposable reef camera", note: "Twenty-seven photos, and most of them will be of fins." },
+  pool_wristband: { label: "Pool wristband", note: "Waterproof, and yours until checkout.", wearable: true },
+  hob_setlist: { label: "House of Blues setlist", note: "Peeled off the stage floor. It still smells of smoke machine." },
   staff_lanyard: { label: "Back-of-house lanyard", note: "Nobody asks questions when you wear this.", wearable: true },
-  velvet_token: { label: "Foundation Room token", note: "Heavier than a chip. Opens exactly one rope." },
-  golden_chip: { label: "Golden statue chip", note: "The statue winked. You kept the evidence.", wearable: true },
+  velvet_token: { label: "Foundation Room token", note: "Heavier than a chip. A gift from Warren." },
+  golden_chip: { label: "Golden statue chip", note: "The lion winked, and there was a chip by its paw.", wearable: true },
 
-  // Quest rewards. Cosmetic by design — see docs/rpg/GDD.md.
-  reef_badge: { label: "Reef Photographer badge", note: "Five species, one disposable camera, zero regrets.", wearable: true },
-  betty_coaster: { label: "Betty's coaster", note: "Three bars, one night. Betty signed the back." },
-  pit_lanyard: { label: "Pit regular lanyard", note: "Seven dealers know your name. Two of them like you." },
-  loose_slot_map: { label: "Loose-slot map", note: "Sal's aisle map, drawn from memory. Mostly accurate." },
-  dnd_hanger: { label: "Do-not-disturb hanger", note: "The room told you five stories. This is the receipt." },
-  wave_wristband: { label: "Wave pool wristband", note: "Eleven acres, four vignettes, one sunburn.", wearable: true },
-  mandalay_tote: { label: "Mandalay Place tote", note: "Holds six bags of things you did not need.", wearable: true },
-  statue_wink: { label: "Golden statue wink", note: "The lion blinked once. Nobody else saw it." },
-  keyring: { label: "Back-of-house key ring", note: "Joe's spare set. Opens nothing you haven't already found." },
+  // Quest rewards. Cosmetic by design, see docs/rpg/GDD.md.
+  reef_badge: { label: "Reef Photographer badge", gift: "a Reef Photographer badge", note: "All five species, in focus.", wearable: true },
+  betty_coaster: { label: "Betty's coaster", gift: "Betty's coaster", note: "Three bars, three drinks. Betty signed the back." },
+  pit_lanyard: { label: "Pit regular lanyard", gift: "a pit regular lanyard", note: "Eight dealers know your name. At least two of them like you." },
+  loose_slot_map: { label: "Slot floor map", gift: "the slot floor map", note: "Thirty years of Sal's notes on where the good machines are." },
+  dnd_hanger: { label: "Do-not-disturb hanger", gift: "a do-not-disturb hanger", note: "Five stories from one room. You need the rest." },
+  wave_wristband: { label: "Wave pool wristband", gift: "a wave pool wristband", note: "Eleven acres, four good stories, one sunburn.", wearable: true },
+  mandalay_tote: { label: "Mandalay Place tote", gift: "a Mandalay Place tote", note: "Holds six of anything.", wearable: true },
+  statue_wink: { label: "Golden statue wink", gift: "the golden statue wink", note: "The lion winked at you, just once. Nobody else saw." },
+  keyring: { label: "Back-of-house key ring", gift: "the back-of-house key ring", note: "Joe's spare set. You've already found every door they open." },
 };
 
 function inventoryState(session) {
@@ -67,7 +68,7 @@ export function equipItem(session, itemId) {
 
 /**
  * Everything the player is carrying: RPG story items, mall purchases, and
- * minibar raids — one bag across both surfaces.
+ * minibar raids: one bag across both surfaces.
  * @returns {{ id: string, label: string, note: string, source: string, wearable: boolean, equipped: boolean }[]}
  */
 export function bagContents(session) {
@@ -77,7 +78,7 @@ export function bagContents(session) {
     .map((id) => ({
       id,
       label: RPG_ITEMS[id].label,
-      note: RPG_ITEMS[id].note,
+      note: withRoomNumber(RPG_ITEMS[id].note, session),
       source: "Resort",
       wearable: Boolean(RPG_ITEMS[id].wearable),
       equipped: equipped === id,

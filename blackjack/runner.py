@@ -50,7 +50,7 @@ def run_casino_blackjack(
             # A settled hand must reach the shared wallet even if result
             # output is interrupted. Unfinished hands remain uncommitted.
             if table.phase == RoundPhase.COMPLETE:
-                _sync_wallet(wallet, chips_before, human.bankroll, activity_id)
+                _sync_wallet(wallet, chips_before, human.bankroll, human.round_state.total_staked, activity_id)
                 if round_counter is not None:
                     round_counter[0] += 1
 
@@ -86,6 +86,9 @@ def _sync_wallet(
     wallet: ChipWallet,
     before: int,
     after: int,
+    staked: int,
     activity_id: str,
 ) -> None:
-    wallet.apply_delta(after - before, activity_id, "Hand result")
+    """Book the whole stake and the whole return, so tier credit counts every chip bet."""
+    wallet.debit(staked, activity_id, "Blackjack bets")
+    wallet.credit(after - before + staked, activity_id, "Blackjack payout")

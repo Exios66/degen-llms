@@ -1,80 +1,63 @@
-# The Mandalay Bay Wiki
+# The Mandalay Bay
 
-Welcome to the official wiki for **[degen-llms](https://github.com/Exios66/degen-llms)** — a satirical Las Vegas resort simulator you can play three ways: a Python CLI, a vanilla-JS browser terminal, and a Phaser 3 pixel RPG.
+A satirical Las Vegas resort you can play. Bet at the tables, check into the hotel, lie on the beach, and find out what every wager really costs.
 
-_Unofficial fan-made parody; not affiliated with or endorsed by MGM Resorts or any other brand named._
+_Unofficial fan-made parody; not affiliated with or endorsed by MGM Resorts or any other brand named. For adults 18 and over. All chips are play money._
 
-![Main casino lobby — The Mandalay Bay web terminal](images/casino-floor.png)
-
-*Web terminal main lobby — chip wallet, floor navigation, and resort amenities.*
+![The casino lobby, with pictures of each floor and the chip balance at the top](https://raw.githubusercontent.com/Exios66/degen-llms/main/docs/assets/screenshots/lobby.jpg)
 
 ## Play now
 
-| Surface | Link |
-|---------|------|
-| **Web terminal** | https://exios66.github.io/degen-llms/ |
-| **Pixel RPG** | https://exios66.github.io/degen-llms/rpg/ |
-| **CLI** | `python3 -m mandalay_bay` |
-| **Project docs site** (Quarto) | https://019f9a67-d5c9-226b-b6b1-a86d1655be69.share.connect.posit.cloud/ |
+| | |
+|---|---|
+| **[The casino](https://exios66.github.io/degen-llms/)** | Every game and service in one illustrated lobby. Best place to start |
+| **[The resort walk](https://exios66.github.io/degen-llms/rpg/)** | The same resort in 3D. Walk around, meet people, sit down at a table |
+| **The Python CLI** | The same resort as text. Run `python3 -m mandalay_bay` |
 
-See [[Access-Points]] for full details on every surface.
+The casino and the walk share your saves and your chips. There is nothing to install and no account to make.
 
-📸 **More screenshots:** [[Screenshots-Gallery]]
+![A guest on the casino floor in the resort walk, with poker and roulette tables ahead](https://raw.githubusercontent.com/Exios66/degen-llms/main/docs/assets/screenshots/walk-casino.jpg)
 
----
+See more in the [[Screenshots-Gallery]].
 
-## About the resort
+## Start here
 
-- [[About-The-Mandalay-Bay]] — Vision, tone, and what makes this project unique
-- [[Casino-Offerings]] — Every floor, activity, and amenity on property
-- [[MGM-Rewards]] — Tier progression, comps, and perks
-- [[Resort-Hotel]] — Check-in, rooms, amenities, and day/night cycle
-- [[Strip-Ride]] — Limo / Uber / Lyft to Luxor, Excalibur, Bellagio, Circa (web)
-- [[Resort-Dining]] — Aureole, Border Grill, Stripsteak capacity overlay
-- [[Pool-Complex]] — 11-acre pool expansion, Shark Reef, beach club
+- [[Getting-Started]]: your first visit
+- [[Player-Guide]]: finding your way around, controls and options
+- [[Access-Points]]: links, launch options and commands
+- [[Resort-Walk]]: rooms, people and quests in 3D
+- [[About-The-Mandalay-Bay]]: what the project is and why it exists
 
----
+## Games
 
-## Player guides
-
-- [[Getting-Started]] — Install, launch, first visit
-- [[Player-Guide]] — Every menu, dialog, and navigation flow
-- [[Chip-Economy]] — Wallet, ledger, buy-ins, cash-outs
-- [[Save-Slots]] — Save library, CLI flags, RPG state
-
-### Games & activities
-
+- [[Casino-Offerings]]: every floor, game and stake
 - [[Blackjack]]
-- [[Table-Games]] — Texas Hold'em, roulette, craps
+- [[Table-Games]]: hold'em, roulette and craps
 - [[Slot-Machines]]
 - [[Lottery-Counter]]
 - [[Sports-Book-and-Prediction-Markets]]
 - [[Trading-Floor]]
-- [[Arcade-Alley]]
 - [[Racing-and-Equestrian]]
+- [[Arcade-Alley]]
 
----
+## The resort
 
-## Pixel RPG simulator
+- [[Resort-Hotel]]: checking in, your room and your bill
+- [[Pool-Complex]]: beach, cabanas and the reef
+- [[Resort-Dining]]
+- [[Strip-Ride]]: the limo to other resorts
+- [[MGM-Rewards]]: status, comps and the phone
 
-Walk the resort in a **Pokémon-style pixel overworld** built with Phaser 3.
+## Money and saves
 
-- [[Pixel-RPG-Simulator]] — Maps, controls, encounters, quests, saves, and expansion roadmap
+- [[Chip-Economy]]: your wallet, the cashier and the ledger
+- [[Save-Slots]]
+- [[RNG-and-Fairness]]: where chance comes from, and the house edge
 
----
+## Building on it
 
-## Developer documentation
+- [[Architecture]]: how the parts fit together
+- [[Developer-Guide]]: set up, add a game, test and publish
+- [Resort walk design document](https://github.com/Exios66/degen-llms/blob/main/docs/rpg/GDD.md)
 
-- [[Architecture]] — Packages, data flow, activity system
-- [[Developer-Guide]] — Adding activities, testing, deployment
-- [[RNG-and-Fairness]] — Where randomness comes from; parody slot math
-
----
-
-## Repository
-
-- **Source:** https://github.com/Exios66/degen-llms
-- **License:** MIT
-- **Tests:** 490+ pytest cases, plus Node and Playwright suites for the browser
-
-The rules run on two runtimes — Python for the CLI, vanilla ES modules for the browser terminal and the pixel RPG — kept in step by parity tests. The browser surfaces share save slots; CLI saves are separate.
+The source is on [GitHub](https://github.com/Exios66/degen-llms) under the MIT License. The same guides are on the [documentation site](https://019f9a67-d5c9-226b-b6b1-a86d1655be69.share.connect.posit.cloud/).

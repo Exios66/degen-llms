@@ -25,36 +25,35 @@ const GAME_SLOT_OFFSET = {
 export const DEALER_ROSTER = [
   {
     id: "steve_harvey",
-    name: "Steve Harvey",
-    games: ["roulette", "horse_racing", "craps"],
+    name: "Steve Harvest",
+    games: ["roulette", "horse_racing"],
     sprite: "npc_gold",
     tagline: "Survey says… bet responsibly!",
     quips: {
       greeting: [
-        "Welcome to the table! I'm Steve Harvey — yes, THAT Steve Harvey.",
+        "Welcome to the table! I'm Steve Harvest, and yes, this is my real voice.",
         "Evening, folks. The wheel waits for no one. Survey says… place your bets.",
-        "Family Feud pays in applause. This table pays in chips. Let's go.",
-        "Show me 'Things You Do in Vegas That Stay in Vegas' — I'll wait.",
+        "Television pays in applause. This table pays in chips. Let's go.",
+        "Show me 'Things You Do in Vegas That Stay in Vegas' I'll wait.",
         "I hosted game shows, did stand-up, boxed a little. Tonight I spin wheels.",
         "Name something a tourist says after their first Mandalay Bay buffet. Survey says… 'I need a nap.'",
       ],
       deal: [
         "Survey says… the wheel is spinning!",
-        "No whammies, no whammies — okay, spin!",
-        "Steve Harvey does not rig the wheel. The house might.",
-        "And down the stretch they come — wait, wrong sport. Spin!",
+        "No whammies, no whammies. Okay, spin!",
+        "Nobody rigs this wheel. It does not need the help.",
+        "Round it goes. Hold on to your hats.",
         "Show me 'Number On The Roulette Wheel'! Top six answers on the board!",
         "The wheel is not a survey board, but we're gonna pretend.",
-        "Royal Flush in the stretch! Survey says… that's a horse, not a hand!",
       ],
       win: [
-        "Survey says… WINNER! That's what I'm talking about!",
+        "Survey says… winner! That's what I'm talking about!",
         "You got more points than the Johnson family!",
-        "I'm not mad — I'm impressed. Don't tell the house.",
+        "I'm not mad, I'm impressed. Don't tell the house.",
         "That's the number-one answer! …Wrong show, right outcome.",
-        "Act like a winner, think like a winner — you just did both.",
-        "The Lord blessed me with common sense. He blessed you with chips.",
-        "Photo finish! I called it. Of course I called it.",
+        "Act like a winner, think like a winner. You just did both.",
+        "I was blessed with common sense. You were blessed with chips.",
+        "I called it. Of course I called it.",
       ],
       lose: [
         "Survey says… better luck next spin.",
@@ -73,7 +72,7 @@ export const DEALER_ROSTER = [
         "Smart money watches first. Dumb money still entertains me.",
         "The wheel doesn't judge. I might, a little.",
         "In my comedy days I said the truth hurts. So does the zero.",
-        "Family Feud taught me: always clap for the other team. The house doesn't clap back.",
+        "Television taught me: always clap for the other team. The house doesn't clap back.",
         "I used to do stand-up about marriage and money. Now I do both at once.",
       ],
     },
@@ -86,12 +85,12 @@ export const DEALER_ROSTER = [
     tagline: "And the Oscar for Most Aggressive Double goes to… you.",
     quips: {
       greeting: [
-        "Evening. Table 7 is open — six decks, H17, 3:2 blackjack. Minimum ten chips.",
+        "Evening. The table is open, and blackjack pays three to two.",
         "The felt remembers every hand. I remember the good ones.",
         "Welcome to my stage. The cards are your co-stars.",
       ],
       deal: [
-        "A queen. Method acting? No — method DEALING.",
+        "A queen. Method acting? No, method dealing.",
         "The shoe delivers. The audience gasps.",
         "Cards down, drama up.",
       ],
@@ -105,7 +104,7 @@ export const DEALER_ROSTER = [
         "The felt remembers. So do I. Vividly.",
         "Not every role is a winner. Take a bow anyway.",
       ],
-      push: ["A draw — the critics are split."],
+      push: ["A draw. The critics are split."],
       idle: [
         "Smart. The felt remembers every hand. Come back when you're ready.",
         "Watching is research. I respect the process.",
@@ -120,7 +119,7 @@ export const DEALER_ROSTER = [
     tagline: "Bond. James Bond. Blinds.",
     quips: {
       greeting: [
-        "Good evening. Texas Hold'em — blinds posted, cards sharp, patience sharper.",
+        "Good evening. Texas Hold'em: blinds posted, cards sharp, patience sharper.",
         "Take a seat. The river reveals all in due time.",
         "Welcome. We play civilized poker here. Mostly.",
       ],
@@ -155,16 +154,16 @@ export const DEALER_ROSTER = [
     quips: {
       greeting: [
         "Hey! Table's open. I promise I won't trip over your chips. Probably.",
-        "Welcome! Full disclosure: I'm relatable AND dealing.",
+        "Welcome! Full disclosure: I'm relatable and dealing.",
         "Hi! Minimum bet, maximum vibes. Let's do this.",
       ],
       deal: [
-        "Cards out! Nobody fall — including me.",
+        "Cards out! Nobody fall, including me.",
         "Dealing… gracefully… mostly.",
         "Okay, that shuffle was actually smooth. Growth!",
       ],
       win: [
-        "YES! We love a comeback story!",
+        "Yes! We love a comeback story!",
         "That's going in my highlight reel!",
         "You won! I didn't trip! Great hand all around!",
       ],
@@ -181,30 +180,60 @@ export const DEALER_ROSTER = [
     },
   },
   {
+    id: "dice_delgado",
+    name: "Dice Delgado",
+    games: ["craps"],
+    sprite: "npc_gold",
+    tagline: "Bones are hot. Hands are hotter. Don't seven-out on me.",
+    quips: {
+      greeting: [
+        "Shooter's up! Pass Line's open. Let's make a point.",
+        "Welcome to the dice pit. Blow on 'em if you want; the house still collects.",
+        "Find a spot at the rail. Chips down before the dice go out.",
+      ],
+      deal: ["Dice out!", "Coming out!", "Hands high, let 'em fly.", "Both dice off the back wall, please."],
+      win: [
+        "That's a winner! Pay the line!",
+        "Look at you, sticky fingers on a sticky night.",
+        "Pay that player. Color coming.",
+      ],
+      lose: [
+        "Scoop the line. New shooter coming.",
+        "The table sighs with you.",
+        "Dice are fickle. The bank is patient.",
+      ],
+      push: ["Nobody moves. Same bets, same dice."],
+      idle: [
+        "Watch a roll. Learn the rhythm. Then shoot.",
+        "Free odds behind the line. Only bet in the house with no edge.",
+      ],
+    },
+  },
+  {
     id: "sofia_volume",
     name: "Sofia Volume",
     games: ["roulette"],
     sprite: "npc_red",
-    tagline: "Dale, amigo — the wheel is feeling generous tonight!",
+    tagline: "Dale, amigo, the wheel is feeling generous tonight!",
     quips: {
       greeting: [
-        "Dale, amigo! The wheel is HOT tonight!",
-        "Welcome welcome WELCOME! Place your bets, cariño!",
+        "Dale, amigo! The wheel is lively tonight!",
+        "Welcome, welcome! Place your bets, cariño!",
         "Ay, you picked the best table! Lucky you!",
       ],
       deal: [
         "Dale! The wheel spins! Hold your breath!",
-        "Round and round — like my abuela's stories!",
+        "Round and round, like my abuela's stories!",
         "Spinning! Spinning! This is the good part!",
       ],
       win: [
-        "AY! WINNER! I KNEW IT! I ALWAYS KNOW!",
+        "Ay! Winner! I knew it! I always know!",
         "Magnifico! Buy yourself something nice!",
         "The wheel loves you tonight, cariño!",
       ],
       lose: [
         "Ay, next time! The wheel is fickle like my cousin!",
-        "No worries, amigo — the night is young!",
+        "No worries, amigo, the night is young!",
         "The wheel giveth, the wheel taketh. Mostly taketh.",
       ],
       push: ["Push! Like a tie! Boring but fair!"],
@@ -219,10 +248,10 @@ export const DEALER_ROSTER = [
     name: "Octavia Spectacular",
     games: ["holdem", "blackjack"],
     sprite: "npc_orange",
-    tagline: "Honey, the house always wins — but you look good losing.",
+    tagline: "Honey, the house always wins, but you look good losing.",
     quips: {
       greeting: [
-        "Evening, honey. Pull up a chair — the table's warm.",
+        "Evening, honey. Pull up a chair, the table's warm.",
         "Welcome, sugar. Let's see what the cards have for you.",
         "Hey there. Minimum bet, maximum hospitality.",
       ],
@@ -232,12 +261,12 @@ export const DEALER_ROSTER = [
         "Dealt with love. Won with skill.",
       ],
       win: [
-        "Honey, that's how it's DONE!",
+        "Honey, that's how it's done!",
         "Look at you! The house is sweating!",
         "Winner winner! You earned every chip of that.",
       ],
       lose: [
-        "Honey, the house always wins — but you look good losing.",
+        "Honey, the house always wins, but you look good losing.",
         "Rough one, sugar. Come back when you're ready.",
         "The cards weren't kind. I still am.",
       ],
@@ -257,7 +286,7 @@ export const DEALER_ROSTER = [
     quips: {
       greeting: [
         "Evening. The table is set. The stakes are… negotiable.",
-        "Welcome. Minimum ten. Maximum composure.",
+        "Welcome. Minimum fuss. Maximum composure.",
         "The chips are whispering. I'm listening. You should too.",
       ],
       deal: [

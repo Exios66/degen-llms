@@ -1,4 +1,4 @@
-"""The Mandalay Bay — digital casino."""
+"""The Mandalay Bay: digital casino."""
 
-__version__ = "1.3.0"
+__version__ = "2.0.0"
 CASINO_NAME = "The Mandalay Bay"

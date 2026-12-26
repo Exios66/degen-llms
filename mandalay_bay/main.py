@@ -18,7 +18,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="mandalay-bay",
         description=(
-            f"{CASINO_NAME} — satirical Las Vegas resort simulator: eight casino floors, "
+            f"{CASINO_NAME}, a satirical Las Vegas resort simulator: eight casino floors, "
             "hotel, pool complex, dining, MGM Rewards, and a five-slot save library."
         ),
     )
@@ -87,7 +87,7 @@ def format_save_library(library: SaveLibrary) -> str:
     lines = ["Save Library (most recent first):", ""]
     for entry in library.recent_slots():
         lines.append(
-            f"  Slot {entry.slot_id}: {entry.label} — {entry.player_name}, "
+            f"  Slot {entry.slot_id}: {entry.label}, {entry.player_name}, "
             f"{entry.balance:,} chips · {format_save_slot_play_times(entry.casino_time_ms)}"
         )
     for slot in library.list_slots():

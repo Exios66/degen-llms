@@ -1,13 +1,15 @@
 /**
- * JSON-driven branching dialogue overlay (Pokémon / DS style).
+ * JSON-driven branching dialogue overlay.
  */
-import { resolveSpeakerPortrait } from "./CharacterAppearance.js";
-import { drawCharacterToCanvas } from "./TextureFactory.js";
+import { castForSpeaker } from "../../../js/gfx/cast.js";
+import { randomGuest } from "../../../js/gfx/looks.js";
+import { speakingPortrait } from "../../../js/gfx/portrait.js";
+import { reducedMotion } from "../../../js/settings.js";
 
 export class DialogueManager {
   /**
    * @param {HTMLElement} root
-   * @param {{ onClose?: () => void, onFlag?: (flag: string) => void, onEncounter?: (id: string) => void }} hooks
+   * @param {{ onClose?: () => void, onFlag?: (flag: string) => void, onEncounter?: (id: string) => void, words?: (text: string) => string }} hooks `words` has the last say on any text shown
    */
   constructor(root, hooks = {}) {
     this.root = root;
@@ -17,6 +19,9 @@ export class DialogueManager {
     this._resolve = null;
     this._active = false;
     this._systemOnly = false;
+    /** The toast on screen, and the ones waiting for it. */
+    this._toast = null;
+    this._toasts = [];
     this._typeDelayMs = 18;
   }
 
@@ -50,6 +55,10 @@ export class DialogueManager {
     return this._active && !this._systemOnly;
   }
 
+  _words(text) {
+    return this.hooks.words?.(text) ?? text;
+  }
+
   _buildBox({ speaker, isSystem = false }) {
     const box = document.createElement("div");
     box.className = `dialogue-box dialogue-box--tappable${isSystem ? " dialogue-box--system" : ""}`;
@@ -59,20 +68,18 @@ export class DialogueManager {
 
     const portraitWrap = document.createElement("div");
     portraitWrap.className = "dialogue-portrait-wrap";
-    const portrait = document.createElement("canvas");
-    portrait.className = "dialogue-portrait";
-    portrait.width = 64;
-    portrait.height = 88;
-    portrait.setAttribute("aria-hidden", "true");
-    drawCharacterToCanvas(portrait, resolveSpeakerPortrait(speaker ?? "Resort"), "down", 0, 2);
-    portraitWrap.appendChild(portrait);
+    // Toasts from "the resort" are notices, not people: no face.
+    const cast = castForSpeaker(speaker);
+    if (isSystem && !cast) portraitWrap.hidden = true;
+    else portraitWrap.appendChild(this._portrait(speaker ?? "guest", cast).canvas);
 
     const content = document.createElement("div");
     content.className = "dialogue-box__content";
 
     const speakerEl = document.createElement("div");
     speakerEl.className = "dialogue-speaker";
-    speakerEl.textContent = speaker ?? "";
+    speakerEl.textContent = isSystem && speaker === "Resort" ? "" : this._words(speaker ?? "");
+    speakerEl.hidden = !speakerEl.textContent;
     content.appendChild(speakerEl);
 
     const textEl = document.createElement("div");
@@ -81,7 +88,7 @@ export class DialogueManager {
 
     const advanceHint = document.createElement("div");
     advanceHint.className = "dialogue-advance";
-    advanceHint.textContent = "▼ Tap or press Enter / Space / E";
+    advanceHint.textContent = "Continue";
     content.appendChild(advanceHint);
 
     inner.append(portraitWrap, content);
@@ -89,60 +96,85 @@ export class DialogueManager {
     return { box, textEl, advanceHint, content };
   }
 
+  /** The speaker's picture. Whoever says the next line too keeps theirs. */
+  _portrait(speaker, cast) {
+    if (this._face?.speaker === speaker) return this._face;
+    this._face?.live.stop();
+    const canvas = document.createElement("canvas");
+    canvas.className = "dialogue-portrait";
+    canvas.width = 220;
+    canvas.height = 260;
+    canvas.setAttribute("aria-hidden", "true");
+    this._face = { speaker, canvas, live: speakingPortrait(canvas, cast ?? randomGuest(speaker), { still: reducedMotion() }) };
+    return this._face;
+  }
+
   /**
    * Brief non-branching toast used for map transitions and system copy.
    * @param {string} text
-   * @param {{ speaker?: string, durationMs?: number }} [opts]
+   * @param {{ speaker?: string, durationMs?: number, passing?: boolean }} [opts]
+   *   `passing` is small talk about where you are: a newer one replaces it.
    */
   showSystemMessage(text, opts = {}) {
     if (!text) return;
-    if (this._active) {
-      const prevClose = this.hooks.onClose;
-      this.hooks.onClose = () => {
-        this.hooks.onClose = prevClose;
-        prevClose?.();
-        this.showSystemMessage(text, opts);
-      };
+    if (opts.passing) {
+      this._toasts = this._toasts.filter((t) => !t.opts.passing);
+      if (this._toast?.passing) this._hideToast();
+    }
+    if (this._active || this._held) {
+      this._toasts.push({ text, opts });
       return;
     }
 
     this._active = true;
     this._systemOnly = true;
+    this._toast = opts;
     this.root.hidden = false;
     this.root.classList.add("dialogue-overlay--toast");
     this.root.innerHTML = "";
 
     const { box, textEl } = this._buildBox({ speaker: opts.speaker ?? "Resort", isSystem: true });
-    textEl.textContent = text;
+    textEl.textContent = this._words(text);
     this.root.appendChild(box);
 
-    const onPointer = (e) => {
-      e.preventDefault();
-      dismiss();
-    };
-    const dismiss = () => {
-      if (this._systemTimer) {
-        clearTimeout(this._systemTimer);
-        this._systemTimer = null;
-      }
-      box.removeEventListener("pointerdown", onPointer);
-      this.root.hidden = true;
-      this.root.classList.remove("dialogue-overlay--toast");
-      this.root.innerHTML = "";
-      this._active = false;
-      this._systemOnly = false;
-      this._dismissSystem = null;
-      // Drain any message queued behind this toast (showSystemMessage wraps
-      // onClose while a toast is visible).
-      this.hooks.onClose?.();
-    };
-    this._dismissSystem = dismiss;
     // Only the toast itself swallows the tap: the rest of the screen stays live
     // so a route can be tapped while a room placard is still fading.
-    box.addEventListener("pointerdown", onPointer);
+    box.addEventListener("pointerdown", (e) => {
+      e.preventDefault();
+      this._dismissSystem();
+    });
+    this._systemTimer = setTimeout(() => this._dismissSystem(), opts.durationMs ?? 2200);
+  }
 
-    const duration = opts.durationMs ?? 2200;
-    this._systemTimer = setTimeout(dismiss, duration);
+  _dismissSystem() {
+    this._hideToast();
+    this.hooks.onClose?.();
+    this._nextToast();
+  }
+
+  _hideToast() {
+    clearTimeout(this._systemTimer);
+    this._systemTimer = null;
+    this.root.hidden = true;
+    this.root.classList.remove("dialogue-overlay--toast");
+    this.root.innerHTML = "";
+    this._face?.live.stop();
+    this._face = null;
+    this._active = false;
+    this._systemOnly = false;
+    this._toast = null;
+  }
+
+  /** Keep notices back while a full screen hides them, and show them when it has gone. */
+  hold(held) {
+    this._held = held;
+    if (!held) this._nextToast();
+  }
+
+  /** Show whatever waited behind the last toast or conversation. */
+  _nextToast() {
+    const next = this._active || this._held ? null : this._toasts.shift();
+    if (next) this.showSystemMessage(next.text, next.opts);
   }
 
   /**
@@ -151,7 +183,7 @@ export class DialogueManager {
    */
   start(dialogueId) {
     // A conversation outranks a toast that happens to still be on screen.
-    if (this._systemOnly) this._dismissSystem?.();
+    if (this._systemOnly) this._hideToast();
     if (this._active) return Promise.resolve({});
     const node = this._resolveNode(dialogueId);
     if (!node) return Promise.resolve({});
@@ -159,6 +191,8 @@ export class DialogueManager {
     this._active = true;
     this._appliedEffects = new WeakSet();
     this._pendingReputation = null;
+    this._hadChoices = false;
+    this._arriving = true;
     this.root.hidden = false;
     return new Promise((resolve) => {
       this._resolve = resolve;
@@ -193,19 +227,13 @@ export class DialogueManager {
   close(result = {}) {
     this._cleanupKeys?.();
     this._cleanupKeys = null;
-    this._systemOnly = false;
-    this.root.classList.remove("dialogue-overlay--toast");
-    if (this._systemTimer) {
-      clearTimeout(this._systemTimer);
-      this._systemTimer = null;
-    }
-    this.root.hidden = true;
-    this.root.innerHTML = "";
-    this._active = false;
+    this._hideToast();
     const resolve = this._resolve;
     this._resolve = null;
-    if (resolve) resolve(result);
+    // Callers use hadChoices to tell "declined the offer" from "was never asked".
+    if (resolve) resolve({ ...result, hadChoices: Boolean(this._hadChoices) });
     this.hooks.onClose?.();
+    this._nextToast();
   }
 
   _renderNode(node) {
@@ -217,9 +245,12 @@ export class DialogueManager {
     const { box, textEl, advanceHint, content } = this._buildBox({
       speaker: node.speaker ?? "",
     });
+    // The box slides in once, with the first line; the next lines only change its words.
+    box.classList.toggle("is-arriving", this._arriving);
+    this._arriving = false;
     this.root.appendChild(box);
 
-    const fullText = node.text ?? "";
+    const fullText = this._words(node.text ?? "");
     let idx = 0;
     let typing = true;
     let typeTimer = null;
@@ -228,6 +259,7 @@ export class DialogueManager {
       if (!typing || !this._active) return;
       if (idx <= fullText.length) {
         textEl.textContent = fullText.slice(0, idx);
+        this._face?.live.say(fullText[idx - 1] ?? " ");
         idx += 1;
         if (idx <= fullText.length) {
           typeTimer = setTimeout(typeTick, this._typeDelayMs);
@@ -247,9 +279,11 @@ export class DialogueManager {
       }
     };
 
+    this._choices = null;
     this._keyHandler = (e) => {
       if (!this._active) return;
-      if (["Enter", " ", "e", "E"].includes(e.key)) {
+      if (!typing && this._choices?.length && this._choiceKey(e)) return;
+      if (["Enter", " ", "e", "E", "Escape"].includes(e.key)) {
         e.preventDefault();
         e.stopImmediatePropagation();
         if (typing) skipType();
@@ -258,7 +292,7 @@ export class DialogueManager {
     };
     window.addEventListener("keydown", this._keyHandler, true);
 
-    // The overlay covers the screen, so a tap anywhere reads the next line —
+    // The overlay covers the screen, so a tap anywhere reads the next line:
     // a thumb should not have to find the box.
     const onPointer = (e) => {
       if (!this._active) return;
@@ -279,6 +313,27 @@ export class DialogueManager {
     typeTick();
   }
 
+  /** Arrow keys or W/S move, digits pick, Enter confirms, Esc takes the last answer. */
+  _choiceKey(e) {
+    const list = this._choices;
+    const move = { ArrowDown: 1, s: 1, S: 1, ArrowUp: -1, w: -1, W: -1 }[e.key];
+    const digit = /^[1-9]$/.test(e.key) ? Number(e.key) - 1 : -1;
+    if (move) this._highlight((this._choiceIndex + move + list.length) % list.length);
+    else if (digit >= 0 && digit < list.length) list[digit].pick();
+    else if (["Enter", " ", "e", "E"].includes(e.key)) list[this._choiceIndex].pick();
+    else if (e.key === "Escape") list[list.length - 1].pick();
+    else return false;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    return true;
+  }
+
+  _highlight(index) {
+    this._choiceIndex = index;
+    this._choices.forEach(({ btn }, i) => btn.classList.toggle("is-selected", i === index));
+    this._choices[index]?.btn.focus?.({ preventScroll: true });
+  }
+
   _choiceVisible(choice) {
     if (choice.requiresFlag && !this.flags[choice.requiresFlag]) return false;
     if (choice.unlessFlag && this.flags[choice.unlessFlag]) return false;
@@ -289,10 +344,13 @@ export class DialogueManager {
   }
 
   _afterText(node, box, advanceHint, content) {
+    this._face?.live.hush();
     if (node.choices?.length) {
       advanceHint.hidden = true;
       const ul = document.createElement("ul");
       ul.className = "dialogue-choices";
+      this._hadChoices = true;
+      this._choices = [];
       for (const choice of node.choices) {
         if (!this._choiceVisible(choice)) continue;
         const li = document.createElement("li");
@@ -303,10 +361,13 @@ export class DialogueManager {
           e.stopPropagation();
           this._pickChoice(choice);
         };
+        btn.onpointerenter = () => this._highlight(this._choices.findIndex((c) => c.btn === btn));
+        this._choices.push({ btn, pick: () => this._pickChoice(choice) });
         li.appendChild(btn);
         ul.appendChild(li);
       }
       content.appendChild(ul);
+      if (this._choices.length) this._highlight(0);
     }
   }
 

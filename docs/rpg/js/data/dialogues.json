@@ -1,12 +1,36 @@
 {
   "chip_chandler_intro": {
     "speaker": "Chip Chandler",
-    "text": "Welcome to The Mandalay Bay! I'm Chip Chandler, guest services. Walk north to the casino floor — our pit crew rotates between tables all night.",
-    "next": "chip_chandler_tips"
+    "text": "Welcome to the Mandalay Bay! I'm Chip Chandler, guest services. The casino floor is straight north of here, and our dealers change tables all night.",
+    "next": "chip_chandler_tips",
+    "unlessFlag": "tutorial_complete",
+    "elseNext": "chip_chandler_again"
+  },
+  "chip_chandler_again": {
+    "speaker": "Chip Chandler",
+    "text": "Good to see you again. Finding everything all right?",
+    "choices": [
+      {
+        "label": "Where's my room?",
+        "next": "chip_chandler_room"
+      },
+      {
+        "label": "Any secrets?",
+        "next": "chip_chandler_secret"
+      },
+      {
+        "label": "Who's dealing tonight?",
+        "next": "chip_chandler_dealers"
+      },
+      {
+        "label": "All good, thanks.",
+        "next": "chip_chandler_bye"
+      }
+    ]
   },
   "chip_chandler_tips": {
     "speaker": "Chip Chandler",
-    "text": "Your chip balance carries everywhere on the floor. Press P for your MGM Rewards phone — comps ping in as you play. Talk to NPCs with E or Enter. Betty runs the lobby bar west side; Paula handles the Racing Pavilion northeast. Good luck — the house is patient.",
+    "text": "Your chips go everywhere with you. Your phone keeps your room, your rewards and your messages. Walk up to anyone and say hello, and look for a gold mark over their head: they need a hand with something. Good luck in there.",
     "setFlag": "met_chip_chandler",
     "choices": [
       {
@@ -29,19 +53,19 @@
   },
   "chip_chandler_room": {
     "speaker": "Chip Chandler",
-    "text": "Take the gold elevator east of the lobby — hotel tower, front desk Carmen, your room door. Or talk to Carmen after you warp up.",
+    "text": "East doors for the gold elevators. Carmen at the tower desk will find your booking, and your room is on twenty-four.",
     "setFlag": "hotel_directions_given",
     "next": "chip_chandler_bye"
   },
   "chip_chandler_secret": {
     "speaker": "Chip Chandler",
-    "text": "Between us? The gold carpet tiles near the plants sometimes hide stories. Also — Tina by the slot aisle saw something weird last night. And Steve Harvey might be calling races at the Pavilion. Survey says… be careful.",
+    "text": "Between us? Listen to the plants on the casino floor. And there's a wall at the north end that isn't quite a wall. Security Sam knows. He'll pretend he doesn't.",
     "setFlag": "hint_plants",
     "next": "chip_chandler_bye"
   },
   "chip_chandler_dealers": {
     "speaker": "Chip Chandler",
-    "text": "Meryl Screech, Judi Bench, Jennifer Lawless — the whole charismatic crew shuffles between blackjack, poker, and roulette. Check the pit labels when you walk up. Steve Harvey handles roulette and the Pavilion when he's not hosting imaginary game shows.",
+    "text": "Eight dealers tonight. Meryl Screech, Judi Bench, Jennifer Lawless and the rest move between blackjack, poker, roulette and dice. The name over the table tells you who's dealing.",
     "choices": [
       {
         "label": "I'll try to meet all of them.",
@@ -57,17 +81,16 @@
   },
   "chip_chandler_bye": {
     "speaker": "Chip Chandler",
-    "text": "Enjoy your stay. Press E anytime you see the golden arrow!",
+    "text": "Enjoy your stay. If you ever feel lost, open the resort map.",
     "setFlag": "tutorial_complete"
   },
   "steve_harvey_greet": {
-    "speaker": "Steve Harvey",
-    "text": "Welcome to Table 9! I'm Steve Harvey — yes, THAT Steve Harvey — and this wheel does not play. Minimum ten chips. Survey says… that's a bargain.",
+    "speaker": "Steve Harvest",
+    "text": "Welcome to the wheel! I'm Steve Harvest, and yes, this is my real voice. Single zero tonight, and survey says that's the good kind.",
     "choices": [
       {
-        "label": "Spin the wheel!",
-        "encounter": "roulette",
-        "setFlag": "played_roulette"
+        "label": "I'll play.",
+        "encounter": "roulette"
       },
       {
         "label": "Just watching for now.",
@@ -84,8 +107,8 @@
     ]
   },
   "steve_harvey_return": {
-    "speaker": "Steve Harvey",
-    "text": "Back again? Survey says… the wheel missed you. Paula at the Pavilion has race cards if you want action without the spin.",
+    "speaker": "Steve Harvest",
+    "text": "Back again? Survey says the wheel missed you. If you'd like to shout at a horse instead, Paula has race cards at the Pavilion.",
     "choices": [
       {
         "label": "Spin again!",
@@ -106,33 +129,32 @@
     ]
   },
   "steve_harvey_watch": {
-    "speaker": "Steve Harvey",
-    "text": "Smart. Watch the wheel, learn the rhythm. Come back when you're ready — I'll be here or calling races. The house is patient. I'm not. In stand-up I said you gotta jump — same at this table.",
+    "speaker": "Steve Harvest",
+    "text": "Smart. Watch a few spins, see how the layout works. Just don't go looking for a pattern. The wheel can't remember the last one, and it's not trying to.",
     "setFlag": "steve_harvey_seen"
   },
   "steve_harvey_pavilion": {
-    "speaker": "Steve Harvey",
-    "text": "Northeast corner — Pavilion Paula runs the window. When I'm on duty there, Survey says… bet the long shot. When I'm not, still bet the long shot. Entertainment! And down the stretch they come!",
+    "speaker": "Steve Harvest",
+    "text": "South casino floor, at the back. Pavilion Paula runs the window. When I call the races over there I always bet the long shot. I don't always win. I always have fun.",
     "next": "steve_harvey_watch"
   },
   "steve_harvey_comedy": {
-    "speaker": "Steve Harvey",
-    "text": "Before the suits and the surveys, I was on stage talking about marriage, money, and mustard. Same lessons apply: don't bet the rent, don't marry someone who hates casinos, and never argue with a roulette wheel.",
+    "speaker": "Steve Harvest",
+    "text": "Before the suits, I was on stage talking about marriage, money and mustard. Same lessons apply here. Don't bet the rent, and never argue with a roulette wheel.",
     "next": "steve_harvey_watch"
   },
   "steve_harvey_feud": {
-    "speaker": "Steve Harvey",
-    "text": "Name something you shout when you win big. Survey says… 'OH NO!' because half of Vegas wins loud and loses quiet. Top answer: 'I CAN'T BELIEVE IT!' Second answer: 'I CAN BELIEVE IT — I NEED A DRINK.'",
+    "speaker": "Steve Harvest",
+    "text": "Name something you shout when you win big. Top answer: \"I can't believe it!\" Second answer: \"I can believe it, and I need a drink.\"",
     "next": "steve_harvey_watch"
   },
   "meryl_screech_greet": {
     "speaker": "Dealer Meryl Screech",
-    "text": "Evening. Table 7 is open — six decks, H17, 3:2 blackjack. Minimum ten chips. The felt remembers every hand.",
+    "text": "Good evening. The table is open and the shoe is fresh. Sit anywhere. I play every hand as if it were opening night.",
     "choices": [
       {
         "label": "Deal me in!",
-        "encounter": "blackjack",
-        "setFlag": "played_blackjack"
+        "encounter": "blackjack"
       },
       {
         "label": "Just watching for now.",
@@ -142,7 +164,7 @@
   },
   "meryl_screech_return": {
     "speaker": "Dealer Meryl Screech",
-    "text": "Back for another round? The shoe doesn't judge. Neither do I — theatrically.",
+    "text": "Back for the second act? The shoe doesn't judge, and neither do I. Not out loud.",
     "choices": [
       {
         "label": "Let's play.",
@@ -156,17 +178,16 @@
   },
   "meryl_screech_watch": {
     "speaker": "Dealer Meryl Screech",
-    "text": "Smart. The felt remembers every hand. Come back when you're ready — I'll be here.",
+    "text": "Watching is free, and I do love an audience. Come back when you're ready.",
     "setFlag": "meryl_screech_seen"
   },
   "judi_bench_greet": {
     "speaker": "Croupier Judi Bench",
-    "text": "Good evening. Texas Hold'em — full streets, AI opponents, minimum buy-in ten chips. Bond. James Bond. Blinds.",
+    "text": "Good evening. Texas Hold'em. There are some sharp players at this table and two who only think they are. You'll work out which.",
     "choices": [
       {
         "label": "Deal me in!",
-        "encounter": "holdem",
-        "setFlag": "played_holdem"
+        "encounter": "holdem"
       },
       {
         "label": "Any tips?",
@@ -180,7 +201,7 @@
   },
   "judi_bench_return": {
     "speaker": "Croupier Judi Bench",
-    "text": "Welcome back. The river awaits.",
+    "text": "Welcome back. Your seat is still warm, and so are your opponents.",
     "choices": [
       {
         "label": "Sit down.",
@@ -203,17 +224,16 @@
   },
   "judi_bench_watch": {
     "speaker": "Croupier Judi Bench",
-    "text": "Observe the table. Knowledge is the best tell.",
+    "text": "Watch the players, not the cards. The cards never give anything away.",
     "setFlag": "judi_bench_seen"
   },
   "jennifer_lawless_greet": {
     "speaker": "Jennifer Lawless",
-    "text": "Hey! Table's open — blackjack or Hold'em depending on the night. I promise I won't trip over your chips. Probably.",
+    "text": "Hey! Table's open, come sit. I promise I won't trip over your chips. Probably.",
     "choices": [
       {
-        "label": "Blackjack!",
-        "encounter": "blackjack",
-        "setFlag": "played_blackjack"
+        "label": "Deal me in!",
+        "encounter": "blackjack"
       },
       {
         "label": "Just watching.",
@@ -237,17 +257,16 @@
   },
   "jennifer_lawless_watch": {
     "speaker": "Jennifer Lawless",
-    "text": "No rush. I tripped once standing still. Take your time.",
+    "text": "No rush. I tripped once standing still, so take all the time you need.",
     "setFlag": "jennifer_lawless_seen"
   },
   "sofia_volume_greet": {
     "speaker": "Sofia Volume",
-    "text": "Dale, amigo! The wheel is HOT tonight! European single-zero, minimum five chips. Place your bets, cariño!",
+    "text": "Dale, amigo! The wheel is hot tonight! One zero, a full layout, and me. What more do you need, cariño?",
     "choices": [
       {
         "label": "Spin!",
-        "encounter": "roulette",
-        "setFlag": "played_roulette"
+        "encounter": "roulette"
       },
       {
         "label": "What's your favorite bet?",
@@ -279,7 +298,7 @@
   },
   "sofia_volume_tips": {
     "speaker": "Sofia Volume",
-    "text": "Red or black — simple, dramatic, like my cousin's wedding! Dale! But never bet rent, cariño.",
+    "text": "Red or black! Simple and dramatic, like my cousin's wedding. If zero lands you get half back. But never the rent, cariño.",
     "next": "sofia_volume_watch"
   },
   "sofia_volume_watch": {
@@ -289,12 +308,11 @@
   },
   "octavia_spectacular_greet": {
     "speaker": "Octavia Spectacular",
-    "text": "Evening, honey. Pull up a chair — blackjack's my stage tonight. Minimum ten chips, maximum hospitality.",
+    "text": "Evening, honey. Pull up a chair. Tonight blackjack is my stage and you're in the front row.",
     "choices": [
       {
         "label": "Deal me in!",
-        "encounter": "blackjack",
-        "setFlag": "played_blackjack"
+        "encounter": "blackjack"
       },
       {
         "label": "Just watching, sugar.",
@@ -304,7 +322,7 @@
   },
   "octavia_spectacular_return": {
     "speaker": "Octavia Spectacular",
-    "text": "Welcome back, sugar. The cards missed you. Honey, the house always wins — but you look good trying.",
+    "text": "Welcome back, sugar. The house has the edge, honey, but you look good trying.",
     "choices": [
       {
         "label": "Let's play.",
@@ -323,12 +341,11 @@
   },
   "nicole_widechart_greet": {
     "speaker": "Nicole Widechart",
-    "text": "Evening. The table is set. High-limit energy, standard minimums. The chips are whispering. I'm listening.",
+    "text": "Evening. The table is set. High-limit manners, ordinary minimums. Shall we begin?",
     "choices": [
       {
-        "label": "Blackjack, please.",
-        "encounter": "blackjack",
-        "setFlag": "played_blackjack"
+        "label": "Deal me in, please.",
+        "encounter": "blackjack"
       },
       {
         "label": "I'll observe.",
@@ -357,25 +374,25 @@
   },
   "barkeep_betty_greet": {
     "speaker": "Barkeep Betty",
-    "text": "What'll it be? Betty's Bar — west lobby, best carpet views on the floor. Cash drinks or MGM Rewards comps.",
+    "text": "What'll it be? You're in Betty's Bar, and I'm Betty, so you came to the right place.",
     "choices": [
       {
         "label": "Open the bar menu",
-        "encounter": "bar"
+        "encounter": "bar_betty"
       },
       {
-        "label": "Sign me up for the bar crawl.",
+        "label": "What's this bar crawl?",
         "next": "barkeep_betty_quest",
         "unlessFlag": "quest_bar_crawl_started",
         "setFlag": "quest_bar_crawl_started"
       },
       {
-        "label": "How am I doing on that thing?",
+        "label": "How am I getting on?",
         "next": "barkeep_betty_quest_done",
         "requiresFlag": "quest_bar_crawl_started"
       },
       {
-        "label": "Redeem welcome cocktail (MGM Rewards)",
+        "label": "I have a free welcome cocktail.",
         "next": "barkeep_betty_redeem_drink",
         "requiresFlag": "has_welcome_drink_comp",
         "unlessFlag": "redeemed_welcome_drink"
@@ -396,41 +413,40 @@
   },
   "barkeep_betty_redeem_drink": {
     "speaker": "Barkeep Betty",
-    "text": "One comp cocktail on the house — MGM Rewards sent you, didn't they? On the rocks, neon cherry, zero shame.",
+    "text": "One cocktail on the house. Your card sent you, didn't it? On the rocks, extra cherry. Enjoy.",
     "setFlag": "redeemed_welcome_drink",
     "next": "barkeep_betty_bye"
   },
   "barkeep_betty_dealers": {
     "speaker": "Barkeep Betty",
-    "text": "The pit crew rotates — Meryl on blackjack, Judi on poker, Sofia on roulette when Steve's at the Pavilion. Check the name floating above the felt. I pour faster than they shuffle.",
+    "text": "They swap around. Meryl likes blackjack, Judi likes poker, and you can hear Sofia at the roulette wheel from here. The name over the table tells you who's on.",
     "next": "barkeep_betty_bye"
   },
   "barkeep_betty_gossip": {
     "speaker": "Barkeep Betty",
-    "text": "Tina swears she saw a secret behind the north wall tiles. Paula says Steve Harvey called a photo finish last week. Survey says… Tina needs water.",
+    "text": "Tina swears there's a hidden door in the north wall of the casino. Everyone laughs. Then I watch Janitor Joe walk out of that same wall every night at two.",
     "setFlag": "hint_north_wall",
     "next": "barkeep_betty_bye"
   },
   "barkeep_betty_bye": {
     "speaker": "Barkeep Betty",
-    "text": "Come back when you need a break from the felt. Betty's always open.",
+    "text": "Come back when you need a break from the tables. I'm always open.",
     "setFlag": "met_betty"
   },
   "pavilion_paula_greet": {
     "speaker": "Pavilion Paula",
-    "text": "Welcome to the Racing Pavilion! Win, place, show — thoroughbred action on simulated Mandalay tracks.",
+    "text": "Welcome to the Racing Pavilion! Win, place or show, with a race going off whenever you're ready. The horses are all ours, and so are the odds.",
     "choices": [
       {
-        "label": "Place a race bet!",
-        "encounter": "horse_racing",
-        "setFlag": "played_horse_racing"
+        "label": "Show me the race card.",
+        "encounter": "horse_racing"
       },
       {
-        "label": "Is Steve Harvey here?",
+        "label": "Is Steve Harvest here?",
         "next": "pavilion_paula_steve"
       },
       {
-        "label": "Any tips for the ponies?",
+        "label": "Any tips for the horses?",
         "next": "pavilion_paula_tips"
       },
       {
@@ -441,12 +457,12 @@
   },
   "pavilion_paula_steve": {
     "speaker": "Pavilion Paula",
-    "text": "When Steve's on duty, you'll hear him before you see him. 'Royal Flush in the stretch!' and 'Survey says… bet the long shot!' He rotates in from roulette. The man loves a long shot — says it beats Family Feud applause every time.",
+    "text": "You hear Steve before you see him. He comes over from roulette to call a race, bets the long shot every time, and says it beats any applause he ever got.",
     "next": "pavilion_paula_bye"
   },
   "pavilion_paula_tips": {
     "speaker": "Pavilion Paula",
-    "text": "Favorites pay less but win more. Long shots like 'Neon Star' make for better stories. Never bet the rent — that's what Tina said, anyway.",
+    "text": "Favorites win more often and pay less. Long shots pay more and mostly lose. The odds on the board already know that, so pick a horse you'll enjoy shouting for.",
     "next": "pavilion_paula_bye"
   },
   "pavilion_paula_bye": {
@@ -456,17 +472,15 @@
   },
   "arena_alex_greet": {
     "speaker": "Arena Alex",
-    "text": "Welcome to the Equestrian Arena — Dressage and Show Jumping. No flat racing here.",
+    "text": "Welcome to the Equestrian Arena. We do dressage and show jumping here. For flat racing, see Paula next door.",
     "choices": [
       {
         "label": "Dressage card",
-        "encounter": "dressage",
-        "setFlag": "played_dressage"
+        "encounter": "dressage"
       },
       {
         "label": "Show Jumping card",
-        "encounter": "jumper",
-        "setFlag": "played_jumper"
+        "encounter": "jumper"
       },
       {
         "label": "What's the difference?",
@@ -484,22 +498,22 @@
   },
   "arena_alex_explain": {
     "speaker": "Arena Alex",
-    "text": "Dressage is pure precision — rider and horse performing a choreographed test scored by judges. Show Jumping is about clear rounds: knock a fence down, collect faults. Fewest faults wins; ties go to time.",
+    "text": "Dressage is precision: a horse and rider perform a set test and judges score it. Show jumping is about clear rounds. Every fence down is four faults, the fewest faults wins, and ties go to the clock.",
     "next": "arena_alex_bye"
   },
   "arena_alex_tips": {
     "speaker": "Arena Alex",
-    "text": "In Dressage, the combined Technical and Artistic scores guide the odds. In Jumping, a high-ability pair might still knock a fence — check the 'Clear Round' bet for upside on a consistent horse.",
+    "text": "In dressage the scores drive the odds, so read the form. In jumping even a great pair can touch a fence. If you like a steady horse, look at the clear round bet.",
     "next": "arena_alex_bye"
   },
   "arena_alex_bye": {
     "speaker": "Arena Alex",
-    "text": "Racing Pavilion is northeast — flat racing stays there. Good luck in the ring!",
+    "text": "Racing is at Paula's window, next door. Good luck in the ring!",
     "setFlag": "met_arena_alex"
   },
   "tourist_tina": {
     "speaker": "Tourist Tina",
-    "text": "I came for the wave pool but ended up at the blackjack pit. Vegas, right? Betty's bar has better stories than the slots.",
+    "text": "I came for the wave pool and ended up at the blackjack tables. Vegas, right? Have you been to Betty's yet? The stories are better than the slots.",
     "choices": [
       {
         "label": "First time here?",
@@ -517,23 +531,23 @@
   },
   "tourist_tina_first": {
     "speaker": "Tourist Tina",
-    "text": "Third! I heard there's a secret behind the north wall tiles. Probably nonsense. Probably.",
+    "text": "My third. Somebody told me there's a secret behind the north wall of the casino. Probably nonsense. Probably.",
     "setFlag": "hint_north_wall",
     "next": "tourist_tina_bye"
   },
   "tourist_tina_dealers": {
     "speaker": "Tourist Tina",
-    "text": "There's like seven of them? Meryl, Steve, Sofia — they swap tables. I waved at Nicole Widechart and she looked through me. Chills.",
+    "text": "There are eight of them and they swap tables all night. I waved at Nicole Widechart and she looked straight through me. Chills.",
     "next": "tourist_tina_bye"
   },
   "tourist_tina_bye": {
     "speaker": "Tourist Tina",
-    "text": "If you find the shark aquarium, tell me — I got lost twice already!",
+    "text": "If you find the shark aquarium, tell me where it is. I've been lost twice already.",
     "setFlag": "met_tina"
   },
   "clerk_carmen_greet": {
     "speaker": "Clerk Carmen",
-    "text": "Welcome to the hotel tower. I can locate your reservation, open front desk services, or point you to your room.",
+    "text": "Welcome to the hotel tower. I can find your booking, take care of anything at the front desk, or point you to your room.",
     "choices": [
       {
         "label": "Front desk services",
@@ -551,7 +565,7 @@
         "setFlag": "quest_room_vignettes_started"
       },
       {
-        "label": "How am I doing on that thing?",
+        "label": "How am I getting on?",
         "next": "clerk_carmen_quest_done",
         "requiresFlag": "quest_room_vignettes_started"
       },
@@ -567,7 +581,7 @@
   },
   "clerk_carmen_locate": {
     "speaker": "Clerk Carmen",
-    "text": "Pulling your conf now — front desk terminal has the full stay menu once you're checked in. Phone locate counts too if you already used MGM Rewards.",
+    "text": "Let's look you up. Everything about your stay is on the front desk screen: your booking, your key and your bill.",
     "setFlag": "met_carmen",
     "choices": [
       {
@@ -583,7 +597,7 @@
   },
   "clerk_carmen_room": {
     "speaker": "Clerk Carmen",
-    "text": "Once your reservation is located — phone or desk — your key activates. Open front desk services for your full room menu.",
+    "text": "Up the elevators, floor twenty-four, room 24-118. Your key wakes up as soon as we've found your booking.",
     "setFlag": "hotel_tower_visit",
     "choices": [
       {
@@ -598,17 +612,21 @@
   },
   "clerk_carmen_bye": {
     "speaker": "Clerk Carmen",
-    "text": "Elevator down returns you to the casino lobby.",
+    "text": "Enjoy the tower. The elevators behind you go back down to the lobby.",
     "setFlag": "met_carmen"
   },
   "hotel_room_door": {
     "speaker": "Room Door",
-    "text": "Room key works on the third try. Want the full stay menu?",
+    "text": "Room 24-118. The key card works on the third try. It always works on the third try.",
     "setFlag": "found_hotel_room",
     "choices": [
       {
         "label": "Open hotel services",
         "encounter": "hotel"
+      },
+      {
+        "label": "Look down the hallway",
+        "encounter": "hotel_hallway"
       },
       {
         "label": "Maybe later",
@@ -618,14 +636,14 @@
   },
   "hotel_room_door_bye": {
     "speaker": "Room Door",
-    "text": "The bay glitters below. Bad decisions await inside."
+    "text": "The door stays shut. Somewhere behind it, a minibar hums."
   },
   "lifeguard_lou_greet": {
     "speaker": "Lifeguard Lou",
-    "text": "Eleven acres of chlorinated ambition. Wave pool's center stage — timing matters.",
+    "text": "Eleven acres of pool, one whistle, and it's mine. The wave pool is right behind me. Timing is everything.",
     "choices": [
       {
-        "label": "Play wave / ring toss",
+        "label": "Get in the wave pool.",
         "encounter": "pool_wave",
         "setFlag": "pool_wave_pool"
       },
@@ -644,7 +662,7 @@
         "setFlag": "quest_pool_vignettes_started"
       },
       {
-        "label": "How am I doing on that thing?",
+        "label": "How am I getting on?",
         "next": "lifeguard_lou_quest_done",
         "requiresFlag": "quest_pool_vignettes_started"
       },
@@ -656,12 +674,12 @@
   },
   "lifeguard_lou_bye": {
     "speaker": "Lifeguard Lou",
-    "text": "Shark Reef is northwest — photograph five species for the Trainer Card. Walk south when you're pruned.",
+    "text": "Shark Reef is through the west gate. Take your camera. And walk, please.",
     "setFlag": "met_lifeguard_lou"
   },
   "shark_reef_guide_greet": {
     "speaker": "Reef Guide",
-    "text": "Sand tiger sharks circle the acrylic and a hammerhead runs the far loop. Tunnel's through the doors — photograph five species and the desk stops calling you a tourist.",
+    "text": "Sharks, rays, turtles and one very old sawfish, all through that tunnel. Photograph five kinds and we'll stop calling you a tourist.",
     "setFlag": "pool_shark_reef",
     "choices": [
       {
@@ -680,16 +698,20 @@
   },
   "shark_reef_guide_bye": {
     "speaker": "Reef Guide",
-    "text": "Doors are that way. Don't tap the glass — they remember."
+    "text": "The doors are just there. Please don't tap the glass. They tap back."
   },
   "beach_dj_greet": {
     "speaker": "Beach DJ",
-    "text": "Neon after dark — glow sticks, bass drops, wave pool lit like a fever dream.",
+    "text": "Beach club by day, dance floor by night. When the sun drops, so does the bass.",
     "setFlag": "pool_beach_rave",
     "choices": [
       {
-        "label": "Hit the dance floor",
+        "label": "Take me to the dance floor.",
         "encounter": "pool_rave"
+      },
+      {
+        "label": "Show me the beach club.",
+        "encounter": "pool_beach_club"
       },
       {
         "label": "Maybe later",
@@ -699,17 +721,16 @@
   },
   "beach_dj_bye": {
     "speaker": "Beach DJ",
-    "text": "Rave til dawn. Survey says… dance.",
+    "text": "The rave is through the east gate. Bring your own knees.",
     "setFlag": "met_beach_dj"
   },
   "spinster_sal_greet": {
     "speaker": "Spinster Sal",
-    "text": "Mandalay Fortune — three reels, classic cherries, progressive whispers. Don't tell my niece I'm still here.",
+    "text": "Mandalay Fortune: three reels, real cherries, the way it used to be. If my niece asks, you never saw me.",
     "choices": [
       {
         "label": "Spin Fortune",
-        "encounter": "slots_fortune",
-        "setFlag": "played_slots"
+        "encounter": "slots_fortune"
       },
       {
         "label": "What's the jackpot hunt?",
@@ -718,7 +739,7 @@
         "setFlag": "quest_jackpot_hunt_started"
       },
       {
-        "label": "How am I doing on that thing?",
+        "label": "How am I getting on?",
         "next": "spinster_sal_quest_done",
         "requiresFlag": "quest_jackpot_hunt_started"
       },
@@ -734,30 +755,28 @@
   },
   "spinster_sal_high": {
     "speaker": "Spinster Sal",
-    "text": "High Limit salon is north — Host will seat you if your stack is loud enough.",
+    "text": "That one lives behind the velvet rope, north of here. The host will show you in if your stack is big enough.",
     "next": "spinster_sal_bye"
   },
   "spinster_sal_bye": {
     "speaker": "Spinster Sal",
-    "text": "The reels remember kindness. And quarters.",
+    "text": "Go on, then. The reels will still be here, and so will I.",
     "setFlag": "met_spinster_sal"
   },
   "bookie_blake_greet": {
     "speaker": "Bookie Blake",
-    "text": "Lines are live. Moneyline, settle when you're brave. No juice jokes — the juice is the point.",
+    "text": "The board is live. Every line you see moves, and every bet you make settles right here. What are you watching tonight?",
     "choices": [
       {
         "label": "Open sports book",
-        "encounter": "sportsbook",
-        "setFlag": "played_sportsbook"
+        "encounter": "sportsbook"
       },
       {
         "label": "What's on the prediction board?",
-        "encounter": "predictions",
-        "setFlag": "played_predictions"
+        "encounter": "predictions"
       },
       {
-        "label": "Any lock tonight?",
+        "label": "What's your lock of the week?",
         "next": "bookie_blake_lock"
       },
       {
@@ -768,18 +787,18 @@
   },
   "bookie_blake_lock": {
     "speaker": "Bookie Blake",
-    "text": "Lock of the week is whatever you convince yourself after two Betty cocktails.",
+    "text": "My lock of the week? It has lost eleven weeks running. At this point that takes talent.",
     "setFlag": "easter_blake_lock",
     "next": "bookie_blake_bye"
   },
   "bookie_blake_bye": {
     "speaker": "Bookie Blake",
-    "text": "Screens don't blink. You will.",
+    "text": "The board never closes. Come back when you have an opinion.",
     "setFlag": "met_bookie_blake"
   },
   "cashier_carmen_greet": {
     "speaker": "Cashier Carmen",
-    "text": "Chip window. Buy-in only — play money, real vibes. Convention guests get a little extra.",
+    "text": "Chip window. It's all play money, so buy as much courage as you like. Convention guests get a little extra.",
     "choices": [
       {
         "label": "Buy chips",
@@ -798,7 +817,7 @@
   },
   "security_sam_greet": {
     "speaker": "Security Sam",
-    "text": "STAFF ONLY means staff only. Unless Chip whispered about the north wall. Then… I saw nothing.",
+    "text": "Staff only past here. Unless Chip told you about the north wall. In that case I was never here.",
     "choices": [
       {
         "label": "I heard about a back room",
@@ -813,7 +832,7 @@
         }
       },
       {
-        "label": "Whatever",
+        "label": "I'm just looking.",
         "next": "security_sam_bye",
         "reputation": {
           "staff": -1
@@ -823,18 +842,18 @@
   },
   "security_sam_escort": {
     "speaker": "Security Sam",
-    "text": "Fine. Walk the north carpet. If you 'accidentally' find the corridor, I escorted you for safety. Comedy gold.",
+    "text": "Fine. Walk along the carpet to the north wall and keep going. If anyone asks, I escorted you out for your own safety.",
     "setFlag": "found_back_room",
     "next": "security_sam_bye"
   },
   "security_sam_bye": {
     "speaker": "Security Sam",
-    "text": "Keep your hands visible. And your chips.",
+    "text": "Move along. And watch your chips, not your phone.",
     "setFlag": "met_security_sam"
   },
   "high_limit_host_greet": {
     "speaker": "High Limit Host",
-    "text": "Salon seating. High Roller machines. Stack required — or High Roller archetype at five grand.",
+    "text": "Behind me is the High Limit Salon. Ten thousand chips moves the rope. If we know you as a high roller, five thousand will do.",
     "choices": [
       {
         "label": "Play High Roller slots",
@@ -844,20 +863,21 @@
         "label": "Maybe later",
         "next": "high_limit_host_bye"
       }
-    ]
+    ],
+    "startQuest": "velvet_rope"
   },
   "high_limit_host_bye": {
     "speaker": "High Limit Host",
-    "text": "Foundation Room is further north when your balance sings.",
+    "text": "There's another room beyond the salon, on the sixty-third floor. We don't advertise it.",
     "setFlag": "met_high_limit_host"
   },
   "shop_clerk_greet": {
     "speaker": "Shop Clerk",
-    "text": "The Shoppes at Mandalay Place — flagship row opens onto the carpet.",
+    "text": "The Shoppes at Mandalay Place. Clothes, records, cigars, a bookstore, and one shop that sells only hats.",
     "choices": [
       {
         "label": "Browse shops",
-        "encounter": "amenities"
+        "encounter": "shops"
       },
       {
         "label": "Anything worth hauling home?",
@@ -866,7 +886,7 @@
         "setFlag": "quest_sky_bridge_haul_started"
       },
       {
-        "label": "How am I doing on that thing?",
+        "label": "How am I getting on?",
         "next": "shop_clerk_quest_done",
         "requiresFlag": "quest_sky_bridge_haul_started"
       },
@@ -878,12 +898,12 @@
   },
   "shop_clerk_bye": {
     "speaker": "Shop Clerk",
-    "text": "Bags are free. Regret is not.",
+    "text": "Bags are free. Everything that goes in them isn't.",
     "setFlag": "met_shop_clerk"
   },
   "lobby_statue": {
     "speaker": "Golden Statue",
-    "text": "A polished lion. Its eyes track the carpet. Rumor: Up Up Down Down Left Right Left Right B A.",
+    "text": "A golden lion, taller than you are. Its eyes seem to follow you across the lobby. Somebody has scratched a row of arrows into the base: up, up, down, down.",
     "setFlag": "easter_statue_seen",
     "choices": [
       {
@@ -897,7 +917,7 @@
         "setFlag": "quest_resort_completion_started"
       },
       {
-        "label": "How am I doing on that thing?",
+        "label": "How am I getting on?",
         "next": "lobby_statue_quest_done",
         "requiresFlag": "quest_resort_completion_started"
       },
@@ -909,17 +929,17 @@
   },
   "lobby_statue_pat": {
     "speaker": "Golden Statue",
-    "text": "Warm metal. Somewhere a slot pays a cherry. Coincidence?",
+    "text": "The gold is warm. Behind you, a slot machine pays out. Probably a coincidence.",
     "setFlag": "easter_statue_pat",
     "next": "lobby_statue_bye"
   },
   "lobby_statue_bye": {
     "speaker": "Golden Statue",
-    "text": "…"
+    "text": "The lion watches you go."
   },
   "reef_docent_greet": {
     "speaker": "Reef Docent",
-    "text": "Five species. One camera. Trainer Card waits.",
+    "text": "You found the exhibit hall. There are five kinds of animal in here worth a photograph, and most people go home with one blurry fin.",
     "choices": [
       {
         "label": "Photograph species",
@@ -932,7 +952,7 @@
         "setFlag": "quest_shark_photos_started"
       },
       {
-        "label": "How am I doing on that thing?",
+        "label": "How am I getting on?",
         "next": "reef_docent_quest_done",
         "requiresFlag": "quest_shark_photos_started"
       },
@@ -944,12 +964,12 @@
   },
   "reef_docent_bye": {
     "speaker": "Reef Docent",
-    "text": "Don't tap the glass. The sawfish remembers.",
+    "text": "Please don't tap the glass. The sawfish holds a grudge.",
     "setFlag": "met_reef_docent"
   },
   "photo_kiosk": {
     "speaker": "Photo Kiosk",
-    "text": "Insert courage. Capture fins.",
+    "text": "A camera on a stand, pointed at the big tank. The sign says: wait for the fish, then press.",
     "choices": [
       {
         "label": "Use camera",
@@ -963,11 +983,11 @@
   },
   "photo_kiosk_bye": {
     "speaker": "Photo Kiosk",
-    "text": "Flash disabled. Drama enabled."
+    "text": "You leave the camera where it is. Something large drifts past the moment you turn away."
   },
   "hob_stage_greet": {
     "speaker": "Stage Manager",
-    "text": "House of Blues — match the beat. Kick, snare, hat. Encore pays chips.",
+    "text": "You play? The drummer went for ribs and never came back. Three drums, one song, and the encore pays.",
     "choices": [
       {
         "label": "Take the stage",
@@ -981,12 +1001,12 @@
   },
   "hob_stage_bye": {
     "speaker": "Stage Manager",
-    "text": "The mic will wait. Barely.",
+    "text": "The kit's set up all night. So is the crowd.",
     "setFlag": "met_hob_stage"
   },
   "arena_usher_greet": {
     "speaker": "Arena Usher",
-    "text": "Michelob ULTRA Arena. Tonight's card: imaginary headliners, real applause tracks.",
+    "text": "ULTRA Arena, doors open. There's always something on: a fight, a final, or a comeback tour nobody asked for.",
     "choices": [
       {
         "label": "Watch the show",
@@ -1000,18 +1020,18 @@
   },
   "arena_usher_show": {
     "speaker": "Arena Usher",
-    "text": "Lights. Fog. A comedian who looks suspiciously like Steve Harvey. Survey says… standing O.",
+    "text": "You take a seat for ten minutes. Lights, smoke, eleven thousand people on their feet. You have no idea who it was. It was wonderful.",
     "setFlag": "easter_arena_show",
     "next": "arena_usher_bye"
   },
   "arena_usher_bye": {
     "speaker": "Arena Usher",
-    "text": "Exit south to the casino.",
+    "text": "The casino is back through the south doors.",
     "setFlag": "met_arena_usher"
   },
   "whale_whitney_greet": {
     "speaker": "Whale Whitney",
-    "text": "Foundation Room. We don't chase comps. Comps chase us.",
+    "text": "You made it up here. Good. Nobody in this room asks what you do, only how your night is going.",
     "choices": [
       {
         "label": "Respect.",
@@ -1031,12 +1051,12 @@
   },
   "whale_whitney_bye": {
     "speaker": "Whale Whitney",
-    "text": "Warren has the High Roller cabinet if your stack still breathes.",
+    "text": "Warren's at his machine if you'd like to watch money move.",
     "setFlag": "met_whale_whitney"
   },
   "whale_warren_greet": {
     "speaker": "Whale Warren",
-    "text": "High Roller cabinet. Same reels. Louder bets.",
+    "text": "This is the High Roller. Same reels as the ones downstairs, bigger numbers. I find it relaxing. My accountant doesn't.",
     "choices": [
       {
         "label": "Spin High Roller",
@@ -1050,12 +1070,12 @@
   },
   "whale_warren_bye": {
     "speaker": "Whale Warren",
-    "text": "Whales don't hurry. The house does.",
+    "text": "Take your time. The machine has all of mine.",
     "setFlag": "met_whale_warren"
   },
   "janitor_joe_greet": {
     "speaker": "Janitor Joe",
-    "text": "You found the STAFF ONLY corridor. Congrats. There's a mop and a rumor about cherry reels.",
+    "text": "Well, you found the back hall. There's a mop, a time clock and a vending machine that owes everybody money.",
     "setFlag": "found_back_room",
     "choices": [
       {
@@ -1069,7 +1089,7 @@
         "setFlag": "quest_egg_hunt_started"
       },
       {
-        "label": "How am I doing on that thing?",
+        "label": "How am I getting on?",
         "next": "janitor_joe_quest_done",
         "requiresFlag": "quest_egg_hunt_started"
       },
@@ -1081,18 +1101,18 @@
   },
   "janitor_joe_secret": {
     "speaker": "Janitor Joe",
-    "text": "Thirty secrets on this property. You've got a few. The statue knows the rest.",
+    "text": "There are twenty-two secrets in this place. I counted. Some are behind walls, some are behind people. Ask everyone everything.",
     "setFlag": "easter_janitor",
     "next": "janitor_joe_bye"
   },
   "janitor_joe_bye": {
     "speaker": "Janitor Joe",
-    "text": "South door dumps you back on the floor. Wipe your feet.",
+    "text": "South door puts you back on the floor. Act natural.",
     "setFlag": "met_janitor_joe"
   },
   "bookie_blake_challenge": {
     "speaker": "Bookie Blake",
-    "text": "Hey! HEY. You walked right through my sightline, which in this book counts as a handshake. Blake, oddsmaker. Every screen behind me is a decision you have not made yet.",
+    "text": "Hey, you! You looked at the board for a full second. In here that counts as interest. I'm Blake, I set the lines. Want to see what you were looking at?",
     "choices": [
       {
         "label": "Show me the board.",
@@ -1109,12 +1129,12 @@
   },
   "bookie_blake_challenge_decline": {
     "speaker": "Bookie Blake",
-    "text": "Nobody passes through a sports book. They pass through and then they come back. I'll keep the lock of the week warm.",
+    "text": "Nobody just passes through a sports book. They pass through, and then they come back. I'll be here.",
     "setFlag": "met_bookie_blake"
   },
   "spinster_sal_challenge": {
     "speaker": "Spinster Sal",
-    "text": "You felt that, right? That was Fortune Reels calling your name through my peripheral vision. Fourteen machines on this floor and only one of them is yours. Probably.",
+    "text": "You there! That's Mandalay Fortune making that noise, and it's making it at you. Thirty-seven machines in this resort and this is the only one with manners.",
     "choices": [
       {
         "label": "Point me at it.",
@@ -1131,12 +1151,12 @@
   },
   "spinster_sal_challenge_decline": {
     "speaker": "Spinster Sal",
-    "text": "That's what everyone says four minutes before the bell. The aisle isn't going anywhere.",
+    "text": "Suit yourself. I'll keep the seat warm.",
     "setFlag": "met_spinster_sal"
   },
   "lifeguard_lou_challenge": {
     "speaker": "Lifeguard Lou",
-    "text": "WHISTLE. Sorry — reflex. You crossed the deck line, which means you're either swimming or you're loitering, and loitering is my whole job. Wave pool cycles in ninety seconds.",
+    "text": "Sorry about the whistle, that was reflex. You stepped over the deck line, so you're either swimming or you're in the way. The next set of waves is due.",
     "choices": [
       {
         "label": "Put me in the wave pool.",
@@ -1153,13 +1173,13 @@
   },
   "lifeguard_lou_challenge_decline": {
     "speaker": "Lifeguard Lou",
-    "text": "It's not lazy, it's patient. Like the house. Here — wristband's yours either way.",
+    "text": "It's not lazy, it's patient. Here, take a wristband anyway. Everyone gets a wristband.",
     "setFlag": "met_lifeguard_lou",
     "giveItem": "pool_wristband"
   },
   "whale_warren_challenge": {
     "speaker": "Whale Warren",
-    "text": "Ah. Someone new in the Noir lounge. I make it a rule to notice. Warren. I have lost more in this room than most people earn, and I have never once been bored.",
+    "text": "Ah, someone new. I'm Warren. I have lost more in this room than most people earn, and I have never once been bored. Pull up a chair.",
     "choices": [
       {
         "label": "Show me what a whale plays.",
@@ -1176,13 +1196,13 @@
   },
   "whale_warren_challenge_decline": {
     "speaker": "Whale Warren",
-    "text": "The view is the point. Everything below us is arithmetic. Take a token — the rope remembers who carries one.",
+    "text": "A sensible choice. Take this token. The rope downstairs remembers people who carry one.",
     "setFlag": "met_whale_warren",
     "giveItem": "velvet_token"
   },
   "salon_pit_boss_greet": {
     "speaker": "Salon Pit Boss",
-    "text": "Welcome to the salon. Different air in here — filtered, allegedly. Limits start where the main floor stops and end wherever your nerve does.",
+    "text": "Welcome to the High Limit Salon. Fewer tables, better chairs, and limits that start where the main floor stops.",
     "choices": [
       {
         "label": "Walk me through the salon.",
@@ -1200,18 +1220,18 @@
   },
   "salon_pit_boss_rope": {
     "speaker": "Salon Pit Boss",
-    "text": "Ten thousand on the floor and a stake tier that means it. We don't check your name, we check your posture. The Foundation Room door north of here checks considerably more.",
+    "text": "Ten thousand chips and a stake to match. The Foundation Room, through the north door, asks for a good deal more.",
     "setFlag": "hint_foundation_room",
     "next": "salon_pit_boss_bye"
   },
   "salon_pit_boss_bye": {
     "speaker": "Salon Pit Boss",
-    "text": "Take your time. The salon is the only room in this building that isn't in a hurry.",
+    "text": "Take your time. This is the only room in the building that isn't in a hurry.",
     "setFlag": "met_salon_pit_boss"
   },
   "salon_dealer_challenge": {
     "speaker": "Salon Dealer",
-    "text": "Seat's open and the shoe is fresh. Salon limits — the shuffle is the same, the arithmetic just gets louder.",
+    "text": "The seat's open and the shoe is fresh. Same game as downstairs, with bigger chips.",
     "choices": [
       {
         "label": "Deal me in.",
@@ -1228,7 +1248,7 @@
   },
   "salon_dealer_greet": {
     "speaker": "Salon Dealer",
-    "text": "Salon blackjack. Same fifty-two cards you've been losing to all night, better upholstery.",
+    "text": "Salon blackjack. The same fifty-two cards as downstairs, and much better chairs.",
     "choices": [
       {
         "label": "Deal me in.",
@@ -1245,12 +1265,12 @@
   },
   "salon_dealer_watch": {
     "speaker": "Salon Dealer",
-    "text": "Watch all you like. Counting is legal; being obvious about it is not.",
+    "text": "Watch as long as you like. Counting is legal. Moving your lips is what gets you noticed.",
     "setFlag": "met_salon_dealer"
   },
   "salon_cage_greet": {
     "speaker": "Salon Cage",
-    "text": "Private cage. Same rates as the main floor, shorter line, better pen. Buying in or coloring up?",
+    "text": "Private cage. The same rates as the main window, with a shorter line and a better pen. How can I help?",
     "choices": [
       {
         "label": "Open the cage.",
@@ -1264,24 +1284,24 @@
   },
   "salon_cage_bye": {
     "speaker": "Salon Cage",
-    "text": "Understood. The window doesn't close — that's sort of the whole business model.",
+    "text": "Of course. This window never closes.",
     "setFlag": "met_salon_cage"
   },
   "reef_docent_quest": {
     "speaker": "Reef Docent",
-    "text": "Five species: sandtiger, sawfish, hammerhead, the golden crocodile that is technically not a fish, and the one nobody photographs on the first pass. Camera's yours.",
+    "text": "Lovely. I need five: the sand tiger shark, the sea turtle, the sawfish, the golden ray and the sea nettles. Any order. The camera's yours.",
     "giveItem": "reef_camera",
     "startQuest": "shark_photos",
     "next": "reef_docent_bye"
   },
   "reef_docent_quest_progress": {
     "speaker": "Reef Docent",
-    "text": "Still hunting species? The sawfish hides behind the acrylic seam. That's all you get from me.",
+    "text": "You still have gaps in the album. Be patient and wait for a clear shot. The sawfish likes the bottom of the tank.",
     "next": "reef_docent_bye"
   },
   "reef_docent_quest_done": {
     "speaker": "Reef Docent",
-    "text": "Nothing left on that one. You did the whole thing. Most people quit at the interesting part.",
+    "text": "All five, and in focus! These are going up in the hall. The badge is yours to keep.",
     "next": "reef_docent_bye",
     "requiresQuestStage": {
       "id": "shark_photos",
@@ -1291,18 +1311,18 @@
   },
   "barkeep_betty_quest": {
     "speaker": "Barkeep Betty",
-    "text": "Three bars: mine, the one by the pool that overcharges, and the one upstairs that pretends it isn't a bar. Drink at all three and I'll admit you know the property.",
+    "text": "Three different bars, one drink in each. Start here, try the Skyfall Lounge for the view and the beach club for the sand. Do it and I'll sign you a coaster.",
     "startQuest": "bar_crawl",
     "next": "barkeep_betty_bye"
   },
   "barkeep_betty_quest_progress": {
     "speaker": "Barkeep Betty",
-    "text": "How's the crawl? Pace yourself — the upstairs bar pours like it's trying to end the evening.",
+    "text": "How's the crawl going? Pace yourself. The bartender at the Skyfall has a heavy hand.",
     "next": "barkeep_betty_bye"
   },
   "barkeep_betty_quest_done": {
     "speaker": "Barkeep Betty",
-    "text": "Nothing left on that one. You did the whole thing. Most people quit at the interesting part.",
+    "text": "You did it, all three. The coaster's signed and it's the real one. Don't sell it.",
     "next": "barkeep_betty_bye",
     "requiresQuestStage": {
       "id": "bar_crawl",
@@ -1312,18 +1332,18 @@
   },
   "spinster_sal_quest": {
     "speaker": "Spinster Sal",
-    "text": "Eight machines. Different eight than you'd guess. I've mapped the loose ones for thirty years and the map is in my head, so you'll have to do the walking.",
+    "text": "Play eight different machines. Not your favorite eight times, eight different ones. I've been drawing a map of this floor for thirty years, and if you finish it's yours.",
     "startQuest": "jackpot_hunt",
     "next": "spinster_sal_bye"
   },
   "spinster_sal_quest_progress": {
     "speaker": "Spinster Sal",
-    "text": "Machines don't remember you, but I do. Keep walking the aisle.",
+    "text": "Not there yet. Try the ones you'd normally walk past.",
     "next": "spinster_sal_bye"
   },
   "spinster_sal_quest_done": {
     "speaker": "Spinster Sal",
-    "text": "Nothing left on that one. You did the whole thing. Most people quit at the interesting part.",
+    "text": "Eight machines! Now you know the floor as well as I do. Take good care of that map.",
     "next": "spinster_sal_bye",
     "requiresQuestStage": {
       "id": "jackpot_hunt",
@@ -1333,18 +1353,18 @@
   },
   "shop_clerk_quest": {
     "speaker": "Shop Clerk",
-    "text": "Six bags across the sky bridge and you've officially shopped Mandalay Place. Seven and you've got a problem. We sell luggage for exactly that reason.",
+    "text": "Bring six things home across the sky bridge and I'll give you one of our totes. Big or small, it all counts.",
     "startQuest": "sky_bridge_haul",
     "next": "shop_clerk_bye"
   },
   "shop_clerk_quest_progress": {
     "speaker": "Shop Clerk",
-    "text": "Bags accumulate faster than regret. Keep going.",
+    "text": "You're not at six yet. The bookstore is good for a small one.",
     "next": "shop_clerk_bye"
   },
   "shop_clerk_quest_done": {
     "speaker": "Shop Clerk",
-    "text": "Nothing left on that one. You did the whole thing. Most people quit at the interesting part.",
+    "text": "Six! That's a proper haul. The tote was made for people like you.",
     "next": "shop_clerk_bye",
     "requiresQuestStage": {
       "id": "sky_bridge_haul",
@@ -1354,19 +1374,19 @@
   },
   "clerk_carmen_quest": {
     "speaker": "Clerk Carmen",
-    "text": "The TV, the minibar, the phone, the balcony, and the bed all have opinions. Five of them will surprise you. Sixteen if you stay long enough, but nobody stays that long.",
+    "text": "Your room has more to it than a bed. Try the TV, the phone, the minibar and the balcony. Every so often something happens that makes a good story. Collect five and tell me.",
     "giveItem": "room_key",
     "startQuest": "room_vignettes",
     "next": "clerk_carmen_bye"
   },
   "clerk_carmen_quest_progress": {
     "speaker": "Clerk Carmen",
-    "text": "The room's still got things to tell you. Most guests never pick up the phone.",
+    "text": "There are more stories up there. Most guests never pick up the phone.",
     "next": "clerk_carmen_bye"
   },
   "clerk_carmen_quest_done": {
     "speaker": "Clerk Carmen",
-    "text": "Nothing left on that one. You did the whole thing. Most people quit at the interesting part.",
+    "text": "Five stories from one room! Keep the door hanger. You've earned some peace and quiet.",
     "next": "clerk_carmen_bye",
     "requiresQuestStage": {
       "id": "room_vignettes",
@@ -1376,18 +1396,18 @@
   },
   "lifeguard_lou_quest": {
     "speaker": "Lifeguard Lou",
-    "text": "Four things worth witnessing: the wave that gets everyone, the hot tub conversation, the cabana bottle nobody ordered, and whatever the rave becomes after midnight.",
+    "text": "There are four moments out here worth catching. Ride the waves, sit in a hot tub, take a cabana, and stay for the rave. They find you.",
     "startQuest": "pool_vignettes",
     "next": "lifeguard_lou_bye"
   },
   "lifeguard_lou_quest_progress": {
     "speaker": "Lifeguard Lou",
-    "text": "Acres left to witness. The rave doesn't start until it's too late to leave.",
+    "text": "You haven't seen it all yet. Try a part of the pool you haven't been in.",
     "next": "lifeguard_lou_bye"
   },
   "lifeguard_lou_quest_done": {
     "speaker": "Lifeguard Lou",
-    "text": "Nothing left on that one. You did the whole thing. Most people quit at the interesting part.",
+    "text": "You've done all eleven acres. That wristband makes you a regular.",
     "next": "lifeguard_lou_bye",
     "requiresQuestStage": {
       "id": "pool_vignettes",
@@ -1397,19 +1417,19 @@
   },
   "janitor_joe_quest": {
     "speaker": "Janitor Joe",
-    "text": "Ten of them, near as I can count, and I've had thirty years to count. None of them pay. That's how you know they're real.",
+    "text": "It does, and I sweep up around most of them. Find ten and I'll give you my spare keys. They won't open anything new. It's the thought.",
     "giveItem": "staff_lanyard",
     "startQuest": "egg_hunt",
     "next": "janitor_joe_bye"
   },
   "janitor_joe_quest_progress": {
     "speaker": "Janitor Joe",
-    "text": "Still looking? Good. The ones you find on purpose don't count as much.",
+    "text": "Still looking? Good. Talk to people twice. Look at the odd things.",
     "next": "janitor_joe_bye"
   },
   "janitor_joe_quest_done": {
     "speaker": "Janitor Joe",
-    "text": "Nothing left on that one. You did the whole thing. Most people quit at the interesting part.",
+    "text": "Ten secrets. You know this building better than the people who own it. Keep the keys.",
     "next": "janitor_joe_bye",
     "requiresQuestStage": {
       "id": "egg_hunt",
@@ -1419,18 +1439,18 @@
   },
   "lobby_statue_quest": {
     "speaker": "Golden Statue",
-    "text": "The plaque lists everything the resort thinks you should experience. It is a long list. The lion looks smug about it.",
+    "text": "The plaque lists everything there is to do in the resort. It's a long list. You decide to finish it, and the lion looks pleased.",
     "startQuest": "resort_completion",
     "next": "lobby_statue_bye"
   },
   "lobby_statue_quest_progress": {
     "speaker": "Golden Statue",
-    "text": "The lion has not blinked. The list has not shortened.",
+    "text": "The plaque is still longer than you'd like. The lion waits.",
     "next": "lobby_statue_bye"
   },
   "lobby_statue_quest_done": {
     "speaker": "Golden Statue",
-    "text": "Nothing left on that one. You did the whole thing. Most people quit at the interesting part.",
+    "text": "Every line on the plaque is done. You look up. The lion winks, just once.",
     "next": "lobby_statue_bye",
     "requiresQuestStage": {
       "id": "resort_completion",
@@ -1440,14 +1460,14 @@
   },
   "chip_chandler_dealer_quest": {
     "speaker": "Chip Chandler",
-    "text": "Seven dealers rotate the pits on any given night. Shake every hand and the pit crew starts calling you by name, which is either an honor or a warning.",
+    "text": "All eight? I like it. Sit down at the tables and introduce yourself. Meet everyone and I'll get you a proper pit lanyard.",
     "giveItem": "players_card",
     "startQuest": "dealer_meet_and_greet",
     "next": "chip_chandler_bye"
   },
   "doorman_dante_greet": {
     "speaker": "Doorman Dante",
-    "text": "Evening. Doors are gold, the air is cold, and the carpet is designed to make you forget which way is out. Welcome to Mandalay Bay.",
+    "text": "Good evening, and welcome to the Mandalay Bay. The doors are gold, the air is cold, and nobody has ever found a clock in there.",
     "choices": [
       {
         "label": "What's inside?",
@@ -1465,30 +1485,31 @@
   },
   "doorman_dante_tour": {
     "speaker": "Doorman Dante",
-    "text": "Straight through registration for the casino floor. Slots and the pit up north, race book west, the Shoppes and the sky bridge east. Eleven acres of pool out back and a shark tank under it all.",
+    "text": "Registration is straight ahead and the casino is just past it. Sports book to the west, more casino to the east, and from there it's the shops, the arena and eleven acres of beach.",
     "setFlag": "met_doorman_dante",
     "next": "doorman_dante_bye"
   },
   "doorman_dante_warn": {
     "speaker": "Doorman Dante",
-    "text": "High Limit Salon needs chips in your hand before the rope moves. Foundation Room needs a name I don't have. And back-of-house doors are for people wearing name tags.",
+    "text": "The High Limit Salon wants to see chips first. The Foundation Room wants to know your name. And doors marked \"staff only\" are for staff. Mostly.",
     "setFlag": "hint_venues",
     "next": "doorman_dante_bye"
   },
   "doorman_dante_bye": {
     "speaker": "Doorman Dante",
-    "text": "Doors open all night. So does everything behind them."
+    "text": "We're open all night. While you're out here, walk the Boulevard once, from the pyramid to the castle. It's a good hour for it.",
+    "startQuest": "south_strip_stroll"
   },
   "cab_line_carl_greet": {
     "speaker": "Cab Line Carl",
-    "text": "Forty minutes for a cab. Fifty if it rains, which it won't. I've been in this line since the buffet closed.",
+    "text": "Forty minutes for a cab. I've been in this line since the buffet closed. The buffet closed in March.",
     "choices": [
       {
         "label": "Why not just walk?",
         "next": "cab_line_carl_walk"
       },
       {
-        "label": "You got a card for that?",
+        "label": "Is there anyone to call?",
         "next": "cab_line_carl_card"
       },
       {
@@ -1499,12 +1520,12 @@
   },
   "cab_line_carl_walk": {
     "speaker": "Cab Line Carl",
-    "text": "Walk? On the Strip? Friend, the next hotel is a mile of sidewalk and two escalators away. The line is shorter than the walk. Barely.",
+    "text": "Walk? On the Strip? The next hotel looks close because it's enormous. It's a mile away. That's how they get you.",
     "next": "cab_line_carl_bye"
   },
   "cab_line_carl_card": {
     "speaker": "Cab Line Carl",
-    "text": "Take this. Guy handed it to me — 555-0199, no name, no company. Dial it sometime. It rings. Somebody picks up. That's all I'll say.",
+    "text": "Take this. A guy handed it to me. No name on it, just a number: 555-0199. I rang it once. Somebody knew my name.",
     "setFlag": "egg_wrong_number",
     "next": "cab_line_carl_bye"
   },
@@ -1514,7 +1535,7 @@
   },
   "valet_vic_greet": {
     "speaker": "Valet Vic",
-    "text": "Level P1. Keys on the hook, cars on the ramp, and one very tired golf cart in the corner.",
+    "text": "Welcome to the garage. Keys are on the hook, cars are up the ramp, and that golf cart is having a rest.",
     "choices": [
       {
         "label": "Take a car for a spin.",
@@ -1540,22 +1561,22 @@
   },
   "valet_vic_cart": {
     "speaker": "Valet Vic",
-    "text": "Cart's comped at Platinum and up. Get your play in and it unlocks itself — you'll feel it in your feet before you see it on the card.",
+    "text": "The cart's for Platinum members and up. Keep playing with your card in and one day somebody will throw you the keys.",
     "setFlag": "hint_golf_cart",
     "next": "valet_vic_bye"
   },
   "valet_vic_garage": {
     "speaker": "Valet Vic",
-    "text": "Row F has a coupe that's been here since the Fourth of July. Keys desk has a little Strip Drive cabinet if you want to pretend you're in traffic without the tickets.",
+    "text": "There's a coupe in Row F that's been here since the Fourth of July. And the old cabinet by the keys desk still runs, if you fancy driving the Strip without the traffic.",
     "next": "valet_vic_bye"
   },
   "valet_vic_bye": {
     "speaker": "Valet Vic",
-    "text": "Strip exit east, elevators south. Try not to come back down heavier than you went up."
+    "text": "The Strip is up the east ramp and the elevators are south. Drive safe, even on foot."
   },
   "valet_vic_challenge": {
     "speaker": "Valet Vic",
-    "text": "Hey — HEY. You're the one going upstairs with real money, aren't you. Take the cart line seriously and I'll take you seriously.",
+    "text": "Hey, watch the ramp! Cars come down here faster than you'd think. You all right? Good. I'm Vic. If it has wheels, it's mine for the night.",
     "reputation": {
       "staff": 1
     },
@@ -1563,7 +1584,7 @@
   },
   "bell_desk_bruno_greet": {
     "speaker": "Bell Desk Bruno",
-    "text": "Bell desk. I move luggage, shopping bags, and the occasional regret. What are we carrying?",
+    "text": "Bell desk. I carry luggage, shopping bags and, once, a harp. What have you got?",
     "choices": [
       {
         "label": "Can you hold shopping bags?",
@@ -1581,13 +1602,13 @@
   },
   "bell_desk_bruno_bags": {
     "speaker": "Bell Desk Bruno",
-    "text": "Buy it at the Shoppes, tell Bev at bag check, and it lands in your room before you do. Your Bag menu keeps the receipt either way.",
+    "text": "Buy anything at the Shoppes and Bev at bag check sends it straight to your room. You can always look through it in your bag.",
     "setFlag": "hint_mall_bag",
     "next": "bell_desk_bruno_bye"
   },
   "bell_desk_bruno_bridge": {
     "speaker": "Bell Desk Bruno",
-    "text": "Six bags is the record for one crossing. Guy from Reno, 2011. He dropped one at the halfway point and we do not speak of it.",
+    "text": "Six bags in one crossing is the record. A guy from Reno, in 2011. He dropped one halfway and we don't talk about it.",
     "next": "bell_desk_bruno_bye"
   },
   "bell_desk_bruno_bye": {
@@ -1596,7 +1617,7 @@
   },
   "slot_tech_tessa_greet": {
     "speaker": "Slot Tech Tessa",
-    "text": "Don't ask me which one is due. Nothing is due. That said, I do have a service ladder and opinions.",
+    "text": "Don't ask me which one is due. None of them are due, that's not how they work. Anything else, I'm your girl.",
     "choices": [
       {
         "label": "Which machine is loose?",
@@ -1618,29 +1639,29 @@
   },
   "slot_tech_tessa_loose": {
     "speaker": "Slot Tech Tessa",
-    "text": "Play eight different machines and you'll learn more than I can tell you. The floor keeps count even when you don't.",
+    "text": "They all tell you what they pay back, if you know where to look. Read the odds before you play. It's the only thing on this floor that's free.",
     "startQuest": "jackpot_hunt",
     "encounter": "slots"
   },
   "slot_tech_tessa_bell": {
     "speaker": "Slot Tech Tessa",
-    "text": "That's the old handpay bell. Hasn't rung since 1999 — we page a phone now. I still polish it. Somebody should hear it again.",
+    "text": "That's the old jackpot bell. Nobody's rung it since 1999, we send a text now. I still polish it. Somebody should hear it again.",
     "setFlag": "egg_jackpot_bell",
     "next": "slot_tech_tessa_bye"
   },
   "slot_tech_tessa_cherry": {
     "speaker": "Slot Tech Tessa",
-    "text": "One. End of the aisle, mechanical reels, pays in fruit like it's still got a coin hopper. It is not on any report I file.",
+    "text": "One. End of the aisle, real reels, pays in cherries. It isn't on any list I've been given, and I'm not going to ask.",
     "setFlag": "easter_cherry",
     "next": "slot_tech_tessa_bye"
   },
   "slot_tech_tessa_bye": {
     "speaker": "Slot Tech Tessa",
-    "text": "If a screen freezes, wave. Don't hit it. Everyone hits it."
+    "text": "If a screen freezes, wave at me. Please don't hit it. Everyone hits it."
   },
   "slot_tech_tessa_challenge": {
     "speaker": "Slot Tech Tessa",
-    "text": "You've got the walk of somebody who thinks they've spotted a pattern. Sit down. Let's test the theory on my aisle.",
+    "text": "I know that walk. You think you've spotted a pattern. You haven't, but I like the confidence.",
     "reputation": {
       "staff": 1
     },
@@ -1648,7 +1669,7 @@
   },
   "cocktail_cora_greet": {
     "speaker": "Cocktail Cora",
-    "text": "Drinks are free while you're playing, and 'playing' is a generous word around here. What'll it be?",
+    "text": "Drinks are on the way if you're playing, and I'm generous about what counts as playing. What can I get you?",
     "choices": [
       {
         "label": "Something on the house.",
@@ -1666,7 +1687,7 @@
   },
   "cocktail_cora_crawl": {
     "speaker": "Cocktail Cora",
-    "text": "Three bars on property worth the walk: Betty's in the west lobby, the Skyfall up top, and whatever they're calling the beach bar this season. Do all three and Betty gives you a coaster she stole from herself.",
+    "text": "Betty's on the casino floor, the Skyfall at the top of the tower, and the beach club by the water. Three bars, three drinks, and Betty signs you a coaster.",
     "setFlag": "hint_bar_crawl",
     "next": "cocktail_cora_bye"
   },
@@ -1676,7 +1697,7 @@
   },
   "stable_hand_stu_greet": {
     "speaker": "Stable Hand Stu",
-    "text": "Simulcast on the screens, stables on the board. I know every horse by the way it breathes, which has never once helped me pick one.",
+    "text": "I know every horse here by the way it breathes. It has never once helped me pick a winner. Want to meet them?",
     "choices": [
       {
         "label": "Show me the stables.",
@@ -1694,16 +1715,16 @@
   },
   "stable_hand_stu_tip": {
     "speaker": "Stable Hand Stu",
-    "text": "Never bet the grey in the rain and never bet the favorite because it's the favorite. It doesn't rain here, so that's half my system already useless.",
+    "text": "Never bet on a horse because of its name. Then again, I did it once and it paid for my truck.",
     "next": "stable_hand_stu_bye"
   },
   "stable_hand_stu_bye": {
     "speaker": "Stable Hand Stu",
-    "text": "Post time's whenever the screen says. It's always about to be post time."
+    "text": "There's always another race. That's the good news and the bad news."
   },
   "host_alexandra_greet": {
     "speaker": "Host Alexandra",
-    "text": "Alexandra. I run the list. If you're standing here, someone decided you were interesting — that was probably me, and I can change my mind.",
+    "text": "Good evening. I'm Alexandra, and I keep the list. You're on it, so somebody must like you. That was probably me.",
     "choices": [
       {
         "label": "Seat me in the lounge.",
@@ -1725,13 +1746,13 @@
   },
   "host_alexandra_comps": {
     "speaker": "Host Alexandra",
-    "text": "Theatre of play, not size of win. Sit long, tip well, lose gracefully. Your phone tracks it — check the rewards tier before you ask me for anything.",
+    "text": "It's how long you play, not how much you win. Sit a while, tip well, lose gracefully. Your phone shows how close you are to the next tier.",
     "setFlag": "met_host_alexandra",
     "next": "host_alexandra_bye"
   },
   "host_alexandra_room": {
     "speaker": "Host Alexandra",
-    "text": "Whitney and Warren. Whitney counts cards for fun and never plays. Warren plays everything and counts nothing. They've been married to that dynamic for years.",
+    "text": "Whitney and Warren. Whitney can count cards and never plays. Warren never counts and plays everything. They get along beautifully.",
     "next": "host_alexandra_bye"
   },
   "host_alexandra_bye": {
@@ -1740,7 +1761,7 @@
   },
   "boutique_bianca_greet": {
     "speaker": "Boutique Bianca",
-    "text": "Designer wing. Everything is a little too expensive on purpose — it's a service we provide.",
+    "text": "Welcome to the designer end. Everything here costs a little more than it should. We think of it as a service.",
     "choices": [
       {
         "label": "Show me the stores.",
@@ -1758,7 +1779,7 @@
   },
   "boutique_bianca_late": {
     "speaker": "Boutique Bianca",
-    "text": "Sunglasses and apology jewelry, in that order. The register can tell what kind of night you had.",
+    "text": "Sunglasses and apology jewelry, in that order. The till always knows what kind of night you've had.",
     "next": "boutique_bianca_bye"
   },
   "boutique_bianca_bye": {
@@ -1767,7 +1788,7 @@
   },
   "bag_check_bev_greet": {
     "speaker": "Bag Check Bev",
-    "text": "Hand it over and it goes to your room. Carry it yourself and it goes wherever you drop it, which is usually the pool.",
+    "text": "Leave it with me and it goes to your room. Carry it yourself and it ends up in the pool. I've seen it happen.",
     "choices": [
       {
         "label": "Check my bag.",
@@ -1790,11 +1811,11 @@
   },
   "bag_check_bev_bye": {
     "speaker": "Bag Check Bev",
-    "text": "Tag's good all night. So am I."
+    "text": "Your tag's good all night. So am I."
   },
   "busker_bo_greet": {
     "speaker": "Busker Bo",
-    "text": "Best acoustics on property. Two casinos, one hallway, and nobody's in a hurry because they're already lost.",
+    "text": "Best acoustics in the building. Two hotels, one hallway, and everybody slows down because they're lost.",
     "choices": [
       {
         "label": "Play something.",
@@ -1821,7 +1842,7 @@
   },
   "busker_bo_challenge": {
     "speaker": "Busker Bo",
-    "text": "You walk in time. Most people don't. Let's find out if that's rhythm or just a good pair of shoes.",
+    "text": "Hey, you walk in time! Most people don't. Do you play, or is it just good shoes?",
     "reputation": {
       "tourists": 1
     },
@@ -1829,7 +1850,7 @@
   },
   "badge_barry_greet": {
     "speaker": "Badge Barry",
-    "text": "Registration for the expo. No badge, no floor. Badge, still no floor if the keynote's running.",
+    "text": "Expo registration. No badge, no entry. Lost badge, new badge. Someone else's badge, we need to talk.",
     "choices": [
       {
         "label": "What's the expo?",
@@ -1847,22 +1868,22 @@
   },
   "badge_barry_expo": {
     "speaker": "Badge Barry",
-    "text": "This week it's industrial refrigeration. Last week it was hypnotists. The hypnotists tipped better and left the chairs facing the wrong way.",
+    "text": "This week it's industrial refrigeration. Last week it was hypnotists. They tipped better, or at least I think they did.",
     "next": "badge_barry_bye"
   },
   "badge_barry_badge": {
     "speaker": "Badge Barry",
-    "text": "Here. Guest badge, lanyard's the cheap kind. Don't wear it to the pool — you'd be amazed how often I have to say that.",
+    "text": "Here you go, one guest badge. Try not to wear it to the pool. You'd be amazed how often I have to say that.",
     "setFlag": "met_badge_barry",
     "next": "badge_barry_bye"
   },
   "badge_barry_bye": {
     "speaker": "Badge Barry",
-    "text": "Casino's back through the double doors. Follow the carpet that hurts to look at."
+    "text": "The casino is back across the bridge. Follow the loudest carpet."
   },
   "vendor_val_greet": {
     "speaker": "Vendor Val",
-    "text": "Booth 114. I've handed out four thousand pens and made zero sales, and my company calls that a successful activation.",
+    "text": "Booth 114. I've given away four thousand pens and sold nothing. My company calls that brand awareness.",
     "choices": [
       {
         "label": "What are you selling?",
@@ -1880,7 +1901,7 @@
   },
   "vendor_val_week": {
     "speaker": "Vendor Val",
-    "text": "Nine hours on carpet over concrete. The pool is two hundred feet that way and I have seen it exactly once, from a window, while carrying a box.",
+    "text": "Nine hours a day on carpet over concrete. The pool is two hundred feet away and I've seen it once, through a window, carrying a box.",
     "next": "vendor_val_bye"
   },
   "vendor_val_bye": {
@@ -1889,7 +1910,7 @@
   },
   "regular_reggie_greet": {
     "speaker": "Regular Reggie",
-    "text": "Third stool from the end. Twelve years. Betty pours before I sit, which is either friendship or a diagnosis.",
+    "text": "Third stool from the end, twelve years now. Betty pours before I sit down. It's either friendship or a warning.",
     "choices": [
       {
         "label": "Best bar on property?",
@@ -1907,13 +1928,13 @@
   },
   "regular_reggie_bars": {
     "speaker": "Regular Reggie",
-    "text": "Here for the pour, Skyfall for the view, the beach bar for the mistake. Do all three in a night and Betty stops charging you. She also stops respecting you.",
+    "text": "Betty's for the pour, the Skyfall for the view, the beach club for the mistakes. In that order, if you can manage it.",
     "setFlag": "hint_bar_crawl",
     "next": "regular_reggie_bye"
   },
   "regular_reggie_strange": {
     "speaker": "Regular Reggie",
-    "text": "The elevator skips a floor. Everyone notices, nobody says it. Ask Cleo upstairs — she'll tell you it's mechanical. It's not mechanical.",
+    "text": "The tower elevator skips a floor. Everybody notices and nobody says so. Ask Cleo upstairs. She has a way of not answering.",
     "setFlag": "hint_phantom_floor",
     "next": "regular_reggie_bye"
   },
@@ -1923,11 +1944,11 @@
   },
   "sommelier_sy_greet": {
     "speaker": "Sommelier Sy",
-    "text": "Sixty-fourth floor. The list is long, the pours are honest, and the view does most of the selling.",
+    "text": "Welcome to the sixty-fourth floor. The list is long, the pours are honest, and the window does most of the selling.",
     "choices": [
       {
         "label": "Pour me something.",
-        "encounter": "bar"
+        "encounter": "bar_skyfall"
       },
       {
         "label": "What's the view worth?",
@@ -1941,16 +1962,16 @@
   },
   "sommelier_sy_view": {
     "speaker": "Sommelier Sy",
-    "text": "About eleven dollars a glass, priced in. From up here the Strip looks like a circuit board somebody left plugged in.",
+    "text": "About eleven dollars a glass, already in the price. From up here the Strip looks like something a child left plugged in.",
     "next": "sommelier_sy_bye"
   },
   "sommelier_sy_bye": {
     "speaker": "Sommelier Sy",
-    "text": "Last call is a suggestion we make politely and repeatedly."
+    "text": "Stay as long as you like. The sunrise is on the house."
   },
   "concierge_cleo_greet": {
     "speaker": "Concierge Cleo",
-    "text": "Concierge. Reservations, directions, and the occasional impossible request I quietly enjoy.",
+    "text": "Concierge. Directions, tables, tickets, and the occasional impossible request. I enjoy those the most.",
     "choices": [
       {
         "label": "Who else is staying here?",
@@ -1968,7 +1989,7 @@
   },
   "concierge_cleo_floor": {
     "speaker": "Concierge Cleo",
-    "text": "Officially there's no button because there's no floor. Unofficially, press where the button isn't and hold. The tower hums back. I've never explained it and I'm not starting now.",
+    "text": "There's no button for it, because officially there's no floor. If you hold your finger where the button should be, the elevator hums. I've never explained it to anyone and I'm not starting now.",
     "setFlag": "egg_phantom_floor",
     "next": "concierge_cleo_bye"
   },
@@ -1978,7 +1999,7 @@
   },
   "housekeeper_hana_greet": {
     "speaker": "Housekeeper Hana",
-    "text": "Twenty-fourth floor, east side. I know which rooms slept and which ones just paid.",
+    "text": "Twenty-fourth floor is mine. I know who slept in and who never went to bed.",
     "choices": [
       {
         "label": "Any rooms with a story?",
@@ -1989,7 +2010,7 @@
         "next": "housekeeper_hana_delano"
       },
       {
-        "label": "Sorry — I'll get out of your way.",
+        "label": "Sorry, I'll get out of your way.",
         "next": "housekeeper_hana_bye"
       }
     ]
@@ -2002,7 +2023,7 @@
   },
   "housekeeper_hana_delano": {
     "speaker": "Housekeeper Hana",
-    "text": "Quieter. Cleaner. The carpet pattern over there never repeats, and I've walked it more than anyone alive. Go look, then tell me I'm wrong.",
+    "text": "Quieter. The carpet over there never repeats its pattern. I've walked it for nine years and I would know. Go and look.",
     "setFlag": "hint_delano_ghost",
     "next": "housekeeper_hana_bye"
   },
@@ -2012,7 +2033,7 @@
   },
   "housekeeper_hana_challenge": {
     "speaker": "Housekeeper Hana",
-    "text": "You've walked this corridor three times without opening a door. Either you're lost or you're looking for something. Both are my business up here.",
+    "text": "You've walked past me twice now. Are you lost, or looking for something? I can help with either.",
     "reputation": {
       "staff": 1
     },
@@ -2020,7 +2041,7 @@
   },
   "room_console_greet": {
     "speaker": "Room Console",
-    "text": "Drapes, lights, temperature, TV, and a phone that reaches the whole property. The room does more than you do.",
+    "text": "The panel by the bed runs everything: curtains, lights, TV, phone. It's better organized than you are.",
     "choices": [
       {
         "label": "Use the room.",
@@ -2038,21 +2059,21 @@
   },
   "room_console_konami": {
     "speaker": "Room Console",
-    "text": "Up, up, down, down… the drapes open on a view that isn't outside your window, hold for a beat, and close. The console reports no fault.",
+    "text": "Up, up, down, down. The curtains open on a view that isn't outside your window. It holds for a moment, and then they close.",
     "setFlag": "konami_mode",
     "next": "room_console_bye"
   },
   "room_console_bye": {
     "speaker": "Room Console",
-    "text": "Standby. The room waits better than you do."
+    "text": "The panel dims. The room will wait."
   },
   "minibar_greet": {
     "speaker": "Minibar",
-    "text": "Sensors under every bottle. Lift one and think better of it — too late, it's already on the folio.",
+    "text": "There's a sensor under every bottle. The little fridge hums, very sure of itself.",
     "choices": [
       {
-        "label": "Open it anyway.",
-        "encounter": "hotel_dining"
+        "label": "Open it.",
+        "encounter": "hotel_minibar"
       },
       {
         "label": "Read the price card.",
@@ -2066,16 +2087,16 @@
   },
   "minibar_prices": {
     "speaker": "Minibar",
-    "text": "Water: more than the flight here. Nuts: the price of a paperback. Somebody laminated this and felt fine.",
+    "text": "Water: more than your flight. Nuts: about the price of a paperback. Somebody had this laminated.",
     "next": "minibar_bye"
   },
   "minibar_bye": {
     "speaker": "Minibar",
-    "text": "The door closes with a click that sounds like a receipt."
+    "text": "The door clicks shut. It sounds a lot like a till."
   },
   "delano_dana_greet": {
     "speaker": "Delano Dana",
-    "text": "All-suite tower. No casino noise, no bell sounds, no reason to hurry. Guests come here when the other side stops being fun.",
+    "text": "Welcome to the Delano. No slot machines, no bells, no hurry. People come over here when they've had enough of the other side.",
     "choices": [
       {
         "label": "Look at the carpet.",
@@ -2093,22 +2114,22 @@
   },
   "delano_dana_ghost": {
     "speaker": "Delano Dana",
-    "text": "You noticed. Follow the pattern with your eyes and it never comes back around. The installers swore it tiles. It does not tile.",
+    "text": "You noticed. Follow the pattern with your eyes and it never comes back around. The fitters swore it repeats. It doesn't.",
     "setFlag": "egg_delano_ghost",
     "next": "delano_dana_bye"
   },
   "delano_dana_quiet": {
     "speaker": "Delano Dana",
-    "text": "Separate entrance, separate air, separate everything. Some guests never once see a slot machine. I envy them and I don't understand them.",
+    "text": "We have our own entrance, our own air and our own hours. Some guests never see a slot machine at all. I think about them a lot.",
     "next": "delano_dana_bye"
   },
   "delano_dana_bye": {
     "speaker": "Delano Dana",
-    "text": "Take the connector back when you're ready. It's the only loud thing over here."
+    "text": "The bridge back is just there. You'll hear it before you see it."
   },
   "spa_attendant_ash_greet": {
     "speaker": "Attendant Ash",
-    "text": "Bathhouse. Steam, cold plunge, quiet room. The quiet room has a two-drink history and a one-nap future.",
+    "text": "Welcome to the bathhouse. Steam, a cold plunge and a quiet room. Everyone says they'll only stay an hour.",
     "choices": [
       {
         "label": "Who comes here?",
@@ -2141,7 +2162,7 @@
   },
   "cabana_curtis_greet": {
     "speaker": "Cabana Curtis",
-    "text": "Cabana row. Shade, a fridge, a TV nobody watches, and a bottle list that starts optimistic and ends expensive.",
+    "text": "Cabana row. You get shade, a fridge, a TV nobody watches, and me. People come for the shade.",
     "choices": [
       {
         "label": "Book a cabana.",
@@ -2164,11 +2185,11 @@
   },
   "cabana_curtis_bye": {
     "speaker": "Cabana Curtis",
-    "text": "Hal's in the hot tub if you want conversation you can't escape."
+    "text": "Hal's in the hot tub, if you'd like a conversation you can't leave."
   },
   "hot_tub_hal_greet": {
     "speaker": "Hot Tub Hal",
-    "text": "Ninety-nine degrees, all day, every day. I have been in this water long enough to have opinions about the filter.",
+    "text": "A hundred and two degrees, all day, every day. I've been in this tub long enough to have opinions about the filter.",
     "choices": [
       {
         "label": "Get in.",
@@ -2186,16 +2207,16 @@
   },
   "hot_tub_hal_long": {
     "speaker": "Hot Tub Hal",
-    "text": "Checked in Thursday. It's Thursday somewhere. I've eaten two meals in this tub and both of them were nachos.",
+    "text": "I checked in on Thursday. I think it's still Thursday. I've eaten two meals in here and both of them were nachos.",
     "next": "hot_tub_hal_bye"
   },
   "hot_tub_hal_bye": {
     "speaker": "Hot Tub Hal",
-    "text": "Wave pool's north if you want weather with your water."
+    "text": "The wave pool's back through the west gate, if you'd like your water with some weather in it."
   },
   "rave_dj_greet": {
     "speaker": "Moonlight DJ",
-    "text": "Moonlight set. Sand's still warm, the wave machine's on a timer, and nobody out here knows what day it is.",
+    "text": "Moonlight stage. The sand's warm, the waves are on a timer, and nobody out here knows what day it is. Perfect.",
     "choices": [
       {
         "label": "Get on the sand.",
@@ -2213,7 +2234,7 @@
   },
   "rave_dj_timer": {
     "speaker": "Moonlight DJ",
-    "text": "Waves every four minutes. I drop on the third. Everybody thinks it's luck — it's a maintenance schedule with a beat over it.",
+    "text": "There's a wave every four minutes, and I drop the bass on the third one. Everybody thinks it's magic. It's a maintenance schedule.",
     "setFlag": "hint_wave_timing",
     "next": "rave_dj_bye"
   },
@@ -2223,7 +2244,7 @@
   },
   "rave_dj_challenge": {
     "speaker": "Moonlight DJ",
-    "text": "You've been standing in the same spot nodding on the two and the four. That's not nothing. Get on the sand.",
+    "text": "I saw you nodding along back there. That's how it starts. Come on, get on the sand.",
     "reputation": {
       "tourists": 1
     },
@@ -2231,7 +2252,7 @@
   },
   "reef_dj_greet": {
     "speaker": "Reef DJ",
-    "text": "Yes, there's a DJ at the aquarium. No, the sharks don't mind — I've asked, at length, out loud, to a shark.",
+    "text": "Yes, there's a DJ at the aquarium. The sharks don't mind. I asked one, at length.",
     "choices": [
       {
         "label": "What do you play?",
@@ -2249,22 +2270,22 @@
   },
   "reef_dj_set": {
     "speaker": "Reef DJ",
-    "text": "Ambient until nine, then whatever keeps a family of four from noticing they've been in a tunnel for forty minutes.",
+    "text": "Something slow. It keeps the families calm, and nobody notices they've been in a tunnel for forty minutes.",
     "next": "reef_dj_bye"
   },
   "reef_dj_fish": {
     "speaker": "Reef DJ",
-    "text": "The sand tiger swims a lap on every bass drop. Coincidence, says the biologist. She's said it four hundred times and she's stopped sounding sure.",
+    "text": "The sand tiger does a lap every time the bass drops. The biologist says it's a coincidence. She's sounding less sure every week.",
     "setFlag": "hint_reef_glass",
     "next": "reef_dj_bye"
   },
   "reef_dj_bye": {
     "speaker": "Reef DJ",
-    "text": "Tunnel's that way. Mind the glass. Everyone taps the glass."
+    "text": "The tunnel's that way. Mind the glass. Everybody taps the glass."
   },
   "hob_bouncer_greet": {
     "speaker": "HOB Bouncer",
-    "text": "Stage door. List only, and the list is short tonight because the headliner is in a mood.",
+    "text": "Stage door. If you're on the list, you're in. The list is short tonight, because the headliner's in a mood.",
     "choices": [
       {
         "label": "What's on the rider?",
@@ -2286,28 +2307,29 @@
   },
   "hob_bouncer_backstage": {
     "speaker": "HOB Bouncer",
-    "text": "You're on the list. Green room's through the stage door — and the rider bowl is not a snack.",
+    "text": "All right, you're on the list. The green room's behind me. And don't touch the bowl of candy.",
     "setFlag": "hob_backstage",
     "next": "hob_bouncer_bye"
   },
   "hob_bouncer_list": {
     "speaker": "HOB Bouncer",
-    "text": "One bowl of M&Ms. Green only. It's in the contract, it's been honored every night for nine years, and nobody has ever eaten one.",
+    "text": "One bowl of M&Ms, green ones only. It's in the contract. We've done it every night for nine years, and nobody has ever eaten one.",
     "setFlag": "egg_green_room",
     "next": "hob_bouncer_bye"
   },
   "hob_bouncer_who": {
     "speaker": "HOB Bouncer",
-    "text": "Somebody big enough to fill the room and small enough to still take the stage door. That's the sweet spot and it doesn't last.",
+    "text": "Big enough to fill the room, humble enough to use the stage door. That's a good time to catch somebody.",
     "next": "hob_bouncer_bye"
   },
   "hob_bouncer_bye": {
     "speaker": "HOB Bouncer",
-    "text": "Doors in twenty. Bar's open now, which is the real answer."
+    "text": "Doors in twenty minutes. The bar's open now.",
+    "startQuest": "headliner"
   },
   "hob_headliner_greet": {
     "speaker": "The Headliner",
-    "text": "You got past Marcus? Nobody gets past Marcus. Sit down, don't take a picture, and I'll tell you the room's a good one.",
+    "text": "You got past Marcus? Nobody gets past Marcus. Sit down. No photos, and I'll tell you a secret: this is my favorite room on the tour.",
     "choices": [
       {
         "label": "How's the crowd tonight?",
@@ -2330,17 +2352,17 @@
   },
   "hob_headliner_mms": {
     "speaker": "The Headliner",
-    "text": "That clause has been in the rider since before I could fill a bar. It's not a demand anymore, it's a check — if the bowl's right, the load-in was right.",
+    "text": "It isn't about the candy. If the bowl's right, somebody read the whole contract. If they read the whole contract, the lights won't fall on me.",
     "setFlag": "egg_green_room",
     "next": "hob_headliner_bye"
   },
   "hob_headliner_bye": {
     "speaker": "The Headliner",
-    "text": "Go find a spot by the rail. It's the only place the mix is honest."
+    "text": "Stand by the rail when we start. That's where it sounds best. And if they need a drummer, say yes."
   },
   "merch_marge_greet": {
     "speaker": "Merch Marge",
-    "text": "Shirts, hats, one poster nobody buys until the encore. I've sold merch at this arena for every sport that has a ball and several that don't.",
+    "text": "Shirts, hats, and one poster nobody buys until the encore. I've worked every sport that has a ball, and a few that don't.",
     "choices": [
       {
         "label": "Show me the table.",
@@ -2358,16 +2380,16 @@
   },
   "merch_marge_best": {
     "speaker": "Merch Marge",
-    "text": "Whatever the winner is wearing, ninety seconds after they win. I've learned to keep both boxes open and pick one fast.",
+    "text": "Whatever the winner's wearing, about ninety seconds after they win. I keep both boxes open and guess fast.",
     "next": "merch_marge_bye"
   },
   "merch_marge_bye": {
     "speaker": "Merch Marge",
-    "text": "Concourse loops all the way around. So does everything here, eventually."
+    "text": "The concourse goes all the way around. If you get lost, keep walking."
   },
   "count_room_cal_greet": {
     "speaker": "Count Room Cal",
-    "text": "You are absolutely not supposed to be back here, and I am absolutely not supposed to care. Cal. I count the money.",
+    "text": "You're not supposed to be back here, and I'm not supposed to talk to you. I'm Cal. I count the money.",
     "choices": [
       {
         "label": "Show me the bank.",
@@ -2385,7 +2407,7 @@
   },
   "count_room_cal_much": {
     "speaker": "Count Room Cal",
-    "text": "Enough that the number stopped meaning anything to me by year two. It's weight now. I know a good night by how my back feels.",
+    "text": "By my second year the number stopped meaning anything. Now it's just weight. I can tell a good night by my back.",
     "setFlag": "met_count_room_cal",
     "next": "count_room_cal_bye"
   },
@@ -2395,12 +2417,11 @@
   },
   "stickman_stan_greet": {
     "speaker": "Stickman Stan",
-    "text": "Dice are out. Hit the back wall, keep one hand on the rail, and do not say the word — you know the word. The one that rhymes with 'heaven'.",
+    "text": "Dice are out! Keep one hand on the rail, hit the back wall, and don't say the word. You know the one. It rhymes with \"heaven\".",
     "choices": [
       {
         "label": "Get me on the pass line.",
-        "encounter": "craps",
-        "setFlag": "played_craps"
+        "encounter": "craps"
       },
       {
         "label": "Which bets are the good ones?",
@@ -2418,27 +2439,26 @@
   },
   "stickman_stan_odds": {
     "speaker": "Stickman Stan",
-    "text": "Pass line with odds behind it is the least rude bet in the building. Everything painted in the middle of my layout is there because it's pretty, not because it's fair.",
+    "text": "Pass line, with odds behind it. The odds bet is the only one in the building with no house edge at all. The pretty ones in the middle of the layout are there because they're pretty.",
     "setFlag": "hint_craps_odds",
     "next": "stickman_stan_bye"
   },
   "stickman_stan_superstition": {
     "speaker": "Stickman Stan",
-    "text": "Because a table is a group project and the group has decided. Say it and eight strangers will look at you like you turned the lights off.",
+    "text": "Because eight strangers have agreed it's bad luck, and they'll all look at you as if you turned the lights off.",
     "next": "stickman_stan_bye"
   },
   "stickman_stan_bye": {
     "speaker": "Stickman Stan",
-    "text": "Dice are coming out. Watch your fingers and your bankroll, in that order."
+    "text": "Dice are coming out. Watch your fingers and your bankroll."
   },
   "stickman_stan_challenge": {
     "speaker": "Stickman Stan",
-    "text": "You! Yeah — you walked past my table twice and the shooter's been cold both times. That's not a coincidence, that's a job opening. Grab the rail.",
+    "text": "You! You walked past twice and the shooter went cold both times. That's not bad luck, that's a job opening. Grab the rail.",
     "choices": [
       {
         "label": "Give me the dice.",
         "encounter": "craps",
-        "setFlag": "played_craps",
         "reputation": {
           "staff": 1
         }
@@ -2455,12 +2475,11 @@
   },
   "lottery_lena_greet": {
     "speaker": "Lottery Lena",
-    "text": "Pick 3, Pick 4, Mandalay Mega, and two scratchers that were printed by somebody having a bad week. The counter is open, the odds are not.",
+    "text": "Pick 3, Pick 4, the big Mandalay draw, and scratchcards if you can't wait. The odds are printed on the counter. I'd read them.",
     "choices": [
       {
         "label": "Buy a ticket.",
-        "encounter": "lottery",
-        "setFlag": "played_lottery"
+        "encounter": "lottery"
       },
       {
         "label": "Nevada doesn't have a lottery.",
@@ -2478,32 +2497,32 @@
   },
   "lottery_lena_legal": {
     "speaker": "Lottery Lena",
-    "text": "Correct. That's why this is a resort amusement paid in chips, and why the sign behind me has more disclaimer than name. Enjoy your resort amusement.",
+    "text": "Correct! That's why this is a resort amusement, paid in chips. The sign behind me explains it in very small letters.",
     "setFlag": "hint_lottery_legal",
     "next": "lottery_lena_bye"
   },
   "lottery_lena_strategy": {
     "speaker": "Lottery Lena",
-    "text": "Quick Pick if you're honest, birthdays if you're sentimental, and the same four numbers every day if you'd like a hobby that hurts.",
+    "text": "Every number has the same chance, so pick ones you like. Birthdays, mostly. Just remember that everybody else is picking birthdays too.",
     "next": "lottery_lena_bye"
   },
   "lottery_lena_bye": {
     "speaker": "Lottery Lena",
-    "text": "Tickets don't expire until the draw. Neither does hope, technically."
+    "text": "I'm here all night. The numbers aren't going anywhere either."
   },
   "shark_reef_guide_photos": {
     "speaker": "Reef Guide",
-    "text": "Kiosk in the tunnel does the work. One species per shot, and the dex in your menu keeps score so you don't photograph the same nurse shark six times. People do.",
+    "text": "Use the camera on the stand. Wait until something swims into the frame, then press. Your collections keep track of what you've got.",
     "next": "shark_reef_guide_bye"
   },
   "shark_reef_guide_hard": {
     "speaker": "Reef Guide",
-    "text": "Golden crocodile. Two of them, both beige, both convinced they're furniture. Half the guests walk past and photograph a rock.",
+    "text": "The sawfish. It lies on the bottom looking like a piece of furniture. Half our guests walk straight past it.",
     "next": "shark_reef_guide_bye"
   },
   "strip_hawker_hal_greet": {
     "speaker": "Hawker Hal",
-    "text": "Show? Club? Buffet flyer that expires in twelve minutes? Don't walk the Strip empty-handed.",
+    "text": "Show tickets? Club passes? Half off a buffet? You can't walk the Strip empty-handed, it's practically the law.",
     "choices": [
       {
         "label": "What's worth seeing south?",
@@ -2521,13 +2540,13 @@
   },
   "strip_hawker_hal_south": {
     "speaker": "Hawker Hal",
-    "text": "Luxor atrium's free to poke around — sphinxes, a little lagoon, sky bridge back into Mandalay Place. Excalibur's courtyard has a jester who will chase you. Fair warning.",
+    "text": "The Luxor's free to walk around, with sphinxes, a lagoon and a bridge back to your hotel. Past that is the Excalibur, and there's a jester outside who'll chase you.",
     "setFlag": "hint_strip_walk",
     "next": "strip_hawker_hal_bye"
   },
   "strip_hawker_hal_mandalay": {
     "speaker": "Hawker Hal",
-    "text": "Gold doors behind me. Valet to the west if your feet give out. South is the long walk for people who refuse cabs.",
+    "text": "Then you're home, it's the gold doors behind me. The garage is down the ramp past the cab line.",
     "next": "strip_hawker_hal_bye"
   },
   "strip_hawker_hal_bye": {
@@ -2536,7 +2555,7 @@
   },
   "photographer_pam_greet": {
     "speaker": "Photographer Pam",
-    "text": "Hold still — the Luxor beam washes everyone out gold at dusk. Perfect for looking richer than you are.",
+    "text": "Hold still! The light from that beam turns everybody gold. You look richer already.",
     "choices": [
       {
         "label": "Can I go inside?",
@@ -2554,21 +2573,21 @@
   },
   "photographer_pam_inside": {
     "speaker": "Photographer Pam",
-    "text": "West doors into the atrium. Obelisk Owen pours something cold by the lagoon. Sky bridge upstairs stitches you back toward the Shoppes.",
+    "text": "The west doors are open. There's a lagoon in the middle and a bar by the obelisk, and a bridge at the back takes you to the Shoppes.",
     "next": "photographer_pam_bye"
   },
   "photographer_pam_mandalay": {
     "speaker": "Photographer Pam",
-    "text": "North on the gold path. You can still see the porte-cochère glow if the taxis behave.",
+    "text": "North, straight up the Boulevard. Look for the gold glow. It's hard to miss, they spent a lot on it.",
     "next": "photographer_pam_bye"
   },
   "photographer_pam_bye": {
     "speaker": "Photographer Pam",
-    "text": "Chin up. The Strip only photographs people who look lost on purpose."
+    "text": "Chin up. Lovely. Everybody photographs well when they're a little bit lost."
   },
   "pyramid_pete_greet": {
     "speaker": "Pyramid Pete",
-    "text": "Welcome to the mid-Strip. Luxor atrium west — Excalibur further south if you like castles better than pyramids.",
+    "text": "Welcome to the pyramid. The Luxor is right behind me, and the castle's the next block up if you prefer turrets.",
     "choices": [
       {
         "label": "Enter Luxor",
@@ -2586,22 +2605,22 @@
   },
   "pyramid_pete_luxor": {
     "speaker": "Pyramid Pete",
-    "text": "Through the glass on my left. It's a lobby stroll, not a pit — but the water and the neon are free.",
+    "text": "Through the glass doors on the west side. It's only a stroll, but the lagoon is free and so is the air conditioning.",
     "setFlag": "met_pyramid_pete",
     "next": "pyramid_pete_bye"
   },
   "pyramid_pete_south": {
     "speaker": "Pyramid Pete",
-    "text": "Follow the Blvd path. Knight Nate guards the Excalibur doors like it's still 1990.",
+    "text": "Just keep to the Boulevard. You'll see a knight outside. That's Nate. He's been guarding those doors since 1990.",
     "next": "pyramid_pete_bye"
   },
   "pyramid_pete_bye": {
     "speaker": "Pyramid Pete",
-    "text": "Don't stare into the beam. That's how they get you."
+    "text": "Don't look straight into the beam. I did once. I still see it on Tuesdays."
   },
   "strip_vendor_viv_greet": {
     "speaker": "Vendor Viv",
-    "text": "Water, chargers, and a map that claims the Strip is only two miles. It is not.",
+    "text": "Water, chargers, sunscreen, and a map that says the Strip is two miles long. It isn't.",
     "choices": [
       {
         "label": "Browse the cart",
@@ -2616,11 +2635,11 @@
   },
   "strip_vendor_viv_bye": {
     "speaker": "Vendor Viv",
-    "text": "If your phone dies before Excalibur, don't say I didn't warn you."
+    "text": "If your phone dies before the castle, you know where I am."
   },
   "knight_nate_greet": {
     "speaker": "Knight Nate",
-    "text": "Halt, traveler. Excalibur courtyard west — fake stone, real air conditioning. The Strip continues only if your soles do.",
+    "text": "Halt, traveler! Behind me lies the Excalibur: stone walls, brave deeds and very good air conditioning.",
     "choices": [
       {
         "label": "Enter the courtyard",
@@ -2638,22 +2657,22 @@
   },
   "knight_nate_enter": {
     "speaker": "Knight Nate",
-    "text": "Drawbridge doors on my left. Herald Henry will announce you whether you want it or not.",
+    "text": "Over the drawbridge, right behind me. Herald Henry will announce you whether you like it or not.",
     "setFlag": "met_knight_nate",
     "next": "knight_nate_bye"
   },
   "knight_nate_north": {
     "speaker": "Knight Nate",
-    "text": "North along the gold path — Luxor beam, then Mandalay's gold doors. Civilization, relatively speaking.",
+    "text": "Back down the Boulevard. First the pyramid, then the gold doors of the Mandalay Bay. Safe travels.",
     "next": "knight_nate_bye"
   },
   "knight_nate_bye": {
     "speaker": "Knight Nate",
-    "text": "Mind the jester. She bites. Comedically."
+    "text": "Beware the jester. She bites. Only jokes, so far."
   },
   "jester_jess_greet": {
     "speaker": "Jester Jess",
-    "text": "Bells on, jokes loaded. You walking the Strip like it's a quest map? Cute.",
+    "text": "Bells on, jokes loaded! You've got the look of somebody following a list of things to do. I love that for you.",
     "choices": [
       {
         "label": "Got a tip?",
@@ -2667,16 +2686,16 @@
   },
   "jester_jess_tip": {
     "speaker": "Jester Jess",
-    "text": "Courtyard west has mead that tastes like regret and cinnamon. Atrium north has a lagoon you can circle for free. Both beat standing in Carl's cab line.",
+    "text": "There's a mead stall in the castle courtyard and a lagoon inside the pyramid. Both are better than standing in the cab line with Carl.",
     "next": "jester_jess_bye"
   },
   "jester_jess_bye": {
     "speaker": "Jester Jess",
-    "text": "Try not to trip on the gold path. The path has feelings."
+    "text": "Mind your step! That's not a joke, the curb is really there."
   },
   "jester_jess_challenge": {
     "speaker": "Jester Jess",
-    "text": "Hey — hey! You walked past a jester without laughing. That's a misdemeanor on this block.",
+    "text": "Hey, you! You walked past a jester without laughing. That's a crime on this block. Come back here!",
     "reputation": {
       "staff": 1
     },
@@ -2684,7 +2703,7 @@
   },
   "sphinx_sally_greet": {
     "speaker": "Sphinx Sally",
-    "text": "Riddle-free zone today. Luxor atrium: lagoon in the middle, bar by the obelisk, sky bridge north back toward Mandalay Place.",
+    "text": "No riddles tonight, I'm on a break. The lagoon's in the middle, the bar's by the obelisk, and the bridge at the north end goes to Mandalay Place.",
     "choices": [
       {
         "label": "Take the sky bridge",
@@ -2702,22 +2721,22 @@
   },
   "sphinx_sally_bridge": {
     "speaker": "Sphinx Sally",
-    "text": "North glass doors. You'll land on the sky bridge above the Shoppes — convention one way, atrium the other.",
+    "text": "Through the north doors. You'll come out on the sky bridge, with the shops one way and the convention center the other.",
     "setFlag": "met_sphinx_sally",
     "next": "sphinx_sally_bye"
   },
   "sphinx_sally_strip": {
     "speaker": "Sphinx Sally",
-    "text": "East doors spit you onto Las Vegas Blvd. Gold path north is Mandalay; south is Excalibur.",
+    "text": "East doors. Then it's north for the Mandalay Bay and south for the castle.",
     "next": "sphinx_sally_bye"
   },
   "sphinx_sally_bye": {
     "speaker": "Sphinx Sally",
-    "text": "Watch your step around the lagoon. The pyramids don't have railings in the gift-shop murals either."
+    "text": "Watch your step by the lagoon. Somebody falls in every weekend, and it's always the groom."
   },
   "obelisk_owen_greet": {
     "speaker": "Obelisk Owen",
-    "text": "Atrium bar. Cold drinks, warm neon, zero blackjack — that's upstairs in someone else's pyramid.",
+    "text": "Atrium bar. Cold drinks, warm neon and no blackjack. You'd be surprised how many people find that restful.",
     "choices": [
       {
         "label": "Order something",
@@ -2732,11 +2751,11 @@
   },
   "obelisk_owen_bye": {
     "speaker": "Obelisk Owen",
-    "text": "The lagoon tip jar is decorative. The tip jar tip jar is not."
+    "text": "Enjoy the lagoon. The coins in it are for luck, not for change."
   },
   "herald_henry_greet": {
     "speaker": "Herald Henry",
-    "text": "Hear ye — Excalibur courtyard! Tournament yard south, mead stall, and a jester on the Blvd who thinks she's funny.",
+    "text": "Hear ye, hear ye! A guest approaches, on foot and slightly sunburned! Welcome to the Excalibur courtyard.",
     "choices": [
       {
         "label": "What's worth doing?",
@@ -2754,22 +2773,22 @@
   },
   "herald_henry_tour": {
     "speaker": "Herald Henry",
-    "text": "Talk to Mead Maya for a pour. Circle the carpet for the full castle fantasy. Real gaming floors are next door — this yard is for atmosphere and knees that need a break.",
+    "text": "See Maya at the mead stall for a drink. Try the throne, the stocks and the archery. The horses are resting, but they like visitors.",
     "setFlag": "met_herald_henry",
     "next": "herald_henry_bye"
   },
   "herald_henry_strip": {
     "speaker": "Herald Henry",
-    "text": "East gate to Las Vegas Blvd. North takes you past Luxor toward Mandalay Bay.",
+    "text": "The east gate. Then back down past the pyramid to the Mandalay Bay.",
     "next": "herald_henry_bye"
   },
   "herald_henry_bye": {
     "speaker": "Herald Henry",
-    "text": "Go forth. Or go north. Both are forth depending on your map."
+    "text": "Go forth! Or stay a while. The bench is comfortable."
   },
   "mead_maya_greet": {
     "speaker": "Mead Maya",
-    "text": "Courtyard mead and mocktails. No dragons were harmed. A few tourists were mildly confused.",
+    "text": "Honey mead, or a mocktail if you're driving a horse. What'll it be?",
     "choices": [
       {
         "label": "Order a drink",
@@ -2784,16 +2803,16 @@
   },
   "mead_maya_bye": {
     "speaker": "Mead Maya",
-    "text": "If the jester follows you in, the first round's on the castle."
+    "text": "If the jester follows you in, the first round is on the castle."
   },
   "valet_vic_directions": {
     "speaker": "Valet Vic",
-    "text": "Strip ramp is east — follow the blue STRIP signs. Elevators south back up to registration. Don't wander Row F unless you like dust.",
+    "text": "Take the east ramp for the Strip, or the south elevators for registration. Row F is just dust and one sad coupe.",
     "next": "valet_vic_bye"
   },
   "keys_desk_arcade_greet": {
     "speaker": "Keys Desk Cabinet",
-    "text": "A battered plastic wheel sticks out of a keys-desk arcade cabinet. The marquee flickers: STRIP DRIVE — INSERT ATTENTION.",
+    "text": "An old arcade cabinet with a cracked plastic wheel. The sign over the screen still flickers: Strip Drive, one player.",
     "choices": [
       {
         "label": "Grab the wheel.",
@@ -2807,11 +2826,11 @@
   },
   "keys_desk_arcade_bye": {
     "speaker": "Keys Desk Cabinet",
-    "text": "The cabinet clicks once, offended, and goes back to humming neon."
+    "text": "The screen goes back to its demo. A tiny taxi drives off without you."
   },
   "row_f_coupe_greet": {
     "speaker": "Row F Coupe",
-    "text": "Dust on the hood. A faded Fourth of July sticker. The meter says unpaid since July. Nobody has claimed it.",
+    "text": "Dust on the hood and a faded Fourth of July sticker. The parking meter gave up counting months ago.",
     "choices": [
       {
         "label": "Peek inside.",
@@ -2825,17 +2844,17 @@
   },
   "row_f_coupe_peek": {
     "speaker": "Row F Coupe",
-    "text": "Glovebox holds a valet ticket for someone named M. Nobody, a pack of matches from Skyfall, and a note: 'back in 20.' That was months ago.",
+    "text": "In the glovebox: a valet ticket for a Mr. M. Nobody, a book of matches from the Skyfall, and a note that says \"back in 20\".",
     "setFlag": "met_row_f_coupe",
     "next": "row_f_coupe_bye"
   },
   "row_f_coupe_bye": {
     "speaker": "Row F Coupe",
-    "text": "The coupe settles. Somewhere a drip tick-ticks onto concrete."
+    "text": "You leave it be. Somewhere behind you a pipe drips."
   },
   "club_hostess_viva_greet": {
     "speaker": "Viva",
-    "text": "Velvet Ledger. Membership is a vibe, not a card. Gold tier, suite key, or the phone line — pick your door.",
+    "text": "Welcome to the Velvet Ledger. Gold card, a suite upstairs, or a friend on the phone line. Any of the three gets you in, and here you are.",
     "choices": [
       {
         "label": "Open the club ledger.",
@@ -2853,7 +2872,7 @@
   },
   "club_hostess_viva_rain": {
     "speaker": "Viva",
-    "text": "Tip cascade is center stage. Monsoon if you're feeling dramatic. The room tips back when it likes you.",
+    "text": "Center stage. Send the tips down in one good wave and the whole room lights up. The room remembers who does it well.",
     "choices": [
       {
         "label": "Who still owes on Row F?",
@@ -2867,13 +2886,13 @@
   },
   "club_hostess_viva_list": {
     "speaker": "Viva",
-    "text": "Row F coupe guy is still unpaid. Don't be him. You're on the whisper list now.",
+    "text": "The gentleman with the coupe in Row F. He's been paying us \"tomorrow\" since July. Don't tell him I showed you the list.",
     "setFlag": "egg_velvet_guest_list",
     "next": "club_hostess_viva_bye"
   },
   "club_hostess_viva_bye": {
     "speaker": "Viva",
-    "text": "No photographs. The LED wall remembers faces anyway. Hit a perfect cascade and it flashes initials.",
+    "text": "No photographs, please. Land a perfect cascade and the big screen writes your initials in gold.",
     "choices": [
       {
         "label": "I'll aim for perfect.",
@@ -2887,17 +2906,17 @@
   },
   "club_hostess_viva_cascade": {
     "speaker": "Viva",
-    "text": "Dead center of the green. The wall already practiced your initials.",
+    "text": "Stop it right in the middle of the green. I'll tell them to warm up the screen.",
     "setFlag": "egg_perfect_cascade",
     "next": "club_hostess_viva_done"
   },
   "club_hostess_viva_done": {
     "speaker": "Viva",
-    "text": "Go make weather."
+    "text": "Have a wonderful night."
   },
   "club_bottle_blair_greet": {
     "speaker": "Blair",
-    "text": "Bottle captain. Dom, Cristal, Ace, Paradis, Macallan — I can pour them in any order. Can you?",
+    "text": "I'm Blair. I look after the bottles. I can pour these in any order you call out. Most people can't even say them in order.",
     "choices": [
       {
         "label": "Show me the club menu.",
@@ -2908,7 +2927,7 @@
         "next": "club_bottle_blair_off"
       },
       {
-        "label": "Triple Ace — prove it.",
+        "label": "Can you do three aces?",
         "next": "club_bottle_blair_ace"
       },
       {
@@ -2919,19 +2938,19 @@
   },
   "club_bottle_blair_off": {
     "speaker": "Blair",
-    "text": "If you have to ask, you tip first. Tonight I'll underline it anyway — off-menu pour, five stars, zero paperwork.",
+    "text": "There's one bottle that isn't on the menu. If you're asking, you're ready. I'll put it on your tab in pencil.",
     "setFlag": "egg_off_menu_pour",
     "next": "club_bottle_blair_bye"
   },
   "club_bottle_blair_ace": {
     "speaker": "Blair",
-    "text": "Ace. Ace. Ace. I almost smiled. Almost.",
+    "text": "Three aces in a row. I almost smiled. Don't tell anyone.",
     "setFlag": "egg_triple_ace",
     "next": "club_bottle_blair_bye"
   },
   "club_bottle_blair_bye": {
     "speaker": "Blair",
-    "text": "Sparklers are optional. Louis XIII is not subtle. Five pours and the tab grows a crown.",
+    "text": "Whenever you're ready. The ice isn't going anywhere, this is a very cold room.",
     "choices": [
       {
         "label": "About Louis…",
@@ -2949,13 +2968,13 @@
   },
   "club_bottle_blair_louis": {
     "speaker": "Blair",
-    "text": "Louis XIII — the wink is complimentary. The bottle is not.",
+    "text": "Louis XIII. A hundred years in the barrel. I'll wink when I pour it. That part's free.",
     "setFlag": "egg_louis_toast",
     "next": "club_bottle_blair_done"
   },
   "club_bottle_blair_tab": {
     "speaker": "Blair",
-    "text": "Five deep and the ledger doodles a crown next to your name.",
+    "text": "Five bottles in one night, and the ledger draws a little crown beside your name.",
     "setFlag": "egg_velvet_bar_tab",
     "next": "club_bottle_blair_done"
   },
@@ -2965,18 +2984,18 @@
   },
   "club_security_sasha_greet": {
     "speaker": "Sasha",
-    "text": "Rope stays up for phones. Rope comes down for members who make it rain.",
+    "text": "Evening. Phones away, please. After that, you can relax. Everybody else has.",
     "choices": [
       {
         "label": "I'm on the list.",
         "encounter": "gentlemans_club"
       },
       {
-        "label": "Back hallway?",
+        "label": "What's back there?",
         "next": "club_security_sasha_hall"
       },
       {
-        "label": "Monsoon receipt?",
+        "label": "Do I get a receipt?",
         "next": "club_security_sasha_monsoon"
       },
       {
@@ -2987,53 +3006,53 @@
   },
   "club_security_sasha_hall": {
     "speaker": "Sasha",
-    "text": "Service corridor. Unclaimed coats. One gold umbrella nobody claims.",
+    "text": "That's the service hall. Coats nobody came back for, and one gold umbrella. We're all curious about the umbrella.",
     "setFlag": "egg_velvet_back_hall",
     "next": "club_security_sasha_bye"
   },
   "club_security_sasha_monsoon": {
     "speaker": "Sasha",
-    "text": "Black napkin. Stamped PAID IN WEATHER. Don't lose it.",
+    "text": "Here, a black napkin. It's stamped \"paid in weather\". Only people who made it pour get one.",
     "setFlag": "egg_monsoon_receipt",
     "next": "club_security_sasha_bye"
   },
   "club_security_sasha_bye": {
     "speaker": "Sasha",
-    "text": "Keep the camera down. Keep the night up. Tip enough and the ledger underlines you twice.",
+    "text": "Enjoy yourself. If you tip well enough, the ledger underlines your name. I've seen it do it twice.",
     "choices": [
       {
         "label": "Show me the underline.",
         "next": "club_security_sasha_ledger"
       },
       {
-        "label": "Dante's ace?",
+        "label": "What about Dante?",
         "next": "club_security_sasha_felt"
       },
       {
-        "label": "Copy.",
+        "label": "Understood.",
         "next": "club_security_sasha_done"
       }
     ]
   },
   "club_security_sasha_ledger": {
     "speaker": "Sasha",
-    "text": "Your name. Twice. The Velvet Ledger doesn't do that for tourists.",
+    "text": "There you are. Underlined, twice. We don't do that for everyone.",
     "setFlag": "egg_velvet_ledger",
     "next": "club_security_sasha_done"
   },
   "club_security_sasha_felt": {
     "speaker": "Sasha",
-    "text": "Dante flips an ace when he likes your call. Chin tip included.",
+    "text": "Dante at the felt turns up an ace now and then. When he likes your call, he nods. That's a standing ovation from Dante.",
     "setFlag": "egg_felt_ace",
     "next": "club_security_sasha_done"
   },
   "club_security_sasha_done": {
     "speaker": "Sasha",
-    "text": "Move along, member."
+    "text": "Enjoy your night."
   },
   "club_security_sasha_challenge": {
     "speaker": "Sasha",
-    "text": "Hey — phones face-down. The Velvet Ledger doesn't do encore selfies.",
+    "text": "Evening. Phone in your pocket, please. Thank you. Now, how can I help?",
     "reputation": {
       "staff": 1
     },
@@ -3041,7 +3060,7 @@
   },
   "neighbor_ned_greet": {
     "speaker": "Neighbor Ned",
-    "text": "24-112. You're the one next door? The walls up here are a suggestion. I know your TV's volume and I know you lost on the river.",
+    "text": "You're next door, aren't you? The walls here are thin. I know what you watch, and I know you lost on the river last night.",
     "choices": [
       {
         "label": "Sorry about the noise.",
@@ -3055,21 +3074,21 @@
   },
   "neighbor_ned_noise": {
     "speaker": "Neighbor Ned",
-    "text": "Noise I can sleep through. It's the slot-machine sound effect on your phone. Every forty seconds. Ding. Ding. I'm a changed man.",
+    "text": "The TV's fine. It's the slot machine sound on your phone. Every forty seconds. Ding. I hear it in my dreams.",
     "next": "neighbor_ned_bye"
   },
   "neighbor_ned_hall": {
     "speaker": "Neighbor Ned",
-    "text": "Locked myself out getting ice. The ice machine is on twenty-three, because of course it is. Front desk says ten minutes. That was an hour ago.",
+    "text": "I went to get ice and locked myself out. They said ten minutes. That was an hour ago. The ice is water now.",
     "next": "neighbor_ned_bye"
   },
   "neighbor_ned_bye": {
     "speaker": "Neighbor Ned",
-    "text": "If you see a guy in a robe and one slipper by the elevators, that's also me. Different trip."
+    "text": "If you see a man in a robe and one slipper by the elevators, that's also me."
   },
   "neighbor_nora_greet": {
     "speaker": "Neighbor Nora",
-    "text": "24-124. Bachelorette party in 24-126, conference call in 24-122, and me in the middle with a white-noise app that has given up.",
+    "text": "I'm in 24-124. There's a bachelorette party on one side of me and a conference call on the other.",
     "choices": [
       {
         "label": "Which one's louder?",
@@ -3083,16 +3102,16 @@
   },
   "neighbor_nora_louder": {
     "speaker": "Neighbor Nora",
-    "text": "The conference call. The bachelorettes at least have a playlist. The call is a man saying 'circle back' to a speakerphone at full volume.",
+    "text": "The conference call. The party at least has a good playlist. The other guy has said \"circle back\" eleven times.",
     "next": "neighbor_nora_bye"
   },
   "neighbor_nora_need": {
     "speaker": "Neighbor Nora",
-    "text": "A room on a different floor and a time machine. Failing that, the Do Not Disturb hanger goes on the outside handle — tell your friends.",
+    "text": "A room on a different floor, please. If you can't do that, hang your door sign on the outside. It helps the rest of us believe.",
     "next": "neighbor_nora_bye"
   },
   "neighbor_nora_bye": {
     "speaker": "Neighbor Nora",
-    "text": "Checkout's at eleven. Sleep is optional and apparently not included."
+    "text": "Checkout's at eleven. I'm going to try to sleep until then. Wish me luck."
   }
 }

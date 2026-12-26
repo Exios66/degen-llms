@@ -16,7 +16,7 @@ function randomUint32() {
   return buf[0];
 }
 
-/** Uniform float in [0, 1) — a drop-in for Math.random. */
+/** Uniform float in [0, 1), a drop-in for Math.random. */
 export function secureRandom() {
   return randomUint32() / UINT32_RANGE;
 }

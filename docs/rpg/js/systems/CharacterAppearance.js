@@ -9,7 +9,8 @@ export const SKIN_TONES = [
   { id: "fair", label: "Fair", light: 0xffe8d0, mid: 0xffd8b8, shade: 0xffc8a8 },
   { id: "medium", label: "Medium", light: 0xe8c8a0, mid: 0xd8b890, shade: 0xc8a880 },
   { id: "tan", label: "Tan", light: 0xd8a878, mid: 0xc89868, shade: 0xb88858 },
-  { id: "deep", label: "Deep", light: 0xa87850, mid: 0x986840, shade: 0x885838 },
+  { id: "deep", label: "Brown", light: 0xa87850, mid: 0x986840, shade: 0x885838 },
+  { id: "rich", label: "Deep brown", light: 0x74492e, mid: 0x633c25, shade: 0x52301d },
 ];
 
 export const HAIR_COLORS = [
@@ -32,56 +33,6 @@ export const OUTFIT_COLORS = [
   { id: "navy", label: "Navy", body: 0x6080c0, mid: 0x4860a0, shade: 0x384880 },
   { id: "coral", label: "Coral", body: 0xffb060, mid: 0xd89048, shade: 0xa86830 },
 ];
-
-/** NPC portrait palettes for dialogue (matches TextureFactory npc keys). */
-export const NPC_PORTRAITS = {
-  npc_gold: { body: 0xf0d050, mid: 0xc8a838, shade: 0x987820, hair: 0x685010, skin: "medium" },
-  npc_green: { body: 0x50e8a0, mid: 0x38b878, shade: 0x288858, hair: 0x186040, skin: "medium" },
-  npc_pink: { body: 0xd888f0, mid: 0xa868c0, shade: 0x7848a0, hair: 0x503070, skin: "fair" },
-  npc_teal: { body: 0x48d8e8, mid: 0x30a8b8, shade: 0x208898, hair: 0x1a6070, skin: "fair" },
-  npc_red: { body: 0xf08088, mid: 0xc86068, shade: 0x984048, hair: 0x682830, skin: "tan" },
-  npc_orange: { body: 0xffb060, mid: 0xd89048, shade: 0xa86830, hair: 0x784820, skin: "tan" },
-  npc_silver: { body: 0xc0c8d8, mid: 0x9098a8, shade: 0x606878, hair: 0x404850, skin: "fair" },
-  // Dealer keys share palette slots for any CSS fallback; portraits use raster sheets.
-  dealer_steve: { body: 0xf0d050, mid: 0xc8a838, shade: 0x987820, hair: 0x685010, skin: "medium" },
-  dealer_meryl: { body: 0x50e8a0, mid: 0x38b878, shade: 0x288858, hair: 0x186040, skin: "medium" },
-  dealer_judi: { body: 0x48d8e8, mid: 0x30a8b8, shade: 0x208898, hair: 0x1a6070, skin: "fair" },
-  dealer_jennifer: { body: 0xd888f0, mid: 0xa868c0, shade: 0x7848a0, hair: 0x503070, skin: "fair" },
-  dealer_sofia: { body: 0xf08088, mid: 0xc86068, shade: 0x984048, hair: 0x682830, skin: "tan" },
-  dealer_octavia: { body: 0xffb060, mid: 0xd89048, shade: 0xa86830, hair: 0x784820, skin: "tan" },
-  dealer_nicole: { body: 0xc0c8d8, mid: 0x9098a8, shade: 0x606878, hair: 0x404850, skin: "fair" },
-};
-
-/** Map dialogue speaker names to portrait palette keys. */
-export const SPEAKER_PORTRAITS = {
-  "Chip Chandler": "npc_gold",
-  "Steve Harvey": "dealer_steve",
-  "Dealer Meryl Screech": "dealer_meryl",
-  "Croupier Judi Bench": "dealer_judi",
-  "Jennifer Lawless": "dealer_jennifer",
-  "Sofia Volume": "dealer_sofia",
-  "Octavia Spectacular": "dealer_octavia",
-  "Nicole Widechart": "dealer_nicole",
-  "Betty": "npc_orange",
-  "Barkeep Betty": "npc_orange",
-  "Paula": "npc_pink",
-  "Pavilion Paula": "npc_pink",
-  "Tina": "npc_silver",
-  "Tourist Tina": "npc_silver",
-  "Neighbor Ned": "npc_silver",
-  "Neighbor Nora": "npc_pink",
-  "Carmen": "npc_pink",
-  "Clerk Carmen": "npc_pink",
-  "Sam": "npc_red",
-  "Security Sam": "npc_red",
-  "Sal": "npc_pink",
-  "Spinster Sal": "npc_pink",
-  "Blake": "npc_silver",
-  "Bookie Blake": "npc_silver",
-  "Alex": "npc_teal",
-  "Lou": "npc_teal",
-  "Resort": "npc_gold",
-};
 
 const ARCHETYPE_DEFAULTS = {
   weekend_warrior: { skin: "fair", hair: "black", outfit: "tuxedo" },
@@ -106,11 +57,6 @@ export function normalizeAppearance(rpg) {
   };
 }
 
-export function appearanceTextureBase(appearance) {
-  const a = normalizeAppearance({ appearance, archetype: "weekend_warrior" });
-  return `player_${a.skin}_${a.hair}_${a.outfit}`;
-}
-
 export function resolvePalette(appearance) {
   const a = normalizeAppearance({ appearance });
   const skin = SKIN_TONES.find((s) => s.id === a.skin) ?? SKIN_TONES[0];
@@ -125,22 +71,6 @@ export function resolvePalette(appearance) {
     body: outfit.body,
     mid: outfit.mid,
     shade: outfit.shade,
-  };
-}
-
-export function resolveSpeakerPortrait(speaker) {
-  const key = SPEAKER_PORTRAITS[speaker] ?? "npc_gold";
-  const palette = NPC_PORTRAITS[key] ?? NPC_PORTRAITS.npc_gold;
-  const skin = SKIN_TONES.find((s) => s.id === palette.skin) ?? SKIN_TONES[1];
-  return {
-    body: palette.body,
-    mid: palette.mid,
-    shade: palette.shade,
-    hair: palette.hair,
-    hairShade: palette.hair,
-    skinLight: skin.light,
-    skinMid: skin.mid,
-    skinShade: skin.shade,
   };
 }
 

@@ -5,6 +5,80 @@ All notable changes to **degen-llms** (The Mandalay Bay) are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+The resort walk redressed: every room, every guest, the light and the sound.
+
+### Added
+
+- **A pixel art look** for the walk, under Options: big square pixels, a short palette and dark outlines, after the game's first version. The old button code now switches it on
+- **Photo mode** (C, the camera button or the menu): move the camera, choose a finish, a pose, the lens and the hour, and save a PNG
+- **Overheard chatter** in all 33 rooms, and a title card the first time you walk into each
+- **Reflections, contact shadows, light shafts, haze and drifting air** in the 3D view, scaled by graphics level
+- **About 200 new props and 160 more things to look at**, from a lantern dragon over the casino to a whale shark over the reef tunnel, with small stories that run from room to room
+- **A sound of its own for every room**, and footsteps that change with the floor
+
+### Changed
+
+- **All 33 rooms redressed**, each around one centrepiece, with tall walls, a night skyline and moving traffic
+- **People resculpted**: faces with eyes that blink, 18 hairstyles, 30 outfits, 18 hats, luggage, trays and phones, and more to do with their hands
+- **Pictures across the casino retaken** in the new rooms: the lobby cards, bars, dining rooms, the club stage, the pool and the hotel
+- **The camera** leans the way you walk, and looks lower and wider over the boulevards and the beach
+
+### Fixed
+
+- **Places no longer sound like each other.** The casino's crowd was swelling noise that sounded like the wave pool; crowds are now voices, and casinos have slot machines. All 33 rooms and every casino screen have an ambience of their own, and only places on the water have waves
+- Closing the pool, a bar or a restaurant in the casino left its sound playing. The page's own sound now comes back
+- Echoes and one-off sounds stop at the door with the rest of the room
+- Guests no longer walk below the edge of the picture on the south side of the boulevards
+- Portraits no longer go blank after many conversations
+
+## [2.0.0] - 2026-12-23
+
+The resort rebuilt. The walk is now a 3D place, the casino has a new look and full tables, and the betting games show their odds.
+
+### Added
+
+- **The resort walk in 3D**: 33 rooms furnished with props and people modelled in code and drawn with three.js, with lighting, crowds and four graphics quality levels. A flat map view takes over in browsers without WebGL
+- **Odds cards** for eleven games, worked out from each game's own rules and paytables (`docs/js/odds/`), and an **odds room** with a bankroll simulator and your own results against what the odds predict
+- **Roulette**: splits, streets, corners, six lines, columns and the French bets (voisins, tiers, orphelins). In the High Limit Salon, half of an even-money bet comes back when zero lands
+- **Craps**: come and don't come, place, buy, lay, horn and other one-roll bets, and 3-4-5x odds, or 10x in the salon
+- **Blackjack**: Perfect Pairs and 21+3 side bets, and optional strategy hints
+- **Hold'em**: a choice of one to four opponents, blinds and buy-in, and opponents with their own styles
+- **Slots**: wheel, pick, free-game and hold-and-spin features
+- **Racing**: exactas, quinellas and trifectas at tote prices, and races, dressage and show jumping to watch in 3D
+- **Sports book**: watch a game in a 3D stadium, with close shots and replays, or a fight as it happens; cash out a live ticket, and bet on a fight night card
+- **Trading floor**: a live market with price charts, and short futures as well as long
+- **Lottery**: foil to rub off the scratch tickets, a Mega jackpot that grows with every draw, and digit bets split between exact order and any order
+- **Stables**: brush the eight residents, give them a treat, rename them and meet them again in the races
+- **Spa treatments**, and chips from the resort for exploring a quarter, half, three quarters and all of it
+- **Four story quests** for the walk (14 in all) and a resort map you can travel from
+- **36 achievements**, gamepad support, and an options menu for speed, sound, motion, text size, felt colour, hints, odds and graphics
+- **A line on your return** when the page closed in the middle of a hand, throw or spin: what happened, and the amount
+- **Touch instructions** in place of keys on phones and tablets
+- **Synthesised sound** for the whole resort: table and machine effects, room ambience and a small lounge band
+- **Tests**: engine checks for every odds report, a reachability check for every room, and browser suites for the resort, lottery, trading and sports screens
+
+### Changed
+
+- **The casino** has a new design system (`docs/css/casino.css`, with one stylesheet per group of screens in `docs/css/screens/`). The lobby shows pictures of the resort's own rooms, and the tables have felt, chips, cards, dice and wheels. Number keys, Esc and P work as before
+- **The walk opens the casino's own screens for every table game**, including roulette and hold'em
+- **Arcade cabinets, Strip Drive and the House of Blues stage** rebuilt with new art and music
+- **Hotel, pool, dining, bars, shops, the Velvet Ledger and the rewards phone** rebuilt with new screens. Rooms, plates, drinks and bottles are pictures of the project's own 3D models
+- **The Strip has a day**: sky, skyline and window light follow the resort clock, and the casino's top bar now shows that clock instead of the time in Las Vegas
+- **The Python CLI** has the new roulette, craps, side, tote and fight night bets, the spa and the exploring rewards, in text menus. The French bets and the salon's roulette rule are only in the browser
+- **No CDN**: three.js (`docs/vendor/`) and the fonts (`docs/assets/fonts/`) are served with the site
+- **Guide renamed**: `docs/pixel-rpg.md` is now `docs/resort-walk.md`, and the docs site redirects from the old address
+
+### Removed
+
+- Phaser, the tile and sprite art, the Kenney card images and the fonts loaded from Google
+
+### Notes
+
+- Version is 2.0.0 in `pyproject.toml`, `mandalay-bay.toml` and both package `__version__` values
+- Existing browser and CLI saves keep working; the browser save version is still 8
+
 ## [1.3.0] - 2026-12-16
 
 A bug-sweep and performance release for the live site (#158–#161), followed by a portfolio-readiness pass across all three surfaces.

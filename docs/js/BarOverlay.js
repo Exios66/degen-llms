@@ -1,449 +1,355 @@
-/**
- * Fullscreen bar overlay — first-person drink POV at every resort lounge.
- */
-import {
-  BAR_VENUES,
-  canEnterBar,
-  canEnterBarVenue,
-  createBarRound,
-  ensureBar,
-  getBarVenueById,
-  orderBarVenueDrink,
-  resolveBarEncounter,
-  settleBarRound,
-} from "./bar.js";
-import { getIntoxicationLevel } from "./intoxication-effects.js";
+/** The bars: pick a room, order from the back bar, and pour your own if you like. */
 import { fmtChips } from "./core.js";
-import { buildBarFpvStage, playBarSipAnimation, syncBarFpvSprites } from "./bar-sprites.js";
+import {
+  BAR_VENUES, canEnterBar, canEnterBarVenue, createBarRound, ensureBar, finishMix, getBarVenueById, orderBarVenueDrink, resolveBarEncounter, settleBarRound,
+} from "./bar.js";
+import { reducedMotion } from "./settings.js";
+import { sfx } from "./sound.js";
+import { BAR_ROOMS, barCard, barPhoto } from "./ui/bar-art.js";
+import { canMix, drinkArt, recipeOf, stillOf } from "./ui/drink-art.js";
+import { pourPainter, readyPour } from "./ui/pour-art.js";
+import { choices, outcomeNote, paper } from "./ui/resort-kit.js";
+import { el } from "./ui/shell.js";
+import { celebrate } from "./ui/table-kit.js";
+import { preloadStill } from "./ui/table-stills.js";
+import { headMeter } from "./ui/venue-kit.js";
+import { VenueOverlay, stageAndSide } from "./ui/venue-overlay.js";
+import { setLayers } from "./ui/venue-sets.js";
 
-function el(tag, attrs = {}, kids = []) {
-  const node = document.createElement(tag);
-  for (const [k, v] of Object.entries(attrs)) {
-    if (k === "className") node.className = v;
-    else if (k === "textContent") node.textContent = v;
-    else if (k === "innerHTML") node.innerHTML = v;
-    else if (k === "disabled") node.disabled = Boolean(v);
-    else if (k.startsWith("on") && typeof v === "function") node[k.toLowerCase()] = v;
-    else if (v != null) node.setAttribute(k, String(v));
-  }
-  for (const kid of kids) {
-    if (kid == null || kid === false) continue;
-    node.appendChild(typeof kid === "string" ? document.createTextNode(kid) : kid);
-  }
-  return node;
-}
+const SIPS = 4;
+const POUR_PER_SECOND = 0.26;
+/** A press shorter than this keeps pouring until the next press. */
+const TAP_MS = 180;
+/** How long the bottle takes to tip or lift. */
+const TIP_SECONDS = 0.16;
 
-export class BarOverlay {
+/** Each bar sounds like the room it is in. */
+const BAR_SOUND = {
+  bar: ["lounge", { air: "bar" }], skyfall_lounge: ["lounge", { air: "sky" }], velvet_ledger: ["club", { air: "velvet" }],
+  pool_beach_club: ["pool", { air: "sundeck" }], foundation_room: ["lounge", { air: "members" }],
+  eyecandy: ["club", { air: "crowd" }], rhythm_riiffs: ["club", { air: "crowd" }],
+};
+
+export class BarOverlay extends VenueOverlay {
   constructor(root, hooks = {}) {
-    this.root = root;
-    this.hooks = hooks;
-    this.session = null;
-    this.active = false;
+    super(root, hooks, { openClass: "bar-overlay--open", bodyClass: "bar-overlay-active", sound: BAR_SOUND.bar });
     this.round = null;
     this.phase = "select";
-    this._ordering = false;
-    this._lastDrinkId = null;
-    this._fpv = null;
-    this._barMounted = false;
-    this._fromSelect = false;
-    this._onKey = (e) => {
-      if (e.key !== "Escape" || !this.active) return;
-      e.preventDefault();
-      e.stopPropagation();
-      this.requestClose();
-    };
   }
 
-  setSession(session) {
-    this.session = session;
-  }
-
+  /** @param {string | null} venueId a bar to walk straight into; the list of bars otherwise */
   open(venueId = null) {
-    if (!this.session) return;
-    const gate = canEnterBar(this.session);
+    if (!this.session || this.active) return;
+    const gate = venueId && getBarVenueById(venueId) ? canEnterBarVenue(this.session, venueId) : canEnterBar(this.session);
     if (!gate.ok) {
       this.hooks.onStatus?.(gate.message, "error");
       return;
     }
-    if (venueId) {
-      const vGate = canEnterBarVenue(this.session, venueId);
-      if (!vGate.ok) {
-        this.hooks.onStatus?.(vGate.message, "error");
-        return;
-      }
-    }
     ensureBar(this.session);
-    this.active = true;
-    this.round = null;
-    this._ordering = false;
-    this._lastDrinkId = null;
-    this._fpv = null;
-    this._barMounted = false;
-    this.phase = venueId && getBarVenueById(venueId) ? "bar" : "select";
-    this._fromSelect = this.phase === "select";
-    this._chipsAtOpen = this.session.wallet.balance;
-    if (this.phase === "bar") {
-      this.round = createBarRound(venueId);
-    }
-    this.root.classList.add("bar-overlay--open");
-    this.root.setAttribute("aria-hidden", "false");
-    document.body.classList.add("bar-overlay-active");
-    window.addEventListener("keydown", this._onKey);
-    this.render();
-    this.hooks.onPersist?.();
-  }
-
-  requestClose() {
-    if (!this.active) return;
-    // Esc from a pour returns to the lounge picker when the guest started there.
-    if (this.phase === "bar" && this._fromSelect && this.round && !this.round.closed) {
-      if (this.round.pendingEncounter) {
-        resolveBarEncounter(this.session, this.round, this.round.pendingEncounter.choices[0].id);
-      }
-      const result = settleBarRound(this.session, this.round);
-      this.hooks.onStatus?.(result.message, "success");
-      this.round = null;
-      this.phase = "select";
-      this._ordering = false;
-      this._lastDrinkId = null;
-      this._fpv = null;
-      this._barMounted = false;
-      this.hooks.onPersist?.();
-      this.render();
-      return;
-    }
-    if (this.round && !this.round.closed) {
-      if (this.round.pendingEncounter) {
-        resolveBarEncounter(this.session, this.round, this.round.pendingEncounter.choices[0].id);
-      }
-      const result = settleBarRound(this.session, this.round);
-      this.hooks.onStatus?.(result.message, "success");
-    }
-    this.close();
+    this._fromList = !getBarVenueById(venueId);
+    this._enter();
+    if (this._fromList) this._list();
+    else this._sit(venueId);
   }
 
   close() {
     if (!this.active) return;
-    const delta = this.session
-      ? this.session.wallet.balance - (this._chipsAtOpen ?? this.session.wallet.balance)
-      : 0;
-    this.active = false;
+    if (this.round && !this.round.closed) settleBarRound(this.session, this.round);
     this.round = null;
     this.phase = "select";
-    this._ordering = false;
-    this._lastDrinkId = null;
-    this._fpv = null;
-    this._barMounted = false;
-    this.root.classList.remove("bar-overlay--open");
-    this.root.setAttribute("aria-hidden", "true");
-    this.root.replaceChildren();
-    document.body.classList.remove("bar-overlay-active");
-    window.removeEventListener("keydown", this._onKey);
     this.hooks.onPersist?.();
-    if (delta !== 0) this.hooks.onChipDelta?.(delta);
-    const once = this._onClosedOnce;
-    this._onClosedOnce = null;
-    once?.({ net: delta });
-    this.hooks.onClosed?.({ net: delta });
+    this._leave();
   }
 
-  onceClosed(cb) {
-    this._onClosedOnce = cb;
+  _refresh() {
+    if (this.phase === "select") this._list();
   }
 
-  render() {
-    if (!this.active || !this.session) return;
-    if (this.phase === "bar" && this.round && this._barMounted) {
-      this._syncBar();
-      this._syncEncounterModal();
-      return;
-    }
-    this.root.replaceChildren();
-    this._barMounted = false;
-    this._fpv = null;
-    const backdrop = el("div", { className: "bar-overlay__backdrop" });
-    if (this.phase === "select") backdrop.appendChild(this._renderSelect());
-    else if (this.phase === "settled") backdrop.appendChild(this._renderSettled());
-    else {
-      backdrop.appendChild(this._renderBar());
-      this._barMounted = true;
-    }
-    this.root.appendChild(backdrop);
-    if (this.round?.pendingEncounter) {
-      this.root.appendChild(this._renderEncounterModal());
-    }
-  }
+  /* Choosing a bar */
 
-  _renderSelect() {
-    const bar = ensureBar(this.session);
-    return el("div", { className: "bar-overlay__shell bar-overlay__shell--lobby" }, [
-      el("header", { className: "bar-overlay__header" }, [
-        el("p", { className: "bar-overlay__eyebrow", textContent: "Resort Bars" }),
-        el("h2", { className: "bar-overlay__title", textContent: "First person at the rail" }),
-        el("p", {
-          className: "bar-overlay__tagline",
-          textContent: "Eight lounges. One chip wallet. Drinks raise encounter odds — Betty is watching.",
-        }),
-      ]),
-      el("div", { className: "bar-overlay__stats dim" }, [
-        el("span", { textContent: `Visits ${bar.visits}` }),
-        el("span", { textContent: `Drinks ${bar.lifetimeDrinks}` }),
-        el("span", { textContent: `Chips ${fmtChips(this.session.wallet.balance)}` }),
-      ]),
-      el("div", { className: "bar-venue-grid" },
-        BAR_VENUES.map((v) => {
-          const gate = canEnterBarVenue(this.session, v.id);
-          return el("button", {
-            className: `bar-venue-card bar-venue-card--${v.motif}${gate.ok ? "" : " bar-venue-card--locked"}`,
-            disabled: !gate.ok,
-            title: gate.ok ? v.location : gate.reason,
-            onclick: () => {
-              if (!canEnterBarVenue(this.session, v.id).ok) return;
-              this.round = createBarRound(v.id);
-              this.phase = "bar";
-              this._chipsAtOpen = this.session.wallet.balance;
-              this._lastDrinkId = null;
-              this._barMounted = false;
-              this.render();
-            },
-          }, [
-            el("span", { className: "bar-venue-card__icon", textContent: v.icon }),
-            el("strong", { textContent: v.name }),
-            el("span", { className: "dim", textContent: v.location }),
-            el("span", {
-              className: "bar-venue-card__hi dim",
-              textContent: gate.ok
-                ? `${bar.venueVisits[v.id] ?? 0} visit(s) · ${v.drinks.length} pours`
-                : "Velvet rope",
-            }),
-          ]);
-        })),
-      el("footer", { className: "bar-overlay__footer" }, [
-        el("button", {
-          className: "bar-overlay__exit",
-          textContent: "EXIT  ESC",
-          title: "Leave the bar menu",
-          onclick: () => this.close(),
-        }),
-        el("span", { className: "dim", textContent: "Esc closes the lounge menu." }),
-      ]),
-    ]);
-  }
-
-  _renderBar() {
-    const venue = getBarVenueById(this.round.venueId);
-    const stage = buildBarFpvStage(venue.motif, { venueName: venue.name });
-    this._fpv = stage;
-    syncBarFpvSprites(stage, { drinkId: null, caption: `${venue.name} · bell up` });
-
-    const shell = el("div", {
-      className: `bar-overlay__shell bar-overlay__shell--fpv bar-motif--${venue.motif} bar-venue--${venue.id}`,
+  _list() {
+    this.phase = "select";
+    this.round = null;
+    this._playScene(BAR_SOUND.bar);
+    const gate = canEnterBar(this.session);
+    this._draw({
+      key: "select", title: "Bars", line: "Pick a stool. Each room pours its own list.", still: "bar", back: { label: "Leave", run: () => this.close() },
+      body: [gate.ok ? null : outcomeNote(gate), el("ul", { className: "bar-list menu-list" }, BAR_VENUES.map((venue, i) => barCard(this.session, venue, i + 1, () => this._sit(venue.id))))],
     });
-    const layout = el("div", { className: `bar-fpv-layout bar-fpv-layout--${venue.motif}` });
-    const stageWrap = el("div", { className: "bar-fpv-layout__stage" });
-    stageWrap.appendChild(stage);
-
-    const panel = el("aside", { className: `bar-fpv-layout__panel bar-fpv-layout__panel--${venue.motif}` }, [
-      el("header", { className: "bar-overlay__header" }, [
-        el("p", { className: "bar-overlay__eyebrow", textContent: `${venue.icon} ${venue.name}` }),
-        el("h2", { className: "bar-overlay__title", textContent: venue.vibe }),
-        el("p", { className: "bar-overlay__tagline dim", textContent: venue.location }),
-      ]),
-      el("div", { className: "bar-hud", "data-bar-hud": "1" }),
-      el("p", { className: "bar-message", "data-bar-message": "1", textContent: this.round.lastMessage }),
-      el("div", { className: "bar-menu-list", "data-bar-menu": "1" }),
-      el("footer", { className: "bar-overlay__footer" }, [
-        el("button", {
-          className: "bar-overlay__exit",
-          "data-bar-exit": "1",
-          textContent: "LAST CALL  ESC",
-          onclick: () => this._settleAndExit(),
-        }),
-        el("span", { className: "dim", "data-bar-footer-hint": "1", textContent: "Encounters rise with every pour." }),
-      ]),
-    ]);
-
-    layout.appendChild(stageWrap);
-    layout.appendChild(panel);
-    shell.appendChild(layout);
-
-    const menuHost = panel.querySelector("[data-bar-menu]");
-    if (menuHost) {
-      menuHost.append(...venue.drinks.map((drink) =>
-        el("button", {
-          className: "bar-menu-item",
-          "data-drink-id": drink.id,
-          disabled: this.round.closed || !!this.round.pendingEncounter || this._ordering,
-          onclick: () => this._order(drink.id),
-        }, [
-          el("div", { className: "bar-menu-item__row" }, [
-            el("strong", { textContent: drink.name }),
-            el("span", { className: "bar-menu-item__price", textContent: `$${drink.price}` }),
-          ]),
-          el("p", { className: "dim", textContent: drink.description }),
-        ]),
-      ));
-    }
-    this._writeHud(panel.querySelector("[data-bar-hud]"));
-    return shell;
   }
 
-  _writeHud(host) {
-    if (!host || !this.round) return;
-    host.replaceChildren(
-      el("div", { className: "bar-hud__row" }, [
-        el("span", { "data-stat": "tab", textContent: `Tab $${this.round.tab.toLocaleString()}` }),
-        el("span", { "data-stat": "score", textContent: `Score ${this.round.score}` }),
-        el("span", { "data-stat": "drinks", textContent: `Drinks ${this.round.drinksThisRound}` }),
-        el("span", { "data-stat": "intox", textContent: `Intox ${getIntoxicationLevel(this.session)}` }),
-        el("span", { className: "bar-hud__chips", "data-chip-balance": "1", textContent: fmtChips(this.session.wallet.balance) }),
-      ]),
-    );
+  /* Sitting at one */
+
+  _sit(venueId) {
+    this.phase = "bar";
+    this._playScene(BAR_SOUND[venueId] ?? BAR_SOUND.bar);
+    this.round = createBarRound(venueId);
+    this.glass = null;
+    this.pick = null;
+    this._say = BAR_ROOMS[venueId].hello;
+    this._result = null;
+    this._bar();
   }
 
-  _syncBar() {
-    const hud = this.root.querySelector("[data-bar-hud]");
-    const msg = this.root.querySelector("[data-bar-message]");
-    const exitBtn = this.root.querySelector("[data-bar-exit]");
-    if (hud && this.round) {
-      const set = (key, text) => {
-        const n = hud.querySelector(`[data-stat="${key}"]`);
-        if (n) n.textContent = text;
-      };
-      set("tab", `Tab $${this.round.tab.toLocaleString()}`);
-      set("score", `Score ${this.round.score}`);
-      set("drinks", `Drinks ${this.round.drinksThisRound}`);
-      set("intox", `Intox ${getIntoxicationLevel(this.session)}`);
-      const chip = hud.querySelector("[data-chip-balance]");
-      if (chip) chip.textContent = fmtChips(this.session.wallet.balance);
-    }
-    if (msg) msg.textContent = this.round?.lastMessage ?? "";
-    const locked = this.round?.closed || !!this.round?.pendingEncounter || this._ordering;
-    this.root.querySelectorAll(".bar-menu-item").forEach((btn) => { btn.disabled = locked; });
-    if (exitBtn) exitBtn.textContent = this.round?.closed ? "SETTLE & EXIT" : "LAST CALL  ESC";
+  get venue() {
+    return getBarVenueById(this.round.venueId);
   }
 
-  _syncEncounterModal() {
-    const existing = this.root.querySelector(".bar-encounter");
-    if (this.round?.pendingEncounter) {
-      if (!existing) this.root.appendChild(this._renderEncounterModal());
-    } else if (existing) {
-      existing.remove();
-    }
-  }
-
-  _renderEncounterModal() {
-    const enc = this.round.pendingEncounter;
-    return el("div", { className: "bar-encounter", role: "dialog", "aria-modal": "true" }, [
-      el("div", { className: "bar-encounter__card" }, [
-        el("p", { className: "bar-encounter__cat", textContent: enc.category }),
-        el("h3", { textContent: enc.title }),
-        el("p", { textContent: enc.body }),
-        el("div", { className: "bar-encounter__choices" },
-          enc.choices.map((c) =>
-            el("button", {
-              className: "bar-encounter__choice",
-              textContent: c.label,
-              onclick: () => {
-                const res = resolveBarEncounter(this.session, this.round, c.id);
-                this.hooks.onStatus?.(res.message, "success");
-                this.hooks.onPersist?.();
-                this._pulseChips();
-                this._syncBar();
-                this._syncEncounterModal();
-              },
-            }),
-          )),
-      ]),
+  _scene(drink) {
+    const room = BAR_ROOMS[this.venue.id];
+    this._words = el("p", { className: "bar-scene__words", role: "status" }, [el("strong", { textContent: room.name }), el("span", { textContent: this._say })]);
+    return el("div", { className: "bar-scene", role: "group", "aria-label": `${this.venue.name}, ${room.name} behind the bar` }, [
+      el("div", { className: "bar-scene__room" }, [...setLayers(null, "neon", barPhoto(this.session, this.venue)), drink]),
+      this._words,
     ]);
   }
 
-  _renderSettled() {
-    const venue = getBarVenueById(this.round.venueId);
-    return el("div", { className: "bar-overlay__shell bar-overlay__shell--settled" }, [
-      el("header", { className: "bar-overlay__header" }, [
-        el("h2", { className: "bar-overlay__title", textContent: "Last call" }),
-        el("p", {
-          className: "bar-overlay__tagline",
-          textContent: `${venue.name} · Score ${this.round.score} · Tab $${this.round.tab.toLocaleString()}`,
-        }),
-      ]),
-      el("footer", { className: "bar-overlay__footer" }, [
-        el("button", {
-          className: "bar-overlay__exit bar-overlay__exit--primary",
-          textContent: "Back to the floor",
-          onclick: () => this.close(),
-        }),
-        el("button", {
-          className: "btn",
-          textContent: "Another bar",
-          onclick: () => {
-            this.round = null;
-            this.phase = "select";
-            this._barMounted = false;
-            this._fpv = null;
-            this.render();
-          },
-        }),
-      ]),
-    ]);
+  _bar() {
+    const cut = canEnterBar(this.session);
+    const mixing = Boolean(this.round.mix && this.pour);
+    const drink = this.pick && !this.glass ? this.venue.drinks.find((entry) => entry.id === this.pick) : null;
+    this._screenKeyDown = null;
+    this._draw({
+      key: `bar${mixing ? "mix" : drink ? "pick" : ""}`, title: this.venue.name, line: this.venue.location, still: "bar", className: "venue--bar",
+      back: drink && !mixing ? { label: "Menu", run: () => { this.pick = null; this._bar(); } } : { label: "Close the tab", run: () => this._settle() },
+      body: [],
+    });
+    const glass = el("div", { className: `bar-scene__glass${mixing ? " is-mixing" : ""}` });
+    const side = mixing ? this._mixSide(glass) : drink ? this._pickSide(drink, glass) : this._menuSide(glass, cut);
+    this._body.replaceChildren(stageAndSide(this._scene(glass), side, mixing ? "is-mixing" : ""));
   }
 
-  async _order(drinkId) {
-    if (this._ordering || !this.round || this.round.pendingEncounter) return;
-    const venue = getBarVenueById(this.round.venueId);
-    const drink = venue?.drinks.find((d) => d.id === drinkId);
-    if (!drink) return;
+  _tab() {
+    const n = this.round.drinksThisRound;
+    return el("p", { className: "bar-tab" }, [el("span", { textContent: n ? `${n} ${n === 1 ? "drink" : "drinks"} on your tab` : "Nothing on your tab yet" }), el("strong", { textContent: fmtChips(this.round.tab) })]);
+  }
 
-    const before = this.session.wallet.balance;
-    const result = orderBarVenueDrink(this.session, this.round.venueId, drinkId, this.round);
+  _menuSide(glass, cut) {
+    if (this.glass) glass.replaceChildren(this._sipButton());
+    const encounter = this.round.pendingEncounter;
+    if (encounter) {
+      return [el("h2", { textContent: encounter.title }), el("p", { textContent: encounter.body }), choices(encounter.choices.map((choice) => ({
+        label: choice.label, price: choice.effect.chips ? fmtChips(-choice.effect.chips) : null, disabled: this.session.wallet.balance < -(choice.effect.chips ?? 0),
+        run: () => {
+          const result = resolveBarEncounter(this.session, this.round, choice.id);
+          this._say = result.message;
+          sfx(result.ok ? "chip" : "error");
+          this._paid();
+          this._bar();
+        },
+      }))), this._tab()];
+    }
+    return [
+      headMeter(this.session), outcomeNote(this._result),
+      cut.ok ? this._short() : outcomeNote({ ok: false, message: cut.message }),
+      el("ul", { className: "drink-list menu-list" }, this.venue.drinks.map((drink, i) => el("li", {}, [el("button", {
+        type: "button", className: "menu-btn drink-row", disabled: !cut.ok || drink.price > this.session.wallet.balance, onclick: () => { sfx("click"); this.pick = drink.id; this.glass = null; this._result = null; this._bar(); },
+      }, [
+        el("span", { className: "drink-row__art", innerHTML: drinkArt(drink.id) }),
+        el("span", { className: "drink-row__name" }, [i < 9 ? el("span", { className: "num", textContent: `${i + 1}` }) : null, el("span", { "data-label": drink.name, textContent: drink.name })]),
+        el("span", { className: "drink-row__price", textContent: fmtChips(drink.price) }),
+        el("span", { className: "drink-row__text", textContent: drink.description }),
+      ])]))),
+      this._tab(),
+    ];
+  }
+
+  /** Why every drink is greyed out, when it is money. */
+  _short() {
+    const cheapest = Math.min(...this.venue.drinks.map((drink) => drink.price));
+    const { balance } = this.session.wallet;
+    return balance < cheapest ? outcomeNote({ ok: false, message: `Drinks here start at ${fmtChips(cheapest)}. You have ${fmtChips(balance)}.` }) : null;
+  }
+
+  _pickSide(drink, glass) {
+    glass.innerHTML = drinkArt(drink.id);
+    if (canMix(drink.id)) readyPour(drink.id);
+    const recipe = recipeOf(drink.id);
+    return [
+      el("h2", { textContent: drink.name }), el("p", { textContent: drink.description }),
+      recipe.length > 1 ? el("ul", { className: "recipe" }, recipe.map((part) => el("li", {}, [el("i", { style: `background:${part.color}` }), part.name]))) : null,
+      choices([
+        { label: "Order it", price: fmtChips(drink.price), run: () => this._order(drink, false) },
+        canMix(drink.id) ? { label: "Make it yourself", price: fmtChips(drink.price), note: "Pour to the line. A good one gets 10% back, a perfect one 25%.", run: () => this._order(drink, true) } : null,
+      ], { label: "Back to the menu", run: () => { this.pick = null; this._bar(); } }),
+      this._tab(),
+    ];
+  }
+
+  _order(drink, mix) {
+    const result = orderBarVenueDrink(this.session, this.venue.id, drink.id, this.round, { mix });
+    this.pick = null;
+    this._result = null;
     if (!result.ok) {
-      this.hooks.onStatus?.(result.message, "error");
+      sfx("error");
+      this._say = result.message;
+      this._bar();
       return;
     }
-
-    this._ordering = true;
-    this._syncBar();
-    const stage = this._fpv || this.root.querySelector(".bar-fpv");
-    if (stage) {
-      await playBarSipAnimation(stage, drink);
-      this._lastDrinkId = drink.id;
-      syncBarFpvSprites(stage, { drinkId: drink.id, drink, caption: drink.name });
-    }
-    this._ordering = false;
-    this._pulseChips(before);
-    this.hooks.onPersist?.();
-    this._syncBar();
-    this._syncEncounterModal();
+    sfx("chips");
+    this._paid();
+    this._say = mix ? "Behind the bar with you, then. Hold to pour, and let go at the line." : result.message;
+    if (mix) this.pour = { id: drink.id, name: drink.name, parts: recipeOf(drink.id), layers: [], errors: [], on: false };
+    else this._serve(drink.id, drink.name);
+    this._bar();
   }
 
-  _settleAndExit() {
-    if (this.round?.pendingEncounter) {
-      resolveBarEncounter(this.session, this.round, this.round.pendingEncounter.choices[0].id);
-    }
-    if (this.round && !this.round.closed) {
-      const result = settleBarRound(this.session, this.round);
-      this.hooks.onStatus?.(result.message, "success");
-    }
-    this.phase = "settled";
-    this._barMounted = false;
-    this._fpv = null;
-    this.hooks.onPersist?.();
-    this._pulseChips();
-    this.render();
+  _serve(id, name) {
+    this.glass = { id, name, left: SIPS };
+    preloadStill(`${stillOf(id)}-left`);
   }
 
-  _pulseChips(previousBalance) {
-    const node = this.root.querySelector("[data-chip-balance]");
-    if (!node) return;
-    const next = this.session.wallet.balance;
-    node.textContent = fmtChips(next);
-    node.classList.remove("chip-pulse--up", "chip-pulse--down");
-    void node.offsetWidth;
-    if (previousBalance != null) {
-      node.classList.add(next > previousBalance ? "chip-pulse--up" : next < previousBalance ? "chip-pulse--down" : "chip-pulse--up");
-    } else {
-      node.classList.add("chip-pulse--up");
-    }
+  /** The drink in front of you. Each press takes a sip. */
+  _sipButton() {
+    const { glass } = this;
+    const button = el("button", { type: "button", className: "bar-sip" });
+    const show = () => {
+      button.innerHTML = drinkArt(glass.id, glass.left);
+      button.setAttribute("aria-label", glass.left ? `Sip the ${glass.name}, ${glass.left} of ${SIPS} left` : `Empty ${glass.name} glass. Clear it away`);
+      if (glass.left) button.append(el("span", { className: "bar-sip__hint", textContent: "Take a sip" }));
+    };
+    button.addEventListener("click", () => {
+      if (!glass.left) { this.glass = null; sfx("click"); this._bar(); return; }
+      glass.left -= 1;
+      sfx(glass.left ? "tick" : "push");
+      show();
+      if (!glass.left) this._speak("That one did not stand a chance. Another?");
+    });
+    show();
+    return button;
+  }
+
+  _speak(text) {
+    this._say = text;
+    this._words.lastElementChild.textContent = text;
+  }
+
+  /* Pouring your own */
+
+  _mixSide(glass) {
+    const { pour } = this;
+    const steps = el("ol", { className: "pour-steps" }, pour.parts.map((part) => el("li", {}, [el("i", { style: `background:${part.color}` }), el("span", { textContent: part.name }), el("small")])));
+    const button = el("button", { type: "button", className: "btn primary big pour-btn" });
+    const total = () => pour.layers.reduce((sum, layer) => sum + layer.amount, 0);
+    const markFor = (index) => pour.parts.slice(0, index + 1).reduce((sum, part) => sum + part.share, 0);
+    let index = pour.errors.length;
+    let pressedAt = 0;
+    let stop = null;
+    let tip = 0;
+    let time = 0;
+
+    const painter = pourPainter(pour.id);
+    glass.replaceChildren(painter.node);
+    const draw = () => painter.paint({ layers: pour.layers, mark: index < pour.parts.length ? markFor(index) : null, pour: pour.parts[index]?.key ?? null, tip, time });
+    /** Tip the bottle over or lift it, by `dt` seconds. */
+    const lean = (dt) => {
+      if (!reducedMotion()) time += dt;
+      const step = reducedMotion() ? 1 : dt / TIP_SECONDS;
+      tip = Math.max(0, Math.min(1, tip + (pour.on ? step : -step)));
+    };
+    const label = () => {
+      button.textContent = pour.on ? "Let go at the line" : `Pour the ${pour.parts[index].name.toLowerCase()}`;
+      [...steps.children].forEach((node, i) => { node.classList.toggle("is-now", i === index); node.classList.toggle("is-done", i < index); });
+    };
+    const start = () => {
+      if (pour.on || index >= pour.parts.length) return;
+      pour.on = true;
+      pressedAt = performance.now();
+      pour.layers.push({ color: pour.parts[index].color, amount: 0 });
+      sfx("push");
+      label();
+      stop = this._loop((dt) => {
+        pour.layers.at(-1).amount += dt * POUR_PER_SECOND;
+        lean(dt);
+        draw();
+        if (total() >= 1.06) { release(true); return false; }
+        return true;
+      });
+      this._onStop(() => { pour.on = false; });
+    };
+    const release = (force = false) => {
+      if (!pour.on || (!force && performance.now() - pressedAt < TAP_MS)) return;
+      stop?.();
+      pour.on = false;
+      const off = total() - markFor(index);
+      pour.errors.push(Math.abs(off));
+      steps.children[index].lastElementChild.textContent = Math.abs(off) < 0.018 ? "On the line" : off > 0 ? "A splash over" : "A little short";
+      index += 1;
+      sfx("tick");
+      if (index < pour.parts.length) {
+        label();
+        this._loop((dt) => { if (pour.on) return false; lean(dt); draw(); return tip > 0; });
+        return;
+      }
+      this._finishPour();
+    };
+    button.addEventListener("pointerdown", (e) => {
+      if (e.button) return;
+      e.preventDefault();
+      button.focus({ preventScroll: true });
+      if (pour.on) { release(true); return; }
+      button.setPointerCapture?.(e.pointerId);
+      start();
+    });
+    button.addEventListener("pointerup", () => release());
+    button.addEventListener("pointercancel", () => release(true));
+    button.addEventListener("contextmenu", (e) => e.preventDefault());
+    const isPress = (e) => e.key === " " || e.key === "Enter";
+    button.addEventListener("keydown", (e) => {
+      if (!isPress(e)) return;
+      e.preventDefault();
+      if (e.repeat) return;
+      if (pour.on) release(true); else start();
+    });
+    button.addEventListener("keyup", (e) => { if (isPress(e)) { e.preventDefault(); release(); } });
+    draw();
+    label();
+    return [
+      el("h2", { textContent: pour.name }), steps, button,
+      el("p", { className: "dim", textContent: "Hold the button, or tap once to start and again to stop." }),
+      choices([], { label: "Let the bar finish it", run: () => this._finishPour(true) }),
+    ];
+  }
+
+  _finishPour(handOver = false) {
+    const { pour } = this;
+    const { mix } = this.round;
+    const miss = pour.errors.reduce((sum, error) => sum + Math.max(0, error - 0.012), 0) / Math.max(1, pour.errors.length);
+    const result = finishMix(this.session, this.round, handOver ? 0 : Math.max(0, 100 - miss * 700));
+    this.pour = null;
+    this._serve(mix.drinkId, pour.name);
+    this._say = handOver ? "No shame in it. Here you go." : result.message;
+    this._result = handOver ? null : { ok: true, title: `${result.score} out of 100`, message: result.refund ? `You get ${fmtChips(result.refund)} back.` : "No money back this time." };
+    if (result.refund) celebrate("small"); else sfx("push");
+    this._paid();
+    this._bar();
+  }
+
+  /* The bill */
+
+  _settle() {
+    if (this.round.mix) this._finishPour(true);
+    const result = settleBarRound(this.session, this.round);
+    this.hooks.onPersist?.();
+    const leave = () => { if (this._fromList) this._list(); else this.close(); };
+    if (!result.drinks && !this.round.tab) { leave(); return; }
+    const counts = new Map();
+    for (const id of this.round.drinksOrdered) counts.set(id, (counts.get(id) ?? 0) + 1);
+    const rows = [...counts].map(([id, n]) => {
+      const drink = this.venue.drinks.find((entry) => entry.id === id);
+      return { label: n > 1 ? `${drink.name}, ${n}` : drink.name, value: fmtChips(drink.price * n) };
+    });
+    const extra = this.round.tab - rows.reduce((sum, row, i) => sum + this.venue.drinks.find((entry) => entry.id === [...counts.keys()][i]).price * [...counts.values()][i], 0);
+    if (extra) rows.push({ label: extra > 0 ? "Tips and rounds" : "Mixed it yourself", value: extra > 0 ? fmtChips(extra) : `-${fmtChips(-extra)}`, kind: extra < 0 ? "bonus" : "" });
+    this.phase = "bill";
+    this._screenKeyDown = null;
+    this._draw({
+      key: "bill", title: "Last call", line: this.venue.name, still: "bar", back: { label: this._fromList ? "All bars" : "Leave", run: leave },
+      body: [el("div", { className: "venue-bill" }, [
+        paper({ title: this.venue.name, lines: [`Served by ${BAR_ROOMS[this.venue.id].name}`], rows, totals: [{ label: "Paid", value: fmtChips(this.round.tab) }], foot: "Drink some water." }),
+        choices([{ label: "One more round", run: () => this._sit(this.venue.id) }], { label: this._fromList ? "Try another bar" : "Leave", run: leave }),
+      ])],
+    });
+    if (!reducedMotion()) this._panel.classList.add("is-billed");
   }
 }

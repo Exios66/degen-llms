@@ -1,23 +1,37 @@
-"""Mandalay Bay Pool Complex — CLI menus."""
+"""The pool deck in the terminal."""
 
 from __future__ import annotations
 
 from mandalay_bay.display import TerminalUI
+from mandalay_bay.hotel import fmt_chips
 from mandalay_bay.pool_complex import (
+    BEACH_CLUB_ACTIONS,
+    CABANA_SERVICES,
     POOL_EVENTS,
+    POOL_PRICES,
+    POOL_ZONES,
+    RAVE_MOVES,
+    RING_TARGETS,
     SHARK_SPECIES,
+    SOAKS,
+    SWELLS,
+    WAVE_BEATS,
     beach_club_action,
     book_cabana,
+    cabana_price,
     cabana_service,
+    cabana_today,
     ensure_pool_complex,
     enter_beach_club,
     enter_zone,
+    finish_wave,
     get_pool_summary,
     photograph_shark,
-    play_catch_wave,
     play_ring_toss,
+    rave_sequence,
     soak_hot_tub,
     start_rave_dance,
+    start_wave,
     submit_rave_move,
 )
 from mandalay_bay.session import PlayerSession
@@ -25,39 +39,28 @@ from mandalay_bay.session import PlayerSession
 
 def run_pool_complex(session: PlayerSession, ui: TerminalUI) -> None:
     ensure_pool_complex(session)
+    places = [
+        ("wave_pool", _run_wave_pool),
+        ("hot_tubs", _run_hot_tubs),
+        ("cabanas", _run_cabanas),
+        ("shark_reef", _run_shark_reef),
+        ("beach_club", _run_beach_club),
+        ("beach_rave", _run_beach_rave),
+    ]
     while True:
-        ui.banner("Mandalay Bay — Pool Complex")
+        ui.banner("The pool deck")
         ui.chip_line(session.wallet.balance)
-        ui.dim("11 acres · wave pool · cabanas · shark reef · beach club · rave")
         ui.dim(get_pool_summary(session))
         choice = ui.menu_choice(
-            [
-                "Wave Pool — catch the wave / ring toss",
-                "Hot Tubs — soak & gossip",
-                "Private Cabanas — book & relax",
-                "Shark Reef Aquarium — photo quest",
-                "Topless Beach Club — 21+ deck",
-                "Beach Rave — dance minigame",
-                "Event log",
-            ],
-            title="Pool complex:",
+            [f"{POOL_ZONES[zone_id]['label']}: {POOL_ZONES[zone_id]['description']}" for zone_id, _ in places] + ["Stories found"],
+            title="Where to?",
             back_label="Back to hotel lobby",
         )
         if choice == 0:
             return
-        if choice == 1:
-            _run_wave_pool(session, ui)
-        elif choice == 2:
-            _run_hot_tubs(session, ui)
-        elif choice == 3:
-            _run_cabanas(session, ui)
-        elif choice == 4:
-            _run_shark_reef(session, ui)
-        elif choice == 5:
-            _run_beach_club(session, ui)
-        elif choice == 6:
-            _run_beach_rave(session, ui)
-        elif choice == 7:
+        if choice <= len(places):
+            places[choice - 1][1](session, ui)
+        else:
             _run_pool_events(ui, session)
 
 
@@ -69,130 +72,135 @@ def _show_result(ui: TerminalUI, res) -> None:
     ui.pause()
 
 
+def _priced(entry: dict) -> str:
+    return f"{entry['label']} ({fmt_chips(entry['price'])})" if entry["price"] else entry["label"]
+
+
 def _run_wave_pool(session: PlayerSession, ui: TerminalUI) -> None:
     enter_zone(session, "wave_pool")
     while True:
         ui.banner("Wave Pool")
+        ui.chip_line(session.wallet.balance)
         pick = ui.menu_choice(
-            ["Catch the wave (timing)", "Ring toss ($10+)"],
+            [
+                f"Catch a wave ({fmt_chips(POOL_PRICES['wave'])})",
+                f"Ring toss ({fmt_chips(POOL_PRICES['ring_min'])} to {fmt_chips(POOL_PRICES['ring_max'])})",
+            ],
             title="Wave pool:",
         )
         if pick == 0:
             return
         if pick == 1:
-            timing = ui.menu_choice(
-                ["Jump early", "Ride the crest", "Bail late"],
-                title="Timing:",
-            )
-            if timing == 0:
-                continue
-            _show_result(ui, play_catch_wave(session, timing - 1))
-        elif pick == 2:
-            bet_str = ui.prompt("Bet amount (min 10): ")
-            try:
-                bet = int(bet_str)
-            except ValueError:
-                ui.error("Invalid bet.")
-                ui.pause()
-                continue
-            target = ui.menu_choice(
-                ["Inner tube", "Lifeguard tower", "Cabana post"],
-                title="Target:",
-            )
-            if target == 0:
-                continue
-            _show_result(ui, play_ring_toss(session, bet, target - 1))
+            _ride_wave(session, ui)
+        else:
+            _toss_ring(session, ui)
+
+
+def _ride_wave(session: PlayerSession, ui: TerminalUI) -> None:
+    start = start_wave(session)
+    if not start.ok:
+        _show_result(ui, start)
+        return
+    pc = ensure_pool_complex(session)
+    swell = next(s for s in SWELLS if s["id"] == pc.wave_swell)
+    lulls = ", ".join(["lull"] * (pc.wave_target - 1))
+    ui.print(f"A {swell['label'].lower()} rolls in. Lou calls the count: {lulls}, crest.")
+    beat = ui.menu_choice([f"Beat {n}" for n in range(1, WAVE_BEATS + 1)], title="Jump on which beat?", allow_back=False)
+    miss = abs(beat - pc.wave_target)
+    _show_result(ui, finish_wave(session, "perfect" if miss == 0 else "good" if miss == 1 else "miss"))
+
+
+def _toss_ring(session: PlayerSession, ui: TerminalUI) -> None:
+    try:
+        bet = int(ui.prompt("How much a throw? "))
+    except ValueError:
+        ui.error("Enter a whole number of chips.")
+        ui.pause()
+        return
+    target = ui.menu_choice(
+        [f"{t['label']}: pays {t['pays']} times your bet, {t['chance']:.0%} chance" for t in RING_TARGETS],
+        title="Target:",
+    )
+    if target:
+        _show_result(ui, play_ring_toss(session, bet, target - 1))
 
 
 def _run_hot_tubs(session: PlayerSession, ui: TerminalUI) -> None:
     enter_zone(session, "hot_tubs")
-    pick = ui.menu_choice(
-        ["Overhear gossip (Steve Harvey rumor)", "Relax & soak", "Odds challenge"],
-        title="Hot tubs:",
-    )
-    if pick == 0:
-        return
-    choices = ["gossip", "relax", "challenge"]
-    _show_result(ui, soak_hot_tub(session, choices[pick - 1]))
+    pick = ui.menu_choice([soak["label"] for soak in SOAKS.values()], title="Hot tubs:")
+    if pick:
+        _show_result(ui, soak_hot_tub(session, list(SOAKS)[pick - 1]))
 
 
 def _run_cabanas(session: PlayerSession, ui: TerminalUI) -> None:
     enter_zone(session, "cabanas")
     while True:
-        pick = ui.menu_choice(
-            ["Book cabana ($200)", "Bottle service ($85)", "Nap", "People-watch"],
-            title="Cabanas:",
-        )
+        rent = "Your cabana is booked for today" if cabana_today(session) else f"Rent a cabana for the day ({fmt_chips(cabana_price(session))})"
+        pick = ui.menu_choice([rent] + [_priced(s) for s in CABANA_SERVICES.values()], title="Cabanas:")
         if pick == 0:
             return
-        if pick == 1:
-            _show_result(ui, book_cabana(session))
-        elif pick == 2:
-            _show_result(ui, cabana_service(session, "bottle"))
-        elif pick == 3:
-            _show_result(ui, cabana_service(session, "nap"))
-        elif pick == 4:
-            _show_result(ui, cabana_service(session, "people_watch"))
+        _show_result(ui, book_cabana(session) if pick == 1 else cabana_service(session, list(CABANA_SERVICES)[pick - 2]))
 
 
 def _run_shark_reef(session: PlayerSession, ui: TerminalUI) -> None:
     enter_zone(session, "shark_reef")
-    labels = [s["label"] for s in SHARK_SPECIES.values()]
-    pick = ui.menu_choice(labels, title="Photograph species:")
-    if pick == 0:
-        return
-    species_id = list(SHARK_SPECIES.keys())[pick - 1]
-    _show_result(ui, photograph_shark(session, species_id))
+    pick = ui.menu_choice([s["label"] for s in SHARK_SPECIES.values()], title="Photograph species:")
+    if pick:
+        _show_result(ui, photograph_shark(session, list(SHARK_SPECIES)[pick - 1]))
 
 
 def _run_beach_club(session: PlayerSession, ui: TerminalUI) -> None:
     while True:
-        pick = ui.menu_choice(
-            ["Enter / re-enter (cover $75)", "Pool bar ($18)", "Sun deck", "VIP rope ($50)"],
-            title="Topless Beach Club (21+):",
-        )
+        if not ensure_pool_complex(session).flags.get("beach_club_pass"):
+            pick = ui.menu_choice([f"Pay the {fmt_chips(POOL_PRICES['cover'])} cover"], title="Beach Club, guests over 21:")
+            if pick == 0:
+                return
+            _show_result(ui, enter_beach_club(session))
+            continue
+        enter_zone(session, "beach_club")
+        pick = ui.menu_choice([_priced(a) for a in BEACH_CLUB_ACTIONS.values()], title="Beach Club, guests over 21:")
         if pick == 0:
             return
-        if pick == 1:
-            _show_result(ui, enter_beach_club(session))
-        elif pick == 2:
-            _show_result(ui, beach_club_action(session, "bar"))
-        elif pick == 3:
-            _show_result(ui, beach_club_action(session, "sun_deck"))
-        elif pick == 4:
-            _show_result(ui, beach_club_action(session, "vip_rope"))
+        _show_result(ui, beach_club_action(session, list(BEACH_CLUB_ACTIONS)[pick - 1]))
 
 
 def _run_beach_rave(session: PlayerSession, ui: TerminalUI) -> None:
     enter_zone(session, "beach_rave")
-    start_rave_dance(session)
     while True:
-        pick = ui.menu_choice(
-            ["Fist pump", "Shuffling", "Glow spin"],
-            title="Match the beat:",
-        )
+        waiting = bool(ensure_pool_complex(session).rave_moves)
+        pick = ui.menu_choice(["Finish your dance" if waiting else f"Dance ({fmt_chips(POOL_PRICES['rave'])})"], title="Beach rave:")
+        if pick == 0:
+            return
+        start = start_rave_dance(session)
+        if not start.ok:
+            _show_result(ui, start)
+            continue
+        _dance(session, ui)
+
+
+def _dance(session: PlayerSession, ui: TerminalUI) -> None:
+    pc = ensure_pool_complex(session)
+    while pc.rave_moves:
+        if pc.rave_step == 0:
+            ui.print(f"The pads light up: {', '.join(RAVE_MOVES[m] for m in rave_sequence(session))}.")
+            ui.pause()
+            ui.print("\n" * 30)
+        pick = ui.menu_choice(list(RAVE_MOVES), title=f"Move {pc.rave_step + 1}:", back_label="Step off the floor")
         if pick == 0:
             return
         res = submit_rave_move(session, pick - 1)
-        _show_result(ui, res)
-        if "Sequence hit" in res.message:
-            return
+        if res.over:
+            _show_result(ui, res)
+        else:
+            ui.success(res.message)
 
 
 def _run_pool_events(ui: TerminalUI, session: PlayerSession) -> None:
     pc = ensure_pool_complex(session)
-    ui.banner("Pool Complex Event Log")
-    if pc.unlocked_events:
-        ui.print("Unlocked:")
-        for event_id in pc.unlocked_events:
-            evt = POOL_EVENTS.get(event_id, {})
-            ui.success(f"  {evt.get('label', event_id)} — {evt.get('narrative', '')}")
-    else:
-        ui.dim("Nothing unlocked yet.")
-    locked = [e for k, e in POOL_EVENTS.items() if k not in pc.unlocked_events]
-    if locked:
-        ui.print("")
-        ui.dim("Still on the table:")
-        for evt in locked:
-            ui.dim(f"  {evt['label']}")
+    ui.banner("Stories from the pool deck")
+    for event_id, event in POOL_EVENTS.items():
+        if event_id in pc.unlocked_events:
+            ui.success(f"{event['label']}: {event['narrative']}")
+        else:
+            ui.dim(f"{event['label']}: not yet")
     ui.pause()

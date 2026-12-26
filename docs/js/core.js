@@ -20,26 +20,14 @@ import {
 } from "./profileCache.js";
 import {
   flushCasinoTime,
-  formatCasinoTimeInGame,
-  formatCasinoTimeLabel,
-  formatPlayTimeReal,
-  formatPlayTimeSummary,
   formatSaveSlotPlayTimes,
   getCasinoTimeMs,
 } from "./casino-time.js";
-import { formatVegasDateTimeShort } from "./vegas-time.js";
 
 export const CASINO_NAME = "The Mandalay Bay";
 export const SAVE_VERSION = 8;
 
-export {
-  formatCasinoTimeInGame,
-  formatCasinoTimeLabel,
-  formatPlayTimeReal,
-  formatPlayTimeSummary,
-  formatSaveSlotPlayTimes,
-  getCasinoTimeMs,
-};
+export { formatSaveSlotPlayTimes, getCasinoTimeMs };
 
 /** New arrivals start on the sidewalk and walk in through the gold doors. */
 export const RPG_START_MAP = "strip_sidewalk";
@@ -135,17 +123,18 @@ export function hasCasinoProfileProgress(session) {
   if ((session.casinoTimeMs ?? 0) > 0) return true;
   if (session.hotel?.foundReservation || session.hotel?.reachedRoom) return true;
   if ((session.rewards?.lifetimeWagered ?? 0) > 0) return true;
+  if (session.wallet?.transactions.some((row) => row.kind === TransactionKind.SPEND)) return true;
   if ((session.amenities?.purchasedItems?.length ?? 0) > 0) return true;
   return false;
 }
 
-/** Slot was played in the web terminal but has not entered the overworld yet. */
+/** Slot was played in the casino but has not entered the resort walk yet. */
 export function isCasinoOnlyProfile(session) {
   return hasCasinoProfileProgress(session) && !hasRpgProgress(session.rpg);
 }
 
 /**
- * Prepare a shared save slot for pixel RPG without erasing casino progress.
+ * Prepare a shared save slot for the resort walk without erasing casino progress.
  * @returns {{ session: PlayerSession, importedFromCasino: boolean, needsCharacterSetup: boolean }}
  */
 export function bootstrapSessionForRpg(session) {
@@ -177,7 +166,15 @@ export const TransactionKind = {
   REFUND: "refund",
   /** Promotional chips (pit-boss free play): not a win, not a buy-in. */
   COMP: "comp",
+  /** Bought from the resort, or money back on it (then the amount is positive): never a bet. */
+  SPEND: "spend",
 };
+
+/**
+ * Ledger places that sell things. Their rows are spending unless the caller says WAGER or WIN,
+ * as the ring toss and the club's card table do. Mirrors SERVICES in mandalay_bay/chips.py.
+ */
+const SERVICES = new Set(["hotel", "dining", "bar", "shopping", "spa", "pool", "gentlemans_club", "limo", "rideshare", "strip", "phone"]);
 
 export function fmtChips(amount) {
   return `$${Number(amount).toLocaleString("en-US")}`;
@@ -191,19 +188,27 @@ export function signedChips(value) {
 
 export { secureRandom, secureRandomInt };
 
-export function fisherYatesShuffle(arr) {
-  for (let i = arr.length - 1; i > 0; i--) {
-    const j = secureRandomInt(0, i);
-    [arr[i], arr[j]] = [arr[j], arr[i]];
-  }
-  return arr;
-}
+/** Newest ledger rows kept in a save. Older ones live on as totals, so a long
+ *  career still fits in browser storage. */
+export const LEDGER_LIMIT = 400;
+
+const isPlay = (kind) => ![TransactionKind.BUY_IN, TransactionKind.CASH_OUT, TransactionKind.SPEND].includes(kind);
 
 export class ChipWallet {
   constructor(balance = 1000) {
     if (!Number.isFinite(balance) || balance < 0) throw new Error("Chip balance must be finite and nonnegative");
     this.balance = balance;
     this.transactions = [];
+    /** Totals of the rows that have left the ledger. */
+    this.archived = { count: 0, wagered: 0, net: 0 };
+  }
+
+  _trim() {
+    for (const row of this.transactions.splice(0, Math.max(0, this.transactions.length - LEDGER_LIMIT))) {
+      this.archived.count += 1;
+      if (row.kind === TransactionKind.WAGER) this.archived.wagered += Math.abs(row.amount);
+      if (isPlay(row.kind)) this.archived.net += row.amount;
+    }
   }
 
   _record(kind, amount, activity, description) {
@@ -215,20 +220,22 @@ export class ChipWallet {
       description,
       balanceAfter: this.balance,
     });
+    // Trimming in batches keeps settling a bet cheap.
+    if (this.transactions.length > LEDGER_LIMIT * 1.25) this._trim();
   }
 
   canAfford(amount) {
     return Number.isFinite(amount) && amount > 0 && this.balance >= amount;
   }
 
-  debit(amount, activity, description) {
+  debit(amount, activity, description, kind = SERVICES.has(activity) ? TransactionKind.SPEND : TransactionKind.WAGER) {
     if (!this.canAfford(amount)) return false;
     this.balance -= amount;
-    this._record(TransactionKind.WAGER, -amount, activity, description);
+    this._record(kind, -amount, activity, description);
     return true;
   }
 
-  credit(amount, activity, description, kind = TransactionKind.WIN) {
+  credit(amount, activity, description, kind = SERVICES.has(activity) ? TransactionKind.SPEND : TransactionKind.WIN) {
     if (!Number.isFinite(amount) || !Number.isFinite(this.balance + amount)) throw new Error("Credit must be finite");
     if (amount <= 0) return;
     this.balance += amount;
@@ -261,10 +268,14 @@ export class ChipWallet {
     }
   }
 
+  /** Lifetime result of play, leaving out chips bought, cashed and spent around the resort. */
   get netSession() {
-    return this.transactions
-      .filter((t) => t.kind !== TransactionKind.BUY_IN && t.kind !== TransactionKind.CASH_OUT)
-      .reduce((sum, t) => sum + t.amount, 0);
+    return this.transactions.reduce((sum, t) => sum + (isPlay(t.kind) ? t.amount : 0), this.archived.net);
+  }
+
+  /** Lifetime chips bet on games. */
+  get totalWagered() {
+    return this.transactions.reduce((sum, t) => sum + (t.kind === TransactionKind.WAGER ? Math.abs(t.amount) : 0), this.archived.wagered);
   }
 
   recentTransactions(limit = 10) {
@@ -272,12 +283,14 @@ export class ChipWallet {
   }
 
   toJSON() {
-    return { balance: this.balance, transactions: this.transactions };
+    return { balance: this.balance, transactions: this.transactions, archived: this.archived };
   }
 
   static fromJSON(data) {
     const w = new ChipWallet(data.balance ?? 1000);
     w.transactions = data.transactions ?? [];
+    w.archived = { ...w.archived, ...data.archived };
+    w._trim();
     return w;
   }
 }
@@ -329,6 +342,8 @@ export class PlayerSession {
     // Chips parked on a live Hold'em table. Persisted so a reload/crash can
     // return the remaining stack instead of losing every chip on the felt.
     this.holdemEscrow = 0;
+    /** What each table has to tell the player next time, see while-away.js. */
+    this.tableWords = {};
   }
 
   statFor(activity) {
@@ -375,6 +390,7 @@ export class PlayerSession {
       casinoTimeMs: this.casinoTimeMs ?? 0,
       holdemEscrow: this.holdemEscrow ?? 0,
     };
+    if (Object.keys(this.tableWords).length) payload.tableWords = this.tableWords;
     if (this.rpg) payload.rpg = this.rpg;
     if (this.rewards) payload.rewards = this.rewards;
     if (this.hotel) payload.hotel = this.hotel;
@@ -425,6 +441,7 @@ export class PlayerSession {
     s.casinoTimeMs = data.casinoTimeMs ?? 0;
     const escrow = Number(data.holdemEscrow);
     s.holdemEscrow = Number.isFinite(escrow) && escrow > 0 ? Math.floor(escrow) : 0;
+    s.tableWords = Object.fromEntries(Object.entries(data.tableWords ?? {}).filter(([, line]) => typeof line === "string"));
     return s;
   }
 }
@@ -507,13 +524,16 @@ function writeLibrary(lib) {
   // Serialise once: the mirror cache holds the same payload, so re-stringifying
   // it there would double the cost of every save.
   let raw = null;
+  let saved = false;
   try {
     raw = JSON.stringify(lib);
     localStorage.setItem(LIBRARY_KEY, raw);
+    saved = true;
   } catch {
     /* The independent cache can still succeed when the main key fails. */
   }
   mirrorLibraryToCache(lib, raw);
+  return saved;
 }
 
 function touchRecent(lib, slotId) {
@@ -572,6 +592,20 @@ function validateSlotId(slotId) {
   if (!Number.isInteger(slotId) || slotId < 1 || slotId > MAX_SLOTS) throw new Error(`slotId must be between 1 and ${MAX_SLOTS}`);
 }
 
+/**
+ * A saved table stack means the tab closed mid-session. The table itself is
+ * not persisted, so return the last known stack and clear the marker.
+ * Returns true when there was one, and the caller stores the result.
+ */
+function recoverTableStack(session) {
+  const { holdemEscrow: stack } = session;
+  if (stack <= 0) return false;
+  session.wallet.credit(stack, "holdem", "Hold'em table stack recovered");
+  session.holdemEscrow = 0;
+  session.tableWords["holdem-play"] = `Your hold'em table closed while you were away. The ${fmtChips(stack)} you had left there is back with your chips.`;
+  return true;
+}
+
 export function loadSlot(slotId) {
   validateSlotId(slotId);
   const lib = loadLibrary();
@@ -584,30 +618,25 @@ export function loadSlot(slotId) {
     return null;
   }
   session.slotId = slotId;
-  // A saved table stack means the tab closed mid-session. The table itself is
-  // not persisted, so return the last known stack and clear the marker in the
-  // stored slot in the same pass (idempotent across repeated loads).
-  if (session.holdemEscrow > 0) {
-    session.wallet.credit(session.holdemEscrow, "holdem", "Hold'em table stack recovered");
-    session.holdemEscrow = 0;
-    lib.slots[String(slotId)] = session.toJSON();
-  }
+  if (recoverTableStack(session)) lib.slots[String(slotId)] = session.toJSON();
   touchRecent(lib, slotId);
   writeLibrary(lib);
   setActiveSlotId(slotId);
   return session;
 }
 
+/** Write the session to its slot. Returns false when nothing reached the browser's storage. */
 export function saveSlot(session) {
-  if (session.slotId == null) return;
+  if (session.slotId == null) return false;
   validateSlotId(session.slotId);
   flushCasinoTime(session);
   const lib = loadLibrary();
   lib.slots[String(session.slotId)] = session.toJSON();
   updateSummary(lib, session);
   touchRecent(lib, session.slotId);
-  writeLibrary(lib);
+  const saved = writeLibrary(lib);
   setActiveSlotId(session.slotId);
+  return saved;
 }
 
 export function deleteSlot(slotId) {
@@ -652,12 +681,9 @@ export function createSlot(slotId, { playerName = "Guest", chips = 1000, label =
 }
 
 export function formatSaveTime(iso) {
-  if (!iso) return "never";
-  try {
-    return formatVegasDateTimeShort(iso);
-  } catch {
-    return "unknown";
-  }
+  const when = new Date(iso ?? NaN);
+  if (Number.isNaN(when.getTime())) return "never";
+  return when.toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
 }
 
 export function createGuestSession({ playerName = "Guest", chips = 1000, useColor = true, useUnicode = true } = {}) {
@@ -669,6 +695,30 @@ export function createGuestSession({ playerName = "Guest", chips = 1000, useColo
     slotId: null,
     slotLabel: "Guest visit (no save)",
   });
+}
+
+const GUEST_VISIT_KEY = "mandalay-bay-guest-visit";
+
+/** Keep a guest's visit for this browser tab, so the casino and the walk can hand it over. */
+export function keepGuestVisit(session) {
+  try {
+    sessionStorage.setItem(GUEST_VISIT_KEY, JSON.stringify(session.toJSON()));
+  } catch {
+    /* storage blocked: the other side starts a new guest */
+  }
+}
+
+/** The visit this tab is carrying, or null. */
+export function loadGuestVisit() {
+  try {
+    const data = JSON.parse(sessionStorage.getItem(GUEST_VISIT_KEY));
+    if (!data || data.slotId != null) return null;
+    const session = PlayerSession.fromJSON(data);
+    if (recoverTableStack(session)) keepGuestVisit(session);
+    return session;
+  } catch {
+    return null;
+  }
 }
 
 export const ACTIVITIES = {
@@ -684,42 +734,42 @@ export const ACTIVITIES = {
     name: "Texas Hold'em",
     floor: "Table Games",
     minBet: 10,
-    description: "No-limit Hold'em vs 4 AI opponents — full streets through showdown.",
+    description: "No-limit Hold'em against one to four players, from the blinds to the showdown.",
   },
   roulette: {
     id: "roulette",
     name: "Mandalay Roulette",
     floor: "Table Games",
     minBet: 5,
-    description: "European single-zero wheel — straights, colors, dozens, and even-money bets.",
+    description: "Single-zero wheel with every inside and outside bet.",
   },
   craps: {
     id: "craps",
     name: "Mandalay Craps",
     floor: "Table Games",
     minBet: 5,
-    description: "Dice table — Pass / Don't Pass, Field, props, and hardways.",
+    description: "Pass, come, place, buy, lay, field, hardways and props, with 3-4-5x odds.",
   },
   slots: {
     id: "slots",
     name: "Mandalay Bay Slots",
     floor: "Slot Machines",
     minBet: 1,
-    description: "37 three-reel and video cabinets, from penny slots to linked progressives.",
+    description: "Three-reel and video cabinets, from penny slots to linked progressives.",
   },
   lottery: {
     id: "lottery",
     name: "Mandalay Lottery",
     floor: "Lottery Counter",
     minBet: 2,
-    description: "Pick 3/4, Mega/Powerball jackpot draws, and instant scratchers.",
+    description: "Pick 3, Pick 4, two jackpot draws and instant scratchers.",
   },
   sportsbook: {
     id: "sportsbook",
     name: "Mandalay Sports Book",
     floor: "Sports Book",
     minBet: 10,
-    description: "125+ stored sports scenarios and prediction markets — ML, spread, totals, props, parlays, futures.",
+    description: "Games, matches, golf and fights with spreads, totals, props, parlays and futures, plus prediction markets.",
   },
   trading_desk: {
     id: "trading_desk",
@@ -733,28 +783,28 @@ export const ACTIVITIES = {
     name: "Mandalay Arcade",
     floor: "Arcade Alley",
     minBet: 5,
-    description: "Vegas-styled CRT cabinets — Strip Cross, Neon Invaders, Breakout, Showgirl Beat.",
+    description: "Arcade cabinets that pay in prize tickets: Strip Cross, Neon Invaders, Breakout and Showgirl Beat.",
   },
   horse_racing: {
     id: "horse_racing",
     name: "Mandalay Racing",
     floor: "Racing Pavilion",
     minBet: 5,
-    description: "Simulated thoroughbred racing — win, place, and show wagers.",
+    description: "Thoroughbred racing with win, place, show and exotic bets.",
   },
   dressage: {
     id: "dressage",
     name: "Dressage Arena",
     floor: "Equestrian Arena",
     minBet: 5,
-    description: "Score-based dressage competition — bet on the top-placing horse and rider.",
+    description: "Five judges mark every movement. Bet on the horse and rider they place highest.",
   },
   jumper: {
     id: "jumper",
     name: "Show Jumping",
     floor: "Equestrian Arena",
     minBet: 5,
-    description: "Fault-and-time show jumping — wager on clear rounds and podium finishes.",
+    description: "Show jumping against the clock. Bet on clear rounds and podium finishes.",
   },
 };
 

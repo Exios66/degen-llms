@@ -1,0 +1,114 @@
+/* What the blackjack and hold'em tables share: cards, chips in flight, and the screens where you pick a table. */
+
+.game:is(.bj, .hd, .roulette, .craps) { user-select: none; -webkit-user-select: none; }
+
+/* The dock is the end of the page, so nothing is left to scroll to under it. */
+#app:has(> .game:is(.bj, .hd)) { padding-bottom: 0.8rem; }
+
+.game:is(.bj, .hd) .game__top .odds-note { min-height: 44px; }
+
+/* In the walk the table sits in a panel with its own edges. */
+.terminal-host-mount .game:is(.bj, .hd) .game__dock { padding-right: 1rem; }
+
+/* The dock fills the bottom of a phone, so the page's own phone button sits above it until it is opened. */
+@media (max-width: 640px) {
+  #app:has(> .game:is(.bj, .hd, .roulette, .craps)) { padding-top: calc(var(--hud-h) + 0.6rem); padding-bottom: 0; }
+  .game:is(.bj, .hd) .game__top { gap: 0.2rem 0.5rem; }
+  .game:is(.bj, .hd) .game__top h1 { font-size: 1.35rem; }
+  .game:is(.bj, .hd) .game__top .dim { font-size: 0.82rem; }
+  .game:is(.bj, .hd) .game__top .action-bar { flex-flow: row nowrap; gap: 0.35rem; }
+  .game:is(.bj, .hd) .game__top .odds-note { padding-inline: 0.6rem; font-size: 0.8rem; white-space: nowrap; }
+  .game:is(.bj, .hd) .wd-leave.menu-btn { width: auto; padding-inline: 0.6rem 0.2rem; white-space: nowrap; }
+  .game:is(.bj, .hd) .wd-leave .num { display: none; }
+  .terminal-host-mount .game:is(.bj, .hd) { --game-room: calc(100dvh - 98px); }
+  .terminal-host-mount .hd-felt { height: auto; min-height: 390px; }
+  #app:has(> .card-menu) { padding-top: calc(var(--hud-h) + 0.6rem); }
+  #app > .game:is(.bj, .hd) { --game-room: calc(var(--app-vh, 100dvh) - var(--hud-h) - 0.6rem); }
+}
+
+/* ── Playing cards ──────────────────────────────────────────────────────── */
+
+.playing-card {
+  --card-w: 72px; --deal-delay: 0ms;
+  position: relative; flex: none; width: var(--card-w); aspect-ratio: 5 / 7; perspective: 700px;
+}
+.playing-card__inner { position: relative; width: 100%; height: 100%; transform-style: preserve-3d; border-radius: 9%; box-shadow: 0 2px 4px rgba(0, 0, 0, 0.35), 0 8px 18px rgba(0, 0, 0, 0.32); }
+.playing-card__inner img { position: absolute; inset: 0; width: 100%; height: 100%; backface-visibility: hidden; user-select: none; pointer-events: none; }
+.playing-card__back { transform: rotateY(180deg); }
+.playing-card--back .playing-card__back { transform: none; }
+.playing-card--empty { border: 2px dashed rgba(255, 240, 205, 0.28); border-radius: 8px; }
+.playing-card--deal { animation: card-deal 0.42s cubic-bezier(0.2, 0.75, 0.25, 1) var(--deal-delay) backwards; }
+.playing-card--flip .playing-card__inner { animation: card-flip 0.5s cubic-bezier(0.4, 0.1, 0.3, 1) var(--deal-delay) backwards; }
+@keyframes card-deal { from { opacity: 0; transform: translate(min(34vw, 320px), -190px) rotate(38deg) scale(0.9); } 30% { opacity: 1; } }
+@keyframes card-flip { from { transform: rotateY(180deg); } 50% { transform: rotateY(90deg) translateZ(26px) scale(1.06); } }
+.flying-chip { position: absolute !important; z-index: 30; pointer-events: none; }
+
+/* ── Choosing and setting up a card table ───────────────────────────────── */
+
+.card-menu { max-width: 720px; margin-inline: auto; }
+.card-menu h1 { margin-bottom: 0.6rem; color: var(--brass-100); }
+.card-menu__limits { margin: 1rem 0 0.4rem; color: var(--sand); }
+.card-menu__choice { min-height: 68px; padding-block: 0.8rem; }
+.card-menu__choice strong { display: block; color: var(--brass-100); font-size: 1.08rem; }
+.card-menu__choice .num { top: 1rem; }
+.card-menu__back.menu-btn { width: auto; }
+.setup-row { display: grid; grid-template-columns: minmax(130px, 0.6fr) 1fr; align-items: center; gap: 0.4rem 1rem; margin: 0.7rem 0; }
+.setup-row:has(> .seat-picker) { margin-block: 1.1rem; }
+.setup-row > span { color: var(--sand); font-weight: 550; }
+.segments { display: flex; gap: 0.2rem; padding: 0.25rem; border-radius: 16px; background: var(--inset); }
+.segments > button { flex: 1; white-space: nowrap; min-height: 44px; padding: 0.3rem 0.5rem; border: 0; border-radius: 12px; background: none; color: var(--sand); font-weight: 650; cursor: pointer; }
+.segments--grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(76px, 1fr)); }
+.segments--grid > button { padding-inline: 0.1rem; font-size: 0.9rem; }
+.segments > button:disabled { opacity: 0.4; cursor: default; }
+.segments > button:hover { background: rgba(255, 217, 138, 0.12); }
+.segments > button[aria-checked="true"] { background: var(--brass-fill); color: #2a1507; }
+.seat-picker { display: flex; justify-content: center; align-items: flex-end; gap: 0.35rem; min-height: 104px; padding: 0.9rem 0.8rem 0.8rem; border-radius: 12px 12px 90px 90px / 12px 12px 70px 70px; background: radial-gradient(120% 100% at 50% 0%, var(--felt-light), var(--felt) 50%, var(--felt-dark)); box-shadow: 0 0 0 7px #54301a, 0 0 0 8px var(--brass-700); }
+.seat-picker button { flex: 0 1 48px; min-width: 0; height: 48px; padding: 0; border: 1.5px solid rgba(255, 228, 170, 0.5); border-radius: 50%; background: rgba(3, 26, 22, 0.3); color: var(--brass-100); font-weight: 650; translate: 0 calc(var(--lift) * -26px); cursor: pointer; }
+.seat-picker button[aria-checked="true"] { border-color: transparent; background: var(--brass-fill); color: #2a1507; }
+@media (max-width: 640px) {
+  .setup-row { grid-template-columns: 1fr; margin: 0.65rem 0; }
+  /* The button to sit down stays in reach, clear of the phone in the corner. */
+  .card-menu > .action-bar { position: sticky; z-index: 5; bottom: 0; flex-flow: row nowrap; margin: 1rem -0.6rem -0.4rem; padding: 1rem 4rem 0.7rem 0.6rem; background: linear-gradient(transparent, #1f1030 16px); }
+  .card-menu > .action-bar .btn.primary { flex: 1; width: auto; padding-inline: 1rem; white-space: nowrap; }
+}
+
+/* ── A phone on its side ────────────────────────────────────────────────── */
+
+/* The table takes the left of the screen; the chips and buttons stay beside it. */
+@media (max-height: 500px) and (min-width: 600px) {
+  #app:has(> .game:is(.bj, .hd, .roulette, .craps)) { padding-top: calc(var(--hud-h) + 0.4rem); padding-bottom: 0.4rem; }
+  .game:is(.bj, .hd, .roulette, .craps) {
+    --pin: calc(var(--hud-h) + 0.4rem); --room: calc(var(--app-vh, 100dvh) - var(--hud-h) - 0.8rem); --top-h: 48px;
+    grid-template: repeat(4, auto) / minmax(0, 1fr) var(--side, 284px); align-items: start; gap: 0 0.8rem;
+  }
+  .terminal-host-mount .game:is(.bj, .hd, .roulette, .craps) { --room: calc(100dvh - 112px); }
+  .game:is(.bj, .hd, .roulette, .craps) > * { grid-column: 1; }
+  .game:is(.bj, .hd, .roulette, .craps) > :is(.game__top, .game__dock) { position: sticky; grid-column: 2; grid-row: 1 / -1; }
+  .game:is(.bj, .hd, .roulette, .craps) > .game__top { top: var(--pin); z-index: 1; display: block; }
+  .game:is(.bj, .hd, .roulette, .craps) > .game__top > div:first-child { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .game:is(.bj, .hd, .roulette, .craps) > .game__top > .action-bar { display: flex; flex-flow: row wrap; justify-content: space-between; gap: 0.2rem; margin: 0; }
+  .game:is(.bj, .hd, .roulette, .craps) > .game__top .dealer-spot { display: none; }
+  .game:is(.bj, .hd, .roulette, .craps) > .game__top .odds-note { min-height: 44px; padding-inline: 0.55rem; font-size: 0.76rem; white-space: nowrap; }
+  .game:is(.bj, .hd, .roulette, .craps) > .game__top .wd-leave { width: auto; padding-inline: 0.2rem; font-size: 0.84rem; white-space: nowrap; }
+  .game:is(.bj, .hd, .roulette, .craps) > .game__top .wd-leave .num { display: none; }
+  .game:is(.bj, .hd, .roulette, .craps) > .game__dock { top: calc(var(--pin) + var(--top-h)); bottom: auto; margin: var(--top-h) 0 0; padding: 0.5rem 0.6rem; border-radius: var(--r-m); box-shadow: none; }
+  .game:is(.bj, .hd, .roulette, .craps) :is(.wd-dock, .hd-rest) { grid-template-columns: 1fr; gap: 0.35rem; }
+  .game:is(.bj, .hd, .roulette, .craps) .wd-dock > * { grid-area: auto; }
+  .game:is(.bj, .hd, .roulette, .craps) .wd-readout { order: 1; grid-auto-flow: column; justify-content: space-between; align-items: baseline; text-align: left; font-size: 0.88rem; }
+  .game .wd-readout__sitting { font-size: 0.8rem; }
+  .game:is(.bj, .hd, .roulette, .craps) .btn.wd-go { order: 2; min-height: 48px; }
+  .game .wd-tray { min-height: 58px; }
+  .game .wd-dock .chip-tray { justify-content: space-around; gap: 0; padding: 0.65rem 0 0.2rem; }
+  .game .wd-dock .chip-tray .chip { --size: 44px !important; }
+  .game .wd-tools { justify-content: space-between; }
+  .game .btn.wd-tool { flex: 1; min-width: 0; min-height: 46px; padding-inline: 0; font-size: 0.7rem; }
+  .game .btn.wd-tool kbd { display: none; }
+}
+
+/* A laptop with a short window: the bets, your cards and the result all stay clear of the dock. */
+@media (min-width: 1000px) and (min-height: 501px) and (max-height: 760px) {
+  #app:has(> .game:is(.bj, .hd, .roulette, .craps)) { padding-top: calc(var(--hud-h) + 0.4rem); padding-bottom: 0; }
+  .game:is(.bj, .hd, .roulette, .craps) { gap: 0.4rem; }
+  .game:is(.bj, .hd, .roulette, .craps) .game__top h1 { font-size: 1.4rem; line-height: 1.2; }
+  .game:is(.bj, .hd, .roulette, .craps) .game__top .dim { font-size: 0.84rem; line-height: 1.2; }
+}

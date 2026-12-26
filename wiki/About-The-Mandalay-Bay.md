@@ -1,78 +1,63 @@
 # About The Mandalay Bay
 
-**The Mandalay Bay** (`degen-llms`) is a satirical choose-your-adventure resort simulator — a love letter to Vegas floor culture, hotel absurdity, and the chip-economy RPG loop.
+The Mandalay Bay is a comic Las Vegas resort you can play in a browser or a terminal. You arrive with $1,000 in play chips, and the whole building is open: table games, slots, a sports book, a race track, a hotel room, a pool, three restaurants and a phone full of people who know your name.
 
 _Unofficial fan-made parody; not affiliated with or endorsed by MGM Resorts or any other brand named._
 
-## What it is
+It is satire for adults (18+), with gambling, drinking and a gentleman's club among its jokes. No real money is involved. Chips cannot be bought, won or cashed out for anything real.
 
-A full-stack digital resort spanning:
+![The casino lobby, with a picture card for each of the eight floors and the chip balance along the top](https://raw.githubusercontent.com/Exios66/degen-llms/main/docs/assets/screenshots/lobby.jpg)
 
-| Surface | Description |
-|---------|-------------|
-| **Python CLI** | Terminal casino hub with save slots, hotel, pool, and rewards |
-| **Browser terminal** | GitHub Pages web app with the same activities and rules |
-| **Pixel RPG** | Phaser 3 overworld where casino games launch as in-world encounters |
-| **Project docs site** | Quarto site built from these guides |
+## Three ways to play
 
-Every surface runs one **unified chip economy**: wins and losses in blackjack, slots, sports, racing, or the RPG all flow through the save's single wallet. The web terminal and the pixel RPG share browser save slots (and so one wallet); the CLI keeps its own save files. See [Save Slots](Save-Slots).
+| Version | What it is | Where |
+|---------|------------|-------|
+| **The casino** | Illustrated screens for every game and place in the resort, played by mouse, touch, keyboard or gamepad | https://exios66.github.io/degen-llms/ |
+| **The resort walk** | The same resort in 3D, seen from above. You walk through it and talk to the people in it | https://exios66.github.io/degen-llms/rpg/ |
+| **The Python CLI** | The resort as text menus in a terminal | `python3 -m mandalay_bay` |
 
-## Design pillars
+The casino and the resort walk share the same saves, so your chips, your room and your rewards card follow you from one to the other. The Python CLI keeps its own save files. See [Save Slots](Save-Slots).
 
-### Unified chip wallet
+## What is in the building
 
-One balance follows you everywhere — table games, slots, sports book, prediction markets, racing, hotel charges, and pool vignettes. The **Cashier** handles buy-ins and cash-outs; a **Private Offshore Account** lets you park winnings outside the cage.
+| Place | What you find there |
+|-------|---------------------|
+| **Casino floors** | Eight of them: table games, slot machines, lottery, sports book, trading floor, arcade, racing and an equestrian arena |
+| **Hotel** | A front desk, three kinds of room, room service, a minibar with opinions and a balcony over the Strip. See [Resort Hotel](Resort-Hotel) |
+| **Pool** | A wave pool, hot tubs, cabanas, the Shark Reef, a beach club and a beach rave. See [Pool Complex](Pool-Complex) |
+| **Restaurants** | Aureole, Border Grill and Stripsteak. See [Resort Dining](Resort-Dining) |
+| **Shops, bars and spa** | 16 shops with 81 things to buy, eight bars and a spa with six treatments |
+| **Rooms behind a rope** | The High Limit Salon, the Foundation Room and The Velvet Ledger |
+| **The Strip** | A car to Luxor, Excalibur, Bellagio and Circa. See [Strip Ride](Strip-Ride) |
 
-### Hub-and-spoke navigation
+The resort walk lays all of this out as 33 rooms with 78 characters to talk to, 14 quests and 22 secrets. See [The Resort Walk](Resort-Walk).
 
-The casino uses a lobby → floor → activity pattern. Sub-menus always offer `0) Back`. Progress auto-saves after each activity and when leaving.
+## How it is meant to feel
 
-### Satirical resort realism
+**One wallet.** Every bet, dinner, minibar mistake and hotel bill comes out of the same chips. The cashier sells chips and buys them back, and an offshore account keeps winnings out of reach.
 
-The project riffs on real Vegas mechanics:
+**Honest odds.** Each of the eleven betting games has an odds card worked out from the rules that game runs on, so you can read the house edge before you bet. An odds room lets you try a bankroll against any of them, and your statistics show how your luck compares.
 
-- Stake tiers from penny slots through **401K Contribution** ($542–$6,500) and **High Roller / No Limit**
-- MGM Rewards tiers (Sapphire → Chairman) with narrative comps
-- Hotel folios, minibar sensors, rotating check-in requirements, and overdue-charge lockouts
-- An 11-acre pool complex with wave timing, cabanas, and Shark Reef collection quests
+**A resort that keeps going.** Two real hours are one resort day. The room is billed at dawn, the check-in rule changes, and people move to different places as the light does.
 
-### Two runtimes, one rulebook
+**A straight face.** The jokes sit inside a working casino. The stakes run from $1 to a tier named after a year of 401(k) contributions, and the front desk is patient about all of it.
 
-The rules are implemented twice: in Python (`mandalay_bay/`, `blackjack/`, `poker/`) for the CLI and in vanilla ES modules (`docs/js/`) for the browser. Parity tests keep the shared data and constants in step. Some content is authored on the JS side — the slot catalog is written in `docs/js/slots.js` and exported to Python — and a few resort extras (Strip Ride, the Foundation Room venue) are web-only. The pixel RPG reuses the web engine's screens in DOM overlays.
+## How it is built
 
-## Property zones
+The rules exist twice: in Python for the CLI, and in plain JavaScript modules for the browser. Tests compare the two so the shared rules and prices agree. A few things exist only in the browser, such as the rides along the Strip and the resort walk itself.
 
-| Zone | Highlights |
-|------|------------|
-| **Casino floor** | Table games, slots, lottery, sports book, trading floor, arcade alley, racing, equestrian |
-| **Casino amenities** | Shoppes at Mandalay Place (16 stores / 81 SKUs), three bars, intoxication tracking |
-| **Resort dining** | Aureole, Border Grill, Stripsteak — eat/drink capacity minigame + encounters |
-| **Hotel tower** | Front desk, hallway mini-game, in-room TV/phone/minibar, suite balcony POV |
-| **Strip Ride** | Web-only limo / Uber travel to Luxor, Excalibur, Bellagio, Circa with themed menus |
-| **Pool complex** | Wave pool, hot tubs, cabanas, beach club, aquarium |
-| **VIP venues** | High Limit salon, Foundation Room, Gentleman's Club / Velvet Ledger (chip- and tier-gated) |
+The 3D rooms are built in code and drawn with three.js, which ships with the project. The browser versions need no build step during development (the live site is bundled when it is published) and load nothing from other sites. Browsers without WebGL get a flat map view of the same rooms. [Architecture](Architecture) explains the rest.
 
-## Tone
+## Map data
 
-Comedic, self-aware, and dense with environmental storytelling. NPCs have dialogue trees. Easter eggs hide in the RPG (Konami code, secret rooms, ludicrous prediction-market contracts). The project treats degenerate bankroll management as both gameplay loop and punchline.
+The Las Vegas around the resort is a model of the real city, built from open data:
 
-## History
-
-The project began as a digital blackjack CLI and grew into a multi-surface resort simulator:
-
-1. **Phase 1** — CLI casino hub + blackjack engine
-2. **Phase 2** — Web terminal parity + slots, sports book, hotel
-3. **Phase 3** — Pool complex, MGM Rewards, world day/night cycle
-4. **Phase 4** — Pixel RPG overworld with full activity encounters
-5. **Phase 5** — Craps, lottery counter, no-limit Hold'em, prediction markets
-6. **Phase 6** — Trading Floor (Mandalay Markets), stored sports/prediction scenario DBs
-7. **Phase 7** — Resort dining overlays (capacity minigame, drink-scaled encounters) with CLI/RPG parity
-8. **Phase 8** — Arcade Alley CRT cabinets, Vegas Strip Drive, Gentleman's Club, suite balcony POV
-9. **Phase 9** — Strip Ride destinations (Luxor / Excalibur / Bellagio / Circa), Rewards Phone audio, Shoppes expansion, destination menu themes
-10. **Ongoing** — Art polish, new resort vignettes, and market catalog expansion
+- Building outlines, heights and roads: (c) OpenStreetMap contributors, Microsoft and the Overture Maps Foundation, available under the Open Database License (ODbL) 1.0 - [openstreetmap.org/copyright](https://www.openstreetmap.org/copyright).
+- Terrain and laser scan: U.S. Geological Survey 3DEP and SRTM, via AWS Open Data.
+- Ground colour: contains modified Copernicus Sentinel data 2026.
 
 ## See also
 
-- [Casino Offerings](Casino-Offerings) — Full activity catalog
-- [Pixel RPG](Pixel-RPG-Simulator) — Overworld design
-- [Architecture](Architecture) — Technical overview
+- [Getting Started](Getting-Started): play it in a minute
+- [Player Guide](Player-Guide): every screen and every key
+- [Casino Offerings](Casino-Offerings): the full list of games

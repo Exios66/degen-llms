@@ -203,12 +203,16 @@ const WORLD_MAPS = `
       #endif
       iblRadiance *= mix(1.0, roomHollow * roomHollow, metal);
     } }
+    #if defined(ROOM_MIRROR) && defined(CUBES)
+      // three.js lets the sky lamp shine in polish as well (getIndirectLightRadiance): one even grey over the whole floor, in which nothing mirrored and no dark stone could be seen.
+      if (bareNormal.y > 0.9 && vRoomAt.y > -0.06 && vRoomAt.y < uMirrorReach) radiance *= 1.0 - clamp(uMirrorOwn, 0.0, 1.0);
+    #endif
     #ifdef ROOM_MIRROR
       if (uMirror > 0.5) {
         vec4 at = uMirrorMatrix * vec4(vRoomAt, 1.0); vec4 seen;
         #ifdef CUBES
           // How flat one looks, 0 from above to 1. What is mirrored steeply hangs high over the stone and is seen soft, or a lamp lies on the floor like a sheet of paper; the cubes' own lean would only tear it.
-          float flatly = 1.0 - clamp(normalize(cameraPosition - vRoomAt).y, 0.0, 1.0), soft = 1.0 - smoothstep(0.45, 0.85, flatly); vec2 there = at.xy / at.w, by = vec2(0.6, 1.0) * mix(0.0012, 0.022, soft); float blur = material.roughness * 9.0 + 2.5 * soft;
+          float flatly = 1.0 - clamp(normalize(cameraPosition - vRoomAt).y, 0.0, 1.0), soft = 1.0 - smoothstep(0.4, 0.72, flatly); vec2 there = at.xy / at.w, by = vec2(0.6, 1.0) * mix(0.0012, 0.022, soft); float blur = material.roughness * 9.0 + 2.0 * soft;
           seen = 0.28 * textureLod(tMirror, there, blur) + 0.18 * (textureLod(tMirror, there + by * vec2(1.0, 0.35), blur) + textureLod(tMirror, there + by * vec2(-0.35, 1.0), blur) + textureLod(tMirror, there + by * vec2(-1.0, -0.35), blur) + textureLod(tMirror, there + by * vec2(0.35, -1.0), blur));
           { float l = roomLum(seen.rgb), most = mix(1.1, 0.45, soft); seen.rgb *= l > most ? (most + 0.5 * (1.0 - exp((most - l) / 0.5))) / l : 1.0; }     // lamps glow in it, they do not burn, least of all seen from above; gold and the tank keep their shine
         #else
@@ -217,10 +221,8 @@ const WORLD_MAPS = `
         float own = clamp(uMirrorOwn, 0.0, 1.0) * clamp(seen.a, 0.0, 1.0) * step(0.9, bareNormal.y) * step(abs(vRoomAt.y), uMirrorReach);
         #ifdef CUBES
           // Light marble under wax: its own colour gives way to the picture, or nothing dark would ever be seen in it; hardly from above, where its pattern is to be read, more the flatter one looks.
-          float wax = own * smoothstep(0.45, 0.2, material.roughness) * (vRoomAt.y < -0.06 ? 0.03 + 0.72 * pow(flatly, 1.5) : 0.06 + 0.46 * flatly * flatly);     // a sunk road is wet and mirrors from farther up
+          float wax = own * smoothstep(0.45, 0.2, material.roughness) * (vRoomAt.y < -0.06 ? 0.03 + 0.72 * pow(flatly, 1.5) : 0.05 + 0.66 * pow(flatly, 1.8));     // a sunk road is wet and mirrors from farther up
           irradiance *= 1.0 - wax; totalEmissiveRadiance += seen.rgb * wax; iblRadiance *= 1.0 - own;
-          // three.js lets the sky lamp shine in polish as well (getIndirectLightRadiance): one even grey over the whole floor, in which nothing mirrored could be seen.
-          if (vRoomAt.y > -0.06) radiance *= 1.0 - own;
         #else
           iblRadiance = mix(iblRadiance, seen.rgb, own);
         #endif

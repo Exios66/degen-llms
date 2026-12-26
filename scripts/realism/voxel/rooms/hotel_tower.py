@@ -13,11 +13,11 @@ TRAYS = [(12.9, 5.2, 18.1, 11.6), (12.9, 14.4, 18.1, 26.8), (4.6, 5.2, 11.4, 15.
 
 
 def build(R):
-    R.volume = (3.4, 3.4, 26.6, 27.6, 1.95, [.4, 1.3, 2.6, H_ - .3]); R.world = None; R.layers = {'always': dict(spp=30)}; R.look = 'always'; R.cubes = True; R.even = True; R.extra['materials'] = {**{k: dict(v) for k, v in MATS.items()}, 'silvered': dict(color=[.86, .88, .87], rough=.03, metal=1)}; R.extra['grade'] = {'contrast': 1.16, 'sat': 1.0, 'bloom': .16}; R.extra['deep'] = [.5, 2.0]
-    R.white = (1.50, 1.54, 1.68); R.cell = 60; R.coarse = dict(least={}, flat=('rugs',)); R.probes = [((15.5, 1.8, 18.5), (X0, 0, Z0), (X1, H_, Z1))]; R.camera = dict(roof=H_ - .02, min=[X0 + .4, Z0 + 1], max=[X1 - .4, 36], end=27.7, front=True, back=.10, walls=[X0, X1, 27.91]); R.signed = ['registration_lobby', 'guest_corridor', 'guest_room', 'delano_wing', 'skyfall_lounge', 'gentlemans_club']; R.keep = []; R.seats = [(6.2, 11.4), (25.8, 12.8), (7.78, 21.6), (9.42, 21.6), (21.58, 25.4), (26.22, 23.2)]
+    R.volume = (3.4, 3.4, 26.6, 27.6, 1.95, [.4, 1.3, 2.6, H_ - .3]); R.world = None; R.layers = {'always': dict(spp=30)}; R.look = 'always'; R.cubes = True; R.even = True; R.extra['materials'] = {**{k: dict(v) for k, v in MATS.items()}, 'silvered': dict(color=[.86, .88, .87], rough=.03, metal=1)}; R.extra['grade'] = {'contrast': 1.24, 'sat': 1.0, 'bloom': .10}; R.extra['deep'] = [.5, 2.0]
+    R.white = (1.42, 1.51, 1.76); R.cell = 60; R.coarse = dict(least={}, flat=('rugs',)); R.probes = [((15.5, 1.8, 18.5), (X0, 0, Z0), (X1, H_, Z1))]; R.camera = dict(roof=H_ - .02, min=[X0 + .4, Z0 + 1], max=[X1 - .4, 36], end=27.7, front=True, back=.10, walls=[X0, X1, 27.91]); R.signed = ['registration_lobby', 'guest_corridor', 'guest_room', 'delano_wing', 'skyfall_lounge', 'gentlemans_club']; R.keep = []; R.seats = [(6.2, 11.4), (25.8, 12.8), (7.78, 21.6), (9.42, 21.6), (21.58, 25.4), (26.22, 23.2)]
     R.views = dict(game=((15.5, 2.9, 23.5), (15.5, 2.0, 14.5), 46), lifts=((15.5, 2.9, 12.5), (15.5, 2.0, 3.5), 46), desk=((8.5, 2.9, 17.5), (8.5, 2.0, 8.5), 46), wine=((9.6, 2.5, 27.4), (6.4, 1.6, 19.4), 60), steak=((20.8, 2.5, 27.4), (23.6, 1.6, 19), 60), clock=((15.5, 3.6, 19.8), (15.5, .2, 13), 60), plan=((15.5, 28, 15.6), (15.5, 0, 15.5), 56))
     H = R.hall = masonry.Hall((.6, -.2, 1.0), (29.4, 5.5, 30.2)); H.seeds = [(15.5, 1.5, 18)]; T = suite(H); H.fields[''] = {'cut': 0}; more(H, T)
-    shell(R, H, T); lifts(R, H, T); ceiling(R, H, T); ground(R, H, T); clockworks(R, H, T); desks(R, H, T); wine(R, H, T); beef(R, H, T); furnish(R, H, T); lintel(R, X0 - .2, X1 + .2, H_, 27.9)
+    shell(R, H, T); lifts(R, H, T); ceiling(R, H, T); ground(R, H, T); clockworks(R, H, T); desks(R, H, T); wine(R, H, T); beef(R, H, T); furnish(R, H, T); lintel(R, X0 - .2, X1 + .2, H_, 27.44)
 
 
 def more(H, T):
@@ -122,7 +122,7 @@ def clockface(x, z):
     """the clock whose every hour is five: a sun of green and gold, twelve Roman fives between lozenges, sixty strokes of brass -> 0 cream 1 black 2 green 3 gold 4 white 5 brown"""
     r = np.hypot(x, z) / RAD; a = np.degrees(np.arctan2(x, -z)) % 360; F = np.full(x.shape, 4); F[r > .985] = 3; F[(r > .905) & (r <= .985)] = 1; q = np.abs(np.mod(a + 3, 6) - 3); big = np.abs(np.mod(a + 15, 30) - 15); F[(r > .92) & (r < .972) & (q < .32)] = 3; F[(r > .915) & (r < .975) & (big < 1.0)] = 3; F[(r > .895) & (r <= .905)] = 3; F[(r <= .612)] = 2; F[(r > .600) & (r <= .612)] = 3
     for k in range(12):
-        t = math.radians(k * 30); cx, cz = math.sin(t) * .757 * RAD, -math.cos(t) * .757 * RAD; u = (x - cx) * math.cos(t) + (z - cz) * math.sin(t); v = -((-(x - cx) * math.sin(t) + (z - cz) * math.cos(t))); h = .92; s = (v / h + .5); inside = (s > 0) & (s < 1); left = np.abs(u + .30 * h * (s)) if False else np.abs(u + .30 * h * s); right = np.abs(u - .30 * h * s); F[inside & (left < .085)] = 1; F[inside & (right < .04)] = 1; F[(np.abs(s - .985) < .028) & ((np.abs(u + .30 * h) < .19) | (np.abs(u - .30 * h) < .14))] = 1
+        t = math.radians(k * 30); cx, cz = math.sin(t) * .757 * RAD, -math.cos(t) * .757 * RAD; u = (x - cx) * math.cos(t) + (z - cz) * math.sin(t); v = -((-(x - cx) * math.sin(t) + (z - cz) * math.cos(t))); h = .92; s = (v / h + .5); inside = (s > 0) & (s < 1); left = np.abs(u + .30 * h * s); right = np.abs(u - .30 * h * s); F[inside & (left < .085)] = 1; F[inside & (right < .04)] = 1; F[(np.abs(s - .985) < .028) & ((np.abs(u + .30 * h) < .19) | (np.abs(u - .30 * h) < .14))] = 1
         t = math.radians(k * 30 + 15); cx, cz = math.sin(t) * .757 * RAD, -math.cos(t) * .757 * RAD; u = np.abs((x - cx) * math.cos(t) + (z - cz) * math.sin(t)); v = np.abs(-(x - cx) * math.sin(t) + (z - cz) * math.cos(t)); F[u / .11 + v / .2 < 1] = 3
     for off, tip, A, B in ((15, .50, 0, 5), (0, .585, 3, 1)):
         b = np.mod(a + 15 - off, 30) - 15; wide = 7.5 * np.clip((tip - r) / (tip - .24), 0, 1) * np.clip(r / .12, .4, 1); m = (np.abs(b) < wide) & (r < tip); F[m] = np.where(b < 0, A, B)[m]
@@ -144,8 +144,11 @@ def clockworks(R, H, T):
 # ── the desks ──
 def desks(R, H, T):
     for k, (x, w, t) in enumerate(((7.5, 4.8, 'Front Desk'), (23.75, 4.0, 'Concierge'))):
-        with H.group(f'desk{k}', gives=1, cut=1): counter(H, T, x, 7.75, w, 1.0, 1.125, .4, 5 if k == 0 else 4); W = H.wall(x, 0, 8.25, 0); W.cells(-32, 14, 0, 32, 27, 4, T.plain_black1); W.frame(-33, 13, 33, 28, 1, 5, T.gold1)
-        lit(R, t, x, .43, 8.36, 0, .17, .03, 'neon', tone=(1., .74, .40), gives=f'desk{k}', cut=0); [R.lamp('spot', at=(x + a, H_ - .02, 8.6), to=(0, -1, -.1), power=11, angle=52, blend=.8, radius=.05, color=WARM) for a in (-1.4, 1.4)]
+        with H.group(f'desk{k}', gives=1, cut=1): counter(H, T, x, 7.75, w, 1.0, 1.125, .4, 5 if k == 0 else 4)
+        # the name over the heads of those who stand before it: on the pigeonholes, and on two posts of brass
+        u, z, y = ((7.4, 5.30, 2.225), (23.75, 6.0, 2.225))[k]; own = ('keys', 'desk1')[k]
+        with H.group(own, gives=1, cut=1): W = H.wall(u, 0, z, 0); v = q_(y); k and [W.cells(s, 0, -1, s + 2, v, 1, T.gold1) for s in (-26, 24)]; W.cells(-32, v, -2, 32, v + 14, 2, T.plain_black1); W.frame(-33, v - 1, 33, v + 15, 1, 3, T.gold1)
+        lit(R, t, u, y + .075, z + .06, 0, .20, .03, 'neon', tone=(1., .74, .40), gives=own, cut=0); [R.lamp('spot', at=(x + a, H_ - .02, 8.6), to=(0, -1, -.1), power=11, angle=52, blend=.8, radius=.05, color=WARM) for a in (-1.4, 1.4)]
     # thirty-six pigeonholes
     with H.group('keys', gives=1, cut=1):
         x0, z = 5.8, 5.05; w = H.wall(x0, 0, z, 0); n = q_(3.2); w.cells(0, 0, 0, n, 28, 18, T.walnut1); w.cells(0, 0, 18, n, 5, 19, T.black1); [w.panel(round(n * i / 4) + 3, 8, round(n * (i + 1) / 4) - 3, 25, [(1, 1, gilt(T)), (None, 0, T.leaf_wood1)], 18) for i in range(4)]; w.cells(-1, 28, 0, n + 1, 30, 20, gilt(T)); w.cells(0, 30, 0, n, 84, 4, T.boards); w.cells(-1, 84, 0, n + 1, 87, 18, T.walnut1); w.cells(-1, 87, 0, n + 1, 88, 19, gilt(T)); g = np.random.default_rng(4)
@@ -221,7 +224,7 @@ def torch(R, H, T, x, z):
 
 
 def furnish(R, H, T):
-    [torch(R, H, T, x, z) for x, z in ((10.9, 8.4), (20.6, 9.2), (10.7, 17.6), (20.6, 17.2), (12.6, 20.0), (18.4, 20.0))]
+    [torch(R, H, T, x, z) for x, z in ((9.8, 10.3), (21.4, 10.3), (10.7, 17.6), (20.5, 17.2))]
     put(R, 'monitor', (6.3, 7.45, 180, 1, .825), (8.7, 7.45, 180, 1, .825), (24.6, 7.45, 180, 1, .825)); put(R, 'desk_bell', (7.4, 8.05, 0, 1.2, 1.125), (23.3, 8.05, 0, 1.2, 1.125)); put(R, 'orchid_bowl', (5.5, 7.98, 0, .85, 1.125), (25.1, 7.98, 30, .85, 1.125)); put(R, 'table_lamp', (9.35, 7.98, 0, .75, 1.125), (22.0, 7.98, 0, .75, 1.125)); [R.lamp('point', at=(x, 1.5, 7.98), power=.5, radius=.08, color=GLOW) for x in (9.35, 22.0)]; put(R, 'phone', (22.7, 7.95, 160, 1, 1.125))
     put(R, 'sofa_2', (6.8, 11.3), (24.2, 11.3)); put(R, 'coffee_table_round', (6.8, 12.75, 0, .9), (24.2, 12.75, 0, .9)); put(R, 'orchid_bowl', (6.8, 12.75, 0, .9, .48), (24.2, 12.75, 50, .9, .48)); put(R, 'lounge_chair', (5.2, 12.8, 90), (8.4, 12.8, -90), (22.6, 12.8, 90), (25.8, 12.8, -90)); put(R, 'giant_lamp', (3.85, 11.2, 0, .76), (26.15, 11.2, 0, .76)); [R.lamp('point', at=(x, 1.5, 11.2), power=2.2, radius=.22, color=GLOW) for x in (3.85, 26.15)]
     for x, z in ((8.6, 21.6), (5.0, 23.4), (8.6, 25.2), (22.4, 21.8), (25.4, 23.2), (22.4, 25.4)): put(R, 'dining_table', (x, z, 0, .72, .0)); put(R, 'dining_chair', (x - .82, z, 90), (x + .82, z, -90)); put(R, 'candle_glass', (x, z, 0, 1.2, .585)); put(R, 'wine_glass', (x - .25, z + .12, 0, 1, .585), (x + .25, z - .12, 0, 1, .585)); R.lamp('point', at=(x, .74, z), power=.12, radius=.05, color=(1, .62, .32)); R.lamp('spot', at=(x, H_ - .02, z), power=8, angle=40, blend=.8, radius=.05, color=WARM)

@@ -58,9 +58,9 @@ def glb(path, name, levels, g):
         for m in np.unique(M): T = np.array([(st[f], st[f] + j, st[f] + j + 1) for f in np.flatnonzero(M == m) for j in range(1, L[f] - 1)]).ravel(); sharp[kit.NAMES[m]] = dict(v=(V[lv] @ vkit.SWAP.T)[T], n=(N @ vkit.SWAP.T)[T], uv=np.stack([U[:, 0], 1 - U[:, 1]], 1)[T], c=C[T], t=np.arange(len(T)).reshape(-1, 3))
     for i, ms in enumerate(levels):
         pr = []
-        for m, d in {**ms, **sharp}.items():
+        for m, d in [*ms.items(), *sharp.items()]:      # cubes and sharp parts may be of the same material: both are written
             if m not in mats: mats[m] = len(mats); J['materials'].append(dict(name=m))
-            uv = d['uv'] if m in sharp else np.stack([d['uv'][:, 0], -d['uv'][:, 1]], 1); f = lambda a: np.ascontiguousarray(a, np.float32); pr.append(dict(attributes=dict(POSITION=acc(f(d['v']), 'VEC3', 5126), NORMAL=acc(f(d['n']), 'VEC3', 5126), TEXCOORD_0=acc(f(uv), 'VEC2', 5126), COLOR_0=acc(f(d['c']), 'VEC4' if d['c'].shape[1] == 4 else 'VEC3', 5126)), indices=acc(d['t'].ravel().astype(np.uint32), 'SCALAR', 5125), material=mats[m]))
+            uv = d['uv'] if d is sharp.get(m) else np.stack([d['uv'][:, 0], -d['uv'][:, 1]], 1); f = lambda a: np.ascontiguousarray(a, np.float32); pr.append(dict(attributes=dict(POSITION=acc(f(d['v']), 'VEC3', 5126), NORMAL=acc(f(d['n']), 'VEC3', 5126), TEXCOORD_0=acc(f(uv), 'VEC2', 5126), COLOR_0=acc(f(d['c']), 'VEC4' if d['c'].shape[1] == 4 else 'VEC3', 5126)), indices=acc(d['t'].ravel().astype(np.uint32), 'SCALAR', 5125), material=mats[m]))
         J['meshes'].append(dict(primitives=pr)); J['nodes'].append(dict(name=name + ('_lo' if i else ''), mesh=i))
     J['buffers'][0]['byteLength'] = len(B); j = json.dumps(J, separators=(',', ':')).encode(); j += b' ' * (-len(j) % 4); open(path, 'wb').write(struct.pack('<III', 0x46546C67, 2, 28 + len(j) + len(B)) + struct.pack('<II', len(j), 0x4E4F534A) + j + struct.pack('<II', len(B), 0x4E4942) + B)
 
@@ -78,7 +78,7 @@ def pack(name):
     if r.get('far') == 'draw': f = vkit.V(v.h * 2, r['seed']); f.tones, f.names = v.tones, v.names; r['fn'](f); f.tidy(2); f.trim()
     else: f = v.half(); f.tidy(2, False); f.bare(); f.trim()
     P, a = level(v, 'cubes', ground); Q, b = level(f, 'cubes', ground); sharp = keen(v._g); far = [b]
-    if len(b['rects']) * 2 > HEAVY:      # leaves and flowers: a third level, for phones, mirrors and the far end of a hall
+    if len(b['rects']) * 2 > HEAVY or r.get('third'):      # leaves and flowers: a third level, for phones, mirrors and the far end of a hall; third=1: small things that hang about in dozens
         if r.get('lean'): x = leanest(v, r)
         elif r.get('far') == 'draw': x = vkit.V(v.h * (4 if v.h < .02 else 3), r['seed']); x.tones, x.names = v.tones, v.names; r['fn'](x); x.tidy(2); x.trim()
         else: x = f.half(); x.tidy(2, False); x.bare(); x.trim()

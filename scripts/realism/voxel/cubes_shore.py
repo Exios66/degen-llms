@@ -53,7 +53,7 @@ class Plan:
             m = s.top > j; ids = np.zeros(s.top.shape, np.uint16)
             for n, l in enumerate(s.looks):
                 q = m & (s.what == n)
-                if q.any(): ids[q] = l.at(*np.broadcast_arrays(i, j, k))[q] if j >= low else l.ids()[0]
+                if q.any(): a, b = np.nonzero(q); ids[a, b] = l.at(i[a, 0], np.full(len(a), j), k[0, b]) if j >= low else l.ids()[0]
             H.grid[:, j - base, :] = ids.repeat(2, 0).repeat(2, 1)
 
 
@@ -95,14 +95,15 @@ def pot(H, T, x, y, z, r=.5):
     disc(R, T.clay1, y, y + h); disc(r * .955, T.clay_dark1, y + h - .125, y + h - .10); disc(r * 1.05, T.clay1, y + h, y + h + .10); disc(r * .90, None, y + h - .05, y + h + .10); disc(r * .90, T.soil, y + h - .10, y + h); return y + h
 
 
-def heap(H, T, x, z, w, h, seed=1, pots=3, look=None):
-    """a wall of artificial rock with bowls set into it, w wide along x, its face to +z -> places of the bowls (x, y of the earth, z, r)"""
+def heap(H, T, x, z, w, h, seed=1, pots=3, look=None, bowls=None):
+    """a wall of artificial rock with bowls set into it, w wide along x, its face to +z -> places of the bowls (x, y of the earth, z, r). bowls: name of a group for them, if they are not to be part of the rock"""
     g = np.random.default_rng(seed); look = look or T.rock; m = max(3, round(w / 1.55)); top = lambda u: h * (.62 + .38 * math.cos(u * 2.7)); out = []
     for i in range(m): u = (i + .5) / m - .5; rock(H, look, x + u * w, 0, z - .35 - (i % 2) * .5, 2.6 + g.random(), top(u) * g.uniform(.9, 1.2), 2.0 + .5 * g.random(), seed * 31 + i)
     for i in range(round(m * 1.3)): u = g.uniform(-.48, .48); rock(H, look, x + u * w, 0, z + .55 + .3 * g.random(), 1.5 + .8 * g.random(), top(u) * g.uniform(.36, .6), 1.2 + .4 * g.random(), seed * 57 + i, .25)
     for i in range(m): u = g.uniform(-.5, .5); s = g.uniform(.35, .7); rock(H, look, x + u * w, 0, z + 1.3 + .25 * g.random(), s * 1.6, s, s * 1.3, seed * 83 + i, .2)
     for i in range(pots):
-        u = (i / max(pots - 1, 1) - .5) * .66 if pots > 1 else .05; r = .45 + .10 * g.random(); a, b = x + u * w + g.uniform(-.2, .2), z + .45; c = [H.c(v, n) for n, v in ((0, a), (2, b))]; col = H.grid[c[0], :, c[1]]; y = max(.0, (np.nonzero(col)[0].max() + 1 + H.lo[1]) * CELL - .15); out.append((a, pot(H, T, a, y, b, r), b, r))
+        u = (i / max(pots - 1, 1) - .5) * .66 if pots > 1 else .05; r = .45 + .10 * g.random(); a, b = x + u * w + g.uniform(-.2, .2), z + .45; c = [H.c(v, n) for n, v in ((0, a), (2, b))]; col = H.grid[c[0], :, c[1]]; y = max(.0, (np.nonzero(col)[0].max() + 1 + H.lo[1]) * CELL - .15); 
+        with H.group(bowls or H.now, **(dict(cut=0) if bowls else {})): out.append((a, pot(H, T, a, y, b, r), b, r))
     return out
 
 
@@ -161,7 +162,7 @@ def garden_wall(H, T, a, b, h=1.10, t=.40, sides=(0,), bay=2.4):
         for i in range(n):
             u0, u1 = int(i * c) + 6, int((i + 1) * c) - 6; v0, v1 = 12, q_(h) - 10; w.cells(u0, v0, -2, u1, v1, 0, None); w.frame(u0, v0, u1, v1, 1, 1, T.grey_dark1, -2); m, k = (u0 + u1) // 2, (v0 + v1) // 2
             for d in range(0, 7): [w.cells(m + e * (d * 2) - (2 if e < 0 else 0), k - 7 + d, -2, m + e * (d * 2) + (0 if e < 0 else 2), k + 7 - d, -1, T.grey1) for e in (-1, 1)]
-            [w.cells(m - 3, k - 3, -1, m + 3, k + 3, 0, T.grey1)]
+            w.cells(m - 3, k - 3, -1, m + 3, k + 3, 0, T.grey1)
 
 
 def tiers(H, look, x, z, w, d, y, n=4, rise=.15, step=.10, over=.15, edge=None):

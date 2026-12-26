@@ -190,15 +190,15 @@ export class TracedRoom extends Room {
     try { await traffic.ready; if (this.over) { traffic.dispose(); return; } this.traffic = traffic; this.scene.add(traffic.group); this.tickers.push((t, dt) => traffic.tick(dt)); } catch (error) { console.warn(error); traffic.dispose(); }
   }
 
-  /** Things of the old dressing that move, until there is a better one. "name:live" keeps only what moves in it, made of cubes: "name:live:0.03" of three centimetres. */
+  /** Things of the old dressing that move, until there is a better one. "name:live" keeps only what moves in it, made of cubes: "name:live:0.03" of three centimetres, "name:live:0" smooth as it is: flames. */
   _keep({ keep = [] }) {
-    this.living = new Map(keep.filter((name) => name.includes(":live")).map((name) => { const [prop, , size] = name.split(":"); return [prop, Number(size) || 0.04]; })); keep = keep.map((name) => name.split(":")[0]);
+    this.living = new Map(keep.filter((name) => name.includes(":live")).map((name) => { const [prop, , size] = name.split(":"); return [prop, size === undefined ? 0.04 : Number(size)]; })); keep = keep.map((name) => name.split(":")[0]);
     if (this.traffic) keep = keep.filter((name) => name !== "stripTraffic");
     if (!keep.length) return; const { dressing } = this; const props = (dressing?.props ?? []).filter((item) => keep.includes(item.p)); const before = this.scene.children.length;
     this.dressing = { ...dressing, props }; const { sconce } = this.theme; this.theme.sconce = null; const { passing } = this; this._props(); this.passing.push(...passing); this.theme.sconce = sconce; this.dressing = dressing; this.kept = this.scene.children.slice(before); for (const o of this.kept) if (o.name.startsWith("birdFlock")) o.traverse((part) => part.layers.set(NO_MIRROR)); this.lights.length = 0;
   }
 
-  _place(prop, places) { const size = this.living?.get(prop.name.split("?")[0]); return super._place(size ? livingCubes(prop, size) : prop, places); }
+  _place(prop, places) { const size = this.living?.get(prop.name.split("?")[0]); return super._place(size === undefined ? prop : livingCubes(prop, size), places); }
 
   /** Water is the game's own: it moves, and people swim in it. */
   _pools() {

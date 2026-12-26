@@ -10,7 +10,7 @@ H_ = 3.95; TOP = 3.2; LOW = 3.45; NAVE = (9, 2, 21, 28); WINDOW = {'dawn': (6.0,
 
 
 def build(R):
-    R.volume = (2.5, 2.5, 27.5, 27.5, 2.08, [.4, 1.3, 2.6, 3.7]); R.layers = {'always': dict(spp=24, share=[[-55, .94], [-22, 1], [1, .97], [14, .86], [34, .80]]), **{'day_' + h: dict(spp=10, less=2) for h in WINDOW}}; R.world = None; R.cubes = True; R.even = True; R.extra['materials'] = {k: dict(v) for k, v in MATS.items()}
+    R.volume = (2.5, 2.5, 27.5, 27.5, 2.08, [.4, 1.3, 2.6, 3.7]); R.layers = {'always': dict(spp=24, share=[[-55, .94], [-22, 1], [1, .97], [14, .86], [34, .80]]), **{'day_' + h: dict(spp=10, less=2) for h in WINDOW}}; R.world = None; R.cubes = True; R.even = True; R.extra['materials'] = {**{k: dict(v) for k, v in MATS.items()}, 'ivory_skin': dict(color=[.80, .74, .62], rough=.7, metal=0), 'wool_skin': dict(color=[.16, .035, .085], rough=.95, metal=0)}
     R.look = 'always+day_noon'; R.extra['grade'] = {'contrast': 1.16, 'sat': 1.0, 'bloom': .15}; R.extra['deep'] = [.5, 2.0]; R.white = (1.60, 1.58, 1.62); R.cell = 60; R.coarse = dict(least={}, flat=('rugs',)); box_ = ((3, 0, 2), (27, H_, 28)); R.probes = [((15.5, 1.9, 9.5), (9, 0, 2), (21, H_, 28)), ((15.5, 1.9, 21.5), (9, 0, 2), (21, H_, 28)), ((6, 1.9, 14.8), (3, 0, 4), (9, H_, 19)), ((24.2, 1.9, 14.8), (21, 0, 4), (27, H_, 19))]
     R.extra['city'] = dict(place='guest_corridor', bearing=350, lens=1.15, dip=8); side = lambda a, b, w, e: dict(min=[a, 3], max=[b, 36], end=18.8, walls=[w, e, 18.95])
     R.camera = dict(roof=H_ - .02, min=[9.4, 3], max=[20.6, 36], end=27.7, front=True, back=.10, walls=[3, 27, 27.91], parts=[[[0, 0, 9, 19], side(3.4, 20.6, 3, 21)], [[21, 0, 30, 19], side(9.4, 26.6, 9, 27)], [[9, 19, 21, 30], dict(walls=[9, 21, 27.91])]]); R.signed = ['hotel_tower', 'registration_lobby', 'delano_wing', 'guest_room']; R.keep = []; R.seats = [(4.9, 11.42), (7.4, 17.4), (15.5, 14.35)]
@@ -48,7 +48,7 @@ def shell(R, H, T):
         flat(H, T, H.wall(9, 0, 8, 180), 4, TOP); run(H, T, H.wall(9, 0, 11, 90), 3, [], TOP); w = H.wall(3, 0, 11, 0); f = dict(gives='wall_nw', cut=0); opening(H, T, w, .7, 5.3, 3.02, deep=.45, foot=.55, sill=True, wide=6); back = citywindow(R, H, T, w, 3.0, 4.6, .55, 2.47, cols=4, d=-14, transom=.55, **f); R.add('city_sheet', back(-.42), dens=0, hide='g<10.9&x<10.2', **f); w.box(.35, 3.20, 0, 5.65, 3.26, .14, T.gold1); w.box(.35, 3.0, .10, 5.65, 3.20, .16, T.velvet1); curtain(H, T.velvet1, w, .38, 1.35, .10, 3.2, 0, 1, 1.15); curtain(H, T.velvet1, w, 4.65, 5.62, .10, 3.2, 0, -1, 1.15)
     with H.group('wall_ne', gives=1, cut=1):
         flat(H, T, H.wall(25, 0, 8, 180), 4, TOP); run(H, T, H.wall(21, 0, 8, -90), 3, [], TOP); w = H.wall(21, 0, 11, 0); niche(R, H, T, w)
-    seat(R, H, T); lifts(R, H, T); bridge(R, H, T); lintel(R, 8.8, 21.2, H_, 27.9); lintel(R, 2.8, 8.98, H_, 18.94, hide='x>8.9'); lintel(R, 21.02, 27.2, H_, 18.94, hide='x<21.1')
+    seat(R, H, T); lifts(R, H, T); bridge(R, H, T); lintel(R, 8.8, 21.2, H_, 27.44); lintel(R, 9.0, 27.44, H_, 18.94, side='w', hide='x>8.9'); lintel(R, 21.0, 27.44, H_, 18.94, side='e', hide='x<21.1'); behind(R); lintel(R, 2.8, 8.98, H_, 18.94, hide='x>8.9'); lintel(R, 21.02, 27.2, H_, 18.94, hide='x<21.1')
     for h, (p, c) in WINDOW.items(): R.lamp('area', layer='day_' + h, at=(6, 1.85, 10.84), to=(0, -.18, 1), power=p * 4.2, size=(4.4, 2.3), color=c)
 
 
@@ -57,6 +57,12 @@ def niche(R, H, T, w):
     tiles = H.look([0xf3ecdc, 0x24343c], lambda i, j, k: (i // 3 + j // 3) % 2, rough=.12, vary=.04); a, b, v = q_(.45), q_(4.05), q_(2.75); w.cells(a, 0, -8, b, v, 0, None); w.cells(a - 2, 0, -10, b + 2, v + 2, -8, tiles, 'full'); w.panel(a - 6, 0, b + 6, v + 6, [(1, 3, gilt(T)), (4, 2, T.white1), (1, 3, gilt(T))]); w.cells(a, 0, 0, b, 6, 3, None)
     w.cells(a, v - 3, -8, b, v, -6, T.milk1); R.lamp('area', at=(23.25, 2.66, 10.95), to=(0, -1, .25), power=5, size=(3.3, .1), color=(.86, .95, 1)); run(H, T, w, 6, [(0, 4.3)], TOP)
     sign_ = H.look([0x0f3c5c], rough=.25, vary=.04, coat=.8, grain=1); c = q_(1.0); w.cells(c - 16, q_(2.86), 0, c + 16, q_(3.14), 5, sign_); w.frame(c - 17, q_(2.86) - 1, c + 17, q_(3.14) + 1, 1, 6, T.gold1); seas_words(R, 'Ice', 22.0, 2.925, 11.13, 0, .18, .02, 'neon', tone=(.62, .92, 1.0), gives='wall_ne', cut=0)
+
+
+def behind(R):
+    """where a whole wall has given way the sides of its place show; no lamp has ever reached them, so they get a skin of their own"""
+    f = dict(dens=0, cut=0, hide='g>8.6'); up = lambda x, a, b: quad((x, 0, a), (x, 0, b), (x, H_, b), (x, H_, a)); flat_ = lambda a, b: quad((a, .008, 11), (b, .008, 11), (b, .008, 7.95), (a, .008, 7.95))
+    for a, b in ((5, 9), (21, 25)): R.add('ivory_skin', up(b - .012, 7.95, 11), **f); R.add('ivory_skin', up(a + .012, 11, 7.95), **f); R.add('wool_skin', flat_(a, b), **f)
 
 
 def seat(R, H, T):
@@ -110,7 +116,7 @@ def overhead(R, H, T):
         [R.lamp('spot', at=(x, 3.75, 2.8), power=4.5, angle=58, blend=.9, radius=.05, color=WARM) for x in (15.1, 15.9)]
     for x in (12.5, 18.5):
         for z in (10.5, 19.5, 27.5):
-            with H.group(f'post{x:.0f}{z:.0f}', gives=1, cut=1): post(H, T, x, z, .5, LOW)
+            with H.group(f'post{x:.0f}{z:.0f}', gives=1, cut=1, **({'hide': 'z>27.9'} if z > 27 else {})): post(H, T, x, z, .5, LOW)
             z < 27 and R.lamp('spot', at=(x, 3.8, z + 1.7), to=(0, -1, -.62), power=11, angle=52, blend=.9, radius=.06, color=WARM)      # its face towards the eye
 
 

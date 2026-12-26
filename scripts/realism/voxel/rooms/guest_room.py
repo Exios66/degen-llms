@@ -18,7 +18,7 @@ def build(R):
     R.views = dict(game=((15, 2.75, 25.5), (15, 2.0, 16.8), 46), bed=((18.6, 2.75, 21.0), (19.4, 1.6, 12.4), 46), living=((11, 2.75, 21.5), (11, 1.8, 13), 46), bath=((19.0, 2.75, 31.6), (19.2, 1.8, 23), 46), dine=((11.4, 2.75, 31.6), (11.4, 1.8, 23), 46), window=((15, 1.7, 13), (15, 1.8, 6), 60), plan=((15, 25, 17), (15, 0, 16.9), 58))
     H = R.hall = masonry.Hall((5.5, -.2, 5.5), (24.5, 4.8, 30.0)); H.seeds = [(15, 1.5, 17)]; T = suite(H); H.fields[''] = {'cut': 0}
     H.carve((X0, 0, GLASS), (X1, H_, Z1), T.ivory); H.carve((14, 0, Z1), (17, 2.8, 29), T.ivory)
-    glazing(R, H, T); walls(R, H, T); ceiling(R, H, T); ground(R, H, T); media(R, H, T); headboard(R, H, T); wardrobe(R, H, T, H.group('wardrobe', gives=1, cut=1)); bath(R, H, T); furnish(R); bounce(R); lintel(R, X0 - .2, X1 + .2, H_, 27.9)
+    glazing(R, H, T); walls(R, H, T); ceiling(R, H, T); ground(R, H, T); media(R, H, T); headboard(R, H, T); wardrobe(R, H, T, H.group('wardrobe', gives=1, cut=1)); bath(R, H, T); furnish(R); bounce(R); lintel(R, X0 - .2, X1 + .2, H_, 27.44)
 
 
 def glazing(R, H, T):
@@ -30,11 +30,12 @@ def glazing(R, H, T):
     w.cells(0, v0, -3, n, v0 + 3, 2, B); w.cells(0, v1 - 3, -3, n, v1, 2, B); z = GLASS - .02; R.add('city_glass', quad((X0, .15, z), (X1, .15, z), (X1, H_ - .05, z), (X0, H_ - .05, z)), dens=0)
     b = H.wall(X0, 0, 7.05, 0); b.cells(0, q_(3.45), 0, n, q_(H_), 3, T.white1); b.cells(0, q_(3.45), 3, n, q_(3.45) + 1, 4, gilt(T))
     c = H.wall(X0, 0, 6.78, 0)
-    with H.group('drapes', cut=0): curtain(H, T.teal_velvet, c, .02, 1.25, .23, 3.5, .02, 1, 1.25, .15, .5, .06); curtain(H, T.teal_velvet, c, 14.75, 15.98, .23, 3.5, .02, -1, 1.25, .15, .5, .06)
+    drape = H.look([0x3f9294], rough=.9, vary=.10, grain=1)
+    with H.group('drapes', cut=0): curtain(H, drape, c, .02, 1.25, .23, 3.5, .02, 1, 1.25, .15, .5, .06); curtain(H, drape, c, 14.75, 15.98, .23, 3.5, .02, -1, 1.25, .15, .5, .06)
     # what the town and its sky send in, hour by hour: by night violet from the pyramid's side, amber from the towers over the Strip
     for h, *two in (('dawn', (30, (1., .74, .62)), (26, (.80, .84, 1.))), ('morning', (62, (1., .95, .88)), (62, (.94, .97, 1.))), ('noon', (76, (.96, .98, 1.)), (76, (.96, .98, 1.))), ('gold', (62, (1., .74, .46)), (46, (1., .82, .62))), ('dusk', (22, (1., .52, .50)), (20, (.58, .56, 1.))), ('night', (10, (.56, .50, 1.)), (11, (1., .60, .40)))):
         for x, (p, c) in zip((11.2, 18.8), two): R.lamp('area', layer='day_' + h, at=(x, 1.7, 6.72), to=(0, -.18, 1), power=p, size=(7.2, 3.0), color=c)
-    R.lamp('area', layer=LAMP, at=(15, 3.43, 6.98), to=(0, -1, .1), power=3, size=(15.5, .05), color=WARM)
+    R.lamp('area', layer=LAMP, at=(15, 3.43, 7.10), to=(0, -1, -.1), power=6, size=(15.5, .05), color=WARM)
 
 
 def walls(R, H, T):
@@ -68,7 +69,7 @@ def spot(R, H, T, x, z, power, y=H_, color=WARM, angle=66):
     lamp(H, T, x, y, z); R.lamp('spot', layer=LAMP, at=(x, y - .02, z), power=power, angle=angle, blend=.8, radius=.05, color=color)
 
 
-OAK = (0x704d35, 0x62422d, 0x7c573d, 0x4a3122)
+OAK = (0x86603f, 0x684529, 0x9a7049, 0x2f1d13)
 
 
 def herringbone(n, m, a=4, L=20):

@@ -100,17 +100,18 @@ function tropicalDrink(p, at, c = 0xffa03a) {
   });
 }
 
-/** Flame: two nested teardrops plus a flickering halo. */
-function flame(p, at, s = 1) {
+/** Flame: a bright core, a tongue that reddens to its tip, soft fire round both, and a flickering halo. */
+function flame(p, at, s = 1, halo = true) {
   const [x, y, z] = at;
-  p.lathe([[0.001, 0], [0.09, 0.05], [0.1, 0.12], [0.05, 0.24], [0.001, 0.36]].map(([r, h]) => [r * s, h * s]), { at, color: 0xff7a1a, grad: 0xff4a10, mat: "glow", boost: 1.5, seg: 10 });
-  p.lathe([[0.001, 0], [0.05, 0.03], [0.055, 0.08], [0.001, 0.2]].map(([r, h]) => [r * s, h * s]), { at: [x, y + 0.03 * s, z + 0.05 * s], color: 0xffe08a, mat: "glow", boost: 1.9, seg: 10 });
-  p.halo({ at: [x, y + 0.16 * s, z + 0.1], color: 0xff8a3a, size: 1.5 * s, alpha: 0.4, flicker: 0.22 });
+  p.lathe([[0.001, 0], [0.06, 0.04], [0.07, 0.1], [0.045, 0.19], [0.018, 0.27], [0.001, 0.34]].map(([r, h]) => [r * s, h * s]), { at, color: 0xffb83e, grad: 0xff4e10, mat: "glow", boost: 1.7, seg: 10 });
+  p.lathe([[0.001, 0], [0.036, 0.03], [0.04, 0.08], [0.018, 0.15], [0.001, 0.22]].map(([r, h]) => [r * s, h * s]), { at: [x, y + 0.02 * s, z + 0.045 * s], color: 0xfff2c4, grad: 0xffc24a, mat: "glow", boost: 2.4, seg: 10 });
+  p.beam({ at: [x, y - 0.02 * s, z], rot: [Math.PI, 0, 0], r0: 0.11 * s, r1: 0.014 * s, h: 0.58 * s, color: 0xff6a1c, alpha: 0.4, seg: 12 });
+  if (halo) p.halo({ at: [x, y + 0.16 * s, z + 0.1], color: 0xff8a3a, size: 1.5 * s, alpha: 0.4, flicker: 0.22 });
 }
 
-/** Flames that dance: `list` holds [[x, y, z], size] round the place they burn at. */
+/** Flames that dance: `list` holds [[x, y, z], size] round the place they burn at. One halo for all: many on one spot add up to a white fog. */
 function fire(p, at, list, k = 0) {
-  p.move({ at }, (m) => { for (const [spot, s] of list) flame(m, spot, s); }, (o, t) => { o.scale.set(1, 0.9 + Math.sin(t * (7.3 + k) + k * 2) * 0.12 + Math.sin(t * (11.9 - k) + k) * 0.06, 1); o.rotation.y = Math.sin(t * 1.9 + k * 2) * 0.35; });
+  p.move({ at }, (m) => { const top = list.reduce((a, b) => (b[1] > a[1] ? b : a)); for (const one of list) flame(m, one[0], one[1], one === top); }, (o, t) => { o.scale.set(1, 0.9 + Math.sin(t * (7.3 + k) + k * 2) * 0.12 + Math.sin(t * (11.9 - k) + k) * 0.06, 1); o.rotation.y = Math.sin(t * 1.9 + k * 2) * 0.35; }, 0.4);
 }
 
 /** Soft-edged vertical ray for god rays, stage beams and laser haze. */
@@ -1346,7 +1347,7 @@ defineProp("festoon", (p, { w = 6, h = 3, sag = 0.5, poles = true, tones = [0xff
 defineProp("firePitLounge", (p, { r = 2.1, c = 0xe8d8bc, accent = 0xff7a3c }) => {
   p.lathe([[0.001, 0], [0.8, 0], [0.84, 0.08], [0.8, 0.36], [0.72, 0.4], [0.58, 0.38], [0.52, 0.24], [0.001, 0.22]], { color: 0x5a4a44, grad: 0xb09a84, mat: "matte", seg: 30 });
   for (let i = 0; i < 16; i += 1) { const a = p.rand() * TAU; const q = Math.sqrt(p.rand()) * 0.45; p.blobby(0.1, { at: [Math.cos(a) * q, 0.27, Math.sin(a) * q], color: i % 3 ? 0x2a1c18 : 0xff6a1a, mat: i % 3 ? "matte" : "glow", boost: 1.1 }); }
-  for (let k = 0; k < 2; k += 1) p.move({ at: [0, 0.28, 0] }, (m) => { for (let i = 0; i < 6; i += 1) { const a = i * 1.05 + k; flame(m, [Math.cos(a) * 0.24 * (i ? 1 : 0), 0, Math.sin(a) * 0.2 * (i ? 1 : 0)], 1 + m.rand() * 0.9 + (i ? 0 : 0.8)); } }, (o, t) => { o.scale.set(1, 0.85 + Math.sin(t * (7 + k * 2.3) + k) * 0.18, 1); o.rotation.y = Math.sin(t * 1.7 + k * 2) * 0.4 + k; });
+  for (let k = 0; k < 2; k += 1) p.move({ at: [0, 0.28, 0] }, (m) => { for (let i = 0; i < 6; i += 1) { const a = i * 1.05 + k; flame(m, [Math.cos(a) * 0.24 * (i ? 1 : 0), 0, Math.sin(a) * 0.2 * (i ? 1 : 0)], 1 + m.rand() * 0.9 + (i ? 0 : 0.8), !i && !k); } }, (o, t) => { o.scale.set(1, 0.85 + Math.sin(t * (7 + k * 2.3) + k) * 0.18, 1); o.rotation.y = Math.sin(t * 1.7 + k * 2) * 0.4 + k; }, 0.4);
   p.mirror((s) => {
     for (let i = 0; i < 5; i += 1) {
       const a = s * (HALF + (i - 2) * 0.36);

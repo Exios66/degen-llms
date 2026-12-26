@@ -69,7 +69,7 @@ def model_of(name, lo=False):
         A = p['attributes']; d = dict(v=acc(A['POSITION']), n=acc(A['NORMAL']), uv=acc(A['TEXCOORD_0']) * (1, -1), c=acc(A['COLOR_0'])[:, :3] if 'COLOR_0' in A else np.ones((J['accessors'][A['POSITION']]['count'], 3)), t=acc(p['indices']).astype(np.int64).reshape(-1, 3))
         if 'COLOR_0' in A and J['accessors'][A['COLOR_0']]['type'] == 'VEC4': d['a'] = acc(A['COLOR_0'])[:, 3:]
         if '_AO' in A: d['ao'] = acc(A['_AO'])[:, :1]
-        out[J['materials'][p['material']]['name']] = tidy(d)
+        name_ = J['materials'][p['material']]['name']; d = tidy(d); out[name_] = d if name_ not in out else {k: np.concatenate([out[name_][k], d[k] + (len(out[name_]['v']) if k == 't' else 0)]) for k in d if k in out[name_]}
     return out
 
 

@@ -18,9 +18,9 @@ def lantern(v, P, h):
     """paper on hoops, dark caps, a tassel; hangs from (0, 0, 0)"""
     y = lambda q: q - h; v.lathe([(r, y(q)) for r, q in P], c=bands(lambda X, Y, Z: (np.mod(np.floor((Y + 9) / .0125), 6) < 1).astype(int), 'soft #ffffff dye', 'soft #c9bfb0 dye'))
     a, b = P[0], P[-1]; v.cyl(0, 0, y(a[1]) - .025, y(a[1]), a[0] + .02, c=DARK); v.cyl(0, 0, y(b[1]), y(b[1]) + .025, b[0] + .02, c=DARK); v.lathe([(.012, y(a[1]) - .15), (.028, y(a[1]) - .10), (.02, y(a[1]) - .025)], c='cloth #b3262e')
-@thing('lantern_globe', cell=.0125, hang=True, far='half')
+@thing('lantern_globe', cell=.0125, hang=True, far='half', third=1)
 def lantern_globe(v): lantern(v, [(.08, 0), (.17, .05), (.225, .12), (.24, .19), (.225, .26), (.17, .33), (.08, .38)], .405)
-@thing('lantern_tall', cell=.0125, hang=True, far='half')
+@thing('lantern_tall', cell=.0125, hang=True, far='half', third=1)
 def lantern_tall(v): lantern(v, [(.09, 0), (.145, .05), (.165, .16), (.17, .27), (.165, .38), (.145, .49), (.09, .54)], .565)
 
 
@@ -49,19 +49,29 @@ def massage_bed(v):
     v.box(.62, .98, .44, .475, -.78, -.42, TEAK); [v.box(.66 + a, .69 + a, 0, .44, -.74 + b, -.71 + b, DARK) for a in (0, .25) for b in (0, .25)]; v.lathe([(.05, .475), (.11, .54), (.115, .5625)], .80, -.60, BRASS, hole=[(0, .475), (0, .50), (.09, .5625)]); [v.ball(.80 + .045 * math.cos(a), .56, -.60 + .045 * math.sin(a), .034, c='petal #ec7aa0') for a in (0, 2.1, 4.2)]
 
 
-@thing('mist_post', cell=.0125, far='half', tidy=2)
+@thing('mist_post', cell=.0125, far='half', tidy=2, third=1)
 def mist_post(v):
     v.lathe([(.22, 0), (.22, .05), (.10, .10), (.045, .22), (.0375, 2.30), (.06, 2.32), (.06, 2.38), (.02, 2.45)], c=BRASS); [v.cyl(0, 0, y, y + .025, .055, c=BRASS) for y in (.60, 1.2, 1.8)]
     for i in range(3): a = i * tau / 3 + .4; c, s = math.cos(a), math.sin(a); v.tube([(0, 2.12, 0), (c * .18, 2.40, s * .18), (c * .42, 2.44, s * .42), (c * .58, 2.30, s * .58)], .016, BRASS, n=16); v.lathe([(.05, 2.18), (.035, 2.25), (.018, 2.31)], c * .58, s * .58, 'lacquer #2a9d9f')
+
+
+def fronts(v, n):
+    """of the sharp parts from the n-th on only what looks to the front stays: letters without sides and backs, a third of the triangles"""
+    for q in v.g.parts[n:]:
+        L = np.cumsum([0] + [len(f) for f in q.f]); keep = [i for i, f in enumerate(q.f) if np.cross(q.v[f[1]] - q.v[f[0]], q.v[f[2]] - q.v[f[0]])[1] < 0 and abs(np.ptp(q.v[list(f)][:, 1])) < 1e-4]
+        if not keep: continue
+        at = np.concatenate([np.arange(L[i], L[i + 1]) for i in keep]); q.uv = q.uv[at] if q.uv is not None and len(q.uv) == L[-1] else q.uv; q.c = q.c[at] if np.ndim(q.c) > 1 and len(q.c) == L[-1] else q.c; q.f = [q.f[i] for i in keep]
 
 
 def board(title, lines, c='#7fd8d2', size=.11):
     """a slate in a frame of teak on two legs, its words large enough to be read in passing"""
     def f(v):
         for s in (-1, 1): v.box(s * .52, s * .5825, 0, 1.70, -.03, .03, TEAK); v.box(s * .50, s * .60, 0, .05, -.20, .20, DARK); v.box(s * .51, s * .5925, 1.70, 1.75, -.04, .04, BRASS)
-        v.box(-.52, .52, .50, 1.65, -.0125, .0125, 'paint #1d2a2c'); [v.box(-.52, .52, y, y + .05, -.025, .025, TEAK) for y in (.45, 1.65)]
-        v.g.text(title, .19, .004, 'marc', at=(0, -.0165, 1.475), r=(90, 0, 0), m='plain', c=c); v.g.quad(.74, .008, None, (0, -.0150, 1.345), (90, 0, 0), m='plain', c=c)
-        for i, t in enumerate(lines): v.g.text(t, size, .004, 'figb', at=(0, -.0165, 1.21 - i * .185), r=(90, 0, 0), m='plain', c='#f6ead2')
+        v.box(-.52, .52, .50, 1.65, -.025, .025, 'paint #1d2a2c'); [v.box(-.52, .52, y, y + .05, -.05, .05, TEAK) for y in (.45, 1.65)]      # as thick as the far level makes it, or its words drown
+        n = len(v.g.parts); v.g.lo = True
+        v.g.text(title, .19, .004, 'marc', at=(0, -.0290, 1.475), r=(90, 0, 0), m='plain', c=c); v.g.quad(.74, .008, None, (0, -.0280, 1.345), (90, 0, 0), m='plain', c=c)
+        for i, t in enumerate(lines): v.g.text(t, size, .004, 'figb', at=(0, -.0290, 1.21 - i * .185), r=(90, 0, 0), m='plain', c='#f6ead2')
+        v.g.lo = False; fronts(v, n)
     return f
 for n_, t_, l_, c_, s_ in (('board_tubs', 'Hot Tubs', ['99 degrees', 'All day', 'Every day', 'Ask Hal why'], '#7fd8d2', .125), ('board_happy', '7:40 pm', ['Happy hour, held over', 'by popular demand', 'Do not adjust', 'your watch'], '#ffb0c8', .092)): thing(n_, cell=.0125, seed=5, far='half', tidy=3)(board(t_, l_, c_, s_))
 

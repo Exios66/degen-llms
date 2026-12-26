@@ -46,9 +46,10 @@ def garden_sign(v):
     rows = [('MOOREA BEACH CLUB', -1), ('WEST / EAST\nLAGOON POOLS', 1), ('BEACHSIDE BALLROOM', -1), ('LAZY RIVER', 1), ('BIKINI BAR', 1), ('WET DECK', 1)]; w = .65; y = 2.15; paint = 'paint #efe6cf'; v.box(-.05, .05, .4, .95, -.05, .05, CREAM); v.box(-.05, .05, 0, .4, -.05, .05, BLACK); v.box(-w - .05, w + .05, .9, .95, -.05, .05, BLACK)
     for text, s in rows:
         lines = text.split('\n'); h = .175 if len(lines) == 1 else .325; v.box(-w, w, y - h, y, -.05, .05, paint); v.box(-w, w, y - h, y - h + .025, -.05, .05, 'paint #b9ab88'); m = y - h / 2 + .0125
-        v.g.grid(lambda u, k, s=s: ((u - .5) * .062 * s, (k - .5) * .085 * (1 - u), 0), 1, 1, m='plain', c='#17171a', at=(-w + .09, -.0515, m), r=(90, 0, 0))
+        v.g.grid(lambda u, k, s=s: ((u - .5) * .062, (k - .5) * .085 * (1 - u if s > 0 else u), 0), 1, 1, m='plain', c='#17171a', at=(-w + .09, -.0515, m), r=(90, 0, 0))
         for i, q in enumerate(lines): v.g.text(q, .112, .002, 'figb', 'LEFT', at=(-w + .165 + (.06 if i else 0), -.0515, m + ((len(lines) - 1) * .5 - i) * .135), r=(90, 0, 0), m='plain', c='#17171a')
         y -= h
+    sys.modules['vox_club'].fronts(v, 0)      # letters 2 mm high need no sides
 
 
 def canopy(v, x, z, r, rim, top, tones, n=8, flute=.05, lip=.10, over=1.):

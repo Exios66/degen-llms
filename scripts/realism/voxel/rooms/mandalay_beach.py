@@ -57,25 +57,26 @@ def edges(R, H, T):
     g = np.random.default_rng(4)
     for x0, z0, x1, z1 in ((7.8, 6.3, 7.8, 12.9), (22.2, 6.3, 22.2, 12.9), (22.6, 6.15, 24.9, 6.15), (25.15, 4.3, 25.15, 6.1)):
         L = math.hypot(x1 - x0, z1 - z0); n = round(L / .46)
-        with H.group('stones'): [rock(H, T.rock, x0 + (x1 - x0) * (i + .5) / n + g.normal() * .03, -.02, z0 + (z1 - z0) * (i + .5) / n + g.normal() * .03, .66, .28 + .10 * g.random(), .58, 400 + i + int(x0 * 7), .2) for i in range(n)]
+        with H.group('stones', dear=.3): [rock(H, T.rock, x0 + (x1 - x0) * (i + .5) / n + g.normal() * .03, -.02, z0 + (z1 - z0) * (i + .5) / n + g.normal() * .03, .66, .28 + .10 * g.random(), .58, 400 + i + int(x0 * 7), .2) for i in range(n)]
     with H.group('wavewall'): wave_wall(H, T, 9.3, 5.92, 2.6); wave_wall(H, T, 14.7, 5.92, 4.6)
     # the garden wall with its crests; low towards the guest's eye
     for a, b in (((.7, .7), (12.9, .7)), ((18.1, .7), (29.3, .7))):
-        with H.group('garden', cut=0): garden_wall(H, T, a, b)
+        with H.group('garden', cut=0, dear=.25): garden_wall(H, T, a, b)
     for x in (.7, 29.3):
         for a, b in ((.5, 13.6), (17.4, 28.8)):
-            with H.group('garden', cut=0): garden_wall(H, T, (x, a), (x, b))
+            with H.group('garden', cut=0, dear=.25): garden_wall(H, T, (x, a), (x, b))
     with H.group('garden', cut=0):
         for a, b in ((.5, 13.6), (17.4, 29.5)): H.box(a, 0, 29.0, b, .35, 29.3, T.grey); H.box(a, .35, 28.95, b, .40, 29.35, T.coping)
         for x0, x1 in ((2, 13.6), (17.4, 28)): H.box(x0, 0, 28, x1, .3, 28.2, T.grey); H.box(x0, .3, 27.95, x1, .35, 28.2, T.coping)
     for x, z0, z1 in ((1.9, .9, 13.6), (1.9, 17.4, 28), (28, .9, 13.6), (28, 17.4, 28)): H.box(x, 0, z0, x + .1, .35, z1, T.coping)
-    with H.group('garden', cut=0):
+    with H.group('crests', cut=0, dear=.3):
         for x in (11.6, 19.2, 24): crest(H, T, x, .7, 1.10)
         for x in (.7, 29.3): [crest(H, T, x, z, 1.10, 90) for z in (9, 21)]
 
 
 def shoreside(R, H, T):
-    with H.group('castles'): sand_resort(H, T, 15.4, 16.6); sand_castle(H, T, 20.4, 26.5); buried(H, T, 24.9, 26.3)
+    with H.group('castles', dear=2): sand_resort(H, T, 15.4, 16.6)
+    with H.group('castle_s', dear=2): sand_castle(H, T, 20.4, 26.5); buried(H, T, 24.9, 26.3)
 
 
 def buried(H, T, x, z):
@@ -90,19 +91,19 @@ def buried(H, T, x, z):
 
 # ── the north side ──
 def north(R, H, T):
-    with H.group('rocks_w', cut=1, back=0): bowls = heap(H, T, 4.4, .0, 6.4, 3.0, 3, 3)
-    with H.group('rocks_e', cut=1, back=0): bowls += heap(H, T, 26.6, .4, 5.0, 2.6, 8, 2)
+    with H.group('rocks_w', cut=1, back=0, dear=.6): bowls = heap(H, T, 4.4, .0, 6.4, 3.0, 3, 3, bowls='bowls')
+    with H.group('rocks_e', cut=1, back=0, dear=.6): bowls += heap(H, T, 26.6, .4, 5.0, 2.6, 8, 2, bowls='bowls')
     R.bowls = bowls
     with H.group('gate', cut=1): gate(H, T, 15.5, 1.6)
-    words(R, 'MANDALAY BAY BEACH', 15.5, 2.40, 1.78, size=.20, depth=.02, mat='bronze')
-    with H.group('stage', cut=1): can = stage(H, T, 8.8, 3.1)
+    words(R, 'MANDALAY BAY BEACH', 15.5, 2.40, 1.78, size=.20, depth=.02, mat='enamel')
+    with H.group('bowls', dear=.6), H.group('stage', cut=1, dear=.8): can = stage(H, T, 8.8, 3.1)
     words(R, 'MANDALAY BAY', 8.8, 2.255, 4.56, size=.21, depth=.012, mat='enamel')
     for x, y, z in can: R.lamp('spot', 'lamp_signs', at=(x, y, z), to=(-(x - 8.8) * .12, -.75, -.9), power=12, angle=74, blend=.8, radius=.05, color=(1, .74, .48) if round(x * 10) % 2 else (.70, .56, 1))
     R.lamp('area', 'lamp_signs', at=(8.8, 2.35, 4.2), to=(0, -.55, -1), power=16, size=(4.4, .2), color=WARM)
     grotto(R, H, T); porch(R, H, T)
     with H.group('tower', cut=1): tower(H, T, 3.1, 7.3)
-    with H.group('slide', cut=1, dear=6):
-        R.coarse['twice'] = dict(slide=(3, T.glaze.ids()), **{k: (4, None) for k in ('rocks_w', 'rocks_e', 'stones', 'reefgate')})
+    with H.group('slide', cut=1, dear=12):
+        R.coarse['twice'] = dict(slide=(3, T.glaze.ids()), rocks_w=(4, None, 4), rocks_e=(4, None, 4), stones=(4, None, 4), reefgate=(4, None, 4), crests=(4, None))
         Q = trough(H, T, [(3.1 + a, b, 7.3 + c) for a, b, c in SLIDE], wall=.11)
         for k in (72, 200, 336): x, y, z = Q[k]; x, z = (round(v / .1) * .1 for v in (x, z)); H.box(x - .15, -.6, z - .15, x + .15, y - .65, z + .15, T.temple); H.box(x - .2, y - .75, z - .2, x + .2, y - .55, z + .2, T.temple_pale, 'empty')
 
@@ -117,7 +118,7 @@ def porch(R, H, T):
             for a, b, c, d in ((0, 0, .05, 2.15), (1.05, 0, 1.1, 2.15), (0, 0, 1.1, .3), (0, 2.05, 1.1, 2.15), (0, 1.0, 1.1, 1.05), (.5, .3, .55, 2.05)): w.box(min(s * a, s * c), b, -.35, max(s * a, s * c), d, -.25, T.bronze)
             f = H.wall(x + s * 1.35, 0, z + .3, 0); f.cells(-1, q_(1.95), 0, 1, q_(2.0), 4, T.bronze1); f.cells(-3, q_(1.65), 1, 3, q_(1.95), 7, T.bronze1); H.box(x + s * 2.1 - .2, .3, z, x + s * 2.1 + .2, .35, z + .05, T.temple_pale); pot(H, T, x + s * 2.05, 0, z + .42, .34)
         t = tiers(H, T.cream, x, z - .3, 3.4, .9, 2.45, 3, .15, .15, .20, T.temple_pale); H.box(x - 2.45, 2.7, -3.0, x + 2.45, 2.8, z + .05, T.coping)
-        with H.group('porch_l', lamp='lamp_windows', light=0): w.box(-1.05, .3, -.40, 1.05, 2.05, -.35, T.milk)
+        with H.group('porch_l', lamp='lamp_windows', light=0): w.box(-1.05, .3, -.40, 1.05, 2.05, -.35, H.look([0x9c7440, 0xa67d48, 0x936b3a], lambda i, j, k: np.clip(2 - j // 14 % 3 + 0 * i, 0, 2), rough=.3, glow=4.5, vary=.03))
         with H.group('porch_w', lamp='lamp_streets', light=0): [H.wall(x + s * 1.35, 0, z + .3, 0).cells(-2, q_(1.70), 2, 2, q_(1.90), 8, T.milk1) for s in (-1, 1)]
     R.lamp('area', 'lamp_windows', at=(x, 1.3, z + .1), to=(0, -.25, 1), power=16, size=(1.9, 1.7), color=WARM)
     for s in (-1, 1): R.lamp('point', 'lamp_streets', at=(x + s * 1.35, 1.8, z + .75), power=2.2, radius=.08, color=WARM)
@@ -143,21 +144,24 @@ def sides(R, H, T):
     with H.group('reefgate', cut=1):      # the way down to the reef: an arch of rock, blue light inside
         for z, s in ((13.55, 1), (17.45, 2)): rock(H, T.rock, 1.0, 0, z, 2.2, 3.1, 1.5, 860 + s, .3); rock(H, T.rock, 1.9, 0, z - .3 + .6 * (s - 1), 1.1, 1.4, 1.1, 870 + s, .25)
         rock(H, T.rock, .6, 2.45, 15.5, 2.3, 1.15, 4.4, 881, .3); H.shape_(-1.6, 0, 14.1, 2.6, 2.55, 16.9, None, lambda X, Y, Z: Y < 1.5 + 1.0 * np.sqrt(np.clip(1 - ((Z - 15.5) / 1.35) ** 2, 0, 1))); H.box(-2.4, 0, 13.4, -1.6, 3.3, 17.6, T.rock)
-        w = H.wall(-1.6, 0, 15.5, 90); w.box(-1.1, .3, -.2, 1.1, 2.1, 0, None); w.box(-1.1, .3, -.2, 1.1, 2.1, -.15, T.mouth); H.box(1.45, 2.55, 14.4, 1.6, 2.95, 16.6, T.teak); H.box(1.6, 2.6, 14.45, 1.625, 2.9, 16.55, T.temple_dark1)
+        w = H.wall(-1.6, 0, 15.5, 90); w.box(-1.1, .3, -.2, 1.1, 2.1, 0, None); w.box(-1.1, .3, -.2, 1.1, 2.1, -.15, T.mouth);
         with H.group('reef_l', lamp='lamp_signs', light=0): w.box(-1.05, .35, -.15, 1.05, 2.05, -.1, T.deep_glow)
-    words(R, 'Shark Reef', 1.63, 2.67, 15.5, 90, .19, .02, 'brass'); R.lamp('area', 'lamp_signs', at=(-1.4, 1.2, 15.5), to=(1, -.1, 0), power=9, size=(2, 1.6), color=(.25, .65, 1))
-    for a in (.55, 2.0): H.box(a - .05, 0, 18.35, a + .05, 2.2, 18.45, T.teak)
-    H.box(.4, 1.6, 18.45, 2.15, 2.15, 18.5, T.navy); [H.box(.4, y, 18.45, 2.15, y + .05, 18.525, T.teak) for y in (1.55, 2.15)]; words(R, 'Shark Reef', 1.275, 1.88, 18.51, 0, .27, .012, 'enamel')
+    words(R, 'Shark Reef', 1.63, 2.67, 15.5, 90, .21, .02, 'enamel'); R.lamp('area', 'lamp_signs', at=(-1.4, 1.2, 15.5), to=(1, -.1, 0), power=9, size=(2, 1.6), color=(.25, .65, 1))
+    with H.group('kiosk', cut=1):      # boards of its two signs: no part of the rock, whose simple version is of large cubes
+        H.box(1.45, 2.55, 14.4, 1.6, 2.95, 16.6, T.teak); H.box(1.6, 2.6, 14.45, 1.625, 2.9, 16.55, T.navy1)
+        for a in (.85, 2.15): H.box(a - .05, 0, 18.35, a + .05, 2.2, 18.45, T.teak)
+        H.box(.7, 1.6, 18.45, 2.3, 2.15, 18.5, T.navy); [H.box(.7, y, 18.45, 2.3, y + .05, 18.525, T.teak) for y in (1.55, 2.15)]
+    words(R, 'Shark Reef', 1.5, 1.88, 18.51, 0, .25, .012, 'enamel')
     R.ledges = [(a, top_at(H, a, b), b) for a, b in ((.3, 17.7), (1.35, 17.95), (.9, 13.1), (.7, 16.2))]
     with H.group('cabana', cut=0):      # behind the way to the cabanas: one of them, its curtains drawn aside
         w = H.wall(31.5, 0, 15.5, -90); H.box(31.5, 0, 13.9, 32.4, .1, 17.1, T.deck); H.box(32.2, .1, 13.9, 32.4, 2.5, 17.1, T.cream)
         for u in (-1.6, -.05, 1.5): u == -.05 or w.box(u, 0, -.1, u + .1, 2.5, 0, T.cream)
         for a, b in ((-1.5, -.95), (.95, 1.5)): [w.cells(c, 4, -3 - int(1.5 + 1.4 * math.sin(c * .9)), c + 1, q_(2.35), -1, T.towels) for c in range(q_(a), q_(b))]
-        w.box(-1.7, 2.35, -.9, 1.7, 2.5, .1, T.cream); w.box(-1.7, 2.2, .05, 1.7, 2.35, .1, T.navy); w.box(-1.6, 2.5, -.9, 1.6, 2.6, 0, T.navy); w.box(-1.4, 2.6, -.8, 1.4, 2.7, -.1, T.navy); w.box(-.8, .1, -.65, .8, .45, -.2, T.cream); w.box(-.8, .45, -.68, .8, .85, -.6, T.cream); w.box(-.1, 2.05, -.35, .1, 2.35, -.15, T.bronze)
+        w.box(-1.7, 2.35, -.9, 1.7, 2.5, .1, T.cream); w.box(-1.7, 2.2, .05, 1.7, 2.35, .1, T.navy); w.box(-1.6, 2.5, -.9, 1.6, 2.6, 0, T.navy); w.box(-1.45, 2.6, -.85, 1.45, 2.75, -.05, T.navy); w.box(-1.2, 2.75, -.75, 1.2, 2.9, -.15, T.navy); w.box(-.9, 2.9, -.65, .9, 3.05, -.25, T.navy); w.box(-.8, .1, -.65, .8, .45, -.2, T.cream); w.box(-.8, .45, -.68, .8, .85, -.6, T.cream); w.box(-.1, 2.05, -.35, .1, 2.35, -.15, T.bronze)
         with H.group('cabana_l', lamp='lamp_streets', light=0): w.box(-.1, 1.85, -.35, .1, 2.05, -.15, T.milk)
     R.lamp('point', 'lamp_streets', at=(31.7, 1.6, 15.5), power=5, radius=.12, color=WARM)
     with H.group('eastgate', cut=1): gate(H, T, 28.4, 15.5, 3.2, 2.3, -90)
-    words(R, 'Cabanas', 28.21, 2.40, 15.5, -90, .20, .02)
+    words(R, 'Cabanas', 28.21, 2.40, 15.5, -90, .20, .02, 'enamel')
     with H.group('kiosk', cut=1): kiosk(H, T, 26.5, 8.4, -90)
     words(R, 'TOWELS', 25.765, 2.08, 8.4, -90, .15, .012, 'iron', 'figb')
     with H.group('huts', cut=1): huts(H, T, 26.9, 22.4, -90)
@@ -196,7 +200,7 @@ def furnish(R):
     # green: behind the walls, in the beds and the bowls
     put('hedge_high', *[(x, -.35 - .2 * (i % 2), 0, 1.5) for i, x in enumerate(np.arange(8.9, 13.4, 2.7))], *[(x, -.35 - .2 * (i % 2), 0, 1.5) for i, x in enumerate(np.arange(19.4, 24.4, 2.4))], model='hedge', cut=0); put('hedge_side', *[(s, z, 90, 1.5) for s in (.0, 30.0) for z in (2.2, 5.6, 9.0, 12.0, 19.4, 22.8, 26.0)], model='hedge', cut=0, fine=1)
     # on the edge of the land, so that nothing bare lies between the garden wall and the town: hedges as high as a man, on phones too
-    put('hedge_far', *[(x, -2.45 - .12 * (i % 2), 0, 2.5 + .15 * (i % 3)) for i, x in enumerate((.2, 4.9, 9.6, 11.4, 19.6, 21.6, 26.3, 30.6))], *[(x, z, 90, 2.4 + .2 * (i % 3)) for x in (-1.75, 31.75) for i, z in enumerate((.6, 5.4, 10.2, 12.0 if x > 0 else 11.4, 19.2 if x > 0 else 20.0, 23.9, 28.6))], model='hedge', cut=0); put('hedge_way', (30.3, 13.35, 0, 1.3), (30.3, 17.65, 0, 1.3), model='hedge', cut=0)
+    put('hedge_far', *[(x, -2.45 - .12 * (i % 2), 0, 2.5 + .15 * (i % 3)) for i, x in enumerate((.2, 4.9, 9.6, 11.4, 19.6, 21.6, 26.3, 30.6))], *[(x, z, 90, (2.4 if x < 0 else 2.9) + .2 * (i % 3)) for x in (-1.75, 31.75) for i, z in enumerate((.6, 5.4, 10.2, 12.0 if x > 0 else 11.4, 19.2 if x > 0 else 20.0, 23.9, 28.6))], model='hedge', cut=0); put('hedge_way', (30.3, 13.35, 0, 1.3), (30.3, 17.65, 0, 1.3), model='hedge', cut=0)
     g = np.random.default_rng(6); bed = {'shrub_round': [], 'bougainvillea': [], 'agave': [], 'grass_tuft': [], 'yucca': [], 'hedge_low': []}; names = ['shrub_round', 'hedge_low', 'bougainvillea', 'shrub_round', 'grass_tuft', 'shrub_round', 'yucca', 'hedge_low', 'shrub_round', 'grass_tuft', 'shrub_round', 'agave']; i = 0
     for x in (1.42, 28.6):
         for z in [*np.arange(1.6, 12.6, 1.15), *np.arange(18.6, 27.8, 1.15)]: n = names[i % 12]; i += 1; bed[n].append((x + g.normal() * .05, z + g.normal() * .1, 90 if n == 'hedge_low' else g.uniform(0, 360), g.uniform(.75, .95) * (.8 if n == 'bougainvillea' else 1), .25))

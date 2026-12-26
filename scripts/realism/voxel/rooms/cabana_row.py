@@ -19,8 +19,9 @@ def words(R, t, x, y, z, r=0, size=.2, depth=.018, mat='bronze', font='marc', **
 
 def build(R):
     R.world = dict(place='lazy_river', bearing=10, gain=1.0, low=dict(day_gold=(250, 14, .75), day_dawn=(132, 12, .40))); R.look = 'day_morning'; R.webp = 80; R.extra['sunFrom'] = [.75, 1.0]; R.cubes = True; R.volume = (0, 0, 30, 30, 2.0, [.4, 1.4, 3.2, 6.0]); R.cell = 70
-    R.layers = {'day_noon': dict(spp=24, less=2), 'day_night': dict(spp=24, less=2, gain=1.5), 'day_morning': dict(spp=14), 'day_gold': dict(spp=24, less=2, gain=(2.7, 2.25, 1.75)), 'day_dusk': dict(spp=24, less=2, gain=1.5), 'day_dawn': dict(spp=14, gain=(2.4, 2.15, 1.9)), **{'lamp_' + k: dict(spp=32, less=2, gain=g) for k, g in (('windows', 2.4), ('streets', 3.6), ('floods', 3.0))}}
-    R.probes = [((15, 2.4, 13), (-40, 0, -14), (70, 40, 60)), ((15, 2.4, 23), (-40, 0, -14), (70, 40, 60))]; R.camera = {'open': True}; R.signed = ['mandalay_beach']; R.keep = ['birdFlock', 'cabCanal:live:0.025', 'poolGary:live:0.025', 'hotTub:live', 'cabMister:live', 'fireFountain:live:0.025', 'tikiTorch:live:0.02']
+    R.coarse = dict(twice={k: (4, None) for k in ('rocks_w', 'rocks_e', 'crests', 'crests_w', 'crests_e')})      # phones
+    R.layers = {'day_noon': dict(spp=24, less=2), 'day_night': dict(spp=24, less=2, gain=1.5), 'day_morning': dict(spp=14), 'day_gold': dict(spp=24, less=2, gain=(2.7, 2.25, 1.75)), 'day_dusk': dict(spp=24, less=2, gain=1.5), 'day_dawn': dict(spp=14, gain=(2.4, 2.15, 1.9)), **{'lamp_' + k: dict(spp=32, less=2, gain=g) for k, g in (('windows', 1.3), ('streets', 1.3), ('floods', 2.4))}}
+    R.probes = [((15, 2.4, 13), (-40, 0, -14), (70, 40, 60)), ((15, 2.4, 23), (-40, 0, -14), (70, 40, 60))]; R.camera = {'open': True}; R.signed = ['mandalay_beach']; R.keep = ['birdFlock', 'cabCanal:live:0.045', 'poolGary:live:0.025', 'hotTub:live', 'cabMister:live', 'fireFountain:live:0', 'tikiTorch:live:0']
     R.extra['materials'] = {'cream_letters': {'color': [1, .91, .72], 'emit': [.50, .42, .27], 'metal': 0, 'rough': .4}}; R.extra['ground'] = dict(middle=[15, 14], half=[17.4, 17], y=-.03); R.extra['grade'] = {'contrast': 1.12, 'bloom': .1}; R.extra['furnish'] = {'most': [3.5e4, 1.4e5], 'clear': .5}
     R.views = dict(game=((15.5, 3.2, 24.5), (15, 1.4, 13), 50), wide=((15, 5.2, 30.5), (15, 1.2, 12), 58), cab=((8.8, 1.9, 7.6), (8.2, 1.2, 3.4), 52), bar=((15.6, 2.0, 8.6), (15, 1.5, 3.4), 52), tub=((8.5, 3.2, 14.2), (8.5, .4, 8), 55), banyan=((17.8, 2.4, 16.8), (14.6, 2.6, 9.5), 58), pond=((13.2, 2.0, 18.2), (15.4, .7, 14), 50), west=((9.8, 2.2, 16.4), (1, 1.4, 15.4), 58), east=((19.5, 2.4, 16.8), (27, 1.2, 15.5), 55), massage=((22.8, 1.8, 14.6), (25.8, .6, 12.2), 45), south=((15.5, 2.6, 19), (15.5, .8, 30), 60), top=((15, 34, 15), (15, 0, 14.9), 58), night=((9, 2.6, 17.8), (17, 1.6, 9), 60))
     H = R.hall = masonry.Hall((-2.4, -.6, -3.0), (32.4, 7.6, 31.0)); H.seeds = [(15.5, 5, 18)]; H.fields[''] = dict(common=[-.17, .17]); T = club(H, shore(H)); ways(H, T); paving(H, T)
@@ -87,7 +88,7 @@ def furnish(R):
     put('board_tubs', (12.4, 12.1, 12)); put('board_happy', (6.6, 13.1, 10)); put('daybed_round', (3.6, 9.4, 45), (26.4, 9.4, -45), (15, 25.8), cut=0); put('towel_stack', (14.6, 26.0, 20, 1.2, .47), (15.35, 26.1, -15, 1.2, .47), cut=0)
     for x0, up in ((7.5, (1, 1, 0, 1)), (21.5, (0, 1, 1, 1))): [put('lounger' if u else 'lounger_flat', (x0 + (i - 1.5) * 1.1, 26, 0), cut=0) for i, u in enumerate(up)]
     put('towel_flat', (6.95, 26.2, 0, .62, .36), (22.05, 26.2, 0, .62, .36), cut=0); put('parasol_closed', (5.3, 25.4), (23.7, 25.4, 50)); put('parasol_red', (9.7, 25.4), (19.3, 25.4, 20)); put('tiki_torch', (6.3, 5.0), (23.7, 5.0), lamp='lamp_streets'); put('beach_bag', (10.0, 27.0, 40), (18.6, 25.1, 200), cut=0)
-    put('hurricane_trio', *[(x + s * 2.32, z - 2.32, 30 * s, 1, .425) for x, z in TUBS for s in (-1, 1)], cut=0); put('towel_stack_tub', *[(x - 2.32, z + 2.32, 45, 1, .425) for x, z in TUBS], model='towel_stack', cut=0); put('drinks_tray', *[(x + 2.32, z + 2.30, 20, 1, .425) for x, z in TUBS], cut=0)
+    put('hurricane_trio', *[(x + s * 2.32, z - 2.32, 30 * s, 1, .425) for x, z in TUBS for s in (-1, 1)], cut=0, fine=1); put('towel_stack_tub', *[(x - 2.32, z + 2.32, 45, 1, .425) for x, z in TUBS], model='towel_stack', cut=0, fine=1); put('drinks_tray', *[(x + 2.32, z + 2.30, 20, 1, .425) for x, z in TUBS], cut=0, fine=1)
     # palms: slender ones in the beds and behind the walls
     palms(put, {'s': [(2.65, 12.3, 40), (12.4, 6.5, 90), (3.0, 26.2, 20, .97), (18.6, -1.6, 290), (28.5, 12.2, 60)], 'm': [(17.6, 6.5, 270), (27.0, 26.2, 120), (1.4, 24.0, 200)], 'l': [(28.6, 18.6, 30)]}, {'s': [(12.4, -2.0, 80), (1.45, 8.0, 10)], 'm': [(8.8, -2.0, 20), (21.6, -1.8, 140), (-1.6, 6, 40), (31.6, 8, 160), (28.6, 27.2, 80)], 'l': [(2.0, -1.9, 0), (28.0, -1.7, 30), (-1.7, 20.5, 200), (15.2, -2.4, 100)]})
     
@@ -102,7 +103,8 @@ def furnish(R):
         n = max(2, round((q[2] - q[0]) / .66)); c = (q[1] + q[3]) / 2
         for j in range(n): x = q[0] + (j + .5) * (q[2] - q[0]) / n; k = (j + int(q[0])) % 4; bed[('bed_bloom', 'grass_tuft', 'bougainvillea', 'agave')[k] if k < 3 or int(q[0]) % 2 else 'bed_bloom'].append((x, c + (.12 if j % 2 else -.12), 70 * j, (.95, .8, .62, .62)[k], .25))
     for j, (x, y, z, r) in enumerate(R.bowls): bed[('yucca', 'agave', 'bougainvillea')[j % 3]].append((x, z, 50 * j, r * 1.7, y - .02))
-    for n, q in bed.items(): q and put(n, *q, cut=0, **({'fine': 1} if n in ('grass_tuft', 'yucca') else {}))
+    for n, q in bed.items():      # every second plant stands only where graphics are fine: a phone draws a quarter
+        for part, name, more in ((q[::2], n, {'fine': 1} if n in ('grass_tuft', 'yucca', 'agave') else {}), (q[1::2], n + '_2', {'fine': 1})): part and put(name, *part, model=n, cut=0, **more)
 
 
 def lamps(R):

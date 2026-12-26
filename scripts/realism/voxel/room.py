@@ -53,7 +53,7 @@ def divided(H, seeds, W, light=2, clean=False):
 
 
 def coarse(H, least=None, flat=(), slab=16, twice=None, drop=()):
-    """the same room in cubes twice as large, for low graphics: a large cube stands where half of it was full (least: {group: how many of its 8 cells are enough}, for bars and leaves) and takes the tone that shows most, what glows before what does not. flat: groups one cell high, which are painted on what they lie on. twice: {group: (how many of 8, None or the ids of a lining that shows only where nothing lies over it)} for long slanting things that save nothing at twice the size: they are drawn at four times it. drop: groups of fine inlay that are left out: at twice the size they would be blotches"""
+    """the same room in cubes twice as large, for low graphics: a large cube stands where half of it was full (least: {group: how many of its 8 cells are enough}, for bars and leaves) and takes the tone that shows most, what glows before what does not. flat: groups one cell high, which are painted on what they lie on. twice: {group: (how many of 8, None or the ids of a lining that shows only where nothing lies over it)} for long slanting things that save nothing at twice the size: they are drawn at four times it, or at eight times with a third number 4 (rocks, already hewn in large cubes). drop: groups of fine inlay that are left out: at twice the size they would be blotches"""
     P = copy.deepcopy(H.P); [k.update(grain=1) for k in P.stuffs]; n = len(P.ids); group = np.array([i[1] for i in P.ids]); need, first = votes(P); wins = need == 1; paint = np.zeros(65536, bool); paint[1:n] = np.isin(group[1:], [P.groups.index(k) for k in flat]); out_ = np.zeros(65536, bool); out_[1:n] = np.isin(group[1:], [P.groups.index(k) for k in drop])
     for k, v in (least or {}).items(): need[1:n][group[1:] == P.groups.index(k)] = v
     need[wins] = 1
@@ -64,16 +64,17 @@ def coarse(H, least=None, flat=(), slab=16, twice=None, drop=()):
         m = paint[b]
         if m.any(): below = b[:, :-1]; below[m[:, 1:]] = b[:, 1:][m[:, 1:]]; b[m] = 0
         out[x // 2:x1 // 2] = halved(b, need, first)
-    for k, (v, lining) in (twice or {}).items():
-        own = np.zeros(65536, bool); own[1:n] = group[1:] == P.groups.index(k); m = own[out]; q = np.argwhere(m); a, z = q.min(0) // 2 * 2, np.minimum(-(-(q.max(0) + 1) // 2) * 2, np.array(out.shape) // 2 * 2); box = tuple(slice(i, j) for i, j in zip(a, z)); O = out[box]; B = np.where(m[box], O, 0); w = [i // 2 for i in B.shape]
-        B = B.reshape(w[0], 2, w[1], 2, w[2], 2).transpose(0, 2, 4, 1, 3, 5).reshape(*w, 8); full = (B > 0).sum(-1) >= v; tone = np.zeros(w, np.uint16); most = np.zeros(w, int)
+    for k, (v, lining, *more) in (twice or {}).items():
+        s = more[0] if more else 2; v = v * (s // 2) ** 3
+        own = np.zeros(65536, bool); own[1:n] = group[1:] == P.groups.index(k); m = own[out]; q = np.argwhere(m); a, z = q.min(0) // s * s, np.minimum(-(-(q.max(0) + 1) // s) * s, np.array(out.shape) // s * s); box = tuple(slice(i, j) for i, j in zip(a, z)); O = out[box]; B = np.where(m[box], O, 0); w = [i // s for i in B.shape]
+        B = B.reshape(w[0], s, w[1], s, w[2], s).transpose(0, 2, 4, 1, 3, 5).reshape(*w, s ** 3); full = (B > 0).sum(-1) >= v; tone = np.zeros(w, np.uint16); most = np.zeros(w, int)
         for i in np.unique(B[B > 0]): c = (B == i).sum(-1); t = c > most; tone[t] = i; most[t] = c[t]
         if lining is not None:      # the lining of a trough stays inside
             inner = np.zeros(65536, bool); inner[lining] = True; coat = np.where(inner[B], 0, B); shell = np.zeros(w, np.uint16); most[:] = 0; ids, c = np.unique(coat[coat > 0], return_counts=True); shell[:] = ids[c.argmax()]
             for i in ids: c = (coat == i).sum(-1); t = c > most; shell[t] = i; most[t] = c[t]
             over = np.zeros(w, bool); over[:, :-1] = full[:, 1:]; lined = inner[B].any(-1) & ~over; tone = np.where(lined, np.where(inner[tone], tone, np.where(inner[B], B, 0).max(-1)), shell)
         big = np.where(full, tone, 0)
-        for ax in range(3): big = np.repeat(big, 2, ax)
+        for ax in range(3): big = np.repeat(big, s, ax)
         O[m[box]] = 0; free_ = O == 0; O[free_] = big[free_]
     return SimpleNamespace(P=P, grid=out, cell=H.cell * 2, at=H.at, fields={k: {**f, **({'light': SMALL} if f.get('light', 1) else {})} for k, f in H.fields.items()}, seeds=[tuple(H.c(v, i) // 2 for i, v in enumerate(s)) for s in H.seeds])
 

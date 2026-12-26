@@ -13,7 +13,7 @@ H_ = 4.4; X0, X1, Z0, Z1 = 5, 25, 4, 28; HALL = (X0, Z0, X1, Z1); BOOTHS = (9.2,
 def build(R):
     R.volume = (5.5, 4.6, 24.5, 27.6, 1.9, [.4, 1.3, 2.7, 3.9]); R.layers = {'always': dict(spp=24)}; R.world = None; R.cubes = True; R.even = True; R.extra['materials'] = {k: dict(v) for k, v in MATS.items()}; R.coarse = dict(least=dict(fairy=2, clam=2, shell=2, volcano=2), flat=('rugs',))
     R.look = 'always'; R.extra['grade'] = {'contrast': 1.2, 'sat': 1.12, 'bloom': .17}; R.extra['deep'] = [.5, 2.0]; R.white = (1.62, 1.72, 1.92); R.cell = 60; box_ = ((X0, 0, Z0), (X1, H_, Z1)); R.probes = [((15, 2.0, 11.5), *box_), ((11.6, 2.0, 21), *box_), ((19, 2.0, 21), *box_)]
-    R.camera = dict(roof=H_ - .1, min=[X0 + .5, Z0 + 1], max=[X1 - .5, 36], end=Z1 - .3, front=True, back=.015, walls=[X0, X1, Z1 - .09]); R.signed = []; R.seats = []; R.keep = ['bettyTorch:live:0.025', 'scorpionTable:live:0.02']
+    R.camera = dict(roof=H_ - .1, min=[X0 + .5, Z0 + 1], max=[X1 - .5, 36], end=Z1 - .3, front=True, back=.015, walls=[X0, X1, Z1 - .09]); R.signed = []; R.seats = []; R.keep = ['bettyTorch:live:0', 'scorpionTable:live:0']
     R.views = dict(game=((15, 2.9, 24.4), (15, 2.0, 15), 46), bar=((15, 2.9, 15.6), (15, 2.0, 7), 46), west=((8.6, 2.9, 20.4), (8, 2.0, 12), 46), east=((21, 2.9, 20.4), (21.4, 2.0, 12), 46), volcano=((15, 2.9, 32), (15, 2.0, 23), 46), sofa=((8.8, 2.9, 30), (8.8, 2.0, 21), 46), games=((21, 2.9, 29), (21, 2.0, 20), 46), plan=((15, 25, 16.1), (15, 0, 16), 60))
     H = R.hall = masonry.Hall((3.8, -.2, 2.8), (26.2, 5.4, 30)); H.seeds = [(14.5, 2, 17.5)]; T = pub(H); H.fields[''] = {'cut': 0}
     shell(R, H, T); ground(R, H, T); bar(R, H, T); booths(R, H, T); stage(R, H, T); lounge(R, H, T); games(R, H, T)

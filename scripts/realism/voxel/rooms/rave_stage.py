@@ -20,8 +20,9 @@ def screen(R, name, x, y, z, w, h): R.add('p_screen', quad((x - w / 2, y, z), (x
 
 def build(R):
     R.world = dict(place='lazy_river', bearing=35, gain=1.0, low=dict(day_gold=(272, 14, .75), day_dawn=(150, 12, .40))); R.look = 'day_morning'; R.webp = 80; R.extra['sunFrom'] = [.75, 1.0]; R.cubes = True; R.volume = (0, 0, 30, 30, 2.0, [.4, 1.4, 3.2, 6.0]); R.cell = 70
+    R.coarse = dict(twice={k: (4, None) for k in ('crests_w', 'crests_e')})      # phones
     R.layers = {'day_noon': dict(spp=24, less=2), 'day_night': dict(spp=24, less=2, gain=1.5), 'day_morning': dict(spp=14), 'day_gold': dict(spp=24, less=2, gain=(2.8, 2.25, 1.85)), 'day_dusk': dict(spp=24, less=2, gain=(1.6, 1.45, 1.6)), 'day_dawn': dict(spp=14, gain=(2.4, 2.1, 2.0)), **{'lamp_' + k: dict(spp=32, less=2, gain=g) for k, g in (('streets', 3.4), ('floods', 3.0), ('signs', 2.6))}}
-    R.probes = [((15.5, 2.4, 9), (-40, 0, -14), (70, 40, 60)), ((15.5, 2.4, 20), (-40, 0, -14), (70, 40, 60))]; R.camera = {'open': True}; R.signed = ['beach_club']; R.keep = ['birdFlock', 'firePitLounge:live:0.03', 'tikiTorch:live:0.02', 'raveStage:live:0.05', 'raveJet:live:0.05', 'laserFan:live', 'lightPools:live', 'beachFloor:live', 'raveWands:live:0.025', 'ravePuppet:live:0.025', 'raveOrb:live:0.05', 'poolGary:live:0.025']
+    R.probes = [((15.5, 2.4, 9), (-40, 0, -14), (70, 40, 60)), ((15.5, 2.4, 20), (-40, 0, -14), (70, 40, 60))]; R.camera = {'open': True}; R.signed = ['beach_club']; R.keep = ['birdFlock', 'firePitLounge:live:0', 'tikiTorch:live:0', 'raveStage:live:0.05', 'raveJet:live:0.05', 'laserFan:live', 'lightPools:live', 'beachFloor:live', 'raveWands:live:0.025', 'ravePuppet:live:0.025', 'raveOrb:live:0.05', 'poolGary:live:0.025']
     R.extra['materials'] = {'glow_letters': {'color': [.94, .92, 1], 'emit': [1.7, 1.6, 1.9], 'metal': 0, 'rough': .35}}; R.extra['ground'] = dict(middle=[15, 14], half=[17.4, 17], y=-.03); R.extra['grade'] = {'contrast': 1.12, 'bloom': .14}; R.extra['furnish'] = {'most': [3.5e4, 1.4e5], 'clear': .5}
     R.views = dict(game=((15.5, 3.2, 24.0), (15.5, 2.8, 8), 56), wide=((15, 5.2, 30.5), (15, 2.4, 10), 60), stage=((15.5, 2.4, 15.5), (15.5, 3.0, 4), 66), wing=((11.5, 2.4, 13), (6, 2.6, 4), 60), bar=((9.4, 2.0, 15), (3.6, 1.2, 15), 55), fire=((11, 2.2, 19), (6, .6, 23), 55), east=((18.6, 2.4, 18), (27, 1.4, 16), 60), south=((15.5, 2.6, 17), (15.5, .8, 30), 62), top=((15, 34, 15), (15, 0, 14.9), 58))
     H = R.hall = masonry.Hall((-1.6, -.6, -1.6), (31.6, 8.6, 30.4)); H.seeds = [(15.5, 3, 18)]; H.fields[''] = dict(common=[-.17, .17]); T = rave(H, club(H, shore(H)))
@@ -110,7 +111,8 @@ def furnish(R):
     for q in BEDS:
         n = max(2, round((q[2] - q[0]) / .55)); c = (q[1] + q[3]) / 2; w = (q[3] - q[1]) * .22
         for j in range(n): x = q[0] + (j + .5) * (q[2] - q[0]) / n; k = (j + int(q[0])) % 4; bed[('bed_bloom', 'grass_tuft', 'bougainvillea', 'agave')[k] if k < 3 or int(q[0]) % 2 else 'bed_bloom'].append((x, c + (w if j % 2 else -w), 70 * j, (.95, .8, .62, .62)[k], .25))
-    for n, q in bed.items(): q and put(n, *q, cut=0, **({'fine': 1} if n in ('grass_tuft', 'yucca') else {}))
+    for n, q in bed.items():      # every second plant stands only where graphics are fine: a phone draws a quarter
+        for part, name, more in ((q[::2], n, {'fine': 1} if n in ('grass_tuft', 'yucca', 'agave') else {}), (q[1::2], n + '_2', {'fine': 1})): part and put(name, *part, model=n, cut=0, **more)
 
 
 def lamps(R):

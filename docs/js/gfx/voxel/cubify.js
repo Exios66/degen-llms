@@ -39,9 +39,9 @@ export function cubesOf(from, size) {
   const g = new BufferGeometry(); const put = (name, values, k) => g.setAttribute(name, new BufferAttribute(new Float32Array(values), k)); put("position", place, 3); put("normal", normals, 3); for (const { name, values, out } of more) put(name, out, values.itemSize); g.setIndex(list); g.computeBoundingSphere(); return g;
 }
 
-const cubic = (prop, size) => ({ ...prop, buckets: prop.buckets.map((bucket) => bucket.material.map || bucket.material.transparent || SMOOTH.test(bucket.material.name) ? bucket : { ...bucket, geometry: cubesOf(bucket.geometry, size) }), moving: prop.moving.map((part) => ({ ...part, prop: cubic(part.prop, size) })) });
+const cubic = (prop, size) => ({ ...prop, buckets: prop.buckets.map((bucket) => !size || bucket.material.map || bucket.material.transparent || SMOOTH.test(bucket.material.name) ? bucket : { ...bucket, geometry: cubesOf(bucket.geometry, size) }), moving: prop.moving.map((part) => ({ ...part, prop: cubic(part.prop, size) })) });
 
-/** What of a prop moves, in cubes; what stands still in it is left out, a model has that. @param {object} prop from getProp() @param {number} [size] metres a cube */
+/** What of a prop moves, in cubes; what stands still in it is left out, a model has that. @param {object} prop from getProp() @param {number} [size] metres a cube, 0: as smooth as it is */
 export function livingCubes(prop, size = 0.04) {
   if (!done.has(prop)) done.set(prop, { ...prop, buckets: [], lights: [], halos: [], blob: null, moving: prop.moving.map((part) => ({ ...part, prop: cubic(part.prop, size) })) }); return done.get(prop);
 }

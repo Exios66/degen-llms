@@ -32,9 +32,9 @@ def legs(f, c, cut='straight', hem=.05, skin=None, under=None, sock=None, turnup
     f.limb('thigh', 'knee', 'shin', 'foot', B, (-.13, min(end, low) if c else end, -.13), (.13, .09, .13), fn, .066 * f.k, tube=[round(r[0], 4), round(r[1], 4), -.0])
 
 SHOES = dict(oxford=dict(), loafer=dict(low=1), pump=dict(open=True, high=.045, long=.225), heel=dict(open=True, high=.05, long=.225), flat=dict(open=True, long=.215), sneaker=dict(sole=0xf0ece2, thick=.026, round=1), boot=dict(shaft=.20), ankleboot=dict(shaft=.13), sandal=dict(straps=1, long=.225), slipper=dict(low=1, round=1), wellington=dict(shaft=.30, round=1))
-def shoes(f, kind, upper, sole=None, socks=None, second=None, hidden=False):
-    """a slim shoe drawn in one stroke all along the foot"""
-    o_ = SHOES[kind]; d = f.d; K = d['foot'] / .115; L = o_.get('long', .235 if d['sex'] != 'f' else .22) * K; high = o_.get('high', 0); shaft = o_.get('shaft', 0) * f.k; thick = o_.get('thick', 0); open = o_.get('open'); wide = (.9 if d['sex'] == 'f' and kind != 'sneaker' else 1.0) * (.9 if K < .9 else 1); big = 1.1 if o_.get('round') else 1
+def shoes(f, kind, upper, sole=None, socks=None, second=None, hidden=False, inside=False):
+    """inside: the shaft is under trousers. A slim shoe drawn in one stroke all along the foot"""
+    o_ = SHOES[kind]; d = f.d; K = d['foot'] / .115; L = o_.get('long', .235 if d['sex'] != 'f' else .22) * K; high = o_.get('high', 0); shaft = (min(o_.get('shaft', 0), .075) if inside else o_.get('shaft', 0)) * f.k; thick = o_.get('thick', 0); open = o_.get('open'); wide = (.9 if d['sex'] == 'f' and kind != 'sneaker' else 1.0) * (.9 if K < .9 else 1); big = 1.1 if o_.get('round') else 1
     t = np.radians(d['turn']); F = np.array([[np.cos(t), 0, np.sin(t)], [0, 1, 0], [-np.sin(t), 0, np.cos(t)]]); a = f.j('footL'); o = np.array([a[0], 0, a[2]]); z0 = -.050 * K; z1 = z0 + L; ink = f.paint(upper, 'leather'); dark = f.paint(sole if sole is not None else o_.get('sole', 0x17120f), 'leather'); bare = f.skin; sk = f.paint(socks) if socks is not None else bare; tip = f.paint(second, 'leather') if second is not None else 0; ball = d['foot'] - .005; an = d['ankle']; r_ = dict(m=.030, f=.0245, c=.0225)[d['sex']]
     w = lambda z: np.interp(z, [z0, z0 + .02, z0 + .10 * K, z1 - .075 * K, z1 - .03 * K, z1], [.026, .034, .036, .040, .034 * big, .020 * big * big]) * wide
     h = lambda z: np.interp(z, [z0, z0 + .085 * K, z0 + .125 * K, z1 - .03 * K, z1], [.075, .075, .056, .042 * big, .032 * big]) * (.85 if o_.get('low') else 1) + thick * .6
@@ -114,7 +114,7 @@ def trunk(f, painter, seat, waist=1.05, hem=.84, top=1.4625, cutaway=0, tuck=Fal
 
 # ─── skirts ───
 SKIRTS = dict(
-    pencil=dict(keys=[[.47, .112, .098, .100, 2.4], [.62, .118, .099, .101], [.75, .124, .096, .102], [.86, .127, .092, .100], [.98, .120, .086, .089]], levels=[.945, .81, .675, .525], shut=True),
+    pencil=dict(keys=[[.47, .112, .098, .100, 2.4], [.62, .118, .099, .101], [.75, .124, .096, .102], [.86, .127, .092, .100], [.98, .118, .084, .087], [1.0, .116, .082, .085]], levels=[.985, .81, .675, .525], shut=True),
     knee=dict(keys=[[.44, .185, .165, .180, 2.3], [.60, .168, .150, .163], [.78, .152, .126, .140], [.90, .144, .106, .116], [.99, .127, .089, .092], [1.02, .1145, .084, .082], [1.05, .1035, .079, .074]], levels=[1.045, .84, .68, .50], flutes=6, depth=.035),
     full=dict(keys=[[.42, .245, .225, .240, 2.2], [.60, .222, .204, .216], [.78, .186, .164, .176], [.90, .158, .124, .134], [.99, .129, .091, .094], [1.02, .1145, .084, .082], [1.05, .1035, .079, .074]], levels=[1.045, .84, .66, .47], flutes=8, depth=.05),
     midi=dict(keys=[[.26, .205, .190, .205, 2.3], [.50, .178, .162, .176], [.75, .152, .128, .140], [.90, .144, .106, .116], [.99, .127, .089, .092], [1.02, .1145, .084, .082], [1.05, .1035, .079, .074]], levels=[1.045, .80, .62, .45, .29], flutes=6, depth=.035),

@@ -82,4 +82,4 @@ def head(f, art, hair, beard=None, blush=(0xe0705a, .30), shape=None, ears=True,
     n = np.argwhere(full); a, b = n.min(0) * .01 + lo - .011, (n.max(0) + 1) * .01 + lo + .011; a[0], b[0] = min(a[0], -.13), max(b[0], .13)
     f.add('head', 'head', H * k, a * k, b * k, lambda P, q, c: solid(q / k, c / k), f.at, face=1)
 def on_head(f, name, cell, lo, hi, fn):
-    """something larger on the head, in its own cubes: fn(q) in the measures of the head as it is drawn""" ; k = f.d['big']; f.add(name, 'head', cell * k, np.array(lo) * k, np.array(hi) * k, lambda P, q, c: fn(q / k), f.at)
+    """something larger on the head, in its own cubes: fn(q) in the measures of the head as it is drawn""" ; k = f.d['big']; f.add(name, 'head', cell * k, np.array(lo) * k, np.array(hi) * k, lambda P, q, c: fn(q / k), f.at, share=.25)

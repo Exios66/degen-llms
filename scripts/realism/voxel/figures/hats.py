@@ -12,8 +12,8 @@ class Hat:
     def on(self, where, ink): put(self.out, where, ink); return self
     def crown(self, low, high, r=.118, top=.9, deep=1.04, round=.02, cy=-.010):
         """a dome or a drum: how high, its half width, what is left of that at the top""" ; r1 = r * top; return Tube([[low, r, r * deep, None, 2.2], [low + (high - low) * .55, (r + r1) / 2, (r + r1) / 2 * deep], [high - round, r1, r1 * deep], [high, r1 * .72, r1 * .72 * deep]], slab=.025, even=(-9, high - round))(self.q - (0, 0, cy))
-    def brim(self, y, r, deep=1.0, thick=.0068, bend=0, cy=-.010): x, z = self.x, self.z - cy; d = np.hypot(x, z / deep); return (d < r) & (np.abs(self.y - y - bend * np.clip((self.ax - .09) / .1, 0, 1)) < thick)
-    def peak(self, y, long=.075, wide=.088, thick=.0068, drop=.25): z = self.z - .085; return (z > 0) & (self.ax < wide) & (z < long * np.sqrt(np.clip(1 - (self.ax / wide) ** 2.4, 0, 1))) & (np.abs(self.y - y + z * drop) < thick)
+    def brim(self, y, r, deep=1.0, bend=0, cy=-.010): thick = self.cell * .55; x, z = self.x, self.z - cy; d = np.hypot(x, z / deep); return (d < r) & (np.abs(self.y - y - bend * np.clip((self.ax - .09) / .1, 0, 1)) < thick)
+    def peak(self, y, long=.075, wide=.088, drop=.25): z = self.z - .085; thick = self.cell * .55; return (z > 0) & (self.ax < wide) & (z < long * np.sqrt(np.clip(1 - (self.ax / wide) ** 2.4, 0, 1))) & (np.abs(self.y - y + z * drop) < thick)
 WIDE = ((-.24, .05, -.25), (.24, .25, .23))
 @hat(box=WIDE, cell=.0165)
 def sunhat(h): r = np.hypot(h.x / 1.02, h.z + .012); h.on(h.brim(.092, .205, cy=-.012), h.a).on((h.out > 0) & (np.sin(r * 150) > .5), h.dark); d = h.crown(.07, .192, .119, .9); h.on(d <= 0, h.a).on((d <= .004) & (h.y > .096) & (h.y < .131), h.b)
@@ -81,5 +81,5 @@ def jester(h):
     """two horns in two colours, a bell on each""" ; d = egg(h.q, (0, .100, -.012), (.124, .070, .060, .122, .124), 2.4); p = h.q.copy(); p[..., 0] = h.ax; horn = path(p, [(.03, .135, -.01), (.115, .205, -.01), (.185, .165, -.01)], [.062, .046, .018]); on = ((d <= 0) & ~((h.z > .05) & (h.y < .070))) | (horn <= 0); h.on(on & (h.x > 0), h.a).on(on & (h.x <= 0), h.b).on(egg(p, (.195, .140, -.01), (.020, .020, .020), 2.2) <= 0, h.gold)
 def put_on(f, name, colour, second=None, stuff='cloth'):
     fn = HATS[name]; second = second if second is not None else mix(colour, 0, .35)
-    def draw(q): h = Hat(f, q, colour, second, stuff); h.s_ = f.skull_(q); fn(h); return h.out
-    on_head(f, 'hat', fn.cell * (1, 1.2, 1.35, 1.6)[f.spare], *fn.box, draw)
+    def draw(q): h = Hat(f, q, colour, second, stuff); h.cell = cell; h.s_ = f.skull_(q); fn(h); return h.out
+    cell = fn.cell * (1, 1.2, 1.35, 1.6)[f.spare]; on_head(f, 'hat', cell, *fn.box, draw)

@@ -65,11 +65,12 @@ def lanyard(i, x, y, z, o):
 def glove(i, x, y, z, o): P = np.stack([x, y, z], -1); put(o, egg(P, (0, -.060, -.012), (.062, .058, .070, .060, .050), 2.6) <= 0, i.dye(1, 'leather')); put(o, capsule(P, (-.045, -.030, -.02), (-.050, -.070, -.035), .024) <= 0, i.dye(.85, 'leather')); put(o, (np.hypot(x / .046, z / .046) < 1) & (y > -.012) & (y < .05), i(WHITE, 'leather'))
 thing('gloveL', .0125, (-.09, -.15, -.09), (.08, .06, .07))(glove)
 thing('gloveR', .0125, (-.08, -.15, -.09), (.09, .06, .07))(lambda i, x, y, z, o: glove(i, -x, y, z, o))
+THIN = {'suitcase'}   # whose bars must not get lost in larger cubes
 def write(path):
     P = voxfile.Palette(); stuff = {k: P.stuff(**v) for k, v in STUFFS.items()}; paints = Paints(); ink = Ink(paints); out = []; cut = []; many = {}; coarse = Figure.coarse
     for name, cell, lo, hi, sizes, fn in THINGS:
         for level, k in enumerate(sizes):
-            c = cell; a = np.floor(np.array(lo) / (c * k) - 1e-6).astype(int) * k; b = np.ceil(np.array(hi) / (c * k) + 1e-6).astype(int) * k; q = np.stack(np.meshgrid(*[(np.arange(u, v) + .5) * c for u, v in zip(a, b)], indexing='ij'), -1); g = np.zeros(q.shape[:3], int); fn(ink, q[..., 0], q[..., 1], q[..., 2], g); g = g.astype(np.uint16); g = coarse(None, g, k) if k > 1 else g; cut.append((name, level, c * k, a // k, g))
+            c = cell; a = np.floor(np.array(lo) / (c * k) - 1e-6).astype(int) * k; b = np.ceil(np.array(hi) / (c * k) + 1e-6).astype(int) * k; q = np.stack(np.meshgrid(*[(np.arange(u, v) + .5) * c for u, v in zip(a, b)], indexing='ij'), -1); g = np.zeros(q.shape[:3], int); fn(ink, q[..., 0], q[..., 1], q[..., 2], g); g = g.astype(np.uint16); g = coarse(None, g, k, .24 if name in THIN and k < 3 else None) if k > 1 else g; cut.append((name, level, c * k, a // k, g))
     ids = np.zeros(4096, np.uint16)
     for i, t in enumerate(paints.list, 1): ids[i] = P.tone((i >> 8, i & 255, 0), stuff[t['stuff']])
     for name, level, c, lo, g in cut: G = np.pad(ids[g], 1); p = voxfile.part(name, G, P, c, seen=native.air(G), at=(lo - 1) * c, bone='hips', level=level, frame=[1, 0, 0, 0, 1, 0, 0, 0, 1], origin=[0, 0, 0]); out.append(p); many.setdefault(name, [0, 0, 0])[level] += len(p['rects']) * 2

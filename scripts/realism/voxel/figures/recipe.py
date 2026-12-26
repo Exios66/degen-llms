@@ -31,15 +31,15 @@ def person(id, form='man', tall=None, build=1.0, skin='light', hair=('crop', 'br
         if (g['tuck'] or high and not dress and not g['skirt']) and (lower or sk): t.paint(t.Y < 1.042, under.ink)
         if g['tuck'] and bi: clothes.belt(t, bi, buckle)
         for p in lay: p(t)
-    skirted = bool(sk); high = skirted and sk not in ('pencil',); hem_ = 1.02 if high or skirted and g['tuck'] else hem; f.reach = f.more.pop('room', 0)
-    body.trunk(f, dress_, under.ink if not dress else c.ink, waist, hem_, top_, 0 if skirted else g['cutaway'], tuck=tuck, belly=belly * f.k, loose=.004 if name in ('hoodie', 'robe') else 0)
+    skirted = bool(sk); high = skirted and sk not in ('pencil',); hem_ = 1.02 if high else min(hem, .93) if skirted else hem; f.reach = f.more.pop('room', 0)
+    body.trunk(f, dress_, under.ink if not dress and (g['tuck'] or tuck or skirted) else c.ink, waist, hem_, top_, 0 if skirted else g['cutaway'], tuck=tuck, belly=belly * f.k, loose=.004 if name in ('hoodie', 'robe') else 0)
     # ── below
     skin_ = f.skin; sh, sc, sm = part(shoes); t0 = None
     if skirted: cl = c if dress or g['skirt'] else lower; t0 = body.skirt(f, sk, cl, hem=long, trim=(f.paint(lm.pop('trim'), 'satin'), .03) if 'trim' in lm else None, opening=m.get('opening'), pattern=m.get('pattern') if dress else None)
     if not skirted or t0 > .15 * f.k or name in ('robe', 'overcoat'):
         trous = None if skirted and name not in ('robe', 'overcoat') else lower; cut = B_.get('cut', 'straight'); long_ = lm.get('hem', B_.get('hem', .05)); hide = (cl.ink, t0 + .02) if skirted and trous is None else None
         body.legs(f, trous, cut, long_ * (f.k if f.form != 'child' else .72) if long_ > .12 else long_, under=hide, sock=(f.paint(socks), .20 * f.k) if socks is not None and (trous is None or long_ > .12) else None, turnup=trous.deep(.14) if trous and (B_.get('cuffed') or lm.get('turnup')) else None, side=f.paint(lm['side'], 'satin') if 'side' in lm else None)
-        body.shoes(f, sh, *sc, socks=socks, **sm)
+        body.shoes(f, sh, *sc, socks=socks, **{'inside': bool(trous) and long_ <= .12, **sm})
     else: body.shoes(f, sh, *sc, hidden=True, **sm)   # a long skirt hides the legs, they need not be there
     # ── arms
     short = m['short'] if 'short' in m else g['short']; band = f.paint(*(bracelet if isinstance(bracelet, tuple) else (bracelet, 'metal'))) if bracelet is not None else None; body.arms(f, c, own, short, cuff=m.get('cuff'), band=band, trim=m.get('trim'), shoulder=m.get('shoulder'), stripes=about.get('stripes', 0), gold=f.paint(0xe0ac4a, 'satin'), pattern=m.get('pattern')); body.hands(f, f.paint(gloves) if gloves is not None else None)

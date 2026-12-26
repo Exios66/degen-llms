@@ -1,6 +1,6 @@
 # Change to ray-traced voxels: where it stands
 
-Checkpoint of 26 December 2026, 18:35 UTC. Work goes on; this file is brought up to date with the checkpoints and goes away when the change is complete.
+Checkpoint of 26 December 2026, 19:12 UTC. Work goes on; this file is brought up to date with the checkpoints and goes away when the change is complete.
 
 ## Decided by the owner
 - The whole game in the ray-traced voxel look of the lobby; its atmosphere and environment are liked, the slot machines too.
@@ -17,7 +17,7 @@ Each room is one script in `rooms/`; `README.md` ("Converting a room", "Near and
 
 ## People (about 110)
 - `figures/` holds the new generator: forms, hair, hats, clothes, faces and one short recipe a person (`named.py`, `staff.py`, `guests.py`).
-- Until it is wired into the game, the walk still shows the older voxel people.
+- All ids have a first recipe; it is being wired into the game. Until then the walk still shows the older voxel people.
 - Then: all people looked at in sheets, movement on every form (sitting in skirts, children, wheelchair, carrying), casino pages, portraits, and the older files removed.
 
 ## Still to come

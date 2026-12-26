@@ -22,7 +22,7 @@ def column(id, mode, wants, cam):
     else: shots = [dict(yaw=y, **q[0]) for y in (0, -P / 2, P)] + [dict(yaw=-.75, **q[1])]
     return np.concatenate([view.shot(dict(fig=f, **s), **cam) for s in shots])
 def sheet(ids, out, mode='all', wants=None, jobs=3):
-    cam = dict(w=300, h=300, scale=820, ss=2) if mode == 'face' else dict(w=230, h=480, scale=232, cy=.93, ss=2); cam = dict(cam, w=230, h=400, scale=195) if mode == 'walk' else cam
+    cam = dict(w=300, h=300, scale=820, ss=2) if mode == 'face' else dict(w=230, h=480, scale=222, cy=.98, ss=2); cam = dict(cam, w=230, h=400, scale=195) if mode == 'walk' else cam
     with ProcessPoolExecutor(jobs) as pool: cols = list(pool.map(column, ids, [mode] * len(ids), [wants] * len(ids), [cam] * len(ids)))
     Image.fromarray(np.concatenate(cols, 1)).save(out, quality=90); print(out, '  '.join(ids), flush=True)
 if __name__ == '__main__':

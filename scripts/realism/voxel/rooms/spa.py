@@ -24,7 +24,7 @@ def build(R):
 def shell(R, H, T):
     H.box(.4, -1.2, .4, 28.6, 5.2, 33.4, T.slate); H.box(X0, 0, Z0, X1, TOP, Z1, None); H.box(14, 0, .9, 17, 3.0, Z0, None); paperceiling(H, T, (X0, Z0, X1, Z1), TOP)
     # west: the lattice before a narrow garden that has the day
-    H.box(.9, 0, 6.2, 2.9, TOP + .2, 20.0, None); H.box(.7, -.1, 6.0, .9, TOP + .3, 20.2, T.lime); H.box(.9, -.1, 6.0, 2.9, TOP + .3, 6.2, T.lime); H.box(.9, -.1, 20.0, 2.9, TOP + .3, 20.2, T.lime); H.box(.9, -.1, 6.2, 2.9, .06, 20, T.pebble1); H.box(2.75, 0, 6.2, 3.05, .30, 20, T.riven1); lattice(H, T, 2.90, 2.90, 6.2, 20.0, .30, TOP - .1, 1.53)
+    H.box(.9, 0, 6.2, 3.05, TOP + .2, 20.0, None); H.box(.7, -.1, 6.0, .9, TOP + .3, 20.2, T.lime); H.box(.9, -.1, 6.0, 2.9, TOP + .3, 6.2, T.lime); H.box(.9, -.1, 20.0, 2.9, TOP + .3, 20.2, T.lime); H.box(.9, -.1, 6.2, 2.9, .06, 20, T.pebble1); H.box(2.75, 0, 6.2, 3.05, .30, 20, T.riven1); lattice(H, T, 2.90, 2.90, 6.2, 20.0, .30, TOP - .1, 1.53)
     g = np.random.default_rng(4); [H.shape_(x - r, 0, z - r, x + r, r, z + r, T.boulder1, lambda X, Y, Z: ((X - x) / r) ** 2 + ((Z - z) / r) ** 2 + ((Y - .05) / (r * .7)) ** 2 < 1) for x, z, r in ((1.7, 7.4, .35), (2.1, 12.3, .42), (1.5, 15.9, .30), (2.0, 18.8, .38))]
     W = H.wall(X0, 0, Z1, 90); z = lambda v: q_(Z1 - v); E = H.wall(X1, 0, Z0, -90); e = lambda v: q_(v - Z0); top = q_(TOP)
     for w, a, b, s in ((W, z(Z1), z(20.05), 11), (W, z(6.15), z(Z0), 12), (E, e(Z0), e(Z1), 13)):

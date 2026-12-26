@@ -1,6 +1,7 @@
 """A figure: joints for the game's rig, pieces, paints; and the two files it becomes."""
 import json, os, sys
 import numpy as np
+from scipy.ndimage import label
 HERE = os.path.dirname(os.path.abspath(__file__)) + '/'
 sys.path.insert(0, os.path.dirname(HERE[:-1]))
 import native, voxfile
@@ -84,15 +85,18 @@ class Figure:
             q = np.stack(np.meshgrid(*[(np.arange(a, b) + .5) * c for a, b in zip(lo, hi)], indexing='ij'), -1); P = p['origin'] + (0, p['lift'], 0) + q @ p['frame'].T
             if p['mirror']: P = P @ M; q = q @ M
             g = np.asarray(p['fn'](P, q, c)).astype(np.uint16); kept[key] = g; return g
-        return (fill(c, lo, hi) if k == 1 else self.coarse(fill(p['cell'], lo * k, hi * k), k)), lo
-    def coarse(self, g, k):
+        return (fill(c, lo, hi) if k == 1 else self.coarse(fill(p['cell'], lo * k, hi * k), k, p['more'].get('share'))), lo
+    def coarse(self, g, k, share=None):
         """a large cube where half of it is full, in the paint most seen of it"""
-        n = [s // k for s in g.shape]; cells = lambda a: a.reshape(n[0], k, n[1], k, n[2], k).transpose(0, 2, 4, 1, 3, 5).reshape(-1, k ** 3); b = cells(g); full = np.nonzero((b > 0).mean(-1) >= (.45 if k < 3 else .3))[0]
+        n = [s // k for s in g.shape]; cells = lambda a: a.reshape(n[0], k, n[1], k, n[2], k).transpose(0, 2, 4, 1, 3, 5).reshape(-1, k ** 3); b = cells(g); full = np.nonzero((b > 0).mean(-1) >= (share or (.45 if k < 3 else .3)))[0]
         air = native.air(g); near = np.zeros(g.shape, bool)
         for ax in range(3):
             for s in (1, -1): near |= np.roll(air == 2, s, ax)
         w = cells(near & (g > 0))[full]; v = b[full].astype(int); many = int(v.max(initial=0)) + 1; row = np.arange(len(full))[:, None]; keys = (row * many + v).ravel(); size = len(full) * many
-        votes = np.bincount(keys, (w * 1000 + (v > 0)).ravel(), size).reshape(len(full), many); votes[:, 0] = -1; out = np.zeros(int(np.prod(n)), np.uint16); out[full] = votes.argmax(1); return out.reshape(n)
+        votes = np.bincount(keys, (w * 1000 + (v > 0)).ravel(), size).reshape(len(full), many); votes[:, 0] = -1; out = np.zeros(int(np.prod(n)), np.uint16); out[full] = votes.argmax(1); out = out.reshape(n)
+        if share:
+            lumps, many = label(out > 0, np.ones((3, 3, 3))); size = np.bincount(lumps.ravel()); size[0] = 0; out[size[lumps] < size.max() * .3] = 0  # crumbs left of a thin hat
+        return out
     def header(self):
         d = {**self.d}; J = self.J; r = lambda v: [round(float(x), 4) for x in v]; e = self.up(d['eye']); d.update(chest=d['chest'] - d['drop'], front=d['front'] * d['big'], eyex=d['eyex'] * d['big']); top = self.more.get('crown', d['tall']); crown = [0, round(top, 4), -.01]; d['eye'] = e; big = d['big']
         wrist = J[at('handL')]; way = unit(J[at('foreL')] - wrist); X, Z = self.wide, self.deep; breast = lambda Y: float(self.trunk_[1](self.y(Y))) if getattr(self, 'trunk_', None) else .1 * Z
@@ -109,12 +113,12 @@ class Figure:
     def write(self, path, levels=((0, 1),)):
         """levels: (number in the game, how much larger the cubes are) -> bytes, triangles of each level"""
         P = voxfile.Palette(); stuff = {k: P.stuff(**v) for k, v in STUFFS.items()}; out = []; ids = np.zeros(65536, np.uint16); self.crown(); self.paws = 1 if self.spare > 1 else 2
-        size = lambda p, lev, k: 1 if lev == 1 and p['more'].get('face') else 4 if lev == 2 and self.spare and p['name'] in ('head', 'hat') else k  # a face is always drawn in its own fine cubes
+        size = lambda p, lev, k: 1 if lev == 1 and p['more'].get('face') else 2 if lev == 2 and p['name'] == 'hat' and p['cell'] > .03 else 4 if lev == 2 and self.spare and p['name'] in ('head', 'hat') else k  # a face is always drawn in its own fine cubes
         # In the distance a hand is a hand
         grids = [(p, lev, size(p, lev, k), *self.cut(p, size(p, lev, k))) for lev, k in levels for p in self.parts if lev < self.paws or p['name'][:-1] != 'grip']
         for i, t in enumerate(self.paint.list, 1): ids[i] = P.tone((i >> 8, i & 255, 0), stuff[t['stuff']])
         for p, lev, k, g, lo in grids:
-            c = p['cell'] * k; mixed = p['more'].get('mix'); sh = p['more'].get('shut'); own = {a: b for a, b in p['more'].items() if a not in ('near', 'shut')}; name = 'paw' + p['name'][-1] if lev >= self.paws and p['name'][:-1] == 'rest' else p['name']
+            c = p['cell'] * k; mixed = p['more'].get('mix'); sh = p['more'].get('shut'); own = {a: b for a, b in p['more'].items() if a not in ('near', 'shut', 'share')}; name = 'paw' + p['name'][-1] if lev >= self.paws and p['name'][:-1] == 'rest' else p['name']
             place = dict(bone=p['bone'], level=lev, frame=[round(float(v), 5) for v in p['frame'].ravel()], origin=[round(float(v), 5) for v in p['origin']])
             G = np.pad(ids[g], 1); air = native.air(G); sh and sh[0] and air[:, 0].fill(0); sh and sh[1] and air[:, -1].fill(0)
             if not mixed: out.append(voxfile.part(name, G, P, c, seen=air, at=(lo - 1) * c, **place, **own)); continue

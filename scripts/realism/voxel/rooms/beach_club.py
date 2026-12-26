@@ -77,9 +77,9 @@ def south(R, H, T):
     for u, top in ((15.75, 4.98), (17.75, 5.18)): R.add('enamel', box(u - .008, 4.74, 17.93, u + .008, top, 17.95).tint(lin(0x2a1c18)), dens=0, cut=0)
     H.box(13.35, 0, 19.35, 17.65, .025, 19.5, T.brass1); H.box(13.35, 0, 22.5, 17.65, .025, 22.65, T.brass1); [H.box(x - .075, 0, 19.35, x + .075, .025, 22.65, T.brass1) for x in (13.425, 17.575)]
     R.fire = firepit(R, H, T, 6, 20.4)
-    for i, (x, z, h) in enumerate([(*q, 5.6) for q in MASTS] + [(12.0, 6.0, 3.6), (19.0, 6.0, 3.6)]):
-        with H.group(f'mast_{i}', cut=1, gives=1): mast(H, T, x, z, h, T.bamboo1)      # each by itself, so that only the one before the lens gives way
-    with H.group('masts', cut=1):
+    with H.group('masts', cut=1, gives=1):
+        for x, z in MASTS: mast(H, T, x, z, 5.6, T.bamboo1)
+        for x, z in ((12.0, 6.0), (19.0, 6.0)): mast(H, T, x, z, 3.6, T.bamboo1)
         for i in range(int(6.4 / .025)): t = (i + .5) * .025 / 6.4; H.box(18.8875, 5.52 - .35 * 4 * t * (1 - t) * .2, 17.9 + t * 6.4, 18.9125, 5.545 - .35 * 4 * t * (1 - t) * .2, 17.9 + t * 6.4 + .025, T.drape1, 'empty')
     with H.group('festoon', cut=1, light=0):
         L = [((12.1, 5.5, 17.9), (18.9, 5.5, 17.9), .55), ((12.1, 5.5, 24.3), (18.9, 5.5, 24.3), .7), ((12.1, 5.5, 17.9), (12.1, 5.5, 24.3), .6), ((12.1, 5.5, 17.9), (18.9, 5.5, 24.3), .8), ((12.0, 3.5, 6.0), (19.0, 3.5, 6.0), .4)]
@@ -93,7 +93,7 @@ def furnish(R):
         for q in spots: x, z, r, s, y = (*q, *(0, 1, 0)[len(q) - 2:]); R.put(name, x, z, r, s, y)
     turn = lambda x, z, r, u: (x + math.cos(math.radians(r)) * u, z - math.sin(math.radians(r)) * u)
     RED, CREAM, PINK = (.78, .10, .16), (.93, .85, .70), (.93, .45, .60)
-    put('shell_red', (4, 4.1, 30, .92), (10.2, 3.9, -20, .92), model='shell_sofa', tint=RED, cut=0); put('shell_cream', (7.1, 3.6, 0, .92), model='shell_sofa', tint=CREAM, cut=0); put('shell_pink', (15.5, 26.4, 0, .92), model='shell_sofa', tint=PINK, cut=0)
+    put('shell_red', (4, 4.1, 30, .92), (10.2, 3.9, -20, .92), model='shell_sofa', tint=RED, cut=0); put('shell_cream', (7.1, 3.6, 0, .92), model='shell_sofa', tint=CREAM, cut=0); put('shell_pink', (15.5, 26.4, 0, .92), model='shell_sofa', tint=PINK, cut=1)      # stands before the guest by the door: gives way
     up, flat, towel = [], [], []
     for x, z, r, u, t in ((7.5, 11.5, 90, (1, 1, 0, 1, 1, 0), (1, 3)), (23.5, 10.7, -90, (1, 1, 0, 1, 1, 0), (1, 3))):
         for i in range(6): p = turn(x, z, r, (i - 2.5) * 1.1); (up if u[i] else flat).append((*p, r)); i in t and towel.append((*turn(*p, r - 90, .30), r, .62, .36))

@@ -103,7 +103,7 @@ def north(R, H, T):
     grotto(R, H, T); porch(R, H, T)
     with H.group('tower', cut=1): tower(H, T, 3.1, 7.3)
     with H.group('slide', cut=1, dear=5):
-        R.coarse['twice'] = dict(slide=(3, T.glaze.ids()), rocks_w=(4, None, 4), rocks_e=(4, None, 4), stones=(4, None, 4), reefgate=(4, None, 4), crests=(4, None))
+        R.coarse['twice'] = dict(slide=(3, T.glaze.ids()), rocks_w=(4, None, 4), rocks_e=(4, None, 4), stones=(4, None, 4), reefgate=(4, None, 4), crests=(4, None), grotto=(4, None))
         Q = trough(H, T, [(3.1 + a, b, 7.3 + c) for a, b, c in SLIDE], wall=.11)
         for k in (72, 200, 336): x, y, z = Q[k]; x, z = (round(v / .1) * .1 for v in (x, z)); H.box(x - .15, -.6, z - .15, x + .15, y - .65, z + .15, T.temple); H.box(x - .2, y - .75, z - .2, x + .2, y - .55, z + .2, T.temple_pale, 'empty')
 
@@ -125,14 +125,14 @@ def porch(R, H, T):
 
 
 def grotto(R, H, T):
-    """a stepped cliff with three mouths; the falls themselves are the game's (grottoFalls): sheets at z 3.75, x 21, 18.76 and 23.2"""
+    """a stepped cliff with three mouths, what stands in front in finer cubes than what is behind; the falls themselves are the game's (grottoFalls): sheets at z 3.75, x 21, 18.76 and 23.2"""
     x, z = 21.0, 3.6; w = 8.6; g = np.random.default_rng(9)
     with H.group('grotto', cut=1, back=0):
         for i in range(9): u = (i + .5) / 9 - .5; crown = 1 - abs(u) ** 1.6 * 2.4; end = i in (0, 8); rock(H, T.cliff, x + u * w * (.82 if end else .95), 0, 2.0 - .3 * (i % 2), 1.6 if end else 2.3, 1.9 + crown * 1.6 + .3 * g.random(), 1.9, 700 + i, .35)
-        for a, h in ((-w * .395, 1.5), (-w * .135, 2.3), (w * .13, 2.2), (w * .41, 1.4)): rock(H, T.cliff, x + a, -.3, z - .35, 1.25, h, 1.4, 720 + int(h * 10), .3)
+        for a, h in ((-w * .395, 1.5), (-w * .135, 2.3), (w * .13, 2.2), (w * .41, 1.4)): rock(H, T.cliff, x + a, -.3, z - .35, 1.25, h, 1.4, 720 + int(h * 10), .3, cut=.075)
         for a, y, f in ((0, 2.62, 1.5), (-w * .26, 1.85, .95), (w * .255, 1.75, 1.05)):      # lip, dark mouth, basin of the fall
             H.box(x + a - f / 2 - .1, -.6, 3.0, x + a + f / 2 + .1, y - .1, 3.75, None); H.box(x + a - f / 2 - .1, -.6, 2.7, x + a + f / 2 + .1, y - .1, 3.0, T.cliff); H.box(x + a - f / 2 - .3, y - .1, 2.6, x + a + f / 2 + .3, y + .1, 3.6, T.cliff); H.box(x + a - f / 2, y + .1, 2.7, x + a + f / 2, y + .15, 3.65, T.glaze); [H.box(x + a + s * (f / 2 + .2) - .15, y + .1, 2.7, x + a + s * (f / 2 + .2) + .15, y + .3, 3.6, T.cliff) for s in (-1, 1)]
-        for i in range(12): s = .5 + .5 * g.random(); u = g.uniform(-.44, .46); rock(H, T.cliff, x + u * w, -.45, 4.15 + .45 * g.random(), s * 1.4, s * .95, s * 1.1, 740 + i, .2)
+        for i in range(12): s = .5 + .5 * g.random(); u = g.uniform(-.44, .46); rock(H, T.cliff, x + u * w, -.45, 4.15 + .45 * g.random(), s * 1.4, s * .95, s * 1.1, 740 + i, .2, cut=.05)
     for a, f in ((0, 1.5), (-w * .26, .95), (w * .255, 1.05)): R.lamp('area', 'lamp_floods', at=(x + a, .05, 4.5), to=(0, .6, -.8), power=3.4 * f, size=(f, .3), color=(.36, .86, 1))
 
 

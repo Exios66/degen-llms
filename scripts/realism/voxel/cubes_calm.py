@@ -39,7 +39,7 @@ def slats(w, T, u0, u1, v0, v1, wide=3, gap=2, d=0, deep=2, rails=()):
 
 def lattice(H, T, x0, x1, z0, z1, y0, y1, bay=1.5):
     """a screen of teak between two rooms: posts, rails, thin upright bars one hand apart"""
-    along = 0 if x1 - x0 > z1 - z0 else 2; L = (x1 - x0) if along == 0 else (z1 - z0); a0 = x0 if along == 0 else z0; bx = lambda p, q, e, v0, v1, look: H.box(p, v0, z0 - e, q, v1, z1 + e, look) if along == 0 else H.box(x0 - e, v0, p, x1 + e, v1, q, look); n = max(1, round(L / bay))
+    along = 0 if x1 - x0 > z1 - z0 else 2; L = (x1 - x0) if along == 0 else (z1 - z0); a0 = x0 if along == 0 else z0; bx = lambda p, q, e, v0, v1, look: H.box(p, v0, z0 - max(e, .0125), q, v1, z1 + max(e, .0125), look) if along == 0 else H.box(x0 - max(e, .0125), v0, p, x1 + max(e, .0125), v1, q, look); n = max(1, round(L / bay))
     for k in range(n + 1): p = a0 + L * k / n; bx(max(a0, p - .05), min(a0 + L, p + .05), .025, y0, y1, T.teak1)
     for v in (y0, y0 + .9, y1 - .75, y1 - .1): bx(a0, a0 + L, .0, v, v + .075, T.teak1)
     for p in np.arange(a0 + .10, a0 + L, .10): bx(p, p + .025, -.0, y0, y1, T.teak1)

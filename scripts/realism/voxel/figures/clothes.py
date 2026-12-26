@@ -42,9 +42,9 @@ def lapels(t, c, lap, shirt, button=1.085, notch=1.30, wide=.046, open=.052, und
     """a V with what is under it, one cube deeper than the coat; lapels with a point"""
     y, ax, x = t.Y, t.X, t.sx; vw = line(y, (button, 0), (button + .02, .012), (1.30, open), (1.40, open), (1.445, open - .007)); lw = line(y, (button - .012, 0), (button + .03, .022), (notch - .035, wide), (notch - .001, wide + .022), (notch, wide + .024), (notch + .001, wide * .62), (1.41, .030), (1.45, .02)); V = t.front & (y > button) & (ax < vw)
     t.paint(t.front & (y > button - .006) & (ax >= vw) & (ax < vw + lw), lap); t.carve(V).paint(V, shirt)
-    if under: t.paint(V & (y < button + .10), under)
     if studs: t.paint(V & (ax < t.cx * .8) & np.isin(np.floor((1.375 - y) / t.cy).astype(int), (3, 8, 13)), studs)
     if tie: t.paint(V & (ax < line(y, (button, .030), (1.36, .016), (1.40, .016))), tie)
+    if under: t.paint(V & (y < button + .15), under)
     return V
 def closing(t, ink, button, x0=0, buttons=None, at=(0,)):
     """the edge where a coat laps over, and its buttons"""
@@ -244,7 +244,7 @@ def apron(f, c, shirt=WHITE, tie=None, bow=None, tall=1.30, short=.26):
 def tabard(f, c, second=0xb9bcc4, sign=GOLD):
     """a knight of the show: a coloured cloth over grey sleeves"""
     c = cloth(f, c, dye=0); s = cloth(f, second, 'satin'); g = f.paint(sign, 'satin'); b = f.paint(0x5a3c26, 'leather')
-    def paint(t): t.fill(c.ink); t.paint(t.X > line(t.Y, (.80, .118), (1.10, .100), (1.45, .110)), s.ink); belt(t, b, g, 1.05, .016); t.paint(t.front & (((t.X < .012) & (np.abs(t.Y - 1.24) < .055)) | ((np.abs(t.Y - 1.255) < .012) & (t.X < .045))), g)
+    def paint(t): t.fill(c.ink); t.paint(t.X > line(t.Y, (.80, .118), (1.10, .100), (1.45, .110)), s.ink); belt(t, b, g, 1.05, .016); t.paint(t.front & (t.X / .050 + np.abs(t.Y - 1.24) / .062 < 1), g)
     stand_collar(f, s.ink, None, 1.468); return paint, dict(c=s)
 @top('coat', hem=.86, sleeve='coat')
 def motley(f, c, second=0x3a57b0, trim=GOLD):
@@ -262,7 +262,7 @@ def gown(f, c, belt_=GOLD, neck='straps', sleeves=None):
         elif neck == 'boat': t.paint((t.Y > 1.40) & (t.X < .125), f.skin)
         elif neck == 'halter': t.paint((t.Y > 1.30) & (t.X > line(t.Y, (1.30, .105), (1.42, .055))), f.skin); t.paint((t.z < 0) & (t.Y > 1.25), f.skin); t.paint((t.z < 0) & (t.Y > 1.41), c.ink)
         elif neck == 'one': t.paint(t.Y > 1.345 - t.sx * .55, f.skin)
-        elif neck == 'heart': t.paint(t.Y > np.where(t.z > 0, 1.318 + .020 * np.sin(np.clip(t.X / .10, 0, 1) * np.pi), 1.30), f.skin)
+        elif neck == 'heart': t.paint(t.Y > np.where(t.z > 0, 1.338 + .020 * np.sin(np.clip(t.X / .10, 0, 1) * np.pi), 1.325), f.skin)
         g and t.lay((t.Y > 1.05) & (t.Y < 1.08), g, .9)
     return paint, dict(c=c, short={None: 0, 'long': None}.get(sleeves, sleeves))
 @top('dress', hem=1.02, skirt='full', short=0, high=1.41)
@@ -286,7 +286,7 @@ def wrapdress(f, c, edge=None):
 def shift(f, c, second=None):
     """a plain narrow dress, two colours"""
     c = cloth(f, c, dye=0); s = f.paint(second) if second is not None else None
-    def paint(t): t.fill(c.ink); s and t.paint(t.X > line(t.Y, (1.02, .085), (1.12, .078), (1.30, .125)), s); round_neck(t, c.deep(.12), 1.40)
+    def paint(t): t.fill(c.ink); s and t.paint(t.X > np.where(t.Y < 1.04, 9, np.where(t.Y > 1.30, .094, .078)), s); round_neck(t, c.deep(.12), 1.40)
     return paint, dict(c=c, short=.17)
 @top('dress', hem=1.02, skirt='long', short=None, sleeve='wide')
 def caftan(f, c, trim=GOLD, short=None):

@@ -93,7 +93,7 @@ def shoulderbag(f, colour=0xb5404e, side=1, **k):
 @extra('trunk')
 def beltbag(f, colour=0x2f8a7a, **k):
     ink, d = f.paint(colour), f.paint(mix(colour, 0, .3)); f.more['room'] = max(f.more.get('room', 0), .05)
-    def paint(t): z0 = float(f.trunk_[1](f.y(1.0))); t.lay(np.abs(t.Y - 1.02) < .012, d, .9); q = (((t.X) / .075) ** 4 + ((t.Y - 1.0) / .038) ** 4 < 1) & (t.z > z0 - .02) & (t.z < z0 + .042); put(t.out, q, ink); put(t.out, q & (np.abs(t.Y - 1.012) < t.cy * .6), d)
+    def paint(t): z0 = float(f.trunk_[1](f.y(1.0))); t.paint(np.abs(t.Y - 1.02) < .012, d); q = (((t.X) / .075) ** 4 + ((t.Y - 1.0) / .038) ** 4 < 1) & (t.z > z0 - .02) & (t.z < z0 + .042); put(t.out, q, ink); put(t.out, q & (np.abs(t.Y - 1.012) < t.cy * .6), d)
     return paint
 @extra('trunk')
 def radio(f, colour=0x1a1a1e, **k):

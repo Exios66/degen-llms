@@ -42,7 +42,7 @@ def shell(R, H, T):
 def ground(R, H, T):
     with H.group('floor_dark', cut=0, mirror=.16): H.box(X0 - .1, -.05, Z0 - .1, X1 + .1, 0, Z1 + .1, T.boards); H.box(14, -.05, 28, 17, 0, 29.4, T.boards); H.box(2, -.05, 14, 4.1, 0, 17, T.boards)
     with H.group('rugs', cut=0, mirror=0):
-        rug_(H, T, wildrug(q_(5.4), q_(3.4), RED, GOLD, TEAL), 10.5, 18.0); rug_(H, T, wildrug(q_(4.6), q_(3.2), BLUE, GOLD, BRICK), 19.6, 18.2); rug_(H, T, wildrug(q_(7.4), q_(5.4), TEAL, GOLD, BRICK), 8.9, 24.8); rug_(H, T, wildrug(q_(5.6), q_(3.4), BRICK, GOLD, TEAL), 21.2, 25.6); rug_(H, T, wildrug(q_(4.4), q_(1.7), TEAL, GOLD, BRICK), 4.6, 15.5); rug_(H, T, sunrug(2.2), 15.5, 20)
+        rug_(H, T, wildrug(q_(5.4), q_(3.4), RED, GOLD, TEAL), 10.5, 18.0); rug_(H, T, wildrug(q_(4.6), q_(3.2), BLUE, GOLD, BRICK), 19.6, 18.2); rug_(H, T, wildrug(q_(7.4), q_(5.4), TEAL, GOLD, BRICK), 8.9, 24.8); rug_(H, T, wildrug(q_(5.6), q_(3.4), BRICK, GOLD, TEAL), 21.2, 25.6); rug_(H, T, wildrug(q_(2.6), q_(3.6), RED, GOLD, BLUE), 15.5, 25.0); rug_(H, T, wildrug(q_(4.4), q_(1.7), TEAL, GOLD, BRICK), 4.6, 15.5); rug_(H, T, sunrug(2.2), 15.5, 20)
         p = flagstrip(q_(6.4), q_(3.0), 1); s = folk('sun', q_(3.0), q_(3.0), 0); P = Pic(q_(6.4), q_(3.0), INDIGO); P.paste(p, 0, 0); P.paste(s, q_(1.7), 0); N = P.numbers()[:, ::-1]; N[:3] = N[-3:] = GOLD; N[:, :3] = N[:, -3:] = GOLD; rug_(H, T, N, 15, 13.4)
 
 

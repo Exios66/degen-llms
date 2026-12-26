@@ -17,7 +17,7 @@ def build(R):
     box_ = ((X0, 0, Z0), (X1, H_, Z1)); R.probes = [((15, 1.9, 13), *box_), ((22, 1.9, 18), *box_), ((10, 1.9, 19), *box_)]; R.camera = dict(roof=H_ - .1, min=[X0 + .5, Z0 + 1], max=[X1 - .5, 35], end=Z1 - .3, front=True, back=.015, walls=[X0, X1, Z1 - .09]); R.signed = ['house_of_blues']; R.seats = []; R.keep = []
     R.views = dict(game=((25.4, 2.9, 22.6), (24.8, 2.0, 13.2), 46), sofa=((15, 2.9, 21.4), (15, 2.0, 12), 46), west=((9.4, 2.9, 24.4), (9.2, 2.0, 15), 46), dock=((18, 2.9, 32), (18, 2.0, 22.6), 46), vanity=((10, 2.9, 17.4), (10, 2.0, 8), 46), plan=((17, 25, 17.6), (17, 0, 17.5), 60))
     H = R.hall = masonry.Hall((5.0, -.2, 7.0), (30.4, 6.2, 29)); H.seeds = [(15, 1.8, 16.5)]; T = blues(H); T.brick = brick(H, T); H.fields[''] = {'cut': 0}
-    shell(R, H, T); ground(R, H, T); north(R, H, T); middle(R, H, T); dock(R, H, T); lamps(R, H, T); brighter(R, 1.8, LAMP)
+    shell(R, H, T); ground(R, H, T); north(R, H, T); middle(R, H, T); dock(R, H, T); lamps(R, H, T); brighter(R, 2.4, LAMP)
 
 
 def shell(R, H, T):

@@ -17,7 +17,7 @@ Not cubes: glass, water, flames, screens, cards, letters, the town outside.
 | `rooms/NAME.py` | a room; it wins over `../world/rooms/NAME.py` |
 | `room.py` | joins a room of cubes to `../world`: faces, light, files |
 | `things/` | furniture and what people carry, see there |
-| `people*.py`, `people-*.mjs` | people, see below |
+| `figures/` | people, see `figures/README.md` |
 
 In the game: `docs/js/gfx/voxel/` (`vox-file.js` reads, `cubes.js` is the look of a cube, `room-cubes.js`, `things.js`, `reef.js`).
 
@@ -53,24 +53,8 @@ there (`cut_up`), faces of the fine room that reach into the next piece stay dra
 the net on the lift doors, are lost in the simple room.
 
 ## People
-Every person of `docs/assets/people/cast.json` becomes solid pieces, one a bone: no skin bends, so nothing stretches, and the pieces reach into each other at the joints, so nothing opens.
+One recipe a person, put together from a box of parts: `figures/README.md`. Every person is solid pieces, one a bone: no skin bends, so nothing stretches, and the pieces reach into each other at the joints, so nothing opens.
 
-| file | what for |
-|---|---|
-| `people-read.mjs`, `people-figure.mjs` | the dressed characters that `../people/rb_cast.py` writes (`CAST`: `cast.json` and `cast/`, 43 MB, not in the repository) as plain points, triangles and pictures |
-| `people_body.py` | a body on a field of 5 mm: closed cloth, straight folds, left like right, which matter every place is made of |
-| `people_pieces.py` | cuts it into pieces: trunk, balls for shoulders and knees, sleeves and legs drawn out evenly, seven hands, rings for skirts and the tails of jackets |
-| `people_paint.py` | few clean tones, collars, ties, buttons; the places of eyes, brows, lips and beards, which the game draws |
-| `people.py` | writes `docs/assets/people/vox/ID.vox` (cubes of 1.25 cm, head and hands 1 cm) and `ID_s.vox` (2.5 and 5 cm) |
-| `people_worn.py` | hats, glasses, souvenirs, boxing gloves: `docs/assets/people/worn.vox` |
-| `people-solid.mjs` | the pieces as solids for checks without a browser: hands in the body, open joints, soles |
-
-    ROCKETBOX=… python ../people/rb_cast.py --out CAST …       once: the characters, see ../README.md
-    node people-read.mjs CAST RAW                               once
-    python people.py RAW [ID…]                                  about 20 s a person on one core
-    node ../../smoke-test-people.mjs; node ../../smoke-test-people-motion.mjs
-
-The header of a file holds beside the usual: `paint` (what each tone is: rgb, stuff, light, `dye` 0 to 2, `zone` and `cell` of a face), `figure` (joints, anchors, foot, tall), `measures` (seat, thighs, widths), and for each part
-`name`, `level` (0 fine, 1, 2 far), `bone`, `frame` and `origin`; rings of skirts also `high`, `under`, `walls` and `legs`. In the game: `folk.js` fetches, `figure-vox.js` makes one skinned mesh of a body and paints it for a person,
+The header of a file holds beside the usual: `paint` (what each tone is: rgb, stuff, light, `dye` 0 to 3), `face`, `figure` (joints, anchors, foot, tall), `measures` (seat, thighs, widths), and for each part
+`name`, `level` (0 fine, 1, 2 far), `bone`, `frame` and `origin`; rings of skirts also `high`, `under` and `walls`. In the game: `folk.js` fetches, `figure-vox.js` makes one skinned mesh of a body with what it wears and holds and paints it for a person,
 `figure-face.js` draws the face, `figure-rig.js` moves the pieces (soles flat, skirts over both legs, which hand is shown), `people.js` is what everybody else uses.
-The bodies are Rocketbox characters (MIT, `docs/assets/people/LICENSE-rocketbox.txt`) in costumes of our own.

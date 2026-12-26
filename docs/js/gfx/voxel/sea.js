@@ -3,7 +3,7 @@
  * `sea` in room.json, all in metres of the walk:
  *   depths  [r, g, b, how fast the water takes over a metre], pane: z of the glass behind which it begins       net  [how strong, how fine] the light of the waves plays over floor, stone and people
  *   cast    [{ is: "sea_shark", at: [x, y, z], r: [along x, along z], v: metres a second (less than 0: the other way round), lift, bob, s: size, from: 0..1 }]
- *   shoals  [{ is: "fish_tang", n, spread: [aside, up, along], …as above }]        jellies  [{ box: [x0, y0, z0, x1, y1, z1], n, s, tones: [[bell, arms], …] }]
+ *   shoals  [{ is: "fish_tang", n, spread: [aside, up, along], …as above }]        jellies  [{ box: [x0, y0, z0, x1, y1, z1], n, s, cube, tones: [[bell, arms], …] }]
  *   basins  [{ box: [x0, z0, x1, z1] or at: [x, z], r, y, floor, tint: [r, g, b], alpha }] water that lies open: its skin, and with a floor what one sees of its body through panes
  *   top     { y, box: [x0, z0, x1, z1] } the surface seen from below               shafts   [[x, z, wide, lean], …]          bubbles  [[x, y, z, how high], …]
  *   steam   [[x, y, z, wide, high, how thick], …] soft clouds that rise from warm water      falls    [[x0, z0, x1, z1, foot, head], …] a film of water that runs down a wall
@@ -153,7 +153,7 @@ export class Sea {
     for (const basin of spec.basins ?? []) this._basin(basin, add);
     if (spec.steam?.length) { const each = low ? 2 : 4; const n = spec.steam.length * each; const flat = new PlaneGeometry(1, 1); const at = []; const wide = []; spec.steam.forEach(([x, y, z, w, high, thick], i) => { for (let k = 0; k < each; k += 1) { at.push(x + w * 0.22 * Math.sin(k * 2.4 + i), y + high * 0.25, z + 0.3 * Math.cos(k * 2.4), (k + i * 0.37) / each % 1); wide.push(w, high, thick * (low ? 1.5 : 1)); } }); flat.setAttribute("aAt", new InstancedBufferAttribute(new Float32Array(at), 4)); flat.setAttribute("aSize", new InstancedBufferAttribute(new Float32Array(wide), 3)); const mesh = add(new InstancedMesh(flat, shader(STEAM, { transparent: true, depthWrite: false }), n), "sea-steam"); mesh.renderOrder = 6; }
     for (const [x0, z0, x1, z1, foot, head] of spec.falls ?? []) { const flat = new PlaneGeometry(Math.hypot(x1 - x0, z1 - z0), head - foot); this.film ??= shader(FALL, { transparent: true, depthWrite: false, blending: AdditiveBlending, side: DoubleSide }); const mesh = add(new Mesh(flat, this.film), "sea-fall"); mesh.position.set((x0 + x1) / 2, (foot + head) / 2, (z0 + z1) / 2); mesh.rotation.y = -Math.atan2(z1 - z0, x1 - x0); mesh.renderOrder = 3; }
-    for (const [i, { box, n, s = 1, tones }] of (spec.jellies ?? []).entries()) this._jellies(i, box, low ? Math.ceil(n * 0.7) : n, s, tones, shader(JELLY, { transparent: true, depthWrite: false, side: DoubleSide }));
+    for (const [i, { box, n, s = 1, tones, cube }] of (spec.jellies ?? []).entries()) this._jellies(i, box, low ? Math.ceil(n * 0.7) : n, s, tones, shader(JELLY, { transparent: true, depthWrite: false, side: DoubleSide }), cube);
     this.ready = this._arrive(low);
   }
 
@@ -165,8 +165,8 @@ export class Sea {
     if (floor !== null) { const body = new MeshBasicMaterial({ color: new Color(...tint).multiplyScalar(1.6), transparent: true, opacity: 0.24, depthWrite: false }); this.owned.push(body); const walls = add(new Mesh(new BoxGeometry(x1 - x0 - 0.02, y - floor, z1 - z0 - 0.02), body), "sea-body"); walls.position.set(x, (y + floor) / 2, z); walls.renderOrder = 2; }
   }
 
-  _jellies(i, [x0, y0, z0, x1, y1, z1], n, s, tones, material) {
-    const geometry = jelly(i, this.quality === "low" ? 0.05 : 0.025); const rand = seeded(`drift-${i}`); const colour = new Color(); const mesh = new InstancedMesh(geometry, material, n); const all = Array.from({ length: n }, (_, k) => ({ x: rand(), y: (k + 0.5) / n, z: rand(), o: rand() * 6.28, s: s * (0.7 + 0.6 * rand()), up: 0.05 + 0.05 * rand() }));
+  _jellies(i, [x0, y0, z0, x1, y1, z1], n, s, tones, material, cube = 0.025) {
+    const geometry = jelly(i, this.quality === "low" ? Math.max(0.05, cube) : cube); const rand = seeded(`drift-${i}`); const colour = new Color(); const mesh = new InstancedMesh(geometry, material, n); const all = Array.from({ length: n }, (_, k) => ({ x: rand(), y: (k + 0.5) / n, z: rand(), o: rand() * 6.28, s: s * (0.7 + 0.6 * rand()), up: 0.05 + 0.05 * rand() }));
     const go = new InstancedBufferAttribute(new Float32Array(n * 4), 4); geometry.setAttribute("aGo", go); for (const [name, at] of [["aBell", 0], ["aArms", 1]]) geometry.setAttribute(name, new InstancedBufferAttribute(new Float32Array(all.flatMap((_, k) => colour.setHex(tones[k % tones.length][at]).toArray())), 3));
     mesh.name = `jellies-${i}`; mesh.layers.set(NO_MIRROR); mesh.frustumCulled = false; mesh.renderOrder = 2; this.group.add(mesh); this.owned.push(geometry, mesh); this.drifters.push({ mesh, go, all, box: [x0, y0, z0, x1, y1, z1] });
   }

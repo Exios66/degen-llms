@@ -13,7 +13,7 @@ X0, X1, Z0, Z1 = 2, 28, 2, 28; H_ = 3.90; WARM = (1, .86, .68); COOL = (.93, .97
 
 
 def build(R):
-    R.world = dict(place='valet_garage', bearing=20, gain=1.15, low=dict(day_gold=(285, 13, .85), day_dawn=(82, 12, .5)), portals=[((15, 2.2, Z0 - .4), (0, 0, 1), 26, 2.8), ((X0 - .4, 2.2, 15), (1, 0, 0), 26, 2.8), ((X1 + .4, 2.2, 15), (-1, 0, 0), 26, 2.8)]); R.volume = (2.8, 2.8, 27.2, 27.4, 2.05, [.4, 1.3, 2.6, 3.5])
+    R.world = dict(place='valet_garage', bearing=20, gain=1.15, low=dict(day_morning=(100, 14, .8), day_gold=(285, 13, .85), day_dawn=(82, 12, .5)), portals=[((15, 2.2, Z0 - .4), (0, 0, 1), 26, 2.8), ((X0 - .4, 2.2, 15), (1, 0, 0), 26, 2.8), ((X1 + .4, 2.2, 15), (-1, 0, 0), 26, 2.8)]); R.volume = (2.8, 2.8, 27.2, 27.4, 2.05, [.4, 1.3, 2.6, 3.5])
     R.layers = {k: v for k, v in hours_().items() if k.startswith('day_')} | {'always': dict(spp=26), 'lamp_room': dict(spp=24, share=[[-6, 1], [3, .85], [12, .55], [30, .45]])}; R.look = 'day_gold+lamp_room+always'; R.cubes = True; R.even = True; R.cell = 60; R.chunk = 18.; R.coarse = dict(least={})
     R.extra['sunFrom'] = [.75, 1.0]; R.extra['materials'] = INKS; R.extra['grade'] = {'contrast': 1.22, 'sat': 1.08, 'bloom': .16}; R.extra['deep'] = [.5, 2.0]; R.extra['city'] = dict(place='valet_garage', bearing=20, sharp=True); R.extra['crowd'] = {'mirror': 9, 'small': .17, 'shade': 10, 'lost': .006}
     box_ = ((X0, 0, Z0), (X1, H_, Z1)); R.probes = [((15, 2.0, 20), *box_), ((15, 2.0, 9), *box_), ((6, 2.0, 14.5), *box_), ((24, 2.0, 14.5), *box_)]; R.camera = dict(roof=H_ - .35, min=[X0 + .5, Z0 + 1], max=[X1 - .5, 36], end=Z1 - .3, front=True, back=.015, walls=[X0, X1, Z1 - .09]); R.signed = ['strip_sidewalk']; R.seats = []; R.keep = ['birdFlock', 'jetliner']

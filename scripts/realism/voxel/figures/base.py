@@ -100,7 +100,7 @@ class Figure:
     def header(self):
         d = {**self.d}; J = self.J; r = lambda v: [round(float(x), 4) for x in v]; e = self.up(d['eye']); d.update(chest=d['chest'] - d['drop'], front=d['front'] * d['big'], eyex=d['eyex'] * d['big']); top = self.more.get('crown', d['tall']); crown = [0, round(top, 4), -.01]; d['eye'] = e; big = d['big']
         wrist = J[at('handL')]; way = unit(J[at('foreL')] - wrist); X, Z = self.wide, self.deep; breast = lambda Y: float(self.trunk_[1](self.y(Y))) if getattr(self, 'trunk_', None) else .1 * Z
-        low = {k: [round(v[0] - d['drop'], 4), *v[1:]] if k in ('hips', 'waist', 'chest') else v for k, v in self.more.get('measures', {}).items()}
+        low = self.more.get('measures', {})
         fig = dict(tall=round(top, 4), crown=crown, skull=self.more.get('skull', [.1 * big, .11 * big]), anchors=dict(eyes=r([d['eyex'], d['eye'], d['front']]), crown=crown, nose=r([0, d['eye'] - .005, d['front'] + .01]), face=.09, breast=dict(at=r([.08 * X, self.y(1.26) - d['drop'], breast(1.26) * .96]), normal=[.1, .3, .95]), sternum=dict(at=r([0, self.y(1.34) - d['drop'], breast(1.34)])), wrist=dict(at=r(wrist + way * .03), way=r(-way), r=.03 * self.girth), band=None),
                    joints=[round(float(x), 4) for x in J.ravel()], sex=d['sex'], foot=[round(.2 * self.k, 3), .12], girth=0, hatted=True, glasses=True)
         return dict(who=self.id, figure=fig, face=self.face, paint=self.paint.list, measures=dict(crown=round(top, 4), hem=None, jacket=None, nose=-4, **low), slots=self.extra)

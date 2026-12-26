@@ -5,8 +5,9 @@
  *   await folk.open();   folk.book            cast.json
  *   await folk.fetch(id, { large })           a Body: shape (figure-vox.js), figure (joints, bones, anchors...)
  *   folk.body(id), folk.here, folk.missing    what is here already, who is, and whose files could not be had
+ *   await folk.things()                       what they carry (things.vox), all of it at once
  */
-import { Shape } from "./figure-vox.js";
+import { Shape, openThings } from "./figure-vox.js";
 import { unzip } from "./voxel/vox-file.js";
 
 const HOME = new URL("../../assets/people/", import.meta.url);
@@ -33,6 +34,8 @@ class Folk {
   constructor() { this.book = null; this.small = false; this.most = 20; this.here = new Map(); this.missing = new Set(); this._due = new Map(); this._opening = null; }
 
   open() { this._opening ??= (async () => { this.book = JSON.parse(new TextDecoder().decode(await read("cast.json"))); return this.book; })(); this._opening.catch(() => { this._opening = null; }); return this._opening; }
+
+  things() { this._things ??= read("things.vox").then(unzip).then(openThings); this._things.catch(() => { this._things = null; }); return this._things; }
 
   body(id) { return this.here.get(id) ?? null; }
 

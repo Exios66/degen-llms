@@ -69,12 +69,12 @@ const WORN = {
 /** The player's saved appearance (palette ids resolved by the caller). */
 export function lookFromPalette(palette, archetype = "weekend_warrior", equipped = null) {
   const base = {
-    skin: palette.skinMid, hair: palette.hair, color: palette.body, accent: 0xb3263e, hairstyle: "side", outfit: "tux", dyed: true,
+    skin: palette.skinMid, hair: palette.hair, color: palette.body, accent: 0xb3263e, hairstyle: "side", outfit: "tux", dyed: true, tinted: true, who: "player",
     ...WORN[equipped],
   };
-  if (archetype === "high_roller") return { ...base, hairstyle: "swept", accent: 0xe2ac4a };
-  if (archetype === "convention_goer") return { ...base, hairstyle: "short", glasses: "clear", outfit: "suit", accent: 0x2fb6b4 };
-  if (archetype === "local") return { ...base, hairstyle: "short", outfit: "suit", accent: 0xff7a3c, beard: true };
+  if (archetype === "high_roller") return { ...base, who: "player_roller", hairstyle: "swept", accent: 0xe2ac4a };
+  if (archetype === "convention_goer") return { ...base, who: "player_planner", hairstyle: "short", glasses: "clear", outfit: "suit", accent: 0x2fb6b4 };
+  if (archetype === "local") return { ...base, who: "player_local", hairstyle: "short", outfit: "suit", accent: 0xff7a3c, beard: true };
   return base;
 }
 

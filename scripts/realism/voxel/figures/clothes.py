@@ -170,6 +170,11 @@ def dots(a, b, step=.105, r=.026):
     def draw(out, u, v):
         row = np.floor(v / step); uu = u / step + .5 * (row % 2); du = (uu - np.floor(uu) - .5) * step; dv = (v / step - row - .5) * step; d = np.hypot(du, dv); t = np.arctan2(dv, du); put(out, (out > 0) & (d < r * (.86 + .28 * np.cos(t * 5))), a); put(out, (out > 0) & (d < r * .36), b)
     return draw
+def spots(a, many=9, step=.105, half=.018):
+    """dots of one size in even rows, as many round the hem as round the waist"""
+    def draw(out, u, v, arc=.17, cell=.015):
+        row = np.floor(v / step); t = u / .17 / (2 * np.pi) * many + .5 * (row % 2); far = (t - np.floor(t) - .5) * 2 * np.pi / many * arc; mid = (np.round((row + .5) * step / cell)) * cell; h = max(half, cell * 1.02); put(out, (out > 0) & (np.abs(far) < h) & (np.abs(v - mid) < h) & (np.abs(far) + np.abs(v - mid) < h * 1.7), a)
+    draw.even = True; return draw
 @top('shirt', hem=.86, short=.20)
 def camp(f, c, panel=None, edge=None):
     """a loose shirt with an open collar, a panel down each side"""
@@ -267,8 +272,8 @@ def gown(f, c, belt_=GOLD, neck='straps', sleeves=None):
     return paint, dict(c=c, short={None: 0, 'long': None}.get(sleeves, sleeves))
 @top('dress', hem=1.02, skirt='full', short=0, high=1.41)
 def sundress(f, c, belt_=None, flower=None, second=None, straps_=True):
-    c = cloth(f, c, dye=0); b = f.paint(belt_, 'satin') if belt_ is not None else None; print_ = dots(f.paint(flower), f.paint(second if second is not None else mix(flower, c.colour, .45))) if flower is not None else None
-    def paint(t): t.fill(c.ink); print_ and print_(t.out, t.angle * .15, t.Y); straps(t, 1.325, 1.29, .066, .118); b and t.lay((t.Y > 1.05) & (t.Y < 1.08), b, .9)
+    c = cloth(f, c, dye=0); b = f.paint(belt_, 'satin') if belt_ is not None else None; print_ = spots(f.paint(flower)) if flower is not None else None
+    def paint(t): t.fill(c.ink); print_ and print_(t.out, t.angle * .17, t.Y, np.hypot(t.x, t.z), t.c); straps(t, 1.325, 1.29, .066, .118); b and t.lay((t.Y > 1.05) & (t.Y < 1.08), b, .9)
     return paint, dict(c=c, short=0, pattern=print_)
 @top('dress', hem=1.02, skirt='knee', short=0, high=1.41)
 def cocktail(f, c, belt_=None, neck='boat', sleeves=None): c = cloth(f, c, 'satin', dye=0); return gown(f, c, belt_, neck, sleeves)

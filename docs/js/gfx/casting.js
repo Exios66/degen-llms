@@ -2,7 +2,7 @@
  * Who plays whom: a look (see people.js) is matched with one of the people there are (docs/assets/people/cast.json), and the clothes are dyed in its colours.
  * Sums only, so that Node checks can use it.
  *
- *   castLook(look, book, { seed, worn })     { id, dyes: [[r, g, b] as light | null, ...] }     worn: Map of id -> how many stand here already
+ *   castLook(look, book, { seed, worn })     { id, dyes: [coat, second garment, hair, skin: [r, g, b] as light | null] }     worn: Map of id -> how many stand here already
  */
 
 // ─── What a look asks for ──────────────────────────────────────────────────
@@ -21,7 +21,7 @@ const WEAR = {
   jumpsuit: ["jumpsuit", "staff:valet", "evening"], robe: ["robe", "resort", "aloha", "casual"], swim: ["pool", "resort", "sporty", "casual"], boxer: ["boxer", "sporty", "casual"], knight: ["knight", "staff:valet", "suit"],
 };
 /** Clothes nobody wears who was not asked to: a guest is no croupier. */
-const own = (tag) => tag.startsWith("staff:") || ["showgirl", "bride", "knight", "jumpsuit", "robe", "child", "boxer", "cowboy"].includes(tag);
+const own = (tag) => tag.startsWith("staff:") || ["showgirl", "bride", "knight", "jumpsuit", "robe", "child", "boxer", "cowboy", "biker"].includes(tag);
 
 const STYLES = {
   buzz: ["buzz", "short", "balding"], bald: ["bald", "balding", "buzz"], balding: ["balding", "bald"], short: ["short", "side", "buzz"], side: ["side", "short"], swept: ["side", "short"], pomp: ["side", "short"], curly: ["curly", "afro"], afro: ["afro", "curly"], locs: ["locs", "afro", "curly"],
@@ -41,23 +41,27 @@ const bare = (cloth, skin) => { const d = apart(cloth, skin); const [r, g, b] = 
 
 /** The part of the score that only depends on the look and the person: lower is better, Infinity: never. */
 function misfit(look, who, femme) {
-  const tags = who.tags ?? []; const child = who.sex === "c" || tags.includes("child"); if (child !== Boolean(look.child)) return Infinity;
+  // Who has a name is met once.
+  if (who.named) return Infinity; const tags = who.tags ?? []; const child = who.sex === "c" || tags.includes("child"); if (child !== Boolean(look.child)) return Infinity;
   if (!child && who.sex !== (femme ? "f" : "m")) return Infinity;
   const wants = WEAR[look.outfit] ?? WEAR.suit; const rank = wants.findIndex((tag) => tags.includes(tag)); let miss = child ? 0 : rank < 0 ? 5 : rank * 1.1;
   // The uniform makes the job: any skin and any hair may be in it.
-  if (!child && rank !== 0 && (wants[0].startsWith("staff:") || look.outfit === "boxer" || look.outfit === "bride")) miss += 3.5;
+  if (!child && rank !== 0 && own(wants[0])) miss += 3.5;
   if (!child && rank !== 0 && tags.some((tag) => own(tag) && !wants.includes(tag))) miss += 6;
   if (who.skin && look.skin !== undefined) miss += apart(look.skin, who.skin) * 3.2;
   if (who.hair && !look.dyed && look.hair !== undefined && !look.hat) miss += Math.min(...[who.hair.default, ...(who.hair.also ?? [])].map((c) => apart(look.hair, c)));
   if (who.style && look.hairstyle) { const at = (STYLES[look.hairstyle] ?? [look.hairstyle]).indexOf(who.style); miss += at < 0 ? 1 : at * 0.35; }
   if (who.old !== undefined) miss += Boolean(look.old) === Boolean(who.old) ? 0 : look.old ? 1.6 : 1.1;
   if (who.beard !== undefined && !femme) miss += Boolean(look.beard) === Boolean(who.beard) ? 0 : 0.5;
-  if (look.hat && (who.hat || who.style === "scarf" || who.style === "cap")) miss += 4;
+  if (Boolean(look.hat) !== Boolean(who.hat)) miss += 0.8; if (Boolean(look.glasses) !== Boolean(who.glasses)) miss += 0.5;
   return miss;
 }
 
 const mix = (n) => { let h = n | 0; h = Math.imul(h ^ (h >>> 16), 0x45d9f3b); h = Math.imul(h ^ (h >>> 16), 0x45d9f3b); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
 const hashed = (text) => { let h = 7; for (let i = 0; i < text.length; i += 1) h = Math.imul(h ^ text.charCodeAt(i), 16777619); return h; };
+
+/** What it costs to meet the same person again: more than another head of hair, less than the wrong uniform. */
+const again = (n) => (n ? 2.4 + Math.min(3, n - 1) * 0.5 : 0);
 
 /** @param {object} look @param {{ people: Record<string, object> }} book @param {{ seed?: number, worn?: Map<string, number>, without?: Set<string>, only?: { has(id: string): boolean } }} [options] `without`: files that could not be had; `only`: those to choose from; `tones`: colours worn here already, and by how many */
 export function castLook(look, book, { seed = 1, worn = null, without = null, only = null, tones = null } = {}) {
@@ -66,7 +70,7 @@ export function castLook(look, book, { seed = 1, worn = null, without = null, on
   else for (const [name, who] of Object.entries(book.people)) {
     if (without?.has(name) || (only && !only.has(name))) continue;
     // Chance decides between those who fit about equally well, and whoever stands here already steps back for somebody new.
-    const score = misfit(look, who, femme) + mix(seed ^ hashed(name)) * 1.5 + Math.min(4, worn?.get(name) ?? 0) * 1.3;
+    const score = misfit(look, who, femme) + mix(seed ^ hashed(name)) * 1.5 + again(worn?.get(name) ?? 0);
     if (score < least) { least = score; id = name; }
   }
   if (!id && look.child) return castLook({ ...look, child: false }, book, { seed, worn, without, only, tones });
@@ -79,10 +83,10 @@ export const calm = (c) => { const level = bright(c); const most = Math.max(...c
 
 /**
  * Colours for what of a person takes a dye: the first garment, the second, the hair. The people's own colours are the choice of whoever made them (`default`, `also`);
- * a look says otherwise only where it means to (`dyed`: the cast and the player, or `dyes: { jacket: 0x... }`).
+ * a look says otherwise only where it means to (`dyed`, or `dyes: { coat: 0x... }`). Whoever has a name stays as drawn; the player (`tinted`) chooses coat, hair and skin.
  */
 export function dyesOf(look, who, seed = 1, tones = null) {
-  const out = [null, null, null]; const { tint = [], tags = [] } = who; const pair = tags.includes("suit") || tags.includes("tux"); let top = null;
+  if (who.named && !look.tinted) return [null, null, null, null]; const out = [null, null, null, look.tinted ? lightOf(look.skin) : null]; const { tint = [], tags = [] } = who; const pair = tags.includes("suit") || tags.includes("tux"); let top = null;
   // Chance chooses, but a colour that many here wear already is less likely.
   const seen = (c) => { let n = 0; for (const [tone, many] of tones ?? []) if (apart(tone, c) < 0.14) n += many; return n; };
   // Cloth as brown as its wearer would look like none: another of the colours is taken.

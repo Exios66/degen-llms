@@ -21,10 +21,15 @@ def build(R):
     R.layers = {'always': dict(spp=24, gain=.85), 'lamp_day': dict(spp=20, gain=.85, less=2, share=[[-10, .30], [0, .55], [12, 1], [40, 1.1]])}; R.look = 'always+lamp_day'
     R.extra['materials'] = INKS | {'glass': dict(color=[.93, .97, .97], glass=True, metal=0, rough=.02, tint=.03, specular=.22)}; R.extra['grade'] = {'contrast': 1.24, 'sat': 1.12, 'bloom': .16}; R.extra['deep'] = [.5, 2.0]; R.extra['crowd'] = {'mirror': 9, 'small': .17, 'shade': 10, 'lost': .006}; R.extra['water'] = False
     box_ = ((X0, 0, 12.8), (X1, 3.2, 17.2)); R.probes = [((6.5, 1.7, 15), *box_), ((15, 1.7, 15), *box_), ((23.5, 1.7, 15), *box_)]
-    R.camera = dict(roof=5.2, min=[X0 + 1.2, Z0 + 1], max=[X1 - 1.2, 36], end=25.4, back=.10, walls=[X0, X1, Z1], pitch=13, dist=8.3, rise=.95); R.signed = ['mandalay_beach', 'shark_reef']; R.seats = []; R.keep = ['deepDiver:live:0.03', 'poolGary:live:0.025']; R.extra['sea'] = life()
+    R.camera = dict(roof=5.2, min=[X0 + 1.2, Z0 + 1], max=[X1 - 1.2, 36], margin=2.4, end=25.4, back=.10, walls=[X0, X1, Z1], pitch=13, dist=8.3, rise=.95); R.signed = ['mandalay_beach', 'shark_reef']; R.seats = []; R.keep = ['deepDiver:live:0.03', 'poolGary:live:0.025']; R.extra['sea'] = life()
     R.views = dict(game=((15, 3.1, 24.2), (15, 1.75, 14), 46), west=((6, 3.1, 24.2), (6, 1.75, 14), 46), east=((24, 3.1, 24.2), (24, 1.75, 14), 46), head=((15, 2.0, 14.5), (15, 2.6, 6), 60), along=((24, 1.8, 15.2), (4, 1.7, 14.6), 60), plan=((15, 25, 13.1), (15, 0, 13), 60))
     H = R.hall = masonry.Hall((1.2, -.9, -.2), (28.8, 8.2, 26.6)); H.seeds = [(15, 2, 15), (15, 4, 22), (15, 5, 9), (2.0, 1.5, 15), (28.0, 1.5, 15)]; T = reef(H); H.fields[''] = {'cut': 0}
-    bed_(H, T); sides(R, H, T); temple(R, H, T); walk(R, H, T); vault(R, H, T); small(R, H, T); lights(R); growth(R)
+    # what lies behind the glass is not looked for in the polished floor (dry), and phones have it in larger blocks
+    R.coarse = dict(twice=dict(bed=(4, None), ruins=(4, None)))
+    with H.group('bed', dry=1, cut=0): bed_(H, T)
+    with H.group('flanks', dry=1, cut=0): sides(R, H, T)
+    with H.group('ruins', dry=1, cut=0): temple(R, H, T)
+    walk(R, H, T); vault(R, H, T); small(R, H, T); lights(R); growth(R)
 
 
 def bed_(H, T):
@@ -151,4 +156,4 @@ def life():
     shoals = [('fish_jack', 34, (10, 3.4, 10.4), (5.6, 1.4), .95, (.55, .5, 1.3), {}), ('fish_tang', 18, (20.5, 1.7, 11.5), (3.4, .55), -.55, (.35, .35, .8), {}), ('fish_blue', 16, (13.0, 1.5, 11.6), (3.6, .5), .5, (.35, .35, .8), {}), ('fish_anthia', 46, (15, 2.3, 9.0), (4.6, 1.0), .6, (.8, .6, 1.2), {}), ('fish_anthia', 26, (6.0, 1.9, 10.9), (2.2, .7), -.5, (.5, .4, .8), {}), ('fish_idol', 9, (15, 2.9, 11.6), (6.4, .8), .45, (.4, .45, .9), {}), ('fish_parrot', 7, (23, 2.0, 11.2), (2.6, .9), .5, (.5, .4, 1.0), {}), ('fish_clown', 9, (17.2, .85, 11.9), (1.1, .25), .3, (.2, .18, .5), {}), ('fish_jack', 22, (18, 5.4, 11.0), (7.0, 2.6), -.9, (.6, .5, 1.4), {}),
         ('fish_tang', 9, (10.5, .9, 18.6), (4.4, .35), .45, (.18, .22, .7), {}), ('fish_clown', 8, (17.6, .75, 18.5), (1.6, .3), -.3, (.18, .2, .5), {}), ('fish_blue', 8, (20.8, 1.05, 18.7), (4.2, .4), -.45, (.2, .2, .7), {})]
     return dict(depths=[.016, .125, .200, .105], pane=12.9, net=[.75, .34], floor=.2, sky=[.55, 1.0, 1.10], cast=[{'is': n, 'at': at_, 'r': r, 'v': v, **k} for n, at_, r, v, k in cast], shoals=[{'is': n, 'n': c, 'at': at_, 'r': r, 'v': v, 'spread': s, 'bob': .15, **k} for n, c, at_, r, v, s, k in shoals],
-        jellies=[dict(box=[24.0, 2.6, 9.0, 26.4, 6.2, 11.8], n=6, s=.8, tones=[[0xff9ac8, 0xffd0a0], [0xb48cff, 0xff9ad8]]), dict(box=[3.6, 3.0, 8.4, 5.4, 6.4, 11.4], n=5, s=.75, tones=[[0x8ce8ff, 0xffe0b0], [0xffb27a, 0xff7f9a]])], top=dict(y=TOP, box=[X0, Z0, X1, 14]), shafts=[[x, z, w, .16] for x, z, w in ((5.6, 6.4, .5), (9.0, 9.0, .7), (12.4, 6.0, .9), (14.6, 9.6, .5), (17.6, 7.4, .8), (20.8, 9.2, .6), (23.6, 6.2, .8), (25.6, 9.6, .4))], bubbles=[[7.4, .3, 11.4, 5], [14.2, .4, 11.2, 5], [22.8, .4, 10.8, 5], [9.2, .6, 19.2, 3.0], [21.2, .3, 20.0, 3.0], [24.6, .2, 19.6, 2.6]])
+        jellies=[dict(box=[24.0, 2.6, 9.0, 26.4, 6.2, 11.8], n=6, s=.8, cube=.045, tones=[[0xff9ac8, 0xffd0a0], [0xb48cff, 0xff9ad8]]), dict(box=[3.6, 3.0, 8.4, 5.4, 6.4, 11.4], n=5, s=.75, cube=.045, tones=[[0x8ce8ff, 0xffe0b0], [0xffb27a, 0xff7f9a]])], top=dict(y=TOP, box=[X0, Z0, X1, 14]), shafts=[[x, z, w, .16] for x, z, w in ((5.6, 6.4, .5), (9.0, 9.0, .7), (12.4, 6.0, .9), (14.6, 9.6, .5), (17.6, 7.4, .8), (20.8, 9.2, .6), (23.6, 6.2, .8), (25.6, 9.6, .4))], bubbles=[[7.4, .3, 11.4, 5], [14.2, .4, 11.2, 5], [22.8, .4, 10.8, 5], [9.2, .6, 19.2, 3.0], [21.2, .3, 20.0, 3.0], [24.6, .2, 19.6, 2.6]])

@@ -216,7 +216,7 @@ const beach_club = {
     swimmer(12.2, 14.9, -20, "cheer", -0.75), swimmer(16.6, 10.6, 30, "cheer", -0.75), swimmer(10.9, 14, 90, "wave", -0.8), swimmer(14.6, 14.6, 10, "swim", -0.68), swimmer(16.6, 14.4, -10, "clap", -0.8), swimmer(19.8, 12.3, -80, "photo", -0.8), swimmer(16.4, 8.9, 10, "look_up", -0.8), swimmer(17.6, 13.8, 20, "swim", -0.68),
     { at: [18.9, 9.8], r: 20, pose: "sit", theme: "pool", y: -0.25 }, { at: [18.6, 14.1], r: 60, pose: "sit", theme: "pool", y: -0.1 },
     { at: [23, 3.4], r: 0, theme: "pool", pose: "serve" }, { at: [22, 5.4], r: 180, theme: "club", pose: "sit", y: 0.2 }, { at: [24, 5.4], r: 180, theme: "pool", pose: "sit", y: 0.2 },
-    { at: [4, 20.4], r: 90, pose: "sit", theme: "club", y: 0.02 }, { at: [7.9, 21], r: -90, pose: "sit", theme: "pool", y: 0.02 }, { at: [7.1, 3.8], r: 0, pose: "sit", theme: "club", y: 0.14 }, { at: [26.2, 9], r: -80, pose: "sleep", theme: "pool", y: 0.14 },
+    { at: [4, 20.4], r: 90, pose: "sit", theme: "club", y: 0.02 }, { at: [7.9, 21], r: -90, pose: "sit", theme: "pool", y: 0.02 }, { at: [7.1, 3.8], r: 0, pose: "sit", theme: "club", y: 0.14 }, { at: [26.2, 9], r: -80, pose: "sit", theme: "pool", y: 0.14 },
     { at: [22.7, 21.4], r: 60, pose: "talk", theme: "pool" }, { at: [24.6, 24.6], r: 210, pose: "point", theme: "pool" }, { at: [22.5, 24.2], r: 120, pose: "clap", theme: "pool" },
     { path: [[21.6, 7], [21.6, 16.6], [9.5, 16.6], [9.5, 7]], theme: "pool" }, { path: [[15.5, 4], [15.5, 7], [22, 7]], theme: "club" }, { path: [[9.5, 24.8], [21, 24.8], [21.6, 17], [9.6, 17]], theme: "pool", pose: "tray", look: { carry: "tray", outfit: "polo", color: 0xc4182a } },
   ],
@@ -353,7 +353,7 @@ const shark_reef = {
   signs: [{ text: "Shark Reef", at: [15.5, 0.72, 17.12], h: 0.5, style: "caps", color: 0xffd98a, back: 0x0c3a4a }],
   crowd: [
     { at: [12.8, 18], r: 170, pose: "photo" }, { at: [18.4, 18], r: 190, pose: "point", theme: "strip" }, { at: [10, 18], r: 175, pose: "cheer" }, { at: [20.9, 18], r: 185, pose: "clap", theme: "strip" }, { at: [24.9, 10], r: -90, pose: "look_up" }, { at: [8.3, 14], r: 90, pose: "photo", theme: "strip" }, { at: [22.4, 25.2], r: 170, pose: "cheer", theme: "strip" }, { at: [10, 22.4], r: -90, pose: "talk" }, { at: [7, 24.9], r: 180, theme: "strip" },
-    { at: [6, 5.1], r: 180, pose: "look_up" }, { at: [7.1, 5.2], r: 190, pose: "point", theme: "strip" }, { at: [24.6, 5.1], r: 180, pose: "photo" }, { at: [25.6, 5.2], r: 170, pose: "look_up", theme: "strip" }, { at: [8.6, 9.4], r: 90, pose: "point" },
+    { at: [6, 5.1], r: 180, pose: "look_up" }, { at: [7.1, 5.2], r: 190, pose: "point", theme: "strip" }, { at: [24.6, 5.1], r: 180, pose: "photo" }, { at: [25.6, 5.2], r: 170, pose: "look_up", theme: "strip" }, { at: [8.35, 9.4], r: 90, pose: "point" },
     { at: [12.2, 26.4], r: 180, pose: "sit", y: 0.04 }, { at: [18.9, 26.4], r: 180, pose: "phone", y: 0.04, theme: "strip" }, { at: [6.8, 12.2], r: -90, pose: "dance", theme: "club" }, { at: [6.9, 13.4], r: -100, pose: "dance", theme: "strip" },
     { path: [[25.4, 15.5], [25.4, 19.6], [12, 19.7], [8.6, 19.7], [7.6, 18.6], [7.4, 6.3], [24, 6.3], [25.6, 8]] }, { path: [[14.4, 25], [18.9, 22], [18.9, 19.7], [22.6, 19.7], [24.8, 17], [22.7, 20], [18.6, 20], [18.6, 22.2]], theme: "strip" },
   ],

@@ -14,7 +14,7 @@ LOUD = dict(red=('red', 'red', 'red', 'white', 'orange', 'yellow'), blue=('blue'
 def arena(H):
     T = fair(H); L = H.look; one = lambda name, tones, field=None, **k: (setattr(T, name, L(tones, field, **k)), setattr(T, name + '1', L(tones, field, **{**k, 'grain': 1})))
     for n, c in {**SKINS, **HAIRS}.items(): one(n, [c], rough=.7, vary=.05); T.drape1 = T.c_grey1
-    one('concrete', [0x3d3446, 0x382f41, 0x443a4e], speck([4, 2, 1], 901, 3), rough=.7, vary=.06); one('hallwall', [0x2b2136, 0x271d31], speck([3, 1], 902, 6), rough=.6, vary=.06); one('roofdark', [0x120d1a, 0x0e0a15], speck([2, 1], 903, 6), rough=.9, vary=.05)
+    one('concrete', [0x3d3446, 0x382f41, 0x443a4e], speck([4, 2, 1], 901, 3), rough=.7, vary=.06); one('hallwall', [0x1c1526, 0x181221], speck([3, 1], 902, 6), rough=.6, vary=.06); one('roofdark', [0x120d1a, 0x0e0a15], speck([2, 1], 903, 6), rough=.9, vary=.05)
     one('seatred', [0xb02238, 0xa01c32], speck([3, 1], 904, 4), rough=.42, vary=.05); one('seatblue', [0x2450b0, 0x1e469e], speck([3, 1], 905, 4), rough=.42, vary=.05); one('canvas', [0xe0d2ae, 0xd8c9a4, 0xe8dcbc], speck([4, 2, 1], 906, 2), rough=.85, vary=.04); one('ringteal', [0x1a6a72, 0x186068], speck([3, 1], 907, 2), rough=.8, vary=.05)
     F = dict(a_black=[0x17131e, 0x1b1624], a_red=[0xa01a30, 0x92162a], a_reddim=[0x4c1020, 0x44101c], a_blue=[0x1f46b0, 0x1b3e9e], a_bluedim=[0x142458, 0x12204e], a_gold=[0xe0aa48, 0xd49e3e], a_cream=[0xefe2c4, 0xe6d8b8], a_plum=[0x2a1a34, 0x301e3c])
     for i, (n, c) in enumerate(F.items()): one(n, c, speck([3, 1], 910 + i, 3), rough=.16, vary=.05, tilt=.03)
@@ -218,4 +218,4 @@ def terminal(R, H, T, x, z, title, line, look):
     n = f'terminal{x}'
     with H.group(n, cut=0):
         H.box(x - .35, 0, z - .30, x + .35, .10, z + .30, T.c_black1); H.box(x - .275, .10, z - .20, x + .275, 1.60, z + .10, look); H.box(x - .325, 1.60, z - .25, x + .325, 1.85, z + .15, T.c_black1); H.box(x - .325, 1.85, z - .25, x + .325, 1.90, z + .175, T.gold1); H.box(x - .24, .95, z + .10, x + .24, 1.52, z + .125, T.gold1); H.box(x - .21, .98, z + .125, x + .21, 1.49, z + .15, T.c_navy1); H.box(x - .30, .85, z + .10, x + .30, .90, z + .30, T.gold1); [H.box(x - .18 + i * .10, .90, z + .16, x - .11 + i * .10, .925, z + .24, (T.g_red1, T.g_sun1, T.g_mint1, T.g_cyan1)[i]) for i in range(4)]
-    fit(R, title, x, 1.725, z + .165, 0, .13, .58, mat='glow_letters', c=None, cut=0); lines(R, [(line, .10, 0xffffff), ('▼', .10, 0xffd98a)], x, 1.40, z + .16, 0, .38, depth=.01, cut=0); R.lamp('area', at=(x, 1.25, z + .35), to=(0, -.3, 1), power=1.6, size=(.4, .5), color=(.8, .9, 1))
+    fit(R, title, x, 1.725, z + .165, 0, .13, .58, mat='glow_letters', c=None, cut=0); lines(R, [(line, .10, 0xffffff), ('NOW', .10, 0xffd98a)], x, 1.40, z + .16, 0, .38, depth=.01, cut=0); R.lamp('area', at=(x, 1.25, z + .35), to=(0, -.3, 1), power=1.6, size=(.4, .5), color=(.8, .9, 1))

@@ -14,7 +14,7 @@ FLOOR = ['p_indigo', 'p_deep', 'p_blue', 'p_violet', 'p_teal', 'p_gold', 'f_whit
 
 def build(R):
     R.world = dict(place='sky_bridge', bearing=0, gain=1.15, low=dict(day_gold=(280, 16, .85), day_dawn=(82, 13, .5)), fill=dict(day_noon=1.1, day_gold=1.2, day_dawn=1.2), portals=[((15, 3.5, Z0 - .2), (0, 0, 1), 26, 5.6), ((X0 - .3, 5.0, 15), (1, 0, 0), 24, 1.5), ((X1 + .3, 5.0, 22), (-1, 0, 0), 10, 1.5)])
-    R.volume = (2.8, 2.6, 27.2, 27.4, 2.05, [.4, 1.3, 2.6, 4.4]); R.layers = {k: v for k, v in hours_().items() if k.startswith('day_')} | {'always': dict(spp=24), 'lamp_room': dict(spp=28, share=[[-6, 1], [3, .85], [12, .5], [30, .4]])}; R.look = 'day_noon+always+lamp_room'; R.cubes = True; R.even = True; R.cell = 60; R.chunk = 18.; R.coarse = dict(least={}, flat=())
+    R.volume = (2.8, 2.6, 27.2, 27.4, 2.05, [.4, 1.3, 2.6, 4.4]); R.layers = {k: v for k, v in hours_().items() if k.startswith('day_')} | {'always': dict(spp=24), 'lamp_room': dict(spp=28, share=[[-6, 1], [3, .8], [12, .38], [30, .28]])}; R.look = 'day_noon+always+lamp_room'; R.cubes = True; R.even = True; R.cell = 60; R.chunk = 18.; R.coarse = dict(least={}, flat=())
     R.extra['sunFrom'] = [.75, 1.0]; R.extra['materials'] = {**INKS, 'city_glass': dict(color=[.9, .95, .95], glass=True, metal=0, rough=.02, tint=.02, specular=.10)}; R.extra['grade'] = {'contrast': 1.22, 'sat': 1.08, 'bloom': .15}; R.extra['deep'] = [.5, 2.0]; R.extra['city'] = dict(place='sky_bridge', bearing=0, sharp=True, bright=2, lens=1.1); R.extra['crowd'] = {'mirror': 9, 'small': .17, 'shade': 10, 'lost': .006}
     box_ = ((X0, 0, Z0), (X1, TOP, Z1)); R.probes = [((15.5, 2.2, 21), *box_), ((15.5, 2.4, 9.6), *box_), ((6.6, 2.2, 13.2), *box_), ((24, 2.2, 14.4), *box_)]
     R.camera = dict(roof=TOP - .9, min=[X0 + .5, Z0 + 1], max=[X1 - .5, 36], end=Z1 - .3, front=True, back=.015, walls=[X0, X1, Z1 - .09]); R.signed = ['sky_bridge', 'ultra_arena']; R.seats = []
@@ -133,7 +133,7 @@ def small(R, H, T):
 
 def hung(R, H, T):
     rows = [('THE', .11, 0xffe8b0), ('GENERALLY', .20, 0xffffff), ('CONFIDENT', .20, 0xffffff), ('EXPO', .34, 0xffd02a)]
-    for i, (x, z, a, b) in enumerate(((12.3, 6.9, 0x2a2f86, 0x8a2f7a), (18.7, 6.9, 0x2a2f86, 0x8a2f7a), (12.3, 12.6, 0x7a2470, 0x17606a), (18.7, 12.6, 0x7a2470, 0x17606a), (12.3, 20.8, 0x17606a, 0x2a2f86), (18.7, 20.8, 0x17606a, 0x2a2f86))): flag(R, H, T, x, z, 3.75, 5.55, 1.3, a, b, rows, f'flag{i}', TOP)
+    for i, (x, z, a, b) in enumerate(((12.3, 6.9, 0x2a2f86, 0x8a2f7a), (18.7, 6.9, 0x2a2f86, 0x8a2f7a), (12.3, 12.6, 0x7a2470, 0x17606a), (18.7, 12.6, 0x7a2470, 0x17606a), (12.3, 17.4, 0x17606a, 0x2a2f86), (18.7, 17.4, 0x17606a, 0x2a2f86))): flag(R, H, T, x, z, 3.75, 5.55, 1.3, a, b, rows, f'flag{i}', TOP)
 
 
 def things(R, H, T):

@@ -322,6 +322,8 @@ const SEAT = 0.46;
 const SAME = { serve: "tray", drive: "sit", dealing: "deal", listening: "listen", text: "phone", sit_table: "table" };
 /** What somebody does until the right thing is here. */
 const NEAR = { sleep: "sit", recline: "sit", wheelchair: "sit", roll: "sit", table: "sit", sit_table: "sit", sitdown: "sit", standup: "idle", clap: "listen", cheer: "listen", laugh: "listen", point: "talk", kneel: "idle" };
+/** Recorded movements these figures leave out. */
+const UNFIT = new Set(["sit_m3", "sit_m5", "idle_m6", "idle_f7"]);
 /** Movements of half a minute: come in anywhere. */
 const LONG = new Set(["idle", "listen", "sit", "table"]);
 /** Where one stands at ease, the weight on one leg. */
@@ -367,7 +369,7 @@ export class Mover {
     return this._mine(all);
   }
 
-  _mine(all) { const k = this.sex === "f" ? "ofF" : "ofM"; if (all[k]?.of !== all.length) { const mine = all.filter((c) => !c.sex || c.sex === this.sex); all[k] = mine.length ? mine : all.slice(); all[k].of = all.length; } return all[k]; }
+  _mine(all) { const k = this.sex === "f" ? "ofF" : "ofM"; if (all[k]?.of !== all.length) { const mine = all.filter((c) => (!c.sex || c.sex === this.sex) && !UNFIT.has(c.name)); all[k] = mine.length ? mine : all.slice(); all[k].of = all.length; } return all[k]; }
 
   _pick(pose, turn = 0) {
     const all = this.choices(pose); const { length } = all;
@@ -761,7 +763,7 @@ export class Mover {
 
   _reach(dt, t, moving) {
     const { body, G, P, L } = this; const { index: at } = MOTION;
-    const changed = this.pinsWere !== this.pins || this.overWas !== this.over; this.pinsWere = this.pins; this.overWas = this.over;
+    const fold = this.sex !== "f" && !this.over && this.clip.group === "sit"; const changed = this.pinsWere !== this.pins || this.overWas !== this.over || this.foldWas !== fold; this.pinsWere = this.pins; this.overWas = this.over; this.foldWas = fold;
     for (let s = 0; s < 2; s += 1) {
       const { arm } = body.limb[s]; const h = arm.c; const hand = this.hands[s]; const m = s ? -1 : 1; const pin = this.pins?.[SIDES[s]];
       const held = this.over?.pins?.[SIDES[s]]; const RG = held ? this.HG : this.RG; const RP = held ? this.HP : this.RP; const ref = held ? this.over.body : this.clip.body; const k = body.leg / ref.leg; const reachK = body.arm / ref.arm;
@@ -778,6 +780,9 @@ export class Mover {
       }
       const spot = this.over && s === 1 ? this._thing(s, moving) : null; if (spot) { gx = spot[0]; gy = spot[1]; gz = spot[2]; }
       if (this.reachUp > 0.01) { const u = this.reachUp; gx = lerp(gx, P[at.top * 3] + m * 0.42 * reachK, u); gy = lerp(gy, P[at.top * 3 + 1] + 0.62 * reachK, u); gz = lerp(gz, P[at.top * 3 + 2] + 0.16, u); }
+      // One hand over the other on the knee; which knee is a matter of the person.
+      const near_ = fold && this.seed % 2 ? 1 : 0;
+      if (fold) { const { a, b } = body.limb[near_].leg; const f = s === near_ ? 0.70 : 0.60; const c = near_ ? 1 : -1; gx = lerp(P[a * 3], P[b * 3], f) + (s === near_ ? -0.012 : 0.062) * c; gy = lerp(P[a * 3 + 1], P[b * 3 + 1], f) + 0.075; gz = lerp(P[a * 3 + 2], P[b * 3 + 2], f) - (s === near_ ? 0.055 : 0.03); }
       // What the pin asks for counts as far as the body has got there.
       if (changed) hand.in = this.age > 0 ? 0 : 6; hand.in = min(6, hand.in + dt * 11); const part = 1 - (1 + hand.in) * exp(-hand.in);
       let cx = (gx - x0) * part; let cy = (gy - y0) * part; let cz = (gz - z0) * part;
@@ -790,8 +795,9 @@ export class Mover {
       // On the thighs, not in them: a palm is three centimetres thick.
       if (this.width?.thigh && this.clip.legs === "seat") for (let l = 0; l < 2; l += 1) {
         const { a, b } = body.limb[l].leg; this._out(G, h, s); const X = x0 + cx + E3[0] * 0.7; const Y = y0 + cy + E3[1] * 0.7; const Z = z0 + cz + E3[2] * 0.7; const ax = P[a * 3]; const ay = P[a * 3 + 1]; const az = P[a * 3 + 2]; const bx = P[b * 3] - ax; const by = P[b * 3 + 1] - ay; const bz = P[b * 3 + 2] - az; const f = clamp(((X - ax) * bx + (Y - ay) * by + (Z - az) * bz) / (bx * bx + by * by + bz * bz), 0, 1.05);
-        const dx = X - ax - bx * f; const dy = Y - ay - by * f; const dz = Z - az - bz * f; const need = this.width.thigh + 0.022; const side = hypot(dx, dz); if (side < need && dy > -0.06) { const up = sqrt(need * need - side * side) - dy; if (up > 0) cy += min(up, 0.12); }
+        const dx = X - ax - bx * f; const dy = Y - ay - by * f; const dz = Z - az - bz * f; const need = this.width.thigh + 0.022; const lap = max(need, this.width.lap ?? 0); /* a skirt lies wider than the legs */ const side = hypot(dx, dz); if (side < lap && dy > (lap > need ? -0.13 : -0.06)) { const up = need * sqrt(1 - (side / lap) ** 2) - dy; if (up > 0) cy += min(up, lap > need ? 0.18 : 0.12) * (lap > need ? clamp((dy + 0.13) / 0.07, 0, 1) : 1); }
       }
+      if (fold && s !== near_) cy += 0.042 * part;
       {
         const keep = H4; for (let c = 0; c < 4; c += 1) keep[c] = G[h * 4 + c];
         bend(arm, G, P, x0 + cx, y0 + cy, z0 + cz, hand, this.age === 0 ? 9 : dt * 13, at.top * 4);
@@ -910,14 +916,14 @@ export class Mover {
       if (this.clip.group === "photocam") { const i = at.head * 4; for (let c = 0; c < 4; c += 1) q[c] = G[i + c]; }
       spin(E3, 0, q, 0, 0.06, 0.012, 0.0); for (let c = 0; c < 3; c += 1) p[c] += E3[c];
     } else if (thing === "suitcase") {
-      const back = sqrt(max(0, CASE * CASE - p[1] * p[1])); if (back > 0.05) fromAxes(q, 0, 0, p[1] / CASE, back / CASE, 0, 0, 1);
+      const lean = Math.acos(min(1, p[1] / CASE)); if (lean > 0.05) fromAxes(q, 0, 0, Math.cos(lean + 0.1), Math.sin(lean + 0.1), 0, 0, 1); // it rolls on the wheels at its back
     } else if (thing === "cane" && this.over?.group.startsWith("hold_cane")) {
       const y = p[1] - this.stickUp; const z = p[2] - this.stick; const n = hypot(y, z); fromAxes(q, 0, 0, y / n, z / n, 0, 0, 1);
     } else if (thing === "broom") {
       // Along the line through both hands, bristles on the floor.
       const l = body.limb[0].arm.c; this._out(G, l, 0); let x = p[0] - P[l * 3] - E3[0]; let y = p[1] - P[l * 3 + 1] - E3[1]; let z = p[2] - P[l * 3 + 2] - E3[2];
       const n = (y < 0 ? -1 : 1) / (hypot(x, y, z) || 1); x *= n; z *= n; const flat = hypot(x, z); if (flat > 0.62) { x *= 0.62 / flat; z *= 0.62 / flat; } y = sqrt(1 - x * x - z * z); // never flatter than that
-      const go = (1.05 * y - p[1]) / y; p[0] += x * go; p[1] += y * go; p[2] += z * go; fromAxes(q, 0, x, y, z, 0, 0, 1);
+      const go = (1.08 * y + 0.12 * hypot(x, z) - p[1]) / y; p[0] += x * go; p[1] += y * go; p[2] += z * go; fromAxes(q, 0, x, y, z, 0, 0, 1);
     } else if (thing === "towel") {
       const e = body.limb[0].arm.b; spin(E3, 0, G, e * 4, ...body.limb[0].arm.d2.slice(0, 3)); const len = body.limb[0].arm.l2 * 0.55; for (let c = 0; c < 3; c += 1) p[c] = P[e * 3 + c] + E3[c] * len; p[1] += 0.045;
       const [x, , z] = E3; fromVector(q, 0, 0, atan2(-z, x), 0); // x along the lower arm

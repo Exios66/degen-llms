@@ -21,25 +21,29 @@ def build(R):
     R.views = dict(game=((15.5, 3.4, 30.6), (15.5, 1.3, 21), 46), tank=((15.5, 3.3, 26.4), (15.5, 1.3, 15), 46), head=((15.5, 2.9, 13.5), (15.5, 2.0, 4), 52), lagoon=((7.6, 3.0, 13.6), (7.6, 1.8, 4), 50), west=((6, 3.2, 24.6), (4.4, 1.3, 14), 46), east=((25, 3.2, 27), (24.4, 1.2, 18), 46), plan=((15, 32, 16.1), (15, 0, 16), 60))
     H = R.hall = masonry.Hall((.6, -.9, -.4), (30.0, 6.4, 33.4)); H.seeds = [(15.5, 2, 20), (7.6, 2.6, 2.4), (23.3, 2.6, 2.4), (29.0, 1.5, 15.5), (15.5, .2, 8)]; T = reef(H); H.fields[''] = {'cut': 0}
     T.abyss_v1 = H.look([0x1c1452, 0x241a66], speck([2, 1], 301, 9), rough=.9, vary=.05); T.rune = H.look([0x5affe0], rough=.4, glow=3.4, vary=0, wins=1)
+    R.coarse = dict(twice=dict(roof=(4, None), depths=(4, None), tankbed=(4, None)))      # phones: in larger blocks what nobody stands beside
     shell_(R, H, T); ground_(R, H, T); north(R, H, T); tank(R, H, T); tubes_(R, H, T); pools(R, H, T); small(R, H, T); lights(R); growth(R)
 
 
 def shell_(R, H, T):
     H.box(.6, -.9, -.4, 30, 6.4, 33.4, T.temple); H.box(X0, 0, Z0, X1, TOP, Z1, None)
     # a coffered roof with openings of blue light
-    H.box(X0, TOP, Z0, X1, TOP + .1, Z1, T.hollow)
-    for x in np.arange(X0, X1 + .1, 3.25): H.box(x - .2, TOP - .3, Z0, x + .2, TOP, Z1, T.temple)
-    for z in np.arange(Z0 + .4, Z1, 3.25): H.box(X0, TOP - .2, z - .2, X1, TOP, z + .2, T.temple)
+    with H.group('roof', dry=1, cut=0):
+        H.box(X0, TOP, Z0, X1, TOP + .1, Z1, T.hollow)
+        for x in np.arange(X0, X1 + .1, 3.25): H.box(x - .2, TOP - .3, Z0, x + .2, TOP, Z1, T.temple)
+        for z in np.arange(Z0 + .4, Z1, 3.25): H.box(X0, TOP - .2, z - .2, X1, TOP, z + .2, T.temple)
     for x, a, s in ((X0, 90, 1), (X1, -90, -1)):
         w = H.wall(x, 0, 15.5, a); q = lambda z: int(round((15.5 - z) / CELL)) * s
-        for z0, z1, seed in (((2.0, 32.6, 0),) if s > 0 else ((2.0, 13.6, 1), (17.4, 32.6, 2))): lo, hi = sorted((q(z0), q(z1))); flank(H, T, w, lo, hi, 5, 132, seed)
+        with H.group('flanks', dry=1, cut=0):
+            for z0, z1, seed in (((2.0, 32.6, 0),) if s > 0 else ((2.0, 13.6, 1), (17.4, 32.6, 2))): lo, hi = sorted((q(z0), q(z1))); flank(H, T, w, lo, hi, 5, 132, seed)
     # the gate of the tunnel in the east, a round mouth of bronze under a face
     x = X1; H.box(x - .45, 0, 13.6, x, 3.35, 17.4, T.temple); H.box(x - .55, 3.35, 13.5, x, 3.55, 17.5, T.carved1); f = H.wall(x - .45, 0, 15.5, -90)
     for u in (-70, 46): f.cells(u, 10, 0, u + 24, 126, 1, T.carved1); M = fishes(24, 24, 24); [masked(f, M == 1, u, v, 1, 2, T.fired1) for v in (22, 60, 98)]
     H.shape_(x - .6, 0, 14.0, x + 1.7, 3.0, 17.0, None, lambda X, Y, Z: (np.abs(Z - 15.5) < 1.2) & ((Y < 1.7) | (np.hypot(Z - 15.5, Y - 1.7) < 1.2))); H.shape_(x - .5, 0, 14.0, x - .4, 3.2, 17.0, T.verdigris1, lambda X, Y, Z: (((np.abs(Z - 15.5) < 1.35) & (Y < 1.7)) | ((np.hypot(Z - 15.5, Y - 1.7) < 1.35) & (Y >= 1.7))) & ~((np.abs(Z - 15.5) < 1.2) & ((Y < 1.7) | (np.hypot(Z - 15.5, Y - 1.7) < 1.2))))
     H.box(x + 1.5, 0, 14.2, x + 1.7, 3, 16.8, T.abyss1)
     for k in (.3, .9, 1.45): H.shape_(x + k, 0, 14.2, x + k + .1, 3.0, 16.8, T.bronze1, lambda X, Y, Z: ((np.abs(Z - 15.5) < 1.2) & ((Y < 1.7) | (np.hypot(Z - 15.5, Y - 1.7) < 1.2))) & ~((np.abs(Z - 15.5) < 1.1) & ((Y < 1.7) | (np.hypot(Z - 15.5, Y - 1.7) < 1.1))))
-    colossus(H, T, (x - .35, 3.5, 15.7), -66, .84, lit=True); H.box(X0, TOP, Z0, X1, 6.4, Z1, T.hollow)
+    colossus(H, T, (x - .35, 3.5, 15.7), -66, .84, lit=True)
+    with H.group('roof', dry=1, cut=0): H.box(X0, TOP, Z0, X1, 6.4, Z1, T.hollow)
     for z, s in ((6.0, 4.0), (13.0, 5.0), (21.0, 4.4), (28.4, 5.0)): roots(H, T, (X0 + .42, TOP, z), (1, 0), 4, s, int(z))
     for z, s in ((9.4, 4.6), (12.9, 3.2), (21.6, 5.0), (29.0, 4.4)): roots(H, T, (X1 - .42, TOP, z), (-1, 0), 4, s, int(z) + 7)
     with H.group('sign_e', cut=1, gives=1): H.box(24.6, 2.62, 14.05, 26.7, 3.0, 14.1, T.water_stone1); w = H.wall(25.65, 2.62, 14.1, 0); w.frame(-42, 0, 42, 15, 1, 1, T.bronze1); [H.box(25.65 + s * .8 - .025, 3.0, 14.05, 25.65 + s * .8 + .025, TOP - .2, 14.1, T.bronze1) for s in (-1, 1)]
@@ -74,8 +78,9 @@ def north(R, H, T):
     for i, (a, b) in enumerate(WIN):
         back = T.abyss_v1 if i else T.abyss1; H.box(a, .80, .2, b, 4.45, 4.0, None); H.box(a, .8, .0, b, 4.45, .2, back); H.box(a - .3, .75, .2, a, 4.5, 3.7, T.reefrock); H.box(b, .75, .2, b + .3, 4.5, 3.7, T.reefrock); H.box(a, 4.45, .2, b, 4.5, 3.8, back)
         P = np.random.default_rng(40 + i)
-        for _ in range(26): x, z = P.uniform(a, b), P.uniform(.4, 3.5); rr = P.uniform(.25, .7) * (1.25 - z / 4.4); hh = P.uniform(.25, .9) * (1.3 - z / 3.6); H.shape_(max(a, x - rr), .8, max(.2, z - rr), min(b, x + rr), .8 + hh + .05, min(3.6, z + rr), T.reefrock, lambda X, Y, Z: ((X - x) / rr) ** 2 + ((Z - z) / rr) ** 2 + ((Y - .8) / hh) ** 2 < 1)
-        H.box(a, .75, .2, b, .85, 3.75, T.sand)
+        with H.group('depths', dry=1, cut=0):
+          for _ in range(26): x, z = P.uniform(a, b), P.uniform(.4, 3.5); rr = P.uniform(.25, .7) * (1.25 - z / 4.4); hh = P.uniform(.25, .9) * (1.3 - z / 3.6); H.shape_(max(a, x - rr), .8, max(.2, z - rr), min(b, x + rr), .8 + hh + .05, min(3.6, z + rr), T.reefrock, lambda X, Y, Z: ((X - x) / rr) ** 2 + ((Z - z) / rr) ** 2 + ((Y - .8) / hh) ** 2 < 1)
+        with H.group('depths', dry=1, cut=0): H.box(a, .75, .2, b, .85, 3.75, T.sand)
         w = H.wall((a + b) / 2, 0, 4.0, 0); n = int(round((b - a) / 2 / CELL)); w.frame(-n - 4, 30, n + 4, 180, 4, 3, T.bronze1); w.cells(-n - 6, 0, 0, n + 6, 10, 5, T.temple1); w.cells(-n - 6, 26, 0, n + 6, 30, 6, T.carved1); M = scrolls(2 * n, 14, 20); w.cells(-n, 11, 0, n, 25, 1, T.hollow1); masked(w, M == 1, -n, 11, 1, 3, T.carved1)
         for u in (-n // 3, n // 3): w.cells(u - 2, 30, -4, u + 2, 180, 1, T.verdigris1); w.cells(u - 1, 30, 1, u + 1, 180, 2, T.bronze1)
         w.cells(-n - 6, 180, 0, n + 6, 184, 7, T.carved1); w.cells(-n - 6, 184, 0, n + 6, 204, 3, T.hollow1); M = scrolls(2 * n + 12, 18, 20); masked(w, M == 1, -n - 6, 185, 3, 5, T.carved1); w.cells(-n - 6, 204, 0, n + 6, 208, 8, T.carved1)
@@ -103,11 +108,12 @@ def tank(R, H, T):
     for w, L in H.faces((x0 - .30, z0 - .30, x1 + .30, z1 + .30)).values(): n = q_(L); M = fishes(n - 8, 11, 22); masked(w, M == 1, 4, 2, 0, 1, T.fired1)
     P = np.random.default_rng(3)       # the bed: dunes of sand, rocks
     X = np.arange(x0, x1, .05) + .025; Z = np.arange(z0, z1, .05) + .025; A, B = np.meshgrid(X, Z, indexing='ij'); h = -.55 + .16 * soft(A, B, 2.6, 61) + .035 * np.sin(B * 9 + 2 * np.sin(A)) + .25 * np.clip((9 - B) / 2, 0, 1)
-    H.shape_(x0, -.7, z0, x1, .3, z1, T.sand, lambda a, y, b: y < -.55 + .16 * soft(a + 0 * b, b + 0 * a, 2.6, 61) + .035 * np.sin(b * 9 + 2 * np.sin(a)) + .25 * np.clip((9 - b) / 2, 0, 1))
-    for _ in range(34):
-        x, z = P.uniform(x0 + .3, x1 - .3), P.uniform(z0 + .2, z1 - .3)
-        if abs(x - 15) < 4.6 and abs(z - 11.3) < 1.8: continue
-        r = P.uniform(.25, .75); q = P.uniform(.3, .8); H.shape_(max(x0, x - r), -.7, max(z0, z - r), min(x1, x + r), -.5 + q, min(z1, z + r), T.reefrock, lambda a, y, b: ((a - x) / r) ** 2 + ((b - z) / r) ** 2 + ((y + .6) / q) ** 2 < 1)
+    with H.group('tankbed', dry=1, cut=0):
+        H.shape_(x0, -.7, z0, x1, .3, z1, T.sand, lambda a, y, b: y < -.55 + .16 * soft(a + 0 * b, b + 0 * a, 2.6, 61) + .035 * np.sin(b * 9 + 2 * np.sin(a)) + .25 * np.clip((9 - b) / 2, 0, 1))
+        for _ in range(34):
+            x, z = P.uniform(x0 + .3, x1 - .3), P.uniform(z0 + .2, z1 - .3)
+            if abs(x - 15) < 4.6 and abs(z - 11.3) < 1.8: continue
+            r = P.uniform(.25, .75); q = P.uniform(.3, .8); H.shape_(max(x0, x - r), -.7, max(z0, z - r), min(x1, x + r), -.5 + q, min(z1, z + r), T.reefrock, lambda a, y, b: ((a - x) / r) ** 2 + ((b - z) / r) ** 2 + ((y + .6) / q) ** 2 < 1)
     # panes and their posts, a rail of bronze
     posts = [(x, z) for x in np.linspace(x0, x1, 6) for z in (z0 - .1, z1 + .1)] + [(x, z) for x in (x0 - .1, x1 + .1) for z in np.linspace(z0, z1, 5)[1:-1]]
     for x, z in posts: H.box(x - .05, .40, z - .05, x + .05, 1.40, z + .05, T.verdigris1)
@@ -202,7 +208,7 @@ def life():
     cast = [one('sea_shark', (15.5, .62, 12.2), (5.3, 3.9), .75, s=.92, bob=.10), one('sea_shark', (15.5, .55, 12.0), (4.9, 3.6), .70, s=.72, bob=.10, **{'from': .5}), one('sea_hammer', (15.5, .70, 12.1), (5.6, 4.2), -.7, s=.70, bob=.08, **{'from': .25}), one('sea_ray', (18.6, .15, 14.6), (2.2, 1.4), .5, s=.8, bob=.15), one('sea_turtle', (12.0, .55, 14.8), (1.8, 1.2), -.35, s=.8, bob=.15), one('sea_sting', (7.4, .30, 22.4), (.80, .72), .30, bob=.02), one('sea_sting', (7.4, .26, 22.4), (.52, .60), -.26, s=.85, bob=.02),
         one('sea_shark', (7.6, 3.2, 1.9), (3.1, .75), .6, s=.85, bob=.2), one('sea_ray', (7.6, 2.2, 2.6), (3.2, .5), -.55, s=.7, bob=.3), one('sea_turtle', (9.6, 3.6, 2.6), (1.6, .5), .35, s=.7, bob=.25), one('sea_manta', (7.0, 3.9, 1.3), (2.6, .5), -.5, s=.5, bob=.15)]
     shoals = [sh('fish_tang', 16, (7.6, 1.9, 2.9), (3.5, .35), .45, (.3, .3, .8)), sh('fish_anthia', 34, (6.2, 2.6, 2.7), (2.4, .4), -.45, (.4, .4, .9)), sh('fish_blue', 12, (9.4, 1.6, 3.0), (2.0, .3), .4, (.2, .25, .6)), sh('fish_idol', 6, (7.4, 3.3, 3.0), (3.0, .3), .35, (.25, .3, .7)), sh('fish_jack', 22, (15.5, .75, 9.0), (5.2, 1.0), .7, (.35, .18, 1.0)), sh('fish_parrot', 6, (15.5, .5, 15.6), (5.0, .6), -.4, (.25, .15, .8)), sh('fish_tang', 12, (19.2, .55, 15.6), (1.9, .7), .4, (.2, .15, .5)), sh('fish_clown', 10, (11.4, .45, 15.8), (1.2, .4), -.3, (.2, .12, .4)), sh('fish_clown', 6, (23.2, 1.5, 3.1), (1.6, .3), .25, (.2, .2, .4))]
-    jellies = [dict(box=[19.2, 1.7, 1.2, 27.4, 4.1, 3.4], n=12, s=.85, tones=[[0xff8ad8, 0xffd0b0], [0x8affe8, 0xd0b0ff], [0xffc08a, 0xff9ab0], [0xb49aff, 0x9ae8ff]])] + [dict(box=[x - .24, 1.5, z - .24, x + .24, 3.3, z + .24], n=4, s=.62, tones=TONES_[v]) for x, z, v in TUBES]
+    jellies = [dict(box=[19.2, 1.7, 1.2, 27.4, 4.1, 3.4], n=12, s=.85, cube=.045, tones=[[0xff8ad8, 0xffd0b0], [0x8affe8, 0xd0b0ff], [0xffc08a, 0xff9ab0], [0xb49aff, 0x9ae8ff]])] + [dict(box=[x - .24, 1.5, z - .24, x + .24, 3.3, z + .24], n=3, s=.62, cube=.04, tones=TONES_[v]) for x, z, v in TUBES]
     return dict(depths=[.016, .125, .200, .16], pane=3.95, net=[.70, .40], floor=0, sky=[.55, 1.0, 1.10], cast=cast, shoals=shoals, jellies=jellies, shafts=[[5.0, 2.4, .5, .12], [8.4, 2.0, .7, .12], [10.8, 2.6, .4, .12], [12.6, 11.0, .5, .1], [17.6, 11.6, .6, .1]], top=dict(y=4.44, box=[3.05, .2, 27.75, 3.7]),
         basins=[dict(box=[9.0, 7.0, 22.0, 17.0], y=LEVEL, floor=-.5, tint=[.02, .20, .26], alpha=.30), dict(at=[7.4, 22.4], r=1.56, y=.42, tint=[.02, .22, .26], alpha=.26), dict(box=[21.0, 21.0, 25.8, 24.2], y=.25, tint=[.02, .16, .12], alpha=.42), dict(at=[15.5, 4.42], r=.44, y=.66, tint=[.02, .22, .26], alpha=.35), dict(box=[2.0, 28.6, 28.0, 32.6], y=-.08, tint=[.01, .09, .12], alpha=.55)],
         bubbles=[[4.0, .9, 2.8, 3.2], [11.4, .9, 2.8, 3.2], [20.0, .9, 2.8, 3.2], [13.4, -.4, 13.4, 1.4], [18.2, -.4, 9.4, 1.4]] + [[x, .7, z, 2.6] for x, z, _ in TUBES])

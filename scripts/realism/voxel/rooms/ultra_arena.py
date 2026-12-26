@@ -61,12 +61,12 @@ def bowl(R, H, T):
     def bar(x, z, r, to, c, power, wide=1.8):
         w = H.wall(x, 8.5, z, r); n = q_(wide / 2); w.cells(-n, 0, -4, n, 7, 4, T.c_black1); [w.cells(u, 1, 4, u + 8, 6, 5, T.g_red1 if c is red else T.g_cyan1 if c is blue else T.g_sun1) for u in range(-n + 2, n - 8, 12)]; a = math.radians(r); R.lamp('area', at=(x + .16 * math.sin(a), 8.52, z + .16 * math.cos(a)), to=to, power=power, size=(wide, .15), color=c)
     with H.group('washes', cut=0):
-        for i in range(7): x = 3.2 + i * 3.93; bar(x, 3.6, 180, (0, -.75, -1), (red if x < 13 else blue if x > 17 else soft) if i % 2 else soft, 120)
-        for i in range(4): bar(3.6, 5.5 + i * 4.2, -90, (-1, -.75, 0), soft if i % 2 else red, 120)
-        for i in range(3): bar(26.4, 4.6 + i * 3.7, 90, (1, -.75, 0), blue if i % 2 == 0 else soft, 120)
-        for x in (4.4, 9.0, 21, 25.6): R.lamp('spot', at=(x, 8.3, 8.6), to=(0, -1.5, -1), power=300, angle=44, blend=.9, radius=.15, color=(1, .80, .66) if x < 15 else (.84, .88, 1)); H.box(x - .15, 8.2, 7.95, x + .15, 8.6, 8.8, T.c_black1); H.box(x - .10, 8.18, 8.43, x + .10, 7.95, 7.95, T.g_sun1)
-        for z in (9.5, 13.5, 17.5): R.lamp('spot', at=(8.6, 8.3, z), to=(-1, -1.6, 0), power=300, angle=46, blend=.9, radius=.15, color=(1, .78, .66)); H.box(8.4, 8.2, z - .15, 8.8, 8.6, z + .15, T.c_black1); H.box(8.38, 8.18, z - .1, 8.4, 7.95, z + .1, T.g_sun1)
-        for z in (8.2, 11.8): R.lamp('spot', at=(21.6, 8.3, z), to=(1, -1.6, 0), power=300, angle=46, blend=.9, radius=.15, color=(.82, .88, 1)); H.box(21.2, 8.2, z - .15, 21.6, 8.6, z + .15, T.c_black1); H.box(21.6, 8.18, z - .1, 21.62, 7.95, z + .1, T.g_white1)
+        for i in range(7): x = 3.2 + i * 3.93; bar(x, 3.6, 180, (0, -.75, -1), (red if x < 13 else blue if x > 17 else soft) if i % 2 == 0 else soft, 48)
+        for i in range(4): bar(3.6, 5.5 + i * 4.2, -90, (-1, -.75, 0), soft if i % 2 else red, 48)
+        for i in range(3): bar(26.4, 4.6 + i * 3.7, 90, (1, -.75, 0), blue if i % 2 == 0 else soft, 48)
+        for x in (4.4, 9.0, 21, 25.6): R.lamp('spot', at=(x, 8.3, 8.6), to=(0, -1.5, -1), power=170, angle=44, blend=.9, radius=.15, color=(1, .80, .66) if x < 15 else (.84, .88, 1)); H.box(x - .15, 8.2, 7.95, x + .15, 8.6, 8.8, T.c_black1); H.box(x - .10, 8.18, 8.43, x + .10, 7.95, 7.95, T.g_sun1)
+        for z in (9.5, 13.5, 17.5): R.lamp('spot', at=(8.6, 8.3, z), to=(-1, -1.6, 0), power=170, angle=46, blend=.9, radius=.15, color=(1, .78, .66)); H.box(8.4, 8.2, z - .15, 8.8, 8.6, z + .15, T.c_black1); H.box(8.38, 8.18, z - .1, 8.4, 7.95, z + .1, T.g_sun1)
+        for z in (8.2, 11.8): R.lamp('spot', at=(21.6, 8.3, z), to=(1, -1.6, 0), power=170, angle=46, blend=.9, radius=.15, color=(.82, .88, 1)); H.box(21.2, 8.2, z - .15, 21.6, 8.6, z + .15, T.c_black1); H.box(21.6, 8.18, z - .1, 21.62, 7.95, z + .1, T.g_white1)
 
 
 def middle(R, H, T):
@@ -76,8 +76,8 @@ def middle(R, H, T):
         for s in (-1, 1): rig(H, T.steel1, (CX - 4.2, 7.9, CZ + s * 4.0), (CX + 4.2, 7.9, CZ + s * 4.0), step=1.2); rig(H, T.steel1, (CX + s * 4.2, 7.9, CZ - 4.0), (CX + s * 4.2, 7.9, CZ + 4.0), step=1.14); [H.box(CX + s * 4.2 - .0125, 8.1, CZ + t * 4.0 - .0125, CX + s * 4.2 + .0125, ROOF, CZ + t * 4.0 + .0125, T.steel1) for t in (-1, 1)]
         rig(H, T.steel1, (11.7, 5.06, 9.1), (18.3, 5.06, 9.1), .15, 1.1); [H.box(x - .0125, 5.2, 9.09, x + .0125, ROOF, 9.115, T.steel1) for x in (12, 18)]
     for s in (-1, 1):
-        for t in (-1, 1): floods(R, T, CX + s * 2.9, 7.45, CZ + t * 4.15, 0, power=330, to=(-s * .42, -1, -t * .52))
-        for t in (-1.6, 1.6): R.lamp('spot', at=(CX + s * 4.2, 7.6, CZ + t), to=(-s * .52, -1, 0), power=260, angle=56, blend=.8, radius=.2, color=(1, .93, .82)); H.box(CX + s * 4.2 - .2, 7.35, CZ + t - .2, CX + s * 4.2 + .2, 7.7, CZ + t + .2, T.c_black1); H.box(CX + s * 4.2 - .15, 7.325, CZ + t - .15, CX + s * 4.2 + .15, 7.35, CZ + t + .15, T.g_white1)
+        for t in (-1, 1): floods(R, T, CX + s * 2.9, 7.45, CZ + t * 4.15, 0, power=230, to=(-s * .42, -1, -t * .52))
+        for t in (-1.6, 1.6): R.lamp('spot', at=(CX + s * 4.2, 7.6, CZ + t), to=(-s * .52, -1, 0), power=190, angle=56, blend=.8, radius=.2, color=(1, .93, .82)); H.box(CX + s * 4.2 - .2, 7.35, CZ + t - .2, CX + s * 4.2 + .2, 7.7, CZ + t + .2, T.c_black1); H.box(CX + s * 4.2 - .15, 7.325, CZ + t - .15, CX + s * 4.2 + .15, 7.35, CZ + t + .15, T.g_white1)
     for x, c in ((8.6, 'c_red'), (7.4, 'c_red')): ringseats(H, T, x, 12.1, 90, look=c)
     for x, c in ((21.4, 'c_blue'), (22.6, 'c_blue')): ringseats(H, T, x, 12.1, -90, look=c)
     ringseats(H, T, 9.6, 18.4, 180, look='c_red'); ringseats(H, T, 20.4, 18.4, 180, look='c_blue'); pressdesk(R, H, T, 15, 16.9); tower(H, T, 10.3, 7.4, 'mast_w'); tower(H, T, 19.7, 7.4, 'mast_e')
@@ -135,7 +135,7 @@ def roofwork(R, H, T):
     """pendant lamps over the concourse, loudspeakers, lines of light on the ceiling"""
     with H.group('pendants', cut=0):
         for i, x in enumerate((4.7, 9.9, 15.5, 20.6, 25.3)):
-            for z in (21.9, 25.4): y = 6.0; drum(H, x, z, .50, .60, y, y + .20, T.gold1); drum(H, x, z, 0, .50, y + .025, y + .075, T.g_sun1); H.box(x - .0125, y + .2, z - .0125, x + .0125, ROOF, z + .0125, T.gold1); drum(H, x, z, 0, .5, y + .075, y + .125, T.c_black1); R.lamp('area', at=(x, y - .02, z), to=(0, -1, -.05), power=95, size=(.8, .8), color=(1, .82, .58))
+            for z in (21.9, 25.4): y = 6.0; drum(H, x, z, .50, .60, y, y + .20, T.gold1); drum(H, x, z, 0, .50, y + .025, y + .075, T.g_sun1); H.box(x - .0125, y + .2, z - .0125, x + .0125, ROOF, z + .0125, T.gold1); drum(H, x, z, 0, .5, y + .075, y + .125, T.c_black1); R.lamp('area', at=(x, y - .02, z), to=(0, -1, -.05), power=84, size=(.8, .8), color=(1, .82, .58))
     line_array(H, T, 9.6, 6.6, 8.6, 6, 'arr_w'); line_array(H, T, 20.4, 6.6, 8.6, 6, 'arr_e')
     with H.group('girders', cut=0):
         for z in (5.4, 9.8, 14.4, 19.0, 23.6): H.box(X0, ROOF - .30, z - .1, X1, ROOF, z + .1, T.roofdark)

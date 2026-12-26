@@ -1,6 +1,5 @@
 """Writes the voxel things: python pack.py [NAME… | MODULE.]      (nothing named: all)
   docs/assets/world/things/NAME.vox and NAME_lo.vox      for the game (docs/js/gfx/voxel/things.js); what stays sharp (glass, screens, letters) stands in NAME_lo.vox alone, which is always read, see `keen`
-  docs/assets/people/held.vox                            what people carry, all in one: parts NAME and NAME_lo, `keen` by name (docs/js/gfx/voxel/held.js)
   docs/assets/world/things/list.json                     size, cube, counts
   $CUBES/NAME.glb                                        the same as plain meshes, for shadows and bounce when a room is baked (LIB of ../../world)
 """
@@ -100,18 +99,8 @@ def pack(name):
     LIB and glb(f'{LIB}/{name}.glb', name, [plain(v, a, P), plain(f, b, Q)], v._g); lo = v.lo * v.h; hi = lo + np.array(v.a.shape) * v.h; return dict(cube=v.h, min=[round(float(x), 4) for x in lo], max=[round(float(x), 4) for x in hi], rects=[len(a['rects']), *(len(k['rects']) for k in far)], bytes=n, **({'dye': 1} if any(t['dye'] for t in v.tones[1:]) else {}), **({'hang': 1} if r['hang'] else {}))
 
 
-def pack_held():
-    P = voxfile.Palette(); parts = []; sharp = {}
-    for n, r in REG.items():
-        if not r.get('held'): continue
-        v = vkit.make(n); f = v.half(); f.tidy(2, False); f.bare(); f.trim(); g = None if r['hang'] else 0; k = keen(v._g); parts += [level(v, r['held'], g, P)[1], level(f, r['held'] + '_lo', g, P)[1]]
-        if k: sharp[r['held']] = k
-    return voxfile.write(ROOT + '/docs/assets/people/held.vox', P, parts, keen=sharp), len(parts) // 2
-
-
 if __name__ == '__main__':
-    vkit.modules(); os.makedirs(TO, exist_ok=True); LIB and os.makedirs(LIB, exist_ok=True); names = [k for n in sys.argv[1:] for k in ([k for k, r in REG.items() if r['fn'].__module__ == 'vox_' + n[:-1]] if n.endswith('.') else [n])] or list(REG); t0 = time.time(); held = [n for n in names if REG[n].get('held')]; names = [n for n in names if n not in held]
-    if held: print('held.vox: %d KB, %d things' % (pack_held()[0] // 1024, len(held)))
+    vkit.modules(); os.makedirs(TO, exist_ok=True); LIB and os.makedirs(LIB, exist_ok=True); names = [k for n in sys.argv[1:] for k in ([k for k, r in REG.items() if r['fn'].__module__ == 'vox_' + n[:-1]] if n.endswith('.') else [n])] or list(REG); t0 = time.time()
     for n in names:
         d = pack(n); f = TO + '/list.json'; L = json.load(open(f)) if os.path.exists(f) else {}; L[n] = d; json.dump(dict(sorted(L.items())), open(f, 'w'), separators=(',', ':')); print(f"{n:24s} {d['rects'][0] * 2:7d} / {d['rects'][1] * 2:6d} triangles  {d['bytes'][0] / 1024:6.1f} / {d['bytes'][1] / 1024:5.1f} KB  {time.time() - t0:.0f} s", flush=True)
     L = json.load(open(TO + '/list.json')); print(len(L), 'things', sum(sum(d['bytes']) for d in L.values()) // 1024, 'KB')

@@ -6,9 +6,9 @@ up the layers that burn at the hour on show, with the same clock and shares as t
 | Here | What |
 | --- | --- |
 | `world/` | rooms: geometry, materials, lamps, bake (`python build.py ROOM lay`, `look`, `bake`, `pack`) |
-| `people/` | figures for `docs/assets/people` |
+| `voxel/figures/` | everybody in the game, one recipe each: `docs/assets/people` |
+| `people/` | movements from the Rocketbox library: `docs/assets/people/motion*.bin` |
 | `people/rb_cast.py` | one Rocketbox character or costume into mesh, atlas and masks: `ROCKETBOX=<library> python rb_cast.py [--costumes <folder>] <Name> ...` (needs `bpy`, `opencv`, `scipy`; `meshoptimizer` for `rb_pack.mjs`); who gets which colours, tags and repairs: `rb_people.json`; `--list` writes `docs/assets/people/cast.json` anew |
-| `people/things.py` | shapes of hats, glasses and souvenirs, made into cubes by `voxel/people_worn.py` |
 | `pack.py` | lightmaps, light volume, `room.json` |
 | `small.py` | the materials' pictures in small, for low graphics; run it whenever `docs/assets/world/tex` has changed |
 | `optimise.mjs` | `raw.glb` to `room.glb`: welded, quantised, meshopt; prints size, draws, triangles. Beside it `room.small.glb` for low graphics: without what is `fine`, softer edges, about half the triangles |

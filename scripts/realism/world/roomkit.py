@@ -276,7 +276,7 @@ def placed(R):
     out = []; num = lambda v: int(v) if float(v).is_integer() else round(float(v), 3)
     for n, p in R.protos.items():
         at_ = [[num(v) for v in (c[1], c[2], c[3], c[4], c[5])] for c in R.puts if c[0] == n]; f = p['flags']
-        if at_ and in_cubes(R, p): out.append({'is': p['model'], 'at': at_, **({'tint': p['tint']} if p['tint'] else {}), **{k: f[k] for k in ('cut', 'mirror', 'lamp', 'hide', 'fine', 'crisp') if k in f}})
+        if at_ and in_cubes(R, p): out.append({'is': p['model'], 'at': at_, **({'tint': p['tint']} if p['tint'] else {}), **{k: f[k] for k in ('cut', 'mirror', 'lamp', 'hide', 'fine', 'crisp', 'spin', 'roll', 'lap') if k in f}})
     return out
 
 

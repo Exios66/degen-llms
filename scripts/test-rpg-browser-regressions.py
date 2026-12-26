@@ -300,7 +300,9 @@ def check_windows(browser, base):
     go_to(page, "strip_sidewalk", 15, 14)
     sky = page.evaluate("""async () => {
       const { SHARED, SKY } = await import('../js/gfx/kit.js'); const { room } = __rpg.scene.view; const spot = room.sun.position.clone();
-      const turn = (from, to) => { room.setPhase(from, 0); room.update(0.1, 1, spot); room.setPhase(to, 6); return Array.from({ length: 62 }, () => { room.update(0.1, 1, spot); const c = SKY.uSun.value; return [...SKY.uSunAt.value.toArray(), c.r + c.g + c.b, ...room.sunDir.toArray(), room.sun.intensity, SKY.uMoonAt.value.y]; }); };
+      // A painted room turns its lamp up and down, a traced one keeps the lamp as it is and gives it the strength with the colour: what arrives is both together.
+      const strength = () => { const { intensity, color: { r, g, b } } = room.sun; return room.traced ? intensity * Math.max(r, g, b) : intensity; };
+      const turn = (from, to) => { room.setPhase(from, 0); room.update(0.1, 1, spot); room.setPhase(to, 6); return Array.from({ length: 62 }, () => { room.update(0.1, 1, spot); const c = SKY.uSun.value; return [...SKY.uSunAt.value.toArray(), c.r + c.g + c.b, ...room.sunDir.toArray(), strength(), SKY.uMoonAt.value.y]; }); };
       const dawn = turn(3, 0); const day = turn(0, 2); const dusk = turn(2, 3);
       return { dawn, day, dusk, plain: SHARED.uOutside.value.w, lens: room.city.frame.lens };
     }""")

@@ -685,10 +685,14 @@ export class Room {
       compass(by.azimuth, lampHeight(by.height), this.bearing, this.sunDir);
     }
     for (const [group, when] of this.passing) group.visible = when.includes(Math.floor(this.clock * 4));
-    const { view } = theme;
-    if (view) { paint4(SHARED.uOutside.value, light.outside, 1); paint4(SHARED.uShaft.value, light.shaft); }
+    this.city?.show(hour); this._openAir();
+  }
+
+  /** Tells the hour to all that draws the open air (SKY) or lets it in through a window (SHARED.uOutside, uShaft): both are shared, so a room that keeps silent shows the hour of the one before it. */
+  _openAir() {
+    const { light } = this; const { hour } = light;
+    if (this.theme.view) { paint4(SHARED.uOutside.value, light.outside, 1); paint4(SHARED.uShaft.value, light.shaft); }
     else { SHARED.uOutside.value.set(0, 0, 0, 0); SHARED.uShaft.value.set(1, 1, 1, 1); }
-    this.city?.show(hour);
     if (!this.skied) return;
     this._sky ??= { lamps: false, lens: this.city?.frame.lens ?? 1 };
     applyHour(hour, this.bearing, this._sky);

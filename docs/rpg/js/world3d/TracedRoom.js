@@ -18,6 +18,7 @@ import { TracedLight } from "../../../js/gfx/traced/room-light.js";
 import { playScreens, screenSize } from "../../../js/gfx/traced/screens.js";
 import { PLACES } from "../../../js/gfx/vegas/data.js";
 import { PICTURES } from "../../../js/gfx/vegas/pictures.js";
+import { livingCubes } from "../../../js/gfx/voxel/cubify.js";
 import { Reef } from "../../../js/gfx/voxel/reef.js";
 import { RoomCubes } from "../../../js/gfx/voxel/room-cubes.js";
 import { Things } from "../../../js/gfx/voxel/things.js";
@@ -54,7 +55,7 @@ export class TracedRoom extends Room {
       this.sun.castShadow = true; this.sun.shadow.mapSize.setScalar(Math.min(2048, this.tier.shadows)); const cam = this.sun.shadow.camera; cam.right = cam.top = SHADOW / 2; cam.left = cam.bottom = -SHADOW / 2; cam.near = 1; cam.far = 70;
       this.sun.shadow.bias = -0.0004; this.sun.shadow.normalBias = 0.02; this.sun.shadow.radius = 3.2;
     }
-    this.feet = footprints(); this.scene.add(this.feet); this.shade = new Vector3(0.25, 1, 0.2).normalize();
+    this.feet = footprints(); this.scene.add(this.feet); this.shade = this.sunDir = new Vector3(0.25, 1, 0.2).normalize();
     this.ready = this._arrive();
   }
 
@@ -158,19 +159,22 @@ export class TracedRoom extends Room {
     const map = (this.screens[name] ??= canvasTexture(`screen-${this.mapId}-${name}`, ...screenSize(name), (ctx, a, b) => { ctx.fillStyle = "#05070a"; ctx.fillRect(0, 0, a, b); })); return { map, power: 1.1 };
   }
 
-  /** Cars and buses in the lanes of the old dressing; should their file be missing, the old ones drive on. */
-  async _drive({ keep = [] }) {
+  /** Cars and buses in the lanes of the old dressing, on a road that may lie lower than the pavement (`road.y`); should their files be missing, the old ones drive on. */
+  async _drive({ keep = [], road = { y: 0 } }) {
     const lanes = (this.dressing?.props ?? []).filter((item) => item.p === "stripTraffic"); if (!lanes.length || !keep.includes("stripTraffic")) return;
-    const traffic = new Traffic(lanes, { materials: this.materials, probe: this.lighting.probes[0], lamps: this.lighting.share("lamp_streets") });
+    const traffic = new Traffic(lanes, { materials: this.materials, probes: this.lighting.probes, quality: this.quality, lamps: this.lighting.share("lamp_streets"), height: road.y });
     try { await traffic.ready; if (this.over) { traffic.dispose(); return; } this.traffic = traffic; this.scene.add(traffic.group); this.tickers.push((t, dt) => traffic.tick(dt)); } catch (error) { console.warn(error); traffic.dispose(); }
   }
 
-  /** Things of the old dressing that move, until there is a better one. */
+  /** Things of the old dressing that move, until there is a better one. "name:live" keeps only what moves in it, made of cubes: "name:live:0.03" of three centimetres. */
   _keep({ keep = [] }) {
+    this.living = new Map(keep.filter((name) => name.includes(":live")).map((name) => { const [prop, , size] = name.split(":"); return [prop, Number(size) || 0.04]; })); keep = keep.map((name) => name.split(":")[0]);
     if (this.traffic) keep = keep.filter((name) => name !== "stripTraffic");
     if (!keep.length) return; const { dressing } = this; const props = (dressing?.props ?? []).filter((item) => keep.includes(item.p)); const before = this.scene.children.length;
     this.dressing = { ...dressing, props }; const { sconce } = this.theme; this.theme.sconce = null; const { passing } = this; this._props(); this.passing.push(...passing); this.theme.sconce = sconce; this.dressing = dressing; this.kept = this.scene.children.slice(before); this.lights.length = 0;
   }
+
+  _place(prop, places) { const size = this.living?.get(prop.name.split("?")[0]); return super._place(size ? livingCubes(prop, size) : prop, places); }
 
   /** Water is the game's own: it moves, and people swim in it. */
   _pools() {
@@ -180,7 +184,7 @@ export class TracedRoom extends Room {
   }
 
   /** The room has a new picture of itself: everything near it shows that. */
-  _mirrored(probe) { const at = this.lighting.probes.indexOf(probe); for (const o of this.meshes) if (o.userData.probe === at && o.material.envMap !== probe.texture) { o.material.envMap = probe.texture; o.material.needsUpdate = true; } if (!at) this.traffic?.reflect(probe.texture); }
+  _mirrored(probe) { const at = this.lighting.probes.indexOf(probe); for (const o of this.meshes) if (o.userData.probe === at && o.material.envMap !== probe.texture) { o.material.envMap = probe.texture; o.material.needsUpdate = true; } this.traffic?.reflect(probe.texture, at); }
 
   /** Everything the card needs before the first picture; the view calls this behind its fade. */
   prepare(renderer) {
@@ -198,7 +202,7 @@ export class TracedRoom extends Room {
     // Only what is left of the old dressing is lit by these two.
     this.hemi.color.copy(mean); this.hemi.groundColor.copy(mean).multiplyScalar(0.7); this.hemi.intensity = Math.PI * 1.1;
     for (const [group, when] of this.passing) group.visible = when.includes(Math.floor(this.clock * 4));
-    this._windows = hour.lamps; this._glow = hour.neon; this.light.at(this.clock);
+    this._windows = hour.lamps; this._glow = hour.neon; this.light.at(this.clock); this._openAir();
   }
 
   _show(clock) { this.clock = clock; this.light.timed = true; this.light.at(clock); this._paint(); }
@@ -228,7 +232,7 @@ export class TracedRoom extends Room {
   }
 
   /** The work the card does between two pictures. */
-  draw(renderer, eye, dots) { if (!this.lighting) return; this.things?.look(eye, dots); this.cubes?.look(eye, dots); for (const [o, far] of this.hidden) o.visible = !far(eye); this.lighting.tick(renderer, this.now ?? 0, this.scene, this._unseen()); }
+  draw(renderer, eye, dots) { if (!this.lighting) return; this.things?.look(eye, dots); this.traffic?.look(eye, dots); this.cubes?.look(eye, dots); for (const [o, far] of this.hidden) o.visible = !far(eye); this.lighting.tick(renderer, this.now ?? 0, this.scene, this._unseen()); }
 
   /** What a reflection leaves out, and what it has instead. */
   _unseen() { return { hide: [this.figures, this.feet, ...(this.traffic ? [this.traffic.group] : []), ...this.scene.children.filter((o) => o.userData.guest), ...(this.ring ? [this.city.group] : [])], show: this.ring ? [this.ring.group] : [] }; }

@@ -129,7 +129,7 @@ const DETAIL_HEAD = `
     varying vec2 vMetres; uniform sampler2D tDetail; uniform vec3 uDetail; float detailHeight = 0.5;
   #endif
   #ifdef ROOM_MIRROR
-    uniform sampler2D tMirror; uniform mat4 uMirrorMatrix; uniform float uMirror, uMirrorOwn;
+    uniform sampler2D tMirror; uniform mat4 uMirrorMatrix; uniform float uMirror, uMirrorOwn, uMirrorReach;
   #endif
   #ifdef ROOM_GLASS
     uniform float uPane;
@@ -195,7 +195,7 @@ const WORLD_MAPS = `
     #ifdef ROOM_MIRROR
       if (uMirror > 0.5) {
         vec4 at = uMirrorMatrix * vec4(vRoomAt, 1.0); vec2 bump = (finalNormal - bareNormal).xz * 0.12; vec4 seen = textureLod(tMirror, at.xy / at.w + bump, material.roughness * 9.0);
-        float own = clamp(uMirrorOwn, 0.0, 1.0) * clamp(seen.a, 0.0, 1.0) * step(0.9, bareNormal.y) * step(abs(vRoomAt.y), 0.05);
+        float own = clamp(uMirrorOwn, 0.0, 1.0) * clamp(seen.a, 0.0, 1.0) * step(0.9, bareNormal.y) * step(abs(vRoomAt.y), uMirrorReach);
         #ifdef CUBES
           // Light marble under wax: its own colour gives way to the picture, or nothing dark would ever be seen in it; softly from above, more the flatter one looks.
           float wax = own * smoothstep(0.45, 0.2, material.roughness) * (0.14 + 0.62 * pow(1.0 - clamp(normalize(cameraPosition - vRoomAt).y, 0.0, 1.0), 1.6));
@@ -205,7 +205,7 @@ const WORLD_MAPS = `
         #endif
       }
       // Polished stone shows lamps, columns and people, not a haze over everything: what differs from the light all round is brought out, on average it stays as bright.
-      if (bareNormal.y > 0.9 && abs(vRoomAt.y) < 0.05) iblRadiance *= mix(1.0, max(2.1 - 1.35 * uMean / max(roomLum(iblRadiance), 1e-4), 0.0), smoothstep(0.4, 0.15, material.roughness));
+      if (bareNormal.y > 0.9 && abs(vRoomAt.y) < uMirrorReach) iblRadiance *= mix(1.0, max(2.1 - 1.35 * uMean / max(roomLum(iblRadiance), 1e-4), 0.0), smoothstep(0.4, 0.15, material.roughness));
     #endif
     radiance += iblRadiance;
     #ifdef USE_CLEARCOAT
@@ -256,16 +256,17 @@ const patch = (shader, uniforms) => {
 
 /**
  * @param {import("../../../vendor/three.bundle.js").MeshStandardMaterial} material
- * @param {{ mirror?: number, cut?: boolean, relief?: boolean, spread?: boolean, hollow?: boolean, glass?: number, shines?: boolean, detail?: { map: object, scale: number, bump: number, rough: number }, live?: { map: object, code: Vector2 }, box?: object, emitShare?: object }} options
+ * @param {{ mirror?: number, reach?: number, cut?: boolean, relief?: boolean, spread?: boolean, hollow?: boolean, glass?: number, shines?: boolean, detail?: { map: object, scale: number, bump: number, rough: number }, live?: { map: object, code: Vector2 }, box?: object, emitShare?: object }} options
  *   `spread`: instances with a place of their own in the lightmap (_LMST); `hollow`: darkness between their own parts (_AO); `glow`: the share of a group of lamps;
  *   `shines`: its light has the colours of the model's corners
+ *   `reach`: how far above or below y = 0 a mirroring floor may lie (a wet road lies a kerb lower than the pavement)
  *   `mixed`: gloss, metal, own light and lacquer stand at the corners (_PBR) and the lacquer's colour comes with each instance (`tint`), so that a whole car is one draw
  *   `box`: uniforms uBoxMin, uBoxMax, uEye and uMean of the reflection this mesh shows, if it is not the one that lies nearest to the guest
  */
-export function worldMaterial(material, { mirror = 0, cut = false, relief = false, detail = null, live = null, box = null, glow = null, spread = false, hollow = false, glass = 0, shines = false, mixed = false } = {}) {
+export function worldMaterial(material, { mirror = 0, reach = 0.05, cut = false, relief = false, detail = null, live = null, box = null, glow = null, spread = false, hollow = false, glass = 0, shines = false, mixed = false } = {}) {
   material.defines = { ...material.defines, ...(mirror ? { ROOM_MIRROR: 1 } : {}), ...(cut ? { ROOM_CUT: 1 } : {}), ...(relief ? { ROOM_RELIEF: 1 } : {}), ...(detail ? { ROOM_DETAIL: 1 } : {}), ...(live ? { ROOM_LIVE: 1 } : {}), ...(spread ? { ROOM_SPREAD: 1 } : {}), ...(hollow ? { ROOM_HOLLOW: 1 } : {}), ...(glass ? { ROOM_GLASS: 1 } : {}), ...(shines ? { ROOM_SHINES: 1 } : {}), ...(mixed ? { ROOM_MIXED: 1 } : {}) };
   const own = {
-    ...(mirror ? { tMirror: SHARED.tMirror, uMirrorMatrix: SHARED.uMirrorMatrix, uMirror: SHARED.uMirror, uMirrorOwn: { value: mirror } } : {}),
+    ...(mirror ? { tMirror: SHARED.tMirror, uMirrorMatrix: SHARED.uMirrorMatrix, uMirror: SHARED.uMirror, uMirrorOwn: { value: mirror }, uMirrorReach: { value: reach } } : {}),
     ...(detail ? { tDetail: { value: detail.map }, uDetail: { value: new Vector3(detail.scale, detail.bump, detail.rough) } } : {}),
     ...(live ? { tLive: { value: live.map }, uLiveCode: { value: live.code ?? new Vector2(1, 1) } } : {}),
     ...(glow ? { uGlowShare: glow } : {}), ...(glass ? { uPane: { value: glass } } : {}), ...box,

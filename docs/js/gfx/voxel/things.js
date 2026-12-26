@@ -2,6 +2,9 @@
  * The things of a room, made of cubes: furniture, plants, lamps, machines. Each stands once in docs/assets/world/things/<name>.vox, a coarser one for far away beside it in
  * <name>_lo.vox (scripts/realism/voxel/things/); a room says in its room.json what stands where:
  *   "things": [{ is: "sofa_2", at: [[x, y, z, turn in degrees, scale], …], tint: [r, g, b], cut: 0/1, mirror: 0, lamp: "lamp_x", hide: "y>6.4", fine: 1 }, …]
+ *   spin: 48                         turns about itself, once in so many seconds
+ *   roll: 14                         a wheel of fortune: turns about its own axis, slows down and settles a wedge farther, once in so many seconds
+ *   lap: [x, z, a, b, 58, 0.14]      goes round an ellipse about x, z in so many seconds from where it stands, its face forwards, rising and sinking by so much
  * All cubes of a room are drawn in one go (BatchedMesh), near or far level by how large a cube is seen; so is what stays sharp, one draw for each material: glass, screens, reels, letters.
  */
 import { BatchedMesh, Box3, BufferAttribute, BufferGeometry, Color, Euler, Group, Matrix4, MeshPhysicalMaterial, MeshStandardMaterial, Quaternion, Sphere, Vector3, Vector4 } from "../../../vendor/three.bundle.js";
@@ -45,6 +48,13 @@ const MOST = { low: [0, 1e4], medium: [6e4, 5e4], high: [5e4, 3e4], ultra: [5e5,
 const STAY = 0.88;
 const m = new Matrix4(); const q = new Quaternion(); const e = new Euler(); const at = new Vector3(); const size = new Vector3(); const dye = new Color(); const room = new Box3();
 
+/** An ellipse walked at an even pace. @param {number[]} lap @returns {(share: number) => number[]} share of the way round -> x, z, angle on it, turn */
+function ellipse([x, z, a, b]) {
+  const n = 360; const way = [0]; for (let i = 1; i <= n; i += 1) { const u = ((i - 0.5) / n) * 2 * Math.PI; way.push(way[i - 1] + Math.hypot(a * Math.cos(u), b * Math.sin(u))); } const all = way[n];
+  return Object.assign((share) => { const s = (share - Math.floor(share)) * all; let lo = 0; let hi = n; while (hi - lo > 1) { const k = (lo + hi) >> 1; if (way[k] <= s) lo = k; else hi = k; } const u = ((lo + (s - way[lo]) / (way[hi] - way[lo])) / n) * 2 * Math.PI; return [x + a * Math.sin(u), z + b * Math.cos(u), u, Math.atan2(a * Math.cos(u), -b * Math.sin(u))]; },
+    { from: (px, pz) => { const u = Math.atan2((px - x) / a, (pz - z) / b); const k = ((u / (2 * Math.PI) + 1) % 1) * n; const i = Math.min(n - 1, Math.floor(k)); return (way[i] + (way[i + 1] - way[i]) * (k - i)) / all; } });
+}
+
 /** Many things in one draw. Only the guest's own camera sees the finer levels: floors and probes mirror the leanest. */
 class Heap extends BatchedMesh {
   finer = new Map();
@@ -65,7 +75,7 @@ export class Things {
    * @param {{ quality: string, probes: object[], materials: import("../traced/materials.js").Materials, share?: (lamp: string) => object }} room
    */
   constructor(list, { quality, probes = [], materials = null, share = () => null }) {
-    Object.assign(this, { list: list.filter((item) => quality !== "low" || !item.fine), quality, probes, materials, share, atlas: new Atlas(quality === "low" ? 1024 : 2048, 256), group: new Group(), meshes: [], items: [], placed: [], own: [] }); this.group.name = "things"; this.ready = this._arrive();
+    Object.assign(this, { list: list.filter((item) => quality !== "low" || !item.fine), quality, probes, materials, share, atlas: new Atlas(quality === "low" ? 1024 : 2048, 256), group: new Group(), meshes: [], items: [], placed: [], moving: [], own: [] }); this.group.name = "things"; this.ready = this._arrive();
   }
 
   async _arrive() {
@@ -81,7 +91,7 @@ export class Things {
       for (const [x, y, z, turn = 0, scale = 1] of item.at) {
         // What is tall gives way when it comes between the eye and the guest, as in the model of the room.
         const cut = item.cut != null ? Boolean(item.cut) : top * scale + y > 1 && low_ * scale + y < 2.4; const probe = this._probe(x, z); const use = { cut, probe, lamp: item.lamp ?? "", mirror: item.mirror ?? 1, hide: item.hide ?? "" }; const key = Object.values(use).join("|");
-        const put = { matrix: new Matrix4().compose(new Vector3(x, y, z), new Quaternion().setFromEuler(e.set(0, (turn * Math.PI) / 180, 0)), new Vector3(scale, scale, scale)), scale, is: item.is, tint: item.tint, shape, crisp: Boolean(item.crisp) };
+        const put = { matrix: new Matrix4().compose(new Vector3(x, y, z), new Quaternion().setFromEuler(e.set(0, (turn * Math.PI) / 180, 0)), new Vector3(scale, scale, scale)), scale, is: item.is, tint: item.tint, shape, crisp: Boolean(item.crisp), ...(item.spin || item.roll || item.lap ? { goes: { at: [x, y, z, (turn * Math.PI) / 180, scale], spin: item.spin, roll: item.roll, lap: item.lap } } : {}) };
         if (shape.near) into(`cubes|${key}`, () => ({ use })).push(put); for (const { material, geometry } of shape.keen) into(`${material}|${key}`, () => ({ use, material })).push({ ...put, geometry });
       }
     }
@@ -105,8 +115,20 @@ export class Things {
       if (use.cut) { item.dye = new Vector4(...(put.tint ?? [1, 1, 1]), 1); item.box = new Box3(); for (const g of [near, ...put.shape.keen.map((k) => k.geometry)]) if (g) item.box.union(room.copy(g.boundingBox).applyMatrix4(put.matrix)); item.box.getSize(size); item.box.expandByVector(size.set(-0.1 * size.x, 0, -0.1 * size.z)); mesh.setColorAt(id, item.dye); }
       else if (put.dyed) mesh.setColorAt(id, put.tint ? dye.setRGB(...put.tint) : dye.setRGB(1, 1, 1));
       if (!name && levels.length > 1) { const middle = new Sphere().copy(near.boundingSphere).applyMatrix4(put.matrix); if (middle.radius < 0.45) mesh.small.push(id); this.items.push({ mesh, id, is: put.is, levels: levels.map((g) => ids.get(g)), level: levels.length - 1, fine: put.shape.fine, crisp: put.crisp && levels.length > 2, cells: cells.map((cell) => cell * put.scale), count: levels.map((g) => g.index.count / 3), middle: middle.center, reach: middle.radius }); }
+      if (put.goes) this.moving.push({ ...put.goes, mesh, id, item, level: !name && levels.length > 1 ? this.items.at(-1) : null });
     }
     mesh.userData = { probe: use.probe, mirror: use.mirror, hide: use.hide }; this.meshes.push(mesh); this.group.add(mesh);
+  }
+
+  /** What turns or flies goes on, unless the guest asked for less motion. */
+  _go() {
+    if (!this.moving?.length || SHARED.uCalm.value) return; const now = SHARED.uTime.value;
+    for (const go of this.moving) {
+      let [x, y, z, turn, scale] = go.at; let round = 0; if (go.spin) turn += (now / go.spin) * 2 * Math.PI;
+      if (go.roll) { const n = Math.floor(now / go.roll); round = (n + 1 - (1 - Math.min(1, (now / go.roll - n) / 0.8)) ** 3) * (3 + 1 / 24) * -2 * Math.PI; }
+      if (go.lap) { go.way ??= ellipse(go.lap); go.start ??= go.way.from(x, z); let u; [x, z, u, turn] = go.way(go.start + now / go.lap[4]); y += (go.lap[5] ?? 0) * Math.sin(u * 4); }
+      go.mesh.setMatrixAt(go.id, m.compose(at.set(x, y, z), q.setFromEuler(e.set(0, turn, round, "YXZ")), size.setScalar(scale))); go.item.at.set(x, y, z); if (go.level && go.lap) go.level.middle.set(x, y, z);
+    }
   }
 
   /** Whether a box stands on the way from one point to another, but for the last piece of it. */
@@ -132,7 +154,7 @@ export class Things {
 
   /** Which level of each thing. @param {Vector3} eye @param {number} dots how many dots of the screen a metre is large at one metre's distance */
   look(eye, dots) {
-    this._yield(eye);
+    this._go(); this._yield(eye);
     // With a wall that is open towards the eye goes what stands or hangs on it: a thing is there or not, never sliced.
     const { x: left_, y: right, z: front, w: deep } = ROOM.uWalls.value;
     for (const item of this.placed) { const { at } = item; const seen = !deep || !((eye.x < left_ && at.x < left_ + deep) || (eye.x > right && at.x > right - deep) || (eye.z > front && at.z > front - deep)); if (seen !== item.seen) { item.seen = seen; item.mesh.setVisibleAt(item.id, seen && !item.gone); } }
@@ -149,5 +171,5 @@ export class Things {
     }
   }
 
-  dispose() { this.over = true; for (const mesh of this.meshes) mesh.dispose(); for (const material of this.own) material.dispose(); this.atlas.dispose(); this.meshes.length = this.items.length = this.placed.length = 0; this.group.clear(); }
+  dispose() { this.over = true; for (const mesh of this.meshes) mesh.dispose(); for (const material of this.own) material.dispose(); this.atlas.dispose(); this.meshes.length = this.items.length = this.placed.length = this.moving.length = 0; this.group.clear(); }
 }

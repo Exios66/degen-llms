@@ -320,6 +320,18 @@ export class View3D {
     camera.updateMatrixWorld();
   }
 
+  /** Who stands between the eye and the guest would hide them: the eye goes round, to the side that asks for the smaller turn. @returns {number} the turn in radians, on top of `turn` */
+  _round(target, turn, dt) {
+    const out = Math.cos(this._pitch) * this._dist; const stood = (this._stood ??= new WeakMap()); let want = 0;
+    for (const { root } of this.people.values()) {
+      const { x, z } = root.position; const was = stood.get(root); const still = was && Math.hypot(x - was.x, z - was.z) < 0.02 ? was.still + dt : 0; if (was) { was.x = x; was.z = z; was.still = still; } else stood.set(root, { x, z, still });
+      const dx = x - target.x; const dz = z - target.z; if (!root.visible || dz < 0.7 || dz > out + 0.3 || (still < 0.4 && !this._snap)) continue;
+      const at = Math.atan2(-dx, dz) - turn; const clear = Math.min(0.42, Math.atan2(0.8, dz)); if (Math.abs(at) >= clear) continue;
+      const side = Math.abs(at) < 0.08 ? Math.sign(this._aside || 1) : -Math.sign(at); const go = at + side * clear; if (Math.abs(go) > Math.abs(want)) want = go;
+    }
+    this._aside = this._snap ? want : MathUtils.damp(this._aside ?? 0, want, 1.8, dt); return this._aside;
+  }
+
   /**
    * The walk through a traced room: a little over the guest's head and behind them, so that the room rises round both. The eye stays under the ceiling
    * and between the side walls; the wall behind it has no back, and what else comes between thins out (js/gfx/traced/light.js).
@@ -333,7 +345,7 @@ export class View3D {
     if (this._snap) this.focus.set(gx, 0, gz); else { this.focus.x = MathUtils.damp(this.focus.x, gx, 6, dt); this.focus.z = MathUtils.damp(this.focus.z, gz, 6, dt); }
     // Beside a wall the eye turns towards the middle of the room, and in the middle it looks straight ahead.
     const middle = (x0 + x1) / 2; const half = Math.max(1, (x1 - x0) / 2); const off = MathUtils.clamp((this.focus.x - middle) / half, -1, 1); const turn = off * Math.abs(off) * MathUtils.degToRad(cam.turn ?? 9);
-    this._turned = this._snap ? turn : MathUtils.damp(this._turned ?? 0, turn, 2.2, dt); this._snap = false;
+    const round = cam.round ? this._round(target, turn, dt) : 0; this._turned = (this._snap ? turn : MathUtils.damp((this._turned ?? 0) - (this._rounded ?? 0), turn, 2.2, dt)) + round; this._rounded = round; this._snap = false;
     this._arrive = Math.max(0, this._arrive - dt); const far = (this._arrive / ARRIVE) ** 3; this._shake = Math.max(0, this._shake - dt * 3.2); const s = this._shake ** 2 * 0.16;
     const dist = this._dist * (1 + far * 0.12); let pitch = this._pitch + far * 0.05 + Math.max(0, this.userZoom - 1) * 0.12;
     const roof = (cam.roof ?? Infinity) - 0.45; if (cam.look + Math.sin(pitch) * dist > roof) pitch = Math.asin(MathUtils.clamp((roof - cam.look) / dist, 0.05, 1));

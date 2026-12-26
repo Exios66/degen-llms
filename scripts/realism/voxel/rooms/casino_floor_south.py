@@ -14,8 +14,8 @@ SEA = (.62, 1, .94); CORAL = (1, .56, .42)
 def build(R):
     R.volume = (2.6, 2.6, 27.4, 27.6, 2.07, [.4, 1.3, 2.7, 4.4]); R.layers = {'always': dict(spp=24)}; R.world = None; R.cubes = True; R.even = True; R.extra['materials'] = {k: dict(v) for k, v in MATS.items()}; R.coarse = dict(least=dict(hut=3, arch9=2, arch19=2), flat=('rugs',))
     R.look = 'always'; R.extra['grade'] = {'contrast': 1.22, 'bloom': .16}; R.extra['deep'] = [.5, 2.0]; R.white = (1.62, 1.72, 1.95); R.cell = 60; box_ = ((X0, 0, Z0), (X1, H_, Z1)); R.probes = [((15.5, 2.2, 20.4), *box_), ((15.5, 2.4, 11), *box_), ((5.4, 2.2, 11.5), *box_), ((25.4, 2.2, 17.5), *box_)]
-    R.camera = dict(roof=H_ - .1, min=[X0 + .5, Z0 + 1], max=[X1 - .5, 36], end=Z1 + .6); R.signed = ['main_resort', 'mandalay_place', 'house_of_blues', 'ultra_arena', 'mandalay_beach']; R.keep = []
-    R.views = dict(game=((15.5, 2.9, 27.8), (15.5, 2.0, 18), 46), enter=((15.5, 2.9, 13.6), (15.5, 2.0, 4), 46), wheel=((15.5, 2.9, 21), (15.5, 2.0, 12), 46), west=((7.6, 2.9, 17), (6, 2.0, 7), 46), east=((23, 2.9, 17.5), (23.5, 2.0, 8), 46), bar=((15.5, 2.9, 33), (15.5, 1.8, 23), 46), lounge=((8, 2.9, 31), (7.6, 1.8, 22), 46), plan=((15.5, 25, 15.6), (15.5, 0, 15.5), 62), up=((15.5, 1.7, 20.5), (15.5, 5.6, 12), 60))
+    R.camera = dict(roof=H_ - .1, min=[X0 + .5, Z0 + 1], max=[X1 - .5, 36], end=Z1 + .6, front=True); R.signed = ['main_resort', 'mandalay_place', 'house_of_blues', 'ultra_arena', 'mandalay_beach']; R.seats = [(3.3, 6.15), (26.7, 12.1), (26.7, 15.1)]; R.keep = []
+    R.views = dict(game=((15.5, 2.9, 27.8), (15.5, 2.0, 18), 46), enter=((15.5, 2.9, 13.6), (15.5, 2.0, 4), 46), wheel=((15.5, 2.9, 21), (15.5, 2.0, 12), 46), west=((7.6, 2.9, 17), (6, 2.0, 7), 46), east=((23, 2.9, 17.5), (23.5, 2.0, 8), 46), bar=((15.5, 2.9, 33), (15.5, 1.8, 23), 46), lounge=((10, 2.9, 28.6), (14.5, 2.1, 22), 50), plan=((15.5, 25, 15.6), (15.5, 0, 15.5), 62), up=((15.5, 1.7, 20.5), (15.5, 5.6, 12), 60))
     H = R.hall = masonry.Hall((-.8, -.2, -.6), (30.8, 7.6, 30)); H.seeds = [(15.5, 2, 20.6)]; T = seas(H); T.silk_wall = T.silk_sea
     shell(R, H, T); overhead(R, H, T); ground(R, H, T); north(R, H, T); wheel_(R, H, T); west(R, H, T); east(R, H, T); lounges(R, H, T)
 
@@ -80,7 +80,7 @@ def north(R, H, T):
     screen(R, T, 'tote', 21.5, 2.62, Z0, 0, 5.0, 1.55, .12, .5, (.6, 1, .75)); sign(R, T, 'Pavilion Derby', 21.5, 3.78, Z0 + .12, 0, 4.2, .42, T.jade1, .26, .14, both=False); screen(R, T, 'dressage', 9, 2.62, Z0, 0, 4.2, 1.55, .12, .5, (.7, .85, 1)); sign(R, T, 'Dressage', 9, 3.78, Z0 + .12, 0, 3.0, .42, T.teal1, .26, .14, both=False)
     with H.group('derby', cut=0): derby(R, H, T, 21.3, 6.3)
     with H.group('ring', cut=0): arena(R, H, T, 9.0, 5.3)
-    put(R, 'sofa_2', (7.9, 7.75, 180, .75), (10.45, 7.75, 180, .75), tint=(.25, .62, .64)); put(R, 'kentia', (12.75, 3.4, 0, .84), (18.25, 3.4, 140, .84), (2.8, 26.4, 60, .84), (26.9, 26.4, 200, .84), (2.8, 21.25, 90, .8), (26.9, 21.2, 10, .8), model='kentia_brass')
+    put(R, 'sofa_2', (7.9, 7.75, 180, .75), (10.45, 7.75, 180, .75), tint=(.25, .62, .64)); put(R, 'kentia', (12.75, 3.4, 330, .84), (18.25, 3.4, 150, .84), (2.8, 26.4, 90, .84), (26.9, 26.3, 200, .84), (2.8, 21.25, 200, .8), (26.9, 21.2, 340, .8), model='kentia_brass')
 
 
 def derby(R, H, T, x, z):
@@ -111,7 +111,7 @@ def wheel_(R, H, T):
     neonarch(R, T, 15.5, 8.9, 5, 'South Seas'); neonarch(R, T, 15.5, 19.4, 5, 'To the beach')
     for a, b, c, d in ((13.62, 4.9, 13.62, 8.4), (17.38, 4.9, 17.38, 8.4), (10.0, 9.5, 21.0, 9.5), (10.0, 18.5, 21.0, 18.5), (9.4, 10.0, 9.4, 18.0), (21.6, 10.0, 21.6, 18.0)):      # lines of light in the floor
         with H.group('lines', cut=0, light=0, mirror=0): k = int(max(c - a, d - b) / .2); [H.box(a + (c - a) * i / k, -.025, b + (d - b) * i / k, a + (c - a) * i / k + .05, .0, b + (d - b) * i / k + .05, T.amber1 if i % 2 else T.bulb1) for i in range(k + 1)]
-    put(R, 'blackjack_table', (11, 11.9), (19.8, 15.9)); put(R, 'roulette_table', (20, 12.3, 0, 1.05)); put(R, 'poker_table', (11.2, 16, 0, 1.12)); put(R, 'table_chair', (9.9, 13.0, 150), (11, 13.25, 180), (12.1, 13.1, 200), (19.4, 17.1, 180), (20.8, 17.0, 195), (10.4, 17.1, 170), (11.6, 17.15, 185), (9.65, 16.05, 90), (12.75, 16.05, -90), (19.3, 13.4, 180), (20.6, 13.35, 190), lo=True, tint=(.30, .62, .64))
+    put(R, 'blackjack_table', (11, 11.9), (19.8, 15.9)); put(R, 'roulette_table', (20, 12.3, 0, 1.05)); put(R, 'poker_table', (11.2, 16, 0, 1.12)); put(R, 'table_chair', (9.9, 13.0, 150), (11, 13.25, 180), (12.1, 13.1, 200), (19.4, 17.1, 180), (20.8, 17.0, 195), (10.4, 17.1, 170), (11.6, 17.1, 180), (9.65, 16.05, 90), (12.75, 16.05, -90), (19.0, 13.4, 172), (21.0, 13.4, 188), lo=True, tint=(.30, .62, .64))
     for x, z in ((11, 11.9), (20, 12.3), (11.2, 16.0), (19.8, 15.9)): R.lamp('spot', at=(x, 5.0, z), power=26, angle=40, blend=.85, radius=.08, color=WARM)
     for x, z in ((15.5, 6.6), (15.5, 21.2), (6.6, 19.3), (23.6, 19.3), (15.5, 26.6), (22.7, 13.4)): R.lamp('spot', at=(x, 5.1, z), power=20, angle=50, blend=.85, radius=.06, color=WARM)
 
@@ -154,7 +154,7 @@ def east(R, H, T):
 
 
 def lounges(R, H, T):
-    tiki(R, T, 15.5, 23.5); put(R, 'bar_stool', *[(15.5 + 2.15 * math.sin(math.radians(a)), 23.5 + 2.15 * math.cos(math.radians(a)), a + 180) for a in (-150, -108, -28, 35, 78, 150)], lo=True, tint=(.9, .45, .36)); put(R, 'cocktail_glass', *[(15.5 + 1.42 * math.sin(math.radians(a)), 23.5 + 1.42 * math.cos(math.radians(a)), 0, 1, 1.10) for a in (-58, -22, 38, 110)], model='glass_tumblers', lo=True)
+    tiki(R, T, 15.5, 23.5); put(R, 'bar_stool', *[(15.5 + q * math.sin(math.radians(a)), 23.5 + q * math.cos(math.radians(a)), a + 180) for a, q in ((13, 1.97), (-45, 1.97), (-103, 1.97), (-167, 1.97), (135, 1.97), (77, 1.97))], lo=True, tint=(.9, .45, .36)); put(R, 'cocktail_glass', *[(15.5 + 1.42 * math.sin(math.radians(a)), 23.5 + 1.42 * math.cos(math.radians(a)), 0, 1, 1.10) for a in (-58, -22, 38, 110)], model='glass_tumblers', lo=True)
     for x, tone in ((7.4, (.25, .66, .68)), (23.4, (.62, .16, .18))): put(R, f'sofa{x:.0f}', (x, 21.35), model='sofa_3', tint=tone); put(R, f'chair{x:.0f}', (x - 2, 22.9, 90), (x + 2, 22.9, -90), model='lounge_chair', tint=tone); put(R, 'coffee_table_round', (x, 22.8, 0, .9)); put(R, 'orchid_bowl', (x, 22.8, 40, .8, .38))
     put(R, 'kiosk', (4.2, 26.1, 0)); put(R, 'service_cart', (12, 20.6, -20), lo=True); put(R, 'chip_stacks', (12, 20.6, -20, 1, 1.0), lo=True); put(R, 'console_table', (27.72, 25.0, -90)); put(R, 'orchid_bowl', (27.7, 25.0, 0, .9, .82)); put(R, 'flower_urn', (12.3, 26.3, 0, .74), (18.7, 26.3, 90, .74)); R.petals('flower_urn', [(.9, .28, .2), (.95, .5, .3), (.95, .85, .7), (.2, .6, .6), (.9, .3, .4)])
     with H.group('dice', cut=1, gives=1): dice_fountain(R, T, 18.55, 21.3, .58)

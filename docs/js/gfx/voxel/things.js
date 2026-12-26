@@ -60,7 +60,7 @@ function ellipse([x, z, a, b]) {
 /** Many things in one draw. Only the guest's own camera sees the finer levels: floors and probes mirror the leanest. */
 class Heap extends BatchedMesh {
   finer = new Map();
-  /** What is too small for anybody to look for it in the floor. */
+  /** What is too small for anybody to look for it in the floor, or said to stay out of it (`mirror: 0`). */
   small = [];
   /** @param {number} id @param {number[]} levels geometries, fine to lean @param {number} level */
   bring(id, levels, level) { if (level < levels.length - 1) this.finer.set(id, [levels[level], levels.at(-1)]); else this.finer.delete(id); this.setGeometryIdAt(id, levels[level]); }
@@ -95,7 +95,7 @@ export class Things {
         const cut = item.cut != null ? Boolean(item.cut) : top * scale + y > 1 && low_ * scale + y < 2.4; const probe = this._probe(x, z); const use = { cut, probe, lamp: item.lamp ?? "", mirror: item.mirror ?? 1, hide: item.hide ?? "" }; const key = Object.values(use).join("|");
         if (!item.lap && !item.spin) this.stands.push({ shape, at: [x, y, z, turn, scale] });
         const put = { matrix: new Matrix4().compose(new Vector3(x, y, z), new Quaternion().setFromEuler(e.set(0, (turn * Math.PI) / 180, 0)), new Vector3(scale, scale, scale)), scale, is: item.is, tint: item.tint, shape, crisp: Boolean(item.crisp), dear: Boolean(item.dear), ...(item.spin || item.roll || item.lap ? { goes: { at: [x, y, z, (turn * Math.PI) / 180, scale], spin: item.spin, roll: item.roll, lap: item.lap } } : {}) };
-        if (shape.near) into(`cubes|${key}`, () => ({ use })).push(put); for (const { material, geometry } of shape.keen) into(`${material}|${key}`, () => ({ use, material })).push({ ...put, geometry });
+        if (shape.near) { const seen = { ...use, mirror: 1 }; into(`cubes|${Object.values(seen).join("|")}`, () => ({ use: seen })).push({ ...put, plain: use.mirror === 0 }); } for (const { material, geometry } of shape.keen) into(`${material}|${key}`, () => ({ use, material })).push({ ...put, geometry });
       }
     }
     for (const heap of heaps.values()) this._heap(heap);
@@ -117,7 +117,7 @@ export class Things {
       const { near, levels, cells } = put.shape; const id = mesh.addInstance(ids.get(name ? put.geometry : levels.at(-1))); mesh.setMatrixAt(id, put.matrix); const item = { mesh, id, at: new Vector3().setFromMatrixPosition(put.matrix), seen: true }; this.placed.push(item);
       if (use.cut) { item.dye = new Vector4(...(put.tint ?? [1, 1, 1]), 1); item.box = new Box3(); for (const g of [near, ...put.shape.keen.map((k) => k.geometry)]) if (g) item.box.union(room.copy(g.boundingBox).applyMatrix4(put.matrix)); item.box.getSize(size); item.box.expandByVector(size.set(-0.1 * size.x, 0, -0.1 * size.z)); mesh.setColorAt(id, item.dye); }
       else if (put.dyed) mesh.setColorAt(id, put.tint ? dye.setRGB(...put.tint) : dye.setRGB(1, 1, 1));
-      if (!name && levels.length > 1) { const middle = new Sphere().copy(near.boundingSphere).applyMatrix4(put.matrix); if (middle.radius < 0.45) mesh.small.push(id); this.items.push({ mesh, id, is: put.is, levels: levels.map((g) => ids.get(g)), level: levels.length - 1, fine: put.shape.fine, crisp: put.crisp && levels.length > 2, dear: put.dear && put.shape.fine, cells: cells.map((cell) => cell * put.scale), count: levels.map((g) => g.index.count / 3), middle: middle.center, reach: middle.radius }); }
+      if (!name && levels.length > 1) { const middle = new Sphere().copy(near.boundingSphere).applyMatrix4(put.matrix); if (middle.radius < 0.45 || put.plain) mesh.small.push(id); this.items.push({ mesh, id, is: put.is, levels: levels.map((g) => ids.get(g)), level: levels.length - 1, fine: put.shape.fine, crisp: put.crisp && levels.length > 2, dear: put.dear && put.shape.fine, cells: cells.map((cell) => cell * put.scale), count: levels.map((g) => g.index.count / 3), middle: middle.center, reach: middle.radius }); }
       if (put.goes) this.moving.push({ ...put.goes, mesh, id, item, level: !name && levels.length > 1 ? this.items.at(-1) : null });
     }
     mesh.userData = { probe: use.probe, mirror: use.mirror, hide: use.hide }; this.meshes.push(mesh); this.group.add(mesh);

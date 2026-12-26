@@ -74,7 +74,7 @@ def settle(R):
     H = R.hall
     if getattr(H, 'parts', None): return H.parts
     t = time.time(); H.parts = divided(H, [tuple(H.c(v, i) for i, v in enumerate(s)) for s in H.seeds], getattr(R, 'chunk', 9.))
-    H.width = R.sizes.get(0, (2048,))[0]; H.spot, h = voxfile.sheet(voxfile.dots(H.parts), H.width); H.high = int(-(-h // 64) * 64); R.sizes[0] = (H.width, H.high)
+    H.width = R.sizes.get(0, (2048,))[0]; H.spot, h, H.common = voxfile.lay(H.parts, H.width); H.high = int(-(-h // 64) * 64); R.sizes[0] = (H.width, H.high)
     print(f"cubes: {sum(len(p['rects']) for p in H.parts)} rectangles, {len(H.P.tones)} tones, light {H.width}x{H.high}, {time.time() - t:.0f} s", flush=True); return H.parts
 
 
@@ -97,7 +97,7 @@ def pieces(R):
     """[(material, arrays with lm)] for the bake"""
     parts = settle(R); H = R.hall; lit = [p for p in parts if p['light']]; out = []; o = 0
     for p, d in zip(lit, corners4(lit)):
-        n = len(p['rects']); size = np.ceil(p['rects'][:, 4:6] / p['light']); at = H.spot[o:o + n]; o += n; x = at[:, :1] + d.pop('cu') * size[:, :1]; y = at[:, 1:] + d.pop('cv') * size[:, 1:]; d.pop('part'); d['lm'] = np.stack([x / H.width, 1 - y / H.high], -1).reshape(-1, 2); d['c'] = tint(p, H.P); out.append(('cubes', d))
+        n = len(p['rects']); size = voxfile.dots([p]); at = H.spot[o:o + n]; o += n; x = at[:, :1] + d.pop('cu') * size[:, :1]; y = at[:, 1:] + d.pop('cv') * size[:, 1:]; d.pop('part'); d['lm'] = np.stack([x / H.width, 1 - y / H.high], -1).reshape(-1, 2); d['c'] = tint(p, H.P); out.append(('cubes', d))
     return out
 
 
@@ -127,7 +127,7 @@ def stamp(R): h = hashlib.sha1(); g = R.hall.grid; [h.update(g[i].tobytes()) for
 
 def broad(R, w, h, least=12):
     """which dots of the light's sheet, rows from the bottom, lie in pieces large enough for a picture filter: nothing lies between the pieces, so the sheet itself does not show it"""
-    H = R.hall; n = voxfile.dots(settle(R)); out = np.zeros((H.high, H.width), bool); [out.__setitem__((slice(y, y + b), slice(x, x + a)), True) for (x, y), (a, b) in zip(H.spot, n) if min(a, b) >= least]; k = H.width // w; return out[::k, ::k][::-1]
+    H = R.hall; n = voxfile.dots(settle(R)); out = np.zeros((H.high, H.width), bool); [out.__setitem__((slice(y, y + b), slice(x, x + a)), True) for (x, y), (a, b) in zip(H.spot, n) if min(a, b) >= least]; x, y, a, b = H.common or (0, 0, 0, 0); out[y:y + b, x:x + a] = True; k = H.width // w; return out[::k, ::k][::-1]
 
 
 def smaller(R):
@@ -138,7 +138,7 @@ def smaller(R):
 def save(R, folder, L, pack):
     """the files of the game, and the room in larger cubes for low graphics with the light L {layer: rows from the top} looked up for them, on a sheet of its own -> size of that sheet"""
     parts = settle(R); H = R.hall; voxfile.write(folder + '/room.vox', H.P, parts, light=H.width, high=H.high); lit = [p for p in parts if p['light']]; at, side, x, y = places(lit, H.spot, voxfile.dots(lit))
-    P, low = smaller(R); lit = [p for p in low if p['light']]; n = voxfile.dots(lit); W = H.width // 2; spot, h = voxfile.sheet(n, W); h = int(-(-h // 64) * 64); voxfile.write(folder + '/room.small.vox', P, low, light=W, high=h); print(f"cubes for low graphics: {sum(len(p['rects']) for p in low)} rectangles, light {W}x{h}", flush=True)
+    P, low = smaller(R); lit = [p for p in low if p['light']]; n = voxfile.dots(lit); W = H.width // 2; spot, h, _ = voxfile.lay(lit, W); h = int(-(-h // 64) * 64); voxfile.write(folder + '/room.small.vox', P, low, light=W, high=h); print(f"cubes for low graphics: {sum(len(p['rects']) for p in low)} rectangles, light {W}x{h}", flush=True)
     to, face, X, Y = places(lit, spot, n); near = np.zeros((len(to), 6), np.int64); weigh = np.zeros((len(to), 6))
     for k in range(6): a, b = np.nonzero(side == k)[0], np.nonzero(face == k)[0]; d, i = cKDTree(at[a]).query(to[b], 6, workers=2); near[b] = a[i]; weigh[b] = np.exp(-(d / .06) ** 2) + 1e-6 / (d + 1e-3)
     weigh /= weigh.sum(1, keepdims=True); J = pack.read(folder)['atlases'][0]['layers']

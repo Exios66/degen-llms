@@ -555,6 +555,7 @@ const SURFACE_FRAG = `precision highp float; const bool LEAN = SURF_LEAN == 1; c
     // The film lies over sand that is already dark with it.
     a *= cover; float under = max(wetA, 0.62 * cover * (1.0 - smoothstep(0.02, 0.42, deep))) * (1.0 - a);
     col = (col * a + wetC * under) / max(a + under, 0.001); a += under;
+    col = min(col, vec3(12.0)); // no glint brighter than anything else in a traced room (traced/tone.js, BRIGHTEST)
     if (a < 0.01) discard;
     gl_FragColor = vec4(col, a);
     #include <tonemapping_fragment>

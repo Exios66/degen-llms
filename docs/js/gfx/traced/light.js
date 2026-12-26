@@ -11,7 +11,7 @@
  */
 import { Color, Data3DTexture, HalfFloatType, LinearFilter, RGBAFormat, ShaderChunk, Vector2, Vector3, Vector4 } from "../../../vendor/three.bundle.js";
 import { SHARED } from "../kit.js";
-import "./tone.js";
+import { BRIGHTEST } from "./tone.js";
 
 /** An empty volume, so that the sampler always has something to read. */
 function still() {
@@ -35,6 +35,8 @@ export const ROOM = {
   uWalls: { value: new Vector4(0, 0, 0, 0) },
   /** Three groups of lights that blink or run. */
   uLive: { value: [new Color(0), new Color(0), new Color(0)] },
+  /** The most a surface sends out: less in the pictures that the room mirrors, where the sun's glint in a rail would light everything (tone.js, BRIGHTEST). */
+  uMost: { value: BRIGHTEST },
 };
 
 const VERT_HEAD = `#include <common>
@@ -76,7 +78,7 @@ const VERT_BODY = `#include <fog_vertex>
 const HEAD = `#include <common>
   varying vec3 vRoomAt;
   uniform mediump sampler3D tVolume; uniform vec3 uVolMin, uVolCell, uVolSize, uSunA, uSunB, uSunALight, uSunBLight, uBoxMin, uBoxMax, uEye; uniform vec4 uVolHeights;
-  uniform float uTraced, uMean, uShade, uCut;
+  uniform float uTraced, uMean, uShade, uCut, uMost;
   #ifdef ROOM_GIVES
     uniform float uGone;
   #endif
@@ -265,6 +267,7 @@ const CUTAWAY = `#include <clipping_planes_fragment>
 
 const patch = (shader, uniforms) => {
   Object.assign(shader.uniforms, ROOM, { uFocus: SHARED.uFocus, uCut: SHARED.uCut }, uniforms);
+  shader.fragmentShader = shader.fragmentShader.replace("#include <opaque_fragment>", "outgoingLight = min(outgoingLight, vec3(uMost));\n#include <opaque_fragment>");
   shader.vertexShader = shader.vertexShader.replace("#include <common>", VERT_HEAD).replace("#include <fog_vertex>", VERT_BODY);
 };
 

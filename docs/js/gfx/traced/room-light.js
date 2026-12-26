@@ -7,7 +7,7 @@
  *   light.capture(renderer, scene);                                takes the pictures the room mirrors; tick() renews them as the hours pass
  */
 import {
-  Color, CubeCamera, Data3DTexture, DataUtils, HalfFloatType, LinearFilter, LinearMipmapLinearFilter, NoToneMapping, PMREMGenerator, RGBAFormat, Vector3, WebGLCubeRenderTarget,
+  Color, CubeCamera, CustomBlending, Data3DTexture, DataUtils, FullScreenQuad, HalfFloatType, LinearFilter, LinearMipmapLinearFilter, NoToneMapping, PMREMGenerator, RGBAFormat, ShaderMaterial, Vector3, WebGLCubeRenderTarget,
 } from "../../../vendor/three.bundle.js";
 import { SHARED } from "../kit.js";
 import { burning, daylights } from "../skyline-sums.js";
@@ -19,6 +19,14 @@ import { NO_VOLUME, ROOM } from "./light.js";
 const TOWN = new Set(["windows", "streets", "floods", "signs"]);
 /** How far the clock moves before the room is worth another set of reflections, and how large those are. */
 const RENEW = 0.012; const FACE = { low: 256, medium: 256, high: 256, ultra: 512 };
+/** A white wall in the sun of noon sends about 3: what is brighter in a mirrored picture is a glint, and too strong for the soft ones made from it. */
+const CALM = 4;
+/** Drawn over a finished side of such a picture: every dot becomes the lesser of itself and CALM, whatever drew it (glitter on water and the sun itself come from shaders of their own). 103 is three.js' MinEquation. */
+let lid = null;
+const calm = (renderer) => {
+  lid ??= new FullScreenQuad(new ShaderMaterial({ name: "calm", vertexShader: "void main() { gl_Position = vec4(position.xy, 0.0, 1.0); }", fragmentShader: `void main() { gl_FragColor = vec4(vec3(${CALM.toFixed(1)}), 1.0); }`, blending: CustomBlending, blendEquation: 103, depthTest: false, depthWrite: false, transparent: true, toneMapped: false }));
+  const { autoClear } = renderer; renderer.autoClear = false; lid.render(renderer); renderer.autoClear = autoClear;
+};
 const lum = (r, g, b) => 0.2126 * r + 0.7152 * g + 0.0722 * b;
 const v = new Vector3();
 
@@ -127,7 +135,7 @@ export class TracedLight {
 
   /** Write what all shaders share. Called every frame, since another room may have been on show. */
   bind(at) {
-    const { volume } = this; ROOM.uTraced.value = 1; const { deep: [power, level] = [0, 1], deepSun = power } = this.spec; ROOM.uDeep.value.set(power + (deepSun - power) * Math.min(1, this.sun.share / 3), level); /* the sun itself spreads the light: `deepSun` is the power under it */ ROOM.tVolume.value = volume?.map ?? NO_VOLUME;
+    const { volume } = this; ROOM.uTraced.value = 1; /* a gull beside the guest stays whole */ SHARED.uCutFrom.value = 0.85; const { deep: [power, level] = [0, 1], deepSun = power } = this.spec; ROOM.uDeep.value.set(power + (deepSun - power) * Math.min(1, this.sun.share / 3), level); /* the sun itself spreads the light: `deepSun` is the power under it */ ROOM.tVolume.value = volume?.map ?? NO_VOLUME;
     if (volume) { ROOM.uVolMin.value.set(...volume.min); ROOM.uVolCell.value.set(1 / volume.step[0], 1, 1 / volume.step[2]); ROOM.uVolSize.value.set(...volume.size); ROOM.uVolHeights.value.set(...volume.heights); }
     let near = this.probes[0]; let least = Infinity; for (const p of this.probes) { const d = p.at.distanceToSquared(at); if (d < least) { least = d; near = p; } }
     this.near = near; for (const k of ["uBoxMin", "uBoxMax", "uEye", "uMean"]) { const { value } = near.uniforms[k]; if (value.isVector3) ROOM[k].value.copy(value); else ROOM[k].value = value; }
@@ -164,10 +172,10 @@ export class TracedLight {
     probe.seen ??= new WebGLCubeRenderTarget(probe.size, { type: HalfFloatType, generateMipmaps: true, minFilter: LinearMipmapLinearFilter });
     if (!probe.eye) { probe.eye = new CubeCamera(0.05, 900, probe.seen); probe.eye.position.copy(probe.at); probe.eye.layers.enable(1); for (const c of probe.eye.children) c.layers.mask = probe.eye.layers.mask; probe.eye.coordinateSystem = renderer.coordinateSystem; probe.eye.updateCoordinateSystem(); probe.eye.updateMatrixWorld(true); }
     const target = renderer.getRenderTarget(); const tone = renderer.toneMapping; const cut = SHARED.uCut.value; const mirror = SHARED.uMirror.value; const { autoUpdate, needsUpdate } = renderer.shadowMap;
-    renderer.toneMapping = NoToneMapping; SHARED.uCut.value = 0; SHARED.uMirror.value = 0; renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = false; const all = [...hide.hide, ...hide.show]; const shown = all.map((o) => o.visible); for (const o of hide.hide) o.visible = false; for (const o of hide.show) o.visible = true;
+    const { value: most } = ROOM.uMost; ROOM.uMost.value = CALM; renderer.toneMapping = NoToneMapping; SHARED.uCut.value = 0; SHARED.uMirror.value = 0; renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = false; const all = [...hide.hide, ...hide.show]; const shown = all.map((o) => o.visible); for (const o of hide.hide) o.visible = false; for (const o of hide.show) o.visible = true;
     // Mipmaps once, after the sixth side.
-    const small = probe.seen.texture; small.generateMipmaps = face === 5; renderer.setRenderTarget(probe.seen, face); renderer.clear(); renderer.render(scene, probe.eye.children[face]);
-    all.forEach((o, i) => { o.visible = shown[i]; }); renderer.setRenderTarget(target); renderer.toneMapping = tone; SHARED.uCut.value = cut; SHARED.uMirror.value = mirror; renderer.shadowMap.autoUpdate = autoUpdate; renderer.shadowMap.needsUpdate = needsUpdate;
+    const small = probe.seen.texture; small.generateMipmaps = false; renderer.setRenderTarget(probe.seen, face); renderer.clear(); renderer.render(scene, probe.eye.children[face]); small.generateMipmaps = face === 5; calm(renderer);
+    all.forEach((o, i) => { o.visible = shown[i]; }); renderer.setRenderTarget(target); renderer.toneMapping = tone; ROOM.uMost.value = most; SHARED.uCut.value = cut; SHARED.uMirror.value = mirror; renderer.shadowMap.autoUpdate = autoUpdate; renderer.shadowMap.needsUpdate = needsUpdate;
   }
 
   _finish(renderer, probe) {
@@ -179,6 +187,6 @@ export class TracedLight {
 
   dispose() {
     this.maps.dispose(); this.plain?.dispose(); this.volume?.map.dispose(); this._sieve?.dispose(); for (const p of this.probes) { p.seen?.dispose(); p.out?.dispose(); }
-    if (ROOM.tVolume.value === this.volume?.map) { ROOM.tVolume.value = NO_VOLUME; ROOM.uTraced.value = 0; }
+    if (ROOM.tVolume.value === this.volume?.map) { ROOM.tVolume.value = NO_VOLUME; ROOM.uTraced.value = 0; SHARED.uCutFrom.value = 0.55; }
   }
 }

@@ -61,7 +61,7 @@ const registration_lobby = {
     ...[11.6, 19.4].flatMap((x) => [prop("arrivalLamp", [x, 21.5], { solid: [0.7, 0.7] }), parlour(x, 23.6, 1.15), prop("arrivalLamp", [x, 26.4], { solid: [0.7, 0.7] })]),
     // The piano plays for the wedding, which is waiting.
     rug(8.4, 24.6, 4.8, 4, { c: 0x4a1626, c2: 0x9c4a3a }),
-    prop("hotelPiano", [8.6, 24.4], { solid: [2.6, 1.6], use: look("The piano", "It plays itself from six until midnight.", "It has been doing the wedding march since four. It is starting to improvise.") }), chair(4, 26.8, 130, 0xb3263e), parlour(2.7, 27.3), blooms(7.4, 27.3),
+    prop("hotelPiano", [8.6, 24.6], { solid: [2.6, 1.9], use: look("The piano", "It plays itself from six until midnight.", "It has been doing the wedding march since four. It is starting to improvise.") }), chair(4, 26.8, 130, 0xb3263e), parlour(2.7, 27.3), blooms(7.4, 27.3),
     prop("hotelWeddingArch", [21.9, 21.2], { use: { ...look("The wedding", "Flowers, a photographer, two bridesmaids, a piano that takes requests.", "No best man. He has the rings. Nobody has him."), area: [20.6, 20.9, 23.2, 21.5] } }),
     prop("hotelBalloons", [20.3, 21.4], { solid: [0.6, 0.6] }), prop("hotelBalloons", [23.6, 21.4], { solid: [0.6, 0.6] }),
     prop("hotelBalloons", [9.2, 20.4], { v: { tones: [0xf2b83a, 0x2fa09c, 0xe07a5c] }, solid: [0.6, 0.6], use: look("The balloons", "Three balloons, and a fourth string with nothing on it.", "The small person would like you to look up. Further up. It is on twenty-four by now.") }),

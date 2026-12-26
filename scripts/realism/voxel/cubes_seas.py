@@ -12,7 +12,7 @@ from cubes_classic import *
 from shapes import at, letters, quad
 
 GLOW, WARM, COVE = (1, .87, .68), (1, .93, .82), (1, .83, .62)
-MATS = {'neon': dict(emit=[3.2, 3.2, 3.2], color=[.6, .6, .6], rough=.4, metal=0), 'neon_soft': dict(emit=[2.6, 2.6, 2.6], color=[.6, .6, .6], rough=.4, metal=0), 'screen': dict(color=[.02, .02, .022], emit=[.55, .42, .30], rough=.2, metal=0)}
+MATS = {'neon': dict(emit=[1.35, 1.35, 1.35], color=[.6, .6, .6], rough=.4, metal=0), 'neon_soft': dict(emit=[1.2, 1.2, 1.2], color=[.6, .6, .6], rough=.4, metal=0), 'screen': dict(color=[.02, .02, .022], emit=[.55, .42, .30], rough=.2, metal=0)}
 
 
 def silk_():
@@ -27,7 +27,7 @@ def seas(H):
     one('walnut', [0x34221a, 0x3e2a20, 0x483226], grain, **pol); one('mahogany', [0x4a1f12, 0x572616, 0x632e1a], grain, **pol); one('ebony', [0x231411, 0x2c1a15], speck([1, 1], 5, 6), **pol); one('burgundy', [0x5c0f1e], rough=.25, vary=.05, coat=.8); one('teal', [0x0f4a52], rough=.3, vary=.05, coat=.7); one('jade', [0x1c6a4c], rough=.3, vary=.05, coat=.7)
     silk = silk_()
     T.silk = L([0xdab67c, 0xc79f60], silk, rough=.55, vary=.05); T.silk_red = L([0x7a1a28, 0x8e2834], silk, rough=.55, vary=.05); T.silk_sea = L([0x14555e, 0x1d6870], silk, rough=.55, vary=.05)
-    one('capiz', [0xffd9a0, 0xffcc88, 0xffe4b8], lambda i, j, k: np.floor(dice(i // 3, j // 2, k // 3, 9) * 3), rough=.35, glow=2.6, vary=.05); one('bulb', [0xffdf9c], rough=.4, glow=6, vary=0); one('amber', [0xffa63a], rough=.4, glow=3.6, vary=.04)
+    one('capiz', [0xffd9a0, 0xffcc88, 0xffe4b8], lambda i, j, k: np.floor(dice(i // 3, j // 2, k // 3, 9) * 3), rough=.35, glow=2.6, vary=.05); one('bulb', [0xffdf9c], rough=.4, glow=3.4, vary=0); one('amber', [0xffa63a], rough=.4, glow=3.6, vary=.04)
     one('rose_glow', [0xff6a7c, 0xff8a86], speck([2, 1], 3, 2), rough=.4, glow=1.25, vary=.05); one('coral_glow', [0xff8a3a, 0xffa24c], speck([2, 1], 4, 2), rough=.4, glow=1.7, vary=.05); one('ivory_glow', [0xffe2ae], rough=.4, glow=2.6, vary=.05)
     one('soil', [0x2c1d15, 0x3a281c], speck([1, 1], 3), rough=.95, vary=.1, coat=0); one('leaf', [0x1f6b34, 0x2c8040, 0x185a2c], speck([2, 1, 1], 8, 3), rough=.5, vary=.1); one('red_pile', [0x8c1424, 0x7a101e], speck([2, 1], 39), rough=.95, vary=.08); one('palm', [0xe9dcc0, 0xe2d2b0], veins(50, 0, 21, 2), rough=.35, vary=.06, tilt=.08); one('chrome', [0xc9ced4], rough=.18, metal=1, vary=.05, tilt=.3)
     T.line1 = L([0xf0bd62], rough=.27, metal=1, vary=.04, tilt=.45, grain=1, wins=1); one('aqua', [0x2f7f80, 0x35898a], speck([1, 1], 33), rough=.45, vary=.05, coat=.4); one('ring', [0xb9a67f], rough=.4, vary=.05); one('leafgold', [0xeab655], rough=.27, metal=1, vary=.10, tilt=.75)      # line1: lines of gold that stay whole in large cubes
@@ -159,10 +159,11 @@ def goes(R):
 def words(R, t, x, y, z, r=0, size=.2, depth=.018, mat='brass', rim=0., font='marc', wide=None, tone=None, dz=.004, **k):
     k = {**goes(R), **k}
     depth = max(depth, .045) if size > .14 else depth      # the far cubes are twice as large: thin letters would drown in their board
-    g = letters(t, size, depth, font, bevel=rim, res=1 if size < .2 else 2); f = min(1, wide / max(1e-6, float(np.ptp(g.v[:, 0])))) if wide else 1; g.v = g.v * (f, f, 1); g.v[:, 0] -= (g.v[:, 0].min() + g.v[:, 0].max()) / 2; tone is not None and g.tint(tone); R.add(mat, at(at(g, 0, 0, dz), x, y, z, r), dens=0, **k)
+    lit = mat.startswith('neon')      # what shines is one clean face: glowing edges would run into each other seen from the side
+    g = letters(t, size, depth, font, bevel=rim, res=1 if size < .2 else 2, faces='front' if lit else 'all'); f = min(1, wide / max(1e-6, float(np.ptp(g.v[:, 0])))) if wide else 1; g.v = g.v * (f, f, 1); g.v[:, 0] -= (g.v[:, 0].min() + g.v[:, 0].max()) / 2; tone is not None and g.tint(tone); R.add(mat, at(at(g, 0, 0, dz), x, y, z, r), dens=0, **k)
 
 
-def sign(R, T, text, x, y, z, r, w, h=.45, body=None, size=.24, d=.15, both=True, bulbs=True, tone=(1., .60, .22), rods=None, font='marc', lamp_=.35, crest=False, **k):
+def sign(R, T, text, x, y, z, r, w, h=.45, body=None, size=.24, d=.15, both=True, bulbs=True, tone=(1., .70, .34), rods=None, font='marc', lamp_=.35, crest=False, **k):
     """a lit board: lacquer in a gilt frame, letters that shine, small lamps along its edges. x, y, z its middle; rods: height of the ceiling it hangs from"""
     H = R.hall; n = q_(w / 2); W = H.wall(x, y - h / 2, z, r); D = q_(d / 2); v = q_(h); B = body or T.burgundy1; W.cells(-n, 0, -D, n, v, D, B); faces = [(W, D)] + ([(H.wall(x, y - h / 2, z, r + 180), D)] if both else [])
     for F, e in faces:
@@ -180,34 +181,38 @@ def screen(R, T, name, x, y, z, r, w, h, d=.10, power=.5, color=(1, .72, .45), f
 
 # ── machines ──
 KINDS = 4; TINTS = ((1, .55, .32), (.45, .9, 1), (.72, .55, 1), (.45, 1, .62))
+QUIET = {'bed_bloom', 'bed_leaf', 'table_chair', 'casino_stool', 'bar_stool', 'monitor', 'safe', 'chip_stacks', 'desk_bell', 'potted_lily', 'flower_urn', 'orchid_bowl', 'dragon_link', 'dragon_head', 'dragon_tail'}      # nobody looks for them in the floor
 def put(R, name, *spots, model=None, cut=None, **k):
+    if (model or name) in QUIET: k.setdefault('mirror', 0)
     R.thing(name, model=model, **k, **({} if cut is None else {'cut': cut}))
     for q in spots: x, z, r, s, y = (*q, *(0, 1, 0)[len(q) - 2:]); R.put(name, x, z, r, s, y)
 
 
-def slots(R, T, places, first=0, stool=.80, base=True):
-    """machines at (x, z, turn), each with a stool before it, on a common plinth of cubes. What stands is drawn by the game"""
+def slots(R, T, places, first=0, stool=.62, base=True, bare=()):
+    """machines at (x, z, turn), each with a stool before it, on a common plinth of cubes. What stands is drawn by the game. Stools are pushed in, so that a guest
+    has room to stand; where somebody sits (R.seats) the stool is under them. bare: machines that are played standing"""
     H = R.hall
     for i, (x, z, r) in enumerate(places):
         n = (i + first) % KINDS + 1; put(R, f'slot_{n}', (x, z, r, 1, .05), lo=True); a = math.radians(r)
         if base: W = H.wall(x, 0, z, r); W.box(-.50, 0, -.45, .50, .05, .45, T.ebony1); W.box(-.50, .025, .425, .50, .05, .45, T.gold1)
         R.lamp('area', at=(x + .56 * math.sin(a), 1.35, z + .56 * math.cos(a)), to=(math.sin(a), -.5, math.cos(a)), power=.75, size=(.5, .7), color=TINTS[n - 1])
-        if stool: put(R, 'casino_stool', (x + stool * math.sin(a), z + stool * math.cos(a), r + 180 + (i * 47 % 25 - 12)), lo=True)
+        sat = any(math.hypot(x + .8 * math.sin(a) - u, z + .8 * math.cos(a) - v) < .2 for u, v in getattr(R, 'seats', ())); out = .8 if sat else stool
+        if sat or i not in bare: put(R, 'casino_stool', (x + out * math.sin(a), z + out * math.cos(a), r + 180 + (0 if sat else i * 47 % 25 - 12)), lo=True)
 
 
 def row(x, z, n, r): return [(x + i + .5, z, r) if round(r / 90) % 2 == 0 else (x, z + i + .5, r) for i in range(n)]
 
 
-def island(R, T, x, z, n, text, first=0, body=None):
+def island(R, T, x, z, n, text, first=0, body=None, bare=()):
     """two rows back to back, a spine of mahogany between them with the lit sign on top"""
-    H = R.hall; slots(R, T, row(x, z - .43, n, 180), first); slots(R, T, row(x, z + .43, n, 0), first + 2); m = x + n / 2; H.box(x - .10, 0, z - .05, x + n + .10, 2.40, z + .05, T.mahogany1); H.box(x - .125, 2.40, z - .15, x + n + .125, 2.45, z + .15, T.gold1)
+    H = R.hall; slots(R, T, row(x, z - .43, n, 180), first, bare=bare); slots(R, T, row(x, z + .43, n, 0), first + 2); m = x + n / 2; H.box(x - .10, 0, z - .05, x + n + .10, 2.40, z + .05, T.mahogany1); H.box(x - .125, 2.40, z - .15, x + n + .125, 2.45, z + .15, T.gold1)
     for e in (x - .10, x + n + .05): H.box(e - .025, 0, z - .075, e + .075, 2.40, z + .075, T.gold1)
     sign(R, T, text, m, 2.72, z, 0, n + .5, .5, body, .30, .2, crest=True, lamp_=.6)
 
 
 def carousel(R, T, x, z, name, first=0, body=None):
     """six machines in a ring round a tower with a climbing jackpot on four sides, a gilt lotus of light on top"""
-    H = R.hall; slots(R, T, [(x + math.sin(math.radians(60 * i)) * 1.22, z + math.cos(math.radians(60 * i)) * 1.22, 60 * i) for i in range(6)], first, base=False); B = body or T.burgundy1; b = lambda e, y0, y1, look: drum(H, x, z, 0, e, y0, y1, look); s5 = lambda v: round(v / .05) * .05
+    H = R.hall; slots(R, T, [(x + math.sin(math.radians(60 * i)) * 1.22, z + math.cos(math.radians(60 * i)) * 1.22, 60 * i) for i in range(6)], first, stool=.50, base=False, bare=(0, 3)); B = body or T.burgundy1; b = lambda e, y0, y1, look: drum(H, x, z, 0, e, y0, y1, look); s5 = lambda v: round(v / .05) * .05
     b(1.66, 0, .05, T.ebony1); drum(H, x, z, 1.62, 1.66, .025, .05, T.gold1); b(.70, .05, .15, T.black1); b(.60, .15, 2.15, T.mahogany1)
     for k in range(24): a = k * TAU_ / 24; dots(H, [(x + .60 * math.sin(a), y, z + .60 * math.cos(a)) for y in np.arange(.2, 2.1, .02)], T.gold1)
     b(.70, 2.10, 2.15, T.gold1); b(.80, 2.15, 2.20, T.mahogany1); b(.95, 2.20, 2.25, T.gold1); h = 1.0; H.box(x - h, 2.25, z - h, x + h, 3.05, z + h, B); H.ring((x - h, z - h, x + h, z + h), 2.225, 2.275, -.05, T.gold1); H.ring((x - h, z - h, x + h, z + h), 3.025, 3.075, -.05, T.gold1); H.ring((x - h, z - h, x + h, z + h), 3.075, 3.125, -.025, T.mahogany1, .2)
@@ -315,7 +320,7 @@ def rotunda(R, T, cx, cz, r, y, steps=3, rise=.45, power=.5, color=(.55, 1, .92)
 NEON = dict(aqua=0x4af4ea, coral=0xff6a52, pink=0xff5ab4, gold=0xffc04a, green=0x5cf08a, blue=0x5a8cff, ivory=0xfff0d0)
 def neon(H, T, w, u, v, lines, k=1.0, d=3, plate=None):
     """a drawing in tubes of light on a wall: [(colour, [(x, y), …])] in metres about u, v; plate: a dark board behind"""
-    T.tubes = getattr(T, 'tubes', None) or {n: H.look([c], rough=.4, glow=3.2, vary=.02, grain=1, wins=1) for n, c in NEON.items()}; a, b = q_(u), q_(v)
+    T.tubes = getattr(T, 'tubes', None) or {n: H.look([c], rough=.4, glow=2.0, vary=.02, grain=1, wins=1) for n, c in NEON.items()}; a, b = q_(u), q_(v)
     if plate: p, q = q_(plate[0] / 2), q_(plate[1] / 2); w.cells(a - p, b - q, 0, a + p, b + q, 1, T.ebony1); w.frame(a - p, b - q, a + p, b + q, 1, 2, T.gold1)
     for c, pts in lines:
         P = np.array(pts, float) * k / CELL; lo = np.floor(P.min(0)).astype(int) - 2; n = np.ceil(P.max(0)).astype(int) + 3 - lo; m = orn.curve(P - lo, n[0], n[1], 1.3); B = np.zeros((n[0], n[1], 1), np.uint16); B[m, 0] = T.tubes[c].ids()[0]; w.stamp(B, a + lo[0], b + lo[1], d); g = np.argwhere(m)[::23]
@@ -347,7 +352,7 @@ def neonarch(R, T, x, z, w, text, y=2.75):
             for i in range(6): a = .6 + i * .36; drum(H, c, z, 0, .125, a, a + .36, T.palm1); drum(H, c, z, 0, .15, a + .31, a + .36, T.gold1)
             H.box(c - .175, y, z - .175, c + .175, y + .05, z + .175, T.gold1); H.box(c - .125, y + .05, z - .125, c + .125, y + .20, z + .125, T.mahogany1)
     with H.group(name, cut=0, light=0, hide=gone):
-        T.tubes = getattr(T, 'tubes', None) or {n: H.look([c], rough=.4, glow=3.2, vary=.02, grain=1, wins=1) for n, c in NEON.items()}; h = w / 2
+        T.tubes = getattr(T, 'tubes', None) or {n: H.look([c], rough=.4, glow=2.0, vary=.02, grain=1, wins=1) for n, c in NEON.items()}; h = w / 2
         for k, (dr, tone) in enumerate(((0, 'aqua'), (.13, 'coral'), (.26, 'aqua'))): t = np.linspace(0, math.pi, 1400); dots(H, np.stack([x + (h - dr) * np.cos(t), y + .15 + (1.05 - dr) * np.sin(t), np.full(t.shape, z)], 1), T.tubes[tone], 2)
         t = np.linspace(0, math.pi, 1400); [dots(H, np.stack([x + (h + .06) * np.cos(t), y + .15 + 1.11 * np.sin(t), np.full(t.shape, z + e)], 1), T.gold, 2) for e in (-.05, 0, .05)]
         for s in (-1, 1): H.box(x + s * h * .45 - .0125, y + .9, z, x + s * h * .45 + .0125, y + 1.1, z + .025, T.gold1)
@@ -357,7 +362,7 @@ def neonarch(R, T, x, z, w, text, y=2.75):
 
 def tiki(R, T, x, z, r=1.65, h=1.10):
     """a round bar under a roof of palm thatch: counter of teak and shell, four carved posts, bottles on the ring over the barmaid"""
-    H = R.hall; teak = T.mahogany1; thatch = H.look([0xb98a48, 0xa87a3c, 0xcba05c, 0x8e6430], lambda i, j, k: np.floor(dice((i * 5 + k * 3) // 2, 0 * j, (k * 5 - i * 3) // 2, 4) * 4), rough=.9, vary=.12, coat=0); i = r - .50
+    H = R.hall; teak = T.mahogany1; straw = [H.look([c], rough=.9, vary=.10, coat=0, grain=1) for c in (0xc39a5c, 0xb08546, 0xd4b176, 0x97703c)]; i = r - .50
     with H.group('counter', cut=1):
         drum(H, x, z, i, r - .05, 0, .10, T.black1); drum(H, x, z, i + .15, r - .10, .10, h - .10, teak); drum(H, x, z, i + .15, r - .075, .10, .125, T.gold1); drum(H, x, z, i - .05, r + .05, h - .10, h - .075, T.gold1); drum(H, x, z, i - .05, r + .10, h - .075, h, T.black1); n = 24
         for k in range(n):
@@ -369,7 +374,10 @@ def tiki(R, T, x, z, r=1.65, h=1.10):
         drum(H, x, z, r - .55, r - .10, 2.30, 2.35, teak); drum(H, x, z, r - .10, r - .075, 2.30, 2.40, T.gold1); g = np.random.default_rng(5); bott = [H.look([c], rough=.1, glow=.6, vary=.02, grain=1) for c in (0xd9822b, 0x3f9a5a, 0xc23a3a, 0x3a86b4, 0xe8c25a, 0xd8d0c0)]
         for k in range(44): a = k * TAU_ / 44; c, e = x + (r - .32) * math.sin(a), z + (r - .32) * math.cos(a); q = .05 * int(g.integers(3, 6)); H.box(c - .025, 2.35, e - .025, c + .025, 2.35 + q, e + .025, bott[int(g.integers(6))]); H.box(c - .0125, 2.35 + q, e - .0125, c + .0125, 2.40 + q, e + .0125, T.gold1)
         for k in range(3):      # an open roof: a collar of thatch in three rings, each covering the next, uneven at the hem; the middle stays open so that the hall is seen through it
-            a = r + .20 - k * .15; y = 2.70 + k * .10; H.shape_(x - a - .1, y, z - a - .1, x + a + .1, y + .10, z + a + .1, thatch, lambda X, Y, Z: (np.hypot(X - x, Z - z) < a) & (np.hypot(X - x, Z - z) > a - .25)); H.shape_(x - a - .1, y - .05, z - a - .1, x + a + .1, y, z + a + .1, thatch, lambda X, Y, Z: (np.hypot(X - x, Z - z) < a) & (np.hypot(X - x, Z - z) > a - .10) & (dice(np.floor(np.arctan2(X - x, Z - z) * 14).astype(int), 0, k, 3) > .35))
+            a = r + .20 - k * .15; y = 2.70 + k * .10
+            for n, look in enumerate(straw):      # strands run outwards and down, every one ends where it likes
+                def leaf(X, Y, Z, n=n, a=a, y=y, k=k): t = np.floor(np.arctan2(X - x, Z - z) * a / .05).astype(int); d = np.hypot(X - x, Z - z) + (Y - y) * 1.1; return (np.floor(dice(t, 0, k, 7) * 4) == n) & (d < a) & (d > a - .27 + (Y - y) * .6) & ((Y > y) | (d > a - .09) & (Y > y - .025 * np.floor(dice(t, 1, k, 3) * 5)))
+                H.shape_(x - a - .1, y - .10, z - a - .1, x + a + .1, y + .125, z + a + .1, look, leaf)
         drum(H, x, z, r - .38, r - .30, 3.0, 3.05, T.gold1)
         for k in range(16): a = k * TAU_ / 16; H.box(x + (r + .02) * math.sin(a) - .025, 2.56, z + (r + .02) * math.cos(a) - .025, x + (r + .02) * math.sin(a) + .025, 2.62, z + (r + .02) * math.cos(a) + .025, T.bulb1)
     R.lamp('area', at=(x, 2.26, z), power=4, size=(2.0, 2.0), color=GLOW); [R.lamp('area', at=(x + (r + .3) * math.sin(a), 2.5, z + (r + .3) * math.cos(a)), to=(.3 * math.sin(a), -1, .3 * math.cos(a)), power=1.2, size=(1.6, .1), color=COVE) for a in np.arange(8) * TAU_ / 8]

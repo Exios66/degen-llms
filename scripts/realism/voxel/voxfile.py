@@ -7,7 +7,7 @@
 
 A file is gzip of: "VOX1", length of the header (u32), header (JSON), columns of numbers. All numbers but the hollows are varints of 7 bits a byte, low ones first; "way" means zigzag (0, -1, 1, -2, …).
     header  { tones: [[r, g, b, stuff], …] sRGB, stuffs: [{ rough, metal, glow, coat, vary, tilt, grain }, …], columns: [bytes, …], sheet: [w, h] of the light,
-              parts: [{ name, n: [rectangles facing +x -x +y -y +z -z], cell: metres, at: [x, y, z] of the corner of cell 0 0 0, light: cells a dot of light (0 none), hollow: 0/1, …whatever the maker adds }, …] }
+              parts: [{ name, n: [rectangles facing +x -x +y -y +z -z], cell: metres, at: [x, y, z] of the corner of cell 0 0 0, light: cells a dot of light (0 none), common: see common(), hollow: 0/1, …whatever the maker adds }, …] }
     columns plane (difference to the one before, from 0 for each side of each part), v and u (way, difference to the rectangle before; from 0 on a new plane), width - 1, height - 1,
             tone + 1 or 0 for a mosaic, tones of the mosaics row by row, hollows (a byte a face: 0 dark … 15 free, for every rectangle of a part that has them)
 u, v are z, y on sides facing x; x, z facing y; x, y facing z.
@@ -77,9 +77,21 @@ def sheet(sizes, width):
     return out, y + row
 
 
+def common(p):
+    """which faces of a part lie on the common ground: `common=[lowest, highest]` in metres says that whatever looks up between these heights shares one piece of the light's sheet, as it lies in the plan, one dot a cell. For trodden sand and the like, where thousands of slim rectangles each with dots of their own would show as planks. There must be no two such faces one above the other"""
+    r = p['rects']; c = p.get('common'); y = (r[:, 1] + 1) * p['cell'] + p['at'][1]; return (r[:, 0] == 2) & (y > c[0]) & (y < c[1]) if c else np.zeros(len(r), bool)
+
+
 def dots(parts):
     """size in dots of light of every rectangle of the parts that have light"""
-    return np.concatenate([np.ceil(p['rects'][:, 4:6] / p['light']).astype(np.int64) for p in parts if p['light']])
+    return np.concatenate([np.where(common(p)[:, None], p['rects'][:, 4:6], np.ceil(p['rects'][:, 4:6] / p['light'])).astype(np.int64) for p in parts if p['light']])
+
+
+def lay(parts, width):
+    """the light's sheet of these parts -> places of their rectangles, height, box of the common ground (x, y, w, h) or None"""
+    n = dots(parts); m = np.concatenate([common(p) for p in parts if p['light']]); spot, h = sheet(np.where(m[:, None], 0, n), width)
+    if not m.any(): return spot, h, None
+    r = np.concatenate([p['rects'] for p in parts if p['light']])[m]; lo = r[:, 2:4].min(0); size = (r[:, 2:4] + r[:, 4:6]).max(0) - lo; assert size[0] <= width, 'the common ground is wider than the sheet'; spot[m] = r[:, 2:4] - lo + (0, h); return spot, h + int(size[1]), (0, int(h), int(size[0]), int(size[1]))
 
 
 def varints(a):
@@ -105,7 +117,7 @@ def write(path, P, parts, light=None, high=None, **header):
     cat = lambda k: np.concatenate([p[k] for p in parts]) if parts else np.zeros(0, int); R = cat('rects'); used = np.unique(np.r_[cat('tones'), cat('mosaic')]); used = used[used >= 0]; new = np.full(len(P.tones) + 1, -1); new[used] = np.arange(len(used)); old = [P.tones[i] for i in used]; stuffs = sorted({t[3] for t in old})
     one = lambda q: np.concatenate(q) if q else np.zeros(0, int); cols = [varints(one(plane)), varints(way(one(vs))), varints(way(one(us))), varints(R[:, 4] - 1), varints(R[:, 5] - 1), varints(np.where(cat('tones') < 0, 0, new[cat('tones')] + 1)), varints(new[cat('mosaic')]), cat('dark').astype(np.uint8).tobytes()]
     J = dict(tones=[[*t[:3], stuffs.index(t[3])] for t in old], stuffs=[P.stuffs[s] for s in stuffs], parts=heads, columns=[len(c) for c in cols], **header)
-    if light: J['sheet'] = [light, int(high or sheet(dots(parts), light)[1])]
+    if light: J['sheet'] = [light, int(high or lay(parts, light)[1])]
     head = json.dumps(J, separators=(',', ':')).encode(); head += b' ' * (-len(head) % 4); data = gzip.compress(b'VOX1' + struct.pack('<I', len(head)) + head + b''.join(cols), 9, mtime=0); open(path, 'wb').write(data); return len(data)
 
 

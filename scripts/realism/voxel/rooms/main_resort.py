@@ -13,7 +13,7 @@ COLUMNS = [(x, z) for x in (9.4, 21.6) for z in (8.6, 16.4)]
 def build(R):
     R.volume = (2.6, 2.6, 27.4, 27.6, 2.07, [.4, 1.3, 2.7, 4.6]); R.layers = {'always': dict(spp=24)}; R.world = None; R.cubes = True; R.even = True; R.extra['materials'] = {k: dict(v) for k, v in MATS.items()}; R.coarse = dict(least=dict(cage=2, lotus=2), flat=('rugs',))
     R.look = 'always'; R.extra['grade'] = {'contrast': 1.22, 'bloom': .16}; R.extra['deep'] = [.5, 2.0]; R.white = (1.62, 1.72, 1.95); R.cell = 60; box_ = ((X0, 0, Z0), (X1, H_, Z1)); R.probes = [((15.5, 2.2, 19.5), *box_), ((15.5, 2.4, 10.6), *box_), ((5.4, 2.2, 14.5), *box_), ((25.4, 2.2, 14.5), *box_)]
-    R.camera = dict(roof=H_ - .1, min=[X0 + .5, Z0 + 1], max=[X1 - .5, 36], end=Z1 + .6); R.signed = ['registration_lobby', 'high_limit_salon', 'staff_corridor', 'race_sports_book', 'casino_floor_south', 'betty_bar']; R.keep = []
+    R.camera = dict(roof=H_ - .1, min=[X0 + .5, Z0 + 1], max=[X1 - .5, 36], end=Z1 + .6, front=True); R.signed = ['registration_lobby', 'high_limit_salon', 'staff_corridor', 'race_sports_book', 'casino_floor_south', 'betty_bar']; R.seats = [(22, 3.3), (25, 3.3), (26.7, 8.9), (6.35, 10.41), (3.3, 18.55)]; R.keep = []
     R.views = dict(game=((15.5, 2.9, 27.4), (15.5, 2.0, 18), 46), south=((15.5, 2.9, 33.4), (15.5, 2.0, 24), 46), pit=((15.5, 2.9, 20.6), (15.5, 2.0, 11), 46), west=((9.5, 2.9, 17), (6.6, 2.0, 7), 46), east=((22.5, 2.9, 17.5), (24, 2.0, 8), 46), cage=((7, 2.9, 11.6), (6.4, 2.1, 3), 46), lounge=((9, 2.9, 32), (8.5, 1.8, 22), 46), car=((22.5, 2.9, 32), (22.5, 1.8, 22), 46), plan=((15.5, 25, 15.6), (15.5, 0, 15.5), 62), up=((15.5, 1.7, 21), (15.5, 5.6, 12), 60), betty=((9.5, 2.6, 26), (3, 1.6, 23.2), 46))
     H = R.hall = masonry.Hall((-.8, -.2, -.6), (30.8, 8.2, 30)); H.seeds = [(15.5, 2, 21.5)]; T = seas(H); T.silk = H.look([0xe4d2ae, 0xd3bd92], silk_(), rough=.55, vary=.05)
     shell(R, H, T); overhead(R, H, T); ground(R, H, T); west(R, H, T); north(R, H, T); pit(R, H, T); lobby_side(R, H, T); around(R, H, T)
@@ -144,7 +144,7 @@ def west(R, H, T):
     with H.group('tower', cut=1, gives=1): carousel(R, T, 4.6, 9.4, 'tower_gold')
     slots(R, T, row(2.5, 16.6 + .45, 4, 90), 2)
     picture(H, T, H.wall(2, 0, 8.6, 90), 0, 2.75, carpets.ace(80, 44), 1, 1); R.lamp('area', at=(2.5, 3.5, 8.6), to=(-.6, -.8, 0), power=.7, size=(.05, 1.4), color=WARM)
-    put(R, 'service_cart', (3, 6.4, 38), lo=True); put(R, 'chip_stacks', (3, 6.4, 38, 1, 1.0), lo=True); put(R, 'kentia', (2.75, 13.0, 20, .84), model='kentia_brass')
+    put(R, 'service_cart', (3, 6.4, 38), lo=True); put(R, 'chip_stacks', (3, 6.4, 38, 1, 1.0), lo=True); put(R, 'kentia', (2.75, 13.0, 40, .84), model='kentia_brass')
 
 
 def pit(R, H, T):
@@ -153,12 +153,12 @@ def pit(R, H, T):
         uplit(R, x, z, H_ - 1.2, 1.5, .52)
     with H.group('boxes', cut=1): [divider(R, T, x, z, 3.0, 0, d=.45, seed=i) for i, (x, z) in enumerate(((10.6, 7.55), (20.4, 7.55), (10.6, 17.6), (20.4, 17.6)))]
     with H.group('crowns', cut=0): [sign(R, T, 'Table Games', x, 3.55, 7.45, 0, 3.0, .50, None, .30, .16, rods=H_, crest=True) for x in (11.4, 19.6)]
-    put(R, 'host_podium', (15.5, 9.3, 180, 1.15), cut=0); put(R, 'blackjack_table', (15.5, 12.75), (19.5, 11.95, 0, 1)); put(R, 'poker_table', (11.5, 16.05, 0, 1.12)); put(R, 'roulette_table', (19.4, 16.05, 0, 1.1)); put(R, 'craps_table', (11.4, 11.95))
-    chairs = [(14.3, 14.0, 160), (15.5, 14.15, 180), (16.7, 14.0, 200), (18.4, 13.15, 160), (19.5, 13.3, 180), (20.5, 13.1, 200), (19.2, 17.12, 180), (18.2, 17.1, 175), (10.7, 17.12, 170), (11.55, 17.18, 180), (12.4, 17.12, 190), (9.95, 16.1, 90), (13.05, 16.1, -90)]; put(R, 'table_chair', *chairs, lo=True, tint=(.75, .30, .34))
+    put(R, 'host_podium', (15.5, 9.3, 180, 1.15), cut=0); put(R, 'blackjack_table', (15.5, 12.75), (19.5, 11.95, 0, 1)); put(R, 'poker_table', (11.5, 16.05, 0, 1.12)); put(R, 'roulette_table', (19.4, 16.05, 0, 1.1)); put(R, 'craps_table', (11.47, 11.95, 0, .98))
+    chairs = [(14.3, 14.0, 160), (15.5, 14.15, 180), (16.7, 14.0, 200), (18.97, 13.1, 170), (20.03, 13.1, 190), (19.2, 17.12, 180), (18.2, 17.1, 175), (10.7, 17.12, 170), (11.55, 17.18, 180), (12.4, 17.12, 190), (9.95, 16.1, 90), (13.05, 16.1, -90)]; put(R, 'table_chair', *chairs, lo=True, tint=(.75, .30, .34))
     with H.group('dice', cut=1, gives=1): dice_fountain(R, T, 15.4, 16.2, 1.0)
     for x, z, p in ((15.5, 12.6, 26), (11.4, 11.95, 26), (19.5, 11.95, 22), (11.5, 16.05, 24), (19.4, 16.05, 26), (15.4, 16.2, 20)): R.lamp('spot', at=(x, 5.4, z), power=p, angle=36, blend=.85, radius=.08, color=WARM)
     slots(R, T, row(27.5, 5.4, 7, -90), 0); slots(R, T, row(27.5, 17, 4, -90), 3)
-    with H.group('spine', cut=1, gives=1): island(R, T, 23.2, 9.6, 2, 'Tiki Gold', 0, T.jade1)
+    with H.group('spine', cut=1, gives=1): island(R, T, 23.2, 9.6, 2, 'Tiki Gold', 0, T.jade1, bare=(0, 1))
 
 
 def lobby_side(R, H, T):
@@ -172,7 +172,7 @@ def lobby_side(R, H, T):
     for x, z, a in ((19.75, 21.55, 39), (23.45, 21.55, -39), (19.75, 24.45, -39), (23.45, 24.45, 39)): rope(R, x, z, a, 1, 1.40)      # across the corners: what is roped off is the map's own square
     with H.group('boxes', cut=1): divider(R, T, 21.6, 26.4, 3.6, 0, seed=7)
     H.now = ''; words(R, 'Win this car', 21.6, .20, 26.72, 0, .24, .02, 'brass', wide=2.2)
-    put(R, 'kiosk', (27.4, 22.4, -90)); put(R, 'atm', (27.45, 23.8, -90)); put(R, 'kentia', (26.9, 26.3, 60, .84), model='kentia_brass'); put(R, 'potted_lily', (12.6, 20.6, 0, .8), (18.4, 20.6, 140, .8), lo=True); put(R, 'flower_urn', (12.7, 26.3, 0, .74), (18.3, 26.3, 90, .74)); R.petals('flower_urn', [(.75, .08, .10), (.85, .32, .10), (.9, .55, .35), (.95, .85, .7), (.7, .1, .3)])
+    put(R, 'kiosk', (27.4, 22.4, -90)); put(R, 'atm', (27.45, 23.8, -90)); put(R, 'kentia', (26.9, 26.3, 290, .84), model='kentia_brass'); put(R, 'potted_lily', (12.6, 20.6, 0, .8), (18.4, 20.6, 140, .8), lo=True); put(R, 'flower_urn', (12.7, 26.3, 0, .74), (18.3, 26.3, 90, .74)); R.petals('flower_urn', [(.75, .08, .10), (.85, .32, .10), (.9, .55, .35), (.95, .85, .7), (.7, .1, .3)])
 
 
 def stage(R, H, T, x=7.2, z=20.6):
@@ -183,7 +183,7 @@ def stage(R, H, T, x=7.2, z=20.6):
         for s in (-1, 1): H.box(x + s * 1.25 - .025, .2, z - .35, x + s * 1.25 + .025, 2.5, z - .30, T.gold1); H.box(x + s * 1.25 - .05, 2.5, z - .375, x + s * 1.25 + .05, 2.6, z - .275, T.gold1)
         sign(R, T, 'We have a winner', x, 2.35, z - .32, 0, 2.6, .42, None, .24, .10, both=True)
     zz = z - .30 + .06; ink = (.03, .10, .08); W = lambda t, u, v, size, mat='enamel', c=ink, **k: words(R, t, x + u, .35 + v, zz, 0, size, .006, mat, tone=c, dz=0, gives='stage', **k); W('MANDALAY BAY', -.42, .90, .12); W('Pay JOE', -.62, .50, .17); W('$4.25', .79, .47, .17, c=(.45, .02, .05)); W('four dollars and twenty-five cents', -.38, .28, .075, wide=1.3); W('The Management', .64, .26, .07, wide=.7)
-    put(R, 'balloon_bunch', (x - 1.75, z - .15, 0), (x + 1.75, z - .2, 70), lo=True, cut=1); R.lamp('spot', at=(x, 5.45, z + 1.2), to=(0, -1, -.28), power=34, angle=40, blend=.8, radius=.05, color=(1, .96, .9))
+    put(R, 'balloon_bunch', (x - 1.95, z - .4, 0), (x + 1.75, z - .2, 70), lo=True, cut=1); R.lamp('spot', at=(x, 5.45, z + 1.2), to=(0, -1, -.28), power=34, angle=40, blend=.8, radius=.05, color=(1, .96, .9))
 
 
 def betty(R, H, T, x0=2.0, x1=3.95, z0=21.0, z1=26.0):

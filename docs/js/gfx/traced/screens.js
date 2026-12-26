@@ -155,7 +155,7 @@ function boulevard(ctx, w, h, t) {
     for (let i = 0; i < 40; i += 1) { const y = ((dice(i) * h + t * h * (0.25 + 0.25 * dice(i + 5))) % (h * 1.1)) - h * 0.05; const x = w * dice(i + 60); const r = w * 0.026; ctx.fillStyle = "#f0b02a"; ctx.beginPath(); ctx.ellipse(x, y, r * Math.max(0.15, Math.abs(Math.cos(t * 4 + i))), r, 0, 0, TAU); ctx.fill(); }
     big("Jackpot", 0.30, 0.15, "#ffe08a", "#ff7a1a"); text(ctx, money(128465017 + t * 137), w / 2, h * 0.48, h * 0.085, { weight: 800, color: "#fff6dc", glow: "#ff4ac0", max: w * 0.86 }); text(ctx, "NOT YOURS YET", w / 2, h * 0.88, h * 0.042, { color: "#e8d0ff", max: w * 0.8 });
   } else { wash(ctx, 0, 0, w, h, ["#f6f2e6", "#e8e0cc"]); text(ctx, "QUIT WHILE", w / 2, h * 0.44, h * 0.07, { color: "#1c1a18" }); text(ctx, "YOU ARE AHEAD", w / 2, h * 0.54, h * 0.07, { color: "#1c1a18", max: w * 0.9 }); }
-  if (n < 4 && u < 0.35) { ctx.fillStyle = `rgba(255,246,220,${1 - u / 0.35})`; ctx.fillRect(0, 0, w, h); } bulbs(ctx, w, h, t, { inset: 10, gap: 20, r: 4 });
+  if (n < 4 && u < 0.35) { ctx.fillStyle = `rgba(255,246,220,${0.4 * (1 - u / 0.35)})`; ctx.fillRect(0, 0, w, h); } bulbs(ctx, w, h, t, { inset: 10, gap: 20, r: 4 });
 }
 
 const film = (draw, size = [768, 384], fps = 12) => ({ size, fps, draw });

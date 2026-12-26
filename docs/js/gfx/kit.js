@@ -72,6 +72,8 @@ export const SHARED = {
   uFocus: { value: new Vector3(0, 0, 0) },
   /** 0 disables the see-through cut around the player (title scene, renders). */
   uCut: { value: 0 },
+  /** What is lower than this many metres never gives way: it hides nobody. */
+  uCutFrom: { value: 0.55 },
   uWind: { value: 1 },
   /** How brightly lamps, neon and lit windows read: 1 after dark, less in full sun. */
   uGlow: { value: 1 },
@@ -212,7 +214,7 @@ function withCutaway(material, { wind = false, surf = false, cut = true, facade 
   material.onBeforeCompile = (shader) => {
     shader.uniforms.uTime = SHARED.uTime;
     shader.uniforms.uFocus = SHARED.uFocus;
-    shader.uniforms.uCut = SHARED.uCut;
+    shader.uniforms.uCut = SHARED.uCut; shader.uniforms.uCutFrom = SHARED.uCutFrom;
     shader.uniforms.uWind = SHARED.uWind;
     shader.uniforms.uGlow = SHARED.uGlow;
     shader.uniforms.uWindows = SHARED.uWindows;
@@ -248,7 +250,7 @@ function withCutaway(material, { wind = false, surf = false, cut = true, facade 
         vFace = normalize((modelMatrix * faceDir).xyz);` : ""}`);
     shader.fragmentShader = shader.fragmentShader
       .replace("#include <common>", `#include <common>
-        varying vec3 vCutWorld; uniform vec3 uFocus; uniform float uCut; uniform float uGlow; uniform float uWindows; uniform vec3 uSheen; uniform vec3 uRim;
+        varying vec3 vCutWorld; uniform vec3 uFocus; uniform float uCut, uCutFrom; uniform float uGlow; uniform float uWindows; uniform vec3 uSheen; uniform vec3 uRim;
         ${facade || hours ? "uniform vec4 uOutside, uShaft;" : ""}
         ${surf ? "varying vec3 vSurf;" : ""}
         float cutBayer(vec2 p) {
@@ -256,7 +258,7 @@ function withCutaway(material, { wind = false, surf = false, cut = true, facade 
           return fract((a.x * 2.0 + a.y * 3.0 + mod(a.x * a.y, 2.0) * 5.0) / 16.0 + 0.03125);
         }`)
       .replace("#include <clipping_planes_fragment>", !cut ? "#include <clipping_planes_fragment>" : `#include <clipping_planes_fragment>
-        if (uCut > 0.5 && vCutWorld.y > 0.55) {
+        if (uCut > 0.5 && vCutWorld.y > uCutFrom) {
           vec3 eye = uFocus + vec3(0.0, 0.85, 0.0);
           vec3 ray = eye - cameraPosition;
           float reach = length(ray);

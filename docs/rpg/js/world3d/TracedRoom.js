@@ -193,7 +193,7 @@ export class TracedRoom extends Room {
     this.living = new Map(keep.filter((name) => name.includes(":live")).map((name) => { const [prop, , size] = name.split(":"); return [prop, Number(size) || 0.04]; })); keep = keep.map((name) => name.split(":")[0]);
     if (this.traffic) keep = keep.filter((name) => name !== "stripTraffic");
     if (!keep.length) return; const { dressing } = this; const props = (dressing?.props ?? []).filter((item) => keep.includes(item.p)); const before = this.scene.children.length;
-    this.dressing = { ...dressing, props }; const { sconce } = this.theme; this.theme.sconce = null; const { passing } = this; this._props(); this.passing.push(...passing); this.theme.sconce = sconce; this.dressing = dressing; this.kept = this.scene.children.slice(before); this.lights.length = 0;
+    this.dressing = { ...dressing, props }; const { sconce } = this.theme; this.theme.sconce = null; const { passing } = this; this._props(); this.passing.push(...passing); this.theme.sconce = sconce; this.dressing = dressing; this.kept = this.scene.children.slice(before); for (const o of this.kept) if (o.name.startsWith("birdFlock")) o.traverse((part) => part.layers.set(NO_MIRROR)); this.lights.length = 0;
   }
 
   _place(prop, places) { const size = this.living?.get(prop.name.split("?")[0]); return super._place(size ? livingCubes(prop, size) : prop, places); }

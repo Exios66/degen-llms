@@ -128,12 +128,12 @@ def env(a, name):
 
 
 def town(layer, sun=True, gain=1.0):
-    """light of one of the city's layers on the set: a daylight with its sun, or a group of the town's lamps. -> the sun (direction in game axes, colour) or None"""
+    """light of one of the city's layers on the set: a daylight with its sun, or a group of the town's lamps. R.world['low'] = {layer: (azimuth, height, share)} lets a low sun that the town would hide in through a gap. -> the sun (direction in game axes, colour) or None"""
     L, a = lighting.around(OUT['place'], layer); OUT['im'].image = env(L * gain, 'town'); OUT['cv'].image = env(a, 'cover'); s = OUT['sun']; s.hide_render = True; OUT['bg'].inputs[1].default_value = 1; NL = OUT['night'].inputs[1]
     if not layer.startswith('day_'): OUT['ev'].inputs['Scale'].default_value = 0; NL.default_value = (0, 0, 0); return None
     h = lighting.hour(layer[4:]); OUT['sky'].sun_elevation = math.radians(max(h['el'], -14)); OUT['sky'].sun_rotation = math.radians(h['az'] - OUT['bearing']); OUT['shade'].inputs[0].default_value = 1 - h['shade']; OUT['ev'].inputs['Scale'].default_value = h['ev'] * h['fill'] * gain; k = lighting.LOOK; NL.default_value = [float(x) * h['night'] * gain for x in (k.NIGHT_TOP * .8 + k.NIGHT_LOW * .28)]
     if h['sun'] is None: return None
-    rgb, az, el = h['sun']; free = lighting.sunlit(OUT['place'], el, az) if el < 40 else 1.0
+    rgb, az, el = h['sun']; free = lighting.sunlit(OUT['place'], el, az) if el < 40 else 1.0; az, el, free = OUT.get('low', {}).get(layer, (az, el, free))
     if free <= .02: return None
     rgb = np.array(rgb) * free * gain; e = float(rgb.max()); s.data.energy = e; s.data.color = [float(x) for x in rgb / e]; d = lighting.aim(az, el, OUT['bearing']); s.rotation_euler = Vector(B(d)).to_track_quat('Z', 'Y').to_euler(); s.hide_render = not sun; return d, (rgb / math.pi).tolist()
 

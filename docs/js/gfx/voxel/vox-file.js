@@ -73,6 +73,9 @@ export function lightSheet(ws, hs, width) {
   let [px, py, row] = [0, 0, 0]; for (let h = tall; h > 0; h -= 1) for (const i of by[h]) { if (px + ws[i] > width) { px = 0; py += row; row = 0; } row = Math.max(row, h); x[i] = px; y[i] = py; px += ws[i]; } return { x, y, height: py + row };
 }
 
+/** Whether a face that looks up belongs to the ground whose light lies on the sheet in one piece (`common` in voxfile.py). */
+const onGround = ({ common: [low, high], cell, at }, plane) => { const y = (plane + 1) * cell + at[1]; return y > low && y < high; };
+
 /** Header and columns, unpacked (gzip is off already). */
 export function parseVox(buffer) {
   const bytes = buffer instanceof Uint8Array ? buffer : new Uint8Array(buffer); const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength); if (String.fromCharCode(...bytes.subarray(0, 4)) !== "VOX1") throw new Error("not a file of cubes");
@@ -90,8 +93,12 @@ export function parseVox(buffer) {
 export function readVox(buffer, { atlas, take = null }) {
   const { header, plane, u, v, w, h, tone, mosaic, dark } = parseVox(buffer); const { tones, stuffs } = header; const total = plane.length;
   let spots = null; if (header.sheet) {
-    const [ws, hs] = [new Uint16Array(total), new Uint16Array(total)]; let i = 0; for (const { n, light } of header.parts) for (let k = n.reduce((a, b) => a + b, 0); k > 0; k -= 1, i += 1) if (light) { ws[i] = Math.ceil(w[i] / light); hs[i] = Math.ceil(h[i] / light); }
-    spots = { ...lightSheet(ws, hs, header.sheet[0]), ws, hs };
+    const [ws, hs] = [new Uint16Array(total), new Uint16Array(total)]; const ground = new Uint8Array(total); const lo = [Infinity, Infinity]; let i = 0;
+    for (const part of header.parts) for (let side = 0; side < 6; side += 1) for (let k = part.n[side]; k > 0; k -= 1, i += 1) if (part.light) {
+      if (side === 2 && part.common && onGround(part, plane[i])) { ground[i] = 1; lo[0] = Math.min(lo[0], u[i]); lo[1] = Math.min(lo[1], v[i]); } else { ws[i] = Math.ceil(w[i] / part.light); hs[i] = Math.ceil(h[i] / part.light); }
+    }
+    // The common ground lies below everything else, as it lies in the plan.
+    spots = { ...lightSheet(ws, hs, header.sheet[0]), ws, hs, ground }; for (i = 0; i < total; i += 1) if (ground[i]) { spots.x[i] = u[i] - lo[0]; spots.y[i] = spots.height + v[i] - lo[1]; }
   }
   const looks = stuffs.map((s) => [s.rough, s.metal, s.glow / 16, s.coat].map((x) => Math.max(0, Math.min(255, Math.round(x * 255)))));
   const bits = stuffs.map((s) => (s.grain - 1) * BITS.grain + (s.dye ? BITS.dye : 0) + Math.min(15, Math.round(s.vary * 50)) * BITS.vary + Math.min(15, Math.round(s.tilt * 15)) * BITS.tilt);
@@ -127,7 +134,7 @@ export function readVox(buffer, { atlas, take = null }) {
         cell[o * 4] = u[i] + cu * w[i]; cell[o * 4 + 1] = v[i] + cv * h[i]; cell[o * 4 + 2] = plane[i]; cell[o * 4 + 3] = bits[stuff] + side * BITS.side + cu * BITS.u + cv * BITS.v; const shine = looks[stuff]; for (let a = 0; a < 4; a += 1) look[o * 4 + a] = shine[a];
         texel[o * 2] = one ? x * 2 + 1 : x * 2 + (cu * w[i] * 2) / half; texel[o * 2 + 1] = one ? y * 2 + 1 : y * 2 + (cv * h[i] * 2) / half;
         // From the middle of the first dot to the middle of the last: nothing of a neighbour's light comes in, and no margins are wanted.
-        if (light) { const [lw, lh] = [spots.ws[i], spots.hs[i]]; light[o * 2] = Math.round(((spots.x[i] + 0.5 + cu * (lw - 1)) / header.sheet[0]) * 65535); light[o * 2 + 1] = Math.round(((spots.y[i] + 0.5 + cv * (lh - 1)) / header.sheet[1]) * 65535); }
+        if (light && spots.ground[i]) { light[o * 2] = Math.round(((spots.x[i] + cu * w[i]) / header.sheet[0]) * 65535); light[o * 2 + 1] = Math.round(((spots.y[i] + cv * h[i]) / header.sheet[1]) * 65535); } else if (light) { const [lw, lh] = [spots.ws[i], spots.hs[i]]; light[o * 2] = Math.round(((spots.x[i] + 0.5 + cu * (lw - 1)) / header.sheet[0]) * 65535); light[o * 2 + 1] = Math.round(((spots.y[i] + 0.5 + cv * (lh - 1)) / header.sheet[1]) * 65535); }
       }
       const o = r * 4; const q = r * 6; index[q] = index[q + 3] = o; index[q + 1] = o + 1; index[q + 2] = index[q + 4] = o + 2; index[q + 5] = o + 3;
     }

@@ -88,7 +88,9 @@ const main_resort = {
     rug(4.6, 9.5, 5.4, 5.2, 0x14303a, 0xd9a24c, "deco"),
     ...slotCarousel(4.6, 9.4, { c: 0xffc24a }),
     { p: "casinoPainting", v: { art: "ace", w: 2, h: 1.1 }, at: [2, 8.6], r: 90 },
-    ...slotRow(2.5, 16.6, 4, 90, { offset: 3 }), palm(2.7, 13),
+    ...slotRow(2.5, 17.05, 4, 90, { offset: 3 }), palm(2.7, 13),
+    // Two stools that are taken: nobody walks through whoever plays there.
+    staffOnly(6.5, 10.5, 1, 1), staffOnly(3.5, 18.5, 1, 1),
     // East.
     ...slotRow(27.5, 5.4, 7, -90, { offset: 1 }), ...slotRow(27.5, 17, 4, -90, { offset: 4 }),
     rug(23.9, 9.9, 3, 5.6, 0x14402a, 0xd9a24c, "deco"),
@@ -126,9 +128,9 @@ const main_resort = {
     { at: [19.5, 10.85], pose: "deal", look: { ...DEALER, color: 0x6b1d34 } }, { at: [9.95, 11], pose: "deal", look: { ...DEALER, color: 0x17606a } },
     // Craps is having a night.
     { at: [10.2, 13.2], r: 180, pose: "cheer" }, { at: [11.1, 13.25], r: 180, pose: "cheer" }, { at: [12, 13.2], r: 175, pose: "clap" }, { at: [12.9, 13.3], r: 195, pose: "drink" }, { at: [9.1, 12.4], r: 100, pose: "cheer" },
-    { at: [14.3, 14.1], r: 160, pose: "sit" }, { at: [16.7, 14.1], r: 200, pose: "sit" }, { at: [20.5, 13.1], r: -160, pose: "sit" }, { at: [18.4, 13.2], r: 160, pose: "sit" },
-    { at: [19.2, 17.15], r: 180, pose: "sit" }, { at: [20.6, 17.2], r: 190, pose: "lean" }, { at: [10.7, 17.2], r: 170, pose: "sit" }, { at: [12.4, 17.15], r: 190, pose: "sit" },
-    { at: [22, 3.3], r: 180, pose: "sit" }, { at: [25, 3.3], r: 180, pose: "sit" }, { at: [26.75, 8.9], r: 90, pose: "sit" }, { at: [5.6, 11.1], r: 210, pose: "sit" }, { at: [3.3, 18.1], r: -90, pose: "sit" },
+    { at: [14.3, 14], r: 160, pose: "sit" }, { at: [16.7, 14], r: 200, pose: "sit" }, { at: [20.03, 13.1], r: -170, pose: "sit" }, { at: [18.97, 13.1], r: 170, pose: "sit" },
+    { at: [19.2, 17.12], r: 180, pose: "sit" }, { at: [20.6, 17.05], r: 190, pose: "lean" }, { at: [10.7, 17.12], r: 170, pose: "sit" }, { at: [12.4, 17.12], r: 190, pose: "sit" },
+    { at: [22, 3.3], r: 180, pose: "sit" }, { at: [25, 3.3], r: 180, pose: "sit" }, { at: [26.75, 8.9], r: 90, pose: "sit" }, { at: [6.35, 10.41], r: 240, pose: "sit" }, { at: [3.3, 18.55], r: -90, pose: "sit" },
     // Winner's corner: a host, a photographer, and well-wishers.
     { at: [8.9, 21.2], r: -20, pose: "wave", look: { outfit: "showgirl", color: 0xe2ac4a } }, { at: [6.1, 20.8], r: 10, pose: "clap", look: { outfit: "tux" } }, { at: [6.6, 23.2], r: 170, pose: "photo", look: { outfit: "polo", color: 0x2c2434, carry: "camera" } }, { at: [8, 23], r: 190, pose: "clap" }, { at: [5.5, 22.8], r: 150, pose: "cheer" },
     { at: [8.7, 24.75], pose: "sit", y: 0.1 }, { at: [9.8, 24.75], pose: "sit", y: 0.1, look: { carry: "phone" } }, { at: [19, 26.1], r: 160, pose: "photo" }, { at: [24.4, 25.3], r: 215, pose: "point" }, { at: [25.2, 24.7], r: 235, pose: "talk" },
@@ -177,12 +179,12 @@ const casino_floor_south = {
     palm(12.8, 3.6), palm(18.1, 3.6),
     neon("wave", 15.5, 2, 3.2, 1.1), neon("flamingo", 12.4, 2, 3.1, 1.1), neon("palm", 18.6, 2, 3.05, 1.1), neon("shell", 6, 2, 3.2), neon("cocktail", 25.4, 2, 3.05, 1.05),
     // West machines.
-    ...slotRow(2.5, 3, 6, 90, { offset: 2 }), rug(5, 6.1, 4, 4.4, AQUA, CORAL, "arcade"), ...slotIsland(4.8, 6, 2, "Lucky 7s", { offset: 4, c: 0xff5a4a, bg: ["#8a1424", "#2a0612"] }),
+    ...slotRow(2.5, 2.65, 6, 90, { offset: 2 }), rug(5, 6.1, 4, 4.4, AQUA, CORAL, "arcade"), ...slotIsland(4.8, 6, 2, "Lucky 7s", { offset: 4, c: 0xff5a4a, bg: ["#8a1424", "#2a0612"] }),
     { p: "csClaw", at: [2.75, 10], r: 90, solid: [1.2, 1.1], use: look("Work the claw", "The claw", "The claw descends on a bag of B4. The bag moves. Bags do not move.", "You win the feeling of having nearly won.", "Tessa says the grip is set to 'handshake'.") },
     neon("bolt", 2, 10, 2.9, 1, 90), neon("dice", 2, 16.4, 2.9, 1, 90), neon("palm", 28, 19, 2.8, 1.1, -90),
     ...slotCarousel(4.5, 13.5, { c: 0x4ae4e8, text: "REEF RICHES", amount: "$88,240", body: 0x0f4a5a }, 1),
     { p: "casinoPainting", v: { art: "reef", w: 2.4, h: 1.2 }, at: [2, 13.4], r: 90 },
-    ...slotRow(2.5, 17.4, 3, 90, { offset: 0 }),
+    ...slotRow(2.5, 17.1, 3, 90, { offset: 0 }),
     // Second pit, spread wide round the wheel.
     { p: "blackjackTable", v: { felt: "navy" }, at: [11, 11.9], solid: [2.6, 1.4], use: { prompt: "Play blackjack", encounter: "blackjack" } },
     { p: "rouletteTable", v: { felt: "teal" }, at: [20, 12.3], solid: [3.4, 1.6], use: { prompt: "Play roulette", encounter: "roulette" } },
@@ -219,8 +221,8 @@ const casino_floor_south = {
     { at: [14.3, 15.6], r: 170, pose: "cheer" }, { at: [15.2, 16], r: 180, pose: "point" }, { at: [16.1, 15.7], r: 190, pose: "clap" }, { at: [17, 15.9], r: 200, pose: "photo" },
     { at: [19.9, 8.4], r: 180, pose: "cheer" }, { at: [22.4, 8.3], r: 180, pose: "sit" }, { at: [23.2, 8.2], r: 190, pose: "clap" }, { at: [9.8, 13], r: 150, pose: "sit" }, { at: [12.1, 13.1], r: 200, pose: "sit" }, { at: [24, 12.6], r: 180, pose: "cheer" }, { at: [25, 12.7], r: 190, pose: "drink" },
     { at: [7.7, 7.6], r: 180, pose: "sit", y: 0.1 }, { at: [10.7, 7.6], r: 180, pose: "sit", y: 0.1 }, { at: [9.4, 8.7], r: 180, pose: "talk" },
-    { at: [3.95, 10.2], r: -100, pose: "play" }, { at: [4.4, 11], r: -120, pose: "point" }, { at: [19.4, 17.1], r: 180, pose: "sit" }, { at: [20.8, 17], r: 195, pose: "sit" }, { at: [10.4, 17.1], r: 170, pose: "sit" }, { at: [26.75, 12.1], r: 90, pose: "sit" }, { at: [26.75, 15.1], r: 90, pose: "sit" }, { at: [3.3, 6.5], r: -90, pose: "sit" },
-    { at: [6.9, 21.45], pose: "sit", y: 0.1 }, { at: [8, 21.45], pose: "sit", y: 0.1 }, { at: [23.9, 21.45], pose: "sit", y: 0.1 }, { at: [17.5, 22.7], r: -110, pose: "drink" }, { at: [13.4, 24.4], r: 110, pose: "drink" }, { at: [16.8, 25.3], r: 200, pose: "sit" },
+    { at: [3.95, 10.2], r: -100, pose: "play" }, { at: [4.4, 11], r: -120, pose: "point" }, { at: [19.4, 17.1], r: 180, pose: "sit" }, { at: [20.8, 17], r: 195, pose: "sit" }, { at: [10.4, 17.1], r: 170, pose: "sit" }, { at: [26.75, 12.1], r: 90, pose: "sit" }, { at: [26.75, 15.1], r: 90, pose: "sit" }, { at: [3.3, 6.15], r: -90, pose: "sit" },
+    { at: [6.9, 21.45], pose: "sit", y: 0.1 }, { at: [8, 21.45], pose: "sit", y: 0.1 }, { at: [23.9, 21.45], pose: "sit", y: 0.1 }, { at: [17.5, 22.7], r: -110, pose: "drink" }, { at: [13.4, 24.4], r: 110, pose: "drink" }, { at: [15.94, 25.42], r: 193, pose: "sit" },
     { path: [[7.6, 18.6], [22.6, 18.6], [22.6, 9.4], [15.4, 9.6], [8.2, 9.8], [8.4, 17.8]] }, { path: [[14.5, 4], [14.5, 11], [16.7, 11], [16.7, 4]] }, { path: [[6, 24.8], [12.6, 25], [12.6, 24], [13.2, 21.4], [10, 21.4], [9.2, 20.6], [6, 19.4], [3.6, 20.4], [3.6, 24.8]] },
     server(0xff7a62, [[8.6, 9.8], [8.6, 18.6], [22.6, 18.4], [22.6, 9.6]]),
   ],

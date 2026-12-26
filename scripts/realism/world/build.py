@@ -23,7 +23,7 @@ def table():
 
 def lights(R):
     for l in R.lamps: l = dict(l); stage.lamp(l.pop('kind'), l.pop('layer'), **l)
-    if R.world: stage.outside(R.world['place'], R.world['bearing']); [stage.portal(*p) for p in R.world.get('portals', ())]
+    if R.world: stage.outside(R.world['place'], R.world['bearing']); stage.OUT.update(low=R.world.get('low', {})); [stage.portal(*p) for p in R.world.get('portals', ())]
 
 
 def prepare(name):

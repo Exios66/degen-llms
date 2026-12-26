@@ -16,8 +16,8 @@ def soft(x, z, size, seed=0, octaves=3): return sum(noise(np.asarray(x) / size *
 def shore(H):
     T = SimpleNamespace(H=H); L = H.look; one = lambda name, tones, field=None, **k: (setattr(T, name, L(tones, field, **k)), setattr(T, name + '1', L(tones, field, **{**k, 'grain': 1}))); m = dict(rough=.95, vary=.05)
     cloud = lambda n, size, seed, dust=.35: lambda i, j, k: np.clip(np.floor((.5 + .55 * noise(i / size, j / size * 2, k / size, seed) + dust * (dice(i, j, k, seed + 1) - .5)) * n), 0, n - 1)
-    one('sand', [0xcdb48a, 0xd5bd94, 0xdcc6a0, 0xe3cfac], cloud(4, 34, 3), **m); one('damp', [0xa98f66, 0xb39a70, 0xbca47b], cloud(3, 26, 5), rough=.6, vary=.05); one('wet', [0x8b7350, 0x957c58, 0x9f8661], cloud(3, 40, 7, .2), rough=.22, vary=.04, coat=.5)
-    one('trod', [0xc3ab82, 0xcbb48b], cloud(2, 20, 9), **m); one('bed', [0xb7a37c, 0xc3b089, 0xcdbb96], cloud(3, 30, 11), rough=.8, vary=.05)
+    one('sand', [0xd9c6a2, 0xe0cfae, 0xe6d7b9, 0xecdfc5], cloud(4, 34, 3), **m); one('damp', [0xb39c76, 0xbca680, 0xc6b18c], cloud(3, 26, 5), rough=.6, vary=.05); one('wet', [0x917b59, 0x9b8562, 0xa68f6c], cloud(3, 40, 7, .2), rough=.22, vary=.04, coat=.5)
+    one('trod', [0xcfba94, 0xd6c29e], cloud(2, 20, 9), **m); one('bed', [0xb7a37c, 0xc3b089, 0xcdbb96], cloud(3, 30, 11), rough=.8, vary=.05)
     slab = lambda i, j, k: np.clip(np.floor(2 + 1.9 * (dice(i // 52, 0 * j, k // 41, 4) - .5) + 1.1 * noise(i / 30, 0 * j, k / 30, 13) + .6 * (dice(i, j, k, 14) - .5)), 0, 3)
     one('concrete', [0xa89f8f, 0xb1a898, 0xbab1a1, 0xc3baaa], slab, rough=.85, vary=.04); one('joint', [0x857c6d], rough=.95, vary=.05); one('soil', [0x3b2a1d, 0x4a3524, 0x443120], speck([1, 1, 1], 3), rough=.95, vary=.1); one('lawn', [0x4e6b2c, 0x5c7a34, 0x46602a, 0x6a863c], cloud(4, 18, 15, .8), rough=.9, vary=.08)
     beds = lambda i, j, k: (lambda a, b, c: np.clip(np.floor(2.5 + 1.7 * noise(a / 14, b * 1.15 + .4 * noise(a / 6, 0 * b, c / 6, 22), c / 14, 21) + 1.5 * (dice(a, b, c, 23) - .5)), 0, 4))(i // 4, j // 4, k // 4)

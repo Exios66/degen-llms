@@ -114,7 +114,7 @@ def coffers(R, T, box_, y, cells, lamp_=6.0, deep=.35, bowls=1, skip=()):
         for k in range(nz):
             if (i, k) in skip: continue
             q = (X[i] + b, Z[k] + b, X[i + 1] - b, Z[k + 1] - b); b = .15 if False else b; q = tuple(s5(v) for v in q); H.box(q[0], y - .05, q[1], q[2], y + deep, q[3], None); H.box(q[0] - .05, y + deep, q[1] - .05, q[2] + .05, y + deep + .05, q[3] + .05, T.cream)
-            H.ring(q, y - .025, y, -.05, G); H.ring(q, y, y + deep + .05, -.05, T.walnut); H.ring(q, y + .05, y + .075, .05, G); H.ring(q, y + .075, y + .15, .10, M); H.ring(q, y + .15, y + .20, .075, W); H.ring(q, y + .20, y + deep, .05, W); H.ring(q, y + deep - .075, y + deep, .15, G, .05); H.ring(q, y + deep - .05, y + deep, .20, W, .15); w, d = q[2] - q[0], q[3] - q[1]; H.ring(q, y + deep - .025, y + deep, .40, G, .375)
+            H.ring(q, y - .025, y, -.05, M); H.ring(q, y, y + deep + .05, -.05, T.walnut); H.ring(q, y + .05, y + .075, .05, G); H.ring(q, y + .075, y + .15, .10, M); H.ring(q, y + .15, y + .20, .075, W); H.ring(q, y + .20, y + deep, .05, W); H.ring(q, y + deep - .075, y + deep, .15, G, .05); H.ring(q, y + deep - .05, y + deep, .20, W, .15); w, d = q[2] - q[0], q[3] - q[1]; H.ring(q, y + deep - .025, y + deep, .40, G, .375)
             x, z = (q[0] + q[2]) / 2, (q[1] + q[3]) / 2
             if (i + k) % 2 == 0 and bowls: bowl(H, T, x, y + deep, z, .36); R.lamp('area', at=(x, y - .10, z), power=lamp_, size=(.8, .8), color=GLOW); R.lamp('area', at=(x, y + .14, z), to=(0, 1, .01), power=lamp_ * .10, size=(.7, .7), color=COVE)
             else: [(lamp(H, T, s5(x + a * w * .27), y + deep, s5(z + c * d * .27)), R.lamp('spot', at=(s5(x + a * w * .27), y + deep - .04, s5(z + c * d * .27)), power=lamp_ * .8, angle=62, blend=.8, radius=.05, color=WARM)) for a in (-1, 1) for c in (-1, 1)]
@@ -134,6 +134,7 @@ def dome(R, T, q, y, power=.8, rise=.9):
 
 # ── light and letters ──
 def words(R, t, x, y, z, r=0, size=.2, depth=.018, mat='brass', rim=0., font='marc', wide=None, tone=None, dz=.004, **k):
+    depth = max(depth, .045) if size > .14 else depth      # the far cubes are twice as large: thin letters would drown in their board
     g = letters(t, size, depth, font, bevel=rim, res=1 if size < .2 else 2); f = min(1, wide / max(1e-6, float(np.ptp(g.v[:, 0])))) if wide else 1; g.v = g.v * (f, f, 1); g.v[:, 0] -= (g.v[:, 0].min() + g.v[:, 0].max()) / 2; tone is not None and g.tint(tone); R.add(mat, at(at(g, 0, 0, dz), x, y, z, r), dens=0, **k)
 
 
@@ -144,13 +145,13 @@ def sign(R, T, text, x, y, z, r, w, h=.45, body=None, size=.24, d=.15, both=True
         F.frame(-n - 1, -1, n + 1, v + 1, 2, 2, T.gold1, e - 1); F.frame(-n + 3, 3, n - 3, v - 3, 1, 1, T.brass1, e)
         if bulbs: [F.cells(u, c, e, u + 1, c + 1, e + 1, T.bulb1) for u in range(-n + 4, n - 3, 4) for c in (1, v - 2)]
     for s in ((-1, 1) if rods else ()): c = s * int(n * .72); W.cells(c, v, 0, c + 1, q_(rods - y + h / 2), 1, T.brass1)
-    for s in (1, -1) if both else (1,): a = math.radians(r + (0 if s > 0 else 180)); nx, nz = math.sin(a), math.cos(a); words(R, text, x + nx * D * CELL, y - size * .36, z + nz * D * CELL, r + (0 if s > 0 else 180), size, .02, 'neon', font=font, wide=w - .3, tone=tone); lamp_ and R.lamp('area', at=(x + nx * .28, y, z + nz * .28), to=(nx, -.25, nz), power=lamp_ * w, size=(w * .8, .2), color=GLOW)
+    for s in (1, -1) if both else (1,): a = math.radians(r + (0 if s > 0 else 180)); nx, nz = math.sin(a), math.cos(a); words(R, text, x + nx * D * CELL, y - size * .36, z + nz * D * CELL, r + (0 if s > 0 else 180), size, .05, 'neon', font=font, wide=w - .3, tone=tone); lamp_ and R.lamp('area', at=(x + nx * .28, y, z + nz * .28), to=(nx, -.25, nz), power=lamp_ * w, size=(w * .8, .2), color=GLOW)
     if crest: W.cells(-n - 2, v + 1, -D - 1, n + 2, v + 2, D + 1, T.gold1); shell_(H, T, H.wall(x, y - h / 2, z, r), 0, h + .05, min(.34, h * .7))
 
 
 def screen(R, T, name, x, y, z, r, w, h, d=.10, power=.5, color=(1, .72, .45), frame=3, box_=True):
     """a surface that the game paints (docs/js/gfx/traced/screens.js) in a gilt frame of cubes; x, y, z its middle, the back on z"""
-    H = R.hall; n, v = q_(w / 2), q_(h / 2); W = H.wall(x, y, z, r); D = q_(d); f = frame; box_ and W.cells(-n - f, -v - f, 0, n + f, v + f, D, T.ebony1); W.frame(-n - f, -v - f, n + f, v + f, 1, D + 2, T.gold1); W.frame(-n - f + 1, -v - f + 1, n + f - 1, v + f - 1, f - 1, D + 1, T.gold1); a = math.radians(r); e = (D + .4) * CELL; g = quad((-w / 2, -h / 2, 0), (w / 2, -h / 2, 0), (w / 2, h / 2, 0), (-w / 2, h / 2, 0), uv=((0, 0), (1, 0), (1, -1), (0, -1))); p = (W.o + H.lo) * CELL; R.add('screen', at(g, p[0] + math.sin(a) * e, p[1], p[2] + math.cos(a) * e, r), dens=0, live=f'screen:{name}'); R.lamp('area', at=(x + math.sin(a) * (e + .12), y, z + math.cos(a) * (e + .12)), to=(math.sin(a), -.1, math.cos(a)), power=power * w * h, size=(w * .9, h * .9), color=color)
+    H = R.hall; n, v = q_(w / 2), q_(h / 2); W = H.wall(x, y, z, r); D = q_(d); f = frame; box_ and W.cells(-n - f, -v - f, 0, n + f, v + f, D, T.ebony1); W.frame(-n - f, -v - f, n + f, v + f, 1, D + 2, T.gold1); W.frame(-n - f + 1, -v - f + 1, n + f - 1, v + f - 1, f - 1, D + 1, T.gold1); a = math.radians(r); e = (D + 1.4) * CELL; g = quad((-w / 2, -h / 2, 0), (w / 2, -h / 2, 0), (w / 2, h / 2, 0), (-w / 2, h / 2, 0), uv=((0, 0), (1, 0), (1, -1), (0, -1))); p = (W.o + H.lo) * CELL; R.add('screen', at(g, p[0] + math.sin(a) * e, p[1], p[2] + math.cos(a) * e, r), dens=0, live=f'screen:{name}'); R.lamp('area', at=(x + math.sin(a) * (e + .12), y, z + math.cos(a) * (e + .12)), to=(math.sin(a), -.1, math.cos(a)), power=power * w * h, size=(w * .9, h * .9), color=color)
 
 
 # ── machines ──

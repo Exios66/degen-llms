@@ -21,7 +21,7 @@ export class Traffic {
     });
     this.all = this.lanes.flatMap((lane) => lane.cars.map((car) => Object.assign(car, { lane, parts: [], levels: [], was: new Vector3() })));
     // Each stands far off in a place of its own until it is told apart.
-    this.things = new Things(this.all.map((car, i) => ({ is: car.kind, at: [[1000 + i * 100, 0, 0, car.lane.dir * 90, 1]], cut: 1, lamp: "traffic", ...(car.colour != null ? { tint: new Color(car.colour).multiplyScalar(0.9).toArray() } : {}) })), { quality, probes, materials, share: () => this.glow, ...(quality === "high" ? { most: [2.4e4, 1.4e4] } : {}) });
+    this.things = new Things(this.all.map((car, i) => ({ is: car.kind, at: [[1000 + i * 100, 0, 0, car.lane.dir * 90, 1]], cut: 1, lamp: "traffic", ...(car.colour != null ? { tint: new Color(car.colour).multiplyScalar(0.9).toArray() } : {}) })), { quality, probes, materials, share: () => this.glow, most: [2.4e4, 1.4e4], clear: 4 });
     this.ready = this.things.ready.then(() => { if (!this.over) this._park(); });
   }
 

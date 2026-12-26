@@ -45,6 +45,7 @@ def shell(R, H, T):
 
 
 def overhead(R, H, T):
+    for x in (6.5, 15.5, 24.5): R.lamp('area', at=(x, 4.2, 27.6), to=(0, -.4, -1), power=15, size=(7.5, .5), color=WARM)      # from the front, or what the walker sees of people and things would lie in the dark
     with H.group('ceiling', cut=0):
         H.box(X0 - .1, H_, Z0 - .1, X1 + .1, H_ + .1, Z1 + .1, T.walnut); H.box(14, H_, Z1, 17, H_ + .1, 29.4, T.walnut)
         coffers(R, T, (X0 + .5, 18.8, X1 - .5, Z1 - .4), H_, (9, 3), 3.4); coffers(R, T, (X0 + .5, Z0 + .5, X1 - .5, 9.2), H_, (9, 2), 3.4); coffers(R, T, (X0 + .5, 9.2, 10.6, 18.8), H_, (3, 3), 3.4); coffers(R, T, (20.4, 9.2, X1 - .5, 18.8), H_, (3, 3), 3.4); H.box(10.6, H_ - .025, 9.2, 20.4, H_, 18.8, T.cream1); H.ring((10.6, 9.2, 20.4, 18.8), H_ - .05, H_, .10, T.gold1)
@@ -57,7 +58,7 @@ def overhead(R, H, T):
 def ground(R, H, T):
     n, m = int((X1 - X0) / .05), int((29.4 - .9) / .05); z00 = .9; X, Z = np.meshgrid(X0 + (np.arange(n) + .5) * .05, z00 + (np.arange(m) + .5) * .05, indexing='ij'); i, j = np.meshgrid(np.arange(n), np.arange(m), indexing='ij'); inn = lambda a, b, c, d: (X > a) & (X < a + c) & (Z > b) & (Z < b + d)
     path = inn(14, 5, 3, 4.6) | inn(2, 18.7, 26, 1.3) | inn(13.8, 19, 3.4, 10.4) | inn(8.8, 9.2, 13.4, 1.0) | inn(8.8, 9.2, .8, 9.6) | inn(21.4, 9.2, .8, 9.6) | inn(8.8, 18, 13.4, 1) | inn(22, 6.0, 6, 0) ; pale = (inn(2, 20, 11.8, 8) | inn(17.2, 20, 10.8, 8)); carpet_ = ~(path | pale)
-    with H.group('floor', mirror=1, cut=0):
+    with H.group('floor', mirror=.42, cut=0):
         CREAM, PALE, TEAL, BLACK, GOLD, WHITE, CORAL_ = range(7); SAND, DUNE = 7, 8; green = H.look([0x12444c, 0x174e56, 0x1e5a60], masonry.veins(24, .02, 9), rough=.10, vary=.06, tilt=.12); cor = H.look([0xc8604a, 0xd4705a], masonry.veins(20, 0, 4, 2), rough=.10, vary=.06, tilt=.12); L = [T.cream_stone, T.pale, green, T.black, T.goldstone, T.white_stone, cor, H.look([0xdcc49c, 0xd4b98e, 0xe2cca8], masonry.veins(26, .03, 5), rough=.10, vary=.05, tilt=.12), H.look([0xc9a878, 0xc09e6c], masonry.veins(20, .02, 7, 2), rough=.10, vary=.05, tilt=.12)]; F = np.zeros((n, m), int)
         e = carpets.edge(path); F[path] = BLACK; F[path & (e == 0)] = GOLD; F[path & (e == 4)] = GOLD; F[path & (e > 0) & (e < 4)] = TEAL; w1 = np.abs(np.sin((X + Z) * 2.2)); c = path & (e > 7); q = np.mod(X, 1.0) - .5; run = np.where(inn(2, 18.7, 26, 1.3), X, Z)
         for cx, cz in [(x, 19.35) for x in np.arange(3.0, 28, 1.25)] + [(15.5, z) for z in list(np.arange(5.8, 9, 1.25)) + list(np.arange(20.9, 21.5, 1)) + [26.4, 27.6]]: f = carpets.star5((X - cx) / .05, (Z - cz) / .05, 8.6, math.pi / 10); F[path & f] = GOLD; F[path & carpets.star5((X - cx) / .05, (Z - cz) / .05, 5.8, math.pi / 10)] = CORAL_

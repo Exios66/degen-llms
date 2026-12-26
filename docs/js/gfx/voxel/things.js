@@ -72,10 +72,10 @@ class Heap extends BatchedMesh {
 export class Things {
   /**
    * @param {object[]} list the room's things
-   * @param {{ quality: string, probes: object[], materials: import("../traced/materials.js").Materials, share?: (lamp: string) => object, most?: number[] }} room `most`: triangles that near and far levels may add, if not what the quality allows
+   * @param {{ quality: string, probes: object[], materials: import("../traced/materials.js").Materials, share?: (lamp: string) => object, most?: number[], clear?: number }} room `most`: triangles that near and far levels may add, if not what the quality allows (high only); `clear`: so many metres beside the line from the eye to the guest a thing gives way too
    */
-  constructor(list, { quality, probes = [], materials = null, share = () => null, most = null }) {
-    Object.assign(this, { most, list: list.filter((item) => quality !== "low" || !item.fine), quality, probes, materials, share, atlas: new Atlas(quality === "low" ? 1024 : 2048, 256), group: new Group(), meshes: [], items: [], placed: [], moving: [], own: [] }); this.group.name = "things"; this.ready = this._arrive();
+  constructor(list, { quality, probes = [], materials = null, share = () => null, most = null, clear = 0 }) {
+    Object.assign(this, { most: quality === "high" ? most : null, clear, list: list.filter((item) => quality !== "low" || !item.fine), quality, probes, materials, share, atlas: new Atlas(quality === "low" ? 1024 : 2048, 256), group: new Group(), meshes: [], items: [], placed: [], moving: [], own: [] }); this.group.name = "things"; this.ready = this._arrive();
   }
 
   async _arrive() {
@@ -133,8 +133,9 @@ export class Things {
 
   /** Whether a box stands on the way from one point to another, but for the last piece of it. */
   _blocks({ min, max }, from, x, y, z) {
+    const { clear = 0 } = this;
     const long = Math.hypot(x - from.x, y - from.y, z - from.z); let near = 0; let far = 1 - 0.45 / Math.max(long, 0.5);
-    for (const [a, b, lo, hi] of [[from.x, x, min.x, max.x], [from.y, y, min.y, max.y], [from.z, z, min.z, max.z]]) { const d = b - a || 1e-6; const p = (lo - a) / d; const r = (hi - a) / d; near = Math.max(near, Math.min(p, r)); far = Math.min(far, Math.max(p, r)); }
+    for (const [a, b, lo, hi] of [[from.x, x, min.x - clear, max.x + clear], [from.y, y, min.y, max.y], [from.z, z, min.z, max.z]]) { const d = b - a || 1e-6; const p = (lo - a) / d; const r = (hi - a) / d; near = Math.max(near, Math.min(p, r)); far = Math.min(far, Math.max(p, r)); }
     return near < far;
   }
 

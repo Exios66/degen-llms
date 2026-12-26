@@ -42,11 +42,11 @@ export class RoomCubes {
     const { parts, rects } = readVox(file, { atlas: this.atlas, take: (part) => !(low && part.fine) && !(light && (part.mirror === 0 || (part.mirror && part.name.startsWith("floor")))) }); this.rects = rects;
     for (const part of parts) {
       if (!part.geometry) continue; const { boundingBox: size } = part.geometry; const probeAt = probeFor(lighting.probes, size.getCenter(middle)); const floor = Boolean(part.mirror) && size.min.y < 0.05 && size.max.y < 0.1; const reach = floor && size.min.y < -0.06 ? 0.2 : 0.05; const cut = size.max.y > 1.15 && (part.cut != null ? Boolean(part.cut) : size.min.y < 2.4); // over what is low one looks anyway
-      const key = [cut, floor, reach, Boolean(part.light), part.lamp ?? "", probeAt].join("|");
+      const key = [cut, floor && part.mirror, reach, Boolean(part.light), part.lamp ?? "", probeAt].join("|");
       if (!this.materials.has(key)) {
         const probe = lighting.probes[probeAt]; const Kind = rich && (!part.light || floor) ? MeshPhysicalMaterial : MeshStandardMaterial; const base = new Kind({ name: "cubes" }); if (floor) base.ior = SHINE; else if (base.isMeshPhysicalMaterial) { base.clearcoat = 1; base.clearcoatRoughness = 0.08; }
         if (part.light) base.lightMap = (light ?? lighting.maps).texture(0); base.envMap = probe?.texture ?? null;
-        this.materials.set(key, cubed(worldMaterial(base, { cut, box: probe?.uniforms, mirror: floor ? POLISH : 0, reach, glow: part.lamp ? lighting.share(part.lamp) : null }), { atlas: this.atlas, fine: !low, hollow: !part.light }));
+        this.materials.set(key, cubed(worldMaterial(base, { cut, box: probe?.uniforms, mirror: floor ? POLISH * part.mirror : 0, reach, glow: part.lamp ? lighting.share(part.lamp) : null }), { atlas: this.atlas, fine: !low, hollow: !part.light }));
       }
       const mesh = new Mesh(part.geometry, this.materials.get(key)); mesh.name = `cubes-${part.name}`; mesh.receiveShadow = true; mesh.castShadow = false; mesh.matrixAutoUpdate = false; mesh.userData = { tile: part.tile ?? null, dear: part.dear ?? 1, lm: part.light ? 0 : null, probe: probeAt, floor, unseen: floor || part.mirror === 0, hide: part.hide ?? "", when: part.when ?? null }; this.mirrors ||= floor; this.meshes.push(mesh);
     }

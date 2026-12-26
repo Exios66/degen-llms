@@ -41,8 +41,8 @@ function footprints() {
   mesh.instanceMatrix.setUsage(DynamicDrawUsage); mesh.count = 0; mesh.frustumCulled = false; mesh.renderOrder = 1; mesh.layers.set(NO_MIRROR); mesh.name = "footprints"; return mesh;
 }
 
-/** `"y>6.4"`: whether the camera stands where this thing is not to be drawn. */
-function hiding(rule) { const all = rule.split("&").map((part) => { const [, axis, sign, at] = /^\s*([xyz])\s*([<>])\s*(-?[\d.]+)/.exec(part) ?? []; return axis ? (eye) => (sign === ">" ? eye[axis] > at : eye[axis] < at) : () => false; }); return (eye) => all.every((is) => is(eye)); }
+/** `"y>6.4"`: whether the camera stands where this thing is not to be drawn; `g` is how far south the guest stands, `&` joins rules. */
+function hiding(rule) { const all = rule.split("&").map((part) => { const [, axis, sign, at] = /^\s*([xyzg])\s*([<>])\s*(-?[\d.]+)/.exec(part) ?? []; return axis ? (eye) => { const is = axis === "g" ? SHARED.uFocus.value.z : eye[axis]; return sign === ">" ? is > at : is < at; } : () => false; }); return (eye) => all.every((is) => is(eye)); }
 
 export class TracedRoom extends Room {
   _build() {
@@ -139,7 +139,7 @@ export class TracedRoom extends Room {
 
   /** Furniture, plants and machines made of cubes, each from its own file. */
   async _furnish(list) {
-    this.things = new Things(list, { quality: this.quality, probes: this.lighting.probes, materials: this.materials, share: (lamp) => this.lighting.share(lamp) }); await this.things.ready; if (this.over) return;
+    this.things = new Things(list, { quality: this.quality, probes: this.lighting.probes, materials: this.materials, share: (lamp) => this.lighting.share(lamp), ...this.spec.furnish }); await this.things.ready; if (this.over) return;
     for (const o of this.things.meshes) { if (!Number(o.userData.mirror)) o.layers.set(NO_MIRROR); if (o.userData.hide) this.hidden.push([o, hiding(o.userData.hide)]); this.meshes.push(o); } this.still.add(this.things.group);
   }
 

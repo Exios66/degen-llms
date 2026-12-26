@@ -7,13 +7,13 @@ import masonry
 from cubes_street import *
 
 X0, X1, Z0, Z1 = -8, 38, -3.2, 35.2; FAR = (-62, 92); LAMP = (1, .80, .52); HOT = (1, .84, .62); PINK = (1, .10, .42); CYAN = (.10, .72, 1); AMBER = (1, .52, .10); D = .10
-NEAR = 'z>27.6&z<31.6'      # the arch at the south end is not drawn while the eye stands close behind it
+NEAR = 'z>27.6&g<26.4'      # the arch at the south end is not drawn while it stands between the eye and a guest north of it
 LAMPS = [(x, 11.5) for x in (4.5, 8.5, 12.4, 17.6, 21.5, 25.5)] + [(x, 18.5) for x in (3.4, 12.4, 17.6, 26.4)]; BEYOND = [(-6, 11.5), (-14, 18.5), (-22, 11.5), (36, 11.5), (44, 18.5), (52, 11.5)]
 TONES = ['ivory_pave', 'sand_pave', 'dark_pave', 'sea', 'gold', 'brick', 'brick2', 'coral', 'white_stone', 'asphalt', 'tar', 'puddle', 'line', 'yellow', 'kerbstone', 'redkerb', 'lawn', 'lawn2', 'lawn3', 'petal', 'soil', 'onyx', 'iron', 'gravel']
 
 
 def build(R):
-    R.world = dict(place='strip_sidewalk', bearing=302, gain=1.0); R.look = 'day_noon'; R.volume = (0, 0, 30, 32, 2.0, [.4, 1.4, 3.2, 6.0]); R.cell = 90; R.chunk = 23.; R.cubes = True; R.sizes = {1: (512, 512)}; R.few = 34000
+    R.world = dict(place='strip_sidewalk', bearing=302, gain=1.0); R.look = 'day_noon'; R.volume = (0, 0, 30, 32, 2.0, [.4, 1.4, 3.2, 6.0]); R.cell = 90; R.chunk = 18.; R.cubes = True; R.sizes = {1: (512, 512)}; R.few = 34000
     R.layers = {'day_' + h: dict(spp=14) if h in ('dawn', 'morning', 'noon') else dict(spp=24, less=2) for h in ('noon', 'night', 'morning', 'gold', 'dusk', 'dawn')} | {'lamp_' + l: dict(spp=32, less=2) for l in ('windows', 'streets', 'floods', 'signs')}; R.layers['day_gold']['gain'] = 2.4; R.layers['day_dusk']['gain'] = 1.7      # the tower's own shadow lies on the drive in the evening: the eye opens
     R.probes = [((15, 2.4, 9.6), (-40, 0, -14), (70, 40, 60)), ((15, 2.4, 22), (-40, 0, -14), (70, 40, 60))]; R.camera = {'open': True, 'round': True}; R.signed = ['registration_lobby', 'valet_garage', 'strip_luxor']; R.keep = ['stripTraffic', 'jetliner', 'birdFlock']; R.extra['grade'] = {'contrast': 1.24, 'bloom': .16}; R.extra['deep'] = [.5, 2.0]; R.extra['road'] = {'y': -D}
     R.views = dict(door=((13.6, 1.7, 3.4), (15.4, 1.8, -1.6), 62), house=((9.5, 1.8, 6.4), (6.2, 2.2, -1.6), 52), game=((15, 6.4, 37), (15, 2.2, 18), 46), drive=((15, 6.2, 22), (15, 2.4, 4), 46), front=((15, 1.7, 11.5), (15, 2.6, 0), 60), west=((20, 2.2, 22), (4, 1.4, 17), 52), east=((12, 2.6, 25), (27, 1.3, 16), 52), road=((2, 1.7, 19.6), (24, .8, 13.5), 46), top=((15, 26, 33), (15, 0, 14.5), 52), pool=((14.6, 2.6, 11.4), (8, .6, 4), 50), rose=((15, 5, 27.5), (15, 0, 21.5), 50), signs=((16, 2.6, 27), (24, 2.2, 14), 50))
@@ -98,7 +98,7 @@ def hotel(R, H, T):
     for x in (10.6, 12.8, 15, 17.2, 19.4): R.lamp('area', 'lamp_windows', at=(x, 2.0, -1.55), to=(0, -.25, 1), power=3.4, size=(1.6, 3.0), color=HOT)
     lamps = canopy(R, H, T, 9.3, 20.7, -1.6, 4.4, 4.25, 5.15, [(10.05, 3.4), (19.95, 3.4)], 'MANDALAY BAY')
     for x, y, z in lamps: R.lamp('spot', 'lamp_streets', at=(x, y - .06, z), power=9, angle=112, blend=.8, radius=.08, color=HOT)
-    words(R, 'MANDALAY BAY', 15, 4.47, 4.44, size=.42, depth=.06, res=3); R.lamp('area', 'lamp_signs', at=(15, 4.7, 5.2), to=(0, -.55, .3), power=14, size=(10.6, .3), color=(1, .74, .40)); R.lamp('area', 'lamp_signs', at=(15, 5.0, 5.1), to=(0, .1, -1), power=3, size=(9, .3), color=HOT)
+    words(R, 'MANDALAY BAY', 15, 4.47, 4.44, size=.42, depth=.06, res=3, mat='glow_letters'); R.lamp('area', 'lamp_signs', at=(15, 4.7, 5.2), to=(0, -.55, .3), power=14, size=(10.6, .3), color=(1, .74, .40)); R.lamp('area', 'lamp_signs', at=(15, 5.0, 5.1), to=(0, .1, -1), power=3, size=(9, .3), color=HOT)
     # the carpet: small cubes, a pile high
     P = orn.carpet(q_(2.4), q_(8.8)); tones = [T.H.look([c], rough=.97, vary=.12, grain=1) for c in (0x9c1f2c, 0x4a0f1c, 0xd9a44e, 0xf0e2c4, 0x1d5f66, 0xb23440, 0xe08a4a)]
     with H.group('rug', cut=0, mirror=0): H.stamp(np.array([t.ids()[0] for t in tones], np.uint16)[P][:, None, :], H.c(13.8, 0), H.c(0, 1), H.c(1.75, 2))
@@ -111,6 +111,9 @@ def spouts(x, z):
 
 
 def garden(R, H, T):
+    # letters that are cream by day and burn at night
+    R.extra['materials'] = {'glow_letters': {'color': [.86, .72, .46], 'emit': [2.6, 2.1, 1.4], 'metal': 0, 'rough': .35}}
+    R.extra['furnish'] = {'most': [3e4, 6e4], 'clear': .5}; R.webp = 87
     R.extra['spouts'] = [[round(v, 3) for v in s] for x in (8.5, 21.5) for s in spouts(x, 5.5)]
     for x in (8.5, 21.5): basin(H, T, (x - 2.8, 3.7, x + 2.8, 7.2)); bowls(H, T, x, 5.5); bed(H, T, (x - 3.5, 2.05, x + 3.5, 3.10), .5)
     for x in (12.2, 17.8): block(H, T, (x - .65, 4.7, x + .65, 6.8), [(0, .10, .05, T.base_stone), (.10, .40, 0, T.pale_stone), (.35, .375, .025, T.gold1), (.40, .50, .05, T.pale_stone1)]); [w.panel(4, 5, q_(L) - 4, 13, [(1, 1, T.pale_stone1), (None, 0, T.sea1)]) for w, L in H.faces((x - .65, 4.7, x + .65, 6.8)).values()]
@@ -141,8 +144,8 @@ def signs(R, H, T):
         S = [(math.sin(math.pi * k / 8) * (.46 if k % 2 == 0 else .15), math.cos(math.pi * k / 8) * (.46 if k % 2 == 0 else .15)) for k in range(16)]; plate(H, S, x, 4.35, z - .075, z + .075, T.gold1)
         for i, u in enumerate((-1.05, -.70, -.35, 0, .35, .70, 1.05)): H.shape_(x + u - .2, 3.70, z - .15, x + u + .2, 4.10, z + .20, T.white1, lambda X, Y, Z, c=x + u, h=3.90 - .10 * abs(i - 3): np.hypot(X - c, Y - h) < .165)
     with neon(): dots(H, pts_grown(pts, .05), x, y, z + .15, z + .225, [T.n_amber1, T.n_white1], .115); tube(H, S, x, 4.35, z + .075, z + .10, T.n_red1, 1.6, True); [tube(H, [(u + .145 * math.cos(t), -.10 * abs(i - 3) + .145 * math.sin(t)) for t in np.linspace(0, 2 * math.pi, 20)], x, 3.90, z + .20, z + .225, T.n_cyan1, 1.2) for i, u in enumerate((-1.05, -.70, -.35, 0, .35, .70, 1.05))]
-    for i, (c, u) in enumerate(zip('WELCOME', (-1.05, -.70, -.35, 0, .35, .70, 1.05))): words(R, c, x + u, 3.90 - .10 * abs(i - 3) - .10, z + .202, size=.20, depth=.02, mat='enamel', c=0xc01c28)
-    for t, size, yy, c, font in (('to Fabulous', .22, 3.13, 0x1c3f8c, 'yell'), ('LAS VEGAS', .44, 2.58, 0xc01c28, 'figb'), ('Nevada', .20, 2.29, 0x1c3f8c, 'yell')): words(R, t, x, yy + .03, z + .178, size=size, depth=.02, mat='enamel', c=c, font=font)
+    for i, (c, u) in enumerate(zip('WELCOME', (-1.05, -.70, -.35, 0, .35, .70, 1.05))): words(R, c, x + u, 3.90 - .10 * abs(i - 3) - .10, z + .205, size=.20, depth=.04, mat='enamel', c=0xc01c28)
+    for t, size, yy, c, font in (('to Fabulous', .22, 3.13, 0x1c3f8c, 'yell'), ('LAS VEGAS', .44, 2.58, 0xc01c28, 'figb'), ('Nevada', .20, 2.29, 0x1c3f8c, 'yell')): words(R, t, x, yy + .03, z + .18, size=size, depth=.05, mat='enamel', c=c, font=font)
     # the arrow of a motel
     x, z = 3.2, 19.4; block(H, T, (x - .85, z - .45, x + .85, z + .45), [(0, .05, .05, T.base_stone), (.05, .20, 0, T.gravel)])
     with H.group('arrow', cut=1):
@@ -163,7 +166,7 @@ def signs(R, H, T):
         for u in (.2, 3.2): f.panel(q_(u) - 5, 48, q_(u) + 5, 184, [(1, 1, W), (None, 0, T.sea1)]); f.stamp(medallion(T, 5), q_(u) - 5, 14, 2)
         f.cells(q_(.25), 190, -1, q_(3.15), 219, 0, T.sea1, 'full'); H.box(x - .5, 5.7, z - .1, x + .5, 5.85, z + .1, W); H.box(x - .25, 5.85, z - .1, x + .25, 6.0, z + .1, W); H.box(x - .10, 6.0, z - .1, x + .10, 6.1, z + .1, G)
     with neon(): f.cells(q_(.25), 189, 1, q_(3.15), 190, 2, T.n_cyan1); f.cells(q_(.25), 219, 1, q_(3.15), 220, 2, T.n_cyan1); [f.cells(u, v, 3, u + 2, v + 2, 4, T.n_amber1 if (v // 6) % 2 else T.n_white1) for v in range(48, 184, 6) for u in (q_(.4) - 6, q_(3.0) + 4)]
-    words(R, 'Mandalay Bay', x, 4.98, z + .305, size=.30, depth=.05, res=3); y0, y1 = 1.28, 4.52; R.add('p_screen', quad((x - 1.27, y0, z + .355), (x + 1.27, y0, z + .355), (x + 1.27, y1, z + .355), (x - 1.27, y1, z + .355), uv=((0, 0), (1, 0), (1, 1), (0, 1))), dens=0, live='screen:boulevard', cut=1)
+    words(R, 'Mandalay Bay', x, 4.98, z + .305, size=.30, depth=.05, res=3, mat='glow_letters'); y0, y1 = 1.28, 4.52; R.add('p_screen', quad((x - 1.27, y0, z + .355), (x + 1.27, y0, z + .355), (x + 1.27, y1, z + .355), (x - 1.27, y1, z + .355), uv=((0, 0), (1, 0), (1, 1), (0, 1))), dens=0, live='screen:boulevard', cut=1)
 
 
 def pts_grown(P, d):
@@ -190,7 +193,7 @@ def pavement(R, H, T):
     words(R, 'The Deuce', 7.0, 2.455, z1 + .252, size=.09, depth=.02, mat='enamel', c=0xffe0a0)
     # gates: to the valet, and to the pyramid
     with H.group('gate_valet', cut=1): f, b, v, t = portal(H, T, 1.9, 22.5, 90, 2.7, 2.75, .5); f.cells(-q_(1.5), v + 5, -1, q_(1.5), t - 8, 0, T.sea1, 'full'); f.panel(-q_(1.5), v + 4, q_(1.5), t - 7, [(1, 1, T.gold1)])
-    words(R, 'Valet', 2.155, 3.02, 22.5, 90, .34, .05)
+    words(R, 'Valet', 2.155, 3.02, 22.5, 90, .34, .05, mat='glow_letters')
     with H.group('gate_luxor', cut=1, hide=NEAR):
         f, b, v, t = portal(H, T, 15.5, 27.9, 0, 3.4, 3.0, .5, .5, 'onyx', 'gold1', .75)
         for w in (f, b):
@@ -198,7 +201,7 @@ def pavement(R, H, T):
             for s in (-1, 1):
                 for k, (l, th) in enumerate(((44, 2), (38, 2), (30, 2), (20, 2))): u0, u1 = sorted((s * (r + 14), s * (r + 14 + l))); w.cells(u0, c + 5 - k * 3, 0, u1, c + 5 - k * 3 + th, 1, T.gold1 if k % 2 == 0 else T.sea1)
         with H.group('neon_luxor', lamp='lamp_signs', light=0, cut=1, hide=NEAR): f.cells(-q_(1.7), v - 1, 1, q_(1.7), v, 2, T.n_cyan1); b.cells(-q_(1.7), v - 1, 1, q_(1.7), v, 2, T.n_cyan1)
-    words(R, 'Luxor', 15.5, 3.22, 28.16, 0, .26, .04, hide=NEAR); words(R, 'Luxor', 15.5, 3.22, 27.64, 180, .26, .04, hide=NEAR)
+    words(R, 'Luxor', 15.5, 3.22, 28.16, 0, .26, .05, mat='glow_letters', hide=NEAR); words(R, 'Luxor', 15.5, 3.22, 27.64, 180, .26, .05, mat='glow_letters', hide=NEAR)
     # signposts
     for lines, x, z in ((['Valet parking'], 3.4, 20.7), (['Taxi line'], 7.2, 24.4), (['Luxor', 'Excalibur'], 18.2, 25.6)):
         with H.group('posts', cut=1):
@@ -271,5 +274,5 @@ def plants(R):
     put('agave', *[(x, z, r, s) for x, z, r, s in zip(num(-7, -1.6, 4), num(3.4, 6.2, 4), num(0, 360, 4), num(.7, 1.1, 4))], *[(x, z, r, s) for x, z, r, s in zip(num(31.5, 38, 4), num(2.5, 6, 4), num(0, 360, 4), num(.7, 1.1, 4))], (12.5, 3.5, 30, .62, .72), (17.5, 3.5, 100, .62, .72), lo=True)
     put('shrub_round', *[(x, z, r, s) for x, z, r, s in zip(np.r_[num(-14, -5, 5), num(33, 48, 6)], num(-3, 5.6, 11), num(0, 360, 11), num(.9, 1.6, 11))], lo=True); put('bougainvillea', (.4, 5.9, 0, .9), (29.7, 3.0, 90, 1), (9.7, .9, 0, .8), (20.3, .9, 90, .8), (-3, 23.6, 0, 1), (-3.4, 21.4, 50, 1.1), spare=('p_bark',))
     put('stone_elephant', (12.2, 5.75, 10, .74, .5), (17.8, 5.75, -10, .74, .5)); put('flagpole', (9.2, 7.45, 0), (20.8, 7.45, 0)); put('bench', (11.6, 20.6, 90), (18.4, 20.6, -90)); put('bin', (11.7, 19.0), (18.9, 18.95), (3.2, 23.9)); put('hydrant', (1.7, 18.95, 0)); put('news_rack', (22.6, 18.75, 0)); put('bollard', *[(x, 11.7) for x in (12.8, 17.2)], *[(x, 18.35) for x in (12.8, 17.2)], *[(x, 28.9) for x in (14.4, 16.6)])
-    put('hotdog_cart', (24.6, 21.8)); put('cafe_table', (23.6, 23.6), (25.6, 24.6, 30)); put('cafe_stool', (22.9, 23.6), (24.3, 23.6), (24.9, 24.6), (26.3, 24.6)); put('busker_case', (20.4, 25.3, 10)); put('amp_stack', (18.9, 24.0, 20)); put('mic_stand', (20.1, 24.75, 0)); put('traffic_signal', (17.35, 15, -90, .82), (12.65, 15, 90, .82)); put('rope_140', (8.8, 22.9), (10.2, 22.9)); put('stanchion', (8.1, 22.9), (9.5, 22.9), (10.9, 22.9))
+    put('hotdog_cart', (24.6, 21.8)); put('cafe_table', (23.6, 23.6), (25.6, 24.6, 30)); put('cafe_stool', (22.9, 23.6), (24.3, 23.6), (24.9, 24.6), (26.3, 24.6)); put('busker_case', (20.4, 25.3, 10)); put('amp_stack', (18.9, 24.0, 20)); put('mic_stand', (20.1, 24.75, 0)); put('traffic_signal', (17.35, 15, -90, .74), (12.65, 15, 90, .74)); put('rope_140', (8.8, 22.9), (10.2, 22.9)); put('stanchion', (8.1, 22.9), (9.5, 22.9), (10.9, 22.9))
     seats = ('p_leather', 'p_plastic'); put('car_limo', (8.2, 9.2, 90), spare=seats); put('car_taxi', (6, 26.6, 90), (23.8, 9.2, -90), spare=seats)

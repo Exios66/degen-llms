@@ -57,6 +57,7 @@ def leather(R, H, T, w, wide, h):
 
 
 def overhead(R, H, T):
+    for x in (6.5, 15.5, 24.5): R.lamp('area', at=(x, 4.2, 27.6), to=(0, -.4, -1), power=15, size=(7.5, .5), color=WARM)      # from the front, or what the walker sees of people and things would lie in the dark
     with H.group('ceiling', cut=0):
         H.box(X0 - .1, H_, Z0 - .1, X1 + .1, H_ + .1, Z1 + .1, T.walnut); H.box(14, H_, Z1, 17, H_ + .1, 29.4, T.walnut)
         coffers(R, T, (X0 + .55, 17.6, X1 - .55, Z1 - .45), H_, (9, 4), 3.4); coffers(R, T, (X0 + .55, Z0 + .55, X1 - .55, 7.4), H_, (9, 2), 3.4); coffers(R, T, (X0 + .55, 7.4, 8.4, 17.6), H_, (2, 4), 3.4); coffers(R, T, (22.6, 7.4, X1 - .55, 17.6), H_, (2, 4), 3.4)
@@ -88,7 +89,7 @@ def ground(R, H, T):
     n, m = int((X1 - X0) / .05), int((29.4 - .9) / .05); z00 = .9; X, Z = np.meshgrid(X0 + (np.arange(n) + .5) * .05, z00 + (np.arange(m) + .5) * .05, indexing='ij'); i, j = np.meshgrid(np.arange(n), np.arange(m), indexing='ij'); inn = lambda a, b, c, d: (X > a) & (X < a + c) & (Z > b) & (Z < b + d)
     path = inn(14, 6, 3, 2) | inn(6, 7, 1.6, 12) | inn(22.4, 7, 1.6, 12) | inn(2, 18, 26, 1.4) | inn(14, 19, 3, 10.4) | inn(2, 14, 4.6, 3) | inn(23.4, 14, 4.6, 3) | inn(6, 6.4, 18, 1.4); wood = inn(3.9, 19.4, 10.1, 8.6); black = inn(17, 19.4, 11, 8.6); vip = inn(13, 0, 5, 6.4) & ~path; pit_ = inn(8.6, 7.6, 13.8, 10) & ~path
     carpet_ = ~(path | wood | black)
-    with H.group('floor', mirror=1, cut=0):
+    with H.group('floor', mirror=.42, cut=0):
         CREAM, PALE, BROWN, BLACK, GOLD, WHITE, GREEN, OAK, OAK2, WAL = range(10); oak = H.look([0x8a5630, 0x965f36, 0x7e4d2a], lambda i, j, k: dice(i // 3, 0, k // 3, 5) * 3, rough=.2, vary=.08, coat=.6); oak2 = H.look([0xa8703f, 0xb27a48], lambda i, j, k: dice(i // 3, 0, k // 3, 6) * 2, rough=.2, vary=.08, coat=.6); L = [T.cream_stone, T.pale, T.brown, T.black, T.goldstone, T.white_stone, T.green, oak, oak2, T.mahogany]; F = np.zeros((n, m), int)
         # paths of cream marble with a chain of lozenges, dark borders
         e = carpets.edge(path); F[path] = CREAM; F[path & (e < 5)] = BLACK; F[path & (e == 5)] = GOLD; F[path & (e == 0)] = GOLD; run = i + j; F[path & (e > 0) & (e < 5) & (np.abs(np.mod(run, 10) - 4.5) + np.abs(e - 2.5) * 1.0 < 1.6)] = GOLD

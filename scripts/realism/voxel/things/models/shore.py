@@ -78,9 +78,9 @@ def beach_rope(v): v.tube([(-.9 + 1.8 * t, .71 - .16 * (1 - (2 * t - 1) ** 2), 0
 @thing('wicker_pod', cell=.0125, far='half')
 def wicker_pod(v):
     """a hooded seat of wicker with a pale mattress, open to +z"""
-    W = lambda i, j, k, x, y, z: (('wood #2c2a30', 'wood #211f25', 'wood #3a373e'), np.where((i // 2 + k // 2 + j // 2) % 2 == 0, 0, np.where(hash3(i // 2, j // 2, k // 2) < .25, 2, 1)))
+    W = lambda i, j, k, x, y, z: (('wood #6f4e34', 'wood #5c3f29', 'wood #825d3f'), np.where((i // 2 + k // 2 + j // 2) % 2 == 0, 0, np.where(hash3(i // 2, j // 2, k // 2) < .25, 2, 1)))
     v.sdf(lambda x, y, z: (np.hypot(x, z) <= .88) & (y <= .34 - .04 * (np.hypot(x, z) > .85)), (-.9, 0, -.9), (.9, .3375, .9), W); v.cyl(0, 0, .3375, .4875, .82, c='cloth #f0eadd'); v.cyl(0, 0, .4, .4125, .8275, c='cloth #cfc4ac')
-    v.sdf(lambda x, y, z: (lambda r, t: (r <= .95) & (r > .90) & (y > .28) & (t < 100) & (t > -8))(np.sqrt(x ** 2 + (y - .35) ** 2 + z ** 2), np.degrees(np.arctan2(y - .35, -z))), (-.96, .28, -.96), (.96, 1.32, .3), W)
+    v.sdf(lambda x, y, z: (lambda r, t: (r <= .95) & (r > .90) & (y > .28) & (t < 100) & (t > -8))(np.sqrt(x ** 2 + (y - .35) ** 2 + z ** 2), np.degrees(np.arctan2(y - .35, -z))), (-.96, .28, -.96), (.96, 1.32, .3), W); v.sdf(lambda x, y, z: (lambda r, t: (r <= .965) & (r > .90) & (y > .28) & (((t > 92) & (t < 100)) | ((t > 40) & (t < 46))))(np.sqrt(x ** 2 + (y - .35) ** 2 + z ** 2), np.degrees(np.arctan2(y - .35, -z))), (-.98, .28, -.98), (.98, 1.34, .3), 'cloth #efe6d2')
     for x, r in ((-.42, 12), (0, 0), (.42, -12)):
         with v.at(x, .66, -.52, rx=-22, ry=r): v.ball(0, 0, 0, .21, .19, .08, 'cloth #a82329' if x else 'cloth #f0eadd', p=3.4)
 

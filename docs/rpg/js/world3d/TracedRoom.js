@@ -84,7 +84,7 @@ export class TracedRoom extends Room {
   _city(spec) {
     const own = this.theme.city === true ? {} : this.theme.city ?? {}; const glass = [this.theme.glass ?? []].flat()[0]; const at = spec.city?.place ?? own.place ?? glass?.place ?? this.mapId;
     if (spec.city === false || !(typeof at === "object" || PLACES[at])) return;
-    const bearing = spec.city?.bearing ?? own.bearing; const front = `${at}_front`; const look = (place, options) => { const view = new Skyline(place, { quality: this.quality, linear: true, lens: 1, dip: 0, bearing, soft: 0.8, ...options }); this.scene.add(view.group); this.scene.userData.still.push(view.group); return view; };
+    const bearing = spec.city?.bearing ?? own.bearing; const front = `${at}_front`; const look = (place, options) => { const view = new Skyline(place, { quality: this.quality, linear: true, lens: spec.city?.lens ?? 1, dip: spec.city?.dip ?? 0, bearing, soft: 0.8, ...options }); this.scene.add(view.group); this.scene.userData.still.push(view.group); return view; };
     if (spec.city?.behind) { this._round = () => look(at); return; }
     const fine = typeof at === "string" && PICTURES[front] && (this.quality !== "low" || (spec.city?.sharp && (globalThis.devicePixelRatio ?? 1) >= 2)); this.city = fine ? look(PLACES[at], { name: front, sharp: true }) : look(at);
     if (fine) { this.ring = look(at, { quality: "low" }); this.ring.group.visible = false; this._round = () => look(at); }

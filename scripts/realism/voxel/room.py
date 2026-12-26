@@ -35,9 +35,12 @@ def divided(H, seeds, W, light=2, clean=False):
     """the faces of a grid that can be seen from the seeds (cells) as parts: one for each group, and those of the house itself by pieces of the plan W metres wide. clean: no face reaches from one piece into the next. A group with back=0 stands at the north edge, where no camera gets behind it: the simpler room leaves out what looks north"""
     P = H.P; kind, mix, grp = P.tables(); r = native.rects(H.grid, native.air(H.grid, seeds), kind, mix, grp, 1020); parts = []; gives = [g for g, name in enumerate(P.groups) if H.fields.get(name, {}).get('gives')]
     if gives:      # what gives way as a whole must not leave a hole: everything else gets its faces as if it were not there
-        bare = H.grid.copy(); own = np.isin(grp, gives); own[[0, 65535]] = False
-        for x in range(0, bare.shape[0], 64): b = bare[x:x + 64]; b[own[b]] = 0
-        rest = native.rects(bare, native.air(bare, seeds), kind, mix, grp, 1020); r = np.concatenate([r[np.isin(r[:, 7], gives)], rest[~np.isin(rest[:, 7], gives)]]); del bare
+        own = np.isin(grp, gives); own[[0, 65535]] = False; kept = []      # taken out of the grid itself for a moment: a second one would be a gigabyte
+        for x in range(0, H.grid.shape[0], 64): b = H.grid[x:x + 64]; m = np.flatnonzero(own[b]); kept.append((m, b.ravel()[m])); b.reshape(-1)[m] = 0
+        try: rest = native.rects(H.grid, native.air(H.grid, seeds), kind, mix, grp, 1020)
+        finally:
+            for x, (m, was) in zip(range(0, H.grid.shape[0], 64), kept): H.grid[x:x + 64].reshape(-1)[m] = was
+        r = np.concatenate([r[np.isin(r[:, 7], gives)], rest[~np.isin(rest[:, 7], gives)]])
     away = [g for g, name in enumerate(P.groups) if H.fields.get(name, {}).get('back', 1) == 0]
     if clean and away: r = r[~(np.isin(r[:, 7], away) & (r[:, 0] == 5))]
     if clean: r = cut_up(r, H, W, [g for g, name in enumerate(P.groups) if name in TILED])

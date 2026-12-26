@@ -10,7 +10,7 @@ H_ = 5.9; X0, X1, Z0, Z1 = 2, 28, 2, 28; HALL = (X0, Z0, X1, Z1); COUNTERS = ((1
 
 
 def build(R):
-    R.volume = (2.6, 2.6, 27.4, 27.6, 2.07, [.4, 1.3, 2.7, 5.0]); R.layers = {'always': dict(spp=24)}; R.world = None; R.cubes = True; R.even = True; R.extra['materials'] = {k: dict(v) for k, v in MATS.items()}; R.coarse = dict(least=dict(horse=2, stable=2), flat=('rugs',))
+    R.volume = (2.6, 2.6, 27.4, 27.6, 2.07, [.4, 1.3, 2.7, 5.0]); R.layers = {'always': dict(spp=24)}; R.world = None; R.cubes = True; R.even = True; R.extra['materials'] = {k: dict(v) for k, v in MATS.items()}; R.coarse = dict(least=dict(horse=2, stable=2), flat=('rugs',), twice={'ceiling': (2, None)})
     R.look = 'always'; R.extra['grade'] = {'contrast': 1.22, 'sat': 1.1, 'bloom': .16}; R.extra['deep'] = [.5, 2.0]; R.white = (1.62, 1.78, 2.05); R.cell = 60; box_ = ((X0, 0, Z0), (X1, H_, Z1)); R.probes = [((15, 2.4, 11), *box_), ((15, 2.4, 21), *box_), ((6, 2.2, 14), *box_), ((24, 2.2, 14), *box_)]
     R.camera = dict(roof=H_ - .1, min=[X0 + .5, Z0 + 1], max=[X1 - .5, 36], end=Z1 - .3, front=True, back=.015, walls=[X0, X1, Z1 - .09]); R.signed = ['main_resort']; R.seats = []; R.keep = []
     R.views = dict(game=((15, 2.9, 24.4), (15, 2.0, 15), 46), wall=((15, 2.9, 18.2), (15, 2.4, 6), 46), west=((7, 2.9, 23.5), (7, 2.2, 14), 46), east=((23, 2.9, 23.5), (23, 2.2, 14), 46), horse=((7, 2.9, 31), (6.8, 2.0, 22), 46), stable=((23, 2.9, 31), (23.2, 2.0, 22), 46), lounge=((15, 2.9, 32), (15, 2.0, 23), 46), door=((23.5, 2.9, 24), (24.5, 2.0, 16), 46), counter=((11, 2.9, 14.4), (11, 2.0, 5), 46), plan=((15, 25, 15.1), (15, 0, 15), 60), up=((15, 1.7, 22), (15, 5.4, 12), 60))
@@ -31,7 +31,7 @@ def shell(R, H, T):
 
 def roof(R, H, T):
     with H.group('ceiling', cut=0):
-        H.box(X0 - .1, H_, Z0 - .1, X1 + .1, H_ + .1, Z1 + .1, T.night); top = rings(R, T, 15, 13.4, 11.6, 9.4, H_)
+        H.box(X0 - .1, H_, Z0 - .1, X1 + .1, H_ + .1, Z1 + .1, T.night); top = rings(R, T, 15, 13.4, 11.6, 9.4, H_); H.blunt(X0 - .1, H_ + .05, Z0 - .1, X1 + .1, top + .1, Z1 + .1)
         for z in (24.0, 26.4): H.box(X0, H_ - .05, z - .1, X1, H_, z + .1, T.walnut1); H.box(X0, H_ - .075, z - .0125, X1, H_ - .05, z + .0125, T.ice1)
     for x, z, r in ((X0 + .45, 12.6, 90), (X1 - .45, 12.6, -90), (X0 + .45, 19.2, 90), (X1 - .45, 20.3, -90)): a = 1 if r == 90 else -1; floods(R, T, x, 5.35, z, r, 26, (a * .9, -1, 0))
     with H.group('cube', cut=0, mirror=0):      # the board over the field, a side for everybody
@@ -79,7 +79,7 @@ def seats(R, H, T):
     for x in (6.3, 15, 23.7):
         for z, y in ((9.4, 0), (12.4, .15)) + (((15.4, .30),) if x < 7 else ()): 
             with H.group(f'tier_{int(x)}_{int(z)}', cut=1): tier(R, T, x, z, y)
-    P = ((12.9, 15.7), (15, 16.3), (17.1, 15.7)); put(R, 'cocktail_table', *P); put(R, 'glasses', *[(x, z, i * 70, .9, .80) for i, (x, z) in enumerate(P)], model='glass_tumblers', lo=True); put(R, 'bar_stool', *[(x + s * .66, z + .32, -s * 115) for x, z in P for s in (-1, 1)], lo=True, tint=(.16, .28, .55))
+    P = ((12.9, 15.7), (15, 16.3), (17.1, 15.7)); put(R, 'cocktail_table', *P); put(R, 'glasses', *[(x, z, i * 70, .9, .80) for i, (x, z) in enumerate(P)], model='glass_tumblers', lo=True); put(R, 'bar_stool', *[(x + s * (.66 if z < 16 else .84), z + (.32 if z < 16 else -.06), -s * (115 if z < 16 else 92)) for x, z in P for s in (-1, 1)], lo=True, tint=(.16, .28, .55))
     with H.group('cart', cut=1, gives=1): snackcart(R, T, 20.8, 16.1)
     with H.group('slips', cut=1):
         x, z = 23.9, 15; H.box(x - .62, .36, z - .36, x + .62, .42, z + .36, T.walnut1); H.box(x - .64, .40, z - .38, x + .64, .425, z + .38, T.gold1); H.box(x - .60, .425, z - .34, x + .60, .4375, z + .34, T.black1); [H.box(x + a - .04, 0, z + b - .04, x + a + .04, .36, z + b + .04, T.walnut1) for a in (-.55, .55) for b in (-.29, .29)]; g = np.random.default_rng(5); paper = H.look([0xf4efe2], rough=.9, vary=.05, grain=1)
@@ -98,4 +98,4 @@ def horses(R, H, T):
 def south(R, H, T):
     put(R, 'sofa_3', (15, 20.6), tint=(.50, .22, .12)); put(R, 'sofa_leather', (12.55, 22.4, 90), (17.45, 22.4, -90)); P = ((14.4, 22.5), (15.7, 22.5)); put(R, 'cocktail_table', *P); put(R, 'glasses', *[(x, z, i * 90, .9, .80) for i, (x, z) in enumerate(P)], model='glass_tumblers', lo=True)
     with H.group('boxes', cut=1): divider(R, T, 8, 26.2, 4.0, 0, seed=1); divider(R, T, 22, 26.2, 4.0, 0, seed=4); divider(R, T, 15, 26.4, 2.6, 0, seed=7)
-    put(R, 'ginger', (3.4, 24.6), (26.6, 24.6, 90), (11.6, 19, 140), (18.4, 19, 210), model='ginger_pot', lo=True); put(R, 'kentia', (2.9, 26.3, 0, .84), (27.1, 26.3, 90, .84), (2.95, 7, 160, .84), (27.05, 7.9, 220, .84), model='kentia_brass')
+    put(R, 'ginger', (3.4, 24.6), (26.6, 24.6, 90), (11.6, 18.55, 140), (18.4, 18.55, 210), model='ginger_pot', lo=True); put(R, 'kentia', (2.55, 26.9, 0, .72), (27.45, 26.9, 90, .72), (2.55, 7, 160, .72), (27.45, 7.9, 220, .72), model='kentia_brass')

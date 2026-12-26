@@ -109,7 +109,7 @@ const mandalay_beach = {
 
 const BOOK = { prompt: "Book a cabana", encounter: "pool_cabanas" };
 const cabana = (x, z, c, r = 0, use = null) => ({ p: "cabana", v: { c }, at: [x, z], r, solid: [3.6, 2.6], ...(use ? { use } : {}) });
-const daybed = (x, z, c = 0xa8101e, r = 0) => ({ p: "daybed", v: { c }, at: [x, z], r, solid: [1.9, 1.9] });
+const daybed = (x, z, c = 0xa8101e, r = 0) => ({ p: "daybed", v: { c }, at: [x, z], r, solid: [2.1, 2.1] });
 const tub = (x, z) => ({ p: "hotTub", at: [x, z], use: { prompt: "Get in", encounter: "pool_hot_tubs", area: [x - 2.6, z - 2.6, x + 2.6, z + 2.6] } });
 
 const cabana_row = {
@@ -133,7 +133,7 @@ const cabana_row = {
     cabana(4.2, 3.6, 0x142c96), cabana(8.4, 3.6, 0xa8101e, 0, { ...BOOK, area: [2.4, 2.3, 10.2, 4.9] }),
     cabana(21.6, 3.6, 0xa8101e, 0, { ...BOOK, area: [19.8, 2.3, 27.6, 4.9] }), cabana(25.8, 3.6, 0x142c96),
     { p: "tikiBar", v: { w: 4, sign: "Shade Tax" }, at: [15, 3.7], solid: [4.4, 2.4], use: { prompt: "Order a drink", encounter: "bar_beach_club" } },
-    ...[13.4, 14.5, 15.5, 16.6].map((x) => ({ p: "stool", v: { c: 0x2fb6b4, back: false }, at: [x, 5.35] })),
+    ...[13, 14, 15, 16, 17].map((x) => ({ p: "stool", v: { c: 0x2fb6b4, back: false }, at: [x, 5.35] })),
     { p: "cabCanal", v: { l: 4 }, at: [15, 10] }, { p: "cabCanal", v: { l: 5, k: 2 }, at: [15, 21.5] }, { p: "cabRunner", v: { w: 26, d: 2 }, at: [15, 16.7] },
     { p: "cabBanyan", at: [15, 9.9], y: -0.1, use: { prompt: "Make a wish", area: [13.8, 7.8, 16.2, 12.2], say: ["One lantern per wish. Most of them say \"late checkout\".", "The banyan is two hundred years old. It arrived in 1999 on a truck, already two hundred years old.", "A new one near the bottom reads: \"my chips back\". It is signed with a footprint. Webbed."] } },
     tub(8.5, 8.5), tub(21.5, 8.5), tub(8.5, 21.5), tub(21.5, 21.5),
@@ -144,7 +144,7 @@ const cabana_row = {
     { p: "poolBoard", v: { title: "Hot tubs", lines: ["99 degrees", "All day", "Every day", "Ask Hal why"] }, at: [12.4, 12.1], r: 12, solid: [1, 0.6], use: { prompt: "Read board", say: ["Under \"Every day\" someone has added \"even the ones with rain\". It does not rain. That is Hal's point."] } },
     { p: "poolBoard", v: { title: "7:40 pm", lines: ["Happy hour, held over", "by popular demand", "Do not adjust", "your watch"], c: "#ffb0c8" }, at: [6.6, 13.1], r: 10, solid: [1, 0.6], use: { prompt: "Check the time", say: ["It is always twenty to eight at the Cabana Row bar. Happy hour ends at eight.", "Your phone disagrees. Your phone is not a paying guest."] } },
     { ...daybed(15, 25.8, 0xa8101e), use: { prompt: "Grab a towel", say: ["One towel per guest. You take two. Nobody has ever stopped anybody."] } },
-    { p: "cabMassage", at: [25.6, 12.5], r: 90, solid: [2.1, 1], use: { prompt: "Whisper", say: ["Hot stones, cold cucumber, no phone. He has been here since the 7:40 last Thursday."] } },
+    { p: "cabMassage", at: [25.6, 12.5], r: 90, solid: [2.1, 1.6], use: { prompt: "Whisper", say: ["Hot stones, cold cucumber, no phone. He has been here since the 7:40 last Thursday."] } },
     gary("towel", 10.6, 18.9, ["Gary has a towel on his head and two more under his wing. One towel per guest, Gary.", "He was asked to leave. He was asked in a robe-only area, by a man in a robe, and it went nowhere."], { r: 20 }),
     ...[[4.4, 12.6], [18.9, 13.2], [18.6, 17.7], [11.2, 17.9]].map(([x, z]) => ({ p: "cabMister", at: [x, z], solid: [0.6, 0.6] })),
     { p: "cabLanterns", v: { w: 7.4, h: 4.6, n: 5 }, at: [8.5, 12.3] }, { p: "cabLanterns", v: { w: 7.4, h: 4.6, n: 5, k: 2 }, at: [21.5, 12.3] }, { p: "cabLanterns", v: { w: 7.4, h: 4.6, n: 5, k: 2 }, at: [8.5, 18.1] }, { p: "cabLanterns", v: { w: 7.4, h: 4.6, n: 5 }, at: [21.5, 18.1] },
@@ -156,10 +156,10 @@ const cabana_row = {
   crowd: [
     swimmer(8, 7.4, 20, "sit", -0.42), swimmer(9.6, 8.2, -70, "drink", -0.62), swimmer(7.2, 9.2, 80, "talk", -0.62), swimmer(21.4, 7.3, 0, "sit", -0.42), swimmer(22.7, 8.6, -90, "phone", -0.62),
     swimmer(20.2, 21, 70, "wave", -0.62), swimmer(22.6, 21.6, -80, "talk", -0.62), swimmer(8.6, 20.6, 10, "drink", -0.6), swimmer(7.3, 21.8, 60, "talk", -0.62), swimmer(9.8, 22, -70, "clap", -0.62),
-    { at: [15, 3.4], r: 0, theme: "pool", pose: "serve" }, { at: [14.5, 5.35], r: 180, theme: "pool", pose: "sit", y: 0.2 }, { at: [16.6, 5.35], r: 180, theme: "club", pose: "sit", y: 0.2 },
+    { at: [15, 3.4], r: 0, theme: "pool", pose: "serve" }, { at: [14, 5.35], r: 180, theme: "pool", pose: "sit", y: 0.2 }, { at: [16, 5.35], r: 180, theme: "club", pose: "sit", y: 0.2 },
     { at: [21.6, 3], r: 0, theme: "pool", pose: "sit", y: 0.14 }, { at: [7.9, 3], r: 0, theme: "club", pose: "sit", y: 0.14 }, { at: [8.9, 3], r: 0, theme: "club", pose: "sit", y: 0.14 }, { at: [3.7, 9.5], r: 45, theme: "pool", pose: "sit", y: 0.14 }, { at: [26.4, 9.4], r: -45, theme: "pool", pose: "sit", y: 0.14 },
     { at: [16.6, 12.6], r: 190, theme: "club", pose: "look_up" }, { at: [17.3, 12.4], r: 200, theme: "club", pose: "photo" }, { at: [25.2, 13.4], r: 0, theme: "casino", pose: "talk", look: { outfit: "robe", color: 0xf4ece0, accent: 0xe2ac4a } }, { at: [12.6, 22.4], r: 90, theme: "pool", pose: "look_up" },
-    { path: [[4, 16], [24, 16], [24, 13.2], [19.6, 13.2]], theme: "pool" }, { path: [[13, 11.6], [13, 7], [16.9, 7], [16.9, 11.6]], theme: "club" }, { path: [[13, 24.4], [13, 18.6]], theme: "pool" }, { path: [[17, 18.6], [17, 24.6]], theme: "pool", look: { carry: "towel" } }, { path: [[18, 5.4], [18, 16], [11.8, 16], [11.8, 5.4]], theme: "pool", pose: "tray", look: { carry: "tray", outfit: "polo", color: 0xe2a03a } },
+    { path: [[4, 16], [24, 16], [24, 13.2], [19.6, 13.2], [19.6, 16]], theme: "pool" }, { path: [[13, 11.6], [13, 7], [16.9, 7], [16.9, 11.6]], theme: "club" }, { path: [[13, 24.4], [13, 18.6]], theme: "pool" }, { path: [[17, 18.6], [17, 24.6]], theme: "pool", look: { carry: "towel" } }, { path: [[18, 5.4], [18, 16], [11.8, 16], [11.8, 5.4]], theme: "pool", pose: "tray", look: { carry: "tray", outfit: "polo", color: 0xe2a03a } },
   ],
 };
 
@@ -190,7 +190,7 @@ const beach_club = {
     { p: "clubPineapple", v: { y: 4.4 }, at: [18.9, 21], s: 0.8 },
     { p: "beachFloor", v: { w: 4, d: 3, tones: [0xff5f98, 0xffd35a, 0x4ad8d0] }, at: [15.5, 21], use: { prompt: "Dance", encounter: "pool_beach_club", area: [12, 20, 19, 23] } },
     { p: "tikiBar", v: { w: 6, sign: "Tiki Tide" }, at: [23, 3.7], solid: [6.4, 2.4], use: { prompt: "Order a drink", encounter: "bar_beach_club" } },
-    ...[20.8, 22, 23.2, 24.4, 25.4].map((x, i) => ({ p: "stool", v: { c: i % 2 ? 0xa8101e : 0xf3e6cd, back: false }, at: [x, 5.4] })),
+    ...[21, 22, 23, 24, 25].map((x, i) => ({ p: "stool", v: { c: i % 2 ? 0xa8101e : 0xf3e6cd, back: false }, at: [x, 5.4] })),
     shell(4, 4.1, 30, 0xc4182a), shell(7.1, 3.6, 0, 0xe6d3ae), shell(10.2, 3.9, -20, 0xc4182a),
     clubRow(7.5, 11.5, 90, 6, { use: { prompt: "Lie down", say: ["Bass travels well through a lounger."] } }), clubRow(23.5, 10.7, -90, 6), ...[[6.3, 8.5, true], [6.3, 11.5], [6.3, 14.5, true], [24.9, 8], [24.9, 10.7, true], [24.9, 13.4]].map(([x, z, open]) => brolly(x, z, open)),
     daybed(4, 9.2, 0xa8101e, 80), daybed(4, 13, 0xa8101e, 90), daybed(26.5, 9, 0xa8101e, -80), daybed(26.5, 12, 0xa8101e, -90),
@@ -213,7 +213,7 @@ const beach_club = {
       .map(([x, z, pose], i) => ({ at: [x, z], r: 180 + ((i * 53) % 70) - 35, pose, theme: i % 4 === 3 ? "club" : "pool", ...(pose === "clap" ? { look: { carry: "drink" } } : {}) })),
     swimmer(12.2, 14.9, -20, "cheer", -0.75), swimmer(16.6, 10.6, 30, "cheer", -0.75), swimmer(10.9, 14, 90, "wave", -0.8), swimmer(14.6, 14.6, 10, "swim", -0.68), swimmer(16.6, 14.4, -10, "clap", -0.8), swimmer(19.8, 12.3, -80, "photo", -0.8), swimmer(16.4, 8.9, 10, "look_up", -0.8), swimmer(17.6, 13.8, 20, "swim", -0.68),
     { at: [18.9, 9.8], r: 20, pose: "sit", theme: "pool", y: -0.25 }, { at: [18.6, 14.1], r: 60, pose: "sit", theme: "pool", y: -0.1 },
-    { at: [23, 3.4], r: 0, theme: "pool", pose: "serve" }, { at: [22, 5.4], r: 180, theme: "club", pose: "sit", y: 0.2 }, { at: [24.4, 5.4], r: 180, theme: "pool", pose: "sit", y: 0.2 },
+    { at: [23, 3.4], r: 0, theme: "pool", pose: "serve" }, { at: [22, 5.4], r: 180, theme: "club", pose: "sit", y: 0.2 }, { at: [24, 5.4], r: 180, theme: "pool", pose: "sit", y: 0.2 },
     { at: [4, 20.4], r: 90, pose: "sit", theme: "club", y: 0.02 }, { at: [7.9, 21], r: -90, pose: "sit", theme: "pool", y: 0.02 }, { at: [7.1, 3.8], r: 0, pose: "sit", theme: "club", y: 0.14 }, { at: [26.2, 9], r: -80, pose: "sleep", theme: "pool", y: 0.14 },
     { at: [22.7, 21.4], r: 60, pose: "talk", theme: "pool" }, { at: [24.6, 24.6], r: 210, pose: "point", theme: "pool" }, { at: [22.5, 24.2], r: 120, pose: "clap", theme: "pool" },
     { path: [[21.6, 7], [21.6, 16.6], [9.5, 16.6], [9.5, 7]], theme: "pool" }, { path: [[15.5, 4], [15.5, 7], [22, 7]], theme: "club" }, { path: [[9.5, 24.8], [21, 24.8], [21.6, 17], [9.6, 17]], theme: "pool", pose: "tray", look: { carry: "tray", outfit: "polo", color: 0xc4182a } },
@@ -241,11 +241,11 @@ const rave_stage = {
     { p: "poolSpeakers", at: [9.2, 8.6], solid: [1.1, 0.9] }, { p: "poolSpeakers", at: [21.8, 8.6], solid: [1.1, 0.9] },
     { p: "laserFan", at: [7.3, 5], y: 4.6 }, { p: "laserFan", v: { c: 0xff5ad0 }, at: [23.7, 5], y: 4.6 }, { p: "laserFan", v: { c: 0x5ab4ff, n: 6 }, at: [15.5, 4.6], y: 6.9 },
     { p: "neonBar", at: [4, 15], r: 90, solid: [4, 2], use: { prompt: "Order a drink", encounter: "bar_beach_club" } }, { p: "neonBar", v: { c: 0x35e0ff, c2: 0xff4fb8 }, at: [26, 15], r: -90, solid: [4, 2], use: { prompt: "Order a drink", encounter: "bar_beach_club" } },
-    ...[13.6, 15, 16.4].flatMap((z) => [{ p: "stool", v: { c: 0x7a4ce0, back: false }, at: [5.5, z] }, { p: "stool", v: { c: 0x7a4ce0, back: false }, at: [24.5, z] }]),
+    ...[14, 15, 16].flatMap((z) => [{ p: "stool", v: { c: 0x7a4ce0, back: false }, at: [5.5, z] }, { p: "stool", v: { c: 0x7a4ce0, back: false }, at: [24.5, z] }]),
     { p: "glowSticks", at: [9, 19], solid: [0.7, 0.7], use: { prompt: "Take a glow stick", say: [{ say: "It is already glowing. It was glowing before you got here.", when: AFTER_DARK }, { say: "It is glowing. The sun is glowing harder. Try again at dusk.", when: DAYLIGHT }, "You now have eleven glow sticks and no pockets."] } },
     { p: "lightPools", at: [15.5, 15.5] }, { p: "lightPools", v: { w: 12, d: 6, tones: [0x35e0ff, 0xff4fb8, 0x9a5aff] }, at: [15.5, 23.4] },
     { p: "raveWands", v: { spots: CROWD.filter(([, , pose]) => pose === "cheer").map(([x, z]) => [x - 15.5, z - 15]) }, at: [15.5, 15], when: AFTER_DARK },
-    { p: "ravePuppet", at: [8.4, 14.6], use: { prompt: "Look up", say: ["A jellyfish on a stick. Its bearer has a pilot's licence, and this is what he does instead.", "It is a loan from the reef next door. The reef does not know."] } }, { p: "ravePuppet", v: { kind: "squid", c: 0x5ae8ff, c2: 0xb46aff, h: 3 }, at: [22.6, 14.4] }, { p: "ravePuppet", v: { kind: "fish", c: 0xffa04a, c2: 0xff5ac0, h: 2.9 }, at: [21.3, 19] }, { p: "raveTotem", at: [10.2, 18.2] }, { p: "raveTotem", v: { kind: "ray" }, at: [11.6, 24.6] },
+    { p: "ravePuppet", at: [8.4, 14.6], solid: [0.3, 0.3], use: { prompt: "Look up", say: ["A jellyfish on a stick. Its bearer has a pilot's licence, and this is what he does instead.", "It is a loan from the reef next door. The reef does not know."] } }, { p: "ravePuppet", v: { kind: "squid", c: 0x5ae8ff, c2: 0xb46aff, h: 3 }, at: [22.6, 14.4], solid: [0.3, 0.3] }, { p: "ravePuppet", v: { kind: "fish", c: 0xffa04a, c2: 0xff5ac0, h: 2.9 }, at: [21.3, 19] }, { p: "raveTotem", at: [10.2, 18.2] }, { p: "raveTotem", v: { kind: "ray" }, at: [11.6, 24.6] },
     { p: "raveOrb", at: [12.6, 14.4] }, { p: "raveOrb", v: { c: 0x4ae0ff, r: 0.7, phase: 0.45 }, at: [19, 16] },
     { p: "ravePodium", at: [8, 9.4], solid: [1.3, 1.3], use: { prompt: "Ask for a turn", say: ["There is a list. You are on it, under \"maybe\"."] } }, { p: "ravePodium", v: { c: 0xff5ac8, k: 3 }, at: [23, 9.4], solid: [1.3, 1.3] },
     { p: "glowSticks", at: [21.6, 20.6] }, { p: "glowSticks", at: [12.6, 24.8] }, { p: "glowSticks", at: [18.4, 26.4] },
@@ -264,7 +264,7 @@ const rave_stage = {
     ...CROWD.map(([x, z, pose], i) => ({ at: [x, z], r: 180 + (15.5 - x) * -2 + ((i * 47) % 30) - 15, pose, theme: i % 3 ? "club" : "pool", ...(i % 9 === 4 ? {} : { when: AFTER_DARK }) })),
     { at: [11.4, 9.9], r: 150, pose: "sweep", when: DAYLIGHT, look: { outfit: "polo", color: 0x26242c } }, { at: [18.9, 10.1], r: 200, pose: "phone", when: DAYLIGHT, look: { outfit: "polo", color: 0x26242c } },
     { at: [12.4, 15.4], r: 160, pose: "sit", when: DAYLIGHT, theme: "pool", y: -0.3 }, { at: [13.5, 15.7], r: 190, pose: "sit", when: DAYLIGHT, theme: "pool", y: -0.3 }, { at: [18.6, 18.4], r: 170, pose: "kneel", when: DAYLIGHT, theme: "pool", look: { outfit: "swim" } }, { at: [19.8, 13.6], r: 200, pose: "photo", when: DAYLIGHT, theme: "strip" },
-    { at: [9.6, 24.6], r: 60, pose: "talk", theme: "club" }, { at: [10.6, 25.3], r: -120, pose: "clap", theme: "pool" }, { at: [13.1, 24.6], r: 150, pose: "photo", theme: "club" }, { at: [21.4, 22.6], r: 200, pose: "dance", theme: "pool" }, { at: [25.6, 21.4], r: -60, pose: "sleep", theme: "club", y: 0.02 },
+    { at: [9.6, 24.6], r: 60, pose: "talk", theme: "club" }, { at: [10.6, 25.3], r: -120, pose: "clap", theme: "pool" }, { at: [13.1, 24.6], r: 150, pose: "photo", theme: "club" }, { at: [21, 21.8], r: 200, pose: "dance", theme: "pool" }, { at: [25.6, 21.4], r: -60, pose: "sleep", theme: "club", y: 0.02 },
     { at: [8, 9.4], r: 15, pose: "dance", theme: "club", y: 0.63 }, { at: [23, 9.4], r: -15, pose: "dance", theme: "club", y: 0.63 },
     { at: [4.6, 22.6], r: 90, pose: "sit", theme: "club", y: 0.02 }, { at: [25.9, 23.2], r: -90, pose: "phone", theme: "club", y: 0.02 }, { path: [[15.4, 25.5], [15.4, 11]], theme: "club" }, { path: [[15.9, 13], [15.9, 23.5], [21, 23.5]], theme: "club", look: { carry: "drink" } },
   ],

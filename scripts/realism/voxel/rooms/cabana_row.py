@@ -10,7 +10,7 @@ from cubes_club import *
 
 WALKS = [(2, 2, 28, 5), (12, 5, 18, 27), (2, 13, 28, 18), (-4, 14, 2, 17), (12, 27, 18, 28)]; DECKS = [(5, 5, 12, 12), (18, 5, 25, 12), (5, 18, 12, 25), (18, 18, 25, 25)]; TUBS = [(8.5, 8.5), (21.5, 8.5), (8.5, 21.5), (21.5, 21.5)]
 CABANAS = [('cab_1', 4.2, 3.6, 0, 'stripe_blue'), ('cab_2', 8.4, 3.6, 0, 'stripe_red'), ('cab_3', 21.6, 3.6, 0, 'stripe_red'), ('cab_4', 25.8, 3.6, 0, 'stripe_blue'), ('cab_5', 3.9, 21.5, 90, 'stripe_red'), ('cab_6', 26.1, 21.5, -90, 'stripe_blue'), ('cab_7', 26.1, 15.5, -90, 'stripe_red')]
-BEDS = [(2.7, 11.6, 4.1, 12.6), (2.4, 17.9, 4.4, 18.7), (25.5, 17.95, 27.5, 18.85), (2.3, 25.5, 4.3, 27.1), (25.7, 25.5, 27.7, 27.1), (10.9, 26.05, 12.3, 27.15), (17.7, 26.05, 19.1, 27.15)]
+BEDS = [(2.7, 11.6, 4.1, 12.6), (2.2, 17.9, 4.2, 18.7), (25.5, 17.95, 27.5, 18.85), (2.3, 25.5, 4.3, 27.1), (25.7, 25.5, 27.7, 27.1), (10.9, 26.05, 12.3, 27.15), (17.7, 26.05, 19.1, 27.15)]
 WARM, HOT, MOON = (1, .80, .56), (1, .72, .44), (.80, .90, 1); PAPER = [(1, .55, .22), (1, .33, .28), (1, .72, .26), (.98, .30, .52), (.36, .86, .80)]
 
 
@@ -21,9 +21,9 @@ def build(R):
     R.world = dict(place='lazy_river', bearing=10, gain=1.0, low=dict(day_gold=(250, 14, .75), day_dawn=(132, 12, .40))); R.look = 'day_morning'; R.webp = 80; R.extra['sunFrom'] = [.75, 1.0]; R.cubes = True; R.volume = (0, 0, 30, 30, 2.0, [.4, 1.4, 3.2, 6.0]); R.cell = 70
     R.layers = {'day_noon': dict(spp=24, less=2), 'day_night': dict(spp=24, less=2, gain=1.5), 'day_morning': dict(spp=14), 'day_gold': dict(spp=24, less=2, gain=(2.7, 2.25, 1.75)), 'day_dusk': dict(spp=24, less=2, gain=1.5), 'day_dawn': dict(spp=14, gain=(2.4, 2.15, 1.9)), **{'lamp_' + k: dict(spp=32, less=2, gain=g) for k, g in (('windows', 2.4), ('streets', 3.6), ('floods', 3.0))}}
     R.probes = [((15, 2.4, 13), (-40, 0, -14), (70, 40, 60)), ((15, 2.4, 23), (-40, 0, -14), (70, 40, 60))]; R.camera = {'open': True}; R.signed = ['mandalay_beach']; R.keep = ['birdFlock', 'cabCanal:live:0.025', 'poolGary:live:0.025', 'hotTub:live', 'cabMister:live']
-    R.extra['ground'] = dict(middle=[15, 14], half=[17.4, 17], y=-.03); R.extra['grade'] = {'contrast': 1.12, 'bloom': .1}; R.extra['furnish'] = {'most': [3.5e4, 2.5e4], 'clear': .5}
+    R.extra['materials'] = {'cream_letters': {'color': [1, .91, .72], 'emit': [.50, .42, .27], 'metal': 0, 'rough': .4}}; R.extra['ground'] = dict(middle=[15, 14], half=[17.4, 17], y=-.03); R.extra['grade'] = {'contrast': 1.12, 'bloom': .1}; R.extra['furnish'] = {'most': [3.5e4, 2.5e4], 'clear': .5}
     R.views = dict(game=((15.5, 3.2, 24.5), (15, 1.4, 13), 50), wide=((15, 5.2, 30.5), (15, 1.2, 12), 58), cab=((8.8, 1.9, 7.6), (8.2, 1.2, 3.4), 52), bar=((15.6, 2.0, 8.6), (15, 1.5, 3.4), 52), tub=((8.5, 3.2, 14.2), (8.5, .4, 8), 55), banyan=((17.8, 2.4, 16.8), (14.6, 2.6, 9.5), 58), pond=((13.2, 2.0, 18.2), (15.4, .7, 14), 50), west=((9.8, 2.2, 16.4), (1, 1.4, 15.4), 58), east=((19.5, 2.4, 16.8), (27, 1.2, 15.5), 55), massage=((22.8, 1.8, 14.6), (25.8, .6, 12.2), 45), south=((15.5, 2.6, 19), (15.5, .8, 30), 60), top=((15, 34, 15), (15, 0, 14.9), 58), night=((9, 2.6, 17.8), (17, 1.6, 9), 60))
-    H = R.hall = masonry.Hall((-2.4, -.6, -3.0), (32.4, 7.6, 31.0)); H.seeds = [(15.5, 5, 18)]; H.fields[''] = dict(common=[-.17, .17]); T = club(H, shore(H)); ways(H, T)
+    H = R.hall = masonry.Hall((-2.4, -.6, -3.0), (32.4, 7.6, 31.0)); H.seeds = [(15.5, 5, 18)]; H.fields[''] = dict(common=[-.17, .17]); T = club(H, shore(H)); ways(H, T); paving(H, T)
     ground(H, T); edges(R, H, T); waters(R, H, T); huts_(R, H, T); hung(R, H, T); furnish(R); lamps(R)
 
 
@@ -31,7 +31,7 @@ def ground(H, T):
     P = Plan(H); X, Z = P.X, P.Z; P.put(np.ones(X.shape, bool), T.lawn, 0); beach = P.rect(2, .9, 28, 28); P.put(beach, T.sand); n = soft(X, Z, 2.4, 3); walk = P.inner(*WALKS) > 0; deck = P.inner(*DECKS) > 0
     P.put(beach & (n > .75), y=CELL); P.put(beach & (soft(X, Z, .55, 9, 2) > 1.35), y=-CELL)
     steps = [wander((3, 12.9), (4.6, 5.4), 11, .3), wander((4.2, 24.6), (3.2, 18.8), 12, .3), wander((26, 24.8), (26.8, 18.9), 13, .3), wander((26.8, 13), (26, 5.4), 14, .4), wander((5.2, 27), (11, 25.3), 15, .3), wander((25, 27), (19, 25.3), 16, .3)]; P.put(trails(P, steps, 5) & beach & ~walk & ~deck, T.trod, -CELL)
-    d = P.inner(*WALKS); P.put(walk, T.concrete, 0); joint = lambda v, s: np.mod(np.floor(v / E + 1e-6), s) == 0; P.put(walk & (joint(X, 40) | joint(Z, 40)), T.joint); drift = walk & beach & ~deck & (d < .02 + .32 * np.clip(soft(X, Z, 1.5, 21) + .05, 0, 1)); P.put(drift, T.sand, 0)
+    d = P.inner(*WALKS); P.put(walk, T.tile_b, 0); joint = lambda v, s: np.mod(np.floor(v / E + 1e-6), s) == 0; P.put(walk & (np.mod(np.floor(X / E / 40 + 1e-6) + np.floor(Z / E / 40 + 1e-6), 2) == 1), T.tile_a); P.put(walk & (joint(X, 40) | joint(Z, 40)), T.tile_joint); drift = walk & beach & ~deck & (d < .02 + .32 * np.clip(soft(X, Z, 1.5, 21) + .05, 0, 1)); P.put(drift, T.sand, 0)
     for i, q in enumerate(DECKS): P.put(P.rect(*q), T.planks_x if i in (0, 3) else T.planks_z, 0); P.put(P.rect(*q) & (P.inner(q) < .15), T.teak_dark, 0)
     mosaic_way(P, T, (2, 15.7, 28, 17.7))
     for _, x, z, r, _ in CABANAS: w, e = (1.85, 1.4) if r == 0 else (1.4, 1.85); P.put(P.rect(x - w, z - e, x + w, z + e), T.planks_z if r == 0 else T.planks_x, 0)
@@ -66,14 +66,14 @@ def waters(R, H, T):
 
 def huts_(R, H, T):
     for i, (n, x, z, r, c) in enumerate(CABANAS): cabana(R, H, T, n, x, z, r, c, seed=i)
-    tikibar(R, H, T, 15, 3.7, 4.0); words(R, 'Shade Tax', 15, 2.63, 3.7 + 1.802, size=.33, depth=.02, mat='goldleaf', cut=0, gives='bar_hut')
+    tikibar(R, H, T, 15, 3.7, 4.0); words(R, 'Shade Tax', 15, 2.63, 3.7 + 1.802, size=.33, depth=.02, mat='cream_letters', cut=0, gives='bar_hut')
 
 
 def hung(R, H, T):
     """paper lanterns: on four lines between poles and in the banyan"""
     R.hung = []; tree = banyan(R, H, T, 15, 9.9)
-    for k, (x, z) in enumerate(((8.5, 12.3), (21.5, 12.3), (8.5, 18.1), (21.5, 18.1))):
-        for i, p in enumerate(poles(H, T, x, z, 7.4, 4.6, f'poles_{k}')): R.hung.append((*p, (i * 2 + k) % 5, (i + k) % 3 == 1, 1.0 + .2 * ((i + k) % 2), f'poles_{k}'))
+    for k, (x, z, w) in enumerate(((8.5, 12.3, 7.4), (22.4, 12.0, 6.8), (8.5, 18.1, 7.4), (22.4, 18.0, 6.8))):
+        for i, p in enumerate(poles(H, T, x, z, w, 4.6, f'poles_{k}')): R.hung.append((*p, (i * 2 + k) % 5, (i + k) % 3 == 1, 1.0 + .2 * ((i + k) % 2), f'poles_{k}'))
     for i, (x, y, z, _) in enumerate(tree): R.hung.append((x, y + .20, z, (i * 3) % 5, i % 2, 1.1, 'banyan'))
 
 
@@ -83,10 +83,10 @@ def furnish(R):
         for q in spots: x, z, r, s, y = (*q, *(0, 1, 0)[len(q) - 2:]); R.put(name, x, z, r, s, y)
     for k, c in enumerate(PAPER):
         for tall in (0, 1): q = [(x, z, 40 * i, s, y) for i, (x, y, z, n, t, s, _) in enumerate(R.hung) if n == k and bool(t) == bool(tall)]; q and put(f'paper_{k}{tall}', *q, model=('lantern_globe', 'lantern_tall')[tall], tint=c, lamp='lamp_streets')
-    put('banyan_crown', (15, 9.9), cut=1); put('fire_bowl', *[(x, z, 40 * i, s * .85, y) for i, (x, y, z, s) in enumerate(R.fires)], cut=0); put('club_stool', *[(x, 5.35) for x in (13.4, 14.5, 15.5, 16.6)], cut=0); put('mist_post', (4.4, 12.6), (18.9, 13.2, 50), (18.6, 17.7, 20), (11.2, 17.9, 70)); put('massage_bed', (25.6, 12.5, 90), cut=0)
+    put('banyan_crown', (15, 9.9), cut=1); put('fire_bowl', *[(x, z, 40 * i, s * .85, y) for i, (x, y, z, s) in enumerate(R.fires)], cut=0); put('club_stool', *[(x, 5.35) for x in (13, 14, 15, 16, 17)], cut=0, tint=(.15, .60, .62)); put('mist_post', (4.4, 12.6), (18.9, 13.2, 50), (18.6, 17.7, 20), (11.2, 17.9, 70)); put('massage_bed', (25.6, 12.5, 90), cut=0)
     put('board_tubs', (12.4, 12.1, 12)); put('board_happy', (6.6, 13.1, 10)); put('daybed_round', (3.6, 9.4, 45), (26.4, 9.4, -45), (15, 25.8), cut=0); put('towel_stack', (14.6, 26.0, 20, 1.2, .47), (15.35, 26.1, -15, 1.2, .47), cut=0)
     for x0, up in ((7.5, (1, 1, 0, 1)), (21.5, (0, 1, 1, 1))): [put('lounger' if u else 'lounger_flat', (x0 + (i - 1.5) * 1.1, 26, 0), cut=0) for i, u in enumerate(up)]
-    put('towel_flat', (6.95, 26.2, 0, .62, .36), (22.05, 26.2, 0, .62, .36), cut=0); put('parasol_closed', (5.3, 25.4), (23.7, 25.4, 50)); put('parasol_red', (9.7, 25.4), (19.3, 25.4, 20)); put('tiki_torch', (6.3, 5.0), (23.7, 5.0), lamp='lamp_streets'); put('beach_bag', (10.2, 26.6, 40), (18.6, 25.1, 200), cut=0)
+    put('towel_flat', (6.95, 26.2, 0, .62, .36), (22.05, 26.2, 0, .62, .36), cut=0); put('parasol_closed', (5.3, 25.4), (23.7, 25.4, 50)); put('parasol_red', (9.7, 25.4), (19.3, 25.4, 20)); put('tiki_torch', (6.3, 5.0), (23.7, 5.0), lamp='lamp_streets'); put('beach_bag', (10.0, 27.0, 40), (18.6, 25.1, 200), cut=0)
     put('hurricane_trio', *[(x + s * 2.32, z - 2.32, 30 * s, 1, .425) for x, z in TUBS for s in (-1, 1)], cut=0); put('towel_stack_tub', *[(x - 2.32, z + 2.32, 45, 1, .425) for x, z in TUBS], model='towel_stack', cut=0); put('drinks_tray', *[(x + 2.32, z + 2.30, 20, 1, .425) for x, z in TUBS], cut=0)
     # palms: slender ones in the beds and behind the walls
     put('palm_beach_s', (2.65, 12.3, 40), (12.4, 6.5, 90), (3.0, 26.2, 20, .97), (18.6, -1.6, 290), (28.5, 12.2, 60)); put('palm_beach_m', (17.6, 6.5, 270), (27.0, 26.2, 120), (1.4, 24.0, 200)); put('palm_beach_l', (28.6, 18.6, 30))
@@ -106,7 +106,9 @@ def furnish(R):
 
 
 def lamps(R):
-    for x, y, z, n, t, s, _ in R.hung: c = np.array(PAPER[n]) * .55 + .45 * np.array((1, .74, .46)); R.lamp('point', 'lamp_streets', at=(x, y - .75 * s, z), power=5.0 if z != 9.9 else 4.0, radius=.14, color=tuple(c))
+    for x, y, z, n, t, s, _ in R.hung: c = np.array(PAPER[n]) * .55 + .45 * np.array((1, .74, .46)); R.lamp('point', 'lamp_streets', at=(x, y - .75 * s, z), power=9.0 if z != 9.9 else 7.0, radius=.14, color=tuple(c))
+    for x, z in ((8.5, 12.3), (22.4, 12.0), (8.5, 18.1), (22.4, 18.0)): R.lamp('area', 'lamp_streets', at=(x, 3.5, z), to=(0, -1, 0), power=34, size=(6.4, .4), color=(1, .70, .40))
+    for x, z in ((15, 6.6), (15, 24.5)): R.lamp('spot', 'lamp_streets', at=(x, 4.4, z), to=(0, -1, .1), power=30, angle=88, blend=.9, radius=.12, color=(1, .74, .46))
     for x, z in ((2.65, 12.3), (12.4, 6.5), (17.6, 6.5), (3.0, 26.2), (27, 26.2), (28.5, 12.2)): R.lamp('spot', 'lamp_floods', at=(x + .35, .40, z + .40), to=(-.03, 1, -.05), power=8, angle=46, blend=.9, radius=.05, color=HOT)
     for x, z in ((6.3, 5.0), (23.7, 5.0)): R.lamp('point', 'lamp_streets', at=(x, 1.95, z), power=5, radius=.08, color=(1, .56, .24))
     for z in (13.9, 17.1): R.lamp('point', 'lamp_streets', at=(1.95, 1.8, z), power=1.6, radius=.08, color=WARM)

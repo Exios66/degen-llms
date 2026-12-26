@@ -13,11 +13,11 @@ AWN = 10      # cells: a stripe of the awning, as on the front of the house
 
 def pub(H):
     T = salon(H); L = H.look; one = lambda name, tones, field=None, **k: (setattr(T, name, L(tones, field, **k)), setattr(T, name + '1', L(tones, field, **{**k, 'grain': 1})))
-    one('turq', [0x15868a, 0x178e92], speck([3, 1], 41), rough=.38, vary=.05, coat=.5); one('deep', [0x0b3f4a, 0x0d4650], speck([2, 1], 42), rough=.5, vary=.05); one('creme', [0xf3e6c8, 0xeee0c0], speck([2, 1], 43), rough=.45, vary=.05, coat=.3); one('pinky', [0xe8769c, 0xe26c94], speck([3, 1], 44), rough=.28, vary=.04, coat=.8); one('coral', [0xe8604e], rough=.42, vary=.05, coat=.35)
-    cane = lambda i, j, k: np.where(np.mod(j, 22) < 1, 0, 1 + np.clip(1.5 + 1.5 * noise((i + k) * .4, j * .05, 0 * i, 45), 0, 2.99) // 1); one('cane', [0x8a6630, 0xb98c48, 0xc89c56, 0xd6ae68], cane, rough=.5, vary=.07, coat=.3)
-    one('sea', [0x1d9ca4, 0x27acb0, 0x1a8c98, 0x5ed4cc], lambda i, j, k: np.clip(1.5 + 2.2 * noise(i * .12, 0 * j, k * .12, 46), 0, 3.99) // 1, rough=.05, coat=1, vary=.04, tilt=.12, glow=.18); one('foam', [0xd8fff4], rough=.3, glow=.5, vary=.04); one('lava', [0xff5a14, 0xff7a1e, 0xffa838, 0xffd25a], lambda i, j, k: np.clip(1.5 + 2.4 * noise(i * .25, j * .25, k * .25, 47), 0, 3.99) // 1, rough=.5, glow=2.4, vary=.05)
+    one('turq', [0x15868a, 0x178e92], speck([3, 1], 41), rough=.38, vary=.05, coat=.5); one('deep', [0x0b3f4a, 0x0d4650], speck([2, 1], 42), rough=.5, vary=.05); one('board', [0x6a4226, 0x7a4e2e, 0x8a5a36, 0x5a3620], lambda i, j, k: np.floor(dice(k // 6, (i + 37 * (k // 6)) // 56, 0, 57) * 4), rough=.30, vary=.05, coat=.35, tilt=.05); one('creme', [0xe6d6b2, 0xdfcea8], speck([2, 1], 43), rough=.45, vary=.05, coat=.3); one('pinky', [0xe8769c, 0xe26c94], speck([3, 1], 44), rough=.28, vary=.04, coat=.8); one('coral', [0xe8604e], rough=.42, vary=.05, coat=.35)
+    cane = lambda i, j, k: np.where(np.mod(j, 22) < 1, 0, 1 + np.clip(1.5 + 1.5 * noise((i + k) * .4, j * .05, 0 * i, 45), 0, 2.99) // 1); one('cane', [0x8a6630, 0xb98c48, 0xc89c56, 0xd6ae68], cane, rough=.5, vary=.07, coat=.3); one('mat', [0xb08444, 0xb98c48, 0xc4984f], lambda i, j, k: np.floor(dice(i // 8, k // 80 + (i // 8) % 2, 0, 58) * 3), rough=.55, vary=.07, coat=.2)
+    one('sea', [0x1d9ca4, 0x27acb0, 0x1a8c98, 0x5ed4cc], lambda i, j, k: np.clip(1.5 + 2.2 * noise(i * .12, 0 * j, k * .12, 46), 0, 3.99) // 1, rough=.05, coat=1, vary=.04, tilt=.12, glow=.18); one('foam', [0xd8fff4], rough=.3, glow=.5, vary=.04); one('lava', [0xd82404, 0xf04206, 0xff6a0c, 0xff9a22], lambda i, j, k: np.clip(1.5 + 2.4 * noise(i * .25, j * .25, k * .25, 47), 0, 3.99) // 1, rough=.5, glow=.80, vary=.05)
     one('rock', [0x4a3038, 0x3a2630, 0x5c4044, 0x33222c], lambda i, j, k: np.floor(dice(i // 5, j // 4, k // 5, 48) * 4), rough=.85, vary=.12); one('sand', [0xdcc08c, 0xd0b27c], speck([1, 1], 49), rough=.95, vary=.1); one('pearl', [0xf6d9d0, 0xf2cdc6, 0xfae6dc], speck([2, 1, 1], 50, 2), rough=.25, coat=.8, vary=.04, tilt=.2); one('duck', [0xffc82a], rough=.4, vary=.04, coat=.4); one('popc', [0xfff2c4, 0xf4dc90], speck([1, 1], 51), rough=.8, vary=.1)
-    one('chrome_', [0xb8c4c8], rough=.16, metal=1, vary=.04, tilt=.2); one('aqualit', [0x5cdcd0, 0x84ecdc, 0x42c4c0], lambda i, j, k: np.clip(1.5 + 2 * noise(i * .10, j * .10, k * .10, 52), 0, 2.99) // 1, rough=.4, glow=1.2, vary=.04); one('felt_', [0x0f7a70], speck([1, 1], 53), rough=.95, vary=.06); one('tikiwood', [0x6a4022, 0x7a4c2a, 0x5a341a], speck([2, 2, 1], 54, 3), rough=.6, vary=.1)
+    one('chrome_', [0xb8c4c8], rough=.16, metal=1, vary=.04, tilt=.2); one('aqualit', [0x5cdcd0, 0x84ecdc, 0x42c4c0], lambda i, j, k: np.clip(1.5 + 2 * noise(i * .10, j * .10, k * .10, 52), 0, 2.99) // 1, rough=.4, glow=.60, vary=.04); one('felt_', [0x0f7a70], speck([1, 1], 53), rough=.95, vary=.06); one('tikiwood', [0x6a4022, 0x7a4c2a, 0x5a341a], speck([2, 2, 1], 54, 3), rough=.6, vary=.1)
     for n, c, g in (('puff_gold', [0xffc46a, 0xffb650], 1.7), ('puff_pink', [0xff8a9a, 0xff7488], 1.5), ('puff_aqua', [0x7af0d8, 0x62e0cc], 1.3)): one(n, c, speck([2, 1], 55, 2), rough=.5, glow=g, vary=.05)
     return T
 
@@ -45,14 +45,14 @@ def pubwall(R, T, w, u0, u1, h, low=.95, top=2.95, bay=1.38):
 
 def tinceiling(R, T, box_, y, cells=(5, 6), power=.5):
     """fields of deep turquoise in cream beams, a star of an atomic age in each, small lamps where the beams cross"""
-    H = R.hall; x0, z0, x1, z1 = box_; n, m = cells; X, Z = np.linspace(x0, x1, n + 1), np.linspace(z0, z1, m + 1); H.box(x0, y - .025, z0, x1, y, z1, T.deep1)
-    for x in X: H.box(x - .10, y - .10, z0, x + .10, y, z1, T.creme1); H.box(x - .125, y - .125, z0, x + .125, y - .10, z1, T.turq1)
-    for z in Z: H.box(x0, y - .10, z - .10, x1, y, z + .10, T.creme1); H.box(x0, y - .125, z - .125, x1, y - .10, z + .125, T.turq1)
+    H = R.hall; x0, z0, x1, z1 = box_; n, m = cells; X, Z = np.linspace(x0, x1, n + 1), np.linspace(z0, z1, m + 1); H.shape_(x0, y - .05, z0, x1, y, z1, T.tikiwood1, lambda X, Y, Z: Y > y - .03); H.shape_(x0, y - .05, z0, x1, y - .025, z1, T.mat1, lambda X, Y, Z: np.mod(np.floor(X / CELL), 8) < 6)
+    for x in X: H.box(x - .10, y - .15, z0, x + .10, y, z1, T.tikiwood1); H.box(x - .05, y - .175, z0, x + .05, y - .15, z1, T.turq1)
+    for z in Z: H.box(x0, y - .15, z - .10, x1, y, z + .10, T.tikiwood1); H.box(x0, y - .175, z - .05, x1, y - .15, z + .05, T.turq1)
     s = 60; I, J = orn.mids(s, s); r, a = np.hypot(I - s / 2, J - s / 2), np.arctan2(I - s / 2, J - s / 2); w_ = np.abs(np.mod(a / TAU_ * 8, 1) - .5); S = np.where((r < 27 * np.where(np.mod(np.floor(a / TAU_ * 8 + 0), 2) == 0, 1, .62)) & (w_ > .5 - 1.5 / np.maximum(r, 3)), 1, 0); S[r < 4] = 2; ids = np.array([0, T.gold1.ids()[0], T.bulb1.ids()[0]], np.uint16)[S]
     for i in range(n):
-        for k in range(m): H.stamp(ids[:, None, :], H.c((X[i] + X[i + 1]) / 2, 0) - s // 2, H.c(y - .025, 1) - 1, H.c((Z[k] + Z[k + 1]) / 2, 2) - s // 2)
+        for k in range(m): (i + k) % 2 == 0 and H.stamp(ids[:, None, :], H.c((X[i] + X[i + 1]) / 2, 0) - s // 2, H.c(y - .05, 1) - 1, H.c((Z[k] + Z[k + 1]) / 2, 2) - s // 2)
     for x in X[1:-1]:
-        for z in Z[1:-1]: H.box(x - .05, y - .15, z - .05, x + .05, y - .125, z + .05, T.gold1); H.box(x - .025, y - .20, z - .025, x + .025, y - .15, z + .025, T.bulb1); R.lamp('point', at=(x, y - .26, z), power=power, radius=.05, color=COVE)
+        for z in Z[1:-1]: H.box(x - .05, y - .20, z - .05, x + .05, y - .175, z + .05, T.gold1); H.box(x - .025, y - .25, z - .025, x + .025, y - .20, z + .025, T.bulb1); R.lamp('point', at=(x, y - .32, z), power=power, radius=.05, color=COVE)
 
 
 def puffer(R, T, x, y, z, r=.26, look='puff_gold', top=4.3, way=0, power=.5):
@@ -78,7 +78,7 @@ def booth(R, T, x, z, s, seat, trim, name):
 
 def backbar(R, T, x0, x1, z, h=3.15):
     """shelves of bottles before lit sea glass under an awning, a clam and the name of the house over it"""
-    H = R.hall; P = copy.copy(T); P.onyx1 = T.aqualit1; P.lacquer1 = T.turq1; mid = (x0 + x1) / 2; shelves(R, P, x0, x1, z, .95, 2.45, 3, .30, seed=1, power=1.5, frame=T.tikiwood1, name='betty'); w = H.wall(mid, 0, z, 0); awning(H, T, w, -(x1 - x0) / 2 - .2, (x1 - x0) / 2 + .2, 3.02, .62, .30)
+    H = R.hall; P = copy.copy(T); P.onyx1 = T.aqualit1; P.lacquer1 = T.turq1; mid = (x0 + x1) / 2; shelves(R, P, x0, x1, z, .95, 2.45, 3, .30, seed=1, power=.55, frame=T.tikiwood1, name='betty'); w = H.wall(mid, 0, z, 0); awning(H, T, w, -(x1 - x0) / 2 - .2, (x1 - x0) / 2 + .2, 3.02, .62, .30)
 
 
 def rollbar(R, T, x0, x1, z0, z1, h=1.10):
@@ -121,16 +121,17 @@ def clam(R, T, x, z, r=1.55, way=-28):
     f = (math.sin(a), math.cos(a)); R.lamp('area', at=(x + f[0] * 1.2, .40, z + f[1] * 1.2), to=(-f[0], 1.0, -f[1]), power=7, size=(1.8, .1), color=(1, .62, .55)); R.lamp('spot', at=(x + f[0] * 2.2, 4.1, z + f[1] * 2.2), to=(-f[0] * .62, -1, -f[1] * .62), power=60, angle=52, blend=.8, radius=.08, color=(1, .90, .80))
 
 
-def volcano(R, T, x, z, r=1.58, h=2.25):
+def volcano(R, T, x, z, r=1.58, h=1.8):
     """a cone of rock in a pool, rivers of lava, small palms, a hut, a family of ducks"""
-    H = R.hall; cone = lambda y: .30 + .74 * np.clip(1 - y / h, 0, 1) ** 1.3
+    H = R.hall; cone = lambda y: .27 + .70 * np.clip(1 - y / h, 0, 1) ** 1.3
     with H.group('pool', cut=0):
         drum(H, x, z, 0, r, 0, .05, T.black1); drum(H, x, z, r - .16, r, .05, .36, T.turq1); drum(H, x, z, r - .19, r + .03, .36, .42, T.creme1); drum(H, x, z, r + .0, r + .025, .20, .23, T.gold1); drum(H, x, z, 0, r - .16, .05, .28, T.sea1); drum(H, x, z, 1.13, 1.17, .28, .2925, T.foam1); H.shape_(x - 1.2, .25, z - 1.2, x + 1.2, .325, z + 1.2, T.sand1, lambda X, Y, Z: np.hypot(X - x, Z - z) < 1.12 - .5 * (Y - .25) - .06 * np.sin(np.arctan2(X - x, Z - z) * 5))
     with H.group('volcano', cut=1, gives=1, hide=past(x, z, 1.1)):
         H.shape_(x - 1.1, .30, z - 1.1, x + 1.1, h, z + 1.1, T.rock1, lambda X, Y, Z: (np.hypot(X - x, Z - z) < cone(Y) * (1 + .10 * noise(X / .16, Y / .16, Z / .16, 7))) & ~((np.hypot(X - x, Z - z) < .22) & (Y > h - .25))); drum(H, x, z, 0, .23, h - .30, h - .10, T.lava1); W = lambda k: (.5, 1.75, 3.3, 4.75, 5.7)[k]
         for k in range(5):
-            y = np.linspace(.33, h - .02, 500); t = W(k) + .20 * np.sin(y * 5 + k); wide = .055 + .05 * (1 - y / h)
-            for b in np.linspace(-1, 1, 9): q = cone(y) * 1.05 + .02; dots(H, np.stack([x + np.sin(t + b * wide / q) * q, y, z + np.cos(t + b * wide / q) * q], 1), T.lava1, 2)
+            y = np.linspace(.33, h - .02, 500); t = W(k) + .20 * np.sin(y * 5 + k); wide = .045 + .035 * (1 - y / h) + .012 * np.sin(y * 17 + k)
+            for d_ in (0, .025):
+                for b in np.linspace(-1, 1, 15): q = cone(y) * 1.07 + d_; dots(H, np.stack([x + np.sin(t + b * wide / q) * q, y, z + np.cos(t + b * wide / q) * q], 1), T.lava1, 1)
             q = 1.10; dots(H, [(x + math.sin(W(k) + b) * q, .3375, z + math.cos(W(k) + b) * q) for b in np.linspace(-.12, .12, 20)], T.lava1, 2)
         for a, k in ((1.0, .95), (-.95, .85), (2.7, .9)):      # palms
             px, pz = x + 1.0 * math.sin(a), z + 1.0 * math.cos(a); P = [(px + .16 * u * u * math.sin(a), .30 + u * .85 * k, pz + .16 * u * u * math.cos(a)) for u in np.linspace(0, 1, 60)]; dots(H, P, T.cane1, 2); e = P[-1]; [blade(H, e, yaw, [(0, 0), (.14, .06), (.28, -.02), (.36, -.14)], .055, T.leaf1, notch=6) for yaw in range(0, 360, 45)]
@@ -228,5 +229,18 @@ MORE = dict(
 
 def floorplan(n, m, where):
     """numbers for the dance floor (0 turquoise 1 cream 2 rose star) and, outside it, deep terrazzo with atomic stars (3 deep 4 gold 5 cream 6 turquoise)"""
-    i, j = np.meshgrid(np.arange(n), np.arange(m), indexing='ij'); e = np.zeros((n, m)); e[:] = 0; F = np.full((n, m), 3); s = 60; u, v = np.mod(i + (j // s) * (s // 2), s) - s / 2 + .5, np.mod(j, s) - s / 2 + .5; r, a = np.hypot(u, v), np.arctan2(u, v); k = np.floor(a / TAU_ * 8 + .5); long = np.where(np.mod(k, 2) == 0, 13, 7); F[(np.abs(r * np.sin(a - k * TAU_ / 8)) < 1.0) & (r < long)] = 4; F[r < 2.4] = 5; F[(np.abs(r - 17) < .7) & (np.mod(a / TAU_ * 16, 1) < .5)] = 6
-    q = 20; D = (i // q + j // q) % 2; t = star5(np.mod(i, q) - q / 2 + .5, np.mod(j, q) - q / 2 + .5, 6.5); C = np.where(D == 0, np.where(t & ((i // q) % 2 == 0), 2, 0), 1); return np.where(where, C, F)
+    i, j = np.meshgrid(np.arange(n), np.arange(m), indexing='ij'); e = np.zeros((n, m)); e[:] = 0; F = np.full((n, m), 3); s = 60; u, v = np.mod(i + (j // s) * (s // 2), s) - s / 2 + .5, np.mod(j, s) - s / 2 + .5; r, a = np.hypot(u, v), np.arctan2(u, v); k = np.floor(a / TAU_ * 8 + .5); long = np.where(np.mod(k, 2) == 0, 11, 6); F[(np.abs(r * np.sin(a - k * TAU_ / 8)) < 1.0) & (r < long)] = 4; F[r < 2.4] = 5; F[np.mod((i + (j // s) * (s // 2)) // s + j // s, 2) == 1] = 3
+    q = 16; D = (i // q + j // q) % 2; t = star5(np.mod(i, q) - q / 2 + .5, np.mod(j, q) - q / 2 + .5, 5.2); C = np.where(D == 0, np.where(t & ((i // q) % 2 == 0), 2, 0), 1); return np.where(where, C, F)
+
+
+def fairy(R, T, a, b, sag=.45, step=.42, power=.14):
+    """a string of small warm bulbs from a to b"""
+    H = R.hall; L = math.dist(a, b); f = lambda u: tuple(a[i] + (b[i] - a[i]) * u - (sag * 4 * u * (1 - u) if i == 1 else 0) for i in range(3)); dots(H, [f(u) for u in np.linspace(0, 1, int(L / .012))], T.ebony1); n = int(L / step)
+    for i in range(n):
+        x, y, z = f((i + .5) / n); H.box(x - .0125, y - .05, z - .0125, x + .0125, y - .025, z + .0125, T.gold1); H.box(x - .025, y - .10, z - .025, x + .025, y - .05, z + .025, T.bulb1)
+        if i % 4 == 2: R.lamp('point', at=(x, y - .17, z), power=power * 4, radius=.05, color=COVE)
+
+
+def surfboard(H, T, w, u, v, long=1.9, wide=.24, body=None, stripe=None, d=3):
+    """a board hung upright on the bamboo"""
+    n, m = q_(wide), q_(long / 2); i, j = np.meshgrid(np.arange(-n, n), np.arange(-m, m), indexing='ij'); t = (j + .5) / m; k = np.sqrt(np.clip(1 - np.abs(t) ** np.where(t > 0, 2.2, 3.4), 0, 1)) * n; B = np.zeros((2 * n, 2 * m, 2), np.uint16); a = np.abs(i + .5); C, F = (body or T.creme1).ids()[0], (stripe or T.coral1).ids()[0]; B[a < k] = C; B[(a < k) & ((np.abs(t - .35) < .05) | (np.abs(t - .22) < .02) | (a < 1))] = F; B[(a < k) & (a > k - 1.2)] = T.turq1.ids()[0]; w.stamp(B, q_(u) - n, q_(v) - m, d)

@@ -11,6 +11,7 @@ Not cubes: glass, water, flames, screens, cards, letters, the town outside.
 | `masonry.py` | drawing a room: one grid, walls with axes of their own, frames, mouldings, patterns of stone |
 | `ornament.py` | leaves, scrolls, Greek keys, compass stars, carpets as small drawings |
 | `cubes_classic.py` | the classical hotel: piers, capitals, cornices, trays, galleries, doors, lifts, desks, lustres |
+| `cubes_hotel.py` | the quiet floors upstairs: silk between ivory panels, numbered doors of guest rooms, beams on slim piers, curtains, the woven carpet of linked rings, windows over the town |
 | `cubes_seas.py`, `carpets.py` | the gaming halls: mahogany and damask, coffers with bowls of capiz, vaults, palm columns, the frieze of waves, cage, lit signs, planted dividers, rows, islands and carousels of machines, neon, wheels, a thatched bar; carpets drawn for the grid (`python carpets.py OUT.png` shows them) |
 | `cubes_street.py` | the boulevard: pavements of drawn stone, a sunk wet road with kerbs, neon of cubes that glow, pools and fountains, porte cochere, wings with arched windows, gates, garden walls |
 | `rooms/NAME.py` | a room; it wins over `../world/rooms/NAME.py` |
@@ -36,6 +37,7 @@ The commands are those of `../world` (README there): `python ../world/build.py N
 
 What a room may ask of the game (words in `room.json`, set through `R.extra`, `R.camera`, `R.layers`):
 `city={'place', 'bearing', 'behind': 1}` a town behind windows that lie at the guest's back, loaded when a photographer turns round; `pond={'at', 'r', 'floor'}` water with koi (`docs/js/gfx/voxel/pond.js`);
+`camera parts=[[[x0, z0, x1, z1], {min, max, end, walls}], …]` for a plan of several halls: other bounds of the eye where the guest stands in that part; a group `wall_NAME` with `gives=1` is a whole wall between two of them; `city lens, dip`: how large the town stands in the windows and how low its horizon; `live='screen:plates'`: door plates with the numbers of the stay (`cubes_hotel.plate`); the material `city_sheet` shows the town where another part of the map lies behind the window;
 `camera front=True` for a hall whose front wall is open: the eye keeps away from the corners, so that nothing beyond the side walls shows; `share=[[height of the sun, share], …]` on a layer, also on `always`: lamps dimmed by day and late at night;
 `R.under = [(x0, z0, x1, z1)]` lights the floor under a thing that gives way like the floor round it. `R.even = True` takes the last blotches of colour and light out of large quiet walls (`even` in `../world/filter.py`); a thing with `dear=1` keeps its fine cubes from afar and on low graphics: the landmark of a room.
 Staff stand clear of their desks, every thing that can be used is there in cubes, and the tiles that the plan shuts (`solid` in `docs/rpg/js/world3d/rooms/`) fit the cubes that stand on them.

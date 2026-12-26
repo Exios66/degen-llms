@@ -38,14 +38,14 @@ def shell(R, H, T):
     R.lamp('area', at=(15.5, 3.6, 1.8), power=6.5, size=(3.0, .8), color=GLOW); sign(R, T, 'Foundation Room', 15.5, 4.02, Z0 + .14, 0, 3.7, .44, T.lacquer1, .25, .12, both=False, tone=(1., .72, .40))
     # paintings, each with its lamp
     for x, r, P in ((X0, 90, art.favourite()), (X1, -90, art.lilies())): a = 1 if r == 90 else -1; picture(H, T, H.wall(x, 0, 20.2, r), 0, 2.32, P, 1, 1); W_ = H.wall(x, 0, 20.2, r); W_.cells(-14, q_(3.08), 0, 14, q_(3.08) + 2, 10, T.brass1); W_.cells(-13, q_(3.08) - 1, 6, 13, q_(3.08), 9, T.bulb1); R.lamp('area', at=(x + a * .55, 3.05, 20.2), to=(-a * .7, -.8, 0), power=2.2, size=(.05, 1.8), color=WARM)
-    for x, z, r in [(X0, z, 90) for z in (8.6, 24.6)] + [(X1, z, -90) for z in (8.6, 24.6)] + [(x, Z0, 0) for x in (12.2, 18.8)][:0]: W_ = H.wall(x, 0, z, r); a = math.radians(r); sconce(H, T, W_, 0, 2.2); R.lamp('point', at=(x + .28 * math.sin(a), 2.37, z + .28 * math.cos(a)), power=.3, radius=.06, color=COVE)
+    for x, z, r in [(X0, z, 90) for z in (8.6, 24.6)] + [(X1, z, -90) for z in (8.6, 24.6)] + [(x, Z0, 0) for x in (12.2, 18.8)][:0]: W_ = H.wall(x, 0, z, r); a = math.radians(r); sconce(H, T, W_, 0, 2.2); R.lamp('point', at=(x + .28 * math.sin(a), 2.37, z + .28 * math.cos(a)), power=.12, radius=.06, color=WARM)
 
 
 def overhead(R, H, T):
-    for x in (9, 15, 21): R.lamp('area', at=(x, 4.0, 27.6), to=(0, -.4, -1), power=11, size=(5.0, .5), color=WARM)      # from the front, or faces would lie in the dark
+    for x in (9, 15, 21): R.lamp('area', at=(x, 4.0, 27.6), to=(0, -.4, -1), power=13, size=(5.0, .5), color=WARM)      # from the front, or faces would lie in the dark
     with H.group('ceiling', cut=0):
         H.box(X0 - .1, H_, Z0 - .1, X1 + .1, H_ + .1, Z1 + .1, T.rosewood); H.box(14, H_, Z1, 17, H_ + .1, 29.4, T.rosewood); v = VAULT
-        beams(R, T, (X0 + .4, Z0 + .4, X1 - .4, v[1] - .15), H_, (8, 2)); beams(R, T, (X0 + .4, v[3] + .15, X1 - .4, Z1 - .4), H_, (8, 4)); beams(R, T, (X0 + .4, v[1] - .15, v[0] - .15, v[3] + .15), H_, (1, 5)); beams(R, T, (v[2] + .15, v[1] - .15, X1 - .4, v[3] + .15), H_, (1, 5)); D = copy.copy(T.rose.dark); D.gold1 = T.leafed; D.cream = T.leafed; f = dome(R, D, v, H_, .30, 1.0, D)
+        beams(R, T, (X0 + .4, Z0 + .4, X1 - .4, v[1] - .15), H_, (6, 1)); beams(R, T, (X0 + .4, v[3] + .15, X1 - .4, Z1 - .4), H_, (6, 3)); beams(R, T, (X0 + .4, v[1] - .15, v[0] - .15, v[3] + .15), H_, (1, 4)); beams(R, T, (v[2] + .15, v[1] - .15, X1 - .4, v[3] + .15), H_, (1, 4)); D = copy.copy(T.rose.dark); D.gold1 = T.leafed; D.cream = T.leafed; f = dome(R, D, v, H_, .30, 1.0, D)
         n, m = q_(f[2] - f[0]), q_(f[3] - f[1]); C = np.zeros((n, m), int); i, j = np.meshgrid(np.arange(n) - n / 2 + .5, np.arange(m) - m / 2 + .5, indexing='ij'); r = np.hypot(i / 1.12, j); C[np.abs(r - 118) < 1.5] = 1; C[np.abs(r - 124) < .8] = 2; a = np.arctan2(j, i / 1.12)
         for k in range(8): t = k * TAU_ / 8; q = art.cloud(i - 92 * 1.12 * math.cos(t), -(j - 92 * math.sin(t)), 26); C[q == 1] = 1
         ids = np.array([0, T.lacquer1.ids()[0], T.cinnabar1.ids()[0]], np.uint16)[C]; H.stamp(ids[:, None, :], H.c((f[0] + f[2]) / 2, 0) - n // 2, H.c(f[4], 1) - 1, H.c((f[1] + f[3]) / 2, 2) - m // 2)
@@ -77,7 +77,7 @@ def north(R, H, T):
     shelves(R, T, 19.65, 23.9, 3.0, .95, 2.85, 3, .28, name='salon', seed=3, power=1.3)
     with H.group('bar', cut=1): longbar(R, T, 19.72, 23.6, 4.22, 4.85)
     put(R, 'bar_stool', (20.0, 5.32, 180), (21.0, 5.32, 176), (23.0, 5.32, 186), lo=True, tint=(.16, .42, .34)); put(R, 'glasses', (20.7, 4.6, 8, 1, 1.10), (22.6, 4.62, -6, 1, 1.10), model='glass_tumblers', lo=True); put(R, 'drum_lamp', (19.85, 4.55, 0, .8, 1.10), (23.35, 4.55, 0, .8, 1.10)); [R.lamp('point', at=(x, 1.42, 4.55), power=.25, radius=.1, color=COVE) for x in (19.85, 23.35)]
-    put(R, 'champagne_tower', (19.6, 6.05, 0, .92)); R.lamp('spot', at=(19.6, 4.9, 6.4), to=(0, -1, -.1), power=14, angle=26, blend=.8, radius=.05, color=WARM); put(R, 'kentia', (6.55, 7.0, 40, .72), (23.45, 8.0, 210, .72), model='kentia_brass')
+    put(R, 'champagne_tower', (19.6, 6.05, 0, .92)); R.lamp('spot', at=(19.6, 4.9, 6.4), to=(0, -1, -.1), power=14, angle=26, blend=.8, radius=.05, color=WARM); put(R, 'kentia', (6.45, 7.5, 40, .6), (23.6, 8.5, 210, .6), model='kentia_brass')
 
 
 def tables(R, H, T):
@@ -114,7 +114,7 @@ def south(R, H, T):
         x, z = 11.2, 21.6; vitrine(R, T, x, z); bag = H.look([0xe8b23a, 0xdfa52e], speck([2, 1], 7), rough=.35, vary=.05, grain=1, coat=.5); red = H.look([0xb01c24], rough=.35, vary=.04, grain=1, coat=.5); H.box(x - .16, .925, z - .12, x + .16, .975, z + .12, T.black1)
         f = lambda X, Y, Z: (np.abs(X - x) < .19 - .02 * np.cos((Y - 1.22) * 8)) & (np.abs(Z - z) < .10 * np.sqrt(np.clip(1 - ((Y - 1.22) / .27) ** 2, 0, 1)) + .013); H.shape_(x - .22, .975, z - .13, x + .22, 1.475, z + .13, bag, f); H.shape_(x - .22, 1.075, z - .13, x + .22, 1.375, z + .13, red, f); H.shape_(x - .22, .975, z - .03, x + .22, 1.0, z + .03, T.gold1, f); H.shape_(x - .22, 1.45, z - .03, x + .22, 1.475, z + .03, T.gold1, f)
         words(R, 'B4', x, 1.155, z + .118, 0, .15, .008, 'enamel', tone=(.96, .82, .40)); words(R, 'on loan, 1999', x, .60, z + .455, 0, .075, .01, 'brass', wide=.62)
-    put(R, 'grand_piano', (9.6, 23.6, 160), dear=1); R.lamp('spot', at=(10.2, 4.7, 23.2), power=26, angle=44, blend=.85, radius=.08, color=WARM); put(R, 'host_podium', (13.4, 21.4, 180, 1.1), cut=0)
+    put(R, 'grand_piano', (9.6, 23.6, 160), dear=1); R.lamp('spot', at=(10.2, 4.7, 23.6), power=17, angle=44, blend=.85, radius=.08, color=WARM); put(R, 'host_podium', (13.4, 21.4, 180, 1.1), cut=0)
     put(R, 'sofa_3', (20.8, 21.75), tint=(.17, .44, .35)); put(R, 'lounge_chair', (18.75, 23.6, 90), (22.85, 23.6, -90), tint=(.62, .13, .20)); put(R, 'coffee_table_round', (20.8, 23.6)); put(R, 'orchid_bowl', (20.8, 23.6, 20, .8, .425)); R.lamp('spot', at=(20.8, 4.7, 23.4), power=26, angle=46, blend=.85, radius=.08, color=WARM)
     for x, z, r in ((6.35, 20.2, 90), (23.65, 20.2, -90), (23.65, 26.2, -90)): W_ = H.wall(X0 if r == 90 else X1, 0, z, r); console(H, T, W_, 0); put(R, 'orchids', (x - .13 * (1 if r == 90 else -1), z, r + 20, .8, .825), model='orchid_bowl')
     rope(R, 14, 24.2, 90, 2, 1.0); rope(R, 17, 24.2, 90, 2, 1.0); put(R, 'kentia', (6.55, 27.0, 90, .72), model='kentia_brass'); put(R, 'ginger', (13.2, 26.3, 40, .85), (17.8, 26.3, 160, .85), model='ginger_pot', lo=True)

@@ -53,8 +53,8 @@ def rings(R, T, cx, cz, a, b, y, steps=3, rise=.32, gap=1.05, power=.55):
     for i in range(steps):
         p, q = a - i * gap, b - i * gap; y0 = y + i * rise; y1 = y0 + rise; e = lambda X, Z, d=0., p=p, q=q: np.hypot((X - cx) / (p + d), (Z - cz) / (q + d)); box_ = (cx - p - .4, cz - q - .4, cx + p + .4, cz + q + .4)
         H.shape_(box_[0], y0 - .1 * (i == 0), box_[1], box_[2], y1, box_[3], None, lambda X, Y, Z: e(X, Z) < 1); H.shape_(box_[0], y1, box_[1], box_[2], y1 + .05, box_[3], T.night, lambda X, Y, Z: e(X, Z, .15) < 1); H.shape_(box_[0], y0 - .05, box_[1], box_[2], y1, box_[3], T.walnut1, lambda X, Y, Z: (e(X, Z) >= 1) & (e(X, Z, .10) < 1)); H.shape_(box_[0], y0 - .05, box_[1], box_[2], y0, box_[3], T.gold1, lambda X, Y, Z: (e(X, Z, .0) >= 1) & (e(X, Z, .05) < 1))
-        H.shape_(box_[0], y0 + .05, box_[1], box_[2], y0 + .10, box_[3], T.walnut1, lambda X, Y, Z: (e(X, Z, -.22) >= 1) & (e(X, Z) < 1)); H.shape_(box_[0], y0 + .10, box_[1], box_[2], y0 + .125, box_[3], T.ice1, lambda X, Y, Z: (e(X, Z, -.12) >= 1) & (e(X, Z, -.05) < 1)); n = 16
-        for k in range(n): t = (k + .5) * TAU_ / n; R.lamp('area', at=(cx + (p - .16) * math.sin(t), y0 + .17, cz + (q - .16) * math.cos(t)), to=(-.5 * math.sin(t), 1, -.5 * math.cos(t)), power=power, size=(p * .4, .05), color=ICE)
+        H.shape_(box_[0], y0 + .05, box_[1], box_[2], y0 + .10, box_[3], T.walnut1, lambda X, Y, Z: (e(X, Z, -.22) >= 1) & (e(X, Z) < 1)); H.shape_(box_[0], y0 + .10, box_[1], box_[2], y0 + .15, box_[3], T.ice, lambda X, Y, Z: (e(X, Z, -.12) >= 1) & (e(X, Z, -.05) < 1)); n = 16
+        for k in range(n): t = (k + .5) * TAU_ / n; R.lamp('area', at=(cx + (p - .16) * math.sin(t), y0 + .20, cz + (q - .16) * math.cos(t)), to=(-.5 * math.sin(t), 1, -.5 * math.cos(t)), power=power, size=(p * .4, .05), color=ICE)
     p, q = a - steps * gap + .2, b - steps * gap + .2; top = y + steps * rise; n = 24
     for i in range(steps):      # ribs from ring to ring
         P, Q = a - i * gap, b - i * gap; Y = y + (i + 1) * rise

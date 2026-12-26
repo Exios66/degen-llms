@@ -29,7 +29,7 @@ def hits(points, shape, thin=None, half=.5):
 
 def air(solid, seeds=None):
     """cells that can be reached from the seeds (none: from the edge of the grid) without going through anything solid"""
-    g = (np.asarray(solid) != 0).astype(np.uint8)
+    g = np.ascontiguousarray(np.asarray(solid) != 0).view(np.uint8)
     if seeds is None:
         for ax in range(3):
             for e in (0, -1): s = [slice(None)] * 3; s[ax] = e; f = g[tuple(s)]; f[f == 0] = 2

@@ -10,9 +10,9 @@ H_ = 3.95; TOP = 3.2; LOW = 3.45; NAVE = (9, 2, 21, 28); WINDOW = {'dawn': (6.0,
 
 
 def build(R):
-    R.volume = (2.5, 2.5, 27.5, 27.5, 2.08, [.4, 1.3, 2.6, 3.7]); R.layers = {'always': dict(spp=24, share=[[-55, .80], [-22, 1], [1, .96], [14, .84], [34, .78]]), **{'day_' + h: dict(spp=10, less=2) for h in WINDOW}}; R.world = None; R.cubes = True; R.even = True; R.extra['materials'] = {k: dict(v) for k, v in MATS.items()}
-    R.look = 'always+day_noon'; R.extra['grade'] = {'contrast': 1.16, 'sat': 1.0, 'bloom': .15}; R.extra['deep'] = [.5, 2.0]; R.white = (1.66, 1.76, 2.0); R.cell = 60; R.coarse = dict(least={}, flat=('rugs',)); box_ = ((3, 0, 2), (27, H_, 28)); R.probes = [((15.5, 1.9, 9.5), (9, 0, 2), (21, H_, 28)), ((15.5, 1.9, 21.5), (9, 0, 2), (21, H_, 28)), ((6, 1.9, 14.8), (3, 0, 4), (9, H_, 19)), ((24.2, 1.9, 14.8), (21, 0, 4), (27, H_, 19))]
-    R.extra['city'] = dict(place='guest_corridor', bearing=350); side = lambda a, b, w, e: dict(min=[a, 3], max=[b, 36], end=18.8, walls=[w, e, 18.95])
+    R.volume = (2.5, 2.5, 27.5, 27.5, 2.08, [.4, 1.3, 2.6, 3.7]); R.layers = {'always': dict(spp=24, share=[[-55, .94], [-22, 1], [1, .97], [14, .86], [34, .80]]), **{'day_' + h: dict(spp=10, less=2) for h in WINDOW}}; R.world = None; R.cubes = True; R.even = True; R.extra['materials'] = {k: dict(v) for k, v in MATS.items()}
+    R.look = 'always+day_noon'; R.extra['grade'] = {'contrast': 1.16, 'sat': 1.0, 'bloom': .15}; R.extra['deep'] = [.5, 2.0]; R.white = (1.42, 1.51, 1.72); R.cell = 60; R.coarse = dict(least={}, flat=('rugs',)); box_ = ((3, 0, 2), (27, H_, 28)); R.probes = [((15.5, 1.9, 9.5), (9, 0, 2), (21, H_, 28)), ((15.5, 1.9, 21.5), (9, 0, 2), (21, H_, 28)), ((6, 1.9, 14.8), (3, 0, 4), (9, H_, 19)), ((24.2, 1.9, 14.8), (21, 0, 4), (27, H_, 19))]
+    R.extra['city'] = dict(place='guest_corridor', bearing=350, lens=1.15, dip=8); side = lambda a, b, w, e: dict(min=[a, 3], max=[b, 36], end=18.8, walls=[w, e, 18.95])
     R.camera = dict(roof=H_ - .02, min=[9.4, 3], max=[20.6, 36], end=27.7, front=True, back=.10, walls=[3, 27, 27.91], parts=[[[0, 0, 9, 19], side(3.4, 20.6, 3, 21)], [[21, 0, 30, 19], side(9.4, 26.6, 9, 27)], [[9, 19, 21, 30], dict(walls=[9, 21, 27.91])]]); R.signed = ['hotel_tower', 'registration_lobby', 'delano_wing', 'guest_room']; R.keep = []; R.seats = [(4.9, 11.42), (7.4, 17.4), (15.5, 14.35)]
     R.views = dict(game=((15.5, 2.9, 23.5), (15.5, 2.0, 14.5), 46), leg=((15.5, 2.9, 32), (15.5, 2.0, 23), 46), suite=((15.5, 2.9, 12.6), (15.5, 2.0, 3.6), 46), west=((7.6, 2.3, 18.8), (5.6, 1.4, 11), 62), east=((22.4, 2.3, 18.8), (24.4, 1.4, 11), 62), nook=((6.4, 2.3, 7.9), (6.9, 1.5, 4), 66), side=((17.6, 1.7, 23.2), (9, 1.6, 22.4), 60), door=((14.2, 1.6, 6.2), (15.7, 1.6, 2), 50), up=((15.5, 1.5, 21), (15.5, 3.9, 12), 70), plan=((15.5, 26, 15.2), (15.5, 0, 15.0), 62), floor=((13.2, 3.0, 19.2), (15.2, 0, 15.2), 60), lift=((8, 1.7, 15.6), (2, 1.7, 15.5), 60))
     H = R.hall = masonry.Hall((.6, -.2, .4), (30.4, 4.9, 30.2)); H.seeds = [(15.5, 1.5, 8)]; T = suite(H); H.fields[''] = {}
@@ -41,12 +41,11 @@ def shell(R, H, T):
     run(H, T, H.wall(5, 0, 8, 90), 4, [], TOP); run(H, T, H.wall(25, 0, 4, -90), 4, [], TOP)
     # arms
     for w, L, z0 in ((H.wall(3, 0, 19, 90), 8, None), (H.wall(27, 0, 11, -90), 8, None)): run(H, T, w, L, [(1.75 if w.r == 90 else 2.75, 5.25 if w.r == 90 else 6.25)], TOP)
-    for x0 in (3, 21): run(H, T, H.wall(x0 + 6, 0, 19, 180), 6, [], TOP)
-    s = H.wall(21, 0, 28, 180); run(H, T, s, 12, [(3.75, 7.25)], TOP)
+    for x0 in (3, 21): flat(H, T, H.wall(x0 + 6, 0, 19, 180), 6, TOP)
     with H.group('wall_nw', gives=1, cut=1):
-        run(H, T, H.wall(9, 0, 8, 180), 4, [], TOP); run(H, T, H.wall(9, 0, 11, 90), 3, [], TOP); w = H.wall(3, 0, 11, 0); f = dict(gives='wall_nw', cut=0); opening(H, T, w, .7, 5.3, 3.02, deep=.45, foot=.55, sill=True, wide=6); back = citywindow(R, H, T, w, 3.0, 4.6, .55, 2.47, cols=4, d=-14, transom=.55, **f); R.add('city_sheet', back(-.42), dens=0, hide='g<10.9&x<10.2', **f); w.box(.35, 3.20, 0, 5.65, 3.26, .14, T.gold1); w.box(.35, 3.0, .10, 5.65, 3.20, .16, T.velvet1); curtain(H, T.velvet1, w, .38, 1.35, .10, 3.2, 0, 1, 1.15); curtain(H, T.velvet1, w, 4.65, 5.62, .10, 3.2, 0, -1, 1.15)
+        flat(H, T, H.wall(9, 0, 8, 180), 4, TOP); run(H, T, H.wall(9, 0, 11, 90), 3, [], TOP); w = H.wall(3, 0, 11, 0); f = dict(gives='wall_nw', cut=0); opening(H, T, w, .7, 5.3, 3.02, deep=.45, foot=.55, sill=True, wide=6); back = citywindow(R, H, T, w, 3.0, 4.6, .55, 2.47, cols=4, d=-14, transom=.55, **f); R.add('city_sheet', back(-.42), dens=0, hide='g<10.9&x<10.2', **f); w.box(.35, 3.20, 0, 5.65, 3.26, .14, T.gold1); w.box(.35, 3.0, .10, 5.65, 3.20, .16, T.velvet1); curtain(H, T.velvet1, w, .38, 1.35, .10, 3.2, 0, 1, 1.15); curtain(H, T.velvet1, w, 4.65, 5.62, .10, 3.2, 0, -1, 1.15)
     with H.group('wall_ne', gives=1, cut=1):
-        run(H, T, H.wall(25, 0, 8, 180), 4, [], TOP); run(H, T, H.wall(21, 0, 8, -90), 3, [], TOP); w = H.wall(21, 0, 11, 0); niche(R, H, T, w)
+        flat(H, T, H.wall(25, 0, 8, 180), 4, TOP); run(H, T, H.wall(21, 0, 8, -90), 3, [], TOP); w = H.wall(21, 0, 11, 0); niche(R, H, T, w)
     seat(R, H, T); lifts(R, H, T); bridge(R, H, T)
     for h, (p, c) in WINDOW.items(): R.lamp('area', layer='day_' + h, at=(6, 1.85, 10.84), to=(0, -.18, 1), power=p * 4.2, size=(4.4, 2.3), color=c)
 
@@ -68,18 +67,21 @@ def seat(R, H, T):
 
 def lifts(R, H, T):
     """two pairs of doors with rising suns at the end of the west arm, one at the end of the hall"""
-    w = H.wall(2, 0, 17, 90); H.box(1.7, 0, 14, 2, 3.0, 17, T.walnut)
+    w = H.wall(2, 0, 17, 90); H.box(1.7, 0, 14, 2, 3.0, 17, T.walnut); b = H.wall(2, 0, 14, 0); b.cells(0, 0, 0, 40, 6, 2, T.brown1); b.cells(0, 6, 0, 40, 120, 1, T.walnut1); b.panel(4, 12, 36, 112, [(1, 2, gilt(T)), (None, 0, T.silk)])
     for u in (.78, 2.22): w.box(u - .65, 0, -.25, u + .65, 2.5, 0, T.bronze1); w.box(u - .55, 0, -.2, u + .55, 2.4, .1, None); liftdoors(H, T, w, u, 1.1, 2.4, -4); surround(H, T, w, u, 1.1, 2.4)
-    w.cells(q_(1.5) - 2, 42, 0, q_(1.5) + 2, 52, 1, T.brass1); w.cells(q_(1.5), 46, 1, q_(1.5) + 1, 48, 2, T.glow1); words(R, 'Registration', 2.05, 2.62, 15.5, 90, .13, .012, 'brass'); R.lamp('area', at=(2.5, 2.96, 15.5), power=5, size=(.4, 2.2), color=WARM); H.box(3.0, 2.95, 14, 3.05, 3.0, 17, gilt(T))
+    w.cells(q_(1.5) - 2, 42, 0, q_(1.5) + 2, 52, 1, T.brass1); w.cells(q_(1.5), 46, 1, q_(1.5) + 1, 48, 2, T.glow1); sign(R, H, T, 'Registration', 3, 90, 1.7); R.lamp('area', at=(2.5, 2.96, 15.5), power=5, size=(.4, 2.2), color=WARM); H.box(3.0, 2.95, 14, 3.05, 3.0, 17, gilt(T))
     s = H.wall(17, 0, 29, 180); H.box(14, 0, 29, 17, 3.0, 29.3, T.walnut); s.box(.6, 0, -.2, 2.4, 2.4, .1, None); liftdoors(H, T, s, 1.5, 1.8, 2.4, -4); surround(H, T, s, 1.5, 1.8, 2.4); R.lamp('area', at=(15.5, 2.96, 28.5), power=4, size=(2.2, .4), color=WARM)
     for x, r in ((3, 90), (27, -90)): a = H.wall(x, 0, 17 if r == 90 else 14, r); a.panel(-6, -6, 126, 126, [(1, 4, gilt(T)), (4, 3, T.white1), (1, 4, gilt(T))])
-    a = H.wall(17, 0, 28, 180); a.panel(-6, -6, 126, 126, [(1, 4, gilt(T)), (4, 3, T.white1), (1, 4, gilt(T))])
 
 
 def bridge(R, H, T):
     """glass doors in brass at the end of the east arm and what one sees of the way over to the Delano: a pale passage with a white orchid of light"""
-    H.box(27.9, 0, 14, 28.3, 3.0, 17, T.white1); w = H.wall(28, 0, 14, -90); vestibule(H, T, 28.3, 15.5, -90, 2.7, 1.5, 2.9, T.white_stone); w.box(.15, 0, -.4, 2.85, 2.85, .1, None); panes(R, w, *doorleaves(H, T, w, 1.5, 2.7, 2.85, d=-8)); R.lamp('area', at=(29.0, 2.82, 15.5), power=7, size=(1.0, 2.0), color=(.96, .97, 1.)); words(R, 'Delano', 27.045, 3.16, 15.5, -90, .15, .012, 'brass')
-    e = H.wall(27, 0, 14, -90); e.panel(q_(.95), q_(3.09), q_(2.05), q_(3.36), [(1, 2, gilt(T)), (None, 1, T.plain_black1)])
+    H.box(27.9, 0, 14, 28.3, 3.0, 17, T.white1); w = H.wall(28, 0, 14, -90); vestibule(H, T, 28.3, 15.5, -90, 2.7, 1.5, 2.9, T.white_stone); w.box(.15, 0, -.4, 2.85, 2.85, .1, None); panes(R, w, *doorleaves(H, T, w, 1.5, 2.7, 2.85, d=-8)); R.lamp('area', at=(29.0, 2.82, 15.5), power=7, size=(1.0, 2.0), color=(.96, .97, 1.)); sign(R, H, T, 'Delano', 27, -90, 1.1)
+
+
+def sign(R, H, T, text, x, r, wide):
+    """over the way out of an arm: gold letters that shine on a dark plate"""
+    e = H.wall(x, 0, 15.5, r); n = q_(wide / 2); e.cells(-n, q_(3.13), 0, n, q_(3.41), 4, T.plain_black1); e.frame(-n - 1, q_(3.13) - 1, n + 1, q_(3.41) + 1, 1, 5, T.gold1); seas_words(R, text, x + (.115 if r > 0 else -.115), 3.195, 15.5, r, .17, .02, 'neon', tone=(1., .78, .46))
 
 
 def overhead(R, H, T):
@@ -89,7 +91,7 @@ def overhead(R, H, T):
         for x in (12.5, 18.5): [beam(H, T, (x - .25, a, x + .25, b), LOW, H_) for a, b in ((2, 10.2), (10.8, 19.2), (19.8, 27.2))]
         for x0, x1 in ((8.6, 9.0), (21.0, 21.4)): [beam(H, T, (x0, a, x1, b), LOW, H_) for a, b in ((4, 8), (11, 19))]
         N = H.walls((9, 2, 21, 28)); crown(H, T, N['n'][0], 0, 12, H_); [crown(H, T, N[s][0], a, b, H_) for s, a, b in (('w', 24, 26), ('w', 17, 20), ('w', 0, 9), ('e', 0, 2), ('e', 6, 9), ('e', 17, 26))]
-        for x0, z0, x1, z1 in ((5, 4, 8.6, 8), (21.4, 4, 25, 8), (3, 11, 8.6, 19), (21.4, 11, 27, 19)): [crown(H, T, w, 0, L, H_) for s, (w, L) in H.walls((x0, z0, x1, z1)).items() if s in 'ns' + ('w' if x0 < 9 else 'e')]
+        for x0, z0, x1, z1 in ((5, 4, 8.6, 8), (21.4, 4, 25, 8), (3, 11, 8.6, 19), (21.4, 11, 27, 19)): [crown(H, T, w, 0, L, H_) for s, (w, L) in H.walls((x0, z0, x1, z1)).items() if s in 'n' + ('w' if x0 < 9 else 'e')]
         for i, q in enumerate(((13.0, 2.7, 18.0, 9.9), (13.0, 11.3, 18.0, 18.7), (13.0, 20.3, 18.0, 26.8), (3.5, 12.6, 8.2, 17.4), (21.8, 12.6, 26.5, 17.4))):
             (x0, z0, x1, z1, y), (a, b) = tray(H, T, q, H_, .85); cx, cz = (x0 + x1) / 2, (z0 + z1) / 2; X0, Z0, X1, Z1 = q
             for p, to, L in (((cx, Z0 + a), (0, .75, .35), X1 - X0 - .8), ((cx, Z1 - a), (0, .75, -.35), X1 - X0 - .8), ((X0 + a, cz), (.35, .75, 0), Z1 - Z0 - .8), ((X1 - a, cz), (-.35, .75, 0), Z1 - Z0 - .8)): R.lamp('area', at=(p[0], H_ + b, p[1]), to=to, power=.75 * L, size=(L, .05), color=COVE)

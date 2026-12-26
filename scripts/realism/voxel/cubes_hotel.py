@@ -38,6 +38,11 @@ def run(H, T, w, L, cuts, top=3.0, u0=0., bay=74):
     for p, q in sorted(cuts) + [(L, L)]: p > a + .12 and silkwall(H, T, w, a + .05, p - .05, top, bay=bay); a = max(a, q)
 
 
+def flat(H, T, w, L, top=3.0, bay=74):
+    """the same wall painted flat, for one behind which the eye of the walk stands: it is cut away, and any relief on it would hang in the air as thin lines"""
+    n = q_(L); v = q_(top); w.cells(0, 0, -1, n, 7, 0, T.brown1); w.cells(0, 41, -1, n, 42, 0, gilt(T)); k = max(1, round(n / bay)); [w.cells(round(n * i / k) + 9, 53, -1, round(n * (i + 1) / k) - 9, v - 4, 0, T.silk) for i in range(k)]
+
+
 def crown(H, T, w, u0, u1, y, k=.62):
     """a cornice under a ceiling at y, on one wall between two places: the lobby's, smaller"""
     a, b = q_(u0), q_(u1); v = q_(y); W, G = T.white1, gilt(T)
@@ -125,6 +130,6 @@ def citywindow(R, H, T, w, u, wide, foot, h, cols=4, d=-10, mat='city_glass', ba
 def curtain(H, look, w, u0, u1, v0, v1, d=.05, side=1, tie=1.05, pleat=.115, slim=.42, deep=.045):
     """a heavy curtain at one side of a window, u0 to u1 on a wall at its head, gathered at the tie (0: hangs straight) towards u0 (side 1) or u1 (side -1); d how far before the wall"""
     n, m = q_(u1 - u0), q_(v1 - v0); D = q_(.20); u, v, e = np.meshgrid(np.arange(n), np.arange(m), np.arange(D), indexing='ij'); V = v0 + (v + .5) * CELL; t = np.clip(np.where(V > tie, (V - tie) / max(.1, v1 - tie), (tie - V) / max(.1, tie - v0) * .55), 0, 1) if tie else np.ones(u.shape); wide = (slim + (1 - slim) * t ** .75) * (u1 - u0)
-    U = ((u if side > 0 else n - 1 - u) + .5) * CELL; x = U / wide; f = .5 + .5 * np.cos(2 * np.pi * x * round((u1 - u0) / pleat)); c = (e + .5) * CELL; on = (x < 1) & (c > .02) & (c < .045 + deep * 1.6 * f + .02 * (1 - t)); block = np.where(on, look.ids()[0], 0).astype(np.uint16)
+    U = ((u if side > 0 else n - 1 - u) + .5) * CELL; x = U / wide; f = .5 + .5 * np.cos(2 * np.pi * x * round((u1 - u0) / pleat)); c = (e + .5) * CELL; on = (x < 1) & (c < .045 + deep * 1.6 * f + .02 * (1 - t)); block = np.where(on, look.ids()[0], 0).astype(np.uint16)
     if tie: k = np.abs(V - tie) < .03; block[on & k] = H.tie.ids()[0]
     w.stamp(block, q_(u0), q_(v0), q_(d))

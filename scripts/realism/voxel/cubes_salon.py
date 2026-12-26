@@ -13,7 +13,7 @@ BLOOM = (1, .80, .74)
 def salon(H):
     T = seas(H); L = H.look; one = lambda name, tones, field=None, **k: (setattr(T, name, L(tones, field, **k)), setattr(T, name + '1', L(tones, field, **{**k, 'grain': 1})))
     grain = lambda i, j, k: np.clip(1.5 + 1.5 * noise(i * .05, j * .5, k * .05, 61) + .5 * noise(i * .3, j * 1.7, k * .3, 62), 0, 2.99) // 1
-    one('rosewood', [0x4c1712, 0x5c1e16, 0x6b271b], grain, rough=.36, vary=.05, coat=.5); one('lacquer', [0x15100f], rough=.30, vary=.04, coat=.6); one('cinnabar', [0x8c1a1c], rough=.28, vary=.05, coat=.7); one('celadon', [0x2f6a58], rough=.3, vary=.05, coat=.6)
+    one('rosewood', [0x4c1712, 0x5c1e16, 0x6b271b], grain, rough=.48, vary=.05, coat=.25); one('lacquer', [0x15100f], rough=.38, vary=.04, coat=.35); one('cinnabar', [0x8c1a1c], rough=.28, vary=.05, coat=.7); one('celadon', [0x2f6a58], rough=.3, vary=.05, coat=.6)
     one('paper', [0xffd8a0, 0xffcf8e], speck([2, 1], 71), rough=.6, glow=1.15, vary=.04); one('onyx', [0xffb45c, 0xff9a3c, 0xffcf8c, 0xe87a2a], lambda i, j, k: np.clip(1.6 + 1.5 * np.sin((i + k) * .13 + j * .20 + 2.6 * noise(i * .06, j * .06, k * .06, 72)) + .4 * noise(i * .4, j * .4, k * .4, 73), 0, 3.99) // 1, rough=.35, glow=1.5, vary=.04)
     one('leafed', [0xeab655, 0xe0a848, 0xf2c56c, 0xd89c40], lambda i, j, k: np.floor(dice(i // 8, j // 8, k // 8, 74) * 4), rough=.30, metal=1, vary=.05, tilt=.35)      # squares of gold leaf
     T.drops = L([0xfff6e8, 0xf4e2c2, 0xffffff, 0xd8b888], lambda i, j, k: np.searchsorted([.42, .76, .92], dice(i, j // 2, k, 75)), grain=1, rough=.10, glow=2.3, vary=.10, tilt=.8, coat=1)
@@ -62,13 +62,13 @@ def post(H, T, x, z, r=.24, y1=4.8):
         for a, b in ((s, .10), (.10, s)): H.box(x - a, y, z - b, x + a, y + .075, z + b, T.cinnabar1); H.box(x - a, y + .075, z - b, x + a, y + .10, z + b, T.gold1)
 
 
-def beams(R, T, box_, y, cells, power=2.6, deep=.25, seed=0):
-    """a ceiling of rosewood beams, in every square gold leaf with a cloud of old gold and one soft lamp"""
+def beams(R, T, box_, y, cells, power=1.3, deep=.25, field=None):
+    """a ceiling of rosewood beams, in every square a dark field with a flower drawn in one line of gold, and one soft lamp"""
     H = R.hall; x0, z0, x1, z1 = box_; nx, nz = cells; s5 = lambda v: round(v / .05) * .05; X = [s5(x0 + (x1 - x0) * i / nx) for i in range(nx + 1)]; Z = [s5(z0 + (z1 - z0) * i / nz) for i in range(nz + 1)]; b = .15; G, M, K = T.line1, T.rosewood1, T.lacquer1
     for i in range(nx):
         for k in range(nz):
-            q = (X[i] + b, Z[k] + b, X[i + 1] - b, Z[k + 1] - b); H.box(q[0], y - .05, q[1], q[2], y + deep, q[3], None); H.box(q[0] - .05, y + deep, q[1] - .05, q[2] + .05, y + deep + .05, q[3] + .05, T.leafed); H.ring(q, y - .025, y, -.05, K); H.ring(q, y - .05, y - .025, -.025, G); H.ring(q, y, y + deep + .05, -.05, T.rosewood); H.ring(q, y + .05, y + .10, .05, M); H.ring(q, y + .10, y + .125, .075, G); H.ring(q, y + deep - .05, y + deep, .10, K); w, d = q[2] - q[0], q[3] - q[1]; cx, cz = s5((q[0] + q[2]) / 2), s5((q[1] + q[3]) / 2)
-            n, m = q_(w - .3) // 2 * 2, q_(d - .3) // 2 * 2; I, J = np.meshgrid(np.arange(n) - n / 2 + .5, np.arange(m) - m / 2 + .5, indexing='ij'); r = np.hypot(I, J); C = np.zeros((n, m), int); e = min(n, m) * .5; C[np.abs(r - e * .86) < .7] = 1; an = np.arctan2(I, J); C[(np.abs(r - e * (.62 + .10 * np.cos(an * 8))) < .8)] = 2; ids = np.array([0, K.ids()[0], T.cinnabar1.ids()[0]], np.uint16)[C]; H.stamp(ids[:, None, :], H.c(cx, 0) - n // 2, H.c(y + deep, 1) - 1, H.c(cz, 2) - m // 2)
+            q = (X[i] + b, Z[k] + b, X[i + 1] - b, Z[k + 1] - b); H.box(q[0], y - .05, q[1], q[2], y + deep, q[3], None); H.box(q[0] - .05, y + deep, q[1] - .05, q[2] + .05, y + deep + .05, q[3] + .05, field or T.rosewood); H.ring(q, y - .025, y, -.05, M); H.ring(q, y, y + deep + .05, -.05, T.rosewood); H.ring(q, y + .05, y + .10, .05, M); H.ring(q, y + .10, y + .125, .075, G); H.ring(q, y + deep - .05, y + deep, .10, K); w, d = q[2] - q[0], q[3] - q[1]; cx, cz = s5((q[0] + q[2]) / 2), s5((q[1] + q[3]) / 2)
+            n, m = q_(w - .3) // 2 * 2, q_(d - .3) // 2 * 2; I, J = np.meshgrid(np.arange(n) - n / 2 + .5, np.arange(m) - m / 2 + .5, indexing='ij'); r = np.hypot(I, J); C = np.zeros((n, m), int); e = min(n, m) * .5; C[np.abs(r - e * .86) < .7] = 1; an = np.arctan2(I, J); C[(np.abs(r - e * (.62 + .10 * np.cos(an * 8))) < .8)] = 2; ids = np.array([0, T.cinnabar1.ids()[0], G.ids()[0]], np.uint16)[C]; H.stamp(ids[:, None, :], H.c(cx, 0) - n // 2, H.c(y + deep, 1) - 1, H.c(cz, 2) - m // 2)
             lamp(H, T, cx, y + deep, cz); R.lamp('spot', at=(cx, y + deep - .04, cz), power=power * 3.2, angle=80, blend=.9, radius=.06, color=WARM)
 
 
@@ -82,7 +82,7 @@ def moongate(R, T, x, z, cy, r, deep=.3):
 def lustre_(R, T, x, y, z, r=.9, tiers=4, drop=1.1, power=8., name='lustre'):
     """a round lustre: hoops of gilt brass, each smaller and lower, curtains of crystal strings between them, candles on the great hoop; it hangs from y"""
     H = R.hall
-    with H.group(name, light=0, cut=0, mirror=0):
+    with H.group(name, light=0, cut=0):
         G, C = T.gold1, T.drops; drum(H, x, z, 0, .16, y - .05, y, G); drum(H, x, z, 0, .05, y - drop * .45, y - .05, T.brass1); top = y - drop * .40
         for k in range(tiers):
             a = r * (1 - k / tiers * .82); h0 = top - k * drop * .11; h1 = h0 - drop * (.20 + .055 * k); drum(H, x, z, a - .05, a + .025, h0 - .025, h0 + .05, G); n = int(TAU_ * a / .05)

@@ -8,7 +8,7 @@ TEAK, DARK, LINEN, BRASS, TURQ = 'wood #9a683e', 'wood #5b3a23', 'cloth #f2ecdf'
 @thing('club_stool', cell=.0125, far='half')
 def club_stool(v):
     """a low stool without a back, its seat at .53"""
-    c = 'cloth #2a9d9f dye'; v.lathe([(.16, .4375), (.19, .45), (.19, .4875)], c=TEAK); v.lathe([(.18, .4875), (.195, .50), (.185, .525), (.15, .5375)], c=c); v.cyl(0, 0, .4875, .50, .20, c=BRASS)
+    c = 'cloth #ffffff dye'; v.lathe([(.16, .4375), (.19, .45), (.19, .4875)], c=TEAK); v.lathe([(.18, .4875), (.195, .50), (.185, .525), (.15, .5375)], c=c); v.cyl(0, 0, .4875, .50, .20, c=BRASS)
     for a in range(4):
         t = a * pi / 2 + pi / 4; v.tube([(math.cos(t) * .13, .44, math.sin(t) * .13), (math.cos(t) * .20, 0, math.sin(t) * .20)], .017, TEAK)
     v.ring(.165, .009, 0, .20, 0, BRASS)
@@ -115,7 +115,7 @@ def block_tower(v):
 @thing('mirror_pineapple', cell=.025, seed=4, hang=True, far='half')
 def mirror_pineapple(v):
     """a pineapple of little mirrors, its middle at 0; hangs from a hook at .95"""
-    tone = lambda i, j, k, x, y, z: (('gold #e0ac44', 'gold #f0c868', 'chrome #f0f2f4'), (lambda h: np.where(h > .85, 2, np.where(h > .45, 1, 0)))(hash3(np.floor(np.arctan2(z, x) * 6.4 + np.floor(y / .10) * .5).astype(int), np.floor(y / .10).astype(int), 0 * i, 4)))
+    tone = lambda i, j, k, x, y, z: (('lacquer #d99a2c', 'lacquer #f2c454', 'chrome #fff2d0'), (lambda h: np.where(h > .85, 2, np.where(h > .45, 1, 0)))(hash3(np.floor(np.arctan2(z, x) * 6.4 + np.floor(y / .10) * .5).astype(int), np.floor(y / .10).astype(int), 0 * i, 4)))
     v.sdf(lambda x, y, z: np.hypot(x, z) < .50 * np.clip(1 - (np.abs(y) / .68) ** 2.6, 0, 1) ** .6 - .02 * (np.mod(y / .10, 1) < .2), (-.55, -.7, -.55), (.55, .7, .55), tone)
     for r in range(3):
         for i in range(8): a = (i + .5 * r) * tau / 8; c, s = math.cos(a), math.sin(a); k = .34 - r * .11; v.tube([(c * .08, .62, s * .08), (c * k * .7, .82 + r * .04, s * k * .7), (c * k * 1.1, .92 + r * .12, s * k * 1.1)], [.045, .035, .015], ('leaf #2c7a40', 'leaf #3f9a50')[i % 2])

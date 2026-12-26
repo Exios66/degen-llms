@@ -217,7 +217,7 @@ def ways(H, T):
 # ── the day club ──
 def paving(H, T):
     k = dict(rough=.42, vary=.05, coat=.15); f = lambda s: lambda i, j, k_: np.clip(np.floor((.5 + .5 * noise(i / 20, 0 * j, k_ / 20, s) + .3 * (dice(i // 20, 0 * j, k_ // 20, s + 1) - .5)) * 3), 0, 2)
-    T.tile_a = H.look([0xc6b99d, 0xcfc3a9, 0xbeb093], f(111), **k); T.tile_b = H.look([0xe6dcc6, 0xeee5d1, 0xdfd4bb], f(113), **k); T.tile_joint = H.look([0xa39577], **k); T.sun_red = H.look([0xb01a28, 0xba2430], f(115), **k); T.sun_gold = H.look([0xe3b25c, 0xdca64c], f(117), **k); T.sun_cream = H.look([0xf4ead4, 0xefe3c9], f(119), **k); T.sun_pink = H.look([0xe88aa6, 0xe27c9a], f(121), **k)
+    T.tile_a = H.look([0xcdb78f, 0xd6c29d, 0xc4ad84], f(111), **k); T.tile_b = H.look([0xe6dcc6, 0xeee5d1, 0xdfd4bb], f(113), **k); T.tile_joint = H.look([0xa38a62], **k); T.sun_red = H.look([0xb01a28, 0xba2430], f(115), **k); T.sun_gold = H.look([0xe3b25c, 0xdca64c], f(117), **k); T.sun_cream = H.look([0xf4ead4, 0xefe3c9], f(119), **k); T.sun_pink = H.look([0xe88aa6, 0xe27c9a], f(121), **k)
 
 
 def checker(P, T, q, size=.6):
@@ -247,7 +247,7 @@ def booth(R, H, T, x, z, w, text, c0, c1, r=0, size=.42, name='booth'):
     """the desk of a disc jockey, who stands behind it (d < -.4): a front of lit waves behind the name, two turntables, a mixer, a small computer"""
     S = Spot(H, x, z, r); a = w / 2; box = S.box; f = H.wall(x, 0, z, r); L = lambda c, g=1.0: H.look([c], grain=1, rough=.4, glow=g, vary=0)
     with H.group(name, cut=0):
-        box(-a, 0, -.34, a, 1.0, .34, T.black1); box(-a - .05, 1.0, -.44, a + .05, 1.05, .42, T.black1); box(-a - .05, 1.0, .40, a + .05, 1.05, .45, T.brass1); box(-a, 0, .34, a, .075, .40, T.brass1)
+        box(-a, 0, -.34, a, 1.0, .34, T.black1); box(-a - .05, 1.0, -.44, a + .05, 1.05, .42, T.black1); box(-a - .05, 1.0, .40, a + .05, 1.05, .45, T.brass1); box(-a, 0, .34, a, .075, .40, T.brass1); box(-a, .075, .34, a, 1.0, .365, T.navy1 if hasattr(T, 'navy1') else T.drape1)
         for s in (-1, 1):
             u = s * .62; box(u - .26, 1.05, -.30, u + .26, 1.125, .22, T.steel1); S.shape(u - .22, 1.125, -.26, u + .22, 1.15, .18, T.black1, lambda U, Y, D: np.hypot(U - u, D + .04) < .20); S.shape(u - .08, 1.15, -.12, u + .08, 1.175, .04, T.pink1 if s > 0 else T.gold_cloth1, lambda U, Y, D: np.hypot(U - u, D + .04) < .06); box(u + .18, 1.15, -.24, u + .21, 1.18, .06, T.chrome1)
         box(-.22, 1.05, -.28, .22, 1.125, .20, T.drape1)
@@ -256,18 +256,18 @@ def booth(R, H, T, x, z, w, text, c0, c1, r=0, size=.42, name='booth'):
         box(a - .56, 1.05, -.22, a - .12, 1.075, .10, T.steel1); box(a - .56, 1.075, .08, a - .12, 1.36, .10, T.steel1)
     with H.group(name + '_l', lamp='lamp_signs', light=0, cut=0):
         n = 14; lo, hi = np.array(c0, float), np.array(c1, float); mix = [L(tuple(int(v) for v in lo + (hi - lo) * i / (n - 1)), 1.25) for i in range(n)]
-        for i, k in enumerate(mix): u0, u1 = -a + .05 + (w - .1) * i / n, -a + .05 + (w - .1) * (i + 1) / n; S.shape(u0, .125, .34, u1, .95, .365, k); S.shape(u0, .125, .36, u1, .95, .39, k, lambda U, Y, D: np.mod(Y / .10 + .9 * np.sin(U * 4.2) + .3 * np.sin(U * 9), 1) < .34)
+        for i, k in enumerate(mix): u0, u1 = -a + .05 + (w - .1) * i / n, -a + .05 + (w - .1) * (i + 1) / n; S.shape(u0, .125, .36, u1, .95, .39, k, lambda U, Y, D: (np.abs(Y - .69 - .015 * np.sin(U * 4.2)) > .235 + .02 * np.sin(U * 9)) & (np.mod(Y / .085 + .9 * np.sin(U * 4.2) + .3 * np.sin(U * 9), 1) < .34))
     p = S.p(0, .9); R.lamp('area', 'lamp_signs', at=(p[0], .75, p[1]), to=(S.s, -.35, S.c), power=16, size=(w * .9, .5), color=tuple(np.clip((lo + hi) / 2 / 255, 0, 1) ** 1.4)); return S
 
 
-def firepit(R, H, T, x, z, r=2.1, seats=('w', 'e'), k=''):
+def firepit(R, H, T, x, z, r=2.1, k='', pillows=(55, 122, -58, -125)):
     """a round pit of stone with a fire, two curved sofas round it, open to north and south; seats at .35 -> the place of the fire"""
     rr = lambda X, Z: np.hypot(X - x, Z - z); ang = lambda X, Z: np.degrees(np.arctan2(X - x, Z - z)); B = lambda R0, y0, y1, look, fn: H.shape_(x - R0, y0, z - R0, x + R0, y1, z + R0, look, fn)
     with H.group('firepit' + k, cut=0):
         B(.9, 0, .40, T.lime1, lambda X, Y, Z: rr(X, Z) < np.interp(Y, (0, .05, .30, .40), (.84, .80, .80, .76))); B(.9, .40, .45, T.coping1, lambda X, Y, Z: (rr(X, Z) < .84)); B(.6, .25, .45, None, lambda X, Y, Z: rr(X, Z) < .56); B(.6, .24, .30, T.drape1, lambda X, Y, Z: rr(X, Z) < .56); B(.9, .15, .20, T.mosaic1, lambda X, Y, Z: (rr(X, Z) < .83) & (rr(X, Z) > .78))
         arc = lambda X, Z, a0, a1: (rr(X, Z) > a0) & (rr(X, Z) < a1) & (np.abs(np.abs(ang(X, Z)) - 90) < 52); O = r + .55
         B(O, 0, .20, T.wicker1, lambda X, Y, Z: arc(X, Z, r - .36, r + .46)); B(O, .20, .35, T.linen1, lambda X, Y, Z: arc(X, Z, r - .38 + .04 * (Y > .32), r + .20) & (np.abs(np.mod(ang(X, Z) + 7, 21) - 0) > .35)); B(O, .20, .72, T.linen1, lambda X, Y, Z: arc(X, Z, r + .20 + .05 * (Y > .66), r + .44 - .05 * (Y > .66)) & (np.abs(np.mod(ang(X, Z) + 7, 21) - 0) > .3)); B(O, .225, .25, T.stripe_red1, lambda X, Y, Z: arc(X, Z, r - .40, r - .36))
-        for a in (55, 122, -58, -125): c = (x + math.sin(math.radians(a)) * (r + .10), z + math.cos(math.radians(a)) * (r + .10)); H.shape_(c[0] - .2, .35, c[1] - .2, c[0] + .2, .66, c[1] + .2, T.stripe_red1 if a > 0 else T.gold_cloth1, lambda X, Y, Z: (np.abs(X - c[0]) / .17) ** 3 + (np.abs(Y - .50) / .15) ** 3 + (np.abs(Z - c[1]) / .17) ** 3 < 1)
+        for a in pillows: c = (x + math.sin(math.radians(a)) * (r + .10), z + math.cos(math.radians(a)) * (r + .10)); H.shape_(c[0] - .2, .35, c[1] - .2, c[0] + .2, .66, c[1] + .2, T.stripe_red1 if a > 0 else T.gold_cloth1, lambda X, Y, Z: (np.abs(X - c[0]) / .17) ** 3 + (np.abs(Y - .50) / .15) ** 3 + (np.abs(Z - c[1]) / .17) ** 3 < 1)
     R.lamp('point', 'lamp_streets', at=(x, .95, z), power=26, radius=.22, color=(1, .52, .20)); return x, .26, z
 
 
@@ -350,4 +350,4 @@ def podium(H, T, x, z, c, k, name, w=1.3, h=.625):
 
 def rave(H, T):
     L = H.look; T.navy_dark1 = L([0x17102a, 0x1c1434], lambda i, j, k: (dice(i, j, k, 131) > .6).astype(int), grain=1, rough=.35, vary=.04, coat=.5); T.violet1 = L([0x8a6ae0, 0x9a7af0], lambda i, j, k: (dice(i, j, k, 133) > .5).astype(int), grain=1, rough=.3, vary=.03, coat=.6); T.velvet1 = L([0x5a3a8a, 0x6a4a9a], lambda i, j, k: (dice(i, j, k, 135) > .5).astype(int), grain=1, rough=.95, vary=.05)
-    T.backlight2 = L([0xd65ae0, 0x9a6af0, 0x4ab8f0], lambda i, j, k: np.clip(np.floor(1.5 + 1.6 * np.sin((i + k + 0 * j) * .035)), 0, 2), grain=1, rough=.5, glow=1.4, vary=0); T.boards = L([0x131318, 0x26262c, 0x2c2c33, 0x323239], lambda i, j, k: np.where(np.mod(i, 48) == 0, 0, np.where(np.mod(k, 48) == 0, 0, 1 + np.floor(dice(i // 48, 0 * j, k // 48, 137) * 3))).astype(int), rough=.5, vary=.05, coat=.2); T.membrane = L([0x8d929c, 0x989da7], lambda i, j, k: (np.mod(i, 40) < 20).astype(int) + 0 * j + 0 * k, rough=.7, vary=.03); return T
+    T.backlight2 = L([0xd65ae0, 0x9a6af0, 0x4ab8f0], lambda i, j, k: np.clip(np.floor(1.5 + 1.6 * np.sin((i + k + 0 * j) * .035)), 0, 2), grain=1, rough=.5, glow=1.4, vary=0); T.boards = L([0x131318, 0x26262c, 0x2c2c33, 0x323239], lambda i, j, k: np.where(np.mod(i, 48) == 0, 0, np.where(np.mod(k, 48) == 0, 0, 1 + np.floor(dice(i // 48, 0 * j, k // 48, 137) * 3))).astype(int), rough=.5, vary=.05, coat=.2); T.membrane = L([0xc6cad4, 0xd6d9e0], lambda i, j, k: (np.mod(i, 40) < 20).astype(int) + 0 * j + 0 * k, rough=.7, vary=.03); return T

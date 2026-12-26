@@ -100,5 +100,20 @@ def derby_horse(v):
 @thing('prize_car', far='half')
 def prize_car(v):
     """the car one can win: the sports car of vehicles.py in deep red without a coat of clear lacquer, or its bonnet and roof turn white under a hall full of lamps"""
-    R = 'paint #a81420'; M = 'plastic #17181b'; sys.modules['vox_vehicles'].car(v, R, 'paint #560a10', belt=.85, nose=.65, hood=.80, deck=.90, roof=1.30, sill=.175, A=(.90, .05), C=(-1.70, -.80), posts=(), doors=(.80, -.60), rim='steel #a9adb2', n=5, roof_in=.17, top=R)
+    R = 'paint #a81420'; M = 'plastic #17181b'; sys.modules['vox_vehicles'].car(v, R, 'paint #560a10', belt=.85, nose=.65, hood=.80, deck=.90, roof=1.30, sill=.175, A=(.90, .05), C=(-1.70, -.80), posts=(), doors=(.80, -.60), rim='steel #a9adb2', n=5, roof_in=.17, top=R, trim=M)
     v.box(-.80, .80, 1.05, 1.075, -2.475, -2.225, R); [v.box(s * .55, s * .60, .90, 1.05, -2.40, -2.30, M) for s in (-1, 1)]; [v.box(s * .92, s * 1.0, .45, .60, -.95, -.72, M, mode='paint') for s in (-1, 1)]
+
+
+@thing('ginger_pot', cell=.0125, seed=12, far='draw')
+def ginger_pot(v):
+    """a glazed pot with a brass rim: broad leaves of the tropics, over them red ginger and anthurium"""
+    gl = speck('porcelain #155e5c', 'porcelain #1a6b68', 'porcelain #12514f', seed=3); v.lathe([(.14, 0), (.20, .025), (.25, .10), (.27, .19), (.26, .26), (.245, .29)], c=gl); v.lathe([(.245, .265), (.265, .28), (.265, .3125)], c='gold #d9a848', hole=.23); v.cyl(0, 0, .27, .2875, .235, c=speck('soil #3c2c20', 'soil #4a382a', seed=2)); v.cyl(0, 0, 0, .025, .15, c='gold #d9a848')
+    for i in range(26):
+        k = (i + .5) / 26; a = i * 2.39996; c, s = math.cos(a), math.sin(a); out = .12 + .30 * k ** .8; top = .30 + (.42 - .24 * k); b = .04 + .10 * k; hot = i % 7 == 5; t = CROTON[i % 3] if hot else (BROAD[i % 4], 'leaf #7db35c')
+        leaf(v, [(c * b, .28, s * b), (c * (b + out) / 2, top, s * (b + out) / 2), (c * out, top - .02 - .05 * k, s * out), (c * (out + .09), top - .10 - .12 * k, s * (out + .09))], .10 if hot else .125, t[0], t[1], .2)
+    for i in range(8):
+        a = i * 2.39996 + .8; r = .05 + .028 * i; c, s = math.cos(a), math.sin(a); x, z = c * r, s * r; h = .82 - .032 * i; v.line([(x * .3, .28, z * .3), (x * .8, (h + .28) / 2, z * .8), (x, h, z)], 'leaf #6f9c4c', 'under')
+        if i % 3 < 2:
+            t = ('petal #d8283c', 'petal #f05a4a', 'petal #ff8a5a') if i % 3 == 0 else ('petal #e0557a', 'petal #ee7f92', 'petal #f7a6a6')
+            for j in range(8): q = .046 * math.sin(pi * (j + 1.2) / 9.4) + .008; v.cyl(x, z, h - .02 + j * .02, h + j * .02, q, c=t[j % 3])
+        else: leaf(v, [(x - c * .03, h - .03, z - s * .03), (x + c * .03, h + .02, z + s * .03), (x + c * .10, h, z + s * .10)], .13, 'petal #e23a34', 'petal #ff7a5a', .1, 'add'); v.line([(x, h + .02, z), (x + c * .03, h + .08, z + s * .03)], 'petal #ffd070')

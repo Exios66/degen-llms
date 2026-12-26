@@ -69,8 +69,8 @@ export class RoomCubes {
     }
   }
 
-  /** Letters, panes and screens on a part (`gives` of room.glb names it) go with it. */
-  attach(name, mesh) { this.giving.find((one) => one.name === name)?.meshes.push(mesh); }
+  /** Letters, panes and screens on a part (`gives` of room.glb names it) go with it. The meshes are kept from visit to visit: what was away when the guest left stands again. */
+  attach(name, mesh) { const one = this.giving.find((o) => o.name === name); if (!one) return; one.meshes.push(mesh); mesh.visible = true; mesh.userData.gone = false; }
 
   /** Whether a pier that is still there hides a place from the eye. */
   hides(eye, x, y, z) { return this.giving.some((one) => one.gone < 1 && blocks(one.box, eye, x, y, z)); }

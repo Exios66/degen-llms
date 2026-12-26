@@ -42,7 +42,7 @@ export class Lightmaps {
     this.atlases = atlases.map(({ w, h = w, small: own = [w / 2, h / 2], layers, live }, n) => {
       const target = new WebGLRenderTarget(...(small ? own : [w, h]), { depthBuffer: false, ...(fine ? { type: HalfFloatType } : { type: UnsignedInt101111Type, format: RGBFormat }) });
       target.texture.name = `light-${id}-${n}`; target.texture.colorSpace = LinearSRGBColorSpace; target.texture.minFilter = target.texture.magFilter = LinearFilter; target.texture.generateMipmaps = false; target.texture.channel = 1; target.texture.flipY = false;
-      return { n, target, layers, live, maps: new Map(), asked: new Map(), shown: null };
+      return { n, target, layers, live, maps: new Map(), asked: new Map(), lost: new Set(), shown: null, lit: false };
     });
   }
 
@@ -58,7 +58,7 @@ export class Lightmaps {
     if (!atlas.asked.has(name)) atlas.asked.set(name, loadPicture(`${this.id}/lm${atlas.n}.${name}${this.tag}.webp`).then((bitmap) => {
       if (this.dead) { bitmap.close?.(); return; }
       atlas.maps.set(name, lightPicture(bitmap)); this.arrived += 1; atlas.shown = null;
-    }, (error) => { console.warn(error); }));
+    }, (error) => { atlas.lost.add(name); console.warn(error); }));
     return atlas.asked.get(name);
   }
 
@@ -80,10 +80,12 @@ export class Lightmaps {
     let drawn = false; const key = JSON.stringify(shares);
     for (const atlas of this.atlases) {
       if (atlas.shown === key) continue;
+      // The clock may jump by hours: the light of before stays until that of the new hour is here, or the room would lie in the dark for a moment.
+      if (atlas.lit && Object.keys(atlas.layers).some((name) => shares[name] > 0 && !atlas.maps.has(name) && !atlas.lost.has(name))) continue;
       const due = Object.keys(atlas.layers).filter((name) => shares[name] > 0 && atlas.maps.has(name)).sort((a, b) => shares[b] - shares[a]).slice(0, SLOTS); const sum = kit(); const u = sum.material.uniforms;
       for (let i = 0; i < SLOTS; i += 1) { const name = due[i]; u.uShare.value[i] = name ? shares[name] : 0; u.tLayer.value[i] = name ? atlas.maps.get(name) : nothing; if (name) codeOf(atlas.layers[name], u.uCode.value[i]); }
       u.uGrain.value = this.fine ? 0 : 0.018;
-      const before = renderer.getRenderTarget(); renderer.setRenderTarget(atlas.target); sum.render(renderer); renderer.setRenderTarget(before); atlas.shown = key; drawn = true;
+      const before = renderer.getRenderTarget(); renderer.setRenderTarget(atlas.target); sum.render(renderer); renderer.setRenderTarget(before); atlas.shown = key; atlas.lit = drawn = true;
       if (one) break;
     }
     return drawn;

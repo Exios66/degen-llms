@@ -203,10 +203,10 @@ def slots(R, T, places, first=0, stool=.62, base=True, bare=()):
 def row(x, z, n, r): return [(x + i + .5, z, r) if round(r / 90) % 2 == 0 else (x, z + i + .5, r) for i in range(n)]
 
 
-def island(R, T, x, z, n, text, first=0, body=None, bare=()):
-    """two rows back to back, a spine of mahogany between them with the lit sign on top"""
-    H = R.hall; slots(R, T, row(x, z - .43, n, 180), first, bare=bare); slots(R, T, row(x, z + .43, n, 0), first + 2); m = x + n / 2; H.box(x - .10, 0, z - .05, x + n + .10, 2.40, z + .05, T.mahogany1); H.box(x - .125, 2.40, z - .15, x + n + .125, 2.45, z + .15, T.gold1)
-    for e in (x - .10, x + n + .05): H.box(e - .025, 0, z - .075, e + .075, 2.40, z + .075, T.gold1)
+def island(R, T, x, z, n, text, first=0, body=None, bare=(), out=.10):
+    """two rows back to back, a spine of mahogany between them with the lit sign on top; out: how far it stands out beyond the machines"""
+    H = R.hall; slots(R, T, row(x, z - .43, n, 180), first, bare=bare); slots(R, T, row(x, z + .43, n, 0), first + 2); m = x + n / 2; H.box(x - out, 0, z - .05, x + n + out, 2.40, z + .05, T.mahogany1); H.box(x - out - .025, 2.40, z - .15, x + n + out + .025, 2.45, z + .15, T.gold1)
+    for e in (x - out, x + n + out - .05): H.box(e - .025, 0, z - .075, e + .075, 2.40, z + .075, T.gold1)
     sign(R, T, text, m, 2.72, z, 0, n + .5, .5, body, .30, .2, crest=True, lamp_=.6)
 
 

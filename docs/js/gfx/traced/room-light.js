@@ -135,7 +135,7 @@ export class TracedLight {
 
   /** Write what all shaders share. Called every frame, since another room may have been on show. */
   bind(at) {
-    const { volume } = this; ROOM.uTraced.value = 1; /* a gull beside the guest stays whole */ SHARED.uCutFrom.value = 0.85; const { deep: [power, level] = [0, 1], deepSun = power } = this.spec; ROOM.uDeep.value.set(power + (deepSun - power) * Math.min(1, this.sun.share / 3), level); /* the sun itself spreads the light: `deepSun` is the power under it */ ROOM.tVolume.value = volume?.map ?? NO_VOLUME;
+    const { volume } = this; ROOM.uTraced.value = 1; ROOM.uSunFrom.value.set(...(this.spec.sunFrom ?? [0.35, 0.85])); /* a gull beside the guest stays whole */ SHARED.uCutFrom.value = 0.85; const { deep: [power, level] = [0, 1], deepSun = power } = this.spec; ROOM.uDeep.value.set(power + (deepSun - power) * Math.min(1, this.sun.share / 3), level); /* the sun itself spreads the light: `deepSun` is the power under it */ ROOM.tVolume.value = volume?.map ?? NO_VOLUME;
     if (volume) { ROOM.uVolMin.value.set(...volume.min); ROOM.uVolCell.value.set(1 / volume.step[0], 1, 1 / volume.step[2]); ROOM.uVolSize.value.set(...volume.size); ROOM.uVolHeights.value.set(...volume.heights); }
     let near = this.probes[0]; let least = Infinity; for (const p of this.probes) { const d = p.at.distanceToSquared(at); if (d < least) { least = d; near = p; } }
     this.near = near; for (const k of ["uBoxMin", "uBoxMax", "uEye", "uMean"]) { const { value } = near.uniforms[k]; if (value.isVector3) ROOM[k].value.copy(value); else ROOM[k].value = value; }

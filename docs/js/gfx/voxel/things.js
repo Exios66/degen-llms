@@ -74,10 +74,10 @@ class Heap extends BatchedMesh {
 export class Things {
   /**
    * @param {object[]} list the room's things
-   * @param {{ quality: string, probes: object[], materials: import("../traced/materials.js").Materials, share?: (lamp: string) => object, most?: number[], clear?: number }} room `most`: triangles that near and far levels may add, if not what the quality allows (high only); `clear`: so many metres beside the line from the eye to the guest a thing gives way too
+   * @param {{ quality: string, probes: object[], materials: import("../traced/materials.js").Materials, share?: (lamp: string) => object, most?: number[], clear?: number }} room `most`: triangles that near and far levels may add, if not what the quality allows (high only); `clear`: so many metres beside the line from the eye to the guest a thing gives way too, `slim`: the same for posts, which are tall and thin; `also`: whether a thing gives way for another reason
    */
-  constructor(list, { quality, probes = [], materials = null, share = () => null, most = null, clear = 0 }) {
-    Object.assign(this, { most: quality === "high" ? most : null, clear, list: list.filter((item) => quality !== "low" || !item.fine), quality, probes, materials, share, atlas: new Atlas(quality === "low" ? 1024 : 2048, 256), group: new Group(), meshes: [], items: [], placed: [], moving: [], stands: [], own: [] }); this.group.name = "things"; this.ready = this._arrive();
+  constructor(list, { quality, probes = [], materials = null, share = () => null, most = null, clear = 0, slim = 0, also = null }) {
+    Object.assign(this, { most: quality === "high" ? most : null, clear, slim, also, list: list.filter((item) => quality !== "low" || !item.fine), quality, probes, materials, share, atlas: new Atlas(quality === "low" ? 1024 : 2048, 256), group: new Group(), meshes: [], items: [], placed: [], moving: [], stands: [], own: [] }); this.group.name = "things"; this.ready = this._arrive();
   }
 
   async _arrive() {
@@ -115,7 +115,7 @@ export class Things {
     if (!name && puts.some((put) => put.tint)) for (let i = 0; i < puts.length; i += 1) puts[i].dyed = true;
     for (const put of puts) {
       const { near, levels, cells } = put.shape; const id = mesh.addInstance(ids.get(name ? put.geometry : levels.at(-1))); mesh.setMatrixAt(id, put.matrix); const item = { mesh, id, at: new Vector3().setFromMatrixPosition(put.matrix), seen: true }; this.placed.push(item);
-      if (use.cut) { item.dye = new Vector4(...(put.tint ?? [1, 1, 1]), 1); item.box = new Box3(); for (const g of [near, ...put.shape.keen.map((k) => k.geometry)]) if (g) item.box.union(room.copy(g.boundingBox).applyMatrix4(put.matrix)); item.box.getSize(size); item.box.expandByVector(size.set(-0.1 * size.x, 0, -0.1 * size.z)); mesh.setColorAt(id, item.dye); }
+      if (use.cut) { item.dye = new Vector4(...(put.tint ?? [1, 1, 1]), 1); item.box = new Box3(); for (const g of [near, ...put.shape.keen.map((k) => k.geometry)]) if (g) item.box.union(room.copy(g.boundingBox).applyMatrix4(put.matrix)); item.box.getSize(size); item.slim = size.y > 2 && size.x < 1.4 && size.z < 1.4; item.box.expandByVector(size.set(-0.1 * size.x, 0, -0.1 * size.z)); mesh.setColorAt(id, item.dye); }
       else if (put.dyed) mesh.setColorAt(id, put.tint ? dye.setRGB(...put.tint) : dye.setRGB(1, 1, 1));
       if (!name && levels.length > 1) { const middle = new Sphere().copy(near.boundingSphere).applyMatrix4(put.matrix); if (middle.radius < 0.45 || put.plain) mesh.small.push(id); this.items.push({ mesh, id, is: put.is, levels: levels.map((g) => ids.get(g)), level: levels.length - 1, fine: put.shape.fine, crisp: put.crisp && levels.length > 2, dear: put.dear && put.shape.fine, cells: cells.map((cell) => cell * put.scale), count: levels.map((g) => g.index.count / 3), middle: middle.center, reach: middle.radius }); }
       if (put.goes) this.moving.push({ ...put.goes, mesh, id, item, level: !name && levels.length > 1 ? this.items.at(-1) : null });
@@ -155,7 +155,7 @@ export class Things {
   _yield(eye, now = performance.now()) {
     const open = SHARED.uCut.value > 0.5; const guest = at.copy(SHARED.uFocus.value); const quick = pace(now, this._then); this._then = now;
     for (const item of this.placed) {
-      if (!item.dye) continue; const away = open && inTheWay(item.box, eye, guest, item.dye.w, this.clear);
+      if (!item.dye) continue; const away = open && (inTheWay(item.box, eye, guest, item.dye.w, item.slim ? Math.max(this.clear, this.slim) : this.clear) || Boolean(this.also?.(item, eye, guest)));
       const next = away ? Math.max(0, item.dye.w - quick) : Math.min(1, item.dye.w + quick); if (next === item.dye.w) continue;
       item.dye.w = next; item.mesh.setColorAt(item.id, item.dye); const gone = next === 0; if (gone !== Boolean(item.gone)) { item.gone = gone; this.parted = (this.parted ?? 0) + 1; item.mesh.setVisibleAt(item.id, item.seen && !gone); }
     }

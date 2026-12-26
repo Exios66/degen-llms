@@ -179,7 +179,9 @@ const WORLD_MAPS = `
     #endif
     #ifdef USE_LIGHTMAP
       // Where the sun lies, a figure takes the sun away; elsewhere it stands in the way of the lamps over it.
-      vec3 taken = sunFallen * sunlit; fallen = max(fallen - taken * (1.0 - figureShade), fallen * 0.1); fallen *= 1.0 - uShade * (1.0 - figureShade) * (1.0 - sunlit) * max(bareNormal.y, 0.0);
+      vec3 taken = sunFallen * sunlit; vec3 rest = max(fallen - taken * (1.0 - figureShade), fallen * 0.1);
+      // Half shade holds less sun than is taken there, and would be left deep blue: what remains is never much bluer than what fell.
+      rest.rg = max(rest.rg, rest.b * min(vec2(0.80, 0.90), fallen.rg / max(fallen.b, 1e-4))); fallen = rest; fallen *= 1.0 - uShade * (1.0 - figureShade) * (1.0 - sunlit) * max(bareNormal.y, 0.0);
     #else
       fallen *= 1.0 - uShade * 0.6 * (1.0 - figureShade) * (1.0 - sunlit);
     #endif

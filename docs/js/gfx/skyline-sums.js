@@ -104,6 +104,9 @@ function tone(c, power, saturation) {
   c[0] = 1.19687900512017 * p - 0.0980208811401368 * q - 0.0990297440797205 * s; c[1] = -0.0528968517574562 * p + 1.15190312990417 * q - 0.0989611768448433 * s; c[2] = -0.0529716355144438 * p - 0.0980434501171241 * q + 1.15107367264116 * s;
 }
 
+const [ROSE, PEACH] = [[1.25, 0.62, 0.98], [1.9, 0.7, 0.16]];
+const ramp = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+
 /** Pixels of a bitmap as bytes. */
 function bytes(bitmap) {
   const canvas = document.createElement("canvas"); canvas.width = bitmap.width; canvas.height = bitmap.height;
@@ -144,10 +147,16 @@ export async function drawFlat(canvas, name, hour, { fov = 34, up = 0, bearing =
       const open = inside ? 1 - read(matte, 0) / 255 : 1;
       const v = Math.sqrt(Math.max(0, Math.atan(tall) / RAD) / 90) * (sh - 1); const v0 = Math.min(sh - 2, Math.floor(v)); const turn = Math.abs(off + (view.bearing - azimuth) * RAD); let u = (Math.abs(turn - Math.round(turn / (2 * Math.PI)) * 2 * Math.PI) / Math.PI) * (sw - 1); if (u < 1) u *= u * (2 - u); const u0 = Math.min(sw - 2, Math.floor(u)); const s = (v0 * sw + u0) * 3;
       for (let k = 0; k < 3; k += 1) c[k] = open * ((sky[s + k] * (1 - u + u0) + sky[s + 3 + k] * (u - u0)) * (1 - v + v0) + (sky[s + sw * 3 + k] * (1 - u + u0) + sky[s + sw * 3 + 3 + k] * (u - u0)) * (v - v0));
+      const above = Math.max(0, Math.atan(tall)); const toSun = Math.cos(turn) * 0.5 + 0.5; const dusky = (view.evening ?? 0) * ramp(-9, -2, height) * (1 - ramp(7, 12, height));
+      if (dusky > 0 && open > 0) {   // as in the shader: `heaven` of skyline.js
+        const l = 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; const low01 = Math.min(1, Math.exp(-above * 3.2) * (0.35 + 0.85 * toSun)); const by = 0.95 * dusky * Math.exp(-above * 0.55); const more = 1 + 0.7 * toSun * toSun * Math.exp(-above * 3);
+        for (let m = 0; m < 3; m += 1) c[m] += (l * more * (ROSE[m] + (PEACH[m] - ROSE[m]) * low01) - c[m]) * by;
+      }
       if (own && open > 0 && tall > 0) {
         const n = off + view.bearing * RAD; const r = 0.5 * Math.tan(Math.PI / 4 - Math.atan(tall) / 2); const o = (Math.min(cw - 1, Math.floor((0.5 - r * Math.cos(n)) * cw)) * cw + Math.min(cw - 1, Math.floor((0.5 + r * Math.sin(n)) * cw))) * 4;
-        const k = Math.max((veil[o] / 255) ** 2 * 0.95, (veil[o + 1] / 255) ** 2 * 0.9); const near = Math.cos(turn) * 0.5 + 0.5; const gold = lowSun * near ** 10 * Math.exp(-Math.atan(tall) * 2.6); const shade = 1 + (0.55 + 0.8 * near * near - 1) * lowSun;
-        for (let m = 0; m < 3; m += 1) c[m] = c[m] * (1 - k * 0.45) + open * k * light[m] * shade * (1 + ([1.9, 1.35, 0.75][m] - 1) * gold);
+        const k = Math.max((veil[o] / 255) ** 2 * 0.95, (veil[o + 1] / 255) ** 2 * 0.9); const near = Math.cos(turn) * 0.5 + 0.5; const gold = lowSun * near ** 10 * Math.exp(-above * 2.6); const shade = 1 + (0.55 + 0.8 * near * near - 1) * lowSun;
+        const gild = Math.exp(-above * 1.8); const all = (0.2126 * light[0] + 0.7152 * light[1] + 0.0722 * light[2]) * (0.55 + 0.75 * near);
+        for (let m = 0; m < 3; m += 1) { const own_ = light[m] * shade * (1 + ([1.9, 1.35, 0.75][m] - 1) * gold); const dusk = all * ([1.25, 0.72, 0.85][m] * (1 - gild) + [2, 0.95, 0.45][m] * gild); c[m] = c[m] * (1 - k * 0.45) + open * k * (own_ + (dusk - own_) * dusky); }
       }
       if (inside) for (const { data, table, thin: fine } of layers) for (let k = 0; k < 3; k += 1) { const l = table[Math.round(read(data, k))]; if (fine) for (let m = 0; m < 3; m += 1) c[m] += l * thin[k][m]; else c[k] += l; }
       tone(c, look.power, look.saturation); const o = (y * W + x) * 4; const grain = Math.sin(x * 12.9898 + y * 78.233) * 43758.5453 % 0.5 + 0.5;

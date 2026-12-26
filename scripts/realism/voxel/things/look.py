@@ -195,7 +195,8 @@ def develop(i):
 def level(name, v, k):
     """the far (2) or the leanest (3) one, as pack.py makes them"""
     r = vkit.REG[name]
-    if r.get('far') == 'draw': f = vkit.V(v.h * (4 if k == 3 and v.h < .02 else k), r['seed']); f.tones, f.names = v.tones, v.names; r['fn'](f); f.tidy(2)
+    if k == 3 and r.get('lean'): f = vkit.V(v.h * r['lean'], r['seed']); f.lean = True; f.tones, f.names = v.tones, v.names; r['fn'](f); f.tidy(2, False); f.bare()
+    elif r.get('far') == 'draw': f = vkit.V(v.h * (4 if k == 3 and v.h < .02 else k), r['seed']); f.tones, f.names = v.tones, v.names; r['fn'](f); f.tidy(2)
     else: f = v.half(); f = f.half() if k == 3 else f; f.tidy(2, False); f.bare()
     return f
 

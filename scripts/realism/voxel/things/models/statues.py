@@ -4,20 +4,37 @@ SAND = grain('stone #d9bd88', 'stone #cfb27c', 'stone #e0c693', ax='x', n=14, th
 GREY = speck('stone #a08767', 'stone #977e5f', 'stone #a98f6e', w=(6, 2, 2)); GD = 'stone #7f6a4f'; GL = 'stone #b59c7b'; IVORY = 'porcelain #efe6d2'
 
 
-@thing('stone_elephant', cell=.05, far='half')
+PALE = speck('stone #e3d1a8', 'stone #dbc79a', 'stone #ebdcb8', 'stone #d3bd8d', w=(7, 3, 3, 1)); FOLD = 'stone #bfa673'; GILT = 'gold #cda45a'; ROBE = speck('lacquer #a01c28', 'lacquer #8e1622', w=(3, 1))
+
+
+@thing('stone_elephant', far='half')
 def elephant(v):
-    v.box(-.80, .80, 0, .10, -1.35, 1.35, GD); v.box(-.75, .75, .10, .15, -1.30, 1.30, GL)
-    for s in (-1, 1):      # sitting: thighs, hind feet, straight forelegs with nails
-        v.ball(s * .50, .55, -.55, .30, .42, .52, GREY, p=2.8); v.box(s * .30, s * .70, .15, .35, -.35, .30, GREY, r=.05); [v.box(s * a, s * (a + .05), .15, .25, .25, .35, IVORY) for a in (.35, .45, .60)]
-        v.lathe([(.225, .15), (.20, .30), (.20, 1.0), (.25, 1.25)], s * .40, .55, GREY, sq=3); [v.box(s * a, s * (a + .05), .15, .25, .70, .80, IVORY) for a in (.30, .40, .50)]
-    v.ball(0, .85, -.35, .62, .70, .75, GREY, p=2.6); v.ball(0, 1.15, .20, .55, .55, .50, GREY, p=2.6); v.box(-.05, .05, .15, .60, -1.20, -1.15, GD); v.ball(0, .18, -1.2, .10, c=GD)
-    v.ball(0, 1.70, .65, .42, .46, .42, GREY, p=2.6); v.ball(0, 2.05, .60, .30, .22, .28, GREY, p=2.6)      # head and crown
+    """sitting, the trunk raised for luck, dressed for a feast"""
+    v.box(-.80, .80, 0, .10, -1.35, 1.35, SHADE); v.box(-.75, .75, .10, .15, -1.30, 1.30, PALE); v.box(-.75, .75, .075, .10, -1.30, 1.30, GILT)
+    v.ball(0, .66, -.52, .54, .54, .60, PALE, p=2.4); v.ball(0, 1.04, -.08, .50, .60, .52, PALE, p=2.4)
     for s in (-1, 1):
-        v.box(s * .40, s * .80, 1.35, 2.05, .35, .45, GREY); v.box(s * .45, s * .85, 1.50, 1.95, .35, .45, GREY); v.box(s * .45, s * .70, 1.45, 1.90, .45, .50, GL); v.box(s * .40, s * .55, 1.25, 1.35, .35, .45, GREY)      # ears: flat slabs, lighter inside
-        v.box(s * .20, s * .30, 1.75, 1.85, 1.0, 1.10, 'stone #e9ddc3'); v.box(s * .20, s * .25, 1.75, 1.85, 1.05, 1.10, 'plastic #17130f'); v.box(s * .15, s * .35, 1.85, 1.90, 1.0, 1.10, GREY)
-        v.tube([(s * .25, 1.45, .95), (s * .30, 1.25, 1.20), (s * .30, 1.25, 1.40), (s * .25, 1.40, 1.55)], .055, IVORY, n=12)
-    v.tube([(0, 1.65, 1.0), (0, 1.35, 1.20), (0, .95, 1.20), (0, .60, 1.10), (0, .45, 1.20), (0, .60, 1.35)], (.21, .19, .16, .13, .11, .10), GREY, n=24); [v.sdf(lambda x, y, z: z > .9, (-.3, y, .9), (.3, y + .05, 1.45), GD, 'paint') for y in (.80, 1.0, 1.2, 1.4)]
-    v.box(-.25, .25, 2.0, 2.05, .30, 1.05, 'gold #cda45a', mode='paint'); v.box(-.20, .20, 1.85, 2.10, .85, 1.10, 'gold #cda45a', mode='paint'); v.box(-.05, .05, 1.90, 2.0, .85, 1.15, 'lacquer #a01620', mode='paint'); v.mirror()
+        v.ball(s * .47, .46, -.28, .24, .34, .46, PALE, p=2.5); v.box(s * .30, s * .68, .15, .32, -.10, .34, PALE, r=.06)      # thighs and hind feet
+        v.lathe([(.205, .15), (.185, .24), (.165, .50), (.18, .90), (.21, 1.15)], s * .30, .50, PALE, sq=2.4)      # forelegs
+        for x, z in [(s * (.36 + .10 * k), .35) for k in range(3)] + [(s * (.20 + .10 * k), .675 + .0125 * (k == 1)) for k in range(3)]: v.box(x - .035, x + .035, .15, .225, z - .02, z + .02, IVORY)
+        v.lathe([(.20, .30), (.20, .375)], s * .30, .50, GILT, sq=2.4); v.lathe([(.205, .3375), (.205, .35)], s * .30, .50, ROBE, sq=2.4)
+    v.tube([(0, .62, -1.10), (0, .40, -1.20), (0, .24, -1.15)], (.05, .035, .05), PALE)
+    # the cloth over the back, with a hem of gold and tassels
+    over = lambda x, y, z: (y > .58 + .02 * np.cos(z * 30)) & (z < .12) & (z > -.86) & (np.abs(x) > -1); hem = lambda x, y, z: (y < .68) | (z > .05) | (z < -.79)
+    v.sdf(over, (-.8, .5, -.9), (.8, 1.75, .13), bands(lambda x, y, z: np.where(hem(x, y, z), 2, np.where((np.floor(z / .10) + np.floor(y / .10)) % 2 == 0, 0, 1)), 'lacquer #a01c28', 'lacquer #8a1420', GILT), 'paint')
+    # head: a wide brow of two domes, thin ears spread to the sides
+    v.ball(0, 1.62, .46, .37, .42, .38, PALE, p=2.4); v.ball(0, 1.42, .62, .27, .24, .28, PALE, p=2.2); v.ball(0, 1.27, .78, .13, .07, .15, FOLD)
+    ear = [(.28, 1.92), (.42, 2.06), (.64, 2.08), (.82, 1.94), (.88, 1.70), (.80, 1.44), (.64, 1.22), (.52, 1.18), (.42, 1.34), (.30, 1.46)]; m = np.mean(ear, 0); small = [tuple(m + (np.array(q) - m) * .74) for q in ear]
+    for s in (-1, 1):
+        v.ball(s * .16, 1.96, .44, .20, .17, .22, PALE); v.poly([(s * x, y) for x, y in ear], .30, .375, PALE); v.poly([(s * x, y) for x, y in small], .375, .40, 'stone #f1e4c6')
+        v.box(s * .23, s * .30, 1.65, 1.725, .74, .815, 'porcelain #f4ecd8'); v.box(s * .235, s * .275, 1.65, 1.70, .79, .825, 'plastic #17130f'); v.box(s * .20, s * .325, 1.725, 1.75, .72, .8375, FOLD)
+        v.tube([(s * .20, 1.44, .80), (s * .27, 1.26, 1.00), (s * .29, 1.24, 1.18), (s * .27, 1.33, 1.32)], (.060, .055, .045, .03), IVORY, n=16); v.tube([(s * .215, 1.41, .84), (s * .24, 1.34, .92)], .075, GILT)
+    way = [(0, 1.58, .78), (0, 1.44, 1.00), (0, 1.47, 1.17), (0, 1.68, 1.26), (0, 1.95, 1.23), (0, 2.16, 1.10), (0, 2.27, 1.13)]; v.tube(way, (.18, .155, .135, .115, .10, .085, .095), PALE, n=30)
+    P = spline(np.array(way, float), 60)
+    for k in range(16, 56, 5): t = P[k + 1] - P[k]; t /= np.linalg.norm(t); v.sdf(lambda x, y, z, c=P[k], t=t: (np.abs((y - c[1]) * t[1] + (z - c[2]) * t[2]) < .0135) & (np.hypot(y - c[1], z - c[2]) < .2), (-.2, P[k][1] - .2, P[k][2] - .2), (.2, P[k][1] + .2, P[k][2] + .2), FOLD, 'paint')
+    v.sdf(lambda x, y, z: (y > 2.255) & (np.hypot(x, z - 1.13) < .05), (-.1, 2.2, 1.0), (.1, 2.4, 1.25), 'stone #8d7349', 'paint')
+    # gold on the brow, a red stone in it, a chain round the neck
+    front = lambda w: (lambda x, y, z: (np.abs(x) < w(y)) & (z > .40)); v.sdf(front(lambda y: np.where(y > 1.78, .15, .15 - (1.78 - y) * .9)), (-.2, 1.62, .4), (.2, 2.2, .9), GILT, 'paint'); v.sdf(front(lambda y: .05 - np.abs(y - 1.83) * .8), (-.1, 1.75, .4), (.1, 1.9, .9), 'lacquer #b01624', 'paint')
+    v.sdf(lambda x, y, z: (y > 1.94) & (y < 1.99) & (z > .20), (-.4, 1.9, .2), (.4, 2.05, .9), GILT, 'paint'); v.sdf(lambda x, y, z: np.abs(y - 1.17 - .9 * np.abs(x) ** 2) < .035, (-.42, .9, .14), (.42, 1.5, .85), GILT, 'paint'); v.ball(0, 1.08, .47, .06, .07, .05, GILT); v.mirror()
 
 
 @thing('ram_sphinx', far='half')

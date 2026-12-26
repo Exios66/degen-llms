@@ -42,8 +42,8 @@ function sorted(geometry, [x0, z0, x1, z1]) {
 export class RoomCubes {
   /** With `light`, the lightmaps of the small sheets, it is the simpler room that a floor mirrors: without the floor, without rims and gloss. */
   /** @param {ArrayBuffer} file @param {{ quality: string, lighting: import("../traced/room-light.js").TracedLight }} room */
-  constructor(file, { quality, lighting, light = null }) {
-    const low = quality === "low" || Boolean(light); const rich = !light && (quality === "high" || quality === "ultra"); this.atlas = new Atlas(low ? 1024 : 2048, 256); this.meshes = []; this.materials = new Map(); this.mirrors = false; this.quality = quality; this.pairs = null; this.giving = [];
+  constructor(file, { quality, lighting, light = null, clear = 0 }) {
+    const low = quality === "low" || Boolean(light); const rich = !light && (quality === "high" || quality === "ultra"); this.atlas = new Atlas(low ? 1024 : 2048, 256); this.meshes = []; this.materials = new Map(); this.mirrors = false; this.quality = quality; this.pairs = null; this.giving = []; this.clear = clear; // so many metres beside the guest a sign gives way too
     const { parts, rects } = readVox(file, { atlas: this.atlas, take: (part) => !(low && part.fine) && !(light && (part.mirror === 0 || (part.mirror && part.name.startsWith("floor")))) }); this.rects = rects;
     for (const part of parts) {
       if (!part.geometry) continue; const { boundingBox: size } = part.geometry; const probeAt = probeFor(lighting.probes, size.getCenter(middle)); const floor = Boolean(part.mirror) && size.min.y < 0.05 && size.max.y < 0.1; const reach = floor && size.min.y < -0.06 ? 0.2 : 0.05; const cut = size.max.y > 1.15 && (part.cut != null ? Boolean(part.cut) : size.min.y < 2.4); // over what is low one looks anyway
@@ -78,7 +78,7 @@ export class RoomCubes {
   /** Piers before the lens or the guest. */
   _yield(eye, now = performance.now()) {
     const open = SHARED.uCut.value > 0.5; const quick = pace(now, this._then); this._then = now;
-    for (const one of this.giving) { const away = open && inTheWay(one.box, eye, SHARED.uFocus.value, 1 - one.gone); const next = away ? Math.min(1, one.gone + quick) : Math.max(0, one.gone - quick); if (next === one.gone) continue; one.gone = next; for (const gone of one.away) gone.value = next; for (const mesh of one.meshes) { mesh.visible = next < 1; mesh.userData.gone = next === 1; } }
+    for (const one of this.giving) { const away = open && inTheWay(one.box, eye, SHARED.uFocus.value, 1 - one.gone, this.clear); const next = away ? Math.min(1, one.gone + quick) : Math.max(0, one.gone - quick); if (next === one.gone) continue; one.gone = next; for (const gone of one.away) gone.value = next; for (const mesh of one.meshes) { mesh.visible = next < 1; mesh.userData.gone = next === 1; } }
   }
 
   /** @param {Vector3} eye @param {number} dots how many dots of the screen a metre is large, seen from one metre away */

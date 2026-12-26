@@ -86,7 +86,7 @@ export class TracedRoom extends Room {
     if (spec.city === false || !(typeof at === "object" || PLACES[at])) return;
     const bearing = spec.city?.bearing ?? own.bearing; const front = `${at}_front`; const look = (place, options) => { const view = new Skyline(place, { quality: this.quality, linear: true, lens: 1, dip: 0, bearing, soft: 0.8, ...options }); this.scene.add(view.group); this.scene.userData.still.push(view.group); return view; };
     if (spec.city?.behind) { this._round = () => look(at); return; }
-    const fine = typeof at === "string" && PICTURES[front] && this.quality !== "low"; this.city = fine ? look(PLACES[at], { name: front }) : look(at);
+    const fine = typeof at === "string" && PICTURES[front] && (this.quality !== "low" || (spec.city?.sharp && (globalThis.devicePixelRatio ?? 1) >= 2)); this.city = fine ? look(PLACES[at], { name: front, sharp: true }) : look(at);
     if (fine) { this.ring = look(at, { quality: "low" }); this.ring.group.visible = false; this._round = () => look(at); }
     if (spec.ground) this.city.meet(spec.ground.middle ?? [15, 15], spec.ground.half ?? [15, 15], spec.ground.y ?? 0, spec.ground.reach);
   }
@@ -126,7 +126,7 @@ export class TracedRoom extends Room {
 
   /** Walls, floor, ceiling and what is built in, where they are made of cubes. */
   _cubes(file) {
-    this.cubes = new RoomCubes(file, { quality: this.quality, lighting: this.lighting }); this.cubes.meshes.forEach((o) => { this.still.add(o); this.meshes.push(o); const { unseen, hide, when } = o.userData; if (unseen) o.layers.set(NO_MIRROR); if (hide) this.hidden.push([o, hiding(hide)]); if (when != null) this.passing.push([o, String(when).split(",").map(Number)]); }); for (const o of this.meshes) if (o.userData.gives) this.cubes.attach(o.userData.gives, o);
+    this.cubes = new RoomCubes(file, { quality: this.quality, lighting: this.lighting, clear: this.spec.clear }); this.cubes.meshes.forEach((o) => { this.still.add(o); this.meshes.push(o); const { unseen, hide, when } = o.userData; if (unseen) o.layers.set(NO_MIRROR); if (hide) this.hidden.push([o, hiding(hide)]); if (when != null) this.passing.push([o, String(when).split(",").map(Number)]); }); for (const o of this.meshes) if (o.userData.gives) this.cubes.attach(o.userData.gives, o);
     if (this.cubes.mirrors) { this.mirrors = 1; this.scene.userData.mirror = true; }
   }
 
@@ -182,9 +182,9 @@ export class TracedRoom extends Room {
   }
 
   /** Cars and buses in the lanes of the old dressing, on a road that may lie lower than the pavement (`road.y`); should their files be missing, the old ones drive on. */
-  async _drive({ keep = [], road = { y: 0 } }) {
+  async _drive({ keep = [], road = { y: 0 }, crossing = null }) {
     const lanes = (this.dressing?.props ?? []).filter((item) => item.p === "stripTraffic"); if (!lanes.length || !keep.includes("stripTraffic")) return;
-    const traffic = new Traffic(lanes, { materials: this.materials, probes: this.lighting.probes, quality: this.quality, lamps: this.lighting.share("lamp_streets"), height: road.y });
+    const traffic = new Traffic(lanes, { materials: this.materials, probes: this.lighting.probes, quality: this.quality, lamps: this.lighting.share("lamp_streets"), height: road.y, crossing });
     try { await traffic.ready; if (this.over) { traffic.dispose(); return; } this.traffic = traffic; this.scene.add(traffic.group); this.tickers.push((t, dt) => traffic.tick(dt)); } catch (error) { console.warn(error); traffic.dispose(); }
   }
 
@@ -258,8 +258,17 @@ export class TracedRoom extends Room {
     this.sea?.update(t, Boolean(SHARED.uCalm.value)); this.surf?.light?.(this); this.city?.tick(t, dt); this.around?.tick(t, dt); this._aim(focus, dt); for (const tick of this.tickers) tick(t, dt);
   }
 
+  /** A street full of people (`crowd` of the room): who stands more than `mirror` metres from the eye is not looked for in the wet pavement, nor is what is smaller than `small`, which throws no shadow of its own either; beyond `shade` metres from the guest the dark under the feet has to do. */
+  _crowd(eye) {
+    const { mirror = 14, small = 0.16, shade = 14 } = this.spec.crowd; const guest = SHARED.uFocus.value;
+    for (const root of this.figures.children) {
+      const { x, z } = root.position; const [near, close] = [Math.hypot(x - eye.x, z - eye.z) < mirror, Math.hypot(x - guest.x, z - guest.z) < shade];
+      root.traverse((o) => { if (!o.isMesh || (o.layers.mask !== 1 && !o.userData.dry)) return; if (!o.isSkinnedMesh && !o.geometry.boundingSphere) o.geometry.computeBoundingSphere(); const large = o.isSkinnedMesh || o.geometry.boundingSphere.radius >= small; o.userData.dry = !(near && large); o.layers.set(o.userData.dry ? NO_MIRROR : 0); o.userData.casts ??= o.castShadow; o.castShadow = o.userData.casts && close && large; });
+    }
+  }
+
   /** The work the card does between two pictures. */
-  draw(renderer, eye, dots) { if (!this.lighting) return; this.things?.look(eye, dots); if (this._shade && this._laid !== this.things.parted) this._shade(); this.traffic?.look(eye, dots); this.cubes?.look(eye, dots); for (const [o, far] of this.hidden) o.visible = !far(eye) && !o.userData.gone; this.lighting.tick(renderer, this.now ?? 0, this.scene, this._unseen()); }
+  draw(renderer, eye, dots) { if (!this.lighting) return; if (this.spec.crowd) this._crowd(eye); this.things?.look(eye, dots); if (this._shade && this._laid !== this.things.parted) this._shade(); this.traffic?.look(eye, dots); this.cubes?.look(eye, dots); for (const [o, far] of this.hidden) o.visible = !far(eye) && !o.userData.gone; this.lighting.tick(renderer, this.now ?? 0, this.scene, this._unseen()); }
 
   /** Whether something tall stands between the eye and a place: marks over people fade there. */
   hides(eye, x, y, z) { return Boolean(this.things?.hides(eye, x, y, z) || this.cubes?.hides(eye, x, y, z)); }

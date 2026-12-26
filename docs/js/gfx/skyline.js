@@ -22,6 +22,7 @@
  *             grade    { sat, contrast } of a room's own finish (its theme), which the city then goes through unharmed
  *             stage    true round an outdoor set: a little brighter, and a breath of haze
  *             quality  "low" shows the small set and fewer lamps
+ *             sharp    on "low" too the outline and the daylight on show come at full size: for a telephone with a fine screen
  *             linear   light instead of screen colours, for a traced room whose last pass has the pictures' own tone curve (traced/tone.js)
  *   returns   group (mesh "skyline" and points "skyline-lights"), ready (the small set is there), whole (the pictures due now are there at full size)
  *
@@ -82,7 +83,7 @@ const SKY_VERT = `varying vec3 vRay; varying vec4 vOn;
 const SKY_FRAG = `${LOOKUP}
   uniform sampler2D dayA, dayB, lampW, lampT, lampF, lampG, thin, matte, tSky, tNoise, tClouds;
   uniform vec2 kA, kB, kW, kT, kF, kG, kL, uTone, uSize, uGrade;
-  uniform float uMix, uTime, uCalm, uExposure, uIn, uNorth, uOwn, uStars, uMoon, uVeil, uGain, uSoft, uShow, uDayScreen, uFade; uniform vec4 uShare;
+  uniform float uMix, uTime, uCalm, uExposure, uIn, uNorth, uOwn, uStars, uMoon, uVeil, uGain, uSoft, uShow, uDayScreen, uFade, uEvening; uniform vec4 uShare;
   uniform vec3 uVeilLight, uBeam, uEdge, uBeacon, uSlice, uSunAt, uMoonAt; uniform vec4 uBall; uniform mat3 uUnIn, uUnOut;
   varying vec3 vRay; varying vec4 vOn;
   vec2 uv, gx, gy;
@@ -104,7 +105,13 @@ const SKY_FRAG = `${LOOKUP}
 
   vec3 heaven(vec3 d, float b, float up) {
     float sunB = atan(uSunAt.x, -uSunAt.z), off = abs(b - sunB); off = min(off, 6.2831853 - off);
-    vec3 c = air(up, off); float now = uTime * (1.0 - uCalm);
+    vec3 c = air(up, off); float now = uTime * (1.0 - uCalm), high = max(up, 0.0), dusky = 0.0;
+    // An evening with dust in the air, for the views that ask for one (evening in their json): peach low down and towards the sun, rose over it, violet overhead.
+    if (uEvening > 0.0) {
+      float to = cos(off) * 0.5 + 0.5; dusky = uEvening * smoothstep(-9.0, -2.0, degrees(uSunAt.y)) * (1.0 - smoothstep(7.0, 12.0, degrees(uSunAt.y)));
+      vec3 glow = mix(vec3(1.25, 0.62, 0.98), vec3(1.90, 0.70, 0.16), clamp(exp(-high * 3.2) * (0.35 + 0.85 * to), 0.0, 1.0));
+      c = mix(c, dot(c, vec3(0.2126, 0.7152, 0.0722)) * glow * (1.0 + 0.7 * to * to * exp(-high * 3.0)), 0.95 * dusky * exp(-high * 0.55));
+    }
     if (uStars > 0.01 && up > 0.0) {
       vec2 g = vec2(b * 70.0 * max(cos(up), 0.2), up * 70.0), f = fract(g) - 0.5; float s = h2(floor(g));
       // Over the lights of the Strip only the brightest stars are left, and none low down.
@@ -122,6 +129,7 @@ const SKY_FRAG = `${LOOKUP}
       float k = max(veil.r * 0.95, veil.g * 0.9) * uOwn, near01 = cos(off) * 0.5 + 0.5, low = smoothstep(14.0, 5.0, degrees(uSunAt.y));
       // A low sun turns the ice beside it gold and leaves the rest in the shade of the sky.
       vec3 light = uVeilLight * mix(vec3(1.0), vec3(1.9, 1.35, 0.75), low * pow(near01, 10.0) * exp(-up * 2.6)) * mix(1.0, 0.55 + 0.8 * near01 * near01, low);
+      light = mix(light, dot(uVeilLight, vec3(0.2126, 0.7152, 0.0722)) * mix(vec3(1.25, 0.72, 0.85), vec3(2.0, 0.95, 0.45), exp(-high * 1.8)) * (0.55 + 0.75 * near01), dusky);
       c = c * (1.0 - k * 0.45) + light * k;
     }
     return c;
@@ -337,7 +345,7 @@ const dome = (plain, linear) => new ShaderMaterial({
     ...Object.fromEntries(["kA", "kB", "kW", "kT", "kF", "kG", "kL", "uTone", "uSize", "uGrade"].map((k) => [k, { value: new Vector2(1, 1) }])),
     ...Object.fromEntries(["uBeam", "uEdge", "uBeacon", "uSlice", "uSunAt", "uMoonAt", "uVeilLight"].map((k) => [k, { value: new Vector3() }])),
     ...Object.fromEntries(["uMix", "uIn", "uNorth", "uOwn", "uStars", "uMoon", "uShow", "uDayScreen"].map((k) => [k, { value: 0 }])),
-    tNoise: { value: noiseSheet() }, uVeil: { value: 0 }, uGain: { value: 1 }, uSoft: { value: 1 }, uExposure: { value: EXPOSURE }, uFade: { value: 1 }, uPlan: { value: new Vector4() }, uShare: { value: new Vector4() }, uBall: { value: new Vector4() }, uUnIn: { value: ACES_IN }, uUnOut: { value: ACES_OUT },
+    tNoise: { value: noiseSheet() }, uVeil: { value: 0 }, uGain: { value: 1 }, uEvening: { value: 0 }, uSoft: { value: 1 }, uExposure: { value: EXPOSURE }, uFade: { value: 1 }, uPlan: { value: new Vector4() }, uShare: { value: new Vector4() }, uBall: { value: new Vector4() }, uUnIn: { value: ACES_IN }, uUnOut: { value: ACES_OUT },
     uTime: SHARED.uTime, uCalm: SHARED.uCalm, uDip: { value: new Matrix3() }, uLens: { value: 1 }, uCut: { value: new Vector4(0, 6.3, 1, 0) }, uFlat: { value: new Vector4() },
   },
 });
@@ -356,7 +364,7 @@ export class Skyline {
   constructor(place, options = {}) {
     const id = typeof place === "string" ? place : options.name ?? ""; const spot = typeof place === "string" ? PLACES[place] : place;
     if (!spot) throw new Error(`skyline: no place called "${place}"`);
-    this.place = spot; this.bearing = options.bearing ?? spot.bearing; this.quality = options.quality ?? "medium"; this.picture = pictureFor({ ...spot, eye: options.eye ?? spot.eye, bearing: this.bearing }, id);
+    this.place = spot; this.bearing = options.bearing ?? spot.bearing; this.quality = options.quality ?? "medium"; this.sharp = Boolean(options.sharp); this.picture = pictureFor({ ...spot, eye: options.eye ?? spot.eye, bearing: this.bearing }, id);
     const { lens, dip } = { lens: 1, dip: 0, ...FRAMES[id], ...(options.lens == null ? {} : { lens: options.lens }), ...(options.dip == null ? {} : { dip: options.dip }) };
     this.frame = { lens, dip }; this.group = new Group(); this.group.name = `skyline:${id}`;
     this.plain = this.quality === "low"; this.kind = `dome${this.plain}${options.linear ? " linear" : ""}`; this.material = borrow(this.kind, () => dome(this.plain, options.linear)); this.sparks = borrow("sparks", sparks); const u = this.uniforms = this.material.uniforms;
@@ -402,7 +410,7 @@ export class Skyline {
   async _open() {
     if (typeof createImageBitmap === "undefined" || !this.picture) return;
     const [look, view] = await Promise.all([loadLook(), loadView(this.picture)]); if (this.over) return;
-    this.look = look; this.view = view; const u = this.uniforms; u.tSky.value = skyTexture(look); u.uTone.value.set(look.power, look.saturation); u.uSize.value.set(view.w, view.h);
+    this.look = look; this.view = view; const u = this.uniforms; u.tSky.value = skyTexture(look); u.uTone.value.set(look.power, look.saturation); u.uSize.value.set(view.w, view.h); u.uEvening.value = view.evening ?? 0;
     u.uCut.value.set((view.bearing - this.bearing) * RAD, view.fov * RAD, ((view.fov * view.h) / view.w) * RAD, view.below ?? 0); const t = 2 * Math.tan((view.fov / 2) * RAD); const p = (view.pitch ?? 0) * RAD;
     if (view.pano) u.uFlat.value.set(0, 1, 1, 0); else u.uFlat.value.set(t, (t * view.h) / view.w, Math.cos(p), Math.sin(p));
     u.uNorth.value = this.bearing * RAD; this._ball(); this._lights();
@@ -425,10 +433,10 @@ export class Skyline {
 
   /** Fetch at full size what this hour needs, the daylight on show first, and let go of daylights that are over. */
   _more() {
-    const { from, to, mix } = this.day; if (this.quality === "low" || !this.arrived) return;
-    const share = this.uniforms.uShare.value; let want = Object.keys(this.look.hours).indexOf(from) * 8 + Object.keys(this.look.hours).indexOf(to) + (mix < 1 ? 64 : 0) + (mix > 0 ? 128 : 0) + (this._red > 0 ? 256 : 0); for (let i = 0; i < 4; i += 1) if (share.getComponent(i) > 0.02) want += 512 << i;
+    const { from, to, mix } = this.day; const low = this.quality === "low"; if ((low && !this.sharp) || !this.arrived) return;
+    const share = this.uniforms.uShare.value; let want = Object.keys(this.look.hours).indexOf(from) * 8 + Object.keys(this.look.hours).indexOf(to) + (mix < 1 ? 64 : 0) + (mix > 0 ? 128 : 0) + (low && mix < 0.5 ? 1 << 20 : 0) + (this._red > 0 ? 256 : 0); for (let i = 0; i < 4; i += 1) if (share.getComponent(i) > 0.02) want += 512 << i;
     if (want === this._want) return;
-    this._want = want; const due = ["matte"]; if (mix < 1) due.push(`day_${from}`); if (mix > 0) due.push(`day_${to}`); LAMPS.forEach((g, i) => { if (share.getComponent(i) > 0.02) due.push(`lamp_${g}`); }); if (this._red > 0) due.push("lamp_thin");
+    this._want = want; const due = ["matte"]; if (low) due.push(`day_${mix < 0.5 ? from : to}`); else { if (mix < 1) due.push(`day_${from}`); if (mix > 0) due.push(`day_${to}`); LAMPS.forEach((g, i) => { if (share.getComponent(i) > 0.02) due.push(`lamp_${g}`); }); if (this._red > 0) due.push("lamp_thin"); }
     for (const layer of [...this.full.keys()]) if (layer.startsWith("day_") && !due.includes(layer)) { this.full.delete(layer); this._release(`${this.picture}.${layer}`); }
     this._bind(); this._fetching = this._fetch(due, want);
   }

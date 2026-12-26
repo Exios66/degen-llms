@@ -210,7 +210,7 @@ for (const id of rooms) if (json(`${id}/room.json`).cubes) check(`${id}: near an
   fine.dispose(); plain.dispose();
 });
 // What is to be used is there to be seen, and nobody walks through what stands on the floor. Rooms are listed here once they are clean.
-for (const id of ["strip_sidewalk", "registration_lobby", "main_resort"]) {
+for (const id of ["strip_sidewalk", "registration_lobby", "main_resort", "casino_floor_south"]) {
   const solid = await cubesInTheWay(docs, id);
   check(`${id}: what can be used stands there, and open floor is open`, () => {
     for (const { p, at: [x, z], use, solid: foot } of ROOMS[id].props) if (use && foot) { const [w, d] = foot; let there = false; for (let a = -w / 2; a <= w / 2; a += 0.2) for (let b = -d / 2; b <= d / 2; b += 0.2) there ||= Boolean(solid.hit(x + a, z + b, { r: 0.1, from: 0.1, to: 2 })); assert.ok(there, `${p} at ${x}, ${z}: "${use.prompt}" hangs over nothing`); }

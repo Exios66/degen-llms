@@ -65,6 +65,11 @@ def glb(path, name, levels, g):
     J['buffers'][0]['byteLength'] = len(B); j = json.dumps(J, separators=(',', ':')).encode(); j += b' ' * (-len(j) % 4); open(path, 'wb').write(struct.pack('<III', 0x46546C67, 2, 28 + len(j) + len(B)) + struct.pack('<II', len(j), 0x4E4F534A) + j + struct.pack('<II', len(B), 0x4E4942) + B)
 
 
+def leanest(v, r):
+    """a thing that says lean=2 is drawn once more, in cubes twice as large and with v.lean set: it leaves out by itself what nobody sees from afar"""
+    x = vkit.V(v.h * r['lean'], r['seed']); x.lean = True; x.tones, x.names = v.tones, v.names; r['fn'](x); x.tidy(2, False); x.bare(); return x.trim()
+
+
 HEAVY = 2600      # triangles of a far level
 
 
@@ -74,7 +79,8 @@ def pack(name):
     else: f = v.half(); f.tidy(2, False); f.bare(); f.trim()
     P, a = level(v, 'cubes', ground); Q, b = level(f, 'cubes', ground); sharp = keen(v._g); far = [b]
     if len(b['rects']) * 2 > HEAVY:      # leaves and flowers: a third level, for phones, mirrors and the far end of a hall
-        if r.get('far') == 'draw': x = vkit.V(v.h * (4 if v.h < .02 else 3), r['seed']); x.tones, x.names = v.tones, v.names; r['fn'](x); x.tidy(2); x.trim()
+        if r.get('lean'): x = leanest(v, r)
+        elif r.get('far') == 'draw': x = vkit.V(v.h * (4 if v.h < .02 else 3), r['seed']); x.tones, x.names = v.tones, v.names; r['fn'](x); x.tidy(2); x.trim()
         else: x = f.half(); x.tidy(2, False); x.bare(); x.trim()
         far.append(level(x, 'less', ground, Q)[1])
     n = [voxfile.write(f'{TO}/{name}.vox', P, [a], **({'keen': sharp} if sharp else {})), voxfile.write(f'{TO}/{name}_lo.vox', Q, far, **({'keen': sharp} if sharp else {}))]

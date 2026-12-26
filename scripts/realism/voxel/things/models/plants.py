@@ -110,34 +110,49 @@ def agave(v):
 
 # ── palms of the street ──
 def trunk(v, h, r0, r1, lean=(0, 0), boots=True):
-    q = lambda y: (lean[0] * (y / h) ** 2, lean[1] * (y / h) ** 2); R = lambda y: r1 + (r0 - r1) * np.exp(-y / .35) + (r0 - r1) * .35 * (1 - y / h)
-    def c(x, y, z): t = np.arctan2(x - q(y)[0], z - q(y)[1]) / tau; k = np.floor(y / .15).astype(int); return np.where((y / .15) % 1 < .34, 0, np.where(np.floor((t + (k % 2) * .5 / 8) * 8).astype(int) % 2 == 0, 1, 2)) if boots else np.where((y / .20) % 1 < .27, 0, 1 + (hash3(k, k * 0, k * 0, 2) > .5))
-    v.sdf(lambda x, y, z: np.hypot(x - q(y)[0], z - q(y)[1]) <= R(y) - (.03 * ((y / .15) % 1 < .34) if boots else 0), (-r0 - abs(lean[0]), 0, -r0 - abs(lean[1])), (r0 + abs(lean[0]), h, r0 + abs(lean[1])), bands(c, *(('bark #5c4632', 'bark #846a4c', 'bark #93785a') if boots else ('bark #7a6650', 'bark #9a866a', 'bark #a8957a')))); return q(h)
+    big = v.h > .08; near = lambda a: np.round(a / v.h) * v.h if big else a      # in large cubes the trunk keeps one width and moves aside by whole cubes
+    q = lambda y: (near(lean[0] * (y / h) ** 2), near(lean[1] * (y / h) ** 2)); R = lambda y: np.where(y < .3, r0 + .02, (r0 + r1) / 2 - .01) if big else r1 + (r0 - r1) * np.exp(-y / .35) + (r0 - r1) * .35 * (1 - y / h)
+    def c(x, y, z): t = np.arctan2(x - q(y)[0], z - q(y)[1]) / tau; p = .15 if v.h < .08 else 3 * v.h; k = np.floor(y / p).astype(int); return np.where((y / p) % 1 < .34, 0, np.where(np.floor((t + (k % 2) * .5 / 8) * 8).astype(int) % 2 == 0, 1, 2)) if boots else np.where((y / .20) % 1 < .27, 0, 1 + (hash3(k, k * 0, k * 0, 2) > .5))
+    v.sdf(lambda x, y, z: np.hypot(x - q(y)[0], z - q(y)[1]) <= R(y) - (.03 * ((y / .15) % 1 < .34) if boots and v.h < .08 else 0), (-r0 - abs(lean[0]), 0, -r0 - abs(lean[1])), (r0 + abs(lean[0]), h, r0 + abs(lean[1])), bands(c, *(('bark #5c4632', 'bark #846a4c', 'bark #93785a') if boots else ('bark #7a6650', 'bark #9a866a', 'bark #a8957a')))); return q(h)
+
+
+def feather(v, P, wide, greens, rib, first=.10, droop=.30):
+    """one long leaf of a palm along the points P: a blade that hangs a little to both sides of its rib, its edge cut into leaflets; drawn for the size of the cube, so that it stays a leaf from afar"""
+    h = v.h; P = spline(np.array(P, float), 48); d = np.r_[0, np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))]; n = int(d[-1] / h * 2.2) + 2; s = np.linspace(0, d[-1], n); C = np.stack([np.interp(s, d, P[:, i]) for i in range(3)], 1); T = np.gradient(C, axis=0); T /= np.linalg.norm(T, axis=1)[:, None]; S = np.cross(T, (0, 1, 0)); S /= np.linalg.norm(S, axis=1)[:, None] + 1e-9
+    t = s / d[-1]; q = np.clip((t - first) / (1 - first), 0, 1); W = wide / 2 * np.where(t < first, 0, np.sin(pi * np.minimum(1, .16 + .60 * q)) ** .9 * (1 - q ** 3.2) * np.minimum(1, q * 6 + .35)); m = max(3, int(wide / 2 / h * 2.2) + 1); step = max(2.0 * h, .10)
+    for k in range(m, -1, -1):      # from the edge to the rib
+        r = (k + .5) / (m + .5); a = r * W; back = s - a * .75      # leaflets sweep forward
+        on = np.ones(n, bool) if r < .45 else (back / step) % 1 < .56
+        for e in (-1, 1):
+            i = np.flatnonzero(on & (a <= W) & (W > h * .4)); p = C[i] + S[i] * (e * a[i])[:, None]; p[:, 1] -= droop * a[i] * (1 + 1.2 * a[i] / wide)
+            I = np.floor(p / h).astype(int); g = (np.floor(back[i] / step).astype(int) + (e > 0)) % len(greens)
+            for c in range(len(greens)): v.write(I[g == c], greens[c], 'add' if r < .45 else 'under')
+    v.line(C[::2][:-1 if h < .08 else -2], rib, 'add')
 
 
 def date_palm(h):
+    """a slim trunk with a collar of cut stalks and seventeen leaves in three tiers, each of them to be told from the next"""
     def f(v):
-        x, z = trunk(v, h, .30, .21); v.ball(x, h + .05, z, .30, .34, .30, c=speck('bark #a07c4e', 'bark #8a6a40', 'bark #b8935e')); G = ['leaf #3d5e42', 'leaf #4c6f4c', 'leaf #5b7f56', 'leaf #34523a']
-        for i in range(34):
-            k = (i + .5) / 34; a = i * 2.39996; c, s = math.cos(a), math.sin(a); up = 1.5 * (1 - k) ** .9 - .55 * k ** 2; o = 1.35 + 1.55 * math.sin(pi * min(1, .25 + .62 * k)); P = [(x + c * .12, h + .15, z + s * .12), (x + c * o * .35, h + .25 + up * .85, z + s * o * .35), (x + c * o * .72, h + .25 + up, z + s * o * .72), (x + c * o, h + .2 + up * .75 - .45 * k, z + s * o)]
-            frond(v, P, None, 26, .46, G, .55, 'leaf #8a9456', first=.14, wide=2)
-        for i in range(8): a = i * .785; v.tube([(x + .2 * math.cos(a), h + .1, z + .2 * math.sin(a)), (x + .42 * math.cos(a), h - .05, z + .42 * math.sin(a)), (x + .46 * math.cos(a), h - .35, z + .46 * math.sin(a))], .06, speck('petal #c8791e', 'petal #a85f16', 'petal #dd9a38'))
+        x, z = trunk(v, h, .20, .15); G = ['leaf #4f7748', 'leaf #5f8a50']; L = ['leaf #6c9656', 'leaf #7ba45e']; D = ['leaf #3f6440', 'leaf #4b7246']
+        cone = ('bark #a07c4e', 'bark #7c5c38', 'bark #b8935e'); v.sdf(lambda X, Y, Z: np.hypot(X - x, Z - z) <= np.interp(Y, [h - .55, h - .15, h + .15, h + .35], [.15, .27, .25, .10]), (x - .3, h - .55, z - .3), (x + .3, h + .35, z + .3), lambda i, j, k, X, Y, Z: (cone, np.where((np.floor(Y / .10) + np.floor((np.arctan2(X - x, Z - z) / tau + 1) * 12)) % 2 == 0, 0, np.where(Y % .10 < .05, 1, 2))))
+        for n, o, up, end, tones, turn in ((6, 2.45, .62, -.95, D, .2), (6, 2.65, 1.35, .10, G, .72), (5, 1.75, 1.95, 1.10, L, .35)):      # low, middle, steep
+            for i in range(n):
+                a = (i + turn) * tau / n + .10 * math.sin(i * 5.1 + n); c, s = math.cos(a), math.sin(a); b = o * (1 + .07 * math.sin(i * 3.7 + o)); at_ = lambda r, y: (x + c * r, h + .15 + y, z + s * r)
+                feather(v, [at_(.08, 0), at_(b * .28, up * .80), at_(b * .62, up), at_(b * .88, up * .55 + end * .45), at_(b, end)], .56, tones, 'leaf #a3a860')
+        for i in range(6): a = (i + .5) * tau / 6; q = lambda r, y: (x + r * math.cos(a), h + y, z + r * math.sin(a)); v.h < .08 and v.tube([q(.2, .1), q(.34, -.05), q(.36, -.30)], .05, 'petal #b8742a')      # dates
     return f
-thing('palm_date_s', cell=.05, seed=13, far='half', tidy=2)(date_palm(3.0)); thing('palm_date_m', cell=.05, seed=14, far='half', tidy=2)(date_palm(6.5))
+thing('palm_date_s', cell=.05, seed=13, far='draw', tidy=2)(date_palm(3.0)); thing('palm_date_m', cell=.05, seed=14, far='draw', tidy=2)(date_palm(6.5))
 
 
 def fan_palm(h, lean):
+    """tall and slim: a small head of narrow leaves over a skirt of dry ones"""
     def f(v):
-        x, z = trunk(v, h, .30, .17, lean, False); G = ['leaf #4c6e3a', 'leaf #5d8046', 'leaf #3f5e32', 'leaf #6d9050']; T = ['leaf #a08a58', 'leaf #8e7848', 'leaf #b39c68']
-        def fan(p, d, r, tones, hang=0):
-            a, b, e = bloom.basis(d); p = np.asarray(p, float); u = unit(np.cross(d, (0, 1, 0))); w = np.cross(u, unit(d))
-            for i in range(17): t = -2.2 + 4.4 * i / 16; m = unit(d) * math.cos(t) + u * math.sin(t); v.line([p, p + m * r * .55 + w * .03, p + m * r * (1 - .12 * (i % 2)) + (0, -.12 * r - hang * .3, 0)], tones[i % len(tones)], 'under')
-        for i in range(44):      # the skirt of dry leaves
-            a = i * 2.39996; k = i / 44; c, s = math.cos(a), math.sin(a); r = .22 + .20 * math.sin(pi * k); y = h - .1 - 1.15 * k; v.tube([(x + c * .14, y + .1, z + s * .14), (x + c * r, y - .15, z + s * r), (x + c * r * .95, y - .55, z + s * r * .95)], .05, T[i % 3])
-        for i in range(30):
-            k = (i + .5) / 30; a = i * 2.39996; c, s = math.cos(a), math.sin(a); e = 1.15 - 1.75 * k; o = .95 * math.cos(e * .8); p = np.array([x + c * o, h + .15 + .95 * math.sin(e), z + s * o]); v.line([(x, h, z), (x + c * o * .5, h + .1 + .60 * math.sin(e), z + s * o * .5), p], 'leaf #7f9050'); fan(p, (c, math.sin(e) * .8 - .1, s), .80, G)
+        x, z = trunk(v, h, .21, .125, lean, False); G = (['leaf #56803f', 'leaf #66914a'], ['leaf #48703a', 'leaf #578343'], ['leaf #779f54', 'leaf #88ae60']); T = ['leaf #a08a58', 'leaf #8a7446', 'leaf #b39c68']
+        for i in range(18): a = i * tau / 18; k = i % 3; q = lambda r, y: (x + r * math.cos(a), h + y, z + r * math.sin(a)); v.tube([q(.10, .1), q(.30, -.15 - .1 * k), q(.27, -.75 - .20 * k)], max(.05, v.h * .75), T[k])
+        for n, o, up, end, tones, turn in ((7, 1.62, .25, -1.0, G[1], .1), (6, 1.85, .95, -.15, G[0], .6), (5, 1.30, 1.45, .75, G[2], .3)):      # low, middle, steep
+            for i in range(n): a = (i + turn) * tau / n + .13 * math.sin(i * 4.3 + n); c, s = math.cos(a), math.sin(a); b = o * (1 + .06 * math.sin(i * 3.1 + o)); at_ = lambda r, y: (x + c * r, h + .15 + y, z + s * r); feather(v, [at_(.05, 0), at_(b * .40, up * .72), at_(b * .72, up), at_(b, end)], .46, tones, 'leaf #a7a85c', first=.16, droop=.40)
     return f
-for n_, h_, l_, s_ in (('palm_fan_s', 5.5, (.1, .1), 15), ('palm_fan_m', 9.6, (.35, .1), 16), ('palm_fan_l', 14.4, (.7, -.2), 17)): thing(n_, cell=.05, seed=s_, far='half', tidy=2)(fan_palm(h_, l_))
+for n_, h_, l_, s_ in (('palm_fan_s', 5.5, (.1, .1), 15), ('palm_fan_m', 9.6, (.35, .1), 16), ('palm_fan_l', 14.4, (.3, -.1), 17)): thing(n_, cell=.05, seed=s_, far='draw', tidy=2)(fan_palm(h_, l_))
 
 
 # ── in pots ──

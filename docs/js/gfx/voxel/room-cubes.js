@@ -12,7 +12,7 @@ import { cubed } from "./cubes.js";
 import { Atlas, readVox } from "./vox-file.js";
 
 /** How much of the true reflection is to be seen in a floor of polished stone. */
-const POLISH = 0.85;
+const POLISH = 0.95;
 /** Stone under wax mirrors more than stone. */
 const SHINE = 2.1;
 const middle = new Vector3(); const box = new Box3();

@@ -195,7 +195,14 @@ const WORLD_MAPS = `
     #ifdef ROOM_MIRROR
       if (uMirror > 0.5) {
         vec4 at = uMirrorMatrix * vec4(vRoomAt, 1.0); vec2 bump = (finalNormal - bareNormal).xz * 0.12; vec4 seen = textureLod(tMirror, at.xy / at.w + bump, material.roughness * 9.0);
-        iblRadiance = mix(iblRadiance, seen.rgb, clamp(uMirrorOwn, 0.0, 1.0) * clamp(seen.a, 0.0, 1.0) * step(0.9, bareNormal.y) * step(abs(vRoomAt.y), 0.05));
+        float own = clamp(uMirrorOwn, 0.0, 1.0) * clamp(seen.a, 0.0, 1.0) * step(0.9, bareNormal.y) * step(abs(vRoomAt.y), 0.05);
+        #ifdef CUBES
+          // Light marble under wax: its own colour gives way to the picture, or nothing dark would ever be seen in it; softly from above, more the flatter one looks.
+          float wax = own * smoothstep(0.45, 0.2, material.roughness) * (0.14 + 0.62 * pow(1.0 - clamp(normalize(cameraPosition - vRoomAt).y, 0.0, 1.0), 1.6));
+          irradiance *= 1.0 - wax; totalEmissiveRadiance += min(seen.rgb, vec3(3.0)) * wax; iblRadiance *= 1.0 - own;
+        #else
+          iblRadiance = mix(iblRadiance, seen.rgb, own);
+        #endif
       }
       // Polished stone shows lamps, columns and people, not a haze over everything: what differs from the light all round is brought out, on average it stays as bright.
       if (bareNormal.y > 0.9 && abs(vRoomAt.y) < 0.05) iblRadiance *= mix(1.0, max(2.1 - 1.35 * uMean / max(roomLum(iblRadiance), 1e-4), 0.0), smoothstep(0.4, 0.15, material.roughness));

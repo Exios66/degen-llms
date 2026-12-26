@@ -223,7 +223,7 @@ def letters(text, size, depth=.03, font='marc', bevel=0.0, spacing=1.0, c=(1, 1,
     """raised letters standing on y=0 with their middle at x=0, face to +z; size = height of a capital; fat: strokes thicker by so many metres to each side. Blender cuts them"""
     import bpy, os
     if size < letters.simple * 2: res = min(res, 2)
-    if size < letters.simple: res = 1; faces = 'front' if faces == 'all' and size < letters.simple * .45 else faces      # a room may say up to which height letters need no round curves
+    if size < letters.simple: res = 1; faces = 'front' if faces == 'all' and (size < letters.simple * .45 or depth < .015) else faces      # a room may say up to which height letters need no round curves
     F = letters.fonts.get(font) or letters.fonts.setdefault(font, bpy.data.fonts.load(os.path.join(letters.folder, font + '.ttf')))
     cu = bpy.data.curves.new('t', 'FONT'); cu.body = text; cu.font = F; cu.size = 1; cu.extrude = depth / 2 / size * .7; cu.bevel_depth = bevel / size * .7; cu.bevel_resolution = 0; cu.resolution_u = res; cu.align_x = align; cu.space_character = spacing; cu.offset = fat / size * .7
     o = bpy.data.objects.new('t', cu); bpy.context.scene.collection.objects.link(o); m = bpy.data.meshes.new_from_object(o.evaluated_get(bpy.context.evaluated_depsgraph_get())); bpy.data.objects.remove(o); bpy.data.curves.remove(cu)

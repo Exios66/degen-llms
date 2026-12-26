@@ -221,8 +221,8 @@ def board_(H, T, x, y, z, a, b, tall=2.0, wide=.26, stripe=True):
 
 # ── the vault ──
 def vault(R, H, T, cx, half, spring, rise, z0, z1, bays, glass=(60, 120), name='vault'):
-    """a barrel vault, all of it in cubes of 5 cm, so that it looks the same from near and from afar: ribs with a gold line, in every bay two rows of sunk panels with a rosette to both sides, a gilt cord along every row, along the crown panes under the sky. Every two bays are a group of their own"""
-    speck5 = lambda a, b, seed: H.look([a, b], speck([2, 1], seed, 3), rough=.5, vary=.04, grain=2); W, G, I = T.trimstone, H.look([0xc8943a, 0xd7a548], speck([2, 1], 643, 3), rough=.34, metal=.6, vary=.05, grain=2), speck5(0x3f7f72, 0x478a7c, 645); L = (z1 - z0) / bays; T.vaultblue = T.vaultblue if hasattr(T, 'vaultblue') else speck5(0x2a7d7c, 0x2f8886, 641); X0, X1 = cx - half - .35, cx + half + .35; TOP = spring + rise + .35
+    """a barrel vault, all of it in cubes of 5 cm, so that it looks the same from near and from afar: ribs with a gold band, in every bay two rows of sunk panels with a rosette to both sides, a gilt cord along every row, along the crown panes under the sky. Every two bays are a group of their own"""
+    speck5 = lambda a, b, seed: H.look([a, b], speck([2, 1], seed, 3), rough=.5, vary=.04, grain=2); W, G, I = T.trimstone, H.look([0xb47c26, 0xc48c34], speck([2, 1], 643, 3), rough=.34, metal=.6, vary=.05, grain=2), speck5(0x3f7f72, 0x478a7c, 645); L = (z1 - z0) / bays; T.vaultblue = T.vaultblue if hasattr(T, 'vaultblue') else speck5(0x2a7d7c, 0x2f8886, 641); X0, X1 = cx - half - .35, cx + half + .35; TOP = spring + rise + .35
     pol = lambda X, Y: (np.hypot((X - cx) / half, (Y - spring) / rise), np.degrees(np.arctan2((Y - spring) / rise, (X - cx) / half))); five = lambda V: (np.floor(V / .05 + 1e-6) + .5) * .05
     n = 3; span = glass[0] - 6; step = span / n; m_ = step * math.pi / 180 * half * .82      # one panel is so many metres wide along the arc
     k = [H.c(z0 + b * L, 2) // 2 * 2 for b in range(bays + 1)]
@@ -236,7 +236,7 @@ def vault(R, H, T, cx, half, spring, rise, z0, z1, bays, glass=(60, 120), name='
             put(W, lambda q: (q.r > .94) & (q.r < 1.115))
             put(T.vaultblue, lambda q: q.cof & (q.m > .17) & (q.r < 1.075) & (q.r > .9))
             put(None, lambda q: (q.r < np.where(q.rib, .965, np.where(q.cof & (q.m > .17), 1.044, 1.0))) | q.sky & (q.r < 1.4))
-            put(G, lambda q: (q.cof & (q.mid < .185) & (q.r > 1.022) & (q.r < 1.05)) | (q.rib & (q.u > .05) & (q.u < .10) & (q.r > .955) & (q.r < .976)) | (~q.rib & ~q.sky & (q.arc < .045) & (q.t < 8 + span) & (q.r > .990) & (q.r < 1.012)))
+            put(G, lambda q: (q.cof & (q.mid < .185) & (q.r > 1.022) & (q.r < 1.05)) | (q.rib & (q.u < .05) & (q.r > .955) & (q.r < .976)) | (~q.rib & ~q.sky & (q.arc < .045) & (q.t < 8 + span) & (q.r > .990) & (q.r < 1.012)))
             put(W, lambda q: q.cof & (q.mid < .075) & (q.r > 1.012) & (q.r < 1.03))
             put(I, lambda q: q.sky & (q.r > .985) & (q.r < 1.02) & ((np.abs(np.mod(q.t - glass[0] - 2.2, 9.27)) < .55) | (np.abs(np.mod(q.Z - a, L / 2) - L / 4) < .026) | (q.t < glass[0] + 3.4) | (np.abs(q.X - cx) < .05)))
     A = np.linspace(glass[0] + 2, 180 - glass[0] - 2, 9); P = [(cx - (half * 1.03) * math.cos(math.radians(a)), spring + rise * 1.03 * math.sin(math.radians(a))) for a in A]; [R.add('city_glass', quad((p[0], p[1], z0), (p[0], p[1], z1), (q[0], q[1], z1), (q[0], q[1], z0)), dens=0, cut=1) for p, q in zip(P, P[1:])]

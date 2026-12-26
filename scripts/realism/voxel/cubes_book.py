@@ -104,13 +104,13 @@ def pennants(H, T, x0, x1, z, y, sag=.35, step=.34):
 
 
 # ── seats and counters ──
-def tier(R, T, x, z, y, n=4, tint=(1.9, .72, .28), ends=True):
+def tier(R, T, x, z, y, n=4, ends=True):
     """a row of leather armchairs looking north, `y` above the floor, a walnut box with a lamp between each two"""
     H = R.hall; w = n * 1.3 + .1; x0, x1, z0, z1 = x - w / 2, x + w / 2, z - .9, z + .9
     if y:
         H.box(x0, 0, z0, x1, y - .025, z1, T.walnut1); H.box(x0, y - .025, z0, x1, y, z1, T.carpet_)
         for W, L in H.faces((x0, z0, x1, z1)).values(): N = q_(L); W.cells(0, q_(y) - 2, 0, N, q_(y), 1, T.gold1); W.cells(0, 0, 0, N, 3, 1, T.black1); W.cells(2, q_(y) - 3, 0, N - 2, q_(y) - 2, 1, T.ice1); m = max(1, round(L / .9)); y > .3 and [W.panel(round(N * i / m) + 3, 5, round(N * (i + 1) / m) - 3, q_(y) - 4, [(1, 1, T.line1)]) for i in range(m)]
-    put(R, 'recliner', *[(x + (i - (n - 1) / 2) * 1.3, z + .04, 180, 1, y) for i in range(n)], tint=tint, cut=1); C = [x + (i - (n - 2) / 2) * 1.3 for i in range(n - 1)]
+    put(R, 'recliner_cognac', *[(x + (i - (n - 1) / 2) * 1.3, z + .04, 180, 1, y) for i in range(n)], cut=1); C = [x + (i - (n - 2) / 2) * 1.3 for i in range(n - 1)]
     for c in C: H.box(c - .15, y, z - .25, c + .15, y + .56, z + .30, T.walnut1); H.box(c - .175, y + .56, z - .275, c + .175, y + .60, z + .325, T.black1); H.box(c - .175, y + .535, z - .275, c + .175, y + .56, z + .325, T.line1)
     put(R, 'seatlamp', *[(c, z + .12, 0, .62, y + .60) for c in C], model='drum_lamp', lo=True); [R.lamp('point', at=(c, y + .86, z + .12), power=.30, radius=.08, color=COVE) for c in C]
 
@@ -142,25 +142,36 @@ def trophies(R, T, x, z, w=2.4, d=.6, h=1.75, name='case', seed=0):
 
 
 # ── horses ──
-def horse(H, T, x, y, z, way=1, k=1.0, coat=(0x6a3a1e, 0x7a4524), leap=True, tack=0xb3202c):
-    """a horse along x at the top of its leap, `y` the height of its breast; way: 1 looks east"""
-    L = H.look; B = L(list(coat), speck([2, 1], 97, 2), rough=.5, vary=.06, grain=1, coat=.3); D = L([0x22140e], rough=.6, vary=.06, grain=1); W = L([0xf0e6d6], rough=.6, vary=.05, grain=1); S = L([tack], rough=.8, vary=.06, grain=1); o = (x, y, z); a = math.radians(14 if leap else 0); c, s = math.cos(a), math.sin(a); tip = lambda P: [(way * (p * c - q * s), p * s + q * c, r) for p, q, r in P]; go = lambda P, r0, r1, look, **kw: limb(H, tip(P), r0, r1, look, o=o, k=k, **kw)
-    go([(-.56, .02, 0), (-.2, .04, 0), (.2, .0, 0), (.52, .06, 0)], .27, .25, B, flat=.88); go([(.50, .12, 0), (.78, .46, 0), (1.00, .74, 0)], .21, .115, B, flat=.8); go([(.98, .78, 0), (1.18, .66, 0), (1.40, .47, 0)], .125, .075, B, flat=.85); go([(1.24, .665, 0), (1.42, .52, 0)], .045, .03, W, smooth=0)
-    for e in (-1, 1): go([(.98, .88, .055 * e), (1.00, 1.02, .065 * e)], .035, .015, B, smooth=0); go([(1.14, .75, .085 * e), (1.15, .75, .085 * e)], .022, .02, D, smooth=0)
-    go([(.42, .34, 0), (.66, .62, 0), (.90, .90, 0), (1.0, .93, 0)], .06, .045, D, flat=.6); go([(-.80, .16, 0), (-1.02, .16, 0), (-1.22, -.10, 0), (-1.30, -.40, 0)], .06, .075, D)
+BAY, GREY, CHESTNUT = ((0xa85c28, 0xb66a32), (0xd8d2c8, 0xc6c0b6), (0xc8702c, 0xd67e38))
+def horse(H, T, x, y, z, way=1, k=1.0, coat=BAY, leap=True, tack=0xb3202c):
+    """a horse along x at the top of its leap, `y` the height of its breast; way: 1 looks east. Rump, shoulder and jaw stand out of the barrel, the belly is a tone darker, mane, tail and legs are black"""
+    L = H.look; hair = dict(rough=.5, vary=.05, grain=1, coat=.3);
+    dark = [sum(int((c >> n & 255) * .66) << n for n in (16, 8, 0)) for c in coat]; B = L(list(coat), speck([2, 1], 97, 2), **hair); U = L(dark, speck([2, 1], 97, 2), **hair); D = L([0x1c120e], rough=.6, vary=.06, grain=1); W = L([0xf6eee0], rough=.6, vary=.03, grain=1); S = L([tack], rough=.8, vary=.06, grain=1); o = (x, y, z); a = math.radians(14 if leap else 0); c, s = math.cos(a), math.sin(a); tip = lambda P: [(way * (p * c - q * s), p * s + q * c, r) for p, q, r in P]; go = lambda P, r0, r1, look, **kw: limb(H, tip(P), r0, r1, look, o=o, k=k, **kw)
+    go([(-.50, -.05, 0), (0, -.08, 0), (.44, -.04, 0)], .235, .225, U, flat=.86); go([(-.50, .03, 0), (0, .02, 0), (.46, .07, 0)], .225, .215, B, flat=.95)
+    for e in (-1, 1): go([(-.66, .02, .08 * e), (-.46, .02, .08 * e)], .225, .21, B, smooth=0); go([(.40, -.02, .09 * e), (.50, .14, .07 * e)], .19, .18, B, smooth=0)      # rump and shoulder
+    go([(.46, .10, 0), (.74, .44, 0), (.98, .72, 0)], .215, .125, B, flat=.76); go([(.98, .76, 0), (1.10, .69, 0)], .135, .125, B, flat=.86); go([(1.08, .70, 0), (1.26, .58, 0), (1.42, .46, 0)], .115, .078, B, flat=.88); go([(1.05, .60, 0), (1.08, .62, 0)], .10, .10, B, flat=.8)
+    go([(1.10, .815, 0), (1.27, .69, 0), (1.44, .54, 0)], .035, .030, W, smooth=0); go([(1.425, .425, 0), (1.44, .43, 0)], .066, .062, U, smooth=0)
+    for e in (-1, 1): go([(.96, .86, .06 * e), (1.0, 1.03, .075 * e)], .042, .016, B, smooth=0); go([(1.13, .745, .098 * e), (1.15, .735, .098 * e)], .024, .024, D, smooth=0); go([(1.46, .47, .045 * e), (1.465, .47, .045 * e)], .015, .015, D, smooth=0)
+    for i in range(9): u = i / 8; go([(.44 + .52 * u, .36 + .55 * u, 0), (.36 + .52 * u, .40 + .56 * u, 0)], .055, .035, D, smooth=0)      # mane, blown back in tufts
+    go([(.98, .93, 0), (1.12, .84, 0)], .04, .025, D, smooth=0); go([(-.82, .14, 0), (-1.06, .20, 0), (-1.32, .04, 0), (-1.50, -.22, 0)], .055, .085, D); go([(-1.45, -.15, 0), (-1.58, -.38, 0)], .075, .03, D)
     fore = [[(.46, -.10, .13), (.80, -.10, .14), (.74, -.42, .14), (.62, -.50, .14)], [(.46, -.10, -.13), (.86, -.02, -.14), (.84, -.36, -.14), (.72, -.46, -.14)]] if leap else [[(.46, -.10, e), (.47, -.55, e), (.47, -1.0, e)] for e in (.13, -.13)]
     hind = [[(-.58, -.02, .14), (-.84, -.26, .15), (-1.10, -.34, .15), (-1.42, -.58, .15)], [(-.58, -.02, -.14), (-.80, -.32, -.15), (-1.06, -.44, -.15), (-1.34, -.72, -.15)]] if leap else [[(-.58, -.05, e), (-.54, -.45, e), (-.66, -.65, e), (-.62, -1.0, e)] for e in (.14, -.14)]
-    for P, r in [(p, .10) for p in fore] + [(p, .15) for p in hind]: go(P, r, .045, lambda u: B if u < .62 else W if u < .9 else D, smooth=4)
-    go([(-.10, .27, 0), (.16, .25, 0)], .13, .13, S, smooth=0); go([(-.14, .31, 0), (.02, .30, 0), (.16, .34, 0)], .09, .07, D, smooth=2)      # cloth and saddle
-    for e in (-1, 1): go([(.04, .30, .20 * e), (.05, -.05, .27 * e)], .018, .018, D, smooth=0); go([(.02, -.09, .27 * e), (.08, -.09, .27 * e)], .02, .02, T.brass1, smooth=0); go([(1.30, .52, .09 * e), (.86, .52, .16 * e), (.30, .36, .12 * e)], .014, .014, D, smooth=3)
-    go([(1.30, .62, 0), (1.27, .44, 0)], .098, .085, D, smooth=0)
+    for P, r, sock in [(p, .105, i == 0) for i, p in enumerate(fore)] + [(p, .155, i == 1) for i, p in enumerate(hind)]: go(P, r, .042, lambda u, sock=sock: B if u < .52 else D if u < .74 or u > .93 else W if sock else D, smooth=4)
+    go([(-.12, .24, 0), (.18, .25, 0)], .145, .145, S, smooth=0); go([(-.14, .325, 0), (.02, .32, 0), (.16, .36, 0)], .085, .065, D, smooth=2)      # cloth and saddle
+    for e in (-1, 1): go([(.04, .30, .21 * e), (.05, -.05, .28 * e)], .018, .018, D, smooth=0); go([(.02, -.09, .28 * e), (.08, -.09, .28 * e)], .02, .02, T.brass1, smooth=0); go([(1.32, .53, .10 * e), (.86, .54, .16 * e), (.30, .38, .12 * e)], .013, .013, S, smooth=3); go([(1.02, .83, .11 * e), (1.32, .55, .098 * e)], .013, .013, S, smooth=0)
+    for m, r_, g in ((1.20, .62, .125), (1.32, .53, .112)): t = np.linspace(0, TAU_, 90); dots(H, np.array([(o[0] + p * k, o[1] + q * k, o[2] + r * k) for p, q, r in tip([(m + .62 * g * math.sin(b), r_ + .78 * g * math.sin(b), g * .92 * math.cos(b)) for b in t])]), S)      # a slim bridle
 
 
-def stallhorse(H, T, x, z, coat, blaze=True):
-    """a horse that looks out over the half door of its stall"""
-    L = H.look; B = L(list(coat), speck([2, 1], 98, 2), rough=.5, vary=.06, grain=1, coat=.3); D = L([0x1e120c], rough=.6, vary=.06, grain=1); W = L([0xf0e6d6], rough=.6, vary=.05, grain=1); o = (x, 0, z); limb(H, [(0, .95, -.62), (0, 1.30, -.34), (0, 1.72, -.10)], .24, .13, B, o=o); limb(H, [(0, 1.78, -.10), (0, 1.68, .14), (0, 1.44, .36)], .135, .085, B, o=o); blaze and limb(H, [(0, 1.80, .08), (0, 1.60, .35)], .045, .035, W, 0, o=o); limb(H, [(0, 1.46, .38), (0, 1.41, .39)], .075, .065, D, 0, o=o)
-    for e in (-1, 1): limb(H, [(.07 * e, 1.88, -.12), (.085 * e, 2.02, -.10)], .035, .018, B, 0, o=o); limb(H, [(.115 * e, 1.74, .07), (.115 * e, 1.74, .08)], .024, .024, D, 0, o=o)
-    limb(H, [(0, 1.28, -.55), (0, 1.62, -.30), (0, 1.90, -.16), (0, 1.86, .0)], .07, .05, D, o=o); limb(H, [(0, 1.66, .20), (0, 1.52, .16)], .118, .12, T.cloth_red1, 0, o=o)
+def stallhorse(H, T, x, z, coat, blaze=True, turn=0, mane=0x1e120c):
+    """a horse that looks out over the half door of its stall, its head turned aside by so many degrees, so that one sees its profile: eye, jaw, nostril, a slim red halter"""
+    L = H.look; hair = dict(rough=.5, vary=.05, grain=1, coat=.3); dark = [sum(int((c >> n & 255) * .72) << n for n in (16, 8, 0)) for c in coat]; B = L(list(coat), speck([2, 1], 98, 2), **hair); U = L(dark, speck([2, 1], 98, 2), **hair); D = L([0x1e120c], rough=.6, vary=.06, grain=1); M = L([mane], rough=.6, vary=.06, grain=1); W = L([0xf6eee0], rough=.6, vary=.03, grain=1); o = (x, 0, z); a = math.radians(turn); c, s = math.cos(a), math.sin(a)
+    def go(P, r0, r1, look, smooth=0, bend=1., **kw):      # the turn grows along the neck
+        limb(H, [(p * c + (q + .12) * s, y, -p * s + (q + .12) * c - .12) for p, y, q in P], r0, r1, look, smooth, o=o, **kw)
+    limb(H, [(0, .95, -.62), (0, 1.28, -.40), (0, 1.70, -.12)], .235, .135, B, o=o); limb(H, [(0, .95, -.40), (0, 1.22, -.22), (0, 1.50, -.06)], .16, .10, U, o=o); go([(0, 1.77, -.12), (0, 1.74, .02)], .135, .13, B); go([(0, 1.74, .02), (0, 1.62, .22), (0, 1.45, .40)], .115, .080, B, 4); go([(0, 1.60, -.02), (0, 1.58, .03)], .10, .10, B)
+    go([(0, 1.42, .41), (0, 1.40, .42)], .072, .068, U if mane != 0x1e120c else D); blaze and go([(0, 1.835, .08), (0, 1.70, .245), (0, 1.53, .435)], .034, .032, W)
+    for e in (-1, 1): go([(.07 * e, 1.88, -.12), (.095 * e, 2.04, -.09)], .042, .018, B); go([(.118 * e, 1.745, .06), (.118 * e, 1.735, .08)], .026, .026, D); go([(.050 * e, 1.455, .455), (.050 * e, 1.45, .46)], .016, .016, D); go([(.125 * e, 1.80, -.05), (.112 * e, 1.60, .20)], .013, .013, T.cloth_red1)
+    limb(H, [(0, 1.34, -.60), (0, 1.66, -.36), (0, 1.92, -.20)], .07, .05, M, o=o); go([(0, 1.92, -.16), (0, 1.88, .03)], .05, .03, M)
+    t = np.linspace(0, TAU_, 100); [dots(H, np.array([(x + p * c + (q + .12) * s, y, z - p * s + (q + .12) * c - .12) for p, y, q in [(g * math.cos(b) * .98, yy + .70 * g * math.sin(b), zz + .72 * g * math.sin(b)) for b in t]]), T.cloth_red1) for yy, zz, g in ((1.56, .28, .118),)]
 
 
 def stable(R, T, x, z, w=6.0, d=1.6, n=3):
@@ -170,7 +181,7 @@ def stable(R, T, x, z, w=6.0, d=1.6, n=3):
     for i in range(n):
         a, b = x0 + .15 + i * W_, x0 + i * W_ + W_; f = H.wall((a + b) / 2, 0, z1 - .05, 0); m = q_((b - a) / 2); f.cells(-m, 3, -2, m, 44, 0, M); [f.cells(u, 3, 0, u + 1, 44, 1, D) for u in range(-m, m, 5)]; f.frame(-m, 3, m, 44, 3, 2, D); f.cells(-m, 44, -3, m, 46, 3, D); B = np.zeros((2 * m, 41, 1), np.uint16); B[orn.curve([(2, 2), (2 * m - 3, 38)], 2 * m, 41, 3)] = D.ids()[0]; f.stamp(B, -m, 3, 1); f.cells(m - 6, 26, 2, m - 3, 30, 3, T.brass1)
         g = np.random.default_rng(i); H.shape_(a, .05, z0 + .05, b, .30, z1 - .2, T.straw1, lambda X, Y, Z: Y < .10 + .14 * dice(np.floor(X / .05).astype(int), i, np.floor(Z / .05).astype(int), 4))
-        stallhorse(H, T, (a + b) / 2 + (-.18, .12, .1)[i % 3], z1 - .12, ((0x6a3a1e, 0x7a4524), (0x2a1a14, 0x342018), (0xb8aea0, 0xa89c8c))[i % 3], i != 2); R.lamp('area', at=((a + b) / 2, 2.35, z + .2), power=2.4, size=(1.2, .5), color=(1, .78, .48))
+        stallhorse(H, T, (a + b) / 2 + (-.10, .06, .10)[i % 3], z1 - .10, (BAY, GREY, CHESTNUT)[i % 3], i != 1, (36, -34, -38)[i % 3], (0x1e120c, 0x8e8880, 0xf0d8a4)[i % 3]); R.lamp('area', at=((a + b) / 2, 2.35, z + .2), power=2.8, size=(1.2, .5), color=(1, .80, .52)); R.lamp('spot', at=((a + b) / 2, 2.36, z1 + .95), to=(0, -.62, -1), power=9, angle=58, blend=.8, radius=.06, color=(1, .88, .70))
     for i in range(16):      # shingles, row over row
         t = i / 15; zz = z1 + .30 - t * (d + .30); yy = 2.48 + t * .52; H.box(x0 - .10, yy, zz - .15, x1 + .10, yy + .05, zz, T.slat1 if i % 2 else T.timber1); [H.box(c, yy, zz - .025, c + .025, yy + .05, zz, D) for c in np.arange(x0 - .05 + (i % 2) * .15, x1 + .1, .30)]
     H.box(x0 - .125, 2.44, z1 + .28, x1 + .125, 2.50, z1 + .325, D)

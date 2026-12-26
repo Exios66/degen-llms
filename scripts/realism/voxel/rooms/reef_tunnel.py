@@ -24,8 +24,8 @@ def build(R):
     R.camera = dict(roof=5.2, min=[X0 + 1.2, Z0 + 1], max=[X1 - 1.2, 36], margin=2.4, end=25.4, back=.10, walls=[X0, X1, Z1], pitch=13, dist=8.3, rise=.95); R.signed = ['mandalay_beach', 'shark_reef']; R.seats = []; R.keep = ['deepDiver:live:0.03', 'poolGary:live:0.025']; R.extra['sea'] = life()
     R.views = dict(game=((15, 3.1, 24.2), (15, 1.75, 14), 46), west=((6, 3.1, 24.2), (6, 1.75, 14), 46), east=((24, 3.1, 24.2), (24, 1.75, 14), 46), head=((15, 2.0, 14.5), (15, 2.6, 6), 60), along=((24, 1.8, 15.2), (4, 1.7, 14.6), 60), plan=((15, 25, 13.1), (15, 0, 13), 60))
     H = R.hall = masonry.Hall((1.2, -.9, -.2), (28.8, 8.2, 26.6)); H.seeds = [(15, 2, 15), (15, 4, 22), (15, 5, 9), (2.0, 1.5, 15), (28.0, 1.5, 15)]; T = reef(H); H.fields[''] = {'cut': 0}
-    # what lies behind the glass is not looked for in the polished floor (dry), and phones have it in larger blocks
-    R.coarse = dict(twice=dict(bed=(4, None), ruins=(4, None)))
+    # what lies behind the glass is not looked for in the polished floor (dry)
+    R.coarse = dict(one=('', 'bed', 'flanks', 'ruins'))
     with H.group('bed', dry=1, cut=0): bed_(H, T)
     with H.group('flanks', dry=1, cut=0): sides(R, H, T)
     with H.group('ruins', dry=1, cut=0): temple(R, H, T)

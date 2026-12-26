@@ -120,7 +120,7 @@ await check("every head of hair and everybody in the cast can be had", () => {
 
 await check("a full house has few twins", () => {
   const worn = new Map(); const seen = new Set(); for (let i = 0; i < 40; i += 1) { const look = randomGuest(`guest-${i}`, "casino"); const got = castLook(look, book, { seed: i * 31 + 5, worn }); worn.set(got.id, (worn.get(got.id) ?? 0) + 1); seen.add(JSON.stringify([got.id, got.dyes])); }
-  assert.ok(seen.size >= 36, `${seen.size} of 40 guests differ`); assert.ok(Math.max(...worn.values()) <= 4, `nobody stands there ${Math.max(...worn.values())} times`);
+  assert.ok(folk.most >= 40, "a room may hold as many different people as it has guests"); assert.ok(seen.size >= 36, `${seen.size} of 40 guests differ`); assert.ok(Math.max(...worn.values()) <= 4, `nobody stands there ${Math.max(...worn.values())} times`);
 });
 
 await check("hats sit on the head, glasses on the nose", () => {

@@ -1,6 +1,6 @@
 # Change to ray-traced voxels: where it stands
 
-Checkpoint of 26 December 2026, 20:40 UTC. Work goes on; this file is brought up to date with the checkpoints and goes away when the change is complete.
+Checkpoint of 26 December 2026, 21:45 UTC. Work goes on; this file is brought up to date with the checkpoints and goes away when the change is complete.
 
 ## Decided by the owner
 - The whole game in the ray-traced voxel look of the lobby; its atmosphere and environment are liked, the slot machines too.
@@ -8,9 +8,9 @@ Checkpoint of 26 December 2026, 20:40 UTC. Work goes on; this file is brought up
 - The real Las Vegas skyline for each place and hour; one ambience for each place.
 
 ## Rooms (33)
-- **Live** (listed in `docs/assets/world/rooms.json`): registration_lobby, strip_sidewalk, main_resort, casino_floor_south, mandalay_beach, high_limit_salon, betty_bar, cabana_row, hotel_tower, race_sports_book, guest_room, guest_corridor, skyfall_lounge, beach_club, rave_stage.
-- **Drafts with their light, not switched on yet**: foundation_room, house_of_blues, hob_green_room, gentlemans_club, mandalay_place, reef_tunnel, shark_reef, sky_bridge, strip_luxor, luxor_atrium, strip_excalibur, excalibur_courtyard.
-- **Modelled, light still to be worked out**: valet_garage, convention_center, staff_corridor, ultra_arena, spa, delano_wing.
+- **Live** (listed in `docs/assets/world/rooms.json`): registration_lobby, strip_sidewalk, main_resort, casino_floor_south, mandalay_beach, high_limit_salon, betty_bar, cabana_row, hotel_tower, race_sports_book, guest_room, guest_corridor, skyfall_lounge, beach_club, rave_stage, gentlemans_club.
+- **Drafts with their light, not switched on yet**: foundation_room, house_of_blues, hob_green_room, mandalay_place, valet_garage, staff_corridor, reef_tunnel, shark_reef, sky_bridge, strip_luxor, luxor_atrium, strip_excalibur, excalibur_courtyard.
+- **Modelled, light still to be worked out**: convention_center, ultra_arena, spa, delano_wing.
 - A room that is not listed keeps its older look and stays playable.
 
 Each room is one script in `rooms/`; `README.md` ("Converting a room", "Near and far") and `../world/README.md` tell how to build, bake and pack it. The bakes themselves are not kept in the repository: they can be made again from the scripts (30 to 70 minutes a room).

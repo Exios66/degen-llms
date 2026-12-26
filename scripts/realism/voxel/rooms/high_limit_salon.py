@@ -6,16 +6,15 @@ import carpets, masonry
 import drawings_salon as art
 import ornament as orn
 from cubes_salon import *
-from cubes_hotel import lintel
 from main_resort import tiles, rug, leather
 
 H_ = 4.8; X0, X1, Z0, Z1 = 6, 24, 3, 28; HALL = (X0, Z0, X1, Z1); TOP = 4.35; BAND = 3.62; VAULT = (9.5, 7.4, 21.5, 18.4); COURT = (13.8, 16.9, 17.2, 19.5)
 
 
 def build(R):
-    R.volume = (6.5, 3.6, 23.5, 27.6, 1.9, [.4, 1.3, 2.7, 4.2]); R.layers = {'always': dict(spp=24)}; R.world = None; R.cubes = True; R.even = True; R.extra['materials'] = {k: dict(v) for k, v in MATS.items()}; R.coarse = dict(least=dict(cage=2, lustre=2, rain=3), flat=('rugs',))
-    R.look = 'always'; R.extra['grade'] = {'contrast': 1.24, 'sat': 1.08, 'bloom': .15}; R.extra['deep'] = [.5, 2.0]; R.white = (1.62, 1.72, 1.92); R.cell = 60; box_ = ((X0, 0, Z0), (X1, H_, Z1)); R.probes = [((15.5, 2.2, 22), *box_), ((15.5, 2.4, 11), *box_), ((8.4, 2.2, 13.6), *box_), ((21.8, 2.2, 13.6), *box_)]
-    R.camera = dict(roof=H_ - .1, min=[X0 + .5, Z0 + 1], max=[X1 - .5, 36], end=Z1 - .3, front=True, back=.015, walls=[X0, X1, Z1 - .09]); R.signed = ['foundation_room']; R.seats = []; R.keep = []
+    R.volume = (6.5, 3.6, 23.5, 27.6, 1.9, [.4, 1.3, 2.7, 4.2]); R.layers = {'always': dict(spp=24)}; R.world = None; R.cubes = True; R.even = True; R.extra['materials'] = {k: dict(v) for k, v in MATS.items()}; R.coarse = dict(least=dict(cage=2, lustre=2), flat=('rugs',), drop=('rain',))
+    R.look = 'always'; R.extra['grade'] = {'contrast': 1.24, 'sat': 1.08, 'bloom': .15}; R.extra['deep'] = [.5, 2.0]; R.extra['crowd'] = {'mirror': 7, 'small': .17, 'shade': 7, 'lost': .006}; R.white = (1.62, 1.72, 1.92); R.cell = 60; box_ = ((X0, 0, Z0), (X1, H_, Z1)); R.probes = [((15.5, 2.2, 22), *box_), ((15.5, 2.4, 11), *box_), ((8.4, 2.2, 13.6), *box_), ((21.8, 2.2, 13.6), *box_)]
+    R.camera = dict(roof=H_ - .1, min=[X0 + .5, Z0 + 1], max=[X1 - .5, 36], end=Z1 - .3, front=True, back=.015, walls=[X0, X1, Z1 - .09], upright=-1.1); R.signed = ['foundation_room']; R.seats = []; R.keep = []
     R.views = dict(game=((15.5, 2.9, 27.4), (15.5, 2.0, 18), 46), south=((15.5, 2.9, 33.4), (15.5, 2.0, 24), 46), tables=((15.5, 2.9, 19.2), (15.5, 2.0, 10), 46), west=((9.4, 2.9, 20.4), (8.6, 2.0, 11), 46), east=((21, 2.9, 20.4), (21.8, 2.0, 11), 46), cage=((9.5, 2.9, 13), (9.4, 2.0, 4), 46), bar=((21, 2.9, 13), (21, 2.0, 4), 46), gate=((15.5, 2.9, 13.2), (15.5, 2.0, 4), 46), piano=((9.8, 2.9, 32), (9.6, 2.0, 23), 46), lounge=((20.8, 2.9, 32), (20.8, 2.0, 23), 46), plan=((15, 25, 15.6), (15, 0, 15.5), 60), up=((15.5, 1.7, 21), (15.5, 5.0, 12), 60))
     H = R.hall = masonry.Hall((3.2, -.2, -.6), (26.8, 6.6, 30)); H.seeds = [(15.5, 2, 21.5)]; T = salon(H); H.fields[''] = {'cut': 0}
     shell(R, H, T); overhead(R, H, T); ground(R, H, T); north(R, H, T); tables(R, H, T); machines(R, H, T); court(R, H, T); south(R, H, T)
@@ -43,7 +42,6 @@ def shell(R, H, T):
 
 
 def overhead(R, H, T):
-    lintel(R, X0 - .2, X1 + .2, H_ - .06, 27.44)
     for x in (9, 15, 21): R.lamp('area', at=(x, 4.0, 27.6), to=(0, -.4, -1), power=13, size=(5.0, .5), color=WARM)      # from the front, or faces would lie in the dark
     for z, p in ((19.4, 11), (11.6, 9)):
         for x in (10.5, 20.5): R.lamp('area', at=(x, 4.3, z), to=(0, -.55, -1), power=p, size=(5.0, .4), color=WARM)
@@ -53,9 +51,16 @@ def overhead(R, H, T):
         n, m = q_(f[2] - f[0]), q_(f[3] - f[1]); C = np.zeros((n, m), int); i, j = np.meshgrid(np.arange(n) - n / 2 + .5, np.arange(m) - m / 2 + .5, indexing='ij'); r = np.hypot(i / 1.12, j); C[np.abs(r - 118) < 1.5] = 1; C[np.abs(r - 124) < .8] = 2; a = np.arctan2(j, i / 1.12)
         for k in range(8): t = k * TAU_ / 8; q = art.cloud(i - 92 * 1.12 * math.cos(t), -(j - 92 * math.sin(t)), 26); C[q == 1] = 1
         ids = np.array([0, T.lacquer1.ids()[0], T.cinnabar1.ids()[0]], np.uint16)[C]; H.stamp(ids[:, None, :], H.c((f[0] + f[2]) / 2, 0) - n // 2, H.c(f[4], 1) - 1, H.c((f[1] + f[3]) / 2, 2) - m // 2)
+    W = overfront(R, X0, X1, H_, 5.8, T.lacquer1); L = q_(X1 - X0)      # the board over the open front: lacquer, a hem of gold, lattices before a dark silk
+    with H.group('overfront'):
+        a = q_(H_) - 12; W.cells(0, a, 0, L, a + 2, 6, T.line1); W.cells(0, a + 2, 0, L, a + 10, 4, T.rosewood1); W.cells(0, a + 10, 0, L, a + 12, 6, T.line1); n = 9
+        for i in range(n): p, q = L * i // n // 2 * 2, L * (i + 1) // n // 2 * 2; W.frame(p + 4, a + 18, q - 4, a + 46, 2, 2, T.line1); W.cells(p + 8, a + 22, 0, q - 8, a + 42, 1, T.painted[0]); m = (p + q) // 4 * 2; [W.cells(m - 8 + k, a + 32 - (8 - k), 1, m + 8 - k, a + 32 + (8 - k), 2 + k // 4, (T.line1, T.cinnabar1)[k // 4 % 2]) for k in (0, 4)]
+    for x in (9, 15, 21): R.lamp('area', at=(x, H_ - .1, 27.88), to=(0, 1, -.75), power=1.6, size=(5.0, .06), color=WARM)
     lustre_(R, T, 15.5, f[4], 12.9, 1.55, 5, 1.35, 22); [lustre_(R, T, x, H_ + .25, 5.6, .85, 4, 1.05, 9) for x in (12.7, 18.3)]
-    with H.group('rain', light=0, cut=0, mirror=0, hide=past(15.5, 18.5, 1.4)):      # crystal that rains over the court
-        x, z = 15.5, 18.2; [drum(H, x, z, a - .05, a, 4.70, 4.75, T.gold1) for a in (.55, 1.0, 1.4)]; H.box(x - 1.4, 4.725, z - .025, x + 1.4, 4.80, z + .025, T.brass1); H.box(x - .025, 4.725, z - 1.4, x + .025, 4.80, z + 1.4, T.brass1); g = np.random.default_rng(6)
+    x, z = 15.5, 18.2      # crystal that rains over the court: threads too thin for large cubes, which leave them out
+    with H.group('hoops', light=0, cut=0, mirror=0, hide=past(15.5, 18.5, 1.4)): [drum(H, x, z, a - .05, a, 4.70, 4.75, T.gold1) for a in (.55, 1.0, 1.4)]; H.box(x - 1.4, 4.725, z - .025, x + 1.4, 4.80, z + .025, T.brass1); H.box(x - .025, 4.725, z - 1.4, x + .025, 4.80, z + 1.4, T.brass1)
+    with H.group('rain', light=0, cut=0, mirror=0, dear=2, hide=past(15.5, 18.5, 1.4)):
+        g = np.random.default_rng(6)
         for a, n in ((.525, 14), (.975, 26), (1.375, 36)):
             for k in range(n): t = k * TAU_ / n; X, Z = x + a * math.sin(t), z + a * math.cos(t); long = .55 + .55 * (.5 + .5 * math.sin(t * 3 + a * 4)) + g.uniform(0, .25); H.box(X - .0125, 4.70 - long, Z - .0125, X + .0125, 4.70, Z + .0125, T.drops); H.box(X - .025, 4.64 - long, Z - .025, X + .025, 4.70 - long, Z + .025, T.drops)
     R.lamp('area', at=(15.5, 3.7, 18.2), power=6, size=(2.2, 2.2), color=GLOW)
@@ -65,6 +70,7 @@ def ground(R, H, T):
     z00 = .9; n, m = int((X1 - X0) / .05), round((29.4 - z00) / .05); X, Z = np.meshgrid(X0 + (np.arange(n) + .5) * .05, z00 + (np.arange(m) + .5) * .05, indexing='ij'); i, j = np.meshgrid(np.arange(n), np.arange(m), indexing='ij'); inn = lambda a, b, c, d: (X > a) & (X < a + c) & (Z > b) & (Z < b + d); stone = inn(9, 8, 12, 11) | inn(13.4, .9, 4.2, 2.1) | inn(14, 3, 3, 5) | inn(14, 19, 3, 10.4); pile_ = ~stone
     with H.group('floor_dark', mirror=.16, cut=0):
         F = art.plum(n, m); e = carpets.edge(stone); F[stone & (e < 9)] = 0; F[stone & ((e == 0) | (e == 7) | (e == 8))] = 1; run = np.abs(np.mod(i + j, 10) - 4.5) + np.abs(e - 3.5); F[stone & (e > 0) & (e < 7) & (run < 2.2)] = 3; tiles(H, F, [T.black, T.goldstone, T.white_stone, H.look([0x7a1a1c, 0x86221f], masonry.veins(20, 0, 4, 2), rough=.10, vary=.06, tilt=.12)], X0, z00, stone)
+        H.box(13.6, -.05, 2.55, 17.4, 0, 3.05, T.lacquer1); [H.box(13.6, -.05, a, 17.4, 0, a + .10, T.goldstone) for a in (2.55, 2.95)]      # the sill of the round gate, over what the wall leaves open
     with H.group('pile', mirror=0, cut=0):
         wool = lambda *c: [H.look([v], rough=.97, vary=.12) for v in c]; C = art.clouds(n, m, 12, 30); e = carpets.edge(pile_); C[pile_ & (e < 7)] = 1; C[pile_ & ((e == 0) | (e == 6))] = 2; k = np.abs(np.mod(i + j, 10) - 4.5) + np.abs(e - 3); C[pile_ & (e > 0) & (e < 6) & (k < 2.4)] = 4; tiles(H, C, wool(0x26101f, 0x1f0c1a, 0x8a6430, 0x5a3f22, 0x6a2438, 0xa8707a, 0x24483e, 0xb8a488), X0, z00, pile_)
     with H.group('rugs', mirror=0, cut=0):
@@ -74,8 +80,8 @@ def ground(R, H, T):
 
 
 def north(R, H, T):
-    P = copy.copy(T.rose); P.silk = T.painted[0]; P.carpet_red1 = T.lacquer1
-    with H.group('cage', cut=1): till(R, P, 7.1, 11.3, 3.0, 5.0, 4.30, 2, 'Private Cage', name='fortune_favours', wide=3.0); R.lamp('area', at=(9.2, 3.62, 5.5), to=(0, -.6, -1), power=2.2, size=(3.0, .05), color=WARM)
+    P = copy.copy(T.rose); P.silk = T.painted[0]; P.carpet_red1 = T.lacquer1; P.burgundy1 = T.lacquer1; R.bold = dict(fat=.006, tone=(1., .80, .50), space=1.06)
+    with H.group('cage', cut=1): till(R, P, 7.1, 11.3, 3.0, 5.0, 4.30, 2, 'Private Cage', name='fortune_favours', wide=3.6); R.bold = None; R.lamp('area', at=(9.2, 3.62, 5.5), to=(0, -.6, -1), power=2.2, size=(3.0, .05), color=WARM)
     put(R, 'monitor', (8.15, 4.35, 180, .9, 1.02), (10.25, 4.35, 180, .9, 1.02), lo=True, cut=1); put(R, 'safe', (10.7, 3.65), lo=True, cut=1)
     with H.group('posts', cut=1): [post(H, T, x, 3.6, y1=H_ - .10) for x in (13.3, 17.7)]
     shelves(R, T, 19.65, 23.9, 3.0, .95, 2.85, 3, .28, name='salon', seed=3, power=1.3)
@@ -96,7 +102,9 @@ def machines(R, H, T):
     for x, r, name in ((X0, 90, 'tower_gold'), (X1, -90, 'tower_reef')):
         a = 1 if r == 90 else -1; slots(R, T.rose, [(x + a * .5, z, r) for z in zs], 0 if a > 0 else 2)
         with H.group('alcoves', cut=0):
-            w = H.wall(x, 0, 13.85, r); L = q_(4.05); w.cells(-L, 0, 0, L, q_(2.42), 2, K); w.cells(-L - 2, q_(2.42), 0, L + 2, q_(2.42) + 7, 26, K); w.cells(-L - 3, q_(2.42) - 1, 0, L + 3, q_(2.42), 27, G); w.cells(-L - 3, q_(2.42) + 7, 0, L + 3, q_(2.42) + 8, 27, G); w.stamp(lattice(T, 2 * L, 6, 14, back=0), -L, q_(2.42) + 1, 24)
+            w = H.wall(x, 0, 13.85, r); L = q_(4.05); w.cells(-L, 0, 0, L, q_(2.42), 2, K)
+        with H.group(f'canopy_{name[6:]}', cut=0, gives=1, near=2.5):      # goes as a whole when the lens comes beside it
+            w.cells(-L - 2, q_(2.42), 0, L + 2, q_(2.42) + 7, 26, K); w.cells(-L - 3, q_(2.42) - 1, 0, L + 3, q_(2.42), 27, G); w.cells(-L - 3, q_(2.42) + 7, 0, L + 3, q_(2.42) + 8, 27, G); w.stamp(lattice(T, 2 * L, 6, 14, back=0), -L, q_(2.42) + 1, 24); [w.cells(-L, q_(2.42) + 7, d, L, q_(2.42) + 8, d + 1, G) for d in (6, 20)]
             for k in range(8): u = round((-4.025 + 1.15 * k) / CELL); w.cells(u - 2, 0, 0, u + 2, q_(2.42), 22, M); w.cells(u - 1, 6, 22, u + 1, q_(2.42) - 1, 23, G)
         R.lamp('area', at=(x + a * .4, 2.38, 13.85), power=5, size=(.4, 7.8), color=COVE); screen(R, T, name, x + a * .02, 3.20, 13.85, r, 1.95, .65, .06, .8, frame=2)
 

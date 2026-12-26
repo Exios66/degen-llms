@@ -19,6 +19,7 @@ def build(R):
     with H.group('lists', cut=0, light=1): lists(R, H, T)
     mead(R, H, T); small(R, H, T); strings(R); lights(R); plants(R)
     g = lambda m, q, y, c, d=2: [R.add(m, floor(*a, y).tint(c), dens=d, atlas=1, mirror=0) for a in q]; g('lawn', [(-60, Z1, 90, 60), (-60, -30, 90, Z0), (-60, Z0, X0, Z1), (X1, Z0, 90, Z1)], 0, (.34, .62, .28))
+    lean(R, dear=.7, W=7.5, smooth=0, rough=.32)
 
 
 def ground(R, H, T):
@@ -37,7 +38,7 @@ def walls(R, H, T):
     f, c = gatehouse(R, H, T, 27.45, 15.5, -90, gap=2.8, d=1.0, h=4.1, door=2.85, side=.45); words(R, 'The Strip', 27.45 - .5 - .004, c * CELL - .14, 15.5, -90, .34, .02, 'glow_letters', res=3); drawbridge(H, T, 27.95, 14.1, 31.5, 16.9, .05, 'x')
     for z in (14.3, 16.7): chain(H, T, (28.0, 2.9, z), (30.8, .15, z), .05)
     # south: low walls to both sides of the way out of the picture
-    with H.group('south', cut=0, light=1):
+    with H.group('south', cut=0, light=1, dear=.7):
         for a, b in ((2.4, 12.6), (17.4, 27.6)): curtain(H, T, a, b, 27.45, .55, .4, 'x', 'nsew', '', 2.4, 0, win=False, foot=.20, tooth=.30)
     for x, z, r in WALLT:
         w = H.wall(x - (.40 if r > 0 else -.40), 0, z, r); w.cells(-3, 62, 0, 3, 66, 12, T.forged1); w.cells(-2, 66, 8, 2, 78, 12, T.oak1); w.cells(-3, 78, 7, 3, 82, 13, T.forged1)
@@ -142,5 +143,5 @@ def plants(R):
     put('castle_torch', *[(x, z, 0, 1, .35) for x, z in TORCHES]); put('throne_royal', (15, 4.65, 0, 1, .425), crisp=1); put('armour_suit', (11.45, 4.05, 10), (18.55, 4.05, -10), crisp=1); put('moat_dragon', (6.6, 4.5, -25, .8, -.10), crisp=1); put('lake_sword', (23.2, 4.5, 0, 1, -.10), crisp=1); put('lotus_pads', (21, 4.2, 0, 1, -.06), (25.7, 4, 40, 1, -.06), (3.9, 5.3, 90, .8, -.06))
     put('knight_red', (10.2, 9.45, 90), crisp=1); put('knight_blue', (19.8, 11.35, -90), crisp=1); put('banner_red', (10.4, 7.25), mirror=0); put('banner_blue', (19.6, 7.25), mirror=0); put('banner_violet', (6.4, 13.6), (24, 13.2), mirror=0)
     put('horse_stall', (4.75, 8.9, 90, 1, 0), (4.75, 10.4, 90, 1, 0), crisp=1); put('archery_butt', (25.6, 8.4, -60), (25.6, 10.6, -80), mirror=0); put('hay_bales', (25.8, 12.3, 0, .8), mirror=0); put('tent_red', (5.8, 18.6), crisp=1); put('tent_blue', (24.4, 18.7), crisp=1); put('ticket_turret', (18.6, 18.4), crisp=1); put('stanchion', (17.2, 19.4), (17.2, 20.4), (17.2, 21.4), mirror=0)
-    put('feast_table', (21.6, 23.4), (6, 23.8), crisp=1); put('oak_barrel', (8.55, 20.4), (9.2, 20.4), (8.6, 21.1), (9.25, 21.1), mirror=0); put('well_stone', (4.4, 7.0, 0, .82), crisp=1); put('stocks', (25, 24.6, -20), mirror=0); put('wizard_figure', (20.6, 21, -20), crisp=1)
+    put('feast_table', (21.6, 23.4), (6, 23.8), crisp=1); put('oak_barrel', (8.55, 20.4), (9.2, 20.4), (8.6, 21.1), (9.25, 21.1), mirror=0); put('well_stone', (4.4, 7.0, 0, .82), crisp=1); put('stocks', (25, 24.6, -20), mirror=0); put('busker_case', (10.6, 24.95, 8), mirror=0); put('wizard_figure', (20.6, 21, -20), crisp=1)
     put('flowerbed_red', *row(6.6, 11.8, 26.45, .95, .30), mirror=0); put('flowerbed_petunia', *row(18.2, 23.5, 26.45, .95, .30), mirror=0); put('cypress', *[(x, z, 50 * i, s) for i, (x, z, s) in enumerate(((-.6, .2, 1.1), (1.0, -.8, 1), (3.6, -.2, 1), (26.6, -.4, 1.05), (29, -.8, 1), (31, .4, 1.1), (-1.6, 4, 1), (31.4, 11, 1.1), (30.6, 18.6, 1), (-1.4, 15.6, 1)))], lo=True)

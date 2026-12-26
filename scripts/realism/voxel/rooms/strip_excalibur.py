@@ -13,11 +13,12 @@ TORCHES = [(24.4, 7.4), (24.4, 11.45), (12.7, 3.4), (17.3, 3.4)]
 
 
 def build(R):
-    outdoors(R, 'strip_excalibur', 222, ['strip_luxor', 'excalibur_courtyard']); R.extra['sunFrom'] = [.75, 1.0]; R.extra['city']['bright'] = 1.7; R.world['fill'] = dict(day_noon=1.45, day_morning=1.45, day_gold=1.45, day_dawn=1.35, day_dusk=1.25); R.world['low'] = dict(day_gold=(300, 26, .85), day_dawn=(75, 13, .5)); R.keep = ['stripTraffic', 'jetliner', 'birdFlock', 'stripFireworks']; R.extra['road'] = {'y': -D}; R.extra['materials'] = INKS
+    outdoors(R, 'strip_excalibur', 222, ['strip_luxor', 'excalibur_courtyard']); R.extra['sunFrom'] = [.75, 1.0]; R.extra['city']['bright'] = 1.7; R.world['fill'] = dict(day_noon=2.1, day_morning=1.45, day_gold=1.45, day_dawn=1.35, day_dusk=1.25); R.world['low'] = dict(day_noon=(125, 60, 1.0), day_gold=(300, 26, .85), day_dawn=(75, 13, .5)); R.keep = ['stripTraffic', 'jetliner', 'birdFlock', 'stripFireworks']; R.extra['road'] = {'y': -D}; R.extra['materials'] = INKS; R.extra['crossing'] = {'x': [7, 23], 'door': [[13.4, 1.5, 0], [15, 1.7, 0], [16.6, 1.5, 0], [10.5, 2.2, 0], [19.5, 2.2, 0]]}      # one bus at a time, and it gives way before the gates
     R.views = dict(game=((15, 5.4, 21.5), (15, 1.6, 9), 46), south=((15, 6.4, 37), (15, 1.6, 21), 46), gate=((20.6, 2.2, 13.4), (28.5, 2.6, 8.6), 56), castle=((17, 1.8, 11), (27, 3.4, 1), 60), joust=((13, 2.2, 13), (7.2, 1.4, 6.4), 52), east=((15, 2.8, 24), (30, 2.0, 16), 56), west=((17, 2.6, 25), (3, 1.2, 17), 56), fair=((15, 3.0, 28), (7, 1.0, 21.5), 50), top=((15, 26, 33), (15, 0, 14.5), 52), rose=((15, 5, 27.5), (15, 0, 21.5), 50), arch=((15, 1.7, 9.6), (15, 2.2, 0), 58))
     R.under = [(x0 + .1, z0 + .1, x1 - .1, z1 - .1, .25, .45) for x0, z0, x1, z1 in ((6.4, 14.15, 12.3, 15.05), (17.7, 14.15, 23.6, 15.05), (3.7, 26.55, 10.3, 27.45), (19.7, 26.55, 25.3, 27.45))]
     H = R.hall = masonry.Hall((X0, -.5, Z0), (X1, 6.3, Z1)); H.box(X0, 0, Z0, X1, 6.3, Z1, None); H.seeds = [(15, 3, 9), (15, 3, 24)]; T = castle(H, looks(H))
     ground(R, H, T); north(R, H, T); middle(R, H, T); south(R, H, T); far(R, BOX, (.94, .90, .84), (.34, .62, .28), town='lawn'); onward(R, Z0, (.80, .80, .84), (.62, .08, .10), trees='cypress', size=0.9); lights(R); plants(R)
+    lean(R, smooth=0, rough=.30)
 
 
 def ground(R, H, T):
@@ -75,7 +76,7 @@ def middle(R, H, T):
 def south(R, H, T):
     for a, b in ((3.7, 10.3), (19.7, 25.3)): bed(H, T, (a, 26.55, b, 27.45), .40, 'chalk_trim1')
     turned(H, 25, 0, 24.8, [(0, .10, .84, T.rubble1), (.10, .40, .74, T.chalk_trim1), (.25, .30, .765, T.crimson1), (.40, .45, .84, T.chalk_trim1), (.45, .475, .815, T.gild1), (.38, .475, .58, None), (.35, .40, .58, T.soil1)])
-    with H.group('south', cut=0, light=1): curtain(H, T, 1.0, 29.0, 28.45, .55, .4, 'x', 'nsew', '', 2.4, 0, win=False, foot=.20, tooth=.30)
+    with H.group('south', cut=0, light=1, dear=.7): curtain(H, T, 1.0, 29.0, 28.45, .55, .4, 'x', 'nsew', '', 2.4, 0, win=False, foot=.20, tooth=.30)
     [block(H, T, (x_, 18.7, x_ + .3, 28.2), [(0, .15, .05, T.rubble), (.15, .55, 0, T.chalk), (.55, .575, .025, T.gild1), (.575, .65, .05, T.chalk_trim1)]) for x_ in (28.5, 1.2)]
 
 
@@ -105,4 +106,4 @@ def plants(R):
     put('bin', (12.45, 18.84), (17.55, 18.84), (24.6, 18.8), mirror=0); put('bollard', *[(x, 11.7) for x in (12.8, 17.2)], *[(x, 18.35) for x in (12.8, 17.2)], mirror=0)
     put('cypress', *[(x, z, 60 * i, s) for i, (x, z, s) in enumerate(((19.0, 1.75, .8), (22.6, 1.7, .8), (26.6, 1.8, .85), (26.9, 5.9, .7), (4.0, 1.7, .8), (10.9, 1.7, .8)))]); put('cypress_far', *[(x, z, 40 * i, s) for i, (x, z, s) in enumerate(((-1.4, -1.0, 1.1), (1.4, -1.8, 1.0), (5.8, -1.4, 1.1), (9.6, -2.0, 1.0), (19, -2.2, 1.0), (23, -.8, .9), (30.6, 12.4 - .6, .9), (35, 9.6, 1.1), (37.2, 9.2, 1.0), (-5.8, -.8, 1.1), (-13, 0, 1.2), (-19, 2, 1.2), (43, 2, 1.2), (49, 0, 1.3)))], model='cypress', lo=True)
     put('flowerbed_red', *row(6.5, 12.2, 14.6, .95, .25), *row(17.8, 23.5, 14.6, .95, .25), *row(18.5, 25.0, 1.45, .95, 0), mirror=0); put('flowerbed_petunia', *row(3.8, 10.2, 27.0, .95, .30), *row(19.8, 25.2, 27.0, .95, .30), *row(3.7, 11.3, 2.6, .95, .25), mirror=0); put('flowerbed_marigold', *row(9.0, 11.8, 9.6, .95, 0), (25, 24.8, 0, .85, .36), mirror=0); put('shrub_round', (18.6, 3.35, 0, .7), (24.4, 2.2, 90, .8), (27.3, 4.2, 30, .7), (3.5, 4.0, 0, .8), (3.4, 5.6, 60, .7), mirror=0); put('rocks_desert', (21.2, 3.2, 60, .5), (26.3, 5.0, 10, .5), mirror=0)
-    put('palm_fan_m', (3.4, 9.0, 0, .66), (3.2, 14.6, 40, .62), (27, 14.6, 90, .62), (27.2, 20.4, 200, .66), (3.0, 26.4, 60, .64)); put('palm_fan_l', *[(x, 15, 47 * i, .9 + .1 * (i % 3), 0) for i, x in enumerate((-4, 35, 43, -12, 52, -21, 61, -30))], *[(x, 9.6, 31 * i, .84, 0) for i, x in enumerate((40, -4, -11, 49, -19, 58, -28))], *[(x, 20.6, 57 * i, .8, 0) for i, x in enumerate((36, 43, -5, -13, 52))], lo=True, mirror=0)
+    put('palm_fan_m', (3.4, 9.0, 0, .66), (3.2, 14.6, 40, .62), (27, 14.6, 90, .62), (27.2, 20.4, 200, .66), (3.0, 26.4, 60, .64)); L = [*[(x, 15, 47 * i, .9 + .1 * (i % 3), 0) for i, x in enumerate((-4, 35, 43, -12, 52, -21, 61, -30))], *[(x, 9.6, 31 * i, .84, 0) for i, x in enumerate((40, -4, -11, 49, -19, 58, -28))], *[(x, 20.6, 57 * i, .8, 0) for i, x in enumerate((36, 43, -5, -13, 52))]]; put('palm_fan_l', *[q for q in L if -14 < q[0] < 44], lo=True, mirror=0); put('palm_more', *[q for q in L if not -14 < q[0] < 44], model='palm_fan_l', lo=True, mirror=0, fine=1)

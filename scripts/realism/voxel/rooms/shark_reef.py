@@ -21,14 +21,14 @@ def build(R):
     R.views = dict(game=((15.5, 3.4, 30.6), (15.5, 1.3, 21), 46), tank=((15.5, 3.3, 26.4), (15.5, 1.3, 15), 46), head=((15.5, 2.9, 13.5), (15.5, 2.0, 4), 52), lagoon=((7.6, 3.0, 13.6), (7.6, 1.8, 4), 50), west=((6, 3.2, 24.6), (4.4, 1.3, 14), 46), east=((25, 3.2, 27), (24.4, 1.2, 18), 46), plan=((15, 32, 16.1), (15, 0, 16), 60))
     H = R.hall = masonry.Hall((.6, -.9, -.4), (30.0, 6.4, 33.4)); H.seeds = [(15.5, 2, 20), (7.6, 2.6, 2.4), (23.3, 2.6, 2.4), (29.0, 1.5, 15.5), (15.5, .2, 8)]; T = reef(H); H.fields[''] = {'cut': 0}
     T.abyss_v1 = H.look([0x1c1452, 0x241a66], speck([2, 1], 301, 9), rough=.9, vary=.05); T.rune = H.look([0x5affe0], rough=.4, glow=3.4, vary=0, wins=1)
-    R.coarse = dict(twice=dict(roof=(4, None), depths=(4, None), tankbed=(4, None)))      # phones: in larger blocks what nobody stands beside
+    R.coarse = dict(one=('', 'flanks', 'roof', 'depths', 'tankbed'), twice=dict(tankbed=(4, None)))
     shell_(R, H, T); ground_(R, H, T); north(R, H, T); tank(R, H, T); tubes_(R, H, T); pools(R, H, T); small(R, H, T); lights(R); growth(R)
 
 
 def shell_(R, H, T):
     H.box(.6, -.9, -.4, 30, 6.4, 33.4, T.temple); H.box(X0, 0, Z0, X1, TOP, Z1, None)
     # a coffered roof with openings of blue light
-    with H.group('roof', dry=1, cut=0):
+    with H.group('roof', cut=0):
         H.box(X0, TOP, Z0, X1, TOP + .1, Z1, T.hollow)
         for x in np.arange(X0, X1 + .1, 3.25): H.box(x - .2, TOP - .3, Z0, x + .2, TOP, Z1, T.temple)
         for z in np.arange(Z0 + .4, Z1, 3.25): H.box(X0, TOP - .2, z - .2, X1, TOP, z + .2, T.temple)
@@ -43,7 +43,7 @@ def shell_(R, H, T):
     H.box(x + 1.5, 0, 14.2, x + 1.7, 3, 16.8, T.abyss1)
     for k in (.3, .9, 1.45): H.shape_(x + k, 0, 14.2, x + k + .1, 3.0, 16.8, T.bronze1, lambda X, Y, Z: ((np.abs(Z - 15.5) < 1.2) & ((Y < 1.7) | (np.hypot(Z - 15.5, Y - 1.7) < 1.2))) & ~((np.abs(Z - 15.5) < 1.1) & ((Y < 1.7) | (np.hypot(Z - 15.5, Y - 1.7) < 1.1))))
     colossus(H, T, (x - .35, 3.5, 15.7), -66, .84, lit=True)
-    with H.group('roof', dry=1, cut=0): H.box(X0, TOP, Z0, X1, 6.4, Z1, T.hollow)
+    with H.group('roof', cut=0): H.box(X0, TOP, Z0, X1, 6.4, Z1, T.hollow)
     for z, s in ((6.0, 4.0), (13.0, 5.0), (21.0, 4.4), (28.4, 5.0)): roots(H, T, (X0 + .42, TOP, z), (1, 0), 4, s, int(z))
     for z, s in ((9.4, 4.6), (12.9, 3.2), (21.6, 5.0), (29.0, 4.4)): roots(H, T, (X1 - .42, TOP, z), (-1, 0), 4, s, int(z) + 7)
     with H.group('sign_e', cut=1, gives=1): H.box(24.6, 2.62, 14.05, 26.7, 3.0, 14.1, T.water_stone1); w = H.wall(25.65, 2.62, 14.1, 0); w.frame(-42, 0, 42, 15, 1, 1, T.bronze1); [H.box(25.65 + s * .8 - .025, 3.0, 14.05, 25.65 + s * .8 + .025, TOP - .2, 14.1, T.bronze1) for s in (-1, 1)]
@@ -120,7 +120,8 @@ def tank(R, H, T):
     H.ring((x0 - .15, z0 - .15, x1 + .15, z1 + .15), 1.35, 1.40, .10, T.bronze1)
     for a, b in (((x0, z1 + .1), (x1, z1 + .1)), ((x1, z0 - .1), (x0, z0 - .1)), ((x0 - .1, z0), (x0 - .1, z1)), ((x1 + .1, z1), (x1 + .1, z0))): R.add('glass', quad((a[0], .4, a[1]), (b[0], .4, b[1]), (b[0], 1.36, b[1]), (a[0], 1.36, a[1])), dens=0, mirror=0)
     with H.group('tank_light', light=0, cut=0): H.ring((x0, z0, x1, z1), .425, .45, .025, T.aqua_glow1)
-    H.box(13.85, .42, z1 + .15, 17.15, .98, z1 + .25, T.water_stone1); w = H.wall(15.5, .42, z1 + .25, 0); w.frame(-66, 0, 66, 22, 1, 1, T.bronze1); words(R, 'Shark Reef', 15.5, .57, z1 + .254, size=.34, depth=.014, mat='glow_letters', side=False, res=3)
+    H.box(12.05, .42, z1 + .15, 15.35, .98, z1 + .25, T.water_stone1); w = H.wall(13.7, .42, z1 + .25, 0)      # beside the way of the guest, who would stand before it
+    w.frame(-66, 0, 66, 22, 1, 1, T.bronze1); words(R, 'Shark Reef', 13.7, .57, z1 + .254, size=.34, depth=.014, mat='glow_letters', side=False, res=3)
 
 
 def tubes_(R, H, T):

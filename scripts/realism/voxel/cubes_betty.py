@@ -18,7 +18,9 @@ def pub(H):
     one('sea', [0x1d9ca4, 0x27acb0, 0x1a8c98, 0x5ed4cc], lambda i, j, k: np.clip(1.5 + 2.2 * noise(i * .12, 0 * j, k * .12, 46), 0, 3.99) // 1, rough=.05, coat=1, vary=.04, tilt=.12, glow=.18); one('foam', [0xd8fff4], rough=.3, glow=.5, vary=.04); one('lava', [0xd82404, 0xf04206, 0xff6a0c, 0xff9a22], lambda i, j, k: np.clip(1.5 + 2.4 * noise(i * .25, j * .25, k * .25, 47), 0, 3.99) // 1, rough=.5, glow=.80, vary=.05)
     one('rock', [0x4a3038, 0x3a2630, 0x5c4044, 0x33222c], lambda i, j, k: np.floor(dice(i // 5, j // 4, k // 5, 48) * 4), rough=.85, vary=.12); one('sand', [0xdcc08c, 0xd0b27c], speck([1, 1], 49), rough=.95, vary=.1); one('pearl', [0xf6d9d0, 0xf2cdc6, 0xfae6dc], speck([2, 1, 1], 50, 2), rough=.25, coat=.8, vary=.04, tilt=.2); one('duck', [0xffc82a], rough=.4, vary=.04, coat=.4); one('popc', [0xfff2c4, 0xf4dc90], speck([1, 1], 51), rough=.8, vary=.1)
     one('chrome_', [0xb8c4c8], rough=.16, metal=1, vary=.04, tilt=.2); one('aqualit', [0x5cdcd0, 0x84ecdc, 0x42c4c0], lambda i, j, k: np.clip(1.5 + 2 * noise(i * .10, j * .10, k * .10, 52), 0, 2.99) // 1, rough=.4, glow=.60, vary=.04); one('felt_', [0x0f7a70], speck([1, 1], 53), rough=.95, vary=.06); one('tikiwood', [0x6a4022, 0x7a4c2a, 0x5a341a], speck([2, 2, 1], 54, 3), rough=.6, vary=.1)
-    for n, c, g in (('puff_gold', [0xffc46a, 0xffb650], 1.7), ('puff_pink', [0xff8a9a, 0xff7488], 1.5), ('puff_aqua', [0x7af0d8, 0x62e0cc], 1.3)): one(n, c, speck([2, 1], 55, 2), rough=.5, glow=g, vary=.05)
+    for n, c, g in (('puff_gold', [0xffc46a, 0xffb650], .95), ('puff_pink', [0xff8a9a, 0xff7488], .85), ('puff_aqua', [0x7af0d8, 0x62e0cc], .75)): one(n, c, speck([2, 1], 55, 2), rough=.5, glow=g, vary=.05)
+    for n, c in (('gold', [0xe8862c, 0xd97724]), ('pink', [0xe0506a, 0xd0425e]), ('aqua', [0x22a596, 0x1a9488])): one('fish_' + n, c, speck([2, 1], 56, 2), rough=.45, glow=.34, vary=.05)
+    one('honey_', [0xa4682f, 0x935a28, 0xb4763a, 0x85502a], lambda i, j, k: np.floor(dice(k // 6, (i + 37 * (k // 6)) // 44, 0, 59) * 4), rough=.30, vary=.05, coat=.35, tilt=.05)
     return T
 
 
@@ -55,13 +57,26 @@ def tinceiling(R, T, box_, y, cells=(5, 6), power=.5):
         for z in Z[1:-1]: H.box(x - .05, y - .20, z - .05, x + .05, y - .175, z + .05, T.gold1); H.box(x - .025, y - .25, z - .025, x + .025, y - .20, z + .025, T.bulb1); R.lamp('point', at=(x, y - .32, z), power=power, radius=.05, color=COVE)
 
 
-def puffer(R, T, x, y, z, r=.26, look='puff_gold', top=4.3, way=0, power=.5):
-    """a puffer fish that is a lamp, on a rope"""
-    H = R.hall; B = getattr(T, look + '1'); ball(H, (x, y, z), (r, r * .92, r), B); g = np.arange(46); u = 1 - 2 * (g + .5) / 46; f = g * 2.399963
-    for a, b in zip(u, f): s = math.sqrt(1 - a * a); d = (s * math.sin(b), a, s * math.cos(b)); [H.box(x + d[0] * q - .0125, y + d[1] * q - .0125, z + d[2] * q - .0125, x + d[0] * q + .0125, y + d[1] * q + .0125, z + d[2] * q + .0125, T.creme1, 'empty') for q in (r + .01, r + .035)]
-    a = math.radians(way); o = lambda s, u_, v: (x + s * math.cos(a) + u_ * math.sin(a), y + v, z - s * math.sin(a) + u_ * math.cos(a))
-    for s in (-1, 1): c = o(s * r * .42, r * .86, r * .22); ball(H, c, (.045, .045, .045), T.creme1); c = o(s * r * .44, r * .86 + .05, r * .22); ball(H, c, (.026, .026, .026), T.black1); c = o(s * (r + .05), 0, -.02); H.box(c[0] - .04, c[1] - .05, c[2] - .04, c[0] + .04, c[1] + .05, c[2] + .04, T.coral1, 'empty')
-    c = o(0, r * .98, -r * .15); ball(H, c, (.045, .03, .045), T.coral1); H.box(x - .0125, y + r * .9, z - .0125, x + .0125, top, z + .0125, T.tikiwood1, 'empty'); R.lamp('point', at=(x, y - r - .12, z), power=power, radius=.12, color={'puff_gold': COVE, 'puff_pink': PINK, 'puff_aqua': AQUA}[look])
+def puffer(R, T, x, y, z, r=.30, look='puff_gold', top=4.3, way=0, power=.5):
+    """a puffer fish that is a lamp, on a rope; all in cubes of 5 cm, so that it is a fish from afar as well: a coloured back, a belly full of light, eyes, a mouth, fins, a few stout spines"""
+    H = R.hall; B, F = getattr(T, look + '1'), getattr(T, 'fish_' + look[5:] + '1'); g5 = lambda v: math.floor(v / .05 + .5) * .05; x, y, z = g5(x), g5(y), g5(z); n = round(r / .05); a = math.radians(way); f, s_ = (math.sin(a), math.cos(a)), (math.cos(a), -math.sin(a)); e = np.arange(-n - 3, n + 3)
+    def one(p, look_, only=None): H.box(x + p[0] * .05, y + p[1] * .05, z + p[2] * .05, x + p[0] * .05 + .05, y + p[1] * .05 + .05, z + p[2] * .05 + .05, look_, only)
+    I, J, K = np.meshgrid(e, e, e, indexing='ij'); P = np.stack([I, J, K], -1).reshape(-1, 3); q = P + .5; S = q[:, 0] * s_[0] + q[:, 2] * s_[1]; D = q[:, 0] * f[0] + q[:, 2] * f[1]; V = q[:, 1]; ball_ = (S / n) ** 2 + (V / (n * .94)) ** 2 + (D / n) ** 2 <= 1.02
+    for p, v, d in zip(P[ball_], V[ball_], D[ball_]): one(p, F if v > .2 * n - .25 * max(d, 0) else B)
+    for u in range(14):      # spines on back and flanks, none on the face
+        c = 1 - 2 * (u + .5) / 14; w = u * 2.399963; t = math.sqrt(1 - c * c); d = np.array([t * math.sin(w), c, t * math.cos(w)])
+        if d[0] * f[0] + d[2] * f[1] > .55: continue
+        for m in (n + .4, n + 1.2): one(np.floor(d * m).astype(int), T.creme1, 'empty')
+    at_ = lambda s, v, d: np.floor(np.array([s * s_[0] + d * f[0], v, s * s_[1] + d * f[1]]) + 1e-6).astype(int)
+    for e_ in (-1, 1):
+        for s in (1.5, 2.5):
+            for v in (1.5, 2.5):
+                for d in (n - 2.5, n - 1.5, n - .5): one(at_(e_ * s, v, d), T.creme1)
+        one(at_(e_ * 1.5, 1.5, n + .5), T.black1); one(at_(e_ * 1.5, 1.5, n - .5), T.black1)
+        for v, m in ((-.5, 2), (.5, 2), (1.5, 1)): [one(at_(e_ * (n + .5 + k), v, -.5), T.coral1) for k in range(m)]
+    for s in (-.5, .5): one(at_(s, -.5, n + .5), T.coral1); one(at_(s, -.5, n - .5), T.coral1)
+    for v, m in ((-1.5, 2), (-.5, 1), (.5, 1), (1.5, 2)): [one(at_(s, v, -n - .5 - k), T.coral1) for k in range(m) for s in (-.5, .5)]
+    H.box(x - .025, y + r * .9, z - .025, x + .025, top, z + .025, T.tikiwood1, 'empty'); R.lamp('point', at=(x, y - r - .14, z), power=power, radius=.12, color={'puff_gold': COVE, 'puff_pink': PINK, 'puff_aqua': AQUA}[look])
 
 
 def booth(R, T, x, z, s, seat, trim, name):
@@ -184,12 +199,14 @@ def photobooth(R, T, x, z, w=1.9, d=.95, h=2.05):
 
 
 def popcorn(R, T, x, z):
-    """a red cart, its glass box full"""
-    H = R.hall; H.box(x - .36, .20, z - .28, x + .36, .82, z + .28, T.coral1); H.box(x - .38, .82, z - .30, x + .38, .86, z + .30, T.gold1); W = H.wall(x, 0, z + .28, 0); W.frame(-12, 10, 12, 30, 1, 1, T.gold1)
-    for s in (-1, 1): c = x + s * .22; H.shape_(c - .20, 0, z + .28, c + .20, .4, z + .32, T.gold1, lambda X, Y, Z: (np.abs(np.hypot(X - c, Y - .19) - .165) < .025) | ((np.hypot(X - c, Y - .19) < .17) & (np.abs(np.mod(np.arctan2(X - c, Y - .19) / TAU_ * 8, 1) - .5) < .10))); H.box(c - .02, 0, z - .26, c + .02, .2, z - .22, T.black1)
-    H.shape_(x - .33, .86, z - .25, x + .33, 1.25, z + .25, T.popc1, lambda X, Y, Z: Y < 1.10 - .55 * ((X - x) ** 2 + (Z - z) ** 2) + .05 * noise(X / .06, Y / .06, Z / .06, 5)); [H.box(x + a - .0125, .86, z + b - .0125, x + a + .0125, 1.45, z + b + .0125, T.gold1) for a in (-.34, .34) for b in (-.26, .26)]; m = 10
-    for i in range(m): a, b = x - .42 + .84 * i / m, x - .42 + .84 * (i + 1) / m; L = (T.coral1, T.creme1)[i % 2]; H.box(a, 1.45, z - .34, b, 1.52, z + .34, L); H.box(a, 1.38, z + .32, b, 1.45, z + .345, L); H.box(a, 1.52, z - .22, b, 1.57, z + .22, L)
-    words(R, 'Popcorn', x, .50, z + .33, 0, .13, .01, 'neon_soft', wide=.55, tone=(1., .85, .45)); R.lamp('area', at=(x, 1.42, z), power=.9, size=(.5, .4), color=WARM)
+    """a red cart on two gold wheels, its glass box full, a striped roof; nothing in it is thinner than 5 cm"""
+    H = R.hall; g5 = lambda v: math.floor(v / .05 + .5) * .05; x, z = g5(x), g5(z); G, C, K = T.gold1, T.coral1, T.creme1; H.box(x - .35, .25, z - .25, x + .35, .80, z + .25, C); H.box(x - .40, .80, z - .30, x + .40, .85, z + .30, G); H.box(x - .35, .25, z + .25, x + .35, .30, z + .30, G); H.box(x - .30, .40, z + .25, x + .30, .70, z + .275, K); H.box(x - .275, .425, z + .275, x + .275, .675, z + .3, C)
+    for s in (-1, 1):      # wheels at both ends, across the way of the cart
+        a, b = sorted((x + s * .35, x + s * .45)); H.shape_(a, 0, z - .25, b, .45, z + .25, G, lambda X, Y, Z: np.hypot(Y - .225, Z - z) < .225); H.shape_(*sorted((x + s * .40, x + s * .45))[:1], 0, z - .25, max(x + s * .40, x + s * .45), .45, z + .25, C, lambda X, Y, Z: (np.hypot(Y - .225, Z - z) < .165) & (np.hypot(Y - .225, Z - z) > .055))
+    for e in (-1, 1): H.box(x - .35, 0, z + e * .2 - .025, x - .30, .25, z + e * .2 + .025, T.black1); H.box(x + .30, 0, z + e * .2 - .025, x + .35, .25, z + e * .2 + .025, T.black1)
+    H.shape_(x - .30, .85, z - .20, x + .30, 1.25, z + .20, T.popc1, lambda X, Y, Z: Y < 1.20 - 1.1 * ((X - x) ** 2 + (Z - z) ** 2) + .05 * dice(np.floor(X / .05).astype(int), 0, np.floor(Z / .05).astype(int), 5)); [H.box(x + min(a, a + .05 * -np.sign(a)), .85, z + min(b, b + .05 * -np.sign(b)), x + max(a, a + .05 * -np.sign(a)), 1.50, z + max(b, b + .05 * -np.sign(b)), G) for a in (-.35, .35) for b in (-.25, .25)]
+    for i in range(9): a = x - .45 + .10 * i; L = (C, K)[i % 2]; H.box(a, 1.50, z - .35, a + .10, 1.60, z + .35, L); H.box(a, 1.40, z + .30, a + .10, 1.50, z + .35, L); H.box(a, 1.60, z - .20, a + .10, 1.65, z + .20, L)
+    H.box(x - .15, 1.65, z - .05, x + .15, 1.70, z + .05, G); words(R, 'Popcorn', x, .505, z + .302, 0, .12, .01, 'neon_soft', wide=.50, tone=(1., .85, .45)); R.lamp('area', at=(x, 1.46, z), power=1.1, size=(.5, .4), color=WARM)
 
 
 def darts(R, T, w, u, v):
@@ -244,3 +261,32 @@ def fairy(R, T, a, b, sag=.45, step=.42, power=.14):
 def surfboard(H, T, w, u, v, long=1.9, wide=.24, body=None, stripe=None, d=3):
     """a board hung upright on the bamboo"""
     n, m = q_(wide), q_(long / 2); i, j = np.meshgrid(np.arange(-n, n), np.arange(-m, m), indexing='ij'); t = (j + .5) / m; k = np.sqrt(np.clip(1 - np.abs(t) ** np.where(t > 0, 2.2, 3.4), 0, 1)) * n; B = np.zeros((2 * n, 2 * m, 2), np.uint16); a = np.abs(i + .5); C, F = (body or T.creme1).ids()[0], (stripe or T.coral1).ids()[0]; B[a < k] = C; B[(a < k) & ((np.abs(t - .35) < .05) | (np.abs(t - .22) < .02) | (a < 1))] = F; B[(a < k) & (a > k - 1.2)] = T.turq1.ids()[0]; w.stamp(B, q_(u) - n, q_(v) - m, d)
+
+
+# ── over the open front, on the walls, in the floor ──
+def bamboofront(R, T, x0, x1, y, top):
+    """over the open front, seen by whoever stands near it: a hem of cream and gold, a row of bulbs, canes of bamboo between two ropes, a wave above. In cubes, on the board of overfront()"""
+    H = R.hall; W = overfront(R, x0, x1, y, top, T.deep); L = q_(x1 - x0); a, b = q_(y - .25) // 2 * 2, q_(top); W.cells(0, a, 0, L, a + 4, 4, T.creme1); W.cells(0, a + 4, 0, L, a + 6, 4, T.line1); W.cells(0, a + 6, 0, L, a + 14, 2, T.black1); [W.cells(u, a + 8, 2, u + 4, a + 12, 4, T.bulb1) for u in range(6, L - 6, 16)]; W.cells(0, a + 14, 0, L, a + 16, 4, T.line1); c = min(b - 2, a + 48)
+    for u in range(0, L, 6): W.cells(u, a + 16, 0, min(u + 5, L), c, 2, T.cane1)
+    for v in (a + 20, c - 6): W.cells(0, v, 2, L, v + 4, 4, T.tikiwood1)
+    for u in range(0, L, 2):
+        v = (a + 31 + round(4 * math.sin(u * .11))) // 2 * 2; W.cells(u, v, 2, u + 2, v + 4, 4, T.turq1); W.cells(u, v + 4, 2, u + 2, v + 6, 4, T.creme1)
+    [R.lamp('area', at=(x, y - .1, 27.88), to=(0, 1, -.75), power=2.6, size=(5.0, .06), color=WARM) for x in np.linspace(x0, x1, 7)[1::2]]
+
+
+def framed(H, w, u, v, n=2):
+    """a frame of gold n cells wide round the dark board of a neon drawing (1.3 x 1.24 m) and on the grid of 5 cm, so that the far cubes keep it whole"""
+    T = H.pub_; a, b = q_(u) // 2 * 2, q_(v) // 2 * 2; w.frame(q_(u) - 26, q_(v) - 25, q_(u) + 26, q_(v) + 25, 1, 2, T.ebony1); w.frame(a - 28, b - 26, a + 28, b + 26, n, 4, T.line1)
+
+
+def poster(H, T, w, u, v, kind, nu=36, nv=48):
+    """a framed picture on the wall in squares of 2.5 cm: 'isle' a volcano by moonlight, 'wave' a breaker before the sun, 'toast' a coconut with straws"""
+    i, j = np.meshgrid((np.arange(nu) + .5) / nu, (np.arange(nv) + .5) / nv, indexing='ij'); T.inks = getattr(T, 'inks', None) or [H.look([c], rough=.55, vary=.03, grain=1) for c in (0x123a56, 0x1c6e8a, 0x46b2b4, 0xf4e6c4, 0xff9a4a, 0xf0543c, 0xffd05a, 0x2a1a24, 0x3f8a46, 0x8a4a2a)]; asp = nv / nu; c = np.zeros((nu, nv), int)
+    if kind == 'isle':
+        c[:] = np.where(j > .72, 0, np.where(j > .5, 1, 2)); c[np.hypot(i - .74, (j - .82) * asp) < .13] = 3; h = .30 + .42 * np.clip(1 - np.abs(i - .44) / .46, 0, 1) ** 1.5; m = (j < h) & (j > .28); c[m] = 7; c[m & (np.abs(i - .44 - .05 * np.sin(j * 22)) < .035 + .03 * (.7 - j))] = 5; c[(np.hypot(i - .44, (j - .70) * asp) < .10)] = 4; c[np.hypot(i - .44, (j - .70) * asp) < .05] = 6
+        c[j <= .28] = 1; c[(j <= .28) & (np.abs(np.mod(j * 18 + np.sin(i * 12) * .3, 1) - .5) < .14)] = 2; c[(np.abs(i - .13 - .10 * (j - .2)) < .022) & (j > .18) & (j < .60)] = 9; [c.__setitem__((np.abs(j - .60 + ((i - .17) * s) ** 2 * 3.4 - k * (i - .17) * s) < .025) & ((i - .17) * s > 0) & ((i - .17) * s < .22), 8) for s in (-1, 1) for k in (.5, -.1)]
+    elif kind == 'wave':
+        c[:] = np.where(j > .78, 4, np.where(j > .58, 6, 3)); r = np.hypot(i - .62, (j - .66) * asp); c[r < .27] = 5; c[(r < .27) & (np.abs(np.mod(j * 14, 1) - .5) < .14) & (j < .66)] = 6; crest = .34 + .30 * np.exp(-((i - .26) / .20) ** 2); c[j < crest] = 1; c[(j < crest) & (j > crest - .045)] = 3; c[(j < crest - .10) & (np.abs(np.mod(j * 9 - 1.4 * np.sin(i * 5), 1) - .5) < .16)] = 2; q = np.hypot(i - .50, (j - .47) * asp); c[(q < .19) & (q > .14) & (i > .36) & (j > .40)] = 3; c[(j < .12)] = 0; c[(j < .12) & (np.abs(np.mod(i * 9, 1) - .5) < .2) & (np.abs(j - .06) < .02)] = 2
+    else:
+        c[:] = 5; ray = np.mod(np.arctan2(i - .5, (j - .42) * asp) / (2 * math.pi) * 18, 1) < .5; c[ray] = 4; r = np.hypot((i - .5) / .30, (j - .34) * asp / .27); c[r < 1] = 9; c[(r < 1) & (j > .42)] = 3; c[(r < .86) & (j > .42) & (j < .47)] = 2; c[(np.abs(i - .5 - (j - .4) * .45) < .020) & (j > .44) & (j < .80)] = 3; c[(np.abs(i - .46 + (j - .4) * .30) < .020) & (j > .44) & (j < .74)] = 2; c[np.hypot(i - .30, (j - .56) * asp) < .10] = 6; c[np.hypot(i - .30, (j - .56) * asp) < .035] = 5; c[(np.abs(i - .5) < .4) & (j > .86) & (j < .94)] = 3; c[(np.abs(i - .5) < .34) & (j > .88) & (j < .92)] = 0
+    ids = np.array([t.ids()[0] for t in T.inks], np.uint16)[c]; a, b = q_(u) // 2 * 2 - nu // 2, q_(v) // 2 * 2 - nv // 2; w.cells(a - 4, b - 4, 3, a + nu + 4, b + nv + 4, 6, T.ebony1); w.frame(a - 4, b - 4, a + nu + 4, b + nv + 4, 2, 8, T.line1); w.stamp(ids[:, :, None], a, b, 6)

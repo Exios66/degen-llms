@@ -152,3 +152,10 @@ def console(H, T, w, u, wide=.9, h=.82, deep=.34):
     a, n, d, v = q_(u), q_(wide / 2), q_(deep), q_(h); K, G = T.lacquer1, T.line1; w.cells(a - n - 1, v - 2, 0, a + n + 1, v, d + 1, K); w.cells(a - n - 1, v - 3, 0, a + n + 1, v - 2, d + 1, G); w.cells(a - n, v - 8, 0, a + n, v - 3, d - 1, T.cinnabar1); w.cells(a - n + 1, v - 7, d - 1, a + n - 1, v - 6, d, G)
     for s in (-1, 1): x = a + s * (n - 2); [w.cells(x - 2, 0, z, x + 2, v - 3, z + 3, K) or w.cells(x - 2, 0, z, x + 2, 2, z + 3, G) for z in (0, d - 3)]
     w.cells(a - n + 2, 7, 2, a + n - 2, 9, d - 2, K); w.cells(a - n + 2, 9, 2, a + n - 2, 10, d - 2, G)
+
+
+def overfront(R, x0, x1, y, top, look, z=27.45, front=28.0):
+    """over the open front of a low hall the eye looks past the edge of the ceiling: there the ceiling ends at z, a notch goes up to `top`, its back is a board of cubes. Returns that board as a wall that looks south, u from x0. What stood in the notch (beams, cornices) is gone; it must lie .47 m behind the front of `R.camera walls`, before which nothing is drawn"""
+    H = R.hall
+    with H.group('overfront', cut=0, mirror=0): H.box(x0 - .1, y, z - .10, x1 + .1, top + .1, front + .1, look); H.box(x0, y - .30, z, x1, top, front, None)
+    R.add('mahogany', quad((x0 - .2, top - .05, z - .01), (x1 + .2, top - .05, z - .01), (x1 + .2, top + 2.5, z - .01), (x0 - .2, top + 2.5, z - .01)), dens=0, cut=0); return H.wall(x0, 0, z, 0)

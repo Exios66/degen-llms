@@ -31,7 +31,7 @@ export class Body {
 }
 
 class Folk {
-  constructor() { this.book = null; this.small = false; this.most = 20; this.here = new Map(); this.missing = new Set(); this._due = new Map(); this._opening = null; }
+  constructor() { this.book = null; this.small = false; this.most = 48; this.here = new Map(); this.missing = new Set(); this._due = new Map(); this._opening = null; }
 
   open() { this._opening ??= (async () => { this.book = JSON.parse(new TextDecoder().decode(await read("cast.json"))); return this.book; })(); this._opening.catch(() => { this._opening = null; }); return this._opening; }
 

@@ -52,9 +52,21 @@ def divided(H, seeds, W, light=2, clean=False):
     return parts
 
 
-def coarse(H, least=None, flat=(), slab=16, twice=None, drop=()):
-    """the same room in cubes twice as large, for low graphics: a large cube stands where half of it was full (least: {group: how many of its 8 cells are enough}, for bars and leaves) and takes the tone that shows most, what glows before what does not. flat: groups one cell high, which are painted on what they lie on. twice: {group: (how many of 8, None or the ids of a lining that shows only where nothing lies over it)} for long slanting things that save nothing at twice the size: they are drawn at four times it, or at eight times with a third number 4 (rocks, already hewn in large cubes). drop: groups of fine inlay that are left out: at twice the size they would be blotches"""
-    P = copy.deepcopy(H.P); [k.update(grain=1) for k in P.stuffs]; n = len(P.ids); group = np.array([i[1] for i in P.ids]); need, first = votes(P); wins = need == 1; paint = np.zeros(65536, bool); paint[1:n] = np.isin(group[1:], [P.groups.index(k) for k in flat]); out_ = np.zeros(65536, bool); out_[1:n] = np.isin(group[1:], [P.groups.index(k) for k in drop])
+def one_stuff(P, groups, metal=False, smooth=0):
+    """in these groups all that is neither metal nor lamp becomes one stuff of middling roughness and all metal another (metal=True: metal goes with the rest), so that one face may carry all its tones: from afar nobody tells rough stone from smooth paint. smooth: what is smoother than that (polished stone) stays a stuff of its own; for the fine floor of a room, at the end of its build"""
+    of = lambda i: P.stuffs[P.tones[P.ids[i][0]][3]]; own = [i for i, (t, g) in enumerate(P.ids) if i and P.groups[g] in groups and not of(i).get('glow')]; made = {}
+    for ids in ([own] if metal else [[i for i in own if bool(of(i).get('metal')) == m and (of(i).get('rough', .8) < smooth) == p] for m in (False, True) for p in (False, True)]):
+        if not ids: continue
+        mean = lambda k: float(np.mean([of(i).get(k, 0) for i in ids])); s = P.stuff(1, rough=round(mean('rough'), 2), vary=round(mean('vary'), 3), grain=1, **({} if metal else dict(metal=round(mean('metal'), 2))))
+        for i in ids:
+            t, g = P.ids[i]; c = (*P.tones[t][:3], s)
+            if c not in made: made[c] = len(P.tones); P.tones.append(c)
+            P.ids[i] = (made[c], g)
+
+
+def coarse(H, least=None, flat=(), slab=16, twice=None, drop=(), one=(), shine=()):
+    """the same room in cubes twice as large, for low graphics: a large cube stands where half of it was full (least: {group: how many of its 8 cells are enough}, for bars and leaves) and takes the tone that shows most, what glows before what does not. flat: groups one cell high, which are painted on what they lie on. twice: {group: (how many of 8, None or the ids of a lining that shows only where nothing lies over it)} for long slanting things that save nothing at twice the size: they are drawn at four times it, or at eight times with a third number 4 (rocks, already hewn in large cubes). drop: groups of fine inlay that are left out: at twice the size they would be blotches. one: groups ('' = the house itself) in which all that is neither metal nor lamp becomes one stuff and all metal another, shine: those in which metal goes with the rest: many fewer faces, the same picture from afar"""
+    P = copy.deepcopy(H.P); [k.update(grain=1) for k in P.stuffs]; one_stuff(P, one); one_stuff(P, shine, True); n = len(P.ids); group = np.array([i[1] for i in P.ids]); need, first = votes(P); wins = need == 1; paint = np.zeros(65536, bool); paint[1:n] = np.isin(group[1:], [P.groups.index(k) for k in flat]); out_ = np.zeros(65536, bool); out_[1:n] = np.isin(group[1:], [P.groups.index(k) for k in drop])
     for k, v in (least or {}).items(): need[1:n][group[1:] == P.groups.index(k)] = v
     need[wins] = 1
     g = H.grid; assert not any(k % 2 for k in g.shape); out = np.zeros([k // 2 for k in g.shape], np.uint16)

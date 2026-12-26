@@ -40,7 +40,7 @@ const DEFAULT = { skin: 0xe0ac84, hair: 0x2a1c18, hairstyle: "short", outfit: "s
 const NEAR = 215; const FAR = 115; const CLOSE = 190;
 const quality = { plain: false, bias: 1 };
 /** How well people are drawn on this machine: a graphics tier's name. Before the first of them stands, or it holds from the next page on. */
-export function peopleQuality(tier) { quality.plain = tier === "low"; folk.small = tier === "low"; folk.most = tier === "low" ? 12 : 20; quality.bias = { low: 0.8, medium: 0.9, high: 1, ultra: 1.5 }[tier] ?? 1; }
+export function peopleQuality(tier) { quality.plain = tier === "low"; folk.small = tier === "low"; folk.most = tier === "low" ? 28 : 48; quality.bias = { low: 0.8, medium: 0.9, high: 1, ultra: 1.5 }[tier] ?? 1; }
 
 /** Checks in Node have neither files nor anybody to tell. */
 const inPage = typeof document !== "undefined";

@@ -12,7 +12,7 @@ def build(R):
     import shapes; shapes.letters.simple = .26
     R.volume = (4.5, 4.5, 25.5, 27.5, 2.08, [.4, 1.3, 2.6, 3.7]); R.layers = {'always': dict(spp=30)}; R.look = 'always'; R.world = None; R.cubes = True; R.even = True; R.cell = 60; R.chunk = 18.; R.coarse = dict(least=dict(showrail=2, mascots=3), flat=()); R.extra['materials'] = {**INKS, 'attic': dict(color=[.05, .045, .05], emit=[.012, .010, .012], metal=0, rough=.8)}
     R.extra['grade'] = {'contrast': 1.22, 'sat': 1.08, 'bloom': .15}; R.extra['deep'] = [.5, 2.0]; R.extra['crowd'] = {'mirror': 9, 'small': .17, 'shade': 10, 'lost': .006}; R.probes = [((15, 1.9, 9), (12, 0, 4), (18, H_, 28)), ((15, 1.9, 21), (12, 0, 4), (18, H_, 28)), ((8, 1.9, 15), (4, 0, 12), (18, H_, 17)), ((22, 1.9, 15), (12, 0, 12), (26, H_, 17))]
-    side = lambda a, b, w, e: dict(min=[a, 5], max=[b, 36], end=16.8, walls=[w, e, 16.95]); R.camera = dict(roof=H_ - .02, min=[12.5, 5], max=[17.5, 36], end=27.7, front=True, back=.10, walls=[4, 26, 27.91], parts=[[[0, 10, 12, 19], side(4.5, 17.5, 4, 18)], [[18, 10, 30, 19], side(12.5, 25.5, 12, 26)], [[12, 17, 18, 30], dict(walls=[12, 18, 27.91])]])
+    side = lambda a, b, w, e: dict(min=[a, 5], max=[b, 36], end=16.8, walls=[w, e, 16.95]); R.camera = dict(roof=H_ - .02, upright=-1.1, min=[12.5, 5], max=[17.5, 36], end=27.7, front=True, back=.10, walls=[4, 26, 27.91], parts=[[[0, 10, 12, 19], side(4.5, 17.5, 4, 18)], [[18, 10, 30, 19], side(12.5, 25.5, 12, 26)], [[12, 17, 18, 30], dict(walls=[12, 18, 27.91], end=25.5)]])
     R.signed = ['main_resort']; R.seats = []; R.keep = ['csConveyor:live:0.04', 'csFloorBot:live:0.02', 'csPipes:live']
     R.views = dict(game=((15, 2.9, 23), (15, 1.9, 14), 46), south=((15, 2.9, 27.8), (15, 1.9, 20), 46), north=((15, 2.7, 12.4), (15, 1.8, 4), 50), west=((8, 2.6, 19.6), (7.6, 1.5, 12), 52), east=((22, 2.6, 19.6), (22.2, 1.5, 12), 52), belt=((16.8, 2.4, 25.6), (12.6, 1.4, 20), 56), dead=((13.4, 2.4, 24.4), (17.6, 1.3, 18.6), 56), shelf=((16.6, 2.2, 11.4), (12.4, 1.3, 7.2), 56), plan=((15, 27, 16.1), (15, 0, 16), 56))
     H = R.hall = masonry.Hall((3.4, -.3, 3.2), (26.6, 4.9, 29.6)); H.seeds = [(15, 1.5, 8)]; T = backstage(H); H.fields[''] = {'cut': 0}
@@ -33,6 +33,8 @@ def shell(R, H, T):
     # doors to the casino
     H.box(13.85, 0, 28, 14, 2.75, 28.1, T.c_orange1); H.box(17, 0, 28, 17.15, 2.75, 28.1, T.c_orange1); H.box(13.85, 2.6, 28, 17.15, 2.75, 28.1, T.c_orange1)
     lintel(R, 11.8, 18.2, H_, 27.44); lintel(R, 12.0, 27.44, H_, 16.94, side='w', hide='x>11.9'); lintel(R, 18.0, 27.44, H_, 16.94, side='e', hide='x<18.1'); lintel(R, 3.8, 11.98, H_, 16.94, hide='x>11.9'); lintel(R, 18.02, 26.2, H_, 16.94, hide='x<18.1')
+    # wings to both sides of the open front: the corridor is narrow, the lens sees past its walls
+    [R.add('attic', quad((a, -.3, 27.44), (b, -.3, 27.44), (b, 9, 27.44), (a, 9, 27.44)), dens=0, cut=0) for a, b in ((2, 11.9), (18.1, 28))]
     f = dict(dens=0, cut=0); y, t = H_ + .03, H_ + 6; R.add('attic', quad((18.25, y, 4), (18.25, y, 28), (18.25, t, 28), (18.25, t, 4)), hide='x>18.1', **f); R.add('attic', quad((11.75, y, 28), (11.75, y, 4), (11.75, t, 4), (11.75, t, 28)), hide='x<11.9', **f)
 
 
@@ -56,7 +58,7 @@ def overhead(R, H, T):
     with H.group('beams', cut=0):
         for z in (6.4, 9.1, 19.6, 22.4, 25.2): H.box(12, H_ - .25, z - .1, 18, H_, z + .1, T.slab)
         for x in (6.6, 9.4, 20.6, 23.4): H.box(x - .1, H_ - .25, 12, x + .1, H_, 17, T.slab)
-    duct(H, T, (16.7, 4.2, 17.3, 27.8), 3.30, 3.70, 'z', 'duct_n'); duct(H, T, (4.2, 12.9, 11.9, 13.4), 3.40, 3.75, 'x', 'duct_w'); duct(H, T, (18.1, 12.9, 25.8, 13.4), 3.40, 3.75, 'x', 'duct_e')
+    duct(H, T, (16.7, 4.2, 17.3, 23.6), 3.30, 3.70, 'z', 'duct_n'); duct(H, T, (16.7, 23.6, 17.3, 24.2), 3.30, H_, 'z', 'duct_n'); duct(H, T, (4.2, 12.9, 11.9, 13.4), 3.40, 3.75, 'x', 'duct_w'); duct(H, T, (18.1, 12.9, 25.8, 13.4), 3.40, 3.75, 'x', 'duct_e')
     with H.group('trays', cut=0): H.box(12.7, 3.55, 4.2, 13.0, 3.575, 27.8, T.steel1); [H.box(12.7 + i * .06, 3.575, 4.2, 12.735 + i * .06, 3.625, 27.8, (T.c_orange1, T.c_blue1, T.c_black1, T.c_yellow1)[i]) for i in range(4)]; [H.box(12.68, 3.5, z, 13.02, 3.55, z + .05, T.steel1) for z in np.arange(4.8, 27.8, 1.4)]
     for x, z, a, bad in ((15, 7, 'x', 0), (15, 10.4, 'x', 0), (8.4, 14.9, 'x', 0), (15.0, 14.5, 'x', 1), (22, 14.9, 'x', 0), (15, 18.6, 'x', 0), (15, 21.6, 'x', 0), (15, 24.6, 'x', 0)): batten(R, H, T, x, z, 3.32, H_, a, bad=bool(bad))
 

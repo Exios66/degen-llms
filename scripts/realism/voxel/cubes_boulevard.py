@@ -3,7 +3,7 @@ import math
 import numpy as np
 from shapes import quad, at, letters, join, floor
 from classic import lin
-import masonry
+import masonry, room
 from cubes_street import *
 
 FAR = (-62, 92); D = .10; BIG = 99; LAMP = (1, .80, .52); HOT = (1, .84, .62)
@@ -16,8 +16,15 @@ def layers(): return {k: dict(v) for k, v in DAY.items()} | {'lamp_' + l: dict(s
 
 def outdoors(R, place, bearing, signed, gain=1.0):
     """light, eye and what the game draws itself, as before the hotel"""
-    R.world = dict(place=place, bearing=bearing, gain=gain); R.look = 'day_noon'; R.volume = (0, 0, 30, 32, 2.0, [.4, 1.4, 3.2, 6.0]); R.cell = 1000; R.chunk = 18.; R.cubes = True; R.sizes = {1: (512, 512)}; R.few = 34000; R.layers = layers(); R.layers['lamp_windows']['share'] = [[-40, 1], [0, .9], [6, .65], [31, .55]]; R.layers['day_gold']['gain'] = 1.7; R.layers['day_dusk']['gain'] = 1.6; R.layers['day_night']['gain'] = 1.7; R.layers['lamp_streets']['gain'] = 1.55; R.layers['lamp_signs']['gain'] = 1.3
+    R.world = dict(place=place, bearing=bearing, gain=gain); R.look = 'day_noon'; R.volume = (0, 0, 30, 32, 2.0, [.4, 1.4, 3.2, 6.0]); R.cell = 1000; R.cubes = True; R.sizes = {1: (512, 512)}; R.few = 34000; R.layers = layers(); R.layers['lamp_windows']['share'] = [[-40, 1], [0, .9], [6, .65], [31, .55]]; R.layers['day_gold']['gain'] = 1.7; R.layers['day_dusk']['gain'] = 1.6; R.layers['day_night']['gain'] = 1.7; R.layers['lamp_streets']['gain'] = 1.55; R.layers['lamp_signs']['gain'] = 1.3
     R.probes = [((15, 2.4, 11.4), (-40, 0, -14), (70, 40, 60))]; R.camera = {'open': True, 'round': True}; R.signed = signed; R.extra['grade'] = {'contrast': 1.22, 'bloom': .16}; R.extra['deep'] = [.5, 2.0]; R.extra['deepSun'] = .15; R.extra['city'] = {'sharp': True, 'bearing': bearing}; R.extra['clear'] = .7; R.extra['crowd'] = {'mirror': 10.5, 'small': .17, 'shade': 13, 'lost': .007}; R.extra['furnish'] = {'most': [4e4, 7e4], 'clear': .5, 'slim': 1.0}; R.pure = True; R.webp = 87
+
+
+def lean(R, dear=.8, W=9., smooth=.4, rough=None, **dears):
+    """at the end of a build: the floor in one piece and in two stuffs (polished, rough) instead of a dozen, the house in pieces of nine metres, its simpler room with merged faces: far fewer triangles, the same picture"""
+    H = R.hall; room.one_stuff(H.P, ('floor',), smooth=smooth); H.fields['floor'] = {**H.fields.get('floor', {}), 'whole': 1}; R.chunk = W; R.coarse = {**(getattr(R, 'coarse', None) or {}), 'one': tuple(H.P.groups)}
+    if rough: [H.P.stuffs[H.P.tones[t][3]].update(rough=rough) for i, (t, g) in enumerate(H.P.ids) if i and H.P.groups[g] == 'floor' and not H.P.stuffs[H.P.tones[t][3]].get('metal')]
+    for g in ('', 'gallery', 'ceiling'): H.fields[g] = {**H.fields.get(g, {}), 'dear': dears.get(g, dear)}
 
 
 def pane(R, x0, y0, x1, y1, z, mat='glass', **k): R.add(mat, quad((x0, y0, z), (x1, y0, z), (x1, y1, z), (x0, y1, z)), dens=0, **k)
@@ -78,7 +85,7 @@ def onward(R, z0, pave, band, x=15, wide=1.5, trees='cypress', size=.8, end=-27)
     put = putter(R); L = []
     for s in (-1, 1): put(f'onward_hedge{s}', *[(x + s * (wide + .95), z, 90 + 90 * (s > 0) * 2) for z in np.arange(z0 - 1.05, end, -2.06)], model='hedge', lo=True, mirror=0)
     for i, z in enumerate(np.arange(z0 - 1.6, end, -4.2)):
-        put('onward_tree', *[(x + s * (wide + 1.9), z - 1.4, 40 * i + 90 * s, size * (1 + .06 * (i % 3))) for s in (-1, 1)], model=trees, lo=True, mirror=0)
+        put('onward_tree', *[(x + s * (wide + 1.9), z - 1.4, 40 * i + 90 * s, size * (1 + .06 * (i % 3))) for s in (-1, 1)], model=trees, lo=True, mirror=0, fine=1)
         for s in (-1, 1): L.append((x + s * (wide + .30), z))
     R.thing('onward_lamp', 'street_lamp_twin', lamp='lamp_streets', cut=1)
     for px, z in L[2:]: R.put('onward_lamp', px, z, 0, .85); R.lamp('point', 'lamp_streets', at=(px, 3.7, z), power=16, radius=.18, color=LAMP)

@@ -35,7 +35,7 @@ const mandalay_place = {
     { p: "payoutGondola", at: [15.5, 21], use: { prompt: "Hail gondola", say: ["\"The Slow Payout. Forty dollars, twenty-six feet, one song.\"", "He sings about a man who left the tables early. It is a fantasy piece.", "The couple aboard got on to skip the walk. That was Tuesday."], speaker: "Gondolier", area: [13, 17, 18, 25] } },
     ...[15.1, 16.9].map((z) => ({ p: "canalBalustrade", at: [15.5, z] })),
     ...[[13.35, 17.7], [17.65, 17.7], [13.35, 20.9], [17.65, 20.9], [13.35, 24.5], [17.65, 24.5], [13.35, 10.4], [17.65, 10.4]].map((at, i) => ({ p: "mooringPole", v: { c: [0xb3263e, 0x1f6a70][(i >> 1) % 2] }, at })),
-    { p: "impulseFlight", at: [22.9, 23.2] },
+    { p: "impulseFlight", v: { n: 120 }, at: [22.9, 23.2] },
     { p: "giantBag", at: [22.9, 23.2], solid: [2, 1.6], use: { prompt: "Read the plaque", say: ["\"Release of the Impulse.\" Glass, wire, and one handbag nobody returned.", "The artist says each butterfly is a thing you did not need. There are 156.", "Eleven people have fallen off this. Twelve, counting the photographer."] } },
     { p: "arcadeWindow", at: [2.04, 13], r: 90 }, { p: "arcadeWindow", v: { side: "east" }, at: [27.96, 13], r: -90 },
     ...[6.4, 11.3, 18.6].flatMap((z) => [{ p: "arcadeRib", at: [2, z], r: 90 }, { p: "arcadeRib", at: [28, z], r: -90 }]),

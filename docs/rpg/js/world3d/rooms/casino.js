@@ -246,7 +246,7 @@ const race_sports_book = {
   },
   props: [
     // The wall: one game two storeys high, everything else stacked round it.
-    { p: "csGame", v: { w: 10, h: 3, y: 2.5, art: "play" }, at: [15, 2], use: look("Watch the big game", "The big screen", "Touchdown. Again. The replay has been running since Sunday.", "Nobody here has noticed. Two men have bet on it.") },
+    { p: "csGame", v: { w: 10, h: 3, y: 2.5, art: "play" }, at: [15, 2], use: { area: [13.2, 7.4, 16.8, 8], ...look("Watch the big game", "The big screen", "Touchdown. Again. The replay has been running since Sunday.", "Nobody here has noticed. Two men have bet on it.") } },
     { p: "casinoLed", v: { w: 5.6, h: 2.1, y: 2.05, art: "odds" }, at: [6.9, 2] }, { p: "casinoLed", v: { w: 5.6, h: 2.1, y: 2.05, art: "futures" }, at: [23.1, 2], use: look("Read the futures", "The futures board", "Carl gets a cab, 4 to 1. It was 3 to 1 this morning.", "Someone has pencilled in: B4 DROPS, 9000 to 1. Someone else has taken it.") },
     { p: "csGame", v: { w: 2.7, h: 1.15, y: 3.9, art: "race" }, at: [5.5, 2] }, { p: "csGame", v: { w: 2.7, h: 1.15, y: 3.9, art: "hoops" }, at: [8.35, 2] }, { p: "csGame", v: { w: 2.7, h: 1.15, y: 3.9, art: "bout" }, at: [21.65, 2] }, { p: "csGame", v: { w: 2.7, h: 1.15, y: 3.9, art: "race" }, at: [24.5, 2] },
     { p: "csGame", v: { w: 4.4, h: 2, y: 2.7, art: "hoops" }, at: [2, 11.4], r: 90 }, { p: "csGame", v: { w: 4.4, h: 2, y: 2.7, art: "bout" }, at: [28, 9.6], r: -90 },
@@ -260,7 +260,7 @@ const race_sports_book = {
     { p: "bettingCounter", v: { w: 4, title: "PREDICTIONS", c: 0x7ae0f0 }, at: [10.9, 5.5], solid: [4, 0.8], use: { prompt: "Predict the future", encounter: "predictions" } },
     { p: "bettingCounter", v: { w: 4, title: "SPORTS BETS", c: 0xffc24a }, at: [15, 5.5], solid: [4, 0.8], use: { npc: "bookie_blake", prompt: "Place a bet" } },
     { p: "bettingCounter", v: { w: 4, title: "RACING", c: 0x7af0a0 }, at: [19.1, 5.5], solid: [4, 0.8], use: { prompt: "Bet the ponies", encounter: "horse_racing" } },
-    staffOnly(15, 3.9, 12.2, 2.2),
+    staffOnly(15, 3.4, 12.2, 3.2),
     { p: "trophyCase", at: [5.6, 4.6], solid: [2.4, 0.7], use: { prompt: "Admire trophies", say: ["Third place, 1994 employee softball. Insured for more than you are.", "One cup is engraved: 'PARTICIPATED'."] } }, { p: "trophyCase", at: [24.4, 4.6], solid: [2.4, 0.7] },
     // Stadium seating, each row a step higher.
     ...[6.3, 15, 23.7].flatMap((x) => [tier(x, 9.4, 4, 0), tier(x, 12.4, 4, 1)]),
@@ -343,7 +343,7 @@ const high_limit_salon = {
     rug(20.8, 23.4, 5.4, 4.4, 0x173a34, 0xe0b060), { p: "tuftedSofa", v: { w: 2.8, c: 0x1f5a4a }, at: [20.8, 21.8], solid: [2.8, 1] }, { p: "tuftedSofa", v: { w: 1.2, c: 0x1f5a4a }, at: [18.7, 23.6], r: 90, solid: [1.2, 1] }, { p: "tuftedSofa", v: { w: 1.2, c: 0x1f5a4a }, at: [22.9, 23.6], r: -90, solid: [1.2, 1] }, { p: "carvedLowTable", at: [20.8, 23.6], solid: [1.3, 0.8], use: { prompt: "Inspect the bowl", say: ["Mixed nuts. The cashews are gone; this is still a casino."] } },
     { p: "casinoPainting", v: { art: "derby", w: 2.4, h: 1.3 }, at: [6, 20.2], r: 90, use: look("Study the painting", "'The Favourite', oil", "The horse is ahead. The painter had money on another one.") }, { p: "casinoPainting", v: { art: "lilies", w: 2.4, h: 1.3 }, at: [24, 20.2], r: -90, use: look("Study the painting", "'Lilies, Leveraged'", "Bought by a guest at four in the morning. Returned at nine.") },
     { p: "casinoConsole", v: { item: "orchid" }, at: [6.4, 20.2], r: 90, solid: [0.9, 0.5] }, { p: "casinoConsole", at: [23.6, 20.2], r: -90, solid: [0.9, 0.5] },
-    { p: "casinoConsole", at: [23.6, 26.2], r: -90, solid: [0.9, 0.5] }, blooms(13.2, 26.3), blooms(17.8, 26.3), palm(6.7, 26.3), palm(6.8, 7.4), palm(23.2, 8.2),
+    { p: "casinoConsole", at: [23.6, 26.2], r: -90, solid: [0.9, 0.5] }, blooms(13.2, 26.3), blooms(17.8, 26.3), palm(6.6, 26.95), palm(6.8, 7.4), palm(23.2, 8.2),
   ],
   signs: [
     { text: "Foundation Room", at: [15.5, 3.35, 3.2], h: 0.5, style: "caps", color: 0xffb0c8 },

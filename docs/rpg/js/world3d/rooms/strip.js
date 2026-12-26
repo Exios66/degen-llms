@@ -124,6 +124,7 @@ const strip_sidewalk = {
 };
 
 const strip_luxor = {
+  shut: [[25, 4], [26, 5], [4, 6], [24, 6], [25, 6], [26, 6], [3, 7], [20, 7], [26, 7], [6, 9], [3, 10], [3, 11], [4, 11], [26, 11], [3, 14], [24, 18], [10, 19], [4, 20], [11, 21], [11, 23], [24, 23], [10, 25]],
   signed: ["strip_sidewalk"],
   theme: { ...BOULEVARD, floors: { ...BOULEVARD.floors, SAND: "sand", PATH: "onyxRunner", VIP: "onyxRunner" }, patches: ROAD_PATCHES, key: { color: 0xffc08a, intensity: 1.5 }, ambient: { sky: 0x98b2c8, intensity: 1 } },
   tiles: [{ tile: "WATER", x: 6, y: 4, w: 5, h: 3 }, { tile: "WATER", x: 5, y: 21, w: 5, h: 4 }],
@@ -184,6 +185,7 @@ const strip_luxor = {
 };
 
 const strip_excalibur = {
+  shut: [[24, 4], [3, 5], [6, 5], [6, 6], [19, 6], [20, 6], [3, 11], [24, 18], [10, 19], [11, 21], [18, 22], [4, 23], [11, 24], [11, 25], [10, 26], [25, 26]],
   signed: ["strip_luxor"],
   theme: { ...BOULEVARD, floors: { ...BOULEVARD.floors, LOBBY: "castleFlags", SAND: "castleFlags", STAGE: "castleFlags", PATH: "gravel" }, patches: [...ROAD_PATCHES, { floor: "castleFlags", x: 13, y: 18, w: 4, h: 10 }], key: { color: 0xffccaa, intensity: 1.9 } },
   npcs: { jester_jess: { x: 18, y: 20, direction: "left" } },
@@ -243,6 +245,7 @@ const strip_excalibur = {
 };
 
 const luxor_atrium = {
+  shut: [[25, 4], [26, 4], [9, 5], [26, 5], [25, 7], [13, 8], [16, 8], [21, 8], [9, 9], [21, 9], [9, 12], [20, 12], [24, 16], [24, 17], [22, 19], [25, 19], [5, 23], [12, 23]],
   theme: {
     base: "casino", view: 0.85, wall: "stucco", wallHeight: 2.6, cap: 0xc89a5c, cove: null, sconce: null, trim: 0xc8933e, door: 0xffc866, windows: 0,
     floors: { VIP: "sand", LOBBY: "deckStone", SAND: "deckStone", PATH: "onyxRunner" },
@@ -306,6 +309,7 @@ const luxor_atrium = {
 };
 
 const excalibur_courtyard = {
+  shut: [[7, 12], [8, 12], [9, 12], [10, 12], [11, 12], [12, 12], [13, 12], [14, 12], [15, 12], [16, 12], [17, 12], [18, 12], [19, 12], [20, 12], [21, 12], [22, 12], [9, 21]],
   theme: {
     base: "strip", wall: "stucco", wallHeight: 2.4, cap: 0xd8cdb6, sconce: null, door: 0xffb860,
     floors: { STAGE: "gravel", LOBBY: "gravel", CARPET: "gravel", SAND: "gravel", PATH: "castleFlags" },
@@ -363,6 +367,7 @@ const excalibur_courtyard = {
 
 const bay = (kind, c, x, z, r, more = {}, v = {}) => ({ p: "car", v: { kind, c, lamps: false, ...v }, at: [x, z], r, solid: [1.9, 4.2], ...more });
 const valet_garage = {
+  shut: [[26, 9], [26, 11], [3, 17], [3, 18], [5, 19], [11, 20], [8, 21], [10, 21], [18, 21], [19, 21], [10, 22], [11, 22], [3, 23], [4, 23], [10, 24], [11, 24], [5, 25]],
   theme: {
     base: "service", wallHeight: 3, floors: { ROAD: "drivePavers", SAND: "drivePavers", PATH: "drivePavers", LOBBY: "lobbyMarble" }, patches: [{ floor: "onyxRunner", x: 12, y: 22, w: 6, h: 6 }], trim: 0xff3aa0, sconce: null, door: 0xffc24a,
     ambient: { sky: 0xa4b4d4, ground: 0x4a3838, intensity: 0.8 }, key: { color: 0xc8d4ff, intensity: 0.95 }, air: [{ kind: "mist", n: 14, color: 0x8a9aff, alpha: 0.05 }], cam: { pitch: 28, dist: 15.5, fov: 45, top: -2, look: 2.8 }, outdoor: true, tall: 0, city: true,

@@ -165,8 +165,9 @@ for (const id of ids) {
   const cubes = cubed.includes(id) ? await cubesInTheWay(root, id) : null;
   if (cubes) {
     for (const g of crowd) {
-      const seated = /sit|lie|lounge/.test(g.pose ?? "") ? { r: 0.08, from: 0.85, to: 1.2 } : {}; const at = g.at ? [g.at] : g.path.flatMap(([ax, az], k) => { const [bx, bz] = g.path[k + 1] ?? (closes(g) ? g.path[0] : [ax, az]); const n = Math.max(1, Math.ceil(Math.hypot(bx - ax, bz - az) / 0.1)); return Array.from({ length: n + 1 }, (_, j) => [ax + ((bx - ax) * j) / n, az + ((bz - az) * j) / n]); });
+      const seated = /sit|lie|lounge/.test(g.pose ?? "") ? { r: 0.08, from: 0.85, to: 1.2 } : { from: 0.5, to: 1.5 }; const up = Math.max(0, g.y ?? 0); seated.from += up; seated.to += up; const at = g.at ? [g.at] : g.path.flatMap(([ax, az], k) => { const [bx, bz] = g.path[k + 1] ?? (closes(g) ? g.path[0] : [ax, az]); const n = Math.max(1, Math.ceil(Math.hypot(bx - ax, bz - az) / 0.1)); return Array.from({ length: n + 1 }, (_, j) => [ax + ((bx - ax) * j) / n, az + ((bz - az) * j) / n]); });
       for (const [x, z] of at) { const thing = cubes.hit(x, z, seated); if (thing) { bad(`a guest ${g.path ? "walks" : "stands"} in the cubes of ${thing} at ${x.toFixed(1)},${z.toFixed(1)}`); break; } }
+      if (up >= 0.45 && g.at && !/sit|lie|lounge|recline|sleep/.test(g.pose ?? "") && !cubes.holds(g.at[0], up, g.at[1])) bad(`the guest at ${g.at} stands ${up} m up on nothing`);
     }
     // A statue one can talk to is its own cubes.
     for (const npc of getNpcsForMap(id).filter((n) => !castForNpc(n)?.object)) for (const phase of [0, 1, 2, 3]) { const at = resolveNpcPosition(npc, 720, phase); const thing = cubes.hit(at.x + 0.5, at.y + 0.5); if (thing) { bad(`${npc.id} stands in the cubes of ${thing} at ${at.x},${at.y} in phase ${phase}`); break; } }

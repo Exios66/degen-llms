@@ -18,9 +18,10 @@ def build(R):
     box_ = ((X0, 0, Z0), (X1, 8, Z1)); R.probes = [((15, 2.3, 19), *box_), ((15, 2.3, 9), *box_), ((7, 2.3, 14.5), *box_), ((23, 2.3, 14.5), *box_)]
     R.camera = dict(roof=Y0 - .1, min=[X0 + .5, Z0 + 1], max=[X1 - .5, 36], end=Z1 - .3, front=True, back=.015, walls=[X0, X1, Z1 - .09]); R.signed = ['strip_luxor', 'sky_bridge']; R.seats = []; R.keep = []
     R.views = dict(game=((15, 2.9, 23), (15, 2.6, 13), 46), south=((15, 2.9, 33.4), (15, 2.0, 24), 46), kings=((15, 2.0, 11.6), (15, 2.6, 3), 56), west=((12, 2.9, 24), (5.5, 1.8, 14), 46), barge=((11, 2.7, 25), (8, .9, 18.5), 46), bar=((9.5, 2.6, 14), (7, 1.4, 6), 50), east=((20, 2.9, 24), (24.5, 1.8, 14), 46), tomb=((22, 2.6, 13), (24.2, 1.4, 4.6), 50), stall=((22, 2.7, 31), (22, 1.4, 22), 46), up=((15, 1.7, 22), (15, 7.4, 9), 66), plan=((15, 25, 15.1), (15, 0, 15), 60), door=((20.5, 2.4, 17.5), (27.4, 1.9, 15.5), 50))
-    R.coarse = dict(least=dict(storeys=2)); H = R.hall = masonry.Hall((1.6, -.5, .2), (29.6, TOP + .3, 27.6)); H.seeds = [(15, 2, 22.4)]; T = nile(H, looks(H)); H.fields[''] = {'cut': 0}
+    R.coarse = dict(least={'storeys': 2, **{f'storey{i}': 2 for i in range(N)}}); H = R.hall = masonry.Hall((1.6, -.5, .2), (29.6, TOP + .3, 27.6)); H.seeds = [(15, 2, 22.4)]; T = nile(H, looks(H)); H.fields[''] = {'cut': 0}
     T.stars = H.look([0x10286e, 0x142f7e], speck([2, 1], 101, 6), rough=.7, vary=.05); T.stars1 = H.look([0x10286e], rough=.7, vary=.05); T.star_lit = H.look([0xffdf98], rough=.4, glow=1.6, vary=0); T.wall = H.look([0xe6cd9a, 0xdfc48e, 0xecd6a8], speck([3, 2, 1], 102, 9), rough=.7, vary=.05); T.gilt_even = H.look([0xe0a23a, 0xd8982f], rough=.35, metal=.6, vary=.05); T.room_warm = H.look([0xffcf8a, 0xffc277, 0xffdba4], speck([3, 2, 1], 103), rough=.6, glow=2.1, vary=.05); T.skypane = H.look([0xcfe4ff], rough=.4, glow=2.6, vary=0)
     shell(R, H, T); storeys(R, H, T); ground(R, H, T); below(R, H, T); gates(R, H, T); bar(R, H, T); small(R, H, T); lights(R); plants(R); beams(R)
+    lean(R)
 
 
 def shell(R, H, T):
@@ -43,27 +44,28 @@ def storeys(R, H, T):
             y = Y0 + STOREY * i; q = inner(i); H.box(q[0], y, q[1], q[2], y + STOREY, q[3], None)
         g = np.random.default_rng(5)
         for i in range(N):
-            y = Y0 + STOREY * i; q = inner(i); lo = inner(i - 1) if i else (X0, Z0, X1, Z1)
-            # the soffit with its stars
-            H.box(lo[0], y, lo[1], lo[2], y + .025, lo[3], T.stars1, 'full')
-            for _ in range(int(46 + 20 * (N - i))):
-                s = g.integers(3); d = (LEAN if i else A[0]) * g.uniform(.15, .85); t = g.uniform(0, 1); x, z = ((lo[0] + d, lo[1] + t * (lo[3] - lo[1])), (lo[0] + t * (lo[2] - lo[0]), lo[1] + d), (lo[2] - d, lo[1] + t * (lo[3] - lo[1])))[s]; e = .025 if g.random() < .7 else .05; H.box(x - e, y, z - .025, x + e, y + .025, z + .025, T.star_lit if g.random() < .5 else G, 'full')
-            if i == 0: north = [q[0], Z0, q[2]]
-            # the recess behind the rail, the doors in its wall
-            o = inner(i, .9); H.box(o[0], y + .15, o[1], o[2], y + STOREY, q[3], None); W = H.walls(o, y + .15)
-            for k in 'nwe':
-                w, L = W[k]; n = q_(L); w.cells(0, 0, -1, n, 5, 0, T.foot1, 'full'); m = max(3, int(round(L / 1.6))); w.cells(0, 36, -1, n, 38, 0, G, 'full')
-                for j in range(m):
-                    c = int(round(n * (j + .5) / m)); lit = g.random(); w.cells(c - 13, 0, 0, c + 13, 36, 2, T.limestone1); w.cells(c - 10, 0, 0, c + 10, 33, 2, None); w.cells(c - 10, 0, -2, c + 10, 33, 0, None); w.cells(c - 10, 0, -3, c + 10, 33, -2, (T.lapis1, T.rust_pave1, T.turq1)[(i + j) % 3] if lit < .45 else T.room_warm, None); lit < .45 and (w.frame(c - 8, 3, c - 1, 30, 1, 1, G, -2), w.frame(c + 1, 3, c + 8, 30, 1, 1, G, -2)); lit >= .45 and w.cells(c - 1, 0, -2, c + 1, 33, -1, T.foot1)
-                    if j < m - 1: d = int(round(n * (j + 1) / m)); w.cells(d - 4, 0, 0, d + 4, 42, 3, T.limestone1); w.cells(d - 4, 33, 3, d + 4, 36, 4, T.ink_blue1); w.cells(d - 5, 38, 0, d + 5, 42, 5, T.limestone1)
-            # the front: a border between gilt lines, a rail of papyrus stems
-            F = H.walls(q, y)
-            with H.group('frieze', cut=0, dear=3.2):
-              for k in 'nwe':
-                w, L = F[k]; n = q_(L); w.cells(0, 0, -4, n, 20, 0, T.lapis1); w.cells(0, 0, 0, n, 1, 1, T.gilt_even); w.cells(0, 19, 0, n, 20, 1, T.gilt_even); M = lotusborder(n); masked(w, M == 1, 0, 3, -1, 0, T.papyrus1); masked(w, M == 2, 0, 3, -1, 0, T.rust_pave1); masked(w, M == 3, 0, 3, -1, 0, T.turq1 if i % 2 else G); w.cells(0, 27, -3, n, 29, 0, G)
-                for u in range(6, n, 12): w.cells(u, 20, -2, u + 2, 27, 0, T.limestone1)
-            # gilt ribs climb the two corners
-            for x, s in ((q[0], 1), (q[2], -1)): a, b = sorted((x, x + s * .20)); H.box(a - .15, y, q[1] - .15, b + .15, y + STOREY, q[1] + .20, G); a2, b2 = sorted((x - s * .05, x + s * .10)); H.box(a2, y + .05, q[1] + .20, b2, y + STOREY - .05, q[1] + .225, T.star_lit)
+            with H.group(f'storey{i}', cut=0):
+                y = Y0 + STOREY * i; q = inner(i); lo = inner(i - 1) if i else (X0, Z0, X1, Z1)
+                # the soffit with its stars
+                H.box(lo[0], y, lo[1], lo[2], y + .025, lo[3], T.stars1, 'full')
+                for _ in range(int(46 + 20 * (N - i))):
+                    s = g.integers(3); d = (LEAN if i else A[0]) * g.uniform(.15, .85); t = g.uniform(0, 1); x, z = ((lo[0] + d, lo[1] + t * (lo[3] - lo[1])), (lo[0] + t * (lo[2] - lo[0]), lo[1] + d), (lo[2] - d, lo[1] + t * (lo[3] - lo[1])))[s]; e = .025 if g.random() < .7 else .05; H.box(x - e, y, z - .025, x + e, y + .025, z + .025, T.star_lit if g.random() < .5 else G, 'full')
+                if i == 0: north = [q[0], Z0, q[2]]
+                # the recess behind the rail, the doors in its wall
+                o = inner(i, .9); H.box(o[0], y + .15, o[1], o[2], y + STOREY, q[3], None); W = H.walls(o, y + .15)
+                for k in 'nwe':
+                    w, L = W[k]; n = q_(L); w.cells(0, 0, -1, n, 5, 0, T.foot1, 'full'); m = max(3, int(round(L / 1.6))); w.cells(0, 36, -1, n, 38, 0, G, 'full')
+                    for j in range(m):
+                        c = int(round(n * (j + .5) / m)); lit = g.random(); w.cells(c - 13, 0, 0, c + 13, 36, 2, T.limestone1); w.cells(c - 10, 0, 0, c + 10, 33, 2, None); w.cells(c - 10, 0, -2, c + 10, 33, 0, None); w.cells(c - 10, 0, -3, c + 10, 33, -2, (T.lapis1, T.rust_pave1, T.turq1)[(i + j) % 3] if lit < .45 else T.room_warm, None); lit < .45 and (w.frame(c - 8, 3, c - 1, 30, 1, 1, G, -2), w.frame(c + 1, 3, c + 8, 30, 1, 1, G, -2)); lit >= .45 and w.cells(c - 1, 0, -2, c + 1, 33, -1, T.foot1)
+                        if j < m - 1: d = int(round(n * (j + 1) / m)); w.cells(d - 4, 0, 0, d + 4, 42, 3, T.limestone1); w.cells(d - 4, 33, 3, d + 4, 36, 4, T.ink_blue1); w.cells(d - 5, 38, 0, d + 5, 42, 5, T.limestone1)
+                # the front: a border between gilt lines, a rail of papyrus stems
+                F = H.walls(q, y)
+                with H.group(f'frieze{i}', cut=0, dear=3.2 - .3 * i):
+                  for k in 'nwe':
+                    w, L = F[k]; n = q_(L); w.cells(0, 0, -4, n, 20, 0, T.lapis1); w.cells(0, 0, 0, n, 1, 1, T.gilt_even); w.cells(0, 19, 0, n, 20, 1, T.gilt_even); M = lotusborder(n); masked(w, M == 1, 0, 3, -1, 0, T.papyrus1); masked(w, M == 2, 0, 3, -1, 0, T.rust_pave1); masked(w, M == 3, 0, 3, -1, 0, T.turq1 if i % 2 else G); w.cells(0, 27, -3, n, 29, 0, G)
+                    for u in range(6, n, 12): w.cells(u, 20, -2, u + 2, 27, 0, T.limestone1)
+                # gilt ribs climb the two corners
+                for x, s in ((q[0], 1), (q[2], -1)): a, b = sorted((x, x + s * .20)); H.box(a - .15, y, q[1] - .15, b + .15, y + STOREY, q[1] + .20, G); a2, b2 = sorted((x - s * .05, x + s * .10)); H.box(a2, y + .05, q[1] + .20, b2, y + STOREY - .05, q[1] + .225, T.star_lit)
         # the tip: a sky of stars with a square of glass
         q = inner(N - 1); H.box(q[0], TOP, q[1], q[2], TOP + .1, q[3], T.stars1); [H.box(x, TOP, z, x + .05, TOP + .025, z + .05, T.star_lit) for x, z in zip(g.uniform(q[0] + .2, q[2] - .2, 160), g.uniform(q[1] + .2, q[3] - 1, 160))]; H.box(12.2, TOP - .15, 12.2, 17.8, TOP, 17.8, G); H.box(12.4, TOP - .15, 12.4, 17.6, TOP, 17.6, None); H.box(12.4, TOP - .025, 12.4, 17.6, TOP + .05, 17.6, None)
     with H.group('tip', lamp='lamp_noon', light=0, cut=0, mirror=0): H.box(12.4, TOP, 12.4, 17.6, TOP + .05, 17.6, T.skypane)

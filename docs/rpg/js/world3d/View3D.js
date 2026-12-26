@@ -356,7 +356,9 @@ export class View3D {
     if (x1 - x0 > side * 2 && cam.open !== true) ex = MathUtils.clamp(ex, x0 + side, x1 - side);
     camera.position.set(ex + Math.sin(t * 61) * s + Math.sin(t * 0.43) * 0.05 * sway, cam.look + Math.sin(pitch) * dist + Math.sin(t * 73) * s + Math.sin(t * 0.31 + 1) * 0.03 * sway, ez);
     // On an upright screen the floor must reach under the lens as well: the eye comes nearer where the floor would end above the lower edge.
-    const rise = (cam.rise ?? 0.7) + MathUtils.clamp(1 - camera.aspect, 0, 0.6) * 1.9;
+    // `cam.upright`: how much higher it looks there beside the open front of a low hall, where the edge of the ceiling would else fill the upper third; farther in it becomes the usual 1.9.
+    const more = cam.upright == null || !cam.end ? 1.9 : MathUtils.lerp(cam.upright, 1.9, MathUtils.clamp((cam.end - this.focus.z) / 8, 0, 1));
+    const rise = (cam.rise ?? 0.7) + MathUtils.clamp(1 - camera.aspect, 0, 0.6) * more;
     if (cam.end) { const { position: eye } = camera; const to = this.focus.z - cam.ahead * 1.4; for (let k = 0; k < 3; k += 1) { const low = Math.atan2(eye.y - cam.look - rise, eye.z - to) + MathUtils.degToRad(camera.fov / 2); eye.z = Math.min(eye.z, Math.max(this.focus.z + 3, cam.end + eye.y / Math.tan(Math.max(low, 0.05)))); } }
     // The guest stands in the lower half, so that the room is seen over their head and not the bare floor before their feet; on an upright screen all the more.
     camera.lookAt(this.focus.x + Math.sin(this._turned) * cam.ahead, cam.look + rise, this.focus.z - cam.ahead * 1.4);

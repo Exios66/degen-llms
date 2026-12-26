@@ -39,8 +39,11 @@ def overhead(R, H, T):
 
 
 def ground(R, H, T):
-    n, m = q_(26.4), q_(28.); x0, z0 = 1.8, 1.8; i, j = np.meshgrid(np.arange(n), np.arange(m), indexing='ij'); X, Z = x0 + (i + .5) * CELL, z0 + (j + .5) * CELL; mask = (Z < Z1) | ((X > 14) & (X < 17)); F = np.zeros((n, m), int); u, v = np.mod(X - 15, 1.6) - .8, np.mod(Z - 12.4, 1.6) - .8; F[(np.minimum(np.abs(np.abs(u) - .8), np.abs(np.abs(v) - .8)) < .0126)] = 2; F[np.abs(u) + np.abs(v) < .17] = 1; F[np.abs(np.abs(u) + np.abs(v) - .18) < .02] = 2
-    with H.group('floor_dark', cut=0, mirror=.16): pave(H, F, [H.look([0x0c0706, 0x100908, 0x150c0a, 0x3a2a20], veins(44, .012, 9, slab=64), rough=.12, vary=.05), T.greenlac1, T.line1], x0, z0, mask, -.05, 1, 2)
+    n, m = q_(26.4), q_(28.); x0, z0 = 1.8, 1.8; i, j = np.meshgrid(np.arange(n), np.arange(m), indexing='ij'); X, Z = x0 + (i + .5) * CELL, z0 + (j + .5) * CELL; mask = (Z < Z1) | ((X > 14) & (X < 17)); F = np.zeros((n, m), int); u, v = np.mod(X - 15, 1.6) - .8, np.mod(Z - 12.4, 1.6) - .8; F[(np.minimum(np.abs(np.abs(u) - .8), np.abs(np.abs(v) - .8)) < .0126)] = 2; c_ = 1.6 - np.abs(u) - np.abs(v); F[c_ < .17] = 1; F[np.abs(c_ - .18) < .02] = 2
+    with H.group('floor_dark', cut=0, mirror=.16): 
+        # black and oxblood marble in turn, each slab with its own veins; brass between them, dull, so that the squares do not shout
+        ii, kk = np.floor((X - 15) / 1.6).astype(int), np.floor((Z - 12.4) / 1.6).astype(int); V = veins(38, .016, 9)(i + ii * 131, 0 * i, j + kk * 77).astype(int); F = np.where(F == 0, 3 + V + 4 * ((ii + kk) % 2), F); M = lambda c: H.look([c], rough=.12, vary=.05)
+        pave(H, F, [M(0x0c0706), T.greenlac1, H.look([0x7a5626], rough=.34, metal=1, vary=.03, grain=1), *map(M, (0x0c0706, 0x130b09, 0x1b110d, 0x4e3a2c, 0x260a0b, 0x300e0e, 0x3b1512, 0x6e4030))], x0, z0, mask, -.05, 1, 2)
     with H.group('rugs', cut=0, mirror=0):
         wine = wool(H, 0x4c0c1a, 0xb8843a, 0x1e060d, 0x601020); green = wool(H, 0x0f4030, 0xc08a3c, 0x0a1c18, 0x14533e); lay_(H, sunrug_(13.4, 8.6)[:, ::-1], 15, 12.2, wine); lay_(H, sunrug_(5, 8.4), 15, 22.6, green); lay_(H, sunrug_(4.4, 3.8), 24.4, 11, green); a, b = fanround(2.0), fanround(1.8); [lay_(H, a, x, z, wine if k == 'e' else green) for x, z, k in TABLES]; lay_(H, b, 25.3, 24.9, green)
 

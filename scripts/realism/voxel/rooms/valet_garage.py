@@ -20,6 +20,7 @@ def build(R):
     R.views = dict(game=((15, 2.9, 23), (15, 1.6, 13), 46), south=((15, 2.9, 33.4), (15, 1.6, 24), 46), rowa=((7.6, 2.6, 13.6), (6.4, 1.1, 4), 52), rowb=((22.6, 2.6, 13.6), (23.8, 1.1, 4), 52), desk=((15.6, 2.4, 12), (15.6, 1.5, 4), 50), wash=((8, 2.9, 19.6), (6, 1.4, 11), 50), exit=((18.6, 2.6, 19.4), (27, 1.5, 14.4), 52), west=((11, 2.9, 25), (4.6, 1.0, 18), 50), lounge=((15, 2.8, 31), (15, 1.4, 23), 50), plan=((15, 27, 15.1), (15, 0, 15), 60))
     H = R.hall = masonry.Hall((-1.2, -.35, -1.6), (31.2, H_ + .5, 30)); H.box(-1.2, 0, -1.6, 31.2, H_ + .5, 30, None); H.seeds = [(12, 2, 11.8)]; T = modern(H); H.fields[''] = {'cut': 0}
     deck(R, H, T); shell(R, H, T); ceiling(R, H, T); pillars(R, H, T); desk(R, H, T); stage(R, H, T); wash(R, H, T); small(R, H, T); plants(R)
+    lean(R)
 
 
 def deck(R, H, T):
@@ -156,7 +157,7 @@ def stage(R, H, T):
 def wash(R, H, T):
     """a tunnel along x: three arches of steel, brushes of blue and rose, a glass side; the long white car inside it"""
     z0, z1 = 9.95, 12.45; W, S, D_ = T.steelwhite1, T.steelgrey1, T.graphite1
-    with H.group('wash', cut=1, gives=1):
+    with H.group('wash', cut=1, gives=1, dear=.36):
         for x, lt in ((3.0, 'litrose1'), (6.0, 'litviolet1'), (9.0, 'litcyan1')):
             for z in (z0, z1): H.box(x - .15, 0, z - .15, x + .15, 2.6, z + .15, W); H.box(x - .175, 0, z - .175, x + .175, .15, z + .175, D_)
             H.box(x - .15, 2.6, z0 - .15, x + .15, 2.9, z1 + .15, W)

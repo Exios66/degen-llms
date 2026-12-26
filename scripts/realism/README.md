@@ -56,6 +56,8 @@ Python runs with Blender as a module (`pip install bpy numpy pillow`). The reade
 | `city` | `{ place, bearing }`, or `false` |
 | `ground` | `{ y, half, middle, reach }`: run the city's ground in round the plan |
 | `live` | up to three `{ color, kind: "beat" or "blink", every, low, as }` for the groups in `lm<n>.live.webp` |
-| `signed`, `keep` | doors with a sign of their own; things of the old dressing that move and stay; `stripTraffic` drives with the cars of `traffic.glb` |
+| `signed`, `keep` | doors with a sign of their own; things of the old dressing that move and stay; `stripTraffic` drives with the cars of `things/`, `road: { y }` says how low the road lies |
+| `spouts` | fountains: `[x, y, z, rise, run, direction in degrees]` each, falling into pools whose water lies at y -0.1 |
+| `camera.round` | the eye goes round somebody who stands between it and the guest |
 
 Budgets: a room's own files 4 MB for the first picture on high and 1.5 MB on low, what rooms share 8 MB and 1.5 MB, 250 draws and 700 000 triangles on medium with the crowd.

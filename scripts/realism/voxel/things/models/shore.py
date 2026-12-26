@@ -27,8 +27,8 @@ def solid(v, d, paint=None):
             ix = np.flatnonzero(q[1])
             if not len(ix): continue
             used, inv = np.unique(np.concatenate([F[i] for i in ix]), return_inverse=True); inv = inv.ravel(); L = np.cumsum([0] + [len(F[i]) for i in ix]); p = kit.Part(g.v[used] @ SWAP, [[int(e) for e in inv[a:b]] for a, b in zip(L[:-1], L[1:])]); p.uv = np.zeros((L[-1], 2)); C = np.array([(*g.c[i][:3], 1.) for i in ix]).clip(0, 1); p.m = kit.NAMES.index(name)
-            one = np.ptp(C, 0).max() < 1e-6 or q[0] == 't'; p.c = C[0] if one else np.repeat(C, np.diff(L), 0); q[0] == 't' and (words.add(id(p)), setattr(p, 'm', kit.NAMES.index('p_skin'))); parts.append(p)
-    v.take(parts, paint=paint and (lambda p, i, c: paint(kit.NAMES[p.m], c, p)), words=words); v.lift()
+            one = np.ptp(C, 0).max() < 1e-6 or q[0] == 't'; p.c = C[0] if one else np.repeat(C, np.diff(L), 0); q[0] == 't' and words.add(id(p)); parts.append(p)
+    v.take(parts, paint=paint and (lambda p, i, c: paint(kit.NAMES[p.m], c, p)), words=words); [setattr(p, 'm', kit.NAMES.index('p_skin')) for p in v.g.parts if kit.NAMES[p.m] == 'p_plain']; v.lift()      # words of the same stuff as the cubes would take their place in a bake
 
 
 def from_shapes(name, *a, paint=None, **k):

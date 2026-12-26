@@ -20,7 +20,7 @@ def shore(H):
     one('trod', [0xc3ab82, 0xcbb48b], cloud(2, 20, 9), **m); one('bed', [0xb7a37c, 0xc3b089, 0xcdbb96], cloud(3, 30, 11), rough=.8, vary=.05)
     slab = lambda i, j, k: np.clip(np.floor(2 + 1.9 * (dice(i // 52, 0 * j, k // 41, 4) - .5) + 1.1 * noise(i / 30, 0 * j, k / 30, 13) + .6 * (dice(i, j, k, 14) - .5)), 0, 3)
     one('concrete', [0xa89f8f, 0xb1a898, 0xbab1a1, 0xc3baaa], slab, rough=.85, vary=.04); one('joint', [0x857c6d], rough=.95, vary=.05); one('soil', [0x3b2a1d, 0x4a3524, 0x443120], speck([1, 1, 1], 3), rough=.95, vary=.1); one('lawn', [0x4e6b2c, 0x5c7a34, 0x46602a, 0x6a863c], cloud(4, 18, 15, .8), rough=.9, vary=.08)
-    beds = lambda i, j, k: np.clip(np.floor(2.2 + 1.5 * noise(i / 60, j / 3.4 + .4 * noise(i / 25, 0 * j, k / 25, 22), k / 60, 21) + .8 * (dice(i // 2, j // 2, k // 2, 23) - .5)), 0, 4)
+    beds = lambda i, j, k: (lambda a, b, c: np.clip(np.floor(2.5 + 1.7 * noise(a / 14, b * 1.15 + .4 * noise(a / 6, 0 * b, c / 6, 22), c / 14, 21) + 1.5 * (dice(a, b, c, 23) - .5)), 0, 4))(i // 4, j // 4, k // 4)
     one('rock', [0xa08a72, 0xb39c82, 0xc3ad92, 0xd0bca2, 0xddcbb2], beds, rough=.92, vary=.07); one('cliff', [0x877363, 0x9c8672, 0xaf9983, 0xbfaa93, 0xcebba4], beds, rough=.8, vary=.07)
     block = lambda i, j, k: np.floor(dice((i + (j // 6 % 2) * 6) // 12, j // 6, (k + (j // 6 % 2) * 6) // 12, 25) * 4)
     one('lime', [0xd9cba6, 0xe1d5b4, 0xd2c39c, 0xe8ddc0], block, rough=.85, vary=.05); one('limejoint', [0xa3956f], rough=.95); one('coping', [0xe9dfc4, 0xe4d8ba], speck([2, 1], 27, 6), rough=.7, vary=.05); one('mouth', [0x141a1c], rough=.6)
@@ -80,10 +80,10 @@ def bed_at(s): return np.maximum(np.exp(-(np.minimum(s, 0) / 2.4) ** 2) - 1, -.4
 
 # ── stone ──
 def rock(H, look, x, y, z, w, h, d, seed=1, beds=.30, g=None):
-    """a hewn block on y, a third of it in the ground: a dozen flat faces, beds that stand out by turns"""
+    """a hewn block on y, a third of it in the ground, in cubes of 10 cm: a dozen flat faces, beds that stand out by turns"""
     r = np.random.default_rng(seed); k = r.normal(size=(15, 3)) * (1, .75, 1); k /= np.linalg.norm(k, axis=1)[:, None]; q = r.uniform(.66, .97, 15); th = r.uniform(-.10, .10); lay = r.uniform(.82, 1.0, 64); off = r.uniform(0, 1)
     def inside(X, Y, Z):
-        n = np.floor((Y + (X - x) * th) / beds + off).astype(int); s = lay[np.mod(n, 64)]; a = np.broadcast_to((X - x) / (w / 2) / s, np.broadcast(X, Y, Z).shape); b = np.broadcast_to((Y - y - h * .30) / (h * .70), a.shape); c = np.broadcast_to((Z - z) / (d / 2) / s, a.shape); m = np.ones(a.shape, bool)
+        X, Y, Z = ((np.floor(V / .1 + 1e-4) + .5) * .1 for V in (X, Y, Z)); n = np.floor((Y + (X - x) * th) / beds + off).astype(int); s = lay[np.mod(n, 64)]; a = np.broadcast_to((X - x) / (w / 2) / s, np.broadcast(X, Y, Z).shape); b = np.broadcast_to((Y - y - h * .30) / (h * .70), a.shape); c = np.broadcast_to((Z - z) / (d / 2) / s, a.shape); m = np.ones(a.shape, bool)
         for (u, v, t), e in zip(k, q): m &= a * u + b * v + c * t <= e
         return m
     H.shape_(x - w * .75, y - .1, z - d * .75, x + w * .75, y + h * 1.1, z + d * .75, look, inside)

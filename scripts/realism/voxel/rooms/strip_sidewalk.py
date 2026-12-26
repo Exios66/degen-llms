@@ -7,15 +7,16 @@ import masonry
 from cubes_street import *
 
 X0, X1, Z0, Z1 = -8, 38, -3.2, 35.2; FAR = (-62, 92); LAMP = (1, .80, .52); HOT = (1, .84, .62); PINK = (1, .10, .42); CYAN = (.10, .72, 1); AMBER = (1, .52, .10); D = .10
+NEAR = 'z>27.6&z<31.6'      # the arch at the south end is not drawn while the eye stands close behind it
 LAMPS = [(x, 11.5) for x in (4.5, 8.5, 12.4, 17.6, 21.5, 25.5)] + [(x, 18.5) for x in (3.4, 12.4, 17.6, 26.4)]; BEYOND = [(-6, 11.5), (-14, 18.5), (-22, 11.5), (36, 11.5), (44, 18.5), (52, 11.5)]
 TONES = ['ivory_pave', 'sand_pave', 'dark_pave', 'sea', 'gold', 'brick', 'brick2', 'coral', 'white_stone', 'asphalt', 'tar', 'puddle', 'line', 'yellow', 'kerbstone', 'redkerb', 'lawn', 'lawn2', 'lawn3', 'petal', 'soil', 'onyx', 'iron', 'gravel']
 
 
 def build(R):
-    R.world = dict(place='strip_sidewalk', bearing=302, gain=1.0); R.look = 'day_noon'; R.volume = (0, 0, 30, 32, 2.0, [.4, 1.4, 3.2, 6.0]); R.cell = 90; R.chunk = 12.; R.cubes = True; R.sizes = {1: (512, 512)}; R.few = 34000
+    R.world = dict(place='strip_sidewalk', bearing=302, gain=1.0); R.look = 'day_noon'; R.volume = (0, 0, 30, 32, 2.0, [.4, 1.4, 3.2, 6.0]); R.cell = 90; R.chunk = 23.; R.cubes = True; R.sizes = {1: (512, 512)}; R.few = 34000
     R.layers = {'day_' + h: dict(spp=14) if h in ('dawn', 'morning', 'noon') else dict(spp=24, less=2) for h in ('noon', 'night', 'morning', 'gold', 'dusk', 'dawn')} | {'lamp_' + l: dict(spp=32, less=2) for l in ('windows', 'streets', 'floods', 'signs')}; R.layers['day_gold']['gain'] = 2.4; R.layers['day_dusk']['gain'] = 1.7      # the tower's own shadow lies on the drive in the evening: the eye opens
-    R.probes = [((15, 2.4, 9.6), (-40, 0, -14), (70, 40, 60)), ((15, 2.4, 22), (-40, 0, -14), (70, 40, 60))]; R.camera = {'open': True, 'round': True}; R.signed = ['registration_lobby', 'valet_garage', 'strip_luxor']; R.keep = ['stripTraffic', 'jetliner', 'birdFlock']; R.extra['grade'] = {'contrast': 1.16, 'bloom': .20}; R.extra['road'] = {'y': -D}
-    R.views = dict(house=((9.5, 1.8, 6.4), (6.2, 2.2, -1.6), 52), game=((15, 6.4, 37), (15, 2.2, 18), 46), drive=((15, 6.2, 22), (15, 2.4, 4), 46), front=((15, 1.7, 11.5), (15, 2.6, 0), 60), west=((20, 2.2, 22), (4, 1.4, 17), 52), east=((12, 2.6, 25), (27, 1.3, 16), 52), road=((2, 1.7, 19.6), (24, .8, 13.5), 46), top=((15, 26, 33), (15, 0, 14.5), 52), pool=((14.6, 2.6, 11.4), (8, .6, 4), 50), rose=((15, 5, 27.5), (15, 0, 21.5), 50), signs=((16, 2.6, 27), (24, 2.2, 14), 50))
+    R.probes = [((15, 2.4, 9.6), (-40, 0, -14), (70, 40, 60)), ((15, 2.4, 22), (-40, 0, -14), (70, 40, 60))]; R.camera = {'open': True, 'round': True}; R.signed = ['registration_lobby', 'valet_garage', 'strip_luxor']; R.keep = ['stripTraffic', 'jetliner', 'birdFlock']; R.extra['grade'] = {'contrast': 1.24, 'bloom': .16}; R.extra['deep'] = [.5, 2.0]; R.extra['road'] = {'y': -D}
+    R.views = dict(door=((13.6, 1.7, 3.4), (15.4, 1.8, -1.6), 62), house=((9.5, 1.8, 6.4), (6.2, 2.2, -1.6), 52), game=((15, 6.4, 37), (15, 2.2, 18), 46), drive=((15, 6.2, 22), (15, 2.4, 4), 46), front=((15, 1.7, 11.5), (15, 2.6, 0), 60), west=((20, 2.2, 22), (4, 1.4, 17), 52), east=((12, 2.6, 25), (27, 1.3, 16), 52), road=((2, 1.7, 19.6), (24, .8, 13.5), 46), top=((15, 26, 33), (15, 0, 14.5), 52), pool=((14.6, 2.6, 11.4), (8, .6, 4), 50), rose=((15, 5, 27.5), (15, 0, 21.5), 50), signs=((16, 2.6, 27), (24, 2.2, 14), 50))
     H = R.hall = masonry.Hall((X0, -.5, Z0), (X1, 6.3, Z1)); H.box(X0, 0, Z0, X1, 6.3, Z1, None); H.seeds = [(15, 3, 9), (15, 3, 24)]; T = looks(H)
     ground(R, H, T); hotel(R, H, T); garden(R, H, T); signs(R, H, T); pavement(R, H, T); far(R); lights(R); plants(R)
 
@@ -23,8 +24,8 @@ def build(R):
 def pane(R, x0, y0, x1, y1, z, mat='glass'): R.add(mat, quad((x0, y0, z), (x1, y0, z), (x1, y1, z), (x0, y1, z)), dens=0)
 
 
-def words(R, t, x, y, z, r=0, size=.2, depth=.03, mat='glow_sign', font='marc', c=None, lamp='lamp_signs', res=2):
-    g = at(letters(t, size, depth, font, res=res), x, y, z, r); g = g if c is None else g.tint(lin(c)); R.add(mat, g, dens=0, **({'lamp': lamp} if mat.startswith('glow') else {}))
+def words(R, t, x, y, z, r=0, size=.2, depth=.03, mat='glow_sign', font='marc', c=None, lamp='lamp_signs', res=2, **k):
+    g = at(letters(t, size, depth, font, res=res), x, y, z, r); g = g if c is None else g.tint(lin(c)); R.add(mat, g, dens=0, **({'lamp': lamp} if mat.startswith('glow') else {}), **k)
 
 
 # ── ground ──
@@ -88,7 +89,12 @@ def hotel(R, H, T):
         u = 1.15 + 2.275 * i; wide = 1.7 if i != 2 else 1.95; opening(H, T, w, u - wide / 2, u + wide / 2, 3.35, wide=6)
         for p in doorleaves(H, T, w, u, wide, 3.35, leaves=2, transom=.8)[0]: pane(R, a + p[0], p[1], a + p[2], p[3], -1.72)
     for i in range(6): pilaster(H, T, a + max(.30, min(11.10, .0125 + 2.275 * i)), -1.6, 0, w=.45, d=.15, y1=4.15, scale=.52)
-    R.add('glow_lobby', at(quad((-5.4, 0, 0), (5.4, 0, 0), (5.4, 3.8, 0), (-5.4, 3.8, 0)), 15, 0, -3.13), dens=0, lamp='lamp_windows')
+    # behind the glass a glimpse of the lobby: a wall of niches with the sea in them, gold between them, a lustre in every bay
+    H.box(a + .3, 0, -3.2, b - .3, 3.8, -2.85, T.pale_stone1); H.box(a + .3, -.05, -2.85, b - .3, 0, -1.6, T.ivory_pave); g = H.wall(a, 0, -2.85, 0); g.cells(q_(.3), 146, 0, q_(11.1), 152, 1, T.gold1); g.cells(q_(.3), 0, 0, q_(11.1), 10, 1, T.onyx1)
+    for i in range(5):
+        u = 1.15 + 2.275 * i; g.panel(q_(u - .8), 16, q_(u + .8), 140, [(2, 1, T.gold1), (4, 0, T.pale_stone1), (1, 1, T.gold1), (None, 0, T.sea1)]); g.stamp(shell(T, 28, 16), q_(u) - 14, 108, 1); g.stamp(medallion(T, 11), q_(u) - 11, 62, 1)
+        with H.group('lustres', lamp='lamp_windows', light=0, cut=0): H.shape_(a + u - .35, 2.35, -2.6, a + u + .35, 3.1, -1.95, T.n_warm, lambda X, Y, Z, c=a + u: (np.hypot(X - c, Z + 2.28) < .10 + .26 * (Y - 2.35) / .75) & (np.mod(np.floor((Y - 2.35) / .05 + .01), 4) < 2) & (np.mod(np.floor(X / .05 + .01) + np.floor(Z / .05 + .01), 2) == 0))
+        R.lamp('area', 'lamp_windows', at=(a + u, 3.72, -2.25), power=16, size=(1.6, .5), color=(1, .82, .56)); R.lamp('area', 'lamp_windows', at=(a + u, .15, -2.0), to=(0, .45, -1), power=5, size=(1.6, .1), color=(1, .74, .42))
     for x in (10.6, 12.8, 15, 17.2, 19.4): R.lamp('area', 'lamp_windows', at=(x, 2.0, -1.55), to=(0, -.25, 1), power=3.4, size=(1.6, 3.0), color=HOT)
     lamps = canopy(R, H, T, 9.3, 20.7, -1.6, 4.4, 4.25, 5.15, [(10.05, 3.4), (19.95, 3.4)], 'MANDALAY BAY')
     for x, y, z in lamps: R.lamp('spot', 'lamp_streets', at=(x, y - .06, z), power=9, angle=112, blend=.8, radius=.08, color=HOT)
@@ -98,9 +104,16 @@ def hotel(R, H, T):
     with H.group('rug', cut=0, mirror=0): H.stamp(np.array([t.ids()[0] for t in tones], np.uint16)[P][:, None, :], H.c(13.8, 0), H.c(0, 1), H.c(1.75, 2))
 
 
+def spouts(x, z):
+    """where water leaves the stone: over the rims of both bowls, and in arcs from the ends of the pool towards the middle"""
+    ring = lambda n, r, y, rise, run: [[x + r * math.sin(a), y, z + r * math.cos(a), rise, run, math.degrees(a)] for a in (2 * math.pi * k / n for k in range(n))]
+    return ring(18, 1.0, 1.04, .5, .42) + ring(10, .50, 1.59, .45, .30) + [[x + s * 2.3, -.1, z + dz, 4.1, 1.25, -s * 90 + s * dz * 14] for s in (-1, 1) for dz in (-1.1, -.55, 0, .55, 1.1)] + [[x, 1.92, z, 2.6, .12, a] for a in range(0, 360, 60)]
+
+
 def garden(R, H, T):
+    R.extra['spouts'] = [[round(v, 3) for v in s] for x in (8.5, 21.5) for s in spouts(x, 5.5)]
     for x in (8.5, 21.5): basin(H, T, (x - 2.8, 3.7, x + 2.8, 7.2)); bowls(H, T, x, 5.5); bed(H, T, (x - 3.5, 2.05, x + 3.5, 3.10), .5)
-    for x in (12.2, 17.8): block(H, T, (x - .65, 4.65, x + .65, 6.55), [(0, .10, .05, T.base_stone), (.10, .40, 0, T.pale_stone), (.35, .375, .025, T.gold1), (.40, .50, .05, T.pale_stone1)]); [w.panel(4, 5, q_(L) - 4, 13, [(1, 1, T.pale_stone1), (None, 0, T.sea1)]) for w, L in H.faces((x - .65, 4.65, x + .65, 6.55)).values()]
+    for x in (12.2, 17.8): block(H, T, (x - .65, 4.7, x + .65, 6.8), [(0, .10, .05, T.base_stone), (.10, .40, 0, T.pale_stone), (.35, .375, .025, T.gold1), (.40, .50, .05, T.pale_stone1)]); [w.panel(4, 5, q_(L) - 4, 13, [(1, 1, T.pale_stone1), (None, 0, T.sea1)]) for w, L in H.faces((x - .65, 4.7, x + .65, 6.8)).values()]
     for x in (12.5, 17.5): turned(H, x, 0, 3.5, [(0, .10, .40, T.base_stone1), (.10, .15, .35, T.gold1), (.15, .30, (.30, .16), T.pale_stone1), (.30, .35, .22, T.gold1), (.35, .65, (.18, .42), T.pale_stone1), (.65, .75, .44, T.pale_stone1), (.75, .775, .47, T.gold1), (.775, .825, .45, T.pale_stone1), (.725, .825, .36, None), (.70, .75, .36, T.soil1)])
     for a, b in ((1.2, 9.2), (20.8, 28.8)): gardenwall(H, T, a, b, 1.3)
     for q in ((2.3, 14.2, 6.5, 15.0), (7.3, 14.2, 12.5, 15.0), (18.9, 14.2, 24.3, 15.0)): bed(H, T, q, .35)
@@ -162,29 +175,30 @@ def pts_grown(P, d):
 
 # ── the pavement on this side ──
 def pavement(R, H, T):
-    # the shelter: its back towards the walk, open to the road
-    x0, x1, z0, z1 = 5.9, 9.3, 18.85, 20.05; S, G = T.navy1, T.gold1
+    # the shelter: its back to the road, open to the pavement; two living posters, one towards the walk and one towards the road
+    x0, x1, z0, z1 = 5.9, 9.3, 18.80, 20.0; S, G = T.navy1, T.gold1
     with H.group('shelter', cut=1):
-        for x in (x0, 7.55, x1 - .1): H.box(x, 0, z1 - .1, x + .1, 2.4, z1, S); H.box(x - .05, 0, z1 - .15, x + .15, .10, z1 + .05, G)
-        for x in (x0, x1 - .1): H.box(x, 0, z0, x + .1, 2.4, z0 + .1, S); H.box(x - .05, 0, z0 - .05, x + .15, .10, z0 + .15, G)
-        H.box(x0 - .15, 2.4, z0 - .35, x1 + .15, 2.45, z1 + .15, G); H.box(x0 - .15, 2.45, z0 - .35, x1 + .15, 2.55, z1 + .15, T.teal_roof); H.box(x0, 2.55, z0 - .2, x1, 2.65, z1, T.teal_roof); H.box(x0 + .1, .30, z1 - .075, x1 - .1, .35, z1 - .025, S); H.box(x0 + .1, 2.25, z1 - .075, x1 - .1, 2.40, z1 - .025, S)
-        for k in range(4): H.box(6.5, .45, 19.45 + k * .10, 8.7, .475, 19.525 + k * .10, T.wood1)
-        for x in (6.7, 8.4): H.box(x, 0, 19.5, x + .1, .45, 19.8, S)
-        H.box(x0 + .15, .2, z1 - .10, x0 + 1.35, 2.2, z1, S); H.box(x1 - 1.35, .2, z1 - .10, x1 - .15, 2.2, z1, S)
-    for a, b in ((7.65, x1 - 1.40), (x0 + 1.40, 7.55)): pane(R, a, .35, b, 2.25, z1 - .05)
-    for a, n in ((x0 + .20, 'stop_sea'), (x1 - 1.30, 'stop_gold')): R.add('p_screen', quad((a, .25, z1 + .005), (a + 1.1, .25, z1 + .005), (a + 1.1, 2.15, z1 + .005), (a, 2.15, z1 + .005), uv=((0, 0), (1, 0), (1, 1), (0, 1))), dens=0, live='screen:' + n, cut=1)
-    words(R, 'The Deuce', 7.6, 2.31, z1 + .155, size=.10, depth=.02, mat='enamel', c=0xffe0a0)
+        for x in (x0, 7.95, x1 - .1): H.box(x, 0, z0, x + .1, 2.4, z0 + .1, S); H.box(x - .05, 0, z0 - .05, x + .15, .10, z0 + .15, G)
+        for x in (x0, x1 - .1): H.box(x, 0, z1 - .1, x + .1, 2.4, z1, S); H.box(x - .05, 0, z1 - .15, x + .15, .10, z1 + .05, G)
+        H.box(x0 - .15, 2.4, z0 - .15, x1 + .15, 2.45, z1 + .25, G); H.box(x0 - .15, 2.45, z0 - .15, x1 + .15, 2.55, z1 + .25, T.teal_roof); H.box(x0, 2.55, z0, x1, 2.65, z1 + .10, T.teal_roof)
+        for a, c in ((x0 + .1, 7.95), (8.05, x1 - .1)): H.box(a, .30, z0 + .025, c, .35, z0 + .075, S); H.box(a, 2.25, z0 + .025, c, 2.40, z0 + .075, S)
+        for k in range(4): H.box(6.2, .45, 19.10 + k * .10, 7.85, .475, 19.175 + k * .10, T.wood1)
+        for x in (6.35, 7.6): H.box(x, 0, 19.15, x + .1, .45, 19.45, S)
+        H.box(8.10, .30, z0, 9.15, 2.25, z0 + .10, S); H.box(8.7, 2.45, z1 + .25, 9.3, 2.55, z1 + .275, G)
+    pane(R, x0 + .1, .35, 7.95, 2.25, z0 + .05)
+    for z, u, n in ((z0 + .105, 1, 'stop_sea'), (z0 - .005, -1, 'stop_gold')): a, c = (8.14, 9.11)[::u]; R.add('p_screen', quad((a, .36, z), (c, .36, z), (c, 2.19, z), (a, 2.19, z), uv=((0, 0), (1, 0), (1, 1), (0, 1))), dens=0, live='screen:' + n, cut=1)
+    words(R, 'The Deuce', 7.0, 2.455, z1 + .252, size=.09, depth=.02, mat='enamel', c=0xffe0a0)
     # gates: to the valet, and to the pyramid
     with H.group('gate_valet', cut=1): f, b, v, t = portal(H, T, 1.9, 22.5, 90, 2.7, 2.75, .5); f.cells(-q_(1.5), v + 5, -1, q_(1.5), t - 8, 0, T.sea1, 'full'); f.panel(-q_(1.5), v + 4, q_(1.5), t - 7, [(1, 1, T.gold1)])
     words(R, 'Valet', 2.155, 3.02, 22.5, 90, .34, .05)
-    with H.group('gate_luxor', cut=1):
+    with H.group('gate_luxor', cut=1, hide=NEAR):
         f, b, v, t = portal(H, T, 15.5, 27.9, 0, 3.4, 3.0, .5, .5, 'onyx', 'gold1', .75)
         for w in (f, b):
             w.cells(-q_(1.9), v + 5, -1, q_(1.9), t - 7, 0, T.navy1, 'full'); r = q_(.22); c = v + (t - v) // 2 - 1
             for s in (-1, 1):
                 for k, (l, th) in enumerate(((44, 2), (38, 2), (30, 2), (20, 2))): u0, u1 = sorted((s * (r + 14), s * (r + 14 + l))); w.cells(u0, c + 5 - k * 3, 0, u1, c + 5 - k * 3 + th, 1, T.gold1 if k % 2 == 0 else T.sea1)
-        with H.group('neon', lamp='lamp_signs', light=0, cut=1): f.cells(-q_(1.7), v - 1, 1, q_(1.7), v, 2, T.n_cyan1); b.cells(-q_(1.7), v - 1, 1, q_(1.7), v, 2, T.n_cyan1)
-    words(R, 'Luxor', 15.5, 3.22, 28.16, 0, .26, .04); words(R, 'Luxor', 15.5, 3.22, 27.64, 180, .26, .04)
+        with H.group('neon_luxor', lamp='lamp_signs', light=0, cut=1, hide=NEAR): f.cells(-q_(1.7), v - 1, 1, q_(1.7), v, 2, T.n_cyan1); b.cells(-q_(1.7), v - 1, 1, q_(1.7), v, 2, T.n_cyan1)
+    words(R, 'Luxor', 15.5, 3.22, 28.16, 0, .26, .04, hide=NEAR); words(R, 'Luxor', 15.5, 3.22, 27.64, 180, .26, .04, hide=NEAR)
     # signposts
     for lines, x, z in ((['Valet parking'], 3.4, 20.7), (['Taxi line'], 7.2, 24.4), (['Luxor', 'Excalibur'], 18.2, 25.6)):
         with H.group('posts', cut=1):
@@ -234,8 +248,9 @@ def lights(R):
     S = lambda x, y, z, to, p, size, c: R.lamp('area', 'lamp_signs', at=(x, y, z), to=to, power=p, size=size, color=c)
     S(25.9, 1.5, 15.05, (0, -.45, 1), 9, (1.6, 1.6), PINK); S(25.9, 1.5, 14.3, (0, -.5, -1), 4, (1.6, 1.6), PINK); S(3.2, 1.8, 19.75, (0, -.45, 1), 6, (1.4, 1.8), AMBER); S(3.2, 1.8, 19.7, (.3, -.6, .6), 5, (1.4, 1.8), CYAN); S(21.6, 3.0, 15.0, (0, -.42, 1), 12, (3.2, 1.4), (1, .78, .42)); S(21.6, 3.0, 15.1, (0, 0, -1), 1.2, (3.2, 1.4), (1, .85, .62)); S(21.6, 3.0, 14.3, (0, -.5, -1), 4, (3, 1), (1, .4, .2))
     S(.5, 2.9, 8.1, (.15, -.35, 1), 14, (2.4, 3.2), (.55, .62, 1)); S(.5, 5.1, 8.2, (0, -.1, -1), 1.4, (2.8, .2), HOT); S(15.5, 2.9, 27.5, (0, -.6, -1), 4, (3.2, .1), CYAN); S(15.5, 2.9, 28.3, (0, -.6, 1), 4, (3.2, .1), CYAN); S(2.4, 3.0, 22.5, (1, -.6, 0), 5, (.2, 2.4), HOT); S(10.7, 1.6, 19.4, (0, -.3, 1), 1.6, (.8, .6), AMBER)
-    for x in (6.6, 8.6): R.lamp('area', 'lamp_streets', at=(x, 1.2, 20.12), to=(0, -.2, 1), power=2.4, size=(1.0, 1.8), color=(.55, .85, 1) if x < 7 else (1, .6, .4))
-    R.lamp('area', 'lamp_streets', at=(7.6, 2.36, 19.4), power=2.2, size=(2.6, .2), color=(1, .95, .88))
+    R.lamp('area', 'lamp_streets', at=(8.62, 1.27, 18.95), to=(0, -.2, 1), power=4, size=(.95, 1.8), color=(.45, .85, 1)); R.lamp('area', 'lamp_streets', at=(8.62, 1.27, 18.76), to=(0, -.2, -1), power=4, size=(.95, 1.8), color=(1, .55, .45)); R.lamp('area', 'lamp_streets', at=(7.6, 2.36, 19.45), power=4, size=(2.8, .3), color=(1, .95, .88))
+    # the houses to the south, over the guest's shoulder: gold in the middle, rose and blue beside it
+    S(15, 6.5, 33, (0, -.62, -1), 55, (8, 2), (1, .74, .40)); S(3, 6, 31, (.25, -.7, -1), 55, (5, 2), (1, .30, .62)); S(27, 6, 31, (-.25, -.7, -1), 55, (5, 2), (.30, .55, 1))
     # what the boulevard throws back from both sides: other houses' neon, pink from the north, blue from the south
     S(-7, 5.5, 13, (1, -.45, .1), 60, (6, 3), (1, .16, .55)); S(37, 5.5, 17, (-1, -.45, -.1), 60, (6, 3), (.18, .5, 1))
 
@@ -253,8 +268,8 @@ def plants(R):
     put('hedge', *row(1.4, 9.1, .75, 1.95, 0), *row(20.9, 28.6, .75, 1.95, 0), *[(29.3, z, 90, 1, 0) for z in np.arange(19.6, 28, 1.95)], *[(29.6, z, 90, 1, 0) for z in (8.6, 10.4)], *row(-3.5, .3, 26.0, 1.95, 0), *row(4.6, 13.4, 30.4, 1.95, 0), *row(17.6, 27.4, 30.4, 1.95, 0))
     put('hedge_far', *row(-46, -4.5, 6.3, 1.95, 0), *row(30.5, 72, 6.3, 1.95, 0), *row(-46, -6.5, 21.6, 1.95, 0), *row(36.5, 72, 21.6, 1.95, 0), *[(x, z, r, 1.7) for x, z, r, _, _ in row(-60, 2, -4.0, 3.2, 0) + row(28, 90, -4.0, 3.2, 0)], model='hedge', lo=True, fine=1)
     put('flowerbed_petunia', *row(7.5, 12.3, 14.6, .95, .25, .62), *row(18.2, 24.8, 2.6, .98, .40, .8), *[(x, 14.6, 90 * i, .55, .25) for i, x in enumerate((2.8, 3.5, 5.3, 6.0))]); put('flowerbed_marigold', *row(19.1, 24.1, 14.6, .95, .25, .62), *row(17.5, 23.3, 27.0, .97, .30, .74)); put('flowerbed_red', *row(5.2, 11.8, 2.6, .98, .40, .8), *row(9.1, 12.9, 27.0, .97, .30, .74))
-    put('agave', *[(x, z, r, s) for x, z, r, s in zip(num(-9, -1.6, 5), num(3.4, 6.2, 5), num(0, 360, 5), num(.6, 1, 5))], *[(x, z, r, s) for x, z, r, s in zip(num(31.5, 42, 7), num(2.5, 6, 7), num(0, 360, 7), num(.6, 1, 7))], (12.5, 3.5, 30, .62, .72), (17.5, 3.5, 100, .62, .72), lo=True)
-    put('shrub_round', *[(x, z, r, s) for x, z, r, s in zip(np.r_[num(-14, -5, 8), num(33, 48, 12)], num(-3, 5.6, 20), num(0, 360, 20), num(.7, 1.4, 20))], lo=True); put('bougainvillea', (.4, 5.9, 0, .9), (29.7, 3.0, 90, 1), (9.7, .9, 0, .8), (20.3, .9, 90, .8), (-3, 23.6, 0, 1), (-3.4, 21.4, 50, 1.1), spare=('p_bark',))
-    put('stone_elephant', (12.2, 5.6, 12, .86, .5), (17.8, 5.6, -12, .86, .5)); put('flagpole', (9.2, 7.45, 0), (20.8, 7.45, 0)); put('bench', (11.6, 20.6, 90), (18.4, 20.6, -90)); put('bin', (11.7, 19.0), (18.9, 18.95), (3.2, 23.9)); put('hydrant', (1.7, 18.95, 0)); put('news_rack', (22.6, 18.75, 0)); put('bollard', *[(x, 11.7) for x in (12.8, 17.2)], *[(x, 18.35) for x in (12.8, 17.2)], *[(x, 28.9) for x in (14.4, 16.6)])
+    put('agave', *[(x, z, r, s) for x, z, r, s in zip(num(-7, -1.6, 4), num(3.4, 6.2, 4), num(0, 360, 4), num(.7, 1.1, 4))], *[(x, z, r, s) for x, z, r, s in zip(num(31.5, 38, 4), num(2.5, 6, 4), num(0, 360, 4), num(.7, 1.1, 4))], (12.5, 3.5, 30, .62, .72), (17.5, 3.5, 100, .62, .72), lo=True)
+    put('shrub_round', *[(x, z, r, s) for x, z, r, s in zip(np.r_[num(-14, -5, 5), num(33, 48, 6)], num(-3, 5.6, 11), num(0, 360, 11), num(.9, 1.6, 11))], lo=True); put('bougainvillea', (.4, 5.9, 0, .9), (29.7, 3.0, 90, 1), (9.7, .9, 0, .8), (20.3, .9, 90, .8), (-3, 23.6, 0, 1), (-3.4, 21.4, 50, 1.1), spare=('p_bark',))
+    put('stone_elephant', (12.2, 5.75, 10, .74, .5), (17.8, 5.75, -10, .74, .5)); put('flagpole', (9.2, 7.45, 0), (20.8, 7.45, 0)); put('bench', (11.6, 20.6, 90), (18.4, 20.6, -90)); put('bin', (11.7, 19.0), (18.9, 18.95), (3.2, 23.9)); put('hydrant', (1.7, 18.95, 0)); put('news_rack', (22.6, 18.75, 0)); put('bollard', *[(x, 11.7) for x in (12.8, 17.2)], *[(x, 18.35) for x in (12.8, 17.2)], *[(x, 28.9) for x in (14.4, 16.6)])
     put('hotdog_cart', (24.6, 21.8)); put('cafe_table', (23.6, 23.6), (25.6, 24.6, 30)); put('cafe_stool', (22.9, 23.6), (24.3, 23.6), (24.9, 24.6), (26.3, 24.6)); put('busker_case', (20.4, 25.3, 10)); put('amp_stack', (18.9, 24.0, 20)); put('mic_stand', (20.1, 24.75, 0)); put('traffic_signal', (17.35, 15, -90, .82), (12.65, 15, 90, .82)); put('rope_140', (8.8, 22.9), (10.2, 22.9)); put('stanchion', (8.1, 22.9), (9.5, 22.9), (10.9, 22.9))
     seats = ('p_leather', 'p_plastic'); put('car_limo', (8.2, 9.2, 90), spare=seats); put('car_taxi', (6, 26.6, 90), (23.8, 9.2, -90), spare=seats)

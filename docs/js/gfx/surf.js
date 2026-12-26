@@ -785,6 +785,9 @@ const LOOSE = {
     float surge = 1.0 + 0.07 * sin(born * 1.7 + a.x * 2.1) + 0.05 * sin(born * 4.3 + a.x) + 0.03 * (seed.y - 0.5);
     vec3 v = vec3((seed.z - 0.5) * 0.16, b.x * surge, b.y * surge * (1.0 + (seed.w - 0.5) * 0.05));
     p = a + v * tau + vec3(0.0, -${(FALL / 2).toFixed(2)} * tau * tau, 0.0); size = (0.032 + 0.03 * seed.w) * (0.8 + tau * 0.7); vA = 0.9 * step(-0.02, p.y) * smoothstep(0.0, 0.04, tau);`,
+  spout: `float life = (b.x + sqrt(b.x * b.x + ${(FALL * 2).toFixed(2)} * (a.y + 0.1))) / ${FALL.toFixed(2)}, tau = fract(uTime * uPace / life + seed.x) * life, born = uTime * uPace - tau;
+    float surge = 1.0 + 0.05 * sin(born * 1.7 + a.x * 2.1) + 0.04 * (seed.y - 0.5), run = b.y * surge * (1.0 + (seed.w - 0.5) * 0.06), side = (seed.z - 0.5) * 0.10;
+    p = a + vec3(sin(b.z) * run + cos(b.z) * side, b.x * surge, cos(b.z) * run - sin(b.z) * side) * tau + vec3(0.0, -${(FALL / 2).toFixed(2)} * tau * tau, 0.0); size = (0.026 + 0.026 * seed.w) * (0.8 + tau * 0.6); vA = 0.85 * step(-0.1, p.y) * smoothstep(0.0, 0.04, tau);`,
   fizz: `float life = 0.5 + seed.w * 0.9, k = fract(uTime * uPace / life + seed.x), n = floor(uTime * uPace / life + seed.x);
     vec2 spot = fract(vec2(sin(n * 12.9 + seed.y * 78.0), sin(n * 39.3 + seed.z * 41.0)) * 437.5); float r = sqrt(spot.x) * b.x, w = spot.y * 6.283;
     p = a + vec3(cos(w) * r, 0.01 + 0.015 * k, sin(w) * r); size = (0.03 + 0.07 * seed.y) * smoothstep(0.0, 0.7, k) * (1.0 + 0.5 * smoothstep(0.92, 1.0, k)); vA = 0.85 * (1.0 - smoothstep(0.92, 1.0, k));`,
@@ -802,7 +805,7 @@ const LOOSE_FRAG = `precision highp float; varying float vA, vRim; uniform vec3 
     #include <colorspace_fragment>
   }`;
 
-/** `kind` of LOOSE water, `n` drops from each of `sources`: `{ at, give }`, where `give` is a jet's rise, run and seconds in the air, a tub's radius or a column's height. */
+/** `kind` of LOOSE water, `n` drops from each of `sources`: `{ at, give }`, where `give` is a jet's rise, run and seconds in the air, a spout's rise, run and direction (it falls to the water of a pool, y -0.1), a tub's radius or a column's height. */
 export function looseWater(kind, sources, n, tint = 0xf4fdff) {
   const count = sources.length * n; const from = new Float32Array(count * 3); const give = new Float32Array(count * 3); const seed = new Float32Array(count * 4); const rand = seeded(`loose-${kind}-${count}`);
   for (let i = 0; i < count; i += 1) { const s = sources[Math.floor(i / n)]; from.set(s.at, i * 3); give.set([s.give].flat(), i * 3); seed.set([rand(), rand(), rand(), rand()], i * 4); }

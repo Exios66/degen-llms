@@ -97,7 +97,7 @@ def shell(x, y, r, n=7):
     yy = -(y - r * .55); a = np.arctan2(x, yy); d = np.hypot(x, yy); out = np.zeros(d.shape, int); R = r * 1.45 * (1 - .10 * (np.abs(a) / 1.1) ** 2 + .035 * np.abs(np.cos(a / 2.2 * n * math.pi / 1.0))); m = (np.abs(a) < 1.08) & (d < R); out[m] = 3; out[m & (np.abs(np.mod(a / 2.16 * n + .5, 1) - .5) > .30)] = 2; out[m & ((d > R - 1.3) | (np.abs(a) > 1.08 - 1.2 / np.maximum(d, 1)))] = 1; out[(np.abs(x) < r * .36) & (yy > -r * .10) & (yy < r * .20)] = 4; return out
 
 
-def star5(x, y, r, turn=0.): a = np.mod(np.arctan2(x, -y) + turn + TAU / 20, TAU / 5) - TAU / 10; d = np.hypot(x, y); k = np.abs(a) / (TAU / 10); return d < r / (1 + 2.1 * k)
+def star5(x, y, r, turn=0., q=.46): a = np.abs(np.mod(np.arctan2(x, -y) + turn + TAU / 20, TAU / 5) - TAU / 10); return np.hypot(x, y) < r * q * math.sin(TAU / 10) / (np.sin(a) + q * np.sin(TAU / 10 - a))
 
 
 def reef(w, d, u0=0, v0=0, P=84):

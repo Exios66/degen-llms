@@ -58,7 +58,7 @@ def leather(R, H, T, w, wide, h):
 
 def overhead(R, H, T):
     with H.group('ceiling', cut=0):
-        H.box(X0 - .1, H_, Z0 - .1, X1 + .1, H_ + .1, Z1 + .1, T.mahogany); H.box(14, H_, Z1, 17, H_ + .1, 29.4, T.mahogany)
+        H.box(X0 - .1, H_, Z0 - .1, X1 + .1, H_ + .1, Z1 + .1, T.walnut); H.box(14, H_, Z1, 17, H_ + .1, 29.4, T.walnut)
         coffers(R, T, (X0 + .55, 17.6, X1 - .55, Z1 - .45), H_, (9, 4), 3.4); coffers(R, T, (X0 + .55, Z0 + .55, X1 - .55, 7.4), H_, (9, 2), 3.4); coffers(R, T, (X0 + .55, 7.4, 8.4, 17.6), H_, (2, 4), 3.4); coffers(R, T, (22.6, 7.4, X1 - .55, 17.6), H_, (2, 4), 3.4)
         f = dome(R, T, PIT, H_, .8); q = (f[0] + 1.3, f[1] + 1.0, f[2] - 1.3, f[3] - 1.0); q = tuple(round(v / .05) * .05 for v in q); g = dome(R, T, q, f[4], .8)
         for x in np.linspace(q[0] + .6, q[2] - .6, 7): [(lamp(H, T, round(x / .05) * .05, f[4], round(z / .05) * .05), R.lamp('spot', at=(x, f[4] - .04, z), power=16, angle=40, blend=.8, radius=.05, color=WARM)) for z in (f[1] + .5, f[3] - .5)]

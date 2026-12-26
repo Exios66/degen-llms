@@ -11,6 +11,7 @@ Not cubes: glass, water, flames, screens, cards, letters, the town outside.
 | `masonry.py` | drawing a room: one grid, walls with axes of their own, frames, mouldings, patterns of stone |
 | `ornament.py` | leaves, scrolls, Greek keys, compass stars, carpets as small drawings |
 | `cubes_classic.py` | the classical hotel: piers, capitals, cornices, trays, galleries, doors, lifts, desks, lustres |
+| `cubes_street.py` | the boulevard: pavements of drawn stone, a sunk wet road with kerbs, neon of cubes that glow, pools and fountains, porte cochere, wings with arched windows, gates, garden walls |
 | `rooms/NAME.py` | a room; it wins over `../world/rooms/NAME.py` |
 | `room.py` | joins a room of cubes to `../world`: faces, light, files |
 | `things/` | furniture and what people carry, see there |

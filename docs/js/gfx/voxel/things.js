@@ -72,10 +72,10 @@ class Heap extends BatchedMesh {
 export class Things {
   /**
    * @param {object[]} list the room's things
-   * @param {{ quality: string, probes: object[], materials: import("../traced/materials.js").Materials, share?: (lamp: string) => object }} room
+   * @param {{ quality: string, probes: object[], materials: import("../traced/materials.js").Materials, share?: (lamp: string) => object, most?: number[] }} room `most`: triangles that near and far levels may add, if not what the quality allows
    */
-  constructor(list, { quality, probes = [], materials = null, share = () => null }) {
-    Object.assign(this, { list: list.filter((item) => quality !== "low" || !item.fine), quality, probes, materials, share, atlas: new Atlas(quality === "low" ? 1024 : 2048, 256), group: new Group(), meshes: [], items: [], placed: [], moving: [], own: [] }); this.group.name = "things"; this.ready = this._arrive();
+  constructor(list, { quality, probes = [], materials = null, share = () => null, most = null }) {
+    Object.assign(this, { most, list: list.filter((item) => quality !== "low" || !item.fine), quality, probes, materials, share, atlas: new Atlas(quality === "low" ? 1024 : 2048, 256), group: new Group(), meshes: [], items: [], placed: [], moving: [], own: [] }); this.group.name = "things"; this.ready = this._arrive();
   }
 
   async _arrive() {
@@ -158,7 +158,7 @@ export class Things {
     // With a wall that is open towards the eye goes what stands or hangs on it: a thing is there or not, never sliced.
     const { x: left_, y: right, z: front, w: deep } = ROOM.uWalls.value;
     for (const item of this.placed) { const { at } = item; const seen = !deep || !((eye.x < left_ && at.x < left_ + deep) || (eye.x > right && at.x > right - deep) || (eye.z > front && at.z > front - deep)); if (seen !== item.seen) { item.seen = seen; item.mesh.setVisibleAt(item.id, seen && !item.gone); } }
-    if (!this.items.length) return; const least = COARSE[this.quality] ?? COARSE.high; const most = MOST[this.quality] ?? MOST.high; const ahead = size.copy(SHARED.uFocus.value).sub(eye).setY(0).normalize();
+    if (!this.items.length) return; const least = COARSE[this.quality] ?? COARSE.high; const most = (this.most ?? MOST[this.quality]) ?? MOST.high; const ahead = size.copy(SHARED.uFocus.value).sub(eye).setY(0).normalize();
     for (const item of this.items) { const away = at.copy(item.middle).sub(eye); const behind = away.x * ahead.x + away.z * ahead.z < -item.reach; item.seen = behind ? 0 : dots / Math.max(0.3, away.length() - item.reach * 0.6); }
     this.items.sort((a, b) => b.seen * b.cells.at(-1) - a.seen * a.cells.at(-1)); let [near, far] = most; const chosen = new Set();
     for (const item of this.items) {

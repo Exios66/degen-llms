@@ -21,14 +21,14 @@ export class Traffic {
     });
     this.all = this.lanes.flatMap((lane) => lane.cars.map((car) => Object.assign(car, { lane, parts: [], levels: [], was: new Vector3() })));
     // Each stands far off in a place of its own until it is told apart.
-    this.things = new Things(this.all.map((car, i) => ({ is: car.kind, at: [[1000 + i * 100, 0, 0, car.lane.dir * 90, 1]], cut: 1, lamp: "traffic", ...(car.colour != null ? { tint: new Color(car.colour).multiplyScalar(0.9).toArray() } : {}) })), { quality, probes, materials, share: () => this.glow });
+    this.things = new Things(this.all.map((car, i) => ({ is: car.kind, at: [[1000 + i * 100, 0, 0, car.lane.dir * 90, 1]], cut: 1, lamp: "traffic", ...(car.colour != null ? { tint: new Color(car.colour).multiplyScalar(0.9).toArray() } : {}) })), { quality, probes, materials, share: () => this.glow, ...(quality === "high" ? { most: [2.4e4, 1.4e4] } : {}) });
     this.ready = this.things.ready.then(() => { if (!this.over) this._park(); });
   }
 
   _park() {
     const whose = (x) => this.all[Math.round((x - 1000) / 100)]; const { things } = this;
     for (const item of things.placed) whose(item.at.x).parts.push(item); for (const item of things.items) whose(item.middle.x).levels.push(item);
-    this.all.forEach((car, i) => car.was.set(1000 + i * 100, 0, 0)); for (const mesh of things.meshes) { mesh.frustumCulled = false; mesh.perObjectFrustumCulled = false; mesh.castShadow = mesh.name === "things-cubes"; } this.group.add(things.group);
+    this.all.forEach((car, i) => car.was.set(1000 + i * 100, 0, 0)); for (const mesh of things.meshes) { mesh.frustumCulled = false; mesh.castShadow = mesh.name === "things-cubes"; } this.group.add(things.group);
     // The dark under a car, which no sky reaches.
     const plane = new PlaneGeometry(1, 1).rotateX(-HALF); const dark = new MeshBasicMaterial({ map: canvasTexture("traffic-shade", 64, 64, (ctx) => { const g = ctx.getImageData(0, 0, 64, 64); for (let y = 0; y < 64; y += 1) for (let x = 0; x < 64; x += 1) { const e = (t) => Math.min(1, Math.max(0, (1 - Math.abs(t / 31.5 - 1)) * 3.2)); const k = e(x) * e(y); g.data.set([0, 0, 0, 215 * k * k * (3 - 2 * k)], (y * 64 + x) * 4); } ctx.putImageData(g, 0, 0); }), transparent: true, depthWrite: false, toneMapped: false });
     this.shade = new InstancedMesh(plane, dark, this.all.length); this.shade.instanceMatrix.setUsage(DynamicDrawUsage); this.shade.frustumCulled = false; this.shade.layers.set(NO_MIRROR); this.shade.renderOrder = 1; this.group.add(this.shade); this._place();

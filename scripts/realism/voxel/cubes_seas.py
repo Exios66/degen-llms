@@ -11,20 +11,20 @@ from masonry import CELL, dice, noise, relief, speck, veins
 from cubes_classic import *
 from shapes import at, letters, quad
 
-GLOW, WARM, COVE = (1, .86, .64), (1, .93, .82), (1, .78, .52)
+GLOW, WARM, COVE = (1, .87, .68), (1, .93, .82), (1, .83, .62)
 MATS = {'neon': dict(emit=[5, 5, 5], color=[.6, .6, .6], rough=.4, metal=0), 'neon_soft': dict(emit=[2.6, 2.6, 2.6], color=[.6, .6, .6], rough=.4, metal=0), 'screen': dict(color=[.02, .02, .022], emit=[.55, .42, .30], rough=.2, metal=0)}
 
 
 def seas(H):
     T = looks(H); L = H.look; one = lambda name, tones, field=None, **k: (setattr(T, name, L(tones, field, **k)), setattr(T, name + '1', L(tones, field, **{**k, 'grain': 1}))); pol = dict(rough=.22, vary=.05, coat=.7)
     grain = lambda i, j, k: np.clip(1.5 + 1.5 * noise(i * .05, j * .5, k * .05, 31) + .5 * noise(i * .3, j * 1.7, k * .3, 32), 0, 2.99) // 1
-    one('mahogany', [0x4a1f12, 0x572616, 0x632e1a], grain, **pol); one('ebony', [0x231411, 0x2c1a15], speck([1, 1], 5, 6), **pol); one('burgundy', [0x5c0f1e], rough=.25, vary=.05, coat=.8); one('teal', [0x0f4a52], rough=.3, vary=.05, coat=.7); one('jade', [0x1c6a4c], rough=.3, vary=.05, coat=.7)
+    one('walnut', [0x34221a, 0x3e2a20, 0x483226], grain, **pol); one('mahogany', [0x4a1f12, 0x572616, 0x632e1a], grain, **pol); one('ebony', [0x231411, 0x2c1a15], speck([1, 1], 5, 6), **pol); one('burgundy', [0x5c0f1e], rough=.25, vary=.05, coat=.8); one('teal', [0x0f4a52], rough=.3, vary=.05, coat=.7); one('jade', [0x1c6a4c], rough=.3, vary=.05, coat=.7)
     D = carpets.damask(); silk = lambda i, j, k: D[np.mod(i + k, D.shape[0]), np.mod(j, D.shape[1])]
     T.silk = L([0xdab67c, 0xc79f60], silk, rough=.55, vary=.05); T.silk_red = L([0x7a1a28, 0x8e2834], silk, rough=.55, vary=.05); T.silk_sea = L([0x14555e, 0x1d6870], silk, rough=.55, vary=.05)
     one('capiz', [0xffd9a0, 0xffcc88, 0xffe4b8], lambda i, j, k: np.floor(dice(i // 3, j // 2, k // 3, 9) * 3), rough=.35, glow=2.6, vary=.05); one('bulb', [0xffdf9c], rough=.4, glow=9, vary=0); one('amber', [0xffa63a], rough=.4, glow=3.6, vary=.04)
     one('rose_glow', [0xff6a7c, 0xff8a86], speck([2, 1], 3, 2), rough=.4, glow=1.25, vary=.05); one('coral_glow', [0xff8a3a, 0xffa24c], speck([2, 1], 4, 2), rough=.4, glow=1.7, vary=.05); one('ivory_glow', [0xffe2ae], rough=.4, glow=2.6, vary=.05)
     one('soil', [0x2c1d15, 0x3a281c], speck([1, 1], 3), rough=.95, vary=.1, coat=0); one('leaf', [0x1f6b34, 0x2c8040, 0x185a2c], speck([2, 1, 1], 8, 3), rough=.5, vary=.1); one('red_pile', [0x8c1424, 0x7a101e], speck([2, 1], 39), rough=.95, vary=.08); one('palm', [0xe9dcc0, 0xe2d2b0], veins(50, 0, 21, 2), rough=.35, vary=.06, tilt=.08); one('chrome', [0xc9ced4], rough=.18, metal=1, vary=.05, tilt=.3)
-    one('dice_gold', [0xf6cc70, 0xf0c060], rough=.36, metal=1, vary=.03, tilt=.06)
+    one('dice_red', [0xb0121f, 0xba1826], rough=.12, coat=1, vary=.02, tilt=.03)
     D_ = copy.copy(T); D_.white, D_.white1, D_.ivory, D_.ivory1, D_.honey, D_.honey1, D_.cream, D_.column, D_.column1, D_.brown, D_.brown1, D_.pale, D_.pale1 = T.mahogany, T.mahogany1, T.mahogany, T.mahogany1, T.silk, T.silk, T.cream, T.mahogany, T.mahogany1, T.black, T.black1, T.black, T.black1; T.dark = D_
     G_ = copy.copy(D_); G_.white1 = G_.ivory1 = T.gold1; T.gilt = G_; return T
 
@@ -109,12 +109,12 @@ def picture(H, T, w, u, v, C, g=2, d=0):
 # ── ceilings ──
 def coffers(R, T, box_, y, cells, lamp_=6.0, deep=.35, bowls=1, skip=()):
     """a field of sunk panels between mahogany beams: in every one gold leaf, a rosette of light: bowls of capiz and, between them, sunk lamps"""
-    H = R.hall; x0, z0, x1, z1 = box_; nx, nz = cells; s5 = lambda v: round(v / .05) * .05; X = [s5(x0 + (x1 - x0) * i / nx) for i in range(nx + 1)]; Z = [s5(z0 + (z1 - z0) * i / nz) for i in range(nz + 1)]; b = .175; M, G, W = T.mahogany1, T.gold1, T.cream1
+    H = R.hall; x0, z0, x1, z1 = box_; nx, nz = cells; s5 = lambda v: round(v / .05) * .05; X = [s5(x0 + (x1 - x0) * i / nx) for i in range(nx + 1)]; Z = [s5(z0 + (z1 - z0) * i / nz) for i in range(nz + 1)]; b = .175; M, G, W = T.walnut1, T.gold1, T.cream1
     for i in range(nx):
         for k in range(nz):
             if (i, k) in skip: continue
             q = (X[i] + b, Z[k] + b, X[i + 1] - b, Z[k + 1] - b); b = .15 if False else b; q = tuple(s5(v) for v in q); H.box(q[0], y - .05, q[1], q[2], y + deep, q[3], None); H.box(q[0] - .05, y + deep, q[1] - .05, q[2] + .05, y + deep + .05, q[3] + .05, T.cream)
-            H.ring(q, y - .025, y, -.05, G); H.ring(q, y, y + deep + .05, -.05, T.mahogany); H.ring(q, y + .05, y + .075, .05, G); H.ring(q, y + .075, y + .15, .10, M); H.ring(q, y + .15, y + .20, .075, W); H.ring(q, y + .20, y + deep, .05, W); H.ring(q, y + deep - .075, y + deep, .15, G, .05); H.ring(q, y + deep - .05, y + deep, .20, W, .15); w, d = q[2] - q[0], q[3] - q[1]; H.ring(q, y + deep - .025, y + deep, .40, G, .375)
+            H.ring(q, y - .025, y, -.05, G); H.ring(q, y, y + deep + .05, -.05, T.walnut); H.ring(q, y + .05, y + .075, .05, G); H.ring(q, y + .075, y + .15, .10, M); H.ring(q, y + .15, y + .20, .075, W); H.ring(q, y + .20, y + deep, .05, W); H.ring(q, y + deep - .075, y + deep, .15, G, .05); H.ring(q, y + deep - .05, y + deep, .20, W, .15); w, d = q[2] - q[0], q[3] - q[1]; H.ring(q, y + deep - .025, y + deep, .40, G, .375)
             x, z = (q[0] + q[2]) / 2, (q[1] + q[3]) / 2
             if (i + k) % 2 == 0 and bowls: bowl(H, T, x, y + deep, z, .36); R.lamp('area', at=(x, y - .10, z), power=lamp_, size=(.8, .8), color=GLOW); R.lamp('area', at=(x, y + .14, z), to=(0, 1, .01), power=lamp_ * .10, size=(.7, .7), color=COVE)
             else: [(lamp(H, T, s5(x + a * w * .27), y + deep, s5(z + c * d * .27)), R.lamp('spot', at=(s5(x + a * w * .27), y + deep - .04, s5(z + c * d * .27)), power=lamp_ * .8, angle=62, blend=.8, radius=.05, color=WARM)) for a in (-1, 1) for c in (-1, 1)]
@@ -235,7 +235,7 @@ def till(R, T, x0, x1, back, front, h=4.6, windows=4, label='Cashier', top=1.1, 
 
 def desk(R, T, x, z, w, d, title, h=1.075, body=None):
     """a counter seen from all sides, lettered in front"""
-    H = R.hall; bar(H, T.dark, (x - w / 2, z - d / 2, x + w / 2, z + d / 2), h, max(2, round(w / .9))); W = H.wall(x, 0, z + d / 2, 0); n = q_(w / 2); W.cells(-n + 4, 12, 0, n - 4, q_(h) - 9, 2, body or T.teal1); W.frame(-n + 3, 11, n - 3, q_(h) - 8, 1, 3, T.gold1); words(R, title, x, .52, z + d / 2 + .05, 0, .21, .02, 'brass', wide=w - .5, rim=.004)
+    H = R.hall; bar(H, T.dark, (x - w / 2, z - d / 2, x + w / 2, z + d / 2), h, max(2, round(w / .9))); W = H.wall(x, 0, z + d / 2, 0); n = q_(w / 2); W.cells(-n + 4, 12, 0, n - 4, q_(h) - 9, 2, body or T.teal1); W.frame(-n + 3, 11, n - 3, q_(h) - 8, 1, 3, T.gold1); words(R, title, x, .52, z + d / 2 + .05, 0, .21, .02, 'neon', wide=w - .5, tone=(1., .68, .30)); R.lamp('area', at=(x, h - .06, z + d / 2 + .16), to=(0, -1, -.6), power=1.2, size=(w - .4, .05), color=WARM)
 
 
 def rope(R, x, z, r, n=2, step=1.0):
@@ -250,11 +250,11 @@ def eye(H, T, x, y, z, r):
 
 def die(H, T, c, s, turn, look, pips, faces=(1, 2, 3)):
     """a die of edge s about c, turned by a matrix; pips are sunk"""
-    M = np.array(turn); h = s / 2; R_ = s * .92; k = np.arange(-R_, R_, CELL) + CELL / 2; o = np.round(np.array(c) / CELL) * CELL; P = np.stack(np.meshgrid(k, k, k, indexing='ij'), -1).reshape(-1, 3); Q = P @ M; A = np.abs(Q); a = np.sort(A, 1); inn = (A < h).all(1) & (a[:, 1] + a[:, 2] < s * .955) & (a.sum(1) < s * 1.36); dots(H, P[inn] + o, look); S = {1: [(0, 0)], 2: [(-1, 1), (1, -1)], 3: [(-1, 1), (0, 0), (1, -1)], 4: [(-1, 1), (1, 1), (1, -1), (-1, -1)], 5: [(-1, 1), (1, 1), (1, -1), (-1, -1), (0, 0)], 6: [(-1, 1), (1, 1), (1, -1), (-1, -1), (-1, 0), (1, 0)]}
+    M = np.array(turn); h = s / 2; R_ = s * .92; k = np.arange(-R_, R_, CELL) + CELL / 2; o = np.round(np.array(c) / CELL) * CELL; P = np.stack(np.meshgrid(k, k, k, indexing='ij'), -1).reshape(-1, 3); Q = P @ M; A = np.abs(Q); a = np.sort(A, 1); inn = (A < h).all(1) & (a[:, 1] + a[:, 2] < s * .955) & (a.sum(1) < s * 1.36); dots(H, P[inn] + o, look); rim = inn & (a[:, 1] > h - CELL * 1.6); dots(H, P[rim] + o, T.gold1); S = {1: [(0, 0)], 2: [(-1, 1), (1, -1)], 3: [(-1, 1), (0, 0), (1, -1)], 4: [(-1, 1), (1, 1), (1, -1), (-1, -1)], 5: [(-1, 1), (1, 1), (1, -1), (-1, -1), (0, 0)], 6: [(-1, 1), (1, 1), (1, -1), (-1, -1), (-1, 0), (1, 0)]}
     for ax in range(3):
         for sg in (-1, 1):
             n = faces[ax] if sg > 0 else 7 - faces[ax]; u, v = Q[:, (ax + 1) % 3], Q[:, (ax + 2) % 3]; f = (Q[:, ax] * sg > h - CELL * 1.7) & inn
-            for p, q in S[n]: m = f & (np.hypot(u - p * s * .26, v - q * s * .26) < s * .095); m.any() and dots(H, P[m] + o, pips)
+            for p, q in S[n]: m = f & (np.hypot(u - p * s * .26, v - q * s * .26) < max(s * .085, CELL * 1.6)); m.any() and dots(H, P[m] + o, pips)
 
 
 def rot(x=0, y=0, z=0):
@@ -262,11 +262,11 @@ def rot(x=0, y=0, z=0):
 
 
 def dice_fountain(R, T, x, z, k=1.0):
-    """two golden dice falling onto a drum full of blossoms"""
+    """two red dice with golden edges on a drum full of blossoms"""
     H = R.hall; e = .85 * k; drum(H, x, z, 0, e, 0, .10, T.black1); drum(H, x, z, 0, e - .025, .10, .125, T.gold1); drum(H, x, z, 0, e - .075, .125, .40, T.mahogany1); drum(H, x, z, 0, e - .025, .40, .425, T.gold1); drum(H, x, z, 0, e, .425, .50, T.black1); drum(H, x, z, 0, e - .10, .45, .50, T.soil1); n = 16
     for i in range(n): a = i * TAU_ / n; dots(H, [(x + (e - .075) * math.sin(a), y, z + (e - .075) * math.cos(a)) for y in np.arange(.14, .39, .02)], T.gold1)
     put(R, 'dice_bloom', *[(x + (e - .22) * math.sin(i * TAU_ / 7), z + (e - .22) * math.cos(i * TAU_ / 7), 51 * i, .62 * k, .44) for i in range(7)], model='bed_bloom', cut=1)
-    die(H, T, (x, .50 + .33 * k, z), .66 * k, rot(), T.dice_gold1, T.black1, (3, 5, 6)); die(H, T, (x, .50 + .95 * k, z), .58 * k, rot(0, 45, 0), T.dice_gold1, T.black1, (2, 6, 4)); R.lamp('area', at=(x, .56, z + e - .1), to=(0, .8, -.5), power=.5, size=(1.1, .1), color=COVE)
+    die(H, T, (x, .50 + .33 * k, z), .66 * k, rot(), T.dice_red1, T.ivory1, (3, 5, 6)); die(H, T, (x, .50 + .95 * k, z), .58 * k, rot(0, 45, 0), T.dice_red1, T.ivory1, (2, 6, 4)); R.lamp('area', at=(x, .56, z + e - .1), to=(0, .8, -.5), power=.5, size=(1.1, .1), color=COVE)
 
 
 def turntable(R, T, x, z, r=2.0):
@@ -316,12 +316,12 @@ def neonarch(R, T, x, z, w, text, y=2.75):
             c = x + s * w / 2; H.box(c - .30, 0, z - .30, c + .30, .15, z + .30, T.black1); H.box(c - .275, .15, z - .275, c + .275, .175, z + .275, T.gold1); H.box(c - .25, .175, z - .25, c + .25, .55, z + .25, T.mahogany1); H.box(c - .275, .55, z - .275, c + .275, .60, z + .275, T.gold1)
             for i in range(6): a = .6 + i * .36; drum(H, c, z, 0, .125, a, a + .36, T.palm1); drum(H, c, z, 0, .15, a + .31, a + .36, T.gold1)
             H.box(c - .175, y, z - .175, c + .175, y + .05, z + .175, T.gold1); H.box(c - .125, y + .05, z - .125, c + .125, y + .20, z + .125, T.mahogany1)
-    with H.group('arches', cut=0, light=0):
+    with H.group('arches', cut=1, light=0):
         T.tubes = getattr(T, 'tubes', None) or {n: H.look([c], rough=.4, glow=3.2, vary=.02, grain=1) for n, c in NEON.items()}; h = w / 2
         for k, (dr, tone) in enumerate(((0, 'aqua'), (.13, 'coral'), (.26, 'aqua'))): t = np.linspace(0, math.pi, 1400); dots(H, np.stack([x + (h - dr) * np.cos(t), y + .15 + (1.05 - dr) * np.sin(t), np.full(t.shape, z)], 1), T.tubes[tone], 2)
         t = np.linspace(0, math.pi, 1400); [dots(H, np.stack([x + (h + .06) * np.cos(t), y + .15 + 1.11 * np.sin(t), np.full(t.shape, z + e)], 1), T.gold, 2) for e in (-.05, 0, .05)]
         for s in (-1, 1): H.box(x + s * h * .45 - .0125, y + .9, z, x + s * h * .45 + .0125, y + 1.1, z + .025, T.gold1)
-    with H.group('arches', cut=0, light=0): sign(R, T, text, x, y + .62, z, 0, w * .62, .48, T.teal1, .30, .12, tone=(1., .42, .32), lamp_=.5)
+    with H.group('arches', cut=1, light=0): sign(R, T, text, x, y + .62, z, 0, w * .62, .48, T.teal1, .30, .12, tone=(1., .42, .32), lamp_=.5)
     for s in (-1, 1): R.lamp('area', at=(x, y + .4, z + s * .5), to=(0, -.8, s * .4), power=2.6, size=(w * .8, .3), color=(.6, 1, .92))
 
 

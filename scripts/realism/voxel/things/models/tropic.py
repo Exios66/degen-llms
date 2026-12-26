@@ -72,7 +72,7 @@ def wheel(v, R, n, tones, hub, pegs, rim=GOLD, back='lacquer #1a1014', prize=Non
 
 
 @thing('mega_wheel', cell=.025, seed=8, far='half', hang=True)
-def mega_wheel(v): wheel(v, 1.25, 24, ['soft #e0503a', 'soft #12707a', 'soft #f0a03a', 'soft #2a3f8a', 'soft #c43a6a', 'soft #2a9a7a'], 'soft #7a1430', 'gold #f0c468', prize='glow #ffd060')
+def mega_wheel(v): wheel(v, 1.25, 24, ['lacquer #e0503a', 'lacquer #12707a', 'lacquer #f0a03a', 'lacquer #2a3f8a', 'lacquer #c43a6a', 'lacquer #2a9a7a'], 'lacquer #7a1430', 'gold #f0c468', prize='glow #ffd060')
 
 
 @thing('big_six', cell=.0125, seed=9, far='half', hang=True)

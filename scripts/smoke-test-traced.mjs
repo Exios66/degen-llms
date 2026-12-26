@@ -79,7 +79,9 @@ check("materials have their pictures", () => {
 });
 
 check("what the rooms share is small enough", () => {
-  const sum = (dir) => readdirSync(join(world, dir)).filter((f) => f.endsWith(".webp")).reduce((n, f) => n + statSync(join(world, dir, f)).size, 0); const [high, low] = [sum("tex") + statSync(join(world, "traffic.glb")).size, sum("tex/low")];
+  // What drives on the boulevard comes from the things of cubes, near and far.
+  const cars = ["car_saloon", "car_sport", "car_suv", "car_taxi", "car_limo", "bus", "billboard_truck"].flatMap((name) => [`${name}.vox`, `${name}_lo.vox`]).reduce((n, f) => n + statSync(join(world, "things", f)).size, 0);
+  const sum = (dir) => readdirSync(join(world, dir)).filter((f) => f.endsWith(".webp")).reduce((n, f) => n + statSync(join(world, dir, f)).size, 0); const [high, low] = [sum("tex") + cars, sum("tex/low")];
   assert.ok(high <= 8e6, `${(high / 1e6).toFixed(1)} MB of materials and cars`); assert.ok(low <= 1.5e6, `${(low / 1e6).toFixed(1)} MB of materials on low`);
 });
 

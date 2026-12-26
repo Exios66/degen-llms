@@ -11,6 +11,7 @@ import { SHARED, SKY, canvasTexture } from "../../../js/gfx/kit.js";
 import { NO_MIRROR } from "../../../js/gfx/post.js";
 import { Skyline } from "../../../js/gfx/skyline.js";
 import { loadLook } from "../../../js/gfx/skyline-sums.js";
+import { looseWater } from "../../../js/gfx/surf.js";
 import { ROOM } from "../../../js/gfx/traced/light.js";
 import { Materials } from "../../../js/gfx/traced/materials.js";
 import { loadCubes, loadRoom } from "../../../js/gfx/traced/room-files.js";
@@ -41,7 +42,7 @@ function footprints() {
 }
 
 /** `"y>6.4"`: whether the camera stands where this thing is not to be drawn. */
-function hiding(rule) { const [, axis, sign, at] = /^\s*([xyz])\s*([<>])\s*(-?[\d.]+)/.exec(rule) ?? []; return axis ? (eye) => (sign === ">" ? eye[axis] > at : eye[axis] < at) : () => false; }
+function hiding(rule) { const all = rule.split("&").map((part) => { const [, axis, sign, at] = /^\s*([xyz])\s*([<>])\s*(-?[\d.]+)/.exec(part) ?? []; return axis ? (eye) => (sign === ">" ? eye[axis] > at : eye[axis] < at) : () => false; }); return (eye) => all.every((is) => is(eye)); }
 
 export class TracedRoom extends Room {
   _build() {
@@ -71,7 +72,7 @@ export class TracedRoom extends Room {
     this.lighting.onProbe = (probe) => this._mirrored(probe); this._city(spec);
     const arrived = this.lighting.arrive(this.light.at(this.clock).hour, this.bearing); this._model(files.model.scene, spec); if (files.cubes) this._cubes(files.cubes); if (spec.reef) this._swim(spec.reef); if (spec.things) await this._furnish(spec.things); if (this.over) return this;
     await Promise.all([arrived, this.materials.ready, this.city?.ready, this.ring?.ready]); if (this.over) return this;
-    await this.lighting.maps.need(this.lighting.shares); this._live(); if (this.screens) this.tickers.push(playScreens(this.screens, this.quality)); await this._drive(spec); if (this.over) return this; this._keep(spec); if (spec.water !== false) this._pools(); this._paint(); if (this.cubes?.mirrors && this.tier.mirror) this._reflect().catch((error) => { console.warn(error); }); return this;
+    await this.lighting.maps.need(this.lighting.shares); this._live(); if (this.screens) this.tickers.push(playScreens(this.screens, this.quality)); await this._drive(spec); if (this.over) return this; this._keep(spec); if (spec.water !== false) this._pools(); this._spouts(spec); this._paint(); if (this.cubes?.mirrors && this.tier.mirror) this._reflect().catch((error) => { console.warn(error); }); return this;
   }
 
   /**
@@ -181,6 +182,11 @@ export class TracedRoom extends Room {
     if (!this.theme.water) return; const before = this.scene.children.length; this._water();
     // Its basin and rim are in the model.
     for (const o of this.scene.children.slice(before)) if (o.isMesh && o.material?.isMeshStandardMaterial) o.visible = false;
+  }
+
+  /** Fountains: `spouts` of the room are [x, y, z, rise, run, direction in degrees], thrown up and falling into the pools. */
+  _spouts({ spouts }) {
+    if (!spouts?.length) return; const water = looseWater("spout", spouts.map(([x, y, z, rise, run, way]) => ({ at: [x, y, z], give: [rise, run, (way * Math.PI) / 180] })), this.quality === "low" ? 16 : 40, 0xe4f8ff); water.name = "spouts"; water.layers.set(NO_MIRROR); this.scene.add(water);
   }
 
   /** The room has a new picture of itself: everything near it shows that. */

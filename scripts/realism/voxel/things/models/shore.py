@@ -148,3 +148,21 @@ def beach_bag(v):
     v.lathe([(.18, 0), (.23, .2), (.20, .325)], c=speck('cloth #d6ac68', 'cloth #c29650', w=(3, 2)), sq=2.8); v.ring(.13, .014, 0, .36, 0, 'leather #6a3f24', ax='z'); v.tube([(-.1, .30, 0), (.08, .44, .03)], .055, 'cloth #2a938f')
     for x in (.34, .48): v.box(x, x + .1, 0, .025, .1, .35, 'rubber #e2703a', r=.01); v.line([(x + .01, .035, .2), (x + .05, .05, .15), (x + .09, .035, .2)], 'rubber #f1f0ec')
     v.cyl(.38, -.18, 0, .16, .034, c='plastic #e8b52c'); v.cyl(.38, -.18, .16, .2, .02, c=WHITE)
+
+
+@thing('hedge_tall', cell=.05, seed=9, far='draw')
+def hedge_tall(v):
+    """a grown hedge, 4.6 m wide and as high as a man, to stand at the edge of the land: clumps of leaves that push out and fall back, dark between them, an uneven crown. Its back is plain and costs nothing"""
+    G = ['leaf #1c3a1e', 'leaf #274a26', 'leaf #335c2e', 'leaf #437038', 'leaf #588246']; w, dp, c = 4.6, .95, .30
+    def clumps(a, b, seed):
+        """how far a place lies behind the front of its clump of leaves (0 to 1), and which clump it is: round tufts on a loose grid"""
+        far, who = np.full(np.shape(a), 9.), np.zeros(np.shape(a)); A, B = np.floor(a / c).astype(int), np.floor(b / c).astype(int)
+        for p in (-1, 0, 1):
+            for q in (-1, 0, 1):
+                n = hash3(A + p, B + q, 0, seed); d = np.hypot(a / c - (A + p + .2 + .6 * n), (b / c - (B + q + .2 + .6 * hash3(A + p, B + q, 1, seed))) * 1.25) + .55 * hash3(A + p, B + q, 2, seed); near = d < far; far, who = np.where(near, d, far), np.where(near, n, who)
+        return np.clip(far, 0, 1.2) / 1.2, who
+    def f(X, Y, Z):
+        e, _ = clumps(X, Y, 5); g, _ = clumps(Z + 7, Y, 6); t, _ = clumps(X, Z + 3, 7); lean = .10 * np.clip(Y / 2, 0, 1) ** 2
+        return (Y < 2.18 + .06 * np.sin(X * 2.1) - .34 * t ** 1.5) & (np.abs(X) < w / 2 - .24 * g ** 1.5) & (np.abs(Z) < dp / 2 - .26 * e ** 1.5 - lean)
+    def tone(i, j, k, x, y, z): e, n = clumps(x, y, 5); return G, np.clip(3.4 - 3.2 * e + 1.3 * (n - .5) + .7 * np.clip(y / 2, 0, 1), 0, 4).astype(int)
+    v.sdf(f, (-w / 2, 0, -dp / 2), (w / 2, 2.25, dp / 2), tone)

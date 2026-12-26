@@ -6,17 +6,17 @@ import carpets, masonry
 from cubes_night import *
 from cubes_hotel import lintel, wool, curtain
 
-H_ = 4.8; X0, X1, Z0, Z1 = 4, 26, 8, 28; GLASS = 7.45; C_ = (15.5, 23.5); RI = 9.35; TOP = 4.30; LAMP = 'lamp_room'; DAYS = ('dawn', 'morning', 'noon', 'gold', 'dusk', 'night'); SIDE = 3.50; PIERS = (8.0, 10.65, 13.3, 15.95, 18.6, 21.25, 23.9, 26.55)
+H_ = 4.8; X0, X1, Z0, Z1 = 4, 26, 8, 28; GLASS = 7.45; C_ = (15.5, 23.5); RI = 9.35; TOP = 4.50; LAMP = 'lamp_room'; DAYS = ('dawn', 'morning', 'noon', 'gold', 'dusk', 'night'); SIDE = 3.50; PIERS = (8.0, 10.65, 13.3, 15.95, 18.6, 21.25, 23.9, 26.55)
 
 
 def build(R):
     R.volume = (4.6, 8.2, 25.4, 27.6, 1.9, [.4, 1.3, 2.6, 4.3]); R.world = dict(place='skyfall_lounge', bearing=17.8, gain=1.9, portals=[((15, 2.3, GLASS + .10), (0, 0, 1), 21.8, 3.9), ((X0 + .05, 1.9, 17.3), (1, 0, 0), 18.4, 3.2), ((X1 - .05, 1.9, 17.3), (-1, 0, 0), 18.4, 3.2)])
     R.layers = {'always': dict(spp=22), LAMP: dict(spp=24, share=[[-6, 1], [4, .8], [16, .5]]), **{'day_' + h: dict(spp=14, less=2) for h in DAYS}}; R.cubes = True; R.even = True; R.look = f'always+{LAMP}+day_night'; R.extra['materials'] = {k: dict(v) for k, v in MATS.items()}
-    R.extra['grade'] = {'contrast': 1.22, 'sat': 1.10, 'bloom': .16}; R.extra['deep'] = [.5, 2.0]; R.white = (1.66, 1.70, 1.86); R.cell = 60; R.coarse = dict(least={}, flat=('rugs',)); R.extra['city'] = dict(place='skyfall_lounge', bearing=17.8, lens=1.5, dip=3.0)
+    R.extra['grade'] = {'contrast': 1.22, 'sat': 1.10, 'bloom': .16}; R.extra['deep'] = [.5, 2.0]; R.white = (1.66, 1.70, 1.86); R.cell = 60; R.coarse = dict(least={}, flat=('rugs',)); R.extra['city'] = dict(place='skyfall_lounge', bearing=17.8, lens=1.12, dip=3.0, bright=2.4)
     box_ = ((X0, 0, GLASS), (X1, H_, Z1)); R.probes = [((15.5, 2.0, 20), *box_), ((15.5, 1.9, 11), *box_)]; R.camera = dict(roof=H_ - .1, min=[X0 + .5, Z0 + 1], max=[X1 - .5, 36], end=Z1 - .3, front=True, back=.015, walls=[X0, X1, Z1 - .09]); R.signed = ['hotel_tower']; R.seats = []; R.keep = []
     R.views = dict(game=((15.5, 2.9, 27.8), (15.5, 2.0, 18.4), 46), door=((15.5, 2.9, 32.6), (15.5, 2.0, 23), 46), window=((13, 2.9, 16.4), (13, 2.0, 7), 46), piano=((8.2, 2.9, 21.4), (8.2, 2.0, 12), 46), tower=((22.6, 2.9, 21.4), (22.6, 2.0, 12), 46), west=((9.4, 2.9, 28.6), (9.0, 2.0, 19), 46), east=((21.6, 2.9, 28.6), (22, 2.0, 19), 46), bar=((15.5, 2.9, 23.6), (15.5, 2.0, 14), 46), plan=((15, 25, 17.6), (15, 0, 17.5), 60))
     H = R.hall = masonry.Hall((.4, -.2, 6.6), (29.6, 5.6, 30)); H.seeds = [(15.5, 1.5, 18.2)]; T = night(H, C_); H.fields[''] = {'cut': 0}
-    shell(R, H, T); glazing(R, H, T); overhead(R, H, T); ground(R, H, T); bar(R, H, T); terrace(R, H, T); furnish(R, H, T); hours(R)
+    shell(R, H, T); glazing(R, H, T); overhead(R, H, T); ground(R, H, T); bar(R, H, T); terrace(R, H, T); furnish(R, H, T); hours(R); brighter(R, 2.4, LAMP)
 
 
 def shell(R, H, T):
@@ -43,21 +43,21 @@ def glazing(R, H, T):
 
 
 def overhead(R, H, T):
-    lintel(R, X0 - .2, X1 + .2, H_, 27.9); y0, y1 = 3.95, 4.50
+    lintel(R, X0 - .2, X1 + .2, H_, 27.9); y0, y1 = 4.05, 4.50
     with H.group('ceiling', cut=0):
         H.box(X0 - .1, H_, 7.35, X1 + .1, H_ + .1, Z1 + .1, T.coal); H.box(14, 3.2, Z1, 17, 3.3, 29.4, T.smoked)
         H.shape_(X0, H_, GLASS, X1, H_ + .35, Z1, None, lambda X, Y, Z: (np.hypot(X - C_[0], Z - C_[1]) < 8.4)); H.box(X0, H_ + .35, 13, X1, H_ + .45, Z1 + .1, T.dusk); H.shape_(X0, H_ - .05, 12, X1, H_ + .35, Z1, T.dusk, lambda X, Y, Z: (lambda r: (r >= 8.4) & (r < 8.5))(np.hypot(X - C_[0], Z - C_[1]))); H.shape_(X0, H_ - .025, 12, X1, H_, Z1, T.line1, lambda X, Y, Z: (lambda r: (r >= 8.5) & (r < 8.54))(np.hypot(X - C_[0], Z - C_[1])))
         for r in (3.0, 5.6): H.shape_(C_[0] - r - .1, H_ + .325, C_[1] - r - .1, C_[0] + r + .1, H_ + .35, Z1, T.line1, lambda X, Y, Z, r=r: np.abs(np.hypot(X - C_[0], Z - C_[1]) - r) < .02)
     with H.group('bulkhead', cut=0):
-        bend(H, T.nightlac1, C_, RI, RI + .55, y0, y1, 27.0, round_=.20); bend(H, T.line1, C_, RI + .02, RI + .10, y0 - .025, y0, 27.0); bend(H, T.darkbronze1, C_, RI + .15, RI + .50, y1, H_, 27.0, ribs=(28, .08))
-        bend(H, T.darkbronze1, C_, RI + .30, RI + .48, 3.65, y0, 26.2, lean=.18, ribs=(56, .05)); bend(H, T.line1, C_, RI + .29, RI + .42, 3.625, 3.65, 26.2)
-    with H.group('lit', cut=0, light=0): bend(H, T.sunwood, C_, RI + .34, RI + .40, 3.65, y0, 26.2, lean=.18)
+        bend(H, T.nightlac1, C_, RI, RI + .55, y0, y1, 27.0, round_=.14); bend(H, T.line1, C_, RI + .02, RI + .10, y0 - .025, y0, 27.0); bend(H, T.darkbronze1, C_, RI + .15, RI + .50, y1, H_, 27.0, ribs=(28, .08))
+        bend(H, T.darkbronze1, C_, RI + .30, RI + .48, 3.88, y0, 26.2, lean=.18, ribs=(56, .05)); bend(H, T.line1, C_, RI + .29, RI + .42, 3.85, 3.88, 26.2)
+    with H.group('lit', cut=0, light=0): bend(H, T.sunwood, C_, RI + .34, RI + .40, 3.88, y0, 26.2, lean=.18)
     n = 13
     for k in range(n):
         a = math.radians(-104 + 208 * k / (n - 1)); x, z = C_[0] + (RI + .2) * math.sin(a), C_[1] - (RI + .2) * math.cos(a)
-        if X0 + .5 < x < X1 - .5: R.lamp('area', at=(x, 3.60, z), to=(-math.sin(a), -.8, math.cos(a)), power=3.4, size=(1.7, .4), color=AMBER)
+        if X0 + .5 < x < X1 - .5: R.lamp('area', at=(x, 3.83, z), to=(-math.sin(a), -.8, math.cos(a)), power=3.4, size=(1.7, .4), color=AMBER)
         x, z = C_[0] + 8.62 * math.sin(a), C_[1] - 8.62 * math.cos(a); x > X0 + .6 and x < X1 - .6 and R.lamp('point', at=(C_[0] + 8.1 * math.sin(a), H_ + .08, C_[1] - 8.1 * math.cos(a)), power=.16, radius=.05, color=AMBER)
-    words(R, 'Skyfall', C_[0], 4.05, C_[1] - RI + .13, 0, .46, .045, 'neon', font='marc', tone=(1., .74, .42)); R.lamp('area', at=(15.5, 4.1, 14.6), to=(0, -.6, 1), power=2.6, size=(2.6, .4), color=AMBER)
+    words(R, 'Skyfall', C_[0], 4.14, C_[1] - RI + .13, 0, .33, .045, 'neon', font='marc', tone=(1., .74, .42)); R.lamp('area', at=(15.5, 4.1, 14.6), to=(0, -.6, 1), power=2.6, size=(2.6, .4), color=AMBER)
     # small stars in the ceiling, a lamp behind the larger ones
     g = np.random.default_rng(3)
     with H.group('ceiling', cut=0):

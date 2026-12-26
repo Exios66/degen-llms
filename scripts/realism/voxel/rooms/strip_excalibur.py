@@ -13,7 +13,7 @@ TORCHES = [(24.4, 7.4), (24.4, 11.45), (12.7, 3.4), (17.3, 3.4)]
 
 
 def build(R):
-    outdoors(R, 'strip_excalibur', 222, ['strip_luxor', 'excalibur_courtyard']); R.keep = ['stripTraffic', 'jetliner', 'birdFlock', 'stripFireworks']; R.extra['road'] = {'y': -D}; R.extra['materials'] = INKS
+    outdoors(R, 'strip_excalibur', 222, ['strip_luxor', 'excalibur_courtyard']); R.extra['sunFrom'] = [.75, 1.0]; R.world['low'] = dict(day_gold=(300, 16, .85), day_dawn=(75, 13, .5)); R.keep = ['stripTraffic', 'jetliner', 'birdFlock', 'stripFireworks']; R.extra['road'] = {'y': -D}; R.extra['materials'] = INKS
     R.views = dict(game=((15, 5.4, 21.5), (15, 1.6, 9), 46), south=((15, 6.4, 37), (15, 1.6, 21), 46), gate=((20.6, 2.2, 13.4), (28.5, 2.6, 8.6), 56), castle=((17, 1.8, 11), (27, 3.4, 1), 60), joust=((13, 2.2, 13), (7.2, 1.4, 6.4), 52), east=((15, 2.8, 24), (30, 2.0, 16), 56), west=((17, 2.6, 25), (3, 1.2, 17), 56), fair=((15, 3.0, 28), (7, 1.0, 21.5), 50), top=((15, 26, 33), (15, 0, 14.5), 52), rose=((15, 5, 27.5), (15, 0, 21.5), 50), arch=((15, 1.7, 9.6), (15, 2.2, 0), 58))
     R.under = [(x0 + .1, z0 + .1, x1 - .1, z1 - .1, .25, .45) for x0, z0, x1, z1 in ((6.4, 14.15, 12.3, 15.05), (17.7, 14.15, 23.6, 15.05), (3.7, 26.55, 10.3, 27.45), (19.7, 26.55, 25.3, 27.45))]
     H = R.hall = masonry.Hall((X0, -.5, Z0), (X1, 6.3, Z1)); H.box(X0, 0, Z0, X1, 6.3, Z1, None); H.seeds = [(15, 3, 9), (15, 3, 24)]; T = castle(H, looks(H))
@@ -44,9 +44,9 @@ def ground(R, H, T):
 
 def north(R, H, T):
     # the gate towards the pyramid, curtain walls to both sides
-    f, c = gatehouse(R, H, T, 15, .95, 0, gap=3.5, d=.9, h=4.05, door=2.95, side=.55); words(R, 'Luxor', 15, c * CELL - .16, f_(f, 2) - .025 + .004, size=.38, depth=.02, mat='glow_letters', res=3); curtain(H, T, X0, 11.9, .65, 1.75, .6, 'x', 'ns', 's', 2.3, 0, tooth=.45); curtain(H, T, 18.1, 28.5, .65, 1.75, .6, 'x', 'ns', 's', 2.3, 1, tooth=.45)
+    f, c = gatehouse(R, H, T, 15, .95, 0, gap=3.5, d=.9, h=4.05, door=2.95, side=.55); words(R, 'Luxor', 15, c * CELL - .16, f_(f, 2) + .004, size=.38, depth=.02, mat='glow_letters', res=3); curtain(H, T, X0, 11.9, .65, 1.75, .6, 'x', 'ns', 's', 2.3, 0, tooth=.45); curtain(H, T, 18.1, 28.5, .65, 1.75, .6, 'x', 'ns', 's', 2.3, 1, tooth=.45)
     # the castle to the right: the wall along the court, the gate between its towers, a keep behind
-    curtain(H, T, .95, 6.55, 28.75, 2.55, .6, 'z', 'ew', 'w', 1.9, 0, tooth=.45); g, c = gatehouse(R, H, T, 28.75, 9.2, -90, gap=2.4, d=1.1, h=4.45, door=3.0, side=.45); words(R, 'Excalibur', f_(g, 0) + .025 - .004, c * CELL - .16, 9.2, -90, .40, .02, 'glow_letters', res=3)
+    curtain(H, T, .95, 6.55, 28.75, 2.55, .6, 'z', 'ew', 'w', 1.9, 0, tooth=.45); g, c = gatehouse(R, H, T, 28.75, 9.2, -90, gap=2.4, d=1.1, h=4.45, door=3.0, side=.45); words(R, 'Excalibur', f_(g, 0) - .004, c * CELL - .16, 9.2, -90, .40, .02, 'glow_letters', res=3)
     k = (31.0, .4, 36.6, 6.6); H.box(*k[:1], 0, k[1], k[2], 4.9, k[3], T.chalk); H.box(k[0] - .1, 0, k[1], k[2], .5, k[3] + .1, T.rubble1); battlements(H, T, k, 4.9, 'nsew', h=.55); w = H.wall(k[0], 0, 3.5, -90)
     for u in (-80, 0, 80): lancets(w, T, u, 128, 44, 12); shield(w, T, u + 40, 128, abs(u) // 80 + 1, 34) if u < 80 else None
     w = H.wall(33.8, 0, k[3], 0); [lancets(w, T, u, 128, 44, 12) for u in (-64, 0, 64)]

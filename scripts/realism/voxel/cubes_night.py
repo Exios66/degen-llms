@@ -18,6 +18,12 @@ def night(H, about=(15.5, 23.5)):
     T.liquor = L([0xffb24a, 0xff9a34, 0xffc873], speck([2, 2, 1], 71, 4), grain=1, rough=.4, glow=1.7, vary=.03); T.star1 = L([0xfff0d4], grain=1, rough=.4, glow=5, vary=.1); T.navy1 = L([0x1f3560], rough=.9, vary=.1, grain=1); T.ochre1 = L([0xb8852e], rough=.9, vary=.1, grain=1); return T
 
 
+def brighter(R, k, *layers):
+    """at the end of build(): the lamps that light floor and seats (spots under the ceiling, and everything in the named layers) k times as strong"""
+    for l in R.lamps:
+        if l['layer'] in layers or l['kind'] == 'spot' and l['layer'] == 'always': l['power'] *= k
+
+
 def bend(H, look, c, r0, r1, y0, y1, z1, round_=0., lean=0., ribs=None):
     """a piece of a ring lying about c = (x, z), north of z1: from r0 to r1, its inner side bent like a drum by round_, leaning out by `lean` a metre of height. ribs: (how many a full turn, wide): only these pieces of it"""
     m, h = (y0 + y1) / 2, (y1 - y0) / 2; R = r1 + abs(lean) * (y1 - y0)

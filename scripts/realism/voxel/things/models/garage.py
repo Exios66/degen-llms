@@ -133,3 +133,7 @@ def drive(v):
     v.sdf(lambda x, y, z: np.abs((z - .115) + (y - .90) * .2) < .035, (-.42, .98, -.12), (.42, 1.54, .20), bands(scene, 'soft #30323e', 'soft #6a3a78', 'soft #ff7a58', 'soft #ffe9b0', 'soft #ffd060', 'soft #3a2468'))
     v.box(-.48, .48, .72, .80, .12, .40, 'lacquer #180f3a'); v.ring(.15, .018, 0, .92, .38, BLK, 'z'); v.box(-.02, .02, .80, .94, .30, .37, IRON); v.box(-.14, .14, .91, .935, .36, .39, IRON); [v.box(x, x + .05, .80, .82, .30, .35, c) for x, c in ((-.34, 'glow #ff5040'), (.29, 'glow #ffd040'))]
     v.box(-.30, .30, 0, .10, .30, 1.05, IRON); v.box(-.25, .25, .10, .40, .62, 1.02, M, r=.02); v.box(-.23, .23, .40, .50, .60, 1.02, 'leather #1c1822', r=.03); v.box(-.23, .23, .45, 1.10, .98, 1.10, 'leather #1c1822', r=.03); v.box(-.15, .15, 1.0, 1.06, .965, .98, M)
+
+
+@thing('car_golden', far='half', lean=2)
+def golden(v): sporty('gold #e2b257', 'gold #8a6426')(v)

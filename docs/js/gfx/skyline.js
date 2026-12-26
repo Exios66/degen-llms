@@ -21,6 +21,7 @@
  *             dip      degrees the horizon is lowered, for a camera that looks down on its room and would have it over the top of the picture
  *             grade    { sat, contrast } of a room's own finish (its theme), which the city then goes through unharmed
  *             stage    true round an outdoor set: a little brighter, and a breath of haze
+ *             bright   how much brighter than its photograph the lit town stands by night, behind the window of a dark room; the day stays as it is
  *             quality  "low" shows the small set and fewer lamps
  *             sharp    on "low" too the outline and the daylight on show come at full size: for a telephone with a fine screen
  *             linear   light instead of screen colours, for a traced room whose last pass has the pictures' own tone curve (traced/tone.js)
@@ -374,7 +375,7 @@ export class Skyline {
     for (const k of PICTURE_SLOTS) u[k].value = nothing();
     u.uShow.value = u.uOwn.value = 0; u.uLens.value = lens; u.uSoft.value = options.soft ?? 0.85; u.uGrade.value.set(options.grade?.sat ?? 1, Math.min(1, Math.max(0, ((options.grade?.contrast ?? 1) - 1) * 2)));
     /** Behind a set of toys in full sun the town stands a little brighter, and a breath of air farther off, than in a photograph by itself. */
-    this.stage = options.stage ? 1 : 0; u.uVeil.value = 0.3 * this.stage;
+    this.stage = options.stage ? 1 : 0; this.bright = options.bright ?? 1; u.uVeil.value = 0.3 * this.stage;
     this.mesh = new Mesh(new SphereGeometry(250, 32, 16), this.material); this.mesh.name = "skyline"; this.mesh.frustumCulled = false; this.mesh.renderOrder = 900; this.mesh.userData.owned = false;
     this.group.add(this.mesh); u.uFade.value = 1; this._coming = 0; this.faced = null; this.face(0);
     /** The small set, the layers at full size so far, how many deliveries there were, and which files this view holds. */
@@ -467,7 +468,7 @@ export class Skyline {
     const { suns } = look.sky; let i = 1; while (i < suns.length - 1 && suns[i] < height) i += 1; u.uSlice.value.set(i - 1, i, Math.min(1, Math.max(0, (height - suns[i - 1]) / (suns[i] - suns[i - 1]))));
     const { from, to } = this.day; daylights(look, height, hour.solar, this.day); u.uMix.value = this.day.mix;
     skyLight(look.veil, height, u.uVeilLight.value);
-    const share = (g) => burning(look, g, height, hour.solar); const [w, t, f, g] = LAMPS.map(share); u.uShare.value.set(w, t, f, g); u.uDayScreen.value = Math.max(0, 0.55 * (1 - t)); u.uGain.value = 1 + this.stage * (0.15 + 0.4 * Math.min(1, Math.max(0, (height + 5) / 9)));
+    const share = (g) => burning(look, g, height, hour.solar); const [w, t, f, g] = LAMPS.map(share); u.uShare.value.set(w, t, f, g); u.uDayScreen.value = Math.max(0, 0.55 * (1 - t)); u.uGain.value = (1 + this.stage * (0.15 + 0.4 * Math.min(1, Math.max(0, (height + 5) / 9)))) * (1 + (this.bright - 1) * t);
     u.uBeam.value.fromArray(look.beam).multiplyScalar(share("beam")); u.uEdge.value.fromArray(edgeColor(look, hour.clock * 120, this._edge ??= [0, 0, 0])).multiplyScalar(share("edges"));
     this._red = share("beacons"); u.uBeacon.value.fromArray(look.beacon).multiplyScalar(this._red); this.sparks.uniforms.uLit.value.set(t, g, f, 0); this.sparks.uniforms.uDark.value = Math.max(0.12, t);
     if (from !== this.day.from || to !== this.day.to) this._bind();

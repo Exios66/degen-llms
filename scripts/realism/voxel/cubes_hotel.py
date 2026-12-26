@@ -51,6 +51,10 @@ def lintel(R, x0, x1, y, z, high=3.0, side=None, **f):
     It must stand .47 m behind the front of `R.camera walls`, before which nothing is drawn. side: 'w' or 'e', a board along x0 from the depth z to x1 instead, seen from there"""
     f = {'cut': 0, **f}; ends = {None: ((x0, z), (x1, z)), 'w': ((x0, z), (x0, x1)), 'e': ((x0, x1), (x0, z))}[side]; (a, c), (b, d) = ends; e = {None: (0, .004), 'w': (-.004, 0), 'e': (.004, 0)}[side]
     q = lambda v0, v1, ex, ez: quad((a + ex, v0, c + ez), (b + ex, v0, d + ez), (b + ex, v1, d + ez), (a + ex, v1, c + ez)); R.add('mahogany', q(y + .05, y + high, 0, 0), dens=0, **f); R.add('goldleaf', q(y, y + .06, *e), dens=0, **f)
+    if side: return
+    n = max(1, round((x1 - x0) / 1.7)); w = (x1 - x0) / n; bar = lambda a, b, u, v: R.add('goldleaf', quad((a, b, z + .004), (u, b, z + .004), (u, v, z + .004), (a, v, z + .004)), dens=0, **f)      # panels in gilt frames: an upright telephone sees much of it
+    for i in range(n):
+        for g, t in ((.12, .035), (.22, .015)): p, r, lo, hi = x0 + w * i + g, x0 + w * (i + 1) - g, y + .06 + g, y + high - g; bar(p, lo, r, lo + t); bar(p, hi - t, r, hi); bar(p, lo, p + t, hi); bar(r - t, lo, r, hi)
 
 
 def crown(H, T, w, u0, u1, y, k=.62):

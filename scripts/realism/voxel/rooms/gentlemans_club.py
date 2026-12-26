@@ -15,7 +15,7 @@ def build(R):
     box_ = ((X0, 0, 2), (X1, H_, Z1)); R.probes = [((15, 2.0, 14), *box_), ((7, 1.9, 20), *box_), ((23, 1.9, 20), *box_)]; R.camera = dict(roof=H_ - .1, min=[X0 + .5, Z0 + 1], max=[X1 - .5, 36], end=Z1 - .3, front=True, back=.015, walls=[X0, X1, Z1 - .09]); R.signed = ['hotel_tower']; R.seats = []; R.keep = ['vaultDoor:live:0.025']
     R.views = dict(game=((15.5, 2.9, 27.8), (15.5, 2.0, 18.4), 46), door=((15.5, 2.9, 32.6), (15.5, 2.0, 23), 46), stage=((15.2, 2.9, 19.4), (15.2, 2.0, 10), 46), west=((7, 2.9, 19.4), (6.6, 2.0, 10), 46), east=((22.6, 2.9, 20.4), (23, 2.0, 11), 46), foyer=((7.4, 2.9, 30.4), (7, 2.0, 21), 46), plan=((15, 27, 15.6), (15, 0, 15.5), 60))
     H = R.hall = masonry.Hall((1.4, -.2, 1.4), (28.6, 6.6, 30)); H.seeds = [(15.5, 1.8, 16.0)]; T = supper(H); H.fields[''] = {'cut': 0}
-    shell(R, H, T); overhead(R, H, T); ground(R, H, T); sunstage(R, H, T, 15, 4.05); band(R, H, T); west(R, H, T); east(R, H, T); middle(R, H, T); lamps(R)
+    shell(R, H, T); overhead(R, H, T); ground(R, H, T); sunstage(R, H, T, 15, 4.05); band(R, H, T); west(R, H, T); east(R, H, T); middle(R, H, T); lamps(R); brighter(R, 1.8, LAMP)
 
 
 def shell(R, H, T):

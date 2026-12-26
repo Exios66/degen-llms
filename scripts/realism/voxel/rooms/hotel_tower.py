@@ -78,7 +78,7 @@ def lifts(R, H, T):
             H.box(x - .75, 0, 2.80, x - .60, 2.55, 2.85, T.bronze1); H.box(x + .60, 0, 2.80, x + .75, 2.55, 2.85, T.bronze1); H.box(x - .45, 2.525, 1.8, x + .45, 2.55, 2.6, T.milk1); R.add('silvered', quad((x - .625, 1.075, z0 + .03), (x + .625, 1.075, z0 + .03), (x + .625, 2.4, z0 + .03), (x - .625, 2.4, z0 + .03), c_=(.84, .80, .72)), dens=0); R.lamp('area', at=(x, 2.50, 2.2), power=7, size=(.9, .8), color=WARM)
         else: N.box(u - .85, 0, -.25, u + .85, 2.65, 0, T.bronze1); N.box(u - .75, 0, -.2, u + .75, 2.55, .025, None); liftdoors(H, T, N, u, 1.5, 2.55, -4)
         c = q_(u + 1.08); N.cells(c, 41, 1, c + 4, 51, 3, T.brass1); N.cells(c + 1, 43, 3, c + 3, 45, 4, T.glow1); N.cells(c + 1, 47, 3, c + 3, 49, 4, T.glow1); R.lamp('spot', at=(x, H_ - .02, 4.3), to=(0, -1, -.35), power=16, angle=66, blend=.8, radius=.05, color=WARM); lamp(H, T, x, H_, 4.3)
-    lit(R, 'Tower Lifts', 13.75, 3.84, 3.18, 0, .22, .03, 'neon', tone=(1., .74, .40)); N.cells(q_(10.75) - 40, q_(3.68), 0, q_(10.75) + 40, q_(4.14), 6, T.plain_black1); N.frame(q_(10.75) - 40, q_(3.68), q_(10.75) + 40, q_(4.14), 1, 7, T.gold1)
+    lit(R, 'Tower Lifts', 13.75, 3.81, 3.18, 0, .30, .03, 'neon', tone=(.90, .64, .30), fat=.004, space=1.08, wide=1.8); N.cells(q_(10.75) - 40, q_(3.68), 0, q_(10.75) + 40, q_(4.14), 6, T.plain_black1); N.frame(q_(10.75) - 40, q_(3.68), q_(10.75) + 40, q_(4.14), 1, 7, T.gold1)
 
 
 def ceiling(R, H, T):
@@ -148,7 +148,7 @@ def desks(R, H, T):
         # the name over the heads of those who stand before it: on the pigeonholes, and on two posts of brass
         u, z, y = ((7.4, 5.30, 2.225), (23.75, 6.0, 2.225))[k]; own = ('keys', 'desk1')[k]
         with H.group(own, gives=1, cut=1): W = H.wall(u, 0, z, 0); v = q_(y); k and [W.cells(s, 0, -1, s + 2, v, 1, T.gold1) for s in (-26, 24)]; W.cells(-32, v, -2, 32, v + 14, 2, T.plain_black1); W.frame(-33, v - 1, 33, v + 15, 1, 3, T.gold1)
-        lit(R, t, u, y + .075, z + .06, 0, .20, .03, 'neon', tone=(1., .74, .40), gives=own, cut=0); [R.lamp('spot', at=(x + a, H_ - .02, 8.6), to=(0, -1, -.1), power=11, angle=52, blend=.8, radius=.05, color=WARM) for a in (-1.4, 1.4)]
+        lit(R, t, u, y + .075, z + .06, 0, .27, .03, 'neon', tone=(.90, .64, .30), fat=.004, space=1.08, wide=1.45, gives=own, cut=0); [R.lamp('spot', at=(x + a, H_ - .02, 8.6), to=(0, -1, -.1), power=11, angle=52, blend=.8, radius=.05, color=WARM) for a in (-1.4, 1.4)]
     # thirty-six pigeonholes
     with H.group('keys', gives=1, cut=1):
         x0, z = 5.8, 5.05; w = H.wall(x0, 0, z, 0); n = q_(3.2); w.cells(0, 0, 0, n, 28, 18, T.walnut1); w.cells(0, 0, 18, n, 5, 19, T.black1); [w.panel(round(n * i / 4) + 3, 8, round(n * (i + 1) / 4) - 3, 25, [(1, 1, gilt(T)), (None, 0, T.leaf_wood1)], 18) for i in range(4)]; w.cells(-1, 28, 0, n + 1, 30, 20, gilt(T)); w.cells(0, 30, 0, n, 84, 4, T.boards); w.cells(-1, 84, 0, n + 1, 87, 18, T.walnut1); w.cells(-1, 87, 0, n + 1, 88, 19, gilt(T)); g = np.random.default_rng(4)

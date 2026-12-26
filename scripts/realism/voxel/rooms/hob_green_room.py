@@ -5,6 +5,8 @@ import numpy as np
 import masonry
 from cubes_blues import *
 from cubes_hotel import lintel
+from cubes_night import brighter
+from cubes_seas import past
 
 H_ = 4.2; X0, X1, Z0, Z1 = 6, 28, 8, 27; DOCK = 22; HALL = (X0, Z0, X1, Z1); LAMP = 'lamp_room'
 
@@ -15,7 +17,7 @@ def build(R):
     box_ = ((X0, 0, Z0), (X1, H_, Z1)); R.probes = [((15, 1.9, 13), *box_), ((22, 1.9, 18), *box_), ((10, 1.9, 19), *box_)]; R.camera = dict(roof=H_ - .1, min=[X0 + .5, Z0 + 1], max=[X1 - .5, 35], end=Z1 - .3, front=True, back=.015, walls=[X0, X1, Z1 - .09]); R.signed = ['house_of_blues']; R.seats = []; R.keep = []
     R.views = dict(game=((25.4, 2.9, 22.6), (24.8, 2.0, 13.2), 46), sofa=((15, 2.9, 21.4), (15, 2.0, 12), 46), west=((9.4, 2.9, 24.4), (9.2, 2.0, 15), 46), dock=((18, 2.9, 32), (18, 2.0, 22.6), 46), vanity=((10, 2.9, 17.4), (10, 2.0, 8), 46), plan=((17, 25, 17.6), (17, 0, 17.5), 60))
     H = R.hall = masonry.Hall((5.0, -.2, 7.0), (30.4, 6.2, 29)); H.seeds = [(15, 1.8, 16.5)]; T = blues(H); T.brick = brick(H, T); H.fields[''] = {'cut': 0}
-    shell(R, H, T); ground(R, H, T); north(R, H, T); middle(R, H, T); dock(R, H, T); lamps(R, H, T)
+    shell(R, H, T); ground(R, H, T); north(R, H, T); middle(R, H, T); dock(R, H, T); lamps(R, H, T); brighter(R, 1.8, LAMP)
 
 
 def shell(R, H, T):
@@ -84,7 +86,7 @@ def lamps(R, H, T):
     lintel(R, X0 - .2, X1 + .2, H_, 26.9)
     with H.group('ceiling', cut=0):
         H.box(X0 - .1, H_, Z0 - .1, X1 + .1, H_ + .1, Z1 + .1, T.barndark); H.box(28, 2.9, 14, 29.6, 3.0, 17, T.barndark); [H.box(X0, H_ - .25, z - .10, X1, H_, z + .10, T.barn) for z in (10.4, 13, 15.6, 18.2, 20.6, 24.4)]; [H.box(x - .06, H_ - .15, DOCK, x + .06, H_ - .05, Z1, T.capsteel) for x in (10, 18.5, 25)]
-    for i, z in enumerate((9.9, 15.0, 20.2)): festoon(R, H, T, X0 + .1, X1 - .1, z, 3.95, 3 + i % 2, .40, 'bulbs', 8)
+    for i, z in enumerate((9.9, 15.0, 20.2)): festoon(R, H, T, X0 + .1, X1 - .1, z, 3.95, 3 + i % 2, .40, f'bulbs{i}', 8); H.fields[f'bulbs{i}']['hide'] = past(17, z, 14, .3)
     for x in (9.5, 16.5, 23.5): R.lamp('area', layer=LAMP, at=(x, 3.9, 21.7), to=(0, -.5, -1), power=14, size=(5.4, .4), color=WARM); R.lamp('area', layer=LAMP, at=(x, 3.9, 26.7), to=(0, -.55, -1), power=12, size=(5.4, .4), color=(1, .84, .66))
     for x, z, p, a in ((15, 13.5, 18, 56), (23.4, 12.0, 16, 44), (20.3, 12, 10, 36), (9, 18.2, 16, 52), (27, 18.6, 9, 34), (21.4, 18.6, 11, 40), (24.5, 9.0, 12, 44), (14.7, 9.0, 11, 40), (18.6, 24.8, 16, 50), (24.6, 25.6, 11, 40), (8.6, 25.2, 11, 44)): R.lamp('spot', at=(x, H_ + .2, z), power=p, angle=a, blend=.9, radius=.09, color=WARM)
     with H.group('pool_lamp', cut=0):

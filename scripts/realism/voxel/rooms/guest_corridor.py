@@ -12,7 +12,7 @@ H_ = 3.95; TOP = 3.2; LOW = 3.45; NAVE = (9, 2, 21, 28); WINDOW = {'dawn': (6.0,
 def build(R):
     R.volume = (2.5, 2.5, 27.5, 27.5, 2.08, [.4, 1.3, 2.6, 3.7]); R.layers = {'always': dict(spp=24, share=[[-55, .94], [-22, 1], [1, .97], [14, .86], [34, .80]]), **{'day_' + h: dict(spp=10, less=2) for h in WINDOW}}; R.world = None; R.cubes = True; R.even = True; R.extra['materials'] = {k: dict(v) for k, v in MATS.items()}
     R.look = 'always+day_noon'; R.extra['grade'] = {'contrast': 1.16, 'sat': 1.0, 'bloom': .15}; R.extra['deep'] = [.5, 2.0]; R.white = (1.68, 1.68, 1.76); R.cell = 60; R.coarse = dict(least={}, flat=('rugs',)); box_ = ((3, 0, 2), (27, H_, 28)); R.probes = [((15.5, 1.9, 9.5), (9, 0, 2), (21, H_, 28)), ((15.5, 1.9, 21.5), (9, 0, 2), (21, H_, 28)), ((6, 1.9, 14.8), (3, 0, 4), (9, H_, 19)), ((24.2, 1.9, 14.8), (21, 0, 4), (27, H_, 19))]
-    R.extra['city'] = dict(place='guest_corridor', bearing=350, lens=1.15, dip=8); side = lambda a, b, w, e: dict(min=[a, 3], max=[b, 36], end=18.8, walls=[w, e, 18.95])
+    R.extra['city'] = dict(place='guest_corridor', bearing=350, lens=1.15, dip=8, bright=2.1); side = lambda a, b, w, e: dict(min=[a, 3], max=[b, 36], end=18.8, walls=[w, e, 18.95])
     R.camera = dict(roof=H_ - .02, min=[9.4, 3], max=[20.6, 36], end=27.7, front=True, back=.10, walls=[3, 27, 27.91], parts=[[[0, 0, 9, 19], side(3.4, 20.6, 3, 21)], [[21, 0, 30, 19], side(9.4, 26.6, 9, 27)], [[9, 19, 21, 30], dict(walls=[9, 21, 27.91])]]); R.signed = ['hotel_tower', 'registration_lobby', 'delano_wing', 'guest_room']; R.keep = []; R.seats = [(4.9, 11.42), (7.4, 17.4), (15.5, 14.35)]
     R.views = dict(game=((15.5, 2.9, 23.5), (15.5, 2.0, 14.5), 46), leg=((15.5, 2.9, 32), (15.5, 2.0, 23), 46), suite=((15.5, 2.9, 12.6), (15.5, 2.0, 3.6), 46), west=((7.6, 2.3, 18.8), (5.6, 1.4, 11), 62), east=((22.4, 2.3, 18.8), (24.4, 1.4, 11), 62), nook=((6.4, 2.3, 7.9), (6.9, 1.5, 4), 66), side=((17.6, 1.7, 23.2), (9, 1.6, 22.4), 60), door=((14.2, 1.6, 6.2), (15.7, 1.6, 2), 50), up=((15.5, 1.5, 21), (15.5, 3.9, 12), 70), plan=((15.5, 26, 15.2), (15.5, 0, 15.0), 62), floor=((13.2, 3.0, 19.2), (15.2, 0, 15.2), 60), lift=((8, 1.7, 15.6), (2, 1.7, 15.5), 60))
     H = R.hall = masonry.Hall((.6, -.2, .4), (30.4, 4.9, 30.2)); H.seeds = [(15.5, 1.5, 8)]; T = suite(H); H.fields[''] = {'cut': 0}
@@ -49,7 +49,7 @@ def shell(R, H, T):
         flat(H, T, H.wall(9, 0, 8, 180), 4, TOP); run(H, T, H.wall(9, 0, 11, 90), 3, [], TOP); w = H.wall(3, 0, 11, 0); f = dict(gives='wall_nw', cut=0); opening(H, T, w, .7, 5.3, 3.02, deep=.45, foot=.55, sill=True, wide=6); back = citywindow(R, H, T, w, 3.0, 4.6, .55, 2.47, cols=4, d=-14, transom=.55, **f); R.add('city_sheet', back(-.42), dens=0, hide='g<10.9&x<10.2', **f); w.box(.35, 3.20, 0, 5.65, 3.26, .14, T.gold1); w.box(.35, 3.0, .10, 5.65, 3.20, .16, T.velvet1); curtain(H, T.velvet1, w, .38, 1.35, .10, 3.2, 0, 1, 1.15); curtain(H, T.velvet1, w, 4.65, 5.62, .10, 3.2, 0, -1, 1.15)
     with H.group('wall_ne', gives=1, cut=1):
         flat(H, T, H.wall(25, 0, 8, 180), 4, TOP); run(H, T, H.wall(21, 0, 8, -90), 3, [], TOP); w = H.wall(21, 0, 11, 0); niche(R, H, T, w)
-    seat(R, H, T); lifts(R, H, T); bridge(R, H, T); lintel(R, 8.8, 21.2, H_, 27.44); lintel(R, 9.0, 27.44, H_, 18.94, side='w', hide='x>8.9'); lintel(R, 21.0, 27.44, H_, 18.94, side='e', hide='x<21.1'); behind(R); lintel(R, 2.8, 8.98, H_, 18.94, hide='x>8.9'); lintel(R, 21.02, 27.2, H_, 18.94, hide='x<21.1')
+    seat(R, H, T); lifts(R, H, T); bridge(R, H, T); lintel(R, 8.8, 21.2, H_, 27.44); lintel(R, 9.0, 27.44, H_, 18.94, side='w', hide='x>8.9'); lintel(R, 21.0, 27.44, H_, 18.94, side='e', hide='x<21.1'); behind(R); above(R); lintel(R, 2.8, 8.98, H_, 18.94, hide='x>8.9'); lintel(R, 21.02, 27.2, H_, 18.94, hide='x<21.1')
     for h, (p, c) in WINDOW.items(): R.lamp('area', layer='day_' + h, at=(6, 1.85, 10.84), to=(0, -.18, 1), power=p * 4.2, size=(4.4, 2.3), color=c)
 
 
@@ -58,6 +58,13 @@ def niche(R, H, T, w):
     tiles = H.look([0xf3ecdc, 0x24343c], lambda i, j, k: (i // 3 + j // 3) % 2, rough=.12, vary=.04); a, b, v = q_(.45), q_(4.05), q_(2.75); w.cells(a, 0, -8, b, v, 0, None); w.cells(a - 2, 0, -10, b + 2, v + 2, -8, tiles, 'full'); w.panel(a - 6, 0, b + 6, v + 6, [(1, 3, gilt(T)), (4, 2, T.white1), (1, 3, gilt(T))]); w.cells(a, 0, 0, b, 6, 3, None)
     w.cells(a, v - 3, -8, b, v, -6, T.milk1); R.lamp('area', at=(23.25, 2.66, 10.95), to=(0, -1, .25), power=5, size=(3.3, .1), color=(.86, .95, 1)); run(H, T, w, 6, [(0, 4.3)], TOP)
     sign_ = H.look([0x0f3c5c], rough=.25, vary=.04, coat=.8, grain=1); c = q_(1.0); w.cells(c - 16, q_(2.86), 0, c + 16, q_(3.14), 5, sign_); w.frame(c - 17, q_(2.86) - 1, c + 17, q_(3.14) + 1, 1, 6, T.gold1); seas_words(R, 'Ice', 22.0, 2.925, 11.13, 0, .18, .02, 'neon', tone=(.62, .92, 1.0), gives='wall_ne', cut=0)
+
+
+def above(R):
+    """dark boards over the ceiling: past the edge of a tray, where the beam before it is cut open for the eye, one looks out over it"""
+    f = dict(dens=0, cut=0); y, t = H_ + .03, H_ + 6
+    R.add('mahogany', quad((8.5, y, 19.5), (21.5, y, 19.5), (21.5, t, 19.5), (8.5, t, 19.5)), hide='z<19.6', **f)
+    R.add('mahogany', quad((21.2, y, 2), (21.2, y, 28), (21.2, t, 28), (21.2, t, 2)), hide='x>21.1', **f); R.add('mahogany', quad((8.8, y, 28), (8.8, y, 2), (8.8, t, 2), (8.8, t, 28)), hide='x<8.9', **f)
 
 
 def behind(R):
@@ -89,7 +96,7 @@ def bridge(R, H, T):
 
 def sign(R, H, T, text, x, r, wide):
     """over the way out of an arm: gold letters that shine on a dark plate"""
-    e = H.wall(x, 0, 15.5, r); n = q_(wide / 2); e.cells(-n, q_(3.13), 0, n, q_(3.41), 4, T.plain_black1); e.frame(-n - 1, q_(3.13) - 1, n + 1, q_(3.41) + 1, 1, 5, T.gold1); seas_words(R, text, x + (.115 if r > 0 else -.115), 3.195, 15.5, r, .17, .02, 'neon', tone=(1., .78, .46))
+    e = H.wall(x, 0, 15.5, r); n = q_(wide / 2); e.cells(-n, q_(3.13), 0, n, q_(3.41), 4, T.plain_black1); e.frame(-n - 1, q_(3.13) - 1, n + 1, q_(3.41) + 1, 1, 5, T.gold1); seas_words(R, text, x + (.115 if r > 0 else -.115), 3.195, 15.5, r, .20, .02, 'neon', tone=(.90, .64, .30), fat=.004, space=1.08, wide=wide - .3)
 
 
 def overhead(R, H, T):

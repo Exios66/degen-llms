@@ -10,8 +10,9 @@ H_ = 5.9; X0, X1, Z0, Z1 = 2, 28, 2, 28; HALL = (X0, Z0, X1, Z1); COUNTERS = ((1
 
 
 def build(R):
-    R.volume = (2.6, 2.6, 27.4, 27.6, 2.07, [.4, 1.3, 2.7, 5.0]); R.layers = {'always': dict(spp=24)}; R.world = None; R.cubes = True; R.even = True; R.extra['materials'] = {k: dict(v) for k, v in MATS.items()}; R.coarse = dict(least=dict(horse=2, stable=2), flat=('rugs',), twice={'ceiling': (2, None)})
-    R.look = 'always'; R.extra['grade'] = {'contrast': 1.22, 'sat': 1.1, 'bloom': .16}; R.extra['deep'] = [.5, 2.0]; R.white = (2.06, 1.88, 1.76); R.cell = 60; box_ = ((X0, 0, Z0), (X1, H_, Z1)); R.probes = [((15, 2.4, 11), *box_), ((15, 2.4, 21), *box_), ((6, 2.2, 14), *box_), ((24, 2.2, 14), *box_)]
+    R.volume = (2.6, 2.6, 27.4, 27.6, 2.07, [.4, 1.3, 2.7, 5.0]); R.world = None; R.cubes = True; R.even = True; R.extra['materials'] = {k: dict(v) for k, v in MATS.items()}; R.coarse = dict(least=dict(horse=2, stable=2), flat=('rugs',), twice={'ceiling': (2, None)})
+    R.look = 'always'; R.extra['grade'] = {'contrast': 1.22, 'sat': 1.2, 'bloom': .16}; R.layers = {'always': dict(spp=24, gain=np.array([1.15, .92, 1.08]))}      # the pitch throws green on everything: its cast taken out
+    R.extra['deep'] = [.5, 2.0]; R.white = (2.06, 1.88, 1.76); R.cell = 60; box_ = ((X0, 0, Z0), (X1, H_, Z1)); R.probes = [((15, 2.4, 11), *box_), ((15, 2.4, 21), *box_), ((6, 2.2, 14), *box_), ((24, 2.2, 14), *box_)]
     R.camera = dict(roof=H_ - .1, min=[X0 + .5, Z0 + 1], max=[X1 - .5, 36], end=Z1 - .3, front=True, back=.015, walls=[X0, X1, Z1 - .09]); R.signed = ['main_resort']; R.seats = []; R.keep = []
     R.views = dict(game=((15, 2.9, 24.4), (15, 2.0, 15), 46), wall=((15, 2.9, 18.2), (15, 2.4, 6), 46), west=((7, 2.9, 23.5), (7, 2.2, 14), 46), east=((23, 2.9, 23.5), (23, 2.2, 14), 46), horse=((7, 2.9, 31), (6.8, 2.0, 22), 46), stable=((23, 2.9, 31), (23.2, 2.0, 22), 46), lounge=((15, 2.9, 32), (15, 2.0, 23), 46), door=((23.5, 2.9, 24), (24.5, 2.0, 16), 46), counter=((11, 2.9, 14.4), (11, 2.0, 5), 46), plan=((15, 25, 15.1), (15, 0, 15), 60), up=((15, 1.7, 22), (15, 5.4, 12), 60))
     H = R.hall = masonry.Hall((.8, -.2, .8), (30.2, 7.6, 29)); H.seeds = [(15.5, 2, 18.5)]; T = book(H); H.fields[''] = {'cut': 0}
@@ -36,7 +37,7 @@ def roof(R, H, T):
     for x, z, r in ((X0 + .45, 12.6, 90), (X1 - .45, 12.6, -90), (X0 + .45, 19.2, 90), (X1 - .45, 20.3, -90)): a = 1 if r == 90 else -1; floods(R, T, x, 5.35, z, r, 26, (a * .9, -1, 0))
     with H.group('cube', cut=0, mirror=0):      # the board over the field, a side for everybody
         x, z, y = 15, 15.3, 4.95; H.box(x - .98, y - .48, z - .98, x + .98, y + .48, z + .98, T.black1); [screen(R, T, m, x + a * .98, y, z + b * .98, r, 1.75, .78, .05, 1.0, (.7, .85, 1), 2) for m, a, b, r in (('score', 0, 1, 0), ('score', 0, -1, 180), ('score', 1, 0, 90), ('score', -1, 0, -90))]; H.ring((x - .98, z - .98, x + .98, z + .98), y - .53, y - .48, .05, T.gold1); [H.box(x + a * .7 - .0125, y + .48, z + b * .7 - .0125, x + a * .7 + .0125, H_ + 1.0, z + b * .7 + .0125, T.steel1, 'empty') for a in (-1, 1) for b in (-1, 1)]
-    with H.group('pennants', cut=0, mirror=0): pennants(H, T, X0 + .3, X1 - .3, 17.6, 5.55, .55); pennants(H, T, X0 + .3, X1 - .3, 22.4, 5.55, .55)
+    with H.group('pennants', cut=0): pennants(H, T, X0 + .3, X1 - .3, 17.6, 5.55, .55); pennants(H, T, X0 + .3, X1 - .3, 22.4, 5.55, .55)
     for x in (6, 15, 24): R.lamp('area', at=(x, 4.6, 27.6), to=(0, -.4, -1), power=13, size=(7.5, .5), color=WARM)
     for x, z, p in ((15, 21.5, 34), (6.8, 23.6, 34), (22.6, 22.6, 34), (6.3, 9.6, 22), (15, 9.6, 22), (23.7, 9.6, 22), (6.3, 12.8, 22), (15, 12.8, 22), (23.7, 12.8, 22), (6.3, 16, 20), (15, 16.2, 22), (24.5, 15.6, 22), (10.4, 18.4, 18), (19.6, 18.4, 18), (15, 25.4, 24)): R.lamp('spot', at=(x, 5.7, z), power=p * 1.7, angle=50, blend=.9, radius=.1, color=WARM)
 
@@ -98,4 +99,4 @@ def horses(R, H, T):
 def south(R, H, T):
     put(R, 'sofa_3', (15, 20.6), tint=(.50, .22, .12)); put(R, 'sofa_leather', (12.55, 22.4, 90), (17.45, 22.4, -90)); P = ((14.4, 22.5), (15.7, 22.5)); put(R, 'cocktail_table', *P); put(R, 'glasses', *[(x, z, i * 90, .9, .80) for i, (x, z) in enumerate(P)], model='glass_tumblers', lo=True)
     with H.group('boxes', cut=1): divider(R, T, 8, 26.2, 4.0, 0, seed=1); divider(R, T, 22, 26.2, 4.0, 0, seed=4); divider(R, T, 15, 26.4, 2.6, 0, seed=7)
-    put(R, 'ginger', (3.4, 24.6), (26.6, 24.6, 90), (11.6, 18.55, 140), (18.4, 18.55, 210), model='ginger_pot', lo=True); put(R, 'kentia', (2.55, 26.9, 0, .72), (27.45, 26.9, 90, .72), (2.55, 7, 160, .72), (27.45, 7.9, 220, .72), model='kentia_brass')
+    put(R, 'ginger', (3.4, 24.6), (26.6, 24.6, 90), (11.6, 18.55, 140), (18.4, 18.55, 210), model='ginger_pot', lo=True); put(R, 'kentia', (2.5, 26.5, 0, .56), (26.5, 26.5, 90, .56), (2.5, 6.5, 160, .56), (26.5, 6.5, 220, .56), model='kentia_brass')

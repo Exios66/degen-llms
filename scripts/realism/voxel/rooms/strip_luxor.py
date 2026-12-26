@@ -13,7 +13,7 @@ LAMPS = [(x, 11.5) for x in (3.4, 8.4, 12.4, 17.6, 22)] + [(x, 18.5) for x in (3
 
 
 def build(R):
-    outdoors(R, 'strip_luxor', 225, ['strip_sidewalk', 'strip_excalibur', 'luxor_atrium']); R.keep = ['stripTraffic', 'jetliner', 'birdFlock']; R.extra['road'] = {'y': -D}; R.extra['materials'] = INKS
+    outdoors(R, 'strip_luxor', 225, ['strip_sidewalk', 'strip_excalibur', 'luxor_atrium']); R.extra['sunFrom'] = [.75, 1.0]; R.world['low'] = dict(day_gold=(300, 16, .85), day_dawn=(75, 13, .5)); R.keep = ['stripTraffic', 'jetliner', 'birdFlock']; R.extra['road'] = {'y': -D}; R.extra['materials'] = INKS
     R.views = dict(game=((15, 5.4, 21.5), (15, 1.6, 9), 46), south=((15, 6.4, 37), (15, 1.6, 21), 46), sphinx=((18.8, 1.9, 11.6), (22.4, 2.0, 4), 54), obelisk=((13.4, 1.8, 11.6), (8, 2.6, 4.6), 56), gate=((21.4, 2.0, 13), (28.5, 2.4, 8.9), 52), east=((15, 2.8, 24), (30, 2.0, 16), 56), west=((17, 2.6, 25), (3, 1.2, 17), 56), pool=((12.4, 2.6, 27), (6.8, .8, 22), 50), top=((15, 26, 33), (15, 0, 14.5), 52), rose=((15, 5, 27.5), (15, 0, 21.5), 50), arch=((15, 1.7, 9.6), (15, 2.0, 0), 58))
     R.under = [(x0 + .1, z0 + .1, x1 - .1, z1 - .1, .25, .45) for x0, z0, x1, z1 in ((7.3, 14.15, 12.3, 15.05), (17.7, 14.15, 22.9, 15.05), (4.7, 26.5, 10.3, 27.5), (17.9, 26.5, 22.9, 27.5))]
     H = R.hall = masonry.Hall((X0, -.5, Z0), (X1, 6.3, Z1)); H.box(X0, 0, Z0, X1, 6.3, Z1, None); H.seeds = [(15, 3, 9), (15, 3, 24)]; T = nile(H, looks(H))

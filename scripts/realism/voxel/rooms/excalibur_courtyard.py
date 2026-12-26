@@ -12,7 +12,7 @@ TORCHES = [(12, 6.6), (18, 6.6), (4.2, 26.2), (25.8, 26.2)]; WALLT = [(3.35, z, 
 
 
 def build(R):
-    outdoors(R, 'excalibur_courtyard', 38, ['strip_excalibur']); R.keep = ['stripFireworks', 'birdFlock', 'stripRider:live']; R.extra['materials'] = INKS; R.extra.pop('road', None); R.volume = (2, 2, 28, 30, 2.0, [.4, 1.4, 3.2, 6.0]); R.probes = [((15, 2.4, 14), (-40, 0, -14), (70, 40, 60))]
+    outdoors(R, 'excalibur_courtyard', 38, ['strip_excalibur']); R.extra['sunFrom'] = [.75, 1.0]; R.world['low'] = dict(day_gold=(285, 16, .85), day_dawn=(80, 13, .5)); R.keep = ['stripFireworks', 'birdFlock', 'stripRider:live']; R.extra['materials'] = INKS; R.extra.pop('road', None); R.volume = (2, 2, 28, 30, 2.0, [.4, 1.4, 3.2, 6.0]); R.probes = [((15, 2.4, 14), (-40, 0, -14), (70, 40, 60))]
     R.views = dict(game=((15, 5.4, 22), (15, 1.8, 9), 46), south=((15, 6.0, 33), (15, 1.4, 18), 46), throne=((15, 2.2, 13.4), (15, 2.2, 4), 54), dragon=((11.6, 2.0, 9.6), (6.6, 1.5, 4), 54), lake=((19, 2.0, 9.6), (24, 1.4, 3.6), 54), lists=((15, 2.6, 17.5), (15, 1.2, 9.6), 50), west=((12, 2.8, 25), (4.6, 1.2, 17), 52), east=((18, 2.8, 25), (25.4, 1.2, 17), 52), mead=((13.4, 2.4, 27), (11.8, 1.2, 20), 50), stable=((9, 2.0, 13.4), (3.6, 1.1, 10), 54), top=((15, 28, 30), (15, 0, 14.5), 54))
     H = R.hall = masonry.Hall((X0, -.5, Z0), (X1, 7.4, Z1)); H.box(X0, 0, Z0, X1, 7.4, Z1, None); H.seeds = [(15, 3, 9), (15, 3, 24)]; T = castle(H, looks(H)); T.straw = H.look([0xd9b45a, 0xc9a148, 0xe6c674], speck([3, 2, 2], 221), rough=.95, vary=.12)
     ground(R, H, T); walls(R, H, T); keep(R, H, T); lists(R, H, T); mead(R, H, T); small(R, H, T); strings(R); lights(R); plants(R)
@@ -32,7 +32,7 @@ def ground(R, H, T):
 
 def walls(R, H, T):
     curtain(H, T, 2.2, 11.3, 2.55, 3.1, .6, 'x', 'ns', 's', 2.3, 0); curtain(H, T, 18.7, 27.8, 2.55, 3.1, .6, 'x', 'ns', 's', 2.3, 1); curtain(H, T, 2.6, 27.6, 2.65, 2.55, .6, 'z', 'we', 'e', 2.5, 1); curtain(H, T, 2.6, 13.2, 27.35, 2.55, .6, 'z', 'we', 'w', 2.5, 0); curtain(H, T, 17.8, 27.6, 27.35, 2.55, .6, 'z', 'we', 'w', 2.5, 1)
-    f, c = gatehouse(R, H, T, 27.45, 15.5, -90, gap=2.8, d=1.0, h=4.1, door=2.85, side=.45); words(R, 'The Strip', 27.45 - .5 + .025 - .004, c * CELL - .14, 15.5, -90, .34, .02, 'glow_letters', res=3); drawbridge(H, T, 27.95, 14.1, 31.5, 16.9, .05, 'x')
+    f, c = gatehouse(R, H, T, 27.45, 15.5, -90, gap=2.8, d=1.0, h=4.1, door=2.85, side=.45); words(R, 'The Strip', 27.45 - .5 - .004, c * CELL - .14, 15.5, -90, .34, .02, 'glow_letters', res=3); drawbridge(H, T, 27.95, 14.1, 31.5, 16.9, .05, 'x')
     for z in (14.3, 16.7): chain(H, T, (28.0, 2.9, z), (30.8, .15, z), .05)
     # south: low walls to both sides of the way out of the picture
     for a, b in ((2.4, 12.6), (17.4, 27.6)): curtain(H, T, a, b, 27.45, .55, .4, 'x', 'nsew', '', 2.4, 0, win=False, foot=.20, tooth=.45)
@@ -42,7 +42,7 @@ def walls(R, H, T):
 
 def keep(R, H, T):
     """the gate of the hall behind the throne, its mass with windows; the towers are things"""
-    H.box(11.2, 0, .4, 18.8, 5.3, 2.5, T.chalk); H.box(11.1, 0, .4, 18.9, .5, 2.6, T.rubble1); battlements(H, T, (11.2, .4, 18.8, 2.5), 5.3, 'nsew', h=.55); f, c = gatehouse(R, H, T, 15, 2.35, 0, gap=3.0, d=1.0, h=4.3, door=3.1, side=.55); words(R, 'Excalibur', 15, c * CELL - .17, 2.35 + .5 - .025 + .004, size=.44, depth=.02, mat='glow_letters', res=3)
+    H.box(11.2, 0, .4, 18.8, 5.3, 2.5, T.chalk); H.box(11.1, 0, .4, 18.9, .5, 2.6, T.rubble1); battlements(H, T, (11.2, .4, 18.8, 2.5), 5.3, 'nsew', h=.55); f, c = gatehouse(R, H, T, 15, 2.35, 0, gap=3.0, d=1.0, h=4.3, door=3.1, side=.55); words(R, 'Excalibur', 15, c * CELL - .17, 2.35 + .5 + .004, size=.44, depth=.02, mat='glow_letters', res=3)
     H.box(13.4, 0, .9, 16.6, 3.2, 2.0, None); w = H.wall(15, 0, .9, 0); w.cells(-60, 0, -1, 60, 128, 0, T.oak1, 'full'); [w.cells(u, 0, 0, u + 1, 128, 1, T.oak_dark1) for u in range(-60, 61, 8)]; [w.cells(-56, v, 0, 56, v + 5, 2, T.forged1) for v in (18, 60, 98)]; [w.cells(u - 1, v + 1, 2, u + 1, v + 3, 3, T.gild1) for v in (18, 60, 98) for u in range(-52, 56, 8)]; w.cells(-1, 0, 0, 1, 128, 2, T.oak_dark1)
     for s in (-1, 1): w = H.wall(15 + s * 3.0, 0, 2.5, 0); lancets(w, T, 0, 100, 46, 12, pair=False); shield(w, T, 0, 158, 0 if s < 0 else 1, 34)
     # behind: the upper house, white, with a row of lit windows
@@ -93,6 +93,7 @@ def small(R, H, T):
     # the stables: three boxes under a pent roof, along the west wall
     with H.group('stable', cut=1):
         H.box(3.0, 0, 8.1, 3.15, 2.2, 12.7, T.oak); [H.box(3.0, 0, z - .05, 4.75, 2.0, z + .05, T.oak) for z in (8.15, 9.65, 11.15, 12.65)]; [H.box(4.70, 0, z - .06, 4.85, 2.05, z + .06, T.oak_dark1) for z in (8.15, 9.65, 11.15, 12.65)]; H.shape_(2.95, 1.9, 7.9, 5.2, 2.6, 12.9, T.straw, lambda X, Y, Z: np.abs(Y - (2.5 - .22 * (X - 3.0))) < .06); H.box(4.70, 2.05, 8.1, 4.85, 2.15, 12.7, T.oak_dark1); H.box(3.15, 0, 8.2, 4.6, .10, 12.6, T.straw)
+    for x, z, h in ((11.65, 6.35, 3.75), (18.35, 6.35, 3.75), (12.45, 13.3, 4.25), (17.55, 13.3, 4.25)): H.box(x - .035, 0, z - .035, x + .035, h, z + .035, T.gild1); H.box(x - .10, 0, z - .10, x + .10, .10, z + .10, T.rubble1); H.box(x - .06, h, z - .06, x + .06, h + .10, z + .06, T.crimson1)
     # notices, the stage, beds, stands of torches and suits
     with H.group('notices', cut=1, gives=1): [H.box(x - .05, 0, 16.75, x + .05, 2.0, 16.85, T.oak1) for x in (20.55, 22.45)]; H.box(20.5, .75, 16.8, 22.5, 1.75, 16.85, T.oak1); H.box(20.4, 1.95, 16.65, 22.6, 2.05, 17.0, T.crimson1); H.box(20.45, 1.75, 16.8, 22.55, 1.95, 16.875, T.royal1); w = H.wall(21.5, 0, 16.85, 0); [w.cells(u, v, 0, u + a, v + b, 1, k) for u, v, a, b, k in ((-36, 34, 18, 30, T.chalk_trim1), (-14, 38, 20, 26, T.flag31), (10, 33, 14, 20, T.chalk_trim1), (27, 40, 11, 24, T.gild1), (10, 56, 13, 10, T.crimson1))]; [w.cells(u + 2, v, 1, u + n, v + 1, 2, T.slate1) for u, n, vs in ((-36, 16, range(40, 56, 4)), (-14, 18, range(42, 58, 4)), (10, 12, range(37, 50, 4))) for v in vs]
     words(R, 'Red v Blue', 21.5, 1.79, 16.88, size=.13, depth=.004, mat='glow_letters', side=False, cut=0, gives='notices')
@@ -104,8 +105,8 @@ def small(R, H, T):
 def strings(R):
     """pennants over the lists, lamps on wires over the court"""
     tri = []; C = [lin(c) for c in (0xb3202c, 0xf4ead2, 0x2350b0, 0xe2b13c)]
-    for z, sag, y in ((7.75, .7, 4.0), (13.25, .8, 4.0)):
-        n = 34; p = [(10.4 + (9.2) * i / n if z < 10 else 6.4 + 17.6 * i / n, y - sag * 4 * (i / n) * (1 - i / n), z) for i in range(n + 1)]
+    for x0, x1, z, sag, y in ((3.3, 11.6, 6.35, .55, 3.7), (18.4, 26.7, 6.35, .55, 3.7), (3.3, 12.4, 13.3, .6, 4.2), (17.6, 26.7, 13.3, .6, 4.2)):
+        n = 18; p = [(x0 + (x1 - x0) * i / n, y - sag * 4 * (i / n) * (1 - i / n), z) for i in range(n + 1)]
         for i, (a, b) in enumerate(zip(p, p[1:])): m = [(a[k] + b[k]) / 2 for k in range(3)]; tri.append(quad((a[0], a[1], z), (b[0], b[1], z), (m[0] + .02, m[1] - .36, z), (m[0] - .02, m[1] - .36, z)).tint(C[i % 4]))
     R.add('awning', join(tri), dens=0, mirror=0, cut=1)
 

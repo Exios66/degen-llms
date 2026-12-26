@@ -43,7 +43,7 @@ def shell(R, H, T):
 
 
 def overhead(R, H, T):
-    lintel(R, X0 - .2, X1 + .2, H_, 27.44)
+    lintel(R, X0 - .2, X1 + .2, H_ - .06, 27.44)
     for x in (9, 15, 21): R.lamp('area', at=(x, 4.0, 27.6), to=(0, -.4, -1), power=13, size=(5.0, .5), color=WARM)      # from the front, or faces would lie in the dark
     for z, p in ((19.4, 11), (11.6, 9)):
         for x in (10.5, 20.5): R.lamp('area', at=(x, 4.3, z), to=(0, -.55, -1), power=p, size=(5.0, .4), color=WARM)

@@ -14,7 +14,7 @@ A = [.35 + LEAN * i for i in range(N)]; COLUMNS = [(9.7, 10.55), (20.3, 10.55), 
 def build(R):
     R.volume = (3.6, 3.6, 26.4, 26.6, 2.05, [.4, 1.4, 3.0, 5.4]); R.world = None; R.cubes = True; R.even = True; R.cell = 60
     R.layers = {'always': dict(spp=24), 'lamp_noon': dict(spp=20, less=2, share=[[-2, 0], [6, .55], [16, 1], [34, 1.1]]), 'lamp_gold': dict(spp=20, less=2, share=[[-6, 0], [-1, .9], [4, 1], [10, .5], [16, 0]]), 'lamp_beam': dict(spp=20, less=2, share=[[-8, 1], [-1, .6], [5, .15], [9, 0]])}; R.look = 'always+lamp_noon'
-    R.extra['materials'] = INKS; R.extra['grade'] = {'contrast': 1.24, 'sat': 1.06, 'bloom': .16}; R.extra['deep'] = [.5, 2.0]; R.extra['crowd'] = {'mirror': 9, 'small': .17, 'shade': 10, 'lost': .006}; R.extra['city'] = dict(place='strip_luxor', bearing=90, behind=1)
+    R.extra['materials'] = INKS; R.extra['grade'] = {'contrast': 1.24, 'sat': 1.06, 'bloom': .16}; R.extra['deep'] = [.5, 2.0]; R.extra['crowd'] = {'mirror': 9, 'small': .17, 'shade': 10, 'lost': .006}; R.extra['city'] = dict(place='strip_luxor', bearing=0)
     box_ = ((X0, 0, Z0), (X1, 8, Z1)); R.probes = [((15, 2.3, 19), *box_), ((15, 2.3, 9), *box_), ((7, 2.3, 14.5), *box_), ((23, 2.3, 14.5), *box_)]
     R.camera = dict(roof=Y0 - .1, min=[X0 + .5, Z0 + 1], max=[X1 - .5, 36], end=Z1 - .3, front=True, back=.015, walls=[X0, X1, Z1 - .09]); R.signed = ['strip_luxor', 'sky_bridge']; R.seats = []; R.keep = []
     R.views = dict(game=((15, 2.9, 23), (15, 2.6, 13), 46), south=((15, 2.9, 33.4), (15, 2.0, 24), 46), kings=((15, 2.0, 11.6), (15, 2.6, 3), 56), west=((12, 2.9, 24), (5.5, 1.8, 14), 46), barge=((11, 2.7, 25), (8, .9, 18.5), 46), bar=((9.5, 2.6, 14), (7, 1.4, 6), 50), east=((20, 2.9, 24), (24.5, 1.8, 14), 46), tomb=((22, 2.6, 13), (24.2, 1.4, 4.6), 50), stall=((22, 2.7, 31), (22, 1.4, 22), 46), up=((15, 1.7, 22), (15, 7.4, 9), 66), plan=((15, 25, 15.1), (15, 0, 15), 60), door=((20.5, 2.4, 17.5), (27.4, 1.9, 15.5), 50))
@@ -101,7 +101,8 @@ def below(R, H, T):
     for s in (-1, 1): block(H, T, (15 + s * 3.8 - 1.1, 3.35, 15 + s * 3.8 + 1.1, 5.95), [(0, .15, .10, T.foot1), (.15, .40, 0, T.granite1), (.40, .425, .025, T.ink_gold1), (.425, .50, .05, T.limestone1)])
     # little ones in the water: the house in black glass, a dark obelisk
     with H.group('little', cut=0, light=1): block(H, T, (17.1, 11.6, 18.9, 13.4), [(-.35, .05, .05, T.foot1), (.05, .20, 0, T.limestone1), (.20, .225, .025, T.ink_gold1)]); pyramid(H, T, 18, 12.5, .85, 1.30, .225, cap=.08)
-    x, z = 17.2, 17.3; block(H, T, (x - .32, z - .32, x + .32, z + .32), [(-.35, .15, .08, T.foot1), (.15, .30, 0, T.granite1), (.30, .325, .025, T.ink_gold1)]); H.shape_(x - .25, .325, z - .25, x + .25, 2.45, z + .25, T.granite1, lambda X, Y, Z: np.maximum(np.abs(X - x), np.abs(Z - z)) < .22 - .06 * (Y - .325) / 2.1); H.shape_(x - .25, 2.45, z - .25, x + .25, 2.75, z + .25, T.ink_gold1, lambda X, Y, Z: np.maximum(np.abs(X - x), np.abs(Z - z)) < .16 * (1 - (Y - 2.45) / .30))
+    x, z = 17.2, 17.0; block(H, T, (x - .26, z - .26, x + .26, z + .26), [(-.35, .15, .06, T.foot1), (.15, .275, 0, T.granite1), (.275, .30, .025, T.ink_gold1)])
+    with H.group('little_obelisk', cut=1, gives=1): H.shape_(x - .25, .30, z - .25, x + .25, 1.60, z + .25, T.granite1, lambda X, Y, Z: np.maximum(np.abs(X - x), np.abs(Z - z)) < .17 - .05 * (Y - .30) / 1.3); H.shape_(x - .25, 1.60, z - .25, x + .25, 1.80, z + .25, T.ink_gold1, lambda X, Y, Z: np.maximum(np.abs(X - x), np.abs(Z - z)) < .12 * (1 - (Y - 1.60) / .20))
 
 
 def gates(R, H, T):

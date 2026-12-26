@@ -167,16 +167,17 @@ def goes(R):
     H = R.hall; return {'gives': H.now} if H.fields.get(H.now, {}).get('gives') else {}
 
 
-def words(R, t, x, y, z, r=0, size=.2, depth=.018, mat='brass', rim=0., font='marc', wide=None, tone=None, dz=.004, fat=0., **k):
+def words(R, t, x, y, z, r=0, size=.2, depth=.018, mat='brass', rim=0., font='marc', wide=None, tone=None, dz=.004, fat=0., space=1., mid=False, **k):
+    """letters on a line at height y. mid: y is the middle of the capitals, which stand .84 of `size` high"""
     k = {**goes(R), **k}
     depth = max(depth, .045) if size > .14 else depth      # the far cubes are twice as large: thin letters would drown in their board
     lit = mat.startswith('neon')      # what shines is one clean face: glowing edges would run into each other seen from the side
-    g = letters(t, size, depth, font, bevel=rim, res=1 if size < .2 else 2, faces='front' if lit else 'all', fat=fat); f = min(1, wide / max(1e-6, float(np.ptp(g.v[:, 0])))) if wide else 1; g.v = g.v * (f, f, 1); g.v[:, 0] -= (g.v[:, 0].min() + g.v[:, 0].max()) / 2; tone is not None and g.tint(tone); R.add(mat, at(at(g, 0, 0, dz), x, y, z, r), dens=0, **k)
+    g = letters(t, size, depth, font, bevel=rim, res=1 if size < .2 else 2, faces='front' if lit else 'all', fat=fat, spacing=space); f = min(1, wide / max(1e-6, float(np.ptp(g.v[:, 0])))) if wide else 1; g.v = g.v * (f, f, 1); g.v[:, 0] -= (g.v[:, 0].min() + g.v[:, 0].max()) / 2; tone is not None and g.tint(tone); y -= f * size * .42 if mid else 0; R.add(mat, at(at(g, 0, 0, dz), x, y, z, r), dens=0, **k)
 
 
 def sign(R, T, text, x, y, z, r, w, h=.45, body=None, size=.24, d=.15, both=True, bulbs=True, tone=(1., .70, .34), rods=None, font='marc', lamp_=.35, crest=False, at_=(0,), back=None, **k):
     """a lit board: lacquer in a gilt frame, letters that shine, small lamps along its edges. x, y, z its middle; rods: height of the ceiling it hangs from; at_: where along the board the text stands, once or more often; back: another text on its other side.
-    R.bold = dict(fat=, tone=) in a room makes the letters of all its boards heavier, in the middle of the board, without the inner line"""
+    R.bold = dict(fat=, tone=, space=) in a room makes the letters of all its boards heavier, in the middle of the board, without the inner line. A tone near white does not do: seen through the sharp picture of high graphics its edges burn out and the strokes run together"""
     bold = getattr(R, 'bold', None) or {}; tone = bold.get('tone', tone)
     H = R.hall; n = q_(w / 2); W = H.wall(x, y - h / 2, z, r); D = q_(d / 2); v = q_(h); B = body or T.burgundy1; W.cells(-n, 0, -D, n, v, D, B); faces = [(W, D)] + ([(H.wall(x, y - h / 2, z, r + 180), D)] if both else [])
     for F, e in faces:
@@ -185,7 +186,7 @@ def sign(R, T, text, x, y, z, r, w, h=.45, body=None, size=.24, d=.15, both=True
     for s in ((-1, 1) if rods else ()): c = s * int(n * .72); W.cells(c, v, 0, c + 1, q_(rods - y + h / 2), 1, T.brass1)
     for s in (1, -1) if both else (1,):
         a = math.radians(r + (0 if s > 0 else 180)); nx, nz = round(math.sin(a)), round(math.cos(a)); F = faces[0 if s > 0 else 1][0]; face = float(((F.o + H.lo) * CELL) @ (nx, 0, nz)) + D * CELL; out = math.ceil(face / .05 - 1e-4) * .05 + .012 - .054 - (x * nx + z * nz)      # before the board in large cubes as well
-        for u in at_: words(R, back if back and s < 0 else text, x + nx * out + nz * u, y - size * (.5 if bold else .36), z + nz * out - nx * u, r + (0 if s > 0 else 180), size, .05, 'neon', font=font, wide=w - .3, tone=tone, fat=bold.get('fat', 0.), **k)
+        for u in at_: words(R, back if back and s < 0 else text, x + nx * out + nz * u, y - (0 if bold else size * .36), z + nz * out - nx * u, r + (0 if s > 0 else 180), size, .05, 'neon', font=font, wide=w - (.2 if bold else .3), tone=tone, mid=bool(bold), fat=bold.get('fat', 0.), space=bold.get('space', 1.), **k)
         lamp_ and R.lamp('area', at=(x + nx * .28, y, z + nz * .28), to=(nx, -.25, nz), power=lamp_ * w, size=(w * .8, .2), color=GLOW)
     if crest: W.cells(-n - 2, v + 1, -D - 1, n + 2, v + 2, D + 1, T.gold1); shell_(H, T, H.wall(x, y - h / 2, z, r), 0, h + .05, min(.34, h * .7))
 
@@ -250,7 +251,7 @@ def divider(R, T, x, z, w=3.0, r=0, h=.70, d=.55, seed=0, text=None):
     """a low planted wall between aisles: mahogany panels in gilt lines, a cap of black marble, leaves and blossoms. text: words of light on one long board in front instead of the panels"""
     H = R.hall; W = H.wall(x, 0, z, r); n, D, v = q_(w / 2), q_(d / 2), q_(h); W.cells(-n - 1, 0, -D - 1, n + 1, 4, D + 1, T.black1); W.cells(-n, 4, -D, n, v - 2, D, T.mahogany1); W.cells(-n - 1, v - 3, -D - 1, n + 1, v - 2, D + 1, T.line1); W.cells(-n - 2, v - 2, -D - 2, n + 2, v, D + 2, T.black1); W.cells(-n + 3, v - 4, -D + 3, n - 3, v, D - 3, None); W.cells(-n + 3, v - 5, -D + 3, n - 3, v - 4, D - 3, T.soil1); m = max(1, round(w / 1.0))
     for F, L in ((W, 2 * n), (H.wall(x, 0, z, r + 180), 2 * n)): [F.panel(-n + round(L * i / m) + 3, 7, -n + round(L * (i + 1) / m) - 3, v - 6, [(1, 1, T.line1), (2, 0, None), (1, 1, T.line1)], D) for i in range(m)] if not (text and F is W) else F.panel(-n + 3, 5, n - 3, v - 5, [(1, 1, T.line1), (None, 0, T.burgundy1)], D)
-    a = math.radians(r); k = max(2, round(w / .62)); text and words(R, text, x + (d / 2 + .02) * math.sin(a), .125 + (h - .25) / 2 - .10, z + (d / 2 + .02) * math.cos(a), r, .20, .05, 'neon', wide=w - .4, **(getattr(R, 'bold', None) or {}))
+    a = math.radians(r); k = max(2, round(w / .62)); text and words(R, text, x + (d / 2 + .02) * math.sin(a), .125 + (h - .25) / 2, z + (d / 2 + .02) * math.cos(a), r, .22, .05, 'neon', wide=w - .4, mid=True, **(getattr(R, 'bold', None) or {}))
     for i in range(k): u = (i + .5) / k * (w - .3) - (w - .3) / 2; put(R, ('div_bloom', 'div_leaf', 'div_more', 'div_leaf')[i % 4], (x + u * math.cos(a), z - u * math.sin(a), 70 * i + 31 * seed, 1, h - .10), model='bed_leaf' if i % 2 else 'bed_bloom', cut=1, **({'fine': 1} if i % 4 == 2 else {}))      # half of the blossoms are left out on low
 
 
@@ -266,7 +267,7 @@ def till(R, T, x0, x1, back, front, h=4.6, windows=4, label='Cashier', top=1.1, 
         for x in range(a + 3, b - 1, 4): low = v0 + (15 if abs(x - c) < 11 else 0); w.cells(x, low, -5, x + 1, v1, -4, T.brass1)
         w.cells(a, v0 + 26, -5, b, v0 + 27, -4, T.brass1); w.cells(a, v1 - 12, -5, b, v1 - 11, -4, T.brass1); w.cells(c - 12, v0, -6, c - 11, v0 + 16, -3, G); w.cells(c + 11, v0, -6, c + 12, v0 + 16, -3, G); w.cells(c - 12, v0 + 15, -6, c + 12, v0 + 16, -3, G); w.cells(c - 9, v0, -8, c + 9, v0 + 1, 2, T.brass1)
         for x in range(a + 5, b - 4, 8): w.stamp(relief('.o.\nooo\n.o.', dict(o=(G, 1))), x, v1 - 20, -4)      # gilt knots where the bars are tied
-    H.box(x0, tall, f - .35, x1, h, f - .025, T.mahogany); H.box(x0 - .05, tall, f - .4, x1 + .05, tall + .075, f + .05, M); H.box(x0 - .05, tall + .075, f - .4, x1 + .05, tall + .10, f + .075, G); w.panel(4, q_(tall) + 7, L - 4, q_(tall) + 25, [(1, 1, G), (2, 0, None), (None, 0, T.burgundy1)], -1); b_ = getattr(R, 'bold', None); words(R, label, (x0 + x1) / 2, tall + .23, f - .02, 0, .34, .05, 'neon', **b_) if b_ else words(R, label, (x0 + x1) / 2, tall + .29, f - .02, 0, .30, .03, 'brass', rim=.006); y = tall + .70
+    H.box(x0, tall, f - .35, x1, h, f - .025, T.mahogany); H.box(x0 - .05, tall, f - .4, x1 + .05, tall + .075, f + .05, M); H.box(x0 - .05, tall + .075, f - .4, x1 + .05, tall + .10, f + .075, G); w.panel(4, q_(tall) + 7, L - 4, q_(tall) + 25, [(1, 1, G), (2, 0, None), (None, 0, T.burgundy1)], -1); b_ = getattr(R, 'bold', None); words(R, label, (x0 + x1) / 2, tall + .40, f - .02, 0, .34, .05, 'neon', mid=True, **b_) if b_ else words(R, label, (x0 + x1) / 2, tall + .29, f - .02, 0, .30, .03, 'brass', rim=.006); y = tall + .70
     H.box(x0 - .05, y, f - .4, x1 + .05, y + .05, f + .05, M); screen(R, T, name, (x0 + x1) / 2, (y + h) / 2 + .02, f - .05, 0, wide, wide / 4.8, .05, .55, frame=3)
     for s in (0, 1): c = (x0 + (x0 + x1) / 2 - wide / 2) / 2 if s == 0 else (x1 + (x0 + x1) / 2 + wide / 2) / 2; shell_(H, T, H.wall(c, 0, f - .025, 0), 0, (y + h) / 2 - .20, .20)
     H.box(x0 - .05, h - .10, f - .45, x1 + .05, h - .05, f + .05, M); H.box(x0 - .05, h - .05, f - .5, x1 + .10, h, f + .10, G); H.box(x0, h - .15, back, x1, h - .10, f, T.mahogany)

@@ -271,7 +271,7 @@ const luxor_atrium = {
     { p: "stripBarge", at: [8.4, 18.9], use: { prompt: "Board the royal barge", area: [4, 17, 13, 21], say: ["The river ride closed years ago. The crew has not been told.", "The cat on the throne looks at you. You find somewhere else to sit.", "You drift four inches. Magnificent."] } },
     { p: "poolPyramid", v: { s: 0.8 }, at: [18, 12.5] }, { p: "lotusReeds", at: [10.9, 11.6] }, { p: "lotusReeds", at: [13.2, 13.2], r: 160 }, { p: "lotusReeds", at: [16.9, 11.5], r: -10 }, { p: "lotusReeds", at: [4.7, 17.6] }, { p: "lotusReeds", at: [12.3, 17.5], r: 20 },
     { p: "stripCroc", at: [12, 12.5], r: 20, use: { prompt: "Wish it happy birthday", area: [10, 11, 14, 14], say: ["The crocodile turns forty today. It would like everyone to come closer for the cake.", "It is wearing sunglasses indoors. You have never respected anyone more."] } },
-    { p: "obelisk", v: { h: 2.6, dark: true }, at: [17.2, 17.3] }, { p: "lotusReeds", at: [19, 17.4], r: 20 }, { p: "stripCroc", at: [18.6, 18.2], r: -50, s: 0.8 },
+    { p: "obelisk", v: { h: 2.6, dark: true }, at: [17.2, 17] }, { p: "lotusReeds", at: [19, 17.4], r: 20 }, { p: "stripCroc", at: [18.6, 18.2], r: -50, s: 0.8 },
     ...[[9.4, 13.4], [20.7, 13.2], [13.4, 21.6], [20.6, 19.6]].map(([x, z]) => ({ p: "fireBowl", at: [x, z], solid: [0.8, 0.8] })),
     ...[[13.2, 10], [16.8, 10]].map(([x, z]) => ({ p: "ramSphinx", at: [x, z], r: 0, solid: [0.8, 1.4] })),
     // West: shade, tea and gossip.
@@ -287,7 +287,7 @@ const luxor_atrium = {
     { p: "stripSignpost", v: { lines: ["NO CAMELS PAST", "THIS POINT", "(YOU KNOW WHO)"], c: "#7a2a14" }, at: [12, 23.4], solid: [0.7, 0.7] }, { p: "stripHoofprints", v: { l: 7 }, at: [9.6, 22.3], r: 6 }, { p: "stripHoofprints", v: { l: 5 }, at: [22.8, 25.4], r: 12 },
     { p: "sofa", v: { w: 2, c: 0xb3463a }, at: [22.4, 18.3], r: 90, solid: [2, 0.8] }, { p: "cocktailTable", at: [23.8, 18.3], solid: [0.7, 0.7] }, { p: "sofa", v: { w: 2, c: 0xb3463a }, at: [25.2, 18.3], r: -90, solid: [2, 0.8] },
     { p: "plazaRose", v: { title: "HOUSE OF THE SUN", ground: "#0f1430", field: "#1f4f8a", d: 3.6 }, at: [15, 23.6] },
-    ...[[25.6, 14.2, 3.4], [4.2, 22.4, 2.4], [25.8, 25.8, 2.2], [4.4, 25.8, 2.2]].flatMap(([x, z, h]) => [{ p: "stripRing", v: { r: 0.8 }, at: [x, z], solid: [1.4, 1.4] }, { p: "stripPalm", v: { h }, at: [x, z] }]),
+    ...[[25.6, 13.35, 3.4], [4.2, 22.4, 2.4], [25.8, 25.8, 2.2], [4.4, 25.8, 2.2]].flatMap(([x, z, h]) => [{ p: "stripRing", v: { r: 0.8 }, at: [x, z], solid: [1.4, 1.4] }, { p: "stripPalm", v: { h }, at: [x, z] }]),
     ...[[4.2, 15.9, 2.6, 1, 0], [21.8, 6.9, 2.4, 1, 0], [25.9, 9.6, 1.8, 2.4, 9], [4, 23.8, 2, 2.4, 9], [20.6, 24.6, 3, 1.2, 0], [9.6, 21.8, 2.6, 0.8, 0]].map(([x, z, w, d, fall]) => ({ p: "stripDrift", v: { w, d, fall, h: 0.3 }, at: [x, z] })),
     { p: "stripBed", v: { w: 5, d: 1, kind: "desert", glow: false }, at: [9, 26.4], solid: [5, 1] }, { p: "stripBed", v: { w: 5, d: 1, kind: "desert", glow: false }, at: [20, 26.4], solid: [5, 1] },
     { p: "stripLuggage", at: [24.2, 16.2], r: -70, use: { prompt: "Check the luggage", say: ["The tag says “Tomb 62, sea view.” Housekeeping has questions."] } },

@@ -6,6 +6,8 @@ import masonry
 from cubes_blues import *
 from cubes_club import line_array, rig
 from cubes_hotel import lintel
+from cubes_night import brighter
+from cubes_seas import past
 
 H_ = 6.4; X0, X1, Z0, Z1 = 4, 26, 6, 28; HALL = (X0, Z0, X1, Z1); SY = .55; STAGE = (8, 6, 22, 10.9); HOUSE, SHOW_ = 'lamp_house', 'lamp_show'
 
@@ -16,7 +18,7 @@ def build(R):
     box_ = ((X0, 0, Z0), (X1, H_, Z1)); R.probes = [((15, 2.2, 13), *box_), ((8, 2.0, 21), *box_), ((21, 2.0, 21), *box_)]; R.camera = dict(roof=H_ - .1, min=[X0 + .5, Z0 + 1], max=[X1 - .5, 36], end=Z1 - .3, front=True, back=.015, walls=[X0, X1, Z1 - .09]); R.signed = ['casino_floor_south', 'hob_green_room']; R.seats = []; R.keep = ['bluesRig:live:0.05', 'soulHeart:live:0.025']
     R.views = dict(game=((15.5, 2.9, 27.8), (15.5, 2.0, 18.4), 46), door=((15.5, 2.9, 32.6), (15.5, 2.0, 23), 46), stage=((15.5, 2.9, 20.4), (15.5, 2.0, 11), 46), west=((8, 2.9, 24.4), (7.6, 2.0, 15), 46), east=((21.4, 2.9, 25.4), (21.8, 2.0, 16), 46), supper=((8.6, 2.9, 32.4), (8.6, 2.0, 23), 46), plan=((15, 25, 16.6), (15, 0, 16.5), 60))
     H = R.hall = masonry.Hall((1.4, -.2, 5.0), (27.0, 8.0, 30)); H.seeds = [(15.5, 1.8, 16.5)]; T = blues(H); H.fields[''] = {'cut': 0}
-    shell(R, H, T); ground(R, H, T); stage_(R, H, T); sides(R, H, T); bar(R, H, T); supper(R, H, T); lamps(R, H, T)
+    shell(R, H, T); ground(R, H, T); stage_(R, H, T); sides(R, H, T); bar(R, H, T); supper(R, H, T); lamps(R, H, T); brighter(R, 1.5, HOUSE, SHOW_)
 
 
 def shell(R, H, T):
@@ -96,7 +98,7 @@ def lamps(R, H, T):
         H.box(X0 - .1, H_, Z0 - .1, X1 + .1, H_ + .1, Z1 + .1, T.barndark); H.box(14, 3.2, Z1, 17, 3.3, 29.4, T.barndark); H.box(2, 3.0, 14, 4.0, 3.1, 17, T.barndark)
         for z in (12, 16, 20, 24): H.box(X0, H_ - .35, z - .15, X1, H_, z + .15, T.barn); H.box(X0, H_ - .375, z - .10, X1, H_ - .35, z + .10, T.gold1)
         for x in (8, 12.5, 17.5, 22): H.box(x - .10, H_ - .20, Z0, x + .10, H_, Z1, T.barn)
-    for i, z in enumerate((17.6, 24.4)): festoon(R, H, T, X0 + .1, X1 - .1, z, 5.7, 3 + i, .6, 'bulbs', 9)
+    for i, z in enumerate((17.6, 24.4)): festoon(R, H, T, X0 + .1, X1 - .1, z, 5.7, 3 + i, .6, f'bulbs{i}', 9); H.fields[f'bulbs{i}']['hide'] = past(15, z, 14, .3)
     for x in (8, 15, 22): R.lamp('area', layer=HOUSE, at=(x, 5.6, 27.6), to=(0, -.55, -1), power=13, size=(5.6, .5), color=WARM); R.lamp('area', layer=HOUSE, at=(x, 5.9, 19.8), to=(0, -.8, -.8), power=11, size=(4.8, .5), color=WARM)
     for x, z, p, a in ((8.9, 24.6, 26, 60), (21.2, 25.2, 22, 54), (10.4, 18.2, 20, 54), (19.6, 18.6, 20, 54), (22.6, 20, 20, 50), (5.8, 21.1, 16, 44), (12.4, 21.6, 10, 30), (15.5, 20.6, 10, 40)): R.lamp('spot', at=(x, H_ + .3, z), power=p, angle=a, blend=.9, radius=.10, color=WARM)
     for x in (10.95, 15, 19.05): R.lamp('spot', at=(x, 5.1, 9.6), to=(0, -.75, -.62), power=26, angle=70, blend=.9, radius=.12, color=WARM)

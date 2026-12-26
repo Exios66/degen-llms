@@ -47,7 +47,9 @@ const TONE = `#include <map_fragment>
     cubeWide = max(fwidth(vCube.xy), 1e-5); cubeFar = max(cubeWide.x, cubeWide.y); cubeDice = dice(vec3(floor(vCube.xy), floor(vCube.z + 0.5)) + 0.5); cubeJoint = joints(vCube.xy, cubeWide, uEdge.x);
     // Cubes of two or three dots of the screen would beat with it like a net before the eye: there the joints are only a mean shade.
     cubeJoint = mix(cubeJoint, 1.0 - (1.0 - uEdge.x) * (1.0 - uEdge.x), smoothstep(0.2, 0.45, cubeFar));
-    tone.rgb *= 1.0 + (cubeDice.x - 0.5) * 2.0 * vOwn.x * (1.0 - smoothstep(0.25, 0.7, cubeFar)); cubeTone = tone.rgb; diffuseColor.rgb *= tone.rgb * (1.0 - uEdge.y * cubeJoint);
+    tone.rgb *= 1.0 + (cubeDice.x - 0.5) * 2.0 * vOwn.x * (1.0 - smoothstep(0.25, 0.7, cubeFar)); cubeTone = tone.rgb;
+    // On pale stone the same line is far more to the eye than on wood: there it is half as dark, or a pillar before the lens looks like squared paper.
+    diffuseColor.rgb *= tone.rgb * (1.0 - uEdge.y * mix(1.0, 0.45, smoothstep(0.35, 0.7, dot(tone.rgb, vec3(0.2126, 0.7152, 0.0722)))) * cubeJoint);
     #ifdef CUBE_HOLLOW
       roomHollow = tone.a;
     #endif

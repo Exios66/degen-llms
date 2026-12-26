@@ -234,7 +234,7 @@ const rave_stage = {
   npcs: { rave_dj: { x: 15, y: 6 } },
   props: [
     ...horizon(),
-    { p: "raveStage", at: [15.5, 3.9], solid: [18.4, 1.2] }, ...[[9.4, 0], [12, 0.25], [19, 0.25], [21.6, 0]].map(([x, delay]) => ({ p: "raveJet", v: { delay }, at: [x, 5.2], solid: [0.5, 0.5] })),
+    { p: "raveStage", at: [15.5, 3.9], solid: [20.2, 2] }, { p: "rope", v: { n: 8 }, at: [8.95, 10.6], solid: [7.5, 0.7] }, { p: "rope", v: { n: 7 }, at: [21.55, 10.6], solid: [6.5, 0.7] }, ...[[9.4, 0], [12, 0.25], [19, 0.25], [21.6, 0]].map(([x, delay]) => ({ p: "raveJet", v: { delay }, at: [x, 5.2], solid: [0.5, 0.5] })),
     { p: "beachFloor", v: { w: 9, d: 4 }, at: [15.5, 7] },
     { p: "beachDecks", v: { w: 3.4, text: "MOONLIGHT", c: 0x9a4aff, c2: 0x35e0ff }, at: [15.5, 7.5], solid: [3.4, 0.8], use: { npc: "rave_dj", prompt: "Hail the DJ" } },
     { p: "poolSpeakers", v: { tall: true }, at: [4.6, 6.2], solid: [1.1, 0.9] }, { p: "poolSpeakers", v: { tall: true }, at: [26.4, 6.2], solid: [1.1, 0.9] },

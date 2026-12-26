@@ -63,16 +63,22 @@ void touched(const double *p, i64 n, i64 nx, i64 ny, i64 nz, int32_t *tri, float
   }
 }
 
-/* The air: starts at the cells that hold 2 and runs through all that hold 0. Those it reaches hold 2 afterwards. */
+/* The air: starts at the cells that hold 2 and runs through all that hold 0. Those it reaches hold 2 afterwards. The list keeps rows (first cell, last cell), not single cells: the open air of a garden would fill gigabytes. */
 i64 air(uint8_t *g, i64 nx, i64 ny, i64 nz) {
-  i64 size = nx * ny * nz, cap = 1 << 16, top = 0, count = 0; i64 *stack = malloc(cap * sizeof(i64));
-  for (i64 o = 0; o < size; o++) if (g[o] == 2) { if (top + 1 > cap) { cap *= 2; stack = realloc(stack, cap * sizeof(i64)); } stack[top++] = o; }
-  const i64 step[3] = {ny * nz, nz, 1};
+  i64 size = nx * ny * nz, cap = 1 << 16, top = 0, count = 0; i64 *stack = malloc(cap * sizeof(i64)); const i64 page = ny * nz;
+  for (i64 o = 0; o < size; o++) if (g[o] == 2) {      /* a row goes as far as there is air; what holds 2 beside it is a row of its own */
+    i64 row = o - o % nz, a = o, b = o; while (a > row && !g[a - 1]) g[--a] = 2; while (b < row + nz - 1 && !g[b + 1]) g[++b] = 2;
+    if (top + 2 > cap) { cap *= 2; stack = realloc(stack, cap * sizeof(i64)); } stack[top++] = a; stack[top++] = b; count += b - a + 1; o = b;
+  }
   while (top) {
-    i64 o = stack[--top], i = o / step[0], j = (o / nz) % ny, k = o % nz; count++; if (top + 6 > cap) { cap *= 2; stack = realloc(stack, cap * sizeof(i64)); }
-    if (i > 0 && !g[o - step[0]]) { g[o - step[0]] = 2; stack[top++] = o - step[0]; } if (i < nx - 1 && !g[o + step[0]]) { g[o + step[0]] = 2; stack[top++] = o + step[0]; }
-    if (j > 0 && !g[o - nz]) { g[o - nz] = 2; stack[top++] = o - nz; } if (j < ny - 1 && !g[o + nz]) { g[o + nz] = 2; stack[top++] = o + nz; }
-    if (k > 0 && !g[o - 1]) { g[o - 1] = 2; stack[top++] = o - 1; } if (k < nz - 1 && !g[o + 1]) { g[o + 1] = 2; stack[top++] = o + 1; }
+    i64 b = stack[--top], a = stack[--top], i = a / page, j = (a / nz) % ny; const i64 to[4] = {i > 0 ? -page : 0, i < nx - 1 ? page : 0, j > 0 ? -nz : 0, j < ny - 1 ? nz : 0};
+    for (int w = 0; w < 4; w++) {
+      if (!to[w]) continue; i64 row = a - a % nz + to[w], end = b + to[w];
+      for (i64 o = a + to[w]; o <= end; o++) {
+        if (g[o]) continue; i64 l = o, r = o; g[o] = 2; while (l > row && !g[l - 1]) g[--l] = 2; while (r < row + nz - 1 && !g[r + 1]) g[++r] = 2;
+        if (top + 2 > cap) { cap *= 2; stack = realloc(stack, cap * sizeof(i64)); } stack[top++] = l; stack[top++] = r; count += r - l + 1; o = r;
+      }
+    }
   }
   free(stack); return count;
 }

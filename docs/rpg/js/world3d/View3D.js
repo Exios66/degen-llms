@@ -205,7 +205,7 @@ export class View3D {
         this._among(person);
       }
       // A little height given to somebody who sits was the height of their seat: feet belong on the floor.
-      const y = a.y ?? 0; const chair = a.pose === "sit" && y > 0 && y <= CHAIR; person.root.position.set(a.x, chair ? 0 : y, a.z);
+      const y = a.y ?? 0; const chair = a.pose === "sit" && a.seat == null && y > 0 && y <= CHAIR; person.root.position.set(a.x, chair ? 0 : y, a.z);
       person.root.visible = a.visible !== false;
       person.pose = a.pose ?? "idle"; person.seat = a.seat ?? (chair && size < 1 ? (OLD_SEAT + y) / size : null);
       const at = a.gaze && this.people.get(a.gaze.id); if (at) person.watch(a.gaze.x, (a.gaze.y ?? 0) + at.eyes, a.gaze.z); else person.watch();
@@ -338,7 +338,7 @@ export class View3D {
    * and between the side walls; the wall behind it has no back, and what else comes between thins out (js/gfx/traced/light.js).
    */
   _tracedFrame(target, dt, t) {
-    const { camera } = this.stage; const { cam } = this.room.theme; const calm = prefersReducedMotion();
+    const { camera } = this.stage; const cam = this._hall(this.room.theme.cam, target, dt); const calm = prefersReducedMotion();
     const goal = this._base * this.userZoom; this._dist = this._snap ? goal : MathUtils.damp(this._dist, goal, 7, dt);
     this._carry(target, dt);
     const [x0, z0] = cam.min ?? [1, 1]; const [x1, z1] = cam.max ?? [29, 29]; const { margin } = cam;
@@ -360,7 +360,7 @@ export class View3D {
     if (cam.end) { const { position: eye } = camera; const to = this.focus.z - cam.ahead * 1.4; for (let k = 0; k < 3; k += 1) { const low = Math.atan2(eye.y - cam.look - rise, eye.z - to) + MathUtils.degToRad(camera.fov / 2); eye.z = Math.min(eye.z, Math.max(this.focus.z + 3, cam.end + eye.y / Math.tan(Math.max(low, 0.05)))); } }
     // The guest stands in the lower half, so that the room is seen over their head and not the bare floor before their feet; on an upright screen all the more.
     camera.lookAt(this.focus.x + Math.sin(this._turned) * cam.ahead, cam.look + rise, this.focus.z - cam.ahead * 1.4);
-    if (cam.front) this._within(camera, cam.look + rise, this.focus.z - cam.ahead * 1.4);
+    if (cam.front) this._within(camera, cam.look + rise, this.focus.z - cam.ahead * 1.4, cam.parts && cam.walls);
     if (!calm) this._handBack(dt);
     this.spot.visible = true; this.spot.position.set(target.x, 0.015, target.z);
     SHARED.uFocus.value.set(target.x, 0, target.z); SHARED.uCut.value = 1;
@@ -370,11 +370,21 @@ export class View3D {
   }
 
   /**
+   * A plan of several halls has a front wall and side walls for each: `camera.parts` lists [[x0, z0, x1, z1], { min, max, end, walls }] of those that differ from the rest, where the
+   * guest stands. From one to the next the bounds glide.
+   */
+  _hall(cam, target, dt) {
+    if (!cam.parts) { this._bounds = null; return cam; }
+    const own = cam.parts.find(([[x0, z0, x1, z1]]) => target.x >= x0 && target.x < x1 && target.z >= z0 && target.z < z1)?.[1]; const is = { ...cam, ...own }; const goal = [...is.min, ...is.max, is.end, ...is.walls];
+    this._bounds = this._snap || !this._bounds ? goal : this._bounds.map((v, i) => MathUtils.damp(v, goal[i], 4, dt)); const [a, b, c, d, end, ...walls] = this._bounds; return { ...is, min: [a, b], max: [c, d], end, walls };
+  }
+
+  /**
    * Behind the front wall, which has no back, the eye sees past the ends of the side walls when the guest stands in a front corner: it moves towards the middle and
    * turns less, until its outermost rays reach the open front within the walls. The guest then stands to one side of the picture.
    */
-  _within(camera, y, z) {
-    const { x: west, y: east, z: front, w: deep } = ROOM.uWalls.value; const { position: eye } = camera; const out = eye.z - (front - deep); if (!deep || out <= 0) return;
+  _within(camera, y, z, walls) {
+    const { w: deep } = ROOM.uWalls.value; const [west, east, front] = walls || ROOM.uWalls.value.toArray(); const { position: eye } = camera; const out = eye.z - (front - deep); if (!deep || out <= 0) return;
     const down = Math.atan2(eye.y - y, eye.z - z); const half = Math.atan((this._tan * camera.aspect) / Math.max(0.2, Math.cos(down) - Math.sin(down) * this._tan)) + 0.01; const reach = out * Math.tan(half) + 0.12; if (east - west < reach * 2) return;
     camera.getWorldDirection(v); const turn = Math.atan2(-v.x, -v.z); eye.x = MathUtils.clamp(eye.x, west + reach, east - reach);
     const most = [Math.atan((east - 0.12 - eye.x) / out) - half, Math.atan((eye.x - west - 0.12) / out) - half]; const go = MathUtils.clamp(turn, -Math.max(0, most[0]), Math.max(0, most[1])); camera.lookAt(eye.x - Math.tan(go) * (eye.z - z), y, z);

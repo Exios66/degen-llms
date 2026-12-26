@@ -64,13 +64,13 @@ const betty_bar = {
     { text: "Tilt Alley", at: [24.9, 2.9, 19.2], h: 0.56, style: "neon", color: 0x2ad8d0, back: 0x140a18, boost: 1.05, light: false, r: -90 },
   ],
   crowd: [
-    { at: [11.7, 7.35], r: 180, pose: "sit", y: 0.24 }, { at: [13, 7.35], r: 180, pose: "sit", y: 0.24, theme: "strip" }, { at: [18.2, 7.35], r: 180, pose: "sit", y: 0.24, theme: "club" },
+    { at: [11.7, 7.35], r: 180, pose: "sit" }, { at: [13, 7.35], r: 180, pose: "sit", theme: "strip" }, { at: [18.2, 7.35], r: 180, pose: "sit", theme: "club" },
     { at: [6.1, 8.35], pose: "sit", y: 0.12 }, { at: [6.1, 12.8], r: 180, pose: "sit", y: 0.12 }, { at: [6.1, 11.1], pose: "sit", y: 0.12 }, { at: [23.8, 13.85], pose: "sit", y: 0.12 }, { at: [23.8, 10.05], r: 180, pose: "sit", y: 0.12 },
     // Band and dance floor
-    { at: [18.08, 12.4], r: -28, pose: "play", y: 0.27, look: { outfit: "aloha", color: 0xff6a5a } }, { at: [19.95, 13.35], r: -28, pose: "play", y: 0.27, look: { outfit: "aloha", color: 0x1fb0a8 } }, { at: [19.5, 11.82], r: -28, pose: "play", y: 0.3, look: { outfit: "aloha", color: 0xffc24a } },
+    { at: [18.08, 12.4], r: -28, pose: "play", y: 0.25, look: { outfit: "aloha", color: 0xff6a5a } }, { at: [19.95, 13.35], r: -28, pose: "play", y: 0.25, look: { outfit: "aloha", color: 0x1fb0a8 } }, { at: [19.5, 11.82], r: -28, pose: "play", y: 0.25, look: { outfit: "aloha", color: 0xffc24a } },
     { at: [11.6, 12.2], r: 80, pose: "dance", look: { outfit: "aloha" } }, { at: [13, 12.7], r: -70, pose: "dance", look: { outfit: "cocktail", color: 0xff5a8a } }, { at: [14.8, 11.6], r: 120, pose: "dance", theme: "club" }, { at: [12.6, 14.4], r: 150, pose: "dance", theme: "strip" }, { at: [15.4, 13.9], r: 60, pose: "dance", look: { outfit: "gown", color: 0xffc24a } }, { at: [10, 13.8], r: 70, pose: "clap" }, { at: [16.4, 15], r: 160, pose: "drink", theme: "strip" },
-    { at: [23, 19.2], r: 90, pose: "play", theme: "strip" }, { at: [23, 20.4], r: 90, pose: "play" }, { at: [8.5, 19.85], pose: "sit", y: 0.24 }, { at: [9.7, 19.85], pose: "sit", y: 0.24, theme: "strip" }, { at: [18.9, 22.3], r: 120, pose: "drink", theme: "strip" }, { at: [21.4, 23], r: 180, theme: "strip" }, { at: [20.2, 17.3], theme: "strip", pose: "point" },
-    { at: [13.4, 22.6], r: 150, pose: "photo", theme: "strip" }, { at: [8.45, 25], r: 80, pose: "sit", y: 0.14 }, { at: [10.75, 25], r: -80, pose: "sit", y: 0.14, theme: "strip" }, { at: [21.75, 25.1], r: -80, pose: "sit", y: 0.14 },
+    { at: [23, 19.2], r: 90, pose: "play", theme: "strip" }, { at: [23, 20.4], r: 90, pose: "play" }, { at: [8.5, 19.85], pose: "sit", y: 0.13 }, { at: [9.7, 19.85], pose: "sit", y: 0.13, theme: "strip" }, { at: [18.9, 22.3], r: 120, pose: "drink", theme: "strip" }, { at: [21.4, 23], r: 180, theme: "strip" }, { at: [20.2, 17.3], theme: "strip", pose: "point" },
+    { at: [13.4, 22.6], r: 150, pose: "photo", theme: "strip" }, { at: [8.45, 25], r: 80, pose: "sit", y: 0.08 }, { at: [10.75, 25], r: -80, pose: "sit", y: 0.08, theme: "strip" }, { at: [21.75, 25.1], r: -80, pose: "sit", y: 0.08 },
     { path: [[12, 25], [12, 16.4], [8, 15.2], [12, 16.4]] }, { path: [[17.8, 25.6], [17.8, 16.3], [22, 16.2], [17.8, 16.3]], theme: "strip", look: { outfit: "aloha", carry: "tray" } },
   ],
 };

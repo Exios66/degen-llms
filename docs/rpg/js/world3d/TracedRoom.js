@@ -16,7 +16,7 @@ import { ROOM } from "../../../js/gfx/traced/light.js";
 import { Materials } from "../../../js/gfx/traced/materials.js";
 import { loadCubes, loadRoom } from "../../../js/gfx/traced/room-files.js";
 import { TracedLight } from "../../../js/gfx/traced/room-light.js";
-import { playScreens, screenSize } from "../../../js/gfx/traced/screens.js";
+import { PLATES, plates, playScreens, screenSize } from "../../../js/gfx/traced/screens.js";
 import { PLACES } from "../../../js/gfx/vegas/data.js";
 import { PICTURES } from "../../../js/gfx/vegas/pictures.js";
 import { livingCubes } from "../../../js/gfx/voxel/cubify.js";
@@ -105,6 +105,7 @@ export class TracedRoom extends Room {
       if (!o.isMesh) return;
       const tags = {}; for (let up = o; up && up !== model.parent; up = up.parent) for (const [k, value] of Object.entries(up.userData)) tags[k] ??= value;
       if ((low && Number(tags.fine)) || (/^water_/.test(o.material.name) && !this.materials.library[o.material.name])) { drop.push(o); return; }
+      if (o.material.name === "city_sheet" && this.city) { o.material = this.city.sheet(); o.matrixAutoUpdate = false; if (tags.hide) this.hidden.push([o, hiding(String(tags.hide))]); return; }
       const { geometry } = o; const attrs = geometry.attributes; geometry.boundingBox ?? geometry.computeBoundingBox(); if (o.isInstancedMesh) { o.computeBoundingBox(); box.copy(o.boundingBox); } else box.copy(geometry.boundingBox); box.applyMatrix4(o.matrixWorld); const middle = box.getCenter(new Vector3());
       let probeAt = 0; let least = Infinity; probes.forEach((p, i) => { const inside = middle.x >= p.uniforms.uBoxMin.value.x && middle.x <= p.uniforms.uBoxMax.value.x && middle.z >= p.uniforms.uBoxMin.value.z && middle.z <= p.uniforms.uBoxMax.value.z; const d = p.at.distanceToSquared(middle) + (inside ? 0 : 1e6); if (d < least) { least = d; probeAt = i; } });
       const { name } = o.material; const own = this.materials.library[name] ?? {}; const lit = attrs.uv1 && tags.lm != null ? this.lighting.maps.texture(Number(tags.lm)) : null;
@@ -177,7 +178,8 @@ export class TracedRoom extends Room {
 
   /** A surface the game paints itself: `room.screens[name]` is its texture. Until someone does, it is dark; js/gfx/traced/screens.js knows some by name. */
   _screen(live) {
-    const [, name] = /^screen:(.+)$/.exec(live) ?? []; if (!name) return null; this.screens ??= {};
+    const [, name] = /^screen:(.+)$/.exec(live) ?? []; if (!name) return null;
+    if (name === "plates") { const { props = [], signs = [] } = this.dressing ?? {}; const doors = props.filter((item) => item.p === "hotelRoomDoor").slice(0, 12).map((item) => item.v.n); const words = [...doors, ...Array(12 - doors.length).fill(""), ...signs.map((sign) => sign.text).slice(-2)]; return { map: canvasTexture(`plates-${words.join("|")}`, ...PLATES, (ctx) => plates(ctx, words)), power: 0.75 }; } this.screens ??= {};
     const map = (this.screens[name] ??= canvasTexture(`screen-${this.mapId}-${name}`, ...screenSize(name), (ctx, a, b) => { ctx.fillStyle = "#05070a"; ctx.fillRect(0, 0, a, b); })); return { map, power: 1.1 };
   }
 

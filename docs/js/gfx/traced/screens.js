@@ -158,18 +158,64 @@ function boulevard(ctx, w, h, t) {
   if (n < 4 && u < 0.35) { ctx.fillStyle = `rgba(255,246,220,${0.4 * (1 - u / 0.35)})`; ctx.fillRect(0, 0, w, h); } bulbs(ctx, w, h, t, { inset: 10, gap: 20, r: 4 });
 }
 
+/** One line of prices that runs along the wall. */
+function ribbon(ctx, w, h, t) {
+  wash(ctx, 0, 0, w, h, ["#160a04", "#0a0502"]); const items = [["SHARKS 28", "DEALERS 17"], ["PAVILION DERBY", "LOOSE CHANGE 5-2"], ["RAIN BY FRIDAY", "+900"], ["ACES 104", "COMPS 101"], ["THE HOUSE", "UNDEFEATED"], ["YOUR PARLAY", "ONE LEG SHORT"], ["DEALER BUSTS NEXT", "+130"]]; const each = w * 0.32; const long = each * items.length; const run = (t * w * 0.035) % long;
+  for (let i = 0; i < items.length * 2; i += 1) { const x = i * each - run; if (x < -each || x > w) continue; const [a, b] = items[i % items.length]; ctx.fillStyle = "#ff7a2a"; ctx.fillRect(x + 4, h * 0.34, h * 0.30, h * 0.30); text(ctx, a, x + h * 0.7, h * 0.54, h * 0.72, { align: "left", weight: 800, color: "#ffc46a", max: each * 0.52 }); text(ctx, b, x + each - h * 0.6, h * 0.54, h * 0.72, { align: "right", weight: 800, color: "#9affc0", max: each * 0.32 }); }
+}
+/** The board that hangs over the field. */
+function score(ctx, w, h, t) {
+  wash(ctx, 0, 0, w, h, ["#101a30", "#060a14"]); const n = Math.floor(t / 9); const ours = 21 + (Math.floor(n / 3) % 2) * 7; const clock = `${8 - (Math.floor(t / 60) % 8)}:${String(59 - (Math.floor(t) % 60)).padStart(2, "0")}`;
+  for (const [x, name, points, c] of [[0.2, "SHARKS", ours, "#c8303a"], [0.8, "DEALERS", 17, "#2a58c8"]]) { ctx.fillStyle = c; ctx.fillRect(w * (x - 0.17), h * 0.08, w * 0.34, h * 0.22); text(ctx, name, w * x, h * 0.20, h * 0.15, { weight: 800, max: w * 0.31 }); text(ctx, String(points), w * x, h * 0.56, h * 0.42, { weight: 800, color: "#ffd36a", glow: "#ff9a3a" }); }
+  text(ctx, "4TH", w * 0.5, h * 0.20, h * 0.15, { weight: 700, color: "#cfe0f4" }); text(ctx, clock, w * 0.5, h * 0.48, h * 0.21, { weight: 800, color: "#9affc0", max: w * 0.25 }); text(ctx, ["MAKE SOME NOISE", "BETS CLOSE EVENTUALLY", "REFUNDS: SEE ROOF"][Math.floor(t / 7) % 3], w * 0.5, h * 0.90, h * 0.115, { weight: 700, color: "#ffb45a", max: w * 0.9 });
+}
+
+/** The wall of light over the festival stage: a sea by moonlight, rings on the beat, bars that jump, everything in the colours of an hour before sunrise. `part` is the piece of the whole that this screen shows, from 0 to 1. */
+function rave(ctx, w, h, t, a = 0, b = 1) {
+  const W = w / (b - a); ctx.translate(-a * W, 0); const beat = (t * 2) % 1; const kick = (1 - beat) ** 3; const scene = Math.floor(t / 12) % 3; const [cx, cy] = [W / 2, h * 0.52];
+  wash(ctx, 0, 0, W, h, [["#160a3a", "#7a1f8a", "#ff6aa8"], ["#04103a", "#0a5aa0", "#46e0e8"], ["#1c0636", "#8a1fa0", "#ff9a4a"]][scene]);
+  for (let i = 0; i < 70; i += 1) { ctx.globalAlpha = 0.35 + 0.65 * Math.abs(Math.sin(t * 1.3 + i * 2.1)); ctx.fillStyle = "#fff"; const s = 1.5 + dice(i + 3) * 2.5; ctx.fillRect(dice(i) * W, dice(i + 90) * h * 0.55, s, s); }
+  ctx.globalAlpha = 1;
+  if (scene === 1) { // rays from the middle
+    for (let i = 0; i < 18; i += 1) { const q = (i / 18) * TAU + t * 0.25; ctx.fillStyle = `rgba(255,255,255,${i % 2 ? 0.05 : 0.16 + kick * 0.12})`; ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + Math.cos(q) * W, cy + Math.sin(q) * W); ctx.lineTo(cx + Math.cos(q + 0.17) * W, cy + Math.sin(q + 0.17) * W); ctx.fill(); }
+  } else if (scene === 2) { // palms before the sun
+    ctx.fillStyle = "#ffd27a"; ctx.beginPath(); ctx.arc(cx, h * 0.6, h * (0.36 + kick * 0.03), 0, TAU); ctx.fill(); ctx.fillStyle = "#8a1fa0"; for (let i = 0; i < 6; i += 1) ctx.fillRect(cx - h * 0.45, h * (0.62 + i * 0.055), h * 0.9, h * (0.008 + i * 0.004));
+    for (let i = 0; i < 8; i += 1) { const x = W * (0.05 + i * 0.129); const y = h * (0.40 + dice(i + 7) * 0.16); const lean = Math.sin(t * 0.8 + i) * h * 0.02; ctx.strokeStyle = "#1a0830"; ctx.lineWidth = h * 0.016; ctx.beginPath(); ctx.moveTo(x, h); ctx.quadraticCurveTo(x + h * 0.03, h * 0.7, x + lean, y); ctx.stroke(); ctx.lineWidth = h * 0.012; for (let k = 0; k < 7; k += 1) { const q = Math.PI * (1.02 + k * 0.16); ctx.beginPath(); ctx.moveTo(x + lean, y); ctx.quadraticCurveTo(x + lean + Math.cos(q) * h * 0.12, y + Math.sin(q) * h * 0.12, x + lean + Math.cos(q) * h * 0.22, y + Math.sin(q) * h * 0.06 + h * 0.06); ctx.stroke(); } }
+  } else { // the sea, three rows of waves
+    for (let k = 0; k < 4; k += 1) { const y = h * (0.62 + k * 0.10); ctx.fillStyle = ["#6a2a9a", "#4a2a90", "#2c2478", "#181650"][k]; ctx.beginPath(); ctx.moveTo(0, h); for (let x = 0; x <= W; x += W / 60) ctx.lineTo(x, y + Math.sin(x / h * (5 - k) + t * (1.4 + k * 0.4) + k * 2) * h * 0.03); ctx.lineTo(W, h); ctx.fill(); }
+  }
+  for (let i = 0; i < 3; i += 1) { const q = ((t * 0.5 + i / 3) % 1); ctx.strokeStyle = `rgba(255,210,245,${(1 - q) * 0.7})`; ctx.lineWidth = h * 0.014; ctx.beginPath(); ctx.arc(cx, cy, h * (0.3 + q * 1.5), 0, TAU); ctx.stroke(); }
+  const n = 56; for (let i = 0; i < n; i += 1) { const m = Math.abs(i - (n - 1) / 2) / (n / 2); const v = (0.05 + 0.22 * Math.abs(Math.sin(t * (3 + (i % 5) * 0.6) + i * 1.7)) * (0.35 + m)) * (0.8 + kick * 0.4) * h; ctx.fillStyle = `hsl(${310 - m * 125}, 95%, ${62 + kick * 8}%)`; ctx.fillRect((i + 0.18) * W / n, h - v, W / n * 0.64, v); }
+  ctx.fillStyle = "rgba(0,0,0,0.16)"; for (let y = 0; y < h; y += 8) ctx.fillRect(0, y, W, 1.5); // the rows of the panels
+}
+
 const film = (draw, size = [768, 384], fps = 12) => ({ size, fps, draw });
 export const PAINTERS = {
+  rave_wall: film((ctx, w, h, t) => rave(ctx, w, h, t), [1024, 456], 14), rave_left: film((ctx, w, h, t) => rave(ctx, w, h, t + 4, 0, 0.42), [256, 326], 8), rave_right: film((ctx, w, h, t) => rave(ctx, w, h, t + 4, 0.58, 1), [256, 326], 8),
   mega_jackpot: meter("MEGA JACKPOT", 128465017),
   fortune_favours: meter("FORTUNE FAVOURS", 0, { sub: "THE HOUSE, HISTORICALLY", back: ["#6a1a10", "#240806"], glow: "#ff6a3a" }),
   tower_gold: meter("GRAND", 4418230, { size: [512, 220], rate: 61 }), tower_reef: meter("REEF RICHES", 8824011, { size: [512, 220], rate: 43, back: ["#0a4450", "#031418"], ink: "#b8fff4", glow: "#3ae0d0" }),
   odds: board("TONIGHT · SPREADS", "#ffc24a", [["Sharks", "-3.5", "-110"], ["Dealers", "+3.5", "-110"], ["Aces", "-1.5", "+165"], ["Comps", "+1.5", "-190"], ["Sphinxes", "-7", "-108"], ["Valets", "+7", "-112"], ["Buffets", "-2", "O 54"], ["Bellhops", "+2", "U 54"]]),
   futures: board("FUTURES", "#7ae0f0", [["Rain by Friday", "9-1", "+900"], ["Kona finds shade", "5-12", "-240"], ["Buffet runs out of crab", "3-2", "+150"], ["Dealer busts next", "13-10", "+130"], ["You leave up", "25-1", "+2500"], ["Carl gets a cab", "4-1", "+400"], ["Sal hits the bonus", "13-2", "+650"], ["One more hand", "1-50", "-5000"]]),
   tote: { size: [768, 256], fps: 4, draw: tote }, race: film(race), gridiron: film(gridiron, [1024, 320]), hoops: film(hoops), bout: film(bout), jumping: film(jumping), dressage: film(dressage, [768, 310]),
-  boulevard: film(boulevard, [512, 640], 14),
+  boulevard: film(boulevard, [512, 640], 14), ribbon: film(ribbon, [2048, 56], 15), score: film(score, [448, 200], 4),
   stop_sea: promo([["Shark Reef", "ONE STOP SOUTH"], ["Wave pool", "NO SURFING ON THE GUESTS"]], ["#06303c", "#0f8f98", "#f0c078"], [304, 512]), stop_gold: promo([["Feathers", "TWO SHOWS NIGHTLY"], ["The Buffet", "BRING A SECOND PAIR OF TROUSERS"]], ["#5a1040", "#d8385a", "#f8b85a"], [304, 512]),
   promo_gold: promo([["Feeling lucky?", "STATISTICALLY, NO"], ["The Buffet", "OPEN UNTIL THE CRAB IS GONE"], ["Free parking", "ASK WHAT IT COSTS"]], ["#5a1020", "#b0502a", "#f0b060"]), promo_sea: promo([["South Seas", "THE BEACH IS THROUGH THE SOUTH FLOOR"], ["Shark Reef", "THEY ARE THE HONEST ONES"], ["Tonight", "THE CEILING, LIVE"]], ["#06303c", "#0f7078", "#f0a878"]),
 };
+
+/**
+ * Plates beside doors and signs on walls whose words belong to the stay, such as the number of the guest's own room: one sheet for all of a room (`live: "screen:plates"`),
+ * two plates a row, 2 to 1, for the first twelve words, then two long ones, 4 to 1, a row each. Drawn once.
+ */
+export const PLATES = [512, 1024];
+export function plates(ctx, words) {
+  const rows = 8; const h = PLATES[1] / rows; ctx.fillStyle = "#120d10"; ctx.fillRect(0, 0, ...PLATES);
+  words.forEach((word, i) => {
+    if (!word) return; const long = i >= 12; const w = long ? PLATES[0] : PLATES[0] / 2; const x = long ? 0 : (i % 2) * w; const y = (long ? i - 6 : i >> 1) * h; if (y >= PLATES[1]) return;
+    wash(ctx, x, y, w, h, long ? ["#2a1a22", "#1a1016"] : ["#241820", "#150e13"]); ctx.strokeStyle = "#d8a650"; ctx.lineWidth = 5; ctx.strokeRect(x + 9, y + 9, w - 18, h - 18); ctx.lineWidth = 1.5; ctx.strokeRect(x + 17, y + 17, w - 34, h - 34);
+    text(ctx, word, x + w / 2, y + h * 0.53, h * (long ? 0.44 : 0.5), { font: FONT_DISPLAY, weight: 400, color: "#ffe0a0", max: w * 0.82 });
+  });
+}
 
 /** Size of the picture a screen gets. */
 export const screenSize = (name) => PAINTERS[name]?.size ?? [512, 256];

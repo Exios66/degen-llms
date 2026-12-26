@@ -2,7 +2,7 @@
  * The room itself, where it is made of cubes: docs/assets/world/<map id>/room.vox (room.small.vox for low graphics), written by scripts/realism/voxel/room.py.
  * Its light lies on a sheet as that of other rooms does (traced/lightmaps.js, atlas 0). What a part may say beside its name, as in room.glb:
  *   cut 0/1        gives way when it stands between the eye and the guest (else: whatever is tall)          mirror 1 on a floor: polished; 0 elsewhere: not to be seen in it
- *   gives 1        gives way as a whole, the floor under it is there (piers; give-way.js); a part neon_NAME goes with the part NAME
+ *   gives 1        gives way as a whole, the floor under it is there (piers; give-way.js); a part neon_NAME goes with the part NAME; a whole wall between two halls is called wall_NAME
  *   tile [x0, z0, x1, z1]   the piece of the plan it belongs to          dear 5   keeps its fine cubes as if it stood five times nearer
  *   hide "y>6.4"   not drawn when the camera stands there          lamp   burns with that group of lamps          fine 1   not for low graphics
  */
@@ -52,9 +52,11 @@ export class RoomCubes {
         const probe = lighting.probes[probeAt]; const Kind = rich && (!part.light || floor) ? MeshPhysicalMaterial : MeshStandardMaterial; const base = new Kind({ name: "cubes" }); if (floor && part.mirror < 0.3) Object.assign(base, { ior: OILED, envMapIntensity: 0.4 }); else if (floor) base.ior = SHINE; else if (base.isMeshPhysicalMaterial) { base.clearcoat = 1; base.clearcoatRoughness = 0.08; }
         if (part.light) base.lightMap = (light ?? lighting.maps).texture(0); base.envMap = probe?.texture ?? null;
         this.materials.set(key, cubed(worldMaterial(base, { cut, box: probe?.uniforms, mirror: floor ? POLISH * part.mirror : 0, reach, gives, glow: part.lamp ? lighting.share(part.lamp) : null }), { atlas: this.atlas, fine: !low, hollow: !part.light }));
+        // What opens for the guest says so, as the walls of painted rooms do.
+        if (cut || gives) { const made = this.materials.get(key); const program = made.customProgramCacheKey(); made.customProgramCacheKey = () => `${program}:close:`; }
       }
       const mesh = new Mesh(part.geometry, this.materials.get(key)); mesh.name = `cubes-${part.name}`; mesh.receiveShadow = true; mesh.castShadow = false; mesh.matrixAutoUpdate = false; mesh.userData = { tile: part.tile ?? null, dear: part.dear ?? 1, lm: part.light ? 0 : null, probe: probeAt, floor, unseen: floor || part.mirror === 0, hide: part.hide ?? "", when: part.when ?? null }; this.mirrors ||= floor; this.meshes.push(mesh);
-      if (gives) { const name = part.name.replace(/^neon_/, ""); const around = size.clone(); around.getSize(size_); around.expandByVector(size_.set(-0.1 * size_.x, 0, -0.1 * size_.z)); const one = this.giving.find((o) => o.name === name); if (one) { one.box.union(around); one.meshes.push(mesh); one.away.push(gives); } else this.giving.push({ name, box: around, meshes: [mesh], away: [gives], gone: 0 }); }
+      if (gives) { const name = part.name.replace(/^neon_/, ""); const around = size.clone(); around.getSize(size_); around.expandByVector(size_.set(-0.1 * size_.x, 0, -0.1 * size_.z)); const one = this.giving.find((o) => o.name === name); if (one) { one.box.union(around); one.meshes.push(mesh); one.away.push(gives); } else this.giving.push({ name, box: around, meshes: [mesh], away: [gives], gone: 0, wall: /^wall_/.test(name) }); }
     }
   }
 
@@ -78,7 +80,7 @@ export class RoomCubes {
   /** Piers before the lens or the guest. */
   _yield(eye, now = performance.now()) {
     const open = SHARED.uCut.value > 0.5; const quick = pace(now, this._then); this._then = now;
-    for (const one of this.giving) { const away = open && inTheWay(one.box, eye, SHARED.uFocus.value, 1 - one.gone, this.clear); const next = away ? Math.min(1, one.gone + quick) : Math.max(0, one.gone - quick); if (next === one.gone) continue; one.gone = next; for (const gone of one.away) gone.value = next; for (const mesh of one.meshes) { mesh.visible = next < 1; mesh.userData.gone = next === 1; } }
+    for (const one of this.giving) { const away = open && inTheWay(one.box, eye, SHARED.uFocus.value, 1 - one.gone, this.clear); const next = away ? Math.min(1, one.gone + quick) : Math.max(0, one.gone - quick); if (next === one.gone) continue; one.gone = next; for (const gone of one.away) gone.value = next; for (const mesh of one.meshes) { mesh.visible = next < 1 || one.wall; mesh.userData.gone = next === 1 && !one.wall; } }
   }
 
   /** @param {Vector3} eye @param {number} dots how many dots of the screen a metre is large, seen from one metre away */

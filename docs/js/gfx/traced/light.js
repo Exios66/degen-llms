@@ -209,14 +209,14 @@ const WORLD_MAPS = `
           // How flat one looks, 0 from above to 1. What is mirrored steeply hangs high over the stone and is seen soft, or a lamp lies on the floor like a sheet of paper; the cubes' own lean would only tear it.
           float flatly = 1.0 - clamp(normalize(cameraPosition - vRoomAt).y, 0.0, 1.0), soft = 1.0 - smoothstep(0.45, 0.85, flatly); vec2 there = at.xy / at.w, by = vec2(0.6, 1.0) * mix(0.0012, 0.022, soft); float blur = material.roughness * 9.0 + 2.5 * soft;
           seen = 0.28 * textureLod(tMirror, there, blur) + 0.18 * (textureLod(tMirror, there + by * vec2(1.0, 0.35), blur) + textureLod(tMirror, there + by * vec2(-0.35, 1.0), blur) + textureLod(tMirror, there + by * vec2(-1.0, -0.35), blur) + textureLod(tMirror, there + by * vec2(0.35, -1.0), blur));
-          { float l = roomLum(seen.rgb); seen.rgb *= l > 0.45 ? (0.45 + 0.4 * (1.0 - exp((0.45 - l) / 0.4))) / l : 1.0; }     // lamps glow in it, they do not burn
+          { float l = roomLum(seen.rgb), most = mix(1.1, 0.45, soft); seen.rgb *= l > most ? (most + 0.5 * (1.0 - exp((most - l) / 0.5))) / l : 1.0; }     // lamps glow in it, they do not burn, least of all seen from above; gold and the tank keep their shine
         #else
           vec2 bump = (finalNormal - bareNormal).xz * 0.12; seen = textureLod(tMirror, at.xy / at.w + bump, material.roughness * 9.0);
         #endif
         float own = clamp(uMirrorOwn, 0.0, 1.0) * clamp(seen.a, 0.0, 1.0) * step(0.9, bareNormal.y) * step(abs(vRoomAt.y), uMirrorReach);
         #ifdef CUBES
           // Light marble under wax: its own colour gives way to the picture, or nothing dark would ever be seen in it; hardly from above, where its pattern is to be read, more the flatter one looks.
-          float wax = own * smoothstep(0.45, 0.2, material.roughness) * (vRoomAt.y < -0.06 ? 0.03 + 0.72 * pow(flatly, 1.5) : 0.06 + 0.68 * pow(flatly, 2.2));     // a sunk road is wet and mirrors from farther up
+          float wax = own * smoothstep(0.45, 0.2, material.roughness) * (vRoomAt.y < -0.06 ? 0.03 + 0.72 * pow(flatly, 1.5) : 0.08 + 0.72 * flatly * flatly);     // a sunk road is wet and mirrors from farther up
           irradiance *= 1.0 - wax; totalEmissiveRadiance += seen.rgb * wax; iblRadiance *= 1.0 - own;
         #else
           iblRadiance = mix(iblRadiance, seen.rgb, own);

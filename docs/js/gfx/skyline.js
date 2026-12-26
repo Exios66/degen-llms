@@ -145,7 +145,7 @@ const SKY_FRAG = `${LOOKUP}
 
   void main() {
     float here = uFade;
-    #ifdef RIM
+    #if defined(RIM) && !defined(SHEET)
       // Behind the set and on both sides, further out than its plan, its ground turns into the city's: none of it at the edge, all of it six steps on.
       here *= uShow * smoothstep(0.0, 6.0, length(max(vec2(abs(vOn.x), -vOn.y) - vOn.zw, 0.0))); if (here < 0.004) discard;
     #endif
@@ -351,6 +351,8 @@ const dome = (plain, linear) => new ShaderMaterial({
 });
 /** The same picture laid over the ground at the rim of a set. */
 const rim = (material) => { const out = material.clone(); out.uniforms = material.uniforms; out.name = "skyline-rim"; out.defines = { ...material.defines, RIM: 1 }; out.side = FrontSide; out.transparent = true; return out; };
+/** The same picture on a surface of the room that stands in for the open air, where another part of the map lies behind a window. */
+const sheet = (material) => { const out = rim(material); out.name = "city_sheet"; out.defines.SHEET = 1; out.transparent = false; out.depthWrite = true; return out; };
 const sparks = () => new ShaderMaterial({
   name: "skyline-lights", transparent: true, depthWrite: false, fog: false, blending: CUSTOM, blendSrc: ONE, blendDst: LESS, vertexShader: LIGHT_VERT, fragmentShader: LIGHT_FRAG,
   uniforms: { matte: { value: null }, tNoise: { value: noiseSheet() }, uTime: SHARED.uTime, uCalm: SHARED.uCalm, uScale: HALO_SCALE, uDark: { value: 0 }, uShow: { value: 0 }, uLit: { value: new Vector4() }, uDip: { value: null }, uLens: { value: 1 }, uCut: { value: null }, uFlat: { value: null } },
@@ -400,6 +402,9 @@ export class Skyline {
     const sheet = new PlaneGeometry(reach * 2, reach * 2); sheet.rotateX(-Math.PI / 2); this.rim = new Mesh(sheet, material); this.rim.name = "skyline-rim"; this.rim.position.set(middle[0], y, middle[1]);
     this.rim.renderOrder = -9.5; this.rim.userData.owned = false; this.group.add(this.rim); return this.rim;
   }
+
+  /** What a pane of the material `city_sheet` is made of: the town in the direction one looks through it. */
+  sheet() { return this.material.userData.sheet ??= sheet(this.material); }
 
   /** Come in over what stands there now, within `seconds`; `done` once nothing of that is to be seen any more. */
   appear(seconds, done) { this.uniforms.uFade.value = 0; this._coming = 1 / seconds; this._come = done; }

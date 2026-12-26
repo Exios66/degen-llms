@@ -148,12 +148,22 @@ def smaller(R):
     H = R.hall; K = coarse(H, **getattr(R, 'coarse', {})); assert all(K.grid[s] == 0 for s in K.seeds), 'a seed lies in a cube'; return K.P, divided(K, K.seeds, getattr(R, 'chunk', 9.), SMALL, clean=True)
 
 
+def pure(H, x, y, parts, width):
+    """which dots of the sheet still belong to one rectangle alone on a sheet `width` wide: where two share a dot, one is lit by what falls on the other"""
+    div = H.width // width; n = voxfile.dots([p for p in parts if p['light']]); own = np.repeat(np.arange(len(n)), n[:, 0] * n[:, 1]); at = (y // div) * width + x // div; size = width * (H.high // div + 1)
+    lo, hi = np.full(size, len(n)), np.full(size, -1); np.minimum.at(lo, at, own); np.maximum.at(hi, at, own); return (lo == hi)[at]
+
+
 def save(R, folder, L, pack):
     """the files of the game, and the room in larger cubes for low graphics with the light L {layer: rows from the top} looked up for them, on a sheet of its own -> size of that sheet"""
     parts = settle(R); H = R.hall; voxfile.write(folder + '/room.vox', H.P, parts, light=H.width, high=H.high); lit = [p for p in parts if p['light']]; at, side, x, y = places(lit, H.spot, voxfile.dots(lit))
     P, low = smaller(R); lit = [p for p in low if p['light']]; n = voxfile.dots(lit); W = H.width // 2; spot, h, _ = voxfile.lay(lit, W); h = int(-(-h // 64) * 64); voxfile.write(folder + '/room.small.vox', P, low, light=W, high=h); print(f"cubes for low graphics: {sum(len(p['rects']) for p in low)} rectangles, light {W}x{h}", flush=True)
-    to, face, X, Y = places(lit, spot, n); near = np.zeros((len(to), 6), np.int64); weigh = np.zeros((len(to), 6))
-    for k in range(6): a, b = np.nonzero(side == k)[0], np.nonzero(face == k)[0]; d, i = cKDTree(at[a]).query(to[b], 6, workers=2); near[b] = a[i]; weigh[b] = np.exp(-(d / .06) ** 2) + 1e-6 / (d + 1e-3)
+    to, face, X, Y = places(lit, spot, n); near = np.zeros((len(to), 6), np.int64); weigh = np.zeros((len(to), 6)); good = pure(H, x, y, parts, min(a.shape[1] for a in L.values())) if getattr(R, 'pure', False) else np.ones(len(at), bool)
+    for some, within in ((np.ones(len(at), bool), 1e9),) + (((good, .25),) if not good.all() else ()):      # where no such dot is near the others stay
+        for k in range(6):
+            a, b = np.nonzero((side == k) & some)[0], np.nonzero(face == k)[0]
+            if len(a) < 6: continue
+            d, i = cKDTree(at[a]).query(to[b], 6, workers=2); u = d[:, 0] < within; near[b[u]] = a[i[u]]; weigh[b[u]] = np.exp(-(d[u] / .06) ** 2) + 1e-6 / (d[u] + 1e-3)
     weigh /= weigh.sum(1, keepdims=True); J = pack.read(folder)['atlases'][0]['layers']
     for name, a in L.items():
         if name not in J: continue

@@ -41,7 +41,7 @@ export function crowdActors(mapId, crowd = [], share = 1, phase = null) {
     const pose = g.pose ?? "idle";
     return [{
       id: `guest:${i}`, guest: true, look: dress(randomGuest(g.seed ?? `${mapId}:${i}`, g.theme ?? CROWDS[mapId] ?? "casino"), g, pose),
-      pose, x, z, y: g.y ?? 0, facing: angleOf(g.r), speed: 0,
+      pose, x, z, y: g.y ?? 0, seat: g.seat, facing: angleOf(g.r), speed: 0,
       path: g.path ?? null, loop: Boolean(g.path && closes(g)), way: 1, leg, pace: g.speed ?? 1.5 + ((i * 13) % 7) / 12, wait: (i % 5) * 0.8,
     }];
   });

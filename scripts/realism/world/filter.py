@@ -56,13 +56,15 @@ def clean(x, mask, near, big, denoise):
 
 
 def clear(x, use, have, pos, nor, spots, rim=.12, ring=.6):
-    """the floor under a thing that can give way (it stands before the eye) is as light as the floor round it, not black: no ray ever got there. spots: (x0, z0, x1, z1); -> light, usable texels"""
-    y, ok = x.copy(), use.copy(); floor = have & (nor[..., 1] > .5) & (pos[..., 1] < .06)
-    for x0, z0, x1, z1 in spots:
-        out = np.maximum(np.maximum(x0 - pos[..., 0], pos[..., 0] - x1), np.maximum(z0 - pos[..., 2], pos[..., 2] - z1)); under = np.nonzero(floor & (out < rim)); near = np.nonzero(floor & use & (out >= rim) & (out < ring)); pick = np.random.default_rng(3).permutation(len(near[0]))[:900]; near = tuple(n[pick] for n in near)
+    """the floor under a thing that can give way (it stands before the eye) is as light as the floor round it, not black: no ray ever got there. spots: (x0, z0, x1, z1); -> light, usable texels
+    With a height and a share behind it, (x0, z0, x1, z1, y, share): the earth of a bed at that height gets this share of the light on its rim"""
+    y, ok = x.copy(), use.copy(); ground = have & (nor[..., 1] > .5) & (pos[..., 1] < .06)
+    for x0, z0, x1, z1, *bed in spots:
+        out = np.maximum(np.maximum(x0 - pos[..., 0], pos[..., 0] - x1), np.maximum(z0 - pos[..., 2], pos[..., 2] - z1)); edge = 0 if bed else rim; floor = ground if not bed else have & (nor[..., 1] > .5) & (abs(pos[..., 1] - bed[0]) < .04); from_ = ground if not bed else have & (nor[..., 1] > .5) & (pos[..., 1] > bed[0] + .04) & (pos[..., 1] < bed[0] + .16)
+        under = np.nonzero(floor & (out < edge)); near = np.nonzero(from_ & use & (out >= edge) & (out < ring)); pick = np.random.default_rng(3).permutation(len(near[0]))[:900]; near = tuple(n[pick] for n in near)
         if not len(near[0]) or not len(under[0]): continue
         a, b, light = pos[under][:, ::2], pos[near][:, ::2], x[near]
-        for i in range(0, len(a), 4096): w = 1 / (((a[i:i + 4096, None] - b[None]) ** 2).sum(2) + .01) ** 1.5; y[tuple(u[i:i + 4096] for u in under)] = (w @ light) / w.sum(1)[:, None]
+        for i in range(0, len(a), 4096): w = 1 / (((a[i:i + 4096, None] - b[None]) ** 2).sum(2) + .01) ** 1.5; y[tuple(u[i:i + 4096] for u in under)] = (w @ light) / w.sum(1)[:, None] * (bed[1] if bed else 1)
         ok[under] = True
     return y, ok
 

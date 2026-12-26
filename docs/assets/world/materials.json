@@ -97,6 +97,15 @@
   "rough": 1,
   "size": 1
  },
+ "city_sheet": {
+  "color": [
+   0.02,
+   0.03,
+   0.05
+  ],
+  "metal": 0,
+  "rough": 1
+ },
  "city_glass": {
   "color": [
    0.9,

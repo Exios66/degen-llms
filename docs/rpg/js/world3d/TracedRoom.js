@@ -258,12 +258,12 @@ export class TracedRoom extends Room {
     this.sea?.update(t, Boolean(SHARED.uCalm.value)); this.surf?.light?.(this); this.city?.tick(t, dt); this.around?.tick(t, dt); this._aim(focus, dt); for (const tick of this.tickers) tick(t, dt);
   }
 
-  /** A street full of people (`crowd` of the room): who stands more than `mirror` metres from the eye is not looked for in the wet pavement, nor is what is smaller than `small`, which throws no shadow of its own either; beyond `shade` metres from the guest the dark under the feet has to do. */
+  /** A street full of people (`crowd` of the room): who stands more than `mirror` metres from the eye is not looked for in the wet pavement, nor is what is smaller than `small`, which throws no shadow of its own either; beyond `shade` metres from the guest the dark under the feet has to do. `lost`: what is held and looks smaller than that (its radius over the way to the eye) is not drawn. */
   _crowd(eye) {
-    const { mirror = 14, small = 0.16, shade = 14 } = this.spec.crowd; const guest = SHARED.uFocus.value;
+    const { mirror = 14, small = 0.16, shade = 14, lost = 0 } = this.spec.crowd; const guest = SHARED.uFocus.value;
     for (const root of this.figures.children) {
-      const { x, z } = root.position; const [near, close] = [Math.hypot(x - eye.x, z - eye.z) < mirror, Math.hypot(x - guest.x, z - guest.z) < shade];
-      root.traverse((o) => { if (!o.isMesh || (o.layers.mask !== 1 && !o.userData.dry)) return; if (!o.isSkinnedMesh && !o.geometry.boundingSphere) o.geometry.computeBoundingSphere(); const large = o.isSkinnedMesh || o.geometry.boundingSphere.radius >= small; o.userData.dry = !(near && large); o.layers.set(o.userData.dry ? NO_MIRROR : 0); o.userData.casts ??= o.castShadow; o.castShadow = o.userData.casts && close && large; });
+      const { x, z } = root.position; const way = Math.hypot(x - eye.x, z - eye.z); const [near, close] = [way < mirror, Math.hypot(x - guest.x, z - guest.z) < shade];
+      root.traverse((o) => { if (!o.isMesh || (o.layers.mask !== 1 && !o.userData.dry)) return; if (!o.isSkinnedMesh && !o.geometry.boundingSphere) o.geometry.computeBoundingSphere(); const large = o.isSkinnedMesh || o.geometry.boundingSphere.radius >= small; o.userData.dry = !(near && large); if (!o.isSkinnedMesh && o.geometry.boundingSphere.radius < lost * way) o.layers.disableAll(); else o.layers.set(o.userData.dry ? NO_MIRROR : 0); o.userData.casts ??= o.castShadow; o.castShadow = o.userData.casts && close && large; });
     }
   }
 

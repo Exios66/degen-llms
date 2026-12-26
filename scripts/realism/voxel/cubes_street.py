@@ -23,7 +23,7 @@ def looks(H):
     one('onyx', [0x17161b, 0x1f1e24], speck([2, 1], 50, 5), rough=.12, vary=.05, tilt=.1); one('curtain', [0xb5342f, 0xc8433a], None, rough=.85, vary=.05)
     neon = lambda name, c, g: one(name, [c], rough=.4, glow=g, vary=0, **({'wins': 1} if name == 'n_cyan' else {}))      # cyan is always a tube one cell thin: whole in large cubes too
     for n, c, g in (('n_pink', 0xff2a94, 6.5), ('n_cyan', 0x25d5ff, 5.5), ('n_amber', 0xffa42a, 6), ('n_red', 0xff2a20, 6), ('n_green', 0x3cff7a, 4.5), ('n_violet', 0x9a4bff, 6), ('n_white', 0xffe9c4, 6.5), ('n_warm', 0xffc87a, 4.2), ('room_lit', 0xffb765, 1.5), ('n_face', 0xffefd0, .95), ('n_disc', 0xfff6e6, 1.5)): neon(n, c, g)
-    one('n_ring', [0x22c4f0], rough=.4, glow=2.2, vary=0, wins=1)
+    one('n_ring', [0x22c4f0], rough=.4, glow=2.2, vary=0)
     return T
 
 

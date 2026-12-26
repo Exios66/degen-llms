@@ -23,6 +23,7 @@ import { Atlas, lightSheet, parseVox, readVox } from "../docs/js/gfx/voxel/vox-f
 import { WORLD } from "../docs/js/gfx/world-files.js";
 import { hourAt, newHour } from "../docs/js/gfx/vegas/hours.js";
 import { Box3, DataUtils, Matrix4, MeshPhysicalMaterial, PerspectiveCamera, ShaderChunk, Vector3, Vector4 } from "../docs/vendor/three.bundle.js";
+import { Traffic } from "../docs/rpg/js/world3d/Traffic.js";
 import { View3D } from "../docs/rpg/js/world3d/View3D.js";
 import { compileMap } from "../docs/rpg/js/systems/MapLoader.js";
 import { ROOMS } from "../docs/rpg/js/world3d/rooms/index.js";
@@ -218,4 +219,15 @@ for (const id of ["strip_sidewalk", "registration_lobby", "main_resort", "casino
     collision.forEach((row, z) => row.forEach((shut, x) => { if (!shut && x > 2 && x < 27 && z > 3 && z < 27) { const name = solid.hit(x + 0.5, z + 0.5, { r: 0.12, from: 0.3, to: 1.4 }); if (name) through.push(`${x},${z} ${name}`); } })); assert.deepEqual(through, [], "one can walk through");
   });
 }
+// A bus and a lorry in a row hide the house one comes to see.
+check("only one tall vehicle at a time before the doors, and none runs into another", () => {
+  const lanes = ROOMS.strip_sidewalk.props.filter(({ p }) => p === "stripTraffic"); const [from, to] = [7, 23]; const was = SHARED.uFocus.value.clone(); const { fetch } = globalThis; globalThis.fetch = () => new Promise(() => {}); // the rules alone: no cars are loaded
+  const street = new Traffic(lanes, { materials: {}, probes: [], quality: "low", lamps: null, crossing: { x: [from, to], door: [[15, 1.5, 0]] } }); globalThis.fetch = fetch; street.shade = {}; street._place = () => {}; SHARED.uFocus.value.set(15, 0, 22); let gone = 0;
+  for (let k = 0; k < 12000; k += 1) {
+    const before = street.all.map(({ s }) => s); street.tick(0.05); gone += street.all.filter(({ s }, i) => s < before[i]).length;
+    const there = street.all.filter(({ tall, s, half, lane: { x, dir } }) => tall && x + dir * s + half > from && x + dir * s - half < to); assert.ok(there.length < 2, `${there.map(({ kind }) => kind)} after ${k / 20} s`);
+    for (const { cars, reach } of street.lanes) for (const a of cars) for (const b of cars) if (a !== b) assert.ok(((b.s - a.s + reach * 2) % (reach * 2)) > a.half + b.half + 0.5, `${a.kind} in ${b.kind}`);
+  }
+  assert.ok(gone > 100, `the road stands still: ${gone}`); SHARED.uFocus.value.copy(was); street.over = true;
+});
 console.log(`traced: ${passed} checks, ${rooms.length} rooms`);

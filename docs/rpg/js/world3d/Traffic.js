@@ -17,7 +17,7 @@ const upright = () => (globalThis.innerHeight ?? 0) > (globalThis.innerWidth ?? 
 const at = new Matrix4(); const back = new Matrix4(); const v = new Vector3(); const one = new Vector3(1, 1, 1); const HALF = Math.PI / 2;
 
 export class Traffic {
-  /** `crossing`: { x: [from, to], door: [[x, y, z], …] } only one tall vehicle at a time passes there; `door` is what a telephone's narrow picture is to show past them
+  /** `crossing`: { x: [from, to], door: [[x, y, z], …] } only one tall vehicle at a time passes there; `door` is what is to be seen past them
    *  @param {{ at: number[], v: { dir?: number, speed?: number, reach?: number, cars: Array } }[]} lanes the old dressing's `stripTraffic` */
   constructor(lanes, { materials, probes, quality, lamps, height = 0, crossing = null }) {
     this.group = new Group(); this.group.name = "traffic"; this.lamps = lamps; this.height = height; this.crossing = crossing; this.glow = { value: 1 };
@@ -40,9 +40,9 @@ export class Traffic {
     this.shade = new InstancedMesh(plane, dark, this.all.length); this.shade.instanceMatrix.setUsage(DynamicDrawUsage); this.shade.frustumCulled = false; this.shade.layers.set(NO_MIRROR); this.shade.renderOrder = 1; this.group.add(this.shade); this._place();
   }
 
-  /** On a telephone held upright: what passes south of the guest would fill the lower half of the picture, a bus north of them the whole door they are looking for. */
+  /** A bus or a lorry on the way from the eye to the doors gives way as a whole, or it hides what the guest is looking for; on a telephone held upright so does what passes south of the guest and would fill the lower half of the picture. */
   _before({ box, at: { z } }, eye, guest) {
-    if (!upright()) return false; if (z > guest.z + 1 && z < eye.z) return Math.abs((box.min.x + box.max.x) / 2 - guest.x) < (box.max.x - box.min.x) / 2 + 2.5;
+    if (upright() && z > guest.z + 1 && z < eye.z) return Math.abs((box.min.x + box.max.x) / 2 - guest.x) < (box.max.x - box.min.x) / 2 + 2.5;
     return box.max.y > 2.6 && z < guest.z && Boolean(this.crossing?.door?.some(([x, y, to]) => blocks(box, eye, x, y, to)));
   }
 

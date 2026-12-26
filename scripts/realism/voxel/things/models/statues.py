@@ -4,7 +4,7 @@ SAND = grain('stone #d9bd88', 'stone #cfb27c', 'stone #e0c693', ax='x', n=14, th
 GREY = speck('stone #a08767', 'stone #977e5f', 'stone #a98f6e', w=(6, 2, 2)); GD = 'stone #7f6a4f'; GL = 'stone #b59c7b'; IVORY = 'porcelain #efe6d2'
 
 
-PALE = speck('stone #e3d1a8', 'stone #dbc79a', 'stone #ebdcb8', 'stone #d3bd8d', w=(7, 3, 3, 1)); FOLD = 'stone #bfa673'; GILT = 'gold #cda45a'; ROBE = speck('lacquer #a01c28', 'lacquer #8e1622', w=(3, 1))
+PALE = speck('stone #cbb88f', 'stone #c3ae83', 'stone #d2c29c', 'stone #baa477', w=(7, 3, 3, 1)); FOLD = 'stone #bfa673'; GILT = 'gold #cda45a'; ROBE = speck('lacquer #a01c28', 'lacquer #8e1622', w=(3, 1))
 
 
 @thing('stone_elephant', far='half')
@@ -25,7 +25,7 @@ def elephant(v):
     v.ball(0, 1.62, .46, .37, .42, .38, PALE, p=2.4); v.ball(0, 1.42, .62, .27, .24, .28, PALE, p=2.2); v.ball(0, 1.27, .78, .13, .07, .15, FOLD)
     ear = [(.28, 1.92), (.42, 2.06), (.64, 2.08), (.82, 1.94), (.88, 1.70), (.80, 1.44), (.64, 1.22), (.52, 1.18), (.42, 1.34), (.30, 1.46)]; m = np.mean(ear, 0); small = [tuple(m + (np.array(q) - m) * .74) for q in ear]
     for s in (-1, 1):
-        v.ball(s * .16, 1.96, .44, .20, .17, .22, PALE); v.poly([(s * x, y) for x, y in ear], .30, .375, PALE); v.poly([(s * x, y) for x, y in small], .375, .40, 'stone #f1e4c6')
+        v.ball(s * .16, 1.96, .44, .20, .17, .22, PALE); v.poly([(s * x, y) for x, y in ear], .30, .375, PALE); v.poly([(s * x, y) for x, y in small], .375, .40, 'stone #c79f78')
         v.box(s * .23, s * .30, 1.65, 1.725, .74, .815, 'porcelain #f4ecd8'); v.box(s * .235, s * .275, 1.65, 1.70, .79, .825, 'plastic #17130f'); v.box(s * .20, s * .325, 1.725, 1.75, .72, .8375, FOLD)
         v.tube([(s * .20, 1.44, .80), (s * .27, 1.26, 1.00), (s * .29, 1.24, 1.18), (s * .27, 1.33, 1.32)], (.060, .055, .045, .03), IVORY, n=16); v.tube([(s * .215, 1.41, .84), (s * .24, 1.34, .92)], .075, GILT)
     way = [(0, 1.58, .78), (0, 1.44, 1.00), (0, 1.47, 1.17), (0, 1.68, 1.26), (0, 1.95, 1.23), (0, 2.16, 1.10), (0, 2.27, 1.13)]; v.tube(way, (.18, .155, .135, .115, .10, .085, .095), PALE, n=30)

@@ -84,8 +84,8 @@ def buried(H, T, x, z):
 
 # ── the north side ──
 def north(R, H, T):
-    with H.group('rocks_w', cut=1): bowls = heap(H, T, 4.4, .0, 6.4, 3.0, 3, 3)
-    with H.group('rocks_e', cut=1): bowls += heap(H, T, 26.6, .4, 5.0, 2.6, 8, 2)
+    with H.group('rocks_w', cut=1, back=0): bowls = heap(H, T, 4.4, .0, 6.4, 3.0, 3, 3)
+    with H.group('rocks_e', cut=1, back=0): bowls += heap(H, T, 26.6, .4, 5.0, 2.6, 8, 2)
     R.bowls = bowls
     with H.group('gate', cut=1): gate(H, T, 15.5, 1.6)
     words(R, 'MANDALAY BAY BEACH', 15.5, 2.40, 1.78, size=.20, depth=.02, mat='bronze')
@@ -95,7 +95,8 @@ def north(R, H, T):
     R.lamp('area', 'lamp_signs', at=(8.8, 2.35, 4.2), to=(0, -.55, -1), power=16, size=(4.4, .2), color=WARM)
     grotto(R, H, T)
     with H.group('tower', cut=1): tower(H, T, 3.1, 7.3)
-    with H.group('slide', cut=1):
+    with H.group('slide', cut=1, dear=1.2):
+        R.coarse['twice'] = dict(slide=(3, T.glaze.ids()), **{k: (4, None) for k in ('rocks_w', 'rocks_e', 'stones', 'reefgate', 'crests')})
         Q = trough(H, T, [(3.1 + a, b, 7.3 + c) for a, b, c in SLIDE])
         for k in (72, 200, 336): x, y, z = Q[k]; x, z = (round(v / .1) * .1 for v in (x, z)); H.box(x - .15, -.6, z - .15, x + .15, y - .65, z + .15, T.temple); H.box(x - .2, y - .75, z - .2, x + .2, y - .55, z + .2, T.temple_pale, 'empty')
 
@@ -103,7 +104,7 @@ def north(R, H, T):
 def grotto(R, H, T):
     """a stepped cliff with three mouths; the falls themselves are the game's (grottoFalls): sheets at z 3.75, x 21, 18.76 and 23.2"""
     x, z = 21.0, 3.6; w = 8.6; g = np.random.default_rng(9)
-    with H.group('grotto', cut=1):
+    with H.group('grotto', cut=1, back=0):
         for i in range(9): u = (i + .5) / 9 - .5; crown = 1 - abs(u) ** 1.6 * 2.4; end = i in (0, 8); rock(H, T.cliff, x + u * w * (.82 if end else .95), 0, 2.0 - .3 * (i % 2), 1.6 if end else 2.3, 1.9 + crown * 1.6 + .3 * g.random(), 1.9, 700 + i, .35)
         for a, h in ((-w * .395, 1.5), (-w * .135, 2.3), (w * .13, 2.2), (w * .41, 1.4)): rock(H, T.cliff, x + a, -.3, z - .35, 1.25, h, 1.4, 720 + int(h * 10), .3)
         for a, y, f in ((0, 2.62, 1.5), (-w * .26, 1.85, .95), (w * .255, 1.75, 1.05)):      # lip, dark mouth, basin of the fall

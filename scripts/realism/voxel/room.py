@@ -32,23 +32,25 @@ def cut_up(r, H, W, groups):
 
 
 def divided(H, seeds, W, light=2, clean=False):
-    """the faces of a grid that can be seen from the seeds (cells) as parts: one for each group, and those of the house itself by pieces of the plan W metres wide. clean: no face reaches from one piece into the next"""
+    """the faces of a grid that can be seen from the seeds (cells) as parts: one for each group, and those of the house itself by pieces of the plan W metres wide. clean: no face reaches from one piece into the next. A group with back=0 stands at the north edge, where no camera gets behind it: the simpler room leaves out what looks north"""
     P = H.P; kind, mix, grp = P.tables(); r = native.rects(H.grid, native.air(H.grid, seeds), kind, mix, grp, 1020); parts = []; gives = [g for g, name in enumerate(P.groups) if H.fields.get(name, {}).get('gives')]
     if gives:      # what gives way as a whole must not leave a hole: everything else gets its faces as if it were not there
         bare = H.grid.copy(); own = np.isin(grp, gives); own[[0, 65535]] = False
         for x in range(0, bare.shape[0], 64): b = bare[x:x + 64]; b[own[b]] = 0
         rest = native.rects(bare, native.air(bare, seeds), kind, mix, grp, 1020); r = np.concatenate([r[np.isin(r[:, 7], gives)], rest[~np.isin(rest[:, 7], gives)]]); del bare
+    away = [g for g, name in enumerate(P.groups) if H.fields.get(name, {}).get('back', 1) == 0]
+    if clean and away: r = r[~(np.isin(r[:, 7], away) & (r[:, 0] == 5))]
     if clean: r = cut_up(r, H, W, [g for g, name in enumerate(P.groups) if name in TILED])
     a = r[:, 0] >> 1; AX = AXES[a]; i = np.arange(len(r)); mid = np.zeros((len(r), 3)); mid[i, AX[:, 0]] = r[:, 1] + .5; mid[i, AX[:, 1]] = r[:, 2] + r[:, 4] / 2; mid[i, AX[:, 2]] = r[:, 3] + r[:, 5] / 2; mid = mid * H.cell + H.at; tile = np.floor((mid[:, [0, 2]] - 15) / W + .5).astype(int)
     for g, name in enumerate(P.groups):
-        f = {'light': light, **H.fields.get(name, {})}; whole = f.pop('whole', name not in TILED); mine = r[:, 7] == g
+        f = {'light': light, **H.fields.get(name, {})}; f.pop('back', None); whole = f.pop('whole', name not in TILED); mine = r[:, 7] == g
         for u in (np.unique(tile[mine], axis=0) if not whole else [None]) if mine.any() else []:
             m = mine if whole else mine & (tile == u).all(1); whole or f.update(tile=[round(15 + W * (v - .5 + e), 3) for e in (0, 1) for v in u.tolist()]); parts.append(voxfile.part((name or 'walls') + ('' if whole else f'_{u[0]}_{u[1]}'), H.grid, P, H.cell, H.at, hollow=not f['light'], rects=r[m], **f))
     return parts
 
 
-def coarse(H, least=None, flat=(), slab=16):
-    """the same room in cubes twice as large, for low graphics: a large cube stands where half of it was full (least: {group: how many of its 8 cells are enough}, for bars and leaves) and takes the tone that shows most, what glows before what does not. flat: groups one cell high, which are painted on what they lie on"""
+def coarse(H, least=None, flat=(), slab=16, twice=None):
+    """the same room in cubes twice as large, for low graphics: a large cube stands where half of it was full (least: {group: how many of its 8 cells are enough}, for bars and leaves) and takes the tone that shows most, what glows before what does not. flat: groups one cell high, which are painted on what they lie on. twice: {group: (how many of 8, None or the ids of a lining that shows only where nothing lies over it)} for long slanting things that save nothing at twice the size: they are drawn at four times it"""
     P = copy.deepcopy(H.P); [k.update(grain=1) for k in P.stuffs]; n = len(P.ids); group = np.array([i[1] for i in P.ids]); need, first = votes(P); wins = need == 1; paint = np.zeros(65536, bool); paint[1:n] = np.isin(group[1:], [P.groups.index(k) for k in flat])
     for k, v in (least or {}).items(): need[1:n][group[1:] == P.groups.index(k)] = v
     need[wins] = 1
@@ -57,6 +59,17 @@ def coarse(H, least=None, flat=(), slab=16):
         x1 = min(x + slab, g.shape[0]); b = np.pad(g[max(x - 1, 0):x1 + 1], ((int(x == 0), int(x1 == g.shape[0])), (1, 1), (1, 1)), mode='edge'); m = paint[b]
         if m.any(): below = b[:, :-1]; below[m[:, 1:]] = b[:, 1:][m[:, 1:]]; b[m] = 0
         out[x // 2:x1 // 2] = halved(b, need, first)
+    for k, (v, lining) in (twice or {}).items():
+        own = np.zeros(65536, bool); own[1:n] = group[1:] == P.groups.index(k); m = own[out]; q = np.argwhere(m); a, z = q.min(0) // 2 * 2, np.minimum(-(-(q.max(0) + 1) // 2) * 2, np.array(out.shape) // 2 * 2); box = tuple(slice(i, j) for i, j in zip(a, z)); O = out[box]; B = np.where(m[box], O, 0); w = [i // 2 for i in B.shape]
+        B = B.reshape(w[0], 2, w[1], 2, w[2], 2).transpose(0, 2, 4, 1, 3, 5).reshape(*w, 8); full = (B > 0).sum(-1) >= v; tone = np.zeros(w, np.uint16); most = np.zeros(w, int)
+        for i in np.unique(B[B > 0]): c = (B == i).sum(-1); t = c > most; tone[t] = i; most[t] = c[t]
+        if lining is not None:      # the lining of a trough stays inside
+            inner = np.zeros(65536, bool); inner[lining] = True; coat = np.where(inner[B], 0, B); shell = np.zeros(w, np.uint16); most[:] = 0; ids, c = np.unique(coat[coat > 0], return_counts=True); shell[:] = ids[c.argmax()]
+            for i in ids: c = (coat == i).sum(-1); t = c > most; shell[t] = i; most[t] = c[t]
+            over = np.zeros(w, bool); over[:, :-1] = full[:, 1:]; lined = inner[B].any(-1) & ~over; tone = np.where(lined, np.where(inner[tone], tone, np.where(inner[B], B, 0).max(-1)), shell)
+        big = np.where(full, tone, 0)
+        for ax in range(3): big = np.repeat(big, 2, ax)
+        O[m[box]] = 0; free_ = O == 0; O[free_] = big[free_]
     return SimpleNamespace(P=P, grid=out, cell=H.cell * 2, at=H.at, fields={k: {**f, **({'light': SMALL} if f.get('light', 1) else {})} for k, f in H.fields.items()}, seeds=[tuple(H.c(v, i) // 2 for i, v in enumerate(s)) for s in H.seeds])
 
 

@@ -88,3 +88,11 @@ def even(x, use, pos, nor, size=.35, least=.16):
             else: mean = S[0] / w; off = np.log2(lum[m]) - mean; soft = np.where(abs(off) < least * 3, np.sign(off) * np.maximum(abs(off) - least, 0) * 1.5, off); bright = 2 ** (mean + soft)
         out[m] = hue * bright[:, None]
     y = x.copy(); y[use] = out; return y
+
+
+def low(x, use, pos, nor, height, share=.62):
+    """the small steps of the ground (a dune one cube high, the rim of a footprint) stand on edge to every lamp above and would be drawn as black lines: below `height` metres they get at least a share of the light of the ground beside them"""
+    from scipy.spatial import cKDTree
+    y = pos[..., 1]; ground = use & (nor[..., 1] > .5) & (abs(y) < height); edge = use & (abs(nor[..., 1]) < .5) & (abs(y) < height); out = x.copy()
+    if not ground.any() or not edge.any(): return out
+    _, i = cKDTree(pos[ground][:, ::2]).query(pos[edge][:, ::2], k=6); out[edge] = np.maximum(x[edge], x[ground][i].mean(1) * share); return out

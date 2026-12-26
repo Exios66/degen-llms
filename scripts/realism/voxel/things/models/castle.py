@@ -39,7 +39,7 @@ def cone(v, y, r, h, name, bulbs=8, flag=RED, eave=.10):
     R = lambda q: r * (1 - q) + eave * np.clip(1 - q * 5, 0, 1) ** 2; v.sdf(lambda x, y_, z: np.hypot(x, z) < R((y_ - y) / h), (-r - eave, y, -r - eave), (r + eave, y + h, r + eave), tiles(name)); v.sdf(lambda x, y_, z: np.abs(np.hypot(x, z) - (r + eave - .03)) < .03, (-r - eave, y, -r - eave), (r + eave, y + .05, r + eave), GILT)
     for k in range(bulbs):
         a = tau * (k + .5) / bulbs
-        for q in np.arange(.06, .90, .34 / h): d = R(q) + .012; x, z = d * math.sin(a), d * math.cos(a); x, z = round(x / .025) * .025, round(z / .025) * .025; j = round((y + q * h) / .025) * .025; v.box(x - .025, x + .025, j, j + .05, z - .025, z + .025, BULB)
+        for q in np.arange(.06, .90, .34 / h): d = R(q) + .012; x, z = d * math.sin(a), d * math.cos(a); x, z = round(x / .025) * .025, round(z / .025) * .025; j = round((y + q * h) / .025) * .025; v.box(x - .0125, x + .0125, j, j + .025, z - .0125, z + .0125, BULB)
     top = y + h; v.box(-.025, .025, top - .10, top + .75, -.025, .025, GILT); v.ball(0, top + .02, 0, .09, .09, .09, GILT); v.ball(0, top + .22, 0, .05, .05, .05, GILT)
     if flag:
         for i in range(18): x = .025 + .025 * i; w = .14 * (1 - i / 18); q = .03 * math.sin(i * .7); v.box(x, x + .025, top + .56 + q - w, top + .56 + q + w, -.0125, .0125, flag)
@@ -272,7 +272,7 @@ def booth(v):
     r = .92; v.lathe([(r + .06, 0), (r + .06, .20), (r, .26)], c=GREY); v.lathe([(r, .26), (r, 2.35)], c=ashlar(.30, .45)); v.lathe([(.80, .30), (.80, 2.25)], c='wood #4e301a'); v.lathe([(r + .04, 2.28), (r + .10, 2.40), (r + .10, 2.45)], c=TRIM)
     ar = lambda g: (lambda x, y, z: (z > .3) & (np.abs(x) < (.50 + g) * np.clip((2.10 + g - y) / .55, 0, 1) ** .55) & (y > 1.02 - g)); q = ((-.7, .9, .3), (.7, 2.3, 1.1)); v.sdf(lambda x, y, z: ar(.07)(x, y, z) & (np.hypot(x, z) < r + .035), *q, TRIM); v.sdf(ar(0), *q, None, 'cut'); v.sdf(lambda x, y, z: (np.hypot(x, z) < .80) & (z < .30), (-.8, .9, -.8), (.8, 2.2, .32), None, 'cut'); v.lathe([(.80, .26), (.80, .95)], c='wood #4e301a'); v.box(-.60, .60, .98, 1.04, .62, 1.08, OAK); v.box(-.5, .5, 2.0, 2.05, -.30, .20, 'glow #ffd898')
     v.box(-.45, .45, 1.15, 1.75, -.72, -.66, RED); [v.box(x - .10, x + .10, 1.25, 1.62, -.66, -.64, c) for x, c in ((-.28, CREAM), (0, GILT), (.28, CREAM))]; v.box(-.16, .16, 1.04, 1.12, .70, .82, BLUE); [v.box(-.40 + .04 * i, -.38 + .04 * i, 1.04, 1.055, .75, .95, (CREAM, RED)[i % 2]) for i in range(5)]
-    cone(v, 2.45, r + .10, 1.75, 'red', 10, BLUE); [v.poly([(s * .74, .92), (s * .50, .92), (s * .50, .62), (s * .62, .46), (s * .74, .62)], .70, .80, c) for s, c in ((-1, RED), (1, BLUE))]
+    cone(v, 2.45, r + .10, 1.25, 'red', 10, BLUE); [v.poly([(s * .74, .92), (s * .50, .92), (s * .50, .62), (s * .62, .46), (s * .74, .62)], .70, .80, c) for s, c in ((-1, RED), (1, BLUE))]
     with v.at(0, 0, 0): v.box(-.52, .52, .52, .82, .90, .94, 'wood #4e301a'); v.g.text('TICKETS', .19, .012, 'marc', at=(0, -.944, .60), r=(90, 0, 0), m='soft', c='#ffe2a0', track=1.04)
 
 

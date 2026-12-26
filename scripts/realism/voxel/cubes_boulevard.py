@@ -71,6 +71,19 @@ def far(R, box_, pave=(1.0, .94, .80), garden=(.42, .66, .30), north=6.9, town='
     R.add('kerb', join([quad((a, -D, z), (b, -D, z), (b, 0, z), (a, 0, z)) for z in (12, 16) for a, b in ((FAR[0], X0), (X1, FAR[1]))]), dens=0, mirror=0)
 
 
+def onward(R, z0, pave, band, x=15, wide=1.5, trees='cypress', size=.8, end=-27):
+    """the way that goes on behind the north arch, so that one sees through it where it leads: paving with a band of colour, hedges, trees and lit lanterns to both sides"""
+    g = lambda a, b, y, c, m='paving': R.add(m, floor(a, end, b, z0, y).tint(c), dens=2, atlas=1, mirror=0); g(x - wide - .5, x + wide + .5, .010, pave)
+    for s in (-1, 1): a, b = sorted((x + s * (wide - .30), x + s * wide)); g(a, b, .016, band)
+    put = putter(R); L = []
+    for s in (-1, 1): put(f'onward_hedge{s}', *[(x + s * (wide + .95), z, 90 + 90 * (s > 0) * 2) for z in np.arange(z0 - 1.05, end, -2.06)], model='hedge', lo=True, mirror=0)
+    for i, z in enumerate(np.arange(z0 - 1.6, end, -4.2)):
+        put('onward_tree', *[(x + s * (wide + 1.9), z - 1.4, 40 * i + 90 * s, size * (1 + .06 * (i % 3))) for s in (-1, 1)], model=trees, lo=True, mirror=0)
+        for s in (-1, 1): L.append((x + s * (wide + .30), z))
+    R.thing('onward_lamp', 'street_lamp_twin', lamp='lamp_streets', cut=1)
+    for px, z in L[2:]: R.put('onward_lamp', px, z, 0, .85); R.lamp('point', 'lamp_streets', at=(px, 3.7, z), power=16, radius=.18, color=LAMP)
+
+
 def putter(R):
     def put(name, *spots, model=None, lo=False, **k):
         R.thing(name, model, lo, **k)

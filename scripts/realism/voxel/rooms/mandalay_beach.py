@@ -14,7 +14,7 @@ SLIDE = [[0.2, 4.0, 0.9], [1.7, 3.8, 0.6], [3.6, 3.4, -0.25], [5.2, 2.95, 0.1], 
 
 def build(R):
     R.world = dict(place='mandalay_beach', bearing=220, gain=1.0, low=dict(day_gold=(250, 14, .58), day_dawn=(132, 12, .40))); R.look = 'day_morning'; R.webp = 80; R.extra['sunFrom'] = [.75, 1.0, .4]; R.chunk = 14.; R.cubes = True; R.volume = (0, 0, 30, 30, 2.0, [.4, 1.4, 3.2, 6.0]); R.cell = 70
-    R.layers = {'day_noon': dict(spp=24, less=2), 'day_night': dict(spp=24, less=2, gain=1.5), 'day_morning': dict(spp=14), 'day_gold': dict(spp=24, less=2, gain=(3.55, 2.95, 2.35)), 'day_dusk': dict(spp=24, less=2, gain=1.5), 'day_dawn': dict(spp=14, gain=(2.4, 2.15, 1.9)), **{'lamp_' + k: dict(spp=32, less=2, gain=g) for k, g in (('windows', 2.2), ('streets', 4.0), ('floods', 3.4), ('signs', 1.8))}}
+    R.layers = {'day_noon': dict(spp=24, less=2), 'day_night': dict(spp=24, less=2, gain=1.5), 'day_morning': dict(spp=14), 'day_gold': dict(spp=24, less=2, gain=(3.95, 3.25, 2.55)), 'day_dusk': dict(spp=24, less=2, gain=1.5), 'day_dawn': dict(spp=14, gain=(2.4, 2.15, 1.9)), **{'lamp_' + k: dict(spp=32, less=2, gain=g) for k, g in (('windows', 2.2), ('streets', 3.4), ('floods', 3.4), ('signs', 1.8))}}
     R.probes = [((15, 2.4, 17.5), (-40, 0, -14), (70, 40, 60))]; R.camera = {'open': True}; R.signed = ['cabana_row']; R.keep = ['surf:live', 'birdFlock', 'poolFin:live:0.03', 'poolFloat:live:0.05', 'poolGary:live:0.025', 'poolSlide:live', 'grottoFalls:live']; R.coarse = dict(least=dict(stage=3))
     R.extra['ground'] = dict(middle=[15, 14], half=[17.4, 17], y=-.03); R.extra['grade'] = {'contrast': 1.12, 'bloom': .1}; R.extra['furnish'] = {'most': [4.5e4, 3.0e4], 'clear': .5}
     R.views = dict(game=((15.5, 3.2, 21.6), (15.5, 1.2, 12), 46), wide=((15, 5.2, 30.5), (15, 1.2, 12), 58), stage=((10.5, 2.4, 11), (9, 1.4, 3), 50), grotto=((19.5, 2.6, 11.5), (21, 1.4, 3), 50), slide=((8.5, 2.6, 14.5), (4, 2.6, 7), 52), sand=((11, 2.4, 18.2), (12.5, 0, 14.4), 50), west=((8.4, 1.8, 14.9), (1, 1.4, 15.4), 55), east=((21, 2.6, 19), (28, 1.4, 15), 55), kiosk=((21, 2.4, 13.5), (26.5, 1.3, 8.4), 50), huts=((21, 2.8, 26.5), (27, 1.2, 22.5), 50), porch=((15.5, 3.0, 9.6), (15.5, 1.3, -1), 50), cabanas=((24.5, 3.0, 22.5), (28.5, 1.2, 15), 50), reef=((5, 3.0, 22), (4.4, 1.3, 14.5), 50), signpost=((15, 3.0, 32), (16.5, 1.2, 24), 50), south=((15.5, 2.6, 21), (15.5, .8, 30), 60), top=((15, 34, 15), (15, 0, 14.9), 58))
@@ -75,7 +75,7 @@ def edges(R, H, T):
 
 
 def shoreside(R, H, T):
-    with H.group('castles', dear=2): sand_resort(H, T, 15.4, 16.6)
+    with H.group('castles', dear=1.5): sand_resort(H, T, 15.4, 16.6)
     with H.group('castle_s', dear=2): sand_castle(H, T, 20.4, 26.5); buried(H, T, 24.9, 26.3)
 
 
@@ -102,7 +102,7 @@ def north(R, H, T):
     R.lamp('area', 'lamp_signs', at=(8.8, 2.35, 4.2), to=(0, -.55, -1), power=16, size=(4.4, .2), color=WARM)
     grotto(R, H, T); porch(R, H, T)
     with H.group('tower', cut=1): tower(H, T, 3.1, 7.3)
-    with H.group('slide', cut=1, dear=12):
+    with H.group('slide', cut=1, dear=5):
         R.coarse['twice'] = dict(slide=(3, T.glaze.ids()), rocks_w=(4, None, 4), rocks_e=(4, None, 4), stones=(4, None, 4), reefgate=(4, None, 4), crests=(4, None))
         Q = trough(H, T, [(3.1 + a, b, 7.3 + c) for a, b, c in SLIDE], wall=.11)
         for k in (72, 200, 336): x, y, z = Q[k]; x, z = (round(v / .1) * .1 for v in (x, z)); H.box(x - .15, -.6, z - .15, x + .15, y - .65, z + .15, T.temple); H.box(x - .2, y - .75, z - .2, x + .2, y - .55, z + .2, T.temple_pale, 'empty')
@@ -141,12 +141,12 @@ def top_at(H, x, z): col = H.grid[H.c(x, 0), :, H.c(z, 2)]; return (np.nonzero(c
 
 
 def sides(R, H, T):
-    with H.group('reefgate', cut=1):      # the way down to the reef: an arch of rock, blue light inside
+    with H.group('reefgate', cut=1, dear=4):      # the way down to the reef: an arch of rock, blue light inside
         for z, s in ((13.55, 1), (17.45, 2)): rock(H, T.rock, 1.0, 0, z, 2.2, 3.1, 1.5, 860 + s, .3); rock(H, T.rock, 1.9, 0, z - .3 + .6 * (s - 1), 1.1, 1.4, 1.1, 870 + s, .25)
         rock(H, T.rock, .6, 2.45, 15.5, 2.3, 1.15, 4.4, 881, .3); H.shape_(-1.6, 0, 14.1, 2.6, 2.55, 16.9, None, lambda X, Y, Z: Y < 1.5 + 1.0 * np.sqrt(np.clip(1 - ((Z - 15.5) / 1.35) ** 2, 0, 1))); H.box(-2.4, 0, 13.4, -1.6, 3.3, 17.6, T.rock)
         w = H.wall(-1.6, 0, 15.5, 90); w.box(-1.1, .3, -.2, 1.1, 2.1, 0, None); w.box(-1.1, .3, -.2, 1.1, 2.1, -.15, T.mouth);
         with H.group('reef_l', lamp='lamp_signs', light=0): w.box(-1.05, .35, -.15, 1.05, 2.05, -.1, T.deep_glow)
-    words(R, 'Shark Reef', 1.63, 2.67, 15.5, 90, .21, .02, 'enamel'); R.lamp('area', 'lamp_signs', at=(-1.4, 1.2, 15.5), to=(1, -.1, 0), power=9, size=(2, 1.6), color=(.25, .65, 1))
+    R.lamp('area', 'lamp_signs', at=(-1.4, 1.2, 15.5), to=(1, -.1, 0), power=9, size=(2, 1.6), color=(.25, .65, 1))
     with H.group('kiosk', cut=1):      # boards of its two signs: no part of the rock, whose simple version is of large cubes
         H.box(1.45, 2.55, 14.4, 1.6, 2.95, 16.6, T.teak); H.box(1.6, 2.6, 14.45, 1.625, 2.9, 16.55, T.navy1)
         for a in (.85, 2.15): H.box(a - .05, 0, 18.35, a + .05, 2.2, 18.45, T.teak)
@@ -161,7 +161,7 @@ def sides(R, H, T):
         with H.group('cabana_l', lamp='lamp_streets', light=0): w.box(-.1, 1.85, -.35, .1, 2.05, -.15, T.milk)
     R.lamp('point', 'lamp_streets', at=(31.7, 1.6, 15.5), power=5, radius=.12, color=WARM)
     with H.group('eastgate', cut=1): gate(H, T, 28.4, 15.5, 3.2, 2.3, -90)
-    words(R, 'Cabanas', 28.21, 2.40, 15.5, -90, .20, .02, 'enamel')
+    words(R, 'Cabanas', 28.21, 2.40, 15.5, -90, .20, .006, 'enamel')
     with H.group('kiosk', cut=1): kiosk(H, T, 26.5, 8.4, -90)
     words(R, 'TOWELS', 25.765, 2.08, 8.4, -90, .15, .012, 'iron', 'figb')
     with H.group('huts', cut=1): huts(H, T, 26.9, 22.4, -90)
@@ -191,7 +191,7 @@ def furnish(R):
             p = turn(x, z, r, (i - (n - 1) / 2) * 1.1); (up if u[i] else flat).append((*p, r)); i in t and towel.append((*turn(*p, r - 90, .30), r, .62, .36))
     put('lounger', *up); put('lounger_flat', *flat); put('lounger_red', *[(*turn(11.2, 16.8, 180, (i - 2) * 1.05), 180) for i in range(5)]); put('towel_flat', *towel, (6.9, 18.6, 80, .8), (12.6, 25.6, 172, .8)); put('towel_ace', (23.6, 27, 200, .8), model='towel_flat', tint=(1.0, .35, .35)); put('beach_bag', (7.5, 19.2, 40), (23.0, 27.5, 200), (13.2, 25.2, 90))
     put('parasol_closed', *[(x, z, 40 * i) for i, (x, z) in enumerate(((8.2, 17.6), (10.7, 17.6), (13.4, 17.4), (19, 17.75), (21.8, 17.8), (24.15, 17.4), (22.5, 6.3), (22.6, 11.2), (22.9, 27.4), (4.3, 24.3), (11, 24.3)))]); put('parasol_red', (6.9, 16.6), (24.9, 6.2, 20), (26, 24.7, 10), (3.4, 13.1, 5), crisp=1); put('parasol_cream', (24.8, 11.4, 12), crisp=1)
-    put('wicker_pod', (22.9, 16.6, 180)); put('surf_rack', (2.8, 4.4, 90)); put('guard_chair', (20.3, 16.9, 180)); put('beach_buggy', (26.6, 12.1, 25)); put('ice_cart', (23.6, 13), crisp=1); put('lounger_stack', (25.9, 27, 90)); put('volley_net', (8.2, 25.8)); put('garden_sign', (18.95, 23.1, -30)); put('notice_pool', (7.4, 15.1, 14)); put('notice_reef', (3, 12.7)); put('notice_seen', (22.2, 14.9, -10)); put('pool_rails', (11.5, 5.95))
+    put('wicker_pod', (22.9, 16.6, 180)); put('surf_rack', (2.8, 4.4, 90)); put('guard_chair', (20.3, 16.9, 180)); put('beach_buggy', (26.6, 12.1, 25)); put('ice_cart', (23.6, 13), crisp=1); put('lounger_stack', (25.9, 27, 90)); put('volley_net', (8.2, 25.8)); put('garden_sign', (18.95, 23.1, -30), near=2.8); put('reef_board', (1.75, 15.5, 90, 1, 2.53), cut=0); put('notice_pool', (7.4, 15.1, 14)); put('notice_reef', (3, 12.7)); put('notice_seen', (22.2, 14.9, -10)); put('pool_rails', (11.5, 5.95))
     put('beach_ball', (9.6, 25, 30, 1, 0), (17.2, 16.3, 100)); put('sand_bucket', (16.7, 17.0, 30), (18.8, 26.9, 0), (22.0, 27.0, 80), (24.2, 25.5, 120))
     posts = [(11 + (i - 1.5) * 1.8, 17.78) for i in range(4)] + [(23.4 + s * .9, 17.9) for s in (-1, 1)]; put('beach_post', *posts); put('beach_rope', *[(11 + (i - 1) * 1.8, 17.78) for i in range(3)], (23.4, 17.9))
     put('light_tower', (5.4, 2.5), (12.2, 2.5), lamp='lamp_floods'); put('lamp_mast', (6.5, 17.9), (23.7, 14.4), lamp='lamp_streets')

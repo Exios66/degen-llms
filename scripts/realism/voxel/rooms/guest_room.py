@@ -12,7 +12,7 @@ H_ = 3.6; X0, X1, Z0, Z1 = 7, 23, 7, 28; GLASS = 6.45; TOP = 3.25; LAMP = 'lamp_
 
 def build(R):
     R.volume = (7.5, 7.4, 22.5, 27.6, 1.5, [.35, 1.1, 2.0, H_ - .35]); R.world = dict(place='guest_room', bearing=8, gain=2.6, portals=[((15, 1.85, GLASS + .10), (0, 0, 1), 15.6, 3.2)])
-    R.layers = {'always': dict(spp=20), LAMP: dict(spp=24, gain=.62, share=[[-6, 1], [4, .7], [16, .52]]), **{'day_' + h: dict(spp=14, less=2, gain=1.15) for h in DAYS}}; R.cubes = True; R.even = True; R.look = f'always+{LAMP}+day_night'; R.extra['materials'] = {**{k: dict(v) for k, v in MATS.items()}, 'city_glass': dict(color=[.9, .95, .95], glass=True, metal=0, rough=.02, tint=.03, specular=.35), 'silvered': dict(color=[.60, .65, .65], rough=.03, metal=1)}
+    R.layers = {'always': dict(spp=20), LAMP: dict(spp=24, gain=.50, share=[[-6, 1], [4, .7], [16, .52]]), **{'day_' + h: dict(spp=14, less=2, gain=1.15) for h in DAYS}}; R.cubes = True; R.even = True; R.look = f'always+{LAMP}+day_night'; R.extra['materials'] = {**{k: dict(v) for k, v in MATS.items()}, 'city_glass': dict(color=[.9, .95, .95], glass=True, metal=0, rough=.02, tint=.03, specular=.35), 'silvered': dict(color=[.60, .65, .65], rough=.03, metal=1)}
     R.extra['grade'] = {'contrast': 1.30, 'sat': 1.02, 'bloom': .08}; R.extra['deep'] = [.5, 1.8]; R.white = (1.76, 1.74, 1.80); R.cell = 60; R.coarse = dict(least={}, flat=('rugs',)); R.extra['city'] = dict(place='guest_room', bearing=8, lens=1.5, dip=2.5, bright=2.1)
     R.probes = [((12, 1.7, 14), (X0, 0, GLASS), (X1, H_, Z1)), ((19.4, 1.7, 23.4), (16.1, 0, 18.2), (X1, H_, Z1))]; R.camera = dict(roof=H_ - .02, min=[X0 + .4, Z0 + 1], max=[X1 - .4, 36], end=27.7, front=True, back=.10, walls=[X0, X1, 27.91], dist=6.8); R.signed = ['guest_corridor']; R.keep = []; R.seats = []
     R.views = dict(game=((15, 2.75, 25.5), (15, 2.0, 16.8), 46), bed=((18.6, 2.75, 21.0), (19.4, 1.6, 12.4), 46), living=((11, 2.75, 21.5), (11, 1.8, 13), 46), bath=((19.0, 2.75, 31.6), (19.2, 1.8, 23), 46), dine=((11.4, 2.75, 31.6), (11.4, 1.8, 23), 46), window=((15, 1.7, 13), (15, 1.8, 6), 60), plan=((15, 25, 17), (15, 0, 16.9), 58))
@@ -31,7 +31,7 @@ def glazing(R, H, T):
     b = H.wall(X0, 0, 7.05, 0); b.cells(0, q_(3.45), 0, n, q_(H_), 3, T.white1); b.cells(0, q_(3.45), 3, n, q_(3.45) + 1, 4, gilt(T))
     c = H.wall(X0, 0, 6.78, 0)
     drape = H.look([0x3f9294], rough=.9, vary=.10, grain=1)
-    with H.group('drapes', cut=0): curtain(H, drape, c, .02, 1.25, .23, 3.5, .02, 1, 1.25, .15, .5, .06); curtain(H, drape, c, 14.75, 15.98, .23, 3.5, .02, -1, 1.25, .15, .5, .06)
+    with H.group('drapes', dear=.5, cut=0): curtain(H, drape, c, .02, 1.25, .23, 3.5, .02, 1, 1.25, .15, .5, .06); curtain(H, drape, c, 14.75, 15.98, .23, 3.5, .02, -1, 1.25, .15, .5, .06)
     # what the town and its sky send in, hour by hour: by night violet from the pyramid's side, amber from the towers over the Strip
     for h, *two in (('dawn', (30, (1., .74, .62)), (26, (.80, .84, 1.))), ('morning', (62, (1., .95, .88)), (62, (.94, .97, 1.))), ('noon', (76, (.96, .98, 1.)), (76, (.96, .98, 1.))), ('gold', (62, (1., .74, .46)), (46, (1., .82, .62))), ('dusk', (22, (1., .52, .50)), (20, (.58, .56, 1.))), ('night', (10, (.56, .50, 1.)), (11, (1., .60, .40)))):
         for x, (p, c) in zip((11.2, 18.8), two): R.lamp('area', layer='day_' + h, at=(x, 1.7, 6.72), to=(0, -.18, 1), power=p, size=(7.2, 3.0), color=c)
@@ -54,7 +54,7 @@ def ceiling(R, H, T):
             (x0, z0, x1, z1, y), (a, b) = tray(H, T, q, H_, .85); A0, B0, A1, B1 = q; cx, cz = (A0 + A1) / 2, (B0 + B1) / 2
             for p, to, L in (((cx, B0 + a), (0, .75, .35), A1 - A0 - .8), ((cx, B1 - a), (0, .75, -.35), A1 - A0 - .8), ((A0 + a, cz), (.35, .75, 0), B1 - B0 - .8), ((A1 - a, cz), (-.35, .75, 0), B1 - B0 - .8)): R.lamp('area', layer=LAMP, at=(p[0], H_ + b, p[1]), to=to, power=.85 * L, size=(L, .05), color=COVE if i < 3 else (1, .92, .80))
             if i < 3:
-                with H.group(f'lustre{i}', light=0, cut=0): lustre(H, T, s5(cx), y, s5(cz), .45, .75)
+                with H.group(f'lustre{i}', dear=.5, light=0, cut=0): lustre(H, T, s5(cx), y, s5(cz), .45, .75)
                 R.lamp('area', layer=LAMP, at=(cx, y - 1.05, cz), power=15, size=(.9, .9), color=WARM); [R.lamp('area', layer=LAMP, at=(cx + e * .54, y - .55, cz), to=(e, .4, 0), power=1.6, size=(.8, .4), color=COVE) for e in (-1, 1)]
         for x, z in ((15.4, 9.6), (15.4, 13.2), (15.4, 17.0), (15.4, 20.8), (15.4, 24.6), (9.2, 17.9), (12.6, 17.9), (18.6, 17.2)): spot(R, H, T, x, z, 6.5)
 
@@ -156,7 +156,7 @@ def bath(R, H, T):
         with H.group(f'pane{k}', gives=1, cut=1): H.box(16.05, 0, a, 16.15, .10, b, T.brown1); H.box(16.075, .10, a, 16.125, .15, b, T.gold1)
         R.add('glass', quad((16.1, .15, b), (16.1, .15, a), (16.1, 2.1, a), (16.1, 2.1, b)), dens=0, gives=f'pane{k}', cut=0)
     for x, z, p in ((18.45, 18.75, 6), (20.55, 18.75, 6), (22.4, 19.4, 6), (22.2, 21.6, 7), (16.9, 27.2, 5), (22.4, 24.6, 6), (16.9, 21.4, 5)): spot(R, H, T, x, z, p, color=c, angle=62)
-    with H.group('lustre3', light=0, cut=0): lustre(H, T, 19.6, H_ + .85, 23.4, .45, .75)
+    with H.group('lustre3', dear=.5, light=0, cut=0): lustre(H, T, 19.6, H_ + .85, 23.4, .45, .75)
     R.lamp('area', layer=LAMP, at=(19.6, H_ - .2, 23.4), power=22, size=(.9, .9), color=c)
 
 
@@ -167,6 +167,6 @@ def furnish(R):
     reading = lambda x, z, y=1.44, p=1.0: (R.lamp('point', layer=LAMP, at=(x, y, z), power=p, radius=.12, color=GLOW), R.lamp('spot', layer=LAMP, at=(x, y + .2, z), to=(0, 1, 0), power=1.2 * p, angle=110, radius=.1, color=GLOW))
     put('bed_king', (21.78, 11.9, -90), dear=1); put('nightstand', (22.62, 10.25, -90), (22.62, 13.55, -90)); [reading(22.55, z, 1.0, .8) for z in (10.25, 13.55)]; put('open_case', (19.9, 15.1, -18)); put('painting_2', (22.97, 15.75, -90, 1.0, 1.72))
     put('sofa_2', (10, 14.2, 180)); put('lounge_chair', (7.95, 12.0, 78), (12.35, 12.35, -78), (12.6, 26.6, -150)); put('desk_chair', (16.6, 13.75, 200)); put('coffee_table_round', (10, 12.3, 0, 1.1)); put('drinks_tray', (9.8, 12.2, 20, .9, .58)); put('card_hand', (10.25, 12.5, 40, 1.1, .585)); put('orchid_bowl', (11.3, 9.66, 0, .8, .525), (20.95, 18.5, 0, .7, .875), (21.9, 27.1, 40), (17.6, 27.1))
-    put('minibar_fridge', (12.5, 9.55)); put('telescope', (16.9, 8.4, 180)); put('writing_desk', (15.5, 12.45, 0, 1.1)); reading(15.0, 12.45, 1.25, .5); put('kentia_brass', (13.1, 16.0, 20, .62), (8.4, 27.2, 60, .72)); put('side_table', (7.5, 13.4)); put('candle_trio', (7.5, 13.4, 0, .8, .55), (21.1, 24.4, 0, 1.0)); R.lamp('point', at=(21.1, .4, 24.4), power=.1, radius=.05, color=(1, .6, .3))
+    put('minibar_fridge', (12.5, 9.55)); put('telescope', (16.9, 8.4, 180)); put('writing_desk', (15.5, 12.45, 0, 1.1)); reading(15.0, 12.45, 1.25, .5); put('kentia_brass', (13.1, 16.0, 20, .62), (8.4, 27.2, 60, .72), dear=1); put('side_table', (7.5, 13.4)); put('candle_trio', (7.5, 13.4, 0, .8, .55), (21.1, 24.4, 0, 1.0)); R.lamp('point', at=(21.1, .4, 24.4), power=.1, radius=.05, color=(1, .6, .3))
     put('painting_1', (7.03, 14.6, 90, 1.0, 1.72)); put('floor_lamp', (7.6, 15.9)); reading(7.6, 15.9); put('dining_table', (10.8, 22.8)); put('dining_chair', *[(10.8 + .95 * math.sin(a), 22.8 + .95 * math.cos(a), math.degrees(a) + 180) for a in (math.radians(q) for q in (0, 90, 180, 270))]); put('flower_urn', (10.8, 22.8, 0, .32, .81)); put('dome_cart', (11.8, 18.4, 0, .95))
     put('balloon_bunch', (13, 20.9)); put('suitcase_trolley', (7.5, 20.0, 80)); put('suitcase_leather', (7.5, 20.75, 95)); put('giant_lamp', (7.75, 25.95, 0, .72)); reading(7.75, 25.95, 1.45, 1.8); put('side_table', (13.4, 27.2)); put('towel_swan', (21.6, 11.9, -90, 1.2, .70))

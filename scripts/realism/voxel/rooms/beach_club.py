@@ -17,9 +17,9 @@ def words(R, t, x, y, z, r=0, size=.2, depth=.018, mat='bronze', font='marc', **
 
 
 def build(R):
-    R.world = dict(place='lazy_river', bearing=350, gain=1.0, low=dict(day_gold=(236, 14, .75), day_dawn=(118, 12, .40))); R.look = 'day_morning'; R.webp = 80; R.extra['sunFrom'] = [.75, 1.0]; R.cubes = True; R.volume = (0, 0, 30, 30, 2.0, [.4, 1.4, 3.2, 6.0]); R.cell = 70
+    R.world = dict(place='lazy_river', bearing=350, gain=1.0, low=dict(day_gold=(236, 14, .75), day_dawn=(118, 12, .40))); R.look = 'day_morning'; R.webp = 80; R.extra['sunFrom'] = [.75, 1.0]; R.cubes = True; R.volume = (0, 0, 30, 30, 2.0, [.4, 1.4, 3.2, 6.0]); R.cell = 70; R.steps = .12
     R.coarse = dict(twice={k: (4, None) for k in ('rocks_w', 'rocks_e', 'crests', 'crests_w', 'crests_e')})      # phones
-    R.layers = {'day_noon': dict(spp=24, less=2), 'day_night': dict(spp=24, less=2, gain=1.5), 'day_morning': dict(spp=14), 'day_gold': dict(spp=24, less=2, gain=(2.8, 2.2, 1.85)), 'day_dusk': dict(spp=24, less=2, gain=(1.6, 1.45, 1.5)), 'day_dawn': dict(spp=14, gain=(2.4, 2.1, 1.95)), **{'lamp_' + k: dict(spp=32, less=2, gain=g) for k, g in (('windows', 1.3), ('streets', 1.4), ('floods', 2.2), ('signs', 1.0))}}
+    R.layers = {'day_noon': dict(spp=24, less=2), 'day_night': dict(spp=24, less=2, gain=1.5), 'day_morning': dict(spp=14), 'day_gold': dict(spp=24, less=2, gain=(2.8, 2.2, 1.85)), 'day_dusk': dict(spp=24, less=2, gain=(1.6, 1.45, 1.5)), 'day_dawn': dict(spp=14, gain=(2.4, 2.1, 1.95)), **{'lamp_' + k: dict(spp=32, less=2, gain=g) for k, g in (('windows', 3.0), ('streets', 2.1), ('floods', 3.5), ('signs', 3.5))}}
     R.probes = [((15.5, 2.4, 11), (-40, 0, -14), (70, 40, 60)), ((15.5, 2.4, 21), (-40, 0, -14), (70, 40, 60))]; R.camera = {'open': True}; R.signed = ['mandalay_beach', 'rave_stage']; R.keep = ['birdFlock', 'firePitLounge:live:0', 'tikiTorch:live:0', 'clubFlamingo:live:0.05', 'clubJets:live', 'poolFloat:live:0.05', 'poolGary:live:0.025', 'beachFloor:live', 'clubCannon:live:0.05', 'poolBanner:live:0.1']
     R.extra['materials'] = {'cream_letters': {'color': [1, .91, .72], 'emit': [.50, .42, .27], 'metal': 0, 'rough': .4}, 'glow_letters': {'color': [1, .90, .74], 'emit': [1.7, 1.45, 1.1], 'metal': 0, 'rough': .35}}; R.extra['ground'] = dict(middle=[15, 14], half=[17.4, 17], y=-.03); R.extra['grade'] = {'contrast': 1.12, 'bloom': .1}; R.extra['furnish'] = {'most': [3.5e4, 1.4e5], 'clear': .5}
     R.views = dict(game=((15.5, 3.4, 26.5), (15.5, 1.5, 14), 52), wide=((15, 5.2, 30.5), (15, 1.2, 12), 58), pool=((16.5, 2.6, 18), (14.5, 1.2, 9), 60), bar=((22.6, 2.1, 8.8), (23, 1.5, 3.4), 55), shells=((8.4, 2.0, 7.8), (7, .9, 3.4), 55), floor=((15.6, 3.0, 26.6), (15.5, .8, 19), 55), fire=((10.2, 2.2, 23.2), (5.8, .5, 20), 52), swan=((20.6, 2.0, 22.4), (24.4, .9, 21), 55), west=((9.6, 2.2, 13), (2, .8, 11), 60), east=((21.8, 2.4, 14), (28, 1.4, 14.6), 58), south=((15.5, 2.6, 20), (15.5, .8, 30), 60), top=((15, 34, 15), (15, 0, 14.9), 58))
@@ -43,22 +43,22 @@ def ground(H, T):
 
 def edges(R, H, T):
     for a, b in (((.7, .7), (13.2, .7)), ((17.8, .7), (29.3, .7))):
-        with H.group('wall_n', back=0): garden_wall(H, T, a, b, h=1.45)
+        with H.group('wall_n', back=0, dear=.6): garden_wall(H, T, a, b, h=1.45)
     for x, bits in ((.7, ((.5, 14.6), (14.6, 28.8))), (29.3, ((.5, 13.4), (17.6, 28.8)))):
         for a, b in bits:
-            with H.group(f'wall_{x:.0f}_{a:.0f}', cut=0): garden_wall(H, T, (x, a), (x, b), h=1.30)
+            with H.group(f'wall_{x:.0f}_{a:.0f}', cut=0, dear=.6): garden_wall(H, T, (x, a), (x, b), h=1.30)
     with H.group('wall_s', cut=0): H.box(.5, 0, 29.0, 29.5, .35, 29.3, T.grey); H.box(.5, .35, 28.95, 29.5, .40, 29.35, T.coping); H.box(2, 0, 28, 28, .3, 28.2, T.grey); H.box(2, .3, 27.95, 28, .35, 28.2, T.coping)
     for x, z0, z1 in ((1.9, .9, 28), (28, .9, 14), (28, 17, 28)): H.box(x, 0, z0, x + .1, .35, z1, T.coping)
     for x0, x1 in ((2, 13.2), (17.8, 28)): H.box(x0, 0, 1.9, x1, .35, 2.0, T.coping)
-    with H.group('crests', back=0): [crest(H, T, x, .7, 1.45) for x in (5.6, 10.4, 20.2)]
-    with H.group('crests_w'): [crest(H, T, .7, z, 1.30, 90) for z in (8, 20)]
-    with H.group('crests_e'): [crest(H, T, 29.3, z, 1.30, 90) for z in (9, 22)]
+    with H.group('crests', back=0, dear=.6): [crest(H, T, x, .7, 1.45) for x in (5.6, 10.4, 20.2)]
+    with H.group('crests_w', dear=.6): [crest(H, T, .7, z, 1.30, 90) for z in (8, 20)]
+    with H.group('crests_e', dear=.6): [crest(H, T, 29.3, z, 1.30, 90) for z in (9, 22)]
     with H.group('gate_n', cut=1, gives=1): gate(H, T, 15.5, 2.3, 4.4, 2.3)
     words(R, 'MOOREA BEACH CLUB', 15.5, 2.39, 2.3 + .178, size=.235, depth=.02, cut=0, gives='gate_n')
     with H.group('gate_e', cut=1, gives=1): gate(H, T, 27.9, 15.5, 3.2, 2.3, -90)
     words(R, 'Moonlight Rave', 27.9 - .178, 2.40, 15.5, -90, .23, .02, cut=0, gives='gate_e')
-    with H.group('rocks_w', cut=1, back=0): R.bowls = heap(H, T, 5.4, -1.0, 7.0, 2.2, 3, 3)
-    with H.group('rocks_e', cut=1, back=0): R.bowls += heap(H, T, 24.8, -1.0, 6.4, 2.0, 8, 2)
+    with H.group('rocks_w', cut=1, back=0, dear=.6): R.bowls = heap(H, T, 5.4, -1.0, 7.0, 2.2, 3, 3)
+    with H.group('rocks_e', cut=1, back=0, dear=.6): R.bowls += heap(H, T, 24.8, -1.0, 6.4, 2.0, 8, 2)
 
 
 def north(R, H, T):
@@ -98,7 +98,7 @@ def furnish(R):
     put('parasol_red', (6.3, 8.5), (6.3, 14.5, 30), (24.9, 10.7, 15)); put('parasol_closed', (6.3, 11.5), (24.9, 8.0, 40), (24.9, 13.4, 80)); put('daybed_round', (4, 9.2, 80), (4, 13, 90), (26.5, 9, -80), (26.5, 12, -90), cut=0)
     put('stool_red', *[(x, 5.4) for x in (22, 24)], model='club_stool', tint=(.70, .10, .14), cut=0); put('stool_cream', *[(x, 5.4) for x in (21, 23, 25)], model='club_stool', tint=(.95, .88, .74), cut=0)
     put('club_speaker', (12.9, 18.3), (18.1, 18.3)); put('party_cannon', (11.3, 18.4, 38), (19.7, 18.4, -38), cut=0); put('mirror_pineapple', (18.9, 21, 0, .8, 4.40), spin=1); put('ice_swan', (24.2, 20), cut=0); put('block_tower', (23.6, 23.6), cut=0); put('board_tonight', (12.2, 3.1, 12))
-    put('surf_rack', (22, 26.7)); put('cocktail_table', (12, 26), (18.9, 26.1)); put('drinks_tray', (12, 26, 20, .8, .80)); put('beach_ball', (11.8, 24.6), (20.8, 17.3, 60, 1.1)); put('tiki_torch', (9.3, 23.8), (21.7, 23.8), lamp='lamp_streets'); put('fire_bowl_pit', (R.fire[0], R.fire[2], 0, 1.05, .12), model='fire_bowl', cut=0); put('beach_bag', (24.4, 26.2, 40), (9.2, 26.5, 200), cut=0)
+    put('surf_rack', (22, 26.7)); put('cocktail_table', (12, 26), (18.9, 26.1)); put('drinks_tray', (12, 26, 20, .8, .80)); put('beach_ball', (10.5, 26.2), (20.8, 17.3, 60, 1.1)); put('tiki_torch', (9.3, 23.8), (21.7, 23.8), lamp='lamp_streets'); put('fire_bowl_pit', (R.fire[0], R.fire[2], 0, 1.05, .12), model='fire_bowl', cut=0); put('beach_bag', (8.15, 22.15, 200), cut=0)
     palms(put, {'s': [(3, 6.6, 30), (27.0, 26.4, 200)], 'm': [(2.9, 16.4, 120), (27.1, 17.9, 240)], 'l': [(3.4, 26.2, 80)]}, {'s': [(11.6, -2.0, 80), (28.6, 23.2, 10), (20.6, -1.6, 290), (1.4, 12, 60)], 'm': [(8.8, -2.0, 20), (22.4, -1.8, 140), (-1.6, 6, 40), (31.6, 9, 160), (1.4, 22.4, 80), (28.6, 5.2, 180)], 'l': [(2.0, -1.9, 0), (28.0, -1.7, 30), (-1.7, 20.5, 200), (31.4, 20, 100)]})      # the second set stands behind the walls and is left out on phones
     
     put('hedge_high', *[(x, -.45 - .2 * (i % 2), 0, 1.6) for i, x in enumerate((9.6, 12.1, 18.8, 21.2))], model='hedge', cut=0); put('hedge_side', *[(s, z, 90, 1.5) for s in (.0, 30.0) for z in (2.2, 5.6, 9.0, 12.0, 15.5, 19.4, 22.8, 26.0) if not s or z != 15.5], model='hedge', cut=0, fine=1)

@@ -169,7 +169,7 @@ def lights(R):
 def beams(R):
     W = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../world/rooms'); W in sys.path or sys.path.append(W); import afterdark
     for layer, c, k in (('lamp_noon', (1, .93, .78), .20), ('lamp_gold', (1, .66, .30), .24), ('lamp_beam', (.70, .84, 1), .30)): afterdark.beam(R, (15, TOP - .1, 15), (15, .02, 15), 1.05, 1.85, c, k, 4, layer, 24)
-    afterdark.air(R)
+    afterdark.air(R); [p.setdefault('model', '') for n, p in R.protos.items() if n.startswith('air')]
 
 
 def plants(R):

@@ -65,6 +65,7 @@ def above(R):
     f = dict(dens=0, cut=0); y, t = H_ + .03, H_ + 6
     R.add('mahogany', quad((8.5, y, 19.5), (21.5, y, 19.5), (21.5, t, 19.5), (8.5, t, 19.5)), hide='z<19.6', **f)
     R.add('mahogany', quad((21.2, y, 2), (21.2, y, 28), (21.2, t, 28), (21.2, t, 2)), hide='x>21.1', **f); R.add('mahogany', quad((8.8, y, 28), (8.8, y, 2), (8.8, t, 2), (8.8, t, 28)), hide='x<8.9', **f)
+    R.add('mahogany', quad((8.75, y, 2), (8.75, y, 19), (8.75, t, 19), (8.75, t, 2)), **f); R.add('mahogany', quad((21.25, y, 19), (21.25, y, 2), (21.25, t, 2), (21.25, t, 19)), **f)      # and the same for those who stand in an arm
 
 
 def behind(R):

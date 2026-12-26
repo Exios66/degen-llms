@@ -186,7 +186,7 @@ def sign(R, T, text, x, y, z, r, w, h=.45, body=None, size=.24, d=.15, both=True
     for s in ((-1, 1) if rods else ()): c = s * int(n * .72); W.cells(c, v, 0, c + 1, q_(rods - y + h / 2), 1, T.brass1)
     for s in (1, -1) if both else (1,):
         a = math.radians(r + (0 if s > 0 else 180)); nx, nz = round(math.sin(a)), round(math.cos(a)); F = faces[0 if s > 0 else 1][0]; face = float(((F.o + H.lo) * CELL) @ (nx, 0, nz)) + D * CELL; out = math.ceil(face / .05 - 1e-4) * .05 + .012 - .054 - (x * nx + z * nz)      # before the board in large cubes as well
-        for u in at_: words(R, back if back and s < 0 else text, x + nx * out + nz * u, y - (0 if bold else size * .36), z + nz * out - nx * u, r + (0 if s > 0 else 180), size, .05, 'neon', font=font, wide=w - (.2 if bold else .3), tone=tone, mid=bool(bold), fat=bold.get('fat', 0.), space=bold.get('space', 1.), **k)
+        for u in at_: words(R, back if back and s < 0 else text, x + nx * out + nz * u, y - (0 if bold else size * .36), z + nz * out - nx * u, r + (0 if s > 0 else 180), size, .05, 'neon', font=font, wide=w - (.2 if bold else .3), tone=tone, mid=bool(bold), **{'fat': bold.get('fat', 0.), 'space': bold.get('space', 1.), **k})
         lamp_ and R.lamp('area', at=(x + nx * .28, y, z + nz * .28), to=(nx, -.25, nz), power=lamp_ * w, size=(w * .8, .2), color=GLOW)
     if crest: W.cells(-n - 2, v + 1, -D - 1, n + 2, v + 2, D + 1, T.gold1); shell_(H, T, H.wall(x, y - h / 2, z, r), 0, h + .05, min(.34, h * .7))
 

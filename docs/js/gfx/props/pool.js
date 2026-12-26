@@ -1497,7 +1497,8 @@ defineProp("raveStage", (p, { w = 17 }) => {
   p.move({ at: [0, 3.05, 0.1] }, (m) => {
     const geo = new SphereGeometry(2.2, 56, 40); const pos = geo.attributes.position; const pits = Array.from({ length: 26 }, (_, i) => { const y = 1 - 2 * (i + 0.5) / 26; const a = i * 2.4; const q = Math.sqrt(1 - y * y); return [Math.cos(a) * q, y, Math.sin(a) * q, 0.14 + hash2(i, 4) * 0.26]; });
     for (let i = 0; i < pos.count; i += 1) { const x = pos.getX(i) / 2.2; const y = pos.getY(i) / 2.2; const z = pos.getZ(i) / 2.2; let k = 1 + (fbm(x * 3 + 5, y * 3 + z * 2, { octaves: 3, seed: 4 }) - 0.5) * 0.04; for (const [a, b, c, r] of pits) { const d = Math.hypot(x - a, y - b, z - c) / r; if (d < 1.3) k += d < 0.85 ? -0.085 * (1 - (d / 0.85) ** 4) : 0.03 * (1 - Math.abs(d - 1.05) / 0.25); } pos.setXYZ(i, x * 2.2 * k, y * 2.2 * k, z * 2.2 * k); }
-    geo.computeVertexNormals(); m.add(geo, { color: 0xd8a8cc, grad: 0xf4dcd4, mat: "matte" });
+    geo.computeVertexNormals(); m.add(geo, { color: 0x9a6c9c, grad: 0xc8a0b0, mat: "matte" });
+    m.sphere(2.13, { color: 0x6c4a78, mat: "matte", seg: 40 }); // a darker ball inside shows in the pits: the seas, so that it reads as a moon under all those lamps
   }, (o, t) => { o.rotation.set(0.2, t * 0.09, 0.15); });
   p.halo({ at: [0, 3.1, -2.4], color: 0xff8ad8, size: 11, alpha: 0.36, night: true }); p.light({ at: [2.6, 5.4, 3.4], color: 0xffd8ec, intensity: 9, distance: 7, halo: 0 });
   // Screens on the wings, sea on both, moonrise across them.

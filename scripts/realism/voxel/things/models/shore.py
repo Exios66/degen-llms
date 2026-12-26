@@ -52,6 +52,13 @@ def garden_sign(v):
     sys.modules['vox_club'].fronts(v, 0)      # letters 2 mm high need no sides
 
 
+@thing('reef_board', cell=.025, seed=5, far='half')
+def reef_board(v):
+    """the name over the way to the reef: navy in a teak frame, letters of cream. 10 cm thick, so that they lie on it at every level"""
+    v.box(-1.15, 1.15, 0, .45, -.05, .05, 'wood #7a4d2c'); v.box(-1.10, 1.10, .05, .40, 0, .05, 'paint #16286b')
+    v.g.text('Shark Reef', .27, .002, 'marc', 'CENTER', at=(0, -.0515, .225), r=(90, 0, 0), m='plain', c='#efe6cf'); sys.modules['vox_club'].fronts(v, 0)
+
+
 def canopy(v, x, z, r, rim, top, tones, n=8, flute=.05, lip=.10, over=1.):
     """the cloth of a parasol: n fields that hang a little between their ribs, a lip at the rim. It is as thick as its steps are high, so that no light comes through in any size of cube"""
     h = v.h; part = lambda X, Z: (np.arctan2(Z - z, X - x) / tau + 1.0001) * n
@@ -153,7 +160,7 @@ def beach_bag(v):
 @thing('hedge_tall', cell=.05, seed=9, far='draw')
 def hedge_tall(v):
     """a grown hedge, 4.6 m wide and as high as a man, to stand at the edge of the land: clumps of leaves that push out and fall back, dark between them, an uneven crown. Its back is plain and costs nothing"""
-    G = ['leaf #1c3a1e', 'leaf #274a26', 'leaf #335c2e', 'leaf #437038', 'leaf #588246']; w, dp, c = 4.6, .95, .30
+    G = ['felt #1c3a1e', 'felt #274a26', 'felt #335c2e', 'felt #437038', 'felt #588246']; w, dp, c = 4.6, .95, .30
     def clumps(a, b, seed):
         """how far a place lies behind the front of its clump of leaves (0 to 1), and which clump it is: round tufts on a loose grid"""
         far, who = np.full(np.shape(a), 9.), np.zeros(np.shape(a)); A, B = np.floor(a / c).astype(int), np.floor(b / c).astype(int)

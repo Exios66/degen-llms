@@ -14,7 +14,7 @@ TEAMS = (('red', 'star'), ('navy', 'spade'), ('amberk', 'bolt'), ('green', 'club
 def book(H):
     T = seas(H); L = H.look; one = lambda name, tones, field=None, **k: (setattr(T, name, L(tones, field, **k)), setattr(T, name + '1', L(tones, field, **{**k, 'grain': 1})))
     grain = lambda i, j, k: np.clip(1.5 + 1.5 * noise(i * .3, j * .04, k * .3, 91) + .5 * noise(i * .9, j * .3, k * .9, 92), 0, 2.99) // 1
-    one('slat', [0x6b4327, 0x7a4e2f, 0x8a5a38], grain, rough=.42, vary=.05, coat=.35); one('hide', [0x18294a, 0x1b2e52], speck([1, 1], 93), rough=.42, vary=.06, coat=.3); one('cognac', [0x8a4422, 0x944b27], speck([1, 1], 94), rough=.42, vary=.06, coat=.3); one('night', [0x0e1626, 0x111b2e], speck([1, 1], 95), rough=.6, vary=.05)
+    one('slat', [0x7d4322, 0x8f5029, 0xa05e32], grain, rough=.42, vary=.05, coat=.35); one('hide', [0x18294a, 0x1b2e52], speck([1, 1], 93), rough=.42, vary=.06, coat=.3); one('cognac', [0xa84c1e, 0xb55624], speck([1, 1], 94), rough=.42, vary=.06, coat=.3); one('night', [0x16336f, 0x1a3b7e], speck([1, 1], 95), rough=.95, vary=.05)
     one('ice', [0x7cc4ff], rough=.4, glow=2.4, vary=0, wins=1); T.carpet_ = L([0x5a1a20, 0x641e24, 0x521820], speck([3, 3, 2], 99), rough=.97, vary=.10); one('timber', [0x7a5232, 0x8a6040, 0x9a6e4a], grain, rough=.8, vary=.08); one('straw', [0xd8b45c, 0xc49a44, 0xe6c878], speck([2, 2, 1], 96), rough=.95, vary=.12); one('steel', [0x9aa4b0], rough=.3, metal=1, vary=.05, tilt=.3)
     for n, c in dict(red=0xb3202c, navy=0x1d3b7a, amberk=0xe0a030, green=0x1c7a48, plum=0x5a2468, sky=0x2f8fc0, cream=0xf2ead8).items(): one('cloth_' + n, [c], rough=.9, vary=.08)
     return T
@@ -104,7 +104,7 @@ def pennants(H, T, x0, x1, z, y, sag=.35, step=.34):
 
 
 # ── seats and counters ──
-def tier(R, T, x, z, y, n=4, tint=(.74, .33, .16), ends=True):
+def tier(R, T, x, z, y, n=4, tint=(1.9, .72, .28), ends=True):
     """a row of leather armchairs looking north, `y` above the floor, a walnut box with a lamp between each two"""
     H = R.hall; w = n * 1.3 + .1; x0, x1, z0, z1 = x - w / 2, x + w / 2, z - .9, z + .9
     if y:

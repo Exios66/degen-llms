@@ -34,7 +34,7 @@ def shell(R, H, T):
     cornice(H, T.dark, HALL, H_, .85)
     # north: the recess of the high limit salon
     H.carve((13.9, 0, .9), (17.1, 3.35, 2), T.mahogany); archway(H, T, n, un(13.95), un(17.05), 3.3, .3); b = H.wall(15.5, 0, .9, 0); leather(R, H, T, b, 2.3, 2.75); R.lamp('area', at=(15.5, 3.28, 1.4), power=3.6, size=(1.6, .4), color=GLOW); shell_(H, T, n, un(15.5), 3.62, .34)
-    sign(R, T, 'High Limit', 15.5, 3.0, 2.12, 0, 2.8, .56, None, .38, .12, both=False)
+    sign(R, T, 'High Limit', 15.5, 3.0, 2.12, 0, 2.8, .56, None, .46, .12, both=False, fat=.007)
     # west and east: the doors of the sports book and of the south floor
     for wall_, u, x, r in ((w, uw, X0, 90), (e, ue, X1, -90)):
         s_ = 1 if r == 90 else -1; archway(H, T, wall_, u(15.5) - 1.5, u(15.5) + 1.5, 3.0); H.box(x - .3 if s_ > 0 else x, -.05, 14.0, x if s_ > 0 else x + .3, 0, 17.0, T.black); doors(R, H, T, wall_, x, 15.5, u(15.5)); shell_(H, T, wall_, u(15.5), 3.32, .40)
@@ -130,7 +130,7 @@ def north(R, H, T):
     with H.group('cage', cut=1, dry=1): till(R, T, 2.0, 9.2, 2.0, 4.0, 4.55, 4)
     put(R, 'monitor', *[(2.9 + 1.8 * i, 3.35, 180, .9, 1.02) for i in range(4)], lo=True, cut=1); put(R, 'safe', (3.2, 2.75), (7.7, 2.75), lo=True, cut=1)
     slots(R, T, row(19.5, 2.5, 7, 0), 0)
-    with H.group('crowns', cut=0, dry=1): sign(R, T, 'Fortune Row', 23, 2.72, 2.35, 0, 7.0, .52, None, .36, .16, both=False, crest=False, lamp_=.5, at_=(-1.75, 1.75)); H.box(19.5, 0, 2.0, 26.5, 2.45, 2.075, T.mahogany1); H.box(19.4, 2.40, 2.0, 26.6, 2.45, 2.5, T.gold1); [H.box(x - .05, 0, 2.0, x + .05, 2.45, 2.5, T.gold1) for x in (19.45, 26.55)]; screen(R, T, 'fortune_favours', 23.2, 3.62, 2.0, 0, 3.8, .80, .10, .6)
+    with H.group('crowns', cut=0, dry=1): sign(R, T, 'Fortune Row', 23, 2.72, 2.35, 0, 7.0, .52, None, .43, .16, both=False, crest=False, lamp_=.5, at_=(-1.75, 1.75), fat=.007); H.box(19.5, 0, 2.0, 26.5, 2.45, 2.075, T.mahogany1); H.box(19.4, 2.40, 2.0, 26.6, 2.45, 2.5, T.gold1); [H.box(x - .05, 0, 2.0, x + .05, 2.45, 2.5, T.gold1) for x in (19.45, 26.55)]; screen(R, T, 'fortune_favours', 23.2, 3.62, 2.0, 0, 3.8, .80, .10, .6)
     picture(H, T, H.wall(11.8, 0, 2, 0), 0, 1.95, carpets.sunset(70, 46), 1, 1); R.lamp('area', at=(11.8, 2.95, 2.55), to=(0, -.8, -.6), power=1.2, size=(1.4, .05), color=WARM)
     put(R, 'drape', (11.8, 2.2, 0, 1.04, .10), model='drape_tied', tint=(.62, .10, .14), cut=0)      # one pair, open: the picture is there to be looked at
     put(R, 'gilt_lion', (13.25, 2.7, 0, .72, .30), (17.75, 2.7, 0, .72, .30), cut=1)

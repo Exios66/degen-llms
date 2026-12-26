@@ -17,7 +17,7 @@ const VERT_HEAD = `#include <common>
 const VERT_BODY = `#include <begin_vertex>
   { int bits = int(_cell.w + 0.5); float grain = float(bits & 1) + 1.0; int side = (bits / ${BITS.side}) & 7; vTexel = _texel * 0.5; vLook = _look;
     vCube = vec3(_cell.xy / grain, floor(_cell.z / grain) + float(side) * 37.0); vOwn = vec2(float((bits / ${BITS.vary}) & 15) / 50.0, float((bits / ${BITS.tilt}) & 15) / 15.0);
-    // Rectangles overlap by a tenth of a dot of the screen, or light would come through where three of them meet.
+    // Rectangles overlap by a quarter of a dot of the screen, or light would come through where three of them meet.
     vec4 here = vec4(transformed, 1.0);
     #ifdef USE_BATCHING
       here = batchingMatrix * here;
@@ -25,7 +25,7 @@ const VERT_BODY = `#include <begin_vertex>
     #ifdef USE_INSTANCING
       here = instanceMatrix * here;
     #endif
-    float over = length((modelViewMatrix * here).xyz) * 1e-4; vec3 along = side < 2 ? vec3(0.0, 0.0, 1.0) : vec3(1.0, 0.0, 0.0), up = side == 2 || side == 3 ? vec3(0.0, 0.0, 1.0) : vec3(0.0, 1.0, 0.0);
+    float over = length((modelViewMatrix * here).xyz) * 2.5e-4; vec3 along = side < 2 ? vec3(0.0, 0.0, 1.0) : vec3(1.0, 0.0, 0.0), up = side == 2 || side == 3 ? vec3(0.0, 0.0, 1.0) : vec3(0.0, 1.0, 0.0);
     transformed += (along * (float((bits / ${BITS.u}) & 1) * 2.0 - 1.0) + up * (float((bits / ${BITS.v}) & 1) * 2.0 - 1.0)) * over; }`;
 const VERT_COLOR = `#include <color_vertex>
   #if defined(USE_COLOR) || defined(USE_COLOR_ALPHA) || defined(USE_INSTANCING_COLOR) || defined(USE_BATCHING_COLOR)

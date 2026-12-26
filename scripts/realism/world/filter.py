@@ -53,3 +53,24 @@ def clean(x, mask, near, big, denoise):
     import cv2
     x = calm(x, mask, near); soft = smooth(smooth(x, mask, near), mask, near); a = np.where(big[..., None], x, soft); pic = tones(np.maximum(denoise(a, mask), 0), soft, big); out = np.where(big[..., None], pic, soft); return np.where(mask[..., None], out, 0)
 
+
+
+def even(x, use, pos, nor, size=.35, least=.16):
+    """takes the last blotches out of the light of large quiet walls, in the room and not on the sheet: colour changes no quicker than over `size` metres, and what is less than `least` stops off the mean round a place comes back to it. x (h, w, 3); pos, nor: places() of the texels in use"""
+    from scipy.ndimage import map_coordinates, uniform_filter1d
+    c = x[use].astype(np.float64); lum = np.maximum(c @ np.array([.3, .5, .2]), 1e-6); n = nor[use]; p = pos[use].astype(np.float64); a = abs(n).argmax(1); side = a * 2 + (n[np.arange(len(n)), a] < 0); lo = p.min(0) - size * 2; out = c.copy()
+    for s in range(6):
+        m = np.nonzero(side == s)[0]
+        if not len(m): continue
+        # flat boxes: thin across the wall, so that a panel and its frame do not mix
+        for cell, colour in ((np.where(np.arange(3) == s >> 1, .30, size), True), (np.where(np.arange(3) == s >> 1, .05, size * .5), False)):
+            q = (p[m] - lo) / cell; dims = tuple(np.ceil(q.max(0)).astype(int) + 3); at = np.ravel_multi_index(tuple(np.floor(q).astype(int).T), dims); value = c[m] if colour else np.log2(lum[m])[:, None]; B = [np.bincount(at, v, minlength=int(np.prod(dims))).reshape(dims) for v in (*value.T, np.ones(len(m)))]
+            for i, b in enumerate(B):
+                for k in range(3):
+                    if colour or k != s >> 1: b = uniform_filter1d(uniform_filter1d(b, 3, axis=k, mode='constant'), 3, axis=k, mode='constant')
+                B[i] = b
+            g = q - .5; g[:, s >> 1] = np.floor(q[:, s >> 1]) if not colour else g[:, s >> 1]; S = [map_coordinates(b, g.T, order=1, mode='nearest') for b in B]; w = np.maximum(S[-1], 1e-9)
+            if colour: h = np.stack(S[:3], 1) / w[:, None]; hue = h / np.maximum(h @ np.array([.3, .5, .2]), 1e-9)[:, None]
+            else: mean = S[0] / w; off = np.log2(lum[m]) - mean; soft = np.where(abs(off) < least * 3, np.sign(off) * np.maximum(abs(off) - least, 0) * 1.5, off); bright = 2 ** (mean + soft)
+        out[m] = hue * bright[:, None]
+    y = x.copy(); y[use] = out; return y

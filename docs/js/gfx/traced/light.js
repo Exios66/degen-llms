@@ -76,7 +76,11 @@ const VERT_BODY = `#include <fog_vertex>
 const HEAD = `#include <common>
   varying vec3 vRoomAt;
   uniform mediump sampler3D tVolume; uniform vec3 uVolMin, uVolCell, uVolSize, uSunA, uSunB, uSunALight, uSunBLight, uBoxMin, uBoxMax, uEye; uniform vec4 uVolHeights;
-  uniform float uTraced, uMean, uShade, uCut; uniform vec2 uDeep; uniform vec3 uFocus; uniform vec4 uWalls;
+  uniform float uTraced, uMean, uShade, uCut;
+  #ifdef ROOM_GIVES
+    uniform float uGone;
+  #endif
+  uniform vec2 uDeep; uniform vec3 uFocus; uniform vec4 uWalls;
   /** How open a place is that has no lightmap: 1 but in the hollows of things made of cubes (js/gfx/voxel). */
   float roomHollow = 1.0;
   struct RoomLight { vec4 r, g, b, v; };
@@ -194,12 +198,20 @@ const WORLD_MAPS = `
     } }
     #ifdef ROOM_MIRROR
       if (uMirror > 0.5) {
-        vec4 at = uMirrorMatrix * vec4(vRoomAt, 1.0); vec2 bump = (finalNormal - bareNormal).xz * 0.12; vec4 seen = textureLod(tMirror, at.xy / at.w + bump, material.roughness * 9.0);
+        vec4 at = uMirrorMatrix * vec4(vRoomAt, 1.0); vec4 seen;
+        #ifdef CUBES
+          // How flat one looks, 0 from above to 1. What is mirrored steeply hangs high over the stone and is seen soft, or a lamp lies on the floor like a sheet of paper; the cubes' own lean would only tear it.
+          float flatly = 1.0 - clamp(normalize(cameraPosition - vRoomAt).y, 0.0, 1.0), soft = 1.0 - smoothstep(0.55, 0.92, flatly); vec2 there = at.xy / at.w, by = vec2(0.6, 1.0) * mix(0.0012, 0.022, soft); float blur = material.roughness * 9.0 + 3.0 * soft;
+          seen = 0.28 * textureLod(tMirror, there, blur) + 0.18 * (textureLod(tMirror, there + by * vec2(1.0, 0.35), blur) + textureLod(tMirror, there + by * vec2(-0.35, 1.0), blur) + textureLod(tMirror, there + by * vec2(-1.0, -0.35), blur) + textureLod(tMirror, there + by * vec2(0.35, -1.0), blur));
+          { float l = roomLum(seen.rgb); seen.rgb *= l > 0.45 ? (0.45 + 0.4 * (1.0 - exp((0.45 - l) / 0.4))) / l : 1.0; }     // lamps glow in it, they do not burn
+        #else
+          vec2 bump = (finalNormal - bareNormal).xz * 0.12; seen = textureLod(tMirror, at.xy / at.w + bump, material.roughness * 9.0);
+        #endif
         float own = clamp(uMirrorOwn, 0.0, 1.0) * clamp(seen.a, 0.0, 1.0) * step(0.9, bareNormal.y) * step(abs(vRoomAt.y), uMirrorReach);
         #ifdef CUBES
-          // Light marble under wax: its own colour gives way to the picture, or nothing dark would ever be seen in it; softly from above, more the flatter one looks.
-          float wax = own * smoothstep(0.45, 0.2, material.roughness) * (0.14 + 0.62 * pow(1.0 - clamp(normalize(cameraPosition - vRoomAt).y, 0.0, 1.0), 1.6));
-          irradiance *= 1.0 - wax; totalEmissiveRadiance += min(seen.rgb, vec3(3.0)) * wax; iblRadiance *= 1.0 - own;
+          // Light marble under wax: its own colour gives way to the picture, or nothing dark would ever be seen in it; hardly from above, where its pattern is to be read, more the flatter one looks.
+          float wax = own * smoothstep(0.45, 0.2, material.roughness) * (0.03 + 0.72 * pow(flatly, 3.2));
+          irradiance *= 1.0 - wax; totalEmissiveRadiance += seen.rgb * wax; iblRadiance *= 1.0 - own;
         #else
           iblRadiance = mix(iblRadiance, seen.rgb, own);
         #endif
@@ -219,7 +231,7 @@ const CUTAWAY = `#include <clipping_planes_fragment>
   if (uWalls.w > 0.0 && vRoomAt.y > 0.015 && ((cameraPosition.x < uWalls.x && vRoomAt.x < uWalls.x + uWalls.w) || (cameraPosition.x > uWalls.y && vRoomAt.x > uWalls.y - uWalls.w) || (cameraPosition.z > uWalls.z && vRoomAt.z > uWalls.z - uWalls.w))) discard;
   #endif
   #ifdef ROOM_CUT
-  #ifdef ROOM_MIXED
+  #if defined(ROOM_MIXED) || defined(ROOM_GIVES)
   if (uCut > 0.5) {
   #else
   if (uCut > 0.5 && vRoomAt.y > 0.35) {
@@ -231,6 +243,8 @@ const CUTAWAY = `#include <clipping_planes_fragment>
     #else
       float hole = 1.0 - vColor.a;
     #endif
+  #elif defined(ROOM_GIVES)
+    float hole = uGone;      // so does a pier (voxel/room-cubes.js)
   #else
     vec3 ray = uFocus + vec3(0.0, 0.95, 0.0) - cameraPosition; float reach = length(ray); vec3 dir = ray / reach, rel = vRoomAt - cameraPosition; float along = dot(rel, dir);
     // Measured as seen past it, along the guest's whole figure.
@@ -261,15 +275,16 @@ const patch = (shader, uniforms) => {
  *   `shines`: its light has the colours of the model's corners
  *   `reach`: how far above or below y = 0 a mirroring floor may lie (a wet road lies a kerb lower than the pavement)
  *   `mixed`: gloss, metal, own light and lacquer stand at the corners (_PBR) and the lacquer's colour comes with each instance (`tint`), so that a whole car is one draw
+ *   `gives`: uniform with how much of it has given way, 0 to 1: the whole part comes and goes together
  *   `box`: uniforms uBoxMin, uBoxMax, uEye and uMean of the reflection this mesh shows, if it is not the one that lies nearest to the guest
  */
-export function worldMaterial(material, { mirror = 0, reach = 0.05, cut = false, relief = false, detail = null, live = null, box = null, glow = null, spread = false, hollow = false, glass = 0, shines = false, mixed = false } = {}) {
-  material.defines = { ...material.defines, ...(mirror ? { ROOM_MIRROR: 1 } : {}), ...(cut ? { ROOM_CUT: 1 } : {}), ...(relief ? { ROOM_RELIEF: 1 } : {}), ...(detail ? { ROOM_DETAIL: 1 } : {}), ...(live ? { ROOM_LIVE: 1 } : {}), ...(spread ? { ROOM_SPREAD: 1 } : {}), ...(hollow ? { ROOM_HOLLOW: 1 } : {}), ...(glass ? { ROOM_GLASS: 1 } : {}), ...(shines ? { ROOM_SHINES: 1 } : {}), ...(mixed ? { ROOM_MIXED: 1 } : {}) };
+export function worldMaterial(material, { mirror = 0, reach = 0.05, cut = false, relief = false, detail = null, live = null, box = null, glow = null, spread = false, hollow = false, glass = 0, shines = false, mixed = false, gives = null } = {}) {
+  material.defines = { ...material.defines, ...(mirror ? { ROOM_MIRROR: 1 } : {}), ...(cut ? { ROOM_CUT: 1 } : {}), ...(relief ? { ROOM_RELIEF: 1 } : {}), ...(detail ? { ROOM_DETAIL: 1 } : {}), ...(live ? { ROOM_LIVE: 1 } : {}), ...(spread ? { ROOM_SPREAD: 1 } : {}), ...(hollow ? { ROOM_HOLLOW: 1 } : {}), ...(glass ? { ROOM_GLASS: 1 } : {}), ...(shines ? { ROOM_SHINES: 1 } : {}), ...(mixed ? { ROOM_MIXED: 1 } : {}), ...(gives ? { ROOM_GIVES: 1 } : {}) };
   const own = {
     ...(mirror ? { tMirror: SHARED.tMirror, uMirrorMatrix: SHARED.uMirrorMatrix, uMirror: SHARED.uMirror, uMirrorOwn: { value: mirror }, uMirrorReach: { value: reach } } : {}),
     ...(detail ? { tDetail: { value: detail.map }, uDetail: { value: new Vector3(detail.scale, detail.bump, detail.rough) } } : {}),
     ...(live ? { tLive: { value: live.map }, uLiveCode: { value: live.code ?? new Vector2(1, 1) } } : {}),
-    ...(glow ? { uGlowShare: glow } : {}), ...(glass ? { uPane: { value: glass } } : {}), ...box,
+    ...(glow ? { uGlowShare: glow } : {}), ...(gives ? { uGone: gives } : {}), ...(glass ? { uPane: { value: glass } } : {}), ...box,
   };
   material.onBeforeCompile = (shader) => {
     patch(shader, own);

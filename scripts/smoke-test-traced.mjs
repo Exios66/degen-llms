@@ -15,14 +15,18 @@ import { ROOM, figureMaterial, worldMaterial } from "../docs/js/gfx/traced/light
 import { TracedLight, sharesAt } from "../docs/js/gfx/traced/room-light.js";
 import { TONE, TONE_GLSL } from "../docs/js/gfx/traced/tone.js";
 import { NO_MIRROR, ONLY_MIRROR } from "../docs/js/gfx/post.js";
+import { Pond } from "../docs/js/gfx/voxel/pond.js";
 import { Reef } from "../docs/js/gfx/voxel/reef.js";
 import { RoomCubes } from "../docs/js/gfx/voxel/room-cubes.js";
 import { Things, sharpParts } from "../docs/js/gfx/voxel/things.js";
 import { Atlas, lightSheet, parseVox, readVox } from "../docs/js/gfx/voxel/vox-file.js";
 import { WORLD } from "../docs/js/gfx/world-files.js";
 import { hourAt, newHour } from "../docs/js/gfx/vegas/hours.js";
-import { Box3, DataUtils, Matrix4, MeshPhysicalMaterial, ShaderChunk, Vector3, Vector4 } from "../docs/vendor/three.bundle.js";
+import { Box3, DataUtils, Matrix4, MeshPhysicalMaterial, PerspectiveCamera, ShaderChunk, Vector3, Vector4 } from "../docs/vendor/three.bundle.js";
+import { View3D } from "../docs/rpg/js/world3d/View3D.js";
+import { compileMap } from "../docs/rpg/js/systems/MapLoader.js";
 import { ROOMS } from "../docs/rpg/js/world3d/rooms/index.js";
+import { cubesInTheWay } from "./cubes-in-the-way.mjs";
 
 const docs = join(dirname(fileURLToPath(import.meta.url)), "../docs"); const world = join(docs, "assets/world"); let passed = 0;
 const check = (name, fn) => { fn(); passed += 1; console.log(`  ok  ${name}`); };
@@ -104,6 +108,24 @@ check("fish swim where they look, never jump, stay in the tank, and rest in calm
     }));
   }
   const now = () => reef.shoals.map(({ body }) => [...body.instanceMatrix.array].join()).join("|"); reef.tick(3, true); const still = now(); reef.tick(99, true); assert.equal(now(), still, "still in calm mode"); reef.dispose();
+});
+check("koi stay in their pond, look where they swim, and rest in calm mode", () => {
+  const spec = { at: [5, 0.37, 7], r: 1.07, floor: 0.025 }; const pond = new Pond(spec, { quality: "high" }); const m = new Matrix4(); const last = [];
+  for (let t = 0; t < 90; t += 0.1) { pond.tick(t, false); pond.koi.forEach(({ body, half }, i) => { body.getMatrixAt(0, m); const at = new Vector3().setFromMatrixPosition(m); const looks = new Vector3(1, 0, 0).transformDirection(m); assert.ok(Math.hypot(at.x, at.z) + half < spec.r && at.y > spec.floor && at.y < spec.at[1], `koi ${i} leaves the water`); if (last[i]) { const way = at.clone().sub(last[i]); assert.ok(way.length() < 0.05 && way.dot(looks) > 0, `koi ${i} swims backwards or jumps`); } last[i] = at; }); }
+  const now = () => pond.koi.map(({ body }) => [...body.instanceMatrix.array].join()).join("|"); pond.tick(3, true); const still = now(); pond.tick(99, true); assert.equal(now(), still, "still in calm mode"); pond.dispose();
+});
+check("the open front wall shows nothing beyond the ends of the side walls", () => {
+  const walls = ROOM.uWalls.value.clone(); ROOM.uWalls.value.set(2, 28, 28, 0.45); const ray = new Vector3(); const cam = { pitch: 10.5, dist: 7.6, fov: 46, look: 1.5, ahead: 1.1, rise: 0.7, margin: 0.7, roof: 6.9, min: [2.5, 4], max: [27.5, 36], end: 27.4, front: true }; globalThis.window = { matchMedia: () => ({ matches: true }) };
+  for (const aspect of [16 / 9, 4 / 3, 390 / 844]) {
+    const camera = new PerspectiveCamera(46, aspect, 0.1, 100); const view = Object.assign(Object.create(View3D.prototype), { stage: { camera, height: 900 }, room: { traced: true, theme: { cam }, update() {}, draw() {} }, spot: { position: new Vector3() }, focus: new Vector3(), userZoom: 1, _lead: { x: 0, z: 0 }, _arrive: 0, _shake: 0, _still: 0, _finish() {} }); view._fit();
+    for (let x = 2.5; x <= 27.5; x += 1) for (let z = 18; z <= 27.5; z += 0.5) {
+      if (Math.min(x, 30 - x) < 3 && z > 27) continue; // a palm stands there
+      view._snap = true; view._tracedFrame({ x, z }, 0.016, 0); camera.updateMatrixWorld(); const { position: eye } = camera; const front = 27.55;
+      if (eye.z > front) for (const [u, v] of [[-1, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [1, 1]]) { ray.set(u, v, 0.5).unproject(camera).sub(eye); const at = eye.x + (ray.x * (eye.z - front)) / -ray.z; assert.ok(at > 1.98 && at < 28.02, `guest at ${x}, ${z}, ${aspect.toFixed(2)}: the edge of the picture passes the wall at ${at.toFixed(2)}`); }
+      ray.set(x, 1, z).project(camera); assert.ok(Math.abs(ray.x) < 0.9 && Math.abs(ray.y) < 0.95, `the guest at ${x}, ${z}, ${aspect.toFixed(2)} is in the picture: ${ray.x.toFixed(2)} ${ray.y.toFixed(2)}, eye ${eye.toArray().map((n) => n.toFixed(1))}`);
+    }
+  }
+  ROOM.uWalls.value.copy(walls); delete globalThis.window;
 });
 check("things of cubes: each has its files, leaner from afar, small enough, and rooms ask for none that is missing", () => {
   const list = json("things/list.json"); const bytes = (name) => readFileSync(join(world, "things", `${name}.vox`)); let sum = 0; const atlas = new Atlas(2048, 256);
@@ -187,4 +209,13 @@ for (const id of rooms) if (json(`${id}/room.json`).cubes) check(`${id}: near an
   }
   fine.dispose(); plain.dispose();
 });
+// What is to be used is there to be seen, and nobody walks through what stands on the floor. Rooms are listed here once they are clean.
+for (const id of ["registration_lobby"]) {
+  const solid = await cubesInTheWay(docs, id);
+  check(`${id}: what can be used stands there, and open floor is open`, () => {
+    for (const { p, at: [x, z], use, solid: foot } of ROOMS[id].props) if (use && foot) { const [w, d] = foot; let there = false; for (let a = -w / 2; a <= w / 2; a += 0.2) for (let b = -d / 2; b <= d / 2; b += 0.2) there ||= Boolean(solid.hit(x + a, z + b, { r: 0.1, from: 0.1, to: 2 })); assert.ok(there, `${p} at ${x}, ${z}: "${use.prompt}" hangs over nothing`); }
+    const { collision } = compileMap(JSON.parse(readFileSync(join(docs, `rpg/js/data/maps/${id}.json`), "utf8"))); const through = [];
+    collision.forEach((row, z) => row.forEach((shut, x) => { if (!shut && x > 2 && x < 27 && z > 3 && z < 27) { const name = solid.hit(x + 0.5, z + 0.5, { r: 0.12, from: 0.3, to: 1.4 }); if (name) through.push(`${x},${z} ${name}`); } })); assert.deepEqual(through, [], "one can walk through");
+  });
+}
 console.log(`traced: ${passed} checks, ${rooms.length} rooms`);

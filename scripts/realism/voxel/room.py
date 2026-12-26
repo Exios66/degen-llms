@@ -5,12 +5,12 @@
     save(…)              room.vox and room.small.vox, and their light in small
 Parts: one for each group of masonry (`H.group`) and each piece of the plan `R.chunk` metres wide, so that what is out of sight is not drawn.
 """
-import copy, hashlib, time
+import copy, hashlib, os, time
 from types import SimpleNamespace
 import numpy as np
 from scipy.spatial import cKDTree
 import native, voxfile
-from masonry import halved
+from masonry import halved, votes
 from voxfile import linear, corners, NORMAL
 
 SMALL = 2      # cubes a dot of light for low graphics
@@ -31,9 +31,13 @@ def cut_up(r, H, W, groups):
     return r
 
 
-def divided(H, seen, W, light=2, clean=False):
-    """the faces of a grid as parts: one for each group, and those of the house itself by pieces of the plan W metres wide. clean: no face reaches from one piece into the next"""
-    P = H.P; kind, mix, grp = P.tables(); r = native.rects(H.grid, seen, kind, mix, grp, 1020); parts = []
+def divided(H, seeds, W, light=2, clean=False):
+    """the faces of a grid that can be seen from the seeds (cells) as parts: one for each group, and those of the house itself by pieces of the plan W metres wide. clean: no face reaches from one piece into the next"""
+    P = H.P; kind, mix, grp = P.tables(); r = native.rects(H.grid, native.air(H.grid, seeds), kind, mix, grp, 1020); parts = []; gives = [g for g, name in enumerate(P.groups) if H.fields.get(name, {}).get('gives')]
+    if gives:      # what gives way as a whole must not leave a hole: everything else gets its faces as if it were not there
+        bare = H.grid.copy(); own = np.isin(grp, gives); own[[0, 65535]] = False
+        for x in range(0, bare.shape[0], 64): b = bare[x:x + 64]; b[own[b]] = 0
+        rest = native.rects(bare, native.air(bare, seeds), kind, mix, grp, 1020); r = np.concatenate([r[np.isin(r[:, 7], gives)], rest[~np.isin(rest[:, 7], gives)]]); del bare
     if clean: r = cut_up(r, H, W, [g for g, name in enumerate(P.groups) if name in TILED])
     a = r[:, 0] >> 1; AX = AXES[a]; i = np.arange(len(r)); mid = np.zeros((len(r), 3)); mid[i, AX[:, 0]] = r[:, 1] + .5; mid[i, AX[:, 1]] = r[:, 2] + r[:, 4] / 2; mid[i, AX[:, 2]] = r[:, 3] + r[:, 5] / 2; mid = mid * H.cell + H.at; tile = np.floor((mid[:, [0, 2]] - 15) / W + .5).astype(int)
     for g, name in enumerate(P.groups):
@@ -45,8 +49,9 @@ def divided(H, seen, W, light=2, clean=False):
 
 def coarse(H, least=None, flat=(), slab=16):
     """the same room in cubes twice as large, for low graphics: a large cube stands where half of it was full (least: {group: how many of its 8 cells are enough}, for bars and leaves) and takes the tone that shows most, what glows before what does not. flat: groups one cell high, which are painted on what they lie on"""
-    P = copy.deepcopy(H.P); [k.update(grain=1) for k in P.stuffs]; n = len(P.ids); group = np.array([i[1] for i in P.ids]); need = np.full(65536, 4, np.uint8); first = np.ones(65536); first[1:n] = [5. if P.stuffs[P.tones[t][3]]['glow'] else 1. for t, _ in P.ids[1:]]; paint = np.zeros(65536, bool); paint[1:n] = np.isin(group[1:], [P.groups.index(k) for k in flat])
+    P = copy.deepcopy(H.P); [k.update(grain=1) for k in P.stuffs]; n = len(P.ids); group = np.array([i[1] for i in P.ids]); need, first = votes(P); wins = need == 1; paint = np.zeros(65536, bool); paint[1:n] = np.isin(group[1:], [P.groups.index(k) for k in flat])
     for k, v in (least or {}).items(): need[1:n][group[1:] == P.groups.index(k)] = v
+    need[wins] = 1
     g = H.grid; assert not any(k % 2 for k in g.shape); out = np.zeros([k // 2 for k in g.shape], np.uint16)
     for x in range(0, g.shape[0], slab):
         x1 = min(x + slab, g.shape[0]); b = np.pad(g[max(x - 1, 0):x1 + 1], ((int(x == 0), int(x1 == g.shape[0])), (1, 1), (1, 1)), mode='edge'); m = paint[b]
@@ -68,7 +73,7 @@ def places(parts, spot, n):
 def settle(R):
     H = R.hall
     if getattr(H, 'parts', None): return H.parts
-    t = time.time(); H.parts = divided(H, native.air(H.grid, [tuple(H.c(v, i) for i, v in enumerate(s)) for s in H.seeds]), getattr(R, 'chunk', 9.))
+    t = time.time(); H.parts = divided(H, [tuple(H.c(v, i) for i, v in enumerate(s)) for s in H.seeds], getattr(R, 'chunk', 9.))
     H.width = R.sizes.get(0, (2048,))[0]; H.spot, h = voxfile.sheet(voxfile.dots(H.parts), H.width); H.high = int(-(-h // 64) * 64); R.sizes[0] = (H.width, H.high)
     print(f"cubes: {sum(len(p['rects']) for p in H.parts)} rectangles, {len(H.P.tones)} tones, light {H.width}x{H.high}, {time.time() - t:.0f} s", flush=True); return H.parts
 
@@ -103,9 +108,9 @@ def free(R):
 
 
 def shown(R, folder, T):
-    """for pictures in Blender: every face its colour, every stuff its shine -> [(material, arrays)], and the materials"""
+    """for pictures in Blender (SMALL=1: of the simpler room): every face its colour, every stuff its shine -> [(material, arrays)], and the materials"""
     from PIL import Image
-    parts = settle(R); P = R.hall.P; S = P.stuffs; which = np.array([t[3] for t in P.tones]); W = 4096; rects = []; out = []
+    P, parts = smaller(R) if os.environ.get('SMALL') else (R.hall.P, settle(R)); S = P.stuffs; which = np.array([t[3] for t in P.tones]); W = 4096; rects = []; out = []
     for p, d in zip(parts, corners4(parts)):
         r = p['rects']; big = np.maximum(r[:, 4:6], 1); first = p['tones'].copy(); m = first < 0; area = r[m, 4].astype(np.int64) * r[m, 5]; at = np.r_[0, np.cumsum(area)[:-1]] if m.any() else np.zeros(0, int); first[m] = p['mosaic'][at] if m.any() else first[m]; rects.append((p, d, big, first, m, at))
     size = np.concatenate([b for _, _, b, _, _, _ in rects]); one = np.concatenate([~m for *_, m, _ in rects]); size = np.where(one[:, None], 1, size); spot, h = voxfile.sheet(size, W); A = np.zeros((h, W, 3), np.uint8); C = np.array([t[:3] for t in P.tones], np.uint8); o = 0
@@ -127,7 +132,7 @@ def broad(R, w, h, least=12):
 
 def smaller(R):
     """the parts of the coarse room -> palette, parts"""
-    H = R.hall; K = coarse(H, **getattr(R, 'coarse', {})); assert all(K.grid[s] == 0 for s in K.seeds), 'a seed lies in a cube'; return K.P, divided(K, native.air(K.grid, K.seeds), getattr(R, 'chunk', 9.), SMALL, clean=True)
+    H = R.hall; K = coarse(H, **getattr(R, 'coarse', {})); assert all(K.grid[s] == 0 for s in K.seeds), 'a seed lies in a cube'; return K.P, divided(K, K.seeds, getattr(R, 'chunk', 9.), SMALL, clean=True)
 
 
 def save(R, folder, L, pack):

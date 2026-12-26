@@ -14,18 +14,20 @@ TONES = ['ivory_pave', 'sand_pave', 'dark_pave', 'sea', 'gold', 'brick', 'brick2
 
 def build(R):
     R.world = dict(place='strip_sidewalk', bearing=302, gain=1.0); R.look = 'day_noon'; R.volume = (0, 0, 30, 32, 2.0, [.4, 1.4, 3.2, 6.0]); R.cell = 90; R.chunk = 18.; R.cubes = True; R.sizes = {1: (512, 512)}; R.few = 34000
-    R.layers = {'day_' + h: dict(spp=14) if h in ('dawn', 'morning', 'noon') else dict(spp=24, less=2) for h in ('noon', 'night', 'morning', 'gold', 'dusk', 'dawn')} | {'lamp_' + l: dict(spp=32, less=2) for l in ('windows', 'streets', 'floods', 'signs')}; R.layers['day_gold']['gain'] = 2.4; R.layers['day_dusk']['gain'] = 1.7      # the tower's own shadow lies on the drive in the evening: the eye opens
-    R.probes = [((15, 2.4, 9.6), (-40, 0, -14), (70, 40, 60)), ((15, 2.4, 22), (-40, 0, -14), (70, 40, 60))]; R.camera = {'open': True, 'round': True}; R.signed = ['registration_lobby', 'valet_garage', 'strip_luxor']; R.keep = ['stripTraffic', 'jetliner', 'birdFlock']; R.extra['grade'] = {'contrast': 1.24, 'bloom': .16}; R.extra['deep'] = [.5, 2.0]; R.extra['road'] = {'y': -D}
+    R.layers = {'day_' + h: dict(spp=14) if h in ('dawn', 'morning', 'noon') else dict(spp=24, less=2) for h in ('noon', 'night', 'morning', 'gold', 'dusk', 'dawn')} | {'lamp_' + l: dict(spp=32, less=2) for l in ('windows', 'streets', 'floods', 'signs')}; R.layers['lamp_windows']['share'] = [[-40, 1], [0, .9], [6, .65], [31, .55]]; R.layers['day_gold']['gain'] = 2.4; R.layers['day_dusk']['gain'] = 1.7      # the tower's own shadow lies on the drive in the evening: the eye opens
+    R.probes = [((15, 2.4, 9.6), (-40, 0, -14), (70, 40, 60)), ((15, 2.4, 22), (-40, 0, -14), (70, 40, 60))]; R.camera = {'open': True, 'round': True}; R.signed = ['registration_lobby', 'valet_garage', 'strip_luxor']; R.keep = ['stripTraffic', 'jetliner', 'birdFlock']; R.extra['grade'] = {'contrast': 1.24, 'bloom': .16}; R.extra['deep'] = [.5, 2.0]; R.extra['deepSun'] = .15; R.extra['road'] = {'y': -D}
     R.views = dict(door=((13.6, 1.7, 3.4), (15.4, 1.8, -1.6), 62), house=((9.5, 1.8, 6.4), (6.2, 2.2, -1.6), 52), game=((15, 6.4, 37), (15, 2.2, 18), 46), drive=((15, 6.2, 22), (15, 2.4, 4), 46), front=((15, 1.7, 11.5), (15, 2.6, 0), 60), west=((20, 2.2, 22), (4, 1.4, 17), 52), east=((12, 2.6, 25), (27, 1.3, 16), 52), road=((2, 1.7, 19.6), (24, .8, 13.5), 46), top=((15, 26, 33), (15, 0, 14.5), 52), pool=((14.6, 2.6, 11.4), (8, .6, 4), 50), rose=((15, 5, 27.5), (15, 0, 21.5), 50), signs=((16, 2.6, 27), (24, 2.2, 14), 50))
     H = R.hall = masonry.Hall((X0, -.5, Z0), (X1, 6.3, Z1)); H.box(X0, 0, Z0, X1, 6.3, Z1, None); H.seeds = [(15, 3, 9), (15, 3, 24)]; T = looks(H)
     ground(R, H, T); hotel(R, H, T); garden(R, H, T); signs(R, H, T); pavement(R, H, T); far(R); lights(R); plants(R)
 
 
-def pane(R, x0, y0, x1, y1, z, mat='glass'): R.add(mat, quad((x0, y0, z), (x1, y0, z), (x1, y1, z), (x0, y1, z)), dens=0)
+def pane(R, x0, y0, x1, y1, z, mat='glass', **k): R.add(mat, quad((x0, y0, z), (x1, y0, z), (x1, y1, z), (x0, y1, z)), dens=0, **k)
 
 
 def words(R, t, x, y, z, r=0, size=.2, depth=.03, mat='glow_sign', font='marc', c=None, lamp='lamp_signs', res=2, **k):
-    g = at(letters(t, size, depth, font, res=res), x, y, z, r); g = g if c is None else g.tint(lin(c)); R.add(mat, g, dens=0, **({'lamp': lamp} if mat.startswith('glow') else {}), **k)
+    """raised words; letters that burn have dark sides, or at an angle they run into each other"""
+    cut = lambda faces: at(letters(t, size, depth, font, res=res, faces=faces), x, y, z, r); glow = mat.startswith('glow'); g = cut('front' if glow else 'all'); g = g if c is None else g.tint(lin(c)); R.add(mat, g, dens=0, **({'lamp': lamp} if glow else {}), **k)
+    if glow: R.add('enamel', cut('side').tint(lin(0x5a3a1c)), dens=0, **k)
 
 
 # ── ground ──
@@ -41,7 +43,7 @@ def ground(R, H, T):
     verge = on(-BIG, 11.0, BIG, 12.0); G.slabs(verge, 'ivory_pave', 17, 'sand_pave', None, (0, 4)); G.paint(on(-BIG, 11.0, BIG, 11.1), 'dark_pave')
     # ── the road, sunk; the crossing lies level with the pavements
     road = on(-BIG, 12, BIG, 14) | on(-BIG, 16, BIG, 18); G.paint(road, 'asphalt'); G.Y[road] = 4
-    n = masonry.noise(X * .42, Z * 0 + 2.2, Z * 1.1, 91) + .35 * masonry.noise(X * 1.7, Z * 0, Z * 2.6, 92); G.paint(road & (n > .44), 'puddle')
+    n = masonry.noise(X * .42, Z * 0 + 2.2, Z * 1.1, 91) + .35 * masonry.noise(X * 1.7, Z * 0, Z * 2.6, 92); G.paint(road & (n > .32), 'puddle')
     for a, b, c, d in ((-6.5, 12.55, -3.1, 13.5), (3.4, 16.5, 6.0, 17.5), (6.9, 12.62, 8.4, 13.4), (20.4, 16.12, 24.2, 16.9), (25.4, 12.9, 27.5, 13.9), (33, 16.4, 37.2, 17.4)): G.paint(on(a, b, c, d), 'tar')
     for z in (13.0, 17.0): G.paint((np.abs(Z - z) < .06) & (np.mod(X + .4, 4.6) < 1.8), 'line')
     for z in (13.8, 16.2): G.paint((np.abs(np.abs(Z - z) - .075) < .03), 'yellow')
@@ -112,7 +114,7 @@ def spouts(x, z):
 
 def garden(R, H, T):
     # letters that are cream by day and burn at night
-    R.extra['materials'] = {'glow_letters': {'color': [.86, .72, .46], 'emit': [2.6, 2.1, 1.4], 'metal': 0, 'rough': .35}}
+    R.extra['materials'] = {'glow_letters': {'color': [1, .88, .62], 'emit': [2.6, 2.1, 1.4], 'metal': 0, 'rough': .35}}
     R.extra['furnish'] = {'most': [3e4, 6e4], 'clear': .5}; R.webp = 87
     R.extra['spouts'] = [[round(v, 3) for v in s] for x in (8.5, 21.5) for s in spouts(x, 5.5)]
     for x in (8.5, 21.5): basin(H, T, (x - 2.8, 3.7, x + 2.8, 7.2)); bowls(H, T, x, 5.5); bed(H, T, (x - 3.5, 2.05, x + 3.5, 3.10), .5)
@@ -120,7 +122,7 @@ def garden(R, H, T):
     for x in (12.5, 17.5): turned(H, x, 0, 3.5, [(0, .10, .40, T.base_stone1), (.10, .15, .35, T.gold1), (.15, .30, (.30, .16), T.pale_stone1), (.30, .35, .22, T.gold1), (.35, .65, (.18, .42), T.pale_stone1), (.65, .75, .44, T.pale_stone1), (.75, .775, .47, T.gold1), (.775, .825, .45, T.pale_stone1), (.725, .825, .36, None), (.70, .75, .36, T.soil1)])
     for a, b in ((1.2, 9.2), (20.8, 28.8)): gardenwall(H, T, a, b, 1.3)
     for q in ((2.3, 14.2, 6.5, 15.0), (7.3, 14.2, 12.5, 15.0), (18.9, 14.2, 24.3, 15.0)): bed(H, T, q, .35)
-    for q in ((8.9, 26.45, 13.1, 27.55), (17.3, 26.45, 23.5, 27.55)): bed(H, T, q, .40)
+    for q in ((8.9, 26.45, 13.1, 27.55), (17.72, 26.45, 23.28, 27.55)): bed(H, T, q, .40)
     # low walls close the plan in the east; the lawns have a kerb
     block(H, T, (28.4, 18.7, 28.7, 27.6), [(0, .15, .05, T.base_stone), (.15, .55, 0, T.stone), (.55, .575, .025, T.gold1), (.575, .65, .05, T.pale_stone1)])
     for x0, x1 in ((X0, 3.9), (26.1, X1)): H.box(x0, 0, 6.75, x1, .10, 6.9, T.kerbstone)
@@ -135,38 +137,38 @@ def inner(P, k): c = np.mean(P, 0); return [tuple(c + (np.array(p) - c) * k) for
 
 
 def signs(R, H, T):
-    neon = lambda: H.group('neon', lamp='lamp_signs', light=0, cut=1)
+    neon = lambda name: H.group('neon_' + name, lamp='lamp_signs', light=0, cut=1, gives=1)      # goes with its sign
     # Welcome: a lozenge on two posts, bulbs all round it, a star on top
     x, z, y = 21.6, 14.6, 3.05; pts = [(-1.75, 0), (-1.5, .52), (0, .86), (1.5, .52), (1.75, 0), (1.5, -.52), (0, -.86), (-1.5, -.52)]
-    with H.group('welcome', cut=1):
+    with H.group('welcome', cut=1, gives=1):
         for s in (-1, 1): H.box(x + s * .95 - .05, 0, z - .05, x + s * .95 + .05, 4.0, z + .05, T.steel1); H.box(x + s * .95 - .15, .35, z - .15, x + s * .95 + .15, .45, z + .15, T.gold1)
         plate(H, pts, x, y, z - .15, z + .15, T.red1, .10); plate(H, pts, x, y, z - .175, z + .175, T.cream_paint1); plate(H, pts, x, y, z + .125, z + .175, T.gold1, .025); plate(H, pts, x, y, z + .125, z + .175, T.cream_paint1, -.025)
         S = [(math.sin(math.pi * k / 8) * (.46 if k % 2 == 0 else .15), math.cos(math.pi * k / 8) * (.46 if k % 2 == 0 else .15)) for k in range(16)]; plate(H, S, x, 4.35, z - .075, z + .075, T.gold1)
         for i, u in enumerate((-1.05, -.70, -.35, 0, .35, .70, 1.05)): H.shape_(x + u - .2, 3.70, z - .15, x + u + .2, 4.10, z + .20, T.white1, lambda X, Y, Z, c=x + u, h=3.90 - .10 * abs(i - 3): np.hypot(X - c, Y - h) < .165)
-    with neon(): dots(H, pts_grown(pts, .05), x, y, z + .15, z + .225, [T.n_amber1, T.n_white1], .115); tube(H, S, x, 4.35, z + .075, z + .10, T.n_red1, 1.6, True); [tube(H, [(u + .145 * math.cos(t), -.10 * abs(i - 3) + .145 * math.sin(t)) for t in np.linspace(0, 2 * math.pi, 20)], x, 3.90, z + .20, z + .225, T.n_cyan1, 1.2) for i, u in enumerate((-1.05, -.70, -.35, 0, .35, .70, 1.05))]
-    for i, (c, u) in enumerate(zip('WELCOME', (-1.05, -.70, -.35, 0, .35, .70, 1.05))): words(R, c, x + u, 3.90 - .10 * abs(i - 3) - .10, z + .205, size=.20, depth=.04, mat='enamel', c=0xc01c28)
-    for t, size, yy, c, font in (('to Fabulous', .22, 3.13, 0x1c3f8c, 'yell'), ('LAS VEGAS', .44, 2.58, 0xc01c28, 'figb'), ('Nevada', .20, 2.29, 0x1c3f8c, 'yell')): words(R, t, x, yy + .03, z + .18, size=size, depth=.05, mat='enamel', c=c, font=font)
+    with neon('welcome'): dots(H, pts_grown(pts, .05), x, y, z + .15, z + .225, [T.n_amber1, T.n_white1], .115); tube(H, S, x, 4.35, z + .075, z + .10, T.n_red1, 1.6, True); [tube(H, [(u + .145 * math.cos(t), -.10 * abs(i - 3) + .145 * math.sin(t)) for t in np.linspace(0, 2 * math.pi, 20)], x, 3.90, z + .20, z + .225, T.n_cyan1, 1.2) for i, u in enumerate((-1.05, -.70, -.35, 0, .35, .70, 1.05))]
+    for i, (c, u) in enumerate(zip('WELCOME', (-1.05, -.70, -.35, 0, .35, .70, 1.05))): words(R, c, x + u, 3.90 - .10 * abs(i - 3) - .10, z + .205, size=.20, depth=.04, mat='enamel', c=0xc01c28, cut=0, gives='welcome')
+    for t, size, yy, c, font in (('to Fabulous', .22, 3.13, 0x1c3f8c, 'yell'), ('LAS VEGAS', .44, 2.58, 0xc01c28, 'figb'), ('Nevada', .20, 2.29, 0x1c3f8c, 'yell')): words(R, t, x, yy + .03, z + .18, size=size, depth=.05, mat='enamel', c=c, font=font, cut=0, gives='welcome')
     # the arrow of a motel
     x, z = 3.2, 19.4; block(H, T, (x - .85, z - .45, x + .85, z + .45), [(0, .05, .05, T.base_stone), (.05, .20, 0, T.gravel)])
-    with H.group('arrow', cut=1):
+    with H.group('arrow', cut=1, gives=1):
         for s in (-1, 1): H.box(x + s * .35 - .05, .2, z - .25, x + s * .35 + .05, 2.6, z - .15, T.bronze1)
         plate(H, ARROW, x, 1.75, z - .15, z + .10, T.navy1, .05); plate(H, ARROW, x, 1.75, z - .15, z + .125, T.orange1); plate(H, [(-.96, .60), (.31, .60), (.31, 1.06), (-.96, 1.06)], x, 1.75, z + .10, z + .15, T.navy1)
-    with neon(): tube(H, pts_grown(ARROW, -.03), x, 1.75, z + .125, z + .15, T.n_cyan1, 1.6, True); dots(H, [(.05, .45), (.05, -.72)], x, 1.75, z + .125, z + .20, [T.n_amber1], .17, False, 3); dots(H, [(-.42, -.15), (.05, -.80), (.52, -.15)], x, 1.75, z + .125, z + .20, [T.n_amber1], .19, False, 3)
-    words(R, 'MOTEL', x - .33, 1.75 + .72, z + .152, size=.24, depth=.03, font='figb', c=0xffc060)
+    with neon('arrow'): tube(H, pts_grown(ARROW, -.03), x, 1.75, z + .125, z + .15, T.n_cyan1, 1.6, True); dots(H, [(.05, .45), (.05, -.72)], x, 1.75, z + .125, z + .20, [T.n_amber1], .17, False, 3); dots(H, [(-.42, -.15), (.05, -.80), (.52, -.15)], x, 1.75, z + .125, z + .20, [T.n_amber1], .19, False, 3)
+    words(R, 'MOTEL', x - .33, 1.75 + .72, z + .152, size=.24, depth=.03, font='figb', c=0xffc060, cut=0, gives='arrow')
     # the shoe
     x, z = 25.9, 14.7; block(H, T, (x - .85, z - .35, x + .85, z + .35), [(0, .05, .05, T.base_stone), (.05, .20, 0, T.gravel)])
-    with H.group('shoe', cut=1):
+    with H.group('shoe', cut=1, gives=1):
         for s in (-1, 1): H.box(x + s * .35 - .05, .2, z - .25, x + s * .35 + .05, 1.9, z - .15, T.bronze1)
         plate(H, SHOE, x, 1.65, z - .15, z + .10, T.pink1); plate(H, SHOE, x, 1.65, z - .15, z + .05, T.navy1, .05)
-    with neon(): tube(H, pts_grown(SHOE, -.045), x, 1.65, z + .10, z + .15, T.n_pink1, 1.8, True); dots(H, [(-.72, -.80), (-.38, -.78), (.02, -.36), (.42, .06), (.74, .36)], x, 1.65, z + .10, z + .15, [T.n_white1], .13, False)
+    with neon('shoe'): tube(H, pts_grown(SHOE, -.045), x, 1.65, z + .10, z + .15, T.n_pink1, 1.8, True); dots(H, [(-.72, -.80), (-.38, -.78), (.02, -.36), (.42, .06), (.74, .36)], x, 1.65, z + .10, z + .15, [T.n_white1], .13, False)
     # the tall screen by the drive
     x, z = .5, 7.6; W, G = T.pale_stone1, T.gold1; q = (x - 1.7, z - .3, x + 1.7, z + .3); f = H.wall(x - 1.7, 0, z + .3, 0)
-    with H.group('pylon', cut=1):
+    with H.group('pylon', cut=1, gives=1):
         block(H, T, q, [(0, .10, .10, T.base_stone), (.10, .90, .05, T.base_stone), (.90, .95, .10, W), (.95, .975, .075, G), (.975, 5.6, 0, T.stone), (4.70, 4.725, .025, G), (5.5, 5.55, .05, W), (5.55, 5.6, .10, W), (5.6, 5.625, .125, G), (5.625, 5.70, .15, W)]); H.box(x - 1.3, 1.25, z + .15, x + 1.3, 4.55, z + .35, T.onyx1); f.frame(q_(.4) - 3, 50 - 3, q_(3.0) + 3, 182 + 3, 3, 3, G); f.frame(q_(.4) - 6, 50 - 6, q_(3.0) + 6, 182 + 6, 3, 2, W)
         for u in (.2, 3.2): f.panel(q_(u) - 5, 48, q_(u) + 5, 184, [(1, 1, W), (None, 0, T.sea1)]); f.stamp(medallion(T, 5), q_(u) - 5, 14, 2)
         f.cells(q_(.25), 190, -1, q_(3.15), 219, 0, T.sea1, 'full'); H.box(x - .5, 5.7, z - .1, x + .5, 5.85, z + .1, W); H.box(x - .25, 5.85, z - .1, x + .25, 6.0, z + .1, W); H.box(x - .10, 6.0, z - .1, x + .10, 6.1, z + .1, G)
-    with neon(): f.cells(q_(.25), 189, 1, q_(3.15), 190, 2, T.n_cyan1); f.cells(q_(.25), 219, 1, q_(3.15), 220, 2, T.n_cyan1); [f.cells(u, v, 3, u + 2, v + 2, 4, T.n_amber1 if (v // 6) % 2 else T.n_white1) for v in range(48, 184, 6) for u in (q_(.4) - 6, q_(3.0) + 4)]
-    words(R, 'Mandalay Bay', x, 4.98, z + .305, size=.30, depth=.05, res=3, mat='glow_letters'); y0, y1 = 1.28, 4.52; R.add('p_screen', quad((x - 1.27, y0, z + .355), (x + 1.27, y0, z + .355), (x + 1.27, y1, z + .355), (x - 1.27, y1, z + .355), uv=((0, 0), (1, 0), (1, 1), (0, 1))), dens=0, live='screen:boulevard', cut=1)
+    with neon('pylon'): f.cells(q_(.25), 189, 1, q_(3.15), 190, 2, T.n_cyan1); f.cells(q_(.25), 219, 1, q_(3.15), 220, 2, T.n_cyan1); [f.cells(u, v, 3, u + 2, v + 2, 4, T.n_amber1 if (v // 6) % 2 else T.n_white1) for v in range(48, 184, 6) for u in (q_(.4) - 6, q_(3.0) + 4)]
+    words(R, 'Mandalay Bay', x, 4.98, z + .305, size=.30, depth=.05, res=3, mat='glow_letters', cut=0, gives='pylon'); y0, y1 = 1.28, 4.52; R.add('p_screen', quad((x - 1.27, y0, z + .355), (x + 1.27, y0, z + .355), (x + 1.27, y1, z + .355), (x - 1.27, y1, z + .355), uv=((0, 0), (1, 0), (1, -1), (0, -1))), dens=0, live='screen:boulevard', cut=0, gives='pylon')
 
 
 def pts_grown(P, d):
@@ -180,7 +182,7 @@ def pts_grown(P, d):
 def pavement(R, H, T):
     # the shelter: its back to the road, open to the pavement; two living posters, one towards the walk and one towards the road
     x0, x1, z0, z1 = 5.9, 9.3, 18.80, 20.0; S, G = T.navy1, T.gold1
-    with H.group('shelter', cut=1):
+    with H.group('shelter', cut=1, gives=1):
         for x in (x0, 7.95, x1 - .1): H.box(x, 0, z0, x + .1, 2.4, z0 + .1, S); H.box(x - .05, 0, z0 - .05, x + .15, .10, z0 + .15, G)
         for x in (x0, x1 - .1): H.box(x, 0, z1 - .1, x + .1, 2.4, z1, S); H.box(x - .05, 0, z1 - .15, x + .15, .10, z1 + .05, G)
         H.box(x0 - .15, 2.4, z0 - .15, x1 + .15, 2.45, z1 + .25, G); H.box(x0 - .15, 2.45, z0 - .15, x1 + .15, 2.55, z1 + .25, T.teal_roof); H.box(x0, 2.55, z0, x1, 2.65, z1 + .10, T.teal_roof)
@@ -188,26 +190,20 @@ def pavement(R, H, T):
         for k in range(4): H.box(6.2, .45, 19.10 + k * .10, 7.85, .475, 19.175 + k * .10, T.wood1)
         for x in (6.35, 7.6): H.box(x, 0, 19.15, x + .1, .45, 19.45, S)
         H.box(8.10, .30, z0, 9.15, 2.25, z0 + .10, S); H.box(8.7, 2.45, z1 + .25, 9.3, 2.55, z1 + .275, G)
-    pane(R, x0 + .1, .35, 7.95, 2.25, z0 + .05)
-    for z, u, n in ((z0 + .105, 1, 'stop_sea'), (z0 - .005, -1, 'stop_gold')): a, c = (8.14, 9.11)[::u]; R.add('p_screen', quad((a, .36, z), (c, .36, z), (c, 2.19, z), (a, 2.19, z), uv=((0, 0), (1, 0), (1, 1), (0, 1))), dens=0, live='screen:' + n, cut=1)
-    words(R, 'The Deuce', 7.0, 2.455, z1 + .252, size=.09, depth=.02, mat='enamel', c=0xffe0a0)
+    pane(R, x0 + .1, .35, 7.95, 2.25, z0 + .05, gives='shelter')
+    for z, u, n in ((z0 + .105, 1, 'stop_sea'), (z0 - .005, -1, 'stop_gold')): a, c = (8.14, 9.11)[::u]; R.add('p_screen', quad((a, .36, z), (c, .36, z), (c, 2.19, z), (a, 2.19, z), uv=((0, 0), (1, 0), (1, -1), (0, -1))), dens=0, live='screen:' + n, cut=0, gives='shelter')
+    words(R, 'The Deuce', 7.0, 2.455, z1 + .252, size=.09, depth=.02, mat='enamel', c=0xffe0a0, cut=0, gives='shelter')
     # gates: to the valet, and to the pyramid
-    with H.group('gate_valet', cut=1): f, b, v, t = portal(H, T, 1.9, 22.5, 90, 2.7, 2.75, .5); f.cells(-q_(1.5), v + 5, -1, q_(1.5), t - 8, 0, T.sea1, 'full'); f.panel(-q_(1.5), v + 4, q_(1.5), t - 7, [(1, 1, T.gold1)])
-    words(R, 'Valet', 2.155, 3.02, 22.5, 90, .34, .05, mat='glow_letters')
-    with H.group('gate_luxor', cut=1, hide=NEAR):
+    with H.group('gate_valet', cut=1, gives=1): f, b, v, t = portal(H, T, 1.9, 22.5, 90, 2.7, 2.75, .5); f.cells(-q_(1.5), v + 5, -1, q_(1.5), t - 8, 0, T.sea1, 'full'); f.panel(-q_(1.5), v + 4, q_(1.5), t - 7, [(1, 1, T.gold1)])
+    words(R, 'Valet', 2.155, 3.02, 22.5, 90, .34, .05, mat='glow_letters', cut=0, gives='gate_valet')
+    with H.group('gate_luxor', cut=1, gives=1, hide=NEAR):
         f, b, v, t = portal(H, T, 15.5, 27.9, 0, 3.4, 3.0, .5, .5, 'onyx', 'gold1', .75)
         for w in (f, b):
             w.cells(-q_(1.9), v + 5, -1, q_(1.9), t - 7, 0, T.navy1, 'full'); r = q_(.22); c = v + (t - v) // 2 - 1
             for s in (-1, 1):
                 for k, (l, th) in enumerate(((44, 2), (38, 2), (30, 2), (20, 2))): u0, u1 = sorted((s * (r + 14), s * (r + 14 + l))); w.cells(u0, c + 5 - k * 3, 0, u1, c + 5 - k * 3 + th, 1, T.gold1 if k % 2 == 0 else T.sea1)
-        with H.group('neon_luxor', lamp='lamp_signs', light=0, cut=1, hide=NEAR): f.cells(-q_(1.7), v - 1, 1, q_(1.7), v, 2, T.n_cyan1); b.cells(-q_(1.7), v - 1, 1, q_(1.7), v, 2, T.n_cyan1)
-    words(R, 'Luxor', 15.5, 3.22, 28.16, 0, .26, .05, mat='glow_letters', hide=NEAR); words(R, 'Luxor', 15.5, 3.22, 27.64, 180, .26, .05, mat='glow_letters', hide=NEAR)
-    # signposts
-    for lines, x, z in ((['Valet parking'], 3.4, 20.7), (['Taxi line'], 7.2, 24.4), (['Luxor', 'Excalibur'], 18.2, 25.6)):
-        with H.group('posts', cut=1):
-            H.box(x - .05, 0, z - .05, x + .05, 2.55, z + .05, T.navy1); H.box(x - .2, 0, z - .2, x + .2, .10, z + .2, T.base_stone); H.box(x - .10, .10, z - .10, x + .10, .30, z + .10, T.gold1); turned(H, x, 2.55, z, [(0, .05, .10, T.gold1), (.05, .15, .08, T.gold1)])
-            for i in range(len(lines)): y = 2.15 - .36 * i; H.box(x - .75, y - .15, z + .05, x + .75, y + .15, z + .10, T.sea1); H.box(x - .75, y - .175, z + .05, x + .75, y - .15, z + .125, T.gold1); H.box(x - .75, y + .15, z + .05, x + .75, y + .175, z + .125, T.gold1)
-        for i, t in enumerate(lines): words(R, t, x, 2.15 - .36 * i - .06, z + .102, size=.135, depth=.015, mat='enamel', c=0xfff0d0, font='figb')
+        with H.group('neon_luxor', lamp='lamp_signs', light=0, cut=1, gives=1, hide=NEAR): f.cells(-q_(1.7), v - 1, 1, q_(1.7), v, 2, T.n_cyan1); b.cells(-q_(1.7), v - 1, 1, q_(1.7), v, 2, T.n_cyan1)
+    words(R, 'Luxor', 15.5, 3.22, 28.16, 0, .26, .05, mat='glow_letters', cut=0, gives='gate_luxor', hide=NEAR); words(R, 'Luxor', 15.5, 3.22, 27.64, 180, .26, .05, mat='glow_letters', cut=0, gives='gate_luxor', hide=NEAR)
     # a box for somebody who does not move
     q = (4.45, 24.05, 5.35, 24.95); block(H, T, q, [(0, .05, .05, T.gold), (.05, .35, 0, T.gold1), (.35, .40, .05, T.gold1)]); [w.panel(3, 3, q_(L) - 3, 13, [(1, 1, T.brass1), (None, 0, T.red1)]) for w, L in H.faces(q).values()]; words(R, 'NOT A STATUE', 4.9, .155, 24.955, size=.085, depth=.012, mat='enamel', c=0xffe0a0, font='figb')
     mascot(R, H, T, 10.7, 18.95)
@@ -216,14 +212,14 @@ def pavement(R, H, T):
 def mascot(R, H, T, x, z):
     """a slot machine with legs that waves at the traffic"""
     G, W = T.gold1, T.white1; b = lambda a, y0, c, d, y1, e, k: H.box(x + a, y0, z + c, x + d, y1, z + e, k)
-    with H.group('mascot', cut=1):
+    with H.group('mascot', cut=1, gives=1):
         for s in (-1, 1): c = x + s * .175; H.box(c - .10, 0, z - .15, c + .10, .125, z + .20, W); H.box(c - .10, .025, z - .125, c + .10, .05, z + .225, T.red1); H.box(c - .075, .125, z - .10, c + .075, .5, z + .05, T.navy1)
         b(-.5, .5, -.25, .5, 1.55, .25, T.red1); b(-.55, .5, -.3, .55, .575, .3, G); b(-.55, 1.05, -.275, .55, 1.10, .3, G); H.shape_(x - .5, 1.55, z - .25, x + .5, 2.05, z + .25, T.red1, lambda X, Y, Z: np.hypot(X - x, Y - 1.55) < .5); H.shape_(x - .55, 1.55, z + .15, x + .55, 2.1, z + .275, G, lambda X, Y, Z: np.abs(np.hypot(X - x, Y - 1.55) - .5) < .035)
         b(-.425, 1.125, .225, .425, 1.525, .275, G); b(-.4, 1.15, .225, .4, 1.5, .30, T.cream_paint1); [b(u - .0125, 1.15, .275, u + .0125, 1.5, .325, G) for u in (-.1375, .1375)]
         eye = lambda u: (b(u - .075, 1.65, .25, u + .075, 1.85, .275, W), b(u - .025, 1.70, .275, u + .05, 1.80, .30, T.navy1)); eye(-.15); eye(.15); b(-.15, 1.575, .25, .15, 1.60, .275, G); b(-.3, .65, .25, .3, .70, .325, T.onyx1); b(-.25, .8, .25, .25, .9, .275, T.sea1)
         H.box(x + .5, 1.15, z - .05, x + .65, 1.25, z + .05, W); H.box(x + .575, 1.15, z - .05, x + .675, 1.65, z + .05, W); H.box(x + .55, 1.65, z - .075, x + .75, 1.85, z + .075, W); H.box(x + .525, 1.70, z - .025, x + .55, 1.8, z + .05, W); H.box(x - .65, 1.15, z - .05, x - .5, 1.25, z + .05, W); H.box(x - .70, .85, z - .05, x - .60, 1.25, z + .05, W); H.box(x - .725, .70, z - .075, x - .575, .85, z + .075, W)
-    with H.group('neon', lamp='lamp_signs', light=0, cut=1): f = H.wall(x, 1.55, z + .275, 0); [f.cells(i - 1, j - 1, 0, i + 1, j + 1, 1, T.n_amber1) for i, j in ((round(20 * math.cos(t)), round(20 * math.sin(t))) for t in np.linspace(.1, math.pi - .1, 11))]
-    for u in (-.27, 0, .27): words(R, '7', x + u, 1.22, z + .302, size=.20, depth=.015, mat='enamel', c=0xc01c28, font='figb')
+    with H.group('neon_mascot', lamp='lamp_signs', light=0, cut=1, gives=1): f = H.wall(x, 1.55, z + .275, 0); [f.cells(i - 1, j - 1, 0, i + 1, j + 1, 1, T.n_amber1) for i, j in ((round(20 * math.cos(t)), round(20 * math.sin(t))) for t in np.linspace(.1, math.pi - .1, 11))]
+    for u in (-.27, 0, .27): words(R, '7', x + u, 1.22, z + .302, size=.20, depth=.015, mat='enamel', c=0xc01c28, font='figb', cut=0, gives='mascot')
 
 
 def far(R):
@@ -241,7 +237,7 @@ def lights(R):
     R.thing('street_lamp_twin', lamp='lamp_streets', cut=1)
     for x, z in LAMPS + BEYOND: R.put('street_lamp_twin', x, z, 0, 1.0); R.lamp('point', 'lamp_streets', at=(x, 4.35, z), power=20, radius=.18, color=LAMP)
     MAGENTA, TEAL, VIOLET, SUN = (1, .12, .62), (.06, .85, .80), (.50, .22, 1), (1, .80, .50)
-    for x, z, c in ((5, 2.9, SUN), (8.5, 2.9, SUN), (20.6, 2.9, SUN), (25, 2.9, SUN), (2.6, 10.6, TEAL), (27.4, 10.6, MAGENTA), (27.6, 20.2, TEAL), (2.9, 25.4, MAGENTA), (27.6, 26.6, VIOLET), (4.4, 14.6, VIOLET), (32, 15, TEAL), (-4, 15, MAGENTA), (31.5, 9.4, SUN), (-1.5, 9.2, SUN)): R.lamp('spot', 'lamp_floods', at=(x, .60, z + .15), to=(0, 1, -.12), power=26 if c is SUN else 40, angle=72, blend=.9, radius=.08, color=c)
+    for x, z, c in ((5, 2.9, SUN), (8.5, 2.9, SUN), (20.6, 2.9, SUN), (25, 2.9, SUN), (1.5, 10.6, TEAL), (28.5, 10.6, MAGENTA), (28.0, 20.2, TEAL), (1.7, 25.6, MAGENTA), (28.0, 26.6, VIOLET), (4.4, 14.6, VIOLET), (32, 15, TEAL), (-4, 15, MAGENTA), (31.5, 9.4, SUN), (-1.5, 9.2, SUN)): R.lamp('spot', 'lamp_floods', at=(x, .60, z + .15), to=(0, 1, -.12), power=26 if c is SUN else 40, angle=72, blend=.9, radius=.08, color=c)
     for x in (12.2, 17.8): R.lamp('spot', 'lamp_floods', at=(x, .15, 7.4), to=(0, .55, -.8), power=5, angle=64, blend=.9, radius=.06, color=HOT)
     for x in (4.4, 6.7, 9.0, 21.0, 23.3, 25.6): R.lamp('spot', 'lamp_floods', at=(x, .10, -.75), to=(0, 1, -.30), power=9, angle=110, blend=1, radius=.06, color=(1, .74, .42))
     for x in (3.0, 5.2, 7.4, 22.6, 24.8, 27.0): R.lamp('spot', 'lamp_floods', at=(x, .1, 2.0), to=(0, 1, -.5), power=2.2, angle=110, blend=1, radius=.05, color=(1, .74, .42))
@@ -264,15 +260,15 @@ def plants(R):
     def put(name, *spots, model=None, lo=False, **k):
         R.thing(name, model, lo, **k)
         for q in spots: x, z, r, s, y = (*q, *(0, 1, 0)[len(q) - 2:]); R.put(name, float(x), float(z), float(r), float(s), y)
-    put('palm_date_m', (2.6, 10.6, 70), (27.4, 10.6, 200)); put('palm_date_far', (5, 2.6, 20, .9, .4), (25, 2.6, 140, .92, .4), (30.6, 4.6, 80, 1.05), (-2.6, 5.2, 10, 1.1), (34.5, 7.0, 100, 1), (-8, 7.0, 30, .95), model='palm_date_m', lo=True); put('palm_fan_m', (27.6, 20.2, 50, .8), (27.6, 26.6, 200, .72), (2.9, 25.4, 90, .74)); put('palm_fan_far', (8.5, 2.6, 0, .92, .4), (21.5, 2.6, 90, .9, .4), (-1.5, 9.2, 30), (31.5, 9.4, 200), (.6, 3.4, 60), model='palm_fan_m', lo=True); put('palm_date_s', (4.4, 14.6, 0, .72, .25)); put('palm_date_low', (1.2, 5.6, 60), (28.9, 6.4, 120), model='palm_date_s', lo=True)
+    put('palm_date_m', (1.5, 10.6, 70), (28.5, 10.6, 200)); put('palm_date_far', (5, 2.6, 20, .9, .4), (25, 2.6, 140, .92, .4), (30.6, 4.6, 80, 1.05), (-2.6, 5.2, 10, 1.1), (34.5, 7.0, 100, 1), (-8, 7.0, 30, .95), model='palm_date_m', lo=True); put('palm_fan_m', (28.0, 20.2, 50, .8), (28.0, 26.6, 200, .72), (1.7, 25.6, 90, .74)); put('palm_fan_far', (8.5, 2.6, 0, .92, .4), (21.5, 2.6, 90, .9, .4), (-1.5, 9.2, 30), (31.5, 9.4, 200), (.6, 3.4, 60), model='palm_fan_m', lo=True); put('palm_date_s', (4.4, 14.6, 0, .72, .25)); put('palm_date_low', (1.2, 5.6, 60), (28.9, 6.4, 120), model='palm_date_s', lo=True)
     put('palm_fan_l', *[(x, 15, 47 * i, .9 + .1 * (i % 3), .0) for i, x in enumerate((-4, 32, 40, -12, 50, -21, 60, -30))], *[(x, 9.6, 31 * i, .84, 0) for i, x in enumerate((38, -9, 47, -17, 56, -26))], *[(x, 20.4, 57 * i, .8, 0) for i, x in enumerate((33, 41, -9, -17, 50))], lo=True)
     put('cypress', (2.2, .5, 0, .95), (3.3, .4, 50, 1.05), (26.7, .4, 90, 1.02), (27.8, .5, 130, .94), (8.6, -.4, 200, .9), (21.4, -.4, 260, .92))
     row = lambda x0, x1, z, step, y, s=1.0, r=0: [(x, z, (r + 180 * (i % 2)), s, y) for i, x in enumerate(np.arange(x0 + step / 2, x1, step))]
     put('hedge', *row(1.4, 9.1, .75, 1.95, 0), *row(20.9, 28.6, .75, 1.95, 0), *[(29.3, z, 90, 1, 0) for z in np.arange(19.6, 28, 1.95)], *[(29.6, z, 90, 1, 0) for z in (8.6, 10.4)], *row(-3.5, .3, 26.0, 1.95, 0), *row(4.6, 13.4, 30.4, 1.95, 0), *row(17.6, 27.4, 30.4, 1.95, 0))
     put('hedge_far', *row(-46, -4.5, 6.3, 1.95, 0), *row(30.5, 72, 6.3, 1.95, 0), *row(-46, -6.5, 21.6, 1.95, 0), *row(36.5, 72, 21.6, 1.95, 0), *[(x, z, r, 1.7) for x, z, r, _, _ in row(-60, 2, -4.0, 3.2, 0) + row(28, 90, -4.0, 3.2, 0)], model='hedge', lo=True, fine=1)
-    put('flowerbed_petunia', *row(7.5, 12.3, 14.6, .95, .25, .62), *row(18.2, 24.8, 2.6, .98, .40, .8), *[(x, 14.6, 90 * i, .55, .25) for i, x in enumerate((2.8, 3.5, 5.3, 6.0))]); put('flowerbed_marigold', *row(19.1, 24.1, 14.6, .95, .25, .62), *row(17.5, 23.3, 27.0, .97, .30, .74)); put('flowerbed_red', *row(5.2, 11.8, 2.6, .98, .40, .8), *row(9.1, 12.9, 27.0, .97, .30, .74))
+    put('flowerbed_petunia', *row(7.5, 12.3, 14.6, .95, .25, .62), *row(18.2, 24.8, 2.6, .98, .40, .8), *[(x, 14.6, 90 * i, .55, .25) for i, x in enumerate((2.8, 3.5, 5.3, 6.0))]); put('flowerbed_marigold', *row(19.1, 24.1, 14.6, .95, .25, .62), *row(17.95, 23.05, 27.0, 1.02, .30, .76)); put('flowerbed_red', *row(5.2, 11.8, 2.6, .98, .40, .8), *row(9.1, 12.9, 27.0, .97, .30, .74))
     put('agave', *[(x, z, r, s) for x, z, r, s in zip(num(-7, -1.6, 4), num(3.4, 6.2, 4), num(0, 360, 4), num(.7, 1.1, 4))], *[(x, z, r, s) for x, z, r, s in zip(num(31.5, 38, 4), num(2.5, 6, 4), num(0, 360, 4), num(.7, 1.1, 4))], (12.5, 3.5, 30, .62, .72), (17.5, 3.5, 100, .62, .72), lo=True)
     put('shrub_round', *[(x, z, r, s) for x, z, r, s in zip(np.r_[num(-14, -5, 5), num(33, 48, 6)], num(-3, 5.6, 11), num(0, 360, 11), num(.9, 1.6, 11))], lo=True); put('bougainvillea', (.4, 5.9, 0, .9), (29.7, 3.0, 90, 1), (9.7, .9, 0, .8), (20.3, .9, 90, .8), (-3, 23.6, 0, 1), (-3.4, 21.4, 50, 1.1), spare=('p_bark',))
-    put('stone_elephant', (12.2, 5.75, 10, .74, .5), (17.8, 5.75, -10, .74, .5)); put('flagpole', (9.2, 7.45, 0), (20.8, 7.45, 0)); put('bench', (11.6, 20.6, 90), (18.4, 20.6, -90)); put('bin', (11.7, 19.0), (18.9, 18.95), (3.2, 23.9)); put('hydrant', (1.7, 18.95, 0)); put('news_rack', (22.6, 18.75, 0)); put('bollard', *[(x, 11.7) for x in (12.8, 17.2)], *[(x, 18.35) for x in (12.8, 17.2)], *[(x, 28.9) for x in (14.4, 16.6)])
-    put('hotdog_cart', (24.6, 21.8)); put('cafe_table', (23.6, 23.6), (25.6, 24.6, 30)); put('cafe_stool', (22.9, 23.6), (24.3, 23.6), (24.9, 24.6), (26.3, 24.6)); put('busker_case', (20.4, 25.3, 10)); put('amp_stack', (18.9, 24.0, 20)); put('mic_stand', (20.1, 24.75, 0)); put('traffic_signal', (17.35, 15, -90, .74), (12.65, 15, 90, .74)); put('rope_140', (8.8, 22.9), (10.2, 22.9)); put('stanchion', (8.1, 22.9), (9.5, 22.9), (10.9, 22.9))
-    seats = ('p_leather', 'p_plastic'); put('car_limo', (8.2, 9.2, 90), spare=seats); put('car_taxi', (6, 26.6, 90), (23.8, 9.2, -90), spare=seats)
+    put('stone_elephant', (12.2, 5.75, 10, .74, .5), (17.8, 5.75, -10, .74, .5)); put('flagpole', (9.2, 7.05, 0, 1, .25), (20.8, 7.05, 0, 1, .25)); put('bench', (11.6, 20.5, 90), (18.4, 20.5, -90)); put('bin', (12.45, 18.84), (17.55, 18.84), (3.68, 20.32)); put('signpost_valet', (3.4, 20.7)); put('signpost_taxi', (7.2, 24.4)); put('signpost_north', (18.2, 25.6)); put('hydrant', (1.7, 18.95, 0)); put('news_rack', (22.75, 18.72, 0)); put('bollard', *[(x, 11.7) for x in (12.8, 17.2)], *[(x, 18.35) for x in (12.8, 17.2)], *[(x, 28.9) for x in (14.4, 16.6)])
+    put('hotdog_cart', (24.75, 21.75)); put('cafe_table', (23.6, 23.6), (25.6, 24.6, 30)); put('cafe_stool', (22.9, 23.6), (24.3, 23.6), (24.9, 24.6), (26.3, 24.6)); put('busker_case', (20.4, 25.1, 10)); put('amp_stack', (19.35, 23.95, 20)); put('mic_stand', (20.1, 24.75, 0)); put('traffic_signal', (17.35, 15, -90, .74), (12.65, 15, 90, .74)); put('rope_140', (8.8, 22.9), (10.2, 22.9)); put('stanchion', (8.1, 22.9), (9.5, 22.9), (10.9, 22.9))
+    seats = ('p_leather', 'p_plastic'); put('car_limo', (8.0, 9.5, 90), spare=seats); put('car_taxi', (6, 26.65, 90, .92), (23.8, 9.5, -90, .92), spare=seats)

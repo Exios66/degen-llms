@@ -11,6 +11,7 @@ Not cubes: glass, water, flames, screens, cards, letters, the town outside.
 | `masonry.py` | drawing a room: one grid, walls with axes of their own, frames, mouldings, patterns of stone |
 | `ornament.py` | leaves, scrolls, Greek keys, compass stars, carpets as small drawings |
 | `cubes_classic.py` | the classical hotel: piers, capitals, cornices, trays, galleries, doors, lifts, desks, lustres |
+| `cubes_seas.py`, `carpets.py` | the gaming halls: mahogany and damask, coffers with bowls of capiz, vaults, palm columns, the frieze of waves, cage, lit signs, planted dividers, rows, islands and carousels of machines, neon, wheels, a thatched bar; carpets drawn for the grid (`python carpets.py OUT.png` shows them) |
 | `cubes_street.py` | the boulevard: pavements of drawn stone, a sunk wet road with kerbs, neon of cubes that glow, pools and fountains, porte cochere, wings with arched windows, gates, garden walls |
 | `rooms/NAME.py` | a room; it wins over `../world/rooms/NAME.py` |
 | `room.py` | joins a room of cubes to `../world`: faces, light, files |
@@ -23,15 +24,23 @@ In the game: `docs/js/gfx/voxel/` (`vox-file.js` reads, `cubes.js` is the look o
 1. Copy the room's script from `../world/rooms` to `rooms/`. Volume, layers, world, probes, camera, views, lamps and `furnish` stay as they are; `R.cubes = True` takes furniture from the files of cubes.
 2. `H = R.hall = masonry.Hall(lo, hi)`: a block of rock. `H.seeds`: a point in the open air of the room. `H.carve(…)` every space first, then draw into it. The grid's cell is 2.5 cm; plain walls and floors use cubes of two cells, so their edges lie on whole 5 cm.
 3. Colours: three or four close tones a stuff (`H.look`). Contrast belongs to the pattern (borders, inlays, panels), not to noise. Floors are drawn for the grid: widths in whole cubes, the same in all quarters.
-4. `with H.group(name, …)` for what needs a flag: `cut=1` (gives way before the guest: piers, desks), `cut=0` (never: ceilings), `mirror=1` (polished floor), `mirror=0` (not seen in it), `hide='y>6.9'`, `light=0` (lit by the air, for what glows), `fine=1` (not on phones).
+4. `with H.group(name, …)` for what needs a flag: `cut=1` (gives way before the guest: piers, desks), `cut=0` (never: ceilings), `mirror=1` (polished floor), `mirror=0` (not seen in it), `hide='y>6.9'`, `light=0` (lit by the air, for what glows), `fine=1` (not on phones), `gives=1` (gives way as a whole and at once, never cube by cube: piers; the floor and whatever else lies behind it gets its faces as if it were not there).
 5. Ornament that is only seen from afar costs as much as that before one's eyes, and shimmers: `H.blunt(box)` cuts it again in whole cubes of 5 cm. A room of 30 by 30 m should stay under 250 000 rectangles (`build.py NAME look` prints them).
-6. What stays sharp goes through `R.add` as before: panes (`glass`, `city_glass`), letters (`title`), water.
+   Lines of gold one cell wide fall to crumbs in the simple room of 5 cm cubes. Make them of a look with `wins=1` (`T.line1` in the lobby): one cell is then enough for a large cube of gold. Draw repeating ornament in whole 5 cm (`even`, `frieze` in `cubes_classic.py`), and look at the simple room as well: `SMALL=1 python ../world/build.py NAME look VIEW`. Nearly everything one sees beyond a few metres is that room.
+6. What stays sharp goes through `R.add` as before: panes (`glass`, `city_glass`), letters (`title`), water. Letters and screens on a sign that gives way (`H.group(NAME, gives=1)`) say `cut=0, gives='NAME'` and go with it; neon on it is a group `neon_NAME`. Letters that burn need dark sides, or they run together when seen at an angle. A screen painted by the game (`live='screen:…'`) runs its `uv` from (0, 0) below left to (1, -1) above right.
+7. Outdoors `R.extra['deepSun']` says how far bright and dark are spread under the sun, `deep` how far at night. `node ../../check-rooms.mjs` finds whoever stands in the cubes.
 
 A change of colour within one stuff leaves the light's sheet as it is; another stuff (gold instead of brass) cuts the rectangles anew and needs a new bake.
 
 The commands are those of `../world` (README there): `python ../world/build.py NAME look VIEW`, `bake`, `pack`. `pack` writes `room.vox` and `room.small.vox` beside the usual files. The small one is the same room cut again in cubes of 5 cm, about a third of the rectangles (`room.coarse`; `R.coarse = dict(least=…, flat=…)` for bars, leaves and carpets), its light looked up from the full bake: low graphics draw it, and on high the polished floor mirrors it. A cube face has a quarter of a dot of light or more (`light`: cells a dot, 2 unless said otherwise); nothing lies between the pieces on the sheet, the game reads each from the middle of its first dot to the middle of its last.
 
-Checks: `node scripts/smoke-test-traced.mjs`.
+What a room may ask of the game (words in `room.json`, set through `R.extra`, `R.camera`, `R.layers`):
+`city={'place', 'bearing', 'behind': 1}` a town behind windows that lie at the guest's back, loaded when a photographer turns round; `pond={'at', 'r', 'floor'}` water with koi (`docs/js/gfx/voxel/pond.js`);
+`camera front=True` for a hall whose front wall is open: the eye keeps away from the corners, so that nothing beyond the side walls shows; `share=[[height of the sun, share], …]` on a layer, also on `always`: lamps dimmed by day and late at night;
+`R.even = True` takes the last blotches of colour and light out of large quiet walls (`even` in `../world/filter.py`); a thing with `dear=1` keeps its fine cubes from afar and on low graphics: the landmark of a room.
+Staff stand clear of their desks, every thing that can be used is there in cubes, and the tiles that the plan shuts (`solid` in `docs/rpg/js/world3d/rooms/`) fit the cubes that stand on them.
+
+Checks: `node scripts/smoke-test-traced.mjs`, `node scripts/check-rooms.mjs`.
 
 ## Near and far
 

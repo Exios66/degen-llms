@@ -36,7 +36,7 @@ export function sharesAt(spec, look, hour, out = {}) {
     const [a, b] = [near(from), near(to)]; out[a] = (out[a] ?? 0) + 1 - mix; out[b] = (out[b] ?? 0) + mix;
   }
   for (const [name, layer] of Object.entries(spec.layers)) {
-    if (name === "always") out[name] = 1;
+    if (name === "always") out[name] = layer.share ? along(layer.share, height) : 1;
     else if (name.startsWith("lamp_")) { const own = name.slice(5); out[name] = layer.share ? along(layer.share, height) : TOWN.has(layer.as ?? own) ? burning(look, layer.as ?? own, height, hour.solar) : 1; }
   }
   for (const name of Object.keys(out)) out[name] = Math.round(out[name] * 500) / 500;
@@ -127,7 +127,7 @@ export class TracedLight {
 
   /** Write what all shaders share. Called every frame, since another room may have been on show. */
   bind(at) {
-    const { volume } = this; ROOM.uTraced.value = 1; ROOM.uDeep.value.set(...(this.spec.deep ?? [0, 1])); ROOM.tVolume.value = volume?.map ?? NO_VOLUME;
+    const { volume } = this; ROOM.uTraced.value = 1; const { deep: [power, level] = [0, 1], deepSun = power } = this.spec; ROOM.uDeep.value.set(power + (deepSun - power) * Math.min(1, this.sun.share / 3), level); /* the sun itself spreads the light: `deepSun` is the power under it */ ROOM.tVolume.value = volume?.map ?? NO_VOLUME;
     if (volume) { ROOM.uVolMin.value.set(...volume.min); ROOM.uVolCell.value.set(1 / volume.step[0], 1, 1 / volume.step[2]); ROOM.uVolSize.value.set(...volume.size); ROOM.uVolHeights.value.set(...volume.heights); }
     let near = this.probes[0]; let least = Infinity; for (const p of this.probes) { const d = p.at.distanceToSquared(at); if (d < least) { least = d; near = p; } }
     this.near = near; for (const k of ["uBoxMin", "uBoxMax", "uEye", "uMean"]) { const { value } = near.uniforms[k]; if (value.isVector3) ROOM[k].value.copy(value); else ROOM[k].value = value; }

@@ -226,10 +226,9 @@ def check_walls_and_signs(browser, base):
     opened = """async () => {
       const { SHARED } = await import('../js/gfx/kit.js'); const { stage, room } = __rpg.scene.view;
       // Only the walls: a shelf in front of the guest may open as it likes.
-      // White behind them, or an opening in a dark wall does not show: black upon black.
-      room.scene.background = new (await import("../vendor/three.bundle.js")).Color(0xffffff);
       room.scene.traverse((o) => { if ((o.isMesh || o.isPoints) && !/:close:/.test(o.material.customProgramCacheKey?.() ?? '')) o.visible = false; });
-      const look = (cut) => { SHARED.uCut.value = cut; stage.render(); return draw.read(); };
+      // White behind them, or an opening in a dark wall does not show: black upon black. Laid at the last moment, for with every step of the clock the room paints its own again.
+      const look = (cut) => { room.scene.background.set(0xffffff); SHARED.uCut.value = cut; stage.render(); return draw.read(); };
       draw.run(20); draw.frame(); return draw.changed(look(1), look(0));
     }"""
     beside = page.evaluate(opened)

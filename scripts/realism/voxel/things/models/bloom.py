@@ -36,6 +36,13 @@ def lily(v, p, d, r, tones, stamen='petal #d08a28'):
     for i in range(3 if v.h < .02 else 1 if v.h < .03 else 0): t = i * tau / 3; e = a * math.cos(t) + b * math.sin(t); v.line([p + d * r * .2, p + d * r * .62 + e * r * .16], tones[1]); v.line([p + d * r * .66 + e * r * .17, p + d * r * .72 + e * r * .19], stamen)
 
 
+def bloom(v, p, d, petal, heart):
+    """one blossom in cubes of 5 cm: a small cushion of petals with its heart in the middle, clear of its neighbours"""
+    p = (np.floor(np.asarray(p) / v.h) + .5) * v.h; d = np.asarray(d); k = int(np.argmax(np.abs(d))); o = np.zeros(3); o[k] = math.copysign(v.h, d[k]); a, b = [np.eye(3)[q] * v.h for q in range(3) if q != k]; cube = lambda q, c: v.box(*np.stack([q - v.h * .45, q + v.h * .45], 1).ravel(), c)
+    for e in (a, -a, b, -b): cube(p + e, petal)
+    cube(p, petal); cube(p + o, heart)
+
+
 def leaf(v, P, w, c, rib=None, fold=.25, mode='under'):
     """a broad leaf along the points P (from its stem to its tip), w wide, with a lighter rib"""
     P = spline(np.array(P, float), 12); n = len(P); T = np.gradient(P, axis=0); T /= np.linalg.norm(T, axis=1)[:, None] + 1e-9; S = np.cross(T, (0, 1, 0)); S /= np.linalg.norm(S, axis=1)[:, None] + 1e-9; U = np.cross(S, T)
@@ -130,6 +137,20 @@ def gilt_lion(v):
         v.tube([(-.08, .10, -.68), (.20, .07, -.70), (.44, .065, -.50), (.47, .06, -.20), (.44, .06, .02)], [.05, .048, .042, .038, .034], A, 40); v.ball(.43, .085, .10, .065, .075, .12, c=C)      # tail
 
 
+@thing('lobby_lion', cell=.025, seed=2, far='half')
+def lobby_lion(v):
+    """the lion on his plinth of brown marble with gilt frames: one thing, so that both give way together"""
+    B = speck('marble #5a3825', 'marble #63402b', w=(3, 2), seed=4); K = 'marble #201f22'; G = 'gold #e3ba6a'; b = lambda e, y0, y1, c: v.box(-.85 - e, .85 + e, y0, y1, -.85 - e, .85 + e, c)
+    FLOWER = ('...##...', '..####..', '.##..##.', '##.##.##', '##.##.##', '.##..##.', '..####..', '...##...')      # all of it in steps of 5 cm, so that it is the same from afar
+    b(.15, 0, .10, K); b(.10, .10, .15, B); b(.05, .15, .20, G); b(-.05, .20, .85, B); b(0, .85, .90, G); b(.05, .90, 1.0, B)
+    for q in range(4):
+        with v.at(ry=90 * q):
+            v.box(-.65, .65, .25, .80, .80, .85, G); v.box(-.60, .60, .30, .75, .80, .85, None, mode='cut'); v.box(-.60, .60, .30, .75, .775, .80, K)
+            for i, row in enumerate(FLOWER): [v.box(-.20 + j * .05, -.15 + j * .05, .675 - i * .05 + .025, .725 - i * .05 + .025, .80, .85, G) for j, c in enumerate(row) if c == '#']
+            for e in (-1, 1): v.box(e * .30, e * .50, .50, .55, .80, .85, G)
+    with v.at(0, 1.0, 0): gilt_lion(v)
+
+
 @thing('grand_piano', cell=.0125, seed=1, far='half')
 def grand_piano(v):
     BL = 'lacquer #101114'; B2 = 'lacquer #1b1c21'; GP = 'gold #cf9f50'; RED = 'felt #7a1f2a'; IV = 'porcelain #f4f0e4'
@@ -186,7 +207,14 @@ def wedding_arch(v):
     for t in np.linspace(.41, .59, 9): p = path(t); v.line([p + (0, 0, -.2), p + (0, 0, .2)], W, w=2)
     for s in (-1, 1): v.box(s * 1.2 - .10, s * 1.2 + .10, 0, .025, -.26, .26, W)
     L = 1.68 * 2 + pi * 1.1; way = lambda q: .4 * q / 1.68 if q < 1.68 else 1 - .4 * (L - q) / 1.68 if q > L - 1.68 else .4 + .2 * (q - 1.68) / (L - 3.36)      # metres along the arch
-    rng = v.rng; full = lambda q: min(1, .42 + .75 * math.exp(-((q - 1.75) / .75) ** 2) + .75 * math.exp(-((q - L + 1.9) / .60) ** 2)); turn = lambda q: (path(way(q)), unit(path(way(min(L, q + .03))) - path(way(max(0, q - .03)))))
+    big = v.h > .045; rng = v.rng; full = lambda q: min(1, .42 + .75 * math.exp(-((q - 1.75) / .75) ** 2) + .75 * math.exp(-((q - L + 1.9) / .60) ** 2)); turn = lambda q: (path(way(q)), unit(path(way(min(L, q + .03))) - path(way(max(0, q - .03)))))
+    if big:      # from afar: a round garland of two greens, single blossoms on it in even steps
+        for q0 in np.arange(.60, L - .85, .10): p, n = turn(q0); m, _ = turn(q0 + .10); v.tube([p, m], [.085 + .07 * full(q0), .085 + .07 * full(q0 + .1)], speck('leaf #35633a', 'leaf #41764a', w=(2, 1), seed=5))
+        kinds = (('petal #fbf8ee', 'petal #e6c66a'), ('petal #eda9b0', 'petal #a8344c'), ('petal #fbf8ee', 'petal #e6c66a'), ('petal #c8566c', 'petal #7a2036'))
+        for i, q in enumerate(np.arange(.66, L - .86, .155)):
+            p, n = turn(q); u = unit(np.cross(n, (0, 0, 1))); u = u if u @ (p - (0, 1.4, 0)) > 0 else -u; R = .10 + .07 * full(q)
+            for j, a in enumerate((-90, 0, 90) if i % 2 else (-50, 50)): t = math.radians(a); d = u * math.cos(t) + np.array([0, 0, 1]) * math.sin(t); bloom(v, p + d * R, d, *kinds[(i + j * 2) % 4])
+        return
     for i, q in enumerate(np.arange(.55, L - .75, .016)):      # green first, then flowers over it
         p, n = turn(q); a = i * 2.39996; u = unit(np.cross(n, (0, 0, 1))); d = u * math.cos(a) + np.array([0, 0, 1]) * math.sin(a); f = full(q); b = p + d * (.09, .10, .15)[i % 3] * (.6 + .4 * f) + (0, 0, .06 * math.sin(a)); e = b + d * rng.uniform(.09, .15) * f + n * rng.uniform(-.05, .05) + (0, -.05, 0)
         if i % 4: leaf(v, [p + d * .04, b, e], .055, DEEPG[i % 3], 'leaf #5d8a55')

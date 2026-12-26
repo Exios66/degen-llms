@@ -173,9 +173,11 @@ export const PAINTERS = {
 
 /** Size of the picture a screen gets. */
 export const screenSize = (name) => PAINTERS[name]?.size ?? [512, 256];
+/** Painted pictures let go of their canvas once they are on the card (kit.js); one that is painted again and again keeps it. */
+function held(map) { const canvas = map.image; Object.defineProperty(map.source, "data", { configurable: true, writable: true, value: canvas }); map.onUpdate = null; return canvas; }
 /** @param {Record<string, object>} screens textures on canvases, by name @returns a ticker for the room */
 export function playScreens(screens, quality = "high") {
-  const slow = quality === "low" ? 0.5 : 1; const all = Object.entries(screens).filter(([name]) => PAINTERS[name]).map(([name, map], i) => ({ map, ...PAINTERS[name], ctx: map.image.getContext("2d"), due: i * 0.02 })); let next = 0;
+  const slow = quality === "low" ? 0.5 : 1; const all = Object.entries(screens).filter(([name]) => PAINTERS[name]).map(([name, map], i) => ({ map, ...PAINTERS[name], ctx: held(map).getContext("2d"), due: i * 0.02 })); let next = 0;
   const paint = (one, t) => { const { width, height } = one.map.image; one.ctx.save(); one.ctx.setTransform(1, 0, 0, 1, 0, 0); one.draw(one.ctx, width, height, t); one.ctx.restore(); one.map.needsUpdate = true; };
   for (const one of all) paint(one, 40);
   return (t) => {

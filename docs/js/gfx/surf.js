@@ -520,7 +520,7 @@ const SURFACE_FRAG = `precision highp float; const bool LEAN = SURF_LEAN == 1; c
     foam = clamp(foam, 0.0, 1.0);
 
     vec3 light = lightOn(n); vec3 flat_ = lightOn(vec3(0.0, 1.0, 0.0));
-    float nv = max(dot(n, v), 0.0); float fres = 0.025 + 0.72 * pow(1.0 - nv, 4.0);
+    float nv = max(dot(n, v), 0.0); float fres = 0.025 + 0.72 * pow(max(1.0 - nv, 0.0), 4.0);
     vec3 r = reflect(-v, n); r.y = abs(r.y);
     vec3 sky = mix(mix(uLow, uMid, smoothstep(0.0, 0.18, r.y)), uTop, smoothstep(0.12, 0.7, r.y));
     // Looking down a steep face you see into the wave, not off it.
@@ -548,7 +548,7 @@ const SURFACE_FRAG = `precision highp float; const bool LEAN = SURF_LEAN == 1; c
 
     // Sand that is wet but bare: darker, with a sheen that goes before the damp does.
     float damp = exp(-dry * 0.16) * step(dry, 60.0), shine = exp(-dry * 0.45) * step(dry, 60.0);
-    vec3 sheen = mix(sky, uMid, 0.3) * (0.05 + 0.75 * pow(1.0 - max(v.y, 0.0), 3.0));
+    vec3 sheen = mix(sky, uMid, 0.3) * (0.05 + 0.75 * pow(max(1.0 - max(v.y, 0.0), 0.0), 3.0));
     float wetA = 0.6 * damp; vec3 wetC = vec3(0.17, 0.10, 0.045) * flat_ + sheen * shine;
     float leftOn = clamp(left * smoothstep(0.35, 0.75, r3.b + r2.a * 0.3), 0.0, 1.0) * 0.8;
     wetC = mix(wetC, white, leftOn); wetA = max(wetA, leftOn);
@@ -597,7 +597,7 @@ const LIP_FRAG = `precision highp float; ${LIGHT} uniform sampler2D uSheet; unif
     float solid = (1.0 - smoothstep(0.55, 1.05, v + (tear.a - 0.5) * 0.9 + (1.0 - fine.b) * 0.2)) * vLip.y;
     if (solid < 0.04) discard;
     float white = smoothstep(0.12, 0.75, v + (tear.b - 0.45) * 0.7 + vLip.z * 0.35);
-    vec3 e = normalize(cameraPosition - vW); float thin = pow(1.0 - max(dot(n, e), 0.0), 2.0);
+    vec3 e = normalize(cameraPosition - vW); float thin = pow(max(1.0 - max(dot(n, e), 0.0), 0.0), 2.0);
     vec3 flat_ = lightOn(vec3(0.0, 1.0, 0.0));
     vec3 col = mix(uShallow, vec3(0.2, 0.85, 0.68), 0.5) * (lightOn(n) * 0.55 + flat_ * 0.4 + 0.08 * uWindows) + uMid * thin * 0.25;
     col = mix(col, vec3(0.92, 0.98, 0.98) * (lightOn(n) * 0.45 + flat_ * 0.42), white);

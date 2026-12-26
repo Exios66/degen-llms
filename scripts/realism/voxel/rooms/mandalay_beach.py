@@ -103,11 +103,11 @@ def grotto(R, H, T):
     """a stepped cliff with three mouths; the falls themselves are the game's (grottoFalls): sheets at z 3.75, x 21, 18.76 and 23.2"""
     x, z = 21.0, 3.6; w = 8.6; g = np.random.default_rng(9)
     with H.group('grotto', cut=1):
-        for i in range(9): u = (i + .5) / 9 - .5; crown = 1 - abs(u) ** 1.6 * 2.4; rock(H, T.cliff, x + u * w * .95, 0, 2.0 - .3 * (i % 2), 2.3, 1.9 + crown * 1.6 + .3 * g.random(), 1.9, 700 + i, .35)
-        for a, h in ((-w * .45, 1.5), (-w * .135, 2.3), (w * .13, 2.2), (w * .44, 1.4)): rock(H, T.cliff, x + a, -.3, z - .35, 1.25, h, 1.4, 720 + int(h * 10), .3)
+        for i in range(9): u = (i + .5) / 9 - .5; crown = 1 - abs(u) ** 1.6 * 2.4; end = i in (0, 8); rock(H, T.cliff, x + u * w * (.82 if end else .95), 0, 2.0 - .3 * (i % 2), 1.6 if end else 2.3, 1.9 + crown * 1.6 + .3 * g.random(), 1.9, 700 + i, .35)
+        for a, h in ((-w * .395, 1.5), (-w * .135, 2.3), (w * .13, 2.2), (w * .41, 1.4)): rock(H, T.cliff, x + a, -.3, z - .35, 1.25, h, 1.4, 720 + int(h * 10), .3)
         for a, y, f in ((0, 2.62, 1.5), (-w * .26, 1.85, .95), (w * .255, 1.75, 1.05)):      # lip, dark mouth, basin of the fall
             H.box(x + a - f / 2 - .1, -.6, 3.0, x + a + f / 2 + .1, y - .1, 3.75, None); H.box(x + a - f / 2 - .1, -.6, 2.7, x + a + f / 2 + .1, y - .1, 3.0, T.cliff); H.box(x + a - f / 2 - .3, y - .1, 2.6, x + a + f / 2 + .3, y + .1, 3.6, T.cliff); H.box(x + a - f / 2, y + .1, 2.7, x + a + f / 2, y + .15, 3.65, T.glaze); [H.box(x + a + s * (f / 2 + .2) - .15, y + .1, 2.7, x + a + s * (f / 2 + .2) + .15, y + .3, 3.6, T.cliff) for s in (-1, 1)]
-        for i in range(12): s = .5 + .5 * g.random(); u = g.uniform(-.5, .5); rock(H, T.cliff, x + u * w, -.45, 4.15 + .45 * g.random(), s * 1.4, s * .95, s * 1.1, 740 + i, .2)
+        for i in range(12): s = .5 + .5 * g.random(); u = g.uniform(-.44, .46); rock(H, T.cliff, x + u * w, -.45, 4.15 + .45 * g.random(), s * 1.4, s * .95, s * 1.1, 740 + i, .2)
     for a, f in ((0, 1.5), (-w * .26, .95), (w * .255, 1.05)): R.lamp('area', 'lamp_floods', at=(x + a, .05, 4.5), to=(0, .6, -.8), power=3.4 * f, size=(f, .3), color=(.36, .86, 1))
 
 
@@ -139,7 +139,7 @@ def furnish(R):
         for i in range(n):
             p = turn(x, z, r, (i - (n - 1) / 2) * 1.1); (up if u[i] else flat).append((*p, r)); i in t and towel.append((*turn(*p, r - 90, .30), r, .62, .36))
     put('lounger', *up); put('lounger_flat', *flat); put('lounger_red', *[(*turn(11.2, 16.8, 180, (i - 2) * 1.05), 180) for i in range(5)]); put('towel_flat', *towel, (6.9, 18.6, 80, .8), (12.6, 25.6, 172, .8)); put('towel_ace', (23.6, 27, 200, .8), model='towel_flat', tint=(1.0, .35, .35)); put('beach_bag', (7.5, 19.2, 40), (23.0, 27.5, 200), (13.2, 25.2, 90))
-    put('parasol_closed', *[(x, z, 40 * i) for i, (x, z) in enumerate(((8.2, 17.6), (10.7, 17.6), (13.4, 17.4), (19, 17.75), (21.8, 17.8), (24.6, 17.6), (22.5, 6.3), (22.6, 11.2), (22.9, 27.4), (4.3, 24.3), (11, 24.3)))]); put('parasol_red', (6.9, 16.6), (24.9, 6.2, 20), (26, 24.7, 10), (3.4, 13.1, 5)); put('parasol_cream', (24.8, 11.4, 12))
+    put('parasol_closed', *[(x, z, 40 * i) for i, (x, z) in enumerate(((8.2, 17.6), (10.7, 17.6), (13.4, 17.4), (19, 17.75), (21.8, 17.8), (24.15, 17.4), (22.5, 6.3), (22.6, 11.2), (22.9, 27.4), (4.3, 24.3), (11, 24.3)))]); put('parasol_red', (6.9, 16.6), (24.9, 6.2, 20), (26, 24.7, 10), (3.4, 13.1, 5)); put('parasol_cream', (24.8, 11.4, 12))
     put('wicker_pod', (22.9, 16.6, 180)); put('surf_rack', (2.8, 4.4, 90)); put('guard_chair', (20.3, 16.9, 180)); put('beach_buggy', (26.6, 12.1, 25)); put('ice_cart', (23.6, 13)); put('lounger_stack', (25.9, 27, 90)); put('volley_net', (8.2, 25.8)); put('garden_sign', (18.95, 23.1, -10)); put('notice_pool', (7.4, 15.1, 14)); put('notice_reef', (3, 12.7)); put('notice_seen', (22.2, 14.9, -10)); put('pool_rails', (11.5, 5.95))
     put('beach_ball', (9.6, 25, 30, 1, 0), (17.2, 16.3, 100)); put('sand_bucket', (16.7, 17.0, 30), (18.8, 26.9, 0), (22.0, 27.0, 80), (24.2, 25.5, 120))
     posts = [(11 + (i - 1.5) * 1.8, 17.78) for i in range(4)] + [(23.4 + s * .9, 17.9) for s in (-1, 1)]; put('beach_post', *posts); put('beach_rope', *[(11 + (i - 1) * 1.8, 17.78) for i in range(3)], (23.4, 17.9))

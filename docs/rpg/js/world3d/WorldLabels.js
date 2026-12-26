@@ -103,8 +103,11 @@ export class WorldLabels {
       const marker = npc === scene.nearbyNpc && !quiet ? null : scene.questManager?.markerFor?.(npc.id) ?? null;
       const alpha = npc.id === near ? Math.min(1, (NAME_RANGE - dist) / 1.2) : 0;
       if (alpha <= 0 && !alerting && !marker) continue;
-      const at = view.project(a.x, a.object ? 1.55 : 1.98 * view.tall * (a.look?.height ?? 1), a.z);
+      // Over the head of a person, over the top of a statue.
+      const high = a.object ? Math.max(1.55, (view.room?.things?.top?.(a.x, a.z) ?? 0) + 0.12) : 1.98 * view.tall * (a.look?.height ?? 1); const at = view.project(a.x, high, a.z);
       if (!at) continue;
+      // A mark in the crown of a palm would seem to be the palm's: it is faint while whoever it belongs to stands behind something.
+      const hidden = !alerting && !a.object && marker && dist > 3 && view.room?.hides?.(view.stage.camera.position, a.x, high - 0.4, a.z);
       const el = this._label(`npc:${npc.id}`, "world-label--name");
       const text = alerting ? "!" : (alpha > 0 ? a.name : "");
       const key = `${text}|${marker ?? ""}`;
@@ -117,7 +120,7 @@ export class WorldLabels {
         el.classList.toggle("is-bare", !text);
         if (marker) el.dataset.marker = marker; else delete el.dataset.marker;
       }
-      this._place(el, at, alerting || marker ? 1 : alpha);
+      this._place(el, at, hidden ? 0.3 : alerting || marker ? 1 : alpha);
       used.add(`npc:${npc.id}`);
     }
 

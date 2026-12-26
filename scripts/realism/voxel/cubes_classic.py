@@ -23,10 +23,15 @@ def looks(H):
 
 
 # ── mouldings ──
+def gilt(T):
+    """what lines of gold one cell wide are made of. A room that sets T.line1 (a look with `wins`, see masonry.votes) has them whole in large cubes too, and plain lines instead of rows of beads"""
+    return getattr(T, 'line1', T.gold1)
+
+
 def dentils(look, w=2, gap=2, h=4, d=3): b = np.zeros((w + gap, h, d), np.uint16); b[gap // 2:gap // 2 + w] = look.ids()[0]; return b
 
 
-def beads(look, w=2): b = np.zeros((w, 1, 1), np.uint16); b[:max(1, w // 2)] = look.ids()[0]; return b
+def beads(look, w=2): b = np.zeros((w, 1, 1), np.uint16); b[:w if look.stuff_of('wins') else max(1, w // 2)] = look.ids()[0]; return b
 
 
 def eggs(a, b):
@@ -41,7 +46,7 @@ oOOoi.
 
 def cornice(H, T, q, y, k=1.0, sides='nsew', deep=.52):
     """under a ceiling at y, round the inside of a rectangle"""
-    D = q_(deep * k); W, G = T.white, T.gold1; rows = [(-4, 0, D, W), (-6, -4, D - 2, W), (-10, -6, D - 8, T.ivory), (-12, -10, D - 10, W), (-14, -12, max(D - 13, 5), T.white1), (-16, -14, max(D - 15, 4), T.white1), (-17, -16, 4, G), (-20, -17, 2, T.white1)]; H.steps(q, y, rows, sides)
+    D = q_(deep * k); W, G = T.white, gilt(T); rows = [(-4, 0, D, W), (-6, -4, D - 2, W), (-10, -6, D - 8, T.ivory), (-12, -10, D - 10, W), (-14, -12, max(D - 13, 5), T.white1), (-16, -14, max(D - 15, 4), T.white1), (-17, -16, 4, G), (-20, -17, 2, T.white1)]; H.steps(q, y, rows, sides)
     for s, (w, L) in H.walls(q, y).items():
         if s in sides: n = q_(L); w.band(dentils(T.white1, 4, 4), D - 8, n - D + 8, -10, D - 8); w.band(beads(G, 4), D - 2, n - D + 2, -5, D - 2)
 
@@ -57,15 +62,15 @@ def flutes(H, q, y0, y1, look, sides='nsew', deep=.05):
 
 def capital(H, T, q, y, k=1.0, sides='nsew', gold=True, rows=2):
     """on a shaft q: a ring, two rows of leaves under a flaring bell, volutes at the corners, a slab. It is .95 k high and stands .36 k out at the top"""
-    n = q_(.95 * k); e = np.array([min(v, 1) for v in np.linspace(0, 1, n)]); out = np.rint(q_(.24 * k) * np.clip((e - .30) / .52, 0, 1) ** 1.7).astype(int) + 1; W = T.white1; w1, g1 = W.ids()[0], (T.gold1.ids() if gold else W.ids()); F = H.faces(q, y); top = int(n * .82); grow = lambda s, v: v if s in sides else 0
+    n = q_(.95 * k); e = np.array([min(v, 1) for v in np.linspace(0, 1, n)]); out = np.rint(q_(.24 * k) * np.clip((e - .30) / .52, 0, 1) ** 1.7).astype(int) + 1; W = T.white1; w1, g1 = W.ids()[0], (T.gold1.ids() if gold else W.ids()); tip = getattr(T, 'tips', True); F = H.faces(q, y); top = int(n * .82); grow = lambda s, v: v if s in sides else 0
     def slab(v0, v1, d, look): a = d * CELL; H.box(q[0] - a * ('w' in sides), y + v0 * CELL, q[1] - a * ('n' in sides), q[2] + a * ('e' in sides), y + v1 * CELL, q[3] + a * ('s' in sides), look)
-    slab(-3, -1, 1, T.gold1 if gold else W); slab(-1, 2, 2, W)
+    slab(-3, -1, 1, gilt(T) if gold else W); slab(-1, 2, 2, W)
     for v in range(2, top): slab(v, v + 1, int(out[v]), T.ivory1)
     h1, h2 = int(n * .44), int(n * .66); wide = max(7, int(q_(.30 * k)) | 1)
     for s in sides:
         w, L = F[s]; N = q_(L); m = int(out.max()) + 12; B = np.zeros((N + 2 * m, top, m + 8), np.uint16); D = np.broadcast_to(out[:top], (N + 2 * m, top)).copy(); tone = np.full(D.shape, w1)
         def place(c, foot, h, push, wd):
-            f, rib = orn.leaf(wd, h); a = c + m - wd // 2; b = min(foot + h, top); cut = b - foot; x0, x1 = max(a, 0), min(a + wd, D.shape[0]); f, rib = f[x0 - a:x1 - a, :cut], rib[x0 - a:x1 - a, :cut]; dep = np.where(f > 0, out[foot:b] + np.maximum(1, np.rint(f * push)) - (rib & (f < .75)), 0).astype(int); S = D[x0:x1, foot:b]; mm = dep > S; S[mm] = dep[mm]; tone[x0:x1, foot:b][mm] = np.where(f > .74, g1[(np.arange(x0, x1)[:, None] + np.arange(cut)) % len(g1)], w1)[mm]
+            f, rib = orn.leaf(wd, h); a = c + m - wd // 2; b = min(foot + h, top); cut = b - foot; x0, x1 = max(a, 0), min(a + wd, D.shape[0]); f, rib = f[x0 - a:x1 - a, :cut], rib[x0 - a:x1 - a, :cut]; dep = np.where(f > 0, out[foot:b] + np.maximum(1, np.rint(f * push)) - (rib & (f < .75)), 0).astype(int); S = D[x0:x1, foot:b]; mm = dep > S; S[mm] = dep[mm]; tone[x0:x1, foot:b][mm] = np.where((f > .74) & tip, g1[(np.arange(x0, x1)[:, None] + np.arange(cut)) % len(g1)], w1)[mm]
         c = max(2, round(N / (wide + 2)));
         for i in range(c + 1): place(round(N * i / c), 3, h2, 7 * k ** .5, wide)                                # behind, between and at the corners
         for i in range(c if rows > 1 else 0): place(round(N * (i + .5) / c), 2, h1, 8 * k ** .5, wide)
@@ -79,7 +84,7 @@ def capital(H, T, q, y, k=1.0, sides='nsew', gold=True, rows=2):
         for t in range(1, 4): b[C >= t, t - 1] = w1
         b[C == 3] = np.where(b[C == 3] > 0, g1[0], 0)
         for x in (-a - 1, N + a - 2 * r): w.stamp(b, x, top - 2 * r - 1, a + 1); w.cells(x, top - 2 * r, a - 3, x + 2 * r + 1, top, a + 1, W, 'empty')
-    slab(top, top + 2, a + 2, T.gold1 if gold else W); slab(top + 2, n - 3, a + 5, W); slab(n - 3, n, a + 7, W)
+    slab(top, top + 2, a + 2, gilt(T) if gold else W); slab(top + 2, n - 3, a + 5, W); slab(n - 3, n, a + 7, W)
     for s in sides:
         w, L = F[s]; N = q_(L)
         if n - 3 - top - 2 >= 3: w.band(dentils(W, 2, 2, n - 6 - top, 1), -a - 4, N + a + 4, top + 2, a + 5)
@@ -87,34 +92,35 @@ def capital(H, T, q, y, k=1.0, sides='nsew', gold=True, rows=2):
 
 def pier(H, T, x, z, w=1.0, y1=7.6, cap=5.3):
     """a free square pier on a plinth of brown marble"""
-    h = w / 2; f = lambda e: (x - h - e, z - h - e, x + h + e, z + h + e); b = lambda e, y0, y, look: H.box(x - h - e, y0, z - h - e, x + h + e, y, z + h + e, look); b(.20, 0, .20, T.brown); b(.15, .20, .30, T.black); b(.125, .30, .325, T.gold1); b(.10, .325, .40, T.white1); b(.05, .40, .50, T.white); b(.075, .50, .55, T.white1); b(0, .55, .65, T.white)
-    flutes(H, f(0), .65, cap - .15, T.column); b(0, cap - .15, cap, T.white); b(.025, cap - .175, cap - .15, T.gold1); capital(H, T, f(0), cap, w); b(0, cap + .925, y1, T.ivory)
-    for s, (W, L) in H.faces(f(0), cap + 1.0).items(): n = q_(L); v = q_(y1 - cap - 1.0); v > 24 and W.panel(6, 6, n - 6, v - 22, [(1, 1, T.white1), (1, 2, T.white1), (1, 1, T.gold1), (3, 0, None), (1, 1, T.white1)])
+    h = w / 2; f = lambda e: (x - h - e, z - h - e, x + h + e, z + h + e); b = lambda e, y0, y, look: H.box(x - h - e, y0, z - h - e, x + h + e, y, z + h + e, look); b(.20, 0, .20, T.brown); b(.15, .20, .30, T.black); b(.125, .30, .325, gilt(T)); b(.10, .325, .40, T.white1); b(.05, .40, .50, T.white); b(.075, .50, .55, T.white1); b(0, .55, .65, T.white)
+    flutes(H, f(0), .65, cap - .15, T.column); b(0, cap - .15, cap, T.white); b(.025, cap - .175, cap - .15, gilt(T)); capital(H, T, f(0), cap, w); b(0, cap + .925, y1, T.ivory)
+    for s, (W, L) in H.faces(f(0), cap + 1.0).items(): n = q_(L); v = q_(y1 - cap - 1.0); v > 24 and W.panel(6, 6, n - 6, v - 22, [(1, 1, T.white1), (1, 2, T.white1), (1, 1, gilt(T)), (3, 0, None), (1, 1, T.white1)])
 
 
 def pilaster(H, T, x, z, facing, w=.85, d=.25, y1=3.675, y0=0, scale=None):
     """half a pier on a wall; its capital ends under y1"""
     k = scale or w * .74; snap = lambda v: round((v - w / 2) / .05) * .05 + w / 2; x, z = (snap(x), z) if facing % 180 == 0 else (x, snap(z)); W = H.wall(x, y0, z, facing); a, b = W.cell(-q_(w / 2), 0, 0), W.cell(q_(w / 2), 0, q_(d)); lo, hi = (np.minimum(a, b) + H.lo) * CELL, (np.maximum(a, b) + H.lo) * CELL; q = (lo[0], lo[2], hi[0], hi[2]); wall_ = {0: 'n', 90: 'w', 180: 's', 270: 'e'}[facing % 360]; sides = ''.join(s for s in 'nsew' if s != wall_); top = y1 - .95 * k; n = q_(w / 2); D = q_(d)
-    for v0, v1, e, look in ((0, 6, 4, T.brown), (6, 10, 3, T.white1), (10, 11, 2, T.gold1), (11, 14, 2, T.white1)): W.cells(-n - e, v0, 0, n + e, v1, D + e, look)
+    for v0, v1, e, look in ((0, 6, 4, T.brown), (6, 10, 3, T.white1), (10, 11, 2, gilt(T)), (11, 14, 2, T.white1)): W.cells(-n - e, v0, 0, n + e, v1, D + e, look)
     flutes(H, q, y0 + .35, top - .10, T.column, sides); H.box(q[0], top - .10, q[1], q[2], top, q[3], T.white1); capital(H, T, q, top, k, sides)
 
 
 # ── walls ──
-def opening(H, T, w, u0, u1, h, deep=.3, foot=0, sill=False, wide=7):
-    """cuts a hole into a wall and puts a moulded frame with a little cornice round it"""
+def opening(H, T, w, u0, u1, h, deep=.3, foot=0, sill=False, wide=7, board=0):
+    """cuts a hole into a wall and puts a moulded frame with a little cornice round it, or, `board` metres wide, a dark board in a gilt frame for its name"""
     a, b, v0, v1 = q_(u0), q_(u1), q_(foot), q_(h); W = T.white1; w.cells(a - 4, v0 - 4, -q_(deep), b + 4, v1 + 4, 0, T.white, 'rock'); w.cells(a, v0, -q_(deep), b, v1, 8, None); low = v0 if not sill else v0 - wide
-    for i, (e0, e1, d, look) in enumerate(((0, 1, 3, T.gold1), (1, 3, 2, W), (3, 5, 3, W), (5, wide, 4, W))):
+    for i, (e0, e1, d, look) in enumerate(((0, 1, 3, gilt(T)), (1, 3, 2, W), (3, 5, 3, W), (5, wide, 4, W))):
         w.cells(a - e1, low if not sill else v0 - e1, 0, a - e0, v1 + e1, d, look); w.cells(b + e0, low if not sill else v0 - e1, 0, b + e1, v1 + e1, d, look); w.cells(a - e1, v1 + e0, 0, b + e1, v1 + e1, d, look); sill and w.cells(a - e1, v0 - e1, 0, b + e1, v0 - e0, d, look)
-    if not sill:
+    if board: c, n = (a + b) // 2, q_(board / 2); w.cells(c - n, v1 + wide, 0, c + n, v1 + wide + 1, 2, W); w.panel(c - n, v1 + wide + 1, c + n, v1 + wide + 13, [(1, 2, gilt(T)), (None, 1, T.plain_black1)])
+    elif not sill:
         for e, v, d in ((8, 0, 4), (9, 2, 6), (10, 4, 8)): w.cells(a - e, v1 + wide + 7 + v, 0, b + e, v1 + wide + 9 + v, d, W)
-        w.band(dentils(W, 2, 2, 2, 2), a - 7, b + 7, v1 + wide + 5, 0); w.cells(a - 8, v1 + wide + 13, 0, b + 8, v1 + wide + 14, 7, T.gold1)
+        w.band(dentils(W, 2, 2, 2, 2), a - 7, b + 7, v1 + wide + 5, 0); w.cells(a - 8, v1 + wide + 13, 0, b + 8, v1 + wide + 14, 7, gilt(T))
 
 
 def dado(H, T, w, u0, u1, top=3.4, tall=True):
     """a stretch of wall between two places: skirting of stone, low panels, a rail, high panels with a honey ground"""
     a, b = q_(u0), q_(u1);
     if b - a < 3: return
-    W, G = T.white1, T.gold1; w.cells(a, 0, 0, b, 6, 2, T.brown1); w.cells(a, 6, 0, b, 7, 2, G); w.cells(a, 7, 0, b, 11, 1, W); w.cells(a, 38, 0, b, 40, 2, W); w.cells(a, 40, 0, b, 41, 3, W); w.cells(a, 41, 0, b, 42, 2, G); w.cells(a, 42, 0, b, 44, 1, W)
+    W, G = T.white1, gilt(T); w.cells(a, 0, 0, b, 6, 2, T.brown1); w.cells(a, 6, 0, b, 7, 2, G); w.cells(a, 7, 0, b, 11, 1, W); w.cells(a, 38, 0, b, 40, 2, W); w.cells(a, 40, 0, b, 41, 3, W); w.cells(a, 41, 0, b, 42, 2, G); w.cells(a, 42, 0, b, 44, 1, W)
     n = max(1, round((b - a) / 74)); e = 5
     for i in range(n):
         p, q = a + round((b - a) * i / n) + e, a + round((b - a) * (i + 1) / n) - e
@@ -150,17 +156,20 @@ def doorleaves(H, T, w, u, wide, h, leaves=4, transom=.45, d=-6):
 
 
 def liftdoors(H, T, w, u, wide, h, d=-6):
-    """a pair of dark bronze doors in frames of gold, a rising sun of gold across both"""
-    a, b, v = q_(u - wide / 2), q_(u + wide / 2), q_(h); c = (a + b) // 2; w.cells(a, 0, d - 2, b, v, d, T.bronze1); w.cells(c, 0, d - 1, c + 1, v, d, T.black1); U = np.arange(a, b); V = np.arange(v); X, Y = np.meshgrid(U, V, indexing='ij'); x = np.where(X < c, c - 1 - X, X - c - 1); W2 = c - a - 1; B = np.zeros((b - a, v, 1), np.uint16); g, z = T.gold1.ids()[0], T.brass1.ids()[0]
-    e = np.minimum(np.minimum(x, W2 - 1 - x), np.minimum(Y, v - 1 - Y)); low = q_(.85); up = Y - low; r = np.hypot(x + .5, up + .5); an = np.degrees(np.arctan2(up + .5, x + .5)); R = W2 - 7
-    ray = (up > 0) & (r > 9) & (np.abs(np.mod(an + 7.5, 15) - 7.5) * np.pi / 180 * r < np.minimum(1.6, r * .06)) & (e > 5); B[ray, 0] = z; B[(up > 0) & (r <= 7), 0] = g; B[(up > 0) & (np.abs(r - R) < 1) & (e > 5), 0] = g; B[(up <= 0) & (up > -2) & (e > 3), 0] = g; B[(up <= -2) & (np.mod(up, 6) == 0) & (e > 5), 0] = z; B[(e == 3) | (e == 2), 0] = g; B[(X == c)] = 0; w.stamp(B, a, 0, d)
+    """a pair of dark bronze doors in frames of gold with a rising sun across both, drawn in whole cubes of 5 cm: straight rays in even steps, a clean half disc, left like right. `wide` and `h` in whole 5 cm"""
+    a, b, v = q_(u - wide / 2), q_(u + wide / 2), q_(h); w.cells(a, 0, d - 2, b, v, d, T.bronze1); n, m = (b - a) // 4, v // 2; g = gilt(T).ids()[0]; S = np.zeros((n, m), bool)
+    x, y = np.meshgrid(np.arange(n), np.arange(m), indexing='ij'); e = np.minimum(np.minimum(x, n - 1 - x), np.minimum(y, m - 1 - y)); S[e == 1] = True; low = 14; up = y - low; free = e > 2      # x from the joint outwards
+    S[(np.hypot(x + .5, up - .5) < 4.6) & (up >= 1)] = True; S[(up == 0) & free] = True; [S.__setitem__((up == -3 * k) & free, True) for k in (1, 2, 3)]
+    for i, j in ((0, 1), (1, 4), (1, 2), (1, 1), (2, 1)):      # so many cubes outwards for so many upwards
+        t = np.arange(400) / 4; px = np.floor(t * i / math.hypot(i, j) + (.5 if i else 1.5)).astype(int); py = np.floor(t * j / math.hypot(i, j) + 1.5).astype(int); k = (t > 6.4) & (px < n) & (py + low < m); k[k] = free[px[k], py[k] + low]; S[px[k], py[k] + low] = True
+    B = np.zeros((n * 4, m * 2, 1), np.uint16); big = S.repeat(2, 0).repeat(2, 1); B[n * 2:][big] = g; B[:n * 2][::-1][big] = g; w.stamp(B, a, 0, d)
 
 
 def vestibule(H, T, x, z, facing, wide, deep, h, floor, carpet=None, walls_=True):
     """the room behind an opening, running back from (x, z)"""
     w = H.wall(x, 0, z, facing); a, D, v = q_(wide / 2), q_(deep), q_(h); w.cells(-a - 2, -2, -D - 2, a + 2, v + 2, 0, T.cream); w.cells(-a - 2, -2, 0, a + 2, v + 2, 4, T.cream, 'rock'); w.cells(-a, 0, -D, a, v, 0, None); w.cells(-a, -2, -D, a, 0, 12, floor)
     if carpet: P = orn.carpet(2 * (a - 10), 2 * (D // 2 - 4)); lay(H, w, P, -a + 10, -D + 6, carpet)
-    b = H.wall(*((w.cell(-a, 0, -D) + H.lo) * CELL), facing); dado(H, T, b, 0, 2 * a * CELL, h - .25); b.cells(0, v - 6, 0, 2 * a, v, 2, T.white1); b.cells(0, v - 7, 0, 2 * a, v - 6, 1, T.gold1)
+    b = H.wall(*((w.cell(-a, 0, -D) + H.lo) * CELL), facing); dado(H, T, b, 0, 2 * a * CELL, h - .25); b.cells(0, v - 6, 0, 2 * a, v, 2, T.white1); b.cells(0, v - 7, 0, 2 * a, v - 6, 1, gilt(T))
 
 
 def lay(H, w, P, u, d, looks_):
@@ -173,19 +182,19 @@ def lay(H, w, P, u, d, looks_):
 # ── ceilings ──
 def tray(H, T, q, y, rise=.9):
     """a sunk field in a ceiling at y whose lower lip hides lamps: they light a vault of gold leaf. -> middle field (x0, z0, x1, z1, height), where the lamps lie: distance in from the edge, height"""
-    x0, z0, x1, z1 = q; top = y + rise; H.box(x0, y - .05, z0, x1, top, z1, None); W, G = T.white1, T.gold1; e = CELL; H.box(x0 - .1, top, z0 - .1, x1 + .1, top + .05, z1 + .1, T.cream)
-    H.ring(q, y - .05, y, -.15, W, 0); H.ring(q, y - .075, y - .05, -.10, G, -.05)                          # frame on the ceiling, outside the opening
-    for a, b, v0, v1, look in ((0, 6, 0, 8, T.ivory1), (6, 9, 1, 8, W), (9, 12, 3, 8, W), (12, 13, 4, 7, G), (12, 16, 5, 9, W), (16, 17, 7, 10, W)): H.ring(q, y + v0 * e, y + v1 * e, b * e, look, a * e)
+    x0, z0, x1, z1 = q; top = y + rise; H.box(x0, y - .05, z0, x1, top, z1, None); W, G, L_ = T.white1, T.gold1, gilt(T); e = CELL; H.box(x0 - .1, top, z0 - .1, x1 + .1, top + .05, z1 + .1, T.cream)
+    H.ring(q, y - .05, y, -.15, W, 0); H.ring(q, y - .075, y - .05, -.10, L_, -.05)                          # frame on the ceiling, outside the opening
+    for a, b, v0, v1, look in ((0, 6, 0, 8, T.ivory1), (6, 9, 1, 8, W), (9, 12, 3, 8, W), (12, 13, 4, 7, L_), (12, 16, 5, 9, W), (16, 17, 7, 10, W)): H.ring(q, y + v0 * e, y + v1 * e, b * e, look, a * e)
     H.ring(q, y, top, 2 * e, T.ivory1)
     for i, (a, b, v) in enumerate(((2, 3, 18), (3, 5, 22), (5, 8, 25), (8, 12, 27), (12, 17, 29), (17, 23, 30))): H.ring(q, y + v * e, top, b * e, G, a * e)
-    for a, b, v, look in ((23, 25, 29, W), (25, 27, 27, W), (27, 29, 28, W), (29, 33, 31, W), (33, 34, 31, G), (34, 40, 33, W)): H.ring(q, y + v * e, top, b * e, look, a * e)
+    for a, b, v, look in ((23, 25, 29, W), (25, 27, 27, W), (27, 29, 28, W), (29, 33, 31, W), (33, 34, 31, L_), (34, 40, 33, W)): H.ring(q, y + v * e, top, b * e, look, a * e)
     for s, (w, L) in H.walls(q, y).items(): n = q_(L); w.band(dentils(W, 2, 2, 2, 1), 10, n - 10, 1, 9)
     a = 40 * e; return (x0 + a, z0 + a, x1 - a, z1 - a, top), (7 * e, 9.6 * e)
 
 
 def coffer(H, T, q, y, deep=.10):
     """a shallow sunk panel with a round lamp in it"""
-    x0, z0, x1, z1 = q; W, G = T.white1, T.gold1; H.box(x0, y - .05, z0, x1, y + deep, z1, None); H.box(x0 - .05, y + deep, z0 - .05, x1 + .05, y + deep + .05, z1 + .05, T.cream); H.ring(q, y - .025, y, -.075, W); H.ring(q, y, y + deep + .05, -.05, T.ivory1)
+    x0, z0, x1, z1 = q; W, G = T.white1, gilt(T); H.box(x0, y - .05, z0, x1, y + deep, z1, None); H.box(x0 - .05, y + deep, z0 - .05, x1 + .05, y + deep + .05, z1 + .05, T.cream); H.ring(q, y - .025, y, -.075, W); H.ring(q, y, y + deep + .05, -.05, T.ivory1)
     for a, b, v in ((0, 2, 1), (2, 4, 2), (4, 5, 3)): H.ring(q, y + v * CELL, y + deep, b * CELL, W, a * CELL)
     H.ring(q, y + deep - .025, y + deep, .30, G, .275); lamp(H, T, (x0 + x1) / 2, y + deep, (z0 + z1) / 2)
 
@@ -195,17 +204,24 @@ def lamp(H, T, x, y, z):
     H.shape_(x - .15, y - .025, z - .15, x + .15, y, z + .15, T.brass1, lambda X, Y, Z: (np.hypot(X - x, Z - z) < .125) & (np.hypot(X - x, Z - z) > .075)); H.shape_(x - .1, y, z - .1, x + .1, y + .025, z + .1, T.light1, lambda X, Y, Z: np.hypot(X - x, Z - z) < .085)
 
 
+def even(w, tile, u0, u1, v, d):
+    """like Wall.band, but every tile begins on a whole cube of 5 cm, so that the drawing is the same in large cubes"""
+    n = (u1 - u0) // tile.shape[0]; a = u0 + (u1 - u0 - n * tile.shape[0]) // 2; at = w.cell(a, 0, 0); k = 0 if w.r % 180 == 0 else 2; a += int(at[k]) % 2
+    for i in range(n): w.stamp(tile, a + i * tile.shape[0], v, d)
+
+
+def frieze(T):
+    """a Greek key of gold on a calm ground, whole cubes of 5 cm: 7 high"""
+    K = orn.key(1).repeat(2, 0).repeat(2, 1); t = np.zeros((*K.shape, 2), np.uint16); t[K] = gilt(T).ids()[0]; return t
+
+
 def gallery(H, T, q, y, sides='nwe', front=.9, back=2.5):
-    """the slab of a gallery that stands `front` into the hall: mouldings, a scroll in ivory and gold on honey, a rail"""
-    x0, z0, x1, z1 = q; F = q_(front); W, G = T.white1, T.gold1; e = CELL
-    H.steps(q, y, [(-26, -24, F - 8, T.ivory), (-24, -22, F - 5, W), (-22, -21, F - 4, G), (-21, -19, F, W), (-19, -5, F - 1, T.honey1), (-5, -4, F, G), (-4, -2, F + 2, W), (-2, 0, F + 3, W)], sides)
-    S = orn.scroll(56, 14); lk = [None, T.white1.ids()[0], T.white1.ids()[0], T.gold1.ids()[0]]; tile = np.zeros((*S.shape, 3), np.uint16)
-    for v in (1, 2, 3): tile[S == v, :[0, 1, 2, 2][v]] = lk[v]; 
-    tile[S == 1, 0] = T.sand1.ids()[0]
+    """the slab of a gallery that stands `front` into the hall: mouldings, a frieze between two gilt lines, a rail"""
+    x0, z0, x1, z1 = q; F = q_(front); W, G = T.white1, gilt(T)
+    H.steps(q, y, [(-26, -24, F - 8, T.ivory), (-24, -22, F - 4, W), (-22, -20, F, W), (-20, -18, F, G), (-18, -4, F - 2, T.sand), (-4, -2, F, G), (-2, 0, F + 4, W)], sides); K = frieze(T)
     for s, (w, L) in H.walls(q, y).items():
         if s not in sides: continue
-        lo, hi = {'n': (F - 1, q_(L) - F + 1), 'w': (0, q_(L) - F + 1), 'e': (F - 1, q_(L))}[s]
-        w.band(tile, lo, hi, -19, F - 1); w.band(beads(G, 2), lo, hi, -22, F - 3)
+        lo, hi = {'n': (F - 1, q_(L) - F + 1), 'w': (0, q_(L) - F + 1), 'e': (F - 1, q_(L))}[s]; even(w, K, lo + 2, hi - 2, -18, F - 2)
         a, b = {'n': (F - 1, q_(L) - F + 1), 'w': (2, q_(L) - F + 1), 'e': (F - 1, q_(L) - 2)}[s]; rail(H, T, w.h.wall(*((w.cell(0, 0, F - 3) + H.lo) * CELL), {'n': 0, 'w': 90, 'e': -90}[s]), a, b)
 
 
@@ -219,7 +235,7 @@ def rounded(x, z, w, d, r):
 
 def counter(H, T, x, z, w, d, h=1.125, r=.4, panels=5, turn=0, low=.825, lip=.45):
     """a reception desk facing south: brown marble in gilt frames, a pale slab for guests, the clerks' side lower and of wood"""
-    f = rounded(x, z, w, d, r); b = lambda y0, y1, e, look, back=0: H.shape_(x - w / 2 - .2, y0, z - d / 2 + back, x + w / 2 + .2, y1, z + d / 2 + .2, look, lambda X, Y, Z: f(X, Y, Z, e)); b(0, .10, -.05, T.black1); b(.10, .125, -.025, T.gold1); b(.125, h - .125, 0, T.brown1); b(h - .125, h - .10, .025, T.gold1); b(h - .10, h - .05, .05, T.pale1); b(h - .05, h, .10, T.pale1)
+    f = rounded(x, z, w, d, r); b = lambda y0, y1, e, look, back=0: H.shape_(x - w / 2 - .2, y0, z - d / 2 + back, x + w / 2 + .2, y1, z + d / 2 + .2, look, lambda X, Y, Z: f(X, Y, Z, e)); b(0, .10, -.05, T.black1); b(.10, .125, -.025, gilt(T)); b(.125, h - .125, 0, T.brown1); b(h - .125, h - .10, .025, gilt(T)); b(h - .10, h - .05, .05, T.pale1); b(h - .05, h, .10, T.pale1)
     H.box(x - w / 2 + .15, low, z - d / 2 - .01, x + w / 2 - .15, h + .01, z + d / 2 - lip, None); H.box(x - w / 2 + .15, low - .05, z - d / 2, x + w / 2 - .15, low, z + d / 2 - lip, T.wood1); H.box(x - w / 2 + .05, 0, z - d / 2, x + w / 2 - .05, low - .05, z - d / 2 + .05, T.wood1)
     W = H.wall(x - w / 2 + r, 0, z + d / 2, 0); L = q_(w - 2 * r); hi = q_(h) - 8
     for i in range(panels):
@@ -228,7 +244,7 @@ def counter(H, T, x, z, w, d, h=1.125, r=.4, panels=5, turn=0, low=.825, lip=.45
 
 def lustre(H, T, cx, y, cz, half=.85, drop=.85):
     """a square lamp of hanging crystal: rings of gilt brass, one inside the other and each lower, with glowing strings between them; it hangs from y and is about 1.1 times `drop` high"""
-    x, j, z = H.c(cx, 0), H.c(y, 1), H.c(cz, 2); G, B, C = T.gold1, T.brass1, T.crystal; R0 = q_(half); K = q_(drop)
+    x, j, z = H.c(cx, 0), H.c(y, 1), H.c(cz, 2); G, B, C = T.gold1, T.brass1, T.crystal; S = getattr(T, 'spark', C); R0 = q_(half); K = q_(drop)
     def ring(r, v0, v1, look, t=1):
         for a in (-1, 1): p, q = sorted((a * r, a * (r - t))); H.cells(x + p, j + v0, z - r, x + q, j + v1, z + r, look); H.cells(x - r, j + v0, z + p, x + r, j + v1, z + q, look)
     H.cells(x - R0 - 4, j - 2, z - R0 - 4, x + R0 + 4, j, z + R0 + 4, T.white1); ring(R0 + 2, -4, -2, G, 2); ring(R0 + 1, -6, -4, B, 1)
@@ -237,7 +253,7 @@ def lustre(H, T, cx, y, cz, half=.85, drop=.85):
         for c in range(-r + 1, r - 1, 2):
             w = 2 + int(round(2 * abs(math.sin(c * math.pi / max(6, r * .5))))); q = low - w
             for s in (-1, 1):
-                o = s * r if s > 0 else -r - 1; H.cells(x + c, j + q, z + o, x + c + 1, j + top - 1, z + o + 1, C); H.cells(x + o, j + q, z + c, x + o + 1, j + top - 1, z + c + 1, C)
+                o = s * r if s > 0 else -r - 1; H.cells(x + c, j + q, z + o, x + c + 1, j + top - 1, z + o + 1, C); H.cells(x + o, j + q, z + c, x + o + 1, j + top - 1, z + c + 1, C); S is C or c % 4 or (H.cells(x + c, j + q, z + o, x + c + 1, j + q + 2, z + o + 1, S), H.cells(x + o, j + q, z + c, x + o + 1, j + q + 2, z + c + 1, S))
         ring(r + 2, top - 1, top + 1, G, 3); ring(r + 1, top - int(K * b * .45), top - int(K * b * .45) + 1, G, 1)
         for s in (-1, 1): p, q = sorted((s * r, s * (r - q_(half * .24)))); n < 3 and (H.cells(x + p, j + top - 1, z - 1, x + q, j + top, z + 1, B), H.cells(x - 1, j + top - 1, z + p, x + 1, j + top, z + q, B))
         r > 6 and H.cells(x - r + 1, j + low, z - r + 1, x + r - 1, j + low + 1, z + r - 1, T.milk1, 'empty')
@@ -252,7 +268,7 @@ def sconce(H, T, w, u, v):
 
 def bar(H, T, q, h, panels=2):
     """a counter that is seen from all sides, on a rectangle of the plan"""
-    x0, z0, x1, z1 = q; b = lambda y0, y1, e, look: H.box(x0 - e, y0, z0 - e, x1 + e, y1, z1 + e, look); b(0, .10, -.05, T.black1); b(.10, .125, -.025, T.gold1); b(.125, h - .10, 0, T.brown1); b(h - .10, h - .075, .025, T.gold1); b(h - .075, h, .05, T.pale1)
+    x0, z0, x1, z1 = q; b = lambda y0, y1, e, look: H.box(x0 - e, y0, z0 - e, x1 + e, y1, z1 + e, look); b(0, .10, -.05, T.black1); b(.10, .125, -.025, gilt(T)); b(.125, h - .10, 0, T.brown1); b(h - .10, h - .075, .025, gilt(T)); b(h - .075, h, .05, T.pale1)
     for s, (w, L) in H.faces(q).items():
         n = panels if L > 1 else 1; N = q_(L)
         for i in range(n): w.panel(round(N * i / n) + 4, 8, round(N * (i + 1) / n) - 4, q_(h) - 8, [(1, 1, T.gold1), (2, 0, None), (1, 1, T.brass1), (None, 0, T.black1)])
@@ -270,4 +286,4 @@ def window(H, T, w, u, wide, foot, h, cols=3, rows=5, d=-6):
 
 def surround(H, T, w, u, wide, h, look=None):
     """flat bronze round a lift's doors, with a lit sign over them"""
-    a, b, v = q_(u - wide / 2), q_(u + wide / 2), q_(h); L = look or T.bronze1; w.cells(a - 5, 0, 0, a, v + 5, 2, L); w.cells(b, 0, 0, b + 5, v + 5, 2, L); w.cells(a - 5, v, 0, b + 5, v + 5, 2, L); w.cells(a - 5, v + 5, 0, b + 5, v + 6, 3, T.gold1); c = (a + b) // 2; w.cells(c - 5, v + 9, 0, c + 5, v + 12, 1, L); w.cells(c - 4, v + 10, 1, c + 4, v + 11, 2, T.glow1)
+    a, b, v = q_(u - wide / 2), q_(u + wide / 2), q_(h); L = look or T.bronze1; w.cells(a - 5, 0, 0, a, v + 5, 2, L); w.cells(b, 0, 0, b + 5, v + 5, 2, L); w.cells(a - 5, v, 0, b + 5, v + 5, 2, L); w.cells(a - 6, v + 5, 0, b + 6, v + 6, 3, gilt(T)); c = (a + b) // 2; w.cells(c - 5, v + 9, 0, c + 5, v + 12, 1, L); w.cells(c - 4, v + 10, 1, c + 4, v + 11, 2, T.glow1)

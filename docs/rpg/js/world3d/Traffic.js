@@ -36,7 +36,7 @@ export class Traffic {
 
   /** Vehicles keep their distance and stop short of the guest. */
   tick(dt) {
-    if (!this.shade) return; const you = SHARED.uFocus.value; this.glow.value = 0.12 + 0.88 * (this.lamps?.value ?? 1);
+    if (!this.shade) return; const you = SHARED.uFocus.value; this.glow.value = 0.4 + 0.6 * (this.lamps?.value ?? 1);
     for (const { x, z, dir, speed, reach, cars } of this.lanes) for (const me of cars) {
       let room = 99; for (const other of cars) if (other !== me) { let d = other.s - me.s; if (d < 0) d += reach * 2; room = Math.min(room, d - me.half - other.half - 1.4); }
       if (Math.abs(you.z - z) < 1.8) { const d = (you.x - x) * dir - me.s; if (d > 1) room = Math.min(room, d - me.half - 1.3); }

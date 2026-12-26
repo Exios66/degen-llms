@@ -21,6 +21,7 @@ CELL = .025
 class Look:
     """tones and a pattern: field(i, j, k) of cubes -> number of the tone"""
     def __init__(self, hall, tones, field=None, mix=1, **stuff): self.hall = hall; self.tones = tones; self.field = field; self.grain = stuff.setdefault('grain', 2); self.stuff = hall.P.stuff(mix, **stuff); self.made = {}
+    def stuff_of(self, k): return self.hall.P.stuffs[self.stuff].get(k)
     def ids(self):
         g = self.hall.now
         if g not in self.made: self.made[g] = np.array([self.hall.P.tone(t, self.stuff, g) for t in self.tones], np.uint16)
@@ -87,6 +88,11 @@ def line(block, a, b, id_, thick=1, d=slice(0, 1)):
         last = (x, y)
 
 
+def votes(P, need=4):
+    """for halved(): how many of its 8 cells a cube of each id must fill, and how much one of its cells counts. A stuff with `wins` (gilt lines one cell wide) keeps its large cube from a single cell on, or the line would come out as crumbs"""
+    n = len(P.ids); s = [P.stuffs[P.tones[t][3]] for t, _ in P.ids[1:]]; a = np.full(65536, need, np.uint8); b = np.ones(65536); wins = np.array([bool(k.get('wins')) for k in s]); a[1:n][wins] = 1; b[1:n] = np.where(wins, 1000., [5. if k['glow'] else 1. for k in s]); return a, b
+
+
 def halved(b, need, first=None):
     """cells, with one more all round, as cubes twice as large. A cube stands where at least need[id] of its 8 cells are full, and takes the tone that shows most (first: how much more one id counts than another)"""
     e = b == 0; bare = e[:-2, 1:-1, 1:-1] | e[2:, 1:-1, 1:-1] | e[1:-1, :-2, 1:-1] | e[1:-1, 2:, 1:-1] | e[1:-1, 1:-1, :-2] | e[1:-1, 1:-1, 2:]; b = b[1:-1, 1:-1, 1:-1]; n = [k // 2 for k in b.shape]; eight = lambda a: a.reshape(n[0], 2, n[1], 2, n[2], 2).transpose(0, 2, 4, 1, 3, 5).reshape(*n, 8)
@@ -132,7 +138,7 @@ class Hall:
     def blunt(self, x0, y0, z0, x1, y1, z1):
         """cuts what stands in a box again in whole cubes of 5 cm: for ornament that is only seen from afar"""
         lo = [max(1, self.c(v, i)) // 2 * 2 for i, v in enumerate((x0, y0, z0))]; hi = [min(self.shape[i] - 1, self.c(v, i) + 1) // 2 * 2 for i, v in enumerate((x1, y1, z1))]; lo = [max(v, 2) for v in lo]; at = tuple(slice(a, b) for a, b in zip(lo, hi))
-        small = halved(self.grid[tuple(slice(a - 1, b + 1) for a, b in zip(lo, hi))], np.full(65536, 4, np.uint8)); P = self.P
+        P = self.P; need, first = votes(P); first[first == 5.] = 1; small = halved(self.grid[tuple(slice(a - 1, b + 1) for a, b in zip(lo, hi))], need, first)
         for k in np.unique(small):
             if k in (0, BEYOND): continue
             t, g = P.ids[k]; r, gr, b, st = P.tones[t]; stuff = P.stuffs[st]

@@ -2,6 +2,7 @@
  * The things of a room, made of cubes: furniture, plants, lamps, machines. Each stands once in docs/assets/world/things/<name>.vox, a coarser one for far away beside it in
  * <name>_lo.vox (scripts/realism/voxel/things/); a room says in its room.json what stands where:
  *   "things": [{ is: "sofa_2", at: [[x, y, z, turn in degrees, scale], …], tint: [r, g, b], cut: 0/1, mirror: 0, lamp: "lamp_x", hide: "y>6.4", fine: 1 }, …]
+ *   dear: 1                          keeps its fine cubes as far as they can be told apart, on low graphics too: the landmark of a room
  *   spin: 48                         turns about itself, once in so many seconds
  *   roll: 14                         a wheel of fortune: turns about its own axis, slows down and settles a wedge farther, once in so many seconds
  *   lap: [x, z, a, b, 58, 0.14]      goes round an ellipse about x, z in so many seconds from where it stands, its face forwards, rising and sinking by so much
@@ -13,6 +14,7 @@ import { NO_MIRROR } from "../post.js";
 import { ROOM, worldMaterial } from "../traced/light.js";
 import { WORLD } from "../world-files.js";
 import { cubed } from "./cubes.js";
+import { blocks, inTheWay, pace } from "./give-way.js";
 import { Atlas, readVox, unzip } from "./vox-file.js";
 
 /** Files stay in memory, unpacked: the next room wants many of them again. */
@@ -75,13 +77,13 @@ export class Things {
    * @param {{ quality: string, probes: object[], materials: import("../traced/materials.js").Materials, share?: (lamp: string) => object, most?: number[], clear?: number }} room `most`: triangles that near and far levels may add, if not what the quality allows (high only); `clear`: so many metres beside the line from the eye to the guest a thing gives way too
    */
   constructor(list, { quality, probes = [], materials = null, share = () => null, most = null, clear = 0 }) {
-    Object.assign(this, { most: quality === "high" ? most : null, clear, list: list.filter((item) => quality !== "low" || !item.fine), quality, probes, materials, share, atlas: new Atlas(quality === "low" ? 1024 : 2048, 256), group: new Group(), meshes: [], items: [], placed: [], moving: [], own: [] }); this.group.name = "things"; this.ready = this._arrive();
+    Object.assign(this, { most: quality === "high" ? most : null, clear, list: list.filter((item) => quality !== "low" || !item.fine), quality, probes, materials, share, atlas: new Atlas(quality === "low" ? 1024 : 2048, 256), group: new Group(), meshes: [], items: [], placed: [], moving: [], stands: [], own: [] }); this.group.name = "things"; this.ready = this._arrive();
   }
 
   async _arrive() {
-    const names = [...new Set(this.list.map((item) => item.is))]; const low = this.quality === "low"; const models = new Map();
+    const names = [...new Set(this.list.map((item) => item.is))]; const low = this.quality === "low"; const models = new Map(); const dear = new Set(this.list.filter((item) => item.dear).map((item) => item.is));
     await Promise.all(names.map(async (name) => {
-      try { const [near, far] = await Promise.all([low ? null : thingFile(name), thingFile(`${name}_lo`)]); models.set(name, { near, far }); } catch (error) { console.warn(`things: ${name}`, error); }
+      try { const [near, far] = await Promise.all([low && !dear.has(name) ? null : thingFile(name), thingFile(`${name}_lo`)]); models.set(name, { near, far }); } catch (error) { console.warn(`things: ${name}`, error); }
     }));
     if (this.over) return this;
     const shapes = new Map(); for (const [name, { near, far }] of [...models].sort(([a], [b]) => (a < b ? -1 : 1))) { const lo = readVox(far, { atlas: this.atlas }); const hi = near ? readVox(near, { atlas: this.atlas }) : lo; const levels = [...(near ? hi.parts.slice(0, 1) : []), ...lo.parts]; shapes.set(name, { near: hi.parts[0].geometry, levels: levels.map((part) => part.geometry), cells: levels.map((part) => part.cell), fine: Boolean(near), keen: sharpParts(lo.header) }); }
@@ -91,7 +93,8 @@ export class Things {
       for (const [x, y, z, turn = 0, scale = 1] of item.at) {
         // What is tall gives way when it comes between the eye and the guest, as in the model of the room.
         const cut = item.cut != null ? Boolean(item.cut) : top * scale + y > 1 && low_ * scale + y < 2.4; const probe = this._probe(x, z); const use = { cut, probe, lamp: item.lamp ?? "", mirror: item.mirror ?? 1, hide: item.hide ?? "" }; const key = Object.values(use).join("|");
-        const put = { matrix: new Matrix4().compose(new Vector3(x, y, z), new Quaternion().setFromEuler(e.set(0, (turn * Math.PI) / 180, 0)), new Vector3(scale, scale, scale)), scale, is: item.is, tint: item.tint, shape, crisp: Boolean(item.crisp), ...(item.spin || item.roll || item.lap ? { goes: { at: [x, y, z, (turn * Math.PI) / 180, scale], spin: item.spin, roll: item.roll, lap: item.lap } } : {}) };
+        if (!item.lap && !item.spin) this.stands.push({ shape, at: [x, y, z, turn, scale] });
+        const put = { matrix: new Matrix4().compose(new Vector3(x, y, z), new Quaternion().setFromEuler(e.set(0, (turn * Math.PI) / 180, 0)), new Vector3(scale, scale, scale)), scale, is: item.is, tint: item.tint, shape, crisp: Boolean(item.crisp), dear: Boolean(item.dear), ...(item.spin || item.roll || item.lap ? { goes: { at: [x, y, z, (turn * Math.PI) / 180, scale], spin: item.spin, roll: item.roll, lap: item.lap } } : {}) };
         if (shape.near) into(`cubes|${key}`, () => ({ use })).push(put); for (const { material, geometry } of shape.keen) into(`${material}|${key}`, () => ({ use, material })).push({ ...put, geometry });
       }
     }
@@ -114,7 +117,7 @@ export class Things {
       const { near, levels, cells } = put.shape; const id = mesh.addInstance(ids.get(name ? put.geometry : levels.at(-1))); mesh.setMatrixAt(id, put.matrix); const item = { mesh, id, at: new Vector3().setFromMatrixPosition(put.matrix), seen: true }; this.placed.push(item);
       if (use.cut) { item.dye = new Vector4(...(put.tint ?? [1, 1, 1]), 1); item.box = new Box3(); for (const g of [near, ...put.shape.keen.map((k) => k.geometry)]) if (g) item.box.union(room.copy(g.boundingBox).applyMatrix4(put.matrix)); item.box.getSize(size); item.box.expandByVector(size.set(-0.1 * size.x, 0, -0.1 * size.z)); mesh.setColorAt(id, item.dye); }
       else if (put.dyed) mesh.setColorAt(id, put.tint ? dye.setRGB(...put.tint) : dye.setRGB(1, 1, 1));
-      if (!name && levels.length > 1) { const middle = new Sphere().copy(near.boundingSphere).applyMatrix4(put.matrix); if (middle.radius < 0.45) mesh.small.push(id); this.items.push({ mesh, id, is: put.is, levels: levels.map((g) => ids.get(g)), level: levels.length - 1, fine: put.shape.fine, crisp: put.crisp && levels.length > 2, cells: cells.map((cell) => cell * put.scale), count: levels.map((g) => g.index.count / 3), middle: middle.center, reach: middle.radius }); }
+      if (!name && levels.length > 1) { const middle = new Sphere().copy(near.boundingSphere).applyMatrix4(put.matrix); if (middle.radius < 0.45) mesh.small.push(id); this.items.push({ mesh, id, is: put.is, levels: levels.map((g) => ids.get(g)), level: levels.length - 1, fine: put.shape.fine, crisp: put.crisp && levels.length > 2, dear: put.dear && put.shape.fine, cells: cells.map((cell) => cell * put.scale), count: levels.map((g) => g.index.count / 3), middle: middle.center, reach: middle.radius }); }
       if (put.goes) this.moving.push({ ...put.goes, mesh, id, item, level: !name && levels.length > 1 ? this.items.at(-1) : null });
     }
     mesh.userData = { probe: use.probe, mirror: use.mirror, hide: use.hide }; this.meshes.push(mesh); this.group.add(mesh);
@@ -131,12 +134,18 @@ export class Things {
     }
   }
 
-  /** Whether a box stands on the way from one point to another, but for the last piece of it. */
-  _blocks({ min, max }, from, x, y, z) {
-    const { clear = 0 } = this;
-    const long = Math.hypot(x - from.x, y - from.y, z - from.z); let near = 0; let far = 1 - 0.45 / Math.max(long, 0.5);
-    for (const [a, b, lo, hi] of [[from.x, x, min.x - clear, max.x + clear], [from.y, y, min.y, max.y], [from.z, z, min.z, max.z]]) { const d = b - a || 1e-6; const p = (lo - a) / d; const r = (hi - a) / d; near = Math.max(near, Math.min(p, r)); far = Math.min(far, Math.max(p, r)); }
-    return near < far;
+  /** Where things touch the floor, for the dark under them: the middle, size and turn of what lies in their lowest hand's breadth. */
+  feet() {
+    const known = new Map(); const foot = (shape) => { if (!known.has(shape)) { const { position } = shape.levels.at(-1).attributes; const b = [Infinity, Infinity, -Infinity, -Infinity]; for (let i = 0; i < position.count; i += 1) if (position.getY(i) < 0.12) { const [x, z] = [position.getX(i), position.getZ(i)]; b[0] = Math.min(b[0], x); b[1] = Math.min(b[1], z); b[2] = Math.max(b[2], x); b[3] = Math.max(b[3], z); } known.set(shape, b); } return known.get(shape); };
+    return this.stands.flatMap(({ shape, at: [x, y, z, turn, scale] }) => { if (Math.abs(y) > 0.05 || !shape.near) return []; const [x0, z0, x1, z1] = foot(shape); if (!(x1 > x0)) return []; const a = (turn * Math.PI) / 180; const [u, w] = [((x0 + x1) / 2) * scale, ((z0 + z1) / 2) * scale]; return [{ x: x + u * Math.cos(a) + w * Math.sin(a), z: z - u * Math.sin(a) + w * Math.cos(a), wide: (x1 - x0) * scale, deep: (z1 - z0) * scale, turn: a }]; });
+  }
+
+  /** How high what stands at a place reaches, for the mark over it; null where nothing stands. */
+  top(x, z) { let top = null; for (const { box, at: a } of this.placed) if (box && Math.hypot(a.x - x, a.z - z) < 1) top = Math.max(top ?? 0, box.max.y); return top; }
+
+  /** Whether something tall hides a place from the eye: of a plant or an arch, whose box is mostly air, only the middle counts. */
+  hides(eye, x, y, z) {
+    return this.placed.some((item) => { if (!item.box || item.gone || !item.seen || item.box.max.y < y - 0.6) return false; item.box.getSize(size); room.copy(item.box).expandByVector(size.set(-0.22 * size.x, 0, -0.22 * size.z)); return blocks(room, eye, x, y, z); });
   }
 
   /** Whether what stands at a place has given way: its name goes with it. */
@@ -144,10 +153,9 @@ export class Things {
 
   /** What stands between the eye and the guest, or right before the lens, goes cube by cube, the whole thing, and comes back when the way is clear. */
   _yield(eye, now = performance.now()) {
-    const open = SHARED.uCut.value > 0.5; const guest = at.copy(SHARED.uFocus.value); const quick = SHARED.uCalm.value ? 1 : Math.min(1, Math.max(0.02, (now - (this._then ?? now)) / 250)); this._then = now;
+    const open = SHARED.uCut.value > 0.5; const guest = at.copy(SHARED.uFocus.value); const quick = pace(now, this._then); this._then = now;
     for (const item of this.placed) {
-      if (!item.dye) continue; const { box } = item; let away = false;
-      if (open) away = box.distanceToPoint(eye) < (item.dye.w < 1 ? 1.4 : 1.1) || [0.5, 1, 1.6].some((y) => this._blocks(box, eye, guest.x, guest.y + y, guest.z));
+      if (!item.dye) continue; const away = open && inTheWay(item.box, eye, guest, item.dye.w, this.clear);
       const next = away ? Math.max(0, item.dye.w - quick) : Math.min(1, item.dye.w + quick); if (next === item.dye.w) continue;
       item.dye.w = next; item.mesh.setColorAt(item.id, item.dye); const gone = next === 0; if (gone !== Boolean(item.gone)) { item.gone = gone; item.mesh.setVisibleAt(item.id, item.seen && !gone); }
     }
@@ -163,7 +171,7 @@ export class Things {
     for (const item of this.items) { const away = at.copy(item.middle).sub(eye); const behind = away.x * ahead.x + away.z * ahead.z < -item.reach; item.seen = behind ? 0 : dots / Math.max(0.3, away.length() - item.reach * 0.6); }
     this.items.sort((a, b) => b.seen * b.cells.at(-1) - a.seen * a.cells.at(-1)); let [near, far] = most; const chosen = new Set();
     for (const item of this.items) {
-      if (chosen.has(item)) continue; const { levels, cells, count, fine, crisp } = item; const last = levels.length - 1; let level = crisp ? last - 1 : last;
+      if (chosen.has(item)) continue; if (item.dear) { chosen.add(item); const level = item.cells[0] * item.seen > (item.level ? 1.2 : 1) ? 0 : 1; if (level !== item.level) { item.level = level; item.mesh.bring(item.id, item.levels, level); } continue; } const { levels, cells, count, fine, crisp } = item; const last = levels.length - 1; let level = crisp ? last - 1 : last;
       // Twins at about the same distance, left and right of a hall, always look the same: they are paid for together.
       const twins = item.seen ? this.items.filter((other) => other.is === item.is && !chosen.has(other) && other.seen > item.seen * 0.75) : [item];
       // From fine to lean: the first that is large enough to matter and still to be had.

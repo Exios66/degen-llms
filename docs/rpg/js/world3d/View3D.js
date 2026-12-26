@@ -12,6 +12,7 @@ import { NO_MIRROR } from "../../../js/gfx/post.js";
 import { FINISHES, PHOTO_LIMITS } from "../data/photo.js";
 import { PHASE_CLOCK } from "../../../js/gfx/vegas/hours.js";
 import { isTraced, loadRooms, loadRoom } from "../../../js/gfx/traced/room-files.js";
+import { ROOM } from "../../../js/gfx/traced/light.js";
 import { Room } from "./RoomBuilder.js";
 import { TracedRoom } from "./TracedRoom.js";
 
@@ -359,12 +360,24 @@ export class View3D {
     if (cam.end) { const { position: eye } = camera; const to = this.focus.z - cam.ahead * 1.4; for (let k = 0; k < 3; k += 1) { const low = Math.atan2(eye.y - cam.look - rise, eye.z - to) + MathUtils.degToRad(camera.fov / 2); eye.z = Math.min(eye.z, Math.max(this.focus.z + 3, cam.end + eye.y / Math.tan(Math.max(low, 0.05)))); } }
     // The guest stands in the lower half, so that the room is seen over their head and not the bare floor before their feet; on an upright screen all the more.
     camera.lookAt(this.focus.x + Math.sin(this._turned) * cam.ahead, cam.look + rise, this.focus.z - cam.ahead * 1.4);
+    if (cam.front) this._within(camera, cam.look + rise, this.focus.z - cam.ahead * 1.4);
     if (!calm) this._handBack(dt);
     this.spot.visible = true; this.spot.position.set(target.x, 0.015, target.z);
     SHARED.uFocus.value.set(target.x, 0, target.z); SHARED.uCut.value = 1;
     this.room.update(dt, t, v.set(target.x, 0, target.z));
     camera.updateMatrixWorld(); this.room.draw(this.stage.renderer, camera.position, this._dots(camera));
     this._finish(camera.position.distanceTo(this.focus));
+  }
+
+  /**
+   * Behind the front wall, which has no back, the eye sees past the ends of the side walls when the guest stands in a front corner: it moves towards the middle and
+   * turns less, until its outermost rays reach the open front within the walls. The guest then stands to one side of the picture.
+   */
+  _within(camera, y, z) {
+    const { x: west, y: east, z: front, w: deep } = ROOM.uWalls.value; const { position: eye } = camera; const out = eye.z - (front - deep); if (!deep || out <= 0) return;
+    const down = Math.atan2(eye.y - y, eye.z - z); const half = Math.atan((this._tan * camera.aspect) / Math.max(0.2, Math.cos(down) - Math.sin(down) * this._tan)) + 0.01; const reach = out * Math.tan(half) + 0.12; if (east - west < reach * 2) return;
+    camera.getWorldDirection(v); const turn = Math.atan2(-v.x, -v.z); eye.x = MathUtils.clamp(eye.x, west + reach, east - reach);
+    const most = [Math.atan((east - 0.12 - eye.x) / out) - half, Math.atan((eye.x - west - 0.12) / out) - half]; const go = MathUtils.clamp(turn, -Math.max(0, most[0]), Math.max(0, most[1])); camera.lookAt(eye.x - Math.tan(go) * (eye.z - z), y, z);
   }
 
   /** Glide from the last photograph back to the walk. */
@@ -434,7 +447,7 @@ export class View3D {
   get photoTilt() { return [this.room?.theme.city || this.room?.traced ? PHOTO_LIMITS.up : PHOTO_LIMITS.pitch[0], PHOTO_LIMITS.pitch[1]]; }
 
   /** Whether this room has hours to choose from. */
-  get hasHours() { const { outdoor, view } = this.room?.theme ?? {}; return Boolean(outdoor || view); }
+  get hasHours() { const { outdoor, view } = this.room?.theme ?? {}; return Boolean(outdoor || view || this.room?.spec?.city); }
 
   /** Rebuild the picture chain for a change between big pixels and the full picture. */
   _develop() {

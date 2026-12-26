@@ -18,7 +18,7 @@ const KINDS = [
 ];
 
 /** A drawing in cubes as one geometry with colours, looking along +x; `dx` cubes from the middle. */
-function solid(rows, colours, cube, dx, wide) {
+export function solid(rows, colours, cube, dx, wide) {
   const place = []; const normal = []; const color = []; const index = []; const c = new Color(); const h = rows.length; const box = new BoxGeometry(1, 1, 1); const from = box.attributes.position; const facing = box.attributes.normal;
   const thick = (i, j) => { const row = rows[j] ?? ""; const letter = row[i] ?? "."; if (letter === ".") return 0; const edge = (row[i + 1] ?? ".") === "." || (row[i - 1] ?? ".") === "."; return wide && !edge && letter === letter.toUpperCase() ? 2 : 1; };
   const full = (i, j, k) => thick(i, j) > Math.abs(k);

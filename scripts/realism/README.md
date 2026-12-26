@@ -11,7 +11,6 @@ up the layers that burn at the hour on show, with the same clock and shares as t
 | `people/things.py` | shapes of hats, glasses and souvenirs, made into cubes by `voxel/people_worn.py` |
 | `pack.py` | lightmaps, light volume, `room.json` |
 | `small.py` | the materials' pictures in small, for low graphics; run it whenever `docs/assets/world/tex` has changed |
-| `traffic.mjs` | `docs/assets/world/traffic.glb` from the cars of the library: every kind in three pieces, gloss at the corners |
 | `optimise.mjs` | `raw.glb` to `room.glb`: welded, quantised, meshopt; prints size, draws, triangles. Beside it `room.small.glb` for low graphics: without what is `fine`, softer edges, about half the triangles |
 
 Python runs with Blender as a module (`pip install bpy numpy pillow`). The reader is `docs/js/gfx/traced/` and `docs/rpg/js/world3d/TracedRoom.js`; `node scripts/smoke-test-traced.mjs` checks every room that `docs/assets/world/rooms.json` lists. A room that is not in the list, or whose files cannot be had, is built the old way.
@@ -31,7 +30,7 @@ Python runs with Blender as a module (`pip install bpy numpy pillow`). The reade
 | `cut: 0/1` | whether it thins out when it stands between eye and guest; tall things do so unless told otherwise |
 | `mirror: 0` | not in the floor's reflection |
 | `when: "2,3"` | only in these quarters of the day |
-| `hide: "y>6.4"` | not drawn while the camera is there |
+| `hide: "y>6.4"` | not drawn while the camera is there; `g` is how far south the guest stands, `&` joins rules: `"z>27.6&g<26.4"` |
 | `lamp: "lamp_x"` | glows by the share of that layer |
 | `live: "screen:NAME"` | a surface the game paints: `room.screens[NAME]` is its texture |
 | `fine: 1` | left out on low graphics |
@@ -57,6 +56,7 @@ Python runs with Blender as a module (`pip install bpy numpy pillow`). The reade
 | `ground` | `{ y, half, middle, reach }`: run the city's ground in round the plan |
 | `live` | up to three `{ color, kind: "beat" or "blink", every, low, as }` for the groups in `lm<n>.live.webp` |
 | `signed`, `keep` | doors with a sign of their own; things of the old dressing that move and stay; `stripTraffic` drives with the cars of `things/`, `road: { y }` says how low the road lies |
+| `furnish` | `{"most": [near, far], "clear": m}`: triangles that finer levels of the things may add on high, and how near to the line from the eye to the guest a thing gives way too |
 | `spouts` | fountains: `[x, y, z, rise, run, direction in degrees]` each, falling into pools whose water lies at y -0.1 |
 | `camera.round` | the eye goes round somebody who stands between it and the guest |
 

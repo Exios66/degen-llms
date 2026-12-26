@@ -2,20 +2,23 @@
  * The room itself, where it is made of cubes: docs/assets/world/<map id>/room.vox (room.small.vox for low graphics), written by scripts/realism/voxel/room.py.
  * Its light lies on a sheet as that of other rooms does (traced/lightmaps.js, atlas 0). What a part may say beside its name, as in room.glb:
  *   cut 0/1        gives way when it stands between the eye and the guest (else: whatever is tall)          mirror 1 on a floor: polished; 0 elsewhere: not to be seen in it
+ *   gives 1        gives way as a whole, the floor under it is there (piers; give-way.js); a part neon_NAME goes with the part NAME
  *   tile [x0, z0, x1, z1]   the piece of the plan it belongs to          dear 5   keeps its fine cubes as if it stood five times nearer
  *   hide "y>6.4"   not drawn when the camera stands there          lamp   burns with that group of lamps          fine 1   not for low graphics
  */
 import { Box3, MeshPhysicalMaterial, MeshStandardMaterial, Mesh, Vector3 } from "../../../vendor/three.bundle.js";
+import { SHARED } from "../kit.js";
 import { NO_MIRROR, ONLY_MIRROR } from "../post.js";
 import { worldMaterial } from "../traced/light.js";
 import { cubed } from "./cubes.js";
+import { blocks, inTheWay, pace } from "./give-way.js";
 import { Atlas, readVox } from "./vox-file.js";
 
 /** How much of the true reflection is to be seen in a floor of polished stone. */
 const POLISH = 0.95;
 /** Stone under wax mirrors more than stone. */
 const SHINE = 2.1;
-const middle = new Vector3(); const box = new Box3();
+const middle = new Vector3(); const box = new Box3(); const size_ = new Vector3();
 /** Every part has two levels where the simpler room is at hand: triangles that the fine ones may add in all, how many dots of the screen a cube of 5 cm must be large, and how long a level stays. */
 const MOST = { high: 45000, ultra: 260000 }; const COARSE = { high: 2.8, ultra: 1.8 }; const STAY = 0.88;
 
@@ -38,22 +41,24 @@ export class RoomCubes {
   /** With `light`, the lightmaps of the small sheets, it is the simpler room that a floor mirrors: without the floor, without rims and gloss. */
   /** @param {ArrayBuffer} file @param {{ quality: string, lighting: import("../traced/room-light.js").TracedLight }} room */
   constructor(file, { quality, lighting, light = null }) {
-    const low = quality === "low" || Boolean(light); const rich = !light && (quality === "high" || quality === "ultra"); this.atlas = new Atlas(low ? 1024 : 2048, 256); this.meshes = []; this.materials = new Map(); this.mirrors = false; this.quality = quality; this.pairs = null;
+    const low = quality === "low" || Boolean(light); const rich = !light && (quality === "high" || quality === "ultra"); this.atlas = new Atlas(low ? 1024 : 2048, 256); this.meshes = []; this.materials = new Map(); this.mirrors = false; this.quality = quality; this.pairs = null; this.giving = [];
     const { parts, rects } = readVox(file, { atlas: this.atlas, take: (part) => !(low && part.fine) && !(light && (part.mirror === 0 || (part.mirror && part.name.startsWith("floor")))) }); this.rects = rects;
     for (const part of parts) {
       if (!part.geometry) continue; const { boundingBox: size } = part.geometry; const probeAt = probeFor(lighting.probes, size.getCenter(middle)); const floor = Boolean(part.mirror) && size.min.y < 0.05 && size.max.y < 0.1; const reach = floor && size.min.y < -0.06 ? 0.2 : 0.05; const cut = size.max.y > 1.15 && (part.cut != null ? Boolean(part.cut) : size.min.y < 2.4); // over what is low one looks anyway
-      const key = [cut, floor && part.mirror, reach, Boolean(part.light), part.lamp ?? "", probeAt].join("|");
+      const gives = part.gives ? { value: 0 } : null; const key = [gives ? part.name : cut, floor && part.mirror, reach, Boolean(part.light), part.lamp ?? "", probeAt].join("|");
       if (!this.materials.has(key)) {
         const probe = lighting.probes[probeAt]; const Kind = rich && (!part.light || floor) ? MeshPhysicalMaterial : MeshStandardMaterial; const base = new Kind({ name: "cubes" }); if (floor) base.ior = SHINE; else if (base.isMeshPhysicalMaterial) { base.clearcoat = 1; base.clearcoatRoughness = 0.08; }
         if (part.light) base.lightMap = (light ?? lighting.maps).texture(0); base.envMap = probe?.texture ?? null;
-        this.materials.set(key, cubed(worldMaterial(base, { cut, box: probe?.uniforms, mirror: floor ? POLISH * part.mirror : 0, reach, glow: part.lamp ? lighting.share(part.lamp) : null }), { atlas: this.atlas, fine: !low, hollow: !part.light }));
+        this.materials.set(key, cubed(worldMaterial(base, { cut, box: probe?.uniforms, mirror: floor ? POLISH * part.mirror : 0, reach, gives, glow: part.lamp ? lighting.share(part.lamp) : null }), { atlas: this.atlas, fine: !low, hollow: !part.light }));
       }
       const mesh = new Mesh(part.geometry, this.materials.get(key)); mesh.name = `cubes-${part.name}`; mesh.receiveShadow = true; mesh.castShadow = false; mesh.matrixAutoUpdate = false; mesh.userData = { tile: part.tile ?? null, dear: part.dear ?? 1, lm: part.light ? 0 : null, probe: probeAt, floor, unseen: floor || part.mirror === 0, hide: part.hide ?? "", when: part.when ?? null }; this.mirrors ||= floor; this.meshes.push(mesh);
+      if (gives) { const name = part.name.replace(/^neon_/, ""); const around = size.clone(); around.getSize(size_); around.expandByVector(size_.set(-0.1 * size_.x, 0, -0.1 * size_.z)); const one = this.giving.find((o) => o.name === name); if (one) { one.box.union(around); one.meshes.push(mesh); one.away.push(gives); } else this.giving.push({ name, box: around, meshes: [mesh], away: [gives], gone: 0 }); }
     }
   }
 
   /** `plain`, the simpler room, takes this one's place in the floor, and also in view wherever something stands far off. */
   pair(plain) {
+    for (const one of this.giving) { const same = plain.giving.find((o) => o.meshes[0].name === one.meshes[0].name); if (same) { one.meshes.push(...same.meshes); one.away.push(...same.away); } }
     const other = new Map(plain.meshes.map((o) => [o.name, o])); this.pairs = [];
     for (const o of plain.meshes) o.layers.set(ONLY_MIRROR); for (const o of this.meshes) o.layers.set(NO_MIRROR);
     for (const near of this.meshes) {
@@ -62,8 +67,21 @@ export class RoomCubes {
     }
   }
 
+  /** Letters, panes and screens on a part (`gives` of room.glb names it) go with it. */
+  attach(name, mesh) { this.giving.find((one) => one.name === name)?.meshes.push(mesh); }
+
+  /** Whether a pier that is still there hides a place from the eye. */
+  hides(eye, x, y, z) { return this.giving.some((one) => one.gone < 1 && blocks(one.box, eye, x, y, z)); }
+
+  /** Piers before the lens or the guest. */
+  _yield(eye, now = performance.now()) {
+    const open = SHARED.uCut.value > 0.5; const quick = pace(now, this._then); this._then = now;
+    for (const one of this.giving) { const away = open && inTheWay(one.box, eye, SHARED.uFocus.value, 1 - one.gone); const next = away ? Math.min(1, one.gone + quick) : Math.max(0, one.gone - quick); if (next === one.gone) continue; one.gone = next; for (const gone of one.away) gone.value = next; for (const mesh of one.meshes) { mesh.visible = next < 1; mesh.userData.gone = next === 1; } }
+  }
+
   /** @param {Vector3} eye @param {number} dots how many dots of the screen a metre is large, seen from one metre away */
   look(eye, dots) {
+    this._yield(eye);
     if (!this.pairs) return; let left = MOST[this.quality] ?? 0; const least = COARSE[this.quality] ?? Infinity;
     for (const p of this.pairs) p.seen = (0.05 * dots * p.dear) / Math.max(0.3, box.copy(p.near.geometry.boundingBox).distanceToPoint(eye)) / (p.close ? STAY : 1);
     this.pairs.sort((a, b) => b.seen - a.seen);

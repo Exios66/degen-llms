@@ -20,8 +20,9 @@ import { playScreens, screenSize } from "../../../js/gfx/traced/screens.js";
 import { PLACES } from "../../../js/gfx/vegas/data.js";
 import { PICTURES } from "../../../js/gfx/vegas/pictures.js";
 import { livingCubes } from "../../../js/gfx/voxel/cubify.js";
+import { Pond } from "../../../js/gfx/voxel/pond.js";
 import { Reef } from "../../../js/gfx/voxel/reef.js";
-import { RoomCubes } from "../../../js/gfx/voxel/room-cubes.js";
+import { RoomCubes, probeFor } from "../../../js/gfx/voxel/room-cubes.js";
 import { Things } from "../../../js/gfx/voxel/things.js";
 import { Room } from "./RoomBuilder.js";
 import { Traffic } from "./Traffic.js";
@@ -70,7 +71,7 @@ export class TracedRoom extends Room {
     const { spec } = files; this.spec = spec; Object.assign(this.theme.cam, spec.camera); Object.assign(this.theme.grade, spec.grade); const { signed = [] } = spec; for (const d of this.doorViews) d.signed ||= signed.includes(d.door.targetMap);
     this.lighting = new TracedLight(files, look, { quality: this.quality }); this.materials = new Materials(files.library, this.quality);
     this.lighting.onProbe = (probe) => this._mirrored(probe); this._city(spec);
-    const arrived = this.lighting.arrive(this.light.at(this.clock).hour, this.bearing); this._model(files.model.scene, spec); if (files.cubes) this._cubes(files.cubes); if (spec.reef) this._swim(spec.reef); if (spec.things) await this._furnish(spec.things); if (this.over) return this;
+    const arrived = this.lighting.arrive(this.light.at(this.clock).hour, this.bearing); this._model(files.model.scene, spec); if (files.cubes) this._cubes(files.cubes); if (spec.reef) this._swim(spec.reef); if (spec.pond) this._koi(spec.pond); if (spec.things) await this._furnish(spec.things); if (this.over) return this;
     await Promise.all([arrived, this.materials.ready, this.city?.ready, this.ring?.ready]); if (this.over) return this;
     await this.lighting.maps.need(this.lighting.shares); this._live(); if (this.screens) this.tickers.push(playScreens(this.screens, this.quality)); await this._drive(spec); if (this.over) return this; this._keep(spec); if (spec.water !== false) this._pools(); this._spouts(spec); this._paint(); if (this.cubes?.mirrors && this.tier.mirror) this._reflect().catch((error) => { console.warn(error); }); return this;
   }
@@ -78,11 +79,13 @@ export class TracedRoom extends Room {
   /**
    * The town: round an outdoor room, or behind the panes of an indoor one, in true perspective and sharp. A place may have two pictures: `<place>_front`, fine,
    * of what the walk looks at, and the full circle, for what the room mirrors and for photographs that look aside.
+   * `behind`: its windows lie behind the guest's back; only a photographer turns round to them, and the town comes when one does.
    */
   _city(spec) {
     const own = this.theme.city === true ? {} : this.theme.city ?? {}; const glass = [this.theme.glass ?? []].flat()[0]; const at = spec.city?.place ?? own.place ?? glass?.place ?? this.mapId;
     if (spec.city === false || !(typeof at === "object" || PLACES[at])) return;
     const bearing = spec.city?.bearing ?? own.bearing; const front = `${at}_front`; const look = (place, options) => { const view = new Skyline(place, { quality: this.quality, linear: true, lens: 1, dip: 0, bearing, soft: 0.8, ...options }); this.scene.add(view.group); this.scene.userData.still.push(view.group); return view; };
+    if (spec.city?.behind) { this._round = () => look(at); return; }
     const fine = typeof at === "string" && PICTURES[front] && this.quality !== "low"; this.city = fine ? look(PLACES[at], { name: front }) : look(at);
     if (fine) { this.ring = look(at, { quality: "low" }); this.ring.group.visible = false; this._round = () => look(at); }
     if (spec.ground) this.city.meet(spec.ground.middle ?? [15, 15], spec.ground.half ?? [15, 15], spec.ground.y ?? 0, spec.ground.reach);
@@ -92,7 +95,7 @@ export class TracedRoom extends Room {
   aside(on) {
     if (!this._round || Boolean(this._aside) === on) return; this._aside = on;
     if (on && !this.around) { this.around = this._round(); this.around.show(this.light.hour); this.around.hasten(); }
-    this.around.group.visible = on; this.city.group.visible = !on;
+    this.around.group.visible = on; if (this.city) this.city.group.visible = !on;
   }
 
   /** The room as it was built in Blender, with this game's materials on it. */
@@ -110,7 +113,7 @@ export class TracedRoom extends Room {
       const floor = Boolean(own.mirror) && box.min.y < 0.05;
       const screen = tags.live ? this._screen(String(tags.live)) : null; const lamp = tags.lamp ? String(tags.lamp) : "";
       o.material = this.materials.get(name, o.material, { lightMap: lit, atlas: tags.lm, cut, color: Boolean(attrs.color), spread: Boolean(attrs._LMST), hollow: Boolean(attrs._ao), probe: probes[probeAt], probeAt, live: null, glow: lamp ? this.lighting.share(lamp) : null, lamp, screen, floor });
-      o.userData.lm = tags.lm; o.userData.probe = probeAt; o.receiveShadow = true; o.castShadow = false; o.matrixAutoUpdate = false; o.layers.set(0);
+      o.userData.lm = tags.lm; o.userData.probe = probeAt; o.userData.gives = tags.gives ?? null; o.receiveShadow = true; o.castShadow = false; o.matrixAutoUpdate = false; o.layers.set(0);
       if (floor) { if (box.max.y < 0.1) o.layers.set(NO_MIRROR); this.mirrors = 1; } else if (tags.mirror != null && !Number(tags.mirror)) o.layers.set(NO_MIRROR);
       if (own.glass || /glass/i.test(name)) { o.renderOrder = 3; o.receiveShadow = false; }
       if (tags.when != null) this.passing.push([o, String(tags.when).split(",").map(Number)]);
@@ -123,7 +126,7 @@ export class TracedRoom extends Room {
 
   /** Walls, floor, ceiling and what is built in, where they are made of cubes. */
   _cubes(file) {
-    this.cubes = new RoomCubes(file, { quality: this.quality, lighting: this.lighting }); this.cubes.meshes.forEach((o) => { this.still.add(o); this.meshes.push(o); const { unseen, hide, when } = o.userData; if (unseen) o.layers.set(NO_MIRROR); if (hide) this.hidden.push([o, hiding(hide)]); if (when != null) this.passing.push([o, String(when).split(",").map(Number)]); });
+    this.cubes = new RoomCubes(file, { quality: this.quality, lighting: this.lighting }); this.cubes.meshes.forEach((o) => { this.still.add(o); this.meshes.push(o); const { unseen, hide, when } = o.userData; if (unseen) o.layers.set(NO_MIRROR); if (hide) this.hidden.push([o, hiding(hide)]); if (when != null) this.passing.push([o, String(when).split(",").map(Number)]); }); for (const o of this.meshes) if (o.userData.gives) this.cubes.attach(o.userData.gives, o);
     if (this.cubes.mirrors) { this.mirrors = 1; this.scene.userData.mirror = true; }
   }
 
@@ -137,10 +140,28 @@ export class TracedRoom extends Room {
   /** Fish and moving light in a basin. */
   _swim(spec) { this.reef = new Reef(spec, { quality: this.quality, probe: this.lighting.probes[0] }); this.scene.add(this.reef.group); this.tickers.push((t) => this.reef.tick(t, Boolean(SHARED.uCalm.value))); }
 
+  /** A basin with koi. */
+  _koi(spec) { const at = probeFor(this.lighting.probes, v.set(...spec.at)); const pond = new Pond(spec, { quality: this.quality, probe: this.lighting.probes[at] }); pond.near = at; this.pond = pond; this.scene.add(pond.group); this.tickers.push((t) => pond.tick(t, Boolean(SHARED.uCalm.value))); }
+
+  /** How high the floor lies at a place: carpets of cubes are a cube thick. */
+  _floor(x, z) {
+    this._pile ??= (this.cubes?.meshes ?? []).filter((o) => o.name === "cubes-rugs").flatMap(({ geometry: { attributes: { position, normal } } }) => { const out = []; for (let i = 0; i < position.count; i += 4) { if (normal.getY(i) < 0.9) continue; const xs = [0, 1, 2, 3].map((k) => position.getX(i + k)); const zs = [0, 1, 2, 3].map((k) => position.getZ(i + k)); out.push([Math.min(...xs), Math.min(...zs), Math.max(...xs), Math.max(...zs), position.getY(i)]); } return out; });
+    for (const [x0, z0, x1, z1, y] of this._pile) if (x > x0 && x < x1 && z > z0 && z < z1) return y; return 0;
+  }
+
+  /** The dark where a thing meets the floor, softer and wider than its foot; the polish of the floor goes with it. */
+  _grounded() {
+    const feet = this.things.feet(); if (!feet.length || this.theme.outdoor) return;
+    const map = canvasTexture("thing-shade", 64, 64, (ctx, w, h) => { const picture = ctx.createImageData(w, h); const out = (a, n) => Math.max(0, Math.abs(((a + 0.5) / n) * 2 - 1) - 0.66) / 0.34; for (let b = 0; b < h; b += 1) for (let a = 0; a < w; a += 1) picture.data.set([0, 0, 0, 255 * Math.max(0, 1 - Math.hypot(out(a, w), out(b, h))) ** 1.8], (b * w + a) * 4); ctx.putImageData(picture, 0, 0); }, { repeat: true });
+    const flat = new PlaneGeometry(1, 1); flat.rotateX(-Math.PI / 2); const mesh = new InstancedMesh(flat, new MeshBasicMaterial({ map, color: 0, transparent: true, opacity: 0.62, depthWrite: false, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }), feet.length);
+    feet.forEach(({ x, z, wide, deep, turn }, i) => { place.makeRotationY(turn); place.scale(v.set(wide / 0.66 + 0.14, 1, deep / 0.66 + 0.14)); place.setPosition(x, this._floor(x, z) + 0.006, z); mesh.setMatrixAt(i, place); });
+    mesh.frustumCulled = false; mesh.renderOrder = 1; mesh.layers.set(NO_MIRROR); mesh.name = "shade"; mesh.userData.owned = true; mesh.material.userData.owned = true; this.scene.add(mesh);
+  }
+
   /** Furniture, plants and machines made of cubes, each from its own file. */
   async _furnish(list) {
     this.things = new Things(list, { quality: this.quality, probes: this.lighting.probes, materials: this.materials, share: (lamp) => this.lighting.share(lamp), ...this.spec.furnish }); await this.things.ready; if (this.over) return;
-    for (const o of this.things.meshes) { if (!Number(o.userData.mirror)) o.layers.set(NO_MIRROR); if (o.userData.hide) this.hidden.push([o, hiding(o.userData.hide)]); this.meshes.push(o); } this.still.add(this.things.group);
+    for (const o of this.things.meshes) { if (!Number(o.userData.mirror)) o.layers.set(NO_MIRROR); if (o.userData.hide) this.hidden.push([o, hiding(o.userData.hide)]); this.meshes.push(o); } this.still.add(this.things.group); this._grounded();
   }
 
   /** Blinking lamps come in a picture of their own, once it is there. */
@@ -190,7 +211,7 @@ export class TracedRoom extends Room {
   }
 
   /** The room has a new picture of itself: everything near it shows that. */
-  _mirrored(probe) { const at = this.lighting.probes.indexOf(probe); for (const o of this.meshes) if (o.userData.probe === at && o.material.envMap !== probe.texture) { o.material.envMap = probe.texture; o.material.needsUpdate = true; } this.traffic?.reflect(probe.texture, at); }
+  _mirrored(probe) { const at = this.lighting.probes.indexOf(probe); for (const o of this.meshes) if (o.userData.probe === at && o.material.envMap !== probe.texture) { o.material.envMap = probe.texture; o.material.needsUpdate = true; } this.traffic?.reflect(probe.texture, at); if (this.pond?.near === at) this.pond.reflect(probe.texture); }
 
   /** Everything the card needs before the first picture; the view calls this behind its fade. */
   prepare(renderer) {
@@ -204,7 +225,7 @@ export class TracedRoom extends Room {
     if (!this.lighting) return; const { hour } = this.light; this.lighting.show(hour, this.bearing); this.city?.show(hour); this.ring?.show(hour); this.around?.show(hour);
     const { sun, mean } = this.lighting; this.sun.color.copy(sun.color); this.sun.intensity = Math.PI;
     // Where two pieces of a floor or wall do not quite meet, the light of the room shows and not the dark behind it.
-    if (!this.theme.outdoor) (this.scene.background ??= new Color()).copy(mean).multiplyScalar(this.cubes ? 0.06 : 0.55); // a model of cubes stands on dark ground
+    if (!this.theme.outdoor) (this.scene.background ??= new Color()).copy(mean).multiplyScalar(this.cubes ? 0.3 : 0.55);
     // Only what is left of the old dressing is lit by these two.
     this.hemi.color.copy(mean); this.hemi.groundColor.copy(mean).multiplyScalar(0.7); this.hemi.intensity = Math.PI * 1.1;
     for (const [group, when] of this.passing) group.visible = when.includes(Math.floor(this.clock * 4));
@@ -225,8 +246,8 @@ export class TracedRoom extends Room {
 
   /** The dark under the feet of all who stand on the ground: a wide faint one, and one close under each sole. @param {Iterable<{ root: object, foot?: number[], soles?: number[][] }>} people */
   stand(people) {
-    let n = 0; for (const person of people) { const { root, foot = [0.17, 0.17], soles } = person; if (!root.visible || n >= CROWD || root.position.y < -0.05) continue; const lift = Math.max(0, 1 - root.position.y * 1.6); if (lift <= 0) continue; place.makeRotationY(root.rotation.y); place.scale(v.set(foot[0] * 4.2 * lift, 1, foot[1] * 4.6 * lift)); place.setPosition(root.position.x, root.position.y + 0.012, root.position.z); this.feet.setMatrixAt(n, place); n += 1;
-      for (const [x, up, z, way] of soles ?? []) { const near = 1 - up * 7; if (near <= 0 || n >= CROWD) continue; place.makeRotationY(way); place.scale(v.set(0.25 * near, 1, 0.5 * near)); place.setPosition(x, root.position.y + 0.013, z); this.feet.setMatrixAt(n, place); n += 1; }
+    let n = 0; for (const person of people) { const { root, foot = [0.17, 0.17], soles } = person; if (!root.visible || n >= CROWD || root.position.y < -0.05) continue; const lift = Math.max(0, 1 - root.position.y * 1.6); if (lift <= 0) continue; place.makeRotationY(root.rotation.y); place.scale(v.set(foot[0] * 4.2 * lift, 1, foot[1] * 4.6 * lift)); const ground = root.position.y + this._floor(root.position.x, root.position.z); place.setPosition(root.position.x, ground + 0.012, root.position.z); this.feet.setMatrixAt(n, place); n += 1;
+      for (const [x, up, z, way] of soles ?? []) { const near = 1 - up * 7; if (near <= 0 || n >= CROWD) continue; place.makeRotationY(way); place.scale(v.set(0.25 * near, 1, 0.5 * near)); place.setPosition(x, ground + 0.013, z); this.feet.setMatrixAt(n, place); n += 1; }
     }
     this.feet.count = n; this.feet.instanceMatrix.needsUpdate = true;
   }
@@ -238,7 +259,10 @@ export class TracedRoom extends Room {
   }
 
   /** The work the card does between two pictures. */
-  draw(renderer, eye, dots) { if (!this.lighting) return; this.things?.look(eye, dots); this.traffic?.look(eye, dots); this.cubes?.look(eye, dots); for (const [o, far] of this.hidden) o.visible = !far(eye); this.lighting.tick(renderer, this.now ?? 0, this.scene, this._unseen()); }
+  draw(renderer, eye, dots) { if (!this.lighting) return; this.things?.look(eye, dots); this.traffic?.look(eye, dots); this.cubes?.look(eye, dots); for (const [o, far] of this.hidden) o.visible = !far(eye) && !o.userData.gone; this.lighting.tick(renderer, this.now ?? 0, this.scene, this._unseen()); }
+
+  /** Whether something tall stands between the eye and a place: marks over people fade there. */
+  hides(eye, x, y, z) { return Boolean(this.things?.hides(eye, x, y, z) || this.cubes?.hides(eye, x, y, z)); }
 
   /** What a reflection leaves out, and what it has instead. */
   _unseen() { return { hide: [this.figures, this.feet, ...(this.traffic ? [this.traffic.group] : []), ...this.scene.children.filter((o) => o.userData.guest), ...(this.ring ? [this.city.group] : [])], show: this.ring ? [this.ring.group] : [] }; }
@@ -246,7 +270,7 @@ export class TracedRoom extends Room {
   standing() { return (this.meshes ?? []).filter((o) => o.visible && !o.material.transparent); }
 
   dispose() {
-    this.over = true; for (const view of [this.city, this.ring, this.around]) view?.dispose(); this.traffic?.dispose(); this.lighting?.dispose(); this.things?.dispose(); this.cubes?.dispose(); this.reflected?.dispose(); this.reef?.dispose(); this.materials?.dispose(); this.feet.geometry.dispose(); this.feet.material.dispose(); this.feet.dispose(); this.sun.shadow?.map?.dispose(); ROOM.uTraced.value = 0;
+    this.over = true; for (const view of [this.city, this.ring, this.around]) view?.dispose(); this.traffic?.dispose(); this.lighting?.dispose(); this.things?.dispose(); this.cubes?.dispose(); this.reflected?.dispose(); this.reef?.dispose(); this.pond?.dispose(); this.materials?.dispose(); this.feet.geometry.dispose(); this.feet.material.dispose(); this.feet.dispose(); this.sun.shadow?.map?.dispose(); ROOM.uTraced.value = 0;
     for (const o of [...(this.kept ?? []), ...this.scene.children]) if (o.userData.owned) { o.geometry?.dispose(); if (o.material?.userData?.owned) o.material.dispose(); }
     this.still.clear(); SHARED.uGlow.value = 1; SHARED.uWindows.value = 1;
   }

@@ -24,3 +24,10 @@ vec3 CustomToneMapping( vec3 color ) {
 }`;
 const PLAIN = "vec3 CustomToneMapping( vec3 color ) { return color; }";
 if (ShaderChunk.tonemapping_pars_fragment.includes(PLAIN)) ShaderChunk.tonemapping_pars_fragment = ShaderChunk.tonemapping_pars_fragment.replace(PLAIN, CUSTOM);
+
+/**
+ * The most any surface sends out. The glint of the sun in polished steel or falling water is tens of thousands of times a white wall, more than the half floats of the
+ * pictures hold: it became infinite there, and the soft reflections made from such a picture spread it over the whole place. Brighter than this nothing looks on a screen.
+ */
+export const BRIGHTEST = 40;
+ShaderChunk.opaque_fragment = `outgoingLight = clamp(outgoingLight, vec3(0.0), vec3(${BRIGHTEST.toFixed(1)}));\n${ShaderChunk.opaque_fragment}`;

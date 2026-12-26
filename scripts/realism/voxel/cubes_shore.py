@@ -265,7 +265,7 @@ def kiosk(H, T, x, z, r, w=3.0):
     f = H.wall(x, 0, z, r); a = w / 2; f.box(-a, 0, -.95, a, 2.35, -.85, T.board)
     for s in (-1, 1): f.box(min(s * a, s * (a - .1)), 0, -.95, max(s * a, s * (a - .1)), 2.35, .65, T.board); f.box(min(s * a, s * (a - .15)), 0, .5, max(s * a, s * (a - .15)), 2.35, .7, T.cream)
     f.box(-a, 0, .55, a, .95, .65, T.board); f.box(-a - .05, .95, .2, a + .05, 1.05, .75, T.teak); f.box(-a + .15, .1, .65, a - .15, .15, .675, T.board_dark1); f.box(-a, 1.95, .6, a, 2.35, .7, T.cream); f.box(-a + .1, 1.975, .7, a - .1, 2.325, .725, T.cream1); f.box(-a, 2.3, -.9, a, 2.35, .65, T.board_dark)
-    for i in range(3): y = 1.0 + i * .425; f.box(-a + .1, y - .05, -.85, a - .1, y, -.5, T.teak); [f.cells(u, q_(y) + v, q_(-.85), u + 7, q_(y) + v + 6, q_(-.55) + (u // 8 % 3), T.towels) for u in range(q_(-a) + 6, q_(a) - 11, 8) for v in (0, 7)]; [f.cells(u, q_(y) + v, q_(-.55) - 2, u + 1, q_(y) + v + 1, q_(-.55) + 3, None) for u in range(q_(-a) + 6, q_(a) - 11, 8) for v in (0, 5, 7, 12)]
+    for i in range(3): y = 1.0 + i * .425; f.box(-a + .1, y - .05, -.85, a - .1, y, -.70, T.teak); [f.cells(u, q_(y) + v, q_(-.85), u + 7, q_(y) + v + 6, q_(-.75) + (u // 8 % 3), T.towels) for u in range(q_(-a) + 6, q_(a) - 11, 8) for v in (0, 7)]; [f.cells(u, q_(y) + v, q_(-.75) - 2, u + 1, q_(y) + v + 1, q_(-.75) + 3, None) for u in range(q_(-a) + 6, q_(a) - 11, 8) for v in (0, 5, 7, 12)]
     roof(f, T, -a, a, -.95, .7, 2.35, .7); [f.box(s * (a - .32) - .05, 1.80, .72, s * (a - .32) + .05, 1.95, .8, T.bronze1) for s in (-1, 1)]
     with H.group(H.now + '_l', lamp='lamp_windows', light=0): [f.box(s * (a - .32) - .05, 1.70, .7, s * (a - .32) + .05, 1.80, .8, T.milk1) for s in (-1, 1)]
     return f

@@ -52,7 +52,7 @@ const mandalay_beach = {
     { p: "stoneGate", at: [15.5, 2.5] },
     // The wave wall with the stage on it; the riders of the slide climb out through the gap with the rails.
     { p: "waveWall", v: { w: 2.6 }, at: [9.3, 5.92] }, { p: "waveWall", v: { w: 4.6, k: 5 }, at: [14.7, 5.92] }, { p: "poolRails", at: [11.5, 5.95] },
-    { p: "lagoonEdge", v: { n: 7, k: 3 }, at: [7.9, 9.5], r: 90 }, { p: "lagoonEdge", v: { n: 7, k: 3 }, at: [22.1, 9.5], r: -90 }, { p: "lagoonEdge", v: { n: 3 }, at: [23.6, 6.05] },
+    { p: "lagoonEdge", v: { n: 7, k: 3 }, at: [7.9, 9.5], r: 90, solid: [2.5, 3.4] }, { p: "lagoonEdge", v: { n: 7, k: 3 }, at: [22.1, 9.5], r: -90 }, { p: "lagoonEdge", v: { n: 3 }, at: [23.6, 6.05] },
     { p: "beachStage", v: { w: 5.8, d: 2.2 }, at: [8.8, 3.1], solid: [5.9, 2.3], use: { prompt: "Pool events", encounter: "pool_events" } },
     { p: "beachLights", v: { h: 5.4 }, at: [5.4, 2.5], solid: [0.6, 0.6] }, { p: "beachLights", v: { h: 5.4 }, at: [12.2, 2.5], solid: [0.6, 0.6] },
     ...[[6.5, 17.9], [23.7, 14.4]].map(([x, z]) => ({ p: "beachLights", v: { kind: "pole", h: 4.6, n: 5 }, at: [x, z], solid: [0.5, 0.5] })),
@@ -68,7 +68,7 @@ const mandalay_beach = {
     rows(8.7, 23, 180, 8, { up: [0, 0, 0, 0.8, 0, 0, 0, 0] }), rows(22.3, 23.3, 180, 5),
     // Lagoon sides.
     rows(6.75, 11.7, 90, 2, { up: [0.8], towels: { 0: "spread" } }), rows(23.7, 8.7, -90, 5, { up: [0.8, 0.8, 0, 0.8, 0.8], towels: { 0: "roll", 2: "spread" } }),
-    ...[[8.2, 17.6], [10.7, 17.6], [13.4, 17.4], [19, 17.75], [21.8, 17.8], [24.6, 17.6], [22.5, 6.3], [22.6, 11.2], [22.9, 27.4], [4.3, 24.3], [11, 24.3]].map(([x, z]) => brolly(x, z)),
+    ...[[8.2, 17.6], [10.7, 17.6], [13.4, 17.4], [19, 17.75], [21.8, 17.8], [24.15, 17.4], [22.5, 6.3], [22.6, 11.2], [22.9, 27.4], [4.3, 24.3], [11, 24.3]].map(([x, z]) => ({ ...brolly(x, z), ...(x === 13.4 ? {} : { solid: [0.4, 0.4] }) })),
     brolly(6.9, 16.6, true), brolly(24.9, 6.2, true), brolly(24.8, 11.4, true, true), brolly(26, 24.7, true), brolly(3.4, 13.1, true),
     // Changing cabins down the east side, volleyball and the castle contest.
     { p: "beachCabins", at: [26.9, 22.4], r: -90, solid: [6, 1.6], use: { prompt: "Knock on a hut", say: ["\"Occupied.\" It was occupied yesterday as well.", "Someone has been changing in there since the last wave set. Into what, nobody asks."] } },

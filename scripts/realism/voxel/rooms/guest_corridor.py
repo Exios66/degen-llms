@@ -10,7 +10,7 @@ H_ = 3.95; TOP = 3.2; LOW = 3.45; NAVE = (9, 2, 21, 28); WINDOW = {'dawn': (6.0,
 
 
 def build(R):
-    R.volume = (2.5, 2.5, 27.5, 27.5, 2.08, [.4, 1.3, 2.6, 3.7]); R.layers = {'always': dict(spp=24, share=[[-55, .94], [-22, 1], [1, .97], [14, .86], [34, .80]]), **{'day_' + h: dict(spp=10, less=2) for h in WINDOW}}; R.world = None; R.cubes = True; R.even = True; R.extra['materials'] = {k: dict(v) for k, v in MATS.items()}
+    R.volume = (2.5, 2.5, 27.5, 27.5, 2.08, [.4, 1.3, 2.6, 3.7]); R.layers = {'always': dict(spp=24, share=[[-55, .94], [-22, 1], [1, .97], [14, .86], [34, .80]]), **{'day_' + h: dict(spp=10, less=2) for h in WINDOW}}; R.world = None; R.cubes = True; R.even = True; R.extra['materials'] = {**{k: dict(v) for k, v in MATS.items()}, 'attic': dict(color=[.06, .034, .018], emit=[.050, .027, .013], metal=0, rough=.7)}
     R.look = 'always+day_noon'; R.extra['grade'] = {'contrast': 1.16, 'sat': 1.0, 'bloom': .15}; R.extra['deep'] = [.5, 2.0]; R.white = (1.68, 1.68, 1.76); R.cell = 60; R.coarse = dict(least={}, flat=('rugs',)); box_ = ((3, 0, 2), (27, H_, 28)); R.probes = [((15.5, 1.9, 9.5), (9, 0, 2), (21, H_, 28)), ((15.5, 1.9, 21.5), (9, 0, 2), (21, H_, 28)), ((6, 1.9, 14.8), (3, 0, 4), (9, H_, 19)), ((24.2, 1.9, 14.8), (21, 0, 4), (27, H_, 19))]
     R.extra['city'] = dict(place='guest_corridor', bearing=350, lens=1.15, dip=8, bright=2.1); side = lambda a, b, w, e: dict(min=[a, 3], max=[b, 36], end=18.8, walls=[w, e, 18.95])
     R.camera = dict(roof=H_ - .02, min=[9.4, 3], max=[20.6, 36], end=27.7, front=True, back=.10, walls=[3, 27, 27.91], parts=[[[0, 0, 9, 19], side(3.4, 20.6, 3, 21)], [[21, 0, 30, 19], side(9.4, 26.6, 9, 27)], [[9, 19, 21, 30], dict(walls=[9, 21, 27.91])]]); R.signed = ['hotel_tower', 'registration_lobby', 'delano_wing', 'guest_room']; R.keep = []; R.seats = [(4.9, 11.42), (7.4, 17.4), (15.5, 14.35)]
@@ -64,13 +64,13 @@ def above(R):
     """dark boards over the ceiling: past the edge of a tray, where the beam before it is cut open for the eye, one looks out over it"""
     f = dict(dens=0, cut=0); y, t = H_ + .03, H_ + 6
     R.add('mahogany', quad((8.5, y, 19.5), (21.5, y, 19.5), (21.5, t, 19.5), (8.5, t, 19.5)), hide='z<19.6', **f)
-    R.add('mahogany', quad((21.2, y, 2), (21.2, y, 28), (21.2, t, 28), (21.2, t, 2)), hide='x>21.1', **f); R.add('mahogany', quad((8.8, y, 28), (8.8, y, 2), (8.8, t, 2), (8.8, t, 28)), hide='x<8.9', **f)
-    R.add('mahogany', quad((8.75, y, 2), (8.75, y, 19), (8.75, t, 19), (8.75, t, 2)), **f); R.add('mahogany', quad((21.25, y, 19), (21.25, y, 2), (21.25, t, 2), (21.25, t, 19)), **f)      # and the same for those who stand in an arm
+    R.add('attic', quad((21.2, y, 2), (21.2, y, 28), (21.2, t, 28), (21.2, t, 2)), hide='x>21.1', **f); R.add('attic', quad((8.8, y, 28), (8.8, y, 2), (8.8, t, 2), (8.8, t, 28)), hide='x<8.9', **f)
+    R.add('attic', quad((8.75, y, 2), (8.75, y, 19), (8.75, t, 19), (8.75, t, 2)), **f); R.add('attic', quad((21.25, y, 19), (21.25, y, 2), (21.25, t, 2), (21.25, t, 19)), **f)      # and the same for those who stand in an arm
 
 
 def behind(R):
     """where a whole wall has given way the sides of its place show: light within it, which nobody sees while it stands"""
-    for x in (7, 23): R.lamp('point', at=(x, 2.2, 9.4), power=9, radius=.35, color=WARM); R.lamp('area', at=(x, 3.2, 9.4), to=(0, -1, 0), power=9, size=(2.4, 1.6), color=WARM)
+    for x in (7, 23): R.lamp('point', at=(x, 2.0, 9.4), power=2.0, radius=.35, color=WARM); R.lamp('area', at=(x, 3.2, 9.4), to=(0, -1, 0), power=2.4, size=(2.4, 1.6), color=WARM)
 
 
 def seat(R, H, T):

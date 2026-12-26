@@ -13,7 +13,7 @@ H_ = 4.9; X0, X1, Z0, Z1 = 3, 27, 3, 28; HALL = (X0, Z0, X1, Z1); FIELD = (9.6, 
 
 def build(R):
     R.volume = (3.6, 3.9, 26.4, 27.6, 1.9, [.4, 1.3, 2.6, 4.2]); R.world = dict(place='foundation_room', bearing=8, gain=1.8, portals=[((x, 2.4, Z0 + .05), (0, 0, 1), 2.7, 3.2) for x in BAYS]); R.layers = {'always': dict(spp=24), LAMP: dict(spp=22, share=[[-6, 1], [4, .85], [16, .6]]), **{'day_' + h: dict(spp=14, less=2) for h in DAYS}}
-    R.cubes = True; R.even = True; R.look = f'always+{LAMP}+day_night'; R.extra['materials'] = {k: dict(v) for k, v in MATS.items()}; R.extra['grade'] = {'contrast': 1.22, 'sat': 1.10, 'bloom': .15}; R.extra['deep'] = [.5, 2.0]; R.white = (1.62, 1.70, 1.90); R.cell = 60; R.coarse = dict(least={}, flat=('rugs',)); R.extra['city'] = dict(place='foundation_room', bearing=8, lens=1.15, dip=3.0, bright=2.4)
+    R.cubes = True; R.even = True; R.look = f'always+{LAMP}+day_night'; R.extra['materials'] = {k: dict(v) for k, v in MATS.items()} | {'city_glass': dict(color=[.9, .95, .95], glass=True, metal=0, rough=.02, tint=.03, specular=.35)}; R.extra['grade'] = {'contrast': 1.22, 'sat': 1.10, 'bloom': .15}; R.extra['deep'] = [.5, 2.0]; R.white = (1.62, 1.70, 1.90); R.cell = 60; R.coarse = dict(least={}, flat=('rugs',)); R.extra['city'] = dict(place='foundation_room', bearing=8, lens=1.12, dip=0.5, bright=2.2)
     box_ = ((X0, 0, Z0), (X1, H_, Z1)); R.probes = [((15.5, 2.0, 20), *box_), ((15.5, 2.0, 8), *box_), ((6.5, 2.0, 13), *box_), ((23.5, 2.0, 13), *box_)]; R.camera = dict(roof=H_ - .1, min=[X0 + .5, Z0 + 1], max=[X1 - .5, 36], end=Z1 - .3, front=True, back=.015, walls=[X0, X1, Z1 - .09]); R.signed = ['high_limit_salon']; R.seats = []; R.keep = ['gothicHearth:live:0', 'csPrayerWheels:live:0.03', 'csWishTree:live:0.03']
     R.views = dict(game=((15.5, 2.9, 27.8), (15.5, 2.0, 18.4), 46), door=((15.5, 2.9, 32.6), (15.5, 2.0, 23), 46), north=((15.5, 2.9, 15.4), (15.5, 2.0, 6), 46), west=((8, 2.9, 23.4), (7.6, 2.0, 14), 46), east=((22.4, 2.9, 20.4), (22.8, 2.0, 11), 46), hearth=((7, 2.9, 12.4), (6.6, 2.0, 3), 46), bar=((22.6, 2.9, 12.6), (23, 2.0, 3), 46), south=((9, 2.9, 32.6), (9, 2.0, 23), 46), plan=((15, 25, 15.6), (15, 0, 15.5), 60))
     H = R.hall = masonry.Hall((2.4, -.2, 2.0), (27.6, 6.6, 30)); H.seeds = [(15.5, 1.8, 20.5)]; T = raj(H); H.fields[''] = {'cut': 0}; T.wood = copy.copy(T); [setattr(T.wood, a + g, getattr(T, b + g)) for a, b in (('rosewood', 'teak'), ('lacquer', 'teakdark'), ('cinnabar', 'vermil')) for g in ('', '1')]
@@ -37,13 +37,13 @@ def north(R, H, T):
     # the bar in its corner, under an arch
     with H.group('counter', cut=1): longbar(R, T, 23.35, 26.85, 4.30, 4.85, 1.10, front=T.oxblood1, top=T.nero1, brass=False)
     shelves(R, T.wood, 23.4, 26.8, Z0, .95, 2.75, 3, .28, glow=T.amber1 if False else T.onyx1, power=1.1); N, M = q2(3.5), q2(.9); O = cusped(N, M, N / 2 - 6, 2, lobes=7, point=1.2, bite=.06); arch(H, T, n, q_(u(25.1)) - N // 2, q_(2.98), N, M, O, 13)
-    put(R, 'bar_stool', *[(x, 5.32, 180 + d) for x, d in ((23.8, 6), (24.7, -8), (25.6, 4), (26.4, -5))], lo=True, tint=(.52, .16, .16)); put(R, 'glasses', (24.2, 4.6, 0, .9, 1.10), (26.2, 4.6, 70, .9, 1.10), model='glass_tumblers', lo=True); put(R, 'bar_lamp', (23.55, 4.55, 0, .8, 1.10), model='drum_lamp'); R.lamp('point', at=(23.55, 1.5, 4.6), power=.3, radius=.1, color=SPICE)
+    put(R, 'bar_stool', *[(x, 5.32, 180 + d) for x, d in ((24.0, 6), (25.0, -8), (26.0, 4))], lo=True, tint=(.52, .16, .16)); put(R, 'glasses', (24.2, 4.6, 0, .9, 1.10), (26.2, 4.6, 70, .9, 1.10), model='glass_tumblers', lo=True); put(R, 'bar_lamp', (23.55, 4.55, 0, .8, 1.10), model='drum_lamp'); R.lamp('point', at=(23.55, 1.5, 4.6), power=.3, radius=.1, color=SPICE)
     for x, z in ((13.4, 5.4), (17.6, 5.4), (12.6, 26.3), (18.4, 26.3), (3.5, 20.6), (26.5, 20.8)): candelabra(R, T, x, z)
     censer(R, T, 12.4, 7.6, 'censer_w'); censer(R, T, 18.6, 7.6, 'censer_e'); wheels(R, T, 3.75, 16.2); wishtree(R, T, 20.3, 9.4)
 
 
 def overhead(R, H, T):
-    lintel(R, X0 - .2, X1 + .2, H_, 27.9); v = FIELD; W = T.wood
+    lintel(R, X0 - .2, X1 + .2, H_ - .06, 27.44); v = FIELD; W = T.wood
     with H.group('ceiling', cut=0):
         H.box(X0 - .1, H_, Z0 - .1, X1 + .1, H_ + .1, Z1 + .1, T.teak); H.box(14, 3.4, Z1, 17, 3.5, 29.4, T.teak); a, b = v[1] - .1, v[3] + .1
         beams(R, W, (X0 + .3, Z0 + .3, X1 - .3, a), H_, (7, 2), .8); beams(R, W, (X0 + .3, b, X1 - .3, Z1 - .3), H_, (7, 3), .8); beams(R, W, (X0 + .3, a, v[0] - .1, b), H_, (2, 3), .8); beams(R, W, (v[2] + .1, a, X1 - .3, b), H_, (2, 3), .8); D = copy.copy(T.rose.dark); D.gold1 = T.leafed; D.cream = T.oxblood; D.white1 = D.ivory1 = T.teak1; D.white = D.ivory = T.teak; f = dome(R, D, v, H_, .30, 1.1, D)
@@ -75,13 +75,13 @@ def lounges(R, H, T):
         with H.group(f'table{i}', cut=1): lowtable(H, T, x, s5(z + .55))
         R.lamp('point', at=(x + .42, .75, z + .55), power=.4, radius=.05, color=EMBER)
     folding(R, T, 7.4, 14.9, 'screen_w', 1); folding(R, T, 22.6, 15.3, 'screen_e', 2); jalistand(R, T, 11.6, 21, 'jali_w', h=1.45); jalistand(R, T, 22.4, 21, 'jali_e', h=1.45); member_desk(R, T, 18.5, 23.6)
-    put(R, 'desk_lamp', (18.9, 23.55, 0, .7, 1.12), model='drum_lamp'); R.lamp('point', at=(18.9, 1.5, 23.65), power=.3, radius=.1, color=SPICE); put(R, 'kentia_brass', (9.4, 13.4, 0, .62), (21.4, 13.8, 120, .62), (3.75, 26.3, 40, .68), (20.4, 7.2, 200, .62))
+    put(R, 'desk_lamp', (18.9, 23.55, 0, .7, 1.12), model='drum_lamp'); R.lamp('point', at=(18.9, 1.5, 23.65), power=.3, radius=.1, color=SPICE); put(R, 'kentia_brass', (9.5, 13.42, 0, .54), (21.5, 13.5, 120, .56), (3.45, 26.5, 40, .54), (20.5, 7.5, 200, .58))
 
 
 def middle(R, H, T):
     t = (.13, .40, .44); put(R, 'sofa_t3', (15.5, 9.8, 0, .89), model='sofa_long', tint=t); put(R, 'sofa_t', (12.5, 11.8, 90, .92), (18.5, 11.8, -90, .92), model='sofa_2', tint=t)
     with H.group('table_m', cut=1): lowtable(H, T, 15.5, 11.7, 2.0, 1.0)
-    R.lamp('point', at=(16.14, .75, 11.7), power=.45, radius=.05, color=EMBER); put(R, 'poker_table', (15.4, 17.2, 0, 1.12)); put(R, 'table_chair', *[(x, z, r) for x, z, r in ((14.2, 18.62, 175), (16.6, 18.62, 185), (15.4, 18.72, 180))], lo=True); slots(R, T, [(26.4, 11.4, -90), (26.4, 12.55, -90)], 1); column_(H, T, 26.5, 9.6, H_, .22, 'post_n'); column_(H, T, 26.5, 14.6, H_, .22, 'post_s')
+    R.lamp('point', at=(16.14, .75, 11.7), power=.45, radius=.05, color=EMBER); put(R, 'poker_table', (15.4, 17.2, 0, 1.12)); put(R, 'table_chair', *[(x, z, r) for x, z, r in ((14.0, 18.62, 172), (15.0, 18.72, 178), (16.0, 18.72, 182), (17.0, 18.62, 188))], lo=True); slots(R, T, [(26.52, 11.4, -90), (26.52, 12.55, -90)], 1); column_(H, T, 26.5, 9.6, H_, .22, 'post_n'); column_(H, T, 26.5, 14.6, H_, .22, 'post_s')
 
 
 def hours(R):

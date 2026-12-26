@@ -227,7 +227,7 @@ const CROWD = [[8.6, 11.6, "cheer"], [10, 11.3, "dance"], [11.6, 11.7, "cheer"],
 const rave_stage = {
   theme: {
     base: "pool", ...GARDEN, floors: { ...GARDEN.floors, PATH: "stageBoards" }, wallHeight: 1.1, cam: POOL_CAM, city: true, lamps: 1.2,
-    air: [{ kind: "embers", n: 40, night: true }, { kind: "glitter", n: 40 }, { kind: "mist", n: 30, alpha: 0.06, color: 0xd8c8e8 }],
+    air: [{ kind: "embers", n: 40, night: true }, { kind: "glitter", n: 40 }, { kind: "mist", n: 18, alpha: 0.025, color: 0xa890d8 }],
     grade: { sat: 1.2, contrast: 1.12, shadow: 0x0a0a1c, light: 0xfff6f2, bloom: 0.5 },
   },
   tiles: [{ tile: "SAND", x: 3, y: 10, w: 24, h: 18 }, { tile: "STAGE", x: 3, y: 3, w: 24, h: 7 }],

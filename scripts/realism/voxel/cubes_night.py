@@ -18,6 +18,12 @@ def night(H, about=(15.5, 23.5)):
     T.liquor = L([0xffb24a, 0xff9a34, 0xffc873], speck([2, 2, 1], 71, 4), grain=1, rough=.4, glow=1.7, vary=.03); T.star1 = L([0xfff0d4], grain=1, rough=.4, glow=5, vary=.1); T.navy1 = L([0x1f3560], rough=.9, vary=.1, grain=1); T.ochre1 = L([0xb8852e], rough=.9, vary=.1, grain=1); return T
 
 
+def pedestal_(R, H, look, x, z, thing='orchid_bowl', h=1.0, r=.17, s=.9, name='pedestals'):
+    """a slim column with a bowl of flowers, for corners without room for a palm"""
+    with H.group(name, cut=0): drum(H, x, z, 0, r, 0, h - .05, look); drum(H, x, z, 0, r + .05, h - .05, h, look); drum(H, x, z, 0, r + .05, 0, .08, look)
+    put(R, 'flowers', (x, z, 0, s, h), model=thing)
+
+
 def brighter(R, k, *layers):
     """at the end of build(): the lamps that light floor and seats (spots under the ceiling, and everything in the named layers) k times as strong"""
     for l in R.lamps:

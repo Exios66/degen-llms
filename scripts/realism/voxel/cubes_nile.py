@@ -19,6 +19,7 @@ def nile(H, T):
     pol = dict(rough=.28, vary=.06, tilt=.10); one('lime_pave', [0xeed9ac, 0xe6cd9b, 0xf2e1ba], veins(60, 0, 84, slab=20), **pol); one('lime_pave2', [0xd8ba82, 0xd0b077], veins(50, 0, 85, slab=12), **pol); one('granite', [0x24242b, 0x2c2c34, 0x34343e], speck([3, 3, 1], 86), rough=.16, vary=.06, tilt=.10); one('granite2', [0x3c3b45, 0x454450], speck([2, 1], 87), rough=.18, vary=.06, tilt=.10)
     one('dune', [0xe6bf7c, 0xdfb670, 0xecca8c], speck([3, 2, 2], 88), rough=.95, vary=.10); one('dune2', [0xd3a660, 0xcb9d57], speck([2, 1], 89), rough=.95, vary=.10); one('dune3', [0xf0d29a, 0xf5dcaa], speck([2, 1], 90), rough=.95, vary=.08)
     one('ochre_pave', [0xe0a02f, 0xd8972a], speck([2, 1], 91), **pol); one('lapis', [0x15399a, 0x1a43ab, 0x122f82], speck([3, 2, 1], 92), rough=.24, vary=.07, tilt=.1); one('rust_pave', [0xb8431f, 0xaa3b1a], speck([2, 1], 93), **pol); one('turq', [0x17a5a0, 0x1cb5ac], speck([1, 1], 94), rough=.26, vary=.07, tilt=.1)
+    one('lapis_matt', [0x15399a, 0x1a43ab, 0x122f82], speck([3, 2, 1], 92), rough=.50, vary=.07); one('granite_matt', [0x24242b, 0x2c2c34], speck([2, 1], 86), rough=.50, vary=.06)
     one('papyrus', [0xf6e7c0], rough=.7, vary=.04); one('ink', [0x3a2416], rough=.7, vary=.05, wins=1); one('ink_blue', [0x17409c], rough=.55, vary=.05, wins=1); one('ink_rust', [0xb23a18], rough=.6, vary=.05, wins=1); one('ink_gold', [0xffc95c, 0xf6bb48], speck([2, 1], 95), rough=.26, metal=1, vary=.05, tilt=.4, wins=1)
     one('jet', [0x08090d, 0x0b0c11], speck([2, 1], 96), rough=.06, vary=.03, tilt=.05, coat=1); one('beam_white', [0xeaf4ff], rough=.4, glow=7, vary=0); T.inks = (T.ink1, T.ink_blue1, T.ink_rust1); T.line1 = getattr(T, 'line1', T.gold1); return T
 
@@ -153,7 +154,7 @@ def pyramid(H, T, x, z, e, h, y=0, look='jet1', edge='ink_gold1', cap=.10, floor
 
 
 # ── the ground ──
-SCARAB = ['ink_gold', 'granite', 'lapis', 'papyrus', 'rust_pave', 'turq', 'limestone', 'ochre_pave']
+SCARAB = ['ink_gold', 'granite_matt', 'lapis_matt', 'papyrus', 'rust_pave', 'turq', 'limestone', 'ochre_pave']
 
 
 def scarab(r=3.0):

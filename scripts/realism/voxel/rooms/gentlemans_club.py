@@ -27,7 +27,7 @@ def shell(R, H, T):
 
 
 def overhead(R, H, T):
-    lintel(R, X0 - .2, X1 + .2, H_, 27.9)
+    lintel(R, X0 - .2, X1 + .2, H_ - .06, 27.44)
     with H.group('ceiling', cut=0):
         H.box(X0 - .1, H_, 1.9, X1 + .1, H_ + .1, Z1 + .1, T.mahogdark); H.box(14, 3.2, Z1, 17, 3.3, 29.4, T.mahog); x, z = 15, 12.6
         for i, (a, b) in enumerate(((5.6, 4.2), (5.0, 3.6), (4.4, 3.0))): H.box(x - a, H_ + .15 * i, z - b, x + a, H_ + .15 * (i + 1), z + b, None); H.box(x - a - .1, H_ + .15 * (i + 1), z - b - .1, x + a + .1, H_ + .15 * (i + 1) + .1, z + b + .1, (T.greenlac, T.mahog, T.winedeep)[i]) ; H.box(x - a, H_ + .15 * i, z - b, x + a, H_ + .15 * (i + 1), z + b, None)
@@ -54,21 +54,21 @@ def band(R, H, T):
 def west(R, H, T):
     backbar(R, H, T, X0, 6.4, 13.6, 90, 3, 2.75, .40, 1.8)
     with H.group('counter', cut=1): emeraldbar(R, H, T, 4.95, 6.5, 13.5)
-    put(R, 'bar_stool', *[(5.7, 7.3 + i * 1.35, 90 + (i * 23 % 20 - 10)) for i in range(5)], lo=True, tint=(.50, .10, .16)); put(R, 'glasses', (4.55, 7.9, 0, .9, 1.10), (4.55, 12.0, 80, .9, 1.10), model='glass_tumblers', lo=True); put(R, 'bar_lamp', (4.55, 6.9, 0, .8, 1.10), (4.55, 13.1, 0, .8, 1.10), model='drum_lamp'); [R.lamp('point', at=(4.6, 1.52, z), power=.5, radius=.1, color=LAMPLIGHT) for z in (6.9, 13.1)]
+    put(R, 'bar_stool', *[(5.62, 8.0 + i * 1.0, 90 + (i * 23 % 20 - 10)) for i in range(5)], lo=True, tint=(.50, .10, .16)); put(R, 'glasses', (4.55, 7.9, 0, .9, 1.10), (4.55, 12.0, 80, .9, 1.10), model='glass_tumblers', lo=True); put(R, 'bar_lamp', (4.55, 6.9, 0, .8, 1.10), (4.55, 13.1, 0, .8, 1.10), model='drum_lamp'); [R.lamp('point', at=(4.6, 1.52, z), power=.5, radius=.1, color=LAMPLIGHT) for z in (6.9, 13.1)]
     sign(R, T, 'Liquidity', 2.16, 3.12, 10, 90, 3.4, .56, size=.34, font='marc'); coats(R, H, T, X0, 17.6); library(R, H, T, X0, 23.2)
 
     ticker(R, H, T, 7, 14.8)
 
 
 def east(R, H, T):
-    vault(R, H, T, X1, 6); deposits(R, H, T, X1, 10.9); sign(R, T, 'Private Felt', 27.62, 3.25, 10.9, -90, 3.4, .50, size=.30, font='marc'); put(R, 'blackjack_table', (24.4, 10.6, 0, 1.08)); put(R, 'felt_stool', *[(24.4 + d, 11.75 - abs(d) * .16, 180 - d * 16) for d in (-1.05, -.35, .35, 1.05)], model='club_stool', tint=(.50, .10, .16)); rope(R, 24.4, 13.6, 0, 4, 1.0)
+    vault(R, H, T, X1, 6); deposits(R, H, T, X1, 10.9); sign(R, T, 'Private Felt', 27.62, 3.25, 10.9, -90, 3.4, .50, size=.30, font='marc'); put(R, 'blackjack_table', (24.4, 10.6, 0, 1.08)); put(R, 'felt_stool', *[(x, 11.62 - abs(x - 24.4) * .16, 180 - (x - 24.4) * 14) for x in (23.02, 24.0, 25.0, 25.98)], model='club_stool', tint=(.50, .10, .16)); rope(R, 24.4, 14.0, 0, 4, 1.0)
     put(R, 'safe', (27.25, 14.6, -90)); put(R, 'safe_r', (27.25, 16.0, -90), model='safe', tint=(.55, .16, .20)); put(R, 'safe_s', (27.35, 17.3, -90, .8), model='safe', tint=(.30, .30, .38)); quotes(R, H, T, X1, 20.9); telephone(R, H, T, 22.9, 14.6)
 
 
 def middle(R, H, T):
-    greatbook(R, H, T, 15, 11.3); bull(R, H, T, 15, 18.7); put(R, 'booth_w', (9.75, 9.6, 90), (9.75, 12.65, 90), model='velvet_booth', tint=(.52, .10, .17)); put(R, 'booth_e', (20.25, 9.6, -90), (20.25, 12.65, -90), model='velvet_booth', tint=(.08, .34, .25)); put(R, 'booth_table', *[(x, z, 0, .8) for x in (10.45, 19.55) for z in (9.6, 12.65)], model='candle_table'); [R.lamp('point', at=(x, .68, z), power=.45, radius=.05, color=CANDLE) for x in (10.45, 19.55) for z in (9.6, 12.65)]
+    greatbook(R, H, T, 15, 11.3); bull(R, H, T, 15, 18.7); put(R, 'booth_w', (9.92, 9.6, 90), (9.92, 12.65, 90), model='velvet_booth', tint=(.52, .10, .17)); put(R, 'booth_e', (20.08, 9.6, -90), (20.08, 12.65, -90), model='velvet_booth', tint=(.08, .34, .25)); put(R, 'booth_table', *[(x, z, 0, .8) for x in (10.45, 19.55) for z in (9.6, 12.65)], model='candle_table'); [R.lamp('point', at=(x, .68, z), power=.45, radius=.05, color=CANDLE) for x in (10.45, 19.55) for z in (9.6, 12.65)]
     for i, (x, z, k) in enumerate(TABLES): cardtable(R, H, T, x, z, T.emerald1 if k == 'e' else T.wine1, f'table{i}'); put(R, f'tub_{k}', *[(x + 1.4 * math.sin(math.radians(a)), z + 1.4 * math.cos(math.radians(a)), a + 180, .90) for a in (45, 135, 225, 315)], model='lounge_chair', tint=(.52, .10, .17) if k == 'w' else (.08, .34, .25))
-    put(R, 'champagne_tower', (25.3, 24.9)); put(R, 'floor_lantern', *[(x, z, 0, .62) for x in (13, 17) for z in (17.3, 21.4)]); [R.lamp('point', at=(x, .8, z), power=.5, radius=.05, color=CANDLE) for x in (13, 17) for z in (17.3, 21.4)]; put(R, 'kentia_brass', (7.0, 6.9, 0, .78), (23.0, 6.9, 90, .78), (2.75, 27.0, 40, .66), (27.1, 27.0, 200, .66), (11.4, 27.1, 90, .55), (27.2, 18.55, 10, .52)); rope(R, 11.6, 25.6, 0, 3, .9)
+    put(R, 'champagne_tower', (25.3, 24.9)); put(R, 'floor_lantern', *[(x, z, 0, .62) for x in (13, 17) for z in (17.3, 21.4)]); [R.lamp('point', at=(x, .8, z), power=.5, radius=.05, color=CANDLE) for x in (13, 17) for z in (17.3, 21.4)]; put(R, 'kentia_brass', (6.5, 6.5, 0, .56), (23.5, 6.5, 90, .56), (2.5, 26.6, 40, .56), (26.6, 26.6, 200, .56), (11.5, 26.55, 90, .52), (26.75, 18.55, 10, .50)); rope(R, 11.6, 25.02, 0, 3, .9)
     with H.group('desk', cut=1): x, z = 18.2, 25.8; H.box(x - .45, 0, z - .28, x + .45, 1.05, z + .28, T.mahog1); H.box(x - .5, 1.05, z - .33, x + .5, 1.10, z + .33, T.marmo1); H.box(x - .475, 1.025, z - .305, x + .475, 1.05, z + .305, T.line1); H.box(x - .475, 0, z - .305, x + .475, .10, z + .305, T.marmo1); W = H.wall(x, 0, z + .28, 0); W.frame(-15, 6, 15, 27, 1, 2, T.gold1); tufted(T, W, -14, 7, 14, 26, None, 10, 12); W.cells(-16, 29, 0, 16, 40, 1, T.greenlac1); W.frame(-16, 29, 16, 40, 1, 2, T.line1); H.box(x - .2, 1.10, z - .15, x + .15, 1.15, z + .1, T.wine1)
     words(R, 'The Ledger', 18.2, .80, 25.8 + .31, 0, .15, .02, 'brass', wide=.70); put(R, 'desk_lamp', (18.52, 25.72, 0, .7, 1.10), model='drum_lamp'); R.lamp('point', at=(18.5, 1.45, 25.9), power=.3, radius=.1, color=LAMPLIGHT)
 

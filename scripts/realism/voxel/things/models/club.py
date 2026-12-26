@@ -174,10 +174,9 @@ def moving_head_up(v): head(v, 1)
 GLOWS = ('glow #ff3fb0', 'glow #3affd0', 'glow #ffe04a', 'glow #5a9aff')
 @thing('glow_bucket', cell=.0125, seed=9, far='half')
 def glow_bucket(v):
-    """a bucket of glow sticks, some more in the sand round it"""
+    """a bucket of glow sticks"""
     v.lathe([(.18, 0), (.24, .34), (.25, .35)], c='steel #a4abb4', hole=[(.15, .03), (.215, .35)]); v.cyl(0, 0, .16, .20, .215, .22, c='chrome #d2d6da', hole=.19)
     for i in range(12): a = i * .5236; v.line([(.10 * math.cos(a), .06, .10 * math.sin(a)), (.20 * math.cos(a), .56 + .03 * (i % 3), .20 * math.sin(a))], GLOWS[i % 4], w=2)
-    for i in range(8): a = i * 2.4; r = .42 + v.rng.uniform(0, .22); x, z = r * math.cos(a), r * math.sin(a); v.line([(x, 0, z), (x + v.rng.uniform(-.08, .08), .28, z + v.rng.uniform(-.08, .08))], GLOWS[i % 4], w=2)
 
 
 def totem(v, outline, c):

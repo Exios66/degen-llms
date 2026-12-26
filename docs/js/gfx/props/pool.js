@@ -1500,7 +1500,7 @@ defineProp("raveStage", (p, { w = 17 }) => {
     geo.computeVertexNormals(); m.add(geo, { color: 0x9a6c9c, grad: 0xc8a0b0, mat: "matte" });
     m.sphere(2.13, { color: 0x6c4a78, mat: "matte", seg: 40 }); // a darker ball inside shows in the pits: the seas, so that it reads as a moon under all those lamps
   }, (o, t) => { o.rotation.set(0.2, t * 0.09, 0.15); });
-  p.halo({ at: [0, 3.1, -2.4], color: 0xff8ad8, size: 11, alpha: 0.36, night: true }); p.light({ at: [2.6, 5.4, 3.4], color: 0xffd8ec, intensity: 9, distance: 7, halo: 0 });
+  p.halo({ at: [0, 3.1, -2.4], color: 0xd84ab0, size: 10, alpha: 0.18, night: true }); p.light({ at: [2.6, 5.4, 3.4], color: 0xffd8ec, intensity: 9, distance: 7, halo: 0 });
   // Screens on the wings, sea on both, moonrise across them.
   p.mirror((s) => { p.group({ at: [s * 8.4, 0, 0.5], rot: [0, s * -0.32, 0] }, () => { p.box(3.5, 4.1, 0.2, { at: [0, 2.7, -0.12], color: 0x0c0a12, mat: "satin", bevel: 0.04, seg: 1 }); p.picture(3.2, 3.8, { key: `rave-wing-${s}`, at: [0, 2.7, 0], res: 512, boost: 1.05, draw: (ctx, cw, ch) => { ctx.save(); ctx.translate(s > 0 ? -cw * 1.35 : 0, 0); moonlight(ctx, cw * 2.35, ch); ctx.restore(); } }); truss(p, [-1.95, 0, 0], [-1.95, 5.4, 0], 0.16); truss(p, [1.95, 0, 0], [1.95, 5.4, 0], 0.16); truss(p, [-1.95, 5.3, 0], [1.95, 5.3, 0], 0.16); }); });
   for (let k = 0; k < 3; k += 1) p.move({ at: [0, 0.5, 0.55] }, (m) => m.mirror((s) => { for (let i = k; i < 18; i += 3) { const bar = 0.5 + 0.9 * hash2(i, 5); m.box(0.12, bar, 0.03, { at: [s * (6.9 + i * 0.17), bar / 2 + 0.35, 0.3 - Math.abs(i - 9) * 0.012], color: 0xff3fa8, grad: 0x35e0ff, mat: "glow", boost: 1.1, bevel: 0 }); } }), (o, t) => { o.scale.y = 0.45 + 0.55 * Math.abs(Math.sin(t * (4.2 + k * 0.7) + k * 1.9)); }, 1);

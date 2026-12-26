@@ -41,7 +41,7 @@ def ground(R, H, T):
 
 
 def north(R, H, T):
-    vanity(R, H, T, 9.2, Z0); put(R, 'vanity_stool', (9.9, 9.1, 180), (8.4, 9.1, 180), model='club_stool', tint=(.55, .12, .16)); put(R, 'minibar_fridge', (12.4, 8.4, 0, 1.25)); put(R, 'tv_console', (17.8, 8.45, 0, .85)); put(R, 'upright_piano', (20.6, 8.4, 0)); H.box(20.2, 0, 9.2, 21.0, .44, 9.55, T.barndark1); H.box(20.175, .44, 9.175, 21.025, .50, 9.575, T.velvet1)
+    vanity(R, H, T, 9.2, Z0); put(R, 'vanity_stool', (9.9, 9.1, 180), (8.4, 9.1, 180), model='club_stool', tint=(.55, .12, .16)); put(R, 'minibar_fridge', (12.4, 8.4, 0, 1.25)); put(R, 'tv_console', (17.5, 8.42, 0, .80)); put(R, 'upright_piano', (20.6, 8.4, 0)); H.box(20.2, 0, 9.2, 21.0, .44, 9.55, T.barndark1); H.box(20.175, .44, 9.175, 21.025, .50, 9.575, T.velvet1)
     n = H.wall(X0, 0, Z0, 0); c = q_(8.7); n.cells(c - 40, 58, 0, c + 40, 106, 2, T.barnlight1); n.frame(c - 40, 58, c + 40, 106, 3, 3, T.barn1); p = Pic(66, 38, NONE); [p.box(a, b, a + w, b + h, k) for a, b, w, h, k in ((2, 3, 28, 33, CREAM), (35, 3, 17, 15, GOLD), (54, 20, 11, 15, SKY), (36, 22, 14, 12, PINK), (55, 4, 9, 11, CREAM))]; [p.box(5, 12 + 4 * i, 5 + (20, 16, 21, 13, 18, 15)[i], 12 + 4 * i + 1, (INK, INK, INK, RED, INK, INK)[i]) for i in range(6)]; write_(p, 'RIDER', 17, 7, RED); [p.box(38, 7 + 4 * i, 48 - 2 * i, 8 + 4 * i, INK) for i in range(3)]; [p.disc(x, y, 1, RED) for x, y in ((16, 3), (43, 4), (59, 21), (43, 23))]; hang(T, n, p, c - 33, 63, 2)
     # discs and prizes on their shelf
     c = q_(18.5); n.cells(c - 68, 58, 0, c + 68, 61, 16, T.barn1); n.cells(c - 68, 60, 16, c + 68, 61, 17, T.gold1); [n.cells(c + s * 48 - 2, 48, 0, c + s * 48 + 2, 58, 10, T.barndark1) for s in (-1, 1)]
@@ -67,7 +67,7 @@ def middle(R, H, T):
     put(R, 'drum_kit', (8.6, 18.0, 25)); put(R, 'mic_stand', (10.9, 19.6)); put(R, 'amp_stack', (11, 17.3, 20, .85), (6.75, 16.6, 60)); put(R, 'guitar_stand', (6.55, 20.1, 60), (6.95, 20.75, 50)); garments(H, T, 6.9, 11.6, 68)
     with H.group('records', cut=0):
         w = H.wall(6, 0, 14.4, 90); w.cells(-38, 5, 0, 38, 28, 24, T.barnlight1); w.cells(-38, 0, 2, -34, 5, 22, T.case1); w.cells(34, 0, 2, 38, 5, 22, T.case1); w.cells(-39, 28, 0, 39, 30, 25, T.barn1); w.cells(-20, 8, 20, 20, 25, 24, None); [w.cells(-19 + i * 3, 8, 8, -17 + i * 3, 23, 23, T.paint[(RED, TEAL, CREAM, GOLD, PLUM, INK, ORANGE, BLUE)[i % 8]]) for i in range(13)]; [w.panel(a, 8, b, 25, [(1, 1, T.gold1), (2, 0, None), (None, 0, T.case1)], 24) for a, b in ((-36, -22), (22, 36))]; w.cells(-14, 30, 4, 14, 34, 22, T.case1); c = (w.cell(-2, 0, 13) + H.lo) * CELL; drum(H, float(c[0]), float(c[2]), 0, .19, .85, .875, T.case1); drum(H, float(c[0]), float(c[2]), 0, .065, .875, .8875 + .0125, T.paint[RED]); w.cells(9, 34, 6, 10, 36, 16, T.capsteel); [w.cells(18 + i * 2, 30, 6 + i, 20 + i * 2, 43, 19 + i, T.paint[(GOLD, TEAL, RED)[i]]) for i in range(3)]
-    llama(H, T, 23.4, 11.4); buffet(R, H, T, 27.35, 11.4, -90); put(R, 'open_case', (20.2, 11.95, -12)); put(R, 'billiard_table', (17, 18.8)); pizzas(H, T, 21, 18.4); put(R, 'pinball', (27.2, 18.4, -90)); put(R, 'fern', (24.2, 20.5, 0, .72), (25.8, 20.5, 120, .72), model='potted_monstera'); put(R, 'potted_palm', (6.7, 9.75, 0, .85))
+    llama(H, T, 23.4, 11.4); buffet(R, H, T, 27.35, 11.4, -90); put(R, 'open_case', (20.2, 11.95, -12)); put(R, 'billiard_table', (17, 18.98, 0, .90)); pizzas(H, T, 21, 18.4); put(R, 'pinball', (27.2, 18.4, -90)); put(R, 'fern', (24.2, 20.5, 0, .72), (25.8, 20.5, 120, .72), model='potted_monstera'); put(R, 'potted_palm', (6.45, 9.45, 0, .70))
     put(R, 'cases', *[(x, 21.55, r) for x, r in ((7.0, -6), (8.5, 0), (12.5, -6), (14.1, 0), (17.7, 6), (19.2, 0))], model='road_case'); put(R, 'cases_u', *[(x, 21.55, r, .8, .80) for x, r in ((8.5, 5), (12.5, 0), (19.2, -5))], model='road_case')
     for x, z, r, n in ((11.2, 10.4, 8, 4), (22.6, 8.6, 5, 3)): put(R, f'tower{x:.0f}', *[(x, z, r + (i % 2) * 5, .92, i * .72) for i in range(n)], model='road_case', gives=1)
     put(R, "case_e", (27.12, 16.75, -88), model="road_case")
@@ -83,7 +83,7 @@ def dock(R, H, T):
 
 
 def lamps(R, H, T):
-    lintel(R, X0 - .2, X1 + .2, H_, 26.9)
+    lintel(R, X0 - .2, X1 + .2, H_ - .06, 26.44)
     with H.group('ceiling', cut=0):
         H.box(X0 - .1, H_, Z0 - .1, X1 + .1, H_ + .1, Z1 + .1, T.barndark); H.box(28, 2.9, 14, 29.6, 3.0, 17, T.barndark); [H.box(X0, H_ - .25, z - .10, X1, H_, z + .10, T.barn) for z in (10.4, 13, 15.6, 18.2, 20.6, 24.4)]; [H.box(x - .06, H_ - .15, DOCK, x + .06, H_ - .05, Z1, T.capsteel) for x in (10, 18.5, 25)]
     for i, z in enumerate((9.9, 15.0, 20.2)): festoon(R, H, T, X0 + .1, X1 - .1, z, 3.95, 3 + i % 2, .40, f'bulbs{i}', 8); H.fields[f'bulbs{i}']['hide'] = past(17, z, 14, .3)

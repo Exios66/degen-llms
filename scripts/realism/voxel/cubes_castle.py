@@ -17,7 +17,7 @@ def castle(H, T):
     one('oak', [0x5f3d22, 0x6c4729, 0x50321b], lambda i, j, k: np.searchsorted([.45, .8], dice(i // 5, 0 * j, k // 40, 184)), rough=.55, vary=.08); one('oak_dark', [0x3a2415, 0x452b19], speck([2, 1], 185), rough=.5, vary=.08); one('forged', [0x3c3f45, 0x33363c], speck([2, 1], 186), rough=.35, metal=.9, vary=.06, tilt=.3); one('gild', [0xf2bd4e, 0xe6ae40], speck([2, 1], 187), rough=.26, metal=1, vary=.05, tilt=.4, wins=1)
     pol = dict(rough=.42, vary=.07, tilt=.14)
     for n, t, f in (('flag', [0xb9b0a2, 0xaea596, 0xc4bcae], [3, 2, 2]), ('flag2', [0x9d968b, 0x938c81], [2, 1]), ('flag3', [0xcfc7b8, 0xd8d1c4], [2, 1]), ('joint', [0x6f685e, 0x665f55], [2, 1]), ('grit', [0xc9b590, 0xbda983, 0xd6c49f], [3, 2, 2]), ('grit2', [0xab9770, 0xa08c66], [2, 1]), ('chalk_pave', [0xf1eadb, 0xe8e0cf], [2, 1]), ('slate', [0x2b2d3a, 0x323443, 0x25262f], [3, 2, 1])): one(n, t, speck(f, 190 + len(n)), **pol)
-    for n, t in (('royal', [0x2146a8, 0x1c3d95]), ('crimson', [0xb01f2c, 0xa01a26]), ('plum', [0x5b2f92, 0x50287f]), ('gilt', [0xe5a72c, 0xdb9c24])): one(n, t, speck([3, 1], 196), rough=.30, vary=.07, tilt=.12)
+    for n, t in (('royal', [0x2146a8, 0x1c3d95]), ('crimson', [0xb01f2c, 0xa01a26]), ('plum', [0x5b2f92, 0x50287f]), ('gilt', [0xe5a72c, 0xdb9c24])): one(n, t, speck([3, 1], 196), rough=.30, vary=.07, tilt=.12); one(n + '_matt', t, speck([3, 1], 196), rough=.50, vary=.07)
     one('turf', [0x4c8f35, 0x57a03d, 0x3f7f2c], speck([3, 2, 2], 201), rough=.9, vary=.12); one('turf2', [0x6fb04a, 0x64a441], speck([2, 1], 202), rough=.9, vary=.12); one('plank_', [0x6c4729, 0x5f3d22], lambda i, j, k: dice(i // 8, 0 * j, 0 * k, 203) > .5, rough=.5, vary=.08); one('tan', [0xd0a066, 0xc4955c, 0xdcb079], speck([3, 2, 2], 204), rough=.95, vary=.12); one('tan2', [0xb08048, 0xa67640], speck([2, 1], 205), rough=.95, vary=.12)
     one('torch_lit', [0xffb45a, 0xffa040], speck([2, 1], 206), rough=.6, glow=3.0, vary=.1); one('lancet_lit', [0xffc878, 0xffb85c, 0xffd898], speck([3, 2, 1], 207), rough=.6, glow=2.2, vary=.06); return T
 
@@ -109,7 +109,7 @@ def heraldic(G, q, along='z', c=15.0):
     u, t = np.abs(X - c), np.mod(Z - b0, 2.0) - 1.0; t = -t if along == 'z' else t; lily = ((u < .10 * np.clip((.52 - t) / .30, 0, 1)) & (t > -.05)) | ((np.abs(np.hypot(u - .20, t - .12) - .15) < .05) & (t > .02)) | ((np.abs(t + .05) < .05) & (u < .24)) | ((u < .09 * np.clip((t + .42) / .3, 0, 1)) & (t < -.05)) | ((np.abs(np.hypot(u - .14, t + .20) - .09) < .04) & (t < -.14)); G.paint(m & (e > .85) & lily, 'gilt'); w = u + np.abs(np.abs(t) - 1.0); G.paint(m & (w < .30), 'crimson'); G.paint(m & (w < .12), 'gilt')
 
 
-ROSE = ['gild', 'slate', 'royal', 'chalk_pave', 'crimson', 'turf', 'plum', 'gilt']
+ROSE = ['gild', 'slate', 'royal_matt', 'chalk_pave', 'crimson_matt', 'turf', 'plum_matt', 'gilt']
 
 
 def tudor(r=3.0):

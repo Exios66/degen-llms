@@ -11,8 +11,8 @@ H_ = 4.8; X0, X1, Z0, Z1 = 4, 26, 8, 28; GLASS = 7.45; C_ = (15.5, 23.5); RI = 9
 
 def build(R):
     R.volume = (4.6, 8.2, 25.4, 27.6, 1.9, [.4, 1.3, 2.6, 4.3]); R.world = dict(place='skyfall_lounge', bearing=17.8, gain=1.9, portals=[((15, 2.3, GLASS + .10), (0, 0, 1), 21.8, 3.9), ((X0 + .05, 1.9, 17.3), (1, 0, 0), 18.4, 3.2), ((X1 - .05, 1.9, 17.3), (-1, 0, 0), 18.4, 3.2)])
-    R.layers = {'always': dict(spp=22), LAMP: dict(spp=24, share=[[-6, 1], [4, .8], [16, .5]]), **{'day_' + h: dict(spp=14, less=2) for h in DAYS}}; R.cubes = True; R.even = True; R.look = f'always+{LAMP}+day_night'; R.extra['materials'] = {k: dict(v) for k, v in MATS.items()}
-    R.extra['grade'] = {'contrast': 1.22, 'sat': 1.10, 'bloom': .16}; R.extra['deep'] = [.5, 2.0]; R.white = (1.66, 1.70, 1.86); R.cell = 60; R.coarse = dict(least={}, flat=('rugs',)); R.extra['city'] = dict(place='skyfall_lounge', bearing=17.8, lens=1.12, dip=3.0, bright=2.4)
+    R.layers = {'always': dict(spp=22), LAMP: dict(spp=24, share=[[-6, 1], [4, .8], [16, .5]]), **{'day_' + h: dict(spp=14, less=2) for h in DAYS}}; R.cubes = True; R.even = True; R.look = f'always+{LAMP}+day_night'; R.extra['materials'] = {k: dict(v) for k, v in MATS.items()} | {'city_glass': dict(color=[.9, .95, .95], glass=True, metal=0, rough=.02, tint=.03, specular=.35)}
+    R.extra['grade'] = {'contrast': 1.22, 'sat': 1.10, 'bloom': .16}; R.extra['deep'] = [.5, 2.0]; R.white = (1.66, 1.70, 1.86); R.cell = 60; R.coarse = dict(least={}, flat=('rugs',)); R.extra['city'] = dict(place='skyfall_lounge', bearing=17.8, lens=1.12, dip=0.0, bright=2.2)
     box_ = ((X0, 0, GLASS), (X1, H_, Z1)); R.probes = [((15.5, 2.0, 20), *box_), ((15.5, 1.9, 11), *box_)]; R.camera = dict(roof=H_ - .1, min=[X0 + .5, Z0 + 1], max=[X1 - .5, 36], end=Z1 - .3, front=True, back=.015, walls=[X0, X1, Z1 - .09]); R.signed = ['hotel_tower']; R.seats = []; R.keep = []
     R.views = dict(game=((15.5, 2.9, 27.8), (15.5, 2.0, 18.4), 46), door=((15.5, 2.9, 32.6), (15.5, 2.0, 23), 46), window=((13, 2.9, 16.4), (13, 2.0, 7), 46), piano=((8.2, 2.9, 21.4), (8.2, 2.0, 12), 46), tower=((22.6, 2.9, 21.4), (22.6, 2.0, 12), 46), west=((9.4, 2.9, 28.6), (9.0, 2.0, 19), 46), east=((21.6, 2.9, 28.6), (22, 2.0, 19), 46), bar=((15.5, 2.9, 23.6), (15.5, 2.0, 14), 46), plan=((15, 25, 17.6), (15, 0, 17.5), 60))
     H = R.hall = masonry.Hall((.4, -.2, 6.6), (29.6, 5.6, 30)); H.seeds = [(15.5, 1.5, 18.2)]; T = night(H, C_); H.fields[''] = {'cut': 0}
@@ -43,13 +43,13 @@ def glazing(R, H, T):
 
 
 def overhead(R, H, T):
-    lintel(R, X0 - .2, X1 + .2, H_, 27.9); y0, y1 = 4.05, 4.50
+    lintel(R, X0 - .2, X1 + .2, H_ - .06, 27.44); y0, y1 = 4.05, 4.50
     with H.group('ceiling', cut=0):
         H.box(X0 - .1, H_, 7.35, X1 + .1, H_ + .1, Z1 + .1, T.coal); H.box(14, 3.2, Z1, 17, 3.3, 29.4, T.smoked)
         H.shape_(X0, H_, GLASS, X1, H_ + .35, Z1, None, lambda X, Y, Z: (np.hypot(X - C_[0], Z - C_[1]) < 8.4)); H.box(X0, H_ + .35, 13, X1, H_ + .45, Z1 + .1, T.dusk); H.shape_(X0, H_ - .05, 12, X1, H_ + .35, Z1, T.dusk, lambda X, Y, Z: (lambda r: (r >= 8.4) & (r < 8.5))(np.hypot(X - C_[0], Z - C_[1]))); H.shape_(X0, H_ - .025, 12, X1, H_, Z1, T.line1, lambda X, Y, Z: (lambda r: (r >= 8.5) & (r < 8.54))(np.hypot(X - C_[0], Z - C_[1])))
         for r in (3.0, 5.6): H.shape_(C_[0] - r - .1, H_ + .325, C_[1] - r - .1, C_[0] + r + .1, H_ + .35, Z1, T.line1, lambda X, Y, Z, r=r: np.abs(np.hypot(X - C_[0], Z - C_[1]) - r) < .02)
     with H.group('bulkhead', cut=0):
-        bend(H, T.nightlac1, C_, RI, RI + .55, y0, y1, 27.0, round_=.14); bend(H, T.line1, C_, RI + .02, RI + .10, y0 - .025, y0, 27.0); bend(H, T.darkbronze1, C_, RI + .15, RI + .50, y1, H_, 27.0, ribs=(28, .08))
+        bend(H, H.look([0x182c5a], rough=.5, vary=.02, grain=1), C_, RI, RI + .55, y0, y1, 27.0); bend(H, T.line1, C_, RI + .02, RI + .10, y0 - .025, y0, 27.0); bend(H, T.darkbronze1, C_, RI + .15, RI + .50, y1, H_, 27.0, ribs=(28, .08))
         bend(H, T.darkbronze1, C_, RI + .30, RI + .48, 3.88, y0, 26.2, lean=.18, ribs=(56, .05)); bend(H, T.line1, C_, RI + .29, RI + .42, 3.85, 3.88, 26.2)
     with H.group('lit', cut=0, light=0): bend(H, T.sunwood, C_, RI + .34, RI + .40, 3.88, y0, 26.2, lean=.18)
     n = 13
@@ -57,7 +57,7 @@ def overhead(R, H, T):
         a = math.radians(-104 + 208 * k / (n - 1)); x, z = C_[0] + (RI + .2) * math.sin(a), C_[1] - (RI + .2) * math.cos(a)
         if X0 + .5 < x < X1 - .5: R.lamp('area', at=(x, 3.83, z), to=(-math.sin(a), -.8, math.cos(a)), power=3.4, size=(1.7, .4), color=AMBER)
         x, z = C_[0] + 8.62 * math.sin(a), C_[1] - 8.62 * math.cos(a); x > X0 + .6 and x < X1 - .6 and R.lamp('point', at=(C_[0] + 8.1 * math.sin(a), H_ + .08, C_[1] - 8.1 * math.cos(a)), power=.16, radius=.05, color=AMBER)
-    words(R, 'Skyfall', C_[0], 4.14, C_[1] - RI + .13, 0, .33, .045, 'neon', font='marc', tone=(1., .74, .42)); R.lamp('area', at=(15.5, 4.1, 14.6), to=(0, -.6, 1), power=2.6, size=(2.6, .4), color=AMBER)
+    words(R, 'Skyfall', C_[0], 4.10, C_[1] - RI + .05, 0, .46, .045, 'neon', font='marc', tone=(1., .74, .42)); R.lamp('area', at=(15.5, 4.1, 14.6), to=(0, -.6, 1), power=2.6, size=(2.6, .4), color=AMBER)
     # small stars in the ceiling, a lamp behind the larger ones
     g = np.random.default_rng(3)
     with H.group('ceiling', cut=0):
@@ -79,13 +79,13 @@ def ground(R, H, T):
     F[(r > RI - .05) & (r < RI + .60)] = 1; F[(np.abs(r - RI + .05) < .026) | (np.abs(r - RI - .60) < .026)] = 2; t = a * 60 / TAU_; q = (r > RI) & (r < RI + .55) & (np.abs(t - np.round(t)) * TAU_ * r / 60 + np.abs(r - RI - .275) < .085); F[q] = 2
     for u in (3.3, 6.4, 12.6): F[np.abs(r - u) < .0251] = 2
     F[(np.hypot(X - 15.5, Z - 21.6) < 2.75) & (np.hypot(X - 15.5, Z - 21.6) > 2.7)] = 2
-    with H.group('floor', cut=0, mirror=.42): pave(H, F, [T.nero, T.nightlac1, T.line1], x0, z0, mask, -.05, 1, 2); C = chart(); lay_(H, C, 15.5, 21.6, [H.look([c], rough=.10, vary=.03, tilt=.04, grain=1) for c in (0x101d3c, 0x1b2f58)] + [T.gold1, H.look([0xf4ead4], rough=.2, vary=.02, grain=1)], -.05, 2)
+    with H.group('floor', cut=0, mirror=.42): pave(H, F, [H.look([0x08070a, 0x0b0a0d, 0x0e0c11, 0x2e2831], veins(44, .014, 7, slab=20), rough=.08, vary=.05, tilt=.03), T.nightlac1, T.line1], x0, z0, mask, -.05, 1, 2); C = chart(); lay_(H, C, 15.5, 21.6, [H.look([c], rough=.10, vary=.03, tilt=.04, grain=1) for c in (0x101d3c, 0x1b2f58)] + [T.gold1, H.look([0xf4ead4], rough=.2, vary=.02, grain=1)], -.05, 2)
     with H.group('rugs', cut=0, mirror=0):
         w1 = wool(H, 0x1c2c50, 0x101a32, 0xa87c3c, 0x263b66); [lay_(H, crescents(q_(5.), q_(4.6)) + 1, x, 22, w1) for x in (10.2, 20.8)]; w2 = wool(H, 0x1c2c50, 0x101a32, 0xa87c3c, 0xd8ccb2); O = orbits(); lay_(H, O, 7.6, 14.6, w2); lay_(H, O[::-1], 23, 14.6, w2)
 
 
 def bar(R, H, T):
-    with H.group('bottles', cut=0): steppedbottles(R, T, 10.6, 20.4, 13.55)
+    with H.group('bottles', cut=0): steppedbottles(R, T, 10.7, 20.3, 13.55)
     with H.group('counter', cut=1): f = tambour(H, T, 10.55, 20.45, 16.15, 16.70, .40)
     put(R, 'bar_stool', *[(x, 17.12 - .4 * ((x - 15.5) / 5) ** 2, 180 + (i * 37) % 20 - 10) for i, x in enumerate((11.4, 13.4, 14.45, 16.55, 17.6, 19.6))], lo=True, tint=(.95, .62, .24)); put(R, 'glasses', (12.6, 16.15, 0, 1, 1.10), (17.1, 16.35, 80, 1, 1.10), model='glass_tumblers', lo=True); put(R, 'drum_lamp', (10.95, 16.1, 0, 1, 1.10), (20.05, 16.1, 0, 1, 1.10)); put(R, 'orchid_bowl', (18.6, 16.2, 0, .8, 1.10)); put(R, 'drinks_tray', (13.9, 16.35, 20, 1, 1.10))
     [R.lamp('point', at=(x, 1.52, 16.1), power=.35, radius=.12, color=CANDLE) for x in (10.95, 20.05)]
@@ -109,11 +109,11 @@ def terrace(R, H, T):
 
 def furnish(R, H, T):
     candle = lambda x, z, y=.75, p=.45: R.lamp('point', at=(x, y, z), power=p, radius=.05, color=CANDLE); navy = (.20, .30, .56); gold = (.92, .62, .22)
-    put(R, 'telescope', (10.6, 9.7, 180), (20.4, 9.7, 180)); put(R, 'sofa_long', *[(x, z, r) for x in (10.2, 20.8) for z, r in ((20.3, 0), (23.7, 180))], tint=navy); put(R, 'candle_table', *[(x + d, 22) for x in (10.2, 20.8) for d in (-.95, .95)]); [candle(x + d, 22, .80) for x in (10.2, 20.8) for d in (-.95, .95)]
-    put(R, 'tub_gold', (7.75, 22, 90), (23.25, 22, -90), (7.5, 10.6, 162), (22.5, 10.6, 198), *[(x, 26.2, r) for x, r in ((6.9, 50), (9.1, -50), (21.9, 50), (24.1, -50))], model='lounge_chair', tint=gold); put(R, 'tub_navy', (5.4, 10.6, 198), (24.6, 10.6, 162), model='lounge_chair', tint=navy); put(R, 'cocktail_table', (6.45, 9.9), (23.55, 9.9), (22.4, 17.5), (8, 26.9), (23, 26.9)); put(R, 'candle_trio', *[(x, z, 30 * i, .9, .80) for i, (x, z) in enumerate(((6.45, 9.9), (23.55, 9.9), (22.4, 17.5), (8, 26.9), (23, 26.9)))]); [candle(x, z, 1.05, .28) for x, z in ((6.45, 9.9), (23.55, 9.9), (22.4, 17.5), (8, 26.9), (23, 26.9))]
-    put(R, 'concert_piano', (8.15, 14.6, -90), dear=1); put(R, 'champagne_tower', (23, 14.4)); put(R, 'service_cart', (25, 12.7, -30, .85)); put(R, 'host_podium', (18, 25.6, 180), cut=0); rope(R, 12.2, 25.6, 0, 3, .9); put(R, 'floor_lantern', (12.3, 19.9, 0, .62), (18.7, 19.9, 0, .62)); [candle(x, 19.9, .8, .5) for x in (12.3, 18.7)]
+    put(R, 'telescope', (10.6, 9.7, 180), (20.4, 9.7, 180)); put(R, 'sofa_long', *[(x, z, r) for x in (10.2, 20.8) for z, r in ((20.3, 0), (23.7, 180))], tint=navy); put(R, 'candle_table', *[(x + d, 21.78) for x in (10.2, 20.8) for d in (-.95, .95)]); [candle(x + d, 21.78, .80) for x in (10.2, 20.8) for d in (-.95, .95)]
+    put(R, 'tub_gold', (7.75, 21.9, 90), (23.25, 21.9, -90), (7.5, 10.6, 162), (22.5, 10.6, 198), *[(x, 26.2, r) for x, r in ((6.9, 50), (9.1, -50), (21.9, 50), (24.1, -50))], model='lounge_chair', tint=gold); put(R, 'tub_navy', (5.4, 10.6, 198), (24.6, 10.6, 162), model='lounge_chair', tint=navy); put(R, 'cocktail_table', (6.45, 9.9), (23.55, 9.9), (22.4, 17.5), (8, 26.9), (23, 26.9)); put(R, 'candle_trio', *[(x, z, 30 * i, .9, .80) for i, (x, z) in enumerate(((6.45, 9.9), (23.55, 9.9), (22.4, 17.5), (8, 26.9), (23, 26.9)))]); [candle(x, z, 1.05, .28) for x, z in ((6.45, 9.9), (23.55, 9.9), (22.4, 17.5), (8, 26.9), (23, 26.9))]
+    put(R, 'concert_piano', (7.94, 14.6, -90), dear=1); put(R, 'champagne_tower', (23, 14.4)); put(R, 'service_cart', (24.5, 12.5, -30, .80)); put(R, 'host_podium', (18, 25.6, 180), cut=0); rope(R, 12.2, 26.02, 0, 3, .9); put(R, 'floor_lantern', (12.3, 19.9, 0, .62), (18.7, 19.9, 0, .62)); [candle(x, 19.9, .8, .5) for x in (12.3, 18.7)]
     put(R, 'velvet_booth', *[(x, z, r) for x, r in ((5.3, 90), (24.7, -90)) for z in (19.2, 22.9)], tint=navy); put(R, 'booth_table', *[(x, z, 0, .75) for x in (6.0, 24.0) for z in (19.2, 22.9)], model='candle_table'); [candle(x, z, .62, .32) for x in (6.0, 24.0) for z in (19.2, 22.9)]
-    put(R, 'kentia_brass', (4.85, 16.9, 20, .60), (25.15, 16.9, 110, .60), (5, 26.8, 60, .66), (25, 26.8, 200, .66)); put(R, 'hurricane_trio', *[(x, 7.95, 40 * i, .9, .30) for i, x in enumerate((8.7, 13.4, 18.1, 22.3))]); [candle(x, 7.95, .55, .16) for x in (8.7, 13.4, 18.1, 22.3)]
+    put(R, 'kentia_brass', (4.5, 16.5, 20, .60), (25.5, 16.5, 110, .60)); [pedestal_(R, H, T.darkbronze1, x, z) for x, z in ((4.45, 26.75), (25.72, 27.3))]; put(R, 'hurricane_trio', *[(x, 7.95, 40 * i, .9, .30) for i, x in enumerate((8.7, 13.4, 18.1, 22.3))]); [candle(x, 7.95, .55, .16) for x in (8.7, 13.4, 18.1, 22.3)]
 
 
 def hours(R):

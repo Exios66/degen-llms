@@ -66,7 +66,7 @@ def stage_(R, H, T):
             H.box(c - 2.7, 4.10, 6, c + 2.7, 4.25, 7.1, T.barn1); g = H.wall(c - 2.7, 4.25, 7.1, 0); L = q_(5.4); g.cells(0, 0, -2, L, 24, 0, T.barndark1); hang(T, g, flagstrip(L - 4, 20, 3), 2, 1, 0); g.cells(-1, 23, -4, L + 1, 26, 3, T.barnlight1); g.cells(-1, 26, -3, L + 1, 27, 2, T.gold1); g.cells(0, -6, 0, L, -5, 1, T.warmline); [g.cells(q_(i * 1.3 + .07) - 1, 27, -2, q_(i * 1.3 + .07) + 1, 30, 0, T.bulb) for i in range(5)]
     soul(R, H, T, 15, 4.75, 6.12)
     with H.group('rig', cut=0): rig(H, T.steel1, (8.0, 4.75, 7.6), (22.0, 4.75, 7.6), .15); [H.box(x - .025, 4.9, 7.575, x + .025, H_, 7.625, T.steel1) for x in (8.6, 12.2, 17.8, 21.4)]; [(H.box(x - .10, 4.38, 7.5, x + .10, 4.60, 7.7, T.case1)) for x in ((i - 3.5) * 1.62 + 15 for i in range(8))]; [(H.box(x - .32, 4.95, 7.68, x + .32, 5.28, 7.78, T.case1), [H.box(x + k - .10, 5.02, 7.78, x + k + .10, 5.22, 7.805, T.bulb) for k in (-.15, .15)]) for x in (10.95, 15, 19.05)]
-    put(R, 'drum_kit', (15, 7.55, 0, 1, SY + .25)); put(R, 'amp_stack', (12.7, 7, 0, 1, SY), (17.3, 7, 0, 1, SY)); put(R, 'guitar_stand', (19.8, 7.5, -14, 1, SY), (20.7, 7.7, -20, 1, SY)); put(R, 'upright_piano', (9.9, 7.8, 50, 1, SY)); put(R, 'mic_stand', (15, 10, 0, 1, SY), (12.4, 9.8, 0, .92, SY), (17.8, 9.8, 0, .92, SY)); put(R, 'double_bass', (19.2, 8.75, -10, 1, SY)); put(R, 'speaker_tower', (7.2, 10, 8, 1.15), (22.8, 10, -8, 1.15))
+    put(R, 'drum_kit', (15, 7.55, 0, 1, SY + .25)); put(R, 'amp_stack', (12.7, 7, 0, 1, SY), (17.3, 7, 0, 1, SY)); put(R, 'guitar_stand', (19.8, 7.5, -14, 1, SY), (20.7, 7.7, -20, 1, SY)); put(R, 'upright_piano', (9.9, 7.8, 50, 1, SY)); put(R, 'mic_stand', (15, 10, 0, 1, SY), (12.4, 9.8, 0, .92, SY), (17.8, 9.8, 0, .92, SY)); put(R, 'double_bass', (19.2, 8.75, -10, 1, SY)); put(R, 'speaker_tower', (8.75, 10.1, 8, 1, SY), (21.25, 10.1, -8, 1, SY))
     with H.group('bench', cut=0): H.box(10.55, SY, 8.3, 10.95, SY + .42, 8.7, T.case1); H.box(10.5, SY + .42, 8.25, 11.0, SY + .47, 8.75, T.velvet1)
     [line_array(H, T, x, 9.6, 5.5, 5, 'arrays') for x in (7.0, 23.0)]
 
@@ -76,24 +76,24 @@ def sides(R, H, T): balcony(R, H, T, X0, 6.6, 13.6, 1, name='balcony_w', seed=1)
 
 def bar(R, H, T):
     with H.group('counter', cut=1): capbar(R, H, T, 23.05, 16.5, 23.5)
-    backbar(R, H, T, X1, 16.3, 23.7, -90, 3, 2.75, .45, 1.7); put(R, 'bar_stool', *[(22.4, 17.3 + i * 1.35, -90 + (i * 23 % 20 - 10)) for i in range(5)], lo=True, tint=(.55, .12, .14)); put(R, 'glasses', (23.5, 17.7, 0, .9, 1.10), (23.5, 21.3, 80, .9, 1.10), model='glass_tumblers', lo=True)
+    backbar(R, H, T, X1, 16.3, 23.7, -90, 3, 2.75, .45, 1.7); put(R, 'bar_stool', *[(22.45, 18.0 + i * 1.0, -90 + (i * 23 % 20 - 10)) for i in range(5)], lo=True, tint=(.55, .12, .14)); put(R, 'glasses', (23.5, 17.7, 0, .9, 1.10), (23.5, 21.3, 80, .9, 1.10), model='glass_tumblers', lo=True)
     put(R, 'bar_lamp', (23.5, 16.9, 0, .8, 1.10), (23.5, 23.1, 0, .8, 1.10), model='drum_lamp'); [R.lamp('point', at=(23.4, 1.55, z), power=.6, radius=.1, color=BULB) for z in (16.9, 23.1)]
-    put(R, 'road_case', (25.3, 15.1, -90)); put(R, 'road_case2', (25.3, 15.1, -84, .8, .80), model='road_case')
+    put(R, 'road_case', (25.4, 15.62, -90)); put(R, 'road_case2', (25.4, 15.62, -84, .8, .80), model='road_case')
     with H.group('signs_e', cut=0): sign(R, T, 'Rhythm & Riffs', 25.2, 3.12, 20, -90, 4.6, .62, size=.34, rods=None, font='marc')
-    put(R, 'merch_stall', (4.85, 21.1, 90)); put(R, 'sauce_shelf', (4.02, 25.2, 90)); put(R, 'crossroads_post', (5.4, 23.4)); put(R, 'bottle_tree', (15.5, 20, 0, 1)); R.lamp('point', at=(15.5, 1.9, 20.7), power=1.6, radius=.25, color=(.34, .52, 1)); rope(R, 5.35, 14.0, 0, 2, .8)
+    put(R, 'merch_stall', (4.85, 21.1, 90)); put(R, 'sauce_shelf', (4.02, 25.2, 90)); put(R, 'crossroads_post', (5.62, 23.5)); put(R, 'bottle_tree', (15.5, 20, 0, 1)); R.lamp('point', at=(15.5, 1.9, 20.7), power=1.6, radius=.25, color=(.34, .52, 1)); rope(R, 5.35, 14.0, 0, 2, .8)
 
 
 def supper(R, H, T):
-    put(R, 'gingham_table', (7.6, 23.3), (10.7, 23.6), (7.2, 26), (10.2, 26.3)); tb = [(9.2, 17.6), (11.8, 18.6), (18.6, 17.6), (20.4, 19.2), (19, 21.8)]; put(R, 'cocktail_table', *tb, (21.2, 25.9)); put(R, 'stool_r', *[(x + k * .82, z + k * .2, k * 80) for i, (x, z) in enumerate(tb) if i % 2 == 0 for k in (-1, 1)], model='bar_stool', tint=(.62, .13, .16), lo=True); put(R, 'stool_t', *[(x + k * .82, z + k * .2, k * 80) for i, (x, z) in enumerate(tb) if i % 2 for k in (-1, 1)], model='bar_stool', tint=(.10, .34, .38), lo=True)
-    [R.lamp('point', at=(x, .75, z), power=.35, radius=.05, color=BULB) for x, z in ((7.6, 23.3), (10.7, 23.6), (7.2, 26), (10.2, 26.3))]
-    put(R, 'sofa', (21.2, 24.5, 0), model='sofa_3', tint=(.50, .10, .14)); put(R, 'chair', (23.4, 25.9, -80), (19, 25.9, 80), model='lounge_chair', tint=(.10, .33, .38)); put(R, 'potted_palm', (25.2, 27.0, 0, .95), (12.6, 27.1, 90, .75)); put(R, 'potted_monstera', (17.8, 27.1, 0, .8))
+    put(R, 'gingham_table', (7.6, 23.5), (10.7, 23.6), (7.2, 26), (10.2, 26.3)); tb = [(9.5, 17.5), (11.5, 18.5), (18.5, 17.5), (20.5, 19.5), (18.5, 21.5)]; put(R, 'cocktail_table', *tb, (21.2, 25.9)); put(R, 'stool_r', *[(x + k * .52, z + k * .52, k * 45) for i, (x, z) in enumerate(tb) if i % 2 == 0 for k in (-1, 1)], model='bar_stool', tint=(.62, .13, .16), lo=True); put(R, 'stool_t', *[(x + k * .52, z + k * .52, k * 45) for i, (x, z) in enumerate(tb) if i % 2 for k in (-1, 1)], model='bar_stool', tint=(.10, .34, .38), lo=True)
+    [R.lamp('point', at=(x, .75, z), power=.35, radius=.05, color=BULB) for x, z in ((7.6, 23.5), (10.7, 23.6), (7.2, 26), (10.2, 26.3))]
+    put(R, 'sofa', (21.2, 24.5, 0), model='sofa_3', tint=(.50, .10, .14)); put(R, 'chair', (23.4, 25.9, -80), (19, 25.9, 80), model='lounge_chair', tint=(.10, .33, .38)); put(R, 'potted_palm', (25.55, 27.45, 0, .66), (12.5, 27.45, 90, .60)); put(R, 'potted_monstera', (17.5, 27.45, 0, .62))
     with H.group('podium', cut=1):
         x, z = 12.4, 21.2; H.box(x - .45, 0, z - .25, x + .45, 1.05, z + .25, T.barn1); H.box(x - .5, 1.05, z - .3, x + .5, 1.10, z + .3, T.barnlight1); w = H.wall(x, 0, z + .25, 0); hang(T, w, folk('heart', 28, 20, 0), -14, 5, 0); w.frame(-16, 3, 16, 27, 2, 2, T.gold1); w.cells(-17, 29, 0, 17, 40, 1, T.barndark1)
     words(R, 'Crossroads', x, .80, z + .285, 0, .15, .02, 'brass', wide=.78)
 
 
 def lamps(R, H, T):
-    lintel(R, X0 - .2, X1 + .2, H_, 27.9)
+    lintel(R, X0 - .2, X1 + .2, H_ - .06, 27.44)
     with H.group('ceiling', cut=0):
         H.box(X0 - .1, H_, Z0 - .1, X1 + .1, H_ + .1, Z1 + .1, T.barndark); H.box(14, 3.2, Z1, 17, 3.3, 29.4, T.barndark); H.box(2, 3.0, 14, 4.0, 3.1, 17, T.barndark)
         for z in (12, 16, 20, 24): H.box(X0, H_ - .35, z - .15, X1, H_, z + .15, T.barn); H.box(X0, H_ - .375, z - .10, X1, H_ - .35, z + .10, T.gold1)

@@ -36,9 +36,8 @@ BALCONY_SIGHTS = [
      "day": {"text": "The beam is off by day. Forty thousand moths are asleep in there, and every one of them thinks it was the headliner."}},
     {"id": "wheel", "name": "The big wheel", "text": "One turn takes half an hour. Somebody up there is being proposed to. Somebody always is."},
     {"id": "tower", "name": "The little Paris", "text": "Half the size of the real one, and twice as many places to buy a hot dog."},
-    {"id": "fountains", "name": "The fountains", "text": "A thousand jets, all in time. The hotel next door has a hose, and tries."},
-    {"id": "sphere", "name": "The great round thing", "text": "Tonight it is an enormous eye. It blinks. You wave, to be polite.",
-     "day": {"text": "It is an enormous eye, even by day. It blinks. You wave, to be polite."}},
+    {"id": "green", "name": "The big green hotel", "text": "Five thousand rooms. Somebody in one of them is leaning on a rail and looking back at you."},
+    {"id": "sphere", "name": "The great round thing", "text": "An eye, then the moon, then a smiling face the size of a hotel. You wave, to be polite."},
     {"id": "plane", "name": "The last flight out", "text": "Two hundred people going home with a story, and one of them with a stuffed shark.",
      "day": {"name": "A flight home"}},
 ]

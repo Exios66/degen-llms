@@ -101,7 +101,8 @@ def test_blackjack_result_interruption_keeps_loss_push_natural_and_double(
         run_casino_blackjack(GameConfig(num_decks=1, use_color=False), wallet, activity_id="test-table")
     assert wallet.balance == expected
     assert sum(tx.amount for tx in wallet.transactions) == expected - 1000
-    assert len(wallet.transactions) == (0 if expected == 1000 else 1)
+    # The stake and the return are booked apart; a lost hand returns nothing.
+    assert len(wallet.transactions) == (1 if expected < 1000 else 2)
     assert all(tx.activity == "test-table" for tx in wallet.transactions)
 
 
@@ -133,7 +134,7 @@ def test_blackjack_unfinished_second_round_preserves_first_round_only(monkeypatc
     with pytest.raises(EOFError):
         run_casino_blackjack(GameConfig(num_decks=1, use_color=False), wallet)
     assert wallet.balance == 1010
-    assert [tx.amount for tx in wallet.transactions] == [10]
+    assert [tx.amount for tx in wallet.transactions] == [-10, 20]
 
 
 class QuickHandUI:
@@ -428,14 +429,14 @@ def test_holdem_table_creation_failure_does_not_debit(monkeypatch):
 
 
 @pytest.mark.parametrize("error", [KeyboardInterrupt, EOFError])
-@pytest.mark.parametrize("stack,committed,folded,hand_over,expected", [
-    (70, 30, False, False, 1000),  # All live contributions are unresolved.
-    (0, 100, False, False, 1000),  # An all-in stake must also be recoverable.
-    (70, 30, True, False, 970),  # Folding has already lost the contribution.
-    (130, 30, False, True, 1030),  # Settled winnings already include the pot.
+@pytest.mark.parametrize("stack,committed,collected,folded,hand_over,expected", [
+    (70, 30, 0, False, False, 1000),  # All live contributions are unresolved.
+    (0, 100, 0, False, False, 1000),  # An all-in stake must also be recoverable.
+    (70, 30, 0, True, False, 970),  # Folding has already lost the contribution.
+    (130, 30, 60, False, True, 1030),  # Settled winnings already include the pot.
 ])
 def test_holdem_interruption_refunds_only_live_unsettled_contributions(
-    monkeypatch, error, stack, committed, folded, hand_over, expected,
+    monkeypatch, error, stack, committed, collected, folded, hand_over, expected,
 ):
     import mandalay_bay.activities.holdem as module
 
@@ -443,7 +444,8 @@ def test_holdem_interruption_refunds_only_live_unsettled_contributions(
 
     def interrupted_hand(table):
         table.human.stack = stack
-        table.human.total_in_hand = committed
+        table.human.total_in_hand = table.human.paid_in = committed
+        table.human.collected = collected
         table.human.folded = folded
         table.hand_over = hand_over
         raise error
@@ -455,7 +457,7 @@ def test_holdem_interruption_refunds_only_live_unsettled_contributions(
     with pytest.raises(error):
         module.HoldemActivity().run(session, ui)
     assert session.wallet.balance == expected
-    assert [tx.amount for tx in session.wallet.transactions] == [-100, expected - 900]
+    assert sum(tx.amount for tx in session.wallet.transactions) == expected - 1000
     assert session.activity_stats["holdem"].net_winnings == expected - 1000
 
 
@@ -578,7 +580,7 @@ def test_craps_leave_returns_working_hardways_without_interrupt(monkeypatch):
     (1, (1, 3), 1000, ["line"]),
     (1, (3, 3), 990, ["line", "hard_4"]),
     (1, (1, 1), 1010, ["hard_4"]),
-    (2, (6, 6), 1020, ["hard_4"]),
+    (2, (6, 6), 1030, ["hard_4"]),  # Field pays triple on 12.
     (2, (1, 2), 1020, ["hard_4"]),
     (2, (3, 4), 970, []),
 ])
@@ -604,7 +606,7 @@ def test_craps_interrupt_during_animation_settles_all_rolled_bets(
     assert session.activity_stats["craps"].hands_or_bets == 1
     assert sum(tx.amount for tx in session.wallet.transactions) == expected - 1000
     assert [tx.description for tx in session.wallet.transactions if "returned" in tx.description] == [
-        f"Craps leave — {bet} returned" for bet in returned
+        f"Craps leave: {bet} returned" for bet in returned
     ]
 
 

@@ -37,7 +37,9 @@ await test("normal closure sums all nodes and the selected branch across reputat
   h.manager._advance(nodes.opening);
   h.manager._pickChoice(nodes.choice.choices[0]);
   h.manager._advance(nodes.ending);
-  assert.deepEqual(await result, { action: "close", flag: undefined, reputation: { staff: 5, vip: 0, locals: 4 } });
+  // hadChoices is set while a node is drawn, which this harness replaces.
+  const { hadChoices: _, ...outcome } = await result;
+  assert.deepEqual(outcome, { action: "close", flag: undefined, reputation: { staff: 5, vip: 0, locals: 4 } });
   assert.deepEqual(nodes, original, "reputation accumulation must not mutate dialogue data");
   assert.deepEqual(h.flags, []);
   assert.equal(h.closes(), 1);

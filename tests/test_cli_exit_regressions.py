@@ -92,15 +92,15 @@ def test_confirmed_corrupt_slot_overwrite_creates_requested_session(tmp_path, mo
     assert (tmp_path / "slot_1.json").read_bytes() == untouched
 
 
-@pytest.mark.parametrize("occupied,expected", [(False, "is empty"), (True, "may be damaged")])
+@pytest.mark.parametrize("occupied,expected", [(False, "is empty"), (True, "not readable JSON")])
 def test_unloadable_slot_reports_empty_or_damaged(tmp_path, occupied, expected, capsys):
     path = tmp_path / "slot_1.json"
     if occupied:
         path.write_text("broken save")
     with pytest.raises(SystemExit) as result:
         casino_main.main(["--slot", "1", "--save-dir", str(tmp_path), "--no-color"])
-    assert result.value.code == 0
-    assert expected in capsys.readouterr().out
+    assert result.value.code == 2
+    assert expected in capsys.readouterr().err
     assert path.exists() == occupied
     if occupied:
         assert path.read_text() == "broken save"

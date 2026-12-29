@@ -45,14 +45,14 @@ test("save-create deep link opens the picker rather than an undefined slot form"
   assert.deepEqual(h.views, [{ name: "save-picker", data: {} }]);
 });
 
-test("ordinary, missing and unknown deep views preserve navigation semantics", () => {
+test("missing deep views stay put, unknown ones say so and known ones open", () => {
   const h = deepViewHarness();
   h.apply(null);
   h.apply("");
   h.apply("unknown");
-  assert.deepEqual(h.views, []);
+  assert.deepEqual(h.views, [{ name: "not-found", data: { requestedView: "unknown" } }]);
   h.apply("roulette");
-  assert.deepEqual(h.views, [{ name: "roulette", data: {} }]);
+  assert.deepEqual(h.views.at(-1), { name: "roulette", data: {} });
 });
 
 // Minimal Element double implementing the selector subset used by this handler,
@@ -85,6 +85,8 @@ function keyboardHarness({ view = "blackjack-play", phoneOpen = false, pending =
     rewardsPhone: { isOpen: () => phoneOpen, toggle() { toggles++; } },
     isInCasinoView: () => true,
     render() { renders++; },
+    // Number keys and the menu belong to the page, which has no part in these cases.
+    handleMenuKey: () => false, overlayOwnsKeys: () => false,
   });
   return {
     actions, renders: () => renders, toggles: () => toggles,

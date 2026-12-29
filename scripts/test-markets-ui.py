@@ -147,7 +147,8 @@ def main() -> int:
         saved = page.evaluate(SAVED)
         last = saved["desk"]["blotter"][0]
         assert last["kind"] == "Expired" and saved["chips"] == CHIPS + last["pnl"], (last, saved["chips"])
-        assert ("win" if last["pnl"] > 0 else "lose") in page.locator(".trading__status").inner_text()
+        said = page.locator(".trading__status").inner_text()
+        assert ("win" if last["pnl"] > 0 else "lose" if last["pnl"] < 0 else "stake back") in said, (last["pnl"], said)
         page.keyboard.press("0")
         page.wait_for_timeout(200)
         assert page.evaluate(SAVED)["stats"]["trading_desk"]["netWinnings"] == last["pnl"]

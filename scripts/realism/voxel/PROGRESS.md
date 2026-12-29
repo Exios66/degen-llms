@@ -15,6 +15,7 @@ Checkpoint of 29 December 2026. Work goes on; this file is brought up to date wi
   - sky_bridge: a guest in the telescope; the simple room hardly takes over from afar. excalibur_courtyard: Maya stands in a wall; too few parts have a simple level. luxor_atrium: too few parts have a simple level.
 - The scripts of shark_reef, mandalay_place, house_of_blues, hob_green_room, luxor_atrium and excalibur_courtyard were changed after their last `pack`: pack them again.
 - **Modelled, light still to be worked out**: convention_center, ultra_arena, spa, delano_wing.
+- strip_excalibur still shows the older neon martini (`stripRelic` in `R.keep`) until it is drawn in cubes; the thing called `martini` is a glass of 15 cm.
 - A room that is not listed keeps its older look and stays playable.
 
 Each room is one script in `rooms/`; `README.md` ("Converting a room", "Near and far") and `../world/README.md` tell how to build, bake and pack it. The bakes themselves are not kept in the repository: they can be made again from the scripts (30 to 70 minutes a room).

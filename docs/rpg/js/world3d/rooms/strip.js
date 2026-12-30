@@ -128,7 +128,7 @@ const strip_luxor = {
   signed: ["strip_sidewalk"],
   theme: { ...BOULEVARD, floors: { ...BOULEVARD.floors, SAND: "sand", PATH: "onyxRunner", VIP: "onyxRunner" }, patches: ROAD_PATCHES, key: { color: 0xffc08a, intensity: 1.5 }, ambient: { sky: 0x98b2c8, intensity: 1 } },
   tiles: [{ tile: "WATER", x: 6, y: 4, w: 5, h: 3 }, { tile: "WATER", x: 5, y: 21, w: 5, h: 4 }],
-  npcs: { strip_vendor_viv: { x: 21, y: 19, direction: "down" }, photographer_pam: { x: 22, y: 10, direction: "up" } },
+  npcs: { strip_vendor_viv: { x: 18, y: 19, direction: "down" }, photographer_pam: { x: 22, y: 10, direction: "up" } },
   props: [
     ...boulevard([["cabrio", 0x2fb6b4], ["taxi", 0xf2b51d], ["sport", 0xe07a28], ["poster", null, "camel"], ["sedan", 0x2f7d44], ["limo", 0xf4efe4]], [["suv", 0xd8d4d0], ["bus", 0xb3263e, "TOMB IT MAY CONCERN"], ["sport", 0x6b3a8c], ["taxi", 0xf2b51d], ["sedan", 0x6b1d34], ["coupe", 0x4ab0d8]]),
     ...night(5, [[11, 15.4], [24.2, 18.4], [19.2, 11.2]]),
@@ -175,10 +175,10 @@ const strip_luxor = {
   crowd: [
     guest("Khalid", { at: [6.8, 10.2], r: -30, pose: "wave", look: { outfit: "robe", color: 0xf2ead8, hat: "sunhat" } }), guest("Marigold", { at: [8, 11], r: -120, pose: "photo", look: { outfit: "cocktail" } }),
     guest("Cleo", { at: [17, 21.2], r: -20, pose: "wave", look: { outfit: "showgirl", hat: "plume", color: 0xd8a23a } }), guest("Nefer", { at: [18.2, 20.9], r: 10, pose: "wave", look: { outfit: "showgirl", hat: "plume", color: 0x1f4f9a } }), guest("Clifford", { at: [17.7, 22.9], r: 180, pose: "photo", look: { outfit: "polo", hat: "cap", carry: "camera" } }),
-    guest("Ingrid", { at: [23.2, 8], r: 170, pose: "look_up" }), guest("Matteo", { at: [24.2, 7.9], r: 190, pose: "point" }), guest("Poppy", { at: [9.8, 20.6], r: 10, pose: "talk", look: { carry: "balloon" } }), guest("Rufus", { path: [[16.6, 19], [16.6, 25.6]], look: { carry: "suitcase", outfit: "hoodie" } }), guest("Agnes", { path: [[17, 8.6], [17, 3.4]], look: { carry: "bag" } }),
+    guest("Ingrid", { at: [23.2, 8], r: 170, pose: "look_up" }), guest("Matteo", { at: [24.2, 7.9], r: 190, pose: "point" }), guest("Poppy", { at: [9.8, 20.6], r: 10, pose: "talk", look: { carry: "balloon" } }), guest("Rufus", { path: [[16.6, 19], [16.6, 25.6]], look: { carry: "suitcase", outfit: "hoodie" } }), guest("Agnes", { path: [[16.4, 8.6], [16.4, 3.4]], look: { carry: "bag" } }),
     guest("Desmond", { at: [10.7, 22.6], r: -90, pose: "lean" }), guest("Luz", { at: [4.2, 22.4], r: 90, pose: "phone" }), guest("Tobias", { path: [[25.8, 20.4], [18.4, 20]] }), guest("Greta", { at: [5.4, 4.6], r: 80, pose: "look_up" }),
     guest("Seraphina", { at: [20.9, 7.8], r: 0, pose: "cheer" }), guest("Yevgeny", { at: [22.4, 21.2], r: 180 }), guest("Winifred", { at: [20.6, 21.3], r: 170, pose: "cheer" }),
-    guest("Tallulah", { at: [22.6, 23.7], r: 90, pose: "sit" }), guest("Bartholomew", { at: [24.2, 23.7], r: -90, pose: "drink" }), guest("Nnamdi", { at: [8.1, 9.8], r: 180, pose: "sit" }),
+    guest("Tallulah", { at: [22.6, 23.6], r: 90, pose: "sit" }), guest("Bartholomew", { at: [24.2, 23.6], r: -90, pose: "sit" }), guest("Nnamdi", { at: [8.1, 9.8], r: 180, pose: "sit" }),
     guest("Ottoline", { path: [[19.4, 7.8], [19.4, 10.6]] }), guest("Dmitri", { path: [[13.6, 20], [13.6, 26]] }), guest("Evangeline", { path: [[10.8, 19.9], [4, 19.9]] }),
     guest("Valentina", { at: [11.6, 24.2], r: 90, pose: "sit" }), guest("Quentin", { path: [[17, 25.4], [20.8, 25.2], [20.8, 22]] }),
   ],

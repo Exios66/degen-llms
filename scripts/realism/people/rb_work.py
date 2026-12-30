@@ -240,7 +240,7 @@ class Clip:
             pball, pheel = a + R @ ball_r, a + R @ heel_r
             off = np.zeros((n, 3))
             state = np.where(on_ball, 1, np.where(on_heel, 2, 0))
-            spot = None
+            spot = kind = None
             for i in range(n):
                 if state[i] == 0:
                     spot = None

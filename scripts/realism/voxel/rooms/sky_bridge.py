@@ -49,7 +49,7 @@ def sunrise(m):
     """rays and two rings round the middle of a bay's foot, a full disc in them"""
     def on(X, Y, Z):
         u, v = Z - m, Y - .35; r = np.hypot(u, v); w = np.arctan2(v, u) / math.pi * 14 + .5; ray = (np.abs(np.mod(w, 1) - .5) * math.pi / 14 * r < .026) & ((np.floor(w) % 2 < 1) | (r > .56))
-        return (r < .16) | (np.abs(r - .26) < .028) | ((r > .26) & ray) | ((np.abs(r - .56) < .022)) | (np.abs(u) > .85) | (v < .05)
+        return (r < .16) | (np.abs(r - .26) < .028) | ((r > .26) & ray) | (np.abs(r - .56) < .022) | (np.abs(u) > .85) | (v < .05)
     return on
 
 

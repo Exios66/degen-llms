@@ -135,7 +135,7 @@ def fallen(v):
 @thing('lotus_pads', cell=.0125, far='half', third=1)
 def pads(v):
     """leaves, three blossoms and tall reeds; the water stands at 0"""
-    for x, z, r, a in ((-.30, .10, .24, 0), (.20, .25, .20, 2), (.05, -.22, .26, 4), (.42, -.12, .17, 1), (-.10, .45, .15, 3)): v.sdf(lambda X, y, Z, x=x, z=z, r=r, a=a: (np.hypot(X - x, Z - z) < r) & ~((np.abs(np.mod(np.arctan2(X - x, Z - z) - a, tau) - .2) < .2)), (x - r, 0, z - r), (x + r, .0125, z + r), speck('leaf #2f8a4a', 'leaf #3a9a56', w=(2, 1)))
+    for x, z, r, a in ((-.30, .10, .24, 0), (.20, .25, .20, 2), (.05, -.22, .26, 4), (.42, -.12, .17, 1), (-.10, .45, .15, 3)): v.sdf(lambda X, y, Z, x=x, z=z, r=r, a=a: (np.hypot(X - x, Z - z) < r) & ~(np.abs(np.mod(np.arctan2(X - x, Z - z) - a, tau) - .2) < .2), (x - r, 0, z - r), (x + r, .0125, z + r), speck('leaf #2f8a4a', 'leaf #3a9a56', w=(2, 1)))
     for x, z, y, c in ((-.22, .16, .12, 'petal #f4a8c8'), (.14, -.12, .20, 'petal #a8c0f8'), (.34, .18, .10, 'petal #fff0f4')):
         v.box(x - .0125, x + .0125, 0, y, z - .0125, z + .0125, 'leaf #2f7a40')
         for k in range(10): a = tau * k / 10; r = .055 if k % 2 else .085; v.tube([(x, y, z), (x + r * math.sin(a), y + .05, z + r * math.cos(a)), (x + r * 1.25 * math.sin(a), y + .12, z + r * 1.25 * math.cos(a))], (.022, .028, .010), c)

@@ -22,7 +22,7 @@ def tufted(T, w, u0, v0, u1, v1, look=None, P=16, Q=20, d=0):
     n, m = u1 - u0, v1 - v0
     if n < 6 or m < 6: return
     i, j = np.meshgrid(np.arange(n), np.arange(m), indexing='ij'); x = np.abs(np.mod(i - n // 2, P) - P / 2 + .5) / (P / 2); y = np.abs(np.mod(j, Q) - Q / 2 + .5) / (Q / 2); s = np.abs(x + y - 1); L = look or (T.winedeep1, T.wine1); B = np.zeros((n, m, 3), np.uint16); a, b = L[0].ids(), L[1].ids(); t = (noise(i * .2, j * .2, 0 * i, 3) > 0) * 1; B[:, :, 0] = np.array(a)[t % len(a)]; q = s > .13; B[:, :, 1][q] = np.array(b)[t[q] % len(b)]; q = s > .42; B[:, :, 2][q] = np.array(b)[t[q] % len(b)]
-    c = ((np.mod(i - n // 2, P) < 1) | (np.mod(i - n // 2, P) > P - 2)) & ((np.abs(np.mod(j, Q) - Q / 2 + .5) < 1)); e = ((np.abs(np.mod(i - n // 2, P) - P / 2 + .5) < 1) & ((np.mod(j, Q) < 1) | (np.mod(j, Q) > Q - 2))); B[:, :, 1][c | e] = T.gold1.ids()[0]; w.stamp(B, u0, v0, d)
+    c = ((np.mod(i - n // 2, P) < 1) | (np.mod(i - n // 2, P) > P - 2)) & (np.abs(np.mod(j, Q) - Q / 2 + .5) < 1); e = ((np.abs(np.mod(i - n // 2, P) - P / 2 + .5) < 1) & ((np.mod(j, Q) < 1) | (np.mod(j, Q) > Q - 2))); B[:, :, 1][c | e] = T.gold1.ids()[0]; w.stamp(B, u0, v0, d)
 
 
 def clubwall(R, T, w, u0, u1, h, bays=None, power=1.0, skip=()):

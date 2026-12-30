@@ -457,7 +457,7 @@ def heart(v): v.sdf(lambda x, y, z: (np.hypot(x, z) < .5 * (1 - y / .5) ** .6 * 
 def ruin(v):
     """drums of a column that fell, two jars, a starfish"""
     C = 'stone #e2bf85'; M = 'leaf #5f7a34'
-    for i in range(3): x = -.78 + .62 * i; z = -.12 + .12 * (i % 2); v.sdf(lambda X, Y, Z, x=x, z=z: (np.hypot(Y - .33, Z - z) < .33 * (1 - .07 * (np.cos(np.arctan2(Y - .33, Z - z) * 12) < -.5))) & (np.abs(X - x) < .27), (x - .3, 0, z - .35), (x + .3, .68, z + .35), bands(lambda X, Y, Z, x=x: ((np.abs(np.abs(X - x) - .20) < .025)) * 1, C, 'stone #b8643a'))
+    for i in range(3): x = -.78 + .62 * i; z = -.12 + .12 * (i % 2); v.sdf(lambda X, Y, Z, x=x, z=z: (np.hypot(Y - .33, Z - z) < .33 * (1 - .07 * (np.cos(np.arctan2(Y - .33, Z - z) * 12) < -.5))) & (np.abs(X - x) < .27), (x - .3, 0, z - .35), (x + .3, .68, z + .35), bands(lambda X, Y, Z, x=x: (np.abs(np.abs(X - x) - .20) < .025) * 1, C, 'stone #b8643a'))
     J = bands(lambda x, y, z: (np.abs(np.mod(y * 7, 1) - .5) < .12) * 1, 'stone #b8643a', 'stone #14707a'); prof = [(.09, 0), (.10, .04), (.22, .28), (.20, .46), (.08, .60), (.08, .70), (.13, .75)]; v.lathe(prof, .93, .32, J); v.cyl(.93, .32, .66, .78, .055, c=DARK, mode='cut'); [v.tube([(.93 + s * .08, .68, .32), (.93 + s * .22, .62, .32), (.93 + s * .20, .46, .32)], .02, 'stone #b8643a') for s in (-1, 1)]
     with v.at(.40, .17, .42, rz=80, ry=20): v.lathe([(a * .75, b * .75 - .25) for a, b in prof], 0, 0, J)
     [v.ball(x, .64, z, .10, .035, .08, M) for x, z in ((-.80, -.12), (-.2, .0), (.42, -.14))]

@@ -140,6 +140,12 @@ check("things of cubes: each has its files, leaner from afar, small enough, and 
   assert.ok(sum < 12e6, `${(sum / 1e6).toFixed(1)} MB of things`); atlas.dispose();
   for (const id of rooms) for (const { is, at } of json(`${id}/room.json`).things ?? []) { assert.ok(list[is], `${id}: there is no ${is}`); assert.ok(at.length && at.every((place) => place.length >= 3 && place.every(Number.isFinite)), `${id}: ${is} stands nowhere`); }
 });
+const { fetch: online } = globalThis; globalThis.fetch = async (url) => new Response(readFileSync(fileURLToPath(url)));
+const glasses = new Things([{ is: "martini", at: [[1, 0, 1]] }, { is: "card_hand", at: [[2, 0, 1]] }, { is: "street_lamp", at: [[4, 0, 1]] }], { quality: "medium", probes: [{ at: new Vector3(), uniforms: { uBoxMin: { value: new Vector3() }, uBoxMax: { value: new Vector3(9, 9, 9) } } }], materials: { get: () => { const made = new MeshPhysicalMaterial(); made.defines = {}; return made; } } });
+const poured = await glasses.ready.then(() => null, (error) => error); globalThis.fetch = online;
+check("a thing with nothing left of its cubes from afar does not cost the room its furniture", () => {
+  assert.ifError(poured); const cubes = glasses.meshes.filter((o) => o.name === "things-cubes"); assert.equal(cubes.length, 2, "the martini keeps its fine cubes; the lamp, which is tall, lies in a heap of its own"); assert.ok(glasses.placed.length > 2); const feet = glasses.feet(); assert.equal(feet.length, 1, "only the lamp darkens the floor"); assert.ok(feet[0].wide > 0.1 && feet[0].deep > 0.1);
+});
 check("things show the levels their quality can bear", () => {
   const things = Object.assign(Object.create(Things.prototype), { placed: [] }); const eye = new Vector3(0, 2, 0); const made = () => Array.from({ length: 12 }, (_, i) => ({ mesh: { bring() {} }, id: i, is: `thing ${i}`, levels: [0, 1, 2], level: 2, fine: true, cells: [0.0125, 0.025, 0.05], count: [40000, 10000, 3000], middle: new Vector3(0, 1, -2 - i * 3), reach: 1 }));
   SHARED.uFocus.value.set(0, 0, -5); const extra = {};

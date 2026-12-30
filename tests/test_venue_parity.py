@@ -43,7 +43,7 @@ CASES = [
     for web, cli, names in TWINS for name in names
 ]
 # The browser draws these; the CLI has no use for them.
-WEB_ONLY = {"cast", "at", "rapport"}
+WEB_ONLY = {"cast", "at", "rapport", "key", "top"}
 ALIASES = {"set_flag": "egg"}
 
 DUMP = r"""

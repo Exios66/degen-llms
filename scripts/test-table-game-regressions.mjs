@@ -191,7 +191,7 @@ test("craps refuses bad wagers without touching any chips", () => {
   assert.deepEqual(table.bets, { pass: 40 });
 });
 test("roulette refuses bad layouts, and settles mixed bets once", () => {
-  for (const bets of [{}, { red: 4 }, { "straight:7": 5.5 }, { "straight:37": 5 }, { red: 60 }, { red: NaN }]) assert(layoutProblem(bets, { minBet: 5, balance: 50 }), JSON.stringify(bets));
+  for (const bets of [{}, { red: 4 }, { "straight:7": 5.5 }, { "straight:37": 5 }, { red: 60 }, { red: NaN }, { red: -5 }, { red: Infinity }, { red: "25" }, { red: 2 ** 53 }, { "straight:-1": 5 }, { "straight:7": 4 }]) assert(layoutProblem(bets, { minBet: 5, balance: 50 }), JSON.stringify(bets));
   assert.equal(layoutProblem({ "straight:7": 2, "split:7-8": 3, red: 5 }, { minBet: 5, balance: 50 }), null);
   const spin = settleSpin({ "straight:7": 2, "split:7-8": 3, red: 5, dozen2: 5 }, 7);
   assert.equal(spin.returned, 2 * 36 + 3 * 18 + 10);

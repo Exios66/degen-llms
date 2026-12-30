@@ -1,141 +1,48 @@
-/**
- * Procedural Web Audio BGM / SFX for the RPG (no external files).
- */
-export class AudioManager {
-  constructor() {
-    this.ctx = null;
-    this.unlocked = false;
-    this.currentLoop = null;
-    this.gain = null;
-    this.muted = false;
-  }
+/** The walk's own names for sounds, played by the resort's shared sound engine. */
+import { armSound, footstep, setScene, sfx } from "../../../js/sound.js";
+import { TILE } from "./MapTiles.js";
 
-  unlock() {
-    if (this.unlocked) return;
-    const AC = window.AudioContext || window.webkitAudioContext;
-    if (!AC) return;
-    this.ctx = new AC();
-    this.gain = this.ctx.createGain();
-    this.gain.gain.value = 0.12;
-    this.gain.connect(this.ctx.destination);
-    this.unlocked = true;
-    if (this.ctx.state === "suspended") this.ctx.resume();
-  }
+const EFFECT = { win: "bigWin", secret: "unlock", denied: "error" };
 
-  setMuted(m) {
-    this.muted = m;
-    if (this.gain) this.gain.gain.value = m ? 0 : 0.12;
-  }
+/** The band for each `bgm` name a map can carry. */
+const BED = { casino: "casino", secret: "lounge", encounter: "club", title: "water", lobby: "hotel" };
 
-  /**
-   * @param {"title"|"lobby"|"casino"|"encounter"|"victory"|"secret"} track
-   */
-  playBgm(track) {
-    if (!this.unlocked || !this.ctx || this.muted) return;
-    this.stopBgm();
-    const freqs = {
-      title: [196, 247, 294, 330],
-      lobby: [220, 277, 330, 370],
-      casino: [165, 196, 247, 294],
-      encounter: [130, 164, 196, 246],
-      victory: [262, 330, 392, 523],
-      secret: [110, 138, 164, 207],
-    }[track] ?? [220, 277, 330];
+/** Each room: what the place sounds like, which no other room shares, and its band where the map's own `bgm` does not fit. */
+export const ROOMS = {
+  registration_lobby: { air: "lobby" }, hotel_tower: { air: "lifts" }, guest_corridor: { air: "hall", band: "calm" }, guest_room: { air: "hush", band: "calm" },
+  delano_wing: { air: "suites", band: "hotel" }, spa: { air: "spa", band: "water" }, gentlemans_club: { air: "velvet" }, staff_corridor: { air: "service" },
+  main_resort: { air: "floor" }, casino_floor_south: { air: "south", band: "casino" }, high_limit_salon: { air: "salon" },
+  race_sports_book: { air: "sports", band: "casino" }, foundation_room: { air: "members" },
+  betty_bar: { air: "bar", band: "lounge" }, skyfall_lounge: { air: "sky", band: "lounge" }, house_of_blues: { air: "crowd", band: "club" }, hob_green_room: { air: "backstage" },
+  mandalay_place: { air: "shops" }, sky_bridge: { air: "bridge" }, convention_center: { air: "expo" }, ultra_arena: { air: "arena" },
+  reef_tunnel: { air: "reef", band: "water" }, shark_reef: { air: "jungle", band: "water" },
+  mandalay_beach: { air: "beach", band: "pool" }, cabana_row: { air: "cabanas", band: "pool" }, beach_club: { air: "party", band: "pool" }, rave_stage: { air: "rave", band: "club" },
+  strip_sidewalk: { air: "street", band: "strip" }, strip_luxor: { air: "luxor", band: "strip" }, strip_excalibur: { air: "fair", band: "strip" },
+  luxor_atrium: { air: "tomb" }, excalibur_courtyard: { air: "court", band: "strip" }, valet_garage: { air: "garage", band: "strip" },
+};
 
-    const oscs = [];
-    freqs.forEach((f, i) => {
-      const osc = this.ctx.createOscillator();
-      const g = this.ctx.createGain();
-      osc.type = i % 2 === 0 ? "triangle" : "sine";
-      osc.frequency.value = f;
-      g.gain.value = 0.04 / (i + 1);
-      osc.connect(g);
-      g.connect(this.gain);
-      osc.start();
-      oscs.push({ osc, g });
-    });
+/** What each floor is underfoot: by the name of the floor, or by the kind of tile on the floor plan. */
+const UNDERFOOT = {
+  casinoCarpet: "carpet", pitCarpet: "carpet", hotelCarpet: "carpet", clubCarpet: "carpet",
+  lobbyMarble: "stone", blackMarble: "stone", onyxRunner: "stone", border: "stone",
+  deckStone: "wet", reefStone: "wet", spaStone: "wet", stageBoards: "wood", parquet: "wood", deckWood: "wood",
+  sand: "sand", asphalt: "grit", concrete: "grit", ice: "ice",
+  [TILE.LOBBY]: "stone", [TILE.VIP]: "stone", [TILE.PATH]: "stone", [TILE.TRIM]: "stone", [TILE.AQUA]: "wet", [TILE.SPA]: "wet",
+  [TILE.SAND]: "sand", [TILE.ROAD]: "grit", [TILE.STAGE]: "wood", [TILE.ICE]: "ice", [TILE.GLASS]: "glass",
+};
 
-    let step = 0;
-    const timer = setInterval(() => {
-      if (!this.currentLoop || this.currentLoop.timer !== timer) return;
-      step += 1;
-      oscs.forEach(({ osc }, i) => {
-        const base = freqs[(step + i) % freqs.length];
-        osc.frequency.setTargetAtTime(base, this.ctx.currentTime, 0.05);
-      });
-    }, 900);
+const LATE_NIGHT = 3;
 
-    this.currentLoop = {
-      timer,
-      stop: () => {
-        clearInterval(timer);
-        oscs.forEach(({ osc }) => { try { osc.stop(); } catch (_) {} });
-      },
-    };
-  }
-
-  stopBgm() {
-    if (this.currentLoop) {
-      this.currentLoop.stop();
-      this.currentLoop = null;
-    }
-  }
-
-  /** Drop the music under an encounter overlay, then bring it back. */
-  duck(level = 0.35) {
-    if (!this.gain || this.muted) return;
-    this.gain.gain.setTargetAtTime(0.12 * level, this.ctx.currentTime, 0.08);
-  }
-
-  unduck() {
-    if (!this.gain || this.muted) return;
-    this.gain.gain.setTargetAtTime(0.12, this.ctx.currentTime, 0.15);
-  }
-
-  /**
-   * @param {"foot_lobby"|"foot_carpet"|"foot_felt"|"foot_water"|"foot_vip"|"win"|"secret"|"click"|"denied"|"kick"|"snare"|"hat"} kind
-   */
-  sfx(kind) {
-    if (!this.unlocked || !this.ctx || this.muted) return;
-    const osc = this.ctx.createOscillator();
-    const g = this.ctx.createGain();
-    const now = this.ctx.currentTime;
-    const map = {
-      foot_lobby: { f: 180, d: 0.05, type: "square" },
-      foot_carpet: { f: 120, d: 0.06, type: "triangle" },
-      foot_felt: { f: 96, d: 0.07, type: "triangle" },
-      foot_water: { f: 260, d: 0.09, type: "sine" },
-      foot_vip: { f: 148, d: 0.07, type: "triangle" },
-      win: { f: 520, d: 0.25, type: "sine" },
-      secret: { f: 880, d: 0.35, type: "sine" },
-      click: { f: 400, d: 0.04, type: "square" },
-      denied: { f: 110, d: 0.22, type: "sawtooth" },
-      // House of Blues rhythm pads
-      kick: { f: 70, d: 0.16, type: "sine" },
-      snare: { f: 220, d: 0.1, type: "sawtooth" },
-      hat: { f: 1400, d: 0.05, type: "square" },
-    };
-    const cfg = map[kind] ?? map.click;
-    osc.type = cfg.type;
-    osc.frequency.value = cfg.f;
-    g.gain.setValueAtTime(0.08, now);
-    g.gain.exponentialRampToValueAtTime(0.001, now + cfg.d);
-    osc.connect(g);
-    g.connect(this.gain);
-    osc.start(now);
-    osc.stop(now + cfg.d + 0.02);
-  }
-
-  bgmForMap(mapId) {
-    if (mapId === "main_resort" || mapId === "casino_floor_north" || mapId === "casino_floor_south") return "casino";
-    if (mapId === "foundation_room" || mapId === "high_limit_salon"
-        || mapId === "gentlemans_club" || mapId === "staff_corridor") return "secret";
-    if (mapId === "house_of_blues" || mapId === "hob_green_room" || mapId === "beach_rave"
-        || mapId === "excalibur_courtyard") return "encounter";
-    if (mapId === "shark_reef" || mapId === "reef_tunnel" || mapId === "spa"
-        || mapId === "luxor_atrium") return "title";
-    return "lobby";
-  }
-}
-
-export const audioManager = new AudioManager();
+export const audioManager = {
+  arm: armSound,
+  sfx: (kind) => sfx(EFFECT[kind] ?? kind),
+  /** @param {string | undefined} floor name of the floor as built @param {number} tile its kind on the floor plan @param {boolean} running */
+  footstep: (floor, tile, running) => footstep(UNDERFOOT[floor] ?? UNDERFOOT[tile] ?? "carpet", running),
+  /** @param {string} mapId @param {string} [bgm] @param {number} [phase] part of the resort day */
+  playRoom: (mapId, bgm, phase) => {
+    const { air, band } = ROOMS[mapId] ?? {};
+    setScene(band ?? BED[bgm] ?? "hotel", { air, night: phase === LATE_NIGHT });
+  },
+  /** Before the walk begins: the lobby, as pictured behind the title. */
+  playTitle: () => setScene("hotel", { air: "lobby" }),
+};

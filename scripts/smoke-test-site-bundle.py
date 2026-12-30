@@ -72,7 +72,7 @@ def main() -> int:
         with sync_playwright() as p:
             browser = p.chromium.launch(args=["--disable-webgl", "--mute-audio"])
             for label, url, ready, max_scripts in [
-                ("terminal", f"{base}/index.html", "window.__casinoReady === true", 12),
+                ("terminal", f"{base}/index.html", "window.__casinoReady === true", 20),
                 ("rpg", f"{base}/rpg/index.html?guest=1&chips=250000&archetype=high_roller",
                  "window.__rpgReady === true", 75),
             ]:

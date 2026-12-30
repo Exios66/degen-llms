@@ -32,7 +32,7 @@ export function refundSportsbookOpen(session, sportsbook, reasonPrefix = "Sports
       session,
       "sportsbook",
       sportsbook.pending,
-      `${reasonPrefix} — open tickets returned`,
+      `${reasonPrefix}: open tickets returned`,
     );
     sportsbook.pending = [];
   }
@@ -41,7 +41,7 @@ export function refundSportsbookOpen(session, sportsbook, reasonPrefix = "Sports
       session,
       "sportsbook",
       sportsbook.predictions.positions,
-      `${reasonPrefix} — prediction stakes returned`,
+      `${reasonPrefix}: prediction stakes returned`,
     );
     sportsbook.predictions.positions = [];
   }

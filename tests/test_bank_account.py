@@ -1,3 +1,8 @@
+import json
+import shutil
+import subprocess
+from pathlib import Path
+
 import pytest
 
 from mandalay_bay.bank_account import (
@@ -17,6 +22,8 @@ from mandalay_bay.hotel import late_checkout
 from mandalay_bay.intoxication import INTOXICATION_MAX, attach_intoxication_to_session, get_intoxication_level
 from mandalay_bay.rewards import ensure_rewards
 from mandalay_bay.session import PlayerSession
+
+ROOT = Path(__file__).resolve().parents[1]
 
 
 def test_bank_deposit_and_expense() -> None:
@@ -115,3 +122,39 @@ def test_recovery_spa_settles_intoxication() -> None:
 def test_resort_catalog_nonempty() -> None:
     assert len(BANK_RESORT_PURCHASES) >= 8
     ensure_rewards(PlayerSession(wallet=ChipWallet(balance=0)))
+
+
+def test_cash_from_home_can_leave_the_account_alone() -> None:
+    session = PlayerSession(wallet=ChipWallet(balance=0))
+    fund_bank_from_outside(session, 5_000)
+    assert buy_in_for_session(session, 500, outside_only=True) == "outside_funds"
+    assert (session.wallet.balance, ensure_bank(session).balance) == (500, 5_000)
+    assert buy_in_for_session(session, 500, use_outside_funds=True) == "from_bank"
+    assert (session.wallet.balance, ensure_bank(session).balance) == (1_000, 4_500)
+
+
+def test_drink_refill_follows_the_first_drink() -> None:
+    session = PlayerSession(wallet=ChipWallet(balance=0))
+    fund_bank_from_outside(session, 5_000)
+    assert purchase_bank_resort_item(session, "arcade_drink") == "unavailable"
+    rewards = ensure_rewards(session)
+    rewards.unlocked_comps = ["welcome_drink"]
+    rewards.redeemed_comps = ["welcome_drink"]
+    assert purchase_bank_resort_item(session, "arcade_drink") == "ok"
+    assert rewards.redeemed_comps == []
+    assert purchase_bank_resort_item(session, "arcade_drink") == "unavailable"
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="node not installed")
+def test_bank_catalogs_match_the_browser() -> None:
+    script = (
+        "const m = await import('file://' + process.argv[1] + '/docs/js/bank-account.js');"
+        "console.log(JSON.stringify([m.BANK_RESORT_PURCHASES, m.OUTSIDE_EXPENSE_GROUPS]))"
+    )
+    out = subprocess.run(
+        ["node", "--input-type=module", "-e", script, str(ROOT)], capture_output=True, text=True, check=True, timeout=60
+    )
+    purchases, groups = json.loads(out.stdout)
+    snake = {"compId": "comp_id", "perkId": "perk_id"}
+    assert [{snake.get(k, k): v for k, v in row.items()} for row in purchases] == [dict(row) for row in BANK_RESORT_PURCHASES]
+    assert json.loads(json.dumps(list(OUTSIDE_EXPENSE_GROUPS))) == groups

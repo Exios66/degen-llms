@@ -1,5 +1,5 @@
 /**
- * VIP venue gates — High Limit salon, Foundation Room / Noir lounge,
+ * VIP venue gates: High Limit salon, Foundation Room / Noir lounge,
  * and the Gentleman's Club (Velvet Ledger).
  * Keep chip thresholds aligned with docs/rpg/GDD.md where noted.
  */
@@ -30,7 +30,7 @@ export const FOUNDATION_MIN_HOST_RAPPORT = 15;
 
 /**
  * Salon chip floor for this session: 10,000, or 5,000 for a High Roller
- * chosen in the pixel RPG (see archetype-perks.js).
+ * chosen in the resort walk (see archetype-perks.js).
  * @param {import("./core.js").PlayerSession} session
  */
 export function highLimitSalonChipMin(session) {
@@ -68,7 +68,7 @@ export function canEnterFoundationRoom(session) {
   if (rewardsIdx < FOUNDATION_MIN_REWARDS_TIER_IDX) {
     return {
       ok: false,
-      reason: `${rewardsTier.label} tier — Foundation Room is Noir members and above. Keep wagering.`,
+      reason: `The Foundation Room opens to Noir members and above. You are ${rewardsTier.label} for now.`,
     };
   }
 
@@ -103,6 +103,6 @@ export function canEnterFoundationRoom(session) {
 
   return {
     ok: false,
-    reason: "Velvet rope closed — build host rapport, call the Foundation Room from your suite phone, upgrade to a suite, loosen up at the bar, or buy a VIP host retainer offshore.",
+    reason: "The rope stays closed tonight. Get to know your host, call the Foundation Room from your suite phone, upgrade to a suite, loosen up at the bar, or buy a VIP host retainer offshore.",
   };
 }

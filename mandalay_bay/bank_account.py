@@ -65,7 +65,7 @@ OUTSIDE_EXPENSE_CATEGORIES: tuple[tuple[str, str], ...] = tuple(
 BANK_RESORT_PURCHASES: tuple[dict[str, Any], ...] = (
     {
         "id": "floor_float",
-        "label": "Floor float — $500 chips",
+        "label": "Floor float: $500 chips",
         "blurb": "Wire a working float straight to your cage wallet.",
         "cost": 500,
         "kind": "chips",
@@ -74,7 +74,7 @@ BANK_RESORT_PURCHASES: tuple[dict[str, Any], ...] = (
     },
     {
         "id": "high_roller_float",
-        "label": "High-roller float — $2,500 chips",
+        "label": "High-roller float: $2,500 chips",
         "blurb": "A thicker rail for High Limit nights.",
         "cost": 2500,
         "kind": "chips",
@@ -84,7 +84,7 @@ BANK_RESORT_PURCHASES: tuple[dict[str, Any], ...] = (
     {
         "id": "betty_welcome",
         "label": "Betty's welcome round",
-        "blurb": "Unlock a complimentary welcome cocktail voucher on Rewards.",
+        "blurb": "A welcome cocktail voucher on your Rewards card.",
         "cost": 175,
         "kind": "comp",
         "comp_id": "welcome_drink",
@@ -93,7 +93,7 @@ BANK_RESORT_PURCHASES: tuple[dict[str, Any], ...] = (
     {
         "id": "arcade_voucher",
         "label": "Arcade free-spin voucher",
-        "blurb": "Narrative free-spin flag for Arcade Alley.",
+        "blurb": "One slot spin on the house, taken off your next pull.",
         "cost": 200,
         "kind": "flag",
         "flag": "arcade_slot_voucher",
@@ -101,17 +101,18 @@ BANK_RESORT_PURCHASES: tuple[dict[str, Any], ...] = (
     },
     {
         "id": "arcade_drink",
-        "label": "Arcade drink refill",
-        "blurb": "Welcome-drink refill flag for the cabinet floor.",
+        "label": "Welcome drink refill",
+        "blurb": "Puts Betty's welcome cocktail back on the card once you have had the first.",
         "cost": 125,
-        "kind": "flag",
-        "flag": "arcade_drink_refill",
+        "kind": "comp",
+        "comp_id": "welcome_drink",
+        "refill": True,
         "repeatable": False,
     },
     {
         "id": "late_checkout_credit",
         "label": "Concierge late-checkout credit",
-        "blurb": "Carmen holds the room two extra hours — no floor net required.",
+        "blurb": "Your next late checkout costs nothing.",
         "cost": 350,
         "kind": "perk",
         "perk_id": "late_checkout_credit",
@@ -120,7 +121,7 @@ BANK_RESORT_PURCHASES: tuple[dict[str, Any], ...] = (
     {
         "id": "vip_host_retainer",
         "label": "VIP host retainer",
-        "blurb": "Opens Foundation Room entry as a host-goodwill path.",
+        "blurb": "Alexandra finds your name on the Foundation Room list.",
         "cost": 2500,
         "kind": "perk",
         "perk_id": "vip_host_retainer",
@@ -129,7 +130,7 @@ BANK_RESORT_PURCHASES: tuple[dict[str, Any], ...] = (
     {
         "id": "high_limit_marker",
         "label": "High Limit salon marker",
-        "blurb": "Waives the $10k floor-chip velvet-rope check for the salon.",
+        "blurb": "Opens the salon rope without $10,000 in chips on you.",
         "cost": 5000,
         "kind": "perk",
         "perk_id": "high_limit_marker",
@@ -138,15 +139,15 @@ BANK_RESORT_PURCHASES: tuple[dict[str, Any], ...] = (
     {
         "id": "recovery_spa",
         "label": "Eleven Acres recovery spa",
-        "blurb": "Clears max intoxication screen effects and resets to sober.",
+        "blurb": "Leaves you completely sober, whatever happened earlier.",
         "cost": 400,
         "kind": "settle_intox",
         "repeatable": True,
     },
     {
         "id": "lucky_rail",
-        "label": "Lucky rail tip",
-        "blurb": "Tip the crew — $250 lands on your floor wallet.",
+        "label": "Lucky rail money: $250 chips",
+        "blurb": "The crew keeps it simple: $250 in chips, no questions.",
         "cost": 250,
         "kind": "chips",
         "amount": 250,
@@ -267,8 +268,13 @@ def cash_out_to_bank(session: PlayerSession, amount: int) -> bool:
     return True
 
 
-def buy_in_for_session(session: PlayerSession, amount: int, *, use_outside_funds: bool = False) -> str:
-    """Buy chips for the floor wallet. Returns outcome token."""
+def buy_in_for_session(
+    session: PlayerSession, amount: int, *, use_outside_funds: bool = False, outside_only: bool = False
+) -> str:
+    """Buy chips from the account, or with cash from home when it cannot cover them.
+
+    ``outside_only`` leaves the account alone. Returns an outcome token.
+    """
     from mandalay_bay.chip_limits import BUY_CHIPS_MAX, bank_withdraw_max_for_session
 
     if not is_finite_amount(amount) or amount <= 0:
@@ -277,15 +283,17 @@ def buy_in_for_session(session: PlayerSession, amount: int, *, use_outside_funds
         return "over_buy_limit"
 
     bank = ensure_bank(session)
-    if bank.balance >= amount:
-        if amount > bank_withdraw_max_for_session(session):
+    outside = use_outside_funds or outside_only
+    if bank.balance >= amount and not outside_only:
+        if amount <= bank_withdraw_max_for_session(session):
+            if not bank.withdraw(amount, "casino", f"Buy-in for ${amount:,} in floor chips"):
+                return "failed"
+            session.wallet.buy_in(amount)
+            return "from_bank"
+        if not outside:
             return "tier_withdraw_limit"
-        if not bank.withdraw(amount, "casino", f"Buy-in for ${amount:,} in floor chips"):
-            return "failed"
-        session.wallet.buy_in(amount)
-        return "from_bank"
 
-    if use_outside_funds or bank.balance == 0:
+    if outside or bank.balance == 0:
         session.wallet.buy_in(amount)
         return "outside_funds"
 
@@ -368,6 +376,8 @@ def resort_purchase_available(session: PlayerSession, item: dict[str, Any]) -> t
             comp_id = item["comp_id"]
             if comp_id in unlocked and comp_id not in redeemed:
                 return False, "Voucher already waiting to redeem."
+            if item.get("refill") and comp_id not in unlocked:
+                return False, "The first round comes before the refill."
     return True, ""
 
 
@@ -422,6 +432,7 @@ def purchase_bank_resort_item(session: PlayerSession, item_id: str) -> str:
         flags = _rpg_flags(session)
         if comp_id == "welcome_drink":
             flags["has_welcome_drink_comp"] = True
+            flags.pop("redeemed_welcome_drink", None)
     elif kind == "flag":
         flags = _rpg_flags(session)
         flags[str(item["flag"])] = True

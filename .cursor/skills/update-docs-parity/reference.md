@@ -25,11 +25,11 @@
 | `Resort-Dining.md` | `docs/dining.md` |
 | `Pool-Complex.md` | `docs/pool-complex.md` |
 | `MGM-Rewards.md` | `docs/mgm-rewards.md` |
-| `Pixel-RPG-Simulator.md` | `docs/pixel-rpg.md` + `docs/rpg/GDD.md` + `rpg.qmd` |
+| `Resort-Walk.md` | `docs/resort-walk.md` + `docs/rpg/GDD.md` + `rpg.qmd` |
 | `Architecture.md` | `docs/architecture.md` |
 | `Developer-Guide.md` | `docs/adding-activities.md` + `docs/testing.md` + deploy sections |
 | `RNG-and-Fairness.md` | `docs/rng.md` |
-| `Screenshots-Gallery.md` | Wiki-only (images under `wiki/images/`) |
+| `Screenshots-Gallery.md` | Wiki-only (pictures from `docs/assets/screenshots/`) |
 | `_Sidebar.md` / `_Footer.md` | Wiki chrome — keep in sync with topic set |
 
 ## Floor catalog (canonical)
@@ -38,16 +38,31 @@ Authoritative source: `mandalay_bay/activities/registry.py` (`FLOOR_ORDER`, `ALL
 
 Eight floors, twelve activities, one chip wallet:
 
-| Floor | Activities | Min bet |
-|-------|------------|---------|
-| Table Games | Blackjack, Texas Hold'em, Mandalay Roulette, Craps | 10 |
-| Slot Machines | 14 machines incl. Megabucks & linked progressives | 1 |
-| Lottery Counter | Pick 3, Pick 4, Mega draw, scratchers | Varies |
-| Sports Book | Scenario board, parlays/futures + prediction markets | 10 |
-| Trading Floor | Futures & call/put options (NYSE, commodities, crypto) | 25 |
-| Arcade Alley | CRT cabinets — Strip Cross, Neon Invaders, Breakout, Showgirl Beat | 5 |
-| Racing Pavilion | Mandalay Racing (thoroughbred) | 5 |
-| Equestrian Arena | Dressage, show jumping | 10 |
+| Floor | Activities |
+|-------|------------|
+| Table Games | Blackjack, Texas Hold'em, roulette, craps |
+| Slot Machines | 37 machines, including linked progressives |
+| Lottery Counter | Pick 3, Pick 4, Mega draw, scratch tickets |
+| Sports Book | Games, parlays, futures, fight night, prediction markets |
+| Trading Floor | Futures and options on shares, commodities and crypto |
+| Arcade Alley | Strip Cross, Neon Invaders, High-Roller Breakout, Showgirl Beat |
+| Racing Pavilion | Thoroughbred racing |
+| Equestrian Arena | Dressage, show jumping |
+
+Minimum bets follow the stake tier (`mandalay_bay/stakes.py`, `docs/js/stakes.js`); read them there.
+
+## Numbers to compute, not remember
+
+```bash
+node scripts/smoke-test-rpg.mjs | tail -1        # rooms, people, dialogue, quests, secrets
+node scripts/check-rooms.mjs                     # rooms furnished, things to use
+node scripts/export_slots_catalog.mjs --check    # slot machines
+python3 -m pytest -q --collect-only | tail -1    # Python tests
+ls scripts/smoke-test-*.mjs scripts/test-*-regressions.mjs | wc -l
+node -e 'import("./docs/js/achievements.js").then((m) => console.log(m.ACHIEVEMENTS.length))'
+node -e 'import("./docs/js/odds/index.js").then((m) => console.log(Object.keys(m.ODDS_MODULES).length))'
+head -c 60 docs/vendor/three.bundle.js           # three.js release
+```
 
 ## Deploy truths
 
@@ -59,20 +74,24 @@ Eight floors, twelve activities, one chip wallet:
 
 ## Stale phrases to reject
 
-These should not appear as *current* guidance (About may keep historical “Phase 1” in a numbered history list):
+These should not appear as *current* guidance. Past CHANGELOG entries, `dev-notes/audits/`, old deploy logs and the pull request titles in `docs/assets/pr-graph/` are history and stay as written.
 
 | Phrase / claim | Replace with |
 |----------------|--------------|
-| digital casino CLI (as sole identity) | digital resort simulator (CLI + web + RPG) |
+| digital casino CLI (as sole identity) | resort simulator: the casino, the resort walk and the Python CLI |
 | Five/six/seven-floor catalogs that omit Arcade Alley | Eight floors, twelve activities (match `FLOOR_ORDER`) |
-| Phase 1 pixel RPG (as current GDD label) | Phases 1–6 complete / overworld design |
-| 16-bit JRPG–style | Pokémon-style pixel overworld |
-| EnvironmentTextures / assets/tiles live path | TextureFactory.js procedural boot path |
+| pixel RPG, pixel-art, 16-bit, Pokémon-style | the resort walk |
+| web terminal, terminal casino, CRT (for the browser) | the casino |
+| Phaser, TextureFactory, sprite sheets, tiles | three.js, `docs/js/gfx/` props, `docs/rpg/js/world3d/` |
+| Kenney cards; Press Start 2P, JetBrains Mono, Google Fonts | Cards drawn in code; Marcellus, Figtree and Yellowtail served from `docs/assets/fonts/` |
+| Phaser or fonts “from a CDN” | Everything is served with the site |
+| `pixel-rpg.md`, `Pixel-RPG-Simulator` | `resort-walk.md`, `Resort-Walk` |
+| `.png` screenshots in `docs/assets/screenshots/` | The `.jpg` set (`title.jpg`, `lobby.jpg`, `walk-*.jpg`, one per game, `phone-*.jpg`) |
 | Ongoing — Craps, lottery… | Phase 5 shipped; Ongoing = unshipped polish only |
 | Source: GitHub Actions (Pages) | Deploy from branch → `gh-pages` → `/docs` |
 | hourly / 12-hour Pages cron as live | Disabled; manual + optional `workflow_dispatch` |
 | sync-gh-pages skill / `.cursor` deploy paths in public docs | `bash scripts/deploy-gh-pages.sh` |
-| 180+ / 200+ tests | Live count from `pytest -q` |
+| 180+ / 200+ / 490+ tests | Live count from `pytest -q` |
 | PSYCH 755, course ids, Posit account ids, Cursor dashboard URLs | Remove (personal infrastructure) |
 | “manuscript” for the Quarto site | Project docs site |
 
@@ -81,7 +100,7 @@ These should not appear as *current* guidance (About may keep historical “Phas
 1. Add file under `docs/`.
 2. Append path to `project.render` in `_quarto.yml`.
 3. Add navbar menu entry (Resort / Player Guides / Developer).
-4. Add sidebar section entry.
+4. Add sidebar section entry. When renaming a page, add the old address to `aliases:` in its front matter.
 5. Link from `docs/README.md`.
 6. Add or update matching `wiki/*.md` + `_Sidebar.md` if new topic.
 7. Mention in root `README.md` docs table when user-facing.

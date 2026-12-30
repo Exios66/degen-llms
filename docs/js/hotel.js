@@ -2,6 +2,8 @@ import { secureRandomInt, fmtChips } from "./core.js";
 import { defaultRewardsState } from "./rewards.js";
 import { getSessionTierIndex } from "./resort-bridge.js";
 import { consumeFoodComaFlag } from "./dining.js";
+import { getIntoxicationLevel } from "./intoxication-effects.js";
+import { hasMood, perkTotal } from "./casino-amenities.js";
 import {
   syncWorldCycle,
   locateReservationViaPhone,
@@ -12,6 +14,9 @@ import {
   getWorldCycleSummary,
   canAccessHotelRoom,
   grantRoomKeyIfReservationReady,
+  hasBooking,
+  ensureWorldCycle,
+  getDailyChargeTotal,
 } from "./world-cycle.js";
 
 function resolveRewards(session, rewardsTracker) {
@@ -30,7 +35,7 @@ function resolveRewards(session, rewardsTracker) {
 
 function redeemRoomComp(session, rewardsTracker, compId) {
   if (rewardsTracker?.redeemComp) {
-    rewardsTracker.redeemComp(compId);
+    rewardsTracker.redeemComp(compId, { quiet: true });
     return;
   }
   const rewards = resolveRewards(session, rewardsTracker);
@@ -41,73 +46,76 @@ function redeemRoomComp(session, rewardsTracker, compId) {
 /** @typedef {"mandalay_bay"} PropertyId */
 /** @typedef {"standard" | "suite" | "penthouse"} RoomTypeId */
 
-/** Future MGM Vegas properties — Mandalay Bay ships first. */
-export const PROPERTIES = {
-  mandalay_bay: {
-    id: "mandalay_bay",
-    name: "Mandalay Bay",
-    tagline: "11 acres of pool complex · shark reef · championship boxing",
-    wings: ["south", "east", "sky"],
-  },
-};
-
 export const ROOM_TYPES = {
   standard: {
     id: "standard",
     label: "Deluxe King",
     wing: "south",
     floor: 23,
-    description: "Gold-carpet comfort overlooking the bay — perfectly adequate unless you're comped.",
+    description: "One king bed, a balcony door and a view up the Boulevard.",
     compId: "room_night",
+    upgradeFee: 0,
+    features: ["King bed", "Balcony over the Strip", "Minibar and television"],
   },
   suite: {
     id: "suite",
     label: "Panorama Suite",
     wing: "east",
     floor: 31,
-    description: "Floor-to-ceiling windows, separate living room, minibar that judges you.",
+    description: "Floor-to-ceiling windows and a living room of its own.",
     compId: "suite_upgrade",
+    upgradeFee: 500,
+    features: ["Separate living room", "Strip view on two sides", "The Foundation Room line on your phone", "Opens the Gentleman's Club"],
   },
   penthouse: {
     id: "penthouse",
     label: "Chairman Penthouse",
     wing: "sky",
     floor: 62,
-    description: "The elevator requires a separate elevator. Butler not included but implied.",
+    description: "The whole top corner of the tower. The elevator needs its own elevator.",
     compId: "penthouse_fantasy",
+    upgradeFee: 2000,
+    features: ["Butler turn-down service", "Telescope on the balcony", "Parking on the house", "Everything in the suite"],
   },
 };
 
-/** Hallway stumble beats — wrong turns are comedic; correct path uses reservation wing. */
+/** Three choices on the way up. The right one follows the wing and floor on the key. */
 const HALLWAY_BEATS = [
   {
     id: "elevator",
-    text: "The elevator dings. A couple in matching robes exits holding slot cups. The hallway stretches in three directions.",
+    text: "The elevator dings and a couple in matching robes steps out with slot cups. Three ways on from here.",
     choices: (hotel) => [
-      { label: "Left — toward the convention center", wing: "west", quip: "You pass a ballroom. A keynote on synergy is happening. Your room is not here." },
-      { label: "Right — toward the tower signage", wing: hotel.wing, quip: null },
-      { label: "Straight — follow the shark mural", wing: "reef", quip: "The mural winks. You are still lost. Sharks do not give directions." },
+      { label: "Left, past the convention center", wing: "west", quip: "You pass a ballroom where a keynote on synergy is under way. Your room is not here." },
+      { label: `Right, toward the ${hotel.wing} tower sign`, wing: hotel.wing, quip: null },
+      { label: "Straight on, along the shark mural", wing: "reef", quip: "The mural winks. Sharks do not give directions." },
     ],
   },
   {
     id: "ice_machine",
-    text: "An ice machine hums like a slot reel. Room numbers in the 22000s to the left; a gold elevator to the right.",
+    text: "An ice machine hums like a slot reel. The gold elevator waits with its doors open.",
     choices: (hotel) => [
       { label: `Take the gold elevator to floor ${hotel.floor}`, wing: hotel.wing, quip: null },
-      { label: "Check the ice machine for clues", wing: "ice", quip: "The machine dispenses ice and disappointment. No clues." },
-      { label: "Follow housekeeping cart", wing: "service", quip: "The cart turns into STAFF ONLY. A badge beeps. You retreat." },
+      { label: "Ask the ice machine", wing: "ice", quip: "It dispenses ice and disappointment. No clues." },
+      { label: "Follow the housekeeping cart", wing: "service", quip: "The cart turns through a staff door. A badge beeps. You retreat." },
     ],
   },
   {
     id: "carpet",
-    text: "The carpet pattern repeats. You are either close or having a déjà vu episode.",
+    text: "The carpet pattern repeats. You are either close or having a moment of deja vu.",
     choices: (hotel) => [
       { label: `Look for room ${hotel.roomNumber}`, wing: hotel.wing, quip: null },
       { label: "Ask a passing tourist", wing: "tourist", quip: "\"I came for the wave pool,\" they say, and wander off." },
-      { label: "Sit down and reconsider life", wing: "existential", quip: "The carpet is supportive emotionally but not geographically." },
+      { label: "Sit down and reconsider life", wing: "existential", quip: "The carpet is supportive emotionally, not geographically." },
     ],
   },
 ];
+
+export const HALLWAY_LENGTH = HALLWAY_BEATS.length;
+
+/** What this stay has included so far; it decides the stars at checkout. */
+export function defaultStay(overrides = {}) {
+  return { nights: 0, service: 0, spa: 0, tips: 0, wake: 0, evicted: false, ...overrides };
+}
 
 export function defaultHotelState(overrides = {}) {
   const wing = overrides.wing ?? "south";
@@ -128,12 +136,21 @@ export function defaultHotelState(overrides = {}) {
     reachedRoom: overrides.reachedRoom ?? false,
     hallwayProgress: overrides.hallwayProgress ?? 0,
     hallwayLog: overrides.hallwayLog ?? [],
-    /** Persists Carmen dialogue across front-desk re-renders. */
+    /** The last thing the hallway said: { ok, text }. */
+    hallwayNote: overrides.hallwayNote ?? null,
+    /** What has been said at the front desk today: { who, ok, text }[]. */
     carmenDeskLog: overrides.carmenDeskLog ?? [],
     frontDeskVisits: overrides.frontDeskVisits ?? 0,
     resortTime: overrides.resortTime ?? 0,
     folioReviewed: overrides.folioReviewed ?? false,
+    /** Late checkout is offered once a stay; pending until the next dawn. */
     lateCheckoutUsed: overrides.lateCheckoutUsed ?? false,
+    lateCheckoutPending: overrides.lateCheckoutPending ?? false,
+    /** Resort day on which a held key works without a new check-in. */
+    keyHeldForDay: overrides.keyHeldForDay ?? null,
+    stay: defaultStay(overrides.stay),
+    lastStay: overrides.lastStay ?? null,
+    staysCompleted: overrides.staysCompleted ?? 0,
     reservationConfirmedDesk: overrides.reservationConfirmedDesk ?? false,
     roomEvicted: overrides.roomEvicted ?? false,
     roomAmenities: overrides.roomAmenities ?? {
@@ -145,6 +162,7 @@ export function defaultHotelState(overrides = {}) {
       decisions: [],
       unlockedEvents: [],
       eventLog: [],
+      folioCharges: [],
       amenityActions: 0,
       wakeUpScheduled: false,
       checkedOut: false,
@@ -159,15 +177,6 @@ function generateRoomNumber(floor) {
 
 export function getRoomType(hotel) {
   return ROOM_TYPES[hotel.roomType] ?? ROOM_TYPES.standard;
-}
-
-export function getProperty(hotel) {
-  return PROPERTIES[hotel.propertyId] ?? PROPERTIES.mandalay_bay;
-}
-
-export function reservationHint(hotel) {
-  const room = getRoomType(hotel);
-  return `${room.label} · ${getProperty(hotel).name} · ${hotel.wing.toUpperCase()} tower · Floor ${hotel.floor} · Room ${hotel.roomNumber} · Conf ${hotel.reservationCode}`;
 }
 
 export function sessionNetChips(session) {
@@ -191,18 +200,18 @@ export function ensureHotel(session) {
 
 export function attachHotelToSession(session, data) {
   if (data.hotel) {
-    session.hotel = { ...defaultHotelState(), ...data.hotel };
+    session.hotel = { ...defaultHotelState(), ...data.hotel, stay: defaultStay(data.hotel.stay) };
     return;
   }
   ensureHotel(session);
 }
 
-/** Reveal reservation via phone (MGM Rewards) — requirement varies by in-game day. */
+/** Reveal reservation via phone (MGM Rewards): requirement varies by in-game day. */
 export function findReservation(session) {
   return locateReservationViaPhone(session);
 }
 
-/** Front desk reservation confirmation — requirement varies by in-game day. */
+/** Front desk reservation confirmation: requirement varies by in-game day. */
 export function findReservationAtDesk(session) {
   return confirmReservationAtDesk(session);
 }
@@ -216,12 +225,19 @@ export {
 };
 
 /**
+ * Take one of the three ways on. The answer stays in `hotel.hallwayNote`.
  * @returns {{ success: boolean, quip?: string, done?: boolean }}
  */
 export function hallwayChoice(session, choiceIndex) {
+  const result = walkHallway(session, choiceIndex);
+  session.hotel.hallwayNote = { ok: result.success, text: result.quip };
+  return result;
+}
+
+function walkHallway(session, choiceIndex) {
   const hotel = ensureHotel(session);
-  if (hotel.roomEvicted ?? session.worldCycle?.roomEvicted) {
-    return { success: false, quip: "Room access revoked — settle overdue charges at the front desk." };
+  if (hotel.roomEvicted || session.worldCycle?.roomEvicted) {
+    return { success: false, quip: "Your key is off until you settle the overdue charges at the front desk." };
   }
   if (!reservationAccessMet(session)) {
     return { success: false, quip: reservationStatusMessage(session) };
@@ -229,87 +245,76 @@ export function hallwayChoice(session, choiceIndex) {
   const beat = HALLWAY_BEATS[hotel.hallwayProgress];
   if (!beat) {
     hotel.reachedRoom = true;
-    return { success: true, done: true, quip: `You found it — room ${hotel.roomNumber}. The key card works on the third try.` };
+    return { success: true, done: true, quip: `You found room ${hotel.roomNumber}. The key card works on the third try.` };
   }
-  const choices = beat.choices(hotel);
-  const pick = choices[choiceIndex];
+  const pick = beat.choices(hotel)[choiceIndex];
   if (!pick) return { success: false, quip: "Pick a direction." };
   hotel.hallwayLog.push(pick.label);
   // Food coma from resort dining: zig when you should've zagged, once.
   if (consumeFoodComaFlag(session)) {
-    return {
-      success: false,
-      quip: pick.quip
-        ?? "Food coma detour — you zig toward ice machines and existential dread. Try again.",
-    };
+    return { success: false, quip: pick.quip ?? "Food coma. You drift toward the ice machines instead. Try again." };
   }
-  if (pick.wing === hotel.wing && !pick.quip) {
-    hotel.hallwayProgress += 1;
-    if (hotel.hallwayProgress >= HALLWAY_BEATS.length) {
-      hotel.reachedRoom = true;
-      return { success: true, done: true, quip: `Room ${hotel.roomNumber}. Home, temporarily.` };
-    }
-    return { success: true, quip: "That felt right. Onward." };
-  }
-  return { success: false, quip: pick.quip ?? "Dead end." };
+  if (pick.wing !== hotel.wing || pick.quip) return { success: false, quip: pick.quip ?? "Dead end." };
+  hotel.hallwayProgress += 1;
+  if (hotel.hallwayProgress < HALLWAY_BEATS.length) return { success: true, quip: "That felt right. Onward." };
+  hotel.reachedRoom = true;
+  return { success: true, done: true, quip: `Room ${hotel.roomNumber}. Home, for now.` };
 }
 
 export function currentHallwayBeat(session) {
   const hotel = ensureHotel(session);
   if (hotel.reachedRoom) return null;
-  return HALLWAY_BEATS[hotel.hallwayProgress] ?? null;
+  const beat = HALLWAY_BEATS[hotel.hallwayProgress];
+  return beat ? { ...beat, step: hotel.hallwayProgress } : null;
 }
 
-const ROOM_RANK = { standard: 0, suite: 1, penthouse: 2 };
+export const ROOM_RANK = { standard: 0, suite: 1, penthouse: 2 };
+
+function hasComp(session, rewardsTracker, compId) {
+  const rewards = resolveRewards(session, rewardsTracker);
+  return rewards.unlockedComps.includes(compId) && !rewards.redeemedComps.includes(compId);
+}
+
+/**
+ * What moving into a better room would take right now.
+ * @returns {{ ok: boolean, cost: number, comp: boolean, reason: string }}
+ */
+export function roomTierTerms(session, targetType, rewardsTracker) {
+  const target = ROOM_TYPES[targetType];
+  if (!target.upgradeFee) return { ok: true, cost: 0, comp: false, reason: "" };
+  if (hasComp(session, rewardsTracker, target.compId)) return { ok: true, cost: 0, comp: true, reason: "Your comp covers it." };
+  if (!isNetPositive(session)) return { ok: false, cost: target.upgradeFee, comp: false, reason: "Get ahead on the casino floor or earn the comp first." };
+  if (session.wallet.balance < target.upgradeFee) return { ok: false, cost: target.upgradeFee, comp: false, reason: `You need ${fmtChips(target.upgradeFee)} in chips.` };
+  return { ok: true, cost: target.upgradeFee, comp: false, reason: "" };
+}
+
+function payRoomTier(session, targetType, terms, rewardsTracker) {
+  if (terms.comp) redeemRoomComp(session, rewardsTracker, ROOM_TYPES[targetType].compId);
+  else if (terms.cost > 0) session.wallet.debit(terms.cost, "hotel", `${ROOM_TYPES[targetType].label} upgrade`);
+}
 
 /** @returns {{ ok: boolean, message: string }} */
 export function upgradeRoom(session, targetType, rewardsTracker) {
   const hotel = ensureHotel(session);
   const target = ROOM_TYPES[targetType];
   if (!target) return { ok: false, message: "Unknown room type." };
-  const rewards = resolveRewards(session, rewardsTracker);
-  const hasComp = rewards.unlockedComps.includes(target.compId) &&
-    !rewards.redeemedComps.includes(target.compId);
-  const netPositive = isNetPositive(session);
-
-  if (targetType === "standard") {
-    return { ok: false, message: "You're already at baseline luxury." };
-  }
-  if ((ROOM_RANK[targetType] ?? 0) <= (ROOM_RANK[hotel.roomType] ?? 0)) {
+  if (!hasBooking(hotel)) return { ok: false, message: "You have checked out. Book a room first." };
+  if (ROOM_RANK[targetType] <= (ROOM_RANK[hotel.roomType] ?? 0)) {
     return {
       ok: false,
       message: hotel.roomType === targetType
-        ? `You're already in the ${target.label} — no upgrade needed.`
-        : `The ${target.label} is below your current room — upgrades don't move you down.`,
+        ? `You are already in the ${target.label}.`
+        : `The ${target.label} is a step down from your room. Upgrades only go up.`,
     };
   }
-  if (hasComp) {
-    redeemRoomComp(session, rewardsTracker, target.compId);
-    applyRoomUpgrade(hotel, targetType, target);
-    return {
-      ok: true,
-      message: `Comp applied! Upgraded to ${target.label}. Your phone shows the new room — locate again, then take the hallway.`,
-    };
-  }
-  if (netPositive && targetType === "suite") {
-    const cost = 500;
-    if (session.wallet.balance < cost) {
-      return { ok: false, message: `Need ${fmtChips(cost)} on your card for a suite upgrade.` };
-    }
-    session.wallet.debit(cost, "hotel", "Suite upgrade");
-    applyRoomUpgrade(hotel, targetType, target);
-    return { ok: true, message: `Paid ${fmtChips(cost)} — welcome to the ${target.label}. Re-locate, then find your new door.` };
-  }
-  if (netPositive && targetType === "penthouse") {
-    const cost = 2000;
-    if (session.wallet.balance < cost) {
-      return { ok: false, message: `The penthouse requires ${fmtChips(cost)} or a Chairman comp.` };
-    }
-    session.wallet.debit(cost, "hotel", "Penthouse upgrade");
-    applyRoomUpgrade(hotel, targetType, target);
-    return { ok: true, message: `The penthouse is yours. Re-confirm check-in, then walk the hallway — try not to let it go to your head.` };
-  }
-  return { ok: false, message: "Earn comps on the floor or finish net-positive before upgrading." };
+  const terms = roomTierTerms(session, targetType, rewardsTracker);
+  if (!terms.ok) return { ok: false, message: terms.reason };
+  payRoomTier(session, targetType, terms, rewardsTracker);
+  applyRoomUpgrade(hotel, targetType, target);
+  return {
+    ok: true,
+    message: `${terms.comp ? "Your comp covered it" : `You paid ${fmtChips(terms.cost)}`}. Welcome to the ${target.label}, room ${hotel.roomNumber} on floor ${target.floor}.`,
+  };
 }
 
 function applyRoomUpgrade(hotel, targetType, target) {
@@ -320,6 +325,7 @@ function applyRoomUpgrade(hotel, targetType, target) {
   hotel.roomNumber = generateRoomNumber(target.floor);
   hotel.hallwayProgress = 0;
   hotel.hallwayLog = [];
+  hotel.hallwayNote = null;
   if (hadRoomAccess) {
     hotel.foundReservation = true;
     hotel.reservationConfirmedDesk = true;
@@ -352,39 +358,122 @@ export function useRoomKeyToDoor(session) {
   }
   const hotel = ensureHotel(session);
   if (!hotel.roomKeyActive && !grantRoomKeyIfReservationReady(session)) {
-    return { ok: false, message: "Your key isn't active yet — finish today's check-in first." };
+    return { ok: false, message: "Your key is not active yet. Finish today's check-in first." };
   }
   hotel.roomKeyActive = true;
   hotel.reachedRoom = true;
   return {
     ok: true,
-    message: `Key works on the first try — Room ${hotel.roomNumber}. Carmen pretends not to be impressed.`,
+    message: `The key works on the first try. Room ${hotel.roomNumber}. Carmen pretends not to be impressed.`,
   };
 }
 
-/** @returns {{ ok: boolean, message: string }} */
+/** Adding a night costs this much on top of the nightly rate. */
+export const EXTRA_NIGHT_FEE = 150;
+
+/**
+ * Add nights. After checkout this also gives the room back.
+ * @returns {{ ok: boolean, message: string }}
+ */
 export function extendStay(session, nights = 1, rewardsTracker) {
   if (!Number.isSafeInteger(nights) || nights <= 0) return { ok: false, message: "Nights must be a positive whole number." };
   const hotel = ensureHotel(session);
-  const rewards = resolveRewards(session, rewardsTracker);
-  const hasRoomComp = rewards.unlockedComps.includes("room_night") &&
-    !rewards.redeemedComps.includes("room_night");
-  const netPositive = isNetPositive(session);
+  const comp = nights === 1 && hasComp(session, rewardsTracker, "room_night");
+  const cost = EXTRA_NIGHT_FEE * nights;
+  if (comp) redeemRoomComp(session, rewardsTracker, "room_night");
+  else if (!session.wallet.debit(cost, "hotel", `Extra ${nights === 1 ? "night" : `${nights} nights`}`)) {
+    return { ok: false, message: `You need ${fmtChips(cost)} to add ${nights === 1 ? "a night" : `${nights} nights`}.` };
+  }
+  hotel.nightsRemaining += nights;
+  if (!hasBooking(hotel)) openStay(hotel);
+  if (!comp) recordCharge(hotel, "Extra night", cost, "room");
+  return { ok: true, message: `${comp ? "Your room comp covered it" : `You paid ${fmtChips(cost)}`}. ${nightsText(hotel.nightsRemaining)} left on your stay.` };
+}
 
-  if (hasRoomComp && nights === 1) {
-    redeemRoomComp(session, rewardsTracker, "room_night");
-    hotel.nightsRemaining += nights;
-    return { ok: true, message: `Comp night applied! ${hotel.nightsRemaining} night(s) remaining.` };
-  }
-  if (netPositive) {
-    const cost = 150 * nights;
-    if (!session.wallet.debit(cost, "hotel", `Extend stay ${nights} night(s)`)) {
-      return { ok: false, message: `Need ${fmtChips(cost)} to extend.` };
-    }
-    hotel.nightsRemaining += nights;
-    return { ok: true, message: `Stay extended. ${hotel.nightsRemaining} night(s) on the books.` };
-  }
-  return { ok: false, message: "Extend when you're net-positive on the floor, or unlock a room-night comp." };
+export const nightsText = (n) => `${n} night${n === 1 ? "" : "s"}`;
+
+function recordCharge(hotel, label, amount, kind = "service", day = null) {
+  hotel.roomAmenities ??= {};
+  (hotel.roomAmenities.folioCharges ??= []).push({ label, amount, kind, day });
+}
+
+/** Called by the resort clock when a night posts. */
+export function addRoomNightToFolio(hotel, day, amount) {
+  hotel.stay ??= defaultStay();
+  hotel.stay.nights += 1;
+  recordCharge(hotel, `${getRoomType(hotel).label}, night of day ${day - 1}`, amount, "room", day);
+}
+
+/** Start a fresh folio on the room already in the guest's name. */
+function openStay(hotel) {
+  const ra = (hotel.roomAmenities ??= {});
+  Object.assign(ra, { checkedOut: false, folioCharges: [], minibarTab: 0, wakeUpScheduled: false });
+  hotel.stay = defaultStay();
+  hotel.lateCheckoutUsed = false;
+  hotel.lateCheckoutPending = false;
+  hotel.folioReviewed = false;
+}
+
+/** Nights a new booking can run for. Unused nights from the last stay are all used, so it never starts below them. */
+export function bookingRange(session) {
+  const held = ensureHotel(session).nightsRemaining;
+  return { min: Math.max(1, held), max: Math.max(7, held) };
+}
+
+/**
+ * What a new booking would cost. Unused nights from the last stay come first.
+ * @returns {{ ok: boolean, reason: string, held: number, fee: number, extra: number, total: number, nightly: number, comp: boolean, roomNight: boolean }}
+ */
+export function quoteStay(session, roomType, nights, rewardsTracker) {
+  const hotel = ensureHotel(session);
+  const held = Math.min(hotel.nightsRemaining, nights);
+  const keepsTier = ROOM_RANK[roomType] <= ROOM_RANK[hotel.roomType];
+  const terms = keepsTier ? { ok: true, cost: 0, comp: false, reason: "" } : roomTierTerms(session, roomType, rewardsTracker);
+  const roomNight = nights > held && hasComp(session, rewardsTracker, "room_night");
+  const extra = EXTRA_NIGHT_FEE * Math.max(0, nights - held - (roomNight ? 1 : 0));
+  const total = terms.cost + extra;
+  const nightly = getDailyChargeTotal({ ...hotel, roomType }, getSessionTierIndex(session), session).total;
+  const short = terms.ok && total > session.wallet.balance;
+  return {
+    ok: terms.ok && !short,
+    reason: terms.ok ? (short ? `You need ${fmtChips(total)} in chips.` : "") : terms.reason,
+    held, fee: terms.cost, extra, total, nightly, comp: terms.comp, roomNight,
+  };
+}
+
+/** Book a new stay after checking out. @returns {{ ok: boolean, message: string }} */
+export function bookStay(session, roomType, nights, rewardsTracker) {
+  const target = ROOM_TYPES[roomType];
+  if (!target) return { ok: false, message: "Unknown room type." };
+  const { min, max } = bookingRange(session);
+  if (!Number.isSafeInteger(nights) || nights < 1 || nights > max) return { ok: false, message: "Book between one and seven nights." };
+  const hotel = ensureHotel(session);
+  if (hasBooking(hotel)) return { ok: false, message: "You already have a room. Check out first." };
+  if (nights < min) return { ok: false, message: `You have ${nightsText(min)} held from last time. Book at least that many.` };
+  const wc = ensureWorldCycle(session);
+  if (wc.overdueBalance > 0) return { ok: false, message: `Settle the ${fmtChips(wc.overdueBalance)} you owe from last time first.` };
+  const quote = quoteStay(session, roomType, nights, rewardsTracker);
+  if (!quote.ok) return { ok: false, message: quote.reason };
+  if (quote.total > 0) session.wallet.debit(quote.total, "hotel", `Booking: ${target.label}, ${nightsText(nights)}`);
+  if (quote.comp) redeemRoomComp(session, rewardsTracker, target.compId);
+  if (quote.roomNight) redeemRoomComp(session, rewardsTracker, "room_night");
+  openStay(hotel);
+  if (quote.total > 0) recordCharge(hotel, `Booking, ${nightsText(nights)}`, quote.total, "room");
+  hotel.nightsRemaining = nights;
+  hotel.reservationCode = `MB-${secureRandomInt(1000, 9999)}`;
+  hotel.roomType = roomType;
+  hotel.wing = target.wing;
+  hotel.floor = target.floor;
+  hotel.roomNumber = generateRoomNumber(target.floor);
+  clearKey(hotel);
+  return { ok: true, message: `Booked: ${target.label}, ${nightsText(hotel.nightsRemaining)}, confirmation ${hotel.reservationCode}. ${reservationStatusMessage(session)}` };
+}
+
+function clearKey(hotel) {
+  Object.assign(hotel, {
+    foundReservation: false, reservationConfirmedDesk: false, roomKeyActive: false, reachedRoom: false,
+    hallwayProgress: 0, hallwayLog: [], hallwayNote: null, keyHeldForDay: null,
+  });
 }
 
 export function recordFrontDeskVisit(session) {
@@ -396,56 +485,45 @@ export function resetHallway(session) {
   const hotel = ensureHotel(session);
   hotel.hallwayProgress = 0;
   hotel.hallwayLog = [];
+  hotel.hallwayNote = null;
   hotel.reachedRoom = false;
-  // Key stays active — guest can retry the hallway or skip to the door.
+  // Key stays active: the guest can retry the hallway or skip to the door.
 }
 
-/** Build satirical folio lines for checkout. */
-export function buildFolioLines(session) {
+/**
+ * The bill as rows. `paid` has already left the wallet, `due` has not.
+ * @returns {{ rows: { label: string, amount: number, kind: string, day: number|null }[], paid: number, overdue: number, deferred: number, due: number, tonight: number, parcels: number }}
+ */
+export function getFolio(session) {
   const hotel = ensureHotel(session);
   const ra = hotel.roomAmenities ?? {};
-  const lines = [`Folio — Room ${hotel.roomNumber} · Conf ${hotel.reservationCode}`];
-  let runningTotal = 0;
-
-  if (ra.folioCharges?.length) {
-    for (const entry of ra.folioCharges) {
-      lines.push(`${entry.label}: ${fmtChips(entry.amount)}`);
-      runningTotal += entry.amount;
-    }
-  } else if (ra.minibarTab > 0) {
-    lines.push(`Minibar tab: ${fmtChips(ra.minibarTab)} (sensor-enabled hospitality)`);
-    runningTotal += ra.minibarTab;
-  }
-
-  const alreadyOnFolio = (needle) =>
-    ra.folioCharges?.some((e) => e.label?.toLowerCase().includes(needle)) ?? false;
-  let serviceTotal = 0;
-  if (ra.decisions?.includes("room_service") && !alreadyOnFolio("room service")) serviceTotal += 35;
-  if (ra.decisions?.includes("tip_maid") && !alreadyOnFolio("housekeeping")) serviceTotal += 25;
-  if (serviceTotal > 0) {
-    lines.push(`In-room services: ${fmtChips(serviceTotal)}`);
-    runningTotal += serviceTotal;
-  }
-
-  const purchased = session.amenities?.purchasedItems?.length ?? 0;
-  if (purchased > 0) {
-    lines.push(`Mandalay Place deliveries: ${purchased} item(s) to your room`);
-  }
-
+  const rows = (ra.folioCharges ?? []).map((row) => ({ kind: "service", day: null, ...row }));
+  if (!rows.length && ra.minibarTab > 0) rows.push({ label: "Minibar tab", amount: ra.minibarTab, kind: "minibar", day: null });
   const wc = getWorldCycleSummary(session);
-  if (wc.overdueBalance > 0) {
-    lines.push(`Overdue resort balance: ${fmtChips(wc.overdueBalance)}`);
-    runningTotal += wc.overdueBalance;
-  }
-  if (wc.dailyTotal > 0) {
-    lines.push(`Today's resort rate: ${fmtChips(wc.dailyTotal)} (posts at dawn)`);
-  }
+  return {
+    rows,
+    paid: Math.max(0, rows.reduce((sum, row) => sum + row.amount, 0) - wc.overdueBalance - wc.deferredCharge),
+    overdue: wc.overdueBalance,
+    deferred: wc.deferredCharge,
+    due: wc.overdueBalance + wc.deferredCharge,
+    tonight: hotel.nightsRemaining > 0 ? wc.dailyTotal : 0,
+    parcels: session.amenities?.purchasedItems?.length ?? 0,
+  };
+}
 
-  if (lines.length === 1) {
-    lines.push("No charges. Suspiciously responsible for Vegas.");
-  } else if (runningTotal > 0) {
-    lines.push(`Running folio total: ${fmtChips(runningTotal)}`);
-  }
+/** The folio as plain lines. */
+export function buildFolioLines(session) {
+  const hotel = ensureHotel(session);
+  const folio = getFolio(session);
+  const lines = [`Folio for room ${hotel.roomNumber}, confirmation ${hotel.reservationCode}`];
+  for (const row of folio.rows) lines.push(`${row.label}: ${fmtChips(row.amount)}`);
+  if (folio.parcels) lines.push(`Shop deliveries to your room: ${folio.parcels}`);
+  if (folio.overdue > 0) lines.push(`Overdue: ${fmtChips(folio.overdue)}`);
+  if (folio.deferred > 0) lines.push(`Held back by late checkout: ${fmtChips(folio.deferred)}`);
+  if (folio.tonight > 0) lines.push(`Tonight: ${fmtChips(folio.tonight)} (posts at dawn)`);
+  if (lines.length === 1) lines.push("No charges. Suspiciously responsible for Vegas.");
+  const total = folio.rows.reduce((sum, row) => sum + row.amount, 0);
+  if (total > 0) lines.push(`Running folio total: ${fmtChips(total)}`);
   return lines;
 }
 
@@ -456,84 +534,149 @@ export function reviewFolio(session) {
   return { ok: true, message: buildFolioLines(session).join("\n") };
 }
 
-/** @returns {{ ok: boolean, message: string }} */
-export function lateCheckout(session, rewardsTracker) {
+/**
+ * Keep the key through the next dawn without a new check-in. The night's bill
+ * waits a day. Offered once a stay.
+ * @returns {{ ok: boolean, message: string }}
+ */
+export function lateCheckout(session) {
   const hotel = ensureHotel(session);
-  if (hotel.lateCheckoutUsed) {
-    return { ok: false, message: "You already negotiated late checkout." };
+  if (!hasBooking(hotel)) return { ok: false, message: "You have already checked out." };
+  if (hotel.roomEvicted) return { ok: false, message: "Settle the overdue charges first." };
+  if (hotel.lateCheckoutUsed) return { ok: false, message: "You have already had late checkout on this stay." };
+  const terms = lateCheckoutTerms(session);
+  if (terms.credit) session.bank.consumePerk("late_checkout_credit");
+  else if (terms.cost > 0 && !session.wallet.debit(terms.cost, "hotel", "Late checkout")) {
+    return { ok: false, message: `You need ${fmtChips(terms.cost)}, a winning night on the floor, or a late-checkout credit from your offshore account.` };
   }
-  if (session.bank?.hasPerk?.("late_checkout_credit") && session.bank.consumePerk("late_checkout_credit")) {
-    hotel.lateCheckoutUsed = true;
-    return { ok: true, message: "Carmen honors your offshore late-checkout credit. Two extra hours." };
-  }
-  if (isNetPositive(session)) {
-    hotel.lateCheckoutUsed = true;
-    return { ok: true, message: "Carmen comps an extra two hours. The minibar sensor sleeps." };
-  }
-  const cost = 75;
-  if (session.wallet.debit(cost, "hotel", "Late checkout")) {
-    hotel.lateCheckoutUsed = true;
-    return { ok: true, message: `Paid ${fmtChips(cost)} for two extra hours. Worth it.` };
-  }
-  return { ok: false, message: `Need ${fmtChips(cost)}, net-positive floor status, or an offshore late-checkout credit.` };
+  hotel.lateCheckoutUsed = true;
+  hotel.lateCheckoutPending = true;
+  if (terms.cost > 0) recordCharge(hotel, "Late checkout", terms.cost, "room");
+  const how = terms.credit ? "Your offshore credit covered it." : terms.cost ? `You paid ${fmtChips(terms.cost)}.` : "Carmen comps it, since you are ahead on the floor.";
+  return { ok: true, message: `${how} Two extra hours: your key works through the next dawn, and that night's bill waits a day.` };
+}
+
+/** What late checkout would cost right now. */
+export function lateCheckoutTerms(session) {
+  if (session.bank?.hasPerk?.("late_checkout_credit")) return { cost: 0, credit: true };
+  return { cost: isNetPositive(session) ? 0 : 75, credit: false };
 }
 
 const WAKE_UP_ALARMS = [
-  "Steve Harvey: \"Rise and shine! Survey says… you're late for brunch!\"",
-  "Shark Reef feed narration: \"The sand tiger approaches… your alarm clock.\"",
+  "Steve Harvest: \"Rise and shine! Survey says... you're late for brunch!\"",
+  "Shark Reef feed narration: \"The sand tiger approaches... your alarm clock.\"",
   "Convention keynote: \"Synergy waits for no one. Especially not you.\"",
 ];
 
-/** @returns {{ ok: boolean, message: string }} */
-export function triggerWakeUpCall(session) {
-  const hotel = ensureHotel(session);
-  const ra = hotel.roomAmenities ??= {};
-  const msg = WAKE_UP_ALARMS[secureRandomInt(0, WAKE_UP_ALARMS.length - 1)];
-  if (ra.wakeUpScheduled !== undefined) ra.wakeUpScheduled = false;
-  return { ok: true, message: msg };
+export const WAKE_BONUS = 15;
+export const WAKE_FEE = 10;
+/** At or above this level the guest sleeps through the phone. */
+export const SLEEP_THROUGH_LEVEL = 16;
+
+const pickAlarm = () => WAKE_UP_ALARMS[secureRandomInt(0, WAKE_UP_ALARMS.length - 1)];
+
+/**
+ * The scheduled call at dawn. Answer it and breakfast is on the house; sleep
+ * through it and housekeeping charges for the second knock.
+ * @returns {null | { alarm: string, answered: boolean, chips: number, text: string }}
+ */
+export function ringWakeUpCall(session, daysAway = 1) {
+  const hotel = session.hotel;
+  const ra = hotel.roomAmenities;
+  if (!ra?.wakeUpScheduled) return null;
+  ra.wakeUpScheduled = false;
+  const alarm = pickAlarm();
+  if (daysAway > 1) return { alarm, answered: false, chips: 0, text: "Your wake-up call rang in an empty room." };
+  if (getIntoxicationLevel(session) >= SLEEP_THROUGH_LEVEL && !hasMood(session, "rested")) {
+    const fee = session.wallet.debit(WAKE_FEE, "hotel", "Missed wake-up call") ? WAKE_FEE : 0;
+    return { alarm, answered: false, chips: -fee, text: `You slept through your wake-up call.${fee ? ` The second knock cost ${fmtChips(fee)}.` : ""}` };
+  }
+  hotel.stay ??= defaultStay();
+  hotel.stay.wake += 1;
+  session.wallet.credit(WAKE_BONUS, "hotel", "Early riser breakfast credit");
+  return { alarm, answered: true, chips: WAKE_BONUS, text: `You answered the wake-up call and got ${fmtChips(WAKE_BONUS)} toward breakfast.` };
 }
 
-/** @returns {{ ok: boolean, message: string }} */
-export function checkoutStay(session) {
+/** Share of the folio returned in comp chips, by stars. */
+export const STAR_REBATE = [0, 0, 2, 4, 7, 10];
+
+/** How the stay rates, with the reason for every star. */
+export function rateStay(session) {
   const hotel = ensureHotel(session);
-  const ra = hotel.roomAmenities ??= {};
-  if (ra.checkedOut) {
-    return { ok: false, message: "You already checked out. The carpet misses you." };
-  }
+  const stay = { ...defaultStay(), ...hotel.stay };
+  const checks = [
+    { ok: !stay.evicted && !hotel.roomEvicted, label: "Paid your way" },
+    { ok: stay.nights > 0, label: "Slept at least one night" },
+    { ok: stay.service + stay.spa > 0, label: "Ordered in, or visited the spa" },
+    { ok: stay.tips > 0, label: "Tipped housekeeping" },
+    { ok: stay.wake > 0 || (hotel.roomAmenities?.unlockedEvents?.length ?? 0) >= 3, label: "Up with the wake-up call, or three room stories found" },
+  ];
+  return { stars: Math.max(1, checks.filter((check) => check.ok).length), checks };
+}
+
+/** Percent of the bill that comes back at checkout: the stars, the express line and anything you wear. */
+export const stayRebate = (session, stars, { express = false } = {}) => STAR_REBATE[stars] + (express ? 2 : 0) + perkTotal(session, "rebate");
+
+/**
+ * End the stay: turn the key off, stop the nightly bill, rate it and pay the
+ * loyalty bonus. The receipt stays in `hotel.lastStay`.
+ */
+export function closeStay(session, { day = null, express = false } = {}) {
+  const hotel = session.hotel;
+  const ra = (hotel.roomAmenities ??= {});
+  const { stars, checks } = rateStay(session);
+  const rows = (ra.folioCharges ?? []).map((row) => ({ ...row }));
+  const spent = rows.reduce((sum, row) => sum + row.amount, 0);
+  const rate = stayRebate(session, stars, { express });
+  const bonus = Math.floor((spent * rate) / 100);
+  hotel.lastStay = {
+    code: hotel.reservationCode, roomType: hotel.roomType, roomNumber: hotel.roomNumber,
+    nights: hotel.stay?.nights ?? 0, rows, spent, stars, checks, rate, bonus, day,
+  };
+  hotel.staysCompleted = (hotel.staysCompleted ?? 0) + 1;
   ra.checkedOut = true;
-  hotel.nightsRemaining = Math.max(0, hotel.nightsRemaining - 1);
-  const folio = buildFolioLines(session).join("\n");
-  if (hotel.nightsRemaining === 0) {
-    return {
-      ok: true,
-      message: `${folio}\n\nCheckout complete. Nights remaining: 0 — Carmen offers extend-stay or casino floor exile.`,
-    };
+  ra.wakeUpScheduled = false;
+  hotel.lateCheckoutPending = false;
+  clearKey(hotel);
+  if (bonus > 0) session.wallet.credit(bonus, "hotel", `Stay bonus, ${stars} stars`);
+  return hotel.lastStay;
+}
+
+/** Pay what is owed, then close the stay. */
+function checkOut(session, options) {
+  const hotel = ensureHotel(session);
+  const wc = ensureWorldCycle(session);
+  const due = wc.overdueBalance + wc.deferredCharge;
+  if (due > 0 && !session.wallet.debit(due, "hotel", "Folio settled at checkout")) {
+    return { ok: false, message: `You owe ${fmtChips(due)} and do not have the chips. Settle it before you check out.` };
   }
+  wc.overdueBalance = 0;
+  wc.deferredCharge = 0;
+  wc.roomEvicted = false;
+  hotel.roomEvicted = false;
+  hotel.nightsRemaining = Math.max(0, hotel.nightsRemaining - 1);
+  const receipt = closeStay(session, options);
+  const held = hotel.nightsRemaining;
   return {
     ok: true,
-    message: `${folio}\n\nCheckout complete. ${hotel.nightsRemaining} night(s) remaining on your stay.`,
+    receipt,
+    message: [
+      `Checked out of room ${receipt.roomNumber}. ${receipt.stars} of 5 stars.`,
+      receipt.bonus > 0 ? `Stay bonus: ${fmtChips(receipt.bonus)}.` : "",
+      held > 0 ? `${nightsText(held)} you did not use ${held === 1 ? "is" : "are"} held for your next booking.` : "",
+    ].filter(Boolean).join(" "),
   };
 }
 
-/** @returns {{ ok: boolean, message: string }} */
+/** @returns {{ ok: boolean, message: string, receipt?: object }} */
+export function checkoutStay(session) {
+  if (!hasBooking(ensureHotel(session))) return { ok: false, message: "You have already checked out. The carpet misses you." };
+  return checkOut(session, {});
+}
+
+/** Pearl and up: no line, and two more points on the bonus. */
 export function expressCheckout(session) {
-  const tierIdx = getSessionTierIndex(session);
-  const hotel = ensureHotel(session);
-  const ra = hotel.roomAmenities ??= {};
-  if (ra.checkedOut) {
-    return { ok: false, message: "Already checked out." };
-  }
-  if (!canAccessHotelRoom(session)) {
-    return { ok: false, message: "Settle overdue folio charges before express checkout." };
-  }
-  if (tierIdx < 1) {
-    return { ok: false, message: "Pearl+ required for express checkout. Join the regular line." };
-  }
-  ra.checkedOut = true;
-  hotel.nightsRemaining = Math.max(0, hotel.nightsRemaining - 1);
-  const folio = buildFolioLines(session).join("\n");
-  if (tierIdx >= 5) {
-    return { ok: true, message: `${folio}\n\nChairman express — folio waived spiritually. Chauffeur waiting.` };
-  }
-  return { ok: true, message: `${folio}\n\nExpress checkout — line skipped. Folio emailed to guilt@vegas.com.` };
+  if (!hasBooking(ensureHotel(session))) return { ok: false, message: "You have already checked out." };
+  if (getSessionTierIndex(session) < 1) return { ok: false, message: "Express checkout is for Pearl members and up." };
+  return checkOut(session, { express: true });
 }

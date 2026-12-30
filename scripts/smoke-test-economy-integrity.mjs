@@ -2,14 +2,14 @@
 /** Ledger, persistence, rewards, and daily hotel billing regressions. */
 import assert from "node:assert/strict";
 import { BankAccount, buyInForSession } from "../docs/js/bank-account.js";
-import { ChipWallet, PlayerSession, createSlot, loadSlot, loadActiveProfile, loadLibrary, listSlots, saveSlot } from "../docs/js/core.js";
+import { ChipWallet, PlayerSession, createSlot, loadSlot, loadActiveProfile, loadLibrary, saveSlot } from "../docs/js/core.js";
 import { checkoutStay, ensureHotel, extendStay } from "../docs/js/hotel.js";
 import { refundSlips } from "../docs/js/pendingRefunds.js";
 import { RewardsTracker, TIERS, migrateSessionRewards } from "../docs/js/rewards.js";
 import { orderAndConsume, createSitting, resolveEncounter, settleSitting, DINING_VENUES } from "../docs/js/dining.js";
 import { ensurePoolComplex, enterBeachClub, enterZone, playRingToss } from "../docs/js/pool-complex.js";
 import { purchaseMinibarItem, makePhoneCall, makeRoomDecision } from "../docs/js/room-amenities.js";
-import { orderClubDrink, resolveBottleMemory, CLUB_BAR } from "../docs/js/gentlemans-club.js";
+import { answerBottleMemory, orderClubDrink, startBottleMemory, CLUB_BAR } from "../docs/js/gentlemans-club.js";
 import { CONSUMABLE_POTENCY, getIntoxicationLevel } from "../docs/js/intoxication-effects.js";
 import { ensureWorldCycle, MS_PER_GAME_DAY, syncWorldCycle } from "../docs/js/world-cycle.js";
 
@@ -74,7 +74,7 @@ try {
   Date.now = () => 1000 + MS_PER_GAME_DAY;
   cycle.clockAnchorMs = 1000;
   const state = syncWorldCycle(clockSession);
-  assert.match(state.messages[0], /^Day 2 — Front desk/);
+  assert.match(state.messages[0], /^Day 2: Front desk/);
   assert.equal(state.roomEvicted, true);
   assert.equal(state.overdueBalance, 149);
   assert.equal(syncWorldCycle(clockSession).advanced, false);
@@ -166,7 +166,13 @@ assert.equal(settleSitting(diner, sitting, 0).ok, true);
 assert.equal(sitting.pendingEncounter, null);
 assert.equal(resolveEncounter(diner, sitting, pending.choices[0].id).ok, false);
 assert.equal(diner.wallet.balance, balanceBefore);
-assert.equal(resolveBottleMemory(diner, [], []).ok, false);
+assert.equal(answerBottleMemory(diner, []).ok, false);
 assert.equal(diner.wallet.balance, balanceBefore);
+const bottles = startBottleMemory(diner).sequence;
+assert.deepEqual(startBottleMemory(diner).sequence, bottles, "asking again shows the same bottles");
+assert.equal(diner.wallet.balance, balanceBefore - 150, "and charges once");
+for (const bad of [[], bottles.slice(0, 2), [...bottles, ...bottles], ["Water", "Water", "Water"]]) assert.equal(answerBottleMemory(diner, bad).ok, false);
+assert.equal(diner.wallet.balance, balanceBefore - 150);
+assert.equal(answerBottleMemory(diner, bottles).done, false);
 
 console.log("Economy and resort service integrity smoke checks passed.");

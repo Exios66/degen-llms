@@ -1,84 +1,134 @@
 # Testing
 
-The project has three layers of tests: a pytest suite for the Python engine and CLI (490+ tests), Node scripts that load the browser modules directly, and Playwright scripts that drive the real pages in Chromium.
+The project is tested in three layers.
 
-## Running tests
+| Layer | Tool | What it checks |
+|-------|------|----------------|
+| Python | pytest | The rules, the CLI menus, saves, and agreement with the browser rules. More than 750 tests |
+| Engine | Node | The browser rules, odds, world data and money, without opening a browser |
+| Browser | Playwright | The real pages in Chromium, on desktop and phone sizes |
+
+## Run the tests
+
+### Python
 
 ```bash
-pip install -e ".[dev]"                 # pytest + ruff
-python3 -m pytest -q                    # all Python tests
-python3 -m pytest tests/test_casino_chips.py -v
-python3 -m pytest -k navigation -v
-ruff check .                            # rules and excludes in pyproject.toml
+pip install -e ".[dev]"
+python3 -m pytest -q
+ruff check .
 ```
 
-Browser engine, wiring, and RPG data regressions run under Node, without a browser:
+To run part of the suite:
+
+```bash
+python3 -m pytest tests/test_craps.py -v
+python3 -m pytest -k navigation
+```
+
+The parity tests need Node. Without it they are skipped.
+
+### Engine
 
 ```bash
 node scripts/validate-docs-imports.mjs
+node scripts/check-rooms.mjs
 for script in scripts/smoke-test-*.mjs scripts/test-*-regressions.mjs; do
   node "$script" || exit 1
 done
 ```
 
-The browser suites need Playwright and its Chromium build (`pip install playwright && python3 -m playwright install chromium`). Each script serves `docs/` itself on a free local port. They load Phaser from jsDelivr, so they need network access:
+### Browser
+
+Install Playwright once:
 
 ```bash
-python3 scripts/smoke-test-web.py                  # terminal + RPG journey, mobile layout
-python3 scripts/test-terminal-browser-regressions.py
-python3 scripts/test-web-interaction-gaps.py       # launch params, deep links, keys, guide, credits, 404s
-python3 scripts/smoke-test-site-bundle.py          # esbuild bundle (uses npx)
-python3 scripts/test-rpg-browser-regressions.py    # wardrobe, perks, exit confirm, clock
+pip install playwright
+python3 -m playwright install chromium
 ```
 
-To verify both distributable wheels, install `build` and `setuptools>=77`, then run `python3 scripts/smoke-test-packages.py` (use a virtualenv; some distro Pythons ship an incompatible setuptools).
+Each script serves `docs/` on a free local port, so nothing else has to be running.
 
-[`scripts/README.md`](https://github.com/Exios66/degen-llms/blob/main/scripts/README.md) indexes every script.
+```bash
+python3 scripts/smoke-test-web.py
+python3 scripts/test-rpg-browser-regressions.py
+```
 
-## What CI runs
+Only `smoke-test-site-bundle.py` needs the network, to fetch esbuild.
 
-`.github/workflows/checks.yml` runs on pushes to `main`, pull requests, and manual dispatch:
+## What each check covers
 
-| Job | What it runs |
-|-----|--------------|
-| **lint** | `ruff check .` (rules and excludes in `pyproject.toml`) |
-| **python** | `pytest -q` on Python 3.11, 3.12, and 3.13, with Node 22 so the cross-engine parity tests run |
-| **packages** | `scripts/smoke-test-packages.py` |
-| **web** | `validate-docs-imports.mjs`, a generated-data drift check (reruns the `_author_*.py` generators and `export_slots_catalog.mjs` and fails if the committed JSON changes), every Node smoke/regression script, then `smoke-test-web.py`, `test-terminal-browser-regressions.py`, `test-web-interaction-gaps.py`, `test-rpg-browser-regressions.py`, and `smoke-test-site-bundle.py` |
+### Python tests
 
-## Python test suite (`tests/`)
+| Area | Tests |
+|------|-------|
+| Blackjack and poker | `test_cards`, `test_hand`, `test_rules`, `test_table`, `test_blackjack_main`, `test_holdem_table`, `test_poker_hand_eval`, `test_table_game_regressions` |
+| Other games | `test_casino_activities`, `test_craps`, `test_new_casino_games`, `test_lottery`, `test_arcade`, `test_arcade_slot_regressions`, `test_racing_tote`, `test_equestrian_sim`, `test_stakes`, `test_dealers` |
+| Sports and markets | `test_sportsbook`, `test_sportsbook_extended`, `test_sport_simulator`, `test_prediction_markets`, `test_market_scenarios`, `test_market_settlement_regressions`, `test_trading_desk` |
+| Money | `test_casino_chips`, `test_chip_limits`, `test_economy_integrity`, `test_pending_refunds`, `test_bank_account` |
+| The resort | `test_hotel`, `test_hotel_lifecycle`, `test_resort_stay`, `test_room_amenities`, `test_balcony_smoke`, `test_pool_complex`, `test_dining`, `test_casino_amenities`, `test_intoxication`, `test_gentlemans_club`, `test_guest_directory`, `test_staff_manifest`, `test_phone_rapport`, `test_resort_bridge`, `test_resort_service_integrity`, `test_world_cycle`, `test_vegas_time` |
+| Players' club | `test_rewards`, `test_rewards_integration`, `test_rewards_perks` |
+| Saves | `test_saves`, `test_save_version_migration` |
+| CLI menus | `test_casino_navigation`, `test_cli_menu_walk`, `test_cli_exit_regressions`, `test_cli_interrupt_refunds` |
+| Agreement with the browser | `test_cross_engine_parity`, `test_card_table_parity`, `test_wheel_dice_parity`, `test_venue_parity` |
+| Tools and publishing | `test_repo_tooling`, `test_deploy_scripts`, `test_publish_posit_tokens` |
 
-| Area | Modules |
-|------|---------|
-| Blackjack and poker engines | `test_cards`, `test_hand`, `test_rules`, `test_table`, `test_blackjack_main`, `test_holdem_table`, `test_poker_hand_eval`, `test_table_game_regressions` |
-| Casino activities | `test_casino_activities` (slots paytables, RTP band, registry), `test_craps`, `test_new_casino_games`, `test_arcade`, `test_arcade_slot_regressions`, `test_lottery`, `test_equestrian_sim`, `test_stakes`, `test_dealers` |
-| Sports book and markets | `test_sportsbook`, `test_sportsbook_extended`, `test_sport_simulator`, `test_prediction_markets`, `test_market_scenarios`, `test_market_settlement_regressions` |
-| Chip economy | `test_casino_chips`, `test_chip_limits`, `test_economy_integrity`, `test_pending_refunds`, `test_bank_account` |
-| Resort systems | `test_hotel`, `test_hotel_lifecycle`, `test_room_amenities`, `test_balcony_smoke`, `test_pool_complex`, `test_dining`, `test_casino_amenities`, `test_intoxication`, `test_gentlemans_club`, `test_guest_directory`, `test_staff_manifest`, `test_phone_rapport`, `test_resort_bridge`, `test_resort_service_integrity`, `test_world_cycle`, `test_vegas_time` |
-| MGM Rewards | `test_rewards`, `test_rewards_integration`, `test_rewards_perks` |
-| Saves | `test_saves`, `test_save_version_migration` (browser saves are refused using the real fixture `tests/fixtures/web_v8_save.json`) |
-| CLI navigation | `test_casino_navigation`, `test_cli_menu_walk` (drives the real menus), `test_cli_exit_regressions`, `test_cli_interrupt_refunds` |
-| Cross-engine parity | `test_cross_engine_parity` — data twins byte-equal; slot machines, activities, rewards tiers, stake tiers, and other constants match `docs/js` (needs Node, otherwise skipped) |
-| Repo tooling | `test_deploy_scripts` (deploy logs stay local, git identity per command), `test_repo_tooling` (versions agree, CI lists every suite, Quarto config, Posit publish allowlist) |
+`tests/conftest.py` keeps every test away from your real home folder and saves.
 
-`tests/conftest.py` keeps every test away from your real home directory.
+### Engine checks
 
-## Node and Playwright scripts (`scripts/`)
+| Script | Covers |
+|--------|--------|
+| `validate-docs-imports.mjs` | Every import resolves, and `Math.random()` appears only where it is cosmetic |
+| `check-rooms.mjs` | Every door, person and usable thing in the resort walk can be reached on foot |
+| `smoke-test-rpg.mjs` | The walk's world: doors, people, conversations, quests, secrets, saves. More than 6,000 checks |
+| `smoke-test-odds.mjs`, `smoke-test-venue-odds.mjs` | Published odds against the real engines |
+| `smoke-test-economy-integrity.mjs`, `smoke-test-pending-refunds.mjs`, `test-money-screens-regressions.mjs`, `test-resort-economy-regressions.mjs` | The ledger, refunds, the cashier and the bank |
+| `test-table-game-regressions.mjs`, `test-arcade-slot-regressions.mjs`, `test-market-settlement-regressions.mjs`, `smoke-test-arcade.mjs`, `smoke-test-racing.mjs` | Games |
+| `smoke-test-hotel-salon.mjs`, `smoke-test-carmen-desk.mjs`, `test-resort-stay-regressions.mjs`, `smoke-test-lounge-shops.mjs`, `smoke-test-pool-overlay.mjs`, `smoke-test-balcony-smoke.mjs`, `smoke-test-rewards-phone.mjs`, `smoke-test-strip-limo.mjs` | The resort |
+| `smoke-test-skyline.mjs`, `smoke-test-vegas-view.mjs`, `smoke-test-vegas-data.mjs` | The city around the resort: its pictures, what each place looks at, and the hours of the day in every outdoor room |
+| `smoke-test-traced.mjs` | The ray-traced rooms: one tone curve with the city, lamps and daylight by the clock, every file there and small enough |
+| `smoke-test-people.mjs` | The people: every look can be made, is dressed and small enough; hats, glasses and things in hand; every pose |
+| `smoke-test-sound.mjs` | Every room and screen has a sound of its own, and waves stay by the water |
+| `smoke-test-horse-sprites.mjs`, `smoke-test-viewport-fit.mjs`, `test-runtime-perf-regressions.mjs`, `test-secure-random-regressions.mjs` | Horse drawing, screen sizes, speed, chance |
 
-| Script | Coverage |
-|--------|----------|
-| `validate-docs-imports.mjs` | Import graph, no inline `?v=` tokens, `Math.random()` only in the cosmetic allowlist |
-| `smoke-test-rpg.mjs` | RPG world data, dialogue, quests, perks, and wiring (about 6,000 checks) |
-| `smoke-test-*.mjs` (others) | Arcade, balcony, front desk, economy, horse sprites, salon, lounges, refunds, pool overlay, rewards phone, Strip limo, viewport fit |
-| `test-*-regressions.mjs` | Arcade/slots, markets, resort economy, runtime performance, and table-game regressions |
-| `smoke-test-web.py` | Full terminal and RPG journey in Chromium, including phone viewports |
-| `test-terminal-browser-regressions.py`, `test-web-interaction-gaps.py` | Browser-only terminal fixes |
-| `smoke-test-site-bundle.py` | The esbuild bundle the live site boots from |
-| `test-rpg-browser-regressions.py` | Browser-only RPG fixes |
+### Browser suites
 
-## Deterministic RNG in tests
+| Script | Covers |
+|--------|--------|
+| `smoke-test-web.py` | Opens every screen in the casino and the walk, then plays one long visit |
+| `test-terminal-browser-regressions.py` | Real bets and keyboard use in the casino |
+| `test-web-interaction-gaps.py` | Deep links, launch options, keys, wrong addresses |
+| `test-rpg-browser-regressions.py` | The walk. Uses the flat view; add `--webgl` for 3D |
+| `test-resort-browser-regressions.py` | Hotel, cashier, stats, guide and Strip screens |
+| `test-markets-ui.py` | Lottery counter and trading floor |
+| `test-sports-ui.py` | Sports book, prediction markets, fight night |
+| `test-sound-places.py` | The sound of every place: what is heard there, and that it stops on leaving |
+| `smoke-test-site-bundle.py` | The bundled game that visitors receive |
 
-Blackjack tests inject a seeded RNG:
+`smoke-test-packages.py` is a build check rather than a browser suite. It builds the Python packages and installs them in a clean place.
+
+## What runs on every change
+
+`.github/workflows/checks.yml` runs on pull requests and on pushes to `main` when the Checks workflow is switched on in GitHub.
+
+| Job | Runs |
+|-----|------|
+| **lint** | `ruff check .` |
+| **python** | pytest on Python 3.11, 3.12 and 3.13, with Node for the parity tests |
+| **packages** | Builds the Python packages and installs them |
+| **web** | Imports, rooms, generated data, every engine script, then every browser suite |
+
+The generated data step runs the authoring scripts again and fails if the result differs from what is committed. If it fails for you, run the script and commit the output.
+
+## Writing a test
+
+1. Test the rule directly if you can. Payouts, odds and hand values need no menu.
+2. For a menu, use the scripted input in `test_cli_menu_walk.py`.
+3. If the rule exists in both languages, add it to a parity test.
+4. If it has odds, add a check in `scripts/odds-checks/`.
+5. Keep it fast. Use no network, and write only to `tmp_path`.
+
+To make cards or dice predictable in Python, pass in a seeded source:
 
 ```python
 class SeededRandom:
@@ -89,27 +139,16 @@ class SeededRandom:
         return self._rng.randrange(start, stop)
 ```
 
-Production code always uses `secrets.SystemRandom()`. See [RNG and Fairness](rng.md).
+The game itself always uses the secure source. See [RNG and Fairness](rng.md).
 
-## Navigation integration tests
+## A quick look by hand
 
-`test_casino_navigation.py` and `test_cli_menu_walk.py` use a `ScriptedUI` that feeds predetermined inputs, so menu flows are checked without manual interaction.
+Before you publish, spend five minutes in the game.
 
-## Writing new tests
-
-1. Prefer unit tests for pure logic (payouts, odds, hand values)
-2. Use scripted I/O for menu navigation
-3. Keep tests fast — no network, no filesystem side effects outside `tmp_path`
-4. When a rule exists in both Python and `docs/js`, extend the parity test
-5. Run the full suite before committing
-
-## Manual smoke test checklist
-
-- [ ] Launch casino, complete welcome screen
-- [ ] Visit each floor and return with `0`
-- [ ] Play one hand of blackjack, verify wallet updates
-- [ ] Spin slots, verify debit/credit
-- [ ] Place and settle a sports wager
-- [ ] Buy chips at Cashier, view ledger
-- [ ] Read Casino Guide sections
-- [ ] Leave casino
+- [ ] Start a new save in the casino and play a hand of blackjack
+- [ ] Open an odds card, then the odds room
+- [ ] Walk the resort in 3D with the same save, and see that the chips match
+- [ ] Open a game by talking to someone
+- [ ] Reload, and see that nothing was lost
+- [ ] Do it once more on a phone
+- [ ] Run `python3 -m mandalay_bay --no-save` and visit a floor

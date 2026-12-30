@@ -1,6 +1,7 @@
 import {
   fmtChips,
   saveSlot,
+  keepGuestVisit,
   defaultRpgState,
   bootstrapSessionForRpg,
   hasLegacyArchetypePick,
@@ -56,7 +57,9 @@ export class SaveAdapter {
   }
 
   persist() {
-    if (this.session.slotId != null) {
+    if (this.session.slotId == null) {
+      keepGuestVisit(this.session);
+    } else {
       saveSlot(this.session);
       const rpg = this.rpg;
       this._persistedPosition = `${rpg.mapId}:${rpg.x},${rpg.y}`;

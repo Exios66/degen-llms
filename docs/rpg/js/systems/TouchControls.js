@@ -3,20 +3,18 @@
  *
  * Tapping the floor walks you there, which covers most of the game, but a pad
  * is still the only comfortable way to line yourself up with a door or step one
- * tile out of a dealer's way — so a phone gets a d-pad, a talk button, a hold-to
- * -run button, and the START menu, all sized for thumbs and anchored clear of
+ * tile out of a dealer's way, so a phone gets a d-pad, a talk button, a hold-to
+ * -run button, and the menu, all sized for thumbs and anchored clear of
  * the home indicator.
  *
  * The pad writes into a plain state object; OverworldScene reads it the same
  * way it reads the keyboard, so nothing else in the game knows touch exists.
  */
 
-const DIRECTIONS = [
-  { dir: "up", label: "▲", cls: "up" },
-  { dir: "left", label: "◀", cls: "left" },
-  { dir: "right", label: "▶", cls: "right" },
-  { dir: "down", label: "▼", cls: "down" },
-];
+import { iconSvg } from "../../../js/ui/icons.js";
+
+const DIRECTIONS = ["up", "left", "right", "down"];
+const ARROW = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 14.5 6-6 6 6"/></svg>';
 
 /** Touch is the only input that needs the pad; a mouse has the keyboard. */
 export function prefersTouchControls() {
@@ -98,8 +96,9 @@ export class TouchControls {
 
     const pad = document.createElement("div");
     pad.className = "touch-pad__dpad";
-    for (const { dir, label, cls } of DIRECTIONS) {
-      const btn = this._button(`touch-btn touch-btn--${cls}`, label, `Walk ${dir}`);
+    for (const dir of DIRECTIONS) {
+      const btn = this._button(`touch-btn touch-btn--${dir}`, "", `Walk ${dir}`);
+      btn.innerHTML = ARROW;
       this._bindHold(btn, () => { this.state[dir] = true; }, () => { this.state[dir] = false; });
       pad.appendChild(btn);
     }
@@ -107,13 +106,14 @@ export class TouchControls {
     const actions = document.createElement("div");
     actions.className = "touch-pad__actions";
 
-    const menu = this._button("touch-btn touch-btn--menu", "☰", "Open menu");
+    const menu = this._button("touch-btn touch-btn--menu", "", "Open menu");
+    menu.innerHTML = iconSvg("gear");
     this._bindHold(menu, () => this.hooks.onMenu?.());
 
-    const run = this._button("touch-btn touch-btn--run", "B", "Hold to run");
+    const run = this._button("touch-btn touch-btn--run", "Run", "Hold to run");
     this._bindHold(run, () => { this.state.run = true; }, () => { this.state.run = false; });
 
-    const talk = this._button("touch-btn touch-btn--talk", "A", "Talk or confirm");
+    const talk = this._button("touch-btn touch-btn--talk", "Talk", "Talk or confirm");
     this._bindHold(talk, () => this.hooks.onInteract?.());
 
     actions.append(menu, run, talk);

@@ -22,7 +22,7 @@ def signatures_file(tmp_path: Path) -> Path:
 
 def test_load_registry_has_hardcoded_guests() -> None:
     title, subtitle, guests = load_registry()
-    assert "Guest Directory" in title
+    assert title == "Mandalay Bay guest book"
     assert subtitle
     assert len(guests) >= 10
     assert guests[0].seed is True

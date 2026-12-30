@@ -1,17 +1,18 @@
 ---
-title: "The Pixel RPG"
-subtitle: "A walkable Mandalay Bay that mounts the terminal's own screens"
+title: "The Resort Walk"
+subtitle: "The Mandalay Bay in 3D, one room at a time"
 date: last-modified
 execute:
-  # Every table here is read from js/data/, which changes without this file
-  # changing. Freezing would publish last week's world.
+  # Every table here is read from docs/rpg/js/data/, which changes without this
+  # file changing. Freezing would publish an old copy of the world.
   freeze: false
 ---
 
 ::: {.github-access}
-<a class="github-btn" href="https://exios66.github.io/degen-llms/rpg/"><i class="bi bi-controller"></i> Launch the RPG</a>
-<a class="github-btn" href="https://github.com/Exios66/degen-llms/tree/main/docs/rpg"><i class="bi bi-github"></i> Source</a>
+<a class="github-btn" href="https://exios66.github.io/degen-llms/rpg/"><i class="bi bi-person-walking"></i> Walk the resort</a>
+<a class="github-btn" href="docs/resort-walk.html"><i class="bi bi-map"></i> Player's guide</a>
 <a class="github-btn" href="docs/rpg/GDD.html"><i class="bi bi-journal-code"></i> Design document</a>
+<a class="github-btn" href="https://github.com/Exios66/degen-llms/tree/main/docs/rpg"><i class="bi bi-github"></i> Source</a>
 :::
 
 ```{python}
@@ -37,16 +38,33 @@ NPCS = load("npcs.json")
 DIALOGUES = load("dialogues.json")
 QUESTS = load("quests.json")
 EGGS = load("easter_eggs.json")
-TRIGGERS = load("triggers.json")
+SLOT_MACHINES = len(json.loads((ROOT / "mandalay_bay" / "data" / "slots_catalog.json").read_text()))
 
 # Display order for wings; any wing not listed here still appears, after these.
 KNOWN_WINGS = [
     "Strip", "Arrival", "Casino", "Retail", "Bars", "Hotel", "Pool", "Attractions", "Back of house",
 ]
-WING_ORDER = KNOWN_WINGS + sorted(
-    {m.get("wing", "Unsorted") for m in MAPS.values()} - set(KNOWN_WINGS)
-)
-SLOT_MACHINES = len(json.loads((ROOT / "mandalay_bay" / "data" / "slots_catalog.json").read_text()))
+WING_ORDER = KNOWN_WINGS + sorted({m.get("wing", "Other") for m in MAPS.values()} - set(KNOWN_WINGS))
+
+# Plain words for ids in the data. An id missing here is shown as it is.
+GATES = {
+    "high_limit_salon": "10,000 chips, 5,000 for a High Roller, or a High Limit marker",
+    "foundation_room": "Noir status, and a good word from someone",
+    "gentlemans_club": "Gold status, a suite key, or a call to the club",
+}
+FLAGS = {
+    "hint_north_wall": "A rumor about the north wall, or being a Local",
+    "hob_backstage": "A place on the bouncer's list",
+}
+INVITES = {
+    "slots": "Slot machines", "slots_fortune": "Slot machines", "slots_high_roller": "Slot machines",
+    "sportsbook": "The sports book", "pool_wave": "The wave pool", "pool_rave": "The rave",
+}
+HOURS = {"dawn": "Dawn", "midday": "Midday", "dusk": "Neon dusk", "late": "2 AM clarity"}
+
+
+def room(mid: str) -> str:
+    return MAPS.get(mid, {}).get("label", mid)
 
 
 def md_table(headers, rows):
@@ -56,122 +74,66 @@ def md_table(headers, rows):
     print("\n".join(lines) + "\n")
 ```
 
-The pixel RPG is the third way to play **The Mandalay Bay**: a Phaser 3
-top-down overworld of `{python} len(MAPS)` rooms and `{python} sum(len(v) for v in NPCS.values())` NPCs,
-running on the same chip wallet, browser save slot, and rules as the web
-terminal. Every count and table on this page is read from the JSON the game
-loads at boot (`docs/rpg/js/data/`).
+The resort walk lets you explore **The Mandalay Bay** on foot. It has
+`{python} len(MAPS)` rooms, from the sidewalk on the Strip to a corridor guests
+are not meant to find. You make a guest, walk in through the doors, and decide
+where the night goes. Any table you sit down at is the real game, played with
+the same chips and the same save as [the casino](https://exios66.github.io/degen-llms/).
 
-_Unofficial fan-made parody; not affiliated with or endorsed by MGM Resorts or any other brand named._
+![](docs/assets/screenshots/walk-casino.jpg){fig-alt="A guest standing on the casino carpet between lit slot machines and card tables, seen from above and behind"}
 
-![](wiki/images/pixel-rpg-overworld.png){fig-alt="Top-down pixel-art casino floor with gold walkways, slot machines, and NPCs"}
+_Unofficial fan-made parody; not affiliated with or endorsed by MGM Resorts or any other brand named. For adults 18 and over. All chips are play money._
 
-# What it is
-
-Build a guest — archetype, skin tone, hair, outfit — arrive on Las Vegas Blvd,
-and walk in through the gold doors.
-From there the resort is a place rather than a menu tree: you cross the casino
-floor to reach the sports book, ride the tower up to a room that charges you
-nightly, and get stopped by staff who spotted you from across the carpet.
-
-The reference feel is Pokémon — a top-down overworld, a START menu that holds
-your whole life, line-of-sight challengers, a collection dex, and secrets that
-pay in flavor rather than chips.
-
-Tiles, props, and guest sprites are drawn at boot by **`TextureFactory.js`**
-(no vendored `assets/tiles/` loader on the live path). Characters are 32×44
-tuxedo-style pixel grids with a three-frame stride; the wardrobe recolors skin,
-hair, and outfit.
+This page is a tour of the world and how it is put together. The tables are read
+from the game's own data when the page is built.
 
 ```{python}
 #| output: asis
 
 md_table(
-    ["Content", "Count"],
+    ["In the walk", "Count"],
     [
         ("Rooms", len(MAPS)),
-        ("Wings", len({m.get("wing") for m in MAPS.values()})),
-        ("NPCs", sum(len(v) for v in NPCS.values())),
-        ("Doors", sum(len(m.get("doors", [])) for m in MAPS.values())),
-        ("Dialogue nodes", len(DIALOGUES)),
+        ("Doorways", sum(len(m.get("doors", [])) for m in MAPS.values())),
+        ("People and things that talk", sum(len(v) for v in NPCS.values())),
+        ("Lines and replies in conversations", len(DIALOGUES)),
         ("Quests", len(QUESTS)),
-        ("Easter eggs", len(EGGS)),
-        ("Zone triggers", len(TRIGGERS)),
+        ("Secrets", len(EGGS)),
     ],
 )
 ```
 
-# The delegation rule
+# How it looks
 
-The RPG **does not reimplement game logic or game screens.** Every casino,
-hotel, pool, and shopping flow lives once in `docs/js/` as a
-`buildXRenderers(ctx)` factory. The web terminal spreads those factories into
-its renderer table; the RPG's `TerminalHostOverlay` builds the same context and
-mounts them inside an encounter panel. A feature shipped to the terminal shows
-up in the RPG with no RPG-side work.
+Each room is a furnished 3D scene drawn live in the browser. The camera looks
+down from the south, like a dollhouse with the front wall taken off, and follows
+you as you walk. Warm brass light, plum shadows and lagoon blue water run through
+the whole building, and each wing has its own finish.
 
-```{mermaid}
-flowchart LR
-  LOGIC["docs/js/ — rules, wallet, world clock"] --> UI["docs/js/ui/ — buildXRenderers(ctx)"]
-  UI --> APP["app.js — web terminal"]
-  UI --> HOST["TerminalHostOverlay — RPG"]
-  DATA["docs/rpg/js/data/*.json"] --> OW["OverworldScene"]
-  OW -->|encounter id| HOST
-  OW -->|Esc / X| MENU["MenuOverlay — START"]
-  MENU --> HOST
-```
+There are no downloaded models or textures. More than 300 props are built in
+code, from chandeliers and slot cabinets to palms and pool loungers. So are the
+people, who walk, sit, deal and dance. The engine is three.js, stored in the
+repository, so the page asks no other site for anything.
 
-The exceptions are the screens that read better in-world: blackjack, hold'em,
-roulette, the House of Blues rhythm minigame (a call-and-response beat game),
-and the valet garage's Strip Drive arcade cabinet. Those are the battle screens;
-the table games still take their bet through the shared stake-tier picker.
+![](docs/assets/screenshots/walk-beach.jpg){fig-alt="Mandalay Beach, with the wave pool, palms, loungers and guests on the sand"}
+
+Graphics quality adjusts to your computer. In a browser that cannot draw 3D, the
+walk shows a flat map with the same rooms, people and quests.
 
 # The property
-
-Rooms are authored as declarative JSON — a base fill, ground rectangles, decor,
-a deterministic scatter rule for greenery, and explicit clears that keep
-doorways open — then compiled into tile layers by `MapLoader.compileMap()` at
-boot.
 
 ```{python}
 #| output: asis
 
 wing_rank = {w: i for i, w in enumerate(WING_ORDER)}
-world = sorted(
-    (
-        (m.get("wing", "Unsorted"), m.get("label", mid), mid, len(NPCS.get(mid, [])), len(m.get("doors", [])))
-        for mid, m in MAPS.items()
-    ),
+rows = sorted(
+    ((m.get("wing", "Other"), m.get("label", mid), len(NPCS.get(mid, [])), len(m.get("doors", []))) for mid, m in MAPS.items()),
     key=lambda r: (wing_rank[r[0]], r[1]),
 )
-md_table(
-    ["Wing", "Rooms", "NPCs", "Exits"],
-    [
-        (
-            wing,
-            sum(1 for r in world if r[0] == wing),
-            sum(r[3] for r in world if r[0] == wing),
-            sum(r[4] for r in world if r[0] == wing),
-        )
-        for wing in WING_ORDER
-        if any(r[0] == wing for r in world)
-    ],
-)
+md_table(["Wing", "Room", "To talk to", "Doorways"], rows)
 ```
 
-Every room, its residents, and its exits:
-
-```{python}
-#| output: asis
-
-md_table(["Wing", "Room", "Map id", "NPCs", "Exits"], [(w, room, f"`{mid}`", n, d) for w, room, mid, n, d in world])
-```
-
-Three doors are gated at the rope through `docs/js/venues.js`: the High Limit
-Salon checks chips (10,000, or 5,000 for a High Roller guest, or an offshore
-High Limit marker), the Foundation Room wants Noir standing, and the Velvet
-Ledger wants Gold+, a suite key, or the club phone line. Your own room door
-stops working while the folio is unpaid.
+Most doors are open to everyone. A few want something first:
 
 ```{python}
 #| output: asis
@@ -179,109 +141,99 @@ stops working while the folio is unpaid.
 gates = []
 for mid, m in MAPS.items():
     for d in m.get("doors", []):
-        conditions = []
+        needs = []
         if d.get("venueGate"):
-            conditions.append(f"venue gate: {d['venueGate']}")
+            needs.append(GATES.get(d["venueGate"], d["venueGate"]))
         if d.get("requiresChips"):
-            conditions.append(f"{d['requiresChips']:,} chips")
+            needs.append(f"{d['requiresChips']:,} chips")
         if d.get("requiresFlag"):
-            conditions.append(f"flag: {d['requiresFlag']}")
+            needs.append(FLAGS.get(d["requiresFlag"], d["requiresFlag"]))
         if d.get("requiresRoomKey"):
-            conditions.append("a working room key")
-        if conditions:
-            gates.append(
-                (
-                    MAPS[mid].get("label", mid),
-                    MAPS.get(d["to"], {}).get("label", d["to"]),
-                    ", ".join(conditions),
-                )
-            )
-md_table(["From", "To", "Requires"], gates)
+            needs.append("A room key that works. An unpaid bill switches it off")
+        if needs:
+            gates.append((room(mid), room(d["to"]), "; ".join(needs)))
+md_table(["From", "To", "What it takes"], gates)
 ```
 
-# Trainers
+# The people
 
-An NPC with a `sight` cone notices you walking into it, crosses the room, says
-its piece, and drops straight into its encounter. Each one challenges you once.
+![](docs/assets/screenshots/walk-dialogue.jpg){fig-alt="A conversation with a member of staff, with their portrait beside the text and a list of replies"}
+
+Walk up to anyone and press **E**. Many people run a game or a service, and one of
+their replies opens it. The person behind the blackjack table is your dealer.
+
+Some people do not wait. Step into their line of sight and they walk over to you,
+once each.
 
 ```{python}
 #| output: asis
 
-trainers = sorted(
+challengers = sorted(
     (
-        MAPS[mid].get("label", mid),
+        room(mid),
         npc["name"],
-        npc["sight"].get("dir", npc.get("direction", "down")),
-        npc["sight"].get("range", 4),
-        npc.get("encounter", "conversation"),
+        INVITES.get(npc["encounter"], npc["encounter"].replace("_", " ").capitalize()) if npc.get("encounter") else "A word with you",
     )
     for mid, roster in NPCS.items()
     for npc in roster
     if npc.get("sight")
 )
-md_table(["Where", "Who", "Watches", "Range", "Encounter"], trainers)
+md_table(["Where", "Who", "What they offer"], challengers)
 ```
 
-Staff also keep schedules. NPCs carrying a `schedule` entry move with the world
-clock's day phase rather than standing in one spot forever:
+People keep hours too. These move to another spot for part of the day:
 
 ```{python}
 #| output: asis
 
 scheduled = sorted(
-    (MAPS[mid].get("label", mid), npc["name"], ", ".join(sorted(npc["schedule"])))
+    (room(mid), npc["name"], ", ".join(HOURS[h] for h in HOURS if h in npc["schedule"]))
     for mid, roster in NPCS.items()
     for npc in roster
     if npc.get("schedule")
 )
-md_table(["Where", "Who", "Phases"], scheduled)
+md_table(["Where", "Who", "When they move"], scheduled)
 ```
 
 # Quests
 
-Quest progress is *derived*, never incremented. `QuestManager.syncDerived()`
-reads reef photos, bar orders, dex counts, purchases, unlocked vignettes, egg
-count, and resort completion straight from shared session state, so a quest
-can never disagree with the system that produced it. Work you did before
-accepting a quest still counts — the derived value is banked and applied when
-you take the job.
+Story quests lead you around the property a step at a time. The next step shows at
+the top of the screen, and the door that leads there is lit. The other quests count
+things as you do them. Anything you did before you took a quest still counts,
+because progress is read from your save and never kept as a separate tally.
 
 ```{python}
 #| output: asis
 
+def goal(q):
+    if q.get("steps"):
+        return f"{len(q['steps'])} steps"
+    return "100% of the resort" if q is QUESTS.get("resort_completion") else q.get("target", 1)
+
+
 md_table(
-    ["Quest", "Given by", "Category", "Goal", "Reward"],
+    ["Quest", "What to do", "Who gives it", "Goal", "Chips"],
     [
         (
             q["label"],
-            q.get("giverName", q.get("giver", "—")),
-            q.get("category", "—"),
-            q.get("target", 1),
-            q.get("reward", "—"),
+            q.get("hint", ""),
+            "It starts by itself" if q.get("autoStart") else q.get("giverName", ""),
+            goal(q),
+            f"{q.get('rewardChips', 0):,}",
         )
         for q in QUESTS.values()
     ],
 )
 ```
 
-# Collections
+# Collections and secrets
 
-The START menu carries three collections, all counting toward resort
-completion.
+The menu keeps three collections: five reef species to photograph,
+`{python} SLOT_MACHINES` slot machines to play, and the dealers and staff you have
+met. All of them count toward resort completion.
 
-| Collection | Entries | Filled by |
-|------------|---------|-----------|
-| **Dex — Shark Reef** | 5 species | Photographing the reef |
-| **Dex — Slot floor** | `{python} SLOT_MACHINES` machines | Playing each machine once |
-| **Dex — Staff met** | Every dealer and resort NPC | Talking to people |
-| **Bag** | Quest items, mall purchases, minibar tabs | Playing |
-| **Secrets** | `{python} len(EGGS)` easter eggs | Poking at things |
-
-Easter eggs are **cosmetic only** — an egg never pays chips. That is a hard
-design rule, and the world-data checker enforces that every egg flag is
-actually reachable from something in the world.
-
-The secrets board — hints only, no reveals:
+There are also `{python} len(EGGS)` secrets. They never pay chips. The menu gives a
+hint for each one, and so does this page:
 
 ```{python}
 #| output: asis
@@ -289,64 +241,72 @@ The secrets board — hints only, no reveals:
 md_table(["Secret", "Hint"], [(e["label"], e["hint"]) for e in EGGS.values()])
 ```
 
-# Time and money
+# A day at the resort
 
-`docs/js/world-cycle.js` is the browser's single clock (the CLI runs the same
-rule in Python). Two real hours make one resort day, split into four phases —
-Dawn 05:00–11:00, Midday 11:00–17:00, Neon dusk 17:00–23:00, and 2 AM clarity
-23:00–05:00 on the HUD clock. In the overworld that clock
-tints the screen, walks NPCs to their scheduled positions, announces the day's
-rotating reservation requirement, posts daily resort charges to your wallet,
-and — if the folio goes unpaid — evicts you and stops the room door from
-opening until you settle at the desk or win it back on the floor.
+Two real hours make one resort day.
+
+| Part of the day | Clock |
+|-----------------|-------|
+| Dawn | 05:00 to 11:00 |
+| Midday | 11:00 to 17:00 |
+| Neon dusk | 17:00 to 23:00 |
+| 2 AM clarity | 23:00 to 05:00 |
+
+The hotel bills you when the day turns. If you cannot pay, your key stops working
+until you settle at the desk.
+
+# One set of games
+
+The walk has no copy of any casino game. Each screen is written once, in
+`docs/js/ui/`. The casino shows it on a page, and the walk opens it over the room.
+The rules, the odds and the chips underneath are the same.
+
+```{mermaid}
+flowchart LR
+  RULES["Rules, odds, wallet, clock"] --> SCREENS["Game and hotel screens"]
+  SCREENS --> CASINO["The casino"]
+  SCREENS --> PANEL["A panel over the room"]
+  DATA["Rooms, people, quests"] --> WORLD["The 3D world"]
+  WORLD -->|"talk to someone, or use something"| PANEL
+```
+
+Two games exist only here. At the **House of Blues** you play the drums for a song.
+In **Strip Drive** you race the clock past five landmarks in a limo.
 
 # Controls
 
-| Input | Action |
-|-------|--------|
-| WASD / arrows | Walk |
-| Tap / click a tile | Walk there — the resort is playable on a phone |
-| Shift | Run — faster once a host comps the golf cart at Platinum |
-| E / Enter / Space | Talk to whoever you are facing, advance dialogue |
-| Esc / X | START menu |
-| T | Trainer Card and wardrobe (outfit only; the guest type is set at check-in) |
-| P | MGM Rewards phone |
-| ↑↑↓↓←→←→BA | Retro palette |
+| Input | What it does |
+|-------|--------------|
+| Arrow keys or `WASD` | Walk. Hold `Shift` to run |
+| Click or tap | Walk there, or walk up to someone and talk |
+| `E`, `Enter` or `Space` | Talk, use, or move a conversation on |
+| `M`, `T`, `P` | Resort map, guest card, phone |
+| `Esc` or `X` | The menu |
+| Mouse wheel | Zoom |
 
-On a phone the canvas fills the screen and a thumb pad appears in the bottom
-corners — a d-pad, **B** to run, **A** to talk, **☰** for the START menu — and
-it hides itself whenever a conversation or a panel takes over. You can also
-ignore the pad completely: tap a tile to walk there, tap a person to walk over
-and talk, and tap anywhere to advance dialogue.
+Game controllers work. On a phone, touch buttons sit in the bottom corners, or you
+can ignore them and tap where you want to go.
 
-Gold walkways are the wayfinding: they connect the entrance, the pits, the
-aisles, and every door. Dark trim marks where one floor type ends, and floating
-signs name the zone you are standing in.
+![](docs/assets/screenshots/phone-walk.jpg){fig-alt="The resort walk on a phone, with arrow buttons at the bottom left and Run and Talk at the bottom right" width="280"}
 
-# Saves
+# Adding to it
 
-The RPG writes into the same browser save slot as the web terminal
-(`localStorage`). `SAVE_VERSION` is **8**; `rpg` carries position, archetype,
-flags, quests, inventory, dex, eggs, map visits, options, and reputation. A v7
-save migrates forward without renaming a key and keeps the map it was saved on.
-The Python CLI keeps its own save files; browser and CLI saves do not cross.
+Rooms, people and conversations are data, written by scripts that give the same
+result every time they run.
 
-# Extending it
+| To add | Do this |
+|--------|---------|
+| A room | Plan it in `scripts/_author_maps.py`, then furnish it in `docs/rpg/js/world3d/rooms/` |
+| A person | Add them to `scripts/_author_maps.py`, write their greeting in `scripts/_author_dialogue.py`, and give them a look in `docs/js/gfx/cast.js` |
+| A quest | Add it to `quests.json`, and read its progress in `QuestManager.syncDerived()` |
+| A game | Build its screen in `docs/js/ui/`, and list it in `HostedEncounters.js` |
 
-Full detail lives in the [Pixel RPG GDD](docs/rpg/GDD.md). The authoring
-scripts are deterministic — two runs give byte-identical JSON. The short version:
-
-| To add… | Do this |
-|---------|---------|
-| A room | Add a record to `scripts/_author_maps.py`, regenerate, wire doors both ways |
-| An NPC | Add to the `NPCS` table in `scripts/_author_maps.py` plus a `*_greet` node in `scripts/_author_dialogue.py`, then run both |
-| A quest | Add to `quests.json`, derive its progress in `QuestManager.syncDerived()` |
-| A casino screen | Build it in `docs/js/ui/` and route it from `HostedEncounters.js` — never twice |
-
-Then run the checks:
+Then check the result. The first command makes sure that every door, person and prop
+can be reached on foot. The second looks for broken links across the whole world.
 
 ```bash
-node scripts/smoke-test-rpg.mjs     # world-data referential integrity
-python3 scripts/smoke-test-web.py   # browser walk + end-to-end journey
-python3 -m pytest                   # Python rules
+node scripts/check-rooms.mjs
+node scripts/smoke-test-rpg.mjs
 ```
+
+The [design document](docs/rpg/GDD.md) covers all of this in detail.

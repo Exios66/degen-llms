@@ -1,243 +1,267 @@
 {
-  "version": 1,
-  "boardSize": 10,
+  "version": 2,
+  "boardSize": 12,
   "sports": {
     "NFL": {
       "label": "NFL",
       "marketTypes": ["moneyline", "spread", "total", "prop"],
-      "homeField": 2.5,
-      "spreadStep": 0.5,
-      "juice": -110,
+      "homeField": 2.0,
+      "ratingScale": 0.075,
       "scoringProfile": {
         "type": "points",
+        "allowTie": false,
         "meanTotal": 44,
-        "stdPerTeam": 7,
         "minPerTeam": 0,
         "maxPerTeam": 45,
-        "allowTie": false
+        "steps": 12,
+        "periods": ["Q1", "Q2", "Q3", "Q4"],
+        "counts": "touchdowns",
+        "outcomes": [[7, 1, 0.19], [6, 1, 0.012], [8, 1, 0.012], [3, 0, 0.15]],
+        "overtime": [[3, 0, 0.55], [6, 0, 0.45]],
+        "early": [6, "first half"]
       },
       "teams": [
-        { "name": "Kansas City Chiefs", "conference": "AFC", "division": "West", "powerRating": 1540 },
-        { "name": "Buffalo Bills", "conference": "AFC", "division": "East", "powerRating": 1510 },
-        { "name": "Baltimore Ravens", "conference": "AFC", "division": "North", "powerRating": 1520 },
-        { "name": "Las Vegas Raiders", "conference": "AFC", "division": "West", "powerRating": 1420 },
-        { "name": "San Francisco 49ers", "conference": "NFC", "division": "West", "powerRating": 1530 },
-        { "name": "Dallas Cowboys", "conference": "NFC", "division": "East", "powerRating": 1480 },
-        { "name": "Philadelphia Eagles", "conference": "NFC", "division": "East", "powerRating": 1500 },
-        { "name": "Detroit Lions", "conference": "NFC", "division": "North", "powerRating": 1490 }
+        {"name": "Kansas City Chiefs", "conference": "AFC", "division": "West", "powerRating": 1540, "short": "Chiefs", "pace": 1.5},
+        {"name": "Buffalo Bills", "conference": "AFC", "division": "East", "powerRating": 1510, "short": "Bills", "pace": 2},
+        {"name": "Baltimore Ravens", "conference": "AFC", "division": "North", "powerRating": 1520, "short": "Ravens", "pace": -0.5},
+        {"name": "Las Vegas Raiders", "conference": "AFC", "division": "West", "powerRating": 1420, "short": "Raiders", "pace": 1},
+        {"name": "San Francisco 49ers", "conference": "NFC", "division": "West", "powerRating": 1530, "short": "49ers", "pace": 0},
+        {"name": "Dallas Cowboys", "conference": "NFC", "division": "East", "powerRating": 1480, "short": "Cowboys", "pace": 1.5},
+        {"name": "Philadelphia Eagles", "conference": "NFC", "division": "East", "powerRating": 1500, "short": "Eagles", "pace": 0.5},
+        {"name": "Detroit Lions", "conference": "NFC", "division": "North", "powerRating": 1490, "short": "Lions", "pace": 3}
       ]
     },
     "NBA": {
       "label": "NBA",
       "marketTypes": ["moneyline", "spread", "total", "prop"],
-      "homeField": 3.0,
-      "spreadStep": 0.5,
-      "juice": -110,
+      "homeField": 2.5,
+      "ratingScale": 0.075,
       "scoringProfile": {
         "type": "points",
+        "allowTie": false,
         "meanTotal": 224,
-        "stdPerTeam": 12,
         "minPerTeam": 85,
-        "maxPerTeam": 140,
-        "allowTie": false
+        "maxPerTeam": 150,
+        "steps": 100,
+        "periods": ["Q1", "Q2", "Q3", "Q4"],
+        "counts": "threes",
+        "outcomes": [[3, 1, 0.13], [2, 0, 0.35], [1, 0, 0.03]],
+        "overtime": [[10, 7, 0.35], [12, 8, 0.25], [9, 8, 0.2], [14, 10, 0.2]],
+        "early": [50, "first half"]
       },
       "teams": [
-        { "name": "Los Angeles Lakers", "conference": "West", "division": "Pacific", "powerRating": 1480 },
-        { "name": "Boston Celtics", "conference": "East", "division": "Atlantic", "powerRating": 1560 },
-        { "name": "Golden State Warriors", "conference": "West", "division": "Pacific", "powerRating": 1470 },
-        { "name": "Miami Heat", "conference": "East", "division": "Southeast", "powerRating": 1450 },
-        { "name": "Denver Nuggets", "conference": "West", "division": "Northwest", "powerRating": 1540 },
-        { "name": "Milwaukee Bucks", "conference": "East", "division": "Central", "powerRating": 1500 },
-        { "name": "Phoenix Suns", "conference": "West", "division": "Pacific", "powerRating": 1460 },
-        { "name": "New York Knicks", "conference": "East", "division": "Atlantic", "powerRating": 1490 }
+        {"name": "Los Angeles Lakers", "conference": "West", "division": "Pacific", "powerRating": 1480, "short": "Lakers", "pace": 2},
+        {"name": "Boston Celtics", "conference": "East", "division": "Atlantic", "powerRating": 1560, "short": "Celtics", "pace": 1},
+        {"name": "Golden State Warriors", "conference": "West", "division": "Pacific", "powerRating": 1470, "short": "Warriors", "pace": 4},
+        {"name": "Miami Heat", "conference": "East", "division": "Southeast", "powerRating": 1450, "short": "Heat", "pace": -7},
+        {"name": "Denver Nuggets", "conference": "West", "division": "Northwest", "powerRating": 1540, "short": "Nuggets", "pace": -2},
+        {"name": "Milwaukee Bucks", "conference": "East", "division": "Central", "powerRating": 1500, "short": "Bucks", "pace": 3},
+        {"name": "Phoenix Suns", "conference": "West", "division": "Pacific", "powerRating": 1460, "short": "Suns", "pace": 0},
+        {"name": "New York Knicks", "conference": "East", "division": "Atlantic", "powerRating": 1490, "short": "Knicks", "pace": -5}
       ]
     },
     "MLB": {
       "label": "MLB",
       "marketTypes": ["moneyline", "spread", "total", "prop"],
-      "homeField": 0.4,
-      "spreadStep": 0.5,
-      "juice": -110,
+      "homeField": 0.25,
+      "ratingScale": 0.0085,
       "scoringProfile": {
         "type": "runs",
+        "allowTie": false,
         "meanTotal": 8.5,
-        "stdPerTeam": 2.2,
         "minPerTeam": 0,
-        "maxPerTeam": 15,
-        "allowTie": false
+        "maxPerTeam": 20,
+        "steps": 9,
+        "periods": ["1", "2", "3", "4", "5", "6", "7", "8", "9"],
+        "counts": "home runs",
+        "outcomes": [[1, 0, 0.1], [1, 1, 0.055], [2, 0, 0.045], [2, 1, 0.035], [3, 0, 0.015], [3, 1, 0.015], [4, 1, 0.008], [5, 1, 0.003]],
+        "overtime": [[1, 0, 0.62], [2, 0, 0.2], [2, 1, 0.12], [3, 0, 0.06]],
+        "early": [5, "first five innings"],
+        "handicaps": [1.5]
       },
       "teams": [
-        { "name": "New York Yankees", "conference": "AL", "division": "East", "powerRating": 1490 },
-        { "name": "Los Angeles Dodgers", "conference": "NL", "division": "West", "powerRating": 1550 },
-        { "name": "Boston Red Sox", "conference": "AL", "division": "East", "powerRating": 1440 },
-        { "name": "Chicago Cubs", "conference": "NL", "division": "Central", "powerRating": 1430 },
-        { "name": "San Francisco Giants", "conference": "NL", "division": "West", "powerRating": 1460 },
-        { "name": "New York Mets", "conference": "NL", "division": "East", "powerRating": 1480 },
-        { "name": "Houston Astros", "conference": "AL", "division": "West", "powerRating": 1500 },
-        { "name": "Atlanta Braves", "conference": "NL", "division": "East", "powerRating": 1510 }
+        {"name": "New York Yankees", "conference": "AL", "division": "East", "powerRating": 1490, "short": "Yankees", "pace": 0.5},
+        {"name": "Los Angeles Dodgers", "conference": "NL", "division": "West", "powerRating": 1550, "short": "Dodgers", "pace": 0.5},
+        {"name": "Boston Red Sox", "conference": "AL", "division": "East", "powerRating": 1440, "short": "Red Sox", "pace": 1},
+        {"name": "Chicago Cubs", "conference": "NL", "division": "Central", "powerRating": 1430, "short": "Cubs", "pace": 0.5},
+        {"name": "San Francisco Giants", "conference": "NL", "division": "West", "powerRating": 1460, "short": "Giants", "pace": -1},
+        {"name": "New York Mets", "conference": "NL", "division": "East", "powerRating": 1480, "short": "Mets", "pace": -0.5},
+        {"name": "Houston Astros", "conference": "AL", "division": "West", "powerRating": 1500, "short": "Astros", "pace": 0},
+        {"name": "Atlanta Braves", "conference": "NL", "division": "East", "powerRating": 1510, "short": "Braves", "pace": 0.5}
       ]
     },
     "Soccer": {
       "label": "MLS",
       "marketTypes": ["moneyline", "spread", "total", "prop"],
       "homeField": 0.35,
-      "spreadStep": 0.5,
-      "juice": -110,
+      "ratingScale": 0.0055,
       "scoringProfile": {
         "type": "goals",
-        "meanTotal": 2.6,
-        "stdPerTeam": 0.9,
+        "allowTie": true,
+        "meanTotal": 2.7,
         "minPerTeam": 0,
-        "maxPerTeam": 5,
-        "allowTie": true
+        "maxPerTeam": 8,
+        "steps": 90,
+        "periods": ["1st half", "2nd half"],
+        "counts": null,
+        "outcomes": [[1, 0, 0.015]],
+        "overtime": [],
+        "early": [45, "first half"],
+        "handicaps": [0.5, 1.5]
       },
       "teams": [
-        { "name": "Bay FC", "conference": "West", "division": "West", "powerRating": 1380 },
-        { "name": "LA Galaxy", "conference": "West", "division": "West", "powerRating": 1450 },
-        { "name": "Seattle Sounders", "conference": "West", "division": "West", "powerRating": 1460 },
-        { "name": "Inter Miami", "conference": "East", "division": "East", "powerRating": 1520 },
-        { "name": "NYCFC", "conference": "East", "division": "East", "powerRating": 1420 },
-        { "name": "Austin FC", "conference": "West", "division": "West", "powerRating": 1400 },
-        { "name": "Columbus Crew", "conference": "East", "division": "East", "powerRating": 1470 },
-        { "name": "Atlanta United", "conference": "East", "division": "East", "powerRating": 1430 }
+        {"name": "Bay FC", "conference": "West", "division": "West", "powerRating": 1380, "short": "Bay FC", "pace": -0.2},
+        {"name": "LA Galaxy", "conference": "West", "division": "West", "powerRating": 1450, "short": "Galaxy", "pace": 0.3},
+        {"name": "Seattle Sounders", "conference": "West", "division": "West", "powerRating": 1460, "short": "Sounders", "pace": -0.2},
+        {"name": "Inter Miami", "conference": "East", "division": "East", "powerRating": 1520, "short": "Miami", "pace": 0.4},
+        {"name": "NYCFC", "conference": "East", "division": "East", "powerRating": 1420, "short": "NYCFC", "pace": 0},
+        {"name": "Austin FC", "conference": "West", "division": "West", "powerRating": 1400, "short": "Austin FC", "pace": -0.1},
+        {"name": "Columbus Crew", "conference": "East", "division": "East", "powerRating": 1470, "short": "Crew", "pace": 0.2},
+        {"name": "Atlanta United", "conference": "East", "division": "East", "powerRating": 1430, "short": "Atlanta", "pace": 0.1}
       ]
     },
     "NHL": {
       "label": "NHL",
       "marketTypes": ["moneyline", "spread", "total", "prop"],
       "homeField": 0.25,
-      "spreadStep": 0.5,
-      "juice": -110,
+      "ratingScale": 0.008,
       "scoringProfile": {
         "type": "goals",
-        "meanTotal": 5.8,
-        "stdPerTeam": 1.1,
+        "allowTie": false,
+        "meanTotal": 6,
         "minPerTeam": 0,
-        "maxPerTeam": 8,
-        "allowTie": false
+        "maxPerTeam": 10,
+        "steps": 60,
+        "periods": ["P1", "P2", "P3"],
+        "counts": null,
+        "outcomes": [[1, 0, 0.05]],
+        "overtime": [[1, 0, 1]],
+        "early": [20, "first period"],
+        "handicaps": [1.5]
       },
       "teams": [
-        { "name": "Vegas Golden Knights", "conference": "West", "division": "Pacific", "powerRating": 1490 },
-        { "name": "Edmonton Oilers", "conference": "West", "division": "Pacific", "powerRating": 1510 },
-        { "name": "Colorado Avalanche", "conference": "West", "division": "Central", "powerRating": 1500 },
-        { "name": "Florida Panthers", "conference": "East", "division": "Atlantic", "powerRating": 1520 },
-        { "name": "Boston Bruins", "conference": "East", "division": "Atlantic", "powerRating": 1470 },
-        { "name": "New York Rangers", "conference": "East", "division": "Metropolitan", "powerRating": 1480 },
-        { "name": "Toronto Maple Leafs", "conference": "East", "division": "Atlantic", "powerRating": 1460 },
-        { "name": "Dallas Stars", "conference": "West", "division": "Central", "powerRating": 1495 }
+        {"name": "Vegas Golden Knights", "conference": "West", "division": "Pacific", "powerRating": 1490, "short": "Golden Knights", "pace": -0.2},
+        {"name": "Edmonton Oilers", "conference": "West", "division": "Pacific", "powerRating": 1510, "short": "Oilers", "pace": 0.6},
+        {"name": "Colorado Avalanche", "conference": "West", "division": "Central", "powerRating": 1500, "short": "Avalanche", "pace": 0.4},
+        {"name": "Florida Panthers", "conference": "East", "division": "Atlantic", "powerRating": 1520, "short": "Panthers", "pace": 0},
+        {"name": "Boston Bruins", "conference": "East", "division": "Atlantic", "powerRating": 1470, "short": "Bruins", "pace": -0.2},
+        {"name": "New York Rangers", "conference": "East", "division": "Metropolitan", "powerRating": 1480, "short": "Rangers", "pace": -0.3},
+        {"name": "Toronto Maple Leafs", "conference": "East", "division": "Atlantic", "powerRating": 1460, "short": "Maple Leafs", "pace": 0.4},
+        {"name": "Dallas Stars", "conference": "West", "division": "Central", "powerRating": 1495, "short": "Stars", "pace": 0}
       ]
     },
     "NCAAF": {
       "label": "NCAA Football",
       "marketTypes": ["moneyline", "spread", "total", "prop"],
-      "homeField": 3.0,
-      "spreadStep": 0.5,
-      "juice": -110,
+      "homeField": 2.5,
+      "ratingScale": 0.12,
       "scoringProfile": {
         "type": "points",
+        "allowTie": false,
         "meanTotal": 52,
-        "stdPerTeam": 10,
         "minPerTeam": 0,
         "maxPerTeam": 70,
-        "allowTie": false
+        "steps": 12,
+        "periods": ["Q1", "Q2", "Q3", "Q4"],
+        "counts": "touchdowns",
+        "outcomes": [[7, 1, 0.19], [6, 1, 0.012], [8, 1, 0.012], [3, 0, 0.15]],
+        "overtime": [[3, 0, 0.3], [7, 0, 0.35], [7, 3, 0.2], [8, 7, 0.15]],
+        "early": [6, "first half"]
       },
       "teams": [
-        { "name": "Alabama Crimson Tide", "conference": "SEC", "division": "SEC", "powerRating": 1540 },
-        { "name": "Georgia Bulldogs", "conference": "SEC", "division": "SEC", "powerRating": 1560 },
-        { "name": "Ohio State Buckeyes", "conference": "Big Ten", "division": "Big Ten", "powerRating": 1530 },
-        { "name": "Michigan Wolverines", "conference": "Big Ten", "division": "Big Ten", "powerRating": 1510 },
-        { "name": "Texas Longhorns", "conference": "SEC", "division": "SEC", "powerRating": 1500 },
-        { "name": "Oregon Ducks", "conference": "Big Ten", "division": "Big Ten", "powerRating": 1490 },
-        { "name": "Clemson Tigers", "conference": "ACC", "division": "ACC", "powerRating": 1470 },
-        { "name": "Notre Dame Fighting Irish", "conference": "Independent", "division": "Independent", "powerRating": 1480 }
+        {"name": "Alabama Crimson Tide", "conference": "SEC", "division": "SEC", "powerRating": 1540, "short": "Alabama", "pace": -1},
+        {"name": "Georgia Bulldogs", "conference": "SEC", "division": "SEC", "powerRating": 1560, "short": "Georgia", "pace": -3},
+        {"name": "Ohio State Buckeyes", "conference": "Big Ten", "division": "Big Ten", "powerRating": 1530, "short": "Ohio State", "pace": 2},
+        {"name": "Michigan Wolverines", "conference": "Big Ten", "division": "Big Ten", "powerRating": 1510, "short": "Michigan", "pace": -5},
+        {"name": "Texas Longhorns", "conference": "SEC", "division": "SEC", "powerRating": 1500, "short": "Texas", "pace": 3},
+        {"name": "Oregon Ducks", "conference": "Big Ten", "division": "Big Ten", "powerRating": 1490, "short": "Oregon", "pace": 5},
+        {"name": "Clemson Tigers", "conference": "ACC", "division": "ACC", "powerRating": 1470, "short": "Clemson", "pace": -1},
+        {"name": "Notre Dame Fighting Irish", "conference": "Independent", "division": "Independent", "powerRating": 1480, "short": "Notre Dame", "pace": -2}
       ]
     },
     "NCAAB": {
       "label": "NCAA Basketball",
       "marketTypes": ["moneyline", "spread", "total", "prop"],
-      "homeField": 3.5,
-      "spreadStep": 0.5,
-      "juice": -110,
+      "homeField": 3.0,
+      "ratingScale": 0.1,
       "scoringProfile": {
         "type": "points",
+        "allowTie": false,
         "meanTotal": 145,
-        "stdPerTeam": 9,
-        "minPerTeam": 50,
-        "maxPerTeam": 95,
-        "allowTie": false
+        "minPerTeam": 45,
+        "maxPerTeam": 108,
+        "steps": 68,
+        "periods": ["1st half", "2nd half"],
+        "counts": "threes",
+        "outcomes": [[3, 1, 0.115], [2, 0, 0.33], [1, 0, 0.04]],
+        "overtime": [[8, 5, 0.4], [10, 6, 0.3], [7, 6, 0.3]],
+        "early": [34, "first half"]
       },
       "teams": [
-        { "name": "Duke Blue Devils", "conference": "ACC", "division": "ACC", "powerRating": 1520 },
-        { "name": "Kentucky Wildcats", "conference": "SEC", "division": "SEC", "powerRating": 1490 },
-        { "name": "Kansas Jayhawks", "conference": "Big 12", "division": "Big 12", "powerRating": 1500 },
-        { "name": "UConn Huskies", "conference": "Big East", "division": "Big East", "powerRating": 1530 },
-        { "name": "Purdue Boilermakers", "conference": "Big Ten", "division": "Big Ten", "powerRating": 1510 },
-        { "name": "Arizona Wildcats", "conference": "Big 12", "division": "Big 12", "powerRating": 1480 },
-        { "name": "Houston Cougars", "conference": "Big 12", "division": "Big 12", "powerRating": 1505 },
-        { "name": "Gonzaga Bulldogs", "conference": "WCC", "division": "WCC", "powerRating": 1475 }
+        {"name": "Duke Blue Devils", "conference": "ACC", "division": "ACC", "powerRating": 1520, "short": "Duke", "pace": 1},
+        {"name": "Kentucky Wildcats", "conference": "SEC", "division": "SEC", "powerRating": 1490, "short": "Kentucky", "pace": 4},
+        {"name": "Kansas Jayhawks", "conference": "Big 12", "division": "Big 12", "powerRating": 1500, "short": "Kansas", "pace": 0},
+        {"name": "UConn Huskies", "conference": "Big East", "division": "Big East", "powerRating": 1530, "short": "UConn", "pace": 0},
+        {"name": "Purdue Boilermakers", "conference": "Big Ten", "division": "Big Ten", "powerRating": 1510, "short": "Purdue", "pace": 2},
+        {"name": "Arizona Wildcats", "conference": "Big 12", "division": "Big 12", "powerRating": 1480, "short": "Arizona", "pace": 5},
+        {"name": "Houston Cougars", "conference": "Big 12", "division": "Big 12", "powerRating": 1505, "short": "Houston", "pace": -8},
+        {"name": "Gonzaga Bulldogs", "conference": "WCC", "division": "WCC", "powerRating": 1475, "short": "Gonzaga", "pace": 6}
       ]
     },
     "UFC": {
       "label": "UFC",
-      "marketTypes": ["outright", "prop"],
+      "marketTypes": ["moneyline", "total", "method", "round", "prop"],
       "homeField": 0,
-      "spreadStep": 0,
-      "juice": -150,
-      "scoringProfile": {
-        "type": "outright",
-        "allowTie": false
-      },
+      "scoringProfile": {"type": "bout", "rounds": 5, "exchanges": 20, "exchangeSeconds": 15, "drop": 0.0044, "stop": 0.55, "submission": 0.0026},
       "fighters": [
-        { "name": "Alex Pereira", "weightClass": "Light Heavyweight", "powerRating": 1540 },
-        { "name": "Jon Jones", "weightClass": "Heavyweight", "powerRating": 1560 },
-        { "name": "Ilia Topuria", "weightClass": "Featherweight", "powerRating": 1530 },
-        { "name": "Sean O'Malley", "weightClass": "Bantamweight", "powerRating": 1480 },
-        { "name": "Islam Makhachev", "weightClass": "Lightweight", "powerRating": 1550 },
-        { "name": "Leon Edwards", "weightClass": "Welterweight", "powerRating": 1490 },
-        { "name": "Charles Oliveira", "weightClass": "Lightweight", "powerRating": 1470 },
-        { "name": "Max Holloway", "weightClass": "Featherweight", "powerRating": 1500 }
+        {"name": "Alex Pereira", "weightClass": "Light Heavyweight", "powerRating": 1540, "short": "Pereira", "offence": 72, "defence": 60, "power": 86, "chin": 70, "submission": 25},
+        {"name": "Jon Jones", "weightClass": "Heavyweight", "powerRating": 1560, "short": "Jones", "offence": 74, "defence": 78, "power": 66, "chin": 84, "submission": 74},
+        {"name": "Ilia Topuria", "weightClass": "Featherweight", "powerRating": 1530, "short": "Topuria", "offence": 78, "defence": 66, "power": 82, "chin": 76, "submission": 66},
+        {"name": "Sean O'Malley", "weightClass": "Bantamweight", "powerRating": 1480, "short": "O'Malley", "offence": 76, "defence": 62, "power": 70, "chin": 64, "submission": 34},
+        {"name": "Islam Makhachev", "weightClass": "Lightweight", "powerRating": 1550, "short": "Makhachev", "offence": 70, "defence": 78, "power": 58, "chin": 80, "submission": 84},
+        {"name": "Leon Edwards", "weightClass": "Welterweight", "powerRating": 1490, "short": "Edwards", "offence": 68, "defence": 70, "power": 60, "chin": 74, "submission": 50},
+        {"name": "Charles Oliveira", "weightClass": "Lightweight", "powerRating": 1470, "short": "Oliveira", "offence": 74, "defence": 54, "power": 72, "chin": 60, "submission": 90},
+        {"name": "Max Holloway", "weightClass": "Featherweight", "powerRating": 1500, "short": "Holloway", "offence": 84, "defence": 64, "power": 62, "chin": 86, "submission": 38}
       ]
     },
     "Tennis": {
       "label": "Tennis",
-      "marketTypes": ["outright"],
+      "marketTypes": ["moneyline", "spread", "total", "prop"],
       "homeField": 0,
-      "spreadStep": 0,
-      "juice": -120,
       "scoringProfile": {
-        "type": "outright",
-        "allowTie": false
+        "type": "tennis",
+        "hold": {"ATP": 0.8, "WTA": 0.68},
+        "ratingScale": 0.0009
       },
       "players": [
-        { "name": "Novak Djokovic", "tour": "ATP", "powerRating": 1540 },
-        { "name": "Carlos Alcaraz", "tour": "ATP", "powerRating": 1560 },
-        { "name": "Jannik Sinner", "tour": "ATP", "powerRating": 1550 },
-        { "name": "Daniil Medvedev", "tour": "ATP", "powerRating": 1490 },
-        { "name": "Coco Gauff", "tour": "WTA", "powerRating": 1510 },
-        { "name": "Iga Swiatek", "tour": "WTA", "powerRating": 1530 },
-        { "name": "Aryna Sabalenka", "tour": "WTA", "powerRating": 1520 },
-        { "name": "Elena Rybakina", "tour": "WTA", "powerRating": 1480 }
+        {"name": "Novak Djokovic", "tour": "ATP", "powerRating": 1540, "short": "Djokovic"},
+        {"name": "Carlos Alcaraz", "tour": "ATP", "powerRating": 1560, "short": "Alcaraz"},
+        {"name": "Jannik Sinner", "tour": "ATP", "powerRating": 1550, "short": "Sinner"},
+        {"name": "Daniil Medvedev", "tour": "ATP", "powerRating": 1490, "short": "Medvedev"},
+        {"name": "Coco Gauff", "tour": "WTA", "powerRating": 1510, "short": "Gauff"},
+        {"name": "Iga Swiatek", "tour": "WTA", "powerRating": 1530, "short": "Swiatek"},
+        {"name": "Aryna Sabalenka", "tour": "WTA", "powerRating": 1520, "short": "Sabalenka"},
+        {"name": "Elena Rybakina", "tour": "WTA", "powerRating": 1480, "short": "Rybakina"}
       ]
     },
     "Golf": {
       "label": "PGA Tour",
       "marketTypes": ["outright"],
       "homeField": 0,
-      "spreadStep": 0,
-      "juice": 600,
       "scoringProfile": {
-        "type": "outright",
-        "allowTie": false
+        "type": "golf",
+        "holes": 18,
+        "outcomes": {"eagle": [-2, 0.008, 0.004], "birdie": [-1, 0.19, 0.035], "bogey": [1, 0.15, -0.03], "double": [2, 0.02, -0.006]}
       },
       "players": [
-        { "name": "Scottie Scheffler", "tour": "PGA", "powerRating": 1560 },
-        { "name": "Rory McIlroy", "tour": "PGA", "powerRating": 1520 },
-        { "name": "Jon Rahm", "tour": "PGA", "powerRating": 1500 },
-        { "name": "Xander Schauffele", "tour": "PGA", "powerRating": 1510 },
-        { "name": "Collin Morikawa", "tour": "PGA", "powerRating": 1470 },
-        { "name": "Viktor Hovland", "tour": "PGA", "powerRating": 1480 },
-        { "name": "Patrick Cantlay", "tour": "PGA", "powerRating": 1460 },
-        { "name": "Tommy Fleetwood", "tour": "PGA", "powerRating": 1450 }
+        {"name": "Scottie Scheffler", "tour": "PGA", "powerRating": 1560, "short": "Scheffler"},
+        {"name": "Rory McIlroy", "tour": "PGA", "powerRating": 1520, "short": "McIlroy"},
+        {"name": "Jon Rahm", "tour": "PGA", "powerRating": 1500, "short": "Rahm"},
+        {"name": "Xander Schauffele", "tour": "PGA", "powerRating": 1510, "short": "Schauffele"},
+        {"name": "Collin Morikawa", "tour": "PGA", "powerRating": 1470, "short": "Morikawa"},
+        {"name": "Viktor Hovland", "tour": "PGA", "powerRating": 1480, "short": "Hovland"},
+        {"name": "Patrick Cantlay", "tour": "PGA", "powerRating": 1460, "short": "Cantlay"},
+        {"name": "Tommy Fleetwood", "tour": "PGA", "powerRating": 1450, "short": "Fleetwood"}
       ]
     }
   }

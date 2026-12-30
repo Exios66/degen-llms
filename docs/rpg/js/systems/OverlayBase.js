@@ -1,9 +1,12 @@
-import { fmtChips } from "../../../js/core.js";
+import { CabinetShell } from "../../../js/arcade/CabinetShell.js";
+import { keepGuestVisit, saveSlot } from "../../../js/core.js";
+import { coverScene } from "../../../js/sound.js";
 import { maybePitBossTopUp } from "../../../js/rewards-perks.js";
+import { getWorldCycleState } from "../../../js/world-cycle.js";
 
 /**
- * Book a finished sitting, then roll the pit-boss comp the web terminal pays
- * when a pit game (blackjack, hold'em, roulette, craps, slots) ends down.
+ * Book a finished sitting, then roll the pit-boss comp the casino pays when a
+ * pit game (blackjack, hold'em, roulette, craps, slots) ends down.
  * `hooks.onPitBossComp(comp)` shows it; `roll` is for tests (default: CSPRNG).
  * @param {import("../../../js/core.js").PlayerSession} session
  * @param {string} activityId
@@ -21,7 +24,9 @@ export function settleSitting(session, activityId, net, bets = 1, hooks = {}, ro
 }
 
 /**
- * Shared DOM overlay helpers for RPG activity encounters.
+ * A mini-game that only exists in the resort walk, played in the cabinet frame.
+ * Subclasses name their place in `sound`, describe the frame in `_spec()`, show their first card in
+ * `_attract()` and pay a finished run in `_settle(result)`.
  */
 export class OverlayBase {
   /**
@@ -36,8 +41,11 @@ export class OverlayBase {
     this.hooks = hooks;
     this.activityId = activityId;
     this.sessionNet = 0;
-    /** Pit-boss comp roll override (tests only; undefined uses the CSPRNG). */
-    this.pitBossRoll = undefined;
+    /** Runs finished this visit. */
+    this.runs = 0;
+    this.shell = null;
+    /** True while a run is being played and has not been paid. */
+    this.running = false;
     this._active = false;
     this._resolve = null;
   }
@@ -46,97 +54,67 @@ export class OverlayBase {
     return this._active;
   }
 
-  /**
-   * @param {object} [options]
-   * @returns {Promise<{ net: number }>}
-   */
-  open(options = {}) {
+  /** @returns {Promise<{ net: number }>} settles when the player leaves */
+  open() {
     if (this._active) return Promise.resolve({ net: 0 });
     this._active = true;
+    this.running = false;
     this.sessionNet = 0;
-    this._options = options;
+    this.runs = 0;
     this.session.recordVisit(this.activityId);
+    this._cover = coverScene(...this.sound);
     this.root.hidden = false;
-    this.root.classList.add("encounter-overlay--active");
+    this.root.setAttribute("aria-live", "off");
+    this.shell = new CabinetShell(this.root, { onLeave: () => this.close(), ...this._spec() });
+    this.shell.mount();
     return new Promise((resolve) => {
       this._resolve = resolve;
-      this._render();
+      this._attract();
     });
   }
 
   close() {
     if (!this._active) return;
-    settleSitting(this.session, this.activityId, this.sessionNet, 1, this.hooks, this.pitBossRoll);
+    if (this.running) this._finish({ ...this.shell.runner.game.result(), cleared: false, quit: true });
+    if (this.runs) settleSitting(this.session, this.activityId, this.sessionNet, this.runs, this.hooks);
+    this.shell.close();
+    this.shell = null;
+    this._cover.lift();
     this.root.hidden = true;
-    this.root.innerHTML = "";
-    this.root.classList.remove("encounter-overlay--active");
     this._active = false;
     const net = this.sessionNet;
     this.sessionNet = 0;
     const resolve = this._resolve;
     this._resolve = null;
-    if (resolve) resolve({ net });
+    resolve?.({ net });
     this.hooks.onClose?.({ net });
   }
 
-  /** @protected */
-  _panel(title) {
-    this.root.innerHTML = "";
-    const panel = document.createElement("div");
-    panel.className = "encounter-panel";
-    const h2 = document.createElement("h2");
-    h2.textContent = title;
-    panel.appendChild(h2);
-    const chips = document.createElement("p");
-    chips.className = "bj-chip-line";
-    chips.textContent = `Chips: ${fmtChips(this.session.wallet.balance)}`;
-    panel.appendChild(chips);
-    this.root.appendChild(panel);
-    return panel;
+  /** Pay a run once, then save, before anything is shown. */
+  _finish(result) {
+    if (!this.running) return null;
+    this.running = false;
+    this.runs += 1;
+    const outcome = this._settle(result);
+    if (this.session.slotId != null) saveSlot(this.session);
+    else keepGuestVisit(this.session);
+    return outcome;
   }
 
-  /** @protected */
-  _leaveButton(panel, label = "Leave") {
-    const actions = document.createElement("div");
-    actions.className = "bj-actions";
-    const leave = document.createElement("button");
-    leave.textContent = label;
-    leave.onclick = () => this.close();
-    actions.appendChild(leave);
-    panel.appendChild(actions);
-    return actions;
+  _pay(amount, note) {
+    if (amount <= 0) return;
+    this.session.wallet.credit(amount, this.activityId, note);
+    this.sessionNet += amount;
   }
 
-  /** @protected */
-  _msg(panel, text, cls = "") {
-    const p = document.createElement("p");
-    p.className = `bj-status ${cls}`.trim();
-    p.textContent = text;
-    panel.appendChild(p);
-    return p;
+  /** Paid runs so far on the current resort day, kept in `session.rpg[ledger]`. */
+  _paidToday(ledger) {
+    const kept = this.session.ensureRpgState()[ledger];
+    return kept?.day === getWorldCycleState(this.session).dayIndex ? kept.count : 0;
   }
 
-  /** @protected */
-  _render() {
-    // subclasses override
+  _countPaid(ledger) {
+    const count = this._paidToday(ledger) + 1;
+    this.session.ensureRpgState()[ledger] = { day: getWorldCycleState(this.session).dayIndex, count };
   }
-}
-
-/**
- * Create a leave-capable action row with optional primary buttons.
- * @param {HTMLElement} parent
- * @param {{ label: string, primary?: boolean, onClick: () => void }[]} buttons
- */
-export function actionRow(parent, buttons) {
-  const actions = document.createElement("div");
-  actions.className = "bj-actions";
-  for (const b of buttons) {
-    const btn = document.createElement("button");
-    if (b.primary) btn.className = "primary";
-    btn.textContent = b.label;
-    btn.onclick = b.onClick;
-    actions.appendChild(btn);
-  }
-  parent.appendChild(actions);
-  return actions;
 }

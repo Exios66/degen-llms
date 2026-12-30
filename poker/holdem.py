@@ -1,13 +1,15 @@
-"""Texas Hold'em table engine — one human vs four AI opponents (5-max)."""
+"""Texas Hold'em table engine: the player against up to four others."""
 
 from __future__ import annotations
 
 from dataclasses import dataclass, field
 from enum import Enum
 
-from blackjack.cards import Card, Rank, Shoe
+from blackjack.cards import Card, Shoe
 from blackjack.rng import SECURE_RANDOM
-from poker.hand_eval import HandScore, best_hand_from_cards
+from poker.bots import decide, draw_bots
+from poker.equity import Read
+from poker.hand_eval import HandScore, best_hand_from_cards, describe_hand
 
 
 class BettingAction(str, Enum):
@@ -46,6 +48,14 @@ class HoldemPlayer:
     all_in: bool = False
     has_acted: bool = False
     last_action_bet: int | None = None
+    style: str | None = None
+    # Chips put into pots and taken from them since sitting down.
+    paid_in: int = 0
+    collected: int = 0
+    # What the table knows about them: hands dealt in and pre-flop raises made.
+    hands_seen: int = 0
+    raises_seen: int = 0
+    read: Read = field(default_factory=Read)
 
     def reset_for_hand(self) -> None:
         self.hole = []
@@ -55,6 +65,36 @@ class HoldemPlayer:
         self.all_in = False
         self.has_acted = False
         self.last_action_bet = None
+        self.read = Read()
+
+
+@dataclass
+class PotResult:
+    amount: int
+    eligible: list[HoldemPlayer]
+    winners: list[HoldemPlayer]
+    # The winning hand in words, or None when everyone else folded.
+    words: str | None
+
+
+@dataclass
+class HandResult:
+    total: int
+    pots: list[PotResult]
+    net: list[int]
+
+    @property
+    def uncontested(self) -> bool:
+        return self.pots[0].words is None
+
+
+def _chips(amount: int) -> str:
+    return f"${amount:,}"
+
+
+def _says(player: HoldemPlayer, verb: str, rest: str = "") -> str:
+    """'You call $20.' and 'Walt calls $20.'"""
+    return f"{player.name} {verb}{'' if player.is_human else 's'}{rest}."
 
 
 @dataclass
@@ -74,25 +114,33 @@ class HoldemTable:
     winners: list[str] = field(default_factory=list)
     showdown_scores: list[tuple[str, HandScore]] = field(default_factory=list)
     last_message: str = ""
-    default_bot_stack: int = 0
+    bot_stack: int = 0
     action_log: list[str] = field(default_factory=list)
+    # Bets and raises made on this street; the blinds do not count.
+    raises: int = 0
+    last_result: HandResult | None = None
 
     @classmethod
-    def quick_table(cls, human_stack: int, num_bots: int = 4) -> HoldemTable:
-        """Build a full ring: always 1 human + up to 4 bots (5 seats)."""
-        bots = max(1, min(int(num_bots), 4))
-        players = [HoldemPlayer("You", True, stack=human_stack)]
-        bot_stack = max(human_stack, 500)
-        for i in range(bots):
-            players.append(HoldemPlayer(f"Bot {i + 1}", False, stack=bot_stack))
-        bb = max(10, min(50, human_stack // 20))
-        sb = max(5, bb // 2)
-        return cls(
-            players=players,
-            small_blind=sb,
-            big_blind=bb,
-            default_bot_stack=bot_stack,
+    def quick_table(
+        cls, human_stack: int, num_bots: int = 4, blinds: tuple[int, int] | None = None
+    ) -> HoldemTable:
+        """Seat the player and up to four others. Blinds follow the stack when left out."""
+        fallback = max(10, min(50, human_stack // 20))
+        small_blind, big_blind = blinds or (max(5, fallback // 2), fallback)
+        table = cls(
+            players=[HoldemPlayer("You", True, stack=human_stack)],
+            small_blind=small_blind,
+            big_blind=big_blind,
+            bot_stack=big_blind * 100 if blinds else max(human_stack, 500),
         )
+        for name, style in draw_bots(max(1, min(int(num_bots), 4))):
+            table.players.append(HoldemPlayer(name, False, stack=table._bot_buy_in(), style=style))
+        return table
+
+    def _bot_buy_in(self) -> int:
+        """Stacks vary, in whole big blinds."""
+        blinds = max(1, self.bot_stack // self.big_blind)
+        return self.big_blind * SECURE_RANDOM.randint(-(-blinds * 3 // 5), -(-blinds * 3 // 2))
 
     @property
     def human(self) -> HoldemPlayer:
@@ -119,11 +167,15 @@ class HoldemTable:
         self.showdown_scores = []
         self.last_message = ""
         self.action_log = []
+        self.raises = 0
+        self.last_result = None
 
-        # Keep busted bots in the game so the table stays 5-handed.
-        for p in self.players:
+        # Someone new takes the seat of anyone who has run out of chips.
+        for seat, p in enumerate(self.players):
             if not p.is_human and p.stack <= 0:
-                p.stack = self.default_bot_stack or max(self.big_blind * 20, 500)
+                [(name, style)] = draw_bots(1, [other.name for other in self.players])
+                self.players[seat] = HoldemPlayer(name, False, stack=self._bot_buy_in(), style=style)
+                self._say(f"{p.name} is out of chips and leaves. {name} sits down.")
 
         for p in self.players:
             p.reset_for_hand()
@@ -152,29 +204,36 @@ class HoldemTable:
             self.current_bet = max(self.big_blind, self.current_bet)
 
         for p in self.players:
-            if not p.folded and p.stack >= 0:
+            if not p.folded:
                 p.hole = [self.shoe.deal(), self.shoe.deal()]
+                p.hands_seen += 1
 
         # Preflop action starts left of the big blind.
         self.action_index = (bb_idx + 1) % n
         self._seek_actor()
-        self.last_message = "Cards dealt — pre-flop betting."
-        self.action_log.append(self.last_message)
+        self._say(f"Blinds are {_chips(self.small_blind)} and {_chips(self.big_blind)}. Cards are dealt.")
         if self._round_complete():
             self._advance_street()
+
+    def _say(self, message: str) -> None:
+        self.last_message = message
+        self.action_log.append(message)
+
+    def _pay(self, player: HoldemPlayer, amount: int) -> None:
+        player.stack -= amount
+        player.bet_this_street += amount
+        player.total_in_hand += amount
+        player.paid_in += amount
+        self.pot += amount
+        if player.stack == 0:
+            player.all_in = True
 
     def _post_blind(self, idx: int, amount: int) -> None:
         player = self.players[idx]
         if player.stack <= 0:
             player.folded = True
             return
-        paid = min(amount, player.stack)
-        player.stack -= paid
-        player.bet_this_street = paid
-        player.total_in_hand += paid
-        self.pot += paid
-        if player.stack == 0:
-            player.all_in = True
+        self._pay(player, min(amount, player.stack))
         # Blinds do not count as voluntary actions for the round.
         player.has_acted = False
 
@@ -222,27 +281,20 @@ class HoldemTable:
             raise ValueError(f"{player.name} cannot {action.value} now")
 
         to_call = max(0, self.current_bet - player.bet_this_street)
+        pot_before = self.pot
         raised = False
 
         if action == BettingAction.FOLD:
             player.folded = True
-            msg = f"{player.name} folds."
+            msg = _says(player, "fold")
         elif action == BettingAction.CHECK:
             if to_call > 0:
                 raise ValueError("Cannot check facing a bet")
-            msg = f"{player.name} checks."
+            msg = _says(player, "check")
         elif action == BettingAction.CALL:
             pay = min(to_call, player.stack)
-            player.stack -= pay
-            player.bet_this_street += pay
-            player.total_in_hand += pay
-            self.pot += pay
-            if player.stack == 0:
-                player.all_in = True
-            if pay < to_call:
-                msg = f"{player.name} calls all-in for {pay}."
-            else:
-                msg = f"{player.name} calls {pay}."
+            self._pay(player, pay)
+            msg = _says(player, "call", f" all in for {_chips(pay)}" if player.all_in else f" {_chips(pay)}")
         elif action == BettingAction.RAISE:
             max_total = self.max_raise_to(player)
             min_total = self.min_raise_to(player)
@@ -266,10 +318,7 @@ class HoldemTable:
             add = target - player.bet_this_street
             add = min(add, player.stack)
             opening_bet = to_call <= 0
-            player.stack -= add
-            player.bet_this_street += add
-            player.total_in_hand += add
-            self.pot += add
+            self._pay(player, add)
 
             if player.bet_this_street > self.current_bet:
                 raise_size = player.bet_this_street - self.current_bet
@@ -278,26 +327,43 @@ class HoldemTable:
                     self.min_raise = raise_size
                 self.current_bet = player.bet_this_street
                 raised = True
-            if player.stack == 0:
-                player.all_in = True
-            if opening_bet:
-                msg = f"{player.name} bets {player.bet_this_street}."
-            else:
-                msg = f"{player.name} raises to {player.bet_this_street}."
+            size = _chips(player.bet_this_street) + (", all in" if player.all_in else "")
+            msg = _says(player, "bet" if opening_bet else "raise", f" {size}" if opening_bet else f" to {size}")
         else:
             raise ValueError(f"Unknown action {action}")
 
         player.has_acted = True
         player.last_action_bet = None if action == BettingAction.CHECK else self.current_bet
+        self._update_read(player, action, to_call, pot_before)
         if raised:
+            self.raises += 1
             for other in self.players:
                 if other is not player and not other.folded and not other.all_in:
                     other.has_acted = False
 
-        self.last_message = msg
-        self.action_log.append(msg)
+        self._say(msg)
         self._after_action(player)
         return msg
+
+    def _update_read(self, player: HoldemPlayer, action: BettingAction, to_call: int, pot_before: int) -> None:
+        """Narrow down what a player can hold, from nothing but the bet everyone just saw."""
+        read = player.read
+        blinds = player.bet_this_street / self.big_blind
+        if self.street == Street.PREFLOP:
+            if action == BettingAction.RAISE:
+                player.raises_seen += 1
+                # Start from a usual raiser and lean towards how often this one really does it.
+                habit = (2.2 + player.raises_seen) / (10 + player.hands_seen)
+                size = 0.55 if blinds > 12 else 0.8 if blinds > 4.5 else 1
+                read.width = min(read.width, max(0.03, min(0.9, habit * size * 0.5**self.raises)))
+            elif action == BettingAction.CALL:
+                width = 0.75 if self.raises == 0 else 0.12 if blinds > 12 else 0.2 if self.raises > 1 else 0.4
+                read.width = min(read.width, width)
+        elif action == BettingAction.RAISE:
+            oversized = player.bet_this_street - to_call > pot_before * 1.2
+            read.heat = min(4, read.heat + (2 if self.raises > 0 else 1) + oversized)
+        elif action == BettingAction.CALL and to_call > pot_before * 0.15:
+            read.heat = min(3, read.heat + 1)
 
     def _after_action(self, acted: HoldemPlayer) -> None:
         live = self._players_in_hand()
@@ -320,7 +386,20 @@ class HoldemTable:
             return True
         return all(p.has_acted and p.bet_this_street == self.current_bet for p in active)
 
+    def _return_uncalled(self) -> None:
+        """Chips nobody called go straight back to whoever bet them."""
+        top, *rest = sorted(self.players, key=lambda p: -p.total_in_hand)
+        extra = top.total_in_hand - (rest[0].total_in_hand if rest else 0)
+        if extra <= 0:
+            return
+        top.stack += extra
+        top.total_in_hand -= extra
+        top.bet_this_street = max(0, top.bet_this_street - extra)
+        top.paid_in -= extra
+        self.pot -= extra
+
     def _advance_street(self) -> None:
+        self._return_uncalled()
         if len(self._players_in_hand()) == 1:
             self._award_uncontested(self._players_in_hand()[0])
             return
@@ -331,24 +410,23 @@ class HoldemTable:
             p.last_action_bet = None
         self.current_bet = 0
         self.min_raise = self.big_blind
+        self.raises = 0
 
         if self.street == Street.PREFLOP:
             self.community.extend([self.shoe.deal() for _ in range(3)])
             self.street = Street.FLOP
-            self.last_message = "Flop dealt — betting opens."
         elif self.street == Street.FLOP:
             self.community.append(self.shoe.deal())
             self.street = Street.TURN
-            self.last_message = "Turn dealt — betting opens."
         elif self.street == Street.TURN:
             self.community.append(self.shoe.deal())
             self.street = Street.RIVER
-            self.last_message = "River dealt — betting opens."
         elif self.street == Street.RIVER:
             self._showdown()
             return
 
-        self.action_log.append(self.last_message)
+        dealt = self.community if self.street == Street.FLOP else self.community[-1:]
+        self._say(f"The {self.street.value}: {' '.join(c.label() for c in dealt)}.")
 
         # Fewer than two players able to bet → run out remaining board.
         if len(self._active_actors()) < 2:
@@ -359,113 +437,106 @@ class HoldemTable:
         self._seek_actor()
 
     def _showdown(self) -> None:
+        self._return_uncalled()
         self.street = Street.SHOWDOWN
-        live = self._players_in_hand()
-        scored: list[tuple[HoldemPlayer, HandScore]] = []
-        for p in live:
-            score, _ = best_hand_from_cards(p.hole + self.community)
-            scored.append((p, score))
+        scored = [(p, best_hand_from_cards(p.hole + self.community)[0]) for p in self._players_in_hand()]
         self.showdown_scores = [(p.name, s) for p, s in scored]
-        # Each contribution tier is a separate pot. Folded chips stay in the
-        # pot, but a short all-in can win only the tiers it contributed to.
-        winner_names: list[str] = []
+
+        # Each level of contribution is a pot of its own. Folded chips stay in,
+        # but a short all-in can win only the levels it paid for.
+        pots: list[tuple[int, list[tuple[HoldemPlayer, HandScore]]]] = []
         previous = 0
-        levels = sorted({p.total_in_hand for p in self.players if p.total_in_hand > 0})
-        for level in levels:
-            contributors = [p for p in self.players if p.total_in_hand >= level]
-            amount = (level - previous) * len(contributors)
+        for level in sorted({p.total_in_hand for p in self.players if p.total_in_hand > 0}):
+            amount = (level - previous) * sum(p.total_in_hand >= level for p in self.players)
             eligible = [(p, s) for p, s in scored if p.total_in_hand >= level]
-            if eligible:
-                best = max(s.as_tuple() for _, s in eligible)
-                winners = [p for p, s in eligible if s.as_tuple() == best]
-                # The first seat left of the button gets any odd chip.
-                winners.sort(key=lambda p: (self.players.index(p) - self.dealer_index - 1) % len(self.players))
-                share, remainder = divmod(amount, len(winners))
-                for i, p in enumerate(winners):
-                    p.stack += share + (i < remainder)
-                    if p.name not in winner_names:
-                        winner_names.append(p.name)
+            if pots and len(pots[-1][1]) == len(eligible):
+                pots[-1] = (pots[-1][0] + amount, eligible)
+            else:
+                pots.append((amount, eligible))
             previous = level
-        self._finish_hand(winner_names)
-        self.last_message = "Showdown complete."
-        self.action_log.append(self.last_message)
+
+        results = []
+        for amount, eligible in pots:
+            best = max((s for _, s in eligible), key=HandScore.as_tuple)
+            beaten = [s for _, s in eligible if s.as_tuple() != best.as_tuple()]
+            made = 2 if best.hand_class == 2 else 1
+            # Name the kicker only when it is what decided the pot.
+            kicker = any(s.hand_class == best.hand_class and s.tiebreak[:made] == best.tiebreak[:made] for s in beaten)
+            results.append(PotResult(
+                amount,
+                [p for p, _ in eligible],
+                [p for p, s in eligible if s.as_tuple() == best.as_tuple()],
+                describe_hand(best, kicker=kicker),
+            ))
+        self._finish_hand(results)
 
     def _award_uncontested(self, winner: HoldemPlayer) -> None:
-        won = self.pot
-        self._split_pot([winner.name])
-        self.last_message = f"{winner.name} wins {won} uncontested."
-        self.action_log.append(self.last_message)
+        self._return_uncalled()
+        self._finish_hand([PotResult(self.pot, [winner], [winner], None)])
 
-    def _split_pot(self, winner_names: list[str]) -> None:
-        if not winner_names:
-            return
-        share = self.pot // len(winner_names)
-        remainder = self.pot % len(winner_names)
-        for i, name in enumerate(winner_names):
-            payout = share + (1 if i < remainder else 0)
-            for p in self.players:
-                if p.name == name:
-                    p.stack += payout
-        self._finish_hand(winner_names)
-
-    def _finish_hand(self, winner_names: list[str]) -> None:
-        self.winners = winner_names
+    def _finish_hand(self, pots: list[PotResult]) -> None:
+        """Pay every pot and record how the hand ended."""
+        seats = len(self.players)
+        total = self.pot
+        won = [0] * seats
+        for pot in pots:
+            # The first seat left of the button gets any odd chip.
+            pot.winners.sort(key=lambda p: (self.players.index(p) - self.dealer_index - 1) % seats)
+            share, odd = divmod(pot.amount, len(pot.winners))
+            for i, player in enumerate(pot.winners):
+                amount = share + (i < odd)
+                player.stack += amount
+                player.collected += amount
+                won[self.players.index(player)] += amount
+        self.winners = list(dict.fromkeys(p.name for pot in pots for p in pot.winners))
+        self.last_result = HandResult(total, pots, [w - p.total_in_hand for w, p in zip(won, self.players, strict=True)])
         self.hand_over = True
-        self.dealer_index = (self.dealer_index + 1) % len(self.players)
         self.pot = 0
+        for line in self.result_lines():
+            self._say(line)
+        self.dealer_index = (self.dealer_index + 1) % seats
+
+    def result_lines(self) -> list[str]:
+        """The end of the hand in words, one line for each pot."""
+        assert self.last_result is not None
+        pots = self.last_result.pots
+        if self.last_result.uncontested:
+            return [_says(pots[0].winners[0], "win", f" {_chips(pots[0].amount)}. Everyone else folded")]
+        lines = []
+        for i, pot in enumerate(pots):
+            side = f"side pot {i}" if len(pots) > 2 else "the side pot"
+            source = "" if len(pots) == 1 else " from the main pot" if i == 0 else f" from {side}"
+            if len(pot.winners) == 1:
+                lines.append(_says(pot.winners[0], "win", f" {_chips(pot.amount)}{source} with {pot.words}"))
+            else:
+                names = [p.name for p in pot.winners]
+                who = f"{', '.join(names[:-1])} and {names[-1]}"
+                lines.append(f"{who} split {_chips(pot.amount)}{source} with {pot.words}.")
+        return lines
+
+    def top_up(self, amount: int) -> None:
+        """More chips from the player's pocket, between hands only."""
+        if not self.hand_over and self.human.hole:
+            raise ValueError("Chips can only be added between hands")
+        if amount <= 0:
+            raise ValueError("Top-up must be positive")
+        self.human.stack += amount
+
+    def play_out_alone(self) -> None:
+        """Finish the hand for someone who has left: check where it is free, fold otherwise."""
+        while not self.hand_over:
+            player = self.players[self.action_index]
+            if not player.is_human:
+                action, raise_to = self.bot_action(player)
+                self.apply_action(player, action, raise_to=raise_to)
+            elif BettingAction.CHECK in self.legal_actions(player):
+                self.apply_action(player, BettingAction.CHECK)
+            else:
+                self.apply_action(player, BettingAction.FOLD)
 
     def bot_action(self, player: HoldemPlayer) -> tuple[BettingAction, int | None]:
         """Return (action, raise_to) for a bot. raise_to is set only for RAISE."""
-        known = player.hole + self.community
-        if len(known) >= 5:
-            score, _ = best_hand_from_cards(known)
-            strength = score.hand_class
-        elif _has_pair_preflop(player.hole):
-            strength = 2
-        elif _has_high_card_preflop(player.hole):
-            strength = 1
-        else:
-            strength = 0
-
-        to_call = max(0, self.current_bet - player.bet_this_street)
-        legal = self.legal_actions(player)
-        pot_odds_pressure = to_call > max(self.big_blind * 3, self.pot // 3)
-
-        if BettingAction.FOLD in legal and strength == 0 and (pot_odds_pressure or to_call > self.big_blind * 2):
-            return BettingAction.FOLD, None
-
-        if BettingAction.RAISE in legal and strength >= 2 and SECURE_RANDOM.random() < (0.15 + 0.1 * strength):
-            min_to = self.min_raise_to(player)
-            max_to = self.max_raise_to(player)
-            # Size by strength: stronger hands bet bigger; still no-limit within stack.
-            pot_bet = max(min_to, min(max_to, self.current_bet + max(self.min_raise, self.pot // 2 + self.big_blind)))
-            if strength >= 5:
-                target = max_to if SECURE_RANDOM.random() < 0.25 else max(min_to, min(max_to, pot_bet * 2))
-            elif strength >= 3:
-                target = pot_bet
-            else:
-                target = min_to
-            target = max(min_to, min(max_to, int(target)))
-            return BettingAction.RAISE, target
-
-        if BettingAction.CHECK in legal:
-            return BettingAction.CHECK, None
-        if BettingAction.CALL in legal:
-            if strength == 0 and to_call > self.big_blind and SECURE_RANDOM.random() < 0.55:
-                return BettingAction.FOLD, None
-            return BettingAction.CALL, None
-        if BettingAction.FOLD in legal:
-            return BettingAction.FOLD, None
-        return BettingAction.CHECK, None
-
-
-def _has_pair_preflop(hole: list[Card]) -> bool:
-    return len(hole) == 2 and hole[0].rank == hole[1].rank
-
-
-def _has_high_card_preflop(hole: list[Card]) -> bool:
-    high = {Rank.ACE, Rank.KING, Rank.QUEEN, Rank.JACK, Rank.TEN}
-    return any(c.rank in high for c in hole)
+        return decide(self, player)
 
 
 def human_net_change(table: HoldemTable, starting_stack: int) -> int:

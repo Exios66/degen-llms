@@ -1,0 +1,27 @@
+/* Strip Drive and the House of Blues stage, played from the resort walk. The
+   frame they share with the arcade cabinets (.cab) is in arcade.css. */
+
+.encounter-overlay:has(> .cab) { padding: 0; backdrop-filter: none; }
+
+/* A wide road wants a wide screen: the side panels give way first. */
+.cab[style*="--cab-w:880"] .cab__body { max-width: none; grid-template-columns: minmax(180px, 1fr) minmax(0, 4.4fr) minmax(180px, 1fr); }
+@media (max-width: 1180px) {
+  .cab[style*="--cab-w:880"] .cab__body { grid-template-columns: minmax(0, 1fr); }
+  .cab[style*="--cab-w:880"] .cab__side { display: none; }
+}
+
+@media (max-height: 500px) and (pointer: coarse) {
+  .cab[style*="--cab-w:880"] .cab__body { padding-inline: calc(2 * var(--pad) + 0.9rem); }
+}
+
+.cab__stat--hot b { color: var(--coral); }
+
+.drive-route h3 { margin: 0 0 0.7rem; color: var(--brass-300); }
+.drive-route ol { margin: 0; padding: 0; list-style: none; }
+.drive-route li { position: relative; padding: 0.55rem 0 0.55rem 1.9rem; color: var(--sand); }
+.drive-route li::before { content: ""; position: absolute; left: 0.35rem; top: 1.02rem; width: 11px; height: 11px; border: 2px solid var(--plum-600); border-radius: 50%; background: var(--plum-950); }
+.drive-route li + li::after { content: ""; position: absolute; left: calc(0.35rem + 6.5px); bottom: calc(100% - 1.02rem); width: 2px; height: 1.35rem; background: var(--plum-600); }
+.drive-route .is-done { color: var(--cream); }
+.drive-route .is-done::before { border-color: var(--stop); background: var(--stop); box-shadow: 0 0 12px var(--stop); }
+.drive-route .is-next { color: var(--brass-300); font-weight: 700; }
+.drive-route .is-next::before { border-color: var(--stop); }

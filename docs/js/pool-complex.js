@@ -1,100 +1,139 @@
-import { secureRandomInt, fmtChips } from "./core.js";
+import { secureRandom, secureRandomInt, fmtChips, TransactionKind } from "./core.js";
 import { isNetPositive } from "./hotel.js";
 import { recordConsumption, POOL_CONSUMABLE_IDS } from "./intoxication-effects.js";
+import { getSessionTierIndex } from "./resort-bridge.js";
+import { getWorldCycleState } from "./world-cycle.js";
 
-/** @typedef {{ ok: boolean, message: string, unlock?: string }} PoolResult */
+/** @typedef {{ ok: boolean, message: string, unlock?: string, won?: boolean, payout?: number }} PoolResult */
+
+/** What the pool deck charges. Everything not listed is free. */
+export const POOL_PRICES = { wave: 20, rave: 40, ringMin: 10, ringMax: 500, cabana: 200, bottle: 85, cover: 75, frozen: 18, vip: 50 };
+
+/** Pearl members and up pay this share of the cabana's list price. */
+export const CABANA_MEMBER_RATE = 0.8;
+
+/**
+ * Wave sizes. `chance` is how often each rolls in; `good` and `perfect` are what
+ * the judges pay for the jump. Even a perfect jump every time returns less than the ticket.
+ */
+export const SWELLS = [
+  { id: "ripple", label: "Ripple", chance: 0.55, good: 8, perfect: 10 },
+  { id: "roller", label: "Roller", chance: 0.35, good: 20, perfect: 25 },
+  { id: "giant", label: "Giant", chance: 0.1, good: 40, perfect: 48 },
+];
+
+/** Beats a wave takes to break; the jump belongs on the ride's own `beat`. */
+export const WAVE_BEATS = 5;
+
+/** Ring toss pegs. `pays` is the whole return on the stake; `chance` is with a true aim. */
+export const RING_TARGETS = [
+  { id: "tube", label: "Inner tube", chance: 0.45, pays: 2 },
+  { id: "tower", label: "Lifeguard tower", chance: 0.3, pays: 3 },
+  { id: "post", label: "Cabana post", chance: 0.17, pays: 5 },
+];
+
+/** How much of a target's full chance each quality of throw keeps. */
+export const RING_AIM = { true: 1, near: 0.7, wide: 0.3 };
+
+export const RAVE_MOVES = ["Fist pump", "Shuffle", "Glow spin", "Hands up"];
+
+/** Moves to repeat in each round of the rave. */
+export const RAVE_ROUNDS = [3, 4, 5];
+
+/** Paid for leaving with one or two rounds done. */
+export const RAVE_PART_PAY = [0, 10, 20];
+
+/** The crowd's tip for all three rounds. */
+export const RAVE_TIPS = [{ chance: 0.6, pays: 25 }, { chance: 0.3, pays: 40 }, { chance: 0.1, pays: 90 }];
 
 export const POOL_ZONES = {
   wave_pool: {
     id: "wave_pool",
     label: "Wave Pool",
-    description: "Eleven acres of artificial surf. The wave machine hums like a slot reel.",
+    description: "Eleven acres of artificial surf. Ride a wave, or toss a ring for chips.",
   },
   hot_tubs: {
     id: "hot_tubs",
     label: "Hot Tubs",
-    description: "Steaming circles of gossip, chlorine, and questionable life choices.",
+    description: "Warm water, soft light and very loose lips.",
   },
   cabanas: {
     id: "cabanas",
-    label: "Private Cabanas",
-    description: "Rope-off luxury. Bottle service implied. Dignity optional.",
+    label: "Cabanas",
+    description: "Shade, a day bed and a number to call for champagne.",
   },
   shark_reef: {
     id: "shark_reef",
-    label: "Shark Reef Aquarium",
-    description: "Sand tiger sharks glide behind acrylic. Children press faces to the glass. You relate.",
+    label: "Shark Reef",
+    description: "Bring a camera. Five species, one tank and no flash, please.",
   },
   beach_club: {
     id: "beach_club",
-    label: "Topless Beach Club",
-    description: "21+ European-style pool deck. Cover charge enforced. Confidence recommended.",
-    requiresAge: 21,
+    label: "Beach Club",
+    description: "A quiet sun deck for guests over 21, with its own bar.",
   },
   beach_rave: {
     id: "beach_rave",
     label: "Beach Rave",
-    description: "Neon after dark. DJ, glow sticks, and the wave pool lit like a fever dream.",
+    description: "Glow sticks, a DJ and one dance to remember.",
   },
 };
 
 export const SHARK_SPECIES = {
-  sand_tiger: { id: "sand_tiger", label: "Sand tiger shark", points: 1 },
-  green_sea_turtle: { id: "green_sea_turtle", label: "Green sea turtle", points: 1 },
-  sawfish: { id: "sawfish", label: "Largetooth sawfish", points: 2 },
-  golden_ray: { id: "golden_ray", label: "Golden cownose ray", points: 1 },
-  jellyfish: { id: "jellyfish", label: "Pacific sea nettle", points: 1 },
+  sand_tiger: { id: "sand_tiger", label: "Sand tiger shark" },
+  green_sea_turtle: { id: "green_sea_turtle", label: "Green sea turtle" },
+  sawfish: { id: "sawfish", label: "Largetooth sawfish" },
+  golden_ray: { id: "golden_ray", label: "Golden cownose ray" },
+  jellyfish: { id: "jellyfish", label: "Pacific sea nettle", inText: "Pacific sea nettle" },
 };
-
-const WAVE_TIMING = ["Jump early", "Ride the crest", "Bail late"];
 
 export const POOL_EVENTS = {
   first_splash: {
     id: "first_splash",
-    label: "First Splash",
+    label: "First splash",
     narrative: "The wave catches you perfectly. Chlorinated triumph.",
     requires: { zones: ["wave_pool"] },
   },
   steam_and_chips: {
     id: "steam_and_chips",
-    label: "Steam & Chips",
-    narrative: "Hot tub gossip confirms your blackjack run. The bubbles applaud.",
+    label: "Steam and chips",
+    narrative: "The hot tub has heard about your winning run. The bubbles applaud.",
     requires: { zones: ["hot_tubs"], netPositive: true },
   },
   cabana_king: {
     id: "cabana_king",
-    label: "Cabana King",
-    narrative: "Your cabana. Your rules. The ice bucket respects you.",
+    label: "Cabana king",
+    narrative: "Your cabana, your rules. The ice bucket respects you.",
     requires: { flags: ["cabana_booked"] },
   },
   reef_photographer: {
     id: "reef_photographer",
-    label: "Reef Photographer",
+    label: "Reef photographer",
     narrative: "Five species captured. The gift shop sells your enthusiasm back to you.",
     requires: { sharkPhotos: 5 },
   },
   beach_club_initiate: {
     id: "beach_club_initiate",
-    label: "Beach Club Initiate",
+    label: "Beach club regular",
     narrative: "You survived the rope line. The sun deck nods approvingly.",
     requires: { zones: ["beach_club"] },
   },
   rave_til_dawn: {
     id: "rave_til_dawn",
-    label: "Rave Til Dawn",
-    narrative: "Glow sticks, bass drops, and a wave pool that shouldn't exist at 2 AM.",
+    label: "Rave till dawn",
+    narrative: "Glow sticks, bass drops and a wave pool still going at 2 AM.",
     requires: { zones: ["beach_rave"], flags: ["rave_danced"] },
   },
   eleven_acres: {
     id: "eleven_acres",
-    label: "Eleven Acres Conquered",
+    label: "Eleven acres conquered",
     narrative: "Every zone in the complex. The lifeguard salutes. You need a nap.",
     requires: { zones: ["wave_pool", "hot_tubs", "cabanas", "shark_reef", "beach_club", "beach_rave"] },
   },
   steve_at_the_reef: {
     id: "steve_at_the_reef",
-    label: "Steve at the Reef",
-    narrative: "Steve Harvey narrates the shark tunnel like Family Feud. Survey says… apex predator!",
+    label: "The voice of the reef",
+    narrative: "A game show host is narrating the shark tunnel. Survey says: apex predator.",
     requires: { zones: ["shark_reef"], flags: ["steve_reef_rumor"] },
   },
 };
@@ -109,9 +148,12 @@ export function defaultPoolComplexState(overrides = {}) {
     ringTossWins: overrides.ringTossWins ?? 0,
     sharkPhotos: overrides.sharkPhotos ?? [],
     hotTubSoaks: overrides.hotTubSoaks ?? 0,
-    waveTarget: overrides.waveTarget ?? null,
+    waveRide: overrides.waveRide ?? null,
     raveMoves: overrides.raveMoves ?? [],
+    raveRound: overrides.raveRound ?? 0,
     raveStep: overrides.raveStep ?? 0,
+    cabanaDay: overrides.cabanaDay ?? null,
+    bestPhotos: overrides.bestPhotos ?? {},
     ...overrides,
   };
 }
@@ -126,6 +168,8 @@ export function ensurePoolComplex(session) {
     if (pc[key] === undefined) pc[key] = defaults[key];
   }
   if (!pc.flags) pc.flags = {};
+  if (pc.raveMoves.length !== RAVE_ROUNDS.at(-1)) pc.raveMoves = [];
+  delete pc.waveTarget;
   return pc;
 }
 
@@ -171,237 +215,265 @@ function visitZone(session, zoneId) {
   return tryUnlockEvents(session);
 }
 
-function finishResult(session, message, unlocked = []) {
-  let msg = message;
-  if (unlocked.length) {
-    msg += `\n\n✦ Unlocked: ${unlocked.map((e) => e.label).join(", ")}`;
-  }
-  return { ok: true, message: msg, unlock: unlocked[0]?.id };
+function finishResult(session, message, unlocked = [], extra = {}) {
+  const found = unlocked.length ? `\nStory found: ${unlocked.map((e) => e.label).join(", ")}.` : "";
+  return { ok: true, message: message + found, unlock: unlocked[0]?.id, unlocked, ...extra };
+}
+
+/** Pick from entries that each carry a `chance`. */
+function draw(entries) {
+  let roll = secureRandom();
+  return entries.find((entry) => (roll -= entry.chance) < 0) ?? entries.at(-1);
 }
 
 /** @returns {PoolResult} */
 export function enterZone(session, zoneId) {
   const zone = POOL_ZONES[zoneId];
-  if (!zone) return { ok: false, message: "That's a maintenance closet." };
+  if (!zone) return { ok: false, message: "That door is a maintenance closet." };
   if (zoneId === "beach_club") return enterBeachClub(session);
-  const unlocked = visitZone(session, zoneId);
-  return finishResult(session, `${zone.label}\n${zone.description}`, unlocked);
+  return finishResult(session, zone.description, visitZone(session, zoneId));
 }
 
-/** @returns {PoolResult} */
-export function playCatchWave(session, timingIndex) {
+/* Wave pool */
+
+/**
+ * Buy a ride. The wave's size and its breaking beat are settled here, before
+ * anything moves. A ride already paid for is handed back, never charged twice.
+ * @returns {PoolResult & { ride?: { swell: string, beat: number } }}
+ */
+export function startWave(session) {
   const pc = ensurePoolComplex(session);
-  visitZone(session, "wave_pool");
-  if (pc.waveTarget === null) {
-    pc.waveTarget = secureRandomInt(0, WAVE_TIMING.length - 1);
+  if (pc.waveRide) return { ok: true, message: "Your wave is waiting.", ride: pc.waveRide };
+  if (!session.wallet.debit(POOL_PRICES.wave, "pool", "Wave pool ride", TransactionKind.WAGER)) {
+    return { ok: false, message: `A ride is ${fmtChips(POOL_PRICES.wave)}. You have ${fmtChips(session.wallet.balance)}.` };
   }
-  const pick = WAVE_TIMING[timingIndex];
-  if (!pick) return { ok: false, message: "Pick a timing." };
-  const correct = timingIndex === pc.waveTarget;
-  pc.waveTarget = secureRandomInt(0, WAVE_TIMING.length - 1);
-  if (correct) {
-    pc.waveWins += 1;
-    const payout = 25;
-    session.wallet.credit(payout, "pool", "Wave pool ride");
-    const unlocked = tryUnlockEvents(session);
-    return finishResult(
-      session,
-      `${pick} — PERFECT! The wave lifts you. +${fmtChips(payout)}.\nChlorinated glory.`,
-      unlocked,
-    );
-  }
-  return { ok: true, message: `${pick} — mistimed. The wave eats you. Try again.` };
+  const unlocked = visitZone(session, "wave_pool");
+  pc.waveRide = { swell: draw(SWELLS).id, beat: secureRandomInt(2, WAVE_BEATS) };
+  return finishResult(session, "Paddle out and watch the crest.", unlocked, { ride: pc.waveRide });
 }
 
-/** @returns {PoolResult} */
-export function playRingToss(session, bet, ringIndex) {
-  const rings = ["Inner tube", "Lifeguard tower", "Cabana post"];
-  if (!Number.isInteger(ringIndex) || ringIndex < 0 || ringIndex >= rings.length) return { ok: false, message: "Pick a target." };
+/** @param {"perfect" | "good" | "miss"} grade @returns {PoolResult} */
+export function finishWave(session, grade) {
   const pc = ensurePoolComplex(session);
-  if (bet < 10) return { ok: false, message: "Minimum $10 ring toss." };
-  if (!session.wallet.debit(bet, "pool", "Ring toss")) {
-    return { ok: false, message: `Need ${fmtChips(bet)} for rings.` };
-  }
-  visitZone(session, "wave_pool");
-  const pick = rings[ringIndex];
-  const roll = secureRandomInt(1, 10);
-  if (roll >= 8) {
-    const payout = bet * 3;
-    session.wallet.credit(payout, "pool", "Ring toss winner");
-    pc.ringTossWins += 1;
-    const unlocked = tryUnlockEvents(session);
-    return finishResult(session, `${pick} — RINGER! +${fmtChips(payout)}.`, unlocked);
-  }
-  if (roll >= 5) {
-    session.wallet.credit(bet, "pool", "Ring toss push");
-    return { ok: true, message: `${pick} — close! Bet returned.` };
-  }
-  return { ok: true, message: `${pick} — splash. Ring sunk. House keeps ${fmtChips(bet)}.` };
+  if (!pc.waveRide) return { ok: false, message: "Buy a ride first." };
+  const swell = SWELLS.find((entry) => entry.id === pc.waveRide.swell) ?? SWELLS[0];
+  pc.waveRide = null;
+  const payout = grade === "perfect" ? swell.perfect : grade === "good" ? swell.good : 0;
+  if (!payout) return { ok: true, won: false, payout: 0, message: "The wave goes over your head. Dry off and try the next one." };
+  pc.waveWins += 1;
+  session.wallet.credit(payout, "pool", "Wave pool judges", TransactionKind.WIN);
+  const praise = grade === "perfect" ? "Perfect timing" : "Good timing";
+  return finishResult(session, `${praise} on a ${swell.label.toLowerCase()}. The judges pay ${fmtChips(payout)}.`, tryUnlockEvents(session), { won: true, payout });
 }
 
-/** @returns {PoolResult} */
-export function photographShark(session, speciesId) {
+/** One whole ride, jumping on `beat`. On the beat is perfect, one beat out is good. */
+export function playCatchWave(session, beat = 3) {
+  const start = startWave(session);
+  if (!start.ok) return start;
+  const miss = Math.abs(beat - start.ride.beat);
+  return finishWave(session, miss === 0 ? "perfect" : miss === 1 ? "good" : "miss");
+}
+
+/* Ring toss */
+
+export const ringChance = (ringIndex, aim = "true") => (RING_TARGETS[ringIndex]?.chance ?? 0) * (RING_AIM[aim] ?? RING_AIM.wide);
+
+/** @param {"true" | "near" | "wide"} [aim] @returns {PoolResult} */
+export function playRingToss(session, bet, ringIndex, aim = "true") {
+  const target = Number.isInteger(ringIndex) ? RING_TARGETS[ringIndex] : null;
+  if (!target) return { ok: false, message: "Pick a target." };
+  if (!Number.isInteger(bet) || bet < POOL_PRICES.ringMin || bet > POOL_PRICES.ringMax) {
+    return { ok: false, message: `Rings are ${fmtChips(POOL_PRICES.ringMin)} to ${fmtChips(POOL_PRICES.ringMax)} a throw.` };
+  }
   const pc = ensurePoolComplex(session);
-  visitZone(session, "shark_reef");
+  if (!session.wallet.debit(bet, "pool", "Ring toss", TransactionKind.WAGER)) {
+    return { ok: false, message: `That throw is ${fmtChips(bet)}. You have ${fmtChips(session.wallet.balance)}.` };
+  }
+  const visited = visitZone(session, "wave_pool");
+  if (secureRandom() >= ringChance(ringIndex, aim)) {
+    return finishResult(session, `The ring kisses the ${target.label.toLowerCase()} and sinks. You lose ${fmtChips(bet)}.`, visited, { won: false, payout: 0 });
+  }
+  const payout = bet * target.pays;
+  session.wallet.credit(payout, "pool", "Ring toss winner", TransactionKind.WIN);
+  pc.ringTossWins += 1;
+  return finishResult(session, `Ringer on the ${target.label.toLowerCase()}. You win ${fmtChips(payout - bet)}.`, [...visited, ...tryUnlockEvents(session)], { won: true, payout });
+}
+
+/* Shark Reef */
+
+/**
+ * Keep a photo. `score` (0 to 100) is how well the animal was framed.
+ * @returns {PoolResult & { fresh?: boolean, best?: number }}
+ */
+export function photographShark(session, speciesId, score = 50) {
+  const pc = ensurePoolComplex(session);
+  const visited = visitZone(session, "shark_reef");
   const species = SHARK_SPECIES[speciesId];
-  if (!species) return { ok: false, message: "That species migrated." };
+  if (!species) return { ok: false, message: "Only water in that one." };
+  const last = pc.bestPhotos[speciesId] ?? 0;
+  const best = Math.max(last, Math.round(score));
+  pc.bestPhotos[speciesId] = best;
   if (pc.sharkPhotos.includes(speciesId)) {
-    return { ok: true, message: `${species.label} already in your camera roll.` };
+    const name = species.inText ?? species.label.toLowerCase();
+    const line = best > last ? `A better ${name}: ${best} out of 100.` : `Another ${name}. Your best is still ${best}.`;
+    return finishResult(session, line, visited, { fresh: false, best });
   }
   pc.sharkPhotos.push(speciesId);
-  const unlocked = tryUnlockEvents(session);
-  return finishResult(
-    session,
-    `📷 ${species.label} captured! (${pc.sharkPhotos.length}/5 species)`,
-    unlocked,
-  );
+  return finishResult(session, `${species.label}, ${best} out of 100. That is ${pc.sharkPhotos.length} of 5 for the album.`, [...visited, ...tryUnlockEvents(session)], { fresh: true, best });
 }
+
+/* Hot tubs */
+
+export const SOAKS = {
+  gossip: { label: "Listen to the gossip", message: "Word in the bubbles is that a game show host was at the reef yesterday, narrating the sharks.", flag: "steve_reef_rumor" },
+  relax: { label: "Just soak", message: "You soak until your chips feel lighter. They are not. You are." },
+  challenge: { label: "Ten minutes without checking the odds", message: "A stranger bets you cannot do it. You last four, which is the tub record." },
+};
 
 /** @returns {PoolResult} */
 export function soakHotTub(session, choiceId) {
-  visitZone(session, "hot_tubs");
+  const soak = Object.hasOwn(SOAKS, choiceId) ? SOAKS[choiceId] : null;
+  if (!soak) return { ok: false, message: "Pick a way to soak." };
   const pc = ensurePoolComplex(session);
   pc.hotTubSoaks += 1;
-  const options = {
-    gossip: {
-      message: "Overheard: Steve Harvey was at the reef yesterday narrating sharks. Survey says… fish!",
-      flag: "steve_reef_rumor",
-    },
-    relax: { message: "You soak until your chips feel lighter. They aren't. You are.", flag: null },
-    challenge: { message: "A stranger bets you can't last ten minutes without checking sportsbook odds. You last four.", flag: null },
-  };
-  const opt = options[choiceId];
-  if (!opt) return { ok: false, message: "Pick a soak option." };
-  if (opt.flag) pc.flags[opt.flag] = true;
-  const unlocked = tryUnlockEvents(session);
-  return finishResult(session, opt.message, unlocked);
+  if (soak.flag) pc.flags[soak.flag] = true;
+  return finishResult(session, soak.message, visitZone(session, "hot_tubs"));
 }
 
-/** @returns {PoolResult} */
-export function bookCabana(session) {
-  visitZone(session, "cabanas");
+/* Cabanas */
+
+export function cabanaPrice(session) {
+  return getSessionTierIndex(session) >= 1 ? Math.round(POOL_PRICES.cabana * CABANA_MEMBER_RATE) : POOL_PRICES.cabana;
+}
+
+/** A rental runs until the resort's day turns over. */
+export function cabanaToday(session) {
+  const day = ensurePoolComplex(session).cabanaDay;
+  return day !== null && day === getWorldCycleState(session).dayIndex;
+}
+
+/** @param {{ free?: boolean }} [opts] free when the club pays @returns {PoolResult} */
+export function bookCabana(session, { free = false } = {}) {
   const pc = ensurePoolComplex(session);
-  if (pc.flags.cabana_booked) {
-    return { ok: true, message: "Your cabana awaits. Bottle service on speed dial." };
-  }
-  const cost = 200;
-  if (!session.wallet.debit(cost, "pool", "Cabana rental")) {
-    return { ok: false, message: `Cabana requires ${fmtChips(cost)} or a Pearl+ comp.` };
+  const visited = visitZone(session, "cabanas");
+  if (cabanaToday(session)) return finishResult(session, "Your cabana is ready, and it is yours all day.", visited);
+  const cost = free ? 0 : cabanaPrice(session);
+  if (cost && !session.wallet.debit(cost, "pool", "Cabana rental")) {
+    return { ok: false, message: `A cabana is ${fmtChips(cost)} for the day. You have ${fmtChips(session.wallet.balance)}.` };
   }
   pc.flags.cabana_booked = true;
-  const unlocked = tryUnlockEvents(session);
-  return finishResult(session, `Cabana secured for ${fmtChips(cost)}. Privacy, shade, and judgment-free naps.`, unlocked);
+  pc.cabanaDay = getWorldCycleState(session).dayIndex;
+  return finishResult(session, cost ? `The cabana is yours for the day. ${fmtChips(cost)} paid.` : "The cabana is yours for the day, with our compliments.", [...visited, ...tryUnlockEvents(session)]);
 }
+
+export const CABANA_SERVICES = {
+  bottle: { label: "Order champagne", price: POOL_PRICES.bottle, message: "Champagne arrives on ice, with two glasses in case you make a friend." },
+  nap: { label: "Take a nap", price: 0, message: "You sleep through the hottest hour of the day. Smart money." },
+  people_watch: { label: "Watch the pool go by", price: 0, message: "A man in a flamingo ring is losing an argument with a wave. Free entertainment." },
+};
 
 /** @returns {PoolResult} */
 export function cabanaService(session, serviceId) {
-  const pc = ensurePoolComplex(session);
-  if (!pc.flags.cabana_booked) {
-    return { ok: false, message: "Book a cabana first." };
+  if (!cabanaToday(session)) return { ok: false, message: "Book a cabana first." };
+  const service = Object.hasOwn(CABANA_SERVICES, serviceId) ? CABANA_SERVICES[serviceId] : null;
+  if (!service) return { ok: false, message: "Curtis does not know that one." };
+  if (service.price && !session.wallet.debit(service.price, "pool", "Cabana service")) {
+    return { ok: false, message: `That is ${fmtChips(service.price)}. You have ${fmtChips(session.wallet.balance)}.` };
   }
-  const services = {
-    bottle: { price: 85, message: "Champagne arrives on ice. The cabana approves." },
-    nap: { price: 0, message: "You nap through the afternoon heat. Smart money." },
-    people_watch: { price: 0, message: "You people-watch the wave pool. Entertainment is free." },
-  };
-  const svc = services[serviceId];
-  if (!svc) return { ok: false, message: "Unknown service." };
-  if (svc.price && !session.wallet.debit(svc.price, "pool", "Cabana service")) {
-    return { ok: false, message: `Need ${fmtChips(svc.price)}.` };
-  }
-  if (serviceId === "bottle") {
-    recordConsumption(session, POOL_CONSUMABLE_IDS.bottle, { source: "pool_cabana" });
-  }
-  return { ok: true, message: svc.message };
+  if (serviceId === "bottle") recordConsumption(session, POOL_CONSUMABLE_IDS.bottle, { source: "pool_cabana" });
+  return { ok: true, message: service.message };
 }
 
-/** @returns {PoolResult} */
+/* Beach Club */
+
+/** Pay the cover once; the pass then lasts for the stay. @returns {PoolResult} */
 export function enterBeachClub(session) {
   const pc = ensurePoolComplex(session);
-  if (pc.flags.beach_club_pass) {
-    const unlocked = visitZone(session, "beach_club");
-    return finishResult(session, "Welcome back to the beach club. The rope remembers you.", unlocked);
-  }
-  const cover = 75;
-  if (!session.wallet.debit(cover, "pool", "Beach club cover")) {
-    return { ok: false, message: `Cover charge: ${fmtChips(cover)}. Confidence sold separately.` };
+  if (pc.flags.beach_club_pass) return finishResult(session, "Welcome back. The rope remembers you.", visitZone(session, "beach_club"));
+  if (!session.wallet.debit(POOL_PRICES.cover, "pool", "Beach club cover")) {
+    return { ok: false, message: `The cover is ${fmtChips(POOL_PRICES.cover)}. You have ${fmtChips(session.wallet.balance)}.` };
   }
   pc.flags.beach_club_pass = true;
-  const unlocked = visitZone(session, "beach_club");
-  return finishResult(
-    session,
-    `Cover paid (${fmtChips(cover)}). European-style deck. 21+ enforced. Sunscreen optional.`,
-    unlocked,
-  );
+  return finishResult(session, `${fmtChips(POOL_PRICES.cover)} cover paid. Your pass is good for the whole stay.`, visitZone(session, "beach_club"));
 }
+
+export const BEACH_CLUB_ACTIONS = {
+  bar: { label: "Frozen cocktail", price: POOL_PRICES.frozen, message: "Cold, bright and gone in four sips." },
+  sun_deck: { label: "Claim a lounger", price: 0, message: "You find the last lounger in the sun and defend it with a towel." },
+  vip_rope: { label: "Sit on the quiet deck", price: POOL_PRICES.vip, message: "Fewer people, better cushions, and somebody brings cold towels." },
+};
 
 /** @returns {PoolResult} */
 export function beachClubAction(session, actionId) {
-  if (!ensurePoolComplex(session).flags.beach_club_pass) {
-    return enterBeachClub(session);
+  if (!ensurePoolComplex(session).flags.beach_club_pass) return { ok: false, message: "The rope is closed until you pay the cover." };
+  const action = Object.hasOwn(BEACH_CLUB_ACTIONS, actionId) ? BEACH_CLUB_ACTIONS[actionId] : null;
+  if (!action) return { ok: false, message: "Pick something on the deck." };
+  if (action.price && !session.wallet.debit(action.price, "pool", "Beach club")) {
+    return { ok: false, message: `That is ${fmtChips(action.price)}. You have ${fmtChips(session.wallet.balance)}.` };
   }
-  const actions = {
-    bar: { price: 18, message: "Frozen cocktail that costs more than your first apartment." },
-    sun_deck: { price: 0, message: "You claim a lounger. The Vegas sun files a tax return on your skin." },
-    vip_rope: { price: 50, message: "VIP section. Fewer people, same bad decisions." },
-  };
-  const act = actions[actionId];
-  if (!act) return { ok: false, message: "Pick an action." };
-  if (act.price && !session.wallet.debit(act.price, "pool", "Beach club")) {
-    return { ok: false, message: `Need ${fmtChips(act.price)}.` };
-  }
-  if (actionId === "bar") {
-    recordConsumption(session, POOL_CONSUMABLE_IDS.bar, { source: "pool_beach_club" });
-  }
-  return { ok: true, message: act.message };
+  if (actionId === "bar") recordConsumption(session, POOL_CONSUMABLE_IDS.bar, { source: "pool_beach_club" });
+  return { ok: true, message: action.message };
 }
 
-/** @returns {PoolResult} */
+/* Beach rave */
+
+/** Buy a dance: one sequence, repeated for 3, then 4, then 5 moves. @returns {PoolResult} */
 export function startRaveDance(session) {
-  visitZone(session, "beach_rave");
   const pc = ensurePoolComplex(session);
-  if (pc.raveMoves.length && pc.raveStep < pc.raveMoves.length) {
-    return { ok: true, message: "Sequence already in progress — match the DJ's three moves." };
+  if (pc.raveMoves.length) return { ok: true, message: "The DJ is waiting for you." };
+  if (!session.wallet.debit(POOL_PRICES.rave, "pool", "Beach rave dance", TransactionKind.WAGER)) {
+    return { ok: false, message: `A dance is ${fmtChips(POOL_PRICES.rave)}. You have ${fmtChips(session.wallet.balance)}.` };
   }
-  pc.raveMoves = [secureRandomInt(0, 2), secureRandomInt(0, 2), secureRandomInt(0, 2)];
+  pc.raveMoves = Array.from({ length: RAVE_ROUNDS.at(-1) }, () => secureRandomInt(0, RAVE_MOVES.length - 1));
+  pc.raveRound = 0;
   pc.raveStep = 0;
-  return { ok: true, message: "The DJ drops bass. Match three moves: Fist pump, Shuffling, Glow spin." };
+  return finishResult(session, "Watch the pads, then dance it back.", visitZone(session, "beach_rave"));
 }
 
-/** @returns {PoolResult} */
+/** The moves the DJ is showing right now. */
+export function raveSequence(session) {
+  const pc = ensurePoolComplex(session);
+  return pc.raveMoves.slice(0, RAVE_ROUNDS[pc.raveRound]);
+}
+
+function endRave(session, payout, message) {
+  const pc = ensurePoolComplex(session);
+  pc.raveMoves = [];
+  pc.raveRound = 0;
+  pc.raveStep = 0;
+  if (payout) session.wallet.credit(payout, "pool", "Beach rave crowd", TransactionKind.WIN);
+  return finishResult(session, message, tryUnlockEvents(session), { won: payout > 0, payout, over: true });
+}
+
+/** @returns {PoolResult & { over?: boolean, roundDone?: boolean }} */
 export function submitRaveMove(session, moveIndex) {
   const pc = ensurePoolComplex(session);
-  if (!pc.raveMoves.length) return startRaveDance(session);
-  const moves = ["Fist pump", "Shuffling", "Glow spin"];
+  if (!pc.raveMoves.length) return { ok: false, message: "Buy a dance first." };
+  if (!RAVE_MOVES[moveIndex]) return { ok: false, message: "Pick a move." };
   if (pc.raveMoves[pc.raveStep] !== moveIndex) {
-    pc.raveMoves = [];
-    pc.raveStep = 0;
-    return { ok: true, message: `${moves[moveIndex] ?? "?"} — off beat. Crowd wobbles. Try again.` };
+    const pay = RAVE_PART_PAY[pc.raveRound];
+    const tail = pay ? `The crowd still throws in ${fmtChips(pay)}.` : "The crowd claps anyway.";
+    return endRave(session, pay, `${RAVE_MOVES[moveIndex]} was off the beat. ${tail}`);
   }
   pc.raveStep += 1;
-  if (pc.raveStep >= pc.raveMoves.length) {
-    pc.flags.rave_danced = true;
-    pc.raveMoves = [];
+  if (pc.raveStep < RAVE_ROUNDS[pc.raveRound]) return { ok: true, message: RAVE_MOVES[moveIndex] };
+  if (pc.raveRound < RAVE_ROUNDS.length - 1) {
+    pc.raveRound += 1;
     pc.raveStep = 0;
-    const payout = 40;
-    session.wallet.credit(payout, "pool", "Beach rave");
-    const unlocked = tryUnlockEvents(session);
-    return finishResult(session, `Sequence hit! The wave pool glows. +${fmtChips(payout)}.`, unlocked);
+    return { ok: true, roundDone: true, message: `Round ${pc.raveRound} done. Next comes ${RAVE_ROUNDS[pc.raveRound]} moves.` };
   }
-  return { ok: true, message: `${moves[moveIndex]} — on beat! ${pc.raveStep + 1}/3…` };
+  pc.flags.rave_danced = true;
+  const tip = draw(RAVE_TIPS).pays;
+  return endRave(session, tip, `All three rounds. The crowd tips you ${fmtChips(tip)}.`);
 }
 
 export function getPoolSummary(session) {
   const pc = ensurePoolComplex(session);
   const parts = [];
-  if (pc.visitedZones.length) parts.push(`${pc.visitedZones.length}/6 zones`);
-  if (pc.sharkPhotos.length) parts.push(`${pc.sharkPhotos.length}/5 reef photos`);
-  if (pc.unlockedEvents.length) parts.push(`${pc.unlockedEvents.length} event(s)`);
-  if (pc.flags.cabana_booked) parts.push("cabana booked");
-  return parts.length ? parts.join(" · ") : "Eleven acres await.";
+  if (pc.visitedZones.length) parts.push(`${pc.visitedZones.length} of 6 places visited`);
+  if (pc.sharkPhotos.length) parts.push(`${pc.sharkPhotos.length} of 5 reef photos`);
+  if (pc.unlockedEvents.length) parts.push(`${pc.unlockedEvents.length} of ${Object.keys(POOL_EVENTS).length} stories`);
+  if (cabanaToday(session)) parts.push("cabana booked");
+  return parts.length ? `${parts.join(", ")}.` : "Eleven acres of water, and not a towel in sight.";
 }
 
-export function getUnlockedPoolEvents(session) {
-  const pc = ensurePoolComplex(session);
-  return pc.unlockedEvents.map((id) => POOL_EVENTS[id]).filter(Boolean);
-}

@@ -10,7 +10,7 @@ from mandalay_bay.saves import SaveLibrary
 from mandalay_bay.session import PlayerSession
 
 # The lobby lists one entry per floor, then eleven fixed entries ending in
-# "Leave Casino"; deriving it keeps these tests working as floors are added.
+# "Leave the casino"; deriving it keeps these tests working as floors are added.
 LEAVE_CASINO = str(len(FLOOR_ORDER) + 11)
 
 

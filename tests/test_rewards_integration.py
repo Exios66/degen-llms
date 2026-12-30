@@ -57,7 +57,8 @@ def test_comp_suite_upgrade() -> None:
     )
     result = upgrade_room(session, "suite")
     assert result.ok is True
-    assert "Comp applied" in result.message
+    assert "Your comp covered it" in result.message
+    assert session.wallet.balance == 1000
     hotel = ensure_hotel(session)
     assert hotel.room_type == "suite"
     assert "suite_upgrade" in session.rewards.redeemed_comps

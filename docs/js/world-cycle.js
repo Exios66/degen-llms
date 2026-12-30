@@ -1,46 +1,48 @@
-/** Real-time day/night cycle — 2 hours real time = 1 in-game day. */
+/** Real-time day and night: two hours on the clock is one resort day. */
 
 import { fmtChips } from "./core.js";
 import { formatVegasClockLabel } from "./vegas-time.js";
-import { defaultHotelState, ensureHotel, isNetPositive } from "./hotel.js";
+import { addRoomNightToFolio, closeStay, defaultHotelState, ensureHotel, isNetPositive, ringWakeUpCall } from "./hotel.js";
+import { nightlyFeeCredit } from "./casino-amenities.js";
 import { getSessionTierIndex } from "./resort-bridge.js";
 
 /** 2 hours of real time = one in-game day. */
 export const MS_PER_GAME_DAY = 2 * 60 * 60 * 1000;
 
 export const WORLD_PHASES = [
-  { id: 0, label: "Dawn over the bay", start: 0, end: 0.25 },
-  { id: 1, label: "Midday chlorination", start: 0.25, end: 0.5 },
+  { id: 0, label: "Dawn", start: 0, end: 0.25 },
+  { id: 1, label: "Midday", start: 0.25, end: 0.5 },
   { id: 2, label: "Neon dusk", start: 0.5, end: 0.75 },
-  { id: 3, label: "2 AM clarity", start: 0.75, end: 1.0 },
+  { id: 3, label: "Late night", start: 0.75, end: 1.0 },
 ];
 
 /** Reservation requirement rotates each in-game day. */
 export const RESERVATION_REQUIREMENTS = [
   {
     id: "phone",
-    label: "MGM Rewards phone — press P → Reservation",
+    label: "Check in with Carmen at the front desk, or find your booking on your phone under Room",
     needsPhone: true,
     needsDesk: false,
     needsNetPositive: false,
   },
   {
     id: "desk",
-    label: "Front desk terminal — Clerk Carmen must locate your conf",
+    label: "Front desk check-in with Carmen",
+    todo: "check in with Carmen at the front desk",
     needsPhone: false,
     needsDesk: true,
     needsNetPositive: false,
   },
   {
     id: "both",
-    label: "Phone locate, then desk confirmation (two-step check-in)",
+    label: "Find your booking on the phone, then confirm it at the front desk",
     needsPhone: true,
     needsDesk: true,
     needsNetPositive: false,
   },
   {
     id: "whale",
-    label: "Net-positive floor session, then desk check-in",
+    label: "Be ahead on the casino floor, then check in at the front desk",
     needsPhone: false,
     needsDesk: true,
     needsNetPositive: true,
@@ -60,6 +62,10 @@ export function defaultWorldCycle(overrides = {}) {
     reservationConfirmedDesk: overrides.reservationConfirmedDesk ?? false,
     roomEvicted: overrides.roomEvicted ?? false,
     overdueBalance: overrides.overdueBalance ?? 0,
+    /** A night's bill held back by a late checkout; it posts at the next dawn or at checkout. */
+    deferredCharge: overrides.deferredCharge ?? 0,
+    /** What the last dawn did, until the guest has read it. */
+    away: overrides.away ?? null,
     lastRolloverMessages: overrides.lastRolloverMessages ?? [],
     ...overrides,
   };
@@ -85,9 +91,16 @@ export function attachWorldCycleToSession(session, data = {}) {
   }
 }
 
+/** The clock of the guest who is playing, for scenes that only ask how light it is outside. */
+let anchor = null;
+
+/** How far the resort day has come, 0 to 1. The middle of neon dusk while nobody is playing. */
+export const resortClock = () => (anchor === null ? 0.62 : (Math.max(0, Date.now() - anchor) / MS_PER_GAME_DAY) % 1);
+
 /** @param {import("./core.js").PlayerSession} session */
 export function getWorldCycleState(session) {
   const wc = ensureWorldCycle(session);
+  anchor = wc.clockAnchorMs;
   const elapsed = Math.max(0, Date.now() - wc.clockAnchorMs);
   const dayFloat = elapsed / MS_PER_GAME_DAY;
   const dayIndex = Math.floor(dayFloat);
@@ -109,6 +122,31 @@ export function getWorldCycleState(session) {
   };
 }
 
+/** How far the resort day has got, 0 to 1, for pictures that follow the clock from frame to frame. */
+export function dayClock(session) {
+  return (Math.max(0, Date.now() - (session.worldCycle?.clockAnchorMs ?? Infinity)) / MS_PER_GAME_DAY) % 1;
+}
+
+/** The resort day dawns at 05:00. */
+export const WORLD_DAY_START_MINUTES = 300;
+
+/** Minutes past midnight for a day progress in [0, 1). */
+export function worldTimeForDayProgress(dayProgress = 0) {
+  return Math.floor((dayProgress * 1440 + WORLD_DAY_START_MINUTES) % 1440);
+}
+
+/** "19:53", for a day progress in [0, 1). */
+export function timeText(dayProgress) {
+  const minutes = worldTimeForDayProgress(dayProgress);
+  return `${Math.floor(minutes / 60)}:${String(minutes % 60).padStart(2, "0")}`;
+}
+
+/** "Day 1 · 19:53", the time at the resort. */
+export function resortClockText(session) {
+  const { displayDay, dayProgress } = getWorldCycleState(session);
+  return `Day ${displayDay} · ${timeText(dayProgress)}`;
+}
+
 export function formatTimeRemaining(ms) {
   const totalSec = Math.max(0, Math.ceil(ms / 1000));
   const h = Math.floor(totalSec / 3600);
@@ -117,11 +155,13 @@ export function formatTimeRemaining(ms) {
   return `${m}m until next day`;
 }
 
-export function getDailyChargeTotal(hotel, tierIndex = 0) {
+/** One night's bill. Tier status and things you own or feel come off the resort fee. */
+export function getDailyChargeTotal(hotel, tierIndex = 0, session = null) {
   const rates = DAILY_RATES[hotel.roomType] ?? DAILY_RATES.standard;
   let resort = rates.resort;
   if (tierIndex >= 3) resort = Math.max(0, resort - 20);
   if (tierIndex >= 5) resort = 0;
+  if (session) resort = Math.max(0, resort - nightlyFeeCredit(session));
   return {
     ...rates,
     resort,
@@ -137,55 +177,100 @@ function resetDailyReservation(hotel) {
   hotel.hallwayProgress = 0;
   hotel.hallwayLog = [];
   hotel.carmenDeskLog = [];
-  hotel.lateCheckoutUsed = false;
   hotel.roomEvicted = false;
-  if (hotel.roomAmenities) {
-    hotel.roomAmenities.checkedOut = false;
-  }
 }
 
-function applyDayRollover(session, dayIndex) {
-  if (!session.hotel) {
-    session.hotel = defaultHotelState();
-  }
-  const hotel = session.hotel;
-  const wc = ensureWorldCycle(session);
-  const tierIndex = getSessionTierIndex(session);
-  const charges = getDailyChargeTotal(hotel, tierIndex);
-  const req = RESERVATION_REQUIREMENTS[dayIndex % RESERVATION_REQUIREMENTS.length];
+/** True while a room is booked in the guest's name. */
+export function hasBooking(hotel) {
+  return !hotel.roomAmenities?.checkedOut;
+}
 
-  resetDailyReservation(hotel);
-
-  let message = `Day ${dayIndex + 1} — ${req.label}.`;
-
-  const totalDue = charges.total + wc.overdueBalance;
-  const hadOverdue = wc.overdueBalance > 0;
-  if (session.wallet.debit(totalDue, "hotel", `Day ${dayIndex + 1} resort charges`)) {
+/** Post one night to the wallet, or lock the room for what could not be paid. */
+function billNight(session, hotel, wc, day, charge) {
+  const due = charge + wc.overdueBalance + wc.deferredCharge;
+  const extras = wc.overdueBalance + wc.deferredCharge;
+  wc.deferredCharge = 0;
+  if (due <= 0) return " Nothing to pay.";
+  if (session.wallet.debit(due, "hotel", `Day ${day} resort charges`)) {
     wc.overdueBalance = 0;
     wc.roomEvicted = false;
     hotel.roomEvicted = false;
-    message += ` ${fmtChips(charges.total)} posted`;
-    if (hadOverdue) message += ` (includes overdue)`;
-    message += ".";
-  } else {
-    const paid = session.wallet.balance;
-    session.wallet.debit(paid, "hotel", `Partial day ${dayIndex + 1} charges`);
-    wc.overdueBalance = totalDue - paid;
-    wc.roomEvicted = true;
-    hotel.roomEvicted = true;
-    hotel.reachedRoom = false;
-    message += ` Could not cover ${fmtChips(totalDue)} — ${fmtChips(wc.overdueBalance)} overdue. Room locked until you pay at the desk or win on the floor.`;
+    return ` ${fmtChips(due)} posted${extras > 0 ? `, ${fmtChips(extras)} of it carried over` : ""}.`;
   }
-
-  if (hotel.nightsRemaining > 0) {
-    hotel.nightsRemaining -= 1;
-  }
-
-  return message;
+  const paid = session.wallet.balance;
+  session.wallet.debit(paid, "hotel", `Partial day ${day} charges`);
+  wc.overdueBalance = due - paid;
+  wc.roomEvicted = true;
+  hotel.roomEvicted = true;
+  if (hotel.stay) hotel.stay.evicted = true;
+  hotel.roomKeyActive = false;
+  hotel.reachedRoom = false;
+  return ` You were short: ${fmtChips(wc.overdueBalance)} of ${fmtChips(due)} is overdue. Your room is locked until you settle it at the front desk.`;
 }
 
 /**
- * Advance world clock, apply daily rollovers and charges.
+ * Dawn. However long the guest was gone, one night is billed: the resort
+ * keeps the rest of the booking until they come back.
+ */
+function applyDayRollover(session, dayIndex, daysAway) {
+  if (!session.hotel) session.hotel = defaultHotelState();
+  const hotel = session.hotel;
+  const wc = ensureWorldCycle(session);
+  const day = dayIndex + 1;
+  const before = session.wallet.balance;
+  const away = { day, daysAway, billed: 0, daysFree: 0, overdue: 0, wake: null, ended: false, late: false, noRoom: false };
+  wc.away = away;
+
+  if (!hasBooking(hotel)) {
+    resetDailyReservation(hotel);
+    away.noRoom = true;
+    return `Day ${day}: you have no room booked, so nothing was billed.`;
+  }
+
+  away.wake = ringWakeUpCall(session, daysAway);
+  const keepsKey = Boolean(hotel.lateCheckoutPending);
+  hotel.lateCheckoutPending = false;
+
+  if (hotel.nightsRemaining <= 0 && !keepsKey) {
+    resetDailyReservation(hotel);
+    closeStay(session, { day });
+    away.ended = true;
+    away.overdue = wc.overdueBalance;
+    return `Day ${day}: your booking ran out, so Carmen checked you out. Nothing was billed for today.`;
+  }
+
+  const lastNight = hotel.nightsRemaining <= 0;
+  const charge = lastNight ? 0 : getDailyChargeTotal(hotel, getSessionTierIndex(session), session).total;
+  if (!lastNight) {
+    hotel.nightsRemaining -= 1;
+    addRoomNightToFolio(hotel, day, charge);
+  }
+  away.daysFree = Math.max(0, daysAway - 1);
+
+  if (keepsKey) {
+    away.late = true;
+    wc.deferredCharge += charge;
+    hotel.foundReservation = true;
+    hotel.reservationConfirmedDesk = true;
+    hotel.keyHeldForDay = dayIndex;
+    return `Day ${day}: late checkout held your room. Your key still works${charge ? ` and ${fmtChips(charge)} waits until tomorrow` : ""}.`;
+  }
+
+  resetDailyReservation(hotel);
+  const req = RESERVATION_REQUIREMENTS[dayIndex % RESERVATION_REQUIREMENTS.length];
+  const billed = billNight(session, hotel, wc, day, charge);
+  away.billed = Math.max(0, before - session.wallet.balance + (away.wake?.chips ?? 0));
+  away.overdue = wc.overdueBalance;
+  return `Day ${day}: ${req.label}.${billed}`;
+}
+
+/** The guest has read the dawn summary. */
+export function dismissAwaySummary(session) {
+  ensureWorldCycle(session).away = null;
+}
+
+/**
+ * Advance the resort clock, and settle the night when a new day has begun.
  * @param {import("./core.js").PlayerSession} session
  */
 export function syncWorldCycle(session) {
@@ -199,11 +284,9 @@ export function syncWorldCycle(session) {
     const messages = [];
 
     if (state.dayIndex > wc.processedDay) {
-      for (let d = wc.processedDay + 1; d <= state.dayIndex; d++) {
-        messages.push(applyDayRollover(session, d));
-      }
+      messages.push(applyDayRollover(session, state.dayIndex, state.dayIndex - wc.processedDay));
       wc.processedDay = state.dayIndex;
-      wc.lastRolloverMessages = messages.slice(-3);
+      wc.lastRolloverMessages = messages;
     }
 
     return { ...getWorldCycleState(session), advanced: messages.length > 0, messages };
@@ -212,7 +295,7 @@ export function syncWorldCycle(session) {
   }
 }
 
-/** Current phase for room atmosphere — replaces action-based resortTime. */
+/** Current phase of the resort day. */
 export function getWorldPhase(session) {
   return getWorldCycleState(session).phase;
 }
@@ -224,29 +307,26 @@ export function getReservationRequirement(session) {
 export function reservationAccessMet(session) {
   if (!session.hotel) return false;
   const hotel = session.hotel;
-  const req = getReservationRequirement(session);
+  if (!hasBooking(hotel)) return false;
+  const { dayIndex, requirement: req } = getWorldCycleState(session);
+  if (hotel.keyHeldForDay === dayIndex) return true;
   if (req.needsNetPositive && !isNetPositive(session)) return false;
   if (req.needsPhone && !hotel.foundReservation) return false;
   if (req.needsDesk && !hotel.reservationConfirmedDesk) return false;
-  if (!req.needsPhone && !req.needsDesk) return true;
   return true;
 }
 
 export function reservationStatusMessage(session) {
   if (!session.hotel) return "Check in at the hotel lobby.";
   const hotel = session.hotel;
-  const req = getReservationRequirement(session);
-  const parts = [`Today: ${req.label}`];
-  if (req.needsPhone) {
-    parts.push(hotel.foundReservation ? "Phone: located" : "Phone: not located");
-  }
-  if (req.needsDesk) {
-    parts.push(hotel.reservationConfirmedDesk ? "Desk: confirmed" : "Desk: pending");
-  }
-  if (req.needsNetPositive) {
-    parts.push(isNetPositive(session) ? "Floor: net-positive" : "Floor: not net-positive");
-  }
-  return parts.join(" · ");
+  if (!hasBooking(hotel)) return "You have checked out. Book a room at the front desk to get a new key.";
+  const { dayIndex, requirement: req, roomEvicted, overdueBalance } = getWorldCycleState(session);
+  if (hotel.roomEvicted || roomEvicted) return `Your room is locked until the ${fmtChips(overdueBalance)} you owe is paid at the front desk.`;
+  if (hotel.keyHeldForDay === dayIndex) return "Late checkout: your key works all day.";
+  const done = (!req.needsPhone || hotel.foundReservation)
+    && (!req.needsDesk || hotel.reservationConfirmedDesk)
+    && (!req.needsNetPositive || isNetPositive(session));
+  return done ? "Your key works today." : `To use your key today, ${req.todo ?? req.label[0].toLowerCase() + req.label.slice(1)}.`;
 }
 
 /** Phone / MGM Rewards reservation step. */
@@ -254,17 +334,18 @@ export function locateReservationViaPhone(session) {
   syncWorldCycle(session);
   if (!session.hotel) session.hotel = defaultHotelState();
   const hotel = session.hotel;
+  if (!hasBooking(hotel) || hotel.roomEvicted) return { ok: false, message: reservationStatusMessage(session) };
   const req = getReservationRequirement(session);
   if (!req.needsPhone && req.needsDesk) {
     if (req.needsNetPositive) {
       return {
         ok: false,
-        message: "Whale check-in day — finish net-positive on the floor first, then visit Clerk Carmen.",
+        message: "Whale check-in day. Get ahead on the casino floor first, then see Carmen at the front desk.",
       };
     }
     return {
       ok: false,
-      message: "Today's requirement: front desk only. Visit Clerk Carmen.",
+      message: "Today's check-in is at the front desk only. See Carmen.",
     };
   }
   if (hotel.foundReservation) {
@@ -274,12 +355,12 @@ export function locateReservationViaPhone(session) {
   grantRoomKeyIfReservationReady(session);
   return {
     ok: true,
-    message: `${reservationStatusMessage(session)}\nHead to the ${hotel.wing.toUpperCase()} tower — floor ${hotel.floor}.`,
+    message: `${reservationStatusMessage(session)}\nHead to the ${hotel.wing} tower, floor ${hotel.floor}.`,
   };
 }
 
 /**
- * Front desk reservation step — Carmen's terminal completes check-in for any
+ * Front desk reservation step: Carmen's terminal completes check-in for any
  * day's rule (phone-only, desk-only, or two-step). Whale days still require
  * net-positive. Does not skip the hallway; activates the room key when ready.
  */
@@ -289,16 +370,19 @@ export function confirmReservationAtDesk(session) {
   const hotel = session.hotel;
   const req = getReservationRequirement(session);
 
+  if (!hasBooking(hotel)) {
+    return { ok: false, message: "You have checked out, so there is no booking to find. I can book you a new room right now." };
+  }
   if (hotel.roomEvicted || session.worldCycle?.roomEvicted) {
     return {
       ok: false,
-      message: "Room locked for overdue charges. Settle the folio first, then I'll re-key you.",
+      message: "Your room is locked for overdue charges. Settle the bill first, then I will re-key you.",
     };
   }
   if (req.needsNetPositive && !isNetPositive(session)) {
     return {
       ok: false,
-      message: "Whale check-in day — finish net-positive on the floor first, then come back to me.",
+      message: "Whale check-in day. Get ahead on the casino floor first, then come back to me.",
     };
   }
 
@@ -308,8 +392,8 @@ export function confirmReservationAtDesk(session) {
       already: true,
       message: [
         reservationStatusMessage(session),
-        `You're already checked in — Room ${hotel.roomNumber}.`,
-        "Take the hallway, or ask me to skip you straight to the door.",
+        `You're already checked in to room ${hotel.roomNumber}.`,
+        "Take the elevator up, or let me walk you straight to the door.",
       ].join("\n"),
     };
   }
@@ -322,12 +406,12 @@ export function confirmReservationAtDesk(session) {
   return {
     ok: true,
     message: [
-      `Got it — Conf ${hotel.reservationCode}.`,
+      `Got it. Confirmation ${hotel.reservationCode}.`,
       reservationStatusMessage(session),
-      `${hotel.wing.toUpperCase()} tower · Floor ${hotel.floor} · Room ${hotel.roomNumber}`,
+      `${hotel.wing[0].toUpperCase()}${hotel.wing.slice(1)} tower, floor ${hotel.floor}, room ${hotel.roomNumber}.`,
       hotel.roomKeyActive
-        ? "Key active. Take the hallway to your door — or I can skip you straight there."
-        : "Check-in stamped. Ask me again if the key didn't chirp.",
+        ? "Your key is active. Take the elevator up, or I can walk you straight there."
+        : "You are checked in. Ask me again if the key does not chirp.",
     ].join("\n"),
   };
 }
@@ -340,8 +424,8 @@ export function canAccessHotelRoom(session) {
 }
 
 /**
- * When check-in requirements are satisfied (phone, desk, or both — per today's rule),
- * activate the room key. Does NOT skip the hallway — guests still walk to the door
+ * When check-in requirements are satisfied (phone, desk, or both, per today's rule),
+ * activate the room key. Does NOT skip the hallway: guests still walk to the door
  * (or ask Carmen to skip) before in-room amenities unlock.
  */
 export function grantRoomKeyIfReservationReady(session) {
@@ -356,32 +440,40 @@ export function settleHotelOverdue(session) {
   syncWorldCycle(session);
   const wc = ensureWorldCycle(session);
   if (wc.overdueBalance <= 0 && !wc.roomEvicted) {
-    return { ok: true, message: "No overdue balance. The minibar still judges you anyway." };
+    return { ok: true, message: "You owe nothing. The minibar still judges you." };
   }
   const amount = wc.overdueBalance;
   if (!session.wallet.debit(amount, "hotel", "Overdue resort charges")) {
     return {
       ok: false,
-      message: `Need ${fmtChips(amount)} to restore room access — the casino floor awaits your comeback.`,
+      message: `You need ${fmtChips(amount)} to get your room back. The casino floor awaits your comeback.`,
     };
   }
   wc.overdueBalance = 0;
   wc.roomEvicted = false;
   const hotel = ensureHotel(session);
   hotel.roomEvicted = false;
-  return { ok: true, message: `${fmtChips(amount)} settled. Room access restored. Try to stay ahead tomorrow.` };
+  if (!hasBooking(hotel)) return { ok: true, message: `${fmtChips(amount)} paid. You owe nothing.` };
+  const open = grantRoomKeyIfReservationReady(session);
+  return { ok: true, message: `${fmtChips(amount)} paid. ${open ? "Your key works again." : "Check in to get your key back."}` };
 }
 
 export function getWorldCycleSummary(session) {
   const state = syncWorldCycle(session);
   const hotel = session.hotel ?? defaultHotelState();
-  const charges = getDailyChargeTotal(hotel, getSessionTierIndex(session));
+  const wc = ensureWorldCycle(session);
+  const booked = hasBooking(hotel);
+  const charges = getDailyChargeTotal(hotel, getSessionTierIndex(session), session);
   return {
     ...state,
+    booked,
+    away: wc.away,
+    deferredCharge: wc.deferredCharge,
     timeLabel: formatTimeRemaining(state.msUntilNextDay),
     vegasClock: formatVegasClockLabel(),
     phaseLabel: state.phase.label,
-    dailyTotal: charges.total,
+    dailyTotal: booked ? charges.total : 0,
+    charges,
     statusMessage: reservationStatusMessage(session),
   };
 }

@@ -166,12 +166,12 @@ def test_future_entry_cost_uses_margin() -> None:
     contract = {
         "instrument": "future",
         "symbol": "ES",
-        "markPrice": 5000,
-        "ask": 5000,
         "multiplier": 1,
+        "marginRate": 0.1,
     }
-    cost = entry_cost_chips(contract, 1)
-    assert cost == max(25, int(5000 * 0.1))
+    assert entry_cost_chips(contract, 5000, 1) == 500
+    assert entry_cost_chips(contract, 5000, 3) == 1500
+    assert entry_cost_chips(contract, 100, 1) == 25
 
 
 def test_sportsbook_loads_from_scenario_db() -> None:

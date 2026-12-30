@@ -1,29 +1,34 @@
 ---
 title: "The Mandalay Bay"
-subtitle: "A satirical Las Vegas resort simulator — playable as a Python CLI, a browser terminal, and a Phaser 3 pixel RPG"
+subtitle: "A satirical Las Vegas resort you can play in the browser, in 3D, or from the command line"
 author:
   - name: Jack J. Burleson
     url: https://github.com/Exios66
 date: last-modified
+execute:
+  # The tables read the game's own data, which can change without this file.
+  freeze: false
 ---
 
 ::: {.github-access}
-<a class="github-btn" href="https://exios66.github.io/degen-llms/"><i class="bi bi-joystick"></i> Play the web terminal</a>
-<a class="github-btn" href="https://exios66.github.io/degen-llms/rpg/"><i class="bi bi-controller"></i> Play the pixel RPG</a>
+<a class="github-btn" href="https://exios66.github.io/degen-llms/"><i class="bi bi-suit-spade-fill"></i> Play the casino</a>
+<a class="github-btn" href="https://exios66.github.io/degen-llms/rpg/"><i class="bi bi-person-walking"></i> Walk the resort</a>
 <a class="github-btn" href="https://github.com/Exios66/degen-llms"><i class="bi bi-github"></i> Source on GitHub</a>
 :::
 
 ```{python}
 #| include: false
 
+import json
 from pathlib import Path
 
 from mandalay_bay.activities.registry import ALL_ACTIVITIES, FLOOR_ORDER
 from mandalay_bay.activities.slots import MACHINES
 from mandalay_bay.rewards import COMP_CATALOG, TIERS as REWARD_TIERS
-from mandalay_bay.stakes import STAKE_TIERS, TIER_ORDER, TIER_PAYOUT_BOOST
+from mandalay_bay.stakes import STAKE_TIERS, TIER_ORDER
 
 ROOT = Path.cwd()
+WALK = ROOT / "docs" / "rpg" / "js" / "data"
 
 
 def md_table(headers, rows):
@@ -33,36 +38,45 @@ def md_table(headers, rows):
     print("\n".join(lines) + "\n")
 
 
-def count_files(path: Path, suffix: str) -> int:
-    return sum(1 for p in path.rglob(f"*{suffix}") if p.is_file()) if path.exists() else 0
+def count_files(path: Path, *suffixes: str) -> int:
+    return sum(1 for p in path.rglob("*") if p.is_file() and p.suffix in suffixes)
+
+
+def walk_data(name: str):
+    return json.loads((WALK / name).read_text())
+
+
+ROOMS = len(walk_data("maps/index.json")["maps"])
+QUESTS = len(walk_data("quests.json"))
+SECRETS = len(walk_data("easter_eggs.json"))
 ```
 
-**The Mandalay Bay** is a side project about what happens when you take a casino floor too seriously. It started as a terminal blackjack table and grew into a whole resort: eight casino floors, a hotel tower that bills you nightly, an eleven-acre pool complex, a rewards phone you can actually call people on, and a walkable pixel-art version of the property. Everything runs on one chip wallet, and the house is built to lose.
+**The Mandalay Bay** is a comic Las Vegas resort you can play. You arrive with a stack of play chips and the run of the building: eight casino floors, a hotel that bills you every night, a wave pool, restaurants, a shark tunnel, and a phone full of people who know your name. It all runs on one chip balance, and the games tell you exactly what they expect to win from you.
 
-_Unofficial fan-made parody; not affiliated with or endorsed by MGM Resorts or any other brand named._
+![](docs/assets/screenshots/title.jpg){fig-alt="The title screen: the resort seen from the Strip at blue hour, with its name above the skyline"}
 
-![The web terminal's main lobby](wiki/images/casino-floor.png){fig-alt="Web terminal lobby: a dark CRT-style menu with the chip balance and numbered casino floors"}
+_Unofficial fan-made parody; not affiliated with or endorsed by MGM Resorts or any other brand named. For adults 18 and over. All chips are play money, and cannot be bought or cashed out._
 
 # Three ways to play
 
 ::: {.play-grid}
 ::: {.play-card}
-### Web terminal
-A retro casino-cabinet interface in the browser: every floor, the hotel, the pool, Strip Ride trips to themed away casinos, and the rewards phone (press **P**). Keyboard-driven, phone-friendly.
+### The casino
+Every game and service in one illustrated lobby. Chips on felt, dice, wheels, reels and horses. Play with a mouse, a finger or the keyboard.
 
-**[Launch →](https://exios66.github.io/degen-llms/)**
+**[Play the casino](https://exios66.github.io/degen-llms/)**
 :::
 
 ::: {.play-card}
-### Pixel RPG
-A Pokémon-style overworld of the resort in Phaser 3. Walk the casino, talk to staff, take on line-of-sight challengers, and sit down at tables that open the terminal's own screens.
+### The resort walk
+The same resort in 3D. Cross the casino floor, talk to the staff, ride up to your room, and sit down at any table.
 
-**[Launch →](https://exios66.github.io/degen-llms/rpg/)** · [more](rpg.qmd)
+**[Walk the resort](https://exios66.github.io/degen-llms/rpg/)** · [About the walk](rpg.qmd)
 :::
 
 ::: {.play-card}
-### Python CLI
-The same resort as a text adventure in your terminal. Standard library only, with its own save files.
+### The Python CLI
+The resort as text menus in your own terminal. It needs Python and nothing else.
 
 ```bash
 python3 -m mandalay_bay
@@ -70,23 +84,27 @@ python3 -m mandalay_bay
 :::
 :::
 
-The web terminal and the pixel RPG share browser save slots, so a session started in one continues in the other. The CLI keeps its own saves on disk. See [Play](play.qmd) for the details.
+The casino and the resort walk share their saves, so you can win a hand in one and spend it in the other. The Python CLI keeps its own. [Play](play.qmd) has the details.
 
-![The pixel RPG overworld](wiki/images/pixel-rpg-overworld.png){fig-alt="Top-down pixel-art casino floor with gold walkways, slot machines, and NPCs"}
+![](docs/assets/screenshots/walk-casino.jpg){fig-alt="The resort walk: a guest stands on the casino carpet in 3D among gaming tables, slot machines and other guests"}
 
-# What's on the property
+# What is in the building
 
-| Zone | Highlights |
-|------|------------|
-| **Casino floors** | Blackjack, Hold'em, roulette, craps, 37 slot machines, lottery, a sports book with prediction markets, a trading floor, arcade cabinets, horse racing, dressage and show jumping |
-| **Cashier and bank** | Buy and cash out chips, a transaction ledger, and a "private offshore account" for winnings you'd rather not keep on the floor |
-| **Hotel** | Clerk Carmen, a hallway you can get lost in, room upgrades, minibar sensors, 18 unlockable room vignettes, and The Velvet Ledger |
-| **Strip Ride** | Limo, Uber, or Lyft to Luxor, Excalibur, Bellagio, or Circa, each with its own slots and menu theme (web) |
-| **Dining and pool** | Aureole, Border Grill, and Stripsteak as a pacing minigame; wave pool, cabanas, Shark Reef, beach club |
-| **MGM Rewards** | Sapphire to Chairman tiers, comps, pit-boss make-goods, and a phone with texts and voice-call trees |
-| **Pixel RPG** | 33 walkable rooms, 78 NPCs, quests, a collection dex, and 22 secrets — see [The Pixel RPG](rpg.qmd) |
+| Place | What you find there |
+|-------|---------------------|
+| **Table games** | Blackjack with side bets and hints, hold'em against one to four opponents, roulette and craps with their full layouts |
+| **Slot floor** | `{python} len(MACHINES)` machines, from penny reels to shared jackpots |
+| **Sports book** | Bets, parlays, live games, fight nights and prediction markets |
+| **Trading floor** | Futures and options on a live chart |
+| **Racing and arena** | Horse racing, dressage and show jumping |
+| **Lottery and arcade** | Draws, scratch tickets, and four cabinets with a prize counter |
+| **Hotel** | A front desk, three kinds of room, room service, and an unpaid bill that switches off your key |
+| **Pool, dining, bars, spa and shops** | A wave pool, cabanas, a reef, three restaurants, and a great many ways to spend a win |
+| **Beyond the ropes** | The High Limit Salon, the Foundation Room and the Velvet Ledger |
+| **The Strip** | A ride to four other resorts, each with slot machines of its own |
+| **The resort walk** | `{python} ROOMS` rooms, `{python} QUESTS` quests and `{python} SECRETS` secrets, all on foot |
 
-Every floor and game below comes straight from the activity registry the CLI uses:
+These are the games. The list comes from the registry that builds the lobby in the Python CLI.
 
 ```{python}
 #| output: asis
@@ -101,96 +119,109 @@ md_table(
 )
 ```
 
-# The joke is the economy
+# What every bet costs
 
-A single `ChipWallet` follows you from the blackjack rail to the minibar. Stake tiers run from penny slots to a satirical "401K Contribution" bracket and a no-limit salon, and each tier multiplies slot wins:
+Each betting game has an odds card. It lists what each bet pays, how often it wins and what the house keeps. The figures are worked out from the same rules and paytables the game runs on, so if a payout changes, the card changes too. Tests then play the real games and compare.
+
+![](docs/assets/screenshots/odds.jpg){fig-alt="The odds room: the house edge of each game, and a chart of how a night's budget could go"}
+
+The **odds room** puts the games side by side. Pick a budget and a bet, and it plays hundreds of nights to show how yours might go. It also compares your own results with what the odds expected.
+
+Some of what you will find there:
+
+| Bet | House edge |
+|-----|------------|
+| Blackjack, played by the book | 0.53% |
+| Craps, pass line | 1.41% |
+| Roulette, any bet | 2.70% |
+| Slots, standard stakes | About 5.5% |
+| Horse racing, to win | About 17% |
+| Lottery tickets | 26% to 38% |
+
+[RNG and Fairness](docs/rng.md) explains how the figures are found and checked.
+
+# How money works
+
+One balance follows you from the blackjack table to the minibar. You choose your stakes when you sit down. A higher tier raises the smallest bet, and on the slot floor it also raises the share of bets the machines pay back, from about 89% at penny stakes to 97% with no limit.
 
 ```{python}
 #| output: asis
 
 md_table(
-    ["Stake tier", "Min bet", "Max bet (slots)", "Slot payout boost"],
+    ["Stakes", "Smallest bet", "Largest slot bet"],
     [
         (
             STAKE_TIERS[t].name,
             f"${STAKE_TIERS[t].min_bet:,}",
-            f"${STAKE_TIERS[t].max_bet:,}" if STAKE_TIERS[t].max_bet is not None else "Bankroll",
-            f"{TIER_PAYOUT_BOOST[t]:g}×",
+            f"${STAKE_TIERS[t].max_bet:,}" if STAKE_TIERS[t].max_bet is not None else "All your chips",
         )
         for t in TIER_ORDER
     ],
 )
 ```
 
-```{python}
-#| output: asis
-
-print(
-    f"The {len(MACHINES)} slot machines are deliberately generous: every paytable returns more than it takes in "
-    "before the boost is applied. The odds are honest (every outcome comes from a cryptographically secure "
-    "generator); the payouts are a parody. See [Slot Machines](docs/slots.md#parody-economics) and "
-    "[RNG and Fairness](docs/rng.md).\n"
-)
-```
-
-Lifetime wagering moves you up the MGM Rewards ladder, which unlocks comps, phone contacts, and VIP doors:
+What you wager moves you up the players' club. Each level brings something on the house:
 
 ```{python}
 #| output: asis
 
 md_table(
-    ["Tier", "Lifetime wagered", "Comp unlocked"],
+    ["Status", "Chips wagered", "On the house"],
     [
         (
             tier.label,
             f"{tier.min_wagered:,}",
-            COMP_CATALOG.get(tier.comp, {}).get("title", tier.comp) if tier.comp else "—",
+            COMP_CATALOG.get(tier.comp, {}).get("title", tier.comp) if tier.comp else "A card with your name on it",
         )
         for tier in REWARD_TIERS
     ],
 )
 ```
 
-A real-time world clock ties it together: two real hours make one resort day, the hotel bills you when the day turns, and if you can't pay, your room key stops working until you win it back.
+Time passes as well. Two real hours make one resort day. The hotel bills you when the day turns, and if you cannot pay, your key stops working until you settle.
 
-# How it's built
+# How it is built
 
-The project runs on two runtimes. The rules are written once in Python (`mandalay_bay/`, `blackjack/`, `poker/`) for the CLI and once in dependency-free vanilla ES modules (`docs/js/`) for the browser, and a cross-engine parity test loads the JavaScript under Node to check that shared data and constants agree. The slot catalog goes the other way: it is authored in JavaScript and exported to Python.
+**Rooms made in code.** The furniture, people and buildings of the walk are built in JavaScript and drawn live with three.js, which is stored in the repository. There are no downloaded models or textures. The pictures on the casino's menus are photographs of the same rooms.
 
-On the browser side, every screen is a `buildXRenderers(ctx)` factory in `docs/js/ui/`. The web terminal spreads those factories into its renderer table, and the pixel RPG mounts the same functions inside an in-world encounter panel, so a feature shipped to the terminal appears in the RPG without RPG-side work. The RPG draws its own pixel art at boot — tiles, props, and characters are procedural — and its rooms, NPCs, and dialogue are authored as data by deterministic Python scripts.
+**One set of screens.** Each game screen is written once. The casino shows it on a page. The walk opens it over the room you are standing in.
 
-The live site is plain static files on GitHub Pages. For deploys, esbuild bundles each entry point so the game boots from a handful of requests, and asset URLs are stamped with the commit SHA.
+**Two copies of the rules, kept honest.** The rules exist in Python for the CLI and in plain JavaScript for the browser. Parity tests load the JavaScript under Node and compare the two.
+
+**No server.** The browser game is plain files. Nothing you do in it leaves your computer.
 
 ```{python}
 #| output: asis
 
 md_table(
-    ["Part", "Language", "Source files"],
+    ["Part", "Language", "Files"],
     [
-        ("`mandalay_bay/`, `blackjack/`, `poker/`", "Python", sum(count_files(ROOT / p, ".py") for p in ("mandalay_bay", "blackjack", "poker"))),
-        ("`docs/js/`", "JavaScript", count_files(ROOT / "docs" / "js", ".js")),
-        ("`docs/rpg/js/`", "JavaScript (Phaser 3)", count_files(ROOT / "docs" / "rpg" / "js", ".js")),
-        ("`tests/`", "Python (pytest)", count_files(ROOT / "tests", ".py")),
-        ("`scripts/`", "Python, Node, shell", sum(count_files(ROOT / "scripts", s) for s in (".py", ".mjs", ".sh"))),
+        ("Rules and screens for the browser, `docs/js/`", "JavaScript", count_files(ROOT / "docs" / "js", ".js")),
+        ("The resort walk, `docs/rpg/js/`", "JavaScript", count_files(ROOT / "docs" / "rpg" / "js", ".js")),
+        ("The Python CLI, `mandalay_bay/`, `blackjack/`, `poker/`", "Python", sum(count_files(ROOT / p, ".py") for p in ("mandalay_bay", "blackjack", "poker"))),
+        ("Python tests, `tests/`", "Python", count_files(ROOT / "tests", ".py")),
+        ("Checks and tools, `scripts/`", "Python, Node, shell", count_files(ROOT / "scripts", ".py", ".mjs", ".cjs", ".js", ".sh")),
     ],
 )
 ```
 
-Testing covers both runtimes: 490+ pytest tests (including scripted walks through the real CLI menus), Node regression scripts that load the browser modules directly, and Playwright suites that play the terminal and the RPG in Chromium. See [Architecture](docs/architecture.md), [Testing](docs/testing.md), and the [Development Graph](docs/pr-graph.qmd) of the project's pull requests over time.
+More than 750 Python tests cover the rules, the menus and the saves. Node checks cover the browser rules, the odds and the 3D world. Browser suites play the real pages on desktop and phone screens. See [Architecture](docs/architecture.md), [Testing](docs/testing.md), and the [Development Graph](docs/pr-graph.qmd), which draws the project's pull requests over time.
 
 # Guides
 
-| Guide | What's in it |
-|-------|--------------|
-| [Getting Started](docs/getting-started.md) | Install, launch, CLI flags |
-| [Player Guide](docs/player-guide.md) | Every menu, dialog, and shortcut |
-| [Casino Offerings](docs/casino-offerings.md) | The full floor catalog |
-| [Save Slots](docs/saves.md) | Save library, CLI vs browser saves |
-| [Blackjack](docs/blackjack.md) · [Table Games](docs/table-games.md) · [Slot Machines](docs/slots.md) | The games |
-| [Hotel](docs/hotel.md) · [Dining](docs/dining.md) · [Pool](docs/pool-complex.md) · [Rewards](docs/mgm-rewards.md) | The resort off the floor |
-| [Pixel RPG](docs/pixel-rpg.md) · [RPG design doc](docs/rpg/GDD.md) | The overworld |
-| [Architecture](docs/architecture.md) · [Adding Activities](docs/adding-activities.md) | For contributors |
+| Guide | What it covers |
+|-------|----------------|
+| [Getting Started](docs/getting-started.md) | Your first visit |
+| [Player Guide](docs/player-guide.md) | Finding your way around, controls and options |
+| [Casino Offerings](docs/casino-offerings.md) | Every floor, game and stake |
+| [Blackjack](docs/blackjack.md), [Table Games](docs/table-games.md), [Slot Machines](docs/slots.md) | The main games |
+| [Hotel](docs/hotel.md), [Dining](docs/dining.md), [Pool](docs/pool-complex.md), [Rewards](docs/mgm-rewards.md) | The resort away from the tables |
+| [The Resort Walk](docs/resort-walk.md) and its [design document](docs/rpg/GDD.md) | The 3D resort |
+| [Save Slots](docs/saves.md) | Where your game is kept |
+| [Architecture](docs/architecture.md), [Adding Activities](docs/adding-activities.md) | How it works, and how to add to it |
 
 # License
 
-MIT licensed — see [`LICENSE`](https://github.com/Exios66/degen-llms/blob/main/LICENSE). Third-party assets and fonts are listed in [`CREDITS.md`](https://github.com/Exios66/degen-llms/blob/main/CREDITS.md). The game is hosted on GitHub Pages; this docs site is built with Quarto.
+The project is under the MIT License. See [`LICENSE`](https://github.com/Exios66/degen-llms/blob/main/LICENSE). Fonts and libraries made by other people are listed in [`CREDITS.md`](https://github.com/Exios66/degen-llms/blob/main/CREDITS.md).
+
+The repository is called `degen-llms`. The project is a game and contains no language model.

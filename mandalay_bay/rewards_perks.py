@@ -1,4 +1,4 @@
-"""MGM Rewards tier experience — speed, satirical perks, pit-boss hospitality."""
+"""What each club status is worth: speed, perks, offers, and how kind the pit boss is."""
 
 from __future__ import annotations
 
@@ -27,13 +27,12 @@ TIER_EXPERIENCE: dict[str, TierExperience] = {
         id="sapphire",
         label="Sapphire",
         speed_multiplier=1.0,
-        tagline="Standard digital Vegas — walking shoes required.",
-        monthly_amortized_cost="$0 (you are the product)",
+        tagline="You are in. Bring good shoes.",
+        monthly_amortized_cost="$0 a month. You are the product.",
         perks=(
-            "Public casino floor access",
-            "Standard buffet line (45–90 min)",
-            "Generic dealer small talk",
-            "Pit bosses nod politely and forget your face",
+            "A welcome cocktail from Betty",
+            "Every table and machine on the floor",
+            "A room of your own, with a balcony",
         ),
         pit_boss_line="Pit bosses nod politely and forget your face.",
         pit_topup_chance=0.0,
@@ -44,15 +43,14 @@ TIER_EXPERIENCE: dict[str, TierExperience] = {
         id="pearl",
         label="Pearl",
         speed_multiplier=0.82,
-        tagline="Express lanes unlock — still satirically overpriced.",
-        monthly_amortized_cost="$1,847/mo (waived with $10,000 lifetime handle)",
+        tagline="People here have started to remember your face.",
+        monthly_amortized_cost="$1,847 a month, waived for playing $10,000",
         perks=(
-            "Pool cabana — 20% off ($890/day → $712/day)",
-            "Priority slot-aisle foot traffic",
-            "Betty's Bar remembers your usual (it's water)",
-            "Pit bosses say \"hey\" twice per visit",
+            "$10 of slot play, once",
+            "A cabana by the pool for $160, not $200",
+            "Reels, wheels and cards move a little faster",
         ),
-        pit_boss_line="Pit bosses say \"hey\" and slide you a $25 voucher if you look sad.",
+        pit_boss_line="I saw that one. Have a little back on me.",
         pit_topup_chance=0.04,
         pit_topup_min=25,
         pit_topup_max=75,
@@ -61,15 +59,15 @@ TIER_EXPERIENCE: dict[str, TierExperience] = {
         id="gold",
         label="Gold",
         speed_multiplier=0.68,
-        tagline="VIP elevator energy — the line moves when you're comped.",
-        monthly_amortized_cost="$8,400/mo (comped with buffet loyalty)",
+        tagline="The rope opens, and somebody knows your drink.",
+        monthly_amortized_cost="$8,400 a month, waived for liking the buffet",
         perks=(
-            "House of Blues — priority line for Gold+",
-            "Buffet comp — host seats you near the crab legs",
-            "Dedicated cocktail server (shared with 40 tables)",
-            "Pit bosses know your game and your zodiac sign",
+            "The Velvet Ledger opens its rope for you",
+            "One course on us at any restaurant, once",
+            "One of Betty's margaritas on the house, every day",
+            "Harvey Brief, your lawyer, in your contacts",
         ),
-        pit_boss_line="Pit bosses comp your drink and ask if you're \"heating up.\"",
+        pit_boss_line="Rough one. Your next few hands are on me.",
         pit_topup_chance=0.08,
         pit_topup_min=50,
         pit_topup_max=150,
@@ -78,15 +76,14 @@ TIER_EXPERIENCE: dict[str, TierExperience] = {
         id="platinum",
         label="Platinum",
         speed_multiplier=0.52,
-        tagline="Limo from parking — because your time is worth $890/hour.",
-        monthly_amortized_cost="$34,000/mo (narratively comped)",
+        tagline="You have a host now. She already knows.",
+        monthly_amortized_cost="$34,000 a month, waived because Alexandra said so",
         perks=(
-            "Spa day — comped upgrade for Platinum+",
-            "Chauffeured fleet from valet to slot machine",
-            "Room night comp — hallway puzzle optional",
-            "Pit bosses greet you by first name",
+            "A night in your room, once",
+            "A course on the house, every day",
+            "Alexandra Vale, your casino host, in your contacts",
         ),
-        pit_boss_line="Pit bosses greet you by name and bump your table limit \"just this once.\"",
+        pit_boss_line="Good to see you again. Let me take the edge off that.",
         pit_topup_chance=0.14,
         pit_topup_min=100,
         pit_topup_max=400,
@@ -95,16 +92,14 @@ TIER_EXPERIENCE: dict[str, TierExperience] = {
         id="noir",
         label="Noir",
         speed_multiplier=0.36,
-        tagline="Foundation Room access — darkness has a cover charge.",
-        monthly_amortized_cost="$142,000/mo (invisible on the folio)",
+        tagline="Doors open that you did not know were doors.",
+        monthly_amortized_cost="$142,000 a month. It never shows on the bill.",
         perks=(
-            "Foundation Room — Noir members only",
-            "Personal driver on retainer (shared Tesla, exclusive attitude)",
-            "Private salon tables when the floor is slow",
-            "Recreational herb concierge — \"farm-to-lounge\"",
-            "Pit bosses text you good luck emojis",
+            "The Foundation Room, for Noir and up",
+            "A suite, once",
+            "A bottle of Cristal at the Velvet Ledger, every day",
         ),
-        pit_boss_line="Pit bosses text you before bad beats and comp the aftermath.",
+        pit_boss_line="That one hurt to watch. This is from the house.",
         pit_topup_chance=0.22,
         pit_topup_min=250,
         pit_topup_max=1200,
@@ -113,18 +108,14 @@ TIER_EXPERIENCE: dict[str, TierExperience] = {
         id="chairman",
         label="Chairman",
         speed_multiplier=0.18,
-        tagline="The utmost premium digital Las Vegas experience.",
-        monthly_amortized_cost="$847,000/mo (fully comped, spiritually)",
+        tagline="There is nothing above this. We checked.",
+        monthly_amortized_cost="$847,000 a month, and nobody has ever asked for it",
         perks=(
-            "24/7 chauffeured fleet — driver knows your playlist",
-            "Personal chef — tasting menu between spins",
-            "Private high-limit games — just you and the house",
-            "Companionship concierge — hottest baddies, NDAs included",
-            "State-sanctioned recreational herb sommelier",
-            "Full bottle service at every pixel",
-            "Pit bosses fist-bump, comp losses, ask about your portfolio",
+            "The penthouse, once",
+            "The full evening: your cabana, dinner and a bottle, every day",
+            "The fastest tables in the building",
         ),
-        pit_boss_line="Pit bosses fist-bump you, comp your losses, and ask about your portfolio.",
+        pit_boss_line="Consider it a misunderstanding. The chips are back in front of you.",
         pit_topup_chance=0.38,
         pit_topup_min=500,
         pit_topup_max=5000,
@@ -132,32 +123,13 @@ TIER_EXPERIENCE: dict[str, TierExperience] = {
 }
 
 
+# What each status can have today. rewards_offers.py hands them over.
 RESORT_OFFERS: tuple[dict[str, str | int], ...] = (
-    {
-        "title": "Pool cabana — 20% off",
-        "detail": "Pearl+ — still $712/day. Infinity edge, finite patience.",
-        "min_tier_index": 1,
-    },
-    {
-        "title": "House of Blues — priority line",
-        "detail": "Gold+ — skip 200 people who also paid for priority.",
-        "min_tier_index": 2,
-    },
-    {
-        "title": "Spa day — comped upgrade",
-        "detail": "Platinum+ — hot stone, cold invoice (waived).",
-        "min_tier_index": 3,
-    },
-    {
-        "title": "Foundation Room — members only",
-        "detail": "Noir+ — velvet rope, recreational herb menu, no photos.",
-        "min_tier_index": 4,
-    },
-    {
-        "title": "Chairman fantasy package",
-        "detail": "Drivers, chefs, private games, bottle service, pit-boss love.",
-        "min_tier_index": 5,
-    },
+    {"id": "cabana", "title": "A cabana, 20% off", "detail": "$160 for the day, not $200.", "min_tier_index": 1, "action": "Book it for today"},
+    {"id": "betty_marg", "title": "A margarita from Betty", "detail": "One on the house at Betty's Bar, every day.", "min_tier_index": 2, "action": "Have it sent over"},
+    {"id": "course", "title": "A course on the house", "detail": "At any of our three restaurants, every day.", "min_tier_index": 3, "action": "Add it to my next dinner"},
+    {"id": "bottle", "title": "A bottle at the Velvet Ledger", "detail": "Cristal, on ice, every day.", "min_tier_index": 4, "action": "Ask Blair to open one"},
+    {"id": "evening", "title": "The full evening", "detail": "Your cabana, a course and a bottle, all at once, every day. It takes the place of those three.", "min_tier_index": 5, "action": "Arrange all of it"},
 )
 
 
@@ -229,6 +201,6 @@ def apply_pit_boss_topup(session, activity_id: str, loss_amount: int, roll: floa
     amount = maybe_pit_boss_topup(tier_id, loss_amount, SECURE_RANDOM.random() if roll is None else roll)
     if amount is None:
         return None
-    session.wallet.credit(amount, "pit_boss", f"Pit boss free play — {activity_id}", kind=TransactionKind.COMP)
+    session.wallet.credit(amount, "pit_boss", f"From the pit boss: {activity_id}", kind=TransactionKind.COMP)
     line = get_tier_experience(tier_id).pit_boss_line
-    return f"Pit boss comp: +{amount:,} chips. \"{line}\""
+    return f"Pit boss comp: ${amount:,} back in front of you. \"{line}\""

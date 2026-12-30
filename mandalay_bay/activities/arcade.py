@@ -1,12 +1,11 @@
-"""Arcade Alley — full CRT-style cabinets in text mode for the Python CLI."""
+"""Arcade Alley: four cabinets played turn by turn in the terminal, and the prize counter."""
 from __future__ import annotations
 
 from mandalay_bay.activities.base import Activity, ActivityInfo
 from mandalay_bay.arcade_catalog import (
     ARCADE_GAMES,
     REDEEM_OFFERS,
-    payout_from_mult,
-    tickets_from_score,
+    run_prize,
 )
 from mandalay_bay.arcade_games import run_cabinet
 from mandalay_bay.arcade_state import ensure_arcade, persist_arcade
@@ -39,7 +38,7 @@ class ArcadeActivity(Activity):
         id="arcade",
         name="Mandalay Arcade",
         floor="Arcade Alley",
-        description="Vegas-styled CRT cabinets — Strip Cross, Neon Invaders, Breakout, Showgirl Beat.",
+        description="Arcade cabinets that pay in prize tickets: Strip Cross, Neon Invaders, Breakout and Showgirl Beat.",
         min_bet=5,
     )
 
@@ -50,13 +49,13 @@ class ArcadeActivity(Activity):
         plays = 0
 
         while True:
-            ui.banner(f"{self.info.floor} — {self.info.name}")
+            ui.banner(f"{self.info.floor}: {self.info.name}")
             ui.chip_line(session.wallet.balance)
-            ui.dim(f"Arcade tickets: {state.tickets} · lifetime plays: {state.lifetime_plays}")
+            ui.dim(f"Tickets: {state.tickets}, plays so far: {state.lifetime_plays}")
             choice = ui.menu_choice(
                 [
                     "Play a cabinet",
-                    "Ticket redeem shop",
+                    "Prize counter",
                     "High scores",
                 ],
                 title="Arcade Alley:",
@@ -82,7 +81,7 @@ class ArcadeActivity(Activity):
         ui.pause()
 
     def _play_loop(self, session: PlayerSession, ui, state) -> tuple[int, int]:
-        labels = [f"{g.title} — {g.cost} chips · {g.classic}" for g in ARCADE_GAMES]
+        labels = [f"{g.title}, {g.cost} chips ({g.classic.lower()})" for g in ARCADE_GAMES]
         pick = ui.menu_choice(labels, title="Select cabinet:")
         if pick == 0:
             return 0, 0
@@ -99,35 +98,32 @@ class ArcadeActivity(Activity):
         ui.banner(game.title)
         ui.dim(game.blurb)
         ui.dim(game.controls)
-        score, cleared, mult = run_cabinet(game.id, ui)
-        tickets = tickets_from_score(score, cleared=cleared)
-        new_high = state.record_play(game.id, score, tickets)
-        payout = payout_from_mult(game.cost, mult)
-        session_net = payout - game.cost
+        ui.dim(f"A run pays up to {game.cost} tickets and {run_prize(game, game.par)[1]} chips back, both at {game.par:,} points.")
+        run = run_cabinet(game.id, ui)
+        tickets, payout = run_prize(game, run.score, cleared=run.cleared)
+        new_high = state.record_play(game.id, run.score, tickets, name=session.player_name, level=run.level)
         if payout > 0:
-            session.wallet.credit(payout, self.info.id, f"{game.title} payout")
-        ui.print(f"\nFinal score: {score}")
+            session.wallet.credit(payout, self.info.id, f"{game.title} coin back")
+        ui.print(f"\nFinal score: {run.score:,}")
         if new_high:
-            ui.success("New high score!")
-        ui.print(f"Tickets earned: {tickets} (balance: {state.tickets})")
+            ui.success("Your best yet.")
+        ui.print(f"You earn {tickets} ticket{'' if tickets == 1 else 's'}, {state.tickets} in all.")
         if payout > 0:
-            ui.success(f"Skill payout: {payout:,} chips ({mult:.1f}× cost)")
-        else:
-            ui.dim("No chip payout this run.")
+            ui.success(f"You get {payout} chip{'' if payout == 1 else 's'} of your coin back.")
         ui.pause()
-        return session_net, 1
+        return payout - game.cost, 1
 
     def _redeem_loop(self, session: PlayerSession, ui, state) -> None:
         while True:
-            ui.banner("Arcade Ticket Shop")
+            ui.banner("Prize counter")
             ui.print(f"Tickets: {state.tickets}")
             labels = []
             for offer in REDEEM_OFFERS:
                 status = ""
                 if offer.kind == "flag" and offer.flag and state.flags.get(offer.flag):
                     status = " [owned]"
-                labels.append(f"{offer.label} — {offer.cost_tickets} tickets{status}")
-            pick = ui.menu_choice(labels, title="Redeem:")
+                labels.append(f"{offer.label}, {offer.cost_tickets} tickets{status}")
+            pick = ui.menu_choice(labels, title="Pick a prize:")
             if pick == 0:
                 break
             offer = REDEEM_OFFERS[pick - 1]
@@ -141,15 +137,17 @@ class ArcadeActivity(Activity):
                 _apply_redeem_flag(session, flag)
             chips = int(result.get("chips") or 0)
             if chips > 0:
-                session.wallet.credit(chips, self.info.id, f"Arcade redeem: {offer.label}")
+                session.wallet.credit(chips, self.info.id, f"Prize counter: {offer.label}")
             ui.success(result["message"])
             ui.pause()
 
     def _show_high_scores(self, ui, state) -> None:
-        ui.print("\n--- High Scores ---")
+        ui.print("\nHigh scores")
         if not state.high_scores:
-            ui.dim("No scores yet — play a cabinet!")
+            ui.dim("No scores yet. Play a cabinet.")
             return
         for game in ARCADE_GAMES:
-            score = state.high_scores.get(game.id, 0)
-            ui.print(f"  {game.title}: {score:,}")
+            rows = state.scoreboards.get(game.id) or [{"name": "You", "score": state.high_scores.get(game.id, 0)}]
+            ui.print(f"  {game.title}")
+            for place, row in enumerate(rows[:3], start=1):
+                ui.print(f"    {place}. {row['name']:<14} {row['score']:>9,}")

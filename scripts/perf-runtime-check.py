@@ -7,7 +7,7 @@ sweep targets:
 
   hud      — renderHud() cost and DOM churn per no-op update
   phone    — RewardsPhone.sync() cost and DOM churn while the phone is open
-  animKey  — per-frame playerAnimKey() work in OverworldScene._applyPlayerAnim
+  figures  — CPU cost per frame of posing a full room of walking people
   ticker   — market ticker interval cost and DOM churn per 700 ms tick
   intervals— live 20 Hz timers left behind by the Tip Cascade minigame
   saves    — localStorage write amplification per saveSlot() call
@@ -96,7 +96,7 @@ async () => {
 
   // --- renderHud -----------------------------------------------------------
   {
-    const { renderHud } = await import("/rpg/js/scenes/TitleScreen.js");
+    const { renderHud } = await import("/rpg/js/systems/WalkHud.js");
     const { PlayerSession } = await import("/js/core.js");
     const session = new PlayerSession({ playerName: "Perf", chips: 12345 });
     session.ensureRpgState();
@@ -149,26 +149,24 @@ async () => {
     host.remove();
   }
 
-  // --- per-frame animation key work ---------------------------------------
+  // --- posing the people in a room -----------------------------------------
   {
-    // OverworldScene._applyPlayerAnim rebuilds the look + anim key on every
-    // frame it runs while walking.
-    const { playerAnimKey } = await import("/rpg/js/systems/TextureFactory.js");
-    const { normalizeAppearance } = await import("/rpg/js/systems/CharacterAppearance.js");
-    const appearance = normalizeAppearance({
-      archetype: "high_roller",
-      appearance: { skin: "fair", hair: "teal", outfit: "teal" },
-    });
-    const perCall = bench(() => playerAnimKey({ appearance }, "left", true), 5000);
-    out.animKey = { msPerFrame: +perCall.toFixed(6), key: playerAnimKey({ appearance }, "left", true) };
+    const { Person, randomGuest } = await import("/js/gfx/people.js");
+    const crowd = Array.from({ length: 24 }, (_, i) => new Person(randomGuest(`perf:${i}`)));
+    let t = 0;
+    const perFrame = bench(() => {
+      t += 1 / 60;
+      for (const [i, person] of crowd.entries()) person.update(1 / 60, t, i % 2 ? 1.6 : 0);
+    }, 500);
+    out.figures = { people: crowd.length, msPerFrame: +perFrame.toFixed(4) };
   }
 
   // --- market ticker fixed-frequency work ----------------------------------
   {
     const { mountMarketTicker } = await import("/js/marketTicker.js");
-    const { loadTradingCatalog } = await import("/js/tradingDesk.js");
+    const { Market, loadListingRules, loadMarketSymbols } = await import("/js/marketSymbols.js");
     const shell = await import("/js/ui/shell.js");
-    const catalog = await loadTradingCatalog();
+    const market = new Market(await loadMarketSymbols(), await loadListingRules());
     const host = document.createElement("div");
     host.className = "market-ticker-host";
     sandbox.appendChild(host);
@@ -176,15 +174,14 @@ async () => {
     const realClear = window.clearInterval.bind(window);
     let tickMs = 0;
     let tickCalls = 0;
-    // Time only the 700 ms price tick; the 4.5 s chart rotation is a different
-    // interval and would skew the average.
+    // Time only the 700 ms price tick.
     window.setInterval = (fn, ms) => realSet(() => {
       const t0 = now();
       try { fn(); } finally {
         if (ms === 700) { tickMs += now() - t0; tickCalls += 1; }
       }
     }, ms);
-    const ticker = mountMarketTicker(host, catalog, { el: shell.el, assetClass: "all" });
+    const ticker = mountMarketTicker(host, market, { el: shell.el });
     const tape = host.querySelector(".market-ticker__tape");
     await sleep(2600);
     // Time the tick with no observer attached: a MutationObserver on 88 tape
@@ -392,7 +389,7 @@ def main() -> int:
             if not args.no_rpg:
                 try:
                     report["rpgAutosave"] = measure_rpg(page, base)
-                except Exception as exc:  # noqa: BLE001 — needs the Phaser CDN
+                except Exception as exc:  # noqa: BLE001 — WebGL may be missing on this machine
                     report["rpgAutosave"] = {"error": str(exc).splitlines()[0][:200]}
             browser.close()
     finally:

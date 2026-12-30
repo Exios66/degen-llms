@@ -194,20 +194,20 @@ def test_short_all_in_raise_requires_response_without_reopening():
 
 
 def test_dont_pass_tracks_point_and_seven_out():
-    table = CrapsTable()
-    assert table.resolve_dont_pass(10, DiceRoll(2, 4), None).working
-    assert table.point == 6
-    result = table.resolve_dont_pass(10, DiceRoll(3, 4), table.point)
-    assert result.payout == 20 and not result.working
-    assert table.point is None
+    table = CrapsTable(bets={"dont": 10})
+    assert table.settle(DiceRoll(2, 4)).events == ()
+    assert table.point == 6 and table.bets == {"dont": 10}
+    outcome = table.settle(DiceRoll(3, 4))
+    assert outcome.credited == 20 and outcome.seven_out
+    assert table.point is None and not table.bets
 
 
 def test_dont_pass_loses_when_established_point_repeats():
-    table = CrapsTable()
-    table.resolve_dont_pass(10, DiceRoll(3, 5), None)
-    result = table.resolve_dont_pass(10, DiceRoll(4, 4), table.point)
-    assert result.payout == 0 and not result.working
-    assert table.point is None
+    table = CrapsTable(bets={"dont": 10})
+    table.settle(DiceRoll(3, 5))
+    outcome = table.settle(DiceRoll(4, 4))
+    assert outcome.credited == 0 and outcome.net == -10
+    assert table.point is None and not table.bets
 
 
 def test_cancelled_betting_restores_earlier_seat_bets():

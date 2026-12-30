@@ -41,9 +41,9 @@ export function createHand(overrides = {}) {
         isFromSplitAces: this.cards[0].rank === Ranks.ACE,
       });
     },
-    displayValue() {
-      if (this.isSoft && !this.isBust && this.value !== 21) return `${this.value} (soft)`;
-      return String(this.value);
+    /** "17", or "7 / 17" while an ace can still count as either. */
+    totalText() {
+      return this.isSoft && this.value < 21 ? `${this.value - 10} / ${this.value}` : String(this.value);
     },
   };
 }

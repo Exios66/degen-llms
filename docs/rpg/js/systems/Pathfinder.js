@@ -5,8 +5,8 @@ import { MAP_HEIGHT, MAP_WIDTH } from "./MapTiles.js";
  *
  * The casino floor is full of pits, plants and slot banks, so walking straight
  * at a tapped point parks the player against the first prop in the way. These
- * helpers plan a four-way route across the collision grid instead — the same
- * grid the physics bodies collide with — and hand back tile waypoints for the
+ * helpers plan a four-way route across the collision grid instead (the same
+ * grid the physics bodies collide with) and hand back tile waypoints for the
  * scene to walk one at a time.
  */
 
@@ -53,8 +53,8 @@ export function findPath(grid, start, goal) {
       const nx = at.x + dx;
       const ny = at.y + dy;
       const id = key(nx, ny);
-      // The start tile can be solid — the player may be standing on a door or
-      // have been placed on a prop — but every step after it must be clear.
+      // The start tile can be solid (the player may be standing on a door or
+      // have been placed on a prop), but every step after it must be clear.
       if (cameFrom.has(id) || !isWalkable(grid, nx, ny)) continue;
       cameFrom.set(id, at);
       queue.push({ x: nx, y: ny });
@@ -90,4 +90,20 @@ export function nearestReachable(grid, start, goal, radius = 3) {
     }
   }
   return best;
+}
+
+/** How far away a person can be talked to, in tiles; staff can be reached across their counter. */
+export const TALK_REACH = 1.75;
+export const COUNTER_REACH = 2.9;
+
+/**
+ * Whether a counter or table (not a wall) stands between two tiles.
+ * @param {number[][]} grid collision, 0 = open
+ * @param {(x: number, y: number) => boolean} isWall
+ */
+export function counterBetween(grid, isWall, a, b) {
+  if (a.x !== b.x && a.y !== b.y && Math.abs(a.x - b.x) > 1 && Math.abs(a.y - b.y) > 1) return false;
+  const x = Math.round((a.x + b.x) / 2);
+  const y = Math.round((a.y + b.y) / 2);
+  return grid[y]?.[x] !== 0 && !isWall(x, y);
 }

@@ -1,18 +1,26 @@
 """CLI Trading Floor activity."""
 from __future__ import annotations
 
+from typing import Any
+
 from mandalay_bay.activities.base import Activity, ActivityInfo
 from mandalay_bay.pending_refunds import refund_trading_positions
 from mandalay_bay.session import PlayerSession
 from mandalay_bay.trading_desk import (
-    drift_spot,
+    TradingDesk,
+    contract_label,
+    contracts_for,
     entry_cost_chips,
-    filter_contracts,
-    load_catalog,
-    settle_position,
+    entry_price,
+    liquidation_price,
+    list_contracts,
+    quote_contract,
     underlyings_from_catalog,
-    underlying_spot,
 )
+
+PAGE_SIZE = 20
+ASSET_CLASSES = ["all", "nyse", "commodities", "crypto"]
+INSTRUMENTS = ["all", "future", "call", "put"]
 
 
 class TradingDeskActivity(Activity):
@@ -31,43 +39,29 @@ class TradingDeskActivity(Activity):
             ui.pause()
             return
 
-        catalog = load_catalog()
-        contracts = catalog.get("contracts", [])
-        positions: list[dict] = []
-        asset_filter = "all"
-        instrument_filter = "all"
-        cursor = 0
-        page_size = int(catalog.get("pageSize", 20))
-        session_net = 0
-        trades = 0
+        desk = TradingDesk()
+        self._net = 0
+        self._trades = 0
+        asset_class = "all"
+        instrument = "all"
+        finished = False
 
         try:
             while True:
-                ui.banner("Trading Floor — Mandalay Markets")
+                ui.banner("Trading Floor: Mandalay Markets")
                 ui.chip_line(session.wallet.balance)
-                ui.dim(
-                    f"{len(contracts)} contracts · filter {asset_filter}/{instrument_filter} · "
-                    f"{len(positions)} open"
-                )
-                quotes = underlyings_from_catalog(catalog, asset_class=asset_filter)
-                if quotes:
-                    tape = "  |  ".join(
-                        f"{q['symbol']} {q['spot']:.4g} "
-                        f"(1D {q.get('perf1dPct', 0):+.2f}% / 1W {q.get('perf1wPct', 0):+.2f}%)"
-                        for q in quotes[:10]
-                    )
-                    scope = "ALL" if asset_filter == "all" else asset_filter.upper()
-                    ui.print(
-                        f"LIVE TAPE [{scope} · {len(quotes)} symbols]  "
-                        f"{tape}{' …' if len(quotes) > 10 else ''}"
-                    )
+                quotes = underlyings_from_catalog(desk.market, asset_class=asset_class)
+                ui.dim(f"Floor clock: {desk.market.clock()}. Showing {asset_class} markets, {instrument} contracts. {len(desk.positions)} open.")
+                ui.print("  ".join(f"{q['symbol']} {q['spot']:,.5g} ({q['perf1dPct']:+.2f}%)" for q in quotes[:8]))
+                for position in desk.positions:
+                    ui.print(self._describe(desk, position))
                 choice = ui.menu_choice(
                     [
-                        "Browse / buy contracts",
-                        "Settle / expire positions",
-                        "Filter asset class",
-                        "Filter instrument",
-                        "Next contract page",
+                        "Buy a contract",
+                        "Close a position",
+                        "Filter markets",
+                        "Filter contracts",
+                        "Let the market run",
                         "Underlying quotes",
                     ],
                     title="Trading Floor:",
@@ -75,90 +69,116 @@ class TradingDeskActivity(Activity):
                 if choice == 0:
                     break
                 if choice == 1:
-                    filtered = filter_contracts(contracts, asset_filter, instrument_filter)
-                    if not filtered:
-                        ui.error("No contracts match filter.")
-                        ui.pause()
-                        continue
-                    start = cursor % len(filtered)
-                    page = [filtered[(start + i) % len(filtered)] for i in range(min(page_size, len(filtered)))]
-                    for i, c in enumerate(page, 1):
-                        strike = f" K{c['strike']}" if c.get("strike") is not None else ""
-                        ui.print(
-                            f"{i}) {c['instrument'].upper()} {c['symbol']}{strike} {c['expiry']} "
-                            f"— {entry_cost_chips(c)} chips · {c['underlying']}"
-                        )
-                    pick = ui.menu_choice([f"Buy #{i}" for i in range(1, len(page) + 1)], title="Select:")
-                    if pick == 0:
-                        continue
-                    contract = page[pick - 1]
-                    qty = ui.prompt_int("Quantity", 1, 20, default=1)
-                    cost = entry_cost_chips(contract, qty)
-                    entry_spot = underlying_spot(contract, catalog)
-                    if not session.wallet.debit(cost, self.info.id, f"Buy {contract['instrument']} {contract['symbol']}"):
-                        ui.error("Insufficient chips.")
-                        ui.pause()
-                        continue
-                    positions.append({
-                        "contract": contract,
-                        "qty": qty,
-                        "entryPrice": float(contract.get("ask") or contract["markPrice"]),
-                        "entrySpot": entry_spot,
-                        "cost": cost,
-                    })
-                    trades += 1
-                    ui.success(f"Opened {qty}× {contract['instrument']} {contract['symbol']}.")
-                    ui.pause()
+                    self._buy(session, ui, desk, asset_class, instrument)
                 elif choice == 2:
-                    if not positions:
-                        ui.error("No open positions.")
-                        ui.pause()
-                        continue
-                    for pos in list(positions):
-                        spot = drift_spot(pos["entrySpot"])
-                        result = settle_position(pos, spot)
-                        if result["payout"] > 0:
-                            session.wallet.credit(result["payout"], self.info.id, result["reason"])
-                        session_net += result["pnl"]
-                        positions.remove(pos)
-                        ui.print(f"{pos['contract']['symbol']}: {result['reason']} ({result['pnl']:+d})")
-                    positions = []
-                    ui.pause()
+                    self._close(session, ui, desk)
                 elif choice == 3:
-                    opts = ["all", "nyse", "commodities", "crypto"]
-                    c = ui.menu_choice(opts, title="Asset class:")
-                    if c:
-                        asset_filter = opts[c - 1]
+                    picked = ui.menu_choice(ASSET_CLASSES, title="Markets:")
+                    asset_class = ASSET_CLASSES[picked - 1] if picked else asset_class
                 elif choice == 4:
-                    opts = ["all", "future", "call", "put"]
-                    c = ui.menu_choice(opts, title="Instrument:")
-                    if c:
-                        instrument_filter = opts[c - 1]
+                    picked = ui.menu_choice(INSTRUMENTS, title="Contracts:")
+                    instrument = INSTRUMENTS[picked - 1] if picked else instrument
                 elif choice == 5:
-                    filtered = filter_contracts(contracts, asset_filter, instrument_filter)
-                    cursor = (cursor + page_size) % max(1, len(filtered))
-                    ui.dim(f"Page cursor → {cursor}")
-                    ui.pause()
+                    self._run_market(session, ui, desk)
                 elif choice == 6:
-                    scope = "ALL" if asset_filter == "all" else asset_filter.upper()
-                    ui.print(f"\n--- Underlying spots [{scope}] (1D / 1W performance) ---")
-                    for q in underlyings_from_catalog(catalog, asset_class=asset_filter):
-                        drifted = drift_spot(float(q["spot"]))
-                        ui.print(
-                            f"{q['symbol']:6} {q['assetClass']:12} "
-                            f"{drifted:>12.4g}  1D {q.get('perf1dPct', 0):+6.2f}%  "
-                            f"1W {q.get('perf1wPct', 0):+6.2f}%  — {q['underlying']}"
-                        )
+                    ui.print("\nUnderlying spots, with the change since the open")
+                    for q in quotes:
+                        ui.print(f"{q['symbol']:6} {q['spot']:>12,.6g}  {q['perf1dPct']:+6.2f}% today  {q['perf1wPct']:+6.2f}% last week  {q['underlying']}")
                     ui.pause()
-
+            finished = True
         finally:
-            if positions:
-                returned = refund_trading_positions(
-                    session, self.info.id, positions, reason="Trading leave — open positions refunded",
-                )
-                positions = []
-                ui.dim(f"Returned {returned:,} chips from unsettled positions.")
+            self._leave(session, ui, desk, finished=finished)
 
-        if trades:
-            session.record_result(self.info.id, session_net, bets=trades)
         ui.pause()
+
+    def _describe(self, desk: TradingDesk, position: dict[str, Any]) -> str:
+        contract = position["contract"]
+        mark = desk.mark(position)
+        days = mark["ticksLeft"] / desk.market.rules["ticksPerDay"]
+        stop = f", liquidated at {liquidation_price(position, desk.market.rules):,.5g}" if contract["instrument"] == "future" else ""
+        return f"{position['qty']} x {contract_label(contract)}: worth {mark['payout']:,} chips ({mark['pnl']:+,}), {days:.1f} days left{stop}"
+
+    def _buy(self, session: PlayerSession, ui, desk: TradingDesk, asset_class: str, instrument: str) -> None:
+        market = desk.market
+        contracts = list_contracts(market, asset_class, instrument)
+        start = 0
+        while True:
+            page = contracts[start : start + PAGE_SIZE]
+            rows = []
+            for contract in page:
+                price = entry_price(contract, quote_contract(market, contract))
+                days = (contract["expiryTick"] - market.tick) / market.rules["ticksPerDay"]
+                rows.append(f"{contract_label(contract)}, {days:.1f} days: {entry_cost_chips(contract, price):,} chips each at {price:,.5g}")
+            more = start + PAGE_SIZE < len(contracts)
+            picked = ui.menu_choice([*rows, *(["More contracts"] if more else [])], title="Buy which contract?")
+            if picked == 0:
+                return
+            if picked <= len(page):
+                break
+            start += PAGE_SIZE
+
+        contract = page[picked - 1]
+        price = entry_price(contract, quote_contract(market, contract))
+        most = contracts_for(contract, price, session.wallet.balance)
+        least = max(1, contracts_for(contract, price, self.info.min_bet))
+        if most < least:
+            ui.error(f"The smallest order is {least:,} contracts for {entry_cost_chips(contract, price, least):,} chips.")
+            ui.pause()
+            return
+        qty = ui.prompt_int("Contracts", least, most, default=least)
+        cost = entry_cost_chips(contract, price, qty)
+        if not session.wallet.debit(cost, self.info.id, f"Open {contract_label(contract)}"):
+            ui.error("Not enough chips.")
+            ui.pause()
+            return
+        desk.open_position(contract, qty)
+        ui.success(f"Opened {qty:,} x {contract_label(contract)} for {cost:,} chips.")
+        ui.pause()
+
+    def _close(self, session: PlayerSession, ui, desk: TradingDesk) -> None:
+        if not desk.positions:
+            ui.error("No open positions.")
+            ui.pause()
+            return
+        picked = ui.menu_choice([self._describe(desk, p) for p in desk.positions], title="Close which position?")
+        if picked:
+            self._pay(session, ui, [desk.close(desk.positions[picked - 1])])
+            ui.pause()
+
+    def _run_market(self, session: PlayerSession, ui, desk: TradingDesk) -> None:
+        market = desk.market
+        choices = [("One hour", 12), ("To the closing bell", market.ticks_to_close), ("Five days", 5 * market.rules["ticksPerDay"])]
+        picked = ui.menu_choice([label for label, _ in choices], title="Run the market for:")
+        if not picked:
+            return
+        for _ in range(choices[picked - 1][1]):
+            self._pay(session, ui, desk.step())
+        ui.print(f"The clock now says {market.clock()}.")
+        ui.pause()
+
+    def _pay(self, session: PlayerSession, ui, results: list[dict[str, Any]]) -> None:
+        """The one place finished positions are paid. Every payout is in the wallet before anything is printed."""
+        for result in results:
+            if result["payout"] > 0:
+                label = contract_label(result["position"]["contract"])
+                session.wallet.credit(result["payout"], self.info.id, f"{label} {result['reason']}")
+            self._net += result["pnl"]
+            self._trades += 1
+        for result in results:
+            ui.print(
+                f"{contract_label(result['position']['contract'])} {result['reason']} at a price of {result['exitSpot']:,.5g}: "
+                f"{result['payout']:,} chips back ({result['pnl']:+,})"
+            )
+
+    def _leave(self, session: PlayerSession, ui, desk: TradingDesk, *, finished: bool) -> None:
+        """Close what is open. After an interrupt, a position the market has not touched yet is refunded."""
+        untouched = [] if finished else [p for p in desk.positions if p["openedTick"] == desk.market.tick]
+        closed = [desk.close(p) for p in desk.positions if not any(p is u for u in untouched)]
+        desk.positions = []
+        if untouched:
+            refund_trading_positions(session, self.info.id, untouched, reason="Trading interrupted: untouched positions refunded")
+        try:
+            self._pay(session, ui, closed)
+        finally:
+            if self._trades:
+                session.record_result(self.info.id, self._net, bets=self._trades)

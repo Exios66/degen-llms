@@ -1,0 +1,1077 @@
+{
+ "asphalt": {
+  "detail": "stone",
+  "map": "asphalt_c.webp",
+  "metal": 0,
+  "normal": "asphalt_n.webp",
+  "orm": "asphalt_o.webp",
+  "rough": 1,
+  "size": 2.6
+ },
+ "beam": {
+  "air": true,
+  "alpha": "blend",
+  "color": [
+   0,
+   0,
+   0
+  ],
+  "double": true,
+  "emit": [
+   1,
+   1,
+   1
+  ],
+  "metal": 0,
+  "rough": 1
+ },
+ "brass": {
+  "color": [
+   0.6,
+   0.57,
+   0.53
+  ],
+  "detail": "metal",
+  "map": "brass_c.webp",
+  "metal": 1,
+  "normal": "brass_n.webp",
+  "orm": "brass_o.webp",
+  "rough": 1,
+  "size": 0.8
+ },
+ "bronze": {
+  "detail": "metal",
+  "map": "bronze_c.webp",
+  "metal": 1,
+  "normal": "bronze_n.webp",
+  "orm": "bronze_o.webp",
+  "rough": 1,
+  "size": 0.8
+ },
+ "carpet_cut": {
+  "detail": "cloth",
+  "map": "carpet_cut_c.webp",
+  "metal": 0,
+  "normal": "carpet_cut_n.webp",
+  "orm": "carpet_cut_o.webp",
+  "rough": 1,
+  "size": 0.7
+ },
+ "carved": {
+  "bands": {
+   "beads": [
+    0.13867,
+    0.11914,
+    0.82,
+    0.016
+   ],
+   "eggs": [
+    0.24414,
+    0.1582,
+    1.28,
+    0.11
+   ],
+   "lace": [
+    0.66211,
+    0.38867,
+    1.5,
+    0.4102
+   ],
+   "leaves": [
+    0.36914,
+    0.26367,
+    1.6,
+    0.1688
+   ],
+   "scroll": [
+    0.99023,
+    0.68164,
+    1.72,
+    0.5308
+   ]
+  },
+  "map": "carved_c.webp",
+  "metal": 0,
+  "normal": "carved_n.webp",
+  "orm": "carved_o.webp",
+  "rough": 1,
+  "size": 1
+ },
+ "city_sheet": {
+  "color": [
+   0.02,
+   0.03,
+   0.05
+  ],
+  "metal": 0,
+  "rough": 1
+ },
+ "city_glass": {
+  "color": [
+   0.9,
+   0.95,
+   0.95
+  ],
+  "glass": true,
+  "metal": 0,
+  "rough": 0.02
+ },
+ "crystal": {
+  "emit": [
+   14,
+   12.9,
+   11
+  ],
+  "map": "crystal_c.webp",
+  "rough": 0.2,
+  "size": 0.28
+ },
+ "enamel": {
+  "clearcoat": 1.0,
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "metal": 0,
+  "rough": 0.16
+ },
+ "floor_wood": {
+  "bump": 0.6,
+  "detail": "none",
+  "map": "p_wood_c.webp",
+  "metal": 0,
+  "mirror": 0.3,
+  "normal": "p_wood_n.webp",
+  "orm": "p_wood_o.webp",
+  "rough": 0.62,
+  "size": 0.9,
+  "specular": 1.0
+ },
+ "glass": {
+  "color": [
+   0.93,
+   0.97,
+   0.96
+  ],
+  "glass": true,
+  "metal": 0,
+  "rough": 0.03
+ },
+ "glow": {
+  "color": [
+   0.5,
+   0.5,
+   0.48
+  ],
+  "emit": [
+   1,
+   1,
+   1
+  ],
+  "metal": 0,
+  "rough": 0.35
+ },
+ "glow_lamp": {
+  "color": [
+   0.72,
+   0.7,
+   0.64
+  ],
+  "emit": [
+   9,
+   6.8,
+   4.0
+  ],
+  "metal": 0,
+  "rough": 0.35
+ },
+ "glow_lobby": {
+  "clearcoat": 1.0,
+  "color": [
+   0.06,
+   0.056,
+   0.05
+  ],
+  "detail": "none",
+  "emit": [
+   1.5,
+   1.5,
+   1.5
+  ],
+  "map": "glow_lobby_c.webp",
+  "rough": 0.08,
+  "size": 11.4
+ },
+ "glow_poster": {
+  "color": [
+   0.35,
+   0.33,
+   0.3
+  ],
+  "emit": [
+   1.1,
+   1.0,
+   0.9
+  ],
+  "metal": 0,
+  "rough": 0.35
+ },
+ "glow_sign": {
+  "color": [
+   0.075,
+   0.048,
+   0.026
+  ],
+  "emit": [
+   2.6,
+   2.1,
+   1.4
+  ],
+  "metal": 0,
+  "rough": 0.35
+ },
+ "glow_soft": {
+  "color": [
+   0.5,
+   0.5,
+   0.48
+  ],
+  "emit": [
+   4,
+   3.8,
+   3.4
+  ],
+  "metal": 0,
+  "rough": 0.35
+ },
+ "glow_warm": {
+  "color": [
+   0.5,
+   0.5,
+   0.48
+  ],
+  "emit": [
+   7,
+   5.2,
+   3.2
+  ],
+  "metal": 0,
+  "rough": 0.35
+ },
+ "goldleaf": {
+  "color": [
+   0.72,
+   0.69,
+   0.64
+  ],
+  "detail": "metal",
+  "map": "goldleaf_c.webp",
+  "metal": 1,
+  "normal": "goldleaf_n.webp",
+  "orm": "goldleaf_o.webp",
+  "rough": 1,
+  "size": 1.1
+ },
+ "granite": {
+  "detail": "stone",
+  "map": "granite_c.webp",
+  "metal": 0,
+  "normal": "granite_n.webp",
+  "orm": "granite_o.webp",
+  "rough": 1,
+  "size": 1.4
+ },
+ "gravel": {
+  "detail": "stone",
+  "map": "gravel_c.webp",
+  "metal": 0,
+  "normal": "gravel_n.webp",
+  "orm": "gravel_o.webp",
+  "rough": 1,
+  "size": 1.0
+ },
+ "iron": {
+  "detail": "metal",
+  "map": "iron_c.webp",
+  "metal": 0,
+  "normal": "iron_n.webp",
+  "orm": "iron_o.webp",
+  "rough": 1,
+  "size": 0.5
+ },
+ "kerb": {
+  "detail": "stone",
+  "map": "kerb_c.webp",
+  "metal": 0,
+  "normal": "kerb_n.webp",
+  "orm": "kerb_o.webp",
+  "rough": 1,
+  "size": 1.6
+ },
+ "lampwood": {
+  "color": [
+   0.34,
+   0.2,
+   0.1
+  ],
+  "emit": [
+   2.3,
+   1.18,
+   0.36
+  ],
+  "map": "p_wood_c.webp",
+  "metal": 0,
+  "rough": 0.45,
+  "size": 0.9
+ },
+ "mahogany": {
+  "clearcoat": 0.6,
+  "detail": "none",
+  "map": "mahogany_c.webp",
+  "metal": 0,
+  "normal": "mahogany_n.webp",
+  "orm": "mahogany_o.webp",
+  "rough": 1,
+  "size": 1.2
+ },
+ "marble_black": {
+  "detail": "stone",
+  "map": "marble_black_c.webp",
+  "metal": 0,
+  "mirror": 0.5,
+  "orm": "marble_black_o.webp",
+  "rough": 1,
+  "size": 2.0,
+  "specular": 1.0
+ },
+ "marble_brown": {
+  "detail": "stone",
+  "map": "marble_brown_c.webp",
+  "metal": 0,
+  "mirror": 0.5,
+  "orm": "marble_brown_o.webp",
+  "rough": 1,
+  "size": 1.6,
+  "specular": 1.0
+ },
+ "marble_cream": {
+  "detail": "stone",
+  "map": "marble_cream_c.webp",
+  "metal": 0,
+  "mirror": 0.55,
+  "orm": "marble_cream_o.webp",
+  "rough": 1,
+  "size": 2.4,
+  "specular": 1.0
+ },
+ "marble_gold": {
+  "detail": "stone",
+  "map": "marble_gold_c.webp",
+  "metal": 0,
+  "mirror": 0.5,
+  "orm": "marble_gold_o.webp",
+  "rough": 1,
+  "size": 1.6,
+  "specular": 1.0
+ },
+ "marble_green": {
+  "detail": "stone",
+  "map": "marble_green_c.webp",
+  "metal": 0,
+  "mirror": 0.5,
+  "orm": "marble_green_o.webp",
+  "rough": 1,
+  "size": 1.6,
+  "specular": 1.0
+ },
+ "marble_white": {
+  "detail": "stone",
+  "map": "marble_white_c.webp",
+  "metal": 0,
+  "orm": "marble_white_o.webp",
+  "rough": 1,
+  "size": 2.4,
+  "specular": 1.0
+ },
+ "milk": {
+  "emit": [
+   5,
+   4.8,
+   4.4
+  ],
+  "map": "milk_c.webp",
+  "rough": 0.3,
+  "size": 1.1
+ },
+ "neon": {
+  "color": [
+   0.2,
+   0.2,
+   0.2
+  ],
+  "emit": [
+   3.2,
+   3.2,
+   3.2
+  ],
+  "metal": 0,
+  "rough": 0.3
+ },
+ "p_art": {
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "detail": "none",
+  "map": "p_art_c.webp",
+  "metal": 0,
+  "rough": 0.45,
+  "size": 1
+ },
+ "p_bark": {
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "detail": "stone",
+  "map": "p_bark_c.webp",
+  "mean": 0.5,
+  "metal": 0,
+  "normal": "p_bark_n.webp",
+  "orm": "p_bark_o.webp",
+  "rough": 1.15,
+  "size": 1.1
+ },
+ "p_boucle": {
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "detail": "cloth",
+  "map": "p_boucle_c.webp",
+  "mean": 0.75,
+  "metal": 0,
+  "normal": "p_boucle_n.webp",
+  "orm": "p_boucle_o.webp",
+  "rough": 1.187,
+  "sheen": 0.2,
+  "size": 0.45
+ },
+ "p_car": {
+  "clearcoat": 1.0,
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "detail": "none",
+  "map": "p_paint_c.webp",
+  "mean": 0.9,
+  "metal": 0,
+  "normal": "p_paint_n.webp",
+  "orm": "p_paint_o.webp",
+  "rough": 0.475,
+  "size": 2.2
+ },
+ "p_card": {
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "detail": "none",
+  "map": "p_game_c.webp",
+  "metal": 0,
+  "rough": 0.4,
+  "size": 1
+ },
+ "p_carpet": {
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "detail": "cloth",
+  "map": "p_carpet_c.webp",
+  "mean": 0.7,
+  "metal": 0,
+  "normal": "p_carpet_n.webp",
+  "orm": "p_carpet_o.webp",
+  "rough": 1.187,
+  "size": 1.0
+ },
+ "p_chrome": {
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "detail": "metal",
+  "map": "p_metal_c.webp",
+  "mean": 0.93,
+  "metal": 1,
+  "normal": "p_metal_n.webp",
+  "orm": "p_metal_o.webp",
+  "rough": 0.088,
+  "size": 0.6
+ },
+ "p_concrete": {
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "detail": "stone",
+  "map": "p_concrete_c.webp",
+  "mean": 0.75,
+  "metal": 0,
+  "normal": "p_concrete_n.webp",
+  "orm": "p_concrete_o.webp",
+  "rough": 0.9,
+  "size": 1.6
+ },
+ "p_dark": {
+  "clearcoat": 0.5,
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "detail": "none",
+  "map": "p_dark_c.webp",
+  "mean": 0.5,
+  "metal": 0,
+  "normal": "p_dark_n.webp",
+  "orm": "p_dark_o.webp",
+  "rough": 0.412,
+  "size": 0.8
+ },
+ "p_dglass": {
+  "clearcoat": 1.0,
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "detail": "none",
+  "metal": 0,
+  "rough": 0.04
+ },
+ "p_felt": {
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "detail": "cloth",
+  "map": "p_felt_c.webp",
+  "mean": 0.8,
+  "metal": 0,
+  "normal": "p_felt_n.webp",
+  "orm": "p_felt_o.webp",
+  "rough": 1.187,
+  "sheen": 0.12,
+  "size": 0.35
+ },
+ "p_flame": {
+  "alpha": "blend",
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "detail": "none",
+  "double": true,
+  "emit": [
+   5.0,
+   5.0,
+   5.0
+  ],
+  "map": "p_flame_c.webp",
+  "metal": 0,
+  "rough": 1,
+  "size": 1
+ },
+ "p_glass": {
+  "alpha": "blend",
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "detail": "none",
+  "glass": true,
+  "metal": 0,
+  "rough": 0.03
+ },
+ "p_gloss": {
+  "clearcoat": 1.0,
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "detail": "none",
+  "map": "p_paint_c.webp",
+  "mean": 0.9,
+  "metal": 0,
+  "normal": "p_paint_n.webp",
+  "orm": "p_paint_o.webp",
+  "rough": 0.4,
+  "size": 0.9
+ },
+ "p_glow": {
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "detail": "none",
+  "emit": [
+   6.0,
+   6.0,
+   6.0
+  ],
+  "metal": 0,
+  "rough": 0.5
+ },
+ "p_gravel": {
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "detail": "stone",
+  "map": "p_gravel_c.webp",
+  "mean": 0.6,
+  "metal": 0,
+  "normal": "p_gravel_n.webp",
+  "orm": "p_gravel_o.webp",
+  "rough": 1.187,
+  "size": 1.1
+ },
+ "p_layout": {
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "detail": "none",
+  "map": "p_game_c.webp",
+  "metal": 0,
+  "rough": 0.95,
+  "sheen": 0.12,
+  "size": 1
+ },
+ "p_leaf": {
+  "alpha": "mask",
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "detail": "none",
+  "map": "p_leaf_c.webp",
+  "metal": 0,
+  "normal": "p_leaf_n.webp",
+  "rough": 0.5,
+  "size": 1
+ },
+ "p_leather": {
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "detail": "leather",
+  "map": "p_leather_c.webp",
+  "mean": 0.85,
+  "metal": 0,
+  "normal": "p_leather_n.webp",
+  "orm": "p_leather_o.webp",
+  "rough": 0.525,
+  "size": 0.45
+ },
+ "p_linen": {
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "detail": "cloth",
+  "map": "p_linen_c.webp",
+  "mean": 0.82,
+  "metal": 0,
+  "normal": "p_linen_n.webp",
+  "orm": "p_linen_o.webp",
+  "rough": 1.1,
+  "sheen": 0.15,
+  "size": 0.35
+ },
+ "p_marble": {
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "detail": "stone",
+  "map": "p_marble_c.webp",
+  "mean": 0.84,
+  "metal": 0,
+  "normal": "p_marble_n.webp",
+  "orm": "p_marble_o.webp",
+  "rough": 0.15,
+  "size": 1.6
+ },
+ "p_metal": {
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "detail": "metal",
+  "map": "p_metal_c.webp",
+  "mean": 0.93,
+  "metal": 1,
+  "normal": "p_metal_n.webp",
+  "orm": "p_metal_o.webp",
+  "rough": 0.3,
+  "size": 0.6
+ },
+ "p_paint": {
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "detail": "none",
+  "map": "p_paint_c.webp",
+  "mean": 0.9,
+  "metal": 0,
+  "normal": "p_paint_n.webp",
+  "orm": "p_paint_o.webp",
+  "rough": 0.525,
+  "size": 0.7
+ },
+ "p_plain": {
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "detail": "none",
+  "metal": 0,
+  "rough": 0.7
+ },
+ "p_plastic": {
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "detail": "none",
+  "map": "p_plastic_c.webp",
+  "mean": 0.88,
+  "metal": 0,
+  "normal": "p_plastic_n.webp",
+  "orm": "p_plastic_o.webp",
+  "rough": 0.625,
+  "size": 0.22
+ },
+ "p_porcelain": {
+  "clearcoat": 0.6,
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "detail": "none",
+  "metal": 0,
+  "rough": 0.12
+ },
+ "p_print": {
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "detail": "none",
+  "map": "p_art_c.webp",
+  "metal": 0,
+  "rough": 0.9,
+  "size": 1
+ },
+ "p_rock": {
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "detail": "stone",
+  "map": "p_rock_c.webp",
+  "mean": 0.6,
+  "metal": 0,
+  "normal": "p_rock_n.webp",
+  "orm": "p_rock_o.webp",
+  "rough": 1.062,
+  "size": 2.4
+ },
+ "p_rubber": {
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "detail": "none",
+  "map": "p_plastic_c.webp",
+  "mean": 0.88,
+  "metal": 0,
+  "normal": "p_plastic_n.webp",
+  "orm": "p_plastic_o.webp",
+  "rough": 1.025,
+  "size": 0.12
+ },
+ "p_screen": {
+  "color": [
+   0.015,
+   0.015,
+   0.015
+  ],
+  "detail": "none",
+  "emit": [
+   1.5,
+   1.5,
+   1.5
+  ],
+  "map": "p_art_c.webp",
+  "metal": 0,
+  "rough": 0.12,
+  "size": 1
+ },
+ "p_skin": {
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "detail": "none",
+  "metal": 0,
+  "rough": 0.45
+ },
+ "p_slot": {
+  "color": [
+   0.015,
+   0.015,
+   0.015
+  ],
+  "detail": "none",
+  "emit": [
+   1.35,
+   1.35,
+   1.35
+  ],
+  "map": "p_game_c.webp",
+  "metal": 0,
+  "rough": 0.06,
+  "size": 1,
+  "reels": "reels_c.webp"
+ },
+ "p_soft": {
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "detail": "none",
+  "emit": [
+   1.6,
+   1.6,
+   1.6
+  ],
+  "metal": 0,
+  "rough": 0.6
+ },
+ "p_steel": {
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "detail": "metal",
+  "map": "p_metal_c.webp",
+  "mean": 0.93,
+  "metal": 1,
+  "normal": "p_metal_n.webp",
+  "orm": "p_metal_o.webp",
+  "rough": 0.5,
+  "size": 0.35
+ },
+ "p_stucco": {
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "detail": "stone",
+  "map": "p_stucco_c.webp",
+  "mean": 0.82,
+  "metal": 0,
+  "normal": "p_stucco_n.webp",
+  "orm": "p_stucco_o.webp",
+  "rough": 1.0,
+  "size": 2.0
+ },
+ "p_terracotta": {
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "detail": "stone",
+  "map": "p_terracotta_c.webp",
+  "mean": 0.8,
+  "metal": 0,
+  "normal": "p_terracotta_n.webp",
+  "orm": "p_terracotta_o.webp",
+  "rough": 1.0,
+  "size": 0.9
+ },
+ "p_velvet": {
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "detail": "cloth",
+  "map": "p_velvet_c.webp",
+  "mean": 0.82,
+  "metal": 0,
+  "normal": "p_velvet_n.webp",
+  "orm": "p_velvet_o.webp",
+  "rough": 1.062,
+  "sheen": 0.6,
+  "size": 0.5
+ },
+ "p_wood": {
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "detail": "none",
+  "map": "p_wood_c.webp",
+  "mean": 0.62,
+  "metal": 0,
+  "normal": "p_wood_n.webp",
+  "orm": "p_wood_o.webp",
+  "rough": 0.562,
+  "size": 0.9
+ },
+ "paint": {
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "metal": 0,
+  "rough": 0.38,
+  "specular": 1.0
+ },
+ "pane_dark": {
+  "clearcoat": 1.0,
+  "color": [
+   0.018,
+   0.022,
+   0.024
+  ],
+  "metal": 0,
+  "rough": 0.05,
+  "specular": 1.0
+ },
+ "paving": {
+  "detail": "stone",
+  "map": "paving_c.webp",
+  "metal": 0,
+  "normal": "paving_n.webp",
+  "orm": "paving_o.webp",
+  "rough": 1,
+  "size": 2.2
+ },
+ "plaster": {
+  "detail": "stone",
+  "map": "plaster_c.webp",
+  "metal": 0,
+  "normal": "plaster_n.webp",
+  "orm": "plaster_o.webp",
+  "rough": 1,
+  "size": 0.9
+ },
+ "sand": {
+  "detail": "stone",
+  "map": "sand_c.webp",
+  "metal": 0,
+  "normal": "sand_n.webp",
+  "orm": "sand_o.webp",
+  "rough": 1,
+  "size": 3.0
+ },
+ "sand_wet": {
+  "detail": "stone",
+  "map": "sand_wet_c.webp",
+  "metal": 0,
+  "normal": "sand_wet_n.webp",
+  "orm": "sand_wet_o.webp",
+  "rough": 1,
+  "size": 2.0
+ },
+ "sandstone": {
+  "detail": "stone",
+  "map": "sandstone_c.webp",
+  "metal": 0,
+  "normal": "sandstone_n.webp",
+  "orm": "sandstone_o.webp",
+  "rough": 1,
+  "size": 2.0
+ },
+ "soil": {
+  "detail": "stone",
+  "map": "soil_c.webp",
+  "metal": 0,
+  "normal": "soil_n.webp",
+  "orm": "soil_o.webp",
+  "rough": 1,
+  "size": 1.2
+ },
+ "steel": {
+  "detail": "metal",
+  "map": "steel_c.webp",
+  "metal": 1,
+  "orm": "steel_o.webp",
+  "rough": 1,
+  "size": 0.8
+ },
+ "stucco": {
+  "detail": "stone",
+  "map": "stucco_c.webp",
+  "metal": 0,
+  "normal": "stucco_n.webp",
+  "orm": "stucco_o.webp",
+  "rough": 1,
+  "size": 1.6
+ },
+ "tank_back": {
+  "detail": "none",
+  "emit": [
+   0.85,
+   0.85,
+   0.85
+  ],
+  "map": "tank_back_c.webp",
+  "rough": 0.5,
+  "size": 1
+ }
+}

@@ -2,7 +2,7 @@
  * Pixel-RPG guest-type (archetype) perks, applied by the shared casino engine.
  *
  * A perk only applies when the player explicitly picked a guest type in the
- * pixel RPG's character creator (`rpg.archetypeChosen === true`). The
+ * resort walk's character creator (`rpg.archetypeChosen === true`). The
  * `archetype: "weekend_warrior"` that defaultRpgState() fills in for every
  * session is a sprite default, not a choice, so terminal-only sessions get no
  * perk. Once a guest type is chosen, the mid-game wardrobe changes appearance

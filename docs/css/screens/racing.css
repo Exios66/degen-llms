@@ -1,0 +1,358 @@
+/* The track, the show arena and the stables: js/ui/racing-book.js, js/ui/stable-yard.js, js/horse-race-track.js, js/horse-arena-view.js. */
+
+.horse-sprite-canvas { display: block; flex: none; height: auto; background: radial-gradient(closest-side, rgba(255, 206, 140, 0.4), transparent); }
+
+.saddlecloth { display: inline-grid; flex: none; place-items: center; width: 30px; height: 30px; border-radius: 6px; background: var(--cloth); color: var(--ink); font-size: 1rem; font-weight: 800; line-height: 1; box-shadow: 0 0 0 1px rgba(255, 240, 210, 0.28), 0 2px 5px rgba(0, 0, 0, 0.35); }
+.saddlecloth--arena { --cloth: #fbf4e6; --ink: #2d1b3d; border-radius: 50%; }
+
+/* ── The picture, with the broadcast laid over it ───────────────────────── */
+
+.race-view { scroll-margin-top: calc(var(--hud-h) + 0.6rem); container: picture / size; position: relative; overflow: hidden; min-width: 0; border-radius: var(--r-l); background: linear-gradient(#2c2140, #7c4a4a 52%, #5d5136 53%); box-shadow: var(--shadow-1), 0 0 0 1px var(--line); }
+.race-view__picture { position: absolute; inset: 0; }
+.race-view__picture canvas { display: block; width: 100% !important; height: 100% !important; }
+.race-view__loading { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; color: var(--cream); font: 400 1.3rem var(--font-display); }
+
+.race-order { position: absolute; left: 0.7rem; top: 0.7rem; display: none; gap: 3px; margin: 0; padding: 0; list-style: none; }
+.race-order li { display: flex; align-items: center; gap: 0.45rem; width: max-content; min-width: 168px; padding: 2px 0.7rem 2px 3px; border-radius: 8px; background: rgba(16, 9, 23, 0.72); color: var(--cream); font-size: 0.86rem; font-weight: 600; }
+.race-order li.is-backed { background: linear-gradient(90deg, rgba(160, 106, 30, 0.94), rgba(60, 34, 30, 0.86)); box-shadow: 0 0 0 1px var(--brass-300); }
+.race-order .saddlecloth { width: 23px; height: 23px; border-radius: 5px; font-size: 0.82rem; }
+.race-order .saddlecloth--arena { border-radius: 50%; }
+.race-order em { margin-left: auto; padding-left: 0.8rem; color: var(--brass-100); font-style: normal; font-weight: 700; }
+.race-view[data-state="race"] .race-order { display: grid; }
+
+.race-call { position: absolute; left: 50%; bottom: 0.8rem; width: max-content; max-width: calc(100% - 1.6rem); margin: 0; padding: 0.45rem 1.1rem; translate: -50% 0; border-radius: 999px; background: rgba(16, 9, 23, 0.78); color: var(--cream); font-size: 1.02rem; font-weight: 600; line-height: 1.3; text-align: center; text-wrap: balance; }
+.race-call:empty { display: none; }
+.race-togo { position: absolute; right: 0.8rem; top: 0.8rem; display: none; padding: 0.3rem 0.8rem; border-radius: 999px; background: rgba(16, 9, 23, 0.72); color: var(--brass-100); font-weight: 700; }
+.race-view[data-state="race"] .race-togo { display: block; }
+.race-view.is-stretch .race-togo { background: var(--coral); color: #2b0d06; }
+
+.race-map { position: absolute; right: 0.8rem; top: 3.2rem; display: none; width: 168px; padding: 0.35rem; border-radius: 12px; background: rgba(16, 9, 23, 0.6); }
+.race-map svg { display: block; width: 100%; }
+.race-view[data-state="race"] .race-map:not(:empty) { display: block; }
+.race-map__track { fill: rgba(98, 138, 82, 0.35); stroke: rgba(240, 224, 190, 0.7); stroke-width: 15; }
+.race-map__line { stroke: var(--coral); stroke-width: 5; }
+.race-map circle { stroke: rgba(12, 8, 18, 0.7); stroke-width: 2; }
+.race-map circle.is-backed { stroke: #fff6dc; stroke-width: 5; }
+.arena-map { top: 0.8rem; }
+.arena-map .race-map__track { fill: rgba(214, 190, 150, 0.28); stroke: rgba(240, 224, 190, 0.6); stroke-width: 0.5; }
+.arena-map g rect { fill: #f3e8d6; }
+.arena-map g text { fill: var(--cream); font: 700 4px var(--font-ui); text-anchor: middle; }
+.arena-map g.is-now rect { fill: var(--brass-300); stroke: var(--brass-300); stroke-width: 1.2; }
+.arena-map g.is-now text { fill: var(--brass-300); }
+.arena-map g.is-down rect { fill: var(--coral); }
+
+.race-controls { position: absolute; right: 0.7rem; bottom: 0.7rem; display: flex; gap: 0.4rem; }
+.race-controls[hidden], .race-photo[hidden], .yard-brush[hidden], .yard-tag[hidden] { display: none; }
+.race-controls .btn { min-height: 44px; padding: 0.3rem 0.95rem; background: rgba(16, 9, 23, 0.78); font-size: 0.9rem; }
+.race-photo { position: absolute; left: 50%; top: 50%; width: min(76cqw, 172cqh); margin: 0; padding: 0.6rem; translate: -50% -50%; rotate: -1deg; border-radius: 6px; background: #fbf4e6; box-shadow: 0 20px 60px rgba(5, 2, 9, 0.7); color: #2d1b3d; animation: photo-in 0.35s var(--ease); }
+.race-view:has(.race-photo:not([hidden])) .race-call { display: none; }
+.race-photo > :first-child { display: block; width: 100%; filter: sepia(0.35) contrast(1.05); }
+.race-photo figcaption { display: flex; align-items: center; justify-content: center; gap: 0.6rem; padding: 0.5rem 0.2rem 0; font: 400 1.15rem var(--font-display); text-align: center; }
+@keyframes photo-in { from { scale: 1.15; opacity: 0; } }
+
+.arena-rider { position: absolute; left: 0.8rem; bottom: 0.8rem; display: flex; align-items: center; gap: 0.6rem; padding: 0.35rem 1rem 0.35rem 0.45rem; border-radius: 12px; background: rgba(16, 9, 23, 0.76); }
+.arena-rider:empty { display: none; }
+.arena-rider strong, .arena-rider div span { display: block; line-height: 1.25; }
+.arena-rider strong { color: var(--brass-100); font: 400 1.15rem var(--font-display); }
+.arena-rider div span { color: var(--sand); font-size: 0.86rem; }
+:is(.race-view--dressage, .race-view--jumping)[data-state="race"] .race-call { top: 0.8rem; bottom: auto; max-width: calc(100% - 25rem); }
+.arena-marks, .arena-clock { position: absolute; right: 0.8rem; bottom: 4.2rem; border-radius: 14px; background: rgba(16, 9, 23, 0.8); color: var(--cream); }
+.arena-marks:empty, .arena-clock:empty { display: none; }
+.arena-marks { display: grid; gap: 0.35rem; padding: 0.6rem 0.8rem; }
+.arena-marks__name { margin: 0; color: var(--brass-100); font: 400 1.15rem var(--font-display); }
+.arena-marks ul { display: flex; gap: 0.3rem; margin: 0; padding: 0; list-style: none; }
+.arena-marks li { display: grid; justify-items: center; width: 46px; padding: 0.2rem 0; border-radius: 8px; background: rgba(255, 233, 196, 0.08); font-size: 0.78rem; line-height: 1.25; }
+.arena-marks li span { color: var(--muted); }
+.arena-marks li strong { min-height: 1.3em; font-size: 1.12rem; }
+.arena-marks li.is-in { background: rgba(255, 217, 138, 0.2); animation: mark-in 0.28s var(--spring); }
+@keyframes mark-in { from { transform: rotateX(80deg); } }
+.arena-percent { display: flex; justify-content: space-between; margin: 0; min-height: 1.5em; color: var(--sand); }
+.arena-percent strong { color: var(--cream); }
+.arena-percent.is-final strong { color: var(--brass-300); font-size: 1.25rem; }
+.arena-clock { display: flex; }
+.arena-clock p { display: grid; min-width: 82px; margin: 0; padding: 0.4rem 0.8rem; line-height: 1.25; }
+.arena-clock p + p { border-left: 1px solid var(--line); }
+.arena-clock span { color: var(--muted); font-size: 0.8rem; }
+.arena-clock strong { font-size: 1.25rem; }
+.arena-clock.is-fault p:last-child { border-radius: 0 14px 14px 0; background: rgba(255, 110, 90, 0.85); color: #2b0d06; }
+.arena-clock.is-fault p:last-child span { color: inherit; }
+
+@container picture (max-width: 620px) {
+  .race-order { left: 0.4rem; top: 0.4rem; gap: 2px; }
+  .race-order li { min-width: 0; padding-right: 0.5rem; font-size: 0.74rem; }
+  .race-order .saddlecloth { width: 19px; height: 19px; font-size: 0.72rem; }
+  .race-call { bottom: 0.45rem; padding: 0.3rem 0.8rem; font-size: 0.86rem; }
+  .race-togo { right: 0.4rem; top: 0.4rem; padding: 0.2rem 0.6rem; font-size: 0.8rem; }
+  .race-map { right: 0.4rem; top: 2.3rem; width: 104px; }
+  .arena-map { top: 0.4rem; }
+  .race-controls { right: 0.4rem; bottom: 0.4rem; }
+  .race-view[data-state="race"] .race-call { top: auto; bottom: 3.7rem; max-width: calc(100% - 0.8rem); }
+  .arena-rider { left: 0.4rem; bottom: auto; top: 0.4rem; padding: 0.2rem 0.6rem 0.2rem 0.25rem; }
+  .arena-rider strong { font-size: 0.92rem; }
+  .arena-rider div span { font-size: 0.74rem; }
+  .arena-marks { right: 0.4rem; bottom: 3.7rem; padding: 0.35rem 0.5rem; }
+  .arena-marks__name { font-size: 0.95rem; }
+  .arena-marks li { width: 34px; }
+  .arena-marks li strong { font-size: 0.95rem; }
+  .arena-clock { right: 0.4rem; bottom: 3.7rem; }
+  :is(.race-view--dressage, .race-view--jumping)[data-state="race"] .race-call { top: 3.4rem; bottom: auto; }
+  .arena-order { top: 7rem; }
+  .arena-clock p { min-width: 58px; padding: 0.25rem 0.5rem; }
+  .arena-clock strong { font-size: 1rem; }
+}
+
+/* ── The betting window ─────────────────────────────────────────────────── */
+
+.tote-window { container: table / inline-size; gap: 0; }
+.tote-window > .game__top { margin-bottom: 0.7rem; }
+.tote-window > .wd-dock { margin-top: 0.8rem; }
+.book-room { display: grid; grid-template: "heading programme" auto "view programme" auto "note programme" auto "slip programme" 1fr / minmax(0, 0.76fr) minmax(0, 1fr); gap: 0.6rem 1.2rem; }
+.book-notices .wd-broke { margin-bottom: 0.6rem; padding: 0.4rem 0.8rem; border-radius: var(--r-m); background: rgba(255, 217, 138, 0.1); }
+.tote-window[data-phase="run"] .book-notices { display: none; }
+.book-links { display: flex; gap: 0.5rem; }
+.book-links .btn { min-height: 44px; }
+.book-heading { grid-area: heading; }
+.book-heading h2 { margin: 0; color: var(--cream); font-size: 1.35rem; }
+.book-heading p { margin: 0; }
+.book-room > .race-view { grid-area: view; height: clamp(230px, 38cqi, 330px); }
+.book-note { grid-area: note; min-height: 3em; margin: 0; color: var(--sand); line-height: 1.45; }
+.book-note.is-refused { color: var(--loss); }
+.book-programme { grid-area: programme; min-width: 0; }
+.book-result { grid-area: programme; min-width: 0; outline: none; }
+.book-slip { grid-area: slip; display: flex; flex-wrap: wrap; align-content: flex-start; gap: 0.45rem; margin: 0; padding: 0; list-style: none; }
+.book-small { margin: 0.5rem 0 0; font-size: 0.86rem; }
+
+.tote-window[data-phase="bet"] .book-result, .tote-window:not([data-phase="bet"]) .book-programme { display: none; }
+.tote-window[data-phase="run"] .book-room { grid-template: "view" auto "slip" auto / minmax(0, 1fr); }
+.tote-window[data-phase="run"] :is(.book-result, .book-note, .book-heading) { display: none; }
+.tote-window[data-phase="run"] .race-view { height: clamp(320px, calc(var(--app-vh) - 330px), 620px); }
+.tote-window[data-phase="run"] .book-slip { justify-content: center; min-height: 48px; }
+.tote-window[data-phase="run"] .wd-dock > * { opacity: 0.35; pointer-events: none; }
+.tote-window[data-phase="result"] :is(.book-slip:empty, .book-note) { display: none; }
+
+.runners { display: grid; margin: 0.5rem 0 0; padding: 0; list-style: none; }
+.runner { display: grid; grid-template-columns: 30px 70px minmax(0, 1fr) auto; align-items: center; gap: 0 0.7rem; min-height: 60px; padding: 0.25rem 0.5rem; border-top: 1px solid var(--line); }
+.runner:first-child { border-top: 0; }
+.runner:hover { background: rgba(255, 217, 138, 0.06); }
+.runner > .horse-sprite-canvas { grid-row: span 2; }
+.runner > .saddlecloth { grid-row: span 2; }
+.runner__who { align-self: end; min-width: 0; line-height: 1.25; }
+.runner__who strong { margin-right: 0.5rem; color: var(--cream); font-size: 1.02rem; }
+.runner__who span { color: var(--sand); font-size: 0.87rem; }
+.runner__facts { grid-column: 3; display: flex; flex-wrap: wrap; align-self: start; gap: 0 0.85rem; margin: 0; font-size: 0.84rem; line-height: 1.4; }
+.runner__facts div { display: flex; gap: 0.3rem; white-space: nowrap; }
+.runner__facts dt { color: var(--muted); }
+.runner__facts dt:empty { display: none; }
+.runner__facts dd { margin: 0; color: var(--sand); font-weight: 600; white-space: pre; }
+.runner__prices { grid-column: 4; grid-row: 1 / span 2; display: grid; grid-auto-columns: 68px; grid-auto-flow: column; gap: 0.3rem; }
+.tote { position: relative; display: grid; place-content: center; justify-items: center; min-width: 0; min-height: 48px; padding: 0.15rem 0.3rem; border: 1px solid rgba(255, 217, 138, 0.22); border-radius: 10px; background: var(--inset); color: var(--cream); line-height: 1.2; cursor: pointer; }
+.tote:hover { border-color: var(--brass); background: rgba(255, 217, 138, 0.14); }
+.tote:active { transform: scale(0.96); }
+.tote.is-held { border-color: var(--brass-300); background: rgba(226, 172, 74, 0.26); }
+.tote__label { color: var(--muted); font-size: 0.74rem; }
+.tote strong { font-size: 0.98rem; }
+.tote .bet-chip { position: absolute; right: -7px; top: -9px; --size: 26px; pointer-events: none; }
+.tote--pick { min-width: 68px; }
+.exotic-bar { position: sticky; bottom: 88px; z-index: 5; display: flex; align-items: center; justify-content: space-between; gap: 0.8rem; margin-top: 0.6rem; padding: 0.55rem 0.6rem 0.55rem 1rem; border-radius: var(--r-m); background: #22142f; box-shadow: 0 0 0 1px var(--line), 0 -10px 24px rgba(10, 5, 14, 0.55); }
+.exotic-bar p { margin: 0; line-height: 1.4; }
+.exotic-bar .btn { flex: none; }
+
+.ticket { position: relative; display: flex; align-items: center; gap: 0.9rem; min-height: 46px; padding: 0.3rem 0.5rem 0.3rem 0.9rem; border-radius: 8px; background: linear-gradient(180deg, #fff6e2, #f3e2c2); color: #3a2415; box-shadow: 0 3px 10px rgba(5, 2, 9, 0.35); line-height: 1.25; transition: background 0.2s, opacity 0.3s; }
+.ticket::before { content: ""; position: absolute; left: -4px; top: 50%; width: 9px; height: 9px; translate: 0 -50%; border-radius: 50%; background: var(--plum-900); }
+.ticket__bet, .ticket__money { display: grid; }
+.ticket span span { color: #7a5c42; font-size: 0.82rem; }
+.ticket__money { text-align: right; }
+.ticket__drop.icon-btn { width: 44px; height: 44px; margin: -4px -6px -4px -8px; border: 0; background: none; color: #7a4a2c; font-size: 1.3rem; box-shadow: none; }
+.ticket.is-cashing, .ticket.is-won { background: linear-gradient(180deg, #ffe9a8, #f0bb55); box-shadow: 0 0 0 2px var(--brass-300), 0 4px 18px rgba(255, 200, 100, 0.4); }
+.ticket.is-lost { opacity: 0.6; }
+
+.book-result .game__result { min-height: 0; margin: 0 0 0.6rem; text-align: left; font-size: 1.7rem; }
+.book-result__grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0.9rem 1.4rem; align-items: start; }
+.book-result__grid > :last-child:nth-child(3) { grid-column: 1 / -1; grid-row: 1; }
+.book-result h2 { margin: 0 0 0.35rem; color: var(--brass-100); font-size: 1.1rem; }
+.finish { display: grid; margin: 0; padding: 0; list-style: none; }
+.finish li { display: grid; grid-template-columns: 1.1rem auto minmax(0, 1fr) auto; align-items: center; gap: 0.6rem; min-height: 40px; border-top: 1px solid var(--line); }
+.finish li:first-child { border-top: 0; }
+.finish li:nth-child(1) .runner__who strong { color: var(--brass-300); }
+.finish .runner__who { align-self: center; }
+.finish .runner__who strong { font-size: 0.96rem; }
+.finish .runner__who span { display: block; font-size: 0.82rem; }
+.finish__place { color: var(--muted); font-weight: 700; }
+.finish__score { color: var(--cream); font-weight: 650; }
+.ledger-table.payoffs { min-width: 0; }
+.payoffs th, .payoffs td { padding: 0.4rem 0.4rem; }
+.payoffs thead th:not(:first-child), .payoffs td { text-align: right; }
+.payoffs tbody th { color: var(--cream); }
+.payoff-list { display: grid; margin: 0.3rem 0 0; padding: 0 0.4rem; list-style: none; }
+.payoff-list li { display: flex; justify-content: space-between; gap: 1rem; padding: 0.22rem 0; color: var(--sand); }
+.payoff-list strong { color: var(--cream); }
+.book-replay { margin-top: 0.9rem; }
+
+@container table (max-width: 900px) {
+  .book-room { grid-template: "heading" auto "view" auto "note" auto "programme" auto "slip" auto / minmax(0, 1fr); }
+  .book-room > .race-view { height: clamp(190px, 46cqi, 320px); }
+  .book-note { min-height: 2.9em; }
+}
+@container table (max-width: 620px) {
+  .tote-window > .game__top { display: grid; grid-template-columns: auto 1fr auto; gap: 0.2rem 0.4rem; margin-bottom: 0.5rem; }
+  .tote-window .game__top h1 { font-size: 1.35rem; }
+  .tote-window .game__top .dim { font-size: 0.85rem; }
+  .tote-window .game__top :is(.btn, .odds-note) { padding-inline: 0.75rem; font-size: 0.82rem; white-space: nowrap; }
+  .tote-window .game__top :is(.book-links .btn, .odds-note) { padding-inline: 0.6rem; }
+  .tote-window .game__top .action-bar { display: contents; }
+  .tote-window .game__top > div:first-child { grid-column: 1 / span 2; grid-row: 1; }
+  .tote-window .wd-leave { grid-column: 3; grid-row: 1; padding-right: 0.4rem; }
+  .book-links { grid-row: 2; gap: 0.4rem; }
+  .tote-window .odds-note { grid-column: 2 / span 2; grid-row: 2; justify-self: end; min-height: 44px; }
+  .book-room { grid-template: "view" auto "programme" auto "slip" auto / minmax(0, 1fr); }
+  .tote-window[data-phase="bet"] .race-view { height: 148px; }
+  .tote-window[data-phase="result"] .race-view { height: 190px; }
+  .book-heading { z-index: 1; grid-area: view; align-self: start; padding: 0.5rem 0.8rem 1.6rem; border-radius: var(--r-l) var(--r-l) 0 0; background: linear-gradient(rgba(16, 9, 23, 0.94), rgba(16, 9, 23, 0.72) 55%, transparent); pointer-events: none; }
+  .book-heading h2 { font-size: 1.1rem; line-height: 1.3; }
+  .book-heading p { color: var(--sand); font-size: 0.82rem; }
+  /* What a price means, or why a bet was refused, stays in sight above the chips while the runners scroll. */
+  .book-note { position: sticky; z-index: 6; bottom: 121px; grid-area: auto; margin-inline: -0.25rem; padding: 0.4rem 0.8rem; min-height: 0; border-radius: var(--r-m); background: #22142f; box-shadow: 0 0 0 1px var(--line), 0 -10px 24px rgba(10, 5, 14, 0.55); font-size: 0.86rem; line-height: 1.4; }
+  .book-room:has(.exotic-bar) .book-note:not(.is-refused) { display: none; }
+  .tote-window > .wd-dock { grid-template-columns: 1fr auto minmax(136px, 1fr); gap: 0.1rem 0.5rem; margin-top: 0.5rem; }
+  .tote-window :is(.wd-tools, .wd-readout, .wd-go) { grid-row: 2; }
+  .tote-window .wd-tools { grid-column: 2; }
+  .tote-window .wd-tool { flex: none; width: 44px; min-height: 48px; grid-template-columns: auto; }
+  .tote-window .wd-tool__label { display: none; }
+  .tote-window .wd-go { grid-column: 3; }
+  .tote-window .wd-readout { font-size: 0.8rem; line-height: 1.25; }
+  .tote-window[data-phase="result"] .wd-tools { display: none; }
+  .tote-window[data-phase="result"] .wd-readout { grid-column: 1 / 3; }
+  .book-programme .tabs > button { padding-inline: 0.5rem; font-size: 0.86rem; }
+  .tote-window[data-phase="run"] .race-view { height: clamp(320px, calc(var(--app-vh) - 330px), 560px); }
+  .tote-window[data-phase="run"] > .wd-dock { display: none; }
+  .runner { grid-template-columns: 30px minmax(0, 1fr) 60px; gap: 0 0.6rem; padding: 0.4rem 0.2rem; }
+  .runner > .saddlecloth { grid-row: 1; }
+  .runner > .horse-sprite-canvas { grid-column: 3; grid-row: 1 / span 2; width: 60px !important; }
+  .runner > .runner__who { grid-column: 2; grid-row: 1; align-self: center; }
+  .runner > .runner__who span { font-size: 0.8rem; }
+  .runner__facts { grid-column: 1 / 3; grid-row: 2; gap: 0 0.65rem; font-size: 0.78rem; }
+  .runner__prices { grid-column: 1 / -1; grid-row: 3; grid-auto-columns: minmax(0, 1fr); margin-top: 0.3rem; }
+  .runner:has(.runner__prices--1) { grid-template-columns: 30px minmax(0, 1fr) 84px; }
+  .runner:has(.runner__prices--1) > .horse-sprite-canvas { display: none; }
+  .runner__prices--1 { grid-column: 3; grid-row: 1 / span 2; margin: 0; }
+  .exotic-bar { bottom: 121px; }
+  .book-result__grid { grid-template-columns: minmax(0, 1fr); }
+  .book-result .game__result { font-size: 1.35rem; }
+}
+/* The narrowest phones, or Larger text: three pills do not fit side by side, and the chips and buttons sit closer. */
+@container table (max-width: 21.5rem) {
+  .tote-window .odds-note { grid-column: 1 / -1; grid-row: 3; justify-self: start; }
+  .tote-window > .wd-dock { grid-template-columns: 1fr auto minmax(0, auto); gap: 0.1rem 0.35rem; padding-inline: 0.6rem; }
+  .tote-window .wd-tools { gap: 0.2rem; }
+  .tote-window .wd-tool { width: 40px; }
+  .tote-window .btn.wd-go { padding-inline: 0.6rem; font-size: 1rem; }
+  .book-note, .exotic-bar { bottom: 8.1rem; }
+}
+
+/* A phone on its side: picture and chips on the left, the runners beside them. */
+@media (max-height: 500px) and (min-width: 620px) {
+  .tote-window > .game__top { margin-bottom: 0.4rem; }
+  .tote-window .game__top h1 { font-size: 1.3rem; }
+  .tote-window .game__top .dim { font-size: 0.82rem; }
+  .tote-window:not([data-phase="run"]) { grid-template: auto auto auto auto auto 1fr / minmax(0, 330px) minmax(0, 1fr); column-gap: 1rem; align-items: start; }
+  .tote-window > .game__top { grid-column: 1 / -1; }
+  .tote-window:not([data-phase="run"]) > .book-notices { grid-area: 2 / 2; }
+  .tote-window:not([data-phase="run"]) .book-room { display: contents; }
+  .tote-window:not([data-phase="run"]) :is(.race-view, .book-heading, .wd-dock) { position: sticky; grid-area: 2 / 1 / span 5; }
+  .tote-window:not([data-phase="run"]) :is(.race-view, .book-heading) { top: calc(var(--hud-h) + 0.4rem); }
+  .tote-window:not([data-phase="run"]) .race-view { height: 128px; }
+  .book-heading { z-index: 1; padding: 0.4rem 0.8rem 1.4rem; border-radius: var(--r-l) var(--r-l) 0 0; background: linear-gradient(rgba(16, 9, 23, 0.94), rgba(16, 9, 23, 0.72) 55%, transparent); pointer-events: none; }
+  .book-heading h2 { font-size: 1.05rem; line-height: 1.3; }
+  .book-heading p { overflow: hidden; color: var(--sand); font-size: 0.75rem; text-overflow: ellipsis; white-space: nowrap; }
+  .book-note { grid-area: 3 / 2; min-height: 2.8em; font-size: 0.9rem; }
+  .tote-window :is(.book-programme, .book-result) { grid-area: 4 / 2; }
+  .tote-window:not([data-phase="run"]) .book-slip { grid-area: 5 / 2; margin-top: 0.5rem; }
+  .tote-window:not([data-phase="run"]) > .wd-dock { top: calc(var(--hud-h) + 0.4rem + 134px); grid-template-columns: 1fr auto minmax(120px, auto); gap: 0 0.4rem; margin-top: 134px; padding: 0 0.6rem 0.4rem; border-radius: var(--r-l); }
+  .tote-window:not([data-phase="run"]) .wd-dock .wd-tray { grid-column: 1 / -1; grid-row: 1; }
+  .tote-window:not([data-phase="run"]) .wd-dock :is(.wd-tools, .wd-readout, .wd-go) { grid-row: 2; }
+  .tote-window:not([data-phase="run"]) .wd-readout { grid-column: 1; font-size: 0.8rem; line-height: 1.25; text-align: left; }
+  .tote-window:not([data-phase="run"]) .wd-tools { grid-column: 2; }
+  .tote-window:not([data-phase="run"]) .wd-tool { grid-template-columns: auto; min-width: 0; width: 44px; min-height: 46px; }
+  .tote-window :is(.wd-tool__label, kbd) { display: none; }
+  .tote-window[data-phase="result"] .wd-tools { display: none; }
+  .tote-window[data-phase="result"] .wd-readout { grid-column: 1 / 3; }
+  .runner { grid-template-columns: 30px minmax(0, 1fr) auto; gap: 0 0.6rem; padding-inline: 0; }
+  .runner > .horse-sprite-canvas { display: none; }
+  .runner__who strong { display: block; }
+  .runner__who span { font-size: 0.8rem; }
+  .runner__facts { grid-column: 2; gap: 0 0.5rem; font-size: 0.75rem; }
+  .runner__prices { grid-column: 3; grid-auto-columns: 55px; gap: 0.25rem; }
+  .tote--pick { min-width: 55px; }
+  .tote strong { font-size: 0.9rem; }
+  .book-programme .tabs > button { padding-inline: 0.5rem; }
+  .book-result__grid { grid-template-columns: minmax(0, 1fr); }
+  .exotic-bar { bottom: 0.4rem; }
+}
+
+/* ── The stables ────────────────────────────────────────────────────────── */
+
+.stable-yard { container: table / inline-size; gap: 0.8rem; }
+.stable-yard > .tabs { justify-self: start; }
+.stable-yard > .tabs > button { min-height: 44px; min-width: 104px; }
+.yard-room { display: grid; grid-template-columns: minmax(0, 1.75fr) minmax(290px, 1fr); gap: 1rem; }
+.yard-view { height: clamp(340px, min(44cqi, calc(var(--app-vh) - 400px)), 500px); }
+.yard-view.is-brushing { cursor: grab; touch-action: none; }
+.yard-view.is-brushing:active { cursor: grabbing; }
+.yard-tags { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.yard-tag { position: absolute; left: 0; top: 0; padding: 0.24rem 0.75rem; border: 1px solid rgba(255, 217, 138, 0.35); border-radius: 999px; background: rgba(16, 9, 23, 0.74); color: var(--cream); font-size: 0.86rem; font-weight: 600; white-space: nowrap; cursor: pointer; pointer-events: auto; }
+.yard-tag:hover, .yard-tag.is-chosen { border-color: var(--brass-300); background: rgba(120, 76, 24, 0.94); }
+.yard-brush { position: absolute; left: 50%; top: 0.9rem; display: grid; justify-items: center; gap: 0.35rem; width: 264px; padding: 0.6rem 0.8rem 0.4rem; translate: -50% 0; border-radius: 14px; background: rgba(16, 9, 23, 0.72); color: var(--cream); font-weight: 600; }
+.yard-brush__bar { width: 100%; height: 12px; border-radius: 999px; background: linear-gradient(90deg, var(--brass-300) calc(var(--done) * 100%), rgba(255, 233, 196, 0.16) calc(var(--done) * 100%)); box-shadow: 0 0 0 1px rgba(255, 233, 196, 0.35); }
+
+.horse-card { display: grid; align-content: start; gap: 0.7rem; margin: 0; }
+.horse-card__name { display: flex; align-items: center; gap: 0.6rem; }
+.horse-card__name h2 { flex: 1; min-width: 0; margin: 0; color: var(--brass-100); font-size: 1.8rem; overflow-wrap: anywhere; }
+.horse-card__name input { flex: 1; min-width: 0; }
+.horse-card__name .btn { min-height: 44px; }
+.horse-card p { margin: 0; }
+.horse-card__sub { color: var(--muted); }
+.horse-card__note { color: var(--cream); line-height: 1.5; }
+.horse-card__facts { display: grid; gap: 0.32rem; margin: 0; }
+.horse-card__facts div { display: grid; grid-template-columns: 6.4rem 1fr; gap: 0.6rem; line-height: 1.4; }
+.horse-card__facts dt { color: var(--muted); }
+.horse-card__facts dd { margin: 0; color: var(--sand); }
+.horse-card__runs { padding: 0.5rem 0.8rem; border-radius: var(--r-s); background: rgba(52, 195, 191, 0.14); color: var(--lagoon-300); }
+.horse-card__acts { display: flex; flex-wrap: wrap; gap: 0.6rem; }
+.yard-picker { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 0.5rem; }
+.yard-pick { display: grid; justify-items: center; gap: 0.1rem; min-width: 0; padding: 0.45rem 0.2rem 0.5rem; border: 1px solid transparent; border-radius: var(--r-m); background: var(--inset); color: var(--sand); font-size: 0.9rem; font-weight: 600; cursor: pointer; }
+.yard-pick span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.yard-pick:hover { background: rgba(255, 217, 138, 0.1); }
+.yard-pick[aria-pressed="true"] { border-color: var(--brass-300); background: rgba(226, 172, 74, 0.2); color: var(--brass-100); }
+.yard-pick canvas { max-width: 100%; }
+
+@container table (max-width: 900px) {
+  .yard-room { grid-template-columns: minmax(0, 1fr); }
+  .yard-picker { grid-template-columns: repeat(8, 88px); padding-bottom: 0.3rem; overflow-x: auto; }
+  .yard-view { height: clamp(260px, 62cqi, 420px); }
+}
+@container table (max-width: 560px) {
+  .stable-yard > .tabs { justify-self: stretch; }
+  .stable-yard > .tabs > button { min-width: 0; }
+  .stable-yard .game__top { flex-wrap: nowrap; align-items: flex-start; }
+  .yard-tag { padding: 0.15rem 0.55rem; font-size: 0.76rem; }
+}
+/* A phone on its side: the horse beside its card, with the tabs on the title line. */
+@media (max-height: 500px) and (min-width: 620px) {
+  .stable-yard { position: relative; gap: 0.5rem; }
+  .stable-yard .game__top .dim { display: none; }
+  .stable-yard > .tabs { position: absolute; right: 7rem; top: 0; }
+  .stable-yard > .tabs > button { min-width: 84px; }
+  .yard-room { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); }
+  .yard-view { position: sticky; top: calc(var(--hud-h) + 0.4rem); height: clamp(220px, calc(var(--app-vh) - var(--hud-h) - 88px), 340px); }
+}
+
+/* ── Your own horse names ───────────────────────────────────────────────── */
+
+.roster { display: grid; gap: 0.7rem; max-width: 760px; margin-inline: auto; }
+.roster h1, .roster p { margin: 0; }
+.roster__sample { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0; padding: 0; list-style: none; }
+.roster__sample li { padding: 0.25rem 0.75rem; border-radius: 999px; background: var(--inset); font-size: 0.9rem; }
+.roster__names { width: 100%; padding: 0.8rem 1rem; border: 1px solid var(--line-strong); border-radius: var(--r-m); background: var(--inset); color: var(--cream); font: inherit; line-height: 1.5; resize: vertical; }
+.roster__file { display: grid; gap: 0.4rem; color: var(--sand); }
+.roster__status:empty { display: none; }
+.roster__status.is-refused { color: var(--loss); }

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Referential-integrity check for the pixel RPG's world data.
+ * Referential-integrity check for the resort walk's world data.
  *
  * Loads every map, NPC, dialogue node, quest, trigger, and easter egg and
  * asserts they point at things that exist: dialogue ids resolve, encounters
@@ -19,24 +19,26 @@ const {
   buildMapLayersForId, doorsForMap, getMapDefinition, getNpcsForMap,
   installWorld, resolveNpcPosition,
 } = await import(join(rpgRoot, "js/systems/MapData.js"));
-const { HOSTED_ENCOUNTERS, TABLE_STAKE_ACTIVITIES } = await import(
-  join(rpgRoot, "js/systems/HostedEncounters.js"));
+const { HOSTED_ENCOUNTERS } = await import(join(rpgRoot, "js/systems/HostedEncounters.js"));
+const { interactables } = await import(join(rpgRoot, "js/world3d/dressing.js"));
+const { TILE } = await import(join(rpgRoot, "js/systems/MapTiles.js"));
 const { RPG_ITEMS } = await import(join(rpgRoot, "js/systems/Inventory.js"));
 const { DEX_REGISTRY, recordDex } = await import(join(rpgRoot, "js/systems/Dex.js"));
 const { QuestManager } = await import(join(rpgRoot, "js/systems/QuestManager.js"));
 const { DialogueManager } = await import(join(rpgRoot, "js/systems/DialogueManager.js"));
-const { ART_UNIT } = await import(join(rpgRoot, "js/systems/MapTiles.js"));
-const { findPath, nearestReachable } = await import(join(rpgRoot, "js/systems/Pathfinder.js"));
+const { PLAN, connections, routeBetween } = await import(join(rpgRoot, "js/systems/RoomGraph.js"));
+const { COUNTER_REACH, TALK_REACH, counterBetween, findPath, nearestReachable } = await import(join(rpgRoot, "js/systems/Pathfinder.js"));
 const {
-  artKeys, characterGrids, drawArtToCanvas, drawCharacterToCanvas,
-  groundTextureKeys, groundTileKey, CHAR_METRICS, FOOT_DROP,
-} = await import(join(rpgRoot, "js/systems/TextureFactory.js"));
-const {
-  HAIR_COLORS, OUTFIT_COLORS, SKIN_TONES, SPEAKER_PORTRAITS,
-  defaultAppearance, resolvePalette, resolveSpeakerPortrait,
+  HAIR_COLORS, OUTFIT_COLORS, SKIN_TONES, defaultAppearance, resolvePalette,
 } = await import(join(rpgRoot, "js/systems/CharacterAppearance.js"));
 const { DEALER_ROSTER } = await import(join(here, "..", "docs", "js", "dealers.js"));
 const jsRoot = join(here, "..", "docs", "js");
+const { CAST, castDealer, castForNpc, castForSpeaker } = await import(join(jsRoot, "gfx/cast.js"));
+const { HAIRSTYLES, OUTFITS } = await import(join(jsRoot, "gfx/people.js"));
+const { lookFromPalette, randomGuest } = await import(join(jsRoot, "gfx/looks.js"));
+const { crowdActors, turnCrowd, walkCrowd } = await import(join(rpgRoot, "js/world3d/crowd.js"));
+const { Chatter } = await import(join(rpgRoot, "js/systems/Chatter.js"));
+const { atThisHour, linesAt } = await import(join(rpgRoot, "js/systems/HourWords.js"));
 const { ARCHETYPES } = await import(join(rpgRoot, "js/systems/CharacterAppearance.js"));
 const {
   ARCHETYPE_PERKS, HIGH_ROLLER_SALON_CHIP_MIN, applyBuyInBonus, applyFirstSpinBonus, chosenArchetype,
@@ -55,10 +57,10 @@ const { buyInForSession, cashOutToBank, ensureBank } = await import(join(jsRoot,
 const { TIER_EXPERIENCE } = await import(join(jsRoot, "rewards-perks.js"));
 const { settleArchetypeChoice } = await import(join(rpgRoot, "js/systems/SaveAdapter.js"));
 const { settleSitting } = await import(join(rpgRoot, "js/systems/OverlayBase.js"));
-const { BlackjackOverlay } = await import(join(rpgRoot, "js/systems/EncounterBridge.js"));
-const { HoldemOverlay } = await import(join(rpgRoot, "js/systems/overlays/HoldemOverlay.js"));
-const { RouletteOverlay } = await import(join(rpgRoot, "js/systems/overlays/RouletteOverlay.js"));
-const { RhythmOverlay } = await import(join(rpgRoot, "js/systems/overlays/RhythmOverlay.js"));
+const { RHYTHM_PAID_SETS_PER_DAY, RHYTHM_SET_PAYOUT, RhythmOverlay, STAGE_KEYS } = await import(join(rpgRoot, "js/systems/overlays/RhythmOverlay.js"));
+const { VegasStripDriveOverlay } = await import(join(rpgRoot, "js/systems/overlays/VegasStripDriveOverlay.js"));
+const { DENTS, FARE, createStripDriveGame } = await import(join(rpgRoot, "js/systems/vegas-strip-drive.js"));
+const { namedKey } = await import(join(rpgRoot, "../js/arcade/engine/runner.js"));
 
 const readJson = (rel) => JSON.parse(readFileSync(join(rpgRoot, rel), "utf8"));
 const dialogues = readJson("js/data/dialogues.json");
@@ -79,13 +81,10 @@ const MAP_IDS = installWorld(world);
 const doors = MAP_IDS.flatMap((mapId) =>
   doorsForMap(mapId).map((d) => ({ ...d, mapId })));
 
-/** Bespoke pixel overlays, mirrored from EncounterBridge's alias table. */
-const BESPOKE = [
-  "blackjack", "holdem", "roulette", "house_of_blues", "rhythm",
-  "vegas_strip_drive",
-];
+/** Encounters with a screen of their own, mirrored from EncounterBridge's alias table. */
+const BESPOKE = ["house_of_blues", "rhythm", "vegas_strip_drive"];
 const ENCOUNTER_IDS = new Set([
-  ...BESPOKE, ...Object.keys(HOSTED_ENCOUNTERS), ...Object.keys(TABLE_STAKE_ACTIVITIES),
+  ...BESPOKE, ...Object.keys(HOSTED_ENCOUNTERS),
 ]);
 
 const failures = [];
@@ -140,6 +139,17 @@ for (const mapId of MAP_IDS) {
   }
   reachedFrom.set(mapId, seen);
 }
+/** Whether the player can walk somewhere close enough to talk, by the game's own rule. */
+const canTalkTo = (mapId, npc) => {
+  const { collision, ground } = layers.get(mapId);
+  for (const key of reachedFrom.get(mapId)) {
+    const [x, y] = key.split(",").map(Number);
+    const dist = Math.hypot(x - npc.x, y - npc.y);
+    if (dist < TALK_REACH) return true;
+    if (dist < COUNTER_REACH && counterBetween(collision, (cx, cy) => ground[cy]?.[cx] === TILE.WALL, { x, y }, npc)) return true;
+  }
+  return false;
+};
 const connected = (mapId, x, y) => reachedFrom.get(mapId)?.has(`${x},${y}`) ?? false;
 /** Standing next to a tile is enough to press E at it. */
 const adjacentToWalk = (mapId, x, y, test) =>
@@ -147,7 +157,7 @@ const adjacentToWalk = (mapId, x, y, test) =>
   [[0, -1], [0, 1], [-1, 0], [1, 0]].some(([dx, dy]) => test(mapId, x + dx, y + dy));
 
 /**
- * NPCs are allowed to occupy props — bar counters, kiosks, the cage window —
+ * People are allowed to occupy props — bar counters, kiosks, the cage window —
  * so what matters is that the player can stand next to them and press E.
  */
 const reachable = (mapId, x, y) => adjacentToWalk(mapId, x, y, connected);
@@ -276,8 +286,7 @@ for (const mapId of MAP_IDS) {
     check(!npcIds.has(npc.id), `${at}: duplicate npc id`);
     npcIds.add(npc.id);
     check(Boolean(npc.name), `${at}: missing name`);
-    check(reachable(mapId, npc.x, npc.y),
-      `${at}: nothing walkable next to (${npc.x},${npc.y}) — player can never reach them`);
+    check(canTalkTo(mapId, npc), `${at}: the player can never get close enough to (${npc.x},${npc.y}) to talk`);
 
     // Zone NPCs borrow the rotating dealer's dialogue, so they are exempt.
     if (!npc.zone) {
@@ -300,7 +309,7 @@ for (const mapId of MAP_IDS) {
     }
     for (let phase = 0; phase < 4; phase += 1) {
       const pos = resolveNpcPosition(npc, 720, phase);
-      check(reachable(mapId, pos.x, pos.y),
+      check(canTalkTo(mapId, pos),
         `${at}: phase ${phase} position (${pos.x},${pos.y}) is unreachable`);
     }
   }
@@ -364,6 +373,10 @@ const MENU_ONLY_ENCOUNTERS = new Set(["stats", "staff_manifest"]);
     }
   };
   for (const mapId of MAP_IDS) {
+    for (const use of interactables(mapId)) {
+      if (use.encounter) offered.add(use.encounter);
+      if (use.dialogue) walkDialogue(use.dialogue, new Set());
+    }
     for (const npc of getNpcsForMap(mapId)) {
       if (npc.encounter) offered.add(npc.encounter);
       walkDialogue(npc.dialogueId, new Set());
@@ -377,7 +390,7 @@ const MENU_ONLY_ENCOUNTERS = new Set(["stats", "staff_manifest"]);
       (spec.activityId === "bar" && offered.has("bar"))
     );
     check(offered.has(id) || viaVenuePicker || MENU_ONLY_ENCOUNTERS.has(id),
-      `encounter "${id}": routable but no NPC or dialogue branch opens it`);
+      `encounter "${id}": routable but nobody and nothing in the resort opens it`);
   }
 }
 
@@ -452,7 +465,7 @@ for (const [id, def] of Object.entries(quests)) {
     "players to the wrong NPC");
 }
 
-// The pit quest counts the seven rotating dealers, not every resort staff
+// The pit quest counts the rotating dealers, not every resort staff
 // entry in the staff dex.
 {
   const session = new PlayerSession({ chips: 1000 });
@@ -469,7 +482,7 @@ for (const [id, def] of Object.entries(quests)) {
   for (const dealer of DEALER_ROSTER) recordDex(session, "staff", dealer.id);
   qm.syncDerived();
   check(qm.isComplete("dealer_meet_and_greet"),
-    "dealer quest did not complete after meeting all seven dealers");
+    "dealer quest did not complete after meeting every dealer");
 }
 
 // The bar crawl counts the bars the NPCs actually send you to (Betty's, the
@@ -618,8 +631,16 @@ for (const [id, def] of Object.entries(quests)) {
 
   // The shared engine actually calls the perks (the creator promises them).
   const src = (rel) => readFileSync(join(jsRoot, rel), "utf8");
-  check(src("ui/slots-renderers.js").includes("applyFirstSpinBonus("), "slots settle path does not apply the first-spin perk");
-  check(src("activity-teardown.js").includes("applyFirstSpinBonus("), "slots teardown path does not apply the first-spin perk");
+  const { MACHINES } = await import(join(jsRoot, "slots.js"));
+  const { playSpin, sitDown } = await import(join(jsRoot, "ui/slot-play.js"));
+  const { STAKE_TIERS } = await import(join(jsRoot, "stakes.js"));
+  const spinner = chosen("weekend_warrior", 50_000);
+  const seat = { stakeTier: STAKE_TIERS.standard, slots: {} };
+  sitDown(seat, MACHINES[0]);
+  const spins = Array.from({ length: 400 }, () => playSpin(spinner, seat.slots, STAKE_TIERS.standard, 5));
+  const bonused = spins.filter((s) => s.bonus > 0);
+  check(bonused.length === 1 && bonused[0] === spins.find((s) => s.win > 0), "slots do not pay the first-spin perk once, on the first win");
+  check(src("activity-teardown.js").includes("standUp("), "slots teardown path does not file the settled session");
   check(src("ui/cashier-renderers.js").includes("applyBuyInBonus("), "cashier does not apply the buy-in perk");
   check(src("venues.js").includes("salonChipMinForSession("), "salon gate does not apply the High Roller perk");
   const creator = readFileSync(join(rpgRoot, "js/systems/CharacterCreator.js"), "utf8");
@@ -629,6 +650,25 @@ for (const [id, def] of Object.entries(quests)) {
   check(/Change outfit/.test(menuSrc) && /lockArchetype: chosen\b/.test(menuSrc)
     && /chosenArchetype\(this\.session\) != null/.test(menuSrc),
     "START menu wardrobe must lock the guest type once one is chosen");
+}
+
+// ── Your room has one number ──────────────────────────────────────────────
+{
+  const { renumbered, withRoomNumber } = await import(join(rpgRoot, "js/systems/RoomNumber.js"));
+  for (const roomNumber of [23010, 23016, 31038, 62023]) {
+    const session = { hotel: { roomNumber } };
+    const doors = ["100", "102", "104", "112", "116", "118", "120", "124", "130", "132", "134"].map((n) => withRoomNumber(`24-${n}`, session));
+    check(doors[5] === String(roomNumber), `room 24-118 reads as ${doors[5]}, but the hotel gave out ${roomNumber}`);
+    check(new Set(doors).size === doors.length, `two doors share a number: ${doors}`);
+    check(doors.every((n) => Math.floor(n / 1000) === Math.floor(roomNumber / 1000) && n % 1000 >= 1 && n % 1000 <= 40), `a door is off your floor: ${doors}`);
+  }
+  check(withRoomNumber("24th Floor. Twenty-fourth floor is mine.", { hotel: { roomNumber: 31020 } }) === "31st Floor. Thirty-first floor is mine.", "your floor is misnamed");
+  check(withRoomNumber("Your room is on twenty-four. Twenty-four floors up.", { hotel: { roomNumber: 62023 } }) === "Your room is on sixty-two. Sixty-two floors up.", "your floor is misnamed in words");
+  const plain = [{ p: "sofa", at: [1, 2] }, { p: "door", v: { n: "24-118" } }];
+  const signed = renumbered(plain, { hotel: { roomNumber: 23016 } });
+  check(signed[0] === plain[0] && signed[1].v.n === "23016" && plain[1].v.n === "24-118", "door plates are not renumbered cleanly");
+  const board = renumbered([{ rows: [["Guest rooms", "24"], ["Your suite", "24-118"]] }], { hotel: { roomNumber: 31020 } })[0].rows.map((row) => row[1]);
+  check(board.join() === "31,31020", `the lift directory sends you to ${board}`);
 }
 
 // ── HUD clock vs. world phase ─────────────────────────────────────────────
@@ -753,9 +793,10 @@ for (const [collection, entries] of Object.entries(DEX_REGISTRY)) {
   check(hasRpgProgress({ ...defaultRpgState(), mapVisits: { strip_sidewalk: 1 } }), "explored rooms are RPG progress");
 }
 
-// The RPG's own blackjack, hold'em and roulette tables pay the same pit-boss
-// comp as the web terminal when a sitting ends down (roll 0 always comps on a
-// tier that has the perk); winning sittings and the rhythm stage never do.
+// Blackjack, hold'em and roulette are dealt by the casino's own screens, whose
+// host pays the pit-boss comp. The stage and the drive settle here: a losing
+// table sitting comps (roll 0 always does on a tier with the perk), a winning
+// one never does, and neither does the stage.
 {
   const fakeRoot = () => ({ hidden: false, innerHTML: "", classList: { add() {}, remove() {} } });
   const chairman = () => {
@@ -765,67 +806,97 @@ for (const [collection, entries] of Object.entries(DEX_REGISTRY)) {
   };
   const minComp = TIER_EXPERIENCE.chairman.pitTopupMin;
   check(TIER_EXPERIENCE.chairman.pitTopupChance > 0 && minComp > 0, "fixture tier should have pit-boss comps");
-
-  const shown = [];
-  const hooks = { onClose() {}, onPitBossComp: (comp) => shown.push(comp.line) };
-  const cases = [
-    ["blackjack", (s) => {
-      const o = new BlackjackOverlay(fakeRoot(), s, hooks);
-      o._active = true;
-      o.game = { phase: "complete", roundOverEarly: false, humanNet: -5000 };
-      return o;
-    }],
-    ["holdem", (s) => {
-      const o = new HoldemOverlay(fakeRoot(), s, hooks);
-      o._active = true;
-      o.handsPlayed = 3;
-      o.sessionNet = -5000;
-      return o;
-    }],
-    ["roulette", (s) => {
-      const o = new RouletteOverlay(fakeRoot(), s, hooks);
-      o._active = true;
-      o.spins = 4;
-      o.sessionNet = -5000;
-      return o;
-    }],
-  ];
-  for (const [id, make] of cases) {
+  for (const id of ["blackjack", "holdem", "roulette"]) {
+    check(HOSTED_ENCOUNTERS[id]?.stakeFor === id, `${id}: the table must open on the shared screen with its own stakes`);
+    const shown = [];
     const s = chairman();
-    const overlay = make(s);
-    overlay.pitBossRoll = 0;
-    const before = s.wallet.balance;
-    const seen = shown.length;
-    overlay.close();
-    check(s.wallet.balance === before + minComp, `${id}: a losing sitting paid no pit-boss comp`);
+    settleSitting(s, id, -5000, 3, { onPitBossComp: (comp) => shown.push(comp.line) }, 0);
+    check(s.wallet.balance === 1000 + minComp, `${id}: a losing sitting paid no pit-boss comp`);
     check(s.wallet.transactions.at(-1)?.kind === "comp", `${id}: the pit-boss comp should be booked as a comp`);
-    check(shown.length === seen + 1 && /Pit boss comp/.test(shown.at(-1)), `${id}: the comp was not shown`);
+    check(shown.length === 1 && /Pit boss comp/.test(shown[0]), `${id}: the comp was not shown`);
     check((s.statFor(id).netWinnings ?? 0) === -5000, `${id}: the sitting's result was not recorded`);
   }
-
   const winner = chairman();
-  check(settleSitting(winner, "roulette", 400, 2, hooks, 0) === null && winner.wallet.balance === 1000,
+  check(settleSitting(winner, "roulette", 400, 2, {}, 0) === null && winner.wallet.balance === 1000,
     "a winning sitting paid a pit-boss comp");
-  const stage = new RhythmOverlay(fakeRoot(), chairman(), hooks);
-  check(settleSitting(stage.session, stage.activityId, -100, 1, hooks, 0) === null,
+  const stage = new RhythmOverlay(fakeRoot(), chairman(), {});
+  check(settleSitting(stage.session, stage.activityId, -100, 1, {}, 0) === null,
     "the House of Blues stage is not a pit game and should never comp");
 }
 
-// The rhythm stage's number keys: a held key's auto-repeat and modifier combos
+// The stage's number keys: a held key's auto-repeat and modifier combos
 // (Ctrl/Cmd/Alt+1) are not beats.
 {
   const pressed = [];
-  const fake = { _active: true, phase: "input", press: (pad) => pressed.push(pad) };
-  const key = (k, extra = {}) => RhythmOverlay.prototype._handleKey.call(fake, {
-    key: k, repeat: false, ctrlKey: false, metaKey: false, altKey: false, preventDefault() {}, ...extra,
-  });
+  const key = (k, extra = {}) => pressed.push(namedKey({ key: k, repeat: false, ctrlKey: false, metaKey: false, altKey: false, ...extra }, STAGE_KEYS));
   key("1");
   key("1", { repeat: true });
   key("2", { ctrlKey: true });
   key("2", { metaKey: true });
   key("3", { altKey: true });
   key("3");
-  check(JSON.stringify(pressed) === "[0,2]", `rhythm keys should ignore repeat and modifiers, got ${JSON.stringify(pressed)}`);
+  key("4");
+  check(JSON.stringify(pressed.filter(Boolean)) === '["lane0","lane2"]', `rhythm keys should ignore repeat and modifiers, got ${JSON.stringify(pressed)}`);
+}
+
+// The stage and the drive cost nothing, so each pays only a few times a resort
+// day, only for a finished run, and once per run.
+{
+  const root = { hidden: true, classList: { add() {}, remove() {} } };
+  const finish = (overlay, result) => { overlay.running = true; const out = overlay._finish(result); overlay._finish(result); return out; };
+
+  const stage = new RhythmOverlay(root, new PlayerSession({ chips: 100 }), {});
+  const song = (cleared) => ({ score: 4000, cleared, detail: { grade: "B" } });
+  finish(stage, song(false));
+  check(stage.session.wallet.balance === 100 && stage.paidSetsToday() === 0, "a song that falls apart should not tip");
+  for (let i = 0; i < RHYTHM_PAID_SETS_PER_DAY + 2; i++) finish(stage, song(true));
+  check(stage.session.wallet.balance === 100 + RHYTHM_SET_PAYOUT * RHYTHM_PAID_SETS_PER_DAY, `the band tipped ${stage.session.wallet.balance - 100}`);
+  check(stage.sessionNet === RHYTHM_SET_PAYOUT * RHYTHM_PAID_SETS_PER_DAY, "the stage's net should be what it paid");
+  stage.session.rpg.hobEncores.day -= 1;
+  check(stage.paidSetsToday() === 0, "a new resort day should refill the tip jar");
+
+  const cab = new VegasStripDriveOverlay(root, new PlayerSession({ chips: 100 }), {});
+  const ride = (fare, score = 900) => ({ score, fare, cleared: fare === FARE.cap, detail: { stages: fare ? 5 : 0 } });
+  finish(cab, ride(0));
+  check(cab.faresToday() === 0, "an unpaid drive should not use up a paid fare");
+  for (let i = 0; i < FARE.perDay + 2; i++) finish(cab, ride(FARE.cap, 5000 + i));
+  check(cab.session.wallet.balance === 100 + FARE.cap * FARE.perDay, `the drive paid ${cab.session.wallet.balance - 100}`);
+  check(cab.session.rpg.stripDriveBest === 5000 + FARE.perDay + 1, "the best drive should be kept after the paid fares run out");
+
+  // Drive the whole boulevard with no traffic: the throttle has to matter, and
+  // the fare can never pass its cap.
+  const real = { raf: globalThis.requestAnimationFrame, caf: globalThis.cancelAnimationFrame };
+  globalThis.requestAnimationFrame = () => 1;
+  globalThis.cancelAnimationFrame = () => {};
+  const pen = new Proxy({}, { get: (t, k) => (k in t ? t[k] : () => pen), set: () => true });
+  const drive = (setup, input) => {
+    const run = createStripDriveGame({ getContext: () => pen }, {}, { auto: true, countdown: 0, listen: false });
+    run.start();
+    const { game } = run;
+    setup(game);
+    for (let i = 0; i < 120 * 300 && !game.over; i++) game.step(1 / 120, input(game));
+    run.stop();
+    return game;
+  };
+  const steer = (g, up) => { const want = 0.26 + g.slice(g.z + 40).curve * 5; return { up, down: false, left: g.x > want + 0.04, right: g.x < want - 0.04, axis: 0 }; };
+  const empty = (g) => { g.cars = []; };
+  const flatOut = drive(empty, (g) => steer(g, true));
+  check(flatOut.arrived && flatOut.fare <= FARE.cap && flatOut.dents === 0, `an open road driven flat out should arrive (reached ${flatOut.stage}, fare ${flatOut.fare})`);
+  const dawdle = drive(empty, (g) => steer(g, g.speed < 38));
+  check(!dawdle.arrived, "cruising at half speed should run out of time");
+  const parked = drive(empty, () => ({ axis: 0 }));
+  check(parked.stage === 0 && parked.fare === 0, "sitting at the kerb should earn nothing");
+
+  // A car is hit when the two overlap, and passed when they do not.
+  const meets = (x) => drive((g) => { g.cars = [{ x, z: 60, speed: 0, lane: 0, kind: "sedan", passed: false }]; g.finish = 0; }, (g) => { if (g.z > 90) g.over = true; return { up: true, axis: 0 }; });
+  check(meets(0.26).dents === 1, "driving into a car should dent once");
+  check(meets(-0.76).dents === 0 && meets(-0.26).dents === 0, "a car in another lane should not touch");
+
+  // The last dent ends the drive and costs the tips, never the landmarks already reached.
+  const wrecked = drive((g) => { Object.assign(g, { stage: 2, dents: DENTS - 1, chips: 40, close: 9 }); g.cars = [{ x: 0.26, z: 60, speed: 0, lane: 0, kind: "sedan", passed: false }]; }, () => ({ up: true, axis: 0 }));
+  check(wrecked.over && !wrecked.arrived && wrecked.fare === 2 * FARE.stage, `a wreck after two landmarks should pay for two landmarks (paid ${wrecked.fare})`);
+  globalThis.requestAnimationFrame = real.raf;
+  globalThis.cancelAnimationFrame = real.caf;
 }
 
 // A web-terminal save with no RPG blob must keep casino progress and be
@@ -910,129 +981,143 @@ for (const mapId of MAP_IDS) {
   }
 }
 
-// ── Art ───────────────────────────────────────────────────────────────────
-// The drawers run at boot on the main thread, so a single bad palette lookup
-// takes the whole overworld down. Draw every one of them here, off the wire.
+// ── Resort map ────────────────────────────────────────────────────────────
 {
-  /** A 2D context that records rectangles instead of painting them. */
-  const recorder = () => {
-    const rects = [];
-    const ctx = {
-      imageSmoothingEnabled: true,
-      fillStyle: "",
-      clearRect() {},
-      fillRect(x, y, w, h) { rects.push({ x, y, w, h, style: ctx.fillStyle }); },
-    };
-    return { width: 0, height: 0, getContext: () => ctx, rects };
-  };
-
-  const drawn = (label, draw) => {
-    const canvas = recorder();
-    try {
-      draw(canvas);
-    } catch (err) {
-      fail(`art ${label}: threw ${err.message}`);
-      return null;
-    }
-    check(canvas.rects.length >= 4, `art ${label}: drew almost nothing`);
-    return canvas;
-  };
-
-  for (const key of artKeys()) {
-    const canvas = drawn(`sprite ${key}`, (c) => drawArtToCanvas(c, key));
-    if (!canvas || !key.startsWith("tile_")) continue;
-    // A floor tile with a hole in it shows the void through the map.
-    const cell = canvas.width / ART_UNIT;
-    const covered = new Set();
-    for (const r of canvas.rects) {
-      if (r.style.startsWith("rgba")) continue;
-      for (let y = r.y / cell; y < (r.y + r.h) / cell; y += 1) {
-        for (let x = r.x / cell; x < (r.x + r.w) / cell; x += 1) covered.add(`${x},${y}`);
-      }
-    }
-    check(covered.size === ART_UNIT * ART_UNIT,
-      `art ${key}: ${ART_UNIT * ART_UNIT - covered.size} of ${ART_UNIT * ART_UNIT} pixels ` +
-      "are transparent — ground tiles must be fully opaque");
+  for (const id of MAP_IDS) check(PLAN[id] != null, `resort map: ${id} has no place on the plan`);
+  for (const id of Object.keys(PLAN)) check(knownMap(id), `resort map: "${id}" is not a room`);
+  check(connections().length >= MAP_IDS.length - 1, "resort map: some rooms have no lines to them");
+  for (const id of MAP_IDS) {
+    const route = routeBetween(RPG_START_MAP, id);
+    check(route[0] === RPG_START_MAP && route.at(-1) === id, `resort map: no route from the start to ${id}`);
+    route.slice(1).forEach((room, i) => check(doorsForMap(route[i]).some((d) => d.targetMap === room),
+      `resort map: the route to ${id} walks through a wall between ${route[i]} and ${room}`));
   }
 }
 
-// ── Characters ────────────────────────────────────────────────────────────
-// Procedural tuxedo grids at 32×44. A dropped character in a row shears the
-// rest of the sprite, so every grid is checked for width and legend coverage.
+// ── Story quests ──────────────────────────────────────────────────────────
 {
-  const grids = characterGrids();
-  const legend = new Set([...grids.legend, "."]);
-  const shape = (label, rows, expected) => {
-    check(rows.length === expected,
-      `art ${label}: ${rows.length} rows, expected ${expected}`);
-    rows.forEach((row, index) => {
-      check(row.length === grids.rowWidth,
-        `art ${label} row ${index}: ${row.length} pixels, expected ${grids.rowWidth}`);
-      const stray = [...row].find((ch) => !legend.has(ch));
-      check(stray === undefined,
-        `art ${label} row ${index}: "${stray}" is not in the palette legend`);
+  for (const [id, def] of Object.entries(quests)) {
+    if (def.map) check(knownMap(def.map), `quest ${id}: unknown map "${def.map}"`);
+    if (!def.steps) continue;
+    check(def.target === def.steps.length, `quest ${id}: target must equal its number of steps`);
+    def.steps.forEach((step, i) => {
+      check(knownMap(step.map), `quest ${id} step ${i + 1}: unknown map "${step.map}"`);
+      if (step.npc) check(getNpcsForMap(step.map).some((n) => n.id === step.npc), `quest ${id} step ${i + 1}: ${step.npc} is not in ${step.map}`);
+      check(Object.keys(step.when ?? {}).length === 1, `quest ${id} step ${i + 1}: needs exactly one condition`);
     });
+  }
+  const session = new PlayerSession({ chips: 1000 });
+  const done = [];
+  const qm = new QuestManager(session, { onComplete: (id) => done.push(id) });
+  qm.loadRegistry(quests);
+  const rpg = session.ensureRpgState();
+  check(qm.objective()?.id === "first_night" && qm.objective().npc === "chip_chandler", "a new guest should be sent to Chip first");
+  check(qm.markerFor("chip_chandler") === "?" && qm.markerFor("doorman_dante") === "!", "quest markers are missing");
+  // Doing a later step early must not skip the ones before it.
+  rpg.mapVisits.mandalay_beach = 1;
+  qm.syncDerived();
+  check(qm.stage("first_night") === 0, "a story quest skipped a step");
+  rpg.flags.tutorial_complete = true;
+  session.hotel.foundReservation = true;
+  qm.syncDerived();
+  check(qm.objective().map === "main_resort", "the story did not move on to the pit");
+  session.statFor("blackjack").handsOrBets = 1;
+  orderBarVenueDrink(session, "betty_bar", "betty_rail_whiskey", createBarRound("betty_bar"));
+  qm.syncDerived();
+  check(qm.objective().map === "guest_room", "the beach visited early should count when its turn comes");
+  const before = session.wallet.balance;
+  rpg.mapVisits.guest_room = 1;
+  qm.syncDerived();
+  check(done.includes("first_night") && session.wallet.balance === before + quests.first_night.rewardChips, "finishing the story paid no reward");
+  check(session.wallet.transactions.at(-1).kind === "comp", "a quest reward should be booked as a comp, not a win");
+  qm.syncDerived();
+  check(session.wallet.balance === before + quests.first_night.rewardChips, "a quest paid twice");
+}
+
+// ── People ────────────────────────────────────────────────────────────────
+// Every person must resolve to a complete look the 3D figure and portrait can draw.
+{
+  const whole = (label, look) => {
+    check(look != null, `look ${label}: missing`);
+    if (!look) return;
+    check(OUTFITS.includes(look.outfit), `look ${label}: unknown outfit "${look.outfit}"`);
+    check(HAIRSTYLES.includes(look.hairstyle), `look ${label}: unknown hair style "${look.hairstyle}"`);
+    for (const part of ["skin", "hair", "color"]) check(Number.isInteger(look[part]), `look ${label}: ${part} is not a colour`);
   };
-  for (const [dir, rows] of Object.entries(grids.body)) shape(`body ${dir}`, rows, grids.bodyRows);
-  grids.legs.forEach((rows, frame) => shape(`legs #${frame}`, rows, grids.legRows));
+  for (const [id, look] of Object.entries(CAST)) if (!look.object) whole(`cast ${id}`, look);
+  for (const dealer of DEALER_ROSTER) {
+    check(CAST[dealer.id] != null, `dealer ${dealer.id} has no look of their own`);
+    whole(`dealer ${dealer.id}`, castDealer(dealer));
+  }
+  for (const mapId of MAP_IDS) {
+    for (const npc of getNpcsForMap(mapId)) check(npc.zone || castForNpc(npc) != null, `${mapId}/${npc.id}: has no look of their own`);
+  }
+  check(castForSpeaker("Resort") === null, "notices from the resort should not wear a face");
 
   const base = defaultAppearance("weekend_warrior");
-  check(base.outfit === "tuxedo", `default outfit is ${base.outfit}, expected tuxedo`);
   for (const archetype of ["weekend_warrior", "high_roller", "convention_goer", "local"]) {
-    check(defaultAppearance(archetype).outfit === "tuxedo",
-      `${archetype} default outfit is not tuxedo`);
+    check(defaultAppearance(archetype).outfit === "tuxedo", `${archetype} default outfit is not tuxedo`);
+    whole(`player ${archetype}`, lookFromPalette(resolvePalette(defaultAppearance(archetype)), archetype));
   }
-  check(OUTFIT_COLORS.some((o) => o.id === "tuxedo"), "OUTFIT_COLORS missing tuxedo");
-
   const samples = [
-    ...["weekend_warrior", "high_roller", "convention_goer", "local"].map(defaultAppearance),
     ...SKIN_TONES.map((s) => ({ ...base, skin: s.id })),
     ...HAIR_COLORS.map((h) => ({ ...base, hair: h.id })),
     ...OUTFIT_COLORS.map((o) => ({ ...base, outfit: o.id })),
   ];
+  const drawn = new Set(samples.map((a) => JSON.stringify(lookFromPalette(resolvePalette(a), "local"))));
+  check(drawn.size === new Set(samples.map((a) => JSON.stringify(a))).size, "two wardrobe choices look the same on the player");
+  const plain = JSON.stringify(lookFromPalette(resolvePalette(base), "local"));
+  const worn = Object.keys(RPG_ITEMS).filter((id) => RPG_ITEMS[id].wearable).map((id) => JSON.stringify(lookFromPalette(resolvePalette(base), "local", id)));
+  check(new Set([plain, ...worn]).size === worn.length + 1, "a wearable souvenir does not show on the player");
+  check(JSON.stringify(randomGuest("a")) === JSON.stringify(randomGuest("a")), "a guest should look the same every visit");
+}
 
-  /** A 2D context that records rectangles instead of painting them. */
-  const recorder = () => {
-    const rects = [];
-    const ctx = {
-      imageSmoothingEnabled: true,
-      fillStyle: "",
-      clearRect() {},
-      fillRect(x, y, w, h) { rects.push({ x, y, w, h, style: ctx.fillStyle }); },
-    };
-    return { width: 0, height: 0, getContext: () => ctx, rects };
-  };
-  const drawn = (label, draw) => {
-    const canvas = recorder();
-    try {
-      draw(canvas);
-    } catch (err) {
-      fail(`art ${label}: threw ${err.message}`);
-      return null;
+// ── Crowd walks and small talk ────────────────────────────────────────────
+{
+  // A guest walks to the end of a path and back; only a closed path goes from its end to its start.
+  const legs = (guest) => {
+    const [walker] = crowdActors("test", [{ look: {}, ...guest }]);
+    const seen = [];
+    let leg = walker.leg;
+    for (let i = 0; i < 4000 && seen.length < guest.path.length * 3; i += 1) {
+      walkCrowd([walker], 0.1, { x: -50, z: -50 });
+      if (walker.leg !== leg) { seen.push([leg, walker.leg]); leg = walker.leg; }
     }
-    check(canvas.rects.length >= 4, `art ${label}: drew almost nothing`);
-    return canvas;
+    return seen;
   };
+  const open = [[2, 2], [6, 2], [6, 6]];
+  check(legs({ path: open }).every(([a, b]) => Math.abs(a - b) === 1), "an open path is cut short from its end to its start");
+  check(legs({ path: open, loop: true }).some(([a, b]) => a === 2 && b === 0), "a loop does not close");
 
-  for (const appearance of samples) {
-    const palette = resolvePalette(appearance);
-    const label = `${appearance.skin}/${appearance.hair}/${appearance.outfit}`;
-    for (const dir of ["down", "up", "left", "right"]) {
-      for (const frame of [0, 1, 2]) {
-        drawn(`player ${label} ${dir}#${frame}`,
-          (c) => drawCharacterToCanvas(c, palette, dir, frame));
-      }
-    }
-  }
-  for (const speaker of Object.keys(SPEAKER_PORTRAITS)) {
-    drawn(`portrait ${speaker}`,
-      (c) => drawCharacterToCanvas(c, resolveSpeakerPortrait(speaker)));
-  }
+  const chatter = Object.assign(Object.create(Chatter.prototype), { mapId: "test", bags: new Map(), order: new Map(), rand: Math.random, voices: { lines: [..."abcdefgh"] } });
+  const heard = Array.from({ length: 80 }, () => chatter._draw(false));
+  check(heard.every((line, i) => !heard.slice(Math.max(0, i - 3), i).includes(line)), "small talk repeats itself within a few lines");
 
-  // Feet-origin sprites use FOOT_DROP 0; the collision box must still fit.
-  check(FOOT_DROP === 0, `FOOT_DROP is ${FOOT_DROP}, expected 0 for feet-origin tuxedo sprites`);
-  check(CHAR_METRICS.feet.y + CHAR_METRICS.feet.h <= CHAR_METRICS.height,
-    "the collision box for the feet falls outside the frame");
+  // A line that names an hour waits for it, and the others are heard at any.
+  const day = Object.assign(Object.create(Chatter.prototype), { mapId: "test", root: null, bubbles: [], wait: 99, bags: new Map(), order: new Map(), rand: Math.random,
+    voices: { lines: ["any", { say: "noon", when: [1] }, { say: "night", when: [2, 3] }, ["a", "b"], { say: ["c", "d"], when: [3] }] } });
+  const at = (id) => { day.update({ dayPhase: { id }, _blocked: () => false, view: {} }, 0.01); return [false, true].map((pair) => [...new Set(Array.from({ length: 12 }, () => [day._draw(pair)].flat().join("/")))].sort().join()); };
+  check(at(0).join() === "any,a/b", "an overheard line names an hour it is not");
+  check(at(1).join() === "any,noon,a/b", "the lines for midday are not heard at midday");
+  check(at(3).join() === "any,night,a/b,c/d", "the lines for the night are not heard at night");
+
+  check(["Good morning, and in.", "Good afternoon, and in.", "Good evening, and in.", "Good evening, and in."].every((line, id) => atThisHour("Good evening, and in.", id) === line), "a greeting does not follow the clock");
+  check(atThisHour("Evening, honey.", 0) === "Morning, honey." && atThisHour("An evening out", 0) === "An evening out", "only a greeting changes with the hour");
+  check(linesAt(["any", { say: "noon", when: [1] }], 1).join() === "any,noon" && linesAt(["any", { say: "noon", when: [1] }], 3).join() === "any" && linesAt("one").join() === "one", "a thing says a line of another hour");
+
+  // A new part of the day brings its own guests: they come in and go out by the doors, on foot, and those who stay are left in peace.
+  const crowd = [{ at: [3.5, 3.5], look: {} }, { at: [6.5, 3.5], look: {}, when: [2, 3] }, { at: [6.5, 6.5], look: {}, when: [0, 1], y: 0.4, r: 90 }];
+  const ids = (phase) => crowdActors("test", crowd, 1, phase).map((a) => a.id).join();
+  check(ids(1) === "guest:0,guest:2" && ids(3) === "guest:0,guest:1" && ids(null) === "guest:0,guest:1,guest:2", "a guest is there at the wrong hour");
+  const room = new Map(crowdActors("test", crowd, 1, 1).map((a) => [a.id, a])); room.set("player", { id: "player", x: 1, z: 1 }); const doors = [{ x: 0, y: 5 }, { x: 9, y: 9 }]; const stays = { ...room.get("guest:0") };
+  const straight = (a, b) => { const out = []; for (let { x, y } = a; x !== b.x || y !== b.y;) { x += Math.sign(b.x - x); if (x === b.x) y += Math.sign(b.y - y); out.push({ x, y }); } return out; };
+  const pass = (seconds) => { let far = 0; for (let t = 0; t < seconds; t += 0.05) { const before = new Map([...room.values()].map((a) => [a.id, a.visible === false ? null : [a.x, a.z]])); for (const id of walkCrowd([...room.values()], 0.05)) { const a = room.get(id); check(doors.some((d) => Math.hypot(d.x + 0.5 - a.x, d.y + 0.5 - a.z) < 0.1), "a guest vanishes in the middle of the room"); room.delete(id); } for (const a of room.values()) if (before.get(a.id)) far = Math.max(far, Math.hypot(a.x - before.get(a.id)[0], a.z - before.get(a.id)[1])); } return far; };
+  turnCrowd(room, crowdActors("test", crowd, 1, 2), doors, straight);
+  check(room.get("guest:1").visible === false && doors.some((d) => d.x + 0.5 === room.get("guest:1").x && d.y + 0.5 === room.get("guest:1").z), "a guest of the new hour appears out of nothing");
+  check(pass(90) < 0.12, "a guest jumps on the way to the door"); check([...room.keys()].join() === "guest:0,player,guest:1", "the guests of the last hour are still there");
+  check(room.get("guest:1").x === 6.5 && room.get("guest:1").z === 3.5 && !room.get("guest:1").errand && room.get("guest:0").x === stays.x && room.get("guest:0").z === stays.z, "the guests of the new hour do not find their places");
+  turnCrowd(room, crowdActors("test", crowd, 1, 0), doors, straight); pass(3); turnCrowd(room, crowdActors("test", crowd, 1, 1), doors, straight); pass(90);
+  const sitter = room.get("guest:2"); check([...room.keys()].sort().join() === "guest:0,guest:2,player" && sitter.y === 0.4 && Math.abs(sitter.facing - Math.PI / 2) < 1e-6, "a guest called back at the door does not take the old seat");
 }
 
 // ── Casino door chain (feet tile reachability) ────────────────────────────
@@ -1041,8 +1126,10 @@ for (const mapId of MAP_IDS) {
     ["strip_sidewalk", 15, 2, "registration_lobby", 15, 26],
     ["strip_sidewalk", 15, 27, "strip_luxor", 15, 3],
     ["strip_luxor", 15, 27, "strip_excalibur", 15, 3],
-    ["strip_luxor", 2, 9, "luxor_atrium", 26, 15],
-    ["strip_excalibur", 2, 9, "excalibur_courtyard", 26, 15],
+    ["strip_luxor", 27, 9, "luxor_atrium", 26, 15],
+    ["luxor_atrium", 27, 15, "strip_luxor", 26, 9],
+    ["strip_excalibur", 27, 9, "excalibur_courtyard", 26, 15],
+    ["excalibur_courtyard", 27, 15, "strip_excalibur", 26, 9],
     ["registration_lobby", 15, 3, "main_resort", 15, 26],
     ["main_resort", 15, 27, "registration_lobby", 15, 4],
     ["registration_lobby", 15, 27, "strip_sidewalk", 15, 5],

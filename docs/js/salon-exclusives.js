@@ -1,7 +1,4 @@
-/**
- * High Limit Salon exclusive catalog — tables, slots, and sportsbook desks
- * that never appear on the main floor.
- */
+/** What the High Limit Salon keeps for itself: its tables, slots and sports desk. */
 
 import { STAKE_TIERS } from "./stakes.js";
 
@@ -23,32 +20,36 @@ export function isSalonOnlySlot(machineOrId) {
 export const SALON_TABLE_GAMES = [
   {
     id: "salon_blackjack",
-    label: "Private Shoe Blackjack",
-    blurb: "Eight-deck shoe, salon felt, $500 floor courtesy.",
+    label: "Private blackjack",
+    blurb: "Your own table and nobody at third base. Hands from $500.",
+    art: "tables",
     activityId: "blackjack",
     nextView: "blackjack-menu",
     activityMin: 500,
   },
   {
     id: "salon_holdem",
-    label: "Salon No-Limit Hold'em",
-    blurb: "Velvet pit — bots who know what a real raise looks like.",
+    label: "No-limit Hold'em",
+    blurb: "A closed game with room to raise. Sit down with $500 or more.",
+    art: "tables",
     activityId: "holdem",
     nextView: "holdem-menu",
     activityMin: 500,
   },
   {
     id: "salon_roulette",
-    label: "Salon French Roulette",
-    blurb: "Single-zero energy on an American wheel narrative. Minimums bite.",
+    label: "Salon roulette",
+    blurb: "Half your even-money bet comes back when zero lands. Bets from $250.",
+    art: "roulette",
     activityId: "roulette",
     nextView: "roulette",
     activityMin: 250,
   },
   {
     id: "salon_craps",
-    label: "Whale Craps Pit",
-    blurb: "Hard ways and harder stares. Pass line from $250.",
+    label: "Salon craps",
+    blurb: "The whole rail to yourself, with 10 times odds. Pass line from $250.",
+    art: "craps",
     activityId: "craps",
     nextView: "craps",
     activityMin: 250,
@@ -56,7 +57,7 @@ export const SALON_TABLE_GAMES = [
 ];
 
 /**
- * Exclusive sportsbook / futures board — only dealt from the salon desk.
+ * Exclusive sportsbook / futures board, only dealt from the salon desk.
  * Shaped like sports_scenarios entries so sportSimulator can materialize them.
  */
 export const SALON_SPORTS_SCENARIOS = {
@@ -82,7 +83,7 @@ export const SALON_SPORTS_SCENARIOS = {
         { id: "salon-mvp", label: "Salon prop: opening drive TD", yesOdds: 140, noOdds: -160 },
         { id: "salon-cover", label: "Raiders cover + live champagne", yesOdds: 105, noOdds: -125 },
       ],
-      label: "Chiefs @ Raiders — Whale Line",
+      label: "Chiefs at Raiders",
       status: "scheduled",
       settled: false,
       live: false,
@@ -106,7 +107,7 @@ export const SALON_SPORTS_SCENARIOS = {
       props: [
         { id: "salon-triple", label: "Any player triple-double", yesOdds: 220, noOdds: -280 },
       ],
-      label: "Celtics @ Lakers — Private Board",
+      label: "Celtics at Lakers",
       status: "scheduled",
       settled: false,
       live: false,
@@ -127,7 +128,7 @@ export const SALON_SPORTS_SCENARIOS = {
         { id: "salon-finish", label: "Fight ends inside distance", yesOdds: -130, noOdds: 110 },
         { id: "salon-round", label: "Ends in round 1", yesOdds: 250, noOdds: -320 },
       ],
-      label: "UFC Main — Salon Ticket",
+      label: "UFC main event",
       status: "scheduled",
       settled: false,
       live: false,
@@ -154,7 +155,7 @@ export const SALON_SPORTS_SCENARIOS = {
       props: [
         { id: "salon-ot", label: "Super Bowl goes to OT", yesOdds: 900, noOdds: -1400 },
       ],
-      label: "Conference futures — salon chalk",
+      label: "Conference futures",
       status: "scheduled",
       settled: false,
       live: false,
@@ -181,7 +182,7 @@ export const SALON_SPORTS_SCENARIOS = {
       props: [
         { id: "salon-eagle", label: "Eagle on 18 Sunday", yesOdds: 400, noOdds: -550 },
       ],
-      label: "Sunday board — private outright",
+      label: "Sunday outright",
       status: "scheduled",
       settled: false,
       live: false,
@@ -205,7 +206,7 @@ export const SALON_SPORTS_SCENARIOS = {
       props: [
         { id: "salon-bagel", label: "Any set at 6-0", yesOdds: 275, noOdds: -350 },
       ],
-      label: "Center court — salon only",
+      label: "Center court",
       status: "scheduled",
       settled: false,
       live: false,

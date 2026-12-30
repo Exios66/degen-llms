@@ -1,4 +1,4 @@
-"""Las Vegas local time — Pacific Time (America/Los_Angeles), two hours behind Central."""
+"""Las Vegas local time: Pacific Time (America/Los_Angeles), two hours behind Central."""
 
 from __future__ import annotations
 

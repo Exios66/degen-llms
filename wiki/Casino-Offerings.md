@@ -1,138 +1,107 @@
 # Casino Offerings
 
-A complete catalog of everything on the Mandalay Bay casino floor and resort.
+Everything you can play and visit at The Mandalay Bay, on one page.
 
-Eight floors, twelve activities, one chip wallet:
+![The casino lobby, with a picture card for each floor and the resort around it](https://raw.githubusercontent.com/Exios66/degen-llms/main/docs/assets/screenshots/lobby.jpg)
 
-| Floor | Activities | Min bet |
-|-------|------------|---------|
-| **Table Games** | Blackjack, Texas Hold'em, Mandalay Roulette, Craps | 5–10 chips |
-| **Slot Machines** | 37 machines (14 main floor, 3 High Limit Salon, 20 Strip destination) | 1 chip |
-| **Lottery Counter** | Pick 3, Pick 4, Mega draw, scratchers | Varies |
-| **Sports Book** | Scenario board, parlays/futures + prediction markets | 10 chips |
-| **Trading Floor** | Futures & call/put options (NYSE, commodities, crypto) | 25 chips |
-| **Arcade Alley** | CRT cabinets — Strip Cross, Neon Invaders, Breakout, Showgirl Beat | 5 chips |
-| **Racing Pavilion** | Mandalay Racing (thoroughbred sim) | 5 chips |
-| **Equestrian Arena** | Dressage competition, show jumping | 5 chips |
+_Unofficial fan-made parody; not affiliated with or endorsed by MGM Resorts or any other brand named. For adults 18 and over. All chips are play money._
+
+There are eight gaming floors, twelve games and one wallet. You can reach them all from [the casino](https://exios66.github.io/degen-llms/), from [the resort walk](Resort-Walk), or from the Python CLI.
+
+| Floor | What is there | Smallest bet |
+|-------|---------------|--------------|
+| **Table Games** | Blackjack, Texas Hold'em, roulette, craps | 5 or 10 chips |
+| **Slot Machines** | 37 machines | 1 chip |
+| **Lottery Counter** | Scratch tickets, digit draws, a jackpot draw | 2 chips |
+| **Sports Book** | Games, futures, parlays, boxing, prediction markets | 10 chips |
+| **Trading Floor** | Options and futures | 25 chips |
+| **Arcade Alley** | Four cabinets and a prize counter | 5 chips |
+| **Racing Pavilion** | Thoroughbred racing and the stables | 5 chips |
+| **Equestrian Arena** | Dressage and show jumping | 5 chips |
+
+Every betting game has an **odds card** that shows what each bet pays, how often it wins and what it costs you. The **Odds room** in the lobby compares them all. See [RNG and Fairness](RNG-and-Fairness).
 
 ## Stake tiers
 
-Choose a tier before playing any machine or table. Each tier sets min/max wagers for the session:
+Choose a tier before you play. It sets the size of your bets.
 
-| Tier | Tables | Slots | Notes |
-|------|--------|-------|-------|
-| Penny & Low Limit | $1+ (no max) | $1 – $25 | Micro stakes |
-| Standard | $5+ (no max) | $5 – $100 | Main floor |
-| High Limit | $25+ (no max) | $25 – $500 | High-limit room |
-| **401K Contribution** | **$542+ (no max)** | **$542 – $6,500** | Avg. U.S. employee deferral |
-| **High Roller / No Limit** | **$2,500 – bankroll** | **bankroll** | Salon stakes — no table maximum |
+| Tier | Tables | Slots |
+|------|--------|-------|
+| Penny and Low Limit | From $1 | $1 to $25 |
+| Standard | From $5 | $5 to $100 |
+| High Limit | From $25 | $25 to $500 |
+| 401(k) Contribution | From $542 | $542 to $6,500 |
+| High Roller / No Limit | From $2,500 | From $2,500 |
 
-Cashier: buy up to **$1,000,000** chips per purchase. Cash out to the **private offshore account** up to **$1,000,000,000** per transfer. Offshore withdraws scale with MGM Rewards (Sapphire $1M → Chairman $1B).
+Tables have no maximum. If a game's own minimum is higher than the tier's, the game's applies. A lottery ticket has a fixed price that grows with the tier.
 
-## Table Games
+## The floors
 
 ### Blackjack
 
-Classic Vegas 21 — solo or full table with AI players. 6-deck shoe, H17, 3:2 blackjack, double/split/surrender/insurance.
-
-→ [Blackjack](Blackjack)
+A blackjack pays 3 to 2. Play a quick hand, or set up your own table with one to eight decks and up to six other players. There are two side bets, hints that explain the best play, and a card counting trainer. See [Blackjack](Blackjack).
 
 ### Texas Hold'em
 
-No-limit 5-player table (you + 4 bots). Full street flow: preflop → flop → turn → river. Custom raise amounts and all-in supported. Buy-in persists across hands.
+No-limit poker with no rake, against one to four guests who each have their own style. See [Table Games](Table-Games#texas-holdem).
 
-→ [Table Games](Table-Games)
+### Roulette
 
-### Mandalay Roulette
-
-European single-zero wheel (0–36). Straight-up numbers (35:1), red/black, odd/even, low/high (1:1), and dozens (2:1).
-
-→ [Table Games](Table-Games)
+A single-zero wheel with every inside and outside bet, and the French bets on the racetrack. See [Table Games](Table-Games#roulette).
 
 ### Craps
 
-Pass Line / Don't Pass with come-out and point phases. Side bets: Field, Any Craps, Any Seven, Hard Ways.
+The full layout: pass and come, odds, place, buy and lay bets, the field, hardways and one-roll bets. See [Table Games](Table-Games#craps).
 
-→ [Table Games](Table-Games)
+### Slot Machines
 
-## Slot Machines
+There are 14 machines on the main floor, 3 in the High Limit Salon and 20 at the other Strip resorts. Six have a bonus round, and eight feed seven progressive jackpots that are kept in your save. They return from about 89% at penny stakes to 97% at No Limit. See [Slot Machines](Slot-Machines).
 
-37 machines: 14 on the main floor, 3 High Limit Salon exclusives, and 20 Strip-destination cabinets. Eight progressive cabinets feed seven jackpot pools (Megabucks seeds at 1,000,000) that persist in your save; **max bet required** to qualify. Paytables are deliberately generous — this is a parody, and the house is built to lose (see [Slot Machines](Slot-Machines#parody-economics)).
+### Lottery Counter
 
-→ [Slot Machines](Slot-Machines)
+Four scratch tickets you rub with a finger, Pick 3 and Pick 4, and a Mega draw with a jackpot of $400 million and up. See [Lottery Counter](Lottery-Counter).
 
-## Lottery Counter
+### Sports Book
 
-| Ticket | Description |
-|--------|-------------|
-| **Strip Pick 3** | 3-digit draw — straight or box |
-| **Neon Pick 4** | 4-digit draw — straight or box |
-| **Mandalay Mega** | 5 numbers + Mega Ball |
-| **Scratchers** | Instant-win tickets |
+Ten sports, watched live if you like, with parlays and early cash-out. Prediction markets trade yes or no questions, and fight night puts on a boxing card. See [Sports Book](Sports-Book-and-Prediction-Markets).
 
-→ [Lottery Counter](Lottery-Counter)
+### Trading Floor
 
-## Sports Book
+Calls, puts and futures on 44 simulated shares, commodities and cryptocurrencies. See [Trading Floor](Trading-Floor).
 
-Stored scenario board (≥125 events) across NFL, NBA, MLB, MLS, NHL, NCAA, UFC, tennis, and golf. Bet types: moneyline, spread, totals, props, outrights, futures, and 2–4 leg parlays. Binary YES/NO prediction markets (≥125 scenarios) in Polymarket style.
+### Arcade Alley
 
-→ [Sports Book](Sports-Book-and-Prediction-Markets)
+Strip Cross, Neon Invaders, High-Roller Breakout and Showgirl Beat, played for tickets and prizes. See [Arcade Alley](Arcade-Alley).
 
-## Trading Floor
+### Racing Pavilion and Equestrian Arena
 
-Mandalay Markets — long-only futures and call/put options on NYSE equities, commodities, and crypto from a stored contract catalog.
-
-→ [Trading Floor](Trading-Floor)
-
-## Arcade Alley
-
-Vegas-styled classic arcade cabinets in a fullscreen CRT overlay — skill play for chips and redeemable tickets, without entering the pixel RPG.
-
-→ [Arcade Alley](Arcade-Alley)
-
-## Racing Pavilion
-
-Thoroughbred sim with win/place/show wagering. Real horse names, strength-based odds, animated race results.
-
-→ [Racing and Equestrian](Racing-and-Equestrian)
-
-## Equestrian Arena
-
-| Event | Description |
-|-------|-------------|
-| **Dressage** | Scored routine competition |
-| **Show Jumping** | Fault-counted round |
-
-→ [Racing and Equestrian](Racing-and-Equestrian)
+Bet on six to eight horses a race, or on dressage and show jumping. Visit the eight resident horses in the stables. See [Racing and Equestrian](Racing-and-Equestrian).
 
 ## Beyond the pits
 
-| Amenity | Description |
-|---------|-------------|
-| **Cashier** | Buy chips, cash out, view ledger |
-| **Private Offshore Account** | Park winnings; life/business expense tree (legal, debt, contracts); resort privileges (floor floats, comps, VIP markers, recovery spa) |
-| **Casino Floor — shopping & bars** | Mandalay Place sky bridge, three bars, intoxication |
-| **Resort Dining** | Aureole, Border Grill, Stripsteak — capacity minigame + drink-scaled encounters |
-| **Staff Manifest** | Editable dealer roster with session overrides |
-| **High Limit salon** | Chip-gated VIP venue (10,000+ chips or an offshore High Limit marker) — salon-only slots (Obsidian / Whale / Chairman) on every surface; on web + RPG also private shoe tables and a whale sports desk with exclusive tickets |
-| **Foundation Room** | Noir+ lounge (web + RPG) — host whisper, Foundation edible; open via host rapport, suite stay, phone call, or bar atmosphere |
-| **Gentleman's Club** | Velvet Ledger (web + RPG + CLI) — make it rain, encounters, insanely stocked bar, Tip Cascade / Bottle Memory / Felt Flip, ledger easter eggs; Gold+, suite key, or club phone line |
+| Place | What it offers |
+|-------|----------------|
+| **Cashier** | Buy chips, cash out, and read the ledger. See [Chip Economy](Chip-Economy) |
+| **Offshore account** | Keeps winnings safe, and buys resort privileges |
+| **Odds room** | Compare the games, and see how a night could go |
+| **Player stats** | Your results against the odds |
+| **High Limit Salon** | Private tables, three slot machines and a sports desk. Opens at 10,000 chips or with the High Limit marker |
+| **Foundation Room** | A lounge for Noir members and well-connected guests |
+| **Velvet Ledger** | A gentleman's club with a deep bar and three small games. Opens to Gold members, suite guests and a few others |
+| **Bars** | Eight, including Betty's Bar, the Skyfall Lounge, Eyecandy Sound Lounge, Big Chill, and Rhythm and Riffs Lounge |
+| **Shops** | Mandalay Place, for clothes and souvenirs |
+| **Restaurants** | Aureole, Border Grill and Stripsteak. See [Resort Dining](Resort-Dining) |
+| **Staff** | Who is on shift. You can rename the dealers and change how they talk |
 
-→ [Resort Dining](Resort-Dining)
+## Around the resort
 
-## Resort (off the floor)
+| Place | What it offers |
+|-------|----------------|
+| **Hotel** | Check in, find your room, order room service, and collect small stories. See [Resort Hotel](Resort-Hotel) |
+| **Mandalay Beach** | The wave pool, cabanas, the beach club and the Shark Reef. See [Pool Complex](Pool-Complex) |
+| **Strip Ride** | A limo or rideshare from the casino to Luxor, Excalibur, Bellagio or Circa, each with its own slot machines. See [Strip Ride](Strip-Ride) |
+| **MGM Rewards** | Six tiers, gifts from the house, and a phone full of contacts. See [MGM Rewards](MGM-Rewards) |
 
-| Zone | Highlights |
-|------|------------|
-| **Hotel** | Front desk, hallway mini-game, 18 room vignettes, dining overlay, suite balcony Strip POV smoke break, Velvet Ledger |
-| **Strip Ride** | Web-only limo / Uber / Lyft to Luxor, Excalibur, Bellagio, Circa — exclusive slots + per-property menu themes |
-| **Pool complex** | Wave pool, cabanas, Shark Reef, beach club |
-| **MGM Rewards** | Tier progression, comps, phone hotline (Connect rideshare unlock) |
+## In the resort walk
 
-→ [Resort Hotel](Resort-Hotel) · [Strip Ride](Strip-Ride) · [Pool Complex](Pool-Complex) · [MGM Rewards](MGM-Rewards)
-
-## Pixel RPG access
-
-Every major offering above is playable as an in-world encounter in the pixel RPG — no terminal redirect required. **Strip Ride destination floors** are web-terminal only; the RPG has its own walkable Strip overworld.
-
-→ [Pixel RPG](Pixel-RPG-Simulator)
+Every game above is somewhere in the building, and the people beside it open the same screens you see in the casino. The walk also has two games of its own, a rhythm show at the House of Blues and a drive down the Strip. The Strip Ride works from the casino only, but in the walk you can go out to the Strip on foot. See [The Resort Walk](Resort-Walk).

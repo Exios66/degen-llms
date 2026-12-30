@@ -41,7 +41,7 @@
   }
 
   function fmtDate(ms) {
-    if (!Number.isFinite(ms)) return "—";
+    if (!Number.isFinite(ms)) return "no date";
     return new Date(ms).toISOString().slice(0, 10);
   }
 
@@ -147,7 +147,7 @@
         </div>
         <div class="pr-graph-body">
           <div class="pr-graph-sidebar" role="navigation" aria-label="Pull request nodes">
-            <header>Nodes — <span id="prg-node-count">${counts.nodes || 0}</span></header>
+            <header>Nodes: <span id="prg-node-count">${counts.nodes || 0}</span></header>
             <input class="pr-graph-search" id="prg-search" type="search" placeholder="Filter PRs…" aria-label="Filter pull requests" />
             <div class="pr-graph-list" id="prg-list"></div>
           </div>

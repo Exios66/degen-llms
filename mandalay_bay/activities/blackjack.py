@@ -22,7 +22,7 @@ class BlackjackActivity(Activity):
         from blackjack.runner import run_casino_blackjack
 
         session.record_visit(self.info.id)
-        ui.banner(f"{self.info.floor} — {self.info.name}")
+        ui.banner(f"{self.info.floor}: {self.info.name}")
         ui.chip_line(session.wallet.balance)
         announce_dealer(session, ui, self.info.id)
 
@@ -41,22 +41,27 @@ class BlackjackActivity(Activity):
         )
 
         mode = ui.menu_choice(
-            ["Quick hand (solo, table minimums)", "Custom table setup"],
+            [
+                "Quick hand (solo, table minimums)",
+                "Custom table setup",
+                "Side-bet table (Perfect Pairs and 21+3)",
+            ],
             title="Choose your table:",
         )
         if mode == 0:
             return
 
-        if mode == 1:
+        if mode == 2:
+            config = self._custom_wizard(session, ui, table_min, table_max)
+        else:
             config = GameConfig(
                 starting_bankroll=session.wallet.balance,
                 min_bet=table_min,
                 max_bet=table_max,
                 use_color=session.use_color,
                 use_unicode=session.use_unicode,
+                side_bets=mode == 3,
             )
-        else:
-            config = self._custom_wizard(session, ui, table_min, table_max)
 
         config = replace(
             config,
@@ -102,8 +107,8 @@ class BlackjackActivity(Activity):
         bankroll = session.wallet.balance
         default_min = min(table_min or self.info.min_bet, bankroll)
         default_max = bankroll if table_max is None else min(table_max, bankroll)
-        min_bet = ui.prompt_int("Minimum bet", 1, bankroll, default=default_min)
-        # Tables have no house max — default to full bankroll.
+        min_bet = ui.prompt_int("Minimum bet", default_min, bankroll, default=default_min)
+        # Tables have no house max: default to full bankroll.
         max_bet = ui.prompt_int("Maximum bet", min_bet, bankroll, default=max(default_max, min_bet))
         num_decks = ui.prompt_int("Decks in shoe (1-8)", 1, 8, default=6)
         if mode == 2:

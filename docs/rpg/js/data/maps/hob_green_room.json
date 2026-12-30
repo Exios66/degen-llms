@@ -1,6 +1,6 @@
 {
   "id": "hob_green_room",
-  "label": "HOB Green Room",
+  "label": "Green Room",
   "wing": "Attractions",
   "bgm": "secret",
   "spawn": {
@@ -15,38 +15,7 @@
       "y": 8,
       "w": 18,
       "h": 14
-    }
-  ],
-  "decor": [
-    {
-      "tile": "BAR",
-      "x": 9,
-      "y": 11,
-      "w": 5,
-      "h": 1
     },
-    {
-      "tile": "BAR",
-      "x": 17,
-      "y": 11,
-      "w": 5,
-      "h": 1
-    },
-    {
-      "tile": "PLANT",
-      "points": [
-        [
-          7,
-          20
-        ],
-        [
-          22,
-          20
-        ]
-      ]
-    }
-  ],
-  "clear": [
     {
       "tile": "CARPET",
       "x": 24,

@@ -1,6 +1,8 @@
+import random
+
 import pytest
 
-from mandalay_bay.arcade_games import play_high_roller_breakout, play_neon_invaders, play_strip_cross
+from mandalay_bay.arcade_games import ArcadeRun, play_high_roller_breakout, play_neon_invaders, play_showgirl_beat, play_strip_cross
 from mandalay_bay.arcade_state import consume_arcade_slot_voucher
 from mandalay_bay.chips import ChipWallet
 from mandalay_bay.session import PlayerSession
@@ -22,40 +24,127 @@ class ScriptUI:
 
 
 def test_strip_cross_does_not_award_tickets_for_sidewalk_farming():
-    score, cleared, mult = play_strip_cross(ScriptUI(["a", "d"] * 200 + ["q"]))
-    assert score == 0 and not cleared and mult == 0
+    assert play_strip_cross(ScriptUI(["a", "d"] * 200 + ["q"])) == ArcadeRun(0, 1, False)
+    assert play_strip_cross(ScriptUI(["s", "x"] * 200 + ["q"])) == ArcadeRun(0, 1, False)
+
+
+class ReadingUI(ScriptUI):
+    """Plays a cabinet by reading the last picture it printed."""
+
+    def __init__(self, choose, turns):
+        super().__init__()
+        self.choose = choose
+        self.turns = turns
+
+    def prompt(self, *_):
+        self.turns -= 1
+        if self.turns < 0:
+            return "q"
+        start = max(i for i, line in enumerate(self.lines) if line == "")
+        return self.choose([line[2:] for line in self.lines[start + 1:]])
+
+
+def test_strip_cross_fills_every_door_and_moves_to_a_faster_block():
+    from mandalay_bay.arcade_games import CROSS_COLS, CROSS_DOORS, CROSS_LANES
+
+    def choose(picture):
+        rows, status = picture[:-1], picture[-1]
+        level = int(status.split("Block ")[1].split(",")[0])
+        row = next(i for i, line in enumerate(rows) if "@" in line)
+        col = rows[row].index("@")
+        cars = {r: ({i for i, cell in enumerate(rows[r][:CROSS_COLS]) if cell == "▓"}, max(1, len(rows[r][CROSS_COLS:].strip()))) for r in CROSS_LANES}
+        open_doors = {i for i in CROSS_DOORS if rows[0][i] == "★"}
+        assert {speed for _, speed in cars.values()} == ({1} if level == 1 else {1, 2})
+
+        def hit(t, r, c):
+            if r not in CROSS_LANES:
+                return False
+            lane, speed = cars[r]
+            return any(c in {(car + CROSS_LANES[r] * k) % CROSS_COLS for car in lane} for k in range(speed * (t - 1), speed * t + 1))
+
+        seen = {(row, col)}
+        frontier = [(row, col, None)]
+        for t in range(1, 40):
+            following = []
+            for r, c, first in frontier:
+                for key, dc, dr in (("w", 0, -1), ("a", -1, 0), ("d", 1, 0), ("x", 0, 0), ("s", 0, 1)):
+                    nr, nc = r + dr, c + dc
+                    if not (0 <= nr <= 9 and 0 <= nc < CROSS_COLS) or (nr == 0 and nc not in open_doors) or hit(t, nr, nc):
+                        continue
+                    if nr == 0:
+                        return first or key
+                    if (t % CROSS_COLS, nr, nc) not in seen:
+                        seen.add((t % CROSS_COLS, nr, nc))
+                        following.append((nr, nc, first or key))
+            frontier = following
+        return "x"
+
+    run = play_strip_cross(ReadingUI(choose, 260))
+    assert run.cleared and run.level >= 3
+    assert run.score >= 1500, "a careful player should reach the cabinet's par"
 
 
 def test_invaders_reaching_the_ground_cannot_count_as_a_clear(monkeypatch):
-    monkeypatch.setattr("mandalay_bay.arcade_games.SECURE_RANDOM.random", lambda: 0)
-    score, cleared, mult = play_neon_invaders(ScriptUI(["a"] * 20))
-    assert score == 0 and not cleared and mult == 0
+    monkeypatch.setattr("mandalay_bay.arcade_games.SECURE_RANDOM.random", lambda: 1)
+    ui = ScriptUI(["a"] * 160)
+    errors = []
+    ui.error = errors.append
+    assert play_neon_invaders(ui) == ArcadeRun(0, 1, False)
+    assert errors == ["The signs reached the Strip."]
 
 
-def test_breakout_can_clear_every_row_with_paddle_following_ball():
-    class TrackingUI(ScriptUI):
-        paddle = 5
-        turns = 0
+def test_invaders_can_be_cleared_by_leading_the_signs(monkeypatch):
+    monkeypatch.setattr("mandalay_bay.arcade_games.SECURE_RANDOM", random.Random(7))
 
-        def prompt(self, *_):
-            self.turns += 1
-            if self.turns == 1:
-                return "f"
-            if self.turns > 1000:
-                return "q"
-            grid = [s[2:] for s in self.lines if len(s) == 13][-5:]
-            ball = next((s.index("●") for s in grid if "●" in s), self.paddle)
-            if ball > self.paddle:
-                self.paddle += 1
-                return "d"
-            if ball < self.paddle:
-                self.paddle -= 1
-                return "a"
+    def choose(picture):
+        rows = picture[:-1]
+        way = 1 if "marching right" in picture[-1] else -1
+        truck = rows[-1].index("^")
+        danger = {i for line in rows[-3:-1] for i, cell in enumerate(line) if cell == "!"}
+        signs = {i for line in rows for i, cell in enumerate(line) if cell == "V"}
+        if truck in danger:
+            return "d" if truck + 1 not in danger and truck < 16 else "a"
+        if truck in signs:
             return "f"
+        ahead = min(signs, key=lambda c: abs(c + way - truck))
+        step = "d" if ahead + way > truck else "a"
+        return step if truck + (1 if step == "d" else -1) not in danger else "f"
 
-    ui = TrackingUI()
-    score, cleared, mult = play_high_roller_breakout(ui)
-    assert cleared and score == 27 * 20 + 100 and mult == 2.5
+    run = play_neon_invaders(ReadingUI(choose, 600))
+    assert run.cleared and run.level >= 3
+    assert run.score >= 5000, "a sharp player should reach the cabinet's par"
+
+
+def test_breakout_can_clear_every_row_with_rail_following_chip():
+    def choose(picture):
+        ball = next((line.index("●") for line in picture[:-1] if "●" in line), 5)
+        rail = picture[-2].index("=") + 1 if picture[-2].count("=") == 3 else (0 if picture[-2][0] == "=" else 10)
+        return "d" if ball > rail else "a" if ball < rail else "f"
+
+    run = play_high_roller_breakout(ReadingUI(choose, 1500))
+    assert run.cleared and run.level >= 2
+    assert run.score >= 27 * 50 + 250
+
+
+def test_breakout_dropping_three_chips_ends_the_run():
+    drops = []
+    ui = ReadingUI(lambda _: "f", 500)
+    ui.error = drops.append
+    run = play_high_roller_breakout(ui)
+    assert run.level == 1 and not run.cleared
+    assert len(drops) == 3 and ui.turns > 0, "a rail left alone should lose all three chips"
+
+
+def test_showgirl_beat_pays_for_memory_and_not_for_guessing():
+    keys = {"KICK": "1", "SNARE": "2", "HAT": "3"}
+
+    class Drummer(ScriptUI):
+        def prompt(self, *_):
+            phrase = next(line for line in reversed(self.lines) if any(word in line for word in keys))
+            return " ".join(keys[word] for word in phrase.split())
+
+    assert play_showgirl_beat(Drummer()) == ArcadeRun(9_800, 8, True)
+    assert play_showgirl_beat(ScriptUI(["", "9", "1"])) == ArcadeRun(0, 1, False)
 
 
 def test_slot_voucher_is_consumed_exactly_once():
@@ -117,9 +206,9 @@ def test_dining_gifts_are_included_in_recorded_session_net():
         {"id": "accept", "label": "Accept", "effect": {"chips": 50}}]}
     assert resolve_encounter(session, sitting, "accept").ok
     settle_sitting(session, sitting, tip_percent=0)
-    assert session.activity_stats["dining"].net_winnings == session.wallet.balance - 1000 == 32
+    assert session.activity_stats["dining"].net_winnings == session.wallet.balance - 1000 == -15, "a gift is capped at a fifth of the bill"
     settle_sitting(session, sitting, tip_percent=0)
-    assert session.activity_stats["dining"].net_winnings == 32
+    assert session.activity_stats["dining"].net_winnings == -15
 
 
 def test_cli_slots_interrupt_during_reveal_keeps_the_spin_outcome(monkeypatch):

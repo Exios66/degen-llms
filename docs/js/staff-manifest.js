@@ -14,7 +14,7 @@ const BASE_MANIFEST = {
       id: "barkeep_betty",
       name: "Barkeep Betty",
       role: "bartender",
-      context: "Runs Betty's Bar — comp drinks for tier members, gossip for everyone else.",
+      context: "Runs Betty's Bar. Comp drinks for tier members, gossip for everyone else.",
     },
     {
       id: "pavilion_paula",

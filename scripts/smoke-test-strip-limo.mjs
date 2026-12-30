@@ -25,7 +25,11 @@ const { makePhoneCall, PHONE_CALLS } = await import(js("room-amenities.js"));
 const { ensureHotel } = await import(js("hotel.js"));
 const { RewardsTracker } = await import(js("rewards.js"));
 const { MACHINES } = await import(js("slots.js"));
-const { SLOT_CATEGORIES, getMachineUI } = await import(js("slots-ui.js"));
+const { SLOT_CATEGORIES } = await import(js("slots-ui.js"));
+const { cabinetOf } = await import(js("ui/slot-cabinets.js"));
+const { ALONG, rideArt, showArt } = await import(js("ui/strip-art.js"));
+const { SIGHTS } = await import(js("ui/city-scene.js"));
+const { PLACES } = await import(js("gfx/vegas/data.js"));
 const { CALL_TREES } = await import(js("phone-call-trees.js"));
 const {
   startRideshareCall,
@@ -47,13 +51,31 @@ const {
 } = await import(js("strip-destinations.js"));
 
 const css = readFileSync(join(root, "docs", "css", "strip-destinations.css"), "utf8");
-check(css.includes("dest-luxor"), "luxor theme CSS present");
-check(css.includes("table-theme-bellagio"), "bellagio table theme present");
-check(css.includes("slot-theme-fremont"), "circa fremont slot theme present");
-check(css.includes("slot-theme-scarab"), "luxor scarab slot theme present");
-check(css.includes("slot-theme-grail"), "excalibur grail slot theme present");
-check(css.includes("slot-theme-downtown-drop"), "circa downtown-drop theme present");
-check(css.includes("strip-limo-panel"), "limo panel CSS present");
+const stills = (id) => [0, 1, 2, 3].map((hour) => readFileSync(join(root, `docs/assets/venues/sets/stop-${id}-${hour}.webp`)));
+for (const [id, name] of Object.entries({ luxor: "Luxor", excalibur: "Excalibur", bellagio: "Bellagio", circa: "Circa" })) {
+  check(new RegExp(`html\\.dest-${id} \\.banner h1 \\{[^}]*var\\(--`).test(css), `${name} letters its titles in its own tokens`);
+  check(css.includes(`.strip-dest-card--${id} { --tint:`), `${name} has a card in its own colour`);
+  check(stills(id).every((file) => file.length > 12_000 && file.length < 80_000) && SIGHTS[`stop-${id}`] && SIGHTS[`out-${id}`], `${name} has its picture at each hour, and a view with your back to it`);
+  const machines = STRIP_DESTINATIONS[id].exclusiveSlotIds.map((machine) => cabinetOf({ id: machine }));
+  check(machines.every(Boolean) && new Set(machines.map((cabinet) => JSON.stringify(cabinet))).size === 5, `${name}'s five slots each have their own cabinet`);
+}
+check(new Set(Object.keys(STRIP_DESTINATIONS).flatMap((id) => stills(id).map((file) => file.toString("base64")))).size === 20, "no two properties, and no two hours, share a picture");
+
+// The car passes what stands there, in its real order: north up the Boulevard, and back down it.
+const passed = (art) => [...art.matchAll(/stop-(\w+)-\d\.webp" x="(\d+)"/g)].sort((a, b) => a[2] - b[2]).map(([, id]) => id);
+const north = ALONG.map((id) => PLACES[`dest_${id}`].y);
+check(ALONG.length === Object.keys(STRIP_DESTINATIONS).length && north.every((y, i) => !i || y > north[i - 1]), "the stops are named from south to north");
+check(passed(rideArt("limo", "mandalay_bay", "circa", 1)).join() === "mandalay_bay,luxor,excalibur,bellagio,circa", "the Strip goes by in order on the way north");
+check(passed(rideArt("limo", "bellagio", "luxor", 2)).join() === "bellagio,excalibur,luxor", "and the other way round on the way south, no further than the car goes");
+check([0, 1, 2, 3].every((hour) => rideArt("limo", "luxor", "excalibur", hour).includes(`stop-luxor-${hour}.webp`)), "it looks as it does at that hour");
+for (const ride of [["mandalay_bay", "circa", 3], ["bellagio", "mandalay_bay", 1], ["luxor", "excalibur", 0]]) {
+  const art = rideArt("limo", ...ride);
+  check(!/NaN|undefined/.test(art) && art.length < 120_000 && art.includes("--far:-"), `the ride from ${ride[0]} to ${ride[1]} is drawn`);
+}
+for (const pick of STRIP_DESTINATIONS.excalibur.signature.picks) check(showArt("joust", pick).includes(`${pick} wins`), `the joust shows ${pick} winning`);
+for (const pick of STRIP_DESTINATIONS.circa.signature.picks) check(showArt("board", pick).includes(`>${pick}<`), `the wall shows a ${pick.toLowerCase()}`);
+for (const [, body] of css.matchAll(/html\.dest-[a-z]+(?:\s+[^{]+)?\{([^}]*)\}/g)) check(!/(^|[\s;])--[a-z]/.test(body), "a property's palette lives in one place, the tokens in strip-destinations.js");
+check(css.includes("strip-dest-list"), "destination list CSS present");
 
 check(Boolean(PHONE_CALLS.limo_service), "limo_service phone call catalogued");
 check(Boolean(CALL_TREES.rideshare_driver?.voice?.hello), "rideshare call tree present");
@@ -71,7 +93,7 @@ check(Boolean(CALL_TREES.rideshare_driver?.voice?.hello), "rideshare call tree p
   // Minimal DOM so createShell/el can build the dispatch view in Node.
   if (typeof globalThis.document === "undefined") {
     globalThis.document = {
-      documentElement: { style: { setProperty() {} }, dataset: {}, classList: { remove() {}, add() {}, [Symbol.iterator]: function* () {} } },
+      documentElement: { style: { setProperty() {}, removeProperty() {} }, dataset: {}, classList: { remove() {}, add() {}, [Symbol.iterator]: function* () {} } },
       body: { classList: { toggle() {} } },
       createElement: (tag) => {
         const kids = [];
@@ -211,7 +233,7 @@ check(Boolean(CALL_TREES.rideshare_driver?.voice?.hello), "rideshare call tree p
       check(Boolean(m), `machine ${id} exists`);
       check(m.destinationOnly === true, `${id} destinationOnly`);
       check(m.destinationId === destId, `${id} destinationId ${destId}`);
-      check(getMachineUI(m).category === "Strip Exclusive", `${id} Strip Exclusive category`);
+      check(cabinetOf(m)?.family === "Strip Exclusive", `${id} Strip Exclusive category`);
     }
     const progressive = MACHINES.find(
       (m) => m.destinationId === destId && m.progressive && m.progressivePoolId === progressives[destId],
@@ -243,7 +265,7 @@ check(Boolean(CALL_TREES.rideshare_driver?.voice?.hello), "rideshare call tree p
   // Minimal DOM so createShell/el can build the dispatch view in Node.
   if (typeof globalThis.document === "undefined") {
     globalThis.document = {
-      documentElement: { style: { setProperty() {} }, dataset: {}, classList: { remove() {}, add() {}, [Symbol.iterator]: function* () {} } },
+      documentElement: { style: { setProperty() {}, removeProperty() {} }, dataset: {}, classList: { remove() {}, add() {}, [Symbol.iterator]: function* () {} } },
       body: { classList: { toggle() {} } },
       createElement: (tag) => {
         const kids = [];
@@ -302,27 +324,36 @@ check(Boolean(CALL_TREES.rideshare_driver?.voice?.hello), "rideshare call tree p
 }
 
 {
-  const menuTokens = ["--cyan", "--cyan-dim", "--magenta", "--bg-panel", "--bg-input", "--border"];
-  for (const destId of ["mandalay_bay", "luxor", "excalibur", "bellagio", "circa"]) {
-    const dest = STRIP_DESTINATIONS[destId];
-    for (const key of menuTokens) {
-      check(Boolean(dest.tokens[key]), `${destId} token ${key}`);
+  const surface = "--plum-800";
+  const themed = ["--night", surface, "--brass", "--brass-300", "--brass-fill", "--felt", "--panel", "--line", "--cream",
+    "--cyan", "--cyan-dim", "--magenta", "--bg-panel", "--bg-input", "--border"];
+  const channel = (v) => (v / 255 <= 0.03928 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4);
+  const luminance = (hex) => [1, 3, 5].map((i) => channel(parseInt(hex.slice(i, i + 2), 16)))
+    .reduce((sum, v, i) => sum + v * [0.2126, 0.7152, 0.0722][i], 0);
+  const contrast = (a, b) => {
+    const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+    return (hi + 0.05) / (lo + 0.05);
+  };
+  const away = ["luxor", "excalibur", "bellagio", "circa"];
+  for (const destId of away) {
+    const { tokens, signature } = STRIP_DESTINATIONS[destId];
+    for (const key of themed) check(Boolean(tokens[key]), `${destId} token ${key}`);
+    for (const ink of ["--cream", "--brass-100", "--brass-300", "--cyan", "--rose"]) {
+      check(contrast(tokens[ink], tokens[surface]) >= 4.5, `${destId} ${ink} reads on its panels (${contrast(tokens[ink], tokens[surface]).toFixed(1)}:1)`);
     }
+    check(contrast("#2a1507", tokens["--brass"]) >= 4.5, `${destId} primary buttons read`);
+    check(Boolean(signature?.name && signature.text), `${destId} has a show of its own`);
   }
+  check(Object.keys(STRIP_DESTINATIONS.mandalay_bay.tokens).length === 0, "home uses the design system's own colours");
+  check(new Set(away.map((id) => STRIP_DESTINATIONS[id].tokens["--cyan"])).size === 4, "every accent is different");
   check(STRIP_DESTINATIONS.luxor.tokens["--cyan"] === "#e6b422", "Luxor menu accent is desert gold");
-  check(STRIP_DESTINATIONS.excalibur.tokens["--cyan"] === "#c23a3a", "Excalibur menu accent is crimson");
-  check(STRIP_DESTINATIONS.bellagio.tokens["--cyan"] === "#7eb8c8", "Bellagio menu accent is fountain teal");
   check(STRIP_DESTINATIONS.circa.tokens["--cyan"] === "#00e5ff", "Circa menu accent is neon cyan");
 
-  check(css.includes("html.dest-luxor"), "luxor dest class CSS present");
-  check(css.includes("html.dest-excalibur .banner h1") || css.includes("html.dest-excalibur .banner"), "excalibur banner display style");
-  check(css.includes("Cormorant Garamond"), "Bellagio/Excalibur serif display font referenced");
-  check(css.includes("table-theme-luxor .machine-controls"), "luxor table theme deepens machine controls");
-  check(css.includes("table-theme-circa .machine-screen"), "circa table theme deepens machine screen");
-  check(css.includes("color-mix(in srgb, var(--cyan)"), "dest CSS uses cyan color-mix for accents");
+  check(!/Cormorant|text-transform:\s*uppercase|letter-spacing/.test(css), "every property keeps to the house typefaces");
+  check(!/table-theme-|slot-theme-|\.machine-/.test(css), "no styles left for the retired machine frame");
 
   const casinoCss = readFileSync(join(root, "docs", "css", "casino.css"), "utf8");
-  check(casinoCss.includes("color-mix(in srgb, var(--cyan)"), "casino.css menu chrome uses token color-mix");
+  check(/\.btn\.primary[^}]*background: var\(--brass-fill\)/.test(casinoCss) && /\.panel \{[^}]*background: var\(--panel\)/.test(casinoCss), "casino.css buttons and panels take the destination's tokens");
   check(!casinoCss.includes("rgba(57, 197, 207"), "casino.css has no hardcoded Mandalay cyan RGBA");
 
   const session = new PlayerSession({ chips: 5000 });

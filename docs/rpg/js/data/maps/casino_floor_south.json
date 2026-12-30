@@ -1,6 +1,6 @@
 {
   "id": "casino_floor_south",
-  "label": "Casino Floor South",
+  "label": "South Casino Floor",
   "wing": "Casino",
   "bgm": "casino",
   "spawn": {
@@ -92,97 +92,7 @@
       "y": 19,
       "w": 2,
       "h": 5
-    }
-  ],
-  "decor": [
-    {
-      "tile": "SLOT",
-      "x": 5,
-      "y": 5,
-      "w": 1,
-      "h": 12
     },
-    {
-      "tile": "SLOT",
-      "x": 8,
-      "y": 5,
-      "w": 1,
-      "h": 12
-    },
-    {
-      "tile": "SLOT",
-      "x": 24,
-      "y": 5,
-      "w": 1,
-      "h": 12
-    },
-    {
-      "tile": "PLANT",
-      "points": [
-        [
-          13,
-          6
-        ],
-        [
-          18,
-          6
-        ],
-        [
-          13,
-          20
-        ],
-        [
-          18,
-          20
-        ]
-      ]
-    }
-  ],
-  "signs": [
-    {
-      "x": 15,
-      "y": 9.4,
-      "text": "TABLE PIT",
-      "color": "#b8ffd0",
-      "stroke": "#0a5028"
-    },
-    {
-      "x": 6.5,
-      "y": 3.6,
-      "text": "SLOTS",
-      "color": "#ffe890",
-      "stroke": "#684810"
-    },
-    {
-      "x": 15,
-      "y": 3.4,
-      "text": "NORTH ↑",
-      "color": "#a8e8ff",
-      "stroke": "#184868"
-    },
-    {
-      "x": 5,
-      "y": 22.5,
-      "text": "← SHOPPES",
-      "color": "#ffe890",
-      "stroke": "#684810"
-    },
-    {
-      "x": 25,
-      "y": 22.5,
-      "text": "HOB →",
-      "color": "#ffe890",
-      "stroke": "#684810"
-    },
-    {
-      "x": 15,
-      "y": 26.2,
-      "text": "POOL ↓",
-      "color": "#a8e8ff",
-      "stroke": "#184868"
-    }
-  ],
-  "clear": [
     {
       "tile": "CARPET",
       "x": 14,
@@ -226,7 +136,7 @@
       "to": "main_resort",
       "toX": 15,
       "toY": 26,
-      "message": "Casino floor — north."
+      "message": "To the main casino floor."
     },
     {
       "x": 2,
@@ -250,7 +160,7 @@
       "to": "ultra_arena",
       "toX": 15,
       "toY": 26,
-      "message": "Michelob ULTRA Arena concourse."
+      "message": "To the arena."
     },
     {
       "x": 15,
@@ -258,7 +168,7 @@
       "to": "mandalay_beach",
       "toX": 15,
       "toY": 3,
-      "message": "Out to the eleven acres."
+      "message": "Out to the pools."
     }
   ]
 }

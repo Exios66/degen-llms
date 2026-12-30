@@ -1,88 +1,93 @@
 # Sports Book
 
-Simulated sports wagering and prediction markets at the **Sports Book** floor, backed by stored scenario databases (≥125 entries each) that cycle as you refresh the slate.
+Bet on simulated games, watch them play out live, trade yes or no questions, and spend an evening at the boxing. Every price, every live chance and every result on the **Sports Book** floor comes from one probability model, so the games do what the board says they do.
 
-## Supported sports
+![The sports book, with the big wall of games above a list of prices and a bet slip](assets/screenshots/sportsbook.jpg)
 
-- NFL, NBA, MLB, MLS Soccer
-- NHL, NCAA Football, NCAA Basketball
-- UFC/MMA, Tennis, PGA Golf
+The smallest ticket or contract is **10 chips**, or your stake tier's minimum if that is higher.
 
-Events use real team names, division-aware matchups, strength-based odds, and sport-accurate score simulation. Stored scenarios also include **futures** (season/tournament winners) and richer prop boards.
+## What is on the board
 
-## Game flow
+- NFL, NBA, MLB, NHL, MLS, college football and college basketball
+- UFC, tennis and golf
+- **Futures**: seven tournaments and title races, each played out as a bracket or a final round
+- Six events of their own at the private desk in the High Limit Salon
 
-```
-Sports Book → Sports | Predictions tabs → Place wagers / parlays → Next slate → Settle all → Wallet updated
-```
+The board shows twelve events at a time, and **Next slate** brings the next twelve. Open tickets stay with the events they were written on.
 
-## Sports bet types
+## Bets
 
-| Type | Description |
+| Bet | What it is |
 |------|-------------|
-| **Moneyline** | Outright winner |
-| **Spread** | Cover the point spread (-110 juice) |
-| **Total (O/U)** | Combined score over/under the line |
-| **Props** | e.g. both teams score, combined TDs |
-| **Outright** | UFC, tennis, golf winner markets |
-| **Futures** | Season / tournament winner contracts from the scenario book |
-| **Parlay** | 2–4 legs (ML or totals); American odds combined |
+| **Winner** | Who wins. Soccer and boxing price the draw as well |
+| **Spread** | Cover the points |
+| **Total** | Both scores together, over or under the line |
+| **Props** | Side questions such as both teams scoring or an early lead |
+| **Outright** | One name to win a golf event |
+| **Futures** | One team to win it all |
+| **Parlay** | Two to ten picks from different events on one ticket. The Python CLI takes two to four |
 
-**Push**: Ties on moneyline, exact spread, or exact total return the stake.
+Tap a price to put it on the bet slip. You can read prices as American, decimal or fractional odds, or as a chance. If the result lands exactly on the line, your stake comes back.
+
+## House edge
+
+| Bet | House keeps |
+|------|-------------|
+| Spread or total | about 4.5% |
+| Winner | about 4.7% |
+| Props | about 5.3% |
+| Golf and futures | about 16.6% |
+| Parlay of two | about 9% |
+| Parlay of four | about 17% |
+| A fight going the distance | about 5.9% |
+| How a fight ends | about 9.2% |
+| The round it ends | about 13.8% |
+
+A parlay multiplies the edge as well as the prize. These figures come from the **odds card**, which reads them off the prices on the board. See [RNG and Fairness](rng.md).
+
+## Watching
+
+![A football game in the 3D stadium just after a touchdown, with confetti, the score and the running chance of winning](assets/screenshots/stadium.jpg)
+
+**Watch** plays any event live, with a scoreboard, play-by-play, a running chance of winning, and the bets you have riding on it. You can cash out a single bet at any point for its fair value less 5%. The result is decided and saved before the first play is shown, so closing the tab cannot change it or lose your winnings.
+
+The seven team, racket and golf sports are played in 3D: a football field, a basketball court, an ice rink, a soccer pitch, a tennis court, a ballpark and a green, each with a crowd. At normal speed, a big score in football, hockey, soccer or baseball gets a close shot of the scorer and a slow replay.
+
+**Settle everything now**, under **Your tickets**, plays every open ticket at once.
+
+If you leave with tickets open, you get the stakes back. A prediction contract is sold back at its price at that moment.
 
 ## Prediction markets
 
-Binary YES/NO contracts priced in cents (Polymarket-style), paged from `prediction_scenarios.json`:
+A contract answers a question with Yes or No and pays $1 if you are right. Its price in cents is its chance. The desk sells at a cent over the chance and buys back at a cent under, so a contract at 50 costs you about 2%.
 
-| Category | Examples |
-|----------|----------|
-| **Sports Pulse** | Cover spreads, totals — linked to board events |
-| **Headlines & Buzz** | Award shows, viral stories |
-| **Vegas & Resort** | Strip traffic, pool attendance |
-| **Public Sentiment** | Crowd/poll swings, social buzz |
-| **History Desk** | Real historical events with fixed, deterministic resolutions |
-| **Easter Eggs** | Ludicrous scenarios — alien disclosure, buffet infinity, time-travel whales |
+| Heading | Content |
+|----------|---------|
+| **Tonight's games** | Settled by the game itself. Watch it from the card |
+| **History table, Headlines, Around the resort, Betting public, Long shots** | Fictional questions about the resort and the city |
 
-- Buy YES @ 35¢ with 100 chips → max payout ~286 chips if YES resolves
-- **Refresh prices** drifts quotes ±5¢ (history markets drift less)
-- **Next prediction slate** advances the stored DB cursor
-- History markets resolve to documented truth, not random simulation
+A question's chance moves up or down by the same amount at each step, so its price never leans. When its time is up it settles Yes with exactly the chance shown. Sell a contract back whenever you like before then.
 
-### Pixel RPG
+## Fight night
 
-Talk to **Bookie Blake** in the Race & Sports Book. He opens the board on the sports tab, or straight onto the prediction markets if you ask what's on it.
+Boxing at the arena: a card of bouts, a comparison of the two fighters, and prices on the winner, the distance, the rounds, how it ends and the round it ends in. Ring the bell to watch the fight exchange by exchange, with three judges scoring.
 
-## Board & scenario DBs
+You can open it from the big wall in the sports book, from the ring in the resort walk, with [this link](https://exios66.github.io/degen-llms/?view=fight-night), or from option 5 in the Python CLI.
 
-- Page size ~10 sports events / ~20 prediction markets
-- **Next scenario slate** advances `scenarioCursor` through `sports_scenarios.json` (wraps)
-- Optional live fixture sync (web) when network and API are available
-- Open tickets remain tied to the events they were placed on
+## In the resort walk
 
-Data files:
+Talk to Bookie Blake in the Race and Sports Book. He opens the games, or goes straight to the prediction markets if you ask for them. See [The Resort Walk](resort-walk.md).
 
-- `docs/data/sports_scenarios.json` / `mandalay_bay/data/sports_scenarios.json`
-- `docs/data/prediction_scenarios.json` / `mandalay_bay/data/prediction_scenarios.json`
-- `docs/data/sports_catalog.json` (procedural fallback generators)
+## In the code
 
-## Settlement
-
-One **Settle all open positions** run:
-
-1. Simulates final scores (or futures winners) with sport-specific models
-2. Resolves sports tickets (including parlays) and prediction contracts
-3. Credits winnings and clears the slip
-
-## Minimum wager
-
-$10 chips per ticket or contract.
-
-## Related
-
-- [Trading Floor](trading-floor.md) — NYSE / commodities / crypto futures & options
-
-## Implementation
-
-- `docs/js/sportSimulator.js`, `docs/js/predictionMarkets.js`, `docs/js/sportsbook.js`
-- `mandalay_bay/sport_simulator.py`, `mandalay_bay/prediction_markets.py`
-- Tests: `tests/test_sportsbook.py`, `tests/test_sport_simulator.py`, `tests/test_prediction_markets.py`, `tests/test_market_scenarios.py`
+| Path | Role |
+|------|------|
+| `docs/js/sportSimulator.js`, `mandalay_bay/sport_simulator.py` | The model: chances, prices, results |
+| `docs/js/sports-live.js` | Live chances and play-by-play |
+| `docs/js/fight-night.js` | The boxing model and its cards |
+| `docs/js/predictionMarkets.js`, `mandalay_bay/prediction_markets.py` | Questions, contracts, settling |
+| `docs/js/sportsbook.js`, `mandalay_bay/activities/sportsbook.py` | Tickets, parlays, cash-outs |
+| `docs/js/ui/sportsbook-renderers.js`, `docs/js/ui/sports-*.js` | The screens, shared by the casino and the walk |
+| `scripts/_author_market_scenarios.py` | Writes the stored slates and questions |
+| `docs/js/odds/sportsbook.js`, `scripts/odds-checks/sportsbook.mjs` | The odds card, and the check that plays the games against it |
+| `tests/test_sport*.py`, `tests/test_prediction_markets.py` | Python tests |

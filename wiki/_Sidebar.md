@@ -1,48 +1,39 @@
-<p align="center">
-  <strong>♠ THE MANDALAY BAY ♥</strong><br>
-  <sub>Resort &amp; Casino Wiki</sub>
-</p>
+**[[The Mandalay Bay|Home]]**
 
----
+[Play the casino](https://exios66.github.io/degen-llms/)<br>
+[Walk the resort](https://exios66.github.io/degen-llms/rpg/)
 
-**[[Home]]** · [[📸 Gallery|Screenshots-Gallery]]
-
-### 🏨 Resort
-- [[About-The-Mandalay-Bay]]
-- [[Access-Points]]
-- [[Casino-Offerings]]
-- [[MGM-Rewards]]
-- [[Resort-Hotel]]
-- [[Strip-Ride]]
-- [[Resort-Dining]]
-- [[Pool-Complex]]
-
-### 🎮 Players
+**Start here**
 - [[Getting-Started]]
 - [[Player-Guide]]
-- [[Chip-Economy]]
-- [[Save-Slots]]
+- [[Ways to Play|Access-Points]]
+- [[The Resort Walk|Resort-Walk]]
+- [[Screenshots|Screenshots-Gallery]]
+- [[About|About-The-Mandalay-Bay]]
 
-### 🎰 Casino Floor
+**Games**
+- [[Casino-Offerings]]
 - [[Blackjack]]
 - [[Table-Games]]
 - [[Slot-Machines]]
 - [[Lottery-Counter]]
-- [[Sports-Book-and-Prediction-Markets]]
+- [[Sports Book|Sports-Book-and-Prediction-Markets]]
 - [[Trading-Floor]]
-- [[Arcade-Alley]]
 - [[Racing-and-Equestrian]]
+- [[Arcade-Alley]]
 
-### 🕹️ Pixel RPG
-- [[Pixel-RPG-Simulator]]
+**The resort**
+- [[Resort-Hotel]]
+- [[Pool-Complex]]
+- [[Resort-Dining]]
+- [[Strip-Ride]]
+- [[MGM-Rewards]]
 
-### 🛠️ Developers
-- [[Architecture]]
-- [[Developer-Guide]]
+**Money and saves**
+- [[Chip-Economy]]
+- [[Save-Slots]]
 - [[RNG-and-Fairness]]
 
----
-
-<p align="center">
-  <a href="https://exios66.github.io/degen-llms/">▶ Play Now</a>
-</p>
+**Building on it**
+- [[Architecture]]
+- [[Developer-Guide]]

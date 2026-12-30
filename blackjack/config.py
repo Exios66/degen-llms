@@ -10,6 +10,7 @@ class GameConfig:
     max_bet: int = 100
     num_decks: int = 6
     dealer_hits_soft_17: bool = True
+    side_bets: bool = False
     num_bots: int = 0
     human_seat: int = 1
     use_unicode: bool = True

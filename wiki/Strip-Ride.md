@@ -1,48 +1,54 @@
-# Strip Ride — Limo / Uber / Lyft
+# Strip Ride
 
-Chip-fare travel from Mandalay Bay to **themed away casinos** on the Las Vegas Strip. **Web terminal only** — not wired into the pixel RPG hub or CLI.
+Order a car and gamble somewhere else. Luxor, Excalibur, Bellagio and Circa each have their own colours, table names, five slot machines found nowhere else, and one free show a day.
 
-## How to unlock
+The rides leave from the casino. In the resort walk you can go on foot to Luxor and Excalibur instead, and the Python CLI has the slot machines without the trip.
 
-Either path opens the same **Strip Ride — Limo / Uber / Lyft** dispatch UI:
+## Order your first car
 
-1. **Room phone** → **Call limo / private driver** (after you have a room key)
-2. **MGM Rewards Phone (P)** → **Connect → Call Uber / Lyft** (rideshare contact + multi-turn voice tree)
+Either of these opens the service:
 
-Return trips to Mandalay Bay are complimentary.
+- **From your room.** Pick up the telephone and call the limo.
+- **From your phone.** Press **P**, open **Connect** and call the rideshare driver.
 
-## Destinations
+After that, **Ride the Strip** is in the casino lobby. If you have used both, you can choose between the black car and the rideshare.
 
-| Destination | Vibe | Fare | Exclusive slots (5) | Signature progressive |
-|-------------|------|------|---------------------|------------------------|
-| **Luxor** | Black pyramid / Egyptian gold | 85 | Obelisk, Sphinx, Scarab Stampede, Nile Nights, Beam of Ra | Beam of Ra (`luxor_ra`) |
-| **Excalibur** | Castle crimson | 70 | Castle Jackpot, Joust, Dragon Keep, Round Table, Holy Grail Spin | Holy Grail (`excalibur_grail`) |
-| **Bellagio** | Fountain elegance | 120 | Fountain Fortune, Conservatory, Lake Lights, Glass Garden, Prima Fontana | Prima Fontana (`bellagio_fontana`) |
-| **Circa** | Downtown Fremont neon | 95 | Neon Stadium, Fremont Flash, Vegas Vamp, Stadium Swipe, Downtown Drop | Downtown Drop (`circa_downtown`) |
+## Where you can go
 
-Away floors keep the eight-floor activity catalog but restyle it:
+| Resort | Fare | Free show, once a day | Slots found only there |
+|--------|------|-----------------------|------------------------|
+| **Luxor** | $85 | The Sky Beam, which clears your head | Luxor Obelisk, Sphinx Spin, Scarab Stampede, Nile Nights, Beam of Ra |
+| **Excalibur** | $70 | A joust. Pick the right knight for $150 | Castle Jackpot, Joust Reels, Dragon Keep, Round Table Reels, Holy Grail Spin |
+| **Bellagio** | $120 | The fountains. You leave glowing, and the shops take 10% off until dawn | Fountain Fortune, Conservatory Spin, Lake Lights, Glass Garden, Prima Fontana |
+| **Circa** | $95 | The big game. Call run or pass for $60 | Neon Stadium, Fremont Flash, Vegas Vamp, Stadium Swipe, Downtown Drop |
 
-- Destination **activity branding** (e.g. Sphinx Blackjack, Pyramid Slots)
-- Table/slot **flavor** overlays
-- Five **destination-only** cabinets per property; Mandalay Fortune and other home-only machines stay at Mandalay
-- **CSS theme tokens** so menus and boards match each property
+The ride home is always free. Some things you can buy in the shops lower the fares.
 
-## Destination menu themes
+Beam of Ra, Holy Grail Spin, Prima Fontana and Downtown Drop each have a progressive jackpot of their own. See [Slot Machines](Slot-Machines) for prices and prizes.
 
-| Property | Theme accent |
-|----------|--------------|
-| Mandalay Bay (home) | South Strip cyan / gold |
-| Luxor | Desert gold on black pyramid panels |
-| Excalibur | Castle crimson / heraldic gold |
-| Bellagio | Fountain teal / elegant glass |
-| Circa | Fremont neon magenta / stadium blue |
+## What changes when you arrive
 
-## Surface notes
+The whole casino takes on the colours of the resort you are in, and the games take its names. The rules, the odds and your chips stay the same, and all eight floors are open. Mandalay Fortune stays at home.
 
-| Surface | Strip Ride? |
-|---------|-------------|
-| Web terminal | Yes — limo UI + destination themes |
-| Pixel RPG | No — walkable Strip overworld is separate |
-| CLI | No — but Slots → **Strip destination exclusives** offers the 20 destination machines without the ride |
+Each resort you visit counts towards [seeing the whole resort](Resort-Hotel#seeing-the-whole-resort).
 
-→ [[Resort-Hotel]] · [[Slot-Machines]] · [[MGM-Rewards]] · [[Access-Points]]
+## In the other versions
+
+| Version | What you get |
+|---------|--------------|
+| **The resort walk** | The Strip outside Mandalay Bay, Luxor and Excalibur, the Luxor Atrium and the Excalibur Courtyard, all on foot |
+| **The Python CLI** | All 20 machines, under **Slot Machines**, then **Strip destination exclusives** |
+
+## For developers
+
+| Path | What it holds |
+|------|---------------|
+| `docs/js/strip-destinations.js` | The resorts, fares, colours, names and shows |
+| `docs/js/strip-limo-ui.js` | The ride and arrival screens |
+| `docs/js/slots.js` | The machines |
+| `docs/js/phone-contacts.js` | The rideshare driver |
+
+## See also
+
+- [Resort Hotel](Resort-Hotel)
+- [MGM Rewards](MGM-Rewards)

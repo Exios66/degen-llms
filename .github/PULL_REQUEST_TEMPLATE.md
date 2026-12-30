@@ -1,6 +1,6 @@
 ## Summary
 
-<!-- 1–3 sentences: what changed and why -->
+<!-- One to three sentences: what changed and why -->
 
 ## Type
 
@@ -12,9 +12,9 @@
 
 ## Surfaces touched
 
-- [ ] Python CLI (`mandalay_bay` / `blackjack` / `poker`)
-- [ ] Web terminal (`docs/`)
-- [ ] Pixel RPG (`docs/rpg/`)
+- [ ] The Python CLI (`mandalay_bay` / `blackjack` / `poker`)
+- [ ] The casino (`docs/`)
+- [ ] The resort walk (`docs/rpg/`)
 - [ ] Docs / Quarto site (`docs/*.md`, `wiki/`, `*.qmd`)
 - [ ] Tests / tooling
 
@@ -22,11 +22,13 @@
 
 - [ ] `python3 -m pytest -q` (or scoped tests for this change)
 - [ ] `ruff check .`
-- [ ] Web/RPG changes: `node scripts/validate-docs-imports.mjs`, the `scripts/smoke-test-*.mjs` / `scripts/test-*-regressions.mjs` loop, and the browser suites (`smoke-test-web.py`, `test-terminal-browser-regressions.py`, `test-web-interaction-gaps.py`, `smoke-test-site-bundle.py`)
+- [ ] Casino or walk changes: `node scripts/validate-docs-imports.mjs`, the `scripts/smoke-test-*.mjs` and `scripts/test-*-regressions.mjs` loop, and the browser suites that cover the change
+- [ ] Room changes: `node scripts/check-rooms.mjs <mapId>`
+- [ ] Rule or price changes: made in both `docs/js/` and the Python engine, and `node scripts/smoke-test-odds.mjs` passes
 - [ ] Packaging changes: `python3 scripts/smoke-test-packages.py` (needs `build` and `setuptools>=77`)
-- [ ] Manual check of affected surface(s) above
+- [ ] Played by hand on each surface ticked above, on a phone-sized screen too if it is in the browser
 
-See `scripts/README.md` for what each script covers; the Checks workflow runs all of the above.
+See `scripts/README.md` for what each script covers. The Checks workflow runs all of the scripts above.
 
 ## Notes
 

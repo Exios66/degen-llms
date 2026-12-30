@@ -57,122 +57,7 @@
       "y": 18,
       "w": 7,
       "h": 4
-    }
-  ],
-  "decor": [
-    {
-      "tile": "BAR",
-      "x": 6,
-      "y": 22,
-      "w": 6,
-      "h": 1
     },
-    {
-      "tile": "BAR",
-      "x": 18,
-      "y": 22,
-      "w": 6,
-      "h": 1
-    },
-    {
-      "tile": "PLANT",
-      "points": [
-        [
-          4,
-          5
-        ],
-        [
-          25,
-          5
-        ],
-        [
-          4,
-          25
-        ],
-        [
-          25,
-          25
-        ],
-        [
-          7,
-          10
-        ],
-        [
-          22,
-          10
-        ],
-        [
-          8,
-          18
-        ],
-        [
-          21,
-          18
-        ]
-      ]
-    },
-    {
-      "tile": "LANTERN",
-      "points": [
-        [
-          9,
-          6
-        ],
-        [
-          20,
-          6
-        ],
-        [
-          9,
-          17
-        ],
-        [
-          20,
-          17
-        ],
-        [
-          5,
-          20
-        ],
-        [
-          24,
-          20
-        ]
-      ]
-    }
-  ],
-  "scatter": [
-    {
-      "tile": "PLANT",
-      "mod": 8,
-      "on": [
-        "SAND"
-      ]
-    },
-    {
-      "tile": "FLOWER",
-      "mod": 5,
-      "on": [
-        "SAND",
-        "LOBBY"
-      ]
-    },
-    {
-      "tile": "LANTERN",
-      "mod": 16,
-      "on": [
-        "SAND"
-      ]
-    },
-    {
-      "tile": "ROCK",
-      "mod": 18,
-      "on": [
-        "SAND"
-      ]
-    }
-  ],
-  "clear": [
     {
       "tile": "SAND",
       "x": 14,
@@ -203,7 +88,7 @@
       "to": "rave_stage",
       "toX": 15,
       "toY": 26,
-      "message": "The rave stage, after dark."
+      "message": "The Moonlight Stage. Follow the bass."
     }
   ]
 }

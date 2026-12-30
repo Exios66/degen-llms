@@ -197,8 +197,8 @@ else
   git rm -r -q --ignore-unmatch logs >/dev/null
   if ! gbp_git_commit -m "Sync gh-pages/docs/ from $SOURCE_BRANCH ($MAIN_SHA_SHORT)
 
-Casino CSS, slot skins, horse sprites, hotel/RPG assets, and worldbuilding
-content mirrored from main docs/.
+The casino, the resort walk and their shared pictures, fonts and data,
+mirrored from main docs/.
 
 Triggered by: $TRIGGER"; then
     SYNC_ERROR="git commit failed on ${TARGET_BRANCH}"

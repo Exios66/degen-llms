@@ -31,7 +31,7 @@ quarto check
 quarto render
 ```
 
-Needs Jupyter + pandas/matplotlib for the executable cells in `index.qmd`. Commit the updated `_freeze/` after editing a page with code cells.
+Needs Jupyter for the code cells in `index.qmd` and `rpg.qmd`. Both set `freeze: false`, so there is no `_freeze/` to commit.
 
 ### 3. Authenticate
 

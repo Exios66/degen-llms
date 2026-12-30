@@ -1,12 +1,13 @@
 {
-  "name": "The Mandalay Bay — satirical Vegas resort sim",
+  "name": "The Mandalay Bay",
   "short_name": "Mandalay Bay",
-  "description": "Unofficial fan-made parody: a browser terminal casino and a Phaser 3 pixel RPG that share one save.",
+  "description": "A Las Vegas resort game: a casino floor that plays by the real odds and a 3D resort to walk through. An unofficial fan-made parody.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#0a0e14",
-  "theme_color": "#0a0e14",
+  "background_color": "#1b1026",
+  "theme_color": "#1b1026",
+  "categories": ["games", "entertainment"],
   "icons": [
     { "src": "favicon.svg", "sizes": "any", "type": "image/svg+xml" },
     { "src": "assets/social/icon-192.png", "sizes": "192x192", "type": "image/png" },

@@ -10,7 +10,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from smoke_test_helpers import free_port, serve  # noqa: E402
 
 # Usage: rpg-art-walkthrough.py [OUT.webm] (defaults to the system temp dir).
-OUT = Path(sys.argv[1] if len(sys.argv) > 1 else Path(tempfile.gettempdir()) / "rpg_pixel_art_walkthrough.webm")
+OUT = Path(sys.argv[1] if len(sys.argv) > 1 else Path(tempfile.gettempdir()) / "rpg_walkthrough.webm")
 
 
 def tap(page, key: str, hold_ms: int = 130) -> None:

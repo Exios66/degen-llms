@@ -1,52 +1,102 @@
-# Screenshots Gallery
+# Screenshots
 
-Visual tour of **The Mandalay Bay** web terminal and pixel RPG — captured from the live interface.
+A tour of the resort in pictures. Everything here is from the live game.
 
-## Web terminal
+_Unofficial fan-made parody; not affiliated with or endorsed by MGM Resorts or any other brand named._
 
-### Main casino lobby
+## Arriving
 
-The hub after loading a save — chip balance, floor navigation, and resort exits.
+![The title screen, with the resort at dusk behind its name](https://raw.githubusercontent.com/Exios66/degen-llms/main/docs/assets/screenshots/title.jpg)
 
-![Main casino lobby — floor hub with chip balance and navigation](images/casino-floor.png)
+The title screen. The Strip behind it is a live 3D scene. See [[Getting-Started]].
 
-→ [[Player-Guide]] · [[Getting-Started]]
+![The casino lobby, with a picture card for each floor and the chip balance at the top](https://raw.githubusercontent.com/Exios66/degen-llms/main/docs/assets/screenshots/lobby.jpg)
 
-### Table Games floor
+The casino lobby. Pick a floor with a click, a tap or a number key. See [[Player-Guide]].
 
-Blackjack, Texas Hold'em, Mandalay Roulette, and Craps from the Table Games pit menu.
+## The resort walk
 
-![Table Games floor — blackjack, hold'em, roulette listings](images/table-games.png)
+![A guest on the casino floor, with poker and roulette tables ahead](https://raw.githubusercontent.com/Exios66/degen-llms/main/docs/assets/screenshots/walk-casino.jpg)
 
-→ [[Table-Games]] · [[Blackjack]]
+The main casino floor, on foot. See [[Resort-Walk]].
 
-### Slot Machines floor
+![Mandalay Beach at dusk, with the wave pool, umbrellas, loungers and guests](https://raw.githubusercontent.com/Exios66/degen-llms/main/docs/assets/screenshots/walk-beach.jpg)
 
-Entry to the Mandalay Bay slots aisle — fourteen main-floor machines from penny progressives to high-limit reels (37 counting the High Limit Salon and Strip exclusives).
+Mandalay Beach. See [[Pool-Complex]].
 
-![Slot Machines floor — Mandalay Bay Slots entry](images/slot-machines.png)
+![A conversation with a member of staff, with a portrait and a list of replies](https://raw.githubusercontent.com/Exios66/degen-llms/main/docs/assets/screenshots/walk-dialogue.jpg)
 
-→ [[Slot-Machines]]
+Most people have something to say. Many of them run a game.
 
-### Sports Book floor
+![The character creator, with a figure of the guest and choices for outfit and guest type](https://raw.githubusercontent.com/Exios66/degen-llms/main/docs/assets/screenshots/walk-creator.jpg)
 
-Sports wagering and prediction markets — moneyline, spread, totals, and Polymarket-style contracts.
+Making a guest. Each guest type has its own perk.
 
-![Sports Book floor — wagering and prediction markets entry](images/sportsbook.png)
+![Photo mode on the Luxor boulevard at dusk, with the camera panel beside the framed picture](https://raw.githubusercontent.com/Exios66/degen-llms/main/docs/assets/screenshots/walk-photo.jpg)
 
-→ [[Sports-Book-and-Prediction-Markets]]
+Photo mode. Press C anywhere on the walk.
 
-## Pixel RPG overworld
+![The casino floor in the pixel art style](https://raw.githubusercontent.com/Exios66/degen-llms/main/docs/assets/screenshots/walk-pixel.jpg)
 
-Walk the resort in Pokémon-style pixel art — NPCs, pit zones, and unified chip HUD.
+The same room in the pixel art style, from Options.
 
-![Pixel RPG overworld — casino carpet, NPCs, and chip HUD](images/pixel-rpg-overworld.png)
+## Games
 
-→ [[Pixel-RPG-Simulator]]
+![A blackjack hand on green felt, with the dealer, cards and a bet](https://raw.githubusercontent.com/Exios66/degen-llms/main/docs/assets/screenshots/blackjack.jpg)
 
-## Play live
+[[Blackjack]], with side bets and optional hints.
 
-| Surface | URL |
-|---------|-----|
-| Web terminal | https://exios66.github.io/degen-llms/ |
-| Pixel RPG | https://exios66.github.io/degen-llms/rpg/ |
+![A roulette wheel beside a betting layout with chips on several bets](https://raw.githubusercontent.com/Exios66/degen-llms/main/docs/assets/screenshots/roulette.jpg)
+
+Roulette, with every inside and outside bet. See [[Table-Games]].
+
+![A craps table with dice on the felt and chips on several bets](https://raw.githubusercontent.com/Exios66/degen-llms/main/docs/assets/screenshots/craps.jpg)
+
+Craps, with the full layout. See [[Table-Games]].
+
+![A slot machine with its reels, paytable and bet buttons](https://raw.githubusercontent.com/Exios66/degen-llms/main/docs/assets/screenshots/slots.jpg)
+
+One of the 37 [[Slot-Machines]].
+
+![The sports book, with a board of games and prices beside a bet slip](https://raw.githubusercontent.com/Exios66/degen-llms/main/docs/assets/screenshots/sportsbook.jpg)
+
+The sports book. See [[Sports-Book-and-Prediction-Markets]].
+
+![A football game in the 3D stadium just after a touchdown, with confetti, the score and the running chance of winning](https://raw.githubusercontent.com/Exios66/degen-llms/main/docs/assets/screenshots/stadium.jpg)
+
+Watching a game from the sports book.
+
+![Horses and jockeys on the dirt track, with the running order and the distance to go](https://raw.githubusercontent.com/Exios66/degen-llms/main/docs/assets/screenshots/racing.jpg)
+
+Race day. See [[Racing-and-Equestrian]].
+
+![A price chart with an order panel on the trading floor](https://raw.githubusercontent.com/Exios66/degen-llms/main/docs/assets/screenshots/trading.jpg)
+
+The [[Trading-Floor]].
+
+## The resort
+
+![The hotel page, with your room key, tonight's bill and picture cards for the front desk, spa and pool](https://raw.githubusercontent.com/Exios66/degen-llms/main/docs/assets/screenshots/hotel.jpg)
+
+Checking in. See [[Resort-Hotel]].
+
+## What it costs
+
+![The odds room, with a bar for each game showing the house edge](https://raw.githubusercontent.com/Exios66/degen-llms/main/docs/assets/screenshots/odds.jpg)
+
+The odds room compares the house edge of every game, and plays out a night with your budget. See [[RNG-and-Fairness]].
+
+## On a phone
+
+![The casino on a phone screen](https://raw.githubusercontent.com/Exios66/degen-llms/main/docs/assets/screenshots/phone-casino.jpg)
+
+The casino.
+
+![The resort walk on a phone screen, with touch buttons for walking and talking](https://raw.githubusercontent.com/Exios66/degen-llms/main/docs/assets/screenshots/phone-walk.jpg)
+
+The resort walk.
+
+## Play it
+
+- [The casino](https://exios66.github.io/degen-llms/)
+- [The resort walk](https://exios66.github.io/degen-llms/rpg/)

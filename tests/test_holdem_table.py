@@ -107,19 +107,10 @@ def test_postflop_streets_require_betting() -> None:
             assert table.street in (Street.TURN, Street.RIVER, Street.SHOWDOWN) or table.hand_over
             break
 
+        # Everyone checks or calls before the flop. Left to themselves the opponents go
+        # all in about one hand in sixty, and the board is then rightly dealt with no betting.
         legal = table.legal_actions(player)
-        if player.is_human:
-            action = (
-                BettingAction.CHECK
-                if BettingAction.CHECK in legal
-                else BettingAction.CALL
-                if BettingAction.CALL in legal
-                else BettingAction.FOLD
-            )
-            table.apply_action(player, action)
-        else:
-            action, raise_to = table.bot_action(player)
-            table.apply_action(player, action, raise_to=raise_to)
+        table.apply_action(player, BettingAction.CHECK if BettingAction.CHECK in legal else BettingAction.CALL)
         safety += 1
 
     assert Street.PREFLOP in seen_streets
@@ -185,6 +176,19 @@ def test_bots_rebuy_to_keep_five_players() -> None:
     table.start_hand()
     assert all(p.stack > 0 or p.is_human for p in table.players)
     assert len([p for p in table.players if not p.folded or p.is_human]) >= 2
+
+
+def test_leaving_mid_hand_plays_it_out_and_keeps_every_chip() -> None:
+    for _ in range(20):
+        table = HoldemTable.quick_table(1000, num_bots=3, blinds=(5, 10))
+        table.start_hand()
+        total = sum(p.stack + p.total_in_hand for p in table.players)
+        if table.hand_over:
+            continue
+        table.play_out_alone()
+        assert table.hand_over
+        assert sum(p.stack for p in table.players) == total
+        assert table.human.stack >= 990
 
 
 def test_short_all_in_call_allowed() -> None:

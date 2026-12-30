@@ -3,13 +3,14 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 
 from blackjack.bankroll import settle_hand, settle_insurance
-from blackjack.cards import Shoe
+from blackjack.cards import Card, Shoe
 from blackjack.config import GameConfig
 from blackjack.dealer import Dealer
 from blackjack.display import Display
 from blackjack.hand import Hand
 from blackjack.player import HumanPlayer, Player, SimulatedPlayer
 from blackjack.rules import Action, RoundPhase, TableState, dealer_should_hit, dealer_should_peek
+from blackjack.side_bets import SIDE_BETS
 
 
 @dataclass
@@ -52,6 +53,7 @@ class Table:
                     prompt_bet=display.prompt_bet,
                     prompt_insurance=display.prompt_insurance,
                     prompt_action=display.prompt_action,
+                    prompt_side_bet=display.prompt_side_bet if config.side_bets else None,
                 )
                 players.append(human)
             else:
@@ -83,6 +85,7 @@ class Table:
 
         dealer_up = self.dealer.up_card
         assert dealer_up is not None
+        self._settle_side_bets(outcome, dealer_up)
         dealer_bj = self.dealer.peek_blackjack()
         state = TableState(dealer_up_card=dealer_up, dealer_has_blackjack=dealer_bj)
 
@@ -118,7 +121,21 @@ class Table:
             player.bankroll -= bet
             hand = Hand(bet=bet)
             player.round_state.hands = [hand]
+            if self.config.side_bets and isinstance(player, HumanPlayer):
+                player.round_state.side_bets = player.place_side_bets(bet)
+                player.bankroll -= sum(player.round_state.side_bets.values())
         return True
+
+    def _settle_side_bets(self, outcome: RoundOutcome, dealer_up: Card) -> None:
+        for player in self.players:
+            for bet_id, stake in player.round_state.side_bets.items():
+                bet = SIDE_BETS[bet_id]
+                hit = bet.hit([*player.round_state.hands[0].cards, dealer_up])
+                net = stake * hit.pays if hit else -stake
+                if hit:
+                    player.bankroll += stake + net
+                outcome.human_net += net
+                outcome.result_lines.append(f"{bet.name}: {hit.name if hit else 'no win'} ({_signed(net)})")
 
     def _deal_initial_cards(self) -> None:
         for _ in range(2):
@@ -154,7 +171,7 @@ class Table:
             while hand_idx < len(player.round_state.hands):
                 player.round_state.current_hand_index = hand_idx
                 hand = player.round_state.hands[hand_idx]
-                if hand.is_blackjack or hand.is_finished:
+                if hand.is_finished or hand.value == 21:
                     hand.is_finished = True
                     hand_idx += 1
                     continue
@@ -190,8 +207,7 @@ class Table:
             return
         if action == Action.HIT:
             hand.add_card(self.shoe.deal())
-            if hand.is_bust:
-                hand.is_finished = True
+            hand.is_finished = hand.value >= 21
             return
         if action == Action.DOUBLE:
             player.bankroll -= hand.bet
@@ -205,7 +221,6 @@ class Table:
             hand.split_count += 1
             hand.cards = [hand.cards[0]]
             hand.is_from_split_aces = hand.cards[0].is_ace
-            second.is_from_split_aces = second.is_from_split_aces
             player.bankroll -= hand.bet
             hand.add_card(self.shoe.deal())
             second.add_card(self.shoe.deal())
@@ -218,12 +233,13 @@ class Table:
             return
 
     def _dealer_turn(self, state: TableState) -> None:
-        any_alive = any(
-            any(not h.is_bust and not h.is_surrendered for h in p.round_state.hands)
+        # A natural is already paid, so it gives the dealer nothing to draw for.
+        contested = any(
+            not (h.is_bust or h.is_surrendered or h.is_blackjack)
             for p in self.players
-            if p.round_state.hands
+            for h in p.round_state.hands
         )
-        if not any_alive:
+        if not contested:
             return
         self.dealer.reveal_hole()
         self.display.banner("DEALER DRAWS")

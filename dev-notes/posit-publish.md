@@ -19,14 +19,14 @@ The script does not edit `_quarto.yml`. `site-url` there is set by hand to the p
 
 ## Local render
 
-Requires Quarto ≥ 1.10 and a Python environment with the repo root on `PYTHONPATH` plus `jupyter`, `matplotlib` and `pandas` for the executable cells in `index.qmd`.
+Requires Quarto ≥ 1.10 and a Python environment with the repo root on `PYTHONPATH` plus `jupyter` for the code cells in `index.qmd` and `rpg.qmd`. The cells use only the standard library and `mandalay_bay`.
 
 ```bash
 quarto check
 quarto render    # writes _site/
 ```
 
-`execute.freeze: auto` caches cell output in `_freeze/`. Commit `_freeze/` after editing a page with code cells.
+`index.qmd` and `rpg.qmd` set `freeze: false`, so their numbers are worked out again on every render and there is no cached output to commit.
 
 ## Publish
 
@@ -52,7 +52,7 @@ The script fetches the public share URL after publishing and checks for HTTP 200
 
 | Surface | Host | Source |
 |---------|------|--------|
-| Web terminal + pixel RPG | GitHub Pages (`gh-pages` branch `/docs`) | `main/docs/**` HTML/JS, published with `bash scripts/deploy-gh-pages.sh` |
+| The casino and the resort walk | GitHub Pages (`gh-pages` branch `/docs`) | `main/docs/**` HTML/JS, published with `bash scripts/deploy-gh-pages.sh` |
 | Project docs site | Posit Connect Cloud | Quarto (`index.qmd`, `docs/*.md`) |
 | GitHub Wiki | github.com/Exios66/degen-llms/wiki | `wiki/`, published with `bash scripts/sync-github-wiki.sh` |
 

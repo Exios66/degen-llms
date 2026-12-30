@@ -1,21 +1,22 @@
 /*-- scss:defaults --*/
-// Palette shared with the web terminal (docs/css/casino.css):
-// --bg #0a0e14, --bg-panel #111820, --yellow #f0c040, --cyan #39c5cf.
-// Text-on-white variants are darkened to keep WCAG AA contrast.
-$mb-bg: #0a0e14;
-$mb-panel: #111820;
-$mb-gold: #f0c040;
-$mb-cyan: #39c5cf;
-$mb-teal: #17707a;      // cyan darkened for links on white (5.8:1)
-$mb-teal-hover: #0f525a;
+// The game's palette (docs/css/casino.css): plum, brass and lagoon.
+// Lagoon is darkened for text on white, to keep WCAG AA contrast.
+$mb-plum: #1b1026;
+$mb-plum-light: #2d1b3d;
+$mb-brass: #e2ac4a;
+$mb-brass-light: #ffd98a;
+$mb-lagoon: #34c3bf;
+$mb-lagoon-light: #8ee9df;
+$mb-lagoon-text: #0f6e6b;
+$mb-lagoon-hover: #0a4f4d;
 
-$link-color: $mb-teal;
-$link-hover-color: $mb-teal-hover;
-$toc-color: $mb-teal;
+$link-color: $mb-lagoon-text;
+$link-hover-color: $mb-lagoon-hover;
+$toc-color: $mb-lagoon-text;
 
 /*-- scss:rules --*/
 #title-block-header {
-  border-bottom: 3px solid $mb-gold;
+  border-bottom: 3px solid $mb-brass;
   margin-bottom: 1.5rem;
   padding-bottom: 0.75rem;
 }
@@ -25,11 +26,11 @@ $toc-color: $mb-teal;
 }
 
 div.callout-note {
-  border-left-color: $mb-cyan;
+  border-left-color: $mb-lagoon;
 }
 
 div.callout-tip {
-  border-left-color: $mb-gold;
+  border-left-color: $mb-brass;
 }
 
 .figure-caption,
@@ -89,20 +90,20 @@ figcaption.quarto-float-caption-bottom > span:first-child {
   align-items: center;
   gap: 0.45rem;
   padding: 0.4rem 0.85rem;
-  border: 1px solid $mb-panel;
+  border: 1px solid $mb-plum-light;
   border-radius: 0.35rem;
-  color: $mb-gold;
+  color: $mb-brass-light;
   text-decoration: none;
   font-weight: 600;
   font-size: 0.95rem;
-  background: $mb-bg;
+  background: $mb-plum;
   transition: background 0.15s ease, border-color 0.15s ease;
 }
 
 .github-access .github-btn:hover {
-  background: $mb-panel;
-  border-color: $mb-cyan;
-  color: $mb-cyan;
+  background: $mb-plum-light;
+  border-color: $mb-lagoon;
+  color: $mb-lagoon-light;
   text-decoration: none;
 }
 
@@ -114,8 +115,8 @@ figcaption.quarto-float-caption-bottom > span:first-child {
 .feature-block {
   margin: 1.25rem 0 1.75rem 0;
   padding: 1rem 1.15rem 1.15rem 1.15rem;
-  border-left: 4px solid $mb-gold;
-  background: linear-gradient(180deg, rgba(57, 197, 207, 0.06), rgba(0, 0, 0, 0.015));
+  border-left: 4px solid $mb-brass;
+  background: linear-gradient(180deg, rgba(52, 195, 191, 0.07), rgba(0, 0, 0, 0.015));
 }
 
 .feature-block > h3 {
@@ -130,7 +131,7 @@ figcaption.quarto-float-caption-bottom > span:first-child {
 }
 
 .feature-block table th {
-  background: rgba(57, 197, 207, 0.12);
+  background: rgba(52, 195, 191, 0.12);
   font-weight: 700;
 }
 
@@ -142,11 +143,11 @@ figcaption.quarto-float-caption-bottom > span:first-child {
 }
 
 .play-card {
-  border: 1px solid rgba(57, 197, 207, 0.35);
-  border-top: 3px solid $mb-gold;
+  border: 1px solid rgba(52, 195, 191, 0.35);
+  border-top: 3px solid $mb-brass;
   border-radius: 0.4rem;
   padding: 1rem 1.1rem;
-  background: rgba(57, 197, 207, 0.04);
+  background: rgba(52, 195, 191, 0.04);
 }
 
 .play-card h3 {

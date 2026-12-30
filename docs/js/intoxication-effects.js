@@ -11,9 +11,9 @@ export const INTOX_BUZZED_MIN_DOSES = 4;
 
 /** @typedef {"liquor" | "beer" | "contraband"} IntoxCategory */
 
-/** @type {Record<string, { category: IntoxCategory, potency: number, label?: string }>} */
+/** @type {Record<string, { category: IntoxCategory, potency: number }>} */
 export const CONSUMABLE_POTENCY = {
-  // Casino bar — liquor
+  // Casino bar: liquor
   eyecandy_mandalay_mule: { category: "liquor", potency: 2 },
   eyecandy_sound_check: { category: "liquor", potency: 2 },
   eyecandy_neon_fizz: { category: "liquor", potency: 2 },
@@ -25,32 +25,32 @@ export const CONSUMABLE_POTENCY = {
   rr_southern_lemonade: { category: "liquor", potency: 2 },
   rr_kentucky_cooler: { category: "liquor", potency: 2 },
   rr_dove_margarita: { category: "liquor", potency: 2 },
-  // Casino bar — beer
+  // Casino bar: beer
   rr_craft_beer: { category: "beer", potency: 1 },
-  // Minibar — liquor
+  // Minibar: liquor
   mini_vodka: { category: "liquor", potency: 3 },
   champagne_split: { category: "liquor", potency: 2 },
-  // Minibar — contraband
-  noir_herb_preroll: { category: "contraband", potency: 4, label: "Noir pre-roll" },
-  foundation_edible: { category: "contraband", potency: 5, label: "Foundation Room edible" },
-  balcony_suite_joint: { category: "contraband", potency: 3, label: "Balcony smoke break" },
-  // Pool complex — liquor
-  pool_beach_club_bar: { category: "liquor", potency: 2, label: "Beach club cocktail" },
-  pool_mango_freeze: { category: "liquor", potency: 2, label: "Mango wave freeze" },
-  pool_cabana_spritz: { category: "liquor", potency: 2, label: "Cabana spritz" },
-  pool_shark_bite: { category: "liquor", potency: 3, label: "Shark bite shot" },
-  betty_comp_marg: { category: "liquor", potency: 2, label: "Betty's margarita" },
-  betty_rail_whiskey: { category: "liquor", potency: 3, label: "Rail whiskey" },
-  betty_long_island: { category: "liquor", potency: 3, label: "Long island" },
-  betty_shot_special: { category: "liquor", potency: 2, label: "Betty's shot" },
-  skyfall_sunset: { category: "liquor", potency: 2, label: "Skyfall sunset" },
-  skyfall_highball: { category: "liquor", potency: 2, label: "Penthouse highball" },
-  skyfall_zero_gravity: { category: "liquor", potency: 2, label: "Zero gravity" },
-  skyfall_champagne: { category: "liquor", potency: 2, label: "Moët glass" },
-  foundation_old_fashioned: { category: "liquor", potency: 3, label: "Noir old fashioned" },
-  foundation_champagne: { category: "liquor", potency: 2, label: "Krug glass" },
-  foundation_zero_proof: { category: "liquor", potency: 0, label: "Velvet zero-proof" },
-  pool_cabana_bottle: { category: "liquor", potency: 3, label: "Cabana champagne" },
+  // Minibar: contraband
+  noir_herb_preroll: { category: "contraband", potency: 4 },
+  foundation_edible: { category: "contraband", potency: 5 },
+  balcony_suite_joint: { category: "contraband", potency: 3 },
+  // Pool complex: liquor
+  pool_beach_club_bar: { category: "liquor", potency: 2 },
+  pool_mango_freeze: { category: "liquor", potency: 2 },
+  pool_cabana_spritz: { category: "liquor", potency: 2 },
+  pool_shark_bite: { category: "liquor", potency: 3 },
+  betty_comp_marg: { category: "liquor", potency: 2 },
+  betty_rail_whiskey: { category: "liquor", potency: 3 },
+  betty_long_island: { category: "liquor", potency: 3 },
+  betty_shot_special: { category: "liquor", potency: 2 },
+  skyfall_sunset: { category: "liquor", potency: 2 },
+  skyfall_highball: { category: "liquor", potency: 2 },
+  skyfall_zero_gravity: { category: "liquor", potency: 2 },
+  skyfall_champagne: { category: "liquor", potency: 2 },
+  foundation_old_fashioned: { category: "liquor", potency: 3 },
+  foundation_champagne: { category: "liquor", potency: 2 },
+  foundation_zero_proof: { category: "liquor", potency: 0 },
+  pool_cabana_bottle: { category: "liquor", potency: 3 },
   // Restaurant and private lounge pours used by their ordering helpers.
   dining_aureole_cab: { category: "liquor", potency: 2 },
   dining_aureole_krug: { category: "liquor", potency: 2 },
@@ -76,7 +76,7 @@ export const CONSUMABLE_POTENCY = {
   gc_bottle_rare_scotch: { category: "liquor", potency: 5 },
   gc_velvet_flight: { category: "liquor", potency: 5 },
   // RPG / comps
-  welcome_cocktail: { category: "liquor", potency: 2, label: "Welcome cocktail" },
+  welcome_cocktail: { category: "liquor", potency: 2 },
 };
 
 /** Virtual ids for pool services (not in item catalogs). */
@@ -191,7 +191,7 @@ export function maybeSettleMaxIntoxication(session, opts = {}) {
   }
   const started = parseConsumedAt(state.lastConsumedAt);
   if (!Number.isFinite(started)) {
-    // Maxed without a timestamp — start the settle clock from now.
+    // Maxed without a timestamp: start the settle clock from now.
     state.lastConsumedAt = new Date((opts.now ?? Date.now())).toISOString();
     scheduleMaxSettle(session);
     return false;
@@ -307,7 +307,7 @@ export function getIntoxicationSummary(session) {
 }
 
 /**
- * Heightened intoxication — roughly 4–5 drinks or a liquor + smoke equivalent.
+ * Heightened intoxication: roughly 4–5 drinks or a liquor + smoke equivalent.
  * @param {import("./core.js").PlayerSession} session
  */
 export function isHeightenedIntoxication(session) {
@@ -327,31 +327,18 @@ export function getIntoxicationTier(level) {
   return 5;
 }
 
-function getEffectRoots() {
-  return [
-    document.getElementById("app"),
-    document.getElementById("game-shell"),
-    document.body,
-  ].filter(Boolean);
-}
-
-function ensureOverlay(root) {
-  if (!root || root.querySelector(":scope > .intox-overlay")) return;
-  const overlay = document.createElement("div");
-  overlay.className = "intox-overlay";
-  overlay.setAttribute("aria-hidden", "true");
-  overlay.innerHTML = `
-    <div class="intox-overlay__scanlines"></div>
-    <div class="intox-overlay__rgb intox-overlay__rgb--r"></div>
-    <div class="intox-overlay__rgb intox-overlay__rgb--g"></div>
-    <div class="intox-overlay__rgb intox-overlay__rgb--b"></div>
-    <div class="intox-overlay__noise"></div>
-  `;
-  root.appendChild(overlay);
+/** One layer over the whole page. It never moves or filters the page itself, so nothing you press shifts. */
+function ensureHaze() {
+  if (document.body.querySelector(":scope > .intox-haze")) return;
+  const haze = document.createElement("div");
+  haze.className = "intox-haze";
+  haze.setAttribute("aria-hidden", "true");
+  haze.innerHTML = '<div class="intox-haze__soft"></div><div class="intox-haze__glow"></div><div class="intox-haze__glow intox-haze__glow--two"></div>';
+  document.body.appendChild(haze);
 }
 
 /**
- * Apply CSS variables and tier classes based on current intoxication level.
+ * Show how many drinks in the guest is: a warm glow at the edges that thickens with the level.
  * @param {object} session
  * @param {{ skipSettleCheck?: boolean }} [opts]
  */
@@ -364,26 +351,12 @@ export function applyIntoxicationEffects(session, opts = {}) {
 
   const level = ensureIntoxication(session).level;
   const tier = getIntoxicationTier(level);
-  const norm = level / INTOXICATION_MAX;
+  if (level > 0) ensureHaze();
 
-  const roots = getEffectRoots();
-  for (const root of roots) ensureOverlay(root);
-
-  document.documentElement.style.setProperty("--intox-level", String(level));
-  document.documentElement.style.setProperty("--intox-norm", String(norm));
-  document.documentElement.style.setProperty("--intox-blur", String(norm * 3.5));
-  document.documentElement.style.setProperty("--intox-shake", String(norm * 4));
-  document.documentElement.style.setProperty("--intox-rgb", String(norm * 6));
-  document.documentElement.style.setProperty("--intox-scan", String(0.08 + norm * 0.35));
-  document.documentElement.style.setProperty("--intox-hue", String(norm * 28));
-
-  const targets = [document.documentElement, document.body, ...roots];
-  for (const el of targets) {
-    el.classList.toggle("intox-active", level > 0);
-    for (let t = 0; t <= 5; t += 1) {
-      el.classList.toggle(`intox-tier-${t}`, tier === t);
-    }
-  }
+  const root = document.documentElement;
+  root.style.setProperty("--intox-norm", String(level / INTOXICATION_MAX));
+  root.classList.toggle("intox-active", level > 0);
+  for (let t = 0; t <= 5; t += 1) root.classList.toggle(`intox-tier-${t}`, tier === t);
 
   if (level >= INTOXICATION_MAX) {
     scheduleMaxSettle(session);

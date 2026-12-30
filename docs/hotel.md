@@ -1,136 +1,116 @@
 # Resort Hotel
 
-The **Mandalay Bay Hotel Experience** — check in, navigate hallways, and unlock in-room vignettes.
+You have a room upstairs. It costs money every night, it has a balcony over the Strip, and Carmen at the front desk has seen everything.
 
-## Access
+![The hotel in the casino version, where Carmen looks after your room and your bill](assets/screenshots/hotel.jpg)
 
-- **CLI:** Exit casino floor to hotel from the hub menu
-- **Web:** Hub menu or `?view=hotel-lobby`
-- **RPG:** East lobby → Hotel Tower (Clerk Carmen encounter)
+## How to get there
 
-## Room types
+| Version | Way in |
+|---------|--------|
+| **The casino** | **The Hotel** in the lobby, or the link `?guest=1&view=hotel-lobby` |
+| **The resort walk** | The Tower Elevator Lobby. Clerk Carmen has the front desk, and your room is up the corridor |
+| **The Python CLI** | **The Hotel** in the lobby |
 
-| Type | Description |
-|------|-------------|
-| **Deluxe King** | Standard tower room |
-| **Panorama Suite** | Upgraded views and amenities |
-| **Chairman Penthouse** | Top-tier fantasy suite |
+## Rooms
 
-MGM Rewards tier comps can cover upgrades and room nights. See [MGM Rewards](mgm-rewards.md).
+Every new save starts with a Deluxe King booked for two nights.
 
-## Hotel flow
+| Room | Upgrade | Bill each night |
+|------|---------|-----------------|
+| **Deluxe King** | None needed | $159: room $89, resort fee $45, parking $25 |
+| **Panorama Suite** | $500, or a comp from Noir | $310: room $250, resort fee $45, parking $15 |
+| **Chairman Penthouse** | $2,000, or a comp from Chairman | $935: room $890, resort fee $45, parking included |
 
-1. **Front desk (Clerk Carmen)** — locate reservation, settle overdue charges, upgrade rooms, review folios, checkout, **resort dining**. Carmen's desk terminal can complete check-in for phone-only, desk-only, or two-step days (whale days still need a net-positive floor session). Her replies stay on-screen in the desk log.
-2. **Room key** — activates as soon as check-in is satisfied. The key does **not** skip the hallway by itself — Carmen and the lobby still offer **Find my room** plus an optional **Use key — skip to door** courtesy
-3. **Hallway mini-game** — three beats of directional choices to reach your door (wrong turns are comedic; a dining food coma forces one zig). Reaching the door sets `reachedRoom` and unlocks in-room amenities
-4. **Suite / penthouse upgrades** — reprint a new room number on your MGM Rewards phone (Home, Card, Room tabs). You must re-locate / re-confirm check-in, then walk (or skip) to the new door
-5. **Your room** — TV, minibar, phone, balcony decisions, unlockable Vegas vignettes. Foundation Room phone line unlocks from a suite or penthouse (Noir+). Gentleman's Club (**The Velvet Ledger**) opens from Gold+, a suite key, or the club phone line. **Call limo / private driver** (room phone) or **Call Uber / Lyft** (MGM Rewards Connect) unlocks Strip travel (web terminal only) to Luxor, Excalibur, Bellagio, and Circa — each with five exclusive slots, destination-branded activities, and themed table overlays.
+Carmen sells an upgrade only when you are ahead on the casino floor. A comp has no such condition. An upgrade gives you a new room number, so you have to find the new door. See [MGM Rewards](mgm-rewards.md) for the comps.
 
-## Resort dining
+## The resort day
 
-Carmen books the three tables that matter: **Aureole**, **Border Grill**, and **Stripsteak**. Opening dining launches the capacity overlay — order courses, pace yourself, and risk drink-scaled encounters (strangers, celebrities, satirical escort gags, wine angels).
+Two real hours are one resort day, and the clock keeps going while you are away. A day has four parts of half an hour each: Dawn, Midday, Neon dusk and Late night.
 
-→ [Resort Dining](dining.md)
+At dawn:
 
-## In-room amenities
+- **One night is billed**, however long you were gone, and your booking gets one night shorter.
+- **The check-in rule changes.** Your key works again once you have met the new one.
+- **When the booking runs out**, Carmen checks you out. Nothing more is billed until you book again.
 
-| Amenity | Highlights |
-|---------|------------|
-| **TV** | Shark Reef (ch. 47), wave pool cam, ULTRA Arena boxing, House of Blues (Gold+ tier) |
-| **Minibar** | Sensor-enabled charges; concierge suggests items |
-| **Phone** | Concierge, bookie, Foundation Room (Noir+), Gentleman's Club / Velvet Ledger (no tier gate from your room), spa, Delano, **limo / private driver** (Strip travel). Alternate unlock: Rewards Phone **Connect → Call Uber / Lyft** |
-| **Gentleman's Club** | Hotel lobby amenity — make it rain, encounters, stocked bar, minigames, ledger easter eggs |
-| **Decisions** | Balcony, sky bridge to Mandalay Place, suite/penthouse perks, wake-up roulette |
-| **Suite balcony POV** | Fullscreen Strip vista smoke-break overlay (suite/penthouse) — take hits, savor the view, step inside |
+If you cannot pay, the hotel takes what you have and locks your room until you settle the rest at the front desk. Platinum members pay $20 less resort fee, and Chairman members pay none.
 
-### Strip Ride — Limo / Uber / Lyft (web terminal)
+### Checking in
 
-Unlock Strip dispatch either way:
+The rule for the day is one of these:
 
-1. Room phone → **Call limo / private driver**
-2. MGM Rewards Phone → **Connect → Call Uber / Lyft** (rideshare contact + multi-turn voice tree)
+| Rule | What to do |
+|------|------------|
+| Phone | Find your booking on your phone, under **Room** |
+| Front desk | Check in with Carmen |
+| Both | Find it on the phone, then confirm it with Carmen |
+| Ahead on the floor | Win more than you have lost, then see Carmen |
 
-Both paths open the same chip-fare dispatch UI. Ride to **Luxor**, **Excalibur**, **Bellagio**, or **Circa** — each with five exclusive slots, destination-branded activities, and per-property menu themes. Return to Mandalay Bay is complimentary. Not available in the pixel RPG.
+Carmen can complete any of them, although the last still needs you to be ahead.
 
-→ Full guide: [Strip Ride](strip-ride.md) · Logic: `docs/js/strip-destinations.js` · UI: `docs/js/strip-limo-ui.js` · CSS: `docs/css/strip-destinations.css`
+### Finding your room
 
-### Suite balcony POV smoke break
+With a working key you can walk the hallway, which takes three good guesses, or skip it and go straight to your door.
 
-From a **Panorama Suite** or **Chairman Penthouse**, stepping onto the balcony (room schematic, Room Decisions, or the dedicated POV option) opens a fullscreen first-person Strip overlook:
+## The front desk
 
-- Animated skyline, Luxor beam, traffic, fountains, glass railing, and joint ember/smoke
-- **Take a hit** (up to 5) records suite-balcony intoxication and advances the haze
-- **Savor the view** / **Step inside** (Esc) to close
-- Web terminal + RPG hotel host; CLI offers a text POV loop with the same hit ledger
+| Ask for | What happens |
+|---------|--------------|
+| **Another night** | $150, or free with the Platinum comp |
+| **Late checkout** | Once a stay. Free if you are ahead or have an offshore credit, otherwise $75. Your key works through the next dawn, and that night's bill waits a day |
+| **Overdue charges** | Pay them and your room unlocks |
+| **The folio** | Your bill so far, line by line |
+| **Express checkout** | For Pearl and up. No line, and two more points on your stay bonus |
+| **Standard checkout** | Settle up and hand back the key. Unused nights are held for your next booking |
+| **A new stay** | One to seven nights, after you have checked out |
 
-→ Overlay: `docs/js/BalconySmokeOverlay.js` · CSS: `docs/css/balcony-smoke-overlay.css`
+### Your stay is rated
 
-### Unlockable vignettes
+At checkout your stay earns up to five stars: for paying your own way, sleeping at least one night, ordering in or visiting the spa, tipping housekeeping, and taking a wake-up call or finding three room stories. Two stars return 2% of the bill, three 4%, four 7% and five 10%.
 
-**18 unlockable room events** chain across:
+## In your room
 
-- Pool visits
-- Shopping (LUSH bath bomb at Mandalay Place)
-- MGM Rewards tier status
-- Bad decisions and easter eggs
+| Thing | What it does |
+|-------|--------------|
+| **Television** | Eight channels. House of Blues needs Gold |
+| **Minibar** | Everything is on a sensor. Even opening the door costs $50 |
+| **Room service** | Six dishes, from $19 to $72. Food clears your head |
+| **Telephone** | 13 numbers, including a concierge, a bookie, the spa, The Velvet Ledger and a car for the Strip |
+| **Around the room** | Small decisions, such as the balcony, housekeeping and a wake-up call |
+| **Balcony** | A smoke break above the Strip, from any room |
+| **Story album** | 18 stories that open up as you live here |
 
-Locked events show cryptic hints in the event log. Unlock all room events to auto-sign the guest directory.
+Some stories need things from elsewhere, such as a visit to the pool, something from the shops or a better room. The album gives hints for the ones you have not found.
 
-## Guest Directory
+## Seeing the whole resort
 
-Leather-bound lobby guest book with persistent signatures. Sign after completing resort milestones.
+The hotel lobby shows how much of the resort you have seen. In the browser twelve things count: room stories, TV channels, room service, the balcony, pool stories, spa treatments, bars, dining stories, The Velvet Ledger, shops, Strip resorts and the guest book. You receive $100 at 25%, $250 at 50%, $750 at 75% and $2,500 at 100%.
 
-## World day/night cycle
+The guest book lies open in the lobby. Sign it whenever you like. It also signs itself when you have found every room story.
 
-**2 hours real time = 1 resort day.**
+## The rest of the lobby
 
-Phases within a day: dawn → midday → neon dusk → 2 AM clarity.
+- **Spa.** Six treatments from $45 to $320. Some clear your head, some leave you rested or glowing until dawn. Every fifth is free, and so is a cup of tea a day.
+- **Pool.** See [Pool Complex](pool-complex.md).
+- **Dining.** See [Resort Dining](dining.md).
+- **The Velvet Ledger.** A gentleman's club with a stage, a bar and three small games. It opens for Gold members, for guests with a suite or penthouse, for anyone who has called its line from their room, and for anyone who has been before.
+- **Horse stables.** Eight horses to visit in the browser versions. You meet them again on the race track.
+- **A car to the Strip.** See [Strip Ride](strip-ride.md).
 
-Each new day:
+The Python CLI has the hotel, the room, the pool, dining and the club. Its spa is on the **Shops and Dining** menu.
 
-- **Daily charges** post automatically (room rate + resort fee + parking — higher for suites/penthouse)
-- **Reservation requirement rotates:** phone only → desk only → phone + desk → net-positive whale check-in
-- **Insufficient chips** locks room access until overdue charges are settled at the front desk or won on the casino floor
+## For developers
 
-Platinum+ tiers reduce resort fees; Chairman tier waives them narratively.
+| Path | What it holds |
+|------|---------------|
+| `docs/js/hotel.js`, `docs/js/world-cycle.js` | Bookings, billing and the resort day |
+| `docs/js/room-amenities.js` | What is in the room, and its stories |
+| `docs/js/hotel-ui.js`, `docs/js/ui/hotel-desk.js` | The screens, used by the casino and the walk |
+| `docs/js/resort-completion.js` | How much of the resort you have seen |
+| `mandalay_bay/hotel.py`, `world_cycle.py`, `room_amenities.py`, `hotel_experience.py` | The same in Python |
 
-## Stay lifecycle (Front Desk)
+## See also
 
-| Action | Behavior |
-|--------|----------|
-| **Review folio** | Minibar + room service + Mandalay Place deliveries |
-| **Late checkout** | Comp if net-positive, else $75 |
-| **Express checkout** | Pearl+ skips the line; Chairman waives the folio |
-| **Standard checkout** | Decrements nights; at 0 nights Carmen offers extend-stay |
-
-## Resort completion tracker
-
-The hotel lobby and in-room hub show progress:
-
-- Room vignettes unlocked
-- Pool vignettes visited
-- Dining encounter eggs
-- TV channels sampled
-- Guest book signed
-
-## MGM Rewards phone
-
-Press **P** in the web app for:
-
-- Tier status and comps
-- Reservation locate
-- Textable staff contacts
-
-## Implementation
-
-| Path | Role |
-|------|------|
-| `mandalay_bay/hotel.py` | Hotel state machine |
-| `mandalay_bay/hotel_experience.py` | CLI flows |
-| `mandalay_bay/room_amenities.py` | TV, minibar, phone, events |
-| `mandalay_bay/gentlemans_club.py` | Velvet Ledger CLI (rain, bar, encounters, minigames) |
-| `docs/js/gentlemans-club.js` / `docs/js/ui/gentlemans-club-renderers.js` | Browser + RPG hosted venue |
-| `docs/js/hotel.js` / `docs/js/hotel-ui.js` | Browser mirror |
-| `docs/js/hotel-ui.js` → `buildHotelRenderers(ctx)` | Screens the RPG mounts too |
-
-See also [Save slots](saves.md) for the hotel save schema.
+- [MGM Rewards](mgm-rewards.md)
+- [Save Slots](saves.md)

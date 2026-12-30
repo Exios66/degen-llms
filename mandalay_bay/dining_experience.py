@@ -1,4 +1,4 @@
-"""CLI experience for resort dining capacity minigame + encounters."""
+"""Resort dining in the terminal."""
 
 from __future__ import annotations
 
@@ -23,13 +23,13 @@ def run_dining_lobby(session: PlayerSession, ui: TerminalUI) -> None:
     while True:
         gate = can_enter_dining(session)
         summary = dining_summary(session)
-        ui.banner("Resort Dining — How Much Can You Handle?")
+        ui.banner("Resort dining")
         ui.chip_line(session.wallet.balance)
         ui.dim(
-            f"Visits {summary['visits']} · Courses {summary['lifetime_courses']} · "
-            f"Eggs {summary['eggs']}/{summary['egg_total']}"
+            f"{summary['visits']} visits, {summary['lifetime_courses']} courses, "
+            f"{summary['eggs']} of {summary['egg_total']} table stories"
         )
-        ui.print("Order plates and pours. Pace yourself. Drinks raise encounter odds.")
+        ui.print("Order what you like and pace yourself. The more you drink, the more people stop by.")
         ui.print()
         if not gate.ok:
             ui.error(gate.message)
@@ -37,7 +37,7 @@ def run_dining_lobby(session: PlayerSession, ui: TerminalUI) -> None:
             return
 
         options = [
-            f"{v['name']} — {v['type']} ({v['price_range']})"
+            f"{v['name']}, {v['type']} ({v['price_range']})"
             for v in DINING_VENUES
         ]
         choice = ui.menu_choice(options, title="Carmen's tables:")
@@ -51,18 +51,18 @@ def run_dining_sitting(session: PlayerSession, ui: TerminalUI, venue_id: str) ->
     if not venue:
         ui.error("Restaurant not found.")
         return
-    sitting = create_sitting(venue_id)
+    sitting = create_sitting(venue_id, session)
     pace = "pace"
 
     while not sitting.closed:
-        ui.banner(f"{venue['name']} — {venue['chef']}")
+        ui.banner(f"{venue['name']}, {venue['chef']}")
         ui.chip_line(session.wallet.balance)
-        ui.dim(venue["blurb"])
+        ui.dim(venue["description"])
         ui.print(
-            f"Fullness {sitting.fullness}/100 · Composure {sitting.composure}/100 · "
-            f"Tab ${sitting.tab:,} · Score {sitting.score} · Drinks {sitting.drinks_this_sitting}"
+            f"Fullness {sitting.fullness} of 100, composure {sitting.composure} of 100, "
+            f"bill ${sitting.tab - sitting.encounter_chips:,}, table score {sitting.score}"
         )
-        ui.dim(f"Encounter risk ~{round(encounter_chance(sitting, session) * 100)}%")
+        ui.dim(f"Chance of company after the next order: about {round(encounter_chance(sitting, session) * 100)}%")
         ui.print(sitting.last_message)
         ui.print()
 
@@ -77,13 +77,13 @@ def run_dining_sitting(session: PlayerSession, ui: TerminalUI, venue_id: str) ->
             continue
 
         pace_labels = {
-            "pace": "Pace yourself",
-            "clean_plate": "Clean the plate",
-            "chase_shots": "Chase with shots",
+            "pace": "Take your time",
+            "clean_plate": "Clear the plate",
+            "chase_shots": "With a chaser",
         }
-        menu_opts = [f"{item['name']} (${item['price']}) [{item['kind']}]" for item in venue["menu"]]
-        menu_opts.append(f"Change pace (now: {pace_labels[pace]})")
-        choice = ui.menu_choice(menu_opts, title="Order:", back_label="Close out tab")
+        menu_opts = [f"{item['name']}, ${item['price']}. {item['description']}" for item in venue["menu"]]
+        menu_opts.append(f"How you eat: {pace_labels[pace].lower()}")
+        choice = ui.menu_choice(menu_opts, title="Order:", back_label="Ask for the bill")
         if choice == 0:
             result = settle_sitting(session, sitting, tip_percent=18)
             ui.success(result.message)
@@ -100,14 +100,14 @@ def run_dining_sitting(session: PlayerSession, ui: TerminalUI, venue_id: str) ->
             ui.error(result.message)
         if result.encounter:
             ui.print()
-            ui.dim("Someone approaches the table...")
+            ui.dim("Somebody comes over to your table.")
         ui.pause()
 
 
 def _pick_pace(ui: TerminalUI, current: str) -> str:
-    options = ["Pace yourself", "Clean the plate", "Chase with shots"]
+    options = ["Take your time", "Clear the plate", "With a chaser"]
     ids = ["pace", "clean_plate", "chase_shots"]
-    choice = ui.menu_choice(options, title=f"Pacing (current: {current}):")
+    choice = ui.menu_choice(options, title="How do you want to eat?")
     if choice == 0:
         return current
     return ids[choice - 1]
@@ -117,7 +117,6 @@ def _run_encounter(session: PlayerSession, ui: TerminalUI, sitting) -> None:
     enc = sitting.pending_encounter
     assert enc is not None
     ui.banner(enc["title"])
-    ui.dim(enc["category"].replace("_", " ").upper())
     ui.print(enc["body"])
     ui.print()
     labels = [c["label"] for c in enc["choices"]]

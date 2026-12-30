@@ -1,4 +1,4 @@
-import { secureRandomInt, fisherYatesShuffle } from "../core.js";
+import { secureRandomInt } from "../secure-random.js";
 
 export const Suits = { SPADES: "spades", HEARTS: "hearts", DIAMONDS: "diamonds", CLUBS: "clubs" };
 export const Ranks = {
@@ -31,6 +31,19 @@ export function makeCard(rank, suit) {
   };
 }
 
+/** Hi-Lo count value: low cards help the dealer, so their leaving is worth +1. */
+export function hiLo(card) {
+  if (card.value >= 10) return -1;
+  return card.value <= 6 ? 1 : 0;
+}
+
+function shuffle(cards) {
+  for (let i = cards.length - 1; i > 0; i -= 1) {
+    const j = secureRandomInt(0, i);
+    [cards[i], cards[j]] = [cards[j], cards[i]];
+  }
+}
+
 function makeSingleDeck() {
   const deck = [];
   for (const suit of Object.values(Suits)) {
@@ -59,7 +72,7 @@ export class Shoe {
     for (let i = 0; i < this.numDecks; i++) {
       this._cards.push(...makeSingleDeck());
     }
-    fisherYatesShuffle(this._cards);
+    shuffle(this._cards);
     this.shuffleCount += 1;
   }
 
@@ -91,7 +104,7 @@ export class Shoe {
       }
     }
     if (!this._cards.length) return;
-    fisherYatesShuffle(this._cards);
+    shuffle(this._cards);
     this.shuffleCount += 1;
   }
 
@@ -118,4 +131,9 @@ export class Shoe {
   }
 
   get remaining() { return this._cards.length; }
+
+  get initialSize() { return this._initialSize; }
+
+  /** Cards left when the cut card comes out and the next round starts a new shoe. */
+  get cutAt() { return this._cutIndex; }
 }

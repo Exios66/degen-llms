@@ -54,7 +54,8 @@ const world = await load("docs/js/world-cycle.js");
 const perks = await load("docs/js/rewards-perks.js");
 const machines = slots.MACHINES.map((m) => ({
   id: m.id, name: m.name, minBet: m.minBet, maxBet: m.maxBet, symbols: m.symbols,
-  paytable: m.paytable, tagline: m.tagline ?? "", cherryRules: Boolean(m.cherryRules),
+  paytable: m.paytable, tagline: m.tagline ?? "", blankStops: m.blankStops,
+  feature: m.feature ?? null, cherryRules: Boolean(m.cherryRules),
   progressive: Boolean(m.progressive), progressivePoolId: m.progressivePoolId ?? null,
   jackpotRequiresMaxBet: Boolean(m.jackpotRequiresMaxBet),
   progressiveContributionRate: m.progressiveContributionRate ?? 0,
@@ -99,6 +100,45 @@ def js() -> dict:
 def test_slot_catalog_export_matches_docs_js(js: dict) -> None:
     exported = json.loads((CLI_DATA / "slots_catalog.json").read_text(encoding="utf-8"))
     assert exported == js["machines"], "re-run: node scripts/export_slots_catalog.mjs"
+
+
+_SLOT_ODDS_DUMP = r"""
+globalThis.localStorage = { getItem() { return null; }, setItem() {}, removeItem() {} };
+const load = (rel) => import(new URL(rel, `file://${process.argv[1]}/`).href);
+const { MACHINES } = await load("docs/js/slots.js");
+const { machineOdds } = await load("docs/js/odds/slots.js");
+const { TIER_ORDER } = await load("docs/js/stakes.js");
+process.stdout.write(JSON.stringify(Object.fromEntries(MACHINES.flatMap((m) => TIER_ORDER.map((id) => {
+  const odds = machineOdds(m, id);
+  return [`${m.id}/${id}`, [odds.qualifying, odds.rtp, odds.hit]];
+})))));
+"""
+
+
+def test_slot_returns_match_web() -> None:
+    """Every machine at every tier: same qualifying bet, same exact return, same hit frequency."""
+    from mandalay_bay.activities.slots import MACHINES, estimate_base_game_rtp, estimate_total_rtp
+    from mandalay_bay.stakes import STAKE_TIERS, jackpot_qualifying_bet
+
+    node = shutil.which("node")
+    if node is None:
+        pytest.skip("node is not installed")
+    proc = subprocess.run(
+        [node, "--input-type=module", "-e", _SLOT_ODDS_DUMP, str(ROOT)],
+        capture_output=True,
+        text=True,
+        timeout=60,
+        check=False,
+    )
+    assert proc.returncode == 0, proc.stderr
+    web = json.loads(proc.stdout)
+    assert len(web) == len(MACHINES) * len(STAKE_TIERS)
+    for key, (qualifying, rtp, hit_frequency) in web.items():
+        machine_id, tier_id = key.split("/")
+        machine, tier = MACHINES[machine_id], STAKE_TIERS[tier_id]
+        assert jackpot_qualifying_bet(machine.min_bet, machine.max_bet, tier) == qualifying, key
+        assert estimate_total_rtp(machine, tier) == pytest.approx(rtp, abs=1e-9), key
+        assert estimate_base_game_rtp(machine, tier_id)[1] == pytest.approx(hit_frequency, abs=1e-9), key
 
 
 def test_activity_registry_matches_web(js: dict) -> None:

@@ -20,7 +20,7 @@ def test_new_salon_tiers_present() -> None:
     no_limit = get_tier("no_limit")
     assert tier_401k.min_bet == 542
     assert tier_401k.max_bet == 6500
-    assert "401K" in tier_401k.name
+    assert "401(k)" in tier_401k.name
     assert no_limit.min_bet == 2500
     assert no_limit.max_bet is None
     assert "No Limit" in no_limit.name

@@ -37,8 +37,8 @@ def settle_hand(
     bet = player_hand.bet
 
     if player_hand.is_surrendered:
-        loss = bet // 2
-        return SettlementResult("SURRENDER", -loss)
+        # No half chips: an odd bet rounds in the house's favour.
+        return SettlementResult("SURRENDER", -((bet + 1) // 2))
 
     if player_hand.is_bust:
         return SettlementResult("BUST", -bet)

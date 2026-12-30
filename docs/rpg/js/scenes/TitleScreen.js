@@ -1,39 +1,29 @@
-import { escapeHtml } from "../../../js/html.js";
 import {
-  CASINO_NAME,
-  listSlots,
-  recentSlots,
-  loadSlot,
-  createSlot,
-  createGuestSession,
-  formatSaveTime,
-  fmtChips,
-  formatSaveSlotPlayTimes,
-  hasCasinoProfileProgress,
-  bootstrapSessionForRpg,
+  CASINO_NAME, listSlots, loadSlot, createSlot, createGuestSession, loadGuestVisit, formatSaveTime, fmtChips, formatSaveSlotPlayTimes,
+  hasCasinoProfileProgress, bootstrapSessionForRpg,
 } from "../../../js/core.js";
 import { getActiveProfileSummary, getActiveSlotId } from "../../../js/profileCache.js";
-import { getWorldCycleState } from "../../../js/world-cycle.js";
+import { TIERS } from "../../../js/rewards.js";
+import { el } from "../../../js/ui/shell.js";
+import { venueArt } from "../../../js/ui/venue-art.js";
+import { PARODY_DISCLAIMER, REPO_URL } from "../../../js/ui/site-credits.js";
 import { SaveAdapter, initSessionRpg } from "../systems/SaveAdapter.js";
 import { renderCharacterCreator } from "../systems/CharacterCreator.js";
 import { ARCHETYPES } from "../systems/CharacterAppearance.js";
 import { prefersTouchControls } from "../systems/TouchControls.js";
-import { PARODY_DISCLAIMER, REPO_URL } from "../../../js/ui/site-credits.js";
 
-const INTRO_AUTO_MS = 3200;
-
-/** Phone players have no Enter key, so the prompts say "tap" instead. */
-const TOUCH = prefersTouchControls();
+const button = (textContent, onclick, className = "btn") => el("button", { type: "button", className, textContent, onclick });
+const disclaimer = () => el("p", { className: "title-disclaimer", textContent: PARODY_DISCLAIMER });
 
 /**
- * DOM-based title / save picker before entering the overworld.
- * Plays a short intro animation, then reveals the save library.
+ * Title and save library, shown before the walk. Players who arrive from the
+ * casino with a save or as a guest go straight past the title.
  */
 export class TitleScreen {
   /**
    * @param {HTMLElement} root
-   * @param {(session: import("../../js/core.js").PlayerSession) => void} onStart
-   * @param {{ launchSlotId?: number | null, launchGuest?: boolean }} [options]
+   * @param {(session: import("../../../js/core.js").PlayerSession) => void} onStart
+   * @param {{ launchSlotId?: number | null, launchGuest?: boolean, carryGuest?: boolean, launchArchetype?: string | null, launchChips?: number | null, skipIntro?: boolean }} [options]
    */
   constructor(root, onStart, options = {}) {
     if (!root) throw new Error("TitleScreen requires #title-overlay");
@@ -41,356 +31,187 @@ export class TitleScreen {
     this.onStart = onStart;
     this.launchSlotId = options.launchSlotId ?? null;
     this.launchGuest = options.launchGuest ?? false;
+    this.carryGuest = options.carryGuest ?? false;
     this.launchArchetype = options.launchArchetype ?? null;
     this.launchChips = options.launchChips ?? null;
-    this.skipIntro = options.skipIntro ?? false;
-    this._introTimer = null;
+    this.skipIntro = Boolean(options.skipIntro || this.launchGuest || this.launchSlotId != null);
     this._introDone = false;
     this._skipHandler = null;
-    this._attractTimer = null;
-    this._pendingSession = null;
   }
 
   show() {
     this.root.hidden = false;
-    this.root.classList.remove("title-overlay--menu", "title-overlay--attract");
-    this.root.classList.add("title-overlay--intro");
-    this._renderIntro();
-    this._armAttract();
+    this.root.style.setProperty("--art", `url("${venueArt("lobby")}")`);
     if (this.skipIntro) this._finishIntro();
+    else this._renderIntro();
   }
 
-  /** Re-open the save library after a failed overworld boot. */
+  /** Re-open the save library after a failed start. */
   showMenu(message = null) {
     this._clearIntroListeners();
-    this._clearAttract();
     this._introDone = true;
     this.root.hidden = false;
-    this.root.classList.remove("title-overlay--intro", "title-overlay--attract");
-    this.root.classList.add("title-overlay--menu");
     this._renderMain();
     if (message) this._showBootMessage(message);
-    this._armAttract();
   }
 
   hide() {
     this._clearIntroListeners();
-    this._clearAttract();
     this.root.hidden = true;
-    this.root.innerHTML = "";
-    this.root.classList.remove("title-overlay--intro", "title-overlay--menu", "title-overlay--attract");
+    this.root.replaceChildren();
   }
 
   _showBootMessage(message) {
-    const panel = this.root.querySelector(".title-panel");
-    if (!panel || !message) return;
-    let note = panel.querySelector(".title-boot-note");
-    if (!note) {
-      note = document.createElement("p");
-      note.className = "title-boot-note";
-      const subtitle = panel.querySelector(".subtitle");
-      if (subtitle) subtitle.insertAdjacentElement("afterend", note);
-      else panel.prepend(note);
-    }
-    note.textContent = message;
-  }
-
-  _armAttract() {
-    this._clearAttract();
-    this._attractTimer = setTimeout(() => this._renderAttract(), 28000);
-  }
-
-  _clearAttract() {
-    if (this._attractTimer) {
-      clearTimeout(this._attractTimer);
-      this._attractTimer = null;
-    }
-  }
-
-  _renderAttract() {
-    this.root.classList.add("title-overlay--attract");
-    this.root.innerHTML = `
-      <div class="attract-screen">
-        <p class="attract-insert">INSERT COIN</p>
-        <h1>${CASINO_NAME}</h1>
-        <p class="attract-blink">${TOUCH ? "Tap to play" : "Press Enter"} · Blackjack · Slots · Sports · Racing</p>
-        <p class="attract-hint">Arcade cabinet mode · Epic Furious vibes</p>
-        <p class="title-disclaimer">${escapeHtml(PARODY_DISCLAIMER)}</p>
-      </div>
-    `;
-    const wake = (e) => {
-      if (e.type === "keydown" && e.key !== "Enter" && e.key !== " ") return;
-      document.removeEventListener("keydown", wake);
-      this.root.removeEventListener("click", wake);
-      this.root.classList.remove("title-overlay--attract");
-      this._renderMain();
-      this._armAttract();
-    };
-    document.addEventListener("keydown", wake);
-    this.root.addEventListener("click", wake);
+    this.root.querySelector(".title-panel h1")?.after(el("p", { className: "title-boot-note", role: "alert", textContent: message }));
   }
 
   _clearIntroListeners() {
-    if (this._introTimer) {
-      clearTimeout(this._introTimer);
-      this._introTimer = null;
-    }
-    if (this._skipHandler) {
-      document.removeEventListener("keydown", this._skipHandler);
-      this.root.removeEventListener("click", this._skipHandler);
-      this._skipHandler = null;
-    }
+    if (this._skipHandler) document.removeEventListener("keydown", this._skipHandler);
+    this._skipHandler = null;
+  }
+
+  /** Esc does what this screen's Back button does, until the next screen says otherwise. */
+  _escapeTo(back) {
+    this._clearIntroListeners();
+    this._skipHandler = (e) => {
+      if (e.key !== "Escape" || e.defaultPrevented) return;
+      e.preventDefault();
+      back();
+    };
+    document.addEventListener("keydown", this._skipHandler);
+  }
+
+  _panel(title, children, className = "") {
+    this.root.replaceChildren(el("div", { className: `title-panel ${className}`.trim() }, [el("h1", { textContent: title }), ...children]));
   }
 
   _renderIntro() {
-    this.root.innerHTML = "";
-    const intro = document.createElement("div");
-    intro.className = "title-intro";
-    intro.innerHTML = `
-      <div class="title-intro-glow" aria-hidden="true"></div>
-      <div class="title-intro-content">
-        <p class="title-intro-eyebrow">Welcome to</p>
-        <h1 class="title-intro-logo">${CASINO_NAME}</h1>
-        <div class="title-intro-rule" aria-hidden="true"></div>
-        <p class="title-intro-tagline">Pixel RPG · Open World Resort</p>
-        <p class="title-intro-hint">${TOUCH ? "Tap to begin" : "Press Enter or click to begin"}</p>
-        <p class="title-disclaimer">${escapeHtml(PARODY_DISCLAIMER)}</p>
-      </div>
-      <div class="title-intro-chips" aria-hidden="true">
-        <span class="chip chip-a">♠</span>
-        <span class="chip chip-b">7</span>
-        <span class="chip chip-c">♦</span>
-      </div>
-    `;
-    this.root.appendChild(intro);
-
-    requestAnimationFrame(() => {
-      intro.classList.add("title-intro--play");
-    });
-
+    this.root.replaceChildren(el("div", { className: "title-intro" }, [
+      el("div", { className: "title-intro-content" }, [
+        el("p", { className: "title-intro-eyebrow", textContent: "Welcome to" }),
+        el("h1", { className: "title-intro-logo", textContent: CASINO_NAME }),
+        el("p", { className: "title-intro-tagline", textContent: "Thirty-three rooms from the Boulevard to the beach, and every one of them open tonight." }),
+        el("div", { className: "action-bar" }, [
+          button(prefersTouchControls() ? "Tap to walk in" : "Walk in", () => this._finishIntro(), "btn primary big"),
+          el("a", { className: "btn", href: "../index.html", textContent: "Casino lobby" }),
+        ]),
+        disclaimer(),
+      ]),
+    ]));
     this._skipHandler = (e) => {
-      if (e.type === "keydown" && e.key !== "Enter" && e.key !== " " && e.key !== "Escape") return;
+      if (!["Enter", " ", "Escape"].includes(e.key) || e.target.closest?.("a")) return;
       e.preventDefault();
       this._finishIntro();
     };
     document.addEventListener("keydown", this._skipHandler);
-    this.root.addEventListener("click", this._skipHandler);
-    this._introTimer = setTimeout(() => this._finishIntro(), INTRO_AUTO_MS);
   }
 
   _finishIntro() {
     if (this._introDone) return;
     this._introDone = true;
     this._clearIntroListeners();
-
-    const intro = this.root.querySelector(".title-intro");
-    if (intro) intro.classList.add("title-intro--out");
-
-    this.root.classList.remove("title-overlay--intro");
-    this.root.classList.add("title-overlay--menu");
-
-    setTimeout(() => {
-      try {
-        if (this.launchGuest) {
-          const guest = createGuestSession(
-            this.launchChips != null ? { chips: this.launchChips } : {},
-          );
-          initSessionRpg(guest);
-          if (ARCHETYPES.some((a) => a.id === this.launchArchetype)) {
-            this._applyArchetype(guest, this.launchArchetype);
-            this._start(guest);
-            return;
-          }
-          this._promptArchetype(guest);
-          return;
-        }
-        if (this.launchSlotId != null) {
-          const session = loadSlot(this.launchSlotId);
-          if (session) {
-            this._beginSlotSession(session);
-            return;
-          }
-        }
-        this._renderMain();
-      } catch (err) {
-        console.error(err);
-        this._renderMain();
-        this._showBootMessage(err?.message || "Could not open save library.");
+    try {
+      const carried = this.launchGuest && this.carryGuest ? loadGuestVisit() : null;
+      if (carried) { this._beginSlotSession(carried); return; }
+      if (this.launchGuest) {
+        const guest = createGuestSession(this.launchChips != null ? { chips: this.launchChips } : {});
+        initSessionRpg(guest);
+        if (!ARCHETYPES.some((a) => a.id === this.launchArchetype)) { this._promptArchetype(guest); return; }
+        this._applyArchetype(guest, this.launchArchetype);
+        this._start(guest);
+        return;
       }
-    }, intro ? 480 : 0);
+      const session = this.launchSlotId != null ? loadSlot(this.launchSlotId) : null;
+      if (session) this._beginSlotSession(session);
+      else this._renderMain();
+    } catch (err) {
+      console.error(err);
+      this._renderMain();
+      this._showBootMessage(err?.message || "Could not open the save library.");
+    }
   }
 
   _renderMain() {
-    this.root.innerHTML = "";
-    const panel = document.createElement("div");
-    panel.className = "title-panel title-panel--enter";
-
-    const h1 = document.createElement("h1");
-    h1.textContent = CASINO_NAME;
-    panel.appendChild(h1);
-
-    const sub = document.createElement("p");
-    sub.className = "subtitle";
-    sub.textContent = "Same save slots as the web terminal — chips, hotel, and rewards carry over.";
-    panel.appendChild(sub);
-
+    this._clearIntroListeners();
     const active = getActiveProfileSummary(listSlots);
-    if (active) {
-      const resume = document.createElement("div");
-      resume.className = "title-resume-block";
-      const resumeLabel = document.createElement("p");
-      resumeLabel.className = "title-resume-label";
-      resumeLabel.textContent = "Your profile";
-      resume.appendChild(resumeLabel);
-      const resumeBtn = document.createElement("button");
-      resumeBtn.type = "button";
-      resumeBtn.className = "title-resume-btn";
-      resumeBtn.textContent = `Continue as ${active.playerName} — ${fmtChips(active.balance)}`;
-      resumeBtn.onclick = () => this._loadAndStart(active.slotId);
-      resume.appendChild(resumeBtn);
-      panel.appendChild(resume);
-    }
-
-    const recent = recentSlots().filter((s) => s.slotId !== active?.slotId);
-    if (recent.length) {
-      const h2 = document.createElement("h2");
-      h2.textContent = "Recent";
-      panel.appendChild(h2);
-      const ul = document.createElement("ul");
-      ul.className = "slot-list slot-list--stagger";
-      for (const slot of recent.slice(0, 3)) {
-        ul.appendChild(this._slotButton(slot, false));
-      }
-      panel.appendChild(ul);
-    }
-
-    const h2slots = document.createElement("h2");
-    h2slots.textContent = "Save Library";
-    panel.appendChild(h2slots);
-
-    const slotsUl = document.createElement("ul");
-    slotsUl.className = "slot-list slot-list--stagger";
-    for (const slot of listSlots()) {
-      slotsUl.appendChild(
-        slot.occupied
-          ? this._slotButton(slot, slot.slotId === getActiveSlotId())
-          : this._emptySlotButton(slot),
-      );
-    }
-    panel.appendChild(slotsUl);
-
-    const actions = document.createElement("div");
-    actions.className = "title-actions";
-    const guestBtn = document.createElement("button");
-    guestBtn.type = "button";
-    guestBtn.textContent = "Guest visit (no save)";
-    guestBtn.onclick = () => {
+    const slots = listSlots();
+    const firstVisit = !slots.some((slot) => slot.occupied);
+    const guestVisit = button(firstVisit ? "Look around as a guest" : "Guest visit, no save", () => {
       const guest = createGuestSession();
       initSessionRpg(guest);
       this._promptArchetype(guest);
-    };
-    actions.appendChild(guestBtn);
-    panel.appendChild(actions);
-
-    const link = document.createElement("p");
-    link.className = "title-link";
-    link.innerHTML = '<a href="../index.html">← Terminal casino mode</a>'
-      + ` · <a href="${REPO_URL}" target="_blank" rel="noopener">Source on GitHub</a>`;
-    panel.appendChild(link);
-
-    const disclaimer = document.createElement("p");
-    disclaimer.className = "title-disclaimer";
-    disclaimer.textContent = PARODY_DISCLAIMER;
-    panel.appendChild(disclaimer);
-
-    this.root.appendChild(panel);
-    panel.classList.add("title-panel--visible");
-    requestAnimationFrame(() => panel.classList.add("title-panel--visible"));
+    }, firstVisit ? "btn primary big title-resume-btn" : "btn");
+    this._panel("Who is checking in?", [
+      el("p", { className: "subtitle-line", textContent: "The casino and the walk share the same saves: chips, room and club card carry over." }),
+      active ? button(`Continue as ${active.playerName}, ${fmtChips(active.balance)}`, () => this._loadAndStart(active.slotId), "btn primary big title-resume-btn") : null,
+      firstVisit ? guestVisit : null,
+      el("div", { className: "save-grid slot-list" }, slots.map((slot) => (slot.occupied ? this._slotCard(slot) : el("div", { className: "save-card is-empty" }, [
+        el("button", { type: "button", className: "menu-btn", onclick: () => this._promptCreate(slot.slotId) }, [
+          el("strong", { textContent: `Slot ${slot.slotId}` }), el("span", { className: "dim", textContent: "Empty. Start a new visit here." }),
+        ]),
+      ])))),
+      firstVisit ? null : el("div", { className: "action-bar title-actions" }, [guestVisit]),
+      el("p", { className: "title-link" }, [
+        el("a", { href: "../index.html", textContent: "Casino lobby" }),
+        el("a", { href: REPO_URL, target: "_blank", rel: "noopener", textContent: "Source on GitHub" }),
+      ]),
+      disclaimer(),
+    ]);
   }
 
-  _slotButton(slot, isActive) {
-    const li = document.createElement("li");
-    const btn = document.createElement("button");
-    btn.type = "button";
-    if (isActive) btn.classList.add("active-profile");
-    const mode = slot.occupied
-      ? (slot.hasRpgProgress ? "casino + RPG" : "casino profile")
-      : "";
-    const modeSuffix = mode ? ` · ${mode}` : "";
-    btn.textContent = `${slot.label}: ${slot.playerName} — ${fmtChips(slot.balance)} · ${formatSaveSlotPlayTimes(slot.casinoTimeMs)}${modeSuffix} (${formatSaveTime(slot.updatedAt)})`;
-    btn.onclick = () => this._loadAndStart(slot.slotId);
-    li.appendChild(btn);
-    return li;
+  _slotCard(slot) {
+    return el("div", { className: `save-card${slot.slotId === getActiveSlotId() ? " active-profile" : ""}` }, [
+      el("button", { type: "button", className: "menu-btn", onclick: () => this._loadAndStart(slot.slotId) }, [
+        el("strong", { textContent: slot.playerName }),
+        el("span", { className: "save-card__chips", textContent: fmtChips(slot.balance) }),
+        el("span", { className: "dim", textContent: `${slot.label}. ${formatSaveSlotPlayTimes(slot.casinoTimeMs)}. ${formatSaveTime(slot.updatedAt)}` }),
+      ]),
+    ]);
   }
 
-  _emptySlotButton(slot) {
-    const li = document.createElement("li");
-    const btn = document.createElement("button");
-    btn.type = "button";
-    btn.className = "empty";
-    btn.textContent = `${slot.label} — Empty (click to create)`;
-    btn.onclick = () => this._promptCreate(slot.slotId);
-    li.appendChild(btn);
-    return li;
+  /** @param {{ playerName: string, chips: number }} [typed] what was on the form, when the guest comes back to it */
+  _promptCreate(slotId, typed = { playerName: "Guest", chips: 1000 }) {
+    const back = () => this._renderMain();
+    const name = el("input", { type: "text", id: "title-name", className: "title-input", value: typed.playerName, maxLength: 24 });
+    const chips = el("input", { type: "number", id: "title-chips", className: "title-input", min: "100", max: "100000", value: String(typed.chips) });
+    this._panel("New visit", [
+      el("form", { className: "title-form", onsubmit: (e) => {
+        e.preventDefault();
+        const visit = { playerName: name.value.trim() || "Guest", chips: Math.min(100000, Math.max(100, parseInt(chips.value, 10) || 1000)) };
+        const draft = createGuestSession(visit);
+        initSessionRpg(draft);
+        // The slot is taken when the look is confirmed, so backing out leaves it empty.
+        this._promptArchetype(draft, {
+          onBack: () => this._promptCreate(slotId, visit),
+          settle: () => Object.assign(createSlot(slotId, visit), { rpg: draft.rpg }),
+        });
+      } }, [
+        el("label", { htmlFor: "title-name", textContent: "Player name" }), name,
+        el("label", { htmlFor: "title-chips", textContent: "Starting chips" }), chips,
+        el("div", { className: "action-bar" }, [
+          el("button", { type: "submit", className: "btn primary", textContent: "Choose a look" }),
+          button("Back", back),
+        ]),
+      ]),
+    ], "title-panel--narrow");
+    this._escapeTo(back);
+    name.select();
   }
 
-  _promptCreate(slotId) {
-    this.root.innerHTML = "";
-    const panel = document.createElement("div");
-    panel.className = "title-panel title-panel--enter title-panel--visible";
-
-    const h1 = document.createElement("h1");
-    h1.textContent = `New Save — Slot ${slotId}`;
-    panel.appendChild(h1);
-
-    const nameLabel = document.createElement("label");
-    nameLabel.textContent = "Player name";
-    const nameInput = document.createElement("input");
-    nameInput.type = "text";
-    nameInput.value = "Guest";
-    nameInput.className = "title-input";
-
-    const chipsLabel = document.createElement("label");
-    chipsLabel.textContent = "Starting chips";
-    const chipsInput = document.createElement("input");
-    chipsInput.type = "number";
-    chipsInput.min = "100";
-    chipsInput.max = "100000";
-    chipsInput.value = "1000";
-    chipsInput.className = "title-input";
-
-    const createBtn = document.createElement("button");
-    createBtn.type = "button";
-    createBtn.textContent = "Customize guest →";
-    createBtn.onclick = () => {
-      const session = createSlot(slotId, {
-        playerName: nameInput.value.trim() || "Guest",
-        chips: parseInt(chipsInput.value, 10) || 1000,
-      });
-      initSessionRpg(session);
-      this._promptArchetype(session);
-    };
-
-    const backBtn = document.createElement("button");
-    backBtn.type = "button";
-    backBtn.textContent = "Back";
-    backBtn.onclick = () => this._renderMain();
-
-    panel.append(nameLabel, nameInput, chipsLabel, chipsInput, createBtn, backBtn);
-    this.root.appendChild(panel);
-  }
-
-  _promptArchetype(session) {
+  /** @param {{ onBack?: () => void, settle?: (session: object) => object }} [steps] `settle` turns the session with a look into the one to play */
+  _promptArchetype(session, { onBack = () => this._renderMain(), settle = (s) => s } = {}) {
     renderCharacterCreator(this.root, {
       session,
-      title: "Choose Your Guest",
-      onComplete: (s) => {
+      title: "Choose your guest",
+      onComplete: (picked) => {
+        const s = settle(picked);
         initSessionRpg(s);
         new SaveAdapter(s).persist();
         this._start(s);
       },
-      onBack: () => this._renderMain(),
+      onBack,
     });
+    this._escapeTo(onBack);
   }
 
   /** `?archetype=` launch shortcut: the same explicit choice the creator records. */
@@ -420,76 +241,25 @@ export class TitleScreen {
   }
 
   _promptCarryOver(session, importedFromCasino) {
-    this.root.innerHTML = "";
-    const panel = document.createElement("div");
-    panel.className = "title-panel title-panel--enter title-panel--visible";
-
-    const h1 = document.createElement("h1");
-    h1.textContent = importedFromCasino ? "Carry Over Casino Profile" : "Enter the Resort";
-    panel.appendChild(h1);
-
-    const intro = document.createElement("p");
-    intro.className = "subtitle";
-    intro.textContent = importedFromCasino
-      ? "Your web terminal progress loads into this save slot — wallet, hotel, and MGM Rewards stay synced."
-      : "Pick a guest look before walking the floor.";
-    panel.appendChild(intro);
-
-    const stats = document.createElement("p");
-    stats.className = "title-carry-stats";
-    const lines = [`${session.playerName} · ${fmtChips(session.wallet.balance)}`];
-    if ((session.casinoTimeMs ?? 0) > 0) {
-      lines.push(formatSaveSlotPlayTimes(session.casinoTimeMs));
-    }
-    if (session.rewards?.tier) {
-      lines.push(`MGM Rewards ${session.rewards.tier}`);
-    }
-    if (session.hotel?.foundReservation) {
-      lines.push("Hotel reservation on file");
-    } else if (hasCasinoProfileProgress(session)) {
-      lines.push("Casino activity saved");
-    }
-    stats.textContent = lines.join(" · ");
-    panel.appendChild(stats);
-
-    const nextBtn = document.createElement("button");
-    nextBtn.type = "button";
-    nextBtn.textContent = "Customize guest →";
-    nextBtn.onclick = () => this._promptArchetype(session);
-    panel.appendChild(nextBtn);
-
-    const backBtn = document.createElement("button");
-    backBtn.type = "button";
-    backBtn.textContent = "Back";
-    backBtn.onclick = () => this._renderMain();
-    panel.appendChild(backBtn);
-
-    this.root.appendChild(panel);
+    const tier = TIERS.find((t) => t.id === session.rewards?.tier);
+    const facts = [
+      `${session.playerName}, ${fmtChips(session.wallet.balance)}`,
+      tier ? `${tier.label} member` : null,
+      session.hotel?.foundReservation ? "Room booked" : (hasCasinoProfileProgress(session) ? "Casino visit saved" : null),
+    ].filter(Boolean);
+    this._panel(importedFromCasino ? "Welcome back" : "Before you walk in", [
+      el("p", { textContent: importedFromCasino ? "Your casino visit comes with you. Pick a look for the walk." : "Pick a look for the walk." }),
+      el("p", { className: "title-carry-stats", textContent: facts.join(" · ") }),
+      el("div", { className: "action-bar" }, [
+        button("Choose a look", () => this._promptArchetype(session), "btn primary"),
+        button("Back", () => this._renderMain()),
+      ]),
+    ], "title-panel--narrow");
+    this._escapeTo(() => this._renderMain());
   }
 
   _start(session) {
     this.hide();
     this.onStart(session);
   }
-}
-
-export function renderHud(hudRoot, saveAdapter, questManager = null) {
-  const lines = saveAdapter.hudLines();
-  const rpg = saveAdapter.rpg;
-  const badges = questManager?.badges?.()?.length ?? 0;
-  const hour = Math.floor((rpg.worldTime ?? 720) / 60);
-  const mins = String((rpg.worldTime ?? 720) % 60).padStart(2, "0");
-  const cycle = getWorldCycleState(saveAdapter.session);
-  const evicted = cycle.roomEvicted
-    ? `<span class="hud-alert">Room locked · ${fmtChips(cycle.overdueBalance)} overdue</span>`
-    : "";
-  hudRoot.innerHTML = `
-    <div class="hud-bar">
-      <span class="hud-name">${escapeHtml(lines.name)}</span>
-      <span class="hud-chips">${lines.chips}</span>
-      <span class="hud-time">Day ${cycle.displayDay} · ${hour}:${mins} · ${cycle.phase.label}</span>
-      ${evicted}
-      <span class="hud-hint">Tap to move · WASD · E talk · Esc menu · P phone · T trainer · Shift run · badges ${badges}</span>
-    </div>
-  `;
 }

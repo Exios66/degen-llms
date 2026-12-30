@@ -104,7 +104,7 @@ def test_rollover_reports_current_day_and_updated_debt(monkeypatch) -> None:
     wc.clock_anchor_ms = 1000
     monkeypatch.setattr("mandalay_bay.world_cycle._now_ms", lambda: 1000 + MS_PER_GAME_DAY)
     state = sync_world_cycle(session)
-    assert state["messages"][0].startswith("Day 2 — Front desk")
+    assert state["messages"][0].startswith("Day 2: Front desk")
     assert state["room_evicted"] is True
     assert state["overdue_balance"] == 149
     assert not sync_world_cycle(session)["advanced"]

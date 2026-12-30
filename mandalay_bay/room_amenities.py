@@ -1,54 +1,55 @@
-"""In-room amenities — TV, minibar, phone, unlockable Vegas events (CLI parity)."""
+"""In-room amenities: TV, minibar, phone, unlockable Vegas events (CLI parity)."""
 
 from __future__ import annotations
 
 from collections import Counter
 from dataclasses import dataclass
 
-from mandalay_bay.hotel import RoomAmenitiesState, ensure_hotel, fmt_chips, is_net_positive
+from mandalay_bay.casino_amenities import ensure_amenities, perk_price, sober_up
+from mandalay_bay.hotel import RoomAmenitiesState, ensure_hotel, fmt_chips, is_net_positive, record_charge
 from mandalay_bay.intoxication import record_consumption
 from mandalay_bay.resort_bridge import get_session_tier_index, resort_requirements_met
 from mandalay_bay.session import PlayerSession
 
 TV_CHANNELS = {
     "news": {
-        "label": "Channel 4 — Financial News Loop",
+        "label": "Channel 4: Financial News Loop",
         "description": "A pundit explains why your vacation is inflationary.",
         "flavor": "Markets are jittery. So are you.",
     },
     "aquarium": {
-        "label": "Channel 47 — Shark Reef Live",
+        "label": "Channel 47: Shark Reef Live",
         "description": "Sand tiger sharks circle the acrylic tunnel.",
         "flavor": "The shark makes eye contact. It has seen worse nights than yours.",
     },
     "wave_pool": {
-        "label": "Channel 12 — Wave Pool Cam",
+        "label": "Channel 12: Wave Pool Cam",
         "description": "Artificial surf rolls across eleven acres of chlorinated ambition.",
         "flavor": "Someone loses a hat every thirty seconds. Vegas efficiency.",
     },
     "vegas_loop": {
-        "label": "Channel 99 — Sin City Highlights",
+        "label": "Channel 99: Sin City Highlights",
         "description": "Montage of neon, fountains, and questionable life choices.",
         "flavor": "The montage knows what you did last night.",
     },
     "steve_harvey": {
-        "label": "Channel 88 — Steve Harvey Race Replay",
-        "description": "Steve Harvey calls a photo finish with theatrical certainty.",
-        "flavor": "And the winner is— Results pending. Survey says… bet the long shot!",
+        "label": "Channel 88: Steve Harvest Race Replay",
+        "description": "Steve Harvest calls a photo finish with theatrical certainty.",
+        "flavor": "And the winner is. Results pending. Survey says… bet the long shot!",
         "requires_net_positive": True,
     },
     "foreign_films": {
-        "label": "Channel 203 — Untranslated Cinema",
+        "label": "Channel 203: Untranslated Cinema",
         "description": "A French noir at 2 AM. No subtitles.",
         "flavor": "The protagonist also made bad decisions in a hotel room.",
     },
     "arena_boxing": {
-        "label": "Channel 22 — ULTRA Arena Fight Replay",
+        "label": "Channel 22: ULTRA Arena Fight Replay",
         "description": "Last night's championship bout loops in slow motion.",
-        "flavor": "Michelob ULTRA Arena — punches echo louder than slots.",
+        "flavor": "Michelob ULTRA Arena. Punches echo louder than slots.",
     },
     "house_of_blues": {
-        "label": "Channel 55 — House of Blues Live",
+        "label": "Channel 55: House of Blues Live",
         "description": "Blues riffs drift from the venue next door.",
         "flavor": "Gold tier gets priority line.",
         "min_tier_index": 2,
@@ -60,102 +61,102 @@ MINIBAR_ITEMS = {
     "salted_almonds": {"label": "Salted almonds", "price": 18, "flavor": "Sustainably sourced from your wallet."},
     "champagne_split": {"label": "Champagne split", "price": 45, "flavor": "Pop the cork. The minibar sensor applauds silently."},
     "energy_drink": {"label": "Energy drink", "price": 9, "flavor": "For when the casino floor is still winning."},
-    "bottled_water": {"label": "Bottled water", "price": 8, "flavor": "Somehow costs almost as much as the vodka."},
+    "bottled_water": {"label": "Bottled water", "price": 8, "flavor": "Somehow costs almost as much as the vodka. Capitalism."},
     "noir_herb_preroll": {
-        "label": "Noir pre-roll (contraband)",
+        "label": "Noir pre-roll",
         "price": 55,
-        "flavor": "State-sanctioned recreational herb — farm-to-lounge, no photos.",
+        "flavor": "State-sanctioned recreational herb. Farm-to-lounge, no photos.",
         "min_tier_index": 4,
     },
     "foundation_edible": {
-        "label": "Foundation Room edible (contraband)",
+        "label": "Foundation Room edible",
         "price": 75,
-        "flavor": "Velvet-rope gummy — the lounge sommelier nods approvingly.",
+        "flavor": "Velvet-rope gummy. The lounge sommelier nods approvingly.",
         "min_tier_index": 4,
         "room_types": ["penthouse"],
         "requires_call": "foundation_room",
     },
     "stare_at_minibar": {
-        "label": "Open the door without taking anything",
+        "label": "Open the door, take nothing",
         "price": 50,
         "flavor": "The sensor charges you for proximity. Classic Vegas hospitality.",
     },
 }
 
 PHONE_CALLS = {
-    "home": {"label": "Call home (unlimited)", "destination": "Mom in Ohio", "flavor": "She knows you're not winning."},
-    "tokyo": {"label": "Call Tokyo at 3 AM", "destination": "Tokyo", "flavor": "Fish markets and existential dread."},
-    "ex": {"label": "Call your ex", "destination": "Voicemail — full", "flavor": "The mailbox is full."},
-    "concierge": {"label": "Call concierge", "destination": "Front desk", "flavor": "Pool party on the 11th floor tonight."},
-    "bookie": {"label": "Call Pete the bookie", "destination": "Off-strip", "flavor": "The three horse is live."},
-    "paris": {"label": "Call Paris", "destination": "A café near the Seine", "flavor": "You order a croissant anyway."},
+    "home": {"label": "Call home", "destination": "Mom in Ohio", "flavor": "\"Are you winning, honey?\" You lie beautifully. She knows."},
+    "tokyo": {"label": "Call Tokyo at 3 AM", "destination": "Tokyo", "flavor": "A salaryman answers. You discuss fish markets and existential dread."},
+    "ex": {"label": "Call your ex", "destination": "Voicemail (full)", "flavor": "The mailbox is full. So is your minibar, soon."},
+    "concierge": {"label": "Call concierge", "destination": "Front desk", "flavor": "\"Pool party on the 11th floor tonight. Dress code: confident.\""},
+    "bookie": {"label": "Call Pete the bookie", "destination": "Off-strip", "flavor": "\"The three horse is live. You still good for two hundred?\""},
+    "paris": {"label": "Call Paris: romantic wrong number", "destination": "A café near the Seine", "flavor": "Someone answers in French. You order a croissant anyway. They hang up."},
     "random_foreign": {
         "label": "Dial a random foreign number",
         "destination": "Unknown international prefix",
-        "flavor": "Buckingham Palace, good evening.",
+        "flavor": "A butler answers. \"Buckingham Palace, good evening.\" You apologize and order room service instead.",
     },
     "house_of_blues": {
         "label": "Call House of Blues box office",
         "destination": "Mandalay Bay music venue",
-        "flavor": "Gold members get the priority line.",
+        "flavor": "\"Tonight's show is sold out. Gold members get the priority line. You're in. Sort of.\"",
         "min_tier_index": 2,
     },
     "spa_concierge": {
         "label": "Call spa concierge",
         "destination": "Spa & Salon",
-        "flavor": "Platinum comp upgrade available.",
+        "flavor": "\"Platinum comp upgrade available. Hot stone, cold invoice. Waived for you.\"",
         "min_tier_index": 3,
     },
     "foundation_room": {
         "label": "Call Foundation Room direct line",
         "destination": "Noir lounge",
-        "flavor": "Penthouse key works as membership card.",
+        "flavor": "\"Your suite key works as a membership card tonight. No photos.\"",
         "room_types": ["penthouse"],
         "min_tier_index": 4,
     },
     "gentlemans_club": {
-        "label": "Call Gentleman's Club — Velvet Ledger",
+        "label": "Call the Velvet Ledger",
         "destination": "Private membership lounge",
-        "flavor": "Gold members and suite keys welcome. No photographs.",
-        # Reachable from any checked-in room (docs/js/room-amenities.js) —
+        "flavor": "\"Gold members and suite keys welcome. Make it rain responsibly. No photographs.\"",
+        # Reachable from any checked-in room (docs/js/room-amenities.js):
         # calling logs the line and opens the club's velvet rope.
     },
     "delano_tower": {
-        "label": "Call Delano sister property",
+        "label": "Call the Delano next door",
         "destination": "Delano Las Vegas",
-        "flavor": "Wrong tower, darling.",
+        "flavor": "\"Wrong tower, darling. But our pool is also eleven acres of ambition.\"",
     },
 }
 
 ROOM_DECISIONS = {
-    "do_not_disturb": {"label": "Hang the Do Not Disturb sign", "flavor": "Privacy secured."},
-    "balcony": {"label": "Step onto the balcony", "flavor": "The Strip glitters below."},
+    "do_not_disturb": {"label": "Hang the Do Not Disturb sign", "flavor": "Privacy secured. The pool party will find you anyway."},
+    "balcony": {"label": "Step onto the balcony", "flavor": "The Strip glitters below. You feel briefly like a chairman. The feeling passes."},
     "balcony_smoke_pov": {
-        "label": "Suite balcony — Strip POV smoke break",
-        "flavor": "Glass railing. Warm wind. A joint and the entire Strip performing for you.",
+        "label": "Smoke break on the balcony",
+        "flavor": "Glass railing. Warm wind. The Strip performs for anyone with a balcony key.",
         "room_types": ["suite", "penthouse"],
     },
-    "room_service": {"label": "Order room service", "flavor": "A burger arrives in forty-five minutes.", "price": 35},
-    "tip_maid": {"label": "Leave a chip tip for housekeeping", "flavor": "Tomorrow's towels will be fluffier.", "price": 25},
-    "sky_bridge_walk": {"label": "Walk Mandalay Place sky bridge", "flavor": "Luxor's pyramid glows through the glass."},
+    "room_service": {"label": "Order a burger from room service", "flavor": "A burger arrives in forty-five minutes. The minibar feels neglected.", "price": 35},
+    "tip_maid": {"label": "Leave a chip tip for housekeeping", "flavor": "You tuck a red chip under the pillow. Tomorrow's towels will be fluffier.", "price": 25},
+    "sky_bridge_walk": {"label": "Walk the sky bridge to the shops", "flavor": "Luxor's pyramid glows through the glass. You window-shop with purpose."},
     "suite_living_room": {
         "label": "Retreat to the suite living room",
-        "flavor": "Separate TV, separate minibar judgment.",
+        "flavor": "Separate TV, separate minibar judgment. The Strip view doubles.",
         "room_types": ["suite", "penthouse"],
     },
     "telescope_balcony": {
-        "label": "Use the penthouse telescope",
-        "flavor": "Read the tote board from floor 62.",
+        "label": "Use the penthouse telescope on the sportsbook",
+        "flavor": "You can read the tote board from floor 62. The house hates this.",
         "room_types": ["penthouse"],
     },
     "butler_turn_down": {
-        "label": "Request butler turn-down service",
-        "flavor": "Chocolate on the pillow.",
+        "label": "Ask the butler to turn down the bed",
+        "flavor": "Chocolate on the pillow. Curtains drawn. Judgment withheld.",
         "room_types": ["penthouse"],
     },
-    "spa_day": {"label": "Book spa day via room tablet", "flavor": "Hot stone massage scheduled.", "min_tier_index": 3},
-    "wedding_chapel": {"label": "Accidentally book a wedding chapel tour", "flavor": "The chapel sends a brochure."},
-    "wake_up_call": {"label": "Schedule wake-up call roulette", "flavor": "Steve Harvey OR Shark Reef feed."},
+    "spa_day": {"label": "Book a spa day on the room tablet", "flavor": "The spa has your name down. Slippers are by the door.", "min_tier_index": 3},
+    "wedding_chapel": {"label": "Accidentally book a wedding chapel tour", "flavor": "The chapel sends a brochure. Your ex's voicemail suddenly makes sense."},
+    "wake_up_call": {"label": "Schedule a wake-up call", "flavor": "Tomorrow's alarm is Steve Harvest, the Shark Reef or a keynote. Vegas chooses."},
 }
 
 ROOM_EVENTS = {
@@ -200,7 +201,7 @@ ROOM_EVENTS = {
         "requires": {"calls": ["random_foreign"]},
     },
     "steve_harvey_hotline": {
-        "label": "Steve Harvey Hotline",
+        "label": "Steve Harvest Hotline",
         "narrative": "Steve loops on TV while Pete picks up. Your horse hits.",
         "requires": {"channels": ["steve_harvey"], "calls": ["bookie"], "net_positive": True},
     },
@@ -256,7 +257,36 @@ ROOM_EVENTS = {
     },
 }
 
-RESORT_TIME_LABELS = ["Dawn over the bay", "Midday chlorination", "Neon dusk", "2 AM clarity"]
+RESORT_TIME_LABELS = ["Dawn", "Midday", "Neon dusk", "Late night"]
+
+
+# Food clears the head; "sober" is how many points it takes off.
+ROOM_SERVICE_MENU = {
+    "club_sandwich": {
+        "label": "Club sandwich", "price": 24, "sober": 4,
+        "flavor": "Four triangles, four toothpicks, one very small flag.",
+    },
+    "burger": {
+        "label": "Bayside burger", "price": 35, "sober": 6,
+        "flavor": "It takes forty-five minutes. The minibar feels neglected.",
+    },
+    "hangover_breakfast": {
+        "label": "The recovery breakfast", "price": 42, "sober": 12,
+        "flavor": "Eggs, coffee, more coffee, and nobody asks how last night went.",
+    },
+    "lobster_mac": {
+        "label": "Lobster macaroni", "price": 58, "sober": 5,
+        "flavor": "Comfort food in formal wear.",
+    },
+    "steak_frites": {
+        "label": "Steak and fries", "price": 72, "sober": 8,
+        "flavor": "Medium rare under a silver lid, with a flourish.",
+    },
+    "midnight_sundae": {
+        "label": "Midnight sundae", "price": 19, "sober": 2,
+        "flavor": "Two spoons, because room service is polite.",
+    },
+}
 
 
 @dataclass
@@ -352,16 +382,16 @@ def _unlock_suffix(unlocked: list[dict]) -> str:
 
 def _gate_message(item: dict) -> str:
     if item.get("requires_net_positive"):
-        return "Premium channel locked until you're net-positive on the floor."
+        return "This one opens while you are ahead on the casino floor."
     if item.get("requires_call"):
-        return "Call the Foundation Room direct line first — velvet rope protocol."
+        return "Call the Foundation Room from the room phone first."
     if "min_tier_index" in item:
         from mandalay_bay.rewards import TIERS
 
         idx = max(0, min(int(item["min_tier_index"]), len(TIERS) - 1))
-        return f"Requires MGM Rewards {TIERS[idx].label} tier or higher."
+        return f"Needs {TIERS[idx].label} tier or higher."
     if "room_types" in item:
-        return f"Available in {' / '.join(item['room_types'])} only."
+        return f"Only in the {' and '.join(item['room_types'])}."
     return "Not available."
 
 
@@ -394,14 +424,16 @@ def purchase_minibar_item(session: PlayerSession, item_id: str) -> AmenityResult
     if not _amenity_allowed(session, hotel, item):
         return AmenityResult(False, _gate_message(item))
     ra = ensure_room_amenities(hotel)
-    if not session.wallet.debit(item["price"], "hotel", f"Minibar: {item['label']}"):
-        return AmenityResult(False, f"Need {fmt_chips(item['price'])} — the minibar doesn't accept IOUs.")
+    price = perk_price(session, "minibar", item["price"])
+    if not session.wallet.debit(price, "hotel", f"Minibar: {item['label']}"):
+        return AmenityResult(False, f"You need {fmt_chips(price)}. The minibar does not take IOUs.")
     ra.minibar_purchases.append(item_id)
-    ra.minibar_tab += item["price"]
+    ra.minibar_tab += price
+    record_charge(hotel, f"Minibar: {item['label']}", price, "minibar")
     record_consumption(session, item_id, source="minibar")
     unlocked = _after_amenity_action(session)
     message = (
-        f"{item['label']} — {fmt_chips(item['price'])} charged to the room.\n{item['flavor']}"
+        f"{item['label']}: {fmt_chips(price)} on the folio.\n{item['flavor']}"
         f"{_unlock_suffix(unlocked)}"
     )
     return AmenityResult(True, message)
@@ -417,12 +449,13 @@ def make_phone_call(session: PlayerSession, call_id: str) -> AmenityResult:
     ra = ensure_room_amenities(hotel)
     if call_id not in ra.phone_calls:
         ra.phone_calls.append(call_id)
+    note = ""
+    if call_id == "spa_concierge" and not hotel.stay.get("spa_voucher"):
+        hotel.stay["spa_voucher"] = True
+        ensure_amenities(session).spa["vouchers"] += 1
+        note = " One treatment on the house, once this stay."
     unlocked = _after_amenity_action(session)
-    message = (
-        f"{call['label']} → {call['destination']}\n{call['flavor']}\n"
-        f"(Unlimited foreign calls — the hotel absorbs the guilt.)"
-        f"{_unlock_suffix(unlocked)}"
-    )
+    message = f"{call['destination']}\n{call['flavor']}{note}{_unlock_suffix(unlocked)}"
     return AmenityResult(True, message)
 
 
@@ -436,7 +469,10 @@ def make_room_decision(session: PlayerSession, decision_id: str) -> AmenityResul
     ra = ensure_room_amenities(hotel)
     price = decision.get("price")
     if price and not session.wallet.debit(price, "hotel", decision["label"]):
-        return AmenityResult(False, f"Need {fmt_chips(price)}.")
+        return AmenityResult(False, f"You need {fmt_chips(price)}.")
+    if price:
+        record_charge(hotel, decision["label"], price)
+        hotel.stay["tips" if decision_id == "tip_maid" else "service"] += 1
     if decision_id not in ra.decisions:
         ra.decisions.append(decision_id)
     if decision_id == "balcony_smoke_pov" and "balcony" not in ra.decisions:
@@ -446,6 +482,26 @@ def make_room_decision(session: PlayerSession, decision_id: str) -> AmenityResul
     unlocked = _after_amenity_action(session)
     message = f"{decision['label']}\n{decision['flavor']}{_unlock_suffix(unlocked)}"
     return AmenityResult(True, message)
+
+
+def order_room_service(session: PlayerSession, dish_id: str) -> AmenityResult:
+    dish = ROOM_SERVICE_MENU.get(dish_id)
+    if not dish:
+        return AmenityResult(False, "That is not on tonight's menu.")
+    hotel = ensure_hotel(session)
+    ra = ensure_room_amenities(hotel)
+    price = perk_price(session, "service", dish["price"])
+    if not session.wallet.debit(price, "hotel", f"Room service: {dish['label']}"):
+        return AmenityResult(False, f"The {dish['label'].lower()} is {fmt_chips(price)}. You do not have the chips.")
+    record_charge(hotel, f"Room service: {dish['label']}", price)
+    hotel.stay["service"] += 1
+    if "room_service" not in ra.decisions:
+        ra.decisions.append("room_service")
+    if dish_id not in ra.dishes:
+        ra.dishes.append(dish_id)
+    cleared = " Your head clears a little." if sober_up(session, dish["sober"]) else ""
+    unlocked = _after_amenity_action(session)
+    return AmenityResult(True, f"{dish['label']}: {fmt_chips(price)}\n{dish['flavor']}{cleared}{_unlock_suffix(unlocked)}")
 
 
 def get_room_amenities_summary(hotel) -> str:

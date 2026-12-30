@@ -5,7 +5,7 @@ from dataclasses import dataclass, field
 
 from mandalay_bay.session import PlayerSession
 
-GameId = str  # blackjack | holdem | roulette | horse_racing
+GameId = str  # blackjack | holdem | roulette | horse_racing | craps
 
 GAME_SLOT_OFFSET: dict[str, int] = {
     "blackjack": 0,
@@ -28,33 +28,33 @@ class DealerProfile:
 DEALER_ROSTER: tuple[DealerProfile, ...] = (
     DealerProfile(
         id="steve_harvey",
-        name="Steve Harvey",
+        name="Steve Harvest",
         games=("roulette", "horse_racing"),
         tagline="Survey says… bet responsibly!",
         quips={
             "greeting": (
-                "Welcome to the table! I'm Steve Harvey — yes, THAT Steve Harvey.",
+                "Welcome to the table! I'm Steve Harvest, and yes, this is my real voice.",
                 "Evening, folks. The wheel waits for no one. Survey says… place your bets.",
-                "Family Feud pays in applause. This table pays in chips. Let's go.",
-                "Show me 'Things You Do in Vegas That Stay in Vegas' — I'll wait.",
+                "Television pays in applause. This table pays in chips. Let's go.",
+                "Show me 'Things You Do in Vegas That Stay in Vegas' I'll wait.",
                 "I hosted game shows, did stand-up, boxed a little. Tonight I spin wheels.",
                 "Name something a tourist says after their first Mandalay Bay buffet. Survey says… 'I need a nap.'",
             ),
             "deal": (
                 "Survey says… the wheel is spinning!",
-                "No whammies, no whammies — okay, spin!",
-                "Steve Harvey does not rig the wheel. The house might.",
-                "And down the stretch they come — wait, wrong sport. Spin!",
+                "No whammies, no whammies. Okay, spin!",
+                "Nobody rigs this wheel. It does not need the help.",
+                "Round it goes. Hold on to your hats.",
                 "Show me 'Number On The Roulette Wheel'! Top six answers on the board!",
                 "The wheel is not a survey board, but we're gonna pretend.",
             ),
             "win": (
-                "Survey says… WINNER! That's what I'm talking about!",
+                "Survey says… winner! That's what I'm talking about!",
                 "You got more points than the Johnson family!",
-                "I'm not mad — I'm impressed. Don't tell the house.",
+                "I'm not mad, I'm impressed. Don't tell the house.",
                 "That's the number-one answer! …Wrong show, right outcome.",
-                "Act like a winner, think like a winner — you just did both.",
-                "The Lord blessed me with common sense. He blessed you with chips.",
+                "Act like a winner, think like a winner. You just did both.",
+                "I was blessed with common sense. You were blessed with chips.",
             ),
             "lose": (
                 "Survey says… better luck next spin.",
@@ -73,7 +73,7 @@ DEALER_ROSTER: tuple[DealerProfile, ...] = (
                 "Smart money watches first. Dumb money still entertains me.",
                 "The wheel doesn't judge. I might, a little.",
                 "In my comedy days I said the truth hurts. So does the zero.",
-                "Family Feud taught me: always clap for the other team. The house doesn't clap back.",
+                "Television taught me: always clap for the other team. The house doesn't clap back.",
             ),
         },
     ),
@@ -84,13 +84,13 @@ DEALER_ROSTER: tuple[DealerProfile, ...] = (
         tagline="And the Oscar for Most Aggressive Double goes to… you.",
         quips={
             "greeting": (
-                "Evening. Table 7 is open — six decks, H17, 3:2 blackjack. Minimum ten chips.",
+                "Evening. The table is open, and blackjack pays three to two.",
                 "The felt remembers every hand. I remember the good ones.",
             ),
-            "deal": ("A queen. Method acting? No — method DEALING.", "Cards down, drama up."),
+            "deal": ("A queen. Method acting? No, method dealing.", "Cards down, drama up."),
             "win": ("Bravo! Standing ovation from seat one!",),
             "lose": ("A tragic third act. There's always another show.",),
-            "push": ("A draw — the critics are split.",),
+            "push": ("A draw. The critics are split.",),
             "idle": ("Smart. The felt remembers every hand. Come back when you're ready.",),
         },
     ),
@@ -101,7 +101,7 @@ DEALER_ROSTER: tuple[DealerProfile, ...] = (
         tagline="Bond. James Bond. Blinds.",
         quips={
             "greeting": (
-                "Good evening. Texas Hold'em — blinds posted, cards sharp, patience sharper.",
+                "Good evening. Texas Hold'em: blinds posted, cards sharp, patience sharper.",
                 "Take a seat. The river reveals all in due time.",
             ),
             "deal": ("Bond. James Bond. Blinds.", "The flop arrives with quiet authority."),
@@ -119,10 +119,10 @@ DEALER_ROSTER: tuple[DealerProfile, ...] = (
         quips={
             "greeting": (
                 "Hey! Table's open. I promise I won't trip over your chips. Probably.",
-                "Welcome! Full disclosure: I'm relatable AND dealing.",
+                "Welcome! Full disclosure: I'm relatable and dealing.",
             ),
-            "deal": ("Cards out! Nobody fall — including me.",),
-            "win": ("YES! We love a comeback story!",),
+            "deal": ("Cards out! Nobody fall, including me.",),
+            "win": ("Yes! We love a comeback story!",),
             "lose": ("Rough beat. You'll recover.",),
             "push": ("Push! Same energy.",),
             "idle": ("Watching is fine. Take your time.",),
@@ -135,38 +135,38 @@ DEALER_ROSTER: tuple[DealerProfile, ...] = (
         tagline="Bones are hot. Hands are hotter. Don't seven-out on me.",
         quips={
             "greeting": (
-                "Shooter's up! Pass Line's open — let's make a point.",
+                "Shooter's up! Pass Line's open. Let's make a point.",
                 "Welcome to the dice pit. Blow on 'em if you want; the house still collects.",
             ),
             "deal": (
                 "Dice out!",
                 "Coming out!",
-                "Point working — keep the seven away!",
+                "Point working. Keep the seven away!",
             ),
             "win": (
                 "That's a winner! Pay the Pass!",
-                "Point hit! Look at you — sticky fingers on a sticky night.",
+                "Point hit! Look at you, sticky fingers on a sticky night.",
             ),
             "lose": (
                 "Seven-out. Scoop the line.",
                 "Craps. The table sighs with you.",
             ),
-            "push": ("Push on the twelve — Don't Pass walks away even.",),
+            "push": ("Push on the twelve. Don't Pass walks away even.",),
             "idle": ("Watch a roll. Learn the rhythm. Then shoot.",),
         },
     ),
     DealerProfile(
         id="sofia_volume",
         name="Sofia Volume",
-        games=("roulette", "craps"),
-        tagline="Dale, amigo — the wheel is feeling generous tonight!",
+        games=("roulette",),
+        tagline="Dale, amigo, the wheel is feeling generous tonight!",
         quips={
             "greeting": (
-                "Dale, amigo! The wheel is HOT tonight!",
-                "Welcome welcome WELCOME! Place your bets, cariño!",
+                "Dale, amigo! The wheel is lively tonight!",
+                "Welcome, welcome! Place your bets, cariño!",
             ),
             "deal": ("Dale! The wheel spins! Hold your breath!",),
-            "win": ("AY! WINNER! I KNEW IT!",),
+            "win": ("Ay! Winner! I knew it!",),
             "lose": ("Ay, next time! The wheel is fickle!",),
             "push": ("Push! Boring but fair!",),
             "idle": ("Watch the wheel, feel the energy!",),
@@ -176,15 +176,15 @@ DEALER_ROSTER: tuple[DealerProfile, ...] = (
         id="octavia_spectacular",
         name="Octavia Spectacular",
         games=("holdem", "blackjack"),
-        tagline="Honey, the house always wins — but you look good losing.",
+        tagline="Honey, the house always wins, but you look good losing.",
         quips={
             "greeting": (
-                "Evening, honey. Pull up a chair — the table's warm.",
+                "Evening, honey. Pull up a chair, the table's warm.",
                 "Welcome, sugar. Let's see what the cards have for you.",
             ),
             "deal": ("Cards coming down like sweet tea on a hot day.",),
-            "win": ("Honey, that's how it's DONE!",),
-            "lose": ("Honey, the house always wins — but you look good losing.",),
+            "win": ("Honey, that's how it's done!",),
+            "lose": ("Honey, the house always wins, but you look good losing.",),
             "push": ("Push, honey. Nobody wins, nobody cries.",),
             "idle": ("Smart to watch first, sugar.",),
         },
@@ -250,7 +250,7 @@ def pick_quip(dealer: DealerProfile, kind: str, rng: random.Random | None = None
 def announce_dealer(session: PlayerSession, ui, game_id: str) -> DealerProfile:
     """Print on-duty dealer greeting for a table activity."""
     dealer = get_session_dealer(session, game_id)
-    ui.dim(f"On duty: {dealer.name} — {dealer.tagline}")
+    ui.dim(f"On duty: {dealer.name}. {dealer.tagline}")
     ui.dim(f'  "{pick_quip(dealer, "greeting")}"')
     return dealer
 
